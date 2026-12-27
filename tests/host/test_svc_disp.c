@@ -25,6 +25,7 @@
 #include "lib/work_arena.h"
 #include "panel/panel.h" /* panel: the window starts */
 #include "svc/svc.h"
+#include "svc/svc_vrr.h"
 #include "svc/svc_disp_dbg.h"
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
@@ -183,6 +184,97 @@ static void boot_to_active(void)
 			  (uint32_t)last("scaler_sync_delay", 0)->arg[1] << 16);
 	EXPECT(svc_disp_sync_clocks() != 0u, "a delay for the info page");
 }
+
+#if SILMA_VRR
+/*
+ * design:vrr: with the setting On the watchdog and the free run of the picture come from the
+ * longest frame the panel takes: 2.3 ms of 46.35 kHz lines = 106, so 1642 and 1642 + 65
+ */
+static void test_vary_totals(void)
+{
+	fake_reset();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_script("svc_set_get", (const uint16_t[]){ 1u }, 1u);
+	disp_run(EV_START);
+	publish();
+	svc_vrr_publish(); /* svc_hdmi, before its event */
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	disp_run(EV_TIMER);
+	EXPECT_EQ(last("scaler_display_wd", 0)->arg[0], 1707u);
+	EXPECT_EQ(last("scaler_display_timing", 0)->arg[1], 1546u);
+	EXPECT_EQ(last("scaler_free_run_total", 0)->arg[0], 1642u);
+	EXPECT_EQ(svc_stream.s.v_total, 1545u); /* the plan itself is the one of the fixed rate */
+}
+
+#define T_OWN_V_START 4u /* the measure's, one line before the first */
+static uint16_t vary_v = T_V_START;
+
+/* a loss, then the held timing again, @h pixels behind the sync; index of the first call */
+static uint16_t vary_relock(uint16_t on, uint16_t h)
+{
+	uint16_t mark = fake_calls();
+
+	disp_run(EV_IN_LOST);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	fake_script("svc_set_get", &on, 1u);
+	publish();
+	svc_in.w.h_start = h;
+	svc_in.w.v_start = vary_v;
+	svc_vrr_publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	disp_run(EV_TIMER);
+	return mark;
+}
+
+/*
+ * design:vrr, the held timing comes back after the setting changed, or with
+ * its picture elsewhere behind the source's own sync: a new plan; else the same plan
+ */
+#define VARY_RELOCKS 7u
+static void test_vary_relock(void)
+{
+	static const struct {
+		uint16_t on;
+		uint16_t h;
+		uint8_t plan;
+		uint16_t wd;
+	} t[VARY_RELOCKS] = {
+		{ 0u, 71u, 0u, 1610u }, { 1u, 71u, 1u, 1707u }, { 1u, 71u, 0u, 1707u },
+		{ 1u, 63u, 1u, 1707u }, { 1u, 63u, 0u, 1707u }, { 0u, 71u, 1u, 1610u },
+		{ 0u, 72u, 0u, 1610u }, /* made syncs: one pixel of measure jitter is no new plan */
+	};
+	uint32_t clocks;
+	uint16_t mark;
+	unsigned int i;
+
+	boot_to_active();
+	svc_in.w.h_start = 71u;
+	(void)vary_relock(0u, 71u);
+	for (i = 0u; i < VARY_RELOCKS; i++) {
+		mark = vary_relock(t[i].on, t[i].h);
+		EXPECT((fake_find("dpll_set_khz_step", mark) >= 0) == (t[i].plan != 0u),
+		       "%u: new plan %u wanted", i, t[i].plan);
+		EXPECT_EQ(last("scaler_display_wd", mark)->arg[0], t[i].wd);
+	}
+
+	/* own V sync 5 lines before the picture: capture 5 + 0, the display one line less behind */
+	mark = vary_relock(1u, 71u);
+	EXPECT_EQ(last("scaler_capture_window", mark)->arg[0], 6u);
+	EXPECT_EQ(last("scaler_capture_window", mark)->arg[1], 1u);
+	clocks = svc_disp_sync_clocks();
+	vary_v = T_OWN_V_START;
+	mark = vary_relock(1u, 63u);
+	EXPECT_EQ(last("scaler_capture_window", mark)->arg[0], T_OWN_V_START + 1u);
+	EXPECT_EQ(last("scaler_capture_window", mark)->arg[1], 0u);
+	EXPECT_EQ(svc_disp_sync_clocks(), clocks - T_H_TOTAL);
+	mark = vary_relock(1u, 63u); /* the same plan again: the same place */
+	EXPECT_EQ(last("scaler_capture_window", mark)->arg[0], T_OWN_V_START + 1u);
+	EXPECT_EQ(svc_disp_sync_clocks(), clocks - T_H_TOTAL);
+	vary_v = T_V_START;
+}
+#endif
 
 static void test_loss_and_return(void)
 {
@@ -2481,6 +2573,10 @@ int main(void)
 	/* design:aspect: no EV_START reaches the service at boot, the cleared memory is the default
 	 */
 	EXPECT_EQ(svc_disp_aspect(), POLICY_ASPECT_DEFAULT);
+#if SILMA_VRR
+	test_vary_totals();
+	test_vary_relock();
+#endif
 	test_loss_and_return();
 	test_refused_dark();
 	test_return_faults_cleared();

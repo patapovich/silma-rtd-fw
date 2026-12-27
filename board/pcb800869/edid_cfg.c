@@ -243,10 +243,20 @@
 #define EDID_HDMI_PHYS_B 0x00u
 /* max TMDS 225 MHz (covers every listed timing) */
 #define EDID_HDMI_MAX_TMDS_5MHZ 45u
-/* AMD VRR block off: the receiver parks on a per-frame V total today (design:vrr) */
+/* AMD VRR block off in the table (design:vrr) */
 #define EDID_AMD_VRR_MIN_HZ 0u
-/* AMD VRR block off until the receiver rides VRR; then 55-60 Hz (design:vrr) */
+/*
+ * AMD VRR block off in the table; the setting's block is the row edid_amd_vrr of the audio
+ * description (design:vrr)
+ */
 #define EDID_AMD_VRR_MAX_HZ 0u
+/*
+ * HDMI Forum VRR block off: it cannot say this panel's range, its lowest rate is at most 48
+ * Hz (design:vrr)
+ */
+#define EDID_HF_VRR_MIN_HZ 0u
+/* HDMI Forum VRR block off */
+#define EDID_HF_VRR_MAX_HZ 0u
 /* number of DTDs in the CTA extension */
 #define EDID_N_CTA_DTD 4u
 /* CTA DTD 1: 1920x1080@60.00 letterbox, 198.00 MHz */
@@ -347,6 +357,8 @@ const struct edid_cfg CODE board_edid_cfg = {
 	.hdmi_max_tmds_5mhz = EDID_HDMI_MAX_TMDS_5MHZ,
 	.amd_vrr_min_hz = EDID_AMD_VRR_MIN_HZ,
 	.amd_vrr_max_hz = EDID_AMD_VRR_MAX_HZ,
+	.hf_vrr_min_hz = EDID_HF_VRR_MIN_HZ,
+	.hf_vrr_max_hz = EDID_HF_VRR_MAX_HZ,
 	.n_cta_dtd = EDID_N_CTA_DTD,
 	.cta_dtd = { { EDID_CTA_DTD_0_PCLK_10KHZ, EDID_CTA_DTD_0_H_ACTIVE, EDID_CTA_DTD_0_H_BLANK,
 		       EDID_CTA_DTD_0_H_FRONT, EDID_CTA_DTD_0_H_SYNC, EDID_CTA_DTD_0_V_ACTIVE,

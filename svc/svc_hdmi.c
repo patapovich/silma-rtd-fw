@@ -57,6 +57,7 @@
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_learn.h"
 #include "svc/svc_hdmi_pwr.h"
+#include "svc/svc_vrr.h"
 #include "svc/pwr_timing.h"
 #include "svc/hr_pwr.h"
 
@@ -229,13 +230,14 @@ static bool rx_depth_late(void)
 /*
  * 12 bits: the H sync made from DE falls on a pixel edge (9 TMDS clocks = 6 pixels after the line's
  * last one), and there the measure reads the active start one pixel less than the capture counts
- *. The right one is 6 pixels less than the H blank: as odd or even as that
+ *. The right one is 6 pixels less than the H blank: as odd or even as that.
+ * The source's own syncs (rx_syncs()) are not made there
  */
 static void rx_deep_window(void)
 {
 	uint16_t n = rx.reference.h_total - rx.reference.h_active - rx.active_win.h_start;
 
-	if (rx.bpc == HDMIRX_BPC_12 && (n & 1u) != 0u) {
+	if (rx.bpc == HDMIRX_BPC_12 && (n & 1u) != 0u && !svc_vrr_on()) {
 		rx.active_win.h_start++;
 		rx.active_win.h_end++;
 	}
@@ -888,7 +890,6 @@ static void rx_video_on(void)
 	hdmirx_mac_video_out(true);
 	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_RGB)
 		hdmirx_mac_porch_ycc();
-	hdmirx_mac_de_only(); /* before the measure: key P02.A7.de_only */
 	hr_flags((uint8_t)(HRF_LINK | (rx.signal == HDMIRX_SIGNAL_HDMI ? HRF_HDMI : 0u)), 0u);
 	hr_time(HR_T_INPUT);
 	rx_go(RXS_MEASURE, RX_NEXT_TICK_MS);
@@ -1096,6 +1097,38 @@ static void rx_field_check(void)
 	rx_field_clear();
 }
 
+#if SILMA_VRR
+/*
+ * a source with variable refresh gives another V total in every frame (design:vrr): with the
+ * setting On it is not compared, and the shortest frame becomes the reference
+ */
+static uint8_t rx_vary_same(void)
+{
+	uint16_t v = rx.measured.v_total;
+	uint8_t same = 0u;
+
+	if (!svc_vrr_on())
+		return 0u;
+	rx.measured.v_total = rx.reference.v_total;
+	if (video_timing_same_rate(&rx.measured, &rx.reference))
+		same = 1u;
+	rx.measured.v_total = v;
+	return same;
+}
+
+/* the on-line watch of the published timing; a V total that varies is no change (design:vrr) */
+static void rx_watch_start(void)
+{
+	measure_watch_start(&rx.reference);
+	if (svc_vrr_on())
+		measure_watch_follow();
+}
+#else
+#define rx_vary_same()   0u
+#define rx_vary_rest()   0u
+#define rx_watch_start() measure_watch_start(&rx.reference)
+#endif
+
 /*
  * the newest pop shows the reference's mode: the same field check and the same timing; an
  * interlaced input's V total may read either field (spec/video/interlace.md D6): the shorter
@@ -1107,8 +1140,12 @@ static bool rx_measure_same(void)
 		return false;
 	if (video_timing_same(&rx.measured, &rx.reference))
 		return true;
-	if (rx.field_now == SVC_FIELD_NONE || !video_timing_same_field(&rx.measured, &rx.reference))
+	if (rx.field_now == SVC_FIELD_NONE) {
+		if (!rx_vary_same())
+			return false;
+	} else if (!video_timing_same_field(&rx.measured, &rx.reference)) {
 		return false;
+	}
 	if (rx.measured.v_total < rx.reference.v_total) {
 		rx.reference.v_total = rx.measured.v_total;
 		rx.reference.v_period = rx.measured.v_period;
@@ -1215,6 +1252,8 @@ static void rx_publish(void)
 	svc_hdmi_ring_ev(LAB_RING_EV_PUBLISH, (uint8_t)rx.link_up, &rx.reference);
 	hr_time(HR_T_MEASURE);
 	XDATA_COPY(SVC_IN_HDMI.t, rx.reference);
+	svc_vrr_publish();
+	rx.reference.v_total = SVC_IN_HDMI.t.v_total;
 	XDATA_COPY(SVC_IN_HDMI.w, rx.active_win);
 	RX_IN_DEEP();
 	SVC_IN_HDMI.pixel_rep = (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
@@ -1236,7 +1275,7 @@ static void rx_publish(void)
 		svc_hdmi_pwr_wake(); /* P4, KW7 */
 	rx.quiet = false;
 	svc_hdmi_lab_settled();
-	measure_watch_start(&rx.reference);
+	rx_watch_start();
 	svc_hdmi_glitch_watch(rx.signal);
 	rx_go(RXS_LOCKED, rx_watch_ms());
 }
@@ -1251,6 +1290,27 @@ static void rx_depth_again(void)
 	rx.same_count = 0u;
 	rx_go(RXS_VERIFY, RX_NEXT_TICK_MS);
 	rx.step = RXV_PACKETS;
+}
+
+/*
+ * the syncs the capture counts from, before each measure (keys P02.A7.de_only, P02.AF.hs_inv,
+ * vs_inv): made from DE, the invert bits as reference build. A V sync made from DE moves with the
+ * blank, so with variable refresh On (design:vrr) the source's own syncs, turned high-going: the
+ * capture counts from the rising edge, the start of the sync, which leaves the plan more lines
+ */
+static void rx_syncs(void)
+{
+	uint8_t signs;
+
+	if (svc_vrr_on()) {
+		signs = hdmirx_mac_sync_signs();
+		hdmirx_mac_de_only(0u);
+		hdmirx_mac_sync_invert(!(signs & VIDEO_HSYNC_POSITIVE),
+				       !(signs & VIDEO_VSYNC_POSITIVE));
+		return;
+	}
+	hdmirx_mac_de_only(1u);
+	hdmirx_mac_sync_invert(RX_SYNC_INVERT_H, RX_SYNC_INVERT_V);
 }
 
 static void rx_st_measure(void)
@@ -1286,8 +1346,7 @@ static void rx_st_measure(void)
 		src = MEASURE_SRC_HDMI;
 		if (RX_PIXEL(rx.rate_100khz) >= CHIP_MEAS_DIV2_100KHZ)
 			src |= MEASURE_SRC_FAST;
-		/* the sync invert bits before the measure, as reference build does */
-		hdmirx_mac_sync_invert(RX_SYNC_INVERT_H, RX_SYNC_INVERT_V);
+		rx_syncs();
 		measure_start(src);
 		/*
 		 * spec/power/power.md P4a: video on the data lanes (DE seen, not the clock alone)
@@ -1370,6 +1429,18 @@ static void rx_remeasure(uint8_t state)
 	rx_go(state, RX_NEXT_TICK_MS);
 }
 
+#if SILMA_VRR
+/* a source refused for its V totals (rx_vary_storm()) is measured until it rests; 1 = it rests */
+static uint8_t rx_vary_rest(void)
+{
+	if (rx.err != E_MEAS || measure_watch_poll(&rx.measured) != MEASURE_WATCH_POP ||
+	    !svc_vrr_settled(rx.measured.v_total))
+		return 0u;
+	rx_remeasure(RXS_MEASURE);
+	return 1u;
+}
+#endif
+
 /*
  * RXS_OOR: the count must stay inside its window and the clock must run: a source switched off can
  * leave its count in the detector without an interrupt, and the panel would stay
@@ -1396,6 +1467,8 @@ static void rx_st_oor(void)
 		rx_remeasure(RXS_VERIFY);
 		return;
 	}
+	if (rx_vary_rest())
+		return;
 	if (svc_input_hdmi_counts()) {
 		rxp.t_nosig = k_now16();
 		if (rx.step == RXO_CARD && svc_disp_oor_card())
@@ -1403,8 +1476,28 @@ static void rx_st_oor(void)
 	}
 	if (rx.poll)
 		rx_arm();
-	rx_wait(rx.poll ? RX_POLL_MS : RX_OOR_LOOK_MS);
+	rx_wait(rx.poll || rx.err == E_MEAS ? RX_POLL_MS : RX_OOR_LOOK_MS);
 }
+
+#if SILMA_VRR
+/*
+ * V totals outside the window again and again (design:vrr): one refusal with its card instead of a
+ * black flash each time. The receiver output stays on, the measure needs its syncs
+ */
+static uint8_t rx_vary_storm(void)
+{
+	if (!svc_vrr_storm())
+		return 0u;
+	hr2_flags(0u, HR2_FLAG_IN_GLITCH);
+	rx_unshow();
+	rx_oor(E_MEAS);
+	if (rx.state == RXS_OOR)
+		hdmirx_mac_video_out(true);
+	return 1u;
+}
+#else
+#define rx_vary_storm() 0u
+#endif
 
 uint8_t svc_hdmi_ddcci_state(void) BANKED
 {
@@ -1448,7 +1541,7 @@ static void rx_glitch_step(uint8_t vote)
 		 * for a lost input: black six times a second until the input is lost. So it
 		 * starts again before the return arms the watchdog
 		 */
-		measure_watch_start(&rx.reference);
+		rx_watch_start();
 		rx_go(RXS_LOCKED, rx_watch_ms());
 	} else if (next != GLITCH_WAIT) {
 		rx_remeasure(next == GLITCH_REVERIFY ? RXS_VERIFY : RXS_MEASURE);
@@ -1570,7 +1663,7 @@ static void rx_st_locked(void)
 		return;
 	}
 	if (vote != SVC_PATH_HDMI) {
-		measure_watch_start(&rx.reference);
+		rx_watch_start();
 		svc_hdmi_glitch_watch(rx.signal);
 		if (vote == SVC_PATH_KEEP && rx.state == RXS_GLITCH) {
 			rx_go(RXS_GLITCH, RX_POLL_MS); /* the escalation time from now */
@@ -1588,6 +1681,8 @@ static void rx_st_locked(void)
 	}
 	vote = count != 0u ? svc_hdmi_glitch_look(&rx.measured, &rx.reference, RX_PIXEL(count)) :
 			     RX_LOOK_NONE;
+	if (rx_vary_storm())
+		return;
 	if (vote == POP_CHANGE)
 		rx_remeasure(RXS_MEASURE);
 	else if (rx.state == RXS_GLITCH)

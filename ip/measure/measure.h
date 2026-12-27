@@ -117,6 +117,7 @@ void measure_read(struct video_timing XDATA *t);
 void measure_active_start(void);
 bool measure_active_read(struct video_window XDATA *w);
 void measure_watch_start(const struct video_timing XDATA *t);
+void measure_watch_follow(void);
 uint8_t measure_watch_poll(struct video_timing XDATA *t) BANKED;
 uint8_t measure_range_flags(void) BANKED;
 void measure_field_clear(void);

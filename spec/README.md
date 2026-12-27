@@ -31,6 +31,7 @@ from these files only.
 | `video/` | the input side (milestone M1b): HDMI receiver bands and limits, display plan and timing, scaler coefficients, history-record layouts |
 | `power/` | power saving (milestone M2) |
 | `dp/` | the USB-C DisplayPort input (milestone M4, draft): register blocks, DPCD capability table, link-training matrix; `dp/README.md` first |
+| `vga/` | the analog (VGA) input, draft without code: pins, power and clocks, order from no signal to a picture, limits, mode table rules, interface; `vga/README.md` |
 | `osd/` | the OSD block (milestone M3): ports, SRAM map, row / character / window formats, global controls, write sets, page hash, the 12 x 18 font source; `osd/README.md` first |
 | `backlight.md` | backlight dimming: board limits, requirements (BLD.*), open facts |
 | `update/` | firmware update from a PC: loader, flash layout, package, boot record log, protocol (`format.tsv`, `protocol.tsv`); `update/README.md` first |

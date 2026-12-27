@@ -108,7 +108,8 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
   80-E7 and the IDATA area E8-FF for cold variables (`__idata`, reached through R0/R1; budget.toml
   [idata]). The stack is filled with a pattern at boot so its high-water mark can be read; crt0
   clears the IDATA area. Gate imgcheck G6: the worst-case stack stays below the IDATA area, and
-  stack + IDATA leave 16 bytes of the upper IRAM free.
+  stack + IDATA leave 16 bytes of the upper IRAM free. `COLD` (`port/compiler.h`) is IDATA only in
+  images whose XDATA is full (DP, and the backlight on a PWM of the chip), and XDATA in the others.
 - Most of DATA is not named variables but the compiler's spill temporaries (`<function>_slocN`):
   one set per function, never shared, for a value that outlives a call or a register shortage.
   They need direct addressing, so they cannot move to IDATA; per-module compiler options in the
@@ -853,21 +854,58 @@ See `docs/disp_states.md`.
 | 92.7 kHz | 16.6 ms | 54.3 Hz | 53.9 Hz | 52.7 Hz |
 | 101.2 kHz | 15.2 ms | 58.8 Hz | 58.2 Hz | 56.8 Hz |
 
-- Open: a look at the glass between 1.84 and 2.4 ms, and that the display frame follows a
-  frame-by-frame V total change (`spec/open_facts.md` OF-VRR-WINDOW).
+- Open: a look at the glass between 1.84 and 2.4 ms (`spec/open_facts.md` OF-VRR-WINDOW).
+- Follow (`svc/svc_vrr.c`, settings `vrr` or `freesync` On; both Off, and in the images with the DP
+  receiver, which have no room for it (`SILMA_VRR`): every V total change is a timing change as
+  before). The window of V totals the display follows: from the panel's shortest
+  frame up to active time + `follow_vblank_max` (2.3 ms, the panel description), counted in input
+  lines: the panel's height lasts 1536 x captured / shown lines of the input. At 92.7 kHz that is
+  1545-1749 lines, 53.0-60 Hz.
+  - Receiver: a pop inside the window is the held timing. The first measure does not compare the V
+    total and keeps the shortest frame. A source caught in a frame past the tier 1 blank limit
+    publishes the V total of that limit, so the picture is not made smaller.
+  - Receiver output: the source's own syncs, turned high-going by their signs, instead of syncs made
+    from the data enable. A made V sync comes 2 lines after the last picture line, so the place of
+    the next picture behind it is the blank of that frame: with a held plan a V total 200 lines
+    longer puts the picture 200 lines low. The source's own V sync stands a fixed back porch before
+    the picture (a longer frame has a longer front porch). Seen on the board at 53.3-60 Hz, another V
+    total in every frame. Not covered: an interlaced input, and the
+    capture start of a 12-bit input which is set for the made syncs.
+  - On-line measure: V change tolerance 0 (not checked), H as before.
+  - Display: watchdog total = longest frame + 65 lines, free run of a shown picture = the longest
+    frame, so the panel stays in sync in it. The plan and the eDP stream are the ones of the
+    fixed rate. A new lock on the held timing plans again when the setting changed or the picture
+    stands elsewhere behind the source's sync; on a short blank the capture start is the picture's
+    first line, and the display's sync delay gives the line (`disp_vary_start()`).
+  - Outside the window: a frame parks the picture (`design:glitch`), three agreeing pops are a new
+    timing. 9 such pops in 10 s refuse the input once, with the card; it is measured on, and taken
+    again after 90 pops (about 3 s) inside the window or on one V total.
+- Ways to a wider range, and what each gives:
+
+| Way | Gives | State |
+|---|---|---|
+| Blank up to the measured edge | 60 -> 53.0 Hz (2.3 ms), 52.7 Hz at the edge itself | used, 5 % kept to the edge |
+| Faster base timing (shorter active time) | the same 2.3 ms: 101.2 kHz lines 57.2-65.5 Hz, a wider ratio never | out: line rate cap of the panel |
+| Slower base timing (48 Hz) | about 43-48 Hz, a band of its own | a fixed-rate plan does the same |
+| Source repeats frames under the range | needs highest >= 2 x lowest rate; here 1.13 x | out |
+| Frame memory in the chip | the panel at a fixed rate, any input rate | out: the RL6492 has none |
+
 - EDID: the generator can write the AMD VRR data block (OUI 00-00-1A, version 1.1, minimum
   and maximum refresh; layout as the public decoder edid-decode prints it, no public AMD
-  document). The board description keeps it off: today a pop with another V total is a glitch
-  (`design:glitch`), so a source that varies its V total would get a black picture. The HDMI
-  Forum VRR block (HF-VSDB) waits for `design:hdmi14-receiver` to be widened.
+  document). The served block belongs to the settings: row `edid_amd_vrr` of the board's audio
+  description, a feature of the EDID as the audio and HDR blocks. It is `none` until the follow is
+  seen on a board with a real VRR source; then it lists the followed range only. The HDMI Forum
+  block (HF-VSDB) is written too, but cannot say this panel's range: its lowest rate is at most
+  48 Hz and its highest at least 100 Hz, or not given (edid-decode). A source would go to 48 Hz.
+- A change of `vrr` or `freesync` gives a hot-plug pulse as a changed EDID does, block or not: the
+  source starts anew and that lock takes the setting. Images without the audio service take it at
+  the next lock.
 - Gate: `tests/host/test_edid_caps.c` sends both ends of a listed AMD VRR range through the
   policy with the preferred timing's clock and H total and a stretched V total; both must plan at
   tier 0. The test also shows the gate bites (55-60 Hz passes, 30 Hz fails on the panel's
   blank limit).
-- Order of the work: the receiver rides a changing V total (no glitch, no relock; the on-line
-  measure's V change tolerance must not fire inside the range), the display watchdog and
-  free-run totals come from the range's longest V total, then the display follows it (bench, a
-  VRR source), then the EDID block goes on; the source's AMD VRR
+- Order of the work: the follow above (done, emulator only), then a board with a VRR source, then
+  the EDID block goes on; the source's AMD VRR
   packet (SPD with the AMD OUI) is read where the receiver keeps it.
 
 ## dh-rule: display H total rule

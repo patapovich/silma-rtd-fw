@@ -55,7 +55,7 @@ def test_second_board_menu():
     """a second board with a menu of its own (spec/osd/README.md "Page stream of a second board"): its table has its own LED count,
     and both tables come out the same whichever board the tool works for"""
     board, first = 'rtd2556t_97', K.menu_board()
-    assert board != first and K.osd_design.board_leds(board) == 0 and 'led' in K.stream_pages(K.osd_design.board_leds(first))
+    assert board != first and K.osd_design.board_leds(board) == 2 and 'led' in K.stream_pages(K.osd_design.board_leds(first))
     assert K.stream_pages(0) == [p for p in K.stream_pages(2) if p != 'led']
     made = {}
     for b in (first, board):
@@ -64,8 +64,9 @@ def test_second_board_menu():
         with open(os.path.join('board', b, 'menu_cfg.h'), encoding='utf-8') as f:
             page = re.compile(r'#define (BOARD_MENU_(?:PAGE_\w+|PAGES|SLOTS))\s+(\w+)')
             assert page.findall(f.read()) == page.findall(made[b][0]) != [], b
-    h, c = made[board]
-    assert '#define BOARD_MENU_PAGE_LED 0xFFu' in h and 'mr_led' not in c and 'mr_led' in made[first][1]
+    assert 'mr_led' in made[board][1] and 'mr_led' in made[first][1]
+    h, c = K.menu_cfg_files(board, K.menu_pages(0), K.consumers())  # the same board without LEDs
+    assert '#define BOARD_MENU_PAGE_LED 0xFFu' in h and 'mr_led' not in c
     old = os.environ.get('SILMA_BOARD')
     try:
         os.environ['SILMA_BOARD'] = board

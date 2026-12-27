@@ -7,6 +7,7 @@
 #ifndef SILMA_LIB_VIDEO_TIMING_H
 #define SILMA_LIB_VIDEO_TIMING_H
 
+#include <stddef.h> /* offsetof */
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
@@ -32,12 +33,12 @@ struct video_timing {
 	uint16_t v_total;
 	uint16_t h_active;
 	uint16_t v_active;
-	uint16_t h_sync;
-	uint16_t v_sync;
 	uint16_t h_period;
+	uint8_t polarity;
+	uint16_t h_sync; /* struct pop_vote keeps the members before this one */
+	uint16_t v_sync;
 	uint16_t v_period;
 	uint32_t pixel_khz;
-	uint8_t polarity;
 };
 
 /**
@@ -71,11 +72,15 @@ struct video_window {
 
 /**
  * struct pop_vote - debounce state of the off-line measure pops (video_pop_vote())
- * @cand: the other timing the last counting pops agreed on
+ * @cand: the other timing the last counting pops agreed on: the members of struct video_timing the
+ *        vote compares, those before h_sync
  * @agree: consecutive counting pops that agreed on @cand (0 = no vote open)
  */
 struct pop_vote {
-	struct video_timing cand;
+	union {
+		uint32_t align; /* host builds: read through a struct video_timing pointer */
+		uint8_t key[offsetof(struct video_timing, h_sync)];
+	} cand;
 	uint8_t agree;
 };
 

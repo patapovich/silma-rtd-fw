@@ -44,7 +44,7 @@ STATIC_ASSERT(!COLOUR_PRESET_NATIVE, "colour preset zero = native");
 #define PIC_TODO_CSC   0x02u /* the conversions and the sharpness block: range, Sharpness */
 #define PIC_TODO_LATCH 0x04u /* the chip has to take the enables: the blank of a frame passes */
 
-/* small values share a byte of the IDATA area, which is full */
+/* small values share a byte: in some images they are in the IDATA area, which is full */
 #define PIC_NIBBLE 4u
 #define PIC_HALF   2u
 STATIC_ASSERT(((RANGE_SETTING_MAX | DITHER_SETTING_MAX | SVC_HDR_HLG) >> PIC_HALF) == 0u,
@@ -60,7 +60,7 @@ static struct {
 	uint8_t seek;   /* passes left that look for the blank of a change */
 	uint8_t todo;   /* PIC_TODO_*: settings changed, not written yet */
 	uint8_t form;   /* the conversions as written last, COLOUR_CSC_* */
-} IDATA pic;            /* DEBUG DP images have no XDATA left */
+} COLD pic;
 
 STATIC_ASSERT(SVC_FMT_LIMITED - COLOUR_CSC_EXPAND == 0u && SVC_FMT_YCC - COLOUR_CSC_YCC == 0u &&
 		      SVC_FMT_YCC_601 - COLOUR_CSC_YCC_601 == 0u &&

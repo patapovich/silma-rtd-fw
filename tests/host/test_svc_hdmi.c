@@ -27,6 +27,7 @@
 #include "svc/rx_timing.h"
 #include "svc/avi_fields.h"
 #include "svc/svc.h"
+#include "svc/svc_vrr.h"
 #include "svc/svc_hdmi_glitch.h" /* svc_hdmi_glitch_is_shown() */
 #include "svc/svc_hdmi_learn.h"
 #include "svc/svc_hdmi_lq.h"
@@ -403,6 +404,8 @@ static void test_normal_path(void)
 	EXPECT(before("hdmirx_mac_video_out", "hdmirx_mac_de_only") &&
 		       before("hdmirx_mac_de_only", "measure_start"),
 	       "de_only after video out, before the measure");
+	i = fake_find("hdmirx_mac_de_only", 0);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == 1u, "syncs made from DE");
 	i = fake_find("measure_start", 0);
 	EXPECT(i >= 0 && (fake_call_at((uint16_t)i)->arg[0] & MEASURE_SRC_PORT) == MEASURE_SRC_HDMI,
 	       "measure on port D1");
@@ -2443,6 +2446,139 @@ static void fill_unsettled(struct video_timing XDATA *t)
 	unsettled_i++;
 }
 
+#if SILMA_VRR
+/*
+ * design:vrr: a source with another V total in every frame. The window of the test mode (46.3 kHz
+ * lines, 2.3 ms of blank) ends at 1642 lines, the policy's tier 1 blank limit at 1628
+ */
+#define VARY_N     5u
+#define VARY_HI    1642u
+#define VARY_POL   1628u
+#define T_OUT_POPS 9u  /* VRR_OUT_POPS of svc/svc_vrr.c */
+#define T_STEADY   90u /* VRR_STEADY_POPS */
+static uint16_t vary_v[VARY_N];
+static uint8_t vary_i;
+static uint16_t vary_signs;
+
+static void vary_set(uint16_t a, uint16_t b, uint16_t c, uint16_t d, uint16_t e)
+{
+	vary_v[0] = a;
+	vary_v[1] = b;
+	vary_v[2] = c;
+	vary_v[3] = d;
+	vary_v[4] = e;
+	vary_i = 0u;
+}
+
+static void fill_vary(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->v_total = vary_v[vary_i % VARY_N];
+	t->v_period = t->v_total;
+	vary_i++;
+}
+
+static void vary_up(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t on[] = { 1u };
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("svc_set_get", on, 1u);
+	fake_script("hdmirx_mac_sync_signs", &vary_signs, 1u);
+	fake_measure_read_fill = fill_vary;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+}
+
+/* the capture counts from the source's own syncs, turned high-going by @h and @v */
+static void vary_syncs(uint16_t signs, uint16_t h, uint16_t v)
+{
+	int i, d;
+
+	vary_signs = signs;
+	vary_set(1545u, 1545u, 1545u, 1545u, 1545u);
+	vary_up();
+	d = fake_find("hdmirx_mac_de_only", 0);
+	EXPECT(d >= 0 && fake_call_at((uint16_t)d)->arg[0] == 0u, "no sync made from DE");
+	i = fake_find("hdmirx_mac_sync_invert", (uint16_t)d);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == h &&
+		       fake_call_at((uint16_t)i)->arg[1] == v,
+	       "signs %u: turned high-going", signs);
+	EXPECT(i < fake_find("measure_start", 0), "before the measure");
+}
+
+static void test_vary(void)
+{
+	uint16_t mark;
+
+	vary_syncs(0u, 1u, 1u);
+	vary_syncs(VIDEO_HSYNC_POSITIVE, 0u, 1u);
+	vary_syncs(VIDEO_VSYNC_POSITIVE, 1u, 0u);
+	vary_syncs(VIDEO_HSYNC_POSITIVE | VIDEO_VSYNC_POSITIVE, 0u, 0u);
+
+	/* locked on a source that already varies: the shortest of the three frames */
+	vary_set(1600u, 1546u, 1642u, 1580u, 1545u);
+	vary_up();
+	EXPECT(svc_in.known && svc_in.t.v_total == 1546u, "varying source: V total %u",
+	       svc_in.t.v_total);
+	EXPECT(fake_count("measure_read") == 3u, "three results are enough, got %u",
+	       fake_count("measure_read"));
+	EXPECT(fake_count("measure_watch_follow") == 1u, "the on-line watch leaves V alone");
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	look(40u, fill_vary);
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark),
+	       "V totals inside the window: no glitch, no new measure");
+
+	/* past the window and the line of jitter: parked, back with the next good frames */
+	fake_forget();
+	seen = 0u;
+	vary_set(VARY_HI + 2u, VARY_HI, VARY_HI, VARY_HI, VARY_HI);
+	look(3u, fill_vary);
+	EXPECT(posted(EV_IN_GLITCH, 0u), "a frame past the window parks the picture");
+	EXPECT(posted(EV_IN_RESUME, 0u), "frames inside end it");
+
+	/* a source caught in a long frame gets the V total the policy takes */
+	vary_set(VARY_HI, VARY_HI, VARY_HI, VARY_HI, VARY_HI);
+	vary_up();
+	EXPECT(svc_in.t.v_total == VARY_POL, "long frame: V total %u", svc_in.t.v_total);
+}
+
+/* steps outside the window: one refusal, no picture until the source rests */
+static void test_vary_storm(void)
+{
+	uint16_t i;
+
+	vary_set(1545u, 1545u, 1545u, 1545u, 1545u);
+	vary_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_forget();
+	seen = 0u;
+	vary_set(1545u, 1700u, 1900u, 1545u, 1800u);
+	look(T_OUT_POPS * 2u, fill_vary);
+	EXPECT(posted(EV_IN_LOST, 0u), "a storm ends in the refusal");
+	EXPECT(!SVC_IN_HDMI.known, "no timing is published");
+	fake_forget();
+	seen = 0u;
+	for (i = 0u; i < 4u; i++)
+		look(100u, fill_vary);
+	EXPECT(!posted(EV_IN_TIMING, 0u) && !posted(EV_IN_LOST, 0u), "refused once, not again");
+	fake_forget();
+	seen = 0u;
+	vary_set(1545u, 1600u, 1640u, 1550u, 1545u);
+	look(T_STEADY - 1u, fill_vary);
+	EXPECT(!posted(EV_IN_LOST, 0u), "not yet at rest");
+	look(2u, fill_vary);
+	EXPECT(posted(EV_IN_LOST, 0u), "at rest inside the window: measured again");
+	pump(EV_TIMER);
+	EXPECT(posted(EV_IN_TIMING, 0u), "and shown");
+}
+#endif
+
 /*
  * MEAS_SETTLE_MS (bench1/DIAG-N60.md design gap): results that never settle end in the measure
  * fail (E_MEAS, the loss path) inside the settle window plus one poll, not in RXS_MEASURE forever
@@ -3953,6 +4089,10 @@ int main(void)
 	test_no_result();
 	test_jitter();
 	test_unsettled();
+#if SILMA_VRR
+	test_vary();
+	test_vary_storm();
+#endif
 	test_interlace();
 	test_interlace_stray();
 	test_timing_change();

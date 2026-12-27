@@ -18,8 +18,9 @@ VBUS.PIN	-	-	not on this board	-	as VBUS	-
 HPD.PIN	P10:0x1033	0xFF	0x02	only 0x02 (open drain)	P8.3 is the hot plug of the HDMI input through an inverting transistor: never push-pull	static
 5V.PIN	-	-	not on this board	-	the +5 V detect of the HDMI input is not identified	-
 PIN38	-	-	not on this board	-	a pin of the first board	-
-LED1.PIN	-	-	not on this board	-	no LED is identified	-
-LED2.PIN	-	-	not on this board	-	no LED is identified	-
+LED1.PIN	P10:0x1034	0xFF	0x02	only 0x02 (open drain)	P8.4 sinks the LED's current as under the factory firmware; what hangs on the pin was not measured, so it is never driven high	static
+LED2.PIN	P10:0x1035	0xFF	0x02	only 0x02 (open drain)	P8.5, as LED1.PIN	static
+LED.LEVEL	MCU:0xFE24..0xFE25	0x01	0x00, 0x01	only by the start-up (0x01), gpio_leds and the LED slots (hal/led_soft.h), the Timer2 handler with them	0 lights the LED of P8.4 or P8.5; with the pins open drain (LED1.PIN, LED2.PIN) a 1 only lets go	static
 KEY.PIN	P10:0x100C, P10:0x100D	0xFF	0x03	only 0x03 (key converter)	P3.4 and P3.5 are the two key lines: an input function, and with another one no key press is seen	static
 HPDSENSE	-	-	not on this board	-	a register of the first chip	-
 AUXPULL	-	-	not on this board	-	a register of the first chip	-
@@ -34,7 +35,7 @@ M1A.OTHERGROUPS	P00:0x00F1, P6F:0x6F20..0x6F2F	0xFF	none (never written)	never w
 M1A.EFUSE.PROG	P24:0x24A3	0xFF	none (never written)	never written	no image touches the eFuse block of this chip	static
 M1A.EFUSE.ADDR	P24:0x24A1, P24:0x24A2, P24:0x24A4..0x24B5	0xFF	none (never written)	never written	as M1A.EFUSE.PROG	static
 BL.PWM.PIN	P10:0x1025	0xFF	0x03 by bl_pwm_ready, 0x00 by bl_pwm_end	0x03 (PWM5, push-pull) only with the PWM set up, 0x00 (input) once the backlight and the panel's supply are off	P6.5 is the brightness input of the backlight	static
-M1A.PWM	MCU:0xFF3A..0xFF54	0xFF, 0x0C, 0x0F, 0x20, 0x80, 0xC0	only by the backlight's PWM5 driver (hal/bl_hw.c): FF45 = 0x00 by bl_pwm_ready and one less than a divider of BOARD_BL_PWM_DIVS by bl_hw_clock, the duty FF51 and FF52 by bl_hw_duty, the bits of PWM5 in the shared registers by bl_pwm_ready and bl_pwm_end	read-modify-writes that keep the other channels; FF3A (a watchdog enable is in it), FF3B and the registers of the other channels never	PWM5 is the one channel with a pin on this board; the red LED's PWM0 of the first board has none here	static
+M1A.PWM	MCU:0xFF3A..0xFF54	0xFF, 0x0C, 0x0F, 0x20, 0x80, 0xC0	only by the backlight's PWM5 driver (hal/bl_hw.c): FF45 = 0x00 by bl_pwm_ready, the duty FF51 and FF52 by bl_hw_duty, the bits of PWM5 in the shared registers by bl_pwm_ready and bl_pwm_end	read-modify-writes that keep the other channels; FF3A (a watchdog enable is in it), FF3B and the registers of the other channels never	PWM5 is the one channel with a pin on this board; the red LED's PWM0 of the first board has none here	static
 M1A.LABOPT	P40:0x4006, P40:0x4007, P00:0x000B	0x1F	0x4006: 0x1D by chip_pwr_up_step, 0x0D by chip_pwr_down; 0x4007: 0x14 and 0x0D by the same; 0x000B none (never written)	read-modify-writes of the five divider bits, only these values	clocks of the sync processor and of the measure: M2PLL / 13 and / 4 while the receiver is on, else the crystal, their reset value; no LAB image on this chip	static
 M1A.SYSCLK	P00:0x0022	0x83	bits 1:0 = 11 only, by scaler_scaling	a read-modify-write of bits 1:0 alone, the test bit 7 written 0; the select bits of the internal clock (6:2) stay as the reset leaves them	bits 1:0 = 00 would clock the line buffer from the memory PLL, which no image starts (MEM.PLL)	static
 MEM.PLL	P00:0x00F5..0x00FE	0xFF	none (never written)	never written	the clock of the frame memory stays off: the same board exists with a chip that has no such memory (spec/board/rtd2556t_97.md "Frame memory")	static

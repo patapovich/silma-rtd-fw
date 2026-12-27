@@ -51,6 +51,8 @@ static void test_blocks(uint8_t feat)
 	unsigned int speaker = 0;
 	unsigned int hdr = 0;
 	unsigned int o_end;
+	unsigned int amd = 0;
+	const struct edid_feat *vrr = &board_edid_feat[2]; /* EDID_FEAT_VRR */
 	unsigned int colour = 0;
 	unsigned int on = (feat & EDID_FEAT_AUDIO) ? 1u : 0u;
 	unsigned int hon = (feat & EDID_FEAT_HDR) ? 1u : 0u;
@@ -78,6 +80,9 @@ static void test_blocks(uint8_t feat)
 			colour++;
 			EXPECT(len == 4u && new[n + 2] == 0xC0u && new[n + 3] == 0x00u,
 			       "colorimetry: BT.2020 RGB and YCbCr");
+		} else if (vrr->len != 0u && len == vrr->len &&
+			   memcmp(new + n, vrr->blk, len) == 0) {
+			amd++;
 		} else {
 			EXPECT(o < old[2] && memcmp(new + n, old + o, len) == 0,
 			       "block at %u is the old one at %u", n, o);
@@ -86,6 +91,8 @@ static void test_blocks(uint8_t feat)
 		n += len;
 	}
 	EXPECT(n == new[2] && o == old[2], "blocks end at the timings: %u / %u", n, o);
+	EXPECT(amd == ((feat & EDID_FEAT_VRR) != 0u && vrr->len != 0u ? 1u : 0u),
+	       "set %u: %u AMD VRR blocks", feat, amd);
 	EXPECT(audio == on && speaker == on && hdr == hon && colour == hon,
 	       "set %u: %u audio, %u speaker, %u HDR, %u colorimetry blocks", feat, audio, speaker,
 	       hdr, colour);

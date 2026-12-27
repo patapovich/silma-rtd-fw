@@ -461,30 +461,37 @@ has reset value 1; Silma runs with `OSD_PORT_MISC` bit 7 = 0 [until OF-OSD-DBUF 
 ## Loaded names (BL-281)
 
 A page loads the tiles of every choice of an enum row, so that a change is map writes only. The picture page has no OSD
-memory for the six names of the row Colour, so the list page holds glyph slots for one name, and its tiles change with
+memory for the seven names of the row Colour, so the list page holds glyph slots for one name, and its tiles change with
 the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
 
 - Page program: it uploads the name of the built choice (`OSD_PG_LOAD_BUILT`). When the menu wants another one, the last
   steps of the program play that choice's section list: the name's tiles right-aligned in the row's slots, clear tiles in
   the slots a shorter name leaves. No map word and no window changes, and no other cell of the page uses the slots (the
-  generator checks both). The widest name is the built one [the generator refuses another].
+  generator checks both). The row has as many slots as its widest name (Calibrated); the cells a shorter built name leaves
+  are clear tiles, each in a glyph slot of its own (osd_design.py EMPTY_TILE) [Neutral stays the built name, so the page opens without a load at the default].
 - Compact card of the row: only the row shows, so the glyph slots of hidden rows are free there. The `on` list uploads all
   names into them and every step through the choices is map writes, as with the other rows. The `off` list uploads the
   page's own tiles again, then the name of the choice now wanted.
 - The value record of the row is an index record: value i = the cells of name i on the card, one more value = the cells of
   the list page (the menu value). Its `bar` field, 0 in every other index record, is the offset of the load table: per
-  choice the offset of its section list (osd_tiles.h `OSD_PG_LOAD_*`).
+  choice the offset of its section list (osd_tiles.h `OSD_PG_LOAD_*`). The row shows selected on the list page only, so its
+  other look (`alt`) is stored for that last value alone.
 - Player: osd_page_choice() takes the choice wanted and keeps it over pages; ip/osd/osd.c load_start() starts the list at
   the end of a page program, of a value-edit state and of a card. At 90 / 270 the name loads while the font library is
   upright, before the turn. The owner may show the page only after the last step, so no wrong name shows.
   On the bench a name gives the same page by every way in, at all four orientations.
 - A change while the list page stands (DDC/CI, or the setting "Picture edit" at Full): osd_page_choice() asks for a new
   build and svc_osd_choice hides the page and builds it again, as for a new orientation [a rare way in; a tile upload under a shown page would show half a name].
-- The last choice, User, is the values of the page White balance, also set over DDC/CI (spec/ddcci/README.md "User
+- The choice User is the values of the page White balance, also set over DDC/CI (spec/ddcci/README.md "User
   colours"). It was a name only until that page came (BL-511). A choice in brackets at the end of a row's list is still
   possible: it is loaded and drawn like the others, but the menu table counts it out (tools/osd_design.py key_choices).
 - DEBUG DP images have neither the preset sRGB (ip/colour/srgb.h) nor the user colours (lib/colour_image.h): svc/svc_menu.c
   refuses the two choices and a key goes on to the next.
+- The last choice, Calibrated, is the stored calibration table (spec/ddcci/README.md "Calibration table"). A key gets to it
+  only while the board has a table (svc_calib_table(), values_put()); in an image without tables and on the RTD2556T board
+  never. A stored Calibrated shows its name also without a table, as DDC/CI answers it [a boot reads the store before the table is checked; the name of another preset for that time would be wrong].
+  On the board the page and the card with Neutral, Calibrated and User are the computed ones at 0 / 90 / 180 / 270, and the choice by keys gives the
+  picture and the stored value of the same choice over DDC/CI, also after a supply cut.
 
 ## Input rows in DP builds (M4)
 
@@ -583,15 +590,15 @@ the menu table of the board `STANDIN` names.
     make osd keys                                                      # the streams and menu tables of every board
     SILMA_BOARD=rtd2556t_97 tools/gen_osd_page.py --tiles [--check]    # one board's stream
 
-- The page numbers (`OSD_PG_PAGE_*`) belong to the stream: without the LED page every later page is one lower. C code takes
-  them from `osd_tiles.h` and never as a number; a test or a bench script needs the numbers of the image it talks to.
+- The page numbers (`OSD_PG_PAGE_*`) belong to the stream: without the LED page every later page is one lower (so it was on
+  the RTD2556T board until its LEDs were found, BL-578; today both boards have the same numbers). C code takes them from `osd_tiles.h` and never as a number; a test or a bench script needs the numbers of the image it talks to.
 - The menu table `board/<board>/menu_cfg.[ch]` is made for the same pages, so the two change together.
 - The build of the first board checks the streams of all boards (`osd_tables`), a second board's build checks its own. The menu
   service runs on both tables on the host (tests/host/test_svc_menu.c, target test_svc_menu_second).
 - Only the first board has input variants (DP, audio). A second board that needs one stops the generator.
 
-(tools/gen_osd_page.py 2026-12-26, map words packed): the RTD2556T board has 12 pages and 51769 bytes of stream, the
-first board 13 pages and 56669 bytes.
+(tools/gen_osd_page.py 2026-12-27, map words packed): the RTD2556T board has 13 pages and 56925 bytes of stream (12
+and 51769 before its LED page), the first board 13 pages and 56669 bytes (2026-12-26).
 
 ## Audio page
 

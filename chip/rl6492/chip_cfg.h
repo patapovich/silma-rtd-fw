@@ -219,6 +219,8 @@
 #define CHIP_DPLL_STEPS 0
 /* 0 = a reset leaves the registers of the display side known (ip/scaler/scaler.c) */
 #define CHIP_REGS_ANY_STATE 0
+/* 0 = the linker's XRAM window has room for every work struct (lib/work_arena.h) */
+#define CHIP_WORK_ABS 0
 /*
  * 0 = the thresholds of the key converter stay at their reset, a window of the sample 00
  * alone (ip/sar_adc/sar_adc.c): the lowest key of the PCB800869 gives 08, and the

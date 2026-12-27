@@ -14,6 +14,7 @@ bytes of the slave's register port and the two registers that choose what a pin 
     pins(plan, read)                 -> {function register: Pin(fn, level, latch)}
     sort_pins(picture, off)          -> which pins move with the picture and which stay
     link(plan, read)                 -> lanes, their order, speed, drive and the picture's timing, or None
+    receiver(plan, read)             -> which receiver port the HDMI connector is on and how its pairs are swapped, or None
     boards(plans, chip, picture, off) -> [(board, what does not fit)], best first; a board whose list is empty is recognised
 
 A board is known by how a firmware holds its pins, not by a name somebody typed.
@@ -33,8 +34,9 @@ FORMAT = 1
 TABLE = os.path.join('spec', 'flash', 'device_read.tsv')
 COLS = ('chip', 'part', 'name', 'first', 'last', 'level')
 PIN_COLS = ('fn_reg', 'pin', 'role', 'kind', 'fn', 'active')
-PARTS = ('pins', 'source', 'pwm', 'gate', 'link', 'timing')
-GATED = ('link', 'timing')
+PARTS = ('pins', 'source', 'pwm', 'gate', 'link', 'timing', 'input')
+GATED = ('link', 'timing', 'input')
+RX_PORT = {'rl6492': {3: 1}}                    # code of the picture source -> receiver port of the HDMI connector
 INPUT, PUSH_PULL, OPEN_DRAIN = 0, 1, 2          # codes of a pin function register, the same on both chips
 PAGE_SELECT = 0x9F
 PORT_STATE, PORT_INDEX, PORT_DATA = 0xF3, 0xF4, 0xF5
@@ -271,9 +273,26 @@ def link(plan, read):
     return out
 
 
+def receiver(plan, read):
+    """{'port': N or None when the code is not known, 'swap_br', 'swap_pn'}; None when the read has none of it"""
+    regs = _values(read)
+    if read['link'] != 'read' or not all(r in regs for r in _regs(plan, ('input',))):
+        return None                                 # no picture, or a read of a tool from before these rows
+    v = {name: b[0] for name, b in _named(plan, 'input', regs).items()}
+    if not v:
+        return None
+    return {'port': RX_PORT[read['chip']].get(v['picture source'] >> 4), 'swap_br': bool(v['pair swaps'] & 0x40),
+            'swap_pn': bool(v['pair swaps'] & 0x20)}
+
+
 # what an output does while a picture is shown and while there is none: on = the level in the column 'active'
 WITH_PICTURE = {'panel_vcc': True, 'bl_en': True, 'hdmi_hpd': True, 'ga_supply': True, 'flash_protect': True, 'vbus_sw': False}
 WITHOUT = {'panel_vcc': False, 'bl_en': False, 'flash_protect': True, 'vbus_sw': False}
+
+
+# pins a firmware may leave as inputs: the write protection but for a flash write, LEDs it does not know (Silma on the
+# RTD2556T board before BL-578)
+LET_GO = ('flash_protect', 'led1', 'led2')
 
 
 def misfits(rows, picture, off=None):
@@ -288,6 +307,8 @@ def misfits(rows, picture, off=None):
             if state is None:
                 continue
             p = state.get(reg)
+            if r['role'] in LET_GO and p is not None and p.fn == INPUT:
+                continue                        # an input here tells nothing about the board
             if p is None or p.fn != fn:
                 bad.append((r['role'], r['pin'], '%s: function %s, not %02X' % (when, 'not read' if p is None else '%02X' % p.fn, fn)))
             elif r['role'] in rule and held(p) is not None and (held(p) == int(r['active'])) != rule[r['role']]:
@@ -356,6 +377,11 @@ def report(plan_set, picture_read, off_read=None):
             'on' if lk['spread'] else 'off', lk['drive'], ' '.join(lk['preemphasis'])))
         out.append('picture to the panel: %d x %d in %d x %d, %s bits a colour' % (
             lk['h active'], lk['v active'], lk['h total'], lk['v total'], lk['bpc']))
+    rx = receiver(plan, picture_read)
+    if rx:
+        out.append('HDMI input: %s, blue and red %s, P and N %s' % (
+            'receiver port %d' % rx['port'] if rx['port'] else 'a receiver port this tool does not know',
+            *('swapped' if rx[k] else 'as they come' for k in ('swap_br', 'swap_pn'))))
     return out, board
 
 

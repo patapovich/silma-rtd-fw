@@ -128,7 +128,7 @@ for what, board, word, edits in (
         ('a kind nobody knows', A, "kind 'push'", [('0x1031', 'kind', 'push')]),
         ('a level that is no level', A, 'safe_level', [('0x1031', 'safe_level', '2')]),
         ('a role twice', A, 'the role stands at 0x101E too', [('0x101F', 'role', 'led1')]),
-        ('a role without a kind', B, 'go together', [('0x1034', 'role', 'amp_mute')]),
+        ('a role without a kind', B, 'go together', [('0x1036', 'role', 'amp_mute')]),
         ('a code the chip does not have', B, 'no function 0x07', [('0x1022', 'fn', '0x07')]),
         ('a code of another kind', A, 'is PUSH_PULL', [('0x1033', 'fn', '0x01')]),
         ('an alternate function that is a port', B, 'kind alt, but function 0x02 is OPEN_DRAIN', [('0x1025', 'fn', '0x02')]),

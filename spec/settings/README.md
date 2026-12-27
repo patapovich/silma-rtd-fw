@@ -117,8 +117,8 @@ kept its place and its record value 1, which now means "never chosen" and works 
 ## Keys kept for other owners (m3-4c)
 
 Rows 15 and 16 of `values.tsv` (vrr, freesync) are stored, loaded, range-checked and saved like every
-other value, but no consumer reads them yet, so they have no menu row: the VRR work takes them (both Off until the panel's
-refresh limit is measured). Row 17 (rocker) has its consumer, the keys service (`../keys/README.md` "Rocker direction"), and
+other value, and read by `svc/svc_vrr.c` (`design:vrr`); they have no menu row yet (both Off until a
+source with variable refresh was seen on a board). Row 17 (rocker) has its consumer, the keys service (`../keys/README.md` "Rocker direction"), and
 its row. Audio (row 14) has one in the
 images with the audio output (`spec/audio/README.md` S10) and its menu page there (`../osd/README.md` "Audio page"). Each owner adds its row to `spec/osd/menu.tsv` and its
 consumer the way "The menu and the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes
@@ -162,7 +162,7 @@ Sharpness are older rows.
   from. A key change there makes the row Colour `User`. The store is the only consumer of these rows, so a value it refuses is not shown.
 - `C5 49 1D` of a DEBUG image saves a live value as a key would.
 - A DEBUG DP image has no user colours: it keeps the values, and reads Colour = 5 and 6 as Neutral.
-- Colour = 6 (the calibration table) saves the preset alone; without a table that passes its check the picture is Neutral.
+- Colour = 6 (the calibration table; `Calibrated` in the menu, offered while there is a table) saves the preset alone; without a table that passes its check the picture is Neutral.
 
 ## Calibration sectors (BL-366)
 

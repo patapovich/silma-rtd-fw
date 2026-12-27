@@ -301,7 +301,7 @@ def test_stream_pool():
                 raw = P.zr_unpack(stream[at:at + e['len']])
                 if sink.startswith('text'):
                     raw = sum(text_tiles(stream.store, stream[at:at + e['len']]), [])
-                assert sink.endswith('_turn') == (o == 180), (oi, sink)
+                assert sink.endswith('_turn') == (o == 180) or not any(raw), (oi, sink)  # clear tiles need no turn
                 for k in range(0, len(raw), 216):
                     t = raw[k:k + 216]
                     font[e['addr'] + k // 3] = P.turn_packed(t) if o == 180 else t
@@ -548,12 +548,13 @@ def test_select_table():
                         choices = [c for c in menu[r['row']]['choices'].split('|') if c]
                         if prog['load'] and prog['load']['row'] == r['row']:
                             # the choices stand on the row's card (test_load_row); the list page's cells = the last
-                            # index, in both looks
+                            # index, in both looks: the page itself, clear tiles before a short built name
                             if idx != v['menu']:
                                 continue
                             assert idx == len(choices), idx
-                            choices.append(menu[r['row']]['value'])
-                        sv = P.enum_scene(sx, label, menu[r['row']]['value'], (choices + [None])[idx])
+                            sv = sx
+                        else:
+                            sv = P.enum_scene(sx, label, menu[r['row']]['value'], (choices + [None])[idx])
                     im = list(image)
                     draw(im, v, idx, r['row'] != built)
                     want = P.sram_image(P.sram_rows(sv, o, prog['mode'][1], data['limits']['max_row_height']),
@@ -897,9 +898,10 @@ def test_load_row():
             o = D.ORIENTS[pi % len(D.ORIENTS)]
             row = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)[load['row']]
             assert load['choices'] == row['choices'].split('|') == \
-                ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB', 'User']
+                ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB', 'User', 'Calibrated']
             assert D.key_choices(row) == load['choices']  # every name a choice of a key
             assert load['choices'][load['built']] == row['value'] == 'Neutral'
+            assert None in load['names'][load['built']] and None not in load['names'][-1]  # slots for the widest name
             wpt, pidx = len(pool[0]) // W, font[('picture', o % 180)][2]
 
             def upload(secs):

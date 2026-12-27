@@ -1323,8 +1323,9 @@ uint8_t svc_set_reset(void) BANKED;
  *        spec/settings/values.tsv
  *
  * On: the EDID with audio (the source reads it after a hot-plug pulse) and the output up with the
- * volume and the mute; Off: neither. HDR On: the EDID with the HDR blocks (design:hdr). The same
- * values again: nothing done. Context: main only; BANKED: code bank 5.
+ * volume and the mute; Off: neither. HDR On: the EDID with the HDR blocks (design:hdr); variable
+ * refresh On: with its block (design:vrr). The same values again: nothing done. Context: main only;
+ * BANKED: code bank 5.
  */
 void svc_audio_values(const uint8_t XDATA *live) BANKED;
 
@@ -1344,9 +1345,11 @@ uint8_t svc_set_writing(void) BANKED;
  * queries and the hot-plug verb are.
  */
 void svc_audio_ev(uint8_t ev) BANKED;
-/* HDR too: it changes the served EDID */
-#define SVC_AUDIO_SETTING(id) \
-	((id) == SV_VOLUME || (id) == SV_AUDIO_MUTE || (id) == SV_AUDIO || (id) == SV_HDR)
+/*
+ * SV_VOLUME, SV_AUDIO_MUTE, SV_AUDIO; SV_VRR, SV_FREESYNC and SV_HDR too: they change the served
+ * EDID
+ */
+#define SVC_AUDIO_SETTING(id) (((id) >= SV_VOLUME && (id) <= SV_FREESYNC) || (id) == SV_HDR)
 #else
 #define svc_audio_values(live) ((void)(live))
 #define svc_audio_ev(ev)       ((void)(ev))

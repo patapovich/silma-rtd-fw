@@ -15531,6 +15531,7 @@
 #define P16_15_VS_DELTA_WR_OK            1
 #define P16_15_VS_DELTA_KEEP             0xE7u
 #define P16_15_VS_DELTA_FIXED            0x00u
+#define P16_15_VS_DELTA_OFF              0x00u
 #define P16_15_VS_DELTA_WATCH            0x18u
 #define MEAS_ONLINE_DELTA_VS_DELTA_REG   P16_15_REG
 #define MEAS_ONLINE_DELTA_VS_DELTA_MASK  0x18u
@@ -15539,6 +15540,7 @@
 #define MEAS_ONLINE_DELTA_VS_DELTA_WR_OK 1
 #define MEAS_ONLINE_DELTA_VS_DELTA_KEEP  0xE7u
 #define MEAS_ONLINE_DELTA_VS_DELTA_FIXED 0x00u
+#define MEAS_ONLINE_DELTA_VS_DELTA_OFF   0x00u
 #define MEAS_ONLINE_DELTA_VS_DELTA_WATCH 0x18u
 /*
  * P16.15.hs_pulse_delta (RW bits 2:0): change tolerance of the on-line watch; WATCH = the setting

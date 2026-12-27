@@ -311,22 +311,24 @@ PIN_REGS = ((0xFE00, 0xFE48), (0x1000, 0x105D), (0xB7, 0xB7))
 ANY_BOARD = ('PIN.UNUSED', 'PORT.UNUSED')
 
 
-def pins_of(vcc, vcc_off, bl, crt0):
+def pins_of(vcc, vcc_off, bl, crt0, leds=()):
     """the rules with a path in them (ORDER, ISR, BLPWM, RSTVCC, CRT0) for a board whose panel supply is register vcc, off
-    with the value vcc_off, and whose backlight enable is register bl, 1 = off as on the first board"""
+    with the value vcc_off, and whose backlight enable is register bl, 1 = off as on the first board; leds = the level registers of LEDs that the
+    slots of the Timer2 handler light (hal/led_soft.h; None = any value, the register has one bit)"""
     ranges = [r for r in ISR['ranges'] if not any(f <= r[0] <= last for f, last in PIN_REGS)]
     return {'order': [dict(ORDER[0], reg=vcc, value=vcc_off, after_reg=bl)],
             'isr': dict(ISR, ranges=[list(r) for r in PIN_REGS[:2]] + ranges, **{
-                'except': [[fn, bl, v] for fn, _reg, v in ISR['except']]}),
+                'except': [[fn, bl, v] for fn, _reg, v in ISR['except']] + [['_isr_timer2', a, None] for a in leds]}),
             'blpwm': dict(BLPWM, reg=bl), 'rstvcc': dict(RSTVCC, reg=vcc), 'crt0': crt0}
 
 
+# the writers of the LED pins with a level the gate cannot follow: hal/led_soft.h and gpio.c
+F_LEDS = ['_gpio_leds', '_isr_timer2', '_led_soft_set']
 # P0_09 of the RL6432: isolation and reset of group A, only towards 0 = connected and running
 GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)]}
 BOARDS = {
     'rtd2556t_97': (dict({k: ABSENT for k in (
-        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'LED1.PIN', 'LED2.PIN', 'HPDSENSE', 'AUXPULL',
-        'M1A.CRT0.PINS', 'M1A.AMP')}, **{
+        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'HPDSENSE', 'AUXPULL', 'M1A.CRT0.PINS', 'M1A.AMP')}, **{
         'PORT.UNUSED':     (0xFE00, 0xFE48, 'refuse', [], {}),
         'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
         'R1.PIN.DDC1_SCL': (0x100A, 0x100A, 'refuse', [], {}),
@@ -345,7 +347,10 @@ BOARDS = {
         'BL.PIN':          (0x1024, 0x1024, 'one_of', [0x02], {}),
         'BL.PWM.PIN':      (0x1025, 0x1025, 'one_of', [], {0x03: ['_bl_pwm_ready'], 0x00: ['_bl_pwm_end']}),
         'HPD.PIN':         (0x1033, 0x1033, 'one_of', [0x02], {}),
+        'LED.LEVEL':       (0xFE24, 0xFE25, 'one_of', [], {0x00: F_LEDS, 0x01: F_LEDS + ['_led_soft_erase_begin', '_gpio_safe_init'], '*': F_LEDS}),
         'KEY.PIN':         (0x100C, 0x100D, 'one_of', [0x03], {}),
+        'LED1.PIN':        (0x1034, 0x1034, 'one_of', [0x02], {}),
+        'LED2.PIN':        (0x1035, 0x1035, 'one_of', [0x02], {}),
         'M1A.PIN78':       (0x1022, 0x1022, 'one_of', [0x01], {}),
         'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
         'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], {'_pwr_group_up': [(0x10, 0x00)]})],
@@ -358,7 +363,7 @@ BOARDS = {
                             (0xFF3D, 0xFF42, 'refuse', [], {}),
                             (0xFF43, 0xFF43, 'rmw', [], {'_bl_pwm_ready': [(0x0F, 0x00)]}),   # second divider 11:8
                             (0xFF44, 0xFF44, 'refuse', [], {}),
-                            (0xFF45, 0xFF45, 'one_of', [], {0x00: ['_bl_pwm_ready'], '*': ['_bl_hw_clock']}),   # second divider 7:0
+                            (0xFF45, 0xFF45, 'one_of', [], {0x00: ['_bl_pwm_ready']}),   # second divider 7:0
                             (0xFF46, 0xFF46, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]}),   # level HIGH
                             (0xFF47, 0xFF47, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]}),   # no frame restart
                             (0xFF48, 0xFF48, 'rmw', [], {'_bl_pwm_ready': [(0xC0, 0x00), (0x20, 0x20)],   # duty load, enable
@@ -383,7 +388,7 @@ BOARDS = {
         'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),
         'M1B.HDCP.FLAGS':  (0x71A9, 0x71A9, 'one_of', [], {0xE4: F_RX_MAC, 0x90: ['_isr_exint0']}),
         'M1B.HPD':         (0xFE23, 0xFE23, 'one_of', [], {0x00: ['_board_hdmi_hpd'], 0x01: ['_board_hdmi_hpd']}),
-    }), pins_of(vcc=0xFE12, vcc_off=0x01, bl=0xFE14, crt0=None)),
+    }), pins_of(vcc=0xFE12, vcc_off=0x01, bl=0xFE14, crt0=None, leds=(0xFE24, 0xFE25))),
 }
 
 

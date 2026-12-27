@@ -119,6 +119,7 @@
 #define MENU_VAL_COLOUR_COOL               3u
 #define MENU_VAL_COLOUR_SRGB               4u
 #define MENU_VAL_COLOUR_USER               5u
+#define MENU_VAL_COLOUR_CALIBRATED         6u
 #define MENU_VAL_SHARPNESS_OFF             0u
 #define MENU_VAL_SHARPNESS_1               1u
 #define MENU_VAL_SHARPNESS_2               2u

@@ -164,8 +164,8 @@ them.
   called the driver, part 3 corrected it). A steady level (Off, 100 %) sets p = 0 first and then
   writes the pin. While p != 0, nothing else writes FE0F: the LED service's two-pin write leaves LED2 to this driver
   (the rule of `design:interrupts` for a register written by a handler and by the main context).
-- The pin is written by its register address of the chip fields (`SYS_PIN_LED2_REG`), the levels come from the board's
-  LED data (lit = 0 on PCB800869); a board without a second LED links no software PWM.
+- The pin's register and its two levels come from the board's pin table (`BOARD_PIN_LED2_REG`, `_ON`, `_OFF`; lit = 0 on
+  both boards); a board without a second LED links no software PWM.
 - An erase stalls the core 45-300 ms (`flash/README.md` FL.STALL) with the pin at its last level: a lit pin would flash
   bright for that time. Every erase from the running MCU (settings store, update service) first holds the slots
   (the period kept, p = 0 for the handler) and drives LED2 dark, and gives the period back after the stall, with
@@ -206,6 +206,17 @@ LEDs (`LED_SOFT_RED` in `hal/led_soft.h`):
 On the board: lit time 0 / 0.252 / 0.504 / 1 at levels 0 / 2 / 3 / 4, pin 45 a GPIO all the time.
 
 Default images are built without it, byte for byte as before.
+
+### The RTD2556T board (`rtd2556t_97`, BL-578)
+
+LED1 is P8.4 and LED2 is P8.5 (`board/rtd2556t_97.md` "Pins"), both lit by a low pin. Neither has a PWM function, so both
+take the slots as above, with the same levels. What differs from the first board is board data only:
+
+- The pins are open drain, as in the factory firmware: the LED's supply is not measured, so no pin is driven high.
+- The driver and the slots take the registers and the two levels from the board's pin table (`BOARD_PIN_LED1_REG`, `_ON`, `_OFF` and the same
+  for LED2 in `board_gen.h`).
+- The factory firmware's looks are those of the first board: LED1 while it searches and in power saving, LED2 with a picture. So the
+  defaults of `led_menu.md` stay, and on the board the pins follow them. The colour names of the menu are a until somebody has seen the two LEDs.
 
 ### Proof plan (code stage)
 

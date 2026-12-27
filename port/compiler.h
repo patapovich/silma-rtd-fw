@@ -36,6 +36,18 @@
 #define SILMA_TARGET 0
 #endif
 
+/*
+ * A cold variable: XDATA, so that the upper IRAM stays free for the stack (gate imgcheck G6,
+ * tightest in the layout L1b). The IDATA area in the images whose XDATA is full: those with the DP
+ * receiver, and those with the backlight on a PWM of the chip, whose stack is smaller (no Timer1
+ * handler).
+ */
+#if (defined(SILMA_DP) && SILMA_DP) || (defined(SILMA_BL_HW) && SILMA_BL_HW)
+#define COLD IDATA
+#else
+#define COLD XDATA
+#endif
+
 /* Booleans are uint8_t, tested with '!' and compared with 0 only (coding rule 2). */
 typedef uint8_t bool8_t;
 

@@ -54,6 +54,15 @@ static uint8_t edit_row, edit_mode_osd;
 static uint8_t osd_val[32]; /* last value per OSD row */
 static uint8_t bright = 0xFFu;
 static uint8_t bl_pct = 0xFFu; /* last svc_bl_brightness() value; 0xFF = never called */
+#if SILMA_CALIB
+static uint8_t cal_table; /* svc_calib_table(): 0 = no table stored */
+
+uint8_t svc_calib_table(void)
+{
+	return cal_table;
+}
+#endif
+
 static uint8_t orient_asked = 0xFFu;
 static uint8_t orient_ret = E_OK;
 static uint8_t orient_refuse; /* bit o: svc_osd_orient(o) refuses (a release build: 90 / 270) */
@@ -956,6 +965,58 @@ static void test_contrast(void)
 	svc_menu_values();
 }
 
+#if SILMA_CALIB
+/* a key @ev on the card of the row Colour, from the stored choice @from: the choice it ends at */
+static uint8_t colour_key(uint8_t s, uint8_t from, uint8_t ev)
+{
+	uint8_t v;
+
+	store[SV_COLOUR] = from;
+	svc_menu_values();
+	open_row(s);
+	sample(KEV_OK);
+	put_id = 0xFFu;
+	sample(ev);
+	v = osd_menu_value(s);
+	EXPECT(put_id == SV_COLOUR && put_v == v && put_src == SV_SRC_KEY && choice_asked == v,
+	       "key %u from %u: choice %u, name %u, stored %u", ev, from, v, choice_asked, put_v);
+	sample(KEV_CLOSE);
+	return v;
+}
+
+/*
+ * the stored calibration: a key gets to it from both sides while there is a table and never without
+ * one; the stored choice shows its name either way (a boot reads the store before the table)
+ */
+static void test_calibrated(uint8_t s)
+{
+	const uint8_t last = COLOUR_PRESET_CALIBRATED;
+	uint8_t t;
+
+	for (t = 0u; t <= 2u; t++) { /* 2 = a table with a matrix */
+		cal_table = t;
+		EXPECT_EQ(colour_key(s, COLOUR_PRESET_USER, KEV_UP),
+			  t != 0u ? last : COLOUR_PRESET_NATIVE);
+		EXPECT_EQ(colour_key(s, COLOUR_PRESET_NATIVE, KEV_DOWN),
+			  t != 0u ? last : COLOUR_PRESET_USER);
+		EXPECT_EQ(colour_key(s, last, KEV_UP), COLOUR_PRESET_NATIVE);
+		EXPECT_EQ(colour_key(s, last, KEV_DOWN), COLOUR_PRESET_USER);
+		store[SV_COLOUR] = last;
+		choice_asked = 0xFFu;
+		store_puts = 0u;
+		svc_menu_values();
+		EXPECT(choice_asked == last && osd_menu_value(s) == last && store_puts == 0u,
+		       "table %u: name %u, value %u", t, choice_asked, osd_menu_value(s));
+		EXPECT(osd_menu_value(slot_of(MENU_USE_GAIN_RED)) == user_shown(SV_GAIN_RED),
+		       "table %u: the gain row %u", t, osd_menu_value(slot_of(MENU_USE_GAIN_RED)));
+	}
+	cal_table = 0u;
+	store[SV_COLOUR] = COLOUR_PRESET_WARM;
+	svc_menu_values();
+	store_puts = 0u;
+}
+#endif
+
 /*
  * Colour: the store is its consumer, the OSD service gets the name of every choice; a page built
  * again for it opens in its list state, so the edit state is drawn again; the choice an image has
@@ -971,7 +1032,7 @@ static void test_colour(void)
 		       sv_default[SV_COLOUR] == MENU_VAL_COLOUR_NEUTRAL &&
 		       sv_max[SV_COLOUR] == MENU_VAL_COLOUR_SRGB + SILMA_COLOUR_USER + SILMA_CALIB,
 	       "%s", "in every menu, Neutral by default, every preset");
-	EXPECT(OSD_PG_LOAD_COUNT - COLOUR_PRESET_USER == 1u &&
+	EXPECT(OSD_PG_LOAD_COUNT - COLOUR_PRESET_CALIBRATED == 1u &&
 		       OSD_PG_LOAD_BUILT - MENU_VAL_COLOUR_NEUTRAL == 0u &&
 		       OSD_PG_LOAD_ROW - OSD_PG_ROW_PICTURE_COLOUR == 0u,
 	       "%s", "the row with loaded names");
@@ -1004,22 +1065,12 @@ static void test_colour(void)
 		EXPECT(osd_menu_value(s) == last && store_puts == 0u, "store value %u: choice %u",
 		       v, osd_menu_value(s));
 	}
-	/* the calibration table has no name yet: the row says User */
-	if (SILMA_CALIB) {
-		store[SV_COLOUR] = COLOUR_PRESET_CALIBRATED;
-		choice_asked = 0xFFu;
-		svc_menu_values();
-		EXPECT(choice_asked == COLOUR_PRESET_USER &&
-			       osd_menu_value(s) == COLOUR_PRESET_USER && store_puts == 0u,
-		       "calibrated: name %u, value %u", choice_asked, osd_menu_value(s));
-		EXPECT(osd_menu_value(slot_of(MENU_USE_GAIN_RED)) == user_shown(SV_GAIN_RED),
-		       "calibrated: the gain row %u", osd_menu_value(slot_of(MENU_USE_GAIN_RED)));
-		store[SV_COLOUR] = MENU_VAL_COLOUR_WARM;
-		svc_menu_values();
-	}
+#if SILMA_CALIB
+	test_calibrated(s);
+#endif
 	/*
-	 * the user colours are the last choice: a key goes on to the first preset, or back to the
-	 * last one the image takes
+	 * without a table the user colours are the last choice: a key goes on to the first preset,
+	 * or back to the last one the image takes
 	 */
 	if (SILMA_COLOUR_USER) {
 		const uint8_t to[] = { MENU_VAL_COLOUR_NATIVE, MENU_VAL_COLOUR_SRGB };

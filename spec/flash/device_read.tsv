@@ -1,7 +1,7 @@
 # What a tool reads from a running device to describe it (spec/flash/README.md "Reading a device"), the MCU halted by the programming
 # slave. part pins: function registers; level: where the pin's level stands, the first of the range (0xFFE2.0 = a bit a pin, 0xFE00 = a
 # register a pin). source: 1 bits = the level registers show the pin, 0 bits = the output latch; a tool reads both and puts the value
-# back. pwm: see note. gate: level = the bit that has to be set before the rows link and timing are read.
+# back. pwm: see note. gate: level = the bit that has to be set before the rows link, timing and input are read.
 # first, last: page * 0x100 + register, as in regs.tsv. The chip is known by its rows in target.tsv.
 chip	part	name	first	last	level	note
 rl6492	pins	port 1	0x1000	0x1007	0xFFE2.0	one bit per pin in the port register
@@ -30,6 +30,8 @@ rl6492	timing	v start	0x9CC1	0x9CC2	-	high byte, low byte; what the transmitter 
 rl6492	timing	v active	0x9CC3	0x9CC4	-	high byte, low byte; what the transmitter tells the panel
 rl6492	timing	v sync	0x9CC5	0x9CC6	-	high byte, low byte; what the transmitter tells the panel
 rl6492	timing	colour	0x9CB5	0x9CB5	-	bits 7:5 = depth, 1 = 8 bits a colour
+rl6492	input	picture source	0x3100	0x3100	-	bits 7:4 = where the picture comes from, 3 = receiver port 1 (D1); the code of another port is not known
+rl6492	input	pair swaps	0x02A7	0x02A7	-	bit 6 = blue and red swapped, bit 5 = P and N swapped
 rl6432	pins	port 1	0x1000	0x1007	0xFFE2.0	one bit per pin in the port register
 rl6432	pins	port 3	0x1008	0x100F	0xFFE3.0	as port 1
 rl6432	pins	port 4 up	0x1010	0x1040	0xFE00	one register per pin, bit 0

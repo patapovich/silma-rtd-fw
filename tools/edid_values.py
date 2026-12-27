@@ -248,6 +248,9 @@ def base_block(v):
     return close(out + [1])            # one extension block
 
 
+HF_VRR_MIN_TOP, HF_VRR_MAX_LOW = 48, 100     # what the HDMI Forum block can say, Hz
+
+
 def cta_block(v):
     def b(name):
         return field(name, v[name], 8)
@@ -257,6 +260,10 @@ def cta_block(v):
     data += [0, tmds] if tmds else []
     if v['amd_vrr_max_hz']:
         data += [3 * 32 + 8, 0x1A, 0x00, 0x00, 1, 1, b('amd_vrr_min_hz'), b('amd_vrr_max_hz'), 0]
+    if v['hf_vrr_min_hz'] > HF_VRR_MIN_TOP or 0 < v['hf_vrr_max_hz'] < HF_VRR_MAX_LOW:
+        die('hf_vrr_min_hz is at most %d, hf_vrr_max_hz 0 or at least %d' % (HF_VRR_MIN_TOP, HF_VRR_MAX_LOW))
+    if v['hf_vrr_min_hz']:
+        data += [3 * 32 + 10, 0xD8, 0x5D, 0xC4, 1, 0, 0, 0, 0, b('hf_vrr_min_hz'), b('hf_vrr_max_hz')]
     out = [2, b('cta_revision'), 4 + len(data), b('cta_flags') + b('cta_native_dtds')] + data
     for i in range(v['n_cta_dtd']):
         out += dtd(v, 'cta_dtd.%d' % i)

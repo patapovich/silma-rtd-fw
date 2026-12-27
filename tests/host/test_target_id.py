@@ -79,20 +79,32 @@ check(T.refusal(T.judge(A, f), reported=('content',)) is None, 'an unknown conte
 f = dict(good, jedec='C22014')
 check(T.refusal(T.judge(A, f), reported=('flash',)) is not None, 'a difference is refused even when reported')
 
-# the other board: its chip is told apart, its pins are not known yet
+# the other board: every recorded read of it is known by its image's target, and by no other
 o = {int(r['reg'], 16): int(r['value'], 16) for r in other['chip_regs']}
-check(states(A, dict(good, regs=dict(good['regs'], **{}) | o))['chip'] == T.MISMATCH, 'the other chip')
-check(states(other, dict(good, regs=o)) == {'flash': 'match', 'chip': 'match', 'board': 'unknown', 'content': 'match'},
+check(states(A, dict(good, regs=good['regs'] | o))['chip'] == T.MISMATCH, 'the other chip')
+bare = dict(other, board_regs=[])
+check(states(bare, dict(good, regs=o)) == {'flash': 'match', 'chip': 'match', 'board': 'unknown', 'content': 'match'},
       'a board without pin rows is unknown')
+reads = {}
+for name in ('pcb800869_picture', 'pcb800869_off', 'rtd2556t_97_picture', 'rtd2556t_97_own_dark_picture', 'rtd2556t_97_own_panel_off'):
+    with open(os.path.join(ROOT, 'tests', 'host', 'device_reads', name + '.json'), encoding='utf-8') as fh:
+        reads[name] = {int(k, 16): int(v, 16) for k, v in json.load(fh)['regs'].items()}
+for name, regs in reads.items():
+    for t in (A, other):
+        st, mine = states(t, dict(good, regs=regs)), name.startswith(t['board'])
+        check(st['chip'] == (T.MATCH if mine else T.MISMATCH) and (st['board'] == T.MATCH) == mine,
+              'the read %s for an image of %s: %r' % (name, t['board'], st))
 check(refused(lambda: T.judge(dict(A, format=2), good)), 'an unknown format is refused')
 
 # the board rows hold in the pin table of that board, and differ from what a reset leaves
-with open(os.path.join(ROOT, 'spec', 'board', 'pcb800869_pins.tsv'), encoding='utf-8') as fh:
-    rows = [ln.rstrip('\n').split('\t') for ln in fh if ln.strip() and ln[0] != '#']
-pins = {int(r[0], 16): dict(zip(rows[0], r)) for r in rows[1:]}
-for r in A['board_regs']:
-    p, v = pins[int(r['reg'], 16)], '0x' + r['value']
-    check((p['reset'], p['factory'], p['silma']) == ('0x' + r['unset'], v, v), 'pin row %s: %r' % (r['reg'], p))
+for t, cols in ((A, ('factory', 'silma')), (other, ('factory_fn', 'fn'))):
+    with open(os.path.join(ROOT, 'spec', 'board', t['board'] + '_pins.tsv'), encoding='utf-8') as fh:
+        rows = [ln.rstrip('\n').split('\t') for ln in fh if ln.strip() and ln[0] != '#']
+    pins = {int(r[0], 16): dict(zip(rows[0], r)) for r in rows[1:]}
+    check(len(t['board_regs']) >= 4, t['board'] + ' has its rows')
+    for r in t['board_regs']:
+        p, v = pins[int(r['reg'], 16)], '0x' + r['value']
+        check([p['reset']] + [p[c] for c in cols] == ['0x' + r['unset'], v, v], 'pin row %s: %r' % (r['reg'], p))
 
 with tempfile.TemporaryDirectory() as d:
     # broken tables

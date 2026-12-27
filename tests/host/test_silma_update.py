@@ -295,11 +295,46 @@ def main():
         check(n_data == clean_data, 'stale replies: no sector sent twice (%d data writes, clean %d)' % (
             n_data, clean_data))
 
+        # ---- a sector CRC slower than the usual reads (UP.T.SLOW): a request sent again would take the finished reply away
+        t, c, before = fresh(crc_s=0.088)
+        c = S.Client(t, wait=0.01, sleep=t.sleep)
+        check(S.upload(c, pk['new'], previous=pk['old']) == new_id and c.failed <= t.install_nacks, 'slow sector CRC: update runs new (%d retried)' % c.failed)
+
+        # ---- a running image that has not confirmed itself yet, and one that never does (UP.T.CONF)
+        t, c, before = fresh(crash_ids=(old_id,))
+        c = S.Client(t, sleep=t.sleep)
+        check('confirmed itself' in (refused(lambda: S.upload(c, pk['new'], previous=pk['old'])) or '') and t.clock >= 14
+              and not any(p[1] == P['vcp_ctrl'] for p in t.log if len(p) > 1), 'never confirmed: refused before anything is armed')
+
+        def late(s, t=t):
+            t.sleep(s)
+            if 5 < t.clock and not sim.scan()['confirmed']:
+                sim.lib.sim_confirm(old_id)
+        t.clock, c.sleep = 0.0, late
+        check('previous' in (refused(lambda: S.upload(c, pk['new'])) or ''), 'confirmed late: then the usual rule for a way back')
+        check(S.upload(c, pk['new'], previous=pk['old']) == new_id, 'confirmed late: update runs new')
+
         # ---- one data write lost (UP.T.FILL): the second try fills the sector without an erase
         t, c, before = fresh(drop_unit=(3 * 4096 + 1000) // P['data_unit'])
         check(S.upload(c, pk['new'], no_fallback=True) == new_id and t.lost == 1, 'one data write lost: update runs new')
         erases = [p for p in t.log if len(p) > 4 and p[1] == P['vcp_ctrl'] and p[4] == P['cmd_erase']]
         check(not erases, 'one data write lost: filled without an erase (%d erases)' % len(erases))
+
+        # ---- an ARM lost on the bus, and the ABORT of a session somebody left open (UP.T.LOST)
+        t, c, before = fresh(drop_cmd=P['cmd_arm'])
+        check(S.upload(c, pk['new'], no_fallback=True) == new_id and t.lost == 1, 'first ARM lost: sent again, update runs new')
+        t, c, before = fresh(drop_cmd=P['cmd_abort'])
+        c.send(U.arm(c.session()['free'], len(pk['new']) + 4096))
+        check(S.upload(c, pk['new'], no_fallback=True) == new_id and t.lost == 1, 'an old session, its ABORT lost: sent again, update runs new')
+
+        # ---- a bus that loses one write in twenty (UP.T.FILL: holes are filled, not started over)
+        t, c, before = fresh()
+        rng, take = random.Random(5), t.take
+        t.take = lambda frame: None if rng.random() < 0.05 else take(frame)
+        check(S.upload(c, pk['new'], no_fallback=True) == new_id, 'one write in twenty lost: update runs new')
+        erases = [p for p in t.log if len(p) > 4 and p[1] == P['vcp_ctrl'] and p[4] == P['cmd_erase']]
+        check(not erases, 'one write in twenty lost: no erase (%d)' % len(erases))
+        t.take = take
 
         # ---- a COMMIT lost on the bus: the session stays armed without an error, the tool sends it again
         t, c, before = fresh(drop_cmd=P['cmd_commit'])

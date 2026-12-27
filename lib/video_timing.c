@@ -225,10 +225,10 @@ uint8_t video_pop_vote(struct pop_vote XDATA *v, const struct video_timing XDATA
 		v->agree = 0u;
 		return POP_SAME;
 	}
-	if (v->agree && video_timing_near_rate(pop, &v->cand)) {
+	if (v->agree && video_timing_near_rate(pop, (const struct video_timing XDATA *)&v->cand)) {
 		v->agree++;
 	} else {
-		XDATA_COPY(v->cand, *pop);
+		xdata_copy(v->cand.key, (const uint8_t XDATA *)pop, sizeof(v->cand.key));
 		v->agree = 1u;
 	}
 	return v->agree >= agree ? POP_CHANGE : POP_WAIT;

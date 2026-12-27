@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""silma_update.py - update Silma from a PC over DDC/CI (spec/update/protocol.md). Prototype: Linux i2c-dev.
+"""silma_update.py - update Silma from a PC over DDC/CI (spec/update/protocol.md): Linux, Windows with an NVIDIA or AMD graphics
+driver, a Mac with an Apple chip (spec/update/hosts.md says what was tried on which).
 
+  list                       the display outputs of this computer and what is connected there
   info                       identity, running image, confirmed image, staging slots, session
   upload PKG [--previous P]  send a package into the free staging slot, check every sector by its CRC, commit;
                              the board installs it at the reset that follows (screen dark 20-50 s)
@@ -14,13 +16,13 @@ after an ISP flash has no fallback package on the board (decision D8): --previou
 which is staged first; --no-fallback goes on without it. An interrupted upload resumes: run the same command again,
 sectors whose CRC already matches are not sent again (UP.T.RESUME).
 
-The bus: /dev/i2c-N of the HDMI (or DP AUX) DDC; find it with `ddcutil detect` (address 0x37 answers).
+The bus: without --bus the only display whose EDID says it is a Silma. --bus N = output N of the command list; on Linux that is
+/dev/i2c-N of the HDMI (or DP AUX) DDC.
 The ISP slave 0x4A stays the rescue whatever happens here (spec/update/README.md path B).
 
-usage: silma_update.py --bus N info | upload PKG [--previous PKG] [--stage-only] [--downgrade] | abort
+usage: silma_update.py [--bus N] list | info | upload PKG [--previous PKG] [--stage-only] [--downgrade] | abort
 """
 import argparse
-import fcntl
 import os
 import sys
 import time
@@ -40,8 +42,16 @@ I2C_SLAVE = 0x0703
 GAP_S = 0.012
 # UP.T.STALE: reads of one status request while its reply is not ready
 READS = 3
-# UP.T.LOST: a COMMIT the board did not take (the session still armed) is sent at most this often in all
-COMMIT_TRIES = 3
+# UP.T.SLOW: a sector CRC takes longer than those reads (78-88 ms on the RTD2556T); a request sent again meanwhile
+# takes its finished reply away, so the reads go on for this long first
+SECTOR_S = 0.2
+# UP.T.CONF: an image confirms itself some 10 s after its first start
+CONFIRM_S = 15.0
+# UP.T.LOST: an ARM, ABORT or COMMIT the board did not take is sent at most this often in all
+COMMAND_TRIES = 3
+# UP.T.FILL: tries of a sector until the upload stops, and from one erase to the next. A bus that loses 6 % of the
+# messages leaves 30 holes in a sector, then 2, then none: an erase between them would start over each time
+TRIES, FILLS = 8, 4
 
 
 class UpdateError(Exception):
@@ -49,11 +59,12 @@ class UpdateError(Exception):
 
 
 class I2cDev:
-    """DDC/CI on Linux i2c-dev: a write is one I2C write to 0x37, a read one I2C read"""
+    """one slave on Linux i2c-dev, DDC/CI's 0x37 unless told: a write is one I2C write, a read one I2C read"""
 
-    def __init__(self, bus):
+    def __init__(self, bus, addr=P['ci_addr']):
+        import fcntl                                     # Linux only; the other systems use ddc_host.py
         self.fd = os.open('/dev/i2c-%d' % bus, os.O_RDWR)
-        fcntl.ioctl(self.fd, I2C_SLAVE, P['ci_addr'])
+        fcntl.ioctl(self.fd, I2C_SLAVE, addr)
 
     def write(self, frame):
         os.write(self.fd, frame)
@@ -91,10 +102,13 @@ class Client:
         not ready yet (the null message, or bytes without a frame: the board still works on the request, e.g. a
         sector CRC) is read again up to READS times before the request is sent again (UP.T.STALE)"""
         req = U.status(off)
+        reads = READS
+        if off >= P['st_sector']:
+            reads = max(READS, round(SECTOR_S / max(self.wait, 0.01)))
         for _ in range(self.retries):
             try:
                 self.send(req)
-                for _k in range(READS):
+                for _k in range(reads):
                     self.sleep(self.wait)
                     r = U.parse_reply(self.t.read(3 + 3 + P['reply_max'] + 1))
                     if r:
@@ -123,6 +137,15 @@ class Client:
     def ids(self):
         d = self.status(P['st_ids'], 8)
         return int.from_bytes(d[0:4], 'big'), int.from_bytes(d[4:8], 'big')
+
+    def confirmed(self):
+        """running, confirmed; an image that has just started gets the time to confirm itself"""
+        for _ in range(int(CONFIRM_S / 0.5)):
+            running, confirmed = self.ids()
+            if confirmed:
+                break
+            self.sleep(0.5)
+        return running, confirmed
 
     def session(self):
         d = self.status(P['st_session'], 8)
@@ -157,6 +180,16 @@ class Client:
             self.sleep(0.05)
         raise UpdateError('session stays busy')
 
+    def command(self, msg, want):
+        """send a command that brings the session to state @want, again when it did not (UP.T.LOST: it was lost, or refused, and a
+        refused one is refused again); the session after it"""
+        for _ in range(COMMAND_TRIES):
+            self.send(msg)
+            s = self.settle()
+            if s['state'] == want:
+                break
+        return s
+
     # ------------------------------------------------------------------ upload
     def send_package(self, pkg, install):
         """ARM, sectors (erase + data only where the CRC differs), COMMIT; the image id of the package"""
@@ -164,11 +197,9 @@ class Client:
         sec = lay['sector']
         s = self.settle()
         if s['state'] == P['ss_armed'] and s['length'] != len(pkg):
-            self.send(U.abort())
-            s = self.settle(P['ss_idle'])
+            s = self.command(U.abort(), P['ss_idle'])
         slot = s['free'] if s['state'] != P['ss_armed'] else s['slot']
-        self.send(U.arm(slot, len(pkg)))
-        s = self.settle()
+        s = self.command(U.arm(slot, len(pkg)), P['ss_armed'])
         if s['state'] != P['ss_armed']:
             raise UpdateError('ARM refused: %s' % U.ERRORS.get(s['err'], s['err']))
         blank = fwpkg.crc32(b'\xff' * sec)
@@ -176,7 +207,7 @@ class Client:
         for n in range(nsec):
             part = pkg[n * sec:(n + 1) * sec]
             want = fwpkg.crc32(part.ljust(sec, b'\xff'))
-            for attempt in range(4):
+            for attempt in range(TRIES):
                 if attempt:
                     # UP.T.STALE: the slave still holds this sector's last CRC reply; a reply of another offset
                     # in between, so an early read of the next one can never pass for it
@@ -184,9 +215,10 @@ class Client:
                 got = self.sector_crc(n)
                 if got == want:
                     break
-                # UP.T.FILL: the second try only fills what lost writes left erased (UP.T.IDEM); the others erase
-                # first when the sector holds anything (another package, or a fill that did not verify)
-                if got != blank and attempt != 1:
+                # UP.T.FILL: a try after an erase only fills what lost writes left erased (UP.T.IDEM); the first and
+                # every FILLS-th one erase first when the sector holds anything (another package, or fills that did
+                # not verify)
+                if got != blank and attempt % FILLS == 0:
                     self.send(U.erase(n))
                     self.settle()
                 for i in range(0, len(part), P['data_max']):
@@ -207,7 +239,7 @@ class Client:
         """True after sending the COMMIT once more: the session is still armed, so the board did not take it (a
         write lost on the bus; the error field may still hold an older data write's error) or refused it (it refuses
         again, and the last answer is reported); a resent COMMIT is the same one (protocol.md)"""
-        if s['state'] != P['ss_armed'] or self.commits >= COMMIT_TRIES:
+        if s['state'] != P['ss_armed'] or self.commits >= COMMAND_TRIES:
             return False
         self.commits += 1
         self.send(self.commit_msg)
@@ -249,7 +281,11 @@ def upload(c, pkg, previous=None, no_fallback=False, stage_only=False, downgrade
     """the whole user step; returns the running image id at the end"""
     ident, img = c.identity(), c.image()
     info = check_package(pkg, ident, img, downgrade, any_variant)
-    running, confirmed = c.ids()
+    running, confirmed = c.ids() if no_fallback else c.confirmed()
+    if not confirmed and not no_fallback:
+        # without a confirmed image the board has nothing to fall back to, and it does not say which package would be one
+        raise UpdateError('the running image has not confirmed itself, so there would be no way back: switch the display off and on, '
+                          'wait 15 s and try again, or give --no-fallback')
     staged = c.staged()
     if confirmed and confirmed not in staged:
         # D8: no package of the confirmed image on the board, so no fallback
@@ -292,13 +328,32 @@ def upload(c, pkg, previous=None, no_fallback=False, stage_only=False, downgrade
     return running
 
 
+def transport(bus):
+    """(transport, name of the output or None)"""
+    if bus is not None and sys.platform.startswith('linux'):
+        return I2cDev(bus), None
+    import ddc_host
+    out = ddc_host.pick(ddc_host.outputs(), bus)
+    return out.open(), out.text().strip()
+
+
+def show_outputs():
+    import ddc_host
+    outs = ddc_host.outputs()
+    for o in outs:
+        print(o.text() + ('   <- Silma' if o.silma() else ''))
+    if not outs:
+        print('no display output of this computer has a display')
+
+
 def main():
     ap = argparse.ArgumentParser(epilog='The whole text: the head of %s.' % os.path.relpath(__file__))
-    ap.add_argument('--bus', type=int, required=True, help='/dev/i2c-N of the display DDC')
+    ap.add_argument('--bus', type=int, help='number of the output (command list); Linux: /dev/i2c-N')
     ap.add_argument('--wait', type=float, default=0.01, help='seconds between a status request and its read '
                     '(0.04 = the DDC/CI host wait)')
     ap.add_argument('--gap', type=float, default=GAP_S, help='seconds of pause after every write (UP.T.GAP)')
     sub = ap.add_subparsers(dest='cmd', required=True)
+    sub.add_parser('list')
     sub.add_parser('info')
     u = sub.add_parser('upload')
     u.add_argument('pkg')
@@ -309,8 +364,14 @@ def main():
     u.add_argument('--any-variant', action='store_true')
     sub.add_parser('abort')
     a = ap.parse_args()
-    c = Client(I2cDev(a.bus), wait=a.wait, say=lambda m: print(m, flush=True), gap=a.gap)
     try:
+        if a.cmd == 'list':
+            show_outputs()
+            return
+        bus, name = transport(a.bus)
+        if name:
+            print('output', name)
+        c = Client(bus, wait=a.wait, say=lambda m: print(m, flush=True), gap=a.gap)
         if a.cmd == 'info':
             print('identity', c.identity())
             print('image', c.image())
@@ -318,14 +379,13 @@ def main():
             print('staged A %08X B %08X' % tuple(c.staged()))
             print('session', c.session())
         elif a.cmd == 'abort':
-            c.send(U.abort())
-            print('session', c.settle())
+            print('session', c.command(U.abort(), P['ss_idle']))
         else:
             prev = open(a.previous, 'rb').read() if a.previous else None
             t0 = time.time()
             iid = upload(c, open(a.pkg, 'rb').read(), prev, a.no_fallback, a.stage_only, a.downgrade, a.any_variant)
             print('done in %.0f s: running %08X (%d messages, %d retried)' % (time.time() - t0, iid, c.sent, c.failed))
-    except UpdateError as e:
+    except (UpdateError, OSError) as e:
         sys.exit('silma_update: %s' % e)
 
 

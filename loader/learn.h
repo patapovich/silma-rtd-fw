@@ -95,6 +95,72 @@ void learn_rest_pass(uint16_t now);
 void learn_side_start(void);
 
 /**
+ * learn_tx_off() - the lanes the firmware before left running off
+ *
+ * Nothing when power group A is not up, or when the display side is up already.
+ * Context: main context, before a pin that may be the panel's supply goes off.
+ */
+void learn_tx_off(void);
+
+/**
+ * learn_since() - wait until @ms are over since the last pin came back
+ * @ms: at most LN_REST_MS
+ *
+ * Context: main context.
+ */
+void learn_since(uint16_t ms);
+
+/**
+ * learn_side_up() - the rest of the display side, once: AUX and the hot plug detector work after it
+ *
+ * Return: LE_*.
+ * Context: main context, loader/learn_panel.c.
+ */
+uint8_t learn_side_up(void);
+
+/**
+ * learn_keys() - pins of the key converter on it, the converter running
+ * @lines: a bit a line; only lines whose pin is an input or on the converter already
+ *
+ * The results are MCU registers that a host reads through the debug slave. FREE does not undo this:
+ * a pin on the converter drives nothing.
+ *
+ * Return: LE_*, LE_PIN for a pin that the table holds as an output (LB_PIN has its place).
+ * Context: main context, loader/learn_keys.c.
+ */
+uint8_t learn_keys(uint8_t lines);
+
+/**
+ * learn_place() - where a pin is in the table
+ * @pin: its function register minus 1000
+ *
+ * Return: its place, LN_NO_PIN when it is not there or there is no table.
+ * Context: main context.
+ */
+uint8_t learn_place(uint8_t pin);
+
+/* ---- the link and plain colours, loader/learn_link.c; main context, the result is LE_* */
+uint8_t learn_data(uint8_t at, uint8_t n); /* n bytes of learn_rq behind the place */
+uint8_t learn_setup(uint8_t n, uint16_t sum);
+uint8_t learn_colour(uint8_t r, uint8_t g, uint8_t b);
+
+/**
+ * learn_link() - supply on by a pin, link trained, a black picture; all off again when it fails
+ * @i: the place of the panel's supply in the table, or LN_NO_PIN
+ *
+ * Return: LE_*; the block and learn_res tell what the panel said.
+ * Context: main context, up to three seconds.
+ */
+uint8_t learn_link(uint8_t i);
+
+/**
+ * learn_link_off() - idle pattern, lanes off, then the supply's pin back; nothing when it is off
+ *
+ * Context: main context; not from learn_off().
+ */
+void learn_link_off(void);
+
+/**
  * learn_ask() - ask the panel who it is, with one pin as it was read with a picture meanwhile
  * @i: its place in the table, or LN_NO_PIN
  *

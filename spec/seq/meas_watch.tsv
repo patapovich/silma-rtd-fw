@@ -6,3 +6,5 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 5	W	P16:0x1615	-	0xBD	-	const	MEAS_ONLINE_DELTA = 0xBD (hs_delta 5, vs_delta 3, hs_pulse_delta 5): online measure change tolerances (H delta, V delta, HS pulse delta)	-	-	-	main	P16.15	-	-
 6	WAIT	-	-	-	2 ms	const	wait for the measure reset time	at least 2 ms through the kernel timer, not a busy wait	-	-	main	-	-	-
 7	RMW	P16:0x1602	0x21	0x21	-	const	MEAS_ONLINE_CTRL = 0x21 (continuous 1 ON, start 1 START): online measure control 1: one frame finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P16.02	-	-
+8	NOTE	-	-	-	-	const	verb measure_watch_follow	the steps below up to the next verb note	-	-	main	-	-	-
+9	W	P16:0x1615	-	0xA5	-	const	MEAS_ONLINE_DELTA = 0xA5 (hs_delta 5, vs_delta 0, hs_pulse_delta 5): V total not checked, a source with variable refresh (design:vrr)	played between steps 5 and 7 when the setting vrr or freesync is On	-	-	main	P16.15	-	-

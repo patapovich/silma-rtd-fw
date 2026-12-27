@@ -35,6 +35,11 @@
 #define PANEL_POLICY_NOMINAL_VBLANK_MAX_US 2000UL
 /* lowest frame rate of tier 1 (spec/panel/lp097qx1_policy.tsv nominal_f_min) */
 #define PANEL_POLICY_NOMINAL_F_MIN_MHZ 23000UL
+/*
+ * longest vertical blank of a single frame of a source with variable refresh (design:vrr);
+ * no limit of a plan (spec/panel/lp097qx1_policy.tsv follow_vblank_max)
+ */
+#define PANEL_POLICY_FOLLOW_VBLANK_MAX_US 2300UL
 /* longest display H total of tier 1, pixels (spec/panel/lp097qx1_policy.tsv nominal_dh_max) */
 #define PANEL_POLICY_NOMINAL_DH_MAX 2348UL
 /* lowest display clock of tier 2 (spec/panel/lp097qx1_policy.tsv experimental_dclk_min) */

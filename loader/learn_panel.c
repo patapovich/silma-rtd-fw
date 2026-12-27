@@ -27,7 +27,7 @@
 
 #define EDID_PARTS 8u /* 128 bytes, one block, in parts of FIRST_LOOK_LEN */
 
-/* the profile of the panel comes from the host, as the pins do (spec/learn/README.md "Next") */
+/* the profile of the panel comes from the host, as the pins do (loader/learn_link.c) */
 struct panel_profile XDATA panel;
 
 void learn_side_start(void)
@@ -52,10 +52,20 @@ void learn_side_start(void)
 	/* spec/seq/display_power.tsv steps 29-30: a warm restart may have kept it on the M2PLL */
 	(void)edp_gdiclk_xtal();
 	learn_blk[LB_SIDE] = LB_SIDE_POWER;
+	if (learn_blk[LB_START] != 0u)
+		learn_tx_off(); /* the pins went back before this was possible */
 }
 
-/* the rest of the display side, once: the AUX channel and the hot plug detector work after it */
-static uint8_t side_up(void)
+/* spec/seq/panel_off.tsv steps 4-14: lanes that still run feed a panel without its supply */
+void learn_tx_off(void)
+{
+	if (learn_blk[LB_SIDE] != LB_SIDE_POWER)
+		return;
+	edptx_clk_on();
+	edptx_safe_off();
+}
+
+uint8_t learn_side_up(void)
 {
 	if (learn_blk[LB_CLOCK] == 0u)
 		return LE_CLOCK;
@@ -63,8 +73,7 @@ static uint8_t side_up(void)
 		return LE_OK;
 	if (learn_blk[LB_SIDE] != LB_SIDE_POWER)
 		return LE_POWER;
-	edptx_clk_on();
-	edptx_safe_off(); /* a restart may find the transmitter of the firmware before running */
+	learn_tx_off();
 	edp_sysclk_select();
 	edp_gdiclk_select();
 	edptx_pins_init(); /* the pins the chip itself names: lanes, AUX, the panel's hot plug */
@@ -134,10 +143,10 @@ uint8_t learn_ask(uint8_t i)
 	uint8_t k;
 	uint16_t from;
 
-	/* not on pins that nobody holds: the table comes first */
-	if (learn_blk[LB_STATE] != LS_HELD)
+	/* not on pins that nobody holds: the table comes first; not beside a picture */
+	if (learn_blk[LB_STATE] != LS_HELD || learn_blk[LB_LINK] == LK_ON)
 		return LE_STATE;
-	r = side_up();
+	r = learn_side_up();
 	if (r != LE_OK)
 		return r;
 	for (k = 0u; k < LR_LEN; k++)

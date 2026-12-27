@@ -198,6 +198,27 @@ static uint8_t put_amd_block(const struct edid_cfg CODE *cfg, uint8_t XDATA *p, 
 	return (uint8_t)(n + 9u);
 }
 
+/*
+ * HDMI Forum vendor-specific data block at p[n] (design:vrr): tag 3, IEEE OUI C4-5D-D8 (least
+ * significant byte first), version 1, no higher clock and no other feature, the VRR range: the
+ * lowest rate in bits 5:0, the highest in the last byte (its bits 9:8 are 0 here). No public
+ * document: layout and limits are those of the public EDID decoder edid-decode
+ */
+static uint8_t put_hf_block(const struct edid_cfg CODE *cfg, uint8_t XDATA *p, uint8_t n)
+{
+	if (cfg->hf_vrr_min_hz == 0u)
+		return n;
+	p[n] = (uint8_t)(0x60u | 10u);
+	p[n + 1u] = 0xD8u;
+	p[n + 2u] = 0x5Du;
+	p[n + 3u] = 0xC4u;
+	p[n + 4u] = 0x01u; /* version 1 */
+	put_zero(p + n + 5u, 4u);
+	p[n + 9u] = cfg->hf_vrr_min_hz;
+	p[n + 10u] = cfg->hf_vrr_max_hz;
+	return (uint8_t)(n + 11u);
+}
+
 /* CTA-861 extension block at p: false when the description does not fit */
 static bool put_cta(const struct edid_cfg CODE *cfg, uint8_t XDATA *p)
 {
@@ -220,6 +241,10 @@ static bool put_cta(const struct edid_cfg CODE *cfg, uint8_t XDATA *p)
 	}
 	n = put_hdmi_block(cfg, p, n);
 	n = put_amd_block(cfg, p, n);
+	if (cfg->hf_vrr_min_hz > EDID_HF_VRR_MIN_TOP ||
+	    (cfg->hf_vrr_max_hz != 0u && cfg->hf_vrr_max_hz < EDID_HF_VRR_MAX_LOW))
+		return false;
+	n = put_hf_block(cfg, p, n);
 	p[2] = n; /* detailed timings start here */
 	if (cfg->n_cta_dtd > EDID_MAX_CTA_DTD ||
 	    (uint16_t)n + (uint16_t)cfg->n_cta_dtd * 18u > 127u) {

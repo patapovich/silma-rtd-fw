@@ -2492,7 +2492,7 @@ P16.03.v_overflow_d	16	0x1603		MEAS_ONLINE_STATUS	v_overflow_d	1	W1C	0	CLEAR=0x1
 P16.03.h_overflow_d	16	0x1603		MEAS_ONLINE_STATUS	h_overflow_d	0	W1C	0	CLEAR=0x1							compile		as on RL6492, named values too, not tried on this die
 P16.15	16	0x1615		MEAS_ONLINE_DELTA		7:0	-	0					online measure change tolerances (H delta, V delta, HS pulse delta)			compile		as on RL6492, not tried on this die
 P16.15.hs_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_delta	7:5	RW	0	WATCH=0x5				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
-P16.15.vs_delta	16	0x1615		MEAS_ONLINE_DELTA	vs_delta	4:3	RW	0	WATCH=0x3				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
+P16.15.vs_delta	16	0x1615		MEAS_ONLINE_DELTA	vs_delta	4:3	RW	0	OFF=0x0;WATCH=0x3				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
 P16.15.hs_pulse_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_pulse_delta	2:0	RW	0	WATCH=0x5				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			compile		as on RL6492, named values too, not tried on this die
 P16.16	16	0x1616		MEAS_ONLINE_IRQ_RANGE		7:0	-	0					online measure over-range flags (6:4) and their IRQ enables (2:0)			compile		as on RL6492, not tried on this die
 P16.16.rsv7_7	16	0x1616		MEAS_ONLINE_IRQ_RANGE	Reserved	7	RSV	0								compile		as on RL6492, not tried on this die

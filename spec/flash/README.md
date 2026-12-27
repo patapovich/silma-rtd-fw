@@ -71,11 +71,13 @@ but the slave's own address and page registers, and the page is put back.
 A difference or an unknown item stops the write, and the refusal names the item, what the image is for and what was found.
 A tool may report an unknown content and go on, because a board after a cut write holds no known image and needs the write most.
 The key place is an address: what is stored there is never read for this. A board without `board` rows in `target.tsv` cannot
-be told from another board of the same chip, so its item is unknown until somebody has read its pins.
+be told from another board of the same chip, so its item is unknown until somebody has read its pins. Both boards of today have rows. The rows
+of the RTD2556T board hold with a picture, with the panel off and in power saving, under Silma and under its first firmware;
+its write protection is no row, because Silma drives that pin only round a flash write.
 
 ## Reading a device
 
-`tools/device_read.py` describes a running device without changing it: the chip, every pin, the link to the panel, and which board it is.
+`tools/device_read.py` describes a running device without changing it: the chip, every pin, the link to the panel, how the HDMI input is wired, and which board it is.
 The device keeps the firmware it has, Silma or the one it came with. `device_read.tsv` lists what is read of each chip; the chip is
 known by its rows in `target.tsv`. The tool that owns the cable halts the MCU with the programming slave, gives the reader a way to read
 and write one byte of that slave, and restarts the MCU afterwards. One read takes well under a second.
@@ -92,7 +94,9 @@ PCB800869 does, so its level alone does not tell whether the firmware holds it.
 
 A board is recognised by its pin page `spec/board/<board>_pins.tsv`: every output of the page has the function the page gives it, and
 the outputs with a known job are held as that job needs (panel supply and backlight on with a picture and off without one). One
-difference and the board is not recognised; the tool then says what did not fit.
+difference and the board is not recognised; the tool then says what did not fit. A write protection pin that is an input says nothing:
+a firmware may drive it only round a flash write, as Silma does on the RTD2556T board. An image that keeps the backlight off is
+not recognised with a picture, for its backlight pin does not do its job.
 
 ## Rules
 
@@ -110,6 +114,29 @@ difference and the board is not recognised; the tool then says what did not fit.
 | FL.BP.READ | DEBUG builds read SR1 (05h) and SR2 (35h) once, when the bench's read arm is taken (settings hook DB65, rule SL.ARM of `spec/settings/README.md`), before any write window of that boot, and export them in the settings hook block (DB63 / DB64, "Power-cut hook"); FF = the instruction did not finish, 00 = not armed yet. Expected on this board: FC / 18 (status protection row). m3-3g 2026-12-16 (run 20261216T002558-silma_m3_arm-hw, read-arm step 1 alone): read FC / 18 = FLASH_LOCK_SR1 / FLASH_LOCK_SR2, 0x35 answered 4 s and 11 s later, no reset. m3-3i 2026-12-16 (run 20261216T055546-silma_m3_arm-hw): SR1 reads FC on the first boot after the ISP flash but 00 on a boot after a plug cut (SR2 18 both): FC is the writer's volatile lock, the board powers up with SR1 00 (belief; DB63 is read at every arm, so a test compares it with the boot cause). No common instruction runs at boot before the arm | OF-FL-BP and OF-FL-PROG: the first proof that the running MCU's common instruction reads the status, and the protection the board powered up with, read without the ISP. At the arm, not at boot: m3-3 2026-12-15, the first M3 debug image read the status and erased sector A at boot and the board went silent on 0x35; armed, 0x35 is proven alive before the first common instruction |
 | FL.CODE | The engine's code is one block that starts at the module's first global function: ip/flash/flash.c defines its static helpers after its global functions, so the link map's global symbols of module `flash` bound the code of every flash register write. The emulator's never-write rule R1.FLASH (`never_write.tsv`, "engine module flash") and its static flash-op scan allow FF60-FF6F / port writes only from that block, in a code bank, never bank 0 or the common area (m3-red2) | the map lists globals only: helpers before the first global would lie outside every known range and fail the checks |
 | FL.DOG | An erase starts right after a watchdog kick and the stall (at most 300 ms, maximum) stays below the 586 ms warning threshold (`watchdog.md`) | an erase must never end in the crash path |
+
+## The flash tool of a computer
+
+`tools/silmalib/flash.py` writes the flash of a device over the programming slave (I2C 0x4A) of the display cable; the commands of
+`tools/silmalib/device.py` use it. The rules are those of the bench's flash writer, which has written every image since M0. An
+install and a restore on the PCB800869 ended whole.
+
+| key | rule |
+|---|---|
+| FT.ORDER | The boot marker goes first: its sector is written without the marker. Then every other sector that differs, then a check of the whole flash. The marker comes last, as a program without an erase. So a cut at any moment leaves a flash the chip does not start, and the slave answers all the same |
+| FT.NEVER | The plan of a write names the ranges that must not change (the keys, and for an image the settings). A plan that would change one is refused before anything is sent. A copy that is put back gets the keys the device holds |
+| FT.TARGET | Chip, flash ID and board are compared first. A device that cannot say its board after a cut write: the person types the text printed on it |
+| FT.SR | Only the volatile copy of the status registers is written (50h first), and only the bits that protect something change: the one-time bits keep their value. The next power-up brings the lasting protection back whatever happened |
+| FT.PROOF | The address and command registers must first prove that they show what was written. Then no erase and no page gets its go bit unless its address and command were seen there |
+| FT.WEL | A write enable that nothing used up is taken back at once: with it a disturbed status read could become a lasting status write |
+| FT.READ | Every sector is read back and compared byte for byte; one that differs is erased and written again, five times at most |
+| FT.WHOLE | At the end every sector of the flash is checked, those that were not written too, so an erase at a wrong place is found before the marker is set |
+| FT.CRC | The chip's own check of a flash range: start in FF64-FF66, last byte in FF72-FF74, FF6F bit 2 starts, bit 1 = done, result in FF75: CRC-8, polynomial 07h, start value 0. Trusted only after it was right on eight ranges with data; else the sectors are read |
+| FT.HELD | With the MCU running the slave answers every read with the last byte that was read in the halt, so the last read of a halt is a register with bit 7 clear |
+| FT.GAP | At least 15 ms without traffic between a transfer to the firmware's own slaves (0x35, 0x37) and the halt; the tool waits 20 ms |
+| FT.PORT | The index of the register port (F4) counts up after each access to its data (F5), a read too, so it is set before every access. A register that was written is read back |
+| FT.SHORT | A page goes over in one write. After a sector that reads back wrong the pieces have three bytes: some computers repeat or tear long writes on the display bus |
+| FT.CHIP | A chip without a boot marker (RL6432) is refused: the order that protects it is another one |
 
 ## Open facts
 

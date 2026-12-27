@@ -37,7 +37,7 @@ Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11
                on every path inside its function by FE23 = 1 (with no other FE23 write in between)
   NW-ISR       handler rules ('isr', M1A.ISR): an interrupt handler writes the panel pins, an M1a scaler page or the
                eDP pin functions, other than the listed exceptions (the crash path's FE23 = 1, FE23 in the backlight PWM's
-               handler)
+               handler, the LED pins of the RTD2556T board in the Timer2 handler)
   NW-BLPWM     backlight PWM rule ('blpwm', BLD.ORDER): in an image with the PWM's handler, a function writes the
                backlight off (FE23 = 1) without a call of the PWM's stop before it on every path
   NW-RSTVCC    reset-path rule ('rstvcc', M1A.RST.VCC): a function that writes the soft reset (FFEE with bit 1, or a
@@ -594,7 +594,9 @@ def main():
                 if isr_hit and t.exact is None:
                     errs.append('NW-ISR      %s: indexed write %s may reach an M1a register (%s)' % (loc, t.text(),
                                                                                                     isr['key']))
-                elif isr_hit and not (vals and all([f.name, t.exact, x] in isr['except'] for x in vals)):
+                # an exception with the value None: any value, for a register of one bit whose level follows a flag
+                elif isr_hit and [f.name, t.exact, None] not in isr['except'] and \
+                        not (vals and all([f.name, t.exact, x] in isr['except'] for x in vals)):
                     errs.append('NW-ISR      %s: handler writes 0x%04X (%s)' % (loc, t.exact, isr['key']))
             if t.exact is not None:
                 for oi, o in enumerate(orders):

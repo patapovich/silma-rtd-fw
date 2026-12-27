@@ -401,9 +401,9 @@ void hdmirx_mac_porch_ycc(void)
 	rec(__func__, 0, 0);
 }
 
-void hdmirx_mac_de_only(void)
+void hdmirx_mac_de_only(uint8_t on)
 {
-	rec(__func__, 0, 0);
+	rec(__func__, on, 0);
 }
 
 void hdmirx_mac_sync_invert(bool h, bool v)
@@ -500,6 +500,11 @@ bool measure_active_read(struct video_window XDATA *w)
 void measure_watch_start(const struct video_timing XDATA *t)
 {
 	rec(__func__, t->h_total, t->v_total);
+}
+
+void measure_watch_follow(void)
+{
+	rec(__func__, 0, 0);
 }
 
 uint8_t measure_watch_poll(struct video_timing XDATA *t)
@@ -833,6 +838,7 @@ void scaler_display_timing(const struct scaler_timing XDATA *t)
 	/* the picture window (design:aspect): size, then start from the display syncs */
 	rec("scaler_display_act", t->act.width, t->act.height);
 	rec("scaler_display_act_at", t->act.h_start, t->act.v_start);
+	rec("scaler_display_wd", t->wd_dv_total, 0);
 	rec("scaler_display_bg_at", t->bg.h_start, t->bg.v_start); /* the whole panel */
 }
 

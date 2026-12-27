@@ -376,6 +376,17 @@ void measure_watch_start(const struct video_timing XDATA *t)
 	meas.online_go = true;
 }
 
+/**
+ * measure_watch_follow() - the on-line watch leaves the V total alone (design:vrr)
+ *
+ * See spec/seq/meas_watch.tsv: V change tolerance 0 = not checked, the H checks as before. Context:
+ * main, after measure_watch_start() in the same pass (before the start step).
+ */
+void measure_watch_follow(void)
+{
+	(void)seq_play(seq_meas_watch_follow, &meas.seq);
+}
+
 #if SILMA_DP
 void measure_watch_dp(const struct video_timing XDATA *t) BANKED
 {

@@ -163,7 +163,7 @@
  * card, which has every name; the menu index = the list page's cells [load_row, load_lists]
  */
 #define OSD_PG_LOAD_ROW      3u
-#define OSD_PG_LOAD_COUNT    6u
+#define OSD_PG_LOAD_COUNT    7u
 #define OSD_PG_LOAD_BUILT    1u
 #define OSD_PG_LOAD_AT_BYTES 2u /* one offset of the load table, high byte first */
 /*
@@ -461,7 +461,7 @@
 #define OSD_PG_TEXT_FIRST_SHIFT 3u
 #define OSD_PG_TEXT_RUN_MASK    0x07u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 642u
+#define OSD_TILE_COUNT 648u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -472,7 +472,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 29860u
+#define OSD_TILE_PACKED_BYTES 30096u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -483,11 +483,11 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  20704u
-#define OSD_TILE_POOL_SIZE   20704u
+#define OSD_TILE_POOL_BYTES  20680u
+#define OSD_TILE_POOL_SIZE   20680u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 11029u
-#define OSD_TILE_POOL4_SIZE  11029u
+#define OSD_TILE_POOL4_BYTES 11087u
+#define OSD_TILE_POOL4_SIZE  11087u
 #define OSD_TILE_POOL7_BANK  7u
 #define OSD_TILE_POOL7_BYTES 0u
 #define OSD_TILE_POOL7_SIZE  1u
@@ -587,8 +587,8 @@ uint8_t osd_pool7_read(void) BANKED;
  */
 #define OSD_GLYPH_COUNT 85u
 #define OSD_GLYPH_BYTES 6112u
-#define OSD_TEXT_COUNT  137u
-#define OSD_TEXT_BYTES  2018u
+#define OSD_TEXT_COUNT  138u
+#define OSD_TEXT_BYTES  2040u
 #define OSD_TEXT_LEAD   8u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u

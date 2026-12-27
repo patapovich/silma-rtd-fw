@@ -83,11 +83,16 @@ check(sorted(plans['chips']) == ['rl6432', 'rl6492'] and plans == json.loads(jso
 page = lambda board: plans['boards'][board]['pins']  # noqa: E731
 pic, off = load('pcb800869_picture'), load('pcb800869_off')
 tpic = load('rtd2556t_97_picture')
+own, own_off = load('rtd2556t_97_own_dark_picture'), load('rtd2556t_97_own_panel_off')   # Silma, an image that keeps the light off
 
 # the reader: gives back what the chip holds, writes nothing but the port and the pin source, puts both back
+later = D._regs(plans['chips']['rl6492'], ('input',))       # rows the recorded reads are older than: zeros here
 for name, want in (('picture', pic), ('off', off)):
     s = Slave(want)
+    s.regs.update({r: 0 for r in later})
     got = D.Reader(s.rd, s.wr).device(plans)
+    check(all((r in table(got)) == (want is pic) for r in later), name + ': the input is read with a picture only')
+    got = dict(got, regs={k: v for k, v in got['regs'].items() if int(k, 16) not in later})
     check(got == want, name + ': the read gives the recorded one')
     check(not s.missing, '%s: registers nobody recorded: %s' % (name, sorted(map(hex, s.missing))[:4]))
     check((s.addr, s.page, s.source) == (0x77, 0x3A, [0xFF, 0xFF]), name + ': the port and the pin source are put back')
@@ -123,7 +128,24 @@ six, four = plans['chips']['rl6492'], plans['chips']['rl6432']
 p, q, t = D.pins(six, pic), D.pins(six, off), D.pins(four, tpic)
 check(D.boards(plans, 'rl6492', p, q) == [('pcb800869', [])] and D.boards(plans, 'rl6492', p) == [('pcb800869', [])], 'pcb800869')
 check(D.boards(plans, 'rl6432', t) == [('rtd2556t_97', [])], 'rtd2556t_97')
-for board, state in (('pcb800869', t), ('rtd2556t_97', p)):
+# under Silma its write protection is an input but for a flash write; the light of this image never comes on, and that is named
+dark, held_off = D.pins(four, own), D.pins(four, own_off)
+wp, light = 0x1029, 0x1024
+check(dark[wp].fn == held_off[wp].fn == D.INPUT and t[wp].fn == D.PUSH_PULL, 'the protect pin of the reads')
+check([x[:2] for x in D.boards(plans, 'rl6432', dark, held_off)[0][1]] == [('bl_en', 'P6.4')], 'rtd2556t_97 under Silma, kept dark')
+lit = {**dark, light: dark[light]._replace(latch=0)}
+check(D.boards(plans, 'rl6432', lit, held_off) == [('rtd2556t_97', [])], 'rtd2556t_97 under Silma, the light on')
+check([x[0] for x in D.boards(plans, 'rl6432', {**lit, wp: lit[wp]._replace(fn=D.OPEN_DRAIN)}, held_off)[0][1]] == ['flash_protect'],
+      'a protect pin with another function')
+# the LEDs: this image does not know them (inputs); a later one has them open drain, and push-pull is another board
+leds = (0x1034, 0x1035)
+check(all(dark[a].fn == held_off[a].fn == D.INPUT and t[a].fn == D.OPEN_DRAIN for a in leds), 'the LED pins of the reads')
+for fn, bad in ((D.OPEN_DRAIN, []), (D.PUSH_PULL, ['led1', 'led2'])):
+    state = {**lit, **{a: lit[a]._replace(fn=fn) for a in leds}}
+    check([x[0] for x in D.boards(plans, 'rl6432', state)[0][1]] == bad, 'LED pins with function %02X' % fn)
+for reg in (0x1022, 0x1030, 0x1033):
+    check(len(D.boards(plans, 'rl6432', {**lit, reg: lit[reg]._replace(fn=D.INPUT)}, held_off)[0][1]) == 1, 'an input at 0x%04X' % reg)
+for board, state in (('pcb800869', t), ('rtd2556t_97', p), ('pcb800869', lit)):
     check(D.misfits(page(board), state), board + ' is not the other board')
 check(D.misfits(page('pcb800869'), q, p), 'the two reads the wrong way round do not fit')
 
@@ -165,6 +187,14 @@ rbr = dict(pic, regs=dict(pic['regs'], **{'0x38DD': '03', '0x38DE': '49', '0x38D
 check(D.link(six, rbr)['kbps'] == 1620000, '1.62 Gb/s')
 odd = dict(pic, regs=dict(pic['regs'], **{'0x38DD': '04'}))
 check(D.link(six, odd)['kbps'] is None, 'a clock of no usual speed is not rounded to one')
+
+
+# the HDMI input: a read from before these rows does not tell it
+check(D.receiver(six, pic) is None and D.receiver(six, off) is None, 'no word about the input in an old read')
+rx = dict(pic, regs=dict(pic['regs'], **{'0x3100': '30', '0x02A7': '8F'}))      # what the first board's firmware sets (spec/seq)
+check(D.receiver(six, rx) == {'port': 1, 'swap_br': False, 'swap_pn': False}, 'the input: port 1, nothing swapped')
+rx['regs'].update({'0x3100': '50', '0x02A7': 'EF'})
+check(D.receiver(six, rx) == {'port': None, 'swap_br': True, 'swap_pn': True}, 'the input: a source nobody knows, both swapped')
 
 with tempfile.TemporaryDirectory() as d:
     # broken tables

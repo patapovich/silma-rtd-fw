@@ -88,6 +88,7 @@ static void all_off(void)
 {
 	uint8_t i;
 
+	learn_link_off(); /* the panel loses its link before its supply */
 	for (i = 0u; i < lt[LT_N]; i++) {
 		pin_put(PIN_NO(i), PIN_OFF(i));
 		PIN_NOW(i) = LP_OFF;
@@ -107,6 +108,7 @@ void learn_restore(void)
 	for (i = 0u; i < LR_LEN; i++)
 		learn_res[i] = 0u;
 	learn_blk[LB_PIN] = LN_NO_PIN;
+	learn_blk[LB_LINKPIN] = LN_NO_PIN;
 	if (!held) {
 		lt[LT_MAGIC] = 0u;
 		rested = 1u; /* the firmware before kept its own times */
@@ -157,6 +159,17 @@ static bool pin_good(uint8_t i)
 	return true;
 }
 
+uint8_t learn_place(uint8_t pin)
+{
+	uint8_t i;
+
+	for (i = 0u; i < learn_blk[LB_N]; i++) {
+		if (PIN_NO(i) == pin)
+			return i;
+	}
+	return LN_NO_PIN;
+}
+
 uint8_t learn_take(uint8_t n, uint16_t sum)
 {
 	uint8_t i;
@@ -189,6 +202,7 @@ uint8_t learn_hold(void)
 	if (learn_blk[LB_STATE] == LS_EMPTY)
 		return LE_STATE;
 	lt[LT_HELD] = LT_HELD_V; /* first: a crash in the middle ends in the same state */
+	learn_tx_off();          /* the lanes of the firmware before, ahead of the panel's supply */
 	all_off();
 	learn_blk[LB_STATE] = LS_HELD;
 	return LE_OK;
@@ -254,6 +268,12 @@ void learn_rest(void)
 		first_look_wait(1u);
 }
 
+void learn_since(uint16_t ms)
+{
+	while (!rested && (uint16_t)(k_now16() - rest_from) <= ms)
+		first_look_wait(1u);
+}
+
 uint8_t learn_on(uint8_t i)
 {
 	uint8_t r = pin_free(i);
@@ -297,16 +317,18 @@ uint8_t learn_show(uint8_t i, uint16_t ms)
 	return r;
 }
 
-/* the host is gone: the pins it kept go back, the last one that came first */
+/* the kept pins go back; the one the link needs is the last, after the picture */
 void learn_all_off(void)
 {
 	uint8_t i = lt[LT_N];
 
 	while (i != 0u) {
 		i--;
-		if (PIN_NOW(i) == LP_ON)
+		if (PIN_NOW(i) == LP_ON &&
+		    (learn_blk[LB_LINK] != LK_ON || i != learn_blk[LB_LINKPIN]))
 			(void)learn_off(i);
 	}
+	learn_link_off();
 }
 
 /* after a rest the tick may wrap: remember it (called once a tick) */

@@ -5,6 +5,7 @@
 that keeps to the rules of spec/learn/README.md."""
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -46,7 +47,7 @@ class Fake:
             if self.was:
                 self.pins[self.was[0]] = self.was[1]
             self.end = None
-            self.ram[P['LB_BASE'] + P['LB_SEQ']] += 1
+            self.ram[P['LB_BASE'] + P['LB_SEQ']] = self.ram[P['LB_BASE'] + P['LB_SEQ']] + 1 & 0xFF
 
     def send(self, b):
         self.sent.append(bytes(b))
@@ -108,7 +109,115 @@ def silent(call):
     return False
 
 
+def edid_with(d):
+    """an EDID whose only content is the detailed timing D"""
+    e = bytearray(bytes.fromhex('00ffffffffffff00') + bytes(46) + d + bytes(55))
+    return bytes(e + bytes([-sum(e) & 0xFF]))
+
+
+def look(crc, **more):
+    good = {'sink': bytes.fromhex('0100777701010000'), 'errors': bytes.fromhex('0080008000800080'), 'fifo': 0, 'pattern': 0x42}
+    return dict(good, crc=crc.to_bytes(6, 'big'), **more)
+
+
+def panel_tests(name):
+    """the panel's data, from the factory firmware's link and an EDID"""
+    plan = D.plans(ROOT)['chips']['rl6492']
+    with open(os.path.join(ROOT, 'tests', 'host', 'device_reads', name + '.json'), encoding='utf-8') as fh:
+        link = D.link(plan, json.load(fh))
+    # 205.34 MHz, 2048 + 160 (112, 4) x 1536 + 14 (8, 2)
+    edid = edid_with(bytes.fromhex('365000a080000e60700482000000000000') + b'\x18')
+    t = L.edid_timing(edid)
+    check(t == {'dclk_freerun_khz': 205340, 'h_total': 2208, 'h_active': 2048, 'h_start': 48, 'h_sync': 4, 'v_total': 1550,
+                'v_active': 1536, 'v_start': 6, 'v_sync': 2}, 'EDID timing: %r' % t)
+    check(L.edid_timing(edid[:-1] + b'\0') is None and L.edid_timing(b'') is None, 'an EDID with a wrong sum has no timing')
+    v = L.panel_values(edid, link)
+    check((v['link_rate'], v['lanes'], v['drive'], v['preemph'], v['bpc'], v['ssc']) == (0x0A, 4, 0xBE, 4, 8, 0), 'link: %r' % v)
+    check(L.panel_values(b'', link)['v_total'] == 1552, 'without an EDID: the timing the factory firmware told the panel')
+    data = L.panel_data(v, link)
+    check(len(data) == P['LD_USED'] and data[P['LD_PORT']:] == bytes((0x0F, 0x32, 0x10, 0x1B)), 'data: how the lanes are wired')
+    check(data[14:30] == b''.join(n.to_bytes(2, 'little') for n in (2208, 2048, 48, 4, 1550, 1536, 6, 2)), 'data: the timing')
+    for odd in ({'lanes': 2}, {'kbps': None}, {'preemphasis': ['04', '04', '04', '05']}):
+        try:
+            L.panel_values(edid, dict(link, **odd))
+            check(False, 'a link nobody tried is taken: %r' % odd)
+        except L.Refused:
+            pass
+
+    seen = {n: look(c) for n, c in (('black', 0), ('red', 0x0F), ('green', 0x33), ('blue', 0x55), ('white', 0x0F ^ 0x33 ^ 0x55))}
+    check(L.colour_faults(seen) == [], 'colours: good ones pass')
+    for name, odd in (('red', look(0x0E)), ('green', look(0x33, sink=bytes.fromhex('0100777301010000'))),
+                      ('blue', look(0x55, errors=bytes.fromhex('0180008000800080'))), ('white', look(0x69, fifo=0x80)),
+                      ('black', look(0, pattern=0x02)), ('white', look(0x69, sink=bytes.fromhex('0100777701000000')))):
+        check(len(L.colour_faults(dict(seen, **{name: odd}))) == 1, 'colours: a fault in %s is seen' % name)
+
+
+class Keys:
+    """the key converter: lines at rest, and a person who presses what they are told to"""
+    rest = (0xF8, 0xF8, 0xF8, 0xF8)
+
+    def __init__(self, ladder, stuck=False):
+        self.ladder, self.now, self.down, self.stuck, self.lines, self.until = ladder, 0.0, None, stuck, None, 0.0
+
+    def keys(self, lines):
+        self.lines = lines
+
+    def sleep(self, s):
+        self.now += s
+
+    def tell(self, name):
+        self.down, self.until = name, self.now + 1.5
+
+    def key_values(self):
+        v = list(self.rest)
+        if self.down and (self.stuck or self.now < self.until) and self.now > self.until - 1.0:
+            for line, x in self.ladder[self.down]:
+                v[line] = x if self.now > self.until - 0.9 else 0x80        # on its way there
+        return bytes(v)
+
+
+def key_tests(picture):
+    lines = L.key_lines(picture, 'rl6492')
+    check(lines == [0, 1, 3], 'keys: the lines of the factory firmware: %r' % lines)
+    ladder = {'press': [(1, 0x10)], 'up': [(1, 0x28)], 'down': [(1, 0x40)]}
+    k = Keys(ladder)
+    got = L.buttons(k, lines, list(ladder), k.tell)
+    check(k.lines == lines and got == {'press': (1, 0x08, 0x18), 'up': (1, 0x20, 0x30), 'down': (1, 0x38, 0x48)}, 'keys: %r' % got)
+    for what, k in (('two buttons alike', Keys({'a': [(1, 0x10)], 'b': [(1, 0x18)]})), ('two lines at once', Keys({'a': [(1, 0x10), (3, 0x10)]})),
+                    ('nothing pressed', Keys({'a': []})), ('a button that stays down', Keys({'a': [(1, 0x10)]}, stuck=True))):
+        try:
+            L.buttons(k, lines, list(k.ladder), k.tell, wait_s=4.0)
+            check(False, 'keys: %s is taken' % what)
+        except L.Refused:
+            pass
+
+
+def clock_tests():
+    class Clock(Fake):
+        rate = 1000.0
+
+        def send(self, b):
+            n = int(self.now * self.rate) + 0x1F0                      # a carry between two looks comes along
+            self.ram.update({L.ST_PASSES + i: n >> 8 * (3 - i) & 0xFF for i in range(4)})
+            Fake.send(self, b)
+    for rate, khz in ((1000.0, 14318), (1000.0 * 27000 / 14318, 27000)):
+        f = Clock()
+        f.rate = rate
+        dev = L.Learner(f.send, lambda n: f.reply, f.sleep)
+        got = dev.crystal_khz(lambda: f.now)
+        check(abs(got / khz - 1) < 0.003, 'crystal: %.0f kHz, not %d' % (got, khz))
+
+
 def main(names):
+    panel_tests(names[0])
+    key_tests(pins_of(names[0], 'rl6492'))
+    clock_tests()
+    with open(os.path.join(ROOT, 'lib', 'records.h'), encoding='utf-8') as fh, open(os.path.join(ROOT, 'kernel', 'kshared.h'), encoding='utf-8') as fk:
+        at = [int(m.group(1), 16) for m in (re.search(r'#define ST_PASSES +0x(\w+)u', fh.read()), re.search(r'#define X_STATUS +0x(\w+)u', fk.read()))]
+    check(L.ST_PASSES == sum(at), 'the counter of the main loop')
+    with open(os.path.join(ROOT, 'loader', 'learn_prot.h'), encoding='utf-8') as fh:
+        defined = set(re.findall(r'^#define (L[A-Z]_\w+)', fh.read(), re.M))
+    check(defined == set(L.P), 'numbers the host side does not see: %s' % sorted(defined ^ set(L.P)))
     pins, unclear = L.table(pins_of(names[0], 'rl6492'), pins_of(names[1], 'rl6492'))
     at = {p.pin: (p.off, p.on) for p in pins}
     check(not unclear and at[SUPPLY] == (0x01, 0x11) and at[HOT_PLUG] == (0x01, 0x01), 'table: supply and hot plug of the PCB800869')

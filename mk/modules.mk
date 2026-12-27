@@ -108,6 +108,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -169,6 +170,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -185,6 +187,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -390,6 +393,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -448,6 +452,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -464,6 +469,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -696,6 +702,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -896,6 +903,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -928,7 +936,7 @@ ASRCS += \
 	kernel/vec_core_off.s
 BANK1_SRCS := $(filter-out \
 	lib/deep_clk.c,$(BANK1_SRCS))
-BANK1_SRCS += \
+BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
@@ -1105,6 +1113,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -1300,6 +1309,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -1473,6 +1483,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -1653,6 +1664,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -1749,6 +1761,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -1927,6 +1940,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -2809,8 +2823,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/dpll/dpll_fit.c \
-	lib/mccs_caps.c
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -2825,7 +2838,8 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	svc/svc_panel_facts.c \
 	lib/long_div.c \
-	lib/mode_policy.c
+	lib/mode_policy.c \
+	lib/mccs_caps.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -3115,8 +3129,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/dpll/dpll_fit.c \
-	lib/mccs_caps.c
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -3131,7 +3144,8 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	svc/svc_panel_facts.c \
 	lib/long_div.c \
-	lib/mode_policy.c
+	lib/mode_policy.c \
+	lib/mccs_caps.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -3332,6 +3346,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -3532,6 +3547,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -3564,7 +3580,7 @@ ASRCS += \
 	kernel/vec_core_off.s
 BANK1_SRCS := $(filter-out \
 	lib/deep_clk.c,$(BANK1_SRCS))
-BANK1_SRCS += \
+BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
@@ -3746,6 +3762,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -3948,6 +3965,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -3980,7 +3998,7 @@ ASRCS += \
 	kernel/vec_core_off.s
 BANK1_SRCS := $(filter-out \
 	lib/deep_clk.c,$(BANK1_SRCS))
-BANK1_SRCS += \
+BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
@@ -4144,6 +4162,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -4327,6 +4346,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -4355,7 +4375,7 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
-BANK1_SRCS += \
+BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
@@ -4506,6 +4526,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -4565,6 +4586,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -4581,6 +4603,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -4812,6 +4835,7 @@ CSRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_hdmi_learn.c \
 	lib/cdr_learn.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -5009,6 +5033,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -5635,8 +5660,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
-	ip/dpll/dpll_fit.c \
-	lib/mccs_caps.c
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -5651,7 +5675,8 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	svc/svc_panel_facts.c \
 	lib/long_div.c \
-	lib/mode_policy.c
+	lib/mode_policy.c \
+	lib/mccs_caps.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -5745,6 +5770,7 @@ CSRCS := \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
+	hal/led_soft.c \
 	hal/bl_hw.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
@@ -5803,6 +5829,7 @@ CSRCS := \
 	chip/$(CHIP)/scaler_coef.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -5860,6 +5887,7 @@ HICODE_SRCS := \
 	chip/$(CHIP)/rxphy_rows.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -5875,6 +5903,7 @@ HICONST_SRCS := \
 	chip/$(CHIP)/rxphy_rows.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
+	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
@@ -5986,6 +6015,7 @@ CSRCS := \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
+	hal/led_soft.c \
 	hal/bl_hw.c \
 	svc/svc_dbg.c \
 	svc/svc_panel_dbg.c \
@@ -6049,6 +6079,7 @@ CSRCS := \
 	chip/$(CHIP)/scaler_coef.c \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_glitch.c \
+	svc/svc_vrr.c \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp.c \
 	svc/svc_disp_boot.c \
@@ -6206,6 +6237,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
+	svc/svc_vrr.c \
 	lib/panel_facts.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \

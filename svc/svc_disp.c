@@ -28,6 +28,7 @@
 #include "lib/xcopy.h" /* XDATA_COPY: design:xcopy */
 #include "panel/panel.h"
 #include "svc/svc.h"
+#include "svc/svc_vrr.h"
 #include "lib/mode_policy.h" /* mode_policy_decide, POLICY_* */
 #include "svc/svc_disp_dbg.h"
 #include "svc/svc_disp_int.h"
@@ -202,6 +203,24 @@ static void disp_refused_card(void)
 }
 
 /*
+ * a source with variable refresh (design:vrr): the watchdog behind its longest frame, and that
+ * frame's blank, which the panel still takes, in the free run of a shown picture
+ */
+#if SILMA_VRR
+static void disp_vary_totals(void)
+{
+	uint16_t dv = svc_vrr_plan(disp.dec.cap_h, disp.dec.win_h);
+
+	if (!dv)
+		return;
+	disp.plan.fr_dv_active = dv;
+	disp.plan.wd_dv_total = dv + CHIP_DISP_FR_DV_SETUP_LINES + CHIP_DISP_WDOG_DV_MARGIN;
+}
+#else
+#define disp_vary_totals() ((void)0)
+#endif
+
+/*
  * the end of the decision (err: E_OK or E_POLICY), then its plan; false = no plan (the reason in
  * disp.err, a policy refusal is E_POLICY with the policy reason in the HR plan field). The
  * receiver stays ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every
@@ -231,6 +250,7 @@ static bool disp_plan_in(uint8_t err)
 		disp_go(DS_HOLD, err);
 		return false;
 	}
+	disp_vary_totals();
 	disp.frame_ms = disp_frame_ms(&disp.in.t);
 	disp.planned = true;
 	return true;
@@ -471,10 +491,33 @@ static uint8_t disp_scaling(void)
 	return E_OK;
 }
 
+#if SILMA_VRR
+/*
+ * design:vrr: disp_sync_delay() keeps the display CHIP_SYNC_MIN_LINES ahead and moves the capture
+ * start down for it, on a short blank past the first line itself: the source's own V sync comes 5
+ * lines before the picture (start 6, the picture one line high). Then the
+ * line comes off the delay; about half a line of it is enough (disp_plan.ref_sync_delay)
+ */
+static void disp_vary_start(void)
+{
+	uint16_t v_first = disp.in.w.v_start + disp.dec.cap_y + 1u;
+
+	if (svc_vrr_open() == 0u)
+		return;
+	while (disp.plan.cap_v_start > v_first && disp.sync_clocks > disp.in.t.h_total) {
+		disp.plan.cap_v_start--;
+		disp.sync_clocks -= disp.in.t.h_total;
+	}
+}
+#else
+#define disp_vary_start() ((void)0)
+#endif
+
 /* the held plan's sync delay into sync_clocks (disp_sync_delay() also moves its capture start) */
 static void disp_sync_calc(void)
 {
 	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
+	disp_vary_start();
 }
 
 /*
@@ -682,6 +725,32 @@ static void disp_return(void)
 
 static void disp_on_lost(void);
 
+#if SILMA_VRR
+/*
+ * design:vrr, for a new lock on the held timing: 1 = the plan is not the one of this lock. The
+ * follow came on or went off since (the watchdog of a fixed rate trips 65 lines past its V total,
+ * the free run of a followed picture is shorter than its watchdog), or the
+ * source's own syncs stand elsewhere before the picture. With made syncs the start is the blank's
+ */
+static uint8_t disp_vary_moved(void)
+{
+	if (svc_vrr_open() == 0u) {
+		if (disp.plan.fr_dv_active < disp.plan.wd_dv_total)
+			return 1u;
+		return 0u;
+	}
+	if (disp.plan.fr_dv_active > disp.plan.wd_dv_total)
+		return 1u;
+	if (svc_in.w.h_start != disp.in.w.h_start)
+		return 1u;
+	if (svc_in.w.v_start != disp.in.w.v_start)
+		return 1u;
+	return 0u;
+}
+#else
+#define disp_vary_moved() 0u
+#endif
+
 /*
  * EV_IN_TIMING: the same timing at the same line rate (and the same AVI picture aspect,
  * design:aspect, and the same depth, SVC_IN_DEPTH_SAME()) returns without a DPLL or stream write
@@ -705,7 +774,8 @@ static void disp_on_timing(void)
 	/* planned read where used, not kept: a bool local took internal RAM (DEBUG LAB link) */
 	if (disp.state == DS_HOLD && disp.planned && !disp.aspect_due &&
 	    disp.in.pic_aspect == svc_in.pic_aspect && SVC_IN_DEPTH_SAME(disp.in, svc_in) &&
-	    video_timing_same_rate(&svc_in.t, &disp.in.t)) {
+	    video_timing_same_rate(&svc_in.t, &disp.in.t) && disp_vary_moved() == 0u) {
+		disp_vary_totals(); /* the window is the plan's again */
 		disp_return();
 		return;
 	}

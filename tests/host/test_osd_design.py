@@ -711,13 +711,13 @@ def test_second_stream():
     assert data['keyset'] == 'rocker3'
     assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p != 'led') and 'led' in D.PAGES
     assert keys['hints'][('buttons5', 'list')][0].split() == ['{up}{down}', 'choose', 'MENU', 'open', 'EXIT', 'back']
-    # the board without LEDs: no page and no row of it, the later pages one lower than in the first board's stream
+    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after 'led' one lower)
     num = {}
     for tree in ('', os.path.join('variant', 'rtd2556t_97')):
         with open(os.path.join(ROOT, tree, 'ip', 'osd', 'osd_tiles.h'), encoding='utf-8') as f:
             num[tree] = {n: int(v) for n, v in re.findall(r'^#define OSD_PG_PAGE_(\w+)\s+(\d+)u', f.read(), re.M)}
-    first, second = num['']['LED'], num[os.path.join('variant', 'rtd2556t_97')]
-    assert second == {n: v - (v > first) for n, v in num[''].items() if n != 'LED'}, num
+    assert D.board_leds('rtd2556t_97') == D.board_leds('pcb800869') == 2 and 'LED' in num['']
+    assert num[os.path.join('variant', 'rtd2556t_97')] == num[''], num
 
 
 def test_ofl_letters():

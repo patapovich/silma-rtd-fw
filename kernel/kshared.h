@@ -283,9 +283,11 @@ extern volatile uint8_t DATA k_cur_ev;
 #define SSC_WIN_LEN 132u /* 64 pairs and 4 status bytes (ip/edp/edp.h) */
 /*
  * RL6432, whose linker window has no room for it: the work arena (lib/work_arena.h) DBC0-DD7F,
- * kernel/work_arena_abs.s. It lies over the audio output, the core test, the frame lock log and
- * the CEC frames above, which no image of that chip has. Its layout L1b images have the state of
- * the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler window; not cleared at boot
+ * kernel/work_arena_abs.s, and behind it the work structs of the fine tune and the slider bars
+ * DD80-DDEB (lib/work_arena.h WORK_OWN). They lie over the audio output, the core test, the frame
+ * lock log, the CEC frames and the cell search above, which no image of that chip has. Its layout
+ * L1b images have the state of the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler
+ * window. Free there: DDEC-DDFF, DEF0-DEFF, DFC0-DFFF. Not cleared at boot
  */
 #define X_UPD_LG   0xDF00u /* struct upd_log */
 #define X_UPD_CI   0xDF60u /* struct upd_ci_state */

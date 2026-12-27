@@ -15,7 +15,7 @@
 #include "port/compiler.h"
 #include "loader/first_look.h"
 
-#ifdef SILMA_FIRST_LINK
+#if defined(SILMA_FIRST_LINK) || defined(SILMA_LEARN)
 #define FIRST_LINK_IMAGE 1
 #else
 #define FIRST_LINK_IMAGE 0

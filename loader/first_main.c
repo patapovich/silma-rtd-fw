@@ -36,7 +36,7 @@
 /* the boot record's uptime and the status counters once a second */
 #define SECOND_MS 1000u
 
-#if !FIRST_CORE_IMAGE /* the core image links the bank trampoline, which has it */
+#if !FIRST_CORE_IMAGE && !LEARN_IMAGE /* those two link the bank trampoline, which has it */
 /* the mapped code bank: this image has bank 0 only (read by the crash record) */
 volatile uint8_t XDATA k_pbank;
 #endif

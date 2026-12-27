@@ -24,4 +24,12 @@ const struct edid_feat CODE board_edid_feat[EDID_FEATS] = {
 		/* HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB and YCbCr) */
 		.blk = { 0xE3, 0x06, 0x0D, 0x01, 0xE3, 0x05, 0xC0, 0x00 },
 	},
+	/* EDID_FEAT_VRR */
+	{
+		.at = 0x91u, /* after the video data block */
+		.len = 0u,
+		.flags = 0u,
+		/* no block: only the hot-plug pulse of the setting */
+		.blk = { 0x00 },
+	},
 };

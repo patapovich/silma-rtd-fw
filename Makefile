@@ -699,8 +699,10 @@ endif
 else
 FIRST_ASRCS += kernel/vec_core_off.s
 ifeq ($(LEARN),1)
-FIRST_CSRCS += loader/learn.c loader/learn_pins.c loader/learn_panel.c loader/first_aux.c hal/clk_pll.c \
-	ip/pwr/pwr_group.c ip/edp/edp_phy.c ip/edp/edp_clk.c lib/seq.c chip/$(CHIP)/seq_tables.c
+FIRST_ASRCS += kernel/bankcall.s
+FIRST_CSRCS += loader/learn.c loader/learn_pins.c loader/learn_panel.c loader/learn_link.c loader/learn_keys.c loader/first_aux.c hal/clk_pll.c \
+	ip/pwr/pwr_group.c ip/edp/edp_phy.c ip/edp/edp_clk.c ip/edp/edp_lt.c ip/edp/edp_video.c lib/dp_link.c lib/seq.c chip/$(CHIP)/seq_tables.c \
+	ip/sar_adc/sar_adc.c
 endif
 endif
 FIRST_HDRS  := $(HDRS) loader/first_block.h loader/first_core.h loader/first_ddc.h loader/first_int1.h \
@@ -1292,7 +1294,7 @@ host-test-arena:
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_sched
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
@@ -1360,6 +1362,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_bl_hw_pin80
 	$(HT)/test_led_soft
 	$(HT)/test_led_soft_red
+	$(HT)/test_led_soft_t
 	$(HT)/test_edid_feat
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
@@ -1404,10 +1407,15 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_flash_parts.py
 	$(PYTHON) tests/host/test_target_id.py
 	$(PYTHON) tests/host/test_device_read.py
+	$(PYTHON) tests/host/test_flash_tool.py
+	$(PYTHON) tests/host/test_device_cmds.py
 	$(PYTHON) tests/host/test_learner.py
+	$(PYTHON) tests/host/test_learn_files.py
+	$(PYTHON) tests/host/test_learn_walk.py
 	$(PYTHON) tests/host/test_fwpkg.py
 	$(PYTHON) tests/host/test_update_layout.py
 	$(MAKE) -s $(HT)/libupd_sim.so $(HT)/upd/new.slmp && $(PYTHON) tests/host/test_silma_update.py $(HT)/libupd_sim.so $(HT)/upd
+	$(PYTHON) tests/host/test_ddc_host.py $(HT)/libupd_sim.so $(HT)/upd
 	$(PYTHON) tests/host/test_silma_calib.py
 	$(PYTHON) tests/host/test_target.py
 	$(PYTHON) tests/host/test_asm_flatten.py
@@ -1823,7 +1831,7 @@ $(HT)/test_seq_dp: tests/host/test_seq.c lib/seq.c lib/seq.h chip/$(CHIP)/seq_ta
 # service joins HOST_CORE_SVC once it uses only verbs; test_svc_hdmi scripts the receiver's normal path. The update
 # core lib/upd_*.c takes its flash primitives from the loader or the image that links it, and is tested by test_upd
 # and test_silma_update with a fake NOR part instead.
-HOST_CORE_SVC := svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
+HOST_CORE_SVC := svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_vrr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
 HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))) board/$(BOARD)/ir_cfg.c $(HOST_CORE_SVC)
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
@@ -2029,7 +2037,7 @@ $(HT)/test_led_pwm: tests/host/test_led_pwm.c hal/led_pwm.c hal/led_pwm.h hal/pw
 $(HT)/test_bl_hw: tests/host/test_bl_hw.c hal/bl_hw.c hal/bl_pwm.h hal/pwm.h hal/gpio.h hal/reg.h lib/bl_duty.h \
 		board/rtd2556t_97/board_pins.h chip/rl6432/chip_fields.h chip/rl6432/chip_cfg.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) -Ichip/rl6432 -Iboard/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_BL_PWM=1 -DSILMA_BL_HW=1 -o $@ tests/host/test_bl_hw.c
+	$(HOSTCC) -Ichip/rl6432 -Iboard/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -DSILMA_BL_HW=1 -o $@ tests/host/test_bl_hw.c
 
 # the same with the pins of this board and BACKLIGHT=hw-pwm: PWM0 on pin 80, open drain
 $(HT)/test_bl_hw_pin80: tests/host/test_bl_hw.c hal/bl_hw.c hal/bl_pwm.h hal/pwm.h hal/gpio.h hal/reg.h lib/bl_duty.h \
@@ -2047,6 +2055,12 @@ $(HT)/test_led_soft_red: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.
 		chip/$(CHIP)/chip_fields.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LED1_SOFT=1 -o $@ tests/host/test_led_soft.c
+
+# the same with the pins of the RTD2556T board, whose LEDs both take the slots
+$(HT)/test_led_soft_t: tests/host/test_led_soft.c hal/led_soft.c hal/led_soft.h board/rtd2556t_97/gpio.c board/rtd2556t_97/board_pins.h \
+		board/rtd2556t_97/board_gen.h hal/gpio.h hal/reg.h chip/rl6432/chip_fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 -Iboard/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LED1_SOFT=1 -DTEST_RTD2556T_97=1 -o $@ tests/host/test_led_soft.c
 
 # the settings service over a fake flash engine: release (load at boot) and DEBUG (SL.ARM, B3.2 hook)
 SVC_SET_DEPS := tests/host/test_svc_set.c svc/svc_set.c svc/svc_vcp.c svc/svc_vcp.h svc/svc.h kernel/k.h ip/flash/flash.h \

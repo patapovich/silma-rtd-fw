@@ -121,8 +121,10 @@ vics.17	22	VIC 22 576i 16:9 (bob images only: n_vics)
 hdmi_phys_a	0x10	physical address A.B = 1.0
 hdmi_phys_b	0x00	physical address C.D = 0.0
 hdmi_max_tmds_5mhz	45	max TMDS 225 MHz (covers every listed timing)
-amd_vrr_min_hz	0	AMD VRR block off: the receiver parks on a per-frame V total today (design:vrr)
-amd_vrr_max_hz	0	AMD VRR block off until the receiver rides VRR; then 55-60 Hz (design:vrr)
+amd_vrr_min_hz	0	AMD VRR block off in the table (design:vrr)
+amd_vrr_max_hz	0	AMD VRR block off in the table; the setting's block is the row edid_amd_vrr of the audio description (design:vrr)
+hf_vrr_min_hz	0	HDMI Forum VRR block off: it cannot say this panel's range, its lowest rate is at most 48 Hz (design:vrr)
+hf_vrr_max_hz	0	HDMI Forum VRR block off
 n_cta_dtd	4	number of DTDs in the CTA extension
 cta_dtd.0.pclk_10khz	expr:EDID_PCLK_10KHZ(cta_dtd.0.h_active + cta_dtd.0.h_blank, cta_dtd.0.v_active + cta_dtd.0.v_blank, refresh_hz)	CTA DTD 1: 1920x1080@60.00 letterbox, 198.00 MHz
 cta_dtd.0.h_active	1920	CTA DTD 1: H active

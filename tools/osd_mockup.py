@@ -145,6 +145,8 @@ class TileSource:
             pix = D.place_tile(self.ctx, key)
         elif key[0] == 'i':
             pix = D.icon_tile(self.ctx, key)
+        elif key[0] == D.EMPTY_TILE:
+            pix = [[0] * cw for _ in range(self.ctx['cell_h'])]
         elif key[0] == 'd' and len(key[1]) == 2:
             # digit+dot cell ["30.00" without a dot cell, USER Amendment 13]: the digit's ink from x 0, the
             # dot's ink ending one pixel before the cell edge (both proportional widths do not fit one cell)

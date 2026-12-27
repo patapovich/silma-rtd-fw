@@ -171,6 +171,10 @@ extern SEQ_CODE const uint8_t seq_meas_watch_off[];
 #define SEQ_MEAS_WATCH_DELTA_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_meas_watch_delta[];
 
+/* spec/seq/meas_watch.tsv step 9 */
+#define SEQ_MEAS_WATCH_FOLLOW_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_meas_watch_follow[];
+
 /* spec/seq/meas_watch.tsv step 7 */
 #define SEQ_MEAS_WATCH_GO_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_meas_watch_go[];

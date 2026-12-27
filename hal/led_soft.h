@@ -38,9 +38,15 @@
 #define LED_SOFT_IMAGE 1
 #endif
 
+#if LED_SOFT_IMAGE
+#include "chip_fields.h"
+#include "board_gen.h" /* the LED pins, spec/board/<board>_pins.tsv roles led1 and led2 */
+#endif
+
 /*
- * the backlight has the PWM of the red LED (BACKLIGHT=hw-pwm on PWM0, spec/led.md "Red LED without
- * PWM0"): both LEDs take the slots, at one light, on the pins led_soft_pins() names
+ * the red LED has no PWM (BACKLIGHT=hw-pwm: the backlight has PWM0, spec/led.md "Red LED without
+ * PWM0", or no LED pin has a PWM function, spec/led.md "The RTD2556T board"): both LEDs take the
+ * slots, at one light, on the pins led_soft_pins() names
  */
 #if LED_SOFT_IMAGE && defined(SILMA_LED1_SOFT)
 #define LED_SOFT_RED 1
@@ -74,21 +80,21 @@
 #if LED_SOFT_RED
 #define led_soft_pin(pin, reg, low, high) \
 	reg_wr(reg, (uint8_t)((k_led_pins & (pin)) != 0u ? (low) : (high)))
-#define led_soft_lit()                                                                            \
-	do {                                                                                      \
-		led_soft_pin(LED_SOFT_PIN_RED, SYS_PIN_LED1_REG, SYS_PIN_LED1_PORT56_PIN_REG_LOW, \
-			     SYS_PIN_LED1_PORT56_PIN_REG_HIGH);                                   \
-		led_soft_pin(LED_SOFT_PIN_GREEN, SYS_PIN_LED2_REG,                                \
-			     SYS_PIN_LED2_PORT57_PIN_REG_LOW, SYS_PIN_LED2_PORT57_PIN_REG_HIGH);  \
+#define led_soft_lit()                                                                  \
+	do {                                                                            \
+		led_soft_pin(LED_SOFT_PIN_RED, BOARD_PIN_LED1_REG, BOARD_PIN_LED1_ON,   \
+			     BOARD_PIN_LED1_OFF);                                       \
+		led_soft_pin(LED_SOFT_PIN_GREEN, BOARD_PIN_LED2_REG, BOARD_PIN_LED2_ON, \
+			     BOARD_PIN_LED2_OFF);                                       \
 	} while (0)
-#define led_soft_dark()                                                     \
-	do {                                                                \
-		reg_wr(SYS_PIN_LED1_REG, SYS_PIN_LED1_PORT56_PIN_REG_HIGH); \
-		reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH); \
+#define led_soft_dark()                                         \
+	do {                                                    \
+		reg_wr(BOARD_PIN_LED1_REG, BOARD_PIN_LED1_OFF); \
+		reg_wr(BOARD_PIN_LED2_REG, BOARD_PIN_LED2_OFF); \
 	} while (0)
 #else
-#define led_soft_lit()  reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_LOW)
-#define led_soft_dark() reg_wr(SYS_PIN_LED2_REG, SYS_PIN_LED2_PORT57_PIN_REG_HIGH)
+#define led_soft_lit()  reg_wr(BOARD_PIN_LED2_REG, BOARD_PIN_LED2_ON)
+#define led_soft_dark() reg_wr(BOARD_PIN_LED2_REG, BOARD_PIN_LED2_OFF)
 #endif
 
 /*

@@ -58,7 +58,7 @@ AUDIO_SPEC = 'spec/board/%s_audio.tsv' % BOARD   # row edid_audio: lpcm_2ch_<rat
 SAD_RATE = {'32': 1, '44': 2, '48': 4, '88': 8, '96': 16, '176': 32, '192': 64}
 SAD_BITS = {'16': 1, '20': 2, '24': 4}
 # 7.5.13 and 7.5.5: the blocks of the setting HDR (spec/video/hdr.md)
-TAG_EXTENDED = 7
+TAG_EXTENDED, TAG_VENDOR = 7, 3
 EXT_HDR_STATIC, HDR_EOTFS, HDR_TYPE_1 = 6, 1 << 0 | 1 << 2 | 1 << 3, 1 << 0
 EXT_COLORIMETRY, COLOR_BT2020_RGB, COLOR_BT2020_YCC = 5, 1 << 7, 1 << 6
 SAD_LPCM_2CH = 1 << 3 | 1      # coding type 1 (LPCM), channel count - 1
@@ -358,16 +358,23 @@ def gen_feat(data, header):
            for b in [TAG_EXTENDED << 5 | (len(pay) + 1), ext] + pay]
     if len(hdr) > room or any(cta[-1 - len(blk) - len(hdr):-1]):
         die('no room for %d bytes of HDR blocks behind the audio blocks' % len(hdr))
+    m = re.fullmatch(r'none|range_(\d+)_(\d+)', rows.get('edid_amd_vrr', 'none'))
+    if not m or m.group(1) and not 0 < int(m.group(1)) < int(m.group(2)) < 256:
+        die('%s: edid_amd_vrr is not none or range_<lowest>_<highest>' % AUDIO_SPEC)
+    vrr = [TAG_VENDOR << 5 | 8, 0x1A, 0, 0, 1, 1, int(m.group(1)), int(m.group(2)), 0] if m.group(1) else []
+    if len(vrr) > room or any(cta[-1 - len(blk) - len(hdr) - len(vrr):-1]):
+        die('no room for %d bytes of the AMD VRR block behind the others' % len(vrr))
     out = []
     for name, flags, cmt, b in (
             ('EDID_FEAT_AUDIO', '0x%02Xu, /* basic audio */' % CTA_BASIC_AUDIO,
              'audio data block (LPCM, 2 channels), speaker allocation block', blk),
             ('EDID_FEAT_HDR', '0x%02Xu, /* YCbCr 4:4:4 and 4:2:2 */' % CTA_YCC,
-             'HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB and YCbCr)', hdr)):
+             'HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB and YCbCr)', hdr),
+            ('EDID_FEAT_VRR', '0u,', 'AMD VRR data block' if vrr else 'no block: only the hot-plug pulse of the setting', vrr)):
         out += ['\t/* %s */' % name, '\t{',
                 '\t\t.at = 0x%02Xu, /* after the video data block */' % (CTA_AT + at),
                 '\t\t.len = %du,' % len(b), '\t\t.flags = %s' % flags, '\t\t/* %s */' % cmt,
-                '\t\t.blk = { %s },' % ', '.join('0x%02X' % x for x in b), '\t},']
+                '\t\t.blk = { %s },' % ', '.join('0x%02X' % x for x in b or [0]), '\t},']
     return '\n'.join(FEAT_HEAD + ['const struct edid_feat CODE board_edid_feat[EDID_FEATS] = {'] + out + ['};', ''])
 
 

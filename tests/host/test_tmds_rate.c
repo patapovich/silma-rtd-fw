@@ -157,7 +157,16 @@ static void test_sync_width(void)
 /* design:measure counting pops; N30 / N60 numbers (2128 x 1545) */
 static void test_counting(void)
 {
-	struct video_timing t = { 2128u, 1545u, 2048u, 1536u, 32u, 5u, 1892u, 1545u, 0u, 0u };
+	struct video_timing t = { .h_total = 2128u,
+				  .v_total = 1545u,
+				  .h_active = 2048u,
+				  .v_active = 1536u,
+				  .h_sync = 32u,
+				  .v_sync = 5u,
+				  .h_period = 1892u,
+				  .v_period = 1545u,
+				  .pixel_khz = 0u,
+				  .polarity = 0u };
 
 	EXPECT_EQ(video_timing_counting(&t, 3654u, 6u), true);  /* N30 */
 	EXPECT_EQ(video_timing_counting(&t, 7309u, 6u), false); /* N30 pop on N60 clock */
@@ -188,7 +197,16 @@ static bool ref_counting(const struct video_timing *t, uint16_t count, uint8_t t
 
 static void test_counting_edges(void)
 {
-	struct video_timing t = { 0u, 1545u, 1u, 1536u, 32u, 5u, 0u, 1545u, 0u, 0u };
+	struct video_timing t = { .h_total = 0u,
+				  .v_total = 1545u,
+				  .h_active = 1u,
+				  .v_active = 1536u,
+				  .h_sync = 32u,
+				  .v_sync = 5u,
+				  .h_period = 0u,
+				  .v_period = 1545u,
+				  .pixel_khz = 0u,
+				  .polarity = 0u };
 	unsigned int yes = 0u;
 	unsigned int no = 0u;
 	unsigned int bad = 0u;
@@ -224,7 +242,16 @@ static void test_counting_edges(void)
 
 static void test_pop_vote(void)
 {
-	struct video_timing held = { 2128u, 1545u, 2048u, 1536u, 32u, 5u, 1892u, 1545u, 0u, 0u };
+	struct video_timing held = { .h_total = 2128u,
+				     .v_total = 1545u,
+				     .h_active = 2048u,
+				     .v_active = 1536u,
+				     .h_sync = 32u,
+				     .v_sync = 5u,
+				     .h_period = 1892u,
+				     .v_period = 1545u,
+				     .pixel_khz = 0u,
+				     .polarity = 0u };
 	struct video_timing pop = held;
 	struct pop_vote v = { { 0u }, 0u };
 	uint8_t r;

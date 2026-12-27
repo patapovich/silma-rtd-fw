@@ -19,16 +19,16 @@ rl6492	P80:0x8006	-	AUX clock = M2PLL / 13 (its bits, the rest as read)
 rl6492	P00:0x00C6,0x00D4	-	bandgap and bias of the eDP pads (their bits, the rest as read)
 rl6492	P10:0x1020..0x1029	04	the pins the chip itself has the eDP lanes on
 rl6492	P10:0x1036..0x1038	-	the pins the chip itself has the eDP AUX and hot plug on
-rl6492	P38:0x38D5,0x38DD,0x38DE,0x38DF	-	CMU of the eDP transmitter (ip/edp/edp_clk.c); not called yet
+rl6492	P38:0x38D5,0x38DD,0x38DE,0x38DF	-	link clock of the eDP transmitter (ip/edp/edp_clk.c): N.F from the panel's data
 rl6492	P24:0x24A1..0x24A3	-	read port of the eFuse: address, type and read start (edptx_efuse_read()); nothing here programs it
 rl6492	P9C:0x9C71	-	hot plug detector: record cleared, counters
-rl6492	P9D:0x9DF5,0x9DF7	-	hot plug record cleared; not called yet
+rl6492	P9D:0x9DF5,0x9DF7	-	hot plug record cleared; not called
 rl6492	P9D:0x9DA0,0x9DA3,0x9DAB	-	AUX engine: on, start, FIFO reset (single bits, the rest as read)
-rl6492	P9D:0x9DA4	10 40 50 90	AUX request: I2C read, I2C write (the address pointer of the EDID), I2C read with more to come, native read; no native write (80)
-rl6492	P9D:0x9DA5	00 02	DPCD address bits 15:8
-rl6492	P9D:0x9DA6	00 50	DPCD address bits 7:0, or the I2C address of the EDID
-rl6492	P9D:0x9DA7	00 0F	length - 1
-rl6492	P9D:0x9DA8	00	the only data byte: EDID address 00
+rl6492	P9D:0x9DA4	10 40 50 80 90	AUX request: I2C read, I2C write (the address pointer of the EDID), I2C read with more to come, native write (only first_link_request() has it, with the addresses of the next rows), native read
+rl6492	P9D:0x9DA5	00 01 02 06	DPCD address bits 15:8: 000, 200, 210 read; the link configuration (100-10A) and the power state (600) written
+rl6492	P9D:0x9DA6	00 01 02 03 07 0A 10 50	DPCD address bits 7:0: 100, 101, 102, 103, 107, 10A, 600 written, 210 read; or the I2C address of the EDID
+rl6492	P9D:0x9DA7	-	length - 1; a write has at most five bytes, 102-106
+rl6492	P9D:0x9DA8	-	EDID address 00; the data of the DPCD writes: rate, lanes and spread from the panel's data, the levels the panel asks for (lib/dp_link.c)
 rl6492	P9D:0x9DB0	00 A0	repeat a request without a reply; off
 rl6492	P9D:0x9DB1	-	AUX event flags, write 1 to clear
 rl6492	SEQ:seq_tx_safe_off	-	eDP lanes off
@@ -36,8 +36,53 @@ rl6492	SEQ:seq_aux_phy	-	AUX PHY
 rl6492	SEQ:seq_aux_hpd	-	AUX on, timers of the hot plug detector
 rl6492	SEQ:seq_aux_end	-	AUX options
 rl6492	SEQ:seq_hpd_on	-	hot plug detector on
-rl6492	SEQ:seq_tx_phy_on	-	eDP lanes on; not called yet
-rl6492	SEQ:seq_tx_cmu_cfg	-	CMU settings; not called yet
+rl6492	SEQ:seq_tx_phy_on	-	eDP lanes on
+rl6492	SEQ:seq_tx_cmu_cfg	-	CMU settings
 rl6492	PTR:lib_seq:_seq_run	-	the steps of a table with a SEQ row
 rl6492	PTR:lib_seq:_seq_stop	-	the state of the run, RAM
 rl6492	PTR:ip_edp_edp_phy:_edptx_hpd_record_read	-	four bytes to the RAM of the caller; not called
+rl6492	P38:0x3880	-	P / N swap a lane (bits 3:0, the rest as read): the PCB800869's in ip/edp/edp_lt.c, then this board's as the factory firmware has it
+rl6492	P38:0x3883,0x3884	-	the lane each lane comes from, as the row before
+rl6492	P9C:0x9C13	-	lane order of the packet stage, as the row before
+rl6492	P38:0x3885	-	training pattern on, off (its bits, the rest as read)
+rl6492	P38:0x3888	-	training pattern 1 or 2, scrambler seed (their bits, the rest as read)
+rl6492	P38:0x3889	-	scrambler on, off (its bits, the rest as read)
+rl6492	P38:0x388E	00	lane outputs off
+rl6492	P38:0x3891	-	digital PHY reset (bit 0, the rest as read)
+rl6492	P38:0x38E1..0x38E4	-	spread: period and step from the panel's data, only when that asks for a spread
+rl6492	P55:0x550C	-	lane drive, as the factory firmware has it on this board
+rl6492	P55:0x5550..0x5553	-	pre-emphasis, as the factory firmware has it (bits 4:0, the rest as read)
+rl6492	P9C:0x9C0D	-	scrambler reset at blank start (bit 4, the rest as read)
+rl6492	P9C:0x9CA4	FF	pixel FIFO flags, write 1 to clear
+rl6492	P9C:0x9CA9..0x9CAE	-	stream: Mvid and Nvid from the panel's data
+rl6492	P9C:0x9CB5	-	stream: colour depth (its bits, the rest as read)
+rl6492	P9C:0x9CB7..0x9CC6	-	stream: the timing told to the panel, from its data
+rl6492	P9C:0x9CCA..0x9CCE	-	stream: data of a line, transfer unit, from the panel's data
+rl6492	P9C:0x9CD3	-	stream: hardware H delay on (bit 7, the rest as read)
+rl6492	P9C:0x9CD4	00	stream: arbiter, high byte
+rl6492	P9C:0x9CD5	10	stream: arbiter, low byte
+rl6492	P9C:0x9CD7,0x9CD9	-	stream: FIFO reset; progressive, one MAC (their bits, the rest as read)
+rl6492	P00:0x0003	08	display V sync flag, write 1 to clear
+rl6492	P00:0x0028	A3	display timing runs free, the output is the background colour; no row or code shows an input
+rl6492	P00:0x002A,0x002B	-	display timing: index and data from the panel's data
+rl6492	P00:0x002F	00	display timing: no double buffer
+rl6492	P00:0x0044	-	the last line registers show the V total (bit 7, the rest as read)
+rl6492	P00:0x006A	00	no dither: the display CRC of a plain colour holds still
+rl6492	P00:0x006C	-	background colour port on, off (bit 5, the rest as read)
+rl6492	P00:0x006D	-	background colour, from the request
+rl6492	P01:0x01BF,0x01D1,0x01D2	-	display PLL: crystal, power, supply and PI current (their bits, the rest as read)
+rl6492	P01:0x01C0..0x01C3	-	display PLL: N.F from the panel's data, applied
+rl6492	P01:0x01CA	00	display PLL: no spread
+rl6492	P01:0x01D0,0x01D3	-	display PLL: dividers and loop from the panel's data
+rl6492	P36:0x362C	00 08	display CRC stopped, started
+rl6492	SEQ:seq_lt_bist	-	training patterns, four lanes
+rl6492	SEQ:seq_video_msa	-	stream numbers taken over
+rl6492	SEQ:seq_video_pixgen	-	stream numbers taken over, pixel generator reset
+rl6492	SEQ:seq_tx_off	-	lanes, bias and link clock off, weak pull-downs on
+rl6492	PTR:lib_dp_link:_adjust_cr	-	the levels the panel asks for, RAM
+rl6492	PTR:lib_dp_link:_adjust_eq	-	the same
+rl6492	PTR:lib_dp_link:_dp_lt_begin	-	the levels at the start, RAM
+rl6492	PTR:lib_dp_link:_dp_lt_next	-	the panel's status, RAM
+rl6492	P9C:0x9CA0	-	enhanced framing (bit 2, the rest as read)
+rl6492	P10:0x103A..0x103D	03	the pins of the key converter's lines 0 to 3 on it (request KEYS), only the lines the host names
+rl6492	MCU:0xFF08	-	key converter: auto mode and start (bits 7 and 5, the rest as read)

@@ -90,6 +90,10 @@ struct edid_std {
 	uint8_t refresh;
 };
 
+/* what the HDMI Forum block can say of a variable refresh, Hz */
+#define EDID_HF_VRR_MIN_TOP 48u
+#define EDID_HF_VRR_MAX_LOW 100u
+
 struct edid_cfg {
 	char mfg[3]; /* three letters 'A'..'Z' */
 	uint16_t product;
@@ -125,6 +129,13 @@ struct edid_cfg {
 	/* AMD VRR data block (design:vrr): refresh range in Hz; max 0 = block omitted */
 	uint8_t amd_vrr_min_hz;
 	uint8_t amd_vrr_max_hz;
+	/*
+	 * HDMI Forum block with a VRR range in Hz (design:vrr): lowest rate, 0 = block omitted, at
+	 * most EDID_HF_VRR_MIN_TOP; highest rate, 0 = the rate of each timing, else from
+	 * EDID_HF_VRR_MAX_LOW
+	 */
+	uint8_t hf_vrr_min_hz;
+	uint8_t hf_vrr_max_hz;
 	uint8_t n_cta_dtd;
 	struct edid_dtd cta_dtd[EDID_MAX_CTA_DTD];
 };

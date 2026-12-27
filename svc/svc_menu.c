@@ -28,7 +28,8 @@
 #include "lib/settings_log.h" /* SLOG_VALUES: SV_LED_MENU */
 #include "lib/settings_values.h"
 #include "svc/svc.h"
-#include "svc/svc_vcp.h" /* svc_vcp_preset(), SV_IS_USER() */
+#include "svc/svc_calib.h" /* svc_calib_table() */
+#include "svc/svc_vcp.h"   /* svc_vcp_preset(), SV_IS_USER() */
 
 STATIC_ASSERT(BOARD_MENU_SLOTS <= MENU_SLOTS, "the board's value slots fit lib/osd_menu");
 STATIC_ASSERT(BOARD_MENU_PAGES <= MENU_PAGES_MAX, "the board's pages fit lib/osd_menu");
@@ -64,9 +65,11 @@ STATIC_ASSERT(MENU_VAL_COLOUR_NATIVE - COLOUR_PRESET_NATIVE == 0u &&
 		      MENU_VAL_COLOUR_WARM - COLOUR_PRESET_WARM == 0u &&
 		      MENU_VAL_COLOUR_COOL - COLOUR_PRESET_COOL == 0u &&
 		      MENU_VAL_COLOUR_SRGB - COLOUR_PRESET_SRGB == 0u &&
-		      MENU_VAL_COLOUR_USER - COLOUR_PRESET_USER == 0u,
-	      "the Colour choices are the preset ids, the user colours the last one");
-STATIC_ASSERT(OSD_PG_LOAD_COUNT - MENU_VAL_COLOUR_USER == 1u, "a name for every Colour choice");
+		      MENU_VAL_COLOUR_USER - COLOUR_PRESET_USER == 0u &&
+		      MENU_VAL_COLOUR_CALIBRATED - COLOUR_PRESET_CALIBRATED == 0u,
+	      "the Colour choices are the preset ids, the stored calibration the last one");
+STATIC_ASSERT(OSD_PG_LOAD_COUNT - MENU_VAL_COLOUR_CALIBRATED == 1u,
+	      "a name for every Colour choice");
 STATIC_ASSERT(BOARD_MENU_SLOT_COLOUR_TEMP - BOARD_MENU_SLOT_COLOUR < BOARD_MENU_SLOTS,
 	      "svc_menu_values() has the Colour value before the rows that need it");
 STATIC_ASSERT(MENU_VAL_INPUT_RANGE_AUTO - RANGE_AUTO == 0u &&
@@ -238,10 +241,6 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
 	if (use == MENU_USE_OSD_BLEND)
 		return x == SVC_OSD_BLEND_OFF ? MENU_VAL_OSD_BLEND_OFF : (uint8_t)(x - 1u);
-	/* the row has no name for the stored calibration yet: shown as User, never chosen (BL-511)
-	 */
-	if (SILMA_CALIB && use == MENU_USE_COLOUR && x == COLOUR_PRESET_CALIBRATED)
-		return COLOUR_PRESET_USER;
 	if (use == MENU_USE_ASPECT) {
 		/* the store range-checks the id, so one choice has it */
 		for (v = MENU_VAL_ASPECT_FULL; v < MENU_VAL_ASPECT_SQUARE; v++)
@@ -355,6 +354,15 @@ static uint8_t values_put(uint8_t s)
 	/* the store of such an image keeps the value, but its picture has no use for it */
 	if ((!SILMA_COLOUR_USER && row >= SV_COLOUR_TEMP && row <= SV_HUE) ||
 	    (!SILMA_HDR_IN && row == SV_HDR))
+		return E_ARG;
+	/*
+	 * the stored calibration is offered while the board has a table. Only a key is refused: a
+	 * stored choice shows its name at a boot, before the table is checked
+	 * [design:colour "Calibrated"]
+	 */
+	/* cppcheck-suppress knownConditionTrueFalse ; always true in an image without the table */
+	if (use == MENU_USE_COLOUR && osd_menu_value(s) == MENU_VAL_COLOUR_CALIBRATED &&
+	    svc_calib_table() == 0u)
 		return E_ARG;
 	err = values_apply(s);
 	if (err != E_OK)

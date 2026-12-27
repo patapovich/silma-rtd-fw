@@ -1259,6 +1259,20 @@ SEQ_CODE const uint8_t seq_meas_watch_delta[] = {
 };
 
 /*
+ * Generated table, spec/seq/meas_watch.tsv step 9:
+ * one step macro of lib/seq.h per step, its meaning and the source of its value above it
+ */
+SEQ_CODE const uint8_t seq_meas_watch_follow[] = {
+	/* MEAS_ONLINE_DELTA = 0xA5 */
+	SEQ_W(MEAS_ONLINE_DELTA,
+	      SEQ_FN(MEAS_ONLINE_DELTA_HS_DELTA, MEAS_ONLINE_DELTA_HS_DELTA_WATCH) |
+		      SEQ_FN(MEAS_ONLINE_DELTA_VS_DELTA, MEAS_ONLINE_DELTA_VS_DELTA_OFF) |
+		      SEQ_FN(MEAS_ONLINE_DELTA_HS_PULSE_DELTA,
+			     MEAS_ONLINE_DELTA_HS_PULSE_DELTA_WATCH)),
+	SEQ_END,
+};
+
+/*
  * Generated table, spec/seq/meas_watch.tsv step 7:
  * one step macro of lib/seq.h per step, its meaning and the source of its value above it
  */

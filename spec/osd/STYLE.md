@@ -95,7 +95,7 @@ board's profile and fails when it is missing. The tile file header records the F
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
 - The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
-  (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 9089, Colour settings 7175 (with the row HDR 7760), White balance 7359, LED
+  (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 9235, Colour settings 7175 (with the row HDR 7760), White balance 7359, LED
   9628, Menu 7227, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5627. One long settings page had
   needed short forms (`Sharp`, no "hold back" in the hint). The row
   Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). A choice

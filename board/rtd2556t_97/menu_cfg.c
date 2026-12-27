@@ -15,6 +15,8 @@
 static const struct menu_row CODE mr_menu[] = {
 	/* Picture */
 	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_PICTURE, .disabled = false },
+	/* LED */
+	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_LED, .disabled = false },
 	/* Menu */
 	{ .kind = MENU_ROW_PAGE, .page = BOARD_MENU_PAGE_OSD, .disabled = false },
 	/* Settings */
@@ -49,7 +51,7 @@ static const struct menu_row CODE mr_picture[] = {
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 2u,
-	  .max = 5u,
+	  .max = 6u,
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = MENU_PIC_ITEM },
@@ -75,32 +77,49 @@ static const struct menu_row CODE mr_picture[] = {
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
+static const struct menu_row CODE mr_led[] = {
+	/* Preset */
+	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 4u, .step = 1u, .disabled = false },
+	/* State */
+	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 2u, .step = 1u, .disabled = false },
+	/* Colour */
+	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 3u, .step = 1u, .disabled = false },
+	/* Style */
+	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 2u, .step = 1u, .disabled = false },
+	/* Level */
+	{ .kind = MENU_ROW_ENUM, .slot = 20u, .max = 3u, .step = 1u, .disabled = false },
+	/* Swap colours */
+	{ .kind = MENU_ROW_ENUM, .slot = 21u, .max = 1u, .step = 1u, .disabled = false },
+	/* Back */
+	{ .kind = MENU_ROW_BACK, .disabled = false },
+};
+
 static const struct menu_row CODE mr_osd[] = {
 	/* Rotation */
-	{ .kind = MENU_ROW_ENUM, .slot = 16u, .max = 3u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 22u, .max = 3u, .step = 1u, .disabled = false },
 	/* Position */
-	{ .kind = MENU_ROW_ENUM, .slot = 17u, .max = 8u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 23u, .max = 8u, .step = 1u, .disabled = false },
 	/* Quick card */
-	{ .kind = MENU_ROW_ENUM, .slot = 18u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 24u, .max = 1u, .step = 1u, .disabled = false },
 	/* Transparency */
-	{ .kind = MENU_ROW_ENUM, .slot = 19u, .max = 2u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 25u, .max = 2u, .step = 1u, .disabled = false },
 	/* Picture edit */
-	{ .kind = MENU_ROW_ENUM, .slot = 20u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 26u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
 
 static const struct menu_row CODE mr_settings[] = {
 	/* Signal info */
-	{ .kind = MENU_ROW_ENUM, .slot = 21u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 27u, .max = 1u, .step = 1u, .disabled = false },
 	/* Scaler delay */
-	{ .kind = MENU_ROW_ENUM, .slot = 22u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 28u, .max = 1u, .step = 1u, .disabled = false },
 	/* Rocker direction */
-	{ .kind = MENU_ROW_ENUM, .slot = 23u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 29u, .max = 1u, .step = 1u, .disabled = false },
 	/* Power saving */
-	{ .kind = MENU_ROW_ENUM, .slot = 24u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_ENUM, .slot = 30u, .max = 1u, .step = 1u, .disabled = false },
 	/* Reset all settings */
-	{ .kind = MENU_ROW_CONFIRM, .slot = 25u, .max = 1u, .step = 1u, .disabled = false },
+	{ .kind = MENU_ROW_CONFIRM, .slot = 31u, .max = 1u, .step = 1u, .disabled = false },
 	/* Back */
 	{ .kind = MENU_ROW_BACK, .disabled = false },
 };
@@ -253,6 +272,7 @@ static const struct menu_row CODE mr_white[] = {
 const struct menu_page CODE board_menu_pages[] = {
 	{ mr_menu, (uint8_t)ARRAY_LEN(mr_menu) },
 	{ mr_picture, (uint8_t)ARRAY_LEN(mr_picture) },
+	{ mr_led, (uint8_t)ARRAY_LEN(mr_led) },
 	{ mr_osd, (uint8_t)ARRAY_LEN(mr_osd) },
 	{ mr_settings, (uint8_t)ARRAY_LEN(mr_settings) },
 	{ mr_details, (uint8_t)ARRAY_LEN(mr_details) },
@@ -264,6 +284,7 @@ const struct menu_page CODE board_menu_pages[] = {
 const uint8_t CODE board_menu_osd_page[] = {
 	OSD_PG_PAGE_MENU,     /* menu */
 	OSD_PG_PAGE_PICTURE,  /* picture */
+	OSD_PG_PAGE_LED,      /* led */
 	OSD_PG_PAGE_OSD,      /* osd */
 	OSD_PG_PAGE_SETTINGS, /* settings */
 	OSD_PG_PAGE_DETAILS,  /* details */
@@ -275,6 +296,7 @@ const uint8_t CODE board_menu_osd_page[] = {
 const uint8_t CODE board_menu_osd_row0[] = {
 	1u, /* menu */
 	1u, /* picture */
+	1u, /* led */
 	1u, /* osd */
 	1u, /* settings */
 	1u, /* details */
@@ -300,6 +322,12 @@ const uint8_t CODE board_menu_init[] = {
 	128u, /* white/Red offset */
 	128u, /* white/Green offset */
 	128u, /* white/Blue offset */
+	0u,   /* led/Preset */
+	0u,   /* led/State */
+	0u,   /* led/Colour */
+	0u,   /* led/Style */
+	0u,   /* led/Level */
+	0u,   /* led/Swap colours */
 	0u,   /* osd/Rotation */
 	5u,   /* osd/Position */
 	0u,   /* osd/Quick card */
@@ -329,6 +357,12 @@ const uint8_t CODE board_menu_use[] = {
 	MENU_USE_BLACK_RED,      /* white/Red offset */
 	MENU_USE_BLACK_GREEN,    /* white/Green offset */
 	MENU_USE_BLACK_BLUE,     /* white/Blue offset */
+	MENU_USE_LED_PRESET,     /* led/Preset */
+	MENU_USE_LED_STATE,      /* led/State */
+	MENU_USE_LED_COLOUR,     /* led/Colour */
+	MENU_USE_LED_STYLE,      /* led/Style */
+	MENU_USE_LED_LEVEL,      /* led/Level */
+	MENU_USE_LED_SWAP,       /* led/Swap colours */
 	MENU_USE_ORIENTATION,    /* osd/Rotation */
 	MENU_USE_OSD_POSITION,   /* osd/Position */
 	MENU_USE_QUICK_PLACE,    /* osd/Quick card */
@@ -358,6 +392,12 @@ const uint8_t CODE board_menu_store[] = {
 	SV_BLACK_RED,       /* white/Red offset */
 	SV_BLACK_GREEN,     /* white/Green offset */
 	SV_BLACK_BLUE,      /* white/Blue offset */
+	SV_NONE,            /* led/Preset */
+	SV_NONE,            /* led/State */
+	SV_NONE,            /* led/Colour */
+	SV_NONE,            /* led/Style */
+	SV_NONE,            /* led/Level */
+	SV_NONE,            /* led/Swap colours */
 	SV_ORIENTATION,     /* osd/Rotation */
 	SV_OSD_POSITION,    /* osd/Position */
 	SV_QUICK_WITH_MENU, /* osd/Quick card */

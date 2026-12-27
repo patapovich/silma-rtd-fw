@@ -367,7 +367,8 @@ def place_record(places, put):
 # record (track 0: enum rows, hidden rows) keeps a cells block per value and has no bar (0).
 # alt: stream offset of the data block (glyph words / cells of every value) in the row's other look, 0 = none: the
 # data block draws the row as the program builds it (selected or not), alt the look a select record gives it
-# (select_rows; the player draws with alt while the row's selection differs from the built one)
+# (select_rows; the player draws with alt while the row's selection differs from the built one); of the loaded row alt has the
+# last value only and points where value 0 would lie (value_table)
 VALUE_FIELDS = (('row', 1), ('first', 1), ('step', 1), ('last', 1), ('cells', 1), ('menu', 1), ('words', 2),
                 ('data', 2), ('track', 1), ('span', 1), ('alt', 2), ('bar', 2))
 GLYPH_DIGITS = 11                  # digit codes 0..9, then GLYPH_BLANK (a clear blank of one cell)
@@ -809,6 +810,8 @@ def page_program(data, panel, orient, page, font):
         pal += list(e[:3])
     secs = [('lut', 0, pal), ('regs', regs_window()[0], pack_profiles()), ('sram', 0, image),
             ] + [('sram_turn' if turned else 'sram', glyph_base + g0 * wpt, ('pool', i0, i1)) for g0, i0, i1 in runs]
+    # the slots of EMPTY_TILE in one section: every directory has room for the longest program (sec_max)
+    secs += clear_secs(sorted(g for k, g in gidx.items() if k[0] == D.EMPTY_TILE), glyph_base, wpt)
     # every window record 0-9 in one section, the page's windows packed and the others zero (enable 0): a page shown
     # after another one must not keep that page's extra windows (silma_osd_pswitch: info after the
     # picture page, window 5 left, differed from a fresh info show); the zero runs pack to a byte or two
@@ -1477,6 +1480,9 @@ def enum_scene(sc, label, value, choice):
     def value_cells(cells):
         return [ci for ci, c in enumerate(cells) if c[0] == 't' and
                 (c[1] in drawn or (c[1][0] == 's' and c[1][1] in parts and c[1][2] == em))]
+
+    def is_clear(c):
+        return c == ('b', tw, 0) or (c[0] == 't' and c[1][0] == D.EMPTY_TILE)
     drawn = [k for t in parts for k in D.drawn_keys(t, em) if k[0] == 'p']
     cur = copy.copy(sc)
     cur.rows = [dict(x, cells=list(x['cells'])) for x in sc.rows]
@@ -1489,8 +1495,8 @@ def enum_scene(sc, label, value, choice):
     for x in rows:
         cells = x['cells']
         at = value_cells(cells)
-        while at[0] > 0 and cells[at[0] - 1] == ('b', tw, 0):
-            at.insert(0, at[0] - 1)  # the clear blanks before the value (osd_design.place_value pads to the widest)
+        while at[0] > 0 and is_clear(cells[at[0] - 1]):
+            at.insert(0, at[0] - 1)  # the clear cells before the value (osd_design.place_value pads to the widest)
         ramp = next(cells[ci][2] for ci in at if cells[ci][0] == 't')
         colour = next(c[2] for c in cells if c[0] == 'b')
         if choice is None:
@@ -1512,7 +1518,8 @@ def enum_scene(sc, label, value, choice):
 
 def load_row(data, page, sc, font):
     """the row of the page whose names are loaded one at a time (osd_design.LOAD_CHOICES), or None: its number and
-    choices, slots = the glyph slots of the built name's cells left to right (the widest name: every other fits),
+    choices, slots = the glyph slots of the built value's cells left to right (as many as the widest name has: clear
+    tiles before a shorter built name, osd_design.EMPTY_TILE),
     names = per choice the tile key of each slot (None = a clear tile), card = the glyph slot of every name's key on the
     row's compact card: a run of list slots that nothing on the card uses, back = the list keys of those slots, which
     the card's `off` list uploads again. The run is the one whose list tiles need the fewest sections. The list page's
@@ -1530,9 +1537,9 @@ def load_row(data, page, sc, font):
     names = [sorted((k for k in sc.keys | sc.load_keys
                      if k[0] == 's' and k[1] == c and k[2] == em and k[3] == 'right'), key=lambda k: k[4])
              for c in choices]
-    built = names[choices.index(r['value'])]
+    built = sorted(k for k in sc.keys if k[0] == D.EMPTY_TILE) + names[choices.index(r['value'])]
     if any(not ks or len(ks) > len(built) for ks in names):
-        raise PageError('%r: the built name is not the widest one' % r['label'])
+        raise PageError('%r: a name is wider than its glyph slots' % r['label'])
     slots = [gidx[k] for k in built]
     if len(set(slots)) != len(slots) or any(gidx[k] in slots for k in sc.keys - set(built)):
         raise PageError('%r: another cell of the page uses a tile of the built name' % r['label'])
@@ -1553,6 +1560,11 @@ def load_row(data, page, sc, font):
                 back=[key_of[g] for g in range(at, at + len(need))])
 
 
+def clear_secs(slots, glyph_base, wpt):
+    """the sections that clear the glyph slots of the sorted list @slots"""
+    return [('sram', glyph_base + a * wpt, [0] * ((b - a) * wpt * WORD_BYTES)) for a, b in word_runs(slots)]
+
+
 def load_lists(load, font, glyph_base, wpt, sink):
     """the section list of every choice of load_row(): the name's tiles into the list page's slots, a clear tile into
     the slots a shorter name leaves"""
@@ -1562,7 +1574,7 @@ def load_lists(load, font, glyph_base, wpt, sink):
         slots = dict((k, g) for k, g in zip(ks, load['slots']) if k is not None)
         clear = sorted(g for k, g in zip(ks, load['slots']) if k is None)
         out.append(tile_secs(slots, pidx, list(slots), glyph_base, wpt, sink) +
-                   [('sram', glyph_base + a * wpt, [0] * ((b - a) * wpt * WORD_BYTES)) for a, b in word_runs(clear)])
+                   clear_secs(clear, glyph_base, wpt))
     return out
 
 
@@ -1742,7 +1754,12 @@ def value_table(vals, put, load_at=0):
         drawn = v.get('rec')
         co = put([b for c in (v['glyphs'] if drawn else v['cells']) for b in c])[0]
         alt = v.get('alt')
-        ao = put([b for c in alt for b in c])[0] if alt else 0
+        if v.get('load'):
+            # the loaded row shows selected on the list page alone: its other look has the cells of that value only, the
+            # last one, and the offset counts from where value 0 would lie (the card draws the names not selected)
+            ao = put(alt[v['default']])[0] - sum(len(c) for c in alt[:v['default']])
+        else:
+            ao = put([b for c in alt for b in c])[0] if alt else 0
         t += put_fields(VALUE_FIELDS, row=v['row'], first=v['lo'], step=v['step'], last=len(v['values']) - 1,
                         cells=len(v['words']), menu=v['default'], words=wo, data=co,
                         track=drawn['track'] if drawn else 0, span=drawn['span'] if drawn else 0, alt=ao,
@@ -2362,7 +2379,8 @@ def tile_pool(data, panel, tiles, pages):
     for si, ((page, o), ks) in enumerate(sets):
         for k in ks:
             member.setdefault(packed[(page, o, k)], 0)
-            member[packed[(page, o, k)]] |= 1 << si
+            if k[0] != D.EMPTY_TILE:
+                member[packed[(page, o, k)]] |= 1 << si
     for (page, o), ks in alts:  # the other hint line's tiles: in flash only, uploaded on a state change (edit_rows)
         for k in ks:
             member.setdefault(packed[(page, o, k)], 0)
@@ -2406,7 +2424,10 @@ def tile_pool(data, panel, tiles, pages):
             g = e + 1
         pos = {t: i for i, t in enumerate(order)}
         allk = ks + dict(alts)[(page, o)]
-        font[(page, o)] = ({k: glyph[packed[(page, o, k)]] for k in ks}, runs,
+        gidx = {k: glyph[packed[(page, o, k)]] for k in ks if k[0] != D.EMPTY_TILE}
+        for g, k in enumerate((k for k in ks if k[0] == D.EMPTY_TILE), len(mine)):
+            gidx[k] = g  # equal tiles, but a name loaded later needs a slot for each; page_program clears them
+        font[(page, o)] = (gidx, runs,
                            {k: pos[packed[(page, o, k)]] for k in allk})
     l0 = page_layout(data, panel, 0, pages[0])[1].keys
     l180 = page_layout(data, panel, 180, pages[0])[1].keys

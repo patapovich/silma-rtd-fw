@@ -88,6 +88,35 @@ static void check_bob_form(void)
 	EXPECT(memcmp(got, want, EDID_SIZE) == 0, "the bob form differs from " BOB_HEX);
 }
 
+/*
+ * The HDMI Forum block (design:vrr): 11 bytes before the detailed timings, only with a range it can
+ * say; a range over its limits is refused, not cut
+ */
+static void check_hf_form(void)
+{
+	static const uint8_t blk[] = { 0x6A, 0xD8, 0x5D, 0xC4, 1, 0, 0, 0, 0, 48, 120 };
+	static uint8_t own[EDID_SIZE], got[EDID_SIZE];
+	struct edid_cfg c = board_edid_cfg;
+	unsigned int at;
+
+	EXPECT(edid_gen(&c, own), "edid_gen failed");
+	at = 128u + own[130];
+	c.n_cta_dtd = 1; /* room */
+	c.hf_vrr_min_hz = blk[9];
+	c.hf_vrr_max_hz = blk[10];
+	EXPECT(edid_gen(&c, got) && got[130] == own[130] + sizeof(blk) &&
+		       memcmp(got + at, blk, sizeof(blk)) == 0,
+	       "HDMI Forum block");
+	EXPECT(memcmp(got + at + sizeof(blk), own + at, 18) == 0, "the timing behind it");
+	c.hf_vrr_min_hz = EDID_HF_VRR_MIN_TOP + 1u;
+	EXPECT(!edid_gen(&c, got), "a lowest rate over 48 Hz passed");
+	c.hf_vrr_min_hz = EDID_HF_VRR_MIN_TOP;
+	c.hf_vrr_max_hz = EDID_HF_VRR_MAX_LOW - 1u;
+	EXPECT(!edid_gen(&c, got), "a highest rate under 100 Hz passed");
+	c.hf_vrr_max_hz = 0;
+	EXPECT(edid_gen(&c, got) && got[at + 10] == 0, "no highest rate");
+}
+
 int main(int argc, char **argv)
 {
 	static uint8_t want[EDID_SIZE];
@@ -104,6 +133,7 @@ int main(int argc, char **argv)
 		return 2;
 	}
 	n = read_hex(argv[1], want, EDID_SIZE);
+	check_hf_form();
 	EXPECT(n == EDID_SIZE, "spec hex has %d bytes, expected %u", n, EDID_SIZE);
 	memset(got, 0xEE, sizeof(got));
 	EXPECT(edid_gen(&board_edid_cfg, got), "edid_gen failed");

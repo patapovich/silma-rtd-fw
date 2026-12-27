@@ -22,4 +22,5 @@ mute_ramp_max_ms	400	ms	longest wait for the DVC ramp down before the mute count
 vol_max	100	%	cap of the volume (the DVC target at 100 = full scale, C1)
 vol_default	50	%	default of the stock settings table
 edid_audio	lpcm_2ch_32_44_48_16_20_24	-	short audio descriptor of the EDID audio block (09 07 07, speaker block 01), served while the setting Audio is On (spec/audio/README.md S10), or after the DEBUG command C5 48 03 01
+edid_amd_vrr	none	-	AMD VRR data block served while the setting vrr or freesync is On: none, or range_<lowest>_<highest> in Hz. None until a source with variable refresh was seen on the board (design:vrr); then range_53_60
 i2s_spdif	none	-	pins 45 / 46 (I2S SD0 / SPDIF0, SD1 / SPDIF1 alternates) drive the LEDs: no digital audio output (A19); not changed

@@ -35,4 +35,5 @@ rx_irq_route	rx_irq_route	3-4	scaler interrupt master enable towards INT0
 meas_irq	rx_irq_route	7-8	on-line measure overflow and V sync timeout interrupt enables off
 meas_watch_off	meas_watch	3	on-line measure stopped
 meas_watch_delta	meas_watch	5	on-line measure change tolerances
+meas_watch_follow	meas_watch	9	on-line measure change tolerances of a source with variable refresh
 meas_watch_go	meas_watch	7	on-line measure started, continuous

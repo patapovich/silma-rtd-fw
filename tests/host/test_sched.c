@@ -14,25 +14,32 @@
 #define __at(a)
 #include "port/compiler.h"
 #include <setjmp.h>
-#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/time.h>
 #include "tests/host/expect.h"
 
 static uint8_t EX0;
 
+/*
+ * The kernel waits out the debug hold in a loop that calls nothing. Each look at the flag comes
+ * here, so the hold ends on the test's own clock and never before the kernel waits in it.
+ */
+#include "kernel/kshared.h"
+static uint8_t hold_look(void);
+#define k_dbg_hold hold_look()
 #include "kernel/sched.c"
+#undef k_dbg_hold
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define PASSES        60000ul
 #define NEVER         (~0ull)
+#define HOLD_LOOKS    5u /* the look of the kernel at which the hold ends */
 
 static volatile unsigned long long tick_ms;        /* the tick, not wrapped */
 static volatile unsigned long long due[TMR_COUNT]; /* model: NEVER = stopped */
 static uint16_t model[SVC_COUNT];                  /* model: pending bits */
 static uint8_t cursor;                             /* model: the next service of the pass */
-static unsigned long dispatched, expired, idles, holds;
+static unsigned long dispatched, expired, idles, holds, releases;
 static jmp_buf pass_end;
 
 /* what sched.c takes from the rest of the firmware */
@@ -172,17 +179,31 @@ void k_idle(void)
 
 /* the debug hold: the tick runs on; for the timers it and the time since the last walk do not count
  */
-static void release(int sig)
+static void release(void)
 {
 	uint16_t gone = (uint16_t)(k_now16() - tmr_base);
 	uint8_t i;
 
-	signal(sig, release); /* C11 resets it */
+	EXPECT(k_get_mode() == MODE_HELD, "mode %u in the hold", k_get_mode());
 	tick_ms += 5000u;
 	for (i = 0u; i < TMR_COUNT; i++)
 		if (due[i] != NEVER)
 			due[i] += 5000u + gone;
 	k_dbg_hold = 0u;
+	releases++;
+}
+
+static uint8_t hold_look(void)
+{
+	static uint8_t looks;
+
+	if (k_dbg_hold == 0u) {
+		looks = 0u;
+	} else if (++looks == HOLD_LOOKS) {
+		looks = 0u;
+		release();
+	}
+	return k_dbg_hold;
 }
 
 static void pass(void)
@@ -199,7 +220,6 @@ static void pass(void)
 
 int main(void)
 {
-	struct itimerval soon = { { 0, 0 }, { 0, 1000 } };
 	unsigned long n;
 	uint8_t i;
 
@@ -209,7 +229,6 @@ int main(void)
 		due[i] = NEVER;
 	k_init();
 	k_set_mode(MODE_RUN);
-	signal(SIGALRM, release);
 	for (n = 0u; n < PASSES; n++) {
 		tick_ms += rnd(4u) != 0u ? rnd(3u) : rnd(400u);
 		if (rnd(4u) == 0u)
@@ -220,11 +239,12 @@ int main(void)
 		}
 		if (n % 4000u == 7u) {
 			k_dbg_hold = 1u;
-			setitimer(ITIMER_REAL, &soon, NULL);
 			holds++;
 		}
 		pass();
+		EXPECT(k_dbg_hold == 0u && k_get_mode() == MODE_RUN, "the hold outlived its pass");
 	}
+	EXPECT(releases == holds, "%lu holds, %lu ended in the kernel's wait", holds, releases);
 	EXPECT(expired > 5000u && idles > 1000u && holds > 10u, "the run tests too little");
 	printf("%lu passes, %lu events, %lu timers, %lu idle ends, %lu holds\n", PASSES, dispatched,
 	       expired, idles, holds);

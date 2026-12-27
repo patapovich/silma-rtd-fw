@@ -53,7 +53,7 @@ static const struct menu_row CODE mr_picture[] = {
 	/* Colour */
 	{ .kind = MENU_ROW_ENUM,
 	  .slot = 2u,
-	  .max = 5u,
+	  .max = 6u,
 	  .step = 1u,
 	  .disabled = false,
 	  .pic_item = MENU_PIC_ITEM },

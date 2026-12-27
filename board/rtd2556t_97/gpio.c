@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Pins of the RTD2556T 9.7 inch board (hal/gpio.h): only those a first image has driven
- * (spec/board/rtd2556t_97.md). No LED and no +5 V detect of the HDMI input is identified.
+ * Pins of the RTD2556T 9.7 inch board (hal/gpio.h): those a first image has driven and the two LED
+ * pins (spec/board/rtd2556t_97.md). No +5 V detect of the HDMI input is identified.
  */
 #include "chip_fields.h"
+#include "board_gen.h"
 #include "hal/gpio.h"
+#include "hal/led_soft.h"
 #include "hal/reg.h"
+#include "kernel/kshared.h"
 
 void gpio_safe_init(void)
 {
@@ -20,12 +23,20 @@ void gpio_safe_init(void)
 	 */
 	reg_wr(P10_0C_REG, P10_0C_FN_KEY_ADC);
 	reg_wr(P10_0D_REG, P10_0D_FN_KEY_ADC);
+	/* both LEDs dark, then open drain, as the factory firmware has them */
+	reg_wr(BOARD_PIN_LED1_REG, BOARD_PIN_LED1_OFF);
+	reg_wr(BOARD_PIN_LED2_REG, BOARD_PIN_LED2_OFF);
+	reg_wr(BOARD_PIN_LED1_FN_REG, BOARD_PIN_LED1_FN);
+	reg_wr(BOARD_PIN_LED2_FN_REG, BOARD_PIN_LED2_FN);
 }
 
 void gpio_leds(uint8_t led2, uint8_t led1)
 {
-	(void)led2;
-	(void)led1;
+	/* while the software PWM runs, both pins are its driver's (hal/led_soft.h) */
+	if (LED_SOFT_IMAGE && k_led_p != 0u)
+		return;
+	reg_wr(BOARD_PIN_LED2_REG, led2);
+	reg_wr(BOARD_PIN_LED1_REG, led1);
 }
 
 /*

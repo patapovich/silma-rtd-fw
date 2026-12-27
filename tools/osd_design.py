@@ -1006,6 +1006,9 @@ def choice_seg(scene, x, text, role, em):
 # 13 tiles more than the page has room for]: the page holds the tiles of the shown name only, in the glyph slots of the widest one; the player loads
 # another name into the same slots, and the row's compact card has all of them (gen_osd_page.py load_row)
 LOAD_CHOICES = (('picture', 'Colour'),)
+# first item of the key of a clear tile that has a glyph slot of its own, (EMPTY_TILE, number): the cells of such a row that
+# the built name leaves to a wider one (place_value; gen_osd_page.py tile_pool gives each its slot)
+EMPTY_TILE = 'e'
 
 
 # value kinds drawn as fixed choice strips, all loaded, but for LOAD_CHOICES: enum, and confirm (idle | asked, spec/keys/README.md
@@ -1067,8 +1070,13 @@ def place_value(scene, r, x_right, role, em):
         # clear blanks of the tile width up to the widest choice's cells: a choice change rewrites cells in place
         # (gen_osd_page.py enum_scene), the pixels are the gap's [map writes, no SRAM size change]
         pad = most - sum(len(sg[2]) for sg in segs)
+        cells = [('b', ctx['tile_w'], 0)] * pad
+        if (r['page'], r['label']) in LOAD_CHOICES:
+            # a wider name is loaded into the row's own glyph slots: clear tiles in place of the blanks
+            cells = [('t', (EMPTY_TILE, i), ctx['ramps'][role]) for i in range(pad)]
+            scene.keys.update(c[1] for c in cells)
         if pad > 0:
-            segs.insert(0, (x - pad * ctx['tile_w'], pad * ctx['tile_w'], [('b', ctx['tile_w'], 0)] * pad))
+            segs.insert(0, (x - pad * ctx['tile_w'], pad * ctx['tile_w'], cells))
         return segs
     if r['vkind'] == 'live':
         tw, n, tag = ctx['tile_w'], span_size(ctx, r, em), ('digits', r['label'])
@@ -1809,6 +1817,8 @@ def eval_key(text):
     parts = text.split('\t')
     if parts[0] == 'd':
         return ('d', parts[1], int(parts[2]))
+    if parts[0] == EMPTY_TILE:
+        return (EMPTY_TILE, int(parts[1]))
     if parts[0] == 'k':
         return ('k', parts[1]) + tuple(int(p) for p in parts[2:])
     if parts[0] == 'i':

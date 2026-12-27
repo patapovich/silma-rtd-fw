@@ -1,0 +1,144 @@
+# Analog (VGA) input: spec draft
+
+Status: **draft, no code yet, nothing of it has run on a board.** The PCB800869 has no VGA connector. What stands here
+lets a driver be written and tried in the emulator; every line that only a board can settle is an `OF-VGA-*` row in
+`spec/open_facts.md`. No text of this project says that VGA works before a board has shown a picture.
+
+First scope: RGB with separate H and V sync, the plain VGA cable of a PC. Later, if a board asks for it: composite sync,
+sync on green, colour difference signals (YPbPr).
+
+## How sure each part is
+
+| part | what it is worth |
+|---|---|
+| pins, converter, highest rate | certain |
+| register layout | good |
+| state after reset of pages 00 and 01 (F0-FF) | certain: this chip has the block at these addresses |
+| state after reset of P01.A0-BE, P30.A0-E5, the port P00.5D | OF-VGA-RESET |
+| values, order and waits | probable: the sister chip has the same block |
+| delays inside the chip, levels, colours | a start value, must be measured |
+
+The rows are in `spec/chip/rl6492/regs.tsv` under the prefix `VGA_` (145 registers, 382 fields, empty `use` until code
+names them).
+
+## Pins
+
+| pin | name | what |
+|---|---|---|
+| 122, 123 | V sync, H sync | stand 5 V with the chip off; H sync goes through a trigger with set levels |
+| 124 | supply of the converter | 3.3 V |
+| 125 / 126, 127 / 128, 130 / 131 | blue, green, red, each with its minus pin | stand 3.3 V |
+| 129 | sync-on-green input | |
+| 132 | ground of the converter | |
+| 10, 11 | DDC clock and data of the VGA connector | open drain, stand 5 V with the chip off; channel 0 of the DDC block |
+
+A cable detect line is no pin of the block: a board takes a free port pin for it, or none (then H and V sync say it).
+
+## What a board has to have around the chip
+
+Seen in the circuit of a VGA board with the sister chip; values are of that board.
+
+- Each colour: 75 ohm to ground at the connector, a small series resistor, 47 nF into the plus pin. The capacitor is not
+  optional: the clamp sets the black level behind it. The minus pin goes to the ground of the connector by the same
+  resistor and 47 nF.
+- Sync on green: from green by its own 47 nF with 1 Mohm to ground. Not needed for separate syncs.
+- H and V sync: series resistor and a pull-down, so that an open cable is quiet.
+- DDC: pull-ups to the 5 V of the cable and a level shifter to the chip's 3.3 V, so that the EDID can be read.
+- The converter's supply has its own filter.
+
+## Power and clocks
+
+| what | register | note |
+|---|---|---|
+| input group supply | P6F.26, the isolation P1D.15 bit 0, P00.F1 bit 6 | the HDMI receiver's group; an image that shows VGA alone needs it on as well. With the group off, registers of the block do not take a write (seen with the factory firmware on P00.E2) |
+| bandgap | P00.C6 bit 3 | on in every Silma image since the panel start (rule `M1A.ADCBG`) |
+| converter | P00.C6 bits 7, 6, 2, 1, 0, then P00.C7 bit 2 = 0 | the power saving bit is 1 after reset. Bit 5 is for sync on green |
+| H trigger | P00.F4 bit 7 | off after reset |
+| sync processor | P00.47 bit 7 = 0; clock P40.06 = 0x1D, 26.98 MHz | every Silma image sets that clock already |
+| frame measure | P40.07 = 0x14, 87.70 MHz | the same |
+| sampling PLL | P01.F2 bit 7 and P01.AF bit 0 = 0 | both 1 after reset, so today's images leave the block without power and nothing has to be taken back |
+
+Leaving the input: PLL off, then the converter bits off, bandgap as it was.
+
+## Never-write rules that a VGA image changes
+
+- `M1A.ADCBG` lets P00.C6 and P00.D4 change in four bits only. An image with a VGA port gets a rule of its own: the
+  bandgap stays on (C6 bits 4:3 = 01, D4 bits 3, 1 = 1, 0) in every write, the converter bits may change, and only the
+  analog driver writes them. No normal step of the input needs the bandgap off.
+- `R1.ISP.VGA` stays: the programming slave on the VGA DDC channel stays enabled.
+- Images without the port keep today's rules, byte for byte.
+
+## From nothing to a picture
+
+| step | what |
+|---|---|
+| 1 | sync processor on, H trigger on, edge detectors on. H is there when an edge comes in each of 5 looks of 300 us |
+| 2 | stable measure on; stable within 12 ms. Period and high time of H in clocks of 26.98 MHz |
+| 3 | V edge within 90 ms, then the detection of the sync type: SEPARATE goes on, anything else is refused with its reason |
+| 4 | converter on (table "Power and clocks"), clamp pulse behind H sync, gain and offset at their reset value |
+| 5 | sampling PLL with a trial line of 210 MHz / line rate clocks, then the capture stage: syncs made positive, frame measure from the analog source (code 0x0B in P30.00) |
+| 6 | mode from line rate, lines, polarity, V width and H width |
+| 7 | sampling PLL with the mode's clocks in a line, window and delays of the capture stage |
+| 8 | scaler input from the analog stage: P31.00 bits 7:4 = 2 |
+| 9 | phase and place by the auto block, once for a new mode |
+
+While it runs, any of P00.4E bits 7, 6, 5, 3 means that the signal changed or went.
+
+### Sampling clock
+
+- VCO = 14.318 MHz x (M + K / 16) / N; sampling clock = VCO / 2 from 100 MHz up, VCO / 4 below. A digital phase loop
+  takes the rest, up to 0.35 %.
+- Its two codes depend on a delay that the chip measures itself (P01.A4 / A5): start the measure, wait for its end, compute.
+- A new count of clocks in a line can act without a new lock (P01.AA).
+- Phase: P01.B4, doubled when the clock is VCO / 4, then a write of P01.B3 with its own value takes it over. The edge that
+  latches H sync (P30.A2 bits 4:3) must follow the phase, or the picture jumps by a pixel (OF-VGA-EDGE).
+- Lock is P01.B8 bit 0. A driver of ours reports a lock that does not come; it does not go on without one.
+
+## Limits
+
+| limit | value | source |
+|---|---|---|
+| sampling clock | 210 MHz |  |
+| clocks in a line | 4096 by the counter; 3200 until tried | layout |
+| lowest line rate | 13.2 kHz with the period bits of the first two bytes; 3.3 kHz with the two bits of P00.52 | 26.98 MHz / 2047, / 8191 |
+| lowest sampling clock | not known, about 9 MHz by the PLL formula | OF-VGA-LOWCLK |
+| bits a colour | 8 |  |
+| what the panel shows | the mode policy's limits as for any input: at most 65 Hz at full height | from `spec/panel/lp097qx1_policy.tsv` (101.2 kHz / 1545 lines) |
+
+Of the 87 timings of the VESA list 65 are inside 210 MHz, and the policy of the LP097QX1 shows 29 of those. 70, 72, 75 and
+85 Hz are refused by the panel's side, not by this input. The native 2048x1536 at 60 Hz fits with a short blank
+(197.3 MHz at 2128 x 1545, 209.3 MHz at 2208 x 1580), close to the limit.
+
+## Which mode is it
+
+The input has no pixel clock and no packets: clocks in a line and the picture's start come from a table of timings, found by
+what can be measured. Timings of the VESA list that the panel shows and that share line rate and lines:
+
+| pair | told apart by |
+|---|---|
+| 1280x768 (79.5 MHz) and 1366x768 (85.5 MHz) | polarity, V width |
+| 1400x1050 and 1680x1050 | V width 4 or 6 lines |
+| 1280x960 and 1600x900, both 60.0 kHz and 1000 lines | H width only, 1.04 or 0.74 us: 28 or 20 clocks of the measure |
+| 640x350 and 640x400 / 720x400 at 70 Hz | polarity (the panel refuses the 70 Hz) |
+| 640x400 and 720x400 at 70 Hz | nothing; 720x400, the text mode, is taken |
+
+A timing in no row is not guessed at full size: the generalized formulas (CVT, GTF) give clocks in a line from line rate,
+lines and polarity, and the auto block checks the width. What does not fit is refused with its measured values.
+
+## Interface
+
+A kind of input as in `ip/in/in.h`, `in_vga_<verb>()`, so that the services stay as they are:
+
+| verb | here |
+|---|---|
+| `in_vga_power_up()` | sync processor and trigger; the converter stays off until a signal is there |
+| `in_vga_lock_step()` | one pass, never waits: steps 1-8 as states |
+| `in_vga_status()` | NONE: no H; CLOCK: H, no mode yet; LOCKED: PLL locked; VIDEO: mode known |
+| `in_vga_error()` | sync type not supported, no stable H, no V, no lock, no mode, above 210 MHz |
+| `in_vga_meas_src()` | 0x0B |
+| `in_vga_policy_in()`, `in_vga_timing()`, `in_vga_refused()`, `in_vga_gen()` | from the mode table and the measure |
+| `in_vga_info()`, `in_vga_fmt()`, `in_vga_deep()` | RGB, full range, 8 bits, false |
+
+Planned blocks behind it, one source file each: sync processor, sampling clock and phase, converter (clamp, gain, offset),
+capture stage with the auto block; and without registers, each with a host test: the search in the mode table and the
+numbers of the sampling PLL. A board switches the input on by a line in its port list; a board without one links none of it.

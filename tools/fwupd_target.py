@@ -84,13 +84,14 @@ class FakeTarget:
     """transport (write / read) of a fake board; boot_up() boots it"""
 
     def __init__(self, sim, nack=0.0, dup=0.0, garble=0.0, seed=1, crash_ids=(), stall=2, install_nacks=5, poll=0.0,
-                 drop_cmd=None, stale=0.0, drop_unit=None):
+                 drop_cmd=None, stale=0.0, drop_unit=None, crc_s=0.0):
         self.sim, self.rng = sim, random.Random(seed)
         self.poll, self.clock, self.unread, self.lost = poll, 0.0, None, 0
         self.t_read = None                                       # clock at the last read (poll model)
         self.drop_cmd = drop_cmd
         self.drop_unit = drop_unit                               # the first data write at this unit offset is lost
         self.stale, self.mem, self.mem_old = stale, None, None
+        self.crc_s, self.crc_end, self.later = crc_s, 0.0, None  # a sector CRC takes so long; its end; its reply until then
         self.nack, self.dup, self.garble = nack, dup, garble
         self.crash_ids = set(crash_ids)
         self.stall, self.install_nacks = stall, install_nacks
@@ -196,6 +197,8 @@ class FakeTarget:
         if self.busy:
             self.busy -= 1
             raise IOError('NACK (flash busy)')
+        if self.later and self.clock >= self.crc_end:
+            self.pending, self.later = self.later, None
         if self.stale and self.mem_old is not None and self.rng.random() < self.stale:
             r = bytearray(self.mem_old)                          # read before the board loaded this reply
         else:
@@ -207,10 +210,14 @@ class FakeTarget:
     # ------------------------------------------------------------------ the updater (protocol.md)
     def handle(self, p):
         self.log.append(p)
+        self.later = None                                        # the null message is loaded before the work
         if len(p) == 4 and p[0] == P['op_table_read'] and p[1] == P['vcp_status']:
             off = p[2] << 8 | p[3]
             data = self.status(off)
             self.pending = U.reply(U.status_reply(off, data)) if data is not None else U.NULL_MSG
+            if self.crc_s and off >= P['st_sector']:             # one after the other: a request that waited starts then
+                self.crc_end = max(self.clock, self.crc_end) + self.crc_s
+                self.pending, self.later = None, self.pending
             return
         self.pending = None
         if len(p) >= 5 and p[0] == P['op_table_write'] and p[1] == P['vcp_data']:

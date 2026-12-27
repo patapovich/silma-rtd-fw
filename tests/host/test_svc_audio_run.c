@@ -825,6 +825,7 @@ static void test_dark(void)
 
 /* the store hands its values over (svc/svc_set.c values_out(), set_put_value()) */
 static uint8_t hdr_on;
+static uint8_t vrr_on;
 
 static void setting(uint8_t audio, uint8_t vol, uint8_t mute)
 {
@@ -835,6 +836,8 @@ static void setting(uint8_t audio, uint8_t vol, uint8_t mute)
 	live[SV_VOLUME] = vol;
 	live[SV_AUDIO_MUTE] = mute;
 	live[SV_HDR] = hdr_on;
+	live[SV_VRR] = vrr_on;
+	live[SV_FREESYNC] = 0u;
 	svc_audio_values(live);
 }
 
@@ -952,6 +955,26 @@ static void test_hdr(void)
 	run_ms(1000u);
 }
 
+#if SILMA_VRR
+/* design:vrr: On and Off are a pulse each, with the feature bit; the audio output stays off */
+static void test_vrr(void)
+{
+	uint8_t v;
+
+	fresh();
+	for (v = 1u; v <= 2u; v++) {
+		vrr_on = v & 1u;
+		setting(0u, 50u, 0u);
+		run_ms(20u);
+		EXPECT(!hpd, "%u: no pulse", v);
+		run_ms(500u);
+		EXPECT(hpd && edid == (vrr_on != 0u ? EDID_FEAT_VRR : 0u) && edid_runs == v &&
+			       dac == AUD_OUT_OFF && timer == 0u,
+		       "%u: hot-plug %u, EDID %02X, %u copies", v, hpd, edid, edid_runs);
+	}
+}
+#endif
+
 #if SILMA_DP
 /* the receive path changes while audio plays, both ways, and the DP receiver is reset */
 static void test_path(void)
@@ -1050,6 +1073,9 @@ static void test_all(void)
 	test_setting();
 	test_edid();
 	test_hdr();
+#if SILMA_VRR
+	test_vrr();
+#endif
 	test_start();
 	test_volumes();
 	test_rate();

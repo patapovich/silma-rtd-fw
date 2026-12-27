@@ -16,6 +16,7 @@ nominal_dclk_min	50000	khz	lowest display clock of tier 1
 nominal_dclk_max	220000	khz	highest display clock of tier 1
 nominal_vblank_max	2000	us	longest vertical blank the panel shows, tier 1
 nominal_f_min	23000	mhz	lowest frame rate of tier 1
+follow_vblank_max	2300	us	longest vertical blank of a single frame of a source with variable refresh (design:vrr); no limit of a plan
 nominal_dh_max	2348	-	longest display H total of tier 1, pixels
 experimental_dclk_min	30000	khz	lowest display clock of tier 2
 experimental_dclk_max	220000	khz	highest display clock of tier 2

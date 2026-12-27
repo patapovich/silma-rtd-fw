@@ -70,8 +70,6 @@ BL_DUTY_MIN	arg	1	-	DEBUG	-	PNL_BL_DUTY argument: lowest value taken; the shorte
 BL_DUTY_FULL	arg	100	-	DEBUG	-	PNL_BL_DUTY argument: steady on, no PWM (the value after every boot)
 BL_FREQ_MIN_HZ	arg	1000	-	DEBUG	-	PNL_BL_FREQ argument: lowest frequency taken
 BL_FREQ_MAX_HZ	arg	2400	-	DEBUG	-	PNL_BL_FREQ argument: highest frequency taken
-BL_HW_FREQ_MIN_HZ	arg	233	-	DEBUG	-	PNL_BL_FREQ argument on a board with a PWM of the chip and a lower frequency at the dark end: lowest frequency taken
-BL_HW_FREQ_MAX_HZ	arg	3496	-	DEBUG	-	the same: highest frequency taken
 BL_SYNC_OFF	arg	0x00	-	DEBUG	-	PNL_BL_SYNC argument: free-running, no log (the state after every boot)
 BL_SYNC_MEASURE	arg	0x01	-	DEBUG	-	PNL_BL_SYNC argument: free-running, the phase logged
 BL_SYNC_LOCK	arg	0x02	-	DEBUG	-	PNL_BL_SYNC argument: locked to the display frames, the phase logged

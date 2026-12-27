@@ -33,8 +33,9 @@ uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 	return SEQ_DONE;
 }
 
-void hdmirx_mac_de_only(void)
+void hdmirx_mac_de_only(uint8_t on)
 {
+	(void)on;
 }
 
 void hdmirx_mac_sync_invert(bool h, bool v)

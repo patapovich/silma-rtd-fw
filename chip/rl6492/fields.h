@@ -5454,6 +5454,1873 @@
 #define P00_46_SEL_MEAS_VALUE_SHIFT 0
 #define P00_46_SEL_MEAS_VALUE_WIDTH 1
 
+/* ---- P00_47 (P00.47) VGA_SYNC_SEL: page 00 0x0047 */
+#define P00_47_REG               0x0047u
+#define P00_47_NOKEEP_MASK       0x00u
+#define P00_47_NOWR_MASK         0x00u
+#define P00_47_W1C_MASK          0x00u
+#define P00_47_FIXED             0x00u
+#define VGA_SYNC_SEL_REG         0x0047u
+#define VGA_SYNC_SEL_NOKEEP_MASK 0x00u
+#define VGA_SYNC_SEL_NOWR_MASK   0x00u
+#define VGA_SYNC_SEL_W1C_MASK    0x00u
+#define VGA_SYNC_SEL_FIXED       0x00u
+/* P00.47.off (RW bit 7): sync processor clock stopped (the state after reset): 0 = it runs */
+#define P00_47_OFF_REG           P00_47_REG
+#define P00_47_OFF_MASK          0x80u
+#define P00_47_OFF_SHIFT         7
+#define P00_47_OFF_WIDTH         1
+#define P00_47_OFF_WR_OK         1
+#define P00_47_OFF_KEEP          0x7Fu
+#define P00_47_OFF_FIXED         0x00u
+#define P00_47_OFF_RUN           0x00u
+#define P00_47_OFF_STOPPED       0x80u
+#define VGA_SYNC_SEL_OFF_REG     P00_47_REG
+#define VGA_SYNC_SEL_OFF_MASK    0x80u
+#define VGA_SYNC_SEL_OFF_SHIFT   7
+#define VGA_SYNC_SEL_OFF_WIDTH   1
+#define VGA_SYNC_SEL_OFF_WR_OK   1
+#define VGA_SYNC_SEL_OFF_KEEP    0x7Fu
+#define VGA_SYNC_SEL_OFF_FIXED   0x00u
+#define VGA_SYNC_SEL_OFF_RUN     0x00u
+#define VGA_SYNC_SEL_OFF_STOPPED 0x80u
+/*
+ * P00.47.type_run (RW bit 6): runs the detection of the sync type; stays 1 while its automatic
+ * inversion is wanted
+ */
+#define P00_47_TYPE_RUN_REG         P00_47_REG
+#define P00_47_TYPE_RUN_MASK        0x40u
+#define P00_47_TYPE_RUN_SHIFT       6
+#define P00_47_TYPE_RUN_WIDTH       1
+#define P00_47_TYPE_RUN_WR_OK       1
+#define P00_47_TYPE_RUN_KEEP        0xBFu
+#define P00_47_TYPE_RUN_FIXED       0x00u
+#define VGA_SYNC_SEL_TYPE_RUN_REG   P00_47_REG
+#define VGA_SYNC_SEL_TYPE_RUN_MASK  0x40u
+#define VGA_SYNC_SEL_TYPE_RUN_SHIFT 6
+#define VGA_SYNC_SEL_TYPE_RUN_WIDTH 1
+#define VGA_SYNC_SEL_TYPE_RUN_WR_OK 1
+#define VGA_SYNC_SEL_TYPE_RUN_KEEP  0xBFu
+#define VGA_SYNC_SEL_TYPE_RUN_FIXED 0x00u
+/* P00.47.split (RW bit 5): separates V from H of a composite sync */
+#define P00_47_SPLIT_REG         P00_47_REG
+#define P00_47_SPLIT_MASK        0x20u
+#define P00_47_SPLIT_SHIFT       5
+#define P00_47_SPLIT_WIDTH       1
+#define P00_47_SPLIT_WR_OK       1
+#define P00_47_SPLIT_KEEP        0xDFu
+#define P00_47_SPLIT_FIXED       0x00u
+#define VGA_SYNC_SEL_SPLIT_REG   P00_47_REG
+#define VGA_SYNC_SEL_SPLIT_MASK  0x20u
+#define VGA_SYNC_SEL_SPLIT_SHIFT 5
+#define VGA_SYNC_SEL_SPLIT_WIDTH 1
+#define VGA_SYNC_SEL_SPLIT_WR_OK 1
+#define VGA_SYNC_SEL_SPLIT_KEEP  0xDFu
+#define VGA_SYNC_SEL_SPLIT_FIXED 0x00u
+/* P00.47.green (RW bit 4): H sync from the sync-on-green comparator instead of the H pin */
+#define P00_47_GREEN_REG         P00_47_REG
+#define P00_47_GREEN_MASK        0x10u
+#define P00_47_GREEN_SHIFT       4
+#define P00_47_GREEN_WIDTH       1
+#define P00_47_GREEN_WR_OK       1
+#define P00_47_GREEN_KEEP        0xEFu
+#define P00_47_GREEN_FIXED       0x00u
+#define P00_47_GREEN_PIN         0x00u
+#define P00_47_GREEN_GREEN       0x10u
+#define VGA_SYNC_SEL_GREEN_REG   P00_47_REG
+#define VGA_SYNC_SEL_GREEN_MASK  0x10u
+#define VGA_SYNC_SEL_GREEN_SHIFT 4
+#define VGA_SYNC_SEL_GREEN_WIDTH 1
+#define VGA_SYNC_SEL_GREEN_WR_OK 1
+#define VGA_SYNC_SEL_GREEN_KEEP  0xEFu
+#define VGA_SYNC_SEL_GREEN_FIXED 0x00u
+#define VGA_SYNC_SEL_GREEN_PIN   0x00u
+#define VGA_SYNC_SEL_GREEN_GREEN 0x10u
+/* P00.47.green_in (RW bit 3): which green input feeds the comparator (this chip has one) */
+#define P00_47_GREEN_IN_REG         P00_47_REG
+#define P00_47_GREEN_IN_MASK        0x08u
+#define P00_47_GREEN_IN_SHIFT       3
+#define P00_47_GREEN_IN_WIDTH       1
+#define P00_47_GREEN_IN_WR_OK       1
+#define P00_47_GREEN_IN_KEEP        0xF7u
+#define P00_47_GREEN_IN_FIXED       0x00u
+#define VGA_SYNC_SEL_GREEN_IN_REG   P00_47_REG
+#define VGA_SYNC_SEL_GREEN_IN_MASK  0x08u
+#define VGA_SYNC_SEL_GREEN_IN_SHIFT 3
+#define VGA_SYNC_SEL_GREEN_IN_WIDTH 1
+#define VGA_SYNC_SEL_GREEN_IN_WR_OK 1
+#define VGA_SYNC_SEL_GREEN_IN_KEEP  0xF7u
+#define VGA_SYNC_SEL_GREEN_IN_FIXED 0x00u
+/*
+ * P00.47.local (RW bit 2): syncs from the display timing generator instead of the pins: a self test
+ * without a source
+ */
+#define P00_47_LOCAL_REG           P00_47_REG
+#define P00_47_LOCAL_MASK          0x04u
+#define P00_47_LOCAL_SHIFT         2
+#define P00_47_LOCAL_WIDTH         1
+#define P00_47_LOCAL_WR_OK         1
+#define P00_47_LOCAL_KEEP          0xFBu
+#define P00_47_LOCAL_FIXED         0x00u
+#define P00_47_LOCAL_PIN           0x00u
+#define P00_47_LOCAL_DISPLAY       0x04u
+#define VGA_SYNC_SEL_LOCAL_REG     P00_47_REG
+#define VGA_SYNC_SEL_LOCAL_MASK    0x04u
+#define VGA_SYNC_SEL_LOCAL_SHIFT   2
+#define VGA_SYNC_SEL_LOCAL_WIDTH   1
+#define VGA_SYNC_SEL_LOCAL_WR_OK   1
+#define VGA_SYNC_SEL_LOCAL_KEEP    0xFBu
+#define VGA_SYNC_SEL_LOCAL_FIXED   0x00u
+#define VGA_SYNC_SEL_LOCAL_PIN     0x00u
+#define VGA_SYNC_SEL_LOCAL_DISPLAY 0x04u
+
+/* ---- P00_48 (P00.48) VGA_SYNC_OUT: page 00 0x0048 */
+#define P00_48_REG               0x0048u
+#define P00_48_NOKEEP_MASK       0x00u
+#define P00_48_NOWR_MASK         0x00u
+#define P00_48_W1C_MASK          0x00u
+#define P00_48_FIXED             0x00u
+#define VGA_SYNC_OUT_REG         0x0048u
+#define VGA_SYNC_OUT_NOKEEP_MASK 0x00u
+#define VGA_SYNC_OUT_NOWR_MASK   0x00u
+#define VGA_SYNC_OUT_W1C_MASK    0x00u
+#define VGA_SYNC_OUT_FIXED       0x00u
+/* P00.48.coast_inv (RW bit 7): inverts the coast signal of the sampling PLL */
+#define P00_48_COAST_INV_REG         P00_48_REG
+#define P00_48_COAST_INV_MASK        0x80u
+#define P00_48_COAST_INV_SHIFT       7
+#define P00_48_COAST_INV_WIDTH       1
+#define P00_48_COAST_INV_WR_OK       1
+#define P00_48_COAST_INV_KEEP        0x7Fu
+#define P00_48_COAST_INV_FIXED       0x00u
+#define VGA_SYNC_OUT_COAST_INV_REG   P00_48_REG
+#define VGA_SYNC_OUT_COAST_INV_MASK  0x80u
+#define VGA_SYNC_OUT_COAST_INV_SHIFT 7
+#define VGA_SYNC_OUT_COAST_INV_WIDTH 1
+#define VGA_SYNC_OUT_COAST_INV_WR_OK 1
+#define VGA_SYNC_OUT_COAST_INV_KEEP  0x7Fu
+#define VGA_SYNC_OUT_COAST_INV_FIXED 0x00u
+/*
+ * P00.48.coast (RW bit 6): coast signal on: the sampling PLL runs free over the lines around V sync
+ * (composite sync only)
+ */
+#define P00_48_COAST_REG         P00_48_REG
+#define P00_48_COAST_MASK        0x40u
+#define P00_48_COAST_SHIFT       6
+#define P00_48_COAST_WIDTH       1
+#define P00_48_COAST_WR_OK       1
+#define P00_48_COAST_KEEP        0xBFu
+#define P00_48_COAST_FIXED       0x00u
+#define VGA_SYNC_OUT_COAST_REG   P00_48_REG
+#define VGA_SYNC_OUT_COAST_MASK  0x40u
+#define VGA_SYNC_OUT_COAST_SHIFT 6
+#define VGA_SYNC_OUT_COAST_WIDTH 1
+#define VGA_SYNC_OUT_COAST_WR_OK 1
+#define VGA_SYNC_OUT_COAST_KEEP  0xBFu
+#define VGA_SYNC_OUT_COAST_FIXED 0x00u
+/* P00.48.hs_inv (RW bit 5): inverts the H sync output */
+#define P00_48_HS_INV_REG         P00_48_REG
+#define P00_48_HS_INV_MASK        0x20u
+#define P00_48_HS_INV_SHIFT       5
+#define P00_48_HS_INV_WIDTH       1
+#define P00_48_HS_INV_WR_OK       1
+#define P00_48_HS_INV_KEEP        0xDFu
+#define P00_48_HS_INV_FIXED       0x00u
+#define VGA_SYNC_OUT_HS_INV_REG   P00_48_REG
+#define VGA_SYNC_OUT_HS_INV_MASK  0x20u
+#define VGA_SYNC_OUT_HS_INV_SHIFT 5
+#define VGA_SYNC_OUT_HS_INV_WIDTH 1
+#define VGA_SYNC_OUT_HS_INV_WR_OK 1
+#define VGA_SYNC_OUT_HS_INV_KEEP  0xDFu
+#define VGA_SYNC_OUT_HS_INV_FIXED 0x00u
+/* P00.48.hs_out (RW bit 4): H sync output to the PLL and the measure on */
+#define P00_48_HS_OUT_REG         P00_48_REG
+#define P00_48_HS_OUT_MASK        0x10u
+#define P00_48_HS_OUT_SHIFT       4
+#define P00_48_HS_OUT_WIDTH       1
+#define P00_48_HS_OUT_WR_OK       1
+#define P00_48_HS_OUT_KEEP        0xEFu
+#define P00_48_HS_OUT_FIXED       0x00u
+#define VGA_SYNC_OUT_HS_OUT_REG   P00_48_REG
+#define VGA_SYNC_OUT_HS_OUT_MASK  0x10u
+#define VGA_SYNC_OUT_HS_OUT_SHIFT 4
+#define VGA_SYNC_OUT_HS_OUT_WIDTH 1
+#define VGA_SYNC_OUT_HS_OUT_WR_OK 1
+#define VGA_SYNC_OUT_HS_OUT_KEEP  0xEFu
+#define VGA_SYNC_OUT_HS_OUT_FIXED 0x00u
+/* P00.48.raw_inv (RW bit 3): inverts the raw H or composite sync before the processor */
+#define P00_48_RAW_INV_REG         P00_48_REG
+#define P00_48_RAW_INV_MASK        0x08u
+#define P00_48_RAW_INV_SHIFT       3
+#define P00_48_RAW_INV_WIDTH       1
+#define P00_48_RAW_INV_WR_OK       1
+#define P00_48_RAW_INV_KEEP        0xF7u
+#define P00_48_RAW_INV_FIXED       0x00u
+#define VGA_SYNC_OUT_RAW_INV_REG   P00_48_REG
+#define VGA_SYNC_OUT_RAW_INV_MASK  0x08u
+#define VGA_SYNC_OUT_RAW_INV_SHIFT 3
+#define VGA_SYNC_OUT_RAW_INV_WIDTH 1
+#define VGA_SYNC_OUT_RAW_INV_WR_OK 1
+#define VGA_SYNC_OUT_RAW_INV_KEEP  0xF7u
+#define VGA_SYNC_OUT_RAW_INV_FIXED 0x00u
+/* P00.48.clamp_out (RW bit 2): clamp pulse output on */
+#define P00_48_CLAMP_OUT_REG         P00_48_REG
+#define P00_48_CLAMP_OUT_MASK        0x04u
+#define P00_48_CLAMP_OUT_SHIFT       2
+#define P00_48_CLAMP_OUT_WIDTH       1
+#define P00_48_CLAMP_OUT_WR_OK       1
+#define P00_48_CLAMP_OUT_KEEP        0xFBu
+#define P00_48_CLAMP_OUT_FIXED       0x00u
+#define VGA_SYNC_OUT_CLAMP_OUT_REG   P00_48_REG
+#define VGA_SYNC_OUT_CLAMP_OUT_MASK  0x04u
+#define VGA_SYNC_OUT_CLAMP_OUT_SHIFT 2
+#define VGA_SYNC_OUT_CLAMP_OUT_WIDTH 1
+#define VGA_SYNC_OUT_CLAMP_OUT_WR_OK 1
+#define VGA_SYNC_OUT_CLAMP_OUT_KEEP  0xFBu
+#define VGA_SYNC_OUT_CLAMP_OUT_FIXED 0x00u
+/* P00.48.hs_fill (RW bit 1): makes the missing H pulses in the coast window */
+#define P00_48_HS_FILL_REG         P00_48_REG
+#define P00_48_HS_FILL_MASK        0x02u
+#define P00_48_HS_FILL_SHIFT       1
+#define P00_48_HS_FILL_WIDTH       1
+#define P00_48_HS_FILL_WR_OK       1
+#define P00_48_HS_FILL_KEEP        0xFDu
+#define P00_48_HS_FILL_FIXED       0x00u
+#define VGA_SYNC_OUT_HS_FILL_REG   P00_48_REG
+#define VGA_SYNC_OUT_HS_FILL_MASK  0x02u
+#define VGA_SYNC_OUT_HS_FILL_SHIFT 1
+#define VGA_SYNC_OUT_HS_FILL_WIDTH 1
+#define VGA_SYNC_OUT_HS_FILL_WR_OK 1
+#define VGA_SYNC_OUT_HS_FILL_KEEP  0xFDu
+#define VGA_SYNC_OUT_HS_FILL_FIXED 0x00u
+/* P00.48.resync (RW bit 0): which source clocks the H sync */
+#define P00_48_RESYNC_REG         P00_48_REG
+#define P00_48_RESYNC_MASK        0x01u
+#define P00_48_RESYNC_SHIFT       0
+#define P00_48_RESYNC_WIDTH       1
+#define P00_48_RESYNC_WR_OK       1
+#define P00_48_RESYNC_KEEP        0xFEu
+#define P00_48_RESYNC_FIXED       0x00u
+#define VGA_SYNC_OUT_RESYNC_REG   P00_48_REG
+#define VGA_SYNC_OUT_RESYNC_MASK  0x01u
+#define VGA_SYNC_OUT_RESYNC_SHIFT 0
+#define VGA_SYNC_OUT_RESYNC_WIDTH 1
+#define VGA_SYNC_OUT_RESYNC_WR_OK 1
+#define VGA_SYNC_OUT_RESYNC_KEEP  0xFEu
+#define VGA_SYNC_OUT_RESYNC_FIXED 0x00u
+
+/* ---- P00_49 (P00.49) VGA_SYNC_PATH: page 00 0x0049 */
+#define P00_49_REG                0x0049u
+#define P00_49_NOKEEP_MASK        0x00u
+#define P00_49_NOWR_MASK          0x00u
+#define P00_49_W1C_MASK           0x00u
+#define P00_49_FIXED              0x00u
+#define VGA_SYNC_PATH_REG         0x0049u
+#define VGA_SYNC_PATH_NOKEEP_MASK 0x00u
+#define VGA_SYNC_PATH_NOWR_MASK   0x00u
+#define VGA_SYNC_PATH_W1C_MASK    0x00u
+#define VGA_SYNC_PATH_FIXED       0x00u
+/* P00.49.fb_edge (RW bit 7): clock edge that latches the PLL's own H pulse in the coast window */
+#define P00_49_FB_EDGE_REG          P00_49_REG
+#define P00_49_FB_EDGE_MASK         0x80u
+#define P00_49_FB_EDGE_SHIFT        7
+#define P00_49_FB_EDGE_WIDTH        1
+#define P00_49_FB_EDGE_WR_OK        1
+#define P00_49_FB_EDGE_KEEP         0x7Fu
+#define P00_49_FB_EDGE_FIXED        0x00u
+#define VGA_SYNC_PATH_FB_EDGE_REG   P00_49_REG
+#define VGA_SYNC_PATH_FB_EDGE_MASK  0x80u
+#define VGA_SYNC_PATH_FB_EDGE_SHIFT 7
+#define VGA_SYNC_PATH_FB_EDGE_WIDTH 1
+#define VGA_SYNC_PATH_FB_EDGE_WR_OK 1
+#define VGA_SYNC_PATH_FB_EDGE_KEEP  0x7Fu
+#define VGA_SYNC_PATH_FB_EDGE_FIXED 0x00u
+/* P00.49.hs_dec (RW bit 6): H sync output from the separator instead of the raw input */
+#define P00_49_HS_DEC_REG          P00_49_REG
+#define P00_49_HS_DEC_MASK         0x40u
+#define P00_49_HS_DEC_SHIFT        6
+#define P00_49_HS_DEC_WIDTH        1
+#define P00_49_HS_DEC_WR_OK        1
+#define P00_49_HS_DEC_KEEP         0xBFu
+#define P00_49_HS_DEC_FIXED        0x00u
+#define VGA_SYNC_PATH_HS_DEC_REG   P00_49_REG
+#define VGA_SYNC_PATH_HS_DEC_MASK  0x40u
+#define VGA_SYNC_PATH_HS_DEC_SHIFT 6
+#define VGA_SYNC_PATH_HS_DEC_WIDTH 1
+#define VGA_SYNC_PATH_HS_DEC_WR_OK 1
+#define VGA_SYNC_PATH_HS_DEC_KEEP  0xBFu
+#define VGA_SYNC_PATH_HS_DEC_FIXED 0x00u
+/* P00.49.vs_dec (RW bit 5): V sync output from the separator instead of the V pin */
+#define P00_49_VS_DEC_REG          P00_49_REG
+#define P00_49_VS_DEC_MASK         0x20u
+#define P00_49_VS_DEC_SHIFT        5
+#define P00_49_VS_DEC_WIDTH        1
+#define P00_49_VS_DEC_WR_OK        1
+#define P00_49_VS_DEC_KEEP         0xDFu
+#define P00_49_VS_DEC_FIXED        0x00u
+#define VGA_SYNC_PATH_VS_DEC_REG   P00_49_REG
+#define VGA_SYNC_PATH_VS_DEC_MASK  0x20u
+#define VGA_SYNC_PATH_VS_DEC_SHIFT 5
+#define VGA_SYNC_PATH_VS_DEC_WIDTH 1
+#define VGA_SYNC_PATH_VS_DEC_WR_OK 1
+#define VGA_SYNC_PATH_VS_DEC_KEEP  0xDFu
+#define VGA_SYNC_PATH_VS_DEC_FIXED 0x00u
+/* P00.49.hs_edge (RW bit 4): clock edge that latches H sync for the clamp */
+#define P00_49_HS_EDGE_REG          P00_49_REG
+#define P00_49_HS_EDGE_MASK         0x10u
+#define P00_49_HS_EDGE_SHIFT        4
+#define P00_49_HS_EDGE_WIDTH        1
+#define P00_49_HS_EDGE_WR_OK        1
+#define P00_49_HS_EDGE_KEEP         0xEFu
+#define P00_49_HS_EDGE_FIXED        0x00u
+#define VGA_SYNC_PATH_HS_EDGE_REG   P00_49_REG
+#define VGA_SYNC_PATH_HS_EDGE_MASK  0x10u
+#define VGA_SYNC_PATH_HS_EDGE_SHIFT 4
+#define VGA_SYNC_PATH_HS_EDGE_WIDTH 1
+#define VGA_SYNC_PATH_HS_EDGE_WR_OK 1
+#define VGA_SYNC_PATH_HS_EDGE_KEEP  0xEFu
+#define VGA_SYNC_PATH_HS_EDGE_FIXED 0x00u
+/* P00.49.meas_clean (RW bit 2): the measure takes the processed H sync */
+#define P00_49_MEAS_CLEAN_REG          P00_49_REG
+#define P00_49_MEAS_CLEAN_MASK         0x04u
+#define P00_49_MEAS_CLEAN_SHIFT        2
+#define P00_49_MEAS_CLEAN_WIDTH        1
+#define P00_49_MEAS_CLEAN_WR_OK        1
+#define P00_49_MEAS_CLEAN_KEEP         0xFBu
+#define P00_49_MEAS_CLEAN_FIXED        0x00u
+#define VGA_SYNC_PATH_MEAS_CLEAN_REG   P00_49_REG
+#define VGA_SYNC_PATH_MEAS_CLEAN_MASK  0x04u
+#define VGA_SYNC_PATH_MEAS_CLEAN_SHIFT 2
+#define VGA_SYNC_PATH_MEAS_CLEAN_WIDTH 1
+#define VGA_SYNC_PATH_MEAS_CLEAN_WR_OK 1
+#define VGA_SYNC_PATH_MEAS_CLEAN_KEEP  0xFBu
+#define VGA_SYNC_PATH_MEAS_CLEAN_FIXED 0x00u
+
+/* ---- P00_4A (P00.4A) VGA_SYNC_HIGH_H: page 00 0x004A */
+#define P00_4A_REG                  0x004Au
+#define P00_4A_NOKEEP_MASK          0xF7u
+#define P00_4A_NOWR_MASK            0xA7u
+#define P00_4A_W1C_MASK             0x50u
+#define P00_4A_FIXED                0x00u
+#define P00_4A_ACKRB_OK             1
+#define VGA_SYNC_HIGH_H_REG         0x004Au
+#define VGA_SYNC_HIGH_H_NOKEEP_MASK 0xF7u
+#define VGA_SYNC_HIGH_H_NOWR_MASK   0xA7u
+#define VGA_SYNC_HIGH_H_W1C_MASK    0x50u
+#define VGA_SYNC_HIGH_H_FIXED       0x00u
+#define VGA_SYNC_HIGH_H_ACKRB_OK    1
+/* P00.4A.field (RO bit 7): field of the input by the count of lines */
+#define P00_4A_FIELD_REG            P00_4A_REG
+#define P00_4A_FIELD_MASK           0x80u
+#define P00_4A_FIELD_SHIFT          7
+#define P00_4A_FIELD_WIDTH          1
+#define VGA_SYNC_HIGH_H_FIELD_REG   P00_4A_REG
+#define VGA_SYNC_HIGH_H_FIELD_MASK  0x80u
+#define VGA_SYNC_HIGH_H_FIELD_SHIFT 7
+#define VGA_SYNC_HIGH_H_FIELD_WIDTH 1
+/* P00.4A.field_tgl (W1C bit 6): the field by the count of lines has changed */
+#define P00_4A_FIELD_TGL_REG             P00_4A_REG
+#define P00_4A_FIELD_TGL_MASK            0x40u
+#define P00_4A_FIELD_TGL_SHIFT           6
+#define P00_4A_FIELD_TGL_WIDTH           1
+#define P00_4A_FIELD_TGL_W1C_OK          1
+#define P00_4A_FIELD_TGL_KEEP            0x08u
+#define P00_4A_FIELD_TGL_FIXED           0x00u
+#define P00_4A_FIELD_TGL_CLEAR           0x40u
+#define VGA_SYNC_HIGH_H_FIELD_TGL_REG    P00_4A_REG
+#define VGA_SYNC_HIGH_H_FIELD_TGL_MASK   0x40u
+#define VGA_SYNC_HIGH_H_FIELD_TGL_SHIFT  6
+#define VGA_SYNC_HIGH_H_FIELD_TGL_WIDTH  1
+#define VGA_SYNC_HIGH_H_FIELD_TGL_W1C_OK 1
+#define VGA_SYNC_HIGH_H_FIELD_TGL_KEEP   0x08u
+#define VGA_SYNC_HIGH_H_FIELD_TGL_FIXED  0x00u
+#define VGA_SYNC_HIGH_H_FIELD_TGL_CLEAR  0x40u
+/* P00.4A.field_pos (RO bit 5): field of the input by the place of V sync in the line */
+#define P00_4A_FIELD_POS_REG            P00_4A_REG
+#define P00_4A_FIELD_POS_MASK           0x20u
+#define P00_4A_FIELD_POS_SHIFT          5
+#define P00_4A_FIELD_POS_WIDTH          1
+#define VGA_SYNC_HIGH_H_FIELD_POS_REG   P00_4A_REG
+#define VGA_SYNC_HIGH_H_FIELD_POS_MASK  0x20u
+#define VGA_SYNC_HIGH_H_FIELD_POS_SHIFT 5
+#define VGA_SYNC_HIGH_H_FIELD_POS_WIDTH 1
+/* P00.4A.field_pos_tgl (W1C bit 4): the field by the place of V sync has changed */
+#define P00_4A_FIELD_POS_TGL_REG             P00_4A_REG
+#define P00_4A_FIELD_POS_TGL_MASK            0x10u
+#define P00_4A_FIELD_POS_TGL_SHIFT           4
+#define P00_4A_FIELD_POS_TGL_WIDTH           1
+#define P00_4A_FIELD_POS_TGL_W1C_OK          1
+#define P00_4A_FIELD_POS_TGL_KEEP            0x08u
+#define P00_4A_FIELD_POS_TGL_FIXED           0x00u
+#define P00_4A_FIELD_POS_TGL_CLEAR           0x10u
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_REG    P00_4A_REG
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_MASK   0x10u
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_SHIFT  4
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_WIDTH  1
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_W1C_OK 1
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_KEEP   0x08u
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_FIXED  0x00u
+#define VGA_SYNC_HIGH_H_FIELD_POS_TGL_CLEAR  0x10u
+/* P00.4A.field_mode (RW bit 3): method of the field detection */
+#define P00_4A_FIELD_MODE_REG            P00_4A_REG
+#define P00_4A_FIELD_MODE_MASK           0x08u
+#define P00_4A_FIELD_MODE_SHIFT          3
+#define P00_4A_FIELD_MODE_WIDTH          1
+#define P00_4A_FIELD_MODE_WR_OK          1
+#define P00_4A_FIELD_MODE_KEEP           0x00u
+#define P00_4A_FIELD_MODE_FIXED          0x00u
+#define VGA_SYNC_HIGH_H_FIELD_MODE_REG   P00_4A_REG
+#define VGA_SYNC_HIGH_H_FIELD_MODE_MASK  0x08u
+#define VGA_SYNC_HIGH_H_FIELD_MODE_SHIFT 3
+#define VGA_SYNC_HIGH_H_FIELD_MODE_WIDTH 1
+#define VGA_SYNC_HIGH_H_FIELD_MODE_WR_OK 1
+#define VGA_SYNC_HIGH_H_FIELD_MODE_KEEP  0x00u
+#define VGA_SYNC_HIGH_H_FIELD_MODE_FIXED 0x00u
+/* P00.4A.high (RO bits 2:0): high time of H sync, bits 10:8, in clocks of the sync processor */
+#define P00_4A_HIGH_REG            P00_4A_REG
+#define P00_4A_HIGH_MASK           0x07u
+#define P00_4A_HIGH_SHIFT          0
+#define P00_4A_HIGH_WIDTH          3
+#define VGA_SYNC_HIGH_H_HIGH_REG   P00_4A_REG
+#define VGA_SYNC_HIGH_H_HIGH_MASK  0x07u
+#define VGA_SYNC_HIGH_H_HIGH_SHIFT 0
+#define VGA_SYNC_HIGH_H_HIGH_WIDTH 3
+
+/* ---- P00_4B (P00.4B) VGA_SYNC_HIGH_L: page 00 0x004B */
+#define P00_4B_REG                  0x004Bu
+#define P00_4B_NOKEEP_MASK          0xFFu
+#define P00_4B_NOWR_MASK            0xFFu
+#define P00_4B_W1C_MASK             0x00u
+#define P00_4B_FIXED                0x00u
+#define VGA_SYNC_HIGH_L_REG         0x004Bu
+#define VGA_SYNC_HIGH_L_NOKEEP_MASK 0xFFu
+#define VGA_SYNC_HIGH_L_NOWR_MASK   0xFFu
+#define VGA_SYNC_HIGH_L_W1C_MASK    0x00u
+#define VGA_SYNC_HIGH_L_FIXED       0x00u
+/* P00.4B.high (RO bits 7:0): high time of H sync, bits 7:0 */
+#define P00_4B_HIGH_REG            P00_4B_REG
+#define P00_4B_HIGH_MASK           0xFFu
+#define P00_4B_HIGH_SHIFT          0
+#define P00_4B_HIGH_WIDTH          8
+#define VGA_SYNC_HIGH_L_HIGH_REG   P00_4B_REG
+#define VGA_SYNC_HIGH_L_HIGH_MASK  0xFFu
+#define VGA_SYNC_HIGH_L_HIGH_SHIFT 0
+#define VGA_SYNC_HIGH_L_HIGH_WIDTH 8
+
+/* ---- P00_4C (P00.4C) VGA_SYNC_TYPE: page 00 0x004C */
+#define P00_4C_REG                0x004Cu
+#define P00_4C_NOKEEP_MASK        0xF0u
+#define P00_4C_NOWR_MASK          0xF0u
+#define P00_4C_W1C_MASK           0x00u
+#define P00_4C_FIXED              0x00u
+#define VGA_SYNC_TYPE_REG         0x004Cu
+#define VGA_SYNC_TYPE_NOKEEP_MASK 0xF0u
+#define VGA_SYNC_TYPE_NOWR_MASK   0xF0u
+#define VGA_SYNC_TYPE_W1C_MASK    0x00u
+#define VGA_SYNC_TYPE_FIXED       0x00u
+/* P00.4C.ready (RO bit 7): the sync type detection has ended */
+#define P00_4C_READY_REG          P00_4C_REG
+#define P00_4C_READY_MASK         0x80u
+#define P00_4C_READY_SHIFT        7
+#define P00_4C_READY_WIDTH        1
+#define VGA_SYNC_TYPE_READY_REG   P00_4C_REG
+#define VGA_SYNC_TYPE_READY_MASK  0x80u
+#define VGA_SYNC_TYPE_READY_SHIFT 7
+#define VGA_SYNC_TYPE_READY_WIDTH 1
+/* P00.4C.type (RO bits 6:4): detected sync type */
+#define P00_4C_TYPE_REG                 P00_4C_REG
+#define P00_4C_TYPE_MASK                0x70u
+#define P00_4C_TYPE_SHIFT               4
+#define P00_4C_TYPE_WIDTH               3
+#define P00_4C_TYPE_NONE                0x00u
+#define P00_4C_TYPE_UNKNOWN             0x10u
+#define P00_4C_TYPE_TRI_LEVEL           0x20u
+#define P00_4C_TYPE_SERRATED            0x30u
+#define P00_4C_TYPE_COMPOSITE_EQ        0x40u
+#define P00_4C_TYPE_COMPOSITE           0x50u
+#define P00_4C_TYPE_SEPARATE            0x60u
+#define P00_4C_TYPE_H_ONLY              0x70u
+#define VGA_SYNC_TYPE_TYPE_REG          P00_4C_REG
+#define VGA_SYNC_TYPE_TYPE_MASK         0x70u
+#define VGA_SYNC_TYPE_TYPE_SHIFT        4
+#define VGA_SYNC_TYPE_TYPE_WIDTH        3
+#define VGA_SYNC_TYPE_TYPE_NONE         0x00u
+#define VGA_SYNC_TYPE_TYPE_UNKNOWN      0x10u
+#define VGA_SYNC_TYPE_TYPE_TRI_LEVEL    0x20u
+#define VGA_SYNC_TYPE_TYPE_SERRATED     0x30u
+#define VGA_SYNC_TYPE_TYPE_COMPOSITE_EQ 0x40u
+#define VGA_SYNC_TYPE_TYPE_COMPOSITE    0x50u
+#define VGA_SYNC_TYPE_TYPE_SEPARATE     0x60u
+#define VGA_SYNC_TYPE_TYPE_H_ONLY       0x70u
+/*
+ * P00.4C.vs_level (RW bits 3:0): bits 11:8 of the count that tells V sync from H sync in a
+ * composite sync
+ */
+#define P00_4C_VS_LEVEL_REG          P00_4C_REG
+#define P00_4C_VS_LEVEL_MASK         0x0Fu
+#define P00_4C_VS_LEVEL_SHIFT        0
+#define P00_4C_VS_LEVEL_WIDTH        4
+#define P00_4C_VS_LEVEL_WR_OK        1
+#define P00_4C_VS_LEVEL_KEEP         0x00u
+#define P00_4C_VS_LEVEL_FIXED        0x00u
+#define VGA_SYNC_TYPE_VS_LEVEL_REG   P00_4C_REG
+#define VGA_SYNC_TYPE_VS_LEVEL_MASK  0x0Fu
+#define VGA_SYNC_TYPE_VS_LEVEL_SHIFT 0
+#define VGA_SYNC_TYPE_VS_LEVEL_WIDTH 4
+#define VGA_SYNC_TYPE_VS_LEVEL_WR_OK 1
+#define VGA_SYNC_TYPE_VS_LEVEL_KEEP  0x00u
+#define VGA_SYNC_TYPE_VS_LEVEL_FIXED 0x00u
+
+/* ---- P00_4D (P00.4D) VGA_SYNC_VS_LEVEL_L: page 00 0x004D */
+#define P00_4D_REG                      0x004Du
+#define P00_4D_NOKEEP_MASK              0x00u
+#define P00_4D_NOWR_MASK                0x00u
+#define P00_4D_W1C_MASK                 0x00u
+#define P00_4D_FIXED                    0x00u
+#define VGA_SYNC_VS_LEVEL_L_REG         0x004Du
+#define VGA_SYNC_VS_LEVEL_L_NOKEEP_MASK 0x00u
+#define VGA_SYNC_VS_LEVEL_L_NOWR_MASK   0x00u
+#define VGA_SYNC_VS_LEVEL_L_W1C_MASK    0x00u
+#define VGA_SYNC_VS_LEVEL_L_FIXED       0x00u
+/* P00.4D.vs_level (RW bits 7:0): bits 7:0 of that count */
+#define P00_4D_VS_LEVEL_REG                P00_4D_REG
+#define P00_4D_VS_LEVEL_MASK               0xFFu
+#define P00_4D_VS_LEVEL_SHIFT              0
+#define P00_4D_VS_LEVEL_WIDTH              8
+#define P00_4D_VS_LEVEL_WR_OK              1
+#define P00_4D_VS_LEVEL_KEEP               0x00u
+#define P00_4D_VS_LEVEL_FIXED              0x00u
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_REG   P00_4D_REG
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_MASK  0xFFu
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_SHIFT 0
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_WIDTH 8
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_WR_OK 1
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_KEEP  0x00u
+#define VGA_SYNC_VS_LEVEL_L_VS_LEVEL_FIXED 0x00u
+
+/* ---- P00_4E (P00.4E) VGA_SYNC_FLAGS: page 00 0x004E */
+#define P00_4E_REG                 0x004Eu
+#define P00_4E_NOKEEP_MASK         0xFFu
+#define P00_4E_NOWR_MASK           0x00u
+#define P00_4E_W1C_MASK            0xFFu
+#define P00_4E_FIXED               0x00u
+#define P00_4E_ACKRB_OK            1
+#define VGA_SYNC_FLAGS_REG         0x004Eu
+#define VGA_SYNC_FLAGS_NOKEEP_MASK 0xFFu
+#define VGA_SYNC_FLAGS_NOWR_MASK   0x00u
+#define VGA_SYNC_FLAGS_W1C_MASK    0xFFu
+#define VGA_SYNC_FLAGS_FIXED       0x00u
+#define VGA_SYNC_FLAGS_ACKRB_OK    1
+/* P00.4E.overflow (W1C bit 7): no H edge within the counter's range */
+#define P00_4E_OVERFLOW_REG            P00_4E_REG
+#define P00_4E_OVERFLOW_MASK           0x80u
+#define P00_4E_OVERFLOW_SHIFT          7
+#define P00_4E_OVERFLOW_WIDTH          1
+#define P00_4E_OVERFLOW_W1C_OK         1
+#define P00_4E_OVERFLOW_KEEP           0x00u
+#define P00_4E_OVERFLOW_FIXED          0x00u
+#define P00_4E_OVERFLOW_CLEAR          0x80u
+#define VGA_SYNC_FLAGS_OVERFLOW_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_OVERFLOW_MASK   0x80u
+#define VGA_SYNC_FLAGS_OVERFLOW_SHIFT  7
+#define VGA_SYNC_FLAGS_OVERFLOW_WIDTH  1
+#define VGA_SYNC_FLAGS_OVERFLOW_W1C_OK 1
+#define VGA_SYNC_FLAGS_OVERFLOW_KEEP   0x00u
+#define VGA_SYNC_FLAGS_OVERFLOW_FIXED  0x00u
+#define VGA_SYNC_FLAGS_OVERFLOW_CLEAR  0x80u
+/* P00.4E.period_chg (W1C bit 6): the stable H period has changed */
+#define P00_4E_PERIOD_CHG_REG            P00_4E_REG
+#define P00_4E_PERIOD_CHG_MASK           0x40u
+#define P00_4E_PERIOD_CHG_SHIFT          6
+#define P00_4E_PERIOD_CHG_WIDTH          1
+#define P00_4E_PERIOD_CHG_W1C_OK         1
+#define P00_4E_PERIOD_CHG_KEEP           0x00u
+#define P00_4E_PERIOD_CHG_FIXED          0x00u
+#define P00_4E_PERIOD_CHG_CLEAR          0x40u
+#define VGA_SYNC_FLAGS_PERIOD_CHG_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_PERIOD_CHG_MASK   0x40u
+#define VGA_SYNC_FLAGS_PERIOD_CHG_SHIFT  6
+#define VGA_SYNC_FLAGS_PERIOD_CHG_WIDTH  1
+#define VGA_SYNC_FLAGS_PERIOD_CHG_W1C_OK 1
+#define VGA_SYNC_FLAGS_PERIOD_CHG_KEEP   0x00u
+#define VGA_SYNC_FLAGS_PERIOD_CHG_FIXED  0x00u
+#define VGA_SYNC_FLAGS_PERIOD_CHG_CLEAR  0x40u
+/* P00.4E.pol_chg (W1C bit 5): the stable H polarity has changed */
+#define P00_4E_POL_CHG_REG            P00_4E_REG
+#define P00_4E_POL_CHG_MASK           0x20u
+#define P00_4E_POL_CHG_SHIFT          5
+#define P00_4E_POL_CHG_WIDTH          1
+#define P00_4E_POL_CHG_W1C_OK         1
+#define P00_4E_POL_CHG_KEEP           0x00u
+#define P00_4E_POL_CHG_FIXED          0x00u
+#define P00_4E_POL_CHG_CLEAR          0x20u
+#define VGA_SYNC_FLAGS_POL_CHG_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_POL_CHG_MASK   0x20u
+#define VGA_SYNC_FLAGS_POL_CHG_SHIFT  5
+#define VGA_SYNC_FLAGS_POL_CHG_WIDTH  1
+#define VGA_SYNC_FLAGS_POL_CHG_W1C_OK 1
+#define VGA_SYNC_FLAGS_POL_CHG_KEEP   0x00u
+#define VGA_SYNC_FLAGS_POL_CHG_FIXED  0x00u
+#define VGA_SYNC_FLAGS_POL_CHG_CLEAR  0x20u
+/* P00.4E.vs_edge (W1C bit 4): a V sync edge came */
+#define P00_4E_VS_EDGE_REG            P00_4E_REG
+#define P00_4E_VS_EDGE_MASK           0x10u
+#define P00_4E_VS_EDGE_SHIFT          4
+#define P00_4E_VS_EDGE_WIDTH          1
+#define P00_4E_VS_EDGE_W1C_OK         1
+#define P00_4E_VS_EDGE_KEEP           0x00u
+#define P00_4E_VS_EDGE_FIXED          0x00u
+#define P00_4E_VS_EDGE_CLEAR          0x10u
+#define VGA_SYNC_FLAGS_VS_EDGE_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_VS_EDGE_MASK   0x10u
+#define VGA_SYNC_FLAGS_VS_EDGE_SHIFT  4
+#define VGA_SYNC_FLAGS_VS_EDGE_WIDTH  1
+#define VGA_SYNC_FLAGS_VS_EDGE_W1C_OK 1
+#define VGA_SYNC_FLAGS_VS_EDGE_KEEP   0x00u
+#define VGA_SYNC_FLAGS_VS_EDGE_FIXED  0x00u
+#define VGA_SYNC_FLAGS_VS_EDGE_CLEAR  0x10u
+/* P00.4E.miss32 (W1C bit 3): H sync missed its capture window 32 times in a row */
+#define P00_4E_MISS32_REG            P00_4E_REG
+#define P00_4E_MISS32_MASK           0x08u
+#define P00_4E_MISS32_SHIFT          3
+#define P00_4E_MISS32_WIDTH          1
+#define P00_4E_MISS32_W1C_OK         1
+#define P00_4E_MISS32_KEEP           0x00u
+#define P00_4E_MISS32_FIXED          0x00u
+#define P00_4E_MISS32_CLEAR          0x08u
+#define VGA_SYNC_FLAGS_MISS32_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_MISS32_MASK   0x08u
+#define VGA_SYNC_FLAGS_MISS32_SHIFT  3
+#define VGA_SYNC_FLAGS_MISS32_WIDTH  1
+#define VGA_SYNC_FLAGS_MISS32_W1C_OK 1
+#define VGA_SYNC_FLAGS_MISS32_KEEP   0x00u
+#define VGA_SYNC_FLAGS_MISS32_FIXED  0x00u
+#define VGA_SYNC_FLAGS_MISS32_CLEAR  0x08u
+/* P00.4E.equalizer (W1C bit 2): the composite sync has equalizing pulses */
+#define P00_4E_EQUALIZER_REG            P00_4E_REG
+#define P00_4E_EQUALIZER_MASK           0x04u
+#define P00_4E_EQUALIZER_SHIFT          2
+#define P00_4E_EQUALIZER_WIDTH          1
+#define P00_4E_EQUALIZER_W1C_OK         1
+#define P00_4E_EQUALIZER_KEEP           0x00u
+#define P00_4E_EQUALIZER_FIXED          0x00u
+#define P00_4E_EQUALIZER_CLEAR          0x04u
+#define VGA_SYNC_FLAGS_EQUALIZER_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_EQUALIZER_MASK   0x04u
+#define VGA_SYNC_FLAGS_EQUALIZER_SHIFT  2
+#define VGA_SYNC_FLAGS_EQUALIZER_WIDTH  1
+#define VGA_SYNC_FLAGS_EQUALIZER_W1C_OK 1
+#define VGA_SYNC_FLAGS_EQUALIZER_KEEP   0x00u
+#define VGA_SYNC_FLAGS_EQUALIZER_FIXED  0x00u
+#define VGA_SYNC_FLAGS_EQUALIZER_CLEAR  0x04u
+/* P00.4E.hs_pol_seen (W1C bit 1): the raw H polarity has changed (composite sync) */
+#define P00_4E_HS_POL_SEEN_REG            P00_4E_REG
+#define P00_4E_HS_POL_SEEN_MASK           0x02u
+#define P00_4E_HS_POL_SEEN_SHIFT          1
+#define P00_4E_HS_POL_SEEN_WIDTH          1
+#define P00_4E_HS_POL_SEEN_W1C_OK         1
+#define P00_4E_HS_POL_SEEN_KEEP           0x00u
+#define P00_4E_HS_POL_SEEN_FIXED          0x00u
+#define P00_4E_HS_POL_SEEN_CLEAR          0x02u
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_MASK   0x02u
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_SHIFT  1
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_WIDTH  1
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_W1C_OK 1
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_KEEP   0x00u
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_FIXED  0x00u
+#define VGA_SYNC_FLAGS_HS_POL_SEEN_CLEAR  0x02u
+/* P00.4E.miss (W1C bit 0): H sync missed its capture window */
+#define P00_4E_MISS_REG            P00_4E_REG
+#define P00_4E_MISS_MASK           0x01u
+#define P00_4E_MISS_SHIFT          0
+#define P00_4E_MISS_WIDTH          1
+#define P00_4E_MISS_W1C_OK         1
+#define P00_4E_MISS_KEEP           0x00u
+#define P00_4E_MISS_FIXED          0x00u
+#define P00_4E_MISS_CLEAR          0x01u
+#define VGA_SYNC_FLAGS_MISS_REG    P00_4E_REG
+#define VGA_SYNC_FLAGS_MISS_MASK   0x01u
+#define VGA_SYNC_FLAGS_MISS_SHIFT  0
+#define VGA_SYNC_FLAGS_MISS_WIDTH  1
+#define VGA_SYNC_FLAGS_MISS_W1C_OK 1
+#define VGA_SYNC_FLAGS_MISS_KEEP   0x00u
+#define VGA_SYNC_FLAGS_MISS_FIXED  0x00u
+#define VGA_SYNC_FLAGS_MISS_CLEAR  0x01u
+
+/* ---- P00_4F (P00.4F) VGA_SYNC_STABLE: page 00 0x004F */
+#define P00_4F_REG                  0x004Fu
+#define P00_4F_NOKEEP_MASK          0xC2u
+#define P00_4F_NOWR_MASK            0xC0u
+#define P00_4F_W1C_MASK             0x00u
+#define P00_4F_FIXED                0x00u
+#define VGA_SYNC_STABLE_REG         0x004Fu
+#define VGA_SYNC_STABLE_NOKEEP_MASK 0xC2u
+#define VGA_SYNC_STABLE_NOWR_MASK   0xC0u
+#define VGA_SYNC_STABLE_W1C_MASK    0x00u
+#define VGA_SYNC_STABLE_FIXED       0x00u
+/* P00.4F.stable (RO bit 7): period, width and polarity of H sync held for 64 lines */
+#define P00_4F_STABLE_REG            P00_4F_REG
+#define P00_4F_STABLE_MASK           0x80u
+#define P00_4F_STABLE_SHIFT          7
+#define P00_4F_STABLE_WIDTH          1
+#define VGA_SYNC_STABLE_STABLE_REG   P00_4F_REG
+#define VGA_SYNC_STABLE_STABLE_MASK  0x80u
+#define VGA_SYNC_STABLE_STABLE_SHIFT 7
+#define VGA_SYNC_STABLE_STABLE_WIDTH 1
+/* P00.4F.high (RO bit 6): polarity of the stable H sync, 1 = positive */
+#define P00_4F_HIGH_REG            P00_4F_REG
+#define P00_4F_HIGH_MASK           0x40u
+#define P00_4F_HIGH_SHIFT          6
+#define P00_4F_HIGH_WIDTH          1
+#define VGA_SYNC_STABLE_HIGH_REG   P00_4F_REG
+#define VGA_SYNC_STABLE_HIGH_MASK  0x40u
+#define VGA_SYNC_STABLE_HIGH_SHIFT 6
+#define VGA_SYNC_STABLE_HIGH_WIDTH 1
+/* P00.4F.fb_width (RW bits 5:4): width of the PLL's own H pulse */
+#define P00_4F_FB_WIDTH_REG            P00_4F_REG
+#define P00_4F_FB_WIDTH_MASK           0x30u
+#define P00_4F_FB_WIDTH_SHIFT          4
+#define P00_4F_FB_WIDTH_WIDTH          2
+#define P00_4F_FB_WIDTH_WR_OK          1
+#define P00_4F_FB_WIDTH_KEEP           0x0Du
+#define P00_4F_FB_WIDTH_FIXED          0x00u
+#define VGA_SYNC_STABLE_FB_WIDTH_REG   P00_4F_REG
+#define VGA_SYNC_STABLE_FB_WIDTH_MASK  0x30u
+#define VGA_SYNC_STABLE_FB_WIDTH_SHIFT 4
+#define VGA_SYNC_STABLE_FB_WIDTH_WIDTH 2
+#define VGA_SYNC_STABLE_FB_WIDTH_WR_OK 1
+#define VGA_SYNC_STABLE_FB_WIDTH_KEEP  0x0Du
+#define VGA_SYNC_STABLE_FB_WIDTH_FIXED 0x00u
+/* P00.4F.wide (RW bit 3): tolerance of the period, 0 = 2 clocks, 1 = 4 clocks */
+#define P00_4F_WIDE_REG            P00_4F_REG
+#define P00_4F_WIDE_MASK           0x08u
+#define P00_4F_WIDE_SHIFT          3
+#define P00_4F_WIDE_WIDTH          1
+#define P00_4F_WIDE_WR_OK          1
+#define P00_4F_WIDE_KEEP           0x35u
+#define P00_4F_WIDE_FIXED          0x00u
+#define VGA_SYNC_STABLE_WIDE_REG   P00_4F_REG
+#define VGA_SYNC_STABLE_WIDE_MASK  0x08u
+#define VGA_SYNC_STABLE_WIDE_SHIFT 3
+#define VGA_SYNC_STABLE_WIDE_WIDTH 1
+#define VGA_SYNC_STABLE_WIDE_WR_OK 1
+#define VGA_SYNC_STABLE_WIDE_KEEP  0x35u
+#define VGA_SYNC_STABLE_WIDE_FIXED 0x00u
+/* P00.4F.pop (WO bit 1): latches the period, the high time and the polarity for reading */
+#define P00_4F_POP_REG            P00_4F_REG
+#define P00_4F_POP_MASK           0x02u
+#define P00_4F_POP_SHIFT          1
+#define P00_4F_POP_WIDTH          1
+#define P00_4F_POP_WR_OK          1
+#define P00_4F_POP_KEEP           0x3Du
+#define P00_4F_POP_FIXED          0x00u
+#define VGA_SYNC_STABLE_POP_REG   P00_4F_REG
+#define VGA_SYNC_STABLE_POP_MASK  0x02u
+#define VGA_SYNC_STABLE_POP_SHIFT 1
+#define VGA_SYNC_STABLE_POP_WIDTH 1
+#define VGA_SYNC_STABLE_POP_WR_OK 1
+#define VGA_SYNC_STABLE_POP_KEEP  0x3Du
+#define VGA_SYNC_STABLE_POP_FIXED 0x00u
+/* P00.4F.run (RW bit 0): the stable measure runs; 0 clears it and its flags */
+#define P00_4F_RUN_REG            P00_4F_REG
+#define P00_4F_RUN_MASK           0x01u
+#define P00_4F_RUN_SHIFT          0
+#define P00_4F_RUN_WIDTH          1
+#define P00_4F_RUN_WR_OK          1
+#define P00_4F_RUN_KEEP           0x3Cu
+#define P00_4F_RUN_FIXED          0x00u
+#define VGA_SYNC_STABLE_RUN_REG   P00_4F_REG
+#define VGA_SYNC_STABLE_RUN_MASK  0x01u
+#define VGA_SYNC_STABLE_RUN_SHIFT 0
+#define VGA_SYNC_STABLE_RUN_WIDTH 1
+#define VGA_SYNC_STABLE_RUN_WR_OK 1
+#define VGA_SYNC_STABLE_RUN_KEEP  0x3Cu
+#define VGA_SYNC_STABLE_RUN_FIXED 0x00u
+
+/* ---- P00_50 (P00.50) VGA_SYNC_PERIOD_H: page 00 0x0050 */
+#define P00_50_REG                    0x0050u
+#define P00_50_NOKEEP_MASK            0x47u
+#define P00_50_NOWR_MASK              0x47u
+#define P00_50_W1C_MASK               0x00u
+#define P00_50_FIXED                  0x00u
+#define VGA_SYNC_PERIOD_H_REG         0x0050u
+#define VGA_SYNC_PERIOD_H_NOKEEP_MASK 0x47u
+#define VGA_SYNC_PERIOD_H_NOWR_MASK   0x47u
+#define VGA_SYNC_PERIOD_H_W1C_MASK    0x00u
+#define VGA_SYNC_PERIOD_H_FIXED       0x00u
+/* P00.50.inverted (RO bit 6): the type detection inverted the sync by itself */
+#define P00_50_INVERTED_REG              P00_50_REG
+#define P00_50_INVERTED_MASK             0x40u
+#define P00_50_INVERTED_SHIFT            6
+#define P00_50_INVERTED_WIDTH            1
+#define VGA_SYNC_PERIOD_H_INVERTED_REG   P00_50_REG
+#define VGA_SYNC_PERIOD_H_INVERTED_MASK  0x40u
+#define VGA_SYNC_PERIOD_H_INVERTED_SHIFT 6
+#define VGA_SYNC_PERIOD_H_INVERTED_WIDTH 1
+/* P00.50.bypass (RW bit 5): H sync past the PLL to the capture */
+#define P00_50_BYPASS_REG              P00_50_REG
+#define P00_50_BYPASS_MASK             0x20u
+#define P00_50_BYPASS_SHIFT            5
+#define P00_50_BYPASS_WIDTH            1
+#define P00_50_BYPASS_WR_OK            1
+#define P00_50_BYPASS_KEEP             0x98u
+#define P00_50_BYPASS_FIXED            0x00u
+#define VGA_SYNC_PERIOD_H_BYPASS_REG   P00_50_REG
+#define VGA_SYNC_PERIOD_H_BYPASS_MASK  0x20u
+#define VGA_SYNC_PERIOD_H_BYPASS_SHIFT 5
+#define VGA_SYNC_PERIOD_H_BYPASS_WIDTH 1
+#define VGA_SYNC_PERIOD_H_BYPASS_WR_OK 1
+#define VGA_SYNC_PERIOD_H_BYPASS_KEEP  0x98u
+#define VGA_SYNC_PERIOD_H_BYPASS_FIXED 0x00u
+/* P00.50.vs_test (RW bit 3): V sync source in the test mode */
+#define P00_50_VS_TEST_REG              P00_50_REG
+#define P00_50_VS_TEST_MASK             0x08u
+#define P00_50_VS_TEST_SHIFT            3
+#define P00_50_VS_TEST_WIDTH            1
+#define P00_50_VS_TEST_WR_OK            1
+#define P00_50_VS_TEST_KEEP             0xB0u
+#define P00_50_VS_TEST_FIXED            0x00u
+#define VGA_SYNC_PERIOD_H_VS_TEST_REG   P00_50_REG
+#define VGA_SYNC_PERIOD_H_VS_TEST_MASK  0x08u
+#define VGA_SYNC_PERIOD_H_VS_TEST_SHIFT 3
+#define VGA_SYNC_PERIOD_H_VS_TEST_WIDTH 1
+#define VGA_SYNC_PERIOD_H_VS_TEST_WR_OK 1
+#define VGA_SYNC_PERIOD_H_VS_TEST_KEEP  0xB0u
+#define VGA_SYNC_PERIOD_H_VS_TEST_FIXED 0x00u
+/* P00.50.period (RO bits 2:0): H period, bits 10:8, in clocks of the sync processor */
+#define P00_50_PERIOD_REG              P00_50_REG
+#define P00_50_PERIOD_MASK             0x07u
+#define P00_50_PERIOD_SHIFT            0
+#define P00_50_PERIOD_WIDTH            3
+#define VGA_SYNC_PERIOD_H_PERIOD_REG   P00_50_REG
+#define VGA_SYNC_PERIOD_H_PERIOD_MASK  0x07u
+#define VGA_SYNC_PERIOD_H_PERIOD_SHIFT 0
+#define VGA_SYNC_PERIOD_H_PERIOD_WIDTH 3
+
+/* ---- P00_51 (P00.51) VGA_SYNC_PERIOD_L: page 00 0x0051 */
+#define P00_51_REG                    0x0051u
+#define P00_51_NOKEEP_MASK            0xFFu
+#define P00_51_NOWR_MASK              0xFFu
+#define P00_51_W1C_MASK               0x00u
+#define P00_51_FIXED                  0x00u
+#define VGA_SYNC_PERIOD_L_REG         0x0051u
+#define VGA_SYNC_PERIOD_L_NOKEEP_MASK 0xFFu
+#define VGA_SYNC_PERIOD_L_NOWR_MASK   0xFFu
+#define VGA_SYNC_PERIOD_L_W1C_MASK    0x00u
+#define VGA_SYNC_PERIOD_L_FIXED       0x00u
+/* P00.51.period (RO bits 7:0): H period, bits 7:0 */
+#define P00_51_PERIOD_REG              P00_51_REG
+#define P00_51_PERIOD_MASK             0xFFu
+#define P00_51_PERIOD_SHIFT            0
+#define P00_51_PERIOD_WIDTH            8
+#define VGA_SYNC_PERIOD_L_PERIOD_REG   P00_51_REG
+#define VGA_SYNC_PERIOD_L_PERIOD_MASK  0xFFu
+#define VGA_SYNC_PERIOD_L_PERIOD_SHIFT 0
+#define VGA_SYNC_PERIOD_L_PERIOD_WIDTH 8
+
+/* ---- P00_52 (P00.52) VGA_SYNC_PERIOD_X: page 00 0x0052 */
+#define P00_52_REG                    0x0052u
+#define P00_52_NOKEEP_MASK            0x0Fu
+#define P00_52_NOWR_MASK              0x0Fu
+#define P00_52_W1C_MASK               0x00u
+#define P00_52_FIXED                  0x00u
+#define VGA_SYNC_PERIOD_X_REG         0x0052u
+#define VGA_SYNC_PERIOD_X_NOKEEP_MASK 0x0Fu
+#define VGA_SYNC_PERIOD_X_NOWR_MASK   0x0Fu
+#define VGA_SYNC_PERIOD_X_W1C_MASK    0x00u
+#define VGA_SYNC_PERIOD_X_FIXED       0x00u
+/* P00.52.high (RO bits 3:2): high time of H sync, bits 12:11 */
+#define P00_52_HIGH_REG              P00_52_REG
+#define P00_52_HIGH_MASK             0x0Cu
+#define P00_52_HIGH_SHIFT            2
+#define P00_52_HIGH_WIDTH            2
+#define VGA_SYNC_PERIOD_X_HIGH_REG   P00_52_REG
+#define VGA_SYNC_PERIOD_X_HIGH_MASK  0x0Cu
+#define VGA_SYNC_PERIOD_X_HIGH_SHIFT 2
+#define VGA_SYNC_PERIOD_X_HIGH_WIDTH 2
+/* P00.52.period (RO bits 1:0): H period, bits 12:11 */
+#define P00_52_PERIOD_REG              P00_52_REG
+#define P00_52_PERIOD_MASK             0x03u
+#define P00_52_PERIOD_SHIFT            0
+#define P00_52_PERIOD_WIDTH            2
+#define VGA_SYNC_PERIOD_X_PERIOD_REG   P00_52_REG
+#define VGA_SYNC_PERIOD_X_PERIOD_MASK  0x03u
+#define VGA_SYNC_PERIOD_X_PERIOD_SHIFT 0
+#define VGA_SYNC_PERIOD_X_PERIOD_WIDTH 2
+
+/* ---- P00_5B (P00.5B) VGA_SYNC_SEEN: page 00 0x005B */
+#define P00_5B_REG                0x005Bu
+#define P00_5B_NOKEEP_MASK        0xE0u
+#define P00_5B_NOWR_MASK          0x00u
+#define P00_5B_W1C_MASK           0xE0u
+#define P00_5B_FIXED              0x00u
+#define P00_5B_ACKRB_OK           1
+#define VGA_SYNC_SEEN_REG         0x005Bu
+#define VGA_SYNC_SEEN_NOKEEP_MASK 0xE0u
+#define VGA_SYNC_SEEN_NOWR_MASK   0x00u
+#define VGA_SYNC_SEEN_W1C_MASK    0xE0u
+#define VGA_SYNC_SEEN_FIXED       0x00u
+#define VGA_SYNC_SEEN_ACKRB_OK    1
+/* P00.5B.hs (W1C bit 7): edges on the H pin */
+#define P00_5B_HS_REG           P00_5B_REG
+#define P00_5B_HS_MASK          0x80u
+#define P00_5B_HS_SHIFT         7
+#define P00_5B_HS_WIDTH         1
+#define P00_5B_HS_W1C_OK        1
+#define P00_5B_HS_KEEP          0x1Fu
+#define P00_5B_HS_FIXED         0x00u
+#define P00_5B_HS_CLEAR         0x80u
+#define VGA_SYNC_SEEN_HS_REG    P00_5B_REG
+#define VGA_SYNC_SEEN_HS_MASK   0x80u
+#define VGA_SYNC_SEEN_HS_SHIFT  7
+#define VGA_SYNC_SEEN_HS_WIDTH  1
+#define VGA_SYNC_SEEN_HS_W1C_OK 1
+#define VGA_SYNC_SEEN_HS_KEEP   0x1Fu
+#define VGA_SYNC_SEEN_HS_FIXED  0x00u
+#define VGA_SYNC_SEEN_HS_CLEAR  0x80u
+/* P00.5B.green (W1C bit 6): edges out of the sync-on-green comparator */
+#define P00_5B_GREEN_REG           P00_5B_REG
+#define P00_5B_GREEN_MASK          0x40u
+#define P00_5B_GREEN_SHIFT         6
+#define P00_5B_GREEN_WIDTH         1
+#define P00_5B_GREEN_W1C_OK        1
+#define P00_5B_GREEN_KEEP          0x1Fu
+#define P00_5B_GREEN_FIXED         0x00u
+#define P00_5B_GREEN_CLEAR         0x40u
+#define VGA_SYNC_SEEN_GREEN_REG    P00_5B_REG
+#define VGA_SYNC_SEEN_GREEN_MASK   0x40u
+#define VGA_SYNC_SEEN_GREEN_SHIFT  6
+#define VGA_SYNC_SEEN_GREEN_WIDTH  1
+#define VGA_SYNC_SEEN_GREEN_W1C_OK 1
+#define VGA_SYNC_SEEN_GREEN_KEEP   0x1Fu
+#define VGA_SYNC_SEEN_GREEN_FIXED  0x00u
+#define VGA_SYNC_SEEN_GREEN_CLEAR  0x40u
+/* P00.5B.vs (W1C bit 5): edges on the V pin */
+#define P00_5B_VS_REG           P00_5B_REG
+#define P00_5B_VS_MASK          0x20u
+#define P00_5B_VS_SHIFT         5
+#define P00_5B_VS_WIDTH         1
+#define P00_5B_VS_W1C_OK        1
+#define P00_5B_VS_KEEP          0x1Fu
+#define P00_5B_VS_FIXED         0x00u
+#define P00_5B_VS_CLEAR         0x20u
+#define VGA_SYNC_SEEN_VS_REG    P00_5B_REG
+#define VGA_SYNC_SEEN_VS_MASK   0x20u
+#define VGA_SYNC_SEEN_VS_SHIFT  5
+#define VGA_SYNC_SEEN_VS_WIDTH  1
+#define VGA_SYNC_SEEN_VS_W1C_OK 1
+#define VGA_SYNC_SEEN_VS_KEEP   0x1Fu
+#define VGA_SYNC_SEEN_VS_FIXED  0x00u
+#define VGA_SYNC_SEEN_VS_CLEAR  0x20u
+/* P00.5B.coast_src (RW bit 4): reference of the coast window */
+#define P00_5B_COAST_SRC_REG          P00_5B_REG
+#define P00_5B_COAST_SRC_MASK         0x10u
+#define P00_5B_COAST_SRC_SHIFT        4
+#define P00_5B_COAST_SRC_WIDTH        1
+#define P00_5B_COAST_SRC_WR_OK        1
+#define P00_5B_COAST_SRC_KEEP         0x0Fu
+#define P00_5B_COAST_SRC_FIXED        0x00u
+#define VGA_SYNC_SEEN_COAST_SRC_REG   P00_5B_REG
+#define VGA_SYNC_SEEN_COAST_SRC_MASK  0x10u
+#define VGA_SYNC_SEEN_COAST_SRC_SHIFT 4
+#define VGA_SYNC_SEEN_COAST_SRC_WIDTH 1
+#define VGA_SYNC_SEEN_COAST_SRC_WR_OK 1
+#define VGA_SYNC_SEEN_COAST_SRC_KEEP  0x0Fu
+#define VGA_SYNC_SEEN_COAST_SRC_FIXED 0x00u
+/* P00.5B.drop_unlock (RW bit 3): drops the separator's H pulses in V sync after a miss */
+#define P00_5B_DROP_UNLOCK_REG          P00_5B_REG
+#define P00_5B_DROP_UNLOCK_MASK         0x08u
+#define P00_5B_DROP_UNLOCK_SHIFT        3
+#define P00_5B_DROP_UNLOCK_WIDTH        1
+#define P00_5B_DROP_UNLOCK_WR_OK        1
+#define P00_5B_DROP_UNLOCK_KEEP         0x17u
+#define P00_5B_DROP_UNLOCK_FIXED        0x00u
+#define VGA_SYNC_SEEN_DROP_UNLOCK_REG   P00_5B_REG
+#define VGA_SYNC_SEEN_DROP_UNLOCK_MASK  0x08u
+#define VGA_SYNC_SEEN_DROP_UNLOCK_SHIFT 3
+#define VGA_SYNC_SEEN_DROP_UNLOCK_WIDTH 1
+#define VGA_SYNC_SEEN_DROP_UNLOCK_WR_OK 1
+#define VGA_SYNC_SEEN_DROP_UNLOCK_KEEP  0x17u
+#define VGA_SYNC_SEEN_DROP_UNLOCK_FIXED 0x00u
+/* P00.5B.drop_coast (RW bit 2): drops the separator's H pulses in the coast window */
+#define P00_5B_DROP_COAST_REG          P00_5B_REG
+#define P00_5B_DROP_COAST_MASK         0x04u
+#define P00_5B_DROP_COAST_SHIFT        2
+#define P00_5B_DROP_COAST_WIDTH        1
+#define P00_5B_DROP_COAST_WR_OK        1
+#define P00_5B_DROP_COAST_KEEP         0x1Bu
+#define P00_5B_DROP_COAST_FIXED        0x00u
+#define VGA_SYNC_SEEN_DROP_COAST_REG   P00_5B_REG
+#define VGA_SYNC_SEEN_DROP_COAST_MASK  0x04u
+#define VGA_SYNC_SEEN_DROP_COAST_SHIFT 2
+#define VGA_SYNC_SEEN_DROP_COAST_WIDTH 1
+#define VGA_SYNC_SEEN_DROP_COAST_WR_OK 1
+#define VGA_SYNC_SEEN_DROP_COAST_KEEP  0x1Bu
+#define VGA_SYNC_SEEN_DROP_COAST_FIXED 0x00u
+/* P00.5B.vs_level_sel (RW bits 1:0): which count tells V from H */
+#define P00_5B_VS_LEVEL_SEL_REG              P00_5B_REG
+#define P00_5B_VS_LEVEL_SEL_MASK             0x03u
+#define P00_5B_VS_LEVEL_SEL_SHIFT            0
+#define P00_5B_VS_LEVEL_SEL_WIDTH            2
+#define P00_5B_VS_LEVEL_SEL_WR_OK            1
+#define P00_5B_VS_LEVEL_SEL_KEEP             0x1Cu
+#define P00_5B_VS_LEVEL_SEL_FIXED            0x00u
+#define P00_5B_VS_LEVEL_SEL_SET_LEVEL        0x03u
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_REG       P00_5B_REG
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_MASK      0x03u
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_SHIFT     0
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_WIDTH     2
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_WR_OK     1
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_KEEP      0x1Cu
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_FIXED     0x00u
+#define VGA_SYNC_SEEN_VS_LEVEL_SEL_SET_LEVEL 0x03u
+
+/* ---- P00_5C (P00.5C) VGA_SYNC_PORT_ADDR: page 00 0x005C */
+#define P00_5C_REG                     0x005Cu
+#define P00_5C_NOKEEP_MASK             0x00u
+#define P00_5C_NOWR_MASK               0x00u
+#define P00_5C_W1C_MASK                0x00u
+#define P00_5C_FIXED                   0x00u
+#define VGA_SYNC_PORT_ADDR_REG         0x005Cu
+#define VGA_SYNC_PORT_ADDR_NOKEEP_MASK 0x00u
+#define VGA_SYNC_PORT_ADDR_NOWR_MASK   0x00u
+#define VGA_SYNC_PORT_ADDR_W1C_MASK    0x00u
+#define VGA_SYNC_PORT_ADDR_FIXED       0x00u
+/* P00.5C.addr (RW bits 4:0): index of the sync processor's port */
+#define P00_5C_ADDR_REG               P00_5C_REG
+#define P00_5C_ADDR_MASK              0x1Fu
+#define P00_5C_ADDR_SHIFT             0
+#define P00_5C_ADDR_WIDTH             5
+#define P00_5C_ADDR_WR_OK             1
+#define P00_5C_ADDR_KEEP              0xE0u
+#define P00_5C_ADDR_FIXED             0x00u
+#define VGA_SYNC_PORT_ADDR_ADDR_REG   P00_5C_REG
+#define VGA_SYNC_PORT_ADDR_ADDR_MASK  0x1Fu
+#define VGA_SYNC_PORT_ADDR_ADDR_SHIFT 0
+#define VGA_SYNC_PORT_ADDR_ADDR_WIDTH 5
+#define VGA_SYNC_PORT_ADDR_ADDR_WR_OK 1
+#define VGA_SYNC_PORT_ADDR_ADDR_KEEP  0xE0u
+#define VGA_SYNC_PORT_ADDR_ADDR_FIXED 0x00u
+
+/* ---- P00_5D_I00 (P00.5D[00]) VGA_CLAMP_G_START: page 00 0x005D index 0x00 */
+#define P00_5D_I00_PORT_ADDR          0x005Du
+#define P00_5D_I00_INDEX              0x00u
+#define P00_5D_I00_NOKEEP_MASK        0x00u
+#define P00_5D_I00_NOWR_MASK          0x00u
+#define P00_5D_I00_W1C_MASK           0x00u
+#define P00_5D_I00_FIXED              0x00u
+#define VGA_CLAMP_G_START_PORT_ADDR   0x005Du
+#define VGA_CLAMP_G_START_INDEX       0x00u
+#define VGA_CLAMP_G_START_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_G_START_NOWR_MASK   0x00u
+#define VGA_CLAMP_G_START_W1C_MASK    0x00u
+#define VGA_CLAMP_G_START_FIXED       0x00u
+/* P00.5D[00].start (RW bits 7:0): start of the green clamp pulse after the H edge, bits 7:0 */
+#define P00_5D_I00_START_PORT_ADDR        P00_5D_I00_PORT_ADDR
+#define P00_5D_I00_START_INDEX            P00_5D_I00_INDEX
+#define P00_5D_I00_START_MASK             0xFFu
+#define P00_5D_I00_START_SHIFT            0
+#define P00_5D_I00_START_WIDTH            8
+#define P00_5D_I00_START_WR_OK            1
+#define P00_5D_I00_START_KEEP             0x00u
+#define P00_5D_I00_START_FIXED            0x00u
+#define VGA_CLAMP_G_START_START_PORT_ADDR P00_5D_I00_PORT_ADDR
+#define VGA_CLAMP_G_START_START_INDEX     P00_5D_I00_INDEX
+#define VGA_CLAMP_G_START_START_MASK      0xFFu
+#define VGA_CLAMP_G_START_START_SHIFT     0
+#define VGA_CLAMP_G_START_START_WIDTH     8
+#define VGA_CLAMP_G_START_START_WR_OK     1
+#define VGA_CLAMP_G_START_START_KEEP      0x00u
+#define VGA_CLAMP_G_START_START_FIXED     0x00u
+
+/* ---- P00_5D_I01 (P00.5D[01]) VGA_CLAMP_G_END: page 00 0x005D index 0x01 */
+#define P00_5D_I01_PORT_ADDR        0x005Du
+#define P00_5D_I01_INDEX            0x01u
+#define P00_5D_I01_NOKEEP_MASK      0x00u
+#define P00_5D_I01_NOWR_MASK        0x00u
+#define P00_5D_I01_W1C_MASK         0x00u
+#define P00_5D_I01_FIXED            0x00u
+#define VGA_CLAMP_G_END_PORT_ADDR   0x005Du
+#define VGA_CLAMP_G_END_INDEX       0x01u
+#define VGA_CLAMP_G_END_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_G_END_NOWR_MASK   0x00u
+#define VGA_CLAMP_G_END_W1C_MASK    0x00u
+#define VGA_CLAMP_G_END_FIXED       0x00u
+/* P00.5D[01].end (RW bits 7:0): end of the green clamp pulse, bits 7:0 */
+#define P00_5D_I01_END_PORT_ADDR      P00_5D_I01_PORT_ADDR
+#define P00_5D_I01_END_INDEX          P00_5D_I01_INDEX
+#define P00_5D_I01_END_MASK           0xFFu
+#define P00_5D_I01_END_SHIFT          0
+#define P00_5D_I01_END_WIDTH          8
+#define P00_5D_I01_END_WR_OK          1
+#define P00_5D_I01_END_KEEP           0x00u
+#define P00_5D_I01_END_FIXED          0x00u
+#define VGA_CLAMP_G_END_END_PORT_ADDR P00_5D_I01_PORT_ADDR
+#define VGA_CLAMP_G_END_END_INDEX     P00_5D_I01_INDEX
+#define VGA_CLAMP_G_END_END_MASK      0xFFu
+#define VGA_CLAMP_G_END_END_SHIFT     0
+#define VGA_CLAMP_G_END_END_WIDTH     8
+#define VGA_CLAMP_G_END_END_WR_OK     1
+#define VGA_CLAMP_G_END_END_KEEP      0x00u
+#define VGA_CLAMP_G_END_END_FIXED     0x00u
+
+/* ---- P00_5D_I02 (P00.5D[02]) VGA_CLAMP_BR_START: page 00 0x005D index 0x02 */
+#define P00_5D_I02_PORT_ADDR           0x005Du
+#define P00_5D_I02_INDEX               0x02u
+#define P00_5D_I02_NOKEEP_MASK         0x00u
+#define P00_5D_I02_NOWR_MASK           0x00u
+#define P00_5D_I02_W1C_MASK            0x00u
+#define P00_5D_I02_FIXED               0x00u
+#define VGA_CLAMP_BR_START_PORT_ADDR   0x005Du
+#define VGA_CLAMP_BR_START_INDEX       0x02u
+#define VGA_CLAMP_BR_START_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_BR_START_NOWR_MASK   0x00u
+#define VGA_CLAMP_BR_START_W1C_MASK    0x00u
+#define VGA_CLAMP_BR_START_FIXED       0x00u
+/* P00.5D[02].start (RW bits 7:0): start of the blue and red clamp pulse, bits 7:0 */
+#define P00_5D_I02_START_PORT_ADDR         P00_5D_I02_PORT_ADDR
+#define P00_5D_I02_START_INDEX             P00_5D_I02_INDEX
+#define P00_5D_I02_START_MASK              0xFFu
+#define P00_5D_I02_START_SHIFT             0
+#define P00_5D_I02_START_WIDTH             8
+#define P00_5D_I02_START_WR_OK             1
+#define P00_5D_I02_START_KEEP              0x00u
+#define P00_5D_I02_START_FIXED             0x00u
+#define VGA_CLAMP_BR_START_START_PORT_ADDR P00_5D_I02_PORT_ADDR
+#define VGA_CLAMP_BR_START_START_INDEX     P00_5D_I02_INDEX
+#define VGA_CLAMP_BR_START_START_MASK      0xFFu
+#define VGA_CLAMP_BR_START_START_SHIFT     0
+#define VGA_CLAMP_BR_START_START_WIDTH     8
+#define VGA_CLAMP_BR_START_START_WR_OK     1
+#define VGA_CLAMP_BR_START_START_KEEP      0x00u
+#define VGA_CLAMP_BR_START_START_FIXED     0x00u
+
+/* ---- P00_5D_I03 (P00.5D[03]) VGA_CLAMP_BR_END: page 00 0x005D index 0x03 */
+#define P00_5D_I03_PORT_ADDR         0x005Du
+#define P00_5D_I03_INDEX             0x03u
+#define P00_5D_I03_NOKEEP_MASK       0x00u
+#define P00_5D_I03_NOWR_MASK         0x00u
+#define P00_5D_I03_W1C_MASK          0x00u
+#define P00_5D_I03_FIXED             0x00u
+#define VGA_CLAMP_BR_END_PORT_ADDR   0x005Du
+#define VGA_CLAMP_BR_END_INDEX       0x03u
+#define VGA_CLAMP_BR_END_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_BR_END_NOWR_MASK   0x00u
+#define VGA_CLAMP_BR_END_W1C_MASK    0x00u
+#define VGA_CLAMP_BR_END_FIXED       0x00u
+/* P00.5D[03].end (RW bits 7:0): end of the blue and red clamp pulse, bits 7:0 */
+#define P00_5D_I03_END_PORT_ADDR       P00_5D_I03_PORT_ADDR
+#define P00_5D_I03_END_INDEX           P00_5D_I03_INDEX
+#define P00_5D_I03_END_MASK            0xFFu
+#define P00_5D_I03_END_SHIFT           0
+#define P00_5D_I03_END_WIDTH           8
+#define P00_5D_I03_END_WR_OK           1
+#define P00_5D_I03_END_KEEP            0x00u
+#define P00_5D_I03_END_FIXED           0x00u
+#define VGA_CLAMP_BR_END_END_PORT_ADDR P00_5D_I03_PORT_ADDR
+#define VGA_CLAMP_BR_END_END_INDEX     P00_5D_I03_INDEX
+#define VGA_CLAMP_BR_END_END_MASK      0xFFu
+#define VGA_CLAMP_BR_END_END_SHIFT     0
+#define VGA_CLAMP_BR_END_END_WIDTH     8
+#define VGA_CLAMP_BR_END_END_WR_OK     1
+#define VGA_CLAMP_BR_END_END_KEEP      0x00u
+#define VGA_CLAMP_BR_END_END_FIXED     0x00u
+
+/* ---- P00_5D_I04 (P00.5D[04]) VGA_CLAMP_EDGE: page 00 0x005D index 0x04 */
+#define P00_5D_I04_PORT_ADDR       0x005Du
+#define P00_5D_I04_INDEX           0x04u
+#define P00_5D_I04_NOKEEP_MASK     0x00u
+#define P00_5D_I04_NOWR_MASK       0x00u
+#define P00_5D_I04_W1C_MASK        0x00u
+#define P00_5D_I04_FIXED           0x00u
+#define VGA_CLAMP_EDGE_PORT_ADDR   0x005Du
+#define VGA_CLAMP_EDGE_INDEX       0x04u
+#define VGA_CLAMP_EDGE_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_EDGE_NOWR_MASK   0x00u
+#define VGA_CLAMP_EDGE_W1C_MASK    0x00u
+#define VGA_CLAMP_EDGE_FIXED       0x00u
+/*
+ * P00.5D[04].g_lead (RW bit 7): the green pulse counts from the leading edge of H sync, not the
+ * trailing one
+ */
+#define P00_5D_I04_G_LEAD_PORT_ADDR     P00_5D_I04_PORT_ADDR
+#define P00_5D_I04_G_LEAD_INDEX         P00_5D_I04_INDEX
+#define P00_5D_I04_G_LEAD_MASK          0x80u
+#define P00_5D_I04_G_LEAD_SHIFT         7
+#define P00_5D_I04_G_LEAD_WIDTH         1
+#define P00_5D_I04_G_LEAD_WR_OK         1
+#define P00_5D_I04_G_LEAD_KEEP          0x7Fu
+#define P00_5D_I04_G_LEAD_FIXED         0x00u
+#define VGA_CLAMP_EDGE_G_LEAD_PORT_ADDR P00_5D_I04_PORT_ADDR
+#define VGA_CLAMP_EDGE_G_LEAD_INDEX     P00_5D_I04_INDEX
+#define VGA_CLAMP_EDGE_G_LEAD_MASK      0x80u
+#define VGA_CLAMP_EDGE_G_LEAD_SHIFT     7
+#define VGA_CLAMP_EDGE_G_LEAD_WIDTH     1
+#define VGA_CLAMP_EDGE_G_LEAD_WR_OK     1
+#define VGA_CLAMP_EDGE_G_LEAD_KEEP      0x7Fu
+#define VGA_CLAMP_EDGE_G_LEAD_FIXED     0x00u
+/* P00.5D[04].br_lead (RW bit 6): the same for blue and red */
+#define P00_5D_I04_BR_LEAD_PORT_ADDR     P00_5D_I04_PORT_ADDR
+#define P00_5D_I04_BR_LEAD_INDEX         P00_5D_I04_INDEX
+#define P00_5D_I04_BR_LEAD_MASK          0x40u
+#define P00_5D_I04_BR_LEAD_SHIFT         6
+#define P00_5D_I04_BR_LEAD_WIDTH         1
+#define P00_5D_I04_BR_LEAD_WR_OK         1
+#define P00_5D_I04_BR_LEAD_KEEP          0xBFu
+#define P00_5D_I04_BR_LEAD_FIXED         0x00u
+#define VGA_CLAMP_EDGE_BR_LEAD_PORT_ADDR P00_5D_I04_PORT_ADDR
+#define VGA_CLAMP_EDGE_BR_LEAD_INDEX     P00_5D_I04_INDEX
+#define VGA_CLAMP_EDGE_BR_LEAD_MASK      0x40u
+#define VGA_CLAMP_EDGE_BR_LEAD_SHIFT     6
+#define VGA_CLAMP_EDGE_BR_LEAD_WIDTH     1
+#define VGA_CLAMP_EDGE_BR_LEAD_WR_OK     1
+#define VGA_CLAMP_EDGE_BR_LEAD_KEEP      0xBFu
+#define VGA_CLAMP_EDGE_BR_LEAD_FIXED     0x00u
+/* P00.5D[04].mask_front (RW bits 5:0): lines without a clamp before V sync */
+#define P00_5D_I04_MASK_FRONT_PORT_ADDR     P00_5D_I04_PORT_ADDR
+#define P00_5D_I04_MASK_FRONT_INDEX         P00_5D_I04_INDEX
+#define P00_5D_I04_MASK_FRONT_MASK          0x3Fu
+#define P00_5D_I04_MASK_FRONT_SHIFT         0
+#define P00_5D_I04_MASK_FRONT_WIDTH         6
+#define P00_5D_I04_MASK_FRONT_WR_OK         1
+#define P00_5D_I04_MASK_FRONT_KEEP          0xC0u
+#define P00_5D_I04_MASK_FRONT_FIXED         0x00u
+#define VGA_CLAMP_EDGE_MASK_FRONT_PORT_ADDR P00_5D_I04_PORT_ADDR
+#define VGA_CLAMP_EDGE_MASK_FRONT_INDEX     P00_5D_I04_INDEX
+#define VGA_CLAMP_EDGE_MASK_FRONT_MASK      0x3Fu
+#define VGA_CLAMP_EDGE_MASK_FRONT_SHIFT     0
+#define VGA_CLAMP_EDGE_MASK_FRONT_WIDTH     6
+#define VGA_CLAMP_EDGE_MASK_FRONT_WR_OK     1
+#define VGA_CLAMP_EDGE_MASK_FRONT_KEEP      0xC0u
+#define VGA_CLAMP_EDGE_MASK_FRONT_FIXED     0x00u
+
+/* ---- P00_5D_I05 (P00.5D[05]) VGA_CLAMP_MASK: page 00 0x005D index 0x05 */
+#define P00_5D_I05_PORT_ADDR       0x005Du
+#define P00_5D_I05_INDEX           0x05u
+#define P00_5D_I05_NOKEEP_MASK     0x00u
+#define P00_5D_I05_NOWR_MASK       0x00u
+#define P00_5D_I05_W1C_MASK        0x00u
+#define P00_5D_I05_FIXED           0x00u
+#define VGA_CLAMP_MASK_PORT_ADDR   0x005Du
+#define VGA_CLAMP_MASK_INDEX       0x05u
+#define VGA_CLAMP_MASK_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_MASK_NOWR_MASK   0x00u
+#define VGA_CLAMP_MASK_W1C_MASK    0x00u
+#define VGA_CLAMP_MASK_FIXED       0x00u
+/* P00.5D[05].mask (RW bit 7): no clamp in the lines around V sync */
+#define P00_5D_I05_MASK_PORT_ADDR     P00_5D_I05_PORT_ADDR
+#define P00_5D_I05_MASK_INDEX         P00_5D_I05_INDEX
+#define P00_5D_I05_MASK_MASK          0x80u
+#define P00_5D_I05_MASK_SHIFT         7
+#define P00_5D_I05_MASK_WIDTH         1
+#define P00_5D_I05_MASK_WR_OK         1
+#define P00_5D_I05_MASK_KEEP          0x7Fu
+#define P00_5D_I05_MASK_FIXED         0x00u
+#define VGA_CLAMP_MASK_MASK_PORT_ADDR P00_5D_I05_PORT_ADDR
+#define VGA_CLAMP_MASK_MASK_INDEX     P00_5D_I05_INDEX
+#define VGA_CLAMP_MASK_MASK_MASK      0x80u
+#define VGA_CLAMP_MASK_MASK_SHIFT     7
+#define VGA_CLAMP_MASK_MASK_WIDTH     1
+#define VGA_CLAMP_MASK_MASK_WR_OK     1
+#define VGA_CLAMP_MASK_MASK_KEEP      0x7Fu
+#define VGA_CLAMP_MASK_MASK_FIXED     0x00u
+/* P00.5D[05].mask_vs (RW bit 6): the mask is V sync itself */
+#define P00_5D_I05_MASK_VS_PORT_ADDR     P00_5D_I05_PORT_ADDR
+#define P00_5D_I05_MASK_VS_INDEX         P00_5D_I05_INDEX
+#define P00_5D_I05_MASK_VS_MASK          0x40u
+#define P00_5D_I05_MASK_VS_SHIFT         6
+#define P00_5D_I05_MASK_VS_WIDTH         1
+#define P00_5D_I05_MASK_VS_WR_OK         1
+#define P00_5D_I05_MASK_VS_KEEP          0xBFu
+#define P00_5D_I05_MASK_VS_FIXED         0x00u
+#define VGA_CLAMP_MASK_MASK_VS_PORT_ADDR P00_5D_I05_PORT_ADDR
+#define VGA_CLAMP_MASK_MASK_VS_INDEX     P00_5D_I05_INDEX
+#define VGA_CLAMP_MASK_MASK_VS_MASK      0x40u
+#define VGA_CLAMP_MASK_MASK_VS_SHIFT     6
+#define VGA_CLAMP_MASK_MASK_VS_WIDTH     1
+#define VGA_CLAMP_MASK_MASK_VS_WR_OK     1
+#define VGA_CLAMP_MASK_MASK_VS_KEEP      0xBFu
+#define VGA_CLAMP_MASK_MASK_VS_FIXED     0x00u
+/* P00.5D[05].mask_back (RW bits 5:0): lines without a clamp after V sync */
+#define P00_5D_I05_MASK_BACK_PORT_ADDR     P00_5D_I05_PORT_ADDR
+#define P00_5D_I05_MASK_BACK_INDEX         P00_5D_I05_INDEX
+#define P00_5D_I05_MASK_BACK_MASK          0x3Fu
+#define P00_5D_I05_MASK_BACK_SHIFT         0
+#define P00_5D_I05_MASK_BACK_WIDTH         6
+#define P00_5D_I05_MASK_BACK_WR_OK         1
+#define P00_5D_I05_MASK_BACK_KEEP          0xC0u
+#define P00_5D_I05_MASK_BACK_FIXED         0x00u
+#define VGA_CLAMP_MASK_MASK_BACK_PORT_ADDR P00_5D_I05_PORT_ADDR
+#define VGA_CLAMP_MASK_MASK_BACK_INDEX     P00_5D_I05_INDEX
+#define VGA_CLAMP_MASK_MASK_BACK_MASK      0x3Fu
+#define VGA_CLAMP_MASK_MASK_BACK_SHIFT     0
+#define VGA_CLAMP_MASK_MASK_BACK_WIDTH     6
+#define VGA_CLAMP_MASK_MASK_BACK_WR_OK     1
+#define VGA_CLAMP_MASK_MASK_BACK_KEEP      0xC0u
+#define VGA_CLAMP_MASK_MASK_BACK_FIXED     0x00u
+
+/* ---- P00_5D_I06 (P00.5D[06]) VGA_CLAMP_CTRL: page 00 0x005D index 0x06 */
+#define P00_5D_I06_PORT_ADDR       0x005Du
+#define P00_5D_I06_INDEX           0x06u
+#define P00_5D_I06_NOKEEP_MASK     0x00u
+#define P00_5D_I06_NOWR_MASK       0x00u
+#define P00_5D_I06_W1C_MASK        0x00u
+#define P00_5D_I06_FIXED           0x00u
+#define VGA_CLAMP_CTRL_PORT_ADDR   0x005Du
+#define VGA_CLAMP_CTRL_INDEX       0x06u
+#define VGA_CLAMP_CTRL_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_CTRL_NOWR_MASK   0x00u
+#define VGA_CLAMP_CTRL_W1C_MASK    0x00u
+#define VGA_CLAMP_CTRL_FIXED       0x00u
+/*
+ * P00.5D[06].xtal (RW bit 7): the clamp counter runs on the crystal instead of the sampling clock
+ */
+#define P00_5D_I06_XTAL_PORT_ADDR     P00_5D_I06_PORT_ADDR
+#define P00_5D_I06_XTAL_INDEX         P00_5D_I06_INDEX
+#define P00_5D_I06_XTAL_MASK          0x80u
+#define P00_5D_I06_XTAL_SHIFT         7
+#define P00_5D_I06_XTAL_WIDTH         1
+#define P00_5D_I06_XTAL_WR_OK         1
+#define P00_5D_I06_XTAL_KEEP          0x7Fu
+#define P00_5D_I06_XTAL_FIXED         0x00u
+#define VGA_CLAMP_CTRL_XTAL_PORT_ADDR P00_5D_I06_PORT_ADDR
+#define VGA_CLAMP_CTRL_XTAL_INDEX     P00_5D_I06_INDEX
+#define VGA_CLAMP_CTRL_XTAL_MASK      0x80u
+#define VGA_CLAMP_CTRL_XTAL_SHIFT     7
+#define VGA_CLAMP_CTRL_XTAL_WIDTH     1
+#define VGA_CLAMP_CTRL_XTAL_WR_OK     1
+#define VGA_CLAMP_CTRL_XTAL_KEEP      0x7Fu
+#define VGA_CLAMP_CTRL_XTAL_FIXED     0x00u
+/*
+ * P00.5D[06].single (RW bit 6): unit of the clamp counter: 1 = one clock, 0 = two (the sources
+ * disagree, OF-VGA-CLAMP)
+ */
+#define P00_5D_I06_SINGLE_PORT_ADDR     P00_5D_I06_PORT_ADDR
+#define P00_5D_I06_SINGLE_INDEX         P00_5D_I06_INDEX
+#define P00_5D_I06_SINGLE_MASK          0x40u
+#define P00_5D_I06_SINGLE_SHIFT         6
+#define P00_5D_I06_SINGLE_WIDTH         1
+#define P00_5D_I06_SINGLE_WR_OK         1
+#define P00_5D_I06_SINGLE_KEEP          0xBFu
+#define P00_5D_I06_SINGLE_FIXED         0x00u
+#define VGA_CLAMP_CTRL_SINGLE_PORT_ADDR P00_5D_I06_PORT_ADDR
+#define VGA_CLAMP_CTRL_SINGLE_INDEX     P00_5D_I06_INDEX
+#define VGA_CLAMP_CTRL_SINGLE_MASK      0x40u
+#define VGA_CLAMP_CTRL_SINGLE_SHIFT     6
+#define VGA_CLAMP_CTRL_SINGLE_WIDTH     1
+#define VGA_CLAMP_CTRL_SINGLE_WR_OK     1
+#define VGA_CLAMP_CTRL_SINGLE_KEEP      0xBFu
+#define VGA_CLAMP_CTRL_SINGLE_FIXED     0x00u
+/* P00.5D[06].on2 (RW bit 5): clamp to a second converter (this chip has one) */
+#define P00_5D_I06_ON2_PORT_ADDR     P00_5D_I06_PORT_ADDR
+#define P00_5D_I06_ON2_INDEX         P00_5D_I06_INDEX
+#define P00_5D_I06_ON2_MASK          0x20u
+#define P00_5D_I06_ON2_SHIFT         5
+#define P00_5D_I06_ON2_WIDTH         1
+#define P00_5D_I06_ON2_WR_OK         1
+#define P00_5D_I06_ON2_KEEP          0xDFu
+#define P00_5D_I06_ON2_FIXED         0x00u
+#define VGA_CLAMP_CTRL_ON2_PORT_ADDR P00_5D_I06_PORT_ADDR
+#define VGA_CLAMP_CTRL_ON2_INDEX     P00_5D_I06_INDEX
+#define VGA_CLAMP_CTRL_ON2_MASK      0x20u
+#define VGA_CLAMP_CTRL_ON2_SHIFT     5
+#define VGA_CLAMP_CTRL_ON2_WIDTH     1
+#define VGA_CLAMP_CTRL_ON2_WR_OK     1
+#define VGA_CLAMP_CTRL_ON2_KEEP      0xDFu
+#define VGA_CLAMP_CTRL_ON2_FIXED     0x00u
+/* P00.5D[06].on (RW bit 4): clamp to the converter */
+#define P00_5D_I06_ON_PORT_ADDR     P00_5D_I06_PORT_ADDR
+#define P00_5D_I06_ON_INDEX         P00_5D_I06_INDEX
+#define P00_5D_I06_ON_MASK          0x10u
+#define P00_5D_I06_ON_SHIFT         4
+#define P00_5D_I06_ON_WIDTH         1
+#define P00_5D_I06_ON_WR_OK         1
+#define P00_5D_I06_ON_KEEP          0xEFu
+#define P00_5D_I06_ON_FIXED         0x00u
+#define VGA_CLAMP_CTRL_ON_PORT_ADDR P00_5D_I06_PORT_ADDR
+#define VGA_CLAMP_CTRL_ON_INDEX     P00_5D_I06_INDEX
+#define VGA_CLAMP_CTRL_ON_MASK      0x10u
+#define VGA_CLAMP_CTRL_ON_SHIFT     4
+#define VGA_CLAMP_CTRL_ON_WIDTH     1
+#define VGA_CLAMP_CTRL_ON_WR_OK     1
+#define VGA_CLAMP_CTRL_ON_KEEP      0xEFu
+#define VGA_CLAMP_CTRL_ON_FIXED     0x00u
+/*
+ * P00.5D[06].use_br (RW bit 0): the converter takes the blue and red pulse instead of the green one
+ */
+#define P00_5D_I06_USE_BR_PORT_ADDR     P00_5D_I06_PORT_ADDR
+#define P00_5D_I06_USE_BR_INDEX         P00_5D_I06_INDEX
+#define P00_5D_I06_USE_BR_MASK          0x01u
+#define P00_5D_I06_USE_BR_SHIFT         0
+#define P00_5D_I06_USE_BR_WIDTH         1
+#define P00_5D_I06_USE_BR_WR_OK         1
+#define P00_5D_I06_USE_BR_KEEP          0xFEu
+#define P00_5D_I06_USE_BR_FIXED         0x00u
+#define VGA_CLAMP_CTRL_USE_BR_PORT_ADDR P00_5D_I06_PORT_ADDR
+#define VGA_CLAMP_CTRL_USE_BR_INDEX     P00_5D_I06_INDEX
+#define VGA_CLAMP_CTRL_USE_BR_MASK      0x01u
+#define VGA_CLAMP_CTRL_USE_BR_SHIFT     0
+#define VGA_CLAMP_CTRL_USE_BR_WIDTH     1
+#define VGA_CLAMP_CTRL_USE_BR_WR_OK     1
+#define VGA_CLAMP_CTRL_USE_BR_KEEP      0xFEu
+#define VGA_CLAMP_CTRL_USE_BR_FIXED     0x00u
+
+/* ---- P00_5D_I07 (P00.5D[07]) VGA_COAST_LINES: page 00 0x005D index 0x07 */
+#define P00_5D_I07_PORT_ADDR        0x005Du
+#define P00_5D_I07_INDEX            0x07u
+#define P00_5D_I07_NOKEEP_MASK      0x00u
+#define P00_5D_I07_NOWR_MASK        0x00u
+#define P00_5D_I07_W1C_MASK         0x00u
+#define P00_5D_I07_FIXED            0x00u
+#define VGA_COAST_LINES_PORT_ADDR   0x005Du
+#define VGA_COAST_LINES_INDEX       0x07u
+#define VGA_COAST_LINES_NOKEEP_MASK 0x00u
+#define VGA_COAST_LINES_NOWR_MASK   0x00u
+#define VGA_COAST_LINES_W1C_MASK    0x00u
+#define VGA_COAST_LINES_FIXED       0x00u
+/* P00.5D[07].front (RW bits 7:4): lines of coast before V sync */
+#define P00_5D_I07_FRONT_PORT_ADDR      P00_5D_I07_PORT_ADDR
+#define P00_5D_I07_FRONT_INDEX          P00_5D_I07_INDEX
+#define P00_5D_I07_FRONT_MASK           0xF0u
+#define P00_5D_I07_FRONT_SHIFT          4
+#define P00_5D_I07_FRONT_WIDTH          4
+#define P00_5D_I07_FRONT_WR_OK          1
+#define P00_5D_I07_FRONT_KEEP           0x0Fu
+#define P00_5D_I07_FRONT_FIXED          0x00u
+#define VGA_COAST_LINES_FRONT_PORT_ADDR P00_5D_I07_PORT_ADDR
+#define VGA_COAST_LINES_FRONT_INDEX     P00_5D_I07_INDEX
+#define VGA_COAST_LINES_FRONT_MASK      0xF0u
+#define VGA_COAST_LINES_FRONT_SHIFT     4
+#define VGA_COAST_LINES_FRONT_WIDTH     4
+#define VGA_COAST_LINES_FRONT_WR_OK     1
+#define VGA_COAST_LINES_FRONT_KEEP      0x0Fu
+#define VGA_COAST_LINES_FRONT_FIXED     0x00u
+/* P00.5D[07].back (RW bits 3:0): lines of coast after V sync */
+#define P00_5D_I07_BACK_PORT_ADDR      P00_5D_I07_PORT_ADDR
+#define P00_5D_I07_BACK_INDEX          P00_5D_I07_INDEX
+#define P00_5D_I07_BACK_MASK           0x0Fu
+#define P00_5D_I07_BACK_SHIFT          0
+#define P00_5D_I07_BACK_WIDTH          4
+#define P00_5D_I07_BACK_WR_OK          1
+#define P00_5D_I07_BACK_KEEP           0xF0u
+#define P00_5D_I07_BACK_FIXED          0x00u
+#define VGA_COAST_LINES_BACK_PORT_ADDR P00_5D_I07_PORT_ADDR
+#define VGA_COAST_LINES_BACK_INDEX     P00_5D_I07_INDEX
+#define VGA_COAST_LINES_BACK_MASK      0x0Fu
+#define VGA_COAST_LINES_BACK_SHIFT     0
+#define VGA_COAST_LINES_BACK_WIDTH     4
+#define VGA_COAST_LINES_BACK_WR_OK     1
+#define VGA_COAST_LINES_BACK_KEEP      0xF0u
+#define VGA_COAST_LINES_BACK_FIXED     0x00u
+
+/* ---- P00_5D_I08 (P00.5D[08]) VGA_SYNC_WINDOW: page 00 0x005D index 0x08 */
+#define P00_5D_I08_PORT_ADDR        0x005Du
+#define P00_5D_I08_INDEX            0x08u
+#define P00_5D_I08_NOKEEP_MASK      0x00u
+#define P00_5D_I08_NOWR_MASK        0x00u
+#define P00_5D_I08_W1C_MASK         0x00u
+#define P00_5D_I08_FIXED            0x00u
+#define VGA_SYNC_WINDOW_PORT_ADDR   0x005Du
+#define VGA_SYNC_WINDOW_INDEX       0x08u
+#define VGA_SYNC_WINDOW_NOKEEP_MASK 0x00u
+#define VGA_SYNC_WINDOW_NOWR_MASK   0x00u
+#define VGA_SYNC_WINDOW_W1C_MASK    0x00u
+#define VGA_SYNC_WINDOW_FIXED       0x00u
+/* P00.5D[08].coast_sel (RW bit 7): source of the coast signal */
+#define P00_5D_I08_COAST_SEL_PORT_ADDR      P00_5D_I08_PORT_ADDR
+#define P00_5D_I08_COAST_SEL_INDEX          P00_5D_I08_INDEX
+#define P00_5D_I08_COAST_SEL_MASK           0x80u
+#define P00_5D_I08_COAST_SEL_SHIFT          7
+#define P00_5D_I08_COAST_SEL_WIDTH          1
+#define P00_5D_I08_COAST_SEL_WR_OK          1
+#define P00_5D_I08_COAST_SEL_KEEP           0x7Fu
+#define P00_5D_I08_COAST_SEL_FIXED          0x00u
+#define VGA_SYNC_WINDOW_COAST_SEL_PORT_ADDR P00_5D_I08_PORT_ADDR
+#define VGA_SYNC_WINDOW_COAST_SEL_INDEX     P00_5D_I08_INDEX
+#define VGA_SYNC_WINDOW_COAST_SEL_MASK      0x80u
+#define VGA_SYNC_WINDOW_COAST_SEL_SHIFT     7
+#define VGA_SYNC_WINDOW_COAST_SEL_WIDTH     1
+#define VGA_SYNC_WINDOW_COAST_SEL_WR_OK     1
+#define VGA_SYNC_WINDOW_COAST_SEL_KEEP      0x7Fu
+#define VGA_SYNC_WINDOW_COAST_SEL_FIXED     0x00u
+/* P00.5D[08].miss_limit (RW bit 6): misses that count as a loss */
+#define P00_5D_I08_MISS_LIMIT_PORT_ADDR      P00_5D_I08_PORT_ADDR
+#define P00_5D_I08_MISS_LIMIT_INDEX          P00_5D_I08_INDEX
+#define P00_5D_I08_MISS_LIMIT_MASK           0x40u
+#define P00_5D_I08_MISS_LIMIT_SHIFT          6
+#define P00_5D_I08_MISS_LIMIT_WIDTH          1
+#define P00_5D_I08_MISS_LIMIT_WR_OK          1
+#define P00_5D_I08_MISS_LIMIT_KEEP           0xBFu
+#define P00_5D_I08_MISS_LIMIT_FIXED          0x00u
+#define VGA_SYNC_WINDOW_MISS_LIMIT_PORT_ADDR P00_5D_I08_PORT_ADDR
+#define VGA_SYNC_WINDOW_MISS_LIMIT_INDEX     P00_5D_I08_INDEX
+#define VGA_SYNC_WINDOW_MISS_LIMIT_MASK      0x40u
+#define VGA_SYNC_WINDOW_MISS_LIMIT_SHIFT     6
+#define VGA_SYNC_WINDOW_MISS_LIMIT_WIDTH     1
+#define VGA_SYNC_WINDOW_MISS_LIMIT_WR_OK     1
+#define VGA_SYNC_WINDOW_MISS_LIMIT_KEEP      0xBFu
+#define VGA_SYNC_WINDOW_MISS_LIMIT_FIXED     0x00u
+/* P00.5D[08].step (RW bit 5): step by which the capture window widens after a miss */
+#define P00_5D_I08_STEP_PORT_ADDR      P00_5D_I08_PORT_ADDR
+#define P00_5D_I08_STEP_INDEX          P00_5D_I08_INDEX
+#define P00_5D_I08_STEP_MASK           0x20u
+#define P00_5D_I08_STEP_SHIFT          5
+#define P00_5D_I08_STEP_WIDTH          1
+#define P00_5D_I08_STEP_WR_OK          1
+#define P00_5D_I08_STEP_KEEP           0xDFu
+#define P00_5D_I08_STEP_FIXED          0x00u
+#define VGA_SYNC_WINDOW_STEP_PORT_ADDR P00_5D_I08_PORT_ADDR
+#define VGA_SYNC_WINDOW_STEP_INDEX     P00_5D_I08_INDEX
+#define VGA_SYNC_WINDOW_STEP_MASK      0x20u
+#define VGA_SYNC_WINDOW_STEP_SHIFT     5
+#define VGA_SYNC_WINDOW_STEP_WIDTH     1
+#define VGA_SYNC_WINDOW_STEP_WR_OK     1
+#define VGA_SYNC_WINDOW_STEP_KEEP      0xDFu
+#define VGA_SYNC_WINDOW_STEP_FIXED     0x00u
+/* P00.5D[08].range (RW bits 4:0): half width of the H capture window in clocks */
+#define P00_5D_I08_RANGE_PORT_ADDR      P00_5D_I08_PORT_ADDR
+#define P00_5D_I08_RANGE_INDEX          P00_5D_I08_INDEX
+#define P00_5D_I08_RANGE_MASK           0x1Fu
+#define P00_5D_I08_RANGE_SHIFT          0
+#define P00_5D_I08_RANGE_WIDTH          5
+#define P00_5D_I08_RANGE_WR_OK          1
+#define P00_5D_I08_RANGE_KEEP           0xE0u
+#define P00_5D_I08_RANGE_FIXED          0x00u
+#define VGA_SYNC_WINDOW_RANGE_PORT_ADDR P00_5D_I08_PORT_ADDR
+#define VGA_SYNC_WINDOW_RANGE_INDEX     P00_5D_I08_INDEX
+#define VGA_SYNC_WINDOW_RANGE_MASK      0x1Fu
+#define VGA_SYNC_WINDOW_RANGE_SHIFT     0
+#define VGA_SYNC_WINDOW_RANGE_WIDTH     5
+#define VGA_SYNC_WINDOW_RANGE_WR_OK     1
+#define VGA_SYNC_WINDOW_RANGE_KEEP      0xE0u
+#define VGA_SYNC_WINDOW_RANGE_FIXED     0x00u
+
+/* ---- P00_5D_I09 (P00.5D[09]) VGA_SYNC_DEBOUNCE: page 00 0x005D index 0x09 */
+#define P00_5D_I09_PORT_ADDR          0x005Du
+#define P00_5D_I09_INDEX              0x09u
+#define P00_5D_I09_NOKEEP_MASK        0x00u
+#define P00_5D_I09_NOWR_MASK          0x00u
+#define P00_5D_I09_W1C_MASK           0x00u
+#define P00_5D_I09_FIXED              0x00u
+#define VGA_SYNC_DEBOUNCE_PORT_ADDR   0x005Du
+#define VGA_SYNC_DEBOUNCE_INDEX       0x09u
+#define VGA_SYNC_DEBOUNCE_NOKEEP_MASK 0x00u
+#define VGA_SYNC_DEBOUNCE_NOWR_MASK   0x00u
+#define VGA_SYNC_DEBOUNCE_W1C_MASK    0x00u
+#define VGA_SYNC_DEBOUNCE_FIXED       0x00u
+/* P00.5D[09].clamp_inv (RW bit 7): inverts the clamp pulse */
+#define P00_5D_I09_CLAMP_INV_PORT_ADDR        P00_5D_I09_PORT_ADDR
+#define P00_5D_I09_CLAMP_INV_INDEX            P00_5D_I09_INDEX
+#define P00_5D_I09_CLAMP_INV_MASK             0x80u
+#define P00_5D_I09_CLAMP_INV_SHIFT            7
+#define P00_5D_I09_CLAMP_INV_WIDTH            1
+#define P00_5D_I09_CLAMP_INV_WR_OK            1
+#define P00_5D_I09_CLAMP_INV_KEEP             0x7Fu
+#define P00_5D_I09_CLAMP_INV_FIXED            0x00u
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_PORT_ADDR P00_5D_I09_PORT_ADDR
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_INDEX     P00_5D_I09_INDEX
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_MASK      0x80u
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_SHIFT     7
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_WIDTH     1
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_WR_OK     1
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_KEEP      0x7Fu
+#define VGA_SYNC_DEBOUNCE_CLAMP_INV_FIXED     0x00u
+/* P00.5D[09].wide_ext (RW bits 6:5): wider tolerance of the stable H period */
+#define P00_5D_I09_WIDE_EXT_PORT_ADDR        P00_5D_I09_PORT_ADDR
+#define P00_5D_I09_WIDE_EXT_INDEX            P00_5D_I09_INDEX
+#define P00_5D_I09_WIDE_EXT_MASK             0x60u
+#define P00_5D_I09_WIDE_EXT_SHIFT            5
+#define P00_5D_I09_WIDE_EXT_WIDTH            2
+#define P00_5D_I09_WIDE_EXT_WR_OK            1
+#define P00_5D_I09_WIDE_EXT_KEEP             0x9Fu
+#define P00_5D_I09_WIDE_EXT_FIXED            0x00u
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_PORT_ADDR P00_5D_I09_PORT_ADDR
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_INDEX     P00_5D_I09_INDEX
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_MASK      0x60u
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_SHIFT     5
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_WIDTH     2
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_WR_OK     1
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_KEEP      0x9Fu
+#define VGA_SYNC_DEBOUNCE_WIDE_EXT_FIXED     0x00u
+/* P00.5D[09].len (RW bits 4:0): shortest H pulse the separator takes, clocks */
+#define P00_5D_I09_LEN_PORT_ADDR        P00_5D_I09_PORT_ADDR
+#define P00_5D_I09_LEN_INDEX            P00_5D_I09_INDEX
+#define P00_5D_I09_LEN_MASK             0x1Fu
+#define P00_5D_I09_LEN_SHIFT            0
+#define P00_5D_I09_LEN_WIDTH            5
+#define P00_5D_I09_LEN_WR_OK            1
+#define P00_5D_I09_LEN_KEEP             0xE0u
+#define P00_5D_I09_LEN_FIXED            0x00u
+#define VGA_SYNC_DEBOUNCE_LEN_PORT_ADDR P00_5D_I09_PORT_ADDR
+#define VGA_SYNC_DEBOUNCE_LEN_INDEX     P00_5D_I09_INDEX
+#define VGA_SYNC_DEBOUNCE_LEN_MASK      0x1Fu
+#define VGA_SYNC_DEBOUNCE_LEN_SHIFT     0
+#define VGA_SYNC_DEBOUNCE_LEN_WIDTH     5
+#define VGA_SYNC_DEBOUNCE_LEN_WR_OK     1
+#define VGA_SYNC_DEBOUNCE_LEN_KEEP      0xE0u
+#define VGA_SYNC_DEBOUNCE_LEN_FIXED     0x00u
+
+/* ---- P00_5D_I0D (P00.5D[0D]) VGA_CLAMP_G_HIGH: page 00 0x005D index 0x0D */
+#define P00_5D_I0D_PORT_ADDR         0x005Du
+#define P00_5D_I0D_INDEX             0x0Du
+#define P00_5D_I0D_NOKEEP_MASK       0x00u
+#define P00_5D_I0D_NOWR_MASK         0x00u
+#define P00_5D_I0D_W1C_MASK          0x00u
+#define P00_5D_I0D_FIXED             0x00u
+#define VGA_CLAMP_G_HIGH_PORT_ADDR   0x005Du
+#define VGA_CLAMP_G_HIGH_INDEX       0x0Du
+#define VGA_CLAMP_G_HIGH_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_G_HIGH_NOWR_MASK   0x00u
+#define VGA_CLAMP_G_HIGH_W1C_MASK    0x00u
+#define VGA_CLAMP_G_HIGH_FIXED       0x00u
+/* P00.5D[0D].start (RW bits 7:4): start of the green clamp pulse, bits 11:8 */
+#define P00_5D_I0D_START_PORT_ADDR       P00_5D_I0D_PORT_ADDR
+#define P00_5D_I0D_START_INDEX           P00_5D_I0D_INDEX
+#define P00_5D_I0D_START_MASK            0xF0u
+#define P00_5D_I0D_START_SHIFT           4
+#define P00_5D_I0D_START_WIDTH           4
+#define P00_5D_I0D_START_WR_OK           1
+#define P00_5D_I0D_START_KEEP            0x0Fu
+#define P00_5D_I0D_START_FIXED           0x00u
+#define VGA_CLAMP_G_HIGH_START_PORT_ADDR P00_5D_I0D_PORT_ADDR
+#define VGA_CLAMP_G_HIGH_START_INDEX     P00_5D_I0D_INDEX
+#define VGA_CLAMP_G_HIGH_START_MASK      0xF0u
+#define VGA_CLAMP_G_HIGH_START_SHIFT     4
+#define VGA_CLAMP_G_HIGH_START_WIDTH     4
+#define VGA_CLAMP_G_HIGH_START_WR_OK     1
+#define VGA_CLAMP_G_HIGH_START_KEEP      0x0Fu
+#define VGA_CLAMP_G_HIGH_START_FIXED     0x00u
+/* P00.5D[0D].end (RW bits 3:0): end of the green clamp pulse, bits 11:8 */
+#define P00_5D_I0D_END_PORT_ADDR       P00_5D_I0D_PORT_ADDR
+#define P00_5D_I0D_END_INDEX           P00_5D_I0D_INDEX
+#define P00_5D_I0D_END_MASK            0x0Fu
+#define P00_5D_I0D_END_SHIFT           0
+#define P00_5D_I0D_END_WIDTH           4
+#define P00_5D_I0D_END_WR_OK           1
+#define P00_5D_I0D_END_KEEP            0xF0u
+#define P00_5D_I0D_END_FIXED           0x00u
+#define VGA_CLAMP_G_HIGH_END_PORT_ADDR P00_5D_I0D_PORT_ADDR
+#define VGA_CLAMP_G_HIGH_END_INDEX     P00_5D_I0D_INDEX
+#define VGA_CLAMP_G_HIGH_END_MASK      0x0Fu
+#define VGA_CLAMP_G_HIGH_END_SHIFT     0
+#define VGA_CLAMP_G_HIGH_END_WIDTH     4
+#define VGA_CLAMP_G_HIGH_END_WR_OK     1
+#define VGA_CLAMP_G_HIGH_END_KEEP      0xF0u
+#define VGA_CLAMP_G_HIGH_END_FIXED     0x00u
+
+/* ---- P00_5D_I0E (P00.5D[0E]) VGA_CLAMP_BR_HIGH: page 00 0x005D index 0x0E */
+#define P00_5D_I0E_PORT_ADDR          0x005Du
+#define P00_5D_I0E_INDEX              0x0Eu
+#define P00_5D_I0E_NOKEEP_MASK        0x00u
+#define P00_5D_I0E_NOWR_MASK          0x00u
+#define P00_5D_I0E_W1C_MASK           0x00u
+#define P00_5D_I0E_FIXED              0x00u
+#define VGA_CLAMP_BR_HIGH_PORT_ADDR   0x005Du
+#define VGA_CLAMP_BR_HIGH_INDEX       0x0Eu
+#define VGA_CLAMP_BR_HIGH_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_BR_HIGH_NOWR_MASK   0x00u
+#define VGA_CLAMP_BR_HIGH_W1C_MASK    0x00u
+#define VGA_CLAMP_BR_HIGH_FIXED       0x00u
+/* P00.5D[0E].start (RW bits 7:4): start of the blue and red clamp pulse, bits 11:8 */
+#define P00_5D_I0E_START_PORT_ADDR        P00_5D_I0E_PORT_ADDR
+#define P00_5D_I0E_START_INDEX            P00_5D_I0E_INDEX
+#define P00_5D_I0E_START_MASK             0xF0u
+#define P00_5D_I0E_START_SHIFT            4
+#define P00_5D_I0E_START_WIDTH            4
+#define P00_5D_I0E_START_WR_OK            1
+#define P00_5D_I0E_START_KEEP             0x0Fu
+#define P00_5D_I0E_START_FIXED            0x00u
+#define VGA_CLAMP_BR_HIGH_START_PORT_ADDR P00_5D_I0E_PORT_ADDR
+#define VGA_CLAMP_BR_HIGH_START_INDEX     P00_5D_I0E_INDEX
+#define VGA_CLAMP_BR_HIGH_START_MASK      0xF0u
+#define VGA_CLAMP_BR_HIGH_START_SHIFT     4
+#define VGA_CLAMP_BR_HIGH_START_WIDTH     4
+#define VGA_CLAMP_BR_HIGH_START_WR_OK     1
+#define VGA_CLAMP_BR_HIGH_START_KEEP      0x0Fu
+#define VGA_CLAMP_BR_HIGH_START_FIXED     0x00u
+/* P00.5D[0E].end (RW bits 3:0): end of the blue and red clamp pulse, bits 11:8 */
+#define P00_5D_I0E_END_PORT_ADDR        P00_5D_I0E_PORT_ADDR
+#define P00_5D_I0E_END_INDEX            P00_5D_I0E_INDEX
+#define P00_5D_I0E_END_MASK             0x0Fu
+#define P00_5D_I0E_END_SHIFT            0
+#define P00_5D_I0E_END_WIDTH            4
+#define P00_5D_I0E_END_WR_OK            1
+#define P00_5D_I0E_END_KEEP             0xF0u
+#define P00_5D_I0E_END_FIXED            0x00u
+#define VGA_CLAMP_BR_HIGH_END_PORT_ADDR P00_5D_I0E_PORT_ADDR
+#define VGA_CLAMP_BR_HIGH_END_INDEX     P00_5D_I0E_INDEX
+#define VGA_CLAMP_BR_HIGH_END_MASK      0x0Fu
+#define VGA_CLAMP_BR_HIGH_END_SHIFT     0
+#define VGA_CLAMP_BR_HIGH_END_WIDTH     4
+#define VGA_CLAMP_BR_HIGH_END_WR_OK     1
+#define VGA_CLAMP_BR_HIGH_END_KEEP      0xF0u
+#define VGA_CLAMP_BR_HIGH_END_FIXED     0x00u
+
+/* ---- P00_5D_I18 (P00.5D[18]) VGA_SYNC_MEAS_SEL: page 00 0x005D index 0x18 */
+#define P00_5D_I18_PORT_ADDR          0x005Du
+#define P00_5D_I18_INDEX              0x18u
+#define P00_5D_I18_NOKEEP_MASK        0x00u
+#define P00_5D_I18_NOWR_MASK          0x00u
+#define P00_5D_I18_W1C_MASK           0x00u
+#define P00_5D_I18_FIXED              0x00u
+#define VGA_SYNC_MEAS_SEL_PORT_ADDR   0x005Du
+#define VGA_SYNC_MEAS_SEL_INDEX       0x18u
+#define VGA_SYNC_MEAS_SEL_NOKEEP_MASK 0x00u
+#define VGA_SYNC_MEAS_SEL_NOWR_MASK   0x00u
+#define VGA_SYNC_MEAS_SEL_W1C_MASK    0x00u
+#define VGA_SYNC_MEAS_SEL_FIXED       0x00u
+/* P00.5D[18].width_free (RW bit 4): the width of H sync does not count for the stable measure */
+#define P00_5D_I18_WIDTH_FREE_PORT_ADDR        P00_5D_I18_PORT_ADDR
+#define P00_5D_I18_WIDTH_FREE_INDEX            P00_5D_I18_INDEX
+#define P00_5D_I18_WIDTH_FREE_MASK             0x10u
+#define P00_5D_I18_WIDTH_FREE_SHIFT            4
+#define P00_5D_I18_WIDTH_FREE_WIDTH            1
+#define P00_5D_I18_WIDTH_FREE_WR_OK            1
+#define P00_5D_I18_WIDTH_FREE_KEEP             0xEFu
+#define P00_5D_I18_WIDTH_FREE_FIXED            0x00u
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_PORT_ADDR P00_5D_I18_PORT_ADDR
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_INDEX     P00_5D_I18_INDEX
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_MASK      0x10u
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_SHIFT     4
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_WIDTH     1
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_WR_OK     1
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_KEEP      0xEFu
+#define VGA_SYNC_MEAS_SEL_WIDTH_FREE_FIXED     0x00u
+/* P00.5D[18].window_hs (RW bit 3): the measured H sync comes from the capture window */
+#define P00_5D_I18_WINDOW_HS_PORT_ADDR        P00_5D_I18_PORT_ADDR
+#define P00_5D_I18_WINDOW_HS_INDEX            P00_5D_I18_INDEX
+#define P00_5D_I18_WINDOW_HS_MASK             0x08u
+#define P00_5D_I18_WINDOW_HS_SHIFT            3
+#define P00_5D_I18_WINDOW_HS_WIDTH            1
+#define P00_5D_I18_WINDOW_HS_WR_OK            1
+#define P00_5D_I18_WINDOW_HS_KEEP             0xF7u
+#define P00_5D_I18_WINDOW_HS_FIXED            0x00u
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_PORT_ADDR P00_5D_I18_PORT_ADDR
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_INDEX     P00_5D_I18_INDEX
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_MASK      0x08u
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_SHIFT     3
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_WIDTH     1
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_WR_OK     1
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_KEEP      0xF7u
+#define VGA_SYNC_MEAS_SEL_WINDOW_HS_FIXED     0x00u
+/* P00.5D[18].test (RW bits 2:0): test output */
+#define P00_5D_I18_TEST_PORT_ADDR        P00_5D_I18_PORT_ADDR
+#define P00_5D_I18_TEST_INDEX            P00_5D_I18_INDEX
+#define P00_5D_I18_TEST_MASK             0x07u
+#define P00_5D_I18_TEST_SHIFT            0
+#define P00_5D_I18_TEST_WIDTH            3
+#define P00_5D_I18_TEST_WR_OK            1
+#define P00_5D_I18_TEST_KEEP             0xF8u
+#define P00_5D_I18_TEST_FIXED            0x00u
+#define VGA_SYNC_MEAS_SEL_TEST_PORT_ADDR P00_5D_I18_PORT_ADDR
+#define VGA_SYNC_MEAS_SEL_TEST_INDEX     P00_5D_I18_INDEX
+#define VGA_SYNC_MEAS_SEL_TEST_MASK      0x07u
+#define VGA_SYNC_MEAS_SEL_TEST_SHIFT     0
+#define VGA_SYNC_MEAS_SEL_TEST_WIDTH     3
+#define VGA_SYNC_MEAS_SEL_TEST_WR_OK     1
+#define VGA_SYNC_MEAS_SEL_TEST_KEEP      0xF8u
+#define VGA_SYNC_MEAS_SEL_TEST_FIXED     0x00u
+
+/* ---- P00_5D_I19 (P00.5D[19]) VGA_SYNC_DETECT: page 00 0x005D index 0x19 */
+#define P00_5D_I19_PORT_ADDR        0x005Du
+#define P00_5D_I19_INDEX            0x19u
+#define P00_5D_I19_NOKEEP_MASK      0x00u
+#define P00_5D_I19_NOWR_MASK        0x00u
+#define P00_5D_I19_W1C_MASK         0x00u
+#define P00_5D_I19_FIXED            0x00u
+#define VGA_SYNC_DETECT_PORT_ADDR   0x005Du
+#define VGA_SYNC_DETECT_INDEX       0x19u
+#define VGA_SYNC_DETECT_NOKEEP_MASK 0x00u
+#define VGA_SYNC_DETECT_NOWR_MASK   0x00u
+#define VGA_SYNC_DETECT_W1C_MASK    0x00u
+#define VGA_SYNC_DETECT_FIXED       0x00u
+/* P00.5D[19].hs (RW bit 7): edge detector of the H pin on */
+#define P00_5D_I19_HS_PORT_ADDR      P00_5D_I19_PORT_ADDR
+#define P00_5D_I19_HS_INDEX          P00_5D_I19_INDEX
+#define P00_5D_I19_HS_MASK           0x80u
+#define P00_5D_I19_HS_SHIFT          7
+#define P00_5D_I19_HS_WIDTH          1
+#define P00_5D_I19_HS_WR_OK          1
+#define P00_5D_I19_HS_KEEP           0x7Fu
+#define P00_5D_I19_HS_FIXED          0x00u
+#define VGA_SYNC_DETECT_HS_PORT_ADDR P00_5D_I19_PORT_ADDR
+#define VGA_SYNC_DETECT_HS_INDEX     P00_5D_I19_INDEX
+#define VGA_SYNC_DETECT_HS_MASK      0x80u
+#define VGA_SYNC_DETECT_HS_SHIFT     7
+#define VGA_SYNC_DETECT_HS_WIDTH     1
+#define VGA_SYNC_DETECT_HS_WR_OK     1
+#define VGA_SYNC_DETECT_HS_KEEP      0x7Fu
+#define VGA_SYNC_DETECT_HS_FIXED     0x00u
+/* P00.5D[19].green (RW bit 6): edge detector of the sync-on-green comparator on */
+#define P00_5D_I19_GREEN_PORT_ADDR      P00_5D_I19_PORT_ADDR
+#define P00_5D_I19_GREEN_INDEX          P00_5D_I19_INDEX
+#define P00_5D_I19_GREEN_MASK           0x40u
+#define P00_5D_I19_GREEN_SHIFT          6
+#define P00_5D_I19_GREEN_WIDTH          1
+#define P00_5D_I19_GREEN_WR_OK          1
+#define P00_5D_I19_GREEN_KEEP           0xBFu
+#define P00_5D_I19_GREEN_FIXED          0x00u
+#define VGA_SYNC_DETECT_GREEN_PORT_ADDR P00_5D_I19_PORT_ADDR
+#define VGA_SYNC_DETECT_GREEN_INDEX     P00_5D_I19_INDEX
+#define VGA_SYNC_DETECT_GREEN_MASK      0x40u
+#define VGA_SYNC_DETECT_GREEN_SHIFT     6
+#define VGA_SYNC_DETECT_GREEN_WIDTH     1
+#define VGA_SYNC_DETECT_GREEN_WR_OK     1
+#define VGA_SYNC_DETECT_GREEN_KEEP      0xBFu
+#define VGA_SYNC_DETECT_GREEN_FIXED     0x00u
+/* P00.5D[19].irq (RW bit 5): an edge raises the interrupt */
+#define P00_5D_I19_IRQ_PORT_ADDR      P00_5D_I19_PORT_ADDR
+#define P00_5D_I19_IRQ_INDEX          P00_5D_I19_INDEX
+#define P00_5D_I19_IRQ_MASK           0x20u
+#define P00_5D_I19_IRQ_SHIFT          5
+#define P00_5D_I19_IRQ_WIDTH          1
+#define P00_5D_I19_IRQ_WR_OK          1
+#define P00_5D_I19_IRQ_KEEP           0xDFu
+#define P00_5D_I19_IRQ_FIXED          0x00u
+#define VGA_SYNC_DETECT_IRQ_PORT_ADDR P00_5D_I19_PORT_ADDR
+#define VGA_SYNC_DETECT_IRQ_INDEX     P00_5D_I19_INDEX
+#define VGA_SYNC_DETECT_IRQ_MASK      0x20u
+#define VGA_SYNC_DETECT_IRQ_SHIFT     5
+#define VGA_SYNC_DETECT_IRQ_WIDTH     1
+#define VGA_SYNC_DETECT_IRQ_WR_OK     1
+#define VGA_SYNC_DETECT_IRQ_KEEP      0xDFu
+#define VGA_SYNC_DETECT_IRQ_FIXED     0x00u
+/* P00.5D[19].vs (RW bit 4): edge detector of the V pin on */
+#define P00_5D_I19_VS_PORT_ADDR      P00_5D_I19_PORT_ADDR
+#define P00_5D_I19_VS_INDEX          P00_5D_I19_INDEX
+#define P00_5D_I19_VS_MASK           0x10u
+#define P00_5D_I19_VS_SHIFT          4
+#define P00_5D_I19_VS_WIDTH          1
+#define P00_5D_I19_VS_WR_OK          1
+#define P00_5D_I19_VS_KEEP           0xEFu
+#define P00_5D_I19_VS_FIXED          0x00u
+#define VGA_SYNC_DETECT_VS_PORT_ADDR P00_5D_I19_PORT_ADDR
+#define VGA_SYNC_DETECT_VS_INDEX     P00_5D_I19_INDEX
+#define VGA_SYNC_DETECT_VS_MASK      0x10u
+#define VGA_SYNC_DETECT_VS_SHIFT     4
+#define VGA_SYNC_DETECT_VS_WIDTH     1
+#define VGA_SYNC_DETECT_VS_WR_OK     1
+#define VGA_SYNC_DETECT_VS_KEEP      0xEFu
+#define VGA_SYNC_DETECT_VS_FIXED     0x00u
+/* P00.5D[19].debounce (RW bits 3:0): shortest pulse the detectors take, clocks */
+#define P00_5D_I19_DEBOUNCE_PORT_ADDR      P00_5D_I19_PORT_ADDR
+#define P00_5D_I19_DEBOUNCE_INDEX          P00_5D_I19_INDEX
+#define P00_5D_I19_DEBOUNCE_MASK           0x0Fu
+#define P00_5D_I19_DEBOUNCE_SHIFT          0
+#define P00_5D_I19_DEBOUNCE_WIDTH          4
+#define P00_5D_I19_DEBOUNCE_WR_OK          1
+#define P00_5D_I19_DEBOUNCE_KEEP           0xF0u
+#define P00_5D_I19_DEBOUNCE_FIXED          0x00u
+#define VGA_SYNC_DETECT_DEBOUNCE_PORT_ADDR P00_5D_I19_PORT_ADDR
+#define VGA_SYNC_DETECT_DEBOUNCE_INDEX     P00_5D_I19_INDEX
+#define VGA_SYNC_DETECT_DEBOUNCE_MASK      0x0Fu
+#define VGA_SYNC_DETECT_DEBOUNCE_SHIFT     0
+#define VGA_SYNC_DETECT_DEBOUNCE_WIDTH     4
+#define VGA_SYNC_DETECT_DEBOUNCE_WR_OK     1
+#define VGA_SYNC_DETECT_DEBOUNCE_KEEP      0xF0u
+#define VGA_SYNC_DETECT_DEBOUNCE_FIXED     0x00u
+
 /* ---- P00_62 (P00.62) COLOR_PROC_CTRL: page 00 0x0062 */
 #define P00_62_REG                  0x0062u
 #define P00_62_NOKEEP_MASK          0x00u
@@ -7958,6 +9825,426 @@
 #define COLOR_YCC_COEF_DATA_DATA_ZERO     0x00u
 #define COLOR_YCC_COEF_DATA_DATA_ONE_HIGH 0x04u
 
+/* ---- P00_BB (P00.BB) VGA_ADC_CLK_IN: page 00 0x00BB */
+#define P00_BB_REG                 0x00BBu
+#define P00_BB_NOKEEP_MASK         0x00u
+#define P00_BB_NOWR_MASK           0x00u
+#define P00_BB_W1C_MASK            0x00u
+#define P00_BB_FIXED               0x00u
+#define VGA_ADC_CLK_IN_REG         0x00BBu
+#define VGA_ADC_CLK_IN_NOKEEP_MASK 0x00u
+#define VGA_ADC_CLK_IN_NOWR_MASK   0x00u
+#define VGA_ADC_CLK_IN_W1C_MASK    0x00u
+#define VGA_ADC_CLK_IN_FIXED       0x00u
+/* P00.BB.diff (RW bit 7): sampling clock taken as a pair from the sampling PLL */
+#define P00_BB_DIFF_REG           P00_BB_REG
+#define P00_BB_DIFF_MASK          0x80u
+#define P00_BB_DIFF_SHIFT         7
+#define P00_BB_DIFF_WIDTH         1
+#define P00_BB_DIFF_WR_OK         1
+#define P00_BB_DIFF_KEEP          0x7Fu
+#define P00_BB_DIFF_FIXED         0x00u
+#define VGA_ADC_CLK_IN_DIFF_REG   P00_BB_REG
+#define VGA_ADC_CLK_IN_DIFF_MASK  0x80u
+#define VGA_ADC_CLK_IN_DIFF_SHIFT 7
+#define VGA_ADC_CLK_IN_DIFF_WIDTH 1
+#define VGA_ADC_CLK_IN_DIFF_WR_OK 1
+#define VGA_ADC_CLK_IN_DIFF_KEEP  0x7Fu
+#define VGA_ADC_CLK_IN_DIFF_FIXED 0x00u
+/* P00.BB.duty (RW bits 6:5): duty cycle of the sampling clock */
+#define P00_BB_DUTY_REG           P00_BB_REG
+#define P00_BB_DUTY_MASK          0x60u
+#define P00_BB_DUTY_SHIFT         5
+#define P00_BB_DUTY_WIDTH         2
+#define P00_BB_DUTY_WR_OK         1
+#define P00_BB_DUTY_KEEP          0x9Fu
+#define P00_BB_DUTY_FIXED         0x00u
+#define VGA_ADC_CLK_IN_DUTY_REG   P00_BB_REG
+#define VGA_ADC_CLK_IN_DUTY_MASK  0x60u
+#define VGA_ADC_CLK_IN_DUTY_SHIFT 5
+#define VGA_ADC_CLK_IN_DUTY_WIDTH 2
+#define VGA_ADC_CLK_IN_DUTY_WR_OK 1
+#define VGA_ADC_CLK_IN_DUTY_KEEP  0x9Fu
+#define VGA_ADC_CLK_IN_DUTY_FIXED 0x00u
+/* P00.BB.sample (RW bits 4:2): length of the sample time */
+#define P00_BB_SAMPLE_REG           P00_BB_REG
+#define P00_BB_SAMPLE_MASK          0x1Cu
+#define P00_BB_SAMPLE_SHIFT         2
+#define P00_BB_SAMPLE_WIDTH         3
+#define P00_BB_SAMPLE_WR_OK         1
+#define P00_BB_SAMPLE_KEEP          0xE3u
+#define P00_BB_SAMPLE_FIXED         0x00u
+#define VGA_ADC_CLK_IN_SAMPLE_REG   P00_BB_REG
+#define VGA_ADC_CLK_IN_SAMPLE_MASK  0x1Cu
+#define VGA_ADC_CLK_IN_SAMPLE_SHIFT 2
+#define VGA_ADC_CLK_IN_SAMPLE_WIDTH 3
+#define VGA_ADC_CLK_IN_SAMPLE_WR_OK 1
+#define VGA_ADC_CLK_IN_SAMPLE_KEEP  0xE3u
+#define VGA_ADC_CLK_IN_SAMPLE_FIXED 0x00u
+
+/* ---- P00_BC (P00.BC) VGA_ADC_CLK_OUT: page 00 0x00BC */
+#define P00_BC_REG                  0x00BCu
+#define P00_BC_NOKEEP_MASK          0x00u
+#define P00_BC_NOWR_MASK            0x00u
+#define P00_BC_W1C_MASK             0x00u
+#define P00_BC_FIXED                0x00u
+#define VGA_ADC_CLK_OUT_REG         0x00BCu
+#define VGA_ADC_CLK_OUT_NOKEEP_MASK 0x00u
+#define VGA_ADC_CLK_OUT_NOWR_MASK   0x00u
+#define VGA_ADC_CLK_OUT_W1C_MASK    0x00u
+#define VGA_ADC_CLK_OUT_FIXED       0x00u
+/* P00.BC.data_inv (RW bit 7): edge of the converter's data */
+#define P00_BC_DATA_INV_REG            P00_BC_REG
+#define P00_BC_DATA_INV_MASK           0x80u
+#define P00_BC_DATA_INV_SHIFT          7
+#define P00_BC_DATA_INV_WIDTH          1
+#define P00_BC_DATA_INV_WR_OK          1
+#define P00_BC_DATA_INV_KEEP           0x7Fu
+#define P00_BC_DATA_INV_FIXED          0x00u
+#define VGA_ADC_CLK_OUT_DATA_INV_REG   P00_BC_REG
+#define VGA_ADC_CLK_OUT_DATA_INV_MASK  0x80u
+#define VGA_ADC_CLK_OUT_DATA_INV_SHIFT 7
+#define VGA_ADC_CLK_OUT_DATA_INV_WIDTH 1
+#define VGA_ADC_CLK_OUT_DATA_INV_WR_OK 1
+#define VGA_ADC_CLK_OUT_DATA_INV_KEEP  0x7Fu
+#define VGA_ADC_CLK_OUT_DATA_INV_FIXED 0x00u
+/* P00.BC.pol (RW bit 6): polarity of the converter's output clock */
+#define P00_BC_POL_REG            P00_BC_REG
+#define P00_BC_POL_MASK           0x40u
+#define P00_BC_POL_SHIFT          6
+#define P00_BC_POL_WIDTH          1
+#define P00_BC_POL_WR_OK          1
+#define P00_BC_POL_KEEP           0xBFu
+#define P00_BC_POL_FIXED          0x00u
+#define VGA_ADC_CLK_OUT_POL_REG   P00_BC_REG
+#define VGA_ADC_CLK_OUT_POL_MASK  0x40u
+#define VGA_ADC_CLK_OUT_POL_SHIFT 6
+#define VGA_ADC_CLK_OUT_POL_WIDTH 1
+#define VGA_ADC_CLK_OUT_POL_WR_OK 1
+#define VGA_ADC_CLK_OUT_POL_KEEP  0xBFu
+#define VGA_ADC_CLK_OUT_POL_FIXED 0x00u
+/* P00.BC.div_pol (RW bit 5): polarity of the divided output clock */
+#define P00_BC_DIV_POL_REG            P00_BC_REG
+#define P00_BC_DIV_POL_MASK           0x20u
+#define P00_BC_DIV_POL_SHIFT          5
+#define P00_BC_DIV_POL_WIDTH          1
+#define P00_BC_DIV_POL_WR_OK          1
+#define P00_BC_DIV_POL_KEEP           0xDFu
+#define P00_BC_DIV_POL_FIXED          0x00u
+#define VGA_ADC_CLK_OUT_DIV_POL_REG   P00_BC_REG
+#define VGA_ADC_CLK_OUT_DIV_POL_MASK  0x20u
+#define VGA_ADC_CLK_OUT_DIV_POL_SHIFT 5
+#define VGA_ADC_CLK_OUT_DIV_POL_WIDTH 1
+#define VGA_ADC_CLK_OUT_DIV_POL_WR_OK 1
+#define VGA_ADC_CLK_OUT_DIV_POL_KEEP  0xDFu
+#define VGA_ADC_CLK_OUT_DIV_POL_FIXED 0x00u
+/* P00.BC.delay (RW bits 4:3): delay of the output clock */
+#define P00_BC_DELAY_REG            P00_BC_REG
+#define P00_BC_DELAY_MASK           0x18u
+#define P00_BC_DELAY_SHIFT          3
+#define P00_BC_DELAY_WIDTH          2
+#define P00_BC_DELAY_WR_OK          1
+#define P00_BC_DELAY_KEEP           0xE7u
+#define P00_BC_DELAY_FIXED          0x00u
+#define VGA_ADC_CLK_OUT_DELAY_REG   P00_BC_REG
+#define VGA_ADC_CLK_OUT_DELAY_MASK  0x18u
+#define VGA_ADC_CLK_OUT_DELAY_SHIFT 3
+#define VGA_ADC_CLK_OUT_DELAY_WIDTH 2
+#define VGA_ADC_CLK_OUT_DELAY_WR_OK 1
+#define VGA_ADC_CLK_OUT_DELAY_KEEP  0xE7u
+#define VGA_ADC_CLK_OUT_DELAY_FIXED 0x00u
+/* P00.BC.div (RW bits 2:1): divider of the output clock */
+#define P00_BC_DIV_REG            P00_BC_REG
+#define P00_BC_DIV_MASK           0x06u
+#define P00_BC_DIV_SHIFT          1
+#define P00_BC_DIV_WIDTH          2
+#define P00_BC_DIV_WR_OK          1
+#define P00_BC_DIV_KEEP           0xF9u
+#define P00_BC_DIV_FIXED          0x00u
+#define VGA_ADC_CLK_OUT_DIV_REG   P00_BC_REG
+#define VGA_ADC_CLK_OUT_DIV_MASK  0x06u
+#define VGA_ADC_CLK_OUT_DIV_SHIFT 1
+#define VGA_ADC_CLK_OUT_DIV_WIDTH 2
+#define VGA_ADC_CLK_OUT_DIV_WR_OK 1
+#define VGA_ADC_CLK_OUT_DIV_KEEP  0xF9u
+#define VGA_ADC_CLK_OUT_DIV_FIXED 0x00u
+
+/* ---- P00_BE (P00.BE) VGA_GAIN_LOW: page 00 0x00BE */
+#define P00_BE_REG               0x00BEu
+#define P00_BE_NOKEEP_MASK       0x00u
+#define P00_BE_NOWR_MASK         0x00u
+#define P00_BE_W1C_MASK          0x00u
+#define P00_BE_FIXED             0x00u
+#define VGA_GAIN_LOW_REG         0x00BEu
+#define VGA_GAIN_LOW_NOKEEP_MASK 0x00u
+#define VGA_GAIN_LOW_NOWR_MASK   0x00u
+#define VGA_GAIN_LOW_W1C_MASK    0x00u
+#define VGA_GAIN_LOW_FIXED       0x00u
+/* P00.BE.red (RW bits 5:4): gain of red, bits 1:0 */
+#define P00_BE_RED_REG         P00_BE_REG
+#define P00_BE_RED_MASK        0x30u
+#define P00_BE_RED_SHIFT       4
+#define P00_BE_RED_WIDTH       2
+#define P00_BE_RED_WR_OK       1
+#define P00_BE_RED_KEEP        0xCFu
+#define P00_BE_RED_FIXED       0x00u
+#define VGA_GAIN_LOW_RED_REG   P00_BE_REG
+#define VGA_GAIN_LOW_RED_MASK  0x30u
+#define VGA_GAIN_LOW_RED_SHIFT 4
+#define VGA_GAIN_LOW_RED_WIDTH 2
+#define VGA_GAIN_LOW_RED_WR_OK 1
+#define VGA_GAIN_LOW_RED_KEEP  0xCFu
+#define VGA_GAIN_LOW_RED_FIXED 0x00u
+/* P00.BE.green (RW bits 3:2): gain of green, bits 1:0 */
+#define P00_BE_GREEN_REG         P00_BE_REG
+#define P00_BE_GREEN_MASK        0x0Cu
+#define P00_BE_GREEN_SHIFT       2
+#define P00_BE_GREEN_WIDTH       2
+#define P00_BE_GREEN_WR_OK       1
+#define P00_BE_GREEN_KEEP        0xF3u
+#define P00_BE_GREEN_FIXED       0x00u
+#define VGA_GAIN_LOW_GREEN_REG   P00_BE_REG
+#define VGA_GAIN_LOW_GREEN_MASK  0x0Cu
+#define VGA_GAIN_LOW_GREEN_SHIFT 2
+#define VGA_GAIN_LOW_GREEN_WIDTH 2
+#define VGA_GAIN_LOW_GREEN_WR_OK 1
+#define VGA_GAIN_LOW_GREEN_KEEP  0xF3u
+#define VGA_GAIN_LOW_GREEN_FIXED 0x00u
+/* P00.BE.blue (RW bits 1:0): gain of blue, bits 1:0 */
+#define P00_BE_BLUE_REG         P00_BE_REG
+#define P00_BE_BLUE_MASK        0x03u
+#define P00_BE_BLUE_SHIFT       0
+#define P00_BE_BLUE_WIDTH       2
+#define P00_BE_BLUE_WR_OK       1
+#define P00_BE_BLUE_KEEP        0xFCu
+#define P00_BE_BLUE_FIXED       0x00u
+#define VGA_GAIN_LOW_BLUE_REG   P00_BE_REG
+#define VGA_GAIN_LOW_BLUE_MASK  0x03u
+#define VGA_GAIN_LOW_BLUE_SHIFT 0
+#define VGA_GAIN_LOW_BLUE_WIDTH 2
+#define VGA_GAIN_LOW_BLUE_WR_OK 1
+#define VGA_GAIN_LOW_BLUE_KEEP  0xFCu
+#define VGA_GAIN_LOW_BLUE_FIXED 0x00u
+
+/* ---- P00_BF (P00.BF) VGA_OFFSET_LOW: page 00 0x00BF */
+#define P00_BF_REG                 0x00BFu
+#define P00_BF_NOKEEP_MASK         0x00u
+#define P00_BF_NOWR_MASK           0x00u
+#define P00_BF_W1C_MASK            0x00u
+#define P00_BF_FIXED               0x00u
+#define VGA_OFFSET_LOW_REG         0x00BFu
+#define VGA_OFFSET_LOW_NOKEEP_MASK 0x00u
+#define VGA_OFFSET_LOW_NOWR_MASK   0x00u
+#define VGA_OFFSET_LOW_W1C_MASK    0x00u
+#define VGA_OFFSET_LOW_FIXED       0x00u
+/* P00.BF.red (RW bits 5:4): offset of red, bits 2:1 */
+#define P00_BF_RED_REG           P00_BF_REG
+#define P00_BF_RED_MASK          0x30u
+#define P00_BF_RED_SHIFT         4
+#define P00_BF_RED_WIDTH         2
+#define P00_BF_RED_WR_OK         1
+#define P00_BF_RED_KEEP          0xCFu
+#define P00_BF_RED_FIXED         0x00u
+#define VGA_OFFSET_LOW_RED_REG   P00_BF_REG
+#define VGA_OFFSET_LOW_RED_MASK  0x30u
+#define VGA_OFFSET_LOW_RED_SHIFT 4
+#define VGA_OFFSET_LOW_RED_WIDTH 2
+#define VGA_OFFSET_LOW_RED_WR_OK 1
+#define VGA_OFFSET_LOW_RED_KEEP  0xCFu
+#define VGA_OFFSET_LOW_RED_FIXED 0x00u
+/* P00.BF.green (RW bits 3:2): offset of green, bits 2:1 */
+#define P00_BF_GREEN_REG           P00_BF_REG
+#define P00_BF_GREEN_MASK          0x0Cu
+#define P00_BF_GREEN_SHIFT         2
+#define P00_BF_GREEN_WIDTH         2
+#define P00_BF_GREEN_WR_OK         1
+#define P00_BF_GREEN_KEEP          0xF3u
+#define P00_BF_GREEN_FIXED         0x00u
+#define VGA_OFFSET_LOW_GREEN_REG   P00_BF_REG
+#define VGA_OFFSET_LOW_GREEN_MASK  0x0Cu
+#define VGA_OFFSET_LOW_GREEN_SHIFT 2
+#define VGA_OFFSET_LOW_GREEN_WIDTH 2
+#define VGA_OFFSET_LOW_GREEN_WR_OK 1
+#define VGA_OFFSET_LOW_GREEN_KEEP  0xF3u
+#define VGA_OFFSET_LOW_GREEN_FIXED 0x00u
+/* P00.BF.blue (RW bits 1:0): offset of blue, bits 2:1 */
+#define P00_BF_BLUE_REG           P00_BF_REG
+#define P00_BF_BLUE_MASK          0x03u
+#define P00_BF_BLUE_SHIFT         0
+#define P00_BF_BLUE_WIDTH         2
+#define P00_BF_BLUE_WR_OK         1
+#define P00_BF_BLUE_KEEP          0xFCu
+#define P00_BF_BLUE_FIXED         0x00u
+#define VGA_OFFSET_LOW_BLUE_REG   P00_BF_REG
+#define VGA_OFFSET_LOW_BLUE_MASK  0x03u
+#define VGA_OFFSET_LOW_BLUE_SHIFT 0
+#define VGA_OFFSET_LOW_BLUE_WIDTH 2
+#define VGA_OFFSET_LOW_BLUE_WR_OK 1
+#define VGA_OFFSET_LOW_BLUE_KEEP  0xFCu
+#define VGA_OFFSET_LOW_BLUE_FIXED 0x00u
+
+/* ---- P00_C0 (P00.C0) VGA_GAIN_RED: page 00 0x00C0 */
+#define P00_C0_REG               0x00C0u
+#define P00_C0_NOKEEP_MASK       0x00u
+#define P00_C0_NOWR_MASK         0x00u
+#define P00_C0_W1C_MASK          0x00u
+#define P00_C0_FIXED             0x00u
+#define VGA_GAIN_RED_REG         0x00C0u
+#define VGA_GAIN_RED_NOKEEP_MASK 0x00u
+#define VGA_GAIN_RED_NOWR_MASK   0x00u
+#define VGA_GAIN_RED_W1C_MASK    0x00u
+#define VGA_GAIN_RED_FIXED       0x00u
+/* P00.C0.gain (RW bits 7:0): gain of red, bits 9:2; a larger code makes the picture darker */
+#define P00_C0_GAIN_REG         P00_C0_REG
+#define P00_C0_GAIN_MASK        0xFFu
+#define P00_C0_GAIN_SHIFT       0
+#define P00_C0_GAIN_WIDTH       8
+#define P00_C0_GAIN_WR_OK       1
+#define P00_C0_GAIN_KEEP        0x00u
+#define P00_C0_GAIN_FIXED       0x00u
+#define VGA_GAIN_RED_GAIN_REG   P00_C0_REG
+#define VGA_GAIN_RED_GAIN_MASK  0xFFu
+#define VGA_GAIN_RED_GAIN_SHIFT 0
+#define VGA_GAIN_RED_GAIN_WIDTH 8
+#define VGA_GAIN_RED_GAIN_WR_OK 1
+#define VGA_GAIN_RED_GAIN_KEEP  0x00u
+#define VGA_GAIN_RED_GAIN_FIXED 0x00u
+
+/* ---- P00_C1 (P00.C1) VGA_GAIN_GREEN: page 00 0x00C1 */
+#define P00_C1_REG                 0x00C1u
+#define P00_C1_NOKEEP_MASK         0x00u
+#define P00_C1_NOWR_MASK           0x00u
+#define P00_C1_W1C_MASK            0x00u
+#define P00_C1_FIXED               0x00u
+#define VGA_GAIN_GREEN_REG         0x00C1u
+#define VGA_GAIN_GREEN_NOKEEP_MASK 0x00u
+#define VGA_GAIN_GREEN_NOWR_MASK   0x00u
+#define VGA_GAIN_GREEN_W1C_MASK    0x00u
+#define VGA_GAIN_GREEN_FIXED       0x00u
+/* P00.C1.gain (RW bits 7:0): gain of green, bits 9:2 */
+#define P00_C1_GAIN_REG           P00_C1_REG
+#define P00_C1_GAIN_MASK          0xFFu
+#define P00_C1_GAIN_SHIFT         0
+#define P00_C1_GAIN_WIDTH         8
+#define P00_C1_GAIN_WR_OK         1
+#define P00_C1_GAIN_KEEP          0x00u
+#define P00_C1_GAIN_FIXED         0x00u
+#define VGA_GAIN_GREEN_GAIN_REG   P00_C1_REG
+#define VGA_GAIN_GREEN_GAIN_MASK  0xFFu
+#define VGA_GAIN_GREEN_GAIN_SHIFT 0
+#define VGA_GAIN_GREEN_GAIN_WIDTH 8
+#define VGA_GAIN_GREEN_GAIN_WR_OK 1
+#define VGA_GAIN_GREEN_GAIN_KEEP  0x00u
+#define VGA_GAIN_GREEN_GAIN_FIXED 0x00u
+
+/* ---- P00_C2 (P00.C2) VGA_GAIN_BLUE: page 00 0x00C2 */
+#define P00_C2_REG                0x00C2u
+#define P00_C2_NOKEEP_MASK        0x00u
+#define P00_C2_NOWR_MASK          0x00u
+#define P00_C2_W1C_MASK           0x00u
+#define P00_C2_FIXED              0x00u
+#define VGA_GAIN_BLUE_REG         0x00C2u
+#define VGA_GAIN_BLUE_NOKEEP_MASK 0x00u
+#define VGA_GAIN_BLUE_NOWR_MASK   0x00u
+#define VGA_GAIN_BLUE_W1C_MASK    0x00u
+#define VGA_GAIN_BLUE_FIXED       0x00u
+/* P00.C2.gain (RW bits 7:0): gain of blue, bits 9:2 */
+#define P00_C2_GAIN_REG          P00_C2_REG
+#define P00_C2_GAIN_MASK         0xFFu
+#define P00_C2_GAIN_SHIFT        0
+#define P00_C2_GAIN_WIDTH        8
+#define P00_C2_GAIN_WR_OK        1
+#define P00_C2_GAIN_KEEP         0x00u
+#define P00_C2_GAIN_FIXED        0x00u
+#define VGA_GAIN_BLUE_GAIN_REG   P00_C2_REG
+#define VGA_GAIN_BLUE_GAIN_MASK  0xFFu
+#define VGA_GAIN_BLUE_GAIN_SHIFT 0
+#define VGA_GAIN_BLUE_GAIN_WIDTH 8
+#define VGA_GAIN_BLUE_GAIN_WR_OK 1
+#define VGA_GAIN_BLUE_GAIN_KEEP  0x00u
+#define VGA_GAIN_BLUE_GAIN_FIXED 0x00u
+
+/* ---- P00_C3 (P00.C3) VGA_OFFSET_RED: page 00 0x00C3 */
+#define P00_C3_REG                 0x00C3u
+#define P00_C3_NOKEEP_MASK         0x00u
+#define P00_C3_NOWR_MASK           0x00u
+#define P00_C3_W1C_MASK            0x00u
+#define P00_C3_FIXED               0x00u
+#define VGA_OFFSET_RED_REG         0x00C3u
+#define VGA_OFFSET_RED_NOKEEP_MASK 0x00u
+#define VGA_OFFSET_RED_NOWR_MASK   0x00u
+#define VGA_OFFSET_RED_W1C_MASK    0x00u
+#define VGA_OFFSET_RED_FIXED       0x00u
+/* P00.C3.offset (RW bits 7:0): offset of red, bits 10:3 */
+#define P00_C3_OFFSET_REG           P00_C3_REG
+#define P00_C3_OFFSET_MASK          0xFFu
+#define P00_C3_OFFSET_SHIFT         0
+#define P00_C3_OFFSET_WIDTH         8
+#define P00_C3_OFFSET_WR_OK         1
+#define P00_C3_OFFSET_KEEP          0x00u
+#define P00_C3_OFFSET_FIXED         0x00u
+#define VGA_OFFSET_RED_OFFSET_REG   P00_C3_REG
+#define VGA_OFFSET_RED_OFFSET_MASK  0xFFu
+#define VGA_OFFSET_RED_OFFSET_SHIFT 0
+#define VGA_OFFSET_RED_OFFSET_WIDTH 8
+#define VGA_OFFSET_RED_OFFSET_WR_OK 1
+#define VGA_OFFSET_RED_OFFSET_KEEP  0x00u
+#define VGA_OFFSET_RED_OFFSET_FIXED 0x00u
+
+/* ---- P00_C4 (P00.C4) VGA_OFFSET_GREEN: page 00 0x00C4 */
+#define P00_C4_REG                   0x00C4u
+#define P00_C4_NOKEEP_MASK           0x00u
+#define P00_C4_NOWR_MASK             0x00u
+#define P00_C4_W1C_MASK              0x00u
+#define P00_C4_FIXED                 0x00u
+#define VGA_OFFSET_GREEN_REG         0x00C4u
+#define VGA_OFFSET_GREEN_NOKEEP_MASK 0x00u
+#define VGA_OFFSET_GREEN_NOWR_MASK   0x00u
+#define VGA_OFFSET_GREEN_W1C_MASK    0x00u
+#define VGA_OFFSET_GREEN_FIXED       0x00u
+/* P00.C4.offset (RW bits 7:0): offset of green, bits 10:3 */
+#define P00_C4_OFFSET_REG             P00_C4_REG
+#define P00_C4_OFFSET_MASK            0xFFu
+#define P00_C4_OFFSET_SHIFT           0
+#define P00_C4_OFFSET_WIDTH           8
+#define P00_C4_OFFSET_WR_OK           1
+#define P00_C4_OFFSET_KEEP            0x00u
+#define P00_C4_OFFSET_FIXED           0x00u
+#define VGA_OFFSET_GREEN_OFFSET_REG   P00_C4_REG
+#define VGA_OFFSET_GREEN_OFFSET_MASK  0xFFu
+#define VGA_OFFSET_GREEN_OFFSET_SHIFT 0
+#define VGA_OFFSET_GREEN_OFFSET_WIDTH 8
+#define VGA_OFFSET_GREEN_OFFSET_WR_OK 1
+#define VGA_OFFSET_GREEN_OFFSET_KEEP  0x00u
+#define VGA_OFFSET_GREEN_OFFSET_FIXED 0x00u
+
+/* ---- P00_C5 (P00.C5) VGA_OFFSET_BLUE: page 00 0x00C5 */
+#define P00_C5_REG                  0x00C5u
+#define P00_C5_NOKEEP_MASK          0x00u
+#define P00_C5_NOWR_MASK            0x00u
+#define P00_C5_W1C_MASK             0x00u
+#define P00_C5_FIXED                0x00u
+#define VGA_OFFSET_BLUE_REG         0x00C5u
+#define VGA_OFFSET_BLUE_NOKEEP_MASK 0x00u
+#define VGA_OFFSET_BLUE_NOWR_MASK   0x00u
+#define VGA_OFFSET_BLUE_W1C_MASK    0x00u
+#define VGA_OFFSET_BLUE_FIXED       0x00u
+/* P00.C5.offset (RW bits 7:0): offset of blue, bits 10:3 */
+#define P00_C5_OFFSET_REG            P00_C5_REG
+#define P00_C5_OFFSET_MASK           0xFFu
+#define P00_C5_OFFSET_SHIFT          0
+#define P00_C5_OFFSET_WIDTH          8
+#define P00_C5_OFFSET_WR_OK          1
+#define P00_C5_OFFSET_KEEP           0x00u
+#define P00_C5_OFFSET_FIXED          0x00u
+#define VGA_OFFSET_BLUE_OFFSET_REG   P00_C5_REG
+#define VGA_OFFSET_BLUE_OFFSET_MASK  0xFFu
+#define VGA_OFFSET_BLUE_OFFSET_SHIFT 0
+#define VGA_OFFSET_BLUE_OFFSET_WIDTH 8
+#define VGA_OFFSET_BLUE_OFFSET_WR_OK 1
+#define VGA_OFFSET_BLUE_OFFSET_KEEP  0x00u
+#define VGA_OFFSET_BLUE_OFFSET_FIXED 0x00u
+
 /* ---- P00_C6 (P00.C6) VGA_ADC_POWER: page 00 0x00C6 */
 #define P00_C6_REG                0x00C6u
 #define P00_C6_NOKEEP_MASK        0x00u
@@ -8007,6 +10294,661 @@
 #define VGA_ADC_POWER_LDO_PULL_FIXED 0x00u
 #define VGA_ADC_POWER_LDO_PULL_OFF   0x00u
 #define VGA_ADC_POWER_LDO_PULL_ON    0x10u
+/* P00.C6.ldo (RW bit 7): regulator of the converter on */
+#define P00_C6_LDO_REG          P00_C6_REG
+#define P00_C6_LDO_MASK         0x80u
+#define P00_C6_LDO_SHIFT        7
+#define P00_C6_LDO_WIDTH        1
+#define P00_C6_LDO_WR_OK        1
+#define P00_C6_LDO_KEEP         0x7Fu
+#define P00_C6_LDO_FIXED        0x00u
+#define VGA_ADC_POWER_LDO_REG   P00_C6_REG
+#define VGA_ADC_POWER_LDO_MASK  0x80u
+#define VGA_ADC_POWER_LDO_SHIFT 7
+#define VGA_ADC_POWER_LDO_WIDTH 1
+#define VGA_ADC_POWER_LDO_WR_OK 1
+#define VGA_ADC_POWER_LDO_KEEP  0x7Fu
+#define VGA_ADC_POWER_LDO_FIXED 0x00u
+/* P00.C6.clk (RW bit 6): clock input of the converter on */
+#define P00_C6_CLK_REG          P00_C6_REG
+#define P00_C6_CLK_MASK         0x40u
+#define P00_C6_CLK_SHIFT        6
+#define P00_C6_CLK_WIDTH        1
+#define P00_C6_CLK_WR_OK        1
+#define P00_C6_CLK_KEEP         0xBFu
+#define P00_C6_CLK_FIXED        0x00u
+#define VGA_ADC_POWER_CLK_REG   P00_C6_REG
+#define VGA_ADC_POWER_CLK_MASK  0x40u
+#define VGA_ADC_POWER_CLK_SHIFT 6
+#define VGA_ADC_POWER_CLK_WIDTH 1
+#define VGA_ADC_POWER_CLK_WR_OK 1
+#define VGA_ADC_POWER_CLK_KEEP  0xBFu
+#define VGA_ADC_POWER_CLK_FIXED 0x00u
+/* P00.C6.green_sync (RW bit 5): sync-on-green comparator on */
+#define P00_C6_GREEN_SYNC_REG          P00_C6_REG
+#define P00_C6_GREEN_SYNC_MASK         0x20u
+#define P00_C6_GREEN_SYNC_SHIFT        5
+#define P00_C6_GREEN_SYNC_WIDTH        1
+#define P00_C6_GREEN_SYNC_WR_OK        1
+#define P00_C6_GREEN_SYNC_KEEP         0xDFu
+#define P00_C6_GREEN_SYNC_FIXED        0x00u
+#define VGA_ADC_POWER_GREEN_SYNC_REG   P00_C6_REG
+#define VGA_ADC_POWER_GREEN_SYNC_MASK  0x20u
+#define VGA_ADC_POWER_GREEN_SYNC_SHIFT 5
+#define VGA_ADC_POWER_GREEN_SYNC_WIDTH 1
+#define VGA_ADC_POWER_GREEN_SYNC_WR_OK 1
+#define VGA_ADC_POWER_GREEN_SYNC_KEEP  0xDFu
+#define VGA_ADC_POWER_GREEN_SYNC_FIXED 0x00u
+/* P00.C6.red (RW bit 2): red converter on */
+#define P00_C6_RED_REG          P00_C6_REG
+#define P00_C6_RED_MASK         0x04u
+#define P00_C6_RED_SHIFT        2
+#define P00_C6_RED_WIDTH        1
+#define P00_C6_RED_WR_OK        1
+#define P00_C6_RED_KEEP         0xFBu
+#define P00_C6_RED_FIXED        0x00u
+#define VGA_ADC_POWER_RED_REG   P00_C6_REG
+#define VGA_ADC_POWER_RED_MASK  0x04u
+#define VGA_ADC_POWER_RED_SHIFT 2
+#define VGA_ADC_POWER_RED_WIDTH 1
+#define VGA_ADC_POWER_RED_WR_OK 1
+#define VGA_ADC_POWER_RED_KEEP  0xFBu
+#define VGA_ADC_POWER_RED_FIXED 0x00u
+/* P00.C6.green (RW bit 1): green converter on */
+#define P00_C6_GREEN_REG          P00_C6_REG
+#define P00_C6_GREEN_MASK         0x02u
+#define P00_C6_GREEN_SHIFT        1
+#define P00_C6_GREEN_WIDTH        1
+#define P00_C6_GREEN_WR_OK        1
+#define P00_C6_GREEN_KEEP         0xFDu
+#define P00_C6_GREEN_FIXED        0x00u
+#define VGA_ADC_POWER_GREEN_REG   P00_C6_REG
+#define VGA_ADC_POWER_GREEN_MASK  0x02u
+#define VGA_ADC_POWER_GREEN_SHIFT 1
+#define VGA_ADC_POWER_GREEN_WIDTH 1
+#define VGA_ADC_POWER_GREEN_WR_OK 1
+#define VGA_ADC_POWER_GREEN_KEEP  0xFDu
+#define VGA_ADC_POWER_GREEN_FIXED 0x00u
+/* P00.C6.blue (RW bit 0): blue converter on */
+#define P00_C6_BLUE_REG          P00_C6_REG
+#define P00_C6_BLUE_MASK         0x01u
+#define P00_C6_BLUE_SHIFT        0
+#define P00_C6_BLUE_WIDTH        1
+#define P00_C6_BLUE_WR_OK        1
+#define P00_C6_BLUE_KEEP         0xFEu
+#define P00_C6_BLUE_FIXED        0x00u
+#define VGA_ADC_POWER_BLUE_REG   P00_C6_REG
+#define VGA_ADC_POWER_BLUE_MASK  0x01u
+#define VGA_ADC_POWER_BLUE_SHIFT 0
+#define VGA_ADC_POWER_BLUE_WIDTH 1
+#define VGA_ADC_POWER_BLUE_WR_OK 1
+#define VGA_ADC_POWER_BLUE_KEEP  0xFEu
+#define VGA_ADC_POWER_BLUE_FIXED 0x00u
+
+/* ---- P00_C7 (P00.C7) VGA_ADC_VOLT: page 00 0x00C7 */
+#define P00_C7_REG               0x00C7u
+#define P00_C7_NOKEEP_MASK       0x00u
+#define P00_C7_NOWR_MASK         0x00u
+#define P00_C7_W1C_MASK          0x00u
+#define P00_C7_FIXED             0x00u
+#define VGA_ADC_VOLT_REG         0x00C7u
+#define VGA_ADC_VOLT_NOKEEP_MASK 0x00u
+#define VGA_ADC_VOLT_NOWR_MASK   0x00u
+#define VGA_ADC_VOLT_W1C_MASK    0x00u
+#define VGA_ADC_VOLT_FIXED       0x00u
+/* P00.C7.bg (RW bits 7:6): voltage of the bandgap */
+#define P00_C7_BG_REG         P00_C7_REG
+#define P00_C7_BG_MASK        0xC0u
+#define P00_C7_BG_SHIFT       6
+#define P00_C7_BG_WIDTH       2
+#define P00_C7_BG_WR_OK       1
+#define P00_C7_BG_KEEP        0x3Fu
+#define P00_C7_BG_FIXED       0x00u
+#define VGA_ADC_VOLT_BG_REG   P00_C7_REG
+#define VGA_ADC_VOLT_BG_MASK  0xC0u
+#define VGA_ADC_VOLT_BG_SHIFT 6
+#define VGA_ADC_VOLT_BG_WIDTH 2
+#define VGA_ADC_VOLT_BG_WR_OK 1
+#define VGA_ADC_VOLT_BG_KEEP  0x3Fu
+#define VGA_ADC_VOLT_BG_FIXED 0x00u
+/* P00.C7.ldo (RW bits 5:3): voltage of the converter's regulator */
+#define P00_C7_LDO_REG         P00_C7_REG
+#define P00_C7_LDO_MASK        0x38u
+#define P00_C7_LDO_SHIFT       3
+#define P00_C7_LDO_WIDTH       3
+#define P00_C7_LDO_WR_OK       1
+#define P00_C7_LDO_KEEP        0xC7u
+#define P00_C7_LDO_FIXED       0x00u
+#define VGA_ADC_VOLT_LDO_REG   P00_C7_REG
+#define VGA_ADC_VOLT_LDO_MASK  0x38u
+#define VGA_ADC_VOLT_LDO_SHIFT 3
+#define VGA_ADC_VOLT_LDO_WIDTH 3
+#define VGA_ADC_VOLT_LDO_WR_OK 1
+#define VGA_ADC_VOLT_LDO_KEEP  0xC7u
+#define VGA_ADC_VOLT_LDO_FIXED 0x00u
+/* P00.C7.save (RW bit 2): power saving of the converter, 1 after reset */
+#define P00_C7_SAVE_REG          P00_C7_REG
+#define P00_C7_SAVE_MASK         0x04u
+#define P00_C7_SAVE_SHIFT        2
+#define P00_C7_SAVE_WIDTH        1
+#define P00_C7_SAVE_WR_OK        1
+#define P00_C7_SAVE_KEEP         0xFBu
+#define P00_C7_SAVE_FIXED        0x00u
+#define P00_C7_SAVE_ON           0x00u
+#define P00_C7_SAVE_SAVING       0x04u
+#define VGA_ADC_VOLT_SAVE_REG    P00_C7_REG
+#define VGA_ADC_VOLT_SAVE_MASK   0x04u
+#define VGA_ADC_VOLT_SAVE_SHIFT  2
+#define VGA_ADC_VOLT_SAVE_WIDTH  1
+#define VGA_ADC_VOLT_SAVE_WR_OK  1
+#define VGA_ADC_VOLT_SAVE_KEEP   0xFBu
+#define VGA_ADC_VOLT_SAVE_FIXED  0x00u
+#define VGA_ADC_VOLT_SAVE_ON     0x00u
+#define VGA_ADC_VOLT_SAVE_SAVING 0x04u
+
+/* ---- P00_C8 (P00.C8) VGA_ADC_BUFFER: page 00 0x00C8 */
+#define P00_C8_REG                 0x00C8u
+#define P00_C8_NOKEEP_MASK         0x00u
+#define P00_C8_NOWR_MASK           0x00u
+#define P00_C8_W1C_MASK            0x00u
+#define P00_C8_FIXED               0x00u
+#define VGA_ADC_BUFFER_REG         0x00C8u
+#define VGA_ADC_BUFFER_NOKEEP_MASK 0x00u
+#define VGA_ADC_BUFFER_NOWR_MASK   0x00u
+#define VGA_ADC_BUFFER_W1C_MASK    0x00u
+#define VGA_ADC_BUFFER_FIXED       0x00u
+/* P00.C8.bias (RW bits 7:6): bias current of the input buffer */
+#define P00_C8_BIAS_REG           P00_C8_REG
+#define P00_C8_BIAS_MASK          0xC0u
+#define P00_C8_BIAS_SHIFT         6
+#define P00_C8_BIAS_WIDTH         2
+#define P00_C8_BIAS_WR_OK         1
+#define P00_C8_BIAS_KEEP          0x3Fu
+#define P00_C8_BIAS_FIXED         0x00u
+#define VGA_ADC_BUFFER_BIAS_REG   P00_C8_REG
+#define VGA_ADC_BUFFER_BIAS_MASK  0xC0u
+#define VGA_ADC_BUFFER_BIAS_SHIFT 6
+#define VGA_ADC_BUFFER_BIAS_WIDTH 2
+#define VGA_ADC_BUFFER_BIAS_WR_OK 1
+#define VGA_ADC_BUFFER_BIAS_KEEP  0x3Fu
+#define VGA_ADC_BUFFER_BIAS_FIXED 0x00u
+/* P00.C8.lowpass (RW bit 5): low-pass filter of the input on */
+#define P00_C8_LOWPASS_REG           P00_C8_REG
+#define P00_C8_LOWPASS_MASK          0x20u
+#define P00_C8_LOWPASS_SHIFT         5
+#define P00_C8_LOWPASS_WIDTH         1
+#define P00_C8_LOWPASS_WR_OK         1
+#define P00_C8_LOWPASS_KEEP          0xDFu
+#define P00_C8_LOWPASS_FIXED         0x00u
+#define VGA_ADC_BUFFER_LOWPASS_REG   P00_C8_REG
+#define VGA_ADC_BUFFER_LOWPASS_MASK  0x20u
+#define VGA_ADC_BUFFER_LOWPASS_SHIFT 5
+#define VGA_ADC_BUFFER_LOWPASS_WIDTH 1
+#define VGA_ADC_BUFFER_LOWPASS_WR_OK 1
+#define VGA_ADC_BUFFER_LOWPASS_KEEP  0xDFu
+#define VGA_ADC_BUFFER_LOWPASS_FIXED 0x00u
+/* P00.C8.band (RW bits 4:3): bandwidth of that filter */
+#define P00_C8_BAND_REG           P00_C8_REG
+#define P00_C8_BAND_MASK          0x18u
+#define P00_C8_BAND_SHIFT         3
+#define P00_C8_BAND_WIDTH         2
+#define P00_C8_BAND_WR_OK         1
+#define P00_C8_BAND_KEEP          0xE7u
+#define P00_C8_BAND_FIXED         0x00u
+#define VGA_ADC_BUFFER_BAND_REG   P00_C8_REG
+#define VGA_ADC_BUFFER_BAND_MASK  0x18u
+#define VGA_ADC_BUFFER_BAND_SHIFT 3
+#define VGA_ADC_BUFFER_BAND_WIDTH 2
+#define VGA_ADC_BUFFER_BAND_WR_OK 1
+#define VGA_ADC_BUFFER_BAND_KEEP  0xE7u
+#define VGA_ADC_BUFFER_BAND_FIXED 0x00u
+/* P00.C8.ref_lowpass (RW bit 2): low-pass filter of the reference on */
+#define P00_C8_REF_LOWPASS_REG           P00_C8_REG
+#define P00_C8_REF_LOWPASS_MASK          0x04u
+#define P00_C8_REF_LOWPASS_SHIFT         2
+#define P00_C8_REF_LOWPASS_WIDTH         1
+#define P00_C8_REF_LOWPASS_WR_OK         1
+#define P00_C8_REF_LOWPASS_KEEP          0xFBu
+#define P00_C8_REF_LOWPASS_FIXED         0x00u
+#define VGA_ADC_BUFFER_REF_LOWPASS_REG   P00_C8_REG
+#define VGA_ADC_BUFFER_REF_LOWPASS_MASK  0x04u
+#define VGA_ADC_BUFFER_REF_LOWPASS_SHIFT 2
+#define VGA_ADC_BUFFER_REF_LOWPASS_WIDTH 1
+#define VGA_ADC_BUFFER_REF_LOWPASS_WR_OK 1
+#define VGA_ADC_BUFFER_REF_LOWPASS_KEEP  0xFBu
+#define VGA_ADC_BUFFER_REF_LOWPASS_FIXED 0x00u
+
+/* ---- P00_C9 (P00.C9) VGA_ADC_INPUT: page 00 0x00C9 */
+#define P00_C9_REG                0x00C9u
+#define P00_C9_NOKEEP_MASK        0x00u
+#define P00_C9_NOWR_MASK          0x00u
+#define P00_C9_W1C_MASK           0x00u
+#define P00_C9_FIXED              0x00u
+#define VGA_ADC_INPUT_REG         0x00C9u
+#define VGA_ADC_INPUT_NOKEEP_MASK 0x00u
+#define VGA_ADC_INPUT_NOWR_MASK   0x00u
+#define VGA_ADC_INPUT_W1C_MASK    0x00u
+#define VGA_ADC_INPUT_FIXED       0x00u
+/* P00.C9.pair (RW bit 7): input taken against its own minus pin */
+#define P00_C9_PAIR_REG          P00_C9_REG
+#define P00_C9_PAIR_MASK         0x80u
+#define P00_C9_PAIR_SHIFT        7
+#define P00_C9_PAIR_WIDTH        1
+#define P00_C9_PAIR_WR_OK        1
+#define P00_C9_PAIR_KEEP         0x7Fu
+#define P00_C9_PAIR_FIXED        0x00u
+#define VGA_ADC_INPUT_PAIR_REG   P00_C9_REG
+#define VGA_ADC_INPUT_PAIR_MASK  0x80u
+#define VGA_ADC_INPUT_PAIR_SHIFT 7
+#define VGA_ADC_INPUT_PAIR_WIDTH 1
+#define VGA_ADC_INPUT_PAIR_WR_OK 1
+#define VGA_ADC_INPUT_PAIR_KEEP  0x7Fu
+#define VGA_ADC_INPUT_PAIR_FIXED 0x00u
+/* P00.C9.dc_filter (RW bit 6): filter of the clamp voltage on */
+#define P00_C9_DC_FILTER_REG          P00_C9_REG
+#define P00_C9_DC_FILTER_MASK         0x40u
+#define P00_C9_DC_FILTER_SHIFT        6
+#define P00_C9_DC_FILTER_WIDTH        1
+#define P00_C9_DC_FILTER_WR_OK        1
+#define P00_C9_DC_FILTER_KEEP         0xBFu
+#define P00_C9_DC_FILTER_FIXED        0x00u
+#define VGA_ADC_INPUT_DC_FILTER_REG   P00_C9_REG
+#define VGA_ADC_INPUT_DC_FILTER_MASK  0x40u
+#define VGA_ADC_INPUT_DC_FILTER_SHIFT 6
+#define VGA_ADC_INPUT_DC_FILTER_WIDTH 1
+#define VGA_ADC_INPUT_DC_FILTER_WR_OK 1
+#define VGA_ADC_INPUT_DC_FILTER_KEEP  0xBFu
+#define VGA_ADC_INPUT_DC_FILTER_FIXED 0x00u
+/* P00.C9.neg_red (RW bit 5): red clamps to a negative level */
+#define P00_C9_NEG_RED_REG          P00_C9_REG
+#define P00_C9_NEG_RED_MASK         0x20u
+#define P00_C9_NEG_RED_SHIFT        5
+#define P00_C9_NEG_RED_WIDTH        1
+#define P00_C9_NEG_RED_WR_OK        1
+#define P00_C9_NEG_RED_KEEP         0xDFu
+#define P00_C9_NEG_RED_FIXED        0x00u
+#define VGA_ADC_INPUT_NEG_RED_REG   P00_C9_REG
+#define VGA_ADC_INPUT_NEG_RED_MASK  0x20u
+#define VGA_ADC_INPUT_NEG_RED_SHIFT 5
+#define VGA_ADC_INPUT_NEG_RED_WIDTH 1
+#define VGA_ADC_INPUT_NEG_RED_WR_OK 1
+#define VGA_ADC_INPUT_NEG_RED_KEEP  0xDFu
+#define VGA_ADC_INPUT_NEG_RED_FIXED 0x00u
+/* P00.C9.neg_green (RW bit 4): green clamps to a negative level */
+#define P00_C9_NEG_GREEN_REG          P00_C9_REG
+#define P00_C9_NEG_GREEN_MASK         0x10u
+#define P00_C9_NEG_GREEN_SHIFT        4
+#define P00_C9_NEG_GREEN_WIDTH        1
+#define P00_C9_NEG_GREEN_WR_OK        1
+#define P00_C9_NEG_GREEN_KEEP         0xEFu
+#define P00_C9_NEG_GREEN_FIXED        0x00u
+#define VGA_ADC_INPUT_NEG_GREEN_REG   P00_C9_REG
+#define VGA_ADC_INPUT_NEG_GREEN_MASK  0x10u
+#define VGA_ADC_INPUT_NEG_GREEN_SHIFT 4
+#define VGA_ADC_INPUT_NEG_GREEN_WIDTH 1
+#define VGA_ADC_INPUT_NEG_GREEN_WR_OK 1
+#define VGA_ADC_INPUT_NEG_GREEN_KEEP  0xEFu
+#define VGA_ADC_INPUT_NEG_GREEN_FIXED 0x00u
+/* P00.C9.neg_blue (RW bit 3): blue clamps to a negative level */
+#define P00_C9_NEG_BLUE_REG          P00_C9_REG
+#define P00_C9_NEG_BLUE_MASK         0x08u
+#define P00_C9_NEG_BLUE_SHIFT        3
+#define P00_C9_NEG_BLUE_WIDTH        1
+#define P00_C9_NEG_BLUE_WR_OK        1
+#define P00_C9_NEG_BLUE_KEEP         0xF7u
+#define P00_C9_NEG_BLUE_FIXED        0x00u
+#define VGA_ADC_INPUT_NEG_BLUE_REG   P00_C9_REG
+#define VGA_ADC_INPUT_NEG_BLUE_MASK  0x08u
+#define VGA_ADC_INPUT_NEG_BLUE_SHIFT 3
+#define VGA_ADC_INPUT_NEG_BLUE_WIDTH 1
+#define VGA_ADC_INPUT_NEG_BLUE_WR_OK 1
+#define VGA_ADC_INPUT_NEG_BLUE_KEEP  0xF7u
+#define VGA_ADC_INPUT_NEG_BLUE_FIXED 0x00u
+
+/* ---- P00_CF (P00.CF) VGA_CLAMP_RED: page 00 0x00CF */
+#define P00_CF_REG                0x00CFu
+#define P00_CF_NOKEEP_MASK        0x00u
+#define P00_CF_NOWR_MASK          0x00u
+#define P00_CF_W1C_MASK           0x00u
+#define P00_CF_FIXED              0x00u
+#define VGA_CLAMP_RED_REG         0x00CFu
+#define VGA_CLAMP_RED_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_RED_NOWR_MASK   0x00u
+#define VGA_CLAMP_RED_W1C_MASK    0x00u
+#define VGA_CLAMP_RED_FIXED       0x00u
+/* P00.CF.mid (RW bit 7): red clamps to the middle (colour difference signals) instead of black */
+#define P00_CF_MID_REG          P00_CF_REG
+#define P00_CF_MID_MASK         0x80u
+#define P00_CF_MID_SHIFT        7
+#define P00_CF_MID_WIDTH        1
+#define P00_CF_MID_WR_OK        1
+#define P00_CF_MID_KEEP         0x7Fu
+#define P00_CF_MID_FIXED        0x00u
+#define VGA_CLAMP_RED_MID_REG   P00_CF_REG
+#define VGA_CLAMP_RED_MID_MASK  0x80u
+#define VGA_CLAMP_RED_MID_SHIFT 7
+#define VGA_CLAMP_RED_MID_WIDTH 1
+#define VGA_CLAMP_RED_MID_WR_OK 1
+#define VGA_CLAMP_RED_MID_KEEP  0x7Fu
+#define VGA_CLAMP_RED_MID_FIXED 0x00u
+/* P00.CF.level (RW bits 6:4): clamp voltage of red, 100 mV a step */
+#define P00_CF_LEVEL_REG          P00_CF_REG
+#define P00_CF_LEVEL_MASK         0x70u
+#define P00_CF_LEVEL_SHIFT        4
+#define P00_CF_LEVEL_WIDTH        3
+#define P00_CF_LEVEL_WR_OK        1
+#define P00_CF_LEVEL_KEEP         0x8Fu
+#define P00_CF_LEVEL_FIXED        0x00u
+#define VGA_CLAMP_RED_LEVEL_REG   P00_CF_REG
+#define VGA_CLAMP_RED_LEVEL_MASK  0x70u
+#define VGA_CLAMP_RED_LEVEL_SHIFT 4
+#define VGA_CLAMP_RED_LEVEL_WIDTH 3
+#define VGA_CLAMP_RED_LEVEL_WR_OK 1
+#define VGA_CLAMP_RED_LEVEL_KEEP  0x8Fu
+#define VGA_CLAMP_RED_LEVEL_FIXED 0x00u
+/* P00.CF.free (RW bit 3): the offset of red does not follow the gain */
+#define P00_CF_FREE_REG          P00_CF_REG
+#define P00_CF_FREE_MASK         0x08u
+#define P00_CF_FREE_SHIFT        3
+#define P00_CF_FREE_WIDTH        1
+#define P00_CF_FREE_WR_OK        1
+#define P00_CF_FREE_KEEP         0xF7u
+#define P00_CF_FREE_FIXED        0x00u
+#define VGA_CLAMP_RED_FREE_REG   P00_CF_REG
+#define VGA_CLAMP_RED_FREE_MASK  0x08u
+#define VGA_CLAMP_RED_FREE_SHIFT 3
+#define VGA_CLAMP_RED_FREE_WIDTH 1
+#define VGA_CLAMP_RED_FREE_WR_OK 1
+#define VGA_CLAMP_RED_FREE_KEEP  0xF7u
+#define VGA_CLAMP_RED_FREE_FIXED 0x00u
+/* P00.CF.delay (RW bits 2:0): fine delay of the red converter */
+#define P00_CF_DELAY_REG          P00_CF_REG
+#define P00_CF_DELAY_MASK         0x07u
+#define P00_CF_DELAY_SHIFT        0
+#define P00_CF_DELAY_WIDTH        3
+#define P00_CF_DELAY_WR_OK        1
+#define P00_CF_DELAY_KEEP         0xF8u
+#define P00_CF_DELAY_FIXED        0x00u
+#define VGA_CLAMP_RED_DELAY_REG   P00_CF_REG
+#define VGA_CLAMP_RED_DELAY_MASK  0x07u
+#define VGA_CLAMP_RED_DELAY_SHIFT 0
+#define VGA_CLAMP_RED_DELAY_WIDTH 3
+#define VGA_CLAMP_RED_DELAY_WR_OK 1
+#define VGA_CLAMP_RED_DELAY_KEEP  0xF8u
+#define VGA_CLAMP_RED_DELAY_FIXED 0x00u
+
+/* ---- P00_D0 (P00.D0) VGA_CLAMP_GREEN: page 00 0x00D0 */
+#define P00_D0_REG                  0x00D0u
+#define P00_D0_NOKEEP_MASK          0x00u
+#define P00_D0_NOWR_MASK            0x00u
+#define P00_D0_W1C_MASK             0x00u
+#define P00_D0_FIXED                0x00u
+#define VGA_CLAMP_GREEN_REG         0x00D0u
+#define VGA_CLAMP_GREEN_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_GREEN_NOWR_MASK   0x00u
+#define VGA_CLAMP_GREEN_W1C_MASK    0x00u
+#define VGA_CLAMP_GREEN_FIXED       0x00u
+/* P00.D0.mid (RW bit 7): green clamps to the middle instead of black */
+#define P00_D0_MID_REG            P00_D0_REG
+#define P00_D0_MID_MASK           0x80u
+#define P00_D0_MID_SHIFT          7
+#define P00_D0_MID_WIDTH          1
+#define P00_D0_MID_WR_OK          1
+#define P00_D0_MID_KEEP           0x7Fu
+#define P00_D0_MID_FIXED          0x00u
+#define VGA_CLAMP_GREEN_MID_REG   P00_D0_REG
+#define VGA_CLAMP_GREEN_MID_MASK  0x80u
+#define VGA_CLAMP_GREEN_MID_SHIFT 7
+#define VGA_CLAMP_GREEN_MID_WIDTH 1
+#define VGA_CLAMP_GREEN_MID_WR_OK 1
+#define VGA_CLAMP_GREEN_MID_KEEP  0x7Fu
+#define VGA_CLAMP_GREEN_MID_FIXED 0x00u
+/* P00.D0.level (RW bits 6:4): clamp voltage of green, 100 mV a step */
+#define P00_D0_LEVEL_REG            P00_D0_REG
+#define P00_D0_LEVEL_MASK           0x70u
+#define P00_D0_LEVEL_SHIFT          4
+#define P00_D0_LEVEL_WIDTH          3
+#define P00_D0_LEVEL_WR_OK          1
+#define P00_D0_LEVEL_KEEP           0x8Fu
+#define P00_D0_LEVEL_FIXED          0x00u
+#define VGA_CLAMP_GREEN_LEVEL_REG   P00_D0_REG
+#define VGA_CLAMP_GREEN_LEVEL_MASK  0x70u
+#define VGA_CLAMP_GREEN_LEVEL_SHIFT 4
+#define VGA_CLAMP_GREEN_LEVEL_WIDTH 3
+#define VGA_CLAMP_GREEN_LEVEL_WR_OK 1
+#define VGA_CLAMP_GREEN_LEVEL_KEEP  0x8Fu
+#define VGA_CLAMP_GREEN_LEVEL_FIXED 0x00u
+/* P00.D0.free (RW bit 3): the offset of green does not follow the gain */
+#define P00_D0_FREE_REG            P00_D0_REG
+#define P00_D0_FREE_MASK           0x08u
+#define P00_D0_FREE_SHIFT          3
+#define P00_D0_FREE_WIDTH          1
+#define P00_D0_FREE_WR_OK          1
+#define P00_D0_FREE_KEEP           0xF7u
+#define P00_D0_FREE_FIXED          0x00u
+#define VGA_CLAMP_GREEN_FREE_REG   P00_D0_REG
+#define VGA_CLAMP_GREEN_FREE_MASK  0x08u
+#define VGA_CLAMP_GREEN_FREE_SHIFT 3
+#define VGA_CLAMP_GREEN_FREE_WIDTH 1
+#define VGA_CLAMP_GREEN_FREE_WR_OK 1
+#define VGA_CLAMP_GREEN_FREE_KEEP  0xF7u
+#define VGA_CLAMP_GREEN_FREE_FIXED 0x00u
+/* P00.D0.delay (RW bits 2:0): fine delay of the green converter */
+#define P00_D0_DELAY_REG            P00_D0_REG
+#define P00_D0_DELAY_MASK           0x07u
+#define P00_D0_DELAY_SHIFT          0
+#define P00_D0_DELAY_WIDTH          3
+#define P00_D0_DELAY_WR_OK          1
+#define P00_D0_DELAY_KEEP           0xF8u
+#define P00_D0_DELAY_FIXED          0x00u
+#define VGA_CLAMP_GREEN_DELAY_REG   P00_D0_REG
+#define VGA_CLAMP_GREEN_DELAY_MASK  0x07u
+#define VGA_CLAMP_GREEN_DELAY_SHIFT 0
+#define VGA_CLAMP_GREEN_DELAY_WIDTH 3
+#define VGA_CLAMP_GREEN_DELAY_WR_OK 1
+#define VGA_CLAMP_GREEN_DELAY_KEEP  0xF8u
+#define VGA_CLAMP_GREEN_DELAY_FIXED 0x00u
+
+/* ---- P00_D1 (P00.D1) VGA_CLAMP_BLUE: page 00 0x00D1 */
+#define P00_D1_REG                 0x00D1u
+#define P00_D1_NOKEEP_MASK         0x00u
+#define P00_D1_NOWR_MASK           0x00u
+#define P00_D1_W1C_MASK            0x00u
+#define P00_D1_FIXED               0x00u
+#define VGA_CLAMP_BLUE_REG         0x00D1u
+#define VGA_CLAMP_BLUE_NOKEEP_MASK 0x00u
+#define VGA_CLAMP_BLUE_NOWR_MASK   0x00u
+#define VGA_CLAMP_BLUE_W1C_MASK    0x00u
+#define VGA_CLAMP_BLUE_FIXED       0x00u
+/* P00.D1.mid (RW bit 7): blue clamps to the middle instead of black */
+#define P00_D1_MID_REG           P00_D1_REG
+#define P00_D1_MID_MASK          0x80u
+#define P00_D1_MID_SHIFT         7
+#define P00_D1_MID_WIDTH         1
+#define P00_D1_MID_WR_OK         1
+#define P00_D1_MID_KEEP          0x7Fu
+#define P00_D1_MID_FIXED         0x00u
+#define VGA_CLAMP_BLUE_MID_REG   P00_D1_REG
+#define VGA_CLAMP_BLUE_MID_MASK  0x80u
+#define VGA_CLAMP_BLUE_MID_SHIFT 7
+#define VGA_CLAMP_BLUE_MID_WIDTH 1
+#define VGA_CLAMP_BLUE_MID_WR_OK 1
+#define VGA_CLAMP_BLUE_MID_KEEP  0x7Fu
+#define VGA_CLAMP_BLUE_MID_FIXED 0x00u
+/* P00.D1.level (RW bits 6:4): clamp voltage of blue, 100 mV a step */
+#define P00_D1_LEVEL_REG           P00_D1_REG
+#define P00_D1_LEVEL_MASK          0x70u
+#define P00_D1_LEVEL_SHIFT         4
+#define P00_D1_LEVEL_WIDTH         3
+#define P00_D1_LEVEL_WR_OK         1
+#define P00_D1_LEVEL_KEEP          0x8Fu
+#define P00_D1_LEVEL_FIXED         0x00u
+#define VGA_CLAMP_BLUE_LEVEL_REG   P00_D1_REG
+#define VGA_CLAMP_BLUE_LEVEL_MASK  0x70u
+#define VGA_CLAMP_BLUE_LEVEL_SHIFT 4
+#define VGA_CLAMP_BLUE_LEVEL_WIDTH 3
+#define VGA_CLAMP_BLUE_LEVEL_WR_OK 1
+#define VGA_CLAMP_BLUE_LEVEL_KEEP  0x8Fu
+#define VGA_CLAMP_BLUE_LEVEL_FIXED 0x00u
+/* P00.D1.free (RW bit 3): the offset of blue does not follow the gain */
+#define P00_D1_FREE_REG           P00_D1_REG
+#define P00_D1_FREE_MASK          0x08u
+#define P00_D1_FREE_SHIFT         3
+#define P00_D1_FREE_WIDTH         1
+#define P00_D1_FREE_WR_OK         1
+#define P00_D1_FREE_KEEP          0xF7u
+#define P00_D1_FREE_FIXED         0x00u
+#define VGA_CLAMP_BLUE_FREE_REG   P00_D1_REG
+#define VGA_CLAMP_BLUE_FREE_MASK  0x08u
+#define VGA_CLAMP_BLUE_FREE_SHIFT 3
+#define VGA_CLAMP_BLUE_FREE_WIDTH 1
+#define VGA_CLAMP_BLUE_FREE_WR_OK 1
+#define VGA_CLAMP_BLUE_FREE_KEEP  0xF7u
+#define VGA_CLAMP_BLUE_FREE_FIXED 0x00u
+/* P00.D1.delay (RW bits 2:0): fine delay of the blue converter */
+#define P00_D1_DELAY_REG           P00_D1_REG
+#define P00_D1_DELAY_MASK          0x07u
+#define P00_D1_DELAY_SHIFT         0
+#define P00_D1_DELAY_WIDTH         3
+#define P00_D1_DELAY_WR_OK         1
+#define P00_D1_DELAY_KEEP          0xF8u
+#define P00_D1_DELAY_FIXED         0x00u
+#define VGA_CLAMP_BLUE_DELAY_REG   P00_D1_REG
+#define VGA_CLAMP_BLUE_DELAY_MASK  0x07u
+#define VGA_CLAMP_BLUE_DELAY_SHIFT 0
+#define VGA_CLAMP_BLUE_DELAY_WIDTH 3
+#define VGA_CLAMP_BLUE_DELAY_WR_OK 1
+#define VGA_CLAMP_BLUE_DELAY_KEEP  0xF8u
+#define VGA_CLAMP_BLUE_DELAY_FIXED 0x00u
+
+/* ---- P00_D2 (P00.D2) VGA_ADC_CAL: page 00 0x00D2 */
+#define P00_D2_REG              0x00D2u
+#define P00_D2_NOKEEP_MASK      0x00u
+#define P00_D2_NOWR_MASK        0x00u
+#define P00_D2_W1C_MASK         0x00u
+#define P00_D2_FIXED            0x00u
+#define VGA_ADC_CAL_REG         0x00D2u
+#define VGA_ADC_CAL_NOKEEP_MASK 0x00u
+#define VGA_ADC_CAL_NOWR_MASK   0x00u
+#define VGA_ADC_CAL_W1C_MASK    0x00u
+#define VGA_ADC_CAL_FIXED       0x00u
+/* P00.D2.source (RW bits 7:6): where the calibration voltage comes from */
+#define P00_D2_SOURCE_REG        P00_D2_REG
+#define P00_D2_SOURCE_MASK       0xC0u
+#define P00_D2_SOURCE_SHIFT      6
+#define P00_D2_SOURCE_WIDTH      2
+#define P00_D2_SOURCE_WR_OK      1
+#define P00_D2_SOURCE_KEEP       0x3Fu
+#define P00_D2_SOURCE_FIXED      0x00u
+#define VGA_ADC_CAL_SOURCE_REG   P00_D2_REG
+#define VGA_ADC_CAL_SOURCE_MASK  0xC0u
+#define VGA_ADC_CAL_SOURCE_SHIFT 6
+#define VGA_ADC_CAL_SOURCE_WIDTH 2
+#define VGA_ADC_CAL_SOURCE_WR_OK 1
+#define VGA_ADC_CAL_SOURCE_KEEP  0x3Fu
+#define VGA_ADC_CAL_SOURCE_FIXED 0x00u
+/* P00.D2.clamp (RW bit 5): the clamp stays on during the calibration */
+#define P00_D2_CLAMP_REG        P00_D2_REG
+#define P00_D2_CLAMP_MASK       0x20u
+#define P00_D2_CLAMP_SHIFT      5
+#define P00_D2_CLAMP_WIDTH      1
+#define P00_D2_CLAMP_WR_OK      1
+#define P00_D2_CLAMP_KEEP       0xDFu
+#define P00_D2_CLAMP_FIXED      0x00u
+#define VGA_ADC_CAL_CLAMP_REG   P00_D2_REG
+#define VGA_ADC_CAL_CLAMP_MASK  0x20u
+#define VGA_ADC_CAL_CLAMP_SHIFT 5
+#define VGA_ADC_CAL_CLAMP_WIDTH 1
+#define VGA_ADC_CAL_CLAMP_WR_OK 1
+#define VGA_ADC_CAL_CLAMP_KEEP  0xDFu
+#define VGA_ADC_CAL_CLAMP_FIXED 0x00u
+/* P00.D2.on (RW bit 4): inputs on the internal calibration voltage instead of the pins */
+#define P00_D2_ON_REG        P00_D2_REG
+#define P00_D2_ON_MASK       0x10u
+#define P00_D2_ON_SHIFT      4
+#define P00_D2_ON_WIDTH      1
+#define P00_D2_ON_WR_OK      1
+#define P00_D2_ON_KEEP       0xEFu
+#define P00_D2_ON_FIXED      0x00u
+#define VGA_ADC_CAL_ON_REG   P00_D2_REG
+#define VGA_ADC_CAL_ON_MASK  0x10u
+#define VGA_ADC_CAL_ON_SHIFT 4
+#define VGA_ADC_CAL_ON_WIDTH 1
+#define VGA_ADC_CAL_ON_WR_OK 1
+#define VGA_ADC_CAL_ON_KEEP  0xEFu
+#define VGA_ADC_CAL_ON_FIXED 0x00u
+/* P00.D2.level (RW bits 2:0): calibration voltage */
+#define P00_D2_LEVEL_REG        P00_D2_REG
+#define P00_D2_LEVEL_MASK       0x07u
+#define P00_D2_LEVEL_SHIFT      0
+#define P00_D2_LEVEL_WIDTH      3
+#define P00_D2_LEVEL_WR_OK      1
+#define P00_D2_LEVEL_KEEP       0xF8u
+#define P00_D2_LEVEL_FIXED      0x00u
+#define VGA_ADC_CAL_LEVEL_REG   P00_D2_REG
+#define VGA_ADC_CAL_LEVEL_MASK  0x07u
+#define VGA_ADC_CAL_LEVEL_SHIFT 0
+#define VGA_ADC_CAL_LEVEL_WIDTH 3
+#define VGA_ADC_CAL_LEVEL_WR_OK 1
+#define VGA_ADC_CAL_LEVEL_KEEP  0xF8u
+#define VGA_ADC_CAL_LEVEL_FIXED 0x00u
+
+/* ---- P00_D3 (P00.D3) VGA_OFFSET_LAST: page 00 0x00D3 */
+#define P00_D3_REG                  0x00D3u
+#define P00_D3_NOKEEP_MASK          0x00u
+#define P00_D3_NOWR_MASK            0x00u
+#define P00_D3_W1C_MASK             0x00u
+#define P00_D3_FIXED                0x00u
+#define VGA_OFFSET_LAST_REG         0x00D3u
+#define VGA_OFFSET_LAST_NOKEEP_MASK 0x00u
+#define VGA_OFFSET_LAST_NOWR_MASK   0x00u
+#define VGA_OFFSET_LAST_W1C_MASK    0x00u
+#define VGA_OFFSET_LAST_FIXED       0x00u
+/* P00.D3.red (RW bit 2): offset of red, bit 0 */
+#define P00_D3_RED_REG            P00_D3_REG
+#define P00_D3_RED_MASK           0x04u
+#define P00_D3_RED_SHIFT          2
+#define P00_D3_RED_WIDTH          1
+#define P00_D3_RED_WR_OK          1
+#define P00_D3_RED_KEEP           0xFBu
+#define P00_D3_RED_FIXED          0x00u
+#define VGA_OFFSET_LAST_RED_REG   P00_D3_REG
+#define VGA_OFFSET_LAST_RED_MASK  0x04u
+#define VGA_OFFSET_LAST_RED_SHIFT 2
+#define VGA_OFFSET_LAST_RED_WIDTH 1
+#define VGA_OFFSET_LAST_RED_WR_OK 1
+#define VGA_OFFSET_LAST_RED_KEEP  0xFBu
+#define VGA_OFFSET_LAST_RED_FIXED 0x00u
+/* P00.D3.green (RW bit 1): offset of green, bit 0 */
+#define P00_D3_GREEN_REG            P00_D3_REG
+#define P00_D3_GREEN_MASK           0x02u
+#define P00_D3_GREEN_SHIFT          1
+#define P00_D3_GREEN_WIDTH          1
+#define P00_D3_GREEN_WR_OK          1
+#define P00_D3_GREEN_KEEP           0xFDu
+#define P00_D3_GREEN_FIXED          0x00u
+#define VGA_OFFSET_LAST_GREEN_REG   P00_D3_REG
+#define VGA_OFFSET_LAST_GREEN_MASK  0x02u
+#define VGA_OFFSET_LAST_GREEN_SHIFT 1
+#define VGA_OFFSET_LAST_GREEN_WIDTH 1
+#define VGA_OFFSET_LAST_GREEN_WR_OK 1
+#define VGA_OFFSET_LAST_GREEN_KEEP  0xFDu
+#define VGA_OFFSET_LAST_GREEN_FIXED 0x00u
+/* P00.D3.blue (RW bit 0): offset of blue, bit 0 */
+#define P00_D3_BLUE_REG            P00_D3_REG
+#define P00_D3_BLUE_MASK           0x01u
+#define P00_D3_BLUE_SHIFT          0
+#define P00_D3_BLUE_WIDTH          1
+#define P00_D3_BLUE_WR_OK          1
+#define P00_D3_BLUE_KEEP           0xFEu
+#define P00_D3_BLUE_FIXED          0x00u
+#define VGA_OFFSET_LAST_BLUE_REG   P00_D3_REG
+#define VGA_OFFSET_LAST_BLUE_MASK  0x01u
+#define VGA_OFFSET_LAST_BLUE_SHIFT 0
+#define VGA_OFFSET_LAST_BLUE_WIDTH 1
+#define VGA_OFFSET_LAST_BLUE_WR_OK 1
+#define VGA_OFFSET_LAST_BLUE_KEEP  0xFEu
+#define VGA_OFFSET_LAST_BLUE_FIXED 0x00u
 
 /* ---- P00_D4 (P00.D4) VGA_SOG_CTRL: page 00 0x00D4 */
 #define P00_D4_REG               0x00D4u
@@ -8057,6 +10999,926 @@
 #define VGA_SOG_CTRL_SOG_LOW_FIXED  0x00u
 #define VGA_SOG_CTRL_SOG_LOW_NORMAL 0x00u
 #define VGA_SOG_CTRL_SOG_LOW_LOW    0x02u
+/* P00.D4.restore_res (RW bits 7:6): resistor of the sync-on-green level restore */
+#define P00_D4_RESTORE_RES_REG         P00_D4_REG
+#define P00_D4_RESTORE_RES_MASK        0xC0u
+#define P00_D4_RESTORE_RES_SHIFT       6
+#define P00_D4_RESTORE_RES_WIDTH       2
+#define P00_D4_RESTORE_RES_WR_OK       1
+#define P00_D4_RESTORE_RES_KEEP        0x3Fu
+#define P00_D4_RESTORE_RES_FIXED       0x00u
+#define VGA_SOG_CTRL_RESTORE_RES_REG   P00_D4_REG
+#define VGA_SOG_CTRL_RESTORE_RES_MASK  0xC0u
+#define VGA_SOG_CTRL_RESTORE_RES_SHIFT 6
+#define VGA_SOG_CTRL_RESTORE_RES_WIDTH 2
+#define VGA_SOG_CTRL_RESTORE_RES_WR_OK 1
+#define VGA_SOG_CTRL_RESTORE_RES_KEEP  0x3Fu
+#define VGA_SOG_CTRL_RESTORE_RES_FIXED 0x00u
+/* P00.D4.clamp (RW bit 5): clamp of the sync-on-green input on */
+#define P00_D4_CLAMP_REG         P00_D4_REG
+#define P00_D4_CLAMP_MASK        0x20u
+#define P00_D4_CLAMP_SHIFT       5
+#define P00_D4_CLAMP_WIDTH       1
+#define P00_D4_CLAMP_WR_OK       1
+#define P00_D4_CLAMP_KEEP        0xDFu
+#define P00_D4_CLAMP_FIXED       0x00u
+#define VGA_SOG_CTRL_CLAMP_REG   P00_D4_REG
+#define VGA_SOG_CTRL_CLAMP_MASK  0x20u
+#define VGA_SOG_CTRL_CLAMP_SHIFT 5
+#define VGA_SOG_CTRL_CLAMP_WIDTH 1
+#define VGA_SOG_CTRL_CLAMP_WR_OK 1
+#define VGA_SOG_CTRL_CLAMP_KEEP  0xDFu
+#define VGA_SOG_CTRL_CLAMP_FIXED 0x00u
+/* P00.D4.restore (RW bit 4): level restore of the sync-on-green input on */
+#define P00_D4_RESTORE_REG         P00_D4_REG
+#define P00_D4_RESTORE_MASK        0x10u
+#define P00_D4_RESTORE_SHIFT       4
+#define P00_D4_RESTORE_WIDTH       1
+#define P00_D4_RESTORE_WR_OK       1
+#define P00_D4_RESTORE_KEEP        0xEFu
+#define P00_D4_RESTORE_FIXED       0x00u
+#define VGA_SOG_CTRL_RESTORE_REG   P00_D4_REG
+#define VGA_SOG_CTRL_RESTORE_MASK  0x10u
+#define VGA_SOG_CTRL_RESTORE_SHIFT 4
+#define VGA_SOG_CTRL_RESTORE_WIDTH 1
+#define VGA_SOG_CTRL_RESTORE_WR_OK 1
+#define VGA_SOG_CTRL_RESTORE_KEEP  0xEFu
+#define VGA_SOG_CTRL_RESTORE_FIXED 0x00u
+/* P00.D4.neg (RW bit 2): the sync-on-green input clamps to a negative level */
+#define P00_D4_NEG_REG         P00_D4_REG
+#define P00_D4_NEG_MASK        0x04u
+#define P00_D4_NEG_SHIFT       2
+#define P00_D4_NEG_WIDTH       1
+#define P00_D4_NEG_WR_OK       1
+#define P00_D4_NEG_KEEP        0xFBu
+#define P00_D4_NEG_FIXED       0x00u
+#define VGA_SOG_CTRL_NEG_REG   P00_D4_REG
+#define VGA_SOG_CTRL_NEG_MASK  0x04u
+#define VGA_SOG_CTRL_NEG_SHIFT 2
+#define VGA_SOG_CTRL_NEG_WIDTH 1
+#define VGA_SOG_CTRL_NEG_WR_OK 1
+#define VGA_SOG_CTRL_NEG_KEEP  0xFBu
+#define VGA_SOG_CTRL_NEG_FIXED 0x00u
+
+/* ---- P00_D5 (P00.D5) VGA_ADC_COMPARE: page 00 0x00D5 */
+#define P00_D5_REG                  0x00D5u
+#define P00_D5_NOKEEP_MASK          0x00u
+#define P00_D5_NOWR_MASK            0x00u
+#define P00_D5_W1C_MASK             0x00u
+#define P00_D5_FIXED                0x00u
+#define VGA_ADC_COMPARE_REG         0x00D5u
+#define VGA_ADC_COMPARE_NOKEEP_MASK 0x00u
+#define VGA_ADC_COMPARE_NOWR_MASK   0x00u
+#define VGA_ADC_COMPARE_W1C_MASK    0x00u
+#define VGA_ADC_COMPARE_FIXED       0x00u
+/* P00.D5.meta (RW bit 6): correction of undecided comparisons on */
+#define P00_D5_META_REG            P00_D5_REG
+#define P00_D5_META_MASK           0x40u
+#define P00_D5_META_SHIFT          6
+#define P00_D5_META_WIDTH          1
+#define P00_D5_META_WR_OK          1
+#define P00_D5_META_KEEP           0xBFu
+#define P00_D5_META_FIXED          0x00u
+#define VGA_ADC_COMPARE_META_REG   P00_D5_REG
+#define VGA_ADC_COMPARE_META_MASK  0x40u
+#define VGA_ADC_COMPARE_META_SHIFT 6
+#define VGA_ADC_COMPARE_META_WIDTH 1
+#define VGA_ADC_COMPARE_META_WR_OK 1
+#define VGA_ADC_COMPARE_META_KEEP  0xBFu
+#define VGA_ADC_COMPARE_META_FIXED 0x00u
+/* P00.D5.bias (RW bits 5:4): bias current of the comparator */
+#define P00_D5_BIAS_REG            P00_D5_REG
+#define P00_D5_BIAS_MASK           0x30u
+#define P00_D5_BIAS_SHIFT          4
+#define P00_D5_BIAS_WIDTH          2
+#define P00_D5_BIAS_WR_OK          1
+#define P00_D5_BIAS_KEEP           0xCFu
+#define P00_D5_BIAS_FIXED          0x00u
+#define VGA_ADC_COMPARE_BIAS_REG   P00_D5_REG
+#define VGA_ADC_COMPARE_BIAS_MASK  0x30u
+#define VGA_ADC_COMPARE_BIAS_SHIFT 4
+#define VGA_ADC_COMPARE_BIAS_WIDTH 2
+#define VGA_ADC_COMPARE_BIAS_WR_OK 1
+#define VGA_ADC_COMPARE_BIAS_KEEP  0xCFu
+#define VGA_ADC_COMPARE_BIAS_FIXED 0x00u
+
+/* ---- P00_D7 (P00.D7) VGA_SOG_LEVEL: page 00 0x00D7 */
+#define P00_D7_REG                0x00D7u
+#define P00_D7_NOKEEP_MASK        0x00u
+#define P00_D7_NOWR_MASK          0x00u
+#define P00_D7_W1C_MASK           0x00u
+#define P00_D7_FIXED              0x00u
+#define VGA_SOG_LEVEL_REG         0x00D7u
+#define VGA_SOG_LEVEL_NOKEEP_MASK 0x00u
+#define VGA_SOG_LEVEL_NOWR_MASK   0x00u
+#define VGA_SOG_LEVEL_W1C_MASK    0x00u
+#define VGA_SOG_LEVEL_FIXED       0x00u
+/* P00.D7.level (RW bits 4:0): slice level of the sync-on-green comparator, about 10 mV a step */
+#define P00_D7_LEVEL_REG          P00_D7_REG
+#define P00_D7_LEVEL_MASK         0x1Fu
+#define P00_D7_LEVEL_SHIFT        0
+#define P00_D7_LEVEL_WIDTH        5
+#define P00_D7_LEVEL_WR_OK        1
+#define P00_D7_LEVEL_KEEP         0xE0u
+#define P00_D7_LEVEL_FIXED        0x00u
+#define VGA_SOG_LEVEL_LEVEL_REG   P00_D7_REG
+#define VGA_SOG_LEVEL_LEVEL_MASK  0x1Fu
+#define VGA_SOG_LEVEL_LEVEL_SHIFT 0
+#define VGA_SOG_LEVEL_LEVEL_WIDTH 5
+#define VGA_SOG_LEVEL_LEVEL_WR_OK 1
+#define VGA_SOG_LEVEL_LEVEL_KEEP  0xE0u
+#define VGA_SOG_LEVEL_LEVEL_FIXED 0x00u
+
+/* ---- P00_D9 (P00.D9) VGA_ADC_DITHER: page 00 0x00D9 */
+#define P00_D9_REG                 0x00D9u
+#define P00_D9_NOKEEP_MASK         0x00u
+#define P00_D9_NOWR_MASK           0x00u
+#define P00_D9_W1C_MASK            0x00u
+#define P00_D9_FIXED               0x00u
+#define VGA_ADC_DITHER_REG         0x00D9u
+#define VGA_ADC_DITHER_NOKEEP_MASK 0x00u
+#define VGA_ADC_DITHER_NOWR_MASK   0x00u
+#define VGA_ADC_DITHER_W1C_MASK    0x00u
+#define VGA_ADC_DITHER_FIXED       0x00u
+/* P00.D9.red (RW bit 7): offset dither of red on */
+#define P00_D9_RED_REG           P00_D9_REG
+#define P00_D9_RED_MASK          0x80u
+#define P00_D9_RED_SHIFT         7
+#define P00_D9_RED_WIDTH         1
+#define P00_D9_RED_WR_OK         1
+#define P00_D9_RED_KEEP          0x7Fu
+#define P00_D9_RED_FIXED         0x00u
+#define VGA_ADC_DITHER_RED_REG   P00_D9_REG
+#define VGA_ADC_DITHER_RED_MASK  0x80u
+#define VGA_ADC_DITHER_RED_SHIFT 7
+#define VGA_ADC_DITHER_RED_WIDTH 1
+#define VGA_ADC_DITHER_RED_WR_OK 1
+#define VGA_ADC_DITHER_RED_KEEP  0x7Fu
+#define VGA_ADC_DITHER_RED_FIXED 0x00u
+/* P00.D9.green (RW bit 6): offset dither of green on */
+#define P00_D9_GREEN_REG           P00_D9_REG
+#define P00_D9_GREEN_MASK          0x40u
+#define P00_D9_GREEN_SHIFT         6
+#define P00_D9_GREEN_WIDTH         1
+#define P00_D9_GREEN_WR_OK         1
+#define P00_D9_GREEN_KEEP          0xBFu
+#define P00_D9_GREEN_FIXED         0x00u
+#define VGA_ADC_DITHER_GREEN_REG   P00_D9_REG
+#define VGA_ADC_DITHER_GREEN_MASK  0x40u
+#define VGA_ADC_DITHER_GREEN_SHIFT 6
+#define VGA_ADC_DITHER_GREEN_WIDTH 1
+#define VGA_ADC_DITHER_GREEN_WR_OK 1
+#define VGA_ADC_DITHER_GREEN_KEEP  0xBFu
+#define VGA_ADC_DITHER_GREEN_FIXED 0x00u
+/* P00.D9.blue (RW bit 5): offset dither of blue on */
+#define P00_D9_BLUE_REG           P00_D9_REG
+#define P00_D9_BLUE_MASK          0x20u
+#define P00_D9_BLUE_SHIFT         5
+#define P00_D9_BLUE_WIDTH         1
+#define P00_D9_BLUE_WR_OK         1
+#define P00_D9_BLUE_KEEP          0xDFu
+#define P00_D9_BLUE_FIXED         0x00u
+#define VGA_ADC_DITHER_BLUE_REG   P00_D9_REG
+#define VGA_ADC_DITHER_BLUE_MASK  0x20u
+#define VGA_ADC_DITHER_BLUE_SHIFT 5
+#define VGA_ADC_DITHER_BLUE_WIDTH 1
+#define VGA_ADC_DITHER_BLUE_WR_OK 1
+#define VGA_ADC_DITHER_BLUE_KEEP  0xDFu
+#define VGA_ADC_DITHER_BLUE_FIXED 0x00u
+/* P00.D9.early (RW bit 3): early reset of the sampling capacitor */
+#define P00_D9_EARLY_REG           P00_D9_REG
+#define P00_D9_EARLY_MASK          0x08u
+#define P00_D9_EARLY_SHIFT         3
+#define P00_D9_EARLY_WIDTH         1
+#define P00_D9_EARLY_WR_OK         1
+#define P00_D9_EARLY_KEEP          0xF7u
+#define P00_D9_EARLY_FIXED         0x00u
+#define VGA_ADC_DITHER_EARLY_REG   P00_D9_REG
+#define VGA_ADC_DITHER_EARLY_MASK  0x08u
+#define VGA_ADC_DITHER_EARLY_SHIFT 3
+#define VGA_ADC_DITHER_EARLY_WIDTH 1
+#define VGA_ADC_DITHER_EARLY_WR_OK 1
+#define VGA_ADC_DITHER_EARLY_KEEP  0xF7u
+#define VGA_ADC_DITHER_EARLY_FIXED 0x00u
+/* P00.D9.cal_source (RW bits 1:0): source of the calibration voltage */
+#define P00_D9_CAL_SOURCE_REG           P00_D9_REG
+#define P00_D9_CAL_SOURCE_MASK          0x03u
+#define P00_D9_CAL_SOURCE_SHIFT         0
+#define P00_D9_CAL_SOURCE_WIDTH         2
+#define P00_D9_CAL_SOURCE_WR_OK         1
+#define P00_D9_CAL_SOURCE_KEEP          0xFCu
+#define P00_D9_CAL_SOURCE_FIXED         0x00u
+#define VGA_ADC_DITHER_CAL_SOURCE_REG   P00_D9_REG
+#define VGA_ADC_DITHER_CAL_SOURCE_MASK  0x03u
+#define VGA_ADC_DITHER_CAL_SOURCE_SHIFT 0
+#define VGA_ADC_DITHER_CAL_SOURCE_WIDTH 2
+#define VGA_ADC_DITHER_CAL_SOURCE_WR_OK 1
+#define VGA_ADC_DITHER_CAL_SOURCE_KEEP  0xFCu
+#define VGA_ADC_DITHER_CAL_SOURCE_FIXED 0x00u
+
+/* ---- P00_DA (P00.DA) VGA_ADC_LDO2: page 00 0x00DA */
+#define P00_DA_REG               0x00DAu
+#define P00_DA_NOKEEP_MASK       0x00u
+#define P00_DA_NOWR_MASK         0x00u
+#define P00_DA_W1C_MASK          0x00u
+#define P00_DA_FIXED             0x00u
+#define VGA_ADC_LDO2_REG         0x00DAu
+#define VGA_ADC_LDO2_NOKEEP_MASK 0x00u
+#define VGA_ADC_LDO2_NOWR_MASK   0x00u
+#define VGA_ADC_LDO2_W1C_MASK    0x00u
+#define VGA_ADC_LDO2_FIXED       0x00u
+/* P00.DA.dither_len (RW bits 7:6): period of the offset dither */
+#define P00_DA_DITHER_LEN_REG         P00_DA_REG
+#define P00_DA_DITHER_LEN_MASK        0xC0u
+#define P00_DA_DITHER_LEN_SHIFT       6
+#define P00_DA_DITHER_LEN_WIDTH       2
+#define P00_DA_DITHER_LEN_WR_OK       1
+#define P00_DA_DITHER_LEN_KEEP        0x3Fu
+#define P00_DA_DITHER_LEN_FIXED       0x00u
+#define VGA_ADC_LDO2_DITHER_LEN_REG   P00_DA_REG
+#define VGA_ADC_LDO2_DITHER_LEN_MASK  0xC0u
+#define VGA_ADC_LDO2_DITHER_LEN_SHIFT 6
+#define VGA_ADC_LDO2_DITHER_LEN_WIDTH 2
+#define VGA_ADC_LDO2_DITHER_LEN_WR_OK 1
+#define VGA_ADC_LDO2_DITHER_LEN_KEEP  0x3Fu
+#define VGA_ADC_LDO2_DITHER_LEN_FIXED 0x00u
+/* P00.DA.dither_sel (RW bit 5): kind of the offset dither */
+#define P00_DA_DITHER_SEL_REG         P00_DA_REG
+#define P00_DA_DITHER_SEL_MASK        0x20u
+#define P00_DA_DITHER_SEL_SHIFT       5
+#define P00_DA_DITHER_SEL_WIDTH       1
+#define P00_DA_DITHER_SEL_WR_OK       1
+#define P00_DA_DITHER_SEL_KEEP        0xDFu
+#define P00_DA_DITHER_SEL_FIXED       0x00u
+#define VGA_ADC_LDO2_DITHER_SEL_REG   P00_DA_REG
+#define VGA_ADC_LDO2_DITHER_SEL_MASK  0x20u
+#define VGA_ADC_LDO2_DITHER_SEL_SHIFT 5
+#define VGA_ADC_LDO2_DITHER_SEL_WIDTH 1
+#define VGA_ADC_LDO2_DITHER_SEL_WR_OK 1
+#define VGA_ADC_LDO2_DITHER_SEL_KEEP  0xDFu
+#define VGA_ADC_LDO2_DITHER_SEL_FIXED 0x00u
+/* P00.DA.dither_amp (RW bit 4): size of the offset dither */
+#define P00_DA_DITHER_AMP_REG         P00_DA_REG
+#define P00_DA_DITHER_AMP_MASK        0x10u
+#define P00_DA_DITHER_AMP_SHIFT       4
+#define P00_DA_DITHER_AMP_WIDTH       1
+#define P00_DA_DITHER_AMP_WR_OK       1
+#define P00_DA_DITHER_AMP_KEEP        0xEFu
+#define P00_DA_DITHER_AMP_FIXED       0x00u
+#define VGA_ADC_LDO2_DITHER_AMP_REG   P00_DA_REG
+#define VGA_ADC_LDO2_DITHER_AMP_MASK  0x10u
+#define VGA_ADC_LDO2_DITHER_AMP_SHIFT 4
+#define VGA_ADC_LDO2_DITHER_AMP_WIDTH 1
+#define VGA_ADC_LDO2_DITHER_AMP_WR_OK 1
+#define VGA_ADC_LDO2_DITHER_AMP_KEEP  0xEFu
+#define VGA_ADC_LDO2_DITHER_AMP_FIXED 0x00u
+/* P00.DA.volt (RW bits 1:0): voltage of the converter's second regulator */
+#define P00_DA_VOLT_REG         P00_DA_REG
+#define P00_DA_VOLT_MASK        0x03u
+#define P00_DA_VOLT_SHIFT       0
+#define P00_DA_VOLT_WIDTH       2
+#define P00_DA_VOLT_WR_OK       1
+#define P00_DA_VOLT_KEEP        0xFCu
+#define P00_DA_VOLT_FIXED       0x00u
+#define VGA_ADC_LDO2_VOLT_REG   P00_DA_REG
+#define VGA_ADC_LDO2_VOLT_MASK  0x03u
+#define VGA_ADC_LDO2_VOLT_SHIFT 0
+#define VGA_ADC_LDO2_VOLT_WIDTH 2
+#define VGA_ADC_LDO2_VOLT_WR_OK 1
+#define VGA_ADC_LDO2_VOLT_KEEP  0xFCu
+#define VGA_ADC_LDO2_VOLT_FIXED 0x00u
+
+/* ---- P00_E2 (P00.E2) VGA_BLACK_CTRL: page 00 0x00E2 */
+#define P00_E2_REG                 0x00E2u
+#define P00_E2_NOKEEP_MASK         0x0Eu
+#define P00_E2_NOWR_MASK           0x00u
+#define P00_E2_W1C_MASK            0x0Eu
+#define P00_E2_FIXED               0x00u
+#define P00_E2_ACKRB_OK            1
+#define VGA_BLACK_CTRL_REG         0x00E2u
+#define VGA_BLACK_CTRL_NOKEEP_MASK 0x0Eu
+#define VGA_BLACK_CTRL_NOWR_MASK   0x00u
+#define VGA_BLACK_CTRL_W1C_MASK    0x0Eu
+#define VGA_BLACK_CTRL_FIXED       0x00u
+#define VGA_BLACK_CTRL_ACKRB_OK    1
+/* P00.E2.diff_mode (RW bit 7): colour difference signals: red and blue to the middle */
+#define P00_E2_DIFF_MODE_REG           P00_E2_REG
+#define P00_E2_DIFF_MODE_MASK          0x80u
+#define P00_E2_DIFF_MODE_SHIFT         7
+#define P00_E2_DIFF_MODE_WIDTH         1
+#define P00_E2_DIFF_MODE_WR_OK         1
+#define P00_E2_DIFF_MODE_KEEP          0x71u
+#define P00_E2_DIFF_MODE_FIXED         0x00u
+#define VGA_BLACK_CTRL_DIFF_MODE_REG   P00_E2_REG
+#define VGA_BLACK_CTRL_DIFF_MODE_MASK  0x80u
+#define VGA_BLACK_CTRL_DIFF_MODE_SHIFT 7
+#define VGA_BLACK_CTRL_DIFF_MODE_WIDTH 1
+#define VGA_BLACK_CTRL_DIFF_MODE_WR_OK 1
+#define VGA_BLACK_CTRL_DIFF_MODE_KEEP  0x71u
+#define VGA_BLACK_CTRL_DIFF_MODE_FIXED 0x00u
+/* P00.E2.online (RW bit 6): follows the black level all the time instead of once */
+#define P00_E2_ONLINE_REG           P00_E2_REG
+#define P00_E2_ONLINE_MASK          0x40u
+#define P00_E2_ONLINE_SHIFT         6
+#define P00_E2_ONLINE_WIDTH         1
+#define P00_E2_ONLINE_WR_OK         1
+#define P00_E2_ONLINE_KEEP          0xB1u
+#define P00_E2_ONLINE_FIXED         0x00u
+#define VGA_BLACK_CTRL_ONLINE_REG   P00_E2_REG
+#define VGA_BLACK_CTRL_ONLINE_MASK  0x40u
+#define VGA_BLACK_CTRL_ONLINE_SHIFT 6
+#define VGA_BLACK_CTRL_ONLINE_WIDTH 1
+#define VGA_BLACK_CTRL_ONLINE_WR_OK 1
+#define VGA_BLACK_CTRL_ONLINE_KEEP  0xB1u
+#define VGA_BLACK_CTRL_ONLINE_FIXED 0x00u
+/* P00.E2.width (RW bits 5:4): clocks of black taken in a line */
+#define P00_E2_WIDTH_REG           P00_E2_REG
+#define P00_E2_WIDTH_MASK          0x30u
+#define P00_E2_WIDTH_SHIFT         4
+#define P00_E2_WIDTH_WIDTH         2
+#define P00_E2_WIDTH_WR_OK         1
+#define P00_E2_WIDTH_KEEP          0xC1u
+#define P00_E2_WIDTH_FIXED         0x00u
+#define VGA_BLACK_CTRL_WIDTH_REG   P00_E2_REG
+#define VGA_BLACK_CTRL_WIDTH_MASK  0x30u
+#define VGA_BLACK_CTRL_WIDTH_SHIFT 4
+#define VGA_BLACK_CTRL_WIDTH_WIDTH 2
+#define VGA_BLACK_CTRL_WIDTH_WR_OK 1
+#define VGA_BLACK_CTRL_WIDTH_KEEP  0xC1u
+#define VGA_BLACK_CTRL_WIDTH_FIXED 0x00u
+/* P00.E2.red_done (W1C bit 3): red has reached the target */
+#define P00_E2_RED_DONE_REG            P00_E2_REG
+#define P00_E2_RED_DONE_MASK           0x08u
+#define P00_E2_RED_DONE_SHIFT          3
+#define P00_E2_RED_DONE_WIDTH          1
+#define P00_E2_RED_DONE_W1C_OK         1
+#define P00_E2_RED_DONE_KEEP           0xF1u
+#define P00_E2_RED_DONE_FIXED          0x00u
+#define P00_E2_RED_DONE_CLEAR          0x08u
+#define VGA_BLACK_CTRL_RED_DONE_REG    P00_E2_REG
+#define VGA_BLACK_CTRL_RED_DONE_MASK   0x08u
+#define VGA_BLACK_CTRL_RED_DONE_SHIFT  3
+#define VGA_BLACK_CTRL_RED_DONE_WIDTH  1
+#define VGA_BLACK_CTRL_RED_DONE_W1C_OK 1
+#define VGA_BLACK_CTRL_RED_DONE_KEEP   0xF1u
+#define VGA_BLACK_CTRL_RED_DONE_FIXED  0x00u
+#define VGA_BLACK_CTRL_RED_DONE_CLEAR  0x08u
+/* P00.E2.green_done (W1C bit 2): green has reached the target */
+#define P00_E2_GREEN_DONE_REG            P00_E2_REG
+#define P00_E2_GREEN_DONE_MASK           0x04u
+#define P00_E2_GREEN_DONE_SHIFT          2
+#define P00_E2_GREEN_DONE_WIDTH          1
+#define P00_E2_GREEN_DONE_W1C_OK         1
+#define P00_E2_GREEN_DONE_KEEP           0xF1u
+#define P00_E2_GREEN_DONE_FIXED          0x00u
+#define P00_E2_GREEN_DONE_CLEAR          0x04u
+#define VGA_BLACK_CTRL_GREEN_DONE_REG    P00_E2_REG
+#define VGA_BLACK_CTRL_GREEN_DONE_MASK   0x04u
+#define VGA_BLACK_CTRL_GREEN_DONE_SHIFT  2
+#define VGA_BLACK_CTRL_GREEN_DONE_WIDTH  1
+#define VGA_BLACK_CTRL_GREEN_DONE_W1C_OK 1
+#define VGA_BLACK_CTRL_GREEN_DONE_KEEP   0xF1u
+#define VGA_BLACK_CTRL_GREEN_DONE_FIXED  0x00u
+#define VGA_BLACK_CTRL_GREEN_DONE_CLEAR  0x04u
+/* P00.E2.blue_done (W1C bit 1): blue has reached the target */
+#define P00_E2_BLUE_DONE_REG            P00_E2_REG
+#define P00_E2_BLUE_DONE_MASK           0x02u
+#define P00_E2_BLUE_DONE_SHIFT          1
+#define P00_E2_BLUE_DONE_WIDTH          1
+#define P00_E2_BLUE_DONE_W1C_OK         1
+#define P00_E2_BLUE_DONE_KEEP           0xF1u
+#define P00_E2_BLUE_DONE_FIXED          0x00u
+#define P00_E2_BLUE_DONE_CLEAR          0x02u
+#define VGA_BLACK_CTRL_BLUE_DONE_REG    P00_E2_REG
+#define VGA_BLACK_CTRL_BLUE_DONE_MASK   0x02u
+#define VGA_BLACK_CTRL_BLUE_DONE_SHIFT  1
+#define VGA_BLACK_CTRL_BLUE_DONE_WIDTH  1
+#define VGA_BLACK_CTRL_BLUE_DONE_W1C_OK 1
+#define VGA_BLACK_CTRL_BLUE_DONE_KEEP   0xF1u
+#define VGA_BLACK_CTRL_BLUE_DONE_FIXED  0x00u
+#define VGA_BLACK_CTRL_BLUE_DONE_CLEAR  0x02u
+/* P00.E2.run (RW bit 0): starts the black level loop; reads 0 at its end, a write of 0 stops it */
+#define P00_E2_RUN_REG           P00_E2_REG
+#define P00_E2_RUN_MASK          0x01u
+#define P00_E2_RUN_SHIFT         0
+#define P00_E2_RUN_WIDTH         1
+#define P00_E2_RUN_WR_OK         1
+#define P00_E2_RUN_KEEP          0xF0u
+#define P00_E2_RUN_FIXED         0x00u
+#define VGA_BLACK_CTRL_RUN_REG   P00_E2_REG
+#define VGA_BLACK_CTRL_RUN_MASK  0x01u
+#define VGA_BLACK_CTRL_RUN_SHIFT 0
+#define VGA_BLACK_CTRL_RUN_WIDTH 1
+#define VGA_BLACK_CTRL_RUN_WR_OK 1
+#define VGA_BLACK_CTRL_RUN_KEEP  0xF0u
+#define VGA_BLACK_CTRL_RUN_FIXED 0x00u
+
+/* ---- P00_E3 (P00.E3) VGA_BLACK_LINES: page 00 0x00E3 */
+#define P00_E3_REG                  0x00E3u
+#define P00_E3_NOKEEP_MASK          0x00u
+#define P00_E3_NOWR_MASK            0x00u
+#define P00_E3_W1C_MASK             0x00u
+#define P00_E3_FIXED                0x00u
+#define VGA_BLACK_LINES_REG         0x00E3u
+#define VGA_BLACK_LINES_NOKEEP_MASK 0x00u
+#define VGA_BLACK_LINES_NOWR_MASK   0x00u
+#define VGA_BLACK_LINES_W1C_MASK    0x00u
+#define VGA_BLACK_LINES_FIXED       0x00u
+/* P00.E3.count (RW bits 7:5): lines averaged for a step */
+#define P00_E3_COUNT_REG            P00_E3_REG
+#define P00_E3_COUNT_MASK           0xE0u
+#define P00_E3_COUNT_SHIFT          5
+#define P00_E3_COUNT_WIDTH          3
+#define P00_E3_COUNT_WR_OK          1
+#define P00_E3_COUNT_KEEP           0x1Fu
+#define P00_E3_COUNT_FIXED          0x00u
+#define VGA_BLACK_LINES_COUNT_REG   P00_E3_REG
+#define VGA_BLACK_LINES_COUNT_MASK  0xE0u
+#define VGA_BLACK_LINES_COUNT_SHIFT 5
+#define VGA_BLACK_LINES_COUNT_WIDTH 3
+#define VGA_BLACK_LINES_COUNT_WR_OK 1
+#define VGA_BLACK_LINES_COUNT_KEEP  0x1Fu
+#define VGA_BLACK_LINES_COUNT_FIXED 0x00u
+/* P00.E3.first (RW bits 4:0): first line of the measured region */
+#define P00_E3_FIRST_REG            P00_E3_REG
+#define P00_E3_FIRST_MASK           0x1Fu
+#define P00_E3_FIRST_SHIFT          0
+#define P00_E3_FIRST_WIDTH          5
+#define P00_E3_FIRST_WR_OK          1
+#define P00_E3_FIRST_KEEP           0xE0u
+#define P00_E3_FIRST_FIXED          0x00u
+#define VGA_BLACK_LINES_FIRST_REG   P00_E3_REG
+#define VGA_BLACK_LINES_FIRST_MASK  0x1Fu
+#define VGA_BLACK_LINES_FIRST_SHIFT 0
+#define VGA_BLACK_LINES_FIRST_WIDTH 5
+#define VGA_BLACK_LINES_FIRST_WR_OK 1
+#define VGA_BLACK_LINES_FIRST_KEEP  0xE0u
+#define VGA_BLACK_LINES_FIRST_FIXED 0x00u
+
+/* ---- P00_E4 (P00.E4) VGA_BLACK_TARGET: page 00 0x00E4 */
+#define P00_E4_REG                   0x00E4u
+#define P00_E4_NOKEEP_MASK           0x00u
+#define P00_E4_NOWR_MASK             0x00u
+#define P00_E4_W1C_MASK              0x00u
+#define P00_E4_FIXED                 0x00u
+#define VGA_BLACK_TARGET_REG         0x00E4u
+#define VGA_BLACK_TARGET_NOKEEP_MASK 0x00u
+#define VGA_BLACK_TARGET_NOWR_MASK   0x00u
+#define VGA_BLACK_TARGET_W1C_MASK    0x00u
+#define VGA_BLACK_TARGET_FIXED       0x00u
+/* P00.E4.target (RW bits 7:4): wanted black level, code + 1 */
+#define P00_E4_TARGET_REG             P00_E4_REG
+#define P00_E4_TARGET_MASK            0xF0u
+#define P00_E4_TARGET_SHIFT           4
+#define P00_E4_TARGET_WIDTH           4
+#define P00_E4_TARGET_WR_OK           1
+#define P00_E4_TARGET_KEEP            0x0Fu
+#define P00_E4_TARGET_FIXED           0x00u
+#define VGA_BLACK_TARGET_TARGET_REG   P00_E4_REG
+#define VGA_BLACK_TARGET_TARGET_MASK  0xF0u
+#define VGA_BLACK_TARGET_TARGET_SHIFT 4
+#define VGA_BLACK_TARGET_TARGET_WIDTH 4
+#define VGA_BLACK_TARGET_TARGET_WR_OK 1
+#define VGA_BLACK_TARGET_TARGET_KEEP  0x0Fu
+#define VGA_BLACK_TARGET_TARGET_FIXED 0x00u
+/* P00.E4.lock (RW bits 3:2): margin of the target */
+#define P00_E4_LOCK_REG             P00_E4_REG
+#define P00_E4_LOCK_MASK            0x0Cu
+#define P00_E4_LOCK_SHIFT           2
+#define P00_E4_LOCK_WIDTH           2
+#define P00_E4_LOCK_WR_OK           1
+#define P00_E4_LOCK_KEEP            0xF3u
+#define P00_E4_LOCK_FIXED           0x00u
+#define VGA_BLACK_TARGET_LOCK_REG   P00_E4_REG
+#define VGA_BLACK_TARGET_LOCK_MASK  0x0Cu
+#define VGA_BLACK_TARGET_LOCK_SHIFT 2
+#define VGA_BLACK_TARGET_LOCK_WIDTH 2
+#define VGA_BLACK_TARGET_LOCK_WR_OK 1
+#define VGA_BLACK_TARGET_LOCK_KEEP  0xF3u
+#define VGA_BLACK_TARGET_LOCK_FIXED 0x00u
+/* P00.E4.last (RW bits 1:0): last line of the measured region, bits 9:8 */
+#define P00_E4_LAST_REG             P00_E4_REG
+#define P00_E4_LAST_MASK            0x03u
+#define P00_E4_LAST_SHIFT           0
+#define P00_E4_LAST_WIDTH           2
+#define P00_E4_LAST_WR_OK           1
+#define P00_E4_LAST_KEEP            0xFCu
+#define P00_E4_LAST_FIXED           0x00u
+#define VGA_BLACK_TARGET_LAST_REG   P00_E4_REG
+#define VGA_BLACK_TARGET_LAST_MASK  0x03u
+#define VGA_BLACK_TARGET_LAST_SHIFT 0
+#define VGA_BLACK_TARGET_LAST_WIDTH 2
+#define VGA_BLACK_TARGET_LAST_WR_OK 1
+#define VGA_BLACK_TARGET_LAST_KEEP  0xFCu
+#define VGA_BLACK_TARGET_LAST_FIXED 0x00u
+
+/* ---- P00_E5 (P00.E5) VGA_BLACK_LAST_L: page 00 0x00E5 */
+#define P00_E5_REG                   0x00E5u
+#define P00_E5_NOKEEP_MASK           0x00u
+#define P00_E5_NOWR_MASK             0x00u
+#define P00_E5_W1C_MASK              0x00u
+#define P00_E5_FIXED                 0x00u
+#define VGA_BLACK_LAST_L_REG         0x00E5u
+#define VGA_BLACK_LAST_L_NOKEEP_MASK 0x00u
+#define VGA_BLACK_LAST_L_NOWR_MASK   0x00u
+#define VGA_BLACK_LAST_L_W1C_MASK    0x00u
+#define VGA_BLACK_LAST_L_FIXED       0x00u
+/* P00.E5.last (RW bits 7:0): last line of the measured region, bits 7:0 */
+#define P00_E5_LAST_REG             P00_E5_REG
+#define P00_E5_LAST_MASK            0xFFu
+#define P00_E5_LAST_SHIFT           0
+#define P00_E5_LAST_WIDTH           8
+#define P00_E5_LAST_WR_OK           1
+#define P00_E5_LAST_KEEP            0x00u
+#define P00_E5_LAST_FIXED           0x00u
+#define VGA_BLACK_LAST_L_LAST_REG   P00_E5_REG
+#define VGA_BLACK_LAST_L_LAST_MASK  0xFFu
+#define VGA_BLACK_LAST_L_LAST_SHIFT 0
+#define VGA_BLACK_LAST_L_LAST_WIDTH 8
+#define VGA_BLACK_LAST_L_LAST_WR_OK 1
+#define VGA_BLACK_LAST_L_LAST_KEEP  0x00u
+#define VGA_BLACK_LAST_L_LAST_FIXED 0x00u
+
+/* ---- P00_E6 (P00.E6) VGA_BLACK_START_L: page 00 0x00E6 */
+#define P00_E6_REG                    0x00E6u
+#define P00_E6_NOKEEP_MASK            0x00u
+#define P00_E6_NOWR_MASK              0x00u
+#define P00_E6_W1C_MASK               0x00u
+#define P00_E6_FIXED                  0x00u
+#define VGA_BLACK_START_L_REG         0x00E6u
+#define VGA_BLACK_START_L_NOKEEP_MASK 0x00u
+#define VGA_BLACK_START_L_NOWR_MASK   0x00u
+#define VGA_BLACK_START_L_W1C_MASK    0x00u
+#define VGA_BLACK_START_L_FIXED       0x00u
+/* P00.E6.start (RW bits 7:0): first clock of the measured region after H sync, bits 7:0 */
+#define P00_E6_START_REG              P00_E6_REG
+#define P00_E6_START_MASK             0xFFu
+#define P00_E6_START_SHIFT            0
+#define P00_E6_START_WIDTH            8
+#define P00_E6_START_WR_OK            1
+#define P00_E6_START_KEEP             0x00u
+#define P00_E6_START_FIXED            0x00u
+#define VGA_BLACK_START_L_START_REG   P00_E6_REG
+#define VGA_BLACK_START_L_START_MASK  0xFFu
+#define VGA_BLACK_START_L_START_SHIFT 0
+#define VGA_BLACK_START_L_START_WIDTH 8
+#define VGA_BLACK_START_L_START_WR_OK 1
+#define VGA_BLACK_START_L_START_KEEP  0x00u
+#define VGA_BLACK_START_L_START_FIXED 0x00u
+
+/* ---- P00_E7 (P00.E7) VGA_BLACK_LIMITS: page 00 0x00E7 */
+#define P00_E7_REG                   0x00E7u
+#define P00_E7_NOKEEP_MASK           0x00u
+#define P00_E7_NOWR_MASK             0x00u
+#define P00_E7_W1C_MASK              0x00u
+#define P00_E7_FIXED                 0x00u
+#define VGA_BLACK_LIMITS_REG         0x00E7u
+#define VGA_BLACK_LIMITS_NOKEEP_MASK 0x00u
+#define VGA_BLACK_LIMITS_NOWR_MASK   0x00u
+#define VGA_BLACK_LIMITS_W1C_MASK    0x00u
+#define VGA_BLACK_LIMITS_FIXED       0x00u
+/* P00.E7.large (RW bits 7:6): error that counts as large (online) */
+#define P00_E7_LARGE_REG             P00_E7_REG
+#define P00_E7_LARGE_MASK            0xC0u
+#define P00_E7_LARGE_SHIFT           6
+#define P00_E7_LARGE_WIDTH           2
+#define P00_E7_LARGE_WR_OK           1
+#define P00_E7_LARGE_KEEP            0x3Fu
+#define P00_E7_LARGE_FIXED           0x00u
+#define VGA_BLACK_LIMITS_LARGE_REG   P00_E7_REG
+#define VGA_BLACK_LIMITS_LARGE_MASK  0xC0u
+#define VGA_BLACK_LIMITS_LARGE_SHIFT 6
+#define VGA_BLACK_LIMITS_LARGE_WIDTH 2
+#define VGA_BLACK_LIMITS_LARGE_WR_OK 1
+#define VGA_BLACK_LIMITS_LARGE_KEEP  0x3Fu
+#define VGA_BLACK_LIMITS_LARGE_FIXED 0x00u
+/* P00.E7.frames (RW bits 5:4): most frames of one run */
+#define P00_E7_FRAMES_REG             P00_E7_REG
+#define P00_E7_FRAMES_MASK            0x30u
+#define P00_E7_FRAMES_SHIFT           4
+#define P00_E7_FRAMES_WIDTH           2
+#define P00_E7_FRAMES_WR_OK           1
+#define P00_E7_FRAMES_KEEP            0xCFu
+#define P00_E7_FRAMES_FIXED           0x00u
+#define VGA_BLACK_LIMITS_FRAMES_REG   P00_E7_REG
+#define VGA_BLACK_LIMITS_FRAMES_MASK  0x30u
+#define VGA_BLACK_LIMITS_FRAMES_SHIFT 4
+#define VGA_BLACK_LIMITS_FRAMES_WIDTH 2
+#define VGA_BLACK_LIMITS_FRAMES_WR_OK 1
+#define VGA_BLACK_LIMITS_FRAMES_KEEP  0xCFu
+#define VGA_BLACK_LIMITS_FRAMES_FIXED 0x00u
+/* P00.E7.width_x4 (RW bit 3): four times as many clocks in a line */
+#define P00_E7_WIDTH_X4_REG             P00_E7_REG
+#define P00_E7_WIDTH_X4_MASK            0x08u
+#define P00_E7_WIDTH_X4_SHIFT           3
+#define P00_E7_WIDTH_X4_WIDTH           1
+#define P00_E7_WIDTH_X4_WR_OK           1
+#define P00_E7_WIDTH_X4_KEEP            0xF7u
+#define P00_E7_WIDTH_X4_FIXED           0x00u
+#define VGA_BLACK_LIMITS_WIDTH_X4_REG   P00_E7_REG
+#define VGA_BLACK_LIMITS_WIDTH_X4_MASK  0x08u
+#define VGA_BLACK_LIMITS_WIDTH_X4_SHIFT 3
+#define VGA_BLACK_LIMITS_WIDTH_X4_WIDTH 1
+#define VGA_BLACK_LIMITS_WIDTH_X4_WR_OK 1
+#define VGA_BLACK_LIMITS_WIDTH_X4_KEEP  0xF7u
+#define VGA_BLACK_LIMITS_WIDTH_X4_FIXED 0x00u
+/* P00.E7.wait (RW bits 2:0): lines between two measured regions (online) */
+#define P00_E7_WAIT_REG             P00_E7_REG
+#define P00_E7_WAIT_MASK            0x07u
+#define P00_E7_WAIT_SHIFT           0
+#define P00_E7_WAIT_WIDTH           3
+#define P00_E7_WAIT_WR_OK           1
+#define P00_E7_WAIT_KEEP            0xF8u
+#define P00_E7_WAIT_FIXED           0x00u
+#define VGA_BLACK_LIMITS_WAIT_REG   P00_E7_REG
+#define VGA_BLACK_LIMITS_WAIT_MASK  0x07u
+#define VGA_BLACK_LIMITS_WAIT_SHIFT 0
+#define VGA_BLACK_LIMITS_WAIT_WIDTH 3
+#define VGA_BLACK_LIMITS_WAIT_WR_OK 1
+#define VGA_BLACK_LIMITS_WAIT_KEEP  0xF8u
+#define VGA_BLACK_LIMITS_WAIT_FIXED 0x00u
+
+/* ---- P00_E8 (P00.E8) VGA_BLACK_MODE: page 00 0x00E8 */
+#define P00_E8_REG                 0x00E8u
+#define P00_E8_NOKEEP_MASK         0x08u
+#define P00_E8_NOWR_MASK           0x08u
+#define P00_E8_W1C_MASK            0x00u
+#define P00_E8_FIXED               0x00u
+#define VGA_BLACK_MODE_REG         0x00E8u
+#define VGA_BLACK_MODE_NOKEEP_MASK 0x08u
+#define VGA_BLACK_MODE_NOWR_MASK   0x08u
+#define VGA_BLACK_MODE_W1C_MASK    0x00u
+#define VGA_BLACK_MODE_FIXED       0x00u
+/* P00.E8.soft (RW bit 6): which condition ends a run */
+#define P00_E8_SOFT_REG           P00_E8_REG
+#define P00_E8_SOFT_MASK          0x40u
+#define P00_E8_SOFT_SHIFT         6
+#define P00_E8_SOFT_WIDTH         1
+#define P00_E8_SOFT_WR_OK         1
+#define P00_E8_SOFT_KEEP          0xB7u
+#define P00_E8_SOFT_FIXED         0x00u
+#define VGA_BLACK_MODE_SOFT_REG   P00_E8_REG
+#define VGA_BLACK_MODE_SOFT_MASK  0x40u
+#define VGA_BLACK_MODE_SOFT_SHIFT 6
+#define VGA_BLACK_MODE_SOFT_WIDTH 1
+#define VGA_BLACK_MODE_SOFT_WR_OK 1
+#define VGA_BLACK_MODE_SOFT_KEEP  0xB7u
+#define VGA_BLACK_MODE_SOFT_FIXED 0x00u
+/* P00.E8.smallest (RW bit 5): takes the smallest value instead of the average */
+#define P00_E8_SMALLEST_REG           P00_E8_REG
+#define P00_E8_SMALLEST_MASK          0x20u
+#define P00_E8_SMALLEST_SHIFT         5
+#define P00_E8_SMALLEST_WIDTH         1
+#define P00_E8_SMALLEST_WR_OK         1
+#define P00_E8_SMALLEST_KEEP          0xD7u
+#define P00_E8_SMALLEST_FIXED         0x00u
+#define VGA_BLACK_MODE_SMALLEST_REG   P00_E8_REG
+#define VGA_BLACK_MODE_SMALLEST_MASK  0x20u
+#define VGA_BLACK_MODE_SMALLEST_SHIFT 5
+#define VGA_BLACK_MODE_SMALLEST_WIDTH 1
+#define VGA_BLACK_MODE_SMALLEST_WR_OK 1
+#define VGA_BLACK_MODE_SMALLEST_KEEP  0xD7u
+#define VGA_BLACK_MODE_SMALLEST_FIXED 0x00u
+/* P00.E8.err_clear (RW bit 4): clears the error flag */
+#define P00_E8_ERR_CLEAR_REG           P00_E8_REG
+#define P00_E8_ERR_CLEAR_MASK          0x10u
+#define P00_E8_ERR_CLEAR_SHIFT         4
+#define P00_E8_ERR_CLEAR_WIDTH         1
+#define P00_E8_ERR_CLEAR_WR_OK         1
+#define P00_E8_ERR_CLEAR_KEEP          0xE7u
+#define P00_E8_ERR_CLEAR_FIXED         0x00u
+#define VGA_BLACK_MODE_ERR_CLEAR_REG   P00_E8_REG
+#define VGA_BLACK_MODE_ERR_CLEAR_MASK  0x10u
+#define VGA_BLACK_MODE_ERR_CLEAR_SHIFT 4
+#define VGA_BLACK_MODE_ERR_CLEAR_WIDTH 1
+#define VGA_BLACK_MODE_ERR_CLEAR_WR_OK 1
+#define VGA_BLACK_MODE_ERR_CLEAR_KEEP  0xE7u
+#define VGA_BLACK_MODE_ERR_CLEAR_FIXED 0x00u
+/* P00.E8.error (RO bit 3): the measured region was not usable */
+#define P00_E8_ERROR_REG           P00_E8_REG
+#define P00_E8_ERROR_MASK          0x08u
+#define P00_E8_ERROR_SHIFT         3
+#define P00_E8_ERROR_WIDTH         1
+#define VGA_BLACK_MODE_ERROR_REG   P00_E8_REG
+#define VGA_BLACK_MODE_ERROR_MASK  0x08u
+#define VGA_BLACK_MODE_ERROR_SHIFT 3
+#define VGA_BLACK_MODE_ERROR_WIDTH 1
+/* P00.E8.ref_edge (RW bit 2): edge of H sync the region counts from */
+#define P00_E8_REF_EDGE_REG           P00_E8_REG
+#define P00_E8_REF_EDGE_MASK          0x04u
+#define P00_E8_REF_EDGE_SHIFT         2
+#define P00_E8_REF_EDGE_WIDTH         1
+#define P00_E8_REF_EDGE_WR_OK         1
+#define P00_E8_REF_EDGE_KEEP          0xF3u
+#define P00_E8_REF_EDGE_FIXED         0x00u
+#define VGA_BLACK_MODE_REF_EDGE_REG   P00_E8_REG
+#define VGA_BLACK_MODE_REF_EDGE_MASK  0x04u
+#define VGA_BLACK_MODE_REF_EDGE_SHIFT 2
+#define VGA_BLACK_MODE_REF_EDGE_WIDTH 1
+#define VGA_BLACK_MODE_REF_EDGE_WR_OK 1
+#define VGA_BLACK_MODE_REF_EDGE_KEEP  0xF3u
+#define VGA_BLACK_MODE_REF_EDGE_FIXED 0x00u
+/* P00.E8.equal (RW bits 1:0): margin of the end condition */
+#define P00_E8_EQUAL_REG           P00_E8_REG
+#define P00_E8_EQUAL_MASK          0x03u
+#define P00_E8_EQUAL_SHIFT         0
+#define P00_E8_EQUAL_WIDTH         2
+#define P00_E8_EQUAL_WR_OK         1
+#define P00_E8_EQUAL_KEEP          0xF4u
+#define P00_E8_EQUAL_FIXED         0x00u
+#define VGA_BLACK_MODE_EQUAL_REG   P00_E8_REG
+#define VGA_BLACK_MODE_EQUAL_MASK  0x03u
+#define VGA_BLACK_MODE_EQUAL_SHIFT 0
+#define VGA_BLACK_MODE_EQUAL_WIDTH 2
+#define VGA_BLACK_MODE_EQUAL_WR_OK 1
+#define VGA_BLACK_MODE_EQUAL_KEEP  0xF4u
+#define VGA_BLACK_MODE_EQUAL_FIXED 0x00u
+
+/* ---- P00_E9 (P00.E9) VGA_BLACK_RED: page 00 0x00E9 */
+#define P00_E9_REG                0x00E9u
+#define P00_E9_NOKEEP_MASK        0xFFu
+#define P00_E9_NOWR_MASK          0xFFu
+#define P00_E9_W1C_MASK           0x00u
+#define P00_E9_FIXED              0x00u
+#define VGA_BLACK_RED_REG         0x00E9u
+#define VGA_BLACK_RED_NOKEEP_MASK 0xFFu
+#define VGA_BLACK_RED_NOWR_MASK   0xFFu
+#define VGA_BLACK_RED_W1C_MASK    0x00u
+#define VGA_BLACK_RED_FIXED       0x00u
+/* P00.E9.value (RO bits 7:0): measured black level of red */
+#define P00_E9_VALUE_REG          P00_E9_REG
+#define P00_E9_VALUE_MASK         0xFFu
+#define P00_E9_VALUE_SHIFT        0
+#define P00_E9_VALUE_WIDTH        8
+#define VGA_BLACK_RED_VALUE_REG   P00_E9_REG
+#define VGA_BLACK_RED_VALUE_MASK  0xFFu
+#define VGA_BLACK_RED_VALUE_SHIFT 0
+#define VGA_BLACK_RED_VALUE_WIDTH 8
+
+/* ---- P00_EA (P00.EA) VGA_BLACK_GREEN: page 00 0x00EA */
+#define P00_EA_REG                  0x00EAu
+#define P00_EA_NOKEEP_MASK          0xFFu
+#define P00_EA_NOWR_MASK            0xFFu
+#define P00_EA_W1C_MASK             0x00u
+#define P00_EA_FIXED                0x00u
+#define VGA_BLACK_GREEN_REG         0x00EAu
+#define VGA_BLACK_GREEN_NOKEEP_MASK 0xFFu
+#define VGA_BLACK_GREEN_NOWR_MASK   0xFFu
+#define VGA_BLACK_GREEN_W1C_MASK    0x00u
+#define VGA_BLACK_GREEN_FIXED       0x00u
+/* P00.EA.value (RO bits 7:0): measured black level of green */
+#define P00_EA_VALUE_REG            P00_EA_REG
+#define P00_EA_VALUE_MASK           0xFFu
+#define P00_EA_VALUE_SHIFT          0
+#define P00_EA_VALUE_WIDTH          8
+#define VGA_BLACK_GREEN_VALUE_REG   P00_EA_REG
+#define VGA_BLACK_GREEN_VALUE_MASK  0xFFu
+#define VGA_BLACK_GREEN_VALUE_SHIFT 0
+#define VGA_BLACK_GREEN_VALUE_WIDTH 8
+
+/* ---- P00_EB (P00.EB) VGA_BLACK_BLUE: page 00 0x00EB */
+#define P00_EB_REG                 0x00EBu
+#define P00_EB_NOKEEP_MASK         0xFFu
+#define P00_EB_NOWR_MASK           0xFFu
+#define P00_EB_W1C_MASK            0x00u
+#define P00_EB_FIXED               0x00u
+#define VGA_BLACK_BLUE_REG         0x00EBu
+#define VGA_BLACK_BLUE_NOKEEP_MASK 0xFFu
+#define VGA_BLACK_BLUE_NOWR_MASK   0xFFu
+#define VGA_BLACK_BLUE_W1C_MASK    0x00u
+#define VGA_BLACK_BLUE_FIXED       0x00u
+/* P00.EB.value (RO bits 7:0): measured black level of blue */
+#define P00_EB_VALUE_REG           P00_EB_REG
+#define P00_EB_VALUE_MASK          0xFFu
+#define P00_EB_VALUE_SHIFT         0
+#define P00_EB_VALUE_WIDTH         8
+#define VGA_BLACK_BLUE_VALUE_REG   P00_EB_REG
+#define VGA_BLACK_BLUE_VALUE_MASK  0xFFu
+#define VGA_BLACK_BLUE_VALUE_SHIFT 0
+#define VGA_BLACK_BLUE_VALUE_WIDTH 8
+
+/* ---- P00_EC (P00.EC) VGA_BLACK_RED_L: page 00 0x00EC */
+#define P00_EC_REG                  0x00ECu
+#define P00_EC_NOKEEP_MASK          0x03u
+#define P00_EC_NOWR_MASK            0x03u
+#define P00_EC_W1C_MASK             0x00u
+#define P00_EC_FIXED                0x00u
+#define VGA_BLACK_RED_L_REG         0x00ECu
+#define VGA_BLACK_RED_L_NOKEEP_MASK 0x03u
+#define VGA_BLACK_RED_L_NOWR_MASK   0x03u
+#define VGA_BLACK_RED_L_W1C_MASK    0x00u
+#define VGA_BLACK_RED_L_FIXED       0x00u
+/* P00.EC.comp (RW bit 7): kind of compensation */
+#define P00_EC_COMP_REG            P00_EC_REG
+#define P00_EC_COMP_MASK           0x80u
+#define P00_EC_COMP_SHIFT          7
+#define P00_EC_COMP_WIDTH          1
+#define P00_EC_COMP_WR_OK          1
+#define P00_EC_COMP_KEEP           0x7Cu
+#define P00_EC_COMP_FIXED          0x00u
+#define VGA_BLACK_RED_L_COMP_REG   P00_EC_REG
+#define VGA_BLACK_RED_L_COMP_MASK  0x80u
+#define VGA_BLACK_RED_L_COMP_SHIFT 7
+#define VGA_BLACK_RED_L_COMP_WIDTH 1
+#define VGA_BLACK_RED_L_COMP_WR_OK 1
+#define VGA_BLACK_RED_L_COMP_KEEP  0x7Cu
+#define VGA_BLACK_RED_L_COMP_FIXED 0x00u
+/* P00.EC.cont (RW bit 6): runs again and again */
+#define P00_EC_CONT_REG            P00_EC_REG
+#define P00_EC_CONT_MASK           0x40u
+#define P00_EC_CONT_SHIFT          6
+#define P00_EC_CONT_WIDTH          1
+#define P00_EC_CONT_WR_OK          1
+#define P00_EC_CONT_KEEP           0xBCu
+#define P00_EC_CONT_FIXED          0x00u
+#define VGA_BLACK_RED_L_CONT_REG   P00_EC_REG
+#define VGA_BLACK_RED_L_CONT_MASK  0x40u
+#define VGA_BLACK_RED_L_CONT_SHIFT 6
+#define VGA_BLACK_RED_L_CONT_WIDTH 1
+#define VGA_BLACK_RED_L_CONT_WR_OK 1
+#define VGA_BLACK_RED_L_CONT_KEEP  0xBCu
+#define VGA_BLACK_RED_L_CONT_FIXED 0x00u
+/* P00.EC.shift (RW bits 5:4): size of a step */
+#define P00_EC_SHIFT_REG            P00_EC_REG
+#define P00_EC_SHIFT_MASK           0x30u
+#define P00_EC_SHIFT_SHIFT          4
+#define P00_EC_SHIFT_WIDTH          2
+#define P00_EC_SHIFT_WR_OK          1
+#define P00_EC_SHIFT_KEEP           0xCCu
+#define P00_EC_SHIFT_FIXED          0x00u
+#define VGA_BLACK_RED_L_SHIFT_REG   P00_EC_REG
+#define VGA_BLACK_RED_L_SHIFT_MASK  0x30u
+#define VGA_BLACK_RED_L_SHIFT_SHIFT 4
+#define VGA_BLACK_RED_L_SHIFT_WIDTH 2
+#define VGA_BLACK_RED_L_SHIFT_WR_OK 1
+#define VGA_BLACK_RED_L_SHIFT_KEEP  0xCCu
+#define VGA_BLACK_RED_L_SHIFT_FIXED 0x00u
+/* P00.EC.meas_only (RW bit 3): measures and leaves the offset as it is */
+#define P00_EC_MEAS_ONLY_REG            P00_EC_REG
+#define P00_EC_MEAS_ONLY_MASK           0x08u
+#define P00_EC_MEAS_ONLY_SHIFT          3
+#define P00_EC_MEAS_ONLY_WIDTH          1
+#define P00_EC_MEAS_ONLY_WR_OK          1
+#define P00_EC_MEAS_ONLY_KEEP           0xF4u
+#define P00_EC_MEAS_ONLY_FIXED          0x00u
+#define VGA_BLACK_RED_L_MEAS_ONLY_REG   P00_EC_REG
+#define VGA_BLACK_RED_L_MEAS_ONLY_MASK  0x08u
+#define VGA_BLACK_RED_L_MEAS_ONLY_SHIFT 3
+#define VGA_BLACK_RED_L_MEAS_ONLY_WIDTH 1
+#define VGA_BLACK_RED_L_MEAS_ONLY_WR_OK 1
+#define VGA_BLACK_RED_L_MEAS_ONLY_KEEP  0xF4u
+#define VGA_BLACK_RED_L_MEAS_ONLY_FIXED 0x00u
+/* P00.EC.value (RO bits 1:0): measured black level of red, two bits below the byte */
+#define P00_EC_VALUE_REG            P00_EC_REG
+#define P00_EC_VALUE_MASK           0x03u
+#define P00_EC_VALUE_SHIFT          0
+#define P00_EC_VALUE_WIDTH          2
+#define VGA_BLACK_RED_L_VALUE_REG   P00_EC_REG
+#define VGA_BLACK_RED_L_VALUE_MASK  0x03u
+#define VGA_BLACK_RED_L_VALUE_SHIFT 0
+#define VGA_BLACK_RED_L_VALUE_WIDTH 2
+
+/* ---- P00_EF (P00.EF) VGA_BLACK_START_H: page 00 0x00EF */
+#define P00_EF_REG                    0x00EFu
+#define P00_EF_NOKEEP_MASK            0x00u
+#define P00_EF_NOWR_MASK              0x00u
+#define P00_EF_W1C_MASK               0x00u
+#define P00_EF_FIXED                  0x00u
+#define VGA_BLACK_START_H_REG         0x00EFu
+#define VGA_BLACK_START_H_NOKEEP_MASK 0x00u
+#define VGA_BLACK_START_H_NOWR_MASK   0x00u
+#define VGA_BLACK_START_H_W1C_MASK    0x00u
+#define VGA_BLACK_START_H_FIXED       0x00u
+/* P00.EF.done_new (RW bit 7): other form of the end flags */
+#define P00_EF_DONE_NEW_REG              P00_EF_REG
+#define P00_EF_DONE_NEW_MASK             0x80u
+#define P00_EF_DONE_NEW_SHIFT            7
+#define P00_EF_DONE_NEW_WIDTH            1
+#define P00_EF_DONE_NEW_WR_OK            1
+#define P00_EF_DONE_NEW_KEEP             0x7Fu
+#define P00_EF_DONE_NEW_FIXED            0x00u
+#define VGA_BLACK_START_H_DONE_NEW_REG   P00_EF_REG
+#define VGA_BLACK_START_H_DONE_NEW_MASK  0x80u
+#define VGA_BLACK_START_H_DONE_NEW_SHIFT 7
+#define VGA_BLACK_START_H_DONE_NEW_WIDTH 1
+#define VGA_BLACK_START_H_DONE_NEW_WR_OK 1
+#define VGA_BLACK_START_H_DONE_NEW_KEEP  0x7Fu
+#define VGA_BLACK_START_H_DONE_NEW_FIXED 0x00u
+/* P00.EF.start (RW bits 3:0): first clock of the measured region, bits 11:8 */
+#define P00_EF_START_REG              P00_EF_REG
+#define P00_EF_START_MASK             0x0Fu
+#define P00_EF_START_SHIFT            0
+#define P00_EF_START_WIDTH            4
+#define P00_EF_START_WR_OK            1
+#define P00_EF_START_KEEP             0xF0u
+#define P00_EF_START_FIXED            0x00u
+#define VGA_BLACK_START_H_START_REG   P00_EF_REG
+#define VGA_BLACK_START_H_START_MASK  0x0Fu
+#define VGA_BLACK_START_H_START_SHIFT 0
+#define VGA_BLACK_START_H_START_WIDTH 4
+#define VGA_BLACK_START_H_START_WR_OK 1
+#define VGA_BLACK_START_H_START_KEEP  0xF0u
+#define VGA_BLACK_START_H_START_FIXED 0x00u
 
 /* ---- P00_F0 (P00.F0) PWR_ISO_CTRL0: page 00 0x00F0 */
 #define P00_F0_REG                0x00F0u
@@ -8286,6 +12148,139 @@
 #define PWR_ISO_CTRL1_POR_OFF_D0_KEEP  0x7Eu
 #define PWR_ISO_CTRL1_POR_OFF_D0_FIXED 0x00u
 
+/* ---- P00_F2 (P00.F2) VGA_HS_TRIG2: page 00 0x00F2 */
+#define P00_F2_REG               0x00F2u
+#define P00_F2_NOKEEP_MASK       0x00u
+#define P00_F2_NOWR_MASK         0x00u
+#define P00_F2_W1C_MASK          0x00u
+#define P00_F2_FIXED             0x00u
+#define VGA_HS_TRIG2_REG         0x00F2u
+#define VGA_HS_TRIG2_NOKEEP_MASK 0x00u
+#define VGA_HS_TRIG2_NOWR_MASK   0x00u
+#define VGA_HS_TRIG2_W1C_MASK    0x00u
+#define VGA_HS_TRIG2_FIXED       0x00u
+/* P00.F2.low_volt (RW bit 7): trigger form for a low supply */
+#define P00_F2_LOW_VOLT_REG         P00_F2_REG
+#define P00_F2_LOW_VOLT_MASK        0x80u
+#define P00_F2_LOW_VOLT_SHIFT       7
+#define P00_F2_LOW_VOLT_WIDTH       1
+#define P00_F2_LOW_VOLT_WR_OK       1
+#define P00_F2_LOW_VOLT_KEEP        0x7Fu
+#define P00_F2_LOW_VOLT_FIXED       0x00u
+#define VGA_HS_TRIG2_LOW_VOLT_REG   P00_F2_REG
+#define VGA_HS_TRIG2_LOW_VOLT_MASK  0x80u
+#define VGA_HS_TRIG2_LOW_VOLT_SHIFT 7
+#define VGA_HS_TRIG2_LOW_VOLT_WIDTH 1
+#define VGA_HS_TRIG2_LOW_VOLT_WR_OK 1
+#define VGA_HS_TRIG2_LOW_VOLT_KEEP  0x7Fu
+#define VGA_HS_TRIG2_LOW_VOLT_FIXED 0x00u
+
+/* ---- P00_F4 (P00.F4) VGA_HS_TRIG: page 00 0x00F4 */
+#define P00_F4_REG              0x00F4u
+#define P00_F4_NOKEEP_MASK      0x00u
+#define P00_F4_NOWR_MASK        0x00u
+#define P00_F4_W1C_MASK         0x00u
+#define P00_F4_FIXED            0x00u
+#define VGA_HS_TRIG_REG         0x00F4u
+#define VGA_HS_TRIG_NOKEEP_MASK 0x00u
+#define VGA_HS_TRIG_NOWR_MASK   0x00u
+#define VGA_HS_TRIG_W1C_MASK    0x00u
+#define VGA_HS_TRIG_FIXED       0x00u
+/* P00.F4.on (RW bit 7): input trigger of the H pin on (0 after reset) */
+#define P00_F4_ON_REG        P00_F4_REG
+#define P00_F4_ON_MASK       0x80u
+#define P00_F4_ON_SHIFT      7
+#define P00_F4_ON_WIDTH      1
+#define P00_F4_ON_WR_OK      1
+#define P00_F4_ON_KEEP       0x7Fu
+#define P00_F4_ON_FIXED      0x00u
+#define P00_F4_ON_OFF        0x00u
+#define P00_F4_ON_ON         0x80u
+#define VGA_HS_TRIG_ON_REG   P00_F4_REG
+#define VGA_HS_TRIG_ON_MASK  0x80u
+#define VGA_HS_TRIG_ON_SHIFT 7
+#define VGA_HS_TRIG_ON_WIDTH 1
+#define VGA_HS_TRIG_ON_WR_OK 1
+#define VGA_HS_TRIG_ON_KEEP  0x7Fu
+#define VGA_HS_TRIG_ON_FIXED 0x00u
+#define VGA_HS_TRIG_ON_OFF   0x00u
+#define VGA_HS_TRIG_ON_ON    0x80u
+/* P00.F4.positive (RW bit 6): polarity the levels are meant for */
+#define P00_F4_POSITIVE_REG        P00_F4_REG
+#define P00_F4_POSITIVE_MASK       0x40u
+#define P00_F4_POSITIVE_SHIFT      6
+#define P00_F4_POSITIVE_WIDTH      1
+#define P00_F4_POSITIVE_WR_OK      1
+#define P00_F4_POSITIVE_KEEP       0xBFu
+#define P00_F4_POSITIVE_FIXED      0x00u
+#define VGA_HS_TRIG_POSITIVE_REG   P00_F4_REG
+#define VGA_HS_TRIG_POSITIVE_MASK  0x40u
+#define VGA_HS_TRIG_POSITIVE_SHIFT 6
+#define VGA_HS_TRIG_POSITIVE_WIDTH 1
+#define VGA_HS_TRIG_POSITIVE_WR_OK 1
+#define VGA_HS_TRIG_POSITIVE_KEEP  0xBFu
+#define VGA_HS_TRIG_POSITIVE_FIXED 0x00u
+/* P00.F4.new_levels (RW bit 5): second set of levels */
+#define P00_F4_NEW_LEVELS_REG        P00_F4_REG
+#define P00_F4_NEW_LEVELS_MASK       0x20u
+#define P00_F4_NEW_LEVELS_SHIFT      5
+#define P00_F4_NEW_LEVELS_WIDTH      1
+#define P00_F4_NEW_LEVELS_WR_OK      1
+#define P00_F4_NEW_LEVELS_KEEP       0xDFu
+#define P00_F4_NEW_LEVELS_FIXED      0x00u
+#define VGA_HS_TRIG_NEW_LEVELS_REG   P00_F4_REG
+#define VGA_HS_TRIG_NEW_LEVELS_MASK  0x20u
+#define VGA_HS_TRIG_NEW_LEVELS_SHIFT 5
+#define VGA_HS_TRIG_NEW_LEVELS_WIDTH 1
+#define VGA_HS_TRIG_NEW_LEVELS_WR_OK 1
+#define VGA_HS_TRIG_NEW_LEVELS_KEEP  0xDFu
+#define VGA_HS_TRIG_NEW_LEVELS_FIXED 0x00u
+/* P00.F4.lower (RW bit 4): both levels 0.1 V lower */
+#define P00_F4_LOWER_REG        P00_F4_REG
+#define P00_F4_LOWER_MASK       0x10u
+#define P00_F4_LOWER_SHIFT      4
+#define P00_F4_LOWER_WIDTH      1
+#define P00_F4_LOWER_WR_OK      1
+#define P00_F4_LOWER_KEEP       0xEFu
+#define P00_F4_LOWER_FIXED      0x00u
+#define VGA_HS_TRIG_LOWER_REG   P00_F4_REG
+#define VGA_HS_TRIG_LOWER_MASK  0x10u
+#define VGA_HS_TRIG_LOWER_SHIFT 4
+#define VGA_HS_TRIG_LOWER_WIDTH 1
+#define VGA_HS_TRIG_LOWER_WR_OK 1
+#define VGA_HS_TRIG_LOWER_KEEP  0xEFu
+#define VGA_HS_TRIG_LOWER_FIXED 0x00u
+/* P00.F4.rise (RW bits 3:2): rising level */
+#define P00_F4_RISE_REG        P00_F4_REG
+#define P00_F4_RISE_MASK       0x0Cu
+#define P00_F4_RISE_SHIFT      2
+#define P00_F4_RISE_WIDTH      2
+#define P00_F4_RISE_WR_OK      1
+#define P00_F4_RISE_KEEP       0xF3u
+#define P00_F4_RISE_FIXED      0x00u
+#define VGA_HS_TRIG_RISE_REG   P00_F4_REG
+#define VGA_HS_TRIG_RISE_MASK  0x0Cu
+#define VGA_HS_TRIG_RISE_SHIFT 2
+#define VGA_HS_TRIG_RISE_WIDTH 2
+#define VGA_HS_TRIG_RISE_WR_OK 1
+#define VGA_HS_TRIG_RISE_KEEP  0xF3u
+#define VGA_HS_TRIG_RISE_FIXED 0x00u
+/* P00.F4.fall (RW bits 1:0): falling level */
+#define P00_F4_FALL_REG        P00_F4_REG
+#define P00_F4_FALL_MASK       0x03u
+#define P00_F4_FALL_SHIFT      0
+#define P00_F4_FALL_WIDTH      2
+#define P00_F4_FALL_WR_OK      1
+#define P00_F4_FALL_KEEP       0xFCu
+#define P00_F4_FALL_FIXED      0x00u
+#define VGA_HS_TRIG_FALL_REG   P00_F4_REG
+#define VGA_HS_TRIG_FALL_MASK  0x03u
+#define VGA_HS_TRIG_FALL_SHIFT 0
+#define VGA_HS_TRIG_FALL_WIDTH 2
+#define VGA_HS_TRIG_FALL_WR_OK 1
+#define VGA_HS_TRIG_FALL_KEEP  0xFCu
+#define VGA_HS_TRIG_FALL_FIXED 0x00u
+
 /* ---- P00_F5 (P00.F5): page 00 0x00F5 */
 #define P00_F5_REG         0x00F5u
 #define P00_F5_NOKEEP_MASK 0x00u
@@ -8420,6 +12415,1195 @@
 #define P00_FE_CTL_WR_OK 1
 #define P00_FE_CTL_KEEP  0x00u
 #define P00_FE_CTL_FIXED 0x00u
+
+/* ---- P01_A0 (P01.A0) VGA_PLL_TRACK: page 01 0x01A0 */
+#define P01_A0_REG                0x01A0u
+#define P01_A0_NOKEEP_MASK        0x00u
+#define P01_A0_NOWR_MASK          0x00u
+#define P01_A0_W1C_MASK           0x00u
+#define P01_A0_FIXED              0x00u
+#define VGA_PLL_TRACK_REG         0x01A0u
+#define VGA_PLL_TRACK_NOKEEP_MASK 0x00u
+#define VGA_PLL_TRACK_NOWR_MASK   0x00u
+#define VGA_PLL_TRACK_W1C_MASK    0x00u
+#define VGA_PLL_TRACK_FIXED       0x00u
+/* P01.A0.edge (RW bit 7): edge the phase loop follows */
+#define P01_A0_EDGE_REG          P01_A0_REG
+#define P01_A0_EDGE_MASK         0x80u
+#define P01_A0_EDGE_SHIFT        7
+#define P01_A0_EDGE_WIDTH        1
+#define P01_A0_EDGE_WR_OK        1
+#define P01_A0_EDGE_KEEP         0x7Fu
+#define P01_A0_EDGE_FIXED        0x00u
+#define VGA_PLL_TRACK_EDGE_REG   P01_A0_REG
+#define VGA_PLL_TRACK_EDGE_MASK  0x80u
+#define VGA_PLL_TRACK_EDGE_SHIFT 7
+#define VGA_PLL_TRACK_EDGE_WIDTH 1
+#define VGA_PLL_TRACK_EDGE_WR_OK 1
+#define VGA_PLL_TRACK_EDGE_KEEP  0x7Fu
+#define VGA_PLL_TRACK_EDGE_FIXED 0x00u
+/* P01.A0.inv (RW bit 6): direction of the phase loop */
+#define P01_A0_INV_REG          P01_A0_REG
+#define P01_A0_INV_MASK         0x40u
+#define P01_A0_INV_SHIFT        6
+#define P01_A0_INV_WIDTH        1
+#define P01_A0_INV_WR_OK        1
+#define P01_A0_INV_KEEP         0xBFu
+#define P01_A0_INV_FIXED        0x00u
+#define VGA_PLL_TRACK_INV_REG   P01_A0_REG
+#define VGA_PLL_TRACK_INV_MASK  0x40u
+#define VGA_PLL_TRACK_INV_SHIFT 6
+#define VGA_PLL_TRACK_INV_WIDTH 1
+#define VGA_PLL_TRACK_INV_WR_OK 1
+#define VGA_PLL_TRACK_INV_KEEP  0xBFu
+#define VGA_PLL_TRACK_INV_FIXED 0x00u
+/* P01.A0.wait (RW bits 5:4): H lines before a fast change counts */
+#define P01_A0_WAIT_REG          P01_A0_REG
+#define P01_A0_WAIT_MASK         0x30u
+#define P01_A0_WAIT_SHIFT        4
+#define P01_A0_WAIT_WIDTH        2
+#define P01_A0_WAIT_WR_OK        1
+#define P01_A0_WAIT_KEEP         0xCFu
+#define P01_A0_WAIT_FIXED        0x00u
+#define VGA_PLL_TRACK_WAIT_REG   P01_A0_REG
+#define VGA_PLL_TRACK_WAIT_MASK  0x30u
+#define VGA_PLL_TRACK_WAIT_SHIFT 4
+#define VGA_PLL_TRACK_WAIT_WIDTH 2
+#define VGA_PLL_TRACK_WAIT_WR_OK 1
+#define VGA_PLL_TRACK_WAIT_KEEP  0xCFu
+#define VGA_PLL_TRACK_WAIT_FIXED 0x00u
+/* P01.A0.comp (RW bits 3:2): delay compensation */
+#define P01_A0_COMP_REG          P01_A0_REG
+#define P01_A0_COMP_MASK         0x0Cu
+#define P01_A0_COMP_SHIFT        2
+#define P01_A0_COMP_WIDTH        2
+#define P01_A0_COMP_WR_OK        1
+#define P01_A0_COMP_KEEP         0xF3u
+#define P01_A0_COMP_FIXED        0x00u
+#define VGA_PLL_TRACK_COMP_REG   P01_A0_REG
+#define VGA_PLL_TRACK_COMP_MASK  0x0Cu
+#define VGA_PLL_TRACK_COMP_SHIFT 2
+#define VGA_PLL_TRACK_COMP_WIDTH 2
+#define VGA_PLL_TRACK_COMP_WR_OK 1
+#define VGA_PLL_TRACK_COMP_KEEP  0xF3u
+#define VGA_PLL_TRACK_COMP_FIXED 0x00u
+/*
+ * P01.A0.apply_at (RW bit 0): when a new set of values acts: 0 = after the active lines, 1 = after
+ * the coast window
+ */
+#define P01_A0_APPLY_AT_REG          P01_A0_REG
+#define P01_A0_APPLY_AT_MASK         0x01u
+#define P01_A0_APPLY_AT_SHIFT        0
+#define P01_A0_APPLY_AT_WIDTH        1
+#define P01_A0_APPLY_AT_WR_OK        1
+#define P01_A0_APPLY_AT_KEEP         0xFEu
+#define P01_A0_APPLY_AT_FIXED        0x00u
+#define VGA_PLL_TRACK_APPLY_AT_REG   P01_A0_REG
+#define VGA_PLL_TRACK_APPLY_AT_MASK  0x01u
+#define VGA_PLL_TRACK_APPLY_AT_SHIFT 0
+#define VGA_PLL_TRACK_APPLY_AT_WIDTH 1
+#define VGA_PLL_TRACK_APPLY_AT_WR_OK 1
+#define VGA_PLL_TRACK_APPLY_AT_KEEP  0xFEu
+#define VGA_PLL_TRACK_APPLY_AT_FIXED 0x00u
+
+/* ---- P01_A1 (P01.A1) VGA_PLL_I_H: page 01 0x01A1 */
+#define P01_A1_REG              0x01A1u
+#define P01_A1_NOKEEP_MASK      0x00u
+#define P01_A1_NOWR_MASK        0x00u
+#define P01_A1_W1C_MASK         0x00u
+#define P01_A1_FIXED            0x00u
+#define VGA_PLL_I_H_REG         0x01A1u
+#define VGA_PLL_I_H_NOKEEP_MASK 0x00u
+#define VGA_PLL_I_H_NOWR_MASK   0x00u
+#define VGA_PLL_I_H_W1C_MASK    0x00u
+#define VGA_PLL_I_H_FIXED       0x00u
+/* P01.A1.i (RW4 bits 6:0): integral code of the phase loop, bits 14:8 */
+#define P01_A1_I_REG        P01_A1_REG
+#define P01_A1_I_MASK       0x7Fu
+#define P01_A1_I_SHIFT      0
+#define P01_A1_I_WIDTH      7
+#define P01_A1_I_WR_OK      1
+#define P01_A1_I_KEEP       0x80u
+#define P01_A1_I_FIXED      0x00u
+#define VGA_PLL_I_H_I_REG   P01_A1_REG
+#define VGA_PLL_I_H_I_MASK  0x7Fu
+#define VGA_PLL_I_H_I_SHIFT 0
+#define VGA_PLL_I_H_I_WIDTH 7
+#define VGA_PLL_I_H_I_WR_OK 1
+#define VGA_PLL_I_H_I_KEEP  0x80u
+#define VGA_PLL_I_H_I_FIXED 0x00u
+
+/* ---- P01_A2 (P01.A2) VGA_PLL_I_L: page 01 0x01A2 */
+#define P01_A2_REG              0x01A2u
+#define P01_A2_NOKEEP_MASK      0x00u
+#define P01_A2_NOWR_MASK        0x00u
+#define P01_A2_W1C_MASK         0x00u
+#define P01_A2_FIXED            0x00u
+#define VGA_PLL_I_L_REG         0x01A2u
+#define VGA_PLL_I_L_NOKEEP_MASK 0x00u
+#define VGA_PLL_I_L_NOWR_MASK   0x00u
+#define VGA_PLL_I_L_W1C_MASK    0x00u
+#define VGA_PLL_I_L_FIXED       0x00u
+/* P01.A2.i (RW4 bits 7:0): integral code of the phase loop, bits 7:0 */
+#define P01_A2_I_REG        P01_A2_REG
+#define P01_A2_I_MASK       0xFFu
+#define P01_A2_I_SHIFT      0
+#define P01_A2_I_WIDTH      8
+#define P01_A2_I_WR_OK      1
+#define P01_A2_I_KEEP       0x00u
+#define P01_A2_I_FIXED      0x00u
+#define VGA_PLL_I_L_I_REG   P01_A2_REG
+#define VGA_PLL_I_L_I_MASK  0xFFu
+#define VGA_PLL_I_L_I_SHIFT 0
+#define VGA_PLL_I_L_I_WIDTH 8
+#define VGA_PLL_I_L_I_WR_OK 1
+#define VGA_PLL_I_L_I_KEEP  0x00u
+#define VGA_PLL_I_L_I_FIXED 0x00u
+
+/* ---- P01_A3 (P01.A3) VGA_PLL_P: page 01 0x01A3 */
+#define P01_A3_REG            0x01A3u
+#define P01_A3_NOKEEP_MASK    0x00u
+#define P01_A3_NOWR_MASK      0x00u
+#define P01_A3_W1C_MASK       0x00u
+#define P01_A3_FIXED          0x00u
+#define VGA_PLL_P_REG         0x01A3u
+#define VGA_PLL_P_NOKEEP_MASK 0x00u
+#define VGA_PLL_P_NOWR_MASK   0x00u
+#define VGA_PLL_P_W1C_MASK    0x00u
+#define VGA_PLL_P_FIXED       0x00u
+/* P01.A3.p (RW4 bits 7:0): proportional code of the phase loop, mantissa */
+#define P01_A3_P_REG      P01_A3_REG
+#define P01_A3_P_MASK     0xFFu
+#define P01_A3_P_SHIFT    0
+#define P01_A3_P_WIDTH    8
+#define P01_A3_P_WR_OK    1
+#define P01_A3_P_KEEP     0x00u
+#define P01_A3_P_FIXED    0x00u
+#define VGA_PLL_P_P_REG   P01_A3_REG
+#define VGA_PLL_P_P_MASK  0xFFu
+#define VGA_PLL_P_P_SHIFT 0
+#define VGA_PLL_P_P_WIDTH 8
+#define VGA_PLL_P_P_WR_OK 1
+#define VGA_PLL_P_P_KEEP  0x00u
+#define VGA_PLL_P_P_FIXED 0x00u
+
+/* ---- P01_A4 (P01.A4) VGA_PLL_CAL_H: page 01 0x01A4 */
+#define P01_A4_REG                0x01A4u
+#define P01_A4_NOKEEP_MASK        0x0Fu
+#define P01_A4_NOWR_MASK          0x0Fu
+#define P01_A4_W1C_MASK           0x00u
+#define P01_A4_FIXED              0x00u
+#define VGA_PLL_CAL_H_REG         0x01A4u
+#define VGA_PLL_CAL_H_NOKEEP_MASK 0x0Fu
+#define VGA_PLL_CAL_H_NOWR_MASK   0x0Fu
+#define VGA_PLL_CAL_H_W1C_MASK    0x00u
+#define VGA_PLL_CAL_H_FIXED       0x00u
+/* P01.A4.run (RW bit 7): measures the delay unit of the phase detector; 0 again when done */
+#define P01_A4_RUN_REG          P01_A4_REG
+#define P01_A4_RUN_MASK         0x80u
+#define P01_A4_RUN_SHIFT        7
+#define P01_A4_RUN_WIDTH        1
+#define P01_A4_RUN_WR_OK        1
+#define P01_A4_RUN_KEEP         0x70u
+#define P01_A4_RUN_FIXED        0x00u
+#define VGA_PLL_CAL_H_RUN_REG   P01_A4_REG
+#define VGA_PLL_CAL_H_RUN_MASK  0x80u
+#define VGA_PLL_CAL_H_RUN_SHIFT 7
+#define VGA_PLL_CAL_H_RUN_WIDTH 1
+#define VGA_PLL_CAL_H_RUN_WR_OK 1
+#define VGA_PLL_CAL_H_RUN_KEEP  0x70u
+#define VGA_PLL_CAL_H_RUN_FIXED 0x00u
+/* P01.A4.units (RO bits 3:0): delay units in one clock of the sync processor, bits 11:8 */
+#define P01_A4_UNITS_REG          P01_A4_REG
+#define P01_A4_UNITS_MASK         0x0Fu
+#define P01_A4_UNITS_SHIFT        0
+#define P01_A4_UNITS_WIDTH        4
+#define VGA_PLL_CAL_H_UNITS_REG   P01_A4_REG
+#define VGA_PLL_CAL_H_UNITS_MASK  0x0Fu
+#define VGA_PLL_CAL_H_UNITS_SHIFT 0
+#define VGA_PLL_CAL_H_UNITS_WIDTH 4
+
+/* ---- P01_A5 (P01.A5) VGA_PLL_CAL_L: page 01 0x01A5 */
+#define P01_A5_REG                0x01A5u
+#define P01_A5_NOKEEP_MASK        0xFFu
+#define P01_A5_NOWR_MASK          0xFFu
+#define P01_A5_W1C_MASK           0x00u
+#define P01_A5_FIXED              0x00u
+#define VGA_PLL_CAL_L_REG         0x01A5u
+#define VGA_PLL_CAL_L_NOKEEP_MASK 0xFFu
+#define VGA_PLL_CAL_L_NOWR_MASK   0xFFu
+#define VGA_PLL_CAL_L_W1C_MASK    0x00u
+#define VGA_PLL_CAL_L_FIXED       0x00u
+/* P01.A5.units (RO bits 7:0): delay units in one clock of the sync processor, bits 7:0 */
+#define P01_A5_UNITS_REG          P01_A5_REG
+#define P01_A5_UNITS_MASK         0xFFu
+#define P01_A5_UNITS_SHIFT        0
+#define P01_A5_UNITS_WIDTH        8
+#define VGA_PLL_CAL_L_UNITS_REG   P01_A5_REG
+#define VGA_PLL_CAL_L_UNITS_MASK  0xFFu
+#define VGA_PLL_CAL_L_UNITS_SHIFT 0
+#define VGA_PLL_CAL_L_UNITS_WIDTH 8
+
+/* ---- P01_A6 (P01.A6) VGA_PLL_ERR_H: page 01 0x01A6 */
+#define P01_A6_REG                0x01A6u
+#define P01_A6_NOKEEP_MASK        0x0Fu
+#define P01_A6_NOWR_MASK          0x0Fu
+#define P01_A6_W1C_MASK           0x00u
+#define P01_A6_FIXED              0x00u
+#define VGA_PLL_ERR_H_REG         0x01A6u
+#define VGA_PLL_ERR_H_NOKEEP_MASK 0x0Fu
+#define VGA_PLL_ERR_H_NOWR_MASK   0x0Fu
+#define VGA_PLL_ERR_H_W1C_MASK    0x00u
+#define VGA_PLL_ERR_H_FIXED       0x00u
+/* P01.A6.run (RW bit 7): measures the phase error once; 0 again when done */
+#define P01_A6_RUN_REG          P01_A6_REG
+#define P01_A6_RUN_MASK         0x80u
+#define P01_A6_RUN_SHIFT        7
+#define P01_A6_RUN_WIDTH        1
+#define P01_A6_RUN_WR_OK        1
+#define P01_A6_RUN_KEEP         0x70u
+#define P01_A6_RUN_FIXED        0x00u
+#define VGA_PLL_ERR_H_RUN_REG   P01_A6_REG
+#define VGA_PLL_ERR_H_RUN_MASK  0x80u
+#define VGA_PLL_ERR_H_RUN_SHIFT 7
+#define VGA_PLL_ERR_H_RUN_WIDTH 1
+#define VGA_PLL_ERR_H_RUN_WR_OK 1
+#define VGA_PLL_ERR_H_RUN_KEEP  0x70u
+#define VGA_PLL_ERR_H_RUN_FIXED 0x00u
+/* P01.A6.error (RO bits 3:0): phase error, bits 11:8, in delay units */
+#define P01_A6_ERROR_REG          P01_A6_REG
+#define P01_A6_ERROR_MASK         0x0Fu
+#define P01_A6_ERROR_SHIFT        0
+#define P01_A6_ERROR_WIDTH        4
+#define VGA_PLL_ERR_H_ERROR_REG   P01_A6_REG
+#define VGA_PLL_ERR_H_ERROR_MASK  0x0Fu
+#define VGA_PLL_ERR_H_ERROR_SHIFT 0
+#define VGA_PLL_ERR_H_ERROR_WIDTH 4
+
+/* ---- P01_A7 (P01.A7) VGA_PLL_ERR_L: page 01 0x01A7 */
+#define P01_A7_REG                0x01A7u
+#define P01_A7_NOKEEP_MASK        0xFFu
+#define P01_A7_NOWR_MASK          0xFFu
+#define P01_A7_W1C_MASK           0x00u
+#define P01_A7_FIXED              0x00u
+#define VGA_PLL_ERR_L_REG         0x01A7u
+#define VGA_PLL_ERR_L_NOKEEP_MASK 0xFFu
+#define VGA_PLL_ERR_L_NOWR_MASK   0xFFu
+#define VGA_PLL_ERR_L_W1C_MASK    0x00u
+#define VGA_PLL_ERR_L_FIXED       0x00u
+/* P01.A7.error (RO bits 7:0): phase error, bits 7:0 */
+#define P01_A7_ERROR_REG          P01_A7_REG
+#define P01_A7_ERROR_MASK         0xFFu
+#define P01_A7_ERROR_SHIFT        0
+#define P01_A7_ERROR_WIDTH        8
+#define VGA_PLL_ERR_L_ERROR_REG   P01_A7_REG
+#define VGA_PLL_ERR_L_ERROR_MASK  0xFFu
+#define VGA_PLL_ERR_L_ERROR_SHIFT 0
+#define VGA_PLL_ERR_L_ERROR_WIDTH 8
+
+/* ---- P01_A8 (P01.A8) VGA_PLL_ERRMAX_H: page 01 0x01A8 */
+#define P01_A8_REG                   0x01A8u
+#define P01_A8_NOKEEP_MASK           0x0Fu
+#define P01_A8_NOWR_MASK             0x0Fu
+#define P01_A8_W1C_MASK              0x00u
+#define P01_A8_FIXED                 0x00u
+#define VGA_PLL_ERRMAX_H_REG         0x01A8u
+#define VGA_PLL_ERRMAX_H_NOKEEP_MASK 0x0Fu
+#define VGA_PLL_ERRMAX_H_NOWR_MASK   0x0Fu
+#define VGA_PLL_ERRMAX_H_W1C_MASK    0x00u
+#define VGA_PLL_ERRMAX_H_FIXED       0x00u
+/* P01.A8.run (RW bit 7): measures the largest phase error */
+#define P01_A8_RUN_REG             P01_A8_REG
+#define P01_A8_RUN_MASK            0x80u
+#define P01_A8_RUN_SHIFT           7
+#define P01_A8_RUN_WIDTH           1
+#define P01_A8_RUN_WR_OK           1
+#define P01_A8_RUN_KEEP            0x70u
+#define P01_A8_RUN_FIXED           0x00u
+#define VGA_PLL_ERRMAX_H_RUN_REG   P01_A8_REG
+#define VGA_PLL_ERRMAX_H_RUN_MASK  0x80u
+#define VGA_PLL_ERRMAX_H_RUN_SHIFT 7
+#define VGA_PLL_ERRMAX_H_RUN_WIDTH 1
+#define VGA_PLL_ERRMAX_H_RUN_WR_OK 1
+#define VGA_PLL_ERRMAX_H_RUN_KEEP  0x70u
+#define VGA_PLL_ERRMAX_H_RUN_FIXED 0x00u
+/* P01.A8.error (RO bits 3:0): largest phase error, bits 11:8 */
+#define P01_A8_ERROR_REG             P01_A8_REG
+#define P01_A8_ERROR_MASK            0x0Fu
+#define P01_A8_ERROR_SHIFT           0
+#define P01_A8_ERROR_WIDTH           4
+#define VGA_PLL_ERRMAX_H_ERROR_REG   P01_A8_REG
+#define VGA_PLL_ERRMAX_H_ERROR_MASK  0x0Fu
+#define VGA_PLL_ERRMAX_H_ERROR_SHIFT 0
+#define VGA_PLL_ERRMAX_H_ERROR_WIDTH 4
+
+/* ---- P01_A9 (P01.A9) VGA_PLL_ERRMAX_L: page 01 0x01A9 */
+#define P01_A9_REG                   0x01A9u
+#define P01_A9_NOKEEP_MASK           0xFFu
+#define P01_A9_NOWR_MASK             0xFFu
+#define P01_A9_W1C_MASK              0x00u
+#define P01_A9_FIXED                 0x00u
+#define VGA_PLL_ERRMAX_L_REG         0x01A9u
+#define VGA_PLL_ERRMAX_L_NOKEEP_MASK 0xFFu
+#define VGA_PLL_ERRMAX_L_NOWR_MASK   0xFFu
+#define VGA_PLL_ERRMAX_L_W1C_MASK    0x00u
+#define VGA_PLL_ERRMAX_L_FIXED       0x00u
+/* P01.A9.error (RO bits 7:0): largest phase error, bits 7:0 */
+#define P01_A9_ERROR_REG             P01_A9_REG
+#define P01_A9_ERROR_MASK            0xFFu
+#define P01_A9_ERROR_SHIFT           0
+#define P01_A9_ERROR_WIDTH           8
+#define VGA_PLL_ERRMAX_L_ERROR_REG   P01_A9_REG
+#define VGA_PLL_ERRMAX_L_ERROR_MASK  0xFFu
+#define VGA_PLL_ERRMAX_L_ERROR_SHIFT 0
+#define VGA_PLL_ERRMAX_L_ERROR_WIDTH 8
+
+/* ---- P01_AA (P01.AA) VGA_PLL_APPLY: page 01 0x01AA */
+#define P01_AA_REG                0x01AAu
+#define P01_AA_NOKEEP_MASK        0x00u
+#define P01_AA_NOWR_MASK          0x00u
+#define P01_AA_W1C_MASK           0x00u
+#define P01_AA_FIXED              0x00u
+#define VGA_PLL_APPLY_REG         0x01AAu
+#define VGA_PLL_APPLY_NOKEEP_MASK 0x00u
+#define VGA_PLL_APPLY_NOWR_MASK   0x00u
+#define VGA_PLL_APPLY_W1C_MASK    0x00u
+#define VGA_PLL_APPLY_FIXED       0x00u
+/* P01.AA.errmax_clear (RW bit 7): clears the largest phase error */
+#define P01_AA_ERRMAX_CLEAR_REG          P01_AA_REG
+#define P01_AA_ERRMAX_CLEAR_MASK         0x80u
+#define P01_AA_ERRMAX_CLEAR_SHIFT        7
+#define P01_AA_ERRMAX_CLEAR_WIDTH        1
+#define P01_AA_ERRMAX_CLEAR_WR_OK        1
+#define P01_AA_ERRMAX_CLEAR_KEEP         0x7Fu
+#define P01_AA_ERRMAX_CLEAR_FIXED        0x00u
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_REG   P01_AA_REG
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_MASK  0x80u
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_SHIFT 7
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_WIDTH 1
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_WR_OK 1
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_KEEP  0x7Fu
+#define VGA_PLL_APPLY_ERRMAX_CLEAR_FIXED 0x00u
+/* P01.AA.apply (RW bit 6): hands a new set of values to the running PLL; 0 again when they act */
+#define P01_AA_APPLY_REG          P01_AA_REG
+#define P01_AA_APPLY_MASK         0x40u
+#define P01_AA_APPLY_SHIFT        6
+#define P01_AA_APPLY_WIDTH        1
+#define P01_AA_APPLY_WR_OK        1
+#define P01_AA_APPLY_KEEP         0xBFu
+#define P01_AA_APPLY_FIXED        0x00u
+#define VGA_PLL_APPLY_APPLY_REG   P01_AA_REG
+#define VGA_PLL_APPLY_APPLY_MASK  0x40u
+#define VGA_PLL_APPLY_APPLY_SHIFT 6
+#define VGA_PLL_APPLY_APPLY_WIDTH 1
+#define VGA_PLL_APPLY_APPLY_WR_OK 1
+#define VGA_PLL_APPLY_APPLY_KEEP  0xBFu
+#define VGA_PLL_APPLY_APPLY_FIXED 0x00u
+/* P01.AA.fast (RW bit 5): change of the divider without a new lock */
+#define P01_AA_FAST_REG          P01_AA_REG
+#define P01_AA_FAST_MASK         0x20u
+#define P01_AA_FAST_SHIFT        5
+#define P01_AA_FAST_WIDTH        1
+#define P01_AA_FAST_WR_OK        1
+#define P01_AA_FAST_KEEP         0xDFu
+#define P01_AA_FAST_FIXED        0x00u
+#define VGA_PLL_APPLY_FAST_REG   P01_AA_REG
+#define VGA_PLL_APPLY_FAST_MASK  0x20u
+#define VGA_PLL_APPLY_FAST_SHIFT 5
+#define VGA_PLL_APPLY_FAST_WIDTH 1
+#define VGA_PLL_APPLY_FAST_WR_OK 1
+#define VGA_PLL_APPLY_FAST_KEEP  0xDFu
+#define VGA_PLL_APPLY_FAST_FIXED 0x00u
+/* P01.AA.force (RW bit 4): acts at once, without waiting for the end of the picture */
+#define P01_AA_FORCE_REG          P01_AA_REG
+#define P01_AA_FORCE_MASK         0x10u
+#define P01_AA_FORCE_SHIFT        4
+#define P01_AA_FORCE_WIDTH        1
+#define P01_AA_FORCE_WR_OK        1
+#define P01_AA_FORCE_KEEP         0xEFu
+#define P01_AA_FORCE_FIXED        0x00u
+#define VGA_PLL_APPLY_FORCE_REG   P01_AA_REG
+#define VGA_PLL_APPLY_FORCE_MASK  0x10u
+#define VGA_PLL_APPLY_FORCE_SHIFT 4
+#define VGA_PLL_APPLY_FORCE_WIDTH 1
+#define VGA_PLL_APPLY_FORCE_WR_OK 1
+#define VGA_PLL_APPLY_FORCE_KEEP  0xEFu
+#define VGA_PLL_APPLY_FORCE_FIXED 0x00u
+/* P01.AA.sum_load (RW bit 3): loads the start value of the phase sum */
+#define P01_AA_SUM_LOAD_REG          P01_AA_REG
+#define P01_AA_SUM_LOAD_MASK         0x08u
+#define P01_AA_SUM_LOAD_SHIFT        3
+#define P01_AA_SUM_LOAD_WIDTH        1
+#define P01_AA_SUM_LOAD_WR_OK        1
+#define P01_AA_SUM_LOAD_KEEP         0xF7u
+#define P01_AA_SUM_LOAD_FIXED        0x00u
+#define VGA_PLL_APPLY_SUM_LOAD_REG   P01_AA_REG
+#define VGA_PLL_APPLY_SUM_LOAD_MASK  0x08u
+#define VGA_PLL_APPLY_SUM_LOAD_SHIFT 3
+#define VGA_PLL_APPLY_SUM_LOAD_WIDTH 1
+#define VGA_PLL_APPLY_SUM_LOAD_WR_OK 1
+#define VGA_PLL_APPLY_SUM_LOAD_KEEP  0xF7u
+#define VGA_PLL_APPLY_SUM_LOAD_FIXED 0x00u
+/* P01.AA.sum_read (RW bit 2): latches the phase sum for reading; 0 again when done */
+#define P01_AA_SUM_READ_REG          P01_AA_REG
+#define P01_AA_SUM_READ_MASK         0x04u
+#define P01_AA_SUM_READ_SHIFT        2
+#define P01_AA_SUM_READ_WIDTH        1
+#define P01_AA_SUM_READ_WR_OK        1
+#define P01_AA_SUM_READ_KEEP         0xFBu
+#define P01_AA_SUM_READ_FIXED        0x00u
+#define VGA_PLL_APPLY_SUM_READ_REG   P01_AA_REG
+#define VGA_PLL_APPLY_SUM_READ_MASK  0x04u
+#define VGA_PLL_APPLY_SUM_READ_SHIFT 2
+#define VGA_PLL_APPLY_SUM_READ_WIDTH 1
+#define VGA_PLL_APPLY_SUM_READ_WR_OK 1
+#define VGA_PLL_APPLY_SUM_READ_KEEP  0xFBu
+#define VGA_PLL_APPLY_SUM_READ_FIXED 0x00u
+
+/* ---- P01_AC (P01.AC) VGA_PLL_M: page 01 0x01AC */
+#define P01_AC_REG            0x01ACu
+#define P01_AC_NOKEEP_MASK    0x00u
+#define P01_AC_NOWR_MASK      0x00u
+#define P01_AC_W1C_MASK       0x00u
+#define P01_AC_FIXED          0x00u
+#define VGA_PLL_M_REG         0x01ACu
+#define VGA_PLL_M_NOKEEP_MASK 0x00u
+#define VGA_PLL_M_NOWR_MASK   0x00u
+#define VGA_PLL_M_W1C_MASK    0x00u
+#define VGA_PLL_M_FIXED       0x00u
+/* P01.AC.m (RW4 bits 7:0): PLL multiplier - 3 */
+#define P01_AC_M_REG      P01_AC_REG
+#define P01_AC_M_MASK     0xFFu
+#define P01_AC_M_SHIFT    0
+#define P01_AC_M_WIDTH    8
+#define P01_AC_M_WR_OK    1
+#define P01_AC_M_KEEP     0x00u
+#define P01_AC_M_FIXED    0x00u
+#define VGA_PLL_M_M_REG   P01_AC_REG
+#define VGA_PLL_M_M_MASK  0xFFu
+#define VGA_PLL_M_M_SHIFT 0
+#define VGA_PLL_M_M_WIDTH 8
+#define VGA_PLL_M_M_WR_OK 1
+#define VGA_PLL_M_M_KEEP  0x00u
+#define VGA_PLL_M_M_FIXED 0x00u
+
+/* ---- P01_AD (P01.AD) VGA_PLL_NK: page 01 0x01AD */
+#define P01_AD_REG             0x01ADu
+#define P01_AD_NOKEEP_MASK     0x00u
+#define P01_AD_NOWR_MASK       0x00u
+#define P01_AD_W1C_MASK        0x00u
+#define P01_AD_FIXED           0x00u
+#define VGA_PLL_NK_REG         0x01ADu
+#define VGA_PLL_NK_NOKEEP_MASK 0x00u
+#define VGA_PLL_NK_NOWR_MASK   0x00u
+#define VGA_PLL_NK_W1C_MASK    0x00u
+#define VGA_PLL_NK_FIXED       0x00u
+/* P01.AD.k (RW4 bits 7:4): sixteenths of the multiplier, two's complement */
+#define P01_AD_K_REG       P01_AD_REG
+#define P01_AD_K_MASK      0xF0u
+#define P01_AD_K_SHIFT     4
+#define P01_AD_K_WIDTH     4
+#define P01_AD_K_WR_OK     1
+#define P01_AD_K_KEEP      0x0Fu
+#define P01_AD_K_FIXED     0x00u
+#define VGA_PLL_NK_K_REG   P01_AD_REG
+#define VGA_PLL_NK_K_MASK  0xF0u
+#define VGA_PLL_NK_K_SHIFT 4
+#define VGA_PLL_NK_K_WIDTH 4
+#define VGA_PLL_NK_K_WR_OK 1
+#define VGA_PLL_NK_K_KEEP  0x0Fu
+#define VGA_PLL_NK_K_FIXED 0x00u
+/* P01.AD.n_bypass (RW4 bit 3): 1 = the crystal is not divided */
+#define P01_AD_N_BYPASS_REG       P01_AD_REG
+#define P01_AD_N_BYPASS_MASK      0x08u
+#define P01_AD_N_BYPASS_SHIFT     3
+#define P01_AD_N_BYPASS_WIDTH     1
+#define P01_AD_N_BYPASS_WR_OK     1
+#define P01_AD_N_BYPASS_KEEP      0xF7u
+#define P01_AD_N_BYPASS_FIXED     0x00u
+#define VGA_PLL_NK_N_BYPASS_REG   P01_AD_REG
+#define VGA_PLL_NK_N_BYPASS_MASK  0x08u
+#define VGA_PLL_NK_N_BYPASS_SHIFT 3
+#define VGA_PLL_NK_N_BYPASS_WIDTH 1
+#define VGA_PLL_NK_N_BYPASS_WR_OK 1
+#define VGA_PLL_NK_N_BYPASS_KEEP  0xF7u
+#define VGA_PLL_NK_N_BYPASS_FIXED 0x00u
+/* P01.AD.n (RW4 bits 2:0): crystal divider - 2 */
+#define P01_AD_N_REG       P01_AD_REG
+#define P01_AD_N_MASK      0x07u
+#define P01_AD_N_SHIFT     0
+#define P01_AD_N_WIDTH     3
+#define P01_AD_N_WR_OK     1
+#define P01_AD_N_KEEP      0xF8u
+#define P01_AD_N_FIXED     0x00u
+#define VGA_PLL_NK_N_REG   P01_AD_REG
+#define VGA_PLL_NK_N_MASK  0x07u
+#define VGA_PLL_NK_N_SHIFT 0
+#define VGA_PLL_NK_N_WIDTH 3
+#define VGA_PLL_NK_N_WR_OK 1
+#define VGA_PLL_NK_N_KEEP  0xF8u
+#define VGA_PLL_NK_N_FIXED 0x00u
+
+/* ---- P01_AE (P01.AE) VGA_PLL_LOOP: page 01 0x01AE */
+#define P01_AE_REG               0x01AEu
+#define P01_AE_NOKEEP_MASK       0x00u
+#define P01_AE_NOWR_MASK         0x00u
+#define P01_AE_W1C_MASK          0x00u
+#define P01_AE_FIXED             0x00u
+#define VGA_PLL_LOOP_REG         0x01AEu
+#define VGA_PLL_LOOP_NOKEEP_MASK 0x00u
+#define VGA_PLL_LOOP_NOWR_MASK   0x00u
+#define VGA_PLL_LOOP_W1C_MASK    0x00u
+#define VGA_PLL_LOOP_FIXED       0x00u
+/* P01.AE.res (RW bits 7:5): resistor of the loop filter */
+#define P01_AE_RES_REG         P01_AE_REG
+#define P01_AE_RES_MASK        0xE0u
+#define P01_AE_RES_SHIFT       5
+#define P01_AE_RES_WIDTH       3
+#define P01_AE_RES_WR_OK       1
+#define P01_AE_RES_KEEP        0x1Fu
+#define P01_AE_RES_FIXED       0x00u
+#define VGA_PLL_LOOP_RES_REG   P01_AE_REG
+#define VGA_PLL_LOOP_RES_MASK  0xE0u
+#define VGA_PLL_LOOP_RES_SHIFT 5
+#define VGA_PLL_LOOP_RES_WIDTH 3
+#define VGA_PLL_LOOP_RES_WR_OK 1
+#define VGA_PLL_LOOP_RES_KEEP  0x1Fu
+#define VGA_PLL_LOOP_RES_FIXED 0x00u
+/* P01.AE.cur (RW bits 4:0): charge pump current */
+#define P01_AE_CUR_REG         P01_AE_REG
+#define P01_AE_CUR_MASK        0x1Fu
+#define P01_AE_CUR_SHIFT       0
+#define P01_AE_CUR_WIDTH       5
+#define P01_AE_CUR_WR_OK       1
+#define P01_AE_CUR_KEEP        0xE0u
+#define P01_AE_CUR_FIXED       0x00u
+#define VGA_PLL_LOOP_CUR_REG   P01_AE_REG
+#define VGA_PLL_LOOP_CUR_MASK  0x1Fu
+#define VGA_PLL_LOOP_CUR_SHIFT 0
+#define VGA_PLL_LOOP_CUR_WIDTH 5
+#define VGA_PLL_LOOP_CUR_WR_OK 1
+#define VGA_PLL_LOOP_CUR_KEEP  0xE0u
+#define VGA_PLL_LOOP_CUR_FIXED 0x00u
+
+/* ---- P01_AF (P01.AF) VGA_PLL_CTRL: page 01 0x01AF */
+#define P01_AF_REG               0x01AFu
+#define P01_AF_NOKEEP_MASK       0x80u
+#define P01_AF_NOWR_MASK         0x80u
+#define P01_AF_W1C_MASK          0x00u
+#define P01_AF_FIXED             0x00u
+#define VGA_PLL_CTRL_REG         0x01AFu
+#define VGA_PLL_CTRL_NOKEEP_MASK 0x80u
+#define VGA_PLL_CTRL_NOWR_MASK   0x80u
+#define VGA_PLL_CTRL_W1C_MASK    0x00u
+#define VGA_PLL_CTRL_FIXED       0x00u
+/* P01.AF.watch (RO bit 7): state of the PLL's own watchdog */
+#define P01_AF_WATCH_REG         P01_AF_REG
+#define P01_AF_WATCH_MASK        0x80u
+#define P01_AF_WATCH_SHIFT       7
+#define P01_AF_WATCH_WIDTH       1
+#define VGA_PLL_CTRL_WATCH_REG   P01_AF_REG
+#define VGA_PLL_CTRL_WATCH_MASK  0x80u
+#define VGA_PLL_CTRL_WATCH_SHIFT 7
+#define VGA_PLL_CTRL_WATCH_WIDTH 1
+/* P01.AF.watch_rst (RW bit 6): resets that watchdog */
+#define P01_AF_WATCH_RST_REG         P01_AF_REG
+#define P01_AF_WATCH_RST_MASK        0x40u
+#define P01_AF_WATCH_RST_SHIFT       6
+#define P01_AF_WATCH_RST_WIDTH       1
+#define P01_AF_WATCH_RST_WR_OK       1
+#define P01_AF_WATCH_RST_KEEP        0x3Fu
+#define P01_AF_WATCH_RST_FIXED       0x00u
+#define VGA_PLL_CTRL_WATCH_RST_REG   P01_AF_REG
+#define VGA_PLL_CTRL_WATCH_RST_MASK  0x40u
+#define VGA_PLL_CTRL_WATCH_RST_SHIFT 6
+#define VGA_PLL_CTRL_WATCH_RST_WIDTH 1
+#define VGA_PLL_CTRL_WATCH_RST_WR_OK 1
+#define VGA_PLL_CTRL_WATCH_RST_KEEP  0x3Fu
+#define VGA_PLL_CTRL_WATCH_RST_FIXED 0x00u
+/* P01.AF.watch_set (RW bit 5): sets that watchdog */
+#define P01_AF_WATCH_SET_REG         P01_AF_REG
+#define P01_AF_WATCH_SET_MASK        0x20u
+#define P01_AF_WATCH_SET_SHIFT       5
+#define P01_AF_WATCH_SET_WIDTH       1
+#define P01_AF_WATCH_SET_WR_OK       1
+#define P01_AF_WATCH_SET_KEEP        0x5Fu
+#define P01_AF_WATCH_SET_FIXED       0x00u
+#define VGA_PLL_CTRL_WATCH_SET_REG   P01_AF_REG
+#define VGA_PLL_CTRL_WATCH_SET_MASK  0x20u
+#define VGA_PLL_CTRL_WATCH_SET_SHIFT 5
+#define VGA_PLL_CTRL_WATCH_SET_WIDTH 1
+#define VGA_PLL_CTRL_WATCH_SET_WR_OK 1
+#define VGA_PLL_CTRL_WATCH_SET_KEEP  0x5Fu
+#define VGA_PLL_CTRL_WATCH_SET_FIXED 0x00u
+/* P01.AF.watch_volt (RW bits 4:3): voltage of that watchdog */
+#define P01_AF_WATCH_VOLT_REG         P01_AF_REG
+#define P01_AF_WATCH_VOLT_MASK        0x18u
+#define P01_AF_WATCH_VOLT_SHIFT       3
+#define P01_AF_WATCH_VOLT_WIDTH       2
+#define P01_AF_WATCH_VOLT_WR_OK       1
+#define P01_AF_WATCH_VOLT_KEEP        0x67u
+#define P01_AF_WATCH_VOLT_FIXED       0x00u
+#define VGA_PLL_CTRL_WATCH_VOLT_REG   P01_AF_REG
+#define VGA_PLL_CTRL_WATCH_VOLT_MASK  0x18u
+#define VGA_PLL_CTRL_WATCH_VOLT_SHIFT 3
+#define VGA_PLL_CTRL_WATCH_VOLT_WIDTH 2
+#define VGA_PLL_CTRL_WATCH_VOLT_WR_OK 1
+#define VGA_PLL_CTRL_WATCH_VOLT_KEEP  0x67u
+#define VGA_PLL_CTRL_WATCH_VOLT_FIXED 0x00u
+/* P01.AF.hs_edge (RW bit 2): edge that latches the PLL's H pulse */
+#define P01_AF_HS_EDGE_REG         P01_AF_REG
+#define P01_AF_HS_EDGE_MASK        0x04u
+#define P01_AF_HS_EDGE_SHIFT       2
+#define P01_AF_HS_EDGE_WIDTH       1
+#define P01_AF_HS_EDGE_WR_OK       1
+#define P01_AF_HS_EDGE_KEEP        0x7Bu
+#define P01_AF_HS_EDGE_FIXED       0x00u
+#define VGA_PLL_CTRL_HS_EDGE_REG   P01_AF_REG
+#define VGA_PLL_CTRL_HS_EDGE_MASK  0x04u
+#define VGA_PLL_CTRL_HS_EDGE_SHIFT 2
+#define VGA_PLL_CTRL_HS_EDGE_WIDTH 1
+#define VGA_PLL_CTRL_HS_EDGE_WR_OK 1
+#define VGA_PLL_CTRL_HS_EDGE_KEEP  0x7Bu
+#define VGA_PLL_CTRL_HS_EDGE_FIXED 0x00u
+/* P01.AF.dds_rst (RW bit 1): resets the phase loop */
+#define P01_AF_DDS_RST_REG         P01_AF_REG
+#define P01_AF_DDS_RST_MASK        0x02u
+#define P01_AF_DDS_RST_SHIFT       1
+#define P01_AF_DDS_RST_WIDTH       1
+#define P01_AF_DDS_RST_WR_OK       1
+#define P01_AF_DDS_RST_KEEP        0x7Du
+#define P01_AF_DDS_RST_FIXED       0x00u
+#define VGA_PLL_CTRL_DDS_RST_REG   P01_AF_REG
+#define VGA_PLL_CTRL_DDS_RST_MASK  0x02u
+#define VGA_PLL_CTRL_DDS_RST_SHIFT 1
+#define VGA_PLL_CTRL_DDS_RST_WIDTH 1
+#define VGA_PLL_CTRL_DDS_RST_WR_OK 1
+#define VGA_PLL_CTRL_DDS_RST_KEEP  0x7Du
+#define VGA_PLL_CTRL_DDS_RST_FIXED 0x00u
+/* P01.AF.off (RW bit 0): sampling PLL off, 1 after reset */
+#define P01_AF_OFF_REG         P01_AF_REG
+#define P01_AF_OFF_MASK        0x01u
+#define P01_AF_OFF_SHIFT       0
+#define P01_AF_OFF_WIDTH       1
+#define P01_AF_OFF_WR_OK       1
+#define P01_AF_OFF_KEEP        0x7Eu
+#define P01_AF_OFF_FIXED       0x00u
+#define P01_AF_OFF_ON          0x00u
+#define P01_AF_OFF_OFF         0x01u
+#define VGA_PLL_CTRL_OFF_REG   P01_AF_REG
+#define VGA_PLL_CTRL_OFF_MASK  0x01u
+#define VGA_PLL_CTRL_OFF_SHIFT 0
+#define VGA_PLL_CTRL_OFF_WIDTH 1
+#define VGA_PLL_CTRL_OFF_WR_OK 1
+#define VGA_PLL_CTRL_OFF_KEEP  0x7Eu
+#define VGA_PLL_CTRL_OFF_FIXED 0x00u
+#define VGA_PLL_CTRL_OFF_ON    0x00u
+#define VGA_PLL_CTRL_OFF_OFF   0x01u
+
+/* ---- P01_B1 (P01.B1) VGA_PLL_DIV_H: page 01 0x01B1 */
+#define P01_B1_REG                0x01B1u
+#define P01_B1_NOKEEP_MASK        0x00u
+#define P01_B1_NOWR_MASK          0x00u
+#define P01_B1_W1C_MASK           0x00u
+#define P01_B1_FIXED              0x00u
+#define VGA_PLL_DIV_H_REG         0x01B1u
+#define VGA_PLL_DIV_H_NOKEEP_MASK 0x00u
+#define VGA_PLL_DIV_H_NOWR_MASK   0x00u
+#define VGA_PLL_DIV_H_W1C_MASK    0x00u
+#define VGA_PLL_DIV_H_FIXED       0x00u
+/* P01.B1.table (RW bit 6): phase selection by the chip's own table */
+#define P01_B1_TABLE_REG          P01_B1_REG
+#define P01_B1_TABLE_MASK         0x40u
+#define P01_B1_TABLE_SHIFT        6
+#define P01_B1_TABLE_WIDTH        1
+#define P01_B1_TABLE_WR_OK        1
+#define P01_B1_TABLE_KEEP         0xBFu
+#define P01_B1_TABLE_FIXED        0x00u
+#define VGA_PLL_DIV_H_TABLE_REG   P01_B1_REG
+#define VGA_PLL_DIV_H_TABLE_MASK  0x40u
+#define VGA_PLL_DIV_H_TABLE_SHIFT 6
+#define VGA_PLL_DIV_H_TABLE_WIDTH 1
+#define VGA_PLL_DIV_H_TABLE_WR_OK 1
+#define VGA_PLL_DIV_H_TABLE_KEEP  0xBFu
+#define VGA_PLL_DIV_H_TABLE_FIXED 0x00u
+/* P01.B1.phase0 (RW bit 5): path of phase 0 */
+#define P01_B1_PHASE0_REG          P01_B1_REG
+#define P01_B1_PHASE0_MASK         0x20u
+#define P01_B1_PHASE0_SHIFT        5
+#define P01_B1_PHASE0_WIDTH        1
+#define P01_B1_PHASE0_WR_OK        1
+#define P01_B1_PHASE0_KEEP         0xDFu
+#define P01_B1_PHASE0_FIXED        0x00u
+#define VGA_PLL_DIV_H_PHASE0_REG   P01_B1_REG
+#define VGA_PLL_DIV_H_PHASE0_MASK  0x20u
+#define VGA_PLL_DIV_H_PHASE0_SHIFT 5
+#define VGA_PLL_DIV_H_PHASE0_WIDTH 1
+#define VGA_PLL_DIV_H_PHASE0_WR_OK 1
+#define VGA_PLL_DIV_H_PHASE0_KEEP  0xDFu
+#define VGA_PLL_DIV_H_PHASE0_FIXED 0x00u
+/* P01.B1.half (RW bit 4): divides the output by two once more */
+#define P01_B1_HALF_REG          P01_B1_REG
+#define P01_B1_HALF_MASK         0x10u
+#define P01_B1_HALF_SHIFT        4
+#define P01_B1_HALF_WIDTH        1
+#define P01_B1_HALF_WR_OK        1
+#define P01_B1_HALF_KEEP         0xEFu
+#define P01_B1_HALF_FIXED        0x00u
+#define VGA_PLL_DIV_H_HALF_REG   P01_B1_REG
+#define VGA_PLL_DIV_H_HALF_MASK  0x10u
+#define VGA_PLL_DIV_H_HALF_SHIFT 4
+#define VGA_PLL_DIV_H_HALF_WIDTH 1
+#define VGA_PLL_DIV_H_HALF_WR_OK 1
+#define VGA_PLL_DIV_H_HALF_KEEP  0xEFu
+#define VGA_PLL_DIV_H_HALF_FIXED 0x00u
+/* P01.B1.div (RW4 bits 3:0): clocks in a line - 1, bits 11:8 */
+#define P01_B1_DIV_REG          P01_B1_REG
+#define P01_B1_DIV_MASK         0x0Fu
+#define P01_B1_DIV_SHIFT        0
+#define P01_B1_DIV_WIDTH        4
+#define P01_B1_DIV_WR_OK        1
+#define P01_B1_DIV_KEEP         0xF0u
+#define P01_B1_DIV_FIXED        0x00u
+#define VGA_PLL_DIV_H_DIV_REG   P01_B1_REG
+#define VGA_PLL_DIV_H_DIV_MASK  0x0Fu
+#define VGA_PLL_DIV_H_DIV_SHIFT 0
+#define VGA_PLL_DIV_H_DIV_WIDTH 4
+#define VGA_PLL_DIV_H_DIV_WR_OK 1
+#define VGA_PLL_DIV_H_DIV_KEEP  0xF0u
+#define VGA_PLL_DIV_H_DIV_FIXED 0x00u
+
+/* ---- P01_B2 (P01.B2) VGA_PLL_DIV_L: page 01 0x01B2 */
+#define P01_B2_REG                0x01B2u
+#define P01_B2_NOKEEP_MASK        0x00u
+#define P01_B2_NOWR_MASK          0x00u
+#define P01_B2_W1C_MASK           0x00u
+#define P01_B2_FIXED              0x00u
+#define VGA_PLL_DIV_L_REG         0x01B2u
+#define VGA_PLL_DIV_L_NOKEEP_MASK 0x00u
+#define VGA_PLL_DIV_L_NOWR_MASK   0x00u
+#define VGA_PLL_DIV_L_W1C_MASK    0x00u
+#define VGA_PLL_DIV_L_FIXED       0x00u
+/* P01.B2.div (RW4 bits 7:0): clocks in a line - 1, bits 7:0 */
+#define P01_B2_DIV_REG          P01_B2_REG
+#define P01_B2_DIV_MASK         0xFFu
+#define P01_B2_DIV_SHIFT        0
+#define P01_B2_DIV_WIDTH        8
+#define P01_B2_DIV_WR_OK        1
+#define P01_B2_DIV_KEEP         0x00u
+#define P01_B2_DIV_FIXED        0x00u
+#define VGA_PLL_DIV_L_DIV_REG   P01_B2_REG
+#define VGA_PLL_DIV_L_DIV_MASK  0xFFu
+#define VGA_PLL_DIV_L_DIV_SHIFT 0
+#define VGA_PLL_DIV_L_DIV_WIDTH 8
+#define VGA_PLL_DIV_L_DIV_WR_OK 1
+#define VGA_PLL_DIV_L_DIV_KEEP  0x00u
+#define VGA_PLL_DIV_L_DIV_FIXED 0x00u
+
+/* ---- P01_B3 (P01.B3) VGA_PLL_PHASE_GO: page 01 0x01B3 */
+#define P01_B3_REG                   0x01B3u
+#define P01_B3_NOKEEP_MASK           0x00u
+#define P01_B3_NOWR_MASK             0x00u
+#define P01_B3_W1C_MASK              0x00u
+#define P01_B3_FIXED                 0x00u
+#define VGA_PLL_PHASE_GO_REG         0x01B3u
+#define VGA_PLL_PHASE_GO_NOKEEP_MASK 0x00u
+#define VGA_PLL_PHASE_GO_NOWR_MASK   0x00u
+#define VGA_PLL_PHASE_GO_W1C_MASK    0x00u
+#define VGA_PLL_PHASE_GO_FIXED       0x00u
+/* P01.B3.d2x (RW bit 7): output stage X */
+#define P01_B3_D2X_REG             P01_B3_REG
+#define P01_B3_D2X_MASK            0x80u
+#define P01_B3_D2X_SHIFT           7
+#define P01_B3_D2X_WIDTH           1
+#define P01_B3_D2X_WR_OK           1
+#define P01_B3_D2X_KEEP            0x7Fu
+#define P01_B3_D2X_FIXED           0x00u
+#define VGA_PLL_PHASE_GO_D2X_REG   P01_B3_REG
+#define VGA_PLL_PHASE_GO_D2X_MASK  0x80u
+#define VGA_PLL_PHASE_GO_D2X_SHIFT 7
+#define VGA_PLL_PHASE_GO_D2X_WIDTH 1
+#define VGA_PLL_PHASE_GO_D2X_WR_OK 1
+#define VGA_PLL_PHASE_GO_D2X_KEEP  0x7Fu
+#define VGA_PLL_PHASE_GO_D2X_FIXED 0x00u
+/* P01.B3.d2y (RW bit 6): output stage Y */
+#define P01_B3_D2Y_REG             P01_B3_REG
+#define P01_B3_D2Y_MASK            0x40u
+#define P01_B3_D2Y_SHIFT           6
+#define P01_B3_D2Y_WIDTH           1
+#define P01_B3_D2Y_WR_OK           1
+#define P01_B3_D2Y_KEEP            0xBFu
+#define P01_B3_D2Y_FIXED           0x00u
+#define VGA_PLL_PHASE_GO_D2Y_REG   P01_B3_REG
+#define VGA_PLL_PHASE_GO_D2Y_MASK  0x40u
+#define VGA_PLL_PHASE_GO_D2Y_SHIFT 6
+#define VGA_PLL_PHASE_GO_D2Y_WIDTH 1
+#define VGA_PLL_PHASE_GO_D2Y_WR_OK 1
+#define VGA_PLL_PHASE_GO_D2Y_KEEP  0xBFu
+#define VGA_PLL_PHASE_GO_D2Y_FIXED 0x00u
+/* P01.B3.x (RW bit 5): phase of stage X */
+#define P01_B3_X_REG             P01_B3_REG
+#define P01_B3_X_MASK            0x20u
+#define P01_B3_X_SHIFT           5
+#define P01_B3_X_WIDTH           1
+#define P01_B3_X_WR_OK           1
+#define P01_B3_X_KEEP            0xDFu
+#define P01_B3_X_FIXED           0x00u
+#define VGA_PLL_PHASE_GO_X_REG   P01_B3_REG
+#define VGA_PLL_PHASE_GO_X_MASK  0x20u
+#define VGA_PLL_PHASE_GO_X_SHIFT 5
+#define VGA_PLL_PHASE_GO_X_WIDTH 1
+#define VGA_PLL_PHASE_GO_X_WR_OK 1
+#define VGA_PLL_PHASE_GO_X_KEEP  0xDFu
+#define VGA_PLL_PHASE_GO_X_FIXED 0x00u
+/* P01.B3.y (RW bit 4): phase of stage Y */
+#define P01_B3_Y_REG             P01_B3_REG
+#define P01_B3_Y_MASK            0x10u
+#define P01_B3_Y_SHIFT           4
+#define P01_B3_Y_WIDTH           1
+#define P01_B3_Y_WR_OK           1
+#define P01_B3_Y_KEEP            0xEFu
+#define P01_B3_Y_FIXED           0x00u
+#define VGA_PLL_PHASE_GO_Y_REG   P01_B3_REG
+#define VGA_PLL_PHASE_GO_Y_MASK  0x10u
+#define VGA_PLL_PHASE_GO_Y_SHIFT 4
+#define VGA_PLL_PHASE_GO_Y_WIDTH 1
+#define VGA_PLL_PHASE_GO_Y_WR_OK 1
+#define VGA_PLL_PHASE_GO_Y_KEEP  0xEFu
+#define VGA_PLL_PHASE_GO_Y_FIXED 0x00u
+/*
+ * P01.B3.pre (RW bits 3:0): coarse phase without the table; a write of this byte takes the new
+ * phase over
+ */
+#define P01_B3_PRE_REG             P01_B3_REG
+#define P01_B3_PRE_MASK            0x0Fu
+#define P01_B3_PRE_SHIFT           0
+#define P01_B3_PRE_WIDTH           4
+#define P01_B3_PRE_WR_OK           1
+#define P01_B3_PRE_KEEP            0xF0u
+#define P01_B3_PRE_FIXED           0x00u
+#define VGA_PLL_PHASE_GO_PRE_REG   P01_B3_REG
+#define VGA_PLL_PHASE_GO_PRE_MASK  0x0Fu
+#define VGA_PLL_PHASE_GO_PRE_SHIFT 0
+#define VGA_PLL_PHASE_GO_PRE_WIDTH 4
+#define VGA_PLL_PHASE_GO_PRE_WR_OK 1
+#define VGA_PLL_PHASE_GO_PRE_KEEP  0xF0u
+#define VGA_PLL_PHASE_GO_PRE_FIXED 0x00u
+
+/* ---- P01_B4 (P01.B4) VGA_PLL_PHASE: page 01 0x01B4 */
+#define P01_B4_REG                0x01B4u
+#define P01_B4_NOKEEP_MASK        0x00u
+#define P01_B4_NOWR_MASK          0x00u
+#define P01_B4_W1C_MASK           0x00u
+#define P01_B4_FIXED              0x00u
+#define VGA_PLL_PHASE_REG         0x01B4u
+#define VGA_PLL_PHASE_NOKEEP_MASK 0x00u
+#define VGA_PLL_PHASE_NOWR_MASK   0x00u
+#define VGA_PLL_PHASE_W1C_MASK    0x00u
+#define VGA_PLL_PHASE_FIXED       0x00u
+/* P01.B4.pre0 (RW bit 7): lowest bit of the coarse phase without the table */
+#define P01_B4_PRE0_REG          P01_B4_REG
+#define P01_B4_PRE0_MASK         0x80u
+#define P01_B4_PRE0_SHIFT        7
+#define P01_B4_PRE0_WIDTH        1
+#define P01_B4_PRE0_WR_OK        1
+#define P01_B4_PRE0_KEEP         0x7Fu
+#define P01_B4_PRE0_FIXED        0x00u
+#define VGA_PLL_PHASE_PRE0_REG   P01_B4_REG
+#define VGA_PLL_PHASE_PRE0_MASK  0x80u
+#define VGA_PLL_PHASE_PRE0_SHIFT 7
+#define VGA_PLL_PHASE_PRE0_WIDTH 1
+#define VGA_PLL_PHASE_PRE0_WR_OK 1
+#define VGA_PLL_PHASE_PRE0_KEEP  0x7Fu
+#define VGA_PLL_PHASE_PRE0_FIXED 0x00u
+/* P01.B4.msb (RW bit 6): phase bit 6 (output divided by four) */
+#define P01_B4_MSB_REG          P01_B4_REG
+#define P01_B4_MSB_MASK         0x40u
+#define P01_B4_MSB_SHIFT        6
+#define P01_B4_MSB_WIDTH        1
+#define P01_B4_MSB_WR_OK        1
+#define P01_B4_MSB_KEEP         0xBFu
+#define P01_B4_MSB_FIXED        0x00u
+#define VGA_PLL_PHASE_MSB_REG   P01_B4_REG
+#define VGA_PLL_PHASE_MSB_MASK  0x40u
+#define VGA_PLL_PHASE_MSB_SHIFT 6
+#define VGA_PLL_PHASE_MSB_WIDTH 1
+#define VGA_PLL_PHASE_MSB_WR_OK 1
+#define VGA_PLL_PHASE_MSB_KEEP  0xBFu
+#define VGA_PLL_PHASE_MSB_FIXED 0x00u
+/* P01.B4.phase (RW bits 5:0): sampling phase */
+#define P01_B4_PHASE_REG          P01_B4_REG
+#define P01_B4_PHASE_MASK         0x3Fu
+#define P01_B4_PHASE_SHIFT        0
+#define P01_B4_PHASE_WIDTH        6
+#define P01_B4_PHASE_WR_OK        1
+#define P01_B4_PHASE_KEEP         0xC0u
+#define P01_B4_PHASE_FIXED        0x00u
+#define VGA_PLL_PHASE_PHASE_REG   P01_B4_REG
+#define VGA_PLL_PHASE_PHASE_MASK  0x3Fu
+#define VGA_PLL_PHASE_PHASE_SHIFT 0
+#define VGA_PLL_PHASE_PHASE_WIDTH 6
+#define VGA_PLL_PHASE_PHASE_WR_OK 1
+#define VGA_PLL_PHASE_PHASE_KEEP  0xC0u
+#define VGA_PLL_PHASE_PHASE_FIXED 0x00u
+
+/* ---- P01_B6 (P01.B6) VGA_PLL_P_SCALE: page 01 0x01B6 */
+#define P01_B6_REG                  0x01B6u
+#define P01_B6_NOKEEP_MASK          0x00u
+#define P01_B6_NOWR_MASK            0x00u
+#define P01_B6_W1C_MASK             0x00u
+#define P01_B6_FIXED                0x00u
+#define VGA_PLL_P_SCALE_REG         0x01B6u
+#define VGA_PLL_P_SCALE_NOKEEP_MASK 0x00u
+#define VGA_PLL_P_SCALE_NOWR_MASK   0x00u
+#define VGA_PLL_P_SCALE_W1C_MASK    0x00u
+#define VGA_PLL_P_SCALE_FIXED       0x00u
+/* P01.B6.map (RW bits 7:6): form of the scale */
+#define P01_B6_MAP_REG            P01_B6_REG
+#define P01_B6_MAP_MASK           0xC0u
+#define P01_B6_MAP_SHIFT          6
+#define P01_B6_MAP_WIDTH          2
+#define P01_B6_MAP_WR_OK          1
+#define P01_B6_MAP_KEEP           0x3Fu
+#define P01_B6_MAP_FIXED          0x00u
+#define VGA_PLL_P_SCALE_MAP_REG   P01_B6_REG
+#define VGA_PLL_P_SCALE_MAP_MASK  0xC0u
+#define VGA_PLL_P_SCALE_MAP_SHIFT 6
+#define VGA_PLL_P_SCALE_MAP_WIDTH 2
+#define VGA_PLL_P_SCALE_MAP_WR_OK 1
+#define VGA_PLL_P_SCALE_MAP_KEEP  0x3Fu
+#define VGA_PLL_P_SCALE_MAP_FIXED 0x00u
+/* P01.B6.scale (RW bits 5:2): scale of the proportional code */
+#define P01_B6_SCALE_REG            P01_B6_REG
+#define P01_B6_SCALE_MASK           0x3Cu
+#define P01_B6_SCALE_SHIFT          2
+#define P01_B6_SCALE_WIDTH          4
+#define P01_B6_SCALE_WR_OK          1
+#define P01_B6_SCALE_KEEP           0xC3u
+#define P01_B6_SCALE_FIXED          0x00u
+#define VGA_PLL_P_SCALE_SCALE_REG   P01_B6_REG
+#define VGA_PLL_P_SCALE_SCALE_MASK  0x3Cu
+#define VGA_PLL_P_SCALE_SCALE_SHIFT 2
+#define VGA_PLL_P_SCALE_SCALE_WIDTH 4
+#define VGA_PLL_P_SCALE_SCALE_WR_OK 1
+#define VGA_PLL_P_SCALE_SCALE_KEEP  0xC3u
+#define VGA_PLL_P_SCALE_SCALE_FIXED 0x00u
+/* P01.B6.track_i (RW bit 1): integral code follows the error */
+#define P01_B6_TRACK_I_REG            P01_B6_REG
+#define P01_B6_TRACK_I_MASK           0x02u
+#define P01_B6_TRACK_I_SHIFT          1
+#define P01_B6_TRACK_I_WIDTH          1
+#define P01_B6_TRACK_I_WR_OK          1
+#define P01_B6_TRACK_I_KEEP           0xFDu
+#define P01_B6_TRACK_I_FIXED          0x00u
+#define VGA_PLL_P_SCALE_TRACK_I_REG   P01_B6_REG
+#define VGA_PLL_P_SCALE_TRACK_I_MASK  0x02u
+#define VGA_PLL_P_SCALE_TRACK_I_SHIFT 1
+#define VGA_PLL_P_SCALE_TRACK_I_WIDTH 1
+#define VGA_PLL_P_SCALE_TRACK_I_WR_OK 1
+#define VGA_PLL_P_SCALE_TRACK_I_KEEP  0xFDu
+#define VGA_PLL_P_SCALE_TRACK_I_FIXED 0x00u
+/* P01.B6.track_p (RW bit 0): proportional code follows the error */
+#define P01_B6_TRACK_P_REG            P01_B6_REG
+#define P01_B6_TRACK_P_MASK           0x01u
+#define P01_B6_TRACK_P_SHIFT          0
+#define P01_B6_TRACK_P_WIDTH          1
+#define P01_B6_TRACK_P_WR_OK          1
+#define P01_B6_TRACK_P_KEEP           0xFEu
+#define P01_B6_TRACK_P_FIXED          0x00u
+#define VGA_PLL_P_SCALE_TRACK_P_REG   P01_B6_REG
+#define VGA_PLL_P_SCALE_TRACK_P_MASK  0x01u
+#define VGA_PLL_P_SCALE_TRACK_P_SHIFT 0
+#define VGA_PLL_P_SCALE_TRACK_P_WIDTH 1
+#define VGA_PLL_P_SCALE_TRACK_P_WR_OK 1
+#define VGA_PLL_P_SCALE_TRACK_P_KEEP  0xFEu
+#define VGA_PLL_P_SCALE_TRACK_P_FIXED 0x00u
+
+/* ---- P01_B8 (P01.B8) VGA_PLL_LOCK: page 01 0x01B8 */
+#define P01_B8_REG               0x01B8u
+#define P01_B8_NOKEEP_MASK       0xC1u
+#define P01_B8_NOWR_MASK         0xC1u
+#define P01_B8_W1C_MASK          0x00u
+#define P01_B8_FIXED             0x00u
+#define VGA_PLL_LOCK_REG         0x01B8u
+#define VGA_PLL_LOCK_NOKEEP_MASK 0xC1u
+#define VGA_PLL_LOCK_NOWR_MASK   0xC1u
+#define VGA_PLL_LOCK_W1C_MASK    0x00u
+#define VGA_PLL_LOCK_FIXED       0x00u
+/* P01.B8.state (RO bits 7:6): state of the phase loop */
+#define P01_B8_STATE_REG         P01_B8_REG
+#define P01_B8_STATE_MASK        0xC0u
+#define P01_B8_STATE_SHIFT       6
+#define P01_B8_STATE_WIDTH       2
+#define VGA_PLL_LOCK_STATE_REG   P01_B8_REG
+#define VGA_PLL_LOCK_STATE_MASK  0xC0u
+#define VGA_PLL_LOCK_STATE_SHIFT 6
+#define VGA_PLL_LOCK_STATE_WIDTH 2
+/* P01.B8.rst_late (RW bit 4): later reset of the delay chain */
+#define P01_B8_RST_LATE_REG         P01_B8_REG
+#define P01_B8_RST_LATE_MASK        0x10u
+#define P01_B8_RST_LATE_SHIFT       4
+#define P01_B8_RST_LATE_WIDTH       1
+#define P01_B8_RST_LATE_WR_OK       1
+#define P01_B8_RST_LATE_KEEP        0x2Eu
+#define P01_B8_RST_LATE_FIXED       0x00u
+#define VGA_PLL_LOCK_RST_LATE_REG   P01_B8_REG
+#define VGA_PLL_LOCK_RST_LATE_MASK  0x10u
+#define VGA_PLL_LOCK_RST_LATE_SHIFT 4
+#define VGA_PLL_LOCK_RST_LATE_WIDTH 1
+#define VGA_PLL_LOCK_RST_LATE_WR_OK 1
+#define VGA_PLL_LOCK_RST_LATE_KEEP  0x2Eu
+#define VGA_PLL_LOCK_RST_LATE_FIXED 0x00u
+/* P01.B8.limit (RW bits 3:1): phase error that still counts as locked */
+#define P01_B8_LIMIT_REG         P01_B8_REG
+#define P01_B8_LIMIT_MASK        0x0Eu
+#define P01_B8_LIMIT_SHIFT       1
+#define P01_B8_LIMIT_WIDTH       3
+#define P01_B8_LIMIT_WR_OK       1
+#define P01_B8_LIMIT_KEEP        0x30u
+#define P01_B8_LIMIT_FIXED       0x00u
+#define VGA_PLL_LOCK_LIMIT_REG   P01_B8_REG
+#define VGA_PLL_LOCK_LIMIT_MASK  0x0Eu
+#define VGA_PLL_LOCK_LIMIT_SHIFT 1
+#define VGA_PLL_LOCK_LIMIT_WIDTH 3
+#define VGA_PLL_LOCK_LIMIT_WR_OK 1
+#define VGA_PLL_LOCK_LIMIT_KEEP  0x30u
+#define VGA_PLL_LOCK_LIMIT_FIXED 0x00u
+/* P01.B8.locked (RO bit 0): the error stayed under the limit for 32 lines */
+#define P01_B8_LOCKED_REG         P01_B8_REG
+#define P01_B8_LOCKED_MASK        0x01u
+#define P01_B8_LOCKED_SHIFT       0
+#define P01_B8_LOCKED_WIDTH       1
+#define VGA_PLL_LOCK_LOCKED_REG   P01_B8_REG
+#define VGA_PLL_LOCK_LOCKED_MASK  0x01u
+#define VGA_PLL_LOCK_LOCKED_SHIFT 0
+#define VGA_PLL_LOCK_LOCKED_WIDTH 1
+
+/* ---- P01_B9 (P01.B9) VGA_PLL_PMAX_H: page 01 0x01B9 */
+#define P01_B9_REG                 0x01B9u
+#define P01_B9_NOKEEP_MASK         0x00u
+#define P01_B9_NOWR_MASK           0x00u
+#define P01_B9_W1C_MASK            0x00u
+#define P01_B9_FIXED               0x00u
+#define VGA_PLL_PMAX_H_REG         0x01B9u
+#define VGA_PLL_PMAX_H_NOKEEP_MASK 0x00u
+#define VGA_PLL_PMAX_H_NOWR_MASK   0x00u
+#define VGA_PLL_PMAX_H_W1C_MASK    0x00u
+#define VGA_PLL_PMAX_H_FIXED       0x00u
+/* P01.B9.pmax (RW4 bits 7:0): largest proportional code, bits 16:9 */
+#define P01_B9_PMAX_REG           P01_B9_REG
+#define P01_B9_PMAX_MASK          0xFFu
+#define P01_B9_PMAX_SHIFT         0
+#define P01_B9_PMAX_WIDTH         8
+#define P01_B9_PMAX_WR_OK         1
+#define P01_B9_PMAX_KEEP          0x00u
+#define P01_B9_PMAX_FIXED         0x00u
+#define VGA_PLL_PMAX_H_PMAX_REG   P01_B9_REG
+#define VGA_PLL_PMAX_H_PMAX_MASK  0xFFu
+#define VGA_PLL_PMAX_H_PMAX_SHIFT 0
+#define VGA_PLL_PMAX_H_PMAX_WIDTH 8
+#define VGA_PLL_PMAX_H_PMAX_WR_OK 1
+#define VGA_PLL_PMAX_H_PMAX_KEEP  0x00u
+#define VGA_PLL_PMAX_H_PMAX_FIXED 0x00u
+
+/* ---- P01_BA (P01.BA) VGA_PLL_PMAX_M: page 01 0x01BA */
+#define P01_BA_REG                 0x01BAu
+#define P01_BA_NOKEEP_MASK         0x00u
+#define P01_BA_NOWR_MASK           0x00u
+#define P01_BA_W1C_MASK            0x00u
+#define P01_BA_FIXED               0x00u
+#define VGA_PLL_PMAX_M_REG         0x01BAu
+#define VGA_PLL_PMAX_M_NOKEEP_MASK 0x00u
+#define VGA_PLL_PMAX_M_NOWR_MASK   0x00u
+#define VGA_PLL_PMAX_M_W1C_MASK    0x00u
+#define VGA_PLL_PMAX_M_FIXED       0x00u
+/* P01.BA.pmax (RW4 bits 7:0): largest proportional code, bits 8:1 */
+#define P01_BA_PMAX_REG           P01_BA_REG
+#define P01_BA_PMAX_MASK          0xFFu
+#define P01_BA_PMAX_SHIFT         0
+#define P01_BA_PMAX_WIDTH         8
+#define P01_BA_PMAX_WR_OK         1
+#define P01_BA_PMAX_KEEP          0x00u
+#define P01_BA_PMAX_FIXED         0x00u
+#define VGA_PLL_PMAX_M_PMAX_REG   P01_BA_REG
+#define VGA_PLL_PMAX_M_PMAX_MASK  0xFFu
+#define VGA_PLL_PMAX_M_PMAX_SHIFT 0
+#define VGA_PLL_PMAX_M_PMAX_WIDTH 8
+#define VGA_PLL_PMAX_M_PMAX_WR_OK 1
+#define VGA_PLL_PMAX_M_PMAX_KEEP  0x00u
+#define VGA_PLL_PMAX_M_PMAX_FIXED 0x00u
+
+/* ---- P01_BB (P01.BB) VGA_PLL_PMAX_L: page 01 0x01BB */
+#define P01_BB_REG                 0x01BBu
+#define P01_BB_NOKEEP_MASK         0x00u
+#define P01_BB_NOWR_MASK           0x00u
+#define P01_BB_W1C_MASK            0x00u
+#define P01_BB_FIXED               0x00u
+#define VGA_PLL_PMAX_L_REG         0x01BBu
+#define VGA_PLL_PMAX_L_NOKEEP_MASK 0x00u
+#define VGA_PLL_PMAX_L_NOWR_MASK   0x00u
+#define VGA_PLL_PMAX_L_W1C_MASK    0x00u
+#define VGA_PLL_PMAX_L_FIXED       0x00u
+/* P01.BB.pmax (RW4 bit 7): largest proportional code, bit 0 */
+#define P01_BB_PMAX_REG           P01_BB_REG
+#define P01_BB_PMAX_MASK          0x80u
+#define P01_BB_PMAX_SHIFT         7
+#define P01_BB_PMAX_WIDTH         1
+#define P01_BB_PMAX_WR_OK         1
+#define P01_BB_PMAX_KEEP          0x7Fu
+#define P01_BB_PMAX_FIXED         0x00u
+#define VGA_PLL_PMAX_L_PMAX_REG   P01_BB_REG
+#define VGA_PLL_PMAX_L_PMAX_MASK  0x80u
+#define VGA_PLL_PMAX_L_PMAX_SHIFT 7
+#define VGA_PLL_PMAX_L_PMAX_WIDTH 1
+#define VGA_PLL_PMAX_L_PMAX_WR_OK 1
+#define VGA_PLL_PMAX_L_PMAX_KEEP  0x7Fu
+#define VGA_PLL_PMAX_L_PMAX_FIXED 0x00u
+/* P01.BB.track_new (RW bit 6): second form of the phase loop */
+#define P01_BB_TRACK_NEW_REG           P01_BB_REG
+#define P01_BB_TRACK_NEW_MASK          0x40u
+#define P01_BB_TRACK_NEW_SHIFT         6
+#define P01_BB_TRACK_NEW_WIDTH         1
+#define P01_BB_TRACK_NEW_WR_OK         1
+#define P01_BB_TRACK_NEW_KEEP          0xBFu
+#define P01_BB_TRACK_NEW_FIXED         0x00u
+#define VGA_PLL_PMAX_L_TRACK_NEW_REG   P01_BB_REG
+#define VGA_PLL_PMAX_L_TRACK_NEW_MASK  0x40u
+#define VGA_PLL_PMAX_L_TRACK_NEW_SHIFT 6
+#define VGA_PLL_PMAX_L_TRACK_NEW_WIDTH 1
+#define VGA_PLL_PMAX_L_TRACK_NEW_WR_OK 1
+#define VGA_PLL_PMAX_L_TRACK_NEW_KEEP  0xBFu
+#define VGA_PLL_PMAX_L_TRACK_NEW_FIXED 0x00u
+/* P01.BB.track_in (RW bits 5:3): error that starts it */
+#define P01_BB_TRACK_IN_REG           P01_BB_REG
+#define P01_BB_TRACK_IN_MASK          0x38u
+#define P01_BB_TRACK_IN_SHIFT         3
+#define P01_BB_TRACK_IN_WIDTH         3
+#define P01_BB_TRACK_IN_WR_OK         1
+#define P01_BB_TRACK_IN_KEEP          0xC7u
+#define P01_BB_TRACK_IN_FIXED         0x00u
+#define VGA_PLL_PMAX_L_TRACK_IN_REG   P01_BB_REG
+#define VGA_PLL_PMAX_L_TRACK_IN_MASK  0x38u
+#define VGA_PLL_PMAX_L_TRACK_IN_SHIFT 3
+#define VGA_PLL_PMAX_L_TRACK_IN_WIDTH 3
+#define VGA_PLL_PMAX_L_TRACK_IN_WR_OK 1
+#define VGA_PLL_PMAX_L_TRACK_IN_KEEP  0xC7u
+#define VGA_PLL_PMAX_L_TRACK_IN_FIXED 0x00u
+/* P01.BB.track_out (RW bits 2:0): error that ends it */
+#define P01_BB_TRACK_OUT_REG           P01_BB_REG
+#define P01_BB_TRACK_OUT_MASK          0x07u
+#define P01_BB_TRACK_OUT_SHIFT         0
+#define P01_BB_TRACK_OUT_WIDTH         3
+#define P01_BB_TRACK_OUT_WR_OK         1
+#define P01_BB_TRACK_OUT_KEEP          0xF8u
+#define P01_BB_TRACK_OUT_FIXED         0x00u
+#define VGA_PLL_PMAX_L_TRACK_OUT_REG   P01_BB_REG
+#define VGA_PLL_PMAX_L_TRACK_OUT_MASK  0x07u
+#define VGA_PLL_PMAX_L_TRACK_OUT_SHIFT 0
+#define VGA_PLL_PMAX_L_TRACK_OUT_WIDTH 3
+#define VGA_PLL_PMAX_L_TRACK_OUT_WR_OK 1
+#define VGA_PLL_PMAX_L_TRACK_OUT_KEEP  0xF8u
+#define VGA_PLL_PMAX_L_TRACK_OUT_FIXED 0x00u
 
 /* ---- P01_BF (P01.BF) DTG_DPLL_CLK: page 01 0x01BF */
 #define P01_BF_REG               0x01BFu
@@ -9552,6 +14736,351 @@
 #define P01_E5_REG_M2PLL_FREEZE_WR_OK 1
 #define P01_E5_REG_M2PLL_FREEZE_KEEP  0x7Bu
 #define P01_E5_REG_M2PLL_FREEZE_FIXED 0x00u
+
+/* ---- P01_F2 (P01.F2) VGA_PLL_COMMON: page 01 0x01F2 */
+#define P01_F2_REG                 0x01F2u
+#define P01_F2_NOKEEP_MASK         0x00u
+#define P01_F2_NOWR_MASK           0x00u
+#define P01_F2_W1C_MASK            0x00u
+#define P01_F2_FIXED               0x00u
+#define VGA_PLL_COMMON_REG         0x01F2u
+#define VGA_PLL_COMMON_NOKEEP_MASK 0x00u
+#define VGA_PLL_COMMON_NOWR_MASK   0x00u
+#define VGA_PLL_COMMON_W1C_MASK    0x00u
+#define VGA_PLL_COMMON_FIXED       0x00u
+/* P01.F2.off (RW bit 7): power of the PLL group off, 1 after reset */
+#define P01_F2_OFF_REG           P01_F2_REG
+#define P01_F2_OFF_MASK          0x80u
+#define P01_F2_OFF_SHIFT         7
+#define P01_F2_OFF_WIDTH         1
+#define P01_F2_OFF_WR_OK         1
+#define P01_F2_OFF_KEEP          0x7Fu
+#define P01_F2_OFF_FIXED         0x00u
+#define P01_F2_OFF_ON            0x00u
+#define P01_F2_OFF_OFF           0x80u
+#define VGA_PLL_COMMON_OFF_REG   P01_F2_REG
+#define VGA_PLL_COMMON_OFF_MASK  0x80u
+#define VGA_PLL_COMMON_OFF_SHIFT 7
+#define VGA_PLL_COMMON_OFF_WIDTH 1
+#define VGA_PLL_COMMON_OFF_WR_OK 1
+#define VGA_PLL_COMMON_OFF_KEEP  0x7Fu
+#define VGA_PLL_COMMON_OFF_FIXED 0x00u
+#define VGA_PLL_COMMON_OFF_ON    0x00u
+#define VGA_PLL_COMMON_OFF_OFF   0x80u
+/* P01.F2.test (RW bits 6:2): test outputs */
+#define P01_F2_TEST_REG           P01_F2_REG
+#define P01_F2_TEST_MASK          0x7Cu
+#define P01_F2_TEST_SHIFT         2
+#define P01_F2_TEST_WIDTH         5
+#define P01_F2_TEST_WR_OK         1
+#define P01_F2_TEST_KEEP          0x83u
+#define P01_F2_TEST_FIXED         0x00u
+#define VGA_PLL_COMMON_TEST_REG   P01_F2_REG
+#define VGA_PLL_COMMON_TEST_MASK  0x7Cu
+#define VGA_PLL_COMMON_TEST_SHIFT 2
+#define VGA_PLL_COMMON_TEST_WIDTH 5
+#define VGA_PLL_COMMON_TEST_WR_OK 1
+#define VGA_PLL_COMMON_TEST_KEEP  0x83u
+#define VGA_PLL_COMMON_TEST_FIXED 0x00u
+/* P01.F2.ext_clk (RW bit 1): clock from outside */
+#define P01_F2_EXT_CLK_REG           P01_F2_REG
+#define P01_F2_EXT_CLK_MASK          0x02u
+#define P01_F2_EXT_CLK_SHIFT         1
+#define P01_F2_EXT_CLK_WIDTH         1
+#define P01_F2_EXT_CLK_WR_OK         1
+#define P01_F2_EXT_CLK_KEEP          0xFDu
+#define P01_F2_EXT_CLK_FIXED         0x00u
+#define VGA_PLL_COMMON_EXT_CLK_REG   P01_F2_REG
+#define VGA_PLL_COMMON_EXT_CLK_MASK  0x02u
+#define VGA_PLL_COMMON_EXT_CLK_SHIFT 1
+#define VGA_PLL_COMMON_EXT_CLK_WIDTH 1
+#define VGA_PLL_COMMON_EXT_CLK_WR_OK 1
+#define VGA_PLL_COMMON_EXT_CLK_KEEP  0xFDu
+#define VGA_PLL_COMMON_EXT_CLK_FIXED 0x00u
+/* P01.F2.xtal (RW bit 0): crystal to the PLL */
+#define P01_F2_XTAL_REG           P01_F2_REG
+#define P01_F2_XTAL_MASK          0x01u
+#define P01_F2_XTAL_SHIFT         0
+#define P01_F2_XTAL_WIDTH         1
+#define P01_F2_XTAL_WR_OK         1
+#define P01_F2_XTAL_KEEP          0xFEu
+#define P01_F2_XTAL_FIXED         0x00u
+#define VGA_PLL_COMMON_XTAL_REG   P01_F2_REG
+#define VGA_PLL_COMMON_XTAL_MASK  0x01u
+#define VGA_PLL_COMMON_XTAL_SHIFT 0
+#define VGA_PLL_COMMON_XTAL_WIDTH 1
+#define VGA_PLL_COMMON_XTAL_WR_OK 1
+#define VGA_PLL_COMMON_XTAL_KEEP  0xFEu
+#define VGA_PLL_COMMON_XTAL_FIXED 0x00u
+
+/* ---- P01_F3 (P01.F3) VGA_PLL_STATUS: page 01 0x01F3 */
+#define P01_F3_REG                 0x01F3u
+#define P01_F3_NOKEEP_MASK         0xB8u
+#define P01_F3_NOWR_MASK           0xB8u
+#define P01_F3_W1C_MASK            0x00u
+#define P01_F3_FIXED               0x00u
+#define VGA_PLL_STATUS_REG         0x01F3u
+#define VGA_PLL_STATUS_NOKEEP_MASK 0xB8u
+#define VGA_PLL_STATUS_NOWR_MASK   0xB8u
+#define VGA_PLL_STATUS_W1C_MASK    0x00u
+#define VGA_PLL_STATUS_FIXED       0x00u
+/* P01.F3.unlocked (RO bit 7): the sampling PLL lost its lock */
+#define P01_F3_UNLOCKED_REG           P01_F3_REG
+#define P01_F3_UNLOCKED_MASK          0x80u
+#define P01_F3_UNLOCKED_SHIFT         7
+#define P01_F3_UNLOCKED_WIDTH         1
+#define VGA_PLL_STATUS_UNLOCKED_REG   P01_F3_REG
+#define VGA_PLL_STATUS_UNLOCKED_MASK  0x80u
+#define VGA_PLL_STATUS_UNLOCKED_SHIFT 7
+#define VGA_PLL_STATUS_UNLOCKED_WIDTH 1
+/* P01.F3.wait (RO bit 5): wait state of the phase loop */
+#define P01_F3_WAIT_REG           P01_F3_REG
+#define P01_F3_WAIT_MASK          0x20u
+#define P01_F3_WAIT_SHIFT         5
+#define P01_F3_WAIT_WIDTH         1
+#define VGA_PLL_STATUS_WAIT_REG   P01_F3_REG
+#define VGA_PLL_STATUS_WAIT_MASK  0x20u
+#define VGA_PLL_STATUS_WAIT_SHIFT 5
+#define VGA_PLL_STATUS_WAIT_WIDTH 1
+/* P01.F3.new_mode (RO bit 4): second form of the phase loop runs */
+#define P01_F3_NEW_MODE_REG           P01_F3_REG
+#define P01_F3_NEW_MODE_MASK          0x10u
+#define P01_F3_NEW_MODE_SHIFT         4
+#define P01_F3_NEW_MODE_WIDTH         1
+#define VGA_PLL_STATUS_NEW_MODE_REG   P01_F3_REG
+#define VGA_PLL_STATUS_NEW_MODE_MASK  0x10u
+#define VGA_PLL_STATUS_NEW_MODE_SHIFT 4
+#define VGA_PLL_STATUS_NEW_MODE_WIDTH 1
+/* P01.F3.changed (RO bit 3): the phase loop changed its form */
+#define P01_F3_CHANGED_REG           P01_F3_REG
+#define P01_F3_CHANGED_MASK          0x08u
+#define P01_F3_CHANGED_SHIFT         3
+#define P01_F3_CHANGED_WIDTH         1
+#define VGA_PLL_STATUS_CHANGED_REG   P01_F3_REG
+#define VGA_PLL_STATUS_CHANGED_MASK  0x08u
+#define VGA_PLL_STATUS_CHANGED_SHIFT 3
+#define VGA_PLL_STATUS_CHANGED_WIDTH 1
+
+/* ---- P01_F7 (P01.F7) VGA_PLL_SUM_SET3: page 01 0x01F7 */
+#define P01_F7_REG                   0x01F7u
+#define P01_F7_NOKEEP_MASK           0x00u
+#define P01_F7_NOWR_MASK             0x00u
+#define P01_F7_W1C_MASK              0x00u
+#define P01_F7_FIXED                 0x00u
+#define VGA_PLL_SUM_SET3_REG         0x01F7u
+#define VGA_PLL_SUM_SET3_NOKEEP_MASK 0x00u
+#define VGA_PLL_SUM_SET3_NOWR_MASK   0x00u
+#define VGA_PLL_SUM_SET3_W1C_MASK    0x00u
+#define VGA_PLL_SUM_SET3_FIXED       0x00u
+/* P01.F7.sum (RW bits 2:0): start value of the phase sum, bits 26:24 */
+#define P01_F7_SUM_REG             P01_F7_REG
+#define P01_F7_SUM_MASK            0x07u
+#define P01_F7_SUM_SHIFT           0
+#define P01_F7_SUM_WIDTH           3
+#define P01_F7_SUM_WR_OK           1
+#define P01_F7_SUM_KEEP            0xF8u
+#define P01_F7_SUM_FIXED           0x00u
+#define VGA_PLL_SUM_SET3_SUM_REG   P01_F7_REG
+#define VGA_PLL_SUM_SET3_SUM_MASK  0x07u
+#define VGA_PLL_SUM_SET3_SUM_SHIFT 0
+#define VGA_PLL_SUM_SET3_SUM_WIDTH 3
+#define VGA_PLL_SUM_SET3_SUM_WR_OK 1
+#define VGA_PLL_SUM_SET3_SUM_KEEP  0xF8u
+#define VGA_PLL_SUM_SET3_SUM_FIXED 0x00u
+
+/* ---- P01_F8 (P01.F8) VGA_PLL_SUM_SET2: page 01 0x01F8 */
+#define P01_F8_REG                   0x01F8u
+#define P01_F8_NOKEEP_MASK           0x00u
+#define P01_F8_NOWR_MASK             0x00u
+#define P01_F8_W1C_MASK              0x00u
+#define P01_F8_FIXED                 0x00u
+#define VGA_PLL_SUM_SET2_REG         0x01F8u
+#define VGA_PLL_SUM_SET2_NOKEEP_MASK 0x00u
+#define VGA_PLL_SUM_SET2_NOWR_MASK   0x00u
+#define VGA_PLL_SUM_SET2_W1C_MASK    0x00u
+#define VGA_PLL_SUM_SET2_FIXED       0x00u
+/* P01.F8.sum (RW bits 7:0): start value of the phase sum, bits 23:16 */
+#define P01_F8_SUM_REG             P01_F8_REG
+#define P01_F8_SUM_MASK            0xFFu
+#define P01_F8_SUM_SHIFT           0
+#define P01_F8_SUM_WIDTH           8
+#define P01_F8_SUM_WR_OK           1
+#define P01_F8_SUM_KEEP            0x00u
+#define P01_F8_SUM_FIXED           0x00u
+#define VGA_PLL_SUM_SET2_SUM_REG   P01_F8_REG
+#define VGA_PLL_SUM_SET2_SUM_MASK  0xFFu
+#define VGA_PLL_SUM_SET2_SUM_SHIFT 0
+#define VGA_PLL_SUM_SET2_SUM_WIDTH 8
+#define VGA_PLL_SUM_SET2_SUM_WR_OK 1
+#define VGA_PLL_SUM_SET2_SUM_KEEP  0x00u
+#define VGA_PLL_SUM_SET2_SUM_FIXED 0x00u
+
+/* ---- P01_F9 (P01.F9) VGA_PLL_SUM_SET1: page 01 0x01F9 */
+#define P01_F9_REG                   0x01F9u
+#define P01_F9_NOKEEP_MASK           0x00u
+#define P01_F9_NOWR_MASK             0x00u
+#define P01_F9_W1C_MASK              0x00u
+#define P01_F9_FIXED                 0x00u
+#define VGA_PLL_SUM_SET1_REG         0x01F9u
+#define VGA_PLL_SUM_SET1_NOKEEP_MASK 0x00u
+#define VGA_PLL_SUM_SET1_NOWR_MASK   0x00u
+#define VGA_PLL_SUM_SET1_W1C_MASK    0x00u
+#define VGA_PLL_SUM_SET1_FIXED       0x00u
+/* P01.F9.sum (RW bits 7:0): start value of the phase sum, bits 15:8 */
+#define P01_F9_SUM_REG             P01_F9_REG
+#define P01_F9_SUM_MASK            0xFFu
+#define P01_F9_SUM_SHIFT           0
+#define P01_F9_SUM_WIDTH           8
+#define P01_F9_SUM_WR_OK           1
+#define P01_F9_SUM_KEEP            0x00u
+#define P01_F9_SUM_FIXED           0x00u
+#define VGA_PLL_SUM_SET1_SUM_REG   P01_F9_REG
+#define VGA_PLL_SUM_SET1_SUM_MASK  0xFFu
+#define VGA_PLL_SUM_SET1_SUM_SHIFT 0
+#define VGA_PLL_SUM_SET1_SUM_WIDTH 8
+#define VGA_PLL_SUM_SET1_SUM_WR_OK 1
+#define VGA_PLL_SUM_SET1_SUM_KEEP  0x00u
+#define VGA_PLL_SUM_SET1_SUM_FIXED 0x00u
+
+/* ---- P01_FA (P01.FA) VGA_PLL_SUM_SET0: page 01 0x01FA */
+#define P01_FA_REG                   0x01FAu
+#define P01_FA_NOKEEP_MASK           0x00u
+#define P01_FA_NOWR_MASK             0x00u
+#define P01_FA_W1C_MASK              0x00u
+#define P01_FA_FIXED                 0x00u
+#define VGA_PLL_SUM_SET0_REG         0x01FAu
+#define VGA_PLL_SUM_SET0_NOKEEP_MASK 0x00u
+#define VGA_PLL_SUM_SET0_NOWR_MASK   0x00u
+#define VGA_PLL_SUM_SET0_W1C_MASK    0x00u
+#define VGA_PLL_SUM_SET0_FIXED       0x00u
+/* P01.FA.sum (RW bits 7:0): start value of the phase sum, bits 7:0 */
+#define P01_FA_SUM_REG             P01_FA_REG
+#define P01_FA_SUM_MASK            0xFFu
+#define P01_FA_SUM_SHIFT           0
+#define P01_FA_SUM_WIDTH           8
+#define P01_FA_SUM_WR_OK           1
+#define P01_FA_SUM_KEEP            0x00u
+#define P01_FA_SUM_FIXED           0x00u
+#define VGA_PLL_SUM_SET0_SUM_REG   P01_FA_REG
+#define VGA_PLL_SUM_SET0_SUM_MASK  0xFFu
+#define VGA_PLL_SUM_SET0_SUM_SHIFT 0
+#define VGA_PLL_SUM_SET0_SUM_WIDTH 8
+#define VGA_PLL_SUM_SET0_SUM_WR_OK 1
+#define VGA_PLL_SUM_SET0_SUM_KEEP  0x00u
+#define VGA_PLL_SUM_SET0_SUM_FIXED 0x00u
+
+/* ---- P01_FB (P01.FB) VGA_PLL_SUM3: page 01 0x01FB */
+#define P01_FB_REG               0x01FBu
+#define P01_FB_NOKEEP_MASK       0x07u
+#define P01_FB_NOWR_MASK         0x07u
+#define P01_FB_W1C_MASK          0x00u
+#define P01_FB_FIXED             0x00u
+#define VGA_PLL_SUM3_REG         0x01FBu
+#define VGA_PLL_SUM3_NOKEEP_MASK 0x07u
+#define VGA_PLL_SUM3_NOWR_MASK   0x07u
+#define VGA_PLL_SUM3_W1C_MASK    0x00u
+#define VGA_PLL_SUM3_FIXED       0x00u
+/* P01.FB.sum (RO bits 2:0): phase sum, bits 26:24 */
+#define P01_FB_SUM_REG         P01_FB_REG
+#define P01_FB_SUM_MASK        0x07u
+#define P01_FB_SUM_SHIFT       0
+#define P01_FB_SUM_WIDTH       3
+#define VGA_PLL_SUM3_SUM_REG   P01_FB_REG
+#define VGA_PLL_SUM3_SUM_MASK  0x07u
+#define VGA_PLL_SUM3_SUM_SHIFT 0
+#define VGA_PLL_SUM3_SUM_WIDTH 3
+
+/* ---- P01_FC (P01.FC) VGA_PLL_SUM2: page 01 0x01FC */
+#define P01_FC_REG               0x01FCu
+#define P01_FC_NOKEEP_MASK       0xFFu
+#define P01_FC_NOWR_MASK         0xFFu
+#define P01_FC_W1C_MASK          0x00u
+#define P01_FC_FIXED             0x00u
+#define VGA_PLL_SUM2_REG         0x01FCu
+#define VGA_PLL_SUM2_NOKEEP_MASK 0xFFu
+#define VGA_PLL_SUM2_NOWR_MASK   0xFFu
+#define VGA_PLL_SUM2_W1C_MASK    0x00u
+#define VGA_PLL_SUM2_FIXED       0x00u
+/* P01.FC.sum (RO bits 7:0): phase sum, bits 23:16 */
+#define P01_FC_SUM_REG         P01_FC_REG
+#define P01_FC_SUM_MASK        0xFFu
+#define P01_FC_SUM_SHIFT       0
+#define P01_FC_SUM_WIDTH       8
+#define VGA_PLL_SUM2_SUM_REG   P01_FC_REG
+#define VGA_PLL_SUM2_SUM_MASK  0xFFu
+#define VGA_PLL_SUM2_SUM_SHIFT 0
+#define VGA_PLL_SUM2_SUM_WIDTH 8
+
+/* ---- P01_FD (P01.FD) VGA_PLL_SUM1: page 01 0x01FD */
+#define P01_FD_REG               0x01FDu
+#define P01_FD_NOKEEP_MASK       0xFFu
+#define P01_FD_NOWR_MASK         0xFFu
+#define P01_FD_W1C_MASK          0x00u
+#define P01_FD_FIXED             0x00u
+#define VGA_PLL_SUM1_REG         0x01FDu
+#define VGA_PLL_SUM1_NOKEEP_MASK 0xFFu
+#define VGA_PLL_SUM1_NOWR_MASK   0xFFu
+#define VGA_PLL_SUM1_W1C_MASK    0x00u
+#define VGA_PLL_SUM1_FIXED       0x00u
+/* P01.FD.sum (RO bits 7:0): phase sum, bits 15:8 */
+#define P01_FD_SUM_REG         P01_FD_REG
+#define P01_FD_SUM_MASK        0xFFu
+#define P01_FD_SUM_SHIFT       0
+#define P01_FD_SUM_WIDTH       8
+#define VGA_PLL_SUM1_SUM_REG   P01_FD_REG
+#define VGA_PLL_SUM1_SUM_MASK  0xFFu
+#define VGA_PLL_SUM1_SUM_SHIFT 0
+#define VGA_PLL_SUM1_SUM_WIDTH 8
+
+/* ---- P01_FE (P01.FE) VGA_PLL_SUM0: page 01 0x01FE */
+#define P01_FE_REG               0x01FEu
+#define P01_FE_NOKEEP_MASK       0xFFu
+#define P01_FE_NOWR_MASK         0xFFu
+#define P01_FE_W1C_MASK          0x00u
+#define P01_FE_FIXED             0x00u
+#define VGA_PLL_SUM0_REG         0x01FEu
+#define VGA_PLL_SUM0_NOKEEP_MASK 0xFFu
+#define VGA_PLL_SUM0_NOWR_MASK   0xFFu
+#define VGA_PLL_SUM0_W1C_MASK    0x00u
+#define VGA_PLL_SUM0_FIXED       0x00u
+/* P01.FE.sum (RO bits 7:0): phase sum, bits 7:0 */
+#define P01_FE_SUM_REG         P01_FE_REG
+#define P01_FE_SUM_MASK        0xFFu
+#define P01_FE_SUM_SHIFT       0
+#define P01_FE_SUM_WIDTH       8
+#define VGA_PLL_SUM0_SUM_REG   P01_FE_REG
+#define VGA_PLL_SUM0_SUM_MASK  0xFFu
+#define VGA_PLL_SUM0_SUM_SHIFT 0
+#define VGA_PLL_SUM0_SUM_WIDTH 8
+
+/* ---- P01_FF (P01.FF) VGA_PLL_TEMP: page 01 0x01FF */
+#define P01_FF_REG               0x01FFu
+#define P01_FF_NOKEEP_MASK       0x00u
+#define P01_FF_NOWR_MASK         0x00u
+#define P01_FF_W1C_MASK          0x00u
+#define P01_FF_FIXED             0x00u
+#define VGA_PLL_TEMP_REG         0x01FFu
+#define VGA_PLL_TEMP_NOKEEP_MASK 0x00u
+#define VGA_PLL_TEMP_NOWR_MASK   0x00u
+#define VGA_PLL_TEMP_W1C_MASK    0x00u
+#define VGA_PLL_TEMP_FIXED       0x00u
+/*
+ * P01.FF.temp (RW bits 5:0): temperature compensation; bit 5 is the longer H path of sync-on-green
+ */
+#define P01_FF_TEMP_REG         P01_FF_REG
+#define P01_FF_TEMP_MASK        0x3Fu
+#define P01_FF_TEMP_SHIFT       0
+#define P01_FF_TEMP_WIDTH       6
+#define P01_FF_TEMP_WR_OK       1
+#define P01_FF_TEMP_KEEP        0xC0u
+#define P01_FF_TEMP_FIXED       0x00u
+#define VGA_PLL_TEMP_TEMP_REG   P01_FF_REG
+#define VGA_PLL_TEMP_TEMP_MASK  0x3Fu
+#define VGA_PLL_TEMP_TEMP_SHIFT 0
+#define VGA_PLL_TEMP_TEMP_WIDTH 6
+#define VGA_PLL_TEMP_TEMP_WR_OK 1
+#define VGA_PLL_TEMP_TEMP_KEEP  0xC0u
+#define VGA_PLL_TEMP_TEMP_FIXED 0x00u
 
 /* ---- P02_00 (P02.00) HDMIRX_H20_CTRL: page 02 0x0200 */
 #define P02_00_REG                  0x0200u
@@ -12437,7 +17966,10 @@
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_WR_OK 1
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_KEEP  0x0Fu
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_FIXED 0x00u
-/* P02.AF.vs_inv (RW bits 3:3): vs_inv */
+/*
+ * P02.AF.vs_inv (RW bits 3:3): turn the source's V sync towards the capture: 1 makes a low-going
+ * one high-going
+ */
 #define P02_AF_VS_INV_REG             P02_AF_REG
 #define P02_AF_VS_INV_MASK            0x08u
 #define P02_AF_VS_INV_SHIFT           3
@@ -12452,7 +17984,10 @@
 #define HDMIRX_MODE_CTRL_VS_INV_WR_OK 1
 #define HDMIRX_MODE_CTRL_VS_INV_KEEP  0x17u
 #define HDMIRX_MODE_CTRL_VS_INV_FIXED 0x00u
-/* P02.AF.hs_inv (RW bits 2:2): hs_inv */
+/*
+ * P02.AF.hs_inv (RW bits 2:2): turn the source's H sync towards the capture: 1 makes a low-going
+ * one high-going
+ */
 #define P02_AF_HS_INV_REG             P02_AF_REG
 #define P02_AF_HS_INV_MASK            0x04u
 #define P02_AF_HS_INV_SHIFT           2
@@ -18856,6 +24391,41 @@
 #define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_KEEP      0xC0u
 #define HDMIRX_P_AUD_TRACK_DIST_H_REST_A0_FIXED     0x00u
 
+/* ---- P02_CA_IA4 (P02.CA[A4]) HDMIRX_P_SLOT2_TYPE: page 02 0x02CA index 0xA4 */
+#define P02_CA_IA4_PORT_ADDR            0x02CAu
+#define P02_CA_IA4_INDEX                0xA4u
+#define P02_CA_IA4_NOKEEP_MASK          0x00u
+#define P02_CA_IA4_NOWR_MASK            0x00u
+#define P02_CA_IA4_W1C_MASK             0x00u
+#define P02_CA_IA4_FIXED                0x00u
+#define HDMIRX_P_SLOT2_TYPE_PORT_ADDR   0x02CAu
+#define HDMIRX_P_SLOT2_TYPE_INDEX       0xA4u
+#define HDMIRX_P_SLOT2_TYPE_NOKEEP_MASK 0x00u
+#define HDMIRX_P_SLOT2_TYPE_NOWR_MASK   0x00u
+#define HDMIRX_P_SLOT2_TYPE_W1C_MASK    0x00u
+#define HDMIRX_P_SLOT2_TYPE_FIXED       0x00u
+/* P02.CA[A4].pt2 (RW bits 7:0): pt2 */
+#define P02_CA_IA4_PT2_PORT_ADDR          P02_CA_IA4_PORT_ADDR
+#define P02_CA_IA4_PT2_INDEX              P02_CA_IA4_INDEX
+#define P02_CA_IA4_PT2_MASK               0xFFu
+#define P02_CA_IA4_PT2_SHIFT              0
+#define P02_CA_IA4_PT2_WIDTH              8
+#define P02_CA_IA4_PT2_WR_OK              1
+#define P02_CA_IA4_PT2_KEEP               0x00u
+#define P02_CA_IA4_PT2_FIXED              0x00u
+#define P02_CA_IA4_PT2_SPD                0x83u
+#define P02_CA_IA4_PT2_EMP                0x7Fu
+#define HDMIRX_P_SLOT2_TYPE_PT2_PORT_ADDR P02_CA_IA4_PORT_ADDR
+#define HDMIRX_P_SLOT2_TYPE_PT2_INDEX     P02_CA_IA4_INDEX
+#define HDMIRX_P_SLOT2_TYPE_PT2_MASK      0xFFu
+#define HDMIRX_P_SLOT2_TYPE_PT2_SHIFT     0
+#define HDMIRX_P_SLOT2_TYPE_PT2_WIDTH     8
+#define HDMIRX_P_SLOT2_TYPE_PT2_WR_OK     1
+#define HDMIRX_P_SLOT2_TYPE_PT2_KEEP      0x00u
+#define HDMIRX_P_SLOT2_TYPE_PT2_FIXED     0x00u
+#define HDMIRX_P_SLOT2_TYPE_PT2_SPD       0x83u
+#define HDMIRX_P_SLOT2_TYPE_PT2_EMP       0x7Fu
+
 /* ---- P02_CA_IA5 (P02.CA[A5]) HDMIRX_P_SLOT3_TYPE: page 02 0x02CA index 0xA5 */
 #define P02_CA_IA5_PORT_ADDR            0x02CAu
 #define P02_CA_IA5_INDEX                0xA5u
@@ -20028,6 +25598,62 @@
 #define P02_CE_I15_SRAM_15_MASK      0xFFu
 #define P02_CE_I15_SRAM_15_SHIFT     0
 #define P02_CE_I15_SRAM_15_WIDTH     8
+
+/* ---- P02_CE_I8C (P02.CE[8C]) HDMIRX_SLOT2_STATUS: page 02 0x02CE index 0x8C */
+#define P02_CE_I8C_PORT_ADDR            0x02CEu
+#define P02_CE_I8C_INDEX                0x8Cu
+#define P02_CE_I8C_NOKEEP_MASK          0x3Fu
+#define P02_CE_I8C_NOWR_MASK            0x3Fu
+#define P02_CE_I8C_W1C_MASK             0x00u
+#define P02_CE_I8C_FIXED                0x00u
+#define HDMIRX_SLOT2_STATUS_PORT_ADDR   0x02CEu
+#define HDMIRX_SLOT2_STATUS_INDEX       0x8Cu
+#define HDMIRX_SLOT2_STATUS_NOKEEP_MASK 0x3Fu
+#define HDMIRX_SLOT2_STATUS_NOWR_MASK   0x3Fu
+#define HDMIRX_SLOT2_STATUS_W1C_MASK    0x00u
+#define HDMIRX_SLOT2_STATUS_FIXED       0x00u
+/*
+ * P02.CE[8C].errors (RO bits 5:0): packet in slot 2: error flags, as in slot 3; bit 5 (checksum) is
+ * set by every extended metadata packet (0x7F): that type has no checksum
+ */
+#define P02_CE_I8C_ERRORS_PORT_ADDR          P02_CE_I8C_PORT_ADDR
+#define P02_CE_I8C_ERRORS_INDEX              P02_CE_I8C_INDEX
+#define P02_CE_I8C_ERRORS_MASK               0x3Fu
+#define P02_CE_I8C_ERRORS_SHIFT              0
+#define P02_CE_I8C_ERRORS_WIDTH              6
+#define HDMIRX_SLOT2_STATUS_ERRORS_PORT_ADDR P02_CE_I8C_PORT_ADDR
+#define HDMIRX_SLOT2_STATUS_ERRORS_INDEX     P02_CE_I8C_INDEX
+#define HDMIRX_SLOT2_STATUS_ERRORS_MASK      0x3Fu
+#define HDMIRX_SLOT2_STATUS_ERRORS_SHIFT     0
+#define HDMIRX_SLOT2_STATUS_ERRORS_WIDTH     6
+
+/* ---- P02_CE_I8D (P02.CE[8D]) HDMIRX_SLOT2_HB1: page 02 0x02CE index 0x8D */
+#define P02_CE_I8D_PORT_ADDR         0x02CEu
+#define P02_CE_I8D_INDEX             0x8Du
+#define P02_CE_I8D_NOKEEP_MASK       0xFFu
+#define P02_CE_I8D_NOWR_MASK         0xFFu
+#define P02_CE_I8D_W1C_MASK          0x00u
+#define P02_CE_I8D_FIXED             0x00u
+#define HDMIRX_SLOT2_HB1_PORT_ADDR   0x02CEu
+#define HDMIRX_SLOT2_HB1_INDEX       0x8Du
+#define HDMIRX_SLOT2_HB1_NOKEEP_MASK 0xFFu
+#define HDMIRX_SLOT2_HB1_NOWR_MASK   0xFFu
+#define HDMIRX_SLOT2_HB1_W1C_MASK    0x00u
+#define HDMIRX_SLOT2_HB1_FIXED       0x00u
+/*
+ * P02.CE[8D].byte (RO bits 7:0): packet in slot 2: header byte 1; header byte 2 follows at 0x8E and
+ * the packet bytes 0-27 from 0x8F on
+ */
+#define P02_CE_I8D_BYTE_PORT_ADDR       P02_CE_I8D_PORT_ADDR
+#define P02_CE_I8D_BYTE_INDEX           P02_CE_I8D_INDEX
+#define P02_CE_I8D_BYTE_MASK            0xFFu
+#define P02_CE_I8D_BYTE_SHIFT           0
+#define P02_CE_I8D_BYTE_WIDTH           8
+#define HDMIRX_SLOT2_HB1_BYTE_PORT_ADDR P02_CE_I8D_PORT_ADDR
+#define HDMIRX_SLOT2_HB1_BYTE_INDEX     P02_CE_I8D_INDEX
+#define HDMIRX_SLOT2_HB1_BYTE_MASK      0xFFu
+#define HDMIRX_SLOT2_HB1_BYTE_SHIFT     0
+#define HDMIRX_SLOT2_HB1_BYTE_WIDTH     8
 
 /* ---- P02_CE_IAB (P02.CE[AB]) HDMIRX_DRM_STATUS: page 02 0x02CE index 0xAB */
 #define P02_CE_IAB_PORT_ADDR          0x02CEu
@@ -31721,6 +37347,7 @@
 #define P16_15_VS_DELTA_WR_OK            1
 #define P16_15_VS_DELTA_KEEP             0xE7u
 #define P16_15_VS_DELTA_FIXED            0x00u
+#define P16_15_VS_DELTA_OFF              0x00u
 #define P16_15_VS_DELTA_WATCH            0x18u
 #define MEAS_ONLINE_DELTA_VS_DELTA_REG   P16_15_REG
 #define MEAS_ONLINE_DELTA_VS_DELTA_MASK  0x18u
@@ -31729,6 +37356,7 @@
 #define MEAS_ONLINE_DELTA_VS_DELTA_WR_OK 1
 #define MEAS_ONLINE_DELTA_VS_DELTA_KEEP  0xE7u
 #define MEAS_ONLINE_DELTA_VS_DELTA_FIXED 0x00u
+#define MEAS_ONLINE_DELTA_VS_DELTA_OFF   0x00u
 #define MEAS_ONLINE_DELTA_VS_DELTA_WATCH 0x18u
 /*
  * P16.15.hs_pulse_delta (RW bits 2:0): change tolerance of the on-line watch; WATCH = the setting
@@ -44669,6 +50297,1881 @@
 #define MEAS_REGION_DISP_COUNT_L_COUNT_MASK  0xFFu
 #define MEAS_REGION_DISP_COUNT_L_COUNT_SHIFT 0
 #define MEAS_REGION_DISP_COUNT_L_COUNT_WIDTH 8
+
+/* ---- P30_A0 (P30.A0) VGA_CAP_CTRL: page 30 0x30A0 */
+#define P30_A0_REG               0x30A0u
+#define P30_A0_NOKEEP_MASK       0x00u
+#define P30_A0_NOWR_MASK         0x00u
+#define P30_A0_W1C_MASK          0x00u
+#define P30_A0_FIXED             0x00u
+#define VGA_CAP_CTRL_REG         0x30A0u
+#define VGA_CAP_CTRL_NOKEEP_MASK 0x00u
+#define VGA_CAP_CTRL_NOWR_MASK   0x00u
+#define VGA_CAP_CTRL_W1C_MASK    0x00u
+#define VGA_CAP_CTRL_FIXED       0x00u
+/*
+ * P30.A0.pattern (RW bit 7): the pattern generator feeds the capture instead of the converter: a
+ * self test without a source
+ */
+#define P30_A0_PATTERN_REG         P30_A0_REG
+#define P30_A0_PATTERN_MASK        0x80u
+#define P30_A0_PATTERN_SHIFT       7
+#define P30_A0_PATTERN_WIDTH       1
+#define P30_A0_PATTERN_WR_OK       1
+#define P30_A0_PATTERN_KEEP        0x7Fu
+#define P30_A0_PATTERN_FIXED       0x00u
+#define VGA_CAP_CTRL_PATTERN_REG   P30_A0_REG
+#define VGA_CAP_CTRL_PATTERN_MASK  0x80u
+#define VGA_CAP_CTRL_PATTERN_SHIFT 7
+#define VGA_CAP_CTRL_PATTERN_WIDTH 1
+#define VGA_CAP_CTRL_PATTERN_WR_OK 1
+#define VGA_CAP_CTRL_PATTERN_KEEP  0x7Fu
+#define VGA_CAP_CTRL_PATTERN_FIXED 0x00u
+/* P30.A0.apply (RW bit 5): hands the buffered values over; 0 again when they act */
+#define P30_A0_APPLY_REG         P30_A0_REG
+#define P30_A0_APPLY_MASK        0x20u
+#define P30_A0_APPLY_SHIFT       5
+#define P30_A0_APPLY_WIDTH       1
+#define P30_A0_APPLY_WR_OK       1
+#define P30_A0_APPLY_KEEP        0xDFu
+#define P30_A0_APPLY_FIXED       0x00u
+#define VGA_CAP_CTRL_APPLY_REG   P30_A0_REG
+#define VGA_CAP_CTRL_APPLY_MASK  0x20u
+#define VGA_CAP_CTRL_APPLY_SHIFT 5
+#define VGA_CAP_CTRL_APPLY_WIDTH 1
+#define VGA_CAP_CTRL_APPLY_WR_OK 1
+#define VGA_CAP_CTRL_APPLY_KEEP  0xDFu
+#define VGA_CAP_CTRL_APPLY_FIXED 0x00u
+/* P30.A0.buffered (RW bit 4): values of the window and the delays wait for apply */
+#define P30_A0_BUFFERED_REG         P30_A0_REG
+#define P30_A0_BUFFERED_MASK        0x10u
+#define P30_A0_BUFFERED_SHIFT       4
+#define P30_A0_BUFFERED_WIDTH       1
+#define P30_A0_BUFFERED_WR_OK       1
+#define P30_A0_BUFFERED_KEEP        0xEFu
+#define P30_A0_BUFFERED_FIXED       0x00u
+#define VGA_CAP_CTRL_BUFFERED_REG   P30_A0_REG
+#define VGA_CAP_CTRL_BUFFERED_MASK  0x10u
+#define VGA_CAP_CTRL_BUFFERED_SHIFT 4
+#define VGA_CAP_CTRL_BUFFERED_WIDTH 1
+#define VGA_CAP_CTRL_BUFFERED_WR_OK 1
+#define VGA_CAP_CTRL_BUFFERED_KEEP  0xEFu
+#define VGA_CAP_CTRL_BUFFERED_FIXED 0x00u
+/* P30.A0.run (RW bit 0): capture runs */
+#define P30_A0_RUN_REG         P30_A0_REG
+#define P30_A0_RUN_MASK        0x01u
+#define P30_A0_RUN_SHIFT       0
+#define P30_A0_RUN_WIDTH       1
+#define P30_A0_RUN_WR_OK       1
+#define P30_A0_RUN_KEEP        0xFEu
+#define P30_A0_RUN_FIXED       0x00u
+#define VGA_CAP_CTRL_RUN_REG   P30_A0_REG
+#define VGA_CAP_CTRL_RUN_MASK  0x01u
+#define VGA_CAP_CTRL_RUN_SHIFT 0
+#define VGA_CAP_CTRL_RUN_WIDTH 1
+#define VGA_CAP_CTRL_RUN_WR_OK 1
+#define VGA_CAP_CTRL_RUN_KEEP  0xFEu
+#define VGA_CAP_CTRL_RUN_FIXED 0x00u
+
+/* ---- P30_A1 (P30.A1) VGA_CAP_SYNC: page 30 0x30A1 */
+#define P30_A1_REG               0x30A1u
+#define P30_A1_NOKEEP_MASK       0x00u
+#define P30_A1_NOWR_MASK         0x00u
+#define P30_A1_W1C_MASK          0x00u
+#define P30_A1_FIXED             0x00u
+#define VGA_CAP_SYNC_REG         0x30A1u
+#define VGA_CAP_SYNC_NOKEEP_MASK 0x00u
+#define VGA_CAP_SYNC_NOWR_MASK   0x00u
+#define VGA_CAP_SYNC_W1C_MASK    0x00u
+#define VGA_CAP_SYNC_FIXED       0x00u
+/* P30.A1.safe (RW bit 7): safe mode of the field handling */
+#define P30_A1_SAFE_REG         P30_A1_REG
+#define P30_A1_SAFE_MASK        0x80u
+#define P30_A1_SAFE_SHIFT       7
+#define P30_A1_SAFE_WIDTH       1
+#define P30_A1_SAFE_WR_OK       1
+#define P30_A1_SAFE_KEEP        0x7Fu
+#define P30_A1_SAFE_FIXED       0x00u
+#define VGA_CAP_SYNC_SAFE_REG   P30_A1_REG
+#define VGA_CAP_SYNC_SAFE_MASK  0x80u
+#define VGA_CAP_SYNC_SAFE_SHIFT 7
+#define VGA_CAP_SYNC_SAFE_WIDTH 1
+#define VGA_CAP_SYNC_SAFE_WR_OK 1
+#define VGA_CAP_SYNC_SAFE_KEEP  0x7Fu
+#define VGA_CAP_SYNC_SAFE_FIXED 0x00u
+/* P30.A1.vs_raw (RW bit 6): V sync past the H timing: for the first measure */
+#define P30_A1_VS_RAW_REG         P30_A1_REG
+#define P30_A1_VS_RAW_MASK        0x40u
+#define P30_A1_VS_RAW_SHIFT       6
+#define P30_A1_VS_RAW_WIDTH       1
+#define P30_A1_VS_RAW_WR_OK       1
+#define P30_A1_VS_RAW_KEEP        0xBFu
+#define P30_A1_VS_RAW_FIXED       0x00u
+#define VGA_CAP_SYNC_VS_RAW_REG   P30_A1_REG
+#define VGA_CAP_SYNC_VS_RAW_MASK  0x40u
+#define VGA_CAP_SYNC_VS_RAW_SHIFT 6
+#define VGA_CAP_SYNC_VS_RAW_WIDTH 1
+#define VGA_CAP_SYNC_VS_RAW_WR_OK 1
+#define VGA_CAP_SYNC_VS_RAW_KEEP  0xBFu
+#define VGA_CAP_SYNC_VS_RAW_FIXED 0x00u
+/* P30.A1.field_edge (RW bit 5): H edge of the field detection */
+#define P30_A1_FIELD_EDGE_REG         P30_A1_REG
+#define P30_A1_FIELD_EDGE_MASK        0x20u
+#define P30_A1_FIELD_EDGE_SHIFT       5
+#define P30_A1_FIELD_EDGE_WIDTH       1
+#define P30_A1_FIELD_EDGE_WR_OK       1
+#define P30_A1_FIELD_EDGE_KEEP        0xDFu
+#define P30_A1_FIELD_EDGE_FIXED       0x00u
+#define VGA_CAP_SYNC_FIELD_EDGE_REG   P30_A1_REG
+#define VGA_CAP_SYNC_FIELD_EDGE_MASK  0x20u
+#define VGA_CAP_SYNC_FIELD_EDGE_SHIFT 5
+#define VGA_CAP_SYNC_FIELD_EDGE_WIDTH 1
+#define VGA_CAP_SYNC_FIELD_EDGE_WR_OK 1
+#define VGA_CAP_SYNC_FIELD_EDGE_KEEP  0xDFu
+#define VGA_CAP_SYNC_FIELD_EDGE_FIXED 0x00u
+/* P30.A1.field_inv (RW bit 4): inverts the field */
+#define P30_A1_FIELD_INV_REG         P30_A1_REG
+#define P30_A1_FIELD_INV_MASK        0x10u
+#define P30_A1_FIELD_INV_SHIFT       4
+#define P30_A1_FIELD_INV_WIDTH       1
+#define P30_A1_FIELD_INV_WR_OK       1
+#define P30_A1_FIELD_INV_KEEP        0xEFu
+#define P30_A1_FIELD_INV_FIXED       0x00u
+#define VGA_CAP_SYNC_FIELD_INV_REG   P30_A1_REG
+#define VGA_CAP_SYNC_FIELD_INV_MASK  0x10u
+#define VGA_CAP_SYNC_FIELD_INV_SHIFT 4
+#define VGA_CAP_SYNC_FIELD_INV_WIDTH 1
+#define VGA_CAP_SYNC_FIELD_INV_WR_OK 1
+#define VGA_CAP_SYNC_FIELD_INV_KEEP  0xEFu
+#define VGA_CAP_SYNC_FIELD_INV_FIXED 0x00u
+/* P30.A1.vs_inv (RW bit 3): inverts V sync, so that it is positive inside */
+#define P30_A1_VS_INV_REG         P30_A1_REG
+#define P30_A1_VS_INV_MASK        0x08u
+#define P30_A1_VS_INV_SHIFT       3
+#define P30_A1_VS_INV_WIDTH       1
+#define P30_A1_VS_INV_WR_OK       1
+#define P30_A1_VS_INV_KEEP        0xF7u
+#define P30_A1_VS_INV_FIXED       0x00u
+#define VGA_CAP_SYNC_VS_INV_REG   P30_A1_REG
+#define VGA_CAP_SYNC_VS_INV_MASK  0x08u
+#define VGA_CAP_SYNC_VS_INV_SHIFT 3
+#define VGA_CAP_SYNC_VS_INV_WIDTH 1
+#define VGA_CAP_SYNC_VS_INV_WR_OK 1
+#define VGA_CAP_SYNC_VS_INV_KEEP  0xF7u
+#define VGA_CAP_SYNC_VS_INV_FIXED 0x00u
+/* P30.A1.hs_inv (RW bit 2): inverts H sync, so that it is positive inside */
+#define P30_A1_HS_INV_REG         P30_A1_REG
+#define P30_A1_HS_INV_MASK        0x04u
+#define P30_A1_HS_INV_SHIFT       2
+#define P30_A1_HS_INV_WIDTH       1
+#define P30_A1_HS_INV_WR_OK       1
+#define P30_A1_HS_INV_KEEP        0xFBu
+#define P30_A1_HS_INV_FIXED       0x00u
+#define VGA_CAP_SYNC_HS_INV_REG   P30_A1_REG
+#define VGA_CAP_SYNC_HS_INV_MASK  0x04u
+#define VGA_CAP_SYNC_HS_INV_SHIFT 2
+#define VGA_CAP_SYNC_HS_INV_WIDTH 1
+#define VGA_CAP_SYNC_HS_INV_WR_OK 1
+#define VGA_CAP_SYNC_HS_INV_KEEP  0xFBu
+#define VGA_CAP_SYNC_HS_INV_FIXED 0x00u
+/* P30.A1.de_inv (RW bit 1): inverts the picture enable */
+#define P30_A1_DE_INV_REG         P30_A1_REG
+#define P30_A1_DE_INV_MASK        0x02u
+#define P30_A1_DE_INV_SHIFT       1
+#define P30_A1_DE_INV_WIDTH       1
+#define P30_A1_DE_INV_WR_OK       1
+#define P30_A1_DE_INV_KEEP        0xFDu
+#define P30_A1_DE_INV_FIXED       0x00u
+#define VGA_CAP_SYNC_DE_INV_REG   P30_A1_REG
+#define VGA_CAP_SYNC_DE_INV_MASK  0x02u
+#define VGA_CAP_SYNC_DE_INV_SHIFT 1
+#define VGA_CAP_SYNC_DE_INV_WIDTH 1
+#define VGA_CAP_SYNC_DE_INV_WR_OK 1
+#define VGA_CAP_SYNC_DE_INV_KEEP  0xFDu
+#define VGA_CAP_SYNC_DE_INV_FIXED 0x00u
+/* P30.A1.clk_inv (RW bit 0): edge of the sampling clock */
+#define P30_A1_CLK_INV_REG         P30_A1_REG
+#define P30_A1_CLK_INV_MASK        0x01u
+#define P30_A1_CLK_INV_SHIFT       0
+#define P30_A1_CLK_INV_WIDTH       1
+#define P30_A1_CLK_INV_WR_OK       1
+#define P30_A1_CLK_INV_KEEP        0xFEu
+#define P30_A1_CLK_INV_FIXED       0x00u
+#define VGA_CAP_SYNC_CLK_INV_REG   P30_A1_REG
+#define VGA_CAP_SYNC_CLK_INV_MASK  0x01u
+#define VGA_CAP_SYNC_CLK_INV_SHIFT 0
+#define VGA_CAP_SYNC_CLK_INV_WIDTH 1
+#define VGA_CAP_SYNC_CLK_INV_WR_OK 1
+#define VGA_CAP_SYNC_CLK_INV_KEEP  0xFEu
+#define VGA_CAP_SYNC_CLK_INV_FIXED 0x00u
+
+/* ---- P30_A2 (P30.A2) VGA_CAP_EDGE: page 30 0x30A2 */
+#define P30_A2_REG               0x30A2u
+#define P30_A2_NOKEEP_MASK       0xE0u
+#define P30_A2_NOWR_MASK         0xE0u
+#define P30_A2_W1C_MASK          0x00u
+#define P30_A2_FIXED             0x00u
+#define VGA_CAP_EDGE_REG         0x30A2u
+#define VGA_CAP_EDGE_NOKEEP_MASK 0xE0u
+#define VGA_CAP_EDGE_NOWR_MASK   0xE0u
+#define VGA_CAP_EDGE_W1C_MASK    0x00u
+#define VGA_CAP_EDGE_FIXED       0x00u
+/*
+ * P30.A2.vs_look (RO bits 7:5): H level around the V edge, three looks: whether V is latched near
+ * an H edge
+ */
+#define P30_A2_VS_LOOK_REG         P30_A2_REG
+#define P30_A2_VS_LOOK_MASK        0xE0u
+#define P30_A2_VS_LOOK_SHIFT       5
+#define P30_A2_VS_LOOK_WIDTH       3
+#define VGA_CAP_EDGE_VS_LOOK_REG   P30_A2_REG
+#define VGA_CAP_EDGE_VS_LOOK_MASK  0xE0u
+#define VGA_CAP_EDGE_VS_LOOK_SHIFT 5
+#define VGA_CAP_EDGE_VS_LOOK_WIDTH 3
+/* P30.A2.h_late (RW4 bit 4): H sync one clock later */
+#define P30_A2_H_LATE_REG         P30_A2_REG
+#define P30_A2_H_LATE_MASK        0x10u
+#define P30_A2_H_LATE_SHIFT       4
+#define P30_A2_H_LATE_WIDTH       1
+#define P30_A2_H_LATE_WR_OK       1
+#define P30_A2_H_LATE_KEEP        0x0Fu
+#define P30_A2_H_LATE_FIXED       0x00u
+#define VGA_CAP_EDGE_H_LATE_REG   P30_A2_REG
+#define VGA_CAP_EDGE_H_LATE_MASK  0x10u
+#define VGA_CAP_EDGE_H_LATE_SHIFT 4
+#define VGA_CAP_EDGE_H_LATE_WIDTH 1
+#define VGA_CAP_EDGE_H_LATE_WR_OK 1
+#define VGA_CAP_EDGE_H_LATE_KEEP  0x0Fu
+#define VGA_CAP_EDGE_H_LATE_FIXED 0x00u
+/* P30.A2.h_edge (RW4 bit 3): clock edge that latches H sync */
+#define P30_A2_H_EDGE_REG         P30_A2_REG
+#define P30_A2_H_EDGE_MASK        0x08u
+#define P30_A2_H_EDGE_SHIFT       3
+#define P30_A2_H_EDGE_WIDTH       1
+#define P30_A2_H_EDGE_WR_OK       1
+#define P30_A2_H_EDGE_KEEP        0x17u
+#define P30_A2_H_EDGE_FIXED       0x00u
+#define VGA_CAP_EDGE_H_EDGE_REG   P30_A2_REG
+#define VGA_CAP_EDGE_H_EDGE_MASK  0x08u
+#define VGA_CAP_EDGE_H_EDGE_SHIFT 3
+#define VGA_CAP_EDGE_H_EDGE_WIDTH 1
+#define VGA_CAP_EDGE_H_EDGE_WR_OK 1
+#define VGA_CAP_EDGE_H_EDGE_KEEP  0x17u
+#define VGA_CAP_EDGE_H_EDGE_FIXED 0x00u
+/* P30.A2.v_edge (RW bit 2): clock edge that latches V sync */
+#define P30_A2_V_EDGE_REG         P30_A2_REG
+#define P30_A2_V_EDGE_MASK        0x04u
+#define P30_A2_V_EDGE_SHIFT       2
+#define P30_A2_V_EDGE_WIDTH       1
+#define P30_A2_V_EDGE_WR_OK       1
+#define P30_A2_V_EDGE_KEEP        0x1Bu
+#define P30_A2_V_EDGE_FIXED       0x00u
+#define VGA_CAP_EDGE_V_EDGE_REG   P30_A2_REG
+#define VGA_CAP_EDGE_V_EDGE_MASK  0x04u
+#define VGA_CAP_EDGE_V_EDGE_SHIFT 2
+#define VGA_CAP_EDGE_V_EDGE_WIDTH 1
+#define VGA_CAP_EDGE_V_EDGE_WR_OK 1
+#define VGA_CAP_EDGE_V_EDGE_KEEP  0x1Bu
+#define VGA_CAP_EDGE_V_EDGE_FIXED 0x00u
+/* P30.A2.clk_delay (RW bits 1:0): delay of the sampling clock */
+#define P30_A2_CLK_DELAY_REG         P30_A2_REG
+#define P30_A2_CLK_DELAY_MASK        0x03u
+#define P30_A2_CLK_DELAY_SHIFT       0
+#define P30_A2_CLK_DELAY_WIDTH       2
+#define P30_A2_CLK_DELAY_WR_OK       1
+#define P30_A2_CLK_DELAY_KEEP        0x1Cu
+#define P30_A2_CLK_DELAY_FIXED       0x00u
+#define VGA_CAP_EDGE_CLK_DELAY_REG   P30_A2_REG
+#define VGA_CAP_EDGE_CLK_DELAY_MASK  0x03u
+#define VGA_CAP_EDGE_CLK_DELAY_SHIFT 0
+#define VGA_CAP_EDGE_CLK_DELAY_WIDTH 2
+#define VGA_CAP_EDGE_CLK_DELAY_WR_OK 1
+#define VGA_CAP_EDGE_CLK_DELAY_KEEP  0x1Cu
+#define VGA_CAP_EDGE_CLK_DELAY_FIXED 0x00u
+
+/* ---- P30_A4 (P30.A4) VGA_CAP_H_HIGH: page 30 0x30A4 */
+#define P30_A4_REG                 0x30A4u
+#define P30_A4_NOKEEP_MASK         0x00u
+#define P30_A4_NOWR_MASK           0x00u
+#define P30_A4_W1C_MASK            0x00u
+#define P30_A4_FIXED               0x00u
+#define VGA_CAP_H_HIGH_REG         0x30A4u
+#define VGA_CAP_H_HIGH_NOKEEP_MASK 0x00u
+#define VGA_CAP_H_HIGH_NOWR_MASK   0x00u
+#define VGA_CAP_H_HIGH_W1C_MASK    0x00u
+#define VGA_CAP_H_HIGH_FIXED       0x00u
+/* P30.A4.width (RW bits 7:4): width of the window, bits 11:8 */
+#define P30_A4_WIDTH_REG           P30_A4_REG
+#define P30_A4_WIDTH_MASK          0xF0u
+#define P30_A4_WIDTH_SHIFT         4
+#define P30_A4_WIDTH_WIDTH         4
+#define P30_A4_WIDTH_WR_OK         1
+#define P30_A4_WIDTH_KEEP          0x0Fu
+#define P30_A4_WIDTH_FIXED         0x00u
+#define VGA_CAP_H_HIGH_WIDTH_REG   P30_A4_REG
+#define VGA_CAP_H_HIGH_WIDTH_MASK  0xF0u
+#define VGA_CAP_H_HIGH_WIDTH_SHIFT 4
+#define VGA_CAP_H_HIGH_WIDTH_WIDTH 4
+#define VGA_CAP_H_HIGH_WIDTH_WR_OK 1
+#define VGA_CAP_H_HIGH_WIDTH_KEEP  0x0Fu
+#define VGA_CAP_H_HIGH_WIDTH_FIXED 0x00u
+/* P30.A4.start (RW4 bits 3:0): H start of the window, bits 11:8 */
+#define P30_A4_START_REG           P30_A4_REG
+#define P30_A4_START_MASK          0x0Fu
+#define P30_A4_START_SHIFT         0
+#define P30_A4_START_WIDTH         4
+#define P30_A4_START_WR_OK         1
+#define P30_A4_START_KEEP          0xF0u
+#define P30_A4_START_FIXED         0x00u
+#define VGA_CAP_H_HIGH_START_REG   P30_A4_REG
+#define VGA_CAP_H_HIGH_START_MASK  0x0Fu
+#define VGA_CAP_H_HIGH_START_SHIFT 0
+#define VGA_CAP_H_HIGH_START_WIDTH 4
+#define VGA_CAP_H_HIGH_START_WR_OK 1
+#define VGA_CAP_H_HIGH_START_KEEP  0xF0u
+#define VGA_CAP_H_HIGH_START_FIXED 0x00u
+
+/* ---- P30_A5 (P30.A5) VGA_CAP_H_START_L: page 30 0x30A5 */
+#define P30_A5_REG                    0x30A5u
+#define P30_A5_NOKEEP_MASK            0x00u
+#define P30_A5_NOWR_MASK              0x00u
+#define P30_A5_W1C_MASK               0x00u
+#define P30_A5_FIXED                  0x00u
+#define VGA_CAP_H_START_L_REG         0x30A5u
+#define VGA_CAP_H_START_L_NOKEEP_MASK 0x00u
+#define VGA_CAP_H_START_L_NOWR_MASK   0x00u
+#define VGA_CAP_H_START_L_W1C_MASK    0x00u
+#define VGA_CAP_H_START_L_FIXED       0x00u
+/* P30.A5.start (RW4 bits 7:0): H start of the window, bits 7:0 */
+#define P30_A5_START_REG              P30_A5_REG
+#define P30_A5_START_MASK             0xFFu
+#define P30_A5_START_SHIFT            0
+#define P30_A5_START_WIDTH            8
+#define P30_A5_START_WR_OK            1
+#define P30_A5_START_KEEP             0x00u
+#define P30_A5_START_FIXED            0x00u
+#define VGA_CAP_H_START_L_START_REG   P30_A5_REG
+#define VGA_CAP_H_START_L_START_MASK  0xFFu
+#define VGA_CAP_H_START_L_START_SHIFT 0
+#define VGA_CAP_H_START_L_START_WIDTH 8
+#define VGA_CAP_H_START_L_START_WR_OK 1
+#define VGA_CAP_H_START_L_START_KEEP  0x00u
+#define VGA_CAP_H_START_L_START_FIXED 0x00u
+
+/* ---- P30_A6 (P30.A6) VGA_CAP_SWAP: page 30 0x30A6 */
+#define P30_A6_REG               0x30A6u
+#define P30_A6_NOKEEP_MASK       0x00u
+#define P30_A6_NOWR_MASK         0x00u
+#define P30_A6_W1C_MASK          0x00u
+#define P30_A6_FIXED             0x00u
+#define VGA_CAP_SWAP_REG         0x30A6u
+#define VGA_CAP_SWAP_NOKEEP_MASK 0x00u
+#define VGA_CAP_SWAP_NOWR_MASK   0x00u
+#define VGA_CAP_SWAP_W1C_MASK    0x00u
+#define VGA_CAP_SWAP_FIXED       0x00u
+/* P30.A6.gb (RW bit 6): green and blue change places */
+#define P30_A6_GB_REG         P30_A6_REG
+#define P30_A6_GB_MASK        0x40u
+#define P30_A6_GB_SHIFT       6
+#define P30_A6_GB_WIDTH       1
+#define P30_A6_GB_WR_OK       1
+#define P30_A6_GB_KEEP        0xBFu
+#define P30_A6_GB_FIXED       0x00u
+#define VGA_CAP_SWAP_GB_REG   P30_A6_REG
+#define VGA_CAP_SWAP_GB_MASK  0x40u
+#define VGA_CAP_SWAP_GB_SHIFT 6
+#define VGA_CAP_SWAP_GB_WIDTH 1
+#define VGA_CAP_SWAP_GB_WR_OK 1
+#define VGA_CAP_SWAP_GB_KEEP  0xBFu
+#define VGA_CAP_SWAP_GB_FIXED 0x00u
+/* P30.A6.rb (RW bit 5): red and blue change places */
+#define P30_A6_RB_REG         P30_A6_REG
+#define P30_A6_RB_MASK        0x20u
+#define P30_A6_RB_SHIFT       5
+#define P30_A6_RB_WIDTH       1
+#define P30_A6_RB_WR_OK       1
+#define P30_A6_RB_KEEP        0xDFu
+#define P30_A6_RB_FIXED       0x00u
+#define VGA_CAP_SWAP_RB_REG   P30_A6_REG
+#define VGA_CAP_SWAP_RB_MASK  0x20u
+#define VGA_CAP_SWAP_RB_SHIFT 5
+#define VGA_CAP_SWAP_RB_WIDTH 1
+#define VGA_CAP_SWAP_RB_WR_OK 1
+#define VGA_CAP_SWAP_RB_KEEP  0xDFu
+#define VGA_CAP_SWAP_RB_FIXED 0x00u
+/* P30.A6.rg (RW bit 4): red and green change places */
+#define P30_A6_RG_REG         P30_A6_REG
+#define P30_A6_RG_MASK        0x10u
+#define P30_A6_RG_SHIFT       4
+#define P30_A6_RG_WIDTH       1
+#define P30_A6_RG_WR_OK       1
+#define P30_A6_RG_KEEP        0xEFu
+#define P30_A6_RG_FIXED       0x00u
+#define VGA_CAP_SWAP_RG_REG   P30_A6_REG
+#define VGA_CAP_SWAP_RG_MASK  0x10u
+#define VGA_CAP_SWAP_RG_SHIFT 4
+#define VGA_CAP_SWAP_RG_WIDTH 1
+#define VGA_CAP_SWAP_RG_WR_OK 1
+#define VGA_CAP_SWAP_RG_KEEP  0xEFu
+#define VGA_CAP_SWAP_RG_FIXED 0x00u
+/* P30.A6.drop (RW bit 2): drops the frame in which the PLL takes new values */
+#define P30_A6_DROP_REG         P30_A6_REG
+#define P30_A6_DROP_MASK        0x04u
+#define P30_A6_DROP_SHIFT       2
+#define P30_A6_DROP_WIDTH       1
+#define P30_A6_DROP_WR_OK       1
+#define P30_A6_DROP_KEEP        0xFBu
+#define P30_A6_DROP_FIXED       0x00u
+#define VGA_CAP_SWAP_DROP_REG   P30_A6_REG
+#define VGA_CAP_SWAP_DROP_MASK  0x04u
+#define VGA_CAP_SWAP_DROP_SHIFT 2
+#define VGA_CAP_SWAP_DROP_WIDTH 1
+#define VGA_CAP_SWAP_DROP_WR_OK 1
+#define VGA_CAP_SWAP_DROP_KEEP  0xFBu
+#define VGA_CAP_SWAP_DROP_FIXED 0x00u
+
+/* ---- P30_A7 (P30.A7) VGA_CAP_WIDTH_L: page 30 0x30A7 */
+#define P30_A7_REG                  0x30A7u
+#define P30_A7_NOKEEP_MASK          0x00u
+#define P30_A7_NOWR_MASK            0x00u
+#define P30_A7_W1C_MASK             0x00u
+#define P30_A7_FIXED                0x00u
+#define VGA_CAP_WIDTH_L_REG         0x30A7u
+#define VGA_CAP_WIDTH_L_NOKEEP_MASK 0x00u
+#define VGA_CAP_WIDTH_L_NOWR_MASK   0x00u
+#define VGA_CAP_WIDTH_L_W1C_MASK    0x00u
+#define VGA_CAP_WIDTH_L_FIXED       0x00u
+/* P30.A7.width (RW bits 7:0): width of the window, bits 7:0 */
+#define P30_A7_WIDTH_REG            P30_A7_REG
+#define P30_A7_WIDTH_MASK           0xFFu
+#define P30_A7_WIDTH_SHIFT          0
+#define P30_A7_WIDTH_WIDTH          8
+#define P30_A7_WIDTH_WR_OK          1
+#define P30_A7_WIDTH_KEEP           0x00u
+#define P30_A7_WIDTH_FIXED          0x00u
+#define VGA_CAP_WIDTH_L_WIDTH_REG   P30_A7_REG
+#define VGA_CAP_WIDTH_L_WIDTH_MASK  0xFFu
+#define VGA_CAP_WIDTH_L_WIDTH_SHIFT 0
+#define VGA_CAP_WIDTH_L_WIDTH_WIDTH 8
+#define VGA_CAP_WIDTH_L_WIDTH_WR_OK 1
+#define VGA_CAP_WIDTH_L_WIDTH_KEEP  0x00u
+#define VGA_CAP_WIDTH_L_WIDTH_FIXED 0x00u
+
+/* ---- P30_A8 (P30.A8) VGA_CAP_V_HIGH: page 30 0x30A8 */
+#define P30_A8_REG                 0x30A8u
+#define P30_A8_NOKEEP_MASK         0x00u
+#define P30_A8_NOWR_MASK           0x00u
+#define P30_A8_W1C_MASK            0x00u
+#define P30_A8_FIXED               0x00u
+#define VGA_CAP_V_HIGH_REG         0x30A8u
+#define VGA_CAP_V_HIGH_NOKEEP_MASK 0x00u
+#define VGA_CAP_V_HIGH_NOWR_MASK   0x00u
+#define VGA_CAP_V_HIGH_W1C_MASK    0x00u
+#define VGA_CAP_V_HIGH_FIXED       0x00u
+/* P30.A8.height (RW bits 7:4): height of the window, bits 11:8 */
+#define P30_A8_HEIGHT_REG           P30_A8_REG
+#define P30_A8_HEIGHT_MASK          0xF0u
+#define P30_A8_HEIGHT_SHIFT         4
+#define P30_A8_HEIGHT_WIDTH         4
+#define P30_A8_HEIGHT_WR_OK         1
+#define P30_A8_HEIGHT_KEEP          0x0Fu
+#define P30_A8_HEIGHT_FIXED         0x00u
+#define VGA_CAP_V_HIGH_HEIGHT_REG   P30_A8_REG
+#define VGA_CAP_V_HIGH_HEIGHT_MASK  0xF0u
+#define VGA_CAP_V_HIGH_HEIGHT_SHIFT 4
+#define VGA_CAP_V_HIGH_HEIGHT_WIDTH 4
+#define VGA_CAP_V_HIGH_HEIGHT_WR_OK 1
+#define VGA_CAP_V_HIGH_HEIGHT_KEEP  0x0Fu
+#define VGA_CAP_V_HIGH_HEIGHT_FIXED 0x00u
+/* P30.A8.start (RW4 bits 3:0): V start of the window, bits 11:8 */
+#define P30_A8_START_REG           P30_A8_REG
+#define P30_A8_START_MASK          0x0Fu
+#define P30_A8_START_SHIFT         0
+#define P30_A8_START_WIDTH         4
+#define P30_A8_START_WR_OK         1
+#define P30_A8_START_KEEP          0xF0u
+#define P30_A8_START_FIXED         0x00u
+#define VGA_CAP_V_HIGH_START_REG   P30_A8_REG
+#define VGA_CAP_V_HIGH_START_MASK  0x0Fu
+#define VGA_CAP_V_HIGH_START_SHIFT 0
+#define VGA_CAP_V_HIGH_START_WIDTH 4
+#define VGA_CAP_V_HIGH_START_WR_OK 1
+#define VGA_CAP_V_HIGH_START_KEEP  0xF0u
+#define VGA_CAP_V_HIGH_START_FIXED 0x00u
+
+/* ---- P30_A9 (P30.A9) VGA_CAP_V_START_L: page 30 0x30A9 */
+#define P30_A9_REG                    0x30A9u
+#define P30_A9_NOKEEP_MASK            0x00u
+#define P30_A9_NOWR_MASK              0x00u
+#define P30_A9_W1C_MASK               0x00u
+#define P30_A9_FIXED                  0x00u
+#define VGA_CAP_V_START_L_REG         0x30A9u
+#define VGA_CAP_V_START_L_NOKEEP_MASK 0x00u
+#define VGA_CAP_V_START_L_NOWR_MASK   0x00u
+#define VGA_CAP_V_START_L_W1C_MASK    0x00u
+#define VGA_CAP_V_START_L_FIXED       0x00u
+/* P30.A9.start (RW4 bits 7:0): V start of the window, bits 7:0 */
+#define P30_A9_START_REG              P30_A9_REG
+#define P30_A9_START_MASK             0xFFu
+#define P30_A9_START_SHIFT            0
+#define P30_A9_START_WIDTH            8
+#define P30_A9_START_WR_OK            1
+#define P30_A9_START_KEEP             0x00u
+#define P30_A9_START_FIXED            0x00u
+#define VGA_CAP_V_START_L_START_REG   P30_A9_REG
+#define VGA_CAP_V_START_L_START_MASK  0xFFu
+#define VGA_CAP_V_START_L_START_SHIFT 0
+#define VGA_CAP_V_START_L_START_WIDTH 8
+#define VGA_CAP_V_START_L_START_WR_OK 1
+#define VGA_CAP_V_START_L_START_KEEP  0x00u
+#define VGA_CAP_V_START_L_START_FIXED 0x00u
+
+/* ---- P30_AB (P30.AB) VGA_CAP_HEIGHT_L: page 30 0x30AB */
+#define P30_AB_REG                   0x30ABu
+#define P30_AB_NOKEEP_MASK           0x00u
+#define P30_AB_NOWR_MASK             0x00u
+#define P30_AB_W1C_MASK              0x00u
+#define P30_AB_FIXED                 0x00u
+#define VGA_CAP_HEIGHT_L_REG         0x30ABu
+#define VGA_CAP_HEIGHT_L_NOKEEP_MASK 0x00u
+#define VGA_CAP_HEIGHT_L_NOWR_MASK   0x00u
+#define VGA_CAP_HEIGHT_L_W1C_MASK    0x00u
+#define VGA_CAP_HEIGHT_L_FIXED       0x00u
+/* P30.AB.height (RW bits 7:0): height of the window, bits 7:0 */
+#define P30_AB_HEIGHT_REG             P30_AB_REG
+#define P30_AB_HEIGHT_MASK            0xFFu
+#define P30_AB_HEIGHT_SHIFT           0
+#define P30_AB_HEIGHT_WIDTH           8
+#define P30_AB_HEIGHT_WR_OK           1
+#define P30_AB_HEIGHT_KEEP            0x00u
+#define P30_AB_HEIGHT_FIXED           0x00u
+#define VGA_CAP_HEIGHT_L_HEIGHT_REG   P30_AB_REG
+#define VGA_CAP_HEIGHT_L_HEIGHT_MASK  0xFFu
+#define VGA_CAP_HEIGHT_L_HEIGHT_SHIFT 0
+#define VGA_CAP_HEIGHT_L_HEIGHT_WIDTH 8
+#define VGA_CAP_HEIGHT_L_HEIGHT_WR_OK 1
+#define VGA_CAP_HEIGHT_L_HEIGHT_KEEP  0x00u
+#define VGA_CAP_HEIGHT_L_HEIGHT_FIXED 0x00u
+
+/* ---- P30_AC (P30.AC) VGA_CAP_V_DELAY_L: page 30 0x30AC */
+#define P30_AC_REG                    0x30ACu
+#define P30_AC_NOKEEP_MASK            0x00u
+#define P30_AC_NOWR_MASK              0x00u
+#define P30_AC_W1C_MASK               0x00u
+#define P30_AC_FIXED                  0x00u
+#define VGA_CAP_V_DELAY_L_REG         0x30ACu
+#define VGA_CAP_V_DELAY_L_NOKEEP_MASK 0x00u
+#define VGA_CAP_V_DELAY_L_NOWR_MASK   0x00u
+#define VGA_CAP_V_DELAY_L_W1C_MASK    0x00u
+#define VGA_CAP_V_DELAY_L_FIXED       0x00u
+/* P30.AC.delay (RW4 bits 7:0): delay of V sync in lines, bits 7:0 */
+#define P30_AC_DELAY_REG              P30_AC_REG
+#define P30_AC_DELAY_MASK             0xFFu
+#define P30_AC_DELAY_SHIFT            0
+#define P30_AC_DELAY_WIDTH            8
+#define P30_AC_DELAY_WR_OK            1
+#define P30_AC_DELAY_KEEP             0x00u
+#define P30_AC_DELAY_FIXED            0x00u
+#define VGA_CAP_V_DELAY_L_DELAY_REG   P30_AC_REG
+#define VGA_CAP_V_DELAY_L_DELAY_MASK  0xFFu
+#define VGA_CAP_V_DELAY_L_DELAY_SHIFT 0
+#define VGA_CAP_V_DELAY_L_DELAY_WIDTH 8
+#define VGA_CAP_V_DELAY_L_DELAY_WR_OK 1
+#define VGA_CAP_V_DELAY_L_DELAY_KEEP  0x00u
+#define VGA_CAP_V_DELAY_L_DELAY_FIXED 0x00u
+
+/* ---- P30_AD (P30.AD) VGA_CAP_H_DELAY_L: page 30 0x30AD */
+#define P30_AD_REG                    0x30ADu
+#define P30_AD_NOKEEP_MASK            0x00u
+#define P30_AD_NOWR_MASK              0x00u
+#define P30_AD_W1C_MASK               0x00u
+#define P30_AD_FIXED                  0x00u
+#define VGA_CAP_H_DELAY_L_REG         0x30ADu
+#define VGA_CAP_H_DELAY_L_NOKEEP_MASK 0x00u
+#define VGA_CAP_H_DELAY_L_NOWR_MASK   0x00u
+#define VGA_CAP_H_DELAY_L_W1C_MASK    0x00u
+#define VGA_CAP_H_DELAY_L_FIXED       0x00u
+/* P30.AD.delay (RW4 bits 7:0): delay of H sync in clocks, bits 7:0 */
+#define P30_AD_DELAY_REG              P30_AD_REG
+#define P30_AD_DELAY_MASK             0xFFu
+#define P30_AD_DELAY_SHIFT            0
+#define P30_AD_DELAY_WIDTH            8
+#define P30_AD_DELAY_WR_OK            1
+#define P30_AD_DELAY_KEEP             0x00u
+#define P30_AD_DELAY_FIXED            0x00u
+#define VGA_CAP_H_DELAY_L_DELAY_REG   P30_AD_REG
+#define VGA_CAP_H_DELAY_L_DELAY_MASK  0xFFu
+#define VGA_CAP_H_DELAY_L_DELAY_SHIFT 0
+#define VGA_CAP_H_DELAY_L_DELAY_WIDTH 8
+#define VGA_CAP_H_DELAY_L_DELAY_WR_OK 1
+#define VGA_CAP_H_DELAY_L_DELAY_KEEP  0x00u
+#define VGA_CAP_H_DELAY_L_DELAY_FIXED 0x00u
+
+/* ---- P30_AE (P30.AE) VGA_CAP_DELAY_H: page 30 0x30AE */
+#define P30_AE_REG                  0x30AEu
+#define P30_AE_NOKEEP_MASK          0x00u
+#define P30_AE_NOWR_MASK            0x00u
+#define P30_AE_W1C_MASK             0x00u
+#define P30_AE_FIXED                0x00u
+#define VGA_CAP_DELAY_H_REG         0x30AEu
+#define VGA_CAP_DELAY_H_NOKEEP_MASK 0x00u
+#define VGA_CAP_DELAY_H_NOWR_MASK   0x00u
+#define VGA_CAP_DELAY_H_W1C_MASK    0x00u
+#define VGA_CAP_DELAY_H_FIXED       0x00u
+/* P30.AE.auto_h (RW bits 7:6): delay of H sync for the auto block */
+#define P30_AE_AUTO_H_REG            P30_AE_REG
+#define P30_AE_AUTO_H_MASK           0xC0u
+#define P30_AE_AUTO_H_SHIFT          6
+#define P30_AE_AUTO_H_WIDTH          2
+#define P30_AE_AUTO_H_WR_OK          1
+#define P30_AE_AUTO_H_KEEP           0x3Fu
+#define P30_AE_AUTO_H_FIXED          0x00u
+#define VGA_CAP_DELAY_H_AUTO_H_REG   P30_AE_REG
+#define VGA_CAP_DELAY_H_AUTO_H_MASK  0xC0u
+#define VGA_CAP_DELAY_H_AUTO_H_SHIFT 6
+#define VGA_CAP_DELAY_H_AUTO_H_WIDTH 2
+#define VGA_CAP_DELAY_H_AUTO_H_WR_OK 1
+#define VGA_CAP_DELAY_H_AUTO_H_KEEP  0x3Fu
+#define VGA_CAP_DELAY_H_AUTO_H_FIXED 0x00u
+/* P30.AE.auto_v (RW bits 5:4): delay of V sync for the auto block */
+#define P30_AE_AUTO_V_REG            P30_AE_REG
+#define P30_AE_AUTO_V_MASK           0x30u
+#define P30_AE_AUTO_V_SHIFT          4
+#define P30_AE_AUTO_V_WIDTH          2
+#define P30_AE_AUTO_V_WR_OK          1
+#define P30_AE_AUTO_V_KEEP           0xCFu
+#define P30_AE_AUTO_V_FIXED          0x00u
+#define VGA_CAP_DELAY_H_AUTO_V_REG   P30_AE_REG
+#define VGA_CAP_DELAY_H_AUTO_V_MASK  0x30u
+#define VGA_CAP_DELAY_H_AUTO_V_SHIFT 4
+#define VGA_CAP_DELAY_H_AUTO_V_WIDTH 2
+#define VGA_CAP_DELAY_H_AUTO_V_WR_OK 1
+#define VGA_CAP_DELAY_H_AUTO_V_KEEP  0xCFu
+#define VGA_CAP_DELAY_H_AUTO_V_FIXED 0x00u
+/* P30.AE.h9 (RW4 bit 2): delay of H sync, bit 9 */
+#define P30_AE_H9_REG            P30_AE_REG
+#define P30_AE_H9_MASK           0x04u
+#define P30_AE_H9_SHIFT          2
+#define P30_AE_H9_WIDTH          1
+#define P30_AE_H9_WR_OK          1
+#define P30_AE_H9_KEEP           0xFBu
+#define P30_AE_H9_FIXED          0x00u
+#define VGA_CAP_DELAY_H_H9_REG   P30_AE_REG
+#define VGA_CAP_DELAY_H_H9_MASK  0x04u
+#define VGA_CAP_DELAY_H_H9_SHIFT 2
+#define VGA_CAP_DELAY_H_H9_WIDTH 1
+#define VGA_CAP_DELAY_H_H9_WR_OK 1
+#define VGA_CAP_DELAY_H_H9_KEEP  0xFBu
+#define VGA_CAP_DELAY_H_H9_FIXED 0x00u
+/* P30.AE.v8 (RW4 bit 1): delay of V sync, bit 8 */
+#define P30_AE_V8_REG            P30_AE_REG
+#define P30_AE_V8_MASK           0x02u
+#define P30_AE_V8_SHIFT          1
+#define P30_AE_V8_WIDTH          1
+#define P30_AE_V8_WR_OK          1
+#define P30_AE_V8_KEEP           0xFDu
+#define P30_AE_V8_FIXED          0x00u
+#define VGA_CAP_DELAY_H_V8_REG   P30_AE_REG
+#define VGA_CAP_DELAY_H_V8_MASK  0x02u
+#define VGA_CAP_DELAY_H_V8_SHIFT 1
+#define VGA_CAP_DELAY_H_V8_WIDTH 1
+#define VGA_CAP_DELAY_H_V8_WR_OK 1
+#define VGA_CAP_DELAY_H_V8_KEEP  0xFDu
+#define VGA_CAP_DELAY_H_V8_FIXED 0x00u
+/* P30.AE.h8 (RW4 bit 0): delay of H sync, bit 8 */
+#define P30_AE_H8_REG            P30_AE_REG
+#define P30_AE_H8_MASK           0x01u
+#define P30_AE_H8_SHIFT          0
+#define P30_AE_H8_WIDTH          1
+#define P30_AE_H8_WR_OK          1
+#define P30_AE_H8_KEEP           0xFEu
+#define P30_AE_H8_FIXED          0x00u
+#define VGA_CAP_DELAY_H_H8_REG   P30_AE_REG
+#define VGA_CAP_DELAY_H_H8_MASK  0x01u
+#define VGA_CAP_DELAY_H_H8_SHIFT 0
+#define VGA_CAP_DELAY_H_H8_WIDTH 1
+#define VGA_CAP_DELAY_H_H8_WR_OK 1
+#define VGA_CAP_DELAY_H_H8_KEEP  0xFEu
+#define VGA_CAP_DELAY_H_H8_FIXED 0x00u
+
+/* ---- P30_C0 (P30.C0) VGA_AUTO_H_HIGH: page 30 0x30C0 */
+#define P30_C0_REG                  0x30C0u
+#define P30_C0_NOKEEP_MASK          0x00u
+#define P30_C0_NOWR_MASK            0x00u
+#define P30_C0_W1C_MASK             0x00u
+#define P30_C0_FIXED                0x00u
+#define VGA_AUTO_H_HIGH_REG         0x30C0u
+#define VGA_AUTO_H_HIGH_NOKEEP_MASK 0x00u
+#define VGA_AUTO_H_HIGH_NOWR_MASK   0x00u
+#define VGA_AUTO_H_HIGH_W1C_MASK    0x00u
+#define VGA_AUTO_H_HIGH_FIXED       0x00u
+/* P30.C0.first (RW bits 7:4): first clock of the search window, bits 11:8 */
+#define P30_C0_FIRST_REG            P30_C0_REG
+#define P30_C0_FIRST_MASK           0xF0u
+#define P30_C0_FIRST_SHIFT          4
+#define P30_C0_FIRST_WIDTH          4
+#define P30_C0_FIRST_WR_OK          1
+#define P30_C0_FIRST_KEEP           0x0Fu
+#define P30_C0_FIRST_FIXED          0x00u
+#define VGA_AUTO_H_HIGH_FIRST_REG   P30_C0_REG
+#define VGA_AUTO_H_HIGH_FIRST_MASK  0xF0u
+#define VGA_AUTO_H_HIGH_FIRST_SHIFT 4
+#define VGA_AUTO_H_HIGH_FIRST_WIDTH 4
+#define VGA_AUTO_H_HIGH_FIRST_WR_OK 1
+#define VGA_AUTO_H_HIGH_FIRST_KEEP  0x0Fu
+#define VGA_AUTO_H_HIGH_FIRST_FIXED 0x00u
+/* P30.C0.last (RW bits 3:0): last clock of the search window, bits 11:8 */
+#define P30_C0_LAST_REG            P30_C0_REG
+#define P30_C0_LAST_MASK           0x0Fu
+#define P30_C0_LAST_SHIFT          0
+#define P30_C0_LAST_WIDTH          4
+#define P30_C0_LAST_WR_OK          1
+#define P30_C0_LAST_KEEP           0xF0u
+#define P30_C0_LAST_FIXED          0x00u
+#define VGA_AUTO_H_HIGH_LAST_REG   P30_C0_REG
+#define VGA_AUTO_H_HIGH_LAST_MASK  0x0Fu
+#define VGA_AUTO_H_HIGH_LAST_SHIFT 0
+#define VGA_AUTO_H_HIGH_LAST_WIDTH 4
+#define VGA_AUTO_H_HIGH_LAST_WR_OK 1
+#define VGA_AUTO_H_HIGH_LAST_KEEP  0xF0u
+#define VGA_AUTO_H_HIGH_LAST_FIXED 0x00u
+
+/* ---- P30_C1 (P30.C1) VGA_AUTO_H_FIRST_L: page 30 0x30C1 */
+#define P30_C1_REG                     0x30C1u
+#define P30_C1_NOKEEP_MASK             0x00u
+#define P30_C1_NOWR_MASK               0x00u
+#define P30_C1_W1C_MASK                0x00u
+#define P30_C1_FIXED                   0x00u
+#define VGA_AUTO_H_FIRST_L_REG         0x30C1u
+#define VGA_AUTO_H_FIRST_L_NOKEEP_MASK 0x00u
+#define VGA_AUTO_H_FIRST_L_NOWR_MASK   0x00u
+#define VGA_AUTO_H_FIRST_L_W1C_MASK    0x00u
+#define VGA_AUTO_H_FIRST_L_FIXED       0x00u
+/* P30.C1.first (RW bits 7:0): first clock of the search window, bits 7:0 */
+#define P30_C1_FIRST_REG               P30_C1_REG
+#define P30_C1_FIRST_MASK              0xFFu
+#define P30_C1_FIRST_SHIFT             0
+#define P30_C1_FIRST_WIDTH             8
+#define P30_C1_FIRST_WR_OK             1
+#define P30_C1_FIRST_KEEP              0x00u
+#define P30_C1_FIRST_FIXED             0x00u
+#define VGA_AUTO_H_FIRST_L_FIRST_REG   P30_C1_REG
+#define VGA_AUTO_H_FIRST_L_FIRST_MASK  0xFFu
+#define VGA_AUTO_H_FIRST_L_FIRST_SHIFT 0
+#define VGA_AUTO_H_FIRST_L_FIRST_WIDTH 8
+#define VGA_AUTO_H_FIRST_L_FIRST_WR_OK 1
+#define VGA_AUTO_H_FIRST_L_FIRST_KEEP  0x00u
+#define VGA_AUTO_H_FIRST_L_FIRST_FIXED 0x00u
+
+/* ---- P30_C2 (P30.C2) VGA_AUTO_H_LAST_L: page 30 0x30C2 */
+#define P30_C2_REG                    0x30C2u
+#define P30_C2_NOKEEP_MASK            0x00u
+#define P30_C2_NOWR_MASK              0x00u
+#define P30_C2_W1C_MASK               0x00u
+#define P30_C2_FIXED                  0x00u
+#define VGA_AUTO_H_LAST_L_REG         0x30C2u
+#define VGA_AUTO_H_LAST_L_NOKEEP_MASK 0x00u
+#define VGA_AUTO_H_LAST_L_NOWR_MASK   0x00u
+#define VGA_AUTO_H_LAST_L_W1C_MASK    0x00u
+#define VGA_AUTO_H_LAST_L_FIXED       0x00u
+/* P30.C2.last (RW bits 7:0): last clock of the search window, bits 7:0 */
+#define P30_C2_LAST_REG              P30_C2_REG
+#define P30_C2_LAST_MASK             0xFFu
+#define P30_C2_LAST_SHIFT            0
+#define P30_C2_LAST_WIDTH            8
+#define P30_C2_LAST_WR_OK            1
+#define P30_C2_LAST_KEEP             0x00u
+#define P30_C2_LAST_FIXED            0x00u
+#define VGA_AUTO_H_LAST_L_LAST_REG   P30_C2_REG
+#define VGA_AUTO_H_LAST_L_LAST_MASK  0xFFu
+#define VGA_AUTO_H_LAST_L_LAST_SHIFT 0
+#define VGA_AUTO_H_LAST_L_LAST_WIDTH 8
+#define VGA_AUTO_H_LAST_L_LAST_WR_OK 1
+#define VGA_AUTO_H_LAST_L_LAST_KEEP  0x00u
+#define VGA_AUTO_H_LAST_L_LAST_FIXED 0x00u
+
+/* ---- P30_C3 (P30.C3) VGA_AUTO_V_HIGH: page 30 0x30C3 */
+#define P30_C3_REG                  0x30C3u
+#define P30_C3_NOKEEP_MASK          0x00u
+#define P30_C3_NOWR_MASK            0x00u
+#define P30_C3_W1C_MASK             0x00u
+#define P30_C3_FIXED                0x00u
+#define VGA_AUTO_V_HIGH_REG         0x30C3u
+#define VGA_AUTO_V_HIGH_NOKEEP_MASK 0x00u
+#define VGA_AUTO_V_HIGH_NOWR_MASK   0x00u
+#define VGA_AUTO_V_HIGH_W1C_MASK    0x00u
+#define VGA_AUTO_V_HIGH_FIXED       0x00u
+/* P30.C3.first (RW bits 7:4): first line of the search window, bits 11:8 */
+#define P30_C3_FIRST_REG            P30_C3_REG
+#define P30_C3_FIRST_MASK           0xF0u
+#define P30_C3_FIRST_SHIFT          4
+#define P30_C3_FIRST_WIDTH          4
+#define P30_C3_FIRST_WR_OK          1
+#define P30_C3_FIRST_KEEP           0x0Fu
+#define P30_C3_FIRST_FIXED          0x00u
+#define VGA_AUTO_V_HIGH_FIRST_REG   P30_C3_REG
+#define VGA_AUTO_V_HIGH_FIRST_MASK  0xF0u
+#define VGA_AUTO_V_HIGH_FIRST_SHIFT 4
+#define VGA_AUTO_V_HIGH_FIRST_WIDTH 4
+#define VGA_AUTO_V_HIGH_FIRST_WR_OK 1
+#define VGA_AUTO_V_HIGH_FIRST_KEEP  0x0Fu
+#define VGA_AUTO_V_HIGH_FIRST_FIXED 0x00u
+/* P30.C3.last (RW bits 3:0): last line of the search window, bits 11:8 */
+#define P30_C3_LAST_REG            P30_C3_REG
+#define P30_C3_LAST_MASK           0x0Fu
+#define P30_C3_LAST_SHIFT          0
+#define P30_C3_LAST_WIDTH          4
+#define P30_C3_LAST_WR_OK          1
+#define P30_C3_LAST_KEEP           0xF0u
+#define P30_C3_LAST_FIXED          0x00u
+#define VGA_AUTO_V_HIGH_LAST_REG   P30_C3_REG
+#define VGA_AUTO_V_HIGH_LAST_MASK  0x0Fu
+#define VGA_AUTO_V_HIGH_LAST_SHIFT 0
+#define VGA_AUTO_V_HIGH_LAST_WIDTH 4
+#define VGA_AUTO_V_HIGH_LAST_WR_OK 1
+#define VGA_AUTO_V_HIGH_LAST_KEEP  0xF0u
+#define VGA_AUTO_V_HIGH_LAST_FIXED 0x00u
+
+/* ---- P30_C4 (P30.C4) VGA_AUTO_V_FIRST_L: page 30 0x30C4 */
+#define P30_C4_REG                     0x30C4u
+#define P30_C4_NOKEEP_MASK             0x00u
+#define P30_C4_NOWR_MASK               0x00u
+#define P30_C4_W1C_MASK                0x00u
+#define P30_C4_FIXED                   0x00u
+#define VGA_AUTO_V_FIRST_L_REG         0x30C4u
+#define VGA_AUTO_V_FIRST_L_NOKEEP_MASK 0x00u
+#define VGA_AUTO_V_FIRST_L_NOWR_MASK   0x00u
+#define VGA_AUTO_V_FIRST_L_W1C_MASK    0x00u
+#define VGA_AUTO_V_FIRST_L_FIXED       0x00u
+/* P30.C4.first (RW bits 7:0): first line of the search window, bits 7:0 */
+#define P30_C4_FIRST_REG               P30_C4_REG
+#define P30_C4_FIRST_MASK              0xFFu
+#define P30_C4_FIRST_SHIFT             0
+#define P30_C4_FIRST_WIDTH             8
+#define P30_C4_FIRST_WR_OK             1
+#define P30_C4_FIRST_KEEP              0x00u
+#define P30_C4_FIRST_FIXED             0x00u
+#define VGA_AUTO_V_FIRST_L_FIRST_REG   P30_C4_REG
+#define VGA_AUTO_V_FIRST_L_FIRST_MASK  0xFFu
+#define VGA_AUTO_V_FIRST_L_FIRST_SHIFT 0
+#define VGA_AUTO_V_FIRST_L_FIRST_WIDTH 8
+#define VGA_AUTO_V_FIRST_L_FIRST_WR_OK 1
+#define VGA_AUTO_V_FIRST_L_FIRST_KEEP  0x00u
+#define VGA_AUTO_V_FIRST_L_FIRST_FIXED 0x00u
+
+/* ---- P30_C5 (P30.C5) VGA_AUTO_V_LAST_L: page 30 0x30C5 */
+#define P30_C5_REG                    0x30C5u
+#define P30_C5_NOKEEP_MASK            0x00u
+#define P30_C5_NOWR_MASK              0x00u
+#define P30_C5_W1C_MASK               0x00u
+#define P30_C5_FIXED                  0x00u
+#define VGA_AUTO_V_LAST_L_REG         0x30C5u
+#define VGA_AUTO_V_LAST_L_NOKEEP_MASK 0x00u
+#define VGA_AUTO_V_LAST_L_NOWR_MASK   0x00u
+#define VGA_AUTO_V_LAST_L_W1C_MASK    0x00u
+#define VGA_AUTO_V_LAST_L_FIXED       0x00u
+/* P30.C5.last (RW bits 7:0): last line of the search window, bits 7:0 */
+#define P30_C5_LAST_REG              P30_C5_REG
+#define P30_C5_LAST_MASK             0xFFu
+#define P30_C5_LAST_SHIFT            0
+#define P30_C5_LAST_WIDTH            8
+#define P30_C5_LAST_WR_OK            1
+#define P30_C5_LAST_KEEP             0x00u
+#define P30_C5_LAST_FIXED            0x00u
+#define VGA_AUTO_V_LAST_L_LAST_REG   P30_C5_REG
+#define VGA_AUTO_V_LAST_L_LAST_MASK  0xFFu
+#define VGA_AUTO_V_LAST_L_LAST_SHIFT 0
+#define VGA_AUTO_V_LAST_L_LAST_WIDTH 8
+#define VGA_AUTO_V_LAST_L_LAST_WR_OK 1
+#define VGA_AUTO_V_LAST_L_LAST_KEEP  0x00u
+#define VGA_AUTO_V_LAST_L_LAST_FIXED 0x00u
+
+/* ---- P30_C6 (P30.C6) VGA_AUTO_NOISE_RED: page 30 0x30C6 */
+#define P30_C6_REG                     0x30C6u
+#define P30_C6_NOKEEP_MASK             0x00u
+#define P30_C6_NOWR_MASK               0x00u
+#define P30_C6_W1C_MASK                0x00u
+#define P30_C6_FIXED                   0x00u
+#define VGA_AUTO_NOISE_RED_REG         0x30C6u
+#define VGA_AUTO_NOISE_RED_NOKEEP_MASK 0x00u
+#define VGA_AUTO_NOISE_RED_NOWR_MASK   0x00u
+#define VGA_AUTO_NOISE_RED_W1C_MASK    0x00u
+#define VGA_AUTO_NOISE_RED_FIXED       0x00u
+/* P30.C6.level (RW bits 7:2): red above this level counts as picture */
+#define P30_C6_LEVEL_REG               P30_C6_REG
+#define P30_C6_LEVEL_MASK              0xFCu
+#define P30_C6_LEVEL_SHIFT             2
+#define P30_C6_LEVEL_WIDTH             6
+#define P30_C6_LEVEL_WR_OK             1
+#define P30_C6_LEVEL_KEEP              0x03u
+#define P30_C6_LEVEL_FIXED             0x00u
+#define VGA_AUTO_NOISE_RED_LEVEL_REG   P30_C6_REG
+#define VGA_AUTO_NOISE_RED_LEVEL_MASK  0xFCu
+#define VGA_AUTO_NOISE_RED_LEVEL_SHIFT 2
+#define VGA_AUTO_NOISE_RED_LEVEL_WIDTH 6
+#define VGA_AUTO_NOISE_RED_LEVEL_WR_OK 1
+#define VGA_AUTO_NOISE_RED_LEVEL_KEEP  0x03u
+#define VGA_AUTO_NOISE_RED_LEVEL_FIXED 0x00u
+/* P30.C6.per_colour (RW bit 0): a result for each colour */
+#define P30_C6_PER_COLOUR_REG               P30_C6_REG
+#define P30_C6_PER_COLOUR_MASK              0x01u
+#define P30_C6_PER_COLOUR_SHIFT             0
+#define P30_C6_PER_COLOUR_WIDTH             1
+#define P30_C6_PER_COLOUR_WR_OK             1
+#define P30_C6_PER_COLOUR_KEEP              0xFEu
+#define P30_C6_PER_COLOUR_FIXED             0x00u
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_REG   P30_C6_REG
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_MASK  0x01u
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_SHIFT 0
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_WIDTH 1
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_WR_OK 1
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_KEEP  0xFEu
+#define VGA_AUTO_NOISE_RED_PER_COLOUR_FIXED 0x00u
+
+/* ---- P30_C7 (P30.C7) VGA_AUTO_NOISE_GREEN: page 30 0x30C7 */
+#define P30_C7_REG                       0x30C7u
+#define P30_C7_NOKEEP_MASK               0x00u
+#define P30_C7_NOWR_MASK                 0x00u
+#define P30_C7_W1C_MASK                  0x00u
+#define P30_C7_FIXED                     0x00u
+#define VGA_AUTO_NOISE_GREEN_REG         0x30C7u
+#define VGA_AUTO_NOISE_GREEN_NOKEEP_MASK 0x00u
+#define VGA_AUTO_NOISE_GREEN_NOWR_MASK   0x00u
+#define VGA_AUTO_NOISE_GREEN_W1C_MASK    0x00u
+#define VGA_AUTO_NOISE_GREEN_FIXED       0x00u
+/* P30.C7.level (RW bits 7:2): green above this level counts as picture */
+#define P30_C7_LEVEL_REG                 P30_C7_REG
+#define P30_C7_LEVEL_MASK                0xFCu
+#define P30_C7_LEVEL_SHIFT               2
+#define P30_C7_LEVEL_WIDTH               6
+#define P30_C7_LEVEL_WR_OK               1
+#define P30_C7_LEVEL_KEEP                0x03u
+#define P30_C7_LEVEL_FIXED               0x00u
+#define VGA_AUTO_NOISE_GREEN_LEVEL_REG   P30_C7_REG
+#define VGA_AUTO_NOISE_GREEN_LEVEL_MASK  0xFCu
+#define VGA_AUTO_NOISE_GREEN_LEVEL_SHIFT 2
+#define VGA_AUTO_NOISE_GREEN_LEVEL_WIDTH 6
+#define VGA_AUTO_NOISE_GREEN_LEVEL_WR_OK 1
+#define VGA_AUTO_NOISE_GREEN_LEVEL_KEEP  0x03u
+#define VGA_AUTO_NOISE_GREEN_LEVEL_FIXED 0x00u
+
+/* ---- P30_C8 (P30.C8) VGA_AUTO_NOISE_BLUE: page 30 0x30C8 */
+#define P30_C8_REG                      0x30C8u
+#define P30_C8_NOKEEP_MASK              0x00u
+#define P30_C8_NOWR_MASK                0x00u
+#define P30_C8_W1C_MASK                 0x00u
+#define P30_C8_FIXED                    0x00u
+#define VGA_AUTO_NOISE_BLUE_REG         0x30C8u
+#define VGA_AUTO_NOISE_BLUE_NOKEEP_MASK 0x00u
+#define VGA_AUTO_NOISE_BLUE_NOWR_MASK   0x00u
+#define VGA_AUTO_NOISE_BLUE_W1C_MASK    0x00u
+#define VGA_AUTO_NOISE_BLUE_FIXED       0x00u
+/* P30.C8.level (RW bits 7:2): blue above this level counts as picture */
+#define P30_C8_LEVEL_REG                P30_C8_REG
+#define P30_C8_LEVEL_MASK               0xFCu
+#define P30_C8_LEVEL_SHIFT              2
+#define P30_C8_LEVEL_WIDTH              6
+#define P30_C8_LEVEL_WR_OK              1
+#define P30_C8_LEVEL_KEEP               0x03u
+#define P30_C8_LEVEL_FIXED              0x00u
+#define VGA_AUTO_NOISE_BLUE_LEVEL_REG   P30_C8_REG
+#define VGA_AUTO_NOISE_BLUE_LEVEL_MASK  0xFCu
+#define VGA_AUTO_NOISE_BLUE_LEVEL_SHIFT 2
+#define VGA_AUTO_NOISE_BLUE_LEVEL_WIDTH 6
+#define VGA_AUTO_NOISE_BLUE_LEVEL_WR_OK 1
+#define VGA_AUTO_NOISE_BLUE_LEVEL_KEEP  0x03u
+#define VGA_AUTO_NOISE_BLUE_LEVEL_FIXED 0x00u
+
+/* ---- P30_C9 (P30.C9) VGA_AUTO_DIFF: page 30 0x30C9 */
+#define P30_C9_REG                0x30C9u
+#define P30_C9_NOKEEP_MASK        0x00u
+#define P30_C9_NOWR_MASK          0x00u
+#define P30_C9_W1C_MASK           0x00u
+#define P30_C9_FIXED              0x00u
+#define VGA_AUTO_DIFF_REG         0x30C9u
+#define VGA_AUTO_DIFF_NOKEEP_MASK 0x00u
+#define VGA_AUTO_DIFF_NOWR_MASK   0x00u
+#define VGA_AUTO_DIFF_W1C_MASK    0x00u
+#define VGA_AUTO_DIFF_FIXED       0x00u
+/*
+ * P30.C9.level (RW bits 7:0): a step between neighbours above this level counts for the sharpness
+ * sum
+ */
+#define P30_C9_LEVEL_REG          P30_C9_REG
+#define P30_C9_LEVEL_MASK         0xFFu
+#define P30_C9_LEVEL_SHIFT        0
+#define P30_C9_LEVEL_WIDTH        8
+#define P30_C9_LEVEL_WR_OK        1
+#define P30_C9_LEVEL_KEEP         0x00u
+#define P30_C9_LEVEL_FIXED        0x00u
+#define VGA_AUTO_DIFF_LEVEL_REG   P30_C9_REG
+#define VGA_AUTO_DIFF_LEVEL_MASK  0xFFu
+#define VGA_AUTO_DIFF_LEVEL_SHIFT 0
+#define VGA_AUTO_DIFF_LEVEL_WIDTH 8
+#define VGA_AUTO_DIFF_LEVEL_WR_OK 1
+#define VGA_AUTO_DIFF_LEVEL_KEEP  0x00u
+#define VGA_AUTO_DIFF_LEVEL_FIXED 0x00u
+
+/* ---- P30_CA (P30.CA) VGA_AUTO_CTRL: page 30 0x30CA */
+#define P30_CA_REG                0x30CAu
+#define P30_CA_NOKEEP_MASK        0x00u
+#define P30_CA_NOWR_MASK          0x00u
+#define P30_CA_W1C_MASK           0x00u
+#define P30_CA_FIXED              0x00u
+#define VGA_AUTO_CTRL_REG         0x30CAu
+#define VGA_AUTO_CTRL_NOKEEP_MASK 0x00u
+#define VGA_AUTO_CTRL_NOWR_MASK   0x00u
+#define VGA_AUTO_CTRL_W1C_MASK    0x00u
+#define VGA_AUTO_CTRL_FIXED       0x00u
+/* P30.CA.field_on (RW bit 7): one field only */
+#define P30_CA_FIELD_ON_REG          P30_CA_REG
+#define P30_CA_FIELD_ON_MASK         0x80u
+#define P30_CA_FIELD_ON_SHIFT        7
+#define P30_CA_FIELD_ON_WIDTH        1
+#define P30_CA_FIELD_ON_WR_OK        1
+#define P30_CA_FIELD_ON_KEEP         0x7Fu
+#define P30_CA_FIELD_ON_FIXED        0x00u
+#define VGA_AUTO_CTRL_FIELD_ON_REG   P30_CA_REG
+#define VGA_AUTO_CTRL_FIELD_ON_MASK  0x80u
+#define VGA_AUTO_CTRL_FIELD_ON_SHIFT 7
+#define VGA_AUTO_CTRL_FIELD_ON_WIDTH 1
+#define VGA_AUTO_CTRL_FIELD_ON_WR_OK 1
+#define VGA_AUTO_CTRL_FIELD_ON_KEEP  0x7Fu
+#define VGA_AUTO_CTRL_FIELD_ON_FIXED 0x00u
+/* P30.CA.field (RW bit 6): which field */
+#define P30_CA_FIELD_REG          P30_CA_REG
+#define P30_CA_FIELD_MASK         0x40u
+#define P30_CA_FIELD_SHIFT        6
+#define P30_CA_FIELD_WIDTH        1
+#define P30_CA_FIELD_WR_OK        1
+#define P30_CA_FIELD_KEEP         0xBFu
+#define P30_CA_FIELD_FIXED        0x00u
+#define VGA_AUTO_CTRL_FIELD_REG   P30_CA_REG
+#define VGA_AUTO_CTRL_FIELD_MASK  0x40u
+#define VGA_AUTO_CTRL_FIELD_SHIFT 6
+#define VGA_AUTO_CTRL_FIELD_WIDTH 1
+#define VGA_AUTO_CTRL_FIELD_WR_OK 1
+#define VGA_AUTO_CTRL_FIELD_KEEP  0xBFu
+#define VGA_AUTO_CTRL_FIELD_FIXED 0x00u
+/* P30.CA.smooth (RW bit 5): smooths over three pixels */
+#define P30_CA_SMOOTH_REG          P30_CA_REG
+#define P30_CA_SMOOTH_MASK         0x20u
+#define P30_CA_SMOOTH_SHIFT        5
+#define P30_CA_SMOOTH_WIDTH        1
+#define P30_CA_SMOOTH_WR_OK        1
+#define P30_CA_SMOOTH_KEEP         0xDFu
+#define P30_CA_SMOOTH_FIXED        0x00u
+#define VGA_AUTO_CTRL_SMOOTH_REG   P30_CA_REG
+#define VGA_AUTO_CTRL_SMOOTH_MASK  0x20u
+#define VGA_AUTO_CTRL_SMOOTH_SHIFT 5
+#define VGA_AUTO_CTRL_SMOOTH_WIDTH 1
+#define VGA_AUTO_CTRL_SMOOTH_WR_OK 1
+#define VGA_AUTO_CTRL_SMOOTH_KEEP  0xDFu
+#define VGA_AUTO_CTRL_SMOOTH_FIXED 0x00u
+/* P30.CA.all_once (RW bit 4): all colours in one frame */
+#define P30_CA_ALL_ONCE_REG          P30_CA_REG
+#define P30_CA_ALL_ONCE_MASK         0x10u
+#define P30_CA_ALL_ONCE_SHIFT        4
+#define P30_CA_ALL_ONCE_WIDTH        1
+#define P30_CA_ALL_ONCE_WR_OK        1
+#define P30_CA_ALL_ONCE_KEEP         0xEFu
+#define P30_CA_ALL_ONCE_FIXED        0x00u
+#define VGA_AUTO_CTRL_ALL_ONCE_REG   P30_CA_REG
+#define VGA_AUTO_CTRL_ALL_ONCE_MASK  0x10u
+#define VGA_AUTO_CTRL_ALL_ONCE_SHIFT 4
+#define VGA_AUTO_CTRL_ALL_ONCE_WIDTH 1
+#define VGA_AUTO_CTRL_ALL_ONCE_WR_OK 1
+#define VGA_AUTO_CTRL_ALL_ONCE_KEEP  0xEFu
+#define VGA_AUTO_CTRL_ALL_ONCE_FIXED 0x00u
+/* P30.CA.v_pixels (RW bits 3:2): picture pixels a line needs to count */
+#define P30_CA_V_PIXELS_REG          P30_CA_REG
+#define P30_CA_V_PIXELS_MASK         0x0Cu
+#define P30_CA_V_PIXELS_SHIFT        2
+#define P30_CA_V_PIXELS_WIDTH        2
+#define P30_CA_V_PIXELS_WR_OK        1
+#define P30_CA_V_PIXELS_KEEP         0xF3u
+#define P30_CA_V_PIXELS_FIXED        0x00u
+#define VGA_AUTO_CTRL_V_PIXELS_REG   P30_CA_REG
+#define VGA_AUTO_CTRL_V_PIXELS_MASK  0x0Cu
+#define VGA_AUTO_CTRL_V_PIXELS_SHIFT 2
+#define VGA_AUTO_CTRL_V_PIXELS_WIDTH 2
+#define VGA_AUTO_CTRL_V_PIXELS_WR_OK 1
+#define VGA_AUTO_CTRL_V_PIXELS_KEEP  0xF3u
+#define VGA_AUTO_CTRL_V_PIXELS_FIXED 0x00u
+/* P30.CA.colour (RW bits 1:0): colour of the search */
+#define P30_CA_COLOUR_REG          P30_CA_REG
+#define P30_CA_COLOUR_MASK         0x03u
+#define P30_CA_COLOUR_SHIFT        0
+#define P30_CA_COLOUR_WIDTH        2
+#define P30_CA_COLOUR_WR_OK        1
+#define P30_CA_COLOUR_KEEP         0xFCu
+#define P30_CA_COLOUR_FIXED        0x00u
+#define P30_CA_COLOUR_BLUE         0x00u
+#define P30_CA_COLOUR_GREEN        0x01u
+#define P30_CA_COLOUR_RED          0x02u
+#define P30_CA_COLOUR_ALL          0x03u
+#define VGA_AUTO_CTRL_COLOUR_REG   P30_CA_REG
+#define VGA_AUTO_CTRL_COLOUR_MASK  0x03u
+#define VGA_AUTO_CTRL_COLOUR_SHIFT 0
+#define VGA_AUTO_CTRL_COLOUR_WIDTH 2
+#define VGA_AUTO_CTRL_COLOUR_WR_OK 1
+#define VGA_AUTO_CTRL_COLOUR_KEEP  0xFCu
+#define VGA_AUTO_CTRL_COLOUR_FIXED 0x00u
+#define VGA_AUTO_CTRL_COLOUR_BLUE  0x00u
+#define VGA_AUTO_CTRL_COLOUR_GREEN 0x01u
+#define VGA_AUTO_CTRL_COLOUR_RED   0x02u
+#define VGA_AUTO_CTRL_COLOUR_ALL   0x03u
+
+/* ---- P30_CB (P30.CB) VGA_AUTO_SWEEP: page 30 0x30CB */
+#define P30_CB_REG                 0x30CBu
+#define P30_CB_NOKEEP_MASK         0x00u
+#define P30_CB_NOWR_MASK           0x00u
+#define P30_CB_W1C_MASK            0x00u
+#define P30_CB_FIXED               0x00u
+#define VGA_AUTO_SWEEP_REG         0x30CBu
+#define VGA_AUTO_SWEEP_NOKEEP_MASK 0x00u
+#define VGA_AUTO_SWEEP_NOWR_MASK   0x00u
+#define VGA_AUTO_SWEEP_W1C_MASK    0x00u
+#define VGA_AUTO_SWEEP_FIXED       0x00u
+/* P30.CB.steps (RW bits 7:3): phases of a sweep - 1 */
+#define P30_CB_STEPS_REG           P30_CB_REG
+#define P30_CB_STEPS_MASK          0xF8u
+#define P30_CB_STEPS_SHIFT         3
+#define P30_CB_STEPS_WIDTH         5
+#define P30_CB_STEPS_WR_OK         1
+#define P30_CB_STEPS_KEEP          0x07u
+#define P30_CB_STEPS_FIXED         0x00u
+#define VGA_AUTO_SWEEP_STEPS_REG   P30_CB_REG
+#define VGA_AUTO_SWEEP_STEPS_MASK  0xF8u
+#define VGA_AUTO_SWEEP_STEPS_SHIFT 3
+#define VGA_AUTO_SWEEP_STEPS_WIDTH 5
+#define VGA_AUTO_SWEEP_STEPS_WR_OK 1
+#define VGA_AUTO_SWEEP_STEPS_KEEP  0x07u
+#define VGA_AUTO_SWEEP_STEPS_FIXED 0x00u
+/* P30.CB.step (RW bits 2:0): step of the phase, power of two */
+#define P30_CB_STEP_REG           P30_CB_REG
+#define P30_CB_STEP_MASK          0x07u
+#define P30_CB_STEP_SHIFT         0
+#define P30_CB_STEP_WIDTH         3
+#define P30_CB_STEP_WR_OK         1
+#define P30_CB_STEP_KEEP          0xF8u
+#define P30_CB_STEP_FIXED         0x00u
+#define VGA_AUTO_SWEEP_STEP_REG   P30_CB_REG
+#define VGA_AUTO_SWEEP_STEP_MASK  0x07u
+#define VGA_AUTO_SWEEP_STEP_SHIFT 0
+#define VGA_AUTO_SWEEP_STEP_WIDTH 3
+#define VGA_AUTO_SWEEP_STEP_WR_OK 1
+#define VGA_AUTO_SWEEP_STEP_KEEP  0xF8u
+#define VGA_AUTO_SWEEP_STEP_FIXED 0x00u
+
+/* ---- P30_CC (P30.CC) VGA_AUTO_SWEEP_FROM: page 30 0x30CC */
+#define P30_CC_REG                      0x30CCu
+#define P30_CC_NOKEEP_MASK              0x00u
+#define P30_CC_NOWR_MASK                0x00u
+#define P30_CC_W1C_MASK                 0x00u
+#define P30_CC_FIXED                    0x00u
+#define VGA_AUTO_SWEEP_FROM_REG         0x30CCu
+#define VGA_AUTO_SWEEP_FROM_NOKEEP_MASK 0x00u
+#define VGA_AUTO_SWEEP_FROM_NOWR_MASK   0x00u
+#define VGA_AUTO_SWEEP_FROM_W1C_MASK    0x00u
+#define VGA_AUTO_SWEEP_FROM_FIXED       0x00u
+/* P30.CC.trigger (RW bit 7): trigger of the sweep */
+#define P30_CC_TRIGGER_REG                P30_CC_REG
+#define P30_CC_TRIGGER_MASK               0x80u
+#define P30_CC_TRIGGER_SHIFT              7
+#define P30_CC_TRIGGER_WIDTH              1
+#define P30_CC_TRIGGER_WR_OK              1
+#define P30_CC_TRIGGER_KEEP               0x7Fu
+#define P30_CC_TRIGGER_FIXED              0x00u
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_REG   P30_CC_REG
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_MASK  0x80u
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_SHIFT 7
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_WIDTH 1
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_WR_OK 1
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_KEEP  0x7Fu
+#define VGA_AUTO_SWEEP_FROM_TRIGGER_FIXED 0x00u
+/* P30.CC.from (RW bits 6:0): first phase of a sweep */
+#define P30_CC_FROM_REG                P30_CC_REG
+#define P30_CC_FROM_MASK               0x7Fu
+#define P30_CC_FROM_SHIFT              0
+#define P30_CC_FROM_WIDTH              7
+#define P30_CC_FROM_WR_OK              1
+#define P30_CC_FROM_KEEP               0x80u
+#define P30_CC_FROM_FIXED              0x00u
+#define VGA_AUTO_SWEEP_FROM_FROM_REG   P30_CC_REG
+#define VGA_AUTO_SWEEP_FROM_FROM_MASK  0x7Fu
+#define VGA_AUTO_SWEEP_FROM_FROM_SHIFT 0
+#define VGA_AUTO_SWEEP_FROM_FROM_WIDTH 7
+#define VGA_AUTO_SWEEP_FROM_FROM_WR_OK 1
+#define VGA_AUTO_SWEEP_FROM_FROM_KEEP  0x80u
+#define VGA_AUTO_SWEEP_FROM_FROM_FIXED 0x00u
+
+/* ---- P30_CD (P30.CD) VGA_AUTO_RUN: page 30 0x30CD */
+#define P30_CD_REG               0x30CDu
+#define P30_CD_NOKEEP_MASK       0x00u
+#define P30_CD_NOWR_MASK         0x00u
+#define P30_CD_W1C_MASK          0x00u
+#define P30_CD_FIXED             0x00u
+#define VGA_AUTO_RUN_REG         0x30CDu
+#define VGA_AUTO_RUN_NOKEEP_MASK 0x00u
+#define VGA_AUTO_RUN_NOWR_MASK   0x00u
+#define VGA_AUTO_RUN_W1C_MASK    0x00u
+#define VGA_AUTO_RUN_FIXED       0x00u
+/* P30.CD.digital (RW bit 7): edges of the picture enable instead of the levels (digital inputs) */
+#define P30_CD_DIGITAL_REG         P30_CD_REG
+#define P30_CD_DIGITAL_MASK        0x80u
+#define P30_CD_DIGITAL_SHIFT       7
+#define P30_CD_DIGITAL_WIDTH       1
+#define P30_CD_DIGITAL_WR_OK       1
+#define P30_CD_DIGITAL_KEEP        0x7Fu
+#define P30_CD_DIGITAL_FIXED       0x00u
+#define VGA_AUTO_RUN_DIGITAL_REG   P30_CD_REG
+#define VGA_AUTO_RUN_DIGITAL_MASK  0x80u
+#define VGA_AUTO_RUN_DIGITAL_SHIFT 7
+#define VGA_AUTO_RUN_DIGITAL_WIDTH 1
+#define VGA_AUTO_RUN_DIGITAL_WR_OK 1
+#define VGA_AUTO_RUN_DIGITAL_KEEP  0x7Fu
+#define VGA_AUTO_RUN_DIGITAL_FIXED 0x00u
+/* P30.CD.sweep (RW bit 6): the chip steps the phase by itself, a frame a phase */
+#define P30_CD_SWEEP_REG         P30_CD_REG
+#define P30_CD_SWEEP_MASK        0x40u
+#define P30_CD_SWEEP_SHIFT       6
+#define P30_CD_SWEEP_WIDTH       1
+#define P30_CD_SWEEP_WR_OK       1
+#define P30_CD_SWEEP_KEEP        0xBFu
+#define P30_CD_SWEEP_FIXED       0x00u
+#define VGA_AUTO_RUN_SWEEP_REG   P30_CD_REG
+#define VGA_AUTO_RUN_SWEEP_MASK  0x40u
+#define VGA_AUTO_RUN_SWEEP_SHIFT 6
+#define VGA_AUTO_RUN_SWEEP_WIDTH 1
+#define VGA_AUTO_RUN_SWEEP_WR_OK 1
+#define VGA_AUTO_RUN_SWEEP_KEEP  0xBFu
+#define VGA_AUTO_RUN_SWEEP_FIXED 0x00u
+/* P30.CD.flip (RW bit 5): takes the other extreme value */
+#define P30_CD_FLIP_REG         P30_CD_REG
+#define P30_CD_FLIP_MASK        0x20u
+#define P30_CD_FLIP_SHIFT       5
+#define P30_CD_FLIP_WIDTH       1
+#define P30_CD_FLIP_WR_OK       1
+#define P30_CD_FLIP_KEEP        0xDFu
+#define P30_CD_FLIP_FIXED       0x00u
+#define VGA_AUTO_RUN_FLIP_REG   P30_CD_REG
+#define VGA_AUTO_RUN_FLIP_MASK  0x20u
+#define VGA_AUTO_RUN_FLIP_SHIFT 5
+#define VGA_AUTO_RUN_FLIP_WIDTH 1
+#define VGA_AUTO_RUN_FLIP_WR_OK 1
+#define VGA_AUTO_RUN_FLIP_KEEP  0xDFu
+#define VGA_AUTO_RUN_FLIP_FIXED 0x00u
+/* P30.CD.sum (RW bit 4): adds up over the frame instead of taking the extreme value */
+#define P30_CD_SUM_REG         P30_CD_REG
+#define P30_CD_SUM_MASK        0x10u
+#define P30_CD_SUM_SHIFT       4
+#define P30_CD_SUM_WIDTH       1
+#define P30_CD_SUM_WR_OK       1
+#define P30_CD_SUM_KEEP        0xEFu
+#define P30_CD_SUM_FIXED       0x00u
+#define VGA_AUTO_RUN_SUM_REG   P30_CD_REG
+#define VGA_AUTO_RUN_SUM_MASK  0x10u
+#define VGA_AUTO_RUN_SUM_SHIFT 4
+#define VGA_AUTO_RUN_SUM_WIDTH 1
+#define VGA_AUTO_RUN_SUM_WR_OK 1
+#define VGA_AUTO_RUN_SUM_KEEP  0xEFu
+#define VGA_AUTO_RUN_SUM_FIXED 0x00u
+/* P30.CD.pulse (RW bit 3): counts single pixel pulses */
+#define P30_CD_PULSE_REG         P30_CD_REG
+#define P30_CD_PULSE_MASK        0x08u
+#define P30_CD_PULSE_SHIFT       3
+#define P30_CD_PULSE_WIDTH       1
+#define P30_CD_PULSE_WR_OK       1
+#define P30_CD_PULSE_KEEP        0xF7u
+#define P30_CD_PULSE_FIXED       0x00u
+#define VGA_AUTO_RUN_PULSE_REG   P30_CD_REG
+#define VGA_AUTO_RUN_PULSE_MASK  0x08u
+#define VGA_AUTO_RUN_PULSE_SHIFT 3
+#define VGA_AUTO_RUN_PULSE_WIDTH 1
+#define VGA_AUTO_RUN_PULSE_WR_OK 1
+#define VGA_AUTO_RUN_PULSE_KEEP  0xF7u
+#define VGA_AUTO_RUN_PULSE_FIXED 0x00u
+/* P30.CD.square (RW bit 2): adds the squares */
+#define P30_CD_SQUARE_REG         P30_CD_REG
+#define P30_CD_SQUARE_MASK        0x04u
+#define P30_CD_SQUARE_SHIFT       2
+#define P30_CD_SQUARE_WIDTH       1
+#define P30_CD_SQUARE_WR_OK       1
+#define P30_CD_SQUARE_KEEP        0xFBu
+#define P30_CD_SQUARE_FIXED       0x00u
+#define VGA_AUTO_RUN_SQUARE_REG   P30_CD_REG
+#define VGA_AUTO_RUN_SQUARE_MASK  0x04u
+#define VGA_AUTO_RUN_SQUARE_SHIFT 2
+#define VGA_AUTO_RUN_SQUARE_WIDTH 1
+#define VGA_AUTO_RUN_SQUARE_WR_OK 1
+#define VGA_AUTO_RUN_SQUARE_KEEP  0xFBu
+#define VGA_AUTO_RUN_SQUARE_FIXED 0x00u
+/*
+ * P30.CD.diff (RW bit 1): works on the steps between neighbours: sharpness for the phase, else
+ * levels
+ */
+#define P30_CD_DIFF_REG         P30_CD_REG
+#define P30_CD_DIFF_MASK        0x02u
+#define P30_CD_DIFF_SHIFT       1
+#define P30_CD_DIFF_WIDTH       1
+#define P30_CD_DIFF_WR_OK       1
+#define P30_CD_DIFF_KEEP        0xFDu
+#define P30_CD_DIFF_FIXED       0x00u
+#define VGA_AUTO_RUN_DIFF_REG   P30_CD_REG
+#define VGA_AUTO_RUN_DIFF_MASK  0x02u
+#define VGA_AUTO_RUN_DIFF_SHIFT 1
+#define VGA_AUTO_RUN_DIFF_WIDTH 1
+#define VGA_AUTO_RUN_DIFF_WR_OK 1
+#define VGA_AUTO_RUN_DIFF_KEEP  0xFDu
+#define VGA_AUTO_RUN_DIFF_FIXED 0x00u
+/* P30.CD.run (RW bit 0): starts; 0 again at the end of the frame */
+#define P30_CD_RUN_REG         P30_CD_REG
+#define P30_CD_RUN_MASK        0x01u
+#define P30_CD_RUN_SHIFT       0
+#define P30_CD_RUN_WIDTH       1
+#define P30_CD_RUN_WR_OK       1
+#define P30_CD_RUN_KEEP        0xFEu
+#define P30_CD_RUN_FIXED       0x00u
+#define VGA_AUTO_RUN_RUN_REG   P30_CD_REG
+#define VGA_AUTO_RUN_RUN_MASK  0x01u
+#define VGA_AUTO_RUN_RUN_SHIFT 0
+#define VGA_AUTO_RUN_RUN_WIDTH 1
+#define VGA_AUTO_RUN_RUN_WR_OK 1
+#define VGA_AUTO_RUN_RUN_KEEP  0xFEu
+#define VGA_AUTO_RUN_RUN_FIXED 0x00u
+
+/* ---- P30_CE (P30.CE) VGA_AUTO_TOP_H: page 30 0x30CE */
+#define P30_CE_REG                 0x30CEu
+#define P30_CE_NOKEEP_MASK         0xFFu
+#define P30_CE_NOWR_MASK           0xFFu
+#define P30_CE_W1C_MASK            0x00u
+#define P30_CE_FIXED               0x00u
+#define VGA_AUTO_TOP_H_REG         0x30CEu
+#define VGA_AUTO_TOP_H_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_TOP_H_NOWR_MASK   0xFFu
+#define VGA_AUTO_TOP_H_W1C_MASK    0x00u
+#define VGA_AUTO_TOP_H_FIXED       0x00u
+/* P30.CE.top (RO bits 7:4): first line of the picture, bits 11:8 */
+#define P30_CE_TOP_REG           P30_CE_REG
+#define P30_CE_TOP_MASK          0xF0u
+#define P30_CE_TOP_SHIFT         4
+#define P30_CE_TOP_WIDTH         4
+#define VGA_AUTO_TOP_H_TOP_REG   P30_CE_REG
+#define VGA_AUTO_TOP_H_TOP_MASK  0xF0u
+#define VGA_AUTO_TOP_H_TOP_SHIFT 4
+#define VGA_AUTO_TOP_H_TOP_WIDTH 4
+/* P30.CE.bottom (RO bits 3:0): last line of the picture, bits 11:8 */
+#define P30_CE_BOTTOM_REG           P30_CE_REG
+#define P30_CE_BOTTOM_MASK          0x0Fu
+#define P30_CE_BOTTOM_SHIFT         0
+#define P30_CE_BOTTOM_WIDTH         4
+#define VGA_AUTO_TOP_H_BOTTOM_REG   P30_CE_REG
+#define VGA_AUTO_TOP_H_BOTTOM_MASK  0x0Fu
+#define VGA_AUTO_TOP_H_BOTTOM_SHIFT 0
+#define VGA_AUTO_TOP_H_BOTTOM_WIDTH 4
+
+/* ---- P30_CF (P30.CF) VGA_AUTO_TOP_L: page 30 0x30CF */
+#define P30_CF_REG                 0x30CFu
+#define P30_CF_NOKEEP_MASK         0xFFu
+#define P30_CF_NOWR_MASK           0xFFu
+#define P30_CF_W1C_MASK            0x00u
+#define P30_CF_FIXED               0x00u
+#define VGA_AUTO_TOP_L_REG         0x30CFu
+#define VGA_AUTO_TOP_L_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_TOP_L_NOWR_MASK   0xFFu
+#define VGA_AUTO_TOP_L_W1C_MASK    0x00u
+#define VGA_AUTO_TOP_L_FIXED       0x00u
+/* P30.CF.top (RO bits 7:0): first line of the picture, bits 7:0 */
+#define P30_CF_TOP_REG           P30_CF_REG
+#define P30_CF_TOP_MASK          0xFFu
+#define P30_CF_TOP_SHIFT         0
+#define P30_CF_TOP_WIDTH         8
+#define VGA_AUTO_TOP_L_TOP_REG   P30_CF_REG
+#define VGA_AUTO_TOP_L_TOP_MASK  0xFFu
+#define VGA_AUTO_TOP_L_TOP_SHIFT 0
+#define VGA_AUTO_TOP_L_TOP_WIDTH 8
+
+/* ---- P30_D0 (P30.D0) VGA_AUTO_BOTTOM_L: page 30 0x30D0 */
+#define P30_D0_REG                    0x30D0u
+#define P30_D0_NOKEEP_MASK            0xFFu
+#define P30_D0_NOWR_MASK              0xFFu
+#define P30_D0_W1C_MASK               0x00u
+#define P30_D0_FIXED                  0x00u
+#define VGA_AUTO_BOTTOM_L_REG         0x30D0u
+#define VGA_AUTO_BOTTOM_L_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_BOTTOM_L_NOWR_MASK   0xFFu
+#define VGA_AUTO_BOTTOM_L_W1C_MASK    0x00u
+#define VGA_AUTO_BOTTOM_L_FIXED       0x00u
+/* P30.D0.bottom (RO bits 7:0): last line of the picture, bits 7:0 */
+#define P30_D0_BOTTOM_REG              P30_D0_REG
+#define P30_D0_BOTTOM_MASK             0xFFu
+#define P30_D0_BOTTOM_SHIFT            0
+#define P30_D0_BOTTOM_WIDTH            8
+#define VGA_AUTO_BOTTOM_L_BOTTOM_REG   P30_D0_REG
+#define VGA_AUTO_BOTTOM_L_BOTTOM_MASK  0xFFu
+#define VGA_AUTO_BOTTOM_L_BOTTOM_SHIFT 0
+#define VGA_AUTO_BOTTOM_L_BOTTOM_WIDTH 8
+
+/* ---- P30_D1 (P30.D1) VGA_AUTO_LEFT_H: page 30 0x30D1 */
+#define P30_D1_REG                  0x30D1u
+#define P30_D1_NOKEEP_MASK          0xFFu
+#define P30_D1_NOWR_MASK            0xFFu
+#define P30_D1_W1C_MASK             0x00u
+#define P30_D1_FIXED                0x00u
+#define VGA_AUTO_LEFT_H_REG         0x30D1u
+#define VGA_AUTO_LEFT_H_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_LEFT_H_NOWR_MASK   0xFFu
+#define VGA_AUTO_LEFT_H_W1C_MASK    0x00u
+#define VGA_AUTO_LEFT_H_FIXED       0x00u
+/* P30.D1.left (RO bits 7:4): first clock of the picture, bits 11:8 */
+#define P30_D1_LEFT_REG            P30_D1_REG
+#define P30_D1_LEFT_MASK           0xF0u
+#define P30_D1_LEFT_SHIFT          4
+#define P30_D1_LEFT_WIDTH          4
+#define VGA_AUTO_LEFT_H_LEFT_REG   P30_D1_REG
+#define VGA_AUTO_LEFT_H_LEFT_MASK  0xF0u
+#define VGA_AUTO_LEFT_H_LEFT_SHIFT 4
+#define VGA_AUTO_LEFT_H_LEFT_WIDTH 4
+/* P30.D1.right (RO bits 3:0): last clock of the picture, bits 11:8 */
+#define P30_D1_RIGHT_REG            P30_D1_REG
+#define P30_D1_RIGHT_MASK           0x0Fu
+#define P30_D1_RIGHT_SHIFT          0
+#define P30_D1_RIGHT_WIDTH          4
+#define VGA_AUTO_LEFT_H_RIGHT_REG   P30_D1_REG
+#define VGA_AUTO_LEFT_H_RIGHT_MASK  0x0Fu
+#define VGA_AUTO_LEFT_H_RIGHT_SHIFT 0
+#define VGA_AUTO_LEFT_H_RIGHT_WIDTH 4
+
+/* ---- P30_D2 (P30.D2) VGA_AUTO_LEFT_L: page 30 0x30D2 */
+#define P30_D2_REG                  0x30D2u
+#define P30_D2_NOKEEP_MASK          0xFFu
+#define P30_D2_NOWR_MASK            0xFFu
+#define P30_D2_W1C_MASK             0x00u
+#define P30_D2_FIXED                0x00u
+#define VGA_AUTO_LEFT_L_REG         0x30D2u
+#define VGA_AUTO_LEFT_L_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_LEFT_L_NOWR_MASK   0xFFu
+#define VGA_AUTO_LEFT_L_W1C_MASK    0x00u
+#define VGA_AUTO_LEFT_L_FIXED       0x00u
+/* P30.D2.left (RO bits 7:0): first clock of the picture, bits 7:0 */
+#define P30_D2_LEFT_REG            P30_D2_REG
+#define P30_D2_LEFT_MASK           0xFFu
+#define P30_D2_LEFT_SHIFT          0
+#define P30_D2_LEFT_WIDTH          8
+#define VGA_AUTO_LEFT_L_LEFT_REG   P30_D2_REG
+#define VGA_AUTO_LEFT_L_LEFT_MASK  0xFFu
+#define VGA_AUTO_LEFT_L_LEFT_SHIFT 0
+#define VGA_AUTO_LEFT_L_LEFT_WIDTH 8
+
+/* ---- P30_D3 (P30.D3) VGA_AUTO_RIGHT_L: page 30 0x30D3 */
+#define P30_D3_REG                   0x30D3u
+#define P30_D3_NOKEEP_MASK           0xFFu
+#define P30_D3_NOWR_MASK             0xFFu
+#define P30_D3_W1C_MASK              0x00u
+#define P30_D3_FIXED                 0x00u
+#define VGA_AUTO_RIGHT_L_REG         0x30D3u
+#define VGA_AUTO_RIGHT_L_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_RIGHT_L_NOWR_MASK   0xFFu
+#define VGA_AUTO_RIGHT_L_W1C_MASK    0x00u
+#define VGA_AUTO_RIGHT_L_FIXED       0x00u
+/* P30.D3.right (RO bits 7:0): last clock of the picture, bits 7:0 */
+#define P30_D3_RIGHT_REG             P30_D3_REG
+#define P30_D3_RIGHT_MASK            0xFFu
+#define P30_D3_RIGHT_SHIFT           0
+#define P30_D3_RIGHT_WIDTH           8
+#define VGA_AUTO_RIGHT_L_RIGHT_REG   P30_D3_REG
+#define VGA_AUTO_RIGHT_L_RIGHT_MASK  0xFFu
+#define VGA_AUTO_RIGHT_L_RIGHT_SHIFT 0
+#define VGA_AUTO_RIGHT_L_RIGHT_WIDTH 8
+
+/* ---- P30_D4 (P30.D4) VGA_AUTO_SUM3: page 30 0x30D4 */
+#define P30_D4_REG                0x30D4u
+#define P30_D4_NOKEEP_MASK        0xFFu
+#define P30_D4_NOWR_MASK          0xFFu
+#define P30_D4_W1C_MASK           0x00u
+#define P30_D4_FIXED              0x00u
+#define VGA_AUTO_SUM3_REG         0x30D4u
+#define VGA_AUTO_SUM3_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_SUM3_NOWR_MASK   0xFFu
+#define VGA_AUTO_SUM3_W1C_MASK    0x00u
+#define VGA_AUTO_SUM3_FIXED       0x00u
+/* P30.D4.sum (RO bits 7:0): sum of the frame, bits 31:24, or the red result */
+#define P30_D4_SUM_REG          P30_D4_REG
+#define P30_D4_SUM_MASK         0xFFu
+#define P30_D4_SUM_SHIFT        0
+#define P30_D4_SUM_WIDTH        8
+#define VGA_AUTO_SUM3_SUM_REG   P30_D4_REG
+#define VGA_AUTO_SUM3_SUM_MASK  0xFFu
+#define VGA_AUTO_SUM3_SUM_SHIFT 0
+#define VGA_AUTO_SUM3_SUM_WIDTH 8
+
+/* ---- P30_D5 (P30.D5) VGA_AUTO_SUM2: page 30 0x30D5 */
+#define P30_D5_REG                0x30D5u
+#define P30_D5_NOKEEP_MASK        0xFFu
+#define P30_D5_NOWR_MASK          0xFFu
+#define P30_D5_W1C_MASK           0x00u
+#define P30_D5_FIXED              0x00u
+#define VGA_AUTO_SUM2_REG         0x30D5u
+#define VGA_AUTO_SUM2_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_SUM2_NOWR_MASK   0xFFu
+#define VGA_AUTO_SUM2_W1C_MASK    0x00u
+#define VGA_AUTO_SUM2_FIXED       0x00u
+/* P30.D5.sum (RO bits 7:0): sum of the frame, bits 23:16, or the green result */
+#define P30_D5_SUM_REG          P30_D5_REG
+#define P30_D5_SUM_MASK         0xFFu
+#define P30_D5_SUM_SHIFT        0
+#define P30_D5_SUM_WIDTH        8
+#define VGA_AUTO_SUM2_SUM_REG   P30_D5_REG
+#define VGA_AUTO_SUM2_SUM_MASK  0xFFu
+#define VGA_AUTO_SUM2_SUM_SHIFT 0
+#define VGA_AUTO_SUM2_SUM_WIDTH 8
+
+/* ---- P30_D6 (P30.D6) VGA_AUTO_SUM1: page 30 0x30D6 */
+#define P30_D6_REG                0x30D6u
+#define P30_D6_NOKEEP_MASK        0xFFu
+#define P30_D6_NOWR_MASK          0xFFu
+#define P30_D6_W1C_MASK           0x00u
+#define P30_D6_FIXED              0x00u
+#define VGA_AUTO_SUM1_REG         0x30D6u
+#define VGA_AUTO_SUM1_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_SUM1_NOWR_MASK   0xFFu
+#define VGA_AUTO_SUM1_W1C_MASK    0x00u
+#define VGA_AUTO_SUM1_FIXED       0x00u
+/* P30.D6.sum (RO bits 7:0): sum of the frame, bits 15:8, or the blue result */
+#define P30_D6_SUM_REG          P30_D6_REG
+#define P30_D6_SUM_MASK         0xFFu
+#define P30_D6_SUM_SHIFT        0
+#define P30_D6_SUM_WIDTH        8
+#define VGA_AUTO_SUM1_SUM_REG   P30_D6_REG
+#define VGA_AUTO_SUM1_SUM_MASK  0xFFu
+#define VGA_AUTO_SUM1_SUM_SHIFT 0
+#define VGA_AUTO_SUM1_SUM_WIDTH 8
+
+/* ---- P30_D7 (P30.D7) VGA_AUTO_SUM0: page 30 0x30D7 */
+#define P30_D7_REG                0x30D7u
+#define P30_D7_NOKEEP_MASK        0xFFu
+#define P30_D7_NOWR_MASK          0xFFu
+#define P30_D7_W1C_MASK           0x00u
+#define P30_D7_FIXED              0x00u
+#define VGA_AUTO_SUM0_REG         0x30D7u
+#define VGA_AUTO_SUM0_NOKEEP_MASK 0xFFu
+#define VGA_AUTO_SUM0_NOWR_MASK   0xFFu
+#define VGA_AUTO_SUM0_W1C_MASK    0x00u
+#define VGA_AUTO_SUM0_FIXED       0x00u
+/* P30.D7.sum (RO bits 7:0): sum of the frame, bits 7:0 */
+#define P30_D7_SUM_REG          P30_D7_REG
+#define P30_D7_SUM_MASK         0xFFu
+#define P30_D7_SUM_SHIFT        0
+#define P30_D7_SUM_WIDTH        8
+#define VGA_AUTO_SUM0_SUM_REG   P30_D7_REG
+#define VGA_AUTO_SUM0_SUM_MASK  0xFFu
+#define VGA_AUTO_SUM0_SUM_SHIFT 0
+#define VGA_AUTO_SUM0_SUM_WIDTH 8
+
+/* ---- P30_DD (P30.DD) VGA_PATTERN_MODE: page 30 0x30DD */
+#define P30_DD_REG                   0x30DDu
+#define P30_DD_NOKEEP_MASK           0x00u
+#define P30_DD_NOWR_MASK             0x00u
+#define P30_DD_W1C_MASK              0x00u
+#define P30_DD_FIXED                 0x00u
+#define VGA_PATTERN_MODE_REG         0x30DDu
+#define VGA_PATTERN_MODE_NOKEEP_MASK 0x00u
+#define VGA_PATTERN_MODE_NOWR_MASK   0x00u
+#define VGA_PATTERN_MODE_W1C_MASK    0x00u
+#define VGA_PATTERN_MODE_FIXED       0x00u
+/* P30.DD.random (RW bit 6): form of the pattern */
+#define P30_DD_RANDOM_REG             P30_DD_REG
+#define P30_DD_RANDOM_MASK            0x40u
+#define P30_DD_RANDOM_SHIFT           6
+#define P30_DD_RANDOM_WIDTH           1
+#define P30_DD_RANDOM_WR_OK           1
+#define P30_DD_RANDOM_KEEP            0xBFu
+#define P30_DD_RANDOM_FIXED           0x00u
+#define VGA_PATTERN_MODE_RANDOM_REG   P30_DD_REG
+#define VGA_PATTERN_MODE_RANDOM_MASK  0x40u
+#define VGA_PATTERN_MODE_RANDOM_SHIFT 6
+#define VGA_PATTERN_MODE_RANDOM_WIDTH 1
+#define VGA_PATTERN_MODE_RANDOM_WR_OK 1
+#define VGA_PATTERN_MODE_RANDOM_KEEP  0xBFu
+#define VGA_PATTERN_MODE_RANDOM_FIXED 0x00u
+
+/* ---- P30_DF (P30.DF) VGA_PATTERN_RED_L: page 30 0x30DF */
+#define P30_DF_REG                    0x30DFu
+#define P30_DF_NOKEEP_MASK            0x00u
+#define P30_DF_NOWR_MASK              0x00u
+#define P30_DF_W1C_MASK               0x00u
+#define P30_DF_FIXED                  0x00u
+#define VGA_PATTERN_RED_L_REG         0x30DFu
+#define VGA_PATTERN_RED_L_NOKEEP_MASK 0x00u
+#define VGA_PATTERN_RED_L_NOWR_MASK   0x00u
+#define VGA_PATTERN_RED_L_W1C_MASK    0x00u
+#define VGA_PATTERN_RED_L_FIXED       0x00u
+/* P30.DF.value (RW bits 7:0): start value of red, bits 7:0 */
+#define P30_DF_VALUE_REG              P30_DF_REG
+#define P30_DF_VALUE_MASK             0xFFu
+#define P30_DF_VALUE_SHIFT            0
+#define P30_DF_VALUE_WIDTH            8
+#define P30_DF_VALUE_WR_OK            1
+#define P30_DF_VALUE_KEEP             0x00u
+#define P30_DF_VALUE_FIXED            0x00u
+#define VGA_PATTERN_RED_L_VALUE_REG   P30_DF_REG
+#define VGA_PATTERN_RED_L_VALUE_MASK  0xFFu
+#define VGA_PATTERN_RED_L_VALUE_SHIFT 0
+#define VGA_PATTERN_RED_L_VALUE_WIDTH 8
+#define VGA_PATTERN_RED_L_VALUE_WR_OK 1
+#define VGA_PATTERN_RED_L_VALUE_KEEP  0x00u
+#define VGA_PATTERN_RED_L_VALUE_FIXED 0x00u
+
+/* ---- P30_E0 (P30.E0) VGA_PATTERN_GREEN_L: page 30 0x30E0 */
+#define P30_E0_REG                      0x30E0u
+#define P30_E0_NOKEEP_MASK              0x00u
+#define P30_E0_NOWR_MASK                0x00u
+#define P30_E0_W1C_MASK                 0x00u
+#define P30_E0_FIXED                    0x00u
+#define VGA_PATTERN_GREEN_L_REG         0x30E0u
+#define VGA_PATTERN_GREEN_L_NOKEEP_MASK 0x00u
+#define VGA_PATTERN_GREEN_L_NOWR_MASK   0x00u
+#define VGA_PATTERN_GREEN_L_W1C_MASK    0x00u
+#define VGA_PATTERN_GREEN_L_FIXED       0x00u
+/* P30.E0.value (RW bits 7:0): start value of green, bits 7:0 */
+#define P30_E0_VALUE_REG                P30_E0_REG
+#define P30_E0_VALUE_MASK               0xFFu
+#define P30_E0_VALUE_SHIFT              0
+#define P30_E0_VALUE_WIDTH              8
+#define P30_E0_VALUE_WR_OK              1
+#define P30_E0_VALUE_KEEP               0x00u
+#define P30_E0_VALUE_FIXED              0x00u
+#define VGA_PATTERN_GREEN_L_VALUE_REG   P30_E0_REG
+#define VGA_PATTERN_GREEN_L_VALUE_MASK  0xFFu
+#define VGA_PATTERN_GREEN_L_VALUE_SHIFT 0
+#define VGA_PATTERN_GREEN_L_VALUE_WIDTH 8
+#define VGA_PATTERN_GREEN_L_VALUE_WR_OK 1
+#define VGA_PATTERN_GREEN_L_VALUE_KEEP  0x00u
+#define VGA_PATTERN_GREEN_L_VALUE_FIXED 0x00u
+
+/* ---- P30_E1 (P30.E1) VGA_PATTERN_BLUE_L: page 30 0x30E1 */
+#define P30_E1_REG                     0x30E1u
+#define P30_E1_NOKEEP_MASK             0x00u
+#define P30_E1_NOWR_MASK               0x00u
+#define P30_E1_W1C_MASK                0x00u
+#define P30_E1_FIXED                   0x00u
+#define VGA_PATTERN_BLUE_L_REG         0x30E1u
+#define VGA_PATTERN_BLUE_L_NOKEEP_MASK 0x00u
+#define VGA_PATTERN_BLUE_L_NOWR_MASK   0x00u
+#define VGA_PATTERN_BLUE_L_W1C_MASK    0x00u
+#define VGA_PATTERN_BLUE_L_FIXED       0x00u
+/* P30.E1.value (RW bits 7:0): start value of blue, bits 7:0 */
+#define P30_E1_VALUE_REG               P30_E1_REG
+#define P30_E1_VALUE_MASK              0xFFu
+#define P30_E1_VALUE_SHIFT             0
+#define P30_E1_VALUE_WIDTH             8
+#define P30_E1_VALUE_WR_OK             1
+#define P30_E1_VALUE_KEEP              0x00u
+#define P30_E1_VALUE_FIXED             0x00u
+#define VGA_PATTERN_BLUE_L_VALUE_REG   P30_E1_REG
+#define VGA_PATTERN_BLUE_L_VALUE_MASK  0xFFu
+#define VGA_PATTERN_BLUE_L_VALUE_SHIFT 0
+#define VGA_PATTERN_BLUE_L_VALUE_WIDTH 8
+#define VGA_PATTERN_BLUE_L_VALUE_WR_OK 1
+#define VGA_PATTERN_BLUE_L_VALUE_KEEP  0x00u
+#define VGA_PATTERN_BLUE_L_VALUE_FIXED 0x00u
+
+/* ---- P30_E2 (P30.E2) VGA_PATTERN_HIGH: page 30 0x30E2 */
+#define P30_E2_REG                   0x30E2u
+#define P30_E2_NOKEEP_MASK           0x00u
+#define P30_E2_NOWR_MASK             0x00u
+#define P30_E2_W1C_MASK              0x00u
+#define P30_E2_FIXED                 0x00u
+#define VGA_PATTERN_HIGH_REG         0x30E2u
+#define VGA_PATTERN_HIGH_NOKEEP_MASK 0x00u
+#define VGA_PATTERN_HIGH_NOWR_MASK   0x00u
+#define VGA_PATTERN_HIGH_W1C_MASK    0x00u
+#define VGA_PATTERN_HIGH_FIXED       0x00u
+/* P30.E2.grey (RW bit 6): one value for all colours */
+#define P30_E2_GREY_REG             P30_E2_REG
+#define P30_E2_GREY_MASK            0x40u
+#define P30_E2_GREY_SHIFT           6
+#define P30_E2_GREY_WIDTH           1
+#define P30_E2_GREY_WR_OK           1
+#define P30_E2_GREY_KEEP            0xBFu
+#define P30_E2_GREY_FIXED           0x00u
+#define VGA_PATTERN_HIGH_GREY_REG   P30_E2_REG
+#define VGA_PATTERN_HIGH_GREY_MASK  0x40u
+#define VGA_PATTERN_HIGH_GREY_SHIFT 6
+#define VGA_PATTERN_HIGH_GREY_WIDTH 1
+#define VGA_PATTERN_HIGH_GREY_WR_OK 1
+#define VGA_PATTERN_HIGH_GREY_KEEP  0xBFu
+#define VGA_PATTERN_HIGH_GREY_FIXED 0x00u
+/* P30.E2.red (RW bits 5:4): start value of red, bits 9:8 */
+#define P30_E2_RED_REG             P30_E2_REG
+#define P30_E2_RED_MASK            0x30u
+#define P30_E2_RED_SHIFT           4
+#define P30_E2_RED_WIDTH           2
+#define P30_E2_RED_WR_OK           1
+#define P30_E2_RED_KEEP            0xCFu
+#define P30_E2_RED_FIXED           0x00u
+#define VGA_PATTERN_HIGH_RED_REG   P30_E2_REG
+#define VGA_PATTERN_HIGH_RED_MASK  0x30u
+#define VGA_PATTERN_HIGH_RED_SHIFT 4
+#define VGA_PATTERN_HIGH_RED_WIDTH 2
+#define VGA_PATTERN_HIGH_RED_WR_OK 1
+#define VGA_PATTERN_HIGH_RED_KEEP  0xCFu
+#define VGA_PATTERN_HIGH_RED_FIXED 0x00u
+/* P30.E2.green (RW bits 3:2): start value of green, bits 9:8 */
+#define P30_E2_GREEN_REG             P30_E2_REG
+#define P30_E2_GREEN_MASK            0x0Cu
+#define P30_E2_GREEN_SHIFT           2
+#define P30_E2_GREEN_WIDTH           2
+#define P30_E2_GREEN_WR_OK           1
+#define P30_E2_GREEN_KEEP            0xF3u
+#define P30_E2_GREEN_FIXED           0x00u
+#define VGA_PATTERN_HIGH_GREEN_REG   P30_E2_REG
+#define VGA_PATTERN_HIGH_GREEN_MASK  0x0Cu
+#define VGA_PATTERN_HIGH_GREEN_SHIFT 2
+#define VGA_PATTERN_HIGH_GREEN_WIDTH 2
+#define VGA_PATTERN_HIGH_GREEN_WR_OK 1
+#define VGA_PATTERN_HIGH_GREEN_KEEP  0xF3u
+#define VGA_PATTERN_HIGH_GREEN_FIXED 0x00u
+/* P30.E2.blue (RW bits 1:0): start value of blue, bits 9:8 */
+#define P30_E2_BLUE_REG             P30_E2_REG
+#define P30_E2_BLUE_MASK            0x03u
+#define P30_E2_BLUE_SHIFT           0
+#define P30_E2_BLUE_WIDTH           2
+#define P30_E2_BLUE_WR_OK           1
+#define P30_E2_BLUE_KEEP            0xFCu
+#define P30_E2_BLUE_FIXED           0x00u
+#define VGA_PATTERN_HIGH_BLUE_REG   P30_E2_REG
+#define VGA_PATTERN_HIGH_BLUE_MASK  0x03u
+#define VGA_PATTERN_HIGH_BLUE_SHIFT 0
+#define VGA_PATTERN_HIGH_BLUE_WIDTH 2
+#define VGA_PATTERN_HIGH_BLUE_WR_OK 1
+#define VGA_PATTERN_HIGH_BLUE_KEEP  0xFCu
+#define VGA_PATTERN_HIGH_BLUE_FIXED 0x00u
+
+/* ---- P30_E3 (P30.E3) VGA_PATTERN_LEN: page 30 0x30E3 */
+#define P30_E3_REG                  0x30E3u
+#define P30_E3_NOKEEP_MASK          0x00u
+#define P30_E3_NOWR_MASK            0x00u
+#define P30_E3_W1C_MASK             0x00u
+#define P30_E3_FIXED                0x00u
+#define VGA_PATTERN_LEN_REG         0x30E3u
+#define VGA_PATTERN_LEN_NOKEEP_MASK 0x00u
+#define VGA_PATTERN_LEN_NOWR_MASK   0x00u
+#define VGA_PATTERN_LEN_W1C_MASK    0x00u
+#define VGA_PATTERN_LEN_FIXED       0x00u
+/* P30.E3.frames (RW bits 7:0): frames after which the pattern starts again */
+#define P30_E3_FRAMES_REG            P30_E3_REG
+#define P30_E3_FRAMES_MASK           0xFFu
+#define P30_E3_FRAMES_SHIFT          0
+#define P30_E3_FRAMES_WIDTH          8
+#define P30_E3_FRAMES_WR_OK          1
+#define P30_E3_FRAMES_KEEP           0x00u
+#define P30_E3_FRAMES_FIXED          0x00u
+#define VGA_PATTERN_LEN_FRAMES_REG   P30_E3_REG
+#define VGA_PATTERN_LEN_FRAMES_MASK  0xFFu
+#define VGA_PATTERN_LEN_FRAMES_SHIFT 0
+#define VGA_PATTERN_LEN_FRAMES_WIDTH 8
+#define VGA_PATTERN_LEN_FRAMES_WR_OK 1
+#define VGA_PATTERN_LEN_FRAMES_KEEP  0x00u
+#define VGA_PATTERN_LEN_FRAMES_FIXED 0x00u
+
+/* ---- P30_E4 (P30.E4) VGA_CAP_FLAGS: page 30 0x30E4 */
+#define P30_E4_REG                0x30E4u
+#define P30_E4_NOKEEP_MASK        0xF0u
+#define P30_E4_NOWR_MASK          0x00u
+#define P30_E4_W1C_MASK           0xF0u
+#define P30_E4_FIXED              0x00u
+#define P30_E4_ACKRB_OK           1
+#define VGA_CAP_FLAGS_REG         0x30E4u
+#define VGA_CAP_FLAGS_NOKEEP_MASK 0xF0u
+#define VGA_CAP_FLAGS_NOWR_MASK   0x00u
+#define VGA_CAP_FLAGS_W1C_MASK    0xF0u
+#define VGA_CAP_FLAGS_FIXED       0x00u
+#define VGA_CAP_FLAGS_ACKRB_OK    1
+/* P30.E4.sync (W1C bit 7): a sync edge came to the converter input */
+#define P30_E4_SYNC_REG           P30_E4_REG
+#define P30_E4_SYNC_MASK          0x80u
+#define P30_E4_SYNC_SHIFT         7
+#define P30_E4_SYNC_WIDTH         1
+#define P30_E4_SYNC_W1C_OK        1
+#define P30_E4_SYNC_KEEP          0x0Fu
+#define P30_E4_SYNC_FIXED         0x00u
+#define P30_E4_SYNC_CLEAR         0x80u
+#define VGA_CAP_FLAGS_SYNC_REG    P30_E4_REG
+#define VGA_CAP_FLAGS_SYNC_MASK   0x80u
+#define VGA_CAP_FLAGS_SYNC_SHIFT  7
+#define VGA_CAP_FLAGS_SYNC_WIDTH  1
+#define VGA_CAP_FLAGS_SYNC_W1C_OK 1
+#define VGA_CAP_FLAGS_SYNC_KEEP   0x0Fu
+#define VGA_CAP_FLAGS_SYNC_FIXED  0x00u
+#define VGA_CAP_FLAGS_SYNC_CLEAR  0x80u
+/* P30.E4.de_end (W1C bit 6): end of the picture */
+#define P30_E4_DE_END_REG           P30_E4_REG
+#define P30_E4_DE_END_MASK          0x40u
+#define P30_E4_DE_END_SHIFT         6
+#define P30_E4_DE_END_WIDTH         1
+#define P30_E4_DE_END_W1C_OK        1
+#define P30_E4_DE_END_KEEP          0x0Fu
+#define P30_E4_DE_END_FIXED         0x00u
+#define P30_E4_DE_END_CLEAR         0x40u
+#define VGA_CAP_FLAGS_DE_END_REG    P30_E4_REG
+#define VGA_CAP_FLAGS_DE_END_MASK   0x40u
+#define VGA_CAP_FLAGS_DE_END_SHIFT  6
+#define VGA_CAP_FLAGS_DE_END_WIDTH  1
+#define VGA_CAP_FLAGS_DE_END_W1C_OK 1
+#define VGA_CAP_FLAGS_DE_END_KEEP   0x0Fu
+#define VGA_CAP_FLAGS_DE_END_FIXED  0x00u
+#define VGA_CAP_FLAGS_DE_END_CLEAR  0x40u
+/* P30.E4.de_start (W1C bit 5): start of the picture */
+#define P30_E4_DE_START_REG           P30_E4_REG
+#define P30_E4_DE_START_MASK          0x20u
+#define P30_E4_DE_START_SHIFT         5
+#define P30_E4_DE_START_WIDTH         1
+#define P30_E4_DE_START_W1C_OK        1
+#define P30_E4_DE_START_KEEP          0x0Fu
+#define P30_E4_DE_START_FIXED         0x00u
+#define P30_E4_DE_START_CLEAR         0x20u
+#define VGA_CAP_FLAGS_DE_START_REG    P30_E4_REG
+#define VGA_CAP_FLAGS_DE_START_MASK   0x20u
+#define VGA_CAP_FLAGS_DE_START_SHIFT  5
+#define VGA_CAP_FLAGS_DE_START_WIDTH  1
+#define VGA_CAP_FLAGS_DE_START_W1C_OK 1
+#define VGA_CAP_FLAGS_DE_START_KEEP   0x0Fu
+#define VGA_CAP_FLAGS_DE_START_FIXED  0x00u
+#define VGA_CAP_FLAGS_DE_START_CLEAR  0x20u
+/* P30.E4.vs (W1C bit 4): start of V sync */
+#define P30_E4_VS_REG           P30_E4_REG
+#define P30_E4_VS_MASK          0x10u
+#define P30_E4_VS_SHIFT         4
+#define P30_E4_VS_WIDTH         1
+#define P30_E4_VS_W1C_OK        1
+#define P30_E4_VS_KEEP          0x0Fu
+#define P30_E4_VS_FIXED         0x00u
+#define P30_E4_VS_CLEAR         0x10u
+#define VGA_CAP_FLAGS_VS_REG    P30_E4_REG
+#define VGA_CAP_FLAGS_VS_MASK   0x10u
+#define VGA_CAP_FLAGS_VS_SHIFT  4
+#define VGA_CAP_FLAGS_VS_WIDTH  1
+#define VGA_CAP_FLAGS_VS_W1C_OK 1
+#define VGA_CAP_FLAGS_VS_KEEP   0x0Fu
+#define VGA_CAP_FLAGS_VS_FIXED  0x00u
+#define VGA_CAP_FLAGS_VS_CLEAR  0x10u
+/* P30.E4.irq (RW bit 1): a sync edge raises the interrupt */
+#define P30_E4_IRQ_REG          P30_E4_REG
+#define P30_E4_IRQ_MASK         0x02u
+#define P30_E4_IRQ_SHIFT        1
+#define P30_E4_IRQ_WIDTH        1
+#define P30_E4_IRQ_WR_OK        1
+#define P30_E4_IRQ_KEEP         0x0Du
+#define P30_E4_IRQ_FIXED        0x00u
+#define VGA_CAP_FLAGS_IRQ_REG   P30_E4_REG
+#define VGA_CAP_FLAGS_IRQ_MASK  0x02u
+#define VGA_CAP_FLAGS_IRQ_SHIFT 1
+#define VGA_CAP_FLAGS_IRQ_WIDTH 1
+#define VGA_CAP_FLAGS_IRQ_WR_OK 1
+#define VGA_CAP_FLAGS_IRQ_KEEP  0x0Du
+#define VGA_CAP_FLAGS_IRQ_FIXED 0x00u
 
 /* ---- P31_00 (P31.00) SCALER_FMTCONV_IN_SEL: page 31 0x3100 */
 #define P31_00_REG                        0x3100u

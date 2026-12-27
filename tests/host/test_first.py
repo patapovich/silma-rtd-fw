@@ -41,8 +41,8 @@ GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_first.py')
 BANK = 0x10000
 SECTOR = 0x1000
 ARENA = 448   # WORK_ARENA_BYTES of lib/work_arena.h
-# panel supply, backlight enable, flash /WP, group A supply, hot plug: spec/board/rtd2556t_97_pins.tsv
-T_PINS = {0xFE12, 0xFE14, 0xFE19, 0xFE20, 0xFE23}
+# panel supply, backlight enable, flash /WP, group A supply, hot plug, two LEDs: spec/board/rtd2556t_97_pins.tsv
+T_PINS = {0xFE12, 0xFE14, 0xFE19, 0xFE20, 0xFE23, 0xFE24, 0xFE25}
 T_GATES = ('neverwrite', 'imgcheck', 'image', 'access', 'speccov', 'maskwin', 'memory', 'hdcpguard', 'dbgallow', 'sp_gate', 'xbank')
 BOARDS = (('pcb800869', 'rl6492', 0x7000), ('rtd2556t_97', 'rl6432', 0x0000))
 fails = 0
@@ -679,15 +679,19 @@ def learn(tmp, sdcc_bin):
     rc, log = gate(out, 'rl6492', tables[0])
     check(rc == 1 and all(x in log for x in ('_pin_put', 'port 0xB0 written', '0x9DA4', 'step table seq_aux_phy')),
           'learn: the gate stops without its table')
-    # the pins the image names itself: those of the eDP port and the regulator of power group A, none of the board
-    own = {0x1000 + n for n in list(range(0x20, 0x2A)) + [0x36, 0x37, 0x38]}
+    # the pins the image names itself: those of the eDP port, the regulator of power group A and the lines of the key converter
+    # (as its inputs only), none of the board
+    own = {0x1000 + n for n in list(range(0x20, 0x2A)) + [0x36, 0x37, 0x38, 0x3A, 0x3B, 0x3C, 0x3D]}
     named = {int(a, 16) for ln in rows.split('\n') for a in re.findall(r'P10:(0x10[0-9A-F]{2})', ln)}
     check(named <= own and 'MCU:0xFE07' in rows and rows.count('MCU:0xFE') == 1, 'learn: its table names the pins of the chip only')
     m = 'loader_learn_panel'
     for what, code, expect in (('a pin of a board', movx(0x1031, 0x01), '0x1031-0x1031 is in no row'),
                                ('the latch of a pin', movx(0xFE21, 0x01), '0xFE21-0xFE21 is in no row'),
                                ('a lane pin as an output', movx(0x1020, 0x01), 'not a value of the row'),
-                               ('a native write to the panel', movx(0x9DA4, 0x80), 'not a value of the row'),
+                               ('a button line as an output', movx(0x103B, 0x01), 'not a value of the row'),
+                               ('a panel address no request has', movx(0x9DA6, 0x60), 'not a value of the row'),
+                               ('a panel address block no request has', movx(0x9DA5, 0x03), 'not a value of the row'),
+                               ('a panel command no request has', movx(0x9DA4, 0x00), 'not a value of the row'),
                                ('a pin by its number elsewhere', '\tmov\tdpl,r2\n\tmov\tdph,#0x10\n\tmovx\t@dptr,a\n', '0x1000-0x10FF is in no row'),
                                ('a port register', '\torl\t0x90,a\n', 'port 0x90 written')):
         d = os.path.join(tmp, 'learn-fault')
@@ -703,6 +707,19 @@ def learn(tmp, sdcc_bin):
     asm = open(os.path.join(out, 'obj', 'loader_first_main.asm')).read().split('_silma_main:')[1]
     calls = re.findall(r'\blcall\s+(\w+)', asm)
     check(calls.index('_learn_restore') < calls.index('_status_init'), 'learn: the pins of a table before anything else')
+    # the native write to the panel: one function of the whole image has it, and its addresses are constants
+    wr = []
+    for f in sorted(n for n in os.listdir(os.path.join(out, 'obj')) if n.endswith('.asm')):
+        fn, last = '', ['', '']
+        for ln in (x.split(';')[0].strip().lower() for x in open(os.path.join(out, 'obj', f))):
+            fn = ln[:-1] if re.match(r'_\w+:$', ln) else fn
+            if ln.startswith('movx\t@dptr,a') and '0x9da4' in last[0] and last[1].endswith('#0x80'):
+                wr.append((f, fn))
+            if ln.startswith('mov\tdptr,'):
+                last[0] = ln
+            elif ln.startswith('mov\ta,'):
+                last[1] = ln
+    check(wr == [('loader_learn_link.asm', '_first_link_request')], 'learn: native writes only in first_link_request(): %r' % wr)
     put = open(os.path.join(ROOT, 'loader', 'learn_pins.c')).read()
     check(put.count('reg_wr(') == 2 and put.count('static void pin_put') == 1, 'learn: two register writes, both in pin_put()')
     rc, log = build(sdcc_bin, 'rtd2556t_97', os.path.join(tmp, 'no'), 'LEARN=1')

@@ -55,13 +55,32 @@ static uint8_t serve(uint8_t n)
 	case LO_ON:
 		return n != 2u ? LE_ARG : learn_on(a);
 	case LO_OFF:
-		return n != 2u ? LE_ARG : learn_off(a);
+		if (n != 2u)
+			return LE_ARG;
+		if (learn_blk[LB_LINK] == LK_ON && a == learn_blk[LB_LINKPIN])
+			return LE_STATE; /* LO_DARK takes the link down first */
+		return learn_off(a);
 	case LO_FREE:
 		return n != 1u ? LE_ARG : learn_free();
 	case LO_ALIVE:
 		return n != 1u ? LE_ARG : LE_OK;
 	case LO_ASK:
 		return n != 2u ? LE_ARG : learn_ask(a);
+	case LO_DATA:
+		return n < 3u ? LE_ARG : learn_data(a, (uint8_t)(n - 2u));
+	case LO_SETUP:
+		return n != 4u ? LE_ARG : learn_setup(a, U16(learn_rq[2], learn_rq[3]));
+	case LO_LINK:
+		return n != 2u ? LE_ARG : learn_link(a);
+	case LO_COLOUR:
+		return n != 4u ? LE_ARG : learn_colour(a, learn_rq[2], learn_rq[3]);
+	case LO_DARK:
+		if (n != 1u)
+			return LE_ARG;
+		learn_all_off();
+		return LE_OK;
+	case LO_KEYS:
+		return n != 2u ? LE_ARG : learn_keys(a);
 	default:
 		return LE_ARG;
 	}
@@ -83,7 +102,8 @@ void learn_pass(uint16_t now)
 		learn_blk[LB_SEQ]++; /* last: the host waits for it */
 		return;
 	}
-	if (learn_blk[LB_ON] != 0u && (uint16_t)(now - heard) >= LN_HEARD_MS) {
+	if ((learn_blk[LB_ON] != 0u || learn_blk[LB_LINK] == LK_ON) &&
+	    (uint16_t)(now - heard) >= LN_HEARD_MS) {
 		learn_all_off();
 		learn_blk[LB_LOST]++;
 	}

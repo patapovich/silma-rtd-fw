@@ -503,20 +503,23 @@ void hdmirx_mac_porch_ycc(void)
 
 /**
  * hdmirx_mac_de_only() - generate the H / V sync towards the capture from DE
+ * @on: 1 = made from DE, 0 = the source's own syncs (design:vrr)
  *
  * See spec/seq/rx_mac_verify.tsv (key P02.A7.de_only,
  *): set once the input is accepted, before the measurement of the input.
  * With the bit clear the auto function reads the active start H 30 / V 1 and the capture took the
  * picture 39 px / 6 lines late; with it set it reads H 70 / V 7, the origin the capture window is
  * derived in (ip/measure/measure.c). The other bits of the register keep their value: the MAC init
- * and the input restart never clear it.
+ * and the input restart never clear it. The V sync made from DE stands right behind the last line
+ * of the picture, so the lines from it to the next picture are the whole blank: with a V total
+ * that varies the capture has to count from the source's own sync.
  *
  * Context: main.
  */
-void hdmirx_mac_de_only(void)
+void hdmirx_mac_de_only(uint8_t on)
 {
 	reg_upd(HDMIRX_INPUT_CTRL_REG, HDMIRX_INPUT_CTRL_DE_ONLY_MASK,
-		HDMIRX_INPUT_CTRL_DE_ONLY_MASK);
+		reg_fval_rt(HDMIRX_INPUT_CTRL_DE_ONLY, on));
 }
 
 /* character-error detect and the valid flags of the three lanes on */
@@ -663,8 +666,8 @@ bool hdmirx_mac_clock_present(void)
  * The reference build timing measure step (key P02.AF.hs_inv / P02.AF.vs_inv) writes
  * both bits 0; the bit layout is belief (regs.tsv note: disputed). The service calls it before
  * measure_start() with RX_SYNC_INVERT_H / _V (0 / 0, as reference build for every sign pair,
- *); it is the only writer of the two bits, as reference build writes them only there.
- * Context: main.
+ *), or with the bits that turn the source's own low-going syncs (design:vrr); it
+ * is the only writer of the two bits, as reference build writes them only there. Context: main.
  */
 void hdmirx_mac_sync_invert(bool h, bool v)
 {

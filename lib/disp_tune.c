@@ -9,6 +9,7 @@
 #include "lib/disp_tune.h"
 #include "chip/chip.h"
 #include "lib/long_div.h"
+#include "lib/work_arena.h"
 
 /* fraction bits of a ratio near one (one step = 0.06 ppm) */
 #define TUNE_FRAC_BITS 24u
@@ -63,9 +64,10 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
  * library call or a long test in internal RAM spill slots, and internal RAM is full
  * (design:memory-map); a member of this XDATA struct costs no internal RAM byte. No local lives
  * across a 32-bit call and no truth value is kept across one, so this module has no internal RAM
- * area at all (checked in its .rel: DSEG, OSEG, BSEG 0).
+ * area at all (checked in its .rel: DSEG, OSEG, BSEG 0). Every member is written before it is read
+ * in one disp_tune_steps() (lib/work_arena.h WORK_OWN).
  */
-static struct {
+WORK_OWN struct tune_work {
 	const struct disp_tune_in XDATA *in; /* the caller's counts and geometry */
 	uint8_t i;                           /* frac(): digit round */
 	uint32_t quo;                        /* frac(): quotient so far */
@@ -78,6 +80,8 @@ static struct {
 	int32_t err;                         /* the whole ratio - one */
 	uint32_t mag;                        /* |err|, then the step count */
 } XDATA tn;
+STATIC_ASSERT(WORK_ABS_FITS(struct tune_work, WORK_ABS_TN),
+	      "the work struct fits its place in kernel/work_arena_abs.s");
 
 /* num x TUNE_ONE / den, rounded down; den < 2^(32 - DIGIT_BITS), num / den below 2^8 */
 static uint32_t frac(uint32_t num, uint32_t den)

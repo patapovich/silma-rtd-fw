@@ -313,6 +313,8 @@ check(nw is not None, 'the rules of rtd2556t_97: ' + err)
 if nw:
     for a, key, kind, vals in ((0xFE12, 'PANEL', 'one_of', [0x01]), (0xFE14, 'BL', 'one_of', [0x01]),
                                (0x1024, 'BL.PIN', 'one_of', [0x02]), (0x1033, 'HPD.PIN', 'one_of', [0x02]),
+                               (0x1034, 'LED1.PIN', 'one_of', [0x02]), (0x1035, 'LED2.PIN', 'one_of', [0x02]), (0xFE22, 'PORT.UNUSED', 'refuse', []),
+                               (0xFE26, 'PORT.UNUSED', 'refuse', []), (0x1036, 'PIN.UNUSED', 'refuse', []),
                                (0xFE19, 'R1.WP', 'one_of', []), (0x1029, 'R1.WP.PIN', 'one_of', []), (0xFE20, 'GA.SUPPLY', 'one_of', []),
                                (0xFE21, 'PORT.UNUSED', 'refuse', []), (0x1031, 'PIN.UNUSED', 'refuse', []),
                                (0x100A, 'R1.PIN.DDC1_SCL', 'refuse', []), (0x100C, 'KEY.PIN', 'one_of', [0x03]),
@@ -352,6 +354,13 @@ if nw:
           'the path rules of rtd2556t_97 name its own pins')
     check([0xFE00, 0xFE48] in nw['isr']['ranges'] and ['_int2_crash', 0xFE14, 0x01] in nw['isr']['except'] and
           not any(e[1] == 0xFE23 for e in nw['isr']['except']), 'the handler rule of rtd2556t_97')
+    # the LEDs: two registers, the handler of the slots alone besides the drivers
+    check([e for e in nw['isr']['except'] if e[0] == '_isr_timer2'] == [['_isr_timer2', a, None] for a in (0xFE24, 0xFE25)],
+          'the Timer2 handler of rtd2556t_97 writes the LED pins only')
+    led = {'_gpio_leds', '_isr_timer2', '_led_soft_set'}
+    check(rule_at(0xFE24) == rule_at(0xFE25) and rule_at(0xFE24)['values'] == [] and set(rule_at(0xFE24)['only_in']['0x00']) == led and
+          set(rule_at(0xFE24)['only_in']['0x01']) == led | {'_gpio_safe_init', '_led_soft_erase_begin'} and
+          set(rule_at(0xFE24)['only_in']['*']) == led, 'the writers of the LED pins of rtd2556t_97')
 for what, change, word in (('no row for a pin rule', without('LED1.PIN'), 'LED1.PIN'),
                            ('no row for the new port', without('R1.ISP.DDC3'), 'R1.ISP.DDC3'),
                            ('a value the rule does not take', lambda t: t.replace('0xFF\t0x02\tonly 0x02 (open drain)\tP6.4', '0xFF\t0x01\tonly 0x01\tP6.4'), 'BL.PIN'),

@@ -23,6 +23,7 @@
 #include "lib/xcopy.h"
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_glitch.h"
+#include "svc/svc_vrr.h"
 
 /* the next source starts as SDR */
 #if !SILMA_HDR_IN
@@ -424,6 +425,7 @@ uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_
 	pop->pixel_khz = ref->pixel_khz;
 	counting = result == MEASURE_WATCH_POP &&
 		   video_timing_counting(pop, count, POP_CLK_TOL_SHIFT);
+	svc_vrr_fold(pop); /* design:vrr: V totals the display follows are the held timing */
 	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE);
 	if (result == MEASURE_WATCH_ERROR)
 		gl.trig = HR2_TRIG_MEAS_ERROR;

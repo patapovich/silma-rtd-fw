@@ -8,7 +8,9 @@
  * alone, the interrupts back as they were, a steady level stops the slots before its pin write),
  * the erase hook (the slots held and the pin dark, the period back after it) and the LED pin
  * writer, which leaves LED2 to the driver while the slots run. Built with SILMA_LED1_SOFT too
- * (BACKLIGHT=hw-pwm, spec/led.md "Red LED without PWM0"): the same slots for both LEDs.
+ * (BACKLIGHT=hw-pwm, spec/led.md "Red LED without PWM0"): the same slots for both LEDs. And with
+ * the pins and the gpio.c of the RTD2556T board (TEST_RTD2556T_97), whose start-up has to leave
+ * both LEDs dark and open drain.
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -50,7 +52,11 @@ static void flush(void);
 #define REG8(a) (*fake_reg((uint16_t)(a)))
 uint8_t *fake_reg(uint16_t a);
 #include "hal/led_soft.c"
+#ifdef TEST_RTD2556T_97
+#include "board/rtd2556t_97/gpio.c"
+#else
 #include "board/pcb800869/gpio.c"
+#endif
 
 static void flush(void)
 {
@@ -62,7 +68,7 @@ static void flush(void)
 			log_p[log_n] = slot_p;
 		}
 		log_n++;
-		if (slot_a == SYS_PIN_LED2_REG)
+		if (slot_a == BOARD_PIN_LED2_REG)
 			pin_writes++;
 		chip[slot_a] = slot;
 	}
@@ -80,13 +86,13 @@ uint8_t *fake_reg(uint16_t a)
 	return &slot;
 }
 
-#define A_LED2 SYS_PIN_LED2_REG
-#define A_LED1 SYS_PIN_LED1_REG
+#define A_LED2 BOARD_PIN_LED2_REG
+#define A_LED1 BOARD_PIN_LED1_REG
 
 static void reset(void)
 {
 	memset(chip, 0, sizeof(chip));
-	chip[A_LED2] = SYS_PIN_LED2_PORT57_PIN_REG_HIGH;
+	chip[A_LED2] = BOARD_PIN_LED2_OFF;
 	chip[A_LED1] = 1u;
 	k_led_p = 0u;
 	k_led_n = 0u;
@@ -127,20 +133,20 @@ static void test_level(uint8_t p, const char *name)
 	EXPECT(led_soft_set(LED_SOFT_N1, p) == E_OK, "%s: taken", name);
 	flush();
 	EXPECT(EA == 1u && all_masked() && log_n == 1 && log_a[0] == A_LED2 &&
-		       log_v[0] == SYS_PIN_LED2_PORT57_PIN_REG_LOW,
+		       log_v[0] == BOARD_PIN_LED2_ON,
 	       "%s: one pin write (slot 0 lit) with the interrupts masked, then back", name);
 	EXPECT(k_led_p == p && k_led_n == LED_SOFT_N1 && k_led_s == LED_SOFT_S1,
 	       "%s: period %u, lit 1, next slot 1", name, p);
 	/* the level of slot k is the pin after the tick that begins it; slot 0 = the driver's */
 	pin_writes = 0;
 	was = chip[A_LED2];
-	if (was == SYS_PIN_LED2_PORT57_PIN_REG_LOW)
+	if (was == BOARD_PIN_LED2_ON)
 		lit++;
 	for (k = 1u; k < 100u * p; k++) {
 		tick();
-		if (chip[A_LED2] == SYS_PIN_LED2_PORT57_PIN_REG_LOW) {
+		if (chip[A_LED2] == BOARD_PIN_LED2_ON) {
 			lit++;
-			if (was != SYS_PIN_LED2_PORT57_PIN_REG_LOW)
+			if (was != BOARD_PIN_LED2_ON)
 				edges++;
 		}
 		was = chip[A_LED2];
@@ -186,8 +192,7 @@ static void test_steady(uint8_t on)
 	flush();
 	EXPECT(k_led_p == 0u && EA == 1u && all_masked(), "steady %u: slots stopped, masked", on);
 	/* the pin write comes with the period already 0 (the slots stopped before it) */
-	EXPECT(chip[A_LED2] == (on ? SYS_PIN_LED2_PORT57_PIN_REG_LOW :
-				     SYS_PIN_LED2_PORT57_PIN_REG_HIGH) &&
+	EXPECT(chip[A_LED2] == (on ? BOARD_PIN_LED2_ON : BOARD_PIN_LED2_OFF) &&
 		       (log_n == 0 || (log_a[log_n - 1] == A_LED2 && log_p[log_n - 1] == 0u)),
 	       "steady %u: pin %u after the stop", on, chip[A_LED2]);
 	pin_writes = 0;
@@ -204,8 +209,8 @@ static void test_erase(void)
 	log_n = 0;
 	led_soft_erase_begin();
 	flush();
-	EXPECT(EA == 1u && k_led_p == 0u && chip[A_LED2] == SYS_PIN_LED2_PORT57_PIN_REG_HIGH &&
-		       log_n == 1 && log_p[0] == 0u && all_masked(),
+	EXPECT(EA == 1u && k_led_p == 0u && chip[A_LED2] == BOARD_PIN_LED2_OFF && log_n == 1 &&
+		       log_p[0] == 0u && all_masked(),
 	       "%s", "erase: the slots held, then the pin dark, masked; interrupts back");
 	pin_writes = 0;
 	tick();
@@ -221,7 +226,7 @@ static void test_erase(void)
 	EXPECT(EA == 0u && k_led_p == LED_SOFT_P50, "%s", "erase end: interrupts as they were");
 	/* steady: no pin write, the period stays 0 */
 	reset();
-	chip[A_LED2] = SYS_PIN_LED2_PORT57_PIN_REG_LOW;
+	chip[A_LED2] = BOARD_PIN_LED2_ON;
 	led_soft_erase_begin();
 	flush();
 	EXPECT(log_n == 0 && EA == 1u && k_led_p == 0u, "%s", "erase, steady LED: pin untouched");
@@ -257,8 +262,8 @@ static void test_pins(uint8_t p, uint8_t pins)
 	EXPECT(led_soft_set(LED_SOFT_N1, p) == E_OK, "pins %u period %u: taken", pins, p);
 	flush();
 	for (k = 0u; k < 100u * p; k++) {
-		red += chip[A_LED1] == SYS_PIN_LED1_PORT56_PIN_REG_LOW;
-		green += chip[A_LED2] == SYS_PIN_LED2_PORT57_PIN_REG_LOW;
+		red += chip[A_LED1] == BOARD_PIN_LED1_ON;
+		green += chip[A_LED2] == BOARD_PIN_LED2_ON;
 		tick();
 	}
 	EXPECT(red == ((pins & LED_SOFT_PIN_RED) ? 100u : 0u) &&
@@ -301,9 +306,41 @@ static void test_red(void)
 	}
 }
 
+/* the place of the last write to @a in the log, -1 = none */
+static int written(uint16_t a)
+{
+	int i;
+
+	for (i = log_n - 1; i >= 0; i--)
+		if (log_a[i] == a)
+			return i;
+	return -1;
+}
+
+/* the start-up from the registers of a reset: each LED dark before its pin becomes an output */
+static void test_start(void)
+{
+	reset();
+	chip[A_LED1] = BOARD_PIN_LED1_ON;
+	chip[A_LED2] = BOARD_PIN_LED2_ON;
+	gpio_safe_init();
+	flush();
+	EXPECT(log_n <= LOG_MAX, "start: %d writes, the log is too short", log_n);
+	EXPECT(chip[A_LED1] == BOARD_PIN_LED1_OFF && chip[A_LED2] == BOARD_PIN_LED2_OFF, "%s",
+	       "start: both LEDs dark");
+	EXPECT(chip[BOARD_PIN_LED1_FN_REG] == BOARD_PIN_LED1_FN &&
+		       chip[BOARD_PIN_LED2_FN_REG] == BOARD_PIN_LED2_FN,
+	       "start: pin functions %u %u", chip[BOARD_PIN_LED1_FN_REG],
+	       chip[BOARD_PIN_LED2_FN_REG]);
+	EXPECT(written(A_LED1) >= 0 && written(A_LED1) < written(BOARD_PIN_LED1_FN_REG) &&
+		       written(A_LED2) >= 0 && written(A_LED2) < written(BOARD_PIN_LED2_FN_REG),
+	       "%s", "start: the level before the function");
+}
+
 int main(void)
 {
 	(void)P3_7;
+	test_start();
 	if (LED_SOFT_RED) {
 		test_red();
 		return expect_summary("test_led_soft (red too)");
