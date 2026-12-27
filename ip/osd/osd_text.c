@@ -29,6 +29,8 @@
 #define HALVES      2u /* sub-glyphs beside and below each other, byte pairs of a turn */
 #define TILE_COLS   (OSD_TEXT_TILE_W / PX_PER_BYTE)
 #define PLANE_BYTES (TILE_COLS * OSD_TEXT_TILE_H)
+#define SEE_HERE    1u /* the high bytes, column tx.c */
+#define SEE_LOW     2u /* the low bytes, the column to the right of it */
 #define HALF_ROWS   (OSD_TEXT_TILE_H / HALVES)
 
 STATIC_ASSERT(PX_PER_BYTE == 1u << PX_SHIFT, "the shift of a pixel column to its byte");
@@ -42,82 +44,108 @@ STATIC_ASSERT((PX_PER_BYTE + NIBBLE) * HALVES == OSD_TEXT_TILE_W,
  */
 static struct {
 	uint8_t XDATA *to; /* the plane row the letter starts at, the row being written */
-	uint16_t at;       /* in osd_glyph: the byte column of one plane */
+	uint16_t at;       /* in osd_glyph: the packed byte column of one plane */
 	int16_t x;         /* first column of the letter, from the tile's first one */
-	uint8_t rows;      /* bytes of a column */
-	uint8_t mul;       /* its shift to the right as a factor, 0 = none */
+	uint8_t rows;      /* rows of a column */
+	uint8_t mul;       /* its shift to the right as a factor (256 >> pixels), 1 = none */
 	uint8_t base;      /* baseline row of the text's cell */
-	uint8_t row;       /* first row of the letter in the tile */
 	uint8_t cols;      /* byte columns left */
-	int8_t c;          /* byte column of the tile it goes to, may be left of it */
+	uint8_t left;      /* rows of the byte column left */
+	uint8_t token;     /* the token being put, its bytes at tx.at */
+	uint8_t see;       /* SEE_*: what of the byte column is in the tile, 0 = nothing */
+	int8_t c;          /* byte column of the tile its high bytes go to, may be left of it */
 } XDATA tx;
 
-/* the high bytes of the products of a letter column with tx.mul: its pixels moved right */
+/* the literal bytes of tx.token, the high bytes of their products with tx.mul */
 static void or_high(void)
 {
 	const uint8_t CODE *src = &osd_glyph[tx.at];
 	uint8_t XDATA *d = tx.to;
-	uint8_t n = tx.rows;
-	uint8_t v;
+	uint8_t n = tx.token & OSD_GLYPH_LEN;
+	uint8_t mul = tx.mul;
 
 	do {
-		v = *src;
-		if (v != 0u)
-			*d |= HI8((uint16_t)v * tx.mul);
+		*d |= HI8((uint16_t)*src * mul);
 		src++;
 		d++;
 	} while (--n != 0u);
 }
 
-/* the low bytes: the pixels that go over into the byte column to the right */
+/* the same with the low bytes of the products */
 static void or_low(void)
 {
 	const uint8_t CODE *src = &osd_glyph[tx.at];
 	uint8_t XDATA *d = tx.to;
-	uint8_t n = tx.rows;
+	uint8_t n = tx.token & OSD_GLYPH_LEN;
+	uint8_t mul = tx.mul;
+
+	do {
+		*d |= (uint8_t)(*src * mul);
+		src++;
+		d++;
+	} while (--n != 0u);
+}
+
+/* a run: @v into its rows */
+static void or_run(uint8_t v)
+{
+	uint8_t XDATA *d = tx.to;
+	uint8_t n = tx.token & OSD_GLYPH_LEN;
+
+	do {
+		*d |= v;
+		d++;
+	} while (--n != 0u);
+}
+
+/*
+ * the ink of tx.token into the rows from tx.to: the high bytes of the products
+ * are its pixels moved right, the low ones those that go over into the byte column to the right;
+ * a letter that is not moved is all low bytes, in its own column
+ */
+static void put_ink(void)
+{
 	uint8_t v;
 
-	do {
-		v = *src;
-		if (v != 0u)
-			*d |= (uint8_t)(v * tx.mul);
-		src++;
-		d++;
-	} while (--n != 0u);
+	if (tx.token < OSD_GLYPH_RUN) {
+		if ((tx.see & SEE_HERE) != 0u)
+			or_high();
+		tx.to += OSD_TEXT_TILE_H;
+		if ((tx.see & SEE_LOW) != 0u)
+			or_low();
+	} else {
+		v = osd_glyph[tx.at];
+		if ((tx.see & SEE_HERE) != 0u)
+			or_run(HI8((uint16_t)v * tx.mul));
+		tx.to += OSD_TEXT_TILE_H;
+		if ((tx.see & SEE_LOW) != 0u)
+			or_run((uint8_t)(v * tx.mul));
+	}
+	tx.to -= OSD_TEXT_TILE_H;
 }
 
-/* a byte column moved by no pixel */
-static void or_plain(void)
-{
-	const uint8_t CODE *src = &osd_glyph[tx.at];
-	uint8_t XDATA *d = tx.to;
-	uint8_t n = tx.rows;
-
-	do {
-		*d |= *src;
-		src++;
-		d++;
-	} while (--n != 0u);
-}
-
-/* one plane of the letter's byte column to column tx.c of the tile, tx.to = its row in column 0 */
+/*
+ * one plane of the letter's byte column, its tokens from tx.at, to the buffer rows from tx.to;
+ * tx.at goes on to the next plane or column
+ */
 static void put_col(void)
 {
-	if (tx.c < 0) {
-		if (tx.c == -1 && tx.mul != 0u)
-			or_low();
-		return;
-	}
-	tx.to += (uint8_t)((uint8_t)tx.c * OSD_TEXT_TILE_H);
-	if (tx.mul == 0u) {
-		or_plain();
-		return;
-	}
-	or_high();
-	if (tx.c != (int8_t)(TILE_COLS - 1u)) {
-		tx.to += OSD_TEXT_TILE_H;
-		or_low();
-	}
+	uint8_t n;
+
+	tx.left = tx.rows;
+	do {
+		tx.token = osd_glyph[tx.at];
+		tx.at++;
+		if (tx.token >= OSD_GLYPH_LITERAL && tx.see != 0u)
+			put_ink();
+		n = tx.token & OSD_GLYPH_LEN;
+		tx.to += n;
+		tx.left -= n;
+		if (tx.token >= OSD_GLYPH_RUN)
+			tx.at++;
+		else if (tx.token >= OSD_GLYPH_LITERAL)
+			tx.at += n;
+	} while (tx.left != 0u);
 }
 
 /* the letter at tx.at into the buffer, its first column at pixel tx.x of the tile (or left of it)
@@ -125,19 +153,29 @@ static void put_col(void)
 static void letter(void)
 {
 	tx.cols = osd_glyph[tx.at + OSD_GLYPH_AT_COLS];
-	tx.rows = osd_glyph[tx.at + OSD_GLYPH_AT_ROWS];
-	tx.row = tx.base - osd_glyph[tx.at + OSD_GLYPH_AT_TOP];
-	tx.at += OSD_GLYPH_HEAD;
 	/* at least -(31 x OSD_TEXT_TILE_W + OSD_TEXT_LEAD) / 8 = -94: fits tx.c */
 	tx.c = (int8_t)(tx.x >> PX_SHIFT);
+	if ((int8_t)(tx.c + (int8_t)tx.cols) < 0)
+		return; /* all of it left of the tile */
+	tx.rows = osd_glyph[tx.at + OSD_GLYPH_AT_ROWS];
 	tx.mul = (uint8_t)((uint16_t)(UINT8_MAX + 1u) >> (LO8(tx.x) & (PX_PER_BYTE - 1u)));
+	if (tx.mul == 0u) {
+		tx.mul = 1u;
+		tx.c--; /* not moved: the low bytes alone, for the column to the right of tx.c */
+	}
+	tx.to = osd_rd.tile + (int16_t)tx.c * (int16_t)OSD_TEXT_TILE_H;
+	tx.to += (uint8_t)(tx.base - osd_glyph[tx.at + OSD_GLYPH_AT_TOP]);
+	tx.at += OSD_GLYPH_HEAD;
 	for (; tx.cols != 0u && tx.c < (int8_t)TILE_COLS; tx.cols--) {
-		tx.to = osd_rd.tile + tx.row;
+		tx.see = 0u;
+		if (tx.c >= 0 && tx.mul != 1u)
+			tx.see = SEE_HERE;
+		if (tx.c >= -1 && tx.c != (int8_t)(TILE_COLS - 1u))
+			tx.see |= SEE_LOW;
 		put_col();
-		tx.at += tx.rows;
-		tx.to = osd_rd.tile + tx.row + PLANE_BYTES;
+		tx.to += PLANE_BYTES - tx.rows;
 		put_col();
-		tx.at += tx.rows;
+		tx.to -= PLANE_BYTES - OSD_TEXT_TILE_H + tx.rows;
 		tx.c++;
 	}
 }

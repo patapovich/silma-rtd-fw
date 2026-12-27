@@ -36,6 +36,7 @@ import target  # noqa: E402
 FORMAT_TSV = os.path.join('spec', 'update', 'format.tsv')
 LAYOUT_TSV = os.path.join('spec', 'board', '%s_update.tsv')
 MAP_LAYOUT = 'l1b'      # the board flash map the update layout belongs to (tools/board_spec.flash_map)
+KEY_ROWS = ('keys_start', 'old_keys_start', 'ksv_at', 'ksv_len', 'ksv_ones')     # rows of a board with a key in its flash
 BANK_FILE = re.compile(r'-bank(\d+)\.bin$')
 
 
@@ -66,6 +67,17 @@ def layout(board=target.board(), root=ROOT):
     return dict(_LAYOUTS[key])
 
 
+def layout_of(board_id, root=ROOT):
+    """the update layout of the board that calls itself @board_id (the identity of a board or of a package)"""
+    tail = os.path.basename(LAYOUT_TSV) % ''
+    for name in sorted(os.listdir(os.path.join(root, os.path.dirname(LAYOUT_TSV)))):
+        if name.endswith(tail):
+            lay = layout(name[:-len(tail)], root)
+            if lay['board_id'] == board_id:
+                return lay
+    raise ValueError('no update layout for board %d' % board_id)
+
+
 def ranges(lay):
     """{name: (start, size)} of the update layout's ranges"""
     return {k: (lay[k + '_start'], lay[k + '_size']) for k in ('loader', 'live', 'stage_a', 'stage_b', 'log')}
@@ -79,9 +91,11 @@ def layout_errors(lay, fmap, boot, fmap_l0=None):
     sec, bank = boot['sector_size'], boot['bank_size']
     if (lay['sector'], lay['bank']) != (sec, bank):
         bad.append('sector / bank size %#x / %#x, boot layout says %#x / %#x' % (lay['sector'], lay['bank'], sec, bank))
-    if (F['code_top'], F['hdr_at']) != (boot['code_limit'], boot['marker_addr']):
+    # a chip without a boot marker has no sector the header has to share with it
+    marker = F['hdr_at'] if boot['marker_addr'] is None else boot['marker_addr']
+    if (F['code_top'], F['hdr_at']) != (boot['code_limit'], marker):
         bad.append('code top / header address %#x / %#x, boot layout code limit / marker %#x / %#x' % (
-            F['code_top'], F['hdr_at'], boot['code_limit'], boot['marker_addr']))
+            F['code_top'], F['hdr_at'], boot['code_limit'], marker))
     for name, (s, z) in sorted(r.items()):
         if s % sec or z % sec or not z:
             bad.append('%s %#x+%#x is not whole sectors' % (name, s, z))
@@ -100,7 +114,14 @@ def layout_errors(lay, fmap, boot, fmap_l0=None):
         bad.append('the loader is not exactly the boot bank %d' % boot['boot_bank'])
     if r['live'] != (lay['home_bank'] * bank, (lay['last_bank'] + 1 - lay['home_bank']) * bank):
         bad.append('the live slot does not run from bank %d to the end of bank %d' % (lay['home_bank'], lay['last_bank']))
+    if r['log'][1] != 2 * sec:
+        bad.append('the boot record log is not two sectors')
     keys = [(ps, pz) for ps, pz, why, _w in fmap['protect'] if why == 'hdcp_key']
+    if fmap['nokey']:
+        bad += ['%s of a board without a key in its flash' % k for k in KEY_ROWS if k in lay]
+        return bad
+    if any(k not in lay for k in KEY_ROWS):
+        return bad + ['no %s: the board keeps a key in its flash' % k for k in KEY_ROWS if k not in lay]
     if keys != [(lay['keys_start'], sec)]:
         bad.append('keys_start %#x is not the one key sector of the map (%s)' % (
             lay['keys_start'], ', '.join('%#x+%#x' % k for k in keys) or 'none'))
@@ -111,8 +132,6 @@ def layout_errors(lay, fmap, boot, fmap_l0=None):
         bad.append('old_keys_start %#x is not the key sector of the layout L0 map' % old[0])
     if lay['ksv_at'] + lay['ksv_len'] > sec:
         bad.append('the KSV at %#x does not fit a sector' % lay['ksv_at'])
-    if r['log'][1] != 2 * sec:
-        bad.append('the boot record log is not two sectors')
     return bad
 
 

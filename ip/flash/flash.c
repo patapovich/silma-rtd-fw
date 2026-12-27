@@ -103,9 +103,11 @@ STATIC_ASSERT(FLASH_SECTOR_BYTES - (1UL << FL_SEC_SHIFT) == 0u, "one sector size
 	(!FL_IN(k, FL_STA0, FL_STA1) && !FL_IN(k, FL_STB0, FL_STB1) && !FL_IN(k, FL_LOG0, FL_LOG1))
 STATIC_ASSERT(FLASH_SECTOR_BYTES - UPDL_SECTOR == 0u, "one sector size in both tables");
 /* neither key place, no settings sector, no sector of bank 0 or the live slot is in the scope */
+#ifdef UPDL_KEYS_START
 STATIC_ASSERT(FL_OUT_UPD(FL_SEC(UPDL_KEYS_START)) && FL_OUT_UPD(FL_SEC(UPDL_OLD_KEYS_START)) &&
 		      FL_OUT_UPD(FL_SEC(FLASH_HDCP_KEYS_START)),
 	      "no key place in the update scope");
+#endif
 STATIC_ASSERT(UPDL_STAGE_A_START / FLASH_GUARD_END != 0u &&
 		      UPDL_STAGE_B_START / FLASH_GUARD_END != 0u &&
 		      UPDL_LOG_START / FLASH_GUARD_END != 0u,
@@ -114,16 +116,19 @@ STATIC_ASSERT(UPDL_STAGE_A_START / FLASH_GUARD_END != 0u &&
 STATIC_ASSERT(FL_EACH(FL_NO_UPD), "no settings or calibration sector in the update scope");
 STATIC_ASSERT(UPDL_LOADER_START + UPDL_LOADER_SIZE <= UPDL_LIVE_START &&
 		      UPDL_LIVE_START + UPDL_LIVE_SIZE <= UPDL_STAGE_B_START &&
-		      UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE <= UPDL_LOG_START &&
-		      UPDL_LOG_START + UPDL_LOG_SIZE <= UPDL_STAGE_A_START,
+		      UPDL_LIVE_START + UPDL_LIVE_SIZE <= UPDL_LOG_START &&
+		      UPDL_LIVE_START + UPDL_LIVE_SIZE <= UPDL_STAGE_A_START,
 	      "bank 0 and the live slot lie below the update scope");
 STATIC_ASSERT(UPDL_LIVE_START - UPDL_HOME_BANK * UPDL_BANK == 0u,
 	      "the live header in the home bank");
+STATIC_ASSERT(FL_OUT_UPD(FL_HDR), "the live header sector is read-only");
+#ifdef UPDL_KEYS_START
 /* cppcheck-suppress integerOverflow ; the difference of two sector numbers (bytes) fits an int */
-STATIC_ASSERT(FL_OUT_UPD(FL_HDR) && FL_HDR - FL_SEC(UPDL_KEYS_START) != 0u &&
+STATIC_ASSERT(FL_HDR - FL_SEC(UPDL_KEYS_START) != 0u &&
 		      FL_HDR - FL_SEC(UPDL_OLD_KEYS_START) != 0u &&
 		      FL_HDR - FL_SEC(FLASH_HDCP_KEYS_START) != 0u,
-	      "the live header sector is read-only and no key place");
+	      "the live header sector is no key place");
+#endif
 
 static bool XDATA fl_upd; /* FL.UPD: the update scope is on (flash_scope()) */
 #define FL_UPD fl_upd

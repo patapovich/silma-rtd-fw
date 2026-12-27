@@ -6,7 +6,7 @@
  * always goes into the sector whose table is not in use, and its head, with the commit byte last,
  * is written only after every point was read back, so a power cut at any place leaves the old
  * table. Without an upload nothing here writes or erases, at a boot neither. Main context only.
- * Code bank 7, DP release images bank 6.
+ * Code bank 7.
  *
  * The state sits in the DDC/CI state block, and the slave's request buffer is the scratch for
  * flash reads: the linker XRAM of the DP release image is full.
@@ -37,6 +37,8 @@
 #define CAL_H_FORMAT  2u     /* after two magic bytes */
 #define CAL_H_SEQ     3u     /* 2 bytes, big-endian */
 #define CAL_H_SUM     5u     /* 2 bytes, big-endian: CRC-16 of the points */
+#define CAL_H_MX_SUM  7u     /* 2 bytes, big-endian: CRC-16 of the matrix rows */
+#define CAL_H_MX      9u     /* CAL_DONE_V: the table has a matrix */
 #define CAL_H_CRC     12u    /* 2 bytes, big-endian: CRC-16 of the bytes before it */
 #define CAL_H_COMMIT  15u    /* written last */
 #define CAL_MAGIC0_V  0x53u  /* 'S' */
@@ -47,10 +49,12 @@
 #define CAL_PT_SHIFT  3u     /* 8 bytes a point: R, G, B big-endian, the mark, FF */
 #define CAL_PT_MARK   6u     /* three values of 2 bytes, then the mark */
 #define CAL_SUM_BYTES 2048u  /* 256 points of 8 bytes */
+#define CAL_MX_ROWS   3u     /* matrix rows, stored as the points after the last */
 STATIC_ASSERT(CAL_H_BYTES <= DBGSLAVE_CI_DEPTH, "the head fits the request buffer");
 STATIC_ASSERT((1u << CAL_PT_SHIFT) <= FLASH_PIECE_BYTES, "a point is one program piece");
 STATIC_ASSERT(CAL_H_BYTES - FLASH_PIECE_BYTES == FLASH_PIECE_BYTES, "a head is two pieces");
-STATIC_ASSERT(CAL_POINTS_AT + CAL_SUM_BYTES <= FLASH_SECTOR_BYTES, "the points fit the sector");
+STATIC_ASSERT(CAL_POINTS_AT + CAL_SUM_BYTES + (CAL_MX_ROWS << CAL_PT_SHIFT) <= FLASH_SECTOR_BYTES,
+	      "the points fit the sector");
 
 /* CRC-16/CCITT-FALSE, as the settings log: both bytes start with this */
 #define CAL_CRC_INIT 0xFFu
@@ -153,6 +157,22 @@ static struct cal_svc XDATA __at(X_CALIB_SVC) cal;
 STATIC_ASSERT(sizeof(struct cal_svc) <= X_HDMI_HR - X_CALIB_SVC,
 	      "the table's state fits its place");
 
+/*
+ * the matrix: in linker XRAM, as the state block is full. The rows are the points 256 .. 258 of the
+ * messages
+ */
+static uint8_t XDATA cal_mx;      /* the table in use has one */
+static uint8_t XDATA cal_high;    /* cal.pt counts from 256, set in svc_calib_serve() alone */
+static uint8_t XDATA cal_rd_high; /* cal.rd does */
+#define PT_HIGH()     (cal_high != 0u)
+#define pt_high(v)    (cal_high = (v))
+#define pt_rd_high(v) (cal_rd_high = (v))
+#define PT_RD_HIGH()  cal_rd_high
+#define mx_put(v)     (cal_mx = (v))
+#define TABLE_MX()    (cal_mx != 0u && cal.have != CAL_NONE ? CAL_SECTORS : 0u)
+/* a point number: the table, or a row */
+#define PT_WRONG(hi, lo) ((hi) > 1u || ((hi) == 1u && (lo) >= CAL_MX_ROWS))
+
 /* the flash address of the step: both sectors lie in one 64 KB bank of the part */
 #define AT_BANK(a) ((a) & 0xFF0000UL) /* the address without its low 16 bits */
 #define AT_LOW(a)  ((uint16_t)(a))
@@ -181,6 +201,9 @@ static void at_point(uint8_t s)
 	cal.at = (uint16_t)cal.pt << CAL_PT_SHIFT;
 	cal.at += s != 0u ? AT_LOW(FLASH_CALIB_B_START) + CAL_POINTS_AT :
 			    AT_LOW(FLASH_CALIB_A_START) + CAL_POINTS_AT;
+	/* cppcheck-suppress knownConditionTrueFalse ; images without the matrix */
+	if (PT_HIGH())
+		cal.at += CAL_SUM_BYTES;
 }
 
 /* cal.at = the start of sector @s */
@@ -211,6 +234,50 @@ static bool head_ok(void)
 	if (cal.crc_hi != RQ[CAL_H_CRC] || cal.crc_lo != RQ[CAL_H_CRC + 1u])
 		return false;
 	return true;
+}
+
+/* the CRC of the matrix rows of sector @s; the count of rows there, their marks */
+static uint8_t rows_sum(uint8_t s)
+{
+	uint8_t k;
+	uint8_t i;
+	uint8_t n = 0u;
+
+	crc_start();
+	for (k = 0u; k < CAL_MX_ROWS; k++) {
+		cal.pt = k;
+		at_point(s);
+		cal.at += CAL_SUM_BYTES;
+		flash_read(AT, RQ, 1u << CAL_PT_SHIFT);
+		if (RQ[CAL_PT_MARK] == CAL_DONE_V)
+			n++;
+		for (i = 0u; i < 1u << CAL_PT_SHIFT; i++)
+			crc_add(RQ[i]);
+	}
+	return n;
+}
+
+/* the matrix of the table that was just checked: one that fails its CRC is left out */
+static void rows_check(void)
+{
+	uint8_t n = rows_sum(cal.have);
+
+	at_sector(cal.have);
+	flash_read(AT, RQ, CAL_H_BYTES);
+	mx_put(0u);
+	if (n == CAL_MX_ROWS && RQ[CAL_H_MX] == CAL_DONE_V && RQ[CAL_H_MX_SUM] == cal.crc_hi &&
+	    RQ[CAL_H_MX_SUM + 1u] == cal.crc_lo)
+		mx_put(1u);
+}
+
+/* the CRC of the rows, just made, into the head in the request buffer */
+static void rows_head(uint8_t n)
+{
+	if (n == 0u)
+		return;
+	RQ[CAL_H_MX_SUM] = cal.crc_hi;
+	RQ[CAL_H_MX_SUM + 1u] = cal.crc_lo;
+	RQ[CAL_H_MX] = CAL_DONE_V;
 }
 
 static void sum_start(uint8_t phase)
@@ -348,7 +415,8 @@ static void point(void)
 {
 	uint8_t n = RQ[RQ_AT_LO];
 
-	if (n == 0u && (cal.up == CAL_NONE || written(1u))) {
+	/* cppcheck-suppress knownConditionTrueFalse ; images without the matrix */
+	if (n == 0u && !PT_HIGH() && (cal.up == CAL_NONE || written(1u))) {
 		cal.up = cal.have == 0u ? 1u : 0u;
 		if (!blank()) {
 			cal.up = CAL_NONE;
@@ -379,7 +447,15 @@ static void preset_save(void)
 static void head_write(void)
 {
 	uint8_t i;
+	uint8_t rows;
 
+	cal.want_hi = cal.crc_hi;
+	cal.want_lo = cal.crc_lo;
+	rows = rows_sum(cal.up);
+	/* a part of a matrix is as a point that is missing: the upload goes on */
+	/* cppcheck-suppress knownConditionTrueFalse ; images without the matrix */
+	if (rows != 0u && rows != CAL_MX_ROWS)
+		return;
 	cal.off = 1u; /* the first number of a board */
 	if (cal.have != CAL_NONE)
 		cal.off += cal.seq;
@@ -390,8 +466,9 @@ static void head_write(void)
 	RQ[CAL_H_FORMAT] = CAL_FORMAT_V;
 	RQ[CAL_H_SEQ] = HI8(cal.off);
 	RQ[CAL_H_SEQ + 1u] = LO8(cal.off);
-	RQ[CAL_H_SUM] = cal.crc_hi;
-	RQ[CAL_H_SUM + 1u] = cal.crc_lo;
+	RQ[CAL_H_SUM] = cal.want_hi;
+	RQ[CAL_H_SUM + 1u] = cal.want_lo;
+	rows_head(rows);
 	head_sum();
 	RQ[CAL_H_CRC] = cal.crc_hi;
 	RQ[CAL_H_CRC + 1u] = cal.crc_lo;
@@ -401,6 +478,7 @@ static void head_write(void)
 	if (piece_put(FLASH_PIECE_BYTES) && piece_put(FLASH_PIECE_BYTES - 1u) && piece_put(1u)) {
 		cal.have = cal.up;
 		cal.seq = cal.off;
+		mx_put(rows);
 		preset_save();
 	}
 	/* written or not: the next table starts with an erase */
@@ -417,6 +495,7 @@ static void sum_done(void)
 	} else if (cal.crc_hi == cal.want_hi && cal.crc_lo == cal.want_lo) {
 		cal.have = cal.sec;
 		cal.phase = CAL_PH_IDLE;
+		rows_check();
 		svc_disp_calib();
 	} else if (cal.phase == CAL_PH_FIRST) {
 		head_pick(cal.sec, CAL_PH_SECOND);
@@ -453,6 +532,9 @@ void svc_calib_start(void) BANKED
 	cal.have = CAL_NONE;
 	cal.up = CAL_NONE;
 	cal.phase = CAL_PH_BOOT;
+	mx_put(0u);
+	pt_high(0u);
+	pt_rd_high(0u);
 }
 
 void svc_calib_tick(void) BANKED
@@ -488,15 +570,20 @@ void svc_calib_tick(void) BANKED
 /* a table write: a point, or the number of the point to read */
 static void table_write(void)
 {
-	if (RQ[RQ_VCP] != VCP_LUT_POINT || RQ[RQ_OFF_HI] != 0u || RQ[RQ_OFF_LO] != 0u ||
-	    RQ[RQ_AT_HI] != 0u)
+	if (RQ[RQ_VCP] != VCP_LUT_POINT || RQ[RQ_OFF_HI] != 0u || RQ[RQ_OFF_LO] != 0u)
 		return;
-	if (RQ[RQ_SUB] == SUB_READ && RQ[RQ_LEN] == (MCCS_LEN_FLAG | LEN_NAME))
+	if (PT_WRONG(RQ[RQ_AT_HI], RQ[RQ_AT_LO]))
+		return;
+	if (RQ[RQ_SUB] == SUB_READ && RQ[RQ_LEN] == (MCCS_LEN_FLAG | LEN_NAME)) {
 		cal.rd = RQ[RQ_AT_LO];
-	/* while a table is summed a point is dropped: the host reads back and sends it again */
-	else if (RQ[RQ_SUB] == SUB_WRITE && RQ[RQ_LEN] == (MCCS_LEN_FLAG | LEN_WRITE) &&
-		 cal.phase == CAL_PH_IDLE)
+		pt_rd_high(RQ[RQ_AT_HI]);
+		/* one that comes while a table is summed is dropped: the host sends it again */
+	} else if (RQ[RQ_SUB] == SUB_WRITE && RQ[RQ_LEN] == (MCCS_LEN_FLAG | LEN_WRITE) &&
+		   cal.phase == CAL_PH_IDLE) {
+		pt_high(RQ[RQ_AT_HI]);
 		point();
+		pt_high(0u);
+	}
 }
 
 uint8_t svc_calib_serve(void) BANKED
@@ -530,7 +617,9 @@ uint8_t svc_calib_serve(void) BANKED
 			if (i == CAL_NONE)
 				return SVC_CALIB_NOT_MINE;
 			cal.pt = cal.rd;
+			pt_high(PT_RD_HIGH());
 			at_point(i);
+			pt_high(0u);
 			flash_read(AT, RQ + RQ_SUB, CAL_PT_MARK + 1u);
 			if (RQ[RQ_SUB + CAL_PT_MARK] != CAL_DONE_V)
 				return SVC_CALIB_NOT_MINE;
@@ -557,7 +646,7 @@ void svc_calib_commit(void) BANKED
 uint8_t svc_calib_table(void) BANKED
 {
 	STATIC_ASSERT((uint8_t)(CAL_NONE + 1u) == 0u, "no sector = 0");
-	return (uint8_t)(cal.have + 1u);
+	return (uint8_t)(cal.have + 1u + TABLE_MX());
 }
 
 STATIC_ASSERT(SVC_CALIB_PART_POINTS * sizeof(uint16_t) == DBGSLAVE_CI_DEPTH,
@@ -575,6 +664,15 @@ const uint8_t XDATA *svc_calib_points(uint8_t part) BANKED
 		flash_read(AT, RQ + i, sizeof(uint16_t));
 		cal.at += 1u << CAL_PT_SHIFT;
 	}
+	return RQ;
+}
+
+const uint8_t XDATA *svc_calib_row(uint8_t row) BANKED
+{
+	cal.pt = row;
+	at_point(cal.have);
+	cal.at += CAL_SUM_BYTES;
+	flash_read(AT, RQ, RGB_BYTES);
 	return RQ;
 }
 

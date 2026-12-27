@@ -4,9 +4,11 @@
  * Firmware update: the installer's key guard (spec/update/layout.md UP.L1B.GUARD), which decides
  * whether the layout L0 key sector in the live slot may be erased. The loader and the host tests
  * link it; the image's updater never erases a live slot sector and links a guard that always
- * refuses (svc/svc_upd.c).
+ * refuses (svc/svc_upd.c). Empty for a board without a key in its flash (UP.L.NOKEY).
  */
 #include "lib/upd.h"
+
+#ifdef UPDL_KEYS_START
 
 /*
  * The key guard (UP.L1B.GUARD): a byte of the L1b key place and of the old one, the KSV's one bits,
@@ -57,3 +59,4 @@ uint8_t upd_keys_guard(void)
 		return E_OK;
 	return E_UPD_KEYS;
 }
+#endif

@@ -9,12 +9,17 @@
                             table (colour preset "user 2"). --no-commit stops before the commit: the old table stays
   compare FILE.cal          read the monitor's table back and compare it with the file
 
+With --primaries the table gets a colour matrix: sRGB colours are then right on a panel whose own primaries differ. The six numbers
+are the measured CIE 1931 x and y of full red, green and blue; the white that FILE.cal makes is D65, or --white. Greys stay as the
+curves make them. FILE.cal then has to be made for the sRGB tone curve (dispcal -gs).
+
 FILE.cal is a display calibration as ArgyllCMS dispcal writes it (CGATS text). Do not also load it into the graphics card: the
 curves would act twice. `measure` changes live values only: the monitor's own settings are back after its next power-on.
 
 The bus: /dev/i2c-N of the HDMI (or DP AUX) DDC; find it with `ddcutil detect` (address 0x37 answers).
 
 usage: silma_calib.py [--bus N] measure | points FILE | upload FILE [--no-commit] | compare FILE
+       points, upload, compare: [--primaries XR,YR,XG,YG,XB,YB [--white X,Y]]
 """
 import argparse
 import math
@@ -27,6 +32,10 @@ import fwupd_proto as U  # noqa: E402
 import silma_update as S  # noqa: E402
 
 POINTS, FULL = 256, 0xFFFF
+# the rows of the matrix are the points after the last: signed values, ONE = 1.0; the monitor holds a coefficient less the identity
+ROWS, ONE, COEF_MIN, COEF_MAX = 3, 2048, -2048, 2047
+# CIE 1931 x, y of the sRGB primaries and of its white
+SRGB, D65 = (0.640, 0.330, 0.300, 0.600, 0.150, 0.060), (0.3127, 0.3290)
 VCP_CONTRAST, VCP_PRESET, VCP_GAMMA, VCP_LUT_SIZE, VCP_LUT_POINT = 0x12, 0x14, 0x72, 0x73, 0x74
 VCP_SATURATION, VCP_HUE = 0x8A, 0x90
 PRESET_NATIVE, PRESET_TABLE = 0x02, 0x0C
@@ -135,18 +144,64 @@ def points(tab):
     return out
 
 
+# ------------------------------------------------------------------ the matrix
+def solve(m, v):
+    """x with m x = v, 3 x 3 (Cramer)"""
+    def det(a):
+        return (a[0][0] * (a[1][1] * a[2][2] - a[1][2] * a[2][1]) - a[0][1] * (a[1][0] * a[2][2] - a[1][2] * a[2][0])
+                + a[0][2] * (a[1][0] * a[2][1] - a[1][1] * a[2][0]))
+    d = det(m)
+    if abs(d) < 1e-6:
+        raise CalError('the primaries lie on one line')
+    return [det([[v[r] if c == k else m[r][c] for c in range(3)] for r in range(3)]) / d for k in range(3)]
+
+
+def rgb_to_xyz(prim, white):
+    """columns: X, Y, Z of each primary, so that all three at 1 make the white at Y = 1"""
+    xyz = [(x / y, 1.0, (1 - x - y) / y) for x, y in (prim[0:2], prim[2:4], prim[4:6], white)]
+    m = [[xyz[c][r] for c in range(3)] for r in range(3)]
+    k = solve(m, xyz[3])
+    if min(k) <= 0:
+        raise CalError('the white is not inside the primaries')
+    return [[m[r][c] * k[c] for c in range(3)] for r in range(3)]
+
+
+def rows(prim, white=D65):
+    """the matrix from linear sRGB to the panel, as three points: each row sums to ONE, so greys stay"""
+    panel, srgb = rgb_to_xyz(prim, white), rgb_to_xyz(SRGB, white)
+    cols = [solve(panel, [srgb[r][c] for r in range(3)]) for c in range(3)]
+    out = []
+    for r in range(ROWS):
+        v = [math.floor(cols[c][r] * ONE + 0.5) for c in range(3)]
+        v[r] = ONE - sum(v[c] for c in range(3) if c != r)
+        if any(not COEF_MIN <= v[c] - (ONE if c == r else 0) <= COEF_MAX for c in range(3)):
+            raise CalError('the panel is too far from sRGB for the matrix of the monitor: are the primaries right?')
+        out.append(tuple(x & 0xFFFF for x in v))
+    return out
+
+
+def chromaticities(text, n):
+    try:
+        v = tuple(float(w) for w in text.split(','))
+    except ValueError:
+        v = ()
+    if len(v) != n or any(not (0 < x < 1 and 0 < y and x + y <= 1) for x, y in zip(v[0::2], v[1::2])):
+        raise CalError('"%s" is not %d CIE x and y values' % (text[:60], n))
+    return v
+
+
 def warnings(pts):
     out = []
     for c, name in enumerate(('red', 'green', 'blue')):
-        v = [p[c] for p in pts]
+        v = [p[c] for p in pts[:POINTS]]
         down = [i for i in range(1, POINTS) if v[i] < v[i - 1]]
         if down:
             out.append('%s falls at %d of the points (first: point %d)' % (name, len(down), down[0]))
         if v[0]:
             out.append('%s of black is %.1f of 255, not 0: black gets lighter (dispcal -k0 -b keeps it at 0)' % (name, v[0] / 257))
-    if max(max(p) for p in pts) < 0.98 * FULL:
+    if max(max(p) for p in pts[:POINTS]) < 0.98 * FULL:
         out.append('no channel reaches full: white gets darker than it has to')
-    if all(p == (257 * i,) * 3 for i, p in enumerate(pts)):
+    if len(pts) == POINTS and all(p == (257 * i,) * 3 for i, p in enumerate(pts)):
         out.append('the curves change nothing')
     return out
 
@@ -158,6 +213,7 @@ class Monitor:
     def __init__(self, t, sleep=time.sleep, say=None, gap=S.GAP_S):
         self.c = S.Client(t, retries=RETRIES, sleep=sleep, gap=gap)
         self.sleep, self.say = sleep, say or (lambda msg: None)
+        self.no_rows = False                             # the upload before ended with all points but no matrix row in place
 
     def send(self, payload):
         try:
@@ -206,14 +262,20 @@ class Monitor:
             raise CalError('this monitor has no calibration table of 256 points (VCP 73)')
 
     def read_point(self, i):
-        d = self.table(VCP_LUT_POINT, [[0xE7, VCP_LUT_POINT, 0, 0, 2, 0, i]], 6)
+        d = self.table(VCP_LUT_POINT, [[0xE7, VCP_LUT_POINT, 0, 0, 2, i >> 8, i & 0xFF]], 6)
         return None if d is None else tuple(d[k] << 8 | d[k + 1] for k in (0, 2, 4))
 
-    def send_point(self, i, p):
-        self.send([0xE7, VCP_LUT_POINT, 0, 0, 1, 0, i] + [b for v in p for b in (v >> 8, v & 0xFF)])
+    def has_matrix(self):
+        """a monitor that does not know point 256 gives the point named before it, here point 0: never the value of a matrix row"""
+        first = self.read_point(0)
+        return self.read_point(POINTS) not in (None, first)
 
-    def differ(self, pts, which=range(POINTS)):
+    def send_point(self, i, p):
+        self.send([0xE7, VCP_LUT_POINT, 0, 0, 1, i >> 8, i & 0xFF] + [b for v in p for b in (v >> 8, v & 0xFF)])
+
+    def differ(self, pts, which=None):
         """the points that do not read as @pts. A lost message that names the point gives the one before: read those again"""
+        which = range(len(pts)) if which is None else which
         for _ in range(LOOKS):
             which = [i for i in which if self.read_point(i) != pts[i]]
             if len(which) > POINTS // 2:                 # another table, not lost messages
@@ -238,47 +300,63 @@ class Monitor:
         self.sleep(ERASE_S)
         if self.differ(pts, [0]):
             return False
-        for i in range(1, POINTS):
+        for i in range(1, len(pts)):
             self.send_point(i, pts[i])
         for _ in range(ROUNDS):
             bad = self.differ(pts)
-            self.say('%d of %d points in place' % (POINTS - len(bad), POINTS))
+            self.say('%d of %d points in place' % (len(pts) - len(bad), len(pts)))
             if not bad:
                 return True
             if bad[0] == 0:                              # point 0 again would erase the rest
                 return False
             for i in bad:
                 self.send_point(i, pts[i])
+        self.no_rows = bad == list(range(POINTS, len(pts)))
         return False                                     # a point that is there with another value stays
+
+    def commit(self, pts):
+        """0C, until the preset tells that it was taken"""
+        for _ in range(3):
+            self.send([0x0C])
+            self.sleep(COMMIT_S)
+            if self.get(VCP_PRESET) == PRESET_TABLE:
+                return True
+            # a missing point can hide behind an equal neighbour (differ()): the same point twice is harmless
+            for i in range(1, len(pts)):
+                self.send_point(i, pts[i])
+        return False
+
+    def leave_table(self):
+        """away from the table in use: afterwards the preset tells whether the commit was taken"""
+        for _ in range(3):
+            self.set(VCP_PRESET, PRESET_NATIVE)
+            if self.get(VCP_PRESET) == PRESET_NATIVE:
+                return
+        raise CalError('the colour preset cannot be changed')
 
     def upload(self, pts, commit=True):
         self.check()
         before = self.get(VCP_PRESET)
-        # away from the table in use: afterwards the preset tells whether the commit was taken
         if commit and before == PRESET_TABLE:
-            self.set(VCP_PRESET, PRESET_NATIVE)
-            if self.get(VCP_PRESET) != PRESET_NATIVE:
-                raise CalError('the colour preset cannot be changed')
+            self.leave_table()
         try:
-            if not any(self.send_all(pts) for _ in range(UPLOADS)):
-                raise CalError('the points do not stay in the monitor; its old table is untouched')
-            if not commit:
-                return
-            for _ in range(3):
-                self.send([0x0C])
-                self.sleep(COMMIT_S)
-                if self.get(VCP_PRESET) == PRESET_TABLE:
+            # a lost point 0 shows only later when the table in use has the same one: then all again
+            sent = False
+            for _ in range(UPLOADS):
+                self.no_rows = False
+                sent = self.send_all(pts)
+                if sent and (not commit or self.commit(pts)):
                     break
-                # a missing point can hide behind an equal neighbour (differ()): the same point twice is harmless
-                for i in range(1, POINTS):
-                    self.send_point(i, pts[i])
             else:
-                raise CalError('the monitor did not take the table; its old one is untouched')
+                if self.no_rows:
+                    raise CalError('this monitor takes no colour matrix: leave out --primaries')
+                raise CalError('the monitor did not take the table; its old one is untouched' if sent else
+                               'the points do not stay in the monitor; its old table is untouched')
         except CalError:
             if commit and before == PRESET_TABLE:
                 self.set(VCP_PRESET, before)
             raise
-        if self.differ(pts):
+        if commit and self.differ(pts):
             raise CalError('the stored table reads back wrong: upload it again')
 
 
@@ -290,6 +368,8 @@ def main():
     for n in ('points', 'upload', 'compare'):
         p = sub.add_parser(n)
         p.add_argument('file')
+        p.add_argument('--primaries', metavar='XR,YR,XG,YG,XB,YB', help='measured x, y of the panel: adds a colour matrix')
+        p.add_argument('--white', metavar='X,Y', help='with --primaries: the white FILE makes (default D65)')
         if n == 'upload':
             p.add_argument('--no-commit', action='store_true')
     a = ap.parse_args()
@@ -298,11 +378,17 @@ def main():
         if a.cmd != 'measure':
             with open(a.file, encoding='latin-1') as f:
                 pts = points(parse_cal(f.read()))
+            if a.primaries:
+                pts += rows(chromaticities(a.primaries, 6), chromaticities(a.white, 2) if a.white else D65)
+            elif a.white:
+                ap.error('--white goes with --primaries')
             for w in warnings(pts):
                 print('warning: ' + w, file=sys.stderr)
         if a.cmd == 'points':
             for i, p in enumerate(pts):
                 print('%3d %04X %04X %04X' % ((i,) + p))
+                if i >= POINTS:
+                    print('    %8.4f %8.4f %8.4f' % tuple((v - (v >> 15 << 16)) / ONE for v in p))
             return
         if a.bus is None:
             ap.error('--bus is needed')
@@ -315,6 +401,8 @@ def main():
             bad = m.differ(pts)
             if bad:
                 raise CalError('%d points differ (first: point %d)' % (len(bad), bad[0]))
+            if len(pts) == POINTS and m.has_matrix():
+                raise CalError('the curves are the same, but the monitor has a colour matrix with them')
             print('the monitor has this table')
         else:
             m.upload(pts, not a.no_commit)

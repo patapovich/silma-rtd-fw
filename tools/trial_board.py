@@ -11,8 +11,13 @@ OUT_DIR: first-bank0.bin, first-banks.bin, first-sectors.tsv, manifest.json and 
 and the symbols. Only for a chip without a boot marker: sector 0 with the reset vector is the last one of the list.
 
 The list is the same for every trial image: all sectors of the code banks but the free ones of the table. So the next
-image, or the board's own firmware, replaces every byte of this one. A free sector keeps what the board's own firmware
-has there; a linked byte in it is refused.
+image of the same layout, or the board's own firmware, replaces every byte of this one. A free sector keeps what the
+board's own firmware has there; a linked byte in it is refused.
+
+An image of layout l1b (spec/update/layout.md UP.L.TPACK) has the loader in bank 0, and its list is everything the image
+and its updates ever write but the settings: loader, live slot, staging slots and boot record log, without a free sector (an
+install erases every sector of a bank). The staging slots and the log come out blank, so no old record meets a new image,
+and the way back leaves nothing behind. The writer knows the board by the data of its own firmware (factory_other).
 """
 import csv
 import json
@@ -24,12 +29,14 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import board_spec  # noqa: E402
 import first_edid  # noqa: E402
 import first_pack  # noqa: E402
+import fwpkg  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BANK = 0x10000
 BLANK = 0xFF                      # an erased flash byte
 COLS = ['kind', 'what', 'reason']
 KINDS = ('stand-in', 'free')
+HOME, HEADER = 0x10000, 0x17000   # layout l1b: the home bank and the sector of the image header
 ON_BOARD = re.compile(r'; on a board: \S')
 
 
@@ -53,15 +60,21 @@ def table(path):
     return got
 
 
-def sector_list(img, free, size, banks):
+def sector_list(img, free, size, end):
     """the flash addresses in write order: every sector of the code banks but the free ones, sector 0 last"""
-    end = banks * BANK
     for a in sorted(free):
         if a % size or not 0 < a < end:
             stop('0x%05X is no sector that can stay free' % a)
         if any(b != BLANK for b in img[a:a + size]):
             stop('the image has bytes in the free sector 0x%05X' % a)
     return [a for a in range(size, end, size) if a not in free] + [0]
+
+
+def l1b_list(lay, size):
+    """the same for layout l1b: every range of the update layout; the image header after the rest, so a cut before the
+    loader's sector 0 leaves no header over a mixed image, and sector 0 last"""
+    got = [a for lo, n in fwpkg.ranges(lay).values() for a in range(lo, lo + n, size) if a not in (0, HEADER)]
+    return sorted(got) + [HEADER, 0]
 
 
 def main(argv):
@@ -88,22 +101,27 @@ def main(argv):
         stop('skipped gate that does not say why a board may do without it: %s' % ', '.join(more))
     if img[0] != first_pack.OP_LJMP:
         stop('no jump at the reset vector')
-    size, end = boot['sector_size'], first_pack.BANKS * BANK
+    l1b = info.get('layout') == 'l1b'
+    lay = fwpkg.layout(board) if l1b else None
+    free = set() if l1b else may['free']
+    size, end = boot['sector_size'], lay['live_start'] + lay['live_size'] if l1b else first_pack.BANKS * BANK
     if any(b != BLANK for b in img[end:]):
         stop('bytes above the code banks')
-    order = sector_list(img, {int(x, 16) for x in may['free']}, size, first_pack.BANKS)
+    order = l1b_list(lay, size) if l1b else sector_list(img, {int(x, 16) for x in free}, size, end)
+    end = max(order) + size
     hits = [h for a in order for h in board_spec.protected_hits(board_spec.flash_map(ROOT, board), a, size)]
     if hits:
         stop('the list has a protected sector')
     noi = os.path.join(src, 'silma.noi')
-    held = first_pack.id_in(img, noi)
+    linked = img[HOME:] if l1b else img           # the main area of the link: behind the loader in layout l1b
+    held = first_pack.id_in(linked, noi)
     if held == 0 or held != int(info['build_id'], 16):
         stop('the image holds build id 0x%08X, trial.json says %s' % (held, info['build_id']))
     if board not in first_edid.FULL:
         stop('no EDID of its own for %s (tools/first_edid.py)' % board)
     edid = first_edid.make(first_edid.base(os.path.join(ROOT, first_edid.BASE)), *first_edid.FULL[board])
     at = first_pack.symbol(noi, '_board_edid')
-    if img[at:at + len(edid)] != edid:
+    if linked[at:at + len(edid)] != edid:
         stop('the image does not hold the EDID of %s' % board)
     files = {
         'first-bank0.bin': img[:BANK], 'first-banks.bin': img[BANK:end],
@@ -113,14 +131,22 @@ def main(argv):
         'edid.hex': first_edid.text(edid).encode()}
     man = {
         'name': 'trial-' + info['name'], 'board': board, 'chip': chip, 'build_id': info['build_id'], 'variant': info['variant'],
-        'kind': 'trial image (docs/porting-guide.md): the full firmware; picture on the panel, backlight %s, writes only the settings sectors'
-                % ('left off (DARK=1)' if info['variant'].get('dark') == '1' else 'ON'),
+        'kind': 'trial image (docs/porting-guide.md): the full firmware; picture on the panel, backlight %s, writes only %s'
+                % ('left off (DARK=1)' if info['variant'].get('dark') == '1' else 'ON',
+                   'the settings sectors, and at an update staging, log and live slot' if l1b else 'the settings sectors'),
         'trial': True, 'boot_marker': None,
         'bank0': {'file': 'first-bank0.bin', 'sha256': first_pack.sha(files['first-bank0.bin'])},
         'banks': {'file': 'first-banks.bin', 'sha256': first_pack.sha(files['first-banks.bin']), 'first': '0x%05X' % BANK},
         'sectors': {'file': 'first-sectors.tsv', 'count': len(order), 'size': size, 'last': '0x%05X' % order[-1],
-                    'free': sorted(may['free'])},
+                    'free': sorted(free)},
         'stand_ins': info['stand_ins'], 'gates_skipped': info['gates_skipped']}
+    if l1b:
+        man.update({k: info[k] for k in ('layout', 'home_bank', 'slmp_id', 'loader_sha256', 'package')})
+        with open(os.path.join(src, info['package']['file']), 'rb') as fh:
+            files['first.slmp'] = fh.read()
+        man['package'] = {**info['package'], 'file': 'first.slmp'}
+        if first_pack.sha(files['first.slmp']) != man['package']['sha256']:
+            stop('the package is not the one of trial.json')
     files['manifest.json'] = (json.dumps(man, indent=1) + '\n').encode()
     for extra in sorted(info['extras']) + sorted(info['licences']):
         with open(os.path.join(src, extra), 'rb') as fh:
@@ -130,7 +156,7 @@ def main(argv):
         with open(os.path.join(out, name), 'wb') as fh:
             fh.write(data)
     print('trial_board: %s %s: %d sectors, last 0x%05X, free %s, %d stand-ins' % (
-        man['name'], info['build_id'], len(order), order[-1], ' '.join(sorted(may['free'])), len(info['stand_ins'])))
+        man['name'], info['build_id'], len(order), order[-1], ' '.join(sorted(free)), len(info['stand_ins'])))
     return 0
 
 

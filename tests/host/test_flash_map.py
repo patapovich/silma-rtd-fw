@@ -23,6 +23,7 @@ GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_bootmark.py')
 FMAP = os.path.join('spec', 'board', 'pcb800869_flash.tsv')
 BOARD_MD = os.path.join('spec', 'board', 'pcb800869.md')
 BOOT = os.path.join('spec', 'chip', 'rl6492', 'boot.tsv')
+TARGET = os.path.join('spec', 'flash', 'target.tsv')
 fails = 0
 
 
@@ -36,7 +37,7 @@ def check(cond, msg):
 def spec_copy(d, name):
     """A copy of the spec files board_spec reads, under d/name (a root for --spec-root)."""
     r = os.path.join(d, name)
-    for rel in (FMAP, BOARD_MD, BOOT, os.path.join('spec', 'image.md')):
+    for rel in (FMAP, BOARD_MD, BOOT, TARGET, os.path.join('spec', 'image.md')):
         os.makedirs(os.path.dirname(os.path.join(r, rel)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), os.path.join(r, rel))
     return r

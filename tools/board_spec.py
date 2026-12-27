@@ -70,6 +70,11 @@ def flash_map(root, board, layout='l0'):
     if layout not in LAYOUTS:
         raise SystemExit('board_spec: layout %r: one of %s (spec/update/layout.md)' % (layout, ', '.join(LAYOUTS)))
     p = os.path.join(root, 'spec', 'board', board + LAYOUTS[layout])
+    if layout != 'l0' and not os.path.exists(p) and os.path.exists(os.path.join(root, 'spec', 'board', board + LAYOUTS['l0'])):
+        # the maps differ in the place of the key sector alone: a board without one has one map for every layout
+        m = flash_map(root, board)
+        if m['nokey']:
+            return m
     if not os.path.exists(p):
         raise SystemExit('board_spec: board %r has no flash map %s: protected ranges (HDCP key, settings) are board '
                          'facts; write the map before packing an image for it' % (board, p))

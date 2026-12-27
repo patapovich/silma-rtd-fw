@@ -172,15 +172,17 @@ flash engine (FL.ALLOW, FL.WINDOW, FL.VERIFY). A board without these rows has no
 
 | offset | bytes |
 |---|---|
-| 0x000 | head, 16 bytes: `S` `C`, format 1, sequence number (2), CRC-16 of the 2048 table bytes (2), FF up to byte 11, CRC-16 of bytes 0-11 (2), FF, commit byte 00 |
+| 0x000 | head, 16 bytes: `S` `C`, format 1, sequence number (2), CRC-16 of the 2048 table bytes (2), with a colour matrix the CRC-16 of its 24 bytes (2) and 00, FF up to byte 11, CRC-16 of bytes 0-11 (2), FF, commit byte 00 |
 | 0x100 | 256 points of 8 bytes: R, G, B (2 each, big-endian), mark 00, FF |
-| 0x900 | free |
+| 0x900 | the colour matrix, 3 rows of 8 bytes in the form of a point; FF without one |
+| 0x918 | free |
 
 | key | rule |
 |---|---|
 | CAL.OTHER | An upload goes into the sector whose table is not in use; the first one of a board into sector A. The sector is erased and read back blank first |
 | CAL.POINT | A point is one program piece of 7 bytes, its mark last; it is read back |
 | CAL.COMMIT | Only Save Current Settings commits: all 256 marks are there, the CRC is made from the flash, then the head is written, its commit byte alone and last. A power cut at any place before that leaves the table in use |
+| CAL.MATRIX | The rows of the matrix are pieces as the points; the commit takes three or none. A matrix whose own CRC fails is left out and the table stays in use; an image without the matrix does the same, so the format number is still 1 |
 | CAL.NEWEST | At the first ticks after a boot (DEBUG: after the read arm) the sector with the higher number (serial compare, as SL.NEWEST) is summed, 64 bytes a tick; if its CRC fails, the other one |
 | CAL.SOURCE | The one flash write that DDC/CI can start in the settings area (exception to BLD.DDC and SL.SOURCE): only a host that uploads a table starts it, and the commit saves one settings record more, Colour = 6, as a key would. Without an upload, and at a boot, nothing is written or erased. SL.ARM's write arm does not cover the two sectors: a DEBUG image writes them when a host uploads; the settings record waits for the write arm as always |
 

@@ -9,7 +9,7 @@ them byte for byte).
   new.slmp / new.live     image "new": banks 1, 2, 3, 5, 7 (other code, other bank set); its bank 5 code reaches
                           into the old key place 0x5F000 (layout L1b: the installer's key guard runs)
   corrupt.slmp            new with one record byte flipped (package CRC fails)
-  board2.slmp             new packed for board id 2 (valid CRCs, wrong board)
+  board2.slmp             new packed for the other board (id 2, or 1 on rtd2556t_97; valid CRCs, wrong board)
   loader2.slmp            new needing loader version 2
   stored.slmp             new without LZSS (every record stored)
 
@@ -48,8 +48,9 @@ def image(seed, banks, used):
     return common, rows
 
 
-def meta(board=1, variant=0, version=(0, 4, 0, 1), build=b'\x33\x57\xd3\xb0'):
-    return {'board': board, 'chip': 1, 'variant': variant, 'version': list(version), 'build_id': build, 'settings': 1}
+def meta(board=None, variant=0, version=(0, 4, 0, 1), build=b'\x33\x57\xd3\xb0'):
+    lay = fwpkg.layout()
+    return {'board': board or lay['board_id'], 'chip': lay['chip_id'], 'variant': variant, 'version': list(version), 'build_id': build, 'settings': 1}
 
 
 def live(p, lay):
@@ -68,7 +69,7 @@ def main():
     files = {
         'old': fwpkg.pack(meta(version=(0, 4, 0, 1)), *old, lay),
         'new': fwpkg.pack(meta(version=(0, 5, 0, 2)), *new, lay),
-        'board2': fwpkg.pack(meta(board=2, version=(0, 5, 0, 2)), *new, lay),
+        'board2': fwpkg.pack(meta(board=3 - lay['board_id'], version=(0, 5, 0, 2)), *new, lay),
         'loader2': fwpkg.pack(meta(version=(0, 5, 0, 2)), *new, lay, min_loader=2),
         'stored': fwpkg.pack(meta(version=(0, 5, 0, 3)), *new, lay, lz=False),
     }

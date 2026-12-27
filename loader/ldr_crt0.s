@@ -2,9 +2,10 @@
 ; Copyright (C) 2026 The Silma authors
 ;
 ; Reset entry of the loader (spec/update/boot.md step 1). The safety writes of the image's crt0
-; (kernel/crt0.s): VBUS switch off, banking on with bank 0, panel latches off (UP.B.DARK: an
-; install runs tens of seconds with the panel dark), watchdog clear; then interrupts off, the
-; crystal profile and the clears of IRAM and the loader's linker XRAM. The reset-cause snapshot
+; (kernel/crt0.s): the board's pins (board/<board>/crt0_pins.s, the macros kernel/crt0.s takes:
+; VBUS switch and panel latches off on PCB800869), banking on with bank 0, watchdog clear; then
+; interrupts off, the crystal profile and the clears of IRAM and the loader's linker XRAM. An
+; install runs tens of seconds with the panel dark (UP.B.DARK). The reset-cause snapshot
 ; (D760-D76C) stays the image's: the loader reads none of those registers and writes only FFEA.
 	.module	ldr_crt0
 	.globl	__ldr_crt0
@@ -14,10 +15,14 @@
 	.globl	_clk_xtal_init
 	.globl	s_XSEG
 	.globl	l_XSEG
+	; the board's pins: four macros, written out by tools/asm_flatten.py
+	.include	"crt0_pins.s"
+	; the image's record of the pins as the reset left them, no part of the loader
+	; left out: BOARD_SNAP BOARD_SNAP_A BOARD_SNAP_B BOARD_SNAP_C
 
 	.area	HOME	(CODE)
 __ldr_crt0:
-	clr	0xB7			; VBUS source switch off (pin 23, as kernel/crt0.s)
+	board_pins_first
 	mov	dptr,#0xFFFF		; code bank 0
 	clr	a
 	movx	@dptr,a
@@ -29,21 +34,8 @@ __ldr_crt0:
 	movx	@dptr,a
 	inc	dptr			; FFFE
 	movx	@dptr,a
-	mov	dptr,#0x100F		; pin 23 push-pull, driven 0
-	mov	a,#0x01
-	movx	@dptr,a
-	mov	dptr,#0xFE23		; backlight enable released (off), rule M1A.BL.FIRST
-	mov	a,#0x01
-	movx	@dptr,a
-	mov	dptr,#0xFE21		; panel VCC latch off
-	clr	a
-	movx	@dptr,a
-	mov	dptr,#0x1033		; pin 79 open drain
-	mov	a,#0x02
-	movx	@dptr,a
-	mov	dptr,#0x1031		; pin 78 push-pull
-	mov	a,#0x01
-	movx	@dptr,a
+	board_pins_mapped
+	board_pins_safe
 	mov	dptr,#0xFFEA		; watchdog clear, N = 8
 	mov	a,#0x47
 	movx	@dptr,a

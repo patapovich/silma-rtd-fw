@@ -12,7 +12,9 @@ linked modules (asmscan.track2) and stops on
   - a MOVX write whose address it cannot work out, unless the function has a PTR row,
   - a MOVX through R0 or R1 (which page it reaches is a chip fact not measured on a new chip) without an RI row for the
     function,
-  - a write to a port register or a port bit without an SFR row,
+  - a write to a port register or a port bit without an SFR row or a PTR row for the function,
+  - a step table of chip/<chip>/seq_tables.c that a module names without a SEQ row (the row says that its steps were looked
+    at; that the table is the one of spec/seq/ is the gate gen's check),
   - a library module without a LIB row: its code is not in obj/, so the walk does not see its writes.
 A row that no write uses is an error too: the table says what the image does, not what it might do.
 """
@@ -34,6 +36,7 @@ COLS = ['chip', 'target', 'values', 'reason']
 SPAN = re.compile(r'^0x([0-9A-F]{4})(?:\.\.0x([0-9A-F]{4}))?$')
 PORTS = (0x80, 0x90, 0xA0, 0xB0)            # P0 to P3: the bits of a port have the addresses port .. port + 7
 BIT_OPS = ('setb', 'clr', 'cpl', 'c0', 'c?')
+SEQ_MOD = 'seq_tables'                      # the end of the name of the module with the step tables
 
 
 def read_rows(path, chip, link):
@@ -48,7 +51,7 @@ def read_rows(path, chip, link):
                 raise SystemExit('gate_first: %s: %r: four columns, the reason too' % (path, r['target']))
             if r['chip'] not in ('-', chip):
                 continue
-            row = {'target': r['target'], 'spans': [], 'bit': None, 'ptr': None, 'lib': None, 'ri': None, 'values': None, 'used': False}
+            row = {'target': r['target'], 'spans': [], 'bit': None, 'ptr': None, 'lib': None, 'seq': None, 'ri': None, 'values': None, 'used': False}
             kind, _, rest = r['target'].partition(':')
             if r['target'] == 'LINK':
                 row['spans'] = [link]
@@ -56,6 +59,8 @@ def read_rows(path, chip, link):
                 row['ptr'] = rest
             elif kind == 'LIB':
                 row['lib'] = rest
+            elif kind == 'SEQ':
+                row['seq'] = rest
             elif kind == 'RI':
                 row['ri'] = rest
             elif kind == 'SFR':
@@ -119,15 +124,16 @@ def check(funcs, noi, rst, sfr, rows):
                 if a is None:
                     continue
                 n += 1
-                hit = [r for r in rows if r['bit'] == (a, val)]
+                hit = [r for r in rows if r['bit'] == (a, val) or r['ptr'] == '%s:%s' % (f.module, f.name)]
                 for r in hit:
                     r['used'] = True
                 if not hit:
                     bad.append('%s: port 0x%02X written (%s)' % (where, a, val))
             elif ev == 'wr':
                 n += 1
+                ptr = [r for r in rows if r['ptr'] == '%s:%s' % (f.module, f.name)]
                 if tgt.ranges is None:
-                    hit = [r for r in rows if r['ptr'] == '%s:%s' % (f.module, f.name)]
+                    hit = ptr
                     if not hit:
                         bad.append('%s: the address is not known' % where)
                     for r in hit:
@@ -138,12 +144,25 @@ def check(funcs, noi, rst, sfr, rows):
                     ok = [r for r in hit if r['values'] is None or (val is not None and set(val) <= r['values'])]
                     for r in ok:
                         r['used'] = True
-                    if not hit:
+                    if not hit and ptr and lo != hi:     # a base and an index: a pointer too
+                        for r in ptr:
+                            r['used'] = True
+                    elif not hit:
                         bad.append('%s: 0x%04X-0x%04X is in no row' % (where, lo, hi))
                     elif not ok:
                         bad.append('%s: 0x%04X = %s, not a value of the row' % (
                             where, lo, 'unknown' if val is None else ' '.join('%02X' % v for v in sorted(val))))
     return bad, n
+
+
+def tables_named(obj, mods):
+    """the step tables of the module SEQ_MOD that another linked module names"""
+    text = {}
+    for m in mods:
+        with open(os.path.join(obj, m + '.asm'), errors='replace') as fh:
+            text[m] = '\n'.join(ln.partition(';')[0] for ln in fh)
+    have = {t for m in mods if m.endswith(SEQ_MOD) for t in re.findall(r'^_(\w+):', text[m], re.M)}
+    return {t for m in mods if not m.endswith(SEQ_MOD) for t in re.findall(r'\b_(\w+)\b', text[m])} & have
 
 
 def libraries(map_text):
@@ -179,6 +198,10 @@ def main(argv):
         libs = libraries(fh.read())
     for r in rows:
         r['used'] = r['used'] or r['lib'] in libs
+    tabs = tables_named(obj, mods)
+    for r in rows:
+        r['used'] = r['used'] or r['seq'] in tabs
+    bad += ['step table %s is played: no SEQ row' % x for x in sorted(tabs - {r['seq'] for r in rows})]
     bad += ['library module %s in the link: no LIB row' % x for x in libs if x not in {r['lib'] for r in rows}]
     bad += ['row %s: no write uses it' % r['target'] for r in rows if not r['used']]
     for b in bad:

@@ -284,8 +284,12 @@ extern volatile uint8_t DATA k_cur_ev;
 /*
  * RL6432, whose linker window has no room for it: the work arena (lib/work_arena.h) DBC0-DD7F,
  * kernel/work_arena_abs.s. It lies over the audio output, the core test, the frame lock log and
- * the CEC frames above, which no image of that chip has
+ * the CEC frames above, which no image of that chip has. Its layout L1b images have the state of
+ * the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler window; not cleared at boot
  */
+#define X_UPD_LG   0xDF00u /* struct upd_log */
+#define X_UPD_CI   0xDF60u /* struct upd_ci_state */
+#define UPD_ST_LEN 96u     /* the room of each */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */

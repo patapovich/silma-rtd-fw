@@ -1,0 +1,43 @@
+# What the learner writes on top of spec/first/writes.tsv (spec/learn/README.md, tools/gates/gate_first.py)
+chip	target	values	reason
+rl6492	PTR:loader_learn_pins:_pin_put	-	one pin: its latch (in the port register for ports 1 and 3), then its function register, number and bytes from the table that learn_take() checked; the only write of a pin the image does not name
+rl6492	MCU:0xFF6C	40 60	fast read of the code fetch, as in every full image
+rl6492	P01:0x01E0	2F	M2PLL: M = 49
+rl6492	P01:0x01E1	00	M2PLL: N = 2, output divider 1
+rl6492	P01:0x01E4	73	M2PLL: loop filter, charge pump
+rl6492	P01:0x01E5	-	M2PLL: power, VCO reset, watchdog set (single bits, the rest as read)
+rl6492	P00:0x0009	-	power group A: reset, weak and strong switch, isolation (single bits, the rest as read)
+rl6492	P00:0x00F0	-	analog isolation of power group A (its two bits, the rest as read)
+rl6492	MCU:0xFE07	01	pin 38, regulator of the core switched off with the group: latch 1 = released
+rl6492	P39:0x3900	-	output type: the ready probe of power group A, then eDP (bits 2:0)
+rl6492	P55:0x5500	-	eDP pads: power of the ports and of the CMU (single bits, the rest as read)
+rl6492	P55:0x5526,0x5536	-	eDP pads: pull-downs off (single bits, the rest as read)
+rl6492	P01:0x01C8	-	eDP transmitter clocks on (single bits, the rest as read)
+rl6492	P9C:0x9C01	-	the lanes carry the idle pattern (its bits, the rest as read)
+rl6492	P00:0x0022	-	internal clock = M2PLL / 13 (its bits, the rest as read)
+rl6492	P80:0x8006	-	AUX clock = M2PLL / 13 (its bits, the rest as read)
+rl6492	P00:0x00C6,0x00D4	-	bandgap and bias of the eDP pads (their bits, the rest as read)
+rl6492	P10:0x1020..0x1029	04	the pins the chip itself has the eDP lanes on
+rl6492	P10:0x1036..0x1038	-	the pins the chip itself has the eDP AUX and hot plug on
+rl6492	P38:0x38D5,0x38DD,0x38DE,0x38DF	-	CMU of the eDP transmitter (ip/edp/edp_clk.c); not called yet
+rl6492	P24:0x24A1..0x24A3	-	read port of the eFuse: address, type and read start (edptx_efuse_read()); nothing here programs it
+rl6492	P9C:0x9C71	-	hot plug detector: record cleared, counters
+rl6492	P9D:0x9DF5,0x9DF7	-	hot plug record cleared; not called yet
+rl6492	P9D:0x9DA0,0x9DA3,0x9DAB	-	AUX engine: on, start, FIFO reset (single bits, the rest as read)
+rl6492	P9D:0x9DA4	10 40 50 90	AUX request: I2C read, I2C write (the address pointer of the EDID), I2C read with more to come, native read; no native write (80)
+rl6492	P9D:0x9DA5	00 02	DPCD address bits 15:8
+rl6492	P9D:0x9DA6	00 50	DPCD address bits 7:0, or the I2C address of the EDID
+rl6492	P9D:0x9DA7	00 0F	length - 1
+rl6492	P9D:0x9DA8	00	the only data byte: EDID address 00
+rl6492	P9D:0x9DB0	00 A0	repeat a request without a reply; off
+rl6492	P9D:0x9DB1	-	AUX event flags, write 1 to clear
+rl6492	SEQ:seq_tx_safe_off	-	eDP lanes off
+rl6492	SEQ:seq_aux_phy	-	AUX PHY
+rl6492	SEQ:seq_aux_hpd	-	AUX on, timers of the hot plug detector
+rl6492	SEQ:seq_aux_end	-	AUX options
+rl6492	SEQ:seq_hpd_on	-	hot plug detector on
+rl6492	SEQ:seq_tx_phy_on	-	eDP lanes on; not called yet
+rl6492	SEQ:seq_tx_cmu_cfg	-	CMU settings; not called yet
+rl6492	PTR:lib_seq:_seq_run	-	the steps of a table with a SEQ row
+rl6492	PTR:lib_seq:_seq_stop	-	the state of the run, RAM
+rl6492	PTR:ip_edp_edp_phy:_edptx_hpd_record_read	-	four bytes to the RAM of the caller; not called

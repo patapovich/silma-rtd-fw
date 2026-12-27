@@ -284,6 +284,13 @@
 #define DBG_BL_FREQ_MIN_HZ 1000u
 /* DEBUG: PNL_BL_FREQ argument: highest frequency taken */
 #define DBG_BL_FREQ_MAX_HZ 2400u
+/*
+ * DEBUG: PNL_BL_FREQ argument on a board with a PWM of the chip and a lower frequency at the dark
+ * end: lowest frequency taken
+ */
+#define DBG_BL_HW_FREQ_MIN_HZ 233u
+/* DEBUG: the same: highest frequency taken */
+#define DBG_BL_HW_FREQ_MAX_HZ 3496u
 /* DEBUG: PNL_BL_SYNC argument: free-running, no log (the state after every boot) */
 #define DBG_BL_SYNC_OFF 0x00u
 /* DEBUG: PNL_BL_SYNC argument: free-running, the phase logged */

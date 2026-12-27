@@ -18,8 +18,11 @@ It has no event kernel, no services, no panel, no receiver, no key port and no f
 known it writes no pin. Where the hot plug pin of the HDMI input is known, the image drives it once, just before its main loop: the EDID
 is served by then, so the source sees a display when there is one to read (gpio_hotplug_show() of the board's board_pins.h; on the
 PCB800869 it does nothing). The code fetch keeps the read mode of the reset (FF6C is not written), which is enough at the
-crystal clock. What it may write at all is the table spec/first/writes.tsv; tools/gates/gate_first.py compares every write
+crystal clock. What it may write at all is the table spec/first/writes.tsv, and for the pins of its board
+spec/first/writes_pins_<board>.tsv; tools/gates/gate_first.py compares every write
 of the linked image with it, and `make first` stops before the packer when one is missing.
+
+`make first LEARN=1` is the learner: a first image that is told the pins of a board by a computer (spec/learn/README.md).
 
 The modules are the ones of the other images, compiled with `SILMA_FIRST`; only loader/first_main.c, loader/first_ddc.c
 and loader/first_int1.c are its own. So a board that starts the first image has proven the start-up code, the tick, the
@@ -500,7 +503,7 @@ stable one (P71.EF bit 7), in between none. The handler masks and acknowledges, 
 **The hot plug let go** (loader/first_rxdrop.c): P8.3 released for 500 ms, six times, each after 2 s of a picture. It tells how a source goes away and
 comes back without anybody at the cable. The terminations stay on.
 With a 74.25 MHz source the clock is settled about 0.1 s after the hot plug is back, the lock there 64 ms later, a picture after some 0.36 s; the lock
-takes two tries each time. The rows up to 75, 100, 150, 200 and 250 MHz of the table have met a source, the two below them too.
+takes two tries each time. The rows up to 75, 100, 150, 200 and 250 MHz of the table have met a source, the two below them too, and the last one, from 250 MHz, in the full firmware.
 
 - **Count**: TMDS clock / 26.984 kHz as on the RL6492, with divider and window as in step 5 or with neither of them.
 - **Two traps**: with P7B.30 bit 3 = 0 no clock reaches the MAC, although the terminations wake the source. P71.A7 keeps no

@@ -160,7 +160,7 @@ class Client:
     # ------------------------------------------------------------------ upload
     def send_package(self, pkg, install):
         """ARM, sectors (erase + data only where the CRC differs), COMMIT; the image id of the package"""
-        lay = fwpkg.layout()
+        lay = fwpkg.layout_of(self.identity()['board'])
         sec = lay['sector']
         s = self.settle()
         if s['state'] == P['ss_armed'] and s['length'] != len(pkg):
@@ -223,9 +223,8 @@ class Client:
 
 def check_package(pkg, ident, img, downgrade=False, any_variant=False):
     """the refusals before the first byte (UP.P.HOST); the parsed package"""
-    lay = fwpkg.layout()
     try:
-        info = fwpkg.parse(pkg, lay)
+        info = fwpkg.parse(pkg, fwpkg.layout_of(ident['board']))
     except ValueError as e:
         raise UpdateError('package broken: %s' % e)
     h = info['image']

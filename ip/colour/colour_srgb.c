@@ -305,6 +305,55 @@ const uint8_t CODE hlg_og[206u] = {
 
 #endif
 
+#if SILMA_CALIB
+const uint8_t CODE code_og[234u] = {
+	/* bytes */
+	234u,
+	/* table, 1 x 7 words */
+	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON, 7u, 0u, 1u,
+	0u,
+	/* table, 1 x 1 words */
+	0u, 1u, 73u, 1u, 77u,
+	/* table, 6 x 1 words */
+	0u, 1u, 16u, 6u, 29u, 27u, 26u, 24u, 23u, 22u,
+	/* table, 5 x 2 words */
+	0u, 2u, 8u, 5u, 42u, 38u, 37u, 34u, 32u,
+	/* table, 2 x 2 words */
+	0u, 2u, 1u, 2u, 248u, 237u,
+	/* table, 9 x 4 words */
+	0u, 4u, 1u, 9u, 222u, 206u, 194u, 182u, 173u, 165u, 157u, 151u, 146u,
+	/* table, 14 x 8 words */
+	0u, 8u, 1u, 14u, 138u, 129u, 121u, 116u, 110u, 105u, 101u, 97u, 93u, 91u, 87u, 85u, 82u,
+	81u,
+	/* table, 2 x 16 words */
+	0u, 16u, 1u, 2u, 77u, 73u,
+	/* table, 2 x 8 words */
+	0u, 8u, 1u, 2u, 71u, 70u,
+	/* table, 48 x 16 words */
+	0u, 16u, 1u, 48u, 67u, 65u, 62u, 61u, 58u, 57u, 55u, 53u, 52u, 51u, 50u, 48u, 47u, 47u, 45u,
+	44u, 44u, 43u, 42u, 41u, 41u, 40u, 39u, 39u, 38u, 37u, 37u, 37u, 35u, 36u, 35u, 34u, 35u,
+	33u, 34u, 32u, 33u, 32u, 32u, 31u, 31u, 31u, 30u, 31u, 29u, 30u, 29u, 29u,
+	/* table, 1 x 4 words */
+	0u, 4u, 1u, 1u, 30u,
+	/* table, 1 x 2 words */
+	0u, 2u, 1u, 1u, 28u,
+	/* table, 2 x 1 words */
+	0u, 1u, 1u, 2u, 28u, 29u,
+	/* table, 1 x 26 words */
+	0u, 26u, 0u, 1u, 0u,
+	/* latch, 73 x 1 words */
+	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON |
+		COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH,
+	1u, 1u, 73u, 1u, 1u, 0u, 1u, 4u, 3u, 3u, 13u, 14u, 13u, 13u, 13u, 13u, 13u, 14u, 13u, 13u,
+	13u, 13u, 13u, 14u, 13u, 53u, 52u, 53u, 53u, 52u, 53u, 53u, 53u, 52u, 53u, 53u, 52u, 53u,
+	53u, 53u, 52u, 53u, 53u, 52u, 53u, 53u, 53u, 52u, 53u, 53u, 52u, 53u, 53u, 211u, 211u, 210u,
+	211u, 208u, 199u, 190u, 183u, 177u, 170u, 166u, 160u, 155u, 151u, 148u, 143u, 141u, 136u,
+	134u, 131u, 129u, 125u, 124u,
+	/* latch, 1 x 1 words */
+	0u, 1u, 0u, 1u, 0u
+};
+#endif
+
 const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][256] = {
 	/* g20 */
 	{ 0u,   1u,   2u,   3u,   4u,   5u,   7u,   8u,   9u,   10u,  11u,  12u,  13u,  14u,  15u,

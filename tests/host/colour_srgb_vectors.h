@@ -25,5 +25,8 @@ static const uint16_t gamma_vec_node512[3] = { 8720u, 7696u, 8128u };
 static const uint32_t hdr_vec_latch_fnv[2] = { 0xA063F1D7u, 0x540A8CC5u };
 static const uint32_t hdr_vec_node_fnv[2] = { 0x17D524F2u, 0xC700C3F9u };
 static const uint8_t hdr_vec_parts[2] = { 15u, 13u };
+/* the places of a stored table with a matrix: the hashes of its latch and of its nodes */
+#define CODE_VEC_LATCH_FNV 0x522876A0u
+#define CODE_VEC_NODE_FNV  0x77CB7E41u
 
 #endif /* SILMA_TESTS_HOST_COLOUR_SRGB_VECTORS_H */

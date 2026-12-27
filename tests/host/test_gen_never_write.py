@@ -223,10 +223,11 @@ for a in (0x1000, 0x1001):
           'P10_%02X only 0x00 and only in the LAB option step' % (a & 0xFF))
 # the pin function page (design:pin-park): every register has a rule, the one its row of the board's pin table names,
 # and every value Silma writes by that table is one the rule allows; a register Silma never writes is refused
-pins = list(csv.DictReader(open(os.path.join(ROOT, 'spec', 'board', 'pcb800869_pins.tsv')), delimiter='\t'))
-check([int(p['reg'], 16) for p in pins] == list(range(0x1000, 0x105E)), 'the pin table has all 94 registers in order')
+with open(os.path.join(ROOT, 'spec', 'board', 'pcb800869_pins.tsv')) as fh:
+    pins = list(csv.DictReader((ln for ln in fh if not ln.startswith('#')), delimiter='\t'))
+check([int(p['fn_reg'], 16) for p in pins] == list(range(0x1000, 0x105E)), 'the pin table has all 94 registers in order')
 for p in pins:
-    a = int(p['reg'], 16)
+    a = int(p['fn_reg'], 16)
     r = rule_at(a)
     check(r and r['key'] in re.split(r'[ ;:]+', p['never_write']), '0x%04X: rule %s, the pin table names %r' % (
         a, r and r['key'], p['never_write']))
@@ -324,6 +325,18 @@ if nw:
         r = rule_at(a)
         check(r and (r['key'], r['kind'], r['values']) == (key, kind, vals), 'rtd2556t_97 0x%04X: %s %s %s, not %r' % (
             a, key, kind, vals, r))
+    # no image starts or assumes the frame memory: its clock, its controller and the frames in it are refused, the line buffer's
+    # registers on the same page are not
+    for a, key in ((0x00F5, 'MEM.PLL'), (0x00FE, 'MEM.PLL'), (0x0400, 'MEM.CTRL'), (0x04B5, 'MEM.CTRL'), (0x04FF, 'MEM.CTRL'),
+                   (0x05A8, 'MEM.STORE'), (0x05B6, 'MEM.STORE'), (0x05BA, 'MEM.STORE'), (0x05CC, 'MEM.STORE'), (0x05D1, 'MEM.STORE'),
+                   (0x05F1, 'MEM.STORE'), (0x05F3, 'MEM.STORE')):
+        r = rule_at(a)
+        check(r and (r['key'], r['kind']) == (key, 'refuse'), 'rtd2556t_97 0x%04X: %s, never written, not %r' % (a, key, r))
+    check((rule_at(0x05E4)['kind'], rule_at(0x05E4)['values'], rule_at(0x05E4)['only_in']) == ('one_of', [0x00], {}), 'no held frame on rtd2556t_97')
+    for a in (0x05B7, 0x05B9, 0x05BC, 0x05BF, 0x05CD, 0x05D0, 0x05F2):
+        check(rule_at(a) is None, 'rtd2556t_97 0x%04X is the line buffer\'s' % a)
+    check((rule_at(0x0022)['kind'], rule_at(0x0022)['only_in']) == ('rmw', {'_scaler_scaling': [[0x83, 0x03]]}),
+          'the line buffer clock of rtd2556t_97 is never the memory PLL')
     check(rule_at(0xFE23)['only_in'] == {'0x00': ['_board_hdmi_hpd'], '0x01': ['_board_hdmi_hpd']}, 'the hot plug of rtd2556t_97')
     check(rule_at(0xFE14)['only_in'] == {'0x00': ['_pnl_bl_on']}, 'one function of rtd2556t_97 switches the backlight on')
     check(rule_at(0x1025)['only_in'] == {'0x03': ['_bl_pwm_ready'], '0x00': ['_bl_pwm_end']}, 'the brightness pin of rtd2556t_97')

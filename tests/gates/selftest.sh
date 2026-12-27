@@ -853,6 +853,15 @@ expect_lines "  module named" "$KG" "K5 READERS .*kernel_sched"
 # documentation (gate docs): a path, a link and a make target that do not exist
 case_ "documentation names what is not there" docs README.md "## Targets" "See \`svc/svc_selftest_gone.c\`, [there](docs/selftest_gone.md) and \`make selftest-gone\`."
 expect_lines "  path, link and target named" "build/pcb800869/gates/docs.txt" "DOC-PATH .*svc_selftest_gone" "DOC-LINK .*selftest_gone.md" "DOC-MAKE .*selftest-gone"
+# the pins of the board (gate board, spec/board/README.md): a level and an order the pin table does not have in the safe
+# set-up, a pin function of the reset entry that differs from the table
+BG="build/pcb800869/gates/board.txt"
+caser "hot plug shown by the safe set-up" board board/pcb800869/gpio.c "SYS_PIN_HDMI_HPD_PORT44_PIN_REG_HIGH);" "SYS_PIN_HDMI_HPD_PORT44_PIN_REG_LOW);"
+expect_lines "  pin named" "$BG" "BD-SAFE .*hdmi_hpd.*0xFE04 = 0x01 in the table"
+case_ "pin function before the levels" board board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}reg_wr_byte(SYS_PINFN_LED1, SYS_PINFN_LED1_FN_PUSH_PULL);"
+expect_lines "  first wrong step named" "$BG" "BD-SAFE .*the code writes 0x101E = 0x01"
+caser "reset entry drives the backlight pin push-pull" board board/pcb800869/crt0_pins.s "${T}mov${T}a,#0x02" "${T}mov${T}a,#0x01"
+expect_lines "  pin named" "$BG" "BD-CRT0 .*bl_en: 0x02 in the table"
 # the coding style (gate style, CONTRIBUTING.md): a line indented with spaces (clang-format), a checkpatch error that
 # clang-format accepts, a cppcheck finding, the inline assembler of the INT2 entry without its clang-format fence
 STY="SILMA_STYLE_GATE=1"

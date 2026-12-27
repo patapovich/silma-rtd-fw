@@ -68,6 +68,7 @@ void upd_fl_read(uint32_t a, uint8_t *buf, uint16_t n)
 	memcpy(buf, sim_nor + a, n);
 }
 
+#ifdef UPDL_KEYS_START
 /* the key guard's reads (UP.L1B.GUARD); one outside the two key sectors counts as outside */
 uint8_t upd_fl_key_byte(uint32_t a)
 {
@@ -78,6 +79,7 @@ uint8_t upd_fl_key_byte(uint32_t a)
 	}
 	return sim_nor[a];
 }
+#endif
 
 uint8_t upd_fl_erase(uint32_t a)
 {

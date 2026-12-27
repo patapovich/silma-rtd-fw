@@ -192,6 +192,28 @@ def test_turn_packed():
         assert P.turn_packed(P.pack_tile_2bit(t, 24, 36), table) == P.pack_tile_2bit(P.turn_180(t), 24, 36), k
 
 
+def letter_planes(packed, planes, rows):
+    """the bytes of a letter's planes, one after another, from its tokens (a second reader of ip/osd/osd_text.c)"""
+    out, i = [], 0
+    for _ in range(planes):
+        col = []
+        while len(col) < rows:
+            kind, n = packed[i] & 0xC0, packed[i] & 0x3F
+            assert n and kind != 0xC0, packed[i]
+            if kind == 0:
+                part, i = [0] * n, i + 1
+            elif kind == 0x40:
+                part, i = packed[i + 1:i + 1 + n], i + 1 + n
+            else:
+                part, i = [packed[i + 1]] * n, i + 2
+            assert len(part) == n
+            col += part
+        assert len(col) == rows, 'a token goes over the end of a column'
+        out += col
+    assert i == len(packed), 'bytes behind the last column'
+    return out
+
+
 def text_tiles(store, z):
     """the packed tiles a text section (its packed bytes @z) puts into the OSD memory, from the letter and text records
     alone, as ip/osd/osd_text.c reads them: a second reader of the records beside the generator's own check"""
@@ -203,7 +225,8 @@ def text_tiles(store, z):
             px, x = [[0] * 24 for _ in range(36)], -P.TEXT_LEAD
             for g, dx in zip(rec[2::2], rec[3::2]):
                 x += dx
-                cols, rows, top, *bits = store.gdata[g]
+                cols, rows, top, *packed = store.gdata[g]
+                bits = letter_planes(packed, 2 * cols, rows)
                 assert len(rec) == 2 + 2 * rec[1] and len(bits) == 2 * cols * rows
                 for i, v in enumerate(bits):
                     c, plane, y = i // (2 * rows), i // rows % 2, i % rows
@@ -213,6 +236,15 @@ def text_tiles(store, z):
                             px[rec[0] - top + y][col] |= 1 << plane
             out.append(P.pack_tile_2bit(px, 24, 36))
     return out
+
+
+def test_glyph_col():
+    # each kind of token, the shortest mix, and every column comes back whole
+    for col, want in (((0,) * 9, (9,)), ((7,) * 5, (0x85, 7)), ((1, 2, 3), (0x43, 1, 2, 3)),
+                      ((0, 0, 5, 6, 0, 0), (2, 0x42, 5, 6, 2)), ((1, 2, 9, 9, 9, 9), (0x42, 1, 2, 0x84, 9)),
+                      ((0,) * 63, (63,))):
+        assert P.pack_glyph_col(col) == want, (col, P.pack_glyph_col(col))
+        assert letter_planes(list(want), 1, len(col)) == list(col)
 
 
 def test_text_store():

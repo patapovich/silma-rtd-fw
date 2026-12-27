@@ -237,6 +237,7 @@ static uint8_t pic_tables(void)
 		return (uint8_t)(COLOUR_TABLES_HDR - SVC_HDR_PQ + pic.hdr);
 	if (SILMA_CALIB && pic.colour == COLOUR_PRESET_CALIBRATED) {
 		t = svc_calib_table();
+		/* cppcheck-suppress knownConditionTrueFalse ; 0 in an image without the table */
 		if (t != 0u)
 			return t + (COLOUR_TABLES_CAL_A - 1u);
 	}
@@ -251,11 +252,30 @@ STATIC_ASSERT(SVC_CALIB_PARTS - COLOUR_CAL_PARTS == 0u &&
 		      SVC_CALIB_PART_POINTS - COLOUR_CAL_PART_POINTS == 0u,
 	      "the parts of the store are those of the stage");
 
+/* the matrix of a stored table goes with its first part, there or not */
+static void pic_rows(uint8_t load)
+{
+	uint8_t i;
+
+	if (load != COLOUR_LOAD_POINTS)
+		return;
+	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++)
+		colour_sathue_row(i, svc_calib_row(i));
+}
+
+/* a show without a table whose parts are not in: without its matrix */
+static void pic_rows_skip(uint8_t tables)
+{
+	if (tables >= COLOUR_TABLES_LIGHT)
+		colour_sathue_skip();
+}
+
 /* the answer of colour_srgb_load(): the part of a stored table that it asks for goes there */
 static uint8_t pic_points(uint8_t load)
 {
 	if (load < COLOUR_LOAD_POINTS)
 		return load;
+	pic_rows(load);
 	return colour_srgb_points(svc_calib_points(load - COLOUR_LOAD_POINTS));
 }
 
@@ -267,7 +287,8 @@ void svc_disp_calib(void) BANKED
 	pic_change();
 }
 #else
-#define pic_points(load) (load)
+#define pic_points(load)      (load)
+#define pic_rows_skip(tables) ((void)(tables))
 #endif
 
 /*
@@ -386,6 +407,7 @@ static void pic_write(void)
 			/* a stored table takes too long for a show: the rest under the picture */
 			if (SILMA_CALIB && !PIC_IS_HDR() &&
 			    pic.colour == COLOUR_PRESET_CALIBRATED) {
+				pic_rows_skip(tables);
 				plain = true;
 				break;
 			}

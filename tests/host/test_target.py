@@ -23,7 +23,7 @@ NEW = {T.board: 'tstbrd009', T.chip: 'tc0009', T.panel: 'tpanel09'}
 DIRS = ('board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'panel', 'port', 'spec', 'svc', 'tools', 'variant')
 FILES = ('.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/key_sets.h', 'tests/host/menu_pages.h')
 SKIP = shutil.ignore_patterns('__pycache__', 'third_party', '*.pyc')
-GENS = ('consts', 'coef', 'dpcd', 'edid', 'hdcp_cfg', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
+GENS = ('board', 'consts', 'coef', 'dpcd', 'edid', 'hdcp_cfg', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
 fails = 0
 
 

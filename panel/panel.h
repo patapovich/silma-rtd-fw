@@ -88,7 +88,11 @@ struct panel_profile {
 };
 
 /* the profile of the board's panel (board/<board>/board.mk selects the file) */
+#ifdef SILMA_LEARN
+extern struct panel_profile XDATA panel; /* the learner gets it from its host (spec/learn/) */
+#else
 extern const struct panel_profile CODE panel;
+#endif
 
 /**
  * panel_dclk_khz() - free-run display clock of the profile

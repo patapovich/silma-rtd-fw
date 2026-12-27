@@ -25,6 +25,8 @@
  */
 #define UPD_LE(a, b) ((a) <= (b))
 #define UPD_EQ(a, b) ((a) == (b))
+/* the ranges of @n1 bytes at @s1 and @n2 bytes at @s2 share no byte */
+#define UPD_APART(s1, n1, s2, n2) ((s1) + (n1) <= (s2) || (s2) + (n2) <= (s1))
 
 /* Longest program of one call: 16 bytes, aligned, so a program never crosses a page */
 #define UPD_PROG_MAX 16u
@@ -140,6 +142,7 @@ uint8_t upd_fl_erase(uint32_t a);
  */
 uint8_t upd_fl_prog(uint32_t a, const uint8_t XDATA *buf, uint8_t n);
 
+#ifdef UPDL_KEYS_START /* a board whose flash holds a key to keep (UP.L.NOKEY: others) */
 /**
  * upd_fl_key_byte() - read one byte of a key place (UPDL_KEYS_START or UPDL_OLD_KEYS_START sector)
  * @a: flash address inside one of the two key sectors
@@ -152,6 +155,7 @@ uint8_t upd_fl_prog(uint32_t a, const uint8_t XDATA *buf, uint8_t n);
  * Return: the byte.
  */
 uint8_t upd_fl_key_byte(uint32_t a);
+#endif
 
 /* ---- lib/upd_flash.c: allow lists and checked writes; lib/upd_keys.c: the installer's key guard
  */
@@ -176,13 +180,14 @@ bool8_t upd_allowed(uint8_t who, uint32_t a, uint16_t n);
  * @a: sector start
  *
  * The installer's erase of the layout L0 key sector (UPDL_OLD_KEYS_START, in live bank 5) runs
- * upd_keys_guard() first.
+ * upd_keys_guard() first; a board without a key in its flash has neither (UP.L.NOKEY).
  *
  * Context: loader or updater.
  * Return: E_OK, E_UPD_ALLOW or E_UPD_KEYS (nothing done) or E_FLASH.
  */
 uint8_t upd_erase(uint8_t who, uint32_t a);
 
+#ifdef UPDL_KEYS_START
 /**
  * upd_keys_guard() - may the installer erase the layout L0 key sector (spec/update/layout.md
  * UP.L1B.GUARD)
@@ -195,6 +200,7 @@ uint8_t upd_erase(uint8_t who, uint32_t a);
  * Return: E_OK or E_UPD_KEYS.
  */
 uint8_t upd_keys_guard(void);
+#endif
 
 /**
  * upd_prog() - program bytes of the writer's list and compare the read-back

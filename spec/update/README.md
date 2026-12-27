@@ -59,7 +59,7 @@ bank 0 without the boot marker still answers on 0x4A (`image.md`).
 
 | id | question | test |
 |---|---|---|
-| OF-UP-BANKHI | Does FFFF = 0x08-0x0F map flash 0x80000-0xFFFFF (the live slot ends in bank 8, staging is read through the read port only)? | emu2 masks the bank to 4 bits (model choice); bench: a DEBUG image reads a known byte of bank 8 through a banked MOVC and through the read port, read-only |
+| OF-UP-BANKHI | Does FFFF = 0x08-0x0F map flash 0x80000-0xFFFFF (the live slot ends in bank 8, staging is read through the read port only)? | emu2 masks the bank to 4 bits (model choice), on the RL6432 too; bench, on each chip: a DEBUG image reads a known byte of bank 8 through a banked MOVC and through the read port, read-only |
 | OF-UP-HAND | How many bytes after the FFFF write still come from the old bank (BK4)? | the hand-over routine keeps the old and new bytes equal for 5 bytes either way; emu2 model of both cases; bench proof is the first boot of a loader image (path B flash) |
 | OF-UP-BP | Which SR1 value protects bank 0 alone | ANSWERED with OF-FL-BP (`spec/flash/README.md`), bl-188 2026-12-23: SR1 24 / SR2 18 (TB 1, BP 001; taken / refused as the data sheet map says, seen at 0xBC000). Used by UP.L.BP (`layout.md`); no byte was tried in bank 0 itself. CLOSED |
 | OF-UP-NACK | What the DDC slave does during an erase stall (NACK, clock hold, lost byte) | bench, DEBUG image, settings sector erase while a host reads 0x37 (the M3 settings sectors are the only allowed erase today) |

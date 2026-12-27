@@ -25,10 +25,26 @@
 #include "svc/svc_panel_int.h"
 
 #if SILMA_BL_PWM && SILMA_BL_HW
+#ifdef BOARD_BL_PWM_DIVS
+/* C5 14 and C5 15 on a board with a lower frequency at the dark end */
+static bool bl_tune_cmd(uint8_t code)
+{
+	if (code == DBG_CMD_PNL_BL_FREQ)
+		bl_pwm_tune(U16(pnl.cmd_arg0, pnl.cmd_arg1), 0u, 0u, pnl.bl_lit);
+	else if (code == DBG_CMD_PNL_BL_PULSE)
+		bl_pwm_tune(0u, pnl.cmd_arg0, 0u, pnl.bl_lit);
+	else
+		return false;
+	return true;
+}
+#else
+#define bl_tune_cmd(code) ((void)(code), false)
+#endif
+
 bool pnl_bl_pwm_cmd(uint8_t code)
 {
 	if (code != DBG_CMD_PNL_BL_DUTY)
-		return false;
+		return bl_tune_cmd(code);
 	bl_pwm_set(pnl.cmd_arg0, pnl.bl_lit);
 	return true;
 }

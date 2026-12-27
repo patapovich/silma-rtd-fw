@@ -13,6 +13,7 @@
 
 #include "ip/colour/colour_pipe.h"
 #include "ip/colour/colour_curves.h" /* enum colour_curve */
+#include "lib/calib_image.h"
 #include "lib/colour_image.h"
 #include "port/compiler.h"
 
@@ -39,6 +40,10 @@ enum colour_form_tables {
 	COLOUR_TABLES_SRGB,
 	COLOUR_TABLES_CAL_A, /* a stored table alone, one code for each of its two places */
 	COLOUR_TABLES_CAL_B,
+	COLOUR_TABLES_LIGHT, /* the first one with the matrix in linear light */
+	/* a stored table with a matrix, as CAL_A and CAL_B */
+	COLOUR_TABLES_CAL_MX_A = COLOUR_TABLES_LIGHT,
+	COLOUR_TABLES_CAL_MX_B,
 	COLOUR_TABLES_CHAIN, /* the preset sRGB with its own decoding, then the other laws */
 	COLOUR_TABLES_CHAIN_LOW,
 	COLOUR_TABLES_CHAIN_MID,
@@ -63,7 +68,7 @@ enum colour_form_tables {
 	((COLOUR_IG_NODES + COLOUR_IG_PAD_NODES) / COLOUR_IG_PACK_NODES * COLOUR_IG_PACK_BYTES)
 #define SRGB_IG_BYTES (SRGB_IG_STREAM + 2u)
 /* bytes of the longest output gamma stream */
-#define SRGB_OG_MAX 225u
+#define SRGB_OG_MAX 234u
 
 extern const uint8_t CODE srgb_ig[COLOUR_TABLES_CHAINS][SRGB_IG_BYTES];
 /*
@@ -80,6 +85,14 @@ extern const uint8_t CODE gsrgb_og[113u];
 #if SILMA_HDR_IN
 extern const uint8_t CODE pq_og[225u];
 extern const uint8_t CODE hlg_og[206u];
+#endif
+
+/*
+ * where a stored table with a matrix is read: a stream as above, but its values are sixteenths of a
+ * 12-bit signal code of the sRGB law, so the high byte is the point of the table
+ */
+#if SILMA_CALIB
+extern const uint8_t CODE code_og[234u];
 #endif
 
 /*

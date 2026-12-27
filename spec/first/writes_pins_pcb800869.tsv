@@ -1,0 +1,8 @@
+# The pins a first image of pcb800869 writes, on top of writes.tsv (tools/gates/gate_first.py has the columns)
+chip	target	values	reason
+rl6492	P10:0x100F	01	PCB800869, reset entry: VBUS switch driven off
+rl6492	P10:0x1031	01	PCB800869, reset entry: panel supply pin driven
+rl6492	P10:0x1033	02	PCB800869, reset entry: backlight pin open drain
+rl6492	MCU:0xFE21	00	PCB800869, reset entry: panel supply off
+rl6492	MCU:0xFE23	01	PCB800869, reset entry and crash path: backlight off
+rl6492	SFR:0xB7	clr	PCB800869, reset entry: VBUS switch off

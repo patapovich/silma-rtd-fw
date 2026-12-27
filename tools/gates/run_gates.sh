@@ -177,6 +177,8 @@ run hdcpguard   $PY "$G/gate_hdcpguard.py" "$ROOT" --board "${BOARD:?}" --ihx "$
 # 5. recovery invariant R1, VBUS, MOVX @Ri, handler template; registers only from the spec
 run neverwrite  $PY "$G/gate_neverwrite.py" "$OBJ" "$GEN/nw_rules.json" "$LNK/$NAME.noi" --report "$OUT/writes.txt" \
                     --allow "$G/neverwrite.allow" --seq "$GEN/seq_tables.json" --ast "$AST" --root "$ROOT"
+# the pin table of the board against gpio_safe_init, the pins of crt0 and the never-write rules (spec/board/README.md)
+run board       $PY "$G/gate_board.py" "$ROOT" "$OBJ" "$GEN/nw_rules.json" "$LNK/$NAME.noi" --board "${BOARD:?}"
 # the debug slave's peek and poke allowlists against the never-write rules and the linker XRAM window, and the
 # tables in the image (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv; DEBUG DP: spec/dp/debug_peek_allow_dp.tsv)
 run dbgallow    $PY "$G/gate_dbgallow.py" "$GEN" "$OBJ" "$LNK" "$ROOT/spec" --chip "$CHIP" --debug $DBG --lab $LAB --dp $DPB \

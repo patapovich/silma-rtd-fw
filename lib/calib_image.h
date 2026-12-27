@@ -3,7 +3,7 @@
 /*
  * Which images keep a calibration table and have the colour preset that shows it
  * (spec/ddcci/README.md "Calibration table"): those with the user colours, on a board whose flash
- * table has the two sectors.
+ * table has the two sectors. A table may have a colour matrix (points 256 .. 258).
  */
 #ifndef SILMA_LIB_CALIB_IMAGE_H
 #define SILMA_LIB_CALIB_IMAGE_H

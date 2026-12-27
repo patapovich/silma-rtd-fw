@@ -358,7 +358,7 @@ BOARDS = {
                             (0xFF3D, 0xFF42, 'refuse', [], {}),
                             (0xFF43, 0xFF43, 'rmw', [], {'_bl_pwm_ready': [(0x0F, 0x00)]}),   # second divider 11:8
                             (0xFF44, 0xFF44, 'refuse', [], {}),
-                            (0xFF45, 0xFF45, 'one_of', [], {0x0E: ['_bl_pwm_ready']}),        # second divider 7:0
+                            (0xFF45, 0xFF45, 'one_of', [], {0x00: ['_bl_pwm_ready'], '*': ['_bl_hw_clock']}),   # second divider 7:0
                             (0xFF46, 0xFF46, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]}),   # level HIGH
                             (0xFF47, 0xFF47, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]}),   # no frame restart
                             (0xFF48, 0xFF48, 'rmw', [], {'_bl_pwm_ready': [(0xC0, 0x00), (0x20, 0x20)],   # duty load, enable
@@ -370,6 +370,14 @@ BOARDS = {
         'M1A.LABOPT':      [(0x4006, 0x4006, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x1D)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
                             (0x4007, 0x4007, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x14)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
                             (0x000B, 0x000B, 'refuse', [], {})],
+        # no image starts or assumes the frame memory (spec/board/rtd2556t_97.md "Frame memory"): line buffer clock = M2PLL
+        'M1A.SYSCLK':      (0x0022, 0x0022, 'rmw', [], {'_scaler_scaling': [(0x83, 0x03)]}),
+        'MEM.PLL':         (0x00F5, 0x00FE, 'refuse', [], {}),
+        'MEM.CTRL':        (0x0400, 0x04FF, 'refuse', [], {}),
+        # the gaps are the line buffer's own registers (ip/scaler/scaler.c)
+        'MEM.STORE':       [(0x0500, 0x05B6, 'refuse', [], {}), (0x05BA, 0x05BB, 'refuse', [], {}), (0x05C0, 0x05CC, 'refuse', [], {}),
+                            (0x05D1, 0x05E3, 'refuse', [], {}), (0x05E4, 0x05E4, 'one_of', [0x00], {}),   # no single or held frame
+                            (0x05E5, 0x05F1, 'refuse', [], {}), (0x05F3, 0x05FF, 'refuse', [], {})],
         'M1B.HDCP.KEY':    (0x71C1, 0x71C1, 'refuse', [], {}),
         'M1B.HDCP.PORT':   (0x71C3, 0x71C4, 'refuse', [], {}),
         'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),

@@ -2212,11 +2212,32 @@ TEXT_LEAD = 8       # columns the letter positions of a text start before its fi
 TEXT_RUN = 8        # most pieces of one entry of a text section: 3 bits; 5 bits hold the first piece
 
 
+GLYPH_LEN = 0x3F      # row count of a token of a letter's byte column
+GLYPH_LITERAL = 0x40  # token: that many bytes follow; without this and the next bit: rows without ink
+GLYPH_RUN = 0x80      # token: the byte that follows, in that many rows
+
+
+@functools.lru_cache(maxsize=None)
+def pack_glyph_col(col):
+    """the shortest tokens of one plane of a letter's byte column (a tuple of its rows, all of them covered); of equal
+    ones the first found, runs before literals"""
+    best = [()] * (len(col) + 1)
+    for i in range(len(col) - 1, -1, -1):
+        cand = []
+        for j in range(len(col), i, -1):
+            n, part = j - i, col[i:j]
+            if len(set(part)) == 1:
+                cand.append(((n,) if not part[0] else (GLYPH_RUN | n, part[0])) + best[j])
+            cand.append((GLYPH_LITERAL | n,) + part + best[j])
+        best[i] = min(cand, key=len)
+    return best[0]
+
+
 class TextStore:
     """the letters and the texts in flash (ip/osd/osd_text.c): glyph record = byte columns, rows, rows above the
-    baseline, then per byte column its rows of bit plane 0 and of plane 1 (leftmost pixel = bit 7); text record = baseline
-    row, letter count, then per letter its glyph number and the columns from the letter before (the first one from
-    TEXT_LEAD columns before the strip)"""
+    baseline, then per byte column its rows of bit plane 0 and of plane 1 (leftmost pixel = bit 7), each packed by
+    pack_glyph_col(); text record = baseline row, letter count, then per letter its glyph number and the columns from
+    the letter before (the first one from TEXT_LEAD columns before the strip)"""
 
     def __init__(self, data, panel, pool, cell):
         f = GLYPH_FILE % (panel['name'], data['style']['default_variant'])
@@ -2258,10 +2279,13 @@ class TextStore:
         if (em, c) not in self.glyph_no:
             _left, top, rows = self.glyphs[(em, c)]
             cols = -(-len(rows[0]) // 8)
+            if len(rows) > GLYPH_LEN:
+                raise PageError('letter %r: %d rows' % (c, len(rows)))
             rec = [cols, len(rows), top]
             for b in range(cols):
                 for k in range(2):
-                    rec += [sum((v >> k & 1) << 7 - x for x, v in enumerate(r[8 * b:8 * b + 8])) for r in rows]
+                    rec += pack_glyph_col(tuple(sum((v >> k & 1) << 7 - x for x, v in enumerate(r[8 * b:8 * b + 8]))
+                                                for r in rows))
             self.glyph_no[(em, c)] = len(self.gdata)
             self.gdata.append(rec)
             if len(self.gdata) > 256:
@@ -2830,7 +2854,9 @@ uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
  * the letters of the texts, Derived Font Software of Inter (third_party/inter, OFL-1.1), each once per
  * text size; bank 3 constants, named only by bank 3 code (gate_xbank X3). Letter record at
  * osd_glyph_at[letter] in osd_glyph: byte columns, rows, rows above the baseline, then per byte
- * column its rows of bit plane 0 and of bit plane 1 (leftmost pixel = bit 7). Text record at
+ * column its rows of bit plane 0 and of bit plane 1 (leftmost pixel = bit 7), packed: tokens of n
+ * rows (OSD_GLYPH_LEN) without ink, with n bytes behind it (OSD_GLYPH_LITERAL) or with one byte for
+ * all n (OSD_GLYPH_RUN), until all rows are there. Text record at
  * osd_text_at[text] in osd_text: baseline row of the cell, letter count, then per letter its number
  * and its first column, counted from the letter before (the first one from OSD_TEXT_LEAD columns
  * before the strip) [gen_osd_page.py TextStore]
@@ -2845,6 +2871,10 @@ uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
 #define OSD_GLYPH_AT_ROWS 1u
 #define OSD_GLYPH_AT_TOP  2u
 #define OSD_GLYPH_HEAD    3u
+/* a token of a packed column: its row count, and the kinds above no ink */
+#define OSD_GLYPH_LEN     0x%(gtl)02Xu
+#define OSD_GLYPH_LITERAL 0x%(gtc)02Xu
+#define OSD_GLYPH_RUN     0x%(gtr)02Xu
 #define OSD_TEXT_AT_BASE  0u
 #define OSD_TEXT_AT_COUNT 1u
 #define OSD_TEXT_HEAD     2u
@@ -2917,7 +2947,7 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
            selat='\n'.join('#define OSD_PG_SEL_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(SELECT_FIELDS).items()),
            sh=SELECT_HEAD, snone=SELECT_NONE, sr=SELECT_REC, sn=max([len(p['selects']) for p in progs] + [1]),
            scap=select_cap(progs), scaph=SELECT_CAP_HEAD,
-           rb=READ_BYTES, rf=first, rfn=REGS_FIRST, rn=nregs, least=least, vwb=VALUE_WORD_BYTES, vm=VALUE_MENU, zb=stream.low, zr=ZR_RUN,
+           rb=READ_BYTES, rf=first, rfn=REGS_FIRST, rn=nregs, least=least, vwb=VALUE_WORD_BYTES, vm=VALUE_MENU, zb=stream.low, zr=ZR_RUN, gtl=GLYPH_LEN, gtc=GLYPH_LITERAL, gtr=GLYPH_RUN,
            gln=len(stream.store.gdata), glb=sum(map(len, stream.store.gdata)), txn=len(stream.store.texts),
            txb=sum(map(len, stream.store.texts)), txl=TEXT_LEAD,
            stb=STREAM_BANK, pooldefs=pool_defs(stream.parts), pooldecls=pool_decls(stream.parts))

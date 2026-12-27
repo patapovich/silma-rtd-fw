@@ -35,7 +35,8 @@ STATIC_ASSERT(SRGB_OG_MAX < SRGB_LOADED, "srgb_at holds every place of a stream 
 static const uint8_t CODE *const CODE og_of[COLOUR_TABLES_END] = {
 	srgb_og, /* COLOUR_TABLES_NONE: never loaded */
 	g20_og,  g24_og,  gsrgb_og, srgb_og,
-	srgb_og, /* COLOUR_TABLES_CAL_*: a stored table, never this */
+	srgb_og,          /* COLOUR_TABLES_CAL_*: a stored table, never this */
+	srgb_og, srgb_og, /* with a matrix */
 	srgb_og, srgb_og, srgb_og,  srgb_og,
 #if SILMA_HDR_IN
 	pq_og,   hlg_og, /* an HDR signal */
@@ -51,10 +52,18 @@ static const uint8_t CODE *const CODE og_of[COLOUR_TABLES_END] = {
 #define SRGB_NODE_SHIFT (SRGB_ACC_SHIFT - (COLOUR_GAMMA_OUT_BITS - COLOUR_GAMMA_IN_BITS))
 #define SRGB_ACC_HALF   (1u << (SRGB_NODE_SHIFT - 1u))
 
+/* a stored table with a matrix has the sRGB law too, the first one */
+#if SILMA_CALIB
+#define SRGB_IG_OF(form) \
+	srgb_ig[(form) >= COLOUR_TABLES_CHAIN ? (uint8_t)((form) - COLOUR_TABLES_CHAIN) : 0u]
+#else
+#define SRGB_IG_OF(form) srgb_ig[(form) - COLOUR_TABLES_CHAIN]
+#endif
+
 /* the input gamma of the chain, one table for the three channels */
 static void srgb_ig_load(void)
 {
-	const uint8_t CODE *ig = srgb_ig[srgb_form - COLOUR_TABLES_CHAIN];
+	const uint8_t CODE *ig = SRGB_IG_OF(srgb_form);
 	uint8_t i;
 
 	reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_ON);
@@ -142,6 +151,28 @@ static void srgb_off(void)
 	srgb_at = SRGB_OFF;
 }
 
+#if SILMA_CALIB
+/* the way along code_og: where the next word reads the stored table */
+static struct {
+	uint8_t at;    /* the next byte of the stream */
+	uint8_t k;     /* steps left in its part */
+	uint8_t n;     /* words left of the step */
+	uint8_t words; /* words of a step */
+	uint8_t scale; /* what a step counts */
+	uint16_t d;    /* what a word adds */
+	uint16_t last; /* the last point of the part before */
+} XDATA walk;
+
+static void walk_start(void)
+{
+	walk.at = SRGB_FIRST;
+	walk.k = 0u;
+	walk.n = 0u;
+}
+#else
+#define walk_start() ((void)0)
+#endif
+
 uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 {
 	if (again && srgb_at >= SRGB_LOADED)
@@ -154,14 +185,15 @@ uint8_t colour_srgb_load(uint8_t form, bool again) BANKED
 		srgb_off(); /* the stages are off: other tables, or a part of them */
 	if (srgb_at == SRGB_OFF) {
 		srgb_form = form;
-		if (form >= COLOUR_TABLES_CHAIN) {
+		if (form >= COLOUR_TABLES_LIGHT) {
 			srgb_ig_load();
 			reg_set(CLK_DCLK_GATE1_REG, CLK_DCLK_GATE1_IGMA_CLKEN_MASK);
 		}
+		walk_start();
 		srgb_at = SRGB_FIRST;
 	}
 #if SILMA_CALIB
-	if (form == COLOUR_TABLES_CAL_A || form == COLOUR_TABLES_CAL_B)
+	if (form >= COLOUR_TABLES_CAL_A && form < COLOUR_TABLES_CHAIN)
 		return srgb_at + (COLOUR_LOAD_POINTS - SRGB_FIRST);
 #endif
 	srgb_og_part();
@@ -194,21 +226,149 @@ static void cal_words(uint8_t n)
 	} while (--n != 0u);
 }
 
-uint8_t colour_srgb_points(const uint8_t XDATA *p) BANKED
+/* the working values of one call of colour_srgb_points(), in the work arena too */
+struct cal_work {
+	const uint8_t XDATA *p; /* the points of the part */
+	uint16_t v;             /* the word for the port */
+	uint8_t part;           /* its number in the channel */
+	uint8_t i;              /* the point behind the place of the word */
+};
+
+WORK_ARENA_FITS(struct cal_work);
+#define CW (*WORK_ARENA(struct cal_work))
+
+/* run = the node value of the host value of point @i of the part */
+static void cal_knot(uint8_t i)
+{
+	const uint8_t XDATA *p = &CW.p[(uint8_t)(i << 1)];
+
+	run = U16(p[0], p[1]);
+	/* 257 x i gives node 64 x i, white 0xFFFF the white of the 8-bit identity */
+	run = (uint16_t)(run - HI8(run)) >> CAL_NODE_SHIFT;
+}
+
+/* the port closed at channel @ch; its control byte: the caller opens the table or the latch by it
+ */
+static uint8_t cal_channel(uint8_t ch)
+{
+	ch = REG_VPUT(COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL, ch);
+	reg_wr(COLOR_GAMMA_CTRL_REG, ch);
+	return ch;
+}
+
+/* words of one call: 2 to 3 ms */
+#define LIGHT_WORDS 24u
+/* acc holds sixteenths of a 12-bit code here: its high byte is an 8-bit level = a point */
+#define LIGHT_ONE  256u /* the unit of code_og (tools/gen_colour_curves.py) */
+#define LIGHT_HALF (LIGHT_ONE >> 1)
+STATIC_ASSERT(COLOUR_CAL_POINTS == LIGHT_ONE, "a point for each 8-bit level");
+
+/* @d x the low byte of acc / 256, to the nearest */
+static uint16_t light_way(uint16_t d)
+{
+	uint8_t f = LO8(acc);
+
+	return (uint16_t)HI8(d) * f + HI8((uint16_t)LO8(d) * f + LIGHT_HALF);
+}
+
+/* the port open for the table or the latch of the channel, by the stream's control byte */
+static void light_open(uint8_t open)
+{
+	acc = 0u;
+	open &= (uint8_t)~COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_MASK;
+	open |= cal_channel((uint8_t)(srgb_at - SRGB_FIRST) / COLOUR_CAL_PARTS);
+	reg_wr(COLOR_GAMMA_CTRL_REG, open);
+}
+
+/* the head of the next part of code_og, behind its control byte */
+static void light_head(void)
+{
+	const uint8_t CODE *q = &code_og[walk.at];
+
+	q++;
+	walk.words = *q++;
+	walk.scale = *q++;
+	walk.k = *q;
+	walk.at += SRGB_PART_HEAD;
+}
+
+/*
+ * The next words of a stored table with a matrix. The stage takes linear light, so its places are
+ * not evenly spaced in signal codes: code_og has the code of each, the table is read there. The
+ * points come in parts of COLOUR_CAL_PART_POINTS: a place past them ends the call, and the latch
+ * behind the table starts at the first part again.
+ */
+static uint8_t cal_light(void)
+{
+	uint8_t left = LIGHT_WORDS;
+	uint8_t c;
+
+	CW.part = (uint8_t)(srgb_at - SRGB_FIRST) % COLOUR_CAL_PARTS;
+	do {
+		if (walk.n == 0u) {
+			if (walk.k == 0u) {
+				if (walk.at == code_og[0]) { /* the channel is through */
+					walk.at = SRGB_FIRST;
+					srgb_at += COLOUR_CAL_PARTS - CW.part;
+					return srgb_at <= CAL_PARTS_ALL ? COLOUR_LOAD_MORE :
+									  COLOUR_LOAD_READY;
+				}
+				c = code_og[walk.at];
+				if (c != 0u) {
+					if (CW.part != 0u) {
+						srgb_at -= CW.part;
+						return COLOUR_LOAD_MORE;
+					}
+					light_open(c);
+				}
+				light_head();
+			}
+			walk.d = (uint16_t)code_og[walk.at] * walk.scale;
+			walk.at++;
+			walk.n = walk.words;
+			walk.k--;
+		}
+		/* the place lies between point i - 1 and point i of this part */
+		CW.i = (uint8_t)(HI8(acc) - CW.part * COLOUR_CAL_PART_POINTS) + 1u;
+		if (CW.i >= COLOUR_CAL_PART_POINTS && CW.part != COLOUR_CAL_PARTS - 1u) {
+			cal_knot(COLOUR_CAL_PART_POINTS - 1u);
+			walk.last = run;
+			srgb_at++;
+			return COLOUR_LOAD_MORE;
+		}
+		CW.v = walk.last;
+		/* cppcheck-suppress knownConditionTrueFalse ; the byte wraps */
+		if (CW.i != 0u) {
+			cal_knot(CW.i - 1u);
+			CW.v = run;
+		}
+		if (CW.i != COLOUR_CAL_PART_POINTS) /* past the last point: as it */
+			cal_knot(CW.i);
+		/* the way between the two in 256ths, a falling curve too */
+		if (run >= CW.v)
+			CW.v += light_way(run - CW.v);
+		else
+			CW.v -= light_way(CW.v - run);
+		reg_wr(COLOR_GAMMA_DATA_REG, HI8(CW.v));
+		reg_wr(COLOR_GAMMA_DATA_REG, LO8(CW.v));
+		acc += walk.d;
+		walk.n--;
+	} while (--left != 0u);
+	return COLOUR_LOAD_MORE;
+}
+
+/* the next words of a stored table alone; COLOUR_LOAD_READY: all are in */
+static uint8_t cal_even(void)
 {
 	uint8_t i = srgb_at - SRGB_FIRST;
 
 	if (i % COLOUR_CAL_PARTS == 0u) {
 		acc = 0u; /* no point yet: with one it is CAL_HALF or more */
-		i = REG_VPUT(COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL, i / COLOUR_CAL_PARTS);
-		reg_wr(COLOR_GAMMA_CTRL_REG, i);
+		i = cal_channel(i / COLOUR_CAL_PARTS);
 		reg_wr(COLOR_GAMMA_CTRL_REG, i | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON);
 	}
-	for (i = COLOUR_CAL_PART_POINTS; i != 0u; i--) {
-		run = U16(p[0], p[1]);
-		p += sizeof(uint16_t);
-		/* 257 x i gives node 64 x i, white 0xFFFF the white of the 8-bit identity */
-		run = (uint16_t)(run - HI8(run)) >> CAL_NODE_SHIFT;
+	for (i = 0u; i < COLOUR_CAL_PART_POINTS; i++) {
+		cal_knot(i);
 		if (acc == 0u) {
 			acc = (uint16_t)(run << CAL_SHIFT) + CAL_HALF;
 			continue;
@@ -221,7 +381,13 @@ uint8_t colour_srgb_points(const uint8_t XDATA *p) BANKED
 		run = 0u;
 		cal_words(CAL_LAST_WORDS);
 	}
-	if (srgb_at++ != CAL_PARTS_ALL)
+	return srgb_at++ != CAL_PARTS_ALL ? COLOUR_LOAD_MORE : COLOUR_LOAD_READY;
+}
+
+uint8_t colour_srgb_points(const uint8_t XDATA *p) BANKED
+{
+	CW.p = p;
+	if ((srgb_form >= COLOUR_TABLES_LIGHT ? cal_light() : cal_even()) == COLOUR_LOAD_MORE)
 		return COLOUR_LOAD_MORE;
 	reg_wr(COLOR_GAMMA_CTRL_REG, COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL);
 	srgb_at = SRGB_LOADED;
@@ -237,7 +403,7 @@ void colour_srgb_set(uint8_t form) BANKED
 	}
 	if (srgb_at != SRGB_LOADED || form != srgb_form)
 		return;
-	if (form >= COLOUR_TABLES_CHAIN)
+	if (form >= COLOUR_TABLES_LIGHT)
 		reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_ON | COLOR_IG_CTRL_IG_ENABLE_ON);
 	reg_wr(COLOR_GAMMA_CTRL_REG,
 	       COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ENABLE_ON);

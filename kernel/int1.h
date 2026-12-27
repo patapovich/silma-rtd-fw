@@ -67,18 +67,45 @@
 #endif
 
 #if SILMA_BL_PWM && SILMA_BL_HW
+#include "board_pins.h" /* BOARD_BL_PWM_DIVS */
 #include "kernel/dbg_cmd.h"
 
+#ifdef BOARD_BL_PWM_DIVS
 /**
- * int1_bl_pwm_test() - check the duty command of a backlight dimmed by a PWM of the chip
+ * int1_bl_tune_test() - check the commands for the frequency and the shortest pulse
  * @b: the command code
  *
- * C5 13 d alone: frequency and level are the board's (hal/bl_hw.c). Uses the arguments the handler
- * collected (d_n, d_arg). Context: INT1 handler only; plain C99 inline as int1_dbg_cmd(). Return:
- * true when the command can be posted.
+ * C5 14 hi lo and C5 15 on 00, on a board with a lower frequency at the dark end. Uses the
+ * arguments the handler collected (d_n, d_arg). Context: INT1 handler only; plain C99 inline as
+ * int1_dbg_cmd(). Return: true when the command can be posted.
+ */
+inline bool int1_bl_tune_test(uint8_t b)
+{
+	uint16_t hz;
+
+	if (b == DBG_CMD_PNL_BL_PULSE)
+		return d_n == DBG_CMD_PNL_BL_PULSE_NARGS && d_arg[1] != 0u && d_arg[2] == 0u;
+	if (b != DBG_CMD_PNL_BL_FREQ || d_n != DBG_CMD_PNL_BL_FREQ_NARGS)
+		return false;
+	hz = U16(d_arg[1], d_arg[2]);
+	return hz >= DBG_BL_HW_FREQ_MIN_HZ && hz <= DBG_BL_HW_FREQ_MAX_HZ;
+}
+#else
+#define int1_bl_tune_test(b) ((void)(b), false)
+#endif
+
+/**
+ * int1_bl_pwm_test() - check the commands of a backlight dimmed by a PWM of the chip
+ * @b: the command code
+ *
+ * C5 13 d, and those of int1_bl_tune_test() on a board that has them. Uses the arguments the
+ * handler collected (d_n, d_arg). Context: INT1 handler only; plain C99 inline as int1_dbg_cmd().
+ * Return: true when the command can be posted.
  */
 inline bool int1_bl_pwm_test(uint8_t b)
 {
+	if (int1_bl_tune_test(b))
+		return true;
 	return b == DBG_CMD_PNL_BL_DUTY && d_n == DBG_CMD_PNL_BL_DUTY_NARGS &&
 	       d_arg[1] >= DBG_BL_DUTY_MIN && d_arg[1] <= DBG_BL_DUTY_FULL;
 }
@@ -118,6 +145,8 @@ inline bool int1_bl_pwm_test(uint8_t b)
 
 #if SILMA_DEBUG
 #include "kernel/int1_dbg.h"
+#elif defined(SILMA_LEARN)
+#include "kernel/int1_learn.h"
 #else
 #define int1_dbg_cmd(g) ((void)(g), false)
 #endif

@@ -2,7 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The 3x3 matrix stage of the picture (design:colour "Saturation and hue"): saturation and hue
- * under every colour preset, and the matrix of the preset sRGB, alone or with them. Owner:
+ * under every colour preset, and the matrix of the preset sRGB or of a stored calibration table
+ * (lib/calib_image.h SILMA_CALIB), alone or with them. Owner:
  * svc/svc_disp_pic.c; the only writer of the stage but the DEBUG proof command
  * (ip/colour/colour.h). Display power group up. Main context only. Images: lib/colour_image.h.
  */
@@ -21,6 +22,19 @@ enum colour_matrix_state {
 };
 
 #if SILMA_COLOUR_USER
+#if SILMA_CALIB
+/**
+ * colour_sathue_row() - a row of the matrix of a stored table (design:colour "Calibrated")
+ * @row: 0 to 2, the row of the red channel first
+ * @p: three signed values of 16 bits, high byte first; COLOUR_SATHUE_ONE = 1.0
+ *
+ * The value on the diagonal is formed from the other two, so that a grey stays. All three before
+ * the first colour_sathue_plan() with COLOUR_TABLES_CAL_MX_*, while the stage is off or has other
+ * tables. Context: main; BANKED.
+ */
+void colour_sathue_row(uint8_t row, const uint8_t XDATA *p) BANKED;
+#endif
+
 /**
  * colour_sathue_plan() - whether the next picture has the matrix, and with it the white
  * @form: the tables around the stage, COLOUR_TABLES_* (the chain has the matrix of the preset sRGB)

@@ -49,6 +49,16 @@
 	 reg_upd(MCU_PWM_CLK_STAGE_REG, PWM_FLD(PWM_CLK_STAGE_, ch, _STAGE2_MASK),          \
 		 PWM_FLD(PWM_CLK_STAGE_, ch, _STAGE2_DIV2)))
 
+/*
+ * the second divider's low byte alone, on a running channel: the share of the duty counts in the
+ * period stays, the frequency changes
+ */
+#define pwm_div2_lo(ch, n)                                      \
+	do {                                                    \
+		if (reg_rd(PWM_REG(ch, _DIV2_LO_REG)) != (n))   \
+			reg_wr(PWM_REG(ch, _DIV2_LO_REG), (n)); \
+	} while (0)
+
 /* the pin during the duty counts of a period: low, or high */
 #define pwm_level_low(ch)                                                             \
 	reg_upd(MCU_PWM_OUT_LEVEL_REG, PWM_FLD(PWM_OUT_LEVEL_, ch, _ACTIVE_LOW_MASK), \

@@ -51,7 +51,8 @@ LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 
 # every board with a table of its own places; the board of this run (SILMA_BOARD) must have one
 BOARDS = sorted({target.board()} | {f[:-len('_flash_write.tsv')] for f in os.listdir(os.path.join(ROOT, 'spec', 'board'))
                                     if f.endswith('_flash_write.tsv')})
-LOADER = ('loader_unlock_sr1', 'loader_guard_bytes', 'keymove_unlock_sr1')     # all or none: a board without a loader
+LOADER = ('loader_unlock_sr1', 'loader_guard_bytes')     # both or none: a board without a loader
+KEYMOVE = 'keymove_unlock_sr1'                           # the key move tool: with a loader and a key region only
 
 
 def die(msg):
@@ -354,6 +355,8 @@ def flash_h(board):
               'erase_max_ms') + (LOADER if loader else ()):
         if k not in par:
             die('%s: param %s missing' % (path, k))
+    if (KEYMOVE in par) != (loader and any(r['write'] == 'never' for r in reg)):
+        die('%s: param %s belongs to a board with a loader and a key region' % (path, KEYMOVE))
     sec = par['sector_bytes']
     sets = [r for r in reg if r['write'] == 'settings']
     if len(sets) != SECTORS:

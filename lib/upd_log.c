@@ -12,13 +12,16 @@
  * fixed address (the image has no IRAM to spare; SDCC spills a value held across a call to IRAM).
  */
 #include "lib/upd.h"
+#include "lib/upd_int.h"
 #include "lib/crc32.h"
 #include "lib/xcopy.h"
 
 /* Kinds the state keeps: STAGED A, STAGED B, INSTALL, INSTALLED, CONFIRMED, BAD */
 STATIC_ASSERT(UPD_EQ(UPD_LG_KEPT, 6u), "six kept records");
 
+#if !UPD_STATE_ABS
 struct upd_log XDATA upd_lg;
+#endif
 
 static uint8_t XDATA bl_buf[UPD_BL_REC_SIZE];
 /* the record in bl_buf, decoded, and the entry it belongs to */

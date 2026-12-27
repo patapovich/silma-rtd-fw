@@ -25,6 +25,75 @@ unless they say otherwise.
 | 4 KB erase | 20h + 3 address bytes (type 101); about 128 ms per sector through the ISP slave including its polls |
 | page program time | about 2.5 ms for 256 bytes through the ISP slave |
 
+## Flash parts
+
+`parts.tsv` has one row per SPI flash part: every SPI part of flashrom's list at one pinned commit, and the parts that list
+lacks. A board can come with another part than the first one did, so a tool that meets an ID it does not know looks it up
+here. The table names facts of parts. It gives nobody the right to write: a board's flash map (`spec/board/<board>_flash.tsv`)
+names the part that board has, and a tool refuses every other ID.
+
+`tools/gen_flash_parts.py` makes the file; its data is GPL-2.0-or-later as flashrom's part list is, and the file's first
+lines name flashrom's authors. Of flashrom only files under that licence are read (the part list and the ID header). The
+erase commands of the AT45 family stand only in files that are GPL-2.0-only, so those cells keep the command's name. Hand-written
+beside it: `parts_own.tsv` (parts from their datasheet) and `parts_status.tsv` (second IDs and status bytes).
+`tools/gen_flash_parts.py --find 5E6014` prints a part.
+
+| column | content |
+|---|---|
+| `origin` | `flashrom` or `silma` (from the hand-written tables; vendor and name `-` = only the ID and the status bytes are known) |
+| `vendor`, `name` | as the list or the datasheet names them; several parts can share one ID |
+| `id_op`, `id` | the command that reads the ID (9F, 90, AB; `AT25F`, `ST95` = a command of that family; `-` = no ID) and its answer in the order it comes; `..` = one byte that is not looked at |
+| `id2` | a second ID read, `command:answer`; several, split by a bar, tell parts with one `id` apart |
+| `size_kb`, `page` | size in KB, page of a program in bytes |
+| `erase` | erase commands with their block size: `20:4K` = opcode 20h, 4 KB; `C7:chip`; `D8:2x8K+1x16K` = blocks from address 0 up |
+| `sr_we` | the command before a status write: 06, 50, `06/50` = either |
+| `sr_write` | forms of the status write: `01` one byte, `01x2` / `01x3` two or three bytes, `31` register 2, `11` register 3 |
+| `sr_bits` | place of the protection bits, `register.bit` (S = security, C = configuration register; `otp` = can be set once) |
+| `mv` | supply range in mV |
+| `features` | flashrom's feature names; `SR_VOLATILE_50`: 50h before a status write changes only the volatile copy |
+| `sr1_open`, `sr1_lock` | status register 1 with the part writable / protected as the factory firmware writes it; several values belong to the several `id2` |
+
+## The target proof
+
+The name of a board on a command line proves nothing. Before its first write enable a flash tool reads who is there and compares
+it with the image's `manifest.json`, whose `target` `tools/pack.py` writes. `tools/target_id.py` holds the comparison; it touches
+no bus. The reads are the flash part's ID and the registers of `target.tsv`, through the programming slave. Nothing is written
+but the slave's own address and page registers, and the page is put back.
+
+| item | what is compared | unknown when |
+|---|---|---|
+| flash | the part's ID with the ID of the board's flash map | no answer (`000000`, `FFFFFF`) |
+| chip | the identity registers P00.00 and P00.0F | all read 00, as a page without power does (the RL6492 answers in power saving too) |
+| board | pin functions that every firmware of the board sets alike | all read as after a reset: no firmware ran |
+| key place | the address where the tool's record says the HDCP key lies, with the `hdcp_key` range of the image's map | there is no record |
+| content | the image in bank 0, known by the check sums of its sectors | no known image has them |
+
+A difference or an unknown item stops the write, and the refusal names the item, what the image is for and what was found.
+A tool may report an unknown content and go on, because a board after a cut write holds no known image and needs the write most.
+The key place is an address: what is stored there is never read for this. A board without `board` rows in `target.tsv` cannot
+be told from another board of the same chip, so its item is unknown until somebody has read its pins.
+
+## Reading a device
+
+`tools/device_read.py` describes a running device without changing it: the chip, every pin, the link to the panel, and which board it is.
+The device keeps the firmware it has, Silma or the one it came with. `device_read.tsv` lists what is read of each chip; the chip is
+known by its rows in `target.tsv`. The tool that owns the cable halts the MCU with the programming slave, gives the reader a way to read
+and write one byte of that slave, and restarts the MCU afterwards. One read takes well under a second.
+
+What is written: the slave's own address and page registers, and FE60 / FE61, which choose whether a pin register shows the pin or the
+output latch. All are put back. The latch is needed: an open drain output that is let go can read 0, as the backlight pin of the
+PCB800869 does, so its level alone does not tell whether the firmware holds it.
+
+| part | what it gives |
+|---|---|
+| pins | function, level and latch of every pin |
+| link, timing | lanes, their order and polarity, speed, spread, drive, pre-emphasis, and the timing sent to the panel. Read only while the transmitter's clock runs, so only with a picture |
+| two reads | one with a picture, one after the source was switched off: the outputs that change are the panel supply, the backlight, a light |
+
+A board is recognised by its pin page `spec/board/<board>_pins.tsv`: every output of the page has the function the page gives it, and
+the outputs with a known job are held as that job needs (panel supply and backlight on with a picture and off without one). One
+difference and the board is not recognised; the tool then says what did not fit.
+
 ## Rules
 
 | key | rule | reason |

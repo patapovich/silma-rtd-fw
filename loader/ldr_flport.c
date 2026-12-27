@@ -15,6 +15,7 @@
 #include "kernel/wdt.h"
 #include "lib/records.h"
 #include "flash_layout.h"
+#include "flash_pin.h"
 #include "loader/ldr_fl.h"
 
 /*
@@ -94,7 +95,7 @@ static uint8_t fl_open(void)
 {
 	if (win_open)
 		return E_OK;
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_HIGH);
+	flash_wp_open();
 	win_open = true;
 	if (fl_wrsr(LDR_FL_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
 	    ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ LDR_FL_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
@@ -114,9 +115,7 @@ uint8_t ldr_fl_ready(void)
 
 void ldr_fl_init(void)
 {
-	/* the /WP pin as gpio_safe_init() sets it: the latch low (safe), then push-pull */
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
-	reg_wr_byte(SYS_PINFN_FLASH_WP, SYS_PINFN_FLASH_WP_FN_PUSH_PULL);
+	flash_wp_init();
 }
 
 void ldr_fl_close(void)
@@ -127,7 +126,7 @@ void ldr_fl_close(void)
 	(void)fl_wrsr(FLASH_LOCK_SR1, FLASH_LOCK_SR2);
 	(void)fl_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WRDI, true);
 	(void)fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR); /* the type back to a read */
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
+	flash_wp_close();
 	win_open = false;
 }
 

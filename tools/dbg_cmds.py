@@ -82,6 +82,8 @@ ARGS = {
     'BL_DUTY_FULL': 100,
     'BL_FREQ_MIN_HZ': 1000,
     'BL_FREQ_MAX_HZ': 2400,
+    'BL_HW_FREQ_MIN_HZ': 233,
+    'BL_HW_FREQ_MAX_HZ': 3496,
     'BL_SYNC_OFF': 0x00,
     'BL_SYNC_MEASURE': 0x01,
     'BL_SYNC_LOCK': 0x02,

@@ -13,6 +13,16 @@
 #define UPD_SEC_SHIFT  12u
 #define UPD_BANK_SHIFT 16u
 
+/*
+ * The image of a board without room for it in the linker's XDATA window takes upd_lg and upd_ci
+ * from kernel/upd_state_abs.s; the loader has its own at any address
+ */
+#if defined(SILMA_UPD) && SILMA_UPD && defined(UPDL_STATE_AT)
+#define UPD_STATE_ABS 1
+#else
+#define UPD_STATE_ABS 0
+#endif
+
 /* The live image header's flash address */
 #define UPD_LIVE_HDR (UPDL_HOME_BANK * UPDL_BANK + UPD_HDR_AT)
 
@@ -33,6 +43,19 @@ struct upd_recinfo {
 	uint8_t bank;
 	uint8_t method;
 };
+
+/*
+ * The key guard (UP.L1B.GUARD): is @a in the old key place, does the guard refuse. A board without
+ * a key in its flash (UP.L.NOKEY) has no such place: both false, no guard is linked
+ */
+#ifdef UPDL_KEYS_START
+#define UPD_OLD_KEYS(a) \
+	((uint8_t)((a) >> UPD_SEC_SHIFT) == (uint8_t)(UPDL_OLD_KEYS_START >> UPD_SEC_SHIFT))
+#define UPD_KEYS_STOP() (upd_keys_guard() != E_OK)
+#else
+#define UPD_OLD_KEYS(a) ((void)(a), false)
+#define UPD_KEYS_STOP() false
+#endif
 
 /* Bytes read per call when the updater or loader walks a flash range */
 #define UPD_CHUNK 32u

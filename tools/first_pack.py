@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""first_pack.py FIRST_DIR BOARD CHIP BUILD_ID [CORE | look | link | input | show | show-light ...] - the files of a first image from its link (spec/first.md)
+"""first_pack.py FIRST_DIR BOARD CHIP BUILD_ID [CORE | look | link | input | show | show-light | learn ...] - the files of a first image from its link (spec/first.md)
 
 FIRST_DIR/first.ihx -> first-bank0.bin (64 KB, FF where nothing is linked), first-sectors.tsv (flash address, length,
 sha256 of every sector, in the order they are to be written) and manifest.json. The boot layout comes from
@@ -112,6 +112,7 @@ def main(argv):
     link = colour or show or argv[5:] == ['link']
     look = link or argv[5:] == ['look']
     inp = show or argv[5:] == ['input']
+    learn = argv[5:] == ['learn']
     core = look or inp or argv[5:] == ['1']
     boot = board_spec.boot(ROOT, chip)
     size = boot['sector_size']
@@ -145,6 +146,11 @@ def main(argv):
         'boot_marker': None if boot['marker_addr'] is None else '0x%04X' % boot['marker_addr'],
         'sectors': {'file': 'first-sectors.tsv', 'count': len(order), 'size': size, 'last': '0x%05X' % order[-1]},
     }
+    if learn:
+        man['name'] = 'first-learn-' + board
+        man['kind'] = ('learner (spec/learn/README.md): the first image on the RUN clock that puts pins into the states a host sends; '
+                       'it holds no pin of a board, no picture, no flash writes')
+        man['learn'] = True
     if core:
         man['name'] = 'first-core-' + board
         man['kind'] = 'core image (spec/first.md): the first image with the core test, eight code banks and the RUN clock'

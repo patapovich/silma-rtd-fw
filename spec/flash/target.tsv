@@ -1,0 +1,13 @@
+# What a tool reads to know the chip and the board before it writes a flash (spec/flash/README.md "The target proof").
+# Reads only. kind chip: registers that tell the chip; kind board: pin functions that every firmware of that board sets
+# alike. name: the chip or the board. reg: page * 0x100 + register, as in regs.tsv. value: what the right target
+# answers. unset: what the register reads when nothing can be told from it (no power, or no firmware has set the pin).
+kind	name	reg	value	unset	note
+chip	rl6492	0x0000	0xD0	0x00	first identity byte of the scaler
+chip	rl6492	0x000F	0x04	0x00	second identity byte
+chip	rl6432	0x0000	0xCE	0x00	-
+chip	rl6432	0x000F	0x23	0x00	-
+board	pcb800869	0x100F	0x01	0x00	USB-C supply switch
+board	pcb800869	0x1014	0x01	0x00	HDMI hot plug drive
+board	pcb800869	0x1017	0x02	0x00	pin 38, open drain
+board	pcb800869	0x1034	0x02	0x00	audio mute, open drain

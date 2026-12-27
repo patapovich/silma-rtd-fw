@@ -49,7 +49,9 @@ STATIC_ASSERT(UPD_EQ(UPDL_PAGE % UPP_DATA_UNIT, 0u), "a data unit crosses no pag
 /* the live image header (the home bank's header place, layout.md) */
 #define CI_HDR (UPDL_HOME_BANK * UPDL_BANK + UPD_HDR_AT)
 
+#if !UPD_STATE_ABS
 struct upd_ci_state XDATA upd_ci;
+#endif
 
 static void ci_reset(void)
 {

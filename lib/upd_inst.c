@@ -230,7 +230,8 @@ uint8_t upd_install(void)
 
 	/* UP.L1B.GUARD before anything is written: keys still at the old place, nothing installed
 	 */
-	if (upd_keys_guard() != E_OK)
+	/* cppcheck-suppress knownConditionTrueFalse ; false on a board without a key place */
+	if (UPD_KEYS_STOP())
 		return E_UPD_KEYS;
 	/* a slot without a valid header is never started: invalidate it before the first bank */
 	upd_fl_read(UPD_LIVE_HDR, upd_hb, UPD_HDR_MAX);

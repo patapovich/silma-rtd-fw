@@ -289,6 +289,10 @@ Silma treats them as their own class: ride through, backlight on, about 0.1 s bl
   black again at once.
 - Escalation: no matching frame within 1.0 s re-measures; three agreeing counting pops re-measure
   at once; clock loss is loss.
+- A re-measure whose clock moved by more than 1/512 since the PHY lock, still inside the tracking
+  window (1/64), locks the PHY again first, and level 2 of the link watch locks on a count taken
+  then: the VCO band and the window are chosen for one clock. The picture is
+  black in both cases anyway. A glitch that returns on the held timing keeps its lock.
 - More than 6 glitches per minute set a "source unstable" flag (export only, never a PHY action).
 - The hardware over-range watchdog stays armed. Values: `spec/video/rx_timing.tsv`.
 
@@ -835,9 +839,22 @@ See `docs/disp_states.md`.
   VRR source cannot use that: its line rate is fixed, and 30 Hz at 92.7 kHz needs a 16.8 ms
   blank. A fixed odd rate (50 Hz, an arcade 53-58 Hz) is a mode of its own and gets its own
   display plan; VRR is for a rate that changes every frame.
-- Open: where between 1.84 and 2.67 ms the panel's edge lies with Silma's own transmitter set-up,
-  and that the display frame follows a frame-by-frame V total change (`spec/open_facts.md`
-  OF-VRR-WINDOW).
+- The edge with Silma's own transmitter set-up: the panel reports its receive port in sync up to
+  a blank of 2.416 ms and out of sync from 2.438 ms, a time at two line rates.
+  Lowest frame rate = 1 / (1536 display lines + blank), at the tier 0
+  limit, the tier 1 limit and the edge (the edge itself has no margin, no limit is set from it):
+
+| Display line rate | Active time | 1.84 ms | 2.0 ms | 2.416 ms |
+|---|---|---|---|---|
+| 46.35 kHz | 33.1 ms | 28.6 Hz | 28.5 Hz | 28.1 Hz |
+| 60.0 kHz | 25.6 ms | 36.4 Hz | 36.2 Hz | 35.7 Hz |
+| 75.0 kHz | 20.5 ms | 44.8 Hz | 44.5 Hz | 43.7 Hz |
+| 84.6 kHz | 18.2 ms | 50.0 Hz | 49.6 Hz | 48.6 Hz |
+| 92.7 kHz | 16.6 ms | 54.3 Hz | 53.9 Hz | 52.7 Hz |
+| 101.2 kHz | 15.2 ms | 58.8 Hz | 58.2 Hz | 56.8 Hz |
+
+- Open: a look at the glass between 1.84 and 2.4 ms, and that the display frame follows a
+  frame-by-frame V total change (`spec/open_facts.md` OF-VRR-WINDOW).
 - EDID: the generator can write the AMD VRR data block (OUI 00-00-1A, version 1.1, minimum
   and maximum refresh; layout as the public decoder edid-decode prints it, no public AMD
   document). The board description keeps it off: today a pop with another V total is a glitch
@@ -1113,6 +1130,12 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   takes the two blanks of a gamma change, Neutral between them. Whenever the table is not in the stages (no table, before the check
   after a boot, a show of the picture before the parts are in) the picture is Neutral: a show never waits for it. The computed values of four
   tables on three pictures are the ones of the emulated display chain, the same on the board.
+  With a colour matrix (points 256 .. 258; `ip/colour/sathue.c`) the picture is a linear
+  chain like the preset sRGB's: its input gamma, the matrix, then the table as output gamma. The places of the output gamma are light
+  there, so `code_og` (tools/gen_colour_curves.py) has the sRGB signal code of each and the table is read at it, between two points in
+  256ths; without a matrix this gives the table's own curve on greys. The light law is sRGB whatever the table makes.
+  Saturation and hue act in the same matrix, C (L + a (I - L) + b K), the diagonal from the other two so that a grey stays.
+  The computed values are the board's.
 - **User colours** (VCP 0x16 / 0x18 / 0x1A, 0x6C / 0x6E / 0x70, 0x0C, 0x08; `svc/svc_vcp.c`, spec/ddcci/README.md "User colours"):
   gains and black levels a host sets over DDC/CI, as a sixth preset (value 5 of `colour`). The gains are cuts like those of the
   presets, off the gain code after the Contrast; the black levels are offset codes behind the gain with one clamp after both,

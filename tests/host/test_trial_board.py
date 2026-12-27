@@ -6,6 +6,7 @@ the board's trial table:
   * the files of a first image come out: every sector of the code banks but the free ones, sector 0 last, sums that fit
   * a stand-in or a skipped gate without a row, a byte in a free sector or above the banks, another build id, another
     board's EDID, a changed image and a board without the table are refused, and nothing is written
+  * layout l1b: every range the image and its updates write, the image header and sector 0 last, the package with it
   * the committed EDID table of the full firmware is the generated one and is no other image's
 """
 import hashlib
@@ -36,7 +37,7 @@ def check(cond, msg):
         print('FAIL: ' + msg)
 
 
-def run(change=None, edid=OWN, chunks=(), late=b''):
+def run(change=None, edid=OWN, chunks=(), late=b'', pkg=None):
     """-> (exit status, messages, {file name: bytes}); change(trial.json) edits the record, late is written after the sums"""
     img = bytearray(b'\xff' * 0x100000)
     img[:3] = b'\x02\x01\x00'
@@ -56,6 +57,9 @@ def run(change=None, edid=OWN, chunks=(), late=b''):
         os.mkdir(src)
         with open(os.path.join(src, 'x-emulator.bin'), 'wb') as fh:
             fh.write(bytes(img) + late)
+        if pkg is not None:
+            with open(os.path.join(src, 'x.slmp'), 'wb') as fh:
+                fh.write(pkg)
         with open(os.path.join(src, 'trial.json'), 'w') as fh:
             json.dump(info, fh)
         with open(os.path.join(src, 'silma.noi'), 'w') as fh:
@@ -82,6 +86,32 @@ if rc == 0:
           man['bank0']['sha256'] == hashlib.sha256(files['first-bank0.bin']).hexdigest() and
           man['banks']['sha256'] == hashlib.sha256(files['first-banks.bin']).hexdigest(), 'manifest.json: %r' % man)
     check(bytes.fromhex(files['edid.hex'].decode()) == OWN and 'first.noi' in files, 'edid.hex and the symbols')
+
+PKG = b'a package'
+L1B = {'layout': 'l1b', 'home_bank': 1, 'slmp_id': '00000001', 'loader_sha256': '0' * 64,
+       'package': {'file': 'x.slmp', 'sha256': hashlib.sha256(PKG).hexdigest(), 'bytes': len(PKG)}}
+UP = 0x10000                    # layout l1b: the linked main area lies behind the loader
+
+
+def run_l1b(late=(), pkg=PKG):
+    at = [(UP + EDID_AT, OWN), (UP + BUILD_AT, BUILD.to_bytes(4, 'big')), (0x17000, b'header'), (0x88000, b'\x01'),
+          (EDID_AT, b'\xff' * len(OWN)), (BUILD_AT, b'\xff' * 4)]
+    return run(change=lambda i: i.update(L1B), chunks=at + list(late), pkg=pkg)
+
+
+rc, err, files = run_l1b()
+check(rc == 0, 'an allowed trial image of layout l1b: ' + err)
+if rc == 0:
+    man = json.loads(files['manifest.json'])
+    at = [int(ln.split('\t')[0], 16) for ln in files['first-sectors.tsv'].decode().splitlines() if not ln.startswith('#')]
+    check(sorted(at) == list(range(0, 0xBB000, 0x1000)) + list(range(0xC0000, 0xFE000, 0x1000)) and at[-2:] == [0x17000, 0],
+          'layout l1b: loader, live slot, staging and log, not the settings and the factory data; the header and then sector 0 last')
+    check(files['first.slmp'] == PKG and man['layout'] == 'l1b' and man['package']['file'] == 'first.slmp' and
+          len(files['first-banks.bin']) == 0xEE000, 'layout l1b: the package goes with it: %r' % man)
+for what, word, kw in (('a byte above the live slot', 'above the code banks', dict(late=[(0x90000, b'\x00')])),
+                       ('another package', 'package', dict(pkg=b'another'))):
+    rc, err, files = run_l1b(**kw)
+    check(rc != 0 and word in err and not files, 'layout l1b, %s: refused with %r, nothing written: %s %s' % (what, word, err, sorted(files)))
 
 for what, word, kw in (
         ('a stand-in without a row', 'board/pcb800869/edid_bytes.c', dict(change=lambda i: i['stand_ins'].append('board/pcb800869/edid_bytes.c'))),

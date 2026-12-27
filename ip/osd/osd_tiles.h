@@ -477,11 +477,11 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  18241u
-#define OSD_TILE_POOL_SIZE   18241u
+#define OSD_TILE_POOL_BYTES  21296u
+#define OSD_TILE_POOL_SIZE   21296u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 11169u
-#define OSD_TILE_POOL4_SIZE  11169u
+#define OSD_TILE_POOL4_BYTES 8114u
+#define OSD_TILE_POOL4_SIZE  8114u
 #define OSD_TILE_POOL7_BANK  7u
 #define OSD_TILE_POOL7_BYTES 0u
 #define OSD_TILE_POOL7_SIZE  1u
@@ -572,13 +572,15 @@ uint8_t osd_pool7_read(void) BANKED;
  * the letters of the texts, Derived Font Software of Inter (third_party/inter, OFL-1.1), each once
  * per text size; bank 3 constants, named only by bank 3 code (gate_xbank X3). Letter record at
  * osd_glyph_at[letter] in osd_glyph: byte columns, rows, rows above the baseline, then per byte
- * column its rows of bit plane 0 and of bit plane 1 (leftmost pixel = bit 7). Text record at
+ * column its rows of bit plane 0 and of bit plane 1 (leftmost pixel = bit 7), packed: tokens of n
+ * rows (OSD_GLYPH_LEN) without ink, with n bytes behind it (OSD_GLYPH_LITERAL) or with one byte for
+ * all n (OSD_GLYPH_RUN), until all rows are there. Text record at
  * osd_text_at[text] in osd_text: baseline row of the cell, letter count, then per letter its number
  * and its first column, counted from the letter before (the first one from OSD_TEXT_LEAD columns
  * before the strip) [gen_osd_page.py TextStore]
  */
 #define OSD_GLYPH_COUNT 85u
-#define OSD_GLYPH_BYTES 9681u
+#define OSD_GLYPH_BYTES 6112u
 #define OSD_TEXT_COUNT  131u
 #define OSD_TEXT_BYTES  1950u
 #define OSD_TEXT_LEAD   8u
@@ -587,6 +589,10 @@ uint8_t osd_pool7_read(void) BANKED;
 #define OSD_GLYPH_AT_ROWS 1u
 #define OSD_GLYPH_AT_TOP  2u
 #define OSD_GLYPH_HEAD    3u
+/* a token of a packed column: its row count, and the kinds above no ink */
+#define OSD_GLYPH_LEN     0x3Fu
+#define OSD_GLYPH_LITERAL 0x40u
+#define OSD_GLYPH_RUN     0x80u
 #define OSD_TEXT_AT_BASE  0u
 #define OSD_TEXT_AT_COUNT 1u
 #define OSD_TEXT_HEAD     2u

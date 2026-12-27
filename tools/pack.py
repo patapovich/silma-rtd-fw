@@ -65,6 +65,7 @@ Spec-driven layout (tools/board_spec.py; the protected ranges are board facts, t
   --board BOARD      (required) spec/board/BOARD_flash.tsv gives the flash size and the protected ranges (HDCP key, settings):
                      a sector list that touches one is refused before any file is written, a base image must be
                      the board's flash size, and manifest.json carries the map ('flash')
+  Both also give manifest.json its 'target': what a flash tool reads before it writes (tools/target_id.py)
   --spec-root DIR    where spec/ lies (default: this repository; host tests point it at a changed copy)
 
 Layout L1b (--layout l1b; spec/update/layout.md UP.R.PACK, the link of `make LAYOUT=l1b`): bank 0 belongs to the fixed
@@ -89,6 +90,7 @@ board or has blocks without a driver. --stand-in FILES names them; with any, onl
 as in layout L0, a chip without a boot marker included, but nothing that a writer takes: no bank file, no sector list, no
 write plan, no manifest.json.
   NAME-emulator.bin  the 1 MB flash image for the emulator
+  NAME.slmp          layout l1b: the image as an update package (tools/fwpkg.py); bank 0 of the image is then the loader
   trial.json         build id, variant, SHA-256, the stand-ins, the gates that were skipped with their reasons (--skipped)"""
 import argparse, hashlib, json, os, pathlib, sys
 
@@ -96,6 +98,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS)]
 import board_spec  # noqa: E402
 import dbg_cmds  # noqa: E402
+import target_id  # noqa: E402
 
 BANK = 0x10000
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -276,7 +279,8 @@ def pack_l1b(a, bt):
     loader = unmarked = None
     if a.loader:
         loader = bytearray(open(a.loader, 'rb').read())
-        maddr, mb = bt['marker_addr'], bt['marker_bytes']
+        # a chip without a marker: only a trial image comes here (main()), its loader is checked for its length alone
+        maddr, mb = (0, b'') if bt['marker_addr'] is None else (bt['marker_addr'], bt['marker_bytes'])
         if len(loader) != BANK or bytes(loader[maddr:maddr + len(mb)]) != mb:
             sys.exit('pack: loader %s: %d bytes, 0x%04X = %s; expected %d bytes with the boot marker %s; nothing written' % (
                 a.loader, len(loader), maddr, loader[maddr:maddr + len(mb)].hex(' ').upper(), BANK, mb.hex(' ').upper()))
@@ -310,6 +314,13 @@ def pack_l1b(a, bt):
     if hit:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (spec/board/%s_flash_l1b.tsv); '
                  'nothing written' % (', '.join('0x%05X+0x%X %s' % (h[0], h[1], h[2]) for h in hit), a.board, a.board))
+
+    if a.trial:
+        pkg = fwpkg.pack(meta, bytes(home[:fm['common_size']]), rows, lay, 0, fm['loader_version'])
+        if fwpkg.parse(pkg, lay)['image']['id'] != info['id']:
+            sys.exit('pack: the package names another image than the header; nothing written')
+        more = {'layout': 'l1b', 'home_bank': L1B_HOME, 'slmp_id': '%08X' % info['id'], 'loader_sha256': sha(bytes(loader))}
+        return write_trial(a, img, banks, max(x & (BANK - 1) for x in mem), pkg, more)
 
     os.makedirs(a.out, exist_ok=True)
     p = {k: os.path.join(a.out, a.name + k) for k in ('-bank0.bin', '-bank0-unmarked.bin', '-1mb.bin', '-sectors.tsv',
@@ -410,6 +421,7 @@ def pack_l1b(a, bt):
             'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
                         for s, n, r, w in fmap['protect']]},
         'boot_layout': {'chip': a.chip, 'code_limit': '0x%04X' % a.code_limit},
+        'target': target_id.expected(a.spec_root, a.chip, a.board, fmap),
         'extras': extras,
         'licences': licences,
         'toolchain_lock': lock,
@@ -426,15 +438,20 @@ def pack_l1b(a, bt):
         ', loader as bank 0 (marker %s)' % mb.hex().upper() if loader is not None else ', no loader'))
 
 
-def write_trial(a, img, banks, top):
-    """--trial: the emulator's flash image, trial.json and the extras, nothing else"""
+def write_trial(a, img, banks, top, pkg=None, more=None):
+    """--trial: the emulator's flash image, trial.json and the extras, nothing else; layout l1b: the update package too"""
     os.makedirs(a.out, exist_ok=True)
     f = a.name + '-emulator.bin'
     with open(os.path.join(a.out, f), 'wb') as fh:
         fh.write(img)
     extras, licences, skipped = {}, {}, {}
     write_extras(a, extras)
-    if {2, 3, 4} & set(banks):                  # the OSD tiles: their licence goes with them, as in an image (OFL-1.1)
+    up = L1B_HOME if pkg else 0                 # layout l1b: code bank N is flash bank N + 1
+    if pkg:
+        more['package'] = {'file': a.name + '.slmp', 'sha256': sha(pkg), 'bytes': len(pkg)}
+        with open(os.path.join(a.out, a.name + '.slmp'), 'wb') as fh:
+            fh.write(pkg)
+    if {2 + up, 3 + up, 4 + up} & set(banks):                  # the OSD tiles: their licence goes with them, as in an image (OFL-1.1)
         with open(OFL, 'rb') as fh:
             b = fh.read()
         with open(os.path.join(a.out, os.path.basename(OFL)), 'wb') as fh:
@@ -453,7 +470,7 @@ def write_trial(a, img, banks, top):
                    'dbg_args': dbg_args(a), 'chip': a.chip, 'board': a.board, 'code_top': '0x%04X' % top,
                    'banks': [0] + sorted(banks), 'emulator': {'file': f, 'sha256': sha(bytes(img))},
                    'stand_ins': sorted(a.stand_in), 'gates_skipped': skipped, 'extras': extras, 'licences': licences,
-                   'toolchain_lock': lock}, fh, indent=1)
+                   'toolchain_lock': lock, **(more or {})}, fh, indent=1)
         fh.write('\n')
     print('pack: %s: trial image for the emulator, banks %s, %d stand-in files, %d gates skipped' % (
         a.name, ' '.join(map(str, [0] + sorted(banks))), len(a.stand_in), len(skipped)))
@@ -490,8 +507,10 @@ def main():
     if a.stand_in and not a.trial:
         sys.exit('pack: the build holds %d stand-in file(s) (%s): only a trial image for the emulator is packed from it '
                  '(--trial); nothing written' % (len(a.stand_in), ', '.join(sorted(a.stand_in)[:4])))
-    if a.trial and (a.layout != 'l0' or a.base):
-        sys.exit('pack: a trial image has layout l0 and no base image; nothing written')
+    if a.trial and a.base:
+        sys.exit('pack: a trial image has no base image; nothing written')
+    if a.trial and a.layout == 'l1b' and not a.loader:
+        sys.exit('pack: a trial image of layout l1b starts from its loader (--loader); nothing written')
     if a.layout == 'l0' and a.loader:
         sys.exit('pack: --loader belongs to --layout l1b (bank 0 is the image in layout L0); nothing written')
     bt = board_spec.boot(a.spec_root, a.chip)
@@ -688,6 +707,7 @@ def main():
             'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
                         for s, n, r, w in fmap['protect']]},
         'boot_layout': {'chip': a.chip, 'code_limit': '0x%04X' % a.code_limit},
+        'target': target_id.expected(a.spec_root, a.chip, a.board, fmap),
         'extras': extras,
         'licences': licences,
         'toolchain_lock': lock,

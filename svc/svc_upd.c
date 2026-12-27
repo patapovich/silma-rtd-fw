@@ -81,6 +81,13 @@ struct svc_upd {
 
 static struct svc_upd XDATA su;
 
+#ifdef UPDL_STATE_AT
+STATIC_ASSERT(sizeof(struct upd_log) <= UPD_ST_LEN && sizeof(struct upd_ci_state) <= UPD_ST_LEN,
+	      "the state fits its places in kernel/upd_state_abs.s");
+STATIC_ASSERT(UPD_EQ(UPDL_STATE_AT, X_UPD_LG) && UPD_EQ(X_UPD_LG + UPD_ST_LEN, X_UPD_CI),
+	      "the places of kernel/upd_state_abs.s");
+#endif
+
 /* ---- platform primitives of lib/upd (lib/upd.h) over the flash engine, update scope (FL.UPD) */
 
 void upd_fl_read(uint32_t a, uint8_t XDATA *buf, uint16_t n)
@@ -190,6 +197,7 @@ uint8_t upd_fl_prog(uint32_t a, const uint8_t XDATA *buf, uint8_t n)
 	return E_OK;
 }
 
+#ifdef UPDL_KEYS_START
 /* the updater never reads a key place (UPD_W_UPDATER has no live slot sector to erase) */
 uint8_t upd_fl_key_byte(uint32_t a)
 {
@@ -206,6 +214,7 @@ uint8_t upd_keys_guard(void)
 {
 	return E_UPD_KEYS;
 }
+#endif
 
 /* ---- the DDC/CI service's side */
 
@@ -228,6 +237,7 @@ void svc_upd_start(void) BANKED
 	su.open = 0u;
 	su.done = 0u;
 	su.conf_s = 0u;
+	upd_ci_abort(); /* no session: svc_upd_hold() asks before the first tick */
 }
 
 /* the first tick: the session closed, the boot log and the running image's id read */

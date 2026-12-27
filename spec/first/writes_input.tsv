@@ -141,7 +141,7 @@ rl6432	PTR:loader_first_rxcap:_cp_input_crc	-	six bytes of a CRC in the buffers 
 rl6432	PTR:loader_first_rxcap:_cp_list_add	-	the record 50 in the log, at the place where first_core_rec() put it
 rl6432	PTR:loader_first_rxcap:_first_rxcap_pass	-	the record 4F in the log, at the place where first_core_rec() put it
 rl6432	P00:0x000C	00	display watchdog off
-rl6432	P00:0x0022	-	line buffer clock from the memory PLL (bits 1:0, the rest as read)
+rl6432	P00:0x0022	-	line buffer clock from the M2PLL (bits 1:0 = 11, the rest as read)
 rl6432	P00:0x0028	20 A3 2B 0B	display timing: its reset value, running free, started by the input's V sync, the background colour forced in all three; then the picture
 rl6432	P00:0x0030,0x0031	-	line buffer window port: index and size of the captured picture
 rl6432	P00:0x0032	-	scale-up off with everything else of it, then on for the width and the height (bits 1:0, the rest as read)

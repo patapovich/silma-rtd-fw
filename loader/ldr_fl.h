@@ -65,7 +65,7 @@
 #define LDR_FL_PROG_END() reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR)
 
 /**
- * ldr_fl_init() - the flash /WP pin driven low (push-pull), as the image's pin init leaves it
+ * ldr_fl_init() - the flash /WP pin low, as the image's pin init leaves it (flash_pin.h)
  *
  * Context: bank 0 program, before the first flash write (the write window drives it high).
  */

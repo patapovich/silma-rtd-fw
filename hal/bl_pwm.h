@@ -98,6 +98,10 @@ void bl_pwm_level(uint16_t level, bool lit);
  *
  * A time below BL_PWM_FLOOR_US is raised to it. Changes nothing when the two times do not fit into
  * one period. Takes effect as bl_pwm_set().
+ *
+ * hal/bl_hw.c has it in DEBUG images of a board with BOARD_BL_PWM_DIVS: the first divider is
+ * 3496 Hz / @freq_hz rounded, or the next one of that list; the shortest pulse has no floor;
+ * @off_min_us is not used.
  * Context: main context.
  */
 void bl_pwm_tune(uint16_t freq_hz, uint8_t on_min_us, uint8_t off_min_us, bool lit);

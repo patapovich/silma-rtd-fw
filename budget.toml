@@ -47,9 +47,11 @@ bank2_source = "AUTO osd tile data bank 2026-12-14"
 # (0x30000-0x36FFF holds the common-area copy)
 bank3_limit_bytes = 32768
 bank3_source = "auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3"
-# the letters and texts of the OSD pages and the code that puts them together (ip/osd/osd_text.c, 1.4 KB) share bank 3
-# with the tile pool since 2026-12-23: the pool generator (tools/osd_design.py pool_rooms) keeps these bytes for the code
-bank3_code_reserve_bytes = 1536
+# the letters and texts of the OSD pages and the code that puts them together (ip/osd/osd_text.c, 1.7 KB with the packed
+# letters of 2026-12-27) share bank 3 with the tile pool since 2026-12-23: the pool generator (tools/osd_design.py
+# pool_rooms) keeps these bytes for the code; in DP images the served EDID with its features (0.5 KB) too
+bank3_code_reserve_bytes = 2048
+bank3_code_reserve_dp_bytes = 2560
 # Code bank 4 = the third OSD data bank (AUTO osd bank 4 2026-12-14, docs/banking.md "Bank 4"): the tail of the OSD tile
 # pool and its one reader function, area BANK4 0x48000-0x4FDFF (0x40000-0x46FFF holds the common-area copy)
 bank4_limit_bytes = 32768

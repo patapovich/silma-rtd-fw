@@ -61467,26 +61467,32 @@
 #define EDPTX_AUX_CMD_FIXED       0x00u
 /*
  * P9D.A4.cmd (RW bits 7:4): request command (public AUX request codes: 1000 native write, 1001
- * native read)
+ * native read, 0100 / 0101 I2C write / read with more to come, 0001 I2C read, the last one)
  */
-#define P9D_A4_CMD_REG              P9D_A4_REG
-#define P9D_A4_CMD_MASK             0xF0u
-#define P9D_A4_CMD_SHIFT            4
-#define P9D_A4_CMD_WIDTH            4
-#define P9D_A4_CMD_WR_OK            1
-#define P9D_A4_CMD_KEEP             0x0Fu
-#define P9D_A4_CMD_FIXED            0x00u
-#define P9D_A4_CMD_NATIVE_WR        0x80u
-#define P9D_A4_CMD_NATIVE_RD        0x90u
-#define EDPTX_AUX_CMD_CMD_REG       P9D_A4_REG
-#define EDPTX_AUX_CMD_CMD_MASK      0xF0u
-#define EDPTX_AUX_CMD_CMD_SHIFT     4
-#define EDPTX_AUX_CMD_CMD_WIDTH     4
-#define EDPTX_AUX_CMD_CMD_WR_OK     1
-#define EDPTX_AUX_CMD_CMD_KEEP      0x0Fu
-#define EDPTX_AUX_CMD_CMD_FIXED     0x00u
-#define EDPTX_AUX_CMD_CMD_NATIVE_WR 0x80u
-#define EDPTX_AUX_CMD_CMD_NATIVE_RD 0x90u
+#define P9D_A4_CMD_REG               P9D_A4_REG
+#define P9D_A4_CMD_MASK              0xF0u
+#define P9D_A4_CMD_SHIFT             4
+#define P9D_A4_CMD_WIDTH             4
+#define P9D_A4_CMD_WR_OK             1
+#define P9D_A4_CMD_KEEP              0x0Fu
+#define P9D_A4_CMD_FIXED             0x00u
+#define P9D_A4_CMD_NATIVE_WR         0x80u
+#define P9D_A4_CMD_NATIVE_RD         0x90u
+#define P9D_A4_CMD_I2C_WR_MOT        0x40u
+#define P9D_A4_CMD_I2C_RD_MOT        0x50u
+#define P9D_A4_CMD_I2C_RD            0x10u
+#define EDPTX_AUX_CMD_CMD_REG        P9D_A4_REG
+#define EDPTX_AUX_CMD_CMD_MASK       0xF0u
+#define EDPTX_AUX_CMD_CMD_SHIFT      4
+#define EDPTX_AUX_CMD_CMD_WIDTH      4
+#define EDPTX_AUX_CMD_CMD_WR_OK      1
+#define EDPTX_AUX_CMD_CMD_KEEP       0x0Fu
+#define EDPTX_AUX_CMD_CMD_FIXED      0x00u
+#define EDPTX_AUX_CMD_CMD_NATIVE_WR  0x80u
+#define EDPTX_AUX_CMD_CMD_NATIVE_RD  0x90u
+#define EDPTX_AUX_CMD_CMD_I2C_WR_MOT 0x40u
+#define EDPTX_AUX_CMD_CMD_I2C_RD_MOT 0x50u
+#define EDPTX_AUX_CMD_CMD_I2C_RD     0x10u
 /* P9D.A4.addr_h (RW bits 3:0): request address bits 19:16 */
 #define P9D_A4_ADDR_H_REG          P9D_A4_REG
 #define P9D_A4_ADDR_H_MASK         0x0Fu
@@ -61644,13 +61650,35 @@
 #define EDPTX_AUX_REPLY_NATIVE_NACK  0x10u
 #define EDPTX_AUX_REPLY_NATIVE_DEFER 0x20u
 /*
- * P9D.A9.rc (RO bits 7:6,3:0): rest of the reply command and the reply length (bit positions not
- * split: unknown)
+ * P9D.A9.rc.i2c (RO bits 7:6): I2C reply: 00 ACK, 01 NACK, 10 DEFER (the reply code of the bus has
+ * it above the native one)
  */
-#define P9D_A9_RC_REG           P9D_A9_REG
-#define P9D_A9_RC_MASK          0xCFu
-#define EDPTX_AUX_REPLY_RC_REG  P9D_A9_REG
-#define EDPTX_AUX_REPLY_RC_MASK 0xCFu
+#define P9D_A9_RC_I2C_REG         P9D_A9_REG
+#define P9D_A9_RC_I2C_MASK        0xC0u
+#define P9D_A9_RC_I2C_SHIFT       6
+#define P9D_A9_RC_I2C_WIDTH       2
+#define P9D_A9_RC_I2C_ACK         0x00u
+#define P9D_A9_RC_I2C_NACK        0x40u
+#define P9D_A9_RC_I2C_DEFER       0x80u
+#define EDPTX_AUX_REPLY_I2C_REG   P9D_A9_REG
+#define EDPTX_AUX_REPLY_I2C_MASK  0xC0u
+#define EDPTX_AUX_REPLY_I2C_SHIFT 6
+#define EDPTX_AUX_REPLY_I2C_WIDTH 2
+#define EDPTX_AUX_REPLY_I2C_ACK   0x00u
+#define EDPTX_AUX_REPLY_I2C_NACK  0x40u
+#define EDPTX_AUX_REPLY_I2C_DEFER 0x80u
+/*
+ * P9D.A9.rc.n (RO bits 3:0): rest of the reply: its length, as in the RL6432 table, not tried on
+ * this die
+ */
+#define P9D_A9_RC_N_REG         P9D_A9_REG
+#define P9D_A9_RC_N_MASK        0x0Fu
+#define P9D_A9_RC_N_SHIFT       0
+#define P9D_A9_RC_N_WIDTH       4
+#define EDPTX_AUX_REPLY_N_REG   P9D_A9_REG
+#define EDPTX_AUX_REPLY_N_MASK  0x0Fu
+#define EDPTX_AUX_REPLY_N_SHIFT 0
+#define EDPTX_AUX_REPLY_N_WIDTH 4
 
 /* ---- P9D_AA (P9D.AA) EDPTX_AUX_RDATA: page 9D 0x9DAA */
 #define P9D_AA_REG                  0x9DAAu
@@ -74148,6 +74176,27 @@
 #define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_WR_OK 1
 #define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_KEEP  0x00u
 #define MCU_CACHE_RESTART_LL_RESTART_COUNT_LL_FIXED 0x00u
+
+/* ---- MCU_FE00 (MCU.FE00): MCU 0xFE00 */
+#define MCU_FE00_REG         0xFE00u
+#define MCU_FE00_NOKEEP_MASK 0x00u
+#define MCU_FE00_NOWR_MASK   0x00u
+#define MCU_FE00_W1C_MASK    0x00u
+#define MCU_FE00_FIXED       0x00u
+/*
+ * MCU.FE00.level (RW bit 0): level of port pin P4.0, the first of the pins with a register each
+ * (function register 1010, spec/flash/device_read.tsv); reads the pin or the latch as FE60 selects,
+ * so never read-modify-write it
+ */
+#define MCU_FE00_LEVEL_REG   MCU_FE00_REG
+#define MCU_FE00_LEVEL_MASK  0x01u
+#define MCU_FE00_LEVEL_SHIFT 0
+#define MCU_FE00_LEVEL_WIDTH 1
+#define MCU_FE00_LEVEL_WR_OK 1
+#define MCU_FE00_LEVEL_KEEP  0xFEu
+#define MCU_FE00_LEVEL_FIXED 0x00u
+#define MCU_FE00_LEVEL_LOW   0x00u
+#define MCU_FE00_LEVEL_HIGH  0x01u
 
 /* ---- MCU_FE02 (MCU.FE02) SYS_PIN_FLASH_WP: MCU 0xFE02 */
 #define MCU_FE02_REG                 0xFE02u

@@ -109,6 +109,7 @@ with the display CRCs computed before the run.
 | E2 73 0000 | E4 0000 0100 0100 0100 10 10 10: three curves of 256 entries, 16 bits each (MCCS 2.2 LUT size) |
 | E7 74 0000 01 iiii rrrr gggg bbbb | writes point i (0 .. 255); no reply |
 | E7 74 0000 02 iiii, then E2 74 0000 | E4 0000 rrrr gggg bbbb: point i as it was sent, of the upload while one runs, else of the table in use; the null message when there is none |
+| E7 74 0000 01 01kk aaaa bbbb cccc | writes row k (0 to 2, the red channel's first) of the colour matrix; no reply. E7 74 0000 02 01kk names it for a read, as a point |
 | E2 73 / E2 74 at another offset | E4 with that offset and no data: the end of the value |
 | 0C | checks and commits an upload, then shows it: 14 = 0C, saved; without an upload nothing |
 | 14 = 0C | shows the table; ignored while there is none |
@@ -118,6 +119,13 @@ with the display CRCs computed before the run.
 - **A point that is there is not changed** (a different value for it is ignored): start over with point 0.
 - A message can be lost (a bad checksum, one sent while the monitor is busy with its flash): the host reads all points back before 0C and sends the missing
   ones again. 0C with a point missing commits nothing, and the upload goes on.
+- **A colour matrix** goes with the table as three points more, 256.. 258 (MCCS has no code for one). A row says how much of the red, green and
+  blue light of the picture its channel shows: three signed values, 2048 = 1.0, from 0 to 1.999 on the diagonal and from -1.0 to 0.999 beside it. The three values of a row
+  have to sum to 2048, so that greys stay as the table makes them: the monitor forms the one on the diagonal from the other two. With a matrix the light of the picture is
+  taken by the sRGB tone curve, so the table has to make that curve. The rows come at any time after point 0; all three or none: 0C with a part of them commits
+  nothing. A table without them has no matrix. Firmware from before 2026-12-27 ignores the rows (a read of one gives the point named before) and shows a stored
+  table without its matrix. On the board: two tables with a matrix, saturation and hue in it, a plug cut, then a table without one, each with the display CRCs
+  computed before the run.
 - After 0C the check takes about 0.2 s; points sent meanwhile are dropped. Until the commit, and after a power cut before its end, the old table stays.
 - From point 0 to the commit the backlight is at 100 % (no PWM edges, BLD.FLASH); 10 s without a point give the user's brightness back, the next point
   goes on with the upload.
@@ -130,7 +138,9 @@ with the display CRCs computed before the run.
   takes the curves of an ArgyllCMS dispcal file (the first table, value x 65535 at i / 255), sends them by the rules above and commits; `compare`
   reads the table back. It leaves 0C for 02 before an upload, so 14 = 0C afterwards tells that the commit was taken. The same curves must not be
   in the graphics card as well. bl-367 2026-12-26: the DEBUG image, a file of dispcal 3.3.0, 3 % of the messages spoiled: the
-  computed picture; about 50 s.
+  computed picture; about 50 s. On the board: `measure`, a file of dispcal 3.3.0, the same with `--primaries`, an upload stopped before its commit
+  and an identity table, at the slower pace of the test bench (50 ms after each message, the tool alone pauses 12 ms).
+  With `--primaries` (the measured x and y of the panel's red, green and blue) it adds the matrix that makes sRGB colours of them.
 - VCP 75 (block LUT) is not served: within the 16 bytes of the slave's buffer it carries less than 74.
 
 VCP 62 (audio speaker volume) and 8D (audio mute, 01 mute, 02 unmute) set Volume and Audio mute of the store in the

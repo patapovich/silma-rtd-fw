@@ -65,6 +65,8 @@ OLD = {('sfr', 'SP', 0x81), ('sfr', 'DPL', 0x82), ('sfr', 'DPH', 0x83), ('sfr', 
        ('sbit', 'EX2', 0xE8),
        # the backlight PWM (spec/seq/bl_pwm.tsv), not in the hand-written header
        ('sfr', 'TL0', 0x8A), ('sfr', 'TH0', 0x8C), ('sbit', 'TR0', 0x8C), ('sfr', 'TL1', 0x8B), ('sfr', 'TH1', 0x8D), ('sbit', 'TF1', 0x8F), ('sbit', 'TR1', 0x8E), ('sbit', 'ET1', 0xAB),
+       # a pin of port 1 the learner is told of (spec/learn/README.md)
+       ('sfr', 'P1', 0x90),
        # never written (spec/never_write.tsv CORE.WRS): declared so that the gate sees a write by its name (BL-145)
        ('sfr', 'SPC_FNC', 0x8F)}
 import re
@@ -83,7 +85,7 @@ for ln in open(os.path.join(ROOT, 'chip', 'rl6492', 'sfr.h')):
         dump.append(int(d.group(1), 16))
 check(got == OLD, 'sfr.h declarations = the hand-written ones (missing %s, extra %s)' % (OLD - got, got - OLD))
 # 2b. the DEBUG core test part (spec/core_test.md): the SFR rows without a decl, and one read per direct address
-CORE = {('sfr', n, a) for n, a in (('DPL1', 0x84), ('DPH1', 0x85), ('P1', 0x90), ('MPAGE', 0x92), ('SCON0', 0x98),
+CORE = {('sfr', n, a) for n, a in (('DPL1', 0x84), ('DPH1', 0x85), ('MPAGE', 0x92), ('SCON0', 0x98),
                                    ('SBUF0', 0x99), ('P2', 0xA0), ('SCON1', 0xC0), ('SBUF1', 0xC1), ('TA', 0xC7),
                                    ('EICON', 0xD8))}
 check(core == CORE, 'sfr.h core test declarations (missing %s, extra %s)' % (CORE - core, core - CORE))

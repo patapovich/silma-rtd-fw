@@ -29,12 +29,23 @@
 #define BOARD_BL_PWM_PLAIN() pwm5_plain()
 #define BOARD_BL_PWM_DARK()  pwm_level_high(BOARD_BL_PWM_CH)
 /*
- * spec/backlight.md "Hardware PWM": the crystal / 15 / 4096 = 233 Hz, the nearest to the
- * 240 Hz of the factory firmware that is no multiple of a frame rate (7 Hz off, BLD.DARK)
+ * spec/backlight.md "Hardware PWM": the crystal / 4096 = 3496 Hz, the highest a 12-bit duty
+ * gets from the crystal, 4.4 Hz from a multiple of a frame rate (BLD.DARK)
  */
-#define BOARD_BL_PWM_DIV2 14u
-/* the same: 98 of 4096 counts = 103 us, 2.4 % of full light, as the first board at 0 % */
+#define BOARD_BL_PWM_DIV2 0u
+/* the same: 98 of 4096 counts, 2.4 % of full light, as the first board at 0 % */
 #define BOARD_BL_PWM_ON_MIN 98u
+/*
+ * BLD.DARK: a dim light has a longer period, never a shorter pulse than this.
+ * 1470 counts of the crystal = 103 us, the pulse 0 % had at 233 Hz: what the LED driver of
+ * this board makes of a shorter one is not known (OF-BL-DRIVER)
+ */
+#define BOARD_BL_PWM_PULSE 1470u
+/*
+ * spec/backlight.md "Hardware PWM": the dividers of the crystal, rising, whose frequency is
+ * 3.5 Hz or more from every multiple of 24, 25 and 30 Hz: 3496, 1165, 583, 437, 318 and 233 Hz
+ */
+#define BOARD_BL_PWM_DIVS { 1u, 3u, 6u, 8u, 11u, 15u }
 
 #ifndef BOARD_LIGHT_DARK
 #define BOARD_LIGHT_DARK 0 /* 1: an image that leaves the light off (make trial DARK=1) */

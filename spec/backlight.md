@@ -28,8 +28,8 @@ not have; Silma does not copy them.
 |---|---|---|
 | BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79, `rtd2556t_97` `hw-pwm` with PWM5 on P6.5 ("Hardware PWM" below). The method is BACKLIGHT of `board/<board>/board.mk`; `make BACKLIGHT=hw-pwm` builds PCB800869 for the board mod below, in a build folder of its own | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
 | BLD.PIN | `soft-pwm` keeps pin 79 at function 0x02 (open drain) and writes only FE23; the phase lives in RAM, never read back from FE23 (a released pin reads 0) | rule BL.PIN |
-| BLD.FREQ | One fixed frequency wherever it can make the light (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE. Only the dark end goes below it: BLD.DARK | constant flicker spectrum; the table was a jitter workaround |
-| BLD.DARK | Light below the shortest ON pulse at the set frequency is made with that ON pulse and a longer period, down to 318 Hz at 0 % ("Dark end" below). Never a shorter ON pulse, never a dimmed picture. No frequency of the dark end within 3.5 Hz of a multiple of 24, 25 or 30 Hz | 75 us ON is the limit, and 13.6 % light is too much for a dark room; a slow beat against the frames shows as a moving band |
+| BLD.FREQ | One fixed frequency wherever it can make the light (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE. Only the dark end goes below it: BLD.DARK. `rtd2556t_97` has 3496 Hz and steps to lower ones for its dark end ("Hardware PWM") | constant flicker spectrum; the table was a jitter workaround |
+| BLD.DARK | Light below the shortest ON pulse at the set frequency is made with that ON pulse and a longer period, down to 318 Hz at 0 % ("Dark end" below; 233 Hz on `rtd2556t_97`). Never a shorter ON pulse, never a dimmed picture. No frequency of the dark end within 3.5 Hz of a multiple of 24, 25 or 30 Hz | 75 us ON is the limit, and 13.6 % light is too much for a dark room; a slow beat against the frames shows as a moving band |
 | BLD.SYNC | Only if the free-running PWM shows a beat or bands on the panel at 1815 Hz (OF-BL-BEAT): then the frequency becomes an integer multiple of the D-domain frame rate (e.g. 60 Hz x 30 = 1800 Hz) and its phase is re-aligned once per frame from the D V sync; free-run without a picture | no beat or rolling band against the panel refresh; a multiple of the frame rate helps only when the PWM is locked to it |
 | BLD.ISR | While the PWM runs, its timer interrupt is the only high-priority interrupt that returns (the watchdog's INT2 stays high: it runs once, into the reset); no other code writes its priority bit. The length of a pulse does not depend on when the interrupt comes nor on the code cache: its end is written at an exact timer count after its real start. Ordinary periods run in a short handler that touches no banked code or data | edge jitter far below the minimum pulse; code from the flash takes about 3 us per line |
 | BLD.RES | Duty resolution at least 10 bits effective; every single period meets the minimum ON/OFF pulse. Met without spreading a fraction over periods (sigma-delta): one Timer0 count is 1/4026 of a period (12 bits), and at the dark end the period moves in counts too ("Dark end" below) | smooth dark end; 8 bits gave a coarse bottom step |
@@ -265,13 +265,52 @@ others): the channel and the pair it shares registers with, the second divider, 
 
 | choice on `rtd2556t_97` | value | reason |
 |---|---|---|
-| frequency | 233.0 Hz: crystal / 15 / 4096 | the factory firmware's is 240 Hz, a multiple of 24, 30 and 60. As a free-running PWM (BLD.SYNC) it has to stay away from those (BLD.DARK): 233 Hz is 7 Hz from the nearest multiple of 24, 25 or 30 |
+| frequency | 3495.6 Hz: crystal / 4096 | the highest the crystal gives with 12 bits (BL-541): 15 times the 233 Hz of the first images; the factory firmware has 240 Hz. Free-running (BLD.SYNC), so away from the frames (BLD.DARK): 4.4 Hz from the nearest multiple of 24, 25 or 30 |
 | resolution | 4096 counts a period | BLD.RES |
 | level | the pin high = dark; the duty is the dark part | the factory's duty runs against its brightness value; not yet seen by eye. Full light is a duty of 0, a pin that never moves |
-| 0 % | 98 counts = 103 us of light, 2.4 % | the darkest share of the first board (BLD.DARK); what the driver of this backlight can do with less is not known |
+| 0 % | 98 counts, 2.4 % of full light, at 233 Hz = 103 us | the darkest share of the first board (BLD.DARK) |
+| shortest pulse | 1470 counts of the crystal = 103 us | the pulse 0 % had from the first image on; what the driver of this backlight can do with less is not known (OF-BL-DRIVER) |
+
+**Dark end** (BLD.DARK, BL-541). At 3496 Hz the 98 counts of 0 % are 6.8 us. The second divider grows instead, until the light of a
+period is as long as the shortest pulse. The share of the light is the duty's alone, so the parts meet without a step in the light, and
+0 % is what it was before. Only dividers whose frequency is 3.5 Hz or more from every multiple of 24, 25 and 30 Hz are used:
+
+| divider | frequency | distance | light counts | brightness in the menu |
+|---|---|---|---|---|
+| 1 | 3495.6 Hz | 4.4 Hz | from 1470 (35.9 %) | 66-100 % |
+| 3 | 1165.2 Hz | 4.8 Hz | 490-1469 | 38-65 % |
+| 6 | 582.6 Hz | 6.6 Hz | 245-489 | 23-37 % |
+| 8 | 437.0 Hz | 5.0 Hz | 184-244 | 17-22 % |
+| 11 | 317.8 Hz | 5.8 Hz | 134-183 | 9-16 % |
+| 15 | 233.0 Hz | 7.0 Hz | 98-133 | 0-8 % |
+
+Of the dividers up to 15 the others are too near: 2 (1747.8 Hz, 2.2 Hz), 4 (1.1), 5 (0.9), 7 (0.6), 9 (1.6), 10 (0.4), 12 (3.3), 13 (1.1),
+14 (0.3). With a pulse of 20 us, if the driver takes it, 3496 Hz would reach down to 26 % brightness and 1165 Hz to 0 %.
+
+A new duty waits for the end of the period; the divider is one register (FF45) and is written right after it, only when it changes. It
+acts at once and the place in the period stays, so one period at a change can have the old duty at the new pace, or
+part of each. No period is cut or lost.
+
+A smaller divider has one more effect. The divider's own count is compared with the new value for "equal" only: a count that is past it
+runs on to 4096 first, and the pin stands as it is for 286 us more, once. That happens to 1 - new / old of the changes to a smaller
+divider, that is while the light gets brighter, never while it gets darker. If the pin is dark then, nothing can be seen. If it is lit,
+the light of 0.1 s is this much more, once: 9 % from divider 15 to 11, 5 % from 8 to 6, 1 % from 3 to 1. The chance that the pin stands
+and is lit is reckoned as 1 % from 15 to 11, 2 % from 8 to 6 and 24 % from 3 to 1. It falls into a ramp (BLD.RAMP), where the light
+changes anyway. If a look ever shows it: write a smaller divider while the pin is dark (FE60 bit 4 = 1 shows the pin in FE15).
+
+Other ways to a higher frequency, not used:
+
+- 8 bits instead of 12: 55.9, 28.0 or 18.6 kHz, but 256 steps (BLD.RES asks for 1024) and 2.4 % of light in 6 counts.
+- A clock from a PLL needs FF3A, which is never written.
+- A period of any length (count mode): FF54 bit 5 makes PWM5 count to a total of 12 bits, FF96 bits 7:4 and FF98, with the duty
+  registers as the high part (the addresses). 1432 counts would be 10 kHz with 10.5 bits, 14 kHz the end of BLD.RES. Total and duty
+  are then several registers that have to load together, and the mode is not tried on this chip. It is the way on if 3496 Hz can be heard.
 
 Light of a level = 98 counts + level x (4096 - 98), so 100 % is full light without a step before it. The debug command `C5 13` sets a raw
-duty in per cent, not below the 98 counts; `C5 14`, `C5 15` and `C5 4D` belong to the software PWM and are refused.
+duty in per cent, not below the 98 counts. On this board `C5 14 hi lo` (233-3496 Hz) sets the first
+divider: 3496 / f rounded, or the next one of the table (2331 Hz and more give 3496 Hz, 900 Hz gives 583 Hz). `C5 15 on 00` sets the
+shortest pulse in us (1-255). Divider 15 is the last one: at 0 % the pulse is 103 us even when more is asked for. So one DEBUG image shows
+every candidate. Both are kept until the next boot; 103 us are 1474 counts, 4 more than the boot has. `C5 4D` belongs to the software PWM and is refused, on PCB800869 with `BACKLIGHT=hw-pwm` `C5 14` and `C5 15` too.
 
 | choice on `pcb800869` with `BACKLIGHT=hw-pwm` (BL-170) | value | reason |
 |---|---|---|
@@ -323,6 +362,8 @@ pulse and the highest frequency of the boost converter's enable input, and how p
 | OF-BL-USB | Why the factory-style dimming flickers on USB power (fine on 12 V): VBUS sag from the boost inrush at each EN-on? | inrush per period; a fixed, frame-locked frequency may or may not help | VBUS ripple at the board input with PWM at 50 %, USB vs 12 V |
 | OF-BL-TCON1 | Can TCON1 on pin 79 make a usable PWM | no, by desk check: a TCON output is one rectangle per frame, set by its first and last line and its first and last pixel in the D domain (public register reference of a sister scaler, RTD2668), so it pulses once per frame (60 Hz: visible flicker) or once per line inside the V window (about 1545 x 60 = 92.7 kHz: far beyond what the boost EN follows). The base resistor of pin 79 matters only for this path and is not measured. Closed unless a TCON mode with a kHz-range repeat is found | none planned |
 | OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | answered yes, as open drain with 0x1032 = 0x04: the pin has the duty of PWM0, and a 1 of its own while it does not pull. As an input it is 1 too, panel on and off, so a wire to the adapter sees a weak 1 until the firmware drives the pin | the pin read by the MCU; the light needs the wire |
+| OF-BL-DRIVER | `rtd2556t_97`: which LED driver is behind P6.5, the highest PWM frequency and the shortest pulse it turns into steady light, and whether it can be heard | not identified: no source of ours names the part, and the panel's data sheet gives no PWM frequency or least duty. 103 us at 233 Hz is the shortest pulse the images had | a person looks and listens, one DEBUG image: `C5 14` 233, 1165 and 3496 Hz and `C5 15` 103, 75, 50, 20 and 1 us, each at 0, 10, 25, 50 and 90 % brightness against 100 % |
+| OF-BL-DIV | Does a new second divider (FF45) of a running PWM act at once or at the end of the period, and is a period lost or cut | answered: at once, the count goes on where it is, nothing is cut or lost. A smaller divider can hold the pin 286 us longer, once ("Hardware PWM") | the pin read by a probe image over a change of the divider in both directions |
 
 ### OF-BL-JITTER (2026-12-12)
 

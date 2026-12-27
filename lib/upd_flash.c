@@ -16,14 +16,30 @@
 STATIC_ASSERT(UPD_LE(UPDL_LOADER_START + UPDL_LOADER_SIZE, UPDL_LIVE_START), "live slot in bank 0");
 STATIC_ASSERT(UPD_LE(UPDL_LIVE_START + UPDL_LIVE_SIZE, UPDL_STAGE_B_START),
 	      "staging B in the live slot");
-STATIC_ASSERT(UPD_LE(UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE, UPDL_LOG_START), "log in staging B");
-STATIC_ASSERT(UPD_LE(UPDL_LOG_START + UPDL_LOG_SIZE, UPDL_KEYS_START), "key sector in the log");
-STATIC_ASSERT(UPD_LE(UPDL_KEYS_START + UPDL_SECTOR, UPDL_STAGE_A_START), "key sector in staging A");
+STATIC_ASSERT(UPD_LE(UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE, UPDL_STAGE_A_START),
+	      "staging A in staging B");
+/* the log lies above the live slot, between the staging slots or behind them (UP.L.TLOG) */
+STATIC_ASSERT(UPD_LE(UPDL_LIVE_START + UPDL_LIVE_SIZE, UPDL_LOG_START), "log in the live slot");
+STATIC_ASSERT(UPD_APART(UPDL_LOG_START, UPDL_LOG_SIZE, UPDL_STAGE_B_START, UPDL_STAGE_B_SIZE),
+	      "log in staging B");
+STATIC_ASSERT(UPD_APART(UPDL_LOG_START, UPDL_LOG_SIZE, UPDL_STAGE_A_START, UPDL_STAGE_A_SIZE),
+	      "log in staging A");
+#ifdef UPDL_KEYS_START
+STATIC_ASSERT(UPD_LE(UPDL_LIVE_START + UPDL_LIVE_SIZE, UPDL_KEYS_START), "keys in the live slot");
+STATIC_ASSERT(UPD_APART(UPDL_KEYS_START, UPDL_SECTOR, UPDL_LOG_START, UPDL_LOG_SIZE),
+	      "key sector in the log");
+STATIC_ASSERT(UPD_APART(UPDL_KEYS_START, UPDL_SECTOR, UPDL_STAGE_A_START, UPDL_STAGE_A_SIZE),
+	      "key sector in staging A");
+STATIC_ASSERT(UPD_APART(UPDL_KEYS_START, UPDL_SECTOR, UPDL_STAGE_B_START, UPDL_STAGE_B_SIZE),
+	      "key sector in staging B");
 /* the old key place (UP.L1B.GUARD) is one live slot sector; the KSV lies inside a sector */
 STATIC_ASSERT(UPD_LE(UPDL_LIVE_START, UPDL_OLD_KEYS_START) &&
 		      UPD_LE(UPDL_OLD_KEYS_START + UPDL_SECTOR, UPDL_LIVE_START + UPDL_LIVE_SIZE),
 	      "old key place outside the live slot");
 STATIC_ASSERT(UPD_LE(UPDL_KSV_AT + UPDL_KSV_LEN, UPDL_SECTOR), "KSV inside the key sector");
+STATIC_ASSERT(((UPDL_KEYS_START | UPDL_OLD_KEYS_START) & (UPDL_SECTOR - 1u)) == 0u,
+	      "the key places are whole sectors");
+#endif
 STATIC_ASSERT(UPD_EQ(UPDL_LOG_SIZE, 2u * UPDL_SECTOR), "the log is two sectors");
 STATIC_ASSERT(UPD_EQ(UPDL_PAGE % UPD_PROG_MAX, 0u), "an aligned program crosses no page");
 
@@ -93,8 +109,7 @@ uint8_t upd_bit8(uint8_t k)
 #define UPD_PART_SIZE 0x100000UL
 STATIC_ASSERT(UPD_EQ(UPDL_SECTOR, 1UL << UPD_SEC_SHIFT), "sector shift");
 STATIC_ASSERT(((UPDL_LIVE_START | UPDL_LIVE_SIZE | UPDL_STAGE_A_START | UPDL_STAGE_A_SIZE |
-		UPDL_STAGE_B_START | UPDL_STAGE_B_SIZE | UPDL_LOG_START | UPDL_LOG_SIZE |
-		UPDL_KEYS_START | UPDL_OLD_KEYS_START) &
+		UPDL_STAGE_B_START | UPDL_STAGE_B_SIZE | UPDL_LOG_START | UPDL_LOG_SIZE) &
 	       (UPDL_SECTOR - 1u)) == 0u,
 	      "list ranges are whole sectors");
 STATIC_ASSERT(UPD_LE(UPDL_STAGE_A_START + UPDL_STAGE_A_SIZE, UPD_PART_SIZE),
@@ -140,8 +155,8 @@ uint8_t upd_erase(uint8_t who, uint32_t a)
 	if ((a & (UPDL_SECTOR - 1u)) || !upd_allowed(who, a, UPDL_SECTOR))
 		return E_UPD_ALLOW;
 	/* the sector check compares one byte: a 32-bit compare costs internal RAM in SDCC */
-	if (who == UPD_W_INSTALLER && UPD_SEC(a) == UPD_SEC(UPDL_OLD_KEYS_START) &&
-	    upd_keys_guard() != E_OK)
+	/* cppcheck-suppress knownConditionTrueFalse ; false on a board without a key place */
+	if (who == UPD_W_INSTALLER && UPD_OLD_KEYS(a) && UPD_KEYS_STOP())
 		return E_UPD_KEYS;
 	if (upd_fl_erase(a) != E_OK)
 		return E_FLASH;

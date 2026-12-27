@@ -1572,6 +1572,50 @@ static void test_colour_calibrated(void)
 			       U16(COLOUR_TABLES_CAL_B, COLOUR_PRESET_NATIVE) &&
 		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CAL_B,
 	       "%s", "then it goes on under the picture");
+	/* a table with a matrix: its rows come with the first part, before the plan takes them */
+	fake_script("svc_calib_table", (const uint16_t[]){ 3u }, 1u);
+	svc_disp_calib();
+	fake_script("colour_srgb_load",
+		    (const uint16_t[]){ COLOUR_LOAD_POINTS, COLOUR_LOAD_POINTS + 1u,
+					COLOUR_LOAD_READY },
+		    3u);
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(last("colour_srgb_load", mark)->arg[0] == COLOUR_TABLES_CAL_MX_A &&
+		       last("colour_sathue_plan", mark)->arg[0] == COLOUR_TABLES_CAL_MX_A,
+	       "%s", "the forms with a matrix");
+	calib_part(0u, mark, "the first part of a table with a matrix");
+	EXPECT(last("svc_calib_row", mark)->arg[0] == 2u &&
+		       last("colour_sathue_row", mark)->arg[0] == 2u &&
+		       last("colour_sathue_row", mark)->arg[1] == 2u &&
+		       fake_find("colour_sathue_row", mark) < fake_find("svc_calib_points", mark),
+	       "%s", "its matrix, before the buffer has the points");
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(fake_find("colour_sathue_row", mark) < 0, "%s", "once");
+	mark = fake_calls();
+	svc_disp_pic_sync();
+	EXPECT(last("colour_contrast_prepare", mark)->arg[1] ==
+			       U16(COLOUR_TABLES_CAL_MX_A, COLOUR_PRESET_NATIVE) &&
+		       last("colour_srgb_set", mark)->arg[0] == COLOUR_TABLES_CAL_MX_A,
+	       "%s", "on, no gain cut");
+	/* a show before it is loaded: neither the table nor its matrix */
+	disp_run(EV_IN_LOST);
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+	publish();
+	disp_run(EV_IN_TIMING);
+	stream_ok();
+	fake_script("colour_srgb_load", (const uint16_t[]){ COLOUR_LOAD_POINTS + 5u }, 1u);
+	mark = fake_calls();
+	disp_run(EV_TIMER);
+	EXPECT(fake_find("colour_sathue_skip", mark) >= 0 &&
+		       fake_find("colour_sathue_skip", mark) <
+			       fake_find("colour_contrast_prepare", mark) &&
+		       last("colour_contrast_prepare", mark)->arg[1] ==
+			       U16(COLOUR_TABLES_CAL_MX_A, COLOUR_PRESET_NEUTRAL),
+	       "%s", "a show without the matrix");
+	fake_script("colour_srgb_load", (const uint16_t[]){ COLOUR_LOAD_READY }, 1u);
+	svc_disp_pic_sync();
 	fake_script("svc_calib_table", (const uint16_t[]){ 0u }, 1u);
 	store_live[SV_COLOUR] = COLOUR_PRESET_NATIVE;
 	svc_disp_values(store_live);

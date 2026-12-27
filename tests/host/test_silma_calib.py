@@ -8,6 +8,8 @@
   * measure: every value that stands between the picture and the panel, over a bus that loses messages
   * upload: a clean bus; a bad one (no acknowledge, lost messages, broken and old replies); a flat curve that hides a lost point;
     the rest of an upload that was broken off; a second table; --no-commit
+  * the matrix: its numbers (unit, the preset sRGB's own way, sums, refused primaries), an upload with it over the bad bus, a
+    monitor without it
   * refusals: a monitor without the table, one that never keeps a point: the old table and the preset stay
 
 usage: test_silma_calib.py
@@ -53,9 +55,9 @@ def curve(n, *exps):
 class Monitor:
     """the monitor: transport (write / read) and clock (sleep) in one"""
 
-    def __init__(self, seed=0, lose=0.0, nack=0.0, broken=0.0, table=True, keep=True):
+    def __init__(self, seed=0, lose=0.0, nack=0.0, broken=0.0, table=True, keep=True, matrix=True):
         self.r = random.Random(seed)
-        self.lose, self.nack, self.broken, self.has, self.keep = lose, nack, broken, table, keep
+        self.lose, self.nack, self.broken, self.has, self.keep, self.matrix = lose, nack, broken, table, keep, matrix
         self.t = self.busy = 0.0
         self.vcp = {0x12: 70, 0x14: 5, 0x72: 0x7800, 0x8A: 60, 0x90: 40}
         self.used, self.up, self.name, self.reply = None, None, 0, U.reply(b'')
@@ -94,8 +96,8 @@ class Monitor:
                 self.vcp[p[1]] = v
         elif p[0] == 0x0C and self.up is not None:
             self.commits += 1
-            if len(self.up) == 256:
-                self.used, self.up, self.vcp[0x14] = [self.up[i] for i in range(256)], None, 0x0C
+            if len(self.up) in (256, 259) and all(i in self.up for i in range(256)):
+                self.used, self.up, self.vcp[0x14] = [self.up[i] for i in sorted(self.up)], None, 0x0C
             self.busy = self.t + 0.2
         elif self.has and p[:4] == b'\xE2\x73\0\0':
             return bytes([0xE4, 0, 0] + [1, 0] * 3 + [16] * 3)
@@ -104,12 +106,16 @@ class Monitor:
             v = tab.get(self.name)
             return None if v is None else b'\xE4\0\0' + b''.join(x.to_bytes(2, 'big') for x in v)
         elif self.has and p[:5] == b'\xE7\x74\0\0\x02':
-            self.name = p[6]
+            n = p[5] << 8 | p[6]
+            if n < (259 if self.matrix else 256):        # else ignored: the point named before is read
+                self.name = n
         elif self.has and p[:5] == b'\xE7\x74\0\0\x01':
-            self.point(p[6], tuple(p[k] << 8 | p[k + 1] for k in (7, 9, 11)))
+            self.point(p[5] << 8 | p[6], tuple(p[k] << 8 | p[k + 1] for k in (7, 9, 11)))
         return None
 
     def point(self, i, v):
+        if i > 258 or (i > 255 and not self.matrix):
+            return
         if i in self.lose_points:
             self.lose_points.remove(i)
             return
@@ -179,6 +185,11 @@ def t_upload():
         lost += m.lost
         check(m.used == pts and m.vcp[0x14] == 0x0C, 'a bad bus, seed %d' % seed)
     check(lost > 300, 'the bad bus lost %d messages' % lost)
+    for seed in range(20):                               # the same table again: a lost point 0 reads as the one of the table in use
+        m = Monitor(seed, lose=0.03, nack=0.4, broken=0.03)
+        m.used, m.vcp[0x14] = list(pts), 0x0C
+        tool(m).upload(pts)
+        check(m.used == pts and m.vcp[0x14] == 0x0C and m.erases > 0, 'the same table again, seed %d' % seed)
 
 
 def t_flat():
@@ -191,6 +202,36 @@ def t_flat():
     m.serve = lambda p: None if p[:5] == b'\xE7\x74\0\0\x02' and p[6] == 101 and not m.commits else serve(p)
     tool(m).upload(pts)
     check(m.used == pts and m.commits == 2, 'a lost point behind its equal neighbour: found by the commit')
+
+
+def t_matrix():
+    one = [(2048, 0, 0), (0, 2048, 0), (0, 0, 2048)]
+    check(C.rows(C.SRGB) == one and C.rows(C.SRGB, (0.3457, 0.3585)) == one, 'an sRGB panel: the unit matrix, for any white')
+    prim = (0.642, 0.325, 0.315, 0.609, 0.154, 0.054)    # spec/colour/matrices.tsv mtx_panel_*
+    got = [[v - (v >> 15 << 16) for v in r] for r in C.rows(prim)]
+    check(all(sum(r) == 2048 for r in got), 'rows sum to 1')
+    # the light of each sRGB primary through matrix and panel is the light of that primary
+    panel, srgb = C.rgb_to_xyz(prim, C.D65), C.rgb_to_xyz(C.SRGB, C.D65)
+    far = max(abs(sum(panel[r][k] * got[k][c] / 2048 for k in range(3)) - srgb[r][c]) for r in range(3) for c in range(3))
+    check(far < 0.0006, 'panel x matrix = sRGB: %.5f off' % far)
+    for call, word in ((lambda: C.rows((0.3, 0.3, 0.4, 0.4, 0.5, 0.5)), 'one line'), (lambda: C.rows(prim, (0.7, 0.2)), 'not inside'),
+                       (lambda: C.rows((0.40, 0.33, 0.31, 0.40, 0.26, 0.26)), 'too far'), (lambda: C.chromaticities('1,2', 2), 'CIE'),
+                       (lambda: C.chromaticities('0.3,0.3,0.3', 2), 'CIE'), (lambda: C.chromaticities('a', 2), 'CIE')):
+        check(refused(call, word), 'refused: ' + word)
+    pts = C.points(C.parse_cal(cal(curve(256, 1.1, 0.9, 1.3)))) + C.rows(prim)
+    for seed in range(10):
+        m = Monitor(seed, lose=0.03, nack=0.4, broken=0.03)
+        tool(m).upload(pts)
+        check(m.used == pts and m.vcp[0x14] == 0x0C, 'a matrix over a bad bus, seed %d' % seed)
+    check(tool(m).differ(pts) == [] and tool(m).has_matrix(), 'compare with a matrix')
+    tool(m).upload(pts[:256])
+    check(not tool(m).has_matrix(), 'no matrix left')
+    check(m.used == pts[:256], 'the next table without a matrix')
+    m = Monitor(matrix=False)
+    m.used, m.vcp[0x14] = list(IDENT), 0x0C
+    check(not tool(m).has_matrix(), 'no matrix in a monitor that does not know it')
+    check(refused(lambda: tool(m).upload(pts), 'no colour matrix') and m.used == IDENT and m.vcp[0x14] == 0x0C and m.commits == 0,
+          'a monitor without the matrix: old table, old preset')
 
 
 def t_refusals():
@@ -206,7 +247,7 @@ def t_refusals():
 
 
 def main():
-    for t in (t_file, t_measure, t_upload, t_flat, t_refusals):
+    for t in (t_file, t_measure, t_upload, t_flat, t_matrix, t_refusals):
         t()
     print('%s: test_silma_calib (%d failures)' % ('FAIL' if fails else 'PASS', fails))
     sys.exit(fails != 0)

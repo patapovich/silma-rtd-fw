@@ -55,3 +55,7 @@ NGRAM6 kernel/isr_timer1.s             # as above
 # disclaimer wording "software is provided as is without", common to many licences; path-scoped, no other file
 NGRAM6 third_party/inter/OFL.txt
 IDENT mccs_ver          # MCCS 2.2 capabilities string keyword (the version tag of the public standard)
+# flashrom's part list (2026-12-26, private stage ext index): two field names of flashrom's own GPL-2.0-or-later
+# structure, which tools/gen_flash_parts.py has to read by name; seen by hand in include/flash.h of the pinned commit
+IDENT STATUS1           # flashrom: status register 1 in a reg_bits entry
+IDENT page_size         # flashrom: a part's page size

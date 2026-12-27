@@ -7,7 +7,8 @@
  * also with a part of the bits changed; a new boot must then find the old table whole, or the new
  * one from the commit byte on, and take another upload. Then the messages: points twice, changed,
  * missing, out of place, a bad frame of each kind, the replies of VCP 0x73 and 0x74, a commit
- * without an upload, flash steps that are refused or fail, damaged tables at a boot, the light.
+ * without an upload, flash steps that are refused or fail, damaged tables at a boot, the light. A
+ * colour matrix, the points 256 .. 258, with some of the tables: whole, in part, damaged.
  * A step at any other address, or a write without an upload, fails the test.
  */
 #include <stdbool.h>
@@ -254,10 +255,10 @@ static uint8_t send(const uint8_t *p, uint8_t n, uint8_t *out)
 	return n;
 }
 
-static void point_raw(uint8_t i, uint16_t r, uint16_t g, uint16_t b)
+static void point_raw(unsigned int i, uint16_t r, uint16_t g, uint16_t b)
 {
 	uint8_t out[DBGSLAVE_CI_DEPTH];
-	const uint8_t m[] = { 0xE7u,  0x74u,  0u,     0u,     1u,     0u,    i,
+	const uint8_t m[] = { 0xE7u,  0x74u,  0u,     0u,     1u,     HI8(i), LO8(i),
 			      HI8(r), LO8(r), HI8(g), LO8(g), HI8(b), LO8(b) };
 
 	EXPECT(send(m, sizeof(m), out) == 0u, "point %u: a reply", i);
@@ -266,14 +267,14 @@ static void point_raw(uint8_t i, uint16_t r, uint16_t g, uint16_t b)
 
 static void point_of(uint32_t seed, unsigned int i)
 {
-	point_raw((uint8_t)i, value(seed, i, 0u), value(seed, i, 1u), value(seed, i, 2u));
+	point_raw(i, value(seed, i, 0u), value(seed, i, 1u), value(seed, i, 2u));
 }
 
 /* 1: point @i reads as @seed has it, 0: other values, -1: the null message */
 static int point_is(uint32_t seed, unsigned int i)
 {
 	uint8_t out[DBGSLAVE_CI_DEPTH];
-	const uint8_t name[] = { 0xE7u, 0x74u, 0u, 0u, 2u, 0u, (uint8_t)i };
+	const uint8_t name[] = { 0xE7u, 0x74u, 0u, 0u, 2u, HI8(i), LO8(i) };
 	const uint8_t rd[] = { 0xE2u, 0x74u, 0u, 0u };
 	unsigned int c;
 	uint8_t n;
@@ -307,15 +308,21 @@ static void boot(void)
 {
 	win = false;
 	memset(&cal, 0xA5, sizeof(cal));
+	cal_mx = 0xA5u;
+	cal_high = 0xA5u;
+	cal_rd_high = 0xA5u;
 	svc_calib_start();
 	ticks(100u);
 }
+
+/* the tables with this bit in their seed have a matrix */
+#define SEED_MX 0x1000u
 
 static void upload(uint32_t seed)
 {
 	unsigned int i;
 
-	for (i = 0u; i < PTS; i++)
+	for (i = 0u; i < PTS + (seed & SEED_MX ? CAL_MX_ROWS : 0u); i++)
 		point_of(seed, i);
 }
 
@@ -337,6 +344,11 @@ static bool table_is(uint32_t seed)
 	for (i = 0u; i < PTS; i++)
 		if (point_is(seed, i) != 1)
 			return false;
+	if (svc_calib_table() != cal.have + (seed & SEED_MX ? 3u : 1u))
+		return false;
+	for (; i < PTS + CAL_MX_ROWS; i++)
+		if (point_is(seed, i) != (seed & SEED_MX ? 1 : -1))
+			return false;
 	return true;
 }
 
@@ -350,6 +362,7 @@ static void cut_check(int s, uint32_t o, bool erase, uint8_t v)
 	static uint32_t rng = 0x1234567u;
 	uint8_t buf[DBGSLAVE_CI_DEPTH];
 	struct cal_svc keep = cal;
+	const uint8_t keep_mx[] = { cal_mx, cal_high, cal_rd_high };
 	uint16_t t = now;
 	unsigned int kind, k;
 
@@ -380,6 +393,9 @@ static void cut_check(int s, uint32_t o, bool erase, uint8_t v)
 		memcpy(nor, flash, sizeof(flash));
 	}
 	cal = keep;
+	cal_mx = keep_mx[0];
+	cal_high = keep_mx[1];
+	cal_rd_high = keep_mx[2];
 	now = t;
 	win = true;
 	memcpy(dbgslave_ci_buf, buf, sizeof(buf));
@@ -422,6 +438,7 @@ static void messages(void)
 	const uint8_t tail[] = { 0xE7u, 0x74u, 0u, 9u };
 	const uint8_t shifted[] = { 0xE7u, 0x74u, 0u, 9u, 1u, 0u, 5u, 1u, 2u, 3u, 4u, 5u, 6u };
 	const uint8_t high[] = { 0xE7u, 0x74u, 0u, 0u, 1u, 1u, 5u, 1u, 2u, 3u, 4u, 5u, 6u };
+	const uint8_t higher[] = { 0xE7u, 0x74u, 0u, 0u, 1u, 2u, 1u, 1u, 2u, 3u, 4u, 5u, 6u };
 	const uint8_t cut[] = { 0xE7u, 0x74u, 0u, 0u, 1u, 0u, 5u, 1u, 2u, 3u, 4u, 5u };
 	const uint8_t sub[] = { 0xE7u, 0x74u, 0u, 0u, 3u, 0u, 5u, 1u, 2u, 3u, 4u, 5u, 6u };
 	const uint8_t to_size[] = { 0xE7u, 0x73u, 0u, 0u, 1u, 0u, 5u, 1u, 2u, 3u, 4u, 5u, 6u };
@@ -448,6 +465,7 @@ static void messages(void)
 	(void)send(tail, sizeof(tail), out);
 	(void)send(shifted, sizeof(shifted), out);
 	(void)send(high, sizeof(high), out);
+	(void)send(higher, sizeof(higher), out);
 	(void)send(cut, sizeof(cut), out);
 	(void)send(sub, sizeof(sub), out);
 	(void)send(to_size, sizeof(to_size), out);
@@ -612,6 +630,60 @@ static void preset(void)
 	EXPECT(svc_calib_table() == 2u && set_puts == 4u && shows == 3u, "%s", "the other sector");
 }
 
+/* the matrix beside the table: in any order after point 0, whole or not at all */
+static void matrix(void)
+{
+	const uint8_t *p;
+	unsigned int i, c, was;
+
+	memset(nor, 0xFF, sizeof(nor));
+	boot();
+	was = progs + erases;
+	point_of(SEED_MX, PTS);
+	EXPECT(was == progs + erases, "%s", "a row without an upload");
+	upload(30u);
+	commit();
+	EXPECT(table_is(30u) && svc_calib_table() == 1u, "%s", "a table without a matrix");
+	/* rows first, row 0 is not a new point 0; a part of the rows does not commit */
+	was = erases;
+	point_of(SEED_MX, 0u);
+	point_of(SEED_MX, PTS + 2u);
+	point_of(SEED_MX, PTS);
+	point_of(SEED_MX, PTS);
+	for (i = 1u; i < PTS; i++)
+		point_of(SEED_MX, i);
+	EXPECT(erases == was + 1u, "%u erases", erases - was);
+	commit();
+	EXPECT(cal.up != CAL_NONE && svc_calib_table() == 1u, "%s", "a part of a matrix committed");
+	EXPECT(point_is(SEED_MX, PTS + 1u) == -1 && point_is(SEED_MX, PTS + 2u) == 1, "%s",
+	       "the missing row");
+	point_raw(PTS + 2u, 1u, 2u, 3u);
+	EXPECT(point_is(SEED_MX, PTS + 2u) == 1, "%s", "a row is changed");
+	point_of(SEED_MX, PTS + 1u);
+	commit();
+	EXPECT(table_is(SEED_MX) && svc_calib_table() == 4u, "%s", "a table with a matrix");
+	for (i = 0u; i < CAL_MX_ROWS; i++) {
+		p = svc_calib_row((uint8_t)i);
+		for (c = 0u; c < 3u; c++)
+			EXPECT(U16(p[2u * c], p[2u * c + 1u]) == value(SEED_MX, PTS + i, c),
+			       "row %u value %u", i, c);
+	}
+	boot();
+	EXPECT(table_is(SEED_MX), "%s", "its boot");
+	/* a damaged row: the table goes on without the matrix */
+	nor[1][CAL_POINTS_AT + CAL_SUM_BYTES + 9u] ^= 0x04u;
+	boot();
+	EXPECT(svc_calib_table() == 2u && point_is(SEED_MX, 77u) == 1, "%s", "a damaged matrix");
+	/* the head of an image that does not know the matrix has none, whatever lies in the rows */
+	nor[1][CAL_POINTS_AT + CAL_SUM_BYTES + 9u] ^= 0x04u;
+	nor[1][CAL_H_MX] = 0xFFu;
+	boot();
+	EXPECT(svc_calib_table() == 1u, "%s", "a changed head");
+	upload(31u);
+	commit();
+	EXPECT(table_is(31u), "%s", "the next table without a matrix");
+}
+
 /* the check value of CRC-16/CCITT-FALSE */
 static void crc(void)
 {
@@ -631,6 +703,7 @@ int main(void)
 	faults();
 	backlight();
 	preset();
+	matrix();
 	EXPECT(outside == 0u, "%u flash steps outside the sectors", outside);
 	EXPECT(cuts > 11000u, "%lu cuts", cuts);
 	printf("power cuts: %lu\n", cuts);

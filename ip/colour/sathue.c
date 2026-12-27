@@ -5,7 +5,8 @@
  * "Saturation and hue"). M = L + s cos h (I - L) + s sin h K on signal codes, F M in linear light
  * behind the input gamma (F: the matrix of the preset). On signal codes the stage has the gains D
  * of the white and the black levels o too: D M with the offsets o. A new preset is then new values
- * of one stage, in one frame. The load order is that of ip/colour/colour.c.
+ * of one stage, in one frame. A stored table has a matrix C of its own: C M, its rows closed so
+ * that a grey stays. The load order is that of ip/colour/colour.c.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -43,6 +44,14 @@ static const uint8_t CODE hdr_matrix[COLOUR_PRESET_SRGB_BYTES] = COLOUR_HDR_MATR
 #else
 #define hdr_matrix srgb_matrix
 #define IS_HDR()   false
+#endif
+
+/* a stored table has one too, from colour_sathue_row() */
+#if SILMA_CALIB
+static int16_t XDATA cal_mx[N][N];
+#define IS_CAL() (mx.key.form >= COLOUR_TABLES_LIGHT && mx.key.form < COLOUR_TABLES_CHAIN)
+#else
+#define IS_CAL() false
 #endif
 
 /* interface codes of mx.want */
@@ -88,7 +97,8 @@ struct mx_work {
 	uint8_t i;        /* the row */
 	uint8_t j;        /* the column */
 	uint8_t k;        /* the part */
-	uint8_t chain;    /* behind the input gamma */
+	uint8_t chain;    /* the preset is in the parts */
+	int16_t turn[N];  /* a row of a stored matrix times the quarter turn */
 };
 
 WORK_ARENA_FITS(struct mx_work);
@@ -179,6 +189,35 @@ static uint16_t keep(uint8_t ch)
 	return COLOUR_PRESET_CUT_ONE - mx.key.cut[ch];
 }
 
+#if SILMA_CALIB
+/* row W.i of C K: a stored matrix before the quarter turn; C L is L, as the rows of C sum to 1 */
+static void cal_turn(void)
+{
+	for (W.j = 0u; W.j < N; W.j++) {
+		for (W.k = 0u; W.k < N; W.k++) {
+			W.v = parts[0][PART_K][W.k][W.j];
+			W.m = cal_mx[W.i][W.k];
+			add();
+		}
+		W.d = COLOUR_SATHUE_ONE;
+		nearest();
+		W.turn[W.j] = W.v;
+	}
+}
+
+/* what a stored matrix has in the place of I and of K */
+static void cal_part(void)
+{
+	if (W.k == PART_I)
+		W.v = cal_mx[W.i][W.j];
+	if (W.k == PART_K)
+		W.v = W.turn[W.j];
+}
+#else
+#define cal_turn() ((void)0)
+#define cal_part() ((void)0)
+#endif
+
 /*
  * row W.i: L + a (I - L) + b K; on signal codes times the gain of the channel, its diagonal from
  * the other two so that a grey has just that gain; behind the input gamma the preset has the white
@@ -187,11 +226,15 @@ static void form_row(void)
 {
 	const int16_t CODE *t;
 
+	if (IS_CAL())
+		cal_turn();
 	for (W.j = 0u; W.j < N; W.j++) {
 		t = &parts[W.chain][PART_L][W.i][W.j];
 		for (W.k = 0u; W.k < PARTS; W.k++) {
 			W.v = *t;
 			t += N * N;
+			if (IS_CAL())
+				cal_part();
 			W.m = W.f[W.k];
 			add();
 		}
@@ -225,7 +268,7 @@ static void compute(void)
 	uint8_t XDATA *p;
 	uint8_t lo;
 
-	W.chain = mx.want == WANT_CHAIN ? 1u : 0u;
+	W.chain = mx.want == WANT_CHAIN && !IS_CAL() ? 1u : 0u;
 	if (W.chain != 0u && (IS_HDR() || (mx.key.sat | mx.key.hue) == 0u)) {
 		for (lo = 0u; lo < sizeof(mx.port); lo++)
 			mx.port[lo] = IS_HDR() ? hdr_matrix[lo] : srgb_matrix[lo];
@@ -303,7 +346,7 @@ static void load(void)
 	/* cppcheck-suppress knownConditionTrueFalse ; images without HDR */
 	if (mx.want == WANT_CHAIN && IS_HDR())
 		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_HDR_SCALE);
-	else if (mx.want == WANT_CHAIN && (mx.key.sat | mx.key.hue) == 0u)
+	else if (mx.want == WANT_CHAIN && !IS_CAL() && (mx.key.sat | mx.key.hue) == 0u)
 		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_PRESET_SRGB_SCALE);
 	else
 		reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, COLOUR_SATHUE_SCALE);
@@ -327,11 +370,24 @@ static void plan_as(uint8_t w)
 	colour_white.in_matrix = w == WANT_CODES ? 1u : 0u;
 }
 
+#if SILMA_CALIB
+void colour_sathue_row(uint8_t row, const uint8_t XDATA *p) BANKED
+{
+	uint8_t i;
+
+	for (i = 0u; i < N; i++) {
+		cal_mx[row][i] = (int16_t)U16(p[0], p[1]);
+		p += sizeof(uint16_t);
+	}
+	mx.key.form = COLOUR_TABLES_NONE; /* the next plan takes the values as new */
+}
+#endif
+
 bool colour_sathue_plan(uint8_t form, bool shown) BANKED
 {
 	uint8_t w = WANT_OFF;
 
-	if (form >= COLOUR_TABLES_CHAIN)
+	if (form >= COLOUR_TABLES_LIGHT)
 		w = WANT_CHAIN;
 	else if ((colour_user[COLOUR_USER_SAT] | colour_user[COLOUR_USER_HUE]) != 0u)
 		w = WANT_CODES;

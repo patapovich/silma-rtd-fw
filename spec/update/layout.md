@@ -100,6 +100,25 @@ writer copy has ever written. Cost: the key move stage (`keys.md`) with its emu2
 bench tooling learns the key place of the board (the rest image becomes an L1b image; the reference build fallback first moves
 the keys back).
 
+## The RTD2556T board (rtd2556t_97)
+
+The same layout from bank 0 to the end of staging slot B, with two differences (`spec/board/rtd2556t_97_update.tsv`):
+
+| key | rule | reason |
+|---|---|---|
+| UP.L.TLOG | The boot record log is at 0xFC000-0xFDFFF, behind staging slot A, which is 240 KB there (0xC0000-0xFBFFF). 0xBB000-0xBCFFF hold the data of the board's own firmware, 0xBD000 / 0xBE000 our settings; 0xBF000 and 0xFE000-0xFFFFF stay free, the last two for a calibration table as on the first board | 0xBD000, the log of the first board, was taken for the settings before an update was planned, and settings that move would be lost. The package limit does not change: slot B is the smaller one on both boards (UP.L.SIZE) |
+| UP.L.NOKEY | This flash holds no key to keep (`nokey` row of its flash map), so the table has no key rows, the installer erases 0x5F000 like any other live sector and the build has no key guard: `lib/upd_keys.c` is empty, `upd_fl_key_byte()` does not exist, and there is no key move. One flash map serves both layouts (`tools/board_spec.py`) | a guard without a key would refuse every install (UP.L1B.GUARD) |
+| UP.L.TEMPTY | Every range of the update but the live slot's banks 1-7 was blank on the board as it came (0x80000-0xBAFFF, 0xBF000-0xFFFFF) | the staging slots and the log start empty without an erase |
+| UP.L.TBOOT | The chip starts without a boot marker (`spec/chip/rl6432/boot.tsv`), so `tools/ldr_pack.py` writes none; the marker sector stays free in the loader all the same. The write that puts the loader on the board writes sector 0x00000 last | a cut before it leaves the jump of the image that was there, or an erased vector: the programming slave answers in both cases |
+| UP.L.TBP | The write window of the loader is SR1 24 / SR2 00 (bank 0 alone protected), the closed state BC / 00, the status the board came with. /WP is P7.1, an input outside the window (`board/rtd2556t_97/flash_pin.h`) | the same flash part as the first board; that this part's TB bit is taken with 24h is shown there, not yet here |
+| UP.L.TSTATE | The image's updater keeps its state (the log's records and the session, 96 B each) at XDATA 0xDF00-0xDFBF (`state_at`, `kernel/upd_state_abs.s`), below the linker's window. Nothing clears it at boot: `svc_upd_start()` closes the session and the first tick reads the log. The loader has its own copy in its own window | the window of the RL6432 has no room for it: a release image was 72 B over, a DEBUG image 139 B |
+| UP.L.TPACK | `make trial LAYOUT=l1b` packs this layout for the emulator, with the loader as bank 0 and the update package beside it; `make trial-board LAYOUT=l1b` makes the files for the first write: loader, live slot, staging slots and log (these blank), no free sector, the image header 0x17000 and then 0x00000 last. The writer knows the board by 0xBB000-0xBCFFF, which nothing of ours writes | an install erases every sector of a bank (UP.B.INST), so a sector kept free would lose what the board's own firmware has there and the way back would miss it; a blank log lets no old record meet a new image; a cut leaves no header over a mixed image |
+
+The loader's start code takes the pins of the board from `board/<board>/crt0_pins.s`, as `kernel/crt0.s` does; on this board
+it writes none. On emu2 (2026-12-26, bench log ddc-bridge-2026-12-14 (private log, t-board/loader)) the loader starts a stub image,
+installs a package with banks 5 and 8, falls back, comes through power cuts, and writes no register against the board's
+never-write table. The board has not run it yet; that a code bank of 8 maps on this chip is open (README OF-UP-BANKHI).
+
 ## The relink (build knob LAYOUT=l1b)
 
 `make LAYOUT=l1b` links the image for layout L1b; `LAYOUT=l0` (the default) is every image so far and stays byte

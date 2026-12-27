@@ -25,9 +25,10 @@ stateDiagram-v2
     RXS_LOCKED --> RXS_LOST: clock unstable or out of the window
     RXS_LOCKED --> RXS_GLITCH: bad or other-timing pop, fault flags (clock stable)
     RXS_LOCKED --> RXS_MEASURE: three agreeing pops on another timing
-    RXS_LOCKED --> RXS_PHY: link-quality level 2 or a BAD first window, same band (EV_IN_QUIET)
+    RXS_LOCKED --> RXS_PHY: link-quality level 2 or a BAD first window (EV_IN_QUIET), or a new measure on a moved clock
     RXS_GLITCH --> RXS_LOCKED: N_ok pops on the held timing
     RXS_GLITCH --> RXS_MEASURE: no return within GLITCH_ESCALATE_MS, or a timing change
+    RXS_GLITCH --> RXS_PHY: a new measure, the clock moved inside its window
     RXS_GLITCH --> RXS_LOST: clock out of the window
     RXS_LOCKED --> RXS_GLITCH: the receive path DP with the picture shown (DP builds)
     RXS_GLITCH --> RXS_LOCKED: the receive path HDMI again after DP, the feed moved (DP builds)
@@ -111,7 +112,8 @@ in every result until then (`measure_watch_poll()`). N_ok pops on the held timin
 `GLITCH_NOK_EDGE_HZ` or more, else `GLITCH_NOK_SLOW_FRAMES`) post `EV_IN_RESUME`. `GLITCH_ESCALATE_MS` without that
 return, or `POP_AGREE` agreeing pops on another timing, post `EV_IN_LOST` and measure again (`RXS_MEASURE`) on the
 locked link. Another format at two packet looks in a row (`PKT_WATCH_MS` apart) does not wait for that bound: the format
-is verified again at once (`RXS_VERIFY`). A count out of the window is the loss path.
+is verified again at once (`RXS_VERIFY`). A count out of the window is the loss path. A count inside it but more than
+1/512 away from the one of the PHY lock (`rx_clock_moved()`) sends the new measure through `RXS_PHY` first.
 
 ## Receive path away (DP builds, spec/dp/README.md "Input select")
 

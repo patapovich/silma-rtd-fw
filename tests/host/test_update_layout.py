@@ -15,6 +15,8 @@ the board flash map of layout L1b (spec/board/pcb800869_flash_l1b.tsv) and the c
     header is fresh; this checks the values the C allow lists use)
   * the largest package of each variant fits the smaller staging slot today (UP.L.SIZE) when a build is at hand
     (SILMA_UPD_BUILD=<build dir>, optional; a LAYOUT=l1b folder as it is, an old link moved up one bank)
+  * second_board(): the layout of rtd2556t_97, a board without a key in its flash and with the log behind staging A
+    (UP.L.TLOG, UP.L.NOKEY): the same checks, no key row, and the generated header
 """
 import os
 import re
@@ -33,6 +35,41 @@ def check(cond, msg):
     if not cond:
         fails += 1
         print('FAIL: ' + msg)
+
+
+def header_values(board, lay):
+    """the generated header names the table's values, no more and no fewer"""
+    hdr = open(os.path.join(ROOT, 'board', board, 'upd_layout.h')).read()
+    got = {m.group(1).lower(): int(m.group(2), 0) for m in re.finditer(r'#define UPDL_(\w+) (0x[0-9A-Fa-f]+|\d+)UL', hdr)}
+    check(got == lay, '%s: upd_layout.h values differ from the table: %s' % (board, sorted(
+        k for k in set(got) | set(lay) if got.get(k) != lay.get(k))))
+
+
+def second_board():
+    board = 'rtd2556t_97'
+    fmap = board_spec.flash_map(ROOT, board, fwpkg.MAP_LAYOUT)
+    boot = board_spec.boot(ROOT, 'rl6432')
+    lay = fwpkg.layout(board)
+    first = fwpkg.layout('pcb800869')
+    bad = fwpkg.layout_errors(lay, fmap, boot)
+    check(not bad, '%s: real layout: %s' % (board, bad))
+    check(fmap == board_spec.flash_map(ROOT, board), '%s: one flash map for both layouts' % board)
+    check(lay['board_id'] != first['board_id'] and lay['chip_id'] != first['chip_id'], '%s: ids of its own' % board)
+    check(all(lay[k] == first[k] for k in ('live_start', 'live_size', 'home_bank', 'last_bank', 'stage_b_start',
+                                           'stage_b_size', 'stage_a_start')), '%s: slots where the first board has them' % board)
+    top = lay['log_start'] + lay['log_size']
+    for name, change in {
+            'the log where the first board has it (settings here)': {'log_start': first['log_start']},
+            'staging B into the data of the factory firmware': {'stage_b_size': lay['stage_b_size'] + lay['sector']},
+            'staging A into the log': {'stage_a_size': lay['stage_a_size'] + lay['sector']},
+            'the log past the part': {'log_start': fmap['size'] - lay['sector']},
+            'a key row': {'keys_start': top},
+            'live slot into staging B': {'live_size': lay['live_size'] + lay['sector']}}.items():
+        check(fwpkg.layout_errors({**lay, **change}, fmap, boot), '%s: broken copy passes: %s' % (board, name))
+    check(fwpkg.layout_errors({k: v for k, v in first.items() if k != 'ksv_at'},
+                              board_spec.flash_map(ROOT, 'pcb800869', fwpkg.MAP_LAYOUT), board_spec.boot(ROOT, 'rl6492')),
+          'pcb800869 without a key row passes')
+    header_values(board, lay)
 
 
 def main():
@@ -68,10 +105,8 @@ def main():
         b.update(change)
         check(fwpkg.layout_errors(b, fmap, boot, fmap_l0), 'broken copy passes: %s' % name)
 
-    hdr = open(os.path.join(ROOT, 'board', 'pcb800869', 'upd_layout.h')).read()
-    got = {m.group(1).lower(): int(m.group(2), 0) for m in re.finditer(r'#define UPDL_(\w+) (0x[0-9A-Fa-f]+|\d+)UL', hdr)}
-    check(got == lay, 'upd_layout.h values differ from the table: %s' % sorted(
-        k for k in set(got) | set(lay) if got.get(k) != lay.get(k)))
+    header_values('pcb800869', lay)
+    second_board()
 
     # the code area a live bank may hold: 0x8000-0xFDFF in every bank (UP.L1B.MAP: no short bank)
     for bank in range(lay['home_bank'], lay['last_bank'] + 1):

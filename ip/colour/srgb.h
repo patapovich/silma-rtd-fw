@@ -7,7 +7,8 @@
  *   between them is in ip/colour/sathue.c;
  * - a gamma choice under every other preset (design:colour "Gamma"): the output gamma alone;
  * - the preset Calibrated: a curve of its own for each channel from a stored table (design:colour
- *   "Calibrated"), the output gamma alone, in images with such a table (lib/calib_image.h);
+ *   "Calibrated"), the output gamma alone, in images with such a table (lib/calib_image.h); with a
+ *   matrix the input gamma of sRGB, the table read at the signal code of the light behind it;
  * - an HDR signal (design:hdr): both tables of its transfer function, the panel's peak as white.
  * One set at a time, COLOUR_TABLES_* of ip/colour/colour_srgb.h. Owner: svc/svc_disp_pic.c; the
  * only writer of these stages but the DEBUG proof command (ip/colour/colour.h). Display power
@@ -61,7 +62,8 @@ uint8_t colour_srgb_load(uint8_t form, bool again) BANKED;
  * colour_srgb_points() - a part of a stored table, right after COLOUR_LOAD_POINTS + its number
  * @p: COLOUR_CAL_PART_POINTS values of 16 bits, high byte first; 0xFFFF = full drive
  *
- * Point i is the output for the 8-bit input i; between two points the curve is a straight line.
+ * Point i is the output for the 8-bit input i; between two points the curve is a straight line. A
+ * form with a matrix takes parts more than once: colour_srgb_load() names each.
  *
  * Context: main; BANKED.
  * Return: COLOUR_LOAD_MORE, COLOUR_LOAD_READY after the last part.

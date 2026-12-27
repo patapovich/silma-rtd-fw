@@ -1328,9 +1328,30 @@ static void rx_st_measure(void)
 }
 
 /*
+ * (design:glitch): a clock that moved by more than count >> 9 since the lock locks again:
+ * 0.4 MHz at 210 MHz, below the step between two VCO bands (2.2 to 3.1 MHz)
+ */
+#define RX_MOVED_SHIFT 9u
+
+/*
+ * the source's clock is not the one of the PHY lock, but still inside the tracking window: not 0
+ * (no bool: the DP images have no RAM bit left)
+ */
+static uint8_t rx_clock_moved(void)
+{
+	uint16_t count = hdmirx_clkdet_count();
+	uint16_t moved = count > rx.clk_count ? count - rx.clk_count : rx.clk_count - count;
+
+	if (count == 0u || moved <= (rx.clk_count >> RX_MOVED_SHIFT))
+		return 0u;
+	return 1u;
+}
+
+/*
  * Timing change or escalation: black (EV_IN_LOST) and a new measure on the locked link; @state
  * RXS_VERIFY after a packet trigger (f) or a new pixel format in RXS_OOR: the format is verified
- * again first (design:glitch).
+ * again first (design:glitch). A clock that moved locks the PHY again before both: the VCO band and
+ * the tracking window are of the old clock (design:glitch).
  */
 static void rx_remeasure(uint8_t state)
 {
@@ -1342,6 +1363,10 @@ static void rx_remeasure(uint8_t state)
 	svc_hdmi_tcrc_drop(); /* a re-measure ends a LAB C5 3D like a loss */
 	rx_input_gone();
 	svc_input_hdmi(EV_IN_LOST);
+	if (rx_clock_moved() != 0u) {
+		rx_watch_off();
+		state = RXS_PHY;
+	}
 	rx_go(state, RX_NEXT_TICK_MS);
 }
 
@@ -1434,9 +1459,9 @@ static void rx_glitch_step(uint8_t vote)
 
 /*
  * Level 2 of the link-quality monitor (design:link-watch, proxy criterion only): svc_disp
- * parks black (EV_IN_QUIET), the PHY of the same band is set again with the lock verbs (whole
- * band row), then the lane check and the measure; rx_publish() posts EV_IN_SHOW on the same
- * timing. LQ_QUIET_BOUND_MS after the start without that return the input counts as lost.
+ * parks black (EV_IN_QUIET), the PHY is set again with the lock verbs (whole band row), then the
+ * lane check and the measure; rx_publish() posts EV_IN_SHOW on the same timing. LQ_QUIET_BOUND_MS
+ * after the start without that return the input counts as lost.
  */
 static void rx_quiet(void)
 {
@@ -1447,15 +1472,13 @@ static void rx_quiet(void)
 	svc_hdmi_tcrc_drop(); /* the level-2 re-set re-locks the PHY: a LAB C5 3D ends */
 	svc_input_hdmi(EV_IN_QUIET);
 	/*
-	 * design:link-watch / reference build link-quality step: the PHY of the same band again
-	 * from its lock step. rx_go() resets the step to RX_STEP_FIRST, so the lock step is set
-	 * after it; rx_go() only arms the kernel timer, no step runs inside it (events come later
-	 * from the kernel dispatch).
+	 * design:link-watch / reference build link-quality step: the PHY again, from a count taken
+	 * now: the clock may have moved inside its window since the lock. rx_go only arms the
+	 * kernel timer; the begin sets the step and the wait after it.
 	 */
 	rx_watch_off();
-	hdmirx_phy_lock_begin(rx.band, rx.clk_count);
 	rx_go(RXS_PHY, RX_NEXT_TICK_MS);
-	rx.step = RXP_LOCK;
+	rx_phy_begin();
 }
 
 /*
@@ -1558,8 +1581,9 @@ static void rx_st_locked(void)
 		return;
 	}
 	if (rx.state == RXS_LOCKED && rx_depth_late()) {
-		rx_remeasure(RXS_VERIFY); /* black, as at any new format */
-		rx_depth_again();
+		rx_remeasure(RXS_VERIFY);   /* black, as at any new format */
+		if (rx.state == RXS_VERIFY) /* else a new lock, the packets come after it */
+			rx_depth_again();
 		return;
 	}
 	vote = count != 0u ? svc_hdmi_glitch_look(&rx.measured, &rx.reference, RX_PIXEL(count)) :

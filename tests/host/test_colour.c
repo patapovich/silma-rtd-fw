@@ -1823,6 +1823,197 @@ static void test_calibrated(void)
 	srgb_at = SRGB_OFF;
 }
 
+/* the sRGB signal value of linear light */
+static double code_of(double y)
+{
+	return y <= 0.0031308 ? y * 12.92 : fmin(1.055 * pow(y, 1.0 / 2.4) - 0.055, 1.0);
+}
+
+/* the node value of curve @t at the signal value @e, straight between the points */
+static double cal_at(uint8_t t, uint8_t ch, double e)
+{
+	unsigned int i = (unsigned int)(e * 255.0);
+	double a, b;
+
+	if (i > 254u)
+		i = 254u;
+	a = cal_value(t, ch, i) * 255.0 / 256.0 / 4.0;
+	b = cal_value(t, ch, i + 1u) * 255.0 / 256.0 / 4.0;
+	return a + (b - a) * (e * 255.0 - i);
+}
+
+/* a stored table with a matrix: the curve at the signal code of the light of every place */
+static void test_calibrated_light(void)
+{
+	uint8_t p[COLOUR_CAL_PART_POINTS * 2u];
+	uint8_t t, ch, form, seg;
+	unsigned int i, k, part, n, x;
+	double e, d, worst;
+
+	for (t = 0u; t < 4u; t++) {
+		model_reset();
+		srgb_at = SRGB_OFF;
+		form = t & 1u ? COLOUR_TABLES_CAL_MX_B : COLOUR_TABLES_CAL_MX_A;
+		memset(&walk, 0xA5, sizeof(walk));
+		n = 0u;
+		do {
+			k = colour_srgb_load(form, n & 1u);
+			CHECK(k >= COLOUR_LOAD_POINTS &&
+			      k < COLOUR_LOAD_POINTS + CHANNELS * COLOUR_CAL_PARTS);
+			CHECK(n != 0u || k == COLOUR_LOAD_POINTS);
+			colour_srgb_set(form); /* half loaded: stays off */
+			CHECK(!colour_gamma_is_on() && !colour_ig_is_on());
+			part = k - COLOUR_LOAD_POINTS;
+			for (i = 0u; i < COLOUR_CAL_PART_POINTS; i++) {
+				k = cal_value(t, (uint8_t)(part / COLOUR_CAL_PARTS),
+					      part % COLOUR_CAL_PARTS * COLOUR_CAL_PART_POINTS + i);
+				p[2u * i] = (uint8_t)(k >> 8);
+				p[2u * i + 1u] = (uint8_t)k;
+			}
+		} while (colour_srgb_points(p) == COLOUR_LOAD_MORE && ++n < 1000u);
+		CHECK(n > 100u && n < 400u);
+		settle();
+		CHECK(gamma_bytes == CHANNELS * (TABLE_BYTES) && outside == 0u);
+		CHECK(latch_ptr == COLOUR_PCM_LATCH_NODES && ig_opens == 1u && mx_ptr == 0u);
+		CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == srgb_vec_ig_fnv[0]);
+		for (ch = 0u; ch < CHANNELS; ch++) {
+			/* the place is within half a 12-bit code of the light, 1/32 of a point */
+			worst = t == 2u ? 0.0 : 3.0;
+			for (k = 8u; k < COLOUR_GAMMA_NODES; k++) {
+				e = code_of(fmin(k * 4.0 / 4000.0, 1.0));
+				d = fabs(node_at(ch, (uint16_t)k) - cal_at(t, ch, e));
+				if (t == 2u)
+					CHECK(d <= 16320.0 / 32.0 + 2.0);
+				else
+					EXPECT(d <= (t == 3u ? 6.0 : worst), "table %u node %u: %f",
+					       t, k, d);
+			}
+			x = 0u;
+			for (i = 0u; i < COLOUR_PCM_LATCH_NODES; i++) {
+				e = code_of(x / 256.0 / 4000.0);
+				d = fabs(latch[ch][i] - cal_at(t, ch, e));
+				EXPECT(d <= (t == 2u ? 130.0 : 6.0), "table %u latch %u: %f", t, i,
+				       d);
+				for (seg = 0u; seg + 1u < LATCH_SEGS && x >= seg_start[seg + 1u];)
+					seg++;
+				x += seg_step[seg];
+			}
+			CHECK(node_at(ch, 1000u) == node_at(ch, 1024u));
+			k = cal_value(t, ch, 255u);
+			CHECK(node_at(ch, 1000u) == (k - k / 256u) / 4u);
+			k = cal_value(t, ch, 0u);
+			CHECK(latch[ch][0] == (k - k / 256u) / 4u);
+		}
+		colour_srgb_set(form);
+		settle();
+		CHECK(colour_gamma_is_on() && colour_ig_is_on());
+		CHECK(colour_srgb_load(form ^ 1u, false) == COLOUR_LOAD_CLEAR ||
+		      colour_srgb_load(COLOUR_TABLES_CAL_A, false) == COLOUR_LOAD_CLEAR);
+		colour_srgb_set(COLOUR_TABLES_NONE);
+		CHECK(!colour_gamma_is_on() && !colour_ig_is_on());
+	}
+	srgb_at = SRGB_OFF;
+}
+
+/* a coefficient of the port bytes, less the identity */
+static int mx_coef(unsigned int i)
+{
+	int v = mx_mem[2u * i + 1u] << 3 | mx_mem[2u * i] >> 5;
+
+	return mx_mem[2u * i] & 1u ? v - 2048 : v;
+}
+
+/* the matrix of a stored table: as it was sent, and with saturation and hue against real numbers */
+static void test_calibrated_matrix(void)
+{
+	static const int c[2][3][3] = {
+		{ { 2271, -150, -73 }, { 15, 1998, 35 }, { -1, 71, 1978 } },
+		{ { 4095, -2047, 0 }, { -500, 2500, 48 }, { 0, 0, 2048 } },
+	};
+	static const double luma[3] = { 0.2126, 0.7152, 0.0722 };
+	static const uint8_t set[5][2] = {
+		{ 50, 50 }, { 0, 50 }, { 100, 50 }, { 70, 100 }, { 50, 0 }
+	};
+	uint8_t p[6];
+	uint8_t m, n, i, j, k;
+	double want, s, h, kij;
+	int sum, v;
+	bool in;
+
+	memset(&mx, 0, sizeof(mx));
+	memset(&colour_white, 0, sizeof(colour_white));
+	for (m = 0u; m < 2u; m++) {
+		for (n = 0u; n < 5u; n++) {
+			model_reset();
+			memset(&mx, 0, sizeof(mx));
+			for (i = 0u; i < 3u; i++) {
+				for (j = 0u; j < 3u; j++) {
+					p[2u * j] = (uint8_t)((uint16_t)c[m][i][j] >> 8);
+					p[2u * j + 1u] = (uint8_t)c[m][i][j];
+				}
+				colour_sathue_row(i, p);
+			}
+			colour_user[COLOUR_USER_SAT] = set[n][0] ^ COLOUR_SATHUE_OFF;
+			colour_user[COLOUR_USER_HUE] = set[n][1] ^ COLOUR_SATHUE_OFF;
+			CHECK(matrix_prepare(COLOUR_TABLES_CAL_MX_A, 0xA5u) == COLOUR_MATRIX_READY);
+			colour_sathue_set();
+			settle();
+			CHECK(colour_matrix_is_on() && mx_ptr == MX_BYTES);
+			CHECK(mx_apply_prec ==
+			      REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_11));
+			for (i = 18u; i < MX_BYTES; i++)
+				CHECK(mx_mem[i] == 0u);
+			s = set[n][0] <= 50u ? set[n][0] / 50.0 : 1.0 + (set[n][0] - 50) / 100.0;
+			h = (set[n][1] - 50) * 0.6 * 3.14159265358979 / 180.0;
+			for (i = 0u; i < 3u; i++) {
+				sum = 0;
+				/* a row with a value past the range of the stage is clamped */
+				in = true;
+				for (j = 0u; j < 3u; j++) {
+					v = mx_coef(i * 3u + j);
+					in = in && v != 2047 && v != -2048;
+				}
+				for (j = 0u; j < 3u; j++) {
+					v = mx_coef(i * 3u + j);
+					sum += v;
+					if (n == 0u) {
+						CHECK(v == c[m][i][j] - (i == j ? 2048 : 0));
+						continue;
+					}
+					want = 0.0;
+					for (k = 0u; k < 3u; k++) {
+						/* a quarter turn of the colour differences */
+						kij = parts[0][PART_K][k][j] / 2048.0;
+						want += c[m][i][k] / 2048.0 *
+							(luma[j] +
+							 s * cos(h) * ((k == j) - luma[j]) +
+							 s * sin(h) * kij);
+					}
+					want = (want - (i == j)) * 2048.0;
+					EXPECT(!in || fabs(v - want) <= 3.0,
+					       "matrix %u setting %u [%u][%u]: %d, want %f", m, n,
+					       i, j, v, want);
+				}
+				if (m == 0u || n == 0u)
+					CHECK(sum == 0); /* a grey stays */
+			}
+		}
+	}
+	/* new rows for the same form count: the old values are not kept */
+	colour_user[COLOUR_USER_SAT] = 0u;
+	colour_user[COLOUR_USER_HUE] = 0u;
+	(void)matrix_prepare(COLOUR_TABLES_CAL_MX_A, 0u);
+	colour_sathue_forget();
+	memset(p, 0, sizeof(p));
+	p[0] = 0x08u;
+	colour_sathue_row(0u, p);
+	CHECK(matrix_prepare(COLOUR_TABLES_CAL_MX_A, 0u) == COLOUR_MATRIX_READY);
+	settle();
+	CHECK(mx_coef(0u) == 0 && mx_coef(1u) == 0 && mx_coef(2u) == 0);
+	colour_sathue_forget();
+	memset(&mx, 0, sizeof(mx));
+}
+
 static void test_srgb(void)
 {
 	uint8_t lb[COLOUR_PCM_LATCH_NODES * 2u];
@@ -2046,6 +2237,8 @@ static void test_sathue(void)
 int main(void)
 {
 	test_calibrated();
+	test_calibrated_light();
+	test_calibrated_matrix();
 	test_srgb();
 	test_gamma_choices();
 	test_hdr_chain();

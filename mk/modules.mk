@@ -244,6 +244,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
@@ -270,7 +271,6 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
-	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
@@ -522,6 +522,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -547,7 +548,6 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
-	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
@@ -799,6 +799,7 @@ HICONST_SRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c
 BANK1_SRCS := \
+	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	svc/svc_menu.c \
@@ -807,6 +808,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -867,7 +869,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
@@ -887,7 +888,6 @@ BANK7_SRCS := \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -926,18 +926,22 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS := $(filter-out \
+	lib/deep_clk.c,$(BANK1_SRCS))
 BANK1_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
 	ip/osd/osd_bar.c \
+	ip/hdmi_rx/clkdet.c \
 	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
@@ -963,7 +967,6 @@ BANK7_SRCS := $(filter-out \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -1202,6 +1205,7 @@ HICONST_SRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c
 BANK1_SRCS := \
+	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	svc/svc_menu.c \
@@ -1210,6 +1214,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -1268,7 +1273,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
@@ -1288,7 +1292,6 @@ BANK7_SRCS := \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -1327,16 +1330,20 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS := $(filter-out \
+	lib/deep_clk.c,$(BANK1_SRCS))
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
 	ip/osd/osd_bar.c \
+	ip/hdmi_rx/clkdet.c \
 	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -1361,7 +1368,6 @@ BANK7_SRCS := $(filter-out \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -2164,6 +2170,9 @@ BANK2_SRCS := \
 	ip/osd/osd_tile_read.c \
 	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -2200,9 +2209,6 @@ BANK5_SRCS := \
 	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
@@ -2488,6 +2494,9 @@ BANK2_SRCS := \
 	ip/osd/osd_tile_read.c \
 	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -2523,9 +2532,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
@@ -2806,6 +2812,9 @@ BANK2_SRCS := \
 	ip/dpll/dpll_fit.c \
 	lib/mccs_caps.c
 BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -2840,9 +2849,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
@@ -3112,6 +3118,9 @@ BANK2_SRCS := \
 	ip/dpll/dpll_fit.c \
 	lib/mccs_caps.c
 BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -3146,9 +3155,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
@@ -3429,6 +3435,7 @@ HICONST_SRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c
 BANK1_SRCS := \
+	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	svc/svc_menu.c \
@@ -3437,6 +3444,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -3497,7 +3505,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
@@ -3517,7 +3524,6 @@ BANK7_SRCS := \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3556,18 +3562,22 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS := $(filter-out \
+	lib/deep_clk.c,$(BANK1_SRCS))
 BANK1_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
 	ip/osd/osd_bar.c \
+	ip/hdmi_rx/clkdet.c \
 	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
@@ -3593,7 +3603,6 @@ BANK7_SRCS := $(filter-out \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -3840,6 +3849,7 @@ HICONST_SRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c
 BANK1_SRCS := \
+	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	svc/svc_menu.c \
@@ -3848,6 +3858,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -3908,7 +3919,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
@@ -3930,7 +3940,6 @@ BANK7_SRCS := \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3969,18 +3978,22 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS := $(filter-out \
+	lib/deep_clk.c,$(BANK1_SRCS))
 BANK1_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
 	ip/osd/osd_bar.c \
+	ip/hdmi_rx/clkdet.c \
 	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
@@ -4006,7 +4019,6 @@ BANK7_SRCS := $(filter-out \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -4241,6 +4253,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -4297,7 +4310,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
@@ -4349,12 +4361,14 @@ BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
 	ip/osd/osd_bar.c \
+	ip/hdmi_rx/clkdet.c \
 	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
@@ -4626,6 +4640,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -4651,7 +4666,6 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
-	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
@@ -4899,6 +4913,7 @@ HICONST_SRCS := \
 	kernel/now_ms_dbg.c \
 	board/$(BOARD)/hdmi.c
 BANK1_SRCS := \
+	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	svc/svc_menu.c \
@@ -4907,6 +4922,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -4966,7 +4982,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
@@ -4986,7 +5001,6 @@ BANK7_SRCS := \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -5025,16 +5039,20 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
+BANK1_SRCS := $(filter-out \
+	lib/deep_clk.c,$(BANK1_SRCS))
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
 	ip/osd/osd_bar.c \
+	ip/hdmi_rx/clkdet.c \
 	ip/colour/csc.c
 BANK6_SRCS := $(filter-out \
 	svc/svc_colour_dbg.c \
 	ip/colour/colour.c \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -5059,7 +5077,6 @@ BANK7_SRCS := $(filter-out \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
-	lib/deep_clk.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -5307,6 +5324,9 @@ BANK2_SRCS := \
 	ip/osd/osd_tile_read.c \
 	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -5343,9 +5363,6 @@ BANK5_SRCS := \
 	svc/svc_clk_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
@@ -5621,6 +5638,9 @@ BANK2_SRCS := \
 	ip/dpll/dpll_fit.c \
 	lib/mccs_caps.c
 BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	board/$(BOARD)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -5655,9 +5675,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
 	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_hdmi_glitch.c \
@@ -5909,6 +5926,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -5925,7 +5943,6 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
-	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
@@ -5939,6 +5956,8 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+ASRCS += \
+	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -6133,6 +6152,7 @@ BANK1_SRCS := \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
+	lib/rate_window.c \
 	ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c
 BANK3_SRCS := \
@@ -6152,6 +6172,7 @@ BANK5_SRCS := \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
 	lib/video_timing.c \
+	ip/hdmi_rx/clkdet.c \
 	lib/info_calc.c \
 	ip/scaler/scaler.c \
 	svc/svc_disp_pic.c \
@@ -6166,7 +6187,6 @@ BANK5_SRCS := \
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
-	ip/hdmi_rx/clkdet.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -6179,7 +6199,6 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
-	lib/rate_window.c \
 	ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -6200,6 +6219,8 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+ASRCS += \
+	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \

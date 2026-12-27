@@ -21,6 +21,9 @@
  *     torn and done, then boots without cuts: every image the loader starts is whole, the end state
  *     is the expected image, nothing outside the writer's ranges changes
  *
+ * test_upd_t is the same test for rtd2556t_97: its log lies behind staging A, and its flash holds
+ * no key, so the key guard's parts stay out (UP.L.TLOG, UP.L.NOKEY).
+ *
  * usage: test_upd VECTOR_DIR (the output of tests/host/gen_upd_vectors.py)
  */
 #include <setjmp.h>
@@ -102,6 +105,7 @@ static int updatable(uint32_t a)
 	       in(a, 1, UPDL_STAGE_B_START, UPDL_STAGE_B_SIZE);
 }
 
+#ifdef UPDL_KEYS_START
 /*
  * key guard: reads through upd_fl_key_byte(), those outside the two key sectors, upd_fl_read() of
  * the key sector
@@ -109,6 +113,7 @@ static int updatable(uint32_t a)
 static long key_reads;
 static long key_reads_bad;
 static long key_sector_reads;
+#endif
 
 /* ---- the platform primitives on the fake part */
 
@@ -119,13 +124,16 @@ void upd_fl_read(uint32_t a, uint8_t *buf, uint16_t n)
 		memset(buf, 0xFF, n);
 		return;
 	}
+#ifdef UPDL_KEYS_START
 	if (a < UPDL_KEYS_START + UPDL_SECTOR && a + n > UPDL_KEYS_START)
 		key_sector_reads++;
+#endif
 	memcpy(buf, nor + a, n);
 }
 
 static int recording;
 
+#ifdef UPDL_KEYS_START
 static int key_place(uint32_t a)
 {
 	return in(a, 1, UPDL_KEYS_START, UPDL_SECTOR) || in(a, 1, UPDL_OLD_KEYS_START, UPDL_SECTOR);
@@ -140,6 +148,7 @@ uint8_t upd_fl_key_byte(uint32_t a)
 	}
 	return nor[a];
 }
+#endif
 
 static void note_op(uint32_t a, int erase)
 {
@@ -251,6 +260,7 @@ static void load_ref(struct ref *r, const char *dir, const char *name)
 
 /* ---- board */
 
+#ifdef UPDL_KEYS_START
 /*
  * a made-up key sector at @a (random bytes, a KSV of @ones one bits at its offset): no real key
  * byte is in this test
@@ -270,6 +280,7 @@ static void fake_keys(uint32_t a, int ones)
 		nor[a + UPDL_KSV_AT + (uint32_t)(pos / 8)] |= (uint8_t)(1u << (pos % 8));
 	}
 }
+#endif
 
 /* a board after the key move: made-up keys at the L1b place */
 static void board_fresh(const struct ref *img)
@@ -284,7 +295,9 @@ static void board_fresh(const struct ref *img)
 		if (!updatable(i))
 			nor[i] = (uint8_t)rnd();
 	}
+#ifdef UPDL_KEYS_START
 	fake_keys(UPDL_KEYS_START, UPDL_KSV_ONES);
+#endif
 	for (k = 0; k < img->n; k++)
 		memcpy(nor + (uint32_t)img->bank[k] * UPDL_BANK, img->bytes[k], UPDL_BANK);
 	memcpy(keep, nor, sizeof(nor));
@@ -295,9 +308,15 @@ static void board_fresh(const struct ref *img)
 static const uint32_t gap[][2] = {
 	{ 0, UPDL_LIVE_START },
 	{ UPDL_LIVE_START + UPDL_LIVE_SIZE, UPDL_STAGE_B_START },
+#if UPDL_LOG_START < UPDL_STAGE_A_START
 	{ UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE, UPDL_LOG_START },
 	{ UPDL_LOG_START + UPDL_LOG_SIZE, UPDL_STAGE_A_START },
 	{ UPDL_STAGE_A_START + UPDL_STAGE_A_SIZE, FLASH_SIZE },
+#else
+	{ UPDL_STAGE_B_START + UPDL_STAGE_B_SIZE, UPDL_STAGE_A_START },
+	{ UPDL_STAGE_A_START + UPDL_STAGE_A_SIZE, UPDL_LOG_START },
+	{ UPDL_LOG_START + UPDL_LOG_SIZE, FLASH_SIZE },
+#endif
 };
 
 static long protected_diff(void)
@@ -450,6 +469,15 @@ static void t_crc(void)
 	}
 }
 
+/* the test's own numbers of the places that differ: the log and the end of staging A */
+#ifdef UPDL_KEYS_START
+#define T_LOG          0xBD000
+#define T_STAGE_A_LAST 0xFD000
+#else
+#define T_LOG          0xFC000
+#define T_STAGE_A_LAST 0xFB000
+#endif
+
 static void t_allow(void)
 {
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0x00000, 1), "installer in bank 0");
@@ -462,27 +490,32 @@ static void t_allow(void)
 	EXPECT(upd_allowed(UPD_W_INSTALLER, 0x8FFFF, 1), "installer last live byte");
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0x8FFF0, 0x20), "installer across into staging B");
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0xBF000, 1), "installer on the HDCP key sector");
-	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0xBEFF0, 0x20),
-	       "installer from the log into the keys");
+	EXPECT(!upd_allowed(UPD_W_INSTALLER, T_LOG + 0x1FF0, 0x20), "installer out of the log");
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0x90000, 1), "installer in staging B");
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0xC0000, 1), "installer in staging A");
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0xBB000, 1), "installer on settings A");
 	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0xBC000, 1), "installer on settings B");
-	EXPECT(upd_allowed(UPD_W_INSTALLER, 0xBD000, UPDL_SECTOR), "installer on the log");
+	EXPECT(upd_allowed(UPD_W_INSTALLER, T_LOG, UPDL_SECTOR), "installer on the log");
+	EXPECT(upd_allowed(UPD_W_UPDATER, T_LOG + 0x1000, UPDL_SECTOR), "updater on the log");
+#ifndef UPDL_KEYS_START
+	EXPECT(!upd_allowed(UPD_W_INSTALLER, 0xBD000, 1), "installer on settings of this board");
+	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBE000, 1), "updater on settings of this board");
+	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFE000, 1), "updater on the free sectors at the end");
+#endif
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0x10000, 1), "updater in the live slot");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0x00000, 1), "updater in bank 0");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0x5F000, 1), "updater on the old key place");
 	EXPECT(upd_allowed(UPD_W_UPDATER, 0x90000, UPDL_SECTOR), "updater staging B");
 	EXPECT(upd_allowed(UPD_W_UPDATER, 0xBA000, UPDL_SECTOR), "updater staging B end");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBAFF0, 0x20), "updater into settings A");
-	EXPECT(upd_allowed(UPD_W_UPDATER, 0xFD000, UPDL_SECTOR), "updater staging A end");
-	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFDFF0, 0x20), "updater into calibration A");
+	EXPECT(upd_allowed(UPD_W_UPDATER, T_STAGE_A_LAST, UPDL_SECTOR), "updater staging A end");
+	EXPECT(!upd_allowed(UPD_W_UPDATER, T_STAGE_A_LAST + 0xFF0, 0x20), "updater past staging A");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFF000, 1), "updater on calibration B");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBF000, 1), "updater on the HDCP key sector");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBFFF0, 0x20), "updater from the keys into staging A");
 	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xFFFFF, 2), "updater past the part");
-	EXPECT(!upd_allowed(0, 0xBD000, 1), "unknown writer");
-	EXPECT(!upd_allowed(UPD_W_UPDATER, 0xBD000, 0), "empty range");
+	EXPECT(!upd_allowed(0, T_LOG, 1), "unknown writer");
+	EXPECT(!upd_allowed(UPD_W_UPDATER, T_LOG, 0), "empty range");
 	/* refused writes do nothing */
 	memset(nor, 0x5A, sizeof(nor));
 	n_ops = 0;
@@ -501,6 +534,7 @@ static void t_allow(void)
 	       "tries count");
 }
 
+#ifdef UPDL_KEYS_START
 /* the key guard on its own: E_OK or E_UPD_KEYS, and the erase of the old place behind it */
 static void t_keys(void)
 {
@@ -587,6 +621,7 @@ static void t_keys_unmoved(void)
 	       "moved: the key sector is untouched");
 	EXPECT(!key_sector_reads && !key_reads_bad, "moved: no plain key sector read");
 }
+#endif
 
 static void put_slot(uint8_t slot, const struct blob *p)
 {
@@ -941,7 +976,7 @@ static void t_flow(void)
 	EXPECT(n_ops == 0, "a confirmed image boots without a write (%ld)", n_ops);
 
 	/* refusals at upload time: another board, a newer loader, a corrupt package */
-	EXPECT(upload(UPD_SLOT_B, &p_board2, 1) == E_UPD_ID, "board 2 refused at commit");
+	EXPECT(upload(UPD_SLOT_B, &p_board2, 1) == E_UPD_ID, "the other board refused at commit");
 	EXPECT(upload(UPD_SLOT_B, &p_loader2, 1) == E_UPD_ID, "loader 2 refused at commit");
 	EXPECT(upload(UPD_SLOT_B, &p_corrupt, 1) == E_UPD_PKG, "corrupt refused at commit");
 	upd_log_scan();
@@ -1053,12 +1088,16 @@ int main(int nargs, char **args)
 
 	t_crc();
 	t_allow();
+#ifdef UPDL_KEYS_START
 	t_keys();
+#endif
 	t_pkg();
 	t_install(&r_old, &p_new, &r_new);
 	t_install(&r_new, &p_old, &r_old);
 	t_flow();
+#ifdef UPDL_KEYS_START
 	t_keys_unmoved();
+#endif
 	fuzz("install", prep_update, step_boot, WANT_NEW, 0, 0);
 	fuzz("fallback", prep_crash, step_boot, WANT_OLD, 0, r_new.id);
 	fuzz("upload", prep_fresh, step_upload_new, WANT_EITHER, 0, 0);

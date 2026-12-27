@@ -7,8 +7,11 @@
  * every percentage, the register writes and their order (the pin last when the PWM comes, first
  * when it goes), the bits of the other channels kept, nothing written to the clock source (FF3A,
  * where a watchdog enable is) or the backlight's enable, nothing at all while the PWM is not on its
- * pin, and the status bytes. Whether a write of an unchanged high byte loads the duty is the
- * emulator's case.
+ * pin, and the status bytes. On the board with a lower frequency at the dark end (BLD.DARK): every
+ * level has the smallest divider of the list whose pulse is long enough, the divider is written
+ * only when it changes, every frequency of the list is away from the frame rates, and the DEBUG
+ * commands for the frequency and the pulse. Whether a write of an unchanged high byte loads the
+ * duty is the emulator's case.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -42,6 +45,8 @@ static uint16_t slot_a;
 static int slot_live;
 static uint16_t log_a[LOG_MAX];
 static int log_n;
+/* every access to a register, reads too: a write of the value that is there is in no log */
+static unsigned int uses[MEM_SIZE];
 
 static void flush(void)
 {
@@ -59,6 +64,7 @@ uint8_t *fake_reg(uint16_t a);
 uint8_t *fake_reg(uint16_t a)
 {
 	flush();
+	uses[a]++;
 	slot_a = a;
 	slot = chip[a];
 	slot_live = 1;
@@ -129,11 +135,11 @@ static const struct reg_case cases[] = {
 #define A_ENABLE  0xFE14u /* the backlight's enable */
 #define A_PINFN   0x1025u
 #define PIN_PWM   0x03u
-#define FREQ_HZ   233u
+#define FREQ_HZ   3496u
 static const struct reg_case cases[] = {
 	{ 0xFF3Cu, 0xFFu, 0xF3u, "no first divider" },
 	{ 0xFF43u, 0xAFu, 0xA0u, "second divider, high" },
-	{ 0xFF45u, 0x5Au, 0x0Eu, "second divider, low" },
+	{ 0xFF45u, 0x5Au, 0x00u, "second divider, low" },
 	{ 0xFF46u, 0x35u, 0x15u, "high for the duty" },
 	{ 0xFF47u, 0x6Au, 0x4Au, "no restart at a frame" },
 	{ A_EN, 0xD5u, 0x35u, "on, the duty loads at its write" },
@@ -297,13 +303,11 @@ static void test_order(void)
 }
 
 /* BLD.DARK: away from the multiples of the frame rates */
-static void test_freq(void)
+static void clear_of_frames(unsigned int hz)
 {
 	static const unsigned int rate[] = { BL_RATE_A_HZ, BL_RATE_B_HZ, BL_RATE_C_HZ };
-	unsigned int hz = PWM_FREQ_HZ(BOARD_BL_PWM_DIV2);
 	unsigned int i;
 
-	EXPECT(hz == FREQ_HZ, "%u Hz", hz);
 	for (i = 0; i < 3u; i++) {
 		unsigned int r = hz % rate[i];
 
@@ -312,6 +316,102 @@ static void test_freq(void)
 	}
 }
 
+static void test_freq(void)
+{
+	unsigned int hz = PWM_FREQ_HZ(BOARD_BL_PWM_DIV2);
+
+	EXPECT(hz == FREQ_HZ, "%u Hz", hz);
+	clear_of_frames(hz);
+}
+
+#ifdef BOARD_BL_PWM_DIVS
+/* the divider that @counts of light have to get: a search over all, not the driver's loop */
+static unsigned int want_div(unsigned int counts, unsigned int first, unsigned int pulse)
+{
+	unsigned int best = divs[DIV_LAST];
+	unsigned int i;
+
+	for (i = 0; i <= DIV_LAST; i++)
+		if (divs[i] >= first && divs[i] * counts >= pulse && divs[i] < best)
+			best = divs[i];
+	return best;
+}
+
+static void check_div(const char *what, unsigned int l, unsigned int first, unsigned int pulse)
+{
+	unsigned int n = want_div(light(), first, pulse);
+
+	flush();
+	if (chip[0xFF45] != n - 1u || (chip[0xFF43] & 0x0Fu) != 0u ||
+	    st16(ST_BL_FREQ) != (14318000u + n * 2048u) / (n * 4096u))
+		EXPECT(0, "%s %u: divider %u, status %u Hz, not %u", what, l, chip[0xFF45] + 1u,
+		       st16(ST_BL_FREQ), n);
+}
+
+static void test_dark(void)
+{
+	unsigned int changes = 0;
+	unsigned int old;
+	unsigned int i;
+	uint32_t l;
+
+	for (i = 0; i <= DIV_LAST; i++) {
+		EXPECT(i == 0u || divs[i] > divs[i - 1u], "the dividers rise");
+		clear_of_frames(PWM_FREQ_HZ(divs[i] - 1u));
+	}
+	reset();
+	bl_pwm_level(0u, true);
+	bl_pwm_ready();
+	EXPECT(light() == 98u && chip[0xFF45] == 14u, "0 %%: %u counts, divider %u", light(),
+	       chip[0xFF45] + 1u);
+	for (l = 0; l <= BL_PWM_LEVEL_FULL; l++) {
+		flush();
+		old = chip[0xFF45];
+		uses[0xFF45] = 0u;
+		bl_pwm_level((uint16_t)l, true);
+		check_div("level", (unsigned int)l, 1u, BOARD_BL_PWM_PULSE);
+		EXPECT(light() * (chip[0xFF45] + 1u) >= 1470u, "level %u: a pulse of %u",
+		       (unsigned int)l, light() * (chip[0xFF45] + 1u));
+		/* one look, and a write only of a new value */
+		EXPECT(uses[0xFF45] == (chip[0xFF45] != old ? 2u : 1u),
+		       "level %u: %u accesses to the divider", (unsigned int)l, uses[0xFF45]);
+		changes += chip[0xFF45] != old;
+	}
+	EXPECT(changes == DIV_LAST && chip[0xFF45] == 0u, "each divider once: %u changes", changes);
+}
+
+/* C5 14 and C5 15 */
+static void test_tune(void)
+{
+	static const struct {
+		uint16_t hz;
+		uint8_t us;
+		unsigned int first;
+		unsigned int pulse;
+	} t[] = { { 233u, 0u, 15u, 1470u }, { 3496u, 0u, 1u, 1470u },  { 1165u, 0u, 3u, 1470u },
+		  { 3496u, 1u, 1u, 14u },   { 3496u, 75u, 1u, 1073u }, { 600u, 255u, 6u, 3651u } };
+	unsigned int i;
+	uint32_t l;
+
+	reset();
+	bl_pwm_tune(3496u, 0u, 0u, false);
+	EXPECT(st16(ST_BL_ON) == PWM_PERIOD, "no brightness set yet: full light");
+	bl_pwm_ready();
+	for (i = 0; i < ARRAY_LEN(t); i++) {
+		bl_pwm_level(0x4000u, true);
+		bl_pwm_tune(t[i].hz, t[i].us, 0u, true);
+		EXPECT(light() == 2097u, "the light stays: %u", light());
+		check_div("tuned", i, t[i].first, t[i].pulse);
+		for (l = 0; l <= BL_PWM_LEVEL_FULL; l += 64u) {
+			bl_pwm_level((uint16_t)l, true);
+			check_div("tuned level", (unsigned int)l, t[i].first, t[i].pulse);
+		}
+	}
+	div_set = 0u;
+	pulse_set = 0u;
+}
+#endif
+
 int main(void)
 {
 	test_freq();
@@ -319,5 +419,9 @@ int main(void)
 	test_levels();
 	test_percent();
 	test_order();
+#ifdef BOARD_BL_PWM_DIVS
+	test_dark();
+	test_tune();
+#endif
 	return expect_summary("test_bl_hw");
 }

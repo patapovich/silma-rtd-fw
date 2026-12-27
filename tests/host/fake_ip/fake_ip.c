@@ -919,6 +919,20 @@ const uint8_t XDATA *svc_calib_points(uint8_t part) BANKED
 	pts[1] = part;
 	return pts;
 }
+
+const uint8_t XDATA *svc_calib_row(uint8_t row) BANKED
+{
+	static uint8_t vals[COLOUR_PRESET_CHANNELS * sizeof(uint16_t)];
+
+	(void)rec(__func__, row, 0);
+	vals[0] = row;
+	return vals;
+}
+
+void colour_sathue_row(uint8_t row, const uint8_t XDATA *p) BANKED
+{
+	rec(__func__, row, p[0]);
+}
 #endif
 
 void colour_srgb_set(uint8_t form) BANKED

@@ -7,8 +7,9 @@
  * verbs can share one place instead. Users: lib/mode_policy.c (its policy and arithmetic scratch:
  * one decision, in one call or in steps), lib/disp_plan.c (its working values, the display plan
  * verbs), lib/dp_clk.c and lib/dp_msa.c (DP images: the numbers and the check of one stream, one
- * call each), ip/colour/sathue.c (the numbers of one matrix, one call; its test poisons the arena
- * itself) and in layout L1b images the updater (lib/upd_int.h struct upd_work, the entries
+ * call each), ip/colour/srgb.c (one part of the tables, one call), ip/colour/sathue.c (the numbers
+ * of one matrix, one call; its test poisons the arena itself) and in layout L1b images the updater
+ * (lib/upd_int.h struct upd_work, the entries
  * svc/svc_upd.c calls); svc/svc_disp.c runs the policy decision in steps (mode_policy_start() /
  * mode_policy_step()) and then the disp_plan verbs, svc/svc_dp.c calls mode_policy_decide() alone,
  * all in main context. The first bytes are the operands of the long division (lib/long_div.h): the

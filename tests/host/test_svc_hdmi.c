@@ -2571,6 +2571,40 @@ static void test_timing_change(void)
 	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1, "timing change: no PHY lock");
 }
 
+static bool watch_off_before(int i);
+
+/*
+ * the clock moved inside the tracking window: a new measure begins with a new PHY lock on the count
+ * of now, the detector watch off before it; a step of 1/512 or less does not
+ */
+static void test_clock_moved(void)
+{
+	const uint16_t good = count_for_rate();
+	const uint16_t near[] = { (uint16_t)(good + good / 512u) };
+	const uint16_t moved[] = { (uint16_t)(good + good / 100u) };
+	uint16_t mark;
+	int i;
+
+	bring_up();
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", near, 1u);
+	look(3u, fill_other);
+	EXPECT(posted(EV_IN_LOST, mark), "small clock step: measured again");
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("hdmirx_phy_lock_begin", mark) == -1, "small clock step: no PHY lock");
+
+	bring_up();
+	mark = fake_calls();
+	fake_script("hdmirx_clkdet_count", moved, 1u);
+	look(3u, fill_other);
+	EXPECT(posted(EV_IN_LOST, mark), "clock moved: measured again");
+	svc_hdmi_run(EV_TIMER);
+	i = fake_find("hdmirx_phy_lock_begin", mark);
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == moved[0],
+	       "clock moved: a new PHY lock on the count of now");
+	EXPECT(i >= 0 && watch_off_before(i), "clock moved: watch NONE before the lock");
+}
+
 static void test_rate_change(void)
 {
 	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
@@ -3159,6 +3193,29 @@ static void lq_clear_limiter(void)
 		lq_window_of(clean, 1u);
 	fake_forget();
 	seen = 0u;
+}
+
+/* level 2 after the clock moved inside its window: procedure F gets the count of now */
+static void test_level2_moved(void)
+{
+	static const uint16_t bad[T_BAD_READS] = {
+		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
+	};
+	const uint16_t good = count_for_rate();
+	const uint16_t moved[] = { (uint16_t)(good + good / 100u) };
+	uint8_t w;
+	int i;
+
+	lq_shown();
+	lq_clear_limiter();
+	fake_forget();
+	fake_script("hdmirx_clkdet_count", moved, 1u);
+	for (w = 0u; w < LQ_BAD_WINDOWS; w++)
+		lq_window_of(bad, T_BAD_READS);
+	i = fake_find("hdmirx_phy_lock_begin", 0u);
+	EXPECT(posted(EV_IN_QUIET, 0u) && i >= 0, "level 2 on a moved clock: a new PHY lock");
+	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == moved[0],
+	       "level 2 on a moved clock: procedure F gets the count of now");
 }
 
 /*
@@ -3899,6 +3956,7 @@ int main(void)
 	test_interlace();
 	test_interlace_stray();
 	test_timing_change();
+	test_clock_moved();
 	test_rate_change();
 	test_rate_change_analog();
 	test_level2();
@@ -3912,6 +3970,7 @@ int main(void)
 #if HDMIRX_DEEP_IMAGE
 	test_deep();
 #endif
+	test_level2_moved();
 	test_lq_hold();
 	test_lq_stuck();
 	test_lq_level1();

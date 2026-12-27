@@ -139,7 +139,9 @@ uploads it, so a new page costs about 2 bytes per letter of its texts in place o
   tools/gen_osd_page.py (TextStore) puts every text tile of the stream together from its letters and refuses a
   difference of one pixel, so the page hashes do not depend on how a text is stored.
 - Records (ip/osd/osd_letters.c, code bank 3): a letter = byte columns, rows, rows above the baseline, then per byte
-  column its rows of bit plane 0 and of plane 1; a text = baseline row, letter count, then per letter its number and
+  column its rows of bit plane 0 and of plane 1, each packed by itself since 2026-12-27 (BL-554): tokens of a kind (two
+  bits) and a row count (six bits), 0x00 rows without ink, 0x40 that many bytes follow, 0x80 one byte for all the rows,
+  until the letter's rows are full (gen_osd_page.py pack_glyph_col takes the shortest mix); a text = baseline row, letter count, then per letter its number and
   its first column counted from the letter before (the first one from 8 columns before the strip, a letter may reach
   left of its pen). The generator stores rounded columns: added up from 8.8 fixed point advances some letters land one
   pixel off.
@@ -149,10 +151,13 @@ uploads it, so a new page costs about 2 bytes per letter of its texts in place o
 - Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (no two letters of
   a text ink one pixel, the generator checks it) and writes the 216 bytes to the port. A text tile is a
   page step of its own (driver.tsv `text_step_us`). A page loads in 0.5-0.9 of the time of the stored tiles (emu2
-  2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180).
+  2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180); the
+  packed letters take 5 % more (picture page 206 to 218 ms at 0, emu2 2026-12-27). On the board every shown window of the pages info,
+  picture, quick and audio at 0 / 90 / 180 / 270 has the display CRC of the image with unpacked letters.
 - Fit (tools/gen_osd_page.py 2026-12-23: stream, letters and texts, B used of B the pool banks and the bank 2
   part may take): one input 45144 of 90784 (79422 before), DP 46090 of 90784 (81908), with the page Audio 50973 of
   86240 (87277). The letters and texts are 11.3-11.5 KB of it (84 / 85 letters, 73 / 76 / 79 texts).
+  With the packed letters (2026-12-27) they are 8.8 KB.
 
 ## Map words in the stream
 
