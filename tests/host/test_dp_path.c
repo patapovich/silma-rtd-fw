@@ -1257,6 +1257,8 @@ static void test_stream_vary(void)
 	       "capture window %u-%u %u-%u", w.h_start, w.h_end, w.v_start, w.v_end);
 }
 
+static uint8_t vsc_offer = DPCD_FEATURE_VSC_COLOUR; /* DPCD 0x2210 of misc_is() */
+
 /* the MISC bytes as the source's attributes and its VSC packet (DP 1.4) give them */
 static void misc_is(uint8_t misc1, uint8_t db16, uint8_t db17, uint8_t want0, uint8_t want1)
 {
@@ -1265,6 +1267,7 @@ static void misc_is(uint8_t misc1, uint8_t db16, uint8_t db17, uint8_t want0, ui
 	regs[DPRX_VSC_FORMAT_REG] = db16;
 	regs[DPRX_VSC_DEPTH_REG] = db17;
 	regs[DPRX_MSA_CTRL_REG] = 0u;
+	dpcd[DPCD_FEATURES] = vsc_offer;
 	misc_read();
 	EXPECT(misc[0] == want0 && misc[1] == want1,
 	       "VSC %02X %02X, MISC1 %02X: %02X %02X, not %02X %02X", db16, db17, misc1, misc[0],
@@ -1282,6 +1285,20 @@ static void test_vsc_reset(void)
 	EXPECT(n_vsc_reset != 0u && (regs[DPRX_SDP_RESET_REG] & DPRX_SDP_RESET_VSC_MASK) == 0u,
 	       "%u accesses, left at %02X", n_vsc_reset, regs[DPRX_SDP_RESET_REG]);
 	misc_is(0x40u, regs[DPRX_VSC_FORMAT_REG], regs[DPRX_VSC_DEPTH_REG], 0x20u, 0x40u);
+}
+
+/* the packet not offered: whatever its registers hold, MISC0 stands (BL-591) */
+static void test_vsc_not_offered(void)
+{
+	start(1000u);
+	vsc_offer = 0u;
+	misc_is(0x40u, 0x31u, 0x81u, 0x20u, 0x40u);
+	misc_is(0x40u, 0x06u, 0x02u, 0x20u, 0x40u);
+	misc_is(0x40u, 0xFFu, 0xFFu, 0x20u, 0x40u);
+	vsc_offer = (uint8_t)~DPCD_FEATURE_VSC_COLOUR; /* the other bits do not offer it */
+	misc_is(0x40u, 0x31u, 0x81u, 0x20u, 0x40u);
+	vsc_offer = DPCD_FEATURE_VSC_COLOUR;
+	misc_is(0x40u, 0x31u, 0x81u, 0x3Eu, 0x40u); /* offered: 4:2:0 as the packet says */
 }
 
 static void test_vsc_format(void)
@@ -1647,6 +1664,7 @@ int main(void)
 	test_stream_vary();
 	test_edid();
 	test_vsc_format();
+	test_vsc_not_offered();
 	test_vsc_reset();
 	test_hdr();
 	test_link_end();

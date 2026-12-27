@@ -43,9 +43,11 @@ signal says it ("Over DisplayPort" below). An input that is not shown keeps its 
   2 s without a packet before the picture is SDR again.
 - Colour format: a source that names it in the VSC packet sets bit 6 of MISC1, and MISC0's format bits do not count. The receiver
   takes the VSC packet's bytes 16 and 17 from registers and translates them to the codes of MISC0
-  (`ip/dp_rx/dp_stream.c` misc_read()), so what follows knows one form. This does not depend on the setting. A laptop sets
+  (`ip/dp_rx/dp_stream.c` misc_read()), so what follows knows one form. A laptop sets
   the bit for BT.2020 also when the DPCD does not offer the packet, and sends none then: with both
-  registers at 0 MISC0's format counts all the same. The registers keep the last packet, so each new link resets them.
+  registers at 0 MISC0's format counts all the same. Without the offer (setting Off) MISC0's format counts whatever the
+  registers hold: no packet comes that would put them right (dprx_caps_vsc). The registers keep the
+  last packet, so each new link resets them.
   YCbCr with a BT.2020 matrix takes the BT.2020 rows of `design:ycc`; 4:2:0 is refused as before.
 - Proof: PQ at 8 and 10 bits and HLG at 8 bits from a laptop, display CRCs as computed, and the setting changed while the
   source sent PQ.

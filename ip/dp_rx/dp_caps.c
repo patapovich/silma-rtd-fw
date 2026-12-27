@@ -129,6 +129,12 @@ uint8_t dprx_caps_varies(void)
 	return reg_rd(DPRX_DPCD_DATA_REG) & DPCD_MSA_TIMING_PAR_IGNORE_EN;
 }
 
+uint8_t dprx_caps_vsc(void)
+{
+	caps_port_at(0u, HI8(DPCD_FEATURES), LO8(DPCD_FEATURES));
+	return reg_rd(DPRX_DPCD_DATA_REG) & DPCD_FEATURE_VSC_COLOUR;
+}
+
 #define LANES_PIN_D 2u
 
 /* the lane count field of a capability block, its flag bits stay */

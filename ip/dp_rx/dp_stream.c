@@ -8,7 +8,7 @@
  */
 #include "ip/dp_rx/dp_rx.h"
 #include "ip/dp_rx/dp_stream.h"
-#include "ip/dp_rx/dp_caps.h" /* dprx_caps_varies() */
+#include "ip/dp_rx/dp_caps.h" /* dprx_caps_varies(), dprx_caps_vsc() */
 #include "ip/dp_rx/dp_lane.h" /* dp_lane_errors() */
 #include "chip/chip.h"
 #include "chip_fields.h"
@@ -149,7 +149,9 @@ static uint8_t XDATA misc[MISC_LEN]; /* MISC0 and MISC1 of msa_read(), see misc_
  * codes of MISC0, so all that follows knows one form. The depth codes are the same in both. 4:2:0,
  * one component and raw become the reserved code: refused as before. A laptop sets the bit also for
  * a display that does not offer the packet, sends none and fills MISC0 as ever: without a packet
- * both registers read 0 and MISC0 stands.
+ * both registers read 0 and MISC0 stands. They may hold other bytes all the
+ * same, for as long as no packet comes, so without the offer they do not count: a picture was
+ * refused for its format and its good link cut.
  */
 static void misc_read(void)
 {
@@ -163,7 +165,7 @@ static void misc_read(void)
 		return;
 	v = reg_rd(DPRX_VSC_DEPTH_REG);
 	f = reg_rd(DPRX_VSC_FORMAT_REG);
-	if (v == 0u && f == 0u)
+	if ((v == 0u && f == 0u) || dprx_caps_vsc() == 0u)
 		return;
 	m = (uint8_t)(REG_VGET(DPRX_VSC_DEPTH_BPC, v) << DP_MSA_MISC0_DEPTH_SHIFT);
 	if (REG_VTEST(DPRX_VSC_DEPTH_RANGE, v) != 0u)

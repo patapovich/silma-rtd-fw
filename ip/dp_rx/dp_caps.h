@@ -48,4 +48,13 @@ void dprx_caps_features(uint8_t feat);
  */
 uint8_t dprx_caps_varies(void);
 
+/**
+ * dprx_caps_vsc() - whether the capabilities offer the colour format in the VSC packet
+ *
+ * DPCD 0x2210 bit 3 (DPRX_CAPS_HDR). Plain call: same code bank.
+ *
+ * Return: not 0 = yes.
+ */
+uint8_t dprx_caps_vsc(void);
+
 #endif /* SILMA_IP_DP_CAPS_H */
