@@ -246,6 +246,28 @@ uint8_t svc_hdmi_learn_step(void) BANKED
 }
 
 /**
+ * svc_hdmi_learn_lost() - drop the learned cell of a link that failed at once
+ *
+ * design:cdr-learning: a cached cell stays only when its first window passes. A search over a link
+ * that is disturbed for a moment can pick a cell that locks with the right lane rates and still
+ * decodes no steady frame. Without this rule every later lock of the key
+ * takes that cell again. The next lock runs on the default band row.
+ *
+ * Context: main, a link failed before its first window passed.
+ * Return: 1 = a cell was dropped, 0 = the lock ran on the default band row.
+ */
+uint8_t svc_hdmi_learn_lost(void) BANKED
+{
+	uint8_t i = learn_cache_find(&ln.cache, ln.src, ln.row);
+
+	if (i == LEARN_CACHE_NONE)
+		return 0u;
+	ln.cache.e[i].used = false;
+	return 1u;
+}
+
+#if SILMA_DEBUG || !SILMA_TARGET /* the HR2 writer is in the DEBUG images only; host tests */
+/**
  * svc_hdmi_learn_hr2() - one byte of the HR2 learning export (design:cdr-learning,
  * spec/video/hr2.tsv)
  * @off: HR2_LEARN_STATE, HR2_LEARN_SCORE, HR2_CACHE_HITS, HR2_CACHE_MISSES, HR2_CACHE_ENTRIES,
@@ -278,5 +300,6 @@ uint8_t svc_hdmi_learn_hr2(uint8_t off) BANKED
 		return LEARN_HR2_NONE;
 	}
 }
+#endif
 
 #endif /* CHIP_RX_LINK_QUALITY */

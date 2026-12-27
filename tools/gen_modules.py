@@ -29,7 +29,8 @@ audio outputs, AUDIO of board/<board>/board.mk: the chip's DAC or digital lines)
 in bank 0, spec/update/layout.md), study (the images with the bench studies, = lib/study_image.h SILMA_STUDY: those of
 coretest, but in layout L1b none, where the image updater has their room; coretest follows it there), rl6432 (the board's
 chip is the RL6432), extras (the images with the bench studies, the infrared and CEC decoders and the DEBUG verbs of
-single blocks: every image of the first chip; an image of another chip leaves them out, = SILMA_EXTRAS). The layout is not
+single blocks: every image of the first chip but those with the analog input, which needs their room; an image of another
+chip leaves them out, = SILMA_EXTRAS). The layout is not
 part of the KEY: a list that differs in layout L1b follows the layout l0 lists under 'ifeq ($(LAYOUT),l1b)', what the
 layout takes out as a filter-out, what it adds as +=. l1b may only appear as a plain literal of the variants column (no
 !l1b, no l1b in an area override): study is the one condition by which a layout takes a module out or moves one.
@@ -38,8 +39,8 @@ The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal,
 release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, and debug-dout / debug-linein / debug-none (DEBUG
 of a board whose AUDIO is dout, linein or none, compile checks: make audio-configs); release-hwpwm, debug-hwpwm, dp-hwpwm
 and release-dp-hwpwm (BACKLIGHT = hw-pwm, the backlight by a PWM of the chip; LAB and crystal images have no backlight
-PWM, so the choice changes nothing there), and rl6432-release-hwpwm / rl6432-debug-none-hwpwm (a board with the RL6432, no
-audio); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_CLK_RUN,
+PWM, so the choice changes nothing there), rl6432-release-hwpwm / rl6432-debug-none-hwpwm (a board with the RL6432, no
+audio), and release-vga / debug-none-vga (VGA=1, the analog input, for the emulator: spec/vga/README.md "Builds"); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_VGA, SILMA_CLK_RUN,
 AUDIO, CHIP and BACKLIGHT. --check: the committed
 mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
 with the l1b rows).
@@ -55,7 +56,9 @@ KEYS = {   # key -> flags
     'release-dp': dict(debug=0, lab=0, dp=1, xtal=0), 'release-dp-xtal': dict(debug=0, lab=0, dp=1, xtal=1),
     'debug-dout': dict(debug=1, lab=0, dp=0, xtal=0, kind='dout'),
     'debug-linein': dict(debug=1, lab=0, dp=0, xtal=0, kind='linein'),
-    'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none')}
+    'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none'),
+    'release-vga': dict(debug=0, lab=0, dp=0, xtal=0, vga=1),
+    'debug-none-vga': dict(debug=1, lab=0, dp=0, xtal=0, kind='none', vga=1)}
 CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
 HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (board.mk or the command line; spec/backlight.md BLD.METHOD)
 for _k in ('release', 'debug', 'dp', 'release-dp'):   # the images with the backlight PWM of a board that has the choice
@@ -65,7 +68,8 @@ for _c in CHIPS:
     KEYS[_c + '-debug-none' + HW] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c)
 for _key, _f in KEYS.items():
     _chip = _f.pop('chip', None)
-    _f['extras'] = int(_chip is None)   # = SILMA_EXTRAS, which the Makefile passes from MODULES_EXTRAS
+    _f.setdefault('vga', 0)   # = SILMA_VGA
+    _f['extras'] = int(_chip is None and not _f['vga'])   # = SILMA_EXTRAS, which the Makefile passes from MODULES_EXTRAS
     _f.update((_c, int(_c == _chip)) for _c in CHIPS)
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
     _f['hwpwm'] = int(_f['blpwm'] == 1 and _key.endswith(HW))   # = SILMA_BL_HW, which the Makefile passes from hal/bl_hw.c
@@ -76,7 +80,7 @@ for _key, _f in KEYS.items():
     _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
     _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/
-LITERALS = ('debug', 'lab', 'dp', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
+LITERALS = ('debug', 'lab', 'dp', 'vga', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
             'l1b', 'extras') + CHIPS
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
 STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)
@@ -203,7 +207,8 @@ def render(rows, spec_rel):
          'debug)),$(if $(filter 1,$(SILMA_DP)),release-dp,release))',
          'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
          '$(MODULES_KEY)-xtal),$(MODULES_KEY))',
-         'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))))',
+         'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))))'
+         '$(if $(filter 1,$(SILMA_VGA)),-vga)',
          'MODULES_KEY := $(addsuffix -,$(filter %s,$(CHIP)))$(MODULES_KEY)$(if $(filter 1-hw-pwm,$(SILMA_BL_PWM)-$(BACKLIGHT)),%s)'
          % (' '.join(CHIPS), HW)]
     for key in KEYS:

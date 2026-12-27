@@ -145,7 +145,7 @@ STATIC_ASSERT(HDMIRX_HDR_SDR == SVC_HDR_NONE && HDMIRX_HDR_PQ == SVC_HDR_PQ &&
 		      HDMIRX_HDR_HLG == SVC_HDR_HLG,
 	      "the codes of the MAC are those of svc_in");
 
-#if SILMA_DP
+#if SILMA_DP || SILMA_VGA_IN
 #define HDR_PUBLISH()                                 \
 	do {                                          \
 		if (svc_input_hdmi_counts())          \

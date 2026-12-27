@@ -193,6 +193,8 @@ uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d
  * that line one less than the made V start says.
  */
 #define MADE_V_AT 1u
+/* the same place behind the V sync that comes right before the picture (variable refresh) */
+#define VARY_V_AT 0u
 bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 {
 	uint16_t v;
@@ -200,13 +202,18 @@ bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 	if (dprx_mode.state != DPRX_MODE_OK)
 		return false;
 	XDATA_COPY(*t, dprx_mode.t);
-	v = t->h_total - t->h_active - DP_CLK_H_START_LESS;
+	/* the numbers from the record: a field behind a pointer costs its address each time */
+	v = DP_CLK_VARY_H_START;
+	w->v_start = VARY_V_AT;
+	if (dprx_mode.vary == 0u) {
+		v = dprx_mode.t.v_total - dprx_mode.t.v_active;
+		v -= DP_CLK_V_LESS(v) + CHIP_CAP_V_AUTO_LEAD + MADE_V_AT;
+		w->v_start = v;
+		v = dprx_mode.t.h_total - dprx_mode.t.h_active - DP_CLK_H_START_LESS;
+	}
 	w->h_start = v;
-	w->h_end = v + t->h_active - 1u;
-	v = t->v_total - t->v_active;
-	v -= DP_CLK_V_LESS(v) + CHIP_CAP_V_AUTO_LEAD + MADE_V_AT;
-	w->v_start = v;
-	w->v_end = v + t->v_active - 1u;
+	w->h_end = v + dprx_mode.t.h_active - 1u;
+	w->v_end = w->v_start + dprx_mode.t.v_active - 1u;
 	return true;
 }
 

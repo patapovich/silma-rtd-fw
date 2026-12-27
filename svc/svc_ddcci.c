@@ -184,6 +184,31 @@ static uint8_t vcp_max(uint8_t r)
 #define vcp_max(r) (sv_vcp[r].max)
 #endif
 
+#if SILMA_VGA_IN
+/* a code of the analog input: the length of its reply, 0 when it is none or has no picture */
+static uint8_t get_vga(void)
+{
+	ddcci.st = svc_vga_get(ddcci.req.vcp);
+	if (ddcci.st == SV_NONE)
+		return 0u;
+	return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, true, MCCS_TYPE_SET,
+			      svc_vga_max(ddcci.req.vcp), ddcci.st);
+}
+
+/* true: a code of the analog input, and it is set */
+static bool set_vga(void)
+{
+	uint8_t v = svc_vga_max(ddcci.req.vcp);
+
+	if (v == 0u)
+		return false;
+	svc_vga_put(ddcci.req.vcp, (uint8_t)mccs_clamp(ddcci.req.value, v));
+	return true;
+}
+#else
+#define set_vga() false
+#endif
+
 static uint8_t get_vcp(void)
 {
 	uint8_t r = vcp_row(ddcci.req.vcp);
@@ -212,6 +237,18 @@ static uint8_t get_vcp(void)
 		cur = MCCS_VERSION_22;
 	return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, true, MCCS_TYPE_SET, sv_vcp[r].max, cur);
 }
+
+#if SILMA_VGA_IN
+/* a code of the analog input, else one of the store */
+static uint8_t get_any(void)
+{
+	uint8_t len = get_vga();
+
+	return len != 0u ? len : get_vcp();
+}
+#else
+#define get_any() get_vcp()
+#endif
 
 #if SILMA_COLOUR_USER
 /*
@@ -258,6 +295,8 @@ static void set_vcp(void)
 		set_input();
 		return;
 	}
+	if (set_vga())
+		return;
 	if (r == VCP_COUNT) {
 		set_colour();
 		return;
@@ -339,7 +378,7 @@ static void serve(void)
 	ddcci.reqs++;
 	switch (ddcci.req.op) {
 	case MCCS_OP_GET_VCP:
-		len = get_vcp();
+		len = get_any();
 		break;
 	case MCCS_OP_SET_VCP:
 		set_vcp();

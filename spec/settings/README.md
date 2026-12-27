@@ -37,6 +37,7 @@ the service that saves is `svc/svc_set`.
 | SL.ORDER | A slot is programmed in pieces in address order (bytes 0-30), read back and compared; only then is the commit byte (31) programmed in its own piece and read back | a cut before the commit leaves a slot that is not committed: the previous record stays the newest |
 | SL.COMMIT | A record counts only when byte 0 = 0x52, the CRC of bytes 0-27 matches and byte 31 = 0x00 | a torn program leaves a short prefix (CRC fails); a torn erase sets bits (the commit byte is no longer 0x00) |
 | SL.EXT | The extension is written and complete before the first byte of its record, so the record's commit byte commits both. A load takes the values from 24 on only from a record of version 2 or later, and only when the slot right before it is a complete extension with the same sequence number; else they get their defaults. When a value changes while the extension is written: the record takes the values of that moment if the extension still has the right ones, else no record follows it, its slot is used up and the change is saved by its own debounce | a cut between the two slots leaves an extension nobody asks for, and the previous save stays the newest: the user never gets half of a save |
+| SL.VGA | Only in images with the analog input (`lib/input_image.h` SILMA_VGA_IN): the three slots of "Analog input slots" come before the extension of each save, all with its sequence number, so the record's commit byte commits them too. A save is then 5 slots and 25 fit in a sector. A load takes them only when all three stand complete right before the extension with its number; else nothing is known of any mode. When what they hold changes while they are written, no record follows and the change is saved by its own debounce | the user never gets the values of two moments |
 | SL.NEWEST | The newest record is the committed record with the highest sequence number, in either sector, compared in serial-number arithmetic (16 bits: a is newer than b when (a - b) mod 65536 is in 1..32767). At most 254 records exist (all of version 1; 126 saves of version 2), so two live numbers never differ by 32768 or more | a sector switch or a cut erase must never bring back an older record |
 | SL.HEADER | A sector is writable only with a valid header (magic, format, CRC). The header is programmed right after an erase that was read back all 0xFF | an interrupted erase can leave cells that read 0xFF but are not fully erased; the header marks a completed erase |
 | SL.SWITCH | When the active sector has less than two free slots, the next save goes to slots 1 and 2 of the other sector, which must be header-valid and hold no non-free slot after the header | a switch never needs an erase at that moment |
@@ -117,7 +118,7 @@ kept its place and its record value 1, which now means "never chosen" and works 
 ## Keys kept for other owners (m3-4c)
 
 Rows 15 and 16 of `values.tsv` (vrr, freesync) are stored, loaded, range-checked and saved like every
-other value, and read by `svc/svc_vrr.c` (`design:vrr`); they have no menu row yet (both Off until a
+other value, and read by `svc/svc_vrr.c` and, for what the two inputs offer, `svc/svc_audio_set.c` (`design:vrr`); they have no menu row yet (both Off until a
 source with variable refresh was seen on a board). Row 17 (rocker) has its consumer, the keys service (`../keys/README.md` "Rocker direction"), and
 its row. Audio (row 14) has one in the
 images with the audio output (`spec/audio/README.md` S10) and its menu page there (`../osd/README.md` "Audio page"). Each owner adds its row to `spec/osd/menu.tsv` and its
@@ -143,6 +144,23 @@ tell "never saved" (the gains: 255 is their default, so it needs none). The stat
 `cec` (24): `../cec/README.md` "The setting". An image without the CEC driver keeps the value and does nothing with it.
 
 `hdr` (36): `../video/hdr.md`, set by the menu row HDR of the page Colour settings; an image without the HDR chain keeps the value and does nothing with it.
+
+## Analog input slots (BL-585)
+
+What the analog input keeps (`../vga/README.md` "What is kept", `lib/vga_store.h`): 72 bytes in three slots, laid out as a record,
+with byte 0 = 0x41, 0x42 and 0x43 ('A' to 'C') and 24 bytes of payload each.
+
+| byte | what |
+|---|---|
+| 0-63 | 8 modes of 8 bytes, the last used one first; a mode of 0xFF only is none |
+| 64-66 | gain of red, green, blue |
+| 67-69 | offset of red, green, blue |
+| 70 | 1 = these levels were measured |
+| 71 | 0xFF |
+
+For an image without the input these are used slots without a meaning, as the extension is for old firmware. What such an image
+saves has no such slots, so the modes are forgotten when the image with the input comes back; the other values stay. No new
+flash sector is used.
 
 ## Colour values (BL-365)
 

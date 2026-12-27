@@ -11,6 +11,7 @@
 #include "lib/records.h"
 #include "lib/settings_log.h"
 #include "lib/settings_values.h"
+#include "lib/vga_store.h"
 #include "ip/colour/colour_presets.h" /* COLOUR_PRESET_USER, COLOUR_PRESETS */
 #include "ip/flash/flash.h"
 #include "hal/bl_pwm.h"
@@ -67,6 +68,7 @@ enum set_part {
 	SET_W_EXT,    /* the extension of a save (SL.EXT) */
 	SET_W_RECORD, /* its record, in the next slot */
 	SET_W_HEADER, /* a sector header, after an erase */
+	SET_W_VGA,    /* before the extension: what the analog input keeps (SL.VGA) */
 };
 
 /**
@@ -134,6 +136,17 @@ struct set_svc {
 /* fixed XDATA X_SET_SVC (spec/settings/README.md "State block"): on_start() clears it first */
 static struct set_svc XDATA __at(X_SET_SVC) set_svc;
 STATIC_ASSERT(sizeof(struct set_svc) <= X_DDCCI_SVC - X_SET_SVC, "settings state fits its block");
+
+#if SILMA_VGA_IN
+STATIC_ASSERT(sizeof(struct vga_store) == SLOG_VGA_SLOTS * SLOG_PAYLOAD, "its slots are full");
+STATIC_ASSERT(SLOG_PAYLOAD % VGA_STORE_ENTRY == 0u, "a mode is in one slot");
+static uint8_t XDATA set_vga_gen; /* vga_store_gen at the start of the save being written */
+#define SET_W_FIRST  SET_W_VGA
+#define VGA_FORGET() vga_store_clear() /* not 0 when something was kept */
+#else
+#define SET_W_FIRST  SET_W_EXT
+#define VGA_FORGET() 0u
+#endif
 
 #if SILMA_DEBUG
 /*
@@ -464,6 +477,32 @@ static void slot_read(void)
 	flash_read(slot_addr(), set_svc.buf, SLOG_SLOT_BYTES);
 }
 
+#if SILMA_VGA_IN
+/*
+ * SL.VGA: what the analog input kept, from the slots before the extension in set_svc.slot. A part
+ * that is not there, as after a save of an image without the input, is empty
+ */
+static void load_vga(void)
+{
+	uint8_t part = SLOG_VGA_SLOTS;
+	uint8_t i;
+
+	(void)vga_store_clear();
+	while (part != 0u && set_svc.slot > 1u) {
+		part--;
+		set_svc.slot--;
+		slot_read();
+		if (!slog_vga_ok(set_svc.buf, part, set_svc.scan.seq))
+			return;
+		for (i = 0u; i < SLOG_PAYLOAD; i++)
+			((uint8_t XDATA *)&vga_store)[part * SLOG_PAYLOAD + i] =
+				set_svc.buf[SLOG_R_PAYLOAD + i];
+	}
+}
+#else
+#define load_vga() ((void)0)
+#endif
+
 /*
  * the newest record's values into the image. SL.EXT: the values from 24 on are in the slot before
  * it; a record of version 1 has none, and one whose extension does not match gives none: 0xFF,
@@ -488,6 +527,7 @@ static void load_image(void)
 		return;
 	for (i = SLOG_PAYLOAD; i < SV_COUNT; i++)
 		set_svc.img[i] = set_svc.buf[SLOG_R_PAYLOAD - SLOG_PAYLOAD + i];
+	load_vga();
 }
 
 /* the values of the image into the live store and to the other sides (SL.LOAD) */
@@ -543,12 +583,36 @@ static void img_take(void)
 }
 
 /* the bytes of the slot @part of the save into buf, and its writing from the first piece on */
+#if SILMA_VGA_IN
+/* SL.VGA: the slot of @part when it is one of the analog input's: the next piece of what it keeps
+ */
+static bool vga_slot(uint8_t part)
+{
+	if (part != SET_W_VGA)
+		return false;
+	part = set_svc.slot - set_svc.plan.slot;
+	if (part == 0u)
+		set_vga_gen = vga_store_gen;
+	slog_vga(set_svc.buf, part, set_svc.plan.seq,
+		 (const uint8_t XDATA *)&vga_store + part * SLOG_PAYLOAD);
+	return true;
+}
+
+/* what is in its slots is what the input keeps now */
+#define vga_fits() (set_vga_gen == vga_store_gen)
+#else
+#define vga_slot(part) ((void)(part), false)
+#define vga_fits()     true
+#endif
+
 static void part_start(uint8_t part)
 {
 	set_svc.part = part;
 	set_svc.piece = 0u;
 	set_svc.p_done = 0u;
-	if (part == SET_W_HEADER)
+	if (vga_slot(part))
+		; /* it is in buf */
+	else if (part == SET_W_HEADER)
 		slog_header(set_svc.buf, set_svc.plan.erases);
 	else
 		slog_record(set_svc.buf, part == SET_W_EXT ? SLOG_KIND_EXT_V : SLOG_KIND_V,
@@ -567,7 +631,7 @@ static void write_start(uint8_t sector, uint8_t slot)
 	set_svc.sector = sector;
 	set_svc.slot = slot;
 	CUT_START();
-	part_start(SET_W_EXT);
+	part_start(SET_W_FIRST);
 }
 
 /* the next step of the log: a save when one is due, else a tidy erase in a dark window */
@@ -676,6 +740,8 @@ static bool ext_fits(void)
 {
 	uint8_t i;
 
+	if (!vga_fits())
+		return false;
 	for (i = SLOG_PAYLOAD; i < SV_COUNT; i++) {
 		if (set_svc.buf[SLOG_R_PAYLOAD - SLOG_PAYLOAD + i] != set_svc.img[i])
 			return false;
@@ -683,12 +749,30 @@ static bool ext_fits(void)
 	return true;
 }
 
+#if SILMA_VGA_IN
+/* a slot of the analog input is written: the next one, or the extension */
+static bool vga_slot_done(void)
+{
+	if (set_svc.part != SET_W_VGA)
+		return false;
+	slog_scan_slot(&set_svc.scan, set_svc.sector, set_svc.slot, set_svc.buf);
+	set_svc.slot++;
+	part_start((uint8_t)(set_svc.slot - set_svc.plan.slot) < SLOG_VGA_SLOTS ? SET_W_VGA :
+										  SET_W_EXT);
+	return true;
+}
+#else
+#define vga_slot_done() false
+#endif
+
 /*
  * all pieces of the slot are in: after the extension comes its record, which makes the save count;
  * a header asks for a new scan
  */
 static void write_done(void)
 {
+	if (vga_slot_done())
+		return;
 	if (set_svc.part == SET_W_EXT) {
 		slog_scan_slot(&set_svc.scan, set_svc.sector, set_svc.slot, set_svc.buf);
 		if (ext_fits()) {
@@ -899,11 +983,24 @@ uint8_t svc_set_writing(void) BANKED
 }
 #endif
 
+#if SILMA_VGA_IN
+/* a new value of the analog input is saved as a key change is (SL.DEBOUNCE) */
+void svc_set_vga(void) BANKED
+{
+	if (!set_svc.loaded)
+		return; /* the load brings the saved ones */
+	set_svc.gen++;
+	set_svc.fails = 0u;
+	set_svc.want = false;
+	k_timer_start(TMR_SET, SET_DEBOUNCE_MS);
+}
+#endif
+
 uint8_t svc_set_reset(void) BANKED
 {
 	if (!set_svc.loaded)
 		return E_BUSY; /* the log is not read yet: its values would replace the defaults */
-	if (img_defaults() != 0u)
+	if ((img_defaults() | VGA_FORGET()) != 0u)
 		img_take();
 	else
 		values_out(); /* the saved image is the defaults: the live values follow, no record

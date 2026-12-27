@@ -206,7 +206,6 @@ static void disp_refused_card(void)
  * a source with variable refresh (design:vrr): the watchdog behind its longest frame, and that
  * frame's blank, which the panel still takes, in the free run of a shown picture
  */
-#if SILMA_VRR
 static void disp_vary_totals(void)
 {
 	uint16_t dv = svc_vrr_plan(disp.dec.cap_h, disp.dec.win_h);
@@ -216,8 +215,31 @@ static void disp_vary_totals(void)
 	disp.plan.fr_dv_active = dv;
 	disp.plan.wd_dv_total = dv + CHIP_DISP_FR_DV_SETUP_LINES + CHIP_DISP_WDOG_DV_MARGIN;
 }
+
+/* 1 = the plan follows such a source: elsewhere the free run is longer than the watchdog */
+#define DISP_FOLLOWS() (disp.plan.fr_dv_active < disp.plan.wd_dv_total)
+
+#if SILMA_VRR
+#define disp_vary_top()  ((void)0)
+#define disp_vary_sync() ((void)0)
 #else
-#define disp_vary_totals() ((void)0)
+/*
+ * The V sync of the DP receiver comes right before the picture then: no time for a bar above it, so
+ * a picture lower than the panel stands at the top. The display's own V sync is short, the window
+ * starts a few lines after it (disp_sync_calc())
+ */
+#define VARY_V_SYNC 1u
+static void disp_vary_top(void)
+{
+	if (svc_vrr_open() != 0u)
+		disp.dec.win_y = 0u;
+}
+
+static void disp_vary_sync(void)
+{
+	if (DISP_FOLLOWS())
+		disp.tm.v_sync = VARY_V_SYNC;
+}
 #endif
 
 /*
@@ -232,6 +254,7 @@ static void disp_vary_totals(void)
 static bool disp_plan_in(uint8_t err)
 {
 	disp_hr_policy(&disp.dec);
+	disp_vary_top();
 	/*
 	 * a new lock or mode the mode policy refused: the card that says so (design:refusal-card);
 	 * a plan the scaled path refuses later (disp_plan_scaled) posts no card
@@ -294,6 +317,7 @@ static void disp_timing(void)
 	disp.tm.dh_total = disp.plan.dh_total;
 	disp.tm.h_sync = (uint8_t)panel.h_sync;
 	disp.tm.v_sync = (uint8_t)panel.v_sync;
+	disp_vary_sync();
 	disp.tm.bg.h_start = panel.h_start;
 	disp.tm.bg.width = panel.h_active;
 	disp.tm.bg.v_start = panel.v_start + disp.plan.dv_shift;
@@ -509,9 +533,6 @@ static void disp_vary_start(void)
 		disp.sync_clocks -= disp.in.t.h_total;
 	}
 }
-#else
-#define disp_vary_start() ((void)0)
-#endif
 
 /* the held plan's sync delay into sync_clocks (disp_sync_delay() also moves its capture start) */
 static void disp_sync_calc(void)
@@ -519,6 +540,38 @@ static void disp_sync_calc(void)
 	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
 	disp_vary_start();
 }
+#else
+/*
+ * The input's V sync comes right before the picture then, by half a picture FIFO (128 clocks at 16
+ * bits a component to 256 at 8 bits), and the line buffer takes no picture whose first pixel is
+ * captured before the display V sync. So that one comes FOLLOW_CLOCKS after the input's in every
+ * mode, and the line buffer's latency is the window's start after it, whole display lines: as near
+ * FOLLOW_LINES / FOLLOW_PARTS input lines as they go. right at 80 and 144
+ * clocks, not at 272; and at 2.1 to 2.8 input lines in every mode
+ */
+#define FOLLOW_CLOCKS 80u
+#define FOLLOW_LINES  26u /* in 1 / FOLLOW_PARTS */
+#define FOLLOW_PARTS  10u
+/* the sums below stay in 16 bits up to a panel of 1733 lines */
+STATIC_ASSERT(UINT16_MAX / FOLLOW_PARTS >= POLICY_IN_CAP_H_MAX,
+	      "disp_sync_calc() counts in 16 bits");
+
+static void disp_sync_calc(void)
+{
+	uint16_t v;
+
+	if (!DISP_FOLLOWS()) {
+		disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
+		return;
+	}
+	/* the picture's first line itself: a V sync delay has no effect then */
+	disp.plan.cap_v_start = disp.in.w.v_start + disp.dec.cap_y + 1u;
+	v = disp.plan.height * FOLLOW_PARTS;
+	v = (disp.plan.win_h * FOLLOW_LINES + (v >> 1)) / v;
+	disp.plan.dv_shift = v - disp.plan.disp_v_start;
+	disp.sync_clocks = FOLLOW_CLOCKS;
+}
+#endif
 
 /*
  * the scaler part of the set-up of the held plan: capture, scaling, the sync delay of
@@ -748,7 +801,16 @@ static uint8_t disp_vary_moved(void)
 	return 0u;
 }
 #else
-#define disp_vary_moved() 0u
+/* the same for the DP input: 1 = the follow came on or went off, its made syncs are fixed numbers
+ */
+static uint8_t disp_vary_moved(void)
+{
+	uint8_t open = svc_vrr_open();
+
+	if (!DISP_FOLLOWS())
+		return open;
+	return open == 0u ? 1u : 0u;
+}
 #endif
 
 /*

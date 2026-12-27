@@ -7,8 +7,10 @@
  * and freesync Off every call leaves its data as it is. Main context only. BANKED: the calls
  * from code banks (svc_disp, svc_hdmi_glitch).
  *
- * SILMA_VRR: the images that follow such a source. The images with the DP receiver have no room
- * (docs/banking.md): there every V total change is a timing change, as with both settings Off.
+ * SILMA_VRR: the images that follow an HDMI source. The images with the DP receiver have no room
+ * (docs/banking.md): there every V total change of the HDMI input is a timing change, as with both
+ * settings Off, and the display follows a source of the DP input: that one names its V total once
+ * and says that its blank may grow (struct dprx_mode), so there are no pops to judge.
  */
 #ifndef SILMA_SVC_SVC_VRR_H
 #define SILMA_SVC_SVC_VRR_H
@@ -22,11 +24,11 @@
 #define SILMA_VRR 1
 #endif
 
+uint8_t svc_vrr_open(void) BANKED;
+uint16_t svc_vrr_plan(uint16_t cap_h, uint16_t win_h) BANKED;
 #if SILMA_VRR
 uint8_t svc_vrr_on(void) BANKED;
 void svc_vrr_publish(void) BANKED;
-uint8_t svc_vrr_open(void) BANKED;
-uint16_t svc_vrr_plan(uint16_t cap_h, uint16_t win_h) BANKED;
 void svc_vrr_fold(struct video_timing XDATA *pop) BANKED;
 uint8_t svc_vrr_storm(void) BANKED;
 uint8_t svc_vrr_settled(uint16_t v) BANKED;

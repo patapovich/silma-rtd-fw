@@ -38,6 +38,7 @@
  * @gen: counts the changes of the record (wraps: compare for inequality only): a new state, every
  *       newly accepted stream, a refused one whose reason, sizes or format differ from the last
  *       record taken; the same refused stream read again and a held record do not count
+ * @vary: not 0 = the V blank may change from frame to frame, the made syncs follow it
  */
 struct dprx_mode {
 	struct video_timing t;
@@ -49,6 +50,7 @@ struct dprx_mode {
 	uint8_t why;
 	uint8_t err;
 	uint8_t gen;
+	uint8_t vary;
 };
 
 /**

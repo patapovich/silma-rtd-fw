@@ -155,9 +155,9 @@ static void dpcd_setup(void)
 	dprx_lanes_offer();
 	/*
 	 * the EDID the AUX block serves as the I2C device 0x50; after the capabilities, which say
-	 * what it says about HDR (dprx_caps_hdr())
+	 * what it says about it (dprx_caps_features())
 	 */
-	ddc_dp_edid();
+	ddc_dp_edid(0u);
 	for (i = 0u; i < DPCD_LT_STATUS_LEN; i++)
 		dprx.status[i] = 0u;
 	/* the memory too: it may keep the bytes of an earlier life over a warm restart */

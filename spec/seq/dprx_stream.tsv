@@ -93,3 +93,16 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 92	RMW	P16:0x1602	0x21	0x21	-	const	on-line measure of the capture input runs (writer ip/measure/measure.c, measure_watch_dp(), measure_watch_dp_go())	the steps of meas_watch.tsv, its stop and time base with the front, 100 ms or more before this start. The display watchdog takes a V sync timeout of this measure for a lost input and goes to free run and background	-	-	main	P16.02	-	-
 93	NOTE	-	-	-	-	const	the description is the input's mode now	DPRX_MODE_OK: the input service gets the timing, the display path sets the capture window from the made syncs (lib/dp_clk.h)	-	-	main	-	-	-
 94	NOTE	-	-	-	-	const	output off	on a new description, a lost link or stream: R, G and B off, clock to the capture off, made timing off, PLL down, the HDMI input sets the capture front up for itself	-	-	main	-	-	-
+95	NOTE	-	-	-	-	const	a source with a changing V blank (design:vrr, DPRX_CAPS_VARY offered and DPCD 0x107 bit 7 written)	the steps below stand for steps 14-31 then: the made timing follows the data enable, and the V sync comes with the first active line, half a picture FIFO before its first pixel. The V start and V sync width do not move it	-	-	main	-	-	-
+96	W	PB5:0xB538	-	-	-	derived	H sync delay high	(H blank + min(half the picture FIFO in pixels, half a line) - 18) / 2, lib/dp_clk dp_clk_vary()	-	-	main	PB5.38	-	-
+97	W	PB5:0xB539	-	-	-	derived	H sync delay low	-	-	-	main	PB5.39	-	-
+98	W	PB5:0xB543	-	0x00	-	const	H start high	-	-	-	main	PB5.43	-	-
+99	W	PB5:0xB544	-	0x12	-	const	H start low	18 pixels	-	-	main	PB5.44	-	-
+100	W	PB5:0xB547	-	0x00	-	const	H sync width high, positive	-	-	-	main	PB5.47	-	-
+101	W	PB5:0xB548	-	0x14	-	const	H sync width low	20 pixels	-	-	main	PB5.48	-	-
+102	W	PB5:0xB54B	-	0x00	-	const	V start high	-	-	-	main	PB5.4B	-	-
+103	W	PB5:0xB54C	-	0x08	-	const	V start low	8 lines	-	-	main	PB5.4C	-	-
+104	W	PB5:0xB54F	-	0x00	-	const	V sync width high, positive	-	-	-	main	PB5.4F	-	-
+105	W	PB5:0xB550	-	0x02	-	const	V sync width low	2 lines	-	-	main	PB5.50	-	-
+106	W	PB5:0xB530	-	0x10	-	const	made timing off, from the data enable	deonly_mode 1; the made timing goes on with the step of the fixed timing	-	-	main	PB5.30	-	-
+107	RMW	PB5:0xB5F0	0x01	0x01	-	const	V sync at the first active line	-	-	-	main	PB5.F0.drr_mode	-	-

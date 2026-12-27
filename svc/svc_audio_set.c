@@ -16,7 +16,6 @@
 #include "lib/edid_feat.h"
 #include "lib/settings_values.h"
 #include "svc/svc.h"
-#include "svc/svc_vrr.h" /* SILMA_VRR */
 #include "svc/svc_audio.h"
 
 /*
@@ -25,13 +24,13 @@
  * read that met the copy is made again after it
  */
 #if SILMA_DP
-#define AUD_EDID_DP()            \
-	do {                     \
-		svc_dp_replug(); \
-		ddc_dp_edid();   \
+#define AUD_EDID_DP(vary)          \
+	do {                       \
+		svc_dp_replug();   \
+		ddc_dp_edid(vary); \
 	} while (0)
 #else
-#define AUD_EDID_DP() ((void)0)
+#define AUD_EDID_DP(vary) ((void)(vary))
 #endif
 
 /* hot-plug low before it rises: as the receiver's start (svc/svc_hdmi.c RX_HPD_LOW_MS) */
@@ -70,7 +69,7 @@ uint8_t svc_audio_edid_step(uint8_t see) BANKED
 		aud_set.have = aud_set.want;
 		/* cppcheck-suppress knownConditionTrueFalse ; the read-back can fail */
 		if (ddc_edid_features(aud_set.have) != 0u)
-			AUD_EDID_DP();
+			AUD_EDID_DP(aud_set.have & EDID_FEAT_VRR);
 		/* a change inside a pulse starts its low time again */
 		aud_set.t_low = k_now16();
 	} else if (aud_set.low != 0u && aud_set.want == aud_set.have &&
@@ -100,10 +99,11 @@ void svc_audio_values(const uint8_t XDATA *live) BANKED
 
 	if (SILMA_HDR_IN && live[SV_HDR] != 0u)
 		feat |= EDID_FEAT_HDR;
-	/* no block yet: the pulse makes the source start anew, that lock takes the setting */
-	if (SILMA_VRR && live[SV_VRR] != 0u)
-		feat |= EDID_FEAT_VRR;
-	if (SILMA_VRR && live[SV_FREESYNC] != 0u)
+	/*
+	 * no block in the HDMI EDID yet: the pulse makes the source start anew, that lock takes the
+	 * setting. In a DP image it is for the source of the USB-C input alone
+	 */
+	if ((live[SV_VRR] | live[SV_FREESYNC]) != 0u)
 		feat |= EDID_FEAT_VRR;
 	if (feat != aud_set.set) {
 		svc_audio_edid(feat);

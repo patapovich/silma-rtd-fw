@@ -6,7 +6,7 @@ dpcd	value	name	meaning	note
 0x00004	0x01	NORP	two receiver ports (main stream and its associated audio port)	same as both
 0x00005	0x00	DOWN_STREAM_PORT_PRESENT	no downstream port (a sink, no branch)
 0x00006	0x01	MAIN_LINK_CHANNEL_CODING	8b/10b
-0x00007	0x80	DOWN_STREAM_PORT_COUNT	none; MSA timing parameters are needed (bit 6 = 0); OUI and device identification supported (bit 7)	the stream side reads the MSA (spec/seq/dprx_mac_msa.tsv); bit 7 = 1 as both: DP 1.2 makes OUI and device identification mandatory for a sink (DPCD 0x007 bit 7, 0x400-0x40B), user decision 2026-12-17 (docs/DECISIONS.md); the factory and reference cells are belief by the access port rule of OF-DP-15 (the emulators placed the bit at 0x008)
+0x00007	0x80	DOWN_STREAM_PORT_COUNT	none; MSA timing parameters are needed (bit 6 = 0); OUI and device identification supported (bit 7)	the stream side reads the MSA (spec/seq/dprx_mac_msa.tsv); bit 7 = 1 as both: DP 1.2 makes OUI and device identification mandatory for a sink (DPCD 0x007 bit 7, 0x400-0x40B), user decision 2026-12-17 (docs/DECISIONS.md); the factory and reference cells are belief by the access port rule of OF-DP-15 (the emulators placed the bit at 0x008). With the setting vrr or freesync On (design:vrr) bit 6 is 1, "MSA timing parameters ignored": the source may change the V blank from frame to frame and says so in 0x00107 bit 7
 0x00008	0x02	RECEIVE_PORT0_CAP_0	port 0 has a local EDID	the EDID of this input is in DDC RAM 0 (spec/board/pcb800869.md)
 0x00009	0x00	RECEIVE_PORT0_CAP_1	port 0 buffer size 32 bytes per lane
 0x0000A	0x06	RECEIVE_PORT1_CAP_0	port 1 has a local EDID and belongs to the preceding port (audio)	audio is a later milestone; kept as both so a source sees the same receiver
@@ -39,7 +39,7 @@ dpcd	value	name	meaning	note
 0x02204	0x01	EXT_NORP	copy of 0x00004
 0x02205	0x00	EXT_DOWN_STREAM_PORT_PRESENT	copy of 0x00005
 0x02206	0x01	EXT_MAIN_LINK_CHANNEL_CODING	copy of 0x00006
-0x02207	0x80	EXT_DOWN_STREAM_PORT_COUNT	copy of 0x00007	the others as at 0x00007 (OF-DP-15, belief)
+0x02207	0x80	EXT_DOWN_STREAM_PORT_COUNT	copy of 0x00007	the others as at 0x00007 (OF-DP-15, belief); bit 6 with it (design:vrr)
 0x02208	0x02	EXT_RECEIVE_PORT0_CAP_0	copy of 0x00008
 0x02209	0x00	EXT_RECEIVE_PORT0_CAP_1	copy of 0x00009
 0x0220A	0x06	EXT_RECEIVE_PORT1_CAP_0	copy of 0x0000A

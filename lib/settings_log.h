@@ -10,7 +10,8 @@
 #define SILMA_LIB_SETTINGS_LOG_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool, E_* */
+#include "lib/input_image.h" /* SILMA_VGA_IN */
+#include "lib/records.h"     /* bool, E_* */
 
 /* spec/settings/README.md "Layout" */
 #define SLOG_SECTORS    2u
@@ -34,6 +35,14 @@
 #define SLOG_R_COMMIT   31u   /* programmed last: 0x00 = committed */
 #define SLOG_KIND_V     0x52u /* 'R': the record, values 0-23 */
 #define SLOG_KIND_EXT_V 0x58u /* 'X': the extension, values 24-47 */
+/*
+ * what the analog input keeps (rule SL.VGA), in the slots before the extension: only the images
+ * with that input write and read them, for another one they are used slots without a meaning
+ */
+#define SLOG_KIND_VGA_V 0x41u /* 'A', the next slots 'B' and 'C' */
+#define SLOG_VGA_SLOTS  (3u * SILMA_VGA_IN)
+/* slots of a save */
+#define SLOG_SAVE_SLOTS (2u + SLOG_VGA_SLOTS)
 /* payload version: 1 = a record alone, 2 = its extension is in the slot before it (SL.EXT) */
 #define SLOG_VERSION_V 2u
 #define SLOG_COMMIT_V  0x00u
@@ -58,7 +67,7 @@
 
 /* the plan of one save or tidy step (slog_plan()) */
 #define SLOG_OP_NONE  0u /* nothing to do */
-#define SLOG_OP_WRITE 1u /* write the extension into (sector, slot), the record after it */
+#define SLOG_OP_WRITE 1u /* write the save from (sector, slot) on, its record last */
 #define SLOG_OP_ERASE 2u /* erase the sector, check it all 0xFF, then write its header */
 #define SLOG_OP_WAIT  3u /* a save needs an erase first, and this is not a dark window */
 
@@ -100,7 +109,7 @@ struct slog_scan {
  * struct slog_plan - one step the caller does next
  * @op: SLOG_OP_*
  * @sector: sector of the write or erase
- * @slot: slot of the extension, the record goes to the next one
+ * @slot: first slot of the save, the others follow
  * @seq: sequence number of the record to write
  * @erases: erase count for the header after an erase
  */
@@ -122,6 +131,10 @@ uint8_t slog_plan(const struct slog_scan XDATA *s, uint8_t want, struct slog_pla
 bool slog_ext_ok(const uint8_t XDATA *b, uint16_t seq);
 void slog_record(uint8_t XDATA *b, uint8_t kind, uint16_t seq, const uint8_t XDATA *values,
 		 uint8_t count);
+#if SILMA_VGA_IN
+void slog_vga(uint8_t XDATA *b, uint8_t part, uint16_t seq, const uint8_t XDATA *p);
+bool slog_vga_ok(const uint8_t XDATA *b, uint8_t part, uint16_t seq);
+#endif
 void slog_header(uint8_t XDATA *b, uint16_t erases);
 bool slog_piece(uint8_t i, uint8_t XDATA *off, uint8_t XDATA *len);
 

@@ -24,6 +24,25 @@ with tempfile.TemporaryDirectory() as d:
     nw = json.load(open(os.path.join(d, 'nw_rules.json')))
     rules = {x['key']: x for x in nw['rules']}
     rules_hold = nw.get('hold', {})
+
+# an image with the analog input (VGA=1, spec/vga/README.md): the row M1A.ADCBG of its own table, every other rule the same
+with tempfile.TemporaryDirectory() as d:
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), os.path.join(ROOT, 'spec'), d, '--with', 'vga'],
+                       capture_output=True, text=True)
+    check(r.returncode == 0, 'generator failed with the analog input: ' + r.stderr)
+    vga = json.load(open(os.path.join(d, 'nw_rules.json')))['rules']
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), os.path.join(ROOT, 'spec'), d, '--with', 'x'],
+                       capture_output=True, text=True)
+    check(r.returncode != 0 and 'usage' in r.stderr, 'an unknown choice is refused')
+check([x for x in vga if x['key'] != 'M1A.ADCBG'] == [x for x in nw['rules'] if x['key'] != 'M1A.ADCBG'],
+      'the analog input changes its own row only')
+adc, adc_vga = ({x['first']: x['only_in'] for x in t if x['key'] == 'M1A.ADCBG'} for t in (nw['rules'], vga))
+check(list(adc[0xC6]) == ['_edp_adc_bandgap'], 'without the input only the panel start writes P00.C6')
+check(adc_vga[0xD4] == adc[0xD4] and adc_vga[0xC6].pop('_edp_adc_bandgap', None) == adc[0xC6]['_edp_adc_bandgap'],
+      'the panel start keeps its values, P00.D4 its row')
+check(sorted(adc_vga[0xC6]) == ['_vga_adc_off', '_vga_adc_on'] and
+      all(m & 0x18 == 0 for v in adc_vga[0xC6].values() for m, _v in v), 'two functions of the driver, never the bandgap bits')
+
 keys = [row['key'] for row in csv.DictReader(open(os.path.join(ROOT, 'spec', 'never_write.tsv')), delimiter='\t')]
 for k in keys:
     check(k in rules, 'spec key %s has no static rule' % k)

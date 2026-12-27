@@ -682,6 +682,14 @@ ${T}reg_upd(CLK_GDI_REG, CLK_GDI_SEL_MASK, CLK_GDI_SEL_XTAL);" "${T}/* GDI clock
 ${T}reg_upd(0x8006u, 0x1Fu, 0x00u);"
 caser "ADC bandgap mask widened" neverwrite ip/edp/edp_clk.c "${T}reg_upd(VGA_ADC_POWER_REG, VGA_ADC_POWER_BG_MASK | VGA_ADC_POWER_LDO_PULL_MASK,
 ${T}${T}VGA_ADC_POWER_BG_ON | VGA_ADC_POWER_LDO_PULL_OFF);" "${T}reg_upd(0x00C6u, 0x1Fu, 0x08u);"
+# the analog input (spec/vga/README.md "Never-write rules that a VGA image changes"): its converter bits stay closed in every
+# image without the driver, in an image with it (VGA=1) they are the driver's only, and the bandgap is not the driver's
+case_ "ADC converter bits written without the analog input's driver" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x00C6u, 0xE7u, 0xC7u);"
+expect_lines "  the writer rule named" "build/pcb800869/gates/neverwrite.txt" "NW-FUNCS .*0x00C6.*M1A.ADCBG"
+case_ "ADC converter bits written outside the analog input's driver" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x00C6u, 0xE7u, 0xC7u);" VGA=1
+expect_lines "  the writer rule named" "build/pcb800869-vga/gates/neverwrite.txt" "NW-FUNCS .*0x00C6.*M1A.ADCBG"
+caser "the analog input's driver takes the bandgap off" neverwrite ip/vga/vga_adc.c "${T}${T}REG_FIELDS_OFF);" "${T}${T}REG_FIELDS_OFF); reg_upd(VGA_ADC_POWER_REG, 0xFFu, REG_FIELDS_OFF);" VGA=1
+expect_lines "  the value proof named" "build/pcb800869-vga/gates/neverwrite.txt" "NW-RMW .*_vga_adc_off.*0x00C6"
 # LAB builds (spec/edp/lab.md): the option registers only from the option step with the vendor values; the LAB write
 # table only on the allowed eDP registers and bits; the LAB block never poke scratch; the table in the image the
 # generated one; no LAB code in other images; LAB=1 only with DEBUG=1

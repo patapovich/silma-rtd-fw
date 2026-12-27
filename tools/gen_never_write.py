@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_never_write.py SPEC_DIR OUT_DIR
+"""gen_never_write.py SPEC_DIR OUT_DIR [--with vga]
 
 Turns spec/never_write.tsv (recovery rule R1 and the M0 safe state) and spec/edp/never_write_panel.tsv (the panel and
 eDP rules of M1a) and spec/video/never_write_video.tsv (receiver rules of M1b) into
@@ -401,6 +401,26 @@ def tuples(rule):
     return [rule]
 
 
+# an image with an analog input (VGA=1, spec/vga/README.md "Never-write rules"): the converter's power bits open for its driver
+VGA_TABLE = 'spec/vga/never_write_vga.tsv'
+VGA_RULES = {
+    'M1A.ADCBG':         [(0x00C6, 0x00C6, 'rmw', [], {'_edp_adc_bandgap': [(0x18, 0x08)],    # sysclk_txoff step 20a
+                                                      '_vga_adc_on': [(0xE7, 0xC7)],         # vga_adc step 6
+                                                      '_vga_adc_off': [(0xE7, 0x00)]}),      # vga_adc step 30
+                          (0x00D4, 0x00D4, 'rmw', [], {'_edp_adc_bandgap': [(0x0A, 0x08)]})]}
+
+
+def vga_rows(spec, rows, rules, errs):
+    """-> (rows, rules) of an image with an analog input: its own row takes the place of the one with its key"""
+    with open(os.path.join(spec, 'vga', 'never_write_vga.tsv'), encoding='utf-8') as fh:
+        own = {r['key']: r for r in csv.DictReader(fh, delimiter='\t')}
+    for k in sorted(set(own) ^ set(VGA_RULES)):
+        errs.append('%s: in %s' % (k, 'VGA_RULES only' if k in VGA_RULES else VGA_TABLE + ' only'))
+    for k in sorted(set(own) - {r['key'] for r in rows}):
+        errs.append('%s: %s has a row no other table has' % (k, VGA_TABLE))
+    return [own.get(r['key'], r) for r in rows], dict(rules, **VGA_RULES)
+
+
 def board_rows(spec, board, rows, errs):
     """-> (rows, rules, path rules, name of the table) of the board: the first board's, or those with the board's own
     table over them"""
@@ -431,6 +451,9 @@ def board_rows(spec, board, rows, errs):
 
 
 def main():
+    vga = sys.argv[3:] == ['--with', 'vga']
+    if len(sys.argv) != (5 if vga else 3):
+        sys.exit('usage: gen_never_write.py SPEC_DIR OUT_DIR [--with vga]')
     spec, out = sys.argv[1], sys.argv[2]
     rows = list(csv.DictReader(open(os.path.join(spec, 'never_write.tsv')), delimiter='\t'))
     for extra in (os.path.join(spec, 'edp', 'never_write_panel.tsv'), os.path.join(spec, 'video', 'never_write_video.tsv')):
@@ -439,6 +462,8 @@ def main():
     errs = []
     board = target.board()
     rows, rules, paths, own_table = board_rows(spec, board, rows, errs)
+    if vga:
+        rows, rules = vga_rows(spec, rows, rules, errs)
     keys = [r['key'] for r in rows]
     for k in keys:
         if k not in rules:
@@ -503,7 +528,7 @@ def main():
 
     static = []
     for k, rule in rules.items():
-        src = own_table if own_table and k in BOARDS[board][0] else \
+        src = VGA_TABLE if vga and k in VGA_RULES else own_table if own_table and k in BOARDS[board][0] else \
             'spec/edp/never_write_panel.tsv' if k.startswith('M1A.') else 'spec/never_write.tsv'
         for first, last, kind, vals, only_in in tuples(rule):
             if kind == 'rmw':

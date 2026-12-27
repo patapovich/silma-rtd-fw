@@ -20,11 +20,12 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED;
 
 /**
  * ddc_dp_edid() - serve the EDID of the USB-C input over the DP receiver's AUX channel
+ * @vary: not 0 = offer variable refresh (design:vrr): its range, and the capability
  *
  * DP images (ip/ddc/ddc_dp.c, code bank 7). After ddc_isp_edid_init(), before the AUX replies;
  * again after ddc_edid_features() (svc/svc_audio_set.c).
  * Context: main.
  */
-void ddc_dp_edid(void) BANKED;
+void ddc_dp_edid(uint8_t vary) BANKED;
 
 #endif /* SILMA_IP_DDC_H */

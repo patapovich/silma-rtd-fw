@@ -39,6 +39,9 @@
 
 #include "svc/svc_set.c"
 #include "svc/svc_vcp.c"
+#if SILMA_VGA_IN
+#include "lib/vga_store.c"
+#endif
 
 #define PIECES (2u * SLOG_PIECES) /* of a save: the extension and the record */
 
@@ -1743,8 +1746,114 @@ static void test_hook(void)
 }
 #endif
 
+#if SILMA_VGA_IN
+/* the mode @n of this test: a line rate and the clocks of its line */
+static void vga_put(unsigned int n)
+{
+	struct vga_meas m = { .hf = (uint16_t)(400u + 10u * n), .lines = 806u, .polarity = 1u };
+	struct vga_tune t = { .h_total = (uint16_t)(1300u + n),
+			      .h_start = 296u,
+			      .v_start = 35u,
+			      .phase = (uint8_t)n };
+
+	vga_store_put(&m, &t);
+	vga_store.level[0] = (uint8_t)n;
+	vga_store.level_ok = VGA_STORE_LEVELS_OK;
+	svc_set_vga();
+}
+
+static bool vga_has(unsigned int n)
+{
+	struct vga_meas m = { .hf = (uint16_t)(400u + 10u * n), .lines = 806u, .polarity = 1u };
+	struct vga_tune t;
+
+	return vga_store_find(&m, &t) == 1u && t.h_total == 1300u + n && t.phase == n;
+}
+
+/* a power-up with the store's RAM lost */
+static void vga_boot(void)
+{
+	memset(&vga_store, 0, sizeof(vga_store));
+	boot_armed();
+}
+
+/* SL.VGA: what the analog input keeps is in the three slots before the extension */
+static void test_vga(void)
+{
+	unsigned int k;
+
+	flash_fresh();
+	vga_boot();
+	EXPECT(!vga_has(1u), "an empty log: no mode");
+	vga_put(1u);
+	EXPECT(fl_progs == 0u && tmr_ms == SET_DEBOUNCE_MS, "it waits for the debounce");
+	(void)timer();
+	EXPECT(slog_vga_ok(&fl[0][1u * SLOG_SLOT_BYTES], 0u, 1u) &&
+		       slog_vga_ok(&fl[0][2u * SLOG_SLOT_BYTES], 1u, 1u) &&
+		       slog_vga_ok(&fl[0][3u * SLOG_SLOT_BYTES], 2u, 1u) && saved_at(0u, 4u),
+	       "three slots, the extension, the record");
+	vga_boot();
+	EXPECT(vga_has(1u) && vga_store.level[0] == 1u && live_defaults(), "it loads");
+
+	/* a change of the store while its slots are written: that save gets no record */
+	vga_put(2u);
+	tmr_due = false;
+	svc_set_run(EV_TIMER);
+	(void)steps(20u);
+	vga_put(3u);
+	(void)steps(STEPS_MAX);
+	timers();
+	EXPECT(set_svc.gen == set_svc.gen_flash, "the last state is saved");
+	vga_boot();
+	EXPECT(vga_has(1u) && vga_has(2u) && vga_has(3u) && vga_store.level[0] == 3u, "all three");
+
+	/* the power goes at every piece of a save: the old state or the new one, never a mix */
+	for (k = 1u; k <= SLOG_SAVE_SLOTS * SLOG_PIECES; k++) {
+		flash_fresh();
+		vga_boot();
+		vga_put(4u);
+		(void)timer();
+		vga_put(5u);
+		(void)svc_set_put(SV_BRIGHTNESS, 60u, SV_SRC_KEY);
+		fl_cut_after = k;
+		(void)timer();
+		EXPECT(fl_cut, "cut %u", k);
+		vga_boot();
+		EXPECT(vga_has(4u) && vga_store.level[0] == (k == 25u ? 5u : 4u) &&
+			       vga_has(5u) == (k == 25u) &&
+			       svc_set_get(SV_BRIGHTNESS) == (k == 25u ? 60u : 100u),
+		       "cut %u: one state", k);
+	}
+
+	/* a save of an image without the input: its values load, no mode is known */
+	flash_fresh();
+	put_part(0u, 1u, SLOG_KIND_EXT_V, 7u, 0u);
+	put_part(0u, 2u, SLOG_KIND_V, 7u, 0u);
+	vga_boot();
+	EXPECT(!vga_has(5u) && svc_set_get(SV_CEC) == 0u, "no slots of the input");
+	vga_put(6u);
+	EXPECT(svc_set_reset() == E_OK, "a reset");
+	timers();
+	vga_boot();
+	EXPECT(!vga_has(6u) && vga_store.level_ok != VGA_STORE_LEVELS_OK && live_defaults(),
+	       "a reset forgets the modes too");
+	/* before the load nothing is saved over it */
+	set_svc.loaded = false;
+	k = set_svc.gen;
+	vga_put(6u);
+	EXPECT(set_svc.gen == k, "not before the load");
+}
+
+#endif
+
 int main(void)
 {
+#if SILMA_VGA_IN
+	/* a save has other slots with it: the tests below count those of the other images */
+	test_vga();
+	if (SILMA_VGA_IN)
+		return expect_summary("test_svc_set (analog input)");
+#endif
 	test_first();
 	test_key_save();
 	test_ddc_and_args();

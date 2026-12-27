@@ -7,13 +7,13 @@
  * input, EDID 1.4 instead of 1.3, which has a field for the ten bits a component the input takes,
  * and no HDMI block and no YCbCr in the CTA extension (spec/edid_m0.md, "The copy of the USB-C
  * input"). With the HDR blocks (setting HDR On, design:hdr) the capabilities of the receiver say
- * so too (dprx_caps_hdr()). Code bank 7; with ip/ddc/ddc.c the only writer
+ * so too (dprx_caps_features()). Code bank 7; with ip/ddc/ddc.c the only writer
  * of DDC RAM.
  */
 #include "ip/ddc/ddc.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
-#include "ip/dp_rx/dp_caps.h" /* dprx_caps_hdr() */
+#include "ip/dp_rx/dp_caps.h" /* dprx_caps_features() */
 #include "kernel/k.h"         /* st_set_error() */
 #include "kernel/kshared.h"
 #include "lib/edid_feat.h" /* places in the extension */
@@ -45,6 +45,19 @@
 #define RANGE_KIND_AT 0x64u /* descriptor 3 of the board's EDID, its byte 10 */
 #define RANGE_ONLY    0x01u /* limits only: 0 is the default GTF, which 1.4 ties to feature bit 0 */
 
+/*
+ * The range of a source with variable refresh (design:vrr), in the same descriptor. The lowest: a
+ * frame of any listed mode of 60 Hz keeps its blank under the panel's limit. The highest: a source
+ * takes part only over a range of more than 10 Hz; a timing above the panel's rate is refused as
+ * before
+ */
+#define RANGE_MIN_AT 0x5Fu /* descriptor 3 of the board's EDID, its byte 5 */
+#define RANGE_MAX_AT 0x60u /* its byte 6 */
+/* bit 0: any rate of the range is taken. A Linux source reads the range only with it */
+#define FEATURES_RANGE 0x01u
+#define VARY_HZ_MIN    57u
+#define VARY_HZ_MAX    68u
+
 /* what 1.4 changes, in rising order of the places */
 static const struct {
 	uint8_t at;
@@ -60,14 +73,14 @@ static const struct {
 #define NAME_AT 0x77u /* its place in the board's EDID (spec/edid_m0.md, descriptor 4) */
 static const uint8_t CODE name_dp[] = { 'D', 'P', '\n', ' ', ' ' };
 
-void ddc_dp_edid(void) BANKED
+void ddc_dp_edid(uint8_t vary) BANKED
 {
 	uint8_t i = 0u;
+	uint8_t feat = 0u;          /* DPRX_CAPS_* */
 	uint8_t from = CTA_DATA_AT; /* the place of byte i in DDC RAM 1 */
 	uint8_t sum = 0u;
 	uint8_t n = 0u;
 	uint8_t len = 0u;    /* bytes of the HDMI block, 0 = there is none */
-	uint8_t hdr = 0u;    /* 1 = the HDR blocks are there */
 	uint8_t colour = 0u; /* the place of the colorimetry byte, 0 = none */
 	uint8_t cut;         /* where the HDMI block starts */
 	uint8_t v;
@@ -89,7 +102,7 @@ void ddc_dp_edid(void) BANKED
 			break;
 		}
 		if (sum == CTA_TAG_EXT) {
-			hdr = 1u;
+			feat = DPRX_CAPS_HDR;
 			if (DDC1_EDID_RAM[(uint8_t)(from + 1u)] == CTA_EXT_COLOUR)
 				colour = from + CTA_COLOUR_AT;
 		}
@@ -118,13 +131,23 @@ void ddc_dp_edid(void) BANKED
 			v = edid_1_4[n].v;
 			n++;
 		}
+		if (vary != 0u) {
+			if (i == FEATURES_AT)
+				v |= FEATURES_RANGE;
+			if (i == RANGE_MIN_AT)
+				v = VARY_HZ_MIN;
+			if (i == RANGE_MAX_AT)
+				v = VARY_HZ_MAX;
+		}
 		if (i == EDID_BASE_SUM || i == EDID_CTA_SUM_AT)
 			v = (uint8_t)(0u - sum);
 		sum += v;
 		DDC0_EDID_RAM[i] = v;
 		i++;
 	} while (i != 0u);
-	dprx_caps_hdr(hdr);
+	if (vary != 0u)
+		feat |= DPRX_CAPS_VARY;
+	dprx_caps_features(feat);
 	/* the read-back in a loop of its own (see ip/ddc/ddc_feat.c); both blocks sum to 0 */
 	sum = 0u;
 	do {

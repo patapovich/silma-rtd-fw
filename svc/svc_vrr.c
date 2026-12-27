@@ -9,6 +9,7 @@
 #include "svc/svc_vrr.h"
 #include "board_panel.h"
 #include "chip/chip.h"
+#include "ip/dp_rx/dp_rx.h" /* dprx_mode */
 #include "kernel/k.h"
 #include "lib/long_div.h"
 #include "lib/settings_values.h"
@@ -16,6 +17,8 @@
 #include "svc/svc.h"
 
 #define VRR_US_PER_MS 1000u /* unit change, us x kHz / 1000 = clocks */
+
+#if SILMA_VRR
 /*
  * a source that leaves the window this many pops within the time is refused. One change to
  * a fixed rate outside it costs POP_AGREE pops, so three such changes are a storm
@@ -202,3 +205,37 @@ uint8_t svc_vrr_settled(uint16_t v) BANKED
 		return 0u;
 	return 1u;
 }
+#else
+/* the longest blank the panel takes, in clocks of the line measure (h_period) */
+#define VRR_BLANK_CLOCKS (PANEL_POLICY_FOLLOW_VBLANK_MAX_US * CHIP_MEAS_CLK_KHZ / VRR_US_PER_MS)
+
+/**
+ * svc_vrr_open() - whether the display follows the published timing
+ *
+ * Return: not 0 = the DP input is shown and its V blank may change.
+ */
+uint8_t svc_vrr_open(void) BANKED
+{
+	if (svc_input_named() != SVC_NAMED_DP || dprx_mode.state != DPRX_MODE_OK)
+		return 0u;
+	return dprx_mode.vary;
+}
+
+/**
+ * svc_vrr_plan() - the longest frame of a new display plan
+ * @cap_h: captured input lines
+ * @win_h: display lines they are shown on
+ *
+ * Return: DV total of the longest frame, 0 = the display follows nothing (a fixed rate).
+ */
+uint16_t svc_vrr_plan(uint16_t cap_h, uint16_t win_h) BANKED
+{
+	if (svc_vrr_open() == 0u)
+		return 0u;
+	/* the blank in display lines: its clocks by those of an input line, times the scaling */
+	LDIV.n = VRR_BLANK_CLOCKS * win_h;
+	LDIV.d = (uint32_t)svc_in_dp.t.h_period * cap_h;
+	long_div_far();
+	return (uint16_t)LDIV.q + panel.v_active;
+}
+#endif

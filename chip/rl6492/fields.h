@@ -6503,6 +6503,33 @@
 #define VGA_SYNC_PORT_ADDR_ADDR_KEEP  0xE0u
 #define VGA_SYNC_PORT_ADDR_ADDR_FIXED 0x00u
 
+/* ---- P00_5D (P00.5D) VGA_SYNC_PORT_DATA: page 00 0x005D */
+#define P00_5D_REG                     0x005Du
+#define P00_5D_NOKEEP_MASK             0x00u
+#define P00_5D_NOWR_MASK               0x00u
+#define P00_5D_W1C_MASK                0x00u
+#define P00_5D_FIXED                   0x00u
+#define VGA_SYNC_PORT_DATA_REG         0x005Du
+#define VGA_SYNC_PORT_DATA_NOKEEP_MASK 0x00u
+#define VGA_SYNC_PORT_DATA_NOWR_MASK   0x00u
+#define VGA_SYNC_PORT_DATA_W1C_MASK    0x00u
+#define VGA_SYNC_PORT_DATA_FIXED       0x00u
+/* P00.5D.data (RW bits 7:0): data of the sync processor's port, the byte at the index of P00.5C */
+#define P00_5D_DATA_REG               P00_5D_REG
+#define P00_5D_DATA_MASK              0xFFu
+#define P00_5D_DATA_SHIFT             0
+#define P00_5D_DATA_WIDTH             8
+#define P00_5D_DATA_WR_OK             1
+#define P00_5D_DATA_KEEP              0x00u
+#define P00_5D_DATA_FIXED             0x00u
+#define VGA_SYNC_PORT_DATA_DATA_REG   P00_5D_REG
+#define VGA_SYNC_PORT_DATA_DATA_MASK  0xFFu
+#define VGA_SYNC_PORT_DATA_DATA_SHIFT 0
+#define VGA_SYNC_PORT_DATA_DATA_WIDTH 8
+#define VGA_SYNC_PORT_DATA_DATA_WR_OK 1
+#define VGA_SYNC_PORT_DATA_DATA_KEEP  0x00u
+#define VGA_SYNC_PORT_DATA_DATA_FIXED 0x00u
+
 /* ---- P00_5D_I00 (P00.5D[00]) VGA_CLAMP_G_START: page 00 0x005D index 0x00 */
 #define P00_5D_I00_PORT_ADDR          0x005Du
 #define P00_5D_I00_INDEX              0x00u
@@ -33982,6 +34009,7 @@
 #define P10_20_FN_WR_OK          1
 #define P10_20_FN_KEEP           0x00u
 #define P10_20_FN_FIXED          0x00u
+#define P10_20_FN_HIZ            0x00u
 #define P10_20_FN_EDP_LANE       0x04u
 #define SYS_PIN58_FN_FN_REG      P10_20_REG
 #define SYS_PIN58_FN_FN_MASK     0xFFu
@@ -33990,6 +34018,7 @@
 #define SYS_PIN58_FN_FN_WR_OK    1
 #define SYS_PIN58_FN_FN_KEEP     0x00u
 #define SYS_PIN58_FN_FN_FIXED    0x00u
+#define SYS_PIN58_FN_FN_HIZ      0x00u
 #define SYS_PIN58_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_21 (P10.21) SYS_PIN59_FN: page 10 0x1021 */
@@ -34014,6 +34043,7 @@
 #define P10_21_FN_WR_OK          1
 #define P10_21_FN_KEEP           0x00u
 #define P10_21_FN_FIXED          0x00u
+#define P10_21_FN_HIZ            0x00u
 #define P10_21_FN_EDP_LANE       0x04u
 #define SYS_PIN59_FN_FN_REG      P10_21_REG
 #define SYS_PIN59_FN_FN_MASK     0xFFu
@@ -34022,6 +34052,7 @@
 #define SYS_PIN59_FN_FN_WR_OK    1
 #define SYS_PIN59_FN_FN_KEEP     0x00u
 #define SYS_PIN59_FN_FN_FIXED    0x00u
+#define SYS_PIN59_FN_FN_HIZ      0x00u
 #define SYS_PIN59_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_22 (P10.22) SYS_PIN60_FN: page 10 0x1022 */
@@ -34046,6 +34077,7 @@
 #define P10_22_FN_WR_OK          1
 #define P10_22_FN_KEEP           0x00u
 #define P10_22_FN_FIXED          0x00u
+#define P10_22_FN_HIZ            0x00u
 #define P10_22_FN_EDP_LANE       0x04u
 #define SYS_PIN60_FN_FN_REG      P10_22_REG
 #define SYS_PIN60_FN_FN_MASK     0xFFu
@@ -34054,6 +34086,7 @@
 #define SYS_PIN60_FN_FN_WR_OK    1
 #define SYS_PIN60_FN_FN_KEEP     0x00u
 #define SYS_PIN60_FN_FN_FIXED    0x00u
+#define SYS_PIN60_FN_FN_HIZ      0x00u
 #define SYS_PIN60_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_23 (P10.23) SYS_PIN61_FN: page 10 0x1023 */
@@ -34078,6 +34111,7 @@
 #define P10_23_FN_WR_OK          1
 #define P10_23_FN_KEEP           0x00u
 #define P10_23_FN_FIXED          0x00u
+#define P10_23_FN_HIZ            0x00u
 #define P10_23_FN_EDP_LANE       0x04u
 #define SYS_PIN61_FN_FN_REG      P10_23_REG
 #define SYS_PIN61_FN_FN_MASK     0xFFu
@@ -34086,6 +34120,7 @@
 #define SYS_PIN61_FN_FN_WR_OK    1
 #define SYS_PIN61_FN_FN_KEEP     0x00u
 #define SYS_PIN61_FN_FN_FIXED    0x00u
+#define SYS_PIN61_FN_FN_HIZ      0x00u
 #define SYS_PIN61_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_24 (P10.24) SYS_PIN62_FN: page 10 0x1024 */
@@ -34110,6 +34145,7 @@
 #define P10_24_FN_WR_OK          1
 #define P10_24_FN_KEEP           0x00u
 #define P10_24_FN_FIXED          0x00u
+#define P10_24_FN_HIZ            0x00u
 #define P10_24_FN_EDP_LANE       0x04u
 #define SYS_PIN62_FN_FN_REG      P10_24_REG
 #define SYS_PIN62_FN_FN_MASK     0xFFu
@@ -34118,6 +34154,7 @@
 #define SYS_PIN62_FN_FN_WR_OK    1
 #define SYS_PIN62_FN_FN_KEEP     0x00u
 #define SYS_PIN62_FN_FN_FIXED    0x00u
+#define SYS_PIN62_FN_FN_HIZ      0x00u
 #define SYS_PIN62_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_25 (P10.25) SYS_PIN63_FN: page 10 0x1025 */
@@ -34142,6 +34179,7 @@
 #define P10_25_FN_WR_OK          1
 #define P10_25_FN_KEEP           0x00u
 #define P10_25_FN_FIXED          0x00u
+#define P10_25_FN_HIZ            0x00u
 #define P10_25_FN_EDP_LANE       0x04u
 #define SYS_PIN63_FN_FN_REG      P10_25_REG
 #define SYS_PIN63_FN_FN_MASK     0xFFu
@@ -34150,6 +34188,7 @@
 #define SYS_PIN63_FN_FN_WR_OK    1
 #define SYS_PIN63_FN_FN_KEEP     0x00u
 #define SYS_PIN63_FN_FN_FIXED    0x00u
+#define SYS_PIN63_FN_FN_HIZ      0x00u
 #define SYS_PIN63_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_26 (P10.26) SYS_PIN64_FN: page 10 0x1026 */
@@ -34174,6 +34213,7 @@
 #define P10_26_FN_WR_OK          1
 #define P10_26_FN_KEEP           0x00u
 #define P10_26_FN_FIXED          0x00u
+#define P10_26_FN_HIZ            0x00u
 #define P10_26_FN_EDP_LANE       0x04u
 #define SYS_PIN64_FN_FN_REG      P10_26_REG
 #define SYS_PIN64_FN_FN_MASK     0xFFu
@@ -34182,6 +34222,7 @@
 #define SYS_PIN64_FN_FN_WR_OK    1
 #define SYS_PIN64_FN_FN_KEEP     0x00u
 #define SYS_PIN64_FN_FN_FIXED    0x00u
+#define SYS_PIN64_FN_FN_HIZ      0x00u
 #define SYS_PIN64_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_27 (P10.27) SYS_PIN65_FN: page 10 0x1027 */
@@ -34206,6 +34247,7 @@
 #define P10_27_FN_WR_OK          1
 #define P10_27_FN_KEEP           0x00u
 #define P10_27_FN_FIXED          0x00u
+#define P10_27_FN_HIZ            0x00u
 #define P10_27_FN_EDP_LANE       0x04u
 #define SYS_PIN65_FN_FN_REG      P10_27_REG
 #define SYS_PIN65_FN_FN_MASK     0xFFu
@@ -34214,6 +34256,7 @@
 #define SYS_PIN65_FN_FN_WR_OK    1
 #define SYS_PIN65_FN_FN_KEEP     0x00u
 #define SYS_PIN65_FN_FN_FIXED    0x00u
+#define SYS_PIN65_FN_FN_HIZ      0x00u
 #define SYS_PIN65_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_28 (P10.28) SYS_PIN66_FN: page 10 0x1028 */
@@ -34238,6 +34281,7 @@
 #define P10_28_FN_WR_OK          1
 #define P10_28_FN_KEEP           0x00u
 #define P10_28_FN_FIXED          0x00u
+#define P10_28_FN_HIZ            0x00u
 #define P10_28_FN_EDP_LANE       0x04u
 #define SYS_PIN66_FN_FN_REG      P10_28_REG
 #define SYS_PIN66_FN_FN_MASK     0xFFu
@@ -34246,6 +34290,7 @@
 #define SYS_PIN66_FN_FN_WR_OK    1
 #define SYS_PIN66_FN_FN_KEEP     0x00u
 #define SYS_PIN66_FN_FN_FIXED    0x00u
+#define SYS_PIN66_FN_FN_HIZ      0x00u
 #define SYS_PIN66_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_29 (P10.29) SYS_PIN67_FN: page 10 0x1029 */
@@ -34270,6 +34315,7 @@
 #define P10_29_FN_WR_OK          1
 #define P10_29_FN_KEEP           0x00u
 #define P10_29_FN_FIXED          0x00u
+#define P10_29_FN_HIZ            0x00u
 #define P10_29_FN_EDP_LANE       0x04u
 #define SYS_PIN67_FN_FN_REG      P10_29_REG
 #define SYS_PIN67_FN_FN_MASK     0xFFu
@@ -34278,6 +34324,7 @@
 #define SYS_PIN67_FN_FN_WR_OK    1
 #define SYS_PIN67_FN_FN_KEEP     0x00u
 #define SYS_PIN67_FN_FN_FIXED    0x00u
+#define SYS_PIN67_FN_FN_HIZ      0x00u
 #define SYS_PIN67_FN_FN_EDP_LANE 0x04u
 
 /* ---- P10_2A (P10.2A) SYS_PINFN_AUDIO_LINE_L: page 10 0x102A */
@@ -48991,6 +49038,7 @@
 #define P30_00_SOURCE_KEEP                 0x80u
 #define P30_00_SOURCE_FIXED                0x00u
 #define P30_00_SOURCE_HDMI_RX              0x00u
+#define P30_00_SOURCE_VGA_ADC              0x0Bu
 #define MEAS_OFFLINE_SOURCE_SOURCE_REG     P30_00_REG
 #define MEAS_OFFLINE_SOURCE_SOURCE_MASK    0x0Fu
 #define MEAS_OFFLINE_SOURCE_SOURCE_SHIFT   0
@@ -48999,6 +49047,7 @@
 #define MEAS_OFFLINE_SOURCE_SOURCE_KEEP    0x80u
 #define MEAS_OFFLINE_SOURCE_SOURCE_FIXED   0x00u
 #define MEAS_OFFLINE_SOURCE_SOURCE_HDMI_RX 0x00u
+#define MEAS_OFFLINE_SOURCE_SOURCE_VGA_ADC 0x0Bu
 
 /* ---- P30_01 (P30.01) MEAS_OFFLINE_CTRL0: page 30 0x3001 */
 #define P30_01_REG                     0x3001u
@@ -52192,6 +52241,7 @@
 #define P31_00_PATH0_INPUT_WR_OK                  1
 #define P31_00_PATH0_INPUT_KEEP                   0x00u
 #define P31_00_PATH0_INPUT_FIXED                  0x00u
+#define P31_00_PATH0_INPUT_VGA                    0x20u
 #define P31_00_PATH0_INPUT_HDMI_D1                0x30u
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_REG     P31_00_REG
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_MASK    0xF0u
@@ -52200,6 +52250,7 @@
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_WR_OK   1
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_KEEP    0x00u
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_FIXED   0x00u
+#define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_VGA     0x20u
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D1 0x30u
 /* P31.00.rsv3_0 (RSV bits 3:0): Reserved */
 #define P31_00_RSV3_0_REG                  P31_00_REG
@@ -53845,20 +53896,96 @@
 #define EDPTX_CMU_CTRL_SSC_WAVE_KEEP  0xF7u
 #define EDPTX_CMU_CTRL_SSC_WAVE_FIXED 0x00u
 
-/* ---- P38_D6 (P38.D6): page 38 0x38D6 */
-#define P38_D6_REG         0x38D6u
-#define P38_D6_NOKEEP_MASK 0x00u
-#define P38_D6_NOWR_MASK   0x00u
-#define P38_D6_W1C_MASK    0x00u
-#define P38_D6_FIXED       0x00u
+/* ---- P38_D6 (P38.D6) EDPTX_CMU_MAN: page 38 0x38D6 */
+#define P38_D6_REG                0x38D6u
+#define P38_D6_NOKEEP_MASK        0x00u
+#define P38_D6_NOWR_MASK          0x00u
+#define P38_D6_W1C_MASK           0x00u
+#define P38_D6_FIXED              0x00u
+#define EDPTX_CMU_MAN_REG         0x38D6u
+#define EDPTX_CMU_MAN_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_MAN_NOWR_MASK   0x00u
+#define EDPTX_CMU_MAN_W1C_MASK    0x00u
+#define EDPTX_CMU_MAN_FIXED       0x00u
 /* P38.D6.man (RW bit 5): N.F set by firmware (debug) */
-#define P38_D6_MAN_REG   P38_D6_REG
-#define P38_D6_MAN_MASK  0x20u
-#define P38_D6_MAN_SHIFT 5
-#define P38_D6_MAN_WIDTH 1
-#define P38_D6_MAN_WR_OK 1
-#define P38_D6_MAN_KEEP  0xDFu
-#define P38_D6_MAN_FIXED 0x00u
+#define P38_D6_MAN_REG          P38_D6_REG
+#define P38_D6_MAN_MASK         0x20u
+#define P38_D6_MAN_SHIFT        5
+#define P38_D6_MAN_WIDTH        1
+#define P38_D6_MAN_WR_OK        1
+#define P38_D6_MAN_KEEP         0xDFu
+#define P38_D6_MAN_FIXED        0x00u
+#define EDPTX_CMU_MAN_MAN_REG   P38_D6_REG
+#define EDPTX_CMU_MAN_MAN_MASK  0x20u
+#define EDPTX_CMU_MAN_MAN_SHIFT 5
+#define EDPTX_CMU_MAN_MAN_WIDTH 1
+#define EDPTX_CMU_MAN_MAN_WR_OK 1
+#define EDPTX_CMU_MAN_MAN_KEEP  0xDFu
+#define EDPTX_CMU_MAN_MAN_FIXED 0x00u
+/*
+ * P38.D6.n (RW bits 4:0): PLL feedback divider - 2 set by firmware, bits 8:4 (acts with
+ * EDPTX_CMU_MAN.man)
+ */
+#define P38_D6_N_REG          P38_D6_REG
+#define P38_D6_N_MASK         0x1Fu
+#define P38_D6_N_SHIFT        0
+#define P38_D6_N_WIDTH        5
+#define P38_D6_N_WR_OK        1
+#define P38_D6_N_KEEP         0xE0u
+#define P38_D6_N_FIXED        0x00u
+#define P38_D6_N_DIV7         0x00u
+#define EDPTX_CMU_MAN_N_REG   P38_D6_REG
+#define EDPTX_CMU_MAN_N_MASK  0x1Fu
+#define EDPTX_CMU_MAN_N_SHIFT 0
+#define EDPTX_CMU_MAN_N_WIDTH 5
+#define EDPTX_CMU_MAN_N_WR_OK 1
+#define EDPTX_CMU_MAN_N_KEEP  0xE0u
+#define EDPTX_CMU_MAN_N_FIXED 0x00u
+#define EDPTX_CMU_MAN_N_DIV7  0x00u
+
+/* ---- P38_D7 (P38.D7) EDPTX_CMU_MAN_LO: page 38 0x38D7 */
+#define P38_D7_REG                   0x38D7u
+#define P38_D7_NOKEEP_MASK           0x00u
+#define P38_D7_NOWR_MASK             0x00u
+#define P38_D7_W1C_MASK              0x00u
+#define P38_D7_FIXED                 0x00u
+#define EDPTX_CMU_MAN_LO_REG         0x38D7u
+#define EDPTX_CMU_MAN_LO_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_MAN_LO_NOWR_MASK   0x00u
+#define EDPTX_CMU_MAN_LO_W1C_MASK    0x00u
+#define EDPTX_CMU_MAN_LO_FIXED       0x00u
+/* P38.D7.n (RW bits 7:4): PLL feedback divider - 2 set by firmware, bits 3:0 */
+#define P38_D7_N_REG             P38_D7_REG
+#define P38_D7_N_MASK            0xF0u
+#define P38_D7_N_SHIFT           4
+#define P38_D7_N_WIDTH           4
+#define P38_D7_N_WR_OK           1
+#define P38_D7_N_KEEP            0x0Fu
+#define P38_D7_N_FIXED           0x00u
+#define P38_D7_N_DIV7            0x50u
+#define EDPTX_CMU_MAN_LO_N_REG   P38_D7_REG
+#define EDPTX_CMU_MAN_LO_N_MASK  0xF0u
+#define EDPTX_CMU_MAN_LO_N_SHIFT 4
+#define EDPTX_CMU_MAN_LO_N_WIDTH 4
+#define EDPTX_CMU_MAN_LO_N_WR_OK 1
+#define EDPTX_CMU_MAN_LO_N_KEEP  0x0Fu
+#define EDPTX_CMU_MAN_LO_N_FIXED 0x00u
+#define EDPTX_CMU_MAN_LO_N_DIV7  0x50u
+/* P38.D7.ph (RW bits 3:0): phase of the feedback set by firmware, sixteenths */
+#define P38_D7_PH_REG             P38_D7_REG
+#define P38_D7_PH_MASK            0x0Fu
+#define P38_D7_PH_SHIFT           0
+#define P38_D7_PH_WIDTH           4
+#define P38_D7_PH_WR_OK           1
+#define P38_D7_PH_KEEP            0xF0u
+#define P38_D7_PH_FIXED           0x00u
+#define EDPTX_CMU_MAN_LO_PH_REG   P38_D7_REG
+#define EDPTX_CMU_MAN_LO_PH_MASK  0x0Fu
+#define EDPTX_CMU_MAN_LO_PH_SHIFT 0
+#define EDPTX_CMU_MAN_LO_PH_WIDTH 4
+#define EDPTX_CMU_MAN_LO_PH_WR_OK 1
+#define EDPTX_CMU_MAN_LO_PH_KEEP  0xF0u
+#define EDPTX_CMU_MAN_LO_PH_FIXED 0x00u
 
 /* ---- P38_D8 (P38.D8): page 38 0x38D8 */
 #define P38_D8_REG         0x38D8u
@@ -54087,6 +54214,1648 @@
 #define EDPTX_OUT_TYPE_TYPE_LVDS  0x01u
 #define EDPTX_OUT_TYPE_TYPE_HIZ   0x02u
 #define EDPTX_OUT_TYPE_TYPE_EDP   0x04u
+
+/* ---- P39_01 (P39.01) LVDS_CONV: page 39 0x3901 */
+#define P39_01_REG            0x3901u
+#define P39_01_NOKEEP_MASK    0x00u
+#define P39_01_NOWR_MASK      0x00u
+#define P39_01_W1C_MASK       0x00u
+#define P39_01_FIXED          0x00u
+#define LVDS_CONV_REG         0x3901u
+#define LVDS_CONV_NOKEEP_MASK 0x00u
+#define LVDS_CONV_NOWR_MASK   0x00u
+#define LVDS_CONV_W1C_MASK    0x00u
+#define LVDS_CONV_FIXED       0x00u
+/* P39.01.ports (RW bits 7:6): ports the picture is dealt out to */
+#define P39_01_PORTS_REG      P39_01_REG
+#define P39_01_PORTS_MASK     0xC0u
+#define P39_01_PORTS_SHIFT    6
+#define P39_01_PORTS_WIDTH    2
+#define P39_01_PORTS_WR_OK    1
+#define P39_01_PORTS_KEEP     0x3Fu
+#define P39_01_PORTS_FIXED    0x00u
+#define P39_01_PORTS_ONE      0x00u
+#define P39_01_PORTS_TWO      0x40u
+#define P39_01_PORTS_FOUR     0x80u
+#define LVDS_CONV_PORTS_REG   P39_01_REG
+#define LVDS_CONV_PORTS_MASK  0xC0u
+#define LVDS_CONV_PORTS_SHIFT 6
+#define LVDS_CONV_PORTS_WIDTH 2
+#define LVDS_CONV_PORTS_WR_OK 1
+#define LVDS_CONV_PORTS_KEEP  0x3Fu
+#define LVDS_CONV_PORTS_FIXED 0x00u
+#define LVDS_CONV_PORTS_ONE   0x00u
+#define LVDS_CONV_PORTS_TWO   0x40u
+#define LVDS_CONV_PORTS_FOUR  0x80u
+/*
+ * P39.01.parts (RW bits 5:4): parts side by side the panel is divided into (a part has ports of its
+ * own)
+ */
+#define P39_01_PARTS_REG      P39_01_REG
+#define P39_01_PARTS_MASK     0x30u
+#define P39_01_PARTS_SHIFT    4
+#define P39_01_PARTS_WIDTH    2
+#define P39_01_PARTS_WR_OK    1
+#define P39_01_PARTS_KEEP     0xCFu
+#define P39_01_PARTS_FIXED    0x00u
+#define P39_01_PARTS_ONE      0x00u
+#define P39_01_PARTS_TWO      0x10u
+#define P39_01_PARTS_FOUR     0x20u
+#define LVDS_CONV_PARTS_REG   P39_01_REG
+#define LVDS_CONV_PARTS_MASK  0x30u
+#define LVDS_CONV_PARTS_SHIFT 4
+#define LVDS_CONV_PARTS_WIDTH 2
+#define LVDS_CONV_PARTS_WR_OK 1
+#define LVDS_CONV_PARTS_KEEP  0xCFu
+#define LVDS_CONV_PARTS_FIXED 0x00u
+#define LVDS_CONV_PARTS_ONE   0x00u
+#define LVDS_CONV_PARTS_TWO   0x10u
+#define LVDS_CONV_PARTS_FOUR  0x20u
+/*
+ * P39.01.ten (RW bit 3): 0 = bit tables with four data pairs a port, 1 = tables with five (10 bit;
+ * no fifth pair on this chip)
+ */
+#define P39_01_TEN_REG      P39_01_REG
+#define P39_01_TEN_MASK     0x08u
+#define P39_01_TEN_SHIFT    3
+#define P39_01_TEN_WIDTH    1
+#define P39_01_TEN_WR_OK    1
+#define P39_01_TEN_KEEP     0xF7u
+#define P39_01_TEN_FIXED    0x00u
+#define LVDS_CONV_TEN_REG   P39_01_REG
+#define LVDS_CONV_TEN_MASK  0x08u
+#define LVDS_CONV_TEN_SHIFT 3
+#define LVDS_CONV_TEN_WIDTH 1
+#define LVDS_CONV_TEN_WR_OK 1
+#define LVDS_CONV_TEN_KEEP  0xF7u
+#define LVDS_CONV_TEN_FIXED 0x00u
+/* P39.01.in_bits (RW bits 2:1): bits of a colour that are sent: with 6 or 8 the lower ones are 0 */
+#define P39_01_IN_BITS_REG      P39_01_REG
+#define P39_01_IN_BITS_MASK     0x06u
+#define P39_01_IN_BITS_SHIFT    1
+#define P39_01_IN_BITS_WIDTH    2
+#define P39_01_IN_BITS_WR_OK    1
+#define P39_01_IN_BITS_KEEP     0xF9u
+#define P39_01_IN_BITS_FIXED    0x00u
+#define P39_01_IN_BITS_B6       0x00u
+#define P39_01_IN_BITS_B8       0x02u
+#define P39_01_IN_BITS_B10      0x04u
+#define LVDS_CONV_IN_BITS_REG   P39_01_REG
+#define LVDS_CONV_IN_BITS_MASK  0x06u
+#define LVDS_CONV_IN_BITS_SHIFT 1
+#define LVDS_CONV_IN_BITS_WIDTH 2
+#define LVDS_CONV_IN_BITS_WR_OK 1
+#define LVDS_CONV_IN_BITS_KEEP  0xF9u
+#define LVDS_CONV_IN_BITS_FIXED 0x00u
+#define LVDS_CONV_IN_BITS_B6    0x00u
+#define LVDS_CONV_IN_BITS_B8    0x02u
+#define LVDS_CONV_IN_BITS_B10   0x04u
+/*
+ * P39.01.map (RW bit 0): which bit table: 0 = the low six bits on pairs 0 to 2, 1 = the high six
+ * bits there
+ */
+#define P39_01_MAP_REG      P39_01_REG
+#define P39_01_MAP_MASK     0x01u
+#define P39_01_MAP_SHIFT    0
+#define P39_01_MAP_WIDTH    1
+#define P39_01_MAP_WR_OK    1
+#define P39_01_MAP_KEEP     0xFEu
+#define P39_01_MAP_FIXED    0x00u
+#define P39_01_MAP_VESA     0x00u
+#define P39_01_MAP_JEIDA    0x01u
+#define LVDS_CONV_MAP_REG   P39_01_REG
+#define LVDS_CONV_MAP_MASK  0x01u
+#define LVDS_CONV_MAP_SHIFT 0
+#define LVDS_CONV_MAP_WIDTH 1
+#define LVDS_CONV_MAP_WR_OK 1
+#define LVDS_CONV_MAP_KEEP  0xFEu
+#define LVDS_CONV_MAP_FIXED 0x00u
+#define LVDS_CONV_MAP_VESA  0x00u
+#define LVDS_CONV_MAP_JEIDA 0x01u
+
+/* ---- P39_02 (P39.02) LVDS_ROUTE_AB: page 39 0x3902 */
+#define P39_02_REG                0x3902u
+#define P39_02_NOKEEP_MASK        0x00u
+#define P39_02_NOWR_MASK          0x00u
+#define P39_02_W1C_MASK           0x00u
+#define P39_02_FIXED              0x00u
+#define LVDS_ROUTE_AB_REG         0x3902u
+#define LVDS_ROUTE_AB_NOKEEP_MASK 0x00u
+#define LVDS_ROUTE_AB_NOWR_MASK   0x00u
+#define LVDS_ROUTE_AB_W1C_MASK    0x00u
+#define LVDS_ROUTE_AB_FIXED       0x00u
+/* P39.02.a (RW bits 6:4): data port the pads of port A send */
+#define P39_02_A_REG           P39_02_REG
+#define P39_02_A_MASK          0x70u
+#define P39_02_A_SHIFT         4
+#define P39_02_A_WIDTH         3
+#define P39_02_A_WR_OK         1
+#define P39_02_A_KEEP          0x8Fu
+#define P39_02_A_FIXED         0x00u
+#define P39_02_A_DATA_A        0x00u
+#define P39_02_A_DATA_B        0x10u
+#define LVDS_ROUTE_AB_A_REG    P39_02_REG
+#define LVDS_ROUTE_AB_A_MASK   0x70u
+#define LVDS_ROUTE_AB_A_SHIFT  4
+#define LVDS_ROUTE_AB_A_WIDTH  3
+#define LVDS_ROUTE_AB_A_WR_OK  1
+#define LVDS_ROUTE_AB_A_KEEP   0x8Fu
+#define LVDS_ROUTE_AB_A_FIXED  0x00u
+#define LVDS_ROUTE_AB_A_DATA_A 0x00u
+#define LVDS_ROUTE_AB_A_DATA_B 0x10u
+/* P39.02.b (RW bits 2:0): data port the pads of port B send */
+#define P39_02_B_REG           P39_02_REG
+#define P39_02_B_MASK          0x07u
+#define P39_02_B_SHIFT         0
+#define P39_02_B_WIDTH         3
+#define P39_02_B_WR_OK         1
+#define P39_02_B_KEEP          0xF8u
+#define P39_02_B_FIXED         0x00u
+#define P39_02_B_DATA_A        0x00u
+#define P39_02_B_DATA_B        0x01u
+#define LVDS_ROUTE_AB_B_REG    P39_02_REG
+#define LVDS_ROUTE_AB_B_MASK   0x07u
+#define LVDS_ROUTE_AB_B_SHIFT  0
+#define LVDS_ROUTE_AB_B_WIDTH  3
+#define LVDS_ROUTE_AB_B_WR_OK  1
+#define LVDS_ROUTE_AB_B_KEEP   0xF8u
+#define LVDS_ROUTE_AB_B_FIXED  0x00u
+#define LVDS_ROUTE_AB_B_DATA_A 0x00u
+#define LVDS_ROUTE_AB_B_DATA_B 0x01u
+
+/* ---- P39_03 (P39.03) LVDS_ROUTE_CD: page 39 0x3903 */
+#define P39_03_REG                0x3903u
+#define P39_03_NOKEEP_MASK        0x00u
+#define P39_03_NOWR_MASK          0x00u
+#define P39_03_W1C_MASK           0x00u
+#define P39_03_FIXED              0x00u
+#define LVDS_ROUTE_CD_REG         0x3903u
+#define LVDS_ROUTE_CD_NOKEEP_MASK 0x00u
+#define LVDS_ROUTE_CD_NOWR_MASK   0x00u
+#define LVDS_ROUTE_CD_W1C_MASK    0x00u
+#define LVDS_ROUTE_CD_FIXED       0x00u
+/* P39.03.c (RW bits 6:4): data port the pads of port C send (no such pads on this chip) */
+#define P39_03_C_REG          P39_03_REG
+#define P39_03_C_MASK         0x70u
+#define P39_03_C_SHIFT        4
+#define P39_03_C_WIDTH        3
+#define P39_03_C_WR_OK        1
+#define P39_03_C_KEEP         0x8Fu
+#define P39_03_C_FIXED        0x00u
+#define LVDS_ROUTE_CD_C_REG   P39_03_REG
+#define LVDS_ROUTE_CD_C_MASK  0x70u
+#define LVDS_ROUTE_CD_C_SHIFT 4
+#define LVDS_ROUTE_CD_C_WIDTH 3
+#define LVDS_ROUTE_CD_C_WR_OK 1
+#define LVDS_ROUTE_CD_C_KEEP  0x8Fu
+#define LVDS_ROUTE_CD_C_FIXED 0x00u
+/* P39.03.d (RW bits 2:0): data port the pads of port D send (no such pads on this chip) */
+#define P39_03_D_REG          P39_03_REG
+#define P39_03_D_MASK         0x07u
+#define P39_03_D_SHIFT        0
+#define P39_03_D_WIDTH        3
+#define P39_03_D_WR_OK        1
+#define P39_03_D_KEEP         0xF8u
+#define P39_03_D_FIXED        0x00u
+#define LVDS_ROUTE_CD_D_REG   P39_03_REG
+#define LVDS_ROUTE_CD_D_MASK  0x07u
+#define LVDS_ROUTE_CD_D_SHIFT 0
+#define LVDS_ROUTE_CD_D_WIDTH 3
+#define LVDS_ROUTE_CD_D_WR_OK 1
+#define LVDS_ROUTE_CD_D_KEEP  0xF8u
+#define LVDS_ROUTE_CD_D_FIXED 0x00u
+
+/* ---- P39_06 (P39.06) LVDS_ORDER: page 39 0x3906 */
+#define P39_06_REG             0x3906u
+#define P39_06_NOKEEP_MASK     0x00u
+#define P39_06_NOWR_MASK       0x00u
+#define P39_06_W1C_MASK        0x00u
+#define P39_06_FIXED           0x00u
+#define LVDS_ORDER_REG         0x3906u
+#define LVDS_ORDER_NOKEEP_MASK 0x00u
+#define LVDS_ORDER_NOWR_MASK   0x00u
+#define LVDS_ORDER_W1C_MASK    0x00u
+#define LVDS_ORDER_FIXED       0x00u
+/* P39.06.rb_swap (RW bit 7): red and blue change places */
+#define P39_06_RB_SWAP_REG       P39_06_REG
+#define P39_06_RB_SWAP_MASK      0x80u
+#define P39_06_RB_SWAP_SHIFT     7
+#define P39_06_RB_SWAP_WIDTH     1
+#define P39_06_RB_SWAP_WR_OK     1
+#define P39_06_RB_SWAP_KEEP      0x7Fu
+#define P39_06_RB_SWAP_FIXED     0x00u
+#define LVDS_ORDER_RB_SWAP_REG   P39_06_REG
+#define LVDS_ORDER_RB_SWAP_MASK  0x80u
+#define LVDS_ORDER_RB_SWAP_SHIFT 7
+#define LVDS_ORDER_RB_SWAP_WIDTH 1
+#define LVDS_ORDER_RB_SWAP_WR_OK 1
+#define LVDS_ORDER_RB_SWAP_KEEP  0x7Fu
+#define LVDS_ORDER_RB_SWAP_FIXED 0x00u
+/* P39.06.ml_swap (RW bit 6): the bits of a colour in the opposite order */
+#define P39_06_ML_SWAP_REG       P39_06_REG
+#define P39_06_ML_SWAP_MASK      0x40u
+#define P39_06_ML_SWAP_SHIFT     6
+#define P39_06_ML_SWAP_WIDTH     1
+#define P39_06_ML_SWAP_WR_OK     1
+#define P39_06_ML_SWAP_KEEP      0xBFu
+#define P39_06_ML_SWAP_FIXED     0x00u
+#define LVDS_ORDER_ML_SWAP_REG   P39_06_REG
+#define LVDS_ORDER_ML_SWAP_MASK  0x40u
+#define LVDS_ORDER_ML_SWAP_SHIFT 6
+#define LVDS_ORDER_ML_SWAP_WIDTH 1
+#define LVDS_ORDER_ML_SWAP_WR_OK 1
+#define LVDS_ORDER_ML_SWAP_KEEP  0xBFu
+#define LVDS_ORDER_ML_SWAP_FIXED 0x00u
+/* P39.06.inv (RW bit 5): picture bits inverted, only inside the picture */
+#define P39_06_INV_REG       P39_06_REG
+#define P39_06_INV_MASK      0x20u
+#define P39_06_INV_SHIFT     5
+#define P39_06_INV_WIDTH     1
+#define P39_06_INV_WR_OK     1
+#define P39_06_INV_KEEP      0xDFu
+#define P39_06_INV_FIXED     0x00u
+#define LVDS_ORDER_INV_REG   P39_06_REG
+#define LVDS_ORDER_INV_MASK  0x20u
+#define LVDS_ORDER_INV_SHIFT 5
+#define LVDS_ORDER_INV_WIDTH 1
+#define LVDS_ORDER_INV_WR_OK 1
+#define LVDS_ORDER_INV_KEEP  0xDFu
+#define LVDS_ORDER_INV_FIXED 0x00u
+/* P39.06.pn_swap (RW bit 4): plus and minus of the pairs change places */
+#define P39_06_PN_SWAP_REG       P39_06_REG
+#define P39_06_PN_SWAP_MASK      0x10u
+#define P39_06_PN_SWAP_SHIFT     4
+#define P39_06_PN_SWAP_WIDTH     1
+#define P39_06_PN_SWAP_WR_OK     1
+#define P39_06_PN_SWAP_KEEP      0xEFu
+#define P39_06_PN_SWAP_FIXED     0x00u
+#define LVDS_ORDER_PN_SWAP_REG   P39_06_REG
+#define LVDS_ORDER_PN_SWAP_MASK  0x10u
+#define LVDS_ORDER_PN_SWAP_SHIFT 4
+#define LVDS_ORDER_PN_SWAP_WIDTH 1
+#define LVDS_ORDER_PN_SWAP_WR_OK 1
+#define LVDS_ORDER_PN_SWAP_KEEP  0xEFu
+#define LVDS_ORDER_PN_SWAP_FIXED 0x00u
+/*
+ * P39.06.lsb_first (RW bit 3): order of the seven slots on the wire: 1 = as the bit tables of
+ * spec/lvds/README.md
+ */
+#define P39_06_LSB_FIRST_REG       P39_06_REG
+#define P39_06_LSB_FIRST_MASK      0x08u
+#define P39_06_LSB_FIRST_SHIFT     3
+#define P39_06_LSB_FIRST_WIDTH     1
+#define P39_06_LSB_FIRST_WR_OK     1
+#define P39_06_LSB_FIRST_KEEP      0xF7u
+#define P39_06_LSB_FIRST_FIXED     0x00u
+#define LVDS_ORDER_LSB_FIRST_REG   P39_06_REG
+#define LVDS_ORDER_LSB_FIRST_MASK  0x08u
+#define LVDS_ORDER_LSB_FIRST_SHIFT 3
+#define LVDS_ORDER_LSB_FIRST_WIDTH 1
+#define LVDS_ORDER_LSB_FIRST_WR_OK 1
+#define LVDS_ORDER_LSB_FIRST_KEEP  0xF7u
+#define LVDS_ORDER_LSB_FIRST_FIXED 0x00u
+/*
+ * P39.06.clk_ch (RW bits 2:1): pair that carries the clock before the mirror; the data move up to
+ * make room
+ */
+#define P39_06_CLK_CH_REG         P39_06_REG
+#define P39_06_CLK_CH_MASK        0x06u
+#define P39_06_CLK_CH_SHIFT       1
+#define P39_06_CLK_CH_WIDTH       2
+#define P39_06_CLK_CH_WR_OK       1
+#define P39_06_CLK_CH_KEEP        0xF9u
+#define P39_06_CLK_CH_FIXED       0x00u
+#define P39_06_CLK_CH_PAIR_CK     0x00u
+#define P39_06_CLK_CH_PAIR_1      0x02u
+#define P39_06_CLK_CH_PAIR_2      0x04u
+#define LVDS_ORDER_CLK_CH_REG     P39_06_REG
+#define LVDS_ORDER_CLK_CH_MASK    0x06u
+#define LVDS_ORDER_CLK_CH_SHIFT   1
+#define LVDS_ORDER_CLK_CH_WIDTH   2
+#define LVDS_ORDER_CLK_CH_WR_OK   1
+#define LVDS_ORDER_CLK_CH_KEEP    0xF9u
+#define LVDS_ORDER_CLK_CH_FIXED   0x00u
+#define LVDS_ORDER_CLK_CH_PAIR_CK 0x00u
+#define LVDS_ORDER_CLK_CH_PAIR_1  0x02u
+#define LVDS_ORDER_CLK_CH_PAIR_2  0x04u
+/* P39.06.mirror (RW bit 0): order of the pairs turned round, plus and minus turned too */
+#define P39_06_MIRROR_REG       P39_06_REG
+#define P39_06_MIRROR_MASK      0x01u
+#define P39_06_MIRROR_SHIFT     0
+#define P39_06_MIRROR_WIDTH     1
+#define P39_06_MIRROR_WR_OK     1
+#define P39_06_MIRROR_KEEP      0xFEu
+#define P39_06_MIRROR_FIXED     0x00u
+#define LVDS_ORDER_MIRROR_REG   P39_06_REG
+#define LVDS_ORDER_MIRROR_MASK  0x01u
+#define LVDS_ORDER_MIRROR_SHIFT 0
+#define LVDS_ORDER_MIRROR_WIDTH 1
+#define LVDS_ORDER_MIRROR_WR_OK 1
+#define LVDS_ORDER_MIRROR_KEEP  0xFEu
+#define LVDS_ORDER_MIRROR_FIXED 0x00u
+
+/* ---- P39_07 (P39.07) LVDS_SYNC: page 39 0x3907 */
+#define P39_07_REG            0x3907u
+#define P39_07_NOKEEP_MASK    0x00u
+#define P39_07_NOWR_MASK      0x00u
+#define P39_07_W1C_MASK       0x00u
+#define P39_07_FIXED          0x00u
+#define LVDS_SYNC_REG         0x3907u
+#define LVDS_SYNC_NOKEEP_MASK 0x00u
+#define LVDS_SYNC_NOWR_MASK   0x00u
+#define LVDS_SYNC_W1C_MASK    0x00u
+#define LVDS_SYNC_FIXED       0x00u
+/* P39.07.dup_en (RW bit 7): every bit sent more than once */
+#define P39_07_DUP_EN_REG      P39_07_REG
+#define P39_07_DUP_EN_MASK     0x80u
+#define P39_07_DUP_EN_SHIFT    7
+#define P39_07_DUP_EN_WIDTH    1
+#define P39_07_DUP_EN_WR_OK    1
+#define P39_07_DUP_EN_KEEP     0x7Fu
+#define P39_07_DUP_EN_FIXED    0x00u
+#define LVDS_SYNC_DUP_EN_REG   P39_07_REG
+#define LVDS_SYNC_DUP_EN_MASK  0x80u
+#define LVDS_SYNC_DUP_EN_SHIFT 7
+#define LVDS_SYNC_DUP_EN_WIDTH 1
+#define LVDS_SYNC_DUP_EN_WR_OK 1
+#define LVDS_SYNC_DUP_EN_KEEP  0x7Fu
+#define LVDS_SYNC_DUP_EN_FIXED 0x00u
+/* P39.07.dup_mode (RW bits 6:5): how often: 0 = twice, 1 = four times */
+#define P39_07_DUP_MODE_REG      P39_07_REG
+#define P39_07_DUP_MODE_MASK     0x60u
+#define P39_07_DUP_MODE_SHIFT    5
+#define P39_07_DUP_MODE_WIDTH    2
+#define P39_07_DUP_MODE_WR_OK    1
+#define P39_07_DUP_MODE_KEEP     0x9Fu
+#define P39_07_DUP_MODE_FIXED    0x00u
+#define LVDS_SYNC_DUP_MODE_REG   P39_07_REG
+#define LVDS_SYNC_DUP_MODE_MASK  0x60u
+#define LVDS_SYNC_DUP_MODE_SHIFT 5
+#define LVDS_SYNC_DUP_MODE_WIDTH 2
+#define LVDS_SYNC_DUP_MODE_WR_OK 1
+#define LVDS_SYNC_DUP_MODE_KEEP  0x9Fu
+#define LVDS_SYNC_DUP_MODE_FIXED 0x00u
+/* P39.07.dup_order (RW bit 4): order of the repeated bits */
+#define P39_07_DUP_ORDER_REG      P39_07_REG
+#define P39_07_DUP_ORDER_MASK     0x10u
+#define P39_07_DUP_ORDER_SHIFT    4
+#define P39_07_DUP_ORDER_WIDTH    1
+#define P39_07_DUP_ORDER_WR_OK    1
+#define P39_07_DUP_ORDER_KEEP     0xEFu
+#define P39_07_DUP_ORDER_FIXED    0x00u
+#define LVDS_SYNC_DUP_ORDER_REG   P39_07_REG
+#define LVDS_SYNC_DUP_ORDER_MASK  0x10u
+#define LVDS_SYNC_DUP_ORDER_SHIFT 4
+#define LVDS_SYNC_DUP_ORDER_WIDTH 1
+#define LVDS_SYNC_DUP_ORDER_WR_OK 1
+#define LVDS_SYNC_DUP_ORDER_KEEP  0xEFu
+#define LVDS_SYNC_DUP_ORDER_FIXED 0x00u
+/* P39.07.vs_inv (RW bit 3): V sync bit inverted */
+#define P39_07_VS_INV_REG      P39_07_REG
+#define P39_07_VS_INV_MASK     0x08u
+#define P39_07_VS_INV_SHIFT    3
+#define P39_07_VS_INV_WIDTH    1
+#define P39_07_VS_INV_WR_OK    1
+#define P39_07_VS_INV_KEEP     0xF7u
+#define P39_07_VS_INV_FIXED    0x00u
+#define LVDS_SYNC_VS_INV_REG   P39_07_REG
+#define LVDS_SYNC_VS_INV_MASK  0x08u
+#define LVDS_SYNC_VS_INV_SHIFT 3
+#define LVDS_SYNC_VS_INV_WIDTH 1
+#define LVDS_SYNC_VS_INV_WR_OK 1
+#define LVDS_SYNC_VS_INV_KEEP  0xF7u
+#define LVDS_SYNC_VS_INV_FIXED 0x00u
+/* P39.07.hs_inv (RW bit 2): H sync bit inverted */
+#define P39_07_HS_INV_REG      P39_07_REG
+#define P39_07_HS_INV_MASK     0x04u
+#define P39_07_HS_INV_SHIFT    2
+#define P39_07_HS_INV_WIDTH    1
+#define P39_07_HS_INV_WR_OK    1
+#define P39_07_HS_INV_KEEP     0xFBu
+#define P39_07_HS_INV_FIXED    0x00u
+#define LVDS_SYNC_HS_INV_REG   P39_07_REG
+#define LVDS_SYNC_HS_INV_MASK  0x04u
+#define LVDS_SYNC_HS_INV_SHIFT 2
+#define LVDS_SYNC_HS_INV_WIDTH 1
+#define LVDS_SYNC_HS_INV_WR_OK 1
+#define LVDS_SYNC_HS_INV_KEEP  0xFBu
+#define LVDS_SYNC_HS_INV_FIXED 0x00u
+/* P39.07.de_inv (RW bit 1): data enable bit inverted */
+#define P39_07_DE_INV_REG      P39_07_REG
+#define P39_07_DE_INV_MASK     0x02u
+#define P39_07_DE_INV_SHIFT    1
+#define P39_07_DE_INV_WIDTH    1
+#define P39_07_DE_INV_WR_OK    1
+#define P39_07_DE_INV_KEEP     0xFDu
+#define P39_07_DE_INV_FIXED    0x00u
+#define LVDS_SYNC_DE_INV_REG   P39_07_REG
+#define LVDS_SYNC_DE_INV_MASK  0x02u
+#define LVDS_SYNC_DE_INV_SHIFT 1
+#define LVDS_SYNC_DE_INV_WIDTH 1
+#define LVDS_SYNC_DE_INV_WR_OK 1
+#define LVDS_SYNC_DE_INV_KEEP  0xFDu
+#define LVDS_SYNC_DE_INV_FIXED 0x00u
+/*
+ * P39.07.porch (RW bit 0): colour bits outside the picture: the background colour or the colour of
+ * LVDS_PORCH
+ */
+#define P39_07_PORCH_REG           P39_07_REG
+#define P39_07_PORCH_MASK          0x01u
+#define P39_07_PORCH_SHIFT         0
+#define P39_07_PORCH_WIDTH         1
+#define P39_07_PORCH_WR_OK         1
+#define P39_07_PORCH_KEEP          0xFEu
+#define P39_07_PORCH_FIXED         0x00u
+#define P39_07_PORCH_BACKGROUND    0x00u
+#define P39_07_PORCH_OWN           0x01u
+#define LVDS_SYNC_PORCH_REG        P39_07_REG
+#define LVDS_SYNC_PORCH_MASK       0x01u
+#define LVDS_SYNC_PORCH_SHIFT      0
+#define LVDS_SYNC_PORCH_WIDTH      1
+#define LVDS_SYNC_PORCH_WR_OK      1
+#define LVDS_SYNC_PORCH_KEEP       0xFEu
+#define LVDS_SYNC_PORCH_FIXED      0x00u
+#define LVDS_SYNC_PORCH_BACKGROUND 0x00u
+#define LVDS_SYNC_PORCH_OWN        0x01u
+
+/* ---- P39_08 (P39.08) LVDS_PORCH_R_H: page 39 0x3908 */
+#define P39_08_REG                 0x3908u
+#define P39_08_NOKEEP_MASK         0x00u
+#define P39_08_NOWR_MASK           0x00u
+#define P39_08_W1C_MASK            0x00u
+#define P39_08_FIXED               0x00u
+#define LVDS_PORCH_R_H_REG         0x3908u
+#define LVDS_PORCH_R_H_NOKEEP_MASK 0x00u
+#define LVDS_PORCH_R_H_NOWR_MASK   0x00u
+#define LVDS_PORCH_R_H_W1C_MASK    0x00u
+#define LVDS_PORCH_R_H_FIXED       0x00u
+/* P39.08.c (RW bits 7:0): red sent outside the picture, bits 9:2 */
+#define P39_08_C_REG           P39_08_REG
+#define P39_08_C_MASK          0xFFu
+#define P39_08_C_SHIFT         0
+#define P39_08_C_WIDTH         8
+#define P39_08_C_WR_OK         1
+#define P39_08_C_KEEP          0x00u
+#define P39_08_C_FIXED         0x00u
+#define LVDS_PORCH_R_H_C_REG   P39_08_REG
+#define LVDS_PORCH_R_H_C_MASK  0xFFu
+#define LVDS_PORCH_R_H_C_SHIFT 0
+#define LVDS_PORCH_R_H_C_WIDTH 8
+#define LVDS_PORCH_R_H_C_WR_OK 1
+#define LVDS_PORCH_R_H_C_KEEP  0x00u
+#define LVDS_PORCH_R_H_C_FIXED 0x00u
+
+/* ---- P39_09 (P39.09) LVDS_PORCH_R_L: page 39 0x3909 */
+#define P39_09_REG                 0x3909u
+#define P39_09_NOKEEP_MASK         0x00u
+#define P39_09_NOWR_MASK           0x00u
+#define P39_09_W1C_MASK            0x00u
+#define P39_09_FIXED               0x00u
+#define LVDS_PORCH_R_L_REG         0x3909u
+#define LVDS_PORCH_R_L_NOKEEP_MASK 0x00u
+#define LVDS_PORCH_R_L_NOWR_MASK   0x00u
+#define LVDS_PORCH_R_L_W1C_MASK    0x00u
+#define LVDS_PORCH_R_L_FIXED       0x00u
+/* P39.09.c (RW bits 7:6): red sent outside the picture, bits 1:0 */
+#define P39_09_C_REG           P39_09_REG
+#define P39_09_C_MASK          0xC0u
+#define P39_09_C_SHIFT         6
+#define P39_09_C_WIDTH         2
+#define P39_09_C_WR_OK         1
+#define P39_09_C_KEEP          0x3Fu
+#define P39_09_C_FIXED         0x00u
+#define LVDS_PORCH_R_L_C_REG   P39_09_REG
+#define LVDS_PORCH_R_L_C_MASK  0xC0u
+#define LVDS_PORCH_R_L_C_SHIFT 6
+#define LVDS_PORCH_R_L_C_WIDTH 2
+#define LVDS_PORCH_R_L_C_WR_OK 1
+#define LVDS_PORCH_R_L_C_KEEP  0x3Fu
+#define LVDS_PORCH_R_L_C_FIXED 0x00u
+
+/* ---- P39_0A (P39.0A) LVDS_PORCH_G_H: page 39 0x390A */
+#define P39_0A_REG                 0x390Au
+#define P39_0A_NOKEEP_MASK         0x00u
+#define P39_0A_NOWR_MASK           0x00u
+#define P39_0A_W1C_MASK            0x00u
+#define P39_0A_FIXED               0x00u
+#define LVDS_PORCH_G_H_REG         0x390Au
+#define LVDS_PORCH_G_H_NOKEEP_MASK 0x00u
+#define LVDS_PORCH_G_H_NOWR_MASK   0x00u
+#define LVDS_PORCH_G_H_W1C_MASK    0x00u
+#define LVDS_PORCH_G_H_FIXED       0x00u
+/* P39.0A.c (RW bits 7:0): green sent outside the picture, bits 9:2 */
+#define P39_0A_C_REG           P39_0A_REG
+#define P39_0A_C_MASK          0xFFu
+#define P39_0A_C_SHIFT         0
+#define P39_0A_C_WIDTH         8
+#define P39_0A_C_WR_OK         1
+#define P39_0A_C_KEEP          0x00u
+#define P39_0A_C_FIXED         0x00u
+#define LVDS_PORCH_G_H_C_REG   P39_0A_REG
+#define LVDS_PORCH_G_H_C_MASK  0xFFu
+#define LVDS_PORCH_G_H_C_SHIFT 0
+#define LVDS_PORCH_G_H_C_WIDTH 8
+#define LVDS_PORCH_G_H_C_WR_OK 1
+#define LVDS_PORCH_G_H_C_KEEP  0x00u
+#define LVDS_PORCH_G_H_C_FIXED 0x00u
+
+/* ---- P39_0B (P39.0B) LVDS_PORCH_G_L: page 39 0x390B */
+#define P39_0B_REG                 0x390Bu
+#define P39_0B_NOKEEP_MASK         0x00u
+#define P39_0B_NOWR_MASK           0x00u
+#define P39_0B_W1C_MASK            0x00u
+#define P39_0B_FIXED               0x00u
+#define LVDS_PORCH_G_L_REG         0x390Bu
+#define LVDS_PORCH_G_L_NOKEEP_MASK 0x00u
+#define LVDS_PORCH_G_L_NOWR_MASK   0x00u
+#define LVDS_PORCH_G_L_W1C_MASK    0x00u
+#define LVDS_PORCH_G_L_FIXED       0x00u
+/* P39.0B.c (RW bits 7:6): green sent outside the picture, bits 1:0 */
+#define P39_0B_C_REG           P39_0B_REG
+#define P39_0B_C_MASK          0xC0u
+#define P39_0B_C_SHIFT         6
+#define P39_0B_C_WIDTH         2
+#define P39_0B_C_WR_OK         1
+#define P39_0B_C_KEEP          0x3Fu
+#define P39_0B_C_FIXED         0x00u
+#define LVDS_PORCH_G_L_C_REG   P39_0B_REG
+#define LVDS_PORCH_G_L_C_MASK  0xC0u
+#define LVDS_PORCH_G_L_C_SHIFT 6
+#define LVDS_PORCH_G_L_C_WIDTH 2
+#define LVDS_PORCH_G_L_C_WR_OK 1
+#define LVDS_PORCH_G_L_C_KEEP  0x3Fu
+#define LVDS_PORCH_G_L_C_FIXED 0x00u
+
+/* ---- P39_0C (P39.0C) LVDS_PORCH_B_H: page 39 0x390C */
+#define P39_0C_REG                 0x390Cu
+#define P39_0C_NOKEEP_MASK         0x00u
+#define P39_0C_NOWR_MASK           0x00u
+#define P39_0C_W1C_MASK            0x00u
+#define P39_0C_FIXED               0x00u
+#define LVDS_PORCH_B_H_REG         0x390Cu
+#define LVDS_PORCH_B_H_NOKEEP_MASK 0x00u
+#define LVDS_PORCH_B_H_NOWR_MASK   0x00u
+#define LVDS_PORCH_B_H_W1C_MASK    0x00u
+#define LVDS_PORCH_B_H_FIXED       0x00u
+/* P39.0C.c (RW bits 7:0): blue sent outside the picture, bits 9:2 */
+#define P39_0C_C_REG           P39_0C_REG
+#define P39_0C_C_MASK          0xFFu
+#define P39_0C_C_SHIFT         0
+#define P39_0C_C_WIDTH         8
+#define P39_0C_C_WR_OK         1
+#define P39_0C_C_KEEP          0x00u
+#define P39_0C_C_FIXED         0x00u
+#define LVDS_PORCH_B_H_C_REG   P39_0C_REG
+#define LVDS_PORCH_B_H_C_MASK  0xFFu
+#define LVDS_PORCH_B_H_C_SHIFT 0
+#define LVDS_PORCH_B_H_C_WIDTH 8
+#define LVDS_PORCH_B_H_C_WR_OK 1
+#define LVDS_PORCH_B_H_C_KEEP  0x00u
+#define LVDS_PORCH_B_H_C_FIXED 0x00u
+
+/* ---- P39_0D (P39.0D) LVDS_PORCH_B_L: page 39 0x390D */
+#define P39_0D_REG                 0x390Du
+#define P39_0D_NOKEEP_MASK         0x00u
+#define P39_0D_NOWR_MASK           0x00u
+#define P39_0D_W1C_MASK            0x00u
+#define P39_0D_FIXED               0x00u
+#define LVDS_PORCH_B_L_REG         0x390Du
+#define LVDS_PORCH_B_L_NOKEEP_MASK 0x00u
+#define LVDS_PORCH_B_L_NOWR_MASK   0x00u
+#define LVDS_PORCH_B_L_W1C_MASK    0x00u
+#define LVDS_PORCH_B_L_FIXED       0x00u
+/* P39.0D.c (RW bits 7:6): blue sent outside the picture, bits 1:0 */
+#define P39_0D_C_REG           P39_0D_REG
+#define P39_0D_C_MASK          0xC0u
+#define P39_0D_C_SHIFT         6
+#define P39_0D_C_WIDTH         2
+#define P39_0D_C_WR_OK         1
+#define P39_0D_C_KEEP          0x3Fu
+#define P39_0D_C_FIXED         0x00u
+#define LVDS_PORCH_B_L_C_REG   P39_0D_REG
+#define LVDS_PORCH_B_L_C_MASK  0xC0u
+#define LVDS_PORCH_B_L_C_SHIFT 6
+#define LVDS_PORCH_B_L_C_WIDTH 2
+#define LVDS_PORCH_B_L_C_WR_OK 1
+#define LVDS_PORCH_B_L_C_KEEP  0x3Fu
+#define LVDS_PORCH_B_L_C_FIXED 0x00u
+
+/* ---- P39_0E (P39.0E) LVDS_BITS_A: page 39 0x390E */
+#define P39_0E_REG              0x390Eu
+#define P39_0E_NOKEEP_MASK      0x00u
+#define P39_0E_NOWR_MASK        0x00u
+#define P39_0E_W1C_MASK         0x00u
+#define P39_0E_FIXED            0x00u
+#define LVDS_BITS_A_REG         0x390Eu
+#define LVDS_BITS_A_NOKEEP_MASK 0x00u
+#define LVDS_BITS_A_NOWR_MASK   0x00u
+#define LVDS_BITS_A_W1C_MASK    0x00u
+#define LVDS_BITS_A_FIXED       0x00u
+/* P39.0E.rsv (RW bits 7:6): source of the spare bit of pair 3, port A */
+#define P39_0E_RSV_REG        P39_0E_REG
+#define P39_0E_RSV_MASK       0xC0u
+#define P39_0E_RSV_SHIFT      6
+#define P39_0E_RSV_WIDTH      2
+#define P39_0E_RSV_WR_OK      1
+#define P39_0E_RSV_KEEP       0x3Fu
+#define P39_0E_RSV_FIXED      0x00u
+#define P39_0E_RSV_PWM        0x00u
+#define P39_0E_RSV_TCON       0x40u
+#define P39_0E_RSV_LOW        0x80u
+#define P39_0E_RSV_HIGH       0xC0u
+#define LVDS_BITS_A_RSV_REG   P39_0E_REG
+#define LVDS_BITS_A_RSV_MASK  0xC0u
+#define LVDS_BITS_A_RSV_SHIFT 6
+#define LVDS_BITS_A_RSV_WIDTH 2
+#define LVDS_BITS_A_RSV_WR_OK 1
+#define LVDS_BITS_A_RSV_KEEP  0x3Fu
+#define LVDS_BITS_A_RSV_FIXED 0x00u
+#define LVDS_BITS_A_RSV_PWM   0x00u
+#define LVDS_BITS_A_RSV_TCON  0x40u
+#define LVDS_BITS_A_RSV_LOW   0x80u
+#define LVDS_BITS_A_RSV_HIGH  0xC0u
+/* P39.0E.de (RW bits 5:4): source of the data enable bit, port A */
+#define P39_0E_DE_REG        P39_0E_REG
+#define P39_0E_DE_MASK       0x30u
+#define P39_0E_DE_SHIFT      4
+#define P39_0E_DE_WIDTH      2
+#define P39_0E_DE_WR_OK      1
+#define P39_0E_DE_KEEP       0xCFu
+#define P39_0E_DE_FIXED      0x00u
+#define P39_0E_DE_DE         0x00u
+#define P39_0E_DE_TCON       0x10u
+#define P39_0E_DE_LOW        0x20u
+#define P39_0E_DE_HIGH       0x30u
+#define LVDS_BITS_A_DE_REG   P39_0E_REG
+#define LVDS_BITS_A_DE_MASK  0x30u
+#define LVDS_BITS_A_DE_SHIFT 4
+#define LVDS_BITS_A_DE_WIDTH 2
+#define LVDS_BITS_A_DE_WR_OK 1
+#define LVDS_BITS_A_DE_KEEP  0xCFu
+#define LVDS_BITS_A_DE_FIXED 0x00u
+#define LVDS_BITS_A_DE_DE    0x00u
+#define LVDS_BITS_A_DE_TCON  0x10u
+#define LVDS_BITS_A_DE_LOW   0x20u
+#define LVDS_BITS_A_DE_HIGH  0x30u
+/* P39.0E.vs (RW bits 3:2): source of the V sync bit, port A */
+#define P39_0E_VS_REG        P39_0E_REG
+#define P39_0E_VS_MASK       0x0Cu
+#define P39_0E_VS_SHIFT      2
+#define P39_0E_VS_WIDTH      2
+#define P39_0E_VS_WR_OK      1
+#define P39_0E_VS_KEEP       0xF3u
+#define P39_0E_VS_FIXED      0x00u
+#define P39_0E_VS_VS         0x00u
+#define P39_0E_VS_TCON       0x04u
+#define P39_0E_VS_DE         0x08u
+#define P39_0E_VS_HIGH       0x0Cu
+#define LVDS_BITS_A_VS_REG   P39_0E_REG
+#define LVDS_BITS_A_VS_MASK  0x0Cu
+#define LVDS_BITS_A_VS_SHIFT 2
+#define LVDS_BITS_A_VS_WIDTH 2
+#define LVDS_BITS_A_VS_WR_OK 1
+#define LVDS_BITS_A_VS_KEEP  0xF3u
+#define LVDS_BITS_A_VS_FIXED 0x00u
+#define LVDS_BITS_A_VS_VS    0x00u
+#define LVDS_BITS_A_VS_TCON  0x04u
+#define LVDS_BITS_A_VS_DE    0x08u
+#define LVDS_BITS_A_VS_HIGH  0x0Cu
+/* P39.0E.hs (RW bits 1:0): source of the H sync bit, port A */
+#define P39_0E_HS_REG        P39_0E_REG
+#define P39_0E_HS_MASK       0x03u
+#define P39_0E_HS_SHIFT      0
+#define P39_0E_HS_WIDTH      2
+#define P39_0E_HS_WR_OK      1
+#define P39_0E_HS_KEEP       0xFCu
+#define P39_0E_HS_FIXED      0x00u
+#define P39_0E_HS_HS         0x00u
+#define P39_0E_HS_TCON       0x01u
+#define P39_0E_HS_DE         0x02u
+#define P39_0E_HS_HIGH       0x03u
+#define LVDS_BITS_A_HS_REG   P39_0E_REG
+#define LVDS_BITS_A_HS_MASK  0x03u
+#define LVDS_BITS_A_HS_SHIFT 0
+#define LVDS_BITS_A_HS_WIDTH 2
+#define LVDS_BITS_A_HS_WR_OK 1
+#define LVDS_BITS_A_HS_KEEP  0xFCu
+#define LVDS_BITS_A_HS_FIXED 0x00u
+#define LVDS_BITS_A_HS_HS    0x00u
+#define LVDS_BITS_A_HS_TCON  0x01u
+#define LVDS_BITS_A_HS_DE    0x02u
+#define LVDS_BITS_A_HS_HIGH  0x03u
+
+/* ---- P39_0F (P39.0F) LVDS_BITS_B: page 39 0x390F */
+#define P39_0F_REG              0x390Fu
+#define P39_0F_NOKEEP_MASK      0x00u
+#define P39_0F_NOWR_MASK        0x00u
+#define P39_0F_W1C_MASK         0x00u
+#define P39_0F_FIXED            0x00u
+#define LVDS_BITS_B_REG         0x390Fu
+#define LVDS_BITS_B_NOKEEP_MASK 0x00u
+#define LVDS_BITS_B_NOWR_MASK   0x00u
+#define LVDS_BITS_B_W1C_MASK    0x00u
+#define LVDS_BITS_B_FIXED       0x00u
+/* P39.0F.rsv (RW bits 7:6): source of the spare bit of pair 3, port B */
+#define P39_0F_RSV_REG        P39_0F_REG
+#define P39_0F_RSV_MASK       0xC0u
+#define P39_0F_RSV_SHIFT      6
+#define P39_0F_RSV_WIDTH      2
+#define P39_0F_RSV_WR_OK      1
+#define P39_0F_RSV_KEEP       0x3Fu
+#define P39_0F_RSV_FIXED      0x00u
+#define P39_0F_RSV_PWM        0x00u
+#define P39_0F_RSV_TCON       0x40u
+#define P39_0F_RSV_LOW        0x80u
+#define P39_0F_RSV_HIGH       0xC0u
+#define LVDS_BITS_B_RSV_REG   P39_0F_REG
+#define LVDS_BITS_B_RSV_MASK  0xC0u
+#define LVDS_BITS_B_RSV_SHIFT 6
+#define LVDS_BITS_B_RSV_WIDTH 2
+#define LVDS_BITS_B_RSV_WR_OK 1
+#define LVDS_BITS_B_RSV_KEEP  0x3Fu
+#define LVDS_BITS_B_RSV_FIXED 0x00u
+#define LVDS_BITS_B_RSV_PWM   0x00u
+#define LVDS_BITS_B_RSV_TCON  0x40u
+#define LVDS_BITS_B_RSV_LOW   0x80u
+#define LVDS_BITS_B_RSV_HIGH  0xC0u
+/* P39.0F.de (RW bits 5:4): source of the data enable bit, port B */
+#define P39_0F_DE_REG        P39_0F_REG
+#define P39_0F_DE_MASK       0x30u
+#define P39_0F_DE_SHIFT      4
+#define P39_0F_DE_WIDTH      2
+#define P39_0F_DE_WR_OK      1
+#define P39_0F_DE_KEEP       0xCFu
+#define P39_0F_DE_FIXED      0x00u
+#define P39_0F_DE_DE         0x00u
+#define P39_0F_DE_TCON       0x10u
+#define P39_0F_DE_LOW        0x20u
+#define P39_0F_DE_HIGH       0x30u
+#define LVDS_BITS_B_DE_REG   P39_0F_REG
+#define LVDS_BITS_B_DE_MASK  0x30u
+#define LVDS_BITS_B_DE_SHIFT 4
+#define LVDS_BITS_B_DE_WIDTH 2
+#define LVDS_BITS_B_DE_WR_OK 1
+#define LVDS_BITS_B_DE_KEEP  0xCFu
+#define LVDS_BITS_B_DE_FIXED 0x00u
+#define LVDS_BITS_B_DE_DE    0x00u
+#define LVDS_BITS_B_DE_TCON  0x10u
+#define LVDS_BITS_B_DE_LOW   0x20u
+#define LVDS_BITS_B_DE_HIGH  0x30u
+/* P39.0F.vs (RW bits 3:2): source of the V sync bit, port B */
+#define P39_0F_VS_REG        P39_0F_REG
+#define P39_0F_VS_MASK       0x0Cu
+#define P39_0F_VS_SHIFT      2
+#define P39_0F_VS_WIDTH      2
+#define P39_0F_VS_WR_OK      1
+#define P39_0F_VS_KEEP       0xF3u
+#define P39_0F_VS_FIXED      0x00u
+#define P39_0F_VS_VS         0x00u
+#define P39_0F_VS_TCON       0x04u
+#define P39_0F_VS_DE         0x08u
+#define P39_0F_VS_HIGH       0x0Cu
+#define LVDS_BITS_B_VS_REG   P39_0F_REG
+#define LVDS_BITS_B_VS_MASK  0x0Cu
+#define LVDS_BITS_B_VS_SHIFT 2
+#define LVDS_BITS_B_VS_WIDTH 2
+#define LVDS_BITS_B_VS_WR_OK 1
+#define LVDS_BITS_B_VS_KEEP  0xF3u
+#define LVDS_BITS_B_VS_FIXED 0x00u
+#define LVDS_BITS_B_VS_VS    0x00u
+#define LVDS_BITS_B_VS_TCON  0x04u
+#define LVDS_BITS_B_VS_DE    0x08u
+#define LVDS_BITS_B_VS_HIGH  0x0Cu
+/* P39.0F.hs (RW bits 1:0): source of the H sync bit, port B */
+#define P39_0F_HS_REG        P39_0F_REG
+#define P39_0F_HS_MASK       0x03u
+#define P39_0F_HS_SHIFT      0
+#define P39_0F_HS_WIDTH      2
+#define P39_0F_HS_WR_OK      1
+#define P39_0F_HS_KEEP       0xFCu
+#define P39_0F_HS_FIXED      0x00u
+#define P39_0F_HS_HS         0x00u
+#define P39_0F_HS_TCON       0x01u
+#define P39_0F_HS_DE         0x02u
+#define P39_0F_HS_HIGH       0x03u
+#define LVDS_BITS_B_HS_REG   P39_0F_REG
+#define LVDS_BITS_B_HS_MASK  0x03u
+#define LVDS_BITS_B_HS_SHIFT 0
+#define LVDS_BITS_B_HS_WIDTH 2
+#define LVDS_BITS_B_HS_WR_OK 1
+#define LVDS_BITS_B_HS_KEEP  0xFCu
+#define LVDS_BITS_B_HS_FIXED 0x00u
+#define LVDS_BITS_B_HS_HS    0x00u
+#define LVDS_BITS_B_HS_TCON  0x01u
+#define LVDS_BITS_B_HS_DE    0x02u
+#define LVDS_BITS_B_HS_HIGH  0x03u
+
+/* ---- P39_10 (P39.10) LVDS_BITS_C: page 39 0x3910 */
+#define P39_10_REG              0x3910u
+#define P39_10_NOKEEP_MASK      0x00u
+#define P39_10_NOWR_MASK        0x00u
+#define P39_10_W1C_MASK         0x00u
+#define P39_10_FIXED            0x00u
+#define LVDS_BITS_C_REG         0x3910u
+#define LVDS_BITS_C_NOKEEP_MASK 0x00u
+#define LVDS_BITS_C_NOWR_MASK   0x00u
+#define LVDS_BITS_C_W1C_MASK    0x00u
+#define LVDS_BITS_C_FIXED       0x00u
+/* P39.10.rsv (RW bits 7:6): source of the spare bit of pair 3, port C */
+#define P39_10_RSV_REG        P39_10_REG
+#define P39_10_RSV_MASK       0xC0u
+#define P39_10_RSV_SHIFT      6
+#define P39_10_RSV_WIDTH      2
+#define P39_10_RSV_WR_OK      1
+#define P39_10_RSV_KEEP       0x3Fu
+#define P39_10_RSV_FIXED      0x00u
+#define P39_10_RSV_PWM        0x00u
+#define P39_10_RSV_TCON       0x40u
+#define P39_10_RSV_LOW        0x80u
+#define P39_10_RSV_HIGH       0xC0u
+#define LVDS_BITS_C_RSV_REG   P39_10_REG
+#define LVDS_BITS_C_RSV_MASK  0xC0u
+#define LVDS_BITS_C_RSV_SHIFT 6
+#define LVDS_BITS_C_RSV_WIDTH 2
+#define LVDS_BITS_C_RSV_WR_OK 1
+#define LVDS_BITS_C_RSV_KEEP  0x3Fu
+#define LVDS_BITS_C_RSV_FIXED 0x00u
+#define LVDS_BITS_C_RSV_PWM   0x00u
+#define LVDS_BITS_C_RSV_TCON  0x40u
+#define LVDS_BITS_C_RSV_LOW   0x80u
+#define LVDS_BITS_C_RSV_HIGH  0xC0u
+/* P39.10.de (RW bits 5:4): source of the data enable bit, port C */
+#define P39_10_DE_REG        P39_10_REG
+#define P39_10_DE_MASK       0x30u
+#define P39_10_DE_SHIFT      4
+#define P39_10_DE_WIDTH      2
+#define P39_10_DE_WR_OK      1
+#define P39_10_DE_KEEP       0xCFu
+#define P39_10_DE_FIXED      0x00u
+#define P39_10_DE_DE         0x00u
+#define P39_10_DE_TCON       0x10u
+#define P39_10_DE_LOW        0x20u
+#define P39_10_DE_HIGH       0x30u
+#define LVDS_BITS_C_DE_REG   P39_10_REG
+#define LVDS_BITS_C_DE_MASK  0x30u
+#define LVDS_BITS_C_DE_SHIFT 4
+#define LVDS_BITS_C_DE_WIDTH 2
+#define LVDS_BITS_C_DE_WR_OK 1
+#define LVDS_BITS_C_DE_KEEP  0xCFu
+#define LVDS_BITS_C_DE_FIXED 0x00u
+#define LVDS_BITS_C_DE_DE    0x00u
+#define LVDS_BITS_C_DE_TCON  0x10u
+#define LVDS_BITS_C_DE_LOW   0x20u
+#define LVDS_BITS_C_DE_HIGH  0x30u
+/* P39.10.vs (RW bits 3:2): source of the V sync bit, port C */
+#define P39_10_VS_REG        P39_10_REG
+#define P39_10_VS_MASK       0x0Cu
+#define P39_10_VS_SHIFT      2
+#define P39_10_VS_WIDTH      2
+#define P39_10_VS_WR_OK      1
+#define P39_10_VS_KEEP       0xF3u
+#define P39_10_VS_FIXED      0x00u
+#define P39_10_VS_VS         0x00u
+#define P39_10_VS_TCON       0x04u
+#define P39_10_VS_DE         0x08u
+#define P39_10_VS_HIGH       0x0Cu
+#define LVDS_BITS_C_VS_REG   P39_10_REG
+#define LVDS_BITS_C_VS_MASK  0x0Cu
+#define LVDS_BITS_C_VS_SHIFT 2
+#define LVDS_BITS_C_VS_WIDTH 2
+#define LVDS_BITS_C_VS_WR_OK 1
+#define LVDS_BITS_C_VS_KEEP  0xF3u
+#define LVDS_BITS_C_VS_FIXED 0x00u
+#define LVDS_BITS_C_VS_VS    0x00u
+#define LVDS_BITS_C_VS_TCON  0x04u
+#define LVDS_BITS_C_VS_DE    0x08u
+#define LVDS_BITS_C_VS_HIGH  0x0Cu
+/* P39.10.hs (RW bits 1:0): source of the H sync bit, port C */
+#define P39_10_HS_REG        P39_10_REG
+#define P39_10_HS_MASK       0x03u
+#define P39_10_HS_SHIFT      0
+#define P39_10_HS_WIDTH      2
+#define P39_10_HS_WR_OK      1
+#define P39_10_HS_KEEP       0xFCu
+#define P39_10_HS_FIXED      0x00u
+#define P39_10_HS_HS         0x00u
+#define P39_10_HS_TCON       0x01u
+#define P39_10_HS_DE         0x02u
+#define P39_10_HS_HIGH       0x03u
+#define LVDS_BITS_C_HS_REG   P39_10_REG
+#define LVDS_BITS_C_HS_MASK  0x03u
+#define LVDS_BITS_C_HS_SHIFT 0
+#define LVDS_BITS_C_HS_WIDTH 2
+#define LVDS_BITS_C_HS_WR_OK 1
+#define LVDS_BITS_C_HS_KEEP  0xFCu
+#define LVDS_BITS_C_HS_FIXED 0x00u
+#define LVDS_BITS_C_HS_HS    0x00u
+#define LVDS_BITS_C_HS_TCON  0x01u
+#define LVDS_BITS_C_HS_DE    0x02u
+#define LVDS_BITS_C_HS_HIGH  0x03u
+
+/* ---- P39_11 (P39.11) LVDS_BITS_D: page 39 0x3911 */
+#define P39_11_REG              0x3911u
+#define P39_11_NOKEEP_MASK      0x00u
+#define P39_11_NOWR_MASK        0x00u
+#define P39_11_W1C_MASK         0x00u
+#define P39_11_FIXED            0x00u
+#define LVDS_BITS_D_REG         0x3911u
+#define LVDS_BITS_D_NOKEEP_MASK 0x00u
+#define LVDS_BITS_D_NOWR_MASK   0x00u
+#define LVDS_BITS_D_W1C_MASK    0x00u
+#define LVDS_BITS_D_FIXED       0x00u
+/* P39.11.rsv (RW bits 7:6): source of the spare bit of pair 3, port D */
+#define P39_11_RSV_REG        P39_11_REG
+#define P39_11_RSV_MASK       0xC0u
+#define P39_11_RSV_SHIFT      6
+#define P39_11_RSV_WIDTH      2
+#define P39_11_RSV_WR_OK      1
+#define P39_11_RSV_KEEP       0x3Fu
+#define P39_11_RSV_FIXED      0x00u
+#define P39_11_RSV_PWM        0x00u
+#define P39_11_RSV_TCON       0x40u
+#define P39_11_RSV_LOW        0x80u
+#define P39_11_RSV_HIGH       0xC0u
+#define LVDS_BITS_D_RSV_REG   P39_11_REG
+#define LVDS_BITS_D_RSV_MASK  0xC0u
+#define LVDS_BITS_D_RSV_SHIFT 6
+#define LVDS_BITS_D_RSV_WIDTH 2
+#define LVDS_BITS_D_RSV_WR_OK 1
+#define LVDS_BITS_D_RSV_KEEP  0x3Fu
+#define LVDS_BITS_D_RSV_FIXED 0x00u
+#define LVDS_BITS_D_RSV_PWM   0x00u
+#define LVDS_BITS_D_RSV_TCON  0x40u
+#define LVDS_BITS_D_RSV_LOW   0x80u
+#define LVDS_BITS_D_RSV_HIGH  0xC0u
+/* P39.11.de (RW bits 5:4): source of the data enable bit, port D */
+#define P39_11_DE_REG        P39_11_REG
+#define P39_11_DE_MASK       0x30u
+#define P39_11_DE_SHIFT      4
+#define P39_11_DE_WIDTH      2
+#define P39_11_DE_WR_OK      1
+#define P39_11_DE_KEEP       0xCFu
+#define P39_11_DE_FIXED      0x00u
+#define P39_11_DE_DE         0x00u
+#define P39_11_DE_TCON       0x10u
+#define P39_11_DE_LOW        0x20u
+#define P39_11_DE_HIGH       0x30u
+#define LVDS_BITS_D_DE_REG   P39_11_REG
+#define LVDS_BITS_D_DE_MASK  0x30u
+#define LVDS_BITS_D_DE_SHIFT 4
+#define LVDS_BITS_D_DE_WIDTH 2
+#define LVDS_BITS_D_DE_WR_OK 1
+#define LVDS_BITS_D_DE_KEEP  0xCFu
+#define LVDS_BITS_D_DE_FIXED 0x00u
+#define LVDS_BITS_D_DE_DE    0x00u
+#define LVDS_BITS_D_DE_TCON  0x10u
+#define LVDS_BITS_D_DE_LOW   0x20u
+#define LVDS_BITS_D_DE_HIGH  0x30u
+/* P39.11.vs (RW bits 3:2): source of the V sync bit, port D */
+#define P39_11_VS_REG        P39_11_REG
+#define P39_11_VS_MASK       0x0Cu
+#define P39_11_VS_SHIFT      2
+#define P39_11_VS_WIDTH      2
+#define P39_11_VS_WR_OK      1
+#define P39_11_VS_KEEP       0xF3u
+#define P39_11_VS_FIXED      0x00u
+#define P39_11_VS_VS         0x00u
+#define P39_11_VS_TCON       0x04u
+#define P39_11_VS_DE         0x08u
+#define P39_11_VS_HIGH       0x0Cu
+#define LVDS_BITS_D_VS_REG   P39_11_REG
+#define LVDS_BITS_D_VS_MASK  0x0Cu
+#define LVDS_BITS_D_VS_SHIFT 2
+#define LVDS_BITS_D_VS_WIDTH 2
+#define LVDS_BITS_D_VS_WR_OK 1
+#define LVDS_BITS_D_VS_KEEP  0xF3u
+#define LVDS_BITS_D_VS_FIXED 0x00u
+#define LVDS_BITS_D_VS_VS    0x00u
+#define LVDS_BITS_D_VS_TCON  0x04u
+#define LVDS_BITS_D_VS_DE    0x08u
+#define LVDS_BITS_D_VS_HIGH  0x0Cu
+/* P39.11.hs (RW bits 1:0): source of the H sync bit, port D */
+#define P39_11_HS_REG        P39_11_REG
+#define P39_11_HS_MASK       0x03u
+#define P39_11_HS_SHIFT      0
+#define P39_11_HS_WIDTH      2
+#define P39_11_HS_WR_OK      1
+#define P39_11_HS_KEEP       0xFCu
+#define P39_11_HS_FIXED      0x00u
+#define P39_11_HS_HS         0x00u
+#define P39_11_HS_TCON       0x01u
+#define P39_11_HS_DE         0x02u
+#define P39_11_HS_HIGH       0x03u
+#define LVDS_BITS_D_HS_REG   P39_11_REG
+#define LVDS_BITS_D_HS_MASK  0x03u
+#define LVDS_BITS_D_HS_SHIFT 0
+#define LVDS_BITS_D_HS_WIDTH 2
+#define LVDS_BITS_D_HS_WR_OK 1
+#define LVDS_BITS_D_HS_KEEP  0xFCu
+#define LVDS_BITS_D_HS_FIXED 0x00u
+#define LVDS_BITS_D_HS_HS    0x00u
+#define LVDS_BITS_D_HS_TCON  0x01u
+#define LVDS_BITS_D_HS_DE    0x02u
+#define LVDS_BITS_D_HS_HIGH  0x03u
+
+/* ---- P39_19 (P39.19) LVDS_RSV1: page 39 0x3919 */
+#define P39_19_REG            0x3919u
+#define P39_19_NOKEEP_MASK    0x00u
+#define P39_19_NOWR_MASK      0x00u
+#define P39_19_W1C_MASK       0x00u
+#define P39_19_FIXED          0x00u
+#define LVDS_RSV1_REG         0x3919u
+#define LVDS_RSV1_NOKEEP_MASK 0x00u
+#define LVDS_RSV1_NOWR_MASK   0x00u
+#define LVDS_RSV1_W1C_MASK    0x00u
+#define LVDS_RSV1_FIXED       0x00u
+/* P39.19.a (RW bits 7:6): source of the second spare bit (10 bit tables only), port A */
+#define P39_19_A_REG      P39_19_REG
+#define P39_19_A_MASK     0xC0u
+#define P39_19_A_SHIFT    6
+#define P39_19_A_WIDTH    2
+#define P39_19_A_WR_OK    1
+#define P39_19_A_KEEP     0x3Fu
+#define P39_19_A_FIXED    0x00u
+#define LVDS_RSV1_A_REG   P39_19_REG
+#define LVDS_RSV1_A_MASK  0xC0u
+#define LVDS_RSV1_A_SHIFT 6
+#define LVDS_RSV1_A_WIDTH 2
+#define LVDS_RSV1_A_WR_OK 1
+#define LVDS_RSV1_A_KEEP  0x3Fu
+#define LVDS_RSV1_A_FIXED 0x00u
+/* P39.19.b (RW bits 5:4): source of the second spare bit (10 bit tables only), port B */
+#define P39_19_B_REG      P39_19_REG
+#define P39_19_B_MASK     0x30u
+#define P39_19_B_SHIFT    4
+#define P39_19_B_WIDTH    2
+#define P39_19_B_WR_OK    1
+#define P39_19_B_KEEP     0xCFu
+#define P39_19_B_FIXED    0x00u
+#define LVDS_RSV1_B_REG   P39_19_REG
+#define LVDS_RSV1_B_MASK  0x30u
+#define LVDS_RSV1_B_SHIFT 4
+#define LVDS_RSV1_B_WIDTH 2
+#define LVDS_RSV1_B_WR_OK 1
+#define LVDS_RSV1_B_KEEP  0xCFu
+#define LVDS_RSV1_B_FIXED 0x00u
+/* P39.19.c (RW bits 3:2): source of the second spare bit (10 bit tables only), port C */
+#define P39_19_C_REG      P39_19_REG
+#define P39_19_C_MASK     0x0Cu
+#define P39_19_C_SHIFT    2
+#define P39_19_C_WIDTH    2
+#define P39_19_C_WR_OK    1
+#define P39_19_C_KEEP     0xF3u
+#define P39_19_C_FIXED    0x00u
+#define LVDS_RSV1_C_REG   P39_19_REG
+#define LVDS_RSV1_C_MASK  0x0Cu
+#define LVDS_RSV1_C_SHIFT 2
+#define LVDS_RSV1_C_WIDTH 2
+#define LVDS_RSV1_C_WR_OK 1
+#define LVDS_RSV1_C_KEEP  0xF3u
+#define LVDS_RSV1_C_FIXED 0x00u
+/* P39.19.d (RW bits 1:0): source of the second spare bit (10 bit tables only), port D */
+#define P39_19_D_REG      P39_19_REG
+#define P39_19_D_MASK     0x03u
+#define P39_19_D_SHIFT    0
+#define P39_19_D_WIDTH    2
+#define P39_19_D_WR_OK    1
+#define P39_19_D_KEEP     0xFCu
+#define P39_19_D_FIXED    0x00u
+#define LVDS_RSV1_D_REG   P39_19_REG
+#define LVDS_RSV1_D_MASK  0x03u
+#define LVDS_RSV1_D_SHIFT 0
+#define LVDS_RSV1_D_WIDTH 2
+#define LVDS_RSV1_D_WR_OK 1
+#define LVDS_RSV1_D_KEEP  0xFCu
+#define LVDS_RSV1_D_FIXED 0x00u
+
+/* ---- P39_1D (P39.1D) LVDS_CLK_PAT: page 39 0x391D */
+#define P39_1D_REG               0x391Du
+#define P39_1D_NOKEEP_MASK       0x00u
+#define P39_1D_NOWR_MASK         0x00u
+#define P39_1D_W1C_MASK          0x00u
+#define P39_1D_FIXED             0x00u
+#define LVDS_CLK_PAT_REG         0x391Du
+#define LVDS_CLK_PAT_NOKEEP_MASK 0x00u
+#define LVDS_CLK_PAT_NOWR_MASK   0x00u
+#define LVDS_CLK_PAT_W1C_MASK    0x00u
+#define LVDS_CLK_PAT_FIXED       0x00u
+/*
+ * P39.1D.pat (RW bits 7:0): what the clock pair sends in the seven slots: 0xE3 = the clock 1100011,
+ * 0 = it stands still
+ */
+#define P39_1D_PAT_REG         P39_1D_REG
+#define P39_1D_PAT_MASK        0xFFu
+#define P39_1D_PAT_SHIFT       0
+#define P39_1D_PAT_WIDTH       8
+#define P39_1D_PAT_WR_OK       1
+#define P39_1D_PAT_KEEP        0x00u
+#define P39_1D_PAT_FIXED       0x00u
+#define P39_1D_PAT_DC          0x00u
+#define P39_1D_PAT_SEVEN       0xE3u
+#define LVDS_CLK_PAT_PAT_REG   P39_1D_REG
+#define LVDS_CLK_PAT_PAT_MASK  0xFFu
+#define LVDS_CLK_PAT_PAT_SHIFT 0
+#define LVDS_CLK_PAT_PAT_WIDTH 8
+#define LVDS_CLK_PAT_PAT_WR_OK 1
+#define LVDS_CLK_PAT_PAT_KEEP  0x00u
+#define LVDS_CLK_PAT_PAT_FIXED 0x00u
+#define LVDS_CLK_PAT_PAT_DC    0x00u
+#define LVDS_CLK_PAT_PAT_SEVEN 0xE3u
+
+/* ---- P39_21 (P39.21) LVDS_BIST: page 39 0x3921 */
+#define P39_21_REG            0x3921u
+#define P39_21_NOKEEP_MASK    0x7Fu
+#define P39_21_NOWR_MASK      0x7Fu
+#define P39_21_W1C_MASK       0x00u
+#define P39_21_FIXED          0x00u
+#define LVDS_BIST_REG         0x3921u
+#define LVDS_BIST_NOKEEP_MASK 0x7Fu
+#define LVDS_BIST_NOWR_MASK   0x7Fu
+#define LVDS_BIST_W1C_MASK    0x00u
+#define LVDS_BIST_FIXED       0x00u
+/* P39.21.run (RW bit 7): self test of the block's line memories */
+#define P39_21_RUN_REG      P39_21_REG
+#define P39_21_RUN_MASK     0x80u
+#define P39_21_RUN_SHIFT    7
+#define P39_21_RUN_WIDTH    1
+#define P39_21_RUN_WR_OK    1
+#define P39_21_RUN_KEEP     0x00u
+#define P39_21_RUN_FIXED    0x00u
+#define LVDS_BIST_RUN_REG   P39_21_REG
+#define LVDS_BIST_RUN_MASK  0x80u
+#define LVDS_BIST_RUN_SHIFT 7
+#define LVDS_BIST_RUN_WIDTH 1
+#define LVDS_BIST_RUN_WR_OK 1
+#define LVDS_BIST_RUN_KEEP  0x00u
+#define LVDS_BIST_RUN_FIXED 0x00u
+/* P39.21.done (RO bit 6): self test at its end */
+#define P39_21_DONE_REG      P39_21_REG
+#define P39_21_DONE_MASK     0x40u
+#define P39_21_DONE_SHIFT    6
+#define P39_21_DONE_WIDTH    1
+#define LVDS_BIST_DONE_REG   P39_21_REG
+#define LVDS_BIST_DONE_MASK  0x40u
+#define LVDS_BIST_DONE_SHIFT 6
+#define LVDS_BIST_DONE_WIDTH 1
+/* P39.21.fail (RO bits 5:0): one flag per line memory: self test failed */
+#define P39_21_FAIL_REG      P39_21_REG
+#define P39_21_FAIL_MASK     0x3Fu
+#define P39_21_FAIL_SHIFT    0
+#define P39_21_FAIL_WIDTH    6
+#define LVDS_BIST_FAIL_REG   P39_21_REG
+#define LVDS_BIST_FAIL_MASK  0x3Fu
+#define LVDS_BIST_FAIL_SHIFT 0
+#define LVDS_BIST_FAIL_WIDTH 6
+
+/* ---- P39_24 (P39.24) LVDS_BIST_CLK: page 39 0x3924 */
+#define P39_24_REG                0x3924u
+#define P39_24_NOKEEP_MASK        0x00u
+#define P39_24_NOWR_MASK          0x00u
+#define P39_24_W1C_MASK           0x00u
+#define P39_24_FIXED              0x00u
+#define LVDS_BIST_CLK_REG         0x3924u
+#define LVDS_BIST_CLK_NOKEEP_MASK 0x00u
+#define LVDS_BIST_CLK_NOWR_MASK   0x00u
+#define LVDS_BIST_CLK_W1C_MASK    0x00u
+#define LVDS_BIST_CLK_FIXED       0x00u
+/* P39.24.rstn (RW bit 7): reset of the self test, active low */
+#define P39_24_RSTN_REG          P39_24_REG
+#define P39_24_RSTN_MASK         0x80u
+#define P39_24_RSTN_SHIFT        7
+#define P39_24_RSTN_WIDTH        1
+#define P39_24_RSTN_WR_OK        1
+#define P39_24_RSTN_KEEP         0x7Fu
+#define P39_24_RSTN_FIXED        0x00u
+#define LVDS_BIST_CLK_RSTN_REG   P39_24_REG
+#define LVDS_BIST_CLK_RSTN_MASK  0x80u
+#define LVDS_BIST_CLK_RSTN_SHIFT 7
+#define LVDS_BIST_CLK_RSTN_WIDTH 1
+#define LVDS_BIST_CLK_RSTN_WR_OK 1
+#define LVDS_BIST_CLK_RSTN_KEEP  0x7Fu
+#define LVDS_BIST_CLK_RSTN_FIXED 0x00u
+/* P39.24.clk_en (RW bit 6): clock of the self test */
+#define P39_24_CLK_EN_REG          P39_24_REG
+#define P39_24_CLK_EN_MASK         0x40u
+#define P39_24_CLK_EN_SHIFT        6
+#define P39_24_CLK_EN_WIDTH        1
+#define P39_24_CLK_EN_WR_OK        1
+#define P39_24_CLK_EN_KEEP         0xBFu
+#define P39_24_CLK_EN_FIXED        0x00u
+#define LVDS_BIST_CLK_CLK_EN_REG   P39_24_REG
+#define LVDS_BIST_CLK_CLK_EN_MASK  0x40u
+#define LVDS_BIST_CLK_CLK_EN_SHIFT 6
+#define LVDS_BIST_CLK_CLK_EN_WIDTH 1
+#define LVDS_BIST_CLK_CLK_EN_WR_OK 1
+#define LVDS_BIST_CLK_CLK_EN_KEEP  0xBFu
+#define LVDS_BIST_CLK_CLK_EN_FIXED 0x00u
+
+/* ---- P39_30 (P39.30) LVDS_CRC_CTRL: page 39 0x3930 */
+#define P39_30_REG                0x3930u
+#define P39_30_NOKEEP_MASK        0x00u
+#define P39_30_NOWR_MASK          0x00u
+#define P39_30_W1C_MASK           0x00u
+#define P39_30_FIXED              0x00u
+#define LVDS_CRC_CTRL_REG         0x3930u
+#define LVDS_CRC_CTRL_NOKEEP_MASK 0x00u
+#define LVDS_CRC_CTRL_NOWR_MASK   0x00u
+#define LVDS_CRC_CTRL_W1C_MASK    0x00u
+#define LVDS_CRC_CTRL_FIXED       0x00u
+/*
+ * P39.30.start (RW4 bit 3): CRC of the bits of each pair over one frame; taken over at the start of
+ * V sync
+ */
+#define P39_30_START_REG          P39_30_REG
+#define P39_30_START_MASK         0x08u
+#define P39_30_START_SHIFT        3
+#define P39_30_START_WIDTH        1
+#define P39_30_START_WR_OK        1
+#define P39_30_START_KEEP         0xF7u
+#define P39_30_START_FIXED        0x00u
+#define LVDS_CRC_CTRL_START_REG   P39_30_REG
+#define LVDS_CRC_CTRL_START_MASK  0x08u
+#define LVDS_CRC_CTRL_START_SHIFT 3
+#define LVDS_CRC_CTRL_START_WIDTH 1
+#define LVDS_CRC_CTRL_START_WR_OK 1
+#define LVDS_CRC_CTRL_START_KEEP  0xF7u
+#define LVDS_CRC_CTRL_START_FIXED 0x00u
+
+/* ---- P39_31 (P39.31) LVDS_CRC_A_P0_H: page 39 0x3931 */
+#define P39_31_REG                  0x3931u
+#define P39_31_NOKEEP_MASK          0xFFu
+#define P39_31_NOWR_MASK            0xFFu
+#define P39_31_W1C_MASK             0x00u
+#define P39_31_FIXED                0x00u
+#define LVDS_CRC_A_P0_H_REG         0x3931u
+#define LVDS_CRC_A_P0_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P0_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P0_H_W1C_MASK    0x00u
+#define LVDS_CRC_A_P0_H_FIXED       0x00u
+/* P39.31.crc (RO bits 7:0): CRC of pair A0, bits 15:8 */
+#define P39_31_CRC_REG            P39_31_REG
+#define P39_31_CRC_MASK           0xFFu
+#define P39_31_CRC_SHIFT          0
+#define P39_31_CRC_WIDTH          8
+#define LVDS_CRC_A_P0_H_CRC_REG   P39_31_REG
+#define LVDS_CRC_A_P0_H_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P0_H_CRC_SHIFT 0
+#define LVDS_CRC_A_P0_H_CRC_WIDTH 8
+
+/* ---- P39_32 (P39.32) LVDS_CRC_A_P0_L: page 39 0x3932 */
+#define P39_32_REG                  0x3932u
+#define P39_32_NOKEEP_MASK          0xFFu
+#define P39_32_NOWR_MASK            0xFFu
+#define P39_32_W1C_MASK             0x00u
+#define P39_32_FIXED                0x00u
+#define LVDS_CRC_A_P0_L_REG         0x3932u
+#define LVDS_CRC_A_P0_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P0_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P0_L_W1C_MASK    0x00u
+#define LVDS_CRC_A_P0_L_FIXED       0x00u
+/* P39.32.crc (RO bits 7:0): CRC of pair A0, bits 7:0 */
+#define P39_32_CRC_REG            P39_32_REG
+#define P39_32_CRC_MASK           0xFFu
+#define P39_32_CRC_SHIFT          0
+#define P39_32_CRC_WIDTH          8
+#define LVDS_CRC_A_P0_L_CRC_REG   P39_32_REG
+#define LVDS_CRC_A_P0_L_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P0_L_CRC_SHIFT 0
+#define LVDS_CRC_A_P0_L_CRC_WIDTH 8
+
+/* ---- P39_33 (P39.33) LVDS_CRC_A_P1_H: page 39 0x3933 */
+#define P39_33_REG                  0x3933u
+#define P39_33_NOKEEP_MASK          0xFFu
+#define P39_33_NOWR_MASK            0xFFu
+#define P39_33_W1C_MASK             0x00u
+#define P39_33_FIXED                0x00u
+#define LVDS_CRC_A_P1_H_REG         0x3933u
+#define LVDS_CRC_A_P1_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P1_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P1_H_W1C_MASK    0x00u
+#define LVDS_CRC_A_P1_H_FIXED       0x00u
+/* P39.33.crc (RO bits 7:0): CRC of pair A1, bits 15:8 */
+#define P39_33_CRC_REG            P39_33_REG
+#define P39_33_CRC_MASK           0xFFu
+#define P39_33_CRC_SHIFT          0
+#define P39_33_CRC_WIDTH          8
+#define LVDS_CRC_A_P1_H_CRC_REG   P39_33_REG
+#define LVDS_CRC_A_P1_H_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P1_H_CRC_SHIFT 0
+#define LVDS_CRC_A_P1_H_CRC_WIDTH 8
+
+/* ---- P39_34 (P39.34) LVDS_CRC_A_P1_L: page 39 0x3934 */
+#define P39_34_REG                  0x3934u
+#define P39_34_NOKEEP_MASK          0xFFu
+#define P39_34_NOWR_MASK            0xFFu
+#define P39_34_W1C_MASK             0x00u
+#define P39_34_FIXED                0x00u
+#define LVDS_CRC_A_P1_L_REG         0x3934u
+#define LVDS_CRC_A_P1_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P1_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P1_L_W1C_MASK    0x00u
+#define LVDS_CRC_A_P1_L_FIXED       0x00u
+/* P39.34.crc (RO bits 7:0): CRC of pair A1, bits 7:0 */
+#define P39_34_CRC_REG            P39_34_REG
+#define P39_34_CRC_MASK           0xFFu
+#define P39_34_CRC_SHIFT          0
+#define P39_34_CRC_WIDTH          8
+#define LVDS_CRC_A_P1_L_CRC_REG   P39_34_REG
+#define LVDS_CRC_A_P1_L_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P1_L_CRC_SHIFT 0
+#define LVDS_CRC_A_P1_L_CRC_WIDTH 8
+
+/* ---- P39_35 (P39.35) LVDS_CRC_A_P2_H: page 39 0x3935 */
+#define P39_35_REG                  0x3935u
+#define P39_35_NOKEEP_MASK          0xFFu
+#define P39_35_NOWR_MASK            0xFFu
+#define P39_35_W1C_MASK             0x00u
+#define P39_35_FIXED                0x00u
+#define LVDS_CRC_A_P2_H_REG         0x3935u
+#define LVDS_CRC_A_P2_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P2_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P2_H_W1C_MASK    0x00u
+#define LVDS_CRC_A_P2_H_FIXED       0x00u
+/* P39.35.crc (RO bits 7:0): CRC of pair A2, bits 15:8 */
+#define P39_35_CRC_REG            P39_35_REG
+#define P39_35_CRC_MASK           0xFFu
+#define P39_35_CRC_SHIFT          0
+#define P39_35_CRC_WIDTH          8
+#define LVDS_CRC_A_P2_H_CRC_REG   P39_35_REG
+#define LVDS_CRC_A_P2_H_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P2_H_CRC_SHIFT 0
+#define LVDS_CRC_A_P2_H_CRC_WIDTH 8
+
+/* ---- P39_36 (P39.36) LVDS_CRC_A_P2_L: page 39 0x3936 */
+#define P39_36_REG                  0x3936u
+#define P39_36_NOKEEP_MASK          0xFFu
+#define P39_36_NOWR_MASK            0xFFu
+#define P39_36_W1C_MASK             0x00u
+#define P39_36_FIXED                0x00u
+#define LVDS_CRC_A_P2_L_REG         0x3936u
+#define LVDS_CRC_A_P2_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P2_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P2_L_W1C_MASK    0x00u
+#define LVDS_CRC_A_P2_L_FIXED       0x00u
+/* P39.36.crc (RO bits 7:0): CRC of pair A2, bits 7:0 */
+#define P39_36_CRC_REG            P39_36_REG
+#define P39_36_CRC_MASK           0xFFu
+#define P39_36_CRC_SHIFT          0
+#define P39_36_CRC_WIDTH          8
+#define LVDS_CRC_A_P2_L_CRC_REG   P39_36_REG
+#define LVDS_CRC_A_P2_L_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P2_L_CRC_SHIFT 0
+#define LVDS_CRC_A_P2_L_CRC_WIDTH 8
+
+/* ---- P39_37 (P39.37) LVDS_CRC_A_PCK_H: page 39 0x3937 */
+#define P39_37_REG                   0x3937u
+#define P39_37_NOKEEP_MASK           0xFFu
+#define P39_37_NOWR_MASK             0xFFu
+#define P39_37_W1C_MASK              0x00u
+#define P39_37_FIXED                 0x00u
+#define LVDS_CRC_A_PCK_H_REG         0x3937u
+#define LVDS_CRC_A_PCK_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_PCK_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_PCK_H_W1C_MASK    0x00u
+#define LVDS_CRC_A_PCK_H_FIXED       0x00u
+/* P39.37.crc (RO bits 7:0): CRC of pair ACK, bits 15:8 */
+#define P39_37_CRC_REG             P39_37_REG
+#define P39_37_CRC_MASK            0xFFu
+#define P39_37_CRC_SHIFT           0
+#define P39_37_CRC_WIDTH           8
+#define LVDS_CRC_A_PCK_H_CRC_REG   P39_37_REG
+#define LVDS_CRC_A_PCK_H_CRC_MASK  0xFFu
+#define LVDS_CRC_A_PCK_H_CRC_SHIFT 0
+#define LVDS_CRC_A_PCK_H_CRC_WIDTH 8
+
+/* ---- P39_38 (P39.38) LVDS_CRC_A_PCK_L: page 39 0x3938 */
+#define P39_38_REG                   0x3938u
+#define P39_38_NOKEEP_MASK           0xFFu
+#define P39_38_NOWR_MASK             0xFFu
+#define P39_38_W1C_MASK              0x00u
+#define P39_38_FIXED                 0x00u
+#define LVDS_CRC_A_PCK_L_REG         0x3938u
+#define LVDS_CRC_A_PCK_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_PCK_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_PCK_L_W1C_MASK    0x00u
+#define LVDS_CRC_A_PCK_L_FIXED       0x00u
+/* P39.38.crc (RO bits 7:0): CRC of pair ACK, bits 7:0 */
+#define P39_38_CRC_REG             P39_38_REG
+#define P39_38_CRC_MASK            0xFFu
+#define P39_38_CRC_SHIFT           0
+#define P39_38_CRC_WIDTH           8
+#define LVDS_CRC_A_PCK_L_CRC_REG   P39_38_REG
+#define LVDS_CRC_A_PCK_L_CRC_MASK  0xFFu
+#define LVDS_CRC_A_PCK_L_CRC_SHIFT 0
+#define LVDS_CRC_A_PCK_L_CRC_WIDTH 8
+
+/* ---- P39_39 (P39.39) LVDS_CRC_A_P3_H: page 39 0x3939 */
+#define P39_39_REG                  0x3939u
+#define P39_39_NOKEEP_MASK          0xFFu
+#define P39_39_NOWR_MASK            0xFFu
+#define P39_39_W1C_MASK             0x00u
+#define P39_39_FIXED                0x00u
+#define LVDS_CRC_A_P3_H_REG         0x3939u
+#define LVDS_CRC_A_P3_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P3_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P3_H_W1C_MASK    0x00u
+#define LVDS_CRC_A_P3_H_FIXED       0x00u
+/* P39.39.crc (RO bits 7:0): CRC of pair A3, bits 15:8 */
+#define P39_39_CRC_REG            P39_39_REG
+#define P39_39_CRC_MASK           0xFFu
+#define P39_39_CRC_SHIFT          0
+#define P39_39_CRC_WIDTH          8
+#define LVDS_CRC_A_P3_H_CRC_REG   P39_39_REG
+#define LVDS_CRC_A_P3_H_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P3_H_CRC_SHIFT 0
+#define LVDS_CRC_A_P3_H_CRC_WIDTH 8
+
+/* ---- P39_3A (P39.3A) LVDS_CRC_A_P3_L: page 39 0x393A */
+#define P39_3A_REG                  0x393Au
+#define P39_3A_NOKEEP_MASK          0xFFu
+#define P39_3A_NOWR_MASK            0xFFu
+#define P39_3A_W1C_MASK             0x00u
+#define P39_3A_FIXED                0x00u
+#define LVDS_CRC_A_P3_L_REG         0x393Au
+#define LVDS_CRC_A_P3_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P3_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P3_L_W1C_MASK    0x00u
+#define LVDS_CRC_A_P3_L_FIXED       0x00u
+/* P39.3A.crc (RO bits 7:0): CRC of pair A3, bits 7:0 */
+#define P39_3A_CRC_REG            P39_3A_REG
+#define P39_3A_CRC_MASK           0xFFu
+#define P39_3A_CRC_SHIFT          0
+#define P39_3A_CRC_WIDTH          8
+#define LVDS_CRC_A_P3_L_CRC_REG   P39_3A_REG
+#define LVDS_CRC_A_P3_L_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P3_L_CRC_SHIFT 0
+#define LVDS_CRC_A_P3_L_CRC_WIDTH 8
+
+/* ---- P39_3B (P39.3B) LVDS_CRC_A_P4_H: page 39 0x393B */
+#define P39_3B_REG                  0x393Bu
+#define P39_3B_NOKEEP_MASK          0xFFu
+#define P39_3B_NOWR_MASK            0xFFu
+#define P39_3B_W1C_MASK             0x00u
+#define P39_3B_FIXED                0x00u
+#define LVDS_CRC_A_P4_H_REG         0x393Bu
+#define LVDS_CRC_A_P4_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P4_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P4_H_W1C_MASK    0x00u
+#define LVDS_CRC_A_P4_H_FIXED       0x00u
+/* P39.3B.crc (RO bits 7:0): CRC of pair A4, bits 15:8 */
+#define P39_3B_CRC_REG            P39_3B_REG
+#define P39_3B_CRC_MASK           0xFFu
+#define P39_3B_CRC_SHIFT          0
+#define P39_3B_CRC_WIDTH          8
+#define LVDS_CRC_A_P4_H_CRC_REG   P39_3B_REG
+#define LVDS_CRC_A_P4_H_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P4_H_CRC_SHIFT 0
+#define LVDS_CRC_A_P4_H_CRC_WIDTH 8
+
+/* ---- P39_3C (P39.3C) LVDS_CRC_A_P4_L: page 39 0x393C */
+#define P39_3C_REG                  0x393Cu
+#define P39_3C_NOKEEP_MASK          0xFFu
+#define P39_3C_NOWR_MASK            0xFFu
+#define P39_3C_W1C_MASK             0x00u
+#define P39_3C_FIXED                0x00u
+#define LVDS_CRC_A_P4_L_REG         0x393Cu
+#define LVDS_CRC_A_P4_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_A_P4_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_A_P4_L_W1C_MASK    0x00u
+#define LVDS_CRC_A_P4_L_FIXED       0x00u
+/* P39.3C.crc (RO bits 7:0): CRC of pair A4, bits 7:0 */
+#define P39_3C_CRC_REG            P39_3C_REG
+#define P39_3C_CRC_MASK           0xFFu
+#define P39_3C_CRC_SHIFT          0
+#define P39_3C_CRC_WIDTH          8
+#define LVDS_CRC_A_P4_L_CRC_REG   P39_3C_REG
+#define LVDS_CRC_A_P4_L_CRC_MASK  0xFFu
+#define LVDS_CRC_A_P4_L_CRC_SHIFT 0
+#define LVDS_CRC_A_P4_L_CRC_WIDTH 8
+
+/* ---- P39_3D (P39.3D) LVDS_CRC_B_P0_H: page 39 0x393D */
+#define P39_3D_REG                  0x393Du
+#define P39_3D_NOKEEP_MASK          0xFFu
+#define P39_3D_NOWR_MASK            0xFFu
+#define P39_3D_W1C_MASK             0x00u
+#define P39_3D_FIXED                0x00u
+#define LVDS_CRC_B_P0_H_REG         0x393Du
+#define LVDS_CRC_B_P0_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_B_P0_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_B_P0_H_W1C_MASK    0x00u
+#define LVDS_CRC_B_P0_H_FIXED       0x00u
+/* P39.3D.crc (RO bits 7:0): CRC of pair B0, bits 15:8 */
+#define P39_3D_CRC_REG            P39_3D_REG
+#define P39_3D_CRC_MASK           0xFFu
+#define P39_3D_CRC_SHIFT          0
+#define P39_3D_CRC_WIDTH          8
+#define LVDS_CRC_B_P0_H_CRC_REG   P39_3D_REG
+#define LVDS_CRC_B_P0_H_CRC_MASK  0xFFu
+#define LVDS_CRC_B_P0_H_CRC_SHIFT 0
+#define LVDS_CRC_B_P0_H_CRC_WIDTH 8
+
+/* ---- P39_3E (P39.3E) LVDS_CRC_B_P0_L: page 39 0x393E */
+#define P39_3E_REG                  0x393Eu
+#define P39_3E_NOKEEP_MASK          0xFFu
+#define P39_3E_NOWR_MASK            0xFFu
+#define P39_3E_W1C_MASK             0x00u
+#define P39_3E_FIXED                0x00u
+#define LVDS_CRC_B_P0_L_REG         0x393Eu
+#define LVDS_CRC_B_P0_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_B_P0_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_B_P0_L_W1C_MASK    0x00u
+#define LVDS_CRC_B_P0_L_FIXED       0x00u
+/* P39.3E.crc (RO bits 7:0): CRC of pair B0, bits 7:0 */
+#define P39_3E_CRC_REG            P39_3E_REG
+#define P39_3E_CRC_MASK           0xFFu
+#define P39_3E_CRC_SHIFT          0
+#define P39_3E_CRC_WIDTH          8
+#define LVDS_CRC_B_P0_L_CRC_REG   P39_3E_REG
+#define LVDS_CRC_B_P0_L_CRC_MASK  0xFFu
+#define LVDS_CRC_B_P0_L_CRC_SHIFT 0
+#define LVDS_CRC_B_P0_L_CRC_WIDTH 8
+
+/* ---- P39_3F (P39.3F) LVDS_CRC_B_P1_H: page 39 0x393F */
+#define P39_3F_REG                  0x393Fu
+#define P39_3F_NOKEEP_MASK          0xFFu
+#define P39_3F_NOWR_MASK            0xFFu
+#define P39_3F_W1C_MASK             0x00u
+#define P39_3F_FIXED                0x00u
+#define LVDS_CRC_B_P1_H_REG         0x393Fu
+#define LVDS_CRC_B_P1_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_B_P1_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_B_P1_H_W1C_MASK    0x00u
+#define LVDS_CRC_B_P1_H_FIXED       0x00u
+/* P39.3F.crc (RO bits 7:0): CRC of pair B1, bits 15:8 */
+#define P39_3F_CRC_REG            P39_3F_REG
+#define P39_3F_CRC_MASK           0xFFu
+#define P39_3F_CRC_SHIFT          0
+#define P39_3F_CRC_WIDTH          8
+#define LVDS_CRC_B_P1_H_CRC_REG   P39_3F_REG
+#define LVDS_CRC_B_P1_H_CRC_MASK  0xFFu
+#define LVDS_CRC_B_P1_H_CRC_SHIFT 0
+#define LVDS_CRC_B_P1_H_CRC_WIDTH 8
+
+/* ---- P39_40 (P39.40) LVDS_CRC_B_P1_L: page 39 0x3940 */
+#define P39_40_REG                  0x3940u
+#define P39_40_NOKEEP_MASK          0xFFu
+#define P39_40_NOWR_MASK            0xFFu
+#define P39_40_W1C_MASK             0x00u
+#define P39_40_FIXED                0x00u
+#define LVDS_CRC_B_P1_L_REG         0x3940u
+#define LVDS_CRC_B_P1_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_B_P1_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_B_P1_L_W1C_MASK    0x00u
+#define LVDS_CRC_B_P1_L_FIXED       0x00u
+/* P39.40.crc (RO bits 7:0): CRC of pair B1, bits 7:0 */
+#define P39_40_CRC_REG            P39_40_REG
+#define P39_40_CRC_MASK           0xFFu
+#define P39_40_CRC_SHIFT          0
+#define P39_40_CRC_WIDTH          8
+#define LVDS_CRC_B_P1_L_CRC_REG   P39_40_REG
+#define LVDS_CRC_B_P1_L_CRC_MASK  0xFFu
+#define LVDS_CRC_B_P1_L_CRC_SHIFT 0
+#define LVDS_CRC_B_P1_L_CRC_WIDTH 8
+
+/* ---- P39_41 (P39.41) LVDS_CRC_B_P2_H: page 39 0x3941 */
+#define P39_41_REG                  0x3941u
+#define P39_41_NOKEEP_MASK          0xFFu
+#define P39_41_NOWR_MASK            0xFFu
+#define P39_41_W1C_MASK             0x00u
+#define P39_41_FIXED                0x00u
+#define LVDS_CRC_B_P2_H_REG         0x3941u
+#define LVDS_CRC_B_P2_H_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_B_P2_H_NOWR_MASK   0xFFu
+#define LVDS_CRC_B_P2_H_W1C_MASK    0x00u
+#define LVDS_CRC_B_P2_H_FIXED       0x00u
+/* P39.41.crc (RO bits 7:0): CRC of pair B2, bits 15:8 */
+#define P39_41_CRC_REG            P39_41_REG
+#define P39_41_CRC_MASK           0xFFu
+#define P39_41_CRC_SHIFT          0
+#define P39_41_CRC_WIDTH          8
+#define LVDS_CRC_B_P2_H_CRC_REG   P39_41_REG
+#define LVDS_CRC_B_P2_H_CRC_MASK  0xFFu
+#define LVDS_CRC_B_P2_H_CRC_SHIFT 0
+#define LVDS_CRC_B_P2_H_CRC_WIDTH 8
+
+/* ---- P39_42 (P39.42) LVDS_CRC_B_P2_L: page 39 0x3942 */
+#define P39_42_REG                  0x3942u
+#define P39_42_NOKEEP_MASK          0xFFu
+#define P39_42_NOWR_MASK            0xFFu
+#define P39_42_W1C_MASK             0x00u
+#define P39_42_FIXED                0x00u
+#define LVDS_CRC_B_P2_L_REG         0x3942u
+#define LVDS_CRC_B_P2_L_NOKEEP_MASK 0xFFu
+#define LVDS_CRC_B_P2_L_NOWR_MASK   0xFFu
+#define LVDS_CRC_B_P2_L_W1C_MASK    0x00u
+#define LVDS_CRC_B_P2_L_FIXED       0x00u
+/* P39.42.crc (RO bits 7:0): CRC of pair B2, bits 7:0 */
+#define P39_42_CRC_REG            P39_42_REG
+#define P39_42_CRC_MASK           0xFFu
+#define P39_42_CRC_SHIFT          0
+#define P39_42_CRC_WIDTH          8
+#define LVDS_CRC_B_P2_L_CRC_REG   P39_42_REG
+#define LVDS_CRC_B_P2_L_CRC_MASK  0xFFu
+#define LVDS_CRC_B_P2_L_CRC_SHIFT 0
+#define LVDS_CRC_B_P2_L_CRC_WIDTH 8
 
 /* ---- P3A_00 (P3A.00) OSD_POS_V: page 3A 0x3A00 */
 #define P3A_00_REG            0x3A00u
@@ -55541,37 +57310,585 @@
 #define EDPTX_PAD_PWR_CMU_PWR_FIXED 0x00u
 #define EDPTX_PAD_PWR_CMU_PWR_OFF   0x00u
 #define EDPTX_PAD_PWR_CMU_PWR_ON    0x08u
+/*
+ * P55.00.lvds_ck (RW bit 4): belief: serial clock to the LVDS drivers (reserved in the layout; on
+ * with the PLL in LVDS mode)
+ */
+#define P55_00_LVDS_CK_REG          P55_00_REG
+#define P55_00_LVDS_CK_MASK         0x10u
+#define P55_00_LVDS_CK_SHIFT        4
+#define P55_00_LVDS_CK_WIDTH        1
+#define P55_00_LVDS_CK_WR_OK        1
+#define P55_00_LVDS_CK_KEEP         0xEFu
+#define P55_00_LVDS_CK_FIXED        0x00u
+#define EDPTX_PAD_PWR_LVDS_CK_REG   P55_00_REG
+#define EDPTX_PAD_PWR_LVDS_CK_MASK  0x10u
+#define EDPTX_PAD_PWR_LVDS_CK_SHIFT 4
+#define EDPTX_PAD_PWR_LVDS_CK_WIDTH 1
+#define EDPTX_PAD_PWR_LVDS_CK_WR_OK 1
+#define EDPTX_PAD_PWR_LVDS_CK_KEEP  0xEFu
+#define EDPTX_PAD_PWR_LVDS_CK_FIXED 0x00u
+/*
+ * P55.00.lvds_idle (RW bit 2): belief: rest state of the LVDS drivers with the PLL off (reserved in
+ * the layout)
+ */
+#define P55_00_LVDS_IDLE_REG          P55_00_REG
+#define P55_00_LVDS_IDLE_MASK         0x04u
+#define P55_00_LVDS_IDLE_SHIFT        2
+#define P55_00_LVDS_IDLE_WIDTH        1
+#define P55_00_LVDS_IDLE_WR_OK        1
+#define P55_00_LVDS_IDLE_KEEP         0xFBu
+#define P55_00_LVDS_IDLE_FIXED        0x00u
+#define EDPTX_PAD_PWR_LVDS_IDLE_REG   P55_00_REG
+#define EDPTX_PAD_PWR_LVDS_IDLE_MASK  0x04u
+#define EDPTX_PAD_PWR_LVDS_IDLE_SHIFT 2
+#define EDPTX_PAD_PWR_LVDS_IDLE_WIDTH 1
+#define EDPTX_PAD_PWR_LVDS_IDLE_WR_OK 1
+#define EDPTX_PAD_PWR_LVDS_IDLE_KEEP  0xFBu
+#define EDPTX_PAD_PWR_LVDS_IDLE_FIXED 0x00u
 
-/* ---- P55_01 (P55.01): page 55 0x5501 */
-#define P55_01_REG         0x5501u
-#define P55_01_NOKEEP_MASK 0x00u
-#define P55_01_NOWR_MASK   0x00u
-#define P55_01_W1C_MASK    0x00u
-#define P55_01_FIXED       0x00u
+/* ---- P55_01 (P55.01) EDPTX_VCM: page 55 0x5501 */
+#define P55_01_REG            0x5501u
+#define P55_01_NOKEEP_MASK    0x00u
+#define P55_01_NOWR_MASK      0x00u
+#define P55_01_W1C_MASK       0x00u
+#define P55_01_FIXED          0x00u
+#define EDPTX_VCM_REG         0x5501u
+#define EDPTX_VCM_NOKEEP_MASK 0x00u
+#define EDPTX_VCM_NOWR_MASK   0x00u
+#define EDPTX_VCM_W1C_MASK    0x00u
+#define EDPTX_VCM_FIXED       0x00u
 /* P55.01.vcm (RW bits 4:0): transmitter common-mode voltage select */
-#define P55_01_VCM_REG   P55_01_REG
-#define P55_01_VCM_MASK  0x1Fu
-#define P55_01_VCM_SHIFT 0
-#define P55_01_VCM_WIDTH 5
-#define P55_01_VCM_WR_OK 1
-#define P55_01_VCM_KEEP  0xE0u
-#define P55_01_VCM_FIXED 0x00u
-#define P55_01_VCM_V_1V0 0x02u
+#define P55_01_VCM_REG       P55_01_REG
+#define P55_01_VCM_MASK      0x1Fu
+#define P55_01_VCM_SHIFT     0
+#define P55_01_VCM_WIDTH     5
+#define P55_01_VCM_WR_OK     1
+#define P55_01_VCM_KEEP      0xE0u
+#define P55_01_VCM_FIXED     0x00u
+#define P55_01_VCM_MV950     0x00u
+#define P55_01_VCM_MV1200    0x0Au
+#define P55_01_VCM_MV1725    0x1Fu
+#define EDPTX_VCM_VCM_REG    P55_01_REG
+#define EDPTX_VCM_VCM_MASK   0x1Fu
+#define EDPTX_VCM_VCM_SHIFT  0
+#define EDPTX_VCM_VCM_WIDTH  5
+#define EDPTX_VCM_VCM_WR_OK  1
+#define EDPTX_VCM_VCM_KEEP   0xE0u
+#define EDPTX_VCM_VCM_FIXED  0x00u
+#define EDPTX_VCM_VCM_MV950  0x00u
+#define EDPTX_VCM_VCM_MV1200 0x0Au
+#define EDPTX_VCM_VCM_MV1725 0x1Fu
+/* P55.01.fb_a (RW bit 6): common-mode feedback of the port A drivers */
+#define P55_01_FB_A_REG      P55_01_REG
+#define P55_01_FB_A_MASK     0x40u
+#define P55_01_FB_A_SHIFT    6
+#define P55_01_FB_A_WIDTH    1
+#define P55_01_FB_A_WR_OK    1
+#define P55_01_FB_A_KEEP     0xBFu
+#define P55_01_FB_A_FIXED    0x00u
+#define EDPTX_VCM_FB_A_REG   P55_01_REG
+#define EDPTX_VCM_FB_A_MASK  0x40u
+#define EDPTX_VCM_FB_A_SHIFT 6
+#define EDPTX_VCM_FB_A_WIDTH 1
+#define EDPTX_VCM_FB_A_WR_OK 1
+#define EDPTX_VCM_FB_A_KEEP  0xBFu
+#define EDPTX_VCM_FB_A_FIXED 0x00u
+/* P55.01.fb_b (RW bit 5): common-mode feedback of the port B drivers */
+#define P55_01_FB_B_REG      P55_01_REG
+#define P55_01_FB_B_MASK     0x20u
+#define P55_01_FB_B_SHIFT    5
+#define P55_01_FB_B_WIDTH    1
+#define P55_01_FB_B_WR_OK    1
+#define P55_01_FB_B_KEEP     0xDFu
+#define P55_01_FB_B_FIXED    0x00u
+#define EDPTX_VCM_FB_B_REG   P55_01_REG
+#define EDPTX_VCM_FB_B_MASK  0x20u
+#define EDPTX_VCM_FB_B_SHIFT 5
+#define EDPTX_VCM_FB_B_WIDTH 1
+#define EDPTX_VCM_FB_B_WR_OK 1
+#define EDPTX_VCM_FB_B_KEEP  0xDFu
+#define EDPTX_VCM_FB_B_FIXED 0x00u
 
-/* ---- P55_03 (P55.03): page 55 0x5503 */
-#define P55_03_REG         0x5503u
-#define P55_03_NOKEEP_MASK 0x00u
-#define P55_03_NOWR_MASK   0x00u
-#define P55_03_W1C_MASK    0x00u
-#define P55_03_FIXED       0x00u
+/* ---- P55_03 (P55.03) EDPTX_CMU_VCO: page 55 0x5503 */
+#define P55_03_REG                0x5503u
+#define P55_03_NOKEEP_MASK        0x00u
+#define P55_03_NOWR_MASK          0x00u
+#define P55_03_W1C_MASK           0x00u
+#define P55_03_FIXED              0x00u
+#define EDPTX_CMU_VCO_REG         0x5503u
+#define EDPTX_CMU_VCO_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_VCO_NOWR_MASK   0x00u
+#define EDPTX_CMU_VCO_W1C_MASK    0x00u
+#define EDPTX_CMU_VCO_FIXED       0x00u
 /* P55.03.kvco (RW bits 2:1): bit 2 large Kvco, bit 1 VCO (1) / CCO (0) */
-#define P55_03_KVCO_REG   P55_03_REG
-#define P55_03_KVCO_MASK  0x06u
-#define P55_03_KVCO_SHIFT 1
-#define P55_03_KVCO_WIDTH 2
-#define P55_03_KVCO_WR_OK 1
-#define P55_03_KVCO_KEEP  0xF9u
-#define P55_03_KVCO_FIXED 0x00u
+#define P55_03_KVCO_REG              P55_03_REG
+#define P55_03_KVCO_MASK             0x06u
+#define P55_03_KVCO_SHIFT            1
+#define P55_03_KVCO_WIDTH            2
+#define P55_03_KVCO_WR_OK            1
+#define P55_03_KVCO_KEEP             0xF9u
+#define P55_03_KVCO_FIXED            0x00u
+#define P55_03_KVCO_LARGE_CCO        0x04u
+#define EDPTX_CMU_VCO_KVCO_REG       P55_03_REG
+#define EDPTX_CMU_VCO_KVCO_MASK      0x06u
+#define EDPTX_CMU_VCO_KVCO_SHIFT     1
+#define EDPTX_CMU_VCO_KVCO_WIDTH     2
+#define EDPTX_CMU_VCO_KVCO_WR_OK     1
+#define EDPTX_CMU_VCO_KVCO_KEEP      0xF9u
+#define EDPTX_CMU_VCO_KVCO_FIXED     0x00u
+#define EDPTX_CMU_VCO_KVCO_LARGE_CCO 0x04u
+/* P55.03.pi_2x (RW bit 7): phase interpolator of the parallel clock: double current */
+#define P55_03_PI_2X_REG          P55_03_REG
+#define P55_03_PI_2X_MASK         0x80u
+#define P55_03_PI_2X_SHIFT        7
+#define P55_03_PI_2X_WIDTH        1
+#define P55_03_PI_2X_WR_OK        1
+#define P55_03_PI_2X_KEEP         0x7Fu
+#define P55_03_PI_2X_FIXED        0x00u
+#define EDPTX_CMU_VCO_PI_2X_REG   P55_03_REG
+#define EDPTX_CMU_VCO_PI_2X_MASK  0x80u
+#define EDPTX_CMU_VCO_PI_2X_SHIFT 7
+#define EDPTX_CMU_VCO_PI_2X_WIDTH 1
+#define EDPTX_CMU_VCO_PI_2X_WR_OK 1
+#define EDPTX_CMU_VCO_PI_2X_KEEP  0x7Fu
+#define EDPTX_CMU_VCO_PI_2X_FIXED 0x00u
+/* P55.03.pi_band (RW bits 6:5): its rate band (as LVDS_PI0_H.band) */
+#define P55_03_PI_BAND_REG          P55_03_REG
+#define P55_03_PI_BAND_MASK         0x60u
+#define P55_03_PI_BAND_SHIFT        5
+#define P55_03_PI_BAND_WIDTH        2
+#define P55_03_PI_BAND_WR_OK        1
+#define P55_03_PI_BAND_KEEP         0x9Fu
+#define P55_03_PI_BAND_FIXED        0x00u
+#define EDPTX_CMU_VCO_PI_BAND_REG   P55_03_REG
+#define EDPTX_CMU_VCO_PI_BAND_MASK  0x60u
+#define EDPTX_CMU_VCO_PI_BAND_SHIFT 5
+#define EDPTX_CMU_VCO_PI_BAND_WIDTH 2
+#define EDPTX_CMU_VCO_PI_BAND_WR_OK 1
+#define EDPTX_CMU_VCO_PI_BAND_KEEP  0x9Fu
+#define EDPTX_CMU_VCO_PI_BAND_FIXED 0x00u
+/* P55.03.pclk_inv (RW bit 4): parallel clock takes the data at its rising edge */
+#define P55_03_PCLK_INV_REG          P55_03_REG
+#define P55_03_PCLK_INV_MASK         0x10u
+#define P55_03_PCLK_INV_SHIFT        4
+#define P55_03_PCLK_INV_WIDTH        1
+#define P55_03_PCLK_INV_WR_OK        1
+#define P55_03_PCLK_INV_KEEP         0xEFu
+#define P55_03_PCLK_INV_FIXED        0x00u
+#define EDPTX_CMU_VCO_PCLK_INV_REG   P55_03_REG
+#define EDPTX_CMU_VCO_PCLK_INV_MASK  0x10u
+#define EDPTX_CMU_VCO_PCLK_INV_SHIFT 4
+#define EDPTX_CMU_VCO_PCLK_INV_WIDTH 1
+#define EDPTX_CMU_VCO_PCLK_INV_WR_OK 1
+#define EDPTX_CMU_VCO_PCLK_INV_KEEP  0xEFu
+#define EDPTX_CMU_VCO_PCLK_INV_FIXED 0x00u
+/* P55.03.ref_inv (RW bit 3): PLL reference inverted */
+#define P55_03_REF_INV_REG          P55_03_REG
+#define P55_03_REF_INV_MASK         0x08u
+#define P55_03_REF_INV_SHIFT        3
+#define P55_03_REF_INV_WIDTH        1
+#define P55_03_REF_INV_WR_OK        1
+#define P55_03_REF_INV_KEEP         0xF7u
+#define P55_03_REF_INV_FIXED        0x00u
+#define EDPTX_CMU_VCO_REF_INV_REG   P55_03_REG
+#define EDPTX_CMU_VCO_REF_INV_MASK  0x08u
+#define EDPTX_CMU_VCO_REF_INV_SHIFT 3
+#define EDPTX_CMU_VCO_REF_INV_WIDTH 1
+#define EDPTX_CMU_VCO_REF_INV_WR_OK 1
+#define EDPTX_CMU_VCO_REF_INV_KEEP  0xF7u
+#define EDPTX_CMU_VCO_REF_INV_FIXED 0x00u
+/* P55.03.pi_on (RW bit 0): 1 = the LVDS clocks go through the phase interpolators */
+#define P55_03_PI_ON_REG          P55_03_REG
+#define P55_03_PI_ON_MASK         0x01u
+#define P55_03_PI_ON_SHIFT        0
+#define P55_03_PI_ON_WIDTH        1
+#define P55_03_PI_ON_WR_OK        1
+#define P55_03_PI_ON_KEEP         0xFEu
+#define P55_03_PI_ON_FIXED        0x00u
+#define EDPTX_CMU_VCO_PI_ON_REG   P55_03_REG
+#define EDPTX_CMU_VCO_PI_ON_MASK  0x01u
+#define EDPTX_CMU_VCO_PI_ON_SHIFT 0
+#define EDPTX_CMU_VCO_PI_ON_WIDTH 1
+#define EDPTX_CMU_VCO_PI_ON_WR_OK 1
+#define EDPTX_CMU_VCO_PI_ON_KEEP  0xFEu
+#define EDPTX_CMU_VCO_PI_ON_FIXED 0x00u
+
+/* ---- P55_04 (P55.04) LVDS_PI0_H: page 55 0x5504 */
+#define P55_04_REG             0x5504u
+#define P55_04_NOKEEP_MASK     0x00u
+#define P55_04_NOWR_MASK       0x00u
+#define P55_04_W1C_MASK        0x00u
+#define P55_04_FIXED           0x00u
+#define LVDS_PI0_H_REG         0x5504u
+#define LVDS_PI0_H_NOKEEP_MASK 0x00u
+#define LVDS_PI0_H_NOWR_MASK   0x00u
+#define LVDS_PI0_H_W1C_MASK    0x00u
+#define LVDS_PI0_H_FIXED       0x00u
+/* P55.04.pi_2x (RW bit 7): phase interpolator 0: double current */
+#define P55_04_PI_2X_REG       P55_04_REG
+#define P55_04_PI_2X_MASK      0x80u
+#define P55_04_PI_2X_SHIFT     7
+#define P55_04_PI_2X_WIDTH     1
+#define P55_04_PI_2X_WR_OK     1
+#define P55_04_PI_2X_KEEP      0x7Fu
+#define P55_04_PI_2X_FIXED     0x00u
+#define LVDS_PI0_H_PI_2X_REG   P55_04_REG
+#define LVDS_PI0_H_PI_2X_MASK  0x80u
+#define LVDS_PI0_H_PI_2X_SHIFT 7
+#define LVDS_PI0_H_PI_2X_WIDTH 1
+#define LVDS_PI0_H_PI_2X_WR_OK 1
+#define LVDS_PI0_H_PI_2X_KEEP  0x7Fu
+#define LVDS_PI0_H_PI_2X_FIXED 0x00u
+/* P55.04.band (RW bits 6:5): phase interpolator 0: rate band, highest bit rate of a pair in MHz */
+#define P55_04_BAND_REG       P55_04_REG
+#define P55_04_BAND_MASK      0x60u
+#define P55_04_BAND_SHIFT     5
+#define P55_04_BAND_WIDTH     2
+#define P55_04_BAND_WR_OK     1
+#define P55_04_BAND_KEEP      0x9Fu
+#define P55_04_BAND_FIXED     0x00u
+#define P55_04_BAND_M250      0x00u
+#define P55_04_BAND_M400      0x20u
+#define P55_04_BAND_M600      0x40u
+#define P55_04_BAND_M1000     0x60u
+#define LVDS_PI0_H_BAND_REG   P55_04_REG
+#define LVDS_PI0_H_BAND_MASK  0x60u
+#define LVDS_PI0_H_BAND_SHIFT 5
+#define LVDS_PI0_H_BAND_WIDTH 2
+#define LVDS_PI0_H_BAND_WR_OK 1
+#define LVDS_PI0_H_BAND_KEEP  0x9Fu
+#define LVDS_PI0_H_BAND_FIXED 0x00u
+#define LVDS_PI0_H_BAND_M250  0x00u
+#define LVDS_PI0_H_BAND_M400  0x20u
+#define LVDS_PI0_H_BAND_M600  0x40u
+#define LVDS_PI0_H_BAND_M1000 0x60u
+/* P55.04.ph (RW bits 3:0): phase interpolator 0: phase select, bits 11:8 */
+#define P55_04_PH_REG       P55_04_REG
+#define P55_04_PH_MASK      0x0Fu
+#define P55_04_PH_SHIFT     0
+#define P55_04_PH_WIDTH     4
+#define P55_04_PH_WR_OK     1
+#define P55_04_PH_KEEP      0xF0u
+#define P55_04_PH_FIXED     0x00u
+#define LVDS_PI0_H_PH_REG   P55_04_REG
+#define LVDS_PI0_H_PH_MASK  0x0Fu
+#define LVDS_PI0_H_PH_SHIFT 0
+#define LVDS_PI0_H_PH_WIDTH 4
+#define LVDS_PI0_H_PH_WR_OK 1
+#define LVDS_PI0_H_PH_KEEP  0xF0u
+#define LVDS_PI0_H_PH_FIXED 0x00u
+
+/* ---- P55_05 (P55.05) LVDS_PI0_L: page 55 0x5505 */
+#define P55_05_REG             0x5505u
+#define P55_05_NOKEEP_MASK     0x00u
+#define P55_05_NOWR_MASK       0x00u
+#define P55_05_W1C_MASK        0x00u
+#define P55_05_FIXED           0x00u
+#define LVDS_PI0_L_REG         0x5505u
+#define LVDS_PI0_L_NOKEEP_MASK 0x00u
+#define LVDS_PI0_L_NOWR_MASK   0x00u
+#define LVDS_PI0_L_W1C_MASK    0x00u
+#define LVDS_PI0_L_FIXED       0x00u
+/* P55.05.ph (RW bits 7:0): phase interpolator 0: phase select, bits 7:0 (0x030 = phase 0) */
+#define P55_05_PH_REG       P55_05_REG
+#define P55_05_PH_MASK      0xFFu
+#define P55_05_PH_SHIFT     0
+#define P55_05_PH_WIDTH     8
+#define P55_05_PH_WR_OK     1
+#define P55_05_PH_KEEP      0x00u
+#define P55_05_PH_FIXED     0x00u
+#define P55_05_PH_PH0       0x30u
+#define LVDS_PI0_L_PH_REG   P55_05_REG
+#define LVDS_PI0_L_PH_MASK  0xFFu
+#define LVDS_PI0_L_PH_SHIFT 0
+#define LVDS_PI0_L_PH_WIDTH 8
+#define LVDS_PI0_L_PH_WR_OK 1
+#define LVDS_PI0_L_PH_KEEP  0x00u
+#define LVDS_PI0_L_PH_FIXED 0x00u
+#define LVDS_PI0_L_PH_PH0   0x30u
+
+/* ---- P55_06 (P55.06) LVDS_PI1_H: page 55 0x5506 */
+#define P55_06_REG             0x5506u
+#define P55_06_NOKEEP_MASK     0x00u
+#define P55_06_NOWR_MASK       0x00u
+#define P55_06_W1C_MASK        0x00u
+#define P55_06_FIXED           0x00u
+#define LVDS_PI1_H_REG         0x5506u
+#define LVDS_PI1_H_NOKEEP_MASK 0x00u
+#define LVDS_PI1_H_NOWR_MASK   0x00u
+#define LVDS_PI1_H_W1C_MASK    0x00u
+#define LVDS_PI1_H_FIXED       0x00u
+/* P55.06.pi_2x (RW bit 7): phase interpolator 1: double current */
+#define P55_06_PI_2X_REG       P55_06_REG
+#define P55_06_PI_2X_MASK      0x80u
+#define P55_06_PI_2X_SHIFT     7
+#define P55_06_PI_2X_WIDTH     1
+#define P55_06_PI_2X_WR_OK     1
+#define P55_06_PI_2X_KEEP      0x7Fu
+#define P55_06_PI_2X_FIXED     0x00u
+#define LVDS_PI1_H_PI_2X_REG   P55_06_REG
+#define LVDS_PI1_H_PI_2X_MASK  0x80u
+#define LVDS_PI1_H_PI_2X_SHIFT 7
+#define LVDS_PI1_H_PI_2X_WIDTH 1
+#define LVDS_PI1_H_PI_2X_WR_OK 1
+#define LVDS_PI1_H_PI_2X_KEEP  0x7Fu
+#define LVDS_PI1_H_PI_2X_FIXED 0x00u
+/* P55.06.band (RW bits 6:5): phase interpolator 1: rate band, highest bit rate of a pair in MHz */
+#define P55_06_BAND_REG       P55_06_REG
+#define P55_06_BAND_MASK      0x60u
+#define P55_06_BAND_SHIFT     5
+#define P55_06_BAND_WIDTH     2
+#define P55_06_BAND_WR_OK     1
+#define P55_06_BAND_KEEP      0x9Fu
+#define P55_06_BAND_FIXED     0x00u
+#define P55_06_BAND_M250      0x00u
+#define P55_06_BAND_M400      0x20u
+#define P55_06_BAND_M600      0x40u
+#define P55_06_BAND_M1000     0x60u
+#define LVDS_PI1_H_BAND_REG   P55_06_REG
+#define LVDS_PI1_H_BAND_MASK  0x60u
+#define LVDS_PI1_H_BAND_SHIFT 5
+#define LVDS_PI1_H_BAND_WIDTH 2
+#define LVDS_PI1_H_BAND_WR_OK 1
+#define LVDS_PI1_H_BAND_KEEP  0x9Fu
+#define LVDS_PI1_H_BAND_FIXED 0x00u
+#define LVDS_PI1_H_BAND_M250  0x00u
+#define LVDS_PI1_H_BAND_M400  0x20u
+#define LVDS_PI1_H_BAND_M600  0x40u
+#define LVDS_PI1_H_BAND_M1000 0x60u
+/* P55.06.ph (RW bits 3:0): phase interpolator 1: phase select, bits 11:8 */
+#define P55_06_PH_REG       P55_06_REG
+#define P55_06_PH_MASK      0x0Fu
+#define P55_06_PH_SHIFT     0
+#define P55_06_PH_WIDTH     4
+#define P55_06_PH_WR_OK     1
+#define P55_06_PH_KEEP      0xF0u
+#define P55_06_PH_FIXED     0x00u
+#define LVDS_PI1_H_PH_REG   P55_06_REG
+#define LVDS_PI1_H_PH_MASK  0x0Fu
+#define LVDS_PI1_H_PH_SHIFT 0
+#define LVDS_PI1_H_PH_WIDTH 4
+#define LVDS_PI1_H_PH_WR_OK 1
+#define LVDS_PI1_H_PH_KEEP  0xF0u
+#define LVDS_PI1_H_PH_FIXED 0x00u
+
+/* ---- P55_07 (P55.07) LVDS_PI1_L: page 55 0x5507 */
+#define P55_07_REG             0x5507u
+#define P55_07_NOKEEP_MASK     0x00u
+#define P55_07_NOWR_MASK       0x00u
+#define P55_07_W1C_MASK        0x00u
+#define P55_07_FIXED           0x00u
+#define LVDS_PI1_L_REG         0x5507u
+#define LVDS_PI1_L_NOKEEP_MASK 0x00u
+#define LVDS_PI1_L_NOWR_MASK   0x00u
+#define LVDS_PI1_L_W1C_MASK    0x00u
+#define LVDS_PI1_L_FIXED       0x00u
+/* P55.07.ph (RW bits 7:0): phase interpolator 1: phase select, bits 7:0 (0x030 = phase 0) */
+#define P55_07_PH_REG       P55_07_REG
+#define P55_07_PH_MASK      0xFFu
+#define P55_07_PH_SHIFT     0
+#define P55_07_PH_WIDTH     8
+#define P55_07_PH_WR_OK     1
+#define P55_07_PH_KEEP      0x00u
+#define P55_07_PH_FIXED     0x00u
+#define P55_07_PH_PH0       0x30u
+#define LVDS_PI1_L_PH_REG   P55_07_REG
+#define LVDS_PI1_L_PH_MASK  0xFFu
+#define LVDS_PI1_L_PH_SHIFT 0
+#define LVDS_PI1_L_PH_WIDTH 8
+#define LVDS_PI1_L_PH_WR_OK 1
+#define LVDS_PI1_L_PH_KEEP  0x00u
+#define LVDS_PI1_L_PH_FIXED 0x00u
+#define LVDS_PI1_L_PH_PH0   0x30u
+
+/* ---- P55_08 (P55.08) LVDS_PI2_H: page 55 0x5508 */
+#define P55_08_REG             0x5508u
+#define P55_08_NOKEEP_MASK     0x00u
+#define P55_08_NOWR_MASK       0x00u
+#define P55_08_W1C_MASK        0x00u
+#define P55_08_FIXED           0x00u
+#define LVDS_PI2_H_REG         0x5508u
+#define LVDS_PI2_H_NOKEEP_MASK 0x00u
+#define LVDS_PI2_H_NOWR_MASK   0x00u
+#define LVDS_PI2_H_W1C_MASK    0x00u
+#define LVDS_PI2_H_FIXED       0x00u
+/* P55.08.pi_2x (RW bit 7): phase interpolator 2: double current */
+#define P55_08_PI_2X_REG       P55_08_REG
+#define P55_08_PI_2X_MASK      0x80u
+#define P55_08_PI_2X_SHIFT     7
+#define P55_08_PI_2X_WIDTH     1
+#define P55_08_PI_2X_WR_OK     1
+#define P55_08_PI_2X_KEEP      0x7Fu
+#define P55_08_PI_2X_FIXED     0x00u
+#define LVDS_PI2_H_PI_2X_REG   P55_08_REG
+#define LVDS_PI2_H_PI_2X_MASK  0x80u
+#define LVDS_PI2_H_PI_2X_SHIFT 7
+#define LVDS_PI2_H_PI_2X_WIDTH 1
+#define LVDS_PI2_H_PI_2X_WR_OK 1
+#define LVDS_PI2_H_PI_2X_KEEP  0x7Fu
+#define LVDS_PI2_H_PI_2X_FIXED 0x00u
+/* P55.08.band (RW bits 6:5): phase interpolator 2: rate band, highest bit rate of a pair in MHz */
+#define P55_08_BAND_REG       P55_08_REG
+#define P55_08_BAND_MASK      0x60u
+#define P55_08_BAND_SHIFT     5
+#define P55_08_BAND_WIDTH     2
+#define P55_08_BAND_WR_OK     1
+#define P55_08_BAND_KEEP      0x9Fu
+#define P55_08_BAND_FIXED     0x00u
+#define P55_08_BAND_M250      0x00u
+#define P55_08_BAND_M400      0x20u
+#define P55_08_BAND_M600      0x40u
+#define P55_08_BAND_M1000     0x60u
+#define LVDS_PI2_H_BAND_REG   P55_08_REG
+#define LVDS_PI2_H_BAND_MASK  0x60u
+#define LVDS_PI2_H_BAND_SHIFT 5
+#define LVDS_PI2_H_BAND_WIDTH 2
+#define LVDS_PI2_H_BAND_WR_OK 1
+#define LVDS_PI2_H_BAND_KEEP  0x9Fu
+#define LVDS_PI2_H_BAND_FIXED 0x00u
+#define LVDS_PI2_H_BAND_M250  0x00u
+#define LVDS_PI2_H_BAND_M400  0x20u
+#define LVDS_PI2_H_BAND_M600  0x40u
+#define LVDS_PI2_H_BAND_M1000 0x60u
+/* P55.08.ph (RW bits 3:0): phase interpolator 2: phase select, bits 11:8 */
+#define P55_08_PH_REG       P55_08_REG
+#define P55_08_PH_MASK      0x0Fu
+#define P55_08_PH_SHIFT     0
+#define P55_08_PH_WIDTH     4
+#define P55_08_PH_WR_OK     1
+#define P55_08_PH_KEEP      0xF0u
+#define P55_08_PH_FIXED     0x00u
+#define LVDS_PI2_H_PH_REG   P55_08_REG
+#define LVDS_PI2_H_PH_MASK  0x0Fu
+#define LVDS_PI2_H_PH_SHIFT 0
+#define LVDS_PI2_H_PH_WIDTH 4
+#define LVDS_PI2_H_PH_WR_OK 1
+#define LVDS_PI2_H_PH_KEEP  0xF0u
+#define LVDS_PI2_H_PH_FIXED 0x00u
+
+/* ---- P55_09 (P55.09) LVDS_PI2_L: page 55 0x5509 */
+#define P55_09_REG             0x5509u
+#define P55_09_NOKEEP_MASK     0x00u
+#define P55_09_NOWR_MASK       0x00u
+#define P55_09_W1C_MASK        0x00u
+#define P55_09_FIXED           0x00u
+#define LVDS_PI2_L_REG         0x5509u
+#define LVDS_PI2_L_NOKEEP_MASK 0x00u
+#define LVDS_PI2_L_NOWR_MASK   0x00u
+#define LVDS_PI2_L_W1C_MASK    0x00u
+#define LVDS_PI2_L_FIXED       0x00u
+/* P55.09.ph (RW bits 7:0): phase interpolator 2: phase select, bits 7:0 (0x030 = phase 0) */
+#define P55_09_PH_REG       P55_09_REG
+#define P55_09_PH_MASK      0xFFu
+#define P55_09_PH_SHIFT     0
+#define P55_09_PH_WIDTH     8
+#define P55_09_PH_WR_OK     1
+#define P55_09_PH_KEEP      0x00u
+#define P55_09_PH_FIXED     0x00u
+#define P55_09_PH_PH0       0x30u
+#define LVDS_PI2_L_PH_REG   P55_09_REG
+#define LVDS_PI2_L_PH_MASK  0xFFu
+#define LVDS_PI2_L_PH_SHIFT 0
+#define LVDS_PI2_L_PH_WIDTH 8
+#define LVDS_PI2_L_PH_WR_OK 1
+#define LVDS_PI2_L_PH_KEEP  0x00u
+#define LVDS_PI2_L_PH_FIXED 0x00u
+#define LVDS_PI2_L_PH_PH0   0x30u
+
+/* ---- P55_0A (P55.0A) LVDS_PI3_H: page 55 0x550A */
+#define P55_0A_REG             0x550Au
+#define P55_0A_NOKEEP_MASK     0x00u
+#define P55_0A_NOWR_MASK       0x00u
+#define P55_0A_W1C_MASK        0x00u
+#define P55_0A_FIXED           0x00u
+#define LVDS_PI3_H_REG         0x550Au
+#define LVDS_PI3_H_NOKEEP_MASK 0x00u
+#define LVDS_PI3_H_NOWR_MASK   0x00u
+#define LVDS_PI3_H_W1C_MASK    0x00u
+#define LVDS_PI3_H_FIXED       0x00u
+/* P55.0A.pi_2x (RW bit 7): phase interpolator 3: double current */
+#define P55_0A_PI_2X_REG       P55_0A_REG
+#define P55_0A_PI_2X_MASK      0x80u
+#define P55_0A_PI_2X_SHIFT     7
+#define P55_0A_PI_2X_WIDTH     1
+#define P55_0A_PI_2X_WR_OK     1
+#define P55_0A_PI_2X_KEEP      0x7Fu
+#define P55_0A_PI_2X_FIXED     0x00u
+#define LVDS_PI3_H_PI_2X_REG   P55_0A_REG
+#define LVDS_PI3_H_PI_2X_MASK  0x80u
+#define LVDS_PI3_H_PI_2X_SHIFT 7
+#define LVDS_PI3_H_PI_2X_WIDTH 1
+#define LVDS_PI3_H_PI_2X_WR_OK 1
+#define LVDS_PI3_H_PI_2X_KEEP  0x7Fu
+#define LVDS_PI3_H_PI_2X_FIXED 0x00u
+/* P55.0A.band (RW bits 6:5): phase interpolator 3: rate band, highest bit rate of a pair in MHz */
+#define P55_0A_BAND_REG       P55_0A_REG
+#define P55_0A_BAND_MASK      0x60u
+#define P55_0A_BAND_SHIFT     5
+#define P55_0A_BAND_WIDTH     2
+#define P55_0A_BAND_WR_OK     1
+#define P55_0A_BAND_KEEP      0x9Fu
+#define P55_0A_BAND_FIXED     0x00u
+#define P55_0A_BAND_M250      0x00u
+#define P55_0A_BAND_M400      0x20u
+#define P55_0A_BAND_M600      0x40u
+#define P55_0A_BAND_M1000     0x60u
+#define LVDS_PI3_H_BAND_REG   P55_0A_REG
+#define LVDS_PI3_H_BAND_MASK  0x60u
+#define LVDS_PI3_H_BAND_SHIFT 5
+#define LVDS_PI3_H_BAND_WIDTH 2
+#define LVDS_PI3_H_BAND_WR_OK 1
+#define LVDS_PI3_H_BAND_KEEP  0x9Fu
+#define LVDS_PI3_H_BAND_FIXED 0x00u
+#define LVDS_PI3_H_BAND_M250  0x00u
+#define LVDS_PI3_H_BAND_M400  0x20u
+#define LVDS_PI3_H_BAND_M600  0x40u
+#define LVDS_PI3_H_BAND_M1000 0x60u
+/* P55.0A.ph (RW bits 3:0): phase interpolator 3: phase select, bits 11:8 */
+#define P55_0A_PH_REG       P55_0A_REG
+#define P55_0A_PH_MASK      0x0Fu
+#define P55_0A_PH_SHIFT     0
+#define P55_0A_PH_WIDTH     4
+#define P55_0A_PH_WR_OK     1
+#define P55_0A_PH_KEEP      0xF0u
+#define P55_0A_PH_FIXED     0x00u
+#define LVDS_PI3_H_PH_REG   P55_0A_REG
+#define LVDS_PI3_H_PH_MASK  0x0Fu
+#define LVDS_PI3_H_PH_SHIFT 0
+#define LVDS_PI3_H_PH_WIDTH 4
+#define LVDS_PI3_H_PH_WR_OK 1
+#define LVDS_PI3_H_PH_KEEP  0xF0u
+#define LVDS_PI3_H_PH_FIXED 0x00u
+
+/* ---- P55_0B (P55.0B) LVDS_PI3_L: page 55 0x550B */
+#define P55_0B_REG             0x550Bu
+#define P55_0B_NOKEEP_MASK     0x00u
+#define P55_0B_NOWR_MASK       0x00u
+#define P55_0B_W1C_MASK        0x00u
+#define P55_0B_FIXED           0x00u
+#define LVDS_PI3_L_REG         0x550Bu
+#define LVDS_PI3_L_NOKEEP_MASK 0x00u
+#define LVDS_PI3_L_NOWR_MASK   0x00u
+#define LVDS_PI3_L_W1C_MASK    0x00u
+#define LVDS_PI3_L_FIXED       0x00u
+/* P55.0B.ph (RW bits 7:0): phase interpolator 3: phase select, bits 7:0 (0x030 = phase 0) */
+#define P55_0B_PH_REG       P55_0B_REG
+#define P55_0B_PH_MASK      0xFFu
+#define P55_0B_PH_SHIFT     0
+#define P55_0B_PH_WIDTH     8
+#define P55_0B_PH_WR_OK     1
+#define P55_0B_PH_KEEP      0x00u
+#define P55_0B_PH_FIXED     0x00u
+#define P55_0B_PH_PH0       0x30u
+#define LVDS_PI3_L_PH_REG   P55_0B_REG
+#define LVDS_PI3_L_PH_MASK  0xFFu
+#define LVDS_PI3_L_PH_SHIFT 0
+#define LVDS_PI3_L_PH_WIDTH 8
+#define LVDS_PI3_L_PH_WR_OK 1
+#define LVDS_PI3_L_PH_KEEP  0x00u
+#define LVDS_PI3_L_PH_FIXED 0x00u
+#define LVDS_PI3_L_PH_PH0   0x30u
 
 /* ---- P55_0C (P55.0C) EDPTX_DRIVE: page 55 0x550C */
 #define P55_0C_REG              0x550Cu
@@ -55600,66 +57917,422 @@
 #define EDPTX_DRIVE_DRV_KEEP  0x00u
 #define EDPTX_DRIVE_DRV_FIXED 0x00u
 
-/* ---- P55_0D (P55.0D): page 55 0x550D */
-#define P55_0D_REG         0x550Du
-#define P55_0D_NOKEEP_MASK 0x00u
-#define P55_0D_NOWR_MASK   0x00u
-#define P55_0D_W1C_MASK    0x00u
-#define P55_0D_FIXED       0x00u
+/* ---- P55_0D (P55.0D) EDPTX_CMU_LPF: page 55 0x550D */
+#define P55_0D_REG                0x550Du
+#define P55_0D_NOKEEP_MASK        0x00u
+#define P55_0D_NOWR_MASK          0x00u
+#define P55_0D_W1C_MASK           0x00u
+#define P55_0D_FIXED              0x00u
+#define EDPTX_CMU_LPF_REG         0x550Du
+#define EDPTX_CMU_LPF_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_LPF_NOWR_MASK   0x00u
+#define EDPTX_CMU_LPF_W1C_MASK    0x00u
+#define EDPTX_CMU_LPF_FIXED       0x00u
 /* P55.0D.lpf_r (RW bits 7:5): loop filter resistor */
-#define P55_0D_LPF_R_REG   P55_0D_REG
-#define P55_0D_LPF_R_MASK  0xE0u
-#define P55_0D_LPF_R_SHIFT 5
-#define P55_0D_LPF_R_WIDTH 3
-#define P55_0D_LPF_R_WR_OK 1
-#define P55_0D_LPF_R_KEEP  0x1Fu
-#define P55_0D_LPF_R_FIXED 0x00u
+#define P55_0D_LPF_R_REG          P55_0D_REG
+#define P55_0D_LPF_R_MASK         0xE0u
+#define P55_0D_LPF_R_SHIFT        5
+#define P55_0D_LPF_R_WIDTH        3
+#define P55_0D_LPF_R_WR_OK        1
+#define P55_0D_LPF_R_KEEP         0x1Fu
+#define P55_0D_LPF_R_FIXED        0x00u
+#define EDPTX_CMU_LPF_LPF_R_REG   P55_0D_REG
+#define EDPTX_CMU_LPF_LPF_R_MASK  0xE0u
+#define EDPTX_CMU_LPF_LPF_R_SHIFT 5
+#define EDPTX_CMU_LPF_LPF_R_WIDTH 3
+#define EDPTX_CMU_LPF_LPF_R_WR_OK 1
+#define EDPTX_CMU_LPF_LPF_R_KEEP  0x1Fu
+#define EDPTX_CMU_LPF_LPF_R_FIXED 0x00u
 /* P55.0D.lpf_c (RW bit 4): loop filter capacitor */
-#define P55_0D_LPF_C_REG   P55_0D_REG
-#define P55_0D_LPF_C_MASK  0x10u
-#define P55_0D_LPF_C_SHIFT 4
-#define P55_0D_LPF_C_WIDTH 1
-#define P55_0D_LPF_C_WR_OK 1
-#define P55_0D_LPF_C_KEEP  0xEFu
-#define P55_0D_LPF_C_FIXED 0x00u
+#define P55_0D_LPF_C_REG          P55_0D_REG
+#define P55_0D_LPF_C_MASK         0x10u
+#define P55_0D_LPF_C_SHIFT        4
+#define P55_0D_LPF_C_WIDTH        1
+#define P55_0D_LPF_C_WR_OK        1
+#define P55_0D_LPF_C_KEEP         0xEFu
+#define P55_0D_LPF_C_FIXED        0x00u
+#define EDPTX_CMU_LPF_LPF_C_REG   P55_0D_REG
+#define EDPTX_CMU_LPF_LPF_C_MASK  0x10u
+#define EDPTX_CMU_LPF_LPF_C_SHIFT 4
+#define EDPTX_CMU_LPF_LPF_C_WIDTH 1
+#define EDPTX_CMU_LPF_LPF_C_WR_OK 1
+#define EDPTX_CMU_LPF_LPF_C_KEEP  0xEFu
+#define EDPTX_CMU_LPF_LPF_C_FIXED 0x00u
 /* P55.0D.cp (RW bits 3:0): charge pump current */
-#define P55_0D_CP_REG   P55_0D_REG
-#define P55_0D_CP_MASK  0x0Fu
-#define P55_0D_CP_SHIFT 0
-#define P55_0D_CP_WIDTH 4
-#define P55_0D_CP_WR_OK 1
-#define P55_0D_CP_KEEP  0xF0u
-#define P55_0D_CP_FIXED 0x00u
+#define P55_0D_CP_REG          P55_0D_REG
+#define P55_0D_CP_MASK         0x0Fu
+#define P55_0D_CP_SHIFT        0
+#define P55_0D_CP_WIDTH        4
+#define P55_0D_CP_WR_OK        1
+#define P55_0D_CP_KEEP         0xF0u
+#define P55_0D_CP_FIXED        0x00u
+#define P55_0D_CP_UA19         0x0Eu
+#define EDPTX_CMU_LPF_CP_REG   P55_0D_REG
+#define EDPTX_CMU_LPF_CP_MASK  0x0Fu
+#define EDPTX_CMU_LPF_CP_SHIFT 0
+#define EDPTX_CMU_LPF_CP_WIDTH 4
+#define EDPTX_CMU_LPF_CP_WR_OK 1
+#define EDPTX_CMU_LPF_CP_KEEP  0xF0u
+#define EDPTX_CMU_LPF_CP_FIXED 0x00u
+#define EDPTX_CMU_LPF_CP_UA19  0x0Eu
 
-/* ---- P55_0E (P55.0E): page 55 0x550E */
-#define P55_0E_REG         0x550Eu
-#define P55_0E_NOKEEP_MASK 0x00u
-#define P55_0E_NOWR_MASK   0x00u
-#define P55_0E_W1C_MASK    0x00u
-#define P55_0E_FIXED       0x00u
+/* ---- P55_0E (P55.0E) EDPTX_CMU_LDO: page 55 0x550E */
+#define P55_0E_REG                0x550Eu
+#define P55_0E_NOKEEP_MASK        0x00u
+#define P55_0E_NOWR_MASK          0x00u
+#define P55_0E_W1C_MASK           0x00u
+#define P55_0E_FIXED              0x00u
+#define EDPTX_CMU_LDO_REG         0x550Eu
+#define EDPTX_CMU_LDO_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_LDO_NOWR_MASK   0x00u
+#define EDPTX_CMU_LDO_W1C_MASK    0x00u
+#define EDPTX_CMU_LDO_FIXED       0x00u
 /* P55.0E.ldo (RW bits 7:2): LDO voltages of charge pump/VCO and PFD */
-#define P55_0E_LDO_REG   P55_0E_REG
-#define P55_0E_LDO_MASK  0xFCu
-#define P55_0E_LDO_SHIFT 2
-#define P55_0E_LDO_WIDTH 6
-#define P55_0E_LDO_WR_OK 1
-#define P55_0E_LDO_KEEP  0x03u
-#define P55_0E_LDO_FIXED 0x00u
+#define P55_0E_LDO_REG          P55_0E_REG
+#define P55_0E_LDO_MASK         0xFCu
+#define P55_0E_LDO_SHIFT        2
+#define P55_0E_LDO_WIDTH        6
+#define P55_0E_LDO_WR_OK        1
+#define P55_0E_LDO_KEEP         0x03u
+#define P55_0E_LDO_FIXED        0x00u
+#define EDPTX_CMU_LDO_LDO_REG   P55_0E_REG
+#define EDPTX_CMU_LDO_LDO_MASK  0xFCu
+#define EDPTX_CMU_LDO_LDO_SHIFT 2
+#define EDPTX_CMU_LDO_LDO_WIDTH 6
+#define EDPTX_CMU_LDO_LDO_WR_OK 1
+#define EDPTX_CMU_LDO_LDO_KEEP  0x03u
+#define EDPTX_CMU_LDO_LDO_FIXED 0x00u
 
-/* ---- P55_0F (P55.0F): page 55 0x550F */
-#define P55_0F_REG         0x550Fu
-#define P55_0F_NOKEEP_MASK 0x00u
-#define P55_0F_NOWR_MASK   0x00u
-#define P55_0F_W1C_MASK    0x00u
-#define P55_0F_FIXED       0x00u
+/* ---- P55_0F (P55.0F) EDPTX_CMU_BAND: page 55 0x550F */
+#define P55_0F_REG                 0x550Fu
+#define P55_0F_NOKEEP_MASK         0x00u
+#define P55_0F_NOWR_MASK           0x00u
+#define P55_0F_W1C_MASK            0x00u
+#define P55_0F_FIXED               0x00u
+#define EDPTX_CMU_BAND_REG         0x550Fu
+#define EDPTX_CMU_BAND_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_BAND_NOWR_MASK   0x00u
+#define EDPTX_CMU_BAND_W1C_MASK    0x00u
+#define EDPTX_CMU_BAND_FIXED       0x00u
 /* P55.0F.r2 (RW bit 0): loop filter R2 bypass (2nd order) */
-#define P55_0F_R2_REG   P55_0F_REG
-#define P55_0F_R2_MASK  0x01u
-#define P55_0F_R2_SHIFT 0
-#define P55_0F_R2_WIDTH 1
-#define P55_0F_R2_WR_OK 1
-#define P55_0F_R2_KEEP  0xFEu
-#define P55_0F_R2_FIXED 0x00u
+#define P55_0F_R2_REG           P55_0F_REG
+#define P55_0F_R2_MASK          0x01u
+#define P55_0F_R2_SHIFT         0
+#define P55_0F_R2_WIDTH         1
+#define P55_0F_R2_WR_OK         1
+#define P55_0F_R2_KEEP          0xFEu
+#define P55_0F_R2_FIXED         0x00u
+#define EDPTX_CMU_BAND_R2_REG   P55_0F_REG
+#define EDPTX_CMU_BAND_R2_MASK  0x01u
+#define EDPTX_CMU_BAND_R2_SHIFT 0
+#define EDPTX_CMU_BAND_R2_WIDTH 1
+#define EDPTX_CMU_BAND_R2_WR_OK 1
+#define EDPTX_CMU_BAND_R2_KEEP  0xFEu
+#define EDPTX_CMU_BAND_R2_FIXED 0x00u
+/* P55.0F.test_en (RW bit 7): PLL test output */
+#define P55_0F_TEST_EN_REG           P55_0F_REG
+#define P55_0F_TEST_EN_MASK          0x80u
+#define P55_0F_TEST_EN_SHIFT         7
+#define P55_0F_TEST_EN_WIDTH         1
+#define P55_0F_TEST_EN_WR_OK         1
+#define P55_0F_TEST_EN_KEEP          0x7Fu
+#define P55_0F_TEST_EN_FIXED         0x00u
+#define EDPTX_CMU_BAND_TEST_EN_REG   P55_0F_REG
+#define EDPTX_CMU_BAND_TEST_EN_MASK  0x80u
+#define EDPTX_CMU_BAND_TEST_EN_SHIFT 7
+#define EDPTX_CMU_BAND_TEST_EN_WIDTH 1
+#define EDPTX_CMU_BAND_TEST_EN_WR_OK 1
+#define EDPTX_CMU_BAND_TEST_EN_KEEP  0x7Fu
+#define EDPTX_CMU_BAND_TEST_EN_FIXED 0x00u
+/* P55.0F.test_sel (RW bits 6:5): what the PLL test output shows */
+#define P55_0F_TEST_SEL_REG           P55_0F_REG
+#define P55_0F_TEST_SEL_MASK          0x60u
+#define P55_0F_TEST_SEL_SHIFT         5
+#define P55_0F_TEST_SEL_WIDTH         2
+#define P55_0F_TEST_SEL_WR_OK         1
+#define P55_0F_TEST_SEL_KEEP          0x9Fu
+#define P55_0F_TEST_SEL_FIXED         0x00u
+#define EDPTX_CMU_BAND_TEST_SEL_REG   P55_0F_REG
+#define EDPTX_CMU_BAND_TEST_SEL_MASK  0x60u
+#define EDPTX_CMU_BAND_TEST_SEL_SHIFT 5
+#define EDPTX_CMU_BAND_TEST_SEL_WIDTH 2
+#define EDPTX_CMU_BAND_TEST_SEL_WR_OK 1
+#define EDPTX_CMU_BAND_TEST_SEL_KEEP  0x9Fu
+#define EDPTX_CMU_BAND_TEST_SEL_FIXED 0x00u
+/*
+ * P55.0F.band (RW bits 3:1): divider from the VCO (1.5 to 3 GHz) to the bit rate of a pair in LVDS
+ * mode
+ */
+#define P55_0F_BAND_REG           P55_0F_REG
+#define P55_0F_BAND_MASK          0x0Eu
+#define P55_0F_BAND_SHIFT         1
+#define P55_0F_BAND_WIDTH         3
+#define P55_0F_BAND_WR_OK         1
+#define P55_0F_BAND_KEEP          0xF1u
+#define P55_0F_BAND_FIXED         0x00u
+#define P55_0F_BAND_DIV1          0x00u
+#define P55_0F_BAND_DIV2          0x02u
+#define P55_0F_BAND_DIV4          0x04u
+#define P55_0F_BAND_DIV8          0x06u
+#define P55_0F_BAND_DIV16         0x08u
+#define EDPTX_CMU_BAND_BAND_REG   P55_0F_REG
+#define EDPTX_CMU_BAND_BAND_MASK  0x0Eu
+#define EDPTX_CMU_BAND_BAND_SHIFT 1
+#define EDPTX_CMU_BAND_BAND_WIDTH 3
+#define EDPTX_CMU_BAND_BAND_WR_OK 1
+#define EDPTX_CMU_BAND_BAND_KEEP  0xF1u
+#define EDPTX_CMU_BAND_BAND_FIXED 0x00u
+#define EDPTX_CMU_BAND_BAND_DIV1  0x00u
+#define EDPTX_CMU_BAND_BAND_DIV2  0x02u
+#define EDPTX_CMU_BAND_BAND_DIV4  0x04u
+#define EDPTX_CMU_BAND_BAND_DIV8  0x06u
+#define EDPTX_CMU_BAND_BAND_DIV16 0x08u
+
+/* ---- P55_20 (P55.20) LVDS_DRV_A: page 55 0x5520 */
+#define P55_20_REG             0x5520u
+#define P55_20_NOKEEP_MASK     0x00u
+#define P55_20_NOWR_MASK       0x00u
+#define P55_20_W1C_MASK        0x00u
+#define P55_20_FIXED           0x00u
+#define LVDS_DRV_A_REG         0x5520u
+#define LVDS_DRV_A_NOKEEP_MASK 0x00u
+#define LVDS_DRV_A_NOWR_MASK   0x00u
+#define LVDS_DRV_A_W1C_MASK    0x00u
+#define LVDS_DRV_A_FIXED       0x00u
+/* P55.20.dly (RW bits 7:6): delay of the parallel clock, port A */
+#define P55_20_DLY_REG       P55_20_REG
+#define P55_20_DLY_MASK      0xC0u
+#define P55_20_DLY_SHIFT     6
+#define P55_20_DLY_WIDTH     2
+#define P55_20_DLY_WR_OK     1
+#define P55_20_DLY_KEEP      0x3Fu
+#define P55_20_DLY_FIXED     0x00u
+#define LVDS_DRV_A_DLY_REG   P55_20_REG
+#define LVDS_DRV_A_DLY_MASK  0xC0u
+#define LVDS_DRV_A_DLY_SHIFT 6
+#define LVDS_DRV_A_DLY_WIDTH 2
+#define LVDS_DRV_A_DLY_WR_OK 1
+#define LVDS_DRV_A_DLY_KEEP  0x3Fu
+#define LVDS_DRV_A_DLY_FIXED 0x00u
+/* P55.20.x2 (RW bits 5:4,2:0): double drive current, pairs 4, 3, 2, 1, 0 */
+#define P55_20_X2_REG       P55_20_REG
+#define P55_20_X2_MASK      0x37u
+#define P55_20_X2_WR_OK     1
+#define P55_20_X2_KEEP      0xC8u
+#define P55_20_X2_FIXED     0x00u
+#define LVDS_DRV_A_X2_REG   P55_20_REG
+#define LVDS_DRV_A_X2_MASK  0x37u
+#define LVDS_DRV_A_X2_WR_OK 1
+#define LVDS_DRV_A_X2_KEEP  0xC8u
+#define LVDS_DRV_A_X2_FIXED 0x00u
+
+/* ---- P55_21 (P55.21) LVDS_CK_A: page 55 0x5521 */
+#define P55_21_REG            0x5521u
+#define P55_21_NOKEEP_MASK    0x00u
+#define P55_21_NOWR_MASK      0x00u
+#define P55_21_W1C_MASK       0x00u
+#define P55_21_FIXED          0x00u
+#define LVDS_CK_A_REG         0x5521u
+#define LVDS_CK_A_NOKEEP_MASK 0x00u
+#define LVDS_CK_A_NOWR_MASK   0x00u
+#define LVDS_CK_A_W1C_MASK    0x00u
+#define LVDS_CK_A_FIXED       0x00u
+/* P55.21.inv (RW bit 7): serial clock inverted, port A */
+#define P55_21_INV_REG      P55_21_REG
+#define P55_21_INV_MASK     0x80u
+#define P55_21_INV_SHIFT    7
+#define P55_21_INV_WIDTH    1
+#define P55_21_INV_WR_OK    1
+#define P55_21_INV_KEEP     0x7Fu
+#define P55_21_INV_FIXED    0x00u
+#define LVDS_CK_A_INV_REG   P55_21_REG
+#define LVDS_CK_A_INV_MASK  0x80u
+#define LVDS_CK_A_INV_SHIFT 7
+#define LVDS_CK_A_INV_WIDTH 1
+#define LVDS_CK_A_INV_WR_OK 1
+#define LVDS_CK_A_INV_KEEP  0x7Fu
+#define LVDS_CK_A_INV_FIXED 0x00u
+/* P55.21.half (RW bits 5:4,2:0): half a bit later, one bit per pair, port A */
+#define P55_21_HALF_REG      P55_21_REG
+#define P55_21_HALF_MASK     0x37u
+#define P55_21_HALF_WR_OK    1
+#define P55_21_HALF_KEEP     0xC8u
+#define P55_21_HALF_FIXED    0x00u
+#define LVDS_CK_A_HALF_REG   P55_21_REG
+#define LVDS_CK_A_HALF_MASK  0x37u
+#define LVDS_CK_A_HALF_WR_OK 1
+#define LVDS_CK_A_HALF_KEEP  0xC8u
+#define LVDS_CK_A_HALF_FIXED 0x00u
+
+/* ---- P55_22 (P55.22) LVDS_SLEW_A: page 55 0x5522 */
+#define P55_22_REG              0x5522u
+#define P55_22_NOKEEP_MASK      0x00u
+#define P55_22_NOWR_MASK        0x00u
+#define P55_22_W1C_MASK         0x00u
+#define P55_22_FIXED            0x00u
+#define LVDS_SLEW_A_REG         0x5522u
+#define LVDS_SLEW_A_NOKEEP_MASK 0x00u
+#define LVDS_SLEW_A_NOWR_MASK   0x00u
+#define LVDS_SLEW_A_W1C_MASK    0x00u
+#define LVDS_SLEW_A_FIXED       0x00u
+/* P55.22.slew (RW bits 7:6): edges of port A: 0 = fastest, 3 = slowest */
+#define P55_22_SLEW_REG        P55_22_REG
+#define P55_22_SLEW_MASK       0xC0u
+#define P55_22_SLEW_SHIFT      6
+#define P55_22_SLEW_WIDTH      2
+#define P55_22_SLEW_WR_OK      1
+#define P55_22_SLEW_KEEP       0x3Fu
+#define P55_22_SLEW_FIXED      0x00u
+#define LVDS_SLEW_A_SLEW_REG   P55_22_REG
+#define LVDS_SLEW_A_SLEW_MASK  0xC0u
+#define LVDS_SLEW_A_SLEW_SHIFT 6
+#define LVDS_SLEW_A_SLEW_WIDTH 2
+#define LVDS_SLEW_A_SLEW_WR_OK 1
+#define LVDS_SLEW_A_SLEW_KEEP  0x3Fu
+#define LVDS_SLEW_A_SLEW_FIXED 0x00u
+
+/* ---- P55_23 (P55.23) LVDS_SHAPE_A: page 55 0x5523 */
+#define P55_23_REG               0x5523u
+#define P55_23_NOKEEP_MASK       0x00u
+#define P55_23_NOWR_MASK         0x00u
+#define P55_23_W1C_MASK          0x00u
+#define P55_23_FIXED             0x00u
+#define LVDS_SHAPE_A_REG         0x5523u
+#define LVDS_SHAPE_A_NOKEEP_MASK 0x00u
+#define LVDS_SHAPE_A_NOWR_MASK   0x00u
+#define LVDS_SHAPE_A_W1C_MASK    0x00u
+#define LVDS_SHAPE_A_FIXED       0x00u
+/* P55.23.dly (RW bits 7:6): delay of the serial clock, port A */
+#define P55_23_DLY_REG         P55_23_REG
+#define P55_23_DLY_MASK        0xC0u
+#define P55_23_DLY_SHIFT       6
+#define P55_23_DLY_WIDTH       2
+#define P55_23_DLY_WR_OK       1
+#define P55_23_DLY_KEEP        0x3Fu
+#define P55_23_DLY_FIXED       0x00u
+#define LVDS_SHAPE_A_DLY_REG   P55_23_REG
+#define LVDS_SHAPE_A_DLY_MASK  0xC0u
+#define LVDS_SHAPE_A_DLY_SHIFT 6
+#define LVDS_SHAPE_A_DLY_WIDTH 2
+#define LVDS_SHAPE_A_DLY_WR_OK 1
+#define LVDS_SHAPE_A_DLY_KEEP  0x3Fu
+#define LVDS_SHAPE_A_DLY_FIXED 0x00u
+/* P55.23.shape (RW bits 5:0): edge shaping of the driver and pre-emphasis stages, port A */
+#define P55_23_SHAPE_REG         P55_23_REG
+#define P55_23_SHAPE_MASK        0x3Fu
+#define P55_23_SHAPE_SHIFT       0
+#define P55_23_SHAPE_WIDTH       6
+#define P55_23_SHAPE_WR_OK       1
+#define P55_23_SHAPE_KEEP        0xC0u
+#define P55_23_SHAPE_FIXED       0x00u
+#define P55_23_SHAPE_ALL         0x3Fu
+#define LVDS_SHAPE_A_SHAPE_REG   P55_23_REG
+#define LVDS_SHAPE_A_SHAPE_MASK  0x3Fu
+#define LVDS_SHAPE_A_SHAPE_SHIFT 0
+#define LVDS_SHAPE_A_SHAPE_WIDTH 6
+#define LVDS_SHAPE_A_SHAPE_WR_OK 1
+#define LVDS_SHAPE_A_SHAPE_KEEP  0xC0u
+#define LVDS_SHAPE_A_SHAPE_FIXED 0x00u
+#define LVDS_SHAPE_A_SHAPE_ALL   0x3Fu
+
+/* ---- P55_24 (P55.24) LVDS_PHSEL_A_H: page 55 0x5524 */
+#define P55_24_REG                 0x5524u
+#define P55_24_NOKEEP_MASK         0x00u
+#define P55_24_NOWR_MASK           0x00u
+#define P55_24_W1C_MASK            0x00u
+#define P55_24_FIXED               0x00u
+#define LVDS_PHSEL_A_H_REG         0x5524u
+#define LVDS_PHSEL_A_H_NOKEEP_MASK 0x00u
+#define LVDS_PHSEL_A_H_NOWR_MASK   0x00u
+#define LVDS_PHSEL_A_H_W1C_MASK    0x00u
+#define LVDS_PHSEL_A_H_FIXED       0x00u
+/* P55.24.p0 (RW bits 3:2): phase interpolator pair 0 of port A uses */
+#define P55_24_P0_REG           P55_24_REG
+#define P55_24_P0_MASK          0x0Cu
+#define P55_24_P0_SHIFT         2
+#define P55_24_P0_WIDTH         2
+#define P55_24_P0_WR_OK         1
+#define P55_24_P0_KEEP          0xF3u
+#define P55_24_P0_FIXED         0x00u
+#define LVDS_PHSEL_A_H_P0_REG   P55_24_REG
+#define LVDS_PHSEL_A_H_P0_MASK  0x0Cu
+#define LVDS_PHSEL_A_H_P0_SHIFT 2
+#define LVDS_PHSEL_A_H_P0_WIDTH 2
+#define LVDS_PHSEL_A_H_P0_WR_OK 1
+#define LVDS_PHSEL_A_H_P0_KEEP  0xF3u
+#define LVDS_PHSEL_A_H_P0_FIXED 0x00u
+/* P55.24.p1 (RW bits 1:0): the same for pair 1 */
+#define P55_24_P1_REG           P55_24_REG
+#define P55_24_P1_MASK          0x03u
+#define P55_24_P1_SHIFT         0
+#define P55_24_P1_WIDTH         2
+#define P55_24_P1_WR_OK         1
+#define P55_24_P1_KEEP          0xFCu
+#define P55_24_P1_FIXED         0x00u
+#define LVDS_PHSEL_A_H_P1_REG   P55_24_REG
+#define LVDS_PHSEL_A_H_P1_MASK  0x03u
+#define LVDS_PHSEL_A_H_P1_SHIFT 0
+#define LVDS_PHSEL_A_H_P1_WIDTH 2
+#define LVDS_PHSEL_A_H_P1_WR_OK 1
+#define LVDS_PHSEL_A_H_P1_KEEP  0xFCu
+#define LVDS_PHSEL_A_H_P1_FIXED 0x00u
+
+/* ---- P55_25 (P55.25) LVDS_PHSEL_A_L: page 55 0x5525 */
+#define P55_25_REG                 0x5525u
+#define P55_25_NOKEEP_MASK         0x00u
+#define P55_25_NOWR_MASK           0x00u
+#define P55_25_W1C_MASK            0x00u
+#define P55_25_FIXED               0x00u
+#define LVDS_PHSEL_A_L_REG         0x5525u
+#define LVDS_PHSEL_A_L_NOKEEP_MASK 0x00u
+#define LVDS_PHSEL_A_L_NOWR_MASK   0x00u
+#define LVDS_PHSEL_A_L_W1C_MASK    0x00u
+#define LVDS_PHSEL_A_L_FIXED       0x00u
+/* P55.25.p2 (RW bits 7:6): phase interpolator pair 2 of port A uses */
+#define P55_25_P2_REG           P55_25_REG
+#define P55_25_P2_MASK          0xC0u
+#define P55_25_P2_SHIFT         6
+#define P55_25_P2_WIDTH         2
+#define P55_25_P2_WR_OK         1
+#define P55_25_P2_KEEP          0x3Fu
+#define P55_25_P2_FIXED         0x00u
+#define LVDS_PHSEL_A_L_P2_REG   P55_25_REG
+#define LVDS_PHSEL_A_L_P2_MASK  0xC0u
+#define LVDS_PHSEL_A_L_P2_SHIFT 6
+#define LVDS_PHSEL_A_L_P2_WIDTH 2
+#define LVDS_PHSEL_A_L_P2_WR_OK 1
+#define LVDS_PHSEL_A_L_P2_KEEP  0x3Fu
+#define LVDS_PHSEL_A_L_P2_FIXED 0x00u
+/* P55.25.p3 (RW bits 3:2): the same for pair 3 */
+#define P55_25_P3_REG           P55_25_REG
+#define P55_25_P3_MASK          0x0Cu
+#define P55_25_P3_SHIFT         2
+#define P55_25_P3_WIDTH         2
+#define P55_25_P3_WR_OK         1
+#define P55_25_P3_KEEP          0xF3u
+#define P55_25_P3_FIXED         0x00u
+#define LVDS_PHSEL_A_L_P3_REG   P55_25_REG
+#define LVDS_PHSEL_A_L_P3_MASK  0x0Cu
+#define LVDS_PHSEL_A_L_P3_SHIFT 2
+#define LVDS_PHSEL_A_L_P3_WIDTH 2
+#define LVDS_PHSEL_A_L_P3_WR_OK 1
+#define LVDS_PHSEL_A_L_P3_KEEP  0xF3u
+#define LVDS_PHSEL_A_L_P3_FIXED 0x00u
+/* P55.25.p4 (RW bits 1:0): the same for pair 4 */
+#define P55_25_P4_REG           P55_25_REG
+#define P55_25_P4_MASK          0x03u
+#define P55_25_P4_SHIFT         0
+#define P55_25_P4_WIDTH         2
+#define P55_25_P4_WR_OK         1
+#define P55_25_P4_KEEP          0xFCu
+#define P55_25_P4_FIXED         0x00u
+#define LVDS_PHSEL_A_L_P4_REG   P55_25_REG
+#define LVDS_PHSEL_A_L_P4_MASK  0x03u
+#define LVDS_PHSEL_A_L_P4_SHIFT 0
+#define LVDS_PHSEL_A_L_P4_WIDTH 2
+#define LVDS_PHSEL_A_L_P4_WR_OK 1
+#define LVDS_PHSEL_A_L_P4_KEEP  0xFCu
+#define LVDS_PHSEL_A_L_P4_FIXED 0x00u
 
 /* ---- P55_26 (P55.26) EDPTX_PAD_PDA: page 55 0x5526 */
 #define P55_26_REG                0x5526u
@@ -55710,6 +58383,316 @@
 #define EDPTX_PAD_PDA_PD_STRONG_FIXED 0x00u
 #define EDPTX_PAD_PDA_PD_STRONG_OFF   0x00u
 #define EDPTX_PAD_PDA_PD_STRONG_ON    0x40u
+/* P55.26.term (RW bits 5:4,2): termination in the chip, pairs 4, 3, 2 of driver group A */
+#define P55_26_TERM_REG          P55_26_REG
+#define P55_26_TERM_MASK         0x34u
+#define P55_26_TERM_WR_OK        1
+#define P55_26_TERM_KEEP         0xCBu
+#define P55_26_TERM_FIXED        0x00u
+#define EDPTX_PAD_PDA_TERM_REG   P55_26_REG
+#define EDPTX_PAD_PDA_TERM_MASK  0x34u
+#define EDPTX_PAD_PDA_TERM_WR_OK 1
+#define EDPTX_PAD_PDA_TERM_KEEP  0xCBu
+#define EDPTX_PAD_PDA_TERM_FIXED 0x00u
+
+/* ---- P55_30 (P55.30) LVDS_DRV_B: page 55 0x5530 */
+#define P55_30_REG             0x5530u
+#define P55_30_NOKEEP_MASK     0x00u
+#define P55_30_NOWR_MASK       0x00u
+#define P55_30_W1C_MASK        0x00u
+#define P55_30_FIXED           0x00u
+#define LVDS_DRV_B_REG         0x5530u
+#define LVDS_DRV_B_NOKEEP_MASK 0x00u
+#define LVDS_DRV_B_NOWR_MASK   0x00u
+#define LVDS_DRV_B_W1C_MASK    0x00u
+#define LVDS_DRV_B_FIXED       0x00u
+/* P55.30.dly (RW bits 7:6): delay of the parallel clock, port B */
+#define P55_30_DLY_REG       P55_30_REG
+#define P55_30_DLY_MASK      0xC0u
+#define P55_30_DLY_SHIFT     6
+#define P55_30_DLY_WIDTH     2
+#define P55_30_DLY_WR_OK     1
+#define P55_30_DLY_KEEP      0x3Fu
+#define P55_30_DLY_FIXED     0x00u
+#define LVDS_DRV_B_DLY_REG   P55_30_REG
+#define LVDS_DRV_B_DLY_MASK  0xC0u
+#define LVDS_DRV_B_DLY_SHIFT 6
+#define LVDS_DRV_B_DLY_WIDTH 2
+#define LVDS_DRV_B_DLY_WR_OK 1
+#define LVDS_DRV_B_DLY_KEEP  0x3Fu
+#define LVDS_DRV_B_DLY_FIXED 0x00u
+/* P55.30.x2_43 (RW bits 5:4): double drive current, pairs 4 and 3 */
+#define P55_30_X2_43_REG       P55_30_REG
+#define P55_30_X2_43_MASK      0x30u
+#define P55_30_X2_43_SHIFT     4
+#define P55_30_X2_43_WIDTH     2
+#define P55_30_X2_43_WR_OK     1
+#define P55_30_X2_43_KEEP      0xCFu
+#define P55_30_X2_43_FIXED     0x00u
+#define LVDS_DRV_B_X2_43_REG   P55_30_REG
+#define LVDS_DRV_B_X2_43_MASK  0x30u
+#define LVDS_DRV_B_X2_43_SHIFT 4
+#define LVDS_DRV_B_X2_43_WIDTH 2
+#define LVDS_DRV_B_X2_43_WR_OK 1
+#define LVDS_DRV_B_X2_43_KEEP  0xCFu
+#define LVDS_DRV_B_X2_43_FIXED 0x00u
+/* P55.30.x2_ck (RW bit 3): double drive current, clock pair */
+#define P55_30_X2_CK_REG       P55_30_REG
+#define P55_30_X2_CK_MASK      0x08u
+#define P55_30_X2_CK_SHIFT     3
+#define P55_30_X2_CK_WIDTH     1
+#define P55_30_X2_CK_WR_OK     1
+#define P55_30_X2_CK_KEEP      0xF7u
+#define P55_30_X2_CK_FIXED     0x00u
+#define LVDS_DRV_B_X2_CK_REG   P55_30_REG
+#define LVDS_DRV_B_X2_CK_MASK  0x08u
+#define LVDS_DRV_B_X2_CK_SHIFT 3
+#define LVDS_DRV_B_X2_CK_WIDTH 1
+#define LVDS_DRV_B_X2_CK_WR_OK 1
+#define LVDS_DRV_B_X2_CK_KEEP  0xF7u
+#define LVDS_DRV_B_X2_CK_FIXED 0x00u
+/* P55.30.x2_210 (RW bits 2:0): double drive current, pairs 2, 1, 0 */
+#define P55_30_X2_210_REG       P55_30_REG
+#define P55_30_X2_210_MASK      0x07u
+#define P55_30_X2_210_SHIFT     0
+#define P55_30_X2_210_WIDTH     3
+#define P55_30_X2_210_WR_OK     1
+#define P55_30_X2_210_KEEP      0xF8u
+#define P55_30_X2_210_FIXED     0x00u
+#define LVDS_DRV_B_X2_210_REG   P55_30_REG
+#define LVDS_DRV_B_X2_210_MASK  0x07u
+#define LVDS_DRV_B_X2_210_SHIFT 0
+#define LVDS_DRV_B_X2_210_WIDTH 3
+#define LVDS_DRV_B_X2_210_WR_OK 1
+#define LVDS_DRV_B_X2_210_KEEP  0xF8u
+#define LVDS_DRV_B_X2_210_FIXED 0x00u
+
+/* ---- P55_31 (P55.31) LVDS_CK_B: page 55 0x5531 */
+#define P55_31_REG            0x5531u
+#define P55_31_NOKEEP_MASK    0x00u
+#define P55_31_NOWR_MASK      0x00u
+#define P55_31_W1C_MASK       0x00u
+#define P55_31_FIXED          0x00u
+#define LVDS_CK_B_REG         0x5531u
+#define LVDS_CK_B_NOKEEP_MASK 0x00u
+#define LVDS_CK_B_NOWR_MASK   0x00u
+#define LVDS_CK_B_W1C_MASK    0x00u
+#define LVDS_CK_B_FIXED       0x00u
+/* P55.31.inv (RW bit 7): serial clock inverted, port B */
+#define P55_31_INV_REG      P55_31_REG
+#define P55_31_INV_MASK     0x80u
+#define P55_31_INV_SHIFT    7
+#define P55_31_INV_WIDTH    1
+#define P55_31_INV_WR_OK    1
+#define P55_31_INV_KEEP     0x7Fu
+#define P55_31_INV_FIXED    0x00u
+#define LVDS_CK_B_INV_REG   P55_31_REG
+#define LVDS_CK_B_INV_MASK  0x80u
+#define LVDS_CK_B_INV_SHIFT 7
+#define LVDS_CK_B_INV_WIDTH 1
+#define LVDS_CK_B_INV_WR_OK 1
+#define LVDS_CK_B_INV_KEEP  0x7Fu
+#define LVDS_CK_B_INV_FIXED 0x00u
+/* P55.31.half (RW bits 5:0): half a bit later, one bit per pair, port B */
+#define P55_31_HALF_REG      P55_31_REG
+#define P55_31_HALF_MASK     0x3Fu
+#define P55_31_HALF_SHIFT    0
+#define P55_31_HALF_WIDTH    6
+#define P55_31_HALF_WR_OK    1
+#define P55_31_HALF_KEEP     0xC0u
+#define P55_31_HALF_FIXED    0x00u
+#define LVDS_CK_B_HALF_REG   P55_31_REG
+#define LVDS_CK_B_HALF_MASK  0x3Fu
+#define LVDS_CK_B_HALF_SHIFT 0
+#define LVDS_CK_B_HALF_WIDTH 6
+#define LVDS_CK_B_HALF_WR_OK 1
+#define LVDS_CK_B_HALF_KEEP  0xC0u
+#define LVDS_CK_B_HALF_FIXED 0x00u
+
+/* ---- P55_32 (P55.32) LVDS_SLEW_B: page 55 0x5532 */
+#define P55_32_REG              0x5532u
+#define P55_32_NOKEEP_MASK      0x00u
+#define P55_32_NOWR_MASK        0x00u
+#define P55_32_W1C_MASK         0x00u
+#define P55_32_FIXED            0x00u
+#define LVDS_SLEW_B_REG         0x5532u
+#define LVDS_SLEW_B_NOKEEP_MASK 0x00u
+#define LVDS_SLEW_B_NOWR_MASK   0x00u
+#define LVDS_SLEW_B_W1C_MASK    0x00u
+#define LVDS_SLEW_B_FIXED       0x00u
+/* P55.32.slew (RW bits 7:6): edges of port B: 0 = fastest, 3 = slowest */
+#define P55_32_SLEW_REG        P55_32_REG
+#define P55_32_SLEW_MASK       0xC0u
+#define P55_32_SLEW_SHIFT      6
+#define P55_32_SLEW_WIDTH      2
+#define P55_32_SLEW_WR_OK      1
+#define P55_32_SLEW_KEEP       0x3Fu
+#define P55_32_SLEW_FIXED      0x00u
+#define LVDS_SLEW_B_SLEW_REG   P55_32_REG
+#define LVDS_SLEW_B_SLEW_MASK  0xC0u
+#define LVDS_SLEW_B_SLEW_SHIFT 6
+#define LVDS_SLEW_B_SLEW_WIDTH 2
+#define LVDS_SLEW_B_SLEW_WR_OK 1
+#define LVDS_SLEW_B_SLEW_KEEP  0x3Fu
+#define LVDS_SLEW_B_SLEW_FIXED 0x00u
+
+/* ---- P55_33 (P55.33) LVDS_SHAPE_B: page 55 0x5533 */
+#define P55_33_REG               0x5533u
+#define P55_33_NOKEEP_MASK       0x00u
+#define P55_33_NOWR_MASK         0x00u
+#define P55_33_W1C_MASK          0x00u
+#define P55_33_FIXED             0x00u
+#define LVDS_SHAPE_B_REG         0x5533u
+#define LVDS_SHAPE_B_NOKEEP_MASK 0x00u
+#define LVDS_SHAPE_B_NOWR_MASK   0x00u
+#define LVDS_SHAPE_B_W1C_MASK    0x00u
+#define LVDS_SHAPE_B_FIXED       0x00u
+/* P55.33.dly (RW bits 7:6): delay of the serial clock, port B */
+#define P55_33_DLY_REG         P55_33_REG
+#define P55_33_DLY_MASK        0xC0u
+#define P55_33_DLY_SHIFT       6
+#define P55_33_DLY_WIDTH       2
+#define P55_33_DLY_WR_OK       1
+#define P55_33_DLY_KEEP        0x3Fu
+#define P55_33_DLY_FIXED       0x00u
+#define LVDS_SHAPE_B_DLY_REG   P55_33_REG
+#define LVDS_SHAPE_B_DLY_MASK  0xC0u
+#define LVDS_SHAPE_B_DLY_SHIFT 6
+#define LVDS_SHAPE_B_DLY_WIDTH 2
+#define LVDS_SHAPE_B_DLY_WR_OK 1
+#define LVDS_SHAPE_B_DLY_KEEP  0x3Fu
+#define LVDS_SHAPE_B_DLY_FIXED 0x00u
+/* P55.33.shape (RW bits 5:0): edge shaping of the driver and pre-emphasis stages, port B */
+#define P55_33_SHAPE_REG         P55_33_REG
+#define P55_33_SHAPE_MASK        0x3Fu
+#define P55_33_SHAPE_SHIFT       0
+#define P55_33_SHAPE_WIDTH       6
+#define P55_33_SHAPE_WR_OK       1
+#define P55_33_SHAPE_KEEP        0xC0u
+#define P55_33_SHAPE_FIXED       0x00u
+#define P55_33_SHAPE_ALL         0x3Fu
+#define LVDS_SHAPE_B_SHAPE_REG   P55_33_REG
+#define LVDS_SHAPE_B_SHAPE_MASK  0x3Fu
+#define LVDS_SHAPE_B_SHAPE_SHIFT 0
+#define LVDS_SHAPE_B_SHAPE_WIDTH 6
+#define LVDS_SHAPE_B_SHAPE_WR_OK 1
+#define LVDS_SHAPE_B_SHAPE_KEEP  0xC0u
+#define LVDS_SHAPE_B_SHAPE_FIXED 0x00u
+#define LVDS_SHAPE_B_SHAPE_ALL   0x3Fu
+
+/* ---- P55_34 (P55.34) LVDS_PHSEL_B_H: page 55 0x5534 */
+#define P55_34_REG                 0x5534u
+#define P55_34_NOKEEP_MASK         0x00u
+#define P55_34_NOWR_MASK           0x00u
+#define P55_34_W1C_MASK            0x00u
+#define P55_34_FIXED               0x00u
+#define LVDS_PHSEL_B_H_REG         0x5534u
+#define LVDS_PHSEL_B_H_NOKEEP_MASK 0x00u
+#define LVDS_PHSEL_B_H_NOWR_MASK   0x00u
+#define LVDS_PHSEL_B_H_W1C_MASK    0x00u
+#define LVDS_PHSEL_B_H_FIXED       0x00u
+/* P55.34.p0 (RW bits 3:2): phase interpolator pair 0 of port B uses */
+#define P55_34_P0_REG           P55_34_REG
+#define P55_34_P0_MASK          0x0Cu
+#define P55_34_P0_SHIFT         2
+#define P55_34_P0_WIDTH         2
+#define P55_34_P0_WR_OK         1
+#define P55_34_P0_KEEP          0xF3u
+#define P55_34_P0_FIXED         0x00u
+#define LVDS_PHSEL_B_H_P0_REG   P55_34_REG
+#define LVDS_PHSEL_B_H_P0_MASK  0x0Cu
+#define LVDS_PHSEL_B_H_P0_SHIFT 2
+#define LVDS_PHSEL_B_H_P0_WIDTH 2
+#define LVDS_PHSEL_B_H_P0_WR_OK 1
+#define LVDS_PHSEL_B_H_P0_KEEP  0xF3u
+#define LVDS_PHSEL_B_H_P0_FIXED 0x00u
+/* P55.34.p1 (RW bits 1:0): the same for pair 1 */
+#define P55_34_P1_REG           P55_34_REG
+#define P55_34_P1_MASK          0x03u
+#define P55_34_P1_SHIFT         0
+#define P55_34_P1_WIDTH         2
+#define P55_34_P1_WR_OK         1
+#define P55_34_P1_KEEP          0xFCu
+#define P55_34_P1_FIXED         0x00u
+#define LVDS_PHSEL_B_H_P1_REG   P55_34_REG
+#define LVDS_PHSEL_B_H_P1_MASK  0x03u
+#define LVDS_PHSEL_B_H_P1_SHIFT 0
+#define LVDS_PHSEL_B_H_P1_WIDTH 2
+#define LVDS_PHSEL_B_H_P1_WR_OK 1
+#define LVDS_PHSEL_B_H_P1_KEEP  0xFCu
+#define LVDS_PHSEL_B_H_P1_FIXED 0x00u
+
+/* ---- P55_35 (P55.35) LVDS_PHSEL_B_L: page 55 0x5535 */
+#define P55_35_REG                 0x5535u
+#define P55_35_NOKEEP_MASK         0x00u
+#define P55_35_NOWR_MASK           0x00u
+#define P55_35_W1C_MASK            0x00u
+#define P55_35_FIXED               0x00u
+#define LVDS_PHSEL_B_L_REG         0x5535u
+#define LVDS_PHSEL_B_L_NOKEEP_MASK 0x00u
+#define LVDS_PHSEL_B_L_NOWR_MASK   0x00u
+#define LVDS_PHSEL_B_L_W1C_MASK    0x00u
+#define LVDS_PHSEL_B_L_FIXED       0x00u
+/* P55.35.p2 (RW bits 7:6): phase interpolator pair 2 of port B uses */
+#define P55_35_P2_REG           P55_35_REG
+#define P55_35_P2_MASK          0xC0u
+#define P55_35_P2_SHIFT         6
+#define P55_35_P2_WIDTH         2
+#define P55_35_P2_WR_OK         1
+#define P55_35_P2_KEEP          0x3Fu
+#define P55_35_P2_FIXED         0x00u
+#define LVDS_PHSEL_B_L_P2_REG   P55_35_REG
+#define LVDS_PHSEL_B_L_P2_MASK  0xC0u
+#define LVDS_PHSEL_B_L_P2_SHIFT 6
+#define LVDS_PHSEL_B_L_P2_WIDTH 2
+#define LVDS_PHSEL_B_L_P2_WR_OK 1
+#define LVDS_PHSEL_B_L_P2_KEEP  0x3Fu
+#define LVDS_PHSEL_B_L_P2_FIXED 0x00u
+/* P55.35.ck (RW bits 5:4): the same for the clock pair */
+#define P55_35_CK_REG           P55_35_REG
+#define P55_35_CK_MASK          0x30u
+#define P55_35_CK_SHIFT         4
+#define P55_35_CK_WIDTH         2
+#define P55_35_CK_WR_OK         1
+#define P55_35_CK_KEEP          0xCFu
+#define P55_35_CK_FIXED         0x00u
+#define LVDS_PHSEL_B_L_CK_REG   P55_35_REG
+#define LVDS_PHSEL_B_L_CK_MASK  0x30u
+#define LVDS_PHSEL_B_L_CK_SHIFT 4
+#define LVDS_PHSEL_B_L_CK_WIDTH 2
+#define LVDS_PHSEL_B_L_CK_WR_OK 1
+#define LVDS_PHSEL_B_L_CK_KEEP  0xCFu
+#define LVDS_PHSEL_B_L_CK_FIXED 0x00u
+/* P55.35.p3 (RW bits 3:2): the same for pair 3 */
+#define P55_35_P3_REG           P55_35_REG
+#define P55_35_P3_MASK          0x0Cu
+#define P55_35_P3_SHIFT         2
+#define P55_35_P3_WIDTH         2
+#define P55_35_P3_WR_OK         1
+#define P55_35_P3_KEEP          0xF3u
+#define P55_35_P3_FIXED         0x00u
+#define LVDS_PHSEL_B_L_P3_REG   P55_35_REG
+#define LVDS_PHSEL_B_L_P3_MASK  0x0Cu
+#define LVDS_PHSEL_B_L_P3_SHIFT 2
+#define LVDS_PHSEL_B_L_P3_WIDTH 2
+#define LVDS_PHSEL_B_L_P3_WR_OK 1
+#define LVDS_PHSEL_B_L_P3_KEEP  0xF3u
+#define LVDS_PHSEL_B_L_P3_FIXED 0x00u
+/* P55.35.p4 (RW bits 1:0): the same for pair 4 */
+#define P55_35_P4_REG           P55_35_REG
+#define P55_35_P4_MASK          0x03u
+#define P55_35_P4_SHIFT         0
+#define P55_35_P4_WIDTH         2
+#define P55_35_P4_WR_OK         1
+#define P55_35_P4_KEEP          0xFCu
+#define P55_35_P4_FIXED         0x00u
+#define LVDS_PHSEL_B_L_P4_REG   P55_35_REG
+#define LVDS_PHSEL_B_L_P4_MASK  0x03u
+#define LVDS_PHSEL_B_L_P4_SHIFT 0
+#define LVDS_PHSEL_B_L_P4_WIDTH 2
+#define LVDS_PHSEL_B_L_P4_WR_OK 1
+#define LVDS_PHSEL_B_L_P4_KEEP  0xFCu
+#define LVDS_PHSEL_B_L_P4_FIXED 0x00u
 
 /* ---- P55_36 (P55.36) EDPTX_PAD_PDB: page 55 0x5536 */
 #define P55_36_REG                0x5536u
@@ -55731,6 +58714,7 @@
 #define P55_36_PD_KEEP         0x3Fu
 #define P55_36_PD_FIXED        0x00u
 #define P55_36_PD_OFF          0x00u
+#define P55_36_PD_WEAK         0x80u
 #define EDPTX_PAD_PDB_PD_REG   P55_36_REG
 #define EDPTX_PAD_PDB_PD_MASK  0xC0u
 #define EDPTX_PAD_PDB_PD_SHIFT 6
@@ -55739,6 +58723,198 @@
 #define EDPTX_PAD_PDB_PD_KEEP  0x3Fu
 #define EDPTX_PAD_PDB_PD_FIXED 0x00u
 #define EDPTX_PAD_PDB_PD_OFF   0x00u
+#define EDPTX_PAD_PDB_PD_WEAK  0x80u
+/*
+ * P55.36.term (RW bits 3:0): termination in the chip, clock pair and pairs 2, 1, 0 of driver group
+ * B
+ */
+#define P55_36_TERM_REG          P55_36_REG
+#define P55_36_TERM_MASK         0x0Fu
+#define P55_36_TERM_SHIFT        0
+#define P55_36_TERM_WIDTH        4
+#define P55_36_TERM_WR_OK        1
+#define P55_36_TERM_KEEP         0xF0u
+#define P55_36_TERM_FIXED        0x00u
+#define EDPTX_PAD_PDB_TERM_REG   P55_36_REG
+#define EDPTX_PAD_PDB_TERM_MASK  0x0Fu
+#define EDPTX_PAD_PDB_TERM_SHIFT 0
+#define EDPTX_PAD_PDB_TERM_WIDTH 4
+#define EDPTX_PAD_PDB_TERM_WR_OK 1
+#define EDPTX_PAD_PDB_TERM_KEEP  0xF0u
+#define EDPTX_PAD_PDB_TERM_FIXED 0x00u
+
+/* ---- P55_37 (P55.37) LVDS_TERM_LO: page 55 0x5537 */
+#define P55_37_REG               0x5537u
+#define P55_37_NOKEEP_MASK       0x00u
+#define P55_37_NOWR_MASK         0x00u
+#define P55_37_W1C_MASK          0x00u
+#define P55_37_FIXED             0x00u
+#define LVDS_TERM_LO_REG         0x5537u
+#define LVDS_TERM_LO_NOKEEP_MASK 0x00u
+#define LVDS_TERM_LO_NOWR_MASK   0x00u
+#define LVDS_TERM_LO_W1C_MASK    0x00u
+#define LVDS_TERM_LO_FIXED       0x00u
+/* P55.37.p0 (RW bits 3:2): value of the termination, pair 0 of driver group B */
+#define P55_37_P0_REG         P55_37_REG
+#define P55_37_P0_MASK        0x0Cu
+#define P55_37_P0_SHIFT       2
+#define P55_37_P0_WIDTH       2
+#define P55_37_P0_WR_OK       1
+#define P55_37_P0_KEEP        0xF3u
+#define P55_37_P0_FIXED       0x00u
+#define P55_37_P0_OHM80       0x00u
+#define P55_37_P0_OHM70       0x04u
+#define P55_37_P0_OHM60       0x08u
+#define P55_37_P0_OHM50       0x0Cu
+#define LVDS_TERM_LO_P0_REG   P55_37_REG
+#define LVDS_TERM_LO_P0_MASK  0x0Cu
+#define LVDS_TERM_LO_P0_SHIFT 2
+#define LVDS_TERM_LO_P0_WIDTH 2
+#define LVDS_TERM_LO_P0_WR_OK 1
+#define LVDS_TERM_LO_P0_KEEP  0xF3u
+#define LVDS_TERM_LO_P0_FIXED 0x00u
+#define LVDS_TERM_LO_P0_OHM80 0x00u
+#define LVDS_TERM_LO_P0_OHM70 0x04u
+#define LVDS_TERM_LO_P0_OHM60 0x08u
+#define LVDS_TERM_LO_P0_OHM50 0x0Cu
+/* P55.37.p1 (RW bits 1:0): the same for pair 1 */
+#define P55_37_P1_REG         P55_37_REG
+#define P55_37_P1_MASK        0x03u
+#define P55_37_P1_SHIFT       0
+#define P55_37_P1_WIDTH       2
+#define P55_37_P1_WR_OK       1
+#define P55_37_P1_KEEP        0xFCu
+#define P55_37_P1_FIXED       0x00u
+#define P55_37_P1_OHM80       0x00u
+#define P55_37_P1_OHM70       0x01u
+#define P55_37_P1_OHM60       0x02u
+#define P55_37_P1_OHM50       0x03u
+#define LVDS_TERM_LO_P1_REG   P55_37_REG
+#define LVDS_TERM_LO_P1_MASK  0x03u
+#define LVDS_TERM_LO_P1_SHIFT 0
+#define LVDS_TERM_LO_P1_WIDTH 2
+#define LVDS_TERM_LO_P1_WR_OK 1
+#define LVDS_TERM_LO_P1_KEEP  0xFCu
+#define LVDS_TERM_LO_P1_FIXED 0x00u
+#define LVDS_TERM_LO_P1_OHM80 0x00u
+#define LVDS_TERM_LO_P1_OHM70 0x01u
+#define LVDS_TERM_LO_P1_OHM60 0x02u
+#define LVDS_TERM_LO_P1_OHM50 0x03u
+
+/* ---- P55_38 (P55.38) LVDS_TERM_HI: page 55 0x5538 */
+#define P55_38_REG               0x5538u
+#define P55_38_NOKEEP_MASK       0x00u
+#define P55_38_NOWR_MASK         0x00u
+#define P55_38_W1C_MASK          0x00u
+#define P55_38_FIXED             0x00u
+#define LVDS_TERM_HI_REG         0x5538u
+#define LVDS_TERM_HI_NOKEEP_MASK 0x00u
+#define LVDS_TERM_HI_NOWR_MASK   0x00u
+#define LVDS_TERM_HI_W1C_MASK    0x00u
+#define LVDS_TERM_HI_FIXED       0x00u
+/* P55.38.p2 (RW bits 7:6): value of the termination, pair 2 of driver group B */
+#define P55_38_P2_REG         P55_38_REG
+#define P55_38_P2_MASK        0xC0u
+#define P55_38_P2_SHIFT       6
+#define P55_38_P2_WIDTH       2
+#define P55_38_P2_WR_OK       1
+#define P55_38_P2_KEEP        0x3Fu
+#define P55_38_P2_FIXED       0x00u
+#define P55_38_P2_OHM80       0x00u
+#define P55_38_P2_OHM70       0x40u
+#define P55_38_P2_OHM60       0x80u
+#define P55_38_P2_OHM50       0xC0u
+#define LVDS_TERM_HI_P2_REG   P55_38_REG
+#define LVDS_TERM_HI_P2_MASK  0xC0u
+#define LVDS_TERM_HI_P2_SHIFT 6
+#define LVDS_TERM_HI_P2_WIDTH 2
+#define LVDS_TERM_HI_P2_WR_OK 1
+#define LVDS_TERM_HI_P2_KEEP  0x3Fu
+#define LVDS_TERM_HI_P2_FIXED 0x00u
+#define LVDS_TERM_HI_P2_OHM80 0x00u
+#define LVDS_TERM_HI_P2_OHM70 0x40u
+#define LVDS_TERM_HI_P2_OHM60 0x80u
+#define LVDS_TERM_HI_P2_OHM50 0xC0u
+/* P55.38.ck (RW bits 5:4): the same for the clock pair */
+#define P55_38_CK_REG         P55_38_REG
+#define P55_38_CK_MASK        0x30u
+#define P55_38_CK_SHIFT       4
+#define P55_38_CK_WIDTH       2
+#define P55_38_CK_WR_OK       1
+#define P55_38_CK_KEEP        0xCFu
+#define P55_38_CK_FIXED       0x00u
+#define P55_38_CK_OHM80       0x00u
+#define P55_38_CK_OHM70       0x10u
+#define P55_38_CK_OHM60       0x20u
+#define P55_38_CK_OHM50       0x30u
+#define LVDS_TERM_HI_CK_REG   P55_38_REG
+#define LVDS_TERM_HI_CK_MASK  0x30u
+#define LVDS_TERM_HI_CK_SHIFT 4
+#define LVDS_TERM_HI_CK_WIDTH 2
+#define LVDS_TERM_HI_CK_WR_OK 1
+#define LVDS_TERM_HI_CK_KEEP  0xCFu
+#define LVDS_TERM_HI_CK_FIXED 0x00u
+#define LVDS_TERM_HI_CK_OHM80 0x00u
+#define LVDS_TERM_HI_CK_OHM70 0x10u
+#define LVDS_TERM_HI_CK_OHM60 0x20u
+#define LVDS_TERM_HI_CK_OHM50 0x30u
+
+/* ---- P55_39 (P55.39) LVDS_PRE_B_H: page 55 0x5539 */
+#define P55_39_REG               0x5539u
+#define P55_39_NOKEEP_MASK       0x00u
+#define P55_39_NOWR_MASK         0x00u
+#define P55_39_W1C_MASK          0x00u
+#define P55_39_FIXED             0x00u
+#define LVDS_PRE_B_H_REG         0x5539u
+#define LVDS_PRE_B_H_NOKEEP_MASK 0x00u
+#define LVDS_PRE_B_H_NOWR_MASK   0x00u
+#define LVDS_PRE_B_H_W1C_MASK    0x00u
+#define LVDS_PRE_B_H_FIXED       0x00u
+/* P55.39.pre (RW bits 1:0): pre-emphasis of driver group B: 0 = none */
+#define P55_39_PRE_REG         P55_39_REG
+#define P55_39_PRE_MASK        0x03u
+#define P55_39_PRE_SHIFT       0
+#define P55_39_PRE_WIDTH       2
+#define P55_39_PRE_WR_OK       1
+#define P55_39_PRE_KEEP        0xFCu
+#define P55_39_PRE_FIXED       0x00u
+#define LVDS_PRE_B_H_PRE_REG   P55_39_REG
+#define LVDS_PRE_B_H_PRE_MASK  0x03u
+#define LVDS_PRE_B_H_PRE_SHIFT 0
+#define LVDS_PRE_B_H_PRE_WIDTH 2
+#define LVDS_PRE_B_H_PRE_WR_OK 1
+#define LVDS_PRE_B_H_PRE_KEEP  0xFCu
+#define LVDS_PRE_B_H_PRE_FIXED 0x00u
+
+/* ---- P55_3A (P55.3A) LVDS_PRE_B_L: page 55 0x553A */
+#define P55_3A_REG               0x553Au
+#define P55_3A_NOKEEP_MASK       0x00u
+#define P55_3A_NOWR_MASK         0x00u
+#define P55_3A_W1C_MASK          0x00u
+#define P55_3A_FIXED             0x00u
+#define LVDS_PRE_B_L_REG         0x553Au
+#define LVDS_PRE_B_L_NOKEEP_MASK 0x00u
+#define LVDS_PRE_B_L_NOWR_MASK   0x00u
+#define LVDS_PRE_B_L_W1C_MASK    0x00u
+#define LVDS_PRE_B_L_FIXED       0x00u
+/*
+ * P55.3A.pre (RW bits 7:0): pre-emphasis of the clock pair and pairs 2, 1, 0 of driver group B, two
+ * bits each: 0 = none
+ */
+#define P55_3A_PRE_REG         P55_3A_REG
+#define P55_3A_PRE_MASK        0xFFu
+#define P55_3A_PRE_SHIFT       0
+#define P55_3A_PRE_WIDTH       8
+#define P55_3A_PRE_WR_OK       1
+#define P55_3A_PRE_KEEP        0x00u
+#define P55_3A_PRE_FIXED       0x00u
+#define LVDS_PRE_B_L_PRE_REG   P55_3A_REG
+#define LVDS_PRE_B_L_PRE_MASK  0xFFu
+#define LVDS_PRE_B_L_PRE_SHIFT 0
+#define LVDS_PRE_B_L_PRE_WIDTH 8
+#define LVDS_PRE_B_L_PRE_WR_OK 1
+#define LVDS_PRE_B_L_PRE_KEEP  0x00u
+#define LVDS_PRE_B_L_PRE_FIXED 0x00u
 
 /* ---- P55_50 (P55.50) EDPTX_PRE_L2: page 55 0x5550 */
 #define P55_50_REG               0x5550u
@@ -55907,45 +59083,78 @@
 #define P55_58_BYTE_KEEP  0x00u
 #define P55_58_BYTE_FIXED 0x00u
 
-/* ---- P55_5D (P55.5D): page 55 0x555D */
-#define P55_5D_REG         0x555Du
-#define P55_5D_NOKEEP_MASK 0x00u
-#define P55_5D_NOWR_MASK   0x00u
-#define P55_5D_W1C_MASK    0x00u
-#define P55_5D_FIXED       0x00u
+/* ---- P55_5D (P55.5D) EDPTX_CMU_DUTY: page 55 0x555D */
+#define P55_5D_REG                 0x555Du
+#define P55_5D_NOKEEP_MASK         0x00u
+#define P55_5D_NOWR_MASK           0x00u
+#define P55_5D_W1C_MASK            0x00u
+#define P55_5D_FIXED               0x00u
+#define EDPTX_CMU_DUTY_REG         0x555Du
+#define EDPTX_CMU_DUTY_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_DUTY_NOWR_MASK   0x00u
+#define EDPTX_CMU_DUTY_W1C_MASK    0x00u
+#define EDPTX_CMU_DUTY_FIXED       0x00u
 /* P55.5D.duty (RW bits 7:3): clock duty selects */
-#define P55_5D_DUTY_REG   P55_5D_REG
-#define P55_5D_DUTY_MASK  0xF8u
-#define P55_5D_DUTY_SHIFT 3
-#define P55_5D_DUTY_WIDTH 5
-#define P55_5D_DUTY_WR_OK 1
-#define P55_5D_DUTY_KEEP  0x07u
-#define P55_5D_DUTY_FIXED 0x00u
+#define P55_5D_DUTY_REG           P55_5D_REG
+#define P55_5D_DUTY_MASK          0xF8u
+#define P55_5D_DUTY_SHIFT         3
+#define P55_5D_DUTY_WIDTH         5
+#define P55_5D_DUTY_WR_OK         1
+#define P55_5D_DUTY_KEEP          0x07u
+#define P55_5D_DUTY_FIXED         0x00u
+#define EDPTX_CMU_DUTY_DUTY_REG   P55_5D_REG
+#define EDPTX_CMU_DUTY_DUTY_MASK  0xF8u
+#define EDPTX_CMU_DUTY_DUTY_SHIFT 3
+#define EDPTX_CMU_DUTY_DUTY_WIDTH 5
+#define EDPTX_CMU_DUTY_DUTY_WR_OK 1
+#define EDPTX_CMU_DUTY_DUTY_KEEP  0x07u
+#define EDPTX_CMU_DUTY_DUTY_FIXED 0x00u
 /* P55.5D.out_range (RW bits 1:0): output range (0: 1.5-3 GHz) */
-#define P55_5D_OUT_RANGE_REG          P55_5D_REG
-#define P55_5D_OUT_RANGE_MASK         0x03u
-#define P55_5D_OUT_RANGE_SHIFT        0
-#define P55_5D_OUT_RANGE_WIDTH        2
-#define P55_5D_OUT_RANGE_WR_OK        1
-#define P55_5D_OUT_RANGE_KEEP         0xFCu
-#define P55_5D_OUT_RANGE_FIXED        0x00u
-#define P55_5D_OUT_RANGE_RANGE_1G5_3G 0x00u
+#define P55_5D_OUT_RANGE_REG                  P55_5D_REG
+#define P55_5D_OUT_RANGE_MASK                 0x03u
+#define P55_5D_OUT_RANGE_SHIFT                0
+#define P55_5D_OUT_RANGE_WIDTH                2
+#define P55_5D_OUT_RANGE_WR_OK                1
+#define P55_5D_OUT_RANGE_KEEP                 0xFCu
+#define P55_5D_OUT_RANGE_FIXED                0x00u
+#define P55_5D_OUT_RANGE_RANGE_1G5_3G         0x00u
+#define EDPTX_CMU_DUTY_OUT_RANGE_REG          P55_5D_REG
+#define EDPTX_CMU_DUTY_OUT_RANGE_MASK         0x03u
+#define EDPTX_CMU_DUTY_OUT_RANGE_SHIFT        0
+#define EDPTX_CMU_DUTY_OUT_RANGE_WIDTH        2
+#define EDPTX_CMU_DUTY_OUT_RANGE_WR_OK        1
+#define EDPTX_CMU_DUTY_OUT_RANGE_KEEP         0xFCu
+#define EDPTX_CMU_DUTY_OUT_RANGE_FIXED        0x00u
+#define EDPTX_CMU_DUTY_OUT_RANGE_RANGE_1G5_3G 0x00u
 
-/* ---- P55_61 (P55.61): page 55 0x5561 */
-#define P55_61_REG         0x5561u
-#define P55_61_NOKEEP_MASK 0x00u
-#define P55_61_NOWR_MASK   0x00u
-#define P55_61_W1C_MASK    0x00u
-#define P55_61_FIXED       0x00u
+/* ---- P55_61 (P55.61) EDPTX_Z0_TOP: page 55 0x5561 */
+#define P55_61_REG               0x5561u
+#define P55_61_NOKEEP_MASK       0x00u
+#define P55_61_NOWR_MASK         0x00u
+#define P55_61_W1C_MASK          0x00u
+#define P55_61_FIXED             0x00u
+#define EDPTX_Z0_TOP_REG         0x5561u
+#define EDPTX_Z0_TOP_NOKEEP_MASK 0x00u
+#define EDPTX_Z0_TOP_NOWR_MASK   0x00u
+#define EDPTX_Z0_TOP_W1C_MASK    0x00u
+#define EDPTX_Z0_TOP_FIXED       0x00u
 /* P55.61.z0 (RW bits 3:0): lane termination select bits */
-#define P55_61_Z0_REG   P55_61_REG
-#define P55_61_Z0_MASK  0x0Fu
-#define P55_61_Z0_SHIFT 0
-#define P55_61_Z0_WIDTH 4
-#define P55_61_Z0_WR_OK 1
-#define P55_61_Z0_KEEP  0xF0u
-#define P55_61_Z0_FIXED 0x00u
-#define P55_61_Z0_ALL   0x0Fu
+#define P55_61_Z0_REG         P55_61_REG
+#define P55_61_Z0_MASK        0x0Fu
+#define P55_61_Z0_SHIFT       0
+#define P55_61_Z0_WIDTH       4
+#define P55_61_Z0_WR_OK       1
+#define P55_61_Z0_KEEP        0xF0u
+#define P55_61_Z0_FIXED       0x00u
+#define P55_61_Z0_ALL         0x0Fu
+#define EDPTX_Z0_TOP_Z0_REG   P55_61_REG
+#define EDPTX_Z0_TOP_Z0_MASK  0x0Fu
+#define EDPTX_Z0_TOP_Z0_SHIFT 0
+#define EDPTX_Z0_TOP_Z0_WIDTH 4
+#define EDPTX_Z0_TOP_Z0_WR_OK 1
+#define EDPTX_Z0_TOP_Z0_KEEP  0xF0u
+#define EDPTX_Z0_TOP_Z0_FIXED 0x00u
+#define EDPTX_Z0_TOP_Z0_ALL   0x0Fu
 
 /* ---- P55_62 (P55.62) EDPTX_Z0A: page 55 0x5562 */
 #define P55_62_REG            0x5562u
@@ -56005,35 +59214,61 @@
 #define EDPTX_Z0B_Z0_FIXED        0x00u
 #define EDPTX_Z0B_Z0_TERM_NOMINAL 0x88u
 
-/* ---- P55_70 (P55.70): page 55 0x5570 */
-#define P55_70_REG         0x5570u
-#define P55_70_NOKEEP_MASK 0x00u
-#define P55_70_NOWR_MASK   0x00u
-#define P55_70_W1C_MASK    0x00u
-#define P55_70_FIXED       0x00u
+/* ---- P55_70 (P55.70) EDPTX_CMU_PI: page 55 0x5570 */
+#define P55_70_REG               0x5570u
+#define P55_70_NOKEEP_MASK       0x00u
+#define P55_70_NOWR_MASK         0x00u
+#define P55_70_W1C_MASK          0x00u
+#define P55_70_FIXED             0x00u
+#define EDPTX_CMU_PI_REG         0x5570u
+#define EDPTX_CMU_PI_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_PI_NOWR_MASK   0x00u
+#define EDPTX_CMU_PI_W1C_MASK    0x00u
+#define EDPTX_CMU_PI_FIXED       0x00u
 /* P55.70.pi (RW bits 3:0): bit 3 bypass PI, bits 2:0 PI current */
-#define P55_70_PI_REG   P55_70_REG
-#define P55_70_PI_MASK  0x0Fu
-#define P55_70_PI_SHIFT 0
-#define P55_70_PI_WIDTH 4
-#define P55_70_PI_WR_OK 1
-#define P55_70_PI_KEEP  0xF0u
-#define P55_70_PI_FIXED 0x00u
+#define P55_70_PI_REG         P55_70_REG
+#define P55_70_PI_MASK        0x0Fu
+#define P55_70_PI_SHIFT       0
+#define P55_70_PI_WIDTH       4
+#define P55_70_PI_WR_OK       1
+#define P55_70_PI_KEEP        0xF0u
+#define P55_70_PI_FIXED       0x00u
+#define P55_70_PI_UA12        0x03u
+#define EDPTX_CMU_PI_PI_REG   P55_70_REG
+#define EDPTX_CMU_PI_PI_MASK  0x0Fu
+#define EDPTX_CMU_PI_PI_SHIFT 0
+#define EDPTX_CMU_PI_PI_WIDTH 4
+#define EDPTX_CMU_PI_PI_WR_OK 1
+#define EDPTX_CMU_PI_PI_KEEP  0xF0u
+#define EDPTX_CMU_PI_PI_FIXED 0x00u
+#define EDPTX_CMU_PI_PI_UA12  0x03u
 
-/* ---- P55_72 (P55.72): page 55 0x5572 */
-#define P55_72_REG         0x5572u
-#define P55_72_NOKEEP_MASK 0x00u
-#define P55_72_NOWR_MASK   0x00u
-#define P55_72_W1C_MASK    0x00u
-#define P55_72_FIXED       0x00u
+/* ---- P55_72 (P55.72) EDPTX_CMU_DIV: page 55 0x5572 */
+#define P55_72_REG                0x5572u
+#define P55_72_NOKEEP_MASK        0x00u
+#define P55_72_NOWR_MASK          0x00u
+#define P55_72_W1C_MASK           0x00u
+#define P55_72_FIXED              0x00u
+#define EDPTX_CMU_DIV_REG         0x5572u
+#define EDPTX_CMU_DIV_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_DIV_NOWR_MASK   0x00u
+#define EDPTX_CMU_DIV_W1C_MASK    0x00u
+#define EDPTX_CMU_DIV_FIXED       0x00u
 /* P55.72.div (RW bits 3:0): CMU feedback and pre-divider */
-#define P55_72_DIV_REG   P55_72_REG
-#define P55_72_DIV_MASK  0x0Fu
-#define P55_72_DIV_SHIFT 0
-#define P55_72_DIV_WIDTH 4
-#define P55_72_DIV_WR_OK 1
-#define P55_72_DIV_KEEP  0xF0u
-#define P55_72_DIV_FIXED 0x00u
+#define P55_72_DIV_REG          P55_72_REG
+#define P55_72_DIV_MASK         0x0Fu
+#define P55_72_DIV_SHIFT        0
+#define P55_72_DIV_WIDTH        4
+#define P55_72_DIV_WR_OK        1
+#define P55_72_DIV_KEEP         0xF0u
+#define P55_72_DIV_FIXED        0x00u
+#define EDPTX_CMU_DIV_DIV_REG   P55_72_REG
+#define EDPTX_CMU_DIV_DIV_MASK  0x0Fu
+#define EDPTX_CMU_DIV_DIV_SHIFT 0
+#define EDPTX_CMU_DIV_DIV_WIDTH 4
+#define EDPTX_CMU_DIV_DIV_WR_OK 1
+#define EDPTX_CMU_DIV_DIV_KEEP  0xF0u
+#define EDPTX_CMU_DIV_DIV_FIXED 0x00u
 
 /* ---- P55_73 (P55.73) EDPTX_CMU_MODE: page 55 0x5573 */
 #define P55_73_REG                 0x5573u
@@ -56055,6 +59290,7 @@
 #define P55_73_REF_SEL_KEEP          0x7Fu
 #define P55_73_REF_SEL_FIXED         0x00u
 #define P55_73_REF_SEL_XTAL          0x00u
+#define P55_73_REF_SEL_DCLK          0x80u
 #define EDPTX_CMU_MODE_REF_SEL_REG   P55_73_REG
 #define EDPTX_CMU_MODE_REF_SEL_MASK  0x80u
 #define EDPTX_CMU_MODE_REF_SEL_SHIFT 7
@@ -56063,6 +59299,7 @@
 #define EDPTX_CMU_MODE_REF_SEL_KEEP  0x7Fu
 #define EDPTX_CMU_MODE_REF_SEL_FIXED 0x00u
 #define EDPTX_CMU_MODE_REF_SEL_XTAL  0x00u
+#define EDPTX_CMU_MODE_REF_SEL_DCLK  0x80u
 /* P55.73.ldo_en (RW bit 6): transmitter LDO on */
 #define P55_73_LDO_EN_REG           P55_73_REG
 #define P55_73_LDO_EN_MASK          0x40u
@@ -70448,6 +73685,96 @@
 #define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_WR_OK 1
 #define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_KEEP  0x00u
 #define DPRX_GEN_VSDLY_ODD_LO_OVBLK2VS_FIXED 0x00u
+
+/* ---- PB5_38 (PB5.38) DPRX_GEN_HSDLY_HI: page B5 0xB538 */
+#define PB5_38_REG                    0xB538u
+#define PB5_38_NOKEEP_MASK            0xF0u
+#define PB5_38_NOWR_MASK              0xF0u
+#define PB5_38_W1C_MASK               0x00u
+#define PB5_38_FIXED                  0x00u
+#define DPRX_GEN_HSDLY_HI_REG         0xB538u
+#define DPRX_GEN_HSDLY_HI_NOKEEP_MASK 0xF0u
+#define DPRX_GEN_HSDLY_HI_NOWR_MASK   0xF0u
+#define DPRX_GEN_HSDLY_HI_W1C_MASK    0x00u
+#define DPRX_GEN_HSDLY_HI_FIXED       0x00u
+/* PB5.38.rsv7_4 (RSV bits 7:4): Reserved */
+#define PB5_38_RSV7_4_REG              PB5_38_REG
+#define PB5_38_RSV7_4_MASK             0xF0u
+#define PB5_38_RSV7_4_SHIFT            4
+#define PB5_38_RSV7_4_WIDTH            4
+#define DPRX_GEN_HSDLY_HI_RSV7_4_REG   PB5_38_REG
+#define DPRX_GEN_HSDLY_HI_RSV7_4_MASK  0xF0u
+#define DPRX_GEN_HSDLY_HI_RSV7_4_SHIFT 4
+#define DPRX_GEN_HSDLY_HI_RSV7_4_WIDTH 4
+/* PB5.38.de_bs2hs (RW bits 3:0): de_bs2hs */
+#define PB5_38_DE_BS2HS_REG              PB5_38_REG
+#define PB5_38_DE_BS2HS_MASK             0x0Fu
+#define PB5_38_DE_BS2HS_SHIFT            0
+#define PB5_38_DE_BS2HS_WIDTH            4
+#define PB5_38_DE_BS2HS_WR_OK            1
+#define PB5_38_DE_BS2HS_KEEP             0x00u
+#define PB5_38_DE_BS2HS_FIXED            0x00u
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_REG   PB5_38_REG
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_MASK  0x0Fu
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_SHIFT 0
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_WIDTH 4
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_WR_OK 1
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_KEEP  0x00u
+#define DPRX_GEN_HSDLY_HI_DE_BS2HS_FIXED 0x00u
+
+/* ---- PB5_39 (PB5.39) DPRX_GEN_HSDLY_LO: page B5 0xB539 */
+#define PB5_39_REG                    0xB539u
+#define PB5_39_NOKEEP_MASK            0x00u
+#define PB5_39_NOWR_MASK              0x00u
+#define PB5_39_W1C_MASK               0x00u
+#define PB5_39_FIXED                  0x00u
+#define DPRX_GEN_HSDLY_LO_REG         0xB539u
+#define DPRX_GEN_HSDLY_LO_NOKEEP_MASK 0x00u
+#define DPRX_GEN_HSDLY_LO_NOWR_MASK   0x00u
+#define DPRX_GEN_HSDLY_LO_W1C_MASK    0x00u
+#define DPRX_GEN_HSDLY_LO_FIXED       0x00u
+/* PB5.39.de_bs2hs (RW bits 7:0): de_bs2hs */
+#define PB5_39_DE_BS2HS_REG              PB5_39_REG
+#define PB5_39_DE_BS2HS_MASK             0xFFu
+#define PB5_39_DE_BS2HS_SHIFT            0
+#define PB5_39_DE_BS2HS_WIDTH            8
+#define PB5_39_DE_BS2HS_WR_OK            1
+#define PB5_39_DE_BS2HS_KEEP             0x00u
+#define PB5_39_DE_BS2HS_FIXED            0x00u
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_REG   PB5_39_REG
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_MASK  0xFFu
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_SHIFT 0
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_WIDTH 8
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_WR_OK 1
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_KEEP  0x00u
+#define DPRX_GEN_HSDLY_LO_DE_BS2HS_FIXED 0x00u
+
+/* ---- PB5_40 (PB5.40) DPRX_GEN_VFPORCH: page B5 0xB540 */
+#define PB5_40_REG                   0xB540u
+#define PB5_40_NOKEEP_MASK           0x00u
+#define PB5_40_NOWR_MASK             0x00u
+#define PB5_40_W1C_MASK              0x00u
+#define PB5_40_FIXED                 0x00u
+#define DPRX_GEN_VFPORCH_REG         0xB540u
+#define DPRX_GEN_VFPORCH_NOKEEP_MASK 0x00u
+#define DPRX_GEN_VFPORCH_NOWR_MASK   0x00u
+#define DPRX_GEN_VFPORCH_W1C_MASK    0x00u
+#define DPRX_GEN_VFPORCH_FIXED       0x00u
+/* PB5.40.vs_fporch (RW bits 7:0): vs_fporch */
+#define PB5_40_VS_FPORCH_REG             PB5_40_REG
+#define PB5_40_VS_FPORCH_MASK            0xFFu
+#define PB5_40_VS_FPORCH_SHIFT           0
+#define PB5_40_VS_FPORCH_WIDTH           8
+#define PB5_40_VS_FPORCH_WR_OK           1
+#define PB5_40_VS_FPORCH_KEEP            0x00u
+#define PB5_40_VS_FPORCH_FIXED           0x00u
+#define DPRX_GEN_VFPORCH_VS_FPORCH_REG   PB5_40_REG
+#define DPRX_GEN_VFPORCH_VS_FPORCH_MASK  0xFFu
+#define DPRX_GEN_VFPORCH_VS_FPORCH_SHIFT 0
+#define DPRX_GEN_VFPORCH_VS_FPORCH_WIDTH 8
+#define DPRX_GEN_VFPORCH_VS_FPORCH_WR_OK 1
+#define DPRX_GEN_VFPORCH_VS_FPORCH_KEEP  0x00u
+#define DPRX_GEN_VFPORCH_VS_FPORCH_FIXED 0x00u
 
 /* ---- PB5_41 (PB5.41) DPRX_GEN_HTOTAL_HI: page B5 0xB541 */
 #define PB5_41_REG                     0xB541u

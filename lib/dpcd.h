@@ -49,6 +49,7 @@
 #define DPCD_ENHANCED_FRAME_CAP     0x80u /* 0x002 bit 7 */
 #define DPCD_MAX_DOWNSPREAD_05      0x01u /* 0x003 bit 0: up to 0.5 % down-spread */
 #define DPCD_MSA_TIMING_PAR_IGNORED 0x40u /* 0x007 bit 6 */
+#define DPCD_OUI_SUPPORT            0x80u /* 0x007 bit 7 */
 #define DPCD_EXT_CAP_PRESENT        0x80u /* 0x00E bit 7: 0x2200-0x22FF count (DP 1.4) */
 #define DPCD_REV_1_2                0x12u
 #define DPCD_REV_1_4                0x14u

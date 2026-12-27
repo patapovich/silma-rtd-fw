@@ -22,7 +22,7 @@
 #include "tests/host/expect.h"
 
 #define SECTOR     FLASH_SECTOR_BYTES
-#define SAVES      150u    /* two sector switches (63 saves of two slots each) */
+#define SAVES      150u    /* two sector switches (63 saves of two slots each; 25 with SL.VGA) */
 #define ERASE_STEP 32u     /* bytes erased per model step */
 #define SEQ_SEED   0xFFF0u /* the first record of the fuzz run: the sequence numbers cross 0xFFFF */
 
@@ -150,6 +150,37 @@ static void scan(struct slog_scan *s)
 	}
 }
 
+#if SILMA_VGA_IN
+/* what the analog input keeps in the fuzz run: made of the values, so a mix of two saves shows */
+static void vga_of(const uint8_t *values, uint8_t *out)
+{
+	uint8_t i;
+
+	for (i = 0u; i < SLOG_VGA_SLOTS * SLOG_PAYLOAD; i++)
+		out[i] = (uint8_t)(values[i % SLOG_VALUES] ^ i);
+}
+
+/* SL.VGA: the slots before the extension at @at are those of the same save */
+static void vga_check(const struct slog_scan *s, uint32_t at, const uint8_t *values)
+{
+	uint8_t b[SLOG_SLOT_BYTES], want[SLOG_VGA_SLOTS * SLOG_PAYLOAD], part;
+
+	vga_of(values, want);
+	for (part = SLOG_VGA_SLOTS; part-- != 0u;) {
+		at -= SLOG_SLOT_BYTES;
+		nor_read(at, b, SLOG_SLOT_BYTES);
+		EXPECT(slog_vga_ok(b, part, s->seq) &&
+			       !memcmp(&b[SLOG_R_PAYLOAD], &want[part * SLOG_PAYLOAD],
+				       SLOG_PAYLOAD),
+		       "record %u without its part %u", s->seq, part);
+		EXPECT(!slog_vga_ok(b, part ^ 1u, s->seq) &&
+			       !slog_vga_ok(b, part, (uint16_t)(s->seq + 1u)),
+		       "another part, another save");
+		EXPECT(slog_slot_kind(b, 1u) == SLOG_SLOT_USED, "no record for other images");
+	}
+}
+#endif
+
 /* the values of the newest record: with its extension from version 2 on (SL.EXT), else 0xFF */
 static bool load(const struct slog_scan *s, uint8_t *v)
 {
@@ -166,6 +197,9 @@ static bool load(const struct slog_scan *s, uint8_t *v)
 	nor_read(at - SLOG_SLOT_BYTES, b, SLOG_SLOT_BYTES);
 	EXPECT(slog_ext_ok(b, s->seq), "record %u without its extension", s->seq);
 	memcpy(v + SLOG_PAYLOAD, &b[SLOG_R_PAYLOAD], SLOG_PAYLOAD);
+#if SILMA_VGA_IN
+	vga_check(s, at - SLOG_SLOT_BYTES, v);
+#endif
 	return true;
 }
 
@@ -207,6 +241,11 @@ static uint8_t save(const uint8_t *values, bool dark)
 	struct slog_plan p;
 	uint8_t b[SLOG_SLOT_BYTES], r, tries;
 	uint32_t at;
+#if SILMA_VGA_IN
+	uint8_t kept[SLOG_VGA_SLOTS * SLOG_PAYLOAD], part;
+
+	vga_of(values, kept);
+#endif
 
 	for (tries = 0u; tries < 4u; tries++) {
 		scan(&s);
@@ -214,6 +253,16 @@ static uint8_t save(const uint8_t *values, bool dark)
 				  &p)) {
 		case SLOG_OP_WRITE:
 			at = base(p.sector) + (uint32_t)p.slot * SLOG_SLOT_BYTES;
+			EXPECT(p.slot + SLOG_SAVE_SLOTS <= SLOG_SLOTS, "all slots fit the sector");
+#if SILMA_VGA_IN
+			for (part = 0u; part < SLOG_VGA_SLOTS; part++) {
+				slog_vga(b, part, p.seq, &kept[part * SLOG_PAYLOAD]);
+				r = write_slot(at, b);
+				if (r != E_OK)
+					return r;
+				at += SLOG_SLOT_BYTES;
+			}
+#endif
 			slog_record(b, SLOG_KIND_EXT_V, p.seq, values, SLOG_VALUES);
 			r = write_slot(at, b);
 			if (r != E_OK)
@@ -488,9 +537,11 @@ static void test_wait_without_dark(void)
 		else
 			waited++;
 	}
-	/* two slots a save, the last slot of a sector stays free */
-	EXPECT(ok == 126u, "saves without a dark window: %u (want 126)", ok);
-	EXPECT(waited == 134u, "waits once both sectors are full: %u", waited);
+	/* two slots a save, the last slot of a sector stays free; five with SL.VGA, two stay free
+	 */
+	EXPECT(ok == (SILMA_VGA_IN ? 50u : 126u), "saves without a dark window: %u", ok);
+	EXPECT(waited == (SILMA_VGA_IN ? 210u : 134u), "waits once both sectors are full: %u",
+	       waited);
 	EXPECT(tidy() == E_OK, "dark window");
 	payload_of(999u, p);
 	EXPECT(save(p, false) == E_OK, "save after the dark window");
@@ -559,5 +610,5 @@ int main(void)
 	test_defaults_table();
 	test_wait_without_dark();
 	test_power_cut_fuzz();
-	return expect_summary("settings_log");
+	return expect_summary(SILMA_VGA_IN ? "settings_log (analog input)" : "settings_log");
 }

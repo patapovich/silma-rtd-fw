@@ -15,6 +15,7 @@
 
 #include "port/compiler.h"
 #include "lib/records.h"      /* bool, E_* */
+#include "lib/input_image.h"  /* SILMA_VGA_IN */
 #include "lib/mode_policy.h"  /* struct policy_in, struct mode_decision */
 #include "lib/video_timing.h" /* struct video_timing, struct video_window */
 
@@ -260,5 +261,198 @@ uint8_t in_dp_fmt(void);
  */
 bool in_dp_deep(void);
 #endif /* SILMA_DP */
+
+#if SILMA_VGA_IN
+/* the analog kind (ip/vga/in_vga.c, spec/vga/README.md): in the emulator only so far */
+
+/**
+ * in_vga_power_up() - the sync processor on, the search for a signal begins
+ *
+ * The converter stays off until syncs are there. The input group's supply is the HDMI receiver's,
+ * so this comes after its init. Context: main, once, in run mode.
+ */
+void in_vga_power_up(void);
+
+/**
+ * in_vga_lock_step() - one look of the input's step machine
+ *
+ * Context: main, once per main loop pass after in_vga_power_up().
+ *
+ * Return: IN_ST_*: NONE no signal, CLOCK syncs found, LOCKED sampling with a trial clock (it waits
+ * for the capture input or measures), VIDEO a mode, or a signal refused (in_vga_error()).
+ */
+uint8_t in_vga_lock_step(void);
+
+/**
+ * in_vga_path_hold() - whether this input may take the scaler's capture input
+ * @held: 1 = no: the search stops before its first measure; 0 = yes
+ *
+ * One it already has stays (in_vga_path_release()). The input service decides. Context: main.
+ */
+void in_vga_path_hold(uint8_t held);
+
+/**
+ * in_vga_path_release() - the scaler's capture input back to the HDMI receiver
+ *
+ * Context: main.
+ */
+void in_vga_path_release(void);
+
+/**
+ * in_vga_path() - this input has the scaler's capture input
+ *
+ * Context: main.
+ *
+ * Return: 1 or 0.
+ */
+uint8_t in_vga_path(void);
+
+/**
+ * in_vga_status() - IN_ST_* of the last in_vga_lock_step()
+ *
+ * Context: main.
+ */
+uint8_t in_vga_status(void);
+
+/**
+ * in_vga_error() - why there is no picture
+ *
+ * Context: main.
+ *
+ * Return: E_OK with a mode, E_VIDEO without a signal, E_CLK (the sampling clock did not lock),
+ * E_MEAS (no steady frame) or E_POLICY (refused: in_vga_policy_in()).
+ */
+uint8_t in_vga_error(void);
+
+/**
+ * in_vga_info() - RGB with 8 bits a colour
+ * @info: written always
+ *
+ * Context: main.
+ *
+ * Return: E_OK, or E_VIDEO without a description.
+ */
+uint8_t in_vga_info(struct in_info XDATA *info);
+
+/* in_vga_meas_src() - the input's source code of the off-line measure */
+#define in_vga_meas_src() MEAS_OFFLINE_SOURCE_SOURCE_VGA_ADC
+
+/**
+ * in_vga_gen() - a counter that moves with every new description and every loss of one
+ *
+ * Context: main.
+ */
+uint8_t in_vga_gen(void);
+
+/**
+ * in_vga_policy_in() - as in_dp_policy_in() for the analog input
+ * @p: filled on E_OK
+ * @d: on E_POLICY only @d->reason and the refusal facts are written: syncs of another kind or no
+ *     known timing (POLICY_REASON_STREAM), over the sampling clock (POLICY_REASON_LINK_BW)
+ *
+ * Context: main.
+ *
+ * Return: E_OK, E_VIDEO or E_POLICY.
+ */
+uint8_t in_vga_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d);
+
+/**
+ * in_vga_timing() - the mode's timing and capture window, as in_dp_timing()
+ * @t: the timing; its polarity is the source's
+ * @w: the active window in capture coordinates
+ *
+ * Context: main.
+ *
+ * Return: true with both written for a mode the input takes.
+ */
+bool in_vga_timing(struct video_timing XDATA *t, struct video_window XDATA *w);
+
+/**
+ * in_vga_refused() - the timing of a refused signal, for the refused card
+ * @t: the timing
+ *
+ * Context: main.
+ *
+ * Return: true with @t written when the timing is known (the sampling clock too slow for it).
+ */
+bool in_vga_refused(struct video_timing XDATA *t);
+
+/* what can be adjusted (software codes) */
+#define IN_VGA_CLOCK   0u /* clocks of a line, 0 ... 100, 50 the timing's own number */
+#define IN_VGA_PHASE   1u /* sampling phase, 0 ... 63 */
+#define IN_VGA_H       2u /* H place, 0 ... 100, 50 the timing's own */
+#define IN_VGA_V       3u /* V place, the same */
+#define IN_VGA_PICTURE 4u /* in_vga_auto(): clock, phase and place */
+#define IN_VGA_COLOUR  5u /* in_vga_auto(): the levels, with a white in the picture */
+
+/* in_vga_auto_result (software codes) */
+#define IN_VGA_AUTO_NONE   0u /* not asked for since the start */
+#define IN_VGA_AUTO_RUNS   1u
+#define IN_VGA_AUTO_DONE   2u
+#define IN_VGA_AUTO_DARK   3u /* the picture is dark: nothing changed */
+#define IN_VGA_AUTO_UNSURE 4u /* it moves, or shows too little: the old values */
+
+/**
+ * in_vga_adjustable() - a picture of this input stands: the verbs below act
+ *
+ * Context: main.
+ *
+ * Return: 1 or 0.
+ */
+uint8_t in_vga_adjustable(void);
+
+/**
+ * in_vga_get() - an adjustment of the mode shown
+ * @what: IN_VGA_CLOCK, IN_VGA_PHASE, IN_VGA_H or IN_VGA_V
+ *
+ * Context: main.
+ *
+ * Return: the value, 0 without a picture.
+ */
+uint8_t in_vga_get(uint8_t what);
+
+/**
+ * in_vga_put() - set an adjustment; it is kept for this mode
+ * @what: as in_vga_get()
+ * @v: the value
+ *
+ * A larger H value moves the picture to the right, a larger V value moves it up (2.2).
+ * Context: main.
+ *
+ * Return: E_OK, E_ARG (no such value, or a clock the converter cannot make), E_BUSY (an adjustment
+ * runs) or E_VIDEO (no picture).
+ */
+uint8_t in_vga_put(uint8_t what, uint8_t v);
+
+/**
+ * in_vga_auto() - the automatic adjustment begins
+ * @what: IN_VGA_PICTURE or IN_VGA_COLOUR
+ *
+ * After the one that runs, if any. Context: main.
+ *
+ * Return: E_OK or E_VIDEO (no picture).
+ */
+uint8_t in_vga_auto(uint8_t what);
+
+/**
+ * in_vga_auto_result() - what became of the last in_vga_auto()
+ *
+ * Context: main.
+ *
+ * Return: IN_VGA_AUTO_*.
+ */
+uint8_t in_vga_auto_result(void);
+
+/**
+ * in_vga_kept() - a counter that moves when lib/vga_store.h has something to save
+ *
+ * Context: main.
+ */
+uint8_t in_vga_kept(void);
+
+/* full-range RGB, 8 bits a colour: no conversion, no deep colour */
+#define in_vga_fmt()  0u
+#define in_vga_deep() false
+#endif /* SILMA_VGA_IN */
 
 #endif /* SILMA_IP_IN_H */

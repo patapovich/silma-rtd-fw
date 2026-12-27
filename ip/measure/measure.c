@@ -12,6 +12,7 @@
 #include "chip_seq.h"
 #include "hal/reg.h"
 #include "ip/measure/measure.h"
+#include "lib/input_image.h"
 #include "lib/long_div.h"
 #include "lib/seq.h"
 
@@ -58,10 +59,36 @@ static struct {
 	bool online_go; /* measure_watch_start() ran, the on-line start step is due */
 } XDATA meas;
 
+/*
+ * the latched input V sync flag. The main capture gives none for the analog input before its window
+ * is set, and the window needs this measure: there the flag is the one of that input's own capture
+ * stage, in front of the measure (spec/vga/README.md "From nothing to a picture", the
+ * frame measure)
+ */
+#if SILMA_VGA_IN
+static bool meas_v_flag(void)
+{
+	if (reg_frd(MEAS_OFFLINE_SOURCE_SOURCE) == MEASURE_SRC_VGA)
+		return reg_ftest(VGA_CAP_FLAGS_VS) != 0u;
+	return reg_frd(SYS_STATUS1_IVS_START) != MEAS_OFF;
+}
+
+static void meas_v_clear(void)
+{
+	if (reg_frd(MEAS_OFFLINE_SOURCE_SOURCE) == MEASURE_SRC_VGA)
+		reg_clear(VGA_CAP_FLAGS_VS);
+	else
+		reg_clear(SYS_STATUS1_IVS_START);
+}
+#else
+#define meas_v_flag()  (reg_frd(SYS_STATUS1_IVS_START) != MEAS_OFF)
+#define meas_v_clear() reg_clear(SYS_STATUS1_IVS_START)
+#endif
+
 /* clear the latched input V sync flag and count from 0 */
 static void meas_vsync_arm(void)
 {
-	reg_clear(SYS_STATUS1_IVS_START);
+	meas_v_clear();
 	meas.vsyncs = 0u;
 	meas.armed = false;
 }
@@ -73,15 +100,15 @@ static void meas_vsync_arm(void)
  */
 static bool meas_vsync_seen(void)
 {
-	bool flag = reg_frd(SYS_STATUS1_IVS_START) != MEAS_OFF;
+	bool flag = meas_v_flag();
 
 	if (!meas.armed) {
 		if (flag)
-			reg_clear(SYS_STATUS1_IVS_START);
+			meas_v_clear();
 		else
 			meas.armed = true;
 	} else if (flag) {
-		reg_clear(SYS_STATUS1_IVS_START);
+		meas_v_clear();
 		meas.armed = false;
 		meas.vsyncs++;
 	}
@@ -156,6 +183,15 @@ void measure_start(uint8_t source)
 	(void)seq_play(seq_meas_stop, &meas.seq); /* stop the off-line measure */
 	meas.phase = MEAS_PH_RESET;
 }
+
+#if SILMA_VGA_IN
+void measure_input_vga(void) BANKED
+{
+	measure_start(MEASURE_SRC_VGA);
+	/* the front's table chose the digital receivers */
+	reg_wr(SCALER_FMTCONV_IN_SEL_REG, SCALER_FMTCONV_IN_SEL_PATH0_INPUT_VGA);
+}
+#endif
 
 /**
  * measure_poll() - advance the off-line measure by one look
@@ -387,10 +423,19 @@ void measure_watch_follow(void)
 	(void)seq_play(seq_meas_watch_follow, &meas.seq);
 }
 
-#if SILMA_DP
-void measure_watch_dp(const struct video_timing XDATA *t) BANKED
+#if SILMA_DP || SILMA_VGA_IN
+void measure_watch_dp(const struct video_timing XDATA *t, uint8_t vary) BANKED
 {
 	measure_watch_start(t);
+	if (vary == 0u)
+		return;
+	measure_watch_follow();
+	/*
+	 * the receiver's V sync of a changing blank is too short for the capture's own sampling:
+	 * past it, or no display V sync comes. Off again at every
+	 * start: spec/seq/rx_measure.tsv step 10, measure_input_dp()
+	 */
+	reg_fwr(SCALER_CAP_SYNC_INV_VSYNC_EN, MEAS_ON);
 }
 
 void measure_watch_dp_go(void) BANKED
@@ -399,7 +444,7 @@ void measure_watch_dp_go(void) BANKED
 	meas.online_go = false;
 }
 
-#if SILMA_DEBUG
+#if SILMA_DP && SILMA_DEBUG
 void measure_window_dbg(void) BANKED
 {
 	measure_active_start();

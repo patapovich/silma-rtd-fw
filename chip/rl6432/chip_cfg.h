@@ -102,6 +102,14 @@
 #define CHIP_TMDS_COUNT_HZ ((CHIP_M2PLL_KHZ + (CHIP_TMDS_REF_DIV >> 1)) / CHIP_TMDS_REF_DIV)
 
 /*
+ * The analog input (spec/vga/README.md): clock of its sync processor, the unit of the H sync
+ * period = M2PLL / 13, and the time H sync takes to the latch of the capture stage, in
+ * 1/64 ns (belief; not measured, OF-VGA-EDGE)
+ */
+#define CHIP_SYNCP_KHZ     (CHIP_M2PLL_KHZ / CHIP_TMDS_REF_DIV)
+#define CHIP_VGA_PATH_NS64 160UL
+
+/*
  * Display PLL (ip/dpll/dpll_mn.c): a multiplier and an offset downwards of 1 / 32768. Its code for
  * the fine tune is 32768 - offset, the clock itself in steps, so there is no base to add and no bit
  * of it to cut before the product (lib/disp_tune.c). the largest clock is what four lanes

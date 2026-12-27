@@ -227,10 +227,11 @@ void slog_scan_slot(struct slog_scan XDATA *s, uint8_t sector, uint8_t slot, con
  *        edges now, rule SL.ERASE)
  * @p: the step
  *
- * With SLOG_WANT_SAVE: a write into the active sector's next two free slots (SL.APPEND), else into
- * slots 1 and 2 of a clean other sector (SL.SWITCH), else an erase of the sector that does not hold
- * the newest record in a dark window, else SLOG_OP_WAIT. Without it, in a dark window: the erase
- * that makes the spare sector clean again (SL.SPARE, SL.FIRST), else nothing.
+ * With SLOG_WANT_SAVE: a write into the active sector's next SLOG_SAVE_SLOTS free slots
+ * (SL.APPEND), else into the first ones of a clean other sector (SL.SWITCH), else an erase of the
+ * sector that does not hold the newest record in a dark window, else SLOG_OP_WAIT. Without it, in a
+ * dark window: the erase that makes the spare sector clean again (SL.SPARE, SL.FIRST), else
+ * nothing.
  *
  * Context: any.
  * Return: p->op.
@@ -260,7 +261,7 @@ uint8_t slog_plan(const struct slog_scan XDATA *s, uint8_t want, struct slog_pla
 			op = SLOG_OP_WAIT;
 		}
 	} else if ((want & SLOG_WANT_SAVE) != 0u) {
-		if (s->hdr_ok[act] && s->next[act] < SLOG_SLOTS - 1u) {
+		if (s->hdr_ok[act] && s->next[act] < SLOG_SLOTS - SLOG_SAVE_SLOTS + 1u) {
 			op = SLOG_OP_WRITE; /* SL.APPEND */
 			sec = act;
 			slot = s->next[act];
@@ -316,6 +317,51 @@ void slog_record(uint8_t XDATA *b, uint8_t kind, uint16_t seq, const uint8_t XDA
 	put16(b, SLOG_R_CRC, slog_crc16(b, SLOG_R_CRC));
 	b[SLOG_R_COMMIT] = SLOG_COMMIT_V;
 }
+
+#if SILMA_VGA_IN
+/**
+ * slog_vga() - the bytes of a slot of the analog input (rule SL.VGA)
+ * @b: SLOG_SLOT_BYTES bytes out
+ * @part: 0 ... SLOG_VGA_SLOTS - 1
+ * @seq: the number of the save's record
+ * @p: SLOG_PAYLOAD bytes to keep
+ *
+ * Context: any.
+ */
+void slog_vga(uint8_t XDATA *b, uint8_t part, uint16_t seq, const uint8_t XDATA *p)
+{
+	uint8_t i;
+
+	slot_blank(b);
+	b[SLOG_R_KIND] = SLOG_KIND_VGA_V + part;
+	b[SLOG_R_VERSION] = SLOG_VERSION_V;
+	put16(b, SLOG_R_SEQ, seq);
+	for (i = 0u; i < SLOG_PAYLOAD; i++)
+		b[SLOG_R_PAYLOAD + i] = p[i];
+	put16(b, SLOG_R_CRC, slog_crc16(b, SLOG_R_CRC));
+	b[SLOG_R_COMMIT] = SLOG_COMMIT_V;
+}
+
+/**
+ * slog_vga_ok() - is a slot this part of a save
+ * @b: the slot's bytes as read
+ * @part: 0 ... SLOG_VGA_SLOTS - 1
+ * @seq: the number of the save's record
+ *
+ * Context: any.
+ * Return: true when it is complete and has the record's number.
+ */
+bool slog_vga_ok(const uint8_t XDATA *b, uint8_t part, uint16_t seq)
+{
+	if (b[SLOG_R_KIND] != SLOG_KIND_VGA_V + part || b[SLOG_R_COMMIT] != SLOG_COMMIT_V)
+		return false;
+	if (get16(b, SLOG_R_SEQ) != seq)
+		return false;
+	if (get16(b, SLOG_R_CRC) != slog_crc16(b, SLOG_R_CRC))
+		return false;
+	return true;
+}
+#endif
 
 /**
  * slog_header() - the bytes of a sector header (slot 0)

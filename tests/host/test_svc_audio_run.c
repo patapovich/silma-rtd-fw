@@ -257,10 +257,13 @@ void svc_dp_replug(void)
 	dp_low = true;
 }
 
-void ddc_dp_edid(void)
+static uint8_t dp_edid_vary; /* the copy offers variable refresh */
+
+void ddc_dp_edid(uint8_t vary)
 {
 	EXPECT(dp_low, "the EDID of the USB-C input changes without a new read");
 	dp_low = false;
+	dp_edid_vary = vary;
 	dp_edid_runs++;
 }
 #endif
@@ -955,7 +958,6 @@ static void test_hdr(void)
 	run_ms(1000u);
 }
 
-#if SILMA_VRR
 /* design:vrr: On and Off are a pulse each, with the feature bit; the audio output stays off */
 static void test_vrr(void)
 {
@@ -971,9 +973,12 @@ static void test_vrr(void)
 		EXPECT(hpd && edid == (vrr_on != 0u ? EDID_FEAT_VRR : 0u) && edid_runs == v &&
 			       dac == AUD_OUT_OFF && timer == 0u,
 		       "%u: hot-plug %u, EDID %02X, %u copies", v, hpd, edid, edid_runs);
+#if SILMA_DP
+		EXPECT((dp_edid_vary != 0u) == (vrr_on != 0u), "%u: USB-C input %u", v,
+		       dp_edid_vary);
+#endif
 	}
 }
-#endif
 
 #if SILMA_DP
 /* the receive path changes while audio plays, both ways, and the DP receiver is reset */
@@ -1073,9 +1078,7 @@ static void test_all(void)
 	test_setting();
 	test_edid();
 	test_hdr();
-#if SILMA_VRR
 	test_vrr();
-#endif
 	test_start();
 	test_volumes();
 	test_rate();

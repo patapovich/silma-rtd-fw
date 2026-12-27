@@ -10,6 +10,7 @@
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
 #include "lib/colour_image.h"  /* SILMA_HDR_IN */
 #include "lib/extras_image.h"  /* SILMA_EXTRAS */
+#include "lib/input_image.h"   /* SILMA_VGA_IN */
 #include "lib/study_image.h"   /* SILMA_STUDY */
 #include "lib/deep_image.h"    /* SVC_DEEP_IMAGE */
 #include "lib/video_timing.h"  /* struct svc_in_timing */
@@ -401,6 +402,11 @@ extern struct svc_in_timing XDATA svc_in;
 extern struct svc_in_timing XDATA svc_in_hdmi;
 extern struct svc_in_timing XDATA svc_in_dp;
 /* the HDMI receiver's published timing (svc_hdmi, svc_hdmi_glitch) */
+#define SVC_IN_HDMI svc_in_hdmi
+#elif SILMA_VGA_IN
+/* the same with the analog input beside HDMI: svc/svc_input_vga.c shows one of them */
+extern struct svc_in_timing XDATA svc_in_hdmi;
+extern struct svc_in_timing XDATA svc_in_vga;
 #define SVC_IN_HDMI svc_in_hdmi
 #else
 #define SVC_IN_HDMI svc_in
@@ -1143,6 +1149,46 @@ void svc_input_dp_quiet(void) BANKED;
 uint8_t svc_input_dp_retrain(void) BANKED;
 /* the HDMI receiver's power look asked by the input service (EV_IN_PWR) */
 #define svc_input_pwr_look(ev) ((ev) == EV_IN_PWR)
+#elif SILMA_VGA_IN
+/*
+ * the analog input beside HDMI (spec/vga/README.md, in the emulator only so far): svc/svc_vga.c is
+ * the pass of the second input, svc/svc_input_vga.c the input service with the hooks of the DP
+ * build. Without a select of its own: the constants below
+ */
+void svc_dp_pass(void) BANKED;
+void svc_dp_rx_up(void) BANKED;
+struct mode_decision;
+void svc_vga_refusal(struct mode_decision XDATA *d) BANKED;
+uint8_t svc_vga_get(uint8_t code) BANKED;
+uint8_t svc_vga_max(uint8_t code) BANKED;
+void svc_vga_put(uint8_t code, uint8_t v) BANKED;
+void svc_input_hdmi(uint8_t ev) BANKED;
+void svc_input_hdmi_idle(uint8_t err) BANKED;
+uint8_t svc_input_hdmi_path(void) BANKED;
+uint8_t svc_input_hdmi_counts(void) BANKED;
+void svc_input_vga(uint8_t ev) BANKED;
+void svc_input_vga_refused(void) BANKED;
+void svc_input_vga_pass(void) BANKED;
+uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED;
+uint8_t svc_input_glitch_old(void) BANKED;
+void svc_input_armed(void) BANKED;
+uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
+#define svc_input_pwr_look(ev)     ((ev) == EV_IN_PWR)
+/* the capture input is not taken from a shown HDMI picture, so none has to park for it */
+#define svc_input_hdmi_park()      1u
+#define svc_input_hdmi_free()      0u
+#define svc_input_hdmi_still(held) ((void)(held), 0u)
+#define svc_input_nopic()          0u
+#define svc_input_select(sel)      ((void)(sel))
+#define svc_input_asked()          SVC_INPUT_AUTO
+#define svc_input_named()          SVC_NAMED_HDMI
+/*
+ * a source may come at any time and the search needs the input group and its clock: the HDMI
+ * receiver does not sleep and the kernel does not idle (spec/vga/README.md "Power saving")
+ */
+#define svc_dp_away                0u
+#define svc_dp_long()              ((void)0)
+#define svc_dp_rx_off()            ((void)0)
 #else
 /*
  * svc_input_hdmi() - build without the DP receiver: the HDMI receiver's event goes to the display
@@ -1300,6 +1346,14 @@ uint8_t svc_set_get(uint8_t id) BANKED;
  * Context: main context; BANKED: code bank 6.
  */
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED;
+
+/**
+ * svc_set_vga() - what the analog input keeps has changed: it is saved like a key change
+ *
+ * Only in images with that input; rule SL.VGA of spec/settings/README.md. Nothing before the load
+ * at boot. Context: main context; BANKED: code bank 6.
+ */
+void svc_set_vga(void) BANKED;
 
 /**
  * svc_set_reset() - every setting back to its default (spec/settings/README.md SL.RESET)

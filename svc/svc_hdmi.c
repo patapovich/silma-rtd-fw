@@ -1163,6 +1163,9 @@ static void rx_measure_fail(uint8_t result)
 	hr_inc16(HR_MEAS_FAILS);
 	svc_hdmi_ring_ev(LAB_RING_EV_MEAS_FAIL, (uint8_t)(rx.step * LAB_RING_ARG_STEP_MUL + result),
 			 &rx.measured);
+	/* design:cdr-learning: the first measure of this lock failed, the learned cell goes */
+	if (!rx.have_input)
+		(void)svc_hdmi_learn_lost();
 	rx_lost(E_MEAS);
 }
 
@@ -1529,6 +1532,23 @@ static void rx_glitch(void)
 	rx_go(RXS_GLITCH, RX_POLL_MS);
 }
 
+/*
+ * design:cdr-learning: a glitch before the first window of a link-up has passed drops the learned
+ * cell, and the input locks again on the default band row; without a learned cell, or later, it is
+ * a glitch as any other
+ */
+#if CHIP_RX_LINK_QUALITY
+static void rx_glitch_or_lost(void)
+{
+	if ((rx.link_up || svc_hdmi_lq_first() != 0u) && svc_hdmi_learn_lost() != 0u)
+		rx_lost(E_MEAS);
+	else
+		rx_glitch();
+}
+#else
+#define rx_glitch_or_lost() rx_glitch() /* no learned cell on this chip */
+#endif
+
 /* RXS_GLITCH: the N_ok return, the escalation or one more look (design:glitch) */
 static void rx_glitch_step(uint8_t vote)
 {
@@ -1594,7 +1614,7 @@ static uint8_t rx_lq_look(void)
  * the mode change, and a glitch that heals by itself publishes nothing, so the
  * published signs follow it here. In a DP build the shown record is a copy
  */
-#if SILMA_DP
+#if SILMA_DP || SILMA_VGA_IN
 #define RX_SHOW_SIGNS()                                                 \
 	do {                                                            \
 		if (svc_input_hdmi_counts())                            \
@@ -1689,7 +1709,7 @@ static void rx_st_locked(void)
 		rx_glitch_step(vote);
 	else if (vote == POP_BAD || vote == POP_WAIT || svc_hdmi_glitch_faults() ||
 		 svc_hdmi_glitch_packets())
-		rx_glitch();
+		rx_glitch_or_lost();
 	else if (svc_hdmi_glitch_is_shown() && rx_lq_look() == LQ_ACT_LEVEL2)
 		rx_quiet();
 	else

@@ -1,7 +1,7 @@
-# Analog (VGA) input: spec draft
+# Analog (VGA) input
 
-Status: **draft, no code yet, nothing of it has run on a board.** The PCB800869 has no VGA connector. What stands here
-lets a driver be written and tried in the emulator; every line that only a board can settle is an `OF-VGA-*` row in
+Status: **the driver (`ip/vga/`) passes in the emulator; nothing of it has run on a board.** The PCB800869 has no VGA
+connector, and no image for a board links the driver. Every line that only a board can settle is an `OF-VGA-*` row in
 `spec/open_facts.md`. No text of this project says that VGA works before a board has shown a picture.
 
 First scope: RGB with separate H and V sync, the plain VGA cable of a PC. Later, if a board asks for it: composite sync,
@@ -18,8 +18,7 @@ sync on green, colour difference signals (YPbPr).
 | values, order and waits | probable: the sister chip has the same block |
 | delays inside the chip, levels, colours | a start value, must be measured |
 
-The rows are in `spec/chip/rl6492/regs.tsv` under the prefix `VGA_` (145 registers, 382 fields, empty `use` until code
-names them).
+The rows are in `spec/chip/rl6492/regs.tsv` under the prefix `VGA_` (145 registers, 382 fields; `use` = `vga` at those the driver writes or reads).
 
 ## Pins
 
@@ -51,7 +50,7 @@ Seen in the circuit of a VGA board with the sister chip; values are of that boar
 | what | register | note |
 |---|---|---|
 | input group supply | P6F.26, the isolation P1D.15 bit 0, P00.F1 bit 6 | the HDMI receiver's group; an image that shows VGA alone needs it on as well. With the group off, registers of the block do not take a write (seen with the factory firmware on P00.E2) |
-| bandgap | P00.C6 bit 3 | on in every Silma image since the panel start (rule `M1A.ADCBG`) |
+| bandgap | P00.C6 bit 3 | every Silma image writes it at the panel start (rule `M1A.ADCBG`), before the group has its supply. belief: such a write is lost, so the input's service writes it again (`edp_adc_bandgap()`) once the HDMI receiver's init has run (OF-VGA-BANDGAP) |
 | converter | P00.C6 bits 7, 6, 2, 1, 0, then P00.C7 bit 2 = 0 | the power saving bit is 1 after reset. Bit 5 is for sync on green |
 | H trigger | P00.F4 bit 7 | off after reset |
 | sync processor | P00.47 bit 7 = 0; clock P40.06 = 0x1D, 26.98 MHz | every Silma image sets that clock already |
@@ -62,11 +61,36 @@ Leaving the input: PLL off, then the converter bits off, bandgap as it was.
 
 ## Never-write rules that a VGA image changes
 
-- `M1A.ADCBG` lets P00.C6 and P00.D4 change in four bits only. An image with a VGA port gets a rule of its own: the
-  bandgap stays on (C6 bits 4:3 = 01, D4 bits 3, 1 = 1, 0) in every write, the converter bits may change, and only the
-  analog driver writes them. No normal step of the input needs the bandgap off.
+- `M1A.ADCBG` lets P00.C6 and P00.D4 change in four bits only. An image with the driver has a row of its own,
+  `spec/vga/never_write_vga.tsv`: the converter's bits of P00.C6 open for two functions of `ip/vga/vga_adc.c`, with the
+  values all on and all off. The bandgap stays on in every write (bits 4:3 are not theirs), sync on green (bit 5) stays
+  off, and P00.D4 keeps the old row. No normal step of the input needs the bandgap off.
 - `R1.ISP.VGA` stays: the programming slave on the VGA DDC channel stays enabled.
 - Images without the port keep today's rules, byte for byte.
+
+## Builds
+
+`make trial VGA=1` (release) and `make trial VGA=1 DEBUG=1 AUDIO=none` make an image of the PCB800869 with the driver, **for
+the emulator only**. No board has a port yet, so its port comes from a test description,
+`tests/host/boards/vga_emu/vga_cfg.h`. That file is marked as a stand-in: `tools/pack.py` packs such an image as a trial and
+refuses the files that a flash tool takes. `VGA=1` works for `link`, `gates` and `trial`, and not with DP, LAB or another
+board. The DEBUG image leaves out the parts that only the bench uses (condition `extras` of `spec/build/modules.tsv`): the
+adjustment needs their room. Every other image links nothing of `ip/vga/` and is byte for byte the one without this directory.
+
+The driver runs in code bank 7, its step tables (`spec/seq/tables_vga.tsv`) and the sums of the adjustment in HICODE, the
+mode table and the numbers of the PLL in bank 6. Its service `svc/svc_vga.c` takes the place of `svc/svc_dp.c`, the input service `svc/svc_input_vga.c` that of `svc/svc_input.c`.
+
+## Which input is shown
+
+There is no input select yet. The input that is shown stays until its signal is lost, then the other one is shown. HDMI and
+the analog input share the frame measure and the scaler's input, so only one can be measured at a time: the analog input
+takes them when the HDMI receiver has had no source for 3 s, and keeps them until its signal is lost or refused. Before that
+it finds syncs and locks its PLL to the trial line, and waits. An HDMI source that comes meanwhile waits before its measure.
+
+## Power saving
+
+The panel saves as without the input. The HDMI receiver does not sleep in an image with the driver, and the processor does
+not idle: the search needs the input group and its clock. Waking from a deeper sleep by an H sync edge is later work.
 
 ## From nothing to a picture
 
@@ -74,17 +98,29 @@ Leaving the input: PLL off, then the converter bits off, bandgap as it was.
 |---|---|
 | 1 | sync processor on, H trigger on, edge detectors on. H is there when an edge comes in each of 5 looks of 300 us |
 | 2 | stable measure on; stable within 12 ms. Period and high time of H in clocks of 26.98 MHz |
-| 3 | V edge within 90 ms, then the detection of the sync type: SEPARATE goes on, anything else is refused with its reason |
+| 3 | V edge within 90 ms, then the detection of the sync type: SEPARATE goes on, H alone is no signal, anything else is refused with its reason. The detection goes on running: the change flags need it. Without a V edge the other H sign is tried, then the detection decides |
 | 4 | converter on (table "Power and clocks"), clamp pulse behind H sync, gain and offset at their reset value |
-| 5 | sampling PLL with a trial line of 210 MHz / line rate clocks, then the capture stage: syncs made positive, frame measure from the analog source (code 0x0B in P30.00) |
+| 5 | sampling PLL with a trial line of 210 MHz / line rate clocks, then the capture stage: frame measure from the analog source (code 0x0B in P30.00). Its V syncs are counted with the stage's own flag (P30.E4 bit 4): the main capture's flag P00.03 needs a window |
 | 6 | mode from line rate, lines, polarity, V width and H width |
-| 7 | sampling PLL with the mode's clocks in a line, window and delays of the capture stage |
-| 8 | scaler input from the analog stage: P31.00 bits 7:4 = 2 |
-| 9 | phase and place by the auto block, once for a new mode |
+| 7 | sampling PLL with the mode's clocks in a line, syncs made positive (P30.A1; its H bit is the inverse of the level that P00.4F bit 6 reads), window and delays of the capture stage, then the edge that takes V |
+| 8 | scaler input from the analog stage: P31.00 bits 7:4 = 2 (set together with the measure of step 5) |
+| 9 | clock, phase and place: the ones that are kept for this mode, at once with step 7; a mode that is not known is adjusted ("Automatic adjustment") |
 
 While it runs, any of P00.4E bits 7, 6, 5, 3 means that the signal changed or went.
 
+The noise reduction of page 33 (9 bits of the converter to 8) is not set: that page has no layout in the register database
+(OF-VGA-NR).
+
+### Clamp
+
+The clamp pulse is counted from the trailing edge of H sync, in pairs of clocks. With a back porch of 19 pairs or more it runs
+from 4 to 16; with 9 to 18 pairs it is 6 long and ends 2 before the picture; with 3 to 8 it runs from 1 to the last pair but
+one. It has to end before the picture, or the picture itself sets the black level. If the unit is single clocks
+(OF-VGA-CLAMP), the same numbers end earlier.
+
 ### Sampling clock
+
+`lib/vga_clk.c` computes the numbers.
 
 - VCO = 14.318 MHz x (M + K / 16) / N; sampling clock = VCO / 2 from 100 MHz up, VCO / 4 below. A digital phase loop
   takes the rest, up to 0.35 %.
@@ -93,6 +129,51 @@ While it runs, any of P00.4E bits 7, 6, 5, 3 means that the signal changed or we
 - Phase: P01.B4, doubled when the clock is VCO / 4, then a write of P01.B3 with its own value takes it over. The edge that
   latches H sync (P30.A2 bits 4:3) must follow the phase, or the picture jumps by a pixel (OF-VGA-EDGE).
 - Lock is P01.B8 bit 0. A driver of ours reports a lock that does not come; it does not go on without one.
+
+## Automatic adjustment
+
+An analog source does not say how many clocks its lines have, where the picture starts or at which moment a pixel stands
+still. The mode table gives a start; the measuring block of the capture stage (`ip/vga/vga_meter.c`) sees what is
+right. It looks at the sampled picture wherever the window is and answers one question at a time: the edges of what is lit,
+the sharpness (the sum of all steps between two neighbours above a limit) at one phase a frame, the brightest or darkest
+value of each colour. The order below is our own, tried in the emulator only.
+
+| step | what |
+|---|---|
+| look | A mode that is not kept is looked at 1 s after it is shown, then every second, up to 120 times, until its picture is as wide as its lines. A mode that is kept is never touched by itself |
+| edges | Two looks in a row have to agree within 4 clocks and 1 line, else the picture moves; 5 tries. Nothing lit: the end, all values stay |
+| clock right? | 16 phases. Right at once when the picture has exactly its width and the worst phase is less than 3/4 as sharp as the best: with a wrong clock every phase is right somewhere in a line and all are about equally sharp |
+| clock | New clocks = clocks x width / seen width, up to 4 rounds. Then the clocks around it, in steps of 2 as far as the edges can be wrong by a pixel or two. The one with the largest contrast between its phases wins, but the one of the width stays unless another is better by 1/8. Only for a picture that fills 19/20 of its lines |
+| phase | 32 phases, every second one. The longest run within 1/8 of the best one, its middle (the 64 phases are a circle). Hardly any detail (a sum below the number of lines): the phase stays |
+| place | Edges again. A side that is lit outside the window moves it; a picture inside the window leaves it |
+
+A new clock acts without a new lock (P01.AA); the phase and its H edge are set again after it, and the display clock follows
+by the new timing. V sync is delayed by up to 16 lines (P30 delay of the stage), so that the picture can move both ways
+without a new window; it moves by a line a frame.
+
+Every wait has an end. A sweep whose look came too late to know which phase its sum is of begins again.
+
+**Colour** (`IN_VGA_COLOUR`) runs only when it is asked for, as it needs a white in the picture. The offsets go up by 16, the
+darkest and the brightest value of the porch between clamp and picture are read and their middle becomes black; then the gain
+starts at its least and goes up until the brightest value of each colour is 254; twice, then 2 codes more gain. A picture
+whose brightest value is below 60, or a white that no gain brings there, leaves the levels as they were.
+
+Results in the emulator, model with a known clock, phase and place: the exact picture (input CRC) from 1024x768 with the
+clocks of a line off by -8 to +20, V off by -9 to +2 lines, H by up to 3.4 pixels, 640x480 to 1920x1080; dark: nothing changes.
+
+## What is kept
+
+`lib/vga_store.c`: clocks of a line, H start, V start and phase of the last 8 modes, and the six levels. A mode is known by
+what is measured of it: line rate within 200 Hz, lines and sync signs. It goes to the settings log in slots of its own
+(`spec/settings/README.md` "Analog input slots") with the usual delay, so it is there after a power cycle. A picture that filled
+only a part of its lines is adjusted but not kept. A factory reset forgets all of it.
+
+## By hand
+
+DDC/CI (`spec/ddcci/vcp.tsv`, image `vga`): 0x0E clock, 0x3E phase, 0x20 and 0x30 place, 0x1E starts the adjustment, 0x1F
+the levels. Clock and place are 0 to 100 with 50 for the table's value, a step is one clock or one line; a larger H moves the
+picture to the right, a larger V up. A value set by hand is kept as an adjusted one, and the mode is not adjusted by itself
+any more. While an adjustment runs, a value by hand is not taken. There are no menu rows yet.
 
 ## Limits
 
@@ -121,9 +202,15 @@ what can be measured. Timings of the VESA list that the panel shows and that sha
 | 1280x960 and 1600x900, both 60.0 kHz and 1000 lines | H width only, 1.04 or 0.74 us: 28 or 20 clocks of the measure |
 | 640x350 and 640x400 / 720x400 at 70 Hz | polarity (the panel refuses the 70 Hz) |
 | 640x400 and 720x400 at 70 Hz | nothing; 720x400, the text mode, is taken |
+| 640x400 and 720x400 at 85 Hz | one line of 445 or 446; the panel refuses both |
+
+The table is `spec/vga/modes.tsv` (`make vgamodes` writes `lib/vga_rows.h`), the search `lib/vga_mode.c`. Its column `standard`
+says where a timing comes from; the one row without a standard was measured. A row is a candidate
+within 1.0 kHz, 1.0 Hz and 2 lines; the candidate with the nearest polarity and sync widths wins.
 
 A timing in no row is not guessed at full size: the generalized formulas (CVT, GTF) give clocks in a line from line rate,
-lines and polarity, and the auto block checks the width. What does not fit is refused with its measured values.
+lines and polarity, and the adjustment checks the width. CVT names the aspect by its V width; GTF does not, there the
+usual width of that height is taken. What does not fit is refused with its measured values.
 
 ## Interface
 
@@ -139,6 +226,8 @@ A kind of input as in `ip/in/in.h`, `in_vga_<verb>()`, so that the services stay
 | `in_vga_policy_in()`, `in_vga_timing()`, `in_vga_refused()`, `in_vga_gen()` | from the mode table and the measure |
 | `in_vga_info()`, `in_vga_fmt()`, `in_vga_deep()` | RGB, full range, 8 bits, false |
 
-Planned blocks behind it, one source file each: sync processor, sampling clock and phase, converter (clamp, gain, offset),
-capture stage with the auto block; and without registers, each with a host test: the search in the mode table and the
-numbers of the sampling PLL. A board switches the input on by a line in its port list; a board without one links none of it.
+The blocks behind it: `vga_sync.c` (sync processor), `vga_pll.c` (sampling clock and phase), `vga_adc.c` (converter and clamp),
+`vga_cap.c` (capture stage), `vga_seq.c` (plays the step tables). Without registers, each with a host test: `lib/vga_mode.c`,
+the search in the mode table, `lib/vga_clk.c`, the numbers of the sampling PLL, `lib/vga_adj.c`, the sums of the adjustment,
+and `lib/vga_store.c`, what is kept. The adjustment is `vga_auto.c` with the measuring block `vga_meter.c`; the services ask it
+by `in_vga_auto()`, `in_vga_get()` and `in_vga_put()`. A board switches the input on by its `vga_cfg.h`; an image without the driver links none of it.

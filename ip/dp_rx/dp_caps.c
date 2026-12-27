@@ -74,43 +74,62 @@ void dprx_caps_load(void) BANKED
 	}
 }
 
+/* DPCD 0x2200-0x220F: the copy of the capabilities at 0x0000 (spec/dp/dpcd_caps.tsv) */
+#define CAPS_COPY_MID 0x22u /* DP1.2 the copy's address bits 15:8 */
+
 /*
- * What an HDR source reads more than the table says: revision 1.4 in the extended capabilities,
- * which its field in 0x000E makes count, and the colour format of the VSC packet. Some
- * sources ask for the last cell only from revision 1.4 on. The revision at 0x0000 stays 1.2, as
- * DP 1.4 wants it. Without HDR the values are the table's (spec/dp/dpcd_caps.tsv).
+ * What the capabilities say more than the table when a setting is on. HDR: revision 1.4 in the
+ * extended capabilities, which its field in 0x000E makes count, and the colour format of the VSC
+ * packet. Some sources ask for the last cell only from revision 1.4 on. The revision at
+ * 0x0000 stays 1.2, as DP 1.4 wants it. Variable refresh: the receiver makes a picture without the
+ * timing in the attributes, in both capability blocks. Without the setting the values are the
+ * table's (spec/dp/dpcd_caps.tsv).
  */
 static const struct {
+	uint8_t feat;
 	uint8_t mid;
 	uint8_t lo;
 	uint8_t off;
 	uint8_t on;
-} CODE caps_hdr[] = {
-	{ HI8(DPCD_FEATURES), LO8(DPCD_FEATURES), 0u, DPCD_FEATURE_VSC_COLOUR },
-	{ HI8(DPCD_EXT_REV), LO8(DPCD_EXT_REV), DPCD_REV_1_2, DPCD_REV_1_4 },
-	{ HI8(DPCD_EXT_TRAINING_AUX_RD), LO8(DPCD_EXT_TRAINING_AUX_RD), 0u, DPCD_EXT_CAP_PRESENT },
-	{ HI8(DPCD_TRAINING_AUX_RD), LO8(DPCD_TRAINING_AUX_RD), 0u, DPCD_EXT_CAP_PRESENT },
+} CODE caps_feat[] = {
+	{ DPRX_CAPS_HDR, HI8(DPCD_FEATURES), LO8(DPCD_FEATURES), 0u, DPCD_FEATURE_VSC_COLOUR },
+	{ DPRX_CAPS_HDR, HI8(DPCD_EXT_REV), LO8(DPCD_EXT_REV), DPCD_REV_1_2, DPCD_REV_1_4 },
+	{ DPRX_CAPS_HDR, HI8(DPCD_EXT_TRAINING_AUX_RD), LO8(DPCD_EXT_TRAINING_AUX_RD), 0u,
+	  DPCD_EXT_CAP_PRESENT },
+	{ DPRX_CAPS_HDR, HI8(DPCD_TRAINING_AUX_RD), LO8(DPCD_TRAINING_AUX_RD), 0u,
+	  DPCD_EXT_CAP_PRESENT },
+	{ DPRX_CAPS_VARY, 0u, DPCD_DOWN_STREAM_PORT_COUNT, DPCD_OUI_SUPPORT,
+	  DPCD_OUI_SUPPORT | DPCD_MSA_TIMING_PAR_IGNORED },
+	{ DPRX_CAPS_VARY, CAPS_COPY_MID, DPCD_DOWN_STREAM_PORT_COUNT, DPCD_OUI_SUPPORT,
+	  DPCD_OUI_SUPPORT | DPCD_MSA_TIMING_PAR_IGNORED },
 };
 
-void dprx_caps_hdr(uint8_t on)
+void dprx_caps_features(uint8_t feat)
 {
 	uint8_t i;
 	uint8_t v;
 
 	if (caps_loaded == 0u)
 		return;
-	for (i = 0u; i < ARRAY_LEN(caps_hdr); i++) {
-		caps_port_at(0u, caps_hdr[i].mid, caps_hdr[i].lo);
-		v = caps_hdr[i].off;
-		if (on != 0u)
-			v = caps_hdr[i].on;
+	for (i = 0u; i < ARRAY_LEN(caps_feat); i++) {
+		caps_port_at(0u, caps_feat[i].mid, caps_feat[i].lo);
+		v = caps_feat[i].off;
+		if ((feat & caps_feat[i].feat) != 0u)
+			v = caps_feat[i].on;
 		reg_wr(DPRX_DPCD_DATA_REG, v);
 	}
 }
 
-/* DPCD 0x2200-0x220F: the copy of the capabilities at 0x0000 (spec/dp/dpcd_caps.tsv) */
-#define CAPS_COPY_MID 0x22u /* DP1.2 the copy's address bits 15:8 */
-#define LANES_PIN_D   2u
+uint8_t dprx_caps_varies(void)
+{
+	caps_port_at(0u, 0u, DPCD_DOWN_STREAM_PORT_COUNT);
+	if ((reg_rd(DPRX_DPCD_DATA_REG) & DPCD_MSA_TIMING_PAR_IGNORED) == 0u)
+		return 0u;
+	caps_port_at(0u, HI8(DPCD_DOWNSPREAD_CTRL), LO8(DPCD_DOWNSPREAD_CTRL));
+	return reg_rd(DPRX_DPCD_DATA_REG) & DPCD_MSA_TIMING_PAR_IGNORE_EN;
+}
+
+#define LANES_PIN_D 2u
 
 /* the lane count field of a capability block, its flag bits stay */
 static void lanes_cell(uint8_t mid, uint8_t lanes)

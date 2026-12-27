@@ -20,7 +20,8 @@
 #define HBR  10u
 #define HBR2 20u
 /* the depth code of 8 bits per component */
-#define CODE_8 1u
+#define CODE_8  1u
+#define CODE_10 2u
 /* the factory rounds the clock and its quotients: up to 13 ppm (28 steps of the offset) off */
 #define OFFS_TOL  32
 #define P_TOL     2
@@ -192,9 +193,23 @@ static void refusals(void)
 	       "the longest line: the half line stays in its 12 bits");
 }
 
+/* the H sync delay of a source with variable refresh, in steps of two pixels */
+static void vary(void)
+{
+	set(197266, 2128, 1545, 2048, 1536);
+	EXPECT(dp_clk_vary(&t, CODE_8) == (80u + 256u - 18u) / 2u, "native: %u",
+	       dp_clk_vary(&t, CODE_8));
+	EXPECT(dp_clk_vary(&t, CODE_10) < dp_clk_vary(&t, CODE_8), "%s",
+	       "deeper pixels: fewer of them in half the FIFO");
+	set(8500, 800, 525, 400, 480); /* a short line: half of it */
+	EXPECT(dp_clk_vary(&t, CODE_8) == (400u + 200u - 18u) / 2u, "short line: %u",
+	       dp_clk_vary(&t, CODE_8));
+}
+
 int main(void)
 {
 	factory_values();
+	vary();
 	sweep();
 	refusals();
 	return expect_summary("test_dp_clk");

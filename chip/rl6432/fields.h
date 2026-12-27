@@ -18737,20 +18737,32 @@
 #define EDPTX_CMU_CTRL_SSC_WAVE_KEEP  0xF7u
 #define EDPTX_CMU_CTRL_SSC_WAVE_FIXED 0x00u
 
-/* ---- P38_D6 (P38.D6): page 38 0x38D6 */
-#define P38_D6_REG         0x38D6u
-#define P38_D6_NOKEEP_MASK 0x00u
-#define P38_D6_NOWR_MASK   0x00u
-#define P38_D6_W1C_MASK    0x00u
-#define P38_D6_FIXED       0x00u
+/* ---- P38_D6 (P38.D6) EDPTX_CMU_MAN: page 38 0x38D6 */
+#define P38_D6_REG                0x38D6u
+#define P38_D6_NOKEEP_MASK        0x00u
+#define P38_D6_NOWR_MASK          0x00u
+#define P38_D6_W1C_MASK           0x00u
+#define P38_D6_FIXED              0x00u
+#define EDPTX_CMU_MAN_REG         0x38D6u
+#define EDPTX_CMU_MAN_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_MAN_NOWR_MASK   0x00u
+#define EDPTX_CMU_MAN_W1C_MASK    0x00u
+#define EDPTX_CMU_MAN_FIXED       0x00u
 /* P38.D6.man (RW bit 5): N.F set by firmware (debug) */
-#define P38_D6_MAN_REG   P38_D6_REG
-#define P38_D6_MAN_MASK  0x20u
-#define P38_D6_MAN_SHIFT 5
-#define P38_D6_MAN_WIDTH 1
-#define P38_D6_MAN_WR_OK 1
-#define P38_D6_MAN_KEEP  0xDFu
-#define P38_D6_MAN_FIXED 0x00u
+#define P38_D6_MAN_REG          P38_D6_REG
+#define P38_D6_MAN_MASK         0x20u
+#define P38_D6_MAN_SHIFT        5
+#define P38_D6_MAN_WIDTH        1
+#define P38_D6_MAN_WR_OK        1
+#define P38_D6_MAN_KEEP         0xDFu
+#define P38_D6_MAN_FIXED        0x00u
+#define EDPTX_CMU_MAN_MAN_REG   P38_D6_REG
+#define EDPTX_CMU_MAN_MAN_MASK  0x20u
+#define EDPTX_CMU_MAN_MAN_SHIFT 5
+#define EDPTX_CMU_MAN_MAN_WIDTH 1
+#define EDPTX_CMU_MAN_MAN_WR_OK 1
+#define EDPTX_CMU_MAN_MAN_KEEP  0xDFu
+#define EDPTX_CMU_MAN_MAN_FIXED 0x00u
 
 /* ---- P38_DD (P38.DD) EDPTX_CMU_N: page 38 0x38DD */
 #define P38_DD_REG              0x38DDu
@@ -20313,21 +20325,34 @@
 #define EDPTX_PAD_PWR_CMU_PWR_OFF   0x00u
 #define EDPTX_PAD_PWR_CMU_PWR_ON    0x08u
 
-/* ---- P55_01 (P55.01): page 55 0x5501 */
-#define P55_01_REG         0x5501u
-#define P55_01_NOKEEP_MASK 0x00u
-#define P55_01_NOWR_MASK   0x00u
-#define P55_01_W1C_MASK    0x00u
-#define P55_01_FIXED       0x00u
+/* ---- P55_01 (P55.01) EDPTX_VCM: page 55 0x5501 */
+#define P55_01_REG            0x5501u
+#define P55_01_NOKEEP_MASK    0x00u
+#define P55_01_NOWR_MASK      0x00u
+#define P55_01_W1C_MASK       0x00u
+#define P55_01_FIXED          0x00u
+#define EDPTX_VCM_REG         0x5501u
+#define EDPTX_VCM_NOKEEP_MASK 0x00u
+#define EDPTX_VCM_NOWR_MASK   0x00u
+#define EDPTX_VCM_W1C_MASK    0x00u
+#define EDPTX_VCM_FIXED       0x00u
 /* P55.01.vcm (RW bits 4:0): transmitter common-mode voltage select */
-#define P55_01_VCM_REG   P55_01_REG
-#define P55_01_VCM_MASK  0x1Fu
-#define P55_01_VCM_SHIFT 0
-#define P55_01_VCM_WIDTH 5
-#define P55_01_VCM_WR_OK 1
-#define P55_01_VCM_KEEP  0xE0u
-#define P55_01_VCM_FIXED 0x00u
-#define P55_01_VCM_V_1V0 0x02u
+#define P55_01_VCM_REG      P55_01_REG
+#define P55_01_VCM_MASK     0x1Fu
+#define P55_01_VCM_SHIFT    0
+#define P55_01_VCM_WIDTH    5
+#define P55_01_VCM_WR_OK    1
+#define P55_01_VCM_KEEP     0xE0u
+#define P55_01_VCM_FIXED    0x00u
+#define P55_01_VCM_V_1V0    0x02u
+#define EDPTX_VCM_VCM_REG   P55_01_REG
+#define EDPTX_VCM_VCM_MASK  0x1Fu
+#define EDPTX_VCM_VCM_SHIFT 0
+#define EDPTX_VCM_VCM_WIDTH 5
+#define EDPTX_VCM_VCM_WR_OK 1
+#define EDPTX_VCM_VCM_KEEP  0xE0u
+#define EDPTX_VCM_VCM_FIXED 0x00u
+#define EDPTX_VCM_VCM_V_1V0 0x02u
 
 /* ---- P55_02 (P55.02): page 55 0x5502 */
 #define P55_02_REG         0x5502u
@@ -20345,81 +20370,143 @@
 #define P55_02_ISEL_FIXED 0x00u
 #define P55_02_ISEL_BOARD 0x0Fu
 
-/* ---- P55_03 (P55.03): page 55 0x5503 */
-#define P55_03_REG         0x5503u
-#define P55_03_NOKEEP_MASK 0x00u
-#define P55_03_NOWR_MASK   0x00u
-#define P55_03_W1C_MASK    0x00u
-#define P55_03_FIXED       0x00u
+/* ---- P55_03 (P55.03) EDPTX_CMU_VCO: page 55 0x5503 */
+#define P55_03_REG                0x5503u
+#define P55_03_NOKEEP_MASK        0x00u
+#define P55_03_NOWR_MASK          0x00u
+#define P55_03_W1C_MASK           0x00u
+#define P55_03_FIXED              0x00u
+#define EDPTX_CMU_VCO_REG         0x5503u
+#define EDPTX_CMU_VCO_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_VCO_NOWR_MASK   0x00u
+#define EDPTX_CMU_VCO_W1C_MASK    0x00u
+#define EDPTX_CMU_VCO_FIXED       0x00u
 /* P55.03.kvco (RW bits 2:1): bit 2 large Kvco, bit 1 VCO (1) / CCO (0) */
-#define P55_03_KVCO_REG   P55_03_REG
-#define P55_03_KVCO_MASK  0x06u
-#define P55_03_KVCO_SHIFT 1
-#define P55_03_KVCO_WIDTH 2
-#define P55_03_KVCO_WR_OK 1
-#define P55_03_KVCO_KEEP  0xF9u
-#define P55_03_KVCO_FIXED 0x00u
+#define P55_03_KVCO_REG          P55_03_REG
+#define P55_03_KVCO_MASK         0x06u
+#define P55_03_KVCO_SHIFT        1
+#define P55_03_KVCO_WIDTH        2
+#define P55_03_KVCO_WR_OK        1
+#define P55_03_KVCO_KEEP         0xF9u
+#define P55_03_KVCO_FIXED        0x00u
+#define EDPTX_CMU_VCO_KVCO_REG   P55_03_REG
+#define EDPTX_CMU_VCO_KVCO_MASK  0x06u
+#define EDPTX_CMU_VCO_KVCO_SHIFT 1
+#define EDPTX_CMU_VCO_KVCO_WIDTH 2
+#define EDPTX_CMU_VCO_KVCO_WR_OK 1
+#define EDPTX_CMU_VCO_KVCO_KEEP  0xF9u
+#define EDPTX_CMU_VCO_KVCO_FIXED 0x00u
 
-/* ---- P55_0D (P55.0D): page 55 0x550D */
-#define P55_0D_REG         0x550Du
-#define P55_0D_NOKEEP_MASK 0x00u
-#define P55_0D_NOWR_MASK   0x00u
-#define P55_0D_W1C_MASK    0x00u
-#define P55_0D_FIXED       0x00u
+/* ---- P55_0D (P55.0D) EDPTX_CMU_LPF: page 55 0x550D */
+#define P55_0D_REG                0x550Du
+#define P55_0D_NOKEEP_MASK        0x00u
+#define P55_0D_NOWR_MASK          0x00u
+#define P55_0D_W1C_MASK           0x00u
+#define P55_0D_FIXED              0x00u
+#define EDPTX_CMU_LPF_REG         0x550Du
+#define EDPTX_CMU_LPF_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_LPF_NOWR_MASK   0x00u
+#define EDPTX_CMU_LPF_W1C_MASK    0x00u
+#define EDPTX_CMU_LPF_FIXED       0x00u
 /* P55.0D.lpf_r (RW bits 7:5): loop filter resistor */
-#define P55_0D_LPF_R_REG   P55_0D_REG
-#define P55_0D_LPF_R_MASK  0xE0u
-#define P55_0D_LPF_R_SHIFT 5
-#define P55_0D_LPF_R_WIDTH 3
-#define P55_0D_LPF_R_WR_OK 1
-#define P55_0D_LPF_R_KEEP  0x1Fu
-#define P55_0D_LPF_R_FIXED 0x00u
+#define P55_0D_LPF_R_REG          P55_0D_REG
+#define P55_0D_LPF_R_MASK         0xE0u
+#define P55_0D_LPF_R_SHIFT        5
+#define P55_0D_LPF_R_WIDTH        3
+#define P55_0D_LPF_R_WR_OK        1
+#define P55_0D_LPF_R_KEEP         0x1Fu
+#define P55_0D_LPF_R_FIXED        0x00u
+#define EDPTX_CMU_LPF_LPF_R_REG   P55_0D_REG
+#define EDPTX_CMU_LPF_LPF_R_MASK  0xE0u
+#define EDPTX_CMU_LPF_LPF_R_SHIFT 5
+#define EDPTX_CMU_LPF_LPF_R_WIDTH 3
+#define EDPTX_CMU_LPF_LPF_R_WR_OK 1
+#define EDPTX_CMU_LPF_LPF_R_KEEP  0x1Fu
+#define EDPTX_CMU_LPF_LPF_R_FIXED 0x00u
 /* P55.0D.lpf_c (RW bit 4): loop filter capacitor */
-#define P55_0D_LPF_C_REG   P55_0D_REG
-#define P55_0D_LPF_C_MASK  0x10u
-#define P55_0D_LPF_C_SHIFT 4
-#define P55_0D_LPF_C_WIDTH 1
-#define P55_0D_LPF_C_WR_OK 1
-#define P55_0D_LPF_C_KEEP  0xEFu
-#define P55_0D_LPF_C_FIXED 0x00u
+#define P55_0D_LPF_C_REG          P55_0D_REG
+#define P55_0D_LPF_C_MASK         0x10u
+#define P55_0D_LPF_C_SHIFT        4
+#define P55_0D_LPF_C_WIDTH        1
+#define P55_0D_LPF_C_WR_OK        1
+#define P55_0D_LPF_C_KEEP         0xEFu
+#define P55_0D_LPF_C_FIXED        0x00u
+#define EDPTX_CMU_LPF_LPF_C_REG   P55_0D_REG
+#define EDPTX_CMU_LPF_LPF_C_MASK  0x10u
+#define EDPTX_CMU_LPF_LPF_C_SHIFT 4
+#define EDPTX_CMU_LPF_LPF_C_WIDTH 1
+#define EDPTX_CMU_LPF_LPF_C_WR_OK 1
+#define EDPTX_CMU_LPF_LPF_C_KEEP  0xEFu
+#define EDPTX_CMU_LPF_LPF_C_FIXED 0x00u
 /* P55.0D.cp (RW bits 3:0): charge pump current */
-#define P55_0D_CP_REG   P55_0D_REG
-#define P55_0D_CP_MASK  0x0Fu
-#define P55_0D_CP_SHIFT 0
-#define P55_0D_CP_WIDTH 4
-#define P55_0D_CP_WR_OK 1
-#define P55_0D_CP_KEEP  0xF0u
-#define P55_0D_CP_FIXED 0x00u
+#define P55_0D_CP_REG          P55_0D_REG
+#define P55_0D_CP_MASK         0x0Fu
+#define P55_0D_CP_SHIFT        0
+#define P55_0D_CP_WIDTH        4
+#define P55_0D_CP_WR_OK        1
+#define P55_0D_CP_KEEP         0xF0u
+#define P55_0D_CP_FIXED        0x00u
+#define EDPTX_CMU_LPF_CP_REG   P55_0D_REG
+#define EDPTX_CMU_LPF_CP_MASK  0x0Fu
+#define EDPTX_CMU_LPF_CP_SHIFT 0
+#define EDPTX_CMU_LPF_CP_WIDTH 4
+#define EDPTX_CMU_LPF_CP_WR_OK 1
+#define EDPTX_CMU_LPF_CP_KEEP  0xF0u
+#define EDPTX_CMU_LPF_CP_FIXED 0x00u
 
-/* ---- P55_0E (P55.0E): page 55 0x550E */
-#define P55_0E_REG         0x550Eu
-#define P55_0E_NOKEEP_MASK 0x00u
-#define P55_0E_NOWR_MASK   0x00u
-#define P55_0E_W1C_MASK    0x00u
-#define P55_0E_FIXED       0x00u
+/* ---- P55_0E (P55.0E) EDPTX_CMU_LDO: page 55 0x550E */
+#define P55_0E_REG                0x550Eu
+#define P55_0E_NOKEEP_MASK        0x00u
+#define P55_0E_NOWR_MASK          0x00u
+#define P55_0E_W1C_MASK           0x00u
+#define P55_0E_FIXED              0x00u
+#define EDPTX_CMU_LDO_REG         0x550Eu
+#define EDPTX_CMU_LDO_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_LDO_NOWR_MASK   0x00u
+#define EDPTX_CMU_LDO_W1C_MASK    0x00u
+#define EDPTX_CMU_LDO_FIXED       0x00u
 /* P55.0E.ldo (RW bits 7:2): LDO voltages of charge pump/VCO and PFD */
-#define P55_0E_LDO_REG   P55_0E_REG
-#define P55_0E_LDO_MASK  0xFCu
-#define P55_0E_LDO_SHIFT 2
-#define P55_0E_LDO_WIDTH 6
-#define P55_0E_LDO_WR_OK 1
-#define P55_0E_LDO_KEEP  0x03u
-#define P55_0E_LDO_FIXED 0x00u
+#define P55_0E_LDO_REG          P55_0E_REG
+#define P55_0E_LDO_MASK         0xFCu
+#define P55_0E_LDO_SHIFT        2
+#define P55_0E_LDO_WIDTH        6
+#define P55_0E_LDO_WR_OK        1
+#define P55_0E_LDO_KEEP         0x03u
+#define P55_0E_LDO_FIXED        0x00u
+#define EDPTX_CMU_LDO_LDO_REG   P55_0E_REG
+#define EDPTX_CMU_LDO_LDO_MASK  0xFCu
+#define EDPTX_CMU_LDO_LDO_SHIFT 2
+#define EDPTX_CMU_LDO_LDO_WIDTH 6
+#define EDPTX_CMU_LDO_LDO_WR_OK 1
+#define EDPTX_CMU_LDO_LDO_KEEP  0x03u
+#define EDPTX_CMU_LDO_LDO_FIXED 0x00u
 
-/* ---- P55_0F (P55.0F): page 55 0x550F */
-#define P55_0F_REG         0x550Fu
-#define P55_0F_NOKEEP_MASK 0x00u
-#define P55_0F_NOWR_MASK   0x00u
-#define P55_0F_W1C_MASK    0x00u
-#define P55_0F_FIXED       0x00u
+/* ---- P55_0F (P55.0F) EDPTX_CMU_BAND: page 55 0x550F */
+#define P55_0F_REG                 0x550Fu
+#define P55_0F_NOKEEP_MASK         0x00u
+#define P55_0F_NOWR_MASK           0x00u
+#define P55_0F_W1C_MASK            0x00u
+#define P55_0F_FIXED               0x00u
+#define EDPTX_CMU_BAND_REG         0x550Fu
+#define EDPTX_CMU_BAND_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_BAND_NOWR_MASK   0x00u
+#define EDPTX_CMU_BAND_W1C_MASK    0x00u
+#define EDPTX_CMU_BAND_FIXED       0x00u
 /* P55.0F.r2 (RW bit 0): loop filter R2 bypass (2nd order) */
-#define P55_0F_R2_REG   P55_0F_REG
-#define P55_0F_R2_MASK  0x01u
-#define P55_0F_R2_SHIFT 0
-#define P55_0F_R2_WIDTH 1
-#define P55_0F_R2_WR_OK 1
-#define P55_0F_R2_KEEP  0xFEu
-#define P55_0F_R2_FIXED 0x00u
+#define P55_0F_R2_REG           P55_0F_REG
+#define P55_0F_R2_MASK          0x01u
+#define P55_0F_R2_SHIFT         0
+#define P55_0F_R2_WIDTH         1
+#define P55_0F_R2_WR_OK         1
+#define P55_0F_R2_KEEP          0xFEu
+#define P55_0F_R2_FIXED         0x00u
+#define EDPTX_CMU_BAND_R2_REG   P55_0F_REG
+#define EDPTX_CMU_BAND_R2_MASK  0x01u
+#define EDPTX_CMU_BAND_R2_SHIFT 0
+#define EDPTX_CMU_BAND_R2_WIDTH 1
+#define EDPTX_CMU_BAND_R2_WR_OK 1
+#define EDPTX_CMU_BAND_R2_KEEP  0xFEu
+#define EDPTX_CMU_BAND_R2_FIXED 0x00u
 
 /* ---- P55_26 (P55.26) EDPTX_PAD_PDA: page 55 0x5526 */
 #define P55_26_REG                0x5526u
@@ -20667,45 +20754,78 @@
 #define P55_58_BYTE_KEEP  0x00u
 #define P55_58_BYTE_FIXED 0x00u
 
-/* ---- P55_5D (P55.5D): page 55 0x555D */
-#define P55_5D_REG         0x555Du
-#define P55_5D_NOKEEP_MASK 0x00u
-#define P55_5D_NOWR_MASK   0x00u
-#define P55_5D_W1C_MASK    0x00u
-#define P55_5D_FIXED       0x00u
+/* ---- P55_5D (P55.5D) EDPTX_CMU_DUTY: page 55 0x555D */
+#define P55_5D_REG                 0x555Du
+#define P55_5D_NOKEEP_MASK         0x00u
+#define P55_5D_NOWR_MASK           0x00u
+#define P55_5D_W1C_MASK            0x00u
+#define P55_5D_FIXED               0x00u
+#define EDPTX_CMU_DUTY_REG         0x555Du
+#define EDPTX_CMU_DUTY_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_DUTY_NOWR_MASK   0x00u
+#define EDPTX_CMU_DUTY_W1C_MASK    0x00u
+#define EDPTX_CMU_DUTY_FIXED       0x00u
 /* P55.5D.duty (RW bits 7:3): clock duty selects */
-#define P55_5D_DUTY_REG   P55_5D_REG
-#define P55_5D_DUTY_MASK  0xF8u
-#define P55_5D_DUTY_SHIFT 3
-#define P55_5D_DUTY_WIDTH 5
-#define P55_5D_DUTY_WR_OK 1
-#define P55_5D_DUTY_KEEP  0x07u
-#define P55_5D_DUTY_FIXED 0x00u
+#define P55_5D_DUTY_REG           P55_5D_REG
+#define P55_5D_DUTY_MASK          0xF8u
+#define P55_5D_DUTY_SHIFT         3
+#define P55_5D_DUTY_WIDTH         5
+#define P55_5D_DUTY_WR_OK         1
+#define P55_5D_DUTY_KEEP          0x07u
+#define P55_5D_DUTY_FIXED         0x00u
+#define EDPTX_CMU_DUTY_DUTY_REG   P55_5D_REG
+#define EDPTX_CMU_DUTY_DUTY_MASK  0xF8u
+#define EDPTX_CMU_DUTY_DUTY_SHIFT 3
+#define EDPTX_CMU_DUTY_DUTY_WIDTH 5
+#define EDPTX_CMU_DUTY_DUTY_WR_OK 1
+#define EDPTX_CMU_DUTY_DUTY_KEEP  0x07u
+#define EDPTX_CMU_DUTY_DUTY_FIXED 0x00u
 /* P55.5D.out_range (RW bits 1:0): output range (0: 1.5-3 GHz) */
-#define P55_5D_OUT_RANGE_REG          P55_5D_REG
-#define P55_5D_OUT_RANGE_MASK         0x03u
-#define P55_5D_OUT_RANGE_SHIFT        0
-#define P55_5D_OUT_RANGE_WIDTH        2
-#define P55_5D_OUT_RANGE_WR_OK        1
-#define P55_5D_OUT_RANGE_KEEP         0xFCu
-#define P55_5D_OUT_RANGE_FIXED        0x00u
-#define P55_5D_OUT_RANGE_RANGE_1G5_3G 0x00u
+#define P55_5D_OUT_RANGE_REG                  P55_5D_REG
+#define P55_5D_OUT_RANGE_MASK                 0x03u
+#define P55_5D_OUT_RANGE_SHIFT                0
+#define P55_5D_OUT_RANGE_WIDTH                2
+#define P55_5D_OUT_RANGE_WR_OK                1
+#define P55_5D_OUT_RANGE_KEEP                 0xFCu
+#define P55_5D_OUT_RANGE_FIXED                0x00u
+#define P55_5D_OUT_RANGE_RANGE_1G5_3G         0x00u
+#define EDPTX_CMU_DUTY_OUT_RANGE_REG          P55_5D_REG
+#define EDPTX_CMU_DUTY_OUT_RANGE_MASK         0x03u
+#define EDPTX_CMU_DUTY_OUT_RANGE_SHIFT        0
+#define EDPTX_CMU_DUTY_OUT_RANGE_WIDTH        2
+#define EDPTX_CMU_DUTY_OUT_RANGE_WR_OK        1
+#define EDPTX_CMU_DUTY_OUT_RANGE_KEEP         0xFCu
+#define EDPTX_CMU_DUTY_OUT_RANGE_FIXED        0x00u
+#define EDPTX_CMU_DUTY_OUT_RANGE_RANGE_1G5_3G 0x00u
 
-/* ---- P55_61 (P55.61): page 55 0x5561 */
-#define P55_61_REG         0x5561u
-#define P55_61_NOKEEP_MASK 0x00u
-#define P55_61_NOWR_MASK   0x00u
-#define P55_61_W1C_MASK    0x00u
-#define P55_61_FIXED       0x00u
+/* ---- P55_61 (P55.61) EDPTX_Z0_TOP: page 55 0x5561 */
+#define P55_61_REG               0x5561u
+#define P55_61_NOKEEP_MASK       0x00u
+#define P55_61_NOWR_MASK         0x00u
+#define P55_61_W1C_MASK          0x00u
+#define P55_61_FIXED             0x00u
+#define EDPTX_Z0_TOP_REG         0x5561u
+#define EDPTX_Z0_TOP_NOKEEP_MASK 0x00u
+#define EDPTX_Z0_TOP_NOWR_MASK   0x00u
+#define EDPTX_Z0_TOP_W1C_MASK    0x00u
+#define EDPTX_Z0_TOP_FIXED       0x00u
 /* P55.61.z0 (RW bits 3:0): lane termination select bits */
-#define P55_61_Z0_REG   P55_61_REG
-#define P55_61_Z0_MASK  0x0Fu
-#define P55_61_Z0_SHIFT 0
-#define P55_61_Z0_WIDTH 4
-#define P55_61_Z0_WR_OK 1
-#define P55_61_Z0_KEEP  0xF0u
-#define P55_61_Z0_FIXED 0x00u
-#define P55_61_Z0_ALL   0x0Fu
+#define P55_61_Z0_REG         P55_61_REG
+#define P55_61_Z0_MASK        0x0Fu
+#define P55_61_Z0_SHIFT       0
+#define P55_61_Z0_WIDTH       4
+#define P55_61_Z0_WR_OK       1
+#define P55_61_Z0_KEEP        0xF0u
+#define P55_61_Z0_FIXED       0x00u
+#define P55_61_Z0_ALL         0x0Fu
+#define EDPTX_Z0_TOP_Z0_REG   P55_61_REG
+#define EDPTX_Z0_TOP_Z0_MASK  0x0Fu
+#define EDPTX_Z0_TOP_Z0_SHIFT 0
+#define EDPTX_Z0_TOP_Z0_WIDTH 4
+#define EDPTX_Z0_TOP_Z0_WR_OK 1
+#define EDPTX_Z0_TOP_Z0_KEEP  0xF0u
+#define EDPTX_Z0_TOP_Z0_FIXED 0x00u
+#define EDPTX_Z0_TOP_Z0_ALL   0x0Fu
 
 /* ---- P55_62 (P55.62) EDPTX_Z0A: page 55 0x5562 */
 #define P55_62_REG            0x5562u
@@ -20765,35 +20885,59 @@
 #define EDPTX_Z0B_Z0_FIXED        0x00u
 #define EDPTX_Z0B_Z0_TERM_NOMINAL 0x88u
 
-/* ---- P55_70 (P55.70): page 55 0x5570 */
-#define P55_70_REG         0x5570u
-#define P55_70_NOKEEP_MASK 0x00u
-#define P55_70_NOWR_MASK   0x00u
-#define P55_70_W1C_MASK    0x00u
-#define P55_70_FIXED       0x00u
+/* ---- P55_70 (P55.70) EDPTX_CMU_PI: page 55 0x5570 */
+#define P55_70_REG               0x5570u
+#define P55_70_NOKEEP_MASK       0x00u
+#define P55_70_NOWR_MASK         0x00u
+#define P55_70_W1C_MASK          0x00u
+#define P55_70_FIXED             0x00u
+#define EDPTX_CMU_PI_REG         0x5570u
+#define EDPTX_CMU_PI_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_PI_NOWR_MASK   0x00u
+#define EDPTX_CMU_PI_W1C_MASK    0x00u
+#define EDPTX_CMU_PI_FIXED       0x00u
 /* P55.70.pi (RW bits 3:0): bit 3 bypass PI, bits 2:0 PI current */
-#define P55_70_PI_REG   P55_70_REG
-#define P55_70_PI_MASK  0x0Fu
-#define P55_70_PI_SHIFT 0
-#define P55_70_PI_WIDTH 4
-#define P55_70_PI_WR_OK 1
-#define P55_70_PI_KEEP  0xF0u
-#define P55_70_PI_FIXED 0x00u
+#define P55_70_PI_REG         P55_70_REG
+#define P55_70_PI_MASK        0x0Fu
+#define P55_70_PI_SHIFT       0
+#define P55_70_PI_WIDTH       4
+#define P55_70_PI_WR_OK       1
+#define P55_70_PI_KEEP        0xF0u
+#define P55_70_PI_FIXED       0x00u
+#define EDPTX_CMU_PI_PI_REG   P55_70_REG
+#define EDPTX_CMU_PI_PI_MASK  0x0Fu
+#define EDPTX_CMU_PI_PI_SHIFT 0
+#define EDPTX_CMU_PI_PI_WIDTH 4
+#define EDPTX_CMU_PI_PI_WR_OK 1
+#define EDPTX_CMU_PI_PI_KEEP  0xF0u
+#define EDPTX_CMU_PI_PI_FIXED 0x00u
 
-/* ---- P55_72 (P55.72): page 55 0x5572 */
-#define P55_72_REG         0x5572u
-#define P55_72_NOKEEP_MASK 0x00u
-#define P55_72_NOWR_MASK   0x00u
-#define P55_72_W1C_MASK    0x00u
-#define P55_72_FIXED       0x00u
+/* ---- P55_72 (P55.72) EDPTX_CMU_DIV: page 55 0x5572 */
+#define P55_72_REG                0x5572u
+#define P55_72_NOKEEP_MASK        0x00u
+#define P55_72_NOWR_MASK          0x00u
+#define P55_72_W1C_MASK           0x00u
+#define P55_72_FIXED              0x00u
+#define EDPTX_CMU_DIV_REG         0x5572u
+#define EDPTX_CMU_DIV_NOKEEP_MASK 0x00u
+#define EDPTX_CMU_DIV_NOWR_MASK   0x00u
+#define EDPTX_CMU_DIV_W1C_MASK    0x00u
+#define EDPTX_CMU_DIV_FIXED       0x00u
 /* P55.72.div (RW bits 3:0): CMU feedback and pre-divider */
-#define P55_72_DIV_REG   P55_72_REG
-#define P55_72_DIV_MASK  0x0Fu
-#define P55_72_DIV_SHIFT 0
-#define P55_72_DIV_WIDTH 4
-#define P55_72_DIV_WR_OK 1
-#define P55_72_DIV_KEEP  0xF0u
-#define P55_72_DIV_FIXED 0x00u
+#define P55_72_DIV_REG          P55_72_REG
+#define P55_72_DIV_MASK         0x0Fu
+#define P55_72_DIV_SHIFT        0
+#define P55_72_DIV_WIDTH        4
+#define P55_72_DIV_WR_OK        1
+#define P55_72_DIV_KEEP         0xF0u
+#define P55_72_DIV_FIXED        0x00u
+#define EDPTX_CMU_DIV_DIV_REG   P55_72_REG
+#define EDPTX_CMU_DIV_DIV_MASK  0x0Fu
+#define EDPTX_CMU_DIV_DIV_SHIFT 0
+#define EDPTX_CMU_DIV_DIV_WIDTH 4
+#define EDPTX_CMU_DIV_DIV_WR_OK 1
+#define EDPTX_CMU_DIV_DIV_KEEP  0xF0u
+#define EDPTX_CMU_DIV_DIV_FIXED 0x00u
 
 /* ---- P55_73 (P55.73) EDPTX_CMU_MODE: page 55 0x5573 */
 #define P55_73_REG                 0x5573u

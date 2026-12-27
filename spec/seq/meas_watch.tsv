@@ -8,3 +8,5 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 7	RMW	P16:0x1602	0x21	0x21	-	const	MEAS_ONLINE_CTRL = 0x21 (continuous 1 ON, start 1 START): online measure control 1: one frame finished (7, R), pop-up (6), continuous (5), start (0)	-	-	-	main	P16.02	-	-
 8	NOTE	-	-	-	-	const	verb measure_watch_follow	the steps below up to the next verb note	-	-	main	-	-	-
 9	W	P16:0x1615	-	0xA5	-	const	MEAS_ONLINE_DELTA = 0xA5 (hs_delta 5, vs_delta 0, hs_pulse_delta 5): V total not checked, a source with variable refresh (design:vrr)	played between steps 5 and 7 when the setting vrr or freesync is On	-	-	main	P16.15	-	-
+10	NOTE	-	-	-	-	const	verb measure_watch_dp, a changing V blank	the steps of measure_watch_start and measure_watch_follow, then the one below	-	-	main	-	-	-
+11	RMW	P00:0x0011	0x40	0x40	-	const	SCALER_CAP_SYNC_INV.vsync_en 1: the V sync goes past the sampling of the capture	the DP receiver's V sync of that timing is lost in the capture without it: the display gets no V sync. The V sync delay P00.1C has no effect then. Off again at the next start of either input (rx_measure.tsv step 10)	-	-	main	P00.11.vsync_en	-	-

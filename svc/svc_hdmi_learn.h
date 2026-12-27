@@ -15,11 +15,13 @@
 void svc_hdmi_learn_init(void) BANKED;
 bool svc_hdmi_learn_begin(uint16_t src, uint8_t row, bool search) BANKED;
 uint8_t svc_hdmi_learn_step(void) BANKED;
+uint8_t svc_hdmi_learn_lost(void) BANKED;
 uint8_t svc_hdmi_learn_hr2(uint8_t off) BANKED;
 #else
 /* a chip without the search: every band has its one row, no cached cell, nothing to export */
 #define svc_hdmi_learn_init()                  ((void)0)
 #define svc_hdmi_learn_begin(src, row, search) ((void)(src), (void)(row), (void)(search), false)
+#define svc_hdmi_learn_lost()                  0u
 #define svc_hdmi_learn_hr2(off)                ((void)(off), 0u)
 #endif
 

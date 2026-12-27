@@ -731,7 +731,7 @@ P38.D5.spread	38	0x38D5		EDPTX_CMU_CTRL	spread	6	RW	0	DOWN=0;CENTER=1				spread 
 P38.D5.ssc_en	38	0x38D5		EDPTX_CMU_CTRL	ssc_en	5	RW	0	OFF=0;ON=1				spread-spectrum clocking on			compile		named values as in the RL6492 table, not tried on this die
 P38.D5.sdm_order	38	0x38D5		EDPTX_CMU_CTRL	sdm_order	4	RW	0					sigma-delta modulator order			compile		
 P38.D5.ssc_wave	38	0x38D5		EDPTX_CMU_CTRL	ssc_wave	3	RW	0					SSC wave form			compile		
-P38.D6.man	38	0x38D6			man	5	RW	0					N.F set by firmware (debug)			compile		
+P38.D6.man	38	0x38D6		EDPTX_CMU_MAN	man	5	RW	0					N.F set by firmware (debug)			compile		
 P38.DD.n	38	0x38DD		EDPTX_CMU_N	n	7:0	RW	3					0x80 | N[8:4] (bit 7 reads 0)			compile		
 P38.DE.nf	38	0x38DE		EDPTX_CMU_NF	nf	7:0	RW	0					N[3:0] << 4 | F[11:8]			compile		
 P38.DF.f	38	0x38DF		EDPTX_CMU_F	f	7:0	RW	0					F[7:0]			compile		
@@ -745,14 +745,14 @@ P55.00.bias_en	55	0x5500		EDPTX_PAD_PWR	bias_en	7	RW	0	OFF=0;ON=1				bias genera
 P55.00.porta_pwr	55	0x5500		EDPTX_PAD_PWR	porta_pwr	6	RW	0	OFF=0;ON=1				port A power			compile		named values as in the RL6492 table, not tried on this die
 P55.00.portb_pwr	55	0x5500		EDPTX_PAD_PWR	portb_pwr	5	RW	0	OFF=0;ON=1				port B power			compile		named values as in the RL6492 table, not tried on this die
 P55.00.cmu_pwr	55	0x5500		EDPTX_PAD_PWR	cmu_pwr	3	RW	0	OFF=0;ON=1				CMU power			compile		named values as in the RL6492 table, not tried on this die
-P55.01.vcm	55	0x5501			vcm	4:0	RW	0xC	V_1V0=2				transmitter common-mode voltage select			compile		
+P55.01.vcm	55	0x5501		EDPTX_VCM	vcm	4:0	RW	0xC	V_1V0=2				transmitter common-mode voltage select			compile		
 P55.02.isel	55	0x5502			isel	3:0	RW	5	BOARD=0xF				transmitter bias current select of both ports			compile		0x5502 read 97 before any write, so bits 3:0 come up as 7 on this die, not 5
-P55.03.kvco	55	0x5503			kvco	2:1	RW	3					bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			compile		
-P55.0D.lpf_r	55	0x550D			lpf_r	7:5	RW	7					loop filter resistor			compile		
-P55.0D.lpf_c	55	0x550D			lpf_c	4	RW	0					loop filter capacitor			compile		
-P55.0D.cp	55	0x550D			cp	3:0	RW	0xE					charge pump current			compile		
-P55.0E.ldo	55	0x550E			ldo	7:2	RW	0x3F					LDO voltages of charge pump/VCO and PFD			compile		
-P55.0F.r2	55	0x550F			r2	0	RW	1					loop filter R2 bypass (2nd order)			compile		
+P55.03.kvco	55	0x5503		EDPTX_CMU_VCO	kvco	2:1	RW	3					bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			compile		
+P55.0D.lpf_r	55	0x550D		EDPTX_CMU_LPF	lpf_r	7:5	RW	7					loop filter resistor			compile		
+P55.0D.lpf_c	55	0x550D		EDPTX_CMU_LPF	lpf_c	4	RW	0					loop filter capacitor			compile		
+P55.0D.cp	55	0x550D		EDPTX_CMU_LPF	cp	3:0	RW	0xE					charge pump current			compile		
+P55.0E.ldo	55	0x550E		EDPTX_CMU_LDO	ldo	7:2	RW	0x3F					LDO voltages of charge pump/VCO and PFD			compile		
+P55.0F.r2	55	0x550F		EDPTX_CMU_BAND	r2	0	RW	1					loop filter R2 bypass (2nd order)			compile		
 P55.26.pd_weak	55	0x5526		EDPTX_PAD_PDA	pd_weak	7	RW	1	OFF=0;ON=1				port A weak pull-down			compile		named values as in the RL6492 table, not tried on this die
 P55.26.pd_strong	55	0x5526		EDPTX_PAD_PDA	pd_strong	6	RW	0	OFF=0;ON=1				port A strong pull-down			compile		named values as in the RL6492 table, not tried on this die
 P55.36.pd	55	0x5536		EDPTX_PAD_PDB	pd	7:6	RW	2	OFF=0				port B weak / strong pull-down			compile		named values as in the RL6492 table, not tried on this die
@@ -763,13 +763,13 @@ P55.53.pre	55	0x5553		EDPTX_PRE_L1	pre	4:0	RW	0					pre-emphasis of logical lane
 P55.56.byte	55	0x5556		EDPTX_DBLCUR	byte	7:0	RW	0xF0	ALL_2X=0xFF				pre-driver double current, lane current 2x			compile		named values as in the RL6492 table, not tried on this die
 P55.57.byte	55	0x5557			byte	7:0	RW	0xAA					lane current selects A0, A1			compile		
 P55.58.byte	55	0x5558			byte	7:0	RW	0xAA					lane current selects B3, B4			compile		
-P55.5D.duty	55	0x555D			duty	7:3	RW	0x1F					clock duty selects			compile		
-P55.5D.out_range	55	0x555D			out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			compile		named values as in the RL6492 table, not tried on this die
-P55.61.z0	55	0x5561			z0	3:0	RW	0	ALL=0xF				lane termination select bits			compile		
+P55.5D.duty	55	0x555D		EDPTX_CMU_DUTY	duty	7:3	RW	0x1F					clock duty selects			compile		
+P55.5D.out_range	55	0x555D		EDPTX_CMU_DUTY	out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			compile		named values as in the RL6492 table, not tried on this die
+P55.61.z0	55	0x5561		EDPTX_Z0_TOP	z0	3:0	RW	0	ALL=0xF				lane termination select bits			compile		
 P55.62.z0	55	0x5562		EDPTX_Z0A	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination A0/A1			compile		named values as in the RL6492 table, not tried on this die
 P55.63.z0	55	0x5563		EDPTX_Z0B	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination B3/B4			compile		named values as in the RL6492 table, not tried on this die
-P55.70.pi	55	0x5570			pi	3:0	RW	0xB					bit 3 bypass PI, bits 2:0 PI current			compile		
-P55.72.div	55	0x5572			div	3:0	RW	0					CMU feedback and pre-divider			compile		
+P55.70.pi	55	0x5570		EDPTX_CMU_PI	pi	3:0	RW	0xB					bit 3 bypass PI, bits 2:0 PI current			compile		
+P55.72.div	55	0x5572		EDPTX_CMU_DIV	div	3:0	RW	0					CMU feedback and pre-divider			compile		
 P55.73.ref_sel	55	0x5573		EDPTX_CMU_MODE	ref_sel	7	RW	1	XTAL=0				CMU reference (0: crystal)			compile		named values as in the RL6492 table, not tried on this die
 P55.73.ldo_en	55	0x5573		EDPTX_CMU_MODE	ldo_en	6	RW	0	ON=1				transmitter LDO on			compile		named values as in the RL6492 table, not tried on this die
 P55.73.dp_mode	55	0x5573		EDPTX_CMU_MODE	dp_mode	0	RW	0	ON=1				CMU in DP mode			compile		named values as in the RL6492 table, not tried on this die

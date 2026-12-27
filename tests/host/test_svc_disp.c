@@ -26,6 +26,7 @@
 #include "panel/panel.h" /* panel: the window starts */
 #include "svc/svc.h"
 #include "svc/svc_vrr.h"
+#include "ip/dp_rx/dp_rx.h"
 #include "svc/svc_disp_dbg.h"
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
@@ -2454,6 +2455,138 @@ void svc_input_armed(void)
 	k_post(SVC_HDMI, EV_DISP_ARMED);
 }
 
+struct dprx_mode XDATA dprx_mode;
+struct svc_in_timing XDATA svc_in_dp;
+static uint8_t in_named = SVC_NAMED_HDMI;
+
+uint8_t svc_input_named(void)
+{
+	return in_named;
+}
+
+/*
+ * The window's start behind the display V sync, whole display lines: these gave the picture of the
+ * fixed timing on the board, at 60 Hz. 1920x1200 at 10 bits only with 3
+ */
+static void test_vary_dp_scaled(void)
+{
+	static const struct {
+		uint32_t khz;
+		uint16_t h_total;
+		uint16_t h_active;
+		uint16_t v_total;
+		uint16_t v_active;
+		uint16_t start;
+	} m[] = {
+		{ 197266u, 2128u, 2048u, 1545u, 1536u, 3u },
+		{ 148500u, 2200u, 1920u, 1125u, 1080u, 4u },
+		{ 189700u, 2080u, 1920u, 1520u, 1200u, 3u }, /* 1280 lines of the panel */
+		{ 162000u, 2160u, 1600u, 1250u, 1200u, 3u },
+		{ 154000u, 2080u, 1920u, 1235u, 1200u, 3u },
+		{ 65000u, 1344u, 1024u, 806u, 768u, 5u },
+		{ 88750u, 1600u, 1440u, 926u, 900u, 4u },
+		{ 268500u, 2720u, 2560u, 1646u, 1600u, 2u },
+		{ 74250u, 1650u, 1280u, 750u, 720u, 6u },
+	};
+	uint16_t mark;
+	unsigned int i;
+
+	in_named = SVC_NAMED_DP;
+	dprx_mode.vary = 0x80u;
+	for (i = 0u; i < ARRAY_SIZE(m); i++) {
+		mark = fake_calls();
+		disp_run(EV_IN_LOST);
+		fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+		publish();
+		svc_in.t.h_total = m[i].h_total;
+		svc_in.t.h_active = m[i].h_active;
+		svc_in.t.v_total = m[i].v_total;
+		svc_in.t.v_active = m[i].v_active;
+		svc_in.t.pixel_khz = m[i].khz;
+		svc_in.t.h_period = (uint16_t)(CHIP_MEAS_CLK_KHZ * m[i].h_total / m[i].khz);
+		svc_in.w.h_start = 18u;
+		svc_in.w.h_end = 17u + m[i].h_active;
+		svc_in.w.v_start = 0u;
+		svc_in.w.v_end = m[i].v_active - 1u;
+		svc_in_dp = svc_in;
+		disp_run(EV_IN_TIMING);
+		EXPECT(last("scaler_display_bg_at", mark) &&
+			       last("scaler_display_bg_at", mark)->arg[1] == m[i].start,
+		       "%u x %u: window %d lines after the V sync", m[i].h_active, m[i].v_active,
+		       last("scaler_display_bg_at", mark) ?
+			       (int)last("scaler_display_bg_at", mark)->arg[1] :
+			       -1);
+	}
+}
+
+/*
+ * design:vrr on the DP input: a stream whose V blank may change. The watchdog and the free run
+ * come from the longest frame (2.3 ms of 46.35 kHz lines = 106, 1642 lines), the display's V sync
+ * follows the input's at once and the panel's first line stands 3 lines behind it
+ */
+static void test_vary_dp(void)
+{
+	static const struct {
+		uint8_t named;
+		uint8_t vary;
+		uint8_t plan; /* a new plan: the line time first known, another kind of made syncs
+			       */
+		uint16_t wd;
+	} t[] = {
+		{ SVC_NAMED_DP, 0u, 1u, 1610u },      { SVC_NAMED_DP, 0x80u, 1u, 1707u },
+		{ SVC_NAMED_DP, 0x80u, 0u, 1707u },   { SVC_NAMED_DP, 0u, 1u, 1610u },
+		{ SVC_NAMED_HDMI, 0x80u, 0u, 1610u }, /* the other input is shown */
+	};
+	uint16_t mark;
+	unsigned int i;
+	bool on;
+
+	boot_to_active();
+	for (i = 0u; i < ARRAY_SIZE(t); i++) {
+		mark = fake_calls();
+		in_named = t[i].named;
+		dprx_mode.state = DPRX_MODE_OK;
+		dprx_mode.vary = t[i].vary;
+		on = t[i].wd != 1610u;
+		disp_run(EV_IN_LOST);
+		fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u, 1u }, 2u);
+		publish();
+		if (on) {
+			svc_in.w.h_start = 18u;
+			svc_in.w.v_start = 0u;
+		}
+		/* its start is measured: a line more or less is no other plan */
+		if (t[i].named == SVC_NAMED_HDMI)
+			svc_in.w.v_start++;
+		/* as the receiver's stream part gives it: measure clocks of a line */
+		svc_in.t.h_period = (uint16_t)(CHIP_MEAS_CLK_KHZ * T_H_TOTAL / T_PCLK_KHZ);
+		svc_in_dp = svc_in;
+		disp_run(EV_IN_TIMING);
+		stream_ok();
+		disp_run(EV_TIMER);
+		EXPECT(svc_disp_shown(), "%u: no picture", i);
+		EXPECT((fake_find("dpll_set_khz_step", mark) >= 0) == (t[i].plan != 0u),
+		       "%u: new plan %u wanted", i, t[i].plan);
+		EXPECT_EQ(last("scaler_display_wd", mark)->arg[0], t[i].wd);
+		EXPECT_EQ(last("scaler_free_run_total", mark)->arg[0], (on ? 1642u : 1611u));
+		/* the OSD goes with the window, its line offset (OSD_FIX_GLOBAL_VOFF) never below 0
+		 */
+		EXPECT_EQ(last("osd_shift", mark)->arg[0],
+			  (uint8_t)(last("scaler_display_bg_at", mark)->arg[1] - panel.v_start));
+		if (on) {
+			EXPECT_EQ(last("scaler_display_bg_at", mark)->arg[1], 3u);
+			EXPECT(panel.v_start - 2u <= OSD_FIX_GLOBAL_VOFF,
+			       "%u: OSD above the V sync", i);
+			/* the first line of the picture, one after the receiver's V start 0 */
+			EXPECT_EQ(last("scaler_capture_window", mark)->arg[0], 1u);
+			EXPECT_EQ(last("scaler_capture_window", mark)->arg[1], 0u);
+			EXPECT_EQ(svc_disp_sync_clocks(), 80u);
+		}
+	}
+	test_vary_dp_scaled();
+	in_named = SVC_NAMED_HDMI;
+}
+
 /* a timing its receiver refused: black, the refused card, no plan, even for the held timing */
 static void test_receiver_refused(void)
 {
@@ -2566,6 +2699,10 @@ static void test_deep(void)
 static void test_receiver_refused(void)
 {
 }
+
+static void test_vary_dp(void)
+{
+}
 #endif
 
 int main(void)
@@ -2615,6 +2752,7 @@ int main(void)
 	test_fine_tune();
 	test_plan_steps();
 	test_receiver_refused();
+	test_vary_dp();
 	test_osd_shift(); /* last: it leaves another mode and aspect behind */
 	return expect_summary("svc_disp");
 }

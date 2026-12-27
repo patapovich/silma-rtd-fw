@@ -3559,6 +3559,7 @@ static void test_learn_hr2(void)
 	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
 	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
 	static const uint16_t gone[] = { 0u };
+	static const uint16_t fails[] = { MEASURE_ERROR, MEASURE_DONE };
 	static const uint16_t bad[T_BAD_READS] = {
 		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
 	};
@@ -3603,6 +3604,73 @@ static void test_learn_hr2(void)
 	EXPECT(svc_hdmi_learn_hr2(HR2_SCORE_MAP + LEARN_CELLS) == 0u &&
 		       svc_hdmi_learn_hr2(HR2_BAD_POLARITY) == 0u,
 	       "no learning field: LEARN_HR2_NONE");
+
+	/* a shown link that is then lost keeps its cell... */
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES) == 1u, "a shown link lost: the cell stays");
+	/* ... a cell whose first measure fails is dropped, and the next lock is a cache miss */
+	misses = svc_hdmi_learn_hr2(HR2_CACHE_MISSES);
+	fake_script("measure_poll", fails, 2u);
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	fake_forget();
+	seen = 0u;
+	pump(EV_IRQ);
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES) == 0u, "first measure failed: cell dropped");
+	fake_script("hdmirx_clkdet_count", back, 1u);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_MISSES) == misses + 1u, "the lock after it: a miss");
+	EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_STATE) == HR2_LEARN_IDLE, "no cell in use");
+	EXPECT(fake_count("hdmirx_phy_retrig_cell") == 1u, "the cached cell was set once");
+}
+
+/*
+ * a glitch before the first window of a link-up has passed (shown or not yet)
+ * loses the input and drops the learned cell; after the first window it is a glitch as any other
+ */
+static void test_learn_glitch(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t clean[] = { 0u };
+	static const uint16_t bad[T_BAD_READS] = {
+		HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, HDMIRX_CED_FLAG_CH0, 0u, 0u
+	};
+	const uint16_t back[] = { count_for_rate() };
+	uint16_t mark;
+	uint8_t i;
+
+	for (i = 0u; i < 3u; i++) { /* 0 = not shown yet, 1 = first window, 2 = after it */
+		lq_shown();
+		lq_clear_limiter();
+		lq_window_of(bad, T_BAD_READS);
+		lq_window_of(bad, T_BAD_READS);
+		(void)pending_ms();
+		pump(EV_TIMER);
+		EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES) == 1u, "case %u: a learned cell", i);
+		fake_script("hdmirx_clkdet_count", gone, 1u);
+		fake_script("k_tmds_take", unstable, 2u);
+		pump(EV_IRQ);
+		fake_script("hdmirx_clkdet_count", back, 1u);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(svc_hdmi_learn_hr2(HR2_LEARN_STATE) == HR2_LEARN_CACHED,
+		       "case %u: the cached cell", i);
+		if (i != 0u)
+			svc_hdmi_run(EV_DISP_ARMED);
+		if (i == 2u)
+			lq_window_of(clean, 1u);
+		mark = fake_calls();
+		look(1u, fill_bad);
+		EXPECT(posted(EV_IN_LOST, mark) == (i != 2u), "case %u: lost", i);
+		EXPECT(posted(EV_IN_GLITCH, mark) == (i == 2u), "case %u: a glitch", i);
+		EXPECT(svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES) == (i == 2u ? 1u : 0u),
+		       "case %u: entries %u", i, svc_hdmi_learn_hr2(HR2_CACHE_ENTRIES));
+	}
 }
 
 /*
@@ -4117,6 +4185,7 @@ int main(void)
 	test_lq_bed();
 	test_lq_level1_glitch();
 	test_learn_hr2();
+	test_learn_glitch();
 	test_pic_aspect();
 	test_src_polarity();
 	test_range();

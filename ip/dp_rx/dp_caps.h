@@ -26,13 +26,26 @@ void dprx_caps_load(void) BANKED;
  */
 void dprx_lanes_offer(void) BANKED;
 
+#define DPRX_CAPS_HDR  0x01u /* the served EDID has the HDR blocks */
+#define DPRX_CAPS_VARY 0x02u /* the V blank may change (DPCD 0x007 bit 6, design:vrr) */
+
 /**
- * dprx_caps_hdr() - what the capabilities say about HDR
- * @on: 1 = the served EDID has the HDR blocks, 0 = it has not
+ * dprx_caps_features() - what the capabilities say about HDR and variable refresh
+ * @feat: DPRX_CAPS_* bits, the features that are on
  *
  * For ip/ddc/ddc_dp.c, plain call: same code bank. Before the load of the capabilities nothing is
  * written: the EDID copy that follows the load calls again.
  */
-void dprx_caps_hdr(uint8_t on);
+void dprx_caps_features(uint8_t feat);
+
+/**
+ * dprx_caps_varies() - whether the V blank of the source's stream may change
+ *
+ * The source says so with its link training (DPCD 0x107 bit 7); it counts only while the
+ * capabilities offer it. Plain call: same code bank.
+ *
+ * Return: not 0 = yes.
+ */
+uint8_t dprx_caps_varies(void);
 
 #endif /* SILMA_IP_DP_CAPS_H */

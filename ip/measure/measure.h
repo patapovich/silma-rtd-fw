@@ -23,6 +23,7 @@
  * (measure.c pins MEASURE_SRC_PORT to fields.h); bit 7 is a software flag, never written as such.
  */
 #define MEASURE_SRC_HDMI MEAS_OFFLINE_SOURCE_SOURCE_HDMI_RX
+#define MEASURE_SRC_VGA  MEAS_OFFLINE_SOURCE_SOURCE_VGA_ADC /* images with the analog input */
 #define MEASURE_SRC_PORT 0x0Fu
 #define MEASURE_SRC_FAST 0x80u
 
@@ -89,13 +90,23 @@
  */
 void measure_input_dp(void) BANKED;
 /**
- * measure_watch_dp() - stop the on-line measure and set it for a stream of the DP receiver
+ * measure_input_vga() - the measure and the scaler's input from the capture stage of the analog
+ * input (images with it, spec/seq/vga_cap.tsv)
+ *
+ * measure_start() for that source. The results come from measure_watch_poll(), MEASURE_RESET_MS
+ * later. Going back to HDMI needs no call, as above. Context: main.
+ */
+void measure_input_vga(void) BANKED;
+/**
+ * measure_watch_dp() - stop the on-line measure and set it for a stream of the DP receiver, or for
+ * the analog input
  * @t: its timing, h_period and v_period in the measure's units
+ * @vary: not 0 = its V total may change (measure_watch_follow())
  *
  * The display watchdog, once armed, takes a V sync timeout of this measure for a lost input: a
  * shown input must have it running (measure_watch_start() for HDMI). Context: main.
  */
-void measure_watch_dp(const struct video_timing XDATA *t) BANKED;
+void measure_watch_dp(const struct video_timing XDATA *t, uint8_t vary) BANKED;
 /**
  * measure_watch_dp_go() - start the on-line measure set by measure_watch_dp()
  *

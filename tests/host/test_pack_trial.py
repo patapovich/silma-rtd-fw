@@ -81,6 +81,17 @@ for what, target, args, word in (
         ('a trial image of layout l1b without its loader', T_BOARD, ('--trial', '--layout', 'l1b'), 'loader')):
     rc, err, files = pack(target, *args)
     check(rc != 0 and word in err and not files, '%s: refused with %r, nothing written: %s %s' % (what, word, err, sorted(files)))
+
+# the image with the analog input (make trial VGA=1): its port is a test description, marked as a stand-in, so what the Makefile
+# hands to --stand-in for that image is never empty and no file for a flash comes out
+PORT = 'tests/host/boards/vga_emu/vga_cfg.h'
+with open(os.path.join(ROOT, PORT), encoding='utf-8') as fh:
+    check('STAND-IN' in fh.read(), PORT + ' is marked as a stand-in')
+r = subprocess.run(['make', '-s', '--no-print-directory', '-C', ROOT, 'VGA=1', 'stand-ins'], capture_output=True, text=True)
+check(r.returncode == 0 and PORT in r.stdout.split(), 'make VGA=1 names the port as a stand-in: %r %s' % (r.stdout, r.stderr[-200:]))
+rc, err, files = pack(FIRST, '--stand-in', PORT, '--marker', '0x7000=55AA')
+check(rc != 0 and 'stand-in' in err and not files, 'an image with the port is refused for a flash, nothing written: ' + err)
+
 rc, err, files = pack(T_BOARD, '--trial', env={'SILMA_BASE_IMAGE': PACK})
 check(rc != 0 and not files, 'a base image from the environment is refused for a trial image too')
 rc, err, files = pack(FIRST, '--stand-in')

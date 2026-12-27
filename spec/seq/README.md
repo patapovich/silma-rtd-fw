@@ -7,9 +7,11 @@ sequences is in `boot_order.md` (boot) and `../edp/README.md` (panel), with the 
 |---|---|
 | boot (milestone M0) | `crt0`, `clock_xtal`, `gpio_safe`, `timer2`, `ddc_isp_edid`, `debug_slave`, `watchdog`, `iosc_trim`, `clock_run`, `clock_save` (power saving), `reset_paths`, `boot_untouched` |
 | panel and eDP (M1a) | `display_power`, `sysclk_txoff`, `dptx_init`, `display_freerun`, `dptx_cmu`, `panel_on`, `link_training`, `video_on`, `backlight_on`, `link_monitor`, `panel_off`, `fault_paths`, `panel_untouched` |
+| LVDS output (no image has it) | `lvds_tx` (spec/lvds/README.md) |
 | HDMI receiver (M1b) | `rx_power`, `rx_phy_init`, `rx_clkdet`, `rx_mac_init`, `rx_phy_lock`, `rx_mac_verify`, `rx_deep` (DEBUG images: 10 and 12 bits per component), `rx_measure`, `rx_irq_route`, `rx_mac_lq`, `rx_phy_errcnt`, `rx_pkt_watch`, `rx_phy_retrig`; DEBUG builds: `rx_audio`, `rx_audio_play` (spec/audio/README.md); LAB builds only: `rx_tmds_crc` (spec/video/lab_tmds_crc.md) |
 | backlight dimming (DEBUG builds) | `bl_pwm` |
 | audio output (DEBUG builds) | `audio_out` (spec/audio/README.md S3, S9); `audio_linein` (S13, no board has it); DEBUG DP builds: `dprx_audio` (S11) |
+| analog input (`make trial VGA=1`, emulator only) | `vga_sync`, `vga_adc`, `vga_pll`, `vga_cap` (spec/vga/README.md) |
 | picture path (M1b) | `disp_capture`, `disp_bypass`, `disp_scale`, `disp_sync_delay`, `disp_timing`, `dpll_plan`, `disp_fsync`, `edptx_stream`, `disp_stream_update`, `disp_glitch`, `meas_watch`, `meas_region`; blocks it leaves alone: `panel_untouched` steps 14-21 (step 16: the receiver's audio path; 17: HDCP key path; 18: SCDC block; 19: Type-C DP lane mapping; 20: analog input sampling PLL; 21: DP digital PHY control of the combo port) |
 
 In the text of the spec a sequence is named by its file (`panel_off` step 7 = step 7 of `panel_off.tsv`).
@@ -69,7 +71,8 @@ value or parameter slot, mask) for the gates and the spec player.
 `tables_dp.tsv` (same columns) names the tables of the DP receiver (`spec/dp/README.md`): they go into
 `chip/rl6492/seq_tables_dp.c` and `.h`, which only the DP build (`make DEBUG=1 DP=1`) links, so every other image
 keeps its bytes. Both sets are generated and checked in every build; the JSON carries the DP tables only in the DP
-build (`gen_seq.py --with dp`). A table name is unique over both files.
+build (`gen_seq.py --with dp`). `tables_vga.tsv` does the same for the driver of the analog input (`spec/vga/README.md`,
+`seq_tables_vga.c` and `.h`, `--with vga`), for the emulator only. A table name is unique over all of them.
 
 Another chip: the rows are written with the keys of the first board's chip. `tables_<chip>.tsv` (same columns) names the
 tables another chip's images use, and the generator carries every step over by the functional name of its register

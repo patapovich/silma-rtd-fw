@@ -3,9 +3,10 @@
 /*
  * SILMA_EXTRAS: 1 in an image with the parts that only the bench uses so far: the infrared remote,
  * HDMI CEC, the backlight frame lock study, the eFuse dump and the spread spectrum sampler. DEBUG
- * images without LAB and DP, which have no room for them, and not on a chip whose XDATA is too
- * small (SILMA_NO_EXTRAS of the Makefile). The condition `extras` of spec/build/modules.tsv links
- * the same modules.
+ * images without LAB and DP, which have no room for them, nor the analog input (VGA=1), whose
+ * automatic adjustment takes their place, and not on a chip whose XDATA is too small
+ * (SILMA_NO_EXTRAS of the Makefile). The condition `extras` of spec/build/modules.tsv links the
+ * same modules.
  */
 #ifndef SILMA_LIB_EXTRAS_IMAGE_H
 #define SILMA_LIB_EXTRAS_IMAGE_H

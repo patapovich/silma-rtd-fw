@@ -78,6 +78,15 @@ change because 1.4 gives their old value another meaning.
 | FF | F7 | B2 | checksum |
 
 SHA-256 of the 256 bytes: `ee1982d705b400243880b4608ed3d0f759baf1308d2e536b33e7699e136d63e7`.
+
+With the setting `vrr` or `freesync` On (`design:vrr`) three more bytes and the checksum change, and the source reads the
+EDID again (HPD pulse):
+
+| offset | Off | On | why |
+|---|---|---|---|
+| 18 | 06 | 07 | continuous frequency: a Linux source reads the range limits of an EDID 1.4 only with this bit, and without them it offers no variable refresh. It may then add standard modes inside the range by itself |
+| 5F | 17 | 39 | lowest V rate 57 Hz: the longest frame of a source is one of 1/57 s then, and its blank stays under the panel's edge of 2.416 ms at every listed mode, 640x480 and 720x480 the longest (2.32 ms) |
+| 60 | 41 | 44 | highest V rate 68 Hz: Linux takes a display for variable only with more than 10 Hz between the two. The input itself refuses a rate above 65.5 Hz as before |
 With audio on, the audio and speaker blocks (`lib/edid_feat.h`) stand in front of them, so the code looks for
 the first vendor block instead of a fixed place; a later vendor block (`design:vrr`) stays.
 tests/host/test_dp_path.c makes the copy from the board's bytes, without and with audio, and checks every byte of it.

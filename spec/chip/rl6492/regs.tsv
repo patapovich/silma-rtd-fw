@@ -743,7 +743,10 @@ P38.D5.spread	38	0x38D5		EDPTX_CMU_CTRL	spread	6	RW	0	DOWN=0;CENTER=1				spread 
 P38.D5.ssc_en	38	0x38D5		EDPTX_CMU_CTRL	ssc_en	5	RW	0	OFF=0;ON=1				spread-spectrum clocking on			m1a	watchdog pulse; SSC 0	
 P38.D5.sdm_order	38	0x38D5		EDPTX_CMU_CTRL	sdm_order	4	RW	0					sigma-delta modulator order			m1a	watchdog pulse; SSC 0	
 P38.D5.ssc_wave	38	0x38D5		EDPTX_CMU_CTRL	ssc_wave	3	RW	0					SSC wave form			m1a	watchdog pulse; SSC 0	
-P38.D6.man	38	0x38D6			man	5	RW	0					N.F set by firmware (debug)			m1a	0	
+P38.D6.man	38	0x38D6		EDPTX_CMU_MAN	man	5	RW	0					N.F set by firmware (debug)			m1a	0	
+P38.D6.n	38	0x38D6		EDPTX_CMU_MAN	n	4:0	RW	0x01	DIV7=0				PLL feedback divider - 2 set by firmware, bits 8:4 (acts with EDPTX_CMU_MAN.man)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P38.D7.n	38	0x38D7		EDPTX_CMU_MAN_LO	n	7:4	RW	0x00	DIV7=5				PLL feedback divider - 2 set by firmware, bits 3:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P38.D7.ph	38	0x38D7		EDPTX_CMU_MAN_LO	ph	3:0	RW	0x00					phase of the feedback set by firmware, sixteenths					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P38.DD.n	38	0x38DD		EDPTX_CMU_N	n	7:0	RW	-					0x80 | N[8:4] (bit 7 reads 0)			m1a	W 0x85 (HBR)	
 P38.DE.nf	38	0x38DE		EDPTX_CMU_NF	nf	7:0	RW	-					N[3:0] << 4 | F[11:8]			m1a	W 0xA4	
 P38.DF.f	38	0x38DF		EDPTX_CMU_F	f	7:0	RW	-					F[7:0]			m1a	W 0x97	
@@ -762,21 +765,158 @@ P38.E3.step_hi	38	0x38E3			step_hi	7:0	RW	0x00										block EDPTX (transmitter
 P38.E4	38	0x38E4				7:0	-	0x12					transmitter SSC N.F step, bits 7:0					block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
 P38.E4.step_lo	38	0x38E4			step_lo	7:0	RW	0x12										block EDPTX (transmitter CMU spread spectrum; Silma keeps SSC off, BL-178); DEBUG poke target (row PO.P38.SSC)
 P39.00.type	39	0x3900		EDPTX_OUT_TYPE	type	2:0	RW	1	LVDS=1;HIZ=2;EDP=4				output type: 001 LVDS, 010 Hi-Z, 100 eDP; also the VCCK_OFF ready probe	M1A.DISPTYPE		m1a	0x01 ready probe (display_power), 0x04 at PHY on	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
+P39.01.ports	39	0x3901		LVDS_CONV	ports	7:6	RW	0x01	ONE=0;TWO=1;FOUR=2				ports the picture is dealt out to					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.01.parts	39	0x3901		LVDS_CONV	parts	5:4	RW	0x00	ONE=0;TWO=1;FOUR=2				parts side by side the panel is divided into (a part has ports of its own)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.01.ten	39	0x3901		LVDS_CONV	ten	3	RW	0x00					0 = bit tables with four data pairs a port, 1 = tables with five (10 bit; no fifth pair on this chip)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.01.in_bits	39	0x3901		LVDS_CONV	in_bits	2:1	RW	0x01	B6=0;B8=1;B10=2				bits of a colour that are sent: with 6 or 8 the lower ones are 0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.01.map	39	0x3901		LVDS_CONV	map	0	RW	0x00	VESA=0;JEIDA=1				which bit table: 0 = the low six bits on pairs 0 to 2, 1 = the high six bits there					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.02.a	39	0x3902		LVDS_ROUTE_AB	a	6:4	RW	0x00	DATA_A=0;DATA_B=1				data port the pads of port A send					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.02.b	39	0x3902		LVDS_ROUTE_AB	b	2:0	RW	0x01	DATA_A=0;DATA_B=1				data port the pads of port B send					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.03.c	39	0x3903		LVDS_ROUTE_CD	c	6:4	RW	0x02					data port the pads of port C send (no such pads on this chip)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.03.d	39	0x3903		LVDS_ROUTE_CD	d	2:0	RW	0x03					data port the pads of port D send (no such pads on this chip)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.rb_swap	39	0x3906		LVDS_ORDER	rb_swap	7	RW	0x00					red and blue change places					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.ml_swap	39	0x3906		LVDS_ORDER	ml_swap	6	RW	0x00					the bits of a colour in the opposite order					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.inv	39	0x3906		LVDS_ORDER	inv	5	RW	0x00					picture bits inverted, only inside the picture					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.pn_swap	39	0x3906		LVDS_ORDER	pn_swap	4	RW	0x00					plus and minus of the pairs change places					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.lsb_first	39	0x3906		LVDS_ORDER	lsb_first	3	RW	0x01					order of the seven slots on the wire: 1 = as the bit tables of spec/lvds/README.md					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.clk_ch	39	0x3906		LVDS_ORDER	clk_ch	2:1	RW	0x00	PAIR_CK=0;PAIR_1=1;PAIR_2=2				pair that carries the clock before the mirror; the data move up to make room					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.06.mirror	39	0x3906		LVDS_ORDER	mirror	0	RW	0x00					order of the pairs turned round, plus and minus turned too					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.dup_en	39	0x3907		LVDS_SYNC	dup_en	7	RW	0x00					every bit sent more than once					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.dup_mode	39	0x3907		LVDS_SYNC	dup_mode	6:5	RW	0x00					how often: 0 = twice, 1 = four times					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.dup_order	39	0x3907		LVDS_SYNC	dup_order	4	RW	0x00					order of the repeated bits					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.vs_inv	39	0x3907		LVDS_SYNC	vs_inv	3	RW	0x00					V sync bit inverted					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.hs_inv	39	0x3907		LVDS_SYNC	hs_inv	2	RW	0x00					H sync bit inverted					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.de_inv	39	0x3907		LVDS_SYNC	de_inv	1	RW	0x00					data enable bit inverted					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.07.porch	39	0x3907		LVDS_SYNC	porch	0	RW	0x01	BACKGROUND=0;OWN=1				colour bits outside the picture: the background colour or the colour of LVDS_PORCH					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.08.c	39	0x3908		LVDS_PORCH_R_H	c	7:0	RW	0x00					red sent outside the picture, bits 9:2					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.09.c	39	0x3909		LVDS_PORCH_R_L	c	7:6	RW	0x00					red sent outside the picture, bits 1:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0A.c	39	0x390A		LVDS_PORCH_G_H	c	7:0	RW	0x00					green sent outside the picture, bits 9:2					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0B.c	39	0x390B		LVDS_PORCH_G_L	c	7:6	RW	0x00					green sent outside the picture, bits 1:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0C.c	39	0x390C		LVDS_PORCH_B_H	c	7:0	RW	0x00					blue sent outside the picture, bits 9:2					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0D.c	39	0x390D		LVDS_PORCH_B_L	c	7:6	RW	0x00					blue sent outside the picture, bits 1:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0E.rsv	39	0x390E		LVDS_BITS_A	rsv	7:6	RW	0x02	PWM=0;TCON=1;LOW=2;HIGH=3				source of the spare bit of pair 3, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0E.de	39	0x390E		LVDS_BITS_A	de	5:4	RW	0x00	DE=0;TCON=1;LOW=2;HIGH=3				source of the data enable bit, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0E.vs	39	0x390E		LVDS_BITS_A	vs	3:2	RW	0x00	VS=0;TCON=1;DE=2;HIGH=3				source of the V sync bit, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0E.hs	39	0x390E		LVDS_BITS_A	hs	1:0	RW	0x00	HS=0;TCON=1;DE=2;HIGH=3				source of the H sync bit, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0F.rsv	39	0x390F		LVDS_BITS_B	rsv	7:6	RW	0x02	PWM=0;TCON=1;LOW=2;HIGH=3				source of the spare bit of pair 3, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0F.de	39	0x390F		LVDS_BITS_B	de	5:4	RW	0x00	DE=0;TCON=1;LOW=2;HIGH=3				source of the data enable bit, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0F.vs	39	0x390F		LVDS_BITS_B	vs	3:2	RW	0x00	VS=0;TCON=1;DE=2;HIGH=3				source of the V sync bit, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.0F.hs	39	0x390F		LVDS_BITS_B	hs	1:0	RW	0x00	HS=0;TCON=1;DE=2;HIGH=3				source of the H sync bit, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.10.rsv	39	0x3910		LVDS_BITS_C	rsv	7:6	RW	0x02	PWM=0;TCON=1;LOW=2;HIGH=3				source of the spare bit of pair 3, port C					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.10.de	39	0x3910		LVDS_BITS_C	de	5:4	RW	0x00	DE=0;TCON=1;LOW=2;HIGH=3				source of the data enable bit, port C					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.10.vs	39	0x3910		LVDS_BITS_C	vs	3:2	RW	0x00	VS=0;TCON=1;DE=2;HIGH=3				source of the V sync bit, port C					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.10.hs	39	0x3910		LVDS_BITS_C	hs	1:0	RW	0x00	HS=0;TCON=1;DE=2;HIGH=3				source of the H sync bit, port C					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.11.rsv	39	0x3911		LVDS_BITS_D	rsv	7:6	RW	0x02	PWM=0;TCON=1;LOW=2;HIGH=3				source of the spare bit of pair 3, port D					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.11.de	39	0x3911		LVDS_BITS_D	de	5:4	RW	0x00	DE=0;TCON=1;LOW=2;HIGH=3				source of the data enable bit, port D					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.11.vs	39	0x3911		LVDS_BITS_D	vs	3:2	RW	0x00	VS=0;TCON=1;DE=2;HIGH=3				source of the V sync bit, port D					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.11.hs	39	0x3911		LVDS_BITS_D	hs	1:0	RW	0x00	HS=0;TCON=1;DE=2;HIGH=3				source of the H sync bit, port D					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.19.a	39	0x3919		LVDS_RSV1	a	7:6	RW	0x02					source of the second spare bit (10 bit tables only), port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.19.b	39	0x3919		LVDS_RSV1	b	5:4	RW	0x02					source of the second spare bit (10 bit tables only), port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.19.c	39	0x3919		LVDS_RSV1	c	3:2	RW	0x02					source of the second spare bit (10 bit tables only), port C					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.19.d	39	0x3919		LVDS_RSV1	d	1:0	RW	0x02					source of the second spare bit (10 bit tables only), port D					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.1D.pat	39	0x391D		LVDS_CLK_PAT	pat	7:0	RW	0xE3	DC=0;SEVEN=0xE3				what the clock pair sends in the seven slots: 0xE3 = the clock 1100011, 0 = it stands still					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.21.run	39	0x3921		LVDS_BIST	run	7	RW	0x00					self test of the block's line memories					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.21.done	39	0x3921		LVDS_BIST	done	6	RO	x					self test at its end					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.21.fail	39	0x3921		LVDS_BIST	fail	5:0	RO	x					one flag per line memory: self test failed					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.24.rstn	39	0x3924		LVDS_BIST_CLK	rstn	7	RW	0x01					reset of the self test, active low					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.24.clk_en	39	0x3924		LVDS_BIST_CLK	clk_en	6	RW	0x00					clock of the self test					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.30.start	39	0x3930		LVDS_CRC_CTRL	start	3	RW4	0x00			unknown		CRC of the bits of each pair over one frame; taken over at the start of V sync					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.31.crc	39	0x3931		LVDS_CRC_A_P0_H	crc	7:0	RO	x					CRC of pair A0, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.32.crc	39	0x3932		LVDS_CRC_A_P0_L	crc	7:0	RO	x					CRC of pair A0, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.33.crc	39	0x3933		LVDS_CRC_A_P1_H	crc	7:0	RO	x					CRC of pair A1, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.34.crc	39	0x3934		LVDS_CRC_A_P1_L	crc	7:0	RO	x					CRC of pair A1, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.35.crc	39	0x3935		LVDS_CRC_A_P2_H	crc	7:0	RO	x					CRC of pair A2, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.36.crc	39	0x3936		LVDS_CRC_A_P2_L	crc	7:0	RO	x					CRC of pair A2, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.37.crc	39	0x3937		LVDS_CRC_A_PCK_H	crc	7:0	RO	x					CRC of pair ACK, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.38.crc	39	0x3938		LVDS_CRC_A_PCK_L	crc	7:0	RO	x					CRC of pair ACK, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.39.crc	39	0x3939		LVDS_CRC_A_P3_H	crc	7:0	RO	x					CRC of pair A3, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.3A.crc	39	0x393A		LVDS_CRC_A_P3_L	crc	7:0	RO	x					CRC of pair A3, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.3B.crc	39	0x393B		LVDS_CRC_A_P4_H	crc	7:0	RO	x					CRC of pair A4, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.3C.crc	39	0x393C		LVDS_CRC_A_P4_L	crc	7:0	RO	x					CRC of pair A4, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.3D.crc	39	0x393D		LVDS_CRC_B_P0_H	crc	7:0	RO	x					CRC of pair B0, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.3E.crc	39	0x393E		LVDS_CRC_B_P0_L	crc	7:0	RO	x					CRC of pair B0, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.3F.crc	39	0x393F		LVDS_CRC_B_P1_H	crc	7:0	RO	x					CRC of pair B1, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.40.crc	39	0x3940		LVDS_CRC_B_P1_L	crc	7:0	RO	x					CRC of pair B1, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.41.crc	39	0x3941		LVDS_CRC_B_P2_H	crc	7:0	RO	x					CRC of pair B2, bits 15:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P39.42.crc	39	0x3942		LVDS_CRC_B_P2_L	crc	7:0	RO	x					CRC of pair B2, bits 7:0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.00.bias_en	55	0x5500		EDPTX_PAD_PWR	bias_en	7	RW	0	OFF=0;ON=1				bias generator on			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
 P55.00.porta_pwr	55	0x5500		EDPTX_PAD_PWR	porta_pwr	6	RW	0	OFF=0;ON=1				port A power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
 P55.00.portb_pwr	55	0x5500		EDPTX_PAD_PWR	portb_pwr	5	RW	0	OFF=0;ON=1				port B power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
 P55.00.cmu_pwr	55	0x5500		EDPTX_PAD_PWR	cmu_pwr	3	RW	0	OFF=0;ON=1				CMU power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
-P55.01.vcm	55	0x5501			vcm	4:0	RW	0x0C	V_1V0=2				transmitter common-mode voltage select			m1a	0x02 (1.000 V)	
-P55.03.kvco	55	0x5503			kvco	2:1	RW	1,1					bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			m1a	RMW 10	
+P55.00.lvds_ck	55	0x5500		EDPTX_PAD_PWR	lvds_ck	4	RW	0x00					belief: serial clock to the LVDS drivers (reserved in the layout; on with the PLL in LVDS mode)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.00.lvds_idle	55	0x5500		EDPTX_PAD_PWR	lvds_idle	2	RW	0x00					belief: rest state of the LVDS drivers with the PLL off (reserved in the layout)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.01.vcm	55	0x5501		EDPTX_VCM	vcm	4:0	RW	0x0C	MV950=0;MV1200=0xA;MV1725=0x1F				transmitter common-mode voltage select			m1a	0x02 (1.000 V)	
+P55.01.fb_a	55	0x5501		EDPTX_VCM	fb_a	6	RW	0x00					common-mode feedback of the port A drivers					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.01.fb_b	55	0x5501		EDPTX_VCM	fb_b	5	RW	0x00					common-mode feedback of the port B drivers					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.03.kvco	55	0x5503		EDPTX_CMU_VCO	kvco	2:1	RW	1,1	LARGE_CCO=2				bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			m1a	RMW 10	
+P55.03.pi_2x	55	0x5503		EDPTX_CMU_VCO	pi_2x	7	RW	0x00					phase interpolator of the parallel clock: double current					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.03.pi_band	55	0x5503		EDPTX_CMU_VCO	pi_band	6:5	RW	0x02					its rate band (as LVDS_PI0_H.band)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.03.pclk_inv	55	0x5503		EDPTX_CMU_VCO	pclk_inv	4	RW	0x00					parallel clock takes the data at its rising edge					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.03.ref_inv	55	0x5503		EDPTX_CMU_VCO	ref_inv	3	RW	0x00					PLL reference inverted					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.03.pi_on	55	0x5503		EDPTX_CMU_VCO	pi_on	0	RW	0x00					1 = the LVDS clocks go through the phase interpolators					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.04.pi_2x	55	0x5504		LVDS_PI0_H	pi_2x	7	RW	0x00					phase interpolator 0: double current					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.04.band	55	0x5504		LVDS_PI0_H	band	6:5	RW	0x03	M250=0;M400=1;M600=2;M1000=3				phase interpolator 0: rate band, highest bit rate of a pair in MHz					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.04.ph	55	0x5504		LVDS_PI0_H	ph	3:0	RW	0x00					phase interpolator 0: phase select, bits 11:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.05.ph	55	0x5505		LVDS_PI0_L	ph	7:0	RW	0x30	PH0=0x30				phase interpolator 0: phase select, bits 7:0 (0x030 = phase 0)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.06.pi_2x	55	0x5506		LVDS_PI1_H	pi_2x	7	RW	0x00					phase interpolator 1: double current					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.06.band	55	0x5506		LVDS_PI1_H	band	6:5	RW	0x03	M250=0;M400=1;M600=2;M1000=3				phase interpolator 1: rate band, highest bit rate of a pair in MHz					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.06.ph	55	0x5506		LVDS_PI1_H	ph	3:0	RW	0x00					phase interpolator 1: phase select, bits 11:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.07.ph	55	0x5507		LVDS_PI1_L	ph	7:0	RW	0x30	PH0=0x30				phase interpolator 1: phase select, bits 7:0 (0x030 = phase 0)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.08.pi_2x	55	0x5508		LVDS_PI2_H	pi_2x	7	RW	0x00					phase interpolator 2: double current					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.08.band	55	0x5508		LVDS_PI2_H	band	6:5	RW	0x03	M250=0;M400=1;M600=2;M1000=3				phase interpolator 2: rate band, highest bit rate of a pair in MHz					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.08.ph	55	0x5508		LVDS_PI2_H	ph	3:0	RW	0x00					phase interpolator 2: phase select, bits 11:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.09.ph	55	0x5509		LVDS_PI2_L	ph	7:0	RW	0x30	PH0=0x30				phase interpolator 2: phase select, bits 7:0 (0x030 = phase 0)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.0A.pi_2x	55	0x550A		LVDS_PI3_H	pi_2x	7	RW	0x00					phase interpolator 3: double current					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.0A.band	55	0x550A		LVDS_PI3_H	band	6:5	RW	0x03	M250=0;M400=1;M600=2;M1000=3				phase interpolator 3: rate band, highest bit rate of a pair in MHz					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.0A.ph	55	0x550A		LVDS_PI3_H	ph	3:0	RW	0x00					phase interpolator 3: phase select, bits 11:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.0B.ph	55	0x550B		LVDS_PI3_L	ph	7:0	RW	0x30	PH0=0x30				phase interpolator 3: phase select, bits 7:0 (0x030 = phase 0)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.0C.drv	55	0x550C		EDPTX_DRIVE	drv	7:0	RW	-					transmitter drive current (all lanes)			m1a	drive from the efuse (0xC0 nominal)	
-P55.0D.lpf_r	55	0x550D			lpf_r	7:5	RW	0x7					loop filter resistor			m1a	RMW to 0xFE	
-P55.0D.lpf_c	55	0x550D			lpf_c	4	RW	0					loop filter capacitor			m1a	RMW to 0xFE	
-P55.0D.cp	55	0x550D			cp	3:0	RW	0xE					charge pump current			m1a	RMW to 0xFE	
-P55.0E.ldo	55	0x550E			ldo	7:2	RW	0x3F					LDO voltages of charge pump/VCO and PFD			m1a	RMW 111111	
-P55.0F.r2	55	0x550F			r2	0	RW	1					loop filter R2 bypass (2nd order)			m1a	1	
+P55.0D.lpf_r	55	0x550D		EDPTX_CMU_LPF	lpf_r	7:5	RW	0x7					loop filter resistor			m1a	RMW to 0xFE	
+P55.0D.lpf_c	55	0x550D		EDPTX_CMU_LPF	lpf_c	4	RW	0					loop filter capacitor			m1a	RMW to 0xFE	
+P55.0D.cp	55	0x550D		EDPTX_CMU_LPF	cp	3:0	RW	0xE	UA19=0xE				charge pump current			m1a	RMW to 0xFE	
+P55.0E.ldo	55	0x550E		EDPTX_CMU_LDO	ldo	7:2	RW	0x3F					LDO voltages of charge pump/VCO and PFD			m1a	RMW 111111	
+P55.0F.r2	55	0x550F		EDPTX_CMU_BAND	r2	0	RW	1					loop filter R2 bypass (2nd order)			m1a	1	
+P55.0F.test_en	55	0x550F		EDPTX_CMU_BAND	test_en	7	RW	0x00					PLL test output					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.0F.test_sel	55	0x550F		EDPTX_CMU_BAND	test_sel	6:5	RW	0x00					what the PLL test output shows					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.0F.band	55	0x550F		EDPTX_CMU_BAND	band	3:1	RW	0x00	DIV1=0;DIV2=1;DIV4=2;DIV8=3;DIV16=4				divider from the VCO (1.5 to 3 GHz) to the bit rate of a pair in LVDS mode					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.20.dly	55	0x5520		LVDS_DRV_A	dly	7:6	RW	0x00					delay of the parallel clock, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.20.x2	55	0x5520		LVDS_DRV_A	x2	5:4,2:0	RW	0x00					double drive current, pairs 4, 3, 2, 1, 0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.21.inv	55	0x5521		LVDS_CK_A	inv	7	RW	0x00					serial clock inverted, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.21.half	55	0x5521		LVDS_CK_A	half	5:4,2:0	RW	0x00					half a bit later, one bit per pair, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.22.slew	55	0x5522		LVDS_SLEW_A	slew	7:6	RW	0x00					edges of port A: 0 = fastest, 3 = slowest					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.23.dly	55	0x5523		LVDS_SHAPE_A	dly	7:6	RW	0x00					delay of the serial clock, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.23.shape	55	0x5523		LVDS_SHAPE_A	shape	5:0	RW	0x3F	ALL=0x3F				edge shaping of the driver and pre-emphasis stages, port A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.24.p0	55	0x5524		LVDS_PHSEL_A_H	p0	3:2	RW	0x00					phase interpolator pair 0 of port A uses					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.24.p1	55	0x5524		LVDS_PHSEL_A_H	p1	1:0	RW	0x00					the same for pair 1					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.25.p2	55	0x5525		LVDS_PHSEL_A_L	p2	7:6	RW	0x00					phase interpolator pair 2 of port A uses					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.25.p3	55	0x5525		LVDS_PHSEL_A_L	p3	3:2	RW	0x00					the same for pair 3					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.25.p4	55	0x5525		LVDS_PHSEL_A_L	p4	1:0	RW	0x00					the same for pair 4					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.26.pd_weak	55	0x5526		EDPTX_PAD_PDA	pd_weak	7	RW	1	OFF=0;ON=1				port A weak pull-down			m1a	00 at pads/PHY on, bit 7 = 1 at PHY off	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
 P55.26.pd_strong	55	0x5526		EDPTX_PAD_PDA	pd_strong	6	RW	0	OFF=0;ON=1				port A strong pull-down			m1a	00 at pads/PHY on, bit 7 = 1 at PHY off	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
-P55.36.pd	55	0x5536		EDPTX_PAD_PDB	pd	7:6	RW	1,0	OFF=0				port B weak / strong pull-down			m1a	00 at pads on	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
+P55.26.term	55	0x5526		EDPTX_PAD_PDA	term	5:4,2	RW	0x00					termination in the chip, pairs 4, 3, 2 of driver group A					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.30.dly	55	0x5530		LVDS_DRV_B	dly	7:6	RW	0x00					delay of the parallel clock, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.30.x2_43	55	0x5530		LVDS_DRV_B	x2_43	5:4	RW	0x00					double drive current, pairs 4 and 3					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.30.x2_ck	55	0x5530		LVDS_DRV_B	x2_ck	3	RW	0x00					double drive current, clock pair					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.30.x2_210	55	0x5530		LVDS_DRV_B	x2_210	2:0	RW	0x00					double drive current, pairs 2, 1, 0					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.31.inv	55	0x5531		LVDS_CK_B	inv	7	RW	0x00					serial clock inverted, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.31.half	55	0x5531		LVDS_CK_B	half	5:0	RW	0x00					half a bit later, one bit per pair, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.32.slew	55	0x5532		LVDS_SLEW_B	slew	7:6	RW	0x00					edges of port B: 0 = fastest, 3 = slowest					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.33.dly	55	0x5533		LVDS_SHAPE_B	dly	7:6	RW	0x00					delay of the serial clock, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.33.shape	55	0x5533		LVDS_SHAPE_B	shape	5:0	RW	0x3F	ALL=0x3F				edge shaping of the driver and pre-emphasis stages, port B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.34.p0	55	0x5534		LVDS_PHSEL_B_H	p0	3:2	RW	0x00					phase interpolator pair 0 of port B uses					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.34.p1	55	0x5534		LVDS_PHSEL_B_H	p1	1:0	RW	0x00					the same for pair 1					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.35.p2	55	0x5535		LVDS_PHSEL_B_L	p2	7:6	RW	0x00					phase interpolator pair 2 of port B uses					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.35.ck	55	0x5535		LVDS_PHSEL_B_L	ck	5:4	RW	0x00					the same for the clock pair					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.35.p3	55	0x5535		LVDS_PHSEL_B_L	p3	3:2	RW	0x00					the same for pair 3					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.35.p4	55	0x5535		LVDS_PHSEL_B_L	p4	1:0	RW	0x00					the same for pair 4					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.36.pd	55	0x5536		EDPTX_PAD_PDB	pd	7:6	RW	1,0	OFF=0;WEAK=2				port B weak / strong pull-down			m1a	00 at pads on	value names from the meaning of this row and the M1a write bytes of spec/seq/display_power.tsv, access as the row states
+P55.36.term	55	0x5536		EDPTX_PAD_PDB	term	3:0	RW	0x00					termination in the chip, clock pair and pairs 2, 1, 0 of driver group B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.37.p0	55	0x5537		LVDS_TERM_LO	p0	3:2	RW	0x00	OHM80=0;OHM70=1;OHM60=2;OHM50=3				value of the termination, pair 0 of driver group B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.37.p1	55	0x5537		LVDS_TERM_LO	p1	1:0	RW	0x00	OHM80=0;OHM70=1;OHM60=2;OHM50=3				the same for pair 1					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.38.p2	55	0x5538		LVDS_TERM_HI	p2	7:6	RW	0x00	OHM80=0;OHM70=1;OHM60=2;OHM50=3				value of the termination, pair 2 of driver group B					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.38.ck	55	0x5538		LVDS_TERM_HI	ck	5:4	RW	0x00	OHM80=0;OHM70=1;OHM60=2;OHM50=3				the same for the clock pair					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.39.pre	55	0x5539		LVDS_PRE_B_H	pre	1:0	RW	0x00					pre-emphasis of driver group B: 0 = none					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
+P55.3A.pre	55	0x553A		LVDS_PRE_B_L	pre	7:0	RW	0x00					pre-emphasis of the clock pair and pairs 2, 1, 0 of driver group B, two bits each: 0 = none					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.50.pre	55	0x5550		EDPTX_PRE_L2	pre	4:0	RW	0					pre-emphasis of logical lane 2			m1a	0x04	
 P55.51.pre	55	0x5551		EDPTX_PRE_L3	pre	4:0	RW	0					pre-emphasis of logical lane 3			m1a	0x04	
 P55.52.pre	55	0x5552		EDPTX_PRE_L0	pre	4:0	RW	0					pre-emphasis of logical lane 0			m1a	0x04	
@@ -784,14 +924,14 @@ P55.53.pre	55	0x5553		EDPTX_PRE_L1	pre	4:0	RW	0					pre-emphasis of logical lane
 P55.56.byte	55	0x5556		EDPTX_DBLCUR	byte	7:0	RW	0xF0	ALL_2X=0xFF				pre-driver double current, lane current 2x			m1a	W 0xFF	
 P55.57.byte	55	0x5557			byte	7:0	RW	0xAA					lane current selects A0, A1			m1a	W 0x44	
 P55.58.byte	55	0x5558			byte	7:0	RW	0xAA					lane current selects B3, B4			m1a	W 0x44	
-P55.5D.duty	55	0x555D			duty	7:3	RW	0x1F					clock duty selects			m1a	RMW F8 / 00	
-P55.5D.out_range	55	0x555D			out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			m1a	RMW F8 / 00	
-P55.61.z0	55	0x5561			z0	3:0	RW	0	ALL=0xF				lane termination select bits			m1a	0xF	
+P55.5D.duty	55	0x555D		EDPTX_CMU_DUTY	duty	7:3	RW	0x1F					clock duty selects			m1a	RMW F8 / 00	
+P55.5D.out_range	55	0x555D		EDPTX_CMU_DUTY	out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			m1a	RMW F8 / 00	
+P55.61.z0	55	0x5561		EDPTX_Z0_TOP	z0	3:0	RW	0	ALL=0xF				lane termination select bits			m1a	0xF	
 P55.62.z0	55	0x5562		EDPTX_Z0A	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination A0/A1			m1a	0x88	
 P55.63.z0	55	0x5563		EDPTX_Z0B	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination B3/B4			m1a	0x88	
-P55.70.pi	55	0x5570			pi	3:0	RW	0xB					bit 3 bypass PI, bits 2:0 PI current			m1a	RMW 0x3	
-P55.72.div	55	0x5572			div	3:0	RW	0					CMU feedback and pre-divider			m1a	0	
-P55.73.ref_sel	55	0x5573		EDPTX_CMU_MODE	ref_sel	7	RW	1	XTAL=0				CMU reference (0: crystal)			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
+P55.70.pi	55	0x5570		EDPTX_CMU_PI	pi	3:0	RW	0xB	UA12=3				bit 3 bypass PI, bits 2:0 PI current			m1a	RMW 0x3	
+P55.72.div	55	0x5572		EDPTX_CMU_DIV	div	3:0	RW	0					CMU feedback and pre-divider			m1a	0	
+P55.73.ref_sel	55	0x5573		EDPTX_CMU_MODE	ref_sel	7	RW	1	XTAL=0;DCLK=1				CMU reference (0: crystal)			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
 P55.73.ldo_en	55	0x5573		EDPTX_CMU_MODE	ldo_en	6	RW	0	ON=1				transmitter LDO on			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
 P55.73.dp_mode	55	0x5573		EDPTX_CMU_MODE	dp_mode	0	RW	0	ON=1				CMU in DP mode			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
 P9C.00.lanes	9C	0x9C00			lanes	7:4	RW	-					digital PHY lane set (1111 = 4 lanes)			m1a	1111	
@@ -914,16 +1054,16 @@ P9D.A2.fsm	9D	0x9DA2		EDPTX_AUX_FSM	fsm	4,3:0	RO	0,-					bit 4 AUX state machine
 P9D.AB.opt	9D	0x9DAB		EDPTX_AUX_FIFO	opt	4:2	RW	0					bit 4 I2C request length after a short read, bit 3 hardware retry of a short native read, bit 2 wait 400 us before a retry			m1a	RMW 000 in dptx_init	
 P9D.B2.en	9D	0x9DB2			en	6:0	RW	0x00					interrupt enables of the P9D_B1 flags			m1a	W 0x00 in dptx_init (no AUX interrupt)	
 P9D.F4.clk	9D	0x9DF4			clk	7:0	RW	0x1C					AUX transmit clock counter, used while P9D_F1 bit 7 = 0: divides the AUX clock to the 1 MHz base (belief: the GDI clock, P80_06); reads 0x1C = 28 under Silma and reference build			m1a	not written (release); LAB write row (B-AUX-2 step 3: 0x0E with the crystal GDI clock); open fact OF-AUXCLK	
-P10.20.fn	10	0x1020		SYS_PIN58_FN	fn	7:0	RW	-	EDP_LANE=4				pin 58 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.21.fn	10	0x1021		SYS_PIN59_FN	fn	7:0	RW	-	EDP_LANE=4				pin 59 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.22.fn	10	0x1022		SYS_PIN60_FN	fn	7:0	RW	-	EDP_LANE=4				pin 60 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.23.fn	10	0x1023		SYS_PIN61_FN	fn	7:0	RW	-	EDP_LANE=4				pin 61 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.24.fn	10	0x1024		SYS_PIN62_FN	fn	7:0	RW	-	EDP_LANE=4				pin 62 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.25.fn	10	0x1025		SYS_PIN63_FN	fn	7:0	RW	-	EDP_LANE=4				pin 63 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.26.fn	10	0x1026		SYS_PIN64_FN	fn	7:0	RW	-	EDP_LANE=4				pin 64 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.27.fn	10	0x1027		SYS_PIN65_FN	fn	7:0	RW	-	EDP_LANE=4				pin 65 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.28.fn	10	0x1028		SYS_PIN66_FN	fn	7:0	RW	-	EDP_LANE=4				pin 66 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
-P10.29.fn	10	0x1029		SYS_PIN67_FN	fn	7:0	RW	-	EDP_LANE=4				pin 67 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.20.fn	10	0x1020		SYS_PIN58_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 58 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.21.fn	10	0x1021		SYS_PIN59_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 59 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.22.fn	10	0x1022		SYS_PIN60_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 60 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.23.fn	10	0x1023		SYS_PIN61_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 61 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.24.fn	10	0x1024		SYS_PIN62_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 62 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.25.fn	10	0x1025		SYS_PIN63_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 63 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.26.fn	10	0x1026		SYS_PIN64_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 64 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.27.fn	10	0x1027		SYS_PIN65_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 65 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.28.fn	10	0x1028		SYS_PIN66_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 66 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
+P10.29.fn	10	0x1029		SYS_PIN67_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 67 function: 0x04 eDP main-link lane, 0x00 Hi-Z; in the power-cut off region: the factory firmware writes it again after every group-A power-up	M1A.EDPPINS		m1a	W 0x04 in sysclk_txoff (rule M1A.EDPPINS); value before the write: OF-EDPPINS	
 P10.36.fn	10	0x1036		SYS_PIN83_FN	fn	7:0	RW	-	EDP_AUX_P=3				pin 83 function: 0x03 eDP AUX P, 0x00 input; on region	M1A.EDPPINS		m1a	W 0x03 in sysclk_txoff (rule M1A.EDPPINS)	
 P10.37.fn	10	0x1037		SYS_PIN84_FN	fn	7:0	RW	-	EDP_AUX_N=3				pin 84 function: 0x03 eDP AUX N, 0x00 input; on region	M1A.EDPPINS		m1a	W 0x03 in sysclk_txoff (rule M1A.EDPPINS)	
 P10.38.fn	10	0x1038		SYS_PIN85_FN	fn	7:0	RW	-	EDP_HPD=3				pin 85 function: 0x03 eDP HPD input, 0x00 input; on region	M1A.EDPPINS		m1a	W 0x03 in sysclk_txoff (rule M1A.EDPPINS)	
@@ -932,8 +1072,8 @@ P80.06.sel	80	0x8006		CLK_GDI	sel	4	RW	0	XTAL=0;M2PLL=1				GDI clock select: 0 c
 P80.06.div	80	0x8006		CLK_GDI	div	3:0	RW	0xD	DIV_13=13				GDI clock divider of the M2PLL output, used while bit 4 = 1 (1101 = 13: 26.98 MHz with M0's M2PLL)	M1A.GDICLK		m1a,m1b	RMW 1101 in sysclk_txoff step 14a (the reset value, written)	M1b: as spec (scaler_m1a.tsv)
 P80.0E.byte	80	0x800E			byte	7:0	RW	0x80					crystal control: bit 7 crystal enable (never 0: rule R1.XTAL.EN), bits 3:0 crystal spread controls	R1.XTAL.EN		m1a	not written; peek only (row PK.P80.CLK)	
 P80.0F.gain	80	0x800F			gain	4:3	RW	0,0					crystal amplifier gain control bits (reset 00; the factory firmware writes 11 at 603 ms, before the M2PLL)			m1a	not written: it changes the crystal that the DDC and ISP slaves run on (open fact OF-XTALGAIN); peek only	
-P00.C6.bg	00	0x00C6		VGA_ADC_POWER	bg	3	RW	-	OFF=0;ON=1				ADC bandgap/MBIAS power on	M1A.ADCBG		m1a	RMW 01 in sysclk_txoff step 20a (rule M1A.ADCBG); bits 7:5 and 2:0 never written; LAB option bit 1 skips	split from P00.C6.bg 4:3 (bit 3 ADC bandgap/MBIAS power on; bit 4 ADC LDO output pull-low (only while the LDO op-amp is off))
-P00.C6.ldo_pull	00	0x00C6		VGA_ADC_POWER	ldo_pull	4	RW	-	OFF=0;ON=1				ADC LDO output pull-low (only while the LDO op-amp is off)	M1A.ADCBG		m1a	RMW 01 in sysclk_txoff step 20a (rule M1A.ADCBG); bits 7:5 and 2:0 never written; LAB option bit 1 skips	split from P00.C6.bg 4:3 (bit 3 ADC bandgap/MBIAS power on; bit 4 ADC LDO output pull-low (only while the LDO op-amp is off))
+P00.C6.bg	00	0x00C6		VGA_ADC_POWER	bg	3	RW	-	OFF=0;ON=1				ADC bandgap/MBIAS power on	M1A.ADCBG		m1a,vga	RMW 01 in sysclk_txoff step 20a (rule M1A.ADCBG); bits 7:5 and 2:0 never written; LAB option bit 1 skips	split from P00.C6.bg 4:3 (bit 3 ADC bandgap/MBIAS power on; bit 4 ADC LDO output pull-low (only while the LDO op-amp is off))
+P00.C6.ldo_pull	00	0x00C6		VGA_ADC_POWER	ldo_pull	4	RW	-	OFF=0;ON=1				ADC LDO output pull-low (only while the LDO op-amp is off)	M1A.ADCBG		m1a,vga	RMW 01 in sysclk_txoff step 20a (rule M1A.ADCBG); bits 7:5 and 2:0 never written; LAB option bit 1 skips	split from P00.C6.bg 4:3 (bit 3 ADC bandgap/MBIAS power on; bit 4 ADC LDO output pull-low (only while the LDO op-amp is off))
 P00.D4.sog	00	0x00D4		VGA_SOG_CTRL	sog	3	RW	-	POR=0;ADC=1				SOG bias current source: 1 from the ADC, 0 from POR	M1A.ADCBG		m1a	RMW 10 in sysclk_txoff step 20b (rule M1A.ADCBG); other bits never written	split from P00.D4.sog 3,1 (bit 3 SOG bias current source: 1 from the ADC, 0 from POR; bit 1 SOG low standby bias)
 P00.D4.sog_low	00	0x00D4		VGA_SOG_CTRL	sog_low	1	RW	-	NORMAL=0;LOW=1				SOG low standby bias	M1A.ADCBG		m1a	RMW 10 in sysclk_txoff step 20b (rule M1A.ADCBG); other bits never written	split from P00.D4.sog 3,1 (bit 3 SOG bias current source: 1 from the ADC, 0 from POR; bit 1 SOG low standby bias)
 P00.0B.auxps	00	0x000B			auxps	5:4	RW	10	IOSC=0x0				clock of the DP-Rx AUX power-saving block: 00 internal oscillator, 01 crystal, 1x M2PLL bypass (the database calls it the DP RX AUX clock)	M1A.LABOPT		m1a,m1b,m4	LAB builds only, option bit 3: RMW 00	M1b: as spec (scaler_m1a.tsv); (RTD2797UPM) reset 0, the M1a spec 10b; M1b writes it as M1a; the cold probe C0 reads the reset
@@ -3301,7 +3441,7 @@ P23.F0.gate	23	0x23F0		IR_CLK_GATE	gate	0	RW	0x00					1 = clock off					block IR
 P30.00	30	0x3000		MEAS_OFFLINE_SOURCE		7:0	-	0x80					off-line measure source (3:0) and clock path divide (7)			m1b	W 0x00 (source 0 = the D1 TMDS path) | value: 0x00	block MEAS-OFFLINE, prio M1b; port code per die: D1 = 0 here, the RL6432 D3 path uses 3 (OpenBezel note); not in T2
 P30.00.clk_path_div2	30	0x3000		MEAS_OFFLINE_SOURCE	clk_path_div2	7:7	RW	0x01								m1b		block MEAS-OFFLINE, prio M1b; final layout differs (bit 7 exists in RL6432 / RL6410 only (6 of 12 sources); RL6193 / RL6369 reserved); the seq writes it only above 330 MHz (reference build timing measure step, no bench source); LAB writes 0x80 at N30 and checks that the off-line H period halves before any > 330 MHz mode relies on it
 P30.00.rsv6_4	30	0x3000		MEAS_OFFLINE_SOURCE	Reserved	6:4	RSV	0x00								m1b	keep (reserved/dummy)	block MEAS-OFFLINE, prio M1b
-P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0x00	HDMI_RX=0							m1b		block MEAS-OFFLINE, prio M1b
+P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0x00	HDMI_RX=0;VGA_ADC=0x0B							m1b		block MEAS-OFFLINE, prio M1b
 P30.01	30	0x3001		MEAS_OFFLINE_CTRL0		7:0	-	0x00					off-line measure control 0: time clock select (7:6), power (0)			m1b	W 0xC0 | value: 0xC0	block MEAS-OFFLINE, prio M1b; layout vs RTD2525AR: agree
 P30.01.time_clk_sel	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_sel	7:6	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
 P30.01.time_clk_tst_mode	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_tst_mode	5:5	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
@@ -3432,7 +3572,7 @@ P30.48.count	30	0x3048		MEAS_REGION_DISP_COUNT_M	count	7:0	RO	0x00								m1b		b
 P30.49	30	0x3049		MEAS_REGION_DISP_COUNT_L		7:0	-	0x00					display active-region count (24 bits)			m1b	R; equal to the input count within the frame-sync tolerance; moves +-1 LSB between sessions (P30.44 89 / 8A, P30.49 B5 / B6 / B7): compare with a tolerance, never exact	block MEAS-OFFLINE, prio M1b; r2: 0x2C4BB7
 P30.49.count	30	0x3049		MEAS_REGION_DISP_COUNT_L	count	7:0	RO	0x00								m1b		block MEAS-OFFLINE, prio M1b
 P31.00	31	0x3100		SCALER_FMTCONV_IN_SEL		7:0	-	0x30					format-conversion path-0 input select (7:4)			m1b	W 0x30 (3 = the receive path, HDMI or DP by P0B.00.hdmi) | value: 0x30	block FMT-CONV, prio M1b; port code per die: RL6432 D3 = 6 (OpenBezel note)
-P31.00.path0_input	31	0x3100		SCALER_FMTCONV_IN_SEL	path0_input	7:4	RW	0x03	HDMI_D1=3							m1b		block FMT-CONV, prio M1b
+P31.00.path0_input	31	0x3100		SCALER_FMTCONV_IN_SEL	path0_input	7:4	RW	0x03	VGA=2;HDMI_D1=3							m1b		block FMT-CONV, prio M1b
 P31.00.rsv3_0	31	0x3100		SCALER_FMTCONV_IN_SEL	Reserved	3:0	RSV	0x00								m1b	keep (reserved/dummy)	block FMT-CONV, prio M1b; final layout differs (RTD2797UPM (RL6410): path-1 input select 3:0, RW, reset 4); M1b writes 0x30 whole as reference build (B60 30): path 1 input 0 either way; a cold read (PR4) shows whether the reset is 0x34
 P31.0C	31	0x310C		SCALER_FMTCONV_FIFO_CTRL		7:0	-	0x70					format-conversion CTS FIFO controls (force reset, VS reset, DPTX clock gating)			m1b	W 0x00 (clk_gating_dptx 0 as the ORA write; the reference build reads 0x10 = clk_gating_dptx 1; Silma's input CRC equals the reference with 0x00) | value: 0x00	block FMT-CONV, prio M1b; reset 0x70 per DB; Silma read-back of 0x00 not taken yet (spec/open_facts.md)
 P31.0C.Dummy_b7_7	31	0x310C		SCALER_FMTCONV_FIFO_CTRL	Dummy	7:7	RW	0x00								m1b	keep (reserved/dummy)	block FMT-CONV, prio M1b
@@ -3597,6 +3737,13 @@ PB5.36	B5	0xB536		DPRX_GEN_VSDLY_ODD_MID		7:0	-	0x00					the same, bits 15:8			m
 PB5.36.ovblk2vs	B5	0xB536		DPRX_GEN_VSDLY_ODD_MID	ovblk2vs	7:0	RW	0x00								m4		block DP-STREAM, prio M4; the register database marks it double-buffered
 PB5.37	B5	0xB537		DPRX_GEN_VSDLY_ODD_LO		7:0	-	0xFF					the same, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.37.ovblk2vs	B5	0xB537		DPRX_GEN_VSDLY_ODD_LO	ovblk2vs	7:0	RW	0xFF								m4		block DP-STREAM, prio M4; the register database marks it double-buffered
+PB5.38	B5	0xB538		DPRX_GEN_HSDLY_HI		7:0	-	0x00					data-enable timing (deonly_mode): delay from the end of the source's active line to the made H sync, steps of two pixels, bits 11:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.38.rsv7_4	B5	0xB538		DPRX_GEN_HSDLY_HI	Reserved	7:4	RSV	0x00								m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.38.de_bs2hs	B5	0xB538		DPRX_GEN_HSDLY_HI	de_bs2hs	3:0	RW	0x00								m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.39	B5	0xB539		DPRX_GEN_HSDLY_LO		7:0	-	0x0F					bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.39.de_bs2hs	B5	0xB539		DPRX_GEN_HSDLY_LO	de_bs2hs	7:0	RW	0x0F								m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.40	B5	0xB540		DPRX_GEN_VFPORCH		7:0	-	0x02					data-enable timing: lines from the last active line to the made V sync, without drr_mode			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.40.vs_fporch	B5	0xB540		DPRX_GEN_VFPORCH	vs_fporch	7:0	RW	0x02								m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.41	B5	0xB541		DPRX_GEN_HTOTAL_HI		7:0	-	0x00					made timing: H total, bits 15:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.41.dpf_htt	B5	0xB541		DPRX_GEN_HTOTAL_HI	dpf_htt	7:0	RW	0x00								m4		block DP-STREAM, prio M4
 PB5.42	B5	0xB542		DPRX_GEN_HTOTAL_LO		7:0	-	0x78					bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
@@ -5673,151 +5820,152 @@ P1C.77	1C	0x1C77		DPRX_BAND_FOUND_LN2		7:0	-	0x00					lock search of physical la
 P1C.77.band	1C	0x1C77		DPRX_BAND_FOUND_LN2	band	7:0	RO	0x00								m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.78	1C	0x1C78		DPRX_BAND_FOUND_LN3		7:0	-	0x00					lock search of physical lane 3: the oscillator band it found			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.78.band	1C	0x1C78		DPRX_BAND_FOUND_LN3	band	7:0	RO	0x00								m4		block DP-PHY, M4 (stock-train); physical lanes
-P00.47.off	00	0x0047		VGA_SYNC_SEL	off	7	RW	0x01	RUN=0;STOPPED=1				sync processor clock stopped (the state after reset): 0 = it runs					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.47.type_run	00	0x0047		VGA_SYNC_SEL	type_run	6	RW	0x00					runs the detection of the sync type; stays 1 while its automatic inversion is wanted					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.47.split	00	0x0047		VGA_SYNC_SEL	split	5	RW	0x00					separates V from H of a composite sync					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.47.green	00	0x0047		VGA_SYNC_SEL	green	4	RW	0x00	PIN=0;GREEN=1				H sync from the sync-on-green comparator instead of the H pin					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.47.green_in	00	0x0047		VGA_SYNC_SEL	green_in	3	RW	0x00					which green input feeds the comparator (this chip has one)					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.47.local	00	0x0047		VGA_SYNC_SEL	local	2	RW	0x00	PIN=0;DISPLAY=1				syncs from the display timing generator instead of the pins: a self test without a source					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.48.coast_inv	00	0x0048		VGA_SYNC_OUT	coast_inv	7	RW	0x00					inverts the coast signal of the sampling PLL					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.coast	00	0x0048		VGA_SYNC_OUT	coast	6	RW	0x00					coast signal on: the sampling PLL runs free over the lines around V sync (composite sync only)					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.hs_inv	00	0x0048		VGA_SYNC_OUT	hs_inv	5	RW	0x00					inverts the H sync output					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.hs_out	00	0x0048		VGA_SYNC_OUT	hs_out	4	RW	0x00					H sync output to the PLL and the measure on					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.raw_inv	00	0x0048		VGA_SYNC_OUT	raw_inv	3	RW	0x00					inverts the raw H or composite sync before the processor					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.clamp_out	00	0x0048		VGA_SYNC_OUT	clamp_out	2	RW	0x00					clamp pulse output on					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.hs_fill	00	0x0048		VGA_SYNC_OUT	hs_fill	1	RW	0x00					makes the missing H pulses in the coast window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.48.resync	00	0x0048		VGA_SYNC_OUT	resync	0	RW	0x00					which source clocks the H sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.49.fb_edge	00	0x0049		VGA_SYNC_PATH	fb_edge	7	RW	0x00					clock edge that latches the PLL's own H pulse in the coast window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.49.hs_dec	00	0x0049		VGA_SYNC_PATH	hs_dec	6	RW	0x00					H sync output from the separator instead of the raw input					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.49.vs_dec	00	0x0049		VGA_SYNC_PATH	vs_dec	5	RW	0x00					V sync output from the separator instead of the V pin					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.49.hs_edge	00	0x0049		VGA_SYNC_PATH	hs_edge	4	RW	0x00					clock edge that latches H sync for the clamp					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.49.meas_clean	00	0x0049		VGA_SYNC_PATH	meas_clean	2	RW	0x00					the measure takes the processed H sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.47.off	00	0x0047		VGA_SYNC_SEL	off	7	RW	0x01	RUN=0;STOPPED=1				sync processor clock stopped (the state after reset): 0 = it runs			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.47.type_run	00	0x0047		VGA_SYNC_SEL	type_run	6	RW	0x00					runs the detection of the sync type; stays 1 while its automatic inversion is wanted			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.47.split	00	0x0047		VGA_SYNC_SEL	split	5	RW	0x00					separates V from H of a composite sync			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.47.green	00	0x0047		VGA_SYNC_SEL	green	4	RW	0x00	PIN=0;GREEN=1				H sync from the sync-on-green comparator instead of the H pin			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.47.green_in	00	0x0047		VGA_SYNC_SEL	green_in	3	RW	0x00					which green input feeds the comparator (this chip has one)			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.47.local	00	0x0047		VGA_SYNC_SEL	local	2	RW	0x00	PIN=0;DISPLAY=1				syncs from the display timing generator instead of the pins: a self test without a source			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.48.coast_inv	00	0x0048		VGA_SYNC_OUT	coast_inv	7	RW	0x00					inverts the coast signal of the sampling PLL			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.coast	00	0x0048		VGA_SYNC_OUT	coast	6	RW	0x00					coast signal on: the sampling PLL runs free over the lines around V sync (composite sync only)			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.hs_inv	00	0x0048		VGA_SYNC_OUT	hs_inv	5	RW	0x00					inverts the H sync output			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.hs_out	00	0x0048		VGA_SYNC_OUT	hs_out	4	RW	0x00					H sync output to the PLL and the measure on			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.raw_inv	00	0x0048		VGA_SYNC_OUT	raw_inv	3	RW	0x00					inverts the raw H or composite sync before the processor			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.clamp_out	00	0x0048		VGA_SYNC_OUT	clamp_out	2	RW	0x00					clamp pulse output on			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.hs_fill	00	0x0048		VGA_SYNC_OUT	hs_fill	1	RW	0x00					makes the missing H pulses in the coast window			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.48.resync	00	0x0048		VGA_SYNC_OUT	resync	0	RW	0x00					which source clocks the H sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.49.fb_edge	00	0x0049		VGA_SYNC_PATH	fb_edge	7	RW	0x00					clock edge that latches the PLL's own H pulse in the coast window			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.49.hs_dec	00	0x0049		VGA_SYNC_PATH	hs_dec	6	RW	0x00					H sync output from the separator instead of the raw input			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.49.vs_dec	00	0x0049		VGA_SYNC_PATH	vs_dec	5	RW	0x00					V sync output from the separator instead of the V pin			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.49.hs_edge	00	0x0049		VGA_SYNC_PATH	hs_edge	4	RW	0x00					clock edge that latches H sync for the clamp			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.49.meas_clean	00	0x0049		VGA_SYNC_PATH	meas_clean	2	RW	0x00					the measure takes the processed H sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4A.field	00	0x004A		VGA_SYNC_HIGH_H	field	7	RO	0x00					field of the input by the count of lines					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4A.field_tgl	00	0x004A		VGA_SYNC_HIGH_H	field_tgl	6	W1C	0x00					the field by the count of lines has changed					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4A.field_pos	00	0x004A		VGA_SYNC_HIGH_H	field_pos	5	RO	0x00					field of the input by the place of V sync in the line					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4A.field_pos_tgl	00	0x004A		VGA_SYNC_HIGH_H	field_pos_tgl	4	W1C	0x00					the field by the place of V sync has changed					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4A.field_mode	00	0x004A		VGA_SYNC_HIGH_H	field_mode	3	RW	0x00					method of the field detection					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4A.high	00	0x004A		VGA_SYNC_HIGH_H	high	2:0	RO	0x00					high time of H sync, bits 10:8, in clocks of the sync processor					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4B.high	00	0x004B		VGA_SYNC_HIGH_L	high	7:0	RO	0x00					high time of H sync, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4C.ready	00	0x004C		VGA_SYNC_TYPE	ready	7	RO	0x00					the sync type detection has ended					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.4C.type	00	0x004C		VGA_SYNC_TYPE	type	6:4	RO	0x00	NONE=0;UNKNOWN=1;TRI_LEVEL=2;SERRATED=3;COMPOSITE_EQ=4;COMPOSITE=5;SEPARATE=6;H_ONLY=7				detected sync type					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.4C.vs_level	00	0x004C		VGA_SYNC_TYPE	vs_level	3:0	RW	0x03					bits 11:8 of the count that tells V sync from H sync in a composite sync					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.4D.vs_level	00	0x004D		VGA_SYNC_VS_LEVEL_L	vs_level	7:0	RW	0x00					bits 7:0 of that count					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.overflow	00	0x004E		VGA_SYNC_FLAGS	overflow	7	W1C	0x00					no H edge within the counter's range					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.period_chg	00	0x004E		VGA_SYNC_FLAGS	period_chg	6	W1C	0x00					the stable H period has changed					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.pol_chg	00	0x004E		VGA_SYNC_FLAGS	pol_chg	5	W1C	0x00					the stable H polarity has changed					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.vs_edge	00	0x004E		VGA_SYNC_FLAGS	vs_edge	4	W1C	0x00					a V sync edge came					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.miss32	00	0x004E		VGA_SYNC_FLAGS	miss32	3	W1C	0x00					H sync missed its capture window 32 times in a row					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.equalizer	00	0x004E		VGA_SYNC_FLAGS	equalizer	2	W1C	0x00					the composite sync has equalizing pulses					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.hs_pol_seen	00	0x004E		VGA_SYNC_FLAGS	hs_pol_seen	1	W1C	0x00					the raw H polarity has changed (composite sync)					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4E.miss	00	0x004E		VGA_SYNC_FLAGS	miss	0	W1C	0x00					H sync missed its capture window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4F.stable	00	0x004F		VGA_SYNC_STABLE	stable	7	RO	0x00					period, width and polarity of H sync held for 64 lines					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4F.high	00	0x004F		VGA_SYNC_STABLE	high	6	RO	0x00					polarity of the stable H sync, 1 = positive					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4A.high	00	0x004A		VGA_SYNC_HIGH_H	high	2:0	RO	0x00					high time of H sync, bits 10:8, in clocks of the sync processor			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4B.high	00	0x004B		VGA_SYNC_HIGH_L	high	7:0	RO	0x00					high time of H sync, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4C.ready	00	0x004C		VGA_SYNC_TYPE	ready	7	RO	0x00					the sync type detection has ended			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.4C.type	00	0x004C		VGA_SYNC_TYPE	type	6:4	RO	0x00	NONE=0;UNKNOWN=1;TRI_LEVEL=2;SERRATED=3;COMPOSITE_EQ=4;COMPOSITE=5;SEPARATE=6;H_ONLY=7				detected sync type			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.4C.vs_level	00	0x004C		VGA_SYNC_TYPE	vs_level	3:0	RW	0x03					bits 11:8 of the count that tells V sync from H sync in a composite sync			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.4D.vs_level	00	0x004D		VGA_SYNC_VS_LEVEL_L	vs_level	7:0	RW	0x00					bits 7:0 of that count			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.overflow	00	0x004E		VGA_SYNC_FLAGS	overflow	7	W1C	0x00					no H edge within the counter's range			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.period_chg	00	0x004E		VGA_SYNC_FLAGS	period_chg	6	W1C	0x00					the stable H period has changed			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.pol_chg	00	0x004E		VGA_SYNC_FLAGS	pol_chg	5	W1C	0x00					the stable H polarity has changed			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.vs_edge	00	0x004E		VGA_SYNC_FLAGS	vs_edge	4	W1C	0x00					a V sync edge came			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.miss32	00	0x004E		VGA_SYNC_FLAGS	miss32	3	W1C	0x00					H sync missed its capture window 32 times in a row			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.equalizer	00	0x004E		VGA_SYNC_FLAGS	equalizer	2	W1C	0x00					the composite sync has equalizing pulses			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.hs_pol_seen	00	0x004E		VGA_SYNC_FLAGS	hs_pol_seen	1	W1C	0x00					the raw H polarity has changed (composite sync)			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4E.miss	00	0x004E		VGA_SYNC_FLAGS	miss	0	W1C	0x00					H sync missed its capture window			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4F.stable	00	0x004F		VGA_SYNC_STABLE	stable	7	RO	0x00					period, width and polarity of H sync held for 64 lines			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4F.high	00	0x004F		VGA_SYNC_STABLE	high	6	RO	0x00					polarity of the stable H sync, 1 = positive			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4F.fb_width	00	0x004F		VGA_SYNC_STABLE	fb_width	5:4	RW	0x00					width of the PLL's own H pulse					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.4F.wide	00	0x004F		VGA_SYNC_STABLE	wide	3	RW	0x00					tolerance of the period, 0 = 2 clocks, 1 = 4 clocks					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4F.pop	00	0x004F		VGA_SYNC_STABLE	pop	1	WO	0x00					latches the period, the high time and the polarity for reading					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.4F.run	00	0x004F		VGA_SYNC_STABLE	run	0	RW	0x00					the stable measure runs; 0 clears it and its flags					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4F.pop	00	0x004F		VGA_SYNC_STABLE	pop	1	WO	0x00					latches the period, the high time and the polarity for reading			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.4F.run	00	0x004F		VGA_SYNC_STABLE	run	0	RW	0x00					the stable measure runs; 0 clears it and its flags			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.50.inverted	00	0x0050		VGA_SYNC_PERIOD_H	inverted	6	RO	0x00					the type detection inverted the sync by itself					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.50.bypass	00	0x0050		VGA_SYNC_PERIOD_H	bypass	5	RW	0x00					H sync past the PLL to the capture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.50.vs_test	00	0x0050		VGA_SYNC_PERIOD_H	vs_test	3	RW	0x00					V sync source in the test mode					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.50.period	00	0x0050		VGA_SYNC_PERIOD_H	period	2:0	RO	0x00					H period, bits 10:8, in clocks of the sync processor					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.51.period	00	0x0051		VGA_SYNC_PERIOD_L	period	7:0	RO	0x00					H period, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.50.period	00	0x0050		VGA_SYNC_PERIOD_H	period	2:0	RO	0x00					H period, bits 10:8, in clocks of the sync processor			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.51.period	00	0x0051		VGA_SYNC_PERIOD_L	period	7:0	RO	0x00					H period, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.52.high	00	0x0052		VGA_SYNC_PERIOD_X	high	3:2	RO	0x00					high time of H sync, bits 12:11					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.52.period	00	0x0052		VGA_SYNC_PERIOD_X	period	1:0	RO	0x00					H period, bits 12:11					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5B.hs	00	0x005B		VGA_SYNC_SEEN	hs	7	W1C	0x00					edges on the H pin					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5B.hs	00	0x005B		VGA_SYNC_SEEN	hs	7	W1C	0x00					edges on the H pin			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.5B.green	00	0x005B		VGA_SYNC_SEEN	green	6	W1C	0x00					edges out of the sync-on-green comparator					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5B.vs	00	0x005B		VGA_SYNC_SEEN	vs	5	W1C	0x00					edges on the V pin					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5B.vs	00	0x005B		VGA_SYNC_SEEN	vs	5	W1C	0x00					edges on the V pin			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.5B.coast_src	00	0x005B		VGA_SYNC_SEEN	coast_src	4	RW	0x00					reference of the coast window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.5B.drop_unlock	00	0x005B		VGA_SYNC_SEEN	drop_unlock	3	RW	0x00					drops the separator's H pulses in V sync after a miss					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.5B.drop_coast	00	0x005B		VGA_SYNC_SEEN	drop_coast	2	RW	0x00					drops the separator's H pulses in the coast window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5B.vs_level_sel	00	0x005B		VGA_SYNC_SEEN	vs_level_sel	1:0	RW	0x00	SET_LEVEL=3				which count tells V from H					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5C.addr	00	0x005C		VGA_SYNC_PORT_ADDR	addr	4:0	RW	0x00					index of the sync processor's port					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[00].start	00	0x005D	0x00	VGA_CLAMP_G_START	start	7:0	RW	0x04					start of the green clamp pulse after the H edge, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[01].end	00	0x005D	0x01	VGA_CLAMP_G_END	end	7:0	RW	0x10					end of the green clamp pulse, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[02].start	00	0x005D	0x02	VGA_CLAMP_BR_START	start	7:0	RW	0x04					start of the blue and red clamp pulse, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[03].end	00	0x005D	0x03	VGA_CLAMP_BR_END	end	7:0	RW	0x10					end of the blue and red clamp pulse, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[04].g_lead	00	0x005D	0x04	VGA_CLAMP_EDGE	g_lead	7	RW	0x00					the green pulse counts from the leading edge of H sync, not the trailing one					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[04].br_lead	00	0x005D	0x04	VGA_CLAMP_EDGE	br_lead	6	RW	0x00					the same for blue and red					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[04].mask_front	00	0x005D	0x04	VGA_CLAMP_EDGE	mask_front	5:0	RW	0x00					lines without a clamp before V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[05].mask	00	0x005D	0x05	VGA_CLAMP_MASK	mask	7	RW	0x00					no clamp in the lines around V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[05].mask_vs	00	0x005D	0x05	VGA_CLAMP_MASK	mask_vs	6	RW	0x00					the mask is V sync itself					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[05].mask_back	00	0x005D	0x05	VGA_CLAMP_MASK	mask_back	5:0	RW	0x00					lines without a clamp after V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[06].xtal	00	0x005D	0x06	VGA_CLAMP_CTRL	xtal	7	RW	0x00					the clamp counter runs on the crystal instead of the sampling clock					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[06].single	00	0x005D	0x06	VGA_CLAMP_CTRL	single	6	RW	0x00					unit of the clamp counter: 1 = one clock, 0 = two (the sources disagree, OF-VGA-CLAMP)					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[06].on2	00	0x005D	0x06	VGA_CLAMP_CTRL	on2	5	RW	0x00					clamp to a second converter (this chip has one)					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[06].on	00	0x005D	0x06	VGA_CLAMP_CTRL	on	4	RW	0x00					clamp to the converter					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[06].use_br	00	0x005D	0x06	VGA_CLAMP_CTRL	use_br	0	RW	0x00					the converter takes the blue and red pulse instead of the green one					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[07].front	00	0x005D	0x07	VGA_COAST_LINES	front	7:4	RW	0x02					lines of coast before V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[07].back	00	0x005D	0x07	VGA_COAST_LINES	back	3:0	RW	0x01					lines of coast after V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[08].coast_sel	00	0x005D	0x08	VGA_SYNC_WINDOW	coast_sel	7	RW	0x00					source of the coast signal					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[08].miss_limit	00	0x005D	0x08	VGA_SYNC_WINDOW	miss_limit	6	RW	0x00					misses that count as a loss					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[08].step	00	0x005D	0x08	VGA_SYNC_WINDOW	step	5	RW	0x00					step by which the capture window widens after a miss					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[08].range	00	0x005D	0x08	VGA_SYNC_WINDOW	range	4:0	RW	0x04					half width of the H capture window in clocks					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[09].clamp_inv	00	0x005D	0x09	VGA_SYNC_DEBOUNCE	clamp_inv	7	RW	0x00					inverts the clamp pulse					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[09].wide_ext	00	0x005D	0x09	VGA_SYNC_DEBOUNCE	wide_ext	6:5	RW	0x00					wider tolerance of the stable H period					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[09].len	00	0x005D	0x09	VGA_SYNC_DEBOUNCE	len	4:0	RW	0x04					shortest H pulse the separator takes, clocks					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[0D].start	00	0x005D	0x0D	VGA_CLAMP_G_HIGH	start	7:4	RW	0x00					start of the green clamp pulse, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[0D].end	00	0x005D	0x0D	VGA_CLAMP_G_HIGH	end	3:0	RW	0x00					end of the green clamp pulse, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[0E].start	00	0x005D	0x0E	VGA_CLAMP_BR_HIGH	start	7:4	RW	0x00					start of the blue and red clamp pulse, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[0E].end	00	0x005D	0x0E	VGA_CLAMP_BR_HIGH	end	3:0	RW	0x00					end of the blue and red clamp pulse, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[18].width_free	00	0x005D	0x18	VGA_SYNC_MEAS_SEL	width_free	4	RW	0x00					the width of H sync does not count for the stable measure					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[18].window_hs	00	0x005D	0x18	VGA_SYNC_MEAS_SEL	window_hs	3	RW	0x00					the measured H sync comes from the capture window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[18].test	00	0x005D	0x18	VGA_SYNC_MEAS_SEL	test	2:0	RW	0x00					test output					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[19].hs	00	0x005D	0x19	VGA_SYNC_DETECT	hs	7	RW	0x00					edge detector of the H pin on					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[19].green	00	0x005D	0x19	VGA_SYNC_DETECT	green	6	RW	0x00					edge detector of the sync-on-green comparator on					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[19].irq	00	0x005D	0x19	VGA_SYNC_DETECT	irq	5	RW	0x00					an edge raises the interrupt					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[19].vs	00	0x005D	0x19	VGA_SYNC_DETECT	vs	4	RW	0x00					edge detector of the V pin on					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.5D[19].debounce	00	0x005D	0x19	VGA_SYNC_DETECT	debounce	3:0	RW	0x00					shortest pulse the detectors take, clocks					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.BB.diff	00	0x00BB		VGA_ADC_CLK_IN	diff	7	RW	0x01					sampling clock taken as a pair from the sampling PLL					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BB.duty	00	0x00BB		VGA_ADC_CLK_IN	duty	6:5	RW	0x01					duty cycle of the sampling clock					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BB.sample	00	0x00BB		VGA_ADC_CLK_IN	sample	4:2	RW	0x04					length of the sample time					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BC.data_inv	00	0x00BC		VGA_ADC_CLK_OUT	data_inv	7	RW	0x00					edge of the converter's data					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BC.pol	00	0x00BC		VGA_ADC_CLK_OUT	pol	6	RW	0x01					polarity of the converter's output clock					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BC.div_pol	00	0x00BC		VGA_ADC_CLK_OUT	div_pol	5	RW	0x00					polarity of the divided output clock					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BC.delay	00	0x00BC		VGA_ADC_CLK_OUT	delay	4:3	RW	0x00					delay of the output clock					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BC.div	00	0x00BC		VGA_ADC_CLK_OUT	div	2:1	RW	0x00					divider of the output clock					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.5B.vs_level_sel	00	0x005B		VGA_SYNC_SEEN	vs_level_sel	1:0	RW	0x00	SET_LEVEL=3				which count tells V from H			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5C.addr	00	0x005C		VGA_SYNC_PORT_ADDR	addr	4:0	RW	0x00					index of the sync processor's port			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D.data	00	0x005D		VGA_SYNC_PORT_DATA	data	7:0	RW	-					data of the sync processor's port, the byte at the index of P00.5C			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[00].start	00	0x005D	0x00	VGA_CLAMP_G_START	start	7:0	RW	0x04					start of the green clamp pulse after the H edge, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[01].end	00	0x005D	0x01	VGA_CLAMP_G_END	end	7:0	RW	0x10					end of the green clamp pulse, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[02].start	00	0x005D	0x02	VGA_CLAMP_BR_START	start	7:0	RW	0x04					start of the blue and red clamp pulse, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[03].end	00	0x005D	0x03	VGA_CLAMP_BR_END	end	7:0	RW	0x10					end of the blue and red clamp pulse, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[04].g_lead	00	0x005D	0x04	VGA_CLAMP_EDGE	g_lead	7	RW	0x00					the green pulse counts from the leading edge of H sync, not the trailing one			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[04].br_lead	00	0x005D	0x04	VGA_CLAMP_EDGE	br_lead	6	RW	0x00					the same for blue and red			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[04].mask_front	00	0x005D	0x04	VGA_CLAMP_EDGE	mask_front	5:0	RW	0x00					lines without a clamp before V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[05].mask	00	0x005D	0x05	VGA_CLAMP_MASK	mask	7	RW	0x00					no clamp in the lines around V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[05].mask_vs	00	0x005D	0x05	VGA_CLAMP_MASK	mask_vs	6	RW	0x00					the mask is V sync itself			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[05].mask_back	00	0x005D	0x05	VGA_CLAMP_MASK	mask_back	5:0	RW	0x00					lines without a clamp after V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[06].xtal	00	0x005D	0x06	VGA_CLAMP_CTRL	xtal	7	RW	0x00					the clamp counter runs on the crystal instead of the sampling clock			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[06].single	00	0x005D	0x06	VGA_CLAMP_CTRL	single	6	RW	0x00					unit of the clamp counter: 1 = one clock, 0 = two (the sources disagree, OF-VGA-CLAMP)			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[06].on2	00	0x005D	0x06	VGA_CLAMP_CTRL	on2	5	RW	0x00					clamp to a second converter (this chip has one)			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[06].on	00	0x005D	0x06	VGA_CLAMP_CTRL	on	4	RW	0x00					clamp to the converter			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[06].use_br	00	0x005D	0x06	VGA_CLAMP_CTRL	use_br	0	RW	0x00					the converter takes the blue and red pulse instead of the green one			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[07].front	00	0x005D	0x07	VGA_COAST_LINES	front	7:4	RW	0x02					lines of coast before V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[07].back	00	0x005D	0x07	VGA_COAST_LINES	back	3:0	RW	0x01					lines of coast after V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[08].coast_sel	00	0x005D	0x08	VGA_SYNC_WINDOW	coast_sel	7	RW	0x00					source of the coast signal			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[08].miss_limit	00	0x005D	0x08	VGA_SYNC_WINDOW	miss_limit	6	RW	0x00					misses that count as a loss			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[08].step	00	0x005D	0x08	VGA_SYNC_WINDOW	step	5	RW	0x00					step by which the capture window widens after a miss			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[08].range	00	0x005D	0x08	VGA_SYNC_WINDOW	range	4:0	RW	0x04					half width of the H capture window in clocks			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[09].clamp_inv	00	0x005D	0x09	VGA_SYNC_DEBOUNCE	clamp_inv	7	RW	0x00					inverts the clamp pulse			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[09].wide_ext	00	0x005D	0x09	VGA_SYNC_DEBOUNCE	wide_ext	6:5	RW	0x00					wider tolerance of the stable H period			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[09].len	00	0x005D	0x09	VGA_SYNC_DEBOUNCE	len	4:0	RW	0x04					shortest H pulse the separator takes, clocks			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[0D].start	00	0x005D	0x0D	VGA_CLAMP_G_HIGH	start	7:4	RW	0x00					start of the green clamp pulse, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[0D].end	00	0x005D	0x0D	VGA_CLAMP_G_HIGH	end	3:0	RW	0x00					end of the green clamp pulse, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[0E].start	00	0x005D	0x0E	VGA_CLAMP_BR_HIGH	start	7:4	RW	0x00					start of the blue and red clamp pulse, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[0E].end	00	0x005D	0x0E	VGA_CLAMP_BR_HIGH	end	3:0	RW	0x00					end of the blue and red clamp pulse, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[18].width_free	00	0x005D	0x18	VGA_SYNC_MEAS_SEL	width_free	4	RW	0x00					the width of H sync does not count for the stable measure			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[18].window_hs	00	0x005D	0x18	VGA_SYNC_MEAS_SEL	window_hs	3	RW	0x00					the measured H sync comes from the capture window			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[18].test	00	0x005D	0x18	VGA_SYNC_MEAS_SEL	test	2:0	RW	0x00					test output			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[19].hs	00	0x005D	0x19	VGA_SYNC_DETECT	hs	7	RW	0x00					edge detector of the H pin on			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[19].green	00	0x005D	0x19	VGA_SYNC_DETECT	green	6	RW	0x00					edge detector of the sync-on-green comparator on			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[19].irq	00	0x005D	0x19	VGA_SYNC_DETECT	irq	5	RW	0x00					an edge raises the interrupt			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[19].vs	00	0x005D	0x19	VGA_SYNC_DETECT	vs	4	RW	0x00					edge detector of the V pin on			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.5D[19].debounce	00	0x005D	0x19	VGA_SYNC_DETECT	debounce	3:0	RW	0x00					shortest pulse the detectors take, clocks			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.BB.diff	00	0x00BB		VGA_ADC_CLK_IN	diff	7	RW	0x01					sampling clock taken as a pair from the sampling PLL			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BB.duty	00	0x00BB		VGA_ADC_CLK_IN	duty	6:5	RW	0x01					duty cycle of the sampling clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BB.sample	00	0x00BB		VGA_ADC_CLK_IN	sample	4:2	RW	0x04					length of the sample time			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BC.data_inv	00	0x00BC		VGA_ADC_CLK_OUT	data_inv	7	RW	0x00					edge of the converter's data			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BC.pol	00	0x00BC		VGA_ADC_CLK_OUT	pol	6	RW	0x01					polarity of the converter's output clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BC.div_pol	00	0x00BC		VGA_ADC_CLK_OUT	div_pol	5	RW	0x00					polarity of the divided output clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BC.delay	00	0x00BC		VGA_ADC_CLK_OUT	delay	4:3	RW	0x00					delay of the output clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BC.div	00	0x00BC		VGA_ADC_CLK_OUT	div	2:1	RW	0x00					divider of the output clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.BE.red	00	0x00BE		VGA_GAIN_LOW	red	5:4	RW	0x00					gain of red, bits 1:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BE.green	00	0x00BE		VGA_GAIN_LOW	green	3:2	RW	0x00					gain of green, bits 1:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BE.blue	00	0x00BE		VGA_GAIN_LOW	blue	1:0	RW	0x00					gain of blue, bits 1:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BF.red	00	0x00BF		VGA_OFFSET_LOW	red	5:4	RW	0x00					offset of red, bits 2:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BF.green	00	0x00BF		VGA_OFFSET_LOW	green	3:2	RW	0x00					offset of green, bits 2:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BF.blue	00	0x00BF		VGA_OFFSET_LOW	blue	1:0	RW	0x00					offset of blue, bits 2:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C0.gain	00	0x00C0		VGA_GAIN_RED	gain	7:0	RW	0x80					gain of red, bits 9:2; a larger code makes the picture darker					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C1.gain	00	0x00C1		VGA_GAIN_GREEN	gain	7:0	RW	0x80					gain of green, bits 9:2					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C2.gain	00	0x00C2		VGA_GAIN_BLUE	gain	7:0	RW	0x80					gain of blue, bits 9:2					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C3.offset	00	0x00C3		VGA_OFFSET_RED	offset	7:0	RW	0x80					offset of red, bits 10:3					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C4.offset	00	0x00C4		VGA_OFFSET_GREEN	offset	7:0	RW	0x80					offset of green, bits 10:3					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C5.offset	00	0x00C5		VGA_OFFSET_BLUE	offset	7:0	RW	0x80					offset of blue, bits 10:3					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C6.ldo	00	0x00C6		VGA_ADC_POWER	ldo	7	RW	0x00					regulator of the converter on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C6.clk	00	0x00C6		VGA_ADC_POWER	clk	6	RW	0x00					clock input of the converter on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C6.green_sync	00	0x00C6		VGA_ADC_POWER	green_sync	5	RW	0x00					sync-on-green comparator on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C6.red	00	0x00C6		VGA_ADC_POWER	red	2	RW	0x00					red converter on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C6.green	00	0x00C6		VGA_ADC_POWER	green	1	RW	0x00					green converter on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C6.blue	00	0x00C6		VGA_ADC_POWER	blue	0	RW	0x00					blue converter on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C7.bg	00	0x00C7		VGA_ADC_VOLT	bg	7:6	RW	0x01					voltage of the bandgap					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C7.ldo	00	0x00C7		VGA_ADC_VOLT	ldo	5:3	RW	0x02					voltage of the converter's regulator					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C7.save	00	0x00C7		VGA_ADC_VOLT	save	2	RW	0x01	ON=0;SAVING=1				power saving of the converter, 1 after reset					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C8.bias	00	0x00C8		VGA_ADC_BUFFER	bias	7:6	RW	0x01					bias current of the input buffer					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C8.lowpass	00	0x00C8		VGA_ADC_BUFFER	lowpass	5	RW	0x00					low-pass filter of the input on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C8.band	00	0x00C8		VGA_ADC_BUFFER	band	4:3	RW	0x00					bandwidth of that filter					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C8.ref_lowpass	00	0x00C8		VGA_ADC_BUFFER	ref_lowpass	2	RW	0x01					low-pass filter of the reference on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C0.gain	00	0x00C0		VGA_GAIN_RED	gain	7:0	RW	0x80					gain of red, bits 9:2; a larger code makes the picture darker			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C1.gain	00	0x00C1		VGA_GAIN_GREEN	gain	7:0	RW	0x80					gain of green, bits 9:2			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C2.gain	00	0x00C2		VGA_GAIN_BLUE	gain	7:0	RW	0x80					gain of blue, bits 9:2			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C3.offset	00	0x00C3		VGA_OFFSET_RED	offset	7:0	RW	0x80					offset of red, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C4.offset	00	0x00C4		VGA_OFFSET_GREEN	offset	7:0	RW	0x80					offset of green, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C5.offset	00	0x00C5		VGA_OFFSET_BLUE	offset	7:0	RW	0x80					offset of blue, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C6.ldo	00	0x00C6		VGA_ADC_POWER	ldo	7	RW	0x00					regulator of the converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.C6.clk	00	0x00C6		VGA_ADC_POWER	clk	6	RW	0x00					clock input of the converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.C6.green_sync	00	0x00C6		VGA_ADC_POWER	green_sync	5	RW	0x00					sync-on-green comparator on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.C6.red	00	0x00C6		VGA_ADC_POWER	red	2	RW	0x00					red converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.C6.green	00	0x00C6		VGA_ADC_POWER	green	1	RW	0x00					green converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.C6.blue	00	0x00C6		VGA_ADC_POWER	blue	0	RW	0x00					blue converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.C7.bg	00	0x00C7		VGA_ADC_VOLT	bg	7:6	RW	0x01					voltage of the bandgap			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C7.ldo	00	0x00C7		VGA_ADC_VOLT	ldo	5:3	RW	0x02					voltage of the converter's regulator			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C7.save	00	0x00C7		VGA_ADC_VOLT	save	2	RW	0x01	ON=0;SAVING=1				power saving of the converter, 1 after reset			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C8.bias	00	0x00C8		VGA_ADC_BUFFER	bias	7:6	RW	0x01					bias current of the input buffer			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C8.lowpass	00	0x00C8		VGA_ADC_BUFFER	lowpass	5	RW	0x00					low-pass filter of the input on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C8.band	00	0x00C8		VGA_ADC_BUFFER	band	4:3	RW	0x00					bandwidth of that filter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C8.ref_lowpass	00	0x00C8		VGA_ADC_BUFFER	ref_lowpass	2	RW	0x01					low-pass filter of the reference on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C9.pair	00	0x00C9		VGA_ADC_INPUT	pair	7	RW	0x01					input taken against its own minus pin					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C9.dc_filter	00	0x00C9		VGA_ADC_INPUT	dc_filter	6	RW	0x01					filter of the clamp voltage on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C9.neg_red	00	0x00C9		VGA_ADC_INPUT	neg_red	5	RW	0x00					red clamps to a negative level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C9.neg_green	00	0x00C9		VGA_ADC_INPUT	neg_green	4	RW	0x00					green clamps to a negative level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C9.neg_blue	00	0x00C9		VGA_ADC_INPUT	neg_blue	3	RW	0x00					blue clamps to a negative level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.CF.mid	00	0x00CF		VGA_CLAMP_RED	mid	7	RW	0x00					red clamps to the middle (colour difference signals) instead of black					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.CF.level	00	0x00CF		VGA_CLAMP_RED	level	6:4	RW	0x04					clamp voltage of red, 100 mV a step					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.CF.free	00	0x00CF		VGA_CLAMP_RED	free	3	RW	0x00					the offset of red does not follow the gain					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.CF.delay	00	0x00CF		VGA_CLAMP_RED	delay	2:0	RW	0x00					fine delay of the red converter					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D0.mid	00	0x00D0		VGA_CLAMP_GREEN	mid	7	RW	0x00					green clamps to the middle instead of black					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D0.level	00	0x00D0		VGA_CLAMP_GREEN	level	6:4	RW	0x04					clamp voltage of green, 100 mV a step					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D0.free	00	0x00D0		VGA_CLAMP_GREEN	free	3	RW	0x00					the offset of green does not follow the gain					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D0.delay	00	0x00D0		VGA_CLAMP_GREEN	delay	2:0	RW	0x00					fine delay of the green converter					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D1.mid	00	0x00D1		VGA_CLAMP_BLUE	mid	7	RW	0x00					blue clamps to the middle instead of black					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D1.level	00	0x00D1		VGA_CLAMP_BLUE	level	6:4	RW	0x04					clamp voltage of blue, 100 mV a step					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D1.free	00	0x00D1		VGA_CLAMP_BLUE	free	3	RW	0x00					the offset of blue does not follow the gain					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D1.delay	00	0x00D1		VGA_CLAMP_BLUE	delay	2:0	RW	0x00					fine delay of the blue converter					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.CF.mid	00	0x00CF		VGA_CLAMP_RED	mid	7	RW	0x00					red clamps to the middle (colour difference signals) instead of black			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.CF.level	00	0x00CF		VGA_CLAMP_RED	level	6:4	RW	0x04					clamp voltage of red, 100 mV a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.CF.free	00	0x00CF		VGA_CLAMP_RED	free	3	RW	0x00					the offset of red does not follow the gain			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.CF.delay	00	0x00CF		VGA_CLAMP_RED	delay	2:0	RW	0x00					fine delay of the red converter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D0.mid	00	0x00D0		VGA_CLAMP_GREEN	mid	7	RW	0x00					green clamps to the middle instead of black			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D0.level	00	0x00D0		VGA_CLAMP_GREEN	level	6:4	RW	0x04					clamp voltage of green, 100 mV a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D0.free	00	0x00D0		VGA_CLAMP_GREEN	free	3	RW	0x00					the offset of green does not follow the gain			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D0.delay	00	0x00D0		VGA_CLAMP_GREEN	delay	2:0	RW	0x00					fine delay of the green converter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D1.mid	00	0x00D1		VGA_CLAMP_BLUE	mid	7	RW	0x00					blue clamps to the middle instead of black			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D1.level	00	0x00D1		VGA_CLAMP_BLUE	level	6:4	RW	0x04					clamp voltage of blue, 100 mV a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D1.free	00	0x00D1		VGA_CLAMP_BLUE	free	3	RW	0x00					the offset of blue does not follow the gain			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D1.delay	00	0x00D1		VGA_CLAMP_BLUE	delay	2:0	RW	0x00					fine delay of the blue converter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D2.source	00	0x00D2		VGA_ADC_CAL	source	7:6	RW	0x00					where the calibration voltage comes from					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.D2.clamp	00	0x00D2		VGA_ADC_CAL	clamp	5	RW	0x00					the clamp stays on during the calibration					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.D2.on	00	0x00D2		VGA_ADC_CAL	on	4	RW	0x00					inputs on the internal calibration voltage instead of the pins					analog input, draft (spec/vga/README.md); layout only, not tried on this die
@@ -5829,18 +5977,18 @@ P00.D4.restore_res	00	0x00D4		VGA_SOG_CTRL	restore_res	7:6	RW	0x01					resistor 
 P00.D4.clamp	00	0x00D4		VGA_SOG_CTRL	clamp	5	RW	0x00					clamp of the sync-on-green input on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.D4.restore	00	0x00D4		VGA_SOG_CTRL	restore	4	RW	0x00					level restore of the sync-on-green input on	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.D4.neg	00	0x00D4		VGA_SOG_CTRL	neg	2	RW	0x00					the sync-on-green input clamps to a negative level	M1A.ADCBG				analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.D5.meta	00	0x00D5		VGA_ADC_COMPARE	meta	6	RW	0x01					correction of undecided comparisons on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D5.bias	00	0x00D5		VGA_ADC_COMPARE	bias	5:4	RW	0x01					bias current of the comparator					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D5.meta	00	0x00D5		VGA_ADC_COMPARE	meta	6	RW	0x01					correction of undecided comparisons on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D5.bias	00	0x00D5		VGA_ADC_COMPARE	bias	5:4	RW	0x01					bias current of the comparator			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D7.level	00	0x00D7		VGA_SOG_LEVEL	level	4:0	RW	0x1F					slice level of the sync-on-green comparator, about 10 mV a step					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D9.red	00	0x00D9		VGA_ADC_DITHER	red	7	RW	0x01					offset dither of red on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D9.green	00	0x00D9		VGA_ADC_DITHER	green	6	RW	0x01					offset dither of green on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D9.blue	00	0x00D9		VGA_ADC_DITHER	blue	5	RW	0x01					offset dither of blue on					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D9.early	00	0x00D9		VGA_ADC_DITHER	early	3	RW	0x00					early reset of the sampling capacitor					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D9.cal_source	00	0x00D9		VGA_ADC_DITHER	cal_source	1:0	RW	0x00					source of the calibration voltage					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.DA.dither_len	00	0x00DA		VGA_ADC_LDO2	dither_len	7:6	RW	0x03					period of the offset dither					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.DA.dither_sel	00	0x00DA		VGA_ADC_LDO2	dither_sel	5	RW	0x01					kind of the offset dither					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.DA.dither_amp	00	0x00DA		VGA_ADC_LDO2	dither_amp	4	RW	0x01					size of the offset dither					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.DA.volt	00	0x00DA		VGA_ADC_LDO2	volt	1:0	RW	0x01					voltage of the converter's second regulator					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D9.red	00	0x00D9		VGA_ADC_DITHER	red	7	RW	0x01					offset dither of red on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D9.green	00	0x00D9		VGA_ADC_DITHER	green	6	RW	0x01					offset dither of green on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D9.blue	00	0x00D9		VGA_ADC_DITHER	blue	5	RW	0x01					offset dither of blue on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D9.early	00	0x00D9		VGA_ADC_DITHER	early	3	RW	0x00					early reset of the sampling capacitor			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D9.cal_source	00	0x00D9		VGA_ADC_DITHER	cal_source	1:0	RW	0x00					source of the calibration voltage			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.DA.dither_len	00	0x00DA		VGA_ADC_LDO2	dither_len	7:6	RW	0x03					period of the offset dither			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.DA.dither_sel	00	0x00DA		VGA_ADC_LDO2	dither_sel	5	RW	0x01					kind of the offset dither			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.DA.dither_amp	00	0x00DA		VGA_ADC_LDO2	dither_amp	4	RW	0x01					size of the offset dither			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.DA.volt	00	0x00DA		VGA_ADC_LDO2	volt	1:0	RW	0x01					voltage of the converter's second regulator			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.E2.diff_mode	00	0x00E2		VGA_BLACK_CTRL	diff_mode	7	RW	0x00					colour difference signals: red and blue to the middle					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.E2.online	00	0x00E2		VGA_BLACK_CTRL	online	6	RW	0x00					follows the black level all the time instead of once					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.E2.width	00	0x00E2		VGA_BLACK_CTRL	width	5:4	RW	0x01					clocks of black taken in a line					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
@@ -5876,171 +6024,171 @@ P00.EC.value	00	0x00EC		VGA_BLACK_RED_L	value	1:0	RO	0x03					measured black lev
 P00.EF.done_new	00	0x00EF		VGA_BLACK_START_H	done_new	7	RW	0x00					other form of the end flags					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.EF.start	00	0x00EF		VGA_BLACK_START_H	start	3:0	RW	0x00					first clock of the measured region, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.F2.low_volt	00	0x00F2		VGA_HS_TRIG2	low_volt	7	RW	0x00					trigger form for a low supply					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.F4.on	00	0x00F4		VGA_HS_TRIG	on	7	RW	0x00	OFF=0;ON=1				input trigger of the H pin on (0 after reset)					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.F4.positive	00	0x00F4		VGA_HS_TRIG	positive	6	RW	0x01					polarity the levels are meant for					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.F4.new_levels	00	0x00F4		VGA_HS_TRIG	new_levels	5	RW	0x00					second set of levels					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.F4.lower	00	0x00F4		VGA_HS_TRIG	lower	4	RW	0x00					both levels 0.1 V lower					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.F4.rise	00	0x00F4		VGA_HS_TRIG	rise	3:2	RW	0x00					rising level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.F4.fall	00	0x00F4		VGA_HS_TRIG	fall	1:0	RW	0x01					falling level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P01.A0.edge	01	0x01A0		VGA_PLL_TRACK	edge	7	RW	0x00					edge the phase loop follows					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A0.inv	01	0x01A0		VGA_PLL_TRACK	inv	6	RW	0x00					direction of the phase loop					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A0.wait	01	0x01A0		VGA_PLL_TRACK	wait	5:4	RW	0x00					H lines before a fast change counts					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A0.comp	01	0x01A0		VGA_PLL_TRACK	comp	3:2	RW	0x02					delay compensation					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A0.apply_at	01	0x01A0		VGA_PLL_TRACK	apply_at	0	RW	0x00					when a new set of values acts: 0 = after the active lines, 1 = after the coast window					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A1.i	01	0x01A1		VGA_PLL_I_H	i	6:0	RW4	0x01			P01.AA.apply		integral code of the phase loop, bits 14:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A2.i	01	0x01A2		VGA_PLL_I_L	i	7:0	RW4	0x04			P01.AA.apply		integral code of the phase loop, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A3.p	01	0x01A3		VGA_PLL_P	p	7:0	RW4	0x20			P01.AA.apply		proportional code of the phase loop, mantissa					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A4.run	01	0x01A4		VGA_PLL_CAL_H	run	7	RW	0x00				self-clearing	measures the delay unit of the phase detector; 0 again when done					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A4.units	01	0x01A4		VGA_PLL_CAL_H	units	3:0	RO	0x00					delay units in one clock of the sync processor, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A5.units	01	0x01A5		VGA_PLL_CAL_L	units	7:0	RO	0x00					delay units in one clock of the sync processor, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P00.F4.on	00	0x00F4		VGA_HS_TRIG	on	7	RW	0x00	OFF=0;ON=1				input trigger of the H pin on (0 after reset)			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.F4.positive	00	0x00F4		VGA_HS_TRIG	positive	6	RW	0x01					polarity the levels are meant for			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.F4.new_levels	00	0x00F4		VGA_HS_TRIG	new_levels	5	RW	0x00					second set of levels			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.F4.lower	00	0x00F4		VGA_HS_TRIG	lower	4	RW	0x00					both levels 0.1 V lower			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.F4.rise	00	0x00F4		VGA_HS_TRIG	rise	3:2	RW	0x00					rising level			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.F4.fall	00	0x00F4		VGA_HS_TRIG	fall	1:0	RW	0x01					falling level			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P01.A0.edge	01	0x01A0		VGA_PLL_TRACK	edge	7	RW	0x00					edge the phase loop follows			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A0.inv	01	0x01A0		VGA_PLL_TRACK	inv	6	RW	0x00					direction of the phase loop			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A0.wait	01	0x01A0		VGA_PLL_TRACK	wait	5:4	RW	0x00					H lines before a fast change counts			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A0.comp	01	0x01A0		VGA_PLL_TRACK	comp	3:2	RW	0x02					delay compensation			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A0.apply_at	01	0x01A0		VGA_PLL_TRACK	apply_at	0	RW	0x00					when a new set of values acts: 0 = after the active lines, 1 = after the coast window			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A1.i	01	0x01A1		VGA_PLL_I_H	i	6:0	RW4	0x01			P01.AA.apply		integral code of the phase loop, bits 14:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A2.i	01	0x01A2		VGA_PLL_I_L	i	7:0	RW4	0x04			P01.AA.apply		integral code of the phase loop, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A3.p	01	0x01A3		VGA_PLL_P	p	7:0	RW4	0x20			P01.AA.apply		proportional code of the phase loop, mantissa			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A4.run	01	0x01A4		VGA_PLL_CAL_H	run	7	RW	0x00				self-clearing	measures the delay unit of the phase detector; 0 again when done			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A4.units	01	0x01A4		VGA_PLL_CAL_H	units	3:0	RO	0x00					delay units in one clock of the sync processor, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A5.units	01	0x01A5		VGA_PLL_CAL_L	units	7:0	RO	0x00					delay units in one clock of the sync processor, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A6.run	01	0x01A6		VGA_PLL_ERR_H	run	7	RW	0x00				self-clearing	measures the phase error once; 0 again when done					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A6.error	01	0x01A6		VGA_PLL_ERR_H	error	3:0	RO	0x00					phase error, bits 11:8, in delay units					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A7.error	01	0x01A7		VGA_PLL_ERR_L	error	7:0	RO	0x00					phase error, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A8.run	01	0x01A8		VGA_PLL_ERRMAX_H	run	7	RW	0x00					measures the largest phase error					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A8.error	01	0x01A8		VGA_PLL_ERRMAX_H	error	3:0	RO	0x00					largest phase error, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A9.error	01	0x01A9		VGA_PLL_ERRMAX_L	error	7:0	RO	0x00					largest phase error, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AA.errmax_clear	01	0x01AA		VGA_PLL_APPLY	errmax_clear	7	RW	0x00					clears the largest phase error					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AA.apply	01	0x01AA		VGA_PLL_APPLY	apply	6	RW	0x00				self-clearing	hands a new set of values to the running PLL; 0 again when they act					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AA.fast	01	0x01AA		VGA_PLL_APPLY	fast	5	RW	0x00					change of the divider without a new lock					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AA.force	01	0x01AA		VGA_PLL_APPLY	force	4	RW	0x00					acts at once, without waiting for the end of the picture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AA.sum_load	01	0x01AA		VGA_PLL_APPLY	sum_load	3	RW	0x00					loads the start value of the phase sum					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AA.sum_read	01	0x01AA		VGA_PLL_APPLY	sum_read	2	RW	0x00				self-clearing	latches the phase sum for reading; 0 again when done					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AC.m	01	0x01AC		VGA_PLL_M	m	7:0	RW4	0x1E			P01.AA.apply		PLL multiplier - 3					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AD.k	01	0x01AD		VGA_PLL_NK	k	7:4	RW4	0x00			P01.AA.apply		sixteenths of the multiplier, two's complement					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AD.n_bypass	01	0x01AD		VGA_PLL_NK	n_bypass	3	RW4	0x00			P01.AA.apply		1 = the crystal is not divided					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AD.n	01	0x01AD		VGA_PLL_NK	n	2:0	RW4	0x00			P01.AA.apply		crystal divider - 2					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AE.res	01	0x01AE		VGA_PLL_LOOP	res	7:5	RW	0x04					resistor of the loop filter					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AE.cur	01	0x01AE		VGA_PLL_LOOP	cur	4:0	RW	0x07					charge pump current					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.watch	01	0x01AF		VGA_PLL_CTRL	watch	7	RO	0x00					state of the PLL's own watchdog					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.watch_rst	01	0x01AF		VGA_PLL_CTRL	watch_rst	6	RW	0x00					resets that watchdog					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.watch_set	01	0x01AF		VGA_PLL_CTRL	watch_set	5	RW	0x00					sets that watchdog					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.watch_volt	01	0x01AF		VGA_PLL_CTRL	watch_volt	4:3	RW	0x01					voltage of that watchdog					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.hs_edge	01	0x01AF		VGA_PLL_CTRL	hs_edge	2	RW	0x00					edge that latches the PLL's H pulse					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.dds_rst	01	0x01AF		VGA_PLL_CTRL	dds_rst	1	RW	0x00					resets the phase loop					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.AF.off	01	0x01AF		VGA_PLL_CTRL	off	0	RW	0x01	ON=0;OFF=1				sampling PLL off, 1 after reset					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B1.table	01	0x01B1		VGA_PLL_DIV_H	table	6	RW	0x01					phase selection by the chip's own table					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B1.phase0	01	0x01B1		VGA_PLL_DIV_H	phase0	5	RW	0x00					path of phase 0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B1.half	01	0x01B1		VGA_PLL_DIV_H	half	4	RW	0x00					divides the output by two once more					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B1.div	01	0x01B1		VGA_PLL_DIV_H	div	3:0	RW4	0x05			P01.AA.apply		clocks in a line - 1, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B2.div	01	0x01B2		VGA_PLL_DIV_L	div	7:0	RW4	0x2E			P01.AA.apply		clocks in a line - 1, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B3.d2x	01	0x01B3		VGA_PLL_PHASE_GO	d2x	7	RW	0x00					output stage X					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B3.d2y	01	0x01B3		VGA_PLL_PHASE_GO	d2y	6	RW	0x00					output stage Y					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B3.x	01	0x01B3		VGA_PLL_PHASE_GO	x	5	RW	0x01					phase of stage X					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B3.y	01	0x01B3		VGA_PLL_PHASE_GO	y	4	RW	0x01					phase of stage Y					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B3.pre	01	0x01B3		VGA_PLL_PHASE_GO	pre	3:0	RW	0x00					coarse phase without the table; a write of this byte takes the new phase over					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B4.pre0	01	0x01B4		VGA_PLL_PHASE	pre0	7	RW	0x00					lowest bit of the coarse phase without the table					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B4.msb	01	0x01B4		VGA_PLL_PHASE	msb	6	RW	0x00					phase bit 6 (output divided by four)					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B4.phase	01	0x01B4		VGA_PLL_PHASE	phase	5:0	RW	0x00					sampling phase					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B6.map	01	0x01B6		VGA_PLL_P_SCALE	map	7:6	RW	0x00					form of the scale					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B6.scale	01	0x01B6		VGA_PLL_P_SCALE	scale	5:2	RW	0x06					scale of the proportional code					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B6.track_i	01	0x01B6		VGA_PLL_P_SCALE	track_i	1	RW	0x00					integral code follows the error					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B6.track_p	01	0x01B6		VGA_PLL_P_SCALE	track_p	0	RW	0x00					proportional code follows the error					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AA.errmax_clear	01	0x01AA		VGA_PLL_APPLY	errmax_clear	7	RW	0x00					clears the largest phase error			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AA.apply	01	0x01AA		VGA_PLL_APPLY	apply	6	RW	0x00				self-clearing	hands a new set of values to the running PLL; 0 again when they act			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AA.fast	01	0x01AA		VGA_PLL_APPLY	fast	5	RW	0x00					change of the divider without a new lock			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AA.force	01	0x01AA		VGA_PLL_APPLY	force	4	RW	0x00					acts at once, without waiting for the end of the picture			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AA.sum_load	01	0x01AA		VGA_PLL_APPLY	sum_load	3	RW	0x00					loads the start value of the phase sum			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AA.sum_read	01	0x01AA		VGA_PLL_APPLY	sum_read	2	RW	0x00				self-clearing	latches the phase sum for reading; 0 again when done			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AC.m	01	0x01AC		VGA_PLL_M	m	7:0	RW4	0x1E			P01.AA.apply		PLL multiplier - 3			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AD.k	01	0x01AD		VGA_PLL_NK	k	7:4	RW4	0x00			P01.AA.apply		sixteenths of the multiplier, two's complement			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AD.n_bypass	01	0x01AD		VGA_PLL_NK	n_bypass	3	RW4	0x00			P01.AA.apply		1 = the crystal is not divided			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AD.n	01	0x01AD		VGA_PLL_NK	n	2:0	RW4	0x00			P01.AA.apply		crystal divider - 2			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AE.res	01	0x01AE		VGA_PLL_LOOP	res	7:5	RW	0x04					resistor of the loop filter			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AE.cur	01	0x01AE		VGA_PLL_LOOP	cur	4:0	RW	0x07					charge pump current			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.watch	01	0x01AF		VGA_PLL_CTRL	watch	7	RO	0x00					state of the PLL's own watchdog			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.watch_rst	01	0x01AF		VGA_PLL_CTRL	watch_rst	6	RW	0x00					resets that watchdog			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.watch_set	01	0x01AF		VGA_PLL_CTRL	watch_set	5	RW	0x00					sets that watchdog			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.watch_volt	01	0x01AF		VGA_PLL_CTRL	watch_volt	4:3	RW	0x01					voltage of that watchdog			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.hs_edge	01	0x01AF		VGA_PLL_CTRL	hs_edge	2	RW	0x00					edge that latches the PLL's H pulse			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.dds_rst	01	0x01AF		VGA_PLL_CTRL	dds_rst	1	RW	0x00					resets the phase loop			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.AF.off	01	0x01AF		VGA_PLL_CTRL	off	0	RW	0x01	ON=0;OFF=1				sampling PLL off, 1 after reset			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B1.table	01	0x01B1		VGA_PLL_DIV_H	table	6	RW	0x01					phase selection by the chip's own table			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B1.phase0	01	0x01B1		VGA_PLL_DIV_H	phase0	5	RW	0x00					path of phase 0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B1.half	01	0x01B1		VGA_PLL_DIV_H	half	4	RW	0x00					divides the output by two once more			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B1.div	01	0x01B1		VGA_PLL_DIV_H	div	3:0	RW4	0x05			P01.AA.apply		clocks in a line - 1, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B2.div	01	0x01B2		VGA_PLL_DIV_L	div	7:0	RW4	0x2E			P01.AA.apply		clocks in a line - 1, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B3.d2x	01	0x01B3		VGA_PLL_PHASE_GO	d2x	7	RW	0x00					output stage X			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B3.d2y	01	0x01B3		VGA_PLL_PHASE_GO	d2y	6	RW	0x00					output stage Y			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B3.x	01	0x01B3		VGA_PLL_PHASE_GO	x	5	RW	0x01					phase of stage X			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B3.y	01	0x01B3		VGA_PLL_PHASE_GO	y	4	RW	0x01					phase of stage Y			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B3.pre	01	0x01B3		VGA_PLL_PHASE_GO	pre	3:0	RW	0x00					coarse phase without the table; a write of this byte takes the new phase over			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B4.pre0	01	0x01B4		VGA_PLL_PHASE	pre0	7	RW	0x00					lowest bit of the coarse phase without the table			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B4.msb	01	0x01B4		VGA_PLL_PHASE	msb	6	RW	0x00					phase bit 6 (output divided by four)			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B4.phase	01	0x01B4		VGA_PLL_PHASE	phase	5:0	RW	0x00					sampling phase			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B6.map	01	0x01B6		VGA_PLL_P_SCALE	map	7:6	RW	0x00					form of the scale			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B6.scale	01	0x01B6		VGA_PLL_P_SCALE	scale	5:2	RW	0x06					scale of the proportional code			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B6.track_i	01	0x01B6		VGA_PLL_P_SCALE	track_i	1	RW	0x00					integral code follows the error			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B6.track_p	01	0x01B6		VGA_PLL_P_SCALE	track_p	0	RW	0x00					proportional code follows the error			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.B8.state	01	0x01B8		VGA_PLL_LOCK	state	7:6	RO	0x00					state of the phase loop					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.B8.rst_late	01	0x01B8		VGA_PLL_LOCK	rst_late	4	RW	0x00					later reset of the delay chain					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B8.limit	01	0x01B8		VGA_PLL_LOCK	limit	3:1	RW	0x03					phase error that still counts as locked					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B8.locked	01	0x01B8		VGA_PLL_LOCK	locked	0	RO	0x00					the error stayed under the limit for 32 lines					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B9.pmax	01	0x01B9		VGA_PLL_PMAX_H	pmax	7:0	RW4	0x00			P01.AA.apply		largest proportional code, bits 16:9					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BA.pmax	01	0x01BA		VGA_PLL_PMAX_M	pmax	7:0	RW4	0x00			P01.AA.apply		largest proportional code, bits 8:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BB.pmax	01	0x01BB		VGA_PLL_PMAX_L	pmax	7	RW4	0x00			P01.AA.apply		largest proportional code, bit 0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BB.track_new	01	0x01BB		VGA_PLL_PMAX_L	track_new	6	RW	0x00					second form of the phase loop					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BB.track_in	01	0x01BB		VGA_PLL_PMAX_L	track_in	5:3	RW	0x03					error that starts it					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BB.track_out	01	0x01BB		VGA_PLL_PMAX_L	track_out	2:0	RW	0x03					error that ends it					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F2.off	01	0x01F2		VGA_PLL_COMMON	off	7	RW	0x01	ON=0;OFF=1				power of the PLL group off, 1 after reset					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F2.test	01	0x01F2		VGA_PLL_COMMON	test	6:2	RW	0x00					test outputs					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F2.ext_clk	01	0x01F2		VGA_PLL_COMMON	ext_clk	1	RW	0x00					clock from outside					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F2.xtal	01	0x01F2		VGA_PLL_COMMON	xtal	0	RW	0x01					crystal to the PLL					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B8.limit	01	0x01B8		VGA_PLL_LOCK	limit	3:1	RW	0x03					phase error that still counts as locked			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B8.locked	01	0x01B8		VGA_PLL_LOCK	locked	0	RO	0x00					the error stayed under the limit for 32 lines			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B9.pmax	01	0x01B9		VGA_PLL_PMAX_H	pmax	7:0	RW4	0x00			P01.AA.apply		largest proportional code, bits 16:9			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BA.pmax	01	0x01BA		VGA_PLL_PMAX_M	pmax	7:0	RW4	0x00			P01.AA.apply		largest proportional code, bits 8:1			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BB.pmax	01	0x01BB		VGA_PLL_PMAX_L	pmax	7	RW4	0x00			P01.AA.apply		largest proportional code, bit 0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BB.track_new	01	0x01BB		VGA_PLL_PMAX_L	track_new	6	RW	0x00					second form of the phase loop			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BB.track_in	01	0x01BB		VGA_PLL_PMAX_L	track_in	5:3	RW	0x03					error that starts it			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BB.track_out	01	0x01BB		VGA_PLL_PMAX_L	track_out	2:0	RW	0x03					error that ends it			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F2.off	01	0x01F2		VGA_PLL_COMMON	off	7	RW	0x01	ON=0;OFF=1				power of the PLL group off, 1 after reset			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F2.test	01	0x01F2		VGA_PLL_COMMON	test	6:2	RW	0x00					test outputs			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F2.ext_clk	01	0x01F2		VGA_PLL_COMMON	ext_clk	1	RW	0x00					clock from outside			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F2.xtal	01	0x01F2		VGA_PLL_COMMON	xtal	0	RW	0x01					crystal to the PLL			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F3.unlocked	01	0x01F3		VGA_PLL_STATUS	unlocked	7	RO	0x00					the sampling PLL lost its lock					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F3.wait	01	0x01F3		VGA_PLL_STATUS	wait	5	RO	0x00					wait state of the phase loop					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F3.new_mode	01	0x01F3		VGA_PLL_STATUS	new_mode	4	RO	0x00					second form of the phase loop runs					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F3.changed	01	0x01F3		VGA_PLL_STATUS	changed	3	RO	0x00					the phase loop changed its form					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F7.sum	01	0x01F7		VGA_PLL_SUM_SET3	sum	2:0	RW	0x00					start value of the phase sum, bits 26:24					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F8.sum	01	0x01F8		VGA_PLL_SUM_SET2	sum	7:0	RW	0x00					start value of the phase sum, bits 23:16					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.F9.sum	01	0x01F9		VGA_PLL_SUM_SET1	sum	7:0	RW	0x00					start value of the phase sum, bits 15:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.FA.sum	01	0x01FA		VGA_PLL_SUM_SET0	sum	7:0	RW	0x00					start value of the phase sum, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.FB.sum	01	0x01FB		VGA_PLL_SUM3	sum	2:0	RO	0x00					phase sum, bits 26:24					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.FC.sum	01	0x01FC		VGA_PLL_SUM2	sum	7:0	RO	0x00					phase sum, bits 23:16					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.FD.sum	01	0x01FD		VGA_PLL_SUM1	sum	7:0	RO	0x00					phase sum, bits 15:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.FE.sum	01	0x01FE		VGA_PLL_SUM0	sum	7:0	RO	0x00					phase sum, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F7.sum	01	0x01F7		VGA_PLL_SUM_SET3	sum	2:0	RW	0x00					start value of the phase sum, bits 26:24			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F8.sum	01	0x01F8		VGA_PLL_SUM_SET2	sum	7:0	RW	0x00					start value of the phase sum, bits 23:16			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.F9.sum	01	0x01F9		VGA_PLL_SUM_SET1	sum	7:0	RW	0x00					start value of the phase sum, bits 15:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.FA.sum	01	0x01FA		VGA_PLL_SUM_SET0	sum	7:0	RW	0x00					start value of the phase sum, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.FB.sum	01	0x01FB		VGA_PLL_SUM3	sum	2:0	RO	0x00					phase sum, bits 26:24			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.FC.sum	01	0x01FC		VGA_PLL_SUM2	sum	7:0	RO	0x00					phase sum, bits 23:16			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.FD.sum	01	0x01FD		VGA_PLL_SUM1	sum	7:0	RO	0x00					phase sum, bits 15:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.FE.sum	01	0x01FE		VGA_PLL_SUM0	sum	7:0	RO	0x00					phase sum, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.FF.temp	01	0x01FF		VGA_PLL_TEMP	temp	5:0	RW	0x08					temperature compensation; bit 5 is the longer H path of sync-on-green					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P30.A0.pattern	30	0x30A0		VGA_CAP_CTRL	pattern	7	RW	0x00					the pattern generator feeds the capture instead of the converter: a self test without a source					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A0.apply	30	0x30A0		VGA_CAP_CTRL	apply	5	RW	0x00				self-clearing	hands the buffered values over; 0 again when they act					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A0.buffered	30	0x30A0		VGA_CAP_CTRL	buffered	4	RW	0x00					values of the window and the delays wait for apply					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A0.run	30	0x30A0		VGA_CAP_CTRL	run	0	RW	0x00					capture runs					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.safe	30	0x30A1		VGA_CAP_SYNC	safe	7	RW	0x00					safe mode of the field handling					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.vs_raw	30	0x30A1		VGA_CAP_SYNC	vs_raw	6	RW	0x00					V sync past the H timing: for the first measure					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.field_edge	30	0x30A1		VGA_CAP_SYNC	field_edge	5	RW	0x00					H edge of the field detection					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.field_inv	30	0x30A1		VGA_CAP_SYNC	field_inv	4	RW	0x00					inverts the field					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.vs_inv	30	0x30A1		VGA_CAP_SYNC	vs_inv	3	RW	0x00					inverts V sync, so that it is positive inside					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.hs_inv	30	0x30A1		VGA_CAP_SYNC	hs_inv	2	RW	0x00					inverts H sync, so that it is positive inside					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.de_inv	30	0x30A1		VGA_CAP_SYNC	de_inv	1	RW	0x00					inverts the picture enable					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A1.clk_inv	30	0x30A1		VGA_CAP_SYNC	clk_inv	0	RW	0x00					edge of the sampling clock					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A2.vs_look	30	0x30A2		VGA_CAP_EDGE	vs_look	7:5	RO	0x00					H level around the V edge, three looks: whether V is latched near an H edge					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A2.h_late	30	0x30A2		VGA_CAP_EDGE	h_late	4	RW4	0x00			P30.A0.apply		H sync one clock later					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A2.h_edge	30	0x30A2		VGA_CAP_EDGE	h_edge	3	RW4	0x00			P30.A0.apply		clock edge that latches H sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A2.v_edge	30	0x30A2		VGA_CAP_EDGE	v_edge	2	RW	0x00					clock edge that latches V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A2.clk_delay	30	0x30A2		VGA_CAP_EDGE	clk_delay	1:0	RW	0x00					delay of the sampling clock					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A4.width	30	0x30A4		VGA_CAP_H_HIGH	width	7:4	RW	0x00					width of the window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A4.start	30	0x30A4		VGA_CAP_H_HIGH	start	3:0	RW4	0x00			P30.A0.apply		H start of the window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A5.start	30	0x30A5		VGA_CAP_H_START_L	start	7:0	RW4	0x00			P30.A0.apply		H start of the window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A6.gb	30	0x30A6		VGA_CAP_SWAP	gb	6	RW	0x00					green and blue change places					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A6.rb	30	0x30A6		VGA_CAP_SWAP	rb	5	RW	0x00					red and blue change places					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A6.rg	30	0x30A6		VGA_CAP_SWAP	rg	4	RW	0x00					red and green change places					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A6.drop	30	0x30A6		VGA_CAP_SWAP	drop	2	RW	0x00					drops the frame in which the PLL takes new values					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A7.width	30	0x30A7		VGA_CAP_WIDTH_L	width	7:0	RW	0x00					width of the window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A8.height	30	0x30A8		VGA_CAP_V_HIGH	height	7:4	RW	0x00					height of the window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A8.start	30	0x30A8		VGA_CAP_V_HIGH	start	3:0	RW4	0x00			P30.A0.apply		V start of the window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.A9.start	30	0x30A9		VGA_CAP_V_START_L	start	7:0	RW4	0x00			P30.A0.apply		V start of the window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AB.height	30	0x30AB		VGA_CAP_HEIGHT_L	height	7:0	RW	0x00					height of the window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AC.delay	30	0x30AC		VGA_CAP_V_DELAY_L	delay	7:0	RW4	0x00			P30.A0.apply		delay of V sync in lines, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AD.delay	30	0x30AD		VGA_CAP_H_DELAY_L	delay	7:0	RW4	0x00			P30.A0.apply		delay of H sync in clocks, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AE.auto_h	30	0x30AE		VGA_CAP_DELAY_H	auto_h	7:6	RW	0x00					delay of H sync for the auto block					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AE.auto_v	30	0x30AE		VGA_CAP_DELAY_H	auto_v	5:4	RW	0x00					delay of V sync for the auto block					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AE.h9	30	0x30AE		VGA_CAP_DELAY_H	h9	2	RW4	0x00			P30.A0.apply		delay of H sync, bit 9					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AE.v8	30	0x30AE		VGA_CAP_DELAY_H	v8	1	RW4	0x00			P30.A0.apply		delay of V sync, bit 8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.AE.h8	30	0x30AE		VGA_CAP_DELAY_H	h8	0	RW4	0x00			P30.A0.apply		delay of H sync, bit 8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C0.first	30	0x30C0		VGA_AUTO_H_HIGH	first	7:4	RW	0x00					first clock of the search window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C0.last	30	0x30C0		VGA_AUTO_H_HIGH	last	3:0	RW	0x00					last clock of the search window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C1.first	30	0x30C1		VGA_AUTO_H_FIRST_L	first	7:0	RW	0x00					first clock of the search window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C2.last	30	0x30C2		VGA_AUTO_H_LAST_L	last	7:0	RW	0x00					last clock of the search window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C3.first	30	0x30C3		VGA_AUTO_V_HIGH	first	7:4	RW	0x00					first line of the search window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C3.last	30	0x30C3		VGA_AUTO_V_HIGH	last	3:0	RW	0x00					last line of the search window, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C4.first	30	0x30C4		VGA_AUTO_V_FIRST_L	first	7:0	RW	0x00					first line of the search window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C5.last	30	0x30C5		VGA_AUTO_V_LAST_L	last	7:0	RW	0x00					last line of the search window, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C6.level	30	0x30C6		VGA_AUTO_NOISE_RED	level	7:2	RW	0x00					red above this level counts as picture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C6.per_colour	30	0x30C6		VGA_AUTO_NOISE_RED	per_colour	0	RW	0x00					a result for each colour					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C7.level	30	0x30C7		VGA_AUTO_NOISE_GREEN	level	7:2	RW	0x00					green above this level counts as picture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C8.level	30	0x30C8		VGA_AUTO_NOISE_BLUE	level	7:2	RW	0x00					blue above this level counts as picture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.C9.level	30	0x30C9		VGA_AUTO_DIFF	level	7:0	RW	0x00					a step between neighbours above this level counts for the sharpness sum					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CA.field_on	30	0x30CA		VGA_AUTO_CTRL	field_on	7	RW	0x00					one field only					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CA.field	30	0x30CA		VGA_AUTO_CTRL	field	6	RW	0x00					which field					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CA.smooth	30	0x30CA		VGA_AUTO_CTRL	smooth	5	RW	0x00					smooths over three pixels					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CA.all_once	30	0x30CA		VGA_AUTO_CTRL	all_once	4	RW	0x00					all colours in one frame					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CA.v_pixels	30	0x30CA		VGA_AUTO_CTRL	v_pixels	3:2	RW	0x00					picture pixels a line needs to count					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CA.colour	30	0x30CA		VGA_AUTO_CTRL	colour	1:0	RW	0x00	BLUE=0;GREEN=1;RED=2;ALL=3				colour of the search					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CB.steps	30	0x30CB		VGA_AUTO_SWEEP	steps	7:3	RW	0x00					phases of a sweep - 1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CB.step	30	0x30CB		VGA_AUTO_SWEEP	step	2:0	RW	0x00					step of the phase, power of two					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CC.trigger	30	0x30CC		VGA_AUTO_SWEEP_FROM	trigger	7	RW	0x00					trigger of the sweep					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CC.from	30	0x30CC		VGA_AUTO_SWEEP_FROM	from	6:0	RW	0x00					first phase of a sweep					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.digital	30	0x30CD		VGA_AUTO_RUN	digital	7	RW	0x00					edges of the picture enable instead of the levels (digital inputs)					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.sweep	30	0x30CD		VGA_AUTO_RUN	sweep	6	RW	0x00					the chip steps the phase by itself, a frame a phase					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.flip	30	0x30CD		VGA_AUTO_RUN	flip	5	RW	0x00					takes the other extreme value					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.sum	30	0x30CD		VGA_AUTO_RUN	sum	4	RW	0x00					adds up over the frame instead of taking the extreme value					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.pulse	30	0x30CD		VGA_AUTO_RUN	pulse	3	RW	0x00					counts single pixel pulses					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.square	30	0x30CD		VGA_AUTO_RUN	square	2	RW	0x00					adds the squares					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.diff	30	0x30CD		VGA_AUTO_RUN	diff	1	RW	0x00					works on the steps between neighbours: sharpness for the phase, else levels					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CD.run	30	0x30CD		VGA_AUTO_RUN	run	0	RW	0x00				self-clearing	starts; 0 again at the end of the frame					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CE.top	30	0x30CE		VGA_AUTO_TOP_H	top	7:4	RO	0x00					first line of the picture, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CE.bottom	30	0x30CE		VGA_AUTO_TOP_H	bottom	3:0	RO	0x00					last line of the picture, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.CF.top	30	0x30CF		VGA_AUTO_TOP_L	top	7:0	RO	0x00					first line of the picture, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D0.bottom	30	0x30D0		VGA_AUTO_BOTTOM_L	bottom	7:0	RO	0x00					last line of the picture, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D1.left	30	0x30D1		VGA_AUTO_LEFT_H	left	7:4	RO	0x00					first clock of the picture, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D1.right	30	0x30D1		VGA_AUTO_LEFT_H	right	3:0	RO	0x00					last clock of the picture, bits 11:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D2.left	30	0x30D2		VGA_AUTO_LEFT_L	left	7:0	RO	0x00					first clock of the picture, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D3.right	30	0x30D3		VGA_AUTO_RIGHT_L	right	7:0	RO	0x00					last clock of the picture, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D4.sum	30	0x30D4		VGA_AUTO_SUM3	sum	7:0	RO	0x00					sum of the frame, bits 31:24, or the red result					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D5.sum	30	0x30D5		VGA_AUTO_SUM2	sum	7:0	RO	0x00					sum of the frame, bits 23:16, or the green result					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D6.sum	30	0x30D6		VGA_AUTO_SUM1	sum	7:0	RO	0x00					sum of the frame, bits 15:8, or the blue result					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.D7.sum	30	0x30D7		VGA_AUTO_SUM0	sum	7:0	RO	0x00					sum of the frame, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A0.pattern	30	0x30A0		VGA_CAP_CTRL	pattern	7	RW	0x00					the pattern generator feeds the capture instead of the converter: a self test without a source			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A0.apply	30	0x30A0		VGA_CAP_CTRL	apply	5	RW	0x00				self-clearing	hands the buffered values over; 0 again when they act			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A0.buffered	30	0x30A0		VGA_CAP_CTRL	buffered	4	RW	0x00					values of the window and the delays wait for apply			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A0.run	30	0x30A0		VGA_CAP_CTRL	run	0	RW	0x00					capture runs			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.safe	30	0x30A1		VGA_CAP_SYNC	safe	7	RW	0x00					safe mode of the field handling			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.vs_raw	30	0x30A1		VGA_CAP_SYNC	vs_raw	6	RW	0x00					V sync past the H timing: for the first measure			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.field_edge	30	0x30A1		VGA_CAP_SYNC	field_edge	5	RW	0x00					H edge of the field detection			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.field_inv	30	0x30A1		VGA_CAP_SYNC	field_inv	4	RW	0x00					inverts the field			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.vs_inv	30	0x30A1		VGA_CAP_SYNC	vs_inv	3	RW	0x00					inverts V sync, so that it is positive inside			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.hs_inv	30	0x30A1		VGA_CAP_SYNC	hs_inv	2	RW	0x00					inverts H sync, so that it is positive inside			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.de_inv	30	0x30A1		VGA_CAP_SYNC	de_inv	1	RW	0x00					inverts the picture enable			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A1.clk_inv	30	0x30A1		VGA_CAP_SYNC	clk_inv	0	RW	0x00					edge of the sampling clock			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A2.vs_look	30	0x30A2		VGA_CAP_EDGE	vs_look	7:5	RO	0x00					H level around the V edge, three looks: whether V is latched near an H edge			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A2.h_late	30	0x30A2		VGA_CAP_EDGE	h_late	4	RW4	0x00			P30.A0.apply		H sync one clock later			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A2.h_edge	30	0x30A2		VGA_CAP_EDGE	h_edge	3	RW4	0x00			P30.A0.apply		clock edge that latches H sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A2.v_edge	30	0x30A2		VGA_CAP_EDGE	v_edge	2	RW	0x00					clock edge that latches V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A2.clk_delay	30	0x30A2		VGA_CAP_EDGE	clk_delay	1:0	RW	0x00					delay of the sampling clock			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A4.width	30	0x30A4		VGA_CAP_H_HIGH	width	7:4	RW	0x00					width of the window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A4.start	30	0x30A4		VGA_CAP_H_HIGH	start	3:0	RW4	0x00			P30.A0.apply		H start of the window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A5.start	30	0x30A5		VGA_CAP_H_START_L	start	7:0	RW4	0x00			P30.A0.apply		H start of the window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A6.gb	30	0x30A6		VGA_CAP_SWAP	gb	6	RW	0x00					green and blue change places			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A6.rb	30	0x30A6		VGA_CAP_SWAP	rb	5	RW	0x00					red and blue change places			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A6.rg	30	0x30A6		VGA_CAP_SWAP	rg	4	RW	0x00					red and green change places			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A6.drop	30	0x30A6		VGA_CAP_SWAP	drop	2	RW	0x00					drops the frame in which the PLL takes new values			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A7.width	30	0x30A7		VGA_CAP_WIDTH_L	width	7:0	RW	0x00					width of the window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A8.height	30	0x30A8		VGA_CAP_V_HIGH	height	7:4	RW	0x00					height of the window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A8.start	30	0x30A8		VGA_CAP_V_HIGH	start	3:0	RW4	0x00			P30.A0.apply		V start of the window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.A9.start	30	0x30A9		VGA_CAP_V_START_L	start	7:0	RW4	0x00			P30.A0.apply		V start of the window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AB.height	30	0x30AB		VGA_CAP_HEIGHT_L	height	7:0	RW	0x00					height of the window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AC.delay	30	0x30AC		VGA_CAP_V_DELAY_L	delay	7:0	RW4	0x00			P30.A0.apply		delay of V sync in lines, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AD.delay	30	0x30AD		VGA_CAP_H_DELAY_L	delay	7:0	RW4	0x00			P30.A0.apply		delay of H sync in clocks, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AE.auto_h	30	0x30AE		VGA_CAP_DELAY_H	auto_h	7:6	RW	0x00					delay of H sync for the auto block			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AE.auto_v	30	0x30AE		VGA_CAP_DELAY_H	auto_v	5:4	RW	0x00					delay of V sync for the auto block			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AE.h9	30	0x30AE		VGA_CAP_DELAY_H	h9	2	RW4	0x00			P30.A0.apply		delay of H sync, bit 9			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AE.v8	30	0x30AE		VGA_CAP_DELAY_H	v8	1	RW4	0x00			P30.A0.apply		delay of V sync, bit 8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.AE.h8	30	0x30AE		VGA_CAP_DELAY_H	h8	0	RW4	0x00			P30.A0.apply		delay of H sync, bit 8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C0.first	30	0x30C0		VGA_AUTO_H_HIGH	first	7:4	RW	0x00					first clock of the search window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C0.last	30	0x30C0		VGA_AUTO_H_HIGH	last	3:0	RW	0x00					last clock of the search window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C1.first	30	0x30C1		VGA_AUTO_H_FIRST_L	first	7:0	RW	0x00					first clock of the search window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C2.last	30	0x30C2		VGA_AUTO_H_LAST_L	last	7:0	RW	0x00					last clock of the search window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C3.first	30	0x30C3		VGA_AUTO_V_HIGH	first	7:4	RW	0x00					first line of the search window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C3.last	30	0x30C3		VGA_AUTO_V_HIGH	last	3:0	RW	0x00					last line of the search window, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C4.first	30	0x30C4		VGA_AUTO_V_FIRST_L	first	7:0	RW	0x00					first line of the search window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C5.last	30	0x30C5		VGA_AUTO_V_LAST_L	last	7:0	RW	0x00					last line of the search window, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C6.level	30	0x30C6		VGA_AUTO_NOISE_RED	level	7:2	RW	0x00					red above this level counts as picture			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C6.per_colour	30	0x30C6		VGA_AUTO_NOISE_RED	per_colour	0	RW	0x00					a result for each colour			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C7.level	30	0x30C7		VGA_AUTO_NOISE_GREEN	level	7:2	RW	0x00					green above this level counts as picture			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C8.level	30	0x30C8		VGA_AUTO_NOISE_BLUE	level	7:2	RW	0x00					blue above this level counts as picture			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.C9.level	30	0x30C9		VGA_AUTO_DIFF	level	7:0	RW	0x00					a step between neighbours above this level counts for the sharpness sum			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CA.field_on	30	0x30CA		VGA_AUTO_CTRL	field_on	7	RW	0x00					one field only			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CA.field	30	0x30CA		VGA_AUTO_CTRL	field	6	RW	0x00					which field			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CA.smooth	30	0x30CA		VGA_AUTO_CTRL	smooth	5	RW	0x00					smooths over three pixels			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CA.all_once	30	0x30CA		VGA_AUTO_CTRL	all_once	4	RW	0x00					all colours in one frame			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CA.v_pixels	30	0x30CA		VGA_AUTO_CTRL	v_pixels	3:2	RW	0x00					picture pixels a line needs to count			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CA.colour	30	0x30CA		VGA_AUTO_CTRL	colour	1:0	RW	0x00	BLUE=0;GREEN=1;RED=2;ALL=3				colour of the search			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CB.steps	30	0x30CB		VGA_AUTO_SWEEP	steps	7:3	RW	0x00					phases of a sweep - 1			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CB.step	30	0x30CB		VGA_AUTO_SWEEP	step	2:0	RW	0x00					step of the phase, power of two			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CC.trigger	30	0x30CC		VGA_AUTO_SWEEP_FROM	trigger	7	RW	0x00					trigger of the sweep			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CC.from	30	0x30CC		VGA_AUTO_SWEEP_FROM	from	6:0	RW	0x00					first phase of a sweep			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.digital	30	0x30CD		VGA_AUTO_RUN	digital	7	RW	0x00					edges of the picture enable instead of the levels (digital inputs)			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.sweep	30	0x30CD		VGA_AUTO_RUN	sweep	6	RW	0x00					the chip steps the phase by itself, a frame a phase			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.flip	30	0x30CD		VGA_AUTO_RUN	flip	5	RW	0x00					takes the other extreme value			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.sum	30	0x30CD		VGA_AUTO_RUN	sum	4	RW	0x00					adds up over the frame instead of taking the extreme value			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.pulse	30	0x30CD		VGA_AUTO_RUN	pulse	3	RW	0x00					counts single pixel pulses			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.square	30	0x30CD		VGA_AUTO_RUN	square	2	RW	0x00					adds the squares			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.diff	30	0x30CD		VGA_AUTO_RUN	diff	1	RW	0x00					works on the steps between neighbours: sharpness for the phase, else levels			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CD.run	30	0x30CD		VGA_AUTO_RUN	run	0	RW	0x00				self-clearing	starts; 0 again at the end of the frame			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CE.top	30	0x30CE		VGA_AUTO_TOP_H	top	7:4	RO	0x00					first line of the picture, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CE.bottom	30	0x30CE		VGA_AUTO_TOP_H	bottom	3:0	RO	0x00					last line of the picture, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.CF.top	30	0x30CF		VGA_AUTO_TOP_L	top	7:0	RO	0x00					first line of the picture, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D0.bottom	30	0x30D0		VGA_AUTO_BOTTOM_L	bottom	7:0	RO	0x00					last line of the picture, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D1.left	30	0x30D1		VGA_AUTO_LEFT_H	left	7:4	RO	0x00					first clock of the picture, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D1.right	30	0x30D1		VGA_AUTO_LEFT_H	right	3:0	RO	0x00					last clock of the picture, bits 11:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D2.left	30	0x30D2		VGA_AUTO_LEFT_L	left	7:0	RO	0x00					first clock of the picture, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D3.right	30	0x30D3		VGA_AUTO_RIGHT_L	right	7:0	RO	0x00					last clock of the picture, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D4.sum	30	0x30D4		VGA_AUTO_SUM3	sum	7:0	RO	0x00					sum of the frame, bits 31:24, or the red result			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D5.sum	30	0x30D5		VGA_AUTO_SUM2	sum	7:0	RO	0x00					sum of the frame, bits 23:16, or the green result			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D6.sum	30	0x30D6		VGA_AUTO_SUM1	sum	7:0	RO	0x00					sum of the frame, bits 15:8, or the blue result			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.D7.sum	30	0x30D7		VGA_AUTO_SUM0	sum	7:0	RO	0x00					sum of the frame, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P30.DD.random	30	0x30DD		VGA_PATTERN_MODE	random	6	RW	0x00					form of the pattern					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P30.DF.value	30	0x30DF		VGA_PATTERN_RED_L	value	7:0	RW	0x01					start value of red, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P30.E0.value	30	0x30E0		VGA_PATTERN_GREEN_L	value	7:0	RW	0x01					start value of green, bits 7:0					analog input, draft (spec/vga/README.md); layout only, not tried on this die
@@ -6050,8 +6198,8 @@ P30.E2.red	30	0x30E2		VGA_PATTERN_HIGH	red	5:4	RW	0x00					start value of red, b
 P30.E2.green	30	0x30E2		VGA_PATTERN_HIGH	green	3:2	RW	0x00					start value of green, bits 9:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P30.E2.blue	30	0x30E2		VGA_PATTERN_HIGH	blue	1:0	RW	0x00					start value of blue, bits 9:8					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P30.E3.frames	30	0x30E3		VGA_PATTERN_LEN	frames	7:0	RW	0x00					frames after which the pattern starts again					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.E4.sync	30	0x30E4		VGA_CAP_FLAGS	sync	7	W1C	0x00					a sync edge came to the converter input					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.E4.de_end	30	0x30E4		VGA_CAP_FLAGS	de_end	6	W1C	0x00					end of the picture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.E4.de_start	30	0x30E4		VGA_CAP_FLAGS	de_start	5	W1C	0x00					start of the picture					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.E4.vs	30	0x30E4		VGA_CAP_FLAGS	vs	4	W1C	0x00					start of V sync					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P30.E4.irq	30	0x30E4		VGA_CAP_FLAGS	irq	1	RW	0x00					a sync edge raises the interrupt					analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.E4.sync	30	0x30E4		VGA_CAP_FLAGS	sync	7	W1C	0x00					a sync edge came to the converter input			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.E4.de_end	30	0x30E4		VGA_CAP_FLAGS	de_end	6	W1C	0x00					end of the picture			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.E4.de_start	30	0x30E4		VGA_CAP_FLAGS	de_start	5	W1C	0x00					start of the picture			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.E4.vs	30	0x30E4		VGA_CAP_FLAGS	vs	4	W1C	0x00					start of V sync			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P30.E4.irq	30	0x30E4		VGA_CAP_FLAGS	irq	1	RW	0x00					a sync edge raises the interrupt			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die

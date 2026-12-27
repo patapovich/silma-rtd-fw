@@ -23,6 +23,7 @@ uint8_t svc_hdmi_lq_feed(void);
 void svc_hdmi_lq_level1(void);
 void svc_hdmi_lq_level1_end(void);
 void svc_hdmi_lq_hold(void);
+uint8_t svc_hdmi_lq_first(void);
 void svc_hdmi_lq_learn_poll(struct learn_window XDATA *w) BANKED;
 void svc_hdmi_lq_learn_drop(void) BANKED;
 void svc_hdmi_lq_learn_counts(struct learn_window XDATA *w) BANKED;

@@ -50,6 +50,15 @@
  */
 #define CHIP_TMDS_COUNT_HZ ((CHIP_M2PLL_KHZ + (CHIP_TMDS_REF_DIV >> 1)) / CHIP_TMDS_REF_DIV)
 
+/*
+ * The analog input (spec/vga/README.md): clock of its sync processor, the unit of the H sync
+ * period = M2PLL / 13, and the time H sync takes to the latch of the capture stage, in
+ * 1/64 ns (belief, a related chip has another one; not measured on this chip,
+ * OF-VGA-EDGE)
+ */
+#define CHIP_SYNCP_KHZ     (CHIP_M2PLL_KHZ / CHIP_TMDS_REF_DIV)
+#define CHIP_VGA_PATH_NS64 245UL
+
 /* the chip's own switches and receiver numbers */
 /* 1 = cell search and link-quality monitor (svc/svc_hdmi_learn.h, svc/svc_hdmi_lq.h) */
 #define CHIP_RX_LINK_QUALITY 1

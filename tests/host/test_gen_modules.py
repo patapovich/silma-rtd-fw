@@ -89,6 +89,12 @@ with tempfile.TemporaryDirectory() as d:
         'soft.c\tmain\tblpwm softpwm\tx\n',
         'hw.c\tmain\thwpwm\tx\n',
         'red.c\tmain\t!rl6432 !hwpwm\tx\n'])))
+    real = G.read_table(os.path.join(ROOT, 'spec', 'build', 'modules.tsv'))
+    vga = [r for k in G.KEYS for r in G.lists(real, k)['CSRCS'] if r.startswith('ip/vga/') and 'vga' not in k]
+    dbg = G.lists(real, 'debug-none-vga')['CSRCS']
+    check('the analog input: its driver in the two VGA=1 images only, without the parts of the bench, '
+          'whose room it takes', not vga and 'ip/vga/in_vga.c' in G.lists(real, 'release-vga')['CSRCS'] and 'ip/vga/vga_auto.c' in dbg
+          and not any('_ir.c' in r or '_cec.c' in r for r in dbg), (vga, dbg[-14:]))
     check('the backlight by the board or the build: one method in an image, the red LED PWM not beside the backlight on it',
           [G.lists(bl, k)['CSRCS'] for k in ('release', 'release-hwpwm', 'dp-hwpwm', 'lab', 'rl6432-release-hwpwm')]
           == [['soft.c', 'red.c'], ['hw.c'], ['hw.c'], ['red.c'], ['hw.c']], [(k, G.lists(bl, k)['CSRCS']) for k in G.KEYS])

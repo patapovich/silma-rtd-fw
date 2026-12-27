@@ -311,7 +311,12 @@ Silma treats them as their own class: ride through, backlight on, about 0.1 s bl
   which made every point look alike or worse. The
   pick is the centre of the largest connected region of good points, not the single best point.
 - Cache: key = source id (hash of infoframe bytes and timing) + band row + CDR path; 8 RAM entries,
-  least recently used out. A cached entry is tried first and kept only if its first window passes.
+  least recently used out. A cached entry is tried first. It is dropped, and the next lock
+  runs on the default cell, when the measure of its link fails before a picture was shown or the
+  picture glitches before the first window has passed; also after two level-2 re-tunes in 10 min
+  (`drop_retunes`). A search during a short disturbance can pick a cell that locks but decodes no
+  steady frame: at 210 MHz the three cells with the high charge pump failed in 12 of 12 locks, the
+  six others in 0 of 24. Such a pick made every later lock fail.
 - Values: `spec/video/learn_limits.tsv`. A bench sweep may replace the knobs, grid and window.
 
 ## readapt-timing: when re-adaptation may run
@@ -683,7 +688,8 @@ See `docs/disp_states.md`.
   several kinds in one image picks the kind from the board's port list, with no function pointers.
 - The DP input (`ip/dp_rx/in_dp.c`, DP builds) is the first kind behind the verbs. The HDMI
   receiver moves behind them with the input service split (first DP picture, M4 beta-1), so the
-  HDMI images stay byte for byte as they are until then.
+  HDMI images stay byte for byte as they are until then. The analog input (`ip/vga/in_vga.c`, images for the
+  emulator only, `spec/vga/README.md`) is the second.
 - Pixel formats: the DP input takes RGB, YCbCr 4:4:4 and 4:2:2 at 6, 8, 10, 12 and 16 bits per
   component; the receiver hands the scaler the high bits of a component in the same place at every
   depth. One component alone gives the HDMI receiver's code (`E_FMT_CS`) with the facts as sent.
@@ -855,9 +861,9 @@ See `docs/disp_states.md`.
 | 101.2 kHz | 15.2 ms | 58.8 Hz | 58.2 Hz | 56.8 Hz |
 
 - Open: a look at the glass between 1.84 and 2.4 ms (`spec/open_facts.md` OF-VRR-WINDOW).
-- Follow (`svc/svc_vrr.c`, settings `vrr` or `freesync` On; both Off, and in the images with the DP
-  receiver, which have no room for it (`SILMA_VRR`): every V total change is a timing change as
-  before). The window of V totals the display follows: from the panel's shortest
+- Follow (`svc/svc_vrr.c`, settings `vrr` or `freesync` On; both Off: every V total change is a
+  timing change as before). The images with the DP receiver follow a DP source and have no room for
+  the HDMI part (`SILMA_VRR`), see the DP input below. The window of V totals the display follows: from the panel's shortest
   frame up to active time + `follow_vblank_max` (2.3 ms, the panel description), counted in input
   lines: the panel's height lasts 1536 x captured / shown lines of the input. At 92.7 kHz that is
   1545-1749 lines, 53.0-60 Hz.
@@ -880,6 +886,28 @@ See `docs/disp_states.md`.
   - Outside the window: a frame parks the picture (`design:glitch`), three agreeing pops are a new
     timing. 9 such pops in 10 s refuse the input once, with the card; it is measured on, and taken
     again after 90 pops (about 3 s) inside the window or on one V total.
+- Follow on the DP input (same settings, the DP images):
+  - Offered only with a setting On: DPCD 0x007 bit 6 and three EDID bytes (`spec/edid_m0.md`). The
+    source answers with DPCD 0x107 bit 7 at link training; the receiver takes the changing blank for
+    a stream only then.
+  - Receiver: the made timing follows the data enable. A V sync a fixed way before the picture does
+    not exist there: how long the blank is is known only when the first line comes. So the V sync
+    comes with that line, half a picture FIFO (0.06 to 0.12 line) before its first pixel.
+  - Capture: the V sync goes past the capture's own sampling, which loses it; V start is the first
+    line. On-line measure as for HDMI.
+  - Display: the line buffer takes no picture whose first pixel comes before the display's V sync.
+    So the display V sync comes 80 clocks after the input's, in every mode, and the line buffer's
+    latency is the window's start, whole display lines: as near 2.6 input lines as they go (3 at
+    1:1), `disp_sync_calc()`.
+  - A picture lower than the panel (bars above and below at a fixed rate) stands at the top while
+    the display follows: there is no time for a bar above it.
+  - Longest frame, watchdog and free run as for HDMI, but from the input's own V total: the policy
+    does not see the longest frame, so its limits are those of the fixed rate.
+  - Not covered: an interlaced input (BL-409), and 1600x900 with the standard timing of 1000 lines,
+    not listed but a Linux source may add it: its longest frame at 57 Hz has a blank of 2.55 ms,
+    longer than the panel stays in sync. The listed modes end at 2.32 ms. And 10 bits with very wide
+    H blanking (1920x1280, 720 blank pixels, a made-up timing): no whole line fits the line buffer,
+    black while the setting is On.
 - Ways to a wider range, and what each gives:
 
 | Way | Gives | State |

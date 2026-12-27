@@ -248,10 +248,12 @@ void measure_input_dp(void)
 /* the on-line measure: 0 stopped, 1 set for the stream, 2 running */
 static uint8_t watch;
 static uint32_t watch_frame;
+static uint8_t watch_vary; /* its V total may change */
 
-void measure_watch_dp(const struct video_timing XDATA *t)
+void measure_watch_dp(const struct video_timing XDATA *t, uint8_t vary)
 {
 	watch = 1u;
+	watch_vary = vary;
 	watch_frame = (uint32_t)t->h_period * t->v_period;
 }
 
@@ -1217,6 +1219,44 @@ static void test_stream_way(void)
 	EXPECT(strm.step == STEP_ON, "FIFO well: the picture (step %u)", strm.step);
 }
 
+/*
+ * design:vrr: a stream whose V blank may change: the source's word counts only with ours. The V
+ * sync comes right before the picture, the line has the delay of lib/dp_clk.h dp_clk_vary()
+ */
+static void test_stream_vary(void)
+{
+	struct video_window XDATA w;
+	uint8_t i;
+
+	for (i = 0u; i < 4u; i++) {
+		(void)stream_up();
+		regs[DPRX_VBID_REG] = DPRX_VBID_NO_VIDEO_MASK;
+		run(NO_VIDEO_MS + 1u);
+		dpcd[0x0007] = (i & 1u) != 0u ? 0xC0u : 0x80u;
+		dpcd[0x0107] = (i & 2u) != 0u ? 0x90u : 0x10u;
+		regs[DPRX_VBID_REG] = 0u;
+		run(STEP_MS * LOOKS_MAX + UP_MS);
+		EXPECT(dprx_mode.state == DPRX_MODE_OK && watch == 2u, "%u: no picture", i);
+		EXPECT((dprx_mode.vary != 0u) == (i == 3u) && (watch_vary != 0u) == (i == 3u),
+		       "%u: vary %u, measure %u", i, dprx_mode.vary, watch_vary);
+		EXPECT(regs[DPRX_GEN_CTRL_REG] == (i == 3u ? 0x90u : 0x80u) &&
+			       (regs[DPRX_GEN_MODE_REG] & 1u) == (i == 3u ? 1u : 0u),
+		       "%u: made timing %02X %02X", i, regs[DPRX_GEN_CTRL_REG],
+		       regs[DPRX_GEN_MODE_REG]);
+	}
+	EXPECT(PAIR(DPRX_GEN_HTOTAL) == 2200u && PAIR(DPRX_GEN_HWIDTH) == 1920u &&
+		       PAIR(DPRX_GEN_HSTART) == 18u && PAIR(DPRX_GEN_HSYNC) == 20u &&
+		       PAIR(DPRX_GEN_HSDLY) == (280u + 256u - 18u) / 2u,
+	       "made line %u %u %u", PAIR(DPRX_GEN_HSTART), PAIR(DPRX_GEN_HSYNC),
+	       PAIR(DPRX_GEN_HSDLY));
+	EXPECT(PAIR(DPRX_GEN_VTOTAL) == 1125u && PAIR(DPRX_GEN_VHEIGHT) == 1080u &&
+		       PAIR(DPRX_GEN_VSTART) == 8u && PAIR(DPRX_GEN_VSYNC) == 2u,
+	       "made frame %u %u", PAIR(DPRX_GEN_VSTART), PAIR(DPRX_GEN_VSYNC));
+	EXPECT(in_dp_timing(&svc_in_dp.t, &w) && w.h_start == 18u && w.h_end == 1937u &&
+		       w.v_end == w.v_start + 1079u,
+	       "capture window %u-%u %u-%u", w.h_start, w.h_end, w.v_start, w.v_end);
+}
+
 /* the MISC bytes as the source's attributes and its VSC packet (DP 1.4) give them */
 static void misc_is(uint8_t misc1, uint8_t db16, uint8_t db17, uint8_t want0, uint8_t want1)
 {
@@ -1380,6 +1420,8 @@ static void caps_are(const char *what, bool hdr)
  * @cut: where the HDMI block of @len bytes starts, which the copy leaves out; @colour: the place of
  * the colorimetry byte, 0 = none
  */
+static uint8_t edid_vary; /* the setting for variable refresh */
+
 static void edid_copy(const char *what, unsigned int cut, unsigned int len, unsigned int colour)
 {
 	const uint8_t *in = &regs[DDC_RAM1_REG];
@@ -1390,7 +1432,7 @@ static void edid_copy(const char *what, unsigned int cut, unsigned int len, unsi
 
 	regs[DDC_CH0_EDID_IRQ_REG] = 0xFFu;
 	regs[DDC_CH0_EDID_EN_REG] = 0u;
-	ddc_dp_edid();
+	ddc_dp_edid(edid_vary);
 	EXPECT(regs[DDC_CH0_EDID_EN_REG] == 0x03u && regs[DDC_CH0_EDID_IRQ_REG] == 0u,
 	       "%s: served, no NACK (%02X %02X)", what, regs[DDC_CH0_EDID_EN_REG],
 	       regs[DDC_CH0_EDID_IRQ_REG]);
@@ -1405,6 +1447,15 @@ static void edid_copy(const char *what, unsigned int cut, unsigned int len, unsi
 			break;
 		case 0x18: /* bits 4:3 of 1.4: RGB 4:4:4 only; the input refuses YCbCr */
 			want &= (uint8_t)~0x18u;
+			want |= edid_vary; /* any rate of the range */
+			break;
+		case 0x5F: /* design:vrr: more than 10 Hz, or a source takes no part */
+			if (edid_vary != 0u)
+				want = 57u;
+			break;
+		case 0x60:
+			if (edid_vary != 0u)
+				want = 68u;
 			break;
 		case 0x64: /* range limits only: 1.4 has no 0 here without feature bit 0 */
 			want = 1u;
@@ -1434,7 +1485,10 @@ static void edid_copy(const char *what, unsigned int cut, unsigned int len, unsi
 			EXPECT(sum == 0u, "%s: block %u: checksum", what, i >> 7);
 	}
 	caps_are(what, colour != 0u);
-	EXPECT((out[0x18] & 1u) == 0u, "%s: not a continuous frequency display", what);
+	EXPECT(dpcd[0x0007] == (edid_vary != 0u ? 0xC0u : 0x80u) && dpcd[0x2207] == dpcd[0x0007],
+	       "%s: variable refresh %u: %02X %02X", what, edid_vary, dpcd[0x0007], dpcd[0x2207]);
+	EXPECT((out[0x18] & 1u) == edid_vary, "%s: continuous frequency only with the setting",
+	       what);
 }
 
 /* the extension's checksum after a change of the bytes in DDC RAM 1 */
@@ -1457,7 +1511,7 @@ static void test_edid(void)
 
 	start(1000u);
 	memcpy(in, board_edid, sizeof(board_edid));
-	ddc_dp_edid();
+	ddc_dp_edid(0u);
 	EXPECT(regs[DDC_CH0_EDID_EN_REG] == 0u && regs[DDC_RAM0_REG] == 0u, "%s",
 	       "the HDMI EDID not served: none here");
 	regs[DDC_CH1_EDID_EN_REG] = DDC_CH1_EDID_EN_DDC_EN_MASK;
@@ -1470,6 +1524,10 @@ static void test_edid(void)
 	EXPECT(memcmp(&in[0x91], "\x67\x03\x0C\0", 4) == 0 && in[0x82] == 0x19u, "%s",
 	       "the HDMI block, then the timings");
 	edid_copy("as built", 0x91u, 8u, 0u);
+	edid_vary = 1u;
+	edid_copy("variable refresh", 0x91u, 8u, 0u);
+	edid_vary = 0u;
+	edid_copy("variable refresh Off again", 0x91u, 8u, 0u);
 
 	/* audio on: its blocks stand in front of the HDMI block */
 	for (i = 0u; i < 256u; i++)
@@ -1486,6 +1544,9 @@ static void test_edid(void)
 		       (in[0x83] & 0x30u) == 0x30u,
 	       "%s", "HDR blocks, YCbCr");
 	edid_copy("hdr", 0x99u, 8u, HDR_COLOUR_AT);
+	edid_vary = 1u;
+	edid_copy("hdr and variable refresh", 0x99u, 8u, HDR_COLOUR_AT);
+	edid_vary = 0u;
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO | EDID_FEAT_HDR,
 				       (uint8_t)i);
@@ -1512,7 +1573,7 @@ static void test_edid(void)
 	/* damaged bytes, no vendor block and lengths past the end: the search ends */
 	memset(in, 0x1F, 256u);
 	in[0x82] = 0x7Fu;
-	ddc_dp_edid();
+	ddc_dp_edid(0u);
 	EXPECT(regs[DDC_RAM0_REG + 0x13u] == 4u, "%s", "damaged: the copy ends");
 }
 
@@ -1583,6 +1644,7 @@ int main(void)
 	test_stream_faults();
 	test_stream_edges();
 	test_stream_way();
+	test_stream_vary();
 	test_edid();
 	test_vsc_format();
 	test_vsc_reset();

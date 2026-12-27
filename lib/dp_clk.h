@@ -45,6 +45,16 @@
  * clock does not lock
  */
 #define DP_CLK_H_TOTAL_MAX 4095u
+/*
+ * The made timing of a source with variable refresh (design:vrr): the delay above would leave the
+ * picture behind by as much as the blanking grew. Here the V sync comes right before the first
+ * active line, whenever that line comes, and the H sync a delay after the source's line end; the
+ * starts and widths are fixed numbers
+ */
+#define DP_CLK_VARY_H_START 18u
+#define DP_CLK_VARY_H_SYNC  20u
+#define DP_CLK_VARY_V_START 8u
+#define DP_CLK_VARY_V_SYNC  2u
 /* the made syncs need more blank pixels than these */
 #define DP_CLK_H_BLANK_LESS (2u * DP_CLK_H_START_LESS)
 
@@ -100,6 +110,20 @@ struct dp_clk {
  */
 bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
 		 struct dp_clk XDATA *c);
+
+/**
+ * dp_clk_vary() - the H sync delay of a stream with variable refresh
+ * @t: the stream's timing, one that dp_clk_plan() took
+ * @depth: the depth code as for dp_clk_plan()
+ *
+ * From the end of the source's active line to the made H sync: the blanking and half the video
+ * FIFO, at most half a line, less the made H start.
+ *
+ * Context: any (pure).
+ *
+ * Return: the delay in steps of two pixels.
+ */
+uint16_t dp_clk_vary(const struct video_timing XDATA *t, uint8_t depth);
 
 /**
  * dp_clk_pump() - the PLL's charge pump code

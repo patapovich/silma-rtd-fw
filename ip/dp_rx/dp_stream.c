@@ -8,6 +8,7 @@
  */
 #include "ip/dp_rx/dp_rx.h"
 #include "ip/dp_rx/dp_stream.h"
+#include "ip/dp_rx/dp_caps.h" /* dprx_caps_varies() */
 #include "ip/dp_rx/dp_lane.h" /* dp_lane_errors() */
 #include "chip/chip.h"
 #include "chip_fields.h"
@@ -347,21 +348,22 @@ static void strm_next(uint8_t step)
 /* a pulse of the timing generator's reset, then the time the factory gives it */
 #define GEN_RESET_US 90u
 
-/*
- * The made timing: the source's totals and active sizes with syncs of its own (lib/dp_clk.h). V
- * sync by the delay from the source's blank mark (frame_sync_mode and deonly_mode 0).
- */
-static void strm_timing(void)
+/* the depth code for dp_clk_plan() */
+static uint8_t strm_depth(void)
+{
+	uint8_t depth = (uint8_t)(dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT);
+
+	if ((dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == DP_MSA_MISC0_YCC422)
+		depth += DP_CLK_HALF;
+	return depth;
+}
+
+/* the made syncs of a fixed rate: V sync by the delay from the source's blank mark */
+static void timing_fixed(void)
 {
 	const struct video_timing XDATA *t = &dprx_mode.t;
 	uint16_t v;
 
-	reg_fwr(DPRX_MAC_RESET_DPF_RESET, FIELD_ON);
-	reg_fwr(DPRX_MAC_RESET_DPF_RESET, FIELD_OFF);
-	hal_delay_us(GEN_RESET_US);
-	PUT16(DPRX_GEN_VHEIGHT, t->v_active);
-	PUT16(DPRX_GEN_HWIDTH, t->h_active);
-	PUT16(DPRX_GEN_HTOTAL, t->h_total);
 	v = t->h_total - t->h_active - DP_CLK_H_START_LESS;
 	PUT16(DPRX_GEN_HSTART, v);
 	/* the source's H sync width, a byte of it and less than the made start */
@@ -370,7 +372,6 @@ static void strm_timing(void)
 	if (v > t->h_sync)
 		v = t->h_sync;
 	PUT16(DPRX_GEN_HSYNC, v);
-	PUT16(DPRX_GEN_VTOTAL, t->v_total);
 	v = t->v_total - t->v_active;
 	v -= DP_CLK_V_LESS(v);
 	PUT16(DPRX_GEN_VSTART, v);
@@ -384,6 +385,43 @@ static void strm_timing(void)
 	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(strm_clk.vs_delay));
 	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_OFF);
 	reg_wr_byte(DPRX_GEN_CTRL, REG_FIELDS_OFF);
+}
+
+/*
+ * and of a source with variable refresh (lib/dp_clk.h DP_CLK_VARY_*): the V sync before the first
+ * active line, so the picture stands still behind it while the blank changes
+ */
+static void timing_vary(void)
+{
+	uint16_t v = dp_clk_vary(&dprx_mode.t, strm_depth());
+
+	PUT16(DPRX_GEN_HSDLY, v);
+	PUT16(DPRX_GEN_HSTART, DP_CLK_VARY_H_START);
+	PUT16(DPRX_GEN_HSYNC, DP_CLK_VARY_H_SYNC);
+	PUT16(DPRX_GEN_VSTART, DP_CLK_VARY_V_START);
+	PUT16(DPRX_GEN_VSYNC, DP_CLK_VARY_V_SYNC);
+	reg_wr_byte(DPRX_GEN_CTRL, reg_fval(DPRX_GEN_CTRL_DEONLY_MODE, FIELD_ON));
+	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_ON);
+}
+
+/*
+ * The made timing: the source's totals and active sizes with syncs of its own (lib/dp_clk.h).
+ */
+static void strm_timing(void)
+{
+	const struct video_timing XDATA *t = &dprx_mode.t;
+
+	reg_fwr(DPRX_MAC_RESET_DPF_RESET, FIELD_ON);
+	reg_fwr(DPRX_MAC_RESET_DPF_RESET, FIELD_OFF);
+	hal_delay_us(GEN_RESET_US);
+	PUT16(DPRX_GEN_VHEIGHT, t->v_active);
+	PUT16(DPRX_GEN_HWIDTH, t->h_active);
+	PUT16(DPRX_GEN_HTOTAL, t->h_total);
+	PUT16(DPRX_GEN_VTOTAL, t->v_total);
+	if (dprx_mode.vary != 0u)
+		timing_vary();
+	else
+		timing_fixed();
 	/* the generator's depth and format codes are the attributes' */
 	reg_wr(DPRX_PIXGEN_CTRL_REG,
 	       (uint8_t)((uint8_t)(dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) << PIXGEN_FMT_SHIFT) |
@@ -548,16 +586,6 @@ static bool strm_taken(void)
 	return (dprx_mode.msa.misc1 & DP_MSA_MISC1_Y_ONLY) == 0u;
 }
 
-/* the depth code for dp_clk_plan() */
-static uint8_t strm_depth(void)
-{
-	uint8_t depth = (uint8_t)(dprx_mode.msa.misc0 >> DP_MSA_MISC0_DEPTH_SHIFT);
-
-	if ((dprx_mode.msa.misc0 & DP_MSA_MISC0_FMT_M) == DP_MSA_MISC0_YCC422)
-		depth += DP_CLK_HALF;
-	return depth;
-}
-
 /*
  * dp_msa_check() of the description just read, and the numbers of its set-up in strm_clk: a stream
  * the receiver cannot make a timing for is refused with its reason (DP_MSA_MADE). One component
@@ -593,7 +621,8 @@ static void strm_start(void)
 	long_div_far();
 	dprx_mode.t.h_period = (uint16_t)LDIV.q;
 	dprx_mode.t.v_period = dprx_mode.t.v_total;
-	measure_watch_dp(&dprx_mode.t);
+	dprx_mode.vary = dprx_caps_varies();
+	measure_watch_dp(&dprx_mode.t, dprx_mode.vary);
 	strm_timing();
 	strm_pll();
 	track_fast();

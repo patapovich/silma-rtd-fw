@@ -625,7 +625,8 @@ static void audio_codes(void)
 
 	boot(0u);
 	EXPECT(listed == (SILMA_AUDIO_OUT != 0), "capabilities %s", caps);
-	EXPECT(strstr(caps, SILMA_CALIB ? "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
+	EXPECT(strstr(caps, SILMA_VGA_IN ? " 3E 08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
+			    SILMA_CALIB  ? "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
 			    SILMA_COLOUR_USER ?
 					  "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A " :
 					  "vcp(10 12 14(02 05 04 08 01) ") &&
@@ -941,8 +942,67 @@ static void calib_messages(void)
 #define calib_messages() ((void)0)
 #endif
 
+#if SILMA_VGA_IN
+/* the analog input's codes (svc/svc_vga.c has a test of its own): clock and phase */
+static uint8_t analog[2] = { 50u, 31u }, analog_picture = 1u;
+
+static int analog_code(uint8_t vcp)
+{
+	return vcp == VCP_CLOCK ? 0 : vcp == VCP_CLOCK_PHASE ? 1 : -1;
+}
+
+uint8_t svc_vga_max(uint8_t vcp)
+{
+	return analog_code(vcp) < 0 ? 0u : analog_code(vcp) != 0 ? 63u : 100u;
+}
+
+uint8_t svc_vga_get(uint8_t vcp)
+{
+	return analog_code(vcp) < 0 || !analog_picture ? SV_NONE : analog[analog_code(vcp)];
+}
+
+void svc_vga_put(uint8_t vcp, uint8_t v)
+{
+	analog[analog_code(vcp)] = v;
+}
+
+static void one(uint8_t vcp, uint16_t v)
+{
+	ddcci.req.op = MCCS_OP_SET_VCP;
+	ddcci.req.vcp = vcp;
+	ddcci.req.value = v;
+	set_vcp();
+}
+
+/* the codes are listed, a Set above the end is the end, a Get answers from the input */
+static void analog_codes(void)
+{
+	static const char caps[] = SV_CAPS;
+
+	boot(0u);
+	EXPECT(!!strstr(caps, "vcp(0E 1E 1F 20 30 3E 08 "), "capabilities %s", caps);
+	one(VCP_CLOCK, 54u);
+	one(VCP_CLOCK_PHASE, 300u);
+	EXPECT(analog[0] == 54u && analog[1] == 63u, "Set: %u %u", analog[0], analog[1]);
+	ddcci.req.vcp = VCP_CLOCK_PHASE;
+	EXPECT(get_vga() != 0u && ddcci.out[3] == 0u && ddcci.out[4] == 0x3Eu &&
+		       ddcci.out[7] == 63u && ddcci.out[9] == 63u,
+	       "Get: rc %u, max %u, %u", ddcci.out[3], ddcci.out[7], ddcci.out[9]);
+	analog_picture = 0u;
+	EXPECT(get_vga() == 0u, "no picture");
+	(void)get_vcp();
+	EXPECT(ddcci.out[3] == 1u, "then the code is not there: rc %u", ddcci.out[3]);
+	analog_picture = 1u;
+	ddcci.req.vcp = 0x10u;
+	EXPECT(get_vga() == 0u, "another code goes its own way");
+}
+#endif
+
 int main(void)
 {
+#if SILMA_VGA_IN
+	analog_codes();
+#endif
 	timing_signs();
 	timing_none();
 	colour_preset();

@@ -236,6 +236,17 @@ void svc_hdmi_lq_learn_counts(struct learn_window XDATA *w) BANKED
 }
 
 /**
+ * svc_hdmi_lq_first() - does the first window after a link-up still run
+ *
+ * Context: main (svc_hdmi, a glitch of a locked link).
+ * Return: 1 = it runs, 0 = it has passed or counting is off.
+ */
+uint8_t svc_hdmi_lq_first(void)
+{
+	return lq.on && lq.first ? 1u : 0u;
+}
+
+/**
  * svc_hdmi_lq_retune() - tell whether the level-2 park was a re-tune of the limiter
  * @now_s: out: the monitored seconds of that window (wrapping)
  *

@@ -108,8 +108,8 @@ def vcps(vals):
     out, seen = [], {}
     for r in rows(VCP):
         code = num(r['vcp'])
-        if r['image'] not in ('all', 'audio', 'hdmi', 'dp', 'colour', 'calib'):
-            die('%s: 0x%02X: image must be all, audio, hdmi, dp, colour or calib' % (VCP, code))
+        if r['image'] not in ('all', 'audio', 'hdmi', 'dp', 'colour', 'calib', 'vga'):
+            die('%s: 0x%02X: image must be all, audio, hdmi, dp, colour, calib or vga' % (VCP, code))
         # an image is of the kind hdmi or dp, never both: a code may have a row for each
         kinds = {'hdmi', 'dp'} - {r['image']} if r['image'] in ('hdmi', 'dp') else set()
         if seen.get(code, set()) - kinds:
@@ -122,6 +122,13 @@ def vcps(vals):
                 die('%s: 0x%02X: a table code has no access, no codes and no setting' % (VCP, code))
             out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, dp=False, colour=False, calib=True,
                             row=False, live=[], index=None))
+            continue
+        if r['image'] == 'vga':
+            # an adjustment of the analog input (svc/svc_vga.c): code of its own, no row of the code table
+            if r['access'] != 'rw' or r['codes'] != '-' or r['setting'] in by_name:
+                die('%s: 0x%02X: a code of image vga is rw, with no codes and no stored setting' % (VCP, code))
+            out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, dp=False, colour=False, calib=False,
+                            vga=True, mx=num(r['max']), row=False, live=[], index=None))
             continue
         if r['access'] not in (('rw', 'ro', 'wo') if colour else ('rw', 'ro')):
             die('%s: 0x%02X: access must be rw or ro (wo: image colour only)' % (VCP, code))
@@ -180,16 +187,16 @@ def comment(text, width=96):
 def of_image(vcp, audio, hdmi, colour, calib=False):
     """the codes an image answers: with / without the audio output, HDMI as the one input (else the DP receiver too), the
     user colours, the calibration table"""
-    return [v for v in vcp if (audio or not v['audio']) and not v['dp' if hdmi else 'hdmi'] and (colour or not v['colour'])
+    return [v for v in vcp if not v.get('vga') and (audio or not v['audio']) and not v['dp' if hdmi else 'hdmi'] and (colour or not v['colour'])
             and (calib or not v['calib'])]
 
 
 def caps(vcp, audio, hdmi, colour, calib):
-    """the capabilities string of such an image"""
+    """the capabilities string of such an image, SV_CAPS_VGA inside it (a C string between two others)"""
     codes = ' '.join('%02X' % v['code'] + ('(%s)' % ' '.join(
         '%02X' % c for c in v['codes'] + v['live'][:colour + calib]) if v['codes'] else '')
                      for v in of_image(vcp, audio, hdmi, colour, calib))
-    return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C %s F3)vcp(%s)mccs_ver(2.2))' % (
+    return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C %s F3)vcp(" SV_CAPS_VGA "%s)mccs_ver(2.2))' % (
         'E2 E3 E4 E7' if calib else 'E3', codes)
 
 
@@ -271,6 +278,11 @@ def values_h(vals, retired, vcp):
         t = of_image(vcp, audio, hdmi, False)
         return ['#define VCP_COUNT (%du + %du * SILMA_COLOUR_USER)' % (len(t), user)] + code_macros(t)
     out += by_image(('SILMA_AUDIO_OUT', 'SILMA_HDMI_ONLY'), table)
+    vga = [v for v in vcp if v.get('vga')]
+    out += ['', '/* the maximum of the codes of the analog input (spec/ddcci/README.md "Analog input") */']
+    out += ['#define VCP_%s_MAX %du' % (vcp_name(v), v['mx']) for v in vga]
+    out += ['', '/* its codes in the capabilities string */', '#if SILMA_VGA_IN',
+            '#define SV_CAPS_VGA "%s "' % ' '.join('%02X' % v['code'] for v in vga), '#else', '#define SV_CAPS_VGA ""', '#endif']
     out += ['', '/* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */']
     out += by_image(('SILMA_AUDIO_OUT', 'SILMA_HDMI_ONLY', 'SILMA_COLOUR_USER', 'SILMA_CALIB'),
                     lambda *on: ['#define SV_CAPS "%s"' % caps(vcp, *on)])

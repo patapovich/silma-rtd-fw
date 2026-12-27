@@ -63,7 +63,7 @@ What a row of `rl6432/regs.tsv` says and does not say:
 | `meaning` | what the field does, in our own words (never a factory sentence) |
 | `rules` | never-write rule keys that cover the register (`spec/never_write.tsv`, `spec/edp/never_write_panel.tsv`) |
 | `decl` | core SFR rows: what `sfr.h` declares for the compiler, `sfr:NAME` and `sbit:NAME`, separated by `;` (empty: field macros only) |
-| `use` | `m0`, `m1a`, `m1b` (comma list): which milestone's code uses the row; `compile` in the table of a compile-check chip. Gate dbgallow: a scaler page without an `m0` row is behind a power-group gate (PK-GATE) |
+| `use` | `m0`, `m1a`, `m1b` (comma list): which milestone's code uses the row; `vga`: the analog input's driver (`../vga/README.md`); `compile` in the table of a compile-check chip. Gate dbgallow: a scaler page without an `m0` row is behind a power-group gate (PK-GATE) |
 | `use_note` | how the milestone uses the field (value, when, rule) |
 | `notes` | layout agreement, open points, where a row came from |
 
