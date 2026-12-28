@@ -37,6 +37,7 @@ CHIP = {'rl6492': 'RTD2556VD', 'rl6432': 'RTD2556T'}
 DEBUG_SLAVE = 0x35
 HEADER_AT, HEADER_MAGIC = 0x17000, b'SLMI'
 STATUS_AT, PANEL_AT = 0xD800, 0xD840                # spec/debug_slave.md "Status block v1", spec/edp/debug_panel.md
+PANEL_ID_AT, OTHER_PANEL, NOT_READ = 0xD8D0, 2, 3    # the panel id record and its results: spec/edp/panel_id.md
 MODES = ('starting', 'running', 'safe mode', 'waiting before it starts again', 'held')
 LIT, FAULT, ASLEEP = 7, 10, (0, 1, 11)              # panel states of lib/records.h: PS_LIT, PS_FAULT, PS_OFF / PS_GA_DOWN / PS_HELD_OFF
 NOTES = (0x03, 0x04, 0x0D)                          # panel codes that only inform: E_CMU, E_HPD, E_EFUSE (debug_panel.md)
@@ -113,6 +114,17 @@ class Cable:
 
 
 # ---------------------------------------------------------------- the facts of the tree
+def panel_says(record):
+    """'"APP C116", 2048 x 1536 pixels' of the panel id record (spec/edp/panel_id.md): its own id, and the size of its usual timing"""
+    raw = record[3:]
+    word = raw[0] << 8 | raw[1]
+    name = ''.join(chr(ord('A') - 1 + (word >> k & 0x1F)) for k in (10, 5, 0))
+    text = '"%s %02X%02X"' % (name, raw[3], raw[2])
+    if raw[4] or raw[5]:
+        text += ', %d x %d pixels' % (raw[6] | raw[8] >> 4 << 8, raw[9] | raw[11] >> 4 << 8)
+    return text
+
+
 def hw_line(root, kind, name, key):
     """a line of the board's or panel's file in hw/, None when there is no such file or nobody knows the value"""
     path = os.path.join(root, 'hw', kind, name + '.conf')
@@ -330,7 +342,7 @@ class Commands:
         raise Stop('The device is busy all the time and could not be read. Try again.')
 
     def ask_silma(self):
-        """(status block, panel block) of a running Silma, or None. The slave belongs to the monitor's own controls until a host knocks:
+        """(status block, panel block, panel id record) of a running Silma, or None. The slave belongs to the monitor's own controls until a host knocks:
         tries without a pause, for longer than a turn (spec/ddcci/README.md "No 0x35 host")"""
         def knock(data):
             end = self.cable.clock() + KNOCK_S
@@ -345,7 +357,7 @@ class Commands:
         for _ in range(5):
             try:
                 st, pl = ask.peek(STATUS_AT, 0x40), ask.peek(PANEL_AT, 0x30)
-                return (st, pl) if st[:3] == b'ST\x01' and pl[:2] == b'PL' else None
+                return (st, pl, ask.peek(PANEL_ID_AT, 15)) if st[:3] == b'ST\x01' and pl[:2] == b'PL' else None
             except Absent:
                 return None
             except (L.Silent, OSError):                 # the turn of the slave ended between the question and the answer
@@ -390,12 +402,16 @@ class Commands:
         if not got:
             ui.say('No Silma answers on the cable. What is in the device: ./silma detect')
             return 1
-        st, pl = got
+        st, pl, said = got
+        asked = said[2] if said[:2] == b'ID' else 0         # an older image has no record
+        name = panel_says(said) if asked not in (0, NOT_READ) else None
         state, caps, age = pl[3], pl[0x10:0x20], int.from_bytes(st[4:8], 'big') // 1000
         ui.say('firmware           Silma %08X%s' % (int.from_bytes(st[0x0C:0x10], 'big'), ', a debug image' if st[0x10] & 1 else ''), 2)
         ui.say('it is              %s, %d s since its start' % (MODES[st[3]] if st[3] < len(MODES) else 'in mode %d' % st[3],
                                                                 age), 2)
         ui.say('panel answered     %s' % ('yes, %d lanes' % (caps[2] & 0x1F) if any(caps) else 'not since the start'), 2)
+        if asked:
+            ui.say('panel says it is   %s' % (name or 'nothing that could be read'), 2)
         ui.say('picture            %s' % ('shown' if state == LIT else 'none now' if state in ASLEEP else 'not yet'), 2)
         trouble = 0 if pl[4] in NOTES else pl[4]
         if trouble or st[0x30]:
@@ -406,6 +422,16 @@ class Commands:
         elif state == LIT:
             ui.say('All is well: a picture is shown.')
             return 0
+        elif state == FAULT and asked == OTHER_PANEL:
+            ui.say('ANOTHER PANEL. The panel says it is %s. The Silma in this device was made for another one, so it keeps the light and '
+                   'the supply of this panel off. Nothing is broken.' % name)
+            ui.say('Do: read the sticker on the back of the panel.')
+            ui.say('It names another panel than the one you chose: ./silma setup and choose that panel (one that is in no list: '
+                   './silma learn), then ./silma build and ./silma install. All of them work without a picture.', 4)
+            ui.say('It names the panel you chose: then this is a version of it Silma has not met. Add its id, %s, to the line "ids" of '
+                   'the panel\'s file in hw/panels, then ./silma build and ./silma install.' % name.split(',')[0].strip('"'), 4)
+        elif state == FAULT and not any(caps):
+            ui.say('The panel does not answer, so Silma keeps its light off. With the power off, press the panel cable in at both ends.')
         elif state == FAULT:
             ui.say('The panel does not take a picture. With the power off, press the panel cable in at both ends.')
         elif state in ASLEEP and age >= STARTING_S:

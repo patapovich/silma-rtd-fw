@@ -2,12 +2,12 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Fixed XDATA objects (design memory map). D700-D7FF is never cleared by crt0 (no-init records); of
- * D800-DFFF crt0 clears the status blocks and the A0 request block D800-D8BF only (LAB builds clear
- * their LAB block D8C0-D8FF in kernel/init.c, the M3 services their state block D900-D9FF). Nothing
- * else in Silma may place an object below E800 (gate_image.py checks the map), but the static M3
- * service states: svc/svc_set.c (X_SET_SVC, X_SET_CUT) and svc/svc_ddcci.c (X_DDCCI_SVC), whose
- * types are private to those files; they clear their blocks at EV_START. The audio output does
- * the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN),
+ * D800-DFFF crt0 clears the status blocks, the A0 request block and the panel id record D800-D8DF
+ * only (LAB builds clear their LAB block D8C0-D8FF in kernel/init.c, the M3 services their state
+ * block D900-D9FF). Nothing else in Silma may place an object below E800 (gate_image.py checks the
+ * map), but the static M3 service states: svc/svc_set.c (X_SET_SVC, X_SET_CUT) and svc/svc_ddcci.c
+ * (X_DDCCI_SVC), whose types are private to those files; they clear their blocks at EV_START. The
+ * audio output does the same: svc/svc_audio.c (X_AUDIO_SVC) and svc/svc_audio_run.c (X_AUDIO_RUN),
  * and so does the cell search: svc/svc_hdmi_learn.c (X_HDMI_LEARN).
  */
 #include "hal/cec_bit.h"
@@ -29,6 +29,9 @@ volatile uint8_t XDATA __at(X_REC_BC) rec_bc[BC_ENTRIES * 4u];
 volatile uint8_t XDATA __at(X_STATUS) st_blk[ST_SIZE];
 volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
+#if !SILMA_LAB
+volatile uint8_t XDATA __at(X_PANEL_ID) st_pid[PID_SIZE];
+#endif
 volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
 #if SILMA_DEBUG && !SILMA_LAB

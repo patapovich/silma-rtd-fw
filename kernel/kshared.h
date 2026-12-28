@@ -195,6 +195,7 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_STATUS           0xD800u
 #define X_STATUS_M1A       0xD840u /* M1a status block D840-D89F (spec/edp/debug_panel.md) */
 #define X_AUX_REQ          0xD8A0u /* A0 request block D8A0-D8BF */
+#define X_PANEL_ID         0xD8D0u /* panel id record D8D0-D8DE (not LAB, spec/edp/panel_id.md) */
 /*
  * M3 state block D900-D9FF (spec/settings/README.md "State block"): the settings service state at
  * X_SET_SVC, the DDC/CI service state at X_DDCCI_SVC, behind it the calibration table's at
@@ -307,6 +308,9 @@ extern volatile uint8_t XDATA __at(X_REC_BC) rec_bc[BC_ENTRIES * 4u];
 extern volatile uint8_t XDATA __at(X_STATUS) st_blk[ST_SIZE];
 extern volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 extern volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
+#if !(defined(SILMA_LAB) && SILMA_LAB)
+extern volatile uint8_t XDATA __at(X_PANEL_ID) st_pid[PID_SIZE];
+#endif
 extern volatile uint8_t XDATA __at(X_GA_BC) ga_bc[3];
 extern volatile uint8_t XDATA __at(X_PANEL_SNAP) rec_psnap[CRT0_PANEL_SNAP_LEN];
 #if SILMA_DEBUG && !SILMA_LAB

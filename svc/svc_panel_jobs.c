@@ -47,7 +47,7 @@ static void job_wait(uint8_t next, uint16_t ms)
 
 static void job_aux(uint8_t ah, uint8_t am, uint8_t al, uint8_t n, uint8_t next)
 {
-	aux_rq.rd = 1u; /* jobs issue native reads only */
+	aux_rq.cmd = AUX_NATIVE_RD; /* jobs issue native reads only */
 	aux_rq.addr_hi = ah;
 	aux_rq.addr_mid = am;
 	aux_rq.addr_lo = al;

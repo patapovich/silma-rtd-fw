@@ -9,7 +9,8 @@
 #define SILMA_LIB_DISP_TUNE_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool, E_* */
+#include "lib/policy_limits.h" /* POLICY_BOB */
+#include "lib/records.h"       /* bool, E_* */
 
 /*
  * (seq/dpll_plan.tsv step 15): the display frame is aimed this many display clocks
@@ -39,6 +40,7 @@
  * @win_w: display active width, display clocks
  * @win_h: display active height, lines
  * @code: N.F register code now in the DPLL (N.F - CHIP_DPLL_NF_BASE)
+ * @in_half: images with bob: 1 = the input frame is half a line longer than @in_v_total (a field)
  */
 struct disp_tune_in {
 	uint32_t count_in;
@@ -52,6 +54,9 @@ struct disp_tune_in {
 	uint16_t win_w;
 	uint16_t win_h;
 	uint32_t code;
+#if POLICY_BOB
+	uint8_t in_half;
+#endif
 };
 
 /**

@@ -553,6 +553,47 @@ bool measure_field_toggled(void)
 	return true;
 }
 
+#if POLICY_BOB
+/**
+ * measure_active_again() - the running boundary search once more, for the next field
+ *
+ * The search runs on after measure_active_start() and its result is that of the field before the
+ * last V sync: measure_active_read() gives the next one after one V sync more. Context: main,
+ * after a measure_active_read() that gave a result.
+ */
+void measure_active_again(void) BANKED
+{
+	meas_vsync_arm();
+	meas.vsyncs = MEAS_VSYNCS - 1u;
+}
+
+/**
+ * measure_field_delay() - one field's V sync a line later, for the search and the capture
+ * @late: MEASURE_LATE_*
+ *
+ * See seq/rx_measure.tsv steps 53-54 (spec/video/interlace.md D5): with syncs made from
+ * DE the two fields of a CTA format start one line apart, as their blanks differ by a line, and
+ * the capture window has one start for both. Context: main; the next results of the search are
+ * valid two V syncs later (measure_active_start()).
+ */
+void measure_field_delay(uint8_t late) BANKED
+{
+	uint8_t v = 0u;
+
+	if (late & MEASURE_LATE_INSIDE)
+		v = SCALER_CAP_ODD_CTRL_ODD_DETECT_MASK;
+	late &= (uint8_t)~MEASURE_LATE_INSIDE;
+	if (late != MEASURE_LATE_OFF)
+		v |= SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_MASK;
+	if (late == MEASURE_LATE_OTHER)
+		v |= SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_MASK;
+	reg_upd(SCALER_CAP_ODD_CTRL_REG,
+		SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_MASK | SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_MASK |
+			SCALER_CAP_ODD_CTRL_ODD_DETECT_MASK,
+		v);
+}
+#endif
+
 /* bits of one result byte of a 24-bit region count (high, middle, low byte) */
 #define MEAS_REGION_BYTE_BITS 8u
 

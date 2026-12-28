@@ -41,7 +41,7 @@ static void lane_write(uint8_t pattern, uint8_t ok)
 	}
 	for (lane = 0u; lane < DPCD_LANES_MAX; lane++)
 		aux_wbuf[(uint8_t)(first + lane)] = lane_set[lane];
-	pnl_aux_go(0u, addr, (uint8_t)(first + DPCD_LANES_MAX), 0u, ok, S_LT_FAIL);
+	pnl_aux_go(AUX_NATIVE_WR, addr, (uint8_t)(first + DPCD_LANES_MAX), 0u, ok, S_LT_FAIL);
 }
 
 /*
@@ -130,7 +130,7 @@ void pnl_link_caps_step(void) BANKED
 	switch (pnl.step) {
 	case S_LC_D0CHK:
 		pnl.fault_err = E_AUX_D0;
-		pnl_aux_go(1u, DPCD_SET_POWER, 1u, SILMA_DEBUG ? 1u : 0u, S_LC_CAPS,
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_SET_POWER, 1u, SILMA_DEBUG ? 1u : 0u, S_LC_CAPS,
 			   S_LC_FAIL); /* read the power state back */
 		break;
 	case S_LC_CAPS:
@@ -140,7 +140,7 @@ void pnl_link_caps_step(void) BANKED
 			break;
 		}
 		pnl.fault_err = E_AUX_CAPS;
-		pnl_aux_go(1u, DPCD_RX_CAP_BASE, DPCD_RX_CAP_LEN, SILMA_DEBUG ? 1u : 0u,
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_RX_CAP_BASE, DPCD_RX_CAP_LEN, SILMA_DEBUG ? 1u : 0u,
 			   S_LC_CAPSCHK, S_LC_FAIL); /* receiver capabilities, 16 bytes */
 		break;
 	case S_LC_CAPSCHK:
@@ -160,7 +160,8 @@ void pnl_link_caps_step(void) BANKED
 				0u;
 		pnl.assr = ((aux_rbuf[DPCD_EDP_CONFIG_CAP_OFS] & DPCD_EDP_ASSR_CAP) != 0u) ? 1u :
 											     0u;
-		pnl_go(S_T3);
+		/* once per panel power-on: is it the panel of this image (spec/edp/panel_id.md)? */
+		pnl_go((pnl.need_t3 != 0u && !pnl.retraining) ? S_ID : S_T3);
 		break;
 	case S_LC_FAIL: /* AUX failure in the link configuration: no end steps */
 		attempt_failed(pnl.fault_err);
@@ -220,12 +221,12 @@ void pnl_link_train_setup_step(void) BANKED
 		/* pre-emphasis and drive of every lane */
 		edptx_set_drive(pnl.drive, panel.preemph);
 		edptx_training_begin(); /* pattern generator to BIST mode, FIFO reset */
-		pnl_aux_go(1u, DPCD_DOWN_STREAM_PORT_COUNT, 1u, 0u, S_LT_SPREAD_RD,
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_DOWN_STREAM_PORT_COUNT, 1u, 0u, S_LT_SPREAD_RD,
 			   S_LT_FAIL); /* sink support for ignoring the MSA timing */
 		break;
 	case S_LT_SPREAD_RD:
 		pnl.msa_ok = ((aux_rbuf[0] & DPCD_MSA_TIMING_PAR_IGNORED) != 0u) ? 1u : 0u;
-		pnl_aux_go(1u, DPCD_DOWNSPREAD_CTRL, 1u, 0u, S_LT_SPREAD_WR, S_LT_FAIL);
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_DOWNSPREAD_CTRL, 1u, 0u, S_LT_SPREAD_WR, S_LT_FAIL);
 		break;
 	case S_LT_SPREAD_WR:
 		val = (uint8_t)(aux_rbuf[0] & DPCD_SPREAD_AMP_CLR); /* no downspread */
@@ -267,7 +268,7 @@ void pnl_link_train_cr_step(void) BANKED
 		pnl_wait_ms(S_LT_CRRD, LT_READ_MS); /* training read interval */
 		break;
 	case S_LT_CRRD:
-		pnl_aux_go(1u, DPCD_LANE0_1_STATUS, DPCD_LT_STATUS_LEN, 0u, S_LT_CRCHK,
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_LANE0_1_STATUS, DPCD_LT_STATUS_LEN, 0u, S_LT_CRCHK,
 			   S_LT_FAIL); /* lane status and adjust requests */
 		break;
 	case S_LT_CRCHK:
@@ -309,7 +310,7 @@ void pnl_link_train_eq_step(void) BANKED
 		pnl_wait_ms(S_LT_EQRD, LT_READ_MS); /* training read interval */
 		break;
 	case S_LT_EQRD:
-		pnl_aux_go(1u, DPCD_LANE0_1_STATUS, DPCD_LT_STATUS_LEN, 0u, S_LT_EQCHK,
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_LANE0_1_STATUS, DPCD_LT_STATUS_LEN, 0u, S_LT_EQCHK,
 			   S_LT_FAIL); /* lane status */
 		break;
 	case S_LT_EQCHK:
@@ -354,7 +355,8 @@ void pnl_link_train_end_step(void) BANKED
 		break;
 	case S_LT_ASSRR:
 		/* read the eDP configuration back */
-		pnl_aux_go(1u, DPCD_EDP_CONFIGURATION_SET, 1u, 0u, S_LT_ASSRCHK, S_LT_FAIL);
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_EDP_CONFIGURATION_SET, 1u, 0u, S_LT_ASSRCHK,
+			   S_LT_FAIL);
 		break;
 	case S_LT_ASSRCHK:
 		if (aux_rbuf[0] != DPCD_EDP_ASSR_FRAMING) {

@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * AUX channel: one native transaction at a time as a step machine (spec/edp/aux.md, "One native
- * transaction"). dp_aux_start() sets the transaction up; dp_aux_poll() is called until it returns a
- * result (not AUX_BUSY). One call busy-waits at most 1 ms (after an attempt's start: 0.4 ms, then
- * polls every 5 us); between calls the caller waits on its kernel timer or the next pass. Main
- * context only; the panel service is the only user.
+ * AUX channel: one transaction at a time as a step machine (spec/edp/aux.md, "One native
+ * transaction" and "The panel's EDID"). dp_aux_start() sets the transaction up; dp_aux_poll() is
+ * called until it returns a result (not AUX_BUSY). One call busy-waits at most 1 ms (after an
+ * attempt's start: 0.4 ms, then polls every 5 us); between calls the caller waits on its kernel
+ * timer or the next pass. Main context only; the panel service is the only user.
  */
 #ifndef SILMA_IP_EDP_AUX_H
 #define SILMA_IP_EDP_AUX_H
@@ -27,16 +27,29 @@
 #define AUX_MAX      16u
 #define AUX_ATTEMPTS 7u
 
+/*
+ * the request commands Silma sends, as the upper half of the first byte of a request
+ * (the codes of EDPTX_AUX_CMD_CMD, checked in ip/edp/aux.c). The I2C ones carry an I2C address;
+ * MOT: the I2C transfer goes on with the next request
+ */
+#define AUX_NATIVE_WR  0x80u
+#define AUX_NATIVE_RD  0x90u
+#define AUX_I2C_WR_MOT 0x40u
+#define AUX_I2C_RD_MOT 0x50u
+#define AUX_I2C_RD     0x10u
+#define AUX_CMD_NATIVE 0x80u /* set in the native commands */
+#define AUX_CMD_READ   0x10u /* set in the commands that read */
+
 /**
- * struct aux_request - one native AUX transaction, filled by the caller before dp_aux_start()
- * @rd: 1 native read, 0 native write of @n bytes from aux_wbuf
- * @addr_hi: DPCD address of the first byte, bits 19:16
- * @addr_mid: bits 15:8
- * @addr_lo: bits 7:0
+ * struct aux_request - one AUX transaction, filled by the caller before dp_aux_start()
+ * @cmd: AUX_NATIVE_* or AUX_I2C_*; a write sends @n bytes of aux_wbuf
+ * @addr_hi: DPCD address of the first byte, bits 19:16 (0 in an I2C request)
+ * @addr_mid: bits 15:8 (0 in an I2C request)
+ * @addr_lo: bits 7:0, or the I2C address
  * @n: bytes, 1..AUX_MAX (dp_aux_start() takes 0 or more than AUX_MAX as 1)
  */
 struct aux_request {
-	uint8_t rd;
+	uint8_t cmd;
 	uint8_t addr_hi;
 	uint8_t addr_mid;
 	uint8_t addr_lo;
@@ -58,6 +71,7 @@ void dp_aux_cancel(void);
 
 extern uint8_t XDATA aux_wbuf[AUX_MAX]; /* data of a write (set before dp_aux_start) */
 extern uint8_t XDATA aux_rbuf[AUX_MAX]; /* data of a read (valid after AUX_OK) */
+extern uint8_t XDATA aux_got;           /* its bytes, also after AUX_SHORT and AUX_DEFER */
 extern uint8_t XDATA aux_attempts;      /* attempts of the last transaction */
 extern uint8_t XDATA aux_last_event;    /* EDPTX_AUX_EVENT at the end of the last transaction */
 extern uint8_t XDATA aux_last_reply;    /* EDPTX_AUX_REPLY of its last reply (0 if none) */

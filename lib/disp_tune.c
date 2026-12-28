@@ -99,6 +99,13 @@ static uint32_t frac(uint32_t num, uint32_t den)
 	return tn.quo;
 }
 
+/* what a field is longer than its V total, in the same units: half a line */
+#if POLICY_BOB
+#define TUNE_IN_HALF() (tn.in->in_half != 0u ? 1UL << (LINE_FRAC_BITS - 1u) : 0UL)
+#else
+#define TUNE_IN_HALF() 0UL
+#endif
+
 /* (lines - 1) whole lines + width / total, in 1/2^LINE_FRAC_BITS lines */
 static uint32_t region_lines(uint16_t lines, uint16_t width, uint16_t total)
 {
@@ -177,7 +184,7 @@ uint8_t disp_tune_steps(const struct disp_tune_in XDATA *in, int16_t XDATA *step
 	tn.q_dc = frac(tn.in->count_disp, tn.in->count_in);
 	/* input region over the input frame (lines over lines) */
 	tn.f_in = region_lines(tn.in->in_v_active, tn.in->in_h_active, tn.in->in_h_total);
-	tn.f_in = frac(tn.f_in, (uint32_t)tn.in->in_v_total << LINE_FRAC_BITS);
+	tn.f_in = frac(tn.f_in, ((uint32_t)tn.in->in_v_total << LINE_FRAC_BITS) + TUNE_IN_HALF());
 	/* display region over the target frame: dv_total lines less the short last line */
 	LDIV.n = (uint32_t)DISP_TUNE_LAST_SHORT << LINE_FRAC_BITS;
 	LDIV.d = tn.in->dh_total;

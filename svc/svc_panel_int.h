@@ -100,63 +100,69 @@
 /* link configuration failed: no end steps */
 #define S_LC_FAIL 18u
 #define S_T3      19u
+/* is it the panel of this image (id_step, svc/svc_panel_id.c) */
+#define S_ID       20u
+#define S_ID_PTR   21u
+#define S_ID_READ  22u
+#define S_ID_GOT   23u
+#define S_ID_AGAIN 24u
 /* training set-up (link_train_setup_step) and clock recovery (link_train_cr_step) */
-#define S_LT_BW_SET    20u
-#define S_LT_LANE_SET  21u
-#define S_LT_EDP_CFG   22u
-#define S_LT_TX        23u
-#define S_LT_SPREAD_RD 24u
-#define S_LT_SPREAD_WR 25u
-#define S_LT_TPS1      26u
-#define S_LT_CRREAD    27u
-#define S_LT_CRRD      28u
-#define S_LT_CRCHK     29u
+#define S_LT_BW_SET    25u
+#define S_LT_LANE_SET  26u
+#define S_LT_EDP_CFG   27u
+#define S_LT_TX        28u
+#define S_LT_SPREAD_RD 29u
+#define S_LT_SPREAD_WR 30u
+#define S_LT_TPS1      31u
+#define S_LT_CRREAD    32u
+#define S_LT_CRRD      33u
+#define S_LT_CRCHK     34u
 /* training: equalisation (link_train_eq_step) */
-#define S_LT_TPS2   30u
-#define S_LT_EQREAD 31u
-#define S_LT_EQRD   32u
-#define S_LT_EQCHK  33u
+#define S_LT_TPS2   35u
+#define S_LT_EQREAD 36u
+#define S_LT_EQRD   37u
+#define S_LT_EQCHK  38u
 /* training end (link_train_end_step) */
-#define S_LT_PASS    34u
-#define S_LT_ASSR    35u
-#define S_LT_ASSRR   36u
-#define S_LT_ASSRCHK 37u
-#define S_LT_ENDPASS 38u
+#define S_LT_PASS    39u
+#define S_LT_ASSR    40u
+#define S_LT_ASSRR   41u
+#define S_LT_ASSRCHK 42u
+#define S_LT_ENDPASS 43u
 /* 0x102 = 00 once, then the end steps */
-#define S_LT_FAIL         39u
-#define S_LT_FAIL_TPS_OFF 40u
-#define S_LT_FAILEND      41u
-#define S_ATT_NEXT        42u
+#define S_LT_FAIL         44u
+#define S_LT_FAIL_TPS_OFF 45u
+#define S_LT_FAILEND      46u
+#define S_ATT_NEXT        47u
 /* video on (video_on_step) */
-#define S_VID_SETUP 43u
-#define S_VID_ON    44u
-#define S_BLCHK     45u
-#define S_BLCHK_DVS 46u
+#define S_VID_SETUP 48u
+#define S_VID_ON    49u
+#define S_BLCHK     50u
+#define S_BLCHK_DVS 51u
 /* backlight check (backlight_check_step) */
-#define S_BLCHK_FIFO 47u
-#define S_BLCHK_LINK 48u
+#define S_BLCHK_FIFO 52u
+#define S_BLCHK_LINK 53u
 /* power-off (power_off_step) */
 /* normal off: backlight off, T9 */
-#define S_OFF1 49u
+#define S_OFF1 54u
 /* idle pattern, 40 ms */
-#define S_OFF2 50u
+#define S_OFF2 55u
 /* transmitter off, VCC off */
-#define S_OFF3 51u
+#define S_OFF3 56u
 /* outside the phase ranges (main_step) */
 /* an AUX transaction of the step machine */
-#define S_AUX 52u
+#define S_AUX 57u
 /* GA_DOWN, FAULT, HELD_OFF: nothing to do */
-#define S_REST 53u
+#define S_REST 58u
 /* the display parts of the boot, asked from svc_disp (its EV_STEP runs them): ga_up_step */
-#define S_DISP_TIMING 54u
-#define S_DISP_CLOCK  55u
+#define S_DISP_TIMING 59u
+#define S_DISP_CLOCK  60u
 /* LAB: LAB_PARK(PARK) in TRAINING, the training end steps (0x102 = 00, then idle) */
-#define S_LAB_LTEND  56u
-#define S_LAB_LTEND2 57u
+#define S_LAB_LTEND  61u
+#define S_LAB_LTEND2 62u
 /* a time without the display clock (CHIP_DPLL_STEPS): idle pattern, then until it is back
  */
-#define S_GAP_IDLE 58u
-#define S_GAP_END  59u
+#define S_GAP_IDLE 63u
+#define S_GAP_END  64u
 
 /* ---- side jobs: job numbers, (any distinct values) */
 #define J_NONE        0u
@@ -411,8 +417,9 @@ void pnl_wait_ms(uint8_t next, uint16_t ms);
 
 /**
  * pnl_aux_go() - AUX transfer through the step machine; pnl.aux_res holds its result
- * @rd: 1 = read into aux_rbuf, 0 = write aux_wbuf
- * @addr: DPCD address (below 0x10000)
+ * @cmd: the request (AUX_NATIVE_*, AUX_I2C_* of ip/edp/aux.h): a read into aux_rbuf, a write of
+ *       aux_wbuf
+ * @addr: DPCD address (below 0x10000), or the I2C address
  * @n: number of bytes (1..AUX_MAX)
  * @timed: 1 = measure the time to done (dp_aux_start(), DEBUG)
  * @ok: next step (S_*) when the transfer passed
@@ -420,7 +427,7 @@ void pnl_wait_ms(uint8_t next, uint16_t ms);
  *
  * Context: main loop.
  */
-void pnl_aux_go(uint8_t rd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok, uint8_t fail);
+void pnl_aux_go(uint8_t cmd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok, uint8_t fail);
 
 /**
  * pnl_since() - ms since a tick of the 16-bit kernel clock (wraps after 65 s)
@@ -449,6 +456,16 @@ void pnl_link_config_d0_step(void) BANKED;
  * BANKED: code bank 5, called through the bank trampoline.
  */
 void pnl_link_caps_step(void) BANKED;
+
+/**
+ * pnl_id_step() - is it the panel this image was made for (spec/edp/panel_id.md)
+ *
+ * Reads the panel's EDID once per panel power-on, before the training. Another panel: supply off,
+ * no second try (E_PANEL_ID). A panel that gives no readable EDID goes on.
+ * Context: main loop, step machine (pnl_main_step()); runs the current state once.
+ * BANKED: svc/svc_panel_id.c (spec/build/modules.tsv has its bank).
+ */
+void pnl_id_step(void) BANKED;
 
 /**
  * pnl_link_train_setup_step() - training set-up: rate, lanes, framing, spread
@@ -527,9 +544,12 @@ void pnl_vcc_off(void);
 void pnl_wait_idle(uint8_t next, uint16_t ms);
 
 /**
- * pnl_off_end() - the end of a power-off: state OFF, or HELD_OFF after an off request
+ * pnl_off_end() - the end of a power-off: state OFF, HELD_OFF after an off request, or FAULT
+ *
+ * Context: main context only, a step of the panel service.
+ * BANKED: svc/svc_panel_id.c (spec/build/modules.tsv has its bank).
  */
-void pnl_off_end(void);
+void pnl_off_end(void) BANKED;
 
 /**
  * pnl_tx_power_up() - transmitter bring-up after phase 08 (EV_RUNCLK): clock and eDP pins, AUX and

@@ -7,3 +7,4 @@ RT.BC	XDATA:0xD780..0xD7FF	breadcrumb ring: 32 entries of tick bits 15:0, servic
 RT.STATUS	XDATA:0xD800..0xD83F	status block v1: mode, tick, build id and flags, clock, boot errors, boot_count, reset cause	debug_slave.md, Status block v1
 RT.SVC.ERR	XDATA:0xD830..0xD831	receiver and display last E_* codes: status block v1 0x30 (HDMI receiver), 0x31 (display service), written in every build	debug_slave.md, Status block v1
 RT.PANEL	XDATA:0xD840..0xD89F	M1a status block: panel state, last E_* code (0x04), error count (0x05), breadcrumb open count at display_power entry (0x4E)	edp/debug_panel.md, M1a status block
+RT.PANEL.ID	XDATA:0xD8D0..0xD8DE	panel id record: what the panel says about itself (id, size) and whether it is the panel of the image	edp/panel_id.md, The record

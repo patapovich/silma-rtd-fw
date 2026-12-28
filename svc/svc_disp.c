@@ -409,6 +409,12 @@ static void disp_tune(void)
 	disp_clean_wait();
 }
 
+#if POLICY_BOB
+#define DISP_FINE_HALF() (disp.fine.in_half = disp.dec.in_half)
+#else
+#define DISP_FINE_HALF() ((void)0)
+#endif
+
 /*
  * the tune input from the counts read and the plan they were taken under, the tune math and the
  * trim: HR_DISP_FINE_TRIM when the trim was written, HR_DISP_FINE_MATH when the math refused
@@ -424,6 +430,7 @@ static uint8_t disp_fine_trim(void)
 	disp.fine.win_w = disp.plan.win_w;
 	disp.fine.win_h = disp.plan.win_h;
 	disp.fine.code = dpll_code();
+	DISP_FINE_HALF();
 	if (disp_tune_steps(&disp.fine, &disp.fine_steps) != E_OK)
 		return HR_DISP_FINE_MATH;
 	dpll_trim(disp.fine_steps);
@@ -479,6 +486,10 @@ static void disp_stream_end(void)
 /* the scaler's field mode of the shown input (the sense follows the latch, interlace.md D4) */
 static uint8_t disp_field_mode(void)
 {
+	if (POLICY_BOB && disp.in.field == (SVC_FIELD_MAC | SVC_FIELD_FLIP))
+		return SCALER_FIELD_MAC | SCALER_FIELD_FLIP;
+	if (POLICY_BOB && disp.in.field == (SVC_FIELD_CAPTURE | SVC_FIELD_FLIP))
+		return SCALER_FIELD_CAPTURE | SCALER_FIELD_FLIP;
 	if (disp.in.field == SVC_FIELD_MAC)
 		return SCALER_FIELD_MAC;
 	if (disp.in.field == SVC_FIELD_CAPTURE)

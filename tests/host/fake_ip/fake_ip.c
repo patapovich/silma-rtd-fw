@@ -537,6 +537,18 @@ bool measure_field_toggled(void)
 	return rec(__func__, 0, 0) != 0;
 }
 
+#if POLICY_BOB
+void measure_active_again(void)
+{
+	rec(__func__, 0, 0);
+}
+
+void measure_field_delay(uint8_t late)
+{
+	rec(__func__, late, 0);
+}
+#endif
+
 /* OSD block verbs (ip/osd/osd.h): svc_osd drives them; osd_page_step's script = "program done" */
 void osd_setup(void)
 {

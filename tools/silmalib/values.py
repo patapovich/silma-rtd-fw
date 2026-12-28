@@ -59,6 +59,7 @@ BOARD = {
     'swing_level': ('panel port', 'drive', lambda raw: C.DRIVES.index(C.qty(raw, 'mV'))),
     'preemph_level': ('panel port', 'pre-emphasis', lambda raw: C.PREEMPH.index(C.qty(raw, 'dB'))),
 }
+IDS = 4                                 # ids a panel file may have: id_1 .. id_4 of spec/video/panel_limits.tsv
 LO, HI = 0, 1
 CLOCK_MAX = (2 ** 32 - 1) // 16000      # kHz: lib/mode_policy.c counts a clock times 16000 in 32 bits
 # what the firmware allows with every panel of the file
@@ -126,9 +127,28 @@ def bound(conf, part, key, unit, end, scale):
     return Number(whole(conf, part, key, x * scale), part, key, raw)
 
 
-def limits(conf):
-    """the limits of the mode policy (spec/video/panel_limits.tsv)"""
+def ids(conf):
+    """{id_1: Number} .. id_4: "APP C116" as the four bytes of the panel's own data (EDID bytes 8 to 11, the first one highest):
+    three letters of five bits, then the product code, low byte first; 0 = the file has no such id"""
+    raw = conf.get('reports', 'ids')
+    have = [] if raw is None or raw in C.UNKNOWN else C.items(raw)
+    if len(have) > IDS:
+        raise C.ConfError(conf.path, conf.line('reports', 'ids'), 'an image takes at most %d ids' % IDS)
     out = {}
+    for i in range(IDS):
+        value = 0
+        if i < len(have):
+            letters, code = have[i].split()
+            for ch in letters:
+                value = value << 5 | ord(ch) - ord('A') + 1
+            value = value << 16 | int(code[2:] + code[:2], 16)
+        out['id_%d' % (i + 1)] = Number(value, 'reports', 'ids', raw or 'not known')
+    return out
+
+
+def limits(conf):
+    """the limits of the mode policy and the ids (spec/video/panel_limits.tsv)"""
+    out = ids(conf)
 
     def need(name, parts, key, unit, end, scale):
         for part in parts:
@@ -194,7 +214,7 @@ def lines(conf):
     """[(part, line)] of a panel file that an image depends on, in the order of the file: each of them needs a word in
     spec/panel/<panel>.md about where its value comes from (gate hwfiles)"""
     used = {(h[0], k) for h in PANEL.values() for k in h[1:] if isinstance(k, str)}
-    used |= {('panel', 'size'), ('timing', 'pixel clock')}
+    used |= {('panel', 'size'), ('timing', 'pixel clock'), ('reports', 'ids')}
     whole_parts = {p for parts in TIERS.values() for p in parts}
     return [(part, key) for part, keys in conf.sections.items() for key in keys if part in whole_parts or (part, key) in used]
 

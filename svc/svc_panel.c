@@ -243,9 +243,9 @@ void pnl_rest(void)
 }
 
 /* AUX through the step machine: ok / fail are the next steps; aux_res holds the result */
-void pnl_aux_go(uint8_t rd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok, uint8_t fail)
+void pnl_aux_go(uint8_t cmd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok, uint8_t fail)
 {
-	aux_rq.rd = rd;
+	aux_rq.cmd = cmd;
 	aux_rq.addr_hi = 0u;
 	aux_rq.addr_mid = HI8(addr);
 	aux_rq.addr_lo = LO8(addr);
@@ -259,7 +259,7 @@ void pnl_aux_go(uint8_t rd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok,
 void pnl_aux_w1(uint16_t addr, uint8_t v, uint8_t ok, uint8_t fail)
 {
 	aux_wbuf[0] = v;
-	pnl_aux_go(0u, addr, 1u, 0u, ok, fail);
+	pnl_aux_go(AUX_NATIVE_WR, addr, 1u, 0u, ok, fail);
 }
 
 /* two AUX_STUCK results in a row: 1 (aux.md) */
@@ -290,34 +290,6 @@ static uint8_t pnl_on(void)
 }
 
 /* ================================================================ off paths: normal and fault */
-
-void pnl_off_end(void)
-{
-	pnl_lab_park_unset();
-	if (pnl.off_req != 0u || pnl.held != 0u) {
-		pnl.off_req = 0u;
-		pnl.held = 1u;
-		pnl_lab_park_req_clear();
-		pnl_set_state(PS_HELD_OFF);
-		pnl_rest();
-		return;
-	}
-	if (pnl.fault_path != 0u) {
-		if (pnl.fails >= FAILS_MAX) {
-			pnl_error(E_RETRY_LIMIT);
-			pnl_lab_park_req_clear();
-			pnl_set_state(PS_FAULT);
-			pnl_rest();
-			return;
-		}
-		/* 1 s, 2 s, 4 s before bring-up 2, 3, 4 */
-		pnl.backoff = (uint16_t)(PERIOD_MS << (uint8_t)(pnl.fails - 1u));
-	} else {
-		pnl.backoff = 0u;
-	}
-	pnl_set_state(PS_OFF_WAIT);
-	pnl_go(S_OFFWAIT);
-}
 
 /*
  * Failed bring-up path (seq/fault_paths.tsv), no waits. A fault with the backlight on
@@ -566,8 +538,8 @@ static void backlight_check_step(void)
 			pnl_retrain(edptx_hpd() ? 0u : 1u);
 			break;
 		}
-		pnl_aux_go(1u, DPCD_LANE0_1_STATUS, DPCD_LINK_STATUS_LEN, 0u, S_BLCHK_LINK,
-			   S_BLCHK_LINK); /* lane status in the check window */
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_LANE0_1_STATUS, DPCD_LINK_STATUS_LEN, 0u,
+			   S_BLCHK_LINK, S_BLCHK_LINK); /* lane status in the check window */
 		break;
 	case S_BLCHK_LINK:
 		if (pnl.aux_res != AUX_OK) {
@@ -670,6 +642,8 @@ void pnl_main_step(void)
 		pnl_link_config_d0_step();
 	else if (pnl.step <= S_T3)
 		pnl_link_caps_step();
+	else if (pnl.step <= S_ID_AGAIN)
+		pnl_id_step();
 	else if (pnl.step <= S_LT_SPREAD_WR)
 		pnl_link_train_setup_step();
 	else if (pnl.step <= S_LT_CRCHK)

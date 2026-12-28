@@ -275,6 +275,32 @@ static int check_values(void)
 }
 
 /*
+ * images with bob: the display frame of a field is as long as the fields are on average, half a
+ * line more than the V total (spec/video/interlace.md B6)
+ */
+static int check_field_frame(const char *id, const struct policy_in *in,
+			     const struct mode_decision *d)
+{
+#if POLICY_BOB
+	double lines = in->v_total + 0.5;
+	double dv = lines * d->win_h / d->cap_h;
+	double khz = in->pixel_khz / (in->h_total * lines) * d->dv * d->dh;
+
+	if (d->in_half != 1u || d->dv < dv - 0.5 || d->dv > dv + 0.5 ||
+	    d->dclk_khz < khz * 0.99999 - 1.0 || d->dclk_khz > khz * 1.00001 + 1.0) {
+		printf("FAIL bob %s: half %u dv %u want %.2f, clock %lu want %.0f\n", id,
+		       d->in_half, d->dv, dv, (unsigned long)d->dclk_khz, khz);
+		return 1;
+	}
+#else
+	(void)id;
+	(void)in;
+	(void)d;
+#endif
+	return 0;
+}
+
+/*
  * bob (design:interlace): one field of each CTA interlaced format, planned like a progressive
  * frame with the field values, always with V scale-up; without bob, or with a window no taller
  * than the field, the input is refused (POLICY_REASON_INTERLACE)
@@ -320,6 +346,7 @@ static int check_bob(void)
 				       d.cap_h, d.dv);
 				fails++;
 			}
+			fails += check_field_frame(fields[i].id, &in, &d);
 			in.bob = false;
 			if (mode_policy_decide(&in, (uint8_t)a, &panel, &d) != E_POLICY ||
 			    d.reason != POLICY_REASON_INTERLACE) {

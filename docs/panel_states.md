@@ -15,6 +15,7 @@ Phases and their design keys (spec/edp, the panel sequences of spec/chip/seq.md)
 | `pnl_power_on_step` | panel_on | PHY, VCC, HPD |
 | `pnl_link_config_d0_step` | link_training (R3.AUXWIN) | sink D0 (DPCD 0x600) with the AUX window |
 | `pnl_link_caps_step` | link_training | receiver capabilities, T3 |
+| `pnl_id_step` | spec/edp/panel_id.md | is it the panel of this image: its EDID, before the training |
 | `pnl_link_train_setup_step` | link_training | training set-up: rate, lanes, framing, spread |
 | `pnl_link_train_cr_step` | link_training | clock recovery |
 | `pnl_link_train_eq_step` | link_training | equalisation |
@@ -48,18 +49,19 @@ service posts `EV_DISP_SHOW` or `BL_BOOT_HOLD_MS` (spec/video/disp_timing.tsv bl
 | `pnl_power_on_step` | svc/svc_panel_power.c | `S_PHY` (9), `S_PHY_CHECK` (10), `S_HPD` (11) |
 | `pnl_link_config_d0_step` | svc/svc_panel_lt.c | `S_LC` (12), `S_LC_D0W` (13), `S_LC_D0END` (14) |
 | `pnl_link_caps_step` | svc/svc_panel_lt.c | `S_LC_D0CHK` (15), `S_LC_CAPS` (16), `S_LC_CAPSCHK` (17), `S_LC_FAIL` (18), `S_T3` (19) |
-| `pnl_link_train_setup_step` | svc/svc_panel_lt.c | `S_LT_BW_SET` (20), `S_LT_LANE_SET` (21), `S_LT_EDP_CFG` (22), `S_LT_TX` (23), `S_LT_SPREAD_RD` (24), `S_LT_SPREAD_WR` (25) |
-| `pnl_link_train_cr_step` | svc/svc_panel_lt.c | `S_LT_TPS1` (26), `S_LT_CRREAD` (27), `S_LT_CRRD` (28), `S_LT_CRCHK` (29) |
-| `pnl_link_train_eq_step` | svc/svc_panel_lt.c | `S_LT_TPS2` (30), `S_LT_EQREAD` (31), `S_LT_EQRD` (32), `S_LT_EQCHK` (33) |
-| `pnl_link_train_end_step` | svc/svc_panel_lt.c | `S_LT_PASS` (34), `S_LT_ASSR` (35), `S_LT_ASSRR` (36), `S_LT_ASSRCHK` (37), `S_LT_ENDPASS` (38), `S_LT_FAIL` (39), `S_LT_FAIL_TPS_OFF` (40), `S_LT_FAILEND` (41), `S_ATT_NEXT` (42) |
-| `video_on_step` | svc/svc_panel.c | `S_VID_SETUP` (43), `S_VID_ON` (44), `S_BLCHK` (45), `S_BLCHK_DVS` (46) |
-| `backlight_check_step` | svc/svc_panel.c | `S_BLCHK_FIFO` (47), `S_BLCHK_LINK` (48) |
-| `pnl_power_off_step` | svc/svc_panel_power.c | `S_OFF1` (49), `S_OFF2` (50), `S_OFF3` (51) |
-| `aux_end_step` | svc/svc_panel.c | `S_AUX` (52) |
-| `pnl_ga_up_step` | svc/svc_panel_power.c | `S_DISP_TIMING` (54), `S_DISP_CLOCK` (55) |
-| `pnl_gap_step` | svc/svc_panel_stream.c | `S_GAP_IDLE` (58), `S_GAP_END` (59) |
-| `pnl_lab_end_step` | svc/svc_panel_lab.c | `S_LAB_LTEND` (56), `S_LAB_LTEND2` (57) |
-| `(rest: nothing to do)` | - | `S_REST` (53) |
+| `pnl_id_step` | svc/svc_panel_id.c | `S_ID` (20), `S_ID_PTR` (21), `S_ID_READ` (22), `S_ID_GOT` (23), `S_ID_AGAIN` (24) |
+| `pnl_link_train_setup_step` | svc/svc_panel_lt.c | `S_LT_BW_SET` (25), `S_LT_LANE_SET` (26), `S_LT_EDP_CFG` (27), `S_LT_TX` (28), `S_LT_SPREAD_RD` (29), `S_LT_SPREAD_WR` (30) |
+| `pnl_link_train_cr_step` | svc/svc_panel_lt.c | `S_LT_TPS1` (31), `S_LT_CRREAD` (32), `S_LT_CRRD` (33), `S_LT_CRCHK` (34) |
+| `pnl_link_train_eq_step` | svc/svc_panel_lt.c | `S_LT_TPS2` (35), `S_LT_EQREAD` (36), `S_LT_EQRD` (37), `S_LT_EQCHK` (38) |
+| `pnl_link_train_end_step` | svc/svc_panel_lt.c | `S_LT_PASS` (39), `S_LT_ASSR` (40), `S_LT_ASSRR` (41), `S_LT_ASSRCHK` (42), `S_LT_ENDPASS` (43), `S_LT_FAIL` (44), `S_LT_FAIL_TPS_OFF` (45), `S_LT_FAILEND` (46), `S_ATT_NEXT` (47) |
+| `video_on_step` | svc/svc_panel.c | `S_VID_SETUP` (48), `S_VID_ON` (49), `S_BLCHK` (50), `S_BLCHK_DVS` (51) |
+| `backlight_check_step` | svc/svc_panel.c | `S_BLCHK_FIFO` (52), `S_BLCHK_LINK` (53) |
+| `pnl_power_off_step` | svc/svc_panel_power.c | `S_OFF1` (54), `S_OFF2` (55), `S_OFF3` (56) |
+| `aux_end_step` | svc/svc_panel.c | `S_AUX` (57) |
+| `pnl_ga_up_step` | svc/svc_panel_power.c | `S_DISP_TIMING` (59), `S_DISP_CLOCK` (60) |
+| `pnl_gap_step` | svc/svc_panel_stream.c | `S_GAP_IDLE` (63), `S_GAP_END` (64) |
+| `pnl_lab_end_step` | svc/svc_panel_lab.c | `S_LAB_LTEND` (61), `S_LAB_LTEND2` (62) |
+| `(rest: nothing to do)` | - | `S_REST` (58) |
 
 ## Phase graph
 
@@ -84,9 +86,14 @@ stateDiagram-v2
     pnl_ga_up_step --> REST
     pnl_ga_up_step --> pnl_off_state_step
     pnl_ga_up_step --> pnl_power_off_step
+    pnl_id_step --> REST
+    pnl_id_step --> aux_end_step
+    pnl_id_step --> pnl_link_caps_step
+    pnl_id_step --> pnl_power_off_step
     pnl_link_caps_step --> REST
     pnl_link_caps_step --> aux_end_step
     pnl_link_caps_step --> pnl_gap_step
+    pnl_link_caps_step --> pnl_id_step
     pnl_link_caps_step --> pnl_link_config_d0_step
     pnl_link_caps_step --> pnl_link_train_end_step
     pnl_link_caps_step --> pnl_link_train_setup_step
@@ -264,6 +271,7 @@ stateDiagram-v2
     S_LC_CAPS --> S_ATT_NEXT
     S_LC_CAPS --> S_AUX
     S_LC_CAPSCHK --> S_T3
+    S_LC_CAPSCHK --> S_ID
     S_LC_CAPSCHK --> S_ATT_NEXT
     S_LC_FAIL --> S_ATT_NEXT
     S_T3 --> S_HPD
@@ -274,6 +282,32 @@ stateDiagram-v2
     S_T3 --> S_OFF3
     S_T3 --> S_REST
     S_T3 --> S_GAP_IDLE
+```
+
+### pnl_id_step
+
+```mermaid
+stateDiagram-v2
+    S_ID
+    S_ID_PTR
+    S_ID_READ
+    S_ID_GOT
+    S_ID_AGAIN
+    S_ID --> S_ID_PTR
+    S_ID_PTR --> S_ID_READ
+    S_ID_PTR --> S_ID_AGAIN
+    S_ID_PTR --> S_AUX
+    S_ID_READ --> S_ID_GOT
+    S_ID_READ --> S_AUX
+    S_ID_GOT --> S_T3
+    S_ID_GOT --> S_ID_PTR
+    S_ID_GOT --> S_ID_READ
+    S_ID_GOT --> S_ID_AGAIN
+    S_ID_GOT --> S_OFF1
+    S_ID_GOT --> S_OFF3
+    S_ID_GOT --> S_REST
+    S_ID_AGAIN --> S_T3
+    S_ID_AGAIN --> S_ID_PTR
 ```
 
 ### pnl_link_train_setup_step

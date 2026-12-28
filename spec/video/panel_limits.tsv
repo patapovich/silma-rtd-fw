@@ -6,6 +6,7 @@
 # Tier 0 = verified: [seen working], or [limits preferred] of a panel nobody has watched; 1 = nominal: [limits], the default; 2 =
 # experimental (opt-in): [limits experimental]. A file without the part of tier 0 or 2 has the numbers of [limits] there. A tier without
 # a line rate has no cap of its own beyond dclk_max / dh_min.
+# The rows id_1 .. id_4 are no limits: what the panel answers when it is asked who it is (design:panel-id, spec/edp/panel_id.md).
 name	value	unit	meaning
 verified_dclk_min	panel	khz	lowest display clock of tier 0
 verified_dclk_max	panel	khz	highest display clock of tier 0
@@ -30,3 +31,7 @@ dv_min_win	panel	-	shortest display V total of a window under full height, lines
 dclk_typ	panel	khz	display clock the DH rule aims at
 dh_mult	panel	-	DH rounding step: DH = round(dclk_typ / line rate / dh_mult) * dh_mult, clamped
 fp_min	panel	-	shortest display V front porch, lines
+id_1	panel	-	id 1 of the panel file as the bytes 8 to 11 of the panel's own data, the first one highest; 0 = none (design:panel-id)
+id_2	panel	-	id 2 of the panel file as the bytes 8 to 11 of the panel's own data, the first one highest; 0 = none (design:panel-id)
+id_3	panel	-	id 3 of the panel file as the bytes 8 to 11 of the panel's own data, the first one highest; 0 = none (design:panel-id)
+id_4	panel	-	id 4 of the panel file as the bytes 8 to 11 of the panel's own data, the first one highest; 0 = none (design:panel-id)

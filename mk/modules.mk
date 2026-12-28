@@ -115,7 +115,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -214,7 +214,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -247,6 +246,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -400,7 +400,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -496,7 +496,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -528,6 +527,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -710,7 +710,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -828,7 +828,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -866,6 +865,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
@@ -954,6 +954,7 @@ BANK6_SRCS := $(filter-out \
 	ip/colour/colour_matrices.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -986,6 +987,7 @@ BANK7_SRCS := $(filter-out \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -1125,7 +1127,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -1240,7 +1242,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -1277,6 +1278,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -1361,7 +1363,8 @@ BANK6_SRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/hdmi_rx/clkdet.c \
-	lib/panel_facts.c,$(BANK6_SRCS))
+	lib/panel_facts.c \
+	svc/svc_panel_id.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -1393,6 +1396,7 @@ BANK7_SRCS := $(filter-out \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -1498,7 +1502,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -1619,7 +1623,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -1654,6 +1657,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -1776,7 +1780,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -1896,7 +1900,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -1930,6 +1933,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -2069,7 +2073,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -2204,7 +2208,6 @@ BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/dp_rx/dp_lane_dbg.c
@@ -2237,6 +2240,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -2398,7 +2402,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -2530,7 +2534,6 @@ BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/dp_rx/dp_lane_dbg.c
@@ -2562,6 +2565,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -2719,7 +2723,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -2850,7 +2854,6 @@ BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/mccs_caps.c
@@ -2911,6 +2914,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_calib.c \
@@ -3032,7 +3036,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -3158,7 +3162,6 @@ BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/mccs_caps.c
@@ -3219,6 +3222,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_calib.c \
@@ -3370,7 +3374,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -3488,7 +3492,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -3526,6 +3529,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
@@ -3614,6 +3618,7 @@ BANK6_SRCS := $(filter-out \
 	ip/colour/colour_matrices.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -3646,6 +3651,7 @@ BANK7_SRCS := $(filter-out \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -3790,7 +3796,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -3908,7 +3914,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -3946,6 +3951,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
@@ -4036,6 +4042,7 @@ BANK6_SRCS := $(filter-out \
 	ip/colour/colour_matrices.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -4068,6 +4075,7 @@ BANK7_SRCS := $(filter-out \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -4193,7 +4201,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -4308,7 +4316,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -4342,6 +4349,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
@@ -4414,6 +4422,7 @@ BANK6_SRCS := $(filter-out \
 	ip/colour/colour_matrices.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/bl_duty.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
@@ -4444,6 +4453,7 @@ BANK7_SRCS := $(filter-out \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -4546,7 +4556,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -4643,7 +4653,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -4672,6 +4681,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -4820,7 +4830,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -4945,7 +4955,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	svc/svc_input_vga.c
@@ -4979,6 +4988,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -5132,7 +5142,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -5255,7 +5265,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	svc/svc_input_vga.c
@@ -5285,6 +5294,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -5435,7 +5445,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -5571,7 +5581,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/bl_duty.c \
@@ -5623,6 +5632,7 @@ BANK7_SRCS := \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
 	lib/mccs_caps.c \
@@ -5759,7 +5769,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -5856,7 +5866,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -5889,6 +5898,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -6069,7 +6079,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -6185,7 +6195,6 @@ BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -6223,6 +6232,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -6307,7 +6317,8 @@ BANK6_SRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/hdmi_rx/clkdet.c \
-	lib/panel_facts.c,$(BANK6_SRCS))
+	lib/panel_facts.c \
+	svc/svc_panel_id.c,$(BANK6_SRCS))
 BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
@@ -6339,6 +6350,7 @@ BANK7_SRCS := $(filter-out \
 	ip/colour/colour_srgb.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
 	lib/upd_pkg.c \
@@ -6458,7 +6470,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -6591,7 +6603,6 @@ BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/dp_rx/dp_lane_dbg.c
@@ -6624,6 +6635,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/edp/edp_stream.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -6779,7 +6791,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -6907,7 +6919,6 @@ BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/mccs_caps.c
@@ -6968,6 +6979,7 @@ BANK7_SRCS := \
 	board/$(BOARD)/keys_cfg.c \
 	svc/svc_keys.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_calib.c \
@@ -7070,7 +7082,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -7163,7 +7175,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -7189,6 +7200,7 @@ BANK6_SRCS := \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
@@ -7320,7 +7332,7 @@ CSRCS := \
 	lib/disp_plan.c \
 	lib/info_calc.c \
 	lib/panel_facts.c \
-	svc/svc_panel_facts.c \
+	svc/svc_panel_id.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	ip/edp/edp_stream.c \
@@ -7429,7 +7441,6 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
 	lib/disp_tune.c \
-	svc/svc_panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -7473,6 +7484,7 @@ BANK7_SRCS := \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	lib/panel_facts.c \
+	svc/svc_panel_id.c \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
 	lib/mccs_caps.c

@@ -311,7 +311,7 @@ LG LP097QX1   (hw/panels/lp097qx1.conf)
     refresh                        from 10 Hz
     h total                        2160 .. 2880
   [reports]
-    ids                            not read yet
+    ids                            APP C104
 [exit 0]
 === check
 $ ./silma check

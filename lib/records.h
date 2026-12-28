@@ -319,7 +319,10 @@
 #define E_BUSY   0x2Bu
 #define E_OPCODE 0x2Cu /* a DDC/CI request with an opcode Silma does not serve (lib/mccs) */
 
-/* firmware update (lib/upd.h, spec/update/); 0x2D-0x2F stay free for the settings store */
+/* the panel service again (spec/edp/panel_id.md); 0x2E-0x2F stay free for the settings store */
+#define E_PANEL_ID 0x2Du /* the panel's own data name another panel than the image's */
+
+/* firmware update (lib/upd.h, spec/update/) */
 #define E_UPD_PKG   0x30u /* package or image header broken: magic, format, length, CRC, records */
 #define E_UPD_ID    0x31u /* board, chip, home bank, bank rows or loader version do not fit */
 #define E_UPD_ALLOW 0x32u /* a write outside the writer's allow list (refused, nothing written) */
@@ -334,6 +337,21 @@
 #define STEP_WAIT_MAX  200u
 #define STEP_NEXT_TICK 0x01u /* the smallest wait: call again in the next kernel tick */
 #define STEP_FAIL      0xFFu
+
+/*
+ * ---- panel id record (XDATA D8D0-D8DE, cleared by crt0; spec/edp/panel_id.md): what the panel
+ * says about itself; no magic = it was not asked since the start. LAB builds have their block there
+ */
+#define PID_MAGIC    0x00u /* 'I' 'D' */
+#define PID_RESULT   0x02u /* PID_* below */
+#define PID_RAW      0x03u /* PID_RAW_LEN bytes of the panel's EDID, of its last read */
+#define PID_ID_LEN   4u    /* first of them: EDID bytes 8-11, maker id and product code */
+#define PID_RAW_LEN  12u   /* behind it: EDID bytes 54-61, the preferred timing up to its height */
+#define PID_SIZE     (PID_RAW + PID_RAW_LEN)
+#define PID_MATCH    1u /* the panel the image was made for */
+#define PID_OTHER    2u /* another panel: its supply was switched off */
+#define PID_NOT_READ 3u /* asked, but no readable answer */
+#define PID_NO_SIZE  4u /* read, but it names no size, and the panel file has no id */
 
 /* ---- AUX request block of the deferred read A0 (XDATA D8A0-D8BF, cleared by crt0) */
 #define AR_SEQ      0x00u

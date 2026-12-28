@@ -1,7 +1,7 @@
 # AUX channel (eDP transmitter, page 9D)
 
-Native AUX transactions only in M1a (DPCD reads and writes). No I2C-over-AUX: the panel's EDID is not read
-(its caps say a local EDID exists, 0x008 bit 1).
+Native AUX transactions (DPCD reads and writes), and one use of I2C-over-AUX: the read of the panel's EDID (section "The panel's
+EDID" below).
 
 ## Clock
 
@@ -115,6 +115,20 @@ Native read of n bytes: as the write, with request 0x90 | A[19:16] and no data w
 is the emulator keeping the start bit of the previous transaction: written literally it would
 start a transaction before A4-A7 are set and send the previous request again.
 
+## The panel's EDID
+
+Read once per panel power-on (`panel_id.md`) through the same engine and the same steps; what differs:
+
+| request | command (upper half of 0x9DA4) | |
+|---|---|---|
+| write of the one byte 00, the address to read from | 0x40 | I2C write, more to come |
+| read | 0x50 | I2C read, more to come |
+| the last read | 0x10 | I2C read, the end of the I2C transfer |
+
+The address registers hold the I2C address 0x50 and stay the same when a partial read asks for the rest. The I2C reply is in bits 7:6
+of P9D_A9 (01 NACK, 10 DEFER) next to the native one in bits 5:4: a reply is good only with both 0. Both boards' panels
+answer them.
+
 The emulator's AUX model takes the start edge (0 -> 1) as the trigger and sets done at once (the factory firmware trace emulator
 model): the real chip's done comes after the reply, typically within 0.3-0.6 ms at 1 Mb/s.
 
@@ -160,4 +174,4 @@ A).
 | AUX_SHORT | a read returned fewer bytes than asked after 7 attempts |
 | AUX_STUCK | the engine still shows a running transaction after the abort |
 
-Which DPCD addresses M1a writes: 0x600, 0x100, 0x101, 0x102-0x106, 0x107, 0x10A only (`safety.md`, rule M1A.DPCDW).
+I2C-over-AUX: the address byte 00 of the EDID read, never data. Which DPCD addresses M1a writes: 0x600, 0x100, 0x101, 0x102-0x106, 0x107, 0x10A only (`safety.md`, rule M1A.DPCDW).

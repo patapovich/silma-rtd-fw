@@ -155,6 +155,37 @@ static void test_n30_plan(void)
 		       ppm);
 }
 
+/*
+ * images with bob: 1080i60, whose field lasts 562.5 lines (spec/video/interlace.md B6): at the
+ * clock that makes the display frame that long less the short last line nothing is to be done;
+ * reckoned with 562 lines it would be some 890 ppm off and refused
+ */
+static void test_field(void)
+{
+#if POLICY_BOB
+	static const struct mode m = { "1080i60",
+				       74250.0,
+				       2200,
+				       562,
+				       1920,
+				       540,
+				       2160,
+				       1600,
+				       2048,
+				       1536,
+				       PLL_CODE(0x1C00000UL) };
+	struct disp_tune_in in;
+	int16_t steps = 0x5A5A;
+
+	fill(&in, &m, dclk_target(&m) * 562.0 / 562.5);
+	EXPECT(disp_tune_steps(&in, &steps) == E_MEAS, "a field as a whole frame: refused");
+	in.in_half = 1u;
+	EXPECT(disp_tune_steps(&in, &steps) == E_OK, "a field: E_OK");
+	EXPECT(fabs(steps / nf_of(&m) * PPM) < (CHIP_DPLL_STEPS ? 17.0 : 2.0),
+	       "a field at its clock: %d steps", steps);
+#endif
+}
+
 static void test_refusals(void)
 {
 	const struct mode *m = &modes[0];
@@ -229,5 +260,6 @@ int main(void)
 	test_modes();
 	test_n30_plan();
 	test_refusals();
+	test_field();
 	return expect_summary("test_disp_tune");
 }

@@ -23,9 +23,12 @@ static bool XDATA psave_hold;
 /* spec/power/power.md P3 */
 static void psave_enter(void)
 {
-	/* no off before display group A is up, none over a hold or a clock fault (as C5 11 00) */
+	/*
+	 * no off before display group A is up, none over a hold or a clock fault (as C5 11 00);
+	 * nor over the fault of another panel, whose wake would switch its supply on again
+	 */
 	if (pnl.state == PS_GA_DOWN || pnl.state == PS_HELD_OFF || pnl.err_clk != 0u ||
-	    pnl.safe_run != 0u || pnl.off_req != 0u)
+	    pnl.safe_run != 0u || pnl.off_req != 0u || pnl.last_err == E_PANEL_ID)
 		return;
 	psave_hold = true;
 	pnl.off_req = 1u;

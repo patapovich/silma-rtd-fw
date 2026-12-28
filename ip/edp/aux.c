@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * AUX native transactions (spec/edp/aux.md). Steps of "One native transaction" in the comments.
+ * AUX transactions, native and I2C-over-AUX (spec/edp/aux.md). Steps of "One native transaction" in
+ * the comments; an I2C request takes the same ones ("The panel's EDID").
  * P9D_A3 bit 0 is written 1 only as the start edge after a 0, with the request set (rule
  * M1A.AUXCTL); bits 7:6 are always written 0. P9D_A9 is read exactly once per reply and P9D_AA only
  * for the bytes P9D_AE reports.
@@ -36,6 +37,13 @@
 #define AUX_TIME_NONE 0xFFu
 /* saturating abort counter of the status block */
 #define ABORTS_MAX 0xFFu
+
+/* the request commands are the codes of the engine */
+STATIC_ASSERT(AUX_NATIVE_WR == EDPTX_AUX_CMD_CMD_NATIVE_WR, "DPCD write");
+STATIC_ASSERT(AUX_NATIVE_RD == EDPTX_AUX_CMD_CMD_NATIVE_RD, "DPCD read");
+STATIC_ASSERT(AUX_I2C_WR_MOT == EDPTX_AUX_CMD_CMD_I2C_WR_MOT, "I2C write, more to come");
+STATIC_ASSERT(AUX_I2C_RD_MOT == EDPTX_AUX_CMD_CMD_I2C_RD_MOT, "I2C read, more to come");
+STATIC_ASSERT(AUX_I2C_RD == EDPTX_AUX_CMD_CMD_I2C_RD, "the last I2C read");
 
 uint8_t XDATA aux_wbuf[AUX_MAX];
 uint8_t XDATA aux_rbuf[AUX_MAX];
@@ -139,9 +147,12 @@ uint8_t aux_issue(void)
 			return AUX_STUCK;
 	}
 	/*
-	 * address of the bytes still missing (a partial read asks for the rest), carry over 20 bits
+	 * address of the bytes still missing (a partial read asks for the rest), carry over 20
+	 * bits; an I2C address stays, the device behind it counts on by itself
 	 */
-	al = (uint8_t)(aux_rq.addr_lo + aux_got);
+	al = aux_rq.addr_lo;
+	if ((aux_rq.cmd & AUX_CMD_NATIVE) != 0u)
+		al = (uint8_t)(al + aux_got);
 	am = aux_rq.addr_mid;
 	ah = aux_rq.addr_hi;
 	if (al < aux_rq.addr_lo) {
@@ -168,13 +179,11 @@ uint8_t aux_issue(void)
 			EDPTX_AUX_TRAN_FWMODE_MASK,
 		EDPTX_AUX_TRAN_ADDRONLY_OFF | EDPTX_AUX_TRAN_ALPM_OFF | EDPTX_AUX_TRAN_FWMODE_ON);
 	/* request */
-	reg_wr(EDPTX_AUX_CMD_REG,
-	       (uint8_t)((aux_rq.rd ? EDPTX_AUX_CMD_CMD_NATIVE_RD : EDPTX_AUX_CMD_CMD_NATIVE_WR) |
-			 ah));
+	reg_wr(EDPTX_AUX_CMD_REG, (uint8_t)(aux_rq.cmd | ah));
 	reg_wr(EDPTX_AUX_ADDR_M_REG, am);
 	reg_wr(EDPTX_AUX_ADDR_L_REG, al);
 	reg_wr(EDPTX_AUX_LEN_REG, AUX_LEN_CODE(n));
-	if (!aux_rq.rd)
+	if ((aux_rq.cmd & AUX_CMD_READ) == 0u)
 		for (k = 0u; k < n; k++)
 			reg_wr(EDPTX_AUX_WDATA_REG, aux_wbuf[k]);
 	/* edge 0 -> 1 */
@@ -220,9 +229,9 @@ static uint8_t aux_reply(uint8_t event)
 	aux_last_reply = reply;
 	aux_replied = 1u; /* round 3: a reply of any kind (R3.AUXWIN) */
 	if ((event & EDPTX_AUX_EVENT_NACK_MASK) != 0u ||
-	    (reply & EDPTX_AUX_REPLY_NATIVE_MASK) != 0u)
+	    (reply & (EDPTX_AUX_REPLY_NATIVE_MASK | EDPTX_AUX_REPLY_I2C_MASK)) != 0u)
 		return aux_attempt_failed(REPLY_IS_DEFER(reply) ? AUX_DEFER : AUX_NACK);
-	if (!aux_rq.rd)
+	if ((aux_rq.cmd & AUX_CMD_READ) == 0u)
 		return aux_finish(AUX_OK);
 	got = (uint8_t)(reg_rd(EDPTX_AUX_RX_COUNT_REG) & EDPTX_AUX_RX_COUNT_PTR_MASK);
 	if (got > (uint8_t)(aux_rq.n - aux_got))

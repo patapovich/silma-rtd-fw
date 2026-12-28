@@ -49,7 +49,7 @@ P80_0F, which the factory firmware also writes, is not written: it changes the c
 | M1A.M2PLL | P01_E0..P01_E5 not written by M1a | the RUN MCU clock and the internal clock come from it; it sits next to the DPLL registers M1a writes |
 | M1A.EFUSE.LOCK,.PROG,.ADDR | P24_A0 never written; P24_A3 bit 7 never 1 (bits 7:5 only 010); P24_A1/A2 only inside the dptx_init read; P24_A4..P24_B5 never written | the unlock code and program enable burn efuse bits for good |
 | M1A.AUXCTL | P9D_A3 bits 7:6 never 1; bit 0 written 1 only as the start edge after a 0, with the request set | a stray start resends the previous request |
-| M1A.DPCDW | AUX native writes only to 0x600 (value 01), 0x100 (0A), 0x101 (04, or lanes \| EF << 7), 0x102-0x106, 0x107, 0x10A (02, 03); no I2C-over-AUX; `A0` reads only |  |
+| M1A.DPCDW | AUX native writes only to 0x600 (value 01), 0x100 (0A), 0x101 (04, or lanes \| EF << 7), 0x102-0x106, 0x107, 0x10A (02, 03); I2C-over-AUX only to read the EDID at 0x50: reads, and a write of the one address byte 00 that says more is to come (`panel_id.md`); `A0` reads only |  |
 | M1A.PWM | FF3A-FF53, FF48 not written; FFF2 stays as M0 | the board routes no PWM output to the backlight adapter; FFF2 bits 7:6 are an R1 rule |
 | M1A.ISR | no ISR writes FE21, FE23, a page M1a uses or the eDP pin functions, with two exceptions: the INT2 crash path's FE23 = 1 (never FE21, rule M1A.RST.VCC), and the INT1 debug slave's DEBUG poke of P36_2C (values 0x00, 0x08, 0x88, row PO.P36.DCRC, `DCLK` gate). INT1 also writes the `A0` request block, which is RAM | one owner (the panel service); the crash path only switches outputs off; the P36_2C poke only selects which CRC the result registers show |
 
@@ -70,13 +70,15 @@ being kicked through every failure path.
 | no AUX reply to the first 0x600 write of a bring-up | repeat it every 5 ms (not an attempt) until a reply or 250 ms after FE21 = 1 (round 3, R3.AUXWIN: HPD gives no readiness on this board) | then E_AUX_D0 as below |
 | AUX failure in link configuration (E_AUX_D0, E_AUX_CAPS) | the attempt fails without training-end steps | next attempt after 5 ms (up to 5) |
 | AUX failure in training (E_AUX_LT), training failure (E_LT_CR, E_LT_EQ) | end steps (0x102 = 00 once, idle, BIST off; no scrambler change) | next attempt after 5 ms (up to 5) |
+| the panel's own data name another panel, in two reads (E_PANEL_ID, `panel_id.md`) | fault power-off, the backlight never on | FAULT at once: no back-off, no wake from power saving |
+| the panel's own data cannot be read | go on: a good pair never goes dark for a failed read | - |
 | AUX engine stuck after an abort, twice (E_AUX_STUCK) | fault power-off | counted as a failed bring-up |
 | AUX or training failure with LAB option bit 6 (LAB builds) | LAB_PARK instead of the fault power-off (`lab.md`) | ends in the normal off after 120 s without a LAB command |
 | 5 attempts failed | fault power-off (POWERING_OFF without waits): FE23 = 1, idle pattern, transmitter off, FE21 = 0 | OFF_WAIT with the back-off 1 s, 2 s, 4 s before bring-up 2, 3, 4 (each >= T6); the 4th failed bring-up: FAULT |
 | backlight check: no D V sync, timing generator or DPLL stopped (E_DVS) | no backlight; fault power-off | counted as a failed bring-up |
 | backlight check: FIFO error flag (E_FIFO), lane status bad, P9C_01 or HPD wrong | no backlight; retrain path | retrain limits below |
 | link lost while LIT (E_LINK_LOST) | FE23 = 1 first, idle pattern, retrain (with the HPD wait and T3 when HPD was low) | at most 3 retrains in any 60 s window; the 4th link loss within it, or 5 failed attempts of one retrain: fault power-off counted as a failed bring-up |
-| FAULT | FE21 = 0, FE23 = 1, LED state unchanged (RUN), status error E_RETRY_LIMIT or E_CLK (round 3: not E_CMU) | `C5 11 01` (DEBUG; not for E_CLK) goes to OFF_WAIT, or a new boot |
+| FAULT | FE21 = 0, FE23 = 1, LED state unchanged (RUN), status error E_RETRY_LIMIT, E_PANEL_ID or E_CLK (round 3: not E_CMU) | `C5 11 01` (DEBUG; not for E_CLK) goes to OFF_WAIT, or a new boot |
 
 The failed-bring-up counter (status M1a 0x40) is cleared after 60 s spent in LIT without a break and by `C5 11 01`
 (isolated link losses hours apart never add up to FAULT). The retrain window is a sliding 60 s window, cleared at every VCC on (seq panel_on step 3): each bring-up gets up to

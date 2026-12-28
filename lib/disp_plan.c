@@ -421,6 +421,17 @@ static bool plan_scaled_ok(void)
 	       (uint32_t)dm.dec.cap_y + dm.dec.cap_h <= dm.in.t.v_active;
 }
 
+#if POLICY_BOB
+/* half an input line in the terms of the drift */
+#define PLAN_DT_HALF()                                            \
+	do {                                                      \
+		if (dm.dec.in_half != 0u)                         \
+			dm.in.plan.dt -= CHIP_SYNC_DT_DRIFT / 2u; \
+	} while (0)
+#else
+#define PLAN_DT_HALF() ((void)0)
+#endif
+
 /*
  * plan_dt_up() - Dt of a height scale-up, inside the room the line buffer leaves
  * (spec/video/disp_plan.tsv sync_dt_up, sync_dt_drift). The display V total is a
@@ -435,6 +446,7 @@ static void plan_dt_up(void)
 	plan_scale(PK_DT_DRIFT, PI(plan.win_h));
 	dm.in.plan.dt = (uint16_t)dm.op.val[PV_ACC] + CHIP_SYNC_DT_UP -
 			dm.in.t.v_total * CHIP_SYNC_DT_DRIFT;
+	PLAN_DT_HALF(); /* a field: half a line more than its V total */
 }
 
 uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_window XDATA *w,

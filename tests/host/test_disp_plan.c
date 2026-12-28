@@ -406,6 +406,26 @@ static void test_dt_up(void)
 		EXPECT_EQ(plan.win_h, cases[i].win_h);
 		EXPECT_EQ(plan.dt, cases[i].dt);
 	}
+#if POLICY_BOB
+	/* a 480i field, 262.5 lines (spec/video/interlace.md B6): the whole 1680 lines, no drift */
+	t.pixel_khz = 27000u;
+	in.pixel_khz = t.pixel_khz;
+	t.h_total = 1716u;
+	in.h_total = t.h_total;
+	t.v_total = 262u;
+	in.v_total = t.v_total;
+	t.h_active = 1440u;
+	in.h_active = t.h_active;
+	t.v_active = 240u;
+	in.v_active = t.v_active;
+	in.pixel_rep = 2u;
+	in.interlaced = true;
+	in.bob = true;
+	EXPECT_EQ(mode_policy_decide(&in, POLICY_ASPECT_DEFAULT, &pp, &dec), E_OK);
+	EXPECT_EQ(disp_plan_scaled(&t, &w, &panel_geom, &dec, &plan), E_OK);
+	EXPECT_EQ(plan.dv_total, 1680u);
+	EXPECT_EQ(plan.dt, CHIP_SYNC_DT_UP);
+#endif
 }
 
 /*

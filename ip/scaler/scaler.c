@@ -412,7 +412,14 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED
 	if (CHIP_REGS_ANY_STATE) { /* as in loader/first_rxcap.c */
 		reg_wr(SCALER_CAP_SYNC_INV_REG, REG_FIELDS_OFF);
 		reg_wr(SCALER_CAP_DELAY_CTRL_REG, REG_FIELDS_OFF);
-		reg_wr(SCALER_CAP_ODD_CTRL_REG, REG_FIELDS_OFF);
+		if (POLICY_BOB) /* the bits of measure_field_delay() stay: they are of this input */
+			reg_wr(SCALER_CAP_ODD_CTRL_REG,
+			       reg_rd(SCALER_CAP_ODD_CTRL_REG) &
+				       (SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_MASK |
+					SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_MASK |
+					SCALER_CAP_ODD_CTRL_ODD_DETECT_MASK));
+		else
+			reg_wr(SCALER_CAP_ODD_CTRL_REG, REG_FIELDS_OFF);
 	}
 	h_start_reg = c->h_start - CHIP_CAP_H_START_REG_OFS;
 	/* H width and H start, high bits */
@@ -924,6 +931,8 @@ void scaler_field(uint8_t field) BANKED
 	uint8_t detect = 0u;
 
 	scaler.field = field;
+	if (POLICY_BOB)
+		field &= (uint8_t)~SCALER_FIELD_FLIP;
 	if (field != SCALER_FIELD_OFF) {
 		su = SCALER_SU_CTRL_ODD_V_EN_MASK;
 		tune = DTG_SYNC_CTRL_ODD_TUNE_EN_MASK;
@@ -935,6 +944,15 @@ void scaler_field(uint8_t field) BANKED
 	}
 	if (field == SCALER_FIELD_CAPTURE)
 		detect = SCALER_CAP_ODD_CTRL_ODD_DETECT_MASK;
+	if (POLICY_BOB && (scaler.field & SCALER_FIELD_FLIP) != 0u) {
+		su ^= SCALER_SU_CTRL_ODD_V_INV_MASK;
+		tune ^= DTG_SYNC_CTRL_ODD_TUNE_INV_MASK;
+	}
+	/* the delay of measure_field_delay() goes with the field */
+	if (POLICY_BOB && field == SCALER_FIELD_OFF) {
+		reg_fwr(SCALER_CAP_ODD_CTRL_ODD_DELAY_EN, REG_FIELDS_OFF);
+		reg_fwr(SCALER_CAP_ODD_CTRL_ODD_DELAY_INV, REG_FIELDS_OFF);
+	}
 	reg_upd(SCALER_SU_CTRL_REG, SCALER_SU_CTRL_ODD_V_EN_MASK | SCALER_SU_CTRL_ODD_V_INV_MASK,
 		su);
 	reg_upd(SCALER_CAP_ODD_CTRL_REG, SCALER_CAP_ODD_CTRL_ODD_DETECT_MASK, detect);

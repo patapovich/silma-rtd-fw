@@ -59,6 +59,7 @@ class Cable(Device):
     see = None
     ident = {hashlib.sha256(BANK0).digest(): NEW_ID}
     state, silma_mode, age_ms = 7, 1, 60000
+    said, caps = b'', bytes([0x11, 0x0A, 0x84])         # the panel id record of an older image; the panel's first answer
     pins_after = None                               # so long after a start the firmware has set its pins
     since, last_35 = 0.0, -1.0
     away, began, until = True, 0.0, 0.0
@@ -81,7 +82,8 @@ class Cable(Device):
         block = bytearray(0x100)
         block[0:4], block[0x0C:0x10] = b'ST\x01' + bytes([self.silma_mode]), n_id.to_bytes(4, 'big')
         block[4:8] = self.age_ms.to_bytes(4, 'big')
-        block[0x40:0x44], block[0x52] = b'PL\x03' + bytes([self.state]), 0x84
+        block[0x40:0x44], block[0x50:0x53] = b'PL\x03' + bytes([self.state]), self.caps
+        block[0xD0:0xD0 + len(self.said)] = self.said
         at, k = self.asked
         out = bytes(block[at - 0xD800:at - 0xD800 + k])
         return bytes([0xBB, k]) + out + bytes([sum(out) & 0xFF])
@@ -206,6 +208,17 @@ def round_trip():
     for state, words in ((10, 'panel cable'), (11, 'No picture comes in'), (3, 'ten seconds')):
         dev.state = state
         check(words in do(dev, 'status')[1], 'status: panel state %d' % state)
+    size = bytes([0x01, 0x50, 0x80, 0xA0, 0x70, 0x38, 0x0E, 0x40])                 # 1920 x 1080 in the panel's own form
+    for state, result, words, never in ((10, 2, 'ANOTHER PANEL. The panel says it is "XMP 0133", 1920 x 1080 pixels.', 'both ends'),
+                                        (7, 1, 'All is well', 'ANOTHER'), (7, 3, 'nothing that could be read', 'XMP'),
+                                        (10, 1, 'both ends', 'ANOTHER')):
+        dev.state, dev.said = state, b'ID' + bytes([result, 0x61, 0xB0, 0x33, 0x01]) + size
+        text = ' '.join(do(dev, 'status')[1].split())
+        check(words in text and never not in text, 'status: panel state %d, id result %d: %s' % (state, result, text))
+        check(('"XMP 0133", 1920 x 1080 pixels' in text) == (result != 3), 'status: the id: ' + text)
+    dev.state, dev.said, dev.caps = 10, b'', bytes(3)
+    check('The panel does not answer' in do(dev, 'status')[1], 'status: a silent panel')
+    dev.caps = type(dev).caps
     dev.state, dev.age_ms = 0, 900
     check('ten seconds' in do(dev, 'status')[1], 'status: just started is not asleep')
     dev.state, dev.age_ms = 7, 60000

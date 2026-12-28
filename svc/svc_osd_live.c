@@ -551,13 +551,12 @@ static const struct osd_live_row XDATA *choice_row(void)
 		osd_lv.out.codes[0] = pol_value();
 	} else if (osd_lv.page == OSD_PG_PAGE_SYSTEM) {
 		/*
-		 * the panel id row: the panel against the board profile, "not read yet" until the
-		 * panel service reads the EDID (BL-098) [spec/osd/info_fields.tsv
-		 * panel_check]
+		 * the panel id row: what the panel service found (spec/edp/panel_id.md); "not read
+		 * yet" also for a panel that gives nothing to compare
+		 * [spec/osd/info_fields.tsv panel_check]
 		 */
 		osd_lv.out.row = OSD_PG_ROW_SYSTEM_PANEL_ID;
-		osd_lv.out.codes[0] =
-			panel_facts_check(svc_panel_facts(), OSD_PG_PANEL_W, OSD_PG_PANEL_H);
+		osd_lv.out.codes[0] = svc_panel_facts()->check;
 	} else {
 		/* the card's delay row: cells follow the setting (digits: run_fill) */
 		osd_lv.out.row = OSD_PG_ROW_SIGNAL_SCALER_DELAY;

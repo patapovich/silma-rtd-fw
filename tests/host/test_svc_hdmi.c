@@ -2743,12 +2743,16 @@ static void test_interlace(void)
 		return;
 	}
 	EXPECT(posted(EV_IN_TIMING, 0u), "interlaced: nothing published");
-	EXPECT(svc_in.field == SVC_FIELD_MAC, "interlaced: field %u, want MAC", svc_in.field);
+	EXPECT(svc_in.field == (SVC_FIELD_MAC | SVC_FIELD_FLIP),
+	       "interlaced: field %u, want MAC, other sense", svc_in.field);
 	EXPECT(svc_in.t.v_total == T_V_TOTAL, "interlaced: V total %u, want the shorter field %u",
 	       svc_in.t.v_total, T_V_TOTAL);
 	EXPECT(before("hdmirx_mac_field_clear", "measure_read"), "first pop read without a clear");
-	EXPECT(fake_count("hdmirx_mac_field_clear") >= fake_count("measure_read"),
-	       "a pop without its clear: %u clears, %u pops", fake_count("hdmirx_mac_field_clear"),
+	/* the looks at the V start take the measure too, with no field check of their own */
+	EXPECT(fake_count("hdmirx_mac_field_clear") + fake_count("measure_active_read") >=
+		       fake_count("measure_read"),
+	       "a pop without its clear: %u clears, %u looks, %u pops",
+	       fake_count("hdmirx_mac_field_clear"), fake_count("measure_active_read"),
 	       fake_count("measure_read"));
 	/* shown: the watch sees both fields (N, N + 1) and keeps the picture */
 	mark = fake_calls();
@@ -2789,6 +2793,108 @@ static void test_interlace_stray(void)
 	       "stray latch: %u pops, want the count restarted once (%u)",
 	       fake_count("measure_read"), (unsigned int)(T_SAME_NEEDED + 1u));
 }
+
+#if POLICY_BOB
+/* argument of the last measure_field_delay(), MEASURE_LATE_OFF before the first */
+static uint8_t last_delay(void)
+{
+	uint16_t n = fake_calls();
+	const struct fake_call *c;
+
+	while (n-- != 0u) {
+		c = fake_call_at(n);
+		if (strcmp(c->verb, "measure_field_delay") == 0)
+			return (uint8_t)c->arg[0];
+	}
+	return MEASURE_LATE_OFF;
+}
+
+/* the fields' V starts: @starts_apart lines apart until the V sync of the right field is late */
+static uint8_t starts_apart;
+static uint8_t starts_right; /* the MEASURE_LATE_* that makes them equal, 0xFF = none does */
+static uint8_t starts_i;
+
+static void fill_long(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	if (fake_count("measure_active_read") < 2)
+		t->v_total++; /* every pop two V syncs apart is of the longer field */
+}
+
+static void fill_starts(struct video_window XDATA *w)
+{
+	uint8_t late = last_delay();
+
+	fill_window(w);
+	starts_i ^= 1u;
+	if (late == starts_right)
+		return;
+	if (starts_i != 0u)
+		w->v_start += starts_apart;
+	if (late != MEASURE_LATE_OFF && starts_i == 0u)
+		w->v_start--; /* the wrong field is late: two lines apart */
+}
+
+/*
+ * design:interlace (spec/video/interlace.md D5): with syncs made from DE the fields' V starts are a
+ * line apart: the V sync of one field is delayed, or of the other when that was the wrong one, and
+ * the published window holds the start both then have; the sense of the compensation turns with it
+ */
+static void test_interlace_starts(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t one[] = { 1u };
+	static const struct {
+		const char *name;
+		uint8_t apart;
+		uint8_t right;
+		uint8_t delays; /* calls of measure_field_delay(), the one that clears it too */
+		uint8_t last;
+		uint8_t flip;
+	} c[] = {
+		{ "equal", 0u, 0xFFu, 1u, MEASURE_LATE_OFF, SVC_FIELD_FLIP },
+		{ "one field", 1u, MEASURE_LATE_FIELD, 2u, MEASURE_LATE_FIELD, SVC_FIELD_FLIP },
+		{ "other field", 1u, MEASURE_LATE_OTHER, 3u, MEASURE_LATE_OTHER, SVC_FIELD_FLIP },
+		{ "no delay helps", 1u, 0xFFu, 3u, MEASURE_LATE_OTHER, 0u },
+		{ "no rule", 3u, 0xFFu, 1u, MEASURE_LATE_OFF, 0u },
+	};
+	uint8_t i;
+	int n;
+
+	for (i = 0u; i < ARRAY_SIZE(c); i++) {
+		fake_reset();
+		seen = 0u;
+		unsettled_i = 0u;
+		starts_i = 0u;
+		starts_apart = c[i].apart;
+		starts_right = c[i].right;
+		script_source(count_for_rate());
+		fake_measure_read_fill = fill_long;
+		fake_measure_active_fill = fill_starts;
+		fake_script("hdmirx_mac_field_toggled", one, 1u);
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(posted(EV_IN_TIMING, 0u), "starts, %s: nothing published", c[i].name);
+		n = fake_count("measure_field_delay");
+		EXPECT(n == c[i].delays, "starts, %s: %d delays, want %u", c[i].name, n,
+		       c[i].delays);
+		EXPECT(last_delay() == c[i].last, "starts, %s: delay %u, want %u", c[i].name,
+		       last_delay(), c[i].last);
+		EXPECT(svc_in.field == (uint8_t)(SVC_FIELD_MAC | c[i].flip), "starts, %s: field %u",
+		       c[i].name, svc_in.field);
+		EXPECT(svc_in.t.v_total == T_V_TOTAL, "starts, %s: V total %u, want the shorter %u",
+		       c[i].name, svc_in.t.v_total, T_V_TOTAL);
+		if (c[i].right != 0xFFu || c[i].apart == 0u)
+			EXPECT(svc_in.w.v_start == T_V_START, "starts, %s: V start %u, want %u",
+			       c[i].name, svc_in.w.v_start, T_V_START);
+	}
+}
+#else
+static void test_interlace_starts(void)
+{
+}
+#endif
 
 static void test_timing_change(void)
 {
@@ -4268,6 +4374,7 @@ int main(void)
 #endif
 	test_interlace();
 	test_interlace_stray();
+	test_interlace_starts();
 	test_timing_change();
 	test_clock_moved();
 	test_rate_change();

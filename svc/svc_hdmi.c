@@ -151,6 +151,13 @@ static struct {
 	uint8_t same_count; /* measures in a row equal to the reference */
 	uint8_t field;      /* SVC_FIELD_* of the reference (POLICY_BOB builds; else NONE) */
 	uint8_t field_now;  /* SVC_FIELD_* the field check of the newest pop gave */
+#if POLICY_BOB
+	uint8_t looks;    /* results of the active window in this round (rx_field_starts()) */
+	uint8_t late;     /* MEASURE_LATE_*: whose V sync comes a line later */
+	uint8_t flip;     /* SVC_FIELD_FLIP or 0 */
+	uint16_t v_first; /* the lowest and the highest V start of the round */
+	uint16_t v_last;
+#endif
 	uint8_t rearms;     /* INT0 re-arms in the storm window */
 	bool poll;          /* storm guard active: INT0 off, the service polls */
 	uint8_t signal;     /* HDMIRX_SIGNAL_* */
@@ -1078,6 +1085,24 @@ static void rx_field_clear(void)
 	measure_field_clear();
 }
 
+#if POLICY_BOB
+/* before a measure: nothing known of the fields (the first pop has a field check, design:interlace)
+ */
+static void rx_field_begin(void)
+{
+	rx_field_clear();
+	rx.looks = 0u;
+	rx.late = MEASURE_LATE_OFF;
+	rx.flip = 0u;
+	measure_field_delay(MEASURE_LATE_OFF);
+}
+
+#define RX_IN_FLIP() (SVC_IN_HDMI.field |= rx.flip)
+#else
+#define rx_field_begin() ((void)0)
+#define RX_IN_FLIP()     ((void)0)
+#endif
+
 /*
  * The field check of a pop (spec/video/interlace.md D3; reference build the same,
  * its clears): with HS and VS in the stream the MAC's even / odd
@@ -1261,6 +1286,7 @@ static void rx_publish(void)
 	RX_IN_DEEP();
 	SVC_IN_HDMI.pixel_rep = (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
 	SVC_IN_HDMI.field = rx.field;
+	RX_IN_FLIP();
 	SVC_IN_HDMI.pic_aspect = (uint8_t)(rx.avi[AVI_PIC_BYTE] & AVI_PIC_MASK);
 	/* design:range: a DVI input sends no AVI and is full-range RGB */
 	SVC_IN_HDMI.fmt = 0u;
@@ -1316,6 +1342,58 @@ static void rx_syncs(void)
 	hdmirx_mac_sync_invert(RX_SYNC_INVERT_H, RX_SYNC_INVERT_V);
 }
 
+#if POLICY_BOB
+/*
+ * fields looked at for one answer: two would do, but a main loop that is late by a field
+ * would then see the same one twice
+ */
+#define RX_FIELD_LOOKS 4u
+
+/*
+ * An interlaced input has a V start for each field (spec/video/interlace.md D5). One line
+ * apart: one field's V sync is delayed by a line, the other's when the starts then still differ.
+ * With that, or with equal starts, the sense of the compensation is the other one than by the
+ * latch alone. 0 = rx.active_win holds the start of both fields, 1 = one more result is awaited
+ */
+static uint8_t rx_field_starts(void)
+{
+	uint16_t v = rx.active_win.v_start;
+
+	if (rx.field == SVC_FIELD_NONE)
+		return 0u;
+	/* the pops of the measure, two V syncs apart, may all be of the longer field (D6, R1) */
+	measure_read(&rx.measured);
+	(void)rx_measure_same();
+	if (rx.looks == 0u || v < rx.v_first)
+		rx.v_first = v;
+	if (rx.looks == 0u || v > rx.v_last)
+		rx.v_last = v;
+	if (++rx.looks < RX_FIELD_LOOKS) {
+		measure_active_again();
+	} else {
+		rx.looks = 0u;
+		if (rx.v_first == rx.v_last) {
+			rx.flip = SVC_FIELD_FLIP;
+			return 0u;
+		}
+		if (rx.late == MEASURE_LATE_OTHER ||
+		    (rx.late == MEASURE_LATE_OFF && rx.v_last - rx.v_first != 1u))
+			return 0u; /* no rule for it: a picture, its fields a line apart */
+		rx.late++;
+		v = rx.late;
+		if (rx.field == SVC_FIELD_CAPTURE)
+			v |= MEASURE_LATE_INSIDE;
+		measure_field_delay((uint8_t)v);
+		measure_active_start();
+	}
+	rx.t_step = k_now16();
+	rx_wait(RX_LOCK_POLL_MS);
+	return 1u;
+}
+#else
+#define rx_field_starts() 0u
+#endif
+
 static void rx_st_measure(void)
 {
 	uint8_t result;
@@ -1358,8 +1436,7 @@ static void rx_st_measure(void)
 		if ((rxp.st & RXPW_SAVING) != 0u && svc_input_hdmi_counts())
 			rx_wake_early();
 		rx.field_now = SVC_FIELD_NONE;
-		if (POLICY_BOB)
-			rx_field_clear(); /* the first pop's field check, design:interlace */
+		rx_field_begin();
 		rx.step = RXM_POLL;
 		rx.t_step = k_now16();
 		rx.t_meas = rx.t_step;
@@ -1377,6 +1454,8 @@ static void rx_st_measure(void)
 		return;
 	}
 	if (measure_active_read(&rx.active_win)) {
+		if (rx_field_starts())
+			return;
 		rx_deep_window();
 		if (video_window_fits(&rx.active_win, &rx.reference))
 			rx_publish();

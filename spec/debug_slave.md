@@ -204,7 +204,8 @@ With a PWM of the chip (`backlight.md` "Hardware PWM") 0x36 counts light in 1/40
 
 ## M1a blocks (XDATA D840-D8BF, cleared at boot)
 
-M1a status block D840-D89F and AUX request block D8A0-D8BF: layout in `edp/debug_panel.md`. RAM scratch for poke tests: D8C0-D8FF and DA00-DFFF (D900-D9FF is the M3 state
+M1a status block D840-D89F and AUX request block D8A0-D8BF: layout in `edp/debug_panel.md`. Panel id record D8D0-D8DE (not in LAB builds):
+`edp/panel_id.md`; the firmware writes it once per panel power-on. RAM scratch for poke tests: D8C0-D8FF and DA00-DFFF (D900-D9FF is the M3 state
 block, no poke: row PO.NO.M3, `settings/README.md` "State block"; DD28-DD77 are the CEC frames and DD81-DDFF is the
 cell search state, no poke: rows PO.NO.CECBUF, PO.NO.LEARN; DE00-DEEF holds the live OSD values, DF00-DF83 the window of the spread
 spectrum sampler). LAB builds use D8C0-D8FF for the LAB block (`edp/lab.md`) and refuse pokes there (row PO.NO.LABBLK, `edp/debug_poke_allow_lab.tsv`);

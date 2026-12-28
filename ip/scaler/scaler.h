@@ -307,6 +307,7 @@ uint8_t scaler_sync_delay(uint32_t input_clocks) BANKED;
 #define SCALER_FIELD_OFF     0u /* progressive: no compensation, one delay */
 #define SCALER_FIELD_MAC     1u /* bob, field from the MAC's even / odd signal */
 #define SCALER_FIELD_CAPTURE 2u /* bob, field from the capture's internal detection */
+#define SCALER_FIELD_FLIP    4u /* or'ed in: the other sense (spec/video/interlace.md D5) */
 
 /**
  * scaler_field() - bob of an interlaced field (design:interlace)

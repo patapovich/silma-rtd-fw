@@ -1128,6 +1128,26 @@ static uint8_t path_of(void)
 	return POLICY_PATH_1TO1;
 }
 
+#if POLICY_BOB
+/*
+ * the display lines and their rate for a field: the display frame lasts as long as the fields do on
+ * average, half an input line more than the V total (spec/video/interlace.md B6), so both are
+ * reckoned in half lines
+ */
+static void finish_field(void)
+{
+	pol.dec.in_half = 0u;
+	if (!pol.in.interlaced)
+		return;
+	pol.dec.in_half = 1u;
+	calc.dv_lines = mul32(HALVES * (uint32_t)pol.ivt + 1u, pol.best.h) + pol.best.ch;
+	pol.dec.dv = (uint16_t)div32(calc.dv_lines, HALVES * (uint32_t)pol.best.ch);
+	calc.lr16 = muldiv_lines(pol.ihf16, HALVES * pol.dec.dv, HALVES * pol.ivt + 1u);
+}
+#else
+#define finish_field() ((void)0)
+#endif
+
 /* the plan of the best candidate into pol.dec */
 static void finish(void)
 {
@@ -1154,6 +1174,7 @@ static void finish(void)
 	 * E_FIFO).
 	 */
 	calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
+	finish_field();
 	pol.dec.dclk_khz = muldiv(calc.lr16, pol.dec.dh, LR_KHZ_SCALE);
 	pol.dec.lr_hz = (calc.lr16 + LR_SCALE / HALVES) / LR_SCALE;
 	if (pol.best.h > pol.best.ch)

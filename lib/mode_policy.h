@@ -78,6 +78,8 @@ struct policy_panel {
  * @meas: the measured input value the refusal is about, in @unit
  * @lim_lo: lowest value the image takes, in @unit (0 = no lower limit)
  * @lim_hi: highest value the image takes, in @unit (0 = no upper limit)
+ * @in_half: images with bob: 1 = the input is a field, on average half a line longer than its V
+ *           total (that of the shorter field; spec/video/interlace.md B6), else 0
  */
 struct mode_decision {
 	uint8_t reason;
@@ -100,6 +102,9 @@ struct mode_decision {
 	uint32_t meas;
 	uint32_t lim_lo;
 	uint32_t lim_hi;
+#if POLICY_BOB
+	uint8_t in_half;
+#endif
 };
 
 /* mode_policy_step(): the decision needs another step (no E_* code has this value) */

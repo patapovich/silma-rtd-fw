@@ -1262,6 +1262,21 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   take a picture without both first. Above 50 saturated colours clip, which is what the setting asks for. The numbers are
   computed: no meter, and nobody has looked at the panel. Images: all but DEBUG DP. The store saves both like any value; menu rows come later. Pro (settled pictures, and 224 changes without a mixed frame).
 
+## panel-id: is it the panel of this image
+
+- An image is made for one panel. Another one may need another supply sequence, link or timing, so the panel is asked
+  who it is before the link training, long before the backlight: its EDID over the AUX channel, against the
+  ids of the panel file, or against the resolution when the file has none yet.
+- A pair that works must never go dark for a failed read. A block that does not come, or comes broken, is "not read", and
+  the bring-up goes on. Only a whole, good block can say "another panel", and it has to say so twice.
+- Another panel ends in the fault state at once: no back-off tries, since the answer will not change, and no wake
+  from power saving, which would switch the supply on again. A new start of the device asks again.
+- The read costs no time: it runs inside the wait the panel needs before the training anyway.
+- Only reads. The one byte sent is the address a read starts from; the panel's data may lie in a memory that keeps
+  what is written to it.
+- What the panel answered lies in a record for the cable, in release images too: with a dark panel the computer is the only
+  one who can say why (`./silma status`). Rules, times and the record: `spec/edp/panel_id.md`.
+
 ## hdr: HDR input on an SDR panel (Off by default)
 
 The panel shows SDR only. `spec/video/hdr.md` holds the setting, the InfoFrame fields, the EDID blocks and the open

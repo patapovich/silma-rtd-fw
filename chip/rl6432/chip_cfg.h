@@ -141,7 +141,7 @@
 #define CHIP_SD_FACTOR_ONE  0x100000UL
 #define CHIP_SU_FACTOR_ONE  0x100000UL
 #define CHIP_SU_PHASE_UNIT  128u
-#define CHIP_SU_FIELD_PHASE 0x40u /* belief: as on the RL6492 */
+#define CHIP_SU_FIELD_PHASE 0x40u /* what the die makes of it: OF-ILACE-SENSE */
 #define CHIP_SD_INIT_SHIFT  15u
 #define CHIP_SD_INIT_MAX    0x7Fu
 /* line buffer: shown is what is captured, clock from M2PLL */

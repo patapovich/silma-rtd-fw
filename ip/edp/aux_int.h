@@ -28,16 +28,15 @@
 					    EDPTX_AUX_RETRY_ON_TIMEOUT_OFF |                \
 					    EDPTX_AUX_RETRY_ON_NACK_OFF |                   \
 					    EDPTX_AUX_RETRY_ON_RXERR_OFF)
-/* native reply DEFER (spec/edp/aux.md step 6) */
+/* reply DEFER, native or I2C (spec/edp/aux.md step 6) */
 #define REPLY_IS_DEFER(reply) \
-	(((reply) & EDPTX_AUX_REPLY_NATIVE_MASK) == EDPTX_AUX_REPLY_NATIVE_DEFER)
+	(((reply) & (EDPTX_AUX_REPLY_NATIVE_DEFER | EDPTX_AUX_REPLY_I2C_DEFER)) != 0u)
 /* EDPTX_AUX_LEN holds the length - 1 (spec/edp/aux.md, request length) */
 #define AUX_LEN_CODE(n) ((uint8_t)((n) - 1u))
 #define AUX_FIFO_RESET() \
 	reg_upd(EDPTX_AUX_FIFO_REG, EDPTX_AUX_FIFO_RST_MASK, EDPTX_AUX_FIFO_RST_RESET)
 
 extern uint8_t XDATA aux_active;      /* 1: a transaction is started and has no result yet */
-extern uint8_t XDATA aux_got;         /* bytes of a read received so far */
 extern uint8_t XDATA aux_issue_due;   /* 1: the next dp_aux_poll call starts an attempt */
 extern uint16_t XDATA aux_attempt_t0; /* k_now16() at the start of the attempt */
 

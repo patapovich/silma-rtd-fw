@@ -78,5 +78,25 @@
 #define PANEL_POLICY_DH_MULT 4UL
 /* shortest display V front porch, lines (spec/video/panel_limits.tsv fp_min) */
 #define PANEL_POLICY_FP_MIN 3UL
+/*
+ * id 1 of the panel file as the bytes 8 to 11 of the panel's own data, the first one
+ * highest; 0 = none (design:panel-id) (spec/video/panel_limits.tsv id_1)
+ */
+#define PANEL_POLICY_ID_1 101713089UL
+/*
+ * id 2 of the panel file as the bytes 8 to 11 of the panel's own data, the first one
+ * highest; 0 = none (design:panel-id) (spec/video/panel_limits.tsv id_2)
+ */
+#define PANEL_POLICY_ID_2 0UL
+/*
+ * id 3 of the panel file as the bytes 8 to 11 of the panel's own data, the first one
+ * highest; 0 = none (design:panel-id) (spec/video/panel_limits.tsv id_3)
+ */
+#define PANEL_POLICY_ID_3 0UL
+/*
+ * id 4 of the panel file as the bytes 8 to 11 of the panel's own data, the first one
+ * highest; 0 = none (design:panel-id) (spec/video/panel_limits.tsv id_4)
+ */
+#define PANEL_POLICY_ID_4 0UL
 
 #endif

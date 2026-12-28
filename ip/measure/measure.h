@@ -12,8 +12,9 @@
 #define SILMA_IP_MEASURE_MEASURE_H
 
 #include "port/compiler.h"
-#include "chip_fields.h" /* the receiver's input number of this chip */
-#include "lib/records.h" /* bool */
+#include "chip_fields.h"       /* the receiver's input number of this chip */
+#include "lib/policy_limits.h" /* POLICY_BOB */
+#include "lib/records.h"       /* bool */
 #include "lib/video_timing.h"
 
 /*
@@ -132,6 +133,15 @@ void measure_watch_follow(void);
 uint8_t measure_watch_poll(struct video_timing XDATA *t) BANKED;
 uint8_t measure_range_flags(void) BANKED;
 void measure_field_clear(void);
+/* measure_field_delay codes (interface codes, in the order the service tries them) */
+#define MEASURE_LATE_OFF    0u /* both fields' V syncs as they come */
+#define MEASURE_LATE_FIELD  1u /* one field's V sync comes a line later */
+#define MEASURE_LATE_OTHER  2u /* the other field's */
+#define MEASURE_LATE_INSIDE 4u /* or'ed in: the field signal is the capture's own detection */
+#if POLICY_BOB
+void measure_active_again(void) BANKED;
+void measure_field_delay(uint8_t late) BANKED;
+#endif
 bool measure_field_toggled(void);
 /* active-region counts of the display clock fine tune (seq/meas_region.tsv) */
 void measure_region_start(void) BANKED;

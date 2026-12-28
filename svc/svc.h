@@ -394,6 +394,7 @@ struct svc_in_timing {
 #define SVC_FIELD_MAC \
 	1u /* interlaced, seen by the MAC's even / odd latch (HS and VS in the stream) */
 #define SVC_FIELD_CAPTURE 2u /* interlaced, seen by the capture's field latch (DE-only stream) */
+#define SVC_FIELD_FLIP    4u /* or'ed in: the other sense of the compensation (interlace.md D5) */
 
 extern struct svc_in_timing XDATA svc_in;
 

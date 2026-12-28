@@ -88,8 +88,9 @@ static uint8_t probe_end(uint8_t event, uint8_t end)
 		if ((event & EDPTX_AUX_EVENT_NACK_MASK) != 0u ||
 		    (reply & EDPTX_AUX_REPLY_NATIVE_MASK) != 0u)
 			err = REPLY_IS_DEFER(reply) ? AUX_DEFER : AUX_NACK;
-		else if (aux_rq.rd && (uint8_t)(lab_blk[LAB_AUX_RX_COUNT] &
-						EDPTX_AUX_RX_COUNT_PTR_MASK) < aux_rq.n)
+		else if ((aux_rq.cmd & AUX_CMD_READ) != 0u &&
+			 (uint8_t)(lab_blk[LAB_AUX_RX_COUNT] & EDPTX_AUX_RX_COUNT_PTR_MASK) <
+				 aux_rq.n)
 			err = AUX_SHORT;
 		else
 			err = AUX_OK;
@@ -136,7 +137,7 @@ uint8_t lab_aux_probe_start(uint8_t k) BANKED
 	lab_blk[LAB_AUX_RXERR_PRE] = reg_rd(EDPTX_AUX_RXERR_REG);
 	reg_wr(EDPTX_AUX_PHYINT_REG, EDPTX_AUX_PHYINT_EN_OFF | EDPTX_AUX_PHYINT_TOGGLE_CLEAR);
 	reg_wr(EDPTX_AUX_RXERR_REG, EDPTX_AUX_RXERR_SE_OFF | EDPTX_AUX_RXERR_FLAGS_CLEAR_ALL);
-	aux_rq.rd = (c == PROBE_REQ_WR600) ? 0u : 1u;
+	aux_rq.cmd = (c == PROBE_REQ_WR600) ? AUX_NATIVE_WR : AUX_NATIVE_RD;
 	/* both probe addresses share bits 19:16 and 7:0 (STATIC_ASSERT above) */
 	aux_rq.addr_hi = DPCD_ADDR_HI(DPCD_SET_POWER);
 	aux_rq.addr_mid = (c >= PROBE_REQ_WR600) ? DPCD_ADDR_MID(DPCD_SET_POWER) :

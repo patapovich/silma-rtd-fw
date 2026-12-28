@@ -51,3 +51,5 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 50	NOTE	-	-	-	-	const	verb video_timing_same	the steps below up to the next verb note	-	-	main	-	-	-
 51	CHECK	-	-	-	-	derived	the search and the measure agree: active width and height differ by at most 2	mismatch: no publish, measure again	-	-	main	-	-	-
 52	CHECK	-	-	-	-	derived	sanity: active width < H total and active height < V total, and the mode passes the M1b policy	failure: RX_OOR	-	-	main	-	-	-
+53	NOTE	-	-	-	-	const	verb measure_field_delay: the two fields' V starts of an interlaced input (design:interlace; spec/video/interlace.md D5)	only in a build with bob; before the measure all off, then as the V starts of four fields say	-	-	main	-	-	-
+54	RMW	P00:0x0013	0xC1	-	-	derived	SCALER_CAP_ODD_CTRL: odd_delay_en 1 when the V starts are one line apart, odd_delay_inv 1 when they still are with it, odd_detect 1 for the capture's own field detection	the search then runs again; off again with scaler_field(SCALER_FIELD_OFF) and at every measure start	-	-	main	P00.13	-	-

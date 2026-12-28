@@ -182,10 +182,10 @@ __crt0:
 00002$:
 	mov	@r0,a
 	djnz	r0,00002$
-	; status block D800-D83F, M1a status block D840-D89F and A0 request block D8A0-D8BF
-	; = 0
+	; status block D800-D83F, M1a status block D840-D89F, A0 request block D8A0-D8BF and the
+	; panel id record D8D0-D8DE = 0 (D8C0-D8CF and D8DF hold nothing)
 	mov	dptr,#0xD800
-	mov	r6,#0xC0
+	mov	r6,#0xE0
 	mov	r7,#0x00
 	lcall	crt0_zero
 	; paged XDATA s_PSEG .. s_PSEG + l_PSEG - 1 = 0 (the PDATA objects)

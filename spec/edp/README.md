@@ -19,6 +19,7 @@ LP097QX1 value next to them; board facts (pins, lane wiring) are in `edp_phy.md`
 | `panel_power.md` | panel power-on and power-off sequences with times (datasheet T1-T15, factory order, Silma values), BL_EN, PWM, amplifier, warm restarts |
 | `edp_phy.md` | eDP transmitter: link clock (CMU) N.F formula and lock poll, PHY bring-up, lane wiring, drive level and efuse, power-down |
 | `aux.md` | AUX channel registers, one native transaction step by step, completion/error/timeout flags, retries, error codes |
+| `panel_id.md` | is it the panel of this image: the read of the panel's own data before the training, what is compared, what follows, the record for `./silma status` |
 | `link_training.md` | rate and lane choice (real caps against what the factory firmware and the reference build train), DPCD writes, TPS1/TPS2, adjust loop, eDP framing change and alternate scrambler reset, downspread, MSA ignore, retries, link monitor |
 | `display_timing.md` | free-run display timing, DPLL, background colour, D-dither, MSA, transfer unit, Mvid/Nvid, video enable, D-domain frame CRC (page 36) |
 | `debug_panel.md` | debug slave additions: deferred AUX read `A0`, DEBUG commands `C5 10/11/12`, M1a status block, peek/poke allowlist additions gated by the power group |
