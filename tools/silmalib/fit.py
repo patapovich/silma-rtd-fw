@@ -12,6 +12,7 @@ import os
 import re
 
 from . import conf as C
+from . import values as V
 
 Item = collections.namedtuple('Item', 'level id label text why do')
 # level: ok | note (the user should know) | gap (a fact missing from a file; shown by ./silma check only) |
@@ -87,6 +88,11 @@ CHECKS = collections.OrderedDict([
                'silma.conf asks for the USB-C input. {b} has no USB-C input.',
                '',
                'Remove the line "usb-c = yes" or run ./silma setup again.')),
+    ('ACCEPT-FULL', ('panel id',
+                     'silma.conf accepts the panel id {id}, but {pf} has {n} ids already.',
+                     'An image takes no more than that.',
+                     'Write it into the line "ids" of that file, in the place of one you do not need, and remove the line '
+                     '"accept panel id" from silma.conf.')),
     ('NOT-MADE', ('image',
                   'No image can be made for {b} with {p}: {reason}.',
                   'An image is made from the numbers of the two files, and these do not give one.',
@@ -111,6 +117,10 @@ NOTES = {
     'BL-ALWAYS': 'on this board as delivered the backlight is on whenever the board has power (option '
                  'backlight-switch = no). Silma cannot switch or dim it.',
     'USBC-TEST': 'the USB-C input is still in test on this board.',
+    'ACCEPT-ID': 'the image also lights a panel that says it is {id} (accept panel id in silma.conf); the file of {p} has {ids}.',
+    'ACCEPT-KNOWN': 'the file of {p} has the id {id} already. The line "accept panel id" of silma.conf changes nothing.',
+    'ACCEPT-NO-ID': 'the file of {p} has no id yet, so the image compares the size of the panel alone. The line "accept panel id" of '
+                    'silma.conf changes nothing.',
 }
 
 
@@ -351,6 +361,12 @@ def options(board, user):
     return out
 
 
+def accepted(panel, user):
+    """the id that silma.conf adds to the image for this panel, '' without one or when the line changes nothing"""
+    text = user.get('', 'accept panel id') if user else None
+    return text if text and V.accept(panel, text) == 'new' else ''
+
+
 def need_gbps(p):
     bits = C.qty(p.get('panel', 'colour depth'), 'bit') * 3
     return clock_mhz(p) * bits / 1000.0
@@ -501,6 +517,14 @@ def check_pair(hw, board, panel, user=None, made=None):
             stop('INPUT')
         elif st != 'works':
             note('USBC-TEST', 'inputs')
+    extra = user.get('', 'accept panel id') if user else None
+    if extra:
+        what = V.accept(p, extra)
+        if what == 'full':
+            stop('ACCEPT-FULL', id=extra, n=V.IDS, pf=p.where('reports', 'ids'))
+        else:
+            note({'new': 'ACCEPT-ID', 'known': 'ACCEPT-KNOWN', 'no ids': 'ACCEPT-NO-ID'}[what], 'panel id', id=extra, p=pn,
+                 ids=' and '.join(V.known_ids(p)))
     # 7 has anybody run it?
     if not any(i.level == 'stop' for i in out):
         remark = hw.tested.get((b.name, p.name), ('', ''))[1]

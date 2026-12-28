@@ -127,23 +127,37 @@ def bound(conf, part, key, unit, end, scale):
     return Number(whole(conf, part, key, x * scale), part, key, raw)
 
 
-def ids(conf):
-    """{id_1: Number} .. id_4: "APP C116" as the four bytes of the panel's own data (EDID bytes 8 to 11, the first one highest):
-    three letters of five bits, then the product code, low byte first; 0 = the file has no such id"""
+def id_number(text):
+    """"APP C116" as the four bytes of the panel's own data (EDID bytes 8 to 11, the first one highest): three letters of five
+    bits, then the product code, low byte first"""
+    value, (letters, code) = 0, text.split()
+    for ch in letters:
+        value = value << 5 | ord(ch) - ord('A') + 1
+    return value << 16 | int(code[2:] + code[:2], 16)
+
+
+def known_ids(conf):
+    """the ids of a panel file as they are written, [] when nobody has read one yet"""
     raw = conf.get('reports', 'ids')
-    have = [] if raw is None or raw in C.UNKNOWN else C.items(raw)
+    return [] if raw is None or raw in C.UNKNOWN else C.items(raw)
+
+
+def ids(conf):
+    """{id_1: Number} .. id_4; 0 = the file has no such id"""
+    raw, have = conf.get('reports', 'ids'), known_ids(conf)
     if len(have) > IDS:
         raise C.ConfError(conf.path, conf.line('reports', 'ids'), 'an image takes at most %d ids' % IDS)
     out = {}
     for i in range(IDS):
-        value = 0
-        if i < len(have):
-            letters, code = have[i].split()
-            for ch in letters:
-                value = value << 5 | ord(ch) - ord('A') + 1
-            value = value << 16 | int(code[2:] + code[:2], 16)
-        out['id_%d' % (i + 1)] = Number(value, 'reports', 'ids', raw or 'not known')
+        out['id_%d' % (i + 1)] = Number(id_number(have[i]) if i < len(have) else 0, 'reports', 'ids', raw or 'not known')
     return out
+
+
+def accept(conf, text):
+    """an id beside those of the panel's file (the line "accept panel id" of silma.conf) -> what it does: 'new' = the image gets it,
+    'known' = the file has it, 'no ids' = the file has none, so the device compares the size alone, 'full' = no place is left"""
+    have = known_ids(conf)
+    return 'no ids' if not have else 'known' if text in have else 'full' if len(have) >= IDS else 'new'
 
 
 def limits(conf):

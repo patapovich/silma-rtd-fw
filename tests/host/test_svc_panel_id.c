@@ -2,11 +2,12 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the panel check svc/svc_panel_id.c (spec/edp/panel_id.md) against a made-up panel on
- * the I2C-over-AUX channel. Built twice: ids in the panel file (TEST_IDS=1), or none: then the
- * resolution counts. The panel of the image and one failed or broken read in every place: the
- * bring-up goes on. Another panel: supply off, after two reads that agree. No readable data, no
- * answer, a stuck engine, data without a size: the bring-up goes on, in bounded time. Every request
- * on the channel: the one address byte 00, else reads at 0x50, the last one without "more to come".
+ * the I2C-over-AUX channel. Built three times: ids in the panel file (TEST_IDS=1), the same and one
+ * more id of the owner (SILMA_ACCEPT_ID), or none: then the resolution counts. The panel of the
+ * image and one failed or broken read in every place: the bring-up goes on. Another panel: supply
+ * off, after two reads that agree. No readable data, no answer, a stuck engine, data without a
+ * size: the bring-up goes on, in bounded time. Every request on the channel: the one address byte
+ * 00, else reads at 0x50, the last one without "more to come".
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -301,6 +302,17 @@ static void test_other_panel(void)
 	edid[11] = 0xD0;
 	edid_sum();
 	goes_on("the first id of the file", PID_MATCH, PANEL_CHECK_MATCH);
+	panel_new();
+	edid[8] = 0x61;
+	edid[9] = 0x10;
+	edid[10] = 0x33;
+	edid[11] = 0x01;
+	edid_sum();
+#ifdef SILMA_ACCEPT_ID
+	goes_on("the id the owner accepts", PID_MATCH, PANEL_CHECK_MATCH);
+#else
+	goes_dark("the same id without the owner's line");
+#endif
 #else
 	panel_new();
 	edid_make(0x99, OWN_W, OWN_H);
@@ -401,5 +413,9 @@ int main(void)
 	test_other_panel();
 	test_no_answer();
 	test_facts();
+#ifdef SILMA_ACCEPT_ID
+	return expect_summary("test_svc_panel_id (ids, one accepted)");
+#else
 	return expect_summary(TEST_IDS ? "test_svc_panel_id (ids)" : "test_svc_panel_id (size)");
+#endif
 }

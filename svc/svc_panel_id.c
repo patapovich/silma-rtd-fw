@@ -55,12 +55,19 @@ static uint16_t XDATA id_t0;
 	{ (uint8_t)((v) >> 24), (uint8_t)((v) >> 16), (uint8_t)((v) >> 8), (uint8_t)(v) }
 #define ID_KNOWN 4u /* the rows id_1.. id_4 of spec/video/panel_limits.tsv */
 
-/* the ids of the panel file; 0 = no more */
+/*
+ * the ids of the panel file; 0 = no more. SILMA_ACCEPT_ID (make ACCEPT_ID=) is the one the owner's
+ * silma.conf adds; tools/target.py gives it only when the last place is free
+ */
 static const uint8_t CODE id_known[ID_KNOWN][PID_ID_LEN] = {
 	ID_PARTS(PANEL_POLICY_ID_1),
 	ID_PARTS(PANEL_POLICY_ID_2),
 	ID_PARTS(PANEL_POLICY_ID_3),
+#ifdef SILMA_ACCEPT_ID
+	ID_PARTS(SILMA_ACCEPT_ID),
+#else
 	ID_PARTS(PANEL_POLICY_ID_4),
+#endif
 };
 
 static uint8_t id_check(void)

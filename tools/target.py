@@ -25,6 +25,7 @@ number(root, p) -> the number of a panel, OWN_FILE without a row
 pair_dir(root, t) -> the folder of the files made for the pair t
 
   target.py pair BOARD [PANEL]    the Makefile's question: prints PANEL and own (the board's own pair) or other
+  target.py accept PANEL XMP0133  the same for make ACCEPT_ID=: prints the id as the number the firmware compares
 """
 import collections
 import functools
@@ -160,7 +161,22 @@ def pair_dir(root, t):
                                                     'make BOARD= PANEL= in the build folder (SILMA_PAIR_DIR)' % (t.board, t.panel))
 
 
+def accepted(root, p, word):
+    """the number of the id `word`, which the image for the panel p takes beside those of the panel's file"""
+    if not re.fullmatch(r'[A-Z]{3}[0-9A-F]{4}', word):
+        stop('ACCEPT_ID=%s: three capital letters and four hex digits, like XMP0133' % word)
+    text, conf = word[:3] + ' ' + word[3:], values.read(root, 'panel', p)
+    why = {'no ids': 'has no id, so an image for it compares the size of the picture alone', 'known': 'has this id already',
+           'full': 'has %d ids, and an image takes no more' % values.IDS}.get(values.accept(conf, text))
+    if why:
+        stop('ACCEPT_ID=%s: %s %s' % (word, conf.path, why))
+    return values.id_number(text)
+
+
 def main(argv):
+    if len(argv) == 4 and argv[1] == 'accept':
+        print('0x%08XUL' % accepted(ROOT, argv[2], argv[3]))
+        return 0
     if len(argv) not in (3, 4) or argv[1] != 'pair':
         print(__doc__)
         return 2

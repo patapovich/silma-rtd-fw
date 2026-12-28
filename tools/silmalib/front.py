@@ -30,8 +30,10 @@ A board and a panel are one file of values each, in hw/ (hw/README.md).
 # conf.py reads the files, fit.py judges a pair, device.py talks to a device; here are the commands and what they say. A new
 # command: a function cmd_NAME(args) in COMMANDS, its options in TAKES, a line in the text above, its screens in tests/host/test_silma.py.
 import collections
+import contextlib
 import difflib
 import hashlib
+import io
 import json
 import os
 import re
@@ -55,7 +57,7 @@ COPIES, LEARNT = 'copies', 'learnt'     # folders of the device commands
 SHARE_MAX, SHARE_LINE = 64 * 1024, 200  # bytes of a shared file, and of a line in it
 NOT_SHARED = re.compile(r'[^\t\x20-\x7e]|[\\`$"<>|]|/\*|\*/')      # what the project's reader refuses: signs that mean something in a program
 WIDTH = 100
-USER_LINES = ('board', 'panel', 'rotation', 'usb-c', 'untested')
+USER_LINES = ('board', 'panel', 'rotation', 'usb-c', 'untested', 'accept panel id')
 
 FIND_BOARD = '''How to find out which board you have
   1. Look for white text printed on the circuit board itself, often near an edge.
@@ -179,7 +181,7 @@ def load_user(need=True):
     tidy_lines = collections.OrderedDict()
     for key, v in u.sections.get('', {}).items():
         raw = v.raw.strip('"\'')
-        raw = raw if key.lower() in ('board', 'panel') else raw.lower()
+        raw = raw if key.lower() in ('board', 'panel') else raw.upper() if key.lower() == 'accept panel id' else raw.lower()
         if key.lower() in tidy_lines:
             stop('silma.conf line %d: "%s" is set twice' % (v.line, key.lower()))
         tidy_lines[key.lower()] = C.Value(raw or v.raw, v.note, v.line)
@@ -404,6 +406,9 @@ def cmd_show(args):
         say('usb-c     %s' % u.get('', 'usb-c', 'no'), 2)
     if u.get('', 'untested'):
         say('untested  %s   (nobody has run this pair before; you chose to try it)' % u.get('', 'untested'), 2)
+    if u.get('', 'accept panel id'):
+        say('accept panel id = %s   (%s)' % (u.get('', 'accept panel id'), 'the image also lights a panel that says it is this one'
+                                             if F.accepted(p, u) else 'changes nothing, ./silma check says why'), 2, 4)
     for name, (val, text) in F.options(b, u).items():
         say('%s = %s   (%s)' % (name, val, text), 2, 4)
     say('\nThe files behind it: ./silma show board %s   ./silma show panel %s' % (b.name, p.name))
@@ -591,6 +596,8 @@ def cmd_setup(args):
         lines.append('usb-c    = %s' % usbc)
     if untested:
         lines.append('untested = %-*s # nobody has run this pair before' % (width, 'yes'))
+    if oldv('accept panel id') and old_name('panel') == p.name:         # the id of a version of this panel: another panel has others
+        lines.append('accept panel id = %s' % oldv('accept panel id'))
     for k, v in opts.items():
         lines.append('%s = %s' % (k, v))
     write_conf(lines)
@@ -624,11 +631,13 @@ def cmd_setup(args):
 Making = collections.namedtuple('Making', 'goal folder out image')
 
 
-def making(b, p, usbc):
-    """how make is asked for the image of a pair, and where it puts it"""
-    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else [])
+def making(b, p, u):
+    """how make is asked for the image of a pair with the choices of silma.conf, and where it puts it"""
+    usbc, more = u.get('', 'usb-c') == 'yes', F.accepted(p, u).replace(' ', '')
+    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else []) + (['ACCEPT_ID=' + more] if more else [])
     # the folder of the build: a pair that is not the board's own one has the panel in its name (VARIANT in the Makefile)
-    variant = b.name + ('-dp' if usbc else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name)
+    variant = b.name + ('-dp' if usbc else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name) + (
+        '-id-' + more if more else '')
     return Making(goal, 'build/%s/' % variant, 'build/%s/out/' % variant, 'silma-%s-1mb.bin' % variant)
 
 
@@ -683,7 +692,7 @@ def cmd_build(args):
         return 1
     say('Pair   ' + ('known to work together' if hw.tested.get((b.name, p.name), ('',))[0] == 'works' else
                      'nobody has run it yet; you chose to try it (untested = yes)'))
-    m = making(b, p, u.get('', 'usb-c') == 'yes')
+    m = making(b, p, u)
     out, image = m.out, m.image
     print()
     if not run_make(m.goal, 'image', '5 to 20 minutes'):
@@ -701,6 +710,8 @@ def cmd_build(args):
         json.dump(made_from(m, b, p), f, indent=1)
     say('Built: %s' % out)
     say('%s is the image for %s with %s, and only for them.' % (image, bname(b), pname(p)), 3)
+    if F.accepted(p, u):
+        say('It also lights a panel that says it is %s.' % F.accepted(p, u), 3)
     say_menu(b, u)
     print()
     say('Next, with the device on the display cable of this computer: ./silma install')
@@ -775,7 +786,7 @@ def plain_command(name):
 def chosen_image():
     """the folder of the image for silma.conf, or stop: it has to be the image of the files as they are now"""
     hw, u, b, p = choice()
-    m = making(b, p, u.get('', 'usb-c') == 'yes')
+    m = making(b, p, u)
     head(hw, b, p)
     if not os.path.exists(os.path.join(ROOT, m.out, 'manifest.json')):
         stop('There is no image for them yet. Make it: ./silma build')
@@ -790,6 +801,18 @@ def chosen_image():
             '%s changed after the image was made' % ' and '.join(other) if was and m.out + 'manifest.json' not in other else
             'The image in %s was not made by ./silma build' % m.out))
     return shown(os.path.join(ROOT, m.out))
+
+
+def cmd_status(args):
+    """silma.conf helps to say what to do about another panel; without a sound one the device is asked all the same"""
+    panel, extra = None, ''
+    with contextlib.redirect_stdout(io.StringIO()):
+        try:
+            _, u, _, panel = choice()
+            extra = u.get('', 'accept panel id', '')
+        except SystemExit:
+            pass
+    return device_command('status', split_args(args)[1], panel, extra)[0]
 
 
 def cmd_install(args):
@@ -902,7 +925,7 @@ def cmd_share(args):
 
 
 COMMANDS = {'setup': cmd_setup, 'list': cmd_list, 'show': cmd_show, 'check': cmd_check, 'build': cmd_build,
-            'detect': plain_command('detect'), 'status': plain_command('status'), 'backup': plain_command('backup'),
+            'detect': plain_command('detect'), 'status': cmd_status, 'backup': plain_command('backup'),
             'install': cmd_install, 'restore': cmd_restore, 'update': cmd_update, 'learn': cmd_learn, 'share': cmd_share}
 WITH_VALUE = {'--bus': ('a number', r'\d+'), '--copies': ('a folder', r'[^-].*')}        # options with a word after them
 # command: (its options, most words after it, how the command reads)

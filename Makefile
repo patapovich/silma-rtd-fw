@@ -4,6 +4,8 @@
 # make BOARD=pcb800869 [DEBUG=1] [SILMA_CLK_RUN=0]   firmware image (only if every gate passes)
 # make BOARD=<board> PANEL=<panel>                   the image for another panel of hw/panels/ than the board's own (the first line of
 #                                                    the board in hw/tested.conf), in build/<board>-<panel>/ (tools/target.py)
+# make BOARD=pcb800869 ACCEPT_ID=XMP0133             the image also lights a panel that says it is XMP 0133, an id the panel's file
+#                                                    does not have: build/<board>-id-XMP0133/ (spec/edp/panel_id.md)
 # make BOARD=pcb800869 DEBUG=1 LAB=1                LAB image (SILMA_LAB=1, spec/edp/lab.md): DEBUG only, own folder
 # make BOARD=pcb800869 [DEBUG=1] DP=1               DP receiver image (SILMA_DP=1, spec/dp/README.md): release or
 #                                                    DEBUG, not with LAB, own folder; no other image links its code
@@ -123,6 +125,15 @@ endif
 override PANEL := $(word 1,$(PAIR))
 PANEL_TRY := $(if $(filter other,$(word 2,$(PAIR))),$(PANEL))
 export SILMA_PANEL := $(PANEL_TRY)
+# one more panel id for this image, the line "accept panel id" of the owner's silma.conf (design:panel-id). Not from the environment:
+# an image that takes another panel is asked for by name
+ACCEPT_ID :=
+ifneq ($(ACCEPT_ID),)
+ACCEPT_NUMBER := $(shell $(PYTHON) tools/target.py accept $(PANEL) $(ACCEPT_ID))
+ifneq ($(words $(ACCEPT_NUMBER)),1)
+$(error no image for the panel $(PANEL) that also takes the id [$(ACCEPT_ID)] (tools/target.py says why, above))
+endif
+endif
 PAIR_FILES := hw/tested.conf spec/panel/panels.tsv hw/panels/$(PANEL).conf hw/boards/$(BOARD).conf tools/target.py \
 	tools/silmalib/conf.py tools/silmalib/values.py
 # a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no DP or HDCP files and no driver for every block, so
@@ -205,7 +216,7 @@ ifneq ($(LAYOUT),l1b)
 $(error LOADER_BIN belongs to LAYOUT=l1b (bank 0 is the image in layout l0))
 endif
 endif
-VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))
+VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
 export VARIANT
 # backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
 # the RUN clock; no code of it in LAB and crystal-clock images
@@ -309,7 +320,7 @@ DBG_SPEC := $(DBG_DIR)/debug_peek_allow.tsv $(DBG_DIR)/debug_poke_allow.tsv $(wi
 # (a first image has an id of its own, FIRST_BUILD_ID)
 BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAKECMDGOALS))),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
 	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(if $(VGA_DIR),--tag vga=1) \
-	$(if $(filter 1,$(DARK)),--tag dark=1) $(if $(PANEL_TRY),--tag panel=$(PANEL)) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
+	$(if $(filter 1,$(DARK)),--tag dark=1) $(if $(PANEL_TRY),--tag panel=$(PANEL)) $(if $(ACCEPT_ID),--tag accept=$(ACCEPT_ID)) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
 	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py))
 
 # IDATA (the area ISEG, cold variables) from 0xE8 to 0xFF, above the stack 0x80-0xE7: budget.toml [idata] start
@@ -321,7 +332,7 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
 	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
-	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1 $(if $(filter hal/led_soft.c,$(CSRCS)),-DSILMA_LED1_SOFT=1)) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) \
+	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1 $(if $(filter hal/led_soft.c,$(CSRCS)),-DSILMA_LED1_SOFT=1)) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) $(if $(ACCEPT_ID),-DSILMA_ACCEPT_ID=$(ACCEPT_NUMBER)) \
 	$(if $(filter 1,$(FIRST_ONLY)),$(if $(STANDIN),-DSILMA_STANDIN=1 -Iboard/$(STANDIN)))
 # SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
 # SILMA_BL_HW: the backlight by a PWM of the chip (condition hwpwm, spec/backlight.md BLD.METHOD); BOARD_LIGHT_DARK: make
@@ -348,10 +359,11 @@ endif
 NOINVARIANT_SRCS := lib/seq.c ip/scaler/scaler.c
 NOINDUCTION_SRCS := ip/measure/measure.c
 NOGCSE_SRCS      := lib/seq.c svc/svc_hdmi_glitch.c ip/scaler/scaler.c lib/disp_plan.c lib/video_timing.c
-# compile flags of one module: CFLAGS (the build id only for BUILD_ID_SRCS), the HICODE area for the code of
+# compile flags of one module: CFLAGS (the build id only for BUILD_ID_SRCS, an accepted panel id only for ACCEPT_ID_SRCS), the HICODE area for the code of
 # HICODE_SRCS and for the constant data of HICONST_SRCS, the BANK1 area for code and constants of BANK1_SRCS, the
 # optimisations turned off for IRAM relief (above)
-mflags = $(if $(filter $(1),$(BUILD_ID_SRCS)),$(CFLAGS),$(filter-out -DSILMA_BUILD_ID=%,$(CFLAGS))) \
+ACCEPT_ID_SRCS := svc/svc_panel_id.c
+mflags = $(filter-out $(if $(filter $(1),$(BUILD_ID_SRCS)),,-DSILMA_BUILD_ID=%) $(if $(filter $(1),$(ACCEPT_ID_SRCS)),,-DSILMA_ACCEPT_ID=%),$(CFLAGS)) \
 	$(if $(filter $(1),$(NOINVARIANT_SRCS)),--noinvariant) $(if $(filter $(1),$(NOINDUCTION_SRCS)),--noinduction) \
 	$(if $(filter $(1),$(NOGCSE_SRCS)),--nogcse) \
 	$(if $(filter $(1),$(HICODE_SRCS)),--codeseg HICODE) $(if $(filter $(1),$(HICONST_SRCS)),--constseg HICODE) \
@@ -1395,7 +1407,7 @@ host-test-arena:
 host-test: $(HT)/test_vga_clk $(HT)/test_vga_mode $(HT)/test_in_vga $(HT)/test_svc_vga $(HT)/test_vga_adj $(HT)/test_vga_store $(HT)/test_vga_auto $(HT)/test_vga_edid \
 	$(HT)/test_settings_log_vga $(HT)/test_svc_set_vga $(HT)/test_svc_ddcci_vga
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_panel_id_accept $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_sched
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
@@ -1463,6 +1475,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_panel_facts
 	$(HT)/test_svc_panel_id
 	$(HT)/test_svc_panel_id_size
+	$(HT)/test_svc_panel_id_accept
 	$(HT)/test_settings_log
 	$(HT)/test_mccs
 	$(HT)/test_svc_ddcci
@@ -1825,7 +1838,7 @@ $(HT)/test_panel_facts: tests/host/test_panel_facts.c lib/panel_facts.c lib/pane
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_panel_facts.c lib/panel_facts.c
 
-# is it the panel of this image (design:panel-id), with ids in the panel file and with none
+# is it the panel of this image (design:panel-id), with ids in the panel file, with none, and with one more of the owner
 PANEL_ID_TEST = tests/host/test_svc_panel_id.c svc/svc_panel_id.c svc/svc_panel_int.h ip/edp/aux.h lib/panel_facts.h lib/records.h \
 	$(PAIR_DIR)/panel_profile.c panel/panel.h $(HTHDRS)
 $(HT)/test_svc_panel_id: $(PANEL_ID_TEST)
@@ -1835,6 +1848,10 @@ $(HT)/test_svc_panel_id: $(PANEL_ID_TEST)
 $(HT)/test_svc_panel_id_size: $(PANEL_ID_TEST)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DTEST_IDS=0 -o $@ tests/host/test_svc_panel_id.c $(PAIR_DIR)/panel_profile.c
+
+$(HT)/test_svc_panel_id_accept: $(PANEL_ID_TEST)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DTEST_IDS=1 -DSILMA_ACCEPT_ID=0x61103301UL -o $@ tests/host/test_svc_panel_id.c $(PAIR_DIR)/panel_profile.c
 
 $(HT)/test_rate_window: tests/host/test_rate_window.c lib/rate_window.c lib/rate_window.h \
 		lib/lq_limits.h $(HTHDRS)

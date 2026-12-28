@@ -3,7 +3,7 @@
 """The commands of ./silma that talk to a device on the display cable of this computer (front.py has their options):
 
   detect()                  what is it? The screen goes dark for a second, nothing is written
-  status()                  how is the Silma in it doing?
+  status([panel, id])       how is the Silma in it doing? With the panel's file and the accepted id of silma.conf it says more about another panel
   backup()                  a copy of the whole flash into a file
   install(folder)           the image of FOLDER (build/<board>/out) into the device; a copy of its flash is saved first
   restore([file])           a copy back into the device; without FILE: which copies are there
@@ -29,8 +29,10 @@ import learner as L  # noqa: E402
 import learn_files as LF  # noqa: E402
 import learn_walk as W  # noqa: E402
 import target  # noqa: E402
+from silmalib import conf as C  # noqa: E402
 from silmalib import copies as K  # noqa: E402
 from silmalib import flash as F  # noqa: E402
+from silmalib import values as V  # noqa: E402
 
 ROOT = target.ROOT
 CHIP = {'rl6492': 'RTD2556VD', 'rl6432': 'RTD2556T'}
@@ -114,15 +116,13 @@ class Cable:
 
 
 # ---------------------------------------------------------------- the facts of the tree
-def panel_says(record):
-    """'"APP C116", 2048 x 1536 pixels' of the panel id record (spec/edp/panel_id.md): its own id, and the size of its usual timing"""
+def panel_id(record):
+    """('APP C116', (2048, 1536)) of the panel id record (spec/edp/panel_id.md): its own id, and the size of its usual timing or None"""
     raw = record[3:]
     word = raw[0] << 8 | raw[1]
     name = ''.join(chr(ord('A') - 1 + (word >> k & 0x1F)) for k in (10, 5, 0))
-    text = '"%s %02X%02X"' % (name, raw[3], raw[2])
-    if raw[4] or raw[5]:
-        text += ', %d x %d pixels' % (raw[6] | raw[8] >> 4 << 8, raw[9] | raw[11] >> 4 << 8)
-    return text
+    size = (raw[6] | raw[8] >> 4 << 8, raw[9] | raw[11] >> 4 << 8) if raw[4] or raw[5] else None
+    return '%s %02X%02X' % (name, raw[3], raw[2]), size
 
 
 def hw_line(root, kind, name, key):
@@ -397,14 +397,15 @@ class Commands:
             self.log('nearest %s: %s' % (x.near[0], '; '.join('%s pin %s %s' % b for b in x.near[1])))
         return 1
 
-    def status(self):
+    def status(self, panel=None, extra=''):
         ui, got = self.ui, self.ask_silma()
         if not got:
             ui.say('No Silma answers on the cable. What is in the device: ./silma detect')
             return 1
         st, pl, said = got
         asked = said[2] if said[:2] == b'ID' else 0         # an older image has no record
-        name = panel_says(said) if asked not in (0, NOT_READ) else None
+        own, size = panel_id(said) if asked not in (0, NOT_READ) else (None, None)
+        name = '"%s"' % own + (', %d x %d pixels' % size if size else '') if own else None
         state, caps, age = pl[3], pl[0x10:0x20], int.from_bytes(st[4:8], 'big') // 1000
         ui.say('firmware           Silma %08X%s' % (int.from_bytes(st[0x0C:0x10], 'big'), ', a debug image' if st[0x10] & 1 else ''), 2)
         ui.say('it is              %s, %d s since its start' % (MODES[st[3]] if st[3] < len(MODES) else 'in mode %d' % st[3],
@@ -425,11 +426,7 @@ class Commands:
         elif state == FAULT and asked == OTHER_PANEL:
             ui.say('ANOTHER PANEL. The panel says it is %s. The Silma in this device was made for another one, so it keeps the light and '
                    'the supply of this panel off. Nothing is broken.' % name)
-            ui.say('Do: read the sticker on the back of the panel.')
-            ui.say('It names another panel than the one you chose: ./silma setup and choose that panel (one that is in no list: '
-                   './silma learn), then ./silma build and ./silma install. All of them work without a picture.', 4)
-            ui.say('It names the panel you chose: then this is a version of it Silma has not met. Add its id, %s, to the line "ids" of '
-                   'the panel\'s file in hw/panels, then ./silma build and ./silma install.' % name.split(',')[0].strip('"'), 4)
+            self.other_panel(own, size, panel, extra)
         elif state == FAULT and not any(caps):
             ui.say('The panel does not answer, so Silma keeps its light off. With the power off, press the panel cable in at both ends.')
         elif state == FAULT:
@@ -441,6 +438,23 @@ class Commands:
         else:
             ui.say('It is starting the picture. Ask again in ten seconds.')
         return 1
+
+    def other_panel(self, own, size, panel, extra):
+        """what to do when the panel says it is `own`: `panel` is the file of the chosen one, `extra` the id silma.conf accepts"""
+        ui, want = self.ui, C.pair(panel.get('panel', 'resolution')) if panel else None
+        same = not want or not size or tuple(want) == size
+        if panel and same and (own == extra or V.accept(panel, own) in ('known', 'no ids')):
+            ui.say('Do: ./silma build and ./silma install. Your files name this panel already; the image in the device does not know it yet.')
+            return
+        ui.say('Do: read the sticker on the back of the panel.')
+        ui.say('It names another panel than the one you chose: ./silma setup and choose that panel (one that is in no list: '
+               './silma learn), then ./silma build and ./silma install. All of them work without a picture.', 4)
+        if same:
+            ui.say('It names the panel you chose%s: then this is a version of it Silma has not met. Add the line "accept panel id = %s" to '
+                   'silma.conf, then ./silma build and ./silma install.' % ('' if want and size else ', and that one has as many pixels', own), 4)
+        else:
+            ui.say('It names the panel you chose, %s: the file of that one says %d x %d pixels, so an image made from it does not fit this '
+                   'panel.' % ((panel.get('panel', 'name'),) + tuple(want)), 4)
 
     # ---- copies
     def copy_now(self, x, size, typed=None):

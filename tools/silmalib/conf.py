@@ -194,12 +194,12 @@ EXAMPLE = {'V': '3.3 V', 'ms': '50 ms', 'MHz': '14.318 MHz', 'Hz': '60 Hz', 'Gb/
            'bit': '8 bit', 'mV': '800 mV', 'dB': '0 dB'}
 
 # ---- what each file may hold ---------------------------------------------------------------------------------
-# type: text | name | int | yesno | one of a|b | qty UNIT | range UNIT | pair [UNIT] | speeds | pin | ids | lanes | place
+# type: text | name | int | yesno | one of a|b | qty UNIT | range UNIT | pair [UNIT] | speeds | pin | id | ids | lanes | place
 # flags after the type: ? = may be left out, ~ = may say "not known"
 SCHEMA = {
     'user': {'': {
         'board': 'text', 'panel': 'text', 'rotation': 'one of 0|90|180|270 ?', 'usb-c': 'yesno ?',
-        'untested': 'yesno ?', '*option': 'text ?'}},
+        'untested': 'yesno ?', 'accept panel id': 'id ?', '*option': 'text ?'}},
     'panel': {
         'panel': {'name': 'text', 'label': 'text', 'status': 'one of works|test images only|new',
                   'size': 'qty in', 'active area': 'pair mm ~', 'resolution': 'pair', 'colour depth': 'qty bit'},
@@ -325,8 +325,8 @@ def _check_value(kind, raw, role=None):
     elif kind == 'lanes':
         if sorted(raw.split()) != [str(i) for i in range(len(raw.split()))]:
             raise ValueError('write each lane number once, for example "0 1 2 3"')
-    elif kind == 'ids':
-        for s in items(raw):
+    elif kind in ('id', 'ids'):
+        for s in items(raw) if kind == 'ids' else [raw]:
             if not re.fullmatch(r'[A-Z]{3} [0-9A-F]{4}', s):
                 raise ValueError('an id is three capital letters and four hex digits, like "APP C116"')
     elif kind == 'pin':

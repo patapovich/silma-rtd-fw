@@ -42,7 +42,25 @@ The ids reach the image as `PANEL_POLICY_ID_1` .. `_4` (`spec/video/panel_limits
 A panel that answers nothing at all never gets here: the write of 0x600 fails (E_AUX_D0) and the bring-up ends dark after its
 bounded tries (`safety.md`).
 
-An owner whose panel is a version the file does not know adds the id to the line `ids`; `./silma status` names it.
+## A version of the panel that its file does not know
+
+The owner accepts it with one line in `silma.conf`, `accept panel id = XMP 0133`. No hardware file is edited. `./silma status` says
+the line, with the id the panel gave, when the panel is another one for the image and its size is the one of the chosen panel (or
+the panel names no size). The person compares the sticker first: only they can say that it is the same model.
+
+| the panel file | the line |
+|---|---|
+| has 1 to 3 ids, not this one | `./silma build` runs `make ACCEPT_ID=XMP0133`: the image compares this id too, in the place `_4` of the table. The image has its own folder, `build/<board>-id-XMP0133/`, and its own build id |
+| has this id | changes nothing; `./silma check` says so |
+| has none | changes nothing: the image compares the size alone |
+| has 4 ids | refused: an image takes no more |
+
+- The id decides, as with an id of the file: the image does not compare the size of an accepted panel (it costs no code, so
+  it fits every image).
+- The device does not remember the line. An image made without it keeps that panel dark, also one that comes as an update.
+  `./silma status` then says that the image in the device does not know the panel yet.
+- `./silma setup` keeps the line while the panel stays the same, and drops it with another panel.
+- An id that belongs to the panel for everybody goes into the line `ids` of its file.
 
 ## The record (XDATA D8D0-D8DE, every image but LAB)
 

@@ -59,7 +59,7 @@ bounds catch typing mistakes: a link has 1, 2 or 4 lanes; a panel supply is 1 to
 | `[seen working]` | optional | limits that were watched on a real panel; the firmware tries to stay inside these first |
 | `[limits preferred]` | optional, in place of `[seen working]` | limits to stay inside first that nobody has watched yet |
 | `[limits experimental]` | optional | used only when the user has switched experimental modes on |
-| `[reports]` | ids | what the panel answers when it is asked for its id, like `APP C116`; up to four, with commas. Silma lights only a panel that gives one of them. With `not read yet` the panel's own resolution has to be the one of `[panel]`. `./silma status` shows what the panel answers |
+| `[reports]` | ids | what the panel answers when it is asked for its id, like `APP C116`; up to four, with commas. Silma lights only a panel that gives one of them. With `not read yet` the panel's own resolution has to be the one of `[panel]`. `./silma status` shows what the panel answers. One more for your own image: `accept panel id = XMP 0133` in `silma.conf` (`spec/edp/panel_id.md`) |
 
 ## A board file
 

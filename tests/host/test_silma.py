@@ -38,6 +38,7 @@ SCREENS = os.path.join(HERE, 'silma_screens.txt')
 EXAMPLES = os.path.join(HERE, 'hw_examples')
 BOARD, PANEL = 'hw/boards/example_board.conf', 'hw/panels/example_fhd_133.conf'
 PANEL_LABEL = C.read(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), 'panel').get('panel', 'label')     # what its sticker says
+OWN_ID = V.known_ids(C.read(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), 'panel'))[0]                  # and what it answers
 fails = 0
 
 
@@ -91,7 +92,8 @@ def make_tree(d):
     write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*${MAKEFLAGS:+ MAKEFLAGS}${SILMA_BOARD:+ SILMA_BOARD}"\n'
           'echo "SDCC_BIN=~${SDCC_BIN#"$HOME"} SILMA_STYLE_GATE=$SILMA_STYLE_GATE"\n'
           '[ ! -e broken ] || { echo "a gate failed"; exit 2; }\n'
-          'b=${1#BOARD=}; p=${2#PANEL=}; v=$b${3:+-dp}\ngrep -q "^$b + $p " hw/tested.conf || v=$v-$p\n'
+          'b=${1#BOARD=}; p=${2#PANEL=}; v=$b\ncase "$*" in *DP=1*) v=$v-dp;; esac\n'
+          'grep -q "^$b + $p " hw/tested.conf || v=$v-$p\ncase "$*" in *ACCEPT_ID=*) v=$v-id-${*##*ACCEPT_ID=};; esac\n'
           '[ -e empty ] || { mkdir -p build/$v/out; : > build/$v/out/silma-$v-1mb.bin; }\n[ ! -e other ] || p=other_panel\n'
           'mkdir -p build/$v/out; echo "{\\"flash\\": {\\"board\\": \\"$b\\"}, \\"panel\\": \\"$p\\"}" > build/$v/out/manifest.json\n')
     os.chmod(os.path.join(d, 'bin', 'make'), 0o755)
@@ -189,6 +191,24 @@ def screens():
         run('an input the board does not have', 'check')
         conf('board = example_board\npanel = example_fhd_133\n')
         run('build it without the line', 'build')
+        # the panel says it is a version that its file does not have
+        own = 'board = pcb800869\npanel = lp097qx1\naccept panel id = %s\n'
+        conf(own % 'xmp 0133')
+        run('accept another panel id', 'check')
+        run('show it', 'show')
+        run('build it with the id', 'build', show='build/silma-build.log')
+        run('setup keeps the id of the same panel', 'setup', answers='\n\n\n\n', show='silma.conf')
+        conf(own % 'XMP0133')
+        run('an id that is none', 'check')
+        conf(own % OWN_ID)
+        run('an id the file has', 'check')
+        run('and it builds the usual image', 'build')
+        conf('board = example_board\npanel = example_fhd_133\nuntested = yes\naccept panel id = XMP 0134\n')
+        write(os.path.join(d, PANEL), put(FHD, ids='not read yet'))
+        run('a panel file without an id', 'check')
+        write(os.path.join(d, PANEL), FHD)
+        run('setup with another panel drops the id', 'setup', answers='pcb800869\nlp097qx1\n\n\n', show='silma.conf')
+        conf('board = example_board\npanel = example_fhd_133\n')
         write(os.path.join(d, 'hw/panels/example_5v_116.conf'), V5)
         run('another voltage', 'check', 'example_board', 'example_5v_116')
         run('share what Silma has', 'share', 'pcb800869', 'lp097qx1')
@@ -263,7 +283,7 @@ def device_screens():
             image = T.image(os.path.join(d, 'build/pcb800869/out'), panel='lp097qx1')
             run('install an image that ./silma build did not make', 'install')
             hw = front.load_hw()
-            m = front.making(hw.boards['pcb800869'], hw.panels['lp097qx1'], False)
+            m = front.making(hw.boards['pcb800869'], hw.panels['lp097qx1'], front.load_user())
             made = front.made_from(m, hw.boards['pcb800869'], hw.panels['lp097qx1'])
             write(os.path.join(d, 'build/pcb800869', front.MADE), front.json.dumps(made))
             with open(os.path.join(d, 'hw/panels/lp097qx1.conf'), 'a', encoding='utf-8') as f:
@@ -351,7 +371,8 @@ def refusals():
          'BOARD-STATUS': (put(OWN, status='new').replace('hdmi = works', 'hdmi = new'), FHD),
          'INPUT': (OWN, FHD, 'usb-c = yes\n'), 'NOT-MADE': (OWN, FHD, '', lambda b, p: 'a reason for %s + %s.' % (b, p)),
          'NO-FIRMWARE': (OWN, FHD, '', lambda b, p: None),
-         'UNTESTED': (OWN, FHD)}
+         'UNTESTED': (OWN, FHD),
+         'ACCEPT-FULL': (OWN, put(FHD, ids='XMP 0133, XMP 0134, XMP 0135, XMP 0136'), 'accept panel id = XMP 0137\n')}
     return {k: v + ('', None)[len(v) - 2:] for k, v in q.items()}
 
 

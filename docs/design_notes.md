@@ -1276,6 +1276,8 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   what is written to it.
 - What the panel answered lies in a record for the cable, in release images too: with a dark panel the computer is the only
   one who can say why (`./silma status`). Rules, times and the record: `spec/edp/panel_id.md`.
+- The owner of a panel whose id the file does not have adds it with one line in `silma.conf`. It is a choice of the build and not
+  a setting of the device: only the person can read the sticker, and a dark panel has no menu.
 
 ## hdr: HDR input on an SDR panel (Off by default)
 

@@ -19,6 +19,7 @@ import board_spec  # noqa: E402
 import learn_walk as W  # noqa: E402
 import target_id  # noqa: E402
 from fake_isp import Device, MARK, MARKER, SECTOR, SIZE  # noqa: E402
+from silmalib import conf as Conf  # noqa: E402
 from silmalib import copies as K  # noqa: E402
 from silmalib import device as C  # noqa: E402
 
@@ -216,6 +217,7 @@ def round_trip():
         text = ' '.join(do(dev, 'status')[1].split())
         check(words in text and never not in text, 'status: panel state %d, id result %d: %s' % (state, result, text))
         check(('"XMP 0133", 1920 x 1080 pixels' in text) == (result != 3), 'status: the id: ' + text)
+    another_panel(dev)
     dev.state, dev.said, dev.caps = 10, b'', bytes(3)
     check('The panel does not answer' in do(dev, 'status')[1], 'status: a silent panel')
     dev.caps = type(dev).caps
@@ -237,6 +239,31 @@ def round_trip():
     log = ''.join(open(os.path.join(TMP, 'copies', n), encoding='utf-8').read() for n in os.listdir(os.path.join(TMP, 'copies'))
                   if not n.endswith('.bin'))
     check(not any(KEY_BYTES[i:i + 4].hex() in log.lower().replace(' ', '') for i in range(0, SECTOR, 4)), 'no key bytes in a text')
+
+
+def another_panel(dev):
+    """what status says to do, by what silma.conf and the panel's file say"""
+    name = os.path.join(ROOT, 'tests', 'host', 'hw_examples', 'panels', 'example_fhd_133.conf')         # 1920 x 1080
+    line = '"accept panel id = XMP 0199"'
+    fhd, none = Conf.read(name, 'panel'), Conf.read(name, 'panel')
+    none.sections['reports']['ids'] = Conf.Value('not read yet', '', 1)
+    old = Conf.read(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), 'panel')
+    size, no_size = bytes([0x01, 0x50, 0x80, 0xA0, 0x70, 0x38, 0x0E, 0x40]), bytes(8)
+    v199, v133 = bytes([0x61, 0xB0, 0x99, 0x01]), bytes([0x61, 0xB0, 0x33, 0x01])
+    dev.state = 10
+    for what, said, args, words, never in (
+            ('no silma.conf', v199 + size, (), line, 'already'), ('another version', v199 + size, (fhd, ''), line, 'already'),
+            ('another line in silma.conf', v199 + size, (fhd, 'XMP 0134'), line, 'already'),
+            ('no size', v199 + no_size, (fhd, ''), line, 'already'),
+            ('another size', v199 + size, (old, ''), '2048 x 1536 pixels, so an image made from it does not fit', 'accept panel id'),
+            ('the line is there', v199 + size, (fhd, 'XMP 0199'), 'already', 'sticker'),
+            ('the file has it', v133 + size, (fhd, ''), 'already', 'sticker'),
+            ('the file has no id', v199 + size, (none, ''), 'already', 'sticker')):
+        dev.said = b'ID\x02' + said
+        code, text = do(dev, 'status', *args)
+        text = ' '.join(text.split())
+        check(code == 1 and 'ANOTHER PANEL' in text and words in text and never not in text and './silma build' in text,
+              'status, another panel, %s: %s' % (what, text))
 
 
 def refusals():

@@ -13,6 +13,7 @@ the folder of that build and takes them from there, the committed files of the b
 generator called for the pair without such a folder refuses."""
 import concurrent.futures
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -152,6 +153,24 @@ def second_panel(d):
     put(d, 'hw/boards/%s.conf' % NEW[T.board], text)
     rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], 'PANEL=nosuch', ask, 'ask'], make=True)
     check('make PANEL=nosuch: refused', rc != 0 and 'no image for a panel nosuch' in out, out)
+    # one more id for the panel: a build of its own, and the number goes to the one module that compares it
+    word = ['-s', 'BOARD=' + NEW[T.board]]
+    says = '--eval=ask: ; @echo "$(VARIANT) $(filter -DSILMA_ACCEPT_ID=%,$(CFLAGS)) $(foreach s,$(CSRCS),$(if $(filter -DSILMA_ACCEPT_ID=%,$(call mflags,$(s))),$(s)))"'
+    rc, out = run(d, word + ['ACCEPT_ID=XMP0133', says, 'ask'], make=True)
+    check('make ACCEPT_ID=: a build of its own', (rc, out.split()) == (
+        0, [NEW[T.board] + '-id-XMP0133', '-DSILMA_ACCEPT_ID=0x61B03301UL', 'svc/svc_panel_id.c']), out)
+    os.environ['ACCEPT_ID'] = 'XMP0133'
+    rc, out = run(d, word + [says, 'ask'], make=True)
+    del os.environ['ACCEPT_ID']
+    check('an ACCEPT_ID of the environment is not taken', (rc, out.split()) == (0, [NEW[T.board]]), out)
+    text = change(d, conf % one, 'ids = ', 'ids = XMP 0134, ')
+    for word, ids, want in (('XMP133', None, 'four hex digits'), ('XMP0134', None, 'has this id already'),
+                            ('XMP0133', 'XMP 0134, XMP 0135, XMP 0136, XMP 0137', 'takes no more'), ('XMP0133', 'not read yet', 'has no id')):
+        if ids:
+            put(d, conf % one, re.sub(r'(?m)^ids = .*$', 'ids = ' + ids, text))
+        rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], 'ACCEPT_ID=' + word, says, 'ask'], make=True)
+        check('ACCEPT_ID=%s with the ids %s: refused' % (word, ids or 'of the file'), rc != 0 and want in out and 'no image for the panel' in out, out)
+    put(d, conf % one, text)
     # the tables
     rows = change(d, target.PANELS, '\n%s\t0\t' % one, '\n%s\t9\tthe second panel of this test\n%s\t0\t' % (SECOND, one))
     number = ['-c', 'import sys; sys.path.insert(0, "tools"); import target; print(target.number(target.ROOT, "%s"))' % SECOND]
