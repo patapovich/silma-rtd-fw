@@ -1,0 +1,1 @@
+# gate_style: 693 C files + 1 generated, 23 asm files: clang-format 0, asmfmt 0, checkpatch 0 (694 files, 0 findings, 1356 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 0 (0 of 2 runs from the cache)
