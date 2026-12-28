@@ -12,6 +12,7 @@ facts of spec/flash/README.md, not from tools/silmalib/flash.py. What a test bre
     dev.crc = 'dead' / 'stale'              the chip's own check of a range never ends / keeps the old result
     dev.stuck[reg] = value                  a register that does not read back"""
 import errno
+import functools
 
 SIZE, SECTOR, PAGE = 0x100000, 0x1000, 0x100
 MARKER, MARK = 0x7000, b'\x55\xaa'
@@ -25,6 +26,15 @@ def crc_of(c):
 
 
 CRC = [crc_of(c) for c in range(256)]
+
+
+@functools.lru_cache(maxsize=4096)
+def crc(data):
+    """the chip's own check of a range"""
+    c = 0
+    for b in data:
+        c = CRC[c ^ b]
+    return c
 
 
 class Device:
@@ -152,11 +162,8 @@ class Device:
             return
         if v & 0x04 and self.crc != 'dead':
             first, last = self.address(), self.regs[0x72] << 16 | self.regs[0x73] << 8 | self.regs[0x74]
-            c = 0
-            for b in self.flash[first:last + 1]:
-                c = CRC[c ^ b]
             if self.crc == 'good':
-                self.regs[0x75] = c
+                self.regs[0x75] = crc(bytes(self.flash[first:last + 1]))
         if v & 0x20:
             self.program()
         self.regs[0x6F] = 0x90 if self.crc == 'dead' and v & 0x04 else 0x92

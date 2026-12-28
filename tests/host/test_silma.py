@@ -299,6 +299,37 @@ def device_screens():
             copy = [n for n in os.listdir(os.path.join(d, 'copies')) if n.endswith('.bin')]
             run('restore', 'restore', os.path.join('copies', copy[0]), answers='write\n')
             check('the device has its own firmware again', dev[0].flash == T.FACTORY)
+            # an image with the updater, by its folder: the keys move inside the device, and back with the restore
+            import test_device_keys as Keys
+            dev[0] = Keys.Keeper(T.FACTORY, T.recorded('picture'))
+            T.image(os.path.join(d, 'updater'), code=T.CODE[bytes(5)])
+            write(os.path.join(d, 'broken'), '')
+            run('install an image with the updater, and the tool cannot be made', 'install', 'updater', '--copies', 'moved')
+            os.remove(os.path.join(d, 'broken'))
+            check('nothing was written without the tool', dev[0].flash == T.FACTORY)
+            os.symlink(Keys.mover('pcb800869'), os.path.join(d, 'build', 'keymove-pcb800869'))
+            dev[0].tool_cut = 5
+            run('install an image with the updater, the power fails', 'install', 'updater', '--copies', 'moved', answers='write\n')
+            dev[0].tool_cut = None
+            dev[0].power_up()
+            dev[0].sleep(3)
+            run('detect after that', 'detect')
+            run('the same command again', 'install', 'updater', '--copies', 'moved', answers='PCB800869\nwrite\n')
+            check('the image with the updater is in, the keys at its place', dev[0].flash == Keys.updater_flash(T.CODE[bytes(5)]))
+            copy = [os.path.basename(path) for path, _ in T.K.listed(os.path.join(d, 'moved'))]
+            run('restore moves the keys back', 'restore', copy[0], '--copies', 'moved', answers='write\n')
+            check('the device has its own firmware and its keys at the old place again', dev[0].flash == T.FACTORY)
+            # the firmware the board came with has them among its own code
+            came = Keys.board_firmware(0x15A59)
+            dev[0] = Keys.Keeper(came, T.recorded('picture'))
+            tool = '-%05X-%05X' % (0x15A59, T.KEYS)
+            os.symlink(Keys.mover('pcb800869', 0x15A59, T.KEYS), os.path.join(d, 'build', 'keymove-pcb800869' + tool))
+            run('install over the firmware the board came with', 'install', 'build/pcb800869/out', '--copies', 'came', answers='write\n')
+            check('its keys are at the place of Silma', dev[0].flash[T.KEYS:T.KEYS + T.SECTOR] == Keys.ALONE)
+            copy = [os.path.basename(path) for path, _ in T.K.listed(os.path.join(d, 'came'))]
+            run('restore of that firmware', 'restore', copy[0], '--copies', 'came', answers='write\n')
+            check('every byte is as before', dev[0].flash == came)
+            dev[0] = T.Cable(T.FACTORY, T.recorded('picture'))
             run('backup into another folder', 'backup', '--copies', 'mine')
             check('its copy is there', len([n for n in os.listdir(os.path.join(d, 'mine')) if n.endswith('.bin')]) == 1)
             run('learn a board Silma knows', 'learn')

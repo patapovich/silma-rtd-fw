@@ -260,6 +260,23 @@ uint8_t in_dp_fmt(void);
  * Return: true for an accepted stream of 10, 12 or 16 bits a component, else false.
  */
 bool in_dp_deep(void);
+
+/* in_dp_field results (the codes of struct svc_in_timing.field, svc/svc.h) */
+#define IN_FIELD_NONE    0u
+#define IN_FIELD_MAC     1u
+#define IN_FIELD_CAPTURE 2u
+
+#if POLICY_BOB
+/**
+ * in_dp_field() - whether the accepted stream is interlaced, and who tells its fields apart
+ *
+ * Images with bob only (design:interlace). Context: main.
+ *
+ * Return: IN_FIELD_NONE for a progressive stream; IN_FIELD_MAC when the receiver's field signal
+ * goes with the picture, IN_FIELD_CAPTURE when the capture finds the field itself.
+ */
+uint8_t in_dp_field(void);
+#endif
 #endif /* SILMA_DP */
 
 #if SILMA_VGA_IN

@@ -63,7 +63,8 @@ class Hands:
         raise NotImplementedError
 
     def copy_flash(self, say):
-        """a copy of the whole flash read twice and saved on this computer; one that is there already stays"""
+        """a copy of the whole flash read twice and saved on this computer; one that is there already stays -> what it tells about the keys of
+        the board, a line for the board file, or None"""
         raise NotImplementedError
 
     def write_learner(self, chip, say):
@@ -308,7 +309,7 @@ class Walk:
         size, jedec = self.h.flash()
         facts = {'written': False, 'flash': [size, bytes(jedec).hex()], 'write_protect': None}
         ui.say("3/6  Saving a copy of the flash, then writing the learner ...")
-        self.h.copy_flash(lambda t: ui.say(t, 5))
+        facts['keys'] = self.h.copy_flash(lambda t: ui.say(t, 5))
         self._save(FACTS, facts)
         self.wrote = 'part'                             # from the first byte on the firmware before is gone
         wp = self.h.write_learner(chip, lambda t: ui.say(t, 5))
@@ -355,7 +356,7 @@ class Walk:
                           'receiver': D.receiver(plan, pictures[0]), 'buttons': buttons, 'keyset': keyset,
                           'flash': (facts['flash'][0], bytes.fromhex(facts['flash'][1])), 'crystal_khz': khz,
                           'efuse': tuple(dev.block()[L.P['LB_EFUSE']:L.P['LB_EFUSE'] + 2]), 'caps': panel['caps'], 'edid': panel['edid'],
-                          'supply_answers': self.supply_answers, 'day': self.day})
+                          'supply_answers': self.supply_answers, 'day': self.day, 'keys': facts.get('keys')})
 
     def pin(self, reg):
         return self.names.get(reg, 'the pin of register %04X' % reg)

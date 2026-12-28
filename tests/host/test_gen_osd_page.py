@@ -46,7 +46,19 @@ def raises(fn, *args):
 def fields(layout, b):
     """a record of the stream decoded with the generator's layout (SEC_FIELDS / VALUE_FIELDS), the player's offsets"""
     at = P.field_at(layout)
-    return {k: b[at[k]] << 8 | b[at[k] + 1] if n == 2 else b[at[k]] for k, n in layout}
+    return {k: b[at[k]] if n == 1 else b[at[k]] << 8 | b[at[k] + 1] if n == 2 else list(b[at[k]:at[k] + n]) for k, n in layout}
+
+
+def rec_cells(stream, f, idx, ctx, look=0):
+    """the cell words of value index @idx of a value record of the stream (its fields @f, `bar` decoded) in look number
+    @look: the player's rule (osd_value_cells of ip/osd/osd_tile_read.c)"""
+    if f['span']:
+        n = P.GLYPH_DIGITS + (len(D.SLIDER_TILES) if f['track'] else 0)
+        codes = P.compose_cells(f, [(c, 2 if k >= P.GLYPH_DIGITS else f['role']) for k, c in
+                                    enumerate(stream[f['data']:f['data'] + n])], idx)
+    else:
+        codes = [(c, f['role']) for c in stream[f['data'] + idx * f['cells']:][:f['cells']]]
+    return [P.code_cell(ctx, c, role, look) for c, role in codes]
 
 
 def section_entries(built):
@@ -106,13 +118,16 @@ def test_join_runs():
         for prog in stream_of(inputs)[1][1]:
             drawn = {v['row']: set(v['words']) for v in prog['values'] + prog['enums'] + prog['hides']}
             live = {w for g in prog['digits'] for w in g['words']}
-            for e in prog['selects'] + [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]:
+            for e in prog['selects']:
+                assert set().union(live, *drawn.values()).isdisjoint(
+                    w for a, n, _role in e['runs'] for w in range(a, a + n)), (prog['page'], e['label'])
+            for e in prog['edits']:
                 num = e['row'] & ~P.COMPACT_ROW
                 keep = drawn.get(num, set()) if e['row'] & P.COMPACT_ROW else set().union(live, *drawn.values())
                 for k in ('on',) if e['row'] & P.COMPACT_ROW else ('on', 'off'):
                     for sink, a, raw in e[k]:
                         if sink == 'sram' and not isinstance(raw, tuple) and a < prog['glyph_base']:
-                            assert keep.isdisjoint(range(a, a + len(raw) // P.WORD_BYTES)), (prog['page'], e['label'])
+                            assert keep.isdisjoint(range(a, a + len(raw) // P.WORD_BYTES)), (prog['page'], e['row'])
 
 
 def test_tile_2bit():
@@ -376,7 +391,7 @@ def test_place_record():
 
 def test_value_table():
     # the value table of every program, read from the stream as the player reads it (a number item's cells composed
-    # from its glyph words, gen_osd_page.compose_cells = ip/osd osd_value_cells): a change writes only the cells
+    # from its glyphs, gen_osd_page.compose_cells = ip/osd osd_value_cells): a change writes only the cells
     # whose old and new bytes differ, and those are exactly osd_design.value_change()'s cells; the image after any
     # walk of values equals the SRAM image made from the scene at those values
     data, (stream, progs, db, npool) = stream_of()
@@ -391,8 +406,8 @@ def test_value_table():
         if not prog['values']:
             continue
         o = D.ORIENTS[pi % len(D.ORIENTS)]
-        image = list(prog['image'])
-        scene = P.value_scene(prog['scene'], prog['values'][0]['label'],
+        image = list(prog['plain_image'])
+        scene = P.value_scene(prog['plain'], prog['values'][0]['label'],
                               prog['values'][0]['values'][prog['values'][0]['default']])  # a copy of the rows
         recs = []
         for r in range(stream[at]):
@@ -405,13 +420,11 @@ def test_value_table():
         assert nglyph == P.GLYPH_COUNT
         for rec, val in zip(recs, prog['values']):
             words = [stream[rec['wo'] + 2 * k] << 8 | stream[rec['wo'] + 2 * k + 1] for k in range(rec['nc'])]
-            assert rec['nc'] * (2 * W + P.VALUE_WORD_BYTES) + P.GLYPH_COUNT * W <= 216  # the tile buffer
-            # a number item is a drawn record: its cells come from its glyph words (the player's compose rule)
+            assert rec['nc'] * (2 * W + P.VALUE_WORD_BYTES) + P.VALUE_REC <= 216  # the tile buffer
+            # a number item is a drawn record: its cells come from its glyphs (the player's compose rule)
             plain = val['rec']['bar'] is None  # digits alone: a number without a slider (menu.tsv vkind plain)
             assert (rec['f']['track'] == 0) == plain and rec['f']['track'] < rec['nc'], rec['f']
             assert rec['f']['span'] == val['values'][-1] - rec['lo'] > 0, rec['f']
-            nglyph = P.GLYPH_DIGITS + (0 if plain else len(D.SLIDER_TILES))
-            glyphs = [list(stream[rec['co'] + g * W:rec['co'] + (g + 1) * W]) for g in range(nglyph)]
             # its bar record in the stream: the window of every value (bar_words, the rule of ip/osd/osd_bar.c) is the
             # window of a fresh layout at that value, turned to the panel
             assert (rec['f']['bar'] == 0) == plain, rec['f']
@@ -431,8 +444,8 @@ def test_value_table():
                     assert [w['n'] for w in box] == [rec['f']['bar']['win']], (pi, box)
                     assert P.bar_words(rec['f']['bar'], px, rec['f']['bar']['col']) == \
                         P.window_words(box[0], o, scene), (o, val['label'], v)
-                old = [b for c in P.compose_cells(rec['f'], glyphs, rec['cur']) for b in c]
-                new = [b for c in P.compose_cells(rec['f'], glyphs, idx) for b in c]
+                old = [b for c in rec_cells(stream, rec['f'], rec['cur'], scene.ctx) for b in c]
+                new = [b for c in rec_cells(stream, rec['f'], idx, scene.ctx) for b in c]
                 wrote = 0
                 for k in range(rec['nc']):
                     if old[k * W:(k + 1) * W] != new[k * W:(k + 1) * W]:
@@ -448,145 +461,114 @@ def test_value_table():
     print('value tables: %d changes checked' % seen)
 
 
-def play_list(stream, at, image, wins):
-    """a section list of the stream (count byte + SEC_FIELDS entries) played as the player plays it: sections of
-    any bank's part unpacked into the SRAM image (sram) or the window-control words (winctrl, winctrl_b0 = byte 0 of a
-    word)"""
-    W = P.WORD_BYTES
-    for k in range(stream[at]):
-        f = fields(P.SEC_FIELDS, stream[at + 1 + k * P.SEC_BYTES:][:P.SEC_BYTES])
-        sink, bank = P.sec_what(f['what'])
-        at_ = P.stream_at(stream, bank, f['off'])
-        raw = P.zr_unpack(stream[at_:at_ + f['len']])
-        if sink == 'sram_map':
-            sink, raw = 'sram', P.map_words(raw)
-        if sink == 'sram':
-            image[f['addr'] * W:f['addr'] * W + len(raw)] = raw
-        elif sink == 'winctrl':
-            for j in range(len(raw) // W):
-                wins[f['addr'] + j] = list(raw[j * W:(j + 1) * W])
-        else:
-            assert sink == 'winctrl_b0' and len(raw) == 1, (sink, raw)
-            wins.setdefault(f['addr'], [0] * W)[0] = raw[0]
-
-
 def test_select_table():
     # BL-185 item 3: the select table of every program read as the player reads it. Every item the menu can select
-    # (not disabled, with a consumer: tools/gen_keys.py fw_pages) has a record and no other row has one; a cursor
-    # move from the built row B to row R (B.off, R.on, then the value records of both rows redrawn at their menu value in their look: alt while the row's selection differs from the built one) gives the
-    # SRAM image and the pill window of a fresh layout with R selected, every value of R's records drawn in that
-    # look gives the fresh image at that value, and the move back to B gives the built page again
+    # (not disabled, with a consumer: tools/gen_keys.py fw_pages) has a record among the first ones, with a pill; the
+    # rows behind them have none. A look (runs, then the value record's cells) and the pill's corners give the SRAM image
+    # and the pill window of a fresh layout with that row selected, at its first, menu, middle and last value, from the page with no
+    # row selected and from the built page with its row left; with the hint line of the change record the same looks
+    # give the layout of every row in change (osd_design layout_pages(edit=True))
     data, (stream, progs, db, npool) = stream_of()
-    W = P.WORD_BYTES
+    W, rmax = P.WORD_BYTES, data['limits']['max_row_height']
     cons = D.read_table(os.path.join(ROOT, 'spec', 'menu', 'consumers.tsv'))
-    menus = {}
     panel = P.board_profile(data)
-    nglyph = P.GLYPH_COUNT
-    seen = 0
+    seen = changes = 0
     for pi, prog in enumerate(progs):
         d = stream[pi * db:(pi + 1) * db]
         st = d[18] << 8 | d[19]
-        page = prog['page']
-        if page not in menus:
-            menus[page] = D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)
-        menu = menus[page]
+        page, o = prog['page'], D.ORIENTS[pi % len(D.ORIENTS)]
+        menu = D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)
         if not any(r['state'] == 'selected' for r in menu):
             assert st == 0, (pi, page)
             continue
         none = {r['label'] for r in cons if r['page'] == page and r['consumer'] == '-'}
         want_rows = [n for n, r in enumerate(menu)
                      if r['kind'] == 'item' and r['state'] != 'disabled' and r['label'] not in none]
-        o = D.ORIENTS[pi % len(D.ORIENTS)]
-        built, n = stream[st], stream[st + 1]
+        built, n, can = stream[st:st + P.SELECT_HEAD]
         assert menu[built]['state'] == 'selected', built
         recs = [fields(P.SELECT_FIELDS, stream[st + P.SELECT_HEAD + k * P.SELECT_REC:][:P.SELECT_REC])
                 for k in range(n)]
-        assert [r['row'] for r in recs] == want_rows, (pi, recs)
+        assert [r['row'] for r in recs[:can]] == want_rows, (pi, recs)
+        assert all(any(r['pill']) for r in recs[:can]) and not any(any(r['pill']) for r in recs[can:]), (pi, recs)
         at = d[10] << 8 | d[11]
-        vals = [fields(P.VALUE_FIELDS, stream[at + 1 + k * P.VALUE_REC:][:P.VALUE_REC]) for k in range(stream[at])]
+        vals = {}
+        for k in range(stream[at] if at else 0):
+            f = fields(P.VALUE_FIELDS, stream[at + 1 + k * P.VALUE_REC:][:P.VALUE_REC])
+            if f['span']:
+                f['bar'] = fields(P.BAR_FIELDS, stream[f['bar']:][:P.BAR_REC]) if f['bar'] else None
+            vals[f['row']] = f
+        ctx = prog['plain'].ctx
+
+        def draw(image, r, look, idx=None):
+            for k in range(r['nruns']):
+                run = fields(P.RUN_FIELDS, stream[r['runs'] + k * P.RUN_REC:][:P.RUN_REC])
+                a, b = P.ink(ctx, look, run['role'])
+                for w in range(run['word'], run['word'] + run['count']):
+                    assert image[w * W] >> 6 == 2, (pi, r['row'], w, 'not a glyph cell')
+                    image[w * W], image[w * W + 2] = a, b
+            v = vals.get(r['row'])
+            if v:
+                words = [stream[v['words'] + 2 * k] << 8 | stream[v['words'] + 2 * k + 1] for k in range(v['cells'])]
+                for w, c in zip(words, rec_cells(stream, v, v['menu'] if idx is None else idx, ctx, look)):
+                    image[w * W:(w + 1) * W] = c
+
+        def layout(label, idx, edit):
+            sx = P.page_layout(data, panel, o, page, edit=edit, select={page: label})[1]
+            rec = next((v for v in prog['values'] + prog['enums'] if v['label'] == label), None)
+            cur = sx if idx is None else P.at_value(sx, rec, idx)
+            rows = P.sram_rows(cur, o, prog['mode'][1], rmax)
+            if edit:
+                rows = P.pad_rows(rows, P.sram_rows(prog['plain'], o, prog['mode'][1], rmax), prog['mode'][0])
+            return sx, rows
         mine = {r['row']: r for r in recs}
-
-        def draw(image, v, idx, alt):
-            words = [stream[v['words'] + 2 * k] << 8 | stream[v['words'] + 2 * k + 1] for k in range(v['cells'])]
-            blk = v['alt'] if alt else v['data']
-            assert blk, v
-            if v['span']:
-                glyphs = [list(stream[blk + g * W:blk + (g + 1) * W]) for g in range(nglyph)]
-                bar = fields(P.BAR_FIELDS, stream[v['bar']:][:P.BAR_REC]) if v['bar'] else None
-                cells = P.compose_cells(dict(v, bar=bar), glyphs, idx)
-            else:
-                cells = [list(stream[blk + (idx * v['cells'] + k) * W:][:W]) for k in range(v['cells'])]
-            for w, c in zip(words, cells):
-                image[w * W:(w + 1) * W] = c
-
-        def move(image, wins, old, new):
-            play_list(stream, mine[old]['off'], image, wins)
-            play_list(stream, mine[new]['on'], image, wins)
-            for v in vals:
-                if v['row'] in (old, new):
-                    assert v['alt'], (pi, v)
-                    draw(image, v, v['menu'], (v['row'] == new) != (v['row'] == built))
-
-        pill = P.G.WINDOW_BASE + P.G.WINDOW_WORDS * P.PILL_WINDOW
-        for r in recs:
-            label = menu[r['row']]['label']
-            lay, sx = P.page_layout(data, panel, o, page, select={page: label})
-            rows = P.sram_rows(sx, o, prog['mode'][1], data['limits']['max_row_height'])
-            image, wins = list(prog['image']), {}
-            move(image, wins, built, r['row'])
-            assert image == list(P.sram_image(rows, prog['index'])[0]), (o, label)
+        back = list(prog['image'])
+        draw(back, mine[built], 0)
+        assert back == prog['plain_image'], (pi, 'the built row left')
+        change = next((e for e in prog['edits'] if e['row'] == P.EDIT_ANY), None)
+        for r in recs[:can]:
+            label, v = menu[r['row']]['label'], vals.get(r['row'])
+            load = prog['load'] and prog['load']['row'] == r['row']  # its names: test_load_row
+            for idx in [None] if load or not v else sorted({0, v['last'] // 2, v['last'], v['menu']}):
+                sx, rows = layout(label, idx, False)
+                image = list(prog['plain_image'])
+                draw(image, r, 1, idx)
+                assert image == list(P.sram_image(rows, prog['index'])[0]), (o, label, idx)
+                seen += 1
+                if not (change and v):
+                    continue
+                state = next(x for x in change['states'] if x['row'] == r['row'])
+                image = list(prog['plain_image'])
+                for sink, a, raw in change['on']:
+                    if sink == 'sram' and not isinstance(raw, tuple) and a < prog['glyph_base']:
+                        image[a * W:a * W + len(raw)] = raw
+                for x in recs:
+                    draw(image, x, 0 if x is r else 2, idx if x is r else None)
+                assert image == list(P.sram_image(layout(label, idx, True)[1], state['index'])[0]), (o, label, idx)
+                changes += 1
             box = next(w for w in sx.windows if w['n'] == P.PILL_WINDOW)
             tw = P.turn_window(box, o, sx.w, sx.h, sx.ctx['tile_w'])
-            got = [b for j in range(P.G.WINDOW_WORDS) for b in wins.get(pill + j, [])]
-            assert got[:len(P.G.pack_window_box(tw))] == P.G.pack_window_box(tw) or r['row'] == built, (o, label)
-            for v in vals:
-                if v['row'] != r['row']:
-                    continue
-                for idx in sorted({0, v['last'] // 2, v['last'], v['menu']}):
-                    if v['span']:
-                        val = v['first'] + idx * v['step']
-                        sv = P.value_scene(sx, label, val)
-                    else:
-                        choices = [c for c in menu[r['row']]['choices'].split('|') if c]
-                        if prog['load'] and prog['load']['row'] == r['row']:
-                            # the choices stand on the row's card (test_load_row); the list page's cells = the last
-                            # index, in both looks: the page itself, clear tiles before a short built name
-                            if idx != v['menu']:
-                                continue
-                            assert idx == len(choices), idx
-                            sv = sx
-                        else:
-                            sv = P.enum_scene(sx, label, menu[r['row']]['value'], (choices + [None])[idx])
-                    im = list(image)
-                    draw(im, v, idx, r['row'] != built)
-                    want = P.sram_image(P.sram_rows(sv, o, prog['mode'][1], data['limits']['max_row_height']),
-                                        prog['index'])[0]
-                    assert im == list(want), (o, label, idx)
-                    seen += 1
-            move(image, wins, r['row'], built)
-            assert image == list(prog['image']), (o, label)
-            seen += 1
-    assert seen
-    print('select tables: %d moves and values checked' % seen)
+            assert [0] * W + r['pill'] == P.G.pack_window_box(tw)[:3 * W], (o, label)
+        assert (change is not None) == any(r['row'] in vals for r in recs[:can]), pi
+        assert change is None or {x['row'] for x in change['states']} == {r['row'] for r in recs[:can] if r['row'] in vals}
+    assert seen and changes
+    print('select tables: %d rows selected, %d in change' % (seen, changes))
 
 
-def test_select_cap():
-    # osd3 p4b: OSD_PG_SELECT_CAP = the most bytes the player reads ahead for one cursor move: `off` of one record
-    # + `on` of another record of the same program, SELECT_CAP_HEAD bytes per section; a section over 255 bytes
-    # (one count byte) is refused
-    sec = lambda n: ('sram', 0, [0] * n)  # noqa: E731
-    progs = [dict(page='a', selects=[dict(row=1, on=[sec(10)], off=[sec(9), sec(1)]),
-                                     dict(row=2, on=[sec(30)], off=[sec(29)])]),
-             dict(page='b', selects=[dict(row=1, on=[sec(50)], off=[sec(50)])])]
-    h = P.SELECT_CAP_HEAD
-    # program a: off(1) + on(2) = 3 heads + 10 + 30 bytes; off(2) + on(1) = 2 heads + 39; program b's one record
-    # (50 + 50) is never a move
-    assert P.select_cap(progs) == max(3 * h + 10 + 30, 2 * h + 29 + 10)
-    progs[0]['selects'][0]['on'] = [sec(256)]
-    assert raises(P.select_cap, progs)
-    data, (stream, progs, db, npool) = stream_of()
-    hdr = open(os.path.join(ROOT, 'ip', 'osd', 'osd_tiles.h')).read()
-    assert re.search(r'#define OSD_PG_SELECT_CAP\s+%du' % P.select_cap(progs), hdr)
+def test_cell_codes():
+    # a value cell = one byte: the glyph number, or a clear blank; labels and values in one record are told apart by a
+    # bit; other colours, other roles together and a glyph number a byte cannot hold are refused
+    data, (_stream, progs, _db, _npool) = stream_of()
+    ctx = progs[0]['plain'].ctx
+    cell = lambda look, role, g: [P.ink(ctx, look, role)[0], g, P.ink(ctx, look, role)[1]]  # noqa: E731
+    blank = P.pack_cell_blank(ctx['tile_w'], 0)
+    assert P.cell_codes(ctx, [cell(0, 1, 7), blank, cell(0, 1, 200)]) == (1, [7, P.CELL_BLANK, 200])
+    role, codes = P.cell_codes(ctx, [cell(0, 0, 7), blank, cell(0, 1, 9)])
+    assert (role, codes) == (P.ROLE_TWO, [7, P.CELL_BLANK, 9 | P.CELL_VALUE])
+    for look in range(len(P.LOOKS)):
+        assert [P.code_cell(ctx, c, role, look) for c in codes] == [cell(look, 0, 7), blank, cell(look, 1, 9)], look
+    for bad in ([cell(1, 0, 7)], [cell(0, 0, 1), cell(0, 2, 2)], [cell(0, 1, P.CELL_BLANK)],
+                [cell(0, 0, 1), cell(0, 1, P.CELL_VALUE)], [P.pack_cell_blank(12, 0)]):
+        assert raises(P.cell_codes, ctx, bad), bad
 
 
 def test_select_menu():
@@ -607,7 +589,7 @@ def test_select_menu():
 
 
 def test_edit_slots():
-    # value-edit slot use (edit_rows): list keys a b h1 h2 (hint line h), edit keys a b e1 e2 e3; e3 has the tile of
+    # value-edit slot use (edit_page): list keys a b h1 h2 (hint line h), edit keys a b e1 e2 e3; e3 has the tile of
     # a (shared glyph), h1 and h2 share one tile, so the list page frees 2 slots
     gidx = dict(a=0, b=1, h1=2, h2=2, x=3)
     pidx = dict(a=10, b=11, h1=12, h2=12, x=13, e1=14, e2=15, e3=10)
@@ -628,7 +610,7 @@ def test_edit_slots():
     assert sorted(slots[k] for k in new) == [2, 3, 4] and sorted(gidx[k] for k in replaced) == [2, 3]
     assert P.edit_slots(gidx, more, set(gidx), {'a', 'b', 'e1', 'e2', 'e3'}, 5)[0] == slots
     assert raises(P.edit_slots, gidx, more, set(gidx), {'a', 'b', 'e1', 'e2', 'e3'}, 4)
-    # every edit table of the stream: the same both-way check inside edit_rows passed for each program
+    # every edit table of the stream: the same both-way check inside edit_page passed for each program
     data, (_stream, progs, _db, _npool) = stream_of()
     assert sum(len(p['edits']) for p in progs), 'no program has an edit record'
     print('edit slots: %d edit records' % sum(len(p['edits']) for p in progs))
@@ -660,7 +642,7 @@ def test_digit_table():
             row = menu[rec[F['row']]]
             table = D.span_codes(sc.ctx, row, sc.ctx['em'])
             assert rec[F['ncodes']] == len(table), (pi, row['label'])
-            codes = [stream[co + W * c:co + W * (c + 1)] for c in range(len(table))]
+            codes = [P.code_cell(sc.ctx, c, P.DIGIT_ROLE, 0) for c in stream[co:co + len(table)]]
             want = [table.index(k) for k in D.span_keys(sc.ctx, row, sc.ctx['em'])]
             assert len(want) == n, (pi, row['label'])
 
@@ -717,8 +699,7 @@ def test_hide_table():
                     1: list(prog['image'])}
             image, cur = list(prog['image']), f['menu']
             for idx in (0, 1, 0, 0, 1):
-                old = stream[f['data'] + cur * f['cells'] * W:][:f['cells'] * W]
-                new = stream[f['data'] + idx * f['cells'] * W:][:f['cells'] * W]
+                old, new = ([b for c in rec_cells(stream, f, i, sc.ctx) for b in c] for i in (cur, idx))
                 for k in range(f['cells']):
                     if old[k * W:(k + 1) * W] != new[k * W:(k + 1) * W]:
                         image[words[k] * W:(words[k] + 1) * W] = new[k * W:(k + 1) * W]
@@ -735,11 +716,10 @@ def test_compact_fold():
     data = D.load_all()
     rmax = data['limits']['max_row_height']
     for o in (180,):
-        lay, sc = P.page_layout(data, P.board_profile(data), o, 'picture')
-        plain = P.page_layout(data, P.board_profile(data), o, 'picture', select={'picture': None})[1]
+        lay, sc = P.page_layout(data, P.board_profile(data), o, 'picture', select={'picture': None})
         ch = lay['mode'][1]
         for label in sc.items:
-            cur, top, height = P.compact_scene(sc, label, plain)
+            cur, top, height = P.compact_scene(sc, label)
             out = P.compact_fold(cur, label, top, height, ch)
             a, b = P.sram_rows(cur, o, ch, rmax), P.sram_rows(out, o, ch, rmax)
             assert [c for _, c in a] == [c for _, c in b], (o, label)
@@ -755,14 +735,13 @@ def test_compact_cut():
     # (below 10 lines no character draws)
     data = D.load_all()
     rmax = data['limits']['max_row_height']
-    lay, sc = P.page_layout(data, P.board_profile(data), 270, 'picture')
-    plain = P.page_layout(data, P.board_profile(data), 270, 'picture', select={'picture': None})[1]
+    lay, sc = P.page_layout(data, P.board_profile(data), 270, 'picture', select={'picture': None})
     ch = lay['mode'][1]
-    white = [P.page_layout(data, P.board_profile(data), 270, 'white', select=s)[1] for s in (None, {'white': None})]
+    white = P.page_layout(data, P.board_profile(data), 270, 'white', select={'white': None})[1]
     for label in ('Brightness', 'Contrast', 'Aspect', 'Red gain', 'Blue offset'):
         if label == 'Red gain':
-            sc, plain = white
-        cur, top, height = P.compact_scene(sc, label, plain)
+            sc = white
+        cur, top, height = P.compact_scene(sc, label)
         out = P.compact_cut(cur, label, top, height, ch)
         a, b = P.sram_rows(cur, 270, ch, rmax), P.sram_rows(out, 270, ch, rmax)
         assert [c for _, c in a] == [c for _, c in b], label
@@ -775,7 +754,7 @@ def test_compact_cut():
         last = out.walk - (2 if P.joined(out.rows[r1 - 1], out.rows[r1], ch) else 3)
         assert (last == out.walk - 2) == (label == 'Blue offset') and any(c[0] == 't' for c in b[last][1]), label
         assert all(c == ('b', sc.ctx['tile_w'], 0) for c in b[out.walk - 1][1]), label
-    low = P.compact_scene(sc, 'Red gain', plain)
+    low = P.compact_scene(sc, 'Red gain')
     try:
         P.sram_rows(P.compact_fold(low[0], 'Red gain', low[1], low[2], ch), 270, ch, rmax)
         assert False, 'folded rows under the remap are not refused'
@@ -810,43 +789,30 @@ def test_card_compact():
             # only 270 ends the remap's walk at the card; the player writes 0x3A3E from it (osd_orientation)
             assert f['walk'] == e['walk'] and (f['walk'] != 0) == (o == 270), (pi, f)
             assert e['places_on'] != e['places_off'], (pi, e['label'])
-            # `on` applied to the list image = the compact scene's image; its words never touch the item's own row
-            image = list(prog['image'])
+            # `on` applied to the list image, whatever values and looks its rows have, then the row drawn not selected
+            # (ip/osd rows_draw) = the compact scene's image; its words never touch the item's own row
             load = prog['load'] if prog['load'] and prog['load']['row'] == e['row'] & ~P.COMPACT_ROW else None
-            for sink, a, b in e['on']:
-                if sink == 'sram' and not isinstance(b, tuple):
-                    image[a * W:a * W + len(b)] = b
-                else:  # tiles: the card of the loaded row only
-                    assert load or sink in ('winctrl', 'winctrl_b0'), (pi, e['label'], sink)
             want = P.sram_image(P.sram_rows(e['scene'], o, prog['mode'][1], data['limits']['max_row_height']),
                                 prog['index'])[0]
-            # the item's own value cells are not in the lists: the player redraws them in the not-selected look
-            # (STYLE.md "Highlight only in the menu"; ip/osd vrec_look), the value record's alt block
-            # (alt for the row built selected, its own data block for every other row: no row shows selected)
-            v = next(x for x in prog['values'] + prog['enums'] if x['row'] == e['row'] & ~P.COMPACT_ROW)
-            look = v['alt'] if v['row'] == prog['sel_built'] else v['glyphs' if v.get('rec') else 'cells']
-            if v.get('rec'):
-                cells = P.compose_cells(v['rec'], look, v['default'])
-            else:
-                flat = look[v['default']]  # an enum record: per choice the bytes of all its words
-                cells = [flat[k * W:(k + 1) * W] for k in range(len(v['words']))]
-            assert len(cells) == len(v['words']), (pi, e['label'])
-            for w, c in zip(v['words'], cells):
-                image[w * W:(w + 1) * W] = list(c)
-            assert image == list(want), (pi, e['label'])
-            # whatever values the other rows show, `on` leaves nothing of them ("18" of the
-            # Orientation row's 180° stood beside the card, the built value is 0°)
-            full = list(prog['image'])
-            for x in prog['values'] + prog['enums']:
-                if x['row'] != v['row']:
-                    for w in x['words']:
-                        full[w * W:(w + 1) * W] = [0xEE] * W
-            for sink, a, b in e['on']:
-                if sink == 'sram' and not isinstance(b, tuple):
-                    full[a * W:a * W + len(b)] = b
-            for w, c in zip(v['words'], cells):
-                full[w * W:(w + 1) * W] = list(c)
-            assert full == list(want), (pi, e['label'], 'a value of another row stays')
+            recs_ = prog['values'] + prog['enums']
+            mine = next(x for x in prog['selects'] if x['row'] == e['row'] & ~P.COMPACT_ROW)
+            for full in (list(prog['image']), list(prog['plain_image'])):
+                for x in recs_:
+                    if x['row'] != mine['row']:  # ("18" of the Orientation row's 180° stood beside the card)
+                        for w in x['words']:
+                            full[w * W:(w + 1) * W] = [0xEE] * W
+                for x in prog['selects']:
+                    P.draw_look(prog['plain'].ctx, full, [], x, 1)
+                for sink, a, b in e['on']:
+                    if sink == 'sram' and not isinstance(b, tuple):
+                        assert set(range(a, a + len(b) // W)).isdisjoint(
+                            w for r, n, _role in mine['runs'] for w in range(r, r + n)), (pi, e['label'])
+                        full[a * W:a * W + len(b)] = b
+                    else:  # tiles: the card of the loaded row only
+                        assert load or sink in ('winctrl', 'winctrl_b0'), (pi, e['label'], sink)
+                P.draw_look(prog['plain'].ctx, full, recs_, mine, 0)
+                assert full == list(want), (pi, e['label'])
+            v = next(x for x in recs_ if x['row'] == mine['row'])
             # the card keeps the margin of the quick card's preset at every orientation, at most a step off (USER
             # 2026-12-19: 376 px off at 180 / 270); in the panel frame, from the origin and window 0
             lay = P.page_layout(data, P.board_profile(data), o, prog['page'])[0]
@@ -946,11 +912,10 @@ def test_load_row():
                 idx = {(('turned', k) if o == 180 else k): g for k, g in load['card'].items()}
                 img = P.sram_image(P.sram_rows(cur, o, prog['mode'][1], data['limits']['max_row_height']),
                                    {**prog['index'], **idx})[0]
-                look = en['alt'] if en['row'] == prog['sel_built'] else en['cells']
-                assert look[i] == [b for w in en['words'] for b in img[w * W:(w + 1) * W]], (inputs, pi, c)
+                assert en['cells'][i] == [b for w in en['words'] for b in img[w * W:(w + 1) * W]], (inputs, pi, c)
                 for k in keys:
                     assert on[load['card'][k]] == turned(k), (inputs, pi, c)
-            assert en['cells'][-1] == [b for w in en['words'] for b in prog['image'][w * W:(w + 1) * W]], (inputs, pi)
+            assert en['cells'][-1] == [b for w in en['words'] for b in prog['plain_image'][w * W:(w + 1) * W]], (inputs, pi)
             assert load['lists'][load['built']] and all(page[g] == t for g, t in
                                                         upload(load['lists'][load['built']]).items()), (inputs, pi)
             seen += 1
@@ -1099,11 +1064,10 @@ def test_card_compact_places():
     for prof, page in itertools.product(data['panels'], ('picture', 'colour', 'white')):
         items = [r['label'] for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if r.get('picture') == 'yes']
         for o in D.ORIENTS:
-            lay, sc = P.page_layout(data, prof, o, page)
-            plain = P.page_layout(data, prof, o, page, select={page: None})[1]
+            lay, sc = P.page_layout(data, prof, o, page, select={page: None})
             cell_h, scale, (vw, vh) = lay['mode'][1], lay['mode'][2], lay['viewer']
             for label in items:
-                cur, top, height = P.compact_scene(sc, label, plain)
+                cur, top, height = P.compact_scene(sc, label)
                 if o in (180, 270):
                     cur = (P.compact_fold if o == 180 else P.compact_cut)(cur, label, top, height, cell_h)
                 places = P.box_places(data, lay, cur, o, top, height, data['style']['quick_position'], P.fold_slack(lay, step))[0]
@@ -1224,7 +1188,7 @@ def check_enum_table(data, stream, progs, db):
         d = stream[pi * db:(pi + 1) * db]
         at = d[10] << 8 | d[11]
         o = D.ORIENTS[pi % len(D.ORIENTS)]
-        sc, ch = prog['scene'], prog['mode'][1]
+        sc, ch = prog['plain'], prog['mode'][1]
         for j, en in enumerate(prog['enums']):
             e = stream[at + 1 + (len(prog['values']) + len(prog['hides']) + j) * P.VALUE_REC:][:P.VALUE_REC]
             f = fields(P.VALUE_FIELDS, e)
@@ -1261,11 +1225,10 @@ def check_enum_table(data, stream, progs, db):
                 return P.label_scene(cur, en['label'], row['label_forms'][i]) if 'label_forms' in row else cur
             want = [P.sram_image(P.sram_rows(scene_of(i, c), o, ch, data['limits']['max_row_height']),
                                  prog['index'])[0] for i, c in enumerate(en['choices'])]
-            assert want[f['menu']] == list(prog['image']), pi
-            image, cur = list(prog['image']), f['menu']
+            assert want[f['menu']] == list(prog['plain_image']), pi
+            image, cur = list(prog['plain_image']), f['menu']
             for idx in list(range(n)) + list(range(n - 1, -1, -1)) + [n - 1, f['menu']]:
-                old = stream[f['data'] + cur * f['cells'] * W:][:f['cells'] * W]
-                new = stream[f['data'] + idx * f['cells'] * W:][:f['cells'] * W]
+                old, new = ([b for c in rec_cells(stream, f, i, sc.ctx) for b in c] for i in (cur, idx))
                 for k in range(f['cells']):
                     if old[k * W:(k + 1) * W] != new[k * W:(k + 1) * W]:
                         image[words[k] * W:(words[k] + 1) * W] = new[k * W:(k + 1) * W]
@@ -1388,8 +1351,9 @@ def test_audio_variant():
         assert len(p['values']) == 1 and len(p['selects']) == 4, (p['values'], len(p['selects']))
         # both rows are built as Off: each record writes the cells of its own row only (before: Audio On showed Mute On)
         assert not set(p['enums'][0]['words']) & set(p['enums'][1]['words']), [e['words'] for e in p['enums']]
-        # the page's one edit state (Volume, menu row 2 with the title) has its record: no pill, the handle
-        assert [e['row'] for e in p['edits']] == [p['values'][0]['row']] == [2], p['edits']
+        # one edit record for the change of any of the three rows with a value (menu rows 1-3 with the title)
+        assert [(e['row'], [x['label'] for x in e['states']]) for e in p['edits']] == \
+            [(P.EDIT_ANY, ['Audio', 'Volume', 'Mute'])], [e['row'] for e in p['edits']]
     check_enum_table(data, stream, progs, db)
     with tempfile.TemporaryDirectory() as tmp:
         over = os.path.join(tmp, 'menu_audio.tsv')

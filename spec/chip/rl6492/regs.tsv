@@ -3790,6 +3790,23 @@ PB5.55	B5	0xB555		DPRX_BLANK_B_HI		7:0	-	0x00					colour of the blanking the DP 
 PB5.55.dpf_bg_blu	B5	0xB555		DPRX_BLANK_B_HI	dpf_bg_blu	7:0	RW	0x00	YCC=0x08							m4		block DP-STREAM, prio M4
 PB5.56	B5	0xB556		DPRX_BLANK_B_LO		7:0	-	0x00					colour of the blanking the DP receiver makes, blue, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.56.dpf_bg_blu	B5	0xB556		DPRX_BLANK_B_LO	dpf_bg_blu	7:0	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.57	B5	0xB557		DPRX_FIELD_CTRL		7:0	-	0x00					fields of an interlaced DP stream: own V sync delay for each, where the field signal comes from			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.57.interlace_en	B5	0xB557		DPRX_FIELD_CTRL	interlace_en	7:7	RW	0x00					1 = the even field takes the delay B532-B534, the odd one B535-B537; 0 = one delay			m4		block DP-STREAM, prio M4
+PB5.57.interlace_auto	B5	0xB557		DPRX_FIELD_CTRL	interlace_auto	6:6	RW	0x00					0 = the field is the VB-ID's field bit, 1 = by the receiver's own line count			m4		block DP-STREAM, prio M4
+PB5.57.interlace_detect	B5	0xB557		DPRX_FIELD_CTRL	interlace_detect	5:5	W1C	0x00					the line count saw two field lengths since the last clear			m4		block DP-STREAM, prio M4
+PB5.57.field_inv	B5	0xB557		DPRX_FIELD_CTRL	field_inv	4:4	RW	0x00					1 = the field signal turned			m4		block DP-STREAM, prio M4
+PB5.57.field_force_toggle_en	B5	0xB557		DPRX_FIELD_CTRL	field_force_toggle_en	3:3	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.57.measure_interlace_sel	B5	0xB557		DPRX_FIELD_CTRL	measure_interlace_sel	2:1	RW	0x00								m4		block DP-STREAM, prio M4
+PB5.57.fake_interlace_detect	B5	0xB557		DPRX_FIELD_CTRL	fake_interlace_detect	0:0	W1C	0x00					two fields of one length were seen since the last clear			m4		block DP-STREAM, prio M4
+PB5.58	B5	0xB558		DPRX_FIELD_MEAS_HI		7:0	-	0x00					length of a field: 27 MHz clocks from one vertical blank mark of the DP stream to the next			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.58.meas_en	B5	0xB558		DPRX_FIELD_MEAS_HI	meas_en	7:7	RW	0x00					1 = the count runs, field after field			m4		block DP-STREAM, prio M4
+PB5.58.meas_done	B5	0xB558		DPRX_FIELD_MEAS_HI	meas_done	6:6	RO	0x00					1 = a whole field was counted			m4		block DP-STREAM, prio M4
+PB5.58.meas_popup	B5	0xB558		DPRX_FIELD_MEAS_HI	meas_popup	5:5	RW	0x00					write 1 = the last count goes to the registers (the register database marks the bit read-only, the factory firmware writes 1)			m4		block DP-STREAM, prio M4
+PB5.58.length	B5	0xB558		DPRX_FIELD_MEAS_HI	length	4:0	RO	0x00					bits 20:16			m4		block DP-STREAM, prio M4
+PB5.59	B5	0xB559		DPRX_FIELD_MEAS_MID		7:0	-	0x00					the same count, bits 15:8			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.59.length	B5	0xB559		DPRX_FIELD_MEAS_MID	length	7:0	RO	0x00								m4		block DP-STREAM, prio M4
+PB5.5A	B5	0xB55A		DPRX_FIELD_MEAS_LO		7:0	-	0x00					the same count, bits 7:0			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
+PB5.5A.length	B5	0xB55A		DPRX_FIELD_MEAS_LO	length	7:0	RO	0x00								m4		block DP-STREAM, prio M4
 PB5.70	B5	0xB570		DPRX_OUT_CRC_CTRL		7:0	-	0x00					CRC over the pixels the DP receiver hands to the scaler			m4		block DP-STREAM, prio M4; field layout of RTD2797UPM
 PB5.70.crc_start	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_start	7:7	RW	0x00					1 starts it			m4		block DP-STREAM, prio M4
 PB5.70.crc_done	B5	0xB570		DPRX_OUT_CRC_CTRL	crc_done	6:6	RO	0x00					a result is in			m4		block DP-STREAM, prio M4
@@ -5004,7 +5021,7 @@ PB6.01.aud_ch_cnt	B6	0xB601		DPRX_VBID	aud_ch_cnt	7:5	RO	0x00								m4		block D
 PB6.01.amute	B6	0xB601		DPRX_VBID	amute	4:4	RO	0x00					1 = the source mutes the audio of the stream			m4		block DP-SEC, prio M4 draft
 PB6.01.no_video	B6	0xB601		DPRX_VBID	no_video	3:3	RO	0x00					source sends no video stream			m4		block DP-SEC, prio M4 draft
 PB6.01.interlace_md	B6	0xB601		DPRX_VBID	interlace_md	2:2	RO	0x00								m4		block DP-SEC, prio M4 draft
-PB6.01.field	B6	0xB601		DPRX_VBID	field	1:1	RO	0x00								m4		block DP-SEC, prio M4 draft
+PB6.01.field	B6	0xB601		DPRX_VBID	field	1:1	RO	0x00					the field that ended last (interlaced stream)			m4		block DP-SEC, prio M4 draft
 PB6.01.vblk	B6	0xB601		DPRX_VBID	vblk	0:0	RO	0x00					vertical blank now			m4		block DP-SEC, prio M4 draft
 PB6.02	B6	0xB602		DPRX_MSA_MISC0		7:0	-	0x00					MSA MISC0 as received: colour depth, YCbCr, dynamic range, component format, synchronous clock			m4		block DP-SEC, prio M4 draft (spec/dp/README.md); field layout of RTD2797UPM, agreement 14/14
 PB6.02.color_bit_width	B6	0xB602		DPRX_MSA_MISC0	color_bit_width	7:5	RO	0x00								m4		block DP-SEC, prio M4 draft

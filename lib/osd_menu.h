@@ -5,7 +5,7 @@
  * from data (spec/osd/menu.tsv, spec/menu/values.tsv), the output is what changed (page, selected
  * row, one value with its range, edit state) for the caller to redraw; no drawing, no hardware.
  * The page tables are generated (tools/gen_keys.py): tests/host/menu_pages.h for the host tests,
- * board/<board>/menu_cfg.c for the firmware menu svc/svc_menu.c (code bank 1).
+ * board/<board>/menu_cfg.c for the firmware menu svc/svc_menu.c (code bank 4).
  */
 #ifndef SILMA_LIB_OSD_MENU_H
 #define SILMA_LIB_OSD_MENU_H
@@ -45,11 +45,6 @@
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
-/*
- * (spec/keys/README.md rule 7): OK steps an enum row of at most this many choices; a longer
- * one opens its edit state, where UP / DOWN step both ways. tools/osd_design.py reads it.
- */
-#define MENU_CYCLE_MAX 5u
 /* no row selected (a page without selectable rows); a page has fewer rows than this */
 #define MENU_NO_ROW U8_MAX
 /* no value slot (osd_menu_set_compact: no "Picture edit" setting, edit in place) */
@@ -96,13 +91,16 @@ struct menu_row {
 	uint8_t accel;
 	uint8_t page;  /* page row: index of the page it opens */
 	bool disabled; /* shown, never selected or changed */
-	/* the value changes the picture: its edit is the compact card (osd_menu_set_compact()) */
-	uint8_t pic_item; /* MENU_PIC_* */
+	uint8_t flags; /* MENU_PIC_ITEM, MENU_AT_PRESS, MENU_AMOUNT */
 };
 
-/* struct menu_row pic_item (interface codes); 0 = the value does not change the picture */
-#define MENU_PIC_ITEM 1u /* edited on the compact card while "Picture edit" is Compact */
-#define MENU_PIC_CARD 2u /* always there: the page draws no value-edit state of the row */
+/* struct menu_row flags (interface codes) */
+/* the value changes the picture: changed on the compact card while "Picture edit" is Compact */
+#define MENU_PIC_ITEM (1u << 0u)
+/* the new value is in force at the OK that ends the change, not at each step (osd_menu_pending())
+ */
+#define MENU_AT_PRESS (1u << 1u)
+#define MENU_AMOUNT   (1u << 2u) /* choices of an amount: UP = more, as a number */
 
 struct menu_page {
 	const struct menu_row CODE *rows;
@@ -126,6 +124,8 @@ uint8_t osd_menu_set_value(uint8_t slot, uint8_t v);
 uint8_t osd_menu_value(uint8_t slot);
 uint8_t osd_menu_state(void);
 bool osd_menu_compact(void);
+uint8_t osd_menu_pending(void);
+uint8_t osd_menu_open_page(void);
 uint8_t osd_menu_page(void);
 uint8_t osd_menu_row(void);
 uint8_t osd_menu_depth(void);

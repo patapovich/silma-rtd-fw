@@ -106,3 +106,15 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 105	W	PB5:0xB550	-	0x02	-	const	V sync width low	2 lines	-	-	main	PB5.50	-	-
 106	W	PB5:0xB530	-	0x10	-	const	made timing off, from the data enable	deonly_mode 1; the made timing goes on with the step of the fixed timing	-	-	main	PB5.30	-	-
 107	RMW	PB5:0xB5F0	0x01	0x01	-	const	V sync at the first active line	-	-	-	main	PB5.F0.drr_mode	-	-
+108	NOTE	-	-	-	-	const	an interlaced stream, images with bob (POLICY_BOB, design:interlace)	the VB-ID marks it (bit 2 in every read of the attributes): the fields are measured before step 3, the steps after that change steps 18-29. A stream with two field lengths but without the mark is taken as progressive; the factory shows it as interlaced	-	-	main	-	-	-
+109	W	PB5:0xB557	-	0x00	-	const	one delay for every field	the factory writes 1 to the two flags too and reads bit 0 for a stream without the mark	-	-	main	PB5.57	-	-
+110	RMW	PB5:0xB558	0x80	0x00	-	const	field length count off	-	-	-	main	PB5.58.meas_en	-	-
+111	RMW	PB5:0xB558	0x80	0x80	-	const	field length count on	-	-	-	main	PB5.58.meas_en	-	-
+112	NOTE	-	-	-	-	const	16 looks, 6 ms apart, each the four steps below	the factory looks twice, a field apart; a main loop pass has no fixed place in the field, so Silma takes the shorter and the longer length of many looks, each with its field bit	-	-	main	-	-	-
+113	POLL	PB5:0xB558	0x40	0x40	6 ms	const	a whole field was counted	not yet: the next look	-	-	main	PB5.58.meas_done	-	-
+114	RMW	PB5:0xB558	0x20	0x20	-	const	the last count into the registers	-	-	-	main	PB5.58.meas_popup	-	-
+115	WAIT	-	-	-	90us	const	time of the copy	-	-	-	main	-	-	-
+116	R	PB5:0xB559	-	-	-	const	field length, bits 15:8 and 7:0 (B55A)	27 MHz clocks, the low 16 bits: only the difference counts. The field bit (B601 bit 1) is read before and after; when it changed between, a field ended there and the look counts for nothing	-	-	main	PB5.59	-	-
+117	RMW	PB5:0xB558	0x80	0x00	-	const	field length count off	-	-	-	main	PB5.58.meas_en	-	-
+118	W	PB5:0xB557	-	-	-	derived	field signal	0x00: the lengths are at most half a line apart, both fields shown as they come. 0x80: the VB-ID field bit is 1 for the shorter field, 0x90: for the longer one. 0xC0: the bit does not change, or the source V start is at most 5 lines past its V sync	-	-	main	PB5.57	-	-
+119	NOTE	-	-	-	-	const	V total, V start, delays of an interlaced stream	V total = the even field word of the attributes, the shorter field. The made V sync stands at the end of the source V sync with 0x80 / 0x90 (v_total - v_active - v_start + v_sync lines after the blank mark in place of 4), 4 (or 2) lines after the blank mark with 0xC0; V start and window follow it. The even field delay (B532-B534) is a line longer than the odd one (B535-B537)	-	-	main	-	-	-

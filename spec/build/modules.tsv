@@ -94,13 +94,13 @@ ip/sar_adc/sar_adc.c	bank7	all	keys service, bank 7, called only from svc_keys i
 lib/key_scan.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
 lib/key_event.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
 board/{BOARD}/keys_cfg.c	bank7	all	generated key table (make keys), bank 7 with the keys service
-svc/svc_keys.c	bank7	all	the keys service (M3 2026-12-15): entry svc_keys_run BANKED from the scheduler, main context only, calls the common area and BANKED entries (the menu in bank 1): bank 7 (from bank 1 2026-12-23, room for the menu pages)
-svc/svc_menu.c	bank1	all	the firmware menu, bank 1, BANKED entries called by svc_keys (bank 7); calls the OSD service (bank 1) and the common area
-lib/osd_menu.c	bank1	all	the firmware menu, bank 1
-variant/dp/board/{BOARD}/menu_cfg.c	bank1	dp	generated DP menu page table (make keys; spec/osd/README.md "Input rows in DP builds"), bank 1
-variant/audio/board/{BOARD}/menu_cfg.c	bank1	audio	generated menu page table with the page Audio (make keys; spec/osd/README.md "Audio page"), bank 1
-board/{BOARD}/menu_cfg.c	bank1	!dp !audio	generated menu page table (make keys), constants read only by bank 1 code; not DP builds, not the images with the audio output (variant/dp/)
-svc/svc_bl.c	bank5	all	brightness boundary (spec/backlight.md "Release slice"): one BANKED entry called by svc_menu in bank 1, calls only the common area: bank 5
+svc/svc_keys.c	bank7	all	the keys service (M3 2026-12-15): entry svc_keys_run BANKED from the scheduler, main context only, calls the common area and BANKED entries (the menu in bank 4): bank 7 (from bank 1 2026-12-23, room for the menu pages)
+svc/svc_menu.c	bank4	all	the firmware menu, BANKED entries called by svc_keys (bank 7) and the OSD service, main context only; calls BANKED entries and the common area: bank 4 (from bank 1 2026-12-28: release DP had no room there for the press rule, BL-602)
+lib/osd_menu.c	bank4	all	the state machine of the firmware menu, called only by svc/svc_menu.c in the same bank
+variant/dp/board/{BOARD}/menu_cfg.c	bank4	dp	generated DP menu page table (make keys; spec/osd/README.md "Input rows in DP builds"), with the menu in bank 4
+variant/audio/board/{BOARD}/menu_cfg.c	bank4	audio	generated menu page table with the page Audio (make keys; spec/osd/README.md "Audio page"), with the menu in bank 4
+board/{BOARD}/menu_cfg.c	bank4	!dp !audio	generated menu page table (make keys), constants read only by the menu in bank 4; not DP builds, not the images with the audio output (variant/dp/)
+svc/svc_bl.c	bank5	all	brightness boundary (spec/backlight.md "Release slice"): one BANKED entry called by svc_menu in bank 4, calls only the common area: bank 5
 ip/edp/edp_tx_rl6432.c	main	rl6432	RL6432: transmitter clocks, PHY and training side, in place of ip/edp/edp_clk.c, edp_phy.c and edp_lt.c
 ip/edp/edp_clk.c	main	!rl6432	common area (M0 / M1a block, called from bank 0 or a handler)
 ip/edp/edp_phy.c	main	!rl6432	common area (M0 / M1a block, called from bank 0 or a handler)

@@ -216,7 +216,8 @@ take the slots as above, with the same levels. What differs from the first board
 - The driver and the slots take the registers and the two levels from the board's pin table (`BOARD_PIN_LED1_REG`, `_ON`, `_OFF` and the same
   for LED2 in `board_gen.h`).
 - The factory firmware's looks are those of the first board: LED1 while it searches and in power saving, LED2 with a picture. So the
-  defaults of `led_menu.md` stay, and on the board the pins follow them. The colour names of the menu are a until somebody has seen the two LEDs.
+  defaults of `led_menu.md` stay, and on the board the pins follow them. The colour names of the menu are right:
+  the user has seen green with a picture and red otherwise.
 
 ### Proof plan (code stage)
 

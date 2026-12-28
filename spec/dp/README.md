@@ -107,6 +107,20 @@ without a result after 25 ms counts as sent. The factory boot's write of the PD 
 state register (read-only and reserved bits) and its 01 into the self test error count (cleared whole here) are not
 taken.
 
+## Interlaced streams
+
+Refused by the receiver policy (`POLICY_REASON_INTERLACE`) in every image without bob, by the interlace bit of the VB-ID;
+no register of the fields is written there. With bob (`POLICY_BOB`, `design:interlace`, off in every shipped image)
+`ip/dp_rx/dp_stream.c` measures the two fields before it makes the timing, about 0.1 s, and the record says who tells
+them apart (`dprx_mode.field`): the field bit of the VB-ID, or the receiver's own count when that bit stands still or
+the source leaves too little room behind its V sync. The numbers of the two V sync delays are `lib/dp_clk`
+`dp_clk_field()`, the steps `dprx_stream.tsv`, the facts for the display `spec/video/interlace.md` P1 to P5. The EDID of
+the USB-C input is a copy of the HDMI input's, so it lists the interlaced formats with the same flag.
+
+Everything here comes from the factory firmware's own routine run on made-up field lengths, and the
+tests from a source made up after the same reading. No interlaced DP stream has reached the chip (OF-ILACE-DP): a source
+is missing. A Linux source with an Intel display engine of version 12 or later refuses such modes over DP by itself.
+
 ## DPCD capabilities (`dpcd_caps.tsv`)
 
 With the HDR blocks in the EDID four cells change: revision 1.4 and the colour format packet in the extended cells

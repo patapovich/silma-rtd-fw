@@ -49,7 +49,7 @@
 #define OSD_PG_DIR_HEAD      20u
 #define OSD_PG_SEC_BYTES     7u
 #define OSD_PG_SEC_MAX       9u  /* most sections of one program */
-#define OSD_PG_LIST_MAX      15u /* most sections of one section list */
+#define OSD_PG_LIST_MAX      13u /* most sections of one section list */
 /* section entry byte offsets, WHAT = sink + code bank << 4 [gen_osd_page.py SEC_FIELDS] */
 #define OSD_PG_SEC_AT_WHAT    0u
 #define OSD_PG_SEC_AT_ADDR    1u
@@ -116,30 +116,46 @@
 /*
  * value table at OSD_PG_AT_VALUES (0 = none): a count byte, then OSD_PG_VALUE_REC bytes per range
  * item (menu row number, first value, step, last value index, cell count, index of the menu value,
- * offset of the cells' SRAM words, data offset, track cells, max - min, data offset of the row's
- * other look: 0 = none; the player draws with it while the select table shows the row's
- * selection other than built; offset of its bar record). Track cells 0: an index
+ * offset of the cells' SRAM words, data offset, track cells, max - min, role of the cells; offset
+ * of its bar record). A cell is one byte, its glyph number, or OSD_PG_CELL_BLANK = a clear blank;
+ * its colours are those of its role in the look the row shows (osd_cells). Track cells 0: an index
  * record, data = the cells of every value; its bar field is 0, or the offset of its load table
  * (OSD_PG_LOAD_*). Else a drawn record (a number item): its words are the track cells, then the
- * digit cells; data = its glyph words: OSD_PG_GLYPH_DIGITS digit codes (0-9, OSD_PG_GLYPH_BLANK),
- * then the track cells OSD_PG_GLYPH_*: the left end empty and with its round end filled, the
- * middle, the right end empty and filled; the player composes a value's cells [value_table,
- * compose_cells]
+ * digit cells; data = its glyphs: OSD_PG_GLYPH_DIGITS digit codes (0-9, OSD_PG_GLYPH_BLANK), then
+ * the track cells OSD_PG_GLYPH_*: the left end empty and with its round end filled, the middle, the
+ * right end empty and filled; the player composes a value's cells [value_table, compose_cells]
  */
-#define OSD_PG_VALUE_REC 16u
+#define OSD_PG_VALUE_REC 15u
 /* value record byte offsets [gen_osd_page.py VALUE_FIELDS] */
-#define OSD_PG_VAL_AT_ROW     0u
-#define OSD_PG_VAL_AT_FIRST   1u
-#define OSD_PG_VAL_AT_STEP    2u
-#define OSD_PG_VAL_AT_LAST    3u
-#define OSD_PG_VAL_AT_CELLS   4u
-#define OSD_PG_VAL_AT_MENU    5u
-#define OSD_PG_VAL_AT_WORDS   6u
-#define OSD_PG_VAL_AT_DATA    8u
-#define OSD_PG_VAL_AT_TRACK   10u
-#define OSD_PG_VAL_AT_SPAN    11u
-#define OSD_PG_VAL_AT_ALT     12u
-#define OSD_PG_VAL_AT_BAR     14u
+#define OSD_PG_VAL_AT_ROW   0u
+#define OSD_PG_VAL_AT_FIRST 1u
+#define OSD_PG_VAL_AT_STEP  2u
+#define OSD_PG_VAL_AT_LAST  3u
+#define OSD_PG_VAL_AT_CELLS 4u
+#define OSD_PG_VAL_AT_MENU  5u
+#define OSD_PG_VAL_AT_WORDS 6u
+#define OSD_PG_VAL_AT_DATA  8u
+#define OSD_PG_VAL_AT_TRACK 10u
+#define OSD_PG_VAL_AT_SPAN  11u
+#define OSD_PG_VAL_AT_ROLE  12u
+#define OSD_PG_VAL_AT_BAR   13u
+/*
+ * roles of glyph cells and looks of a row; ink number = look * OSD_PG_LOOK_INKS + role (osd_ink).
+ * OSD_PG_ROLE_TWO: a record with labels and values, these with OSD_PG_CELL_VALUE in their cell
+ * byte; its ink is that of a label [gen_osd_page.py ROLES, LOOKS]
+ */
+#define OSD_PG_ROLE_LABEL     0u
+#define OSD_PG_ROLE_VALUE     1u
+#define OSD_PG_ROLE_SLIDER    2u
+#define OSD_PG_ROLE_TWO       3u
+#define OSD_PG_LOOK_INKS      4u
+#define OSD_PG_LOOK_LIST      0u
+#define OSD_PG_LOOK_SELECTED  1u
+#define OSD_PG_LOOK_OTHER     2u
+#define OSD_PG_LOOKS          3u
+#define OSD_PG_INK_BYTES      2u /* bytes 0 and 2 of a glyph cell */
+#define OSD_PG_CELL_VALUE     0x80u
+#define OSD_PG_CELL_BLANK     0xFFu
 #define OSD_PG_VAL_WORD_BYTES 2u    /* an SRAM word address of the words block, high byte first */
 #define OSD_PG_VAL_MENU       0xFFu /* shown value = the menu value; above every value index */
 #define OSD_PG_VALUE_ROWS     7u    /* most range items (+ hidden rows) of one page */
@@ -171,8 +187,8 @@
  * OSD_PG_BAR_HANDLE. Axis: the fill end moves along y (OSD_PG_BAR_VERTICAL), towards smaller
  * coordinates (OSD_PG_BAR_DOWN). cap = pixels of a round end, half = half the handle's width, base
  * = the window coordinate of track pixel 0, width = the track's pixels, c0 / c1 and h0 / h1 = first
- * and end coordinate of bar and handle across the track, then the bar's colour in the two looks of
- * the row (data, alt) and the handle's. The drawn records are the first value records of a page
+ * and end coordinate of bar and handle across the track, then the bar's colour with its row not
+ * selected and selected, and the handle's. The drawn records are the first value records of a page
  * [bar_record, bar_words]
  */
 #define OSD_PG_BARS         2u /* most drawn records of one page */
@@ -194,7 +210,7 @@
 #define OSD_PG_BAR_AT_K0     16u
 #define OSD_PG_BAR_AT_K1     18u
 #define OSD_PG_BAR_AT_COL    20u
-#define OSD_PG_BAR_AT_ALTCOL 21u
+#define OSD_PG_BAR_AT_SELCOL 21u
 #define OSD_PG_BAR_AT_HCOL   22u
 /* an ease step of a moving fill end: 1 / this of the way left [spec/osd/style.tsv] */
 #define OSD_PG_GLIDE_DIV 3u
@@ -208,14 +224,15 @@
 #define OSD_PG_WIN_ON        0x01u
 #define OSD_PG_WIN_ON_BLEND  0x81u
 /*
- * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per range item
- * that can enter value-edit state or hidden row of a two-height card (menu row number, offset of
- * the section list that enters the state, offset of the one that leaves it, place record
- * after `on` and after `off`, 0 = unchanged, map rows the 90 / 270 remap walks while the state is
- * on, 0 = every row); a section list = a count byte (at most
- * OSD_PG_LIST_MAX) + that many section entries [edit_rows, card_short]
+ * edit table at OSD_PG_AT_EDITS (0 = none): a count byte, then OSD_PG_EDIT_REC bytes per state
+ * (row: OSD_PG_EDIT_ANY = the change state of any row, a row | OSD_PG_ROW_COMPACT = its card, a
+ * hidden row of a two-height card; offset of the section list that enters the state, offset of the
+ * one that leaves it, place record after `on` and after `off`, 0 = unchanged, map rows the 90 / 270
+ * remap walks while the state is on, 0 = every row); a section list = a count byte (at most
+ * OSD_PG_LIST_MAX) + that many section entries [edit_page, card_compact, card_short]
  */
 #define OSD_PG_EDIT_REC 10u
+#define OSD_PG_EDIT_ANY 0x7Fu
 /* edit record byte offsets [gen_osd_page.py EDIT_FIELDS] */
 #define OSD_PG_EDIT_AT_ROW  0u
 #define OSD_PG_EDIT_AT_ON   1u
@@ -225,35 +242,39 @@
 #define OSD_PG_EDIT_AT_WALK 9u
 /*
  * select table at OSD_PG_AT_SELECT (0 = none): OSD_PG_SELECT_HEAD bytes (the menu row the program
- * builds selected, OSD_PG_SELECT_NONE = none; record count), then OSD_PG_SELECT_REC bytes per item
- * the menu can select (menu row number, offset of the section list that shows the row selected and
- * of the one that shows it not selected: SRAM words and the pill window, no tiles). A cursor move =
- * `off` of the old row, `on` of the new one, then the value records of both rows drawn in their
- * look (OSD_PG_VAL_AT_ALT) [select_rows, BL-185 item 3]
+ * builds selected, OSD_PG_SELECT_NONE = none; record count; how many of them, the first ones, the
+ * menu can select), then OSD_PG_SELECT_REC bytes per row (menu row number, count and offset of its
+ * runs, the pill's two corners as its window record has them, 0 = none). A run = OSD_PG_RUN_REC
+ * bytes: SRAM word, count and role of glyph cells that follow each other: a look writes their bytes
+ * 0 and 2 (osd_ink), the glyph numbers stay. The row's other cells are its value record's
+ * [select_rows, BL-185 item 3]
  */
-#define OSD_PG_SELECT_HEAD     2u
+#define OSD_PG_SELECT_HEAD     3u
 #define OSD_PG_SELECT_AT_BUILT 0u
 #define OSD_PG_SELECT_AT_COUNT 1u
+#define OSD_PG_SELECT_AT_CAN   2u
 #define OSD_PG_SELECT_NONE     0xFFu
-#define OSD_PG_SELECT_REC      5u
+#define OSD_PG_SELECT_REC      10u
 #define OSD_PG_SELECT_ROWS     8u /* most select records of one page */
-/*
- * most bytes of a cursor move's two lists unpacked, OSD_PG_SELECT_CAP_HEAD bytes before each
- * section's data (write option, word address, byte count): the player reads them before the move
- * and writes them after a display enable stop [select_cap, osd3 p4b]
- */
-#define OSD_PG_SELECT_CAP      114u
-#define OSD_PG_SELECT_CAP_HEAD 4u
+#define OSD_PG_RUN_REC         4u
+#define OSD_PG_RUNS            3u /* most runs of one row */
+#define OSD_PG_RUN_AT_WORD     0u
+#define OSD_PG_RUN_AT_COUNT    2u
+#define OSD_PG_RUN_AT_ROLE     3u
+/* colour index of the pill, its corner bytes */
+#define OSD_PG_PILL_COL   2u
+#define OSD_PG_PILL_BYTES 6u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
-#define OSD_PG_SEL_AT_ROW 0u
-#define OSD_PG_SEL_AT_ON  1u
-#define OSD_PG_SEL_AT_OFF 3u
+#define OSD_PG_SEL_AT_ROW   0u
+#define OSD_PG_SEL_AT_NRUNS 1u
+#define OSD_PG_SEL_AT_RUNS  2u
+#define OSD_PG_SEL_AT_PILL  4u
 /*
  * digit table at OSD_PG_AT_DIGITS (0 = none): a count byte, then OSD_PG_DIGIT_REC bytes per live
- * row (menu row number, span cell count, offset of the cells' SRAM words, offset of the cell words
- * of the row's codes, code count: info_digits codes 0-9, blank, dash, the same with a dot from
- * OSD_PG_DIGIT_DOT, the row's text strip cells from OSD_PG_DIGIT_STRIP); the live refresh writes
- * map words only [digit_rows]
+ * row (menu row number, span cell count, offset of the cells' SRAM words, offset of the cells of
+ * the row's codes (a byte each, values: OSD_PG_ROLE_VALUE), code count: info_digits codes 0-9,
+ * blank, dash, the same with a dot from OSD_PG_DIGIT_DOT, the row's text strip cells from
+ * OSD_PG_DIGIT_STRIP); the live refresh writes map words only [digit_rows]
  */
 #define OSD_PG_DIGIT_REC   7u
 #define OSD_PG_DIGIT_CODES 31u /* most codes of one live row */
@@ -466,7 +487,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 27562u
+#define OSD_TILE_PACKED_BYTES 24175u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -477,11 +498,11 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  21683u
-#define OSD_TILE_POOL_SIZE   21683u
+#define OSD_TILE_POOL_BYTES  18530u
+#define OSD_TILE_POOL_SIZE   18530u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 7680u
-#define OSD_TILE_POOL4_SIZE  7680u
+#define OSD_TILE_POOL4_BYTES 0u
+#define OSD_TILE_POOL4_SIZE  1u
 #define OSD_TILE_POOL7_BANK  7u
 #define OSD_TILE_POOL7_BYTES 0u
 #define OSD_TILE_POOL7_SIZE  1u
@@ -494,6 +515,8 @@
 extern const uint8_t CODE osd_tile_stream[OSD_TILE_PACKED_BYTES];
 /* bit-reverse table of osd_tile_turn; bank 2 constant like the stream */
 extern const uint8_t CODE osd_bit_rev[256];
+/* colour bytes 0 and 2 of a glyph cell per ink number; bank 2 constant */
+extern const uint8_t CODE osd_ink[OSD_PG_LOOKS * OSD_PG_LOOK_INKS][OSD_PG_INK_BYTES];
 
 /**
  * osd_tile_read() - copy a run of the page program stream into XDATA
@@ -619,20 +642,41 @@ extern const uint8_t CODE osd_font_rev[256];
 void osd_tile_turn(void) BANKED;
 
 /**
+ * osd_cells() - cell words from cell bytes of the stream
+ * @dst: XDATA buffer of @n x OSD_WORD_BYTES bytes
+ * @at: stream offset of the cell bytes
+ * @n: cells
+ * @ink: look x OSD_PG_LOOK_INKS + role
+ *
+ * Code bank 2, beside the stream it reads. Context: main context only.
+ */
+void osd_cells(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t ink) BANKED;
+
+/**
  * osd_value_cells() - the cells of one value of a range item, as the page shows them
  * @dst: XDATA buffer of the record's cell count x OSD_WORD_BYTES bytes
  * @rec: the value record (OSD_PG_VALUE_REC bytes, a copy in XDATA)
- * @caps: OSD_BAR_CAP_* of the track's round ends (osd_bar_caps)
+ * @how: OSD_BAR_CAP_* of the track's round ends (osd_bar_caps) + the row's look x OSD_BAR_LOOK
  * @idx: value index (value = first + idx x step), below the record's count
  *
- * An index record (track cells 0) copies the cells of that value from its cells block. A drawn
- * record (a number item) composes them from its glyph words: the track's ends by @caps and its
- * empty middles (the fill is the record's bar window, ip/osd/osd_bar.h), the digits right-aligned
- * with leading blanks. tools/gen_osd_page.py compose_cells is the model the generator proves on
- * every value (value_rows, edit_proof). Code bank 2, beside the stream it reads. Context: main
- * context only.
+ * An index record (track cells 0) has the cells of that value in its cells block. A drawn
+ * record (a number item) composes them from its glyphs: the track's ends by @how and its empty
+ * middles (the fill is the record's bar window, ip/osd/osd_bar.h), the digits right-aligned with
+ * leading blanks. tools/gen_osd_page.py compose_cells is the model the generator proves on every
+ * value (value_rows). Code bank 2, beside the stream it reads. Context: main context only.
  */
-void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
-		     uint8_t idx) BANKED;
+void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t how, uint8_t idx) BANKED;
+
+/**
+ * osd_row_runs() - the runs of a select record with the colours of a look
+ * @dst: XDATA buffer: per run OSD_RUN_OUT bytes (SRAM word high, low, count, colour bytes 0 and 2)
+ * @at: stream offset of the runs
+ * @n: runs
+ * @look: OSD_PG_LOOK_*
+ *
+ * Code bank 2, beside the stream it reads. Context: main context only.
+ */
+#define OSD_RUN_OUT 5u /* */
+void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANKED;
 
 #endif

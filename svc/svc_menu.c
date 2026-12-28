@@ -9,7 +9,7 @@
  * (svc/svc_set.c, spec/settings/README.md SL.SOURCE: values_put() is its one hook; the store's
  * load and DDC/CI changes come back through svc_menu_values()). Drawing that the OSD
  * refuses while a page builds or a state change plays (E_ORDER) waits in draw and is tried again
- * at the next key sample. Code bank 1 (BANK1_SRCS) with the OSD service; its caller, the keys
+ * at the next key sample. Code bank 4; its caller, the keys
  * service, is in bank 7.
  */
 #include "menu_cfg.h"
@@ -316,13 +316,6 @@ static uint8_t values_apply(uint8_t s)
 		 * DP builds")
 		 */
 		svc_input_select(v);
-	} else if (use == MENU_USE_SETTINGS_RESET && v == 0u) {
-		/*
-		 * the confirm row's second OK (asked -> idle; lib/osd_menu MENU_ROW_CONFIRM): every
-		 * setting to its default, the menu rows follow from the store; E_BUSY (before the
-		 * load) keeps the row asked [design:settings-reset]
-		 */
-		return svc_set_reset();
 	}
 	/*
 	 * MENU_USE_CONTRAST, MENU_USE_COLOUR, MENU_USE_SHARPNESS and the rows of the colour pages:
@@ -333,6 +326,45 @@ static uint8_t values_apply(uint8_t s)
 	 * the value; MENU_USE_NONE: disabled row
 	 */
 	return E_OK;
+}
+
+/* svc_menu_values() for this file: a plain call inside the bank */
+static void values_in(void)
+{
+	uint8_t s;
+	uint8_t use;
+	uint8_t row;
+	uint8_t x;
+
+	if (!menu_svc.up || menu_svc.err != E_OK)
+		return; /* svc_menu_start() asks for the values itself */
+	for (menu_svc.slot = 0u; menu_svc.slot < BOARD_MENU_SLOTS; menu_svc.slot++) {
+		s = menu_svc.slot;
+		use = board_menu_use[s];
+		row = store_row(s);
+		if (row == SV_NONE)
+			continue;
+		menu_svc.old = osd_menu_value(s);
+		x = svc_set_get(row);
+		if (row == SV_COLOUR)
+			menu_svc.preset = x; /* its slot comes before theirs */
+		/* a user colour under a preset: the row shows what the preset has */
+		if (SV_IS_USER(row)) {
+			if (menu_svc.preset != COLOUR_PRESET_USER)
+				x = svc_vcp_preset(row, menu_svc.preset);
+		}
+		(void)osd_menu_set_value(s, from_store(use, x));
+		if (osd_menu_value(menu_svc.slot) == menu_svc.old)
+			continue;
+		/*
+		 * never values_put(): a DDC/CI value is not saved (BLD.DDC). A refusal keeps the
+		 * menu's value while the store keeps its own; the next EV_OSD_VALUES tries again
+		 */
+		if (values_apply(menu_svc.slot) != E_OK)
+			(void)osd_menu_set_value(menu_svc.slot, menu_svc.old);
+		else
+			menu_svc.draw |= MENU_DRAW_VALUES; /* drawn at the next key sample */
+	}
 }
 
 /*
@@ -391,7 +423,7 @@ static uint8_t values_put(uint8_t s)
 	 * Colour brings the values of its preset. One call for all of them: a second one makes the
 	 * deepest call chain 2 B longer (the stack bound, imgcheck G6)
 	 */
-	svc_menu_values();
+	values_in();
 	return err;
 }
 
@@ -409,8 +441,20 @@ static uint8_t values_put(uint8_t s)
 static uint8_t choice_put(const struct menu_row CODE *d)
 {
 	uint8_t n = d->max; /* tries: the other choices, so it ends at any old value */
-	uint8_t err = values_put(d->slot);
+	uint8_t err;
 
+	/*
+	 * the confirm row's second OK (asked -> idle; lib/osd_menu MENU_ROW_CONFIRM): every setting
+	 * to its default, the menu rows follow from the store; E_BUSY (before the load) keeps the
+	 * row asked [design:settings-reset]. Here and not behind values_put: the reset is
+	 * the deepest call of the main loop (the stack bound, imgcheck G6)
+	 */
+	if (d->slot == BOARD_MENU_SLOT_SETTINGS_RESET)
+		return osd_menu_value(d->slot) == 0u ? svc_set_reset() : E_OK;
+	err = values_put(d->slot);
+	/* a choice taken at the OK that ended the change has no next one: the old value stays */
+	if ((d->flags & MENU_AT_PRESS) != 0u)
+		return err;
 	while (err != E_OK && d->kind == MENU_ROW_ENUM && n != 0u) {
 		n--;
 		(void)osd_menu_step(menu_svc.ev);
@@ -538,9 +582,10 @@ static void select_show(void)
 static void led_page(uint8_t bits)
 {
 	uint8_t s = BOARD_MENU_SLOT_LED_STATE;
+	uint8_t st = osd_menu_state();
 	uint8_t v;
 
-	if (osd_menu_state() == MENU_ST_LIST && osd_menu_page() == BOARD_MENU_PAGE_LED) {
+	if ((st == MENU_ST_LIST || st == MENU_ST_EDIT) && osd_menu_page() == BOARD_MENU_PAGE_LED) {
 		if (bits & (MENU_CH_PAGE | MENU_CH_VALUE)) {
 			menu_svc.led = true;
 			v = svc_set_get((uint8_t)(SV_LED_PICTURE + osd_menu_value(s)));
@@ -554,7 +599,17 @@ static void led_page(uint8_t bits)
 	svc_led_values(svc_set_get(SV_LED_PICTURE), svc_set_get(SV_LED_SEARCH),
 		       svc_set_get(SV_LED_NOSIGNAL), svc_set_get(SV_LED_SWAP));
 	(void)osd_menu_set_value(s, LED_STATE_FIRST);
-	svc_menu_values();
+	values_in();
+}
+
+/*
+ * closed: the page the next OK opens is built meanwhile; a function of its own, because a BANKED
+ * one may not end with a call to another bank (docs/banking.md)
+ */
+static void open_ready(void)
+{
+	if (osd_menu_state() == MENU_ST_CLOSED)
+		svc_osd_prebuild(board_menu_osd_page[osd_menu_open_page()]);
 }
 
 /* one change record of lib/osd_menu to the consumers and the OSD */
@@ -586,7 +641,8 @@ static void react(void)
 		}
 	}
 	if (c->bits & MENU_CH_VALUE) {
-		if (choice_put(d) != E_OK) {
+		/* a value not in force yet (MENU_AT_PRESS) is for the drawer alone */
+		if (osd_menu_pending() == 0u && choice_put(d) != E_OK) {
 			(void)osd_menu_set_value(d->slot, c->old_val);
 		} else if (osd_menu_state() != MENU_ST_QUICK) {
 			/* E_ORDER: a state change plays, every row follows later */
@@ -614,6 +670,9 @@ static void react(void)
 			if (board_menu_pages[c->page].rows[c->old_row].kind == MENU_ROW_CONFIRM)
 				menu_svc.draw |= MENU_DRAW_VALUES;
 		}
+		/* a change left without its OK: the row shows the value in force again */
+		if ((d->flags & MENU_AT_PRESS) != 0u)
+			menu_svc.draw |= MENU_DRAW_VALUES;
 		menu_svc.draw |= MENU_DRAW_EDIT;
 	}
 	if (LED_ROWS)
@@ -660,42 +719,9 @@ void svc_menu_start(void) BANKED
 	k_post(SVC_OSD, EV_OSD_VALUES);
 }
 
-void svc_menu_values(void)
+void svc_menu_values(void) BANKED
 {
-	uint8_t s;
-	uint8_t use;
-	uint8_t row;
-	uint8_t x;
-
-	if (!menu_svc.up || menu_svc.err != E_OK)
-		return; /* svc_menu_start() asks for the values itself */
-	for (menu_svc.slot = 0u; menu_svc.slot < BOARD_MENU_SLOTS; menu_svc.slot++) {
-		s = menu_svc.slot;
-		use = board_menu_use[s];
-		row = store_row(s);
-		if (row == SV_NONE)
-			continue;
-		menu_svc.old = osd_menu_value(s);
-		x = svc_set_get(row);
-		if (row == SV_COLOUR)
-			menu_svc.preset = x; /* its slot comes before theirs */
-		/* a user colour under a preset: the row shows what the preset has */
-		if (SV_IS_USER(row)) {
-			if (menu_svc.preset != COLOUR_PRESET_USER)
-				x = svc_vcp_preset(row, menu_svc.preset);
-		}
-		(void)osd_menu_set_value(s, from_store(use, x));
-		if (osd_menu_value(menu_svc.slot) == menu_svc.old)
-			continue;
-		/*
-		 * never values_put(): a DDC/CI value is not saved (BLD.DDC). A refusal keeps the
-		 * menu's value while the store keeps its own; the next EV_OSD_VALUES tries again
-		 */
-		if (values_apply(menu_svc.slot) != E_OK)
-			(void)osd_menu_set_value(menu_svc.slot, menu_svc.old);
-		else
-			menu_svc.draw |= MENU_DRAW_VALUES; /* drawn at the next key sample */
-	}
+	values_in();
 }
 
 void svc_menu_key(uint8_t ev) BANKED
@@ -731,7 +757,7 @@ void svc_menu_tick(uint16_t now_ms) BANKED
 	 * menu has no such slot, so this branch is constant false there (spec/osd/README.md "Input
 	 * rows in DP builds")
 	 */
-	if (MENU_HAS(MENU_USE_INPUT_SEL) &&
+	if (MENU_HAS(MENU_USE_INPUT_SEL) && osd_menu_pending() == 0u &&
 	    osd_menu_value(BOARD_MENU_SLOT_INPUT_SEL) != svc_input_asked()) {
 		(void)osd_menu_set_value(BOARD_MENU_SLOT_INPUT_SEL, svc_input_asked());
 		menu_svc.draw |= MENU_DRAW_VALUES;
@@ -740,6 +766,5 @@ void svc_menu_tick(uint16_t now_ms) BANKED
 		react();
 	else if (menu_svc.draw != 0u)
 		draw_flush();
-	if (osd_menu_state() == MENU_ST_CLOSED)
-		svc_osd_prebuild(board_menu_osd_page[0]); /* the page OK opens */
+	open_ready();
 }

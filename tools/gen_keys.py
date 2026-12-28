@@ -423,9 +423,6 @@ def menu_pages(leds=None):
         for r in p['rows']:
             d = dict(label=r['label'], disabled=r['state'] == 'disabled', picture=r.get('picture', '') == 'yes',
                      state=r['state'])
-            # a second slider of the page has no value-edit state of its own (tools/gen_osd_page.py edit_rows): its
-            # value is edited on the compact card whatever "Picture edit" says (lib/osd_menu MENU_PIC_CARD)
-            d['card'] = d['picture'] and r['vkind'] in NUMBERS and r['state'] != 'selected'
             if d['picture'] and (r['kind'] != 'item' or r['vkind'] not in NUMBERS + ('enum',)):
                 die('%s: %s/%s: picture flag on a row without a value' % (MENU, n, r['label']))
             if (n, r['label']) == COMPACT_ITEM:
@@ -486,6 +483,25 @@ def consumers():
             die('%s: %s/%s: consumer %r is no C name' % (CONSUMERS, r['page'], r['label'], r['consumer']))
         out[(r['page'], r['label'])] = r['consumer']
     return out
+
+
+def acts():
+    """spec/menu/consumers.tsv: {(page, label): '-' | 'press' | 'amount'}, when a value is in force and which way UP goes"""
+    out = {(r['page'], r['label']): r['acts'] for r in rows(CONSUMERS)}
+    bad = sorted(k for k, v in out.items() if v not in ('-', 'press', 'amount'))
+    if bad:
+        die('%s: acts of %s: -, press or amount expected' % (CONSUMERS, bad))
+    return out
+
+
+def row_flags(page, d, how):
+    """the member flags of struct menu_row (lib/osd_menu.h) of row @d as C initialiser text; @how = acts()"""
+    f = ['MENU_PIC_ITEM'] if d.get('picture') else []
+    a = how.get((page, d['label']), '-')
+    if a != '-' and d['kind'] != 'ENUM':
+        die('%s: %s/%s: acts %s is for a row with choices' % (CONSUMERS, page, d['label'], a))
+    f += {'press': ['MENU_AT_PRESS'], 'amount': ['MENU_AMOUNT']}.get(a, [])
+    return ['.flags = ' + ' | '.join(f)] if f else []
 
 
 def stores():
@@ -639,7 +655,7 @@ def menu_cfg_files(board, pages, cons):
     c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "board/%s/menu_cfg.h"' % board,
                                                           '#include "ip/osd/osd_tiles.h"',
                                                           '#include "lib/settings_values.h"', '']
-    init, use, keep, kept = [], [], [], stores()
+    init, use, keep, kept, how = [], [], [], stores(), acts()
     for name, _t, prow in pages:
         c.append('static const struct menu_row CODE mr_%s[] = {' % name)
         for d in prow:
@@ -659,8 +675,7 @@ def menu_cfg_files(board, pages, cons):
             if d['kind'] == 'PAGE':
                 f.append('.page = BOARD_MENU_PAGE_%s' % cname(d['page']))
             f.append('.disabled = %s' % ('true' if dis else 'false'))
-            if d.get('picture'):
-                f.append('.pic_item = ' + ('MENU_PIC_CARD' if d['card'] else 'MENU_PIC_ITEM'))
+            f += row_flags(name, d, how)
             c += ['\t/* %s */' % d['label'], '\t{ %s },' % ', '.join(f)]
         c += ['};', '']
     c += ['const struct menu_page CODE board_menu_pages[] = {']
@@ -697,6 +712,7 @@ def pages_h(pages):
         die('%s: %s/%s: one enum row Compact|Full needed' % (MENU, COMPACT_ITEM[0], COMPACT_ITEM[1]))
     out += ['/* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */',
             '#define MENU_COMPACT_SLOT %du' % comp[0]['slot'], '']
+    how = acts()
     for name, title, prow in pages:
         out.append('static const struct menu_row mp_%s[] = {' % name)
         info = []
@@ -713,8 +729,7 @@ def pages_h(pages):
             if d['kind'] == 'PAGE':
                 f.append('.page = MENU_PAGE_%s' % cname(d['page']))
             f.append('.disabled = %s' % ('true' if d['disabled'] else 'false'))
-            if d.get('picture'):
-                f.append('.pic_item = ' + ('MENU_PIC_CARD' if d['card'] else 'MENU_PIC_ITEM'))
+            f += row_flags(name, d, how)
             out += ['\t/* %s */' % d['label'], '\t{ %s },' % ', '.join(f)]
             info.append('{ %s, %du }' % (cstr(d['label']), d.get('init', 0)))
         out += ['};', '', 'static const struct menu_row_info mp_%s_info[] = { %s };' % (name, ', '.join(info)), '']

@@ -12,9 +12,11 @@
 
 #include "port/compiler.h"
 
-/* the filled round ends of a track (osd_value_cells @caps) [interface codes] */
+/* the filled round ends of a track (osd_value_cells @how) [interface codes] */
 #define OSD_BAR_CAP_L 0x01u
 #define OSD_BAR_CAP_R 0x02u
+/* osd_value_cells @how: the row's look OSD_PG_LOOK_* times this [above the caps] */
+#define OSD_BAR_LOOK 0x04u
 
 /* osd_bars_step @n: every fill end at its value at once [above any step count] */
 #define OSD_BARS_JUMP 0xFFu
@@ -24,10 +26,11 @@
 /**
  * osd_bars_open() - the bars of an opened page program, at the menu values it draws
  * @values: stream offset of its value table, 0 = none
+ * @sel: menu row it draws selected
  *
  * Writes nothing: the program holds the bar windows of its own menu values.
  */
-void osd_bars_open(uint16_t values) BANKED;
+void osd_bars_open(uint16_t values, uint8_t sel) BANKED;
 
 /**
  * osd_bar_to() - a new value of a range item: its fill end moves there from the next step on
@@ -58,18 +61,16 @@ uint8_t osd_bars_step(uint8_t n) BANKED;
 /**
  * osd_bars_draw() - draw every bar whole, as the page state shows it
  * @sel: menu row shown selected
- * @built: menu row the program builds selected
  * @edit: row in value-edit state (its bar has the handle), row | OSD_PG_ROW_COMPACT (only that
  *        row's bar shows, in the card's own box K0 / K1), or OSD_BARS_LIST: the list state
  */
-void osd_bars_draw(uint8_t sel, uint8_t built, uint8_t edit) BANKED;
+void osd_bars_draw(uint8_t sel, uint8_t edit) BANKED;
 
 /**
  * osd_bars_select_prep() - make the bar colours of a cursor move ready, no port write
  * @sel: menu row selected after the move
- * @built: menu row the program builds selected
  */
-void osd_bars_select_prep(uint8_t sel, uint8_t built) BANKED;
+void osd_bars_select_prep(uint8_t sel) BANKED;
 
 /**
  * osd_bars_select_put() - write them: the last word of the window of each bar whose look changes

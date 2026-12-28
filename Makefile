@@ -617,8 +617,13 @@ $(LDR_B)/loader.bin: $(LDR_B)/loader.ihx tools/ldr_pack.py
 KM_B      ?= build/keymove-$(BOARD)
 KM_CSRCS  := loader/ldr_flport.c lib/crc32.c hal/clk.c
 KM_RELS   := $(patsubst %.s,$(KM_B)/%.rel,$(LDR_ASRCS)) $(patsubst %.c,$(KM_B)/%.rel,$(KM_CSRCS))
-.PHONY: keymove
+.PHONY: keymove keymove-block
 keymove: $(KM_B)/km-up.bin $(KM_B)/km-down.bin
+# the key block alone, between the firmware a board came with and a key place (keys.md KM.BLOCK): KM_BLOCK = where that
+# firmware has the block, KM_PLACE = the key place; ./silma names both, and a folder of its own for each pair
+KM_BLOCK  ?=
+KM_PLACE  ?=
+keymove-block: $(KM_B)/km-in.bin $(KM_B)/km-out.bin
 $(KM_B)/%.rel: %.c $(HDRS) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) -c $(LDR_CFLAGS) -DSILMA_KEYMOVE=1 -o $@ $<
@@ -629,6 +634,10 @@ $(KM_B)/%.rel: %.s Makefile board/$(BOARD)/crt0_pins.s tools/asm_flatten.py
 $(KM_B)/up/km_main.rel $(KM_B)/down/km_main.rel: $(KM_B)/%/km_main.rel: loader/km_main.c $(HDRS) Makefile
 	@mkdir -p $(dir $@)
 	$(CC) -c $(LDR_CFLAGS) -DSILMA_KEYMOVE=1 -DSILMA_KM_$(if $(filter up,$*),UP,DOWN)=1 -o $@ $<
+$(KM_B)/in/km_main.rel $(KM_B)/out/km_main.rel: $(KM_B)/%/km_main.rel: loader/km_main.c $(HDRS) Makefile
+	@test -n "$(KM_BLOCK)" -a -n "$(KM_PLACE)" || { echo "make keymove-block KM_BLOCK=0x..... KM_PLACE=0x....."; exit 1; }
+	@mkdir -p $(dir $@)
+	$(CC) -c $(LDR_CFLAGS) -DSILMA_KEYMOVE=1 -DSILMA_KM_$(if $(filter in,$*),IN,OUT)=1 -DKM_BLOCK=$(KM_BLOCK)UL -DKM_PLACE=$(KM_PLACE)UL -o $@ $<
 $(KM_B)/km-%.ihx: $(KM_RELS) $(KM_B)/%/km_main.rel
 	$(CC) -mmcs51 --model-large --code-loc 0x0090 --code-size 0x6F70 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
 		--iram-size 256 -Wl-u -o $@ $(KM_RELS) $(KM_B)/$*/km_main.rel
@@ -1163,10 +1172,10 @@ vgamodes:
 
 # the EDID of the analog input (spec/vga/README.md "DDC and EDID"), of its table, the mode table and the HDMI input's EDID
 VGA_EDID_FILES := $(if $(VGA_OWN),spec/board/$(BOARD)_vga_edid.hex board/$(BOARD)/vga_edid.h,spec/vga/edid.hex tests/host/boards/vga_emu/vga_edid.h)
-$(GEN)/vgaedid.ok: spec/vga/edid.tsv spec/vga/modes.tsv $(VGA_EDID_FILES) hw/boards/$(BOARD).conf $(EDID_SPEC) \
+$(GEN)/vgaedid.ok: spec/vga/edid.tsv spec/vga/modes.tsv $(VGA_EDID_FILES) hw/boards/$(BOARD).conf $(EDID_SPEC) $(EDID_FIT) \
 		tools/gen_vga_edid.py tools/gen_board.py tools/gen_vga_modes.py tools/gen_edid.py tools/edid_values.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
-	$(PYTHON) tools/gen_vga_edid.py --check
+	$(PYTHON) tools/gen_vga_edid.py --check $(if $(VGA_DIR),--with vga)
 	@touch $@
 
 vgaedid:
@@ -1538,6 +1547,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_device_read.py
 	$(PYTHON) tests/host/test_flash_tool.py
 	$(PYTHON) tests/host/test_device_cmds.py
+	$(PYTHON) tests/host/test_device_keys.py
 	$(PYTHON) tests/host/test_learner.py
 	$(PYTHON) tests/host/test_learn_files.py
 	$(PYTHON) tests/host/test_learn_walk.py

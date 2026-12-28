@@ -525,7 +525,7 @@ the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
 - The value record of the row is an index record: value i = the cells of name i on the card, one more value = the cells of
   the list page (the menu value). Its `bar` field, 0 in every other index record, is the offset of the load table: per
   choice the offset of its section list (osd_tiles.h `OSD_PG_LOAD_*`). The row shows selected on the list page only, so its
-  other look (`alt`) is stored for that last value alone.
+  look comes from its colours alone ("Select records").
 - Player: osd_page_choice() takes the choice wanted and keeps it over pages; ip/osd/osd.c load_start() starts the list at
   the end of a page program, of a value-edit state and of a card. At 90 / 270 the name loads while the font library is
   upright, before the turn. The owner may show the page only after the last step, so no wrong name shows.
@@ -739,8 +739,7 @@ one row that has an edit state. The service selects the menu's row before the pa
 - So on a shown page svc_osd plays such a change as a fade-through: it asks the player first
   (osd_page_edit_ask: the answers of osd_page_edit without a write, so the menu gets E_ARG / E_ORDER at once), fades
   the overlay out on the frame-timed levels above (style.tsv xfade_out_ms), starts the list once the overlay is off
-  (osd_page_edit in the next step, then osd_page_step steps), moves the page to its place, selects the menu row
-  again, and fades in (xfade_in_ms). The fades use the page fade weights (OSD_FADE_IN_W / OSD_FADE_OUT_W) at the
+  (osd_page_edit in the next step, then osd_page_step steps), moves the page to its place, and fades in (xfade_in_ms). The fades use the page fade weights (OSD_FADE_IN_W / OSD_FADE_OUT_W) at the
   shorter step times OSD_XFADE_IN_STEP_MS / OSD_XFADE_OUT_STEP_MS = xfade_*_ms / the steps, rounded
   (tools/gen_osd.py style_xfade). No SRAM, window or place write of the change happens while the overlay is on.
   [AUTO osd3 p4 2026-12-18]
@@ -807,19 +806,16 @@ one row that has an edit state. The service selects the menu's row before the pa
 
 ## Cursor move (BL-185 item 5, osd3 p4b)
 
-- A cursor move (select records below) writes the old row's `off` list, the new row's `on` list and every cell of
-  both rows' value records: 121 port bytes on the picture page. Played from the stream in one handler call it took
-  3.37 ms (driver.tsv meas_select_cyc of osd3 p4), most of it reading and unpacking, so on a shown page its writes
-  ran through scanned frames: rows half in the old look, the pill before the value cells.
+- A cursor move (select records below) writes the old row and the new row in their new looks: the ink bytes of their
+  labels, every cell of their value records, and the corners of the pill. Read, composed and written in one handler
+  call it would run through scanned frames: rows half in the old look, the pill before the value cells.
 - So the player makes a move ready first and writes it later, at a time the owner picks (ip/osd
   osd_page_select_prep, osd_page_select_lists, osd_page_select_put; osd_page_select() is the three in one call).
-  prep finds both select records and makes both rows' value cells in their look after the move in the tile
-  buffer; lists unpacks the two lists into the tile buffer behind them (sec_begin / sink_put take the read-ahead
-  sink: no port write); put writes the lists, then the cells (one stream read of each row's word addresses), port
-  writes only. From prep to put the verbs that share the tile buffer answer E_ORDER (value, digits, edit, select);
-  the menu draws them again later (svc_menu draw bits). The generator sizes the read-ahead: OSD_PG_SELECT_CAP =
-  the most bytes of one move's two lists with a 4-byte head per section (116 one-input, 113 DP); the player's
-  static check keeps it behind the two row blocks inside the tile buffer [osd3 p4b].
+  prep finds both select records and composes both rows' value cells in their look after the move in the tile
+  buffer; lists adds the runs of both labels and the corners of the pill (no port write); put writes the pill, then
+  the two rows (one stream read of each row's word addresses), port writes only. From prep to put the verbs that share
+  the tile buffer answer E_ORDER (value, digits, edit, select); the menu draws them again later (svc_menu draw bits).
+  The player's static checks keep both row blocks and the pill inside the tile buffer.
 - svc_osd (svc_osd_select in READY): the key call makes the rows, the next EV_OSD_STEP reads the lists, then the
   fade timer waits for a display enable stop: predicted from the last edge seen when that is less than
   fade_predict_ms old, as a fade's first edge (Fade timing), else searched with one bounded wait per pass
@@ -833,11 +829,11 @@ one row that has an edit state. The service selects the menu's row before the pa
   One move at a time: a row selected meanwhile follows when the move ends; a running fade has the timer and its end predicts the move's edge; a show
   (EV_OSD_SHOW) of a hidden page writes a move not written yet before its fade-in; hidden,
   or no edge for 2 x fade_seek_max_ms (no display frames): written at once (hidden: in the step after the lists). A
-  rebuild drops the move. The live pass waits for the move's end. The menu's row after a build and after a
-  value-edit or compact list (both draw the built selection) is the same move with the overlay off: a build makes it
-  during the engine wait (engine_wait_ms; the wait's end waits for a move not written yet, so no font turn and no
-  overlay before it), a fade-through fades in only after it (a compact card shows the built row: the player answers
-  E_ORDER and the card fades in at once). osd_page_select() (the three parts in one call) stays for tests and tools;
+  rebuild drops the move. The live pass waits for the move's end. The menu's row after a build is the same move with
+  the overlay off: a build makes it during the engine wait (engine_wait_ms; the wait's end waits for a move not written
+  yet, so no font turn and no overlay before it). A change state and a compact card keep the selection: the steps at
+  the end of their lists draw every row again as it shall look now ("Select records").
+  osd_page_select() (the three parts in one call) stays for tests and tools;
   the firmware no longer calls it.
 - Tear-free by time: the put ends within select_put_us after the edge. The blank is about 190 us at N30
   (Fade timing) and the lines above the OSD box add to it: the card's top is at least the style margin from the panel
@@ -845,49 +841,59 @@ one row that has an edit state. The service selects the menu's row before the pa
   move's first written word is more than 100 lines (1.1 ms at N60, 2.1 ms at N30) after the end of the active
   region. Bench D CRC proof (one frame old look, the next new, none between): open (osd3 p5).
 - Proof: tests/host/test_osd_player.c test_select_split (every select record there and back: prep and lists write no
-  port data, the read-ahead within OSD_PG_SELECT_CAP, put = the fresh layout of osd_page_select, the E_ORDER guards,
+  port data, put = the fresh layout of osd_page_select, the E_ORDER guards,
   osd_page_open drops a move), test_svc_osd test_select / test_move (the parts per call, the put after a seen edge,
-  no edge, a row during a move, fade-out / fade-in during it, hidden, the seek limit, refused lists, rebuild);
-  tests/host/test_gen_osd_page.py test_select_cap. emu2 (DEBUG image, firmware menu C5 1F 03 / 02 at 0 and 180;
+  no edge, a row during a move, fade-out / fade-in during it, hidden, the seek limit, refused lists, rebuild). emu2 (DEBUG image, firmware menu C5 1F 03 / 02 at 0 and 180;
   DEBUG DP at 0): prep in the key call, lists in a step, one put with all 121 port bytes (124 DP), its handler call
   holds the seen edge wait; page hashes = the host layouts; the edit fade-through unchanged. Times: driver.tsv
-  select_prep_us 2200, select_lists_us 2400, select_put_us 1200, select_edge_us 4200 (one call before: 3366 us).
+  select_prep_us 2500, select_lists_us 1200, select_put_us 1200, select_edge_us 4200 (one call before: 3366 us).
 
 ## Select records (BL-185 item 3, osd3 p2)
 
 The firmware menu selects a row only where the OSD can show it selected. Every page program with a menu.tsv
 `selected` row (every page of the menu) carries a select table (directory OSD_PG_AT_SELECT, tools/gen_osd_page.py
-select_rows): the row the program builds selected, then per item the menu can select (kind item, not disabled, on the
-page) two section lists: `on` = the row's SRAM words outside the value records in the selected look plus the pill
-window 5 at the row, `off` = the same words in the normal look plus the pill window off. A cursor move plays `off` of
-the old row and `on` of the new one, then draws the value records of both rows at their shown value in their new
-look: a value record's `alt` block (VALUE_FIELDS) holds the glyph words (drawn record) or cells (enum record) of the
-row's other look, used while the row's selection differs from the built one, and for the built row while a value-edit
-state or a compact card is up (no row counts as selected then: STYLE.md "Highlight only in the menu", osd3 p3; ip/osd
-vrec_look). No tile is uploaded: the colours of a
-2-bit cell are in its map word (char_cmd.tsv), so both looks use the same glyphs. The generator lays the page out
-once with no row selected and once per row selected (tools/osd_design.py select_menu) and refuses a selection that
-changes the cell mode, origin, card size, map rows, tiles or any window but the pill.
-Proof: tests/host/test_gen_osd_page.py test_select_table plays every move as the player would, against the fresh
-layout. Size (osd3 p2): bank 2 part 24899 of 26112 bytes, DP stream 25726. A move written in one go after a
-display enable stop: "Cursor move" above (osd3 p4b).
+select_rows): the row the program builds selected, the number of rows, how many of them (the first ones) the menu can
+select, then one record per row: where its glyph cells outside the value records stand (`runs`: first word, count,
+role) and the corners of the pill on it. The colours of a 2-bit cell are in bytes 0 and 2 of its map word
+(char_cmd.tsv) and its glyph number in byte 1, so a row changes its look with its tiles and its map untouched: the
+player writes one of these bytes alone over a run of words (OSD_PORT_WOPT_BYTESEL_B0 / _B2, "Access ports").
 
-Firmware (osd3 p2b): ip/osd osd_page_select(row) plays both lists to their end in one call (no tiles, so no steps)
-and redraws every cell of both rows' value records in the shown look (no diff: the look changes the colours of every
-cell). The player keeps the built row and the shown row; a page opens with the built row, and the value-edit and
-compact lists (made from the built page) show the built selection again, so value-edit `on` of a row that is not
-compact is refused (E_ORDER) while another row is selected. svc/svc_osd.c svc_osd_select keeps the menu's row: the
-build plays it after the program, before the engine starts (no visible move), the end of an edit list plays it
-again, a new page opens with its built row. svc/svc_menu.c selects at the open, a page change and every row move.
-tools/gen_keys.py fw_pages makes every item with a select record selectable (same rule as select_rows, and a consumer
-on main; since osd3 m3-rows the stream holds no select record for a row without a consumer):
-Proof: tests/host/test_osd_player.c test_select (every
-record at 0 / 90 / 180 / 270 against a fresh layout with that row selected, from tests/host/gen_osd_player_expect.py;
-back = the built page; a value in the selected look; the guards), test_svc_osd test_select, test_svc_menu
-test_cursor; emu2: C5 1F 03 / 02 in the firmware menu at 0 and 180 move the cursor
-Brightness -> Orientation -> Brightness, page hash = the host layout with that row selected, back = the page at the
-open. Since osd3 p4b a move in READY is made ready and written in parts ("Cursor move"); measured then, reading and
-unpacking the two lists takes most of its time, not the redraw of the value records (the p2d guess).
+A row has one of three looks, and a cell one of three roles; look and role give the ink (`osd_ink` in
+ip/osd/osd_tiles.c, from the ramps of style.tsv):
+
+| Look | When | Label | Value and slider |
+|---|---|---|---|
+| list | the row is not selected; also the row being changed, and the row of a compact card (STYLE.md "Highlight only in the menu") | normal text | value colour |
+| selected | the row is selected and the pill is on it | text on the pill | text on the pill, the slider's track in the card colour |
+| other | another row is being changed | value colour | value colour |
+
+The cells of a value record are stored as one byte per cell, the glyph number, or 0xFF for a clear blank; `role` in the
+record gives their colour (a record with labels and values in it, the lines of the no signal page, tells them apart by
+bit 7). osd_value_cells (code bank 2) makes the map words of any value in any look from them. So the stream holds
+no second copy of a row for the look when it is selected, and no list per row for its change state.
+
+Change state: a page with rows that have a value holds one edit record for all of them (row byte EDIT_ANY, 0x7F).
+Its lists load the tiles and write the cells of the hint line; then osd_page_step draws one row per call in its look
+(rows_draw), and the pill goes with it. osd_page_edit(row) begins the change of whichever row, selected or not, and the
+selection is kept over it and over a compact card, whose list blanks the other rows and whose end writes the page
+as built, with every row drawn again after it.
+
+The generator lays each page out with no row selected, with each row selected and with each row being changed, at the
+first, the menu's, a middle and the last value (tools/osd_design.py select_menu), and refuses the page when the rule
+above does not give the same OSD memory to the byte, or when a selection changes the cell mode, origin, card size, map
+rows, tiles or any window but the pill [AUTO osd3 ux-build 2026-12-28; before it the stream held two section lists and a second look per row, and lists per row for the change state]. The stream lost 14.8 KB of 56.9 KB (one
+input), 16.2 KB of 60.9 KB (sound) and 16.4 KB of 61.9 KB (two inputs) with it.
+
+Proof: tests/host/test_gen_osd_page.py test_select_table and test_cell_codes read the stream as the player does;
+tests/host/test_osd_player.c plays it: test_select and test_select_split (every record at 0 / 90 / 180 / 270 against a
+fresh layout with that row selected, from tests/host/gen_osd_player_expect.py; back = the built page; a value in the
+selected look; the guards), test_edit (every row with a value in change, on, a value, off), test_colour_names;
+test_svc_osd test_select, test_svc_menu test_cursor.
+
+svc/svc_osd.c svc_osd_select keeps the menu's row: the build plays it after the program, before the engine starts (no
+visible move), and a new page opens with its built row. svc/svc_menu.c selects at the open, a page change and every row
+move. tools/gen_keys.py fw_pages makes every item with a select record selectable (same rule as select_rows, and a
+consumer on main; since osd3 m3-rows the stream holds no pill for a row without a consumer).
 
 Section lists stay in the stream (osd3 p3b): an edit, compact or select list (a count byte + section entries) is not
 copied into the player's directory. list_load (ip/osd/osd.c) reads the count and the list's LAST entry (when that

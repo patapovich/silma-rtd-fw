@@ -1352,7 +1352,7 @@ bool svc_osd_at_rest(void) BANKED
 	return osd_svc.phase == OSD_PH_COLD || osd_svc.phase == OSD_PH_READY;
 }
 
-void svc_osd_prebuild(uint8_t p)
+void svc_osd_prebuild(uint8_t p) BANKED
 {
 	/*
 	 * spec/osd/README.md "Menu page ready": nothing shown, wanted or fading, no build or turn
@@ -1414,12 +1414,12 @@ uint8_t svc_osd_value(uint8_t row, uint8_t value) BANKED
 	return value_set(row, value); /* fast enough for key repeat */
 }
 
-uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value)
+uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value) BANKED
 {
 	return value_set(row, value);
 }
 
-void svc_osd_key(void)
+void svc_osd_key(void) BANKED
 {
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
 }
@@ -1506,12 +1506,12 @@ uint8_t svc_osd_edit(uint8_t row, uint8_t on) BANKED
 	return edit_set(row, on);
 }
 
-uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on)
+uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on) BANKED
 {
 	return edit_set(row, on);
 }
 
-uint8_t svc_osd_select(uint8_t row)
+uint8_t svc_osd_select(uint8_t row) BANKED
 {
 	osd_svc.sel = row;
 	/* not built yet, or a state change plays: its end selects the row (move_due) */
@@ -1544,7 +1544,7 @@ uint8_t svc_osd_orient(uint8_t o) BANKED
 	return E_OK;
 }
 
-uint8_t svc_osd_choice(uint8_t choice)
+uint8_t svc_osd_choice(uint8_t choice) BANKED
 {
 	/*
 	 * a state change waiting for its fade-out, or the build it follows, loads the name at its

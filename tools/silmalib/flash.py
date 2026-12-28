@@ -276,6 +276,10 @@ class Flash:
         return self.rd(R_CRC)
 
     # ---- the flash: writes
+    def settle(self):
+        """the firmware may have been stopped in the middle of an erase or a program of its own"""
+        self._idle(2.0)
+
     def _idle(self, seconds):
         end = self.clock() + seconds
         while True:

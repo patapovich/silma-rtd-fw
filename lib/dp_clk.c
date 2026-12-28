@@ -157,6 +157,22 @@ static void delay(uint8_t link_bw, uint8_t depth, struct dp_clk XDATA *c)
 	c->vs_delay_hi = HI8_24(w.div.q);
 }
 
+#if POLICY_BOB
+void dp_clk_field(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth, uint8_t less,
+		  struct dp_clk XDATA *c)
+{
+	w.h_total = t->h_total;
+	w.pixel_khz = t->pixel_khz;
+	w.v_less = less;
+	w.v_less++;
+	delay(link_bw, depth, c);
+	c->vs_late = c->vs_delay;
+	c->vs_late_hi = c->vs_delay_hi;
+	w.v_less = less;
+	delay(link_bw, depth, c);
+}
+#endif
+
 uint16_t dp_clk_vary(const struct video_timing XDATA *t, uint8_t depth)
 {
 	uint16_t n = t->h_active >> 1u;

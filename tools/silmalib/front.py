@@ -17,6 +17,7 @@ With the device on the display cable of this computer:
   ./silma install          the image into the device, after a copy of its flash
                            (install FOLDER: another image)
   ./silma restore FILE     a copy back into the device  (restore: which copies are there)
+                           (both move the keys of the board inside it when they have to)
   ./silma update PACKAGE   a newer image through the running Silma; the old one stays as a spare
   ./silma learn            a device that is in no list: Silma asks it and you, and writes its files
   ./silma share            these files as one text, for others who have the same hardware
@@ -817,12 +818,12 @@ def cmd_status(args):
 
 def cmd_install(args):
     words, opts = split_args(args)
-    return device_command('install', opts, words[0] if words else chosen_image(), 'the same command again')[0]
+    return device_command('install', opts, words[0] if words else chosen_image(), 'the same command again', make_mover)[0]
 
 
 def cmd_restore(args):
     words, opts = split_args(args)
-    return device_command('restore', opts, *words, cable=bool(words))[0]
+    return device_command('restore', opts, *(words[:1] + [make_mover] if words else []), cable=bool(words))[0]
 
 
 def cmd_update(args):
@@ -832,6 +833,18 @@ def cmd_update(args):
     if not os.path.isfile(words[0]):
         stop('There is no file %s.' % words[0])
     return device_command('update', opts, words[0])[0]
+
+
+def make_mover(board, block=None, place=None):
+    """the tool that moves the keys of a board inside it, for both directions (spec/update/keys.md) -> its folder, or None. BLOCK, PLACE: the
+    one between the firmware the board came with, which has them at BLOCK, and a key place"""
+    print()
+    folder, what = os.path.join('build', 'keymove-' + board), ['keymove']
+    if block:
+        folder += '-%05X-%05X' % (block, place)
+        what = ['keymove-block', 'KM_BLOCK=0x%05X' % block, 'KM_PLACE=0x%05X' % place, 'KM_B=' + folder]
+    return os.path.join(ROOT, folder) if run_make(
+        ['make'] + what + ['BOARD=' + board], 'tool that moves the keys', 'a minute') else None
 
 
 def make_learner(chip):

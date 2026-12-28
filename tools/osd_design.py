@@ -1043,21 +1043,6 @@ def choice_width(ctx, text, em):
     return len(keys) * ctx['tile_w'] if keys else part_width(ctx, ('s', text), em)
 
 
-def cycle_max():
-    """most choices of a row that OK steps through in the list; a longer one is edited (lib/osd_menu.h MENU_CYCLE_MAX)"""
-    with open(os.path.join(ROOT, 'lib', 'osd_menu.h'), encoding='utf-8') as f:
-        return int(re.search(r'#define MENU_CYCLE_MAX (\d+)u', f.read()).group(1))
-
-
-def edited_in_place(r):
-    """OK on row @r opens the value-edit state on the page: a number, or a choice row with more than cycle_max()
-    choices (spec/keys/README.md rule 7; a picture row uses its compact card)"""
-    if r['kind'] != 'item' or r['state'] == 'disabled':
-        return False
-    return r['vkind'] in NUMBER_KINDS or (r['vkind'] == 'enum' and r['picture'] != 'yes' and
-                                      len(key_choices(r)) > cycle_max())
-
-
 def value_width(ctx, r, em, short=False):
     """Widest form of an item value: every enum choice, or the digit slots + text parts."""
     if r['vkind'] in ENUM_KINDS:

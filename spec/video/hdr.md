@@ -102,9 +102,9 @@ sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour
 ## Bit depth (OF-HDR-DEPTH)
 
 Most HDR sources send 10 bits per component (HDMI deep colour). Silma's receiver accepts 8 bits and its EDID declares
-no deep colour; the DEBUG images with the bench studies also take 10 and 12 bits (`design:hdmi-deep`; 10 bits shown right on the board,
+no deep colour; the DEBUG images with the bench studies also take 10 and 12 bits (`design:hdmi-deep`; both shown right on the board,
 ). First stage (recommendation taken): HDR On at 8 bits per component (sources
-that support it, e.g. the bench Pi with max bpc 8); once a board has shown 10 bits, every image gets the path and
+that support it, e.g. the bench Pi with max bpc 8); next, every image gets the path and
 the HDMI vendor block also declares 30-bit colour with HDR On.
 
 TMDS clock = pixel clock x 1.25 or x 1.5. The EDID's limit of 225 MHz (`edid_m0.md`) leaves:

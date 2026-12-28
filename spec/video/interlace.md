@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: GPL-2.0-or-later -->
 # Interlaced input: detection, field record and bob display (M2)
 
-Facts the interlace path uses (`design:interlace`). The receiver takes interlaced HDMI (480i, 576i, 1080i) as a
+Facts the interlace path uses (`design:interlace`); DisplayPort is section P. The receiver takes interlaced HDMI (480i, 576i, 1080i) as a
 stream of fields and shows every field scaled to the full window height, the second field moved by half an input
 line (bob). The chip has no frame store on this board, so no weave and no motion-adaptive deinterlace (B4). The
 whole path is off unless the build sets `bob` (`spec/video/policy_limits.tsv`, `POLICY_BOB`); the interlaced VICs come
@@ -38,6 +38,20 @@ interlaced sender so far (the Pi's boot mode is fixed); the bench plan is.
 | B6 | A field lasts half a line longer than the V total of the record (R1: the shorter field): the two together have 2 N + 1 lines. The plan (display V total, clock, frame-sync distance) and the clock tune reckon with N + 1/2, so the last display line is as long as for a progressive input: 1080i 1600 display lines, 480i 1680, as 1080p60 and 480p |
 | B4 | No deinterlace block and no frame store on this board: weave needs both fields in memory (one frame, 720 x 480 x 3 B = 1 MB for 480i, 1920 x 1080 x 3 B = 6.2 MB for 1080i), motion-adaptive needs that plus a motion history; the line buffer holds a few lines only |
 | B5 | (open) the hardware meaning of + 0x40 (a quarter or half an input line, which field gets it) and the right compensation sense are a bench question: the picture must not move up and down by a line between fields (absolute CRC per field equal on a still pattern, B-ILACE plan) |
+
+## P: the DisplayPort input (RL6492, images with DP and bob)
+
+The scaler side (B1 to B6) is the one of HDMI. The receiver side is not: the receiver makes the syncs itself, so it is
+told how to tell the fields apart, and gives each its own V sync delay (`spec/dp/README.md` "Interlaced streams",
+`spec/chip/rl6492/seq/dprx_stream.tsv`).
+
+| id | fact |
+|---|---|
+| P1 | A source marks an interlaced stream in the VB-ID (B601): bit 2 = interlaced, bit 1 = which field just ended. The attributes describe one field; the V total taken is the even field's word (B610), the shorter field |
+| P2 | The two fields are a line apart in length: the receiver counts each from blank mark to blank mark (B558 to B55A). Lengths at most half a line apart: shown as progressive |
+| P3 | The even delay is a line longer than the odd one, so both fields start at the same line behind their made V sync: the case of HDMI with the V sync delay of D5 on, without that delay (P00.13 bits 7:6 = 0) |
+| P4 | Field signal from the VB-ID (B557 = 80 or 90): P00.13 bit 0 = 0 and P00.32 bit 6 = 1. By the receiver's own count (C0): P00.13 bit 0 = 1 and P00.32 bit 6 = 0. The sense does not turn as in D5: that rule of the factory does not run for DP, and B557 bit 4 has put the field signal in a fixed sense before |
+| P5 | (open) all of it on the chip: no interlaced DP stream has reached the board. The factory takes C0 only when the capture saw the field change too (P00.1A bit 5); Silma does not look |
 
 ## The RL6432 (RTD2556T board)
 

@@ -27,7 +27,12 @@
 #define P_TOL     2
 #define HALF_TOL  2
 #define DELAY_TOL 4
+/* its line of a field is up to 0.1 % off: this is under a hundredth of a line */
+#define FIELD_TOL 20
 #define PPM2      0.000002
+
+/* a delay of the record with its third byte */
+#define DELAY(d) (((uint32_t)(d##_hi) << 16) | (d))
 
 struct golden {
 	const char *name;
@@ -206,9 +211,105 @@ static void vary(void)
 	       dp_clk_vary(&t, CODE_8));
 }
 
+#if POLICY_BOB
+/*
+ * The two V sync delays of an interlaced stream, the factory's own routine run on two field lengths
+ *, RBR and HBR: the made V sync at the end of the source's and 4 lines after
+ * the blank
+ */
+static void fields(void)
+{
+	static const struct {
+		const char *name;
+		uint32_t khz;
+		uint16_t ht, vt, ha, va, start, sync;
+		uint8_t less;
+		uint32_t far[2][2], near[2][2]; /* by rate: the delay, and a line later */
+	} f[] = {
+		{ "1080i60",
+		  74250,
+		  2200,
+		  562,
+		  1920,
+		  540,
+		  20,
+		  5,
+		  7,
+		  { { 17098, 19495 }, { 28497, 32497 } },
+		  { { 9893, 12290 }, { 16490, 20490 } } },
+		{ "1080i50",
+		  74250,
+		  2640,
+		  562,
+		  1920,
+		  540,
+		  20,
+		  5,
+		  7,
+		  { { 20458, 23335 }, { 34098, 38898 } },
+		  { { 11814, 14691 }, { 19691, 24491 } } },
+		{ "480i",
+		  13500,
+		  858,
+		  262,
+		  720,
+		  240,
+		  18,
+		  3,
+		  7,
+		  { { 37619, 42767 }, { 62699, 71279 } },
+		  { { 22175, 27323 }, { 36959, 45539 } } },
+		{ "576i",
+		  13500,
+		  864,
+		  312,
+		  720,
+		  288,
+		  22,
+		  3,
+		  5,
+		  { { 27504, 32688 }, { 45840, 54480 } },
+		  { { 22318, 27502 }, { 37196, 45836 } } },
+	};
+	static const uint8_t rates[] = { RBR, HBR };
+	unsigned int i;
+	unsigned int r;
+
+	for (i = 0u; i < ARRAY_SIZE(f); i++) {
+		set(f[i].khz, f[i].ht, f[i].vt, f[i].ha, f[i].va);
+		EXPECT(f[i].start > f[i].sync + DP_CLK_FIELD_ROOM &&
+			       DP_CLK_FIELD_LESS(f[i].vt, f[i].va, f[i].start, f[i].sync) ==
+				       f[i].less,
+		       "%s: %d lines", f[i].name,
+		       DP_CLK_FIELD_LESS(f[i].vt, f[i].va, f[i].start, f[i].sync));
+		for (r = 0u; r < 2u; r++) {
+			const uint32_t *far = f[i].far[r];
+			const uint32_t *near = f[i].near[r];
+
+			EXPECT(dp_clk_plan(&t, rates[r], CODE_8, &c), "%s: refused", f[i].name);
+			dp_clk_field(&t, rates[r], CODE_8, f[i].less, &c);
+			EXPECT(labs((long)DELAY(c.vs_delay) - (long)far[0]) <= FIELD_TOL &&
+				       labs((long)DELAY(c.vs_late) - (long)far[1]) <= FIELD_TOL,
+			       "%s: delays %ld %ld, not %ld %ld", f[i].name,
+			       (long)DELAY(c.vs_delay), (long)DELAY(c.vs_late), (long)far[0],
+			       (long)far[1]);
+			dp_clk_field(&t, rates[r], CODE_8, DP_CLK_V_LESS_LONG, &c);
+			EXPECT(labs((long)DELAY(c.vs_delay) - (long)near[0]) <= FIELD_TOL &&
+				       labs((long)DELAY(c.vs_late) - (long)near[1]) <= FIELD_TOL,
+			       "%s, 4 lines: delays %ld %ld, not %ld %ld", f[i].name,
+			       (long)DELAY(c.vs_delay), (long)DELAY(c.vs_late), (long)near[0],
+			       (long)near[1]);
+		}
+	}
+}
+#else
+#define fields() ((void)0)
+#endif
+
 int main(void)
 {
 	factory_values();
+	fields();
 	vary();
 	sweep();
 	refusals();

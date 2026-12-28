@@ -5,7 +5,10 @@
  * sector between the two key places of the update table, UP (0x5F000 -> 0xBF000, layout L0 ->
  * L1b) or DOWN (the way back, before an L0 image), chosen at build time (make keymove). It runs at
  * every power-on until path B replaces it and decides from the flash alone (KM.REC): the two
- * places S and D and its progress records in sector P of bank 0. Every write goes through one
+ * places S and D and its progress records in sector P of bank 0. Two more variants (make
+ * keymove-block, KM.BLOCK) move only the key block, between the firmware a board came with, which
+ * has it among the constants of one of its code banks (KM_BLOCK), and a key place: IN and OUT.
+ * They never erase the source, and OUT erases nothing. Every write goes through one
  * allow check of three sectors (KM.ALLOW): D, S (erase only, once VERIFIED is in P: KM.ORDER) and
  * P. The key bytes pass one at a time from the read port through a CPU register into the port
  * program or the compare (KM.CHIP); no buffer, no XDATA variable and no record holds one, and the
@@ -22,21 +25,61 @@
 #include "loader/ldr.h"
 #include "loader/ldr_fl.h"
 
-#if defined(SILMA_KM_UP) == defined(SILMA_KM_DOWN)
-#error "the key move tool is built for one direction: SILMA_KM_UP or SILMA_KM_DOWN (make keymove)"
-#endif
-
 /* KM.TOOL: the source S and the destination D of the direction */
 #ifdef SILMA_KM_UP
 #define KM_S         UPDL_OLD_KEYS_START
 #define KM_D         UPDL_KEYS_START
 #define KM_DIR       0x55u /* (keys.md KM.REC): ASCII U */
 #define KM_D_ONLYKEY 1u    /* D holds a key sector or nothing (no image writes it) */
-#else
+#endif
+#ifdef SILMA_KM_DOWN
 #define KM_S         UPDL_KEYS_START
 #define KM_D         UPDL_OLD_KEYS_START
 #define KM_DIR       0x44u /* (keys.md KM.REC): ASCII D */
 #define KM_D_ONLYKEY 0u    /* D is live slot code in layout L1b */
+#endif
+/*
+ * KM.BLOCK: the block of KM_BLOCK_LEN bytes at KM_BLOCK in the firmware the board came with, and
+ * the same block at UPDL_KSV_AT of the key place KM_PLACE. BLOCK_BASE is where a sector would start
+ * whose offset UPDL_KSV_AT is KM_BLOCK, so both sides are read by the one offset km_i; it may lie
+ * below the bank of the block, so the bank byte comes from the block and the rest wraps in 16 bits
+ */
+#if defined(SILMA_KM_IN) || defined(SILMA_KM_OUT)
+#include "hdcp_cfg.h"
+#define KM_BLOCK_ONLY 1
+#define KM_BLOCK_LEN  (HDCP_KSV_LEN + HDCP_KEYS_LEN)
+#define KM_BLOCK_BASE (KM_BLOCK - UPDL_KSV_AT)
+#define KM_FIRST      ((uint16_t)UPDL_KSV_AT)
+#define KM_END        ((uint16_t)(UPDL_KSV_AT + KM_BLOCK_LEN))
+#define KM_SIDE(bank, base, i)                                         \
+	LDR_FL_PORT_AT3(bank, HI8((uint16_t)((uint16_t)(base) + (i))), \
+			LO8((uint16_t)((uint16_t)(base) + (i))))
+#define KM_PORT_S(i) KM_SIDE(KM_S_BANK, KM_S, i)
+#define KM_PORT_D(i) KM_SIDE(KM_D_BANK, KM_D, i)
+#else
+#define KM_FIRST     0u
+#define KM_END       ((uint16_t)UPDL_SECTOR)
+#define KM_PORT_S(i) KM_PORT(KM_S, i)
+#define KM_PORT_D(i) KM_PORT(KM_D, i)
+#endif
+#ifdef SILMA_KM_IN
+#define KM_S         KM_BLOCK_BASE
+#define KM_S_BANK    HI8_24(KM_BLOCK)
+#define KM_D         KM_PLACE
+#define KM_D_BANK    HI8_24(KM_PLACE)
+#define KM_DIR       0x49u /* (keys.md KM.REC): ASCII I */
+#define KM_D_ONLYKEY (KM_PLACE == UPDL_KEYS_START)
+#endif
+#ifdef SILMA_KM_OUT
+#define KM_S      KM_PLACE
+#define KM_S_BANK HI8_24(KM_PLACE)
+#define KM_D      KM_BLOCK_BASE
+#define KM_D_BANK HI8_24(KM_BLOCK)
+#define KM_DIR    0x4Fu /* (keys.md KM.REC): ASCII O */
+#endif
+
+#ifndef KM_DIR
+#error "the key move tool is built for one direction (make keymove, make keymove-block)"
 #endif
 
 /* (keys.md KM.ALLOW): the progress sector P, the last sector of bank 0 */
@@ -48,8 +91,23 @@
 #define KM_PORT(base, i) LDR_FL_PORT_AT3(KM_HI(base), KM_MID(base, i), LO8(i))
 
 STATIC_ASSERT(UPDL_SECTOR == 0x1000UL, "one sector is 4 KB: offsets are 12 bits");
+#ifdef KM_BLOCK_ONLY
+STATIC_ASSERT(KM_PLACE == UPDL_KEYS_START || KM_PLACE == UPDL_OLD_KEYS_START, "a key place");
+STATIC_ASSERT(KM_BLOCK >= 0x02000UL, "the vectors and the code of the tool are its first sectors");
+STATIC_ASSERT(KM_BLOCK + KM_BLOCK_LEN <= KM_P || KM_BLOCK >= KM_P + UPDL_SECTOR,
+	      "the block is not in the progress sector");
+STATIC_ASSERT(KM_BLOCK / 0x10000UL == (KM_BLOCK + KM_BLOCK_LEN - 1u) / 0x10000UL,
+	      "the block is in one bank");
+STATIC_ASSERT(KM_BLOCK + KM_BLOCK_LEN <= UPDL_OLD_KEYS_START ||
+		      UPDL_OLD_KEYS_START + UPDL_SECTOR <= KM_BLOCK,
+	      "the block is not in the old key place");
+STATIC_ASSERT(KM_BLOCK + KM_BLOCK_LEN <= UPDL_KEYS_START ||
+		      UPDL_KEYS_START + UPDL_SECTOR <= KM_BLOCK,
+	      "and not in the new one");
+#else
 STATIC_ASSERT((KM_S | KM_D | KM_P) % UPDL_SECTOR == 0u, "S, D and P are sector starts");
 STATIC_ASSERT(KM_S != KM_D && KM_P != KM_S && KM_P != KM_D, "S, D and P are three sectors");
+#endif
 STATIC_ASSERT(KM_P >= 0x8000UL && KM_P < 0x10000UL,
 	      "P is in bank 0 above the tool's code, the marker sector and the common area");
 STATIC_ASSERT(UPDL_KSV_AT + UPDL_KSV_LEN <= UPDL_SECTOR, "the KSV lies in the sector");
@@ -105,12 +163,20 @@ static const uint8_t
  * the ones of the KSV at the place @hi @mid (sector start bytes) (KM.VALID); each byte only in a
  * register (KM.CHIP: a table lookup per nibble, no loop over the byte)
  */
+#ifdef KM_BLOCK_ONLY
+static uint8_t km_ksv_ones(uint8_t hi, uint16_t at)
+#else
 static uint8_t km_ksv_ones(uint8_t hi, uint8_t mid)
+#endif
 {
 	uint8_t v;
 
 	km_ones = 0u;
+#ifdef KM_BLOCK_ONLY
+	LDR_FL_PORT_AT3(hi, HI8(at), LO8(at));
+#else
 	LDR_FL_PORT_AT3(hi, (uint8_t)(mid | HI8(UPDL_KSV_AT)), LO8(UPDL_KSV_AT));
+#endif
 	for (km_k = 0u; km_k < (uint8_t)UPDL_KSV_LEN; km_k++) {
 		v = LDR_FL_PORT_RD();
 		km_ones = (uint8_t)(km_ones + km_nib[v & 0x0Fu] + km_nib[v >> 4]);
@@ -119,16 +185,16 @@ static uint8_t km_ksv_ones(uint8_t hi, uint8_t mid)
 	return km_ones;
 }
 
-/* does D equal S byte for byte; each pair only in registers (KM.CHIP) */
+/* does D equal S byte for byte (KM.BLOCK: the block); each pair only in registers (KM.CHIP) */
 static bool8_t km_same(void)
 {
 	uint8_t v;
 
-	for (km_i = 0u; km_i < (uint16_t)UPDL_SECTOR; km_i++) {
+	for (km_i = KM_FIRST; km_i < KM_END; km_i++) {
 		wdt_kick();
-		KM_PORT(KM_S, km_i);
+		KM_PORT_S(km_i);
 		v = LDR_FL_PORT_RD();
-		KM_PORT(KM_D, km_i);
+		KM_PORT_D(km_i);
 		v ^= LDR_FL_PORT_RD();
 		LDR_FL_PORT_END();
 		if (v != 0u)
@@ -137,6 +203,7 @@ static bool8_t km_same(void)
 	return 1;
 }
 
+#ifndef KM_BLOCK_ONLY
 /* does the sector of @hi @mid read erased */
 static bool8_t km_blank(uint8_t hi, uint8_t mid)
 {
@@ -150,11 +217,13 @@ static bool8_t km_blank(uint8_t hi, uint8_t mid)
 	LDR_FL_PORT_END();
 	return 1;
 }
+#endif
 
 /*
  * KM.ALLOW: the one erase of the tool: D, or S once VERIFIED is in P (KM.ORDER); every other
- * sector is refused
+ * sector is refused. KM.BLOCK: IN erases D alone, OUT nothing
  */
+#ifndef KM_BLOCK_ONLY
 static uint8_t km_erase(bool8_t src)
 {
 	wdt_kick();
@@ -164,19 +233,27 @@ static uint8_t km_erase(bool8_t src)
 		return E_FLASH;
 	return ldr_fl_erase(KM_S);
 }
+#endif
+#ifdef SILMA_KM_IN
+static uint8_t km_erase(void)
+{
+	wdt_kick();
+	return ldr_fl_erase(KM_D);
+}
+#endif
 
 /* byte km_i of S into the same offset of D, through the accumulator only (KM.CHIP) */
 static uint8_t km_move1(void)
 {
 	uint8_t v;
 
-	KM_PORT(KM_S, km_i);
+	KM_PORT_S(km_i);
 	v = LDR_FL_PORT_RD();
 	LDR_FL_PORT_END();
 	if (v == FL_ERASED)
 		return E_OK;
 	LDR_FL_PROG_BEGIN();
-	KM_PORT(KM_D, km_i);
+	KM_PORT_D(km_i);
 	LDR_FL_PORT_WR(v);
 	LDR_FL_PORT_END();
 	LDR_FL_PROG_END();
@@ -191,7 +268,7 @@ static uint8_t km_copy(void)
 {
 	if (ldr_fl_ready() != E_OK)
 		return E_FLASH;
-	for (km_i = 0u; km_i < (uint16_t)UPDL_SECTOR; km_i++) {
+	for (km_i = KM_FIRST; km_i < KM_END; km_i++) {
 		if (km_i >= (uint16_t)UPDL_KSV_AT && km_i < (uint16_t)(UPDL_KSV_AT + UPDL_KSV_LEN))
 			continue;
 		wdt_kick();
@@ -316,6 +393,7 @@ static uint8_t km_report(uint8_t kind, uint8_t step)
 	return kind;
 }
 
+#ifndef KM_BLOCK_ONLY
 /* VERIFIED is in P: erase S, check it reads erased, DONE (KM.ORDER) */
 static uint8_t km_finish(void)
 {
@@ -369,6 +447,36 @@ static uint8_t km_run(void)
 		return km_report(KM_K_FAIL, KM_ST_REC);
 	return km_finish();
 }
+#else
+/*
+ * the block alone (keys.md KM.BLOCK): S is never written, so the end is D equal to S, whatever
+ * the records say; OUT programs into the erased bytes that the writer left for the block
+ */
+static uint8_t km_run(void)
+{
+	km_scan();
+	km_s_ok = km_ksv_ones(KM_S_BANK, (uint16_t)(KM_S + UPDL_KSV_AT)) == (uint8_t)UPDL_KSV_ONES;
+	km_d_ok = km_ksv_ones(KM_D_BANK, (uint16_t)(KM_D + UPDL_KSV_AT)) == (uint8_t)UPDL_KSV_ONES;
+	if (!km_s_ok)
+		return km_report(KM_K_LOST, KM_ST_START);
+	if (!km_d_ok || !km_same()) {
+#ifdef SILMA_KM_IN
+		/* KM.BOTH: D holds another key sector; a keys-only place is never erased */
+		if (km_d_ok && KM_D_ONLYKEY)
+			return km_report(KM_K_BOTH, KM_ST_START);
+		if (km_erase() != E_OK)
+			return km_report(KM_K_FAIL, KM_ST_ERASE_D);
+#endif
+		if (km_copy() != E_OK)
+			return km_report(KM_K_FAIL, KM_ST_COPY);
+		if (!km_same())
+			return km_report(KM_K_FAIL, KM_ST_CMP);
+	}
+	if (km_state != KM_K_DONE && km_put(KM_K_DONE, KM_ST_END) != E_OK)
+		return km_report(KM_K_FAIL, KM_ST_REC);
+	return KM_K_DONE;
+}
+#endif
 
 /* the LEDs (chip/rl6492/gpio.c gpio_leds(), 0 = on): LED2 then LED1 */
 static void km_leds(uint8_t led2, uint8_t led1)

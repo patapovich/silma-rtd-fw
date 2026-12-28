@@ -119,10 +119,12 @@ static bool has_value(const struct menu_row *d)
 	return d->kind == MENU_ROW_NUMBER || d->kind == MENU_ROW_ENUM;
 }
 
-/* an enum row OK steps through; one of more choices opens its edit state (rule 7) */
-static bool cycles(const struct menu_row *d)
+/* the event that raises the value of row @d while it is being changed, or lowers it (rule 7) */
+static uint8_t edit_step_ev(const struct menu_row *d, bool up)
 {
-	return d->kind == MENU_ROW_ENUM && (d->max < MENU_CYCLE_MAX || d->pic_item != 0u);
+	if (d->kind == MENU_ROW_ENUM && !(d->flags & MENU_AMOUNT))
+		up = !up; /* DOWN = the next choice, as the rows of a page go */
+	return up ? KEV_UP : KEV_DOWN;
 }
 
 static uint8_t row_named(uint8_t p, const char *label);
@@ -237,19 +239,20 @@ static unsigned int back_out(void)
 }
 
 /*
- * one value step of the selected row d up or down, by the set's way: in place (LEFT / RIGHT), a
- * short enum by OK cycles (down = max presses round), a number or a long enum in the edit state
+ * one value step of the selected row d up or down, by the set's way: in place (LEFT / RIGHT), or
+ * in the edit state, whose OK alone changes nothing; a MENU_AT_PRESS row takes the value at the OK
+ * that ends it, and the record of that OK is the step's
  */
 static uint8_t step_value(const struct menu_row *d, bool up)
 {
 	uint8_t bits = 0u;
-	uint8_t i;
+	uint8_t v = osd_menu_value(d->slot);
+	bool at_press = (d->flags & MENU_AT_PRESS) != 0u;
 
 	if (has(KEV_RIGHT) && has(KEV_LEFT)) {
 		bits = press(up ? KEV_RIGHT : KEV_LEFT);
 		if (osd_menu_state() == MENU_ST_EDIT) {
-			/* a MENU_PIC_CARD row: the step opened its card; the record is the step's
-			 */
+			/* a picture row: the step opened its card; the record is the step's */
 			struct menu_change step = last;
 
 			press(has(KEV_OK) ? KEV_OK : KEV_BACK);
@@ -257,17 +260,24 @@ static uint8_t step_value(const struct menu_row *d, bool up)
 		}
 		return bits;
 	}
-	if (cycles(d)) {
-		for (i = 0u; i < (up ? 1u : d->max); i++)
-			bits |= press(KEV_OK);
-		EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
-		return bits;
-	}
-	EXPECT(press(KEV_OK) & MENU_CH_EDIT, "[%s] no edit", ks->name);
+	EXPECT_EQ(press(KEV_OK) & (MENU_CH_EDIT | MENU_CH_VALUE), MENU_CH_EDIT);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_EDIT);
-	bits = press(up ? KEV_UP : KEV_DOWN);
-	EXPECT(press(has(KEV_BACK) ? KEV_BACK : KEV_OK) & MENU_CH_EDIT, "[%s] edit not left",
-	       ks->name);
+	EXPECT_EQ(osd_menu_value(d->slot), v);
+	bits = press(edit_step_ev(d, up));
+	EXPECT_EQ(osd_menu_pending() != 0u, at_press);
+	if (at_press) {
+		v = osd_menu_value(d->slot);
+		bits = press(KEV_BACK); /* left with nothing done */
+		EXPECT_EQ(bits & (MENU_CH_EDIT | MENU_CH_VALUE), MENU_CH_EDIT);
+		press(KEV_OK);
+		press(edit_step_ev(d, up));
+		EXPECT_EQ(osd_menu_value(d->slot), v); /* from the old value again */
+		bits = press(KEV_OK);
+	} else {
+		EXPECT(press(has(KEV_BACK) ? KEV_BACK : KEV_OK) & MENU_CH_EDIT,
+		       "[%s] edit not left", ks->name);
+	}
+	EXPECT_EQ(osd_menu_pending(), 0u);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
 	return bits;
 }
@@ -425,7 +435,7 @@ static unsigned int hold_key(uint8_t k, uint16_t t)
 	return events;
 }
 
-/* the event that steps a value up with this set (in place, or while editing) */
+/* the event that steps a number up with this set (in place, or while editing) */
 static uint8_t value_up_ev(void)
 {
 	return has(KEV_RIGHT) ? KEV_RIGHT : KEV_UP;
@@ -438,7 +448,7 @@ static uint8_t picture_row(const char *label)
 
 	goto_page(MENU_PAGE_PICTURE);
 	select_row(r);
-	if (!has(KEV_RIGHT) && row_def(MENU_PAGE_PICTURE, r)->kind == MENU_ROW_NUMBER)
+	if (!has(KEV_RIGHT))
 		press(KEV_OK);
 	return r;
 }
@@ -478,22 +488,16 @@ static void check_repeat(const struct key_set *set)
 	osd_menu_set_value(slot, row_def(MENU_PAGE_PICTURE, r)->max);
 	EXPECT_EQ(osd_menu_step(value_up_ev() | KEV_REPEAT) & MENU_CH_VALUE, 0u);
 
-	/*
-	 * an enum held across its wrap: last choice -> 0 -> 1; without LEFT / RIGHT OK cycles it
-	 * (no repeat, its long press is BACK): one press wraps last -> 0
-	 */
+	/* an enum held across its wrap: last choice -> 0 -> 1, with RIGHT or DOWN */
 	start(set);
 	r = picture_row("Aspect");
 	slot = row_def(MENU_PAGE_PICTURE, r)->slot;
 	osd_menu_set_value(slot, row_def(MENU_PAGE_PICTURE, r)->max);
-	if (has(KEV_RIGHT)) {
-		EXPECT_EQ(hold_key(key_of(value_up_ev(), &lng), KEY_REPEAT_DELAY_MS), 2u);
-		EXPECT_EQ(osd_menu_value(slot), 1u);
-		EXPECT_EQ(last.old_val, 0u);
-	} else {
-		EXPECT_EQ(press(KEV_OK), MENU_CH_VALUE);
-		EXPECT_EQ(osd_menu_value(slot), 0u);
-	}
+	EXPECT_EQ(hold_key(key_of(has(KEV_RIGHT) ? KEV_RIGHT : KEV_DOWN, &lng),
+			   KEY_REPEAT_DELAY_MS),
+		  2u);
+	EXPECT_EQ(osd_menu_value(slot), 1u);
+	EXPECT_EQ(last.old_val, 0u);
 }
 
 /* a held key on a page row opens the page once; a held LEFT on a page without values goes back once
@@ -1002,7 +1006,8 @@ static void check_idle(const struct key_set *set)
 	EXPECT_EQ(osd_menu_tick((uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS)), 0u); /* closes once */
 	/* the clock wraps: differences only */
 	now = (uint16_t)(0u - SAMPLE_MS);
-	open_menu();
+	press(has(KEV_OK) ? KEV_OK : KEV_MENU); /* where it closed (check_resume) */
+	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
 	t = now;
 	EXPECT_EQ(osd_menu_tick(t), 0u);
 	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
@@ -1070,7 +1075,10 @@ static void check_quick(const struct key_set *set)
 	EXPECT_EQ(press(KEV_DOWN), 0u);
 }
 
-/* rocker3 (the bench board, spec/keys/README.md): closed UP / DOWN quick, OK cycles an enum */
+/*
+ * rocker3 (the bench board, spec/keys/README.md): closed UP / DOWN quick; OK on a row with choices
+ * starts its change and changes nothing, DOWN = the next choice, OK ends it
+ */
 static void check_rocker3(void)
 {
 	const struct key_set *set = 0;
@@ -1098,9 +1106,14 @@ static void check_rocker3(void)
 	goto_page(MENU_PAGE_PICTURE);
 	select_row(r);
 	v = osd_menu_value(slot);
-	EXPECT_EQ(press(KEV_OK), MENU_CH_VALUE);
+	EXPECT_EQ(press(KEV_OK), MENU_CH_EDIT);
+	EXPECT_EQ(osd_menu_value(slot), v);
+	EXPECT_EQ(press(KEV_DOWN), MENU_CH_VALUE);
+	EXPECT_EQ(osd_menu_value(slot), v + 1u);
+	EXPECT_EQ(press(KEV_UP), MENU_CH_VALUE);
+	EXPECT_EQ(press(KEV_OK), MENU_CH_EDIT);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
-	EXPECT(osd_menu_value(slot) != v, "rocker3: OK did not cycle Aspect");
+	EXPECT_EQ(osd_menu_value(slot), v);
 	EXPECT(back_out() <= MENU_DEPTH_MAX, "rocker3: hold press does not back out");
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 }
@@ -1140,9 +1153,10 @@ static void compact_left(uint8_t bits, uint8_t p, uint8_t r)
 
 /*
  * compact edit (every set, USER Amendment 15, spec/keys/README.md "Compact edit"): with "Picture
- * edit" Compact every pic_item row enters the compact card (OK; LEFT / RIGHT where the set has
- * them) and leaves it to the full page on the same row by OK, BACK and the idle time, MENU closes;
- * every other value row edits in place; with Full the picture rows edit in place too
+ * edit" Compact every picture row enters the compact card (OK; LEFT / RIGHT where the set has
+ * them) and leaves it to the full page on the same row by OK and BACK; MENU and the idle time close
+ * all of it, and after the idle time the menu opens on that row again; every other value row edits
+ * in place; with Full the picture rows edit in place too
  */
 static void check_compact(const struct key_set *set)
 {
@@ -1164,9 +1178,8 @@ static void check_compact(const struct key_set *set)
 			if (!has_value(d) || !selectable(d))
 				continue;
 			bits = compact_enter(p, r);
-			if (!d->pic_item) {
-				/* in place: a number edits, an enum steps; never the compact card
-				 */
+			if (!(d->flags & MENU_PIC_ITEM)) {
+				/* in place, never the compact card */
 				EXPECT_EQ(bits & MENU_CH_COMPACT, 0u);
 				EXPECT(!osd_menu_compact(), "[%s] compact on a plain row",
 				       ks->name);
@@ -1187,18 +1200,25 @@ static void check_compact(const struct key_set *set)
 				press(edit_ev());
 				compact_left(press(KEV_BACK), p, r);
 			}
-			/* idle: the full page first, the menu closes one idle time later */
-			press(edit_ev());
+			/* idle: the card goes and the menu with it; it opens there again */
+			press(edit_ev()); /* RIGHT steps the value too */
+			v = osd_menu_value(d->slot);
 			t = now;
 			EXPECT_EQ(osd_menu_tick(t), 0u);
 			EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
 			bits = osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS));
-			osd_menu_change(&last);
-			compact_left(bits, p, r);
-			EXPECT_EQ(osd_menu_tick((uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS - 1u)), 0u);
-			EXPECT_EQ(osd_menu_tick((uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS)),
-				  MENU_CH_CLOSE);
-			now = (uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS);
+			EXPECT_EQ(bits, MENU_CH_CLOSE | MENU_CH_COMPACT);
+			EXPECT(!osd_menu_compact(), "[%s] card after the idle time", ks->name);
+			EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+			EXPECT_EQ(osd_menu_value(d->slot), v);
+			now = (uint16_t)(t + KEY_IDLE_CLOSE_MS);
+			EXPECT_EQ(osd_menu_open_page(), p);
+			press(has(KEV_OK) ? KEV_OK : KEV_MENU);
+			EXPECT(osd_menu_page() == p && osd_menu_row() == r &&
+				       osd_menu_state() == MENU_ST_LIST &&
+				       osd_menu_depth() == depth_of(p),
+			       "[%s] not where it closed by itself", ks->name);
+			EXPECT(back_out() <= MENU_DEPTH_MAX, "[%s] back out after it", ks->name);
 			if (has(KEV_MENU)) {
 				compact_enter(p, r);
 				bits = press(KEV_MENU);
@@ -1228,27 +1248,20 @@ static void check_compact(const struct key_set *set)
 	}
 	select_row(r);
 	osd_menu_set_value(MENU_COMPACT_SLOT, 0u); /* the loop above stepped it in place */
-	press(edit_ev()); /* a plain enum: OK (or RIGHT) steps the choice */
+	(void)step_value(row_def(MENU_PAGE_OSD, r), true);
 	EXPECT_EQ(osd_menu_value(MENU_COMPACT_SLOT), 1u);
 	for (r = 0u; r < menu_pages[MENU_PAGE_PICTURE].count; r++) {
 		d = row_def(MENU_PAGE_PICTURE, r);
-		if (!d->pic_item)
+		if (!(d->flags & MENU_PIC_ITEM))
 			continue;
 		bits = compact_enter(MENU_PAGE_PICTURE, r);
-		if (d->pic_item == MENU_PIC_CARD) {
-			/* no value-edit state on its page: the card whatever the setting */
-			EXPECT_EQ(bits & MENU_CH_COMPACT, MENU_CH_COMPACT);
-			compact_left(press(done_ev()), MENU_PAGE_PICTURE, r);
-			continue;
-		}
 		EXPECT_EQ(bits & MENU_CH_COMPACT, 0u);
 		EXPECT(!osd_menu_compact(), "[%s] compact with Full", ks->name);
-		if (d->kind == MENU_ROW_NUMBER && has(KEV_OK)) {
+		if (has(KEV_OK)) {
 			EXPECT_EQ(osd_menu_state(), MENU_ST_EDIT);
 			press(KEV_OK);
 		} else {
-			/* rule 7: OK steps the enum; RIGHT steps in place */
-			EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+			EXPECT_EQ(osd_menu_state(), MENU_ST_LIST); /* RIGHT steps in place */
 		}
 	}
 	back_out();
@@ -1285,13 +1298,13 @@ static void check_close(const struct key_set *set)
 	EXPECT(osd_menu_step(KEV_CLOSE) & MENU_CH_CLOSE, "[%s] the card stays up", ks->name);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	if (has(KEV_OK)) {
-		/* the long enum: OK opens its edit state, UP / DOWN step it, the close keeps it */
+		/* OK opens the edit state, UP / DOWN step it, the close keeps it */
 		v = osd_menu_value(slot);
 		EXPECT(compact_enter(MENU_PAGE_OSD, row_named(MENU_PAGE_OSD, "Position")) &
 			       MENU_CH_EDIT,
 		       "[%s] Position: no edit state", ks->name);
 		EXPECT_EQ(osd_menu_value(slot), v);
-		EXPECT_EQ(press(KEV_UP), MENU_CH_VALUE);
+		EXPECT_EQ(press(KEV_DOWN), MENU_CH_VALUE);
 		EXPECT(osd_menu_step(KEV_CLOSE) & MENU_CH_CLOSE, "[%s] still open", ks->name);
 		EXPECT_EQ(osd_menu_value(slot), v + 1u);
 	}
@@ -1314,6 +1327,117 @@ static void check_close(const struct key_set *set)
 	open_menu();
 	hold_key(k, KEY_MENU_CLOSE_MS * 2u);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
+}
+
+/*
+ * rule 7 on rows of its own: a choice in force at the OK (MENU_AT_PRESS), an amount (UP = more), a
+ * plain choice, with page 0 above them
+ */
+static const struct menu_row pr1[] = {
+	{ .kind = MENU_ROW_ENUM, .slot = 0u, .max = 3u, .step = 1u, .flags = MENU_AT_PRESS },
+	{ .kind = MENU_ROW_ENUM, .slot = 1u, .max = 4u, .step = 1u, .flags = MENU_AMOUNT },
+	{ .kind = MENU_ROW_ENUM, .slot = 2u, .max = 1u, .step = 1u },
+};
+
+static const struct menu_page pr_pages[] = { { exit0, 1u }, { pr1, 3u } };
+
+/* page 1 of pr_pages, the change of row r begun */
+static void pr_at(uint8_t r)
+{
+	uint8_t i;
+
+	EXPECT_EQ(osd_menu_begin(pr_pages, 2u), E_OK);
+	osd_menu_set_value(0u, 1u);
+	osd_menu_step(KEV_OK);
+	osd_menu_step(KEV_OK);
+	for (i = 0u; i < r; i++)
+		osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_EDIT);
+}
+
+static void check_press(void)
+{
+	static const uint8_t leave[] = { KEV_BACK, KEV_MENU, KEV_CLOSE };
+	uint8_t i;
+
+	/* steps change what shows; the OK gives one record from the old value to the new one */
+	pr_at(0u);
+	EXPECT_EQ(osd_menu_step(KEV_DOWN), MENU_CH_VALUE);
+	EXPECT_EQ(osd_menu_step(KEV_DOWN), MENU_CH_VALUE);
+	EXPECT(osd_menu_value(0u) == 3u && osd_menu_pending() != 0u, "%s", "shown, not in force");
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_EDIT | MENU_CH_VALUE);
+	osd_menu_change(&last);
+	EXPECT(last.old_val == 1u && osd_menu_value(0u) == 3u && osd_menu_pending() == 0u, "%s",
+	       "in force at the OK");
+	/* round to the old value: nothing to take */
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_EDIT);
+	osd_menu_step(KEV_UP);
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_EDIT);
+	/* left any other way: the old value, no record */
+	for (i = 0u; i < ARRAY_LEN(leave); i++) {
+		pr_at(0u);
+		osd_menu_step(KEV_DOWN);
+		EXPECT_EQ(osd_menu_step(leave[i]) & MENU_CH_VALUE, 0u);
+		EXPECT(osd_menu_value(0u) == 1u && osd_menu_pending() == 0u, "leave %u", leave[i]);
+	}
+	pr_at(0u);
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_tick(100u), 0u);
+	EXPECT_EQ(osd_menu_tick(100u + KEY_IDLE_CLOSE_MS), MENU_CH_CLOSE);
+	EXPECT_EQ(osd_menu_value(0u), 1u);
+	/* a value set from elsewhere meanwhile is the one in force */
+	pr_at(0u);
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_set_value(0u, 0u), E_OK);
+	EXPECT_EQ(osd_menu_value(0u), 2u);
+	osd_menu_step(KEV_BACK);
+	EXPECT_EQ(osd_menu_value(0u), 0u);
+	/* an amount goes as a number, a choice as the list; both wrap */
+	pr_at(1u);
+	osd_menu_step(KEV_UP);
+	EXPECT_EQ(osd_menu_value(1u), 1u);
+	osd_menu_step(KEV_DOWN);
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_value(1u), 4u);
+	pr_at(2u);
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_value(2u), 1u);
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_value(2u), 0u);
+}
+
+/* the place after the idle time: kept for KEY_RESUME_MS, never after a close by a key */
+static void check_resume(void)
+{
+	const uint16_t t = 0xF000u; /* the clock wraps meanwhile */
+	const uint16_t c = (uint16_t)(t + KEY_IDLE_CLOSE_MS);
+
+	pr_at(1u);
+	osd_menu_step(KEV_OK);
+	EXPECT_EQ(osd_menu_tick(t), 0u);
+	EXPECT_EQ(osd_menu_tick(c), MENU_CH_CLOSE);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(c + KEY_RESUME_MS - 1u)), 0u);
+	EXPECT_EQ(osd_menu_open_page(), 1u);
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_OPEN | MENU_CH_PAGE);
+	EXPECT(osd_menu_page() == 1u && osd_menu_row() == 1u && osd_menu_depth() == 1u, "%s",
+	       "where it closed");
+	EXPECT_EQ(osd_menu_step(KEV_BACK), MENU_CH_PAGE);
+	EXPECT_EQ(osd_menu_page(), 0u);
+	/* after the time: the first page */
+	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_PAGE);
+	EXPECT_EQ(osd_menu_tick(t), 0u);
+	EXPECT_EQ(osd_menu_tick(c), MENU_CH_CLOSE);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(c + KEY_RESUME_MS)), 0u);
+	EXPECT_EQ(osd_menu_open_page(), 0u);
+	osd_menu_step(KEV_OK);
+	EXPECT(osd_menu_page() == 0u && osd_menu_depth() == 0u, "%s", "the first page");
+	/* closed by a key: the first page at once */
+	osd_menu_step(KEV_OK);
+	EXPECT_EQ(osd_menu_step(KEV_CLOSE), MENU_CH_CLOSE);
+	EXPECT_EQ(osd_menu_open_page(), 0u);
+	osd_menu_step(KEV_OK);
+	EXPECT_EQ(osd_menu_page(), 0u);
 }
 
 int main(void)
@@ -1343,6 +1467,8 @@ int main(void)
 		check_close(&key_sets[i]);
 	}
 	check_rocker3();
+	check_press();
+	check_resume();
 	check_synthetic();
 	check_exit();
 	check_back_row();

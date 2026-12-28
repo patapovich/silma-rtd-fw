@@ -4,7 +4,7 @@
 """test_keymove.py SDCC_BIN   (make host-test)
 
 The key move tool (spec/update/keys.md), built with `make keymove` into a folder of its own (KM_B) on the target
-compiler, both directions:
+compiler, both directions, and the two that move the key block of the firmware a board came with (keymove-block, KM.BLOCK):
   * the links succeed and tools/ldr_pack.py writes two 64 KB bank 0 files: boot marker 55 AA at 0x7000, the hand-over
     bytes at 0x0078, the progress sector P (0x0F000) erased (KM.REC: path B writes it erased), the code below the
     marker sector; the two files differ (one direction each)
@@ -38,13 +38,13 @@ def check(cond, msg):
         fails += 1
 
 
-def build(sdcc_bin, tmp):
+def build(sdcc_bin, tmp, block='0x25A59'):
     env = dict(os.environ)
     for k in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL'):
         env.pop(k, None)
-    km = os.path.join(tmp, 'km')
-    r = subprocess.run(['make', '-s', '--no-print-directory', '-C', ROOT, 'keymove', 'KM_B=' + km,
-                        'SDCC_BIN=' + sdcc_bin], capture_output=True, text=True, env=env)
+    km = os.path.join(tmp, 'km' + block)
+    r = subprocess.run(['make', '-s', '--no-print-directory', '-C', ROOT, 'keymove', 'keymove-block', 'KM_B=' + km, 'KM_BLOCK=' + block,
+                        'KM_PLACE=0x5F000', 'SDCC_BIN=' + sdcc_bin], capture_output=True, text=True, env=env)
     return r.returncode, km, r.stdout + r.stderr
 
 
@@ -101,7 +101,7 @@ def main():
         sr1 = re.findall(r'^\tmov\tdpl, ?#0x([0-9a-f]{2})\n\t[la]call\t_fl_wrsr$', asm, re.M)
         check(sr1 == WINDOW_SR1, 'write window opens / closes with SR1 %s, want %s' % (sr1, WINDOW_SR1))
         imgs = {}
-        for d in ('up', 'down'):
+        for d in ('up', 'down', 'in', 'out'):
             img = open(os.path.join(km, 'km-%s.bin' % d), 'rb').read()
             imgs[d] = img
             check(len(img) == BANK, '%s: one 64 KB bank (%d)' % (d, len(img)))
@@ -110,7 +110,7 @@ def main():
             check(img[P:] == b'\xff' * (BANK - P), '%s: the progress sector 0x0F000 erased' % d)
             check(img[HAND_AT:HAND_AT + len(HAND)] == HAND, '%s: hand-over bytes at 0x0078' % d)
             mp = open(os.path.join(km, 'km-%s.map' % d)).read()
-            for sym in ('_ldr_main', '_ldr_fl_erase', '_ldr_fl_ready', '_ldr_fl_close', '_crc32_buf'):
+            for sym in ('_ldr_main', '_ldr_fl_ready', '_ldr_fl_close', '_crc32_buf'):
                 check(re.search(r'\b%s\b' % sym, mp) is not None, '%s: link holds %s' % (d, sym))
             for sym in ('_upd_boot', '_upd_keys_guard', '_upd_fl_key_byte', '_upd_fl_read', '_upd_install'):
                 check(re.search(r'\b%s\b' % sym, mp) is None, '%s: no %s in the tool' % (d, sym))
@@ -124,7 +124,17 @@ def main():
                 chip_rule(asm, fn, d)
             code = max(a for a in range(MARKER_AT) if img[a] != 0xFF)
             print('     %s: code up to 0x%04X' % (d, code))
-        check(imgs['up'] != imgs['down'], 'the two directions are two images')
+            erases = re.findall(r'^\t[la](?:call|jmp)\t_ldr_fl_erase$', asm, re.M)
+            check(len(erases) == {'up': 2, 'down': 2, 'in': 1, 'out': 0}[d], '%s: %d erases in the code (KM.ALLOW)' % (d, len(erases)))
+        check(len(set(imgs.values())) == 4, 'the four directions are four images')
+        # KM.BLOCK: a block in bank 0 stays in its sector beside the tool, and one at the start of a bank has the base of its offsets below it
+        for block in ('0x02381', '0xF0000'):
+            rc, km, log = build(sys.argv[1], tmp, block)
+            check(rc == 0, 'block at %s links: %s' % (block, log[-400:] if rc else 'ok'))
+            for d in ('in', 'out') if rc == 0 else ():
+                img = open(os.path.join(km, 'km-%s.bin' % d), 'rb').read()
+                check(img[0x2000:MARKER_AT] == b'\xff' * (MARKER_AT - 0x2000), 'block at %s, %s: the tool leaves 0x2000 to 0x6FFF free' % (block, d))
+        check(build(sys.argv[1], tmp, '0x01F00')[0] != 0, 'a block under the code of the tool does not build')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

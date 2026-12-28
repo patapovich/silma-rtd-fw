@@ -665,10 +665,10 @@ uint8_t svc_osd_orient(uint8_t o) BANKED;
  * The next build and the end of a compact card load the name; the row's own card draws it with
  * svc_osd_redraw_value(). A built list page with another name is built again, as in
  * svc_osd_orient() (a change over DDC/CI, or with "Picture edit" Full).
- * Return: 1 when the page is built again (in its list state), else 0. Context: main context; a
- * plain call inside code bank 1 (svc/svc_menu.c).
+ * Return: 1 when the page is built again (in its list state), else 0. Context: main context;
+ * code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-uint8_t svc_osd_choice(uint8_t choice);
+uint8_t svc_osd_choice(uint8_t choice) BANKED;
 
 /**
  * svc_osd_page() - choose the page of the OSD (a menu page or a card)
@@ -698,9 +698,9 @@ bool svc_osd_at_rest(void) BANKED;
  * built yet), so the menu appears at the key press, not a tile upload later (spec/osd/README.md
  * "Menu page ready"). Called at every key sample with the menu closed; one try per page set that
  * was thrown away.
- * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-void svc_osd_prebuild(uint8_t p);
+void svc_osd_prebuild(uint8_t p) BANKED;
 
 /**
  * svc_osd_value() - show another value of a range item of the built page (slider + number)
@@ -742,9 +742,9 @@ uint8_t svc_osd_edit(uint8_t row, uint8_t on) BANKED;
  * The same, but a running page fade goes on (USER Amendment 17 ends a fade on a key press only):
  * the firmware menu's retries after E_ORDER, e.g. the values of a page whose fade-in just began.
  * Return: as svc_osd_value().
- * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value);
+uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value) BANKED;
 
 /**
  * svc_osd_redraw_edit() - svc_osd_edit() for a redraw that no key press asked for
@@ -753,9 +753,9 @@ uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value);
  *
  * The same, but a running page fade goes on (see svc_osd_redraw_value()).
  * Return: as svc_osd_edit().
- * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on);
+uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on) BANKED;
 
 /**
  * svc_osd_select() - the menu cursor: show menu row @row of the built page selected
@@ -771,18 +771,18 @@ uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on);
  * Return: E_OK (also when kept for the end of a build, state change or move), E_ARG for a row
  * without a select record of the page (spec/osd/README.md "Select records"); the row is then
  * forgotten.
- * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-uint8_t svc_osd_select(uint8_t row);
+uint8_t svc_osd_select(uint8_t row) BANKED;
 
 /**
  * svc_osd_key() - a key press reached the menu: a running page fade goes to its end state
  *
  * USER Amendment 17 (no queued animations). The firmware menu calls it for every key event, so
  * its redraws can use the svc_osd_redraw_*() verbs.
- * Context: main context; code bank 1, called from bank 1 only (svc/svc_menu.c): not BANKED.
+ * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-void svc_osd_key(void);
+void svc_osd_key(void) BANKED;
 
 /**
  * svc_osd_blend() - how much of the video shows through the panel-colour windows
@@ -963,7 +963,7 @@ void svc_menu_tick(uint16_t now_ms) BANKED;
  *
  * Context: main context; code bank 1, called from bank 1 only (svc/svc_osd.c): not BANKED.
  */
-void svc_menu_values(void);
+void svc_menu_values(void) BANKED;
 
 /**
  * svc_disp_dvs_clear() - clear the display V sync start event (seq/link_monitor.tsv step 9)

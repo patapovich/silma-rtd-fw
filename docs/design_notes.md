@@ -669,16 +669,16 @@ See `docs/disp_states.md`.
   depth has the packets verified anew on the locked link: before a picture is shown nobody sees it, with one shown it is black
   as at any new format. No code (0) after a depth changes nothing: a source that ends deep colour changes its clock too.
   The detection is not restarted for it, which might take the code away again.
-- At 12 bits the H sync made from DE lies on a pixel edge (9 TMDS clocks = 6 pixels after the last pixel), and there the
-  measure reads the active start one pixel less than the capture counts. The start is the H blank less 6, so it is as odd or
-  even as the blank: a start that is not gets one more (`rx_deep_window()`). At 10 bits the edge lies between pixels (7.2).
-- 10 and 12 bits of one mode have the same totals and another start (72 and 74 of a blank of 80), so with deep colour the
+- The H sync made from DE starts 9 TMDS clocks after the last pixel: 9, 7.2 and 6 pixels at 8, 10 and 12 bits. The measured
+  active start (71, 72 and 73 of a blank of 80) is the one the capture needs at every depth; no depth has a rule of its own.
+  A sweep of capture start and delay on the board says so.
+- 10 and 12 bits of one mode have the same totals and another start, so with deep colour the
   display's fast return compares the start too (`SVC_IN_DEPTH_SAME()`); without, 10 bits after 12 kept the capture of 12.
 - Everything that took the TMDS clock for the pixel clock asks `RX_PIXEL()`: the published pixel clock, the frame wait, the
   measure clock's range and the glitch votes. The band row, the lane counters and the tracking window stay on the TMDS clock.
 - The line buffer keeps ten bits a component, as for a deeper DP stream; the dither takes them to the panel.
 - the path is in the DEBUG images with the bench studies on the RL6492 only (`lib/deep_image.h`), and no EDID
-  declares deep colour, until a board has shown such a picture (OF-HDR-DEPTH). A release image has not one byte of it.
+  declares deep colour. A board has shown such pictures (OF-HDR-DEPTH); a release image has not one byte of it yet.
 - A DP image would share the generator between its two inputs: the HDMI receiver verifies a source while the DP picture
   runs, and its clock would take that one down. The clock may start there only once the receive path is the HDMI
   input's. Not written: DP images refuse deep colour.
@@ -833,6 +833,10 @@ See `docs/disp_states.md`.
   sends anyway (it is not in that EDID) is taken as a progressive field and scaled without the
   offset, as before this change (emu2 run 2026-12-16: 1080i60 published as 1920x540); the
   policy's interlace refusal bites only for an input marked interlaced.
+- DisplayPort: the source marks its fields, and the receiver makes the V syncs, so it gives the
+  field with the longer blank a V sync a line later and both start at the same line; no field latch
+  and no V start rule there. Same flag; without it such a stream is refused by its mark. Fields of
+  equal length are shown as they come. Facts: `spec/video/interlace.md` P1 to P5.
 - Open: the per-field V start rule (D5), the + 0x40 meaning (B5), the measured width under pixel
   repetition (R3), all for the bench.
 
@@ -922,7 +926,7 @@ See `docs/disp_states.md`.
     the display follows: there is no time for a bar above it.
   - Longest frame, watchdog and free run as for HDMI, but from the input's own V total: the policy
     does not see the longest frame, so its limits are those of the fixed rate.
-  - Not covered: an interlaced input (BL-409), and 1600x900 with the standard timing of 1000 lines,
+  - Not covered: an interlaced input (its fields have fixed delays, design:interlace), and 1600x900 with the standard timing of 1000 lines,
     not listed but a Linux source may add it: its longest frame at 57 Hz has a blank of 2.55 ms,
     longer than the panel stays in sync. The listed modes end at 2.32 ms. And 10 bits with very wide
     H blanking (1920x1280, 720 blank pixels, a made-up timing): no whole line fits the line buffer,

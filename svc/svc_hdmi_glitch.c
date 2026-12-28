@@ -473,12 +473,15 @@ uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_
 	}
 	gl.t_pop = k_now16();
 	pop->pixel_khz = ref->pixel_khz;
+	/*
+	 * the fields of an interlaced input differ by one line (spec/video/interlace.md D6);
+	 * here, before @counting is known: behind it @counting takes a bit, and none is free
+	 */
+	if (POLICY_BOB && SVC_IN_HDMI.field != SVC_FIELD_NONE && pop->v_total == ref->v_total + 1u)
+		pop->v_total = ref->v_total;
 	counting = result == MEASURE_WATCH_POP &&
 		   video_timing_counting(pop, count, POP_CLK_TOL_SHIFT);
 	svc_vrr_fold(pop); /* design:vrr: V totals the display follows are the held timing */
-	/* the fields of an interlaced input differ by one line (spec/video/interlace.md D6) */
-	if (POLICY_BOB && SVC_IN_HDMI.field != SVC_FIELD_NONE && pop->v_total == ref->v_total + 1u)
-		pop->v_total = ref->v_total;
 	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE,
 			      gl.shown ? POP_STEP_SHOWN : POP_AGREE);
 	if (result == MEASURE_WATCH_ERROR)

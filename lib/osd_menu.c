@@ -19,7 +19,6 @@ static struct {
 	uint8_t depth;                     /* pages on the back stack */
 	uint8_t back_page[MENU_DEPTH_MAX]; /* back stack: page under the shown one */
 	uint8_t back_row[MENU_DEPTH_MAX];  /* and the row that was selected there */
-	uint8_t val[MENU_SLOTS];           /* value per slot */
 	struct menu_change ch;             /* what the last step changed */
 	uint8_t compact_slot; /* slot of the "Picture edit" setting, MENU_NO_SLOT: none */
 	bool compact_on;      /* EDIT state shown as the compact card */
@@ -27,7 +26,16 @@ static struct {
 	uint8_t reps;         /* repeats used since that press (stops at MENU_ACCEL_REPS) */
 	bool ev_seen;         /* an event came since the last osd_menu_tick() */
 	uint16_t last_ms;     /* caller time of the last event seen by osd_menu_tick() */
+	/* the change of a MENU_AT_PRESS row: the value in force, val is not; else PEND_NONE */
+	uint8_t undo;
+	/* nonzero: the menu closed by itself, at last_ms; page, row and back stack are as then */
+	uint8_t resume;
 } PDATA mn;
+
+/* value per slot; not in mn: the PDATA page is full in DEBUG */
+static uint8_t XDATA menu_val[MENU_SLOTS];
+
+#define PEND_NONE 0xFFu /* above every choice (a row with MENU_AT_PRESS is an enum) */
 
 /*
  * the repeat of a held key that reaches KEY_ACCEL_AFTER_MS since its press: repeats come at
@@ -113,8 +121,10 @@ uint8_t osd_menu_begin(const struct menu_page CODE *pages, uint8_t count)
 	mn.compact_on = false;
 	mn.held_steps = false;
 	mn.reps = 0u;
+	mn.undo = PEND_NONE;
+	mn.resume = 0u;
 	for (r = 0u; r < MENU_SLOTS; r++)
-		mn.val[r] = 0u;
+		menu_val[r] = 0u;
 	if (!pages || !count || count > MENU_PAGES_MAX)
 		return E_ARG;
 	mn.pages = pages;
@@ -150,7 +160,7 @@ uint8_t osd_menu_set_quick(const struct menu_row CODE *row)
  * @slot: slot of an enum row whose choice 0 is Compact (the default) and 1 Full, or MENU_NO_SLOT
  *        for none (every value is edited in place)
  *
- * While the slot holds Compact, the value edit of a pic_item row is the compact card
+ * While the slot holds Compact, the value edit of a MENU_PIC_ITEM row is the compact card
  * (MENU_CH_COMPACT, spec/keys/README.md "Compact edit"). Call it after osd_menu_begin() (which
  * clears it); a change of the setting takes effect at the next edit.
  *
@@ -171,7 +181,8 @@ uint8_t osd_menu_set_compact(uint8_t slot)
  * @v: value (number: in the row's range; enum: choice index)
  *
  * The slot has no range of its own: a value outside the row's range is brought into it by the
- * next change of the row (osd_menu_step()).
+ * next change of the row (osd_menu_step()). In the change of a MENU_AT_PRESS row of that slot the
+ * value shown stays and @v is the one in force, which comes back when the change is left.
  *
  * Context: main.
  * Return: E_OK, or E_ARG for a slot outside MENU_SLOTS.
@@ -180,7 +191,10 @@ uint8_t osd_menu_set_value(uint8_t slot, uint8_t v)
 {
 	if (slot >= MENU_SLOTS)
 		return E_ARG;
-	mn.val[slot] = v;
+	if (mn.undo != PEND_NONE && menu_row_at(mn.row)->slot == slot)
+		mn.undo = v;
+	else
+		menu_val[slot] = v;
 	return E_OK;
 }
 
@@ -197,7 +211,7 @@ uint8_t osd_menu_value(uint8_t slot)
 {
 	if (slot >= MENU_SLOTS)
 		return 0u;
-	return mn.val[slot];
+	return menu_val[slot];
 }
 
 /**
@@ -215,12 +229,35 @@ uint8_t osd_menu_state(void)
  * osd_menu_compact() - the edit is shown as the compact card
  *
  * Context: main.
- * Return: true in the EDIT state of a pic_item row with the setting Compact
+ * Return: true in the EDIT state of a MENU_PIC_ITEM row with the setting Compact
  * (osd_menu_set_compact()).
  */
 bool osd_menu_compact(void)
 {
 	return mn.compact_on;
+}
+
+/**
+ * osd_menu_pending() - the value of the selected row is shown and not in force yet
+ *
+ * Context: main.
+ * Return: nonzero in the change of a MENU_AT_PRESS row: a MENU_CH_VALUE there is for the drawer
+ * alone. The OK that ends the change gives the record for the consumer.
+ */
+uint8_t osd_menu_pending(void)
+{
+	return mn.undo != PEND_NONE ? 1u : 0u;
+}
+
+/**
+ * osd_menu_open_page() - the page the closed menu opens on at the next OK or MENU
+ *
+ * Context: main.
+ * Return: the first page, or the page the menu closed on by itself less than KEY_RESUME_MS ago.
+ */
+uint8_t osd_menu_open_page(void)
+{
+	return mn.resume != 0u ? mn.page : 0u;
 }
 
 /**
@@ -246,7 +283,7 @@ uint8_t osd_menu_row(void)
 }
 
 /**
- * osd_menu_depth() - pages on the back stack (0 = the first page or closed)
+ * osd_menu_depth() - pages on the back stack (0 = the first page) of the open menu
  *
  * Context: main.
  * Return: depth.
@@ -294,35 +331,43 @@ static void menu_compact_end(void)
 	mn.ch.bits |= MENU_CH_COMPACT;
 }
 
-/*
- * the edit of the row goes through the compact card: a picture value while the setting is Compact,
- * and always one that has no value-edit state on its page
+/* the edit of the row goes through the compact card: a picture value while the setting is Compact
  */
 static bool menu_compact_row(const struct menu_row CODE *d)
 {
-	if (d->pic_item == MENU_PIC_CARD)
-		return true;
-	if (d->pic_item && mn.compact_slot != MENU_NO_SLOT && !mn.val[mn.compact_slot])
+	if ((d->flags & MENU_PIC_ITEM) != 0u && mn.compact_slot != MENU_NO_SLOT &&
+	    !menu_val[mn.compact_slot])
 		return true;
 	return false;
 }
 
-/* a value edit starts: the compact card for a pic_item row while "Picture edit" is Compact */
+/* a value edit starts: the compact card for a picture row while "Picture edit" is Compact */
 static void menu_edit_begin(const struct menu_row CODE *d)
 {
 	mn.state = MENU_ST_EDIT;
 	mn.ch.bits |= MENU_CH_EDIT;
+	if ((d->flags & MENU_AT_PRESS) != 0u)
+		mn.undo = menu_val[d->slot];
 	if (menu_compact_row(d)) {
 		mn.compact_on = true;
 		mn.ch.bits |= MENU_CH_COMPACT;
 	}
 }
 
+/* a change left without its OK: the value in force is the row's again, without a value record */
+static void menu_undo(void)
+{
+	if (mn.undo == PEND_NONE)
+		return;
+	menu_val[menu_row_at(mn.row)->slot] = mn.undo;
+	mn.undo = PEND_NONE;
+}
+
 static void menu_close_all(void)
 {
+	menu_undo();
 	menu_compact_end();
 	mn.state = MENU_ST_CLOSED;
-	mn.depth = 0u;
 	mn.ch.bits |= MENU_CH_CLOSE;
 }
 
@@ -357,7 +402,7 @@ static void menu_back(void)
  */
 static void menu_change_value(const struct menu_row CODE *d, bool up)
 {
-	uint8_t v = mn.val[d->slot];
+	uint8_t v = menu_val[d->slot];
 
 	mn.held_steps = true;
 	if (d->kind == MENU_ROW_NUMBER) {
@@ -380,11 +425,11 @@ static void menu_change_value(const struct menu_row CODE *d, bool up)
 	} else {
 		v = v != 0u && v <= d->max ? (uint8_t)(v - 1u) : d->max;
 	}
-	mn.ch.old_val = mn.val[d->slot];
-	if (v == mn.val[d->slot])
+	mn.ch.old_val = menu_val[d->slot];
+	if (v == menu_val[d->slot])
 		return;
 	mn.ch.bits |= MENU_CH_VALUE;
-	mn.val[d->slot] = v;
+	menu_val[d->slot] = v;
 }
 
 /* LIST state: ev on the selected row */
@@ -399,7 +444,7 @@ static void menu_list_event(uint8_t ev)
 	}
 	/* a confirm row asked once and left (any key but OK / RIGHT): idle, no change record */
 	if (kind == MENU_ROW_CONFIRM && ev != KEV_OK && ev != KEV_RIGHT)
-		mn.val[d->slot] = 0u;
+		menu_val[d->slot] = 0u;
 	if (ev == KEV_MENU || ev == KEV_CLOSE ||
 	    (kind == MENU_ROW_EXIT && (ev == KEV_OK || ev == KEV_RIGHT))) {
 		/* the Exit row: from any page (spec/keys/README.md "Exit row") */
@@ -423,11 +468,6 @@ static void menu_list_event(uint8_t ev)
 		 */
 		menu_change_value(d, true);
 		mn.held_steps = false;
-	} else if (kind == MENU_ROW_ENUM && ev == KEV_OK && !menu_compact_row(d) &&
-		   (d->max < MENU_CYCLE_MAX || d->pic_item != 0u)) {
-		/* OK cycles a short enum (spec/keys/README.md rule 7), a long one is edited
-		 */
-		menu_change_value(d, true);
 	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) && ev == KEV_OK) {
 		menu_edit_begin(d);
 	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) &&
@@ -444,27 +484,55 @@ static void menu_list_event(uint8_t ev)
 	}
 }
 
-/* EDIT state: value steps, leave with OK or BACK */
+/*
+ * EDIT state: value steps, leave with OK or BACK. UP and RIGHT give more of a number; in a list of
+ * choices DOWN goes to the next one as the rows of the page do, and RIGHT too.
+ */
 static void menu_edit_event(uint8_t ev)
 {
+	const struct menu_row CODE *d = menu_row_at(mn.row);
+
 	if (ev == KEV_MENU || ev == KEV_CLOSE) {
 		menu_close_all();
-	} else if (ev == KEV_OK || ev == KEV_BACK) {
+		return;
+	}
+	if (ev == KEV_OK || ev == KEV_BACK) {
+		if (ev == KEV_OK && mn.undo != PEND_NONE) {
+			/* the change is in force now: the record of the whole change */
+			mn.ch.old_val = mn.undo;
+			if (menu_val[d->slot] != mn.undo)
+				mn.ch.bits |= MENU_CH_VALUE;
+			mn.undo = PEND_NONE;
+		}
+		menu_undo();
 		mn.state = MENU_ST_LIST;
 		mn.ch.bits |= MENU_CH_EDIT;
 		menu_compact_end();
-	} else if (ev == KEV_UP || ev == KEV_RIGHT) {
-		menu_change_value(menu_row_at(mn.row), true);
-	} else if (ev == KEV_DOWN || ev == KEV_LEFT) {
-		menu_change_value(menu_row_at(mn.row), false);
+		return;
 	}
+	if (d->kind == MENU_ROW_ENUM && (d->flags & MENU_AMOUNT) == 0u) {
+		if (ev == KEV_UP)
+			ev = KEV_LEFT;
+		else if (ev == KEV_DOWN)
+			ev = KEV_RIGHT;
+	}
+	if (ev == KEV_UP || ev == KEV_RIGHT)
+		menu_change_value(d, true);
+	else if (ev == KEV_DOWN || ev == KEV_LEFT)
+		menu_change_value(d, false);
 }
 
-static void menu_open_first(void)
+/* the first page, or where the menu closed by itself (spec/keys/README.md "Idle close") */
+static void menu_to_page(void)
 {
 	mn.state = MENU_ST_LIST;
-	mn.depth = 0u;
-	menu_show(0u, MENU_NO_ROW);
+	if (mn.resume != 0u) {
+		menu_show(mn.page, mn.row);
+	} else {
+		mn.depth = 0u;
+		menu_show(0u, MENU_NO_ROW);
+	}
+	mn.resume = 0u;
 	mn.ch.bits |= MENU_CH_OPEN;
 }
 
@@ -479,7 +547,7 @@ static void menu_closed_event(uint8_t ev)
 	if (ev == KEV_MENU || ev == KEV_OK) {
 		if (mn.state == MENU_ST_QUICK)
 			mn.ch.bits |= MENU_CH_QUICK;
-		menu_open_first();
+		menu_to_page();
 	} else if (mn.quick && (ev == KEV_UP || ev == KEV_DOWN)) {
 		mn.state = MENU_ST_QUICK;
 		mn.ch.bits |= MENU_CH_QUICK;
@@ -564,23 +632,26 @@ void osd_menu_change(struct menu_change XDATA *out)
  *
  * Context: main.
  *
- * The compact card (osd_menu_compact()) does not close at the idle time: the edit ends and the
- * full page comes back with the same row (MENU_CH_EDIT | MENU_CH_COMPACT); the menu closes after
- * a further idle time.
+ * The compact card (osd_menu_compact()) goes with the menu (MENU_CH_CLOSE | MENU_CH_COMPACT). A
+ * menu closed so opens on the same page and row for KEY_RESUME_MS (timing.tsv resume), counted from
+ * the close or from a later push of the quick card.
  *
- * Return: MENU_CH_CLOSE when the menu closed now, MENU_CH_QUICK when the quick card hid now,
- * MENU_CH_EDIT | MENU_CH_COMPACT when the compact card ended now (osd_menu_change() then tells
- * it), else 0.
+ * Return: MENU_CH_CLOSE when the menu closed now, MENU_CH_QUICK when the quick card hid now
+ * (osd_menu_change() then tells it), else 0.
  */
 uint8_t osd_menu_tick(uint16_t now_ms)
 {
 	uint16_t idle = KEY_IDLE_CLOSE_MS;
 
-	if (mn.ev_seen || mn.state == MENU_ST_CLOSED) {
+	if (mn.state == MENU_ST_CLOSED && (uint16_t)(now_ms - mn.last_ms) >= KEY_RESUME_MS)
+		mn.resume = 0u;
+	if (mn.ev_seen || (mn.state == MENU_ST_CLOSED && mn.resume == 0u)) {
 		mn.ev_seen = false;
 		mn.last_ms = now_ms;
 		return 0u;
 	}
+	if (mn.state == MENU_ST_CLOSED)
+		return 0u;
 	if (mn.state == MENU_ST_QUICK)
 		idle = KEY_QUICK_HIDE_MS;
 	if ((uint16_t)(now_ms - mn.last_ms) < idle)
@@ -592,15 +663,12 @@ uint8_t osd_menu_tick(uint16_t now_ms)
 		mn.ch.bits |= MENU_CH_QUICK;
 		return mn.ch.bits;
 	}
-	if (mn.compact_on) {
-		/* USER Amendment 15: idle on the compact card brings the full page back first */
-		mn.last_ms = now_ms;
-		mn.state = MENU_ST_LIST;
-		mn.ch.bits |= MENU_CH_EDIT;
-		menu_compact_end();
-	} else {
+	if (mn.state == MENU_ST_EDIT)
+		menu_edit_event(KEV_MENU);
+	else
 		menu_list_event(KEV_MENU); /* closes as MENU does: an asked confirm row too */
-	}
+	mn.resume = 1u;
+	mn.last_ms = now_ms;
 	mn.ch.page = mn.page;
 	mn.ch.row = mn.row;
 	return mn.ch.bits;

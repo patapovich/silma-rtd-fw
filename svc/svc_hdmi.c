@@ -234,22 +234,6 @@ static bool rx_depth_late(void)
 	return bpc != HDMIRX_BPC_8 || rx_is_deep();
 }
 
-/*
- * 12 bits: the H sync made from DE falls on a pixel edge (9 TMDS clocks = 6 pixels after the line's
- * last one), and there the measure reads the active start one pixel less than the capture counts
- *. The right one is 6 pixels less than the H blank: as odd or even as that.
- * The source's own syncs (rx_syncs()) are not made there
- */
-static void rx_deep_window(void)
-{
-	uint16_t n = rx.reference.h_total - rx.reference.h_active - rx.active_win.h_start;
-
-	if (rx.bpc == HDMIRX_BPC_12 && (n & 1u) != 0u && !svc_vrr_on()) {
-		rx.active_win.h_start++;
-		rx.active_win.h_end++;
-	}
-}
-
 /* a rate or count of the TMDS clock as that of the pixel clock */
 #define RX_PIXEL(tmds)    deep_pixel(tmds, rx.bpc)
 #define RX_PIXEL_KHZ(khz) deep_pixel_khz(khz, rx.bpc)
@@ -259,7 +243,6 @@ static void rx_deep_window(void)
 #define rx_depth(bpc)     ((void)(bpc), false)
 #define rx_deep_lost()    ((void)0)
 #define rx_depth_late()   false
-#define rx_deep_window()  ((void)0)
 #define RX_PIXEL(tmds)    (tmds)
 #define RX_PIXEL_KHZ(khz) (khz)
 #define RX_IN_DEEP()      ((void)0)
@@ -1456,7 +1439,6 @@ static void rx_st_measure(void)
 	if (measure_active_read(&rx.active_win)) {
 		if (rx_field_starts())
 			return;
-		rx_deep_window();
 		if (video_window_fits(&rx.active_win, &rx.reference))
 			rx_publish();
 		else

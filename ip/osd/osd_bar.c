@@ -32,7 +32,7 @@
 static uint16_t XDATA bar_val[OSD_PG_BARS]; /* stream offset of the value record, 0 = no bar */
 static uint16_t XDATA bar_px[OSD_PG_BARS];  /* filled pixels shown */
 static uint16_t XDATA bar_to[OSD_PG_BARS];  /* filled pixels of the value */
-static uint8_t XDATA bar_alt[OSD_PG_BARS];  /* the row's other look (OSD_PG_VAL_AT_ALT) */
+static uint8_t XDATA bar_sel[OSD_PG_BARS];  /* nonzero: its row shows selected */
 static uint8_t XDATA bar_show[OSD_PG_BARS]; /* SHOW_* */
 /* a cursor move made ready (osd_bars_select_prep): the look after it, its window and colour */
 static uint8_t XDATA bar_new[OSD_PG_BARS];
@@ -58,7 +58,7 @@ WORK_OWN struct bar_work {
 	uint16_t b;
 	/*
 	 * scratch of one verb (L12: XDATA is full): win_put's box along the track as window
-	 * coordinates, end_put's stream bytes of a round end's cell (word address, then glyph word)
+	 * coordinates, end_put's stream bytes of a round end's cell (word address, then glyph)
 	 */
 	union {
 		struct {
@@ -69,7 +69,7 @@ WORK_OWN struct bar_work {
 	} u;
 	uint16_t c0; /* the box across the track */
 	uint16_t c1;
-	uint8_t alt;
+	uint8_t sel;
 	uint8_t win;
 	uint8_t col;
 	uint8_t on;  /* the last byte of the record */
@@ -107,7 +107,7 @@ static uint8_t pick(uint8_t i)
 	bw.width = BR16(OSD_PG_BAR_AT_WIDTH);
 	bw.px = bar_px[i];
 	bw.to = bar_to[i];
-	bw.alt = bar_alt[i];
+	bw.sel = bar_sel[i];
 	return 1u;
 }
 
@@ -145,7 +145,7 @@ static void fill_px(uint8_t idx)
 	bw.to += br[OSD_PG_BAR_AT_CAP];
 }
 
-void osd_bars_open(uint16_t values) BANKED
+void osd_bars_open(uint16_t values, uint8_t sel) BANKED
 {
 	uint8_t n = 0u;
 	uint8_t i;
@@ -164,7 +164,7 @@ void osd_bars_open(uint16_t values) BANKED
 		copy(vr, OSD_PG_VALUE_REC);
 		if (VR16(OSD_PG_VAL_AT_BAR) != 0u) {
 			bar_val[i] = values;
-			bar_alt[i] = 0u;
+			bar_sel[i] = vr[OSD_PG_VAL_AT_ROW] == sel ? 1u : 0u;
 			bar_show[i] = SHOW_FILL;
 			(void)pick(i);
 			fill_px(vr[OSD_PG_VAL_AT_MENU]);
@@ -270,7 +270,7 @@ static uint8_t fill_on(void)
 /* the fill colour of the picked bar in its look */
 static uint8_t ink(void)
 {
-	return br[bw.alt != 0u ? OSD_PG_BAR_AT_ALTCOL : OSD_PG_BAR_AT_COL];
+	return br[bw.sel != 0u ? OSD_PG_BAR_AT_SELCOL : OSD_PG_BAR_AT_COL];
 }
 
 /* the windows of the picked bar at the pixels it shows */
@@ -318,19 +318,17 @@ static void bar_put(uint8_t show)
 	win_put();
 }
 
-/* map cell @cell of the picked bar's track: glyph word @g of the row's look */
+/* map cell @cell of the picked bar's track: its glyph @g; the colours stay */
 static void end_put(uint8_t cell, uint8_t g)
 {
 	bw.at = VR16(OSD_PG_VAL_AT_WORDS);
 	bw.at += (uint8_t)(cell * OSD_PG_VAL_WORD_BYTES);
 	copy(bw.u.sb, OSD_PG_VAL_WORD_BYTES);
 	bw.at = U16(bw.u.sb[0], bw.u.sb[1]);
-	bar_port(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM);
-	bw.at = bw.alt != 0u ? VR16(OSD_PG_VAL_AT_ALT) : VR16(OSD_PG_VAL_AT_DATA);
-	bw.at += (uint8_t)(g * OSD_WORD_BYTES);
-	copy(bw.u.sb, OSD_WORD_BYTES);
-	for (g = 0u; g < OSD_WORD_BYTES; g++)
-		reg_fwr_rt(OSD_PORT_DATA_DATA, bw.u.sb[g]);
+	bar_port(OSD_PORT_WOPT_BYTESEL_B1 | OSD_PORT_WOPT_TARGET_SRAM);
+	bw.at = VR16(OSD_PG_VAL_AT_DATA) + g;
+	copy(bw.u.sb, 1u);
+	reg_fwr_rt(OSD_PORT_DATA_DATA, *bw.u.sb);
 }
 
 /* the two end cells of the picked bar's track, filled or not */
@@ -387,29 +385,15 @@ uint8_t osd_bars_step(uint8_t n) BANKED
 	return due;
 }
 
-/*
- * bw.alt of the picked bar with row @sel selected on a page built with @built selected: its row's
- * selection differs from the built one = the row's other look (osd.c vrec_look)
- */
-static void look(uint8_t sel, uint8_t built)
-{
-	uint8_t row = vr[OSD_PG_VAL_AT_ROW];
-
-	bw.alt = 0u;
-	if ((vr[OSD_PG_VAL_AT_ALT] | vr[OSD_PG_VAL_AT_ALT + 1u]) != 0u && sel != built &&
-	    (row == sel || row == built))
-		bw.alt = 1u;
-}
-
-void osd_bars_select_prep(uint8_t sel, uint8_t built) BANKED
+void osd_bars_select_prep(uint8_t sel) BANKED
 {
 	uint8_t i;
 
 	for (i = 0u; i < OSD_PG_BARS; i++) {
 		if (pick(i) == 0u)
 			continue;
-		look(sel, built);
-		bar_new[i] = bw.alt;
+		bw.sel = vr[OSD_PG_VAL_AT_ROW] == sel ? 1u : 0u;
+		bar_new[i] = bw.sel;
 		bar_win[i] = br[OSD_PG_BAR_AT_WIN];
 		bar_ink[i] = ink();
 		bar_on[i] = fill_on();
@@ -421,9 +405,9 @@ void osd_bars_select_put(void) BANKED
 	uint8_t i;
 
 	for (i = 0u; i < OSD_PG_BARS; i++) {
-		if (bar_val[i] == 0u || bar_new[i] == bar_alt[i])
+		if (bar_val[i] == 0u || bar_new[i] == bar_sel[i])
 			continue;
-		bar_alt[i] = bar_new[i];
+		bar_sel[i] = bar_new[i];
 		bw.at = OSD_PG_WIN_BASE + OSD_PG_WIN_WORDS - 1u +
 			(uint8_t)(bar_win[i] * OSD_PG_WIN_WORDS);
 		bar_port(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL);
@@ -435,7 +419,7 @@ void osd_bars_select_put(void) BANKED
 	}
 }
 
-void osd_bars_draw(uint8_t sel, uint8_t built, uint8_t edit) BANKED
+void osd_bars_draw(uint8_t sel, uint8_t edit) BANKED
 {
 	uint8_t i;
 	uint8_t row;
@@ -446,8 +430,8 @@ void osd_bars_draw(uint8_t sel, uint8_t built, uint8_t edit) BANKED
 		if (pick(i) == 0u)
 			continue;
 		row = vr[OSD_PG_VAL_AT_ROW];
-		look(sel, built);
-		bar_alt[i] = bw.alt;
+		bw.sel = row == sel ? 1u : 0u;
+		bar_sel[i] = bw.sel;
 		bar_show[i] = SHOW_FILL;
 		if (edit == row)
 			bar_show[i] = SHOW_HANDLE;

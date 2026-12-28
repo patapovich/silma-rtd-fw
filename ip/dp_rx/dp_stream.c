@@ -297,6 +297,7 @@ static void mode_drop(uint8_t state);
 #define STEP_CHECK 4u /* its fault flags are cleared and watched */
 #define STEP_ON    5u /* the picture is out */
 #define STEP_DARK  6u /* a stream the receiver policy refuses: described, not made */
+#define STEP_FIELD 7u /* images with bob: the fields of an interlaced stream are measured */
 
 #define STEP_MS 50u /* see above */
 /* looks at one step before the set-up starts again: the factory's number */
@@ -360,6 +361,17 @@ static uint8_t strm_depth(void)
 	return depth;
 }
 
+#if POLICY_BOB
+/* the made V start: the blank less the lines to the made V sync; the delay of the longer blank */
+#define MADE_V_START(blank) ((blank) - dprx_mode.less)
+#define LATE_HI(c)          ((c).vs_late_hi)
+#define LATE(c)             ((c).vs_late)
+#else
+#define MADE_V_START(blank) ((blank) - DP_CLK_V_LESS(blank))
+#define LATE_HI(c)          ((c).vs_delay_hi)
+#define LATE(c)             ((c).vs_delay)
+#endif
+
 /* the made syncs of a fixed rate: V sync by the delay from the source's blank mark */
 static void timing_fixed(void)
 {
@@ -375,16 +387,16 @@ static void timing_fixed(void)
 		v = t->h_sync;
 	PUT16(DPRX_GEN_HSYNC, v);
 	v = t->v_total - t->v_active;
-	v -= DP_CLK_V_LESS(v);
+	v = MADE_V_START(v);
 	PUT16(DPRX_GEN_VSTART, v);
 	v = DP_CLK_V_SYNC_LINES(v);
 	PUT16(DPRX_GEN_VSYNC, v);
 	reg_wr(DPRX_GEN_VSDLY_ODD_HI_REG, strm_clk.vs_delay_hi);
 	reg_wr(DPRX_GEN_VSDLY_ODD_MID_REG, HI8(strm_clk.vs_delay));
 	reg_wr(DPRX_GEN_VSDLY_ODD_LO_REG, LO8(strm_clk.vs_delay));
-	reg_wr(DPRX_GEN_VSDLY_EVEN_HI_REG, strm_clk.vs_delay_hi);
-	reg_wr(DPRX_GEN_VSDLY_EVEN_MID_REG, HI8(strm_clk.vs_delay));
-	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(strm_clk.vs_delay));
+	reg_wr(DPRX_GEN_VSDLY_EVEN_HI_REG, LATE_HI(strm_clk));
+	reg_wr(DPRX_GEN_VSDLY_EVEN_MID_REG, HI8(LATE(strm_clk)));
+	reg_wr(DPRX_GEN_VSDLY_EVEN_LO_REG, LO8(LATE(strm_clk)));
 	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_OFF);
 	reg_wr_byte(DPRX_GEN_CTRL, REG_FIELDS_OFF);
 }
@@ -406,6 +418,139 @@ static void timing_vary(void)
 	reg_fwr(DPRX_GEN_MODE_DRR_MODE, FIELD_ON);
 }
 
+#if POLICY_BOB
+/*
+ * The fields of an interlaced stream (spec/dp/README.md "Interlaced streams").
+ * One field is a line longer than the other: the receiver's count from one vertical blank mark to
+ * the next gives the length of the field that just ended, and the field bit of the VB-ID behind
+ * that mark is its own. FIELD_LOOKS looks, FIELD_MS apart, see both fields down to 25 Hz a field.
+ */
+#define FIELD_MS    6u
+#define FIELD_LOOKS 16u
+/* the time the count takes to its registers */
+#define FIELD_POP_US 90u
+/* a count is not below another when it is ahead of it by less than half the 16 bits */
+#define LEN_AHEAD 0x7FFFu
+
+static struct {
+	uint16_t len_lo; /* the shorter field, low 16 bits of its 27 MHz clocks */
+	uint16_t len_hi; /* the longer one */
+	uint8_t bit_lo;  /* the field bit of the shorter one */
+	uint8_t bit_hi;  /* and of the longer one */
+	uint8_t none;    /* no length yet */
+} XDATA fld;
+
+static uint8_t field_bit(void)
+{
+	return REG_VTEST(DPRX_VBID_FIELD, reg_rd(DPRX_VBID_REG));
+}
+
+static void field_begin(void)
+{
+	reg_wr(DPRX_FIELD_CTRL_REG, REG_FIELDS_OFF);
+	reg_fwr(DPRX_FIELD_MEAS_HI_MEAS_EN, FIELD_OFF);
+	reg_fwr(DPRX_FIELD_MEAS_HI_MEAS_EN, FIELD_ON);
+	fld.none = 1u;
+	strm.step = STEP_FIELD;
+	strm.looks = FIELD_LOOKS;
+	strm.t_look = k_now16();
+}
+
+/* a look: the length of the last field with its bit, unless a field ended meanwhile */
+static void field_look(void)
+{
+	uint8_t bit = field_bit();
+	uint16_t len;
+
+	if (reg_ftest(DPRX_FIELD_MEAS_HI_MEAS_DONE) == 0u)
+		return;
+	reg_fwr(DPRX_FIELD_MEAS_HI_MEAS_POPUP, FIELD_ON);
+	hal_delay_us(FIELD_POP_US);
+	len = U16(reg_rd(DPRX_FIELD_MEAS_MID_REG), reg_rd(DPRX_FIELD_MEAS_LO_REG));
+	if (field_bit() != bit)
+		return;
+	if (fld.none != 0u || (uint16_t)(len - fld.len_hi) <= LEN_AHEAD) {
+		fld.len_hi = len;
+		fld.bit_hi = bit;
+	}
+	if (fld.none != 0u || (uint16_t)(fld.len_lo - len) <= LEN_AHEAD) {
+		fld.len_lo = len;
+		fld.bit_lo = bit;
+	}
+	fld.none = 0u;
+}
+
+/* the looks are over: who tells the fields apart, and the place of the made V sync */
+static void field_end(void)
+{
+	const struct dp_msa XDATA *m = &dprx_mode.msa;
+
+	reg_fwr(DPRX_FIELD_MEAS_HI_MEAS_EN, FIELD_OFF);
+	/* two fields of one length: nothing to make even, shown as they come */
+	if (fld.none != 0u || (uint16_t)(fld.len_hi - fld.len_lo) <= strm_clk.half_line)
+		return;
+	dprx_mode.field = DPRX_FIELD_COUNT;
+	if (fld.bit_hi != fld.bit_lo && m->v_start > m->v_sync + DP_CLK_FIELD_ROOM) {
+		dprx_mode.field = DPRX_FIELD_VBID;
+		dprx_mode.field_inv = fld.bit_hi;
+		dprx_mode.less =
+			(uint8_t)DP_CLK_FIELD_LESS(m->v_total, m->v_active, m->v_start, m->v_sync);
+	}
+	dp_clk_field(&dprx_mode.t, dprx_mode.link_bw, strm_depth(), dprx_mode.less, &strm_clk);
+}
+
+/*
+ * A description just accepted, or its looks just over (field_end()): one that is marked interlaced
+ * waits for the looks at its fields, every other one has one V sync delay.
+ *
+ * Return: 1 while the looks run, 0 when the timing can be made.
+ */
+static uint8_t field_wait(void)
+{
+	uint16_t blank;
+
+	if (strm.step == STEP_FIELD && strm.looks == 0u)
+		return 0u;
+	blank = dprx_mode.t.v_total - dprx_mode.t.v_active;
+	dprx_mode.field = DPRX_FIELD_NONE;
+	dprx_mode.field_inv = 0u;
+	dprx_mode.less = DP_CLK_V_LESS(blank);
+	strm_clk.vs_late = strm_clk.vs_delay;
+	strm_clk.vs_late_hi = strm_clk.vs_delay_hi;
+	if (dprx_mode.vbid == 0u)
+		return 0u;
+	field_begin();
+	return 1u;
+}
+
+/* fields have V sync delays of their own, no variable rate; the delay an HDMI input left goes off
+ */
+static void field_fixed(void)
+{
+	if (dprx_mode.field != DPRX_FIELD_NONE)
+		dprx_mode.vary = 0u;
+	measure_field_delay(MEASURE_LATE_OFF);
+}
+
+/* the field signal of the made timing, and the delay of each field */
+static void field_mode(void)
+{
+	uint8_t v = REG_FIELDS_OFF;
+
+	if (dprx_mode.field != DPRX_FIELD_NONE)
+		v = DPRX_FIELD_CTRL_INTERLACE_EN_MASK;
+	if (dprx_mode.field == DPRX_FIELD_COUNT)
+		v |= DPRX_FIELD_CTRL_INTERLACE_AUTO_MASK;
+	if (dprx_mode.field_inv != 0u)
+		v |= DPRX_FIELD_CTRL_FIELD_INV_MASK;
+	reg_wr(DPRX_FIELD_CTRL_REG, v);
+}
+#else
+#define field_mode()  ((void)0)
+#define field_fixed() ((void)0)
+#define field_wait()  0u
+#endif
+
 /*
  * The made timing: the source's totals and active sizes with syncs of its own (lib/dp_clk.h).
  */
@@ -420,6 +565,7 @@ static void strm_timing(void)
 	PUT16(DPRX_GEN_HWIDTH, t->h_active);
 	PUT16(DPRX_GEN_HTOTAL, t->h_total);
 	PUT16(DPRX_GEN_VTOTAL, t->v_total);
+	field_mode();
 	if (dprx_mode.vary != 0u)
 		timing_vary();
 	else
@@ -611,6 +757,8 @@ static void strm_start(void)
 		strm_shown(STEP_DARK);
 		return;
 	}
+	if (field_wait())
+		return;
 	strm_next(STEP_FAST);
 	/* a FIFO fault is watched here (fifo_fault()): the chip does not switch the output off */
 	reg_upd(DPRX_VIDEO_WD_REG,
@@ -624,11 +772,39 @@ static void strm_start(void)
 	dprx_mode.t.h_period = (uint16_t)LDIV.q;
 	dprx_mode.t.v_period = dprx_mode.t.v_total;
 	dprx_mode.vary = dprx_caps_varies();
+	field_fixed();
 	measure_watch_dp(&dprx_mode.t, dprx_mode.vary);
 	strm_timing();
 	strm_pll();
 	track_fast();
 }
+
+#if POLICY_BOB
+/*
+ * The looks at the fields, and the set-up after the last one.
+ *
+ * Return: 1 when the pass is used up, 0 when no looks run.
+ */
+static uint8_t field_step(void)
+{
+	uint16_t now = k_now16();
+
+	if (strm.step != STEP_FIELD)
+		return 0u;
+	if ((uint16_t)(now - strm.t_look) < FIELD_MS)
+		return 1u;
+	strm.t_look = now;
+	field_look();
+	strm.looks--;
+	if (strm.looks == 0u) {
+		field_end();
+		strm_start();
+	}
+	return 1u;
+}
+#else
+#define field_step() 0u
+#endif
 
 /* one more look at the running step; after LOOKS_MAX of them the reads and the set-up start anew */
 static void strm_again(void)
@@ -643,6 +819,8 @@ static void strm_run(uint16_t tick)
 {
 	uint8_t locked;
 
+	if (field_step())
+		return;
 	if (strm.step == STEP_OFF || strm.step >= STEP_ON ||
 	    (uint16_t)(tick - strm.t_look) < STEP_MS)
 		return;

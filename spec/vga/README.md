@@ -145,6 +145,11 @@ description. EDID 1.3 without an extension: analog, separate syncs, the three sl
 timing is the panel's 2048x1536 at 60 Hz with 197.27 MHz and a blank of 80 clocks. That is the shortest blank of all, and
 only a board can say whether clamp and cables take it (OF-VGA-NATIVE); 1920x1200 with 154 MHz is the second one.
 
+That list is for a panel of 2048x1536, and the bytes also name the size of the glass, so the files belong to one pair of board and
+panel: the board's own one (`hw/tested.conf`), or that of the first board for `edid.hex` and the test description. An image without
+the input can be built for any panel. One with the input stops for a panel that needs other bytes ("no image with an analog input",
+or the timing that lies outside the range limits): the list of the HDMI input is fitted to a panel by `tools/edid_fit.py`, this one is not yet.
+
 DDC/CI answers on this channel too, by the way of the images with two hosts (`../ddcci/README.md` "Channel"). The programming
 slave stays on in every step (rule `R1.ISP.VGA`).
 

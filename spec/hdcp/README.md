@@ -28,7 +28,7 @@ protocol facts.
 | H12 | A valid KSV has exactly 20 ones and 20 zeros in its 40 bits; a source refuses any other Bksv |
 | H13 | The flash read port reads any flash byte without banking: FF78-FF7A = 24-bit address (high, middle, low), FF7B = data (each read returns the next byte with FF7C bit 1 = 1), FF7C bit 0 = port enable. The reference build's flash-located key path reads the key block this way (port on with bits 1, 0 = 1, address, n data reads, bit 0 = 0) |
 | H14 | The key block is 325 bytes: Bksv (5 bytes, byte 0 = KSV bits 7:0, the order the source reads them) then the 320 bytes of the download port |
-| H15 | The reference build reads its key block from code space (a constant table of bank 5): Bksv at flash 0x5FBD8, the 320 port bytes at 0x5FBDD, inside the board's protected sector 0x5F000. An earlier reference build (b12) placed the same table at 0x5FBEA: the place is a property of the build that wrote the sector, not of the chip |
+| H15 | The reference build reads its key block from code space (a constant table of bank 5): Bksv at flash 0x5FBD8, the 320 port bytes at 0x5FBDD, inside the board's protected sector 0x5F000. An earlier reference build (b12) placed the same table at 0x5FBEA: the place is a property of the build that wrote the sector, not of the chip. The firmware the board came with has the block among the constants of bank 2, at 0x25A59, and code at 0x5F000 (`spec/update/keys.md` KM.PCBLOCK). Firmware for other boards may have a second block for the DisplayPort output, or the keys of the unit in a sector of their own that comes first (KM.PCPORT, KM.PCFIRST) |
 
 ## What Silma does (M5a)
 

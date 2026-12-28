@@ -74415,6 +74415,245 @@
 #define DPRX_BLANK_B_LO_DPF_BG_BLU_KEEP  0x00u
 #define DPRX_BLANK_B_LO_DPF_BG_BLU_FIXED 0x00u
 
+/* ---- PB5_57 (PB5.57) DPRX_FIELD_CTRL: page B5 0xB557 */
+#define PB5_57_REG                  0xB557u
+#define PB5_57_NOKEEP_MASK          0x21u
+#define PB5_57_NOWR_MASK            0x00u
+#define PB5_57_W1C_MASK             0x21u
+#define PB5_57_FIXED                0x00u
+#define PB5_57_ACKRB_OK             1
+#define DPRX_FIELD_CTRL_REG         0xB557u
+#define DPRX_FIELD_CTRL_NOKEEP_MASK 0x21u
+#define DPRX_FIELD_CTRL_NOWR_MASK   0x00u
+#define DPRX_FIELD_CTRL_W1C_MASK    0x21u
+#define DPRX_FIELD_CTRL_FIXED       0x00u
+#define DPRX_FIELD_CTRL_ACKRB_OK    1
+/*
+ * PB5.57.interlace_en (RW bits 7:7): 1 = the even field takes the delay B532-B534, the odd one
+ * B535-B537; 0 = one delay
+ */
+#define PB5_57_INTERLACE_EN_REG            PB5_57_REG
+#define PB5_57_INTERLACE_EN_MASK           0x80u
+#define PB5_57_INTERLACE_EN_SHIFT          7
+#define PB5_57_INTERLACE_EN_WIDTH          1
+#define PB5_57_INTERLACE_EN_WR_OK          1
+#define PB5_57_INTERLACE_EN_KEEP           0x5Eu
+#define PB5_57_INTERLACE_EN_FIXED          0x00u
+#define DPRX_FIELD_CTRL_INTERLACE_EN_REG   PB5_57_REG
+#define DPRX_FIELD_CTRL_INTERLACE_EN_MASK  0x80u
+#define DPRX_FIELD_CTRL_INTERLACE_EN_SHIFT 7
+#define DPRX_FIELD_CTRL_INTERLACE_EN_WIDTH 1
+#define DPRX_FIELD_CTRL_INTERLACE_EN_WR_OK 1
+#define DPRX_FIELD_CTRL_INTERLACE_EN_KEEP  0x5Eu
+#define DPRX_FIELD_CTRL_INTERLACE_EN_FIXED 0x00u
+/*
+ * PB5.57.interlace_auto (RW bits 6:6): 0 = the field is the VB-ID's field bit, 1 = by the
+ * receiver's own line count
+ */
+#define PB5_57_INTERLACE_AUTO_REG            PB5_57_REG
+#define PB5_57_INTERLACE_AUTO_MASK           0x40u
+#define PB5_57_INTERLACE_AUTO_SHIFT          6
+#define PB5_57_INTERLACE_AUTO_WIDTH          1
+#define PB5_57_INTERLACE_AUTO_WR_OK          1
+#define PB5_57_INTERLACE_AUTO_KEEP           0x9Eu
+#define PB5_57_INTERLACE_AUTO_FIXED          0x00u
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_REG   PB5_57_REG
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_MASK  0x40u
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_SHIFT 6
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_WIDTH 1
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_WR_OK 1
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_KEEP  0x9Eu
+#define DPRX_FIELD_CTRL_INTERLACE_AUTO_FIXED 0x00u
+/*
+ * PB5.57.interlace_detect (W1C bits 5:5): the line count saw two field lengths since the last clear
+ */
+#define PB5_57_INTERLACE_DETECT_REG             PB5_57_REG
+#define PB5_57_INTERLACE_DETECT_MASK            0x20u
+#define PB5_57_INTERLACE_DETECT_SHIFT           5
+#define PB5_57_INTERLACE_DETECT_WIDTH           1
+#define PB5_57_INTERLACE_DETECT_W1C_OK          1
+#define PB5_57_INTERLACE_DETECT_KEEP            0xDEu
+#define PB5_57_INTERLACE_DETECT_FIXED           0x00u
+#define PB5_57_INTERLACE_DETECT_CLEAR           0x20u
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_REG    PB5_57_REG
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_MASK   0x20u
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_SHIFT  5
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_WIDTH  1
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_W1C_OK 1
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_KEEP   0xDEu
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_FIXED  0x00u
+#define DPRX_FIELD_CTRL_INTERLACE_DETECT_CLEAR  0x20u
+/* PB5.57.field_inv (RW bits 4:4): 1 = the field signal turned */
+#define PB5_57_FIELD_INV_REG            PB5_57_REG
+#define PB5_57_FIELD_INV_MASK           0x10u
+#define PB5_57_FIELD_INV_SHIFT          4
+#define PB5_57_FIELD_INV_WIDTH          1
+#define PB5_57_FIELD_INV_WR_OK          1
+#define PB5_57_FIELD_INV_KEEP           0xCEu
+#define PB5_57_FIELD_INV_FIXED          0x00u
+#define DPRX_FIELD_CTRL_FIELD_INV_REG   PB5_57_REG
+#define DPRX_FIELD_CTRL_FIELD_INV_MASK  0x10u
+#define DPRX_FIELD_CTRL_FIELD_INV_SHIFT 4
+#define DPRX_FIELD_CTRL_FIELD_INV_WIDTH 1
+#define DPRX_FIELD_CTRL_FIELD_INV_WR_OK 1
+#define DPRX_FIELD_CTRL_FIELD_INV_KEEP  0xCEu
+#define DPRX_FIELD_CTRL_FIELD_INV_FIXED 0x00u
+/* PB5.57.field_force_toggle_en (RW bits 3:3): field_force_toggle_en */
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_REG            PB5_57_REG
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_MASK           0x08u
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_SHIFT          3
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_WIDTH          1
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_WR_OK          1
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_KEEP           0xD6u
+#define PB5_57_FIELD_FORCE_TOGGLE_EN_FIXED          0x00u
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_REG   PB5_57_REG
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_MASK  0x08u
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_SHIFT 3
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_WIDTH 1
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_WR_OK 1
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_KEEP  0xD6u
+#define DPRX_FIELD_CTRL_FIELD_FORCE_TOGGLE_EN_FIXED 0x00u
+/* PB5.57.measure_interlace_sel (RW bits 2:1): measure_interlace_sel */
+#define PB5_57_MEASURE_INTERLACE_SEL_REG            PB5_57_REG
+#define PB5_57_MEASURE_INTERLACE_SEL_MASK           0x06u
+#define PB5_57_MEASURE_INTERLACE_SEL_SHIFT          1
+#define PB5_57_MEASURE_INTERLACE_SEL_WIDTH          2
+#define PB5_57_MEASURE_INTERLACE_SEL_WR_OK          1
+#define PB5_57_MEASURE_INTERLACE_SEL_KEEP           0xD8u
+#define PB5_57_MEASURE_INTERLACE_SEL_FIXED          0x00u
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_REG   PB5_57_REG
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_MASK  0x06u
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_SHIFT 1
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_WIDTH 2
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_WR_OK 1
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_KEEP  0xD8u
+#define DPRX_FIELD_CTRL_MEASURE_INTERLACE_SEL_FIXED 0x00u
+/*
+ * PB5.57.fake_interlace_detect (W1C bits 0:0): two fields of one length were seen since the last
+ * clear
+ */
+#define PB5_57_FAKE_INTERLACE_DETECT_REG             PB5_57_REG
+#define PB5_57_FAKE_INTERLACE_DETECT_MASK            0x01u
+#define PB5_57_FAKE_INTERLACE_DETECT_SHIFT           0
+#define PB5_57_FAKE_INTERLACE_DETECT_WIDTH           1
+#define PB5_57_FAKE_INTERLACE_DETECT_W1C_OK          1
+#define PB5_57_FAKE_INTERLACE_DETECT_KEEP            0xDEu
+#define PB5_57_FAKE_INTERLACE_DETECT_FIXED           0x00u
+#define PB5_57_FAKE_INTERLACE_DETECT_CLEAR           0x01u
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_REG    PB5_57_REG
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_MASK   0x01u
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_SHIFT  0
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_WIDTH  1
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_W1C_OK 1
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_KEEP   0xDEu
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_FIXED  0x00u
+#define DPRX_FIELD_CTRL_FAKE_INTERLACE_DETECT_CLEAR  0x01u
+
+/* ---- PB5_58 (PB5.58) DPRX_FIELD_MEAS_HI: page B5 0xB558 */
+#define PB5_58_REG                     0xB558u
+#define PB5_58_NOKEEP_MASK             0x5Fu
+#define PB5_58_NOWR_MASK               0x5Fu
+#define PB5_58_W1C_MASK                0x00u
+#define PB5_58_FIXED                   0x00u
+#define DPRX_FIELD_MEAS_HI_REG         0xB558u
+#define DPRX_FIELD_MEAS_HI_NOKEEP_MASK 0x5Fu
+#define DPRX_FIELD_MEAS_HI_NOWR_MASK   0x5Fu
+#define DPRX_FIELD_MEAS_HI_W1C_MASK    0x00u
+#define DPRX_FIELD_MEAS_HI_FIXED       0x00u
+/* PB5.58.meas_en (RW bits 7:7): 1 = the count runs, field after field */
+#define PB5_58_MEAS_EN_REG               PB5_58_REG
+#define PB5_58_MEAS_EN_MASK              0x80u
+#define PB5_58_MEAS_EN_SHIFT             7
+#define PB5_58_MEAS_EN_WIDTH             1
+#define PB5_58_MEAS_EN_WR_OK             1
+#define PB5_58_MEAS_EN_KEEP              0x20u
+#define PB5_58_MEAS_EN_FIXED             0x00u
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_REG   PB5_58_REG
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_MASK  0x80u
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_SHIFT 7
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_WIDTH 1
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_WR_OK 1
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_KEEP  0x20u
+#define DPRX_FIELD_MEAS_HI_MEAS_EN_FIXED 0x00u
+/* PB5.58.meas_done (RO bits 6:6): 1 = a whole field was counted */
+#define PB5_58_MEAS_DONE_REG               PB5_58_REG
+#define PB5_58_MEAS_DONE_MASK              0x40u
+#define PB5_58_MEAS_DONE_SHIFT             6
+#define PB5_58_MEAS_DONE_WIDTH             1
+#define DPRX_FIELD_MEAS_HI_MEAS_DONE_REG   PB5_58_REG
+#define DPRX_FIELD_MEAS_HI_MEAS_DONE_MASK  0x40u
+#define DPRX_FIELD_MEAS_HI_MEAS_DONE_SHIFT 6
+#define DPRX_FIELD_MEAS_HI_MEAS_DONE_WIDTH 1
+/*
+ * PB5.58.meas_popup (RW bits 5:5): write 1 = the last count goes to the registers (the register
+ * database marks the bit read-only, the factory firmware writes 1)
+ */
+#define PB5_58_MEAS_POPUP_REG               PB5_58_REG
+#define PB5_58_MEAS_POPUP_MASK              0x20u
+#define PB5_58_MEAS_POPUP_SHIFT             5
+#define PB5_58_MEAS_POPUP_WIDTH             1
+#define PB5_58_MEAS_POPUP_WR_OK             1
+#define PB5_58_MEAS_POPUP_KEEP              0x80u
+#define PB5_58_MEAS_POPUP_FIXED             0x00u
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_REG   PB5_58_REG
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_MASK  0x20u
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_SHIFT 5
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_WIDTH 1
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_WR_OK 1
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_KEEP  0x80u
+#define DPRX_FIELD_MEAS_HI_MEAS_POPUP_FIXED 0x00u
+/* PB5.58.length (RO bits 4:0): bits 20:16 */
+#define PB5_58_LENGTH_REG               PB5_58_REG
+#define PB5_58_LENGTH_MASK              0x1Fu
+#define PB5_58_LENGTH_SHIFT             0
+#define PB5_58_LENGTH_WIDTH             5
+#define DPRX_FIELD_MEAS_HI_LENGTH_REG   PB5_58_REG
+#define DPRX_FIELD_MEAS_HI_LENGTH_MASK  0x1Fu
+#define DPRX_FIELD_MEAS_HI_LENGTH_SHIFT 0
+#define DPRX_FIELD_MEAS_HI_LENGTH_WIDTH 5
+
+/* ---- PB5_59 (PB5.59) DPRX_FIELD_MEAS_MID: page B5 0xB559 */
+#define PB5_59_REG                      0xB559u
+#define PB5_59_NOKEEP_MASK              0xFFu
+#define PB5_59_NOWR_MASK                0xFFu
+#define PB5_59_W1C_MASK                 0x00u
+#define PB5_59_FIXED                    0x00u
+#define DPRX_FIELD_MEAS_MID_REG         0xB559u
+#define DPRX_FIELD_MEAS_MID_NOKEEP_MASK 0xFFu
+#define DPRX_FIELD_MEAS_MID_NOWR_MASK   0xFFu
+#define DPRX_FIELD_MEAS_MID_W1C_MASK    0x00u
+#define DPRX_FIELD_MEAS_MID_FIXED       0x00u
+/* PB5.59.length (RO bits 7:0): length */
+#define PB5_59_LENGTH_REG                PB5_59_REG
+#define PB5_59_LENGTH_MASK               0xFFu
+#define PB5_59_LENGTH_SHIFT              0
+#define PB5_59_LENGTH_WIDTH              8
+#define DPRX_FIELD_MEAS_MID_LENGTH_REG   PB5_59_REG
+#define DPRX_FIELD_MEAS_MID_LENGTH_MASK  0xFFu
+#define DPRX_FIELD_MEAS_MID_LENGTH_SHIFT 0
+#define DPRX_FIELD_MEAS_MID_LENGTH_WIDTH 8
+
+/* ---- PB5_5A (PB5.5A) DPRX_FIELD_MEAS_LO: page B5 0xB55A */
+#define PB5_5A_REG                     0xB55Au
+#define PB5_5A_NOKEEP_MASK             0xFFu
+#define PB5_5A_NOWR_MASK               0xFFu
+#define PB5_5A_W1C_MASK                0x00u
+#define PB5_5A_FIXED                   0x00u
+#define DPRX_FIELD_MEAS_LO_REG         0xB55Au
+#define DPRX_FIELD_MEAS_LO_NOKEEP_MASK 0xFFu
+#define DPRX_FIELD_MEAS_LO_NOWR_MASK   0xFFu
+#define DPRX_FIELD_MEAS_LO_W1C_MASK    0x00u
+#define DPRX_FIELD_MEAS_LO_FIXED       0x00u
+/* PB5.5A.length (RO bits 7:0): length */
+#define PB5_5A_LENGTH_REG               PB5_5A_REG
+#define PB5_5A_LENGTH_MASK              0xFFu
+#define PB5_5A_LENGTH_SHIFT             0
+#define PB5_5A_LENGTH_WIDTH             8
+#define DPRX_FIELD_MEAS_LO_LENGTH_REG   PB5_5A_REG
+#define DPRX_FIELD_MEAS_LO_LENGTH_MASK  0xFFu
+#define DPRX_FIELD_MEAS_LO_LENGTH_SHIFT 0
+#define DPRX_FIELD_MEAS_LO_LENGTH_WIDTH 8
+
 /* ---- PB5_70 (PB5.70) DPRX_OUT_CRC_CTRL: page B5 0xB570 */
 #define PB5_70_REG                    0xB570u
 #define PB5_70_NOKEEP_MASK            0x60u
@@ -76517,7 +76756,7 @@
 #define DPRX_VBID_INTERLACE_MD_MASK  0x04u
 #define DPRX_VBID_INTERLACE_MD_SHIFT 2
 #define DPRX_VBID_INTERLACE_MD_WIDTH 1
-/* PB6.01.field (RO bits 1:1): field */
+/* PB6.01.field (RO bits 1:1): the field that ended last (interlaced stream) */
 #define PB6_01_FIELD_REG      PB6_01_REG
 #define PB6_01_FIELD_MASK     0x02u
 #define PB6_01_FIELD_SHIFT    1

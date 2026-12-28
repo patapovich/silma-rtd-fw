@@ -7,6 +7,8 @@
   backup()                  a copy of the whole flash into a file
   install(folder)           the image of FOLDER (build/<board>/out) into the device; a copy of its flash is saved first
   restore([file])           a copy back into the device; without FILE: which copies are there
+                            both move the keys of the board first when the new firmware reads them at another place; mover(board) makes
+                            the tool for it (a folder), without a mover they stop there
   update(package)           a newer image through the running Silma; the old one stays as a spare
   learn(folder, learner)    a board nobody has a file for: what it tells goes into FOLDER; learner(chip) makes the learner for a chip
 
@@ -32,10 +34,13 @@ import target  # noqa: E402
 from silmalib import conf as C  # noqa: E402
 from silmalib import copies as K  # noqa: E402
 from silmalib import flash as F  # noqa: E402
+from silmalib import keymove as M  # noqa: E402
 from silmalib import values as V  # noqa: E402
 
 ROOT = target.ROOT
 CHIP = {'rl6492': 'RTD2556VD', 'rl6432': 'RTD2556T'}
+LATER = 'later'                                          # move_for(): the whole flash has to tell
+CHIP_WITH_MARKER = 'rl6492'                          # the one whose flash ./silma writes (spec/flash/README.md FT.CHIP)
 DEBUG_SLAVE = 0x35
 HEADER_AT, HEADER_MAGIC = 0x17000, b'SLMI'
 STATUS_AT, PANEL_AT = 0xD800, 0xD840                # spec/debug_slave.md "Status block v1", spec/edp/debug_panel.md
@@ -46,9 +51,11 @@ NOTES = (0x03, 0x04, 0x0D)                          # panel codes that only info
 KNOCK_S, KNOCK_STEP_S = 1.0, 0.003
 START_S, START_TRIES = 1.0, 12
 STARTING_S = 10                                     # a firmware shows its picture by then
+MOVE_S, MOVE_TRIES = 3, 8                           # the move of the keys takes about a second; every look at it starts its tool again
 KEEP = ('Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your board alone. The small text '
         'file says what the copy holds.')
 NOTHING = 'Nothing was written.'
+OUT_OF_REACH = 'The firmware the board came with has the keys of the board where ./silma cannot move them. %s' % NOTHING
 
 
 class Absent(Exception):
@@ -240,19 +247,23 @@ class Image:
 
 
 # ---------------------------------------------------------------- the device
+def what_starts(gate, header, marker):
+    """'silma', 'l1b' (Silma with its updater), 'cut' (nothing) or 'other', by the sector of the boot marker and the start of the header"""
+    at, mark = marker
+    off = at % F.SECTOR
+    if gate[off:off + len(mark)] != mark:
+        return 'cut'
+    return 'other' if (gate[:off] + gate[off + len(mark):]).strip(b'\xff') else 'l1b' if header == HEADER_MAGIC else 'silma'
+
+
 class Found:
-    """what a look at the device told. holds: 'silma', 'l1b' (Silma with its updater), 'cut' (nothing that starts), 'other', None = a chip
-    whose start is not known; board: name of the one board whose file fits its pins; size: the picture on its panel, or None"""
+    """what a look at the device told. holds: what_starts(), None = a chip whose start is not known; moving: the tool that moves the keys is
+    in it; board: name of the one board whose file fits its pins; size: the picture on its panel, or None"""
 
     def __init__(self, root, plans, read, jedec, gate, header, marker):
         self.root, self.read, self.chip, self.jedec = root, read, read['chip'], jedec
         self.board = self.near = self.size = None
-        self.holds, self.pins_say = None, False
-        if marker:
-            at, mark = marker
-            rest = gate[:at % F.SECTOR] + gate[at % F.SECTOR + len(mark):]
-            there = gate[at % F.SECTOR:at % F.SECTOR + len(mark)] == mark
-            self.holds = 'cut' if not there else 'other' if rest.strip(b'\xff') else 'l1b' if header == HEADER_MAGIC else 'silma'
+        self.holds, self.pins_say, self.moving = what_starts(gate, header, marker) if marker else None, False, False
         if self.chip and self.holds != 'cut':
             plan = plans['chips'][self.chip]
             pins, shown = D.pins(plan, read), read['link'] == 'read'
@@ -266,6 +277,8 @@ class Found:
 
     def firmware(self):
         name = board_name(self.root, self.board) if self.board else None
+        if self.moving:
+            return 'only the small program that moves the keys of the board'
         if self.holds is None:
             return 'a firmware for %s; on this chip Silma cannot tell its own yet' % name if name else 'a firmware Silma does not know'
         return {'silma': 'Silma', 'l1b': 'Silma with its updater', 'cut': 'nothing that starts: a write was cut'}.get(
@@ -318,7 +331,7 @@ class Commands:
         """what the device is. Every look starts its firmware again, and one that has just started has not set its pins yet: a board
         nobody knows is looked at a second time, later"""
         x = self._look()
-        if x.chip and x.holds != 'cut' and not x.board:
+        if x.chip and x.holds != 'cut' and not x.board and not x.moving:
             self.cable.sleep(STARTING_S)
             x = self._look()
         return x
@@ -332,7 +345,10 @@ class Commands:
                 jedec, marker = self.f.jedec(), self.marker(read['chip'])
                 gate = self.f.read(marker[0] - marker[0] % F.SECTOR, F.SECTOR) if marker else None
                 header = self.f.read(HEADER_AT, len(HEADER_MAGIC))
-                return Found(self.root, self.plans, read, jedec, gate, header, marker)
+                x = Found(self.root, self.plans, read, jedec, gate, header, marker)
+                if x.holds in ('silma', 'l1b') and not x.board:             # the tool sets no pin that names a board
+                    x.moving = bool(M.records(self.f.read(M.RECORDS_AT, F.SECTOR)))
+                return x
             except D.Busy:
                 pass
             finally:
@@ -369,7 +385,7 @@ class Commands:
         return int.from_bytes(got[0][0x0C:0x10], 'big') if got else None
 
     def held(self, found):
-        n = self.wait_for(tries=4) if found.holds in ('silma', 'l1b') else None        # the look started it again
+        n = self.wait_for(tries=4) if found.holds in ('silma', 'l1b') and not found.moving else None        # the look started it again
         return found.firmware() + (' %08X' % n if n is not None else '')
 
     # ---- detect, status
@@ -387,8 +403,8 @@ class Commands:
         if x.board:
             ui.say('This is the board "%s": the firmware holds its pins as the file of this board says.' % board_name(self.root, x.board))
             return 0
-        if x.holds == 'cut':
-            ui.say('The device cannot say which board it is until its flash is whole again: run the command that was cut once more.')
+        if x.holds == 'cut' or x.moving:
+            ui.say('An install or a restore was cut. The device cannot say which board it is until its flash is whole again: run that command once more.')
         elif x.size:
             ui.say('No board Silma knows holds its pins this way. The device shows a picture, so Silma can learn it: ./silma learn')
         else:
@@ -501,7 +517,8 @@ class Commands:
     def typed_board(self, board, what):
         """the device cannot say which board it is: the person reads it from the hardware"""
         want = hw_line(self.root, 'boards', board, 'printed') or board
-        got = self.ui.line('  ?     board   The device cannot say which board it is. Which text is printed on the circuit board? ')
+        got = self.ui.line('  ?     board   The device cannot say which board it is.\n'
+                           '                Which text is printed on the circuit board? ')
         if re.sub('[^a-z0-9]', '', got.lower()) != re.sub('[^a-z0-9]', '', want.lower()):
             raise Stop('That is not the text of %s ("%s"), which the %s is for. %s' % (board_name(self.root, board), want, what, NOTHING))
 
@@ -547,7 +564,136 @@ class Commands:
             raise Stop('%s.\nThe device does not start now, and it still answers on the cable. Nothing is lost. Do: %s' % (e, again)) from e
         self.ui.say('%d pieces written, each one read back and equal. Only after that the device was allowed to start again.' % n, 5)
 
-    def install(self, folder, again=None):
+    # ---- the keys of the board (spec/update/keys.md KM.PC*)
+    def key_look(self, p, size):
+        """a flash that holds only what keymove.where() reads"""
+        out = bytearray(b'\xff' * size)
+        self.f.halt()
+        try:
+            for at in (M.CODE_AT, p.old, p.new):
+                out[at:at + F.SECTOR] = self.f.read(at, F.SECTOR)
+        finally:
+            self.f.go_on()
+        return bytes(out)
+
+    def known_keys(self, p, board, copy=None):
+        """[(place, key sector)] of COPY and of the copies of such a board on this computer: a device that was cut is one of them"""
+        out = []
+        for flash in [copy] * bool(copy) + [self.loaded(path) for path, facts in K.listed(self.copies) if facts.get('board') == board]:
+            try:
+                at = M.where(p, flash, self.starts(flash)) if flash else None
+            except M.Unclear:
+                continue
+            if at is not None:
+                out.append((at, M.keys_at(p, flash, at)))
+        return out
+
+    @staticmethod
+    def loaded(path):
+        try:
+            return K.load(path)[0]
+        except (OSError, K.CopyError):
+            return None
+
+    def starts(self, flash):
+        """what_starts() of a whole flash, for the chip whose start is known (compare() has refused the others)"""
+        marker = self.marker(CHIP_WITH_MARKER)
+        gate = marker[0] - marker[0] % F.SECTOR
+        return what_starts(flash[gate:gate + F.SECTOR], flash[HEADER_AT:HEADER_AT + len(HEADER_MAGIC)], marker)
+
+    def kept(self, board):
+        """[(start, length)] of what the device keeps through every write, but for the keys"""
+        return [(s, n) for s, n, why, _ in board_spec.flash_map(self.root, board)['protect'] if why != 'hdcp_key']
+
+    def move_for(self, x, p, flash, place, own, board, whole=True):
+        """None, or (direction, from, to): how the keys have to move before a firmware is written that reads them at PLACE. LATER: only the WHOLE
+        flash can tell, because the firmware in the device has them among its own code"""
+        if not p or place in (p.old, p.new) and M.whole_at(p, flash, place):
+            return None
+        try:
+            at = M.where(p, flash, x.holds, own)
+        except M.Unclear as e:
+            raise Stop('%s A copy that was made from this device would: name its folder with --copies FOLDER. %s' % (e, NOTHING)) from e
+        if at is None and not whole and M.foreign(flash, x.holds):
+            return LATER
+        if place == p.new and at != place and M.ones(p, M.sector(flash, place)) == p.ksv_ones:
+            raise Stop('The place where this Silma has the keys of the board holds something else that looks like keys. ./silma does not '
+                       'write over it. %s' % NOTHING)
+        if at == place or at is None and (place not in (p.old, p.new) or place == p.old and x.holds != 'l1b'):        # none to move: the place stays as it is
+            return None
+        if at is None:
+            raise Stop('The keys of the board are at neither of the two places where a firmware of this board has them, so ./silma does not '
+                       'know what it would overwrite. %s' % NOTHING)
+        if at in (p.old, p.new) and place in (p.old, p.new):
+            return 'up' if place == p.new else 'down', at, place
+        if at not in (p.old, p.new) and place not in (p.old, p.new):
+            raise Stop('The firmware in the device and the one in the copy have the keys of the board at different places. Put Silma into the '
+                       'device first (./silma install), then the copy. %s' % NOTHING)
+        move = ('out', at, place) if at in (p.old, p.new) else ('in', at, place)
+        if not M.movable(p, move[1] if move[0] == 'in' else place, self.kept(board)):
+            raise Stop(OUT_OF_REACH)
+        return move
+
+    def move_tool(self, mover, board, p, move):
+        """64 KB of bank 0"""
+        ends = {'in': move[1:], 'out': move[:0:-1]}.get(move[0], ())
+        folder = mover(board, *ends) if mover else None
+        if not folder:
+            raise Stop('This firmware has the keys of the board at another place in the flash, and there is no tool here to move them. %s' % NOTHING)
+        try:
+            tool = M.tool(folder, move[0])
+        except (OSError, ValueError) as e:
+            raise Stop('The tool that moves the keys cannot be used (%s). %s' % (e, NOTHING)) from e
+        if not M.tool_fits(p, tool, move):
+            raise Stop(OUT_OF_REACH)
+        return tool
+
+    def twice(self, at):
+        """a sector, read until two reads in a row are equal"""
+        last = self.f.read(at, F.SECTOR)
+        for _ in range(4):
+            now = self.f.read(at, F.SECTOR)
+            if now == last:
+                return now
+            last = now
+        raise F.FlashError('the flash does not read the same twice. Is the cable good?')
+
+    def move_keys(self, x, part, now, p, move, tool, board, again, under=None):
+        """the MCU stands, before and after: the tool goes into bank 0 and moves the keys inside the device -> the flash as it is then. UNDER: what
+        the rest of the flash shall hold while it runs, else what it holds NOW"""
+        direction, source, place = move
+        if any(self.twice(at) != M.sector(now, at) for at in M.touched(p, move)):
+            raise Stop('The keys of the board did not read the same twice. Is the cable good? %s' % NOTHING)
+        self.ui.say('First the small program that moves the keys of the board.')
+        never = [(p.old, F.SECTOR, 'the keys of the board'), (p.new, F.SECTOR, 'the place for the keys of the board')]
+        never += [(s, n, 'the settings of the device') for s, n in self.kept(board)]
+        with_tool = M.with_tool(p, under or now, tool, move)
+        self.write(x, part, now, with_tool, never, again)
+        trouble = 'The program in the device did not say that it moved the keys'
+        try:
+            for _ in range(MOVE_TRIES):
+                self.f.restart()                        # KM.PCLOOK
+                self.cable.sleep(MOVE_S)
+                self.f.halt()
+                self.f.settle()
+                records = self.twice(M.RECORDS_AT)
+                end = M.result(M.records(records), direction)
+                self.log('the keys, %s: %s' % (direction, M.records(records)))
+                if end:
+                    break
+            if end == 'done':
+                out = bytearray(M.after(p, with_tool, move))
+                out[M.RECORDS_AT:M.RECORDS_AT + F.SECTOR] = records
+                if all(self.twice(at) == out[at:at + F.SECTOR] for at in M.touched(p, move)):
+                    self.ui.say('The keys of the board are at their new place: read back, and equal to those at the old one.', 5)
+                    return bytes(out)
+                trouble = 'The keys of the board are not where the program in the device says'
+        except F.FlashError as e:
+            trouble = str(e)
+        raise Stop('%s. No firmware is in the device now, and it still answers on the cable. The keys are in the device and in your copy of '
+                   'its flash. Do: %s' % (trouble, again))
+
+    def install(self, folder, again=None, mover=None):
         """AGAIN: the command that does the same once more"""
         ui, image = self.ui, Image(folder)
         if image.learner:
@@ -556,8 +702,8 @@ class Commands:
         ui.say('Asking the device on the cable ...')
         x = self.look()
         self.compare(x, image.chip, image.jedec, image.board, 'image')
-        if image.layout != 'l0' or x.holds == 'l1b':
-            raise Stop('An image with the updater keeps the keys of the board in another place, and ./silma cannot move them yet. %s' % NOTHING)
+        if self.starts(image.over(b'\xff' * M.BANK)) == 'cut':
+            raise Stop('The image in %s has nothing the chip starts (an image with the updater needs its loader). Build it again. %s' % (folder, NOTHING))
         panel = image.panel or target.own_panel(self.root, image.board)
         want = hw_line(self.root, 'panels', panel, 'resolution')
         if x.size and want and size_text(x.size) != want:
@@ -567,17 +713,41 @@ class Commands:
         else:
             ui.say('note  panel   it shows no picture, so its panel was not compared', 2)
         size, part = self.known_part(x)
+        again = again or './silma install %s' % folder
+        p = M.places(self.root, image.board)
+        place = p and (p.old if image.layout == 'l0' else p.new)
+        if p and not any(start == place and what == 'the keys of the board' for start, _, what in image.never):
+            raise Stop('The image in %s does not say where it has the keys of the board. Build it again. %s' % (folder, NOTHING))
+        own = self.known_keys(p, image.board) if p else ()
+        move = self.move_for(x, p, self.key_look(p, size), place, own, image.board, whole=False) if p else None
+        tool = self.move_tool(mover, image.board, p, move) if move and move != LATER else None
         self.holding = self.held(x)
         ui.say('\nThe device holds %s. The steps:' % self.holding)
-        ui.say('1. Copy its whole flash into a file (about 5 minutes).', 2)
-        ui.say('2. Write Silma (about 4 minutes). The keys of the board and the settings are not written.', 2)
-        ui.say('3. Start the device again and ask it how it is.', 2)
-        ui.say('The screen is dark during 1 and 2.')
+        steps = ['Copy its whole flash into a file (about 5 minutes).'] + [
+            'Move the keys of the board inside the device to where this Silma reads them (about 1 minute). A small program does it there: '
+            'it copies them and compares, and only then the old place is given up.'] * bool(move) + [
+            'Write Silma (about 4 minutes). The keys of the board and the settings are not written.']
+        for n, text in enumerate(steps + ['Start the device again and ask it how it is.']):
+            ui.say('%d. %s' % (n + 1, text), 2)
+        ui.say('The screen is dark during %s.' % ('1, 2 and 3' if move else '1 and 2'))
         self.confirm('Write to the device now?')
         self.f.halt()
         try:
             now, path = self.copy_now(x, size, image.board)
-            self.write(x, part, now, image.over(now), image.never, again or './silma install %s' % folder)
+            sure = self.move_for(x, p, now, place, own, image.board)
+            if move == LATER:
+                move = sure
+                if move:
+                    ui.say('The keys of the board were found in the firmware it has.', 5)
+                    tool = self.move_tool(mover, image.board, p, move)
+                elif not M.valid(p, M.sector(now, place)):
+                    ui.say('No keys of the board were found in the firmware it has, so there is nothing to move. Silma works without them; a source '
+                           'that asks for HDCP shows no picture. The way back is the copy.', 5)
+            if sure != move:
+                raise Stop('The places of the keys changed between two looks at the device. %s' % NOTHING)
+            if move:
+                now = self.move_keys(x, part, now, p, move, tool, image.board, again)
+            self.write(x, part, now, image.over(now), image.never, again)
         finally:
             self.leave()
         if self.wait_for(image.build_id) != image.build_id:
@@ -615,7 +785,16 @@ class Commands:
                 return path
         return None
 
-    def restore(self, path=None):
+    def copy_place(self, p, copy):
+        """where the firmware of a copy has the keys"""
+        holds = self.starts(copy)
+        try:
+            at = M.where(p, copy, holds)
+        except M.Unclear as e:
+            raise Stop('This copy was made when nothing whole was in the device. %s Take an older copy. %s' % (e, NOTHING)) from e
+        return at if at is not None else p.new if holds == 'l1b' else p.old
+
+    def restore(self, path=None, mover=None):
         ui = self.ui
         if not path:
             found = K.listed(self.copies)
@@ -636,24 +815,52 @@ class Commands:
         size, part = self.known_part(x)
         if len(copy) != size:
             raise Stop('The copy is not as large as the flash of the device. %s' % NOTHING)
-        if x.holds == 'l1b':
-            raise Stop('The device holds a Silma that keeps the keys of the board in another place, and ./silma cannot move them back yet. %s' % NOTHING)
-        keys = [p for p in board_spec.flash_map(self.root, facts['board'])['protect'] if p[2] == 'hdcp_key'] if known else []
+        again = './silma restore %s' % path
+        keys = [q[:2] for q in board_spec.flash_map(self.root, facts['board'])['protect'] if q[2] == 'hdcp_key'] if known else []
+        p = M.places(self.root, facts['board']) if known else None
+        place = move = tool = None
+        own = ()
+        if p:
+            place = self.copy_place(p, copy)
+            keys = [(place, F.SECTOR if place in (p.old, p.new) else p.size)]
+            own = self.known_keys(p, facts['board'], copy)
+            move = self.move_for(x, p, self.key_look(p, size), place, own, facts['board'], whole=False)
+            tool = self.move_tool(mover, facts['board'], p, move) if move and move != LATER else None
         ui.say('\nThe device holds %s now. After the restore it holds %s, with the settings of %s.' % (
             self.held(x), facts['firmware'], facts['made']))
-        if keys:
+        if move and move != LATER:
+            ui.say('That firmware reads the keys of the board at another place. A small program moves them there first, inside the device (about '
+                   '1 minute): it copies them and compares, and only then the old place is given up. The keys in the copy are not written.')
+        elif keys:
             ui.say('The keys of the board stay as they are in the device: they are not written.')
         ui.say('This takes up to 8 minutes, and the screen is dark until then.')
         self.confirm('Write the copy to the device now?')
         self.f.halt()
         try:
             now = self.f.once(size, self.progress('Comparing'))
+            sure = self.move_for(x, p, now, place, own, facts['board'])
+            if move == LATER:
+                move = sure
+                tool = self.move_tool(mover, facts['board'], p, move) if move else None
+            if sure != move:
+                raise Stop('The places of the keys changed between two looks at the device. %s' % NOTHING)
             new = bytearray(copy)
-            for start, n, _, _ in keys:
+            if move:
+                under = None
+                if move[0] == 'out':                    # KM.PCOUT: the copy without its block; both places and the settings wait for the last write
+                    under = bytearray(copy)
+                    under[place:place + p.size] = b'\xff' * p.size
+                    for start, n in [(p.old, F.SECTOR), (p.new, F.SECTOR)] + [q[:2] for q in board_spec.flash_map(self.root, facts['board'])['protect']]:
+                        under[start:start + n] = now[start:start + n]
+                now = self.move_keys(x, part, now, p, move, tool, facts['board'], again, under and bytes(under))
+            elif p and place not in (p.old, p.new) and M.where(p, now, x.holds, own) != place:
+                keys = []
+                ui.say('No keys of the board are in the device. The firmware in the copy has them in itself, and goes back whole.', 5)
+            for start, n in keys:
                 if new[start:start + n] != now[start:start + n]:
                     ui.say('The keys in the copy are others than those in the device; the device keeps its own.', 5)
                 new[start:start + n] = now[start:start + n]
-            self.write(x, part, now, bytes(new), [(s, n, 'the keys of the board') for s, n, _, _ in keys], './silma restore %s' % path)
+            self.write(x, part, now, bytes(new), [(s, n, 'the keys of the board') for s, n in keys], again)
         finally:
             self.leave()
         self.cable.sleep(START_S)
@@ -755,6 +962,7 @@ class Hands(W.Hands):
             self.now, self.copy = c.copy_now(self.found, size)
         finally:
             c.f.go_on()
+        return M.told(self.now)
 
     def write_learner(self, chip, say):
         c = self.c

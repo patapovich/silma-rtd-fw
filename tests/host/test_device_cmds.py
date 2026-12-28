@@ -16,6 +16,7 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tests', 'host')]
 import board_spec  # noqa: E402
+import fwpkg  # noqa: E402
 import learn_walk as W  # noqa: E402
 import target_id  # noqa: E402
 from fake_isp import Device, MARK, MARKER, SECTOR, SIZE  # noqa: E402
@@ -51,14 +52,31 @@ def content(seed, sectors, gate_code):
 
 
 FACTORY = content(1, [*range(0, 0x18000, SECTOR), KEYS, SETTINGS], True)
-KEY_BYTES = FACTORY[KEYS:KEYS + SECTOR]
-BANK0 = content(2, range(0, 0x7000, SECTOR), False)[:0x10000]
+LAY = fwpkg.layout(BOARD)
+NEW_KEYS, KSV = LAY['keys_start'], slice(LAY['ksv_at'], LAY['ksv_at'] + LAY['ksv_len'])
+KEY_BLOCK = slice(KSV.start, KSV.stop + 320)
+
+
+def key_sector(seed, ones=bytes([0x0F, 0xF0, 0x33, 0xCC, 0x5A])):
+    """made-up bytes with a KSV of 20 ones and keys without a top bit (spec/update/keys.md KM.VALID, KM.PCSHAPE)"""
+    out = bytearray(random.Random(seed).randbytes(SECTOR))
+    out[KEY_BLOCK] = bytes(b & 0x7F for b in out[KEY_BLOCK])
+    out[KSV] = ones
+    return bytes(out)
+
+
+KEY_BYTES = key_sector(5)
+FACTORY = FACTORY[:KEYS] + KEY_BYTES + FACTORY[KEYS + SECTOR:]
+BANK0 = content(2, [*range(0, 0x7000, SECTOR), 0x8000], False)[:0x10000]
+LOADER = content(3, range(0, 0x3000, SECTOR), False)[:0x10000]
+HOME = C.HEADER_MAGIC + bytes(random.Random(4).randbytes(SECTOR - 4))
+CODE = {ones: key_sector(6, ones) for ones in (bytes(5), bytes([0xF0, 0x0F, 0xCC, 0x33, 0xA5]))}     # code of the updater layout at the old place: 0 and 20 ones
 
 
 class Cable(Device):
     """the device with the debug slave of a Silma that runs in it"""
     see = None
-    ident = {hashlib.sha256(BANK0).digest(): NEW_ID}
+    ident = {hashlib.sha256(b).digest(): NEW_ID for b in (BANK0, LOADER)}
     state, silma_mode, age_ms = 7, 1, 60000
     said, caps = b'', bytes([0x11, 0x0A, 0x84])         # the panel id record of an older image; the panel's first answer
     pins_after = None                               # so long after a start the firmware has set its pins
@@ -112,6 +130,7 @@ class Cable(Device):
 
 
 class Person:
+    """gives its answers in their order; one that is (word, answer) is left out when the question has not that word"""
     def __init__(self, *answers):
         self.answers, self.text = list(answers), ''
 
@@ -122,11 +141,16 @@ class Person:
         self.text += prompt + '\n'
         if not self.answers:
             raise W.Ended()
+        while isinstance(self.answers[0], tuple):
+            word, answer = self.answers.pop(0)
+            if word in prompt:
+                return answer
         return self.answers.pop(0)
 
 
-def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=False, panel=None):
-    """what tools/pack.py leaves for an image of bank 0"""
+def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=False, panel=None, code=None, loader=True):
+    """what tools/pack.py leaves for an image of bank 0. CODE: one with the updater, its home bank (the header) and bank 5 with CODE at the
+    old place of the keys"""
     os.makedirs(folder)
     sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
     fmap = board_spec.flash_map(ROOT, board)
@@ -141,6 +165,16 @@ def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=Fals
         m['layout'] = layout
     if panel:
         m['panel'] = panel
+    if code:
+        banks = {0: LOADER, 1: b'\xff' * 0x7000 + HOME + b'\xff' * 0x8000, 5: b'\xff' * 0xF000 + code}
+        rows = ''.join('0x%05X\t0x1000\t%s\n' % (n << 16 | a, sha(b[a:a + SECTOR])) for n, b in banks.items() for a in range(0, 0x10000, SECTOR)
+                       if n or loader)
+        m['layout'], m['sectors']['count'] = 'l1b', 16 * (len(banks) - (not loader))
+        m['flash']['protect'] = [{'start': hex(s), 'size': hex(n), 'reason': r} for s, n, r, _ in board_spec.flash_map(ROOT, board, 'l1b')['protect']]
+        for n, b in banks.items():
+            m['bank%d' % n] = {'file': 'k%d.bin' % n, 'sha256': sha(b)}
+            with open(os.path.join(folder, 'k%d.bin' % n), 'wb') as fh:
+                fh.write(b)
     for name, data in (('b0.bin', bytes([BANK0[0] ^ 1]) + BANK0[1:] if damage else BANK0), ('s.tsv', ('# list\n' + rows).encode()),
                        ('manifest.json', json.dumps(m).encode())):
         with open(os.path.join(folder, name), 'wb') as fh:
@@ -273,7 +307,10 @@ def refusals():
         ('another flash', factory(jedec='C22014'), IMAGE, ['write'], 'C22014'),
         ('no flash', factory(jedec='FFFFFF'), IMAGE, ['write'], 'None'),
         ('a damaged image', factory(), image(os.path.join(TMP, 'bad'), damage=True), ['write'], 'damaged'),
-        ('an image with the updater', factory(), image(os.path.join(TMP, 'l1b'), layout='l1b'), ['write'], 'updater'),
+        ('an image that does not say where its keys are', factory(), image(os.path.join(TMP, 'l1b'), layout='l1b'), ['write'], 'does not say where'),
+        ('an image with the updater and no tool', factory(), image(os.path.join(TMP, 'updater'), code=CODE[bytes(5)]), ['write'], 'no tool here'),
+        ('an image with the updater without its loader', factory(), image(os.path.join(TMP, 'loaderless'), code=CODE[bytes(5)], loader=False),
+         ['write'], 'needs its loader'),
         ('an image for another chip', factory(), image(os.path.join(TMP, 't'), 'rtd2556t_97', 'rl6432'), ['write'], 'RTD2556T'),
         ('the learner', factory(), image(os.path.join(TMP, 'learner'), learner=True), ['write'], 'learner'),
         ('no image', factory(), TMP, ['write'], 'no image'),

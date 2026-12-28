@@ -4280,7 +4280,7 @@ static void deep_late(uint8_t looks)
 	EXPECT(!posted(EV_IN_LOST, mark), "%s", "no code for a moment: the picture stays");
 }
 
-/* at 12 bits a start read one low is put right, a right one stays */
+/* the measured start is the capture's at every depth */
 static uint16_t deep_h_start;
 
 static void fill_deep_window(struct video_window XDATA *w)
@@ -4290,7 +4290,7 @@ static void fill_deep_window(struct video_window XDATA *w)
 	w->h_end = deep_h_start + T_H_ACTIVE - 1u;
 }
 
-static void deep_window(uint8_t bpc, uint16_t start, uint16_t want)
+static void deep_window(uint8_t bpc, uint16_t start)
 {
 	static const uint16_t ok[] = { HDMIRX_DEEP_OK + 1u };
 
@@ -4299,8 +4299,8 @@ static void deep_window(uint8_t bpc, uint16_t start, uint16_t want)
 	deep_h_start = start;
 	fake_measure_active_fill = fill_deep_window;
 	pump(EV_IRQ);
-	EXPECT(posted(EV_IN_TIMING, 0) && svc_in.w.h_start == want &&
-		       svc_in.w.h_end == want + T_H_ACTIVE - 1u,
+	EXPECT(posted(EV_IN_TIMING, 0) && svc_in.w.h_start == start &&
+		       svc_in.w.h_end == start + T_H_ACTIVE - 1u,
 	       "%u bits: start %u read as %u", bpc, start, svc_in.w.h_start);
 }
 
@@ -4315,10 +4315,8 @@ static void test_deep(void)
 	deep_late(0u);
 	deep_late(2u);
 	deep_late(4u);
-	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 7u, T_H_TOTAL - T_H_ACTIVE - 6u);
-	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 6u, T_H_TOTAL - T_H_ACTIVE - 6u);
-	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 8u, T_H_TOTAL - T_H_ACTIVE - 8u);
-	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 7u, T_H_TOTAL - T_H_ACTIVE - 7u);
+	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 7u);
+	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 8u);
 
 	deep_source(HDMIRX_BPC_10);
 	fake_script("hdmirx_deep_step", fail, 1u);

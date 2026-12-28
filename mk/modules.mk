@@ -196,9 +196,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -213,6 +210,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -478,9 +478,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -495,6 +492,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -810,9 +810,6 @@ BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -827,6 +824,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -1224,9 +1224,6 @@ BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -1241,6 +1238,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -1606,9 +1606,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -1622,6 +1619,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -1883,9 +1883,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -1899,6 +1896,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -2187,9 +2187,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -2207,6 +2204,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -2513,9 +2513,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -2533,6 +2530,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -2828,9 +2828,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
@@ -2853,6 +2850,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -3138,9 +3138,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -3161,6 +3158,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -3474,9 +3474,6 @@ BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -3491,6 +3488,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -3896,9 +3896,6 @@ BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -3913,6 +3910,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -4298,9 +4298,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -4315,6 +4312,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -4635,9 +4635,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -4652,6 +4649,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -4937,9 +4937,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -4954,6 +4951,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -5247,9 +5247,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -5264,6 +5261,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -5563,9 +5563,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -5580,6 +5577,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -5848,9 +5848,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -5865,6 +5862,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -6177,9 +6177,6 @@ BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -6194,6 +6191,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/audio/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/audio/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -6582,9 +6582,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -6602,6 +6599,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -6894,9 +6894,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
@@ -6918,6 +6915,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	variant/dp/ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	variant/dp/board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -7158,9 +7158,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -7174,6 +7171,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -7423,9 +7423,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_menu.c \
-	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -7440,6 +7437,9 @@ BANK3_SRCS := \
 BANK4_SRCS := \
 	ip/osd/osd_pool4.c \
 	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	board/$(BOARD)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c

@@ -17,6 +17,7 @@ With the device on the display cable of this computer:
   ./silma install          the image into the device, after a copy of its flash
                            (install FOLDER: another image)
   ./silma restore FILE     a copy back into the device  (restore: which copies are there)
+                           (both move the keys of the board inside it when they have to)
   ./silma update PACKAGE   a newer image through the running Silma; the old one stays as a spare
   ./silma learn            a device that is in no list: Silma asks it and you, and writes its files
   ./silma share            these files as one text, for others who have the same hardware
@@ -1357,6 +1358,257 @@ Writing. Do not switch anything off. If the power fails all the same, run the sa
      Writing: 75 %
      Writing: 100 %
      16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+Done. The device started again. It holds the firmware of PCB800869 that is not Silma.
+[exit 0]
+=== install an image with the updater, and the tool cannot be made
+$ ./silma install updater --copies moved
+Image    1234ABCD for PCB800869, from updater
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+Making the tool that moves the keys: make keymove BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+The build stopped, so there is no new tool that moves the keys. The last lines of
+build/silma-build.log:
+   make keymove BOARD=pcb800869
+
+STOP: This firmware has the keys of the board at another place in the flash, and there is no tool
+here to move them. Nothing was written.
+[exit 1]
+=== install an image with the updater, the power fails
+$ ./silma install updater --copies moved
+Image    1234ABCD for PCB800869, from updater
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+Making the tool that moves the keys: make keymove BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+The device holds the firmware of PCB800869 that is not Silma. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Move the keys of the board inside the device to where this Silma reads them (about 1 minute). A
+  small program does it there: it copies them and compares, and only then the old place is given up.
+  3. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  4. Start the device again and ask it how it is.
+The screen is dark during 1, 2 and 3.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+STOP: the device does not answer ([Errno 121] Remote I/O error). No firmware is in the device now,
+and it still answers on the cable. The keys are in the device and in your copy of its flash. Do: the
+same command again
+[exit 1]
+=== detect after that
+$ ./silma detect
+Asking the device on the cable. Its screen goes dark for a moment ...
+  chip      RTD2556VD
+  flash     id 5E6014
+  firmware  only the small program that moves the keys of the board
+  picture   2048 x 1536 on its panel
+
+An install or a restore was cut. The device cannot say which board it is until its flash is whole
+again: run that command once more.
+[exit 1]
+=== the same command again
+$ ./silma install updater --copies moved
+Image    1234ABCD for PCB800869, from updater
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ?     board   The device cannot say which board it is.
+                Which text is printed on the circuit board?   ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+The device holds only the small program that moves the keys of the board. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  3. Start the device again and ask it how it is.
+The screen is dark during 1 and 2.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM-2.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     14 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     Silma 1234ABCD answers.
+
+Done. The picture comes within 10 seconds. A dark screen: ./silma status tells why.
+Back to the firmware it had before Silma:
+./silma restore moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+[exit 0]
+=== restore moves the keys back
+$ ./silma restore silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin --copies moved
+Copy     moved/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+         made YYYY-MM-DD HH:MM from "pcb800869". It holds the firmware of PCB800869 that is not
+Silma.
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+
+Making the tool that moves the keys: make keymove BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+The device holds Silma with its updater 1234ABCD now. After the restore it holds the firmware of
+PCB800869 that is not Silma, with the settings of YYYY-MM-DD HH:MM.
+That firmware reads the keys of the board at another place. A small program moves them there first,
+inside the device (about 1 minute): it copies them and compares, and only then the old place is
+given up. The keys in the copy are not written.
+This takes up to 8 minutes, and the screen is dark until then.
+Write the copy to the device now?
+Type  write  to go on (anything else stops here):      Comparing: 25 %
+     Comparing: 50 %
+     Comparing: 75 %
+     Comparing: 100 %
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     4 pieces written, each one read back and equal. Only after that the device was allowed to start
+     again.
+     The keys of the board are at their new place: read back, and equal to those at the old one.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     24 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+
+Done. The device started again. It holds the firmware of PCB800869 that is not Silma.
+[exit 0]
+=== install over the firmware the board came with
+$ ./silma install build/pcb800869/out --copies came
+Image    1234ABCD for PCB800869, from build/pcb800869/out
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+  ok    panel   it shows a picture of 2048 x 1536 now
+
+The device holds the firmware of PCB800869 that is not Silma. The steps:
+  1. Copy its whole flash into a file (about 5 minutes).
+  2. Move the keys of the board inside the device to where this Silma reads them (about 1 minute). A
+  small program does it there: it copies them and compares, and only then the old place is given up.
+  3. Write Silma (about 4 minutes). The keys of the board and the settings are not written.
+  4. Start the device again and ask it how it is.
+The screen is dark during 1, 2 and 3.
+Write to the device now?
+Type  write  to go on (anything else stops here):      Copying the flash: 25 %
+     Copying the flash: 50 %
+     Copying the flash: 75 %
+     Copying the flash: 100 %
+     Read twice, both reads equal. Saved: came/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin and its
+     .txt
+     Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your
+     board alone. The small text file says what the copy holds.
+     The keys of the board were found in the firmware it has.
+
+Making the tool that moves the keys: make keymove-block KM_BLOCK=0x15A59 KM_PLACE=0x5F000
+KM_B=build/keymove-pcb800869-15A59-5F000 BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     16 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     The keys of the board are at their new place: read back, and equal to those at the old one.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     10 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     Silma 1234ABCD answers.
+
+Done. The picture comes within 10 seconds. A dark screen: ./silma status tells why.
+Back to the firmware it had before Silma:
+./silma restore came/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+[exit 0]
+=== restore of that firmware
+$ ./silma restore silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin --copies came
+Copy     came/silma-backup-pcb800869-YYYY-MM-DD-HHMM.bin
+         made YYYY-MM-DD HH:MM from "pcb800869". It holds the firmware of PCB800869 that is not
+Silma.
+Asking the device on the cable ...
+  ok    chip    RTD2556VD
+  ok    flash   id 5E6014
+  ok    board   PCB800869
+
+Making the tool that moves the keys: make keymove-block KM_BLOCK=0x15A59 KM_PLACE=0x5F000
+KM_B=build/keymove-pcb800869-15A59-5F000 BOARD=pcb800869
+The first time this takes a minute. What it says goes into build/silma-build.log
+
+
+The device holds Silma 1234ABCD now. After the restore it holds the firmware of PCB800869 that is
+not Silma, with the settings of YYYY-MM-DD HH:MM.
+That firmware reads the keys of the board at another place. A small program moves them there first,
+inside the device (about 1 minute): it copies them and compares, and only then the old place is
+given up. The keys in the copy are not written.
+This takes up to 8 minutes, and the screen is dark until then.
+Write the copy to the device now?
+Type  write  to go on (anything else stops here):      Comparing: 25 %
+     Comparing: 50 %
+     Comparing: 75 %
+     Comparing: 100 %
+First the small program that moves the keys of the board.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     10 pieces written, each one read back and equal. Only after that the device was allowed to
+     start again.
+     The keys of the board are at their new place: read back, and equal to those at the old one.
+Writing. Do not switch anything off. If the power fails all the same, run the same command again.
+     Writing: 25 %
+     Writing: 50 %
+     Writing: 75 %
+     Writing: 100 %
+     17 pieces written, each one read back and equal. Only after that the device was allowed to
      start again.
 
 Done. The device started again. It holds the firmware of PCB800869 that is not Silma.

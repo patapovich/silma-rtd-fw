@@ -7,7 +7,12 @@ Reads spec/vga/edid.tsv over the board's HDMI description (tools/edid_values.py)
 and writes the bytes and vga_edid.h, the table that ip/ddc/ddc_vga.c includes: for a board with an analog input in its file
 (hw/boards/<board>.conf) spec/board/<board>_vga_edid.hex and board/<board>/vga_edid.h, else spec/vga/edid.hex and the table of the
 test description. A timing above the converter's limit or outside the range limits of the EDID itself is an error.
---check compares the committed files with a fresh generation.
+
+The list of timings is drawn up for one size of panel, so the files belong to one pair of board and panel: the board's own pair for a
+board with an analog input, that of the first board for the test description. A build for another board or panel changes nothing in them.
+--check compares the committed files of the test description with a fresh generation; every build does that, whatever its panel.
+--check --with vga is for an image that has the input: it checks the files of its board, and that they are right for the panel of the
+build too, else there is no such image.
 """
 import argparse
 import csv
@@ -56,11 +61,11 @@ def standard(key, m):
     return {'h_active': m['width'], 'aspect': codes[0], 'refresh': (m['vf'] + 5) // 10}
 
 
-def description():
-    """the values of tools/edid_values.py for the 128 bytes, and the rows of the mode table they name"""
+def description(t):
+    """the values of tools/edid_values.py for the 128 bytes of the pair t (tools/target.py)"""
     with open(os.path.join(ROOT, gen_edid.HEADER)) as f:
         macros = dict(gen_edid.header_macros(f.read()), EDID_ILACE_ON=0)
-    v = ev.values(ROOT, macros)
+    v = ev.values(ROOT, macros, t)
     modes, used = {m['key']: m for m in gen_vga_modes.rows()}, []
     with open(os.path.join(ROOT, SPEC), newline='') as f:
         rows = list(csv.DictReader((ln for ln in f if not ln.startswith('#')), delimiter='\t'))
@@ -94,7 +99,7 @@ def description():
         m = modes[k]
         if not (v['range_h_min'] * 10 <= m['hf'] <= v['range_h_max'] * 10 and
                 v['range_v_min'] * 10 <= m['vf'] <= v['range_v_max'] * 10):
-            die('%s lies outside the range limits' % k)
+            die('%s of %s lies outside the range limits of %s with the panel %s' % (k, SPEC, t.board, t.panel))
     return v
 
 
@@ -118,19 +123,31 @@ def table(data):
     return '\n'.join(out + ['};', '', '#endif /* BOARD_VGA_EDID_H */', ''])
 
 
+def home(own):
+    """the pair the files are made for: the board's own one (own), or that of the first board for the test description"""
+    return target.load(ROOT, target.board() if own else target.first(ROOT)[0])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
+    ap.add_argument('--with', dest='inputs', choices=('vga',), help='with --check: for an image that has the input')
     a = ap.parse_args()
-    board = target.load(ROOT).board
-    out_hex, out = (p % board for p in OWN) if gen_board.vga_port(ROOT, board) else STAND_IN
-    data = ev.base_block(description())
+    board = target.board()
+    own = gen_board.vga_port(ROOT, board) and (a.inputs == 'vga' or not a.check)
+    out_hex, out = (p % board for p in OWN) if own else STAND_IN
+    t = home(own)
+    data = ev.base_block(description(t))
     files = {out_hex: hex_text(data), out: table(data)}
     if a.check:
         for rel, text in files.items():
             p = os.path.join(ROOT, rel)
             if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
                 die('stale: %s (run: make vgaedid)' % rel)
+        now = target.load(ROOT)
+        if a.inputs and (now.board, now.panel) != (t.board, t.panel) and ev.base_block(description(now)) != data:
+            die('no image with an analog input for %s with the panel %s: %s is made for the panel %s (spec/vga/README.md "DDC and EDID")' %
+                (now.board, now.panel, out, t.panel))
         print('gen_vga_edid: %s fresh' % ', '.join(files))
         return
     files[out] = cfmt.format_generated({out: files[out]}, 'gen_vga_edid')[out]

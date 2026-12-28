@@ -212,6 +212,21 @@ static void dp_facts(void)
 	svc_dp.hold = 0u;
 }
 
+#if POLICY_BOB
+/* the input's codes of the field are the service's */
+#if IN_FIELD_NONE != SVC_FIELD_NONE || IN_FIELD_MAC != SVC_FIELD_MAC || \
+	IN_FIELD_CAPTURE != SVC_FIELD_CAPTURE
+#error "IN_FIELD_* and SVC_FIELD_* differ"
+#endif
+
+static void feed_field(void)
+{
+	svc_in_dp.field = in_dp_field();
+}
+#else
+#define feed_field() ((void)0)
+#endif
+
 /* the DP input's accepted description to the input service (svc/svc.h svc_in_dp) */
 static void dp_feed(void)
 {
@@ -221,6 +236,7 @@ static void dp_feed(void)
 	}
 	svc_in_dp.fmt = in_dp_fmt(); /* the same bits (svc/svc_disp_pic.c) */
 	svc_in_dp.deep = in_dp_deep();
+	feed_field();
 	svc_in_dp.known = true;
 	dp_facts();
 	svc_input_dp(EV_IN_TIMING);

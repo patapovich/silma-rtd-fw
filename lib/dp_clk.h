@@ -10,8 +10,9 @@
 #define SILMA_LIB_DP_CLK_H
 
 #include "port/compiler.h"
-#include "lib/records.h"      /* bool */
-#include "lib/video_timing.h" /* struct video_timing */
+#include "lib/policy_limits.h" /* POLICY_BOB */
+#include "lib/records.h"       /* bool */
+#include "lib/video_timing.h"  /* struct video_timing */
 
 /*
  * The made syncs: the receiver does not hand on the source's. Counted from
@@ -63,6 +64,8 @@
  * @vs_delay: from the source's vertical blank mark to the made V sync, in half link clocks,
  *            bits 15:0
  * @vs_delay_hi: bits 23:16 of it: a slow line at HBR2 needs them
+ * @vs_late: images with bob: @vs_delay of the field whose blank is a line longer (dp_clk_field())
+ * @vs_late_hi: bits 23:16 of it
  * @half_line: half a line in 27 MHz clocks (12 bits)
  * @track_p: proportional code of the settled tracking
  * @offs_hi: fine offset of the clock, bits 18:16: clock x (1 + offset / 2^21)
@@ -87,6 +90,10 @@ struct dp_clk {
 	uint8_t every;
 	uint8_t slow;
 	uint8_t vs_delay_hi;
+#if POLICY_BOB
+	uint8_t vs_late_hi;
+	uint16_t vs_late;
+#endif
 };
 
 /* a 4:2:2 stream in dp_clk_plan's depth code, the first number above the codes */
@@ -110,6 +117,34 @@ struct dp_clk {
  */
 bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth,
 		 struct dp_clk XDATA *c);
+
+#if POLICY_BOB
+/*
+ * An interlaced stream (spec/dp/README.md "Interlaced streams").
+ * DP_CLK_FIELD_LESS(): the lines from the source's blank to the made V sync, which stands at the
+ * end of the source's own V sync. The factory takes that place only when the source's V start is
+ * more than DP_CLK_FIELD_ROOM lines past its V sync, and DP_CLK_V_LESS() with a shorter one.
+ */
+#define DP_CLK_FIELD_ROOM                             5u
+#define DP_CLK_FIELD_LESS(total, active, start, sync) ((total) - (active) - (start) + (sync))
+
+/**
+ * dp_clk_field() - the V sync delays of an interlaced stream's two fields
+ * @t: the stream's timing, one that dp_clk_plan() took: one field, the shorter one
+ * @link_bw: the rate code, as for dp_clk_plan()
+ * @depth: the depth code, as for dp_clk_plan()
+ * @less: the lines from the source's blank to the made V sync
+ * @c: dp_clk_plan()'s result; the V sync delays of it are written: @vs_late a line after @vs_delay
+ *
+ * The blanks of the two fields differ by a line: with the later V sync before the field behind the
+ * longer one both start at the same line of the made timing. Uses the shared division operands
+ * (lib/long_div.h).
+ *
+ * Context: main.
+ */
+void dp_clk_field(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t depth, uint8_t less,
+		  struct dp_clk XDATA *c);
+#endif
 
 /**
  * dp_clk_vary() - the H sync delay of a stream with variable refresh

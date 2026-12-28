@@ -348,7 +348,7 @@ Each row of the first page starts with an icon, so the list is found by shape be
 
 The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre press; `../keys/boards.tsv`
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
-press opens a page or edits a number, cycles an enum (rule 7), held = back one page / close, held on = the whole menu
+press opens a page or starts the change of a value (rule 7), held = back one page / close, held on = the whole menu
 closes; an idle menu closes after
 `idle_close` (`../keys/timing.tsv`). Its hint lines: "{up}{down} choose   press select   hold press back" (list),
 "{up}{down} change   press done" (edit); the menu pages show the
@@ -356,16 +356,15 @@ short list form (menu.tsv vkind `short`: the last row says the way out). The ben
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
 `../keys/boards.tsv` (`../keys/keysets.tsv`: rocker5, rocker3, buttons3, buttons5, buttons6). The menu states and the
-fallback rules for the smallest key sets are in `../keys/README.md` ("Fallback rules", rules 1-6): without LEFT /
+fallback rules for the smallest key sets are in `../keys/README.md` ("Fallback rules", rules 1-7): without LEFT /
 RIGHT, OK starts editing a value and UP / DOWN change it, OK or BACK leaves; without a BACK key, a long press of OK is
 BACK; with three buttons, + is UP, - is DOWN and the menu key is OK (held: BACK). Every key set reaches every page,
 row and value (proved by tests/host/test_osd_menu.c).
 
 No silent choice (osd3 track: the row now called Rotation did nothing on the release image): a press on an
 enabled row always does something the user sees; the menu never offers a choice that is then refused. A value row
-opens its edit state; an enum row takes its next choice (rule 7), and a choice its consumer refuses in this build
-(Rotation 90 / 270 did so in release builds until 2026-12-18) is skipped in the direction of the press, so
-the cycle holds only the choices taken; when no other choice is taken the row keeps its value. [USER;
+opens its edit state (rule 7); there a choice its consumer refuses in this build (Rotation 90 / 270 did so in release
+builds until 2026-12-18) is skipped in the direction of the step, so the steps go over the choices taken only; when no other choice is taken the row keeps its value. [USER;
 svc/svc_menu.c choice_put; proof tests/host/test_svc_menu.c test_every_row: a press on every enabled row with 90 /
 270 refused]
 The row's text follows the choice taken: every enum row the firmware menu enables has a value record in its page
@@ -413,7 +412,7 @@ two zeros, drawn in digit cells so that they stand like the digits before them.
 - The in-row track is at least `slider_cells_min` 5 cells and 7 em long; its length does not depend on the value step.
 - Number: right-aligned at the card's right text edge, in its fixed digit cells + unit, as exact value.
 - Drawn at run time (silma-osdnum 2026-12-16): the stream holds no cells per value. A number item's record holds the
-  SRAM word of each track and digit cell, its glyph words (digit 0-9, blank, the five slider tiles) and its bar
+  SRAM word of each track and digit cell, its glyph numbers (digit 0-9, blank, the five slider tiles) and its bar
   record (window, axis, track box, colours); the player composes a value's cells (ip/osd osd_value_cells) and its
   windows (ip/osd/osd_bar.c) from them. The generator proves both rules on every value of every orientation against
   the page image and the scene's windows (`gen_osd_page.compose_cells`, `bar_words`).
@@ -467,9 +466,8 @@ the overlay off and fades in at its new place (README.md "Position"), so no fram
 The row's value is a picture, not a name: a small screen outline with a filled mark at the preset's place (two cells wide
 and one row high, drawn by `osd_design.place_tile` in the row's own colours). Nine names would cost the tiles of nine
 words, and "bottom left" is slower to read than a mark in a corner. The picture is in the viewer frame, as the
-presets are. Nine choices are too many to step through with OK, so OK opens the row's edit state (`../keys/README.md`
-rule 7): the pill goes, the other labels dim, UP / DOWN step through the presets with the card moving at every step, OK
-or BACK end it.
+presets are. OK opens the row's edit state as on every value row (`../keys/README.md` rule 7): the pill goes, the other
+labels dim, UP / DOWN step through the presets with the card moving at every step, OK or BACK end it.
 
 A compact card is a part of the picture page's plane. At 180 / 270 the rows below its item come first in that plane,
 and the origin registers hold no negative value. So at 180 those hidden rows are folded to 2 lines per map row

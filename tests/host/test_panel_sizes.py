@@ -7,7 +7,9 @@
   - each size of SIZES gets one text size for all pages, and what does not fit is refused with the reason;
   - in a copy of the tree with made-up panels tools/gen_pair.py makes the files of each: test_edid_caps.c lets the C mode policy
     judge the list of timings, and tools/edid_fit.py says of every format of the tables what that policy says;
-  - one page stream is made (half a minute), kept while its inputs stay, and make takes it in place of the committed one."""
+  - one page stream is made (half a minute), kept while its inputs stay, and make takes it in place of the committed one;
+  - every check of a generated file that an image waits for (GEN_OK of the Makefile) passes in a build for that panel, and an image
+    with an analog input is refused for a panel its list of timings was not made for."""
 import concurrent.futures
 import math
 import os
@@ -31,9 +33,11 @@ SIZES = ((1920, 1080, 13.3, 40), (1920, 1080, 7, 40), (1920, 1200, 10.1, 48), (1
          (2048, 1536, 7.9, 23), (1024, 768, 9.7, 40), (1200, 1920, 10.1, 40), (1280, 1024, 19, 50), (2160, 1440, 12, 40), (1024, 600, 7, 40),
          (1920, 720, 12.3, 40))
 TOO_SMALL = ((800, 480, 7), (1920, 515, 12.6), (3840, 2160, 15.6))
-DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant')
-FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/test_edid_caps.c', 'tests/host/expect.h')
+DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant', 'tests/host/boards')
+FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/test_edid_caps.c') + tuple(
+    'tests/host/' + f for f in sorted(os.listdir(os.path.join(ROOT, 'tests', 'host'))) if f.endswith('.h'))
 STREAM = 'p1920x1080_13'         # the panel whose page stream is made
+SAME_SIZE = 'p2048x1536_7'       # the resolution of the board's own panel, another glass
 fails = 0
 
 
@@ -185,6 +189,17 @@ def test_pairs():
         check('make takes it in place of the committed one', rc == 0 and rel + '/ip/osd/osd_tiles.c' in srcs and rel + '/ip/osd/osd_pool7.c' in srcs and
               'variant/audio/ip/osd/osd_tiles.c' not in srcs and rel + '/ip/osd/osd_tiles.h' in heads and
               '-I' + rel in flags and flags.index('-I' + rel) < flags.index('-Ivariant/audio'), out)
+        word = ['make', '-s', '-j4', 'BOARD=' + BOARD, 'PANEL=' + STREAM]
+        rc, out = run(d, word + ['--eval=ask: ; @echo $(GEN_OK:%=$(GEN)/%.ok)', 'ask'])
+        stamps = out.split()
+        rc, out = run(d, word + ['-k'] + stamps) if rc == 0 and len(stamps) > 15 else (1, out)
+        check('the %d checks of generated files pass in a build for the panel' % len(stamps), rc == 0 and all(
+            os.path.exists(os.path.join(d, x)) for x in stamps), '\n'.join(ln for ln in out.splitlines() if not re.search(r'\bfresh$', ln)))
+        for name, want in ((STREAM, 'outside the range limits of %s with the panel %s' % (BOARD, STREAM)), (SAME_SIZE, 'no image with an analog input')):
+            for args, ok in (([], True), (['--with', 'vga'], False)):
+                rc, out = run(d, [sys.executable, 'tools/gen_vga_edid.py', '--check'] + args, name)
+                check('the analog input\'s timings, panel %s, %s: %s' % (name, 'an image with it' if args else 'an image without it', 'fine' if ok else 'refused'),
+                      rc == 0 if ok else rc != 0 and want in out, out)
         for name, want in (('too_small', 'the menu does not fit'), ('too_fast', 'leave no picture of 1920 x 1080')):
             rc, out = run(d, [sys.executable, 'tools/gen_pair.py', 'why'], name)
             check('refused with a reason: %s' % name, rc != 0 and want in out, out)

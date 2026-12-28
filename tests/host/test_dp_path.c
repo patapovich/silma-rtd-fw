@@ -20,6 +20,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* ---- the register model: REG8(a) is an lvalue in the model (hal/reg.h takes ours) */
@@ -58,11 +59,57 @@ static volatile uint8_t *sdp_flags(void);
 #include "ip/dp_rx/dp_sdp.c"
 #include "svc/svc_dp_hdr.c"
 
+/*
+ * An interlaced source: the field bit and the receiver's count change together, at each vertical
+ * blank mark; a pop-up write takes the length of the last field to the registers. Fields of N and N
+ * + 1 lines, or both of N. Made up from the register meanings, not a
+ * measurement.
+ */
+#define FIELD_CK 440000ul /* 27 MHz clocks of the shorter field, about: 562 lines of 1080i60 */
+static struct {
+	bool on;
+	uint8_t bits[2]; /* the field bit after the shorter and the longer field */
+	uint32_t line;   /* 27 MHz clocks of a line, what the longer field has more; 0 = equal */
+	uint32_t late;   /* clocks a pass reads the registers later than the tick says */
+} ilace;
+static uint16_t now;
+
+/* 1 = the last field that ended was the longer one */
+static uint8_t ilace_long(void)
+{
+	uint32_t ck = (uint32_t)now * 27000ul + ilace.late;
+
+	return (uint8_t)(ck % (2u * FIELD_CK + ilace.line) >= FIELD_CK);
+}
+
+static void ilace_reg(uint16_t a)
+{
+	uint32_t len;
+
+	if (a == DPRX_VBID_REG) {
+		regs[a] = (uint8_t)(DPRX_VBID_INTERLACE_MD_MASK | ilace.bits[ilace_long()]);
+		return;
+	}
+	if ((regs[DPRX_FIELD_MEAS_HI_REG] & 0x80u) == 0u) {
+		regs[DPRX_FIELD_MEAS_HI_REG] = 0u;
+		return;
+	}
+	if ((regs[DPRX_FIELD_MEAS_HI_REG] & DPRX_FIELD_MEAS_HI_MEAS_POPUP_MASK) != 0u) {
+		len = FIELD_CK + (ilace_long() != 0u ? ilace.line : 0u);
+		regs[DPRX_FIELD_MEAS_MID_REG] = (uint8_t)(len >> 8);
+		regs[DPRX_FIELD_MEAS_LO_REG] = (uint8_t)len;
+	}
+	regs[DPRX_FIELD_MEAS_HI_REG] = 0xC0u;
+}
+
 static unsigned int n_vsc_reset; /* accesses of the packet registers' reset */
 static uint8_t sdp_mem[0x100];   /* the packet memory behind its address and data port */
 
 static volatile uint8_t *model(uint16_t a)
 {
+	if (ilace.on &&
+	    (a == DPRX_VBID_REG || (a >= DPRX_FIELD_MEAS_HI_REG && a <= DPRX_FIELD_MEAS_LO_REG)))
+		ilace_reg(a);
 	switch (a) {
 	case DPRX_DPCD_WR_FLAG_REG:
 		if (flags_read) {
@@ -271,7 +318,6 @@ const uint8_t CODE board_dpcd_caps[] = { 3u, 0u, 0u, 0u, 0x12u, 0x14u, 0xC4u, 0u
 const uint8_t SEQ_CODE seq_dp_aux_setup[1];
 const uint8_t SEQ_CODE seq_dp_aux_on[1];
 
-static uint16_t now;
 static unsigned int n_lost;
 static uint8_t retrain;  /* svc_input_dp_retrain() answers 1 once */
 static uint8_t hpd_wait; /* passes until the last HPD level reached the source */
@@ -469,6 +515,7 @@ static void start(uint16_t t)
 	memset(&dprx_mode, 0, sizeof(dprx_mode));
 	memset(&rd, 0, sizeof(rd));
 	memset(&strm, 0, sizeof(strm));
+	memset(&ilace, 0, sizeof(ilace));
 	track_locked = true;
 	fifo_faults = 0u;
 	n_cap_dp = 0u;
@@ -1257,6 +1304,118 @@ static void test_stream_vary(void)
 	       "capture window %u-%u %u-%u", w.h_start, w.h_end, w.v_start, w.v_end);
 }
 
+/* 1920x1080 interlaced (CTA-861 VIC 5): one field */
+static void src_1080i(uint8_t v_start)
+{
+	src_1080p();
+	src_word(DPRX_MSA_VTOTAL_EVEN_HI_REG, 562u);
+	src_word(DPRX_MSA_VSTART_HI_REG, v_start);
+	src_word(DPRX_MSA_VHEIGHT_HI_REG, 540u);
+	src_word(DPRX_MSA_MVID_MID_REG, 4506u); /* 74.25 MHz */
+}
+
+#if POLICY_BOB
+/* the measure's part of the capture: the V sync delay an interlaced HDMI input may leave */
+static uint8_t late_set;
+
+void measure_field_delay(uint8_t late)
+{
+	late_set = late;
+}
+
+#define DLY(R) (((uint32_t)regs[R##_HI_REG] << 16) | (regs[R##_MID_REG] << 8) | regs[R##_LO_REG])
+/* one line and 7 lines + 264 pixels in half link clocks at HBR2: 270000 kHz x 2200 / 74250 kHz */
+#define LINE_HLC  8000u
+#define DLY_1080I ((uint32_t)(7u * 2200u + 264u) * 270000u / 74250u)
+
+/*
+ * design:interlace: the ways to tell the fields apart and the made timing of each, the factory's
+ */
+static void test_fields(void)
+{
+	static const struct {
+		const char *what;
+		uint8_t bits[2];
+		uint32_t line;
+		uint8_t v_start;
+		uint8_t ctrl, field;
+		uint16_t start; /* the made V start */
+	} f[] = {
+		{ "bit 1 = shorter", { 2u, 0u }, 800u, 20u, 0x80u, SVC_FIELD_MAC, 15u },
+		{ "bit 1 = longer", { 0u, 2u }, 800u, 20u, 0x90u, SVC_FIELD_MAC, 15u },
+		{ "the bit stands", { 0u, 0u }, 800u, 20u, 0xC0u, SVC_FIELD_CAPTURE, 18u },
+		{ "a short back porch", { 0u, 2u }, 800u, 10u, 0xC0u, SVC_FIELD_CAPTURE, 18u },
+		{ "fields of one length", { 0u, 2u }, 0u, 20u, 0x00u, SVC_FIELD_NONE, 18u },
+	};
+	struct video_window XDATA w;
+	unsigned int i;
+	unsigned int k;
+
+	/* the reads at 7 places in the field, so the blank mark comes at each place of a look */
+	for (i = 0u; i < ARRAY_SIZE(f) * 7u; i++) {
+		k = i / 7u;
+		start((uint16_t)(1000u + 3u * i));
+		link_up();
+		src_1080i(f[k].v_start);
+		ilace.on = true;
+		memcpy(ilace.bits, f[k].bits, 2u);
+		ilace.line = f[k].line;
+		ilace.late = 3000u * i;
+		late_set = 0xFFu;
+		regs[DPRX_FIELD_CTRL_REG] = 0xFFu;
+		run(UP_MS + 10u * FIELD_LOOKS);
+		EXPECT(dprx_mode.state == DPRX_MODE_OK && svc_dp.verdict == E_OK && late_set == 0u,
+		       "%s: no picture (state %u verdict %02X)", f[k].what, dprx_mode.state,
+		       svc_dp.verdict);
+		EXPECT(regs[DPRX_FIELD_CTRL_REG] == f[k].ctrl && svc_in_dp.field == f[k].field,
+		       "%s: field mode %02X, input field %u", f[k].what, regs[DPRX_FIELD_CTRL_REG],
+		       svc_in_dp.field);
+		EXPECT((regs[DPRX_FIELD_MEAS_HI_REG] & 0x80u) == 0u, "%s: the count runs on",
+		       f[k].what);
+		EXPECT(PAIR(DPRX_GEN_VTOTAL) == 562u && PAIR(DPRX_GEN_VHEIGHT) == 540u &&
+			       PAIR(DPRX_GEN_VSTART) == f[k].start && PAIR(DPRX_GEN_VSYNC) == 3u,
+		       "%s: made field %u %u %u %u", f[k].what, PAIR(DPRX_GEN_VTOTAL),
+		       PAIR(DPRX_GEN_VHEIGHT), PAIR(DPRX_GEN_VSTART), PAIR(DPRX_GEN_VSYNC));
+		EXPECT(labs((long)(DLY(DPRX_GEN_VSDLY_ODD) +
+				   (18u - f[k].start == 3u ? 0u : 3u * LINE_HLC)) -
+			    (long)DLY_1080I) < 8,
+		       "%s: delay %lu", f[k].what, (unsigned long)DLY(DPRX_GEN_VSDLY_ODD));
+		EXPECT(labs((long)(DLY(DPRX_GEN_VSDLY_EVEN) - DLY(DPRX_GEN_VSDLY_ODD)) -
+			    (f[k].field != SVC_FIELD_NONE ? (long)LINE_HLC : 0)) < 3,
+		       "%s: the other delay %lu", f[k].what,
+		       (unsigned long)DLY(DPRX_GEN_VSDLY_EVEN));
+		EXPECT(in_dp_timing(&svc_in_dp.t, &w) && w.v_start == f[k].start - 2u &&
+			       w.v_end == w.v_start + 539u,
+		       "%s: capture window %u-%u", f[k].what, w.v_start, w.v_end);
+	}
+	/* a progressive stream after it: no field mode, the same delay for both */
+	ilace.on = false;
+	src_1080p();
+	regs[DPRX_VBID_REG] = 0u;
+	run(READS_MS * 3u + SETUP_MS);
+	EXPECT(dprx_mode.state == DPRX_MODE_OK && dprx_mode.t.v_total == 1125u &&
+		       regs[DPRX_FIELD_CTRL_REG] == 0u && svc_in_dp.field == SVC_FIELD_NONE &&
+		       DLY(DPRX_GEN_VSDLY_EVEN) == DLY(DPRX_GEN_VSDLY_ODD),
+	       "progressive again: %02X field %u", regs[DPRX_FIELD_CTRL_REG], svc_in_dp.field);
+}
+#else
+/* without bob: refused as interlaced, and no register of the fields written */
+static void test_fields(void)
+{
+	start(1000u);
+	link_up();
+	src_1080i(20u);
+	ilace.on = true;
+	ilace.bits[1] = 2u;
+	ilace.line = 800u;
+	run(UP_MS + 100u);
+	EXPECT(dprx_mode.state == DPRX_MODE_OK && svc_dp.in.interlaced && !svc_dp.in.bob &&
+		       svc_in_dp.field == SVC_FIELD_NONE && regs[DPRX_FIELD_CTRL_REG] == 0u &&
+		       regs[DPRX_FIELD_MEAS_HI_REG] == 0u,
+	       "no bob: state %u, field mode %02X", dprx_mode.state, regs[DPRX_FIELD_CTRL_REG]);
+}
+#endif
+
 static uint8_t vsc_offer = DPCD_FEATURE_VSC_COLOUR; /* DPCD 0x2210 of misc_is() */
 
 /* the MISC bytes as the source's attributes and its VSC packet (DP 1.4) give them */
@@ -1429,7 +1588,9 @@ static void caps_are(const char *what, bool hdr)
 }
 
 /* the colorimetry byte behind the HDR static metadata block, both at 0x91 without audio */
-#define HDR_COLOUR_AT 0x97u
+/* the interlaced VICs of an image with bob stand before the blocks looked at here */
+#define VICS_ILACE    (POLICY_BOB ? 6u : 0u)
+#define HDR_COLOUR_AT (0x97u + VICS_ILACE)
 
 /*
  * the copy of the EDID in DDC RAM 1, byte by byte: the board's as 1.4, with ten bits and its own
@@ -1538,52 +1699,55 @@ static void test_edid(void)
 	       "descriptor 3: range limits");
 	EXPECT(memcmp(&in[0x6C], "\0\0\0\xFC\0Silma HDMI\n", 16) == 0, "%s",
 	       "descriptor 4: the name");
-	EXPECT(memcmp(&in[0x91], "\x67\x03\x0C\0", 4) == 0 && in[0x82] == 0x19u, "%s",
-	       "the HDMI block, then the timings");
-	edid_copy("as built", 0x91u, 8u, 0u);
+	EXPECT(memcmp(&in[0x91u + VICS_ILACE], "\x67\x03\x0C\0", 4) == 0 &&
+		       in[0x82] == 0x19u + VICS_ILACE,
+	       "%s", "the HDMI block, then the timings");
+	edid_copy("as built", 0x91u + VICS_ILACE, 8u, 0u);
 	edid_vary = 1u;
-	edid_copy("variable refresh", 0x91u, 8u, 0u);
+	edid_copy("variable refresh", 0x91u + VICS_ILACE, 8u, 0u);
 	edid_vary = 0u;
-	edid_copy("variable refresh Off again", 0x91u, 8u, 0u);
+	edid_copy("variable refresh Off again", 0x91u + VICS_ILACE, 8u, 0u);
 
 	/* audio on: its blocks stand in front of the HDMI block */
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO, (uint8_t)i);
 	edid_sum();
-	EXPECT(in[0x99] == 0x67u && in[0x82] == 0x21u, "%s", "audio: the HDMI block has moved");
-	edid_copy("audio", 0x99u, 8u, 0u);
+	EXPECT(in[0x99u + VICS_ILACE] == 0x67u && in[0x82] == 0x21u + VICS_ILACE, "%s",
+	       "audio: the HDMI block has moved");
+	edid_copy("audio", 0x99u + VICS_ILACE, 8u, 0u);
 
 	/* HDR on, without and with audio: its blocks stay, the HDMI block behind them goes */
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_HDR, (uint8_t)i);
 	edid_sum();
-	EXPECT(in[0x91] == 0xE3u && in[0x95] == 0xE3u && in[0x99] == 0x67u &&
-		       (in[0x83] & 0x30u) == 0x30u,
+	EXPECT(in[0x91u + VICS_ILACE] == 0xE3u && in[0x95u + VICS_ILACE] == 0xE3u &&
+		       in[0x99u + VICS_ILACE] == 0x67u && (in[0x83] & 0x30u) == 0x30u,
 	       "%s", "HDR blocks, YCbCr");
-	edid_copy("hdr", 0x99u, 8u, HDR_COLOUR_AT);
+	edid_copy("hdr", 0x99u + VICS_ILACE, 8u, HDR_COLOUR_AT);
 	edid_vary = 1u;
-	edid_copy("hdr and variable refresh", 0x99u, 8u, HDR_COLOUR_AT);
+	edid_copy("hdr and variable refresh", 0x99u + VICS_ILACE, 8u, HDR_COLOUR_AT);
 	edid_vary = 0u;
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO | EDID_FEAT_HDR,
 				       (uint8_t)i);
 	edid_sum();
-	edid_copy("audio and hdr", 0xA1u, 8u, HDR_COLOUR_AT + 8u);
+	edid_copy("audio and hdr", 0xA1u + VICS_ILACE, 8u, HDR_COLOUR_AT + 8u);
 
 	/* a second vendor block behind it (design:vrr) stays */
 	memcpy(in, board_edid, sizeof(board_edid));
-	memmove(&in[0x99 + sizeof(vrr)], &in[0x99], 0xFFu - 0x99u - sizeof(vrr));
-	memcpy(&in[0x99], vrr, sizeof(vrr));
+	memmove(&in[0x99u + VICS_ILACE + sizeof(vrr)], &in[0x99u + VICS_ILACE],
+		0xFFu - 0x99u - VICS_ILACE - sizeof(vrr));
+	memcpy(&in[0x99u + VICS_ILACE], vrr, sizeof(vrr));
 	in[0x82] += (uint8_t)sizeof(vrr);
 	edid_sum();
-	edid_copy("vrr", 0x91u, 8u, 0u);
+	edid_copy("vrr", 0x91u + VICS_ILACE, 8u, 0u);
 
 	/* no vendor block: the extension as it is; the timings' own bytes are no block */
 	memcpy(in, board_edid, sizeof(board_edid));
-	memmove(&in[0x91], &in[0x99], 0xFFu - 0x99u);
+	memmove(&in[0x91u + VICS_ILACE], &in[0x99u + VICS_ILACE], 0xFFu - 0x99u - VICS_ILACE);
 	memset(&in[0xF7], 0, 8u);
-	in[0x82] = 0x11u;
-	in[0x91] = 0x67u;
+	in[0x82] = 0x11u + VICS_ILACE;
+	in[0x91u + VICS_ILACE] = 0x67u;
 	edid_sum();
 	edid_copy("no block", 0xFFu, 0u, 0u);
 
@@ -1662,6 +1826,7 @@ int main(void)
 	test_stream_edges();
 	test_stream_way();
 	test_stream_vary();
+	test_fields();
 	test_edid();
 	test_vsc_format();
 	test_vsc_not_offered();

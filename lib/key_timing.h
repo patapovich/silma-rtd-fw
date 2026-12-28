@@ -39,6 +39,11 @@
  */
 #define KEY_DEBOUNCE_PERIOD_MS 10u
 /*
+ * a menu closed by idle_close opens on the same page and row when the next key comes within this
+ * long
+ */
+#define KEY_RESUME_MS 60000u
+/*
  * the quick card of the closed menu (UP / DOWN quick brightness) hides when no key event came for
  * this long
  */

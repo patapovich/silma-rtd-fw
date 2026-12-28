@@ -14,8 +14,9 @@
 #define SILMA_IP_DP_RX_H
 
 #include "port/compiler.h"
-#include "lib/records.h" /* bool */
-#include "lib/dp_msa.h"  /* struct dp_msa, DP_MSA_* */
+#include "lib/records.h"       /* bool */
+#include "lib/dp_msa.h"        /* struct dp_msa, DP_MSA_* */
+#include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/video_timing.h"
 
 /* struct dprx_mode.state */
@@ -23,6 +24,14 @@
 #define DPRX_MODE_NO_VIDEO 1u /* trained link, no video stream or no picture of it yet */
 #define DPRX_MODE_BAD      2u /* a stream whose attributes fail the check: @why says which */
 #define DPRX_MODE_OK       3u /* the stream is at the scaler's input: @t holds its timing */
+
+/*
+ * struct dprx_mode.field, images with bob: how the receiver tells the two fields of an interlaced
+ * stream apart (the codes; spec/dp/README.md "Interlaced streams")
+ */
+#define DPRX_FIELD_NONE  0u /* progressive, or two fields of equal length: shown as such */
+#define DPRX_FIELD_VBID  1u /* by the source's field bit in the VB-ID */
+#define DPRX_FIELD_COUNT 2u /* by the receiver's own line count */
 
 /**
  * struct dprx_mode - the DP input's mode as the source describes it
@@ -39,6 +48,9 @@
  *       newly accepted stream, a refused one whose reason, sizes or format differ from the last
  *       record taken; the same refused stream read again and a held record do not count
  * @vary: not 0 = the V blank may change from frame to frame, the made syncs follow it
+ * @field: images with bob: DPRX_FIELD_*; @t is then one field, its V total the shorter one's
+ * @field_inv: images with bob: the field bit is 1 for the longer field
+ * @less: images with bob: lines from the source's blank to the made V sync
  */
 struct dprx_mode {
 	struct video_timing t;
@@ -51,6 +63,11 @@ struct dprx_mode {
 	uint8_t err;
 	uint8_t gen;
 	uint8_t vary;
+#if POLICY_BOB
+	uint8_t field;
+	uint8_t field_inv;
+	uint8_t less;
+#endif
 };
 
 /**

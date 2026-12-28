@@ -189,6 +189,13 @@ uint8_t in_dp_fmt(void)
 	return fmt;
 }
 
+#if POLICY_BOB
+uint8_t in_dp_field(void)
+{
+	return IN_FIELD_CAPTURE;
+}
+#endif
+
 bool in_dp_deep(void)
 {
 	return deep;
@@ -523,6 +530,8 @@ static void test_path_and_verdict(void)
 	EXPECT(svc_in_dp.fmt == (SVC_FMT_LIMITED | SVC_FMT_YCC_709 | SVC_FMT_HALF), "%s",
 	       "the stream's pixel format is published");
 	EXPECT(svc_in_dp.deep, "%s", "the stream's depth is published");
+	EXPECT(svc_in_dp.field == (POLICY_BOB ? SVC_FIELD_CAPTURE : SVC_FIELD_NONE), "%s",
+	       "who tells the fields apart is published, in an image with bob");
 	fmt = 0u;
 	deep = false;
 	svc_dp_pass();

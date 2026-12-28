@@ -55,8 +55,8 @@ fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
 0x1031	P8.1	not identified	1	0x02	1	1	leave at reset, no write	-
 0x1032	P8.2	not identified	1	0x01	0	0	leave at reset, no write	-
 0x1033	P8.3	hot plug of the HDMI input through an inverting transistor, 0 = the source sees a display	0	0x02	0	0	open drain, low: board_pins.h gpio_hotplug_show()	let go, the source sees no display; open drain, not push-pull
-0x1034	P8.4	LED that the factory firmware lights without a picture, 0 = on	1	0x02	1	1	open drain from gpio_safe_init on; the LED service lights it (LED1)	0 while the factory firmware searches and in power saving, 1 with a picture and when off; no PWM function; nobody has seen it lit
-0x1035	P8.5	LED that the factory firmware lights with a picture, 0 = on	1	0x02	1	0	open drain from gpio_safe_init on; the LED service lights it (LED2)	0 with a picture (read on the board under the factory firmware), 1 while it searches, in power saving and when off; no PWM function; nobody has seen it lit
+0x1034	P8.4	red LED that the factory firmware lights without a picture, 0 = on	1	0x02	1	1	open drain from gpio_safe_init on; the LED service lights it (LED1)	0 while the factory firmware searches and in power saving, 1 with a picture and when off; no PWM function; seen lit by the user
+0x1035	P8.5	green LED that the factory firmware lights with a picture, 0 = on	1	0x02	1	0	open drain from gpio_safe_init on; the LED service lights it (LED2)	0 with a picture (read on the board under the factory firmware), 1 while it searches, in power saving and when off; no PWM function; seen lit by the user
 0x1036	P8.6	not identified	1	0x02	-	1	leave at reset, no write	-
 0x1037	P8.7	not identified	1	0x02	-	1	leave at reset, no write	-
 0x1038	P9.0	not identified	1	0x01	-	1	leave at reset, no write	-

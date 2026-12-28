@@ -42,10 +42,41 @@ static bool rec_video(void)
 	return dprx_mode.state == DPRX_MODE_OK || dprx_mode.state == DPRX_MODE_BAD;
 }
 
+#if POLICY_BOB
+/* the receiver's codes of the field are the input codes */
+#if DPRX_FIELD_NONE != IN_FIELD_NONE || DPRX_FIELD_VBID != IN_FIELD_MAC || \
+	DPRX_FIELD_COUNT != IN_FIELD_CAPTURE
+#error "DPRX_FIELD_* and IN_FIELD_* differ"
+#endif
+
+uint8_t in_dp_field(void)
+{
+	return dprx_mode.field;
+}
+
+/* the picture is made of fields; a marked stream whose fields are of one length is not */
+static bool rec_interlaced(void)
+{
+	return dprx_mode.field != DPRX_FIELD_NONE;
+}
+
+/* the display can show fields */
+static void may_bob(struct policy_in XDATA *p)
+{
+	p->bob = true;
+}
+
+/* the blank without the lines to the made V sync (the record's own, dp_stream.c) and @more */
+#define MADE_V_REST(blank, more) ((blank) - (dprx_mode.less + (more)))
+#else
 static bool rec_interlaced(void)
 {
 	return REG_VTEST(DPRX_VBID_INTERLACE_MD, dprx_mode.vbid) != 0u;
 }
+
+#define may_bob(p)               ((void)(p))
+#define MADE_V_REST(blank, more) ((blank) - (DP_CLK_V_LESS(blank) + (more)))
+#endif
 
 uint8_t in_dp_power_up(void)
 {
@@ -175,6 +206,7 @@ uint8_t in_dp_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d
 	if (err != E_OK)
 		return err;
 	p->interlaced = rec_interlaced();
+	may_bob(p);
 	p->pixel_khz = dprx_mode.t.pixel_khz;
 	p->h_total = dprx_mode.t.h_total;
 	p->v_total = dprx_mode.t.v_total;
@@ -207,7 +239,7 @@ bool in_dp_timing(struct video_timing XDATA *t, struct video_window XDATA *w)
 	w->v_start = VARY_V_AT;
 	if (dprx_mode.vary == 0u) {
 		v = dprx_mode.t.v_total - dprx_mode.t.v_active;
-		v -= DP_CLK_V_LESS(v) + CHIP_CAP_V_AUTO_LEAD + MADE_V_AT;
+		v = MADE_V_REST(v, CHIP_CAP_V_AUTO_LEAD + MADE_V_AT);
 		w->v_start = v;
 		v = dprx_mode.t.h_total - dprx_mode.t.h_active - DP_CLK_H_START_LESS;
 	}

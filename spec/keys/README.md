@@ -80,16 +80,17 @@ selectable row to the first and back; an enum value wraps; a number value stops 
 | state | MENU, CLOSE | OK | BACK | UP / DOWN | LEFT | RIGHT |
 |---|---|---|---|---|---|---|
 | closed | MENU: open | open | - (quick card: hide it) | quick brightness (Quick adjust) | - | - |
-| list | close | page row: open it; number row: edit; enum row: next choice (wraps), of six choices and more: edit | back one page (first page: close) | previous / next row | value row: value down; else back one page | value row: value up; page row: open it |
-| edit | close | leave edit | leave edit | value up / down | value down | value up |
+| list | close | page row: open it; value row: edit | back one page (first page: close) | previous / next row | value row: value down; else back one page | value row: value up; page row: open it |
+| edit | close | done | leave edit | number, amount: more / less; choice: the one before / the next one | number, amount: less; choice: the one before | number, amount: more; choice: the next one |
 
-OK on an enum row steps to the next choice and wraps (rule 7), so an enum never enters the edit state, except a row with
-`MENU_CYCLE_MAX` (5) steps and more (Position) and a picture enum with "Picture edit" Compact ("Compact edit" below).
+OK on a value row always starts a change and changes nothing by itself, whatever the row holds (rule 7).
 
-A value change takes effect at once (STYLE.md: no animation, live value); leaving editing keeps the value (no cancel).
+A value change takes effect at once (STYLE.md: no animation, live value); leaving editing keeps the value (no cancel). The
+exception is a row whose value takes force at the press ("In force at the press" below).
 A value outside its row's range (set from elsewhere) is brought to the nearest end before the step, for numbers and
-enums alike. Opening the closed menu always starts on the first page with its first selectable row (a fixed
-start is easier to learn than the place where the menu was closed; a board cannot change it yet). Page links may open
+enums alike. Opening the closed menu starts on the first page with its first selectable row (a fixed start is
+easier to learn than the place where the menu was closed), but for a menu that closed by itself a moment ago ("Idle
+close" below). Page links may open
 at most 4 pages in a row (`MENU_DEPTH_MAX`) and may not form a cycle; the host tests refuse other page sets
 (`tests/host/osd_menu_check.h`; the firmware takes its constant table as it is).
 The first page is the first page of `menu.tsv`, `menu`: the list of pages ("Page row and Back row" below;
@@ -102,7 +103,7 @@ nothing"): the value changes at once on the first press and repeats while held (
 the change record carries `MENU_CH_QUICK` (with `MENU_CH_VALUE` when the value changed) and the row's value and range
 for the quick card (a small brightness-only card with the slider, drawn by the caller). The card hides when no key
 event came for `quick_hide` of `timing.tsv` (`osd_menu_tick()`; `MENU_CH_QUICK` with the state back to closed).
-While the card shows: UP / DOWN step again, OK / MENU open the menu on its first page (the card goes: `MENU_CH_QUICK`
+While the card shows: UP / DOWN step again, OK / MENU open the menu (the card goes: `MENU_CH_QUICK`
 with `MENU_CH_OPEN`), BACK hides the card, LEFT / RIGHT do nothing (every key set has UP / DOWN, so the quick
 keys are the same on every board, and LEFT / RIGHT stay free). The quick row is data: the caller names it with
 `osd_menu_set_quick()` (a number row; Brightness); without it the closed UP / DOWN do nothing.
@@ -114,15 +115,14 @@ An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightne
 gamma ...) is edited on the compact card while the setting "Picture edit" (page Menu, `Compact` | `Full`, default
 Compact; `osd_menu_set_compact()` names its value slot) is Compact: the edit state starts as above and the change
 record carries `MENU_CH_COMPACT` with `osd_menu_compact()` true; the caller shows the selected row alone (label + slider +
-value, the quick card look) at the quick card place. The edit starts with OK on the row (a picture enum too: with
-Compact, OK on it enters the edit state instead of rule 7's next choice) and with LEFT / RIGHT in the list (the
+value, the quick card look) at the quick card place. The edit starts with OK on the row and with LEFT / RIGHT in the list (the
 step lands on the compact card, so a set without OK, `buttons6`, edits picture values there as well). OK / BACK (the long
 press of the rockers) leave the edit; the full page comes back with the same row selected (`MENU_CH_EDIT |
-MENU_CH_COMPACT`, `osd_menu_compact()` false). The idle time on the compact card does not close the menu: it ends the
-edit the same way, and the menu closes after a further idle time. MENU closes the menu (`MENU_CH_CLOSE |
-MENU_CH_COMPACT`). Every other value row (the pages Menu and Settings, LED) edits in place,
-and with "Picture edit" Full the picture rows do too, but for a second slider of a page (Contrast, `MENU_PIC_CARD`):
-the page program has the value-edit state of one row only, so that one keeps its card [an edit state on the page costs glyph slots and stream room]. `tests/host/test_osd_menu.c` `check_compact` proves it for every key set.
+MENU_CH_COMPACT`, `osd_menu_compact()` false). The idle time on the compact card closes the card and the menu
+together, as MENU does (`MENU_CH_CLOSE | MENU_CH_COMPACT`): the full page does not come back for a user who has left (USER
+2026-12-28; "Idle close" tells where the next OK opens). Every other value row (the pages Menu and Settings, LED) edits
+in place, and with "Picture edit" Full the picture rows do too. `tests/host/test_osd_menu.c` `check_compact()` proves it for
+every key set.
 
 ## Exit row
 
@@ -163,7 +163,7 @@ every selectable row, every editable value both ways, no disabled item edited, b
 and the same scripted task list with every set).
 
 1. **No LEFT / RIGHT** (rocker3, buttons3, buttons5): OK on a number row starts editing, UP / DOWN change the value,
-   OK or BACK leaves editing. OK on an enum row cycles it (rule 7). Page rows open with OK.
+   OK or BACK leaves editing (rule 7). Page rows open with OK.
 2. **No BACK key** (rocker3, rocker5, buttons3): a long press of the OK key (press / menu) is BACK.
 3. **No MENU event**: OK opens the closed menu; BACK on the first page closes it.
 4. **No OK** (buttons6): RIGHT opens page rows; LEFT / RIGHT change values in place; LEFT on a page row or on a page
@@ -182,12 +182,21 @@ and the same scripted task list with every set).
    enum goes round its choices, a number stops at its end (the lists are short, a stop at the wrap would need
    one more state).
 
-7. **Enum rows** (every set with OK): OK steps an enum to its next choice and wraps; the
-   choices are few (2-5), so a cycle is quicker than edit + UP / DOWN + OK and needs no choice list. A choice the
-   row's consumer refuses is skipped, so every press shows a new choice (`../osd/STYLE.md` "No silent
-   choice"). A row of six choices and more (`max` of `MENU_CYCLE_MAX` 5 and up, lib/osd_menu.h; Position has nine) opens
-   the edit state with OK instead, and UP / DOWN step it: a choice missed by one press would cost a whole round.
-   A picture enum is on its compact card anyway.
+7. **One press rule** (every set with OK): OK starts the change of the row, UP / DOWN change it, OK ends
+   it, on every row with a value. Before, OK stepped a short enum, started the change of a long one and opened a card for a
+   picture row, and nothing on the row told which. In a list of choices DOWN goes to the next choice and UP to the one
+   before, as the cursor goes over the rows; a number and an enum that is an amount (Sharpness Off .. High;
+   `acts` = `amount` in `../menu/consumers.tsv`, `MENU_AMOUNT`) go up with UP. Choices wrap. A choice the row's consumer
+   refuses is skipped, so every step shows a new choice (`../osd/STYLE.md` "No silent choice").
+
+### In force at the press
+
+A row with `acts` = `press` in `../menu/consumers.tsv` (`MENU_AT_PRESS`: Input, HDR, Audio) costs the picture or the sound a
+moment at every change, so UP / DOWN change only what the row shows (`osd_menu_pending()`), and the OK that ends the change
+gives the one value record, from the value in force to the one shown. BACK, MENU, a close and the idle time leave the
+value in force and the row shows it again, without a record. A value that comes from elsewhere meanwhile (DDC/CI, a load) is
+the one in force; the shown one stays until the change ends. A consumer that refuses the value at the OK leaves the old one: there
+is no next choice to try. LEFT / RIGHT in the list change such a row at once, as any row [a set without OK has no second press to ask]. `tests/host/test_osd_menu.c` `check_press` and `tests/host/test_svc_menu.c` `walk_choices` prove it.
 
 `tools/gen_keys.py` checks only that each set has some event of each kind (up, down, open, enter, leave); the host test
 is the real proof that a set can reach everything.
@@ -205,7 +214,11 @@ Proof: tests/host/test_svc_keys.c test_rocker (both values, every event code).
 ## Idle close (lib/osd_menu `osd_menu_tick()`)
 
 An open menu closes when no key event came for `idle_close` of `timing.tsv` (15 s); editing ends with it and
-keeps the value. The menu does not read a clock: the caller passes its millisecond time to `osd_menu_tick()` at every
+keeps the value (a change not yet in force is dropped). Within `resume` of `timing.tsv` (60 s) after such a close the next OK
+or MENU opens the menu where it was: the same page, the same row, the same way back (a user who looked at
+the picture for a while goes on where they were). The time starts again with a push of the quick card meanwhile [one clock of the menu counts both]. After it, and after
+every close by a key, the menu opens on the first page.
+`osd_menu_open_page()` names the page, so the OSD has it ready. `tests/host/test_osd_menu.c` `check_resume()`. The menu does not read a clock: the caller passes its millisecond time to `osd_menu_tick()` at every
 key sample (16 bits, differences only), so the rule stays pure and host-tested.
 
 ## The bench board PCB800869: rocker3
@@ -216,8 +229,8 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | situation | UP / DOWN | PRESS | PRESS held (`long`) |
 |---|---|---|---|
 | closed | quick brightness at once, repeats while held; the quick card hides after `quick_hide` | open the menu (first page; the quick card goes) | hide the quick card |
-| list | previous / next row | page row: open; number row, Position: edit; enum row: next choice; Back: back one page; Exit: close | back one page; first page: close; held on to `menu_close`: the menu closes |
-| edit | value up / down (held: repeats) | done (keeps the value) | done; held on to `menu_close`: the menu closes |
+| list | previous / next row | page row: open; value row: edit; Back: back one page; Exit: close | back one page; first page: close; held on to `menu_close`: the menu closes |
+| edit | number: up / down (held: repeats); choice: the one before / the next | done (keeps the value) | done; held on to `menu_close`: the menu closes |
 | any open state, no key for `idle_close` | | | the menu closes |
 
 Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press back", edit "{up}{down} change   press
@@ -258,9 +271,9 @@ its own; ours needs 4 equal ones. The user has pressed all five: each level lies
 
 | button | line, pin | sample | closed | list | edit |
 |---|---|---|---|---|---|
-| MENU | ADC0, P3.4 | 48 or 50 | open the menu | page row: open; number row, Position: edit; enum row: next choice; held: close | done; held: close |
-| plus | ADC0, P3.4 | 88 | brightness up | previous row | value up |
-| minus | ADC0, P3.4 | D0 | brightness down | next row | value down |
+| MENU | ADC0, P3.4 | 48 or 50 | open the menu | page row: open; value row: edit; held: close | done; held: close |
+| plus | ADC0, P3.4 | 88 | brightness up | previous row | value up; the choice before |
+| minus | ADC0, P3.4 | D0 | brightness down | next row | value down; the next choice |
 | EXIT | ADC0, P3.4 | 00 | hide the quick card | back one page; first page: close | done |
 | POWER | ADC1, P3.5 | D0 | display off; the next press: on | the same, the menu closes | the same |
 
@@ -316,7 +329,7 @@ DEBUG image adds its hold-off before RUN, 2.1 s, and its store takes the reset o
 
 The keys service hands every logical event (for POWER a CLOSE) and, at every sample, its time to the
 firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `board/<board>/menu_cfg.c`
-(code bank 1 with the OSD service; the keys service is in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
+(code bank 4; the OSD service is in bank 1, the keys service in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
 `../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through
 `tools/osd_design.py board_rows` (`BOARD_LEDS`: no LED page without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
 open / page = `svc_osd_page()` + show; close = hide (an edit state is left first, so the next open builds no stale

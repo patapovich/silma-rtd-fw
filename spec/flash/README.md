@@ -124,7 +124,7 @@ install and a restore on the PCB800869 ended whole.
 | key | rule |
 |---|---|
 | FT.ORDER | The boot marker goes first: its sector is written without the marker. Then every other sector that differs, then a check of the whole flash. The marker comes last, as a program without an erase. So a cut at any moment leaves a flash the chip does not start, and the slave answers all the same |
-| FT.NEVER | The plan of a write names the ranges that must not change (the keys, and for an image the settings). A plan that would change one is refused before anything is sent. A copy that is put back gets the keys the device holds |
+| FT.NEVER | The plan of a write names the ranges that must not change (the keys, and for an image the settings). A plan that would change one is refused before anything is sent. A copy that is put back gets the keys the device holds. Only the tool of `spec/update/keys.md` moves them, inside the device (KM.PC*) |
 | FT.TARGET | Chip, flash ID and board are compared first. A device that cannot say its board after a cut write: the person types the text printed on it |
 | FT.SR | Only the volatile copy of the status registers is written (50h first), and only the bits that protect something change: the one-time bits keep their value. The next power-up brings the lasting protection back whatever happened |
 | FT.PROOF | The address and command registers must first prove that they show what was written. Then no erase and no page gets its go bit unless its address and command were seen there |

@@ -13,7 +13,8 @@ device.
 FACTS is a dict: name, printed, day, chip, names {function register: 'pin 78'}, jobs {function register: its fixed job in the chip}, pins (the table, learner.Found), picture
 (device_read.pins), roles, lamps and left (learner.by_eye), write_protect (the register of the pin that the writer had to raise
 to get the learner into the flash), link (device_read.link), receiver (device_read.receiver), buttons (learner.buttons), flash
-(size in MB, three ID bytes), keyset (a name of spec/keys/keysets.tsv or None), crystal_khz, ddc_channel (or None), efuse (state and byte of the block), caps, edid, and panel_name, panel_label."""
+(size in MB, three ID bytes), keyset (a name of spec/keys/keysets.tsv or None), crystal_khz, ddc_channel (or None), efuse (state and byte of the block), caps, edid, keys (what the copy of its flash tells
+about the keys of the board, silmalib/keymove.py told(), or None), and panel_name, panel_label."""
 import math
 import os
 
@@ -152,7 +153,7 @@ def board_text(f):
     if f['buttons']:
         part.append('# What the chip read (0 to 255) while a button was pressed:')
         part += ['#   %-8s %d .. %d on %s' % (name, lo, hi, f['names'][L.KEY_PINS[f['chip']][line]]) for name, (line, lo, hi) in f['buttons'].items()]
-    part += ['\n[protected flash]', 'keys of the board = not known  # not looked for: they are in your copy of the flash', '']
+    part += ['\n[protected flash]', 'keys of the board = not known  # %s' % (f.get('keys') or 'not looked for: they are in your copy of the flash'), '']
     return '\n'.join(part), nameless
 
 

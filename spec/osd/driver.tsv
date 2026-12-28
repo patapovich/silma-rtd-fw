@@ -24,7 +24,7 @@ card_default_debug	1	boot value of the setting "Signal info" in a DEBUG build (1
 page_step_bytes	64	unpacked bytes per page program step (EV_OSD_STEP handler); a step emits at most 64 - 1 + 128 B (one zero run past the count) and completes at most one 180 tile
 page_step_us	3400	us, upper bound of the last EV_OSD_STEP handler (osd_page_place, blend and engine on included); the other steps stay under the 3058 us of page_step_bytes
 first_pass_us	450	us, upper bound of the show handler (svc_osd build(): off state, osd_page_open, the first step posted)
-page_value_us	1300	us, upper bound of one osd_page_value (C5 0C, svc_osd_value, the live choice rows): map cell writes of one value change; the slowest is a number item composed at run time (osd_value_cells, bank 2); fast enough for key repeat
+page_value_us	2200	us, upper bound of one osd_page_value (C5 0C, svc_osd_value, the live choice rows): map cell writes of one value change; the slowest is a number item composed at run time (osd_value_cells, bank 2); fast enough for key repeat
 step_cycles_per_byte	225	cycles per unpacked byte of a page step; holds for the map words stored as changes too (sink SRAM_MAP, README.md "Map words in the stream"): the slowest step without a text tile takes 30153 cycles for 161 bytes = 187 a byte (emu2 2026-12-25, pages picture, colour, white, menu at 0, 90, 180)
 step_tile180_cycles	18020	cycles a page step spends more to complete one 180 tile (turn in bank 2)
 meas_step1728_cyc_0	388549	cycles, emu2: worst page step of the picture page at 0 with 1728 B per step (debug image of 2db9258)
@@ -49,8 +49,8 @@ meas_digits_lines	67	16 B code lines, emu2: one osd_page_digits call (13 or 7 ce
 meas_digits_worst_cyc	11599	cycles, emu2: the slowest osd_page_digits call of all E3.2 cases (a 7-cell row of the details page, 21 port bytes), interrupts not counted; every osd_page_digits call is under digit_row_us
 meas_hide18_cyc	10660	cycles, emu2: osd_page_value of the card delay row's hide record (18 cells, 54 port bytes), interrupts not counted
 meas_hide18_lines	102	16 B code lines, emu2: that osd_page_value call
-meas_value_cyc	18408	cycles, emu2: the slowest osd_page_value of a number item (Contrast to 99, two compositions of 13 cells, 21 port bytes), interrupts not counted
-meas_value_lines	142	16 B code lines, emu2: that osd_page_value call
+meas_value_cyc	32381	cycles, emu2: the slowest osd_page_value (Contrast on the page Picture, a slider row: every cell of the row composed in its look, before and after), interrupts not counted
+meas_value_lines	208	16 B code lines, emu2: that osd_page_value call
 meas_live_part_cyc	56073	cycles, emu2: the worst svc_osd handler call of the live cases (the first 13-cell live row of the signal card and of the details page, 39 port bytes), interrupts not counted; the input value parts take at most 37197 (113 lines); svc/svc_osd_live.c runs in code bank 2 (banked calls counted)
 meas_live_part_lines	205	16 B code lines, emu2: that handler call
 move_us	300	us, upper bound of osd_page_move (svc_osd_place, C5 0F while shown): the place record read in bank 2 / 3 and the origin registers, no SRAM; far under page_step_us
@@ -71,14 +71,14 @@ compact_restore_us	3200	us, upper bound of one osd_page_step of the restore from
 meas_select_cyc	58571	cycles, emu2: the slowest one-call cursor move of osd3 p4 (svc_osd_select in READY with osd_page_select inside; since osd3 p4b the firmware moves in parts, select_prep_us .. select_edge_us: the old row's `off` and the new row's `on` list played to the end, then both rows' value records redrawn in their looks), interrupts not counted
 meas_select_lines	239	16 B code lines, emu2: that call
 select_us	4200	us, upper bound of one handler call of a menu cursor move (osd3 p4b: the key call, the lists step, the put call with its edge wait; the largest of select_prep_us, select_lists_us, select_edge_us); under the 5 ms handler limit of kernel/k.h
-meas_select_prep_cyc	34416	cycles, emu2: the slowest key call of a cursor move (svc_osd_select in READY: osd_page_select_prep, both select records found, both rows' value cells and the colours of their bar windows made ready, no port write), interrupt cycles included
-meas_select_prep_lines	197	16 B code lines, emu2: that call
-select_prep_us	2200	us, upper bound of the key call of a cursor move
-meas_select_lists_cyc	41784	cycles, emu2: the slowest lists step of a cursor move (EV_OSD_STEP: osd_page_select_lists, the old row's off and the new row's on list unpacked into the tile buffer, no port write), interrupt cycles included
-meas_select_lists_lines	142	16 B code lines, emu2: that call
-select_lists_us	2400	us, upper bound of the lists step of a cursor move; the p4b target
-meas_select_put_cyc	16761	cycles, emu2: the slowest put call of a cursor move outside its edge wait (EV_OSD_FADE: the wait that saw the edge at once, osd_page_select_put: 121 port bytes of lists and value cells from the tile buffer), no interrupt
-meas_select_put_lines	84	16 B code lines, emu2: that call
+meas_select_prep_cyc	41315	cycles, emu2: the slowest key call of a cursor move (svc_osd_select in READY: osd_page_select_prep, both select records found, both rows' value cells and the colours of their bar windows made ready, no port write), interrupts not counted
+meas_select_prep_lines	180	16 B code lines, emu2: that call
+select_prep_us	2500	us, upper bound of the key call of a cursor move
+meas_select_lists_cyc	18656	cycles, emu2: the slowest lists step of a cursor move (EV_OSD_STEP: osd_page_select_lists, the runs of the old and the new row put into the tile buffer in the colours of their looks, no port write), interrupts not counted
+meas_select_lists_lines	74	16 B code lines, emu2: that call
+select_lists_us	1200	us, upper bound of the lists step of a cursor move
+meas_select_put_cyc	16724	cycles, emu2: the slowest osd_page_select_put of a cursor move (runs and value cells from the tile buffer to the port, 127 port writes), without the edge wait of its caller, interrupts not counted
+meas_select_put_lines	83	16 B code lines, emu2: that call
 select_put_us	1200	us, upper bound of the put call of a cursor move without its edge wait
 select_edge_us	4200	us, upper bound of the put call with its edge wait (svc_osd OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 1 = 3 ms); under the 5 ms handler limit of kernel/k.h
 meas_bars_cyc	9197	cycles, emu2: the slowest osd_bars_step of a slider glide (the bar and the handle of the value-edit state, or a round end that fills or empties), interrupt cycles included
