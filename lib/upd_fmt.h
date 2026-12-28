@@ -29,6 +29,11 @@
 /* image header offset: variant (VARIANT_* rows) (spec/update/format.tsv ih_off_variant) */
 #define UPD_IH_OFF_VARIANT 0x07u
 /*
+ * image header variant byte: the bit above which the number of the panel stands
+ * (spec/panel/panels.tsv); below it the variant (spec/update/format.tsv ih_panel_shift)
+ */
+#define UPD_IH_PANEL_SHIFT 4u
+/*
  * image header offset: version, 4 bytes major minor patch build counter
  * (spec/update/format.tsv ih_off_version)
  */

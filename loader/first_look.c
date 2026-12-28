@@ -170,7 +170,7 @@ static void look_prepare(void)
 	reg_wr(P10_1A_REG, P10_1A_FN_EDP_AUX_N);
 	reg_wr(P10_1B_REG, P10_1B_FN_EDP_HPD);
 	first_look_buf[14] = look_hpd();
-	first_look_buf[15] = reg_rd(MCU_FE20_REG);
+	first_look_buf[15] = reg_rd(BOARD_PIN_GA_SUPPLY_REG);
 	first_core_rec(FL_T_READY, 0u, i < FL_PROBES ? FL_OK : FL_SILENT, first_look_buf, 16u);
 }
 
@@ -226,8 +226,8 @@ bool first_look(void)
 	first_look_buf[1] = look_hpd();
 	look_ms(2u, rise);
 	/* the levels at the pins, not the latches (SYS_PORT_READ_SRC) */
-	first_look_buf[4] = reg_rd(MCU_FE12_REG);
-	first_look_buf[5] = reg_rd(MCU_FE14_REG);
+	first_look_buf[4] = reg_rd(BOARD_PIN_PANEL_VCC_REG);
+	first_look_buf[5] = reg_rd(BOARD_PIN_BL_EN_REG);
 	first_core_rec(FL_T_ON, 0u, FL_OK, first_look_buf, 6u);
 	look_pins(2u);
 	look_fns(1u);

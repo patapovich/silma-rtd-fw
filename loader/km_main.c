@@ -17,6 +17,7 @@
 #include "kernel/wdt.h"
 #include "lib/records.h"
 #include "lib/crc32.h"
+#include "board_gen.h"
 #include "upd_layout.h"
 #include "loader/ldr.h"
 #include "loader/ldr_fl.h"
@@ -369,11 +370,11 @@ static uint8_t km_run(void)
 	return km_finish();
 }
 
-/* the LEDs (board/pcb800869/gpio.c gpio_leds(), 0 = on): LED2 then LED1 */
+/* the LEDs (chip/rl6492/gpio.c gpio_leds(), 0 = on): LED2 then LED1 */
 static void km_leds(uint8_t led2, uint8_t led1)
 {
-	reg_wr(SYS_PIN_LED2_REG, reg_fval_rt(SYS_PIN_LED2_PORT57_PIN_REG, led2));
-	reg_wr(SYS_PIN_LED1_REG, reg_fval_rt(SYS_PIN_LED1_PORT56_PIN_REG, led1));
+	reg_wr(BOARD_PIN_LED2_REG, led2 & BOARD_PIN_LED2_MASK);
+	reg_wr(BOARD_PIN_LED1_REG, led1 & BOARD_PIN_LED1_MASK);
 }
 
 void ldr_main(void)
@@ -382,8 +383,8 @@ void ldr_main(void)
 
 	/* the LEDs off and push-pull as gpio_safe_init() leaves them; the flash /WP pin low */
 	km_leds(1u, 1u);
-	reg_wr_byte(SYS_PINFN_LED1, SYS_PINFN_LED1_FN_PUSH_PULL);
-	reg_wr_byte(SYS_PINFN_LED2, SYS_PINFN_LED2_FN_PUSH_PULL);
+	reg_wr(BOARD_PIN_LED1_FN_REG, BOARD_PIN_LED1_FN);
+	reg_wr(BOARD_PIN_LED2_FN_REG, BOARD_PIN_LED2_FN);
 	ldr_fl_init();
 	r = km_run();
 	ldr_fl_close();

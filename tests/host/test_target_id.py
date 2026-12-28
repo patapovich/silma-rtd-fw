@@ -12,6 +12,7 @@ import tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import board_spec  # noqa: E402
+import gen_board  # noqa: E402
 import target_id as T  # noqa: E402
 
 fails = 0
@@ -96,15 +97,18 @@ for name, regs in reads.items():
               'the read %s for an image of %s: %r' % (name, t['board'], st))
 check(refused(lambda: T.judge(dict(A, format=2), good)), 'an unknown format is refused')
 
-# the board rows hold in the pin table of that board, and differ from what a reset leaves
-for t, cols in ((A, ('factory', 'silma')), (other, ('factory_fn', 'fn'))):
+# the board rows hold in the pin tables of that board and its chip, and differ from what a reset leaves
+for t, chip in ((A, 'rl6492'), (other, 'rl6432')):
     with open(os.path.join(ROOT, 'spec', 'board', t['board'] + '_pins.tsv'), encoding='utf-8') as fh:
         rows = [ln.rstrip('\n').split('\t') for ln in fh if ln.strip() and ln[0] != '#']
     pins = {int(r[0], 16): dict(zip(rows[0], r)) for r in rows[1:]}
+    resets = {p.fn_reg: p.reset for p in gen_board.chip_pins(ROOT, chip)}
+    sets = {p.fn_reg: p.fn for p in gen_board.load(ROOT, t['board'])}
     check(len(t['board_regs']) >= 4, t['board'] + ' has its rows')
     for r in t['board_regs']:
-        p, v = pins[int(r['reg'], 16)], '0x' + r['value']
-        check([p['reset']] + [p[c] for c in cols] == ['0x' + r['unset'], v, v], 'pin row %s: %r' % (r['reg'], p))
+        a, v = int(r['reg'], 16), '0x' + r['value']
+        check((resets[a], pins[a].get('factory') or pins[a]['factory_fn'], sets[a]) == ('0x' + r['unset'], v, int(v, 16)),
+              'pin row %s: %r' % (r['reg'], pins[a]))
 
 with tempfile.TemporaryDirectory() as d:
     # broken tables

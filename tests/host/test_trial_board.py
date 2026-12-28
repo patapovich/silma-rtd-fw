@@ -46,7 +46,7 @@ def run(change=None, edid=OWN, chunks=(), late=b'', pkg=None):
     img[0x18000:0x18010] = bytes(range(16))
     for at, data in chunks:
         img[at:at + len(data)] = data
-    info = {'name': 'x', 'board': BOARD, 'chip': 'rl6432', 'build_id': '0x%08X' % BUILD, 'variant': {'debug': '0'},
+    info = {'name': 'x', 'board': BOARD, 'panel': '097l1jy12a', 'chip': 'rl6432', 'build_id': '0x%08X' % BUILD, 'variant': {'debug': '0'},
             'emulator': {'file': 'x-emulator.bin', 'sha256': hashlib.sha256(img).hexdigest()},
             'stand_ins': sorted(MAY['stand-in']), 'gates_skipped': {'chipcompile': 'why; on a board: no harm'},
             'extras': {'silma.noi': {}}, 'licences': {}}
@@ -82,7 +82,7 @@ if rc == 0:
     check(len(flash) == 0x80000 and sorted(at + list(FREE)) == list(range(0, 0x80000, 0x1000)) and at[-1] == 0,
           'every sector but the free ones, sector 0 last')
     check(all(int(r[1], 16) == 0x1000 and hashlib.sha256(flash[a:a + 0x1000]).hexdigest() == r[2] for a, r in zip(at, rows)), 'sector sums')
-    check(man['trial'] is True and man['chip'] == 'rl6432' and man['build_id'] == '0x%08X' % BUILD and man['boot_marker'] is None and
+    check(man['trial'] is True and man['chip'] == 'rl6432' and man['panel'] == '097l1jy12a' and man['build_id'] == '0x%08X' % BUILD and man['boot_marker'] is None and
           man['bank0']['sha256'] == hashlib.sha256(files['first-bank0.bin']).hexdigest() and
           man['banks']['sha256'] == hashlib.sha256(files['first-banks.bin']).hexdigest(), 'manifest.json: %r' % man)
     check(bytes.fromhex(files['edid.hex'].decode()) == OWN and 'first.noi' in files, 'edid.hex and the symbols')

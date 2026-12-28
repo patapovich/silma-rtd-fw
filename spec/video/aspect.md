@@ -38,7 +38,7 @@ The active format (R3:R0, A0) and bar data are not used yet (later: a capture cr
 
 ## Line-buffer limits that decide the result
 Frame sync fixes the vertical scale S = window height / captured lines to a narrow band: DV total = V total(in) x S
-must reach the panel's DV floor and stay under its line-rate and V-blank limits (spec/panel/<panel>_policy.tsv).
+must reach the panel's DV floor and stay under its line-rate and V-blank limits (spec/video/panel_limits.tsv).
 Horizontal sizes are free. So:
 - Keep aspect of a 16:9 source with a standard timing (720p, 1080p) cannot letter box: the policy's fallback is the
   whole panel (grade "reshaped", same window as Full). With the tall-blank 1080p60 timing of the EDID (V total 1500)

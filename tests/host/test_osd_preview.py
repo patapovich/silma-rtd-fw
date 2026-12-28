@@ -67,7 +67,7 @@ def test_errors():
 
 
 def test_hash_and_png():
-    r = P.preview(ROOT, 'info', 'TEST', os.path.join(ROOT, 'spec', 'panel', 'lp097qx1.tsv'))
+    r = P.preview(ROOT, 'info', 'TEST', os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'))
     assert r['hash'] == PINNED_TEST, r['hash']
     assert (r['w'], r['h'], r['x0'], r['y0']) == (120, 72, 0, 0)
     assert r['png'][:8] == b'\x89PNG\r\n\x1a\n'
@@ -110,11 +110,11 @@ def test_anchors_and_bad_inputs():
     assert (tr['pos_x'], tr['pos_y']) == (1024 - 12 - 60, 18) and (bl['pos_x'], bl['pos_y']) == (12, 768 - 18 - 36)
     import tempfile
     with tempfile.TemporaryDirectory() as d:
-        f = os.path.join(d, 'prof.tsv')
-        open(f, 'w').write('path\tvalue\nh_active\t800\n')
+        f = os.path.join(d, 'prof.conf')
+        open(f, 'w').write('[panel]\nsize = 7 in\n')
         try:
             L.load_panel_size(f)
-        except KeyError:
+        except L.LayoutError:
             pass
         else:
             raise AssertionError('bad profile accepted')

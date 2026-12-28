@@ -5,8 +5,8 @@
 
 /*
  * The pins of the board. Which pin does what is a board fact: the functions are in
- * board/<board>/gpio.c, the panel's pin writes (gpio_panel_vcc_on() and the others) are inlines of
- * board/<board>/board_pins.h, which the include path of the build picks.
+ * chip/<chip>/gpio.c, the panel's pin writes (gpio_panel_vcc_on() and the others) are inlines of
+ * chip/<chip>/board_pins.h, which the include path of the build picks.
  */
 #include "board_pins.h"
 #include "port/compiler.h"

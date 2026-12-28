@@ -16,12 +16,12 @@ sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tests', 'host')
 import device_read as D  # noqa: E402
 import learner as L  # noqa: E402
 import learn_walk as W  # noqa: E402
+import target  # noqa: E402
 import test_learner as T  # noqa: E402
 
 P = L.P
 CHIP, BOARD = 'rl6492', 'pcb800869'
-with open(os.path.join(ROOT, 'board', BOARD, 'board.mk'), encoding='utf-8') as mk:
-    PANEL = re.search(r'^PANEL\s*[:?]?=\s*(\S+)', mk.read(), re.M).group(1)      # the person types it as its label has it, in capitals
+PANEL = target.own_panel(ROOT, BOARD)       # the person types it as its label has it, in capitals
 fails = 0
 
 

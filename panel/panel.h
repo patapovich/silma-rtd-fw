@@ -33,7 +33,7 @@
 #define PANEL_DPLL_NF4_IDX 2u /* DTG_DPLL_NF4: F[7:0] */
 #define PANEL_DPLL_NF1_IDX 3u /* DTG_DPLL_NF1_APPLY_MASK | DTG_DPLL_NF1_NHI_MASK */
 #define PANEL_DPLL_NF_LEN  4u
-/* gen_panel keys freerun_khz.0-2 (spec/panel/lp097qx1.tsv): 24 bits hold the DCLK in kHz */
+/* gen_panel keys freerun_khz.0-2 (spec/edp/panel_profile.tsv): 24 bits hold the DCLK in kHz */
 #define PANEL_DCLK_BYTES  3u
 #define PANEL_DPORT_B_LEN 9u  /* after P0_28 (spec/seq/display_freerun.tsv steps 24-32) */
 #define PANEL_MSA_LEN     16u /* P9C_B7..P9C_C6 (spec/seq/video_on.tsv steps 16-31) */

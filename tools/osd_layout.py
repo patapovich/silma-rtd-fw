@@ -14,8 +14,12 @@ The window position on the panel (screen pixels) is the box corner rounded down 
 """
 import os
 import re
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+from silmalib import conf  # noqa: E402
+
 ANCHORS = ('top-left', 'top-right', 'bottom-left', 'bottom-right')
 
 
@@ -158,9 +162,18 @@ def compute(panel_w, panel_h, limits, layout, page_rows):
 
 
 def load_panel_size(spec):
-    """Panel size from a profile TSV (rows h_active, v_active) or the text 'WxH'."""
+    """Panel size from a panel file (hw/panels/NAME.conf) or the text 'WxH'."""
     m = re.fullmatch(r'(\d+)x(\d+)', spec)
     if m:
         return int(m.group(1)), int(m.group(2))
-    by = {r['path']: r['value'] for r in read_table(spec)}
-    return int(by['h_active']), int(by['v_active'])
+    return load_panel(spec)[:2]
+
+
+def load_panel(path):
+    """(width, height, diagonal in inches) of a panel file"""
+    p = conf.read(path, 'panel')
+    try:
+        w, h = conf.pair(p.get('panel', 'resolution') or '')
+        return int(w), int(h), conf.qty(p.get('panel', 'size') or '', 'in')
+    except ValueError as e:
+        raise LayoutError('%s: %s' % (path, e)) from None

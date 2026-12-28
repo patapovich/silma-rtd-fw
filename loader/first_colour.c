@@ -32,7 +32,7 @@
 #define LI_STEP_S  3u /* seconds a colour */
 #define LI_COLOURS 5u /* red, green, blue, white, black: the places 1 to 5 of co_colour */
 
-/* the panel's timing (spec/panel/lp097qx1.tsv) */
+/* the panel's timing (hw/panels/097l1jy12a.conf) */
 #define CO_H_ACTIVE STREAM_H_ACTIVE
 #define CO_H_TOTAL  2208u
 #define CO_H_SYNC   STREAM_H_SYNC

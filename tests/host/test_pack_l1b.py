@@ -141,6 +141,19 @@ with tempfile.TemporaryDirectory() as d:
     r = fwpkg_cli('pack', slmp + '4', '--banks', out, '--bank-map', '1:1,2:2,7:7')
     check(r.returncode == 0, 'fwpkg --bank-map packs from the options (old-link path): ' + r.stderr[-200:])
 
+    # the panel the image is made for: in the manifest, and as its number in the header and in the package
+    check(man['panel'] is None and h['panel'] == 0, 'packed without --panel: no name, number 0')
+    r, pout = pack(d, 'pnl', LINK, ('--panel', '097l1jy12a'))
+    check(r.returncode == 0, 'pack --panel: ' + r.stderr[-200:])
+    ph = fwpkg.parse_header(rd(pout, 'pnl', 1), 0x7000)
+    pman = json.load(open(os.path.join(pout, 'manifest.json')))
+    check((ph['panel'], ph['variant'], pman['panel'], pman['image_header']['panel']) == (1, 0, '097l1jy12a', 1), 'panel 1: %s' % ph)
+    r = fwpkg_cli('pack', slmp + '5', '--banks', pout)
+    check(r.returncode == 0 and fwpkg.parse(open(slmp + '5', 'rb').read(), lay)['image']['panel'] == 1, 'package for panel 1: ' + r.stderr[-200:])
+    r, pout = pack(d, 'nopnl', LINK, ('--panel', 'nosuch'))
+    check(r.returncode != 0 and 'no panel file hw/panels/nosuch.conf' in r.stderr and not os.path.exists(os.path.join(pout, 'manifest.json')),
+          'an unknown panel: refused: ' + r.stderr[-200:])
+
     # 2. faults the gate must find
     def faulted(tag, fn, src=out):
         o = os.path.join(d, 'f-' + tag)

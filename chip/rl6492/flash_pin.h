@@ -1,15 +1,16 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The flash's write protect pin on PCB800869 (P4.2, spec/board/pcb800869_pins.tsv).
- * ip/flash/flash.c and loader/ldr_flport.c alone include this file, by its plain name: the board's
- * include path picks the pin.
+ * The flash's write protect pin on a board with an RL6492 (hw/boards/<board>.conf, board_gen.h).
+ * ip/flash/flash.c and loader/ldr_flport.c alone include this file, by its plain name: the chip's
+ * include path picks it.
  */
-#ifndef SILMA_BOARD_PCB800869_FLASH_PIN_H
-#define SILMA_BOARD_PCB800869_FLASH_PIN_H
+#ifndef SILMA_CHIP_RL6492_FLASH_PIN_H
+#define SILMA_CHIP_RL6492_FLASH_PIN_H
 
 #include "chip_fields.h"
 #include "hal/reg.h"
+#include "board_gen.h"
 
 /**
  * flash_wp_init() - the pin as gpio_safe_init() sets it: the latch low (safe), then push-pull
@@ -19,8 +20,8 @@
  */
 inline void flash_wp_init(void)
 {
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
-	reg_wr_byte(SYS_PINFN_FLASH_WP, SYS_PINFN_FLASH_WP_FN_PUSH_PULL);
+	reg_wr(BOARD_PIN_FLASH_PROTECT_REG, BOARD_PIN_FLASH_PROTECT_ON);
+	reg_wr(BOARD_PIN_FLASH_PROTECT_FN_REG, BOARD_PIN_FLASH_PROTECT_FN);
 }
 
 /**
@@ -30,7 +31,7 @@ inline void flash_wp_init(void)
  */
 inline void flash_wp_open(void)
 {
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_HIGH);
+	reg_wr(BOARD_PIN_FLASH_PROTECT_REG, BOARD_PIN_FLASH_PROTECT_OFF);
 }
 
 /**
@@ -40,7 +41,7 @@ inline void flash_wp_open(void)
  */
 inline void flash_wp_close(void)
 {
-	reg_wr_byte(SYS_PIN_FLASH_WP, SYS_PIN_FLASH_WP_PORT42_PIN_REG_LOW);
+	reg_wr(BOARD_PIN_FLASH_PROTECT_REG, BOARD_PIN_FLASH_PROTECT_ON);
 }
 
-#endif /* SILMA_BOARD_PCB800869_FLASH_PIN_H */
+#endif /* SILMA_CHIP_RL6492_FLASH_PIN_H */

@@ -7,7 +7,7 @@
  * that stalls the MCU leaves the light alone.
  *
  * The channel, its pin, the frequency, the level that is dark and the shortest light of a period
- * are the board's (board_pins.h, BOARD_BL_PWM_*). The duty counts are the dark part of a period,
+ * are the board's (bl_pwm_cfg.h, BOARD_BL_PWM_*). The duty counts are the dark part of a period,
  * so full light is a duty of 0: a pin that never moves.
  */
 #include "hal/bl_pwm.h"

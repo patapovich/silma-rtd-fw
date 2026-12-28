@@ -11,13 +11,17 @@ bytes for the emulator's check.
 
 --full writes that file, board/<board>/edid_bytes.c, for every board in FULL, with the product code and the name given
 there: two boards with one kind of panel say the same timings, and the product code tells them apart.
---check: fail when a committed file is another one.
+--check: fail when a committed file is another one. With SILMA_PAIR_DIR (make PANEL=, tools/target.py) the file is that of the
+board SILMA_BOARD with the panel SILMA_PANEL, in that folder: the bytes of the first board's description with this panel.
 """
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import target  # noqa: E402
+
 BASE = 'spec/edid_m0.hex'
 BLOCK = 128
 PRODUCT_AT = 10                  # product code, low byte first
@@ -70,9 +74,18 @@ def text(data):
 
 def full(check):
     """board/<board>/edid_bytes.c of every board in FULL"""
-    data = base(os.path.join(ROOT, BASE))
-    for board, (product, name) in sorted(FULL.items()):
-        rel = 'board/%s/edid_bytes.c' % board
+    pair = os.environ.get('SILMA_PAIR_DIR')
+    if pair:
+        import edid_values
+        import gen_edid
+        edid_values.BOARD_SPEC = 'spec/board/%s_edid.tsv' % target.FIRST_BOARD
+        with open(os.path.join(ROOT, gen_edid.HEADER)) as fh:
+            macros = gen_edid.header_macros(fh.read())
+        data, boards = bytes(edid_values.encode(edid_values.values(ROOT, dict(macros, EDID_ILACE_ON=0)))), {target.board(): FULL[target.board()]}
+    else:
+        data, boards = base(os.path.join(ROOT, BASE)), FULL
+    for board, (product, name) in sorted(boards.items()):
+        rel = '%s/edid_bytes.c' % (pair or 'board/' + board)
         want = table(make(data, product, name))
         if not check:
             with open(os.path.join(ROOT, rel), 'w') as fh:

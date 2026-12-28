@@ -31,10 +31,10 @@
 #include "lib/work_arena.h"
 #include "lib/xcopy.h"
 /*
- * the panel side of the limits (PANEL_POLICY_*: tiers, display totals, typical clock): the board's
- * panel description, chosen at build time by the board's include path (design:panel-limits)
+ * the panel side of the limits (PANEL_POLICY_*: tiers, display totals, typical clock): that of the
+ * panel the image is built for, chosen by the include path panel/<profile> (design:panel-limits)
  */
-#include "board_panel.h"
+#include "panel_policy.h"
 
 /*
  * Fixed-point units of this file (units, not hardware values): each one is a of the

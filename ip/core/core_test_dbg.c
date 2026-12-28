@@ -23,6 +23,7 @@
 #include "kernel/k.h" /* k_now16 */
 #include "kernel/kshared.h"
 #include "chip_fields.h"
+#include "board_gen.h"
 
 STATIC_ASSERT(CORE_TEST_RES + CORE_TEST_RES_LEN == CORE_TEST_SIZE,
 	      "the result field ends the block");
@@ -734,16 +735,16 @@ static uint8_t test_led(uint8_t a)
 	ct_res[CORE_TEST_LED_FF4C] = reg_rd(MCU_PWM01_DUTY_LO_REG);
 	ct_res[CORE_TEST_LED_FF53] = reg_rd(MCU_PWM_DUTY_WIDTH_REG);
 	ct_res[CORE_TEST_LED_FFF2] = reg_rd(MCU_FFF2_REG);
-	ct_res[CORE_TEST_LED_PINFN] = reg_rd(SYS_PINFN_LED1_REG);
-	ct_res[CORE_TEST_LED_LEVEL] = reg_rd(SYS_PIN_LED1_REG);
+	ct_res[CORE_TEST_LED_PINFN] = reg_rd(BOARD_PIN_LED1_FN_REG);
+	ct_res[CORE_TEST_LED_LEVEL] = reg_rd(BOARD_PIN_LED1_REG);
 	ct_put16(CORE_TEST_LED_DUTY, led_duty(a));
 	led_lit = 0u;
 	led_edges = 0u;
-	was = reg_ftest(SYS_PIN_LED1_PORT56_PIN_REG);
+	was = reg_ftest(BOARD_PIN_LED1);
 	k_checkin = 1;
 	led_ms = k_now16();
 	for (n = 0u; n < CORE_TEST_LED_N; n++) {
-		now = reg_ftest(SYS_PIN_LED1_PORT56_PIN_REG);
+		now = reg_ftest(BOARD_PIN_LED1);
 		if (now == 0u) { /* lit */
 			led_lit++;
 			if (was != 0u)
@@ -800,15 +801,15 @@ static uint8_t test_soft(uint8_t a)
 	}
 	ct_res[CORE_TEST_SOFT_P] = p;
 	ct_res[CORE_TEST_SOFT_N] = lit;
-	ct_res[CORE_TEST_SOFT_PINFN] = reg_rd(SYS_PINFN_LED2_REG);
-	ct_res[CORE_TEST_SOFT_LEVEL] = reg_rd(SYS_PIN_LED2_REG);
+	ct_res[CORE_TEST_SOFT_PINFN] = reg_rd(BOARD_PIN_LED2_FN_REG);
+	ct_res[CORE_TEST_SOFT_LEVEL] = reg_rd(BOARD_PIN_LED2_REG);
 	led_lit = 0u;
 	led_edges = 0u;
-	was = reg_ftest(SYS_PIN_LED2_PORT57_PIN_REG);
+	was = reg_ftest(BOARD_PIN_LED2);
 	k_checkin = 1;
 	led_ms = k_now16();
 	for (n = 0u; n < CORE_TEST_LED_N; n++) {
-		now = reg_ftest(SYS_PIN_LED2_PORT57_PIN_REG);
+		now = reg_ftest(BOARD_PIN_LED2);
 		if (now == 0u) { /* lit */
 			led_lit++;
 			if (was != 0u)

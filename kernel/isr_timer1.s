@@ -42,7 +42,7 @@ _bl_edge_at:
 	mov	dptr,#(_k_bl_t + 6)
 	movx	a,@dptr
 	xch	a,b
-	mov	dptr,#BOARD_BL_PIN	; backlight enable: 0 = on, 1 = released = off
+	mov	dptr,#BOARD_BL_PIN	; backlight enable
 	jb	_k_bl_to_off,00013$
 00011$:
 	mov	a,0x8A			; TL0
@@ -54,7 +54,7 @@ _bl_edge_at:
 	jz	00021$
 	clr	c
 00021$:
-	mov	a,#0x01
+	mov	a,#BOARD_BL_OFF
 	jc	00012$
 	mov	a,#BOARD_BL_ON
 00012$:
@@ -73,7 +73,7 @@ _bl_edge_at:
 00022$:
 	mov	a,#BOARD_BL_ON
 	jc	00014$
-	mov	a,#0x01
+	mov	a,#BOARD_BL_OFF
 00014$:
 	movx	@dptr,a
 	jc	00013$

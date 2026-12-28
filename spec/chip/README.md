@@ -25,7 +25,7 @@ section 5). Its table serves two things.
   watchdog, clocks, DDC channels with channel 3, debug slave, flash port, power groups, port pins, key ADC, and the eDP
   transmitter with its AUX channel. For the full firmware it also has the scaler, the OSD, the colour stages, the HDMI
   receiver, the picture measure and the transmitter clock, each register under the name the shared code uses. Not in it:
-  audio, HDCP, the role of a pin, the display PLL under its shared names, and the eFuse (page 24, left out on purpose: no
+  audio, HDCP, the display PLL under its shared names, and the eFuse (page 24, left out on purpose: no
   code for this chip can name it). `rl6432/boot.tsv` has the memory map, `rl6432/power.md` the power groups and their order,
   and `rl6432/debug/` what the debug slave of the full firmware may read and, in a DEBUG image, poke (the first images have the
   shorter lists of `spec/first/`).
@@ -42,6 +42,32 @@ What a row of `rl6432/regs.tsv` says and does not say:
   `SYS_PIN_BL_EN`, `SYS_PIN58_FN`, `SYS_PIN83_FN`) are names that shared headers ask for.
 
 `chip/rl6432/chip_cfg.h` gives the chip's own numbers, each with its source or marked as a belief; nothing in it is borrowed.
+
+## Pins: `pins.tsv` and the rows `pins_*` of `boot.tsv`
+
+`<chip>/pins.tsv` has one row per pin function register (page 10), in the order of the addresses. It holds what is the same on every
+board with the chip; what a board uses a pin for is in `hw/boards/<board>.conf`. `tools/gen_board.py` reads both.
+
+| column | content |
+|---|---|
+| `fn_reg` | address of the pin function register |
+| `level_reg` | register of the pin's level (`0xFE04`), a port bit of the SFR space (`SFR 0xB0.7`), `-` = none or not looked up |
+| `pin` | the pin by its package number or its port name, as a board file writes it |
+| `reset` | function register after a chip reset; `-` = not read |
+| `job` | the job that is fixed in the chip (`edp_aux_p`, `hdmi_ddc_scl`); `-` = free for a board |
+| `kind` | of a pin with a fixed job: `alt` = the firmware sets the function `fn`, `keep` = in use at its reset function, no image writes the register; `reg` = no pin, a register of another job in the same page |
+| `fn` | code of the function register for `alt`; the chip's register table has to name it |
+
+A free pin that a board uses as an output needs its level register here and both the function and the level in `regs.tsv`; the
+generator stops with the name of the pin when one is missing.
+
+| row of `boot.tsv` | what it says |
+|---|---|
+| `pins_first` | the one use whose level the first instruction after a reset sets, or `none` |
+| `pins_restart` | uses made safe in the reset entry, before any C code: a restart by the programmer keeps the pins of the running image |
+| `pins_start` | uses the safe set-up writes, or `all` |
+| `pins_order` | `levels first` (every level, then every function in the order of the registers) or `pin by pin` |
+| `pins_read` | what a read of a level register gives: `pins` or `latches` |
 
 ## Columns of `regs.tsv`
 

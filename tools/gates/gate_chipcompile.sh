@@ -15,11 +15,17 @@ FROM=$1; TO=$2; OUT=$3; SRCS=$4
 ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 PY=${PYTHON:-python3}
 CC=${SDCC_BIN:?}/sdcc
+# the pins of a board are names of its chip: the two headers with them come from a board with chip/TO, all others from the build's board
+BOARD2=$(cd "$ROOT" && grep -lE "^CHIP[ :]*=[ ]*$TO\$" board/*/board.mk | head -1)
+[ -n "$BOARD2" ] || { echo "CHIPCC no board with $TO"; exit 1; }
+rm -rf "$OUT"; mkdir -p "$OUT/pins"
+cp "$ROOT/$(dirname "$BOARD2")"/board_gen.h "$ROOT/$(dirname "$BOARD2")"/bl_pwm_cfg.h "$OUT/pins/" || exit 1
 FLAGS=()
 for f in ${CFLAGS:?}; do
   case $f in
     -DSILMA_BUILD_ID=*) ;;
     -Ichip/"$FROM") FLAGS+=("-Ichip/$TO") ;;
+    -Iboard/*) FLAGS+=("-I$OUT/pins" "$f") ;;
     *) FLAGS+=("$f") ;;
   esac
 done
@@ -28,7 +34,6 @@ case " ${FLAGS[*]} " in
   *) echo "CHIPCC no -Ichip/$FROM in CFLAGS"; exit 1 ;;
 esac
 FLAGS+=(-DSILMA_COMPILE_CHECK=1)
-rm -rf "$OUT"; mkdir -p "$OUT"
 one() {   # source: compile it; the output is kept only when it fails
   local s=$1 m
   m=$(echo "${s%.c}" | tr / _)

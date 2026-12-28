@@ -5,10 +5,6 @@
 # the full firmware for it, make trial-board the files a writer takes (docs/porting-guide.md, "The trial image"). It borrows
 # no file of another board (no STANDIN): a module that wants a file this board does not have stops the compile.
 CHIP := rl6432
-# the panel tells itself over AUX as an APP C116 "097L1JY12A": its DPCD and its timing are those of this profile
-# (spec/board/rtd2556t_97.md). What differs on this chip and board is in spec/panel/lp097qx1_rl6432.tsv. A first image reads
-# no file of the panel
-PANEL := lp097qx1
 FIRST_ONLY := 1
 # no audio in any image: the audio parts of this board are not identified
 AUDIO := none

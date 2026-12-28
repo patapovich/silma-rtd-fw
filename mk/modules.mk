@@ -23,7 +23,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -35,7 +35,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -87,8 +87,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -135,7 +135,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -175,7 +175,7 @@ HICODE_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -192,7 +192,7 @@ HICONST_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -220,7 +220,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -311,7 +311,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/led_pwm.c \
@@ -320,7 +320,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -372,8 +372,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -419,7 +419,7 @@ CSRCS := \
 	ip/dpll/dpll_fit.c \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -457,7 +457,7 @@ HICODE_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -474,7 +474,7 @@ HICONST_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -502,7 +502,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -591,7 +591,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -611,7 +611,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -681,8 +681,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -732,7 +732,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -780,7 +780,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_audio_ev.c \
@@ -804,7 +804,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
@@ -833,7 +833,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
@@ -1005,7 +1005,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/led_pwm.c \
@@ -1022,7 +1022,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -1092,8 +1092,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -1142,7 +1142,7 @@ CSRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -1188,7 +1188,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_audio_ev.c \
@@ -1212,7 +1212,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
@@ -1241,7 +1241,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
@@ -1408,7 +1408,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -1462,8 +1462,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -1513,7 +1513,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -1566,7 +1566,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	svc/svc_hdmi_tcrc_lab.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
@@ -1589,7 +1589,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	svc/svc_hdmi_tcrc_lab.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -1687,7 +1687,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/led_pwm.c \
@@ -1740,8 +1740,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -1790,7 +1790,7 @@ CSRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -1843,7 +1843,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	svc/svc_hdmi_tcrc_lab.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
@@ -1866,7 +1866,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	svc/svc_hdmi_tcrc_lab.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -1963,7 +1963,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -1981,7 +1981,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -2033,8 +2033,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -2084,7 +2084,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -2145,7 +2145,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -2167,7 +2167,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -2187,7 +2187,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -2295,7 +2295,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/led_pwm.c \
@@ -2310,7 +2310,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -2362,8 +2362,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -2412,7 +2412,7 @@ CSRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -2471,7 +2471,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -2493,7 +2493,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -2513,7 +2513,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -2619,7 +2619,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -2631,7 +2631,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -2683,8 +2683,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -2731,7 +2731,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -2790,7 +2790,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -2808,7 +2808,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -2831,7 +2831,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -2935,7 +2935,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/led_pwm.c \
@@ -2944,7 +2944,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -2996,8 +2996,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -3043,7 +3043,7 @@ CSRCS := \
 	ip/dpll/dpll_fit.c \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -3100,7 +3100,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -3118,7 +3118,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -3140,7 +3140,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -3243,7 +3243,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -3263,7 +3263,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -3333,8 +3333,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -3384,7 +3384,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -3432,7 +3432,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_audio_ev.c \
@@ -3456,7 +3456,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
@@ -3485,7 +3485,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
@@ -3657,7 +3657,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -3677,7 +3677,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -3749,8 +3749,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -3800,7 +3800,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -3848,7 +3848,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_audio_ev.c \
@@ -3872,7 +3872,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
@@ -3901,7 +3901,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
@@ -4075,7 +4075,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -4149,8 +4149,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -4200,7 +4200,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -4247,7 +4247,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_panel_power.c \
@@ -4270,7 +4270,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -4451,7 +4451,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -4463,7 +4463,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -4515,8 +4515,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -4563,7 +4563,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -4618,7 +4618,7 @@ HICODE_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
@@ -4639,7 +4639,7 @@ HICONST_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
@@ -4671,7 +4671,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -4773,7 +4773,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -4829,8 +4829,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -4880,7 +4880,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -4941,7 +4941,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/vga/vga_seq.c
 HICONST_SRCS := \
@@ -4966,7 +4966,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/vga/vga_seq.c
 BANK1_SRCS := \
@@ -5088,7 +5088,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -5098,7 +5098,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -5150,8 +5150,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -5198,7 +5198,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -5236,7 +5236,7 @@ HICODE_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -5253,7 +5253,7 @@ HICONST_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -5281,7 +5281,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -5371,7 +5371,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -5389,7 +5389,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -5459,8 +5459,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -5510,7 +5510,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -5556,7 +5556,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_audio_ev.c \
@@ -5580,7 +5580,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
@@ -5609,7 +5609,7 @@ BANK4_SRCS := \
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	svc/svc_audio_set.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
@@ -5777,7 +5777,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -5793,7 +5793,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -5845,8 +5845,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -5896,7 +5896,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -5955,7 +5955,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -5977,7 +5977,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -5997,7 +5997,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -6104,7 +6104,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -6114,7 +6114,7 @@ CSRCS := \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
 	svc/svc_audio_set.c \
@@ -6166,8 +6166,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL).c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -6214,7 +6214,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -6271,7 +6271,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -6289,7 +6289,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
@@ -6311,7 +6311,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
-	board/$(BOARD)/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	variant/dp/ip/osd/osd_pool.c \
@@ -6415,7 +6415,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -6461,8 +6461,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL)_rl6432.c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -6504,7 +6504,7 @@ CSRCS := \
 	panel/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -6541,7 +6541,7 @@ HICODE_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
@@ -6557,7 +6557,7 @@ HICONST_SRCS := \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	panel/panel.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -6660,7 +6660,7 @@ CSRCS := \
 	kernel/isr_exint1.c \
 	kernel/isr_int2_wdt.c \
 	hal/reg.c \
-	board/$(BOARD)/gpio.c \
+	chip/$(CHIP)/gpio.c \
 	hal/clk.c \
 	hal/delay.c \
 	hal/clk_pll.c \
@@ -6711,8 +6711,8 @@ CSRCS := \
 	svc/svc_panel_power.c \
 	svc/svc_panel_jobs.c \
 	svc/svc_panel_psave.c \
-	board/$(BOARD)/edid_bytes.c \
-	panel/$(PANEL)_rl6432.c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
 	lib/seq.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -6757,7 +6757,7 @@ CSRCS := \
 	svc/svc_clk_sleep.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c \
+	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -6800,7 +6800,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
 	svc/svc_panel_power.c \
@@ -6822,7 +6822,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
-	board/$(BOARD)/hdmi.c
+	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \

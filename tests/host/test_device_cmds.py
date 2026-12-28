@@ -255,8 +255,13 @@ def refusals():
     os.makedirs(os.path.join(root, 'hw', 'panels'))
     for name in ('spec', 'board'):
         os.symlink(os.path.join(ROOT, name), os.path.join(root, name))
+    for name in ('boards', 'tested.conf'):
+        os.symlink(os.path.join(ROOT, 'hw', name), os.path.join(root, 'hw', name))
+    with open(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), encoding='utf-8') as fh:
+        text, n = re.subn(r'(?m)^(resolution\s*=).*$', r'\1 1920 x 1080   # another one', fh.read())
+    check(n == 1, 'the panel file has one resolution')
     with open(os.path.join(root, 'hw', 'panels', 'lp097qx1.conf'), 'w', encoding='utf-8') as fh:
-        fh.write('[panel]\nresolution   = 1920 x 1080   # another one\n')
+        fh.write(text)
     dev = factory()
     code, text = do(dev, 'install', IMAGE, answers=['write'], copies='none', root=root)
     check(code == 1 and '1920 x 1080' in text and not dev.erased, 'install, a panel of another size: ' + text)

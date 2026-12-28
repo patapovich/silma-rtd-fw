@@ -26,7 +26,7 @@ static uint8_t reg_mem[0x10000];
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 #define XTAL_HZ       14318180.0
-#define KHZ_PANEL     205344ul /* spec/panel/lp097qx1.tsv dclk_freerun_khz */
+#define KHZ_PANEL     205344ul /* spec/edp/panel_profile.tsv dclk_freerun_khz */
 #define KHZ_LOW       35500ul  /* the lowest PLL clock / 4 */
 #define KHZ_STEP      997ul    /* a prime: no clock lands on a step of the plan twice */
 

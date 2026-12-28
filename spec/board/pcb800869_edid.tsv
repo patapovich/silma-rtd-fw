@@ -4,8 +4,8 @@
 # Columns: path (member path, array index after a dot; a path that is no member = a named constant used by '=name' or
 # a formula), value (integer; str:TEXT = characters; chroma:X = 10-bit code round(X x 1024) through EDID_CHROMA_CODE()
 # of lib/edid_gen.h, X with at most four decimals; =name = another row; expr:E = a formula over rows, macros of
-# lib/edid_gen.h, panel.NAME = a plain number of the panel profile spec/panel/<panel>.tsv and limit.NAME = a row of its
-# mode policy limits spec/panel/<panel>_policy.tsv, <panel> = PANEL of board.mk; no numbers in a formula, source
+# lib/edid_gen.h, panel.NAME = a number of the panel's file hw/panels/<panel>.conf (tools/silmalib/values.py) and
+# limit.NAME = a row of its mode policy limits spec/video/panel_limits.tsv; no numbers in a formula, source
 # ), source (evidence), meaning. Array rows are
 # named (chroma.red_x) or numbered from 0; file order = array order. Missing array members are zero (std 5..7,
 # vics 12..23). What the panel decides (image size, native timing, range limits) is a formula: a new panel or a moved

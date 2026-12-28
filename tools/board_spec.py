@@ -19,7 +19,6 @@ The flash map is a board fact (where this board keeps its HDCP key and its setti
 """
 import argparse
 import os
-import pathlib
 import re
 
 FLASH_COLS = ['kind', 'start', 'size', 'jedec', 'reason', 'writer']
@@ -29,7 +28,7 @@ REASONS += ('calib',)                         # the calibration table's sectors 
 BOOT_KEYS = ('boot_bank', 'bank_size', 'sector_size', 'code_limit', 'bank_switch')
 MARKER_KEYS = ('marker_addr', 'marker_bytes')
 XDATA_FIRST, XDATA_REGS = 0xD700, 0xFD00     # XDATA RAM starts at D700, the MCU registers at FD00 (spec/image.md)
-REPO = str(pathlib.Path(__file__).resolve().parent.parent)
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def _rows(path, what):

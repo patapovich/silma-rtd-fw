@@ -3,13 +3,13 @@
 # Copyright (C) 2026 The Silma authors
 """gate_board.py ROOT ASM_DIR NW_RULES_JSON NOI --board BOARD
 
-The pin table of the board (spec/board/<board>_pins.tsv, spec/board/README.md) against the generated code and the
-never-write rules. The table itself is checked by tools/gen_board.py, which this gate loads it with.
-  BD-TABLE   the table breaks a rule of its own (gen_board.SpecError)
-  BD-SAFE    gpio_safe_init writes other pins, other values or another order than the columns level_step, fn_step, safe_level
-             and fn; or it writes a pin through an address or with a value the gate cannot follow
-  BD-CRT0    crt0 writes a pin register to another value than its safe level or its function code, or a pin that has no
-             row with a role; or the function of a pin before its level
+The pins of the board (hw/boards/<board>.conf on the chip's spec/chip/<chip>/pins.tsv) against the generated code and the
+never-write rules. The file itself is checked by tools/gen_board.py, which this gate loads it with.
+  BD-FILE    the file breaks a rule of its own (gen_board.SpecError)
+  BD-SAFE    gpio_safe_init writes other pins, other values or another order than the safe set-up of the file; or it writes a pin
+             through an address or with a value the gate cannot follow
+  BD-CRT0    crt0 writes a pin register to another value than its safe level or its function code, or a pin the file does not
+             name; or the function of a pin before its level
   BD-RULE    a pin the firmware leaves alone (kind keep or -) that a rule lets it write, or a pin it sets whose function
              code, or safe level in the safe set-up, the rule of the register does not take
 """
@@ -80,7 +80,7 @@ def wanted(pins):
 
 
 def check_safe(pins, writes):
-    """the writes of gpio_safe_init against the steps of the table"""
+    """the writes of gpio_safe_init against the steps of the file"""
     want = wanted(pins)
     for n in range(max(len(want), len(writes))):
         if n >= len(writes):
@@ -88,9 +88,9 @@ def check_safe(pins, writes):
         place, v, i = writes[n]
         got = '%s = %s (line %d %s)' % (text(place), '?' if v is None else '0x%02X' % v, i.line, i.src or '')
         if n >= len(want):
-            return ['BD-SAFE   a write the table has no step for: %s' % got]
+            return ["BD-SAFE   a write the board's file has no step for: %s" % got]
         if (place, v) != want[n][:2]:
-            return ['BD-SAFE   step %d (%s): %s = 0x%02X in the table, the code writes %s' % (
+            return ["BD-SAFE   step %d (%s): %s = 0x%02X by the board's file, the code writes %s" % (
                 n + 1, want[n][2], text(want[n][0]), want[n][1], got)]
     return []
 
@@ -106,9 +106,9 @@ def check_crt0(pins, writes):
         want = None if p is None else p.safe if place in levels else p.fn
         got = '%s = %s (line %d)' % (text(place), '?' if v is None else '0x%02X' % v, i.line)
         if want is None:
-            errs.append('BD-CRT0   crt0 writes a pin the table gives no value: %s' % got)
+            errs.append("BD-CRT0   crt0 writes a pin the board's file gives no value: %s" % got)
         elif v != want:
-            errs.append('BD-CRT0   %s: 0x%02X in the table, crt0 writes %s' % (p.role, want, got))
+            errs.append("BD-CRT0   %s: 0x%02X by the board's file, crt0 writes %s" % (p.role, want, got))
         elif place in fns and p.level and p.safe is not None and p.level not in seen:
             errs.append('BD-CRT0   %s: crt0 writes the function before the level: %s' % (p.role, got))
         seen.add(place)
@@ -155,7 +155,7 @@ def main():
     try:
         pins = gen_board.load(a.root, a.board)
     except (gen_board.SpecError, OSError) as e:
-        sys.exit('BD-TABLE  %s' % e)
+        sys.exit('BD-FILE   %s' % e)
     with open(a.rules, encoding='utf-8') as f:
         rules = json.load(f)['rules']
     syms, rst = asmscan.load_noi(a.noi), asmscan.load_rst_syms(a.asm_dir)
@@ -170,7 +170,7 @@ def main():
     errs += check_crt0(pins, early) + check_rules(pins, rules)
     if errs:
         sys.exit('\n'.join(errs))
-    print('%s: %d pin registers, %d with a role; %d writes of the safe set-up and %d of crt0 as the table says' % (
+    print("%s: %d pin registers, %d with a role; %d writes of the safe set-up and %d of crt0 as the board's file says" % (
         a.board, len(pins), sum(1 for p in pins if p.role), len(wanted(pins)), sum(1 for w in early if w[0])))
 
 

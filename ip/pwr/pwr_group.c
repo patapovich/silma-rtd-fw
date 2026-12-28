@@ -12,6 +12,7 @@
 #include "hal/delay.h"
 #include "ip/pwr/pwr_group.h"
 #include "lib/records.h"
+#include "board_gen.h"
 
 /* power-on flag wait 250 us (spec/seq/display_power.tsv steps 8, 10) */
 #define FLAG_WAIT_US 250u
@@ -45,8 +46,9 @@ uint8_t pwr_group_up(void)
 	reg_upd(PWR_GA_CTRL_REG, PWR_GA_CTRL_SEN_MASK, PWR_GA_CTRL_SEN_ON);
 	if (!flag_wait(PWR_GA_CTRL_SFLAG_MASK)) /* strong power-on flag, 250 us */
 		return E_GA_FLAG;
-	/* VCCK_OFF regulator enable (pin 38 released), whole byte */
-	reg_wr_byte(SYS_PIN_VCCK_OFF, SYS_PIN_VCCK_OFF_PORT47_PIN_REG_HIGH);
+	/* the pins the board only holds: on PCB800869 one, maybe the enable of the core regulator
+	 */
+	BOARD_PINS_HELD();
 	/* digital isolation off */
 	reg_upd(PWR_GA_CTRL_REG, PWR_GA_CTRL_ISO_MASK, PWR_GA_CTRL_ISO_NORMAL);
 	/* analog isolation off (P00.F0.gaiso: 11 is normal) */

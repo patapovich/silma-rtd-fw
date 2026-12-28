@@ -1,7 +1,7 @@
 # Line-buffer mode policy limits (design:mode-policy): the chip and scaler side of the window that a display plan must
 # stay inside, the decision ids and the rules of the search. tools/gen_consts.py -> lib/policy_limits.h (prefix
 # POLICY_). Integer units in the name. The panel side (display clock, line rate, blank, frame rate floor and display
-# totals of each confidence tier) is the panel's description, spec/panel/<panel>_policy.tsv (design:panel-limits).
+# totals of each confidence tier) is in spec/video/panel_limits.tsv (design:panel-limits).
 # Tier 0 = verified (every limit seen working on the bench panel), 1 = nominal (own-firmware limits, default),
 # 2 = experimental (opt-in, never watched on the panel). Python reference: the mode-support policy model.
 name	value	unit	meaning

@@ -16,7 +16,7 @@ picture.
 
 It has no event kernel, no services, no panel, no receiver, no key port and no flash code. On a board whose pins are not
 known it writes no pin. Where the hot plug pin of the HDMI input is known, the image drives it once, just before its main loop: the EDID
-is served by then, so the source sees a display when there is one to read (gpio_hotplug_show() of the board's board_pins.h; on the
+is served by then, so the source sees a display when there is one to read (gpio_hotplug_show() of the chip's board_pins.h; on the
 PCB800869 it does nothing). The code fetch keeps the read mode of the reset (FF6C is not written), which is enough at the
 crystal clock. What it may write at all is the table spec/first/writes.tsv, and for the pins of its board
 spec/first/writes_pins_<board>.tsv; tools/gates/gate_first.py compares every write

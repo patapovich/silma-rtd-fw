@@ -9,6 +9,7 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "svc/svc_audio.h"
+#include "board_gen.h"
 
 STATIC_ASSERT(BOARD_AUDIO_AMP_RELEASE == 0, "PCB800869 has no way to release its amplifier");
 
@@ -29,5 +30,5 @@ void board_audio_pins(void)
 void board_amp_mute(bool mute)
 {
 	(void)mute; /* never released on this board */
-	reg_wr_byte(SYS_PIN_AMP_MUTE, SYS_PIN_AMP_MUTE_PORT84_PIN_REG_HIGH);
+	reg_wr(BOARD_PIN_AMP_MUTE_REG, BOARD_PIN_AMP_MUTE_ON);
 }

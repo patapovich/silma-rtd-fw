@@ -7,7 +7,7 @@
  * comes from the line rate and the panel's row follow_vblank_max, never from a constant here.
  */
 #include "svc/svc_vrr.h"
-#include "board_panel.h"
+#include "panel_policy.h"
 #include "chip/chip.h"
 #include "ip/dp_rx/dp_rx.h" /* dprx_mode */
 #include "kernel/k.h"

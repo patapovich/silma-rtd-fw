@@ -13,7 +13,7 @@ disagree about an offset. Byte order: most significant byte first. CRC: CRC-32 o
 
 The update layout is the one of flash layout L1b (spec/update/layout.md, D16): the live slot is banks 1-8 whole,
 the HDCP key sector at 0xBF000 (spec/board/<board>_flash_l1b.tsv, MAP_LAYOUT). A `make LAYOUT=l1b` build carries its
-image header at 0x7000 of the home bank (tools/pack.py --layout l1b): `pack` takes board, variant, version, build id
+image header at 0x7000 of the home bank (tools/pack.py --layout l1b): `pack` takes board, variant, panel, version, build id
 and settings layout from it and refuses a package whose image header differs from it (same image id: the installer
 writes the package's header). An old link (home bank 0, no header) packs only with --bank-map (its banks moved into
 the live slot: a size and format check only, that package does not run) and the meta options.
@@ -235,6 +235,18 @@ def code_end(lay, bank):
     raise ValueError('bank %d is not in the live slot' % bank)
 
 
+def variant_byte(variant, panel):
+    """the variant byte of a header: the number of the panel (spec/panel/panels.tsv) above the variant of the build"""
+    if not 0 <= variant < 1 << F['ih_panel_shift'] or not 0 <= panel < 1 << (8 - F['ih_panel_shift']):
+        raise ValueError('variant %d or panel %d does not fit the header' % (variant, panel))
+    return panel << F['ih_panel_shift'] | variant
+
+
+def split_variant(byte):
+    """{'variant', 'panel'} of the variant byte of a header or of a board's identity"""
+    return {'variant': byte & ((1 << F['ih_panel_shift']) - 1), 'panel': byte >> F['ih_panel_shift']}
+
+
 def header_size(n):
     return F['ih_off_rows'] + F['row_size'] * n + F['crc_size']
 
@@ -247,7 +259,7 @@ def image_header(meta, common, banks):
     if len(common) != F['common_size']:
         raise ValueError('common area %d bytes' % len(common))
     h = bytearray([F['ih_magic0'], F['ih_magic1'], F['ih_magic2'], F['ih_magic3'], F['ih_format'],
-                   meta['board'], meta['chip'], meta['variant']])
+                   meta['board'], meta['chip'], variant_byte(meta['variant'], meta.get('panel', 0))])
     h += bytes(meta['version']) + bytes(meta['build_id'])
     h += bytes([banks[0][0], n]) + be(meta.get('settings', 0), 2) + be(crc32(common), 4)
     for bank, code in banks:
@@ -279,7 +291,7 @@ def parse_header(h, off=0):
         rows.append({'bank': h[r + F['row_off_bank']], 'end': (h[r + F['row_off_end']] << 8) | 0xFF,
                      'crc': ube(h, r + F['row_off_crc'], 4)})
     return {'board': h[off + F['ih_off_board']], 'chip': h[off + F['ih_off_chip']],
-            'variant': h[off + F['ih_off_variant']], 'version': tuple(h[off + 8:off + 12]),
+            **split_variant(h[off + F['ih_off_variant']]), 'version': tuple(h[off + 8:off + 12]),
             'build_id': bytes(h[off + 12:off + 16]), 'home': h[off + F['ih_off_home']], 'n': n,
             'settings': ube(h, off + F['ih_off_settings'], 2), 'common_crc': ube(h, off + F['ih_off_common_crc'], 4),
             'rows': rows, 'size': size, 'id': ube(h, off + size - F['crc_size'], 4)}
@@ -488,7 +500,7 @@ def main():
         if built:
             given = {k: meta[k] for k, v in (('version', a.version), ('build_id', a.build_id),
                                               ('settings', a.settings)) if v is not None}
-            meta.update({k: built[k] for k in ('board', 'chip', 'variant', 'build_id', 'settings')})
+            meta.update({k: built[k] for k in ('board', 'chip', 'variant', 'panel', 'build_id', 'settings')})
             meta['version'] = list(built['version'])
             for k, v in sorted(given.items()):
                 if v != meta[k]:
@@ -513,8 +525,8 @@ def main():
     img = info['image']
     print('package %d bytes, CRC %08X, flags %02X, loader >= %d' % (info['total'], info['crc'], info['flags'],
                                                                      info['min_loader']))
-    print('image id %08X board %d chip %d variant %d version %s build %s home %d settings %d' % (
-        img['id'], img['board'], img['chip'], img['variant'], '.'.join(map(str, img['version'])),
+    print('image id %08X board %d chip %d variant %d panel %d version %s build %s home %d settings %d' % (
+        img['id'], img['board'], img['chip'], img['variant'], img['panel'], '.'.join(map(str, img['version'])),
         img['build_id'].hex(), img['home'], img['settings']))
     for k, r in enumerate(info['records']):
         print('  record %d: bank %d 0x%04X raw %d stored %d method %d' % (k, r['bank'], r['addr'], r['raw'],

@@ -28,7 +28,7 @@ import target  # noqa: E402
 TARGET = target.load(ROOT)
 CHIP = TARGET.chip
 OSD = os.path.join(ROOT, 'spec', 'osd')
-PANEL = os.path.join(ROOT, 'spec', 'panel', TARGET.panel + '.tsv')
+PANEL = os.path.join(ROOT, 'hw', 'panels', TARGET.panel + '.conf')
 BOARD_MK = os.path.join(ROOT, 'board', TARGET.board, 'board.mk')
 # panel orientation of the board description (OSD_ORIENT := 0..3 in board.mk = 0, 90, 180, 270 degrees; absent = 0).
 # Only the OSD turns. The build default stays 0 until the rotation facts are proven (OF-OSD-ROTATE); the DEBUG command

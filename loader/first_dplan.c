@@ -9,7 +9,7 @@
 
 #define DP_COUNT_HZ 26984UL /* spec/first.md: one count of the clock detector */
 
-/* the panel's range (spec/panel/lp097qx1.tsv, the limits the bench proved) */
+/* the panel's range (spec/panel/lp097qx1.md, the limits the bench proved) */
 #define DP_DCLK_AIM  205210000UL /* 2208 x 1549 x 60 Hz, the panel's own clock */
 #define DP_DH_MIN    2160u       /* spec/video/disp_plan.tsv */
 #define DP_DH_MAX    2348u       /* spec/video/disp_plan.tsv */

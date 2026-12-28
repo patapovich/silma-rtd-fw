@@ -4,8 +4,8 @@
 """Refresh ceiling chain (BL-128, spec/edp/link_training.md row "link ceiling above 60 Hz", open fact OF-HIREFRESH):
 the limits that decide the highest refresh the image may show or invite agree with each other.
 
-  R1 LINK    the eDP link (lanes x link rate x 8 data bits per symbol / bits per pixel, spec/panel/lp097qx1.tsv)
-             carries every tier's highest display clock (spec/panel/lp097qx1_policy.tsv): a tier cap above the link
+  R1 LINK    the eDP link (lanes x link rate x 8 data bits per symbol / bits per pixel, hw/panels/lp097qx1.conf)
+             carries every tier's highest display clock (the limits of the same file): a tier cap above the link
              would plan a stream the link cannot send
   R2 RANGE   the EDID range limits (spec/board/pcb800869_edid.tsv) invite no refresh above what tier 0 (verified) has
              shown at full panel height: range_v_max <= floor(min(dclk_max / (dv_min_full x dh_min), lr_cap /
@@ -20,7 +20,7 @@ that break them put a number in the place of the formula.
 The EDID range H rate and pixel clock are INPUT limits (receiver side): with frame sync the panel line rate is
 f x DV whatever the input's line count, so they are judged against the listed timings and the max TMDS (R3, R4),
 not against a tier's lr_cap / dclk_max. Interlaced timings are not judged here (test_edid_caps refuses them).
-Units as the policy table states them: *_dclk_max in kHz, *_lr_cap in Hz.
+Units as spec/video/panel_limits.tsv states them: *_dclk_max in kHz, *_lr_cap in Hz.
 
 The real tree must pass; copies of the spec with one limit moved past another must fail (mutations), each with exactly
 the one rule it names. The table of refresh tops per tier is printed so a raised experimental cap (BL-128 stage 2)
@@ -32,11 +32,12 @@ from fractions import Fraction as F
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import edid_values, gen_edid  # noqa: E402
-PANEL = 'spec/panel/lp097qx1.tsv'
-POLICY = 'spec/panel/lp097qx1_policy.tsv'
+from silmalib import values  # noqa: E402
+PANEL = 'hw/panels/lp097qx1.conf'
+UNITS = 'spec/edp/panel_profile.tsv'       # bits per byte, colours per pixel, link symbol rate per rate code
 EDID = 'spec/board/pcb800869_edid.tsv'
 VICS = 'spec/video/cta_vics.tsv'
-BOARD_MK = 'board/pcb800869/board.mk'     # names the panel
+PAIR = ('board/pcb800869/board.mk', 'hw/tested.conf', 'spec/panel/panels.tsv')     # tools/target.py: which panel
 MACROS = gen_edid.header_macros(open(os.path.join(ROOT, gen_edid.HEADER)).read())
 TIERS = ('verified', 'nominal', 'experimental')
 VIC_MASK = 0x7F              # CTA video data block: bit 7 = native flag
@@ -62,6 +63,13 @@ def rows(root, rel):
             f = ln.rstrip('\n').split('\t')
             out[f[0]] = f[1] if len(f) > 1 else ''
     return out
+
+
+def panel_rows(root):
+    """(the numbers of the panel file and the units of the profile, the limits of the panel file)"""
+    c = values.read(root, 'panel', os.path.basename(PANEL)[:-len('.conf')])
+    return (dict(rows(root, UNITS), **{k: n.value for k, n in values.panel(c).items()}),
+            {k: n.value for k, n in values.limits(c).items()})
 
 
 def num(tab, key):
@@ -123,7 +131,7 @@ def tops(panel, pol):
 
 def chain_errors(root, show=False):
     """the errors of the refresh ceiling chain in the spec under root (empty = consistent)."""
-    panel, pol, edid, vics = rows(root, PANEL), rows(root, POLICY), edid_rows(root), vic_table(root)
+    (panel, pol), edid, vics = panel_rows(root), edid_rows(root), vic_table(root)
     errs = []
     top, link_dclk, link_hz = tops(panel, pol)
     if show:
@@ -167,18 +175,23 @@ def chain_errors(root, show=False):
 
 
 def mutated(rel, key, value):
-    """a temporary root holding a copy of the four spec tables (and board.mk) with one row's value changed."""
+    """a temporary root holding a copy of the panel file and the spec tables (and of what names the panel) with one value
+    changed: a row of a table, or 'part/line' of the panel file"""
     d = tempfile.mkdtemp(prefix='refresh_caps_')
-    for r in (PANEL, POLICY, EDID, VICS, BOARD_MK):
+    for r in (PANEL, UNITS, EDID, VICS) + PAIR:
         os.makedirs(os.path.dirname(os.path.join(d, r)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, r), os.path.join(d, r))
     p = os.path.join(d, rel)
     with open(p) as fh:
         lines = fh.readlines()
-    hit = 0
+    hit, part = 0, ''
     for i, ln in enumerate(lines):
         f = ln.split('\t')
-        if f[0] == key and not ln.startswith('#'):
+        part = ln.strip()[1:-1] if ln.startswith('[') else part
+        if rel == PANEL and '%s/%s' % (part, ln.split('=')[0].strip()) == key:
+            lines[i] = '%s = %s\n' % (key.split('/')[1], value)
+            hit += 1
+        elif f[0] == key and not ln.startswith('#'):
             f[1] = value
             lines[i] = '\t'.join(f)
             hit += 1
@@ -191,15 +204,15 @@ errs = chain_errors(ROOT, show=True)
 for e in errs:
     print('     ' + e)
 check(not errs, 'refresh ceiling chain of the real spec: link, tiers, EDID range and listed timings agree')
-top, link_dclk, _ = tops(rows(ROOT, PANEL), rows(ROOT, POLICY))
+top, link_dclk, _ = tops(*panel_rows(ROOT))
 check(top['verified'][1] < 66, 'tier 0 top at full height under 66 Hz (OF-HIREFRESH open: the bench edge is 65.5 Hz)')
 check(link_dclk == 360000, 'eDP link ceiling 4 x 2.7 Gb/s at 24 bit = 360 MHz (link_training.md, BL-128)')
 
 # (table, row, new value, the rules that must fire and no other, text one error must hold, what it shows)
 MUTATIONS = (
     (EDID, 'range_v_max', '66', {'R2'}, 'range_v_max', 'EDID range 66 Hz above the tier 0 top'),
-    (POLICY, 'experimental_dclk_max', '380000', {'R1'}, 'experimental_dclk_max', 'experimental cap above the link'),
-    (PANEL, 'link_rate', '0x06', {'R1'}, 'verified_dclk_max', 'link at the advertised 1.62 Gb/s under the tier caps'),
+    (PANEL, 'limits experimental/pixel clock', '30 .. 380 MHz', {'R1'}, 'experimental_dclk_max', 'experimental cap above the link'),
+    (PANEL, 'connection/use lane speed', '1.62 Gb/s', {'R1'}, 'verified_dclk_max', 'link at the advertised 1.62 Gb/s under the tier caps'),
     (EDID, 'dtd.0.pclk_10khz', '23500', {'R3'}, 'dtd 1 2048x1536: pixel clock', 'DTD 1 at 235 MHz above the range'),
     (EDID, 'hdmi_max_tmds_5mhz', '39', {'R3'}, 'max TMDS 195 MHz', 'max TMDS 195 MHz under the 197.27 MHz DTD 1'),
     (EDID, 'range_pclk_10mhz', '25', {'R4'}, 'range pixel clock 250 MHz', 'range pixel clock two steps over the TMDS'),
@@ -219,7 +232,7 @@ for rel, key, value, rules, text, what in MUTATIONS:
     check(ok, 'mutation %s: %s' % ('passes' if not rules else 'fails with %s only' % '+'.join(sorted(rules)), what))
 
 # the range limits follow the panel's limits (design:edid-caps): a lower verified line-rate edge moves them
-d, hit = mutated(POLICY, 'verified_lr_cap', '95000')
+d, hit = mutated(PANEL, 'seen working/line rate', 'up to 95 kHz')
 try:
     m, e = chain_errors(d), edid_rows(d)
 finally:

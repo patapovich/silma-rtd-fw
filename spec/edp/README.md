@@ -7,7 +7,7 @@ HPD deasserted). The panel lights black; the bench proves the link through the p
 AUX) and the scaler's D-domain frame CRC.
 
 Decision 2026-12-06 (`docs/DECISIONS.md`): every panel-specific value lives in the panel profile
-(`spec/panel/lp097qx1.md`, code `panel/lp097qx1.c`). The M1a sequences name profile keys (`PANEL.x`) and give the
+(`hw/panels/lp097qx1.conf`, `spec/panel/lp097qx1.md`; formulas `spec/edp/panel_profile.tsv`; code `panel_profile.c` of the board). The M1a sequences name profile keys (`PANEL.x`) and give the
 LP097QX1 value next to them; board facts (pins, lane wiring) are in `edp_phy.md` and `panel_power.md`.
 
 ## Files

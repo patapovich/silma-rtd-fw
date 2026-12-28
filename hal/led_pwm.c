@@ -8,6 +8,7 @@
 #include "hal/pwm.h"
 #include "hal/reg.h"
 #include "hal/led_pwm.h"
+#include "board_gen.h"
 
 /* the channel of pin 45, and the two channels that share its registers (hal/pwm.h) */
 #define LED_CH   PWM0
@@ -25,16 +26,16 @@ void led_pwm_on(uint16_t duty)
 	pwm_duty(LED_CH, LED_PAIR, duty);
 	pwm_on(LED_CH);
 	/* the pin last */
-	reg_wr_byte(SYS_PINFN_LED1, SYS_PINFN_LED1_FN_PWM0);
+	reg_wr(BOARD_PIN_LED1_FN_REG, BOARD_PIN_LED1_FN_PWM0);
 }
 
 void led_pwm_off(uint8_t lit)
 {
 	/* the latch first: the pin shows it as soon as it is an output again (0 = lit) */
 	if (lit != 0u)
-		reg_wr_byte(SYS_PIN_LED1, SYS_PIN_LED1_PORT56_PIN_REG_LOW);
+		reg_wr(BOARD_PIN_LED1_REG, BOARD_PIN_LED1_ON);
 	else
-		reg_wr_byte(SYS_PIN_LED1, SYS_PIN_LED1_PORT56_PIN_REG_HIGH);
-	reg_wr_byte(SYS_PINFN_LED1, SYS_PINFN_LED1_FN_PUSH_PULL);
+		reg_wr(BOARD_PIN_LED1_REG, BOARD_PIN_LED1_OFF);
+	reg_wr(BOARD_PIN_LED1_FN_REG, BOARD_PIN_LED1_FN);
 	pwm_off(LED_CH);
 }

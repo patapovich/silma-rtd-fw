@@ -70,6 +70,12 @@ def main():
     check(refused(lambda: fwpkg.lzss_decode(bytes([0x01, 0x41, 0x00, 0x0F]), 4)),
           'match past the raw length')
 
+    # the variant byte: the panel's number above the variant; an image of panel 0 has the byte it always had
+    check([fwpkg.variant_byte(v, 0) for v in range(4)] == [0, 1, 2, 3] and fwpkg.variant_byte(3, 1) == 0x13, 'variant byte')
+    check(all(fwpkg.split_variant(fwpkg.variant_byte(v, p)) == {'variant': v, 'panel': p} for v in range(16) for p in range(16)),
+          'variant byte: there and back')
+    check(refused(lambda: fwpkg.variant_byte(16, 0)) and refused(lambda: fwpkg.variant_byte(0, 16)), 'variant or panel too large')
+
     common = area(rng, 9000, F['common_size'])
     banks = [(1, area(rng, 5000, fwpkg.code_end(lay, 1) + 1 - F['code_start'])),
              (5, area(rng, 3000, fwpkg.code_end(lay, 5) + 1 - F['code_start'])),

@@ -8,7 +8,7 @@ write one byte of that slave), and lets the MCU go on afterwards; halting is the
 bytes of the slave's register port and the two registers that choose what a pin register shows, and puts all of them back.
 
     plans(root)                      -> what to read of each chip and the pins of each board, as plain data for a tool without
-                                        the tree (spec/flash/device_read.tsv, target.tsv, spec/board/<board>_pins.tsv)
+                                        the tree (spec/flash/device_read.tsv, target.tsv, hw/boards/<board>.conf)
     Reader(rd, wr).device(plans)     -> one read: {'format', 'chip', 'link': 'read' / 'off',
                                         'regs': {'0x1031': '01', ...}, 'latches': {'0xFE21': '01', ...}}
     pins(plan, read)                 -> {function register: Pin(fn, level, latch)}
@@ -23,17 +23,17 @@ A board is known by how a firmware holds its pins, not by a name somebody typed.
     device_read.py show PICTURE.json [OFF.json]  exit 0 = the board is recognised, 3 = it is not"""
 import argparse
 import collections
-import glob
 import json
 import os
 import sys
 
+import gen_board
+import target
 import target_id
 
 FORMAT = 1
 TABLE = os.path.join('spec', 'flash', 'device_read.tsv')
 COLS = ('chip', 'part', 'name', 'first', 'last', 'level')
-PIN_COLS = ('fn_reg', 'pin', 'role', 'kind', 'fn', 'active')
 PARTS = ('pins', 'source', 'pwm', 'gate', 'link', 'timing', 'input')
 GATED = ('link', 'timing', 'input')
 RX_PORT = {'rl6492': {3: 1}}                    # code of the picture source -> receiver port of the HDMI connector
@@ -84,20 +84,15 @@ def plans(root):
         if ('chip', chip) not in ids or sum(x[0] == 'gate' for x in rows) != 1:
             raise ValueError('%s: chip %s needs its identity in target.tsv and one gate' % (TABLE, chip))
         out[chip] = {'id': [[reg, value] for reg, value, _ in ids['chip', chip]], 'rows': rows}
-    pages = sorted(glob.glob(os.path.join(root, 'spec', 'board', '*_pins.tsv')))
-    names = [os.path.basename(p)[:-len('_pins.tsv')] for p in pages]
-    return {'format': FORMAT, 'chips': out,
-            'boards': {n: {'chip': _chip_of(root, n), 'pins': [{c: r[c] for c in PIN_COLS} for _, r in _rows(p, PIN_COLS)]}
-                       for n, p in zip(names, pages)}}
+    return {'format': FORMAT, 'chips': out, 'boards': {n: _board(root, n) for n in gen_board.boards(root)}}
 
 
-def _chip_of(root, board):
-    with open(os.path.join(root, 'board', board, 'board.mk'), encoding='utf-8') as f:
-        for line in f:
-            name, _, value = line.partition('=')
-            if name.rstrip(' :?') == 'CHIP':
-                return value.split('#')[0].strip()
-    raise ValueError('board/%s/board.mk names no chip' % board)
+def _board(root, name):
+    def text(v, form):
+        return '-' if v is None else form % v
+    return {'chip': target.chip_of(root, name),
+            'pins': [{'fn_reg': '0x%04X' % p.fn_reg, 'pin': p.pin, 'role': p.role or '-', 'kind': p.kind, 'fn': text(p.fn, '0x%02X'),
+                      'active': text(p.active, '%d')} for p in gen_board.load(root, name)]}
 
 
 def _regs(plan, parts):

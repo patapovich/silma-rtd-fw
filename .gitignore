@@ -24,5 +24,8 @@
 # Python bytecode
 __pycache__/
 
+# what ./silma setup writes: the user's own choice of board and panel
+/silma.conf
+
 # checkpatch's camel-case cache, written into the repository root by the style gate
 /.checkpatch-camelcase.*

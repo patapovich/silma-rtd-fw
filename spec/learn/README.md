@@ -104,7 +104,7 @@ in:
 - timing: the first detailed timing of the EDID; if there is none, what the factory firmware sent as stream data, taken as 60 Hz;
 - link: rate, lanes, spread, drive, pre-emphasis and wiring as `tools/device_read.py` found them while a picture was shown.
 
-All else is the rows of `spec/panel/lp097qx1.tsv`. The drive is used as read: the chip's eFuse is in that value already. Only four
+All else is the rows of the first board and its panel (`spec/edp/panel_profile.tsv`, `hw/panels/lp097qx1.conf`). The drive is used as read: the chip's eFuse is in that value already. Only four
 lanes at 1.62 or 2.7 Gb/s; `panel_values()` refuses any other link.
 
 LINK goes the way of `spec/seq/panel_on.tsv` and `spec/seq/link_training.tsv`: display timing free running, clocks, supply, lanes,

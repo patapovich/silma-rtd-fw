@@ -13,7 +13,7 @@
 
 #include "port/compiler.h"
 
-/* the panel (spec/panel/lp097qx1.tsv) */
+/* the panel (hw/panels/097l1jy12a.conf) */
 #define DPLAN_WIDTH   2048u
 #define DPLAN_HEIGHT  1536u
 #define DPLAN_H_SYNC  4u

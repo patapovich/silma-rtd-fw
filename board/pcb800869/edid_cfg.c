@@ -7,15 +7,15 @@
  * test tests/host/test_edid_gen.c).
  */
 #include "board/pcb800869/board.h"
-#include "board/pcb800869/board_panel.h"
+#include "panel_policy.h"
 
-/* spec/panel/lp097qx1.tsv: active_h_um of the panel */
+/* HW:[panel] active area = 196.608 x 147.456 mm: active_h_um of the panel */
 #define EDID_PANEL_ACTIVE_H_UM 196608u
-/* spec/panel/lp097qx1.tsv: active_v_um of the panel */
+/* HW:[panel] active area = 196.608 x 147.456 mm: active_v_um of the panel */
 #define EDID_PANEL_ACTIVE_V_UM 147456u
-/* spec/panel/lp097qx1.tsv: h_active of the panel */
+/* HW:[panel] resolution = 2048 x 1536: h_active of the panel */
 #define EDID_PANEL_H_ACTIVE 2048u
-/* spec/panel/lp097qx1.tsv: v_active of the panel */
+/* HW:[panel] resolution = 2048 x 1536: v_active of the panel */
 #define EDID_PANEL_V_ACTIVE 1536u
 /* panel image width in mm, rounded */
 #define EDID_IMG_H_MM (EDID_UM_TO_MM(EDID_PANEL_ACTIVE_H_UM))

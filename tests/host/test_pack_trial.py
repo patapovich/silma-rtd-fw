@@ -63,7 +63,7 @@ def pack(target, *args, chunks=None, env=None):
         return r.returncode, r.stderr, files
 
 
-rc, err, files = pack(T_BOARD, '--trial', '--stand-in', 'b.c', 'a.c')
+rc, err, files = pack(T_BOARD, '--panel', '097l1jy12a', '--trial', '--stand-in', 'b.c', 'a.c')
 check(rc == 0 and sorted(files) == ['OFL.txt', 'trial.json', 'x-emulator.bin'], 'a trial image: %s %s' % (sorted(files), err))
 if rc == 0:
     img, info = files['x-emulator.bin'], json.loads(files['trial.json'])
@@ -71,7 +71,8 @@ if rc == 0:
     check(img[0x20000:0x27000] == img[:0x7000] and img[0x7000:0x7002] == b'\xff\xff', 'the common area in bank 2, no boot marker')
     check(img[0x10000:0x20000] == b'\xff' * 0x10000, 'a bank the link does not fill stays blank')
     check(info['stand_ins'] == ['a.c', 'b.c'] and info['gates_skipped'] == {'chipcompile': 'not for this build'} and
-          info['build_id'] == '0x12345678' and info['banks'] == [0, 2], 'trial.json: %r' % info)
+          info['build_id'] == '0x12345678' and info['banks'] == [0, 2] and
+          info['panel'] == '097l1jy12a', 'trial.json: %r' % info)
 
 for what, target, args, word in (
         ('stand-ins without --trial', FIRST, ('--stand-in', 'a.c'), 'stand-in'),

@@ -38,8 +38,8 @@ VARIANTS = ('A',)  # STYLE.md "Variants": B (edge rail) and C (bottom bar) were 
 
 
 def board_leds(board=None):
-    """BOARD_LEDS of board/<board>/board.h (board data, default: the board the tool works for)"""
-    path = os.path.join('board', board or target.board(), 'board.h')
+    """BOARD_LEDS of board/<board>/board_wiring.h (the led lines of hw/boards/<board>.conf, default: the board the tool works for)"""
+    path = os.path.join('board', board or target.board(), 'board_wiring.h')
     with open(os.path.join(ROOT, path)) as f:
         m = re.search(r'^#define\s+BOARD_LEDS\s+(\d+)u?\b', f.read(), re.M)
     if not m:

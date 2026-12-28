@@ -433,13 +433,14 @@ def panel_values(edid, link):
 
 
 def first_panel(root=ROOT):
-    """the rows of the first panel's table: what no device tells (the waits) is taken from it"""
+    """the rows of the first board and its panel: what no device tells (the waits) is taken from them"""
     import gen_panel as G
-    return G.read_spec(os.path.join(root, 'spec', 'panel', 'lp097qx1.tsv'))[0]
+    import target
+    return G.profile(root, target.load(root, target.FIRST_BOARD, 'lp097qx1'))[0]
 
 
 def panel_data(values, link, chip='rl6492', root=ROOT):
-    """VALUES in place of the rows of the first panel's table, everything else by its formulas -> the bytes of LD_BASE"""
+    """VALUES in place of the rows of the first panel, everything else by its formulas -> the bytes of LD_BASE"""
     import gen_panel as G
     rows = first_panel(root)
     for k, v in values.items():

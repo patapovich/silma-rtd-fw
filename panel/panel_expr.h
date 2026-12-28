@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * panel_expr.h - formula helpers of the generated panel profiles (tools/gen_panel.py writes
- * panel/<panel>.c from spec/panel/<panel>.tsv). The generated formulas are unsigned long long
+ * panel_profile.c from spec/edp/panel_profile.tsv). The generated formulas are unsigned long long
  * constant expressions, folded by the compiler; gen_panel checks that every intermediate fits, and
  * each formula carries a STATIC_ASSERT against the generator's value.
  */

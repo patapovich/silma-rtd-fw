@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the green LED's software PWM (hal/led_soft.c and board/pcb800869/gpio.c compiled
+ * Host test of the green LED's software PWM (hal/led_soft.c and chip/rl6492/gpio.c compiled
  * in; spec/led.md "Green LED"): the slot work of the Timer2 handler (LED_SOFT_SLOT(), the handler's
  * own text) for every level over 100 periods (lit slots, two pin writes per period, the frequency
  * floor), the driver's refusals and its order (every write with the interrupts masked, never Timer2
@@ -53,9 +53,9 @@ static void flush(void);
 uint8_t *fake_reg(uint16_t a);
 #include "hal/led_soft.c"
 #ifdef TEST_RTD2556T_97
-#include "board/rtd2556t_97/gpio.c"
+#include "chip/rl6432/gpio.c"
 #else
-#include "board/pcb800869/gpio.c"
+#include "chip/rl6492/gpio.c"
 #endif
 
 static void flush(void)

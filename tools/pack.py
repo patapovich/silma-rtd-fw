@@ -66,6 +66,8 @@ Spec-driven layout (tools/board_spec.py; the protected ranges are board facts, t
                      a sector list that touches one is refused before any file is written, a base image must be
                      the board's flash size, and manifest.json carries the map ('flash')
   Both also give manifest.json its 'target': what a flash tool reads before it writes (tools/target_id.py)
+  --panel PANEL      the panel the image is made for (tools/target.py): 'panel' of manifest.json and trial.json, and its number in the
+                     image header of layout L1b, which an update package repeats (spec/update/package.md)
   --spec-root DIR    where spec/ lies (default: this repository; host tests point it at a changed copy)
 
 Layout L1b (--layout l1b; spec/update/layout.md UP.R.PACK, the link of `make LAYOUT=l1b`): bank 0 belongs to the fixed
@@ -98,6 +100,7 @@ TOOLS = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(TOOLS)]
 import board_spec  # noqa: E402
 import dbg_cmds  # noqa: E402
+import target  # noqa: E402
 import target_id  # noqa: E402
 
 BANK = 0x10000
@@ -205,6 +208,16 @@ def dbg_args(a):
     return {k: n for k, n in sorted(dbg_cmds.ARGS.items()) if '_MAX' in k} if v.get('debug') == '1' else {}
 
 
+def panel_number(a):
+    """the panel in the image header (spec/panel/panels.tsv; a panel without a row: target.OWN_FILE); an image
+    packed without --panel has 0, the first panel"""
+    if not a.panel:
+        return 0
+    if not os.path.exists(os.path.join(a.spec_root, 'hw', 'panels', a.panel + '.conf')):
+        sys.exit('pack: no panel file hw/panels/%s.conf; nothing written' % a.panel)
+    return target.number(a.spec_root, a.panel)
+
+
 def l1b_variant(a):
     """variant id of the image header (spec/update/format.tsv VARIANT_*) from the --variant k=v pairs"""
     v = dict(x.split('=', 1) for x in a.variant)
@@ -267,7 +280,7 @@ def pack_l1b(a, bt):
             raise ValueError
     except ValueError:
         sys.exit('pack: --image-version %r is not A.B.C.D (bytes)' % a.image_version)
-    meta = {'board': lay['board_id'], 'chip': lay['chip_id'], 'variant': l1b_variant(a), 'version': ver,
+    meta = {'board': lay['board_id'], 'chip': lay['chip_id'], 'variant': l1b_variant(a), 'panel': panel_number(a), 'version': ver,
             'build_id': int(a.build_id.rstrip('uU'), 0).to_bytes(4, 'big'), 'settings': a.settings_layout}
     rows = [(n, bytes(banks[n][fm['code_start']:fm['code_top']])) for n in sorted(banks, key=lambda k: (k != L1B_HOME, k))]
     hdr = fwpkg.image_header(meta, bytes(home[:fm['common_size']]), rows)
@@ -393,7 +406,7 @@ def pack_l1b(a, bt):
     man = {
         'name': a.name,
         'build_id': a.build_id.rstrip('uU'),
-        'variant': dict(v.split('=', 1) for v in a.variant),
+        'variant': dict(v.split('=', 1) for v in a.variant), 'panel': a.panel,
         'dbg_args': dbg_args(a),
         'layout': 'l1b',
         'home_bank': L1B_HOME,
@@ -408,7 +421,7 @@ def pack_l1b(a, bt):
             'bank0_unmarked': {'file': os.path.basename(p['-bank0-unmarked.bin']), 'sha256': sha(bytes(unmarked))},
             'writeplan': os.path.basename(p['-writeplan.txt'])},
         'image_header': {'addr': '0x%05X' % (L1B_HOME * BANK + fm['hdr_at']), 'size': info['size'],
-                         'id': '%08X' % info['id'], 'variant': info['variant'],
+                         'id': '%08X' % info['id'], 'variant': info['variant'], 'panel': info['panel'],
                          'version': '.'.join(map(str, info['version'])), 'common_crc': '%08X' % info['common_crc'],
                          'rows': [{'bank': r['bank'], 'end': '0x%04X' % r['end'], 'crc': '%08X' % r['crc']}
                                   for r in info['rows']]},
@@ -466,7 +479,7 @@ def write_trial(a, img, banks, top, pkg=None, more=None):
             lock = fh.read().strip().splitlines()
     with open(os.path.join(a.out, 'trial.json'), 'w', encoding='utf-8') as fh:
         json.dump({'name': a.name, 'note': 'for the emulator only: never write it to a board',
-                   'build_id': a.build_id.rstrip('uU'), 'variant': dict(v.split('=', 1) for v in a.variant),
+                   'build_id': a.build_id.rstrip('uU'), 'variant': dict(v.split('=', 1) for v in a.variant), 'panel': a.panel,
                    'dbg_args': dbg_args(a), 'chip': a.chip, 'board': a.board, 'code_top': '0x%04X' % top,
                    'banks': [0] + sorted(banks), 'emulator': {'file': f, 'sha256': sha(bytes(img))},
                    'stand_ins': sorted(a.stand_in), 'gates_skipped': skipped, 'extras': extras, 'licences': licences,
@@ -500,6 +513,7 @@ def main():
     ap.add_argument('--image-version', default='0.0.0.0', help='l1b image header: major.minor.patch.build')
     ap.add_argument('--settings-layout', type=int, default=0, help='l1b image header: settings record layout')
     ap.add_argument('--trial', action='store_true', help='a trial image: one file for the emulator, nothing for a writer')
+    ap.add_argument('--panel', help='the panel the image is made for (tools/target.py): the manifest names it, and the header of layout l1b')
     ap.add_argument('--stand-in', nargs='*', default=[], help='files of the build that stand in for ones of the board or '
                     'the chip: with any, only --trial packs')
     ap.add_argument('--skipped', help='--trial: the gates run_gates.sh skipped (NAME<tab>reason lines), for trial.json')
@@ -688,7 +702,7 @@ def main():
     man = {
         'name': a.name,
         'build_id': a.build_id.rstrip('uU'),
-        'variant': dict(v.split('=', 1) for v in a.variant),
+        'variant': dict(v.split('=', 1) for v in a.variant), 'panel': a.panel,
         'dbg_args': dbg_args(a),
         'code_bytes': len(code),
         'code_top': '0x%04X' % top,

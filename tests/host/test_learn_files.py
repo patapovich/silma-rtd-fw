@@ -13,8 +13,11 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import board_spec  # noqa: E402
 import device_read as D  # noqa: E402
+import gen_board as B  # noqa: E402
 import learn_files as F  # noqa: E402
 import learner as L  # noqa: E402
+import target  # noqa: E402
+from silmalib import values as V  # noqa: E402
 
 BOARD, CHIP = 'pcb800869', 'rl6492'
 # role of the board's pin table -> use in the file, and the word of its level
@@ -111,19 +114,19 @@ def main():
     kinds = {'out': 'push-pull', 'od': 'open drain'}
     by_pin = {ln.split(',')[0]: (use, ln) for use, ln in lines.items()}
     check(len(by_pin) == len(lines), 'a pin has one line')
-    rows = {r['role']: r for r in csv_rows(os.path.join(ROOT, 'spec', 'board', BOARD + '_pins.tsv')) if r['kind'] in kinds}
+    rows = {p.role: p for p in B.load(ROOT, BOARD) if p.kind in kinds}
     for role, r in rows.items():
-        use, ln = by_pin.get('pin ' + r['pin'], (None, ''))
-        word = lambda n: 'high' if n == '1' else 'low'      # noqa: E731
+        use, ln = by_pin.get('pin ' + r.pin, (None, ''))
+        word = lambda n: 'high' if n else 'low'      # noqa: E731
         if role in USES:
-            want = 'pin %s, %s, %s %s' % (r['pin'], kinds[r['kind']], USES[role][1], word(r['active']))
+            want = 'pin %s, %s, %s %s' % (r.pin, kinds[r.kind], USES[role][1], word(r.active))
             check(use == USES[role][0] and ln.startswith(want), '%s: %r, by hand %r' % (role, ln, want))
         else:
-            level = r['active'] if role == 'hdmi_hpd' else r['safe_level']      # the hot plug was not found: held as the computer sees a monitor
-            held = 'released' if (r['kind'], level) == ('od', '1') else word(level)
-            check(use and use.startswith('hold ') and ln == 'pin %s, %s, %s' % (r['pin'], kinds[r['kind']], held), '%s: %r, by hand held %s' % (role, ln, held))
+            level = r.active if role == 'hdmi_hpd' else r.safe      # the hot plug was not found: held as the computer sees a monitor
+            held = 'released' if (r.kind, level) == ('od', 1) else word(level)
+            check(use and use.startswith('hold ') and ln == 'pin %s, %s, %s' % (r.pin, kinds[r.kind], held), '%s: %r, by hand held %s' % (role, ln, held))
     check(lines['led 1'].endswith('red') and lines['led 2'].endswith('green'), 'the colours of the lights')
-    check(lines['buttons'] == 'pin %s, analog' % page['key_adc1']['pin'], 'the button line')
+    check(lines['buttons'] == 'pin %s, analog' % page['keys']['pin'], 'the button line')
     uses = list(lines)
     check(uses.index('backlight enable') < uses.index('panel supply'), 'the backlight is made safe before the supply')
     check(len(lines) + len(nameless) == len(pins) + 1 and nameless == [0x1005, 0x1011], 'every pin of the table has a line, or no pin of its own')
@@ -131,7 +134,7 @@ def main():
     m = board_spec.flash_map(ROOT, BOARD)
     check(v['board']['flash'] == '%d MB, id %s' % (m['size'] >> 20, ' '.join(re.findall('..', m['jedec']))), 'flash')
     check(v['board']['chip'] == 'RTD2556VD' and v['board']['crystal'] == '14.318 MHz' and v['board']['status'] == 'new', 'board: %r' % v['board'])
-    with open(os.path.join(ROOT, 'board', BOARD, 'board.h'), encoding='utf-8') as fh:
+    with open(os.path.join(ROOT, 'board', BOARD, 'board_wiring.h'), encoding='utf-8') as fh:
         wired = dict(re.findall(r'^#define BOARD_HDMI_(\w+) +(\d)u', fh.read(), re.M))
     yes = {'0': 'no', '1': 'yes'}
     check(v['hdmi'] == {'receiver port': wired['PORT'], 'swap blue-red': yes[wired['SWAP_BR']], 'swap polarity': yes[wired['SWAP_PN']]}, 'HDMI: %r' % v['hdmi'])
@@ -159,9 +162,9 @@ def main():
     c = p['connection']
     check((c['lanes'], c['use lane speed'], c['stream timing ignored'], c['spread']) == (str(hand['lanes']), '2.7 Gb/s', 'yes', 'off')
           and c['lane speeds'] == '1.62 Gb/s, 2.7 Gb/s', 'connection: %r' % c)
-    limits = {r['name']: r['value'] for r in csv_rows(os.path.join(ROOT, 'spec', 'panel', os.path.basename(board_panel()) + '_policy.tsv'))}
-    check(n('h total') >= int(limits['dh_min'], 0) and n('v total') >= int(limits['dv_min_full'], 0)
-          and n('v total') - hand['v_active'] - n('v sync') - n('v back porch') >= int(limits['fp_min'], 0), 'the timing is inside the limits: %r' % t)
+    limits = V.limits(V.read(ROOT, 'panel', target.own_panel(ROOT, BOARD)))
+    check(n('h total') >= limits['dh_min'].value and n('v total') >= limits['dv_min_full'].value
+          and n('v total') - hand['v_active'] - n('v sync') - n('v back porch') >= limits['fp_min'].value, 'the timing is inside the limits: %r' % t)
     check([int(x.split()[0]) for x in p['power'].values()] == [hand[row] for _, row in F.WAITS], 'the waits')
     check(p['reports']['ids'] == 'APP C104' and p['limits']['h total'] == '%s .. %s' % (t['h total'], t['h total']), 'id and limits')
     try:
@@ -169,17 +172,6 @@ def main():
         check(False, 'a panel without a timing gets a file')
     except ValueError:
         pass
-
-
-def csv_rows(path):
-    with open(path, encoding='utf-8') as fh:
-        cells = [ln.rstrip('\n').split('\t') for ln in fh if ln.strip() and not ln.startswith('#')]
-    return [dict(zip(cells[0], c)) for c in cells[1:]]
-
-
-def board_panel():
-    with open(os.path.join(ROOT, 'board', BOARD, 'board.mk'), encoding='utf-8') as fh:
-        return re.search(r'^PANEL\s*[:?]?=\s*(\S+)', fh.read(), re.M).group(1)
 
 
 if __name__ == '__main__':

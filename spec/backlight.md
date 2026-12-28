@@ -260,7 +260,7 @@ own bits only. FF3A (the clock sources) also holds a watchdog enable and is neve
 power saving does not change its frequency. A duty is written low byte first; the high byte loads both, and a running channel takes it at the
 end of its period (BLD.EDGE).
 
-**What the board gives** (`board/<board>/board_pins.h`, `BOARD_BL_PWM_*`; the never-write table of the board opens these registers and no
+**What the board gives** (`board/<board>/bl_pwm_cfg.h`, `BOARD_BL_PWM_*`; the never-write table of the board opens these registers and no
 others): the channel and the pair it shares registers with, the second divider, which level is dark, the shortest light, and the pin.
 
 | choice on `rtd2556t_97` | value | reason |

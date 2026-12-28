@@ -34,7 +34,7 @@ import target  # noqa: E402
 #          write at all), sfrbit (SFR bit, only cleared), xram_window (no constant-address write outside the
 #          named functions). Inside a range rule a single-register rule of its own wins (more specific).
 # M1a function names (svc/svc_panel*.c, ip/pwr/pwr_group.c, ip/edp/edp_*.c, ip/edp/aux.c, svc/svc_clk.c,
-# board/pcb800869/gpio.c)
+# chip/rl6492/gpio.c)
 F_VCC_ON = ['_pnl_vcc_on']                  # FE21 = 1 (M1A.VCC.ON: only from state OFF with all conditions)
 F_BL_ON = ['_pnl_bl_on']                    # FE23 = 0 (M1A.BL.ON: only at the end of the backlight check window)
 F_BL_PWM = ['_bl_edge_at', '_bl_edge_now']  # FE23 = 0 (BLD.PIN: the edges of the DEBUG backlight PWM)

@@ -55,7 +55,7 @@ def check(ok, what):
 
 
 def build(sdcc_bin, board, out, *more):
-    env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_BOARD')}
+    env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_BOARD', 'SILMA_PANEL')}
     r = subprocess.run(['make', '-s', '--no-print-directory', '-C', ROOT, 'first', 'BOARD=' + board, 'FIRST_B=' + out,
                         'SDCC_BIN=' + sdcc_bin] + list(more), capture_output=True, text=True, env=env)
     return r.returncode, r.stdout + r.stderr

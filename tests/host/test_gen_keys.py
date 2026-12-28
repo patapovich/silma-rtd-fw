@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
 """Host test of tools/gen_keys.py board data: the LED page and its page row are in the menu of a board with LEDs
-and not in the menu of a board with 0 LEDs (BOARD_LEDS of board.h, USER Amendment 10); the other pages and their rows stay the same. The
+and not in the menu of a board with 0 LEDs (BOARD_LEDS of board_wiring.h, USER Amendment 10); the other pages and their rows stay the same. The
 firmware menu (board/<board>/menu_cfg.[ch], spec/keys/README.md "Menu in the firmware") is the first page and the pages
 its page rows open, each one drawn by the OSD page stream; a row the OSD cannot show selected or without a consumer (spec/menu/consumers.tsv) is disabled; every item needs a consumer row."""
 import copy

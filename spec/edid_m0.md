@@ -1,7 +1,8 @@
 # Silma EDID for the HDMI input (M0)
 
-The 256 bytes are in `edid_m0.hex`, made by `make edid` from the board's EDID table and the panel's profile and
-limits (`design:edid-caps`). M0 copies them to DDC RAM 1 (XDATA E180-E27F); the hardware serves them at
+The 256 bytes are in `edid_m0.hex`, made by `make edid` from the board's EDID table and the panel's
+file (`design:edid-caps`). This page is about the board's own pair (`hw/tested.conf`); a build for another panel makes its
+bytes in its own folder. M0 copies them to DDC RAM 1 (XDATA E180-E27F); the hardware serves them at
 0x50 on the HDMI DDC. Both checksums are valid (base block byte 0x7F = 0x95, extension byte 0xFF = 0xF7;
 SHA-256 of the 256 bytes `18eb82fbfe4fc8e60361f5b06920b70842c1108eca58f14df8b02eacd147d6a4`).
 2026-12-14: the six interlaced VICs (5, 20, 6, 7, 21, 22) left the video data block: the image's mode policy

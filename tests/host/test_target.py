@@ -6,7 +6,11 @@ board, its chip and its panel get other names (files, folders and every text out
 length, so the formatter breaks the same lines). There is no file of the old names left, so a generator that still
 names one of them itself fails: it finds no file, or its output differs from the renamed committed one. Every
 generator must find the renamed files fresh with SILMA_BOARD set. Without SILMA_BOARD, with an unknown board or a bad
-name target.py refuses. --pages adds the OSD page streams (a minute or more)."""
+name target.py refuses. --pages adds the OSD page streams (a minute or more).
+
+Then a second panel with other numbers comes into that tree: one file in hw/panels/ and nothing else. make builds its files in
+the folder of that build and takes them from there, the committed files of the board's own panel stay as they are, and a
+generator called for the pair without such a folder refuses."""
 import concurrent.futures
 import os
 import shutil
@@ -20,8 +24,9 @@ import target  # noqa: E402
 
 T = target.load(ROOT)
 NEW = {T.board: 'tstbrd009', T.chip: 'tc0009', T.panel: 'tpanel09'}
-DIRS = ('board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'panel', 'port', 'spec', 'svc', 'tools', 'variant')
-FILES = ('.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/key_sets.h', 'tests/host/menu_pages.h')
+SECOND = 'spanel10'
+DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant')
+FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/key_sets.h', 'tests/host/menu_pages.h')
 SKIP = shutil.ignore_patterns('__pycache__', 'third_party', '*.pyc')
 GENS = ('board', 'consts', 'coef', 'dpcd', 'edid', 'hdcp_cfg', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
 fails = 0
@@ -59,12 +64,124 @@ def make_tree(d):
                 os.rename(os.path.join(top, n), os.path.join(top, renamed(n)))
 
 
-def run(d, args, board=NEW[T.board]):
-    env = dict(os.environ, PYTHONDONTWRITEBYTECODE='1')
-    env.pop('SILMA_BOARD', None)
+def change(d, rel, old, new, to=None):
+    """a file of the tree with one text replaced, written back or as the file `to`; -> the text before"""
+    with open(os.path.join(d, rel), encoding='utf-8') as f:
+        text = f.read()
+    assert text.count(old) == 1, (rel, old, text.count(old))
+    with open(os.path.join(d, to or rel), 'w', encoding='utf-8') as f:
+        f.write(text.replace(old, new))
+    return text
+
+
+def put(d, rel, text):
+    with open(os.path.join(d, rel), 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
+def listing(d):
+    """{file of the tree: its bytes} without what a build made"""
+    out = {}
+    for top, dirs, files in os.walk(d):
+        dirs[:] = [x for x in dirs if x not in ('build', '__pycache__')]
+        for f in files:
+            with open(os.path.join(top, f), 'rb') as fh:
+                out[os.path.relpath(os.path.join(top, f), d)] = fh.read()
+    return out
+
+
+def second_panel(d):
+    """another panel comes into the tree as one new file in hw/panels/: nothing else is written for it"""
+    one, conf = NEW[T.panel], 'hw/panels/%s.conf'
+    change(d, conf % one, 'active area  = 196.608 x', 'active area  = 180 x', conf % SECOND)
+    change(d, conf % SECOND, 'up to 101.2 kHz', 'up to 95 kHz')
+    before = listing(d)
+    of_panel = ['edid', 'consts', 'panel']          # the generators that take numbers of a panel
+    for g in of_panel:
+        for check_only in ([], ['--check']):
+            rc, out = run(d, ['tools/gen_%s.py' % g] + check_only, panel=SECOND)
+            check('gen_%s %s for a pair that is not the board\'s own: refused without a folder' % (g, ''.join(check_only)),
+                  rc != 0 and 'SILMA_PAIR_DIR' in out, out)
+    # what the Makefile takes. The first call for the new panel makes the files of the pair
+    ask = '--eval=ask: ; @echo "$(VARIANT) $(PANEL) $(CFLAGS) $(HOSTCFLAGS) $(CSRCS) $(HDRS) $(PANEL_SPEC) $(EDID_SPEC) [$(SILMA_PANEL)]"'
+    own_dir = 'board/' + NEW[T.board]
+    pair_dir = 'build/pair/%s-%s' % (NEW[T.board], SECOND)
+    of_pair = ('panel_profile.c', 'panel_policy.h', 'edid_cfg.c', 'edid_bytes.c', 'edid_feat.c')
+    for given, want, folder, other in ((None, one, own_dir, pair_dir), (one, one, own_dir, pair_dir), (SECOND, SECOND, pair_dir, own_dir)):
+        rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], ask, 'ask'] + (['PANEL=' + given] if given else []), make=True)
+        words = out.split()
+        own = want == one
+        mixed = [f for f in of_pair if other + '/' + f in words and f != 'panel_policy.h']
+        inc = [w for w in words if w in ('-I' + own_dir, '-I' + pair_dir)]
+        check('make PANEL=%s: every file of the pair is that of %s' % (given or '(none)', want), rc == 0 and not mixed and
+              all(folder + '/' + f in words for f in of_pair) and words[:2] == [NEW[T.board] + ('' if own else '-' + want), want] and
+              inc == (['-I' + own_dir] if own else ['-I' + pair_dir, '-I' + own_dir]) * 2 and
+              words[-1] == ('[]' if own else '[%s]' % want), (mixed, inc, out))
+    made = {f: os.path.join(d, pair_dir, f) for f in of_pair}
+    with open(made['panel_policy.h'], encoding='utf-8') as f:
+        policy = f.read()
+    with open(made['edid_cfg.c'], encoding='utf-8') as f:
+        edid = f.read()
+    check('the files of the pair have the numbers of the new file', 'VERIFIED_LR_CAP_HZ 95000UL' in policy and '180000' in edid, policy + edid)
+    now = listing(d)
+    check('and nothing of the tree changed', now == before, [f for f in set(now) | set(before) if now.get(f) != before.get(f)])
+    times = {f: os.stat(p).st_mtime_ns for f, p in made.items()}
+    rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], ask, 'ask', 'PANEL=' + SECOND], make=True)
+    check('the same files are not written again', rc == 0 and times == {f: os.stat(p).st_mtime_ns for f, p in made.items()}, out)
+    for g in of_panel:
+        rc, out = run(d, ['tools/gen_%s.py' % g, '--check'])
+        check('gen_%s: the files of the board\'s own panel stay fresh' % g, rc == 0, out)
+        old = change(d, conf % one, *{'edid': ('active area  = 196.608 x', 'active area  = 180 x'), 'consts': ('up to 101.2 kHz', 'up to 95 kHz'),
+                                      'panel': ('h back porch = 44', 'h back porch = 40')}[g])
+        rc, out = run(d, ['tools/gen_%s.py' % g, '--check'])
+        check('gen_%s: a changed line of the panel file makes the committed files stale' % g, rc != 0, out)
+        put(d, conf % one, old)
+    # what cannot be made is refused with its reason
+    show = ['tools/target.py', 'pair', NEW[T.board]]
+    for name, rel, old, new, want in (
+            ('of another resolution', conf % SECOND, 'resolution   = 2048 x 1536', 'resolution   = 1920 x 1080', 'no menu and no list'),
+            ('of another size', conf % SECOND, 'size         = 9.7 in', 'size         = 13.3 in', 'no menu and no list'),
+            ('with a mistake', conf % SECOND, 'h sync       = 4', 'h synk       = 4', conf % SECOND + ' line ')):
+        text = change(d, rel, old, new)
+        rc, out = run(d, show + [SECOND])
+        check('a panel file %s: refused' % name, rc != 0 and want in out, out)
+        put(d, rel, text)
+    text = change(d, 'hw/boards/%s.conf' % NEW[T.board], '= 800 mV', '= 600 mV')
+    rc, out = run(d, ['tools/gen_panel.py', '--check'])
+    check('a drive level the chip has no bytes for: refused', rc != 0 and 'drive bytes are known for' in out, out)
+    put(d, 'hw/boards/%s.conf' % NEW[T.board], text)
+    rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], 'PANEL=nosuch', ask, 'ask'], make=True)
+    check('make PANEL=nosuch: refused', rc != 0 and 'no image for a panel nosuch' in out, out)
+    # the tables
+    rows = change(d, target.PANELS, '\n%s\t0\t' % one, '\n%s\t9\tthe second panel of this test\n%s\t0\t' % (SECOND, one))
+    number = ['-c', 'import sys; sys.path.insert(0, "tools"); import target; print(target.number(target.ROOT, "%s"))' % SECOND]
+    rc, out = run(d, number)
+    check('the number of a panel with a row', (rc, out.strip()) == (0, '9'), out)
+    for name, old, new, want in (('a number twice', '\t9\t', '\t0\t', 'number twice'), ('a number above 14', '\t9\t', '\t15\t', 'above 14'),
+                                 ('a broken row', '\t9\t', '\tnine\t', 'a broken row')):
+        text = change(d, target.PANELS, old, new)
+        rc, out = run(d, show)
+        check('panels.tsv with %s: refused' % name, rc != 0 and want in out, out)
+        put(d, target.PANELS, text)
+    put(d, target.PANELS, rows)
+    rc, out = run(d, number)
+    check('the number of a panel without a row', (rc, out.strip()) == (0, str(target.OWN_FILE)), out)
+    text = change(d, target.PAIRS, '\n%s + ' % NEW[T.board], '\n# %s + ' % NEW[T.board])
+    rc, out = run(d, show)
+    check('a board without a pair, no panel named: refused', rc != 0 and 'has no pair of the board' in out, out)
+    rc, out = run(d, show + [one])
+    check('a board without a pair, the panel named', (rc, out.split()) == (0, [one, 'other']), out)
+    put(d, target.PAIRS, text)
+
+
+def run(d, args, board=NEW[T.board], panel=None, make=False):
+    env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_BOARD', 'SILMA_PANEL', 'PANEL', 'SILMA_PAIR_DIR')}
+    env['PYTHONDONTWRITEBYTECODE'] = '1'
+    if panel:
+        env['SILMA_PANEL'] = panel
     if board is not None:
         env['SILMA_BOARD'] = board
-    p = subprocess.run([sys.executable] + args, cwd=d, env=env, capture_output=True, text=True)
+    p = subprocess.run((['make'] if make else [sys.executable]) + args, cwd=d, env=env, capture_output=True, text=True)
     return p.returncode, p.stdout + p.stderr
 
 
@@ -80,18 +197,19 @@ with tempfile.TemporaryDirectory() as d:
             check('%s on the renamed board' % ' '.join(j), rc == 0, out)
     show = ['-c', 'import sys; sys.path.insert(0, "tools"); import target; print(*target.load())']
     rc, out = run(d, show)
-    check('board.mk names the chip and the panel', (rc, out.split()) == (0, list(NEW.values())), out)
+    check('board.mk names the chip, hw/tested.conf the panel', (rc, out.split()) == (0, list(NEW.values())), out)
     for what, board in (('no SILMA_BOARD: the first board', None), ('an unknown board', 'nosuch')):
         rc, out = run(d, show, board)
         check('%s, which the tree does not have: refused' % what, rc != 0 and 'target: no board' in out, out)
     rc, out = run(d, show, '../x')
     check('a name with a path: refused', rc != 0 and 'no board name' in out, out)
-    mk = os.path.join(d, 'board', NEW[T.board], 'board.mk')
-    with open(mk) as f:
-        text = f.read()
-    with open(mk, 'w') as f:
-        f.write(text.replace('PANEL :=', '# PANEL :='))
+    second_panel(d)
+    mk = 'board/%s/board.mk' % NEW[T.board]
+    text = change(d, mk, 'CHIP :=', 'PANEL := x\nCHIP :=')
     rc, out = run(d, show)
-    check('a board.mk without PANEL: refused', rc != 0 and 'does not set PANEL' in out, out)
+    check('a board.mk that names a panel: refused', rc != 0 and 'names a panel' in out, out)
+    put(d, mk, text.replace('CHIP :=', '# CHIP :='))
+    rc, out = run(d, show)
+    check('a board.mk without CHIP: refused', rc != 0 and 'does not set CHIP' in out, out)
 print('test_target: %d failures' % fails)
 sys.exit(1 if fails else 0)

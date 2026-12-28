@@ -10,7 +10,7 @@
 #include "lib/mode_policy.h"
 #include "lib/long_div.h"
 #include "lib/work_arena.h"
-#include "board_panel.h" /* the panel limits the core was built with (design:panel-limits) */
+#include "panel_policy.h" /* the panel limits the core was built with (design:panel-limits) */
 #include "tests/host/policy_vector.h"
 
 /* display clock tolerance of the vectors (design:mode-policy host test: +-1 kHz) */

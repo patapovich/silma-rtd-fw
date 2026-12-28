@@ -11,3 +11,8 @@ code_limit	0xFE00	no image byte at or above this bank offset; 0xFE00-0xFFFF stay
 bank_switch	MCU.FFFF.PBANK_SWITCH	write-only in effect (spec/image.md BK7)
 xram_link_first	0xE800	first byte of the linker's XRAM window (SDCC variables), above the DDC RAM E000-E7FF
 xram_link_last	0xFCFF	last byte of the linker's XRAM window; the MCU registers start at FD00
+pins_first	usb-c power out	the use whose level the first instruction after a reset sets, its function as soon as the pages are mapped (tools/gen_board.py): the port latch is 1 after a reset
+pins_restart	backlight enable;panel supply	uses made safe in the reset entry: a restart by the programmer keeps the pins of the running image
+pins_start	all	uses the safe set-up writes (gpio_safe_init)
+pins_order	levels first	order of the safe set-up: every level, then every function in the order of the registers; or pin by pin
+pins_read	pins	what a read of a level register gives after the safe set-up: the level at the pin; or latches, what the firmware wrote

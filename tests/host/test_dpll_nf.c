@@ -4,7 +4,7 @@
  * Host test of the display PLL verbs of ip/dpll/dpll_nf.c (spec/seq/display_freerun.tsv steps
  * 34-47, spec/seq/dpll_plan.tsv) on a fake register space, with the real code math
  * (lib/disp_plan.c disp_dpll_nf), the real analog fit (ip/dpll/dpll_fit.c) and the real panel
- * profile (panel/lp097qx1.c).
+ * profile (board/pcb800869/panel_profile.c).
  *
  * Absolute checks: the analog bytes the bench and the stock firmware read (and
  * D2 26 / D3 7B at the boot clock; D0 38 with icp 3 and ipi 1 at N30),
@@ -49,7 +49,7 @@ void hal_delay_5us(uint8_t n)
 #define R_CP          DTG_DPLL_CP_REG
 #define XTAL_HZ       14318000.0
 
-#define KHZ_BOOT 205344ul /* panel free-run clock (panel/lp097qx1.c PANEL_DCLK_FREERUN_KHZ) */
+#define KHZ_BOOT 205344ul /* panel free-run clock (PANEL_DCLK_FREERUN_KHZ) */
 #define KHZ_N30  108837ul /* the N30 plan clock of the emulator run (code 0x1C67D84) */
 
 static uint8_t snap[sizeof(reg_mem)];

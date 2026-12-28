@@ -5,10 +5,10 @@
 values() resolves every row of spec/board/<board>_edid.tsv to an integer (str: rows stay text). An expr: row is a
 formula over
   - other rows of the same file (dtd.0.h_active) and macros of lib/edid_gen.h,
-  - panel.NAME: a plain number of the panel profile spec/panel/<panel>.tsv, or an '#@ NAME: number' line of it,
-  - limit.NAME: a row of the panel's mode policy limits spec/panel/<panel>_policy.tsv,
-so a new panel or a moved panel limit moves the EDID with it. <panel> is PANEL of board/<board>/board.mk, the panel
-the image is built for. Formulas are parsed with ast over a small grammar (+ - * | and the formula macros of
+  - panel.NAME: a number that the panel's file hw/panels/<panel>.conf gives (PANEL of tools/silmalib/values.py),
+  - limit.NAME: a row of the panel's mode policy limits spec/video/panel_limits.tsv, with the number of the same file,
+so a new panel or a moved panel limit moves the EDID with it. <panel> is the one the image is built for
+(tools/target.py). Formulas are parsed with ast over a small grammar (+ - * | and the formula macros of
 lib/edid_gen.h, FUNCS here); no bare numbers: a number gets a row of its own.
 
 encode() makes the 256 bytes. It is written from the layout tables of spec/edid_m0.md, on its own, not after
@@ -24,12 +24,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import target  # noqa: E402
+from silmalib import conf, values as panel_values  # noqa: E402
 
 BOARD_SPEC = 'spec/board/%s_edid.tsv' % target.board()
 BLOCK = 128                   # bytes of one EDID block
 DESC = 18                     # bytes of one descriptor
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.\w+)*')
-META = re.compile(r'^#@\s*(\w+):\s*(\d+)\s*$')
 
 
 def die(msg):
@@ -59,35 +59,13 @@ def value_column(path):
     return rows
 
 
-def panel_files(root):
-    """the profile and the policy limits of the panel the board is built with"""
-    panel = target.load(root).panel
-    return 'spec/panel/%s.tsv' % panel, 'spec/panel/%s_policy.tsv' % panel
-
-
-def plain_numbers(path):
-    """name -> integer of a spec table: the rows with a plain number and the '#@ name: number' lines"""
-    out = {}
-    with open(path) as f:
-        for ln in f:
-            m = META.match(ln)
-            if m:
-                out[m.group(1)] = int(m.group(2))
-            col = ln.rstrip('\n').split('\t')
-            if ln.startswith('#') or len(col) < 2:
-                continue
-            try:
-                out[col[0]] = int(col[1], 0)
-            except ValueError:
-                pass          # a formula or a name: no plain number, unknown to expr:
-    return out
-
-
 def panel_tables(root):
-    """{prefix: (file, its plain numbers)} of the panel names a formula may use"""
-    profile, policy = panel_files(root)
-    return {'panel': (profile, plain_numbers(os.path.join(root, profile))),
-            'limit': (policy, plain_numbers(os.path.join(root, policy)))}
+    """{prefix: {name: Number}} of the panel names a formula may use: those of the panel the board is built with"""
+    try:
+        c = panel_values.read(root, 'panel', target.load(root).panel)
+        return {'panel': panel_values.panel(c), 'limit': panel_values.limits(c)}
+    except conf.ConfError as e:
+        return die(str(e))
 
 
 def panel_value(where, name, tables):
@@ -95,10 +73,9 @@ def panel_value(where, name, tables):
     table, _, key = name.partition('.')
     if table not in tables or not key:
         return None
-    path, tab = tables[table]
-    if key not in tab:
-        die('%s: %s is no plain number of %s' % (where, key, path))
-    return tab[key]
+    if key not in tables[table]:
+        die('%s: %s is no number of a panel file (tools/silmalib/values.py)' % (where, name))
+    return tables[table][key].value
 
 
 def formula(where, text, lookup):

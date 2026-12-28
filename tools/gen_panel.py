@@ -3,15 +3,17 @@
 # Copyright (C) 2026 The Silma authors
 """gen_panel.py - a panel profile as a generated table.
 
-Reads spec/panel/<panel>.tsv (one row per value of struct panel_profile of panel/panel.h, plus the named inputs of
-the formulas: path, value, meaning; '#@ identity:' / '#@ formulas:' header lines name the panel and the formula
-documents) and writes panel/<panel>.c: one named constant per value with its meaning, a
-derived value as its formula in C (a macro of the named inputs and the helpers of panel/panel_expr.h, exact
-unsigned long long math folded by the compiler) followed by a STATIC_ASSERT against the value computed here, and the
+Reads spec/edp/panel_profile.tsv and the chip's own rows in spec/chip/<chip>/panel_profile.tsv (one row per value of
+struct panel_profile of panel/panel.h, plus the named inputs of the formulas: path, value, meaning; an
+'#@ formulas:' header line names their documents) and writes panel_profile.c into the folder of the pair
+(tools/target.py pair_dir: board/<board>/ for the board's own panel). A row with the value `panel` or `board` takes its
+number from the file of the panel or of the board (hw/, tools/silmalib/values.py). The C file has one named constant per
+value with its meaning, a derived value as its formula in C (a macro of the named inputs and the helpers
+of panel/panel_expr.h, exact unsigned long long math folded by the compiler) followed by a STATIC_ASSERT against the
+value computed here, and the
 struct initializer built from those names only. Formulas are parsed with ast over a small grammar (no eval of file
-text); every intermediate is checked to stay in 0 .. 2^64 - 1, so the C expression is exact. A panel on a second chip:
-spec/panel/<panel>_<chip>.tsv with '#@ base: <panel>.tsv' has only the rows that differ (value '-' leaves one out), its
-output is panel/<panel>_<chip>.c. The host test
+text); every intermediate is checked to stay in 0 .. 2^64 - 1, so the C expression is exact. The transmitter's drive bytes are
+those of one level ('#@ drive_for:' of the chip's rows): a pair that asks for another level stops here. The host test
 tests/host/test_panel_profile.c computes the derived values again. The member order, kinds and array sizes are read
 from struct panel_profile of panel/panel.h (no hand copy); reg: names are checked against chip/<chip>/fields.h, chip: names against
 chip/<chip>/chip_dpll_fit.h. The
@@ -30,11 +32,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
 import target  # noqa: E402
+from silmalib import conf, values  # noqa: E402
 
 TARGET = target.load(ROOT)
-SPEC = 'spec/panel/%s.tsv' % TARGET.panel
-if os.path.exists(os.path.join(ROOT, 'spec/panel/%s_%s.tsv' % (TARGET.panel, TARGET.chip))):
-    SPEC = 'spec/panel/%s_%s.tsv' % (TARGET.panel, TARGET.chip)      # this chip drives the panel with values of its own
+SPEC = 'spec/edp/panel_profile.tsv'
+CHIP_SPEC = 'spec/chip/%s/panel_profile.tsv'
+OUT = os.path.join(target.pair_dir(ROOT, TARGET), 'panel_profile.c')
 HEADER = 'panel/panel.h'      # struct panel_profile: member order, kinds and array sizes are read from here
 FIELDS = 'chip/%s/fields.h' % TARGET.chip
 CHIPFIT = 'chip/%s/chip_dpll_fit.h' % TARGET.chip  # chip: rows (tools/gen_consts.py)
@@ -119,40 +122,49 @@ def parse(text, where):
         die('%s: formula does not parse: %s' % (where, e.msg))
 
 
-def read_spec(path):
+def read_spec(path, root=ROOT, t=TARGET):
     """(rows by path in file order, meta lines)"""
-    rows, meta, base = {}, {}, None
+    rows, meta = {}, {}
     with open(path) as f:
         lines = f.read().splitlines()
     for ln in lines:
         m = META.match(ln)
         if m:
             meta[m.group(1)] = m.group(2)
-    if 'base' in meta:            # the same panel on another chip
-        base, base_meta = read_spec(os.path.join(os.path.dirname(path), meta['base']))
-        meta = dict(base_meta, **meta)
-    for r in csv.DictReader((ln for ln in lines if not ln.startswith('#')), delimiter='\t'):
+    try:
+        have = {'panel': values.panel(values.read(root, 'panel', t.panel)),
+                'board': values.board(values.read(root, 'board', t.board))}
+        lines, _ = values.fill(os.path.relpath(path, root), [ln for ln in lines if ln and not ln.startswith('#')], have)
+    except (conf.ConfError, ValueError) as e:
+        die(str(e))
+    for r in csv.DictReader(lines, delimiter='\t'):
         p = r['path']
         if p in rows:
             die('%s: duplicate path %s' % (path, p))
         if not (r['meaning'] or '').strip():
             die('%s: %s has no meaning' % (path, p))
         rows[p] = r
-    for k in ('identity', 'formulas'):
-        if k not in meta:
+    return rows, meta
+
+
+def profile(root=ROOT, t=TARGET):
+    """the rows of the pair: the common ones and the chip's, those of the two files with their number"""
+    chip_spec = CHIP_SPEC % t.chip
+    rows, meta = read_spec(os.path.join(root, SPEC), root, t)
+    own, own_meta = read_spec(os.path.join(root, chip_spec), root, t)
+    twice = [p for p in own if p in rows]
+    if twice:
+        die('%s: %s is a row of %s too' % (chip_spec, ', '.join(twice), SPEC))
+    rows.update(own)
+    for k, path, m in (('formulas', SPEC, meta), ('drive_for', chip_spec, own_meta)):
+        if k not in m:
             die('%s: no "#@ %s:" header line' % (path, k))
-    return over(path, base, rows), meta
-
-
-def over(path, base, rows):
-    """the base's rows with those of this file in their place; a value '-' leaves the row out"""
-    if base is None:
-        return rows
-    new = [p for p in rows if p not in base]
-    if new:
-        die('%s: the base has no row %s to replace' % (path, ', '.join(new)))
-    merged = dict(base, **rows)
-    return {p: r for p, r in merged.items() if r['value'] != '-'}
+    for part in own_meta['drive_for'].split(','):
+        w, _, want = part.strip().partition(' ')
+        if w not in rows or int(rows[w]['value'], 0) != int(want, 0):
+            die('%s + %s ask for %s %s; the chip\'s drive bytes are known for %s only (%s)' % (
+                t.board, t.panel, w, rows.get(w, {}).get('value'), own_meta['drive_for'], chip_spec))
+    return rows, meta
 
 
 def macros(text):
@@ -262,9 +274,9 @@ class Gen:
         return '{ ' + ', '.join('[%s] = %s' % (i, self.define(p, LIMIT[typ])) for i, p in zip(idx, items)) + ' }'
 
 
-def gen(spec, header_text, fields_text):
-    """the generated C file of the spec table at spec (path)"""
-    rows, meta = read_spec(spec)
+def gen(header_text, fields_text):
+    """the generated C file of the pair"""
+    rows, meta = profile()
     hmac = macros(header_text)
     fmac = macros(fields_text)
     fit = any(r['value'].startswith('chip:') for r in rows.values())
@@ -287,10 +299,11 @@ def gen(spec, header_text, fields_text):
         '// SPDX-License-Identifier: GPL-2.0-or-later',
         '/* Copyright (C) 2026 The Silma authors */',
         '/*',
-        ' * Generated by tools/gen_panel.py from %s: do not edit (make panel).' % os.path.relpath(spec, ROOT),
+        ' * Generated by tools/gen_panel.py from the files of the panel and the board in hw/ and from',
+        ' * %s and %s: do not edit (make panel).' % (SPEC, CHIP_SPEC % TARGET.chip),
     ] + [' * ' + ln for ln in textwrap.wrap(
-        'Panel profile: %s. Derived values as formulas of named inputs (%s), each with a static check of the '
-        'generator value.' % (meta['identity'], meta['formulas']),
+        'Profile of the panel. Derived values as formulas of named inputs (%s), each with a static check of the '
+        'generator value.' % meta['formulas'],
         COMMENT_ONE_LINE)] + [
         ' */',
     ] + ['#include "chip_dpll_fit.h"'] * fit + [
@@ -315,10 +328,9 @@ def read(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if the committed file is stale')
-    ap.add_argument('--spec', default=SPEC, help='the panel table (default %(default)s)')
     a = ap.parse_args()
-    out = 'panel/%s.c' % os.path.splitext(os.path.basename(a.spec))[0]
-    text = gen(os.path.join(ROOT, a.spec), read(os.path.join(ROOT, HEADER)), read(os.path.join(ROOT, FIELDS)))
+    out = OUT
+    text = gen(read(os.path.join(ROOT, HEADER)), read(os.path.join(ROOT, FIELDS)))
     p = os.path.join(ROOT, out)
     if a.check:
         old = read(p) if os.path.exists(p) else None

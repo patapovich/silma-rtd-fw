@@ -14,6 +14,7 @@ ih_off_format	0x04	-	(package.md)	image header offset: format
 ih_off_board	0x05	-	(package.md)	image header offset: board id (the loader refuses another board)
 ih_off_chip	0x06	-	(package.md)	image header offset: chip id
 ih_off_variant	0x07	-	(package.md)	image header offset: variant (VARIANT_* rows)
+ih_panel_shift	4	-	(package.md)	image header variant byte: the bit above which the number of the panel stands (spec/panel/panels.tsv); below it the variant
 ih_off_version	0x08	-	(package.md)	image header offset: version, 4 bytes major minor patch build counter
 ih_off_build	0x0C	-	(package.md)	image header offset: build id, the first 4 bytes of the git commit
 ih_off_home	0x10	-	(package.md)	image header offset: home bank (crt0, vectors, common area start)

@@ -134,7 +134,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--page', default='info')
     ap.add_argument('--version', required=True)
-    ap.add_argument('--panel', default=os.path.join(root, 'spec', 'panel', target.load(root).panel + '.tsv'))
+    ap.add_argument('--panel', default=os.path.join(root, 'hw', 'panels', target.load(root).panel + '.conf'))
     ap.add_argument('--tree', default=root)
     ap.add_argument('--png')
     ap.add_argument('--hash', action='store_true')

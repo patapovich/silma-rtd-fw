@@ -130,7 +130,7 @@ def main(argv):
                               ''.join('0x%05X\t0x%04X\t%s\n' % (a, size, first_pack.sha(img[a:a + size])) for a in order)).encode(),
         'edid.hex': first_edid.text(edid).encode()}
     man = {
-        'name': 'trial-' + info['name'], 'board': board, 'chip': chip, 'build_id': info['build_id'], 'variant': info['variant'],
+        'name': 'trial-' + info['name'], 'board': board, 'panel': info.get('panel'), 'chip': chip, 'build_id': info['build_id'], 'variant': info['variant'],
         'kind': 'trial image (docs/porting-guide.md): the full firmware; picture on the panel, backlight %s, writes only %s'
                 % ('left off (DARK=1)' if info['variant'].get('dark') == '1' else 'ON',
                    'the settings sectors, and at an update staging, log and live slot' if l1b else 'the settings sectors'),

@@ -20,7 +20,7 @@
 #define ST_VDATA   1536u /* spec/seq/video_on.tsv step 41 */
 #define ST_MVID_MS 5u    /* many times the 121 us of 32768 link clocks */
 #define ST_HDLY_MS 45u   /* spec/seq/video_on.tsv step 44 */
-#define ST_IDLE_MS 45u   /* spec/panel/lp097qx1.tsv t_vcc_after_idle >= 40 ms */
+#define ST_IDLE_MS 45u   /* spec/panel/lp097qx1.md t_vcc_after_idle >= 40 ms */
 
 struct first_stream XDATA first_stream;
 uint8_t XDATA first_stream_seen[4];

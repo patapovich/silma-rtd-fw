@@ -65,7 +65,7 @@
 /*
  * design:vrr: a VRR frame keeps the line rate and stretches the V blank; frame sync makes the
  * display blank as long as the input blank and the panel shows at most verified_vblank_max of it
- * (spec/panel/lp097qx1_policy.tsv), so with the native timing (92.7 kHz, 1536 active lines)
+ * (hw/panels/lp097qx1.conf), so with the native timing (92.7 kHz, 1536 active lines)
  * tier 0 ends near 54 Hz: 55-60 Hz must pass, 30 Hz (a 16 ms blank) must fail
  */
 #define AMD_VRR_TRY_LO 55

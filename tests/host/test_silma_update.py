@@ -269,6 +269,27 @@ def main():
         clean_data = sum(1 for p in t.log if len(p) > 1 and p[1] == P['vcp_data'])
         print('test_silma_update [%s]: clean first update: %d messages' % (model, msgs))
 
+        # ---- a package for another panel (spec/panel/panels.tsv): refused before a byte is sent, whatever is allowed
+        t, c, before = fresh()
+        ident, img = c.identity(), c.image()
+        check(ident['panel'] == 0, 'the board runs an image for panel 0')
+        n0 = len(t.log)
+        for name, change, any_variant, want in (('panel', {'panel': 1}, False, 'another panel'), ('panel', {'panel': 1}, True, 'another panel'),
+                                                ('variant', {'variant': 1}, False, 'variant'), ('variant', {'variant': 1}, True, None)):
+            said = refused(lambda: S.check_package(pk['new'], dict(ident, **change), img, any_variant=any_variant))
+            check((said is None) if want is None else want in (said or ''), 'another %s, any variant %s: %s' % (name, any_variant, said))
+        # a panel file without a number of its own: equal numbers do not show that it is the same panel
+        parse, own = S.fwpkg.parse, S.target.OWN_FILE
+        S.fwpkg.parse = lambda *a: (lambda i: dict(i, image=dict(i['image'], panel=own)))(parse(*a))
+        try:
+            for own_panel, at, want in ((False, own, 'no number of its own'), (True, own, None), (True, 0, 'another panel')):
+                said = refused(lambda: S.check_package(pk['new'], dict(ident, panel=at), img, own_panel=own_panel))
+                check((said is None) if want is None else want in (said or ''), 'a panel without a number, own_panel %s, the board has %d: %s' % (
+                    own_panel, at, said))
+        finally:
+            S.fwpkg.parse = parse
+        check(len(t.log) == n0, 'another panel: nothing sent')
+
         # ---- a bad bus
         t, c, before = fresh(nack=0.05, dup=0.03, garble=0.03, seed=11)
         check(S.upload(c, pk['new'], previous=pk['old']) == new_id, 'bad bus: update runs new')

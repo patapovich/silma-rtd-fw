@@ -738,9 +738,9 @@ See `docs/disp_states.md`.
 ## panel-limits: the panel's limits are the panel's description
 
 - Receiver policy: what the image shows is limited by the board and the
-  panel it is built for, at build time. The limits that belong to the panel are part of the
-  panel's description, next to its profile: `spec/panel/<panel>_policy.tsv`, generated into
-  `panel/<panel>_policy.h` (`PANEL_POLICY_*`). They are the display clock window, the line-rate
+  panel it is built for, at build time. The limits that belong to the panel are lines of the
+  panel's file `hw/panels/<panel>.conf`; `spec/video/panel_limits.tsv` names each of them, and
+  `make consts` writes `panel_policy.h` (`PANEL_POLICY_*`). They are the display clock window, the line-rate
   cap, the longest input blank, the frame-rate floor and the display H total range of each
   confidence tier, the shortest display H total, the shortest display V totals (full height and
   window), the shortest display V front porch, the typical clock the DH rule aims at and the DH
@@ -748,14 +748,25 @@ See `docs/disp_states.md`.
 - What belongs to the chip or to the policy itself stays in `spec/video/policy_limits.tsv`: the
   measure and capture counters, the wide measure path, Dt and the scale-factor limits, the tier
   and decision ids, the grade and crop rules.
-- The board chooses its panel in `board/<board>/board.mk` (`PANEL`, the profile source) and
-  `board/<board>/board_panel.h` (the limits header, found through the board's include path). One
-  image per board: no panel switch at run time, so the policy code does not grow and the image
-  of a board is the same as when the limits were global.
+- A board file names no panel. An image is built for a pair, a board and a panel
+  (`tools/target.py`): `make PANEL=`, or the panel of the board's first line in `hw/tested.conf`.
+  The files made for the board's own pair are committed in `board/<board>/`. Those of another pair
+  are made in the build folder (`tools/gen_pair.py`), which comes first on the include path, so
+  `panel_policy.h` is the limits of that panel and of no other. One image per pair: no panel switch at run time, so the policy code does not
+  grow.
+- A mix is refused. Files generated for one panel are stale for another (the `--check` of each
+  generator). Another panel than the board's own builds in a folder of its own
+  (`build/<board>-<panel>`), so objects of two panels never meet. `manifest.json`, the image
+  header and the update package carry the number of the panel (`spec/panel/panels.tsv`);
+  `tools/silma_update.py` refuses a package for another panel, also with `--any-variant`. A panel
+  file without a row there has the number 15, which says nothing about which panel it is: such a
+  package needs `--own-panel`. The updater in the image does not look at the panel:
+  that refusal is the host tool's alone.
 - The EDID gate (`design:edid-caps`) and the policy host test run the policy built with the same
-  board's panel, so every listed format is checked against the limits that image uses.
-- A new panel brings its own `_policy.tsv` with every row; rows it has no bench proof for are
- or belief, and the verified tier keeps only what was seen working on that panel.
+  pair's panel, so every listed format is checked against the limits that image uses.
+- A new panel brings its own file with every line of `[limits]`. `[seen working]` is only for what
+  was seen working on that panel; `[limits preferred]` holds limits that are tried first without
+  that proof. A file without either has the numbers of `[limits]` in every tier.
 
 ## edid-caps: the EDID lists only what the image shows
 
@@ -942,7 +953,7 @@ The policy picks the display H total so that the display clock lands nearest the
 clock (about 205 MHz). At the bench mode this gives DH 2348, where the stock firmware uses the
 panel H total 2208 and a lower clock. The panel shows both. The policy rule is kept, the spec diff
 against the stock firmware carries reasoned rows for the values that follow from DH, and a DEBUG
-switch to 2208 allows one reference run comparison. Values: `spec/panel/lp097qx1_policy.tsv` (`dclk_typ`,
+switch to 2208 allows one reference run comparison. Values: `spec/video/panel_limits.tsv` (`dclk_typ`,
 `dh_mult`, `dh_min`, the tier `dh_max` rows).
 
 ## scaler: scaler and line-buffer set-up order

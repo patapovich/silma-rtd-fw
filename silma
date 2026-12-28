@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 The Silma authors
+# ./silma: say which board and panel you have and make the image for them (tools/silmalib/front.py; ./silma help)
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), 'tools'))
+from silmalib import front  # noqa: E402
+
+sys.exit(front.main(sys.argv))

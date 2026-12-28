@@ -40,7 +40,7 @@
 /* disp_plan.cap_v_auto_lead: window V start = auto V start - 1 (6) */
 #define N30_WIN_V_START (N30_AUTO_V_RAW - N30_CAP_V_AUTO_LEAD)
 
-/* the panel geometry, rows of spec/panel/lp097qx1.tsv */
+/* the panel geometry, lines of hw/panels/lp097qx1.conf */
 #define PANEL_WIDTH   2048u /* h_active */
 #define PANEL_HEIGHT  1536u /* v_active */
 #define PANEL_H_START 48u   /* h_start */

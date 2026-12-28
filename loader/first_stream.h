@@ -11,7 +11,7 @@
 
 #include "port/compiler.h"
 
-/* the panel, as far as the stream needs it (spec/panel/lp097qx1.tsv) */
+/* the panel, as far as the stream needs it (hw/panels/097l1jy12a.conf) */
 #define STREAM_H_ACTIVE 2048u
 #define STREAM_H_SYNC   4u
 #define STREAM_H_START  48u

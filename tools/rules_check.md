@@ -7,7 +7,7 @@ Thirteen binding rules for every change of firmware code, specs and generators. 
 
 | # | rule | enforced by |
 |---|---|---|
-| 1 | `spec/` is the only source of hardware facts: a register, value, timing bound or sequence the code uses has its row there first. | gates `speccov` (registers), `seqlint` (sequence rows), `access`; self-test "register not in the spec". Values outside tables: *judgment: self-check*. |
+| 1 | `spec/` is the only source of hardware facts: a register, value, timing bound or sequence the code uses has its row there first. A panel's values are lines of its file in `hw/panels/`, and `spec/panel/<panel>.md` has the source of each. A board's file in `hw/boards/` holds values of the tables a second time; the two never differ. | gates `speccov` (registers), `seqlint` (sequence rows), `access`, `hwfiles` (a board's file equals the tables, a panel's lines have their source); self-test "register not in the spec", "line of a panel file without a source", "board file names another pin". Values outside tables: *judgment: self-check*. |
 | 2 | Tables of hardware values are generated from `spec/` by a generator under `tools/` (output through `cfmt.format_generated`); none is typed into C. A register address is never defined by hand. | the maintainers' check; gate `gen` and `gen_seq.py --check` (committed output = fresh generation). |
 | 3 | Register field values go through `reg_fval()` / `reg_fval_rt()` and the field helpers of `hal/reg.h`: no raw `<< F_SHIFT`, no `& F_MASK`, in generated code either. | the maintainers' check; compile-time range and write-access checks of `hal/reg.h`; gate `access`. |
 | 4 | A field with named values in `regs.tsv` takes the generated name `<FIELD>_<NAME>`, never a literal. | the maintainers' check. |

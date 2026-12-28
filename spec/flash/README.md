@@ -19,7 +19,7 @@ unless they say otherwise.
 | status | RDSR 05h (SR1: bit 0 WIP, bit 1 WEL), 35h (SR2) by common instruction type 010, one byte read |
 | volatile status write | type 100 with FF63 = 50h, opcode 01h, two bytes SR1 SR2: changes only the volatile copy; power-up loads the non-volatile copy again |
 | status protection | the board's non-volatile SR1/SR2 = FC/18: every block protected, SRP0 = 1, so a status write needs /WP high |
-| /WP | pin 29, FE02 bit 0 (pin function 0x1012 = 0x01 push-pull from M0); each board's `flash_pin.h` drives its own |
+| /WP | pin 29, FE02 bit 0 (pin function 0x1012 = 0x01 push-pull from M0); each chip's `flash_pin.h` drives the pin of `hw/boards/<board>.conf` |
 | /WP and status of the RTD2556T board | P7.1: level FE19 bit 0, function 0x1029, an output only inside the write window; let go, the board holds it low. SR1 / SR2 as the board came: BC/00, every block protected, SRP0 = 1 |
 | block protection | SR1 bit 6 SEC, bit 5 TB, bits 4:2 BP2-BP0, SR2 bit 6 CMP. SEC = 0, TB = 1: BP 001 / 010 / 011 / 100 protect the lowest 64 / 128 / 256 / 512 KB, TB = 0 the highest; BP 000 nothing, 101 and 11x all; SEC = 1 counts in 4 KB sectors (4-32 KB); CMP = 1 protects the rest instead. An erase or program that touches a protected byte is ignored |
 | 4 KB erase | 20h + 3 address bytes (type 101); about 128 ms per sector through the ISP slave including its polls |
@@ -92,7 +92,7 @@ PCB800869 does, so its level alone does not tell whether the firmware holds it.
 | link, timing | lanes, their order and polarity, speed, spread, drive, pre-emphasis, and the timing sent to the panel. Read only while the transmitter's clock runs, so only with a picture |
 | two reads | one with a picture, one after the source was switched off: the outputs that change are the panel supply, the backlight, a light |
 
-A board is recognised by its pin page `spec/board/<board>_pins.tsv`: every output of the page has the function the page gives it, and
+A board is recognised by the pins of its file `hw/boards/<board>.conf`: every output of the file has the function the file gives it, and
 the outputs with a known job are held as that job needs (panel supply and backlight on with a picture and off without one). One
 difference and the board is not recognised; the tool then says what did not fit. A write protection pin that is an input says nothing:
 a firmware may drive it only round a flash write, as Silma does on the RTD2556T board. An image that keeps the backlight off is

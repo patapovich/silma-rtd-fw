@@ -1,45 +1,66 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_board.py [--check] - the pins of a board as a header (spec/board/README.md).
+"""gen_board.py [--check] | --crt0 BOARD - what the C and assembler sources know of a board, from the file a person writes.
 
-Reads the common columns of spec/board/<board>_pins.tsv of every board that has one and the register table of the board's
-chip (spec/chip/<chip>/regs.tsv), and writes board/<board>/board_gen.h: for every pin that the firmware sets, by its role,
-the registers, the function code and the levels that mean on, off and safe, all of them as names of the chip's register
-model (chip/<chip>/fields.h, sfr.h).
+Reads hw/boards/<board>.conf (hw/README.md) of every board of the firmware, the pins of its chip (spec/chip/<chip>/pins.tsv) and
+the chip's rules for the start (spec/chip/<chip>/boot.tsv, rows pins_*), and writes:
+  board/<board>/board_gen.h   every pin the firmware sets, by its role: the registers, the function code and the levels that mean on,
+                              off and safe, all of them as names of the chip's register model (chip/<chip>/fields.h, sfr.h); the
+                              writes of the safe set-up in their order
+  board/<board>/board_wiring.h   the LEDs (how many, which one a colour lights) and how the HDMI connector is wired
+  board/<board>/crt0_pins.s   the pins of the reset entry (kernel/crt0.s, loader/ldr_crt0.s)
+  board/<board>/bl_pin.s      the backlight pin of the Timer1 handler (kernel/isr_timer1.s)
+--crt0 prints the bytes of the two macros board_pins_first and board_pins_mapped, for the gate imgcheck.
 
-Checks (load): the common columns, in every row a form the README allows; every pin function register once; a role once;
-a function code that the chip's table has, under a name that fits the kind of the pin; a level register that the chip
-has; an output with an active and a safe level; the steps of the safe set-up from 1 without a gap, the level of a pin
-before its function, the backlight's enable before the panel's supply. tools/gates/gate_board.py holds the same table
-against the generated code. The output goes through the pinned formatter; --check compares the committed files with a
-fresh generation, whitespace ignored.
+The board's file says which pin does what and which level means it. What is safe for a use, what comes first and which code a pin
+function has is known here and in the chip's tables.
+
+Checks (load): every line of [pins] as conf.py takes it; a pin the chip has, free for a choice of the board, used once; a function
+code that the chip's register table has for it; a level register for an output; a job only one pin can have. An output that
+the safe set-up leaves alone has to be an input after a reset. tools/gates/gate_board.py holds the same pins against the generated
+code. The output goes through the pinned formatter; --check compares the committed files with a fresh generation, whitespace ignored.
 """
 import argparse
 import collections
 import glob
+import itertools
 import os
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_spec  # noqa: E402
 import target  # noqa: E402
+from silmalib import conf  # noqa: E402
 from style import cfmt  # noqa: E402
 
-COLUMNS = ('fn_reg', 'level_reg', 'pin', 'board_net', 'reset', 'role', 'kind', 'fn', 'active', 'safe_level', 'level_step',
-           'fn_step')
-KINDS = ('out', 'od', 'in', 'alt', 'keep', 'reg', '-')
+CHIP_COLUMNS = ('fn_reg', 'level_reg', 'pin', 'reset', 'job', 'kind', 'fn')
 OUTPUTS = ('out', 'od')
 DRIVEN = ('out', 'od', 'in', 'alt')      # the firmware writes the function register
 PORT_NAMES = {'out': 'PUSH_PULL', 'od': 'OPEN_DRAIN', 'in': 'INPUT'}
-FORM = {'fn_reg': r'0x10[0-9A-F]{2}', 'level_reg': r'0xFE[0-9A-F]{2}|SFR 0x[89A-F][08]\.[0-7]|-', 'role': r'[a-z][a-z0-9_]*|-',
-        'fn': r'0x[0-9A-F]{2}|-', 'active': r'[01?]|-', 'safe_level': r'[01]|-', 'level_step': r'[1-9]\d*|-',
-        'fn_step': r'[1-9]\d*|-'}
+KINDS = {'push-pull': 'out', 'open drain': 'od', 'input': 'in', 'analog': 'alt'}
+ADC_NAMES = ('SAR_ADC', 'KEY_ADC')       # the function of a line of the key converter in the two register tables
+FORM = {'fn_reg': r'0x10[0-9A-F]{2}', 'level_reg': r'0xFE[0-9A-F]{2}|SFR 0x[89A-F][08]\.[0-7]|-', 'job': r'[a-z][a-z0-9_]*|-',
+        'kind': r'alt|keep|reg|-', 'fn': r'0x[0-9A-F]{2}|-'}
+# the use of a pin in a board file -> its role in the names of the sources
+USES = {'usb-c power out': 'vbus_sw', 'hdmi hot plug': 'hdmi_hpd', 'flash write protect': 'flash_protect', 'backlight enable': 'bl_en',
+        'panel supply': 'panel_vcc', 'amplifier mute': 'amp_mute', 'led 1': 'led1', 'led 2': 'led2', 'hdmi 5 V detect': 'hdmi_5v',
+        'display supply': 'ga_supply', 'backlight dimming': 'bl_pwm', 'buttons': 'keys', 'buttons 2': 'keys2'}
+SAFE_IS = ('protect', 'mute')            # the level these words name is the safe one; of 'on' and 'show' it is the other
+SUPPLY, LIGHT = 'panel supply', 'backlight enable'
+LEDS = ('led 1', 'led 2')
+READ_BACK = ('hdmi_5v', 'hdmi_hpd', 'flash_protect', 'panel_vcc', 'bl_en', 'amp_mute', 'vbus_sw')     # gpio_pin_levels()
+PORT_READS = {0xB0: 0xFFE3}            # port of the SFR space: where its pins are read (spec/chip/<chip>/regs.tsv, SYS_PIN_PORT3)
+ORDERS = ('levels first', 'pin by pin')
+READS = ('pins', 'latches')
 
 # fn_reg, fn, safe, level_step, fn_step: numbers or None; level: ('reg', address), ('sfr', address, bit) or None;
-# active: 0, 1, '?' (not known) or None; reset: the text of the table
-Pin = collections.namedtuple('Pin', 'fn_reg level pin reset role kind fn active safe level_step fn_step')
+# active: 0, 1 or None (no level, or a pin that is only held); reset: the text of the chip's table; use, words: of the board's
+# file. Of a pin with a fixed job in the chip use is None
+Pin = collections.namedtuple('Pin', 'fn_reg level pin reset role kind fn active safe level_step fn_step use words')
+Setup = collections.namedtuple('Setup', 'first restart start order read')
 
 
 class SpecError(Exception):
@@ -78,90 +99,132 @@ def chip_values(root, chip):
     return codes, levels
 
 
-def _num(text, base=10):
-    return None if text == '-' else int(text, base)
+def chip_pins(root, chip):
+    """the rows of spec/chip/<chip>/pins.tsv as [Pin]: a pin with a fixed job has a role, the others have none"""
+    rel = 'spec/chip/%s/pins.tsv' % chip
+    with open(os.path.join(root, rel), encoding='utf-8') as f:
+        rows = rows_of(f)
+    if not rows or tuple(rows[0])[:len(CHIP_COLUMNS)] != CHIP_COLUMNS:
+        raise SpecError('%s: the first columns are not %s' % (rel, ' '.join(CHIP_COLUMNS)))
+    pins = []
+    for r in rows:
+        where = '%s: %s' % (rel, r['fn_reg'])
+        for c, form in FORM.items():
+            if not re.fullmatch(form, r[c]):
+                raise SpecError('%s: %s = %r' % (where, c, r[c]))
+        if (r['job'] == '-') != (r['kind'] in ('-', 'reg')) or (r['fn'] == '-') != (r['kind'] != 'alt'):
+            raise SpecError('%s: a job, its kind and its function code go together' % where)
+        level = None
+        if r['level_reg'].startswith('SFR'):
+            level = ('sfr', int(r['level_reg'][4:8], 16), int(r['level_reg'][-1]))
+        elif r['level_reg'] != '-':
+            level = ('reg', int(r['level_reg'], 16))
+        p = Pin(int(r['fn_reg'], 16), level, r['pin'], r['reset'], None if r['job'] == '-' else r['job'], r['kind'],
+                None if r['fn'] == '-' else int(r['fn'], 16), None, None, None, None, None, ())
+        if pins and p.fn_reg <= pins[-1].fn_reg:
+            raise SpecError('%s: the rows are not in the order of the registers' % where)
+        pins.append(p)
+    return pins
 
 
-def _pin(r, where):
-    for c, form in FORM.items():
-        if not re.fullmatch(form, r[c]):
-            raise SpecError('%s: %s = %r' % (where, c, r[c]))
-    if r['kind'] not in KINDS:
-        raise SpecError('%s: kind %r (known: %s)' % (where, r['kind'], ' '.join(KINDS)))
-    level = None
-    if r['level_reg'].startswith('SFR'):
-        level = ('sfr', int(r['level_reg'][4:8], 16), int(r['level_reg'][-1]))
-    elif r['level_reg'] != '-':
-        level = ('reg', int(r['level_reg'], 16))
-    return Pin(int(r['fn_reg'], 16), level, r['pin'], r['reset'], None if r['role'] == '-' else r['role'],
-               r['kind'], _num(r['fn'], 16), r['active'] if r['active'] == '?' else _num(r['active']), _num(r['safe_level']),
-               _num(r['level_step']), _num(r['fn_step']))
+def setup_of(root, chip):
+    """the rules of the chip for the start: uses made safe by the first instruction, in the reset entry, in the safe set-up"""
+    rows, rel = board_spec.boot(root, chip), 'spec/chip/%s/boot.tsv' % chip
+    out = []
+    for key in ('pins_first', 'pins_restart', 'pins_start', 'pins_order', 'pins_read'):
+        if key not in rows:
+            raise SpecError('%s: the row %s is missing' % (rel, key))
+        out.append(rows[key])
+    uses = [None if v == 'all' else [] if v == 'none' else v.split(';') for v in out[:3]]
+    for v in uses:
+        for use in v or ():
+            if use not in USES:
+                raise SpecError('%s: %s is no use of a pin (USES of tools/gen_board.py)' % (rel, use))
+    if uses[0] is None or uses[1] is None or len(uses[0]) > 1 or out[3] not in ORDERS or out[4] not in READS:
+        raise SpecError('%s: pins_first is one use or none, pins_restart a list or none, pins_order one of %s, pins_read one of %s' % (
+            rel, ' / '.join(ORDERS), ' / '.join(READS)))
+    return Setup(*uses, *out[3:])
 
 
-def _check_pin(p, codes, levels, where):
-    """one pin against the chip and against itself"""
+def role_of(use):
+    return USES.get(use) or use.replace(' ', '_')
+
+
+def _placed(use, line, chip, codes, levels, where):
+    """the pin of one line of [pins] on the chip"""
     def bad(why):
-        raise SpecError('%s: %s' % (where, why))
-    if (p.role is None) != (p.kind in ('-', 'reg')):
-        bad('a role and a kind go together (role %s, kind %s)' % (p.role or '-', p.kind))
-    if (p.fn is None) != (p.kind not in DRIVEN):
-        bad('kind %s %s a function code' % (p.kind, 'needs' if p.fn is None else 'has no'))
-    if p.fn is not None:
-        name = codes.get(p.fn_reg, {}).get(p.fn)
-        if name is None:
-            bad('the register table of the chip has no function 0x%02X for this pin' % p.fn)
-        want = PORT_NAMES.get(p.kind)
-        if (name != want) if want else name in PORT_NAMES.values():
-            bad('kind %s, but function 0x%02X is %s' % (p.kind, p.fn, name))
-    if p.level and p.level[0] == 'reg' and p.role and p.level[1] not in levels:
-        bad('the register table of the chip has no level register 0x%04X' % p.level[1])
-    if p.kind in OUTPUTS:
-        if p.level is None or p.active is None or p.safe is None:
-            bad('an output needs level_reg, active and safe_level')
-        if (p.level_step is None) != (p.fn_step is None):
-            bad('level_step and fn_step of an output go together')
-        if p.level_step is None and p.reset != '0x00':
-            bad('an output outside the safe set-up has to be an input after a reset (0x00)')
-    elif p.active is not None or p.safe is not None or p.level_step is not None:
-        bad('active, safe_level and level_step belong to an output')
-    if p.fn_step is not None and p.fn is None:
-        bad('a step without a function code')
-    if p.level_step is not None and p.level_step > p.fn_step:
-        bad('the level comes after the function: the pin would start at the wrong level')
+        raise SpecError('%s: %s: %s' % (where, use, why))
+    if use.startswith('with picture '):
+        bad('no image switches such a pin yet')
+    c = conf.pin(line)
+    name = c['pin'][4:] if c['pin'].startswith('pin ') else c['pin']
+    at = [p for p in chip if p.pin == name]
+    if len(at) != 1:
+        bad('the chip has no %s' % c['pin'])
+    p = at[0]
+    if p.role or p.kind == 'reg':
+        bad('%s has a fixed job in the chip (%s)' % (c['pin'], p.role))
+    pwm = [w for w in c['extra'] if w.startswith('pwm ')]
+    kind = 'alt' if pwm else KINDS[c['mode']]
+    want = (pwm[0].upper().replace(' ', ''),) if pwm else ADC_NAMES if c['mode'] == 'analog' else (PORT_NAMES[kind],)
+    fn = [code for code, n in codes.get(p.fn_reg, {}).items() if n in want]
+    if len(fn) != 1:
+        bad('the register table of the chip has no function %s for %s' % (' / '.join(want), c['pin']))
+    active = safe = None
+    if kind in OUTPUTS:
+        if p.level is None or (p.level[0] == 'reg' and p.level[1] not in levels):
+            bad('the tables of the chip have no level register for %s' % c['pin'])
+        held = [w for w in c['extra'] if w in ('released', 'low', 'high')]
+        if held:
+            safe = 0 if held[0] == 'low' else 1
+        else:
+            active = 1 if c['level'] == 'high' else 0
+            safe = active if c['word'] in SAFE_IS else 1 - active
+    return p._replace(role=role_of(use), kind=kind, fn=fn[0], active=active, safe=safe, use=use, words=tuple(c['extra']))
+
+
+def _steps(pins, setup):
+    """the places of the safe set-up: [(what, pin)]. A level comes before its function, the backlight's enable before the supply"""
+    todo = [p for p in pins if setup.start is None or p.use in setup.start]
+    todo.sort(key=lambda p: p.use not in setup.first)
+    uses = [p.use for p in todo]
+    if LIGHT in uses and SUPPLY in uses and uses.index(LIGHT) > uses.index(SUPPLY):
+        todo.insert(uses.index(SUPPLY), todo.pop(uses.index(LIGHT)))
+    if setup.order == 'levels first':
+        return [('level_step', p) for p in todo if p.kind in OUTPUTS] + [('fn_step', p) for p in sorted(todo, key=lambda p: p.fn_reg)]
+    # pin by pin; the LEDs are one group: both dark before the first of them becomes an output
+    groups = [list(g) for _, g in itertools.groupby(todo, key=lambda p: 'leds' if p.use in LEDS else p.use)]
+    return [(what, p) for g in groups for what in ('level_step', 'fn_step') for p in g if what == 'fn_step' or p.kind in OUTPUTS]
 
 
 def load(root, board):
-    """the checked pins of the board, in the order of the table"""
-    chip = target.load(root, board).chip
-    rel = 'spec/board/%s_pins.tsv' % board
-    with open(os.path.join(root, rel), encoding='utf-8') as f:
-        rows = rows_of(f)
-    if not rows or tuple(rows[0])[:len(COLUMNS)] != COLUMNS:
-        raise SpecError('%s: the first columns are not %s' % (rel, ' '.join(COLUMNS)))
+    """the checked pins of the board's chip, in the order of the registers: those of the board's file and the fixed ones"""
+    chip = target.chip_of(root, board)
+    rel = 'hw/boards/%s.conf' % board
+    try:
+        c = conf.read(os.path.join(root, rel), 'board', rel)
+        wrong = conf.problems(c)
+        if wrong:
+            raise conf.ConfError(rel, *wrong[0])
+    except conf.ConfError as e:
+        raise SpecError(str(e)) from None
+    pins, setup = chip_pins(root, chip), setup_of(root, chip)
     codes, levels = chip_values(root, chip)
-    pins, roles = [], {}
-    for r in rows:
-        where = '%s: %s' % (rel, r['fn_reg'])
-        p = _pin(r, where)
-        if p.role:
-            where += ' (%s)' % p.role
-        if pins and p.fn_reg <= pins[-1].fn_reg:
-            raise SpecError('%s: the rows are not in the order of the registers' % where)
-        _check_pin(p, codes, levels, where)
-        if p.role in roles:
-            raise SpecError('%s: the role stands at 0x%04X too' % (where, roles[p.role]))
-        if p.role:
-            roles[p.role] = p.fn_reg
-        pins.append(p)
-    steps = sorted(s for p in pins for s in (p.level_step, p.fn_step) if s is not None)
-    if steps != list(range(1, len(steps) + 1)):
-        raise SpecError('%s: the steps of the safe set-up are not 1, 2, 3 ...: %s' % (rel, ' '.join(map(str, steps))))
-    by = {p.role: p for p in pins if p.role}
-    if 'bl_en' in by and 'panel_vcc' in by:
-        a, b = by['bl_en'].level_step, by['panel_vcc'].level_step
-        if a is None or b is None or a > b:
-            raise SpecError('%s: the backlight has to be off before the panel supply (steps of bl_en and panel_vcc)' % rel)
-    return pins
+    mine = [_placed(use, v.raw, pins, codes, levels, '%s line %d' % (rel, v.line)) for use, v in c.sections['pins'].items()]
+    taken = {}
+    for p in mine:
+        if p.fn_reg in taken:
+            raise SpecError('%s: pin %s has two uses: %s, %s' % (rel, p.pin, taken[p.fn_reg], p.use))
+        taken[p.fn_reg] = p.use
+    place = {(p.fn_reg, what): n for n, (what, p) in enumerate(_steps(mine, setup), 1)}
+    byreg = {p.fn_reg: p._replace(level_step=place.get((p.fn_reg, 'level_step')), fn_step=place.get((p.fn_reg, 'fn_step'))) for p in mine}
+    out = [byreg.get(p.fn_reg, p) for p in pins]
+    for p in out:
+        if p.fn is not None and p.use is None and p.fn not in codes.get(p.fn_reg, {}):
+            raise SpecError('spec/chip/%s/pins.tsv: 0x%04X: the register table has no function 0x%02X' % (chip, p.fn_reg, p.fn))
+        if p.kind in OUTPUTS and p.level_step is None and p.reset != '0x00':
+            raise SpecError('%s: %s: the safe set-up leaves pin %s alone, and it is no input after a reset' % (rel, p.use, p.pin))
+    return out
 
 
 def safe_writes(pins):
@@ -172,18 +235,45 @@ def safe_writes(pins):
 
 
 def boards(root):
-    return [os.path.basename(p)[:-len('_pins.tsv')] for p in sorted(glob.glob(os.path.join(root, 'spec', 'board', '*_pins.tsv')))]
+    """the boards of the firmware that have a file; a file without a board of the firmware is somebody's work in progress"""
+    files = sorted(glob.glob(os.path.join(root, 'hw', 'boards', '*.conf')))
+    names = [os.path.basename(p)[:-len('.conf')] for p in files]
+    return [n for n in names if os.path.exists(os.path.join(root, 'board', n, 'board.mk'))]
 
 
-def render(pins, board, chip_names):
+def _wiring(root, board):
+    """the lines of [hdmi] as numbers"""
+    c = conf.read(os.path.join(root, 'hw', 'boards', board + '.conf'), 'board')
+    port, br, pn = (c.get('hdmi', k) for k in ('receiver port', 'swap blue-red', 'swap polarity'))
+    return int(port), int(br == 'yes'), int(pn == 'yes')
+
+
+def _macro(name, why, writes):
+    """a macro of the writes, one expression"""
+    out = ['', '/* %s */' % why]
+    if not writes:
+        return out + ['#define %s() ((void)0)' % name]
+    return out + ['#define %s() %s' % (name, '(%s)' % ', '.join(writes))]
+
+
+def _write(step):
+    _, what, p = step
+    n = 'BOARD_PIN_%s' % p.role.upper()
+    if what == 'fn':
+        return 'reg_wr(%s_FN_REG, %s_FN)' % (n, n)
+    return ('%s_BIT = %s_SAFE' if p.level[0] == 'sfr' else 'reg_wr(%s_REG, %s_SAFE)') % (n, n)
+
+
+def render(pins, setup, board, chip_names):
     codes, levels = chip_names
     out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
            '/* Copyright (C) 2026 The Silma authors */',
            '/*',
-           ' * Generated by tools/gen_board.py from spec/board/%s_pins.tsv:' % board,
+           ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
            ' * do not edit (make boardgen). The pins the firmware sets, by their role: function register and code, and of a',
-           ' * port pin the level register (or the port bit of the SFR space) and the levels for on, off and safe. A user',
-           ' * includes chip_fields.h (chip_sfr.h for a port bit) first.',
+           ' * port pin the level register (or the port bit of the SFR space) with its mask and the levels for on, off and safe;',
+           ' * and the writes of the safe set-up. A user includes chip_fields.h (chip_sfr.h for a port bit) and hal/reg.h',
+           ' * first. The LEDs as the menu sees them and the HDMI wiring: board_wiring.h.',
            ' */',
            '#ifndef BOARD_GEN_H',
            '#define BOARD_GEN_H']
@@ -194,34 +284,173 @@ def render(pins, board, chip_names):
         out += ['', '/* pin %s */' % p.pin]
         fn = 'P10_%02X' % (p.fn_reg & 0xFF)
         out += ['#define %s_FN_REG %s_REG' % (n, fn), '#define %s_FN %s_FN_%s' % (n, fn, codes[p.fn_reg][p.fn])]
+        # what else the code writes there: an input again, the PWM of a dimmed LED
+        more = ['INPUT'] if (p.use or p.role == 'bl_pwm') and p.kind != 'in' else []
+        more += [x for x in codes[p.fn_reg].values() if p.use in LEDS and re.fullmatch(r'PWM\d', x)]
+        out += ['#define %s_FN_%s %s_FN_%s' % (n, x, fn, x) for x in more if x in codes[p.fn_reg].values()]
         if p.kind == 'alt' or p.level is None:
             continue
         if p.level[0] == 'reg':
-            out.append('#define %s_REG MCU_%04X_REG' % (n, p.level[1]))
-            names = [levels[p.level[1]] + x for x in ('_LOW', '_HIGH')]
+            field = levels[p.level[1]]
+            out += ['#define %s_REG MCU_%04X_REG' % (n, p.level[1]), '#define %s_MASK %s_MASK' % (n, field)]
+            names = [field + x for x in ('_LOW', '_HIGH')]
         else:
             out.append('#define %s_BIT P%d_%d' % (n, (p.level[1] - 0x80) >> 4, p.level[2]))
+            if p.level[1] in PORT_READS:         # the XDATA register that gives the levels of the whole port
+                out += ['#define %s_PORT_REG MCU_%04X_REG' % (n, PORT_READS[p.level[1]]), '#define %s_PORT_MASK 0x%02Xu' % (n, 1 << p.level[2])]
             names = ['0', '1']
         if p.active in (0, 1):
             out += ['#define %s_ON %s' % (n, names[p.active]), '#define %s_OFF %s' % (n, names[1 - p.active])]
         if p.safe is not None:
             out.append('#define %s_SAFE %s' % (n, names[p.safe]))
+    steps = safe_writes(pins)
+    if setup.order == 'levels first':
+        lead = [s for s in steps[:1] if s[2].use in setup.first]
+        rest = steps[len(lead):]
+        out += _macro('BOARD_PINS_LEVEL_FIRST', 'safe set-up: the level that comes before anything else', [_write(s) for s in lead])
+        out += _macro('BOARD_PINS_LEVELS', 'safe set-up: the other levels', [_write(s) for s in rest if s[1] == 'level'])
+        out += _macro('BOARD_PINS_FUNCTIONS', 'safe set-up: the functions, after the levels', [_write(s) for s in rest if s[1] == 'fn'])
+    else:
+        out += _macro('BOARD_PINS_SAFE', 'safe set-up: pin by pin, the level before the function', [_write(s) for s in steps])
+    # what the status block reads and what a power group writes again: one name each, also on a board without such a pin
+    has = {p.role: p for p in pins if p.kind in DRIVEN and p.kind != 'alt' and p.level is not None}
+    out += ['', '/* the level at a pin, 0 = low; a pin the board does not have reads as low */']
+    for role in READ_BACK:
+        n = 'BOARD_PIN_%s' % role.upper()
+        sfr = role in has and has[role].level[0] == 'sfr'
+        how = '0u' if role not in has or (sfr and has[role].level[1] not in PORT_READS) else \
+            '(reg_rd(%s_PORT_REG) & %s_PORT_MASK)' % (n, n) if sfr else 'reg_ftest(%s)' % n
+        if sfr:                                 # apart, or the formatter lines all of them up with the long one
+            out.append('')
+        out.append('#define BOARD_LEVEL_%s() %s' % (role.upper(), how))
+    held = [(0, 'level', p) for p in pins if p.use and p.use.startswith('hold ') and p.safe is not None]
+    out += _macro('BOARD_PINS_HELD', 'the pins the board only holds: their level once more', [_write(s) for s in held])
     out += ['', '#endif /* BOARD_GEN_H */', '']
     return '\n'.join(out)
 
 
+def render_wiring(pins, wiring, board):
+    out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
+           '/* Copyright (C) 2026 The Silma authors */',
+           '/*',
+           ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
+           ' * do not edit (make boardgen). What the services and the receiver know of the board without',
+           ' * its pins (board_gen.h): the LEDs and the wiring of the HDMI connector. board.h includes it.',
+           ' */',
+           '#ifndef BOARD_WIRING_H',
+           '#define BOARD_WIRING_H']
+    leds = {p.role: p.words for p in pins if p.role in ('led1', 'led2')}
+    out += ['', '/* LEDs of the board; which LED a colour choice (svc/svc.h enum led_colour) lights */', '#define BOARD_LEDS %du' % len(leds)]
+    for role in ('led1', 'led2'):
+        colour = [w.upper() for w in leds.get(role, ()) if w in LED_COLOURS]
+        if len(leds) == 2 and len(colour) == 1:
+            rule = '((c) == LED_COL_%s || (c) == LED_COL_BOTH)' % colour[0]
+        else:                                   # the only LED shows every choice but Off
+            rule = '((c) != LED_COL_OFF)' if role in leds else '((void)(c), false)'
+        out.append('#define BOARD_%s_FOR(c) %s' % (role.upper(), rule))
+    out += ['', '/* the HDMI connector: port of the receiver; 1 = blue and red swapped, P and N swapped */',
+            '#define BOARD_HDMI_PORT %du' % wiring[0], '#define BOARD_HDMI_SWAP_BR %du' % wiring[1],
+            '#define BOARD_HDMI_SWAP_PN %du' % wiring[2], '', '#endif /* BOARD_WIRING_H */', '']
+    return '\n'.join(out)
+
+
+ASM_HEAD = ['; SPDX-License-Identifier: GPL-2.0-or-later', '; Copyright (C) 2026 The Silma authors', ';']
+LED_COLOURS = ('red', 'green')           # the colours a choice of the menu can name (enum led_colour)
+NO_SNAP = (0xD76A, 0xD76B, 0xD76C)       # the record of kernel/crt0.s itself: named where a board has no pin to keep
+
+
+def early(pins, setup):
+    """[(what, pin)] of the reset entry: (level of the first instruction, its function), (levels, then functions of the rest)"""
+    by = {p.use: p for p in pins if p.use}
+    first = [('level', by[u]) for u in setup.first if u in by] + [('fn', by[u]) for u in setup.first if u in by]
+    late = [by[u] for u in setup.restart if u in by]
+    return first, [('level', p) for p in late] + [('fn', p) for p in late]
+
+
+def _asm_write(what, p):
+    """one write of the reset entry: (lines of assembler, its bytes)"""
+    v = p.fn if what == 'fn' else p.safe
+    if what == 'level' and p.level[0] == 'sfr':
+        bit = p.level[1] + p.level[2]
+        return ['\t%s\t0x%02X' % ('setb' if v else 'clr', bit)], bytes((0xD2 if v else 0xC2, bit))
+    reg = p.fn_reg if what == 'fn' else p.level[1]
+    load = ('\tmov\ta,#0x%02X' % v, bytes((0x74, v))) if v else ('\tclr\ta', b'\xE4')
+    return ['\tmov\tdptr,#0x%04X' % reg, load[0], '\tmovx\t@dptr,a'], bytes((0x90, reg >> 8, reg & 0xFF)) + load[1] + b'\xF0'
+
+
+def crt0_bytes(pins, setup):
+    """the bytes of board_pins_first and of board_pins_mapped"""
+    first, _ = early(pins, setup)
+    return tuple(b''.join(_asm_write(w, p)[1] for w, p in first if w == what) for what in ('level', 'fn'))
+
+
+def render_asm(pins, setup, board):
+    first, late = early(pins, setup)
+    by = {p.use: p for p in pins if p.use}
+
+    def block(name, why, writes):
+        out = ['', '; ' + why, '\t.macro\t' + name]
+        for what, p in writes:
+            state = 'its level %d' % p.safe if what == 'level' else 'its function 0x%02X' % p.fn
+            out += ['\t; %s, pin %s: %s' % (p.use, p.pin, state)] + _asm_write(what, p)[0]
+        return out + ['\t.endm']
+
+    out = ASM_HEAD + [
+           '; Generated by tools/gen_board.py from hw/boards/%s.conf: do not edit (make boardgen).' % board,
+           '; The pins of the reset entry; kernel/crt0.s and loader/ldr_crt0.s include this file by its',
+           '; plain name.',
+           '; Every level is the safe one, and a level comes before its function: a restart by the',
+           '; programmer keeps the pins of a running image.',
+           '; A macro uses A and DPTR only. A board without a pin for a macro has an empty one.']
+    out += block('board_pins_first', 'the first instruction after a reset', [w for w in first if w[0] == 'level'])
+    out += block('board_pins_mapped', 'as soon as the scaler pages are mapped', [w for w in first if w[0] == 'fn'])
+    out += block('board_pins_safe', 'the pins with a load behind them', late)
+    snap = NO_SNAP
+    if SUPPLY in setup.restart and LIGHT in setup.restart and SUPPLY in by and LIGHT in by and by[SUPPLY].level[0] == 'reg':
+        snap = (by[SUPPLY].level[1], by[SUPPLY].fn_reg, by[LIGHT].fn_reg)
+    out += ['', '; what kernel/crt0.s keeps of the pins as the reset left them: level and function of the',
+            '; panel supply, function of the backlight enable. BOARD_SNAP = 0: nothing, and nothing reads',
+            '; the three addresses',
+            '\tBOARD_SNAP\t= 0x%02X' % (snap != NO_SNAP)]
+    out += ['\tBOARD_SNAP_%s\t= 0x%04X' % x for x in zip('ABC', snap)]
+    return '\n'.join(out) + '\n'
+
+
+def render_bl(pins, board):
+    p = next((p for p in pins if p.use == LIGHT), None)
+    if p is None or p.level[0] != 'reg' or p.active is None:
+        raise SpecError('hw/boards/%s.conf: the backlight needs a "%s" line, on a pin with a level register' % (board, LIGHT))
+    return '\n'.join(ASM_HEAD + [
+        '; Generated by tools/gen_board.py from hw/boards/%s.conf: do not edit (make boardgen).' % board,
+        '; The backlight enable (pin %s) for the software PWM in the Timer1 handler' % p.pin,
+        '; (kernel/isr_timer1.s): its level register and the levels for on and off.', '\tBOARD_BL_PIN\t= 0x%04X' % p.level[1], '\tBOARD_BL_ON\t= 0x%02X' % p.active,
+        '\tBOARD_BL_OFF\t= 0x%02X' % (1 - p.active)]) + '\n'
+
+
 def generate(root):
-    """{path of the header: text} for every board with a pin table"""
-    return cfmt.format_generated({'board/%s/board_gen.h' % b: render(load(root, b), b, chip_values(root, target.load(root, b).chip))
-                                  for b in boards(root)}, 'gen_board.py')
+    """{path: text} of the files of every board"""
+    heads, out = {}, {}
+    for b in boards(root):
+        chip = target.chip_of(root, b)
+        pins, setup = load(root, b), setup_of(root, chip)
+        heads['board/%s/board_gen.h' % b] = render(pins, setup, b, chip_values(root, chip))
+        heads['board/%s/board_wiring.h' % b] = render_wiring(pins, _wiring(root, b), b)
+        out['board/%s/crt0_pins.s' % b] = render_asm(pins, setup, b)
+        out['board/%s/bl_pin.s' % b] = render_bl(pins, b)
+    out.update(cfmt.format_generated(heads, 'gen_board.py'))
+    return out
 
 
 def main():
     cli = argparse.ArgumentParser(prog='gen_board.py', epilog=__doc__.split('\n')[0])
     cli.add_argument('--check', action='store_true')
+    cli.add_argument('--crt0', metavar='BOARD')
     cli.add_argument('--root', default=ROOT)
     a = cli.parse_args()
     try:
+        if a.crt0:
+            print(*(x.hex() or '-' for x in crt0_bytes(load(a.root, a.crt0), setup_of(a.root, target.chip_of(a.root, a.crt0)))))
+            return
         files = generate(a.root)
     except SpecError as e:
         sys.exit('gen_board: %s' % e)

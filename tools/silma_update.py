@@ -10,7 +10,7 @@ driver, a Mac with an Apple chip (spec/update/hosts.md says what was tried on wh
                              the board installs it at the reset that follows (screen dark 20-50 s)
   abort                      close an open session
 
-Every check that needs no flash cycle comes first (UP.P.HOST): a package for another board, chip or variant, a newer
+Every check that needs no flash cycle comes first (UP.P.HOST): a package for another board, chip, panel or variant, a newer
 loader, a downgrade without the package flag and --downgrade are refused before a byte is sent. The first update
 after an ISP flash has no fallback package on the board (decision D8): --previous gives the running image's package,
 which is staged first; --no-fallback goes on without it. An interrupted upload resumes: run the same command again,
@@ -30,6 +30,7 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fwpkg  # noqa: E402
 import fwupd_proto as U  # noqa: E402
+import target  # noqa: E402
 
 P, F = U.P, fwpkg.F
 I2C_SLAVE = 0x0703
@@ -127,7 +128,7 @@ class Client:
     # ------------------------------------------------------------------ status
     def identity(self):
         d = self.status(P['st_identity'], 8)
-        return {'proto': d[0], 'board': d[1], 'chip': d[2], 'variant': d[3], 'loader': d[4], 'data_max': d[5],
+        return {'proto': d[0], 'board': d[1], 'chip': d[2], **fwpkg.split_variant(d[3]), 'loader': d[4], 'data_max': d[5],
                 'reply_max': d[6]}
 
     def image(self):
@@ -253,7 +254,7 @@ class Client:
                 return s
 
 
-def check_package(pkg, ident, img, downgrade=False, any_variant=False):
+def check_package(pkg, ident, img, downgrade=False, any_variant=False, own_panel=False):
     """the refusals before the first byte (UP.P.HOST); the parsed package"""
     try:
         info = fwpkg.parse(pkg, fwpkg.layout_of(ident['board']))
@@ -265,6 +266,12 @@ def check_package(pkg, ident, img, downgrade=False, any_variant=False):
     if (h['board'], h['chip']) != (ident['board'], ident['chip']):
         raise UpdateError('package for board %d chip %d, the board is %d / %d' % (
             h['board'], h['chip'], ident['board'], ident['chip']))
+    if h['panel'] != ident['panel']:
+        raise UpdateError('package for another panel: number %d, the board runs an image for number %d (spec/panel/panels.tsv)' % (
+            h['panel'], ident['panel']))
+    if h['panel'] == target.OWN_FILE and not own_panel:
+        raise UpdateError('the panel of this package has no number of its own (spec/panel/panels.tsv), so nothing shows that it is the '
+                          'panel of this board: give --own-panel when both were made from the same file in hw/panels/')
     if h['variant'] != ident['variant'] and not any_variant:
         raise UpdateError('package variant %d, the board runs variant %d' % (h['variant'], ident['variant']))
     if info['min_loader'] > ident['loader']:
@@ -277,10 +284,11 @@ def check_package(pkg, ident, img, downgrade=False, any_variant=False):
     return info
 
 
-def upload(c, pkg, previous=None, no_fallback=False, stage_only=False, downgrade=False, any_variant=False):
+def upload(c, pkg, previous=None, no_fallback=False, stage_only=False, downgrade=False, any_variant=False,
+           own_panel=False):
     """the whole user step; returns the running image id at the end"""
     ident, img = c.identity(), c.image()
-    info = check_package(pkg, ident, img, downgrade, any_variant)
+    info = check_package(pkg, ident, img, downgrade, any_variant, own_panel)
     running, confirmed = c.ids() if no_fallback else c.confirmed()
     if not confirmed and not no_fallback:
         # without a confirmed image the board has nothing to fall back to, and it does not say which package would be one
@@ -290,7 +298,7 @@ def upload(c, pkg, previous=None, no_fallback=False, stage_only=False, downgrade
     if confirmed and confirmed not in staged:
         # D8: no package of the confirmed image on the board, so no fallback
         if previous is not None:
-            pinfo = check_package(previous, ident, img, True, any_variant)
+            pinfo = check_package(previous, ident, img, True, any_variant, own_panel)
             if pinfo['image']['id'] != confirmed:
                 raise UpdateError('--previous is image %08X, the board confirmed %08X' % (pinfo['image']['id'],
                                                                                          confirmed))
@@ -362,6 +370,7 @@ def main():
     u.add_argument('--stage-only', action='store_true')
     u.add_argument('--downgrade', action='store_true')
     u.add_argument('--any-variant', action='store_true')
+    u.add_argument('--own-panel', action='store_true', help='the package was made from the panel file of this board (a panel without a number)')
     sub.add_parser('abort')
     a = ap.parse_args()
     try:
@@ -383,7 +392,7 @@ def main():
         else:
             prev = open(a.previous, 'rb').read() if a.previous else None
             t0 = time.time()
-            iid = upload(c, open(a.pkg, 'rb').read(), prev, a.no_fallback, a.stage_only, a.downgrade, a.any_variant)
+            iid = upload(c, open(a.pkg, 'rb').read(), prev, a.no_fallback, a.stage_only, a.downgrade, a.any_variant, a.own_panel)
             print('done in %.0f s: running %08X (%d messages, %d retried)' % (time.time() - t0, iid, c.sent, c.failed))
     except (UpdateError, OSError) as e:
         sys.exit('silma_update: %s' % e)

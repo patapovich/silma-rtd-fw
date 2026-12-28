@@ -163,7 +163,7 @@ training writes 0x107 bit 4 = 1 and then, right before pattern 1 (`seq/link_trai
 locked, the sink has not started its clock recovery), P38_E1-E4 = the profile bytes `ssc_set` while SSC is off, then
 P38_D5 bit 6 = 0 (down-spread) and bit 5 = 1 (bits 4:3 keep their reset 0: first order, triangle, as measured
 below). A retraining keeps a running spread; every power-down path turns it off. The profile derives
-`ssc_set` from the link clock N.F (`spec/panel/lp097qx1.tsv` rows ssc_*): tbase = crystal / 32 kHz rounded to a
+`ssc_set` from the link clock N.F (`spec/edp/panel_profile.tsv` rows ssc_*): tbase = crystal / 32 kHz rounded to a
 multiple of 4 = 448, step = N.F x 16 x 0.5 % / tbase rounded = 69 at HBR (the measured unit below), bytes 01 C0 00 45
 (host test test_panel_profile). The display PLL spread has no code; if
 it gets any, it is centre spread (OF-EDP-DPLLSSC, closed).

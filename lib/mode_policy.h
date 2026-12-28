@@ -5,8 +5,8 @@
  * requested geometry (the aspect setting, design:aspect) to the display window, the display totals
  * and clock, the frame-sync distance Dt and the confidence tier, or the reason why the line buffer
  * cannot show the input. Pure integer math, no register; chip and scaler limits of
- * spec/video/policy_limits.tsv (lib/policy_limits.h), panel limits of the board's panel description
- * (spec/panel/<panel>_policy.tsv, chosen at build time: design:panel-limits). The panel geometry
+ * spec/video/policy_limits.tsv (lib/policy_limits.h), panel limits of the panel's own file
+ * (hw/panels/<panel>.conf, chosen at build time: design:panel-limits). The panel geometry
  * comes from the caller (panel profile), so the core holds no panel number. Host test:
  * tests/host/test_mode_policy.c against vectors generated from the reference model.
  */

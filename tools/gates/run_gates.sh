@@ -23,8 +23,8 @@ rc=0
 GJ=${SILMA_JOBS:-1}
 CHIP=${CHIP:?}                  # the chip of the board (board/<board>/board.mk, Makefile passes it)
 BOARD=${BOARD:?}                # the board (Makefile passes it): its flash map names the HDCP key range
-PANEL=${PANEL:?}                # its panel (board.mk): the style gate checks the panel profile
-export BOARD PANEL
+PAIR_DIR=${PAIR_DIR:?}          # the folder of the files made for the board and its panel (Makefile passes it): the style gate checks them
+export BOARD PAIR_DIR
 XRAM_WINDOW=${XRAM_WINDOW:?}    # FIRST:LAST of the linker's XRAM (the chip's boot.tsv; the Makefile exports it)
 RC=$(mktemp -d "$B/.gates-rc.XXXXXX")
 trap 'kill $(jobs -p) 2>/dev/null; wait 2>/dev/null; rm -rf "$RC"' EXIT
@@ -60,7 +60,7 @@ srun() {
   while [ "$1" != -- ]; do o+=("$1"); shift; done
   shift
   [ -n "$GC_TID" ] || GC_TID=$($PY "$ROOT/tools/build_cache/gate_cache.py" tree-id "$ROOT")
-  run "$n" $PY "$ROOT/tools/build_cache/gate_cache.py" --name "$n" --root "$ROOT" --tree-id "$GC_TID" --python --env SILMA_BOARD "${o[@]}" -- "$@"
+  run "$n" $PY "$ROOT/tools/build_cache/gate_cache.py" --name "$n" --root "$ROOT" --tree-id "$GC_TID" --python --env SILMA_BOARD --env SILMA_PANEL "${o[@]}" -- "$@"
 }
 need() {   # name: wait until that gate has finished; stop when none runs any more and it left no result (build directory gone)
   local w
@@ -71,7 +71,8 @@ need() {   # name: wait until that gate has finished; stop when none runs any mo
 }
 report() {   # name: the gate's line (and its findings when it failed)
   local n=$1 r why
-  r=$(cat "$RC/$n")
+  r=$(cat "$RC/$n" 2>/dev/null)
+  case $r in ''|*[!0-9]*) echo "run_gates: no result of gate $n in $RC (did another run share the build folder?)" >&2; r=1 ;; esac
   why=$(sed -n 's/^# SKIP: //p' "$OUT/$n.txt" | head -n 1)
   if [ -n "$why" ]; then
     SKIPPED=$((SKIPPED + 1))
@@ -138,13 +139,14 @@ run pollloops   $PY "$G/scan_pollloops.py" "$AST" --csv "$OUT/pollloops.csv"    
 run sp_gate     $PY "$G/sp_gate.py" --link "$LNK" --name $NAME --startup crt0 --allow "$G/sp_gate.allow" \
                     --out "$OUT/sp_gate_report.txt"
 STACK_LIMIT=$($PY -c "import tomllib; print(tomllib.load(open('$ROOT/budget.toml','rb'))['stack']['limit_bytes'])")
-# crt0's first bytes: the board's first pins (CRT0_FIRST of board.mk; the first board: clr P3.7), then the code bank
+# crt0's first bytes: the board's first pins (tools/gen_board.py --crt0; the first board: clr P3.7), then the code bank
 # register FFFF = the home bank (spec/update/layout.md UP.R.CRT0: 0 in layout l0, 1 in l1b, where the link gates read the
 # build on its L0 addresses, tools/gates/layout_view.py), FFFC-FFFE = 1F 00 00, then the pins that need the pages mapped
-# (CRT0_MAPPED; the first board: pin 23 push-pull, 100F = 01: the VBUS switch is driven off) (seq crt0 steps 0-4a)
+# (the second value; the first board: pin 23 push-pull, 100F = 01: the VBUS switch is driven off) (seq crt0 steps 0-4a)
 STARTUP=90ffffe4f0
 if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=90ffff7401f0; fi
-STARTUP=${CRT0_FIRST:-}${STARTUP}90fffc741ff0a3e4f0a3f0${CRT0_MAPPED:-}
+read -r CRT0_FIRST CRT0_MAPPED < <($PY "$ROOT/tools/gen_board.py" --crt0 "$BOARD") || CRT0_FIRST=none      # "none" is no hex: imgcheck stops
+STARTUP=${CRT0_FIRST#-}${STARTUP}90fffc741ff0a3e4f0a3f0${CRT0_MAPPED#-}
 # (--vectors: every entry up to 0x63, the last one the core has, is a handler or a reti, spec/irq.tsv)
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
                     --xram "$XRAM_WINDOW" --reset-label __crt0 --vectors 13 --startup-prefix "$STARTUP" --boot-chain silma_main \
@@ -207,6 +209,8 @@ srun layer -- $PY "$G/gate_ratchet.py" "$ROOT" --kind layer
 srun kdoc -- $PY "$G/gate_kdoc.py" "$ROOT"
 srun docs -- $PY "$G/gate_docs.py" "$ROOT"
 srun stepref -- $PY "$G/gate_stepref.py" "$ROOT"
+# the files ./silma lets a person choose from (hw/README.md) equal the tables the images are made from, both boards
+srun hwfiles -- $PY "$G/gate_hwfiles.py" "$ROOT"
 run style       "$G/gate_style.sh" "$ROOT" "$GEN" "$CSRCS"
 wait
 { printf 'prologue\t%s\t%s\n' "$T0" "$T1"; cat "$RC"/*.time; printf 'all\t%s\t%s\n' "$T0" "$(date +%s.%N)"; } > "$OUT/time.tsv"

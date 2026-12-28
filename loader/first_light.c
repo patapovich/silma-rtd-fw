@@ -24,9 +24,9 @@ static uint8_t XDATA li_rec[LI_REC_N];
 
 void first_light_rec(uint8_t a)
 {
-	li_rec[0] = reg_rd(MCU_FE14_REG);
-	li_rec[1] = reg_rd(P10_24_REG);
-	li_rec[2] = reg_rd(P10_25_REG);
+	li_rec[0] = reg_rd(BOARD_PIN_BL_EN_REG);
+	li_rec[1] = reg_rd(BOARD_PIN_BL_EN_FN_REG);
+	li_rec[2] = reg_rd(BOARD_PIN_BL_PWM_FN_REG);
 	li_rec[3] = reg_rd(MCU_PWM45_DIV2_HI_REG);
 	li_rec[4] = reg_rd(MCU_PWM5_DIV2_LO_REG);
 	li_rec[5] = reg_rd(MCU_PWM_ENABLE_REG);
@@ -46,7 +46,7 @@ void first_light_on(void)
 		MCU_PWM_DUTY_WIDTH_PWM5_DUTY_8BIT_BITS8);
 	reg_wr(MCU_PWM5_DUTY_HI_REG, LI_DUTY);
 	reg_upd(MCU_PWM_ENABLE_REG, MCU_PWM_ENABLE_PWM5_EN_MASK, MCU_PWM_ENABLE_PWM5_EN_ON);
-	reg_wr(P10_25_REG, P10_25_FN_PWM5);
+	reg_wr(BOARD_PIN_BL_PWM_FN_REG, BOARD_PIN_BL_PWM_FN);
 	first_look_wait(LI_PWM_MS);
 	gpio_panel_bl_on();
 }
@@ -55,7 +55,7 @@ void first_light_off(void)
 {
 	gpio_panel_bl_off();
 	first_look_wait(LI_PWM_MS);
-	reg_wr(P10_25_REG, P10_25_FN_INPUT); /* as found */
+	reg_wr(BOARD_PIN_BL_PWM_FN_REG, BOARD_PIN_BL_PWM_FN_INPUT); /* as found */
 	reg_upd(MCU_PWM_ENABLE_REG, MCU_PWM_ENABLE_PWM5_EN_MASK, MCU_PWM_ENABLE_PWM5_EN_OFF);
 	first_look_wait(FIRST_LIGHT_VIDEO_MS);
 }

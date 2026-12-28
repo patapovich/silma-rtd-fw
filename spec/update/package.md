@@ -22,7 +22,7 @@ start, and the rest stays 0xFF. Banks other than the home bank keep that sector 
 | 0x04 | 1 | format | 1 |
 | 0x05 | 1 | board | board id of the update layout (`spec/board/<board>_update.tsv`: pcb800869 = 1, rtd2556t_97 = 2); the loader refuses a header for another board |
 | 0x06 | 1 | chip | chip id (rl6492 = 1, rl6432 = 2) |
-| 0x07 | 1 | variant | release 0, DEBUG 1, LAB 2, DP 3; only release is offered for user updates (decision D12) |
+| 0x07 | 1 | variant and panel | bits 3:0: release 0, DEBUG 1, LAB 2, DP 3; only release is offered for user updates (decision D12). Bits 7:4: the number of the panel the image is made for (`spec/panel/panels.tsv`: lp097qx1 = 0, so older headers stay right; 15 = a panel file without a row there) |
 | 0x08 | 4 | version | major, minor, patch, build counter |
 | 0x0C | 4 | build id | first four bytes of the git commit of the build |
 | 0x10 | 1 | home | home bank number (1 in layout L1) |
@@ -81,9 +81,9 @@ Rules:
 | UP.P.CHECK | Before using a slot, the loader and the updater check the package (`upd_pkg_check`): magic, format, total length within the slot, loader version, the image header (checks above; this head part alone is `upd_pkg_head`, UP.T.HOLD), the package CRC, nrec = n + 1, and every record header: method, stored = raw when stored, bank and address of its row, raw length within the area, and the records ending exactly at the package CRC | a staging slot may hold old or foreign bytes (UP.L.FREE) |
 | UP.P.ID | The package's image id (its header's CRC) must equal the id of the STAGED or INSTALL record that names the slot; the loader refuses an INSTALL whose package has another id | a slot overwritten after its record was written is never installed under the old name |
 | UP.P.NOHDCP | The packer refuses an image whose bank rows or code reach the key sector or the settings sectors (both outside the live slot in layout L1b), a bank outside the live slot, a home bank that is not the first row, and code past 0xFDFF | UP.HDCP |
-| UP.P.META | `fwpkg.py pack` of a `make LAYOUT=l1b` out/ takes board, variant, version, build id and settings layout from the image header the build carries (`tools/pack.py`, UP.R.PACK) and refuses a package whose image header differs from it, or an option that names another value: the package's image id is the built image's | release L1b link of the relink stage: 107488 B, image id BE8679D5 = the built header's (2026-12-18) |
+| UP.P.META | `fwpkg.py pack` of a `make LAYOUT=l1b` out/ takes board, variant, panel, version, build id and settings layout from the image header the build carries (`tools/pack.py`, UP.R.PACK) and refuses a package whose image header differs from it, or an option that names another value: the package's image id is the built image's | release L1b link of the relink stage: 107488 B, image id BE8679D5 = the built header's (2026-12-18) |
 | UP.P.SIZE | The packer refuses a package larger than the smaller staging slot (176128 B) | UP.L.SIZE |
-| UP.P.HOST | The host tool parses the package and refuses a package for another board, chip or variant, a newer loader, and a downgrade unless the package flag and `--downgrade` are both given, before it sends a byte | an obvious mistake costs no flash cycle |
+| UP.P.HOST | The host tool parses the package and refuses a package for another board, chip, panel or variant (`--any-variant` lets the variant pass, never the panel; a panel without a number of its own needs `--own-panel`), a newer loader, and a downgrade unless the package flag and `--downgrade` are both given, before it sends a byte | an obvious mistake costs no flash cycle |
 
 ## The bank move of layout L1
 

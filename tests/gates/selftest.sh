@@ -60,6 +60,7 @@ chosen() {   # name gate: 0 when the case is one to run (SELFTEST_GATES, SELFTES
 copy_tree() { EDITS=(); REGEN=0; }   # a new case: the edits up to its expect_* belong to it (start_case applies them)
 edit() { EDITS+=("$1" "$2" "$3" "$4"); }   # file mode(insert|replace) anchor text
 regen_modules() { REGEN=1; }   # after an edit of the module table (spec/build/modules.tsv) or its generator
+regen_board() { REGEN=2; }     # after an edit of a file of hw/boards/
 plain_copy() {   # from to: a tree without its build
   mkdir -p "$2" && (cd "$1" && tar --exclude=./build --exclude=./.git -cf - .) | tar -C "$2" -xf -
 }
@@ -93,6 +94,9 @@ start_case() {   # name gate variant: the case's own copy of the tree in $C/t wi
   done
   if [ $REGEN = 1 ] && [ $MODE = run ]; then   # mk/modules.mk anew
     (cd "$C/t" && python3 tools/gen_modules.py > "$C/gen_modules.txt" 2>&1) || echo "  (gen_modules failed in $C)"
+  fi
+  if [ $REGEN = 2 ] && [ $MODE = run ]; then   # the pins of the boards anew
+    (cd "$C/t" && python3 tools/gen_board.py > "$C/gen_board.txt" 2>&1) || echo "  (gen_board failed in $C)"
   fi
 }
 define() { printf '%s\x1f' "$@" >> "$C/def"; }   # the case's definition, for its checksum
@@ -266,18 +270,18 @@ if [ $MODE = run ]; then
   finish_case "$U"
 fi
 case_ "ISP enable cleared"      neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Eu, 0x10u);"
-case_ "VBUS switched on"        neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = 1;"
-case_ "SPC_FNC written (CORE.WRS)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}SPC_FNC = 0x00u;"
-case_ "DPS stepped outside crt0 (inc / dec)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}DPS++;"
+case_ "VBUS switched on"        neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}P3_7 = 1;"
+case_ "SPC_FNC written (CORE.WRS)" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}SPC_FNC = 0x00u;"
+case_ "DPS stepped outside crt0 (inc / dec)" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}DPS++;"
 caser "XDATA copy: DPS written after its EA window (NW-DPSWIN)" neverwrite kernel/xcopy.s "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before" "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before
 ${T}inc${T}_DPS
 ${T}dec${T}_DPS"
-case_ "MOVX @R0 outside the core test page routine (RI)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}*(volatile __pdata uint8_t *)0x80u = 0u;"
-expect_lines "  the constant page offset named" "build/pcb800869/gates/neverwrite.txt" "RI .*board_pcb800869_gpio.*a constant page offset"
+case_ "MOVX @R0 outside the core test page routine (RI)" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}*(volatile __pdata uint8_t *)0x80u = 0u;"
+expect_lines "  the constant page offset named" "build/pcb800869/gates/neverwrite.txt" "RI .*chip_rl6492_gpio.*a constant page offset"
 case_ "MOVX @R0 in hand-written assembly (RI)" neverwrite kernel/crt0.s "${T}mov${T}0x92,#(s_PSEG >> 8)${T}; MPAGE: the paged XDATA page (PDATA), never changed after" "${T}movx${T}a,@r0"
 expect_lines "  the hand-written module named" "build/pcb800869/gates/neverwrite.txt" "RI .*kernel_crt0.*hand-written assembly"
-case_ "MPAGE written outside crt0 (NW-MPAGE)" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov${T}0x92,#0x00\");"
-expect_lines "  the MPAGE writer named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*board_pcb800869_gpio"
+case_ "MPAGE written outside crt0 (NW-MPAGE)" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}__asm__(\"mov${T}0x92,#0x00\");"
+expect_lines "  the MPAGE writer named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*chip_rl6492_gpio"
 caser "crt0 without the MPAGE set (NW-MPAGE)" neverwrite kernel/crt0.s "${T}mov${T}0x92,#(s_PSEG >> 8)${T}; MPAGE: the paged XDATA page (PDATA), never changed after
 " ""
 expect_lines "  the missing MPAGE set named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*crt0 must set MPAGE = 0xE8"
@@ -581,15 +585,22 @@ copy_tree; edit tools/pack.py replace "    if hit:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);" "    if hit and False:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);"
 edit spec/board/pcb800869_flash.tsv replace "protect${T}0xBC000${T}0x1000" "protect${T}0x03000${T}0x1000"
+edit hw/boards/pcb800869.conf replace "= 0xBC000, 4 KB" "= 0x03000, 4 KB"    # the same in the board's file, or the gate hwfiles stops the build first
 expect_build "sector list over a protected range" bootmark
-caser "pin 79 (BL_EN) push-pull" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PINFN_BL_EN, SYS_PINFN_BL_EN_FN_OPEN_DRAIN);" "${T}reg_wr(0x1033u, 0x01u);"
+case_ "pin 79 (BL_EN) push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1033u, 0x01u);"
+# a wrong line in the file of the board gets into the code, and the never-write table still stops it
+copy_tree; edit hw/boards/pcb800869.conf replace "pin 78, push-pull, on high" "pin 78, push-pull, on low"
+regen_board; expect_gate "board file turns the panel supply round" neverwrite FAIL
+expect_lines "  the write and its place named" "build/pcb800869/gates/neverwrite.txt" "NW-[A-Z]* .*(gpio_safe_init|crt0).*0xFE21"
 # a write behind a label in hand-written assembly: the Timer1 handler's level of the backlight enable
-caser "backlight handler writes another level" neverwrite board/pcb800869/bl_pin.s "BOARD_BL_ON${T}= 0x00" "BOARD_BL_ON${T}= 0x02"
+caser "backlight handler writes another level" neverwrite kernel/isr_timer1.s "${T}mov${T}a,#BOARD_BL_ON
+${T}jc${T}00014\$" "${T}mov${T}a,#0x02
+${T}jc${T}00014\$"
 expect_lines "  the handler's write named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*_bl_edge_at .*0x02 written to 0xFE23"
 # the pin function page (design:pin-park): a pin without a row of its own, a pin with a role in another form
-case_ "pin without a never-write row written" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}reg_wr(0x1006u, 0x01u);"
+case_ "pin without a never-write row written" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}reg_wr(0x1006u, 0x01u);"
 expect_lines "  the range rule named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0x1006 .*PIN.UNUSED"
-caser "pin 38 push-pull" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PINFN_VCCK_OFF, SYS_PINFN_VCCK_OFF_FN_OPEN_DRAIN);" "${T}reg_wr(0x1017u, 0x01u);"
+case_ "pin 38 push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1017u, 0x01u);"
 expect_lines "  the pin's own rule named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*0x1017 .*PIN38"
 # M1a panel rules (spec/edp/never_write_panel.tsv): the backlight or panel VCC switched on outside their one writer,
 # FE21 = 0 without FE23 = 1 before it (an off path and M0 phase 02), a handler writing an eDP register, the efuse lock,
@@ -601,8 +612,8 @@ ${T}pnl_bl_pwm_stop();
 ${T}gpio_backlight_off();
 ${T}gpio_panel_vcc_off(); /* panel VCC off */" "${T}gpio_panel_vcc_off(); /* panel VCC off */"
 expect_lines "  the order rule named" "build/pcb800869/gates/neverwrite.txt" "NW-ORDER .*M1A.BL.FIRST"
-caser "phase 02 cuts VCC before the backlight" neverwrite board/pcb800869/gpio.c "${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);" "${T}reg_wr(0xFE21u, 0x00u);
-${T}reg_wr_byte(SYS_PIN_BL_EN, SYS_PIN_BL_EN_PORT83_PIN_REG_HIGH);"
+caser "phase 02 cuts VCC before the backlight" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVELS();" "${T}reg_wr(0xFE21u, 0x00u);
+${T}BOARD_PINS_LEVELS();"
 # (a register no step table writes: for R_ML_PAT, written by table a06_video_c, the generator refuses first, SEQ-ISR)
 caser "INT1 writes a DisplayPort TX register" neverwrite kernel/isr_exint1.c "${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);
 ${T}CEC_ISR_SLIP();
@@ -637,19 +648,28 @@ expect_lines "  the handler and reset-path rules named" "build/pcb800869/gates/n
   "NW-RSTVCC .*M1A.RST.VCC"
 case_ "deliberate reset writes panel VCC" neverwrite kernel/bootrec.c "${T}gpio_backlight_off();" "${T}reg_wr(0xFE21u, 0x00u);"
 expect_lines "  the reset-path rule named" "build/pcb800869/gates/neverwrite.txt" "NW-RSTVCC .*_k_reset_deliberate"
-caser "crt0 without the pin 78 function" neverwrite board/pcb800869/crt0_pins.s "${T}mov${T}dptr,#0x1031${T}${T}; pin 78 push-pull
+caser "crt0 without the pin 78 function" neverwrite kernel/crt0.s "${T}board_pins_safe" "${T}; left out: board_pins_safe
+${T}mov${T}dptr,#0xFE23
 ${T}mov${T}a,#0x01
-${T}movx${T}@dptr,a" ""
+${T}movx${T}@dptr,a
+${T}mov${T}dptr,#0xFE21
+${T}mov${T}a,#0x00
+${T}movx${T}@dptr,a
+${T}mov${T}dptr,#0x1033
+${T}mov${T}a,#0x02
+${T}movx${T}@dptr,a"
 expect_lines "  the crt0 rule named" "build/pcb800869/gates/neverwrite.txt" "NW-CRT0 .*0x1031 = 0x01 missing"
-caser "crt0 cuts VCC before the backlight" neverwrite board/pcb800869/crt0_pins.s "${T}mov${T}dptr,#0xFE23${T}${T}; backlight enable released (off)
+caser "crt0 cuts VCC before the backlight" neverwrite kernel/crt0.s "${T}board_pins_safe" "${T}; left out: board_pins_safe
+${T}mov${T}dptr,#0xFE21
+${T}mov${T}a,#0x00
+${T}movx${T}@dptr,a
+${T}mov${T}dptr,#0xFE23
 ${T}mov${T}a,#0x01
 ${T}movx${T}@dptr,a
-${T}mov${T}dptr,#0xFE21${T}${T}; panel VCC latch off
-${T}clr${T}a
-${T}movx${T}@dptr,a" "${T}mov${T}dptr,#0xFE21${T}${T}; panel VCC latch off
-${T}clr${T}a
+${T}mov${T}dptr,#0x1033
+${T}mov${T}a,#0x02
 ${T}movx${T}@dptr,a
-${T}mov${T}dptr,#0xFE23${T}${T}; backlight enable released (off)
+${T}mov${T}dptr,#0x1031
 ${T}mov${T}a,#0x01
 ${T}movx${T}@dptr,a"
 expect_lines "  crt0 order rules named" "build/pcb800869/gates/neverwrite.txt" "NW-ORDER .*__crt0.*M1A.BL.FIRST" \
@@ -667,7 +687,7 @@ expect_lines "  the dump's value proof named" "build/pcb800869-debug/gates/never
 case_ "efuse dump writes the unlock code" neverwrite ip/edp/edp_efuse_dbg.c "${T}reg_wr(SYS_EFUSE_ADDR_REG, addr);" "${T}reg_wr(0x24A0u, 0x06u);" DEBUG=1
 case_ "internal clock select outside the clock set-up" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x0022u, 0x04u, 0x00u);"
 caser "eDP lane pin with another function" neverwrite ip/edp/edp_clk.c "${T}reg_wr(SYS_PIN67_FN_REG, SYS_PIN67_FN_FN_EDP_LANE);" "${T}reg_wr(0x1029u, 0x01u);"
-case_ "VBUS from a computed bit" neverwrite board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}P3_7 = (reg_rd(0xFE05u) & 0x01u) != 0u;"
+case_ "VBUS from a computed bit" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}P3_7 = (reg_rd(0xFE05u) & 0x01u) != 0u;"
 # round 3 (spec/edp/aux_cmu_findings.md): the GDI clock and the ADC bandgap only in their writers and only as the proven
 # read-modify-write with the rule's mask and value (rule kind rmw: M1A.GDICLK, M1A.ADCBG)
 case_ "GDI clock outside its two writers" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_upd(0x8006u, 0x10u, 0x10u);"
@@ -824,19 +844,17 @@ expect_lines "  reader named" "$XG" "X7 BANKRD .*_silma_selftest_bank .*reads th
 # its caller's stack, a changed trampoline behind its allowlist line; an unused vector that does not return, crt0
 # without its first instruction (VBUS off), a call path deeper than the stack
 SPG="build/pcb800869/gates/sp_gate.txt"
-case_ "stack pointer set outside crt0" sp_gate board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov sp,#0x90\");"
-expect_lines "  routine named" "$SPG" "FAIL UNCLASSIFIED: .*board_pcb800869_gpio.*mov sp,#0x90.*outside the startup code"
-case_ "routine reads its caller's stack" sp_gate board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}__asm__(\"mov r0,sp\\ndec r0\\ndec r0\\nmov a,@r0\");"
-expect_lines "  frame named" "$SPG" "FAIL FRAME-MISMATCH: .*passes 0 stack bytes, but board_pcb800869_gpio"
+case_ "stack pointer set outside crt0" sp_gate chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}__asm__(\"mov sp,#0x90\");"
+expect_lines "  routine named" "$SPG" "FAIL UNCLASSIFIED: .*chip_rl6492_gpio.*mov sp,#0x90.*outside the startup code"
+case_ "routine reads its caller's stack" sp_gate chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}__asm__(\"mov r0,sp\\ndec r0\\ndec r0\\nmov a,@r0\");"
+expect_lines "  frame named" "$SPG" "FAIL FRAME-MISMATCH: .*passes 0 stack bytes, but chip_rl6492_gpio"
 caser "bank trampoline changed, allowlist line kept" sp_gate kernel/bankcall.s "${T}pop${T}acc${T}${T}${T}; the caller's bank" "${T}pop${T}acc${T}${T}${T}; the caller's bank
 ${T}nop"
 expect_lines "  stale line named" "$SPG" "FAIL ALLOW-STALE: .*sdcc_banked_ret"
 IG="build/pcb800869/gates/imgcheck.txt"
 caser "unused vector does not return" imgcheck kernel/vectors.s "${T}reti${T}${T}${T}${T}; INT4" "${T}nop${T}${T}${T}${T}; INT4"
 expect_lines "  vector named" "$IG" "unused vector 10 at 0x0053 is not reti"
-caser "crt0 leaves the VBUS switch on" imgcheck board/pcb800869/crt0_pins.s "${T}clr${T}0xB7
-" "
-"
+caser "crt0 leaves the VBUS switch on" imgcheck kernel/crt0.s "${T}board_pins_first" "${T}; left out: board_pins_first"
 expect_lines "  startup bytes named" "$IG" "startup at 0x[0-9A-F]*: .*expected c2 b7 90 ff ff"
 case_ "call path deeper than the stack" imgcheck kernel/sched.c "void k_set_mode(uint8_t m)
 {" "${T}__asm__(\"$(printf 'push acc\\n%.0s' {1..100})$(printf 'pop acc\\n%.0s' {1..100})\");"
@@ -859,24 +877,43 @@ case_ "second reader of the flash read port" hdcpguard kernel/sched.c "$HA" "uin
 uint8_t silma_selftest_port(void) { return reg_rd(0xFF7Bu); }"
 expect_lines "  module named" "$KG" "K5 READERS .*kernel_sched"
 # documentation (gate docs): a path, a link and a make target that do not exist
+caser "line of a panel file without a source" hwfiles hw/panels/097l1jy12a.conf "[reports]" "[limits experimental]
+refresh = from 20 Hz
+
+[reports]"
+expect_lines "  line and page named" "build/pcb800869/gates/hwfiles.txt" "HW-SOURCE .*097l1jy12a.conf line [0-9]*: spec/panel/097l1jy12a.md has no row .*refresh"
+copy_tree; edit hw/boards/pcb800869.conf replace "= pin 78," "= pin 77,"
+expect_stop "board file names a pin the chip does not have" "panel supply: the chip has no pin 77" gates
 case_ "documentation names what is not there" docs README.md "## Targets" "See \`svc/svc_selftest_gone.c\`, [there](docs/selftest_gone.md) and \`make selftest-gone\`."
 expect_lines "  path, link and target named" "build/pcb800869/gates/docs.txt" "DOC-PATH .*svc_selftest_gone" "DOC-LINK .*selftest_gone.md" "DOC-MAKE .*selftest-gone"
-# the pins of the board (gate board, spec/board/README.md): a level and an order the pin table does not have in the safe
-# set-up, a pin function of the reset entry that differs from the table
+# the pins of the board (gate board, hw/README.md): a level and an order the board's file does not give in the safe
+# set-up, a pin function of the reset entry that differs from it
 BG="build/pcb800869/gates/board.txt"
-caser "hot plug shown by the safe set-up" board board/pcb800869/gpio.c "SYS_PIN_HDMI_HPD_PORT44_PIN_REG_HIGH);" "SYS_PIN_HDMI_HPD_PORT44_PIN_REG_LOW);"
-expect_lines "  pin named" "$BG" "BD-SAFE .*hdmi_hpd.*0xFE04 = 0x01 in the table"
-case_ "pin function before the levels" board board/pcb800869/gpio.c "${T}P3_7 = 0;" "${T}reg_wr_byte(SYS_PINFN_LED1, SYS_PINFN_LED1_FN_PUSH_PULL);"
+caser "hot plug shown by the safe set-up" board chip/rl6492/gpio.c "${T}BOARD_PINS_LEVELS();" "${T}reg_wr(BOARD_PIN_HDMI_HPD_REG, BOARD_PIN_HDMI_HPD_ON);"
+expect_lines "  pin named" "$BG" "BD-SAFE .*hdmi_hpd.*0xFE04 = 0x01 by the board's file"
+case_ "pin function before the levels" board chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}reg_wr(BOARD_PIN_LED1_FN_REG, BOARD_PIN_LED1_FN);"
 expect_lines "  first wrong step named" "$BG" "BD-SAFE .*the code writes 0x101E = 0x01"
-caser "reset entry drives the backlight pin push-pull" board board/pcb800869/crt0_pins.s "${T}mov${T}a,#0x02" "${T}mov${T}a,#0x01"
-expect_lines "  pin named" "$BG" "BD-CRT0 .*bl_en: 0x02 in the table"
+caser "reset entry drives the backlight pin push-pull" board kernel/crt0.s "${T}board_pins_safe" "${T}; left out: board_pins_safe
+${T}mov${T}dptr,#0xFE23
+${T}mov${T}a,#0x01
+${T}movx${T}@dptr,a
+${T}mov${T}dptr,#0xFE21
+${T}mov${T}a,#0x00
+${T}movx${T}@dptr,a
+${T}mov${T}dptr,#0x1033
+${T}mov${T}a,#0x01
+${T}movx${T}@dptr,a
+${T}mov${T}dptr,#0x1031
+${T}mov${T}a,#0x01
+${T}movx${T}@dptr,a"
+expect_lines "  pin named" "$BG" "BD-CRT0 .*bl_en: 0x02 by the board's file"
 # the coding style (gate style, CONTRIBUTING.md): a line indented with spaces (clang-format), a checkpatch error that
 # clang-format accepts, a cppcheck finding, the inline assembler of the INT2 entry without its clang-format fence
 STY="SILMA_STYLE_GATE=1"
 SG="build/pcb800869/gates/style.txt"
 caser "line indented with spaces" style kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "    reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "$STY"
 expect_lines "  clang-format named" "$SG" "CLANG-FORMAT .*kernel/wdt.c"
-caser "return value in parentheses" style board/pcb800869/gpio.c "${T}return v;" "${T}return (v);" "$STY"
+caser "return value in parentheses" style chip/rl6492/gpio.c "${T}return v;" "${T}return (v);" "$STY"
 expect_lines "  checkpatch named" "$SG" "CHECKPATCH .*RETURN_PARENTHESES"
 case_ "array written past its end" style kernel/sched.c "static uint8_t PDATA mode;" "static uint8_t XDATA silma_selftest_arr[2];
 

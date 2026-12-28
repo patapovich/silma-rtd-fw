@@ -9,7 +9,8 @@ struct; the host test tests/host/test_edid_gen.c compares them with spec/edid_m0
 board/pcb800869/edid_bytes.c, the 256-byte table the image serves, from spec/edid_m0.hex. The member order, kinds and
 array sizes are read from struct edid_cfg of lib/edid_gen.h (no hand copy). The output goes through the
 pinned formatter (tools/style/cfmt.py); --check compares the committed files with a fresh generation, whitespace
-ignored, and the SHA-256 that spec/edid_m0.md states with the bytes.
+ignored, and the SHA-256 that spec/edid_m0.md states with the bytes. For another panel than the board's own the same files,
+the hex files too, go into the folder of the pair (tools/target.py pair_dir).
 
 The hex files are written here too, before the table: spec/edid_m0.hex and spec/edid_bob.hex (an image with bob) are the
 bytes that tools/edid_values.py works out from the same rows and from the panel the board is built with. A derived
@@ -34,7 +35,9 @@ import target  # noqa: E402
 
 BOARD = target.board()
 SPEC = ev.BOARD_SPEC
-OUT = 'board/%s/edid_cfg.c' % BOARD
+PAIR_DIR = target.pair_dir(ROOT, target.load(ROOT))
+OWN = PAIR_DIR == 'board/' + BOARD      # the board's own panel: the committed files
+OUT = PAIR_DIR + '/edid_cfg.c'
 # the image's EDID table: the bytes of the spec byte image (spec/edid_m0.md: 'the bytes in the image equal
 # edid_m0.hex'), made here from the description; lib/edid_gen.c makes the same bytes on the host
 # (tests/host/test_edid_gen.c), so the image carries the table, not the generator (beta-2 space work: about 3 KB of
@@ -48,11 +51,12 @@ def bob_image():
     return bool(m and int(m.group(1)))
 
 
-HEX_M0, HEX_BOB = 'spec/edid_m0.hex', 'spec/edid_bob.hex'
-SPEC_HEX = HEX_BOB if bob_image() else HEX_M0
+HEX_M0, HEX_BOB = ('spec' if OWN else PAIR_DIR) + '/edid_m0.hex', ('spec' if OWN else PAIR_DIR) + '/edid_bob.hex'
+HEX_FILE = HEX_BOB if bob_image() else HEX_M0
+SPEC_HEX = HEX_FILE if OWN else os.path.basename(HEX_FILE)      # as the table names it: tools/gen_pair.py works in a folder of a made-up name
 DOC = 'spec/edid_m0.md'       # states the SHA-256 of the bytes of HEX_M0
-OUT_BYTES = 'board/%s/edid_bytes.c' % BOARD
-OUT_FEAT = 'board/%s/edid_feat.c' % BOARD
+OUT_BYTES = PAIR_DIR + '/edid_bytes.c'
+OUT_FEAT = PAIR_DIR + '/edid_feat.c'
 AUDIO_SPEC = 'spec/board/%s_audio.tsv' % BOARD   # row edid_audio: lpcm_2ch_<rates in kHz>_<bits>
 # short audio descriptor of LPCM (rates and sample sizes are bit masks), block tags in bits 7:5
 SAD_RATE = {'32': 1, '44': 2, '48': 4, '88': 8, '96': 16, '176': 32, '192': 64}
@@ -89,7 +93,7 @@ HEAD = [
     ' * test tests/host/test_edid_gen.c).',
     ' */',
     '#include "board/%s/board.h"' % BOARD,
-    '#include "board/%s/board_panel.h"' % BOARD,
+    '#include "panel_policy.h"',
     '',
 ]
 BYTES_HEAD = [
@@ -218,7 +222,7 @@ class Gen:
     def __init__(self, rows, macros):
         self.rows, self.macros, self.defs, self.used = rows, macros, [], set()
         self.tables, self.profile = ev.panel_tables(ROOT), {}
-        self.limits = limit_macros(self.tables['limit'][0])
+        self.limits = limit_macros(gen_consts.PANEL_LIMITS)
         for p in rows:
             if cname(p) in macros:
                 die('%s: name %s is a macro of %s' % (p, cname(p), HEADER))
@@ -247,7 +251,8 @@ class Gen:
         """the constants of the panel profile that the formulas use"""
         out = []
         for w, n in self.profile.items():
-            out += ['/* %s: %s of the panel */' % (self.tables['panel'][0], w[len('panel.'):]),
+            line = self.tables['panel'][w[len('panel.'):]]
+            out += ['/* HW:[%s] %s = %s: %s of the panel */' % (line.part, line.line, line.raw, w[len('panel.'):]),
                     '#define %s %du' % (cname(w), n)]
         return out
 
@@ -395,10 +400,10 @@ def main():
     size = macros['EDID_SIZE']         # the table size the C side declares (no hand copy)
     data = {HEX_M0: edid_bytes(macros, 0, size), HEX_BOB: edid_bytes(macros, 1, size)}
     hexes = {rel: hex_text(rel, d) for rel, d in data.items()}
-    files = {OUT: gen(read_rows(os.path.join(ROOT, SPEC)), header_text), OUT_BYTES: gen_bytes(data[SPEC_HEX]),
-             OUT_FEAT: gen_feat(data[SPEC_HEX], open(os.path.join(ROOT, 'lib/edid_feat.h')).read())}
+    files = {OUT: gen(read_rows(os.path.join(ROOT, SPEC)), header_text), OUT_BYTES: gen_bytes(data[HEX_FILE]),
+             OUT_FEAT: gen_feat(data[HEX_FILE], open(os.path.join(ROOT, 'lib/edid_feat.h')).read())}
     sha = hashlib.sha256(bytes(data[HEX_M0])).hexdigest()
-    stated = sha in open(os.path.join(ROOT, DOC)).read()
+    stated = not OWN or sha in open(os.path.join(ROOT, DOC)).read()     # the page describes the bytes of the own pair
     if a.check:
         for out, text in dict(files, **hexes).items():
             p = os.path.join(ROOT, out)
@@ -413,7 +418,7 @@ def main():
         with open(os.path.join(ROOT, out), 'w') as f:
             f.write(text)
         print('gen_edid: wrote %s' % out)
-    print('gen_edid: SHA-256 of %s: %s: %s' % (HEX_M0, sha, 'stated in ' + DOC if stated else
+    print('gen_edid: SHA-256 of %s: %s: %s' % (HEX_M0, sha, 'not described by a page' if not OWN else 'stated in ' + DOC if stated else
                                                'NEW, update the byte tables and the SHA-256 of ' + DOC))
 
 

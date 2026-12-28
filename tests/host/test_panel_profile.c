@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the panel profile (panel/lp097qx1.c): every derived register byte is computed again
+ * Host test of the panel profile (panel_profile.c): every derived register byte is computed again
  * from the profile's own numbers with the formulas of spec/edp (display_timing.md, edp_phy.md,
  * seq/display_freerun, dptx_cmu, video_on), and the numbers are checked against
  * spec/panel/lp097qx1.md. The profile is generated (tools/gen_panel.py from
- * spec/panel/lp097qx1.tsv); this test does not use the generator, so a wrong formula row shows
+ * hw/panels/lp097qx1.conf); this test does not use the generator, so a wrong formula row shows
  * here.
  */
 #include <stdint.h>

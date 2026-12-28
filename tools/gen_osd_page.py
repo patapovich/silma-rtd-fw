@@ -446,12 +446,12 @@ FLAG_BIG, FLAG_DOUBLE = 0x01, 0x02
 
 
 def board_profile(data):
-    """panel profile row of the board's panel: the profile named like the panel TSV of gen_osd (spec/panel/NAME.tsv)"""
-    name = os.path.splitext(os.path.basename(G.PANEL))[0]
+    """panel profile row of the panel the image is for: the first one with its resolution and (within 2 %) its diagonal"""
+    w, h, diagonal = G.L.load_panel(G.PANEL)
     for p in data['panels']:
-        if p['name'] == name:
+        if (p['w'], p['h']) == (w, h) and abs(p['diag_in'] - diagonal) <= 0.02 * diagonal:
             return p
-    G.die('panel_profiles.tsv has no profile %s (the board panel %s)' % (name, G.PANEL))
+    G.die('panel_profiles.tsv has no profile of %d x %d, %g in (%s)' % (w, h, diagonal, os.path.relpath(G.PANEL, ROOT)))
 
 
 def spec_number(path, key, col=1):

@@ -184,7 +184,7 @@ any more. While an adjustment runs, a value by hand is not taken. There are no m
 | lowest line rate | 13.2 kHz with the period bits of the first two bytes; 3.3 kHz with the two bits of P00.52 | 26.98 MHz / 2047, / 8191 |
 | lowest sampling clock | not known, about 9 MHz by the PLL formula | OF-VGA-LOWCLK |
 | bits a colour | 8 |  |
-| what the panel shows | the mode policy's limits as for any input: at most 65 Hz at full height | from `spec/panel/lp097qx1_policy.tsv` (101.2 kHz / 1545 lines) |
+| what the panel shows | the mode policy's limits as for any input: at most 65 Hz at full height | from `hw/panels/lp097qx1.conf` (101.2 kHz / 1545 lines) |
 
 Of the 87 timings of the VESA list 65 are inside 210 MHz, and the policy of the LP097QX1 shows 29 of those. 70, 72, 75 and
 85 Hz are refused by the panel's side, not by this input. The native 2048x1536 at 60 Hz fits with a short blank
