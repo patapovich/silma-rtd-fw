@@ -279,32 +279,37 @@ ends the running fade at once, and the change itself still plays. A page change 
 ("Memory" above: one page's tiles fit), so its overlay stays off for the build too. Everything else has no
 animation: a value, a cursor move and the quick card's value change at once.
 
-## Page tree (U3 / U5, 2026-12-23; `menu.tsv`)
+## Page tree (U3 / U5, 2026-12-23, 2026-12-28; `menu.tsv`)
 
-The menu opens on the page `Silma`, a list of pages; no setting has two places and no page is deeper than two
-levels, but for the two colour pages behind Picture: values set once, not per picture (BL-511).
+The menu opens on the page `Silma`: first what is changed often, each with its value, then the doors to the rest. No
+setting has two places, but for Brightness, which the closed menu changes too. A page is at most three doors from the first
+one [BL-602; before, the first page was a list of doors only and Brightness took two more presses].
 
 | page | rows |
 |---|---|
-| Silma | Picture, Input (DP builds: Auto, HDMI, USB-C), Audio (images with the audio output), LED (boards with LEDs), Menu, Settings; Signal, Panel & system; Exit |
-| Picture | Brightness, Contrast, Colour, Sharpness, Aspect, Colour settings, White balance; Back |
-| Colour settings | Input range, HDR (images with the audio output), Gamma, Saturation, Hue; Back |
-| White balance | Temperature, Red / Green / Blue gain, Red / Green / Blue offset; Back |
-| Audio | Audio, Volume, Mute; Back |
-| LED | Preset, State, Colour, Style, Level, Swap colours; Back (`../led_menu.md` "Page and rows") |
-| Menu | Rotation, Position, Quick card, Transparency, Picture edit; Back |
-| Settings | Signal info, Scaler delay, Rocker direction, Power saving, Reset all settings; Back |
-| Signal, Panel & system | read-only lines; Back |
+| Silma | Brightness, Volume (images with the audio output), Input (DP builds: Auto, HDMI, USB-C), Picture size, Colour mode; the doors Picture, Settings, Signal; Exit |
+| Picture | Contrast, Sharpness, Gamma, Saturation, Hue, the door White balance, Reset picture; Back |
+| White balance | Temperature, Red / Green / Blue gain, Red / Green / Blue offset, Reset white balance; Back |
+| Settings | the doors Source, Sound (images with the audio output), Menu, Status lights (boards with LEDs), System; Back |
+| Source | RGB range; HDR, VRR, AMD VRR (images with the audio output); Back |
+| Sound | Output, Mute; Back |
+| Menu | Rotation, Position, Transparency, Signal card; Back |
+| Status lights | Lit, the doors Look: picture, Look: searching, Look: no signal, Swap red / green; Back (`../led_menu.md` "Page and rows") |
+| Look: ... | Colour, Style, Level; Back |
+| System | Rocker direction, Power saving, the door About, Reset all settings; Back |
+| Signal, About | read-only lines; Back |
 
+- The words say what the user sees, not how it is made: `Picture size` and not Aspect, `Colour mode` and not Colour, `Fit`
+  and not Keep. `Source` is the device that sends the picture, `Input` the connector it comes in by.
+- The row Volume is in force while Sound / Output is On; it can be set before [a second program of the page without the row costs 10 KB].
 - A page row ends in a dim `›` at the value edge; it opens the page whose title is its label (`../keys/README.md` "Page row
   and Back row"), so the name the user chose stands on top of the page that comes.
 - The last row of every page is the way out: `Exit` on the first page, `Back` on the others, also on the read-only pages,
   which are built with it selected. BACK (the held press) does the same from any row, and a key held `menu_close`
   (`../keys/timing.tsv`) closes the whole menu from any page.
-- A small gap (`style.tsv group_gap_em` 0.35) sets the information pages and the way out apart from the settings: the
-  eye finds the last row without a line or a second colour.
+- A small gap (`style.tsv group_gap_em` 0.35) sets the doors of the first page, the looks of the status lights and the way
+  out of every page apart from the rows above: the eye finds the last row without a line or a second colour.
 - Every menu page has the width of section "One width", so the card does not jump from page to page.
-- The rows of the first page have an icon ("Icons").
 - A page is built with the row that has a value-edit state selected (Brightness, Volume, Position), else with its first
   row; the menu selects its own first row before the page shows (README.md "Select records").
 - A row comes with the code that takes its value, never before it: a row that does nothing is worse than a missing one
@@ -319,30 +324,6 @@ both are 666 px. A viewer narrower than 20 em gets the least width its rows need
 
 The signal card therefore shows the resolution and the refresh in two rows, `HDMI` / `2048 × 1536` and `Refresh` /
 `59.94 Hz`: in one row they needed 786 px, and the menu at that width put labels and values too far apart.
-
-## Icons (osd3 ux-look 2026-12-23)
-
-Each row of the first page starts with an icon, so the list is found by shape before it is read. Rules:
-
-- Line drawings of one cell in one weight (`icon_pen_px` 2.5, about the stem of the letters), centred on the middle line of
-  the text, `icon_gap_em` before the label. Our own shapes, computed by `osd_design.icon_tile`; no font, no icon set.
-- Colour: the value colour (dim), the text colour on the pill. An icon never carries a meaning the label does not have.
-- Only the first page: the rows of the other pages are values, and a second column of drawings there would compete with
-  them. The titles, hints and the labels of the other pages keep their left edge.
-- A cell narrower than `icon_cell_min` 20 px gets no icons; the labels move back to the left edge.
-- A new row of the first page needs its icon (`osd_design.ICONS`; a missing one stops the build).
-
-| row | icon |
-|---|---|
-| Picture | framed picture with sun and hills |
-| Input | arrow into a box |
-| Audio | loudspeaker with two waves |
-| LED | light with eight rays |
-| Menu | three lines |
-| Settings | gear |
-| Signal | square wave |
-| Panel & system | screen on a foot |
-| Exit | cross |
 
 ## Navigation and keys
 
@@ -469,12 +450,12 @@ words, and "bottom left" is slower to read than a mark in a corner. The picture 
 presets are. OK opens the row's edit state as on every value row (`../keys/README.md` rule 7): the pill goes, the other
 labels dim, UP / DOWN step through the presets with the card moving at every step, OK or BACK end it.
 
-A compact card is a part of the picture page's plane. At 180 / 270 the rows below its item come first in that plane,
+A compact card is a part of the plane of the page its row is on. At 180 / 270 the rows below its item come first in that plane,
 and the origin registers hold no negative value. So at 180 those hidden rows are folded to 2 lines per map row
 (tools/gen_osd_page.py `compact_fold`: row heights only), and at 270, where the remap draws no such low row, the remap
 walks only the rows down to the item and one row of the card's padding (`compact_cut`, spec/osd/README.md "Rotation").
 The card keeps the margin of its preset like the quick card (it sat up to 376 px too high). The signal
-card without its Scaler delay row has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
+card without its row Scaler delay (Signal card On, not With delay) has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
 (5 px on the 13.3" 1920 x 1080 panel, 0 on the bench panel). A hidden row draws nothing, whatever value it shows: every value cell
 of the other rows is blanked, also the cells only a longer value than the built one fills.
 
@@ -489,23 +470,22 @@ inside the card. The user may switch.
 A small brightness-only card (menu.tsv page `quick`: label, slider, number; no title, no hint) shows while the
 closed-menu rocker changes the brightness and hides `quick_hide` of spec/keys/timing.tsv (the one source of this time) after the
 last step. Its own default place is
-`quick_position` = bottom (centre), like the volume / brightness card of phones and desktops; with the row Quick card of
-the page Menu at `At menu` (store `quick_with_menu`, default `Bottom`) it takes the place of the row Position. The other
-cards go with it, as they always share its place: the signal, No signal, refused and reset cards and the compact edit
-card. One exception, for the compact card at a top place at 0 / 90 degrees: the page's rows above the edited one come first
-in the OSD memory and the origin holds no negative value, so the card may stand lower than the margin, at most as low as
-its own row stood in the menu [tests/host/test_gen_osd_page.py test_card_compact_places: 7 panels, 4 orientations, 9 places]. Its value and range are those
-of the picture page's Brightness (tools/gen_keys.py checks the range). Its tiles come from the same tile pool (no
+`quick_position` = bottom (centre), like the volume / brightness card of phones and desktops. The other cards always share
+it: the signal, No signal, refused and reset cards and the compact edit card [the setting that put them at the place of the menu went with BL-602; its record byte `quick_with_menu` stays unused]. The compact card could stand at any of
+the nine places (tests/host/test_gen_osd_page.py test_card_compact_places: 7 panels, 4 orientations), but at a top place at
+0 / 90 degrees lower than the margin, for the page's rows above the edited one come first in the OSD memory and the origin
+holds no negative value. Its value and range are those
+of the first page's Brightness (tools/gen_keys.py checks the range). Its tiles come from the same tile pool (no
 tile of its own); the OSD memory headroom and the bank 2 room are checked with it on every profile.
 
 One box with the compact card (USER U9 (a) 2026-12-16, menu-ux REVIEW.md M11): the quick card is as wide as the
-picture page and the compact edit card is as high as the quick card, so going from the quick card to the compact edit
+menu pages and the compact edit card is as high as the quick card, so going from the quick card to the compact edit
 of the same Brightness keeps the box (width, place, bottom edge; at 90 / 270 within one position step). The signal
 cards have the same width ("One width").
 
 ## Info values (info view, signal card, scaler delay)
 
-The pages Signal and Panel & system (read-only) and the signal card show the rows of `info_fields.tsv`; values come from
+The pages Signal and About (read-only) and the signal card show the rows of `info_fields.tsv`; values come from
 the timing the receiver publishes, never from the EDID. While the page shows, only digit cells and short text strips
 change (map writes, no tile load), about twice a second. Formats (digits before / after the point, unit after one
 space; `×` between sizes, `/` between totals, `·` between two values of one row):
@@ -537,10 +517,10 @@ space; `×` between sizes, `/` between totals, `·` between two values of one ro
 Scaler delay: the label is "Scaler delay", never "input lag". It is the delay from the input's V sync to the panel's
 V sync that the firmware programs (`lib/info_calc` info_scaler_delay()), recomputed at every new plan. The panel's own
 response time and the source's delay are invisible to the firmware and are not included, so the time a person sees
-is longer than this value. On the signal card the delay is a setting ("Signal info: delay", default off).
+is longer than this value. On the signal card the delay is a setting ("Signal card" With delay, default off).
 
 Signal card: input and resolution, refresh (`HDMI` / `2048 × 1536`, `Refresh` / `59.94 Hz`) for about 3 s after every new lock
-or mode change (not on a glitch or tune return of the same picture), setting "Signal info" On / Off (default On,
+or mode change (not on a glitch or tune return of the same picture), setting "Signal card" On / Off (default On,
 USER Amendment 10; release builds booted it Off until 2026-12-19; spec/osd/driver.tsv card_default_release /
 card_default_debug), at the quick card's place. Vertical placement (USER
 2026-12-14): equal padding above and below; the text row is centred on the card by its optical centre (the middle of

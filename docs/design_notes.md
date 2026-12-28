@@ -536,7 +536,7 @@ See `docs/disp_states.md`.
   changes while the picture shows, each time with the display double buffer off (the control byte is double-buffered). The block
   stays off (reset state) for a full-range input without a Sharpness step, so a full-range picture is bit-identical
   to before. A Sharpness step uses the same block for its inverse matrix; `colour_csc_set()` writes both jobs.
-- A YCbCr input uses the same block with a real matrix (`design:ycc`). The setting is `input_range` of the settings store (saved like any value), a row of the menu page Colour settings, and the debug command `C5 4A` sets
+- A YCbCr input uses the same block with a real matrix (`design:ycc`). The setting is `input_range` of the settings store (saved like any value), the row RGB range of the menu page Source, and the debug command `C5 4A` sets
   the live value.
 
 ## ycc: YCbCr input and its matrix
@@ -628,7 +628,7 @@ See `docs/disp_states.md`.
   `Unsupported`, the measured size and refresh, and the range the image takes. It takes the signal
   card's place: the display service posts it where a shown picture would post the signal card, once
   per new timing, never for a re-decision of the same timing. Same rules as the signal card: setting
-  "Signal info" On, at the quick card place for the card time, never over a shown menu page. With
+  "Signal card" On, at the quick card place for the card time, never over a shown menu page. With
   the backlight off nobody would see it, so it waits: the display service looks for the lit
   backlight every 100 ms while the refused input is there. So a refused input at boot
   (after the boot hold, `design:boot-hold`) and one that wakes the panel from power saving, over
@@ -658,7 +658,7 @@ See `docs/disp_states.md`.
 - A deep colour source sends 10 / 8 or 12 / 8 TMDS characters for a pixel, so the TMDS clock is no longer the pixel
   clock. The receiver unpacks the stream on a path of its own and hands it on with a pixel clock the firmware makes from
   the TMDS clock, by the generator a DP stream has (`spec/chip/rl6492/seq/rx_deep.tsv`). The ratio is exact, so
-  nothing tracks: PLL numbers and charge pump come from `lib/deep_clk.c`.
+  nothing tracks: the PLL numbers come from `lib/deep_clk.c`.
 - After the packets say 10 or 12 bits the verify starts the clock (`RXV_DEEP`), one PLL step a service tick, then looks at
   the phase error flag. Only then the video path goes on and the measure starts. A clock that never fits is refused like a
   depth Silma does not take (`E_FMT_DEPTH`), and not tried again until the link is lost. 16 bits stay refused, and
@@ -674,14 +674,20 @@ See `docs/disp_states.md`.
   A sweep of capture start and delay on the board says so.
 - 10 and 12 bits of one mode have the same totals and another start, so with deep colour the
   display's fast return compares the start too (`SVC_IN_DEPTH_SAME()`); without, 10 bits after 12 kept the capture of 12.
-- Everything that took the TMDS clock for the pixel clock asks `RX_PIXEL()`: the published pixel clock, the frame wait, the
+- Everything that took the TMDS clock for the pixel clock asks `RX_PIXEL()`: the published pixel clock, the
   measure clock's range and the glitch votes. The band row, the lane counters and the tracking window stay on the TMDS clock.
 - The line buffer keeps ten bits a component, as for a deeper DP stream; the dither takes them to the panel.
-- the path is in the DEBUG images with the bench studies on the RL6492 only (`lib/deep_image.h`), and no EDID
-  declares deep colour. A board has shown such pictures (OF-HDR-DEPTH); a release image has not one byte of it yet.
-- A DP image would share the generator between its two inputs: the HDMI receiver verifies a source while the DP picture
-  runs, and its clock would take that one down. The clock may start there only once the receive path is the HDMI
-  input's. Not written: DP images refuse deep colour.
+- The path is in every image of the RL6492 but LAB (`lib/deep_image.h`). The EDID declares 30 bits, with HDR On only:
+  10 bits are what the line buffer keeps, and 36 would only raise the TMDS clock; a source that sends 12
+  bits all the same is shown. A DEBUG image has shown both depths on a board (OF-HDR-DEPTH); the release images and the
+  EDID bit are proven in the emulator.
+- A DP image shares the generator between its two inputs, and the HDMI receiver verifies a source while a DP picture
+  runs. So the input that has the receive path has the generator: the deep clock starts only on a path of the HDMI
+  input's and waits at the packets until then, a stream is not set up on it. The generator's input (TMDS or link clock)
+  tells whose clock runs: each input powers down only its own, and a stream that finds the other's starts from its
+  attributes again. A deep picture whose path was away is verified anew.
+- Both inputs load and calibrate the PLL by the same steps (`ip/dp_rx/sclk_pll.c`) and take the charge pump from one line
+  with a gain table each (`lib/sclk_pll.c`).
 
 ## input-verbs: one verb set for every input kind
 
@@ -707,7 +713,7 @@ See `docs/disp_states.md`.
   the room move with that, and the delay by 0.7 of it: 2.28 to 2.91 lines. One fixed number did not fit all
   inputs of 1920 pixels a line: 2.46 was too short for one, 2.56 too long for another.
 - The EDID of the USB-C input names ten bits (EDID 1.4, `spec/edid_m0.md`); the HDMI
-  input's names no deep colour (`design:hdmi-deep`).
+  input's names ten with HDR On (`design:hdmi-deep`).
 - The DP service decides each new description once (the record's change count) and keeps the
   verdict for the debug port; the display path takes it with the input service split.
 
@@ -1251,7 +1257,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   are its own decoding there. The table SRAM has no second buffer, so a change between two tables takes two blanks: the stages off (for one to four
   frames the panel's own gamma, in place of the preset sRGB the preset Neutral), the parts of the new tables, the stages
   on. Every frame is of one kind. The first table goes on in one blank. Tables: 0.3 KB for the output gammas, 0.6 KB for the input gammas,
-  0.75 KB for the cut maps, in bank 7. The store saves it like any value (key change only); the menu page Colour settings has its row. Images: all but DEBUG DP. Pro.
+  0.75 KB for the cut maps, in bank 7. The store saves it like any value (key change only); the menu page Picture has its row. Images: all but DEBUG DP. Pro.
 - **Saturation and hue** (`spec/colour/matrices.tsv` mtx_sh_*, VCP 0x8A and 0x90; `ip/colour/sathue.c`): settings 0 .. 100 that go with every
   colour preset, the user colours, the gamma choice and the Contrast. 50 / 50 = the matrix stage off, the picture unchanged.
   Saturation 0 is a grey picture, 100 is 1.5 times the chroma; a hue step is 0.6 degrees, 30 at each end. The matrix is

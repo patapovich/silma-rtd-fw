@@ -17,7 +17,7 @@ sent to the board (OF-HDR-SLOT).
 | Off (default) | as today: no HDR static metadata block, no colorimetry block | DRM InfoFrame not read | as for any SDR input |
 | On | both blocks below and YCbCr; luminance bytes only once measured (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
 
-The menu row is Picture > Colour settings > HDR: Off / On (spec/osd/menu_audio.tsv) [beside Input range, a value set once per source, and the page Picture has no room]. A DEBUG DP image has the row and refuses the change. A change of the setting changes the
+The menu row is Settings > Source > HDR: Off / On (spec/osd/menu_audio.tsv) [beside RGB range, a value set once per source]. A DEBUG DP image has the row and refuses the change. A change of the setting changes the
 EDID, so it ends with the hot-plug pulse of an EDID change, as any other EDID setting. With On and a source that
 sends SDR (EOTF 0 or no DRM InfoFrame), the picture is the SDR picture.
 
@@ -101,11 +101,10 @@ sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour
 
 ## Bit depth (OF-HDR-DEPTH)
 
-Most HDR sources send 10 bits per component (HDMI deep colour). Silma's receiver accepts 8 bits and its EDID declares
-no deep colour; the DEBUG images with the bench studies also take 10 and 12 bits (`design:hdmi-deep`; both shown right on the board,
-). First stage (recommendation taken): HDR On at 8 bits per component (sources
-that support it, e.g. the bench Pi with max bpc 8); next, every image gets the path and
-the HDMI vendor block also declares 30-bit colour with HDR On.
+Most HDR sources send 10 bits per component (HDMI deep colour). Silma's receiver accepts 8, 10 and 12 bits (`design:hdmi-deep`; every
+image of the RL6492 but LAB; 10 and 12 shown right on the board by a DEBUG image). With HDR On the
+HDMI vendor block of the EDID declares 30-bit colour (byte 6 of the block, bit 4); with HDR Off no deep colour. 36 bits are
+not declared: the line buffer keeps ten. The USER took 8 bits as the first stage.
 
 TMDS clock = pixel clock x 1.25 or x 1.5. The EDID's limit of 225 MHz (`edid_m0.md`) leaves:
 

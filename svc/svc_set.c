@@ -341,7 +341,7 @@ static const uint8_t CODE set_led_mf[LED_MF_COUNT] = {
 };
 
 /*
- * spec/led_menu.md "Preset row": the colour of Picture, Searching and No signal per preset
+ * spec/led_menu.md "Row Lit": the colour of Picture, Searching and No signal per preset
  * (a lit state is Steady at 100 %); index preset x LED_STATES + state
  */
 static const uint8_t CODE set_led_pre[LED_PRE_CUSTOM * LED_STATES] = {
@@ -1044,7 +1044,7 @@ uint8_t svc_set_get(uint8_t id) BANKED
 }
 
 /*
- * a preset's three state values (spec/led_menu.md "Preset row"): a lit state Steady at 100 %, an
+ * a preset's three state values (spec/led_menu.md "Row Lit"): a lit state Steady at 100 %, an
  * Off state keeps its style and level; Custom = the kept custom set
  */
 static uint8_t led_preset_put(uint8_t p)
@@ -1125,6 +1125,15 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 	if (id == SV_BRIGHTNESS)
 		return set_bright_put(v, src);
 	return set_put_value(id, v, src);
+}
+
+uint8_t svc_set_defaults(uint8_t from, uint8_t to) BANKED
+{
+	uint8_t err = E_OK;
+
+	for (; from <= to; from++)
+		err = set_put_value(from, sv_default[from], SV_SRC_KEY);
+	return err;
 }
 
 STATIC_ASSERT(SV_COUNT - 1u == SV_HDR && SV_HDR - 1u == SV_GAMMA,

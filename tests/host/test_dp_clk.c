@@ -64,7 +64,7 @@ static struct dp_clk c;
 
 static uint32_t offs(void)
 {
-	return ((uint32_t)c.offs_hi << 16) | ((uint32_t)c.offs_mid << 8) | c.offs_lo;
+	return ((uint32_t)c.pll.offs_hi << 16) | ((uint32_t)c.pll.offs_mid << 8) | c.pll.offs_lo;
 }
 
 static void set(uint32_t khz, uint16_t ht, uint16_t vt, uint16_t ha, uint16_t va)
@@ -101,8 +101,8 @@ static void factory_values(void)
 		EXPECT(dp_clk_plan(&t, g->rate, CODE_8, &c), "%s: refused", g->name);
 		EXPECT(labs((long)offs() - (long)g->offs) <= OFFS_TOL, "%s: offset %lX, not %lX",
 		       g->name, (unsigned long)offs(), (unsigned long)g->offs);
-		EXPECT(c.pll_m == g->m && c.div_o == g->o && c.div_s == g->s,
-		       "%s: M %02X O %u S %u", g->name, c.pll_m, c.div_o, c.div_s);
+		EXPECT(c.pll.m == g->m && c.div_o == g->o && c.pll.div_s == g->s,
+		       "%s: M %02X O %u S %u", g->name, c.pll.m, c.div_o, c.pll.div_s);
 		EXPECT(c.every == g->every && c.slow == g->slow, "%s: every %u slow %u", g->name,
 		       c.every, c.slow);
 		EXPECT(abs(c.track_p - g->p) <= P_TOL, "%s: P %04X, not %04X", g->name, c.track_p,
@@ -127,11 +127,10 @@ static void factory_values(void)
 		       depths[i].f60);
 	}
 	/* charge pump: the factory's codes for the M of N30, 640x480 and 1440p60, no gain step */
-	EXPECT(dp_clk_pump(0x19, 0) == 1u && dp_clk_pump(0x1A, 1) == 2u &&
-		       dp_clk_pump(0x1F, 1) == 2u,
+	EXPECT(sclk_pump(0x19, 0) == 1u && sclk_pump(0x1A, 1) == 2u && sclk_pump(0x1F, 1) == 2u,
 	       "%s", "pump codes of the calibration codes 0 and 1");
-	EXPECT(dp_clk_pump(0x11, 2) == 0u && dp_clk_pump(0x2B, 2) == 2u, "%s", "pump, code 2");
-	EXPECT(dp_clk_pump(0x11, 3) == 0u && dp_clk_pump(0x2B, 3) == 1u, "%s", "pump, code 3");
+	EXPECT(sclk_pump(0x11, 2) == 0u && sclk_pump(0x2B, 2) == 2u, "%s", "pump, code 2");
+	EXPECT(sclk_pump(0x11, 3) == 0u && sclk_pump(0x2B, 3) == 1u, "%s", "pump, code 3");
 }
 
 /* the clock the codes make, over the whole range: within PPM2, the VCO in its range */
@@ -148,8 +147,8 @@ static void sweep(void)
 			EXPECT(0, "%lu kHz refused", (unsigned long)khz);
 			return;
 		}
-		vco = 13500.0 * ((double)c.pll_m + 2.0) * (1.0 + offs() / 2097152.0);
-		out = vco / (double)(1u << c.div_o) / (c.div_s != 0u ? 2.0 * c.div_s : 1.0);
+		vco = 13500.0 * ((double)c.pll.m + 2.0) * (1.0 + offs() / 2097152.0);
+		out = vco / (double)(1u << c.div_o) / (c.pll.div_s != 0u ? 2.0 * c.pll.div_s : 1.0);
 		if (fabs(out / khz - 1.0) > worst)
 			worst = fabs(out / khz - 1.0);
 		EXPECT(vco > 269000.0 && vco < 600001.0 && offs() < 0x80000u,

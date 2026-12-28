@@ -514,6 +514,39 @@ def gamma_cuts(p, name):
     return res
 
 
+# the input gamma streams: a node's step grows by code - IG_LESS; IG_NEW = the step itself follows, 12 bits
+IG_LESS, IG_NEW = 1, 15
+IG_WRAP = 1 << 12
+
+
+def ig_pack(ig):
+    """lin_ig()'s bytes as srgb.c unpacks them: codes of 4 bits, the high half first, then the two thresholds"""
+    codes, v, d = [], 0, 0
+    nodes = [n for a, b, c in zip(ig[0:-2:3], ig[1:-2:3], ig[2:-2:3]) for n in (a << 4 | b >> 4, (b & 15) << 8 | c)]
+    for n in nodes:
+        step = (n - v) % IG_WRAP
+        grow = (step - d + IG_LESS) % IG_WRAP
+        codes += [grow] if grow < IG_NEW else [IG_NEW, step >> 8, step >> 4 & 15, step & 15]
+        v, d = n, step
+    codes += [0] * (len(codes) % 2)
+    return [a << 4 | b for a, b in zip(codes[0::2], codes[1::2])] + ig[-2:]
+
+
+def cut_steps(cuts):
+    """gamma_cuts() as the cuts past which the map runs one ahead, and one behind (two lists)"""
+    d = [b - a for a, b in zip(cuts, cuts[1:])]
+    if cuts[0] != 0 or min(d) < 0 or max(d) > 2:
+        die('a cut map with a step the lists cannot hold')
+    return [[i for i, x in enumerate(d) if x == s] for s in (2, 0)]
+
+
+def cut_rows(cuts):
+    """{table: its two lists}, all filled up to one length with 255, which no cut is past"""
+    r = {c: cut_steps(v) for c, v in cuts.items()}
+    n = max(len(x) for v in r.values() for x in v)
+    return n, {c: [x + [255] * (n - len(x)) for x in v] for c, v in r.items()}
+
+
 def c_lines(vals, fmt):
     return '\n'.join('\t' + ' '.join(fmt % v + ',' for v in vals[i:i + 16]) for i in range(0, len(vals), 16)).rstrip(',')
 
@@ -549,7 +582,12 @@ def hdr_groups(h):
     return [('table', h[0]), ('latch', h[1])]
 
 
-def gen_srgb_h(p, igs, og, tabs, hdr, code):
+def ig_kinds(igs):
+    """the names of the input gammas every image has, and of those with an HDR input"""
+    return [c for c in igs if c not in HDR], HDR
+
+
+def gen_srgb_h(p, igs, og, tabs, cuts, hdr, code):
     """igs: {name: lin_ig()} of the input gammas in their order, tabs: {name: choice_nodes()}"""
     table, latch = srgb_parts(og)
     sizes = [stream([('table', table), ('latch', latch)])[0]] + [stream([('table', tabs[c][0])])[0] for c in TABLES]
@@ -582,12 +620,15 @@ def gen_srgb_h(p, igs, og, tabs, hdr, code):
             '/* the forms this image has */\n#if SILMA_HDR_IN\n#define COLOUR_TABLES_END COLOUR_TABLES_FORMS\n#else\n'
             '#define COLOUR_TABLES_END COLOUR_TABLES_HDR\n#endif\n'
             '#define COLOUR_TABLES_CHAINS (COLOUR_TABLES_END - COLOUR_TABLES_CHAIN)\n\n'
-            '/* packed stream bytes of an input gamma load, then the last nodes in the fine and the middle scale */\n'
+            '/* bytes of an input gamma load */\n'
             '#define SRGB_IG_STREAM ((COLOUR_IG_NODES + COLOUR_IG_PAD_NODES) / COLOUR_IG_PACK_NODES * '
             'COLOUR_IG_PACK_BYTES)\n'
-            '#define SRGB_IG_BYTES (SRGB_IG_STREAM + 2u)\n'
             '/* bytes of the longest output gamma stream */\n#define SRGB_OG_MAX %du\n\n'
-            'extern const uint8_t CODE srgb_ig[COLOUR_TABLES_CHAINS][SRGB_IG_BYTES];\n'
+            '/*\n * the input gammas: a code of 4 bits for each node, the high half of a byte first, then in whole bytes\n'
+            ' * the last nodes in the fine and the middle scale. A node is the one before plus a step, which grows by the code less\n'
+            ' * SRGB_IG_LESS; behind the code SRGB_IG_NEW three more hold the 12 bits of the step itself. The sums\n'
+            ' * wrap at 12 bits.\n */\n#define SRGB_IG_LESS %du\n#define SRGB_IG_NEW %du\n'
+            '%s#if SILMA_HDR_IN\n%s#endif\n'
             '/*\n * the output gammas: the size of the stream, then parts: the control byte that opens the port (0 = it\n'
             ' * goes on), words a step, the sixteenths of a 12-bit code a word grows by for each unit of a step,\n'
             ' * the count of steps, the steps. A table with its pad word starts at 0, so does the latch after it\n'
@@ -596,27 +637,32 @@ def gen_srgb_h(p, igs, og, tabs, hdr, code):
             '/*\n * where a stored table with a matrix is read: a stream as above, but its values are sixteenths of a\n'
             ' * 12-bit signal code of the sRGB law, so the high byte is the point of the table\n */\n'
             '#if SILMA_CALIB\nextern const uint8_t CODE code_og[%du];\n#endif\n\n'
-            '/*\n * the cut of a gain before a table alone that leaves white as the cut (index) behind it, both in\n'
-            ' * 1 / COLOUR_PRESET_CUT_ONE\n */\n'
-            'extern const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][256];\n\n#endif /* %s */\n'
-            % (SRGB_GUARD, SRGB_GUARD, *[p[k] for _, k in GAMMAS], *sh, max(sizes + hsizes + [csize]),
+            '/*\n * The cut of a gain before a table alone that leaves white as another cut behind it, both in\n'
+            ' * 1 / COLOUR_PRESET_CUT_ONE: that other cut, one more for each entry of the first list it is past,\n'
+            ' * one less for each of the second. 255 fills a list up.\n */\n'
+            '#define GAMMA_CUT_STEPS %du\n'
+            'extern const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][2][GAMMA_CUT_STEPS];\n\n#endif /* %s */\n'
+            % (SRGB_GUARD, SRGB_GUARD, *[p[k] for _, k in GAMMAS], *sh, max(sizes + hsizes + [csize]), IG_LESS, IG_NEW,
+               *[''.join('extern const uint8_t CODE %s_ig[%du];\n' % (c, len(ig_pack(igs[c]))) for c in k) for k in ig_kinds(igs)],
                ''.join('extern const uint8_t CODE %s_og[%du];\n' % (c, n) for c, n in zip((SRGB,) + TABLES, sizes)),
-               ''.join('extern const uint8_t CODE %s_og[%du];\n' % (c, n) for c, n in zip(HDR, hsizes)), csize, SRGB_GUARD))
+               ''.join('extern const uint8_t CODE %s_og[%du];\n' % (c, n) for c, n in zip(HDR, hsizes)), csize, cut_rows(cuts)[0], SRGB_GUARD))
 
 
 def gen_srgb_c(igs, og, tabs, cuts, hdr, code):
     table, latch = srgb_parts(og)
     ogs = [(SRGB, [('table', table), ('latch', latch)])] + [(c, [('table', tabs[c][0])]) for c in TABLES]
-    igt = {c: '\t/* %s */\n\t{\n%s\n\t}' % (c, c_lines(v, '0x%02Xu')) for c, v in igs.items()}
+    igt = [''.join('const uint8_t CODE %s_ig[%du] = {\n%s\n};\n\n' % (c, len(ig_pack(igs[c])), c_lines(ig_pack(igs[c]), '0x%02Xu')) for c in k)
+           for k in ig_kinds(igs)]
     return (HDR_C + '/*\n * Generated by tools/gen_colour_curves.py from spec/colour/curves.tsv; do not edit.\n'
             ' * The curves of the colour preset sRGB and of the gamma choices (ip/colour/colour_srgb.h).\n */\n\n'
             '#include "chip_fields.h"\n#include "ip/colour/colour_srgb.h"\n#include "ip/colour/srgb.h"\n\n#if COLOUR_SRGB_IMAGE\n'
-            'const uint8_t CODE srgb_ig[COLOUR_TABLES_CHAINS][SRGB_IG_BYTES] = {\n%s,\n#if SILMA_HDR_IN\n%s,\n#endif\n};\n\n%s#if SILMA_HDR_IN\n%s#endif\n\n#if SILMA_CALIB\nconst uint8_t CODE code_og[%du] = {\n%s\n};\n#endif\n\n'
-            'const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][256] = {\n%s\n};\n#endif /* COLOUR_SRGB_IMAGE */\n'
-            % (',\n'.join(t for c, t in igt.items() if c not in HDR), ',\n'.join(igt[c] for c in HDR),
+            '%s#if SILMA_HDR_IN\n%s#endif\n\n%s#if SILMA_HDR_IN\n%s#endif\n\n#if SILMA_CALIB\nconst uint8_t CODE code_og[%du] = {\n%s\n};\n#endif\n\n'
+            'const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][2][GAMMA_CUT_STEPS] = {\n%s\n};\n#endif /* COLOUR_SRGB_IMAGE */\n'
+            % (*igt,
                ''.join('const uint8_t CODE %s_og[%du] = {\n%s\n};\n\n' % ((c,) + stream(g)) for c, g in ogs),
                ''.join('const uint8_t CODE %s_og[%du] = {\n%s\n};\n\n' % ((c,) + stream(hdr_groups(hdr[c]))) for c in HDR), *stream(hdr_groups(code)),
-               ',\n'.join('\t/* %s */\n\t{\n%s\n\t}' % (c, c_lines(cuts[c], '%du')) for c in TABLES)))
+               ',\n'.join('\t/* %s */\n\t{\n%s\n\t}' % (
+                   c, ',\n'.join('\t{ %s }' % ', '.join('%du' % v for v in x) for x in cut_rows(cuts)[1][c])) for c in TABLES)))
 
 
 def gen_srgb_vec(igs, og, tabs, hdr, code):
@@ -625,6 +671,7 @@ def gen_srgb_vec(igs, og, tabs, hdr, code):
             ' * words and the table nodes (words: two bytes each, low byte first), and a few nodes.\n */\n'
             '#ifndef SILMA_TESTS_HOST_COLOUR_SRGB_VECTORS_H\n#define SILMA_TESTS_HOST_COLOUR_SRGB_VECTORS_H\n\n'
             'static const uint32_t srgb_vec_ig_fnv[%d] = { %s };\n'
+            '/* the two thresholds behind each */\nstatic const uint8_t srgb_vec_ig_last[%d][2] = { %s };\n'
             '#define SRGB_VEC_LATCH_FNV 0x%08Xu\n#define SRGB_VEC_NODE_FNV 0x%08Xu\n'
             '/* parts of the output gamma load */\n#define SRGB_VEC_PARTS %du\n'
             '#define SRGB_VEC_NODE8 %du\n#define SRGB_VEC_NODE500 %du\n#define SRGB_VEC_NODE_ONE %du\n'
@@ -639,7 +686,8 @@ def gen_srgb_vec(igs, og, tabs, hdr, code):
             '/* the places of a stored table with a matrix: the hashes of its latch and of its nodes */\n'
             '#define CODE_VEC_LATCH_FNV 0x%08Xu\n#define CODE_VEC_NODE_FNV 0x%08Xu\n\n'
             '#endif /* SILMA_TESTS_HOST_COLOUR_SRGB_VECTORS_H */\n'
-            % (len(igs), ', '.join('0x%08Xu' % fnv8(v[:-2]) for v in igs.values()), fnv(og[4]), fnv(og[5]),
+            % (len(igs), ', '.join('0x%08Xu' % fnv8(v[:-2]) for v in igs.values()),
+               len(igs), ', '.join('{ %du, %du }' % tuple(v[-2:]) for v in igs.values()), fnv(og[4]), fnv(og[5]),
                sum(map(len, srgb_parts(og))), og[5][8], og[5][500], og[5][1000],
                len(TABLES), ', '.join('0x%08Xu' % fnv(tabs[c][1]) for c in TABLES),
                len(TABLES), ', '.join('%du' % len(tabs[c][0]) for c in TABLES),
@@ -841,11 +889,12 @@ def main():
         sys.stdout.write(''.join('%d\n' % (v << shift) for v in (
             lin[a.nodes[:-len('_lin')]][1][3] if a.nodes in LIN else res[a.nodes][2])))
         return
+    cuts = {c: gamma_cuts(p, c) for c in TABLES}
     files = cfmt.format_generated({'ip/colour/colour_curves.h': gen_h(p),
                                    'ip/colour/colour_curves.c': gen_c(p, res, lin),
                                    'tests/host/colour_curve_vectors.h': gen_vec(p, res, lin),
-                                   'ip/colour/colour_srgb.h': gen_srgb_h(p, igs, sog, tabs, hdr, code),
-                                   'ip/colour/colour_srgb.c': gen_srgb_c(igs, sog, tabs, {c: gamma_cuts(p, c) for c in TABLES}, hdr, code),
+                                   'ip/colour/colour_srgb.h': gen_srgb_h(p, igs, sog, tabs, cuts, hdr, code),
+                                   'ip/colour/colour_srgb.c': gen_srgb_c(igs, sog, tabs, cuts, hdr, code),
                                    'tests/host/colour_srgb_vectors.h': gen_srgb_vec(igs, sog, tabs, hdr, code)},
                                   'gen_colour_curves')
     n = sum(len(res[c][0]) + len(lin[c][0]) + 2 * len(lin[c][1][0]) + 2 + len(lin[c][1][2]) for c in CURVES)

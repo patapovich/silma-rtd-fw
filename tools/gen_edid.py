@@ -71,6 +71,7 @@ TAG_AUDIO, TAG_VIDEO, TAG_SPEAKER = 1, 2, 4
 CTA_BASIC_AUDIO = 0x40         # CTA flags byte: the sink takes basic audio
 CTA_YCC = 1 << 5 | 1 << 4      # CTA flags byte: YCbCr 4:4:4 and 4:2:2 (design:ycc)
 CTA_AT, CTA_DTD, CTA_FIRST = 128, 2, 4
+EDID_HDMI_OPT = 6              # lib/edid_feat.h: the options byte of the HDMI vendor block
 HEX_ROW = 16   # bytes per line of the hex files
 EDID_ROW = 8  # bytes per table row (fits the 100-column limit with the offset comment)
 HEADER = 'lib/edid_gen.h'  # struct edid_cfg: member order, kinds and array sizes are read from here
@@ -363,6 +364,8 @@ def gen_feat(data, header):
     if at >= cta[CTA_DTD]:
         die('no video data block to put the audio blocks after')
     at += 1 + (cta[at] & 0x1F)
+    if at + EDID_HDMI_OPT >= cta[CTA_DTD] or cta[at] >> 5 != TAG_VENDOR or cta[at + 1:at + 4] != [0x03, 0x0C, 0x00] or cta[at] & 0x1F < EDID_HDMI_OPT or cta[at + EDID_HDMI_OPT]:
+        die('no HDMI block with an options byte of 0 right behind the video data block')
     if len(blk) > room or any(cta[-1 - len(blk):-1]):
         die('no room for %d bytes of audio blocks' % len(blk))
     # each block: its length is one byte more than the payload, the extended tag
@@ -387,7 +390,9 @@ def gen_feat(data, header):
                 '\t\t.at = 0x%02Xu, /* after the video data block */' % (CTA_AT + at),
                 '\t\t.len = %du,' % len(b), '\t\t.flags = %s' % flags, '\t\t/* %s */' % cmt,
                 '\t\t.blk = { %s },' % ', '.join('0x%02X' % x for x in b or [0]), '\t},']
-    return '\n'.join(FEAT_HEAD + ['const struct edid_feat CODE board_edid_feat[EDID_FEATS] = {'] + out + ['};', ''])
+    return '\n'.join(FEAT_HEAD + ['const struct edid_feat CODE board_edid_feat[EDID_FEATS] = {'] + out +
+                     ['};', '', '/* the HDMI block stands behind the video data block */',
+                      'const uint8_t CODE board_edid_hdmi_opt = 0x%02Xu;' % (CTA_AT + at + EDID_HDMI_OPT), ''])
 
 
 def edid_bytes(macros, bob, size):

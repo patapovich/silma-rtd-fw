@@ -10,6 +10,9 @@
 
 static const uint32_t srgb_vec_ig_fnv[6] = { 0xBB6470BDu, 0xE8E5C1B2u, 0x9526A96Cu,
 					     0x12804C68u, 0x7A82B537u, 0xC7D9573Fu };
+/* the two thresholds behind each */
+static const uint8_t srgb_vec_ig_last[6][2] = { { 35u, 69u }, { 32u, 64u }, { 36u, 68u },
+						{ 40u, 72u }, { 59u, 77u }, { 55u, 94u } };
 #define SRGB_VEC_LATCH_FNV 0x9B3CE704u
 #define SRGB_VEC_NODE_FNV  0x865D36D2u
 /* parts of the output gamma load */

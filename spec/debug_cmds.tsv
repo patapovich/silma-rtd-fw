@@ -17,10 +17,10 @@ CRASHREC_CLEAR	cmd	0x07	1	DEBUG	debug	clear the crash record
 WDT_LATCH	cmd	0x08	1	DEBUG	debug	latch the watchdog counters
 OSD	cmd	0x09	2	DEBUG	debug	OSD page: OSD_OFF hide, OSD_ON show the chosen one (OSD_PAGE; the first page of the menu at start) (built on the first show; spec/osd/)
 OSD_ORIENT	cmd	0x0A	2	DEBUG	debug	OSD panel orientation o = 0..3 (0, 90, 180, 270 degrees): the page program of that orientation (90 / 270 = the chip's auto rotation, open fact OF-OSD-ROTATE); a built page is built again
-OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (rtd2556t_97: no led page, the later ones one less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 colour (Colour settings), 3 white (White balance), 4 quick card, 5 led, 6 osd (Menu), 7 settings, 8 details (Signal), 9 signal card, 10 system (Panel & system); images with the audio output: 8 audio, the later ones one more; the service refuses a page the image does not hold; a built page is built again
+OSD_PAGE	cmd	0x0B	2	DEBUG	debug	OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (a board without LEDs: no pages 6-9, the later ones four less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 white (White balance), 3 hub (Settings), 4 colour (Source), 5 osd (Menu), 6 led (Status lights), 7-9 look0-2, 10 settings (System), 11 quick card, 12 details (Signal), 13 signal card, 14 system (About), 15 no signal card, 16 refused card; images with the audio output: 12 audio (Sound), the later ones one more; the service refuses a page the image does not hold; a built page is built again
 OSD_VALUE	cmd	0x0C	3	DEBUG	debug	OSD range item value: r = menu row (title 0; Brightness 1, Contrast 2), v = value on its step grid; only the changed map cells are written; errors (E_ORDER before the page is built, E_ARG) stay in the OSD service state
 OSD_BLEND	cmd	0x0D	2	DEBUG	debug	OSD blend of the panel-colour windows (text opaque), saved as the menu row saves it: the stored value osd_blend, 0 opaque, 1 style.tsv blend_opacity (the default), 2 blend_opacity_low; a built page switches at once (registers only)
-OSD_EDIT	cmd	0x0E	3	DEBUG	debug	OSD value-edit state: r = menu row of a range item (picture page: Brightness 1), e = OSD_OFF the list page, OSD_ON value-edit state (label colours, pill, the edit hint line), OSD_COMPACT the compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in bounded steps while shown; errors (E_ORDER before the page is built or during a change, E_ARG) stay in the OSD service state
+OSD_EDIT	cmd	0x0E	3	DEBUG	debug	OSD value-edit state: r = menu row of a range item (first page: Brightness 1), e = OSD_OFF the list page, OSD_ON value-edit state (label colours, pill, the edit hint line), OSD_COMPACT the compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in bounded steps while shown; errors (E_ORDER before the page is built or during a change, E_ARG) stay in the OSD service state
 PNL_BG	cmd	0x10	4	DEBUG	panel	background colour r g b
 PNL_HOLD	cmd	0x11	2	DEBUG	panel	00 hold the panel off, 01 release
 PNL_RETRAIN	cmd	0x12	1	DEBUG	panel	retrain now
@@ -59,7 +59,7 @@ OSD_OFF	arg	0x00	-	DEBUG	-	OSD argument: hide the page
 OSD_ON	arg	0x01	-	DEBUG	-	OSD argument: show the page
 OSD_COMPACT	arg	0x02	-	DEBUG	-	OSD_EDIT argument: the compact card of a picture item (USER Amendment 15; window and map writes, the quick-card preset); OSD_OFF brings the full page back on the same row
 OSD_EDIT_MAX	arg	0x02	-	DEBUG	-	OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one (svc_dbg asserts it is the last svc_osd_edit() mode)
-OSD_PAGE_MAX	arg	0x0B	-	DEBUG	-	OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio output)
+OSD_PAGE_MAX	arg	0x11	-	DEBUG	-	OSD_PAGE argument: highest page code (the refused card of the images with the audio output)
 OSD_BLEND_MAX	arg	0x02	-	DEBUG	-	OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
 OSD_PLACE_MAX	arg	0x08	-	DEBUG	-	OSD_PLACE argument: highest preset code (bottom-right)
 OSD_QUICK_DOWN	arg	0x00	-	DEBUG	-	OSD_QUICK argument: one step down

@@ -5,7 +5,7 @@
  * the receiver's audio path up, judges the stream, tells the service (svc/svc_audio.c) what it sees
  * and keeps a log of the service's states. Started and stopped by the setting Audio
  * (svc/svc_audio_set.c) or the debug command C5 48, so an image that gets neither leaves every
- * audio register at its boot value. The speaker amplifier stays muted (board/<board>/audio_out.c).
+ * audio register at its boot value. The speaker amplifier stays muted (ip/audio/amp_mute.c).
  * In a DP image the receive path says which receiver feeds the audio unit (A2): the verbs of both
  * have one form. Main context, code bank 7; every image but LAB (lib/audio_image.h).
  */
@@ -168,7 +168,7 @@ static void aud_out_gate(uint8_t raw)
 		run.closed = 1u;
 	open = run.closed == 0u ? 1u : 0u;
 	if (raw != 0u && svc_audio_state() == AUD_ST_PLAY)
-		board_amp_mute(true);
+		audio_amp_mute(true);
 	AUD_RX(hdmirx_audio_gate(open), dprx_audio_gate(open));
 	audio_dvc_direct(run.closed & old);
 }

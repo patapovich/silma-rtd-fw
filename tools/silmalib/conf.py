@@ -20,7 +20,7 @@ ROLES = {
     'panel supply': 'switch', 'backlight enable': 'switch', 'usb-c power out': 'switch',
     'display supply': 'switch', 'hdmi hot plug': 'show', 'flash write protect': 'protect',
     'amplifier mute': 'mute', 'led 1': 'led', 'led 2': 'led', 'hdmi 5 V detect': 'input',
-    'buttons': 'analog', 'buttons 2': 'analog', 'backlight dimming': 'pwm',
+    'buttons': 'analog', 'buttons 2': 'analog', 'backlight dimming': 'pwm', 'cec line': 'wire',
 }
 MODES = ('push-pull', 'open drain', 'input', 'analog')
 
@@ -167,6 +167,23 @@ def items(raw):
     return [s.strip() for s in raw.split(',')]
 
 
+def bsupply(raw):
+    """what a board gives a panel: '3.3 V' -> (3.3, None); 'by jumper: 3.3 V, 5 V, 12 V' -> (None, [3.3, 5.0, 12.0]): the
+    file of a board cannot know where the jumper of one copy sits, so it names no single voltage"""
+    if raw in UNKNOWN:
+        return None, None
+    if raw.startswith('by jumper'):
+        m = re.fullmatch(r'by jumper: (.+)', raw)
+        try:
+            vals = [qty(s, 'V') for s in items(m.group(1))] if m else []
+        except ValueError:
+            vals = []
+        if len(vals) < 2 or len(set(vals)) != len(vals):
+            raise ValueError('write every voltage the jumper can choose, like "by jumper: 3.3 V, 5 V, 12 V"')
+        return None, vals
+    return qty(raw, 'V'), None
+
+
 def pin(raw):
     """'pin 78, push-pull, on high' -> dict(pin, mode, word, level, extra)"""
     parts = items(raw)
@@ -182,7 +199,8 @@ def pin(raw):
             out['mode'] = p
         elif re.fullmatch(r'(on|show|protect|mute) (high|low)', p):
             out['word'], out['level'] = p.split()
-        elif p in ('released', 'reversed', 'low', 'high') or re.fullmatch(r'pwm \d', p) or p in ('red', 'green', 'blue', 'white', 'amber'):
+        elif p in ('released', 'reversed', 'low', 'high') or re.fullmatch(r'pwm \d', p) or p in ('red', 'green', 'blue', 'white', 'amber') \
+                or re.fullmatch(r'with option [a-z0-9-]+', p):
             out['extra'].append(p)
         else:
             raise ValueError('"%s" is not understood; a pin line reads like "pin 78, push-pull, on high" (the words: '
@@ -199,7 +217,7 @@ EXAMPLE = {'V': '3.3 V', 'ms': '50 ms', 'MHz': '14.318 MHz', 'Hz': '60 Hz', 'Gb/
 SCHEMA = {
     'user': {'': {
         'board': 'text', 'panel': 'text', 'rotation': 'one of 0|90|180|270 ?', 'usb-c': 'yesno ?',
-        'untested': 'yesno ?', 'accept panel id': 'id ?', '*option': 'text ?'}},
+        'untested': 'yesno ?', 'accept panel id': 'id ?', 'panel supply': 'qty V ?', '*option': 'text ?'}},
     'panel': {
         'panel': {'name': 'text', 'label': 'text', 'status': 'one of works|test images only|new',
                   'size': 'qty in', 'active area': 'pair mm ~', 'resolution': 'pair', 'colour depth': 'qty bit'},
@@ -227,26 +245,35 @@ SCHEMA = {
     'board': {
         'board': {'name': 'text', 'printed': 'text ~', 'chip': 'text',
                   'status': 'one of works|test images only|new', 'crystal': 'qty MHz', 'flash': 'flash',
-                  'buttons': 'text ~', 'audio': 'one of dac|dout|none'},
+                  'buttons': 'text ~', 'audio': 'one of dac|dout|none',
+                  'interrupt lines': 'one of quiet|held low ?', 'infrared': 'one of none|not fitted|fitted ?'},
         'inputs': {'hdmi': 'one of works|in test|test images only|new ?',
                    'usb-c': 'one of works|in test|test images only|new ?',
-                   'vga': 'one of works|in test|test images only|new ?'},
+                   'vga': 'one of works|in test|test images only|new ?',
+                   'displayport': 'one of works|in test|test images only|new ?'},
         'vga ?': {'syncs': 'one of separate|on green|composite', 'timing list': 'one of chip|own memory|none'},
         'hdmi': {'receiver port': 'int', 'ddc channel': 'one of 0|1|2|3 ? ~', 'swap blue-red': 'yesno', 'swap polarity': 'yesno'},
         'panel port': {'kind': 'one of edp', 'connector': 'text ~', 'lanes': 'int', 'lane speed': 'qty Gb/s',
                        'lane order': 'lanes', 'lane polarity': 'one of normal|swapped', 'drive': 'qty mV ~',
-                       'pre-emphasis': 'qty dB ~', 'supply': 'qty V ~', 'backlight': 'blout ~'},
+                       'pre-emphasis': 'qty dB ~', 'supply': 'bsupply ~', 'backlight': 'blout ~'},
         'adapter * ?': {'name': 'text', 'backlight': 'text', 'backlight switch': 'text ?'},
         'option * ?': {'question': 'text', 'choices': 'text', 'default': 'text', '*': 'text ?'},
         'pins': {'*role': 'pin ?'},
+        'backlight dimming ?': {'frequency': 'qty Hz ~', 'shortest pulse': 'qty us ~'},
+        'button readings ?': {'*': 'reading ?'},
+        'sound ?': {'outputs': 'text ~', 'amplifier': 'one of none|always muted|released to play'},
         'protected flash': {'keys of the board': 'place or none ~', '*': 'place ? ~'}},
     'chip': {
         'chip': {'name': 'text', 'family': 'name', 'status': 'one of works|test images only'},
         'display': {'output': 'one of edp', 'lanes': 'int', 'lane speeds': 'speeds',
                     'display clock': 'range MHz'}},
     'tested': {'tested': {'*': 'text ?'}},
-    'connectors': {'connectors': {'*': 'text ?'}},
+    'connectors': {'connectors': {'*': 'text ?'}, 'contacts * ?': {'*': 'text ?'}},
 }
+
+# lines of a panel file with status = new that may say "not known" (with every line of [power] and [limits])
+PANEL_OPEN = (('connection', 'spread'), ('connection', 'stream timing ignored'), ('timing', 'h sync'),
+              ('timing', 'h back porch'), ('timing', 'v sync'), ('timing', 'v back porch'))
 
 # plain bounds: a value outside them is a typing mistake, whatever the hardware
 LANES = ('1', '2', '4')
@@ -257,6 +284,8 @@ BOUNDS = {
     ('panel', 'backlight', 'supply'): (1, 60, 'V'),
     ('panel', 'panel', 'size'): (1, 100, 'in'), ('panel', 'panel', 'colour depth'): (6, 10, 'bit'),
     ('panel', 'timing', 'refresh'): (10, 240, 'Hz'),
+    ('board', 'backlight dimming', 'frequency'): (50, 50000, 'Hz'),
+    ('board', 'backlight dimming', 'shortest pulse'): (0.1, 20000, 'us'),
 }
 
 
@@ -299,6 +328,15 @@ def _check_value(kind, raw, role=None):
     elif kind.startswith('place'):
         if not (raw == 'none' and kind == 'place or none'):
             place(raw)
+    elif kind == 'reading':
+        m = re.fullmatch(r'(buttons(?: 2)?), (.+)', raw)
+        if not m:
+            raise ValueError('write the pin line it was read on and what the chip read (0 to 255), like "buttons, 8 .. 28"')
+        lo, hi = rng(m.group(2), '')
+        if not (0 <= (lo or 0) <= 255 and 0 <= (255 if hi is None else hi) <= 255):
+            raise ValueError('the chip reads 0 to 255')
+    elif kind == 'bsupply':
+        bsupply(raw)
     elif kind == 'blout':
         if raw not in ('none', 'led strings') and not re.fullmatch(r'supply \d+(\.\d+)? ?V', raw):
             raise ValueError('write "none", "led strings" (the board drives bare LEDs) or "supply 12 V" '
@@ -347,6 +385,8 @@ def _check_value(kind, raw, role=None):
             raise ValueError('this pin reads "pin N, %s"' % want)
         elif want == 'pwm' and not any(e.startswith('pwm ') for e in p['extra']):
             raise ValueError('a dimming pin reads "P6.5, pwm 5"')
+        elif want == 'wire' and p['mode'] != 'open drain':
+            raise ValueError('the cec line reads "pin N, open drain": it is never driven high')
 
 
 def problems(conf):
@@ -355,6 +395,8 @@ def problems(conf):
     schema = SCHEMA[conf.kind]
     # only a board that claims to work must hold every fact; a board in work may leave any of them open
     started = conf.kind == 'board' and conf.get('board', 'status') != 'works'
+    # a panel file that was just started may leave open what its data sheet does not say; no image is made from it then
+    pstarted = conf.kind == 'panel' and conf.get('panel', 'status') == 'new'
     names = {}
     for sname in schema:
         base, opt, _ = _spec(sname)
@@ -398,6 +440,8 @@ def problems(conf):
             kind, _, may_unknown = _spec(kind)
             if started and (sec, key) not in (('board', 'name'), ('board', 'chip'), ('board', 'status'), ('panel port', 'kind')):
                 may_unknown = True      # a board file that was just started may leave every fact open
+            if pstarted and (sec in ('power', 'limits') or (sec, key) in PANEL_OPEN):
+                may_unknown = True
             if v.raw in UNKNOWN:
                 if not may_unknown:
                     out.append((v.line, '"%s" must have a value here ("%s" is not allowed for it%s)' % (

@@ -42,8 +42,9 @@ uint16_t tmds_rate_100khz(uint16_t count) BANKED
 }
 
 /**
- * tmds_rate_khz() - TMDS clock rate of a detector count in kHz (the published pixel clock)
+ * tmds_rate_khz() - pixel clock of a detector count in kHz (the published one)
  * @count: detector count, count = floor(f / CHIP_TMDS_COUNT_HZ) - 1
+ * @bpc: bits per component: 8 = the pixel clock is the TMDS clock, 10 and 12 = its 8 / @bpc
  *
  * The middle of the count's interval, (count + 1.5) x unit, rounded to 1 kHz:
  * ((2 x count + 3) x unit + 1000) / 2000 (design:measure). 3654 (mode N30 in the emulator) gives
@@ -52,10 +53,10 @@ uint16_t tmds_rate_100khz(uint16_t count) BANKED
  *
  * Return: rate in kHz.
  */
-uint32_t tmds_rate_khz(uint16_t count) BANKED
+uint32_t tmds_rate_khz(uint16_t count, uint8_t bpc) BANKED
 {
 	LDIV.n = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ + 1000UL; /* lib/long_div.h */
-	LDIV.d = 2000UL;
+	LDIV.d = (uint16_t)((uint16_t)bpc * 250u);                  /* 2000 at 8 bits */
 	long_div_far();
 	return LDIV.q;
 }

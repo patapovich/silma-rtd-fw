@@ -55,7 +55,7 @@ static bool aud_gate(void)
 /* mute (O4): the amp first, then the volume target 0; the ramp down ends in RAMP_DOWN */
 static void aud_mute(void)
 {
-	board_amp_mute(true);
+	audio_amp_mute(true);
 	aud_target(0u);
 	aud_enter(AUD_ST_RAMP_DOWN);
 }
@@ -63,7 +63,7 @@ static void aud_mute(void)
 /* the DAC down through depop (O5); the amp is muted and the volume is 0 already */
 static void aud_dac_off(void)
 {
-	board_amp_mute(true);
+	audio_amp_mute(true);
 	audio_fifo_watch(0u);
 	audio_out_stage(AUD_OUT_OFF);
 	aud_enter(AUD_ST_OFF);
@@ -74,7 +74,7 @@ static void aud_dac_off(void)
  */
 void svc_audio_init(void)
 {
-	board_amp_mute(true);
+	audio_amp_mute(true);
 	aud_target(0u);
 	aud_svc.state = AUD_ST_OFF;
 	aud_svc.t0_ms = 0u;
@@ -147,7 +147,7 @@ void svc_audio_step(void)
 		} else if (audio_dvc_done(aud_svc.target)) {
 			/* the amp last, and only where the board allows it (S2) */
 			if (BOARD_AUDIO_AMP_RELEASE)
-				board_amp_mute(false);
+				audio_amp_mute(false);
 			aud_enter(AUD_ST_PLAY);
 		} else if (aud_after(AUD_RAMP_UP_MAX_MS)) {
 			if (aud_svc.ramp_faults < AUD_COUNT_MAX)

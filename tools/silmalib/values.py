@@ -11,6 +11,7 @@ panel(conf), board(conf), limits(conf) -> {name: Number(value, part, line, raw, 
 fill(lines, have) puts them into a table of spec/: a row whose value is the word `panel` or `board` gets its number.
 """
 import collections
+import math
 import os
 
 from . import conf as C
@@ -90,14 +91,50 @@ def whole(conf, part, key, x, up=0.0):
     return n
 
 
+WINDOW_MORE = 8                         # lines: a window under full height keeps so many above the smallest v total (spec/panel/lp097qx1.md)
+
+
+def stand_in(conf, part, key):
+    """what an image takes for a line that says "not known", and why: ('from 806', 'the typical v total of the panel'), or None. Only for
+    the lines that no data sheet names, and only values the data sheet itself vouches for, or a question to the panel"""
+    if conf.kind != 'panel' or conf.get(part, key) not in C.UNKNOWN:
+        return None
+    if (part, key) == ('connection', 'stream timing ignored'):
+        return 'yes', 'Silma asks the panel at every start and uses it only when the panel says it can'
+    if (part, key) not in (('limits', 'v total in a window'), ('limits', 'vertical blank')) or not conf.known('limits', 'v total'):
+        return None
+    typical, (lo, hi) = int(conf.get('timing', 'v total')), C.rng(conf.get('limits', 'v total'), '')
+    if key == 'v total in a window':
+        if lo is None:
+            return None
+        return ('from %d' % max(typical, lo + WINDOW_MORE), 'the typical v total' if typical >= lo + WINDOW_MORE else
+                'the smallest v total and %d lines' % WINDOW_MORE)
+    lines, longest = C.pair(conf.get('panel', 'resolution'))[1], max(typical, hi or 0)
+    line_us = int(conf.get('timing', 'h total')) / C.qty(conf.get('timing', 'pixel clock'), 'MHz')
+    return 'up to %d us' % math.ceil((longest - lines) * line_us), 'the lines without picture of the %s v total' % (
+        'largest' if hi and hi >= typical else 'typical')
+
+
+def text_of(conf, part, key):
+    """the value of a line as an image takes it"""
+    other = stand_in(conf, part, key)
+    return other[0] if other else conf.get(part, key)
+
+
+def said(conf, part, key):
+    """the same for a person who reads where a number comes from"""
+    other = stand_in(conf, part, key)
+    return '%s, taken as %s' % (conf.get(part, key), other[0]) if other else conf.get(part, key)
+
+
 def take(conf, table):
     out = {}
     for name, how in table.items():
         part, key, rule = how[:3]
-        raw = conf.get(part, key)
+        raw = text_of(conf, part, key)
         if raw is None or raw in C.UNKNOWN:
             raise C.ConfError(conf.path, conf.line(part, key), 'an image needs a value for "%s" in [%s]' % (key, part))
-        x, text = rule(raw), raw
+        x, text = rule(raw), said(conf, part, key)
         if len(how) == 4:
             more = conf.get(part, how[3])
             x, key, text = x + rule(more), '%s + %s' % (key, how[3]), '%s + %s' % (raw, more)
@@ -117,14 +154,14 @@ def board(conf):
 
 def bound(conf, part, key, unit, end, scale):
     """one end of a range line as a Number; None when the file does not have the line"""
-    raw = conf.get(part, key)
+    raw = text_of(conf, part, key)
     if raw is None or raw in C.UNKNOWN:
         return None
     x = C.rng(raw, unit)[end]
     if x is None:
         raise C.ConfError(conf.path, conf.line(part, key), '"%s" in [%s] needs %s' % (
             key, part, 'a lowest value: "from A" or "A .. B"' if end == LO else 'a highest value: "up to B" or "A .. B"'))
-    return Number(whole(conf, part, key, x * scale), part, key, raw)
+    return Number(whole(conf, part, key, x * scale), part, key, said(conf, part, key))
 
 
 def id_number(text):

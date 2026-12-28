@@ -25,7 +25,7 @@ static void dac_vcm_off(void)
 /* power, pop suppression, clock; the outputs stay muted */
 static void dac_power_on(void)
 {
-	board_audio_pins();
+	audio_pins();
 	reg_upd(AUDIO_DAC_PWR_REG,
 		AUDIO_DAC_PWR_REG_POW_DAC_MASK | AUDIO_DAC_PWR_REG_POW_DACVREF_MASK |
 			AUDIO_DAC_PWR_REG_POW_DF2SE_MASK | AUDIO_DAC_PWR_REG_POW_MBIAS_MASK |

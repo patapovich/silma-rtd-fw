@@ -815,6 +815,11 @@ static void test_user_colours(void)
 	(void)svc_set_put(SV_COLOUR_TEMP, 20u, SV_SRC_KEY);
 	EXPECT(user_is(set_svc.img, 255u, 229u, 193u, 128u) && set_svc.img[SV_COLOUR_TEMP] == 20u,
 	       "%s", "5000 K");
+	/* a group of them alone (the reset rows of the menu pages) */
+	EXPECT(svc_set_defaults(SV_COLOUR_TEMP, SV_BLACK_BLUE) == E_OK, "%s", "a group reset");
+	for (i = SV_COLOUR_TEMP; i <= SV_BLACK_BLUE; i++)
+		EXPECT(svc_set_get(i) == sv_default[i], "value %u: %u", i, svc_set_get(i));
+	(void)svc_set_put(SV_COLOUR_TEMP, 20u, SV_SRC_KEY);
 	EXPECT(svc_set_reset() == E_OK && live_defaults(), "%s", "a reset takes them too");
 	/* every value of the extension comes back; a record from before these values: defaults */
 	(void)svc_set_put(SV_INPUT_RANGE, 2u, SV_SRC_KEY);
@@ -1039,7 +1044,7 @@ static void test_audio(void)
 	       "the reset gives Off");
 }
 
-/* the preset of three state values, from the spec table (spec/led_menu.md "Preset row") */
+/* the preset of three state values, from the spec table (spec/led_menu.md "Row Lit") */
 /* LED menu row @f through the store's API (svc/svc.h SV_LED_MENU), as svc/svc_menu.c calls it */
 static uint8_t led_menu_get(uint8_t f)
 {

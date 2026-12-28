@@ -76,7 +76,7 @@ enum osd_live_slot {
 	OSD_LIVE_DELAY,
 };
 
-/* the slots of the "Panel & system" page */
+/* the slots of the "About" page */
 enum osd_sys_slot {
 	OSD_LIVE_LINK,
 	OSD_LIVE_EDP,
@@ -421,7 +421,7 @@ static uint16_t src_value(uint8_t src)
 	default:
 		break;
 	}
-	osd_lv.kn = OSD_KN_YES; /* the "Panel & system" rows: known without an input */
+	osd_lv.kn = OSD_KN_YES; /* the "About" rows: known without an input */
 	if (src != OSD_SRC_BRIGHT)
 		return fact_value(src);
 	return osd_lv.bright;
@@ -514,7 +514,7 @@ static uint8_t pol_value(void)
 
 /*
  * the choice rows of the live page, after its digit rows: the polarity row (Signal page), the
- * panel id row ("Panel & system") or the card's delay row (signal card); NULL once composed. In a
+ * panel id row ("About") or the card's delay row (signal card); NULL once composed. In a
  * DP build the Signal page has a second one, the input row after the polarity row.
  */
 static const struct osd_live_row XDATA *choice_row(void)

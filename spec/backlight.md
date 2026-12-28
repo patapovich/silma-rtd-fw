@@ -61,7 +61,7 @@ the brightness belongs in the bench rest image (silma_home, a release build).
   interrupt, Timer1 off, the old priorities. A release image without a brightness caller therefore runs as before.
 - Bank 0 room: ip/scaler went to bank 5 for it (docs/banking.md "Scaler in bank 5"); the PWM code itself stays in the
   common area (handler and HAL resident, BLD.SAFE paths need it without a bank).
-- Brightness source: the firmware menu's Brightness value (picture page and quick card, one value) goes to the
+- Brightness source: the firmware menu's Brightness value (first page and quick card, one value) goes to the
   backlight through svc_bl_brightness() (svc/svc_bl.c, code bank 5) at every change. Images without the PWM keep the
   value only.
 - Start value 100 % (spec/osd/menu.tsv): steady on, the light of an image without the PWM. It equals
@@ -260,7 +260,7 @@ own bits only. FF3A (the clock sources) also holds a watchdog enable and is neve
 power saving does not change its frequency. A duty is written low byte first; the high byte loads both, and a running channel takes it at the
 end of its period (BLD.EDGE).
 
-**What the board gives** (`board/<board>/bl_pwm_cfg.h`, `BOARD_BL_PWM_*`; the never-write table of the board opens these registers and no
+**What the board gives** (`[backlight dimming]` and the pin line of its file, `board/<board>/bl_pwm_cfg.h` made from them, `BOARD_BL_PWM_*`; the never-write table of the board opens these registers and no
 others): the channel and the pair it shares registers with, the second divider, which level is dark, the shortest light, and the pin.
 
 | choice on `rtd2556t_97` | value | reason |

@@ -71,7 +71,7 @@ ARGS = {
     'OSD_ON': 0x01,
     'OSD_COMPACT': 0x02,
     'OSD_EDIT_MAX': 0x02,
-    'OSD_PAGE_MAX': 0x0B,
+    'OSD_PAGE_MAX': 0x11,
     'OSD_BLEND_MAX': 0x02,
     'OSD_PLACE_MAX': 0x08,
     'OSD_QUICK_DOWN': 0x00,

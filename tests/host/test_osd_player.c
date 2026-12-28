@@ -496,7 +496,7 @@ static void test_glide(void)
 		(void)play(&most);
 		(void)value_jump(x->row, x->first);
 		/* another row of the menu's cursor (one with a select record) */
-		px = osd_page_selected() == x->row ? OSD_PG_ROW_PICTURE_ASPECT : x->row;
+		px = osd_page_selected() == x->row ? OSD_PG_ROW_PICTURE_SHARPNESS : x->row;
 		if (dir == 0u) {
 			(void)value_jump(x->row, last);
 			EXPECT(osd_page_select((uint8_t)px) == E_OK, "%s", "move");

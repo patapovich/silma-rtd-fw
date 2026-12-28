@@ -1730,8 +1730,8 @@ static void test_gamma_choices(void)
 			;
 		settle();
 		CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == srgb_vec_ig_fnv[i]);
-		CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_ig[i][SRGB_IG_STREAM] &&
-		      reg_mem[COLOR_IG_HI_R_REG] == srgb_ig[i][SRGB_IG_STREAM + 1u]);
+		CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_vec_ig_last[i][0] &&
+		      reg_mem[COLOR_IG_HI_R_REG] == srgb_vec_ig_last[i][1]);
 		CHECK(nodes_fnv(COLOUR_GREEN) == SRGB_VEC_NODE_FNV);
 		stages_set(f);
 		CHECK(colour_gamma_is_on() && colour_ig_is_on() && colour_matrix_is_on());
@@ -2049,8 +2049,8 @@ static void test_srgb(void)
 		CHECK(node_at(COLOUR_RED, (uint16_t)(i + 1u)) >= node_at(COLOUR_RED, (uint16_t)i));
 	CHECK(ig_ptr == SRGB_IG_STREAM && ig_opens == 1u && ig_outside == 0u);
 	CHECK(bytes_fnv(ig_mem, SRGB_IG_STREAM) == srgb_vec_ig_fnv[0]);
-	CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_ig[0][SRGB_IG_STREAM] &&
-	      reg_mem[COLOR_IG_HI_R_REG] == srgb_ig[0][SRGB_IG_STREAM + 1u]);
+	CHECK(reg_mem[COLOR_IG_LO_R_REG] == srgb_vec_ig_last[0][0] &&
+	      reg_mem[COLOR_IG_HI_R_REG] == srgb_vec_ig_last[0][1]);
 	CHECK(reg_mem[COLOR_IG_CTRL_REG] == COLOR_IG_CTRL_PCM_MODE_MASK);
 	CHECK(mx_ptr == 0u && matrix_prepare(COLOUR_TABLES_CHAIN, 0u) == COLOUR_MATRIX_READY);
 	CHECK(!colour_matrix_is_on());

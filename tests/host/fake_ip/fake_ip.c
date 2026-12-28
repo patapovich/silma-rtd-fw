@@ -369,14 +369,9 @@ uint8_t hdmirx_mac_colour_depth(void)
 }
 
 /* images with HDMIRX_DEEP_IMAGE; hdmirx_deep_step() without a script: at once */
-bool hdmirx_deep_begin(uint16_t rate_100khz, uint8_t bpc) BANKED
+uint8_t hdmirx_deep_step(uint16_t rate_100khz, uint8_t bpc) BANKED
 {
-	return rec(__func__, rate_100khz, bpc) == 0;
-}
-
-uint8_t hdmirx_deep_step(void) BANKED
-{
-	int32_t r = rec(__func__, 0, 0);
+	int32_t r = rec(__func__, rate_100khz, bpc);
 
 	return r == 0 ? HDMIRX_DEEP_OK : (uint8_t)(r - 1);
 }
@@ -827,6 +822,8 @@ uint16_t k_now16(void)
 }
 
 /* fake display path verbs (ip/scaler, ip/dpll) and the M1a boot part of svc_disp */
+bool XDATA scaler_deep; /* ip/scaler/scaler.h: the line buffer keeps ten bits */
+
 void scaler_capture_window(const struct scaler_capture XDATA *c)
 {
 	rec(__func__, c->v_start, c->v_delay);

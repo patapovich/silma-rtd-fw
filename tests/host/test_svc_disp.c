@@ -2677,8 +2677,6 @@ static void test_receiver_refused(void)
 	       "the same timing accepted: planned anew and shown");
 }
 
-bool XDATA scaler_deep; /* ip/scaler/scaler.h: the line buffer keeps ten bits */
-
 /* the sync delay of the mode @v with @deep, planned from a lost input */
 static uint32_t deep_delay(const struct policy_vector *v, bool deep)
 {

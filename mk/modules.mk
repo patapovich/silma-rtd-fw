@@ -43,7 +43,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -265,7 +270,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -328,7 +338,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -545,7 +560,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -619,11 +639,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -636,6 +657,8 @@ CSRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -885,11 +908,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -897,6 +921,8 @@ BANK7_SRCS := \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -920,9 +946,7 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
-	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -937,8 +961,6 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
-BANK1_SRCS := $(filter-out \
-	lib/deep_clk.c,$(BANK1_SRCS))
 BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
@@ -960,7 +982,7 @@ BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -972,13 +994,12 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
@@ -1036,11 +1057,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -1053,6 +1075,8 @@ CSRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -1297,11 +1321,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -1309,6 +1334,8 @@ BANK7_SRCS := \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -1332,9 +1359,7 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
-	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -1349,8 +1374,6 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
-BANK1_SRCS := $(filter-out \
-	lib/deep_clk.c,$(BANK1_SRCS))
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
@@ -1369,7 +1392,7 @@ BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -1381,13 +1404,12 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
@@ -2001,7 +2023,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -2112,6 +2139,8 @@ CSRCS := \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_stream.c \
@@ -2160,6 +2189,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
@@ -2182,6 +2213,8 @@ HICONST_SRCS := \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
@@ -2264,7 +2297,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -2330,7 +2368,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -2439,6 +2482,8 @@ CSRCS := \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_stream.c \
@@ -2486,6 +2531,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
@@ -2508,6 +2555,8 @@ HICONST_SRCS := \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
@@ -2589,7 +2638,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -2651,7 +2705,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -2759,6 +2818,8 @@ CSRCS := \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_sdp.c \
@@ -2826,17 +2887,20 @@ HICONST_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
+	lib/sclk_pll.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
-	lib/bl_duty.c
+	lib/bl_duty.c \
+	svc/svc_calib.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
 	svc/svc_vrr.c \
-	ip/dpll/dpll_fit.c
+	ip/dpll/dpll_fit.c \
+	ip/dp_rx/dp_sdp.c
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -2856,7 +2920,8 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
-	lib/mccs_caps.c
+	lib/mccs_caps.c \
+	ip/dp_rx/dp_pwr_rl6492.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -2905,7 +2970,11 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -2917,11 +2986,10 @@ BANK7_SRCS := \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	svc/svc_calib.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
-	ip/dp_rx/dp_sdp.c \
 	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
@@ -2964,7 +3032,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -3070,6 +3143,8 @@ CSRCS := \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_sdp.c \
@@ -3136,16 +3211,19 @@ HICONST_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
+	lib/sclk_pll.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
-	lib/disp_plan.c
+	lib/disp_plan.c \
+	svc/svc_calib.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
 	svc/svc_vrr.c \
-	ip/dpll/dpll_fit.c
+	ip/dpll/dpll_fit.c \
+	ip/dp_rx/dp_sdp.c
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -3164,7 +3242,8 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
-	lib/mccs_caps.c
+	lib/mccs_caps.c \
+	ip/dp_rx/dp_pwr_rl6492.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -3213,7 +3292,11 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -3225,11 +3308,10 @@ BANK7_SRCS := \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	svc/svc_calib.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
-	ip/dp_rx/dp_sdp.c \
 	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
@@ -3287,7 +3369,7 @@ CSRCS := \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -3300,6 +3382,8 @@ CSRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -3553,7 +3637,7 @@ BANK7_SRCS := \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -3561,6 +3645,8 @@ BANK7_SRCS := \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -3584,9 +3670,7 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
-	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -3601,8 +3685,6 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
-BANK1_SRCS := $(filter-out \
-	lib/deep_clk.c,$(BANK1_SRCS))
 BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
@@ -3624,7 +3706,7 @@ BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -3636,13 +3718,12 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
@@ -3705,11 +3786,12 @@ CSRCS := \
 	lib/audio_play.c \
 	ip/audio/audio_linein.c \
 	tests/host/boards/audio_linein/audio_linein_pins.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -3722,6 +3804,8 @@ CSRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -3973,11 +4057,12 @@ BANK7_SRCS := \
 	lib/audio_play.c \
 	ip/audio/audio_linein.c \
 	tests/host/boards/audio_linein/audio_linein_pins.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -3985,6 +4070,8 @@ BANK7_SRCS := \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -4008,9 +4095,7 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
-	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -4025,8 +4110,6 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
-BANK1_SRCS := $(filter-out \
-	lib/deep_clk.c,$(BANK1_SRCS))
 BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS := $(filter-out \
@@ -4048,7 +4131,7 @@ BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -4060,13 +4143,12 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
@@ -4117,7 +4199,7 @@ CSRCS := \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -4364,7 +4446,7 @@ BANK7_SRCS := \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -4428,7 +4510,7 @@ BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -4440,7 +4522,7 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -4758,7 +4840,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -5009,7 +5096,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -5697,7 +5789,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -5916,7 +6013,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -5988,11 +6090,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -6005,6 +6108,8 @@ CSRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/edp/edp_efuse_dbg.c \
 	ip/edp/edp_ssc_dbg.c \
 	ip/core/core_test_dbg.c \
@@ -6251,11 +6356,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -6263,6 +6369,8 @@ BANK7_SRCS := \
 	ip/colour/shp_dbg.c \
 	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
@@ -6286,9 +6394,7 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
-	lib/deep_clk.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -6303,8 +6409,6 @@ ASRCS := $(filter-out \
 	kernel/vec_core_test.s,$(ASRCS))
 ASRCS += \
 	kernel/vec_core_off.s
-BANK1_SRCS := $(filter-out \
-	lib/deep_clk.c,$(BANK1_SRCS))
 BANK5_SRCS := $(filter-out \
 	ip/core/core_test_dbg.c,$(BANK5_SRCS))
 BANK5_SRCS += \
@@ -6323,7 +6427,7 @@ BANK6_SRCS += \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
@@ -6335,13 +6439,12 @@ BANK7_SRCS := $(filter-out \
 	svc/svc_ir.c \
 	ip/ir/ir.c \
 	lib/ir_key.c \
-	board/$(BOARD)/ir_in.c \
+	ip/ir/ir_pin.c \
 	board/$(BOARD)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_deep.c \
 	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
@@ -6398,7 +6501,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -6508,6 +6616,8 @@ CSRCS := \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_stream.c \
@@ -6555,6 +6665,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
@@ -6577,6 +6689,8 @@ HICONST_SRCS := \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
@@ -6659,7 +6773,12 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -6719,7 +6838,12 @@ CSRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group.c \
@@ -6826,6 +6950,8 @@ CSRCS := \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_sdp.c \
@@ -6892,16 +7018,19 @@ HICONST_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
+	lib/sclk_pll.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
-	lib/disp_plan.c
+	lib/disp_plan.c \
+	svc/svc_calib.c
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
 	svc/svc_vrr.c \
-	ip/dpll/dpll_fit.c
+	ip/dpll/dpll_fit.c \
+	ip/dp_rx/dp_sdp.c
 BANK3_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -6921,7 +7050,8 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
-	lib/mccs_caps.c
+	lib/mccs_caps.c \
+	ip/dp_rx/dp_pwr_rl6492.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -6970,7 +7100,11 @@ BANK7_SRCS := \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
 	lib/audio_play.c \
-	board/$(BOARD)/audio_out.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -6982,11 +7116,10 @@ BANK7_SRCS := \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
-	svc/svc_calib.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
-	ip/dp_rx/dp_sdp.c \
 	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \

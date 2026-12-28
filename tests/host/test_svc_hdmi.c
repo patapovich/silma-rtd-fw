@@ -3900,9 +3900,9 @@ static void test_count_again(void)
 	fake_script("hdmirx_clkdet_count", mixed, 3u);
 	pump(EV_IRQ);
 	EXPECT(posted(EV_IN_TIMING, 0u), "clock change: the input is published");
-	EXPECT(SVC_IN_HDMI.t.pixel_khz == tmds_rate_khz(good),
+	EXPECT(SVC_IN_HDMI.t.pixel_khz == tmds_rate_khz(good, 8u),
 	       "clock change: pixel clock %lu, expected %lu",
-	       (unsigned long)SVC_IN_HDMI.t.pixel_khz, (unsigned long)tmds_rate_khz(good));
+	       (unsigned long)SVC_IN_HDMI.t.pixel_khz, (unsigned long)tmds_rate_khz(good, 8u));
 	EXPECT(fake_call_at((uint16_t)fake_find("hdmirx_clkdet_window", 0))->arg[0] ==
 		       tmds_window_lo(mix),
 	       "clock change: the detector's window stays at the count of the lock");
@@ -3914,7 +3914,7 @@ static void test_count_again(void)
 	fake_script("k_tmds_take", stable, 2u);
 	fake_script("hdmirx_clkdet_count", far, 2u);
 	pump(EV_IRQ);
-	EXPECT(SVC_IN_HDMI.t.pixel_khz == tmds_rate_khz(good),
+	EXPECT(SVC_IN_HDMI.t.pixel_khz == tmds_rate_khz(good, 8u),
 	       "a count outside the window is not taken");
 }
 
@@ -4199,8 +4199,6 @@ static void test_power_barred(void)
 #endif
 
 #if HDMIRX_DEEP_IMAGE
-bool XDATA scaler_deep; /* ip/scaler/scaler.h: the scaler is not linked */
-
 /* a source of the bench mode with @bpc bits per component: its TMDS clock is bpc / 8 times faster
  */
 static void deep_source(uint8_t bpc)
@@ -4226,11 +4224,10 @@ static void deep_shown(uint8_t bpc)
 	deep_source(bpc);
 	fake_script("hdmirx_deep_step", steps, 3u);
 	pump(EV_IRQ);
-	i = fake_find("hdmirx_deep_begin", 0);
+	i = fake_find("hdmirx_deep_step", 0);
 	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[1] == bpc, "%u bits: the clock starts",
 	       bpc);
-	EXPECT(before("hdmirx_deep_begin", "hdmirx_deep_step") &&
-		       before("hdmirx_deep_step", "hdmirx_deep_on") &&
+	EXPECT(before("hdmirx_deep_step", "hdmirx_deep_on") &&
 		       before("hdmirx_deep_on", "measure_start"),
 	       "%u bits: clock, path, measure", bpc);
 	EXPECT(posted(EV_IN_TIMING, 0), "%u bits: the timing is published", bpc);
@@ -4269,7 +4266,7 @@ static void deep_late(uint8_t looks)
 		EXPECT(fake_find("hdmirx_mac_detect_restart", mark) == -1, "%s",
 		       "a late code: no new detection");
 	}
-	EXPECT(fake_find("hdmirx_deep_begin", mark) >= 0 && posted(EV_IN_TIMING, mark) &&
+	EXPECT(fake_find("hdmirx_deep_step", mark) >= 0 && posted(EV_IN_TIMING, mark) &&
 		       svc_in.deep,
 	       "late code after %u looks: 10 bits", looks);
 	EXPECT(fake_count("hdmirx_clkdet_init") == 1u, "late code after %u looks: link kept",
@@ -4304,6 +4301,57 @@ static void deep_window(uint8_t bpc, uint16_t start)
 	       "%u bits: start %u read as %u", bpc, start, svc_in.w.h_start);
 }
 
+#if SILMA_DP
+/*
+ * a DP stream has the same clock generator: no clock starts while the path is the DP input's, and
+ * a deep picture is verified anew when it comes back
+ */
+static void deep_path(void)
+{
+	uint16_t mark;
+
+	deep_source(HDMIRX_BPC_10);
+	t_path = SVC_PATH_DP;
+	pump_max = 200;
+	pump(EV_IRQ);
+	EXPECT(fake_find("hdmirx_deep_step", 0) == -1 && fake_find("measure_start", 0) == -1 &&
+		       !posted(EV_IN_TIMING, 0),
+	       "%s", "path DP: no pixel clock");
+	t_path = SVC_PATH_BACK;
+	pump_max = T_CARD_MS;
+	fake_forget();
+	seen = 0u;
+	pump(EV_TIMER);
+	EXPECT(fake_find("hdmirx_deep_step", 0) >= 0 && posted(EV_IN_TIMING, 0) && svc_in.deep,
+	       "%s", "path back: the clock, then the timing");
+
+	t_path = SVC_PATH_DP;
+	mark = fake_calls();
+	look(3u, fill_timing);
+	EXPECT(!posted(EV_IN_LOST, mark), "%s", "a deep timing: held while the path is DP");
+	t_path = SVC_PATH_BACK;
+	fake_forget();
+	seen = 0u;
+	pump(EV_TIMER);
+	EXPECT(posted(EV_IN_LOST, 0) && fake_find("hdmirx_deep_step", 0) >= 0 &&
+		       posted(EV_IN_TIMING, 0) && fake_find("hdmirx_mac_detect_restart", 0) == -1,
+	       "%s", "path back: verified anew on the same link");
+
+	/* a picture parked for a DP picture that lasts: the no-signal time is not from the park */
+	svc_hdmi_run(EV_DISP_ARMED);
+	t_path = SVC_PATH_DP;
+	mark = fake_calls();
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_GLITCH, mark), "%s", "parked");
+	fake_now = (uint16_t)(fake_now + 2u * PWR_NOSIGNAL_MS);
+	t_path = SVC_PATH_BACK;
+	mark = fake_calls();
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, mark) && (uint16_t)(fake_now - rxp.t_nosig) < PWR_NOSIGNAL_MS,
+	       "path back: no signal since %u ms", (uint16_t)(fake_now - rxp.t_nosig));
+}
+#endif
+
 /* design:hdmi-deep: 10 and 12 bits are taken, a clock that never fits is refused, 8 bits as ever */
 static void test_deep(void)
 {
@@ -4317,6 +4365,9 @@ static void test_deep(void)
 	deep_late(4u);
 	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 7u);
 	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 8u);
+#if SILMA_DP
+	deep_path();
+#endif
 
 	deep_source(HDMIRX_BPC_10);
 	fake_script("hdmirx_deep_step", fail, 1u);
@@ -4327,13 +4378,13 @@ static void test_deep(void)
 	       "no clock: the 8-bit path, PLL down");
 	(void)oor_look();
 	mark = oor_look();
-	EXPECT(fake_find("hdmirx_deep_begin", mark) == -1, "%s",
+	EXPECT(fake_find("hdmirx_deep_step", mark) == -1, "%s",
 	       "no clock: not tried again on this link");
 	pump_max = T_CARD_MS;
 
 	deep_source(HDMIRX_BPC_8);
 	pump(EV_IRQ);
-	EXPECT(fake_find("hdmirx_deep_begin", 0) == -1 && fake_find("hdmirx_deep_on", 0) == -1 &&
+	EXPECT(fake_find("hdmirx_deep_step", 0) == -1 && fake_find("hdmirx_deep_on", 0) == -1 &&
 		       posted(EV_IN_TIMING, 0) && !svc_in.deep,
 	       "%s", "8 bits: no deep colour path");
 }

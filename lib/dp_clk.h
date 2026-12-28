@@ -12,6 +12,7 @@
 #include "port/compiler.h"
 #include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/records.h"       /* bool */
+#include "lib/sclk_pll.h"      /* struct sclk_pll */
 #include "lib/video_timing.h"  /* struct video_timing */
 
 /*
@@ -68,12 +69,8 @@
  * @vs_late_hi: bits 23:16 of it
  * @half_line: half a line in 27 MHz clocks (12 bits)
  * @track_p: proportional code of the settled tracking
- * @offs_hi: fine offset of the clock, bits 18:16: clock x (1 + offset / 2^21)
- * @offs_mid: bits 15:8 of it
- * @offs_lo: bits 7:0 of it
- * @pll_m: the PLL's M code (M - 2)
+ * @pll: the PLL's offset, M and second divider (lib/sclk_pll.h)
  * @div_o: first divider, clock / 2^O
- * @div_s: second divider, clock / (2 x S), 0 = none
  * @every: the tracking looks at every (x + 1)th line
  * @slow: the pixel clock is below 50 MHz: the wide phase error limit
  */
@@ -81,12 +78,8 @@ struct dp_clk {
 	uint16_t vs_delay;
 	uint16_t half_line;
 	uint16_t track_p;
-	uint8_t offs_hi;
-	uint8_t offs_mid;
-	uint8_t offs_lo;
-	uint8_t pll_m;
+	struct sclk_pll pll;
 	uint8_t div_o;
-	uint8_t div_s;
 	uint8_t every;
 	uint8_t slow;
 	uint8_t vs_delay_hi;
@@ -159,16 +152,5 @@ void dp_clk_field(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t d
  * Return: the delay in steps of two pixels.
  */
 uint16_t dp_clk_vary(const struct video_timing XDATA *t, uint8_t depth);
-
-/**
- * dp_clk_pump() - the PLL's charge pump code
- * @pll_m: the M code of dp_clk_plan()
- * @cal: the VCO code the PLL's calibration found (0-3)
- *
- * Context: any (pure).
- *
- * Return: the code (0-7).
- */
-uint8_t dp_clk_pump(uint8_t pll_m, uint8_t cal);
 
 #endif /* SILMA_LIB_DP_CLK_H */

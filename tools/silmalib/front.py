@@ -58,7 +58,7 @@ COPIES, LEARNT = 'copies', 'learnt'     # folders of the device commands
 SHARE_MAX, SHARE_LINE = 64 * 1024, 200  # bytes of a shared file, and of a line in it
 NOT_SHARED = re.compile(r'[^\t\x20-\x7e]|[\\`$"<>|]|/\*|\*/')      # what the project's reader refuses: signs that mean something in a program
 WIDTH = 100
-USER_LINES = ('board', 'panel', 'rotation', 'usb-c', 'untested', 'accept panel id')
+USER_LINES = ('board', 'panel', 'rotation', 'usb-c', 'untested', 'accept panel id', 'panel supply')
 
 FIND_BOARD = '''How to find out which board you have
   1. Look for white text printed on the circuit board itself, often near an edge.
@@ -150,8 +150,8 @@ def pname(p):
     return p.get('panel', 'name')
 
 
-def judge(hw, b, p, u=None):
-    return F.check_pair(hw, b, p, u, lambda bn, pn: target.why_not(ROOT, bn, pn))
+def judge(hw, b, p, u=None, supply=None):
+    return F.check_pair(hw, b, p, u, lambda bn, pn: target.why_not(ROOT, bn, pn), supply)
 
 
 def pick(hw, kind, typed, line):
@@ -182,7 +182,9 @@ def load_user(need=True):
     tidy_lines = collections.OrderedDict()
     for key, v in u.sections.get('', {}).items():
         raw = v.raw.strip('"\'')
-        raw = raw if key.lower() in ('board', 'panel') else raw.upper() if key.lower() == 'accept panel id' else raw.lower()
+        raw = raw if key.lower() in ('board', 'panel') else raw.upper() if key.lower() in ('accept panel id', 'panel supply') else raw.lower()
+        if key.lower() == 'panel supply':           # 3.3V and 3.3 v are the same to a person
+            raw = re.sub(r'^(\d+(?:\.\d+)?)\s*V$', r'\1 V', raw)
         if key.lower() in tidy_lines:
             stop('silma.conf line %d: "%s" is set twice' % (v.line, key.lower()))
         tidy_lines[key.lower()] = C.Value(raw or v.raw, v.note, v.line)
@@ -280,11 +282,16 @@ def cmd_check(args):
     if len(args) == 2:
         hw, u = load_hw(), None
         b, p = typed_pair(hw, args, 'check')
+        own = load_user() if os.path.exists(os.path.join(ROOT, CONF)) else None
+        # the jumper of the user's own board: silma.conf counts when it names this very pair, and only its measured supply
+        if not (own and own.get('', 'board') == b.name and own.get('', 'panel') == p.name and not user_problems(own, b)):
+            own = None
     else:
         hw, u, b, p = choice()
+        own = u
     head(hw, b, p)
     print()
-    items = judge(hw, b, p, u)
+    items = judge(hw, b, p, u, own.get('', 'panel supply') if own else None)
     print_items(items)
     print()
     res = F.result(items)
@@ -295,7 +302,8 @@ def cmd_check(args):
         say('Result: not built yet. Read the ASK line above.' if u else
             'Result: these two fit on paper, and nobody has run them. To choose them: ./silma setup')
     elif b.get('board', 'status') != 'works':
-        say('Result: no image can be made for this board yet.')
+        say('Result: no image can be made for this board yet.' + (
+            ' The other lines hold for the day there is one.' if b.get('board', 'status') == 'new' else ''))
     else:
         say('Result: this pair cannot be built. Read each STOP line above.' + (
             ' To choose again: ./silma setup' if u else ''))
@@ -319,13 +327,41 @@ def check_file(path):
     c = (hw.boards if kind == 'board' else hw.panels)[os.path.basename(path)[:-5]]
     say('%s: no mistakes found. Every line is a value Silma understands.' % shown)
     todo = F.todo(c)
+    if kind == 'panel' and not todo:
+        why = target.fits(ROOT, c.name)         # what the generators of an image need beyond the form of a line
+        if why:
+            todo.append((0, 'no image can be made from this file yet: %s' % why))
     if todo:
         say('\nStill to do before this %s can be used in a new pair:' % kind)
         for line, text in todo:
-            say('line %d: %s' % (line, text), 2, 2)
+            say('line %d: %s' % (line, text) if line else text, 2, 2)
     else:
-        say('Nothing is left to fill in. Next: ./silma setup')
+        say('Nothing is left to fill in. Next, with a board: ./silma check BOARD %s' % c.name if kind == 'panel' else
+            'Nothing is left to fill in. Next, with a panel: ./silma check %s PANEL' % c.name)
+    if kind == 'panel' and F.taken(c):
+        say('\nLines that need no answer:')
+        for line, text in F.taken(c):
+            say('line %d: %s' % (line, text), 2, 2)
+    if c.get(kind, 'status') == 'new':
+        signs = unshared(c)
+        if signs:
+            say('\nFor ./silma share only, which carries letters, digits and plain signs:')
+            for n, what in signs:
+                say('line %d %s' % (n, what), 2, 2)
     return 0
+
+
+def unshared(c):
+    """the lines of a file that ./silma share would refuse: (line, why)"""
+    out = []
+    with open(os.path.join(ROOT, c.path), encoding='utf-8-sig') as f:
+        for n, ln in enumerate(f.read().splitlines(), 1):
+            bad = NOT_SHARED.search(ln)
+            if bad:
+                out.append((n, 'has the sign %s' % ascii(bad.group()).strip("'")))
+            elif len(ln) > SHARE_LINE:
+                out.append((n, 'is longer than %d letters' % SHARE_LINE))
+    return out
 
 
 def sorted_boards(hw):
@@ -335,7 +371,7 @@ def sorted_boards(hw):
 
 def board_cols(hw, b):
     chip = hw.chip_of(b)
-    ins = ' + '.join({'hdmi': 'HDMI', 'usb-c': 'USB-C', 'vga': 'VGA'}[k] for k in b.sections.get('inputs', {}))
+    ins = ' + '.join({'hdmi': 'HDMI', 'usb-c': 'USB-C', 'vga': 'VGA', 'displayport': 'DisplayPort'}[k] for k in b.sections.get('inputs', {}))
     return [bname(b), ins, 'chip ' + chip.get('chip', 'name'), b.get('board', 'status')]
 
 
@@ -405,6 +441,8 @@ def cmd_show(args):
     say('rotation  %s' % u.get('', 'rotation', '0'), 2)
     if 'usb-c' in b.sections.get('inputs', {}):
         say('usb-c     %s' % u.get('', 'usb-c', 'no'), 2)
+    if u.get('', 'panel supply'):
+        say('panel supply = %s   (what you measured at the panel connector of your board)' % u.get('', 'panel supply'), 2, 4)
     if u.get('', 'untested'):
         say('untested  %s   (nobody has run this pair before; you chose to try it)' % u.get('', 'untested'), 2)
     if u.get('', 'accept panel id'):
@@ -454,6 +492,29 @@ def menu(title, hint, rows, default, helptext, zero=None, find=None):
             say('That one cannot be chosen here; the list says why.', 3)
             continue
         say('Type a number from the list%s, or ? for help.' % (', 0' if zero else ''), 3)
+
+
+def ask_supply(b, old):
+    """what the jumper of this copy of the board gives the panel, one of the voltages of the board's file: '3.3 V', or None"""
+    volts = C.bsupply(b.get('panel port', 'supply'))[1]
+    say('A jumper on this board chooses the voltage for the electronics of the panel. Which one did you measure at the panel connector?')
+    say('Measure with a meter and without the panel connected. The wrong voltage can destroy the panel the moment it gets power.', 3)
+    print()
+    for n, v in enumerate(volts, 1):
+        say('%2d  %g V' % (n, v), 3)
+    say(' 0  I have not measured it', 3)
+    dflt = [str(n) for n, v in enumerate(volts, 1) if old and F.same_volts(C.qty(old, 'V'), v)]
+    while True:
+        a = ask('   Your answer%s: ' % (' [%s]' % dflt[0] if dflt else ''), dflt[0] if dflt else None)
+        if a == '0':
+            return None
+        if a.isdigit() and int(a) <= len(volts):
+            return '%g V' % volts[int(a) - 1]
+        m = re.fullmatch(r'(\d+[.,]\d+|\d+(?= *V)) *V?', a, re.I)          # 3.34, 3,3 V, 12V; a bare whole number is a line of the list
+        near = [v for v in volts if m and F.same_volts(float(m.group(1).replace(',', '.')), v)]
+        if near:
+            return '%g V' % near[0]
+        say('Type a number from the list, or the voltage you measured, like 3.31 V.', 3)
 
 
 def write_conf(lines):
@@ -508,11 +569,20 @@ def cmd_setup(args):
     chip = hw.chip_of(b)
     say('\nThis board has the chip %s. You do not choose the chip: it follows from the board.' % chip.get('chip', 'name'), 3)
     print()
+    supply = oldv('panel supply') if old_name('board') == b.name else None      # what the person measured on this very board
+    if supply and not re.fullmatch(r'\d+(\.\d+)? V', supply):
+        supply = None
+    if C.bsupply(b.get('panel port', 'supply'))[1]:
+        supply = ask_supply(b, supply)
+        if supply is None:
+            say('\nNothing was written. Measure it, then run ./silma setup again.')
+            return 1
+        print()
     panels = sorted(hw.panels.values(), key=lambda p: p.name)
     lines = dict(zip([p.name for p in panels], table([panel_cols(p) for p in panels])))
     good, paper, bad = [], [], []
     for p in panels:
-        items = judge(hw, b, p)
+        items = judge(hw, b, p, None, supply)
         res = F.result(items)
         if hw.tested.get((b.name, p.name), ('',))[0] == 'works' and res == 'ok':
             good.append((p.name, lines[p.name], True))
@@ -592,6 +662,8 @@ def cmd_setup(args):
                 say('Type one of: %s. Enter alone keeps "%s".' % (', '.join(choices), cur), 3)
         if cur != keys['default'].raw:
             opts[name] = cur
+    if supply:
+        lines.append('panel supply = %-*s # measured at the panel connector' % (width, supply))
     lines.append('rotation = %s' % rot)
     if usbc is not None:
         lines.append('usb-c    = %s' % usbc)
@@ -914,12 +986,10 @@ def cmd_share(args):
     for c in mine:
         with open(os.path.join(ROOT, c.path), encoding='utf-8-sig') as f:
             lines = f.read().splitlines()
-        for n, ln in enumerate(lines, 1):
-            bad = NOT_SHARED.search(ln)
-            if bad or len(ln) > SHARE_LINE:
-                stop('%s line %d %s. Change the line, then run the same command again.' % (
-                    c.path, n, 'has a letter or sign that a shared file cannot carry: %s' % ascii(bad.group()).strip("'") if bad else
-                    'is longer than %d letters' % SHARE_LINE))
+        signs = unshared(c)
+        if signs:
+            stop('%s has lines that a shared file cannot carry (letters, digits and plain signs only; no quote sign):\n%s\n'
+                 'Change them, then run the same command again.' % (c.path, '\n'.join('  line %d %s' % s for s in signs)))
         text += '===== %s =====\n%s\n' % (c.path, '\n'.join(lines))
     text += '===== end =====\n'
     if len(text) > SHARE_MAX:

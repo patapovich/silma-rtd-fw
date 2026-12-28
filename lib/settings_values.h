@@ -39,14 +39,14 @@
 #define SV_POWER_SAVING 5u
 /* (spec/osd/style.tsv osd_position = right) */
 #define SV_OSD_POSITION 6u
-/* (spec/osd/style.tsv quick_with_menu) */
+/* (the start value of the old row) */
 #define SV_QUICK_WITH_MENU 7u
 /*
  * (default High, as before the choice Low; firmware without Low takes a stored 2 as a value out
  * of range: its default)
  */
 #define SV_OSD_BLEND 8u
-/* (USER Amendment 15 of the OSD handoff: Compact) */
+/* (the start value of the old row) */
 #define SV_PICTURE_EDIT 9u
 /*
  * USER Amendment 10 (product default On). The OSD service boots with its per-build value

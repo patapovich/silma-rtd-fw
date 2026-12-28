@@ -518,7 +518,7 @@ class _LayoutTiles:
         if kind == D.EMPTY_TILE:
             return [[0] * c['tile_w'] for _ in range(c['cell_h'])]
         if kind in 'kpi':
-            return {'k': D.slider_tile, 'p': D.place_tile, 'i': D.icon_tile}[kind](c, key)
+            return {'k': D.slider_tile, 'p': D.place_tile}[kind](c, key)
         if kind == 'd':
             text, em = key[1:]
             g, k = [m['glyphs'][ord(ch)] for ch in text], em / m['upm']
@@ -1235,13 +1235,13 @@ def card_short(data, lay, page, orient):
     return dict(scene=short, wins=wins, places=places, pos=pos)
 
 
-FOLD_SLACK = 2                     # a compact card may sit margin / 2 further in than the margin: the rows below
-#                                    the item fold to ROW_MIN_H lines each, not to none (180, the smallest panel profile)
+FOLD_SLACK = 2                     # a compact card may sit margin / 2 + one folded row further in than the margin: the
+#                                    rows below the item fold to ROW_MIN_H lines each, not to none (180, the smallest panel profile)
 
 
 def fold_slack(lay, step):
     """the most lines a compact card may sit further in than the margin (compact_fold)"""
-    return max(step, lay['margin'] // FOLD_SLACK)
+    return max(step, lay['margin'] // FOLD_SLACK + D.ROW_MIN_H)
 
 
 def box_places(data, lay, sc, orient, top, height, place, slack=None):
@@ -1503,17 +1503,19 @@ def hide_rows(data, page, sc, orient, cell_h, index, image):
 # The no signal card's line is one too (No signal | Reset): its label forms (osd_design.label_forms) change with
 # the choice in the same record (spec/keys/README.md "Settings reset at power-on")
 # setting rows (a value the menu changes, never unknown) and the fixed card texts: no dash value
-ENUM_SETTINGS = (('picture', 'Colour'), ('picture', 'Aspect'), ('picture', 'Sharpness'), ('osd', 'Rotation'),
-                 ('osd', 'Position'), ('osd', 'Quick card'), ('osd', 'Transparency'), ('osd', 'Picture edit'),
-                 ('settings', 'Signal info'), ('settings', 'Scaler delay'), ('settings', 'Rocker direction'),
-                 ('settings', 'Power saving'), ('settings', 'Reset all settings'), ('nosig', 'Input'), ('colour', 'Input range'),
-                 ('colour', 'Gamma')) + tuple(
-                     (D.LED_PAGE, n) for n in ('Preset', 'State', 'Colour', 'Style', 'Level', D.LED_SWAP)[:D.LEDS and D.LEDS + 4])
+def setting_rows(name):
+    """the setting rows of one table of spec/osd/: every enum and confirm row of a menu page"""
+    return tuple((r['page'], r['label'].split('|')[0]) for r in D.read_table(os.path.join(ROOT, 'spec', 'osd', name))
+                 if r['vkind'] in ('enum', 'confirm') and r['page'] not in ('details', 'system') and
+                 (r['page'] not in D.LED_PAGES or D.LEDS) and (r['label'] != D.LED_SWAP or D.LEDS > 1))
+
+
+ENUM_SETTINGS = setting_rows('menu.tsv')
 ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never
 # a dash, and its menu / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")
-AUDIO_ENUM_ROWS = (('colour', 'HDR'), ('audio', 'Audio'), ('audio', 'Mute'))
+AUDIO_ENUM_ROWS = setting_rows('menu_audio.tsv')
 DP_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'))
 INPUT_ENUM_ROWS = {'dp': DP_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
 
@@ -1739,7 +1741,7 @@ def enum_rows(data, page, sc, orient, cell_h, index, image, labels=None, load=No
         if r['kind'] == 'title' or (page, r['label']) not in enum_rows_of(data) or \
                 (labels is not None and r['label'] not in labels):
             continue
-        choices = [c for c in r['choices'].split('|') if c] + ([] if (page, r['label']) in enum_settings_of(data)
+        choices = [c for c in r['choices'].split('|') if c or r['vkind'] == 'confirm'] + ([] if (page, r['label']) in enum_settings_of(data)
                                                                else [None])
         imgs = []
         mine = load if load is not None and load['row'] == num else None
@@ -1771,14 +1773,6 @@ def enum_rows(data, page, sc, orient, cell_h, index, image, labels=None, load=No
         out.append(dict(row=num, label=r['label'], lo=0, step=1, values=list(range(len(imgs))), default=default,
                         words=words, cells=cells, choices=choices, load=mine, codes=index_codes(sc.ctx, cells)))
     return out
-
-
-def compact_default(data):
-    """1 when the OSD page's "Picture edit" setting is Compact by default (menu.tsv, tools/gen_keys.py COMPACT_ITEM)"""
-    row = [r for r in D.load_menu(data['menu_path'], 'osd', D.RELEASE_VERSION) if r['label'] == 'Picture edit']
-    if len(row) != 1 or row[0]['value'] not in ('Compact', 'Full'):
-        raise PageError('menu.tsv: no osd row "Picture edit" with the value Compact or Full')
-    return int(row[0]['value'] == 'Compact')
 
 
 def enum_row_name(page, label):
@@ -2533,6 +2527,7 @@ def tile_pool(data, panel, tiles, pages):
     pool = Pool(list(t) for t in order)
     pool.stored, pool.names, pool.base = len(stored), [names[t] for t in order], base
     font = {}
+    load = [r for p, label in D.LOAD_CHOICES for r in D.load_menu(data['menu_path'], p, D.RELEASE_VERSION) if r['label'] == label]
     for si, ((page, o), ks) in enumerate(sets):
         mine = [i for i, t in enumerate(order) if member[t] >> si & 1]
         glyph = {order[i]: g for g, i in enumerate(mine)}
@@ -2546,6 +2541,13 @@ def tile_pool(data, panel, tiles, pages):
         pos = {t: i for i, t in enumerate(order)}
         allk = ks + dict(alts)[(page, o)]
         gidx = {k: glyph[packed[(page, o, k)]] for k in ks if k[0] != D.EMPTY_TILE}
+        own = {glyph[packed[(page, o, k)]] for k in ks if k[0] == 's' and k[3] == 'right' and
+               (page, k[1]) in [(r['page'], r['value']) for r in load]}
+        for k in (k for k in ks if gidx.get(k) in own and not (k[3] == 'right' and (page, k[1]) in
+                                                               [(r['page'], r['value']) for r in load])):
+            gidx[k] = len(mine)
+            runs.append((len(mine), pos[packed[(page, o, k)]], pos[packed[(page, o, k)]] + 1))
+            mine.append(pos[packed[(page, o, k)]])
         for g, k in enumerate((k for k in ks if k[0] == D.EMPTY_TILE), len(mine)):
             gidx[k] = g  # equal tiles, but a name loaded later needs a slot for each; page_program clears them
         font[(page, o)] = (gidx, runs,
@@ -2837,14 +2839,12 @@ def gen_tile_files(data, orient):
 #define OSD_PG_PLACE_V_MASK  0x0Fu   /* map byte: v index in the low half */
 #define OSD_PG_PLACE_DEFAULT %(pdef)du /* style.tsv osd_position */
 #define OSD_PG_PLACE_QUICK   %(pquick)du /* style.tsv quick_position */
-#define OSD_PG_QUICK_WITH_MENU %(qwm)du /* style.tsv quick_with_menu */
 /*
  * compact card of a picture item (menu.tsv picture = yes, USER Amendment 15): its edit record has
- * the row number | OSD_PG_ROW_COMPACT; the setting "Picture edit" default, 1 = Compact, 0 = Full
+ * the row number | OSD_PG_ROW_COMPACT
  * [gen_osd_page.py card_compact]
  */
 #define OSD_PG_ROW_COMPACT   0x%(crow)02Xu
-#define OSD_PG_COMPACT_DEFAULT %(cdef)du
 /*
  * quick card item: menu row, value count, menu value index, first value and step (value of index
  * i = FIRST + i x STEP, the unit osd_page_value takes) [values.tsv]
@@ -3137,8 +3137,8 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            pf=os.path.relpath(G.PANEL, ROOT) if board_profile(data).get('made') else 'spec/osd/panel_profiles.tsv',
            db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, cw=cw, ch=ch, np=len(pages),
            npl=len(D.PLACES), pv=PLACE_VALS, prec=2 + 4 * PLACE_VALS, pav=2 + 2 * PLACE_VALS, pdef=D.PLACES.index(data['style']['osd_position']),
-           pquick=D.PLACES.index(data['style']['quick_position']), qwm=int(data['style']['quick_with_menu']),
-           lrow=lrow, lcnt=lcnt, lbuilt=lbuilt, crow=COMPACT_ROW, cdef=compact_default(data),
+           pquick=D.PLACES.index(data['style']['quick_position']),
+           lrow=lrow, lcnt=lcnt, lbuilt=lbuilt, crow=COMPACT_ROW,
            qrow=qv['row'], qcnt=len(qv['values']), qmenu=qv['default'],
            qfirst=qv['values'][0], qstep=qv['values'][1] - qv['values'][0],
            pnames='\n'.join('#define OSD_PG_PAGE_%-12s %du' % (p.upper(), i) for i, p in enumerate(pages)),

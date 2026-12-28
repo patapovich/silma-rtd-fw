@@ -40,6 +40,10 @@ CHECKS = collections.OrderedDict([
                '{p} needs {need:.2f} Gb/s for its picture. {b} carries at most {have:.2f} Gb/s ({bl} lanes at {bs} Gb/s).',
                'The picture would not start.',
                'Choose a panel with fewer pixels, or a board with a faster panel port.')),
+    ('SPEED-USE', ('lane speed',
+                   '{p} is set to run at {use} Gb/s ({pf}), {what}.',
+                   'Silma runs the link at the speed of that line, not at the highest one.',
+                   'Write another one of the panel\'s lane speeds into that line.')),
     ('SPEED-COMMON', ('lane speed',
                       '{p} runs at {ps}. {b} offers up to {bs} Gb/s. They share no speed.',
                       'The link to the panel would not start.',
@@ -47,7 +51,8 @@ CHECKS = collections.OrderedDict([
     ('CLOCK', ('pixel clock',
                '{p} needs a pixel clock of {pc} MHz. The chip {chip} has been run up to {cc} MHz.',
                'Above that nobody knows what the chip does.',
-               'Choose a panel with fewer pixels or a lower refresh rate.')),
+               'Choose a panel with fewer pixels. Or, when the data sheet of the panel allows a lower refresh rate, write '
+               'that one into [timing] of its file (refresh and pixel clock).')),
     ('BACKLIGHT-DRIVER', ('backlight',
                           '{p} has bare LED strings and needs a driver for them. {b} has none{extra}.',
                           'Without the right driver the backlight stays dark; with a wrong one the LEDs can burn.',
@@ -80,6 +85,32 @@ CHECKS = collections.OrderedDict([
                       'There is no image of Silma for {b} yet. Only the ones the project tests it with exist.',
                       'The firmware does not know this board well enough.',
                       'Nothing on your side: the board becomes a choice when its status is "works" (./silma list).')),
+    ('BOARD-NEW', ('board',
+                   'There is no image of Silma for {b} yet. The lines above say how far its file fits this panel.',
+                   'The file of a board is not enough today: the firmware also needs the board\'s tables for its flash, '
+                   'its buttons and the pins that are never written, and somebody has to prove them on a real board '
+                   '(hw/README.md, "A new board").',
+                   'Keep the files. ./silma share {bname} {pname} puts them into one text for the project. A device that '
+                   'still runs its factory firmware can be asked itself: ./silma learn')),
+    ('SUPPLY-JUMPER', ('panel supply',
+                       'On {b} a jumper chooses the panel supply ({choices}). {need}',
+                       'The wrong voltage can destroy the panel the moment it gets power, and the file of a board '
+                       'cannot know where the jumper of your copy sits.',
+                       '{do}')),
+    ('SUPPLY-NOT-OFFERED', ('panel supply',
+                            'silma.conf says the panel supply is {uv} V. {b} gives {choices}.',
+                            'One of the two is wrong, and the wrong voltage can destroy the panel.',
+                            'Measure at the panel connector and correct the line "panel supply" of silma.conf, or the '
+                            'line "supply" of the board ({bf}).')),
+    ('PANEL-OPEN', ('panel',
+                    'These lines of {pf} are still open: {lines}.',
+                    'An image is made from the numbers of the panel\'s file. Silma does not guess one.',
+                    'Find each one (hw/README.md, "From a data sheet" says where to look). Until then the file can be '
+                    'kept and shared, not built.')),
+    ('BOARD-OPEN', ('{label}',
+                    'The line "{key}" of {b} is not on record ({wf}).',
+                    'This check needs it.',
+                    'Find it and write it into that line (hw/README.md says what it is).')),
     ('BOARD-KEYS', ('board',
                     'Where {b} keeps its own keys in the flash is not on record ({bf}).',
                     'An image could overwrite them, and they cannot be made again.',
@@ -118,6 +149,7 @@ NOTES = {
                  'backlight-switch = no). Silma cannot switch or dim it.',
     'USBC-TEST': 'the USB-C input is still in test on this board.',
     'ACCEPT-ID': 'the image also lights a panel that says it is {id} (accept panel id in silma.conf); the file of {p} has {ids}.',
+    'PANEL-TAKEN': '{what} ({pf} line {line})',
     'ACCEPT-KNOWN': 'the file of {p} has the id {id} already. The line "accept panel id" of silma.conf changes nothing.',
     'ACCEPT-NO-ID': 'the file of {p} has no id yet, so the image compares the size of the panel alone. The line "accept panel id" of '
                     'silma.conf changes nothing.',
@@ -142,11 +174,13 @@ class Hw:
     def __init__(self, root):
         self.root, self.boards, self.panels, self.chips = root, {}, {}, {}
         self.bad, self.left_out = [], collections.OrderedDict()         # ConfError list; shown path -> kind
-        self.connectors, self.tested = collections.OrderedDict(), {}
+        self.connectors, self.contacts, self.tested = collections.OrderedDict(), {}, {}
         path = os.path.join(root, 'connectors.conf')
         if os.path.exists(path):
-            for key, v in C.read(path, 'connectors', 'hw/connectors.conf').sections.get('connectors', {}).items():
+            names = C.read(path, 'connectors', 'hw/connectors.conf')
+            for key, v in names.sections.get('connectors', {}).items():
                 self.connectors[key] = v.raw
+            self.contacts = {sec[9:]: keys for sec, keys in names.sections.items() if sec.startswith('contacts ')}
         for kind, store in (('chip', self.chips), ('board', self.boards), ('panel', self.panels)):
             for path in sorted(glob.glob(os.path.join(root, kind + 's', '*.conf'))):
                 shown = os.path.join('hw', kind + 's', os.path.basename(path))
@@ -208,6 +242,28 @@ class Hw:
         return hit[0] if hit else None
 
 
+def contact_problems(hw):
+    """the tables of hw/connectors.conf: each belongs to a name and says of every contact, once and in order, what it carries"""
+    out = []
+    for name, rows in hw.contacts.items():
+        m = re.search(r'\b(\d+) contacts$', name)
+        if name not in hw.connectors or not m:
+            out.append('[contacts %s] belongs to no name of [connectors] that ends in "N contacts"' % name)
+            continue
+        at = 0
+        for key, v in rows.items():
+            r = re.fullmatch(r'(\d+)(?: \.\. (\d+))?', key)
+            first, last = (int(r.group(1)), int(r.group(2) or r.group(1))) if r else (0, 0)
+            if first != at + 1 or last < first:
+                out.append('line %d: [contacts %s] goes on with contact %d, not with "%s"' % (v.line, name, at + 1, key))
+                break
+            at = last
+        else:
+            if at != int(m.group(1)):
+                out.append('[contacts %s] ends at contact %d' % (name, at))
+    return out
+
+
 def connector_problem(c, section, hw):
     """a connector must be one of the names of hw/connectors.conf, so that two files can be compared"""
     raw = c.get(section, 'connector')
@@ -217,6 +273,22 @@ def connector_problem(c, section, hw):
     return [(c.line(section, 'connector'), 'connector = %s: this is not one of the connector names Silma compares.%s '
              'The names and what each means: hw/connectors.conf. A connector that is not there gets a new line there '
              'first' % (raw, ' Did you mean "%s"?' % close[0] if close else ''))]
+
+
+def must_have(p, sec, key):
+    """an image needs a value on this line of a panel file, and nothing stands in for it"""
+    return (sec in ('power', 'limits') or (sec, key) in C.PANEL_OPEN) and V.stand_in(p, sec, key) is None
+
+
+def taken(p):
+    """the lines of a panel file that say "not known" and what an image takes for each: (line, text)"""
+    out = []
+    for sec, keys in p.sections.items():
+        for key, v in keys.items():
+            other = V.stand_in(p, sec, key)
+            if other:
+                out.append((v.line, '"%s" is %s. An image takes "%s": %s' % (key, v.raw, *other)))
+    return out
 
 
 def todo(c):
@@ -238,18 +310,58 @@ def todo(c):
             out.append((0, 'the line "%s" is missing under [%s]: %s' % (key, sec, text)))
         elif not c.known(sec, key):
             out.append((c.line(sec, key), '%s = %s: %s' % (key, c.get(sec, key), text)))
-    if c.kind == 'board' and c.get('board', 'status') != 'works':
-        listed = {line for line, _ in out}
+    listed = {line for line, _ in out}
+    if c.kind == 'panel':
+        for sec, keys in c.sections.items():
+            for key, v in keys.items():
+                if v.raw in C.UNKNOWN and v.line not in listed and must_have(c, sec, key):
+                    out.append((v.line, '%s = %s: no image is made without it' % (key, v.raw)))
+    elif c.get('board', 'status') != 'works':
         for keys in c.sections.values():
             for key, v in keys.items():
                 if v.raw in C.UNKNOWN and v.line not in listed:
                     out.append((v.line, '%s = %s%s' % (key, v.raw, ': ' + v.note if v.note else '')))
+    if c.kind == 'board':
+        miss = [r for r in ('panel supply', 'backlight enable', 'hdmi hot plug', 'flash write protect')
+                if r not in c.sections.get('pins', {})]
+        if miss and c.get('board', 'status') != 'works':       # a board that works is refused without them
+            out.append((0, '[pins] has no line for: %s. Every image needs these four (a note is no line)' % ', '.join(miss)))
+        # lines that are right and that no image can follow yet: said here, not first by a build
+        for key, v in c.sections.get('pins', {}).items():
+            if key.startswith('with picture '):
+                out.append((v.line, '%s: no image switches a pin with the picture yet, so this board can be written and '
+                            'checked, not built' % key))
+        for key, can in (('syncs', 'separate'), ('timing list', 'chip')):
+            v = c.sections.get('vga', {}).get(key)
+            if v and v.raw != can:
+                out.append((v.line, '%s = %s: the images can use "%s" so far (spec/vga/README.md, "On a board")' % (key, v.raw, can)))
+        if c.get('inputs', 'displayport'):
+            out.append((c.line('inputs', 'displayport'), 'displayport: the file can say that the board has one; how it is '
+                        'wired has no lines yet, and no image uses it'))
+        if c.get('board', 'interrupt lines') is None and c.get('board', 'status') == 'new':
+            out.append((0, 'the line "interrupt lines" is not there: Silma takes "quiet". Look at the chip\'s two interrupt '
+                        'inputs once and write "quiet" or "held low"'))
+        if (C.bsupply(c.get('panel port', 'supply', 'not known'))[1]):
+            out.append((c.line('panel port', 'supply'), 'supply = %s: each user says where the jumper sits: the line '
+                        '"panel supply = N V" of silma.conf' % c.get('panel port', 'supply')))
     return sorted(out)
 
 
 def clock_mhz(p):
     """the display clock the firmware runs the panel at: totals x refresh"""
     return int(p.get('timing', 'h total')) * int(p.get('timing', 'v total')) * C.qty(p.get('timing', 'refresh'), 'Hz') / 1e6
+
+
+def not_taken(b):
+    """the lines of a board file that the reader knows and that no image takes from it yet: (line, what). On a board of the firmware they
+    would say something that its image does not do (gate hwfiles)"""
+    out = [(b.line('board', key), key) for key in ('interrupt lines', 'infrared') if b.get('board', key) is not None]
+    out += [(min((v.line for v in b.sections[sec].values()), default=0), '[%s]' % sec)
+            for sec in ('button readings', 'sound') if sec in b.sections]
+    for use, v in b.sections.get('pins', {}).items():
+        if use == 'cec line' or 'with option ' in v.raw:
+            out.append((v.line, use if use == 'cec line' else use + ' = .., with option'))
+    return sorted(out)
 
 
 def panel_problems(p, hw):
@@ -259,10 +371,13 @@ def panel_problems(p, hw):
         t = p.sections['timing']
         w, h = C.pair(p.get('panel', 'resolution'))
         ht, vt = int(t['h total'].raw), int(t['v total'].raw)
-        if ht < w + int(t['h sync'].raw) + int(t['h back porch'].raw) + 1:
+        known = all(t[k].raw not in C.UNKNOWN for k in ('h sync', 'h back porch', 'v sync', 'v back porch'))
+        if not known:
+            pass
+        elif ht < w + int(t['h sync'].raw) + int(t['h back porch'].raw) + 1:
             out.append((t['h total'].line, 'h total %d is too small for %d pixels + sync %s + back porch %s' % (
                 ht, w, t['h sync'].raw, t['h back porch'].raw)))
-        if vt < h + int(t['v sync'].raw) + int(t['v back porch'].raw) + 1:
+        if known and vt < h + int(t['v sync'].raw) + int(t['v back porch'].raw) + 1:
             out.append((t['v total'].line, 'v total %d is too small for %d lines + sync %s + back porch %s' % (
                 vt, h, t['v sync'].raw, t['v back porch'].raw)))
         ck, typ = clock_mhz(p), C.qty(t['pixel clock'].raw, 'MHz')
@@ -372,7 +487,7 @@ def need_gbps(p):
     return clock_mhz(p) * bits / 1000.0
 
 
-def check_pair(hw, board, panel, user=None, made=None):
+def check_pair(hw, board, panel, user=None, made=None, supply=None):
     """-> list of Item in the order a person reads them; the last word is result(items). made(board, panel) says why no
     image can be made for the pair of file names: '' when it can, None when there is no firmware for the board (made=None: not asked)"""
     b, p = board, panel
@@ -385,7 +500,7 @@ def check_pair(hw, board, panel, user=None, made=None):
     def stop(cid, **kw):
         label, text, why, do = CHECKS[cid]
         kw.update(b=bn, p=pn, bf=kw.get('bf', b.path), pf=kw.get('pf', p.path))
-        out.append(Item('stop', cid, label, text.format(**kw), why.format(**kw), do.format(**kw)))
+        out.append(Item('stop', cid, label.format(**kw), text.format(**kw), why.format(**kw), do.format(**kw)))
 
     def ok(label, text):
         out.append(Item('ok', '', label, text, '', ''))
@@ -394,7 +509,8 @@ def check_pair(hw, board, panel, user=None, made=None):
         kw.setdefault('why', 'this pair is known to work')
         out.append(Item('gap' if cid in GAPS else 'note', cid, label, NOTES[cid].format(**kw), '', ''))
 
-    if b.get('board', 'status') in ('test images only', 'new'):
+    status = b.get('board', 'status')
+    if status == 'test images only':
         stop('BOARD-STATUS')
         return out                      # the one thing to know about this choice
     # 1 connection kind
@@ -405,29 +521,54 @@ def check_pair(hw, board, panel, user=None, made=None):
     ok('connection', 'eDP on both')
     # 2 supply
     pv = C.qty(p.get('connection', 'supply'), 'V')
-    bv = C.qty(b.get('panel port', 'supply'), 'V')
-    if pv is not None and bv is not None:
-        if pv != bv:
-            stop('SUPPLY-DIFF', pv='%g' % pv, bv='%g' % bv, pf=p.where('connection', 'supply'),
-                 bf=b.where('panel port', 'supply'))
-        else:
+    bv, jumper = C.bsupply(b.get('panel port', 'supply'))
+    choices = ' or '.join('%g V' % v for v in jumper or ([] if bv is None else [bv]))
+    supply = supply or (user.get('', 'panel supply') if user else None)
+    uv, bvf = C.qty(supply, 'V') if supply else None, b.where('panel port', 'supply')
+    refused = uv is not None and bool(choices) and not any(same_volts(uv, v) for v in jumper or [bv])
+    if refused:
+        stop('SUPPLY-NOT-OFFERED', uv='%g' % uv, choices=choices, bf=bvf)
+    elif uv is not None and bv is None:         # the user's own copy of the board, measured
+        bv, bvf = uv, 'the line "panel supply" of silma.conf'
+    elif jumper and pv is None:
+        stop('SUPPLY-UNKNOWN', who=pn, wf=p.where('connection', 'supply'), how='the data sheet of the panel')
+    elif jumper and not any(same_volts(pv, v) for v in jumper):
+        stop('SUPPLY-JUMPER', choices=choices, need='%s needs %g V, which is not among them.' % (pn, pv),
+             do='Choose a board that gives %g V, or another panel.' % pv)
+    elif jumper:
+        stop('SUPPLY-JUMPER', choices=choices, need='%s needs %g V.' % (pn, pv),
+             do='Set the jumper to %g V without the panel connected, measure at the panel connector, then write the '
+                'line "panel supply = %g V" into silma.conf (./silma setup asks for it).' % (pv, pv))
+    if refused or (jumper and bv is None):
+        pass
+    elif pv is not None and bv is not None:
+        if not same_volts(pv, bv):
+            stop('SUPPLY-DIFF', pv='%g' % pv, bv='%g' % bv, pf=p.where('connection', 'supply'), bf=bvf)
+        elif pv == bv:
             ok('panel supply', '%g V on both' % pv)
+        else:
+            ok('panel supply', 'the panel needs %g V, the board gives %g V: within %d %%' % (pv, bv, VOLTS_NEAR))
     elif works:
         note('TESTED-SUPPLY', 'panel supply', pv='%g V' % pv if pv is not None else 'not on record')
     else:
         if pv is None:
             stop('SUPPLY-UNKNOWN', who=pn, wf=p.where('connection', 'supply'), how='the data sheet of the panel')
         if bv is None:
-            stop('SUPPLY-UNKNOWN', who=bn, wf=b.where('panel port', 'supply'),
+            stop('SUPPLY-UNKNOWN', who=bn, wf=bvf,
                  how='a meter at the panel connector, or the jumper setting printed on the board')
     # 3 lanes, speed, clock
-    pl, bl = int(p.get('connection', 'lanes')), int(b.get('panel port', 'lanes'))
-    if pl > bl:
+    pl, bl = int(p.get('connection', 'lanes')), int(b.get('panel port', 'lanes')) if b.known('panel port', 'lanes') else None
+    if bl is None:
+        stop('BOARD-OPEN', label='lanes', key='lanes', wf=b.where('panel port', 'lanes'))
+        bl = pl                         # the lines below are compared as if the board had enough
+    elif pl > bl:
         stop('LANES', pl=pl, bl=bl)
     else:
         ok('lanes', 'panel %d, board %d' % (pl, bl))
     bs = C.qty(b.get('panel port', 'lane speed'), 'Gb/s')
-    if p.known('connection', 'lane speeds'):
+    if bs is None:
+        stop('BOARD-OPEN', label='lane speed', key='lane speed', wf=b.where('panel port', 'lane speed'))
+    elif p.known('connection', 'lane speeds'):
         ps = [C.qty(s, 'Gb/s') for s in C.items(p.get('connection', 'lane speeds'))]
         common = [s for s in ps if s <= bs]
         need = need_gbps(p)
@@ -439,6 +580,12 @@ def check_pair(hw, board, panel, user=None, made=None):
                 stop('SPEED', need=need, have=have, bl=min(pl, bl), bs='%g' % max(common))
             else:
                 ok('lane speed', '%g Gb/s: the picture needs %.2f of %.2f Gb/s' % (max(common), need, have))
+            use = C.qty(p.get('connection', 'use lane speed'), 'Gb/s')
+            carry = min(pl, bl) * use * 0.8 if use is not None else need
+            if need <= have and (carry < need or (use or 0) > bs):
+                stop('SPEED-USE', pf=p.where('connection', 'use lane speed'), use='%g' % use, what='which is above the %g Gb/s of %s' % (
+                    bs, bn) if use > bs else 'which carries %.2f Gb/s of picture here (lanes x speed x 0.8), and the picture needs %.2f' % (
+                    carry, need))
     if chip:
         cc = C.rng(chip.get('display', 'display clock'), 'MHz')[1]
         ck = clock_mhz(p)
@@ -507,7 +654,9 @@ def check_pair(hw, board, panel, user=None, made=None):
     elif pcn != bcn:
         stop('CONNECTOR-DIFF', pcn=pcn, bcn=bcn, bf=b.path)
     else:
-        ok('connector', pcn + ' on both')
+        ok('connector', pcn + ' on both by name. A name is no proof of the wiring: before the first power-on compare '
+           'the contact tables of both data sheets%s, the supply contacts first' % (
+               ' with the one in hw/connectors.conf' if pcn in hw.contacts else ''))
     # 6 the board itself, the user's wishes
     if not b.known('protected flash', 'keys of the board'):
         stop('BOARD-KEYS', bf=b.where('protected flash', 'keys of the board'))
@@ -525,8 +674,16 @@ def check_pair(hw, board, panel, user=None, made=None):
         else:
             note({'new': 'ACCEPT-ID', 'known': 'ACCEPT-KNOWN', 'no ids': 'ACCEPT-NO-ID'}[what], 'panel id', id=extra, p=pn,
                  ids=' and '.join(V.known_ids(p)))
+    open_p = ['"%s" (line %d)' % (k, v.line) for s in ('connection', 'timing', 'power', 'limits')
+              for k, v in p.sections.get(s, {}).items() if v.raw in C.UNKNOWN and must_have(p, s, k)]
+    for line, text in taken(p):
+        note('PANEL-TAKEN', 'panel', what=text, pf=p.path, line=line)
+    if open_p:
+        stop('PANEL-OPEN', lines=', '.join(open_p))
     # 7 has anybody run it?
-    if not any(i.level == 'stop' for i in out):
+    if status == 'new':                 # said last: the lines above are what a person with a new board can act on
+        stop('BOARD-NEW', bname=b.name, pname=p.name)
+    elif not any(i.level == 'stop' for i in out):
         remark = hw.tested.get((b.name, p.name), ('', ''))[1]
         why = made(b.name, p.name) if made else ''
         if why is None:
@@ -544,6 +701,13 @@ def check_pair(hw, board, panel, user=None, made=None):
     return out
 
 
+VOLTS_NEAR = 5                          # per cent: a supply measured with a meter against the nominal value of a data sheet
+
+
+def same_volts(a, b):
+    return abs(a - b) * 100 <= VOLTS_NEAR * max(a, b)
+
+
 def result(items):
     """'stop', 'untested' or 'ok'"""
     levels = {i.level for i in items}
@@ -553,5 +717,6 @@ def result(items):
 def short_reason(items):
     """one line for the lists of setup: why a pair cannot be used"""
     stops = [i for i in items if i.level == 'stop']
+    stops.sort(key=lambda i: i.id != 'BOARD-NEW')       # a new board is the reason, whatever else does not fit
     text = stops[0].text if stops else ''
     return text, max(0, len(stops) - 1)

@@ -48,45 +48,61 @@ PANEL = 'lp097qx1'
 # "Icons") and the choice High of the row Transparency (2026-12-23). Re-pinned on purpose (osd and settings of PINNED;
 # every other pin unchanged) for the rows Quick card, Rocker direction and Power saving (2026-12-24). Re-pinned on
 # purpose (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD; every other pin unchanged) for the page rows Colour settings
-# and White balance (BL-511); their two pages are new
+# and White balance (BL-511); their two pages are new. Re-pinned on purpose (every pin but quick) for the
+# page tree of BL-602 (STYLE.md "Page tree"): new pages hub and look0-2, new words, no icons; the edit pins show the row
+# Contrast, the first number of the page picture now
 PINNED = {
-    (0, 'menu'): 'c46e8cc2fd7eecac8f51ba20399bdeb9a5d95f1206e57ae2dae6feb48c916d87',
-    (90, 'menu'): '156dfc7d7688be2eb0df15a61a3579fad45e7e09f8d3b9f737e284ce04d1991c',
-    (180, 'menu'): '8ab0dee433d2e68e6d6188f249c2374e8333a0a459d1bf1f380be68f736a712d',
-    (270, 'menu'): '75edea980be82b25704464f4950a9892c071f18ec0f284ddd543b30f8744a805',
-    (0, 'picture'): '10290d37919b65cb787311ddeebc4f8575e56e424d4a643396fa513dafdf8fc8',
-    (90, 'picture'): '9d722c361ed852bef553c6c0d132cfb398a28fca2cb74d13e3c8c943b319c7c5',
-    (180, 'picture'): '1f6fb5e1c961de5cc7b735514323dfbe3327a5f96ff95c28f686976d333fb379',
-    (270, 'picture'): 'e209e428ffab8ac15dc47fe2316b367dd4c2dd1a2e67e5a3b39556616f10f5cf',
-    (0, 'osd'): 'b39aaf139d3962f137b79852d27d2ecf7e34b0abaccdefd7dd7ce2c3ab295b33',
-    (90, 'osd'): '5b9e7d83fdd1c0d475aa3d1699f771ee481cf9749fda87707c870a10787e7b23',
-    (180, 'osd'): 'b91588c8fe9a8ac4e54ed197992c44b40784ea99fb3a5950037f61491e2e460d',
-    (270, 'osd'): '9c6425e9b9b8c73842c1c91b5b154f9cd1e89396fb2c1d747275bb0729ac2fe4',
-    (0, 'settings'): '0b7d4a8980166525be288e97af07b1ff195f4b78d215a5ce24ed292a9b375e47',
-    (90, 'settings'): '75c4994b769afb8e809740b783fd8b55f535dcf02928b3b4eb68bb710686251c',
-    (180, 'settings'): '4ee0537cb095588252238fece2fa45df6b99ad397539188c103ac9552578dd74',
-    (270, 'settings'): '8a4f9f249d21278266a3d4b6ce9aa7eb948e1bb0d34076053791dfc3e50041ef',
-    # the quick card (USER Amendment 8 / 9): pinned at its first generation; the emu2 OSD model must give the same
+    (0, 'menu'): '07570f6b352efa96861d6cb10f275ed26c5d8fcb80fff180725acebcbacf22b6',
+    (90, 'menu'): '9ee7d0e77763a8fdef156555fb2b9aeb459b7f8e6f6116236b7ad56abcdcf948',
+    (180, 'menu'): 'bccf3c5055e38527075a5353ed46242dc7cd1d907f2d58b63b9ed24e5fac418b',
+    (270, 'menu'): '5ee0067c24c4ea59e3d79661174a918b118371c382da04d6ff05a49b3b62b29c',
+    (0, 'picture'): '2ee9f9311b54de959a6c1af36c5408c17f6b49136104b1284a4833da181f6b4b',
+    (90, 'picture'): 'e102d2b2e704c429241305b550f9572c2657495c54ffb52417728ecebb4de584',
+    (180, 'picture'): '7c2a07cd14eadd3cc97c7da126edc1f71ed343ace75db963268db96cbf92ad91',
+    (270, 'picture'): '1f4e3c3c3cca8a9d9484a39058de82f819100fd6c6183330b2b5f70726e7b773',
+    (0, 'white'): '0c453ca81b510c9ec030a489d1bf1f5a80d9162e16d55d75a088e83a2727da19',
+    (90, 'white'): 'fbfca420f387669399f3a825a955cabba0e73b8f9d650568ca5418407af56688',
+    (180, 'white'): '7ba573159d855bf7d4c323e4ac602a670339aaa767f9065c7a114c864e347541',
+    (270, 'white'): 'c0e8e2be86a4789a558e81848f725df902883bbfac2ca1a594db110a41cf3e99',
+    (0, 'hub'): '60d724754b6a6304720995a31da6bc76b5a8569f315892237c0e968ec4c557a4',
+    (90, 'hub'): '33b98666f1c67b02698d438e14f9a1b5f484ba128ce779ad3c1c4f555102e6f7',
+    (180, 'hub'): '84fab27a005b41865f2a3c999ba9481c375097713990725e76f3d5160512d7fd',
+    (270, 'hub'): '609801f08a96899dd5e4099e782d693ea4f2a8e0f48f243d4c2657950bcb0da4',
+    (0, 'colour'): '61b6301498f2e0a69ccc7158fcaa310973c6b9e044ee474d88718c9c87d15400',
+    (90, 'colour'): '20fdc76a57b7936066d6e639eec5bcf5995fa9584d4773d2cb2d0fd818287731',
+    (180, 'colour'): '99f5763c2f0876fcabf421638204de7bc43a9e1455a0bf36dd504e026750fe13',
+    (270, 'colour'): '389541366262e9130a22bb56ea37974400b19e1fa97d5848e5eb2d2233105a3b',
+    (0, 'osd'): '1158f4f9bec00289e2d86469e4719471ff10c9ef02fe6f11cc0cb130dc145016',
+    (90, 'osd'): 'bf5b33cfb82fe4e8a326d2c7db68010d421e6d349cc2d45d5a4c33c171cd412f',
+    (180, 'osd'): 'ab13a5d73b3e823d195faaa70a3e62483504fddcd53e695a661a5217283f23a9',
+    (270, 'osd'): '860fe7508de0489e1d95cfd46f28e6802c911da067cee85f6c17eb7f4782c96b',
+    (0, 'led'): 'dff6d964e52c438f043193b2db4f4d719b556ce4da25ad51ef20b60f0cfc44e2',
+    (90, 'led'): '0863c64d273a054bd534bba84439cdff5e8c818c9ef28cca9f76463b468bf32c',
+    (180, 'led'): '128461bfbb7b55cdb310d7dad60dfcc88623d9a61115f2f54e5ab05550787ee9',
+    (270, 'led'): 'cc761484b256739fdd86d39bdabcd42c0261f7a502a66423c5a00bad729c560c',
+    (0, 'look0'): '7a903c6629021efa6bb6ba56236f3d67b85bf6b9edc87bf020a758607afba196',
+    (90, 'look0'): '841c1629d151287b63acf0c7e0a581f11bf5a256af2ea8ba86b63d884c3eefa9',
+    (180, 'look0'): '2e9e250ac7f72bd088df4e54e8483d019db4fcc29c157230bb277801625b5d43',
+    (270, 'look0'): 'cfc9660b4d2f7a9da064fe139c578dda35371dca34eb4a29a1f8c4aae96341b5',
+    (0, 'look1'): '38e2e21721643985d5c9037d6bb29040ea86163fb390a7e7f98e0bd8fd4103e1',
+    (90, 'look1'): '0c2a4f1b3dccf755beb8652456aa0c52f065e2c5d9de3263a94b84ff9a9e83e4',
+    (180, 'look1'): '3b39680327e1da60206f84291984dcb328570d56504337b39aff00b3480e2f00',
+    (270, 'look1'): '88ac7ae65c99c2e104c980611211a1e3775c29ec411a4fd6bb56009e46d3d5cf',
+    (0, 'look2'): '8cf0c42c5f77dc145d570fde4eae6c5e50d9217f8f155208aadfe6d0c6662a6d',
+    (90, 'look2'): '6e268b8683e4effa2ee6cfb46ec2742f8f37f6ab41a66d08e494826aa846f7bf',
+    (180, 'look2'): '3ef00f3a9ed0ec48a727e9052ea599da3e49eb72cbc772f6c25e723b6c115f1b',
+    (270, 'look2'): '0530411a5a1b7de455e3fe20849ea62fbb5e2a408bb5d4d9fa7892348b824851',
+    (0, 'settings'): '33cf514549875b967c2728e15ec6510a8293a8324eb2efe7e7cabe6a4a63c2ad',
+    (90, 'settings'): 'a897e5faeb0d0ebc7c7505d7de395a8b04d923bb750302d99e0f67e9ab77c8ba',
+    (180, 'settings'): '3be01469686caad12c7651de3d96c0610b974c7e7a1f2325af05bf970cd4f7a3',
+    (270, 'settings'): 'df4e65598a335de9c0cfdc976c2e38ae1a895a515b0ea42e76653536af661438',
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
     (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
-    # the LED page (spec/led_menu.md): pinned at its first generation; the emu2 OSD model must give the same
-    (0, 'led'): '49769c3af31da97bc6e7f79f7b841db8b2e379ed63ccc92e29e0298293041067',
-    (90, 'led'): '09504e2d5b97748b2f734879963a0242199790789f9e35824f9af3a9f269d925',
-    (180, 'led'): 'f90f6ae5f053b2fa6903a9fb23d4107990cc4a96cd2e5400ab8980a77aa7228f',
-    (270, 'led'): '16cb216b2244992c3c410da311269728c6981ffdb25caaa30a5a5f48ad538680',
-    (0, 'colour'): '6548b497f3f31d3b04047cd2ce519a59182dc0ccebb0726dca293d4ee0df1008',
-    (90, 'colour'): '127755786599f69dfa268ff5de94241d2fa58b2ba575b56732549fffb8e34d5c',
-    (180, 'colour'): '5054926c130b25501b8c9616c7db487883a4c8d17949b1db86e1fa47f6dc53be',
-    (270, 'colour'): '5b78c2e7c9bf37d06e4f77d99d6e4e576b353cf63e4bcf4a899b1ccde4a9b82e',
-    (0, 'white'): 'a44729d0ab24e06771de17808a8de29a482aca105444a323943874ef6762a760',
-    (90, 'white'): '5353229ccb48007fd309ac8973616cb6c212ed452c37387b0075045d3b9d6364',
-    (180, 'white'): 'cf6a88ca5ba4c635d5c82425912426626ab734302858878b2615f92b180d3315',
-    (270, 'white'): 'c7c6b9ff3c250044fa2383d658bd31751b4e6d9ca2142ca73962d03e7c2b24a7',
 }
-PINNED_EDIT = 'faa4bbdb92ef668f753f0fe79b35193d605770a280a4afae33989ebd85e1deb1'  # picture page, orientation 0, key set rocker5, Brightness in value-edit state
-# the bench board's own key set (spec/keys/boards.tsv: rocker3), Brightness in value-edit state,
+PINNED_EDIT = 'be49a38e93ddf558f5a1b96a8cdb3088924d3327272e2517b4e8fc69d5fd8ce6'  # picture page, orientation 0, key set rocker5, Contrast in value-edit state
+# the bench board's own key set (spec/keys/boards.tsv: rocker3), Contrast in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
 # purpose for the edit cue (USER Amendment 7, AUTO osd edit cue): round thumb at the fill end, other labels dim; the
@@ -96,10 +112,10 @@ PINNED_EDIT = 'faa4bbdb92ef668f753f0fe79b35193d605770a280a4afae33989ebd85e1deb1'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: '914facb82eac51d7fea660da043bedec609126ca55c0609a79fa2a792cd8790f',
-    90: '1214523c6449558a24b7490799639c4b22d97c65be9a8b65bb1358bed1ecd5c0',
-    180: '1e5ceb195895c1b0d4978400e211bbd7f5e8fbeaf24673ae1a8854e9cc5a58ed',
-    270: 'e0020034a2b74ab2b1bdef606a83d308d24da77da74624e5811c49b57e9e82b6',
+    0: 'c2b73718fa5176e6b1b190420e36818d125f8b1cef8cea042e1404e9ebb8a527',
+    90: '9eb25cc725bc6379b7e5759c32d98f1da69c119bb96923a0de4065898fcc315a',
+    180: '880eab9160b43e133f710490ac7790c38ff756e22e61f26fd010303847850e0a',
+    270: 'bbe722aed74ce8936f3a207b95fc05b4e0058b206255498207deac62d7ccbb58',
 }
 
 
@@ -126,6 +142,7 @@ def test_every_profile_fits():
     variant = data['style']['default_variant']
     assert variant in D.VARIANTS
     head = data['style']['sram_headroom_words']
+    items = {(r['page'], r['label']) for r in D.read_menu(data['menu_path'])}
     print('osd style %s, key set %s: profile orientation cell x scale em cap_px(min) arcmin tiles words(limit) '
           'flash_raw_worst_key_set; worst = largest page of every key set x orientation x edit state, free >= %d'
           % (variant, data['keyset'], head))
@@ -152,7 +169,7 @@ def test_every_profile_fits():
                         assert len(scene.rows) <= data['limits']['max_rows']
                         assert all(r['h'] <= data['limits']['max_row_height'] for r in scene.rows)
                     for (page, label), (lo, hi, step) in data['values'].items():
-                        if page not in lay['scenes']:  # a page of an input variant (test_audio_page)
+                        if (page, label) not in items:  # a row of an input variant (test_audio_page)
                             continue
                         for v in range(lo, hi + 1, step):
                             D.value_change(lay['scenes'][page], label, v)  # every value has its tiles loaded
@@ -219,9 +236,9 @@ def test_layout_error_paths():
     ctx = lay['ctx']
     expect_error(lambda: D.slider_cells(ctx, 8, 5, 5, 5, (0, 6, 7, 3), 'x'), 'empty range')
     expect_error(lambda: D.slider_cells(ctx, 8, 101, 0, 100, (0, 6, 7, 3), 'x'), 'outside 0..100')
-    lo, hi, _ = data['values'][('picture', 'Brightness')]
+    lo, hi, _ = data['values'][('menu', 'Brightness')]
     for v in (lo - 1, hi + 1):
-        expect_error(lambda: D.value_change(lay['scenes']['picture'], 'Brightness', v), 'outside')
+        expect_error(lambda: D.value_change(lay['scenes']['menu'], 'Brightness', v), 'outside')
     small = dict(ctx, cell_h=4)
     expect_error(lambda: D.track_geometry(small, lay['chars']), 'does not fit')
     check_label_forms()
@@ -398,7 +415,7 @@ def test_fill_grid():
         d = copy.deepcopy(data)
         d['values'] = {k: (lo, hi, step) for k, (lo, hi, _) in data['values'].items()}
         lay = D.layout_pages(d, prof, 0, 'A')
-        tracks.append(len(lay['scenes']['picture'].live['Brightness']['slider']))
+        tracks.append(len(lay['scenes']['picture'].live['Contrast']['slider']))
     assert tracks[0] == tracks[1], tracks
 
 
@@ -408,7 +425,7 @@ def test_bar_pixels():
     data, prof = bench()
     lay = D.layout_pages(data, prof, 0, 'A')
     sc, t = lay['scenes']['picture'], tiles()
-    meta = sc.live['Contrast']['meta']  # a row that is not selected: no handle, no pill
+    meta = sc.live['Contrast']['meta']  # the list page: no handle
     width, mid = meta['n'] * lay['ctx']['tile_w'], meta['y'] + lay['ctx']['track'][1] // 2
     _, track, fill, _ = meta['slider_ramp']
     lo, hi, step = data['values'][('picture', 'Contrast')]
@@ -432,7 +449,7 @@ def test_value_change_and_layouts():
             lay = D.layout_pages(d, prof, 0, 'A', edit=edit)
             sc = lay['scenes']['picture']
             assert sc.inline == inline
-            live = sc.live['Brightness']
+            live = sc.live['Contrast']
             assert len(live['slider']) == live['meta']['n'] and len(live['digits']) == 3
             rows = {r for r, _ in live['slider']}
             assert len(rows) == 1 and (rows == {r for r, _ in live['digits']}) == inline
@@ -455,15 +472,15 @@ def test_edit_cue():
     assert D.page_tiles(sc) == D.page_tiles(se)
     assert not any(w['n'] == D.HANDLE_WINDOW for w in sc.windows)
     hand = [w for w in se.windows if w['n'] == D.HANDLE_WINDOW]
-    bar = next(w for w in se.windows if w.get('label') == 'Brightness' and w['n'] in D.BAR_WINDOWS)
-    assert len(hand) == 1 and hand[0]['label'] == 'Brightness' and D.HANDLE_WINDOW > max(D.BAR_WINDOWS)
+    bar = next(w for w in se.windows if w.get('label') == 'Contrast' and w['n'] in D.BAR_WINDOWS)
+    assert len(hand) == 1 and hand[0]['label'] == 'Contrast' and D.HANDLE_WINDOW > max(D.BAR_WINDOWS)
     (hw, hh), (_, t) = lay_e['ctx']['handle'], lay_e['ctx']['track']
     assert (hand[0]['x1'] - hand[0]['x0'] + 1, hand[0]['y1'] - hand[0]['y0'] + 1) == (hw, hh)
     assert hh >= t + 4 and hw % 2 == 0 and hh % 2 == 0
     assert hand[0]['y0'] + hand[0]['y1'] == bar['y0'] + bar['y1']  # on the track's centre line
     ramps = lay_e['ctx']['ramps']
-    first = [r for r in se.rows if any(len(c) > 3 and c[3] == ('digits', 'Contrast') for c in r['cells'])][0]
-    assert ('t' == first['cells'][1][0]) and first['cells'][1][2] == ramps['value']  # Contrast label, dimmed
+    first = [r for r in se.rows if any(len(c) > 3 and c[3] == ('digits', 'Hue') for c in r['cells'])][0]
+    assert ('t' == first['cells'][1][0]) and first['cells'][1][2] == ramps['value']  # Hue label, dimmed
 
 
 def fresh_equals_patched(data, lay, sc, check_render):
@@ -479,7 +496,7 @@ def fresh_equals_patched(data, lay, sc, check_render):
         values = list(range(lo, hi + 1, step)) + list(range(hi, lo - 1, -step)) + [start]
         for v in values:
             ch = D.value_change(cur, label, v)
-            assert len(ch) < meta['n'] + meta['slots'] or abs(v - start) > step, (label, v, len(ch))
+            assert len(ch) < meta['n'] + meta['slots'] or not meta['n'] or abs(v - start) > step, (label, v, len(ch))
             for ri, ci, cell in ch:
                 assert cur.rows[ri]['cells'][ci] != cell
                 cur.rows[ri]['cells'][ci] = cell
@@ -597,33 +614,8 @@ def test_one_width():
                         P.sram_rows(sc, o, sc.ctx['cell_h'], data['limits']['max_row_height'])
 
 
-def test_icons():
-    """STYLE.md "Icons": every row of the first page has one, no other page has any, none in a cell under icon_cell_min;
-    the committed tiles are what icon_tile draws, inside the cell, and no two are alike"""
-    seen, home = {}, bench()[1]
-    for inputs in D.INPUTS:
-        data = D.load_all(inputs=inputs)
-        for prof in data['panels']:
-            lay = D.layout_pages(data, prof, 0, 'A')
-            cw, ch = lay['mode'][:2]
-            rows = [r for r in D.load_menu(data['menu_path'], D.ICON_PAGE, '0') if r['kind'] == 'item']
-            want = {D.ICONS[r['label']] for r in rows} if cw >= data['style']['icon_cell_min'] else set()
-            for page, sc in lay['scenes'].items():
-                icons = {k[1] for k in sc.keys if k[0] == 'i'}
-                assert icons == (want if page == D.ICON_PAGE else set()), (inputs, prof['name'], page, icons)
-            if prof == home:
-                seen.update({k: D.icon_tile(lay['ctx'], k) for k in lay['keys'] if k[0] == 'i'})
-    t = tiles()
-    assert len(seen) == len(D.ICONS) and all(t[k] == pix for k, pix in seen.items())
-    assert len({str(pix) for pix in seen.values()}) == len(seen)
-    for key, pix in seen.items():
-        edge = pix[0] + pix[-1] + [r[0] for r in pix] + [r[-1] for r in pix]
-        assert max(edge) <= 1 and max(map(max, pix)) == 3, key
-    expect_error(lambda: D.icon_on('none', 0, 0, 1), 'no icon')
-
-
 def test_audio_page():
-    """the page Audio of the input variants 'audio' and 'dp' (spec/osd/menu_audio.tsv): fits the bench panel at every orientation
+    """the page Sound and the row Volume of the input variants 'audio' and 'dp' (spec/osd/menu_audio.tsv): both pages fit the bench panel at every orientation
     and edit state with the headroom, every volume has its tiles loaded, a change writes map cells only; the hint kind
     `short` keeps the short line; the menu without an overlay has no such page"""
     assert 'audio' not in D.load_all()['pages']
@@ -635,14 +627,14 @@ def audio_page(data, prof, inputs):
     assert 'audio' in data['pages']
     variant, head = data['style']['default_variant'], data['style']['sram_headroom_words']
     base = D.load_menu(data['menu_path'], 'audio', D.RELEASE_VERSION)
-    lo, hi, step = data['values'][('audio', 'Volume')]
+    lo, hi, step = data['values'][('menu', 'Volume')]
     assert (lo, hi) == (0, 100)
     for orient in D.ORIENTS:
         for edit in (False, True):
             lay = D.layout_pages(data, prof, orient, variant, edit=edit)
             assert lay['sram']['free'] >= head, (orient, edit, lay['sram'])
-            sc = lay['scenes']['audio']
-            assert sc.w * lay['mode'][2] <= lay['viewer'][0] and sc.h * lay['mode'][2] <= lay['viewer'][1]
+            for sc in (lay['scenes']['audio'], lay['scenes']['menu']):
+                assert sc.w * lay['mode'][2] <= lay['viewer'][0] and sc.h * lay['mode'][2] <= lay['viewer'][1]
             for v in range(lo, hi + 1, step):
                 D.value_change(sc, 'Volume', v)
     ctx = lay['ctx']
@@ -709,9 +701,9 @@ def test_second_stream():
     assert [D.board_keyset(keys, b) for b in ('pcb800869', 'rtd2556t_97', 'a board without a menu')] == ['rocker3', 'buttons5', 'rocker3']
     assert [D.second_stream(keys, b) for b in ('pcb800869', 'rtd2556t_97', 'a board without a menu')] == [None, 'rtd2556t_97', None]
     assert data['keyset'] == 'rocker3'
-    assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p != 'led') and 'led' in D.PAGES
+    assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p not in D.LED_PAGES) and set(D.LED_PAGES) < set(D.PAGES)
     assert keys['hints'][('buttons5', 'list')][0].split() == ['{up}{down}', 'choose', 'MENU', 'open', 'EXIT', 'back']
-    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after 'led' one lower)
+    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after the LED pages lower)
     num = {}
     for tree in ('', os.path.join('variant', 'rtd2556t_97')):
         with open(os.path.join(ROOT, tree, 'ip', 'osd', 'osd_tiles.h'), encoding='utf-8') as f:

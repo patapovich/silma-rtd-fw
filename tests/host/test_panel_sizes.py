@@ -33,6 +33,11 @@ SIZES = ((1920, 1080, 13.3, 40), (1920, 1080, 7, 40), (1920, 1200, 10.1, 48), (1
          (2048, 1536, 7.9, 23), (1024, 768, 9.7, 40), (1200, 1920, 10.1, 40), (1280, 1024, 19, 50), (2160, 1440, 12, 40), (1024, 600, 7, 40),
          (1920, 720, 12.3, 40))
 TOO_SMALL = ((800, 480, 7), (1920, 515, 12.6), (3840, 2160, 15.6))
+# panels from a data sheet alone (their writers had nothing else): "not known" on the lines that no data sheet names, so an image takes
+# what tools/silmalib/values.py says; {name: (width, height, diagonal, other lines)}
+SHEETS = {'kv133fh2_a1': (1920, 1080, 13.3, ()),
+          'tm116wx31': (1366, 768, 11.6, (('panel ready to link training', '0 ms'), ('picture off to supply off', '0 ms')))}
+SHEET_LINES = ('stream timing ignored', 'vertical blank', 'v total in a window')
 DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant', 'tests/host/boards')
 FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/test_edid_caps.c') + tuple(
     'tests/host/' + f for f in sorted(os.listdir(os.path.join(ROOT, 'tests', 'host'))) if f.endswith('.h'))
@@ -112,6 +117,15 @@ def panel_file(w, h, inch, slowest, clock=None):
     return '\n'.join(out) + '\n'
 
 
+def sheet_file(name, more):
+    with open(os.path.join(os.path.dirname(EXAMPLE), name + '.conf'), encoding='utf-8') as f:
+        text = f.read()
+    for key, value in [(k, 'not known') for k in SHEET_LINES] + list(more):
+        text, n = re.subn(r'(?m)^(%s +)= .*$' % re.escape(key), r'\1= ' + value, text)
+        assert n == 1, key
+    return text
+
+
 def run(d, args, panel=None, **more):
     env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_PANEL', 'PANEL', 'SILMA_PAIR_DIR')}
     env.update(PYTHONDONTWRITEBYTECODE='1', SILMA_BOARD=BOARD, **more)
@@ -167,6 +181,10 @@ def test_pairs():
         for name, size in dict(names, too_small=TOO_SMALL[0] + (40,), too_fast=(1920, 1080, 13.3, 40, '10 .. 40 MHz')).items():
             with open(os.path.join(d, 'hw', 'panels', name + '.conf'), 'w', encoding='utf-8') as f:
                 f.write(panel_file(*size))
+        for name, (w, h, inch, more) in SHEETS.items():
+            with open(os.path.join(d, 'hw', 'panels', name + '.conf'), 'w', encoding='utf-8') as f:
+                f.write(sheet_file(name, more))
+            names[name] = (w, h, inch, 0)
         with concurrent.futures.ThreadPoolExecutor(4) as ex:
             stream = ex.submit(run, d, [sys.executable, 'tools/gen_pair.py', 'osd', 'audio'], STREAM)
             for (name, size), (bad, text) in zip(names.items(), ex.map(lambda n: one_list(d, n, names[n]), names)):

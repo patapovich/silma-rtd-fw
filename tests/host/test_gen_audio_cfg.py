@@ -94,10 +94,10 @@ with tempfile.TemporaryDirectory() as d:
         check('refused: board.mk ' + name, *refused('board.mk', G.generate, d))
 
 good = ({'ip_audio_audio_dout', 'svc_svc_audio'},
-        {'svc_audio_step', 'svc_audio_tick', 'audio_out_stage', 'audio_dvc_target', 'board_amp_mute'})
+        {'svc_audio_step', 'svc_audio_tick', 'audio_out_stage', 'audio_dvc_target', 'audio_amp_mute'})
 empty = (set(), set())
 linein = ({'ip_audio_audio_dac', 'ip_audio_audio_linein'},
-          {'svc_audio_tick', 'audio_linein', 'board_linein_pins', 'board_amp_mute'})
+          {'svc_audio_tick', 'audio_linein', 'board_linein_pins', 'audio_amp_mute'})
 check('judge: the three right builds', J.judge(good, empty, linein) == [], J.judge(good, empty, linein))
 check('judge: the DAC module beside digital outputs', len(J.judge((good[0] | {'ip_audio_audio_dac'}, good[1]), empty, linein)) == 1)
 check('judge: no digital module, no service', len(J.judge(empty, empty, linein)) == 6, J.judge(empty, empty, linein))
@@ -107,10 +107,10 @@ check('judge: the line-in build without its module and symbols', len(J.judge(goo
 with tempfile.TemporaryDirectory() as d:
     p = os.path.join(d, 'silma.map')
     with open(p, 'w') as f:
-        f.write('     C:   00078010  _svc_audio_step      svc_svc_audio\n     C:   00078020  _board_amp_mute   board_pcb800869_audio_out\n'
+        f.write('     C:   00078010  _svc_audio_step      svc_svc_audio\n     C:   00078020  _audio_amp_mute   ip_audio_amp_mute\n'
                 '     D:   0000DB80  _svc_audio_win      kernel_xram_abs\n     C:   00058020  _ddc_edid_features   ip_ddc_ddc_feat\n')
     check('map reader: modules and symbols, not the debug window', J.read(p) == (
-        {'svc_svc_audio', 'board_pcb800869_audio_out', 'ip_ddc_ddc_feat'}, {'svc_audio_step', 'board_amp_mute'}), J.read(p))
+        {'svc_svc_audio', 'ip_audio_amp_mute', 'ip_ddc_ddc_feat'}, {'svc_audio_step', 'audio_amp_mute'}), J.read(p))
 
 print('RESULT %s (%d failed)' % ('FAIL' if fails else 'PASS', fails))
 sys.exit(1 if fails else 0)

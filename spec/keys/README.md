@@ -93,7 +93,7 @@ easier to learn than the place where the menu was closed), but for a menu that c
 close" below). Page links may open
 at most 4 pages in a row (`MENU_DEPTH_MAX`) and may not form a cycle; the host tests refuse other page sets
 (`tests/host/osd_menu_check.h`; the firmware takes its constant table as it is).
-The first page is the first page of `menu.tsv`, `menu`: the list of pages ("Page row and Back row" below;
+The first page is the first page of `menu.tsv`, `menu`: the values changed often, then the doors to the other pages ("Page row and Back row" below;
 `../osd/STYLE.md` "Page tree").
 
 ## Quick adjust (closed menu, USER Amendment 8, lib/osd_menu `MENU_ST_QUICK`)
@@ -111,17 +111,17 @@ keys are the same on every board, and LEFT / RIGHT stay free). The quick row is 
 
 ## Compact edit (USER Amendment 15, lib/osd_menu `MENU_CH_COMPACT`)
 
-An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Contrast, Colour, Aspect, Sharpness; later
-gamma ...) is edited on the compact card while the setting "Picture edit" (page Menu, `Compact` | `Full`, default
-Compact; `osd_menu_set_compact()` names its value slot) is Compact: the edit state starts as above and the change
+An item that changes the picture (`picture` = yes in `../osd/menu.tsv`: Brightness, Picture size, Colour mode, Contrast,
+Sharpness, Gamma..., the values of White balance) is edited on the compact card (BL-602: always; until then a
+setting "Picture edit" could keep the full page): the edit state starts as above and the change
 record carries `MENU_CH_COMPACT` with `osd_menu_compact()` true; the caller shows the selected row alone (label + slider +
 value, the quick card look) at the quick card place. The edit starts with OK on the row and with LEFT / RIGHT in the list (the
 step lands on the compact card, so a set without OK, `buttons6`, edits picture values there as well). OK / BACK (the long
 press of the rockers) leave the edit; the full page comes back with the same row selected (`MENU_CH_EDIT |
 MENU_CH_COMPACT`, `osd_menu_compact()` false). The idle time on the compact card closes the card and the menu
 together, as MENU does (`MENU_CH_CLOSE | MENU_CH_COMPACT`): the full page does not come back for a user who has left (USER
-2026-12-28; "Idle close" tells where the next OK opens). Every other value row (the pages Menu and Settings, LED) edits
-in place, and with "Picture edit" Full the picture rows do too. `tests/host/test_osd_menu.c` `check_compact()` proves it for
+2026-12-28; "Idle close" tells where the next OK opens). Every other value row edits
+in place. `tests/host/test_osd_menu.c` `check_compact()` proves it for
 every key set.
 
 ## Exit row
@@ -152,9 +152,13 @@ confirm row draws the page's values; a page that opens draws them anyway). A ref
 presses: the repeat is not used), and the row has no edit state. two presses on the same row, no extra page (a
 confirm page would cost a page of OSD memory) and no hold (holds are BACK on the rocker sets).
 
-The one confirm row today is "Reset all settings" on the page Settings (consumer `settings_reset`: `svc_set_reset()`,
-design:settings-reset). The host tests prove its keys, its text and its consumer (`tests/host/test_osd_menu.c`
-`check_confirm()`, `tests/host/test_svc_menu.c` `test_reset_row()`, `test_every_row()`).
+The confirm rows: "Reset all settings" on the page System (consumer `settings_reset`: `svc_set_reset()`,
+design:settings-reset), "Reset picture" on the page Picture (`picture_reset`) and "Reset white balance" on the page of
+that name (`white_reset`). The last two are the menu's own: `svc/svc_menu.c` puts the default of each value into the store
+as a key change. Reset picture: Contrast, Sharpness, Gamma, Saturation, Hue, the seven values of White balance and Colour
+mode; Reset white balance: the seven values, and Colour mode only when it was User, whose values they are.
+Brightness and Picture size stay [they are not on the page]. The host tests prove its keys, its text and its consumer (`tests/host/test_osd_menu.c`
+`check_confirm()`, `tests/host/test_svc_menu.c` `test_reset_row()`, `test_group_resets()`, `test_every_row()`).
 
 ## Fallback rules: navigation with the smallest key sets
 
@@ -191,7 +195,7 @@ and the same scripted task list with every set).
 
 ### In force at the press
 
-A row with `acts` = `press` in `../menu/consumers.tsv` (`MENU_AT_PRESS`: Input, HDR, Audio) costs the picture or the sound a
+A row with `acts` = `press` in `../menu/consumers.tsv` (`MENU_AT_PRESS`: Input, HDR, VRR, AMD VRR, Sound / Output) costs the picture or the sound a
 moment at every change, so UP / DOWN change only what the row shows (`osd_menu_pending()`), and the OK that ends the change
 gives the one value record, from the value in force to the one shown. BACK, MENU, a close and the idle time leave the
 value in force and the row shows it again, without a record. A value that comes from elsewhere meanwhile (DDC/CI, a load) is
@@ -305,13 +309,13 @@ hold.
 
 The hold works only at power-on: on the running board it would meet the menu's own holds (a held BACK, an
 accelerating value), and a thumb resting on a key could reset the board. Settings at any other time: the menu row "Reset all settings"
-of the page Settings ("Confirm row" above). Both ways end in `svc_set_reset()`, which blinks the LEDs once when it takes
+of the page System ("Confirm row" above). Both ways end in `svc_set_reset()`, which blinks the LEDs once when it takes
 the reset (`../led_menu.md` "Reset blink") and posts `EV_OSD_RESET`: the "Settings reset" card.
 
 The "Settings reset" card is the no signal card in its second form, `Settings` and `Reset` in place of `Input` and
 `No signal` (`../osd/menu.tsv` page nosig: an enum line whose label column `Input|Settings` names one label per
 choice; one value record changes both, `tools/osd_design.py` label_forms). It shows at the quick card place for the
-card's hide time, like the no signal card, but whatever the setting "Signal info" (it answers a key hold, not a
+card's hide time, like the no signal card, but whatever the setting "Signal card" (it answers a key hold, not a
 signal); not with the backlight off (nobody sees it) and not over a shown menu page (the menu row's own value, back to
 `Press OK`, answers there). At a power-on reset the backlight is on in both starts (emulator, 2026-12-21): with a
 source since the picture (1.4 s after the power), without one since the end of the boot hold (`design:boot-hold`,
@@ -331,7 +335,7 @@ The keys service hands every logical event (for POWER a CLOSE) and, at every sam
 firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `board/<board>/menu_cfg.c`
 (code bank 4; the OSD service is in bank 1, the keys service in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
 `../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through
-`tools/osd_design.py board_rows` (`BOARD_LEDS`: no LED page without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
+`tools/osd_design.py board_rows` (`BOARD_LEDS`: no pages of the status lights without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
 open / page = `svc_osd_page()` + show; close = hide (an edit state is left first, so the next open builds no stale
 state); edit / compact = `svc_osd_edit()`; a value = `svc_osd_value()` of its row (OSD row = menu row + 1 on a page
 with a title); the quick card = `svc_osd_bright()` + `svc_osd_quick_show()`, and `svc_osd_quick_end()` when BACK or
@@ -342,13 +346,12 @@ alone, so the values of a page whose fade-in just began do not cut it short. UP 
 another card is up (the signal card, or a hide still queued) change nothing: the quick card is refused, the value goes
 back and the menu stays closed (as before the menu: a value changes only with its card). Each changed value goes to its consumer (`../menu/consumers.tsv`):
 Brightness -> the quick card value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
-Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Signal info / delay -> `svc_osd_card`, the rows of the LED page -> the settings
-store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field of the state in the row State; the store owns the
-derived Preset and every LED row follows a change, `../led_menu.md` "Page and rows"), State -> the menu itself: the
-rows Colour, Style and Level show that state, and the LEDs too while the page is open,
-Picture edit -> `lib/osd_menu` itself, the rows of the pages Colour settings and White balance -> the settings store alone
-(`../settings/README.md` "Colour values"; Colour and the rows of White balance follow each other); a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
-Signal info, Rotation and Picture edit start at the OSD service's build defaults; then the settings store's values
+Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Signal card (Off, On, With delay) -> `svc_osd_card`, the rows of the status lights -> the settings
+store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field, on the page of a look that of its state; the store owns
+the derived row Lit and every LED row follows a change, `../led_menu.md` "Page and rows"), the rows of the pages Picture,
+Source and White balance -> the settings store alone
+(`../settings/README.md` "Colour values"; Colour mode and the rows of White balance follow each other); a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
+Signal card and Rotation start at the OSD service's build defaults; then the settings store's values
 come in (`../settings/README.md` "The menu and the store"): a key change goes to the store through `values_put()`, the
 one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.
 

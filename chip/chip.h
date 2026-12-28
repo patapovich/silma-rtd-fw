@@ -29,7 +29,7 @@ void chip_hdmi_irq_route(void);
 void chip_hdmi_irq_watch(bool on);
 
 #if SILMA_DP
-/* the USB-C block's power group of the DP build (chip/<chip>/chip_dp.c) */
+/* the USB-C block's power group of the DP build (ip/dp_rx/dp_pwr_rl6492.c) */
 uint8_t chip_dp_pwr_up(void) BANKED;
 /* the receive PHY's power group (the HDMI receiver's) is up: the DP lanes can lock */
 bool chip_dp_rx_ready(void) BANKED;
@@ -41,13 +41,15 @@ void chip_typec_setup(void) BANKED;
 void chip_typec_attach(uint8_t cc1) BANKED;
 void chip_typec_detach(void) BANKED;
 /*
- * the USB-C combo PHY's DP lanes, by the plug orientation (cc1 != 0: on CC1) and the pin assignment
- * (CHIP_DP_PIN_*, codes of this interface)
+ * the USB-C combo PHY's DP lanes (ip/typec/dp_lanes_rl6492.c), by the plug orientation (cc1 != 0:
+ * on CC1) and the pin assignment (CHIP_DP_PIN_*, codes of this interface)
  */
 #define CHIP_DP_PIN_C 0u /* four DP lanes */
 #define CHIP_DP_PIN_E 1u /* four DP lanes, the other lane order and AUX */
 #define CHIP_DP_PIN_D 2u /* the first two lanes of C; the other two pairs are USB 3 */
 void chip_dp_lanes(uint8_t cc1, uint8_t pin) BANKED;
+/* its first part, a step table (chip/<chip>/chip_dp.c) */
+void chip_dp_lane_init(void) BANKED;
 #endif
 
 #endif /* SILMA_CHIP_CHIP_H */

@@ -253,11 +253,11 @@ def style_xfade(fade):
 
 
 def menu_card_default():
-    """1 when spec/osd/menu.tsv's "Signal info" item is On by default (the product default, USER Amendment 10)"""
+    """1 when spec/osd/menu.tsv's "Signal card" item is On by default (the product default, USER Amendment 10)"""
     for r in L.read_table(os.path.join(OSD, 'menu.tsv')):
-        if r.get('label') == 'Signal info':
+        if r.get('label') == 'Signal card':
             return 1 if r['value'] == 'On' else 0
-    die('menu.tsv has no "Signal info" item')
+    die('menu.tsv has no "Signal card" item')
 
 
 def card_defaults(drv):
@@ -266,7 +266,7 @@ def card_defaults(drv):
     if rel not in (0, 1) or dbg not in (0, 1):
         die('driver.tsv card_default_release / card_default_debug must be 0 or 1')
     if dbg != menu_card_default():
-        die('driver.tsv card_default_debug %d differs from the menu.tsv "Signal info" default' % dbg)
+        die('driver.tsv card_default_debug %d differs from the menu.tsv "Signal card" default' % dbg)
     return rel, dbg
 
 
@@ -311,7 +311,7 @@ def gen_h(orient):
 #define OSD_BLEND_LEVEL_LOW %(level_low)du
 
 /*
- * boot value of the setting "Signal info" (the signal card after a new lock or mode change), one driver.tsv row
+ * boot value of the setting "Signal card" (the signal card after a new lock or mode change), one driver.tsv row
  * per build variant: card_default_debug, card_default_release
  */
 #if SILMA_DEBUG

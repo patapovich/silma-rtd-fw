@@ -38,7 +38,7 @@
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
 # make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
-# make boardgen                                      board/<board>/board_gen.h, board_wiring.h, crt0_pins.s and bl_pin.s (pins, LEDs, wiring) from hw/boards/<board>.conf
+# make boardgen                                      board/<board>/board.mk, board_gen.h, board_wiring.h, crt0_pins.s, bl_pin.s and bl_pwm_cfg.h (chip, sound, pins, LEDs, wiring, dimming) from hw/boards/<board>.conf
 # make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
 #                                                    and the images with the backlight on a PWM of the chip (BACKLIGHT=hw-pwm)
 # make panel                                         board/$(BOARD)/panel_profile.c from the files in hw/
@@ -1014,10 +1014,10 @@ $(GEN)/audio_cfg.ok: $(AUDIO_BOARDS:%=spec/board/%_audio.tsv) $(AUDIO_BOARDS:%=b
 audiocfg:
 	$(PYTHON) tools/gen_audio_cfg.py
 
-# the pins of every board by their role (board/<board>/board_gen.h, crt0_pins.s, bl_pin.s) from its file hw/boards/<board>.conf
+# the pins of every board by their role (board/<board>/board_gen.h, crt0_pins.s, bl_pin.s), its wiring and its dimming from its file hw/boards/<board>.conf
 PIN_BOARDS := $(filter $(patsubst board/%/board.mk,%,$(wildcard board/*/board.mk)),$(patsubst hw/boards/%.conf,%,$(wildcard hw/boards/*.conf)))
-$(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(PIN_BOARDS:%=board/%/board.mk) $(PIN_BOARDS:%=board/%/board_gen.h) $(PIN_BOARDS:%=board/%/board_wiring.h) \
-		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) $(wildcard $(PIN_BOARDS:%=board/%/vga_cfg.h)) \
+$(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(wildcard hw/chips/*.conf) $(PIN_BOARDS:%=board/%/board.mk) $(PIN_BOARDS:%=board/%/board_gen.h) $(PIN_BOARDS:%=board/%/board_wiring.h) \
+		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) $(PIN_BOARDS:%=board/%/bl_pwm_cfg.h) $(wildcard $(PIN_BOARDS:%=board/%/vga_cfg.h)) \
 		$(wildcard spec/chip/*/regs.tsv spec/chip/*/pins.tsv spec/chip/*/boot.tsv) tools/gen_board.py tools/board_spec.py tools/silmalib/conf.py \
 		tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1066,7 +1066,7 @@ OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec
 # stay complete. The variants and the gate self-test's cases share one run per tree.
 OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) spec/keys/boards.tsv spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
-	spec/osd/window_fields.tsv board/$(BOARD)/board_wiring.h $(wildcard hw/panels/*.conf)
+	spec/osd/menu_audio.tsv spec/osd/window_fields.tsv board/$(BOARD)/board_wiring.h $(wildcard hw/panels/*.conf)
 # a second board ($(3)): its chip's register table instead of this board's
 OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3) SILMA_PANEL=) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
@@ -1770,16 +1770,16 @@ $(HT)/test_dp_msa: $(ARENA_DEPS) tests/host/test_dp_msa.c lib/dp_msa.c lib/dp_ms
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dp_msa.c lib/dp_msa.c lib/xcopy.c lib/work_arena.c $(ARENA_ON) $(ARENA_MSA)
 
 # the deep colour pixel clock's numbers against the factory firmware's register values
-$(HT)/test_deep_clk: tests/host/test_deep_clk.c lib/deep_clk.c lib/deep_clk.h lib/deep_image.h lib/study_image.h lib/long_div.c \
+$(HT)/test_deep_clk: tests/host/test_deep_clk.c lib/deep_clk.c lib/deep_clk.h lib/sclk_pll.c lib/sclk_pll.h lib/deep_image.h lib/long_div.c \
 		lib/long_div.h lib/work_arena.c lib/work_arena.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_deep_clk.c lib/deep_clk.c lib/long_div.c lib/work_arena.c
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_deep_clk.c lib/deep_clk.c lib/sclk_pll.c lib/long_div.c lib/work_arena.c
 
 # the DP stream clock's numbers against the factory firmware's register values
-$(HT)/test_dp_clk: tests/host/test_dp_clk.c lib/dp_clk.c lib/dp_clk.h lib/long_div.c lib/long_div.h lib/work_arena.c lib/work_arena.h \
+$(HT)/test_dp_clk: tests/host/test_dp_clk.c lib/dp_clk.c lib/dp_clk.h lib/sclk_pll.c lib/sclk_pll.h lib/long_div.c lib/long_div.h lib/work_arena.c lib/work_arena.h \
 		lib/video_timing.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dp_clk.c lib/dp_clk.c lib/long_div.c lib/work_arena.c $(ARENA_ON) $(ARENA_CLK) -lm
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dp_clk.c lib/dp_clk.c lib/sclk_pll.c lib/long_div.c lib/work_arena.c $(ARENA_ON) $(ARENA_CLK) -lm
 
 # the sampling clock of an analog input: worked numbers, every timing of the table, the H edge at every phase
 $(HT)/test_vga_clk: tests/host/test_vga_clk.c lib/vga_clk.c lib/vga_clk.h lib/records.h spec/vga/modes.tsv chip/chip.h \
@@ -2048,7 +2048,7 @@ $(HT)/test_seq_dp: tests/host/test_seq.c lib/seq.c lib/seq.h chip/$(CHIP)/seq_ta
 # core lib/upd_*.c takes its flash primitives from the loader or the image that links it, and is tested by test_upd
 # and test_silma_update with a fake NOR part instead.
 HOST_CORE_SVC := svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_vrr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c
-HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))) board/$(BOARD)/ir_cfg.c $(HOST_CORE_SVC)
+HOST_CORE_SRCS := $(filter-out lib/seq.c lib/upd_%.c,$(sort $(wildcard lib/*.c))) board/$(BOARD)/ir_cfg.c $(PAIR_DIR)/edid_feat.c $(HOST_CORE_SVC)
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
@@ -2453,11 +2453,11 @@ $(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc
 # the shared receive path under a silent DP source: the DP receiver service, its verbs, the receiver driver and the
 # training answer on a register model; a link setting alone or a source gone in a training gives the path back
 $(HT)/test_dp_path: tests/host/test_dp_path.c svc/svc_dp.c svc/svc_dp_hdr.c ip/dp_rx/dp_sdp.c ip/dp_rx/dp_sdp.h ip/dp_rx/in_dp.c ip/dp_rx/dp_rx.c ip/dp_rx/dp_rx.h ip/dp_rx/dp_caps.c ip/dp_rx/dp_caps.h ip/dp_rx/dp_lane.h lib/dp_sink.c \
-		ip/dp_rx/dp_stream.c ip/dp_rx/dp_stream.h ip/ddc/ddc_dp.c ip/ddc/ddc.h $(PAIR_DIR)/edid_bytes.c $(PAIR_DIR)/edid_feat.c lib/edid_feat.c lib/edid_feat.h board/$(BOARD)/board.h ip/measure/measure.h lib/dp_clk.c lib/dp_clk.h lib/long_div.c \
+		ip/dp_rx/dp_stream.c ip/dp_rx/dp_stream.h ip/dp_rx/sclk_pll.c ip/dp_rx/sclk_pll.h lib/sclk_pll.c lib/sclk_pll.h ip/ddc/ddc_dp.c ip/ddc/ddc.h $(PAIR_DIR)/edid_bytes.c $(PAIR_DIR)/edid_feat.c lib/edid_feat.c lib/edid_feat.h board/$(BOARD)/board.h ip/measure/measure.h lib/dp_clk.c lib/dp_clk.h lib/long_div.c \
 		lib/dp_sink.h lib/dp_msa.c lib/dp_msa.h lib/dpcd.h lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h \
 		lib/seq.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_dp_path.c lib/dp_sink.c lib/dp_msa.c lib/dp_clk.c lib/xcopy.c lib/long_div.c lib/work_arena.c $(PAIR_DIR)/edid_bytes.c \
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_dp_path.c lib/dp_sink.c lib/dp_msa.c lib/dp_clk.c lib/sclk_pll.c lib/xcopy.c lib/long_div.c lib/work_arena.c $(PAIR_DIR)/edid_bytes.c \
 		$(PAIR_DIR)/edid_feat.c lib/edid_feat.c
 
 # the HDCP 1.4 key loader on a register model with a synthetic block (no device key, no facsimile key): KSV rule,

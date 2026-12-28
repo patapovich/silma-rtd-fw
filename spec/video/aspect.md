@@ -62,8 +62,8 @@ set-up runs takes effect when that set-up would show its picture; a change in a 
 effect when the picture returns. A plan that failed with the input still locked is made again with the new value.
 A return of the same timing after a loss with a new setting or a new AVI picture aspect is a new set-up, not the
 fast return. Without a plan the value is only stored; at power-on the setting is the default. The user sets it
-with the row Aspect of the menu page Picture (spec/osd/menu.tsv: Full, Keep, Zoom, 1:1, Integer, Square = Integer
-square): OK opens the compact card, UP / DOWN step through the choices, each one planned at once. The settings store
+with the row Picture size of the first menu page (spec/osd/menu.tsv: Fit = Keep, Fill = Zoom, Stretch = Full, 1:1, Integer,
+Square = Integer square): OK opens the compact card, UP / DOWN step through the choices, each one planned at once. The settings store
 keeps the id (spec/settings/values.tsv aspect) and gives it to the display service at the load; a picture already
 planned with another setting is planned again. DEBUG builds also have the debug command C5 42 (spec/debug_cmds.tsv DISP_ASPECT),
 which neither the menu nor the store sees.

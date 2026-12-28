@@ -360,8 +360,7 @@ uint8_t svc_hdmi_ddcci_state(void) BANKED;
  *                and the DDC/CI timing report read it, the receivers compare @t
  *
  * @deep: images with SVC_DEEP_IMAGE: the source sends more than 8 bits a component: the line buffer
- *        then keeps ten (SVC_IN_DEEP(); in a DP build the HDMI receiver refuses deep colour, so its
- *        copy stays false)
+ *        then keeps ten (SVC_IN_DEEP())
  *
  * Written by svc_hdmi, before it posts EV_IN_TIMING (@t, @w, @pixel_rep, @field, @pic_aspect,
  * @fmt, @known, @src_polarity) or EV_IN_AVMUTE (@avmute) to SVC_DISP, @known also at
@@ -614,7 +613,7 @@ bool svc_disp_oor_card(void) BANKED;
 struct panel_facts;
 
 /**
- * svc_panel_facts() - what the panel reported, for the info page "Panel & system"
+ * svc_panel_facts() - what the panel reported, for the info page "About"
  *
  * Return: the panel service's cached facts (lib/panel_facts.h): the trained link while the video
  * runs; EDID and DPCD "not read yet" (have bits clear) until the panel identification reads land
@@ -631,7 +630,7 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
  *
  * Builds the chosen page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
- * setting "Signal info" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
+ * setting "Signal card" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
  * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting;
  * EV_OSD_RESET (svc_set_reset()) its settings reset form, whatever the setting; EV_OSD_UNSUPP
  * (svc_disp, the mode policy refused a new lock or mode) the refused card, with the setting.
@@ -659,12 +658,12 @@ void svc_keys_run(uint8_t ev) BANKED;
 uint8_t svc_osd_orient(uint8_t o) BANKED;
 
 /**
- * svc_osd_choice() - the colour preset the picture page names (the row OSD_PG_LOAD_ROW)
- * @choice: choice index (spec/osd/menu.tsv picture / Colour)
+ * svc_osd_choice() - the colour preset the first page names (the row OSD_PG_LOAD_ROW)
+ * @choice: choice index (spec/osd/menu.tsv menu / Colour mode)
  *
  * The next build and the end of a compact card load the name; the row's own card draws it with
  * svc_osd_redraw_value(). A built list page with another name is built again, as in
- * svc_osd_orient() (a change over DDC/CI, or with "Picture edit" Full).
+ * svc_osd_orient() (a change over DDC/CI, or a reset).
  * Return: 1 when the page is built again (in its list state), else 0. Context: main context;
  * code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
@@ -723,7 +722,7 @@ enum svc_osd_edit_mode {
 
 /**
  * svc_osd_edit() - put a range item of the built page into value-edit state or back
- * @row: menu row number of the item (title 0; picture page: Brightness 1)
+ * @row: menu row number of the item (title 0; first page: Brightness 1)
  * @on: enum svc_osd_edit_mode as a byte (the debug argument): 0 = the list page, 1 = value-edit
  *       state in place, 2 = the compact one-row card of a picture item at the quick-card position
  *
@@ -842,21 +841,10 @@ void svc_osd_dbg_blend(uint8_t how) BANKED;
  *
  * A shown menu page fades out, moves and fades in (position registers only, ip/osd osd_page_move),
  * a hidden one moves at once; otherwise the next build uses it. The cards keep their own preset
- * unless svc_osd_card_place() sends them along. The caller saves the setting. Context: main
- * context; BANKED: code bank 1. Return: E_OK, E_ARG for a preset out of range (also kept in the
- * service state).
+ * (OSD_PG_PLACE_QUICK). The caller saves the setting. Context: main context; BANKED: code bank 1.
+ * Return: E_OK, E_ARG for a preset out of range (also kept in the service state).
  */
 uint8_t svc_osd_place(uint8_t p) BANKED;
-
-/**
- * svc_osd_card_place() - the setting "Quick card" (spec/osd/STYLE.md "Quick card")
- * @at_menu: 0 = the quick, signal, no signal, refused and compact cards at OSD_PG_PLACE_QUICK,
- *           else at the preset of svc_osd_place()
- *
- * The next card takes it; a shown card stays. The caller saves the setting. Context: main context;
- * BANKED: code bank 1.
- */
-void svc_osd_card_place(uint8_t at_menu) BANKED;
 
 /**
  * svc_osd_shift() - the OSD goes down with the display timing (ip/osd/osd.h osd_shift())
@@ -908,7 +896,7 @@ void svc_osd_quick_end(void) BANKED;
 void svc_osd_bright(uint8_t v) BANKED;
 
 /**
- * svc_osd_card() - the settings "Signal info" and "Signal info: delay" (spec/osd/menu.tsv page
+ * svc_osd_card() - the setting "Signal card" and its choice With delay (spec/osd/menu.tsv page
  * settings)
  * @on: the signal card shows after a new lock or mode change
  * @dly: the card has its scaler delay row
@@ -920,7 +908,7 @@ void svc_osd_card(bool on, bool dly) BANKED;
 
 /**
  * svc_menu_start() - the firmware menu (svc/svc_menu.c, spec/keys/README.md "Menu in the
- * firmware"): the board's page table, start values, quick row and "Picture edit" slot
+ * firmware"): the board's page table, start values and quick row
  *
  * Called by the keys service at its EV_START. Context: main context; BANKED: code bank 1.
  */
@@ -1367,6 +1355,16 @@ void svc_set_vga(void) BANKED;
  */
 uint8_t svc_set_reset(void) BANKED;
 
+/**
+ * svc_set_defaults() - the values of a group of settings back to their defaults, as key changes
+ * @from: first id, SV_* below SV_COUNT and not SV_BRIGHTNESS (the backlight follows svc_set_put())
+ * @to: last id
+ *
+ * For the reset rows of the menu pages. Return: E_OK, or the refusal of the last one (E_BUSY
+ * before the load at boot ends). Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_defaults(uint8_t from, uint8_t to) BANKED;
+
 /*
  * the audio settings (spec/audio/README.md S10): images with the audio output link
  * svc/svc_audio_set.c, the others keep the values in the store and get empty hooks
@@ -1414,7 +1412,7 @@ void svc_audio_ev(uint8_t ev) BANKED;
 
 /*
  * The LED fields (spec/led_menu.md "Page and rows"): three per state (the menu's rows Colour, Level
- * and Style for the state in its row State; svc/svc_menu.c led_field()), the Preset and Swap.
+ * and Style on the page of that state; svc/svc_menu.c led_field()), the Preset (row Lit) and Swap.
  * A field's value is the menu's choice index: colour Green, Red, Both, Off (enum led_colour), level
  * 100 / 50 / 25 / 20 % (enum led_level), style Steady, Breathing, Blink (enum led_style), Swap
  * Off, On, Preset enum led_preset.
@@ -1434,7 +1432,7 @@ enum led_menu_field {
 	LED_MF_COUNT
 };
 
-/* the Preset row's choices (spec/led_menu.md "Preset row", menu order) */
+/* the choices of the row Lit (spec/led_menu.md "Row Lit", menu order) */
 enum led_preset {
 	LED_PRE_FACTORY,
 	LED_PRE_NOSIGNAL,

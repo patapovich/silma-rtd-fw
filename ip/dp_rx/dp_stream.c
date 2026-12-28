@@ -10,12 +10,14 @@
 #include "ip/dp_rx/dp_stream.h"
 #include "ip/dp_rx/dp_caps.h" /* dprx_caps_varies(), dprx_caps_vsc() */
 #include "ip/dp_rx/dp_lane.h" /* dp_lane_errors() */
+#include "ip/dp_rx/sclk_pll.h"
 #include "chip/chip.h"
 #include "chip_fields.h"
 #include "hal/delay.h"
 #include "hal/reg.h"
 #include "ip/measure/measure.h" /* measure_input_dp(), measure_watch_dp() */
 #include "kernel/k.h"           /* k_now16() */
+#include "lib/deep_image.h"     /* HDMIRX_DEEP_IMAGE */
 #include "lib/dp_clk.h"
 #include "lib/dp_msa.h"
 #include "lib/dp_sink.h"
@@ -326,6 +328,20 @@ static void out_rgb(uint8_t v)
 		v);
 }
 
+/*
+ * HDMI deep colour makes its pixel clock by the same generator (ip/hdmi_rx/mac_deep.c).
+ * path_away(): the receive path is that input's, no set-up here. sclk_taken(): the generator runs,
+ * or ran last, from the TMDS clock.
+ */
+#if HDMIRX_DEEP_IMAGE
+#define path_away()  (reg_ftest(SYS_RXPATH_SEL_HDMI) != 0u)
+#define sclk_taken() (reg_ftest(DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL) == SCLK_TAKEN)
+#define SCLK_TAKEN   reg_fval(DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL, SCLK_IN_TMDS)
+#else
+#define path_away()  false
+#define sclk_taken() false
+#endif
+
 /* the output off */
 static void strm_off(void)
 {
@@ -335,7 +351,8 @@ static void strm_off(void)
 	out_rgb(REG_FIELDS_OFF);
 	reg_fwr(DPRX_SCLK_SDM_OCLK_EN, FIELD_OFF);
 	reg_fwr(DPRX_GEN_CTRL_DISP_EN, FIELD_OFF);
-	reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN, FIELD_ON);
+	if (!sclk_taken())
+		reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN, FIELD_ON);
 }
 
 static void strm_next(uint8_t step)
@@ -586,23 +603,17 @@ static void strm_timing(void)
 	}
 }
 
-/* PLL input = the link clock; every write of the byte loads the PLL's codes */
-#define SCLK_IN_LINK 1u
+/* every write of the byte loads the PLL's codes */
 #define SCLK_LOAD                                                  \
 	(reg_fval(DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL, SCLK_IN_LINK) | \
 	 reg_fval(DPRX_SCLK_CTRL_SCLKG_DBUF, FIELD_ON))
 /* default VCO level; phase swallow and frequency tuning are on with it */
 #define VCO_LEVEL 2u
-/* loop filter codes; the charge pump code comes from the calibration */
-#define LOOP_RS 3u
-#define LOOP_CS 3u
 /* the factory's time after each step of the PLL's start, in ms */
 #define PLL_STEP_MS 2u
 #define US_PER_MS   1000u /* the unit */
 /* a spare bit of the PLL the factory clears, meaning open */
 #define PLL_SPARE 0x02u
-/* the PLL's codes hold N less 2; N = the link rate code */
-#define PLL_N_LESS 2u
 
 static void pll_wait(void)
 {
@@ -612,7 +623,7 @@ static void pll_wait(void)
 		hal_delay_us(US_PER_MS);
 }
 
-/* the stream clock's PLL set up from strm_clk and calibrated */
+/* the stream clock's PLL set up from strm_clk and calibrated; N = the link rate code */
 static void strm_pll(void)
 {
 	reg_wr(DPRX_SCLK_PLL_PWR_REG,
@@ -623,28 +634,14 @@ static void strm_pll(void)
 			    reg_fval(DPRX_SCLK_PLL_WD_REG_DPLL_RESERVE, FIELD_ON) |
 			    reg_fval(DPRX_SCLK_PLL_WD_REG_DPLL_STOP, FIELD_ON));
 	reg_upd(DPRX_SCLK_PLL_RSV_REG, PLL_SPARE, REG_FIELDS_OFF);
-	reg_wr(DPRX_SCLK_PLL_DIVS_REG, strm_clk.div_s);
-	reg_wr(DPRX_SCLK_OFFS_LO_REG, strm_clk.offs_lo);
-	reg_wr(DPRX_SCLK_OFFS_MID_REG, strm_clk.offs_mid);
-	reg_wr(DPRX_SCLK_OFFS_HI_REG, strm_clk.offs_hi);
-	reg_wr_byte(DPRX_SCLK_SDM, reg_fval(DPRX_SCLK_SDM_SDM_EN, FIELD_ON));
-	reg_wr_byte(DPRX_SCLK_CTRL, SCLK_LOAD);
-	reg_wr(DPRX_SCLK_PLL_M_REG, strm_clk.pll_m);
-	reg_wr(DPRX_SCLK_PLL_N_REG, (uint8_t)(dprx_mode.link_bw - PLL_N_LESS));
-	reg_wr(DPRX_SCLK_OFFS_HI_REG,
-	       (uint8_t)(DPRX_SCLK_OFFS_HI_SCLKG_LD_D_CODE_MASK | strm_clk.offs_hi));
-	reg_wr_byte(DPRX_SCLK_CTRL, SCLK_LOAD);
+	sclk_pll_load(&strm_clk.pll, (uint8_t)(dprx_mode.link_bw - SCLK_CODE_LESS), SCLK_LOAD);
 	reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_PWDN, FIELD_OFF);
 	pll_wait();
 	reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_CMPEN, FIELD_ON);
 	pll_wait();
 	reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_CALLCH, FIELD_ON);
 	pll_wait();
-	reg_fwr(DPRX_SCLK_PLL_PWR_REG_DPLL_CALSW, FIELD_ON);
-	reg_wr(DPRX_SCLK_PLL_LOOP_REG,
-	       (uint8_t)(reg_fval(DPRX_SCLK_PLL_LOOP_REG_DPLL_RS, LOOP_RS) |
-			 reg_fval(DPRX_SCLK_PLL_LOOP_REG_DPLL_CS, LOOP_CS) |
-			 dp_clk_pump(strm_clk.pll_m, reg_frd(DPRX_SCLK_PLL_CAL_REG_DPLL_CAL))));
+	sclk_pll_cal(strm_clk.pll.m, SCLK_PUMP_LINK);
 }
 
 /* the tracking codes: integral 4 and proportional 7FFF while it pulls in, then 2 and strm_clk's */
@@ -940,6 +937,10 @@ void dprx_stream_poll(void) BANKED
 		return;
 	}
 	rd.t_video = tick;
+	if (path_away())
+		return; /* a held description stays */
+	if (shown && sclk_taken())
+		mode_drop(DPRX_MODE_NO_VIDEO); /* the other input had the clock: from the start */
 	strm_run(tick);
 	shown = strm.step != STEP_OFF; /* a set-up that failed ends here */
 	if (!msa_agree(tick, vbid, shown ? READ_SHOWN : READ_N))

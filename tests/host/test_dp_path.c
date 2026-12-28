@@ -52,6 +52,7 @@ static volatile uint8_t *sdp_flags(void);
 #include "ip/dp_rx/dp_rx.c"
 #include "ip/dp_rx/dp_caps.c"
 #include "ip/dp_rx/dp_stream.c"
+#include "ip/dp_rx/sclk_pll.c"
 #include "ip/dp_rx/in_dp.c"
 #include "ip/ddc/ddc_dp.c"
 #include "board.h" /* board_edid */
@@ -932,6 +933,41 @@ static uint8_t stream_up(void)
 	       dprx_mode.why);
 	return dprx_mode.gen;
 }
+
+#if HDMIRX_DEEP_IMAGE
+/*
+ * design:hdmi-deep: the HDMI input makes its pixel clock by the same generator while the receive
+ * path is its own. A stream is not set up then, a running one starts again when the path is back,
+ * and a DP loss leaves that input's PLL alone
+ */
+static void test_stream_deep(void)
+{
+	const uint8_t tmds = reg_fval(DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL, SCLK_IN_TMDS);
+
+	test_stream_popup();
+	EXPECT((regs[DPRX_SCLK_CTRL_REG] & DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_MASK) ==
+		       reg_fval(DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL, SCLK_IN_LINK),
+	       "%s", "a stream: the link clock");
+	regs[SYS_RXPATH_SEL_REG] |= SYS_RXPATH_SEL_HDMI_MASK;
+	regs[DPRX_SCLK_CTRL_REG] = tmds;
+	regs[DPRX_SCLK_PLL_PWR_REG] = 0u;
+	dprx_stream_poll();
+	EXPECT(regs[DPRX_SCLK_CTRL_REG] == tmds && regs[DPRX_SCLK_PLL_PWR_REG] == 0u, "%s",
+	       "path HDMI, deep colour: the generator is left alone");
+	dprx_stream_drop();
+	EXPECT(regs[DPRX_SCLK_PLL_PWR_REG] == 0u, "%s", "a DP loss: the PLL stays up");
+
+	test_stream_popup();
+	regs[DPRX_SCLK_CTRL_REG] = tmds; /* the path went and is back */
+	run(UP_MS + READS_MS);
+	EXPECT((regs[DPRX_SCLK_CTRL_REG] & DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL_MASK) ==
+			       reg_fval(DPRX_SCLK_CTRL_SCLKG_PLL_IN_SEL, SCLK_IN_LINK) &&
+		       dprx_mode.state == DPRX_MODE_OK,
+	       "path back: the stream has its clock again (state %u)", dprx_mode.state);
+	dprx_stream_drop();
+	EXPECT(regs[DPRX_SCLK_PLL_PWR_REG] != 0u, "%s", "a DP loss: its own PLL goes down");
+}
+#endif
 
 static void test_stream_faults(void)
 {
@@ -1822,6 +1858,9 @@ int main(void)
 	test_long_pass();
 	test_lane_offer();
 	test_stream_popup();
+#if HDMIRX_DEEP_IMAGE
+	test_stream_deep();
+#endif
 	test_stream_faults();
 	test_stream_edges();
 	test_stream_way();

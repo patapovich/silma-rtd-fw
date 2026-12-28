@@ -70,6 +70,7 @@ def put(text, **lines):
 FHD = read(os.path.join(EXAMPLES, 'panels', 'example_fhd_133.conf'))
 OWN = read(os.path.join(EXAMPLES, 'boards', 'example_board.conf'))
 V5 = put(FHD, name='EXAMPLE-5V-116 (made up)', supply='5 V')
+JUMPER = put(OWN, supply='by jumper: 3.3 V, 5 V')
 LVDS = put(FHD, name='EXAMPLE-LVDS-101 (made up)', kind='lvds', connector='lvds 40 contacts', lane_speeds='not known',
            use_lane_speed='not known')
 UHD = put(FHD, name='EXAMPLE-UHD-156 (made up)', connector='edp 40 contacts', lanes='4', lane_speeds='2.7 Gb/s, 5.4 Gb/s',
@@ -211,6 +212,23 @@ def screens():
         conf('board = example_board\npanel = example_fhd_133\n')
         write(os.path.join(d, 'hw/panels/example_5v_116.conf'), V5)
         run('another voltage', 'check', 'example_board', 'example_5v_116')
+        write(os.path.join(d, BOARD), JUMPER)
+        run('a board with a jumper', 'check')
+        run('setup, the jumper was not measured', 'setup', answers='\n0\n')
+        run('setup, the jumper was measured', 'setup', answers='\n3.4 A\n3,34\nexample_fhd_133\ntry\n\n', show='silma.conf')
+        run('check after it', 'check')
+        run('setup again keeps the answer', 'setup', answers='\n\n\ntry\n\n', show='silma.conf')
+        run('show the measured voltage', 'show')
+        conf('board = example_board\npanel = example_fhd_133\npanel supply = 5V\n')
+        run('the jumper sits at another voltage', 'check')
+        write(os.path.join(d, PANEL), put(FHD, status='new', wait_for_panel_ready='not known'))
+        run('a panel file with an open line', 'check', PANEL)
+        write(os.path.join(d, PANEL), put(FHD, status='new', stream_timing_ignored='not known', v_total_in_a_window='not known'))
+        run('a panel file with lines no data sheet names', 'check', PANEL)
+        write(os.path.join(d, BOARD), OWN)
+        conf('board = example_board\npanel = example_fhd_133\n')
+        run('and a board that goes with it', 'check')
+        write(os.path.join(d, PANEL), FHD)
         run('share what Silma has', 'share', 'pcb800869', 'lp097qx1')
         run('share one name', 'share', 'pcb800869')
         new = put(OWN, status='new').replace('hdmi = works', 'hdmi = new')
@@ -392,6 +410,7 @@ def keep_uid():
 
 def refusals():
     """{id of a refusal: (board text, panel text, lines of silma.conf, made of check_pair)}: each a sound pair with one fault"""
+    new = put(OWN, status='new').replace('hdmi = works', 'hdmi = new')
     q = {'KIND': (OWN, LVDS), 'SUPPLY-DIFF': (OWN, V5), 'SUPPLY-UNKNOWN': (OWN, put(FHD, supply='not known')),
          'LANES': (put(OWN, lanes='1', lane_order='0'), FHD),
          'SPEED': (OWN, put(FHD, lanes='1')), 'SPEED-COMMON': (OWN, put(FHD, lane_speeds='5.4 Gb/s', use_lane_speed='5.4 Gb/s')),
@@ -399,7 +418,11 @@ def refusals():
          'BACKLIGHT-SUPPLY': (OWN.replace('supply 12 V', 'supply 24 V'), FHD), 'BACKLIGHT-NONE': (put(OWN, backlight='none'), FHD),
          'BACKLIGHT-UNKNOWN': (OWN, FHD.replace('own driver', 'not known')),
          'CONNECTOR-DIFF': (put(OWN, connector='edp 40 contacts'), FHD), 'CONNECTOR-UNKNOWN': (OWN, put(FHD, connector='not known')),
-         'BOARD-STATUS': (put(OWN, status='new').replace('hdmi = works', 'hdmi = new'), FHD),
+         'SPEED-USE': (OWN, put(FHD, use_lane_speed='1.62 Gb/s')), 'SUPPLY-JUMPER': (JUMPER, FHD),
+         'SUPPLY-NOT-OFFERED': (OWN, FHD, 'panel supply = 5 V\n'),
+         'PANEL-OPEN': (OWN, put(FHD, status='new', supply_off_to_supply_on='not known')),
+         'BOARD-STATUS': (put(OWN, status='test images only').replace('hdmi = works', 'hdmi = new'), FHD),
+         'BOARD-NEW': (new, FHD), 'BOARD-OPEN': (put(new, lane_speed='not known'), FHD),
          'INPUT': (OWN, FHD, 'usb-c = yes\n'), 'NOT-MADE': (OWN, FHD, '', lambda b, p: 'a reason for %s + %s.' % (b, p)),
          'NO-FIRMWARE': (OWN, FHD, '', lambda b, p: None),
          'UNTESTED': (OWN, FHD),
@@ -427,7 +450,7 @@ def test_refusals():
             ids, res = judge(d, *args)
             want = 'untested' if cid == 'UNTESTED' else 'stop'
             # too many pixels for the chip are too many for the lanes, and too few lanes carry too little: a second reason there
-            check('refusal %s' % cid, res == want and (cid in ids if cid in ('CLOCK', 'LANES') else ids == [cid]), (ids, res))
+            check('refusal %s' % cid, res == want and (cid in ids if cid in ('CLOCK', 'LANES') else ids == [cid] + ['BOARD-NEW'] * (cid == 'BOARD-OPEN')), (ids, res))
         # a board that claims to work has to say where its keys are, so this one takes a board object by hand
         hw = F.Hw(os.path.join(d, 'hw'))
         b = hw.boards['example_board']
@@ -437,6 +460,89 @@ def test_refusals():
         check('every refusal has its pair here', set(pairs) | {'BOARD-KEYS'} == set(F.CHECKS), set(F.CHECKS) ^ set(pairs))
         ids, res = judge(d, OWN, FHD, 'untested = yes\n', None)
         check('a pair nobody has run is built when the user says so', (ids, res) == ([], 'ok'), (ids, res))
+        for name, board, panel, user, want in (
+                ('a jumper that sits right', JUMPER, FHD, 'panel supply = 3.3 V\n', ['UNTESTED']),
+                ('a jumper measured a little beside it', JUMPER, FHD, 'panel supply = 3.34 V\n', ['UNTESTED']),
+                ('a jumper that sits at another voltage', JUMPER, FHD, 'panel supply = 5 V\n', ['SUPPLY-DIFF']),
+                ('a voltage the jumper does not have', JUMPER, FHD, 'panel supply = 9 V\n', ['SUPPLY-NOT-OFFERED']),
+                ('a panel for none of its voltages', JUMPER, put(FHD, supply='9 V'), '', ['SUPPLY-JUMPER']),
+                ('a jumper and a panel nobody knows', JUMPER, put(FHD, supply='not known'), '', ['SUPPLY-UNKNOWN']),
+                ('a board not on record, measured by its owner', put(OWN, supply='not measured'), FHD, 'panel supply = 3.3 V\n', ['UNTESTED']),
+                ('the same with another voltage', put(OWN, supply='not measured'), FHD, 'panel supply = 5 V\n', ['SUPPLY-DIFF']),
+                ('a supply within 5 %', put(OWN, supply='3.45 V'), FHD, '', ['UNTESTED']),
+                ('a supply outside 5 %', put(OWN, supply='3.5 V'), FHD, '', ['SUPPLY-DIFF']),
+                ('a new board nobody counted the lanes of', put(refusals()['BOARD-NEW'][0], lanes='not known'), FHD, '',
+                 ['BOARD-OPEN', 'BOARD-NEW'])):
+            ids, _ = judge(d, board, panel, user, None if want != ['UNTESTED'] else lambda b, p: '')
+            check('pair: ' + name, ids == want, ids)
+
+
+def test_walk():
+    """the files that three people wrote from a data sheet and a meter, with nothing but hw/README.md: they stay files without a
+    mistake, and what is open in them is said"""
+    with tempfile.TemporaryDirectory() as d:
+        for rel in ('hw', EXAMPLES):
+            shutil.copytree(os.path.join(ROOT, rel), os.path.join(d, 'hw'), dirs_exist_ok=True)
+        hw = F.Hw(os.path.join(d, 'hw'))
+        check('the walkers\' files have no mistake', not hw.bad, [str(e) for e in hw.bad])
+        for b, p, user, want, open_b, open_p in WALKS:
+            write(os.path.join(d, 'silma.conf'), user)
+            items = F.check_pair(hw, hw.boards[b], hw.panels[p], C.read(os.path.join(d, 'silma.conf'), 'user'))
+            check('walk: %s + %s' % (b, p), [i.id for i in items if i.level == 'stop'] == want, [i.id for i in items if i.level == 'stop'])
+            took = [i.text.split('"')[1] for i in items if i.id == 'PANEL-TAKEN']
+            check('taken for %s' % p, took == {'tm116wx31': ['stream timing ignored', 'v total in a window']}.get(p, []), took)
+            for c, words in ((hw.boards[b], open_b), (hw.panels[p], open_p)):
+                text = '\n'.join(t for _, t in F.todo(c))
+                check('still to do: ' + c.name, all(w in text for w in words) and bool(text) == bool(words), text)
+
+
+# lines of the example panel (1080 lines of 15 us, typical v total 1111), what an image takes for the line that is not known, None = nothing
+STAND_INS = (
+    ('v_total_in_a_window', {}, 'from 1111'), ('v_total_in_a_window', {'v_total': 'from 1106'}, 'from 1114'),
+    ('v_total_in_a_window', {'v_total': 'up to 1300'}, None), ('v_total_in_a_window', {'v_total': 'not known'}, None),
+    ('vertical_blank', {'v_total': '1090 .. 1300'}, 'up to 3304 us'), ('vertical_blank', {'v_total': 'from 1090'}, 'up to 466 us'),
+    ('vertical_blank', {'v_total': '1090 .. 1100'}, 'up to 466 us'), ('vertical_blank', {'v_total': 'not known'}, None),
+    ('stream_timing_ignored', {}, 'yes'), ('spread', {}, None), ('v_front_porch', {}, None), ('supply_off_to_supply_on', {}, None))
+
+
+def test_stand_ins():
+    """what an image takes for a line that no data sheet names, and that it is what the numbers for the generators are made of"""
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'x.conf')
+        name = {'v total in a window': 'dv_min_win', 'vertical blank': 'nominal_vblank_max', 'stream timing ignored': 'msa_timing_par_ignore'}
+
+        def made(text):
+            write(path, text)
+            c = C.read(path, 'panel')
+            assert not C.problems(c), C.problems(c)
+            try:
+                return c, {k: n.value for x in (V.panel(c), V.limits(c)) for k, n in x.items()}
+            except C.ConfError as e:
+                return c, str(e)
+
+        for line, other, want in STAND_INS:
+            key = line.replace('_', ' ')
+            head, limits = put(FHD, status='new').split('[limits]')
+            limits = put(limits, **other)
+            text = head + '[limits]' + limits
+            c, got = made(put(text, **{line: 'not known'}))
+            part = next(s for s, keys in c.sections.items() if key in keys and (s != 'timing'))
+            took = V.stand_in(c, part, key)
+            says = '%s, %s' % (key, other or 'as it is')
+            check('not known: %s: %s' % (says, want), (took and took[0]) == want, took)
+            check('its numbers: %s' % says, isinstance(got, str) if want is None else got[name[key]] == made(put(text, **{line: want}))[1][name[key]], got)
+            check('what a person reads: %s' % says, F.must_have(c, part, key) == (want is None) and len(F.taken(c)) == (want is not None))
+
+
+WALKS = (
+    ('hk_m2556_e2', 'kv133fh2_a1', '', ['BOARD-OPEN', 'BOARD-KEYS', 'BOARD-NEW'],
+     ('timing list = own memory', 'with picture 1', 'interrupt lines', 'keys of the board'), ()),
+    ('jx_2556t_dp', 'sr101qx4_n20', '', ['BOARD-OPEN', 'CLOCK', 'CONNECTOR-UNKNOWN', 'BOARD-NEW'],
+     ('ddc channel', 'lane speed'), ()),
+    ('mt2556l', 'tm116wx31', 'panel supply = 3.3 V\n',
+     ['BOARD-OPEN', 'CONNECTOR-UNKNOWN', 'CONNECTOR-UNKNOWN', 'BOARD-KEYS', 'PANEL-OPEN', 'BOARD-NEW'],
+     ('no line for: flash write protect', 'displayport', 'by jumper: 3.3 V, 5 V'), ('panel ready to link training', 'picture off to supply off')),
+)
 
 
 # ---- 3. the gate -----------------------------------------------------------------------------------------------
@@ -477,12 +583,13 @@ def numbers(path, kind):
     try:
         got = [V.board(c)] if kind == 'board' else [V.panel(c), V.limits(c)]
         out = [(k, n.value) for x in got for k, n in x.items()]
-        if kind == 'board':             # the pins, the LEDs, the wiring of HDMI and of the lanes
+        if kind == 'board':             # chip, sound, the pins, the LEDs, the wiring of HDMI and of the lanes, the dimming
             root, name = os.path.dirname(os.path.dirname(os.path.dirname(path))), os.path.basename(path)[:-len('.conf')]
             chip = target.chip_of(root, name)
             pins, setup = gen_board.load(root, name), gen_board.setup_of(root, chip)
-            out += [gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(root, pins, name),
-                    gen_board.render_asm(pins, setup, name), gen_board.render_bl(pins, name)]
+            out += [gen_board.render_mk(root, name), gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(root, pins, name),
+                    gen_board.render_asm(pins, setup, name), gen_board.render_bl(pins, name),
+                    gen_board.render_bl_pwm(root, pins, name, gen_board.chip_values(root, chip)[0])]
         return out
     except (C.ConfError, gen_board.SpecError):
         return None
@@ -544,10 +651,19 @@ def test_gate():
             write(os.path.join(d, rel), old)
 
         one, two = 'hw/boards/pcb800869.conf', 'hw/boards/rtd2556t_97.conf'
-        broken('a board dimmed by a PWM loses the line of it', two, lambda t: re.sub(r'(?m)^backlight dimming .*\n', '', t), 'HW-BOARD')
         broken('a protected place is missing', one, lambda t: re.sub(r'(?m)^settings 2 .*\n', '', t), 'HW-FLASH')
         broken('no keys to keep, but the table names a place', one, lambda t: put(t, keys_of_the_board='none'), 'HW-FLASH')
         broken('the option of the buttons is gone', one, lambda t: re.sub(r'(?s)\[option button-direction.*?(?=\[pins)', '', t), 'HW-BOARD')
+        for what, old, new in (('interrupt lines', r'^(audio .*)$', r'\1\ninterrupt lines = quiet'),
+                               ('[sound]', r'^\[protected flash\]$', '[sound]\noutputs = headphone\namplifier = none\n\n[protected flash]'),
+                               ('with option', r'^(led 1 .*)red$', r'\1red, with option button-direction')):
+            broken('a line no image takes: ' + what, two if what == '[sound]' else one,
+                   lambda t, old=old, new=new: re.sub('(?m)' + old, new, re.sub(r'(?m) +#.*$', '', t)), 'no image takes this')
+        names = 'hw/connectors.conf'
+        broken('a contact that no table line names', names, lambda t: t.replace('12 .. 13 = panel supply\n', ''), 'goes on with contact 12')
+        broken('a contact named twice', names, lambda t: t.replace('18 .. 21 = panel supply', '17 .. 21 = panel supply'), 'goes on with contact 18')
+        broken('a table that is too short', names, lambda t: t.replace('40       = free, or for the maker\n', ''), 'ends at contact 39')
+        broken('a table without a name', names, lambda t: t.replace('[contacts edp 40', '[contacts edp 41'), 'belongs to no name')
         broken('a mistake in a file', two, lambda t: put(t, crystal='14.318 kHz'), 'HW-FILE')
         broken('a pair names no file', 'hw/tested.conf', lambda t: t.replace('+ lp097qx1', '+ lp097qx2'), 'HW-PAIR')
         broken('a line of a panel file without a word about its source', 'hw/panels/097l1jy12a.conf',
@@ -587,6 +703,8 @@ def main():
     check('no command broke off with an error of the program', not any('Traceback' in t for t in now))
     test_person()
     test_refusals()
+    test_stand_ins()
+    test_walk()
     test_gate()
     print('test_silma: %s' % ('FAIL (%d)' % fails if fails else 'PASS'))
     return 1 if fails else 0

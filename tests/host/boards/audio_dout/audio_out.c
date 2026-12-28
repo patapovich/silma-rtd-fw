@@ -8,16 +8,17 @@
 #include "board.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
+#include "ip/audio/audio.h"
 #include "svc/svc_audio.h"
 
-STATIC_ASSERT(BOARD_AUDIO_AMP_RELEASE == 1, "the hook below releases the amplifier");
+STATIC_ASSERT(BOARD_AUDIO_AMP_RELEASE == 1, "audio_amp_mute() below releases the amplifier");
 
 /**
- * board_audio_pins() - give the pins to the digital outputs
+ * audio_pins() - give the pins to the digital outputs
  *
  * Context: main.
  */
-void board_audio_pins(void)
+void audio_pins(void)
 {
 	reg_wr_byte(SYS_PINFN_AUDIO_REF, SYS_PINFN_AUDIO_REF_FN_I2S);
 	reg_wr_byte(SYS_PINFN_AUDIO_SPK_L, SYS_PINFN_AUDIO_SPK_L_FN_I2S);
@@ -25,7 +26,7 @@ void board_audio_pins(void)
 	reg_wr_byte(SYS_PINFN_AUDIO_HP_L, SYS_PINFN_AUDIO_HP_L_FN_SPDIF);
 }
 
-void board_amp_mute(bool mute)
+void audio_amp_mute(bool mute)
 {
 	if (mute)
 		reg_wr_byte(SYS_PIN_AMP_MUTE, SYS_PIN_AMP_MUTE_PORT84_PIN_REG_HIGH);

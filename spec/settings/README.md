@@ -93,16 +93,18 @@ Menu value vs store value: Brightness (per cent), Rotation (orientation), Positi
 choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`), and so are the rows of the colour pages but Temperature, which counts from 0 K where
 the store counts from 3000 K (both in 100 K); the LED values (led_picture, led_search,
 led_nosignal: one byte of colour, style and level per state, `../led_menu.md` "Stored values") are split over the rows
-of the LED page: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the field (`svc/svc.h`),
-the store changes that part of the state's byte, works out the Preset row and writes a preset's three bytes, and the
-menu takes every LED row back from the store (the row State is the menu's own, not stored); Signal info, Signal info: delay and Picture
-edit are two-state rows the store keeps as 1 = On / Compact, 0 = Off / Full (the menu's choice
-index differs for Signal info: On is choice 0). Transparency (osd_blend): High, Low, Off are 1, 2, 0 in the store, so a
-record from before the choice Low keeps its meaning. Aspect: the store keeps the setting id of `spec/video/aspect.md`, the menu shows another order
-(`aspect_id` of `svc/svc_menu.c`). Power saving: 1 = On, 0 = Off (On is choice 0). Quick card (quick_with_menu) and Rocker
-direction (rocker) are the same number in both. Rocker direction and Power saving have no call of their own: the keys and the
+of the status lights: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the field (`svc/svc.h`),
+the store changes that part of the state's byte, works out the row Lit and writes the three bytes of its choice, and the
+menu takes every LED row back from the store. Signal card is one row over two stores: Off = signal_info 0, On = 1, With
+delay = signal_info 1 and signal_delay 1 (Off and On store signal_delay 0; a record with the delay and without the card shows
+Off). Transparency (osd_blend): High, Low, Off are 1, 2, 0 in the store, so a
+record from before the choice Low keeps its meaning. Picture size: the store keeps the setting id of `spec/video/aspect.md`
+(`aspect_id` of `svc/svc_menu.c`), Colour mode the preset number (`colour_id`): the menu shows both in another
+order. Power saving: 1 = On, 0 = Off (On is choice 0). Rocker
+direction (rocker) is the same number in both. Rocker direction and Power saving have no call of their own: the keys and the
 receiver service read the live value when they need it, so a value the store refuses (the log not read yet) is not shown
-either. A store value without a menu row on this board (input: no
+either. quick_with_menu and picture_edit had a row until BL-602: their bytes stay in the record, loaded and saved, and no
+code reads them. A store value without a menu row on this board (input: no
 consumer) is not in the menu slots.
 
 ## A retired byte used again
@@ -118,8 +120,8 @@ kept its place and its record value 1, which now means "never chosen" and works 
 ## Keys kept for other owners (m3-4c)
 
 Rows 15 and 16 of `values.tsv` (vrr, freesync) are stored, loaded, range-checked and saved like every
-other value, and read by `svc/svc_vrr.c` and, for what the two inputs offer, `svc/svc_audio_set.c` (`design:vrr`); they have no menu row yet (both Off until a
-source with variable refresh was seen on a board). Row 17 (rocker) has its consumer, the keys service (`../keys/README.md` "Rocker direction"), and
+other value, and read by `svc/svc_vrr.c` and, for what the two inputs offer, `svc/svc_audio_set.c` (`design:vrr`); their rows are VRR and AMD VRR of the page Source, both Off
+by default. Row 17 (rocker) has its consumer, the keys service (`../keys/README.md` "Rocker direction"), and
 its row. Audio (row 14) has one in the
 images with the audio output (`spec/audio/README.md` S10) and its menu page there (`../osd/README.md` "Audio page"). Each owner adds its row to `spec/osd/menu.tsv` and its
 consumer the way "The menu and the store" above says; the store side needs no change. A record written before these rows (payload version 1, bytes

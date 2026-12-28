@@ -53,7 +53,7 @@ F_CHIP_PWR = ['_rx_switches_on', '_rx_release', '_chip_pwr_down']   # M1b receiv
 F_U3_OFF = ['_u3_group_off']              # the USB3 retimer group off (chip.c, amendment MG.U3OFF)
 F_HDCP22_OFF = ['_hdcp22_group_off']      # the HDCP 2.2 group off (chip.c, amendment MG.HDCP22OFF)
 F_RX_MAC = ['_hdmirx_mac_init']           # M1b receiver MAC init (ip/hdmi_rx/mac.c)
-# M4, DP build only (make DP=1): the USB-C group power of seq dprx_power (chip/rl6492/chip_dp.c, amendment
+# M4, DP build only (make DP=1): the USB-C group power of seq dprx_power (ip/dp_rx/dp_pwr_rl6492.c, amendment
 # M4.DPGRP) and the AUX power-saving clock of seq dprx_aux_init (ip/dp_rx/dp_rx.c, amendment M4.AUXPS)
 F_DP_PWR = ['_chip_dp_pwr_up']
 F_DP_AUX = ['_dprx_aux_init']
@@ -111,8 +111,8 @@ RULES = {
     # the pin function page (design:pin-park, spec/board/pcb800869_pins.tsv): no write to a register without a rule of
     # its own, here or among the M1A rules below
     'PIN.UNUSED':        (0x1000, 0x105D, 'refuse', [], {}),
-    'PIN.AUDIO':         (0x102C, 0x1030, 'one_of', [], {0x03: ['_board_audio_pins']}),
-    'PIN.IR':            (0x100E, 0x100E, 'one_of', [], {0x05: ['_board_ir_pin']}),
+    'PIN.AUDIO':         (0x102C, 0x1030, 'one_of', [], {0x03: ['_audio_pins']}),
+    'PIN.IR':            (0x100E, 0x100E, 'one_of', [], {0x05: ['_ir_pin']}),
     'VBUS.PIN':          (0x100F, 0x100F, 'one_of', [0x01], {}),
     'HPD.PIN':           (0x1014, 0x1014, 'one_of', [0x01], {}),
     '5V.PIN':            (0x1015, 0x1015, 'one_of', [0x00], {}),
@@ -140,7 +140,7 @@ RULES = {
     'M1A.PIN79':         ('see', 'BL.PIN'),
     'M1A.EDPPINS':       [(0x1020, 0x1029, 'one_of', [], {0x04: ['_edptx_pins_init']}),
                           (0x1036, 0x1038, 'one_of', [], {0x03: ['_edptx_pins_init']})],
-    'M1A.AMP':           [(0xFE24, 0xFE24, 'one_of', [], {0x01: ['_gpio_safe_init', '_board_amp_mute']}),
+    'M1A.AMP':           [(0xFE24, 0xFE24, 'one_of', [], {0x01: ['_gpio_safe_init', '_audio_amp_mute']}),
                           (0x1034, 0x1034, 'funcs', [], {'*': ['_gpio_safe_init']})],
     'M1A.XTALSEL':       (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
     'M1A.GAOFF':         [(0x0009, 0x0009, 'funcs', [], {'*': F_GA}),

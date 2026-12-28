@@ -52,8 +52,6 @@ MENU_HDR = 'lib/osd_menu.h'
 OUT_TIMING = 'lib/key_timing.h'
 OUT_SETS = 'tests/host/key_sets.h'
 OUT_PAGES = 'tests/host/menu_pages.h'
-# the setting "Picture edit" (USER Amendment 15): its value slot is MENU_COMPACT_SLOT, choice 0 = Compact
-COMPACT_ITEM = ('osd', 'Picture edit')
 FIRST_PAGE = 'menu'  # the page the menu opens on (spec/osd/STYLE.md "Page tree")
 CARD_PAGES = ('quick', 'signal', 'nosig', 'refused')  # menu.tsv pages shown as a card, not in the menu (spec/osd/STYLE.md "Quick card")
 STATES = ('list', 'edit')
@@ -417,7 +415,7 @@ def menu_pages(leds=None):
         die('%s: the first page is not %r' % (MENU, FIRST_PAGE))
     titles = [p['title'] for p in pages.values()]
     by_title = {p['title']: n for n, p in pages.items() if p['title']}
-    out_pages, slot = [], 0
+    out_pages, slot, looks = [], 0, {}
     for n, p in pages.items():
         prow = []
         for r in p['rows']:
@@ -425,8 +423,6 @@ def menu_pages(leds=None):
                      state=r['state'])
             if d['picture'] and (r['kind'] != 'item' or r['vkind'] not in NUMBERS + ('enum',)):
                 die('%s: %s/%s: picture flag on a row without a value' % (MENU, n, r['label']))
-            if (n, r['label']) == COMPACT_ITEM:
-                d['compact'] = True
             if r['kind'] == 'line':
                 d['kind'] = 'LINE'
             elif r['vkind'] in NUMBERS:
@@ -445,10 +441,12 @@ def menu_pages(leds=None):
                 ch = osd_design.key_choices(r)
                 if r['value'] not in ch:
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
-                d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=slot, choices=ch)
-                slot += 1
+                # the pages of the LED looks have the same rows and one is open at a time: they share the value slots
+                at = looks.setdefault(r['label'], slot) if n in osd_design.LED_LOOKS else slot
+                d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=at, choices=ch)
+                slot += at == slot
             elif r['vkind'] == 'confirm':
-                # an action asked twice (spec/keys/README.md "Confirm row"): choice 0 idle, 1 asked
+                # an action asked twice (spec/keys/README.md "Confirm row"): choice 0 idle (it may be empty), 1 asked
                 ch = r['choices'].split('|')
                 if len(ch) != 2 or r['value'] != ch[0] or d['picture']:
                     die('%s: %s/%s: confirm row: two choices, value = the first' % (MENU, n, r['label']))
@@ -572,8 +570,8 @@ def menu_cfg_files(board, pages, cons):
     away = other_items(item_names())
     off = {(name, d['label']) for name, _t, prow in pages for d in prow if 'slot' in d and d['disabled']}
     have = {(name, d['label']) for name, _t, prow in pages for d in prow}
-    # so is a consumer of the LED page on a board with fewer LEDs (osd_design.board_rows)
-    off |= {k for k in cons if k in away or (k[0] == osd_design.LED_PAGE and k not in have)}
+    # so is a consumer of the LED pages on a board with fewer LEDs (osd_design.board_rows)
+    off |= {k for k in cons if k in away or (k[0] in osd_design.LED_PAGES and k not in have)}
     absent = sorted({c for c in cons.values() if c != '-'})
     cons = {k: '-' if k in off else u for k, u in cons.items()}
     uses = ['none'] + sorted({c for c in cons.values() if c != '-'})
@@ -589,7 +587,7 @@ def menu_cfg_files(board, pages, cons):
                 if (name, d['label']) not in cons:
                     die('%s: no row for the item %s/%s' % (CONSUMERS, name, d['label']))
                 seen.add((name, d['label']))
-    gone = {k for k in set(cons) - seen if k not in away and k[0] != osd_design.LED_PAGE}
+    gone = {k for k in set(cons) - seen if k not in away and k[0] not in osd_design.LED_PAGES}
     if gone:
         die('%s: rows without a value item: %s' % (CONSUMERS, sorted(gone)))
     quick = menu_card_rows()
@@ -610,18 +608,23 @@ def menu_cfg_files(board, pages, cons):
     head[-1:] = [' *', ' * Only what the OSD page stream can draw (spec/keys/README.md "Menu in the firmware"): ' +
                  why['note'], ' */']
     # the value slots of every page, also of a page the firmware menu leaves out: its values keep their start value
-    # and consumer (the setting "Picture edit" keeps the compact card, USER Amendment 15)
-    slots = [(name, d) for name, _t, prow in why['all'] for d in prow if 'slot' in d]
+    # and consumer; a slot that pages share counts once, by its first row
+    slots = []
+    for name, _t, prow in why['all']:
+        for d in prow:
+            if d.get('slot') == len(slots):
+                slots.append((name, d))
+            elif 'slot' in d and (slots[d['slot']][1]['label'], cons[(slots[d['slot']][0], d['label'])]) != (
+                    d['label'], cons[(name, d['label'])]):
+                die('%s: %s/%s: another consumer in a shared value slot' % (CONSUMERS, name, d['label']))
     nslot = len(slots)
-    comp = [d for _, d in slots if d.get('compact')]
     hdr = LICENCE + head + ['#ifndef ' + guard, '#define ' + guard, '', '#include "lib/osd_menu.h"', '']
     hdr += ['#define BOARD_MENU_PAGE_%s %du' % (cname(n), i) for i, (n, _t, _p) in enumerate(pages)]
     if osd_design.LED_PAGE not in names_of(pages):
-        hdr += ['/* a board without LEDs has no such page */', '#define BOARD_MENU_PAGE_%s 0xFFu' % cname(osd_design.LED_PAGE)]
+        hdr += ['/* a board without LEDs has no such pages */']
+        hdr += ['#define BOARD_MENU_PAGE_%s 0xFFu' % cname(n) for n in osd_design.LED_PAGES]
     hdr += ['#define BOARD_MENU_PAGES %du' % len(pages), '/* value slots of the number and enum rows */',
             '#define BOARD_MENU_SLOTS %du' % nslot,
-            '/* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */',
-            '#define BOARD_MENU_COMPACT_SLOT %du' % (comp[0]['slot'] if comp else 255),
             '/* the menu row the quick card shows (spec/keys/README.md "Quick adjust") */',
             '#define BOARD_MENU_QUICK_PAGE %du' % qpos[0][0], '#define BOARD_MENU_QUICK_ROW %du' % qpos[0][1],
             '/* a page with no OSD page program in the stream (board_menu_osd_page) */',
@@ -707,11 +710,7 @@ def pages_h(pages):
                      '\t/* value at start (number value, enum choice index) */', '\tuint8_t init;', '};', '']
     for pi, (name, title, prow) in enumerate(pages):
         out.append('#define MENU_PAGE_%s %du' % (cname(name), pi))
-    comp = [d for _, _, prow in pages for d in prow if d.get('compact')]
-    if len(comp) != 1 or comp[0]['kind'] != 'ENUM' or comp[0]['choices'][:2] != ['Compact', 'Full']:
-        die('%s: %s/%s: one enum row Compact|Full needed' % (MENU, COMPACT_ITEM[0], COMPACT_ITEM[1]))
-    out += ['/* value slot of the setting "Picture edit" (choice 0 = Compact; osd_menu_set_compact()) */',
-            '#define MENU_COMPACT_SLOT %du' % comp[0]['slot'], '']
+    out.append('')
     how = acts()
     for name, title, prow in pages:
         out.append('static const struct menu_row mp_%s[] = {' % name)

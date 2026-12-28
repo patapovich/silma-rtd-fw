@@ -7,7 +7,7 @@
  * each), places it, sets the blend of the panel-colour windows, starts the engine and shows the
  * page after OSD_ENGINE_WAIT_MS; later shows and hides only switch the overlay mix. Only the DEBUG
  * command C5 09 posts EV_OSD_SHOW; svc_disp posts EV_OSD_SIGNAL on a new lock or mode change, and
- * the signal card shows when the setting "Signal info" is On (OSD_CARD_DEFAULT at boot,
+ * the signal card shows when the setting "Signal card" is On (OSD_CARD_DEFAULT at boot,
  * spec/osd/driver.tsv card_default_release / card_default_debug). Code bank 1 (BANK1_SRCS), main
  * context.
  */
@@ -70,12 +70,12 @@ static struct {
 	uint8_t menu_page; /* the page of svc_osd_page(); the signal card takes page for its time */
 	uint8_t blend; /* blend level of the panel-colour windows (svc_osd_blend()), 0 = opaque */
 	uint8_t place; /* OSD position preset of the menu pages, OSD_PG_PLACE_DEFAULT */
-	uint8_t cards; /* setting "Quick card": 0 = cards at OSD_PG_PLACE_QUICK, else at place */
 	bool quick;    /* the quick card is up (svc_osd_quick); in READY TMR_OSD is its auto-hide */
 	uint8_t qv;    /* value index of the quick card's range item, OSD_PG_QUICK_MENU at start */
 	bool card;     /* the signal card is up; in READY TMR_OSD is its hide time */
-	bool card_on;  /* setting "Signal info": OSD_CARD_DEFAULT per build (settings log later) */
-	bool card_dly; /* setting "Signal info: delay" (menu default Off): the card's delay row */
+	bool card_on;  /* setting "Signal card": OSD_CARD_DEFAULT per build (settings log later) */
+	bool card_dly; /* setting "Signal card" With delay (menu default Off): the card's delay row
+			*/
 	uint8_t form;  /* the no signal card's form: choice of its line, OSD_NOSIG_* */
 	uint8_t lp;    /* enum osd_live_part of the running live pass */
 	bool compact;  /* a picture item's compact card is up (USER Amendment 15) */
@@ -672,13 +672,12 @@ static void fade_tick(void)
 
 /*
  * the preset of the built page: the quick card and a compact card (USER Amendment 15) keep the
- * quick-card preset unless the setting "Quick card" is At menu (svc_osd_card_place())
+ * quick-card preset
  */
 static uint8_t page_place(void)
 {
-	if (osd_svc.cards == 0u &&
-	    (osd_svc.compact || osd_svc.page == OSD_PG_PAGE_QUICK ||
-	     osd_svc.page == OSD_PG_PAGE_SIGNAL || osd_svc.page >= OSD_PG_PAGE_NOSIG))
+	if (osd_svc.compact || osd_svc.page == OSD_PG_PAGE_QUICK ||
+	    osd_svc.page == OSD_PG_PAGE_SIGNAL || osd_svc.page >= OSD_PG_PAGE_NOSIG)
 		return OSD_PG_PLACE_QUICK;
 	return osd_svc.place;
 }
@@ -1068,7 +1067,6 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.err = E_OK;
 		osd_svc.blend = OSD_BLEND_LEVEL;
 		osd_svc.place = OSD_PG_PLACE_DEFAULT;
-		osd_svc.cards = OSD_PG_QUICK_WITH_MENU;
 		osd_svc.quick = false;
 		osd_svc.qv = OSD_PG_QUICK_MENU;
 		osd_svc.sel = OSD_PG_SELECT_NONE;
@@ -1639,11 +1637,6 @@ uint8_t svc_osd_place(uint8_t p) BANKED
 	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT)
 		osd_svc.err = osd_page_move(page_place());
 	return osd_svc.err;
-}
-
-void svc_osd_card_place(uint8_t at_menu) BANKED
-{
-	osd_svc.cards = at_menu; /* a card up now stays: only the menu, closed by then, sets it */
 }
 
 void svc_osd_shift(uint8_t lines) BANKED

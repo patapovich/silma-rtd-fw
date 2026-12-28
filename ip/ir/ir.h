@@ -23,5 +23,6 @@ void ir_stop(void);
  */
 uint8_t ir_poll(struct ir_code XDATA *code, uint8_t XDATA *flags);
 void ir_flush(void);
+void ir_pin(void); /* ip/ir/ir_pin.c */
 
 #endif /* SILMA_IP_IR_IR_H */

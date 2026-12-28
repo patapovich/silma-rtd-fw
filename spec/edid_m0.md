@@ -50,7 +50,7 @@ EDID.
 | 82 | 19 | DTD offset | detailed timings start at 0x80 + 0x19 |
 | 83 | 01 | flags | no underscan, no basic audio, RGB only (no YCbCr), 1 native DTD |
 | 84-90 | 4C 10 04 1F 13 02 03 11 12 01 20 21 22 | video data block | VICs 16, 4, 31, 19, 2, 3, 17, 18, 1, 32, 33, 34; no native flag; no interlaced VIC (`design:edid-caps`) |
-| 91-98 | 67 03 0C 00 10 00 00 2D | HDMI factory-specific data block | IEEE OUI 00-0C-03, physical address 1.0.0.0, no deep colour or other options, max TMDS clock 225 MHz |
+| 91-98 | 67 03 0C 00 10 00 00 2D | HDMI factory-specific data block | IEEE OUI 00-0C-03, physical address 1.0.0.0, no deep colour or other options (byte 97; 10 with the setting HDR = On: 30-bit colour, `video/hdr.md`), max TMDS clock 225 MHz |
 | 99-AA | DTD | 16:9 letterbox, 60 Hz | 1920x1080@60.00, 198.00 MHz, H total 2200 (88, 44, 148), V total 1500 (3, 5, 412), H +, V + |
 | AB-BC | DTD | 16:9 letterbox, 50 Hz | 1920x1080@50.00, 165.00 MHz, same totals as the 60 Hz one |
 | BD-CE | DTD | 16:10 letterbox | 1680x1050@60.00, 146.83 MHz, H total 1840 (48, 32, 80), V total 1330 (3, 6, 271), H +, V - |

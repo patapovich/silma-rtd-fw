@@ -320,6 +320,22 @@ static void test_held_hdmi_lost(void)
 	       "SHOW makes HDMI shown");
 }
 
+/*
+ * a held HDMI timing of deep colour is shown as any other: without a DP source the path never left
+ * the HDMI input, so nothing would bring it anew
+ */
+static void test_held_hdmi_deep(void)
+{
+	reset();
+	select_in(SVC_INPUT_DP);
+	hdmi_timing(1920u);
+	svc_in_hdmi.deep = true;
+	clear();
+	select_in(SVC_INPUT_HDMI);
+	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && inp.shown == SHOWN_HDMI && svc_in.deep, "%s",
+	       "select without a DP source: the held timing shown");
+}
+
 /* a DP description gone for now: a shown one parks black, path and bar stay, HDMI waits its turn */
 static void test_dp_glitch(void)
 {
@@ -1204,6 +1220,7 @@ int main(void)
 	test_dp_alone();
 	test_dp_glitch();
 	test_held_hdmi_lost();
+	test_held_hdmi_deep();
 	test_auto_bar();
 	test_select();
 	test_refused();

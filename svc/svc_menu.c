@@ -40,42 +40,46 @@ STATIC_ASSERT(BOARD_MENU_PAGES <= MENU_PAGES_MAX, "the board's pages fit lib/osd
 	(1u << 1u) /* every value row of the shown page (svc_osd_redraw_value()) \
 		    */
 
-/* the store value of a two-state row (spec/settings/values.tsv: 1 = on / compact, 0 = off / full)
+/* the store value of a two-state row (spec/settings/values.tsv: 1 = on, 0 = off)
  */
 #define STORE_OFF 0u
 #define STORE_ON  1u
 
 /*
- * the aspect setting id (design:aspect; the store keeps the id) of each choice of the Aspect row,
- * in the menu's choice order (spec/osd/menu.tsv)
+ * the aspect setting id (design:aspect; the store keeps the id) of each choice of the row Picture
+ * size, in the menu's choice order (spec/osd/menu.tsv)
  */
 static const uint8_t CODE aspect_id[] = {
-	[MENU_VAL_ASPECT_FULL] = POLICY_ASPECT_FULL,
-	[MENU_VAL_ASPECT_KEEP] = POLICY_ASPECT_AUTO,
-	[MENU_VAL_ASPECT_ZOOM] = POLICY_ASPECT_ZOOM,
+	[MENU_VAL_ASPECT_FIT] = POLICY_ASPECT_AUTO,
+	[MENU_VAL_ASPECT_FILL] = POLICY_ASPECT_ZOOM,
+	[MENU_VAL_ASPECT_STRETCH] = POLICY_ASPECT_FULL,
 	[MENU_VAL_ASPECT_1_1] = POLICY_ASPECT_NATIVE,
 	[MENU_VAL_ASPECT_INTEGER] = POLICY_ASPECT_INT,
 	[MENU_VAL_ASPECT_SQUARE] = POLICY_ASPECT_INT_SQUARE,
 };
 
+/* the preset id (the store keeps it) of each choice of the row Colour mode, as aspect_id[] */
+static const uint8_t CODE colour_id[] = {
+	[MENU_VAL_COLOUR_NEUTRAL] = COLOUR_PRESET_NEUTRAL,
+	[MENU_VAL_COLOUR_WARM] = COLOUR_PRESET_WARM,
+	[MENU_VAL_COLOUR_COOL] = COLOUR_PRESET_COOL,
+	[MENU_VAL_COLOUR_SRGB] = COLOUR_PRESET_SRGB,
+	[MENU_VAL_COLOUR_NATIVE] = COLOUR_PRESET_NATIVE,
+	[MENU_VAL_COLOUR_USER] = COLOUR_PRESET_USER,
+	[MENU_VAL_COLOUR_CALIBRATED] = COLOUR_PRESET_CALIBRATED,
+};
+
 STATIC_ASSERT(MENU_VAL_SHARPNESS_OFF == SHARP_OFF && MENU_VAL_SHARPNESS_4 == SHARP_SETTING_MAX,
 	      "the Sharpness choices are the setting codes");
-STATIC_ASSERT(MENU_VAL_COLOUR_NATIVE - COLOUR_PRESET_NATIVE == 0u &&
-		      MENU_VAL_COLOUR_NEUTRAL - COLOUR_PRESET_NEUTRAL == 0u &&
-		      MENU_VAL_COLOUR_WARM - COLOUR_PRESET_WARM == 0u &&
-		      MENU_VAL_COLOUR_COOL - COLOUR_PRESET_COOL == 0u &&
-		      MENU_VAL_COLOUR_SRGB - COLOUR_PRESET_SRGB == 0u &&
-		      MENU_VAL_COLOUR_USER - COLOUR_PRESET_USER == 0u &&
-		      MENU_VAL_COLOUR_CALIBRATED - COLOUR_PRESET_CALIBRATED == 0u,
-	      "the Colour choices are the preset ids, the stored calibration the last one");
-STATIC_ASSERT(OSD_PG_LOAD_COUNT - MENU_VAL_COLOUR_CALIBRATED == 1u,
-	      "a name for every Colour choice");
+STATIC_ASSERT(sizeof(colour_id) == COLOUR_PRESET_CALIBRATED + 1u,
+	      "the menu offers every colour preset");
+STATIC_ASSERT(sizeof(colour_id) == OSD_PG_LOAD_COUNT, "a name for every choice of Colour mode");
 STATIC_ASSERT(BOARD_MENU_SLOT_COLOUR_TEMP - BOARD_MENU_SLOT_COLOUR < BOARD_MENU_SLOTS,
-	      "svc_menu_values() has the Colour value before the rows that need it");
+	      "svc_menu_values() has the Colour mode before the rows that need it");
 STATIC_ASSERT(MENU_VAL_INPUT_RANGE_AUTO - RANGE_AUTO == 0u &&
 		      MENU_VAL_INPUT_RANGE_LIMITED - RANGE_LIMITED == 0u &&
 		      MENU_VAL_INPUT_RANGE_FULL - RANGE_FULL == 0u,
-	      "the Input range choices are the setting codes");
+	      "the RGB range choices are the setting codes");
 STATIC_ASSERT(MENU_VAL_GAMMA_NATIVE - COLOUR_GAMMA_NATIVE == 0u &&
 		      MENU_VAL_GAMMA_2_0 - COLOUR_GAMMA_LOW == 0u &&
 		      MENU_VAL_GAMMA_2_2 - COLOUR_GAMMA_MID == 0u &&
@@ -97,16 +101,15 @@ STATIC_ASSERT(sizeof(aspect_id) == POLICY_ASPECT_COUNT, "the menu offers every a
 #define MENU_HAS(use) ((use) != MENU_USE_ABSENT)
 
 /*
- * The LED page (spec/led_menu.md "Page and rows"): the store owns the values and the derived
- * Preset, the menu keeps the choice indexes and passes them on unchanged (the same order,
- * tests/host/test_svc_menu.c) as the LED fields SV_LED_MENU + enum led_menu_field (svc/svc.h). The
- * row State is the menu's own: it picks the state whose Colour, Style and Level the page shows. A
- * board without LEDs has no LED consumer. A one-LED board (Colour On | Off, no Swap row:
- * tools/osd_design.py board_rows) needs a choice map here first: this check stops its build.
+ * The pages of the status lights (spec/led_menu.md "Page and rows"): the store owns the values and
+ * the derived preset (the row Lit), the menu keeps the choice indexes and passes them on unchanged
+ * (the same order, tests/host/test_svc_menu.c) as the LED fields SV_LED_MENU + enum led_menu_field
+ * (svc/svc.h). The three pages of the looks have one set of value slots: the values are those of
+ * the state whose page is open (led_look()). A board without LEDs has no LED consumer. A one-LED
+ * board (Colour On | Off, no Swap row: tools/osd_design.py board_rows) needs a choice map here
+ * first: this check stops its build.
  */
-#define LED_ROWS MENU_HAS(MENU_USE_LED_STATE)
-/* the choice State has when the page opens: Picture (spec/osd/menu.tsv) */
-#define LED_STATE_FIRST 0u
+#define LED_ROWS MENU_HAS(MENU_USE_LED_COLOUR)
 STATIC_ASSERT(!LED_ROWS || MENU_HAS(MENU_USE_LED_SWAP), "a one-LED menu needs a choice map");
 STATIC_ASSERT(LED_MF_PIC_LEVEL - LED_MF_PIC_COLOUR == LED_MF_NOSIG_LEVEL &&
 		      LED_MF_SEARCH_LEVEL - LED_MF_SEARCH_COLOUR == LED_MF_NOSIG_LEVEL &&
@@ -115,15 +118,18 @@ STATIC_ASSERT(LED_MF_PIC_LEVEL - LED_MF_PIC_COLOUR == LED_MF_NOSIG_LEVEL &&
 		      LED_MF_NOSIG_COLOUR == 0,
 	      "the three fields of every state in one order");
 STATIC_ASSERT(SV_LED_SEARCH - SV_LED_PICTURE == 1u && SV_LED_NOSIGNAL - SV_LED_SEARCH == 1u,
-	      "the states' store values in the order of the row State");
+	      "the states' store values in the order of the pages");
 
-/* the first LED field of each choice of the row State (spec/osd/menu.tsv: Picture, Searching, ...)
- */
-static const uint8_t CODE led_state_field[] = {
+/* the first LED field of the page of each state (spec/osd/menu.tsv: look0, look1, look2) */
+static const uint8_t CODE led_look_field[] = {
 	LED_MF_PIC_COLOUR,
 	LED_MF_SEARCH_COLOUR,
 	LED_MF_NOSIG_COLOUR,
 };
+
+STATIC_ASSERT(!LED_ROWS ||
+		      BOARD_MENU_PAGE_LOOK2 - BOARD_MENU_PAGE_LOOK0 == sizeof(led_look_field) - 1u,
+	      "the pages of the looks follow each other");
 
 /* L12: the one state of the service; the bench reads it by symbol (DEBUG images) */
 static struct {
@@ -133,10 +139,10 @@ static struct {
 	uint8_t omode;  /* enum svc_osd_edit_mode the OSD shows for erow */
 	uint8_t erow;   /* menu row of that edit state */
 	uint8_t steps;  /* events that changed the menu (wraps): the bench's key proof */
-	uint8_t preset; /* svc_menu_values(): the Colour value of this pass */
+	uint8_t preset; /* svc_menu_values(): the colour preset of this pass */
 	uint8_t up;     /* svc_menu_start() ran: the store's values may come in */
 	uint8_t ev;     /* the key event of the last step (choice_put() steps it again) */
-	uint8_t led;    /* the LEDs show the state of the LED page's row State (led_page()) */
+	uint8_t led;    /* the LEDs show the state of the open page (led_page()) */
 	struct menu_change ch;
 	/*
 	 * svc_menu_values(): the slot it looks at and its value before. Here, not in registers it
@@ -152,37 +158,38 @@ static uint8_t osd_row(uint8_t r)
 	return (uint8_t)(r + board_menu_osd_row0[osd_menu_page()]);
 }
 
-/* the value of slot @s (BOARD_MENU_SLOT_*), @dflt when this menu has no such row */
-static uint8_t value_of(uint8_t s, uint8_t dflt)
+/* the state of the shown page of a look (0 .. 2), more on any other page */
+static uint8_t led_look(void)
 {
-	return s < BOARD_MENU_SLOTS ? osd_menu_value(s) : dflt;
+	return (uint8_t)(osd_menu_page() - BOARD_MENU_PAGE_LOOK0);
 }
 
 /* the LED field of the consumer @use of an LED row, LED_MF_COUNT for another consumer */
 static uint8_t led_field(uint8_t use)
 {
+	uint8_t look = led_look();
+
 	if (use == MENU_USE_LED_PRESET)
 		return LED_MF_PRESET;
 	if (use == MENU_USE_LED_SWAP)
 		return LED_MF_SWAP;
+	/* no such page open: the values are read again when one opens (led_page()) */
+	if (look >= sizeof(led_look_field))
+		look = 0u;
 	if (use == MENU_USE_LED_COLOUR)
-		return led_state_field[value_of(BOARD_MENU_SLOT_LED_STATE, LED_STATE_FIRST)];
+		return led_look_field[look];
 	if (use == MENU_USE_LED_LEVEL)
-		return (uint8_t)(led_state_field[value_of(BOARD_MENU_SLOT_LED_STATE,
-							  LED_STATE_FIRST)] +
-				 LED_MF_NOSIG_LEVEL);
+		return (uint8_t)(led_look_field[look] + LED_MF_NOSIG_LEVEL);
 	if (use == MENU_USE_LED_STYLE)
-		return (uint8_t)(led_state_field[value_of(BOARD_MENU_SLOT_LED_STATE,
-							  LED_STATE_FIRST)] +
-				 LED_MF_NOSIG_STYLE);
+		return (uint8_t)(led_look_field[look] + LED_MF_NOSIG_STYLE);
 	return LED_MF_COUNT;
 }
 
 /*
  * the store row (spec/settings/values.tsv) of value slot @s (column store of
  * spec/menu/consumers.tsv), SV_LED_MENU + field for an LED row; SV_NONE for a value the store does
- * not keep (MENU_USE_NONE, the LED page's State, and the DP builds' input select: a request, not
- * the store's input index)
+ * not keep (MENU_USE_NONE, a confirm row, and the DP builds' input select: a request, not the
+ * store's input index)
  */
 static uint8_t store_row(uint8_t s)
 {
@@ -197,28 +204,27 @@ static uint8_t store_row(uint8_t s)
 }
 
 /*
- * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on / compact
- * (spec/settings/values.tsv), Aspect the setting id, Transparency SVC_OSD_BLEND_*; Brightness and
- * Contrast (per cent), Colour, Orientation, Position, Quick card, Rocker direction and Sharpness
- * (the same choice order in spec/osd/menu.tsv and spec/settings/values.tsv), Volume and Mute keep
- * the menu value itself, like Input range, Gamma and the numbers of the colour pages but
- * Temperature (TEMP_ROW_BASE); Audio keeps its own On
+ * menu value @v of consumer @use as the store keeps it: the two-state rows keep 1 = on
+ * (spec/settings/values.tsv), Picture size and Colour mode the setting id, Signal card its first
+ * part (the second: values_put()), Transparency SVC_OSD_BLEND_*; Brightness and Contrast (per
+ * cent), Rotation, Position, Rocker direction and Sharpness (the same choice order in
+ * spec/osd/menu.tsv and spec/settings/values.tsv), Volume, Mute, VRR and AMD VRR keep the menu
+ * value itself, like RGB range, Gamma and the numbers of the colour pages but Temperature
+ * (TEMP_ROW_BASE); the sound output keeps its own On
  */
 static uint8_t to_store(uint8_t use, uint8_t v)
 {
-	if (use == MENU_USE_SIGNAL_INFO)
-		return v == MENU_VAL_SIGNAL_INFO_ON ? STORE_ON : STORE_OFF;
-	if (use == MENU_USE_SIGNAL_DELAY)
-		return v == MENU_VAL_SIGNAL_DELAY_ON ? STORE_ON : STORE_OFF;
+	if (use == MENU_USE_SIGNAL_CARD)
+		return v == MENU_VAL_SIGNAL_CARD_OFF ? STORE_OFF : STORE_ON;
 	if (use == MENU_USE_POWER_SAVING)
 		return v == MENU_VAL_POWER_SAVING_ON ? STORE_ON : STORE_OFF;
-	if (use == MENU_USE_PICTURE_EDIT)
-		return v == MENU_VAL_PICTURE_EDIT_COMPACT ? STORE_ON : STORE_OFF;
 	if (use == MENU_USE_OSD_BLEND)
 		/* choices High | Low | Off, the store has Off first */
 		return v == MENU_VAL_OSD_BLEND_OFF ? SVC_OSD_BLEND_OFF : (uint8_t)(v + 1u);
 	if (use == MENU_USE_ASPECT)
 		return aspect_id[v]; /* v: a choice of the row (lib/osd_menu keeps it in range) */
+	if (use == MENU_USE_COLOUR)
+		return colour_id[v];
 	if (use == MENU_USE_COLOUR_TEMP)
 		return (uint8_t)(v - TEMP_ROW_BASE);
 	if (MENU_HAS(MENU_USE_AUDIO) && use == MENU_USE_AUDIO)
@@ -226,28 +232,35 @@ static uint8_t to_store(uint8_t use, uint8_t v)
 	return v;
 }
 
-/* store value @x of consumer @use as the menu shows it (the reverse of to_store()) */
-static uint8_t from_store(uint8_t use, uint8_t x)
+/* the choice whose setting id is @x; the store range-checks the id, so one of the @n choices has it
+ */
+static uint8_t choice_of(const uint8_t CODE *id, uint8_t n, uint8_t x)
 {
 	uint8_t v;
 
-	if (use == MENU_USE_SIGNAL_INFO)
-		return x == STORE_ON ? MENU_VAL_SIGNAL_INFO_ON : MENU_VAL_SIGNAL_INFO_OFF;
-	if (use == MENU_USE_SIGNAL_DELAY)
-		return x == STORE_ON ? MENU_VAL_SIGNAL_DELAY_ON : MENU_VAL_SIGNAL_DELAY_OFF;
+	for (v = 0u; v < (uint8_t)(n - 1u); v++)
+		if (id[v] == x)
+			break;
+	return v;
+}
+
+/* store value @x of consumer @use as the menu shows it (the reverse of to_store()) */
+static uint8_t from_store(uint8_t use, uint8_t x)
+{
+	if (use == MENU_USE_SIGNAL_CARD) {
+		if (x == STORE_OFF)
+			return MENU_VAL_SIGNAL_CARD_OFF;
+		return svc_set_get(SV_SIGNAL_DELAY) == STORE_ON ? MENU_VAL_SIGNAL_CARD_WITH_DELAY :
+								  MENU_VAL_SIGNAL_CARD_ON;
+	}
 	if (use == MENU_USE_POWER_SAVING)
 		return x == STORE_ON ? MENU_VAL_POWER_SAVING_ON : MENU_VAL_POWER_SAVING_OFF;
-	if (use == MENU_USE_PICTURE_EDIT)
-		return x == STORE_ON ? MENU_VAL_PICTURE_EDIT_COMPACT : MENU_VAL_PICTURE_EDIT_FULL;
 	if (use == MENU_USE_OSD_BLEND)
 		return x == SVC_OSD_BLEND_OFF ? MENU_VAL_OSD_BLEND_OFF : (uint8_t)(x - 1u);
-	if (use == MENU_USE_ASPECT) {
-		/* the store range-checks the id, so one choice has it */
-		for (v = MENU_VAL_ASPECT_FULL; v < MENU_VAL_ASPECT_SQUARE; v++)
-			if (aspect_id[v] == x)
-				break;
-		return v;
-	}
+	if (use == MENU_USE_ASPECT)
+		return choice_of(aspect_id, sizeof(aspect_id), x);
+	if (use == MENU_USE_COLOUR)
+		return choice_of(colour_id, sizeof(colour_id), x);
 	if (use == MENU_USE_COLOUR_TEMP)
 		return (uint8_t)(x + TEMP_ROW_BASE);
 	/* every store value but On works as Off (spec/settings/values.tsv audio) */
@@ -279,22 +292,16 @@ static uint8_t values_apply(uint8_t s)
 	} else if (use == MENU_USE_OSD_POSITION) {
 		/* the choice index = the preset; the menu goes there now */
 		return svc_osd_place(v);
-	} else if (use == MENU_USE_QUICK_PLACE) {
-		svc_osd_card_place(v); /* choices Bottom | At menu = 0, 1 */
 	} else if (use == MENU_USE_OSD_BLEND) {
 		svc_osd_blend(to_store(use, v));
-	} else if (use == MENU_USE_SIGNAL_INFO || use == MENU_USE_SIGNAL_DELAY) {
+	} else if (use == MENU_USE_SIGNAL_CARD) {
 		/* constant arguments: a computed bool would take an IRAM bit */
-		if (value_of(BOARD_MENU_SLOT_SIGNAL_INFO, MENU_VAL_SIGNAL_INFO_OFF) ==
-		    MENU_VAL_SIGNAL_INFO_ON) {
-			if (value_of(BOARD_MENU_SLOT_SIGNAL_DELAY, MENU_VAL_SIGNAL_DELAY_OFF) ==
-			    MENU_VAL_SIGNAL_DELAY_ON)
-				svc_osd_card(true, true);
-			else
-				svc_osd_card(true, false);
-		} else {
+		if (v == MENU_VAL_SIGNAL_CARD_WITH_DELAY)
+			svc_osd_card(true, true);
+		else if (v == MENU_VAL_SIGNAL_CARD_ON)
+			svc_osd_card(true, false);
+		else
 			svc_osd_card(false, false);
-		}
 	} else if (use == MENU_USE_ASPECT) {
 		/* a shown picture is planned again (black for the set-up), the menu stays up */
 		return svc_disp_aspect_set(aspect_id[v]);
@@ -319,9 +326,8 @@ static uint8_t values_apply(uint8_t s)
 	}
 	/*
 	 * MENU_USE_CONTRAST, MENU_USE_COLOUR, MENU_USE_SHARPNESS and the rows of the colour pages:
-	 * the store hands the value to the display service, those of the page Audio to the audio
-	 * service;
-	 * MENU_USE_PICTURE_EDIT: lib/osd_menu reads its slot itself; MENU_USE_ROCKER,
+	 * the store hands the value to the display service, those of the page Sound, Volume, HDR,
+	 * VRR and AMD VRR to the audio service (it has the served EDID); MENU_USE_ROCKER,
 	 * MENU_USE_POWER_SAVING: the keys and the receiver service read the store when they need
 	 * the value; MENU_USE_NONE: disabled row
 	 */
@@ -401,6 +407,13 @@ static uint8_t values_put(uint8_t s)
 		return err;
 	if (row != SV_NONE) {
 		err = svc_set_put(row, to_store(use, osd_menu_value(s)), SV_SRC_KEY);
+		if (use == MENU_USE_SIGNAL_CARD) /* Off keeps no delay row: On comes back without it
+						  */
+			(void)svc_set_put(SV_SIGNAL_DELAY,
+					  osd_menu_value(s) == MENU_VAL_SIGNAL_CARD_WITH_DELAY ?
+						  STORE_ON :
+						  STORE_OFF,
+					  SV_SRC_KEY);
 		/*
 		 * the audio rows, Rocker direction, Power saving and the rows of the colour pages:
 		 * the store is their only consumer (the services read it), so its refusal keeps the
@@ -412,18 +425,50 @@ static uint8_t values_put(uint8_t s)
 				return err;
 			return E_OK;
 		}
-	} else if (!LED_ROWS || use != MENU_USE_LED_STATE) {
+	} else {
 		return err;
 	}
 	/*
 	 * an LED row: the store is its consumer (a refusal counts: Custom with no custom set), and
-	 * the other LED rows follow (a state row moves the Preset, a preset the state rows; State
-	 * brings the Colour, Style and Level of its state). So do the rows of the page White
-	 * balance: a user colour makes Colour User and starts from the preset in use, and another
-	 * Colour brings the values of its preset. One call for all of them: a second one makes the
+	 * the other LED rows follow (a look moves the row Lit, that row the looks). So do the rows
+	 * of the page White balance: a user colour makes Colour mode User and starts from the
+	 * preset in use, and another Colour mode brings the values of its preset. One call for all
+	 * of them: a second one makes the
 	 * deepest call chain 2 B longer (the stack bound, imgcheck G6)
 	 */
 	values_in();
+	return err;
+}
+
+/*
+ * confirm_put() - the second OK of the confirm row of slot @s (asked -> idle; lib/osd_menu
+ * MENU_ROW_CONFIRM): its settings to their defaults, the menu rows follow from the store
+ *
+ * Reset white balance takes the values made by hand away: Colour mode leaves User for its default
+ * and any other mode stays (each default put makes it User). Reset picture sets the values of the
+ * page Picture and Colour mode.
+ *
+ * Return: E_OK, or E_BUSY before the store's load: the row stays asked.
+ */
+static uint8_t confirm_put(uint8_t s)
+{
+	uint8_t mode = svc_set_get(SV_COLOUR);
+	uint8_t err;
+
+	if (s == BOARD_MENU_SLOT_SETTINGS_RESET)
+		return svc_set_reset(); /* [design:settings-reset] */
+	(void)svc_set_defaults(SV_COLOUR_TEMP, SV_BLACK_BLUE);
+	if (s == BOARD_MENU_SLOT_PICTURE_RESET) {
+		(void)svc_set_defaults(SV_SATURATION, SV_GAMMA);
+		(void)svc_set_defaults(SV_CONTRAST, SV_CONTRAST);
+		(void)svc_set_defaults(SV_SHARPNESS, SV_SHARPNESS);
+		mode = COLOUR_PRESET_USER; /* the default for it too */
+	}
+	if (mode == COLOUR_PRESET_USER)
+		err = svc_set_defaults(SV_COLOUR, SV_COLOUR);
+	else
+		err = svc_set_put(SV_COLOUR, mode, SV_SRC_KEY);
+	k_post(SVC_OSD, EV_OSD_VALUES);
 	return err;
 }
 
@@ -444,13 +489,11 @@ static uint8_t choice_put(const struct menu_row CODE *d)
 	uint8_t err;
 
 	/*
-	 * the confirm row's second OK (asked -> idle; lib/osd_menu MENU_ROW_CONFIRM): every setting
-	 * to its default, the menu rows follow from the store; E_BUSY (before the load) keeps the
-	 * row asked [design:settings-reset]. Here and not behind values_put: the reset is
-	 * the deepest call of the main loop (the stack bound, imgcheck G6)
+	 * here and not behind values_put(): the reset is the deepest call of the main loop (the
+	 * stack bound, imgcheck G6)
 	 */
-	if (d->slot == BOARD_MENU_SLOT_SETTINGS_RESET)
-		return osd_menu_value(d->slot) == 0u ? svc_set_reset() : E_OK;
+	if (d->kind == MENU_ROW_CONFIRM)
+		return osd_menu_value(d->slot) == 0u ? confirm_put(d->slot) : E_OK;
 	err = values_put(d->slot);
 	/* a choice taken at the OK that ended the change has no next one: the old value stays */
 	if ((d->flags & MENU_AT_PRESS) != 0u)
@@ -575,22 +618,23 @@ static void select_show(void)
 }
 
 /*
- * the LEDs show the state the row State names while the LED page is open, else the state the
- * monitor is in (spec/led_menu.md "Page and rows"); the page opens with State at Picture. @bits:
+ * the LEDs show the state of the page of a look while it is open, else the state the monitor is in
+ * (spec/led_menu.md "Page and rows"); the page opens with the values of its state. @bits:
  * MENU_CH_* of the step: a cursor move leaves the LEDs alone (a style would start again).
  */
 static void led_page(uint8_t bits)
 {
-	uint8_t s = BOARD_MENU_SLOT_LED_STATE;
 	uint8_t st = osd_menu_state();
 	uint8_t v;
 
-	if ((st == MENU_ST_LIST || st == MENU_ST_EDIT) && osd_menu_page() == BOARD_MENU_PAGE_LED) {
+	if ((st == MENU_ST_LIST || st == MENU_ST_EDIT) && led_look() < sizeof(led_look_field)) {
 		if (bits & (MENU_CH_PAGE | MENU_CH_VALUE)) {
 			menu_svc.led = true;
-			v = svc_set_get((uint8_t)(SV_LED_PICTURE + osd_menu_value(s)));
+			v = svc_set_get((uint8_t)(SV_LED_PICTURE + led_look()));
 			svc_led_values(v, v, v, svc_set_get(SV_LED_SWAP));
 		}
+		if (bits & MENU_CH_PAGE)
+			values_in(); /* the value slots are the looks' together */
 		return;
 	}
 	if (!menu_svc.led)
@@ -598,8 +642,6 @@ static void led_page(uint8_t bits)
 	menu_svc.led = false;
 	svc_led_values(svc_set_get(SV_LED_PICTURE), svc_set_get(SV_LED_SEARCH),
 		       svc_set_get(SV_LED_NOSIGNAL), svc_set_get(SV_LED_SWAP));
-	(void)osd_menu_set_value(s, LED_STATE_FIRST);
-	values_in();
 }
 
 /*
@@ -694,22 +736,15 @@ void svc_menu_start(void) BANKED
 	for (s = 0u; s < BOARD_MENU_SLOTS; s++)
 		(void)osd_menu_set_value(s, board_menu_init[s]);
 	/* the build defaults the services start with (spec/osd/driver.tsv, ip/osd/osd_tables.h) */
-	s = BOARD_MENU_SLOT_SIGNAL_INFO;
+	s = BOARD_MENU_SLOT_SIGNAL_CARD;
 	if (s < BOARD_MENU_SLOTS)
-		(void)osd_menu_set_value(s, OSD_CARD_DEFAULT != 0u ? MENU_VAL_SIGNAL_INFO_ON :
-								     MENU_VAL_SIGNAL_INFO_OFF);
+		(void)osd_menu_set_value(s, OSD_CARD_DEFAULT != 0u ? MENU_VAL_SIGNAL_CARD_ON :
+								     MENU_VAL_SIGNAL_CARD_OFF);
 	s = BOARD_MENU_SLOT_ORIENTATION;
 	if (s < BOARD_MENU_SLOTS)
 		(void)osd_menu_set_value(s, OSD_ORIENT_DEFAULT);
-	s = BOARD_MENU_SLOT_PICTURE_EDIT;
-	if (s < BOARD_MENU_SLOTS)
-		(void)osd_menu_set_value(s, OSD_PG_COMPACT_DEFAULT != 0u ?
-						    MENU_VAL_PICTURE_EDIT_COMPACT :
-						    MENU_VAL_PICTURE_EDIT_FULL);
 	q = &board_menu_pages[BOARD_MENU_QUICK_PAGE].rows[BOARD_MENU_QUICK_ROW];
 	menu_svc.err = osd_menu_set_quick(q);
-	if (menu_svc.err == E_OK)
-		menu_svc.err = osd_menu_set_compact(BOARD_MENU_COMPACT_SLOT);
 	menu_svc.up = true;
 	/*
 	 * the values of a store loaded before RUN, else its defaults (they equal the values above):

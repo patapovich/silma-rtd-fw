@@ -11,9 +11,9 @@ module of the wrong kind and a leftover function show. Exit 1 with the names on 
 import re
 import sys
 
-AUDIO_MOD = re.compile(r'\b((?:svc_svc|ip_audio|ip_hdmi_rx_mac|lib|board_\w+?|tests_host_boards_\w+?)_audio\w*|ip_ddc_ddc_feat|'
+AUDIO_MOD = re.compile(r'\b((?:svc_svc|ip_audio|ip_hdmi_rx_mac|lib|board_\w+?|tests_host_boards_\w+?)_audio\w*|ip_audio_amp_mute|ip_ddc_ddc_feat|'
                        r'lib_edid_feat|board_\w+_edid_feat)\b')
-AUDIO_SYM = re.compile(r'\b_(svc_audio_\w+|audio_\w+|board_audio_\w+|board_amp_\w+|board_linein_\w+|rxaud_\w+|board_edid_feat)\b')
+AUDIO_SYM = re.compile(r'\b_(svc_audio_\w+|audio_\w+|board_linein_\w+|rxaud_\w+|board_edid_feat)\b')
 DATA_SYM = {'svc_audio_win'}      # the window's address of every DEBUG image (kernel/xram_abs.c), no code
 
 
@@ -26,7 +26,7 @@ def read(path):
 def judge(dout, none, linein):
     """[problems] of the (modules, symbols) of the three maps"""
     bad = []
-    for want in ('svc_audio_step', 'svc_audio_tick', 'audio_out_stage', 'audio_dvc_target', 'board_amp_mute'):
+    for want in ('svc_audio_step', 'svc_audio_tick', 'audio_out_stage', 'audio_dvc_target', 'audio_amp_mute'):
         if want not in dout[1]:
             bad.append('digital outputs: no %s' % want)
     if 'ip_audio_audio_dout' not in dout[0]:
@@ -38,7 +38,7 @@ def judge(dout, none, linein):
     for want in ('ip_audio_audio_dac', 'ip_audio_audio_linein'):
         if want not in linein[0]:
             bad.append('line-in: the module %s is missing' % want)
-    for want in ('svc_audio_tick', 'audio_linein', 'board_linein_pins', 'board_amp_mute'):
+    for want in ('svc_audio_tick', 'audio_linein', 'board_linein_pins', 'audio_amp_mute'):
         if want not in linein[1]:
             bad.append('line-in: no %s' % want)
     left = sorted(none[0] | none[1])

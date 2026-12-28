@@ -30,10 +30,13 @@ static void test_rate(void)
 
 	EXPECT_EQ(tmds_rate_100khz(3654u), 986u);
 	/* pixel clock in kHz, the interval middle; N30 source 98633 kHz (disp_plan.tsv) */
-	EXPECT_EQ(tmds_rate_khz(3654u), 98640u);    /* emulator count */
-	EXPECT_EQ(tmds_rate_khz(3653u), 98613u);    /* bench count */
-	EXPECT_EQ(tmds_rate_khz(7306u), 197186u);   /* N60 bench count */
-	EXPECT_EQ(tmds_rate_khz(65535u), 1768437u); /* top count: no 32-bit wrap */
+	EXPECT_EQ(tmds_rate_khz(3654u, 8u), 98640u);  /* emulator count */
+	EXPECT_EQ(tmds_rate_khz(3653u, 8u), 98613u);  /* bench count */
+	EXPECT_EQ(tmds_rate_khz(7306u, 8u), 197186u); /* N60 bench count */
+	/* the same picture at 10 and 12 bits: a TMDS clock 5 / 4 and 3 / 2 as fast */
+	EXPECT_EQ(tmds_rate_khz(4567u, 10u), 98621u);
+	EXPECT_EQ(tmds_rate_khz(5481u, 12u), 98626u);
+	EXPECT_EQ(tmds_rate_khz(65535u, 8u), 1768437u); /* top count: no 32-bit wrap */
 	/* the count of 98.6328 MHz: floor(f / unit) - 1 */
 	EXPECT_EQ((unsigned int)(98632800UL / CHIP_TMDS_COUNT_HZ) - 1u, 3654u);
 	for (c = 0u; c < 0x8000u; c++) {

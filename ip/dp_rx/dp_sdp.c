@@ -3,8 +3,8 @@
 /*
  * The HDR packet of a DisplayPort source (seq/dprx_sdp.tsv, design:hdr): the same DRM
  * InfoFrame as over HDMI, in a secondary data packet whose type byte is that of the InfoFrame. The
- * colour format that DP 1.4 sends in another packet is ip/dp_rx/dp_stream.c's. Code bank 7, as the
- * caller svc/svc_dp_hdr.c. Main context.
+ * colour format that DP 1.4 sends in another packet is ip/dp_rx/dp_stream.c's. Entries BANKED,
+ * called by svc/svc_dp_hdr.c. Main context.
  */
 #include "ip/dp_rx/dp_sdp.h"
 #include "chip_fields.h"
@@ -24,7 +24,7 @@ static uint8_t sdp_byte(uint8_t at)
 #define SDP_DRM(R) \
 	sdp_byte((uint8_t)(R##_INDEX + REG_CONST_CHECK(R##_PORT_ADDR != DPRX_SDP_DATA_REG)))
 
-uint8_t dprx_sdp_hdr(void)
+uint8_t dprx_sdp_hdr(void) BANKED
 {
 	uint8_t eotf;
 
@@ -47,7 +47,7 @@ uint8_t dprx_sdp_hdr(void)
 	return eotf == DPRX_SDP_DRM_EOTF_EOTF_HLG ? DPRX_HDR_HLG : DPRX_HDR_SDR;
 }
 
-void dprx_sdp_forget(void)
+void dprx_sdp_forget(void) BANKED
 {
 	reg_wr_byte(DPRX_SDP_SLOT0_TYPE, DPRX_SDP_SLOT0_TYPE_PT0_NONE);
 }

@@ -38,7 +38,5 @@ extern const struct edid_feat CODE board_edid_feat[EDID_FEATS];
 
 void board_hdmi_hpd(bool asserted);
 bool board_hdmi_hpd_up(void);
-void board_audio_pins(void);
-void board_ir_pin(void);
 
 #endif /* SILMA_BOARD_PCB800869_H */

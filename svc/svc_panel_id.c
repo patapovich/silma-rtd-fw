@@ -7,7 +7,7 @@
  * when the file has none. Another panel: supply off, no second try. A block that does not come, or
  * comes broken, is no reason to go dark: the bring-up goes on, "not read" is on record.
  * Also the end of a power-off, which decides who gets another try (pnl_off_end()), and the facts
- * reader of the info page "Panel & system" (svc_panel_facts()).
+ * reader of the info page "About" (svc_panel_facts()).
  *
  * The one byte sent is the address 00 the panel's data are read from; nothing is ever stored there.
  */

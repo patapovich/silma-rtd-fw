@@ -358,7 +358,7 @@ uint8_t audio_peak_flags(void)
 	return audible() ? peak_in : 0u;
 }
 
-void board_amp_mute(bool mute)
+void audio_amp_mute(bool mute)
 {
 	EXPECT(mute, "amplifier released in state %u", svc_audio_state());
 }

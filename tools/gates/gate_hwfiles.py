@@ -4,11 +4,12 @@
 """gate_hwfiles.py ROOT
 
 The files a person picks a board and a panel from (hw/, hw/README.md). The images take the panel, the crystal and the drive level
-from them (tools/silmalib/values.py), and the pins, the LEDs and the wiring of HDMI and of the lanes (tools/gen_board.py, gate board). The rest of a
-board stands in the tables and the code too, and this gate keeps the two equal until that is made from hw/ as well.
+from them (tools/silmalib/values.py); chip, sound, the way of dimming, the pins, the LEDs and the wiring of HDMI and of the lanes too
+(tools/gen_board.py, gate board). Flash and keys of a board stand in the tables too, and this gate keeps the two equal until that is made
+from hw/ as well.
   HW-FILE    a file of hw/ has a mistake (tools/silmalib/conf.py, fit.py), or a board or panel of the firmware has no file. The file
              of a board or panel that is in no pair of hw/tested.conf is somebody's work in progress: only told
-  HW-BOARD   chip, flash, keys, sound or the way of dimming differ from the tables of the board
+  HW-BOARD   the keys differ from the tables of the board, or its file has a line that no image takes from it yet
   HW-FLASH   a protected place differs from spec/board/<board>_flash.tsv
   HW-SOURCE  spec/panel/<panel>.md does not say where a line of a panel with a number (spec/panel/panels.tsv) comes from, or it
              speaks of a line that is not there
@@ -47,16 +48,8 @@ def same(code, conf, sec, key, got, want, where):
 
 # ---- the board -----------------------------------------------------------------------------------------------
 
-def make_value(board, name):
-    m = re.search(r'^%s[ \t]*:=[ \t]*(\S+)' % name, read('board/%s/board.mk' % board), re.M)
-    return m.group(1) if m else None
-
-
-def check_board(hw, b, t):
+def check_board(b):
     code = 'HW-BOARD'
-    chip = hw.chip_of(b)
-    same(code, b, 'board', 'chip', chip.get('chip', 'family'), t.chip, 'board/%s/board.mk' % b.name)
-    same(code, b, 'board', 'audio', b.get('board', 'audio'), make_value(b.name, 'AUDIO'), 'board/%s/board.mk' % b.name)
     keys = {r['board']: r for r in gen_board.rows_of(read('spec/keys/boards.tsv').splitlines(), exact=False)}[b.name]
     same(code, b, 'board', 'buttons', b.get('board', 'buttons'), keys['keyset'], 'spec/keys/boards.tsv')
     turn = b.get('option button-direction', 'default')
@@ -65,10 +58,9 @@ def check_board(hw, b, t):
              'spec/keys/boards.tsv')
     elif keys['mirror'] == 'yes':
         fail(code, '%s: spec/keys/boards.tsv mirrors the keys, and there is no [option button-direction]' % b.path)
-    dims, how = 'backlight dimming' in b.sections['pins'], make_value(b.name, 'BACKLIGHT')
-    if dims != (how == 'hw-pwm'):
-        fail(code, '%s: [pins] has %s line "backlight dimming", and board/%s/board.mk has BACKLIGHT = %s' % (
-            b.path, 'a' if dims else 'no', b.name, how))
+    for line, what in F.not_taken(b):
+        fail(code, '%s line %d: %s: no image takes this from the file yet, so a board of the firmware cannot say it (hw/README.md)' % (
+            b.path, line, what))
 
 
 def check_flash(b, board):
@@ -125,6 +117,8 @@ def main(root):
     except C.ConfError as e:
         print('HW-FILE    %s\n# hwfiles: the files cannot be compared' % e)
         return 1
+    for text in F.contact_problems(hw):
+        fail('HW-FILE', 'hw/connectors.conf %s' % text)
     ours = {'hw/%ss/%s.conf' % (kind, pair[i]) for pair in hw.tested for i, kind in enumerate(('board', 'panel'))}
     for e in hw.bad:
         if e.path in ours or e.path.startswith('hw/chips/'):
@@ -152,7 +146,7 @@ def main(root):
         if why:
             fail('HW-PAIR', 'hw/tested.conf: %s + %s: no image can be made: %s' % (bn, pn, why))
             continue
-        check_board(hw, b, target.load(ROOT, bn, pn))
+        check_board(b)
         check_flash(b, bn)
         pairs += 1
     for name in made:

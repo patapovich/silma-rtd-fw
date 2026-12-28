@@ -46,10 +46,11 @@
 #define DBG_CMD_OSD_ORIENT       0x0Au
 #define DBG_CMD_OSD_ORIENT_NARGS 2u
 /*
- * DEBUG: OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (rtd2556t_97: no led page, the
- * later ones one less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 colour (Colour
- * settings), 3 white (White balance), 4 quick card, 5 led, 6 osd (Menu), 7 settings, 8 details
- * (Signal), 9 signal card, 10 system (Panel & system); images with the audio output: 8 audio, the
+ * DEBUG: OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (a board without LEDs: no pages
+ * 6-9, the later ones four less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 white
+ * (White balance), 3 hub (Settings), 4 colour (Source), 5 osd (Menu), 6 led (Status lights), 7-9
+ * look0-2, 10 settings (System), 11 quick card, 12 details (Signal), 13 signal card, 14 system
+ * (About), 15 no signal card, 16 refused card; images with the audio output: 12 audio (Sound), the
  * later ones one more; the service refuses a page the image does not hold; a built page is built
  * again
  */
@@ -70,11 +71,11 @@
 #define DBG_CMD_OSD_BLEND       0x0Du
 #define DBG_CMD_OSD_BLEND_NARGS 2u
 /*
- * DEBUG: OSD value-edit state: r = menu row of a range item (picture page: Brightness 1), e =
- * OSD_OFF the list page, OSD_ON value-edit state (label colours, pill, the edit hint line),
- * OSD_COMPACT the compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in
- * bounded steps while shown; errors (E_ORDER before the page is built or during a change, E_ARG)
- * stay in the OSD service state
+ * DEBUG: OSD value-edit state: r = menu row of a range item (first page: Brightness 1), e = OSD_OFF
+ * the list page, OSD_ON value-edit state (label colours, pill, the edit hint line), OSD_COMPACT the
+ * compact card of a picture item (Brightness 1, Contrast 2, Colour 4); played in bounded steps
+ * while shown; errors (E_ORDER before the page is built or during a change, E_ARG) stay in the OSD
+ * service state
  */
 #define DBG_CMD_OSD_EDIT       0x0Eu
 #define DBG_CMD_OSD_EDIT_NARGS 3u
@@ -254,10 +255,10 @@
  */
 #define DBG_OSD_EDIT_MAX 0x02u
 /*
- * DEBUG: OSD_PAGE argument: highest page code (the Panel & system page of the images with the audio
+ * DEBUG: OSD_PAGE argument: highest page code (the refused card of the images with the audio
  * output)
  */
-#define DBG_OSD_PAGE_MAX 0x0Bu
+#define DBG_OSD_PAGE_MAX 0x11u
 /*
  * DEBUG: OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a
  * higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)

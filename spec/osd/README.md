@@ -530,7 +530,7 @@ the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
   the end of a page program, of a value-edit state and of a card. At 90 / 270 the name loads while the font library is
   upright, before the turn. The owner may show the page only after the last step, so no wrong name shows.
   On the bench a name gives the same page by every way in, at all four orientations.
-- A change while the list page stands (DDC/CI, or the setting "Picture edit" at Full): osd_page_choice() asks for a new
+- A change while the list page stands (DDC/CI, or a reset): osd_page_choice() asks for a new
   build and svc_osd_choice hides the page and builds it again, as for a new orientation [a rare way in; a tile upload under a shown page would show half a name].
 - The choice User is the values of the page White balance, also set over DDC/CI (spec/ddcci/README.md "User
   colours"). It was a name only until that page came (BL-511). A choice in brackets at the end of a row's list is still
@@ -660,36 +660,34 @@ How the pages follow from the panel: STYLE.md "A panel of another size".
 
 ## Audio page
 
-The images with the audio output (`lib/audio_image.h` SILMA_AUDIO_OUT: every image but LAB) have a page Audio behind the row
-`Audio` of the first page, above LED [a page of its own, as every group of settings]:
+The images with the audio output (`lib/audio_image.h` SILMA_AUDIO_OUT: every image but LAB) have a page Sound (page id
+`audio`) behind the row `Sound` of the page Settings, and the row Volume on the first page [the volume is changed often, the output once]:
 
 | row | values | setting (`../settings/values.tsv`) |
 |---|---|---|
-| Audio | Off, On | audio: Off = 0, On = 2; the value 1 (never chosen) shows Off |
-| Volume | 0 .. 100 %, step 1 | volume (VCP 62) |
-| Mute | Off, On | audio_mute (VCP 8D) |
+| Sound / Output | Off, On | audio: Off = 0, On = 2; the value 1 (never chosen) shows Off |
+| Sound / Mute | Off, On | audio_mute (VCP 8D) |
+| Silma / Volume | 0 .. 100 %, step 1 | volume (VCP 62) |
 | Back | none | one page back (`../keys/README.md` "Page row and Back row") |
 
 The settings store is the rows' only consumer (`svc/svc_audio_set.c`), so the menu, DDC/CI and the debug command show one
-value; a value the store refuses (it has not loaded yet) stays as it was. Audio On or Off gives the source a hot-plug
+value; a value the store refuses (it has not loaded yet) stays as it was. Output On or Off gives the source a hot-plug
 pulse of 200 ms (`../audio/README.md` S10), so the picture and the OSD go away and the menu comes back with the picture.
-On the bench each state of the page has its own D CRC and the keys move the EDID, the stored values and the gain in use.
+On the bench each state of the page has its own D CRC and the keys move the EDID, the stored values and the gain in use
+[the page before BL-602 with its three rows].
 
 The rows are an overlay like the DP rows: `menu_audio.tsv` over `menu.tsv` (tools/osd_design.py INPUTS 'audio'). A row
 that menu.tsv does not have names in the column `before` the row it goes before; rows of a page that menu.tsv does not
 have make a new page, which the stream puts after the setting pages. The generated files are in variant/audio/ (tiles,
 pool parts, menu table) and spec/build/modules.tsv takes them under the condition `audio` (one input); the DP stream of
-variant/dp/ has the same rows after those of `menu_dp.tsv`. A LAB image has no such page. The same overlay
-adds the row HDR (Off, On; store `hdr`, `../video/hdr.md`) to the page Colour settings, below Input range: it needs the served
-EDID that can change, as the row Audio does, and gives the same hot-plug pulse. The hint of the page Audio is the short line at every size (vkind `short`): the long
+variant/dp/ has the same rows, then those of `menu_dp.tsv`. A LAB image has no such page. The same overlay
+adds the row HDR (Off, On; store `hdr`, `../video/hdr.md`) to the page Source, below RGB range: it needs the served
+EDID that can change, as the row Output does, and gives the same hot-plug pulse. The rows VRR and AMD
+VRR (stores `vrr`, `freesync`, `design:vrr`) are there for the same reason. The hint of the page Sound is the short line at every size (vkind `short`): the long
 one took 5 KB of the tile pool. Fit (tools/gen_osd_page.py 2026-12-23): the pages leave 501 words of the
 OSD memory free (headroom 216); stream 87277 bytes, bank 2 part 433 bytes below POOL_AT (before the texts became letters, "Text from single letters"); bank 7 has a code reserve
 of its own (budget.toml `bank7_code_reserve_audio_bytes`), for the DEBUG image of layout L1b holds the updater and the
 audio code there.
-
-The page program is built with Volume selected, though the menu opens the page on Audio: the value-edit record (no pill,
-the slider handle, the other labels dim, STYLE.md "States") belongs to the row a page is built with, and Volume is the
-one row that has an edit state. The service selects the menu's row before the page shows ("Select records").
 
 ## Slider glide
 

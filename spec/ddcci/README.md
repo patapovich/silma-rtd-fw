@@ -73,7 +73,7 @@ menu saved (`spec/settings/README.md` "Colour values").
 - A Set of a gain, a black level or the temperature selects the user colours (14 reads 0B). Under another preset the
   user colours first take that preset's gains, no black level and its temperature, so only the value set moves; a Get under a
   preset answers these same values. The preset sRGB has its white in a matrix: the user colours start from it with all gains 255.
-- The menu has them on its page White balance and as `User` in its Colour row (`spec/osd/menu.tsv`). Another choice there leaves the user colours; `User`
+- The menu has them on its page White balance and as `User` in its row Colour mode (`spec/osd/menu.tsv`). Another choice there leaves the user colours; `User`
   brings them back and saves them as they are now, what DDC/CI set among them (`spec/settings/README.md` "Colour values").
 - 0B is the stored value 5 of Colour. An image without the user colours, and older firmware, reads a record with it as Neutral.
 
@@ -132,7 +132,7 @@ with the display CRCs computed before the run.
 - A Table Write at an offset other than 0 is ignored: ddcutil ends its table writes with an empty piece.
 - The table is the output curve of the picture (design:colour "Calibrated"): the preset's gains, the black levels and the Gamma choice (72) do not act
   under it, so a tool measures with 14 = 02 (Native) and Contrast 50 and sends what makes that picture right. 257 x i at point i is the unchanged picture.
-- The menu has the table as `Calibrated`, the last choice of its Colour row (`spec/osd/menu.tsv`): the keys offer it only while there is a table, and the
+- The menu has the table as `Calibrated`, the last choice of its row Colour mode (`spec/osd/menu.tsv`): the keys offer it only while there is a table, and the
   choice saves the preset. A saved 0C shows the name also without a table, as a Get answers it.
 - Under 14 = 0C the gains read 255. A Set of a gain, a black level or the temperature leaves the table for the user colours, which start from Native.
 - An image without the table, and older firmware, reads a saved 0C as Neutral.

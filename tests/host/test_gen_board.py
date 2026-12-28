@@ -183,6 +183,73 @@ try:
 except G.SpecError as e:
     check('refused: a board without a backlight line', 'the backlight needs' in str(e), e)
 
+# the dimming output of the chip: channel, dark level, divider and shortest pulse from the file, the pin and the crystal
+def pwm(board, edits):
+    def call(d):
+        text = G.render_bl_pwm(d, G.load(d, board), board, G.chip_values(d, G.target.chip_of(d, board))[0])
+        return dict(re.findall(r'#define BOARD_BL_PWM_(\w+)(?:\(\))? (\S+)', text)), text
+    return edited(board, edits, call)
+
+
+PULSE = 'shortest pulse = 11.5 us'
+for what, board, want, edits in (
+        ('of the first board', A, ('PWM0', 'PWM01', 'pwm0_plain()', 'pwm_level_low(BOARD_BL_PWM_CH)', '10u', '98u'), []),
+        ('of the second board', B, ('PWM5', 'PWM45', 'pwm5_plain()', 'pwm_level_high(BOARD_BL_PWM_CH)', '0u', '165u'), []),
+        ('a pulse one microsecond longer', A, ('PWM0', 'PWM01', 'pwm0_plain()', 'pwm_level_low(BOARD_BL_PWM_CH)', '10u', '99u'), [(F1, '= 75 us', '= 76 us')]),
+        ('a lower frequency, not reversed', B, ('PWM5', 'PWM45', 'pwm5_plain()', 'pwm_level_low(BOARD_BL_PWM_CH)', '2u', '55u'),
+         [(F2, '= 3496 Hz', '= 1165 Hz'), (F2, 'pwm 5, reversed', 'pwm 5')])):
+    got, _ = pwm(board, edits)
+    check('dimming %s' % what, tuple(got.get(k) for k in ('CH', 'PAIR', 'PLAIN', 'DARK', 'DIV2', 'ON_MIN')) == want, got)
+for what, edits, why in (('no part', [(F2, '[backlight dimming]', '[option x]\nquestion = a\nchoices = b, c\ndefault = b\n#')], 'has no part'),
+                         ('a pulse nobody measured', [(F2, PULSE, 'shortest pulse = not known')], 'is not known')):
+    got, text = pwm(B, edits)
+    check('dimming, %s: only an image that dims by it stops' % what, not got and why in text and '#if defined(SILMA_BL_HW)' in text and '#error' in text, text)
+for what, board, word, edits in (
+        ('a frequency between two dividers', B, 'the nearest one the output makes is 1748 Hz', [(F2, '= 3496 Hz', '= 2200 Hz')]),
+        ('a frequency above the crystal', B, 'gives 0.9 Hz to 3496 Hz', [(F2, '= 3496 Hz', '= 20000 Hz')]),
+        ('a pulse longer than a period', B, 'longer than a period', [(F2, PULSE, 'shortest pulse = 300 us')]),
+        ('the part without the pin', B, 'needs a pin with the chip', [(F2, 'backlight dimming   = P6.5, pwm 5, reversed\n', '')]),
+        ('a board that works, dims and has no numbers', B, 'needs the part [backlight dimming]',
+         [(F2, 'status  = test images only', 'status  = works'), (F2, '[backlight dimming]', '[option x]\nquestion = a\nchoices = b, c\ndefault = b\n#')])):
+    try:
+        pwm(board, edits)
+        check('refused: ' + what, False, 'the file loads')
+    except G.SpecError as e:
+        check('refused: ' + what, word in str(e), e)
+
+# board.mk: chip, sound, way of dimming and first image only from the file; the example of a wrong chip in it heals
+def values(text):
+    return dict(re.findall(r'(?m)^(\w+) := (\S+)$', text))
+
+
+for what, board, edits, want in (
+        ('the first board', A, [], {'CHIP': 'rl6492', 'AUDIO': 'dac', 'BACKLIGHT': 'soft-pwm'}),
+        ('the second board', B, [], {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm', 'FIRST_ONLY': '1'}),
+        ('another chip', B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n')], {'CHIP': 'rl6492', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm', 'FIRST_ONLY': '1'}),
+        ('a board that works', B, [(F2, 'status  = test images only', 'status  = works')], {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm'}),
+        ('no line for the dimming', B, [(F2, 'backlight dimming   = P6.5, pwm 5, reversed\n', '')],
+         {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'soft-pwm', 'FIRST_ONLY': '1'})):
+    got = edited(board, edits, lambda d: values(G.render_mk(d, board)))
+    check('board.mk of ' + what, got == want, got)
+try:
+    edited(B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556X\n')], lambda d: G.render_mk(d, B))
+    check('refused: a chip without a file', False, 'the file loads')
+except G.SpecError as e:
+    check('refused: a chip without a file', 'no file of hw/chips/ has this name' in str(e), e)
+with tempfile.TemporaryDirectory() as d:        # a folder copied from the other board: board.mk comes first, the rest asks it for the chip
+    for x in ('hw', 'spec', 'board'):
+        shutil.copytree(os.path.join(ROOT, x), os.path.join(d, x))
+    for x in ('.clang-format', '.git'):
+        if os.path.exists(os.path.join(ROOT, x)):
+            os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
+    shutil.copy(os.path.join(d, 'board', A, 'board.mk'), os.path.join(d, 'board', B, 'board.mk'))
+    run = [sys.executable, os.path.join(ROOT, 'tools', 'gen_board.py'), '--root', d]
+    bad = subprocess.run(run + ['--check'], capture_output=True, text=True)
+    made = subprocess.run(run, capture_output=True, text=True)
+    good = subprocess.run(run + ['--check'], capture_output=True, text=True)
+    check('board.mk of another board: named by the check, then made new', bad.returncode == 1 and 'board/%s/board.mk differs' % B in bad.stderr
+          and made.returncode == 0 and good.returncode == 0, bad.stderr + made.stderr + good.stderr)
+
 # an analog input: the file says it, and the generator takes only what the driver can use (spec/vga/README.md "On a board")
 PORT = 'vga   = new\n\n[vga]\nsyncs       = separate\ntiming list = chip\n\n[hdmi]\n'
 check('no analog input: no file for it', not edited(A, [], lambda d: G.vga_port(d, A)))

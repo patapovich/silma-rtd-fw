@@ -19,22 +19,18 @@
 #define HDMIRX_DEEP_STEP_MS 2u
 
 /**
- * hdmirx_deep_begin() - start the pixel clock of a deep colour source
+ * hdmirx_deep_step() - one step of the start of a deep colour source's pixel clock
  * @rate_100khz: its TMDS clock
  * @bpc: 10 or 12 bits per component
  *
- * Also the way to another depth or clock: the PLL starts anew. Context: main; BANKED.
+ * The first call after hdmirx_deep_off() starts the PLL by the two numbers, the next ones,
+ * HDMIRX_DEEP_STEP_MS or more after the last one, go on. DP images: only while the receive path is
+ * the HDMI input's (a DP stream has the same generator).
  *
- * Return: false when the PLL cannot make the clock, nothing written.
+ * Context: main; BANKED. Return: HDMIRX_DEEP_*; HDMIRX_DEEP_FAIL also for a clock the PLL cannot
+ * make, nothing written then.
  */
-bool hdmirx_deep_begin(uint16_t rate_100khz, uint8_t bpc) BANKED;
-
-/**
- * hdmirx_deep_step() - one step of the start, HDMIRX_DEEP_STEP_MS or more after the last one
- *
- * Context: main; BANKED. Return: HDMIRX_DEEP_*.
- */
-uint8_t hdmirx_deep_step(void) BANKED;
+uint8_t hdmirx_deep_step(uint16_t rate_100khz, uint8_t bpc) BANKED;
 
 /**
  * hdmirx_deep_on() - unpack the stream by the made clock

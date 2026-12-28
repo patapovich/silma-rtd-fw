@@ -258,13 +258,13 @@ for p in pins:
     if p['silma'] == '-':
         # the two SBU pins: written by the LAB option step only; the audio pins: by the output of a DEBUG image only
         if r and r['key'] == 'PIN.AUDIO':
-            check(r['values'] == [] and r['only_in'] == {'0x03': ['_board_audio_pins']},
-                  '0x%04X only 0x03 and only by board_audio_pins' % a)
+            check(r['values'] == [] and r['only_in'] == {'0x03': ['_audio_pins']},
+                  '0x%04X only 0x03 and only by audio_pins' % a)
             continue
         # pin 22: the infrared decoder of a DEBUG image only
         if r and r['key'] == 'PIN.IR':
-            check(r['values'] == [] and r['only_in'] == {'0x05': ['_board_ir_pin']},
-                  '0x%04X only 0x05 and only by board_ir_pin' % a)
+            check(r['values'] == [] and r['only_in'] == {'0x05': ['_ir_pin']},
+                  '0x%04X only 0x05 and only by ir_pin' % a)
             continue
         check(r and (r['kind'] == 'refuse' or r['key'] == 'M1A.LABOPT'), '0x%04X: no writer, but not refused' % a)
     elif r and r['kind'] == 'one_of':

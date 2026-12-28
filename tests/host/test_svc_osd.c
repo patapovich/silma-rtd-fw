@@ -346,55 +346,48 @@ static void test_place(void)
 	EXPECT_EQ(svc_osd_place(0u), E_ARG);
 	fake_script("osd_page_move", (const uint16_t[]){ E_OK }, 1u);
 	EXPECT_EQ(svc_osd_place(OSD_PG_PLACES), E_ARG);
-	/* the quick card keeps its own preset (style.tsv quick_with_menu 0) */
+	/* the quick card keeps its own preset */
 	svc_osd_run(EV_OSD_HIDE);
 	EXPECT_EQ(svc_osd_quick(true), E_OK);
 	settle();
 	EXPECT_EQ(svc_osd_place(2u), E_OK);
-	EXPECT_EQ(last_arg("osd_page_move", 0),
-		  OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u);
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
 }
 
 static void edit_played(uint8_t row, uint8_t mode, uint16_t want_row, uint16_t want_place);
 
 /*
- * the setting "Quick card" (svc_osd_card_place): At menu sends the quick, no signal, signal and
- * compact cards to the preset of the menu, Bottom keeps them at the quick preset; the menu pages
- * stay where they are
+ * the quick, no signal, signal and compact cards stay at the quick preset wherever the menu pages
+ * are
  */
 static void test_card_place(void)
 {
-	uint8_t at;
-	uint8_t want;
+	uint8_t want = OSD_PG_PLACE_QUICK;
 
-	for (at = 0u; at < 2u; at++) {
-		want = at != 0u ? 2u : OSD_PG_PLACE_QUICK;
-		start();
-		svc_osd_card(true, false);
-		svc_osd_card_place(at);
-		EXPECT_EQ(svc_osd_place(2u), E_OK);
-		EXPECT_EQ(svc_osd_quick(true), E_OK);
-		settle();
-		EXPECT_EQ(last_arg("osd_page_move", 0), want);
-		svc_osd_quick_end();
-		faded();
-		svc_osd_run(EV_OSD_NOSIG);
-		settle();
-		EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
-		EXPECT_EQ(last_arg("osd_page_move", 0), want);
-		svc_osd_run(EV_OSD_SIGNAL);
-		settle();
-		EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
-		EXPECT_EQ(last_arg("osd_page_move", 0), want);
-		svc_osd_run(EV_TIMER); /* its hide time */
-		faded();
-		EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
-		svc_osd_run(EV_OSD_SHOW);
-		settle();
-		EXPECT_EQ(last_arg("osd_page_move", 0), 2u);
-		edit_played(1u, SVC_OSD_EDIT_COMPACT, 1u | OSD_PG_ROW_COMPACT, want);
-		edit_played(1u, SVC_OSD_EDIT_OFF, 1u | OSD_PG_ROW_COMPACT, 2u);
-	}
+	start();
+	svc_osd_card(true, false);
+	EXPECT_EQ(svc_osd_place(2u), E_OK);
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), want);
+	svc_osd_quick_end();
+	faded();
+	svc_osd_run(EV_OSD_NOSIG);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	EXPECT_EQ(last_arg("osd_page_move", 0), want);
+	svc_osd_run(EV_OSD_SIGNAL);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
+	EXPECT_EQ(last_arg("osd_page_move", 0), want);
+	svc_osd_run(EV_TIMER); /* its hide time */
+	faded();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), 2u);
+	edit_played(1u, SVC_OSD_EDIT_COMPACT, 1u | OSD_PG_ROW_COMPACT, want);
+	edit_played(1u, SVC_OSD_EDIT_OFF, 1u | OSD_PG_ROW_COMPACT, 2u);
 }
 
 /* every orientation in release and DEBUG builds alike (spec/osd/README.md "Rotation") */
@@ -671,8 +664,7 @@ static void test_card_dly(void)
 	/* the edit list plays in one step (scripted): the card moves to its place of that height */
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT(last("osd_page_move") > edit, "%s", "the card moves once its edit list played");
-	EXPECT_EQ(last_arg("osd_page_move", 0),
-		  OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : OSD_PG_PLACE_DEFAULT);
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
 	/* the pass goes on to its end with no second edit */
 	for (i = 0u; i < 32u; i++)
 		svc_osd_run(EV_OSD_STEP);
@@ -717,8 +709,8 @@ static void edit_played(uint8_t row, uint8_t mode, uint16_t want_row, uint16_t w
  */
 static void test_compact(void)
 {
-	static const uint8_t rows[] = { 1u, 2u, OSD_PG_ROW_PICTURE_ASPECT };
-	uint8_t quick = OSD_PG_QUICK_WITH_MENU == 0u ? OSD_PG_PLACE_QUICK : 2u;
+	static const uint8_t rows[] = { 1u, 2u, OSD_PG_ROW_PICTURE_SHARPNESS };
+	uint8_t quick = OSD_PG_PLACE_QUICK;
 	uint8_t i;
 
 	start();
@@ -1355,14 +1347,14 @@ static void test_move(void)
 	EXPECT(last("osd_visible") > last("osd_page_select_put"), "%s", "shown after the move");
 }
 
-/* the setting "Signal info" Off: a new lock shows nothing */
+/* the setting "Signal card" Off: a new lock shows nothing */
 static void test_card_off(void)
 {
 	start();
 	svc_osd_card(false, false);
 	svc_osd_run(EV_OSD_SIGNAL);
-	EXPECT(last("osd_page_open") < 0, "%s", "Signal info Off: no signal card build");
-	EXPECT(last("osd_visible") < 0, "%s", "Signal info Off: the OSD stays off");
+	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no signal card build");
+	EXPECT(last("osd_visible") < 0, "%s", "Signal card Off: the OSD stays off");
 }
 
 /* the signal card hides itself after OSD_CARD_HIDE_MS; the page stays in SRAM */
@@ -1442,7 +1434,7 @@ static void test_nosig(void)
 	start();
 	svc_osd_card(false, false);
 	svc_osd_run(EV_OSD_NOSIG);
-	EXPECT(last("osd_page_open") < 0, "%s", "Signal info Off: no card");
+	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no card");
 	svc_osd_card(true, false);
 #if SILMA_BL_PWM
 	bl_lit = false;
@@ -1552,7 +1544,7 @@ static void test_unsupp_card(void)
 	start();
 	svc_osd_card(false, false);
 	svc_osd_run(EV_OSD_UNSUPP);
-	EXPECT(last("osd_page_open") < 0, "%s", "Signal info Off: no card");
+	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no card");
 	svc_osd_card(true, false);
 #if SILMA_BL_PWM
 	bl_lit = false;

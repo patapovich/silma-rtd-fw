@@ -93,8 +93,10 @@ with tempfile.TemporaryDirectory() as d:
     vga = [r for k in G.KEYS for r in G.lists(real, k)['CSRCS'] if r.startswith('ip/vga/') and 'vga' not in k]
     dbg = G.lists(real, 'debug-none-vga')['CSRCS']
     mute, loud = (G.lists(real, k)['CSRCS'] for k in ('release-none-vga', 'release-vga'))
-    check('a board without audio: the release image has no audio module and every other one of the image with audio',
-          not any('audio' in r for r in mute) and [r for r in loud if r not in mute] and all('audio' in r or 'edid_feat' in r or 'ddc_feat' in r for r in loud if r not in mute),
+    # the parts that need the audio output: its own, the EDID features, the deep colour path (lib/deep_image.h)
+    need = ('audio', 'edid_feat', 'ddc_feat', 'mac_deep', 'deep_clk', 'sclk_pll')
+    check('a board without audio: the release image has no audio module and every other one of the image with audio but the deep colour path',
+          not any('audio' in r for r in mute) and [r for r in loud if r not in mute] and all(any(n in r for n in need) for r in loud if r not in mute),
           [r for r in loud if r not in mute] + [r for r in mute if 'audio' in r])
     check('the analog input: its driver in the two VGA=1 images only, without the parts of the bench, '
           'whose room it takes', not vga and 'ip/vga/in_vga.c' in G.lists(real, 'release-vga')['CSRCS'] and 'ip/vga/vga_auto.c' in dbg

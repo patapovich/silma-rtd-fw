@@ -41,28 +41,27 @@ static const uint8_t pump[4][6] = {
 	{ 1, 1, 2, 3, NOT_RUN, 5 },
 };
 
-static struct deep_clk c;
-
 static void sweep(uint8_t bpc)
 {
 	uint16_t rate;
 
 	for (rate = 1u; rate <= RATE_MAX; rate++) {
-		bool ok = deep_clk_plan(rate, bpc, &c);
+		uint8_t ok = deep_clk_plan(rate, bpc);
 		uint32_t vco, ref;
 
-		if (rate < (bpc == DEEP_BPC_10 ? 187u : 210u)) {
+		if (rate < (bpc == DEEP_BPC_10 ? 188u : 225u)) {
 			EXPECT(!ok, "%u at %u bits: refused", rate, bpc);
 			continue;
 		}
 		EXPECT(ok, "%u at %u bits: planned", rate, bpc);
-		vco = (uint32_t)rate * c.m / c.n;
-		ref = (uint32_t)rate / c.n;
-		EXPECT((uint32_t)c.m * bpc == 16u * c.n * c.s, "%u at %u bits: the ratio", rate,
-		       bpc);
+		vco = (uint32_t)rate * (deep_clk.pll.m + 2u) / (deep_clk.n + 2u);
+		ref = (uint32_t)rate / (deep_clk.n + 2u);
+		EXPECT((uint32_t)(deep_clk.pll.m + 2u) * bpc ==
+			       16u * (deep_clk.n + 2u) * deep_clk.pll.div_s,
+		       "%u at %u bits: the ratio", rate, bpc);
 		EXPECT(vco >= VCO_LO && vco <= VCO_HI, "%u at %u bits: VCO %u", rate, bpc, vco);
-		EXPECT((ref >= REF_LO || c.n == 4u) && ref <= REF_HI, "%u at %u bits: ref %u", rate,
-		       bpc, ref);
+		EXPECT((ref >= REF_LO || (deep_clk.n + 2u) == 4u) && ref <= REF_HI,
+		       "%u at %u bits: ref %u", rate, bpc, ref);
 	}
 }
 
@@ -73,18 +72,21 @@ int main(void)
 	for (i = 0u; i < ARRAY_SIZE(golden); i++) {
 		const struct golden *g = &golden[i];
 
-		EXPECT(deep_clk_plan(g->rate_100khz, g->bpc, &c), "%u at %u bits", g->rate_100khz,
+		EXPECT(deep_clk_plan(g->rate_100khz, g->bpc), "%u at %u bits", g->rate_100khz,
 		       g->bpc);
-		EXPECT(c.m == g->m && c.n == g->n && c.s == g->s,
+		EXPECT((deep_clk.pll.m + 2u) == g->m && (deep_clk.n + 2u) == g->n &&
+			       deep_clk.pll.div_s == g->s,
 		       "%u at %u bits: M %u N %u S %u, factory %u %u %u", g->rate_100khz, g->bpc,
-		       c.m, c.n, c.s, g->m, g->n, g->s);
+		       (deep_clk.pll.m + 2u), (deep_clk.n + 2u), deep_clk.pll.div_s, g->m, g->n,
+		       g->s);
 	}
 	for (i = 0u; i < ARRAY_SIZE(pump); i++) {
 		for (k = 0u; k < ARRAY_SIZE(pump_m); k++)
 			EXPECT(pump[i][k] == NOT_RUN ||
-				       deep_clk_pump(pump_m[k], (uint8_t)i) == pump[i][k],
+				       sclk_pump((uint8_t)(pump_m[k] - 2u),
+						 (uint8_t)(SCLK_PUMP_TMDS + i)) == pump[i][k],
 			       "pump M %u cal %u: %u", pump_m[k], i,
-			       deep_clk_pump(pump_m[k], (uint8_t)i));
+			       sclk_pump((uint8_t)(pump_m[k] - 2u), (uint8_t)(SCLK_PUMP_TMDS + i)));
 	}
 	sweep(DEEP_BPC_10);
 	sweep(DEEP_BPC_12);
@@ -92,9 +94,5 @@ int main(void)
 	       "pixel rate");
 	EXPECT(deep_pixel(1856u, 8u) == 1856u && deep_pixel(1856u, 0u) == 1856u, "%s",
 	       "8 bits or no depth: as it is");
-	EXPECT(deep_pixel_khz(222750ul, 12u) == 148500ul &&
-		       deep_pixel_khz(185625ul, 10u) == 148500ul &&
-		       deep_pixel_khz(148500ul, 8u) == 148500ul,
-	       "%s", "pixel clock in kHz");
 	return expect_summary("test_deep_clk");
 }

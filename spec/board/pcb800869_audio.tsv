@@ -2,7 +2,7 @@
 # facts they need. Facts of the chip: spec/audio/README.md. tools/gen_edid.py makes
 # board/pcb800869/edid_feat.c (the audio blocks of the EDID) from the row edid_audio; tools/gen_audio_cfg.py makes
 # board/pcb800869/audio_cfg.h (kind of output, amp release, stage times) from outputs, amp_release, dac_*_ms and
-# mute_ramp_max_ms. The pins and the amp hook are code: board/pcb800869/audio_out.c. Every image but LAB links the
+# mute_ramp_max_ms. The pins and the amp hook are code: ip/audio/audio_pins.c, ip/audio/amp_mute.c. Every image but LAB links the
 # output; it is off until the setting Audio (or the DEBUG command C5 48), and the amp stays muted.
 # Columns: item, value, unit, meaning.
 item	value	unit	meaning

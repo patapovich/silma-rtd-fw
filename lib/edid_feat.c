@@ -19,6 +19,7 @@
 uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f, uint8_t feat,
 		       uint8_t i)
 {
+	uint8_t hdr = feat & EDID_FEAT_HDR;
 	uint8_t v = 0u;
 
 	if (i == EDID_CTA_DTD_AT || i == EDID_CTA_FLAGS_AT)
@@ -39,5 +40,8 @@ uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f,
 	}
 	if (i == EDID_CTA_DTD_AT || i == EDID_CTA_FLAGS_AT)
 		return v;
+	/* behind the last feature that is on @i is the table's own place */
+	if (HDMIRX_DEEP_IMAGE && i == board_edid_hdmi_opt && hdr != 0u)
+		return EDID_HDMI_OPT_HDR; /* the table has 0 there (tools/gen_edid.py) */
 	return edid[i];
 }

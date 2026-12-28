@@ -2,7 +2,7 @@
 
 Design of the LED settings that replace the rows 'Active' (On | Off | Dim) and 'Power save' (Off | Breathing |
 Steady) of `osd/menu.tsv` page "led" (every possible choice per state, red <-> green, neither, only
-one, swap; a Preset row with the common sets). The drivers it uses are done: the red LED's hardware PWM0
+one, swap; a row with the common sets, first `Preset`, since BL-602 `Lit`). The drivers it uses are done: the red LED's hardware PWM0
 (`led.md`, part 1) and the green LED's software PWM on the kernel tick (`led.md` "Green LED", part 2). This file is
 the design; the code stage follows it (section "Code plan").
 
@@ -15,7 +15,7 @@ the design; the code stage follows it (section "Code plan").
 | No signal | power saving after `nosignal` (P2, EV_LED_SAVE), and a key wake without a source (BL-164: the LED keeps the no-signal look while the panel is awake) | red steady | Red, Steady, 100 % |
 
 Not user states: BOOT (both dark), the DEBUG hold-off (both lit) and SAFE (red blinks every 500 ms) keep
-their fixed looks: they tell a fault or a boot phase and must look the same on every unit. 'Swap colours' applies to
+their fixed looks: they tell a fault or a boot phase and must look the same on every unit. 'Swap red / green' applies to
 them too (it describes the wiring, below).
 
 ## Choices per state
@@ -27,7 +27,7 @@ them too (it describes the wiring, below).
 | level | 100 %, 50 %, 25 %, 20 % | the light of the lit phase; 100 % = the steady pin (no PWM); 50 / 25 / 20 % = `led.md` levels: red PWM0 duty 2048 / 1024 / 819, green software PWM periods 2 / 4 / 5 with one lit slot |
 
 The level choices are the ones both LEDs make exactly (`led.md` "Slots, levels and frequency": the green LED cannot
-make 10 %), so Both mixes evenly at every level. 'Swap colours' Off | On (default Off): On exchanges red and green at
+make 10 %), so Both mixes evenly at every level. 'Swap red / green' Off | On (default Off): On exchanges red and green at
 the pin level for a board or case wired the other way; it is a property of the unit, not of a state.
 
 ### Style timing
@@ -72,49 +72,51 @@ pin, so a swapped unit keeps every choice.
 
 | board LEDs (`BOARD_LEDS` + LED data) | LED page |
 |---|---|
-| 0 | no page and no row LED on the first page (`tools/osd_design.py` board_rows) |
+| 0 | none of the four pages and no row Status lights on the page Settings (`tools/osd_design.py` board_rows) |
 | 1 | the row Colour shows On, Off (On = the board's LED, whatever its colour); no Swap row; a stored Green / Red / Both lights the one LED; Style stays; Level only if the LED's pin can dim (PWM pin or tick slots) |
 | 2 | every row |
 
 ## Page and rows
 
-One page `LED`, opened by the row LED of the first page (`osd/STYLE.md` "Page tree"). Its row State picks the state;
-the rows Colour, Style and Level under it belong to that state.
+The page `Status lights`, opened by its row on the page Settings (`osd/STYLE.md` "Page tree"), says when the LEDs are lit; a
+page per state says how.
 
-| row (short) | choices | default |
-|---|---|---|
-| Preset | Factory, No signal, Picture, Off, Custom | Factory |
-| State | Picture, Searching, No signal | Picture (not stored) |
-| Colour | Green, Red, Both, Off | Green (No signal, Searching: Red) |
-| Style | Steady, Breathing, Blink | Steady |
-| Level | 100 %, 50 %, 25 %, 20 % | 100 % |
-| Swap colours (Swap) | Off, On | Off |
-| Back | | |
+| page | row (short) | choices | default |
+|---|---|---|---|
+| Status lights | Lit | Always, No picture only, Picture only, Never, Custom | Always |
+| | Look: picture, Look: searching, Look: no signal | doors | |
+| | Swap red / green (Swap) | Off, On | Off |
+| Look: ... | Colour | Green, Red, Both, Off | Green (searching, no signal: Red) |
+| | Style | Steady, Breathing, Blink | Steady |
+| | Level | 100 %, 50 %, 25 %, 20 % | 100 % |
 
-- One page and not a row per state and part (USER #510 leaves the menu's form to the design): every choice of
-  an enum row has its tiles loaded with the page (`osd/STYLE.md` "Memory"), and 11 rows need 11115 words of the bench
-  panel's OSD memory (limit 10240 - 216 headroom = 10024). The design before 2026-12-23 had two pages, `LED` and
-  `LED style`, with a row per state; a state's look was then spread over two pages.
-- State is the menu's own value: it is never stored, and the page always opens with Picture, so the same presses reach
-  the same row each time.
-- **The LEDs show the state picked**: while the page is open both LEDs have the look of the state in the row
-  State, whatever the monitor's own state is; a change of Colour, Style, Level, Preset or Swap shows at once. Without
-  it Searching and No signal would be chosen blind, because the menu is seen with a picture on. BACK, a close and the
-  idle close give every state its own look back. A cursor move does not start the style again. `svc/svc_menu.c`
-  led_page() gives the LED service the same look for all three states; the store never sees it.
+- A page per state (BL-602; USER #510 leaves the menu's form to the design): the title says which state the rows
+  belong to. Before, one page had a row State that changed what the three rows below it meant. All rows on one page do not
+  fit: every choice of an enum row has its tiles loaded with the page (`osd/STYLE.md` "Memory"), and 11 rows need 11115
+  words of the bench panel's OSD memory (limit 10240 - 216 headroom = 10024).
+- The three pages share the value slots of their rows (`tools/gen_keys.py`): only one of them is ever open, and
+  `svc/svc_menu.c` takes the values of its state from the store when it opens.
+- **The LEDs show the state of the open page**: while the page of a look is open both LEDs have the look of its
+  state, whatever the monitor's own state is; a change of Colour, Style or Level shows at once. Without it the looks of
+  searching and no signal would be chosen blind, because the menu is seen with a picture on. BACK, a close and the idle
+  close give every state its own look back, and the page Status lights shows the monitor's own state. A cursor move does
+  not start the style again. `svc/svc_menu.c` gives the LED service the same look for all three states; the store never
+  sees it.
 - The boot looks, SAFE and the DEBUG hold-off are not changed by it (they are not user states).
 
-## Preset row (derived, not stored)
+## Row Lit (derived, not stored)
 
-| preset | Picture | Searching | No signal |
+The code calls it the Preset (`LED_MF_PRESET`, `LED_PRE_*`), its name until BL-602.
+
+| choice (code) | Picture | Searching | No signal |
 |---|---|---|---|
-| Factory | Green, Steady, 100 % | Red, Steady, 100 % | Red, Steady, 100 % |
-| No signal | Off | Red, Steady, 100 % | Red, Steady, 100 % |
-| Picture | Green, Steady, 100 % | Off | Off |
-| Off | Off | Off | Off |
+| Always (FACTORY) | Green, Steady, 100 % | Red, Steady, 100 % | Red, Steady, 100 % |
+| No picture only (NOSIGNAL) | Off | Red, Steady, 100 % | Red, Steady, 100 % |
+| Picture only (PICTURE) | Green, Steady, 100 % | Off | Off |
+| Never (OFF) | Off | Off | Off |
 | Custom | any other set | | |
 
-- 'No signal' lights the LED whenever there is no picture: Searching is a no-signal state for the user too
+- 'No picture only' lights the LED whenever there is no picture: Searching is a no-signal state for the user too
   (USER example "red only when there is no signal").
 - The row shows the preset the three states match (an Off state matches whatever its style and level are);
   otherwise Custom. It has no stored value: it is computed from the state values after the load and after every
@@ -185,7 +187,7 @@ from the old one; the next save writes the new form:
 
 ## Code plan (stage cut)
 
-The history of the parts; the two pages it names became one page on 2026-12-23 ("Page and rows"). The store fields
+The history of the parts; the two pages it names became one page on 2026-12-23 and the four of "Page and rows" with BL-602. The store fields
 (`enum led_menu_field`, three per state) and the DEBUG command `C5 45 o v` did not change with it.
 
 1. Code (bl-155f): `settings/values.tsv` rows 19-22 (18 went to the aspect row first) + reserved 12 / 13, migration in the settings load, host test

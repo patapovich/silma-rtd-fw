@@ -30,25 +30,23 @@
 #define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 33 = the 32 value rows of the menu
- * pages (Picture 5, Colour settings 4, White balance 7, LED 6, Menu 5, Settings 5) and the input
- * select of the DP builds (spec/osd/menu_dp.tsv), 37 = those 33, the row HDR and the three of the
- * page Audio in the images that have them
- * (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the list of pages, a page and two levels
- * below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages:
- * at most 16 (one bit each in that check).
+ * limits of the state. Value slots: one byte each; 31 = the 30 value rows of the menu
+ * pages (Silma 3, Picture 6, White balance 8, Source 1, Menu 4, Status lights 2, the three pages of
+ * the LED looks 3 together, System 3) and the input select of the DP builds (spec/osd/menu_dp.tsv),
+ * 37 = those 31, Volume, the rows HDR, VRR and AMD VRR and the two of the page Sound in the images
+ * that have them (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the first page and three
+ * levels below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h).
+ * Pages: at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_OUT
 #define MENU_SLOTS 37u
 #else
-#define MENU_SLOTS 33u
+#define MENU_SLOTS 31u
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
 /* no row selected (a page without selectable rows); a page has fewer rows than this */
 #define MENU_NO_ROW U8_MAX
-/* no value slot (osd_menu_set_compact: no "Picture edit" setting, edit in place) */
-#define MENU_NO_SLOT U8_MAX
 
 /* osd_menu_step change bits (interface codes); 0 = the event was not used */
 #define MENU_CH_OPEN  (1u << 0u) /* the menu opened (draw the whole card) */
@@ -95,7 +93,7 @@ struct menu_row {
 };
 
 /* struct menu_row flags (interface codes) */
-/* the value changes the picture: changed on the compact card while "Picture edit" is Compact */
+/* the value changes the picture: changed on the compact card */
 #define MENU_PIC_ITEM (1u << 0u)
 /* the new value is in force at the OK that ends the change, not at each step (osd_menu_pending())
  */
@@ -119,7 +117,6 @@ struct menu_change {
 bool osd_menu_row_ok(const struct menu_row CODE *d, uint8_t count);
 uint8_t osd_menu_begin(const struct menu_page CODE *pages, uint8_t count);
 uint8_t osd_menu_set_quick(const struct menu_row CODE *row);
-uint8_t osd_menu_set_compact(uint8_t slot);
 uint8_t osd_menu_set_value(uint8_t slot, uint8_t v);
 uint8_t osd_menu_value(uint8_t slot);
 uint8_t osd_menu_state(void);

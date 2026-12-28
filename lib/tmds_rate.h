@@ -16,7 +16,7 @@
 #define TMDS_VCO_NO_COUNT 0u    /* tmds_vco_next() / _pick(): the detector had no VCO count ready */
 
 uint16_t tmds_rate_100khz(uint16_t count) BANKED;
-uint32_t tmds_rate_khz(uint16_t count) BANKED;
+uint32_t tmds_rate_khz(uint16_t count, uint8_t bpc) BANKED;
 uint8_t tmds_band(uint16_t rate_100khz) BANKED;
 uint16_t tmds_window_lo(uint16_t count) BANKED;
 uint16_t tmds_window_hi(uint16_t count) BANKED;

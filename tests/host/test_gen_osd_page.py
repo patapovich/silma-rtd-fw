@@ -9,7 +9,6 @@ import copy
 import os
 import random
 import re
-import shutil
 import sys
 import tempfile
 
@@ -191,7 +190,7 @@ def test_bench_menu_page():
     panel = next(p for p in data['panels'] if p['name'] == PANEL)
     for o in D.ORIENTS:
         d = P.build_page(data, panel, o, 'menu', tiles)
-        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 63 and d['rows'] == 13 and d['ncells'] == 100
+        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 108 and d['rows'] == 13 and d['ncells'] == 116
         assert d['sram_words'] <= int(data['style']['sram_words'])
         assert all(P.zr_unpack(P.zr_pack(g)) == g for g in d['glyphs'])
         print('bench menu %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
@@ -576,10 +575,10 @@ def test_select_menu():
     # disabled or missing item is refused
     data = D.load_all()
     lines = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)
-    moved = D.select_menu(lines, 'Colour')
-    assert [r['label'] for r in moved if r['state'] == 'selected'] == ['Colour']
+    moved = D.select_menu(lines, 'Sharpness')
+    assert [r['label'] for r in moved if r['state'] == 'selected'] == ['Sharpness']
     assert not [r for r in D.select_menu(lines, None) if r['state'] == 'selected']
-    assert [r['state'] for r in lines if r['label'] == 'Brightness'] == ['selected']  # the caller's rows unchanged
+    assert [r['state'] for r in lines if r['label'] == 'Contrast'] == ['selected']  # the caller's rows unchanged
     for bad in ('Input', 'Nothing', 'Picture'):
         try:
             D.select_menu(lines, bad)
@@ -735,12 +734,10 @@ def test_compact_cut():
     # (below 10 lines no character draws)
     data = D.load_all()
     rmax = data['limits']['max_row_height']
-    lay, sc = P.page_layout(data, P.board_profile(data), 270, 'picture', select={'picture': None})
-    ch = lay['mode'][1]
-    white = P.page_layout(data, P.board_profile(data), 270, 'white', select={'white': None})[1]
-    for label in ('Brightness', 'Contrast', 'Aspect', 'Red gain', 'Blue offset'):
-        if label == 'Red gain':
-            sc = white
+    for page, label in (('picture', 'Contrast'), ('picture', 'Hue'), ('white', 'Red gain'), ('white', 'Blue offset'),
+                        ('menu', 'Brightness'), ('menu', 'Colour mode')):
+        lay, sc = P.page_layout(data, P.board_profile(data), 270, page, select={page: None})
+        ch = lay['mode'][1]
         cur, top, height = P.compact_scene(sc, label)
         out = P.compact_cut(cur, label, top, height, ch)
         a, b = P.sram_rows(cur, 270, ch, rmax), P.sram_rows(out, 270, ch, rmax)
@@ -749,14 +746,14 @@ def test_compact_cut():
         walked = [h for h, _ in b[:out.walk]]
         assert sum(walked) == top + height == out.h and min(walked) >= P.REMAP_ROW_MIN == 10, (label, walked)
         # the last tile row of the item lies inside the walk, above its rest and the padding row; before a gap row
-        # (Blue offset) those two are one map row
+        # (Colour mode) those two are one map row
         r1 = sc.items[label]['rows'][1]
         last = out.walk - (2 if P.joined(out.rows[r1 - 1], out.rows[r1], ch) else 3)
-        assert (last == out.walk - 2) == (label == 'Blue offset') and any(c[0] == 't' for c in b[last][1]), label
+        assert (last == out.walk - 2) == (label == 'Colour mode') and any(c[0] == 't' for c in b[last][1]), label
         assert all(c == ('b', sc.ctx['tile_w'], 0) for c in b[out.walk - 1][1]), label
-    low = P.compact_scene(sc, 'Red gain')
+    low = P.compact_scene(sc, 'Brightness')
     try:
-        P.sram_rows(P.compact_fold(low[0], 'Red gain', low[1], low[2], ch), 270, ch, rmax)
+        P.sram_rows(P.compact_fold(low[0], 'Brightness', low[1], low[2], ch), 270, ch, rmax)
         assert False, 'folded rows under the remap are not refused'
     except P.PageError:
         pass
@@ -771,8 +768,8 @@ def test_card_compact():
     data, (stream, progs, db, npool) = stream_of()
     W = P.WORD_BYTES
     want_rows = {page: [n for n, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION))
-                        if r.get('picture') == 'yes'] for page in ('picture', 'colour', 'white')}
-    assert want_rows == dict(picture=[1, 2, 3, 4, 5], colour=[1, 2, 3, 4], white=[1, 2, 3, 4, 5, 6, 7]), want_rows
+                        if r.get('picture') == 'yes'] for page in ('menu', 'picture', 'colour', 'white')}
+    assert want_rows == dict(menu=[1, 2, 3], picture=[1, 2, 3, 4, 5], colour=[1], white=[1, 2, 3, 4, 5, 6, 7]), want_rows
     seen = {}
     for pi, prog in enumerate(progs):
         comp = [e for e in prog['edits'] if e['row'] & P.COMPACT_ROW]
@@ -847,7 +844,7 @@ def test_card_compact():
 
 
 def test_load_row():
-    # README "Loaded names": the picture page's Colour row, read as the player reads it at every orientation, for both
+    # README "Loaded names": the first page's row Colour mode, read as the player reads it at every orientation, for both
     # input variants. The row's index record has a load table (bar); choice i's list puts the tiles of its name, right
     # aligned, clear tiles left of a shorter one, into the slots the row's list cells name and nothing else on the page;
     # the record's value i = the same tiles from the card's slots, uploaded by the card's `on`, the last value = the
@@ -860,17 +857,17 @@ def test_load_row():
         seen = 0
         for pi, prog in enumerate(progs):
             load = prog['load']
-            assert (load is not None) == (prog['page'] == 'picture'), (inputs, pi)
+            assert (load is not None) == (prog['page'] == 'menu'), (inputs, pi)
             if not load:
                 continue
             o = D.ORIENTS[pi % len(D.ORIENTS)]
-            row = D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION)[load['row']]
+            row = D.load_menu(data['menu_path'], 'menu', D.RELEASE_VERSION)[load['row']]
             assert load['choices'] == row['choices'].split('|') == \
-                ['Native', 'Neutral', 'Warm', 'Cool', 'sRGB', 'User', 'Calibrated']
+                ['Neutral', 'Warm', 'Cool', 'sRGB', 'Native', 'User', 'Calibrated']
             assert D.key_choices(row) == load['choices']  # every name a choice of a key
             assert load['choices'][load['built']] == row['value'] == 'Neutral'
             assert None in load['names'][load['built']] and None not in load['names'][-1]  # slots for the widest name
-            wpt, pidx = len(pool[0]) // W, font[('picture', o % 180)][2]
+            wpt, pidx = len(pool[0]) // W, font[('menu', o % 180)][2]
 
             def upload(secs):
                 got = {}
@@ -1055,13 +1052,13 @@ def test_gap_row_joined():
 
 
 def test_card_compact_places():
-    # the setting "Quick card" At menu puts the compact card at any preset (STYLE.md "Quick card"), on every panel
-    # profile and orientation: within a step of the preset; only at the top at 0 / 90, where the rows above the item
+    # the compact card at any preset (the place itself is style.tsv quick_position), on every panel profile and
+    # orientation: within a step of the preset; only at the top at 0 / 90, where the rows above the item
     # come first in the plane and the origin holds no negative value, it may stand lower: never lower than its own row
     # in the menu page at that preset. Never closer to an edge than the margin
     data, seen, low = D.load_all(), 0, set()
     step = data['position_step']
-    for prof, page in itertools.product(data['panels'], ('picture', 'colour', 'white')):
+    for prof, page in itertools.product(data['panels'], ('menu', 'picture', 'colour', 'white')):
         items = [r['label'] for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if r.get('picture') == 'yes']
         for o in D.ORIENTS:
             lay, sc = P.page_layout(data, prof, o, page, select={page: None})
@@ -1251,29 +1248,31 @@ def test_class_order():
         assert seq == P.class_order(masks), seq
 
 
-def without_hdr(rows):
-    """@rows of the page Colour settings without the row HDR, which the images with the audio output have below Input range"""
-    i = rows.index(('item', 'HDR'))
-    assert (rows[i - 1], rows[i + 1]) == (('item', 'Input range'), ('item', 'Gamma')), rows
-    return rows[:i] + rows[i + 1:]
+NEW_ROWS = {                       # the rows spec/osd/menu_audio.tsv puts into pages of menu.tsv, each above the row named
+    'menu': (['Volume'], 'Picture size'), 'hub': (['Sound'], 'Menu'), 'colour': (['HDR', 'VRR', 'AMD VRR'], 'Back')}
+
+
+def without_new(rows, page, more=()):
+    """@rows of @page without the rows of the overlays, which stand together above the row NEW_ROWS names"""
+    if page not in NEW_ROWS:
+        return rows
+    new, below = NEW_ROWS[page]
+    new = [('item', n) for n in list(new) + list(more)]
+    i = rows.index(new[0])
+    assert rows[i:i + len(new) + 1] == new + [('item', below)], (page, rows)
+    return rows[:i] + rows[i + len(new):]
 
 
 def test_dp_variant():
     """the DP input variant (osd_design.INPUTS 'dp', spec/osd/menu_dp.tsv, menu_audio.tsv): the rows of menu.tsv in the
-    same order (an overlay row replaces its row in place), the input select and the page row Audio on the first page above
-    LED, its pool in banks 3, 4,
+    same order (an overlay row replaces its row in place), the input select on the first page, the rows of the audio overlay, its pool in banks 3, 4,
     7 within each bank's room, every section inside its bank's part, details Input as enum records without a
     dash (HDMI | USB-C, built HDMI) walked like test_enum_table; an overlay row that is not one menu.tsv row fails"""
     base, data = D.load_all(), D.load_all(inputs='dp')
     assert data['pool_banks'] == (3, 4, 7) and base['pool_banks'] == D.POOL_BANKS
     for page in D.PAGES + D.LIVE_PAGES:
         rows = [(r['kind'], r['label']) for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)]
-        if page == 'menu':
-            i = rows.index(('item', 'Input'))
-            assert rows[i + 1:i + 3] == [('item', 'Audio'), ('item', 'LED')], rows
-            rows = rows[:i] + rows[i + 2:]
-        if page == 'colour':
-            rows = without_hdr(rows)
+        rows = without_new(rows, page, ('Input',) if page == 'menu' else ())
         assert rows == [(r['kind'], r['label']) for r in D.load_menu(base['menu_path'], page, D.RELEASE_VERSION)]
     pic = [r for r in D.load_menu(data['menu_path'], 'menu', D.RELEASE_VERSION) if r['label'] == 'Input'][0]
     assert (pic['value'], pic['choices'], pic['state']) == ('Auto', 'Auto|HDMI|USB-C', 'normal')
@@ -1306,7 +1305,7 @@ def test_dp_variant():
     check_enum_table(data, stream, progs, db)
     with tempfile.TemporaryDirectory() as tmp:
         over = os.path.join(tmp, 'menu_dp.tsv')
-        with open(data['menu_path'][1]) as f:
+        with open(data['menu_path'][-1]) as f:
             text = f.read().replace('details\tline\tInput', 'details\tline\tInputs')
         with open(over, 'w') as f:
             f.write(text)
@@ -1320,22 +1319,17 @@ def test_dp_variant():
 
 def test_audio_variant():
     """the input variant of the one-input images with the audio output (osd_design.INPUTS 'audio', spec/osd/menu_audio.tsv): the
-    menu.tsv rows of every page plus one page row above LED, the page Audio after the setting pages (the page codes
+    menu.tsv rows of every page plus the overlay's rows, the page Sound after the setting pages (the page codes
     before it stay), every select record and value of the page, the pool within each bank's room (bank 7 with the
     variant's own code reserve), and a `before` that names no row fails"""
     base, data = D.load_all(), D.load_all(inputs='audio')
     labels = lambda d, page: [(r['kind'], r['label']) for r in D.load_menu(d['menu_path'], page, D.RELEASE_VERSION)]
     for page in D.PAGES + D.LIVE_PAGES:
         rows, was = labels(data, page), labels(base, page)
-        if page == 'menu':
-            i = rows.index(('item', 'Audio'))
-            assert rows[i + 1] == ('item', 'LED'), rows
-            rows = rows[:i] + rows[i + 1:]
-        if page == 'colour':
-            rows = without_hdr(rows)
+        rows = without_new(rows, page)
         assert rows == was, (page, rows, was)
-    assert labels(data, 'audio') == [('title', 'Audio'), ('item', 'Audio'), ('item', 'Volume'), ('item', 'Mute'),
-                                     ('item', 'Back'), ('hint', '{keys}')], labels(data, 'audio')
+    assert labels(data, 'audio') == [('title', 'Sound'), ('item', 'Output'), ('item', 'Mute'), ('item', 'Back'),
+                                     ('hint', '{keys}')], labels(data, 'audio')
     pages = P.stream_pages(data)
     assert 'audio' in pages and 'audio' not in P.stream_pages(base)
     data, (stream, progs, db, npool) = stream_of('audio')
@@ -1347,21 +1341,21 @@ def test_audio_variant():
     mine = [p for p in progs if p['page'] == 'audio']
     assert len(mine) == len(D.ORIENTS)
     for p in mine:
-        assert [e['label'] for e in p['enums']] == ['Audio', 'Mute'], p['enums']
-        assert len(p['values']) == 1 and len(p['selects']) == 4, (p['values'], len(p['selects']))
-        # both rows are built as Off: each record writes the cells of its own row only (before: Audio On showed Mute On)
+        assert [e['label'] for e in p['enums']] == ['Output', 'Mute'], p['enums']
+        assert not p['values'] and len(p['selects']) == 3, (p['values'], len(p['selects']))
+        # both rows are built as Off: each record writes the cells of its own row only (before: Output On showed Mute On)
         assert not set(p['enums'][0]['words']) & set(p['enums'][1]['words']), [e['words'] for e in p['enums']]
-        # one edit record for the change of any of the three rows with a value (menu rows 1-3 with the title)
+        # one edit record for the change of any of the rows with a value
         assert [(e['row'], [x['label'] for x in e['states']]) for e in p['edits']] == \
-            [(P.EDIT_ANY, ['Audio', 'Volume', 'Mute'])], [e['row'] for e in p['edits']]
+            [(P.EDIT_ANY, ['Output', 'Mute'])], [e['row'] for e in p['edits']]
     check_enum_table(data, stream, progs, db)
     with tempfile.TemporaryDirectory() as tmp:
         over = os.path.join(tmp, 'menu_audio.tsv')
         with open(data['menu_path'][1]) as f:
             lines = f.read().split('\n')
-        at = [i for i, ln in enumerate(lines) if ln.startswith('menu\titem\tAudio')]
+        at = [i for i, ln in enumerate(lines) if ln.startswith('hub\titem\tSound')]
         assert len(at) == 1, at
-        lines[at[0]] = lines[at[0]].replace('\tLED\t', '\tQuit\t')
+        lines[at[0]] = lines[at[0]].replace('\tMenu\t', '\tQuit\t')
         with open(over, 'w') as f:
             f.write('\n'.join(lines))
         try:
@@ -1416,27 +1410,6 @@ def test_osd_live_table():
         got.append(run)
     assert got == want, (got, want)
     print('osd_live: %d runs as generated' % len(got))
-
-
-def test_compact_default():
-    # the "Picture edit" build default: Compact -> 1, Full -> 0, another value or no row: the build fails
-    data = D.load_all()
-    assert P.compact_default(data) in (0, 1)
-    text = open(data['menu_path']).read()
-    with tempfile.TemporaryDirectory() as tmp:
-        # menu.tsv reads its neighbour tables: a copy of its directory
-        tmp = os.path.join(tmp, 'spec')
-        shutil.copytree(os.path.dirname(data['menu_path']), tmp)
-        for value, want in (('Compact', 1), ('Full', 0), ('Half', None)):
-            path = os.path.join(tmp, os.path.basename(data['menu_path']))
-            lines = [ln.replace('\tCompact\t', '\t%s\t' % value, 1) if '\tPicture edit\t' in ln else ln
-                     for ln in text.split('\n')]
-            open(path, 'w').write('\n'.join(lines))
-            d = dict(data, menu_path=path)
-            if want is None:
-                assert raises(P.compact_default, d)
-            else:
-                assert P.compact_default(d) == want, value
 
 
 def test_compact_mockups():

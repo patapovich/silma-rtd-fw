@@ -118,7 +118,6 @@
 #define RX_FRAME_SLACK_MS 20u  /* added to the frame wait (design) */
 #define RX_FRAME_MIN_MS   50u  /* frame wait floor (design) */
 #define RX_FRAME_MAX_MS   600u /* frame wait ceiling, also the wait without a rate (design) */
-#define RX_KHZ_PER_100KHZ 100u /* unit change: TMDS rate in 100 kHz -> pixel clock in kHz */
 
 /*
  * sub-steps (rx.step) of RXS_WAIT_CLK, RXS_PHY, RXS_VERIFY, RXS_MEASURE, RXS_SLEEP and RXS_OOR;
@@ -181,8 +180,8 @@ static struct {
 	uint8_t cdr_row; /* row of the newest analog-path lane-check loss, TMDS_BAND_NONE = none */
 	uint8_t cdr_tries; /* analog-path lane re-checks and relocks (RX_CDR_*) */
 #if HDMIRX_DEEP_IMAGE
-	uint8_t bpc;   /* bits per component of the source (HDMIRX_BPC_*) */
-	bool deep_bad; /* no pixel clock for its deep colour: refused until the link is lost */
+	uint8_t bpc;      /* bits per component of the source, 8 without a depth code */
+	uint8_t deep_bad; /* no pixel clock for its deep colour: refused until the link is lost */
 #endif
 } XDATA rx;
 
@@ -198,23 +197,30 @@ static uint16_t rx_since(uint16_t t)
 }
 
 #if HDMIRX_DEEP_IMAGE
-static bool rx_is_deep(void)
-{
-	return rx.bpc == HDMIRX_BPC_10 || rx.bpc == HDMIRX_BPC_12;
-}
+#define rx_is_deep() (rx.bpc > HDMIRX_BPC_8)
 
-/* the depth of the source; true = deep colour on the path of its own (design:hdmi-deep) */
-static bool rx_depth(uint8_t bpc)
+/*
+ * the depth of the source is taken, 8 bits without a code; 1 = refused: deep colour has a path of
+ * its own for RGB and YCbCr 4:4:4 with 10 and 12 bits (design:hdmi-deep). No bool here: it takes a
+ * RAM bit, and DP images have none left
+ */
+static uint8_t rx_depth_bad(uint8_t bpc)
 {
+	if (bpc == HDMIRX_BPC_UNKNOWN)
+		bpc = HDMIRX_BPC_8;
 	rx.bpc = bpc;
-	return rx_is_deep() && !rx.deep_bad &&
-	       (rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) != AVI_COLOUR_422;
+	if (bpc == HDMIRX_BPC_8)
+		return 0u;
+	if (bpc > HDMIRX_BPC_12 || rx.deep_bad != 0u ||
+	    (rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) == AVI_COLOUR_422)
+		return 1u;
+	return 0u;
 }
 
 static void rx_deep_lost(void)
 {
 	hdmirx_deep_off();
-	rx.deep_bad = false;
+	rx.deep_bad = 0u;
 }
 
 /*
@@ -222,29 +228,29 @@ static void rx_deep_lost(void)
  * source loss more than 100 ms later), and a source without one is 8 bits: so the measure and the
  * locked state look again, and another depth has the format verified anew
  */
-static bool rx_depth_late(void)
+static uint8_t rx_depth_late(void)
 {
 	uint8_t bpc;
 
 	if (rx.signal != HDMIRX_SIGNAL_HDMI)
-		return false;
+		return 0u;
 	bpc = hdmirx_mac_colour_depth();
-	if (bpc == HDMIRX_BPC_UNKNOWN || bpc == rx.bpc)
-		return false;
-	return bpc != HDMIRX_BPC_8 || rx_is_deep();
+	if (bpc == HDMIRX_BPC_UNKNOWN)
+		return 0u;
+	return bpc ^ rx.bpc;
 }
 
 /* a rate or count of the TMDS clock as that of the pixel clock */
-#define RX_PIXEL(tmds)    deep_pixel(tmds, rx.bpc)
-#define RX_PIXEL_KHZ(khz) deep_pixel_khz(khz, rx.bpc)
-#define RX_IN_DEEP()      (SVC_IN_HDMI.deep = rx_is_deep())
+#define RX_PIXEL(tmds) deep_pixel(tmds, rx.bpc)
+#define RX_BPC         rx.bpc
+#define RX_IN_DEEP()   (SVC_IN_HDMI.deep = rx_is_deep())
 #else
 #define rx_is_deep()      false
-#define rx_depth(bpc)     ((void)(bpc), false)
+#define rx_depth_bad(bpc) ((bpc) != HDMIRX_BPC_UNKNOWN && (bpc) != HDMIRX_BPC_8)
 #define rx_deep_lost()    ((void)0)
-#define rx_depth_late()   false
+#define rx_depth_late()   0u
 #define RX_PIXEL(tmds)    (tmds)
-#define RX_PIXEL_KHZ(khz) (khz)
+#define RX_BPC            HDMIRX_BPC_8
 #define RX_IN_DEEP()      ((void)0)
 #define hdmirx_deep_off() ((void)0)
 #endif
@@ -902,28 +908,30 @@ static uint8_t rx_format(void)
 	hr_put8(HR_BPC, bpc);
 	if ((rx.avi[AVI_COLOUR_BYTE] & AVI_COLOUR_MASK) == AVI_COLOUR_MASK)
 		return E_FMT_CS;
-	if (rx_depth(bpc))
-		return E_OK;
-	if (bpc != HDMIRX_BPC_UNKNOWN && bpc != HDMIRX_BPC_8)
+	if (rx_depth_bad(bpc))
 		return E_FMT_DEPTH;
 	return E_OK;
 }
 
 #if HDMIRX_DEEP_IMAGE
-/* no pixel clock for the depth: refused, and not tried again on this link (rx_st_oor()) */
-static void rx_deep_refuse(void)
-{
-	rx.deep_bad = true;
-	rx_oor(E_FMT_DEPTH);
-}
-
-/* the start of the pixel clock, then the video path with the deep colour path on */
+/*
+ * the start of the pixel clock, then the video path with the deep colour path on. DP builds: a DP
+ * stream makes its clock by the same generator, so this goes on only while the receive path is the
+ * HDMI input's (svc_input_hdmi_path(), as for the measure). Until then the packets are looked at
+ * again, and the clock starts anew
+ */
 static void rx_verify_deep(void)
 {
-	uint8_t r = hdmirx_deep_step();
+	uint8_t r = HDMIRX_DEEP_BUSY;
 
+	if (svc_input_hdmi_path() == SVC_PATH_HDMI)
+		r = hdmirx_deep_step(rx.rate_100khz, rx.bpc);
+	else
+		rx.step = RXV_PACKETS;
 	if (r == HDMIRX_DEEP_FAIL) {
-		rx_deep_refuse();
+		/* refused, and not tried again on this link (rx_st_oor()) */
+		rx.deep_bad = 1u;
+		rx_oor(E_FMT_DEPTH);
 	} else if (r == HDMIRX_DEEP_OK) {
 		rx_video_on();
 		hdmirx_deep_on();
@@ -933,20 +941,8 @@ static void rx_verify_deep(void)
 }
 
 STATIC_ASSERT(RX_STEP_POLL_MS > HDMIRX_DEEP_STEP_MS, "the PLL's time after each step");
-
-/* 10 or 12 bits: the pixel clock starts */
-static void rx_deep_begin(void)
-{
-	if (!hdmirx_deep_begin(rx.rate_100khz, rx.bpc)) {
-		rx_deep_refuse();
-		return;
-	}
-	rx.step = RXV_DEEP;
-	rx_wait(RX_STEP_POLL_MS);
-}
 #else
 #define rx_verify_deep() ((void)0)
-#define rx_deep_begin()  ((void)0)
 #endif
 
 static void rx_verify_packets(void)
@@ -959,7 +955,7 @@ static void rx_verify_packets(void)
 		rx.avi[AVI_COLOUR_BYTE] = AVI_COLOUR_RGB;
 		rx.avi[AVI_REPEAT_BYTE] = 0u;
 		rx.avi[AVI_PIC_BYTE] = 0u;
-		(void)rx_depth(HDMIRX_BPC_8);
+		(void)rx_depth_bad(HDMIRX_BPC_8);
 		hdmirx_deep_off();
 		rx_video_on(); /* DVI: RGB 8 bpc by definition */
 		return;
@@ -980,11 +976,12 @@ static void rx_verify_packets(void)
 		rx_oor(E_FMT_DEPTH); /* reference format scan: deep colour is format-OOR in M1b */
 		return;
 	}
+	hdmirx_deep_off(); /* another depth or clock starts anew */
 	if (rx_is_deep()) {
-		rx_deep_begin();
+		rx.step = RXV_DEEP;
+		rx_verify_deep();
 		return;
 	}
-	hdmirx_deep_off();
 	rx_video_on();
 }
 
@@ -1040,7 +1037,7 @@ static uint16_t rx_frame_wait_ms(void)
 {
 	uint32_t ms = RX_FRAME_MAX_MS;
 
-	LDIV.d = (uint32_t)RX_PIXEL(rx.rate_100khz) * RX_KHZ_PER_100KHZ;
+	LDIV.d = rx.reference.pixel_khz;
 	if (LDIV.d != 0u) {
 		LDIV.n = (uint32_t)rx.reference.h_total * rx.reference.v_total;
 		long_div_far();
@@ -1190,7 +1187,7 @@ static void rx_pixel_clock(void)
 
 	if (count < tmds_window_lo(rx.clk_count) || count > tmds_window_hi(rx.clk_count))
 		count = rx.clk_count;
-	rx.measured.pixel_khz = RX_PIXEL_KHZ(tmds_rate_khz(count));
+	rx.measured.pixel_khz = tmds_rate_khz(count, RX_BPC);
 }
 
 /*
@@ -1401,7 +1398,8 @@ static void rx_st_measure(void)
 		rx_lost(E_OK);
 		return;
 	}
-	if (rx_depth_late()) {
+	/* another depth; or the path is back, and a DP stream has had the clock of this one */
+	if (rx_depth_late() || (rx_is_deep() && result != SVC_PATH_HDMI)) {
 		rx_depth_again();
 		return;
 	}
@@ -1749,7 +1747,7 @@ static void rx_st_locked(void)
 		rx_remeasure(RXS_MEASURE);
 		return;
 	}
-	if (vote != SVC_PATH_HDMI) {
+	if (vote != SVC_PATH_HDMI && !rx_is_deep()) {
 		rx_watch_start();
 		svc_hdmi_glitch_watch(rx.signal);
 		if (vote == SVC_PATH_KEEP && rx.state == RXS_GLITCH) {
@@ -1760,9 +1758,12 @@ static void rx_st_locked(void)
 		rx_go(RXS_LOCKED, rx_watch_ms());
 		return;
 	}
-	if (rx.state == RXS_LOCKED && rx_depth_late()) {
-		rx_remeasure(RXS_VERIFY);   /* black, as at any new format */
-		if (rx.state == RXS_VERIFY) /* else a new lock, the packets come after it */
+	/* another depth; or the path is back, and a DP stream has had the clock of this one */
+	if (vote != SVC_PATH_HDMI || (rx.state == RXS_LOCKED && rx_depth_late())) {
+		if (vote != SVC_PATH_HDMI)
+			rx.t_park = k_now16(); /* the no-signal time is not the DP picture's */
+		rx_remeasure(RXS_VERIFY);      /* black, as at any new format */
+		if (rx.state == RXS_VERIFY)    /* else a new lock, the packets come after it */
 			rx_depth_again();
 		return;
 	}

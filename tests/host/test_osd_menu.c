@@ -129,10 +129,10 @@ static uint8_t edit_step_ev(const struct menu_row *d, bool up)
 
 static uint8_t row_named(uint8_t p, const char *label);
 
-/* the quick adjust row: Brightness of the picture page (spec/keys/README.md "Quick adjust") */
+/* the quick adjust row: Brightness of the first page (spec/keys/README.md "Quick adjust") */
 static const struct menu_row *quick_row(void)
 {
-	return row_def(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Brightness"));
+	return row_def(MENU_PAGE_MENU, row_named(MENU_PAGE_MENU, "Brightness"));
 }
 
 static void start(const struct key_set *set)
@@ -412,10 +412,10 @@ static void check_tasks(const struct key_set *set, uint8_t *out)
 
 	start(set);
 	presses = 0u;
-	task_set(MENU_PAGE_PICTURE, "Brightness", 40u);
-	task_set(MENU_PAGE_PICTURE, "Aspect", 2u); /* Zoom */
-	task_set(MENU_PAGE_OSD, "Rotation", 1u);   /* 90 degrees */
-	task_set(MENU_PAGE_OSD, "Position", 2u);   /* top right */
+	task_set(MENU_PAGE_MENU, "Brightness", 40u);
+	task_set(MENU_PAGE_MENU, "Picture size", 2u); /* Stretch */
+	task_set(MENU_PAGE_OSD, "Rotation", 1u);      /* 90 degrees */
+	task_set(MENU_PAGE_OSD, "Position", 2u);      /* top right */
 	goto_page(MENU_PAGE_DETAILS);
 	back_out();
 	for (s = 0u; s < MENU_SLOTS; s++)
@@ -441,12 +441,12 @@ static uint8_t value_up_ev(void)
 	return has(KEV_RIGHT) ? KEV_RIGHT : KEV_UP;
 }
 
-/* select row label of the picture page, editing when the set changes values only there */
-static uint8_t picture_row(const char *label)
+/* select row label of the first page, editing when the set changes values only there */
+static uint8_t top_page_row(const char *label)
 {
-	uint8_t r = row_named(MENU_PAGE_PICTURE, label);
+	uint8_t r = row_named(MENU_PAGE_MENU, label);
 
-	goto_page(MENU_PAGE_PICTURE);
+	goto_page(MENU_PAGE_MENU);
 	select_row(r);
 	if (!has(KEV_RIGHT))
 		press(KEV_OK);
@@ -466,8 +466,8 @@ static void check_repeat(const struct key_set *set)
 	const uint16_t repeats = 3u;
 
 	start(set);
-	r = picture_row("Brightness");
-	slot = row_def(MENU_PAGE_PICTURE, r)->slot;
+	r = top_page_row("Brightness");
+	slot = row_def(MENU_PAGE_MENU, r)->slot;
 	osd_menu_set_value(slot, 0u);
 	k = key_of(value_up_ev(), &lng);
 	EXPECT(ks->keys[k].repeat, "[%s] value key does not repeat", ks->name);
@@ -475,7 +475,7 @@ static void check_repeat(const struct key_set *set)
 	while ((uint16_t)(now - t0) <= KEY_REPEAT_DELAY_MS + repeats * KEY_REPEAT_PERIOD_MS) {
 		if (sample((uint8_t)(1u << k), &events) & MENU_CH_VALUE) {
 			changes++;
-			EXPECT_EQ(last.old_val + row_def(MENU_PAGE_PICTURE, r)->step,
+			EXPECT_EQ(last.old_val + row_def(MENU_PAGE_MENU, r)->step,
 				  osd_menu_value(slot));
 			EXPECT_EQ(last.row, r);
 		}
@@ -483,16 +483,16 @@ static void check_repeat(const struct key_set *set)
 	sample(0u, &events);
 	EXPECT_EQ(events, 2u + repeats);
 	EXPECT_EQ(changes, events);
-	EXPECT_EQ(osd_menu_value(slot), (2u + repeats) * row_def(MENU_PAGE_PICTURE, r)->step);
+	EXPECT_EQ(osd_menu_value(slot), (2u + repeats) * row_def(MENU_PAGE_MENU, r)->step);
 	/* at the end: events, no change */
-	osd_menu_set_value(slot, row_def(MENU_PAGE_PICTURE, r)->max);
+	osd_menu_set_value(slot, row_def(MENU_PAGE_MENU, r)->max);
 	EXPECT_EQ(osd_menu_step(value_up_ev() | KEV_REPEAT) & MENU_CH_VALUE, 0u);
 
 	/* an enum held across its wrap: last choice -> 0 -> 1, with RIGHT or DOWN */
 	start(set);
-	r = picture_row("Aspect");
-	slot = row_def(MENU_PAGE_PICTURE, r)->slot;
-	osd_menu_set_value(slot, row_def(MENU_PAGE_PICTURE, r)->max);
+	r = top_page_row("Picture size");
+	slot = row_def(MENU_PAGE_MENU, r)->slot;
+	osd_menu_set_value(slot, row_def(MENU_PAGE_MENU, r)->max);
 	EXPECT_EQ(hold_key(key_of(has(KEV_RIGHT) ? KEV_RIGHT : KEV_DOWN, &lng),
 			   KEY_REPEAT_DELAY_MS),
 		  2u);
@@ -666,8 +666,8 @@ static void check_accel(const struct key_set *set)
 
 	/* a row without accel (today's Brightness): one step per repeat after the accel time too */
 	start(set);
-	r = picture_row("Brightness");
-	d = row_def(MENU_PAGE_PICTURE, r);
+	r = top_page_row("Brightness");
+	d = row_def(MENU_PAGE_MENU, r);
 	if (d->accel > 1u)
 		return; /* Brightness accelerates (values.tsv): the synthetic row above covers it */
 	osd_menu_set_value(d->slot, d->min);
@@ -984,12 +984,14 @@ static void check_deepest(void)
 static void check_idle(const struct key_set *set)
 {
 	uint16_t t;
+	uint8_t closed = MENU_CH_CLOSE;
 
 	start(set);
 	EXPECT_EQ(osd_menu_tick(now), 0u); /* closed: nothing */
 	goto_page(MENU_PAGE_PICTURE);
 	if (has(KEV_OK)) {
-		press(KEV_OK); /* the first row of the picture page is a number: edit */
+		press(KEV_OK); /* the first row of the picture page is a number: its card */
+		closed |= MENU_CH_COMPACT;
 		EXPECT_EQ(osd_menu_state(), MENU_ST_EDIT);
 	}
 	t = now;
@@ -999,9 +1001,9 @@ static void check_idle(const struct key_set *set)
 	t = now;
 	EXPECT_EQ(osd_menu_tick(t), 0u);
 	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS)), closed);
 	osd_menu_change(&last);
-	EXPECT_EQ(last.bits, MENU_CH_CLOSE);
+	EXPECT_EQ(last.bits, closed);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	EXPECT_EQ(osd_menu_tick((uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS)), 0u); /* closes once */
 	/* the clock wraps: differences only */
@@ -1067,7 +1069,7 @@ static void check_quick(const struct key_set *set)
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	EXPECT_EQ(osd_menu_step(KEV_BACK), 0u); /* closed: nothing */
 	/* no quick row: the closed UP / DOWN do nothing; only a number row can be the quick row */
-	d = row_def(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Aspect"));
+	d = row_def(MENU_PAGE_MENU, row_named(MENU_PAGE_MENU, "Picture size"));
 	EXPECT_EQ(osd_menu_set_quick(d), E_ARG);
 	EXPECT_EQ(press(KEV_UP), 0u);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
@@ -1101,17 +1103,17 @@ static void check_rocker3(void)
 	EXPECT_EQ(osd_menu_tick(now), 0u);
 	EXPECT_EQ(osd_menu_tick((uint16_t)(now + KEY_QUICK_HIDE_MS)), MENU_CH_QUICK);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
-	r = row_named(MENU_PAGE_PICTURE, "Aspect");
-	slot = row_def(MENU_PAGE_PICTURE, r)->slot;
-	goto_page(MENU_PAGE_PICTURE);
+	r = row_named(MENU_PAGE_MENU, "Picture size");
+	slot = row_def(MENU_PAGE_MENU, r)->slot;
+	goto_page(MENU_PAGE_MENU);
 	select_row(r);
 	v = osd_menu_value(slot);
-	EXPECT_EQ(press(KEV_OK), MENU_CH_EDIT);
+	EXPECT_EQ(press(KEV_OK), MENU_CH_EDIT | MENU_CH_COMPACT);
 	EXPECT_EQ(osd_menu_value(slot), v);
 	EXPECT_EQ(press(KEV_DOWN), MENU_CH_VALUE);
 	EXPECT_EQ(osd_menu_value(slot), v + 1u);
 	EXPECT_EQ(press(KEV_UP), MENU_CH_VALUE);
-	EXPECT_EQ(press(KEV_OK), MENU_CH_EDIT);
+	EXPECT_EQ(press(KEV_OK), MENU_CH_EDIT | MENU_CH_COMPACT);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
 	EXPECT_EQ(osd_menu_value(slot), v);
 	EXPECT(back_out() <= MENU_DEPTH_MAX, "rocker3: hold press does not back out");
@@ -1152,11 +1154,11 @@ static void compact_left(uint8_t bits, uint8_t p, uint8_t r)
 }
 
 /*
- * compact edit (every set, USER Amendment 15, spec/keys/README.md "Compact edit"): with "Picture
- * edit" Compact every picture row enters the compact card (OK; LEFT / RIGHT where the set has
+ * compact edit (every set, USER Amendment 15, spec/keys/README.md "Compact edit"): every
+ * picture row enters the compact card (OK; LEFT / RIGHT where the set has
  * them) and leaves it to the full page on the same row by OK and BACK; MENU and the idle time close
  * all of it, and after the idle time the menu opens on that row again; every other value row edits
- * in place; with Full the picture rows edit in place too
+ * in place
  */
 static void check_compact(const struct key_set *set)
 {
@@ -1169,9 +1171,6 @@ static void check_compact(const struct key_set *set)
 	const struct menu_row *d;
 
 	start(set);
-	EXPECT_EQ(osd_menu_set_compact(MENU_SLOTS), E_ARG);
-	EXPECT_EQ(osd_menu_set_compact(MENU_COMPACT_SLOT), E_OK);
-	EXPECT_EQ(osd_menu_value(MENU_COMPACT_SLOT), 0u); /* default Compact */
 	for (p = 0u; p < ARRAY_LEN(menu_pages); p++) {
 		for (r = 0u; r < menu_pages[p].count; r++) {
 			d = row_def(p, r);
@@ -1237,39 +1236,8 @@ static void check_compact(const struct key_set *set)
 			}
 		}
 	}
-	EXPECT(n >= 3u, "[%s] %u picture rows (Brightness, Contrast, Aspect)", ks->name, n);
-	/* the setting by keys: Full (choice 1) puts every picture edit in place */
+	EXPECT(n >= 3u, "[%s] %u picture rows (Brightness, Contrast, Picture size)", ks->name, n);
 	back_out();
-	goto_page(MENU_PAGE_OSD);
-	for (r = 0u; r < menu_pages[MENU_PAGE_OSD].count; r++) {
-		if (row_def(MENU_PAGE_OSD, r)->slot == MENU_COMPACT_SLOT &&
-		    has_value(row_def(MENU_PAGE_OSD, r)))
-			break;
-	}
-	select_row(r);
-	osd_menu_set_value(MENU_COMPACT_SLOT, 0u); /* the loop above stepped it in place */
-	(void)step_value(row_def(MENU_PAGE_OSD, r), true);
-	EXPECT_EQ(osd_menu_value(MENU_COMPACT_SLOT), 1u);
-	for (r = 0u; r < menu_pages[MENU_PAGE_PICTURE].count; r++) {
-		d = row_def(MENU_PAGE_PICTURE, r);
-		if (!(d->flags & MENU_PIC_ITEM))
-			continue;
-		bits = compact_enter(MENU_PAGE_PICTURE, r);
-		EXPECT_EQ(bits & MENU_CH_COMPACT, 0u);
-		EXPECT(!osd_menu_compact(), "[%s] compact with Full", ks->name);
-		if (has(KEV_OK)) {
-			EXPECT_EQ(osd_menu_state(), MENU_ST_EDIT);
-			press(KEV_OK);
-		} else {
-			EXPECT_EQ(osd_menu_state(), MENU_ST_LIST); /* RIGHT steps in place */
-		}
-	}
-	back_out();
-	/* no setting: in place */
-	EXPECT_EQ(osd_menu_set_compact(MENU_NO_SLOT), E_OK);
-	osd_menu_set_value(MENU_COMPACT_SLOT, 0u);
-	bits = compact_enter(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Brightness"));
-	EXPECT_EQ(bits & MENU_CH_COMPACT, 0u);
 }
 
 /*
@@ -1286,7 +1254,6 @@ static void check_close(const struct key_set *set)
 	bool lng;
 
 	start(set);
-	EXPECT_EQ(osd_menu_set_compact(MENU_COMPACT_SLOT), E_OK);
 	EXPECT_EQ(osd_menu_step(KEV_CLOSE), 0u);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	for (p = 0u; p < ARRAY_LEN(menu_pages); p++) {
@@ -1294,7 +1261,7 @@ static void check_close(const struct key_set *set)
 		EXPECT_EQ(osd_menu_step(KEV_CLOSE), MENU_CH_CLOSE);
 		EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	}
-	compact_enter(MENU_PAGE_PICTURE, row_named(MENU_PAGE_PICTURE, "Brightness"));
+	compact_enter(MENU_PAGE_MENU, row_named(MENU_PAGE_MENU, "Brightness"));
 	EXPECT(osd_menu_step(KEV_CLOSE) & MENU_CH_CLOSE, "[%s] the card stays up", ks->name);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	if (has(KEV_OK)) {

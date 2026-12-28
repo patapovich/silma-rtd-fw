@@ -56,7 +56,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 55	WAIT	-	-	-	2 ms	const	PLL calibration	-	-	-	main	-	-	-
 56	RMW	PB5:0xB5BD	0x10	0x10	-	const	calibration used	-	-	-	main	PB5.BD.reg_dpll_calsw	-	-
 57	R	PB5:0xB5C0	-	-	-	const	calibrated VCO code (bits 5:4)	-	-	-	main	PB5.C0.reg_dpll_cal	-	-
-58	W	PB5:0xB5BE	-	-	-	derived	loop filter 3 / 3, charge pump code	0x78 + the code by M and the calibrated VCO code (lib/dp_clk dp_clk_pump())	-	-	main	PB5.BE	-	-
+58	W	PB5:0xB5BE	-	-	-	derived	loop filter 3 / 3, charge pump code	0x78 + the code by M and the calibrated VCO code (lib/sclk_pll.c sclk_pump())	-	-	main	PB5.BE	-	-
 59	W	PB5:0xB5B8	-	0x12	-	const	tracking region mode	-	-	-	main	PB5.B8	-	-
 60	W	PB5:0xB5B0	-	0x00	-	const	integral code high	-	-	-	main	PB5.B0	-	-
 61	W	PB5:0xB5B1	-	0x00	-	const	integral code middle	-	-	-	main	PB5.B1	-	-

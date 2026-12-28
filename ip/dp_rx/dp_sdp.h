@@ -26,7 +26,7 @@
  * Context: main.
  * Return: DPRX_HDR_*
  */
-uint8_t dprx_sdp_hdr(void);
+uint8_t dprx_sdp_hdr(void) BANKED;
 
 /**
  * dprx_sdp_forget() - the packet slot takes nothing until the next dprx_sdp_hdr() sets it up
@@ -34,6 +34,6 @@ uint8_t dprx_sdp_hdr(void);
  * That call clears the received flag too: a packet of the source before is not the next one's.
  * Context: main.
  */
-void dprx_sdp_forget(void);
+void dprx_sdp_forget(void) BANKED;
 
 #endif /* SILMA_IP_DP_RX_DP_SDP_H */

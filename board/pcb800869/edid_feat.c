@@ -33,3 +33,6 @@ const struct edid_feat CODE board_edid_feat[EDID_FEATS] = {
 		.blk = { 0x00 },
 	},
 };
+
+/* the HDMI block stands behind the video data block */
+const uint8_t CODE board_edid_hdmi_opt = 0x97u;

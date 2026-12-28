@@ -64,7 +64,7 @@ void ir_start(void)
 	reg_fwr(IR_SAMPLE_DIV_H_DIV, IR_NEC_DIV_H);
 	reg_fwr(IR_SAMPLE_DIV_L_DIV, IR_NEC_DIV_L);
 	reg_wr_byte(IR_STATUS, IR_FLAGS_CLEAR);
-	board_ir_pin();
+	ir_pin();
 	reg_wr_byte(IR_CTRL, IR_CTRL_BIT_ORDER_LSB_FIRST | IR_CTRL_UNIT_EN_ON);
 }
 

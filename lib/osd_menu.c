@@ -20,12 +20,11 @@ static struct {
 	uint8_t back_page[MENU_DEPTH_MAX]; /* back stack: page under the shown one */
 	uint8_t back_row[MENU_DEPTH_MAX];  /* and the row that was selected there */
 	struct menu_change ch;             /* what the last step changed */
-	uint8_t compact_slot; /* slot of the "Picture edit" setting, MENU_NO_SLOT: none */
-	bool compact_on;      /* EDIT state shown as the compact card */
-	bool held_steps;      /* the last press moved the row or stepped a value */
-	uint8_t reps;         /* repeats used since that press (stops at MENU_ACCEL_REPS) */
-	bool ev_seen;         /* an event came since the last osd_menu_tick() */
-	uint16_t last_ms;     /* caller time of the last event seen by osd_menu_tick() */
+	bool compact_on;                   /* EDIT state shown as the compact card */
+	bool held_steps;                   /* the last press moved the row or stepped a value */
+	uint8_t reps;     /* repeats used since that press (stops at MENU_ACCEL_REPS) */
+	bool ev_seen;     /* an event came since the last osd_menu_tick() */
+	uint16_t last_ms; /* caller time of the last event seen by osd_menu_tick() */
 	/* the change of a MENU_AT_PRESS row: the value in force, val is not; else PEND_NONE */
 	uint8_t undo;
 	/* nonzero: the menu closed by itself, at last_ms; page, row and back stack are as then */
@@ -117,7 +116,6 @@ uint8_t osd_menu_begin(const struct menu_page CODE *pages, uint8_t count)
 	mn.row = MENU_NO_ROW;
 	mn.depth = 0u;
 	mn.ch.bits = 0u;
-	mn.compact_slot = MENU_NO_SLOT;
 	mn.compact_on = false;
 	mn.held_steps = false;
 	mn.reps = 0u;
@@ -152,26 +150,6 @@ uint8_t osd_menu_set_quick(const struct menu_row CODE *row)
 	    !osd_menu_row_ok(row, mn.count))
 		return E_ARG;
 	mn.quick = row;
-	return E_OK;
-}
-
-/**
- * osd_menu_set_compact() - the value slot of the setting "Picture edit" (USER Amendment 15)
- * @slot: slot of an enum row whose choice 0 is Compact (the default) and 1 Full, or MENU_NO_SLOT
- *        for none (every value is edited in place)
- *
- * While the slot holds Compact, the value edit of a MENU_PIC_ITEM row is the compact card
- * (MENU_CH_COMPACT, spec/keys/README.md "Compact edit"). Call it after osd_menu_begin() (which
- * clears it); a change of the setting takes effect at the next edit.
- *
- * Context: main.
- * Return: E_OK, or E_ARG for a slot outside MENU_SLOTS other than MENU_NO_SLOT.
- */
-uint8_t osd_menu_set_compact(uint8_t slot)
-{
-	if (slot >= MENU_SLOTS && slot != MENU_NO_SLOT)
-		return E_ARG;
-	mn.compact_slot = slot;
 	return E_OK;
 }
 
@@ -229,8 +207,7 @@ uint8_t osd_menu_state(void)
  * osd_menu_compact() - the edit is shown as the compact card
  *
  * Context: main.
- * Return: true in the EDIT state of a MENU_PIC_ITEM row with the setting Compact
- * (osd_menu_set_compact()).
+ * Return: true in the EDIT state of a MENU_PIC_ITEM row.
  */
 bool osd_menu_compact(void)
 {
@@ -331,24 +308,14 @@ static void menu_compact_end(void)
 	mn.ch.bits |= MENU_CH_COMPACT;
 }
 
-/* the edit of the row goes through the compact card: a picture value while the setting is Compact
- */
-static bool menu_compact_row(const struct menu_row CODE *d)
-{
-	if ((d->flags & MENU_PIC_ITEM) != 0u && mn.compact_slot != MENU_NO_SLOT &&
-	    !menu_val[mn.compact_slot])
-		return true;
-	return false;
-}
-
-/* a value edit starts: the compact card for a picture row while "Picture edit" is Compact */
+/* a value edit starts: on the compact card for a picture row (USER Amendment 15) */
 static void menu_edit_begin(const struct menu_row CODE *d)
 {
 	mn.state = MENU_ST_EDIT;
 	mn.ch.bits |= MENU_CH_EDIT;
 	if ((d->flags & MENU_AT_PRESS) != 0u)
 		mn.undo = menu_val[d->slot];
-	if (menu_compact_row(d)) {
+	if ((d->flags & MENU_PIC_ITEM) != 0u) {
 		mn.compact_on = true;
 		mn.ch.bits |= MENU_CH_COMPACT;
 	}
@@ -473,7 +440,7 @@ static void menu_list_event(uint8_t ev)
 	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) &&
 		   (ev == KEV_LEFT || ev == KEV_RIGHT)) {
 		/* a picture value stepped from the list edits on the compact card too */
-		if (menu_compact_row(d))
+		if ((d->flags & MENU_PIC_ITEM) != 0u)
 			menu_edit_begin(d);
 		if (ev == KEV_RIGHT)
 			menu_change_value(d, true);

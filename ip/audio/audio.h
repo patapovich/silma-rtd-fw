@@ -55,6 +55,14 @@ void audio_dvc_direct(uint8_t on);
 void audio_peak_set(uint8_t level);
 uint8_t audio_peak_flags(void);
 
+void audio_pins(void); /* ip/audio/audio_pins.c: the pins of the outputs */
+
+/**
+ * audio_amp_mute() - the mute pin of the speaker amplifier (ip/audio/amp_mute.c)
+ * @mute: true = muted (the safe state), false = released
+ */
+void audio_amp_mute(bool mute);
+
 /* a board with a line-in only (BOARD_AUDIO_LINE_IN): ip/audio/audio_linein.c, the board's pins */
 void audio_linein(uint8_t on);
 

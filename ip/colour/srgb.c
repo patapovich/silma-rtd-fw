@@ -52,32 +52,82 @@ static const uint8_t CODE *const CODE og_of[COLOUR_TABLES_END] = {
 #define SRGB_NODE_SHIFT (SRGB_ACC_SHIFT - (COLOUR_GAMMA_OUT_BITS - COLOUR_GAMMA_IN_BITS))
 #define SRGB_ACC_HALF   (1u << (SRGB_NODE_SHIFT - 1u))
 
-/* a stored table with a matrix has the sRGB law too, the first one */
-#if SILMA_CALIB
-#define SRGB_IG_OF(form) \
-	srgb_ig[(form) >= COLOUR_TABLES_CHAIN ? (uint8_t)((form) - COLOUR_TABLES_CHAIN) : 0u]
-#else
-#define SRGB_IG_OF(form) srgb_ig[(form) - COLOUR_TABLES_CHAIN]
+/* the input gamma of each form with a chain: the light law */
+static const uint8_t CODE *const CODE ig_of[COLOUR_TABLES_END - COLOUR_TABLES_LIGHT] = {
+	srgb_ig, srgb_ig, /* a stored table with a matrix has the sRGB law too */
+	srgb_ig, g20_ig,  g22_ig, g24_ig,
+#if SILMA_HDR_IN
+	pq_ig,   hlg_ig,
 #endif
+};
+
+STATIC_ASSERT(COLOUR_TABLES_CAL_MX_B + 1u == COLOUR_TABLES_CHAIN, "the forms before the chain");
+
+#define NIBBLE_BITS 4u    /* the size of a code */
+#define NIBBLE_MASK 0x0Fu /* the same */
+
+/* the working values of an input gamma load, in the shared work arena */
+struct ig_work {
+	const uint8_t CODE *at; /* the byte of the next code */
+	uint16_t v;             /* the node, its low 12 bits */
+	uint16_t d;             /* the step to it */
+	uint8_t low;            /* the next code is the low half */
+	uint8_t n;              /* bytes left */
+	uint8_t mid;            /* the first node's part of the middle byte */
+};
+
+WORK_ARENA_FITS(struct ig_work);
+#define IG (*WORK_ARENA(struct ig_work))
+
+static uint8_t ig_code(void)
+{
+	uint8_t c = *IG.at;
+
+	IG.low ^= 1u;
+	if (IG.low != 0u)
+		return c >> NIBBLE_BITS;
+	IG.at++;
+	return c & NIBBLE_MASK;
+}
+
+/* the next node into IG.v */
+static void ig_node(void)
+{
+	uint8_t c = ig_code();
+
+	if (c == SRGB_IG_NEW) {
+		IG.d = U16(ig_code(), 0u);
+		c = (uint8_t)(ig_code() << NIBBLE_BITS);
+		IG.d |= c | ig_code();
+	} else {
+		IG.d += c;
+		IG.d -= SRGB_IG_LESS;
+	}
+	IG.v += IG.d;
+}
 
 /* the input gamma of the chain, one table for the three channels */
 static void srgb_ig_load(void)
 {
-	const uint8_t CODE *ig = SRGB_IG_OF(srgb_form);
-	uint8_t i;
-
+	IG.at = ig_of[srgb_form - COLOUR_TABLES_LIGHT];
+	IG.v = 0u;
+	IG.d = 0u;
+	IG.low = 0u;
 	reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_ON);
 	reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_ON | COLOR_IG_CTRL_IG_ACCESS_PORT_ON |
 					  COLOR_IG_CTRL_IG_CHANNEL_CTRL_RED |
 					  COLOR_IG_CTRL_IG_MODE_SEL_ONE);
-	i = 0u;
-	do {
-		reg_wr(COLOR_IG_DATA_REG, *ig);
-		ig++;
-	} while (++i != SRGB_IG_STREAM);
-	reg_wr(COLOR_IG_LO_R_REG, *ig);
-	ig++;
-	reg_wr(COLOR_IG_HI_R_REG, *ig);
+	for (IG.n = SRGB_IG_STREAM; IG.n != 0u; IG.n -= COLOUR_IG_PACK_BYTES) {
+		ig_node();
+		reg_wr(COLOR_IG_DATA_REG, (uint8_t)(IG.v >> COLOUR_IG_SPLIT_BITS));
+		IG.mid = (uint8_t)(LO8(IG.v) << COLOUR_IG_SPLIT_BITS);
+		ig_node();
+		reg_wr(COLOR_IG_DATA_REG, IG.mid | (HI8(IG.v) & NIBBLE_MASK));
+		reg_wr(COLOR_IG_DATA_REG, LO8(IG.v));
+	}
+	IG.at += IG.low; /* half a byte left over */
+	reg_wr(COLOR_IG_LO_R_REG, *IG.at++);
+	reg_wr(COLOR_IG_HI_R_REG, *IG.at);
 	reg_wr(COLOR_IG_CTRL_REG, COLOR_IG_CTRL_PCM_MODE_ON);
 }
 
@@ -412,13 +462,25 @@ void colour_srgb_set(uint8_t form) BANKED
 
 void colour_gamma_cuts(uint8_t XDATA *cuts, uint8_t form) BANKED
 {
+	const uint8_t CODE *p;
 	uint8_t i;
+	uint8_t k;
+	uint8_t c;
 
 	if (form == COLOUR_TABLES_NONE || form >= COLOUR_TABLES_CAL_A)
 		return;
-	form -= COLOUR_TABLES_LOW;
-	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++)
-		cuts[i] = gamma_cut[form][cuts[i]];
+	for (i = 0u; i < COLOUR_PRESET_CHANNELS; i++) {
+		p = gamma_cut[form - COLOUR_TABLES_LOW][0];
+		c = *cuts;
+		for (k = 0u; k < GAMMA_CUT_STEPS; k++) {
+			if (c > p[0])
+				(*cuts)++;
+			if (c > p[GAMMA_CUT_STEPS])
+				(*cuts)--;
+			p++;
+		}
+		cuts++;
+	}
 }
 
 #endif /* COLOUR_SRGB_IMAGE */

@@ -17,7 +17,7 @@ void audio_out_stage(uint8_t stage)
 		return;
 	reg_fwr_name(AUDIO_DIG_SRC_I2S, AUDIO_DIG_SRC_I2S_RX);
 	reg_fwr_name(AUDIO_DIG_SRC_SPDIF, AUDIO_DIG_SRC_SPDIF_RX);
-	board_audio_pins();
+	audio_pins();
 }
 
 /**

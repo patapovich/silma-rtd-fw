@@ -62,15 +62,28 @@ enum colour_form_tables {
 #endif
 #define COLOUR_TABLES_CHAINS (COLOUR_TABLES_END - COLOUR_TABLES_CHAIN)
 
-/* packed stream bytes of an input gamma load, then the last nodes in the fine and the middle scale
- */
+/* bytes of an input gamma load */
 #define SRGB_IG_STREAM \
 	((COLOUR_IG_NODES + COLOUR_IG_PAD_NODES) / COLOUR_IG_PACK_NODES * COLOUR_IG_PACK_BYTES)
-#define SRGB_IG_BYTES (SRGB_IG_STREAM + 2u)
 /* bytes of the longest output gamma stream */
 #define SRGB_OG_MAX 234u
 
-extern const uint8_t CODE srgb_ig[COLOUR_TABLES_CHAINS][SRGB_IG_BYTES];
+/*
+ * the input gammas: a code of 4 bits for each node, the high half of a byte first, then in whole
+ * bytes the last nodes in the fine and the middle scale. A node is the one before plus a step,
+ * which grows by the code less SRGB_IG_LESS; behind the code SRGB_IG_NEW three more hold the 12
+ * bits of the step itself. The sums wrap at 12 bits.
+ */
+#define SRGB_IG_LESS 1u
+#define SRGB_IG_NEW  15u
+extern const uint8_t CODE srgb_ig[76u];
+extern const uint8_t CODE g20_ig[73u];
+extern const uint8_t CODE g22_ig[75u];
+extern const uint8_t CODE g24_ig[75u];
+#if SILMA_HDR_IN
+extern const uint8_t CODE pq_ig[103u];
+extern const uint8_t CODE hlg_ig[75u];
+#endif
 /*
  * the output gammas: the size of the stream, then parts: the control byte that opens the port (0 =
  * it goes on), words a step, the sixteenths of a 12-bit code a word grows by for each unit of a
@@ -96,9 +109,11 @@ extern const uint8_t CODE code_og[234u];
 #endif
 
 /*
- * the cut of a gain before a table alone that leaves white as the cut (index) behind it, both in
- * 1 / COLOUR_PRESET_CUT_ONE
+ * The cut of a gain before a table alone that leaves white as another cut behind it, both in
+ * 1 / COLOUR_PRESET_CUT_ONE: that other cut, one more for each entry of the first list it is past,
+ * one less for each of the second. 255 fills a list up.
  */
-extern const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][256];
+#define GAMMA_CUT_STEPS 10u
+extern const uint8_t CODE gamma_cut[COLOUR_TABLES_ALONE][2][GAMMA_CUT_STEPS];
 
 #endif /* SILMA_IP_COLOUR_COLOUR_SRGB_H */

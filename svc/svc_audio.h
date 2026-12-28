@@ -64,12 +64,6 @@ extern struct audio_view XDATA __at(X_AUDIO_VIEW) aud_view;
  */
 void audio_fifo_watch(uint8_t on);
 
-/**
- * board_amp_mute() - board hook: amp mute pin (spec/board/pcb800869_audio.tsv amp_mute_*)
- * @mute: true = muted (the safe state), false = released
- */
-void board_amp_mute(bool mute);
-
 /* the output (svc/svc_audio_run.c), called by svc/svc_audio_ev.c and svc/svc_audio_dbg.c */
 #define AUD_VOL_MUTE 0x80u /* svc_audio_vol argument bit: user mute */
 /* svc_audio_gen argument: the line-in (S13), on a board that has one */

@@ -16,8 +16,6 @@
 #define VCO_MAX_KHZ 600000ul
 /* the smallest M whose VCO, 10 % up, still reaches the wanted one */
 #define REF_UP_KHZ 14850u
-/* the PLL's codes hold the divider less 2 */
-#define CODE_LESS 2u
 /* the largest second divider, and the lowest pixel clock it reaches (VCO_MIN_KHZ / 32) */
 #define DIV_S_MAX     16u
 #define PIXEL_MIN_KHZ 8500ul
@@ -88,7 +86,7 @@ static void dividers(struct dp_clk XDATA *c)
 		w.vco <<= 1u;
 		w.khz <<= 1u;
 	}
-	c->div_s = s;
+	c->pll.div_s = s;
 }
 
 /* M, the offset from M x 13.5 MHz to the wanted VCO clock, the settled tracking's code */
@@ -99,7 +97,7 @@ static void pll(struct dp_clk XDATA *c)
 	w.div.d = REF_UP_KHZ;
 	long_div_far();
 	w.m = (uint8_t)w.div.q;
-	c->pll_m = w.m - CODE_LESS;
+	c->pll.m = w.m - SCLK_CODE_LESS;
 	w.div.d = REF_KHZ;
 	w.div.d *= w.m;
 	/* 0 to 54545: M is the smallest one that reaches the VCO clock 10 % up */
@@ -114,9 +112,9 @@ static void pll(struct dp_clk XDATA *c)
 	long_div_far();
 	/* below 32: into the bits just shifted in; both compilers keep the low byte first */
 	*(uint8_t XDATA *)&w.a |= (uint8_t)w.div.q;
-	c->offs_hi = HI8_24(w.a);
-	c->offs_mid = HI8(w.a);
-	c->offs_lo = LO8(w.a);
+	c->pll.offs_hi = HI8_24(w.a);
+	c->pll.offs_mid = HI8(w.a);
+	c->pll.offs_lo = LO8(w.a);
 	w.a <<= 1u;
 	w.div.n = w.a;
 	w.div.d = TRACK_DIV;
@@ -212,33 +210,4 @@ bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t de
 	line(c);
 	delay(link_bw, depth, c);
 	return true;
-}
-
-/*
- * The factory's code from M and the VCO's gain, which falls from 1 to 0.57 over the calibration
- * codes; in 256ths of a step, then a fixed line through its values (they agree at every M of the
- * PLL's range, 19 to 45)
- */
-#define PUMP_GAIN_MAX  65u
-#define PUMP_GAIN_CAL2 46u
-#define PUMP_GAIN_CAL3 37u
-#define PUMP_SHIFT     8u
-#define PUMP_MUL       4u
-#define PUMP_SUB       5u
-#define PUMP_DIV       10u
-
-uint8_t dp_clk_pump(uint8_t pll_m, uint8_t cal)
-{
-	uint8_t gain = PUMP_GAIN_MAX;
-	uint8_t n;
-
-	if (cal == 2u)
-		gain = PUMP_GAIN_CAL2;
-	else if (cal == 3u)
-		gain = PUMP_GAIN_CAL3;
-	n = (uint8_t)((uint16_t)((uint16_t)(pll_m + CODE_LESS) * gain) >> PUMP_SHIFT);
-	n = (uint8_t)(n * PUMP_MUL);
-	if (n < PUMP_SUB)
-		return 0u;
-	return (uint8_t)((uint8_t)(n - PUMP_SUB) / PUMP_DIV);
 }

@@ -136,7 +136,8 @@ struct svc_in_timing XDATA svc_in_dp;
  * @shown: SHOWN_* (the input whose timing is in svc_in and whose events reach the display path)
  * @hdmi_has: the HDMI receiver has a published timing (EV_IN_TIMING / EV_IN_SHOW, no EV_IN_LOST
  *            since), shown or held
- * @hdmi_src: the HDMI receiver works on a source (its measure began or a timing came since its
+ * @hdmi_src: the HDMI receiver works on a source (its measure or deep colour clock began, or a
+ *            timing came since its
  *            last svc_input_hdmi_idle()): a barred DP input leaves the receive path to it
  * @lost_due: the shown input went without another one to show (a DP loss, or a select that took
  *            the shown HDMI input away) and the HDMI receiver has not taken its tick yet

@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Compile check of a board with a line-in (audio.tsv beside this file): its two pins. The DAC side
- * is the one of board/<board>/audio_out.c. No such board exists.
+ * is the one of ip/audio/audio_pins.c. No such board exists.
  */
 #include "board.h"
 #include "chip_fields.h"

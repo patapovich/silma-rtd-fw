@@ -11,6 +11,9 @@ the chip's rules for the start (spec/chip/<chip>/boot.tsv, rows pins_*), and wri
   board/<board>/board_wiring.h   the LEDs (how many, which one a colour lights), how the HDMI connector and the lanes to the panel are wired
   board/<board>/crt0_pins.s   the pins of the reset entry (kernel/crt0.s, loader/ldr_crt0.s)
   board/<board>/bl_pin.s      the backlight pin of the Timer1 handler (kernel/isr_timer1.s)
+  board/<board>/bl_pwm_cfg.h  the dimming output of the chip for hal/bl_hw.c: channel, level of the dark part, divider and the counts of the
+                              shortest pulse, reckoned from the part [backlight dimming] and the crystal
+  board/<board>/board.mk      what the Makefile and the tools read of the board: chip family, kind of sound, way of dimming, first image only
   board/<board>/vga_cfg.h     only for a board with an analog input: what an image with VGA=1 knows of the port (spec/vga/README.md)
 --crt0 prints the bytes of the two macros board_pins_first and board_pins_mapped, for the gate imgcheck.
 
@@ -499,8 +502,118 @@ def render_bl(pins, board):
         '\tBOARD_BL_OFF\t= 0x%02X' % (1 - p.active)]) + '\n'
 
 
+SOUND = ('dac', 'dout', 'none')
+PWM_PERIOD = 4096                        # hal/pwm.h: a 12-bit duty
+PWM_DIV_MAX = 4096                       # hal/pwm.h PWM_DIV2_MAX + 1: the second divider divides by 1 to 4096
+
+
+def _conf(root, board):
+    rel = 'hw/boards/%s.conf' % board
+    return conf.read(os.path.join(root, rel), 'board', rel), rel
+
+
+def family_of(root, board):
+    """the chip family of a board (chip/<family>/): its file names the chip, a file of hw/chips/ has this name and the family"""
+    c, rel = _conf(root, board)
+    name = c.get('board', 'chip')
+    for path in sorted(glob.glob(os.path.join(root, 'hw', 'chips', '*.conf'))):
+        chip = conf.read(path, 'chip', os.path.relpath(path, root))
+        if chip.get('chip', 'name') == name:
+            return chip.get('chip', 'family')
+    raise SpecError('%s: chip = %s: no file of hw/chips/ has this name' % (rel, name))
+
+
+def dimming(root, pins, board, codes):
+    """(channel, reversed, divider, counts of the shortest pulse, pin, frequency text, pulse text) of the chip's dimming output; the
+    reason as a text when the file does not say them all"""
+    c, rel = _conf(root, board)
+    if 'backlight dimming' not in c.sections:
+        if 'backlight dimming' in c.sections['pins'] and c.get('board', 'status') == 'works':
+            raise SpecError('%s: a board that dims by an output of the chip needs the part [backlight dimming]' % rel)
+        return 'the file has no part [backlight dimming]'
+    p = next((p for p in pins if p.role == 'bl_pwm'), None)
+    if p is None:
+        raise SpecError('%s: [backlight dimming] needs a pin with the chip\'s dimming output: a line "backlight dimming" in [pins]' % rel)
+    m = re.match(r'PWM(\d)', codes[p.fn_reg][p.fn])
+    freq, pulse = (c.get('backlight dimming', k) for k in ('frequency', 'shortest pulse'))
+    if m is None:
+        raise SpecError('%s: backlight dimming: the function of pin %s is no dimming output' % (rel, p.pin))
+    if not (c.known('backlight dimming', 'frequency') and c.known('backlight dimming', 'shortest pulse')):
+        return 'frequency or shortest pulse of [backlight dimming] is not known'
+    xtal = conf.qty(c.get('board', 'crystal'), 'MHz') * 1e6
+    div = int(xtal / (PWM_PERIOD * conf.qty(freq, 'Hz')) + 0.5)
+    if not 1 <= div <= PWM_DIV_MAX:
+        raise SpecError('%s: frequency = %s: the dimming output gives %.1f Hz to %.0f Hz from this crystal' % (
+            rel, freq, xtal / PWM_PERIOD / PWM_DIV_MAX, xtal / PWM_PERIOD))
+    real = xtal / (PWM_PERIOD * div)
+    if abs(real - conf.qty(freq, 'Hz')) > real / 100:
+        raise SpecError('%s: frequency = %s: the nearest one the output makes is %.0f Hz; write that' % (rel, freq, real))
+    counts = int(conf.qty(pulse, 'us') * 1e-6 * real * PWM_PERIOD + 0.5)
+    if not 0 < counts < PWM_PERIOD:
+        raise SpecError('%s: shortest pulse = %s: longer than a period of %.0f Hz, or nothing' % (rel, pulse, real))
+    return int(m.group(1)), 'reversed' in p.words, div, counts, p.pin, freq, pulse
+
+
+def render_bl_pwm(root, pins, board, codes):
+    d = dimming(root, pins, board, codes)
+    if isinstance(d, str):                       # a first image includes the file and dims nothing
+        body = ['/* %s */' % d, '#if defined(SILMA_BL_HW) && SILMA_BL_HW',
+                '#error "an image that dims by an output of the chip needs [backlight dimming] in the file of the board"', '#endif']
+    else:
+        ch, turned, div, counts, pin, freq, pulse = d
+        body = [
+            '/* pwm %d on pin %s, and the two channels that share its registers (hal/pwm.h) */' % (ch, re.sub('^pin ', '', pin)),
+            '#define BOARD_BL_PWM_CH PWM%d' % ch,
+            '#define BOARD_BL_PWM_PAIR PWM%d%d' % (ch & ~1, ch | 1),
+            '#define BOARD_BL_PWM_PLAIN() pwm%d_plain()' % ch,
+            '/* the pin during the dark part of a period */',
+            '#define BOARD_BL_PWM_DARK() pwm_level_%s(BOARD_BL_PWM_CH)' % ('high' if turned else 'low'),
+            '/* frequency = %s: the crystal / %d / %d */' % (freq, div, PWM_PERIOD),
+            '#define BOARD_BL_PWM_DIV2 %du' % (div - 1),
+            '/* shortest pulse = %s: %d of %d counts */' % (pulse, counts, PWM_PERIOD),
+            '#define BOARD_BL_PWM_ON_MIN %du' % counts]
+    return '\n'.join([
+        '/* SPDX-License-Identifier: GPL-2.0-or-later */',
+        '/* Copyright (C) 2026 The Silma authors */',
+        '/*',
+        ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
+        ' * do not edit (make boardgen). The backlight on a dimming output of the chip, for hal/bl_hw.c;',
+        ' * why the board has these numbers: spec/backlight.md "Hardware PWM".',
+        ' */',
+        '#ifndef BOARD_BL_PWM_CFG_H',
+        '#define BOARD_BL_PWM_CFG_H',
+        ''] + body + ['', '#endif /* BOARD_BL_PWM_CFG_H */', ''])
+
+
+def render_mk(root, board):
+    c, rel = _conf(root, board)
+    sound = c.get('board', 'audio')
+    if sound not in SOUND:
+        raise SpecError('%s: audio = %s: an image needs one of %s' % (rel, sound, ', '.join(SOUND)))
+    out = ['# SPDX-License-Identifier: GPL-2.0-or-later',
+           '# Copyright (C) 2026 The Silma authors',
+           '# Generated by tools/gen_board.py from %s: do not edit (make boardgen).' % rel,
+           '# What the Makefile and the tools ask about a board, line for line from its file:',
+           '#   CHIP        the family of the line chip (hw/chips/)',
+           '#   AUDIO       the line audio: dac (the chip\'s DAC), dout (I2S / SPDIF) or none',
+           '#   BACKLIGHT   hw-pwm when [pins] has a line "backlight dimming" (an output of the chip dims), else soft-pwm (the enable',
+           '#               pin dims by Timer1); make BACKLIGHT=hw-pwm for a board changed for it (spec/backlight.md "Board mod")',
+           '#   FIRST_ONLY  1 while status is not "works": a first image and trial images only (docs/porting-guide.md)',
+           'CHIP := %s' % family_of(root, board),
+           'AUDIO := %s' % sound,
+           'BACKLIGHT := %s' % ('hw-pwm' if 'backlight dimming' in c.sections['pins'] else 'soft-pwm')]
+    if c.get('board', 'status') != 'works':
+        out.append('FIRST_ONLY := 1')
+    return '\n'.join(out) + '\n'
+
+
+def makefiles(root):
+    """{path: text} of board.mk of every board. They come before the other files: the generators ask board.mk for the chip"""
+    return {'board/%s/board.mk' % b: render_mk(root, b) for b in boards(root)}
+
+
 def generate(root):
-    """{path: text} of the files of every board"""
+    """{path: text} of the other files of every board"""
     heads, out = {}, {}
     for b in boards(root):
         chip = target.chip_of(root, b)
@@ -509,10 +622,27 @@ def generate(root):
         heads['board/%s/board_wiring.h' % b] = render_wiring(root, pins, b)
         out['board/%s/crt0_pins.s' % b] = render_asm(pins, setup, b)
         out['board/%s/bl_pin.s' % b] = render_bl(pins, b)
+        heads['board/%s/bl_pwm_cfg.h' % b] = render_bl_pwm(root, pins, b, chip_values(root, chip)[0])
         if vga_port(root, b):
             heads['board/%s/vga_cfg.h' % b] = render_vga(b)
     out.update(cfmt.format_generated(heads, 'gen_board.py'))
     return out
+
+
+def put(root, files, check):
+    """write the files, or stop at the first one that differs from its text"""
+    for rel, text in files.items():
+        path = os.path.join(root, rel)
+        if not check:
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text)
+            continue
+        old = ''
+        if os.path.exists(path):
+            with open(path, encoding='utf-8') as f:
+                old = f.read()
+        if cfmt.squash(old) != cfmt.squash(text):
+            sys.exit('gen_board: %s differs from a fresh generation (make boardgen)' % rel)
 
 
 def main():
@@ -525,6 +655,7 @@ def main():
         if a.crt0:
             print(*(x.hex() or '-' for x in crt0_bytes(load(a.root, a.crt0), setup_of(a.root, target.chip_of(a.root, a.crt0)))))
             return
+        put(a.root, makefiles(a.root), a.check)
         files = generate(a.root)
     except SpecError as e:
         sys.exit('gen_board: %s' % e)
@@ -532,18 +663,7 @@ def main():
         rel = 'board/%s/vga_cfg.h' % b
         if rel not in files and os.path.exists(os.path.join(a.root, rel)):
             sys.exit('gen_board: %s: the file of the board names no analog input; remove it' % rel)
-    for rel, text in files.items():
-        path = os.path.join(a.root, rel)
-        if not a.check:
-            with open(path, 'w', encoding='utf-8') as f:
-                f.write(text)
-            continue
-        old = ''
-        if os.path.exists(path):
-            with open(path, encoding='utf-8') as f:
-                old = f.read()
-        if cfmt.squash(old) != cfmt.squash(text):
-            sys.exit('gen_board: %s differs from a fresh generation (make boardgen)' % rel)
+    put(a.root, files, a.check)
 
 
 if __name__ == '__main__':

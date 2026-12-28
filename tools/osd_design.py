@@ -21,7 +21,6 @@ cut into tiles of tile_w x cell_h; live numbers use one centred digit per cell. 
 and ('d', digit, em). Tile pixels are levels 0-3; a cell maps level k to its colour entry k (level 0 = entry 0 =
 clear, so the windows under the text show through).
 """
-import functools
 import hashlib
 import math
 import os
@@ -51,19 +50,21 @@ def board_leds(board=None):
 # the page of the status LEDs (spec/led_menu.md "Boards with fewer LEDs"): not on a board without LEDs (USER Amendment 10);
 # with one LED its colour row offers On | Off (On = the board's LED) and the Swap row is left out
 LED_PAGE = 'led'
+LED_LOOKS = ('look0', 'look1', 'look2')  # the look of one state each: a picture, searching, no signal
+LED_PAGES = (LED_PAGE,) + LED_LOOKS
 LED_COLOURS = 'Green|Red|Both|Off'
 LED_ONE = ('On', 'Off')
-LED_SWAP = 'Swap colours'
+LED_SWAP = 'Swap red / green'
 LEDS = board_leds()
 
 
 def menu_set(leds):
     """the menu set of a board with @leds LEDs; quick = the brightness card of the closed menu (STYLE.md "Quick card")"""
-    return tuple(p for p in ('menu', 'picture', 'colour', 'white', 'quick', LED_PAGE, 'osd', 'settings') if p != LED_PAGE or leds)
+    return ('menu', 'picture', 'white', 'hub', 'colour', 'osd') + (LED_PAGES if leds else ()) + ('settings', 'quick')
 
 
 PAGES = menu_set(LEDS)
-MENU_PAGES = ('menu', 'picture', 'colour', 'white', 'audio', LED_PAGE, 'osd', 'settings', 'details', 'system')  # pages placed by the "OSD position" setting
+MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd') + LED_PAGES + ('settings', 'details', 'system')  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
@@ -252,12 +253,12 @@ def board_rows(rows, leds):
         return rows
     title = [r['label'] for r in rows if (r['page'], r['kind']) == (LED_PAGE, 'title')]
     if leds == 0:
-        return [r for r in rows if r['page'] != LED_PAGE and not (r['vkind'] == 'page' and r['label'] in title)]
+        return [r for r in rows if r['page'] not in LED_PAGES and not (r['vkind'] == 'page' and r['label'] in title)]
     out = []
     for r in rows:
         if (r['page'], r['label']) == (LED_PAGE, LED_SWAP):
             continue
-        if r['page'] == LED_PAGE and r['choices'] == LED_COLOURS:
+        if r['page'] in LED_LOOKS and r['choices'] == LED_COLOURS:
             r = dict(r, choices='|'.join(LED_ONE), value=LED_ONE[1] if r['value'] == LED_ONE[1] else LED_ONE[0])
         out.append(r)
     return out
@@ -356,7 +357,7 @@ def load_menu(path, page, version, panel=None):
 # The third entry: the menu set's pages of the stream (PAGES; the live pages follow). 'audio' = the images with the audio
 # output and one input; the DP menu has the same rows (lib/audio_image.h; README.md "Audio page")
 INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv',), (3, 4, 7), PAGES + ('audio',)),
-          'dp': (('menu_dp.tsv', 'menu_audio.tsv'), (3, 4, 7), PAGES + ('audio',))}
+          'dp': (('menu_audio.tsv', 'menu_dp.tsv'), (3, 4, 7), PAGES + ('audio',))}
 
 
 def load_all(tree=ROOT, inputs=None):
@@ -593,68 +594,6 @@ def place_tile(ctx, key):
             for x in range(bw):
                 pix[y0 + by + y][x0 + bx + x] = 3
     return [r[:cw] if side == 'L' else r[cw:] for r in pix]
-
-
-# STYLE.md "Icons": the picture in front of every row of the first page, by the row's label
-ICONS = {'Picture': 'picture', 'Input': 'input', 'Audio': 'audio', 'LED': 'led', 'Menu': 'menu', 'Settings': 'gear',
-         'Signal': 'signal', 'Panel & system': 'panel', 'Exit': 'exit'}
-ICON_PAGE = 'menu'
-ICON_SAMPLES = 6  # sample points per pixel and axis of icon_tile
-
-
-def icon_on(name, x, y, t):
-    """is the point (x, y) (x, y in -1 .. 1, y down) ink of icon @name drawn with a pen of radius @t"""
-    def seg(*pts):
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
-            dx, dy = x1 - x0, y1 - y0
-            k = max(0, min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
-            if math.hypot(x - x0 - k * dx, y - y0 - k * dy) <= t:
-                return True
-        return False
-
-    def frame(w, h, cy=0.0, c=0.2):
-        qx, qy = abs(x) - w + c, abs(y - cy) - h + c
-        return abs(math.hypot(max(qx, 0), max(qy, 0)) + min(max(qx, qy), 0) - c) <= t
-
-    r, a = math.hypot(x, y), math.atan2(y, x)
-    if name == 'picture':  # a framed picture: sun and hills
-        return frame(.88, .72) or math.hypot(x + .4, y + .25) <= .17 or \
-            seg((-.7, .5), (-.15, .05), (.2, .35), (.42, .12), (.75, .45))
-    if name == 'input':  # an arrow into a box
-        return seg((-.9, 0), (.25, 0)) or seg((-.1, -.38), (.27, 0), (-.1, .38)) or \
-            (frame(.85, .8) and (x > .1 or (abs(y) > .7 and x > -.3)))
-    if name == 'audio':  # a loudspeaker and two waves
-        waves = any(abs(math.hypot(x + .1, y) - q) <= t for q in (.5, .92)) and abs(math.atan2(y, x + .1)) < .75
-        return waves or (-.75 <= x <= -.05 and abs(y) <= (.26 if x < -.45 else .26 + (x + .45) * 1.05))
-    if name == 'led':  # a light with eight rays
-        rays = [a - k * math.pi / 4 for k in range(8)]
-        return r <= .34 or (.62 <= r <= .95 and any(abs(math.sin(d)) * r <= t and math.cos(d) > 0 for d in rays))
-    if name == 'menu':  # three lines
-        return any(seg((-.75, v), (.75, v)) for v in (-.55, 0, .55))
-    if name == 'gear':
-        return .34 <= r <= (.92 if math.cos(8 * a) > 0 else .7)
-    if name == 'signal':  # a square wave
-        return seg((-.92, .5), (-.5, .5), (-.5, -.5), (0, -.5), (0, .5), (.5, .5), (.5, -.5), (.92, -.5))
-    if name == 'panel':  # a screen on its foot
-        return frame(.9, .6, -.18) or seg((-.4, .82), (.4, .82)) or seg((0, .45), (0, .8))
-    if name == 'exit':  # a cross
-        return seg((-.55, -.55), (.55, .55)) or seg((-.55, .55), (.55, -.55))
-    raise LayoutError('no icon %r (STYLE.md "Icons")' % name)
-
-
-def icon_tile(ctx, key):
-    """pixels (levels 0-3) of icon ('i', name, em): one cell, centred on the middle line of the text"""
-    return [list(r) for r in icon_rows(key[1], ctx['tile_w'], ctx['cell_h'], ctx['mid'], ctx['style']['icon_pen_px'])]
-
-
-@functools.lru_cache(maxsize=None)
-def icon_rows(name, cw, ch, mid, pen_px):
-    n = ICON_SAMPLES
-    half = cw / 2 - 1
-    pen = pen_px / 2 / half
-    at = [(i + .5) / n for i in range(n)]
-    return [[(3 * sum(icon_on(name, (px + i - cw / 2) / half, (py + j - mid - .5) / half, pen)
-                      for i in at for j in at) + n * n // 2) // (n * n) for px in range(cw)] for py in range(ch)]
 
 
 def bar_px(k, width, span, cap):
@@ -1026,7 +965,7 @@ def choice_seg(scene, x, text, role, em):
 # enum rows (page, label) whose choices are not all loaded [OSD memory; the first five Colour names alone take
 # 13 tiles more than the page has room for]: the page holds the tiles of the shown name only, in the glyph slots of the widest one; the player loads
 # another name into the same slots, and the row's compact card has all of them (gen_osd_page.py load_row)
-LOAD_CHOICES = (('picture', 'Colour'),)
+LOAD_CHOICES = (('menu', 'Colour mode'),)
 # first item of the key of a clear tile that has a glyph slot of its own, (EMPTY_TILE, number): the cells of such a row that
 # the built name leaves to a wider one (place_value; gen_osd_page.py tile_pool gives each its slot)
 EMPTY_TILE = 'e'
@@ -1122,9 +1061,12 @@ def item_roles(state, edit):
     return ('value' if edit else 'label'), 'value', 'slider'
 
 
+GROUP_ROWS = (('menu', 'Picture'), (LED_PAGE, 'Look: picture'))
+
+
 def starts_group(r):
-    """a small gap before this row (STYLE.md "Page tree"): the info pages of the first page, and Back / Exit"""
-    return (r['page'], r['label']) == ('menu', 'Signal') or (r['kind'] == 'item' and r['vkind'] == 'none')
+    """a small gap before this row (STYLE.md "Page tree"): the first of a page's doors that stand together, and Back / Exit"""
+    return (r['page'], r['label']) in GROUP_ROWS or (r['kind'] == 'item' and r['vkind'] == 'none')
 
 
 def remap_height(cell_h, h):
@@ -1155,9 +1097,7 @@ def list_scene(ctx, lines, variant, short):
     # the track length does not follow the value step: the fill moves by pixels [style.tsv slider_cells_min]
     n_min = int(st['slider_cells_min']) if nums else 0
     n_row = max(n_min, -(-rnd(st['slider_w_em'] * em) // tw))
-    # STYLE.md "Icons": one cell in front of every label of the first page, where a cell is wide enough for a line drawing
-    icon = tw + rnd(st['icon_gap_em'] * em) if lines[0]['page'] == ICON_PAGE and tw >= st['icon_cell_min'] else 0
-    lw = icon + max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
+    lw = max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
     vw = max([value_width(ctx, r, em) for r in items] + [0])
     # every page of the menu and every card has one width, so nothing jumps when one takes the place of another
     # (STYLE.md "One width")
@@ -1198,11 +1138,7 @@ def list_scene(ctx, lines, variant, short):
         lr, vr, sr = item_roles(r['state'], ctx['edit'])
         if starts_group(r):
             sc.spacer(max(REMAP_ROW_MIN, rnd(st['group_gap_em'] * em)))
-        segs = place_label(sc, r, pad_x + icon, lab(r), lr, em)
-        if icon:
-            key = ('i', ICONS[r['label']], em)
-            sc.keys.add(key)
-            segs.insert(0, (pad_x, tw, [('t', key, ctx['ramps']['value' if lr == 'label' else lr])]))
+        segs = place_label(sc, r, pad_x, lab(r), lr, em)
         first = len(sc.rows)
         if r['vkind'] != 'none':
             segs += place_value(sc, r, pad_x + inner, vr, em)
@@ -1595,7 +1531,7 @@ def page_places(lay, data, orient, page, placement=None):
         table[p] = hx, py - rest
     if isinstance(placement, dict):
         placement = placement.get(page)
-    pick = placement or (st['osd_position'] if page in MENU_PAGES or int(st['quick_with_menu']) else
+    pick = placement or (st['osd_position'] if page in MENU_PAGES else
                          st['quick_position'])
     return table, pick
 

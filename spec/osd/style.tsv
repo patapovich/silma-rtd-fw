@@ -17,9 +17,6 @@ pad_y_em	0.8	em inside the panel, top and bottom
 label_value_gap_em	2.0	em, least gap between a label and its value
 card_min_em	14	em, least panel width
 menu_w_em	20	em, width of every page of the menu and of every card where the viewer has the room (STYLE.md "One width")
-icon_gap_em	0.45	em between a row's icon and its label on the first page
-icon_pen_px	2.5	pixels, line width of an icon
-icon_cell_min	20	pixels, least cell width that gets icons (a 12 px cell shows none)
 group_gap_em	0.35	em, extra space before a group of rows (the info pages of the first page, Back, Exit)
 title_gap_em	0.5	em, extra space under the title
 pill_pad_x_em	0.5	em, selection pill beyond the text
@@ -51,5 +48,4 @@ contrast_track_pill_min	2.0	least contrast of the selected row's empty slider tr
 contrast_off_min	3.0	least contrast of disabled text on the card
 default_variant	A	style variant the generator builds
 osd_position	right	viewer-relative place of the menu pages, one of the nine presets of STYLE.md "Position" (the setting "OSD position" starts here)
-quick_position	bottom	place of the quick brightness card while the row "Quick card" is at Bottom
-quick_with_menu	0	start value of the row "Quick card": 1 = the cards take the place of the row "Position", 0 = they keep quick_position
+quick_position	bottom	place of the quick brightness card and of every other card

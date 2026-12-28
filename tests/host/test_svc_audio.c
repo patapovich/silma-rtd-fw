@@ -76,7 +76,7 @@ void audio_fifo_watch(uint8_t on)
 	log_put('W', on);
 }
 
-void board_amp_mute(bool mute)
+void audio_amp_mute(bool mute)
 {
 	log_put('A', mute);
 	if (!mute) {
