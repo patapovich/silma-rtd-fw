@@ -1,0 +1,1 @@
+pcb800869: 94 pin registers, 35 with a role; 20 writes of the safe set-up and 6 of crt0 as the board's file says

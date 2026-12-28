@@ -1,0 +1,527 @@
+printf '; made by the Makefile from LAYOUT=l0 (spec/update/layout.md)\nHOME_BANK = 0\n' > build/pcb800869-debug-lab/gen/layout.inc
+python3 tools/gen_debug_tables.py spec/chip/rl6492/debug build/pcb800869-debug-lab/gen --lab \
+	  
+python3 tools/gen_never_write.py spec build/pcb800869-debug-lab/gen 
+python3 tools/gen_regs.py --out build/pcb800869-debug-lab/gen/regs --json build/pcb800869-debug-lab/gen/fields.json
+python3 tools/gen_seq.py --check --json build/pcb800869-debug-lab/gen/seq_tables.json  
+gen_never_write: 111 static rules
+gen_debug_tables: 61 peek entries, 35 poke entries, 28 LAB rows, 40 LAB CDR rows
+python3 tools/gen_coef.py --check
+python3 tools/gen_dither.py --check
+gen_dither: 224 table bytes: fresh
+gen_coef: 128 bytes, phase 0 unit tap: fresh
+python3 tools/gen_colour_curves.py --check
+python3 tools/gen_colour_matrices.py --check
+gen_colour_matrices: 3 presets: fresh
+python3 tools/gen_audio_cfg.py --check
+python3 tools/gen_board.py --check
+gen_colour_curves: 2 curves, 1732 table bytes: fresh
+python3 tools/gen_osd_font_src.py --check >/dev/null
+python3 tools/gen_dbg_cmds.py --check
+gen_osd_font_src: /usr/share/consolefonts/Lat15-Fixed18.psf.gz absent, checked the pinned hash of spec/osd/font_12x18.txt
+python3 tools/gen_vga_modes.py --check
+gen_dbg_cmds: 205 rows, outputs fresh
+python3 tools/gen_modules.py --check
+python3 tools/gen_panel.py --check
+gen_modules: mk/modules.mk up to date (258 rows)
+python3 tools/gen_rxphy.py --check
+gen_rxphy: 7 band rows x 8 bytes, 30 check rows: fresh
+python3 tools/gen_edid.py --check
+gen_edid: board/pcb800869/edid_cfg.c fresh
+gen_edid: board/pcb800869/edid_bytes.c fresh
+gen_edid: board/pcb800869/edid_feat.c fresh
+gen_edid: spec/edid_m0.hex fresh
+gen_edid: spec/edid_bob.hex fresh
+python3 tools/gen_vga_edid.py --check
+gen_vga_edid: spec/vga/edid.hex, tests/host/boards/vga_emu/vga_edid.h fresh
+python3 tools/gen_dpcd.py --check
+gen_panel: board/pcb800869/panel_profile.c fresh
+python3 tools/gen_consts.py --pair --check
+gen_dpcd: board/pcb800869/dpcd_caps.c fresh
+gen_dpcd: board/pcb800869/dpcd_caps.h fresh
+python3 tools/gen_pd_cfg.py --check
+gen_consts: 1 headers fresh
+python3 tools/gen_hdcp_cfg.py --check
+gen_pd_cfg: board/pcb800869/pd_cfg.c fresh
+gen_pd_cfg: board/pcb800869/pd_cfg.h fresh
+python3 tools/gen_osd.py --check
+python3 tools/gen_consts.py --check
+python3 tools/gen_keys.py --check
+gen_osd: osd_tables.h: fresh
+SILMA_CACHE_MODE=on SILMA_CACHE_DIR=/opt/silma-cache python3 tools/build_cache/check_cache.py --python --name osd-page --input 'spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec/osd/layout.tsv spec/osd/limits.tsv spec/osd/driver.tsv board/pcb800869/board.mk hw/tested.conf spec/panel/panels.tsv hw/panels/lp097qx1.conf hw/boards/pcb800869.conf tools/target.py tools/silmalib/conf.py tools/silmalib/values.py ip/osd/osd_tables.h spec/osd/style.tsv spec/osd/style_palette.tsv spec/osd/menu.tsv spec/menu/consumers.tsv spec/osd/panel_profiles.tsv lib/osd_menu.h spec/osd/tiles_lp097qx1_A.txt spec/osd/glyphs_lp097qx1_A.txt ip/osd/osd_tiles.h ip/osd/osd_tiles.c ip/osd/osd_letters.c ip/osd/osd_pool.c ip/osd/osd_pool4.c ip/osd/osd_pool7.c variant/rtd2556t_97/ip/osd/osd_tiles.h variant/rtd2556t_97/ip/osd/osd_tiles.c variant/rtd2556t_97/ip/osd/osd_letters.c variant/rtd2556t_97/ip/osd/osd_pool.c variant/rtd2556t_97/ip/osd/osd_pool4.c variant/rtd2556t_97/ip/osd/osd_pool7.c board/rtd2556t_97/board_wiring.h board/rtd2556t_97/board.mk tools/gen_osd.py tools/gen_osd_page.py tools/osd_design.py tools/osd_layout.py tools/osd_preview.py tools/style/cfmt.py budget.toml toolchain.lock spec/chip/rl6492/regs.tsv spec/keys/boards.tsv spec/keys/hints.tsv spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv spec/osd/window_fields.tsv board/pcb800869/board_wiring.h hw/panels/097l1jy12a.conf hw/panels/lp097qx1.conf  .clang-format' --exists .git --env 'SILMA_BOARD SILMA_PANEL SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' --allow-exec 'clang-format clang-format-19 git ssh' -- python3 tools/gen_osd_page.py --tiles  --check
+# check cache: osd-page from the cache (d049bfbaf653)
+gen_osd_page: 56891 tile stream bytes: fresh
+SILMA_BOARD=rtd2556t_97 SILMA_PANEL= SILMA_CACHE_MODE=on SILMA_CACHE_DIR=/opt/silma-cache python3 tools/build_cache/check_cache.py --python --name osd-page-rtd2556t_97 --input 'spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec/osd/layout.tsv spec/osd/limits.tsv spec/osd/driver.tsv board/pcb800869/board.mk hw/tested.conf spec/panel/panels.tsv hw/panels/lp097qx1.conf hw/boards/pcb800869.conf tools/target.py tools/silmalib/conf.py tools/silmalib/values.py ip/osd/osd_tables.h spec/osd/style.tsv spec/osd/style_palette.tsv spec/osd/menu.tsv spec/menu/consumers.tsv spec/osd/panel_profiles.tsv lib/osd_menu.h spec/osd/tiles_lp097qx1_A.txt spec/osd/glyphs_lp097qx1_A.txt ip/osd/osd_tiles.h ip/osd/osd_tiles.c ip/osd/osd_letters.c ip/osd/osd_pool.c ip/osd/osd_pool4.c ip/osd/osd_pool7.c variant/rtd2556t_97/ip/osd/osd_tiles.h variant/rtd2556t_97/ip/osd/osd_tiles.c variant/rtd2556t_97/ip/osd/osd_letters.c variant/rtd2556t_97/ip/osd/osd_pool.c variant/rtd2556t_97/ip/osd/osd_pool4.c variant/rtd2556t_97/ip/osd/osd_pool7.c board/rtd2556t_97/board_wiring.h board/rtd2556t_97/board.mk tools/gen_osd.py tools/gen_osd_page.py tools/osd_design.py tools/osd_layout.py tools/osd_preview.py tools/style/cfmt.py budget.toml toolchain.lock spec/chip/rl6492/regs.tsv spec/keys/boards.tsv spec/keys/hints.tsv spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv spec/osd/window_fields.tsv board/pcb800869/board_wiring.h hw/panels/097l1jy12a.conf hw/panels/lp097qx1.conf spec/chip/rl6432/regs.tsv spec/chip/rl6492/regs.tsv .clang-format' --exists .git --env 'SILMA_BOARD SILMA_PANEL SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' --allow-exec 'clang-format clang-format-19 git ssh' -- python3 tools/gen_osd_page.py --tiles  --check && true
+# check cache: osd-page-rtd2556t_97 from the cache (da5419640c89)
+gen_osd_page: 56925 tile stream bytes: fresh
+python3 tools/gen_ir.py --check
+gen_ir: 3 files fresh
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/ip_colour_colour.rel ip/colour/colour.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/ip_colour_colour_curves.rel ip/colour/colour_curves.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/ip_colour_colour_matrices.rel ip/colour/colour_matrices.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/lib_lvds_plan.rel lib/lvds_plan.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/ip_lvds_lvds_tx.rel ip/lvds/lvds_tx.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/lib_vga_adj.rel lib/vga_adj.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/lib_vga_clk.rel lib/vga_clk.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/lib_vga_mode.rel lib/vga_mode.c && /opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u        -o build/pcb800869-debug-lab/unlinked/lib_vga_store.rel lib/vga_store.c && true
+gen_consts: 31 headers fresh
+python3 tools/asm_flatten.py kernel/vectors.s build/pcb800869-debug-lab/obj/kernel_vectors.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_vectors.rel build/pcb800869-debug-lab/obj/kernel_vectors.asm
+python3 tools/asm_flatten.py kernel/vec_timer1_off.s build/pcb800869-debug-lab/obj/kernel_vec_timer1_off.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_vec_timer1_off.rel build/pcb800869-debug-lab/obj/kernel_vec_timer1_off.asm
+python3 tools/asm_flatten.py kernel/vec_core_off.s build/pcb800869-debug-lab/obj/kernel_vec_core_off.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_vec_core_off.rel build/pcb800869-debug-lab/obj/kernel_vec_core_off.asm
+python3 tools/asm_flatten.py kernel/crt0.s build/pcb800869-debug-lab/obj/kernel_crt0.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_crt0.rel build/pcb800869-debug-lab/obj/kernel_crt0.asm
+python3 tools/asm_flatten.py hal/spin.s build/pcb800869-debug-lab/obj/hal_spin.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/hal_spin.rel build/pcb800869-debug-lab/obj/hal_spin.asm
+python3 tools/asm_flatten.py kernel/tick.s build/pcb800869-debug-lab/obj/kernel_tick.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_tick.rel build/pcb800869-debug-lab/obj/kernel_tick.asm
+python3 tools/asm_flatten.py kernel/idle.s build/pcb800869-debug-lab/obj/kernel_idle.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_idle.rel build/pcb800869-debug-lab/obj/kernel_idle.asm
+python3 tools/asm_flatten.py kernel/xcopy.s build/pcb800869-debug-lab/obj/kernel_xcopy.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_xcopy.rel build/pcb800869-debug-lab/obj/kernel_xcopy.asm
+python3 tools/asm_flatten.py kernel/bootmark.s build/pcb800869-debug-lab/obj/kernel_bootmark.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_bootmark.rel build/pcb800869-debug-lab/obj/kernel_bootmark.asm
+python3 tools/asm_flatten.py kernel/bankcall.s build/pcb800869-debug-lab/obj/kernel_bankcall.asm board/pcb800869/crt0_pins.s board/pcb800869/bl_pin.s
+/opt/sdcc/snap17339/sdcc/bin/sdas8051 -plosgffw -Ibuild/pcb800869-debug-lab/gen build/pcb800869-debug-lab/obj/kernel_bankcall.rel build/pcb800869-debug-lab/obj/kernel_bankcall.asm
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_init.rel kernel/init.c   # cache miss d89cc2811dbe
+gen_keys: 15 files fresh
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_sched.rel kernel/sched.c   # cache miss 21c672d5db86
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_bootrec.rel kernel/bootrec.c   # cache miss fca9264549a8
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_wdt.rel kernel/wdt.c   # cache hit 9f7a518edeba
+gen_seq: 41 tables, 262 steps
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_xram_abs.rel kernel/xram_abs.c   # cache hit 9c673a535405
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_isr_timer2.rel kernel/isr_timer2.c   # cache hit bb090e248b84
+kernel/isr_timer2.c:27: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_isr_exint0.rel kernel/isr_exint0.c   # cache hit 046cd1a7ac1d
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_isr_exint1.rel kernel/isr_exint1.c   # cache hit 1c947a30c33c
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/hal_reg.rel hal/reg.c   # cache hit fa8a6e5ba59f
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_isr_int2_wdt.rel kernel/isr_int2_wdt.c   # cache hit 6e94a6b2559a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/hal_delay.rel hal/delay.c   # cache hit c992e627b047
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/chip_rl6492_gpio.rel chip/rl6492/gpio.c   # cache hit d70efc990ee6
+chip/rl6492/gpio.c:48: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/hal_clk.rel hal/clk.c   # cache hit 5c638831da7a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/hal_clk_pll.rel hal/clk_pll.c   # cache hit c1b47a7ba6bb
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/hal_led_pwm.rel hal/led_pwm.c   # cache hit a199173dbe92
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/hal_led_soft.rel hal/led_soft.c   # cache hit 9ade363c545b
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_dbg.rel svc/svc_dbg.c   # cache miss 2e86dee110e9
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_dbg.rel svc/svc_panel_dbg.c   # cache miss 5191717c4247
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_dbgslave_dbgslave_dbg.rel ip/dbgslave/dbgslave_dbg.c   # cache hit 11d921197d33
+svc/svc_panel_dbg.c:104: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_dbg.c:164: warning 126: unreachable code
+svc/svc_dbg.c:165: warning 126: unreachable code
+svc/svc_dbg.c:174: warning 126: unreachable code
+svc/svc_dbg.c:187: warning 126: unreachable code
+svc/svc_dbg.c:204: warning 126: unreachable code
+svc/svc_dbg.c:202: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_dbg.c:200: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/kernel_wdt_dbg.rel kernel/wdt_dbg.c   # cache hit 37d3f5bffa7b
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/lib_rate_window.rel lib/rate_window.c   # cache hit 21f45d1c903d
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_ddc_ddc.rel ip/ddc/ddc.c   # cache hit ab81debccdf9
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_dbgslave_dbgslave.rel ip/dbgslave/dbgslave.c   # cache hit a4088d57ed43
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_pwr_pwr_group.rel ip/pwr/pwr_group.c   # cache hit e0a4de6b863c
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK2 --constseg BANK2 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_tiles.rel ip/osd/osd_tiles.c   # cache hit e0494f36aa6f
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK2 --constseg BANK2 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_tile_read.rel ip/osd/osd_tile_read.c   # cache hit f6e5f29a066f
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd.rel ip/osd/osd.c   # cache hit 937b588fd17c
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK3 --constseg BANK3 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_letters.rel ip/osd/osd_letters.c   # cache hit b1f281753620
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_bar.rel ip/osd/osd_bar.c   # cache hit c020f98d2229
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK3 --constseg BANK3 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_pool.rel ip/osd/osd_pool.c   # cache hit fac8a2f74bce
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK3 --constseg BANK3 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_text.rel ip/osd/osd_text.c   # cache hit 9e066711a647
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK3 --constseg BANK3 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_pool_read.rel ip/osd/osd_pool_read.c   # cache hit a9d3de3ee95a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK4 --constseg BANK4 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_pool4.rel ip/osd/osd_pool4.c   # cache hit 2b51395e49a6
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK4 --constseg BANK4 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_pool4_read.rel ip/osd/osd_pool4_read.c   # cache hit 15a45204ed36
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_pool7.rel ip/osd/osd_pool7.c   # cache hit 628a46cf8449
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/ip_osd_osd_pool7_read.rel ip/osd/osd_pool7_read.c   # cache hit acf8c6b1ae2a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_osd.rel svc/svc_osd.c   # cache miss fa60699bfe9e
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_osd_live.rel svc/svc_osd_live.c   # cache miss 1cc7225497e9
+(awk -v src=ip/colour/colour.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/ip_colour_colour.rel && awk -v src=ip/colour/colour_curves.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/ip_colour_colour_curves.rel && awk -v src=ip/colour/colour_matrices.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/ip_colour_colour_matrices.rel && awk -v src=lib/lvds_plan.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/lib_lvds_plan.rel && awk -v src=ip/lvds/lvds_tx.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/ip_lvds_lvds_tx.rel && awk -v src=lib/vga_adj.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/lib_vga_adj.rel && awk -v src=lib/vga_clk.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/lib_vga_clk.rel && awk -v src=lib/vga_mode.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/lib_vga_mode.rel && awk -v src=lib/vga_store.c -f tools/unlinked_areas.awk build/pcb800869-debug-lab/unlinked/lib_vga_store.rel && \
+	true) > build/pcb800869-debug-lab/unlinked/unlinked.txt
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/ip_sar_adc_sar_adc.rel ip/sar_adc/sar_adc.c   # cache hit 49967c31a06b
+ip/colour/colour.c DSEG=5 XSEG=103 CSEG=4756
+ip/colour/colour_curves.c CONST=1732
+ip/colour/colour_matrices.c CONST=57
+lib/lvds_plan.c DSEG=6 BSEG=1 XSEG=10 CSEG=671
+ip/lvds/lvds_tx.c XSEG=17 CSEG=934
+lib/vga_adj.c XSEG=28 CSEG=741
+lib/vga_clk.c DSEG=15 BSEG=1 XSEG=31 CSEG=3508
+lib/vga_mode.c DSEG=1 BSEG=2 XSEG=49 CSEG=2338 CONST=1223
+lib/vga_store.c OSEG=4 XSEG=96 CSEG=985
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/lib_key_scan.rel lib/key_scan.c   # cache hit 3a931c123c6b
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/lib_key_event.rel lib/key_event.c   # cache hit 2f2dd08bab13
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/board_pcb800869_keys_cfg.rel board/pcb800869/keys_cfg.c   # cache hit ebc0be40a68a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_keys.rel svc/svc_keys.c   # cache miss ebb7dc92eebb
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_menu.rel svc/svc_menu.c   # cache miss 0dc8f62b04a0
+svc/svc_keys.c:143: warning 126: unreachable code
+svc/svc_keys.c:145: warning 126: unreachable code
+svc/svc_keys.c:146: warning 126: unreachable code
+svc/svc_keys.c:232: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_keys.c:233: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/lib_osd_menu.rel lib/osd_menu.c   # cache hit 20bd18629f97
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/board_pcb800869_menu_cfg.rel board/pcb800869/menu_cfg.c   # cache hit d13891a9a810
+svc/svc_osd_live.c:318: warning 126: unreachable code
+svc/svc_osd_live.c:531: warning 126: unreachable code
+svc/svc_osd_live.c:532: warning 126: unreachable code
+svc/svc_osd_live.c:533: warning 126: unreachable code
+svc/svc_osd_live.c:534: warning 126: unreachable code
+svc/svc_osd_live.c:537: warning 126: unreachable code
+svc/svc_osd_live.c:538: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_bl.rel svc/svc_bl.c   # cache miss 9b7678d54c75
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_edp_clk.rel ip/edp/edp_clk.c   # cache hit 779a8a4a097a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_edp_phy.rel ip/edp/edp_phy.c   # cache hit a16ab8cde481
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_edp_lt.rel ip/edp/edp_lt.c   # cache hit c48e97ad1a34
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_edp_video.rel ip/edp/edp_video.c   # cache hit c26068594dc9
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_aux.rel ip/edp/aux.c   # cache hit 2ff956195238
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/lib_bootrec_calc.rel lib/bootrec_calc.c   # cache hit 5296cb826c0a
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/lib_dp_link.rel lib/dp_link.c   # cache hit 746c4e213f5d
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/lib_work_arena.rel lib/work_arena.c   # cache hit e208219d29ee
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_boot.rel svc/svc_boot.c   # cache miss 8f15a69a7b1d
+svc/svc_menu.c:224: warning 126: unreachable code
+svc/svc_menu.c:225: warning 126: unreachable code
+svc/svc_menu.c:254: warning 126: unreachable code
+svc/svc_menu.c:255: warning 126: unreachable code
+svc/svc_menu.c:303: warning 126: unreachable code
+svc/svc_menu.c:304: warning 126: unreachable code
+svc/svc_menu.c:311: warning 126: unreachable code
+svc/svc_menu.c:318: warning 126: unreachable code
+svc/svc_menu.c:305: warning 126: unreachable code
+svc/svc_menu.c:355: warning 126: unreachable code
+svc/svc_menu.c:639: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_menu.c:643: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_menu.c:646: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_menu.c:735: warning 126: unreachable code
+svc/svc_menu.c:736: warning 126: unreachable code
+svc/svc_menu.c:737: warning 126: unreachable code
+svc/svc_osd.c:1630: warning 158: overflow in implicit constant conversion
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_led.rel svc/svc_led.c   # cache miss 0bc3f3b2d9d5
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_clk.rel svc/svc_clk.c   # cache miss 9d69263688c5
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_status.rel svc/svc_status.c   # cache miss d0047bb707ec
+svc/svc_clk.c:154: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_clk.c:157: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel.rel svc/svc_panel.c   # cache miss 76766c6db60e
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_lt.rel svc/svc_panel_lt.c   # cache miss 9cb317561034
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_power.rel svc/svc_panel_power.c   # cache miss caa566ecfc80
+svc/svc_led.c:160: warning 126: unreachable code
+svc/svc_led.c:184: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_jobs.rel svc/svc_panel_jobs.c   # cache miss f6bd6031095f
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_psave.rel svc/svc_panel_psave.c   # cache miss dde41254f712
+svc/svc_panel.c:447: warning 126: unreachable code
+svc/svc_panel.c:488: warning 126: unreachable code
+svc/svc_panel.c:499: warning 126: unreachable code
+svc/svc_panel.c:691: warning 126: unreachable code
+svc/svc_panel.c:769: warning 126: unreachable code
+svc/svc_panel.c:770: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/board_pcb800869_edid_bytes.rel board/pcb800869/edid_bytes.c   # cache hit 3e3cb9436054
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --noinvariant --nogcse --codeseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/lib_seq.rel lib/seq.c   # cache hit f8af342f7035
+lib/seq.c:76: warning 126: unreachable code
+lib/seq.c:77: warning 126: unreachable code
+lib/seq.c:78: warning 126: unreachable code
+lib/seq.c:79: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/board_pcb800869_panel_profile.rel board/pcb800869/panel_profile.c   # cache hit 72a18c44d7bf
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/lib_tmds_rate.rel lib/tmds_rate.c   # cache hit 178b884aa085
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK4 --constseg BANK4 --dump-ast -o build/pcb800869-debug-lab/obj/lib_disp_tune.rel lib/disp_tune.c   # cache miss 00c9ef5ec529
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/chip_rl6492_seq_tables.rel chip/rl6492/seq_tables.c   # cache hit 6b30c512f631
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --nogcse --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/lib_video_timing.rel lib/video_timing.c   # cache hit daf1c48f9e08
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/lib_link_quality.rel lib/link_quality.c   # cache hit ea23c82014da
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/chip_rl6492_chip.rel chip/rl6492/chip.c   # cache hit 98d65bfc5bdd
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/ip_hdmi_rx_clkdet.rel ip/hdmi_rx/clkdet.c   # cache hit 1ffc97581f09
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/ip_hdmi_rx_phy_rl6492.rel ip/hdmi_rx/phy_rl6492.c   # cache hit f2b8a98e39d8
+ip/hdmi_rx/phy_rl6492.c:408: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/ip_hdmi_rx_mac.rel ip/hdmi_rx/mac.c   # cache hit 0b0cad44d76c
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/ip_hdcp_hdcp_rx.rel ip/hdcp/hdcp_rx.c   # cache hit 20c06566164f
+lib/disp_tune.c:223: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/chip_rl6492_scaler_coef.rel chip/rl6492/scaler_coef.c   # cache hit 924f4ecb86d6
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --noinduction --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/ip_measure_measure.rel ip/measure/measure.c   # cache miss dffd4a1941e9
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/chip_rl6492_rxphy_bands.rel chip/rl6492/rxphy_bands.c   # cache hit 83a6e2815ee1
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi.rel svc/svc_hdmi.c   # cache miss e681619fd9ca
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --nogcse --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_glitch.rel svc/svc_hdmi_glitch.c   # cache miss d51d92275560
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_lq.rel svc/svc_hdmi_lq.c   # cache hit 3d68eacdc976
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_learn.rel svc/svc_hdmi_learn.c   # cache hit 3297be388b93
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/lib_cdr_learn.rel lib/cdr_learn.c   # cache hit 1c9492896dd5
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_vrr.rel svc/svc_vrr.c   # cache miss 3ac03ee73eb9
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_pwr.rel svc/svc_hdmi_pwr.c   # cache miss 827ef1728ec2
+svc/svc_hdmi_glitch.c:480: warning 126: unreachable code
+svc/svc_hdmi_glitch.c:481: warning 126: unreachable code
+svc/svc_hdmi_pwr.c:109: warning 126: unreachable code
+svc/svc_hdmi_pwr.c:110: warning 126: unreachable code
+svc/svc_hdmi_pwr.c:114: warning 126: unreachable code
+svc/svc_hdmi_pwr.c:112: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_hdmi_pwr.c:151: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_disp_boot.rel svc/svc_disp_boot.c   # cache miss aaf2437991dd
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --nogcse --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/lib_disp_plan.rel lib/disp_plan.c   # cache miss 0c1755ee3570
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK1 --constseg BANK1 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_disp.rel svc/svc_disp.c   # cache miss d53fc1985ed3
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/lib_info_calc.rel lib/info_calc.c   # cache hit 5376ca1bbe1e
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/lib_panel_facts.rel lib/panel_facts.c   # cache hit bc2baa6879b5
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK4 --constseg BANK4 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_facts.rel svc/svc_panel_facts.c   # cache miss 27d57cfbac16
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK4 --constseg BANK4 --dump-ast -o build/pcb800869-debug-lab/obj/lib_long_div.rel lib/long_div.c   # cache hit 22e8361a64e4
+svc/svc_hdmi.c:384: warning 126: unreachable code
+svc/svc_hdmi.c:391: warning 126: unreachable code
+svc/svc_hdmi.c:393: warning 126: unreachable code
+svc/svc_hdmi.c:394: warning 126: unreachable code
+svc/svc_hdmi.c:395: warning 126: unreachable code
+svc/svc_hdmi.c:396: warning 126: unreachable code
+svc/svc_hdmi.c:399: warning 126: unreachable code
+svc/svc_hdmi.c:400: warning 126: unreachable code
+svc/svc_hdmi.c:401: warning 126: unreachable code
+svc/svc_hdmi.c:402: warning 126: unreachable code
+svc/svc_hdmi.c:385: warning 126: unreachable code
+svc/svc_hdmi.c:450: warning 126: unreachable code
+svc/svc_hdmi.c:509: warning 126: unreachable code
+svc/svc_hdmi.c:511: warning 126: unreachable code
+svc/svc_hdmi.c:512: warning 126: unreachable code
+svc/svc_hdmi.c:513: warning 126: unreachable code
+svc/svc_hdmi.c:641: warning 126: unreachable code
+svc/svc_hdmi.c:642: warning 126: unreachable code
+svc/svc_hdmi.c:643: warning 126: unreachable code
+svc/svc_hdmi.c:644: warning 126: unreachable code
+svc/svc_hdmi.c:646: warning 126: unreachable code
+svc/svc_hdmi.c:648: warning 126: unreachable code
+svc/svc_hdmi.c:923: warning 126: unreachable code
+svc/svc_hdmi.c:1002: warning 126: unreachable code
+svc/svc_hdmi.c:1021: warning 126: unreachable code
+svc/svc_hdmi.c:1023: warning 126: unreachable code
+svc/svc_hdmi.c:1224: warning 126: unreachable code
+svc/svc_hdmi.c:1415: warning 126: unreachable code
+svc/svc_hdmi.c:1417: warning 126: unreachable code
+svc/svc_hdmi.c:1418: warning 126: unreachable code
+svc/svc_hdmi.c:1419: warning 126: unreachable code
+svc/svc_hdmi.c:1422: warning 126: unreachable code
+svc/svc_hdmi.c:1423: warning 126: unreachable code
+svc/svc_hdmi.c:1458: warning 126: unreachable code
+svc/svc_hdmi.c:1408: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_hdmi.c:1409: warning 126: unreachable code
+svc/svc_hdmi.c:1411: warning 126: unreachable code
+svc/svc_hdmi.c:1764: warning 126: unreachable code
+svc/svc_hdmi.c:1766: warning 126: unreachable code
+svc/svc_hdmi.c:1767: warning 126: unreachable code
+svc/svc_hdmi.c:1768: warning 126: unreachable code
+svc/svc_hdmi.c:1782: warning 126: unreachable code
+svc/svc_hdmi.c:1783: warning 126: unreachable code
+svc/svc_hdmi.c:1784: warning 126: unreachable code
+svc/svc_hdmi.c:1781: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_hdmi.c:1785: warning 126: unreachable code
+svc/svc_hdmi.c:1757: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_hdmi.c:1770: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_hdmi.c:1758: warning 126: unreachable code
+svc/svc_hdmi.c:1759: warning 126: unreachable code
+svc/svc_hdmi.c:1761: warning 126: unreachable code
+svc/svc_hdmi.c:1762: warning 126: unreachable code
+svc/svc_hdmi.c:1771: warning 126: unreachable code
+svc/svc_hdmi.c:1773: warning 126: unreachable code
+svc/svc_hdmi.c:1774: warning 126: unreachable code
+svc/svc_hdmi.c:1777: warning 126: unreachable code
+svc/svc_hdmi.c:1969: warning 126: unreachable code
+svc/svc_hdmi.c:1970: warning 126: unreachable code
+svc/svc_hdmi.c:1987: warning 126: unreachable code
+svc/svc_hdmi.c:1988: warning 126: unreachable code
+svc/svc_hdmi.c:1989: warning 126: unreachable code
+svc/svc_hdmi.c:1970: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_hdmi.c:1971: warning 126: unreachable code
+svc/svc_hdmi.c:1972: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK4 --constseg BANK4 --dump-ast -o build/pcb800869-debug-lab/obj/lib_mode_policy.rel lib/mode_policy.c   # cache miss 2c97fd801e9a
+svc/svc_disp.c:489: warning 126: unreachable code
+svc/svc_disp.c:490: warning 126: unreachable code
+svc/svc_disp.c:491: warning 126: unreachable code
+svc/svc_disp.c:492: warning 126: unreachable code
+svc/svc_disp.c:517: warning 126: unreachable code
+svc/svc_disp.c:518: warning 126: unreachable code
+svc/svc_disp.c:519: warning 126: unreachable code
+svc/svc_disp.c:524: warning 126: unreachable code
+svc/svc_disp.c:605: warning 126: unreachable code
+svc/svc_disp.c:606: warning 126: unreachable code
+svc/svc_disp.c:608: warning 126: unreachable code
+svc/svc_disp.c:609: warning 126: unreachable code
+svc/svc_disp.c:610: warning 126: unreachable code
+svc/svc_disp.c:828: warning 126: unreachable code
+svc/svc_disp.c:829: warning 126: unreachable code
+svc/svc_disp.c:830: warning 126: unreachable code
+svc/svc_disp.c:831: warning 126: unreachable code
+svc/svc_disp.c:832: warning 126: unreachable code
+svc/svc_disp.c:997: warning 126: unreachable code
+svc/svc_disp.c:998: warning 126: unreachable code
+svc/svc_disp.c:1147: warning 126: unreachable code
+svc/svc_disp.c:1148: warning 126: unreachable code
+svc/svc_disp.c:1149: warning 126: unreachable code
+svc/svc_disp.c:1156: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_edp_stream.rel ip/edp/edp_stream.c   # cache hit c9a85bb0a1bd
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_stream.rel svc/svc_panel_stream.c   # cache miss 8c60c66bcdfb
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --noinvariant --nogcse --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_scaler_scaler.rel ip/scaler/scaler.c   # cache miss ff636c14268f
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_disp_pic.rel svc/svc_disp_pic.c   # cache miss 5528351496d7
+svc/svc_panel_stream.c:30: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_csc.rel ip/colour/csc.c   # cache hit f97404eb2119
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_sharp.rel ip/colour/sharp.c   # cache hit 8a405f415203
+svc/svc_disp_pic.c:237: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_contrast.rel ip/colour/contrast.c   # cache hit 5ddc0d6f3bfe
+ip/scaler/scaler.c:413: warning 126: unreachable code
+ip/scaler/scaler.c:414: warning 126: unreachable code
+ip/scaler/scaler.c:416: warning 126: unreachable code
+ip/scaler/scaler.c:422: warning 126: unreachable code
+ip/scaler/scaler.c:727: warning 126: unreachable code
+ip/scaler/scaler.c:834: warning 126: unreachable code
+ip/scaler/scaler.c:900: warning 126: unreachable code
+ip/scaler/scaler.c:901: warning 126: unreachable code
+ip/scaler/scaler.c:935: warning 126: unreachable code
+ip/scaler/scaler.c:947: warning 126: unreachable code
+ip/scaler/scaler.c:948: warning 126: unreachable code
+ip/scaler/scaler.c:949: warning 126: unreachable code
+ip/scaler/scaler.c:952: warning 126: unreachable code
+ip/scaler/scaler.c:953: warning 126: unreachable code
+ip/scaler/scaler.c:954: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_srgb.rel ip/colour/srgb.c   # cache hit 38c7030a1cad
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_sathue.rel ip/colour/sathue.c   # cache hit 6ad613753a30
+ip/colour/sathue.c:348: warning 126: unreachable code
+ip/colour/sathue.c:347: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_dither_tables.rel ip/colour/dither_tables.c   # cache hit aa184530c0bf
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_colour_srgb.rel ip/colour/colour_srgb.c   # cache hit 255b7e7ab381
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_colour_dither.rel ip/colour/dither.c   # cache hit 49868c75e9ac
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/ip_dpll_dpll_fit.rel ip/dpll/dpll_fit.c   # cache hit 51163b55e1a9
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/panel_panel.rel panel/panel.c   # cache hit 94a5609ead25
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_dpll_dpll_nf.rel ip/dpll/dpll_nf.c   # cache hit 415c21cc2cbc
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_disp_sleep.rel svc/svc_disp_sleep.c   # cache miss 7fd79ecf28e1
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_hr.rel svc/svc_hdmi_hr.c   # cache hit 62b3bcb4c712
+svc/svc_disp_sleep.c:20: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_clk_sleep.rel svc/svc_clk_sleep.c   # cache miss 15f791b563bd
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_disp_dbg.rel svc/svc_disp_dbg.c   # cache miss 78d15141d9c2
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/kernel_now_ms_dbg.rel kernel/now_ms_dbg.c   # cache hit 19ed39d65d25
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/chip_rl6492_hdmi.rel chip/rl6492/hdmi.c   # cache hit 7a13433b8af5
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/lib_settings_log.rel lib/settings_log.c   # cache hit 1758c8bcc729
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/lib_settings_values.rel lib/settings_values.c   # cache hit 8769a1f2127d
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/ip_dbgslave_dbgslave_ci.rel ip/dbgslave/dbgslave_ci.c   # cache hit 670983e01536
+ip/dbgslave/dbgslave_ci.c:247: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/lib_mccs.rel lib/mccs.c   # cache hit 0cc433b56af3
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_vcp.rel svc/svc_vcp.c   # cache hit 20dabf4f5604
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/lib_mccs_caps.rel lib/mccs_caps.c   # cache hit da9d22ee0a00
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_set.rel svc/svc_set.c   # cache miss 3e5dade60dde
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK7 --constseg BANK7 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_calib.rel svc/svc_calib.c   # cache miss 18049fcf16da
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_ddcci.rel svc/svc_ddcci.c   # cache miss 9512e5bb265b
+svc/svc_ddcci.c:218: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:221: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:224: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:238: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:227: warning 126: unreachable code
+svc/svc_ddcci.c:228: warning 126: unreachable code
+svc/svc_ddcci.c:294: warning 126: unreachable code
+svc/svc_ddcci.c:296: warning 126: unreachable code
+svc/svc_ddcci.c:299: warning 126: unreachable code
+svc/svc_ddcci.c:308: warning 126: unreachable code
+svc/svc_ddcci.c:309: warning 126: unreachable code
+svc/svc_ddcci.c:310: warning 126: unreachable code
+svc/svc_ddcci.c:347: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:357: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:375: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:390: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:402: warning 196: pointer target lost volatile qualifier
+svc/svc_ddcci.c:371: warning 126: unreachable code
+svc/svc_ddcci.c:372: warning 126: unreachable code
+svc/svc_ddcci.c:517: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK6 --constseg BANK6 --dump-ast -o build/pcb800869-debug-lab/obj/ip_flash_flash.rel ip/flash/flash.c   # cache hit 1d19610d7bf9
+ip/flash/flash.c:252: warning 126: unreachable code
+ip/flash/flash.c:279: warning 126: unreachable code
+ip/flash/flash.c:351: warning 126: unreachable code
+ip/flash/flash.c:352: warning 126: unreachable code
+ip/flash/flash.c:353: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_lab.rel svc/svc_lab.c   # cache miss cee2b8244634
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_panel_lab.rel svc/svc_panel_lab.c   # cache miss ba9910e9680d
+svc/svc_set.c:261: warning 126: unreachable code
+svc/svc_set.c:272: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:468: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:477: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:526: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:616: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:618: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:619: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:655: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:696: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:669: warning 126: unreachable code
+svc/svc_set.c:670: warning 126: unreachable code
+svc/svc_set.c:722: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:744: warning 126: unreachable code
+svc/svc_set.c:777: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:803: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:775: warning 126: unreachable code
+svc/svc_set.c:817: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:825: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:840: warning 126: unreachable code
+svc/svc_set.c:841: warning 126: unreachable code
+svc/svc_set.c:1170: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:1175: warning 196: pointer target lost volatile qualifier
+svc/svc_set.c:1180: warning 126: unreachable code
+svc/svc_set.c:1181: warning 110: conditional flow changed by optimizer: so said EVELYN the modified DOG
+svc/svc_calib.c:337: warning 126: unreachable code
+svc/svc_calib.c:338: warning 126: unreachable code
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_lab_lab_hw.rel ip/lab/lab_hw.c   # cache miss 2d011c70e3e4
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_edp_lab.rel ip/edp/edp_lab.c   # cache hit a7c7d832ce87
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_edp_aux_lab.rel ip/edp/aux_lab.c   # cache hit b7375cf8b3d4
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_lab.rel svc/svc_hdmi_lab.c   # cache hit c6b098482772
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_hdmi_rx_phy_rl6492_lab.rel ip/hdmi_rx/phy_rl6492_lab.c   # cache hit d29e08290422
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg HICODE --constseg HICODE --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_tcrc_lab.rel svc/svc_hdmi_tcrc_lab.c   # cache hit dc65d2d1d897
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/ip_hdmi_rx_tmds_crc_lab.rel ip/hdmi_rx/tmds_crc_lab.c   # cache hit 3a2fe17e5f5f
+/opt/sdcc/snap17339/sdcc/bin/sdcc -c -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492 -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u --codeseg BANK5 --constseg BANK5 --dump-ast -o build/pcb800869-debug-lab/obj/svc_svc_hdmi_ring_lab.rel svc/svc_hdmi_ring_lab.c   # cache hit 78a19ac8d99d
+/opt/sdcc/snap17339/sdcc/bin/sdcc -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc 0xE800 --xram-size 0x1500 --iram-size 256 --idata-loc 0xE8 -Wl-u -Wl-j '-Wl-a HICODE=0x8000' '-Wl-a BANK1=0x18000' '-Wl-a BANK2=0x28000' '-Wl-a BANK3=0x38000' '-Wl-a BANK4=0x48000' '-Wl-a BANK5=0x58000' '-Wl-a BANK6=0x68000' '-Wl-a BANK7=0x78000' -o build/pcb800869-debug-lab/link/silma.ihx build/pcb800869-debug-lab/obj/kernel_vectors.rel build/pcb800869-debug-lab/obj/kernel_vec_timer1_off.rel build/pcb800869-debug-lab/obj/kernel_vec_core_off.rel build/pcb800869-debug-lab/obj/kernel_crt0.rel build/pcb800869-debug-lab/obj/hal_spin.rel build/pcb800869-debug-lab/obj/kernel_tick.rel build/pcb800869-debug-lab/obj/kernel_idle.rel build/pcb800869-debug-lab/obj/kernel_xcopy.rel build/pcb800869-debug-lab/obj/kernel_bootmark.rel build/pcb800869-debug-lab/obj/kernel_bankcall.rel build/pcb800869-debug-lab/obj/kernel_init.rel build/pcb800869-debug-lab/obj/kernel_sched.rel build/pcb800869-debug-lab/obj/kernel_bootrec.rel build/pcb800869-debug-lab/obj/kernel_wdt.rel build/pcb800869-debug-lab/obj/kernel_xram_abs.rel build/pcb800869-debug-lab/obj/kernel_isr_timer2.rel build/pcb800869-debug-lab/obj/kernel_isr_exint0.rel build/pcb800869-debug-lab/obj/kernel_isr_exint1.rel build/pcb800869-debug-lab/obj/kernel_isr_int2_wdt.rel build/pcb800869-debug-lab/obj/hal_reg.rel build/pcb800869-debug-lab/obj/chip_rl6492_gpio.rel build/pcb800869-debug-lab/obj/hal_clk.rel build/pcb800869-debug-lab/obj/hal_delay.rel build/pcb800869-debug-lab/obj/hal_clk_pll.rel build/pcb800869-debug-lab/obj/hal_led_pwm.rel build/pcb800869-debug-lab/obj/hal_led_soft.rel build/pcb800869-debug-lab/obj/svc_svc_dbg.rel build/pcb800869-debug-lab/obj/svc_svc_panel_dbg.rel build/pcb800869-debug-lab/obj/ip_dbgslave_dbgslave_dbg.rel build/pcb800869-debug-lab/obj/kernel_wdt_dbg.rel build/pcb800869-debug-lab/obj/lib_rate_window.rel build/pcb800869-debug-lab/obj/ip_ddc_ddc.rel build/pcb800869-debug-lab/obj/ip_dbgslave_dbgslave.rel build/pcb800869-debug-lab/obj/ip_pwr_pwr_group.rel build/pcb800869-debug-lab/obj/ip_osd_osd.rel build/pcb800869-debug-lab/obj/ip_osd_osd_tiles.rel build/pcb800869-debug-lab/obj/ip_osd_osd_tile_read.rel build/pcb800869-debug-lab/obj/ip_osd_osd_bar.rel build/pcb800869-debug-lab/obj/ip_osd_osd_letters.rel build/pcb800869-debug-lab/obj/ip_osd_osd_text.rel build/pcb800869-debug-lab/obj/ip_osd_osd_pool.rel build/pcb800869-debug-lab/obj/ip_osd_osd_pool_read.rel build/pcb800869-debug-lab/obj/ip_osd_osd_pool4.rel build/pcb800869-debug-lab/obj/ip_osd_osd_pool4_read.rel build/pcb800869-debug-lab/obj/ip_osd_osd_pool7.rel build/pcb800869-debug-lab/obj/ip_osd_osd_pool7_read.rel build/pcb800869-debug-lab/obj/svc_svc_osd.rel build/pcb800869-debug-lab/obj/svc_svc_osd_live.rel build/pcb800869-debug-lab/obj/ip_sar_adc_sar_adc.rel build/pcb800869-debug-lab/obj/lib_key_scan.rel build/pcb800869-debug-lab/obj/lib_key_event.rel build/pcb800869-debug-lab/obj/board_pcb800869_keys_cfg.rel build/pcb800869-debug-lab/obj/svc_svc_keys.rel build/pcb800869-debug-lab/obj/svc_svc_menu.rel build/pcb800869-debug-lab/obj/lib_osd_menu.rel build/pcb800869-debug-lab/obj/board_pcb800869_menu_cfg.rel build/pcb800869-debug-lab/obj/svc_svc_bl.rel build/pcb800869-debug-lab/obj/ip_edp_edp_clk.rel build/pcb800869-debug-lab/obj/ip_edp_edp_phy.rel build/pcb800869-debug-lab/obj/ip_edp_edp_lt.rel build/pcb800869-debug-lab/obj/ip_edp_edp_video.rel build/pcb800869-debug-lab/obj/ip_edp_aux.rel build/pcb800869-debug-lab/obj/lib_bootrec_calc.rel build/pcb800869-debug-lab/obj/lib_dp_link.rel build/pcb800869-debug-lab/obj/lib_work_arena.rel build/pcb800869-debug-lab/obj/svc_svc_boot.rel build/pcb800869-debug-lab/obj/svc_svc_led.rel build/pcb800869-debug-lab/obj/svc_svc_clk.rel build/pcb800869-debug-lab/obj/svc_svc_status.rel build/pcb800869-debug-lab/obj/svc_svc_panel.rel build/pcb800869-debug-lab/obj/svc_svc_panel_lt.rel build/pcb800869-debug-lab/obj/svc_svc_panel_power.rel build/pcb800869-debug-lab/obj/svc_svc_panel_jobs.rel build/pcb800869-debug-lab/obj/svc_svc_panel_psave.rel build/pcb800869-debug-lab/obj/board_pcb800869_edid_bytes.rel build/pcb800869-debug-lab/obj/board_pcb800869_panel_profile.rel build/pcb800869-debug-lab/obj/lib_seq.rel build/pcb800869-debug-lab/obj/chip_rl6492_seq_tables.rel build/pcb800869-debug-lab/obj/lib_tmds_rate.rel build/pcb800869-debug-lab/obj/lib_disp_tune.rel build/pcb800869-debug-lab/obj/lib_video_timing.rel build/pcb800869-debug-lab/obj/lib_link_quality.rel build/pcb800869-debug-lab/obj/chip_rl6492_chip.rel build/pcb800869-debug-lab/obj/ip_hdmi_rx_clkdet.rel build/pcb800869-debug-lab/obj/ip_hdmi_rx_phy_rl6492.rel build/pcb800869-debug-lab/obj/ip_hdmi_rx_mac.rel build/pcb800869-debug-lab/obj/ip_hdcp_hdcp_rx.rel build/pcb800869-debug-lab/obj/ip_measure_measure.rel build/pcb800869-debug-lab/obj/chip_rl6492_rxphy_bands.rel build/pcb800869-debug-lab/obj/chip_rl6492_scaler_coef.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_glitch.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_lq.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_learn.rel build/pcb800869-debug-lab/obj/lib_cdr_learn.rel build/pcb800869-debug-lab/obj/svc_svc_vrr.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_pwr.rel build/pcb800869-debug-lab/obj/svc_svc_disp.rel build/pcb800869-debug-lab/obj/svc_svc_disp_boot.rel build/pcb800869-debug-lab/obj/lib_disp_plan.rel build/pcb800869-debug-lab/obj/lib_info_calc.rel build/pcb800869-debug-lab/obj/lib_panel_facts.rel build/pcb800869-debug-lab/obj/svc_svc_panel_facts.rel build/pcb800869-debug-lab/obj/lib_long_div.rel build/pcb800869-debug-lab/obj/lib_mode_policy.rel build/pcb800869-debug-lab/obj/ip_edp_edp_stream.rel build/pcb800869-debug-lab/obj/svc_svc_panel_stream.rel build/pcb800869-debug-lab/obj/ip_scaler_scaler.rel build/pcb800869-debug-lab/obj/svc_svc_disp_pic.rel build/pcb800869-debug-lab/obj/ip_colour_csc.rel build/pcb800869-debug-lab/obj/ip_colour_sharp.rel build/pcb800869-debug-lab/obj/ip_colour_contrast.rel build/pcb800869-debug-lab/obj/ip_colour_srgb.rel build/pcb800869-debug-lab/obj/ip_colour_sathue.rel build/pcb800869-debug-lab/obj/ip_colour_colour_srgb.rel build/pcb800869-debug-lab/obj/ip_colour_dither.rel build/pcb800869-debug-lab/obj/ip_colour_dither_tables.rel build/pcb800869-debug-lab/obj/ip_dpll_dpll_nf.rel build/pcb800869-debug-lab/obj/ip_dpll_dpll_fit.rel build/pcb800869-debug-lab/obj/panel_panel.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_hr.rel build/pcb800869-debug-lab/obj/svc_svc_disp_sleep.rel build/pcb800869-debug-lab/obj/svc_svc_clk_sleep.rel build/pcb800869-debug-lab/obj/svc_svc_disp_dbg.rel build/pcb800869-debug-lab/obj/kernel_now_ms_dbg.rel build/pcb800869-debug-lab/obj/chip_rl6492_hdmi.rel build/pcb800869-debug-lab/obj/ip_dbgslave_dbgslave_ci.rel build/pcb800869-debug-lab/obj/lib_settings_log.rel build/pcb800869-debug-lab/obj/lib_settings_values.rel build/pcb800869-debug-lab/obj/lib_mccs.rel build/pcb800869-debug-lab/obj/svc_svc_set.rel build/pcb800869-debug-lab/obj/svc_svc_vcp.rel build/pcb800869-debug-lab/obj/svc_svc_calib.rel build/pcb800869-debug-lab/obj/lib_mccs_caps.rel build/pcb800869-debug-lab/obj/svc_svc_ddcci.rel build/pcb800869-debug-lab/obj/ip_flash_flash.rel build/pcb800869-debug-lab/obj/svc_svc_lab.rel build/pcb800869-debug-lab/obj/svc_svc_panel_lab.rel build/pcb800869-debug-lab/obj/ip_lab_lab_hw.rel build/pcb800869-debug-lab/obj/ip_edp_edp_lab.rel build/pcb800869-debug-lab/obj/ip_edp_aux_lab.rel build/pcb800869-debug-lab/obj/ip_hdmi_rx_phy_rl6492_lab.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_lab.rel build/pcb800869-debug-lab/obj/ip_hdmi_rx_tmds_crc_lab.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_tcrc_lab.rel build/pcb800869-debug-lab/obj/svc_svc_hdmi_ring_lab.rel > build/pcb800869-debug-lab/link/link-driver.log 2>&1 || grep -q 'Insufficient ROM' build/pcb800869-debug-lab/link/link-driver.log || { cat build/pcb800869-debug-lab/link/link-driver.log; exit 1; }
+sed -i -e '/^-M$/d' -e '/^-C /d' build/pcb800869-debug-lab/link/silma.lk
+/opt/sdcc/snap17339/sdcc/bin/sdld -nf build/pcb800869-debug-lab/link/silma.lk
+python3 tools/linkcheck.py build/pcb800869-debug-lab/link/silma.map --main-end 0x6FFF --xram 0xE800:0xFCFF --hicode 0x8000:0xFDFF \
+	--bank1 0x18000:0x1FDFF --bank2 0x28000:0x2FDFF \
+	--bank3 0x38000:0x3FDFF --bank4 0x48000:0x4FDFF --bank5 0x58000:0x5EFFF \
+	--bank6 0x68000:0x6FDFF --bank7 0x78000:0x7FDFF || \
+	{ rm -f build/pcb800869-debug-lab/link/silma.ihx; exit 1; }
+rm -f build/pcb800869-debug-lab/gates/PASS
+SDCC_BIN=/opt/sdcc/snap17339/sdcc/bin CHIP=rl6492 BOARD=pcb800869 PAIR_DIR=board/pcb800869 LAYOUT=l0 CFLAGS='-mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm     -I. -Ibuild/pcb800869-debug-lab/gen -Ichip/rl6492  -Iboard/pcb800869 -DSILMA_DEBUG=1 -DSILMA_LAB=1 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BUILD_ID=0x8D1B6F0Du -DSILMA_BOARD_pcb800869=1 -DSILMA_IDATA_LOC=0xE8u       ' PYTHON=python3 SILMA_JOBS=4 \
+	TRIAL= \
+	SILMA_CACHE_MODE=on SILMA_GATE_CACHE_MODE=on SILMA_CACHE_DIR=/opt/silma-cache \
+	tools/gates/run_gates.sh build/pcb800869-debug-lab \
+	'kernel/init.c kernel/sched.c kernel/bootrec.c kernel/wdt.c kernel/xram_abs.c kernel/isr_timer2.c kernel/isr_exint0.c kernel/isr_exint1.c kernel/isr_int2_wdt.c hal/reg.c chip/rl6492/gpio.c hal/clk.c hal/delay.c hal/clk_pll.c hal/led_pwm.c hal/led_soft.c svc/svc_dbg.c svc/svc_panel_dbg.c ip/dbgslave/dbgslave_dbg.c kernel/wdt_dbg.c lib/rate_window.c ip/ddc/ddc.c ip/dbgslave/dbgslave.c ip/pwr/pwr_group.c ip/osd/osd.c ip/osd/osd_tiles.c ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_letters.c ip/osd/osd_text.c ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c ip/osd/osd_pool7_read.c svc/svc_osd.c svc/svc_osd_live.c ip/sar_adc/sar_adc.c lib/key_scan.c lib/key_event.c board/pcb800869/keys_cfg.c svc/svc_keys.c svc/svc_menu.c lib/osd_menu.c board/pcb800869/menu_cfg.c svc/svc_bl.c ip/edp/edp_clk.c ip/edp/edp_phy.c ip/edp/edp_lt.c ip/edp/edp_video.c ip/edp/aux.c lib/bootrec_calc.c lib/dp_link.c lib/work_arena.c svc/svc_boot.c svc/svc_led.c svc/svc_clk.c svc/svc_status.c svc/svc_panel.c svc/svc_panel_lt.c svc/svc_panel_power.c svc/svc_panel_jobs.c svc/svc_panel_psave.c board/pcb800869/edid_bytes.c board/pcb800869/panel_profile.c lib/seq.c chip/rl6492/seq_tables.c lib/tmds_rate.c lib/disp_tune.c lib/video_timing.c lib/link_quality.c chip/rl6492/chip.c ip/hdmi_rx/clkdet.c ip/hdmi_rx/phy_rl6492.c ip/hdmi_rx/mac.c ip/hdcp/hdcp_rx.c ip/measure/measure.c chip/rl6492/rxphy_bands.c chip/rl6492/scaler_coef.c svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_lq.c svc/svc_hdmi_learn.c lib/cdr_learn.c svc/svc_vrr.c svc/svc_hdmi_pwr.c svc/svc_disp.c svc/svc_disp_boot.c lib/disp_plan.c lib/info_calc.c lib/panel_facts.c svc/svc_panel_facts.c lib/long_div.c lib/mode_policy.c ip/edp/edp_stream.c svc/svc_panel_stream.c ip/scaler/scaler.c svc/svc_disp_pic.c ip/colour/csc.c ip/colour/sharp.c ip/colour/contrast.c ip/colour/srgb.c ip/colour/sathue.c ip/colour/colour_srgb.c ip/colour/dither.c ip/colour/dither_tables.c ip/dpll/dpll_nf.c ip/dpll/dpll_fit.c panel/panel.c svc/svc_hdmi_hr.c svc/svc_disp_sleep.c svc/svc_clk_sleep.c svc/svc_disp_dbg.c kernel/now_ms_dbg.c chip/rl6492/hdmi.c ip/dbgslave/dbgslave_ci.c lib/settings_log.c lib/settings_values.c lib/mccs.c svc/svc_set.c svc/svc_vcp.c svc/svc_calib.c lib/mccs_caps.c svc/svc_ddcci.c ip/flash/flash.c svc/svc_lab.c svc/svc_panel_lab.c ip/lab/lab_hw.c ip/edp/edp_lab.c ip/edp/aux_lab.c ip/hdmi_rx/phy_rl6492_lab.c svc/svc_hdmi_lab.c ip/hdmi_rx/tmds_crc_lab.c svc/svc_hdmi_tcrc_lab.c svc/svc_hdmi_ring_lab.c' 'kernel/vectors.s kernel/vec_timer1_off.s kernel/vec_core_off.s kernel/crt0.s hal/spin.s kernel/tick.s kernel/idle.s kernel/xcopy.s kernel/bootmark.s kernel/bankcall.s'
+gates: build/pcb800869-debug-lab
+  threads      PASS threads: main reaches 407 routines (+3 runtime); handlers _isr_exint0(0) 1, _isr_exint1(2) 1, _isr_timer2(5) 1, _isr_int2_wdt(8) 3; 0 viol
+  bitnot       PASS gate_bitnot: 0 site(s) in 136 module(s)
+  narrow       PASS gate_narrow: 0 site(s) in 136 module(s)
+  signedchar   PASS gate_signedchar: 0 plain-char declarations, 0 signedness-sensitive uses
+  proto        PASS gate_proto: 3568 calls checked against 1445 definitions, 0 mismatching views
+  rdorder      PASS gate_rdorder: 9 lines with >= 2 distinct volatile register reads, 0 in a different order
+  isrshared    PASS gate_isrshared: 0 LOOP-NOCALL main reads of ISR-written non-volatile globals
+  maskwin      PASS maskwin: 14 multi-byte fields written by returning handlers (isr_exint0 0, isr_exint1 10, isr_timer2 4); 4 multi-byte reads by interruptib
+  codebank     PASS gate_codebank: 49 code-table arguments, 49 OK, 0 CHECK, 0 UNRESOLVED
+  ppwidth      PASS gate_ppwidth: 329 files, 306 conditions evaluated, 0 unresolved (function-like / local macros), 0 DIFF, 0 WIDE
+  pollloops    INFO scan_pollloops: 38 call-free polling loops, 0 with a calibrated DELAY, 38 without
+  sp_gate      PASS 
+  imgcheck     PASS 
+  xbank        PASS 
+  image        PASS gate_image: 0 failures, 7 warnings
+  memory       PASS gate_memory: 0 over, 0 below margin; free B: IRAM 32 IDATA 12 main 1858 HICODE 3387 B1 1016 B2 3437 B3 445 B4 3633 B5 1649 B6 8597 B7 1553
+  hdcpguard    PASS 
+  neverwrite   PASS gate_neverwrite: 1545 functions, 8868 register write sites, 90 indexed, 547 unresolved (none beside a never-write register), 15 hold-check
+  board        PASS 
+  dbgallow     PASS gate_dbgallow: 61 peek ranges, 35 poke ranges, 0 failures
+  speccov      PASS gate_speccov: 177 SFR names, 488 register addresses in the code, 0 outside the spec
+  gen          PASS gate_gen: rl6492: 6205 rows, 4891 fields, 1929 registers; 0 stale generated file(s)
+  access       PASS gate_access: 1177 register writes, 0 failures, 103 W1C writes and 161 RW4 writes listed (INFO)
+  chipcompile  PASS gate_chipcompile: 62 svc/ and lib/ modules against chip/rl6432, 0 do not compile
+  seqlint      PASS 
+  cleanroom    PASS gate_cleanroom: 1301 files, index absent, 0 findings
+  rawreg       PASS rawreg: 0 findings, total rawreg 0 over 501 files
+  ifbody       PASS ifbody: 0 findings, total ifbody 0 over 501 files
+  layer        PASS layer: 0 findings, total regcalls+chipinc 0 over 501 files
+  kdoc         PASS gate_kdoc: 1249 declared functions, 0 findings
+  docs         PASS gate_docs: docs/architecture.md is not in this tree: nothing to check
+  stepref      PASS gate_stepref: comments without step shorthand, 0 findings
+  hwfiles      PASS hwfiles: 2 boards, 2 panels, 2 pairs compared with the tables, 0 findings
+  style        PASS gate_style: 686 C files + 1 generated, 23 asm files: clang-format 0, asmfmt 0, checkpatch 0 (687 files, 0 findings, 1337 dropped (inline a
+  WARN  SILMA_CLEANROOM_INDEX not set: identifier and 6-gram checks skipped (public checks only)
+  WARN XRAM     PSEG + XSEG 4765 bytes is above 85 % of 5376
+  WARN BANK1    31240 bytes is above 85 % of the bank 1 budget 32768
+  WARN BANK2    28819 bytes is above 85 % of the bank 2 budget 32768
+  WARN BANK3    31811 bytes is above 85 % of the bank 3 budget 32768
+  WARN BANK4    28623 bytes is above 85 % of the bank 4 budget 32768
+  WARN BANK5    27023 bytes is above 85 % of the bank 5 budget 28672
+  WARN CODE     55579 bytes is above 85 % of the M1 DEBUG budget 60928
+gates: all passed
+rm -rf /__w/silma-rtd-fw/silma-rtd-fw/build/pcb800869-debug-lab/out
+python3 tools/pack.py --ihx build/pcb800869-debug-lab/link/silma.ihx --out build/pcb800869-debug-lab/out --name silma-pcb800869-debug-lab --build-id 0x8D1B6F0Du \
+	--variant board=pcb800869 --variant debug=1 --variant lab=1 --variant clk_run=1 \
+	   --stand-in  \
+	--chip rl6492 --board pcb800869 --panel lp097qx1 --marker 0x7000=55AA --common-end 0x6FFF --lock toolchain.lock \
+	--extra build/pcb800869-debug-lab/link/silma.noi --extra build/pcb800869-debug-lab/link/silma.map --extra-dir rst build/pcb800869-debug-lab/obj/*.rst \
+	
+pack: silma-pcb800869-debug-lab: 55579 code bytes, top 0xF0C4, bank0 838336509d97, 1mb bf4bf47e4f24, boot marker 55AA at 0x7000 (packer)
+python3 tools/gates/gate_bootmark.py build/pcb800869-debug-lab/out silma-pcb800869-debug-lab --marker 0x7000=55AA --board pcb800869 --chip rl6492 \
+	--common-end 0x6FFF --report build/pcb800869-debug-lab/gates/bootmark.txt  \
+	|| { rm -rf /__w/silma-rtd-fw/silma-rtd-fw/build/pcb800869-debug-lab/out; exit 1; }
+  bootmark     PASS gate_bootmark: silma-pcb800869-debug-lab, marker 55 AA at 0x7000, 0 failures
+python3 tools/gates/gate_hdcpguard.py . --board pcb800869 --out build/pcb800869-debug-lab/out --report build/pcb800869-debug-lab/gates/hdcpguard_out.txt \
+	 \
+	|| { rm -rf /__w/silma-rtd-fw/silma-rtd-fw/build/pcb800869-debug-lab/out; exit 1; }
+PASS: gate_hdcpguard (0)
+reuse: build/pcb800869-debug-lab stored for source tree 7089e47265eed8243fbba00a853a11a111d21d3f
