@@ -145,6 +145,8 @@ def test_cell_2bit():
     assert (w[0] >> 1 & 7) == 4 and (w[2] & 7) == 12 & 7 and (w[2] >> 3 & 7) == 13 & 7
     assert raises(P.pack_cell_2bit, 1, (0, 12, 5, 4))              # 1 and 2 differ in bit 3
     assert raises(P.pack_cell_2bit, 1, (8, 1, 1, 4))               # 0 and 3 differ in bit 3
+    assert raises(P.pack_cell_2bit, 1, (8, 1, 2, 9))               # entry 8 as colour 0 shows as clear
+    assert P.pack_cell_2bit(1, (9, 8, 8, 8))                       # entry 8 at the other levels is drawn
 
 
 def test_cell_blank():

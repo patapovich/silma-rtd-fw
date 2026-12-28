@@ -34,8 +34,8 @@
  * OSD_PG_VAL_AT_*, OSD_PG_READ_BYTES, OSD_PG_REGS_*), the writer of the stream.
  */
 /*
- * colour table bytes from entry 0: every entry the index field names, R, G, B each [
- * three data writes per entry]
+ * colour table bytes from entry 0: every entry the index field names, R, G, B each
+ * [three data writes per entry]
  */
 #define OSD_LUT_RGB_BYTES 3u
 #define LUT_BYTES         ((uint16_t)(REG_FMAX(OSD_LUT_ADDR_INDEX) + 1u) * OSD_LUT_RGB_BYTES)
@@ -319,10 +319,11 @@ void osd_blend(uint8_t level, uint8_t what)
 	 * transparency type: WINDOW mixes only the windows whose record blend
 	 * bit is 1 (the generator sets it on the panel-colour windows) and leaves characters opaque
 	 * under every level; ALL mixes the whole OSD, characters too (the see-through text the USER
-	 * reported on 2026-12-15 came from ALL); WINDOW_CHARBG drew the same as WINDOW there.
-	 * reference build runs type WINDOW with blending windows. One-colour blending
-	 * (OSD_VSTART.onecol_on) is not used: a blend-bit window mixed the same with it on or off,
-	 * reference build keeps it off, so it stays off.
+	 * reported on 2026-12-15 came from ALL); WINDOW_CHARBG mixes the cell backgrounds too
+	 *. The reference build reference build
+	 * runs type WINDOW with blending windows.
+	 * One-colour blending (OSD_VSTART.onecol_on) is not used: a blend-bit window mixed the same
+	 * with it on or off, reference build keeps it off, so it stays off.
 	 */
 	reg_fwr_rt(COLOR_OVERLAY_CTRL_OSD_LEVEL_HI, REG_VFROM(level, OSD_LEVEL_LO_LEVEL_LO_WIDTH));
 	reg_fwr_rt(OSD_LEVEL_LO_LEVEL_LO, level);
@@ -792,7 +793,7 @@ uint8_t osd_page_move(uint8_t preset)
 
 void osd_cell_mode(bool big)
 {
-	/* 24 x 36 cells for the whole OSD [spec/osd/limits.tsv; open OF-OSD-BIGCELL] */
+	/* 24 x 36 cells for the whole OSD [spec/osd/limits.tsv] */
 	if (big)
 		reg_fwr_name(OSD_CELL_MODE_BIG_CELL, OSD_CELL_MODE_BIG_CELL_ON);
 	else

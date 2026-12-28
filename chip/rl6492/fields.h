@@ -56100,8 +56100,8 @@
 #define OSD_BLEND_SEL_WIN8_OVER_ON    0x20u
 /*
  * P3A.08.onecol_wide (RW bit 4): colour match width of the one-colour blend (OSD_VSTART.onecol_on):
- * 0 = a cell colour matches on bits 3:0 (onecol_lo) only, 1 = on bits 5:4 (onecol_hi) too; not an
- * enable (at palette entries 0-15 it changes nothing)
+ * 0 = a window or cell colour matches on bits 3:0 (onecol_lo) only, 1 = on bits 5:4 (onecol_hi)
+ * too; not an enable (at palette entries 0-15 it changes nothing)
  */
 #define P3A_08_ONECOL_WIDE_REG           P3A_08_REG
 #define P3A_08_ONECOL_WIDE_MASK          0x10u
@@ -56152,8 +56152,9 @@
 #define OSD_VSTART_W1C_MASK    0x00u
 #define OSD_VSTART_FIXED       0x00u
 /*
- * P3A.09.onecol_on (RW bit 7): 1 = only the one palette entry onecol_hi : onecol_lo blends
- * (blending type 2; the match width is OSD_BLEND_SEL.onecol_wide); other entries stay opaque
+ * P3A.09.onecol_on (RW bit 7): 1 = the palette entry onecol_hi : onecol_lo blends at every
+ * transparency type, in windows without the blend bit and in cells, besides what trans_type blends
+ * (the match width is OSD_BLEND_SEL.onecol_wide)
  */
 #define P3A_09_ONECOL_ON_REG       P3A_09_REG
 #define P3A_09_ONECOL_ON_MASK      0x80u
@@ -56174,8 +56175,9 @@
 #define OSD_VSTART_ONECOL_ON_OFF   0x00u
 #define OSD_VSTART_ONECOL_ON_ON    0x80u
 /*
- * P3A.09.win7_fn (RW bits 6:5): window-7 special function: 0 off, 1 blending type 3, 2 mask region
- * appears, 3 mask region transparent (0x3A07 bit 3 chooses what the mask covers)
+ * P3A.09.win7_fn (RW bits 6:5): window-7 special function: 0 off, 1 blending type 3 (nothing seen
+ * at type 1), 2 only the part of the OSD inside the box of window 7 shows, 3 the OSD is clear
+ * inside that box (0x3A07 bit 3 chooses what the mask covers)
  */
 #define P3A_09_WIN7_FN_REG              P3A_09_REG
 #define P3A_09_WIN7_FN_MASK             0x60u
@@ -56249,8 +56251,9 @@
 #define OSD_SIZE_BLEND_W1C_MASK    0x00u
 #define OSD_SIZE_BLEND_FIXED       0x00u
 /*
- * P3A.0A.trans_type (RW bits 3:2): which OSD parts the transparency level applies to: none, windows
- * only, everything, windows and character backgrounds
+ * P3A.0A.trans_type (RW bits 3:2): which OSD parts the transparency level applies to: none; windows
+ * with the blend bit; those and every part of the cells; those and the cell backgrounds (1-bit
+ * background, 2-bit level 0, blank cells)
  */
 #define P3A_0A_TRANS_TYPE_REG                   P3A_0A_REG
 #define P3A_0A_TRANS_TYPE_MASK                  0x0Cu
@@ -56274,7 +56277,10 @@
 #define OSD_SIZE_BLEND_TRANS_TYPE_WINDOW        0x04u
 #define OSD_SIZE_BLEND_TRANS_TYPE_ALL           0x08u
 #define OSD_SIZE_BLEND_TRANS_TYPE_WINDOW_CHARBG 0x0Cu
-/* P3A.0A.dbl_w (RW bit 1): 1 = whole OSD drawn at double width */
+/*
+ * P3A.0A.dbl_w (RW bit 1): 1 = whole OSD drawn at double width; the origin moves too (README
+ * "Fields measured one by one")
+ */
 #define P3A_0A_DBL_W_REG           P3A_0A_REG
 #define P3A_0A_DBL_W_MASK          0x02u
 #define P3A_0A_DBL_W_SHIFT         1
@@ -56293,7 +56299,10 @@
 #define OSD_SIZE_BLEND_DBL_W_FIXED 0x00u
 #define OSD_SIZE_BLEND_DBL_W_OFF   0x00u
 #define OSD_SIZE_BLEND_DBL_W_ON    0x02u
-/* P3A.0A.dbl_h (RW bit 0): 1 = whole OSD drawn at double height */
+/*
+ * P3A.0A.dbl_h (RW bit 0): 1 = whole OSD drawn at double height; the origin moves too (README
+ * "Fields measured one by one")
+ */
 #define P3A_0A_DBL_H_REG           P3A_0A_REG
 #define P3A_0A_DBL_H_MASK          0x01u
 #define P3A_0A_DBL_H_SHIFT         0
@@ -56768,8 +56777,8 @@
 #define OSD_WIN_OFFSET_W1C_MASK    0x00u
 #define OSD_WIN_OFFSET_FIXED       0x00u
 /*
- * P3A.32.win_voff (RW bits 7:4): window vertical offset against the characters; reference build
- * writes 0
+ * P3A.32.win_voff (RW bits 7:4): window vertical offset against the characters, one line down a
+ * step from 0; reference build writes 0
  */
 #define P3A_32_WIN_VOFF_REG           P3A_32_REG
 #define P3A_32_WIN_VOFF_MASK          0xF0u
@@ -56786,8 +56795,8 @@
 #define OSD_WIN_OFFSET_WIN_VOFF_KEEP  0x0Fu
 #define OSD_WIN_OFFSET_WIN_VOFF_FIXED 0x00u
 /*
- * P3A.32.win_hoff (RW bits 3:0): window horizontal offset against the characters; reference build
- * writes 0xA
+ * P3A.32.win_hoff (RW bits 3:0): window horizontal offset against the characters, one pixel right a
+ * step, 0xA = on the characters at 0 degrees; reference build writes 0xA
  */
 #define P3A_32_WIN_HOFF_REG           P3A_32_REG
 #define P3A_32_WIN_HOFF_MASK          0x0Fu

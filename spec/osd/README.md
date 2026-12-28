@@ -22,7 +22,8 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
 
 ## SRAM map and base registers
 
-- 10240 words of 3 bytes. Layout (reference build values in `sram_map.tsv`): row commands from word 0, one word per
+- 10240 words of 3 bytes: a glyph in the last whole slot (words 10187-10222) draws, one that runs past word 10239
+  gives another picture at every reading. Layout (reference build values in `sram_map.tsv`): row commands from word 0, one word per
   row and an end word; then the character map, one word per cell, row after row; then the font.
 - Bases: map base 12 bits (`OSD_MAP_BASE_LO` = bits 7:0, `OSD_BASES` bits 7:4 = bits 11:8); font base 14 bits
   (`OSD_FONT_LOAD` bits 4:3 = bits 13:12, `OSD_FONT_BASE` = bits 11:4, `OSD_BASES` bits 3:0 = bits 3:0). The row
@@ -36,7 +37,7 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
 ## Formats
 
 - Row command (`row_cmd.tsv`): byte 0 = 0x80 for a row, 0x00 ends the map; byte 1 = height - 1 (18 lines -> 0x11);
-  byte 2 = characters in the row.
+  byte 2 = characters in the row, 1 to 127.
 - Character command, 1-bit glyph (`char_cmd.tsv`): byte 0 = 0x40 | width (12 -> 0x4C), plus 0x20 for glyphs
   256-511; byte 1 = glyph index bits 7:0; byte 2 = foreground index << 4 | background index.
 - Window record (`window_fields.tsv`): 12 bytes = 4 words in the window-control space at 0x100 + 4 n (windows 0-9),
@@ -80,14 +81,15 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
   sync, and Silma adds the shift of the window to it ("Position", `osd_shift`). What the others
   shift is OPEN (OF-OSD-OFFSETS); Silma copies them.
 - Double size: `OSD_SIZE_BLEND` bit 1 = double width, bit 0 = double height, for the whole OSD. reference build writes 0.
+  The origin moves with them ("Fields measured one by one").
 - Rotation: `OSD_ROTATE` bits 7:6 rotate glyphs while they are loaded (0 none, 3 = 90, 2 = 270, 1 = 180), bit 2
   enables that load rotation, bit 0 draws the map rotated (90 / 270 only); 0x3A41 bit 2 / 1 remap map A / B,
   0x3A3E / 0x3A3F / 0x3A40 hold the row sizes for the remap. reference build: no rotation (0x3A0B = 0), 0x3A41 = 0x04,
   0x3A3E = 0x3A3F = 8, 0x3A40 = 0.
 - Blending: transparency level 8 bits (0x006C bits 4:2 = 7:5, 0x008F bits 7:3 = 4:0), applied to the parts chosen
   by `OSD_SIZE_BLEND` bits 3:2 (0 none, 1 windows, 2 all, 3 windows and character backgrounds) and to windows with
-  byte 11 bit 7. reference build: level 0, type 1, 0x3A09 = 0x60.
-  Whether a palette index is transparent (video shows through) is OPEN (OF-OSD-TRANSP).
+  byte 11 bit 7. reference build: level 0, type 1, 0x3A09 = 0x60. Palette index 0 is clear in the background of a cell and in a
+  blank cell, nowhere else ("Fields measured one by one").
 - Palette: `OSD_LUT_ADDR` (0x006E) = 0x80 | index, three writes R, G, B to `OSD_LUT_DATA` (0x006F), then
   0x006E = 0x00. 64 entries; 1-bit characters use 0-15. reference build palette
   (16 entries, R G B): 00 000000, 01 FFFFFF, 02 001E78, 03 137713, 04 0044A6, 05 FFFF00, 06 606060, 07 FFC400,
@@ -100,13 +102,15 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
 - Storage: a 2-bit glyph takes two 1-bit glyph slots, a 4-bit glyph four slots (a slot = 9 words for 12 x 18).
   Address: 2-bit glyph g at font_base + 18 x (g + offset2), 4-bit glyph g at font_base + 36 x (g + offset4).
   offset2 = 0x3A21 bit 1 : 0x3A22, offset4 = 0x3A21 bit 0 : 0x3A23 (9 bits each, in units of the glyph size). The
-  index in byte 1 has 8 bits, so each multi-bit form reaches 256 glyphs from its offset. [12 x 18 x 2 / 24 = 18, 12 x 18 x 4 / 24 = 36] reference build sets offset2 = 0x0FF and writes no 2-bit or 4-bit
+  index in byte 1 has 8 bits, so each multi-bit form reaches 256 glyphs from its offset.
+  [12 x 18 x 2 / 24 = 18, 12 x 18 x 4 / 24 = 36; the glyph sizes at offset 0] reference build sets offset2 = 0x0FF and writes no 2-bit or 4-bit
   cells (all map words it writes are 1-bit cells or row commands). [scan of the map bursts]
 - Pixel packing of 2-bit glyphs (24 x 36 cells): four 12 x 18 sub-glyphs of 18 words, top-left, top-right,
   bottom-left, bottom-right; in each the bit plane of level bit 0 (9 words), then of level bit 1 (9 words); plane
   word k = sub-glyph rows 2k and 2k + 1, V = byte 2 << 16 | byte 1 << 8 | byte 0, row 2k = V bits 23:12, leftmost
-  pixel = MSB (H1R). [D CRC against blank-cell pictures] 4-bit: OPEN
-  (OF-OSD-MBITPACK).
+  pixel = MSB (H1R). [D CRC against blank-cell pictures] 4-bit glyphs
+  follow the same rule with four planes a sub-glyph, level bit 0 first: 4 x 4 x 9 = 144 words; 1-bit glyphs with one: 4 x
+  9 = 36 words.
 - Blank cells draw their width only from 6 px (a 1-5 px blank followed by a cell, or 1-3 px at the row end, gives
   another picture; width 0 is not empty), rows their height only from 2 lines; a blank of colour 0 is clear.
  (OF-OSD-BLANKMIN)
@@ -119,13 +123,13 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
 - 4-bit levels: pixel level v shows palette entry 16 x s + v, where s is the 2-bit block select of v's quarter in
   byte 2 (bits 1:0 for levels 0-3 ... bits 7:6 for 12-15); byte 0 bits 5:0 = a background index 0-63 that the
   background takes when 0x3A07 bit 2 = 1 (bit 2 = 0: the background comes through the byte 2 path, i.e. level 0's
-  entry). [from the bit fields] Which level is "background" (level 0 assumed) is part of
-  OF-OSD-MBITPACK.
+  entry; the index then only says whether level 0 is clear: 0, 16 and 32 clear, 1 and 45 drawn). The background is level 0.
+  [for bit 2 = 0] 0x3A07 bit 2 = 1 is not measured.
 - Anti-aliased text: possible with both forms by palette ramps, not by a blend unit. 2-bit: per cell choose bg, two
   in-between shades and fg (4 levels, any entries 0-15 with the shared-bit rule) - so the same glyphs work on any
   background, the ramp is chosen per cell. 4-bit: 16 levels; the ramp lives in the palette (entries 16 s + v), so
   one ramp per background colour and per 16-entry block; at most four ramps of 16 (64 entries), fewer if windows
-  and accents need entries. The levels do NOT mix with the video; over video they
+  and accents need entries. [from the colour fields above] The levels do NOT mix with the video; over video they
   are opaque unless the blend settings below apply.
 
 ## Text from single letters
@@ -171,15 +175,15 @@ over a cell the player draws itself. A section entry is 7 bytes: sink and code b
 ## Large and proportional cells
 
 - Cell sizes: 12 x 18 (default) and 24 x 36 (0x3A43 bit 6 = 1; then character byte 0 width = 24 and the row
-  height 36; the multi-bit offsets count in 24 x 36 glyphs). Words per glyph: `limits.tsv`. Whether 24 x 36 mode
-  applies to the whole OSD (assumed) is OPEN (OF-OSD-BIGCELL).
+  height 36; the multi-bit offsets count in 24 x 36 glyphs). Words per glyph: `limits.tsv`. 24 x 36 mode holds for
+  1-bit, 2-bit and 4-bit cells alike.
 - Row height 1-64 lines per row (row byte 1); lines below the glyph show the cell background, so a row can be taller
   than its glyphs (line spacing).
 - Cell widths: a 1-bit cell carries its own width (byte 0 bits 4:0; widths 3-12 known to work in 12 x 18
   mode). A narrower cell crops the glyph; 0x3A02 bits 2:1 pick the cropped side (0 = both sides, 1 = keep left,
   2 = keep right). This is proportional text for 1-bit fonts. 2-bit and 4-bit cells have no width field: fixed 12
   (24) pixels. Blank cells (form 00) have any width 1-255 pixels and a colour 0-63 - padding and exact horizontal
-  placement without glyph memory.
+  placement without glyph memory. The sides 1 and 2 are not measured.
 - Proportional anti-aliased text therefore needs build-time strips: the font tool renders a whole label (kerning,
   hinting) as one bitmap and cuts it into 12-pixel 2-bit / 4-bit tiles; each label costs its own tiles. 1-bit
   proportional strings can be built the same way at run time (glyphs made from a whole string).
@@ -222,31 +226,77 @@ A generator must count map + all glyphs + label strips and fail the build when t
   a straight 45-degree cut; a circular profile is the designer's table. A value v cuts size - 1 - v pixels on
   its line (the kept pixels of the corner square - 1); bits 6 / 4 / 5 / 3 = top-left / top-right / bottom-left /
   bottom-right; a rounded window must be at least 2 x size high (size 32 under 64 lines also cuts the lines below
-  its corner; the generator refuses it, width too). (OF-OSD-ROUND) Corners are a hard cut (no anti-aliasing).
-- Shadow / border / 3D button / gradient: fields in the window record (`window_fields.tsv`).
+  its corner; the generator refuses it, width too). (OF-OSD-ROUND) Corners are a hard cut (no anti-aliasing). The 16 group windows
+  use the same profiles.
+- Shadow / border / 3D button / gradient: fields in the window record (`window_fields.tsv`); pictures in
+  "Fields measured one by one".
 - Window colour: 6-bit index (0-63).
 - Priority: characters draw over windows; windows 2, 3, 4, 8, 9 can each be put over the characters (0x3A08 bit 7,
-  0x3A07 bit 0, 0x3A07 bit 1, 0x3A08 bit 5, 0x3A08 bit 6). See "Windows over the characters".
+  0x3A07 bit 0, 0x3A07 bit 1, 0x3A08 bit 5, 0x3A08 bit 6). [for 2, 8, 9] See "Windows over the characters".
 - Blending (mix of OSD and video): one global level of 8 bits (0x006C bits 4:2 = level bits 7:5, 0x008F bits 7:3 =
   bits 4:0), so 256 steps; reference build runs with level 0 and its windows visible, so level 0 = opaque OSD. What blends: 0x3A0A bits 3:2 (0 nothing, 1 windows with record byte 11
   bit 7, 2 everything, 3 windows and character backgrounds). Bench (2026-12-15): the level L
-  is the video's weight in 256ths, out = osd + floor((video - osd) x L / 256); type 1 and 3 leave characters opaque
-  at any level and mix only blend-bit windows; type 2 mixes characters too; a window without the blend bit never
+  is the video's weight in 256ths, out = osd + floor((video - osd) x L / 256); type 1 leaves cells opaque
+  at any level and mixes only blend-bit windows; type 3 mixes the cell backgrounds too; type 2 mixes whole cells too; a window without the blend bit never
   mixes. Silma: type 1, blend bit on the panel-colour windows; while the whole OSD fades (type 2) the pill, bar and
   handle windows have it too. (OF-OSD-ALPHA)
-- One-colour blending: 0x3A09 bit 7 = 1 blends only the palette entry 0x3A08 bits 3:2 : 0x3A09 bits 3:0 (6 bits).
-  That gives a dark semi-transparent panel (its colour) with fully opaque text and accents in other entries.
- 0x3A08 bit 4 is not an enable but the colour match width: 0 = a cell colour matches on bits 3:0
+- One-colour blending: 0x3A09 bit 7 = 1 blends the palette entry 0x3A08 bits 3:2 : 0x3A09 bits 3:0 (6 bits) wherever it
+  shows, in windows without the blend bit and in cells, at every transparency type, type 0 too; what the type blends
+  goes on blending. With type 0 it gives a dark semi-transparent panel (its colour) with fully opaque text and accents
+  in other entries. 0x3A08 bit 4 is not an enable but the colour match width: 0 = a cell colour matches on bits 3:0
   only, 1 = on bits 5:4 too; at entries 0-15 it changes nothing. The private tree
   sets it together with bit 7. Not used by Silma (reference build keeps it off): a blend-bit window mixed the same
-  with 0x3A09 bit 7 on or off; whether it blends a cell colour alone is untested.
+  with 0x3A09 bit 7 on or off.
 - Window 6 region can switch blending off or on for foreground / background inside it (0x3A21 bit 6, bits 3:2);
   window 7 can mask a region (0x3A21 bits 5:4, 0x3A07 bit 3). Window 7's special function is 0x3A09
-  bits 6:5: 0 off, 1 blending type 3, 2 mask region appears, 3 mask region transparent; reference build
+  bits 6:5: 0 off, 1 blending type 3, 2 only the OSD inside the box of window 7 shows, 3 the OSD is clear inside it;
+  reference build
   writes 3 with window 7 unused; Silma never writes it (regs.tsv P3A.09.win7_fn).
 - So a modern "dark glass" panel is possible: one rounded window in a 6-bit colour, blended either as a
   window (type 1) or as the single blended palette entry, at the global level; text levels stay opaque. A single blend level serves every part of the
   OSD (alpha is never per window). Level 255 = almost only video (1/256 of the OSD stays); opaque is level 0.
+
+## Fields measured one by one (BL-184)
+
+Evidence id **** (2026-12-28): two bench runs on the RTD2556VD board with a DEBUG image whose OSD code is that of
+main a36446e9. Each scene writes records, map words, glyphs and registers over the port with the DEBUG poke and
+reads the display CRC (D CRC) of the still picture; a painter of our own computes the CRC of the picture the field
+should give. "Computed" below means the two are equal; "solved" means that of all the pictures of a family tried only the one named
+gives the CRC read. Every reading had one value, except the glyph past the end of the SRAM. The fields were first
+learned from private material (the tags stay beside this id); this run checks them, it does not find them anew.
+
+- Windows (computed): start and end 0-2047 bit by bit, ends exclusive; from 2048 on the box is cut at the panel's edge; colour
+  6 bits; the 16 windows of the two groups at 0x200 + 4 k and 0x220 + 4 k with their corner words, sizes and corner bits. Order
+  (solved, six boxes over each other), top first: window 9, group 0x220 from 7 down to 0, group 0x200 from 7 down to 0,
+  window 3. Characters are over the groups.
+- Shadow, button, border (solved, then computed for sizes 1-8): with `button` = 1 the frame is `sb_width` + 1 pixels
+  wide and `sb_height` + 1 lines high, 1 at value 0. With w and h of that size and the record's box (x0, y0)-(x1, y1), the figure
+  always fills (x0, y0)-(x1 + w, y1 + h). Type 0: box at the start, shadow w right and h down. Type 1: shadow left and below;
+  2: right and above; 3: left and above; in 1-3 the box moves by w and / or h, so that the figure stays in the same place.
+  Types 6 and 7: a frame of the border colour, the window colour in (x0 + w, y0 + h)-(x1, y1). Type 4: the same frame, left
+  and top in the shadow colour, right and bottom in the border colour; at the top right and bottom left the line j of the corner
+  has w - j pixels of the shadow colour first. Type 5: left and bottom in the shadow colour, top and right in the border
+  colour, the diagonal through the other two corners. For frames higher than wide, types 4 and 5 draw something else (open).
+  With `button` = 0 but type and sizes written the picture is not the plain window (open): write them as 0.
+- Gradient (solved from single pixels): it acts on windows 0 and 5-9 and does nothing on windows 1-4. Byte 2 = 0x0F with level
+  3 takes 12 from R, G and B every 8 pixels to the right and stops at 0. `grad_mode` bit 2 alone changes the picture of
+  window 4 (open). The other bits of the gradient are not measured.
+- Rows and cells: 255 rows, the end word, heights 2-64 (computed); height is 6 bits, the character count 7 bits: 128 cells
+  draw none, 129 one, 192 as 64 (solved). Blank cells 6-255 px in all 63 colours (computed).
+- 1-bit cells of 24 x 36 (computed at eleven widths from 4 to 31): the glyph is four 12 x 18 sub-glyphs of 9 words, as a 2-bit plane; index bit
+  8 works. A cell of width n shows the left half in its first n // 2 pixels and the right half in the rest. Under 24, the same count of columns,
+  ceil((12 - n // 2) / 2), is left out at the left of each half; over 24, the pixels past a half's 12 columns show the background.
+- 4-bit cells of 24 x 36 (computed): packing in "Multi-bit glyphs".
+- Clear (solved): the background of a cell is clear when its entry is 0: the 1-bit background, level 0 of a 2-bit cell, level 0
+  of a 4-bit cell. A 2-bit cell looks only at the low three bits there: entry 8 (and 24 in a row with `pal16`) as colour 0
+  is clear too, so `gen_osd_page.py` refuses it. Entry 0 as the foreground or at the levels 1-3 is drawn as entry 0.
+- Transparency types at level 128 (solved, over white): 0 nothing; 1 windows with the blend bit; 2 those and all of the
+  1-bit, 2-bit, 4-bit and blank cells; 3 those, the 1-bit background, level 0 of the 2-bit cell and the blank cell, not the levels
+  1-15 of the 4-bit cell. A window without the blend bit never mixes.
+- One-colour blending and window 7 (solved): "Window corners and blending".
+- Window offset 0x3A32 (solved): one pixel or line a step, only the windows move.
+- Double size (solved): every pixel twice; the origin moves as well: a page at (52, 50) stood at x = 200 with double width and at
+  y = 106 with double height.
 
 ## Windows over the characters
 

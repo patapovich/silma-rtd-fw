@@ -35,7 +35,7 @@ not have; Silma does not copy them.
 | BLD.RES | Duty resolution at least 10 bits effective; every single period meets the minimum ON/OFF pulse. Met without spreading a fraction over periods (sigma-delta): one Timer0 count is 1/4026 of a period (12 bits), and at the dark end the period moves in counts too ("Dark end" below) | smooth dark end; 8 bits gave a coarse bottom step |
 | BLD.EDGE | A new duty takes effect only at a period boundary. On, off and brightness changes ramp (length a in M3, about 100-300 ms); brightness changes: BLD.RAMP | no glitch, no visible step |
 | BLD.RAMP | With the backlight on, a new brightness is reached in 150 ms (`BL_RAMP_MS`), the lightness L* moving evenly with the time; one step per display frame, after the display enable stop that the OSD fades use too ("Brightness ramp" below) | a key step of the Brightness is a move, not a jump; the slider fill can move on the same frames |
-| BLD.CURVE | Brightness 0-100 % maps to the light on a perceptual curve (CIE L*); 0 % is the lowest steady light (BLD.DARK), not off (on `rtd2556t_97` it looks black: "Hardware PWM"); 100 % is steady on (no PWM) | even steps; the patch's curve 13/255 at 0 % is the starting point |
+| BLD.CURVE | Brightness 0-100 % maps to the light on a perceptual curve (CIE L*); 0 % is the lowest steady light (BLD.DARK), not off (on `rtd2556t_97` where the light just begins: "Hardware PWM"); 100 % is steady on (no PWM) | even steps; the patch's curve 13/255 at 0 % is the starting point |
 | BLD.FLASH | Settings saves are designed around the PWM: no non-volatile status-register write on a normal save, programming split into pieces that fit inside the longer PWM phase (or the PWM held in its longer phase for one piece), save deferred until the value is stable | no blink by design, not by later patch |
 | BLD.ORDER | Panel power order stays as M1a: the backlight service starts the PWM only in the panel's LIT state and stops it (pin released) before any panel-off step; T14/T15 (PWM vs LED_EN) do not apply because EN is the PWM | `edp/panel_power.md` |
 | BLD.SAFE | Every crash, watchdog and ISP-halt path leaves pin 79 released (backlight off), as in M1a | rule M1A.BL.FIRST |
@@ -268,7 +268,7 @@ others): the channel and the pair it shares registers with, the second divider, 
 | frequency | 3495.6 Hz: crystal / 4096 | the highest the crystal gives with 12 bits (BL-541): 15 times the 233 Hz of the first images; the factory firmware has 240 Hz. Free-running (BLD.SYNC), so away from the frames (BLD.DARK): 4.4 Hz from the nearest multiple of 24, 25 or 30 |
 | resolution | 4096 counts a period | BLD.RES |
 | level | the pin high = dark; the duty is the dark part | the factory's duty runs against its brightness value, and seen by eye. Full light is a duty of 0, a pin that never moves |
-| 0 % | 98 counts, 2.4 % of the period = 6.8 us | the share of the first board (BLD.DARK). The panel is black to the eye there, and the user chose it so (2026-12-27) |
+| 0 % | 165 counts, 4.0 % of the period = 11.5 us | the pulse at which the eye sees the light begin; the user chose it for both supplies (2026-12-28). It was 98 counts, the share of the first board (BLD.DARK), black to the eye |
 
 **One frequency for every brightness** (BL-541). The images of 2026-12-26 and 27 made the dark end with six dividers, 3496 to 233 Hz, so that no
 pulse was shorter than 103 us. A person compared five ways on one board, by a row in the menu: that one, and one
@@ -276,8 +276,15 @@ frequency of 3496, 1165, 318 or 233 Hz. 3496 Hz changed the most evenly, had the
 
 It is darker at 0 % than 233 Hz with a fifth of its share, so the driver gives less light than the share when the pulse is short: it starts late,
 by some microseconds at least (reckoned from the look, not measured). With a driver like that a new divider at the same share is a step in the
-light, and the light even grows at some of the steps down: 7 % for a driver 10 us late. That is why no divider changes any more. The price:
-the light falls faster than the curve (BLD.CURVE) near 0 %, and where it reaches black above 0 % is not known (OF-BL-DRIVER).
+light, and the light even grows at some of the steps down: 7 % for a driver 10 us late. That is why no divider changes any more.
+
+**The curve begins where the light begins** (BL-597). The first board never makes a pulse shorter than 75 us, so a late start takes about the
+same part of every dark pulse there. Here the dark pulses are some 10 us long: with the curve counted from 98 counts and a driver 7.5 us late
+it is black under 2.3 % brightness, and one step of 1 % there more than doubles the light (reckoned). A person who knew the first board saw it
+as less smooth. In a trial image they looked for the pulse at which the light begins, 165 counts, and compared the curve from 98 counts, from
+that edge, from 98 counts above it, and the software PWM of the first board on this pin. The curve from the edge was the best compromise, on 5 V
+and on 12 V, without a flicker. What is left: the curve does not look the same on the two supplies, and one number is kept
+for both (OF-BL-DRIVER).
 
 If another board wants a lower frequency at the dark end, the divider can change while the PWM runs. It acts at once and the place in the
 period stays; a smaller one can hold the pin 286 us longer, once. 3.5 Hz or more from every multiple of 24, 25 and 30 Hz are the
@@ -291,8 +298,8 @@ Other ways to a higher frequency, not used:
   registers as the high part (the addresses). 1432 counts would be 10 kHz with 10.5 bits, 14 kHz the end of BLD.RES. Total and duty
   are then several registers that have to load together, and the mode is not tried on this chip. It is the way on if 3496 Hz can be heard.
 
-Light of a level = 98 counts + level x (4096 - 98), so 100 % is full light without a step before it. The debug command `C5 13` sets a raw
-duty in per cent, not below the 98 counts. `C5 14`, `C5 15` and `C5 4D` belong to the software PWM and are refused.
+Light of a level = the counts of 0 % + level x (4096 - the counts of 0 %), so 100 % is full light without a step before it. On `rtd2556t_97` 10,
+25, 50 and 75 % brightness are 209, 339, 889 and 2063 counts. The debug command `C5 13` sets a raw duty in per cent, not below the counts of 0 %. `C5 14`, `C5 15` and `C5 4D` belong to the software PWM and are refused.
 
 | choice on `pcb800869` with `BACKLIGHT=hw-pwm` (BL-170) | value | reason |
 |---|---|---|
@@ -344,7 +351,7 @@ pulse and the highest frequency of the boost converter's enable input, and how p
 | OF-BL-USB | Why the factory-style dimming flickers on USB power (fine on 12 V): VBUS sag from the boost inrush at each EN-on? | inrush per period; a fixed, frame-locked frequency may or may not help | VBUS ripple at the board input with PWM at 50 %, USB vs 12 V |
 | OF-BL-TCON1 | Can TCON1 on pin 79 make a usable PWM | no, by desk check: a TCON output is one rectangle per frame, set by its first and last line and its first and last pixel in the D domain (public register reference of a sister scaler, RTD2668), so it pulses once per frame (60 Hz: visible flicker) or once per line inside the V window (about 1545 x 60 = 92.7 kHz: far beyond what the boost EN follows). The base resistor of pin 79 matters only for this path and is not measured. Closed unless a TCON mode with a kHz-range repeat is found | none planned |
 | OF-BL-PIN80 | Does PWM0 reach pin 80 with a pin-function write, and in which drive mode | answered yes, as open drain with 0x1032 = 0x04: the pin has the duty of PWM0, and a 1 of its own while it does not pull. As an input it is 1 too, panel on and off, so a wire to the adapter sees a weak 1 until the firmware drives the pin | the pin read by the MCU; the light needs the wire |
-| OF-BL-DRIVER | `rtd2556t_97`: which LED driver is behind P6.5, how late it starts in a period, at which brightness the light is gone, and whether 3496 Hz can be heard | the part is not identified, and the panel's data sheet gives no PWM frequency or least duty. By eye 3496 Hz is even and without a flicker, and black at 0 %; of a sound nothing was said | a light meter at 0 to 30 % brightness; an ear at 10 to 90 % |
+| OF-BL-DRIVER | `rtd2556t_97`: which LED driver is behind P6.5, how much light it makes of a short pulse on 5 V and on 12 V, and whether 3496 Hz can be heard | the part is not identified, and the panel's data sheet gives no PWM frequency or least duty. By eye the light begins at a pulse of 11.5 us (165 counts), 3496 Hz is without a flicker, and the curve is not the same on the two supplies; of a sound nothing was said. Belief, not measured: the driver starts later on one supply than on the other | a light meter at 0 to 30 % brightness on both supplies; an ear at 10 to 90 % |
 | OF-BL-DIV | Does a new second divider (FF45) of a running PWM act at once or at the end of the period, and is a period lost or cut | answered: at once, the count goes on where it is, nothing is cut or lost. A smaller divider can hold the pin 286 us longer, once (no board changes it now, "Hardware PWM") | the pin read by a probe image over a change of the divider in both directions |
 
 ### OF-BL-JITTER (2026-12-12)

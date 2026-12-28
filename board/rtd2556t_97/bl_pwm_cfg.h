@@ -19,7 +19,10 @@
  * highest a 12-bit duty gets from the crystal, 4.4 Hz from a multiple of a frame rate (BLD.DARK)
  */
 #define BOARD_BL_PWM_DIV2 0u
-/* the same: 98 of 4096 counts at 0 %, which the LED driver of this board shows as black */
-#define BOARD_BL_PWM_ON_MIN 98u
+/*
+ * 165 of 4096 counts, 11.5 us, is the shortest pulse the LED driver of this board
+ * makes light of, by eye; 0 % and the curve begin there
+ */
+#define BOARD_BL_PWM_ON_MIN 165u
 
 #endif /* SILMA_BOARD_RTD2556T_97_BL_PWM_CFG_H */

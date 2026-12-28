@@ -105,6 +105,8 @@ def cell_2bit(glyph, cols):
     c0, c1, c2, c3 = cols
     if (c0 >> 3) != (c3 >> 3) or (c1 >> 3) != (c2 >> 3) or max(cols) > 15:
         raise PageError('2-bit colours %s break the shared bit 3 rule' % (cols,))
+    if c0 == 8:                         # the chip tests only the low three bits of colour 0
+        raise PageError('2-bit colours %s: entry 8 as colour 0 shows as clear' % (cols,))
     return G.pack_fields(G.CHAR, WORD_BYTES, [
         ('form', form_code('2-bit glyph')), ('2bit_hi03', c0 >> 3), ('2bit_hi12', c1 >> 3),
         ('2bit_c3', c3 & 7), ('2bit_c0b2', c0 >> 2 & 1), ('2bit_glyph', glyph), ('2bit_c0lo', c0 & 3),
@@ -2926,7 +2928,7 @@ def gen_tile_files(data, orient):
 /* the board panel's active size, info page Panel row */
 #define OSD_PG_PANEL_W %(panw)du /* [%(pf)s] */
 #define OSD_PG_PANEL_H %(panh)du /* [%(pf)s] */
-#define OSD_PG_FLAG_BIG 0x%(fb)02Xu /* 24 x 36 cells [open OF-OSD-BIGCELL] */
+#define OSD_PG_FLAG_BIG 0x%(fb)02Xu /* 24 x 36 cells */
 #define OSD_PG_FLAG_DOUBLE   0x%(fd)02Xu
 /* section sinks */
 %(sinks)s

@@ -443,7 +443,7 @@
 /* the board panel's active size, info page Panel row */
 #define OSD_PG_PANEL_W     2048u /* [spec/osd/panel_profiles.tsv] */
 #define OSD_PG_PANEL_H     1536u /* [spec/osd/panel_profiles.tsv] */
-#define OSD_PG_FLAG_BIG    0x01u /* 24 x 36 cells [open OF-OSD-BIGCELL] */
+#define OSD_PG_FLAG_BIG    0x01u /* 24 x 36 cells */
 #define OSD_PG_FLAG_DOUBLE 0x02u
 /* section sinks */
 #define OSD_PG_SINK_SRAM       0u

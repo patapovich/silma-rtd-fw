@@ -106,6 +106,9 @@ struct reg_case {
 #define A_PINFN   0x1032u
 #define PIN_PWM   0x04u /* open drain, never 0x03 (push-pull) */
 #define FREQ_HZ   318u
+#define DARKEST   98u   /* counts of light at 0 % */
+#define DARKEST_P 2u    /* the same in per cent */
+#define HALF_WAY  2097u /* counts of light at level 0x4000 */
 static const struct reg_case cases[] = {
 	{ 0xFF3Bu, 0xFFu, 0xFCu, "no first divider" },
 	{ 0xFF3Du, 0xFAu, 0xF0u, "second divider, high" },
@@ -131,6 +134,9 @@ static const struct reg_case cases[] = {
 #define A_PINFN   0x1025u
 #define PIN_PWM   0x03u
 #define FREQ_HZ   3496u
+#define DARKEST   165u  /* counts of light at 0 % */
+#define DARKEST_P 4u    /* the same in per cent */
+#define HALF_WAY  2131u /* counts of light at level 0x4000 */
 static const struct reg_case cases[] = {
 	{ 0xFF3Cu, 0xFFu, 0xF3u, "no first divider" },
 	{ 0xFF43u, 0xAFu, 0xA0u, "second divider, high" },
@@ -225,7 +231,7 @@ static void test_levels(void)
 	bl_pwm_ready();
 	flush();
 	for (l = 0; l <= BL_PWM_LEVEL_FULL; l++) {
-		double want = 98.0 + (4096.0 - 98.0) * l / BL_PWM_LEVEL_FULL;
+		double want = DARKEST + (4096.0 - DARKEST) * l / BL_PWM_LEVEL_FULL;
 
 		log_n = 0;
 		bl_pwm_level((uint16_t)l, true);
@@ -244,7 +250,7 @@ static void test_levels(void)
 	}
 	EXPECT(before == PWM_PERIOD, "full light is a duty of 0");
 	bl_pwm_level(0u, true);
-	EXPECT(light() == 98u, "the darkest: %u counts", light());
+	EXPECT(light() == DARKEST, "the darkest: %u counts", light());
 	EXPECT(OTHERS(chip[A_DUTYL]) == 0x0Cu, "the neighbour's duty bits kept");
 	EXPECT(chip[A_SRC] == 0x40u && chip[A_ENABLE] == 0x01u,
 	       "clock source and enable untouched");
@@ -260,10 +266,10 @@ static void test_percent(void)
 		unsigned int want = (p * PWM_PERIOD + 50u) / 100u;
 
 		bl_pwm_set((uint8_t)p, true);
-		if (want < 98u)
-			want = 98u;
+		if (want < DARKEST)
+			want = DARKEST;
 		EXPECT(light() == want, "%u %%: %u counts, not %u", p, light(), want);
-		EXPECT(st_blk[ST_BL_DUTY] == (p < 2u ? 2u : p), "%u %%: status %u", p,
+		EXPECT(st_blk[ST_BL_DUTY] == (p < DARKEST_P ? DARKEST_P : p), "%u %%: status %u", p,
 		       st_blk[ST_BL_DUTY]);
 	}
 }
@@ -277,14 +283,14 @@ static void test_order(void)
 	EXPECT(log_n == 0, "nothing written before the PWM has its pin: %d", log_n);
 	EXPECT(st_blk[ST_BL_STATE] == BL_STATE_OFF, "state off: %u", st_blk[ST_BL_STATE]);
 	bl_pwm_ready();
-	EXPECT(light() == 2097u, "the level set before: %u", light());
+	EXPECT(light() == HALF_WAY, "the level set before: %u", light());
 	EXPECT(st_blk[ST_BL_STATE] == BL_STATE_OFF, "the enable is not on yet");
 	log_n = 0;
 	bl_pwm_start();
 	flush();
 	EXPECT(log_n == 0 && st_blk[ST_BL_STATE] == BL_STATE_PWM, "start: the state alone");
-	EXPECT(st16(ST_BL_FREQ) == FREQ_HZ && st16(ST_BL_ON) == 2097u, "status: %u Hz, %u counts",
-	       st16(ST_BL_FREQ), st16(ST_BL_ON));
+	EXPECT(st16(ST_BL_FREQ) == FREQ_HZ && st16(ST_BL_ON) == HALF_WAY,
+	       "status: %u Hz, %u counts", st16(ST_BL_FREQ), st16(ST_BL_ON));
 	bl_pwm_stop();
 	flush();
 	EXPECT(log_n == 0 && st_blk[ST_BL_STATE] == BL_STATE_OFF, "stop: the state alone");
