@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Display clock fine tune from the two active-region counts (spec/seq/dpll_plan.tsv steps 14-15,
+ * Display clock fine tune from the two active-region counts (seq/dpll_plan.tsv steps 14-15,
  * design:display-path). Pure; code bank 1 (Makefile BANK1_SRCS once a caller links it): every
  * function is BANKED, main context only.
  */
@@ -12,7 +12,7 @@
 #include "lib/records.h" /* bool, E_* */
 
 /*
- * (spec/seq/dpll_plan.tsv step 15): the display frame is aimed this many display clocks
+ * (seq/dpll_plan.tsv step 15): the display frame is aimed this many display clocks
  * short of one input frame, so the last display line of frame sync is DH total - this long: never
  * a whole line, never a few clocks (the target of the factory firmware's tune,
  *)
@@ -67,7 +67,7 @@ struct disp_tune_in {
  *   count_disp / count_in = (display region / display frame) / (input region / input frame)
  * and N.F_new = N.F x ratio of the two sides. At 1:1 the active fractions are equal but for the
  * last partial line and the short frame, so this is the factory form N.F x D / I with the last-line
- * retarget folded in (spec/seq/dpll_plan.tsv steps 14-15); scaled plans need no other rule.
+ * retarget folded in (seq/dpll_plan.tsv steps 14-15); scaled plans need no other rule.
  *
  * Return: E_OK; E_MEAS when a count is 0 or above 24 bits, a size is 0, an active size is above
  * its total, a V total is above 4095, DH total is not above DISP_TUNE_LAST_SHORT, the code is

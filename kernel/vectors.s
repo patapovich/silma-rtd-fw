@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ; Copyright (C) 2026 The Silma authors
 ;
-; Interrupt vector table (spec/irq.tsv). Every vector up to 0x63 is defined: the M0 handlers and
+; Interrupt vector table (irq.tsv). Every vector up to 0x63 is defined: the M0 handlers and
 ; the M1b INT0 handler jump to C, every other entry is a RETI (its source is disabled; a stray
 ; request returns at once).
 	.module	vectors

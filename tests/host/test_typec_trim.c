@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the USB-C port's trims from the efuse (ip/typec/typec_trim.c,
- * spec/seq/typec_trim.tsv) on a fake efuse of 256 made-up bytes.
+ * seq/typec_trim.tsv) on a fake efuse of 256 made-up bytes.
  * Cases: a chip with trims: every trim register gets its efuse byte with the spec's bits, the
  * bits beside the trim fields keep their values; every access of the efuse block is the spec's
  * row in file order; a chip without trims (0xA9 bits 7:5 = 0), and a read that never ends: the
@@ -136,11 +136,11 @@ static int bmc_fixed(void)
 static void spec_rows(void)
 {
 	char ln[2048];
-	FILE *fp = fopen("spec/seq/typec_trim.tsv", "r");
+	FILE *fp = fopen("spec/chip/rl6492/seq/typec_trim.tsv", "r");
 	int k = 0, miss = 0;
 	uint8_t last[4] = { 0u, 0u, 0u, 0x01u };
 
-	EXPECT(fp, "spec/seq/typec_trim.tsv readable (run from the tree root)");
+	EXPECT(fp, "spec/chip/rl6492/seq/typec_trim.tsv readable (run from the tree root)");
 	if (!fp)
 		return;
 	while (fgets(ln, sizeof(ln), fp)) {

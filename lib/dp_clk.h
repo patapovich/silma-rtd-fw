@@ -3,7 +3,7 @@
 /*
  * Numbers of the DP receiver's stream clock and of the timing it makes for the capture side: PLL
  * codes, tracking codes and the delay of the made V sync from the source's timing and the link
- * rate (spec/seq/dprx_stream.tsv). Pure: the driver ip/dp_rx/dp_stream.c
+ * rate (seq/dprx_stream.tsv). Pure: the driver ip/dp_rx/dp_stream.c
  * writes them.
  */
 #ifndef SILMA_LIB_DP_CLK_H

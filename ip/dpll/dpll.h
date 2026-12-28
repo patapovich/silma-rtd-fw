@@ -17,7 +17,7 @@
  * @on: false = crystal reference, regulator off, power down;
  *      true = analog settings of the panel profile, power on, regulator on, settle
  *
- * See spec/seq/display_freerun.tsv steps 34-36 (down) and 37-42 (up).
+ * See seq/display_freerun.tsv steps 34-36 (down) and 37-42 (up).
  *
  * Context: main context; the caller holds the display clock gate (k_dclk_up = 0).
  */
@@ -27,8 +27,8 @@ void dpll_power(bool on) BANKED;
  * dpll_set_khz_step() - set the DPLL to a display clock, applied in place, spread off
  * @khz: display clock in kHz
  *
- * INTERFACES L6 step. See spec/seq/display_freerun.tsv steps 43-47 and
- * spec/seq/dpll_plan.tsv steps 3-12: post divider and N.F code of the clock
+ * INTERFACES L6 step. See seq/display_freerun.tsv steps 43-47 and
+ * seq/dpll_plan.tsv steps 3-12: post divider and N.F code of the clock
  * (disp_dpll_nf), the analog fields that differ (post divider, charge pump, PI current from
  * disp_dpll_analog; in place, the DPLL stays powered), code bytes, apply, spread off.
  * A chip with CHIP_DPLL_STEPS returns the waits between the steps: call again after that many ms,
@@ -51,7 +51,7 @@ bool dpll_in_place(uint32_t khz) BANKED;
 
 /**
  * dpll_trim() - move the N.F code by a number of steps, one apply
- *       (spec/seq/dpll_plan.tsv steps 16-19)
+ *       (seq/dpll_plan.tsv steps 16-19)
  * @steps: code steps, signed (the fine tune moves up to 200 ppm of the code: beyond int8_t)
  *
  * Does nothing before a dpll_set_khz_step() STEP_DONE (also after dpll_power(false)) and when the
@@ -61,7 +61,7 @@ bool dpll_in_place(uint32_t khz) BANKED;
 void dpll_trim(int16_t steps) BANKED;
 
 /**
- * dpll_sleep() - stop the display clock, keep its setting (spec/seq/dpll_plan.tsv steps 20-22)
+ * dpll_sleep() - stop the display clock, keep its setting (seq/dpll_plan.tsv steps 20-22)
  *
  * dpll_is_on() is false until dpll_wake(); dpll_code() keeps the code.
  * Context: main context, after dpll_set_khz_step() returned STEP_DONE; the caller holds the
@@ -70,7 +70,7 @@ void dpll_trim(int16_t steps) BANKED;
 void dpll_sleep(void) BANKED;
 
 /**
- * dpll_wake() - the display clock of before dpll_sleep() again (spec/seq/dpll_plan.tsv steps
+ * dpll_wake() - the display clock of before dpll_sleep() again (seq/dpll_plan.tsv steps
  *               23-27): power on, settle, the same N.F code applied
  *
  * Context: main context; the caller holds the display clock gate.
@@ -89,7 +89,7 @@ uint32_t dpll_code(void) BANKED;
 
 /**
  * dpll_is_on() - tell whether the DPLL is powered (the check of
- * spec/seq/backlight_on.tsv step 2)
+ * seq/backlight_on.tsv step 2)
  *
  * Context: main context.
  * Return: true when the DPLL power-down bit is clear.

@@ -102,7 +102,7 @@ void dprx_link_end(void) BANKED;
  * dprx_path_hdmi() - the shared receive path select back to HDMI
  *
  * A link setting the answer accepts takes the path to DP; this writes it back to HDMI, the value
- * of the HDMI receiver's MAC set-up (spec/seq/rx_mac_init.tsv step 28). The next accepted setting
+ * of the HDMI receiver's MAC set-up (seq/rx_mac_init.tsv step 28). The next accepted setting
  * takes it again, and so does the next write of a training that goes on. A trained link ends with
  * it at the next dprx_poll(): its lanes run only on the DP path, and their alignment flag and the
  * VB-ID keep their last values, also with the cable out. Context: main.

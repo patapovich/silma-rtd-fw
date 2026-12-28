@@ -7,7 +7,7 @@
 #include "port/compiler.h"
 #include "lib/edid_gen.h"
 #include "lib/records.h"  /* bool */
-#include "board_wiring.h" /* LEDs, HDMI wiring: hw/boards/rtd2556t_97.conf */
+#include "board_wiring.h" /* LEDs, wiring: hw/boards/rtd2556t_97.conf */
 
 /*
  * states of the LED service (svc/svc_led.c). The factory firmware has the looks of the first board:

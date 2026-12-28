@@ -10,7 +10,7 @@
  *
  * The EDID is generated into DDC RAM 1, checked and served on the HDMI DDC.
  *
- * Source: spec/seq/ddc_isp_edid.tsv.
+ * Source: seq/ddc_isp_edid.tsv.
  * Context: boot, main context.
  */
 void ddc_isp_edid_init(void);
@@ -27,5 +27,15 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED;
  * Context: main.
  */
 void ddc_dp_edid(uint8_t vary) BANKED;
+
+/**
+ * ddc_vga_edid() - serve the EDID of the analog input on its DDC channel
+ *
+ * Images with that input (ip/ddc/ddc_vga.c). Once, after ddc_isp_edid_init(); the hardware answers
+ * by itself from then on, also in power saving. A copy that does not read back keeps the NACK and
+ * sets the error bit ERR_EDID.
+ * Context: main.
+ */
+void ddc_vga_edid(void) BANKED;
 
 #endif /* SILMA_IP_DDC_H */

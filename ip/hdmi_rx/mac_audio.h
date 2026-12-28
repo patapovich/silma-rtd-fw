@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Audio side of the receiver MAC (spec/seq/rx_audio.tsv, spec/audio/README.md A4-A8): the sample
+ * Audio side of the receiver MAC (seq/rx_audio.tsv, spec/audio/README.md A4-A8): the sample
  * rate detector and what the stream says about itself, and the verbs of a playing image
- * (spec/seq/rx_audio_play.tsv: audio PLL, clock codes, tracking, FIFO flags, generator). Main
+ * (seq/rx_audio_play.tsv: audio PLL, clock codes, tracking, FIFO flags, generator). Main
  * context only, code bank 7: BANKED entries for the debug command in HICODE, plain calls inside the
  * bank for the play verbs.
  */

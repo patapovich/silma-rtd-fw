@@ -37,7 +37,7 @@ later as a re-link step (see `design:banking`), not as a change of this shape.
   vector is a bare return.
 - Level-triggered sources: the handler masks that source's enable bit, acks the flag and posts an
   event. The owning service re-arms the enable after it handled the event. This stops interrupt
-  storms. Every enable bit Silma writes has a row in `spec/irq.tsv`; any other enable is written 0.
+  storms. Every enable bit Silma writes has a row in `spec/chip/rl6492/irq.tsv`; any other enable is written 0.
 - A register written by both an interrupt handler and main code is written in main only with that
   interrupt masked (a gate compares the two sets).
 - Handlers save and restore the scaler address register, never touch the second data pointer, and
@@ -170,7 +170,7 @@ into each bank. The early size estimates are out of date: the current budgets ar
 ## recovery: the ISP slave must always work
 
 The chip's ISP slave at address 0x4A is the way back from any bad image, so nothing may break it.
-- Never-write list: `spec/never_write.tsv` holds the bytes and bits Silma must never change; a
+- Never-write list: `spec/chip/<chip>/never_write.tsv` (the chip) and `spec/board/<board>_never_write.tsv` (its pins) hold the bytes and bits Silma must never change; a
   static gate checks every extracted write against it.
 - An emulator gate checks that the ISP slave ACKs at every 1 ms step through boot, active video,
   no signal, a forced watchdog reset and safe mode, and that SCL is never held over 10 ms.
@@ -227,6 +227,10 @@ OSD and the second input port come later. Reason: what the EDID offers and the b
   periods are plausible and H total x line rate matches the detector clock within count >> 6.
   Only three counting pops in a row that agree on another timing mean a real timing change; any
   other bad pop is a glitch (`design:glitch`). Values: `spec/video/rx_timing.tsv`.
+- A V total one line off the published one is measure jitter when it comes and goes, and a change of the source when it
+  stays: then the picture stands one line off, and the jitter on the far side, two lines from the held one, makes it
+  black now and then, so a long run of the same value (`pop_step_shown`)
+  is a timing change too, and a parked picture returns on the exact V total only.
 - A measure that gets no stable result fails only at the settle window (`meas_settle`), also on
   results that do not count. Failing it at once on a few non-counting results was tried at N60
   and taken out: after a quiet return the totals were garbage for a window of up to 40 s, every
@@ -333,7 +337,7 @@ weak enough. The switch is `level1_enable` in `spec/video/lq_limits.tsv`.
 The bench sweep that sets the learning knobs runs on Silma's own debug slave, in LAB builds only;
 DEBUG and release builds are unchanged.
 - `C5 35 lo v`: write one page-1D register through a LAB write table
-  (`spec/video/lab_write_cdr.tsv`); `C5 36 lo v` the same for its page-02 row (the decoder
+  (`spec/chip/rl6492/debug/video/lab_write_cdr.tsv`); `C5 36 lo v` the same for its page-02 row (the decoder
   error-correction level). The receiver service does it in main context against a fresh
   read; bits outside the row's mask must stay unchanged, else the write is refused. Only while
   armed.
@@ -354,7 +358,7 @@ The chip's HDMI input is rated for HDMI 1.4 clocks, so Silma runs it as an HDMI 
   is 1 with scrambling detect still off.
 - HDCP 1.4 runs as `design:hdcp` says; HDCP 2.x stays off.
 A later receiver policy may widen this. EDID content: `spec/edid_m0.md` and
-`spec/board/pcb800869_edid.tsv`; receiver writes: `spec/seq/rx_mac_init.tsv`.
+`spec/board/pcb800869_edid.tsv`; receiver writes: `spec/chip/rl6492/seq/rx_mac_init.tsv`.
 
 ## hdcp: HDCP 1.4 receiver with the board's own keys
 
@@ -400,7 +404,8 @@ debug slave. The firmware never takes a decision from them. Poke scratch shrank 
   (`spec/video/hr_disp.tsv`), D0-DF the link-quality detail (`spec/video/hr_lq.tsv`), F4-FF the
   export copy of the LAB sweep write request and result (`spec/video/hr_lab.tsv`).
 - HR2 at DB00-DB3F: glitch counts and black times, link class and proxy detail, the learning
-  export and the counts read during a suspension (`spec/video/hr2.tsv`).
+  export, the counts read during a suspension and the source's word on variable refresh
+  (`spec/video/hr2.tsv`).
 The spec rows decide which builds carry each block.
 
 ## display-path: the display service and its states
@@ -415,7 +420,7 @@ counts); active (arm the
 watchdogs, release the background); hold (loss: free run at the last display clock); glitch and
 quiet parks; out of range. The receiver and display services talk only through events.
 See `docs/disp_states.md`.
-- Fine tune (`lib/disp_tune`, `spec/seq/dpll_plan.tsv` steps 14-15): one pass reads the input and
+- Fine tune (`lib/disp_tune`, `spec/chip/rl6492/seq/dpll_plan.tsv` steps 14-15): one pass reads the input and
   the display active-region counts of the same frames (each = measure clocks over its region,
   lines - 1 whole lines + the active width, at its own clock). The clock is right when the count
   ratio equals the display region's share of the target frame over the input region's share of
@@ -425,14 +430,14 @@ See `docs/disp_states.md`.
   it also holds for scaled plans. The plain D / I form misses the last partial line: 18 ppm at
   N30. A correction above 800 ppm, or counts whose ratio is more than 1953 ppm from the plan's,
   is not applied (counts of other units or regions, as in some bench pairs): the
-  planned code stays. The counts are `ip/measure` verbs (`spec/seq/meas_region.tsv`), the trim is
+  planned code stays. The counts are `ip/measure` verbs (`spec/chip/rl6492/seq/meas_region.tsv`), the trim is
   `dpll_trim` in `ip/dpll`, the caller is the tune state of `svc_disp`. The math keeps every
   temporary in one XDATA scratch struct: the module uses no internal RAM (design:memory-map).
   The debug HR block shows each tune's result (trim written, counts refused, math refused), the
   steps written and a run count (`spec/video/hr_disp.tsv` fine_*, HR 84-87).
   The V sync delay is not written again after the trim: the first delay is already the factory's
   tuned steady state, and the tuned clock moves the picture start by less than one clock
-  (`spec/seq/disp_sync_delay.tsv` step 13 note).
+  (`spec/chip/rl6492/seq/disp_sync_delay.tsv` step 13 note).
 
 ## mode-policy: line-buffer mode policy
 
@@ -652,7 +657,7 @@ See `docs/disp_states.md`.
 
 - A deep colour source sends 10 / 8 or 12 / 8 TMDS characters for a pixel, so the TMDS clock is no longer the pixel
   clock. The receiver unpacks the stream on a path of its own and hands it on with a pixel clock the firmware makes from
-  the TMDS clock, by the generator a DP stream has (`spec/seq/rx_deep.tsv`). The ratio is exact, so
+  the TMDS clock, by the generator a DP stream has (`spec/chip/rl6492/seq/rx_deep.tsv`). The ratio is exact, so
   nothing tracks: PLL numbers and charge pump come from `lib/deep_clk.c`.
 - After the packets say 10 or 12 bits the verify starts the clock (`RXV_DEEP`), one PLL step a service tick, then looks at
   the phase error flag. Only then the video path goes on and the measure starts. A clock that never fits is refused like a
@@ -897,6 +902,9 @@ See `docs/disp_states.md`.
   - Outside the window: a frame parks the picture (`design:glitch`), three agreeing pops are a new
     timing. 9 such pops in 10 s refuse the input once, with the card; it is measured on, and taken
     again after 90 pops (about 3 s) inside the window or on one V total.
+    Before the refusal each new timing gets the plan of a fixed rate: 1931 lines at 92.7 kHz a
+    smaller picture (1350 lines), and the window moves with it. The old plan stands for one measure
+    after each change, 36 to 76 ms (`:bl-592`, 12 cases of 1760-2400 lines).
 - Follow on the DP input (same settings, the DP images):
   - Offered only with a setting On: DPCD 0x007 bit 6 and three EDID bytes (`spec/edid_m0.md`). The
     source answers with DPCD 0x107 bit 7 at link training; the receiver takes the changing blank for
@@ -944,8 +952,14 @@ See `docs/disp_states.md`.
   tier 0. The test also shows the gate bites (55-60 Hz passes, 30 Hz fails on the panel's
   blank limit).
 - Order of the work: the follow above (done, emulator only), then a board with a VRR source, then
-  the EDID block goes on; the source's AMD VRR
-  packet (SPD with the AMD OUI) is read where the receiver keeps it.
+  the EDID block goes on.
+- What the source says (`ip/hdmi_rx/mac_vary.c`, `spec/chip/rl6492/seq/rx_pkt_watch.tsv` steps 20-24): with a
+  setting On, packet slot 2 is asked for the AMD VRR packet and the HDMI 2.1 packet in turn, one
+  a look (130 ms). HR2 byte `vary` shows for each: it comes, it says that the rate varies now,
+  looks left before it is forgotten (`spec/video/hr2.tsv`). Three misses in a row, 0.8 s, end it; a
+  loss and a DVI input at once. A display of the fact only: the follow goes by the V totals
+  themselves, as a source may vary them without a word. DEBUG images of the RL6492 board; a row
+  on the page Signal comes with the menu rows of the two settings.
 
 ## dh-rule: display H total rule
 

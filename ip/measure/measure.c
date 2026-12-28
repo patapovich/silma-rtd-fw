@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Timing measure of the scaler input (spec/seq/rx_measure.tsv). Runs of plain registers are
- * step tables (spec/seq/tables.tsv meas_front, meas_stop, meas_go, meas_win_h, meas_win_v,
+ * Timing measure of the scaler input (seq/rx_measure.tsv). Runs of plain registers are
+ * step tables (seq/tables.tsv meas_front, meas_stop, meas_go, meas_win_h, meas_win_v,
  * generated into chip/rl6492/seq_tables.c); the run-time source byte, the W1C V sync flag, the
  * two-write start of the boundary search and the result reads are here by field name. No verb
  * waits: the service keeps the time (MEASURE_RESET_MS, MEASURE_TIMEOUT_MS, the V sync timeouts).
@@ -29,7 +29,7 @@
 
 /*
  * The error flags of the off-line measure (
- * spec/seq/rx_measure.tsv) (V sync timeout, V / H overflow) must all read 0. The digital overflows
+ * seq/rx_measure.tsv) (V sync timeout, V / H overflow) must all read 0. The digital overflows
  * tell of a data enable cut short: H total and active height then stay wrong, the same in every
  * result, until the measure is stopped (seen on an RTD2556T;
  * belief: the RL6492 does the same).
@@ -165,7 +165,7 @@ void measure_input_dp(void) BANKED
  * measure_start() - set up the capture input front and stop the off-line measure
  * @source: MEASURE_SRC_HDMI, or'ed with MEASURE_SRC_FAST above CHIP_MEAS_DIV2_100KHZ
  *
- * See spec/seq/rx_measure.tsv (the sync inversion is a MAC write: the service calls
+ * See seq/rx_measure.tsv (the sync inversion is a MAC write: the service calls
  * hdmirx_mac_sync_invert() just before). The measure starts with the first measure_poll(),
  * which the service calls no sooner than MEASURE_RESET_MS later (the measure reset time).
  * Context: main.
@@ -196,7 +196,7 @@ void measure_input_vga(void) BANKED
 /**
  * measure_poll() - advance the off-line measure by one look
  *
- * See spec/seq/rx_measure.tsv. The first call starts the continuous measure, then two input
+ * See seq/rx_measure.tsv. The first call starts the continuous measure, then two input
  * V syncs are counted, then the result bit is awaited (it reads 0 when the result is ready); any of
  * the error flags (MEAS_ERRORS) gives MEASURE_ERROR. After MEASURE_DONE the next calls count two
  * new V syncs and give the next result of the running measure. The service gives up after
@@ -242,7 +242,7 @@ uint8_t measure_poll(void)
  * measure_read() - take the result of the off-line measure
  * @t: the timing; pixel_khz is left 0 (the service knows the rate)
  *
- * See spec/seq/rx_measure.tsv (keys P30.04-P30.13,
+ * See seq/rx_measure.tsv (keys P30.04-P30.13,
  *): the result is popped into the read registers, each count is register
  * value + 1. Polarity 0 = negative, 1 = positive (belief); with the
  * DE-only sync generation on it is that of the syncs the HDMI MAC makes from DE, both positive
@@ -300,7 +300,7 @@ void measure_read(struct video_timing XDATA *t)
 /**
  * measure_active_start() - start the boundary search of the active area over the full window
  *
- * See spec/seq/rx_measure.tsv. Auto function stopped, no automatic V delay of the capture,
+ * See seq/rx_measure.tsv. Auto function stopped, no automatic V delay of the capture,
  * progressive, H and V search windows over the full frame, the search started; the latched V sync
  * flag is cleared for measure_active_read(). Context: main.
  */
@@ -327,7 +327,7 @@ void measure_active_start(void)
  * measure_active_read() - the active window found by the boundary search
  * @w: start and end of the active area, H in pixels, V in lines
  *
- * See spec/seq/rx_measure.tsv (key P00.7E):
+ * See seq/rx_measure.tsv (key P00.7E):
  * after two latched input V syncs the 12-bit results are read, H start and end + 1, bit 12 of H
  * from the blue noise register. With the sync generated from DE (key P02.A7.de_only,
  * hdmirx_mac_de_only()) the result is turned into capture coordinates by fixed offsets alone
@@ -374,7 +374,7 @@ static const uint8_t meas_online_base[MEAS_ONLINE_BASES] = {
 };
 
 /*
- * See spec/seq/meas_watch.tsv (key P16.01, 2 at mode
+ * See seq/meas_watch.tsv (key P16.01, 2 at mode
  * N30, 1 at N60): the on-line time base by the input V rate, compared as measure clocks per frame
  * (H period x V period) against the clocks of one frame at each edge. The edges use the full
  * measure clock, as inputs below CHIP_MEAS_DIV2_100KHZ get (87.7 MHz at
@@ -400,9 +400,9 @@ static uint8_t meas_online_time_clk(const struct video_timing XDATA *t)
  * measure_watch_start() - restart the on-line measure for the shown timing
  * @t: the timing the picture shows (measure_read())
  *
- * See spec/seq/meas_watch.tsv (design:glitch trigger d, reference build M-domain set-up step):
- * stop, time base by the input V rate, change tolerances. The service waits MEASURE_RESET_MS; the
- * next measure_watch_poll() plays the start step. Context: main, at RX_ACTIVE entry.
+ * See seq/meas_watch.tsv (design:glitch trigger d, reference build M-domain set-up step): stop,
+ * time base by the input V rate, change tolerances. The service waits MEASURE_RESET_MS; the next
+ * measure_watch_poll() plays the start step. Context: main, at RX_ACTIVE entry.
  */
 void measure_watch_start(const struct video_timing XDATA *t)
 {
@@ -415,7 +415,7 @@ void measure_watch_start(const struct video_timing XDATA *t)
 /**
  * measure_watch_follow() - the on-line watch leaves the V total alone (design:vrr)
  *
- * See spec/seq/meas_watch.tsv: V change tolerance 0 = not checked, the H checks as before. Context:
+ * See seq/meas_watch.tsv: V change tolerance 0 = not checked, the H checks as before. Context:
  * main, after measure_watch_start() in the same pass (before the start step).
  */
 void measure_watch_follow(void)
@@ -433,7 +433,7 @@ void measure_watch_dp(const struct video_timing XDATA *t, uint8_t vary) BANKED
 	/*
 	 * the receiver's V sync of a changing blank is too short for the capture's own sampling:
 	 * past it, or no display V sync comes. Off again at every
-	 * start: spec/seq/rx_measure.tsv step 10, measure_input_dp()
+	 * start: seq/rx_measure.tsv step 10, measure_input_dp()
 	 */
 	reg_fwr(SCALER_CAP_SYNC_INV_VSYNC_EN, MEAS_ON);
 }
@@ -565,7 +565,7 @@ static uint32_t meas_count24(uint8_t hi, uint8_t mid, uint8_t lo)
 /**
  * measure_region_start() - start the active-region counts of the input and the display
  *
- * See spec/seq/meas_region.tsv (the display clock fine tune of the factory
+ * See seq/meas_region.tsv (the display clock fine tune of the factory
  * firmware; source and mode 0): each counter is stopped and started again, a
  * count starts on the edge of its start bit. Context: main, frame sync on; the service waits
  * two input frames + slack before measure_region_read().
@@ -585,7 +585,7 @@ void measure_region_start(void) BANKED
  * @count_in: out, input count in measure clocks (24 bits)
  * @count_disp: out, display count of the same frames in measure clocks (24 bits)
  *
- * See spec/seq/meas_region.tsv: both counts popped up into their result bytes (the counters keep
+ * See seq/meas_region.tsv: both counts popped up into their result bytes (the counters keep
  * running), the overflow flags checked, the three bytes of each count read. The timeout flag is
  * information only (set on a valid 30 Hz count). A count of 0 (no whole frame since the start) is
  * returned as read: the tune math refuses it. Context: main, two input frames + slack after

@@ -41,7 +41,7 @@ const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER + SILMA_CALIB] =
 const uint8_t CODE sv_input_source_code[1u] = { 0x11u };
 #endif
 #if !SILMA_HDMI_ONLY
-const uint8_t CODE sv_input_source_code[2u] = { 0x11u, 0x0Fu };
+const uint8_t CODE sv_input_source_code[2u] = { 0x11u, SV_INPUT2_CODE };
 #endif
 #if SILMA_AUDIO_OUT
 const uint8_t CODE sv_audio_mute_code[2u] = { 0x02u, 0x01u };

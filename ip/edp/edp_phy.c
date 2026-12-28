@@ -4,7 +4,7 @@
  * eDP transmitter PHY: AUX / HPD set-up and efuse drive byte, PHY on and
  * check, HPD state and record, CMU status.
  *
- * Register sequences: spec/seq/dptx_init.tsv and spec/seq/panel_on.tsv.
+ * Register sequences: seq/dptx_init.tsv and seq/panel_on.tsv.
  * Values of the panel come from the panel profile; the board's lane wiring (P/N swap, no lane
  * swap) is a board fact of spec/edp/edp_phy.md. Shared run state: ip/edp/edp_int.h.
  */
@@ -31,7 +31,7 @@
 /**
  * edptx_aux_hpd_init() - AUX, HPD detection, small FIFO, arbiter
  *
- * See spec/seq/dptx_init.tsv steps 2-24.
+ * See seq/dptx_init.tsv steps 2-24.
  *
  * Context: main.
  */
@@ -54,7 +54,7 @@ static uint8_t XDATA efuse_drive;
 /**
  * edptx_efuse_byte() - the efuse byte of the last edptx_efuse_read()
  *
- * See spec/seq/dptx_init.tsv step 30.
+ * See seq/dptx_init.tsv step 30.
  *
  * Return: the byte read, 0 when the read did not finish.
  * Context: main.
@@ -67,7 +67,7 @@ uint8_t edptx_efuse_byte(void)
 /**
  * edptx_efuse_read() - read the drive efuse byte
  *
- * See spec/seq/dptx_init.tsv steps 25-32.
+ * See seq/dptx_init.tsv steps 25-32.
  *
  * Return: E_OK, or AUX_REPLY_TIMEOUT when no done came in 1 ms. AUX_REPLY_TIMEOUT is the
  * AUX status code of ip/edp/aux.h, not an E_* code of lib/records.h; the map
@@ -111,7 +111,7 @@ uint8_t edptx_efuse_read(void)
 /**
  * edptx_aux_opts() - AUX FIFO options, AUX interrupt enables off
  *
- * See spec/seq/dptx_init.tsv steps 34-35.
+ * See seq/dptx_init.tsv steps 34-35.
  *
  * Context: main.
  */
@@ -125,7 +125,7 @@ void edptx_aux_opts(void)
 /**
  * edptx_phy_on() - PHY power, lanes and termination on
  *
- * See spec/seq/panel_on.tsv steps 5-22.
+ * See seq/panel_on.tsv steps 5-22.
  *
  * Context: main.
  */
@@ -145,7 +145,7 @@ void edptx_phy_on(void)
 /**
  * edptx_phy_check() - read back the PHY set-up
  *
- * See spec/seq/panel_on.tsv step 24.
+ * See seq/panel_on.tsv step 24.
  *
  * Return: mask of EDPTX_PHY_BAD_* bits of the registers that differ (0 = all as written).
  * Context: main.
@@ -188,7 +188,7 @@ uint8_t edptx_hpd(void)
 /**
  * edptx_hpd_ctrl() - the HPD control byte
  *
- * See spec/seq/panel_on.tsv step 2c.
+ * See seq/panel_on.tsv step 2c.
  *
  * Return: the byte; its level bit is the debounced HPD level.
  * Context: main.
@@ -202,7 +202,7 @@ uint8_t edptx_hpd_ctrl(void)
  * edptx_hpd_record_read() - read the HPD and AUX PHY event record
  * @out4: 4 bytes: HPD events, the two long-pulse bytes, AUX PHY flags
  *
- * See spec/seq/link_training.tsv step 2a (R3.HPD): what happened from VCC on to the end
+ * See seq/link_training.tsv step 2a (R3.HPD): what happened from VCC on to the end
  * of the first 0x600 transaction
  * (information only).
  *
@@ -220,7 +220,7 @@ void edptx_hpd_record_read(uint8_t XDATA *out4)
  * edptx_hpd_record_clear() - clear the HPD and AUX PHY event flags (R3.HPD): the event flags of
  * this bring-up start
  *
- * See spec/seq/panel_on.tsv steps 2d-2f.
+ * See seq/panel_on.tsv steps 2d-2f.
  * clean; bit 7 of each byte is written 0.
  *
  * Context: main.
@@ -238,7 +238,7 @@ void edptx_hpd_record_clear(void)
 /**
  * edptx_cmu_status() - the CMU status byte
  *
- * See spec/seq/dptx_cmu.tsv step 20 and spec/seq/panel_on.tsv step 23b.
+ * See seq/dptx_cmu.tsv step 20 and seq/panel_on.tsv step 23b.
  *
  * Return: the byte; its top bit is 1 when the link clock is ready.
  * Context: main.

@@ -7,12 +7,12 @@
  * buffer and are read at STOP_I. Rules: no calls, no runtime helpers, no generic pointers, DPS
  * untouched, the scaler indirect address (MCU_SCA_IND_ADDR) saved and restored, every enabled flag
  * cleared before the return (INT1 is level triggered). A read command is checked first (its
- * arguments, then its whole range against the peek allowlist, spec/debug_peek_allow.tsv); only an
+ * arguments, then its whole range against the peek allowlist, debug_peek_allow.tsv); only an
  * accepted read holds SCL (FF2E = 0x19) while it reads and loads the reply, so a reply read that
  * starts early is stretched, never answered with stale bytes, and no read outside the allowlist (a
  * dead power domain could stall it) ever runs with SCL held. Every path from the hold to the return
  * releases it (gate NW-HOLD). Release builds are read-only (peek, burst); DEBUG=1 adds poke
- * (allowlist spec/debug_poke_allow.tsv), hold and the C5 tests (refused while held or while one is
+ * (allowlist debug_poke_allow.tsv), hold and the C5 tests (refused while held or while one is
  * pending: spec/QUESTIONS.md Q26). M1a (spec/edp/debug_panel.md): allowlist entries carry a gate
  * (GA, TX, DCLK); the gate bits are read once per command, before the range check, and an entry
  * whose gate is closed is not in force (refused like an address outside the list). A0 posts a
@@ -60,7 +60,7 @@
 #define GATE_GA     0x01u /* allowlist gate bits (tools/gen_debug_tables.py) */
 #define GATE_TX     0x02u
 #define GATE_DCLK   0x04u
-#define GATE_TC     0x08u /* DEBUG DP builds only (spec/dp/debug_peek_allow_dp.tsv) */
+#define GATE_TC     0x08u /* DEBUG DP builds only (debug_peek_allow_dp.tsv) */
 #if SILMA_DP && SILMA_DEBUG
 /* the gate TC in force for this command: k_tc_up (svc/svc_dp.c) */
 #define GATE_TC_TAKE()                  \

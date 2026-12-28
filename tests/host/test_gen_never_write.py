@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""Host test: tools/gen_never_write.py covers every row of spec/never_write.tsv and spec/edp/never_write_panel.tsv and
+"""Host test: tools/gen_never_write.py covers every row of the never-write tables (spec/chip/<chip>, spec/board) and
 produces the expected rules of the static never-write gate (the debug slave's tables:
 tests/host/test_gen_debug_tables.py)."""
 import csv, json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CHIP, BOARD = os.path.join('chip', 'rl6492', 'never_write.tsv'), os.path.join('board', 'pcb800869_never_write.tsv')
 fails = 0
 
 
@@ -43,8 +44,11 @@ check(adc_vga[0xD4] == adc[0xD4] and adc_vga[0xC6].pop('_edp_adc_bandgap', None)
 check(sorted(adc_vga[0xC6]) == ['_vga_adc_off', '_vga_adc_on'] and
       all(m & 0x18 == 0 for v in adc_vga[0xC6].values() for m, _v in v), 'two functions of the driver, never the bandgap bits')
 
-keys = [row['key'] for row in csv.DictReader(open(os.path.join(ROOT, 'spec', 'never_write.tsv')), delimiter='\t')]
-for k in keys:
+keys = []
+for table in (CHIP, BOARD):
+    with open(os.path.join(ROOT, 'spec', table)) as f:
+        keys += [row['key'] for row in csv.DictReader(f, delimiter='\t')]
+for k in (k for k in keys if not k.startswith(('M1A.', 'M1B.', 'BLD.'))):
     check(k in rules, 'spec key %s has no static rule' % k)
 check(rules['R1.ISP.ADDR']['values'] == [0x94], 'ISP address only 0x94')
 check(rules['R1.ISP.DDC1']['only_in'].get('0x19') == ['_isr_exint1'], 'SCL hold only in the INT1 handler')
@@ -116,7 +120,8 @@ for a, k in ((0xFFEF, 'R1.MCUCLK.EXT'), (0xFFD0, 'R1.DDCRAMCTL'), (0xFFD4, 'R1.D
 check(rule_at(0xFDA1) is None and rule_at(0xFDCD) is None, 'FDA1 and FDCD outside R1.CACHE')
 check(rule_at(0xFDB3) is None, 'FDB3 (cache meter control) outside R1.CACHE (LAB poke row PO.CACHEMETER)')
 check(rules['R1.T2STOP']['kind'] == 'refuse', 'FFF0 never written')
-t2 = [x for x in csv.DictReader(open(os.path.join(ROOT, 'spec', 'never_write.tsv')), delimiter='\t') if x['key'] == 'R1.T2STOP']
+with open(os.path.join(ROOT, 'spec', CHIP)) as f:
+    t2 = [x for x in csv.DictReader(f, delimiter='\t') if x['key'] == 'R1.T2STOP']
 check(t2 and t2[0]['mask'] == '0x08', 'R1.T2STOP mask 0x08 (bit 3, as its rule)')
 # OF-BLEN (board/pcb800869.md, backlight enable): BL_EN released (FE23 = 1) and pin 79 only open drain
 check(rules['BL']['values'] == [0x01] and rule_at(0x1033)['key'] == 'BL.PIN' and rule_at(0x1033)['values'] == [0x02]
@@ -135,9 +140,9 @@ check(rules_hold.get('park') == [[0xFF28, 0x00], [0xFF23, 0xFE], [0xFF22, 0x00]]
 check(rules_hold.get('reg') == 0xFF2E and rules_hold.get('release') == 0x18 and rules_hold.get('mask') == 0x01,
       'SCL-hold rule on FF2E, release 0x18')
 check('_int2_crash' in rules_hold.get('release_first_in', []), 'crash path releases the hold first')
-# ---- M1a (spec/edp/never_write_panel.tsv): every key is an address rule, a rule it names ('see'), the write-order
+# ---- M1a, panel and eDP: every key is an address rule, a rule it names ('see'), the write-order
 # rule, the handler rule or an emulator check
-m1a = [x['key'] for x in csv.DictReader(open(os.path.join(ROOT, 'spec', 'edp', 'never_write_panel.tsv')), delimiter='\t')]
+m1a = [k for k in keys if k.startswith(('M1A.', 'BLD.'))]
 other = {o['key'] for o in nw.get('order', [])} | {nw.get('isr', {}).get('key')} | \
     {nw.get('rstvcc', {}).get('key'), nw.get('crt0', {}).get('key'), nw.get('lab', {}).get('key')} | \
     {nw.get('blpwm', {}).get('key')} | {'M1A.BL.ON', 'M1A.VCC.ON', 'M1A.PIN79', 'M1A.DPCDW', 'BLD.PIN'}
@@ -159,7 +164,7 @@ for a, k in ((0x24A0, 'M1A.EFUSE.LOCK'), (0x24A4, 'M1A.EFUSE.ADDR'), (0x24B5, 'M
              (0xFF3A, 'M1A.PWM'), (0xFF3C, 'M1A.PWM'), (0xFF52, 'M1A.PWM')):
     r = rule_at(a)
     check(r and r['key'] == k and r['kind'] == 'refuse', '0x%04X never written (%s)' % (a, k))
-# the boot read, the DEBUG dump C5 4C (BL-159b) and the USB-C port's trims (spec/seq/typec_trim.tsv)
+# the boot read, the DEBUG dump C5 4C (BL-159b) and the USB-C port's trims (spec/chip/rl6492/seq/typec_trim.tsv)
 EFUSE_FUNCS = ('_edptx_efuse_read', '_edptx_efuse_dump', '_typec_trim', '_trim_start')
 check(rule_at(0x24A3)['kind'] == 'rmw' and
       rule_at(0x24A3)['only_in'] == {f: [[0x01, 0x00], [0xE0, 0x40], [0x01, 0x01]] for f in EFUSE_FUNCS},
@@ -286,12 +291,11 @@ check([0x38D5, 0x38D5] in lab.get('never', []) and [0x9DA3, 0x9DAB] in lab.get('
       'LAB table: never the watchdog enable register or the AUX ports; no CMU power, pad power or AUX swing bit')
 # a row with a lost tab (every later column shifted) is refused, not read with a missing check column
 with tempfile.TemporaryDirectory() as d:
-    for sub in ('edp', 'video'):
-        os.makedirs(os.path.join(d, 'spec', sub))
-    for rel in ('never_write.tsv', 'edp/never_write_panel.tsv', 'video/never_write_video.tsv'):
+    for rel in (CHIP, BOARD):
+        os.makedirs(os.path.dirname(os.path.join(d, 'spec', rel)))
         with open(os.path.join(ROOT, 'spec', rel)) as f:
             text = f.read()
-        if rel.startswith('edp/'):
+        if '\nM1A.LABOPT\t' in text:
             head, rest = text.split('\nM1A.LABOPT\t', 1)
             row, tail = rest.split('\n', 1)
             text = head + '\nM1A.LABOPT\t' + row.replace('\t', ' ', 1) + '\n' + tail
@@ -301,19 +305,19 @@ with tempfile.TemporaryDirectory() as d:
                         os.path.join(d, 'out')], capture_output=True, text=True)
     check(r.returncode != 0 and 'M1A.LABOPT: the row has fewer columns' in r.stderr,
           'a spec row with a lost tab is refused: ' + r.stderr[-200:])
-# another board: its table over the first one's, no pin of the first board left, nothing about a pin forgotten
-OWN = os.path.join('board', 'rtd2556t_97_never_write.tsv')
+# another chip and board: their tables over the first one's, no pin of the first board left, nothing about a pin forgotten
+OWN = (os.path.join('chip', 'rl6432', 'never_write.tsv'), os.path.join('board', 'rtd2556t_97_never_write.tsv'))
 
 
 def own_board(d, change=lambda text: text):
-    """gen_never_write.py for rtd2556t_97 on a copy of the tables, its own one changed by change()"""
+    """gen_never_write.py for rtd2556t_97 on a copy of the tables, its own ones changed by change()"""
     spec = os.path.join(d, 'spec')
-    for rel in ('never_write.tsv', 'edp/never_write_panel.tsv', 'video/never_write_video.tsv', OWN):
+    for rel in (CHIP, BOARD) + OWN:
         os.makedirs(os.path.dirname(os.path.join(spec, rel)), exist_ok=True)
         with open(os.path.join(ROOT, 'spec', rel)) as f:
             text = f.read()
         with open(os.path.join(spec, rel), 'w') as f:
-            f.write(change(text) if rel == OWN else text)
+            f.write(change(text) if rel in OWN else text)
     p = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), spec, os.path.join(d, 'out')],
                        capture_output=True, text=True, env=dict(os.environ, SILMA_BOARD='rtd2556t_97'))
     if p.returncode:
@@ -383,6 +387,7 @@ if nw:
 for what, change, word in (('no row for a pin rule', without('LED1.PIN'), 'LED1.PIN'),
                            ('no row for the new port', without('R1.ISP.DDC3'), 'R1.ISP.DDC3'),
                            ('a value the rule does not take', lambda t: t.replace('0xFF\t0x02\tonly 0x02 (open drain)\tP6.4', '0xFF\t0x01\tonly 0x01\tP6.4'), 'BL.PIN'),
+                           ('no row for a chip rule', without('MEM.PLL'), 'MEM.PLL'),
                            ('"not on this board" in the table only', lambda t: t.replace('0xFF\t0x01\tonly 0x01 (push-pull)', '0xFF\tnot on this board\t-'), 'M1A.PIN78')):
     with tempfile.TemporaryDirectory() as d:
         err, nw = own_board(d, change)

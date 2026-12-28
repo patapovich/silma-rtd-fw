@@ -95,8 +95,8 @@ class Hands:
 class Terminal:
     """the person at a terminal"""
 
-    def __init__(self, out=sys.stdout, inp=sys.stdin):
-        self.out, self.inp, self.typed = out, inp, b''
+    def __init__(self, out=None, inp=None):
+        self.out, self.inp, self.typed = out or sys.stdout, inp or sys.stdin, b''
 
     def say(self, text='', indent=0):
         for para in text.split('\n'):
@@ -168,6 +168,7 @@ class Walk:
         self.h, self.ui, self.folder, self.root = hands, ui, folder, root
         self.day = day or time.strftime('%Y-%m-%d')
         self.plans = D.plans(root)
+        self.files = ()                                 # paths of the board file and the panel file, at the end
         self.wrote, self.busy = None, False             # wrote: None, 'part' (the write did not end), 'learner'
         os.makedirs(folder, exist_ok=True)
         self.dev = L.Learner(hands.send, hands.recv, hands.sleep, self.log)
@@ -236,7 +237,7 @@ class Walk:
         if self.wrote:
             self.ui.say(("The device holds Silma's learner now; it shows no picture as a monitor." if self.wrote == 'learner' else
                          'The learner was written only in part, so the device does not start. The cable still reaches it.') +
-                        ' The way back: %s.' % self.h.way_back)
+                        ' The way back:\n%s' % self.h.way_back)
             self.ui.say('To try again from here: the same command with the same folder, %s.' % self.folder)
         else:
             self.ui.say('Nothing was written to the device; it has the firmware it had.')
@@ -272,8 +273,8 @@ class Walk:
         ui.say('Silma can learn it from the device itself, because the device works: what its own firmware does to the board and the '
                'panel is right for them. Silma reads that, repeats it one pin at a time, and asks you what you see.\n')
         ui.say('  You need    your eyes on the screen and on the board. No data sheet, no meter.')
-        ui.say('  It takes    about 10 minutes. The screen goes dark several times: read this text on another screen.')
-        ui.say("  It changes  the firmware of the device: the learner replaces it. A copy of the whole flash is saved first.")
+        ui.say('  It takes    about 10 minutes. The screen goes dark several times: read this on another one.')
+        ui.say("  It changes  the firmware of the device: the learner replaces it. A copy of it is saved first.")
         ui.say('  Before      unplug everything from the board but its power, the panel and this cable.')
         if ui.line('Type  write  to go on (anything else stops here): ').lower() != 'write':
             raise Stop('you did not type write.')
@@ -349,7 +350,7 @@ class Walk:
         self.quiet()
         ui.say('6/6  The buttons, and two names.')
         keyset, buttons = self.press(L.key_lines(pics[0], chip))
-        self.write_files({'chip': chip, 'names': names, 'pins': pins, 'picture': pics[0], 'roles': roles, 'lamps': lamps, 'left': left,
+        self.write_files({'chip': chip, 'names': names, 'jobs': F.pin_jobs(self.root, chip), 'ddc_channel': dev.ddc_channel(), 'pins': pins, 'picture': pics[0], 'roles': roles, 'lamps': lamps, 'left': left,
                           'write_protect': int(facts['write_protect'], 16) if facts['write_protect'] else None, 'link': link,
                           'receiver': D.receiver(plan, pictures[0]), 'buttons': buttons, 'keyset': keyset,
                           'flash': (facts['flash'][0], bytes.fromhex(facts['flash'][1])), 'crystal_khz': khz,
@@ -507,6 +508,7 @@ class Walk:
             with open(path, 'x', encoding='utf-8') as fh:
                 fh.write(text)
             paths.append(path)
+        self.files = tuple(paths)
         ui.say('\nWritten:\n  %s\n  %s\n' % tuple(paths))
         if nameless:
             ui.say('Held by the firmware, but with no pin of their own that Silma knows: registers %s.' % ' '.join('%04X' % r for r in nameless))

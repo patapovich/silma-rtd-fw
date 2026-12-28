@@ -55,6 +55,30 @@ a digit must fit the cell width) and shrinks one em step at a time towards the m
 A page that fits at no size is a build error that lists, per mode, why (`LayoutError`); it is never clipped.
 90 / 270 orientations skip the doubled modes (auto rotation excludes double size, README "Rotation").
 
+## A panel of another size
+
+The tiles of the pages are drawn for one size of panel (`tiles_*.txt`). A panel with the resolution and (within 2 %) the
+diagonal of a drawn profile shows those pages. For any other panel the build makes the pages from the panel's file
+(`osd_design.made_profile`, `tools/gen_pair.py osd`), by the rules of this page and these:
+
+- Letters: `letters_inter.txt` holds every letter of the pages at every text size from em 16 (`cap_px_min`) to em 35 (the
+  cell's largest). The tiles are put together from them without a font renderer; the drawn tiles come out pixel for pixel the
+  same (tests/host/test_panel_sizes.py). A page text with a new character needs a new letters file
+  (`tools/osd_mockup.py letters`); the same test names a missing one.
+- Cell mode 24 x 36, single, always: the player puts texts together in that cell only. On a coarse panel the text is smaller than
+  the cell and stands in more space.
+- One text size for the menu and the information pages at every orientation, so that they share their letters.
+- A panel so dense that the largest text stays near the minimum of 16 arc minutes may go down to `cap_arcmin_dense` (12): 7"
+  1920 x 1080, 7.9" 2048 x 1536.
+- The stream may be no larger than the committed one of the same menu in bank 2 and in the last pool bank, which hold other
+  things too. While it is larger, or a page cannot be made at a size, the text goes one size down.
+- On a low panel the short card at 180 degrees may sit up to one margin further in than the margin.
+
+Text sizes this gives (first board, one input, tests/host/test_panel_sizes.py, before the step down for room): 13.3"
+1920 x 1080 em 27, 10.1" 1920 x 1200 34, 10.1" 1280 x 800 23, 15.6" 1366 x 768 17, 9.7" 1024 x 768 20, 19" 1280 x 1024 16.
+Refused: 800 x 480, 1920 x 515 (the menu does not fit) and more than 2048 lines (the OSD's vertical position ends there).
+No such panel has been seen by eye.
+
 ## Font
 
 Inter Regular 4.1 (SIL OFL 1.1, `third_party/inter/`: licence, copyright line, font file hash), 2-bit anti-aliased

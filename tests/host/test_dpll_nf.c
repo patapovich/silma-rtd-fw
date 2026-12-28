@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the display PLL verbs of ip/dpll/dpll_nf.c (spec/seq/display_freerun.tsv steps
- * 34-47, spec/seq/dpll_plan.tsv) on a fake register space, with the real code math
+ * Host test of the display PLL verbs of ip/dpll/dpll_nf.c (seq/display_freerun.tsv steps
+ * 34-47, seq/dpll_plan.tsv) on a fake register space, with the real code math
  * (lib/disp_plan.c disp_dpll_nf), the real analog fit (ip/dpll/dpll_fit.c) and the real panel
  * profile (board/pcb800869/panel_profile.c).
  *

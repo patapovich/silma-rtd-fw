@@ -14,7 +14,7 @@ linked modules (asmscan.track2) and stops on
     function,
   - a write to a port register or a port bit without an SFR row or a PTR row for the function,
   - a step table of chip/<chip>/seq_tables.c that a module names without a SEQ row (the row says that its steps were looked
-    at; that the table is the one of spec/seq/ is the gate gen's check),
+    at; that the table is the one of its sequence is the gate gen's check),
   - a library module without a LIB row: its code is not in obj/, so the walk does not see its writes.
 A row that no write uses is an error too: the table says what the image does, not what it might do.
 """

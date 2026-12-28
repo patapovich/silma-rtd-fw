@@ -220,10 +220,6 @@ def gen(job):
             % (head, purpose, guard, guard, '\n'.join(body)))
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed header is stale')
@@ -238,7 +234,7 @@ def main():
         except cfmt.NoFormatter as e:
             print('gen_consts: no formatter (%s): whitespace-free compare' % e, file=sys.stderr)
             stale = [n for n, t in texts.items() if not os.path.exists(os.path.join(ROOT, n)) or
-                     squash(open(os.path.join(ROOT, n)).read()) != squash(t)]
+                     cfmt.squash(open(os.path.join(ROOT, n)).read()) != cfmt.squash(t)]
         if stale:
             die('stale: %s (run: make consts)' % ' '.join(stale))
         print('gen_consts: %d headers fresh' % len(texts))

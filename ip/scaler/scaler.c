@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Scaler display path (spec/seq/display_freerun.tsv): free run, background, display CRC,
+ * Scaler display path (seq/display_freerun.tsv): free run, background, display CRC,
  * display state reads; capture window, sync delay, display timing, frame sync, watchdog and faults
- * (spec/seq/disp_capture.tsv, spec/seq/disp_sync_delay.tsv,
- * spec/seq/disp_timing.tsv, spec/seq/disp_fsync.tsv). The display format port is
+ * (seq/disp_capture.tsv, seq/disp_sync_delay.tsv,
+ * seq/disp_timing.tsv, seq/disp_fsync.tsv). The display format port is
  * written index first, then data, for every byte (no auto-increment). Module state: the one
  * static struct below.
  */
@@ -41,14 +41,14 @@
 
 /*
  * capture registers: every low byte is 8 bits wide; the high bits follow it
- * (spec/seq/disp_capture.tsv steps 4-14)
+ * (seq/disp_capture.tsv steps 4-14)
  */
 #define CAP_LO_BITS SCALER_CAP_H_WIDTH_WIDTH_WIDTH
 #define CAP_TOP_POS (CAP_LO_BITS + SCALER_CAP_H_HI_WIDTH_HI_WIDTH)
 #define IHS_B9_POS  (CAP_LO_BITS + SCALER_CAP_HV_DELAY_IHS_DLY_B8_WIDTH)
 /*
  * sync delay: lines low byte 8 bits; the 16-clock count low byte 8 bits
- * (spec/seq/disp_sync_delay.tsv steps 13-18)
+ * (seq/disp_sync_delay.tsv steps 13-18)
  */
 #define SYNC_LINE_LO_BITS DTG_SYNC_DELAY_LINE_LINES_WIDTH
 /* field widths: the largest line count of the delay registers */
@@ -58,11 +58,11 @@
 /* the single-clock remainder field holds 0-15, so one coarse step = 16 input clocks */
 #define SYNC_CLK_STEP (REG_FMAX(DTG_SYNC_DELAY_FINE_CLK1) + 1u)
 /*
- * display timing port: every high byte follows an 8-bit low byte (spec/seq/disp_timing.tsv
+ * display timing port: every high byte follows an 8-bit low byte (seq/disp_timing.tsv
  * steps 3-31)
  */
 #define DTG_LO_BITS DTG_DH_TOTAL_TOTAL_WIDTH
-/* faults: latched scaler fault bits (spec/seq/disp_fsync.tsv step 19) */
+/* faults: latched scaler fault bits (seq/disp_fsync.tsv step 19) */
 #define FAULT_FIFO_BITS \
 	(SCALER_FAULT_STATUS_FIFO_OVERFLOW_MASK | SCALER_FAULT_STATUS_FIFO_UNDERFLOW_MASK)
 #define FAULT_SYNC_BITS \
@@ -71,7 +71,7 @@
 static struct {
 	/*
 	 * P00.1E sync delay high bits: written whole from here, never RMW
-	 * (spec/seq/disp_capture.tsv step 14)
+	 * (seq/disp_capture.tsv step 14)
 	 */
 	uint8_t hv_delay;
 	/* input H total of the capture: the line length scaler_sync_delay() splits by */
@@ -100,7 +100,7 @@ static void dport(const uint8_t CODE *p, uint8_t n)
 	}
 }
 
-/* the display free run, see spec/seq/display_freerun.tsv steps 2-32 */
+/* the display free run, see seq/display_freerun.tsv steps 2-32 */
 void scaler_display_init(void) BANKED
 {
 	/* display format double buffer off */
@@ -148,7 +148,7 @@ void scaler_stages_off(void) BANKED
 }
 #endif
 
-/* the background colour, see spec/seq/display_freerun.tsv steps 48-54 */
+/* the background colour, see seq/display_freerun.tsv steps 48-54 */
 void scaler_background_colour(uint8_t r, uint8_t g, uint8_t b) BANKED
 {
 	/* reset the background port pointer */
@@ -193,7 +193,7 @@ uint8_t scaler_crc_start(uint8_t which) BANKED
 	}
 	if (which != SCALER_CRC_DISPLAY)
 		return E_ARG;
-	/* display CRC stop (spec/seq/display_freerun.tsv steps 55-56) */
+	/* display CRC stop (seq/display_freerun.tsv steps 55-56) */
 	reg_wr_byte(SCALER_DCRC_CTRL,
 		    SCALER_DCRC_CTRL_POINT_AFTER_DDITHER | SCALER_DCRC_CTRL_START_STOP);
 	/* display CRC start, after the D-dither */
@@ -351,7 +351,7 @@ static uint8_t blank_clock(void)
 
 static void blank_irqs_on(void)
 {
-	/* Timer1 runs only with the PWM edges (spec/seq/bl_pwm.tsv) */
+	/* Timer1 runs only with the PWM edges (seq/bl_pwm.tsv) */
 	if (TR1)
 		ET1 = 1;
 	k_int1_on();
@@ -404,7 +404,7 @@ void scaler_blank_leave(void) BANKED
 	blank_irqs_on();
 }
 
-/* the capture window, see spec/seq/disp_capture.tsv steps 4-15 */
+/* the capture window, see seq/disp_capture.tsv steps 4-15 */
 void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED
 {
 	uint16_t h_start_reg;
@@ -450,7 +450,7 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED
 
 /*
  * INDEX_WR() - one byte through an index / data port: index first, then data (PORT rows of
- * spec/seq/disp_bypass.tsv and spec/seq/display_freerun.tsv,
+ * seq/disp_bypass.tsv and seq/display_freerun.tsv,
  *). INDEX_RD - the read half: index first, then the data byte read. The two
  * macros keep the port order in one place for every port. (size): a macro inside one
  * forwarder per port, so a call site passes the index byte only; a shared function taking the two
@@ -462,7 +462,7 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED
 
 /*
  * dtg_wr() - display format port register @reg_idx takes @v (PORT rows DTG_* of
- * spec/seq/display_freerun.tsv and spec/seq/disp_bypass.tsv)
+ * seq/display_freerun.tsv and seq/disp_bypass.tsv)
  */
 static void dtg_wr(uint8_t reg_idx, uint8_t v)
 {
@@ -471,7 +471,7 @@ static void dtg_wr(uint8_t reg_idx, uint8_t v)
 
 /*
  * sd_wr() - scale-down port register @reg_idx takes @v (PORT rows SCALER_SD_* of
- * spec/seq/disp_bypass.tsv)
+ * seq/disp_bypass.tsv)
  */
 static void sd_wr(uint8_t reg_idx, uint8_t v)
 {
@@ -480,7 +480,7 @@ static void sd_wr(uint8_t reg_idx, uint8_t v)
 
 /*
  * su_wr() - scale-up port register @reg_idx takes @v (PORT rows SCALER_SU_* of
- * spec/seq/disp_bypass.tsv)
+ * seq/disp_bypass.tsv)
  */
 static void su_wr(uint8_t reg_idx, uint8_t v)
 {
@@ -489,7 +489,7 @@ static void su_wr(uint8_t reg_idx, uint8_t v)
 
 /*
  * fifo_wr() - FIFO window port register @reg_idx takes @v (PORT rows MEM_FIFO_* of
- * spec/seq/disp_bypass.tsv)
+ * seq/disp_bypass.tsv)
  */
 static void fifo_wr(uint8_t reg_idx, uint8_t v)
 {
@@ -523,13 +523,13 @@ static void dtg_upd(uint8_t reg_idx, uint8_t mask, uint8_t v)
 		F##_MASK, (n))
 /*
  * scale-down V factor: 5 + 8 + 8 + 3 bits, the extension bits lowest
- * (spec/seq/disp_bypass.tsv steps 9-12)
+ * (seq/disp_bypass.tsv steps 9-12)
  */
 #define SDV_L_POS SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_WIDTH
 #define SDV_M_POS (SDV_L_POS + SCALER_SD_V_FACTOR_L_FACTOR_WIDTH)
 #define SDV_H_POS (SDV_M_POS + SCALER_SD_V_FACTOR_M_FACTOR_WIDTH)
 /*
- * scale-down H factor: 8 + 8 + 8 bits; output size: 8 low bits (spec/seq/disp_bypass.tsv
+ * scale-down H factor: 8 + 8 + 8 bits; output size: 8 low bits (seq/disp_bypass.tsv
  * steps 5-7, 13-16)
  */
 #define SDH_M_POS  SCALER_SD_H_FACTOR_L_FACTOR_WIDTH
@@ -537,14 +537,14 @@ static void dtg_upd(uint8_t reg_idx, uint8_t mask, uint8_t v)
 #define SD_LO_BITS SCALER_SD_OUT_WIDTH_L_WIDTH_WIDTH
 /*
  * FIFO window: 8 low bits, 4 high bits, then the top bit
- * (spec/seq/disp_bypass.tsv steps 30-33)
+ * (seq/disp_bypass.tsv steps 30-33)
  */
 #define FIFO_LO_BITS MEM_FIFO_WIN_DATA_DATA_WIDTH
 #define FIFO_TOP_POS (FIFO_LO_BITS + MEM_FIFO_WIN_HI_WRITE_LEN_HI_WIDTH)
 #define MEM_LO_BITS  MEM_MAIN_PIXELS_PIXELS_WIDTH
 
 /*
- * scale-up factor: 4 + 8 + 8 bits (spec/seq/disp_scale.tsv
+ * scale-up factor: 4 + 8 + 8 bits (seq/disp_scale.tsv
  * steps 18-24); the V fields have the H widths
  */
 #define SUF_M_POS SCALER_SU_H_FACTOR_L_FACTOR_WIDTH
@@ -553,7 +553,7 @@ STATIC_ASSERT(SCALER_SU_V_FACTOR_H_FACTOR_WIDTH == SCALER_SU_H_FACTOR_H_FACTOR_W
 	      "scale-up V factor has the H layout");
 /*
  * scale-up factor of a bypassed axis = every factor bit set
- * (spec/seq/disp_bypass.tsv steps 19-26)
+ * (seq/disp_bypass.tsv steps 19-26)
  */
 #define SU_FACTOR_NONE                                                    \
 	(((uint32_t)REG_FMAX(SCALER_SU_H_FACTOR_H_FACTOR) << SUF_H_POS) | \
@@ -573,8 +573,8 @@ static uint8_t pass_init(const struct scale_pass XDATA *p, uint8_t a, uint8_t no
 }
 
 /*
- * sd_load() - scale-down pass @p (spec/seq/disp_bypass.tsv steps 3-17 at 1:1,
- * spec/seq/disp_scale.tsv steps 2-16 scaled): enables off first,
+ * sd_load() - scale-down pass @p (seq/disp_bypass.tsv steps 3-17 at 1:1,
+ * seq/disp_scale.tsv steps 2-16 scaled): enables off first,
  * factors, initial phases and output size through the port, enables last (
  * read back the 1:1 bytes). A bypassed axis takes factor 1:1 and
  * phase 0. The first write clears V_COMP too (the control mask of the first step) in both forms.
@@ -612,7 +612,7 @@ static void sd_load(const struct scale_pass XDATA *p)
 
 /*
  * coef_copy() - one coefficient table: Silma's own filter, tap-major
- * (spec/seq/disp_scale.tsv steps 28, 30)
+ * (seq/disp_scale.tsv steps 28, 30)
  */
 static void coef_copy(void)
 {
@@ -623,7 +623,7 @@ static void coef_copy(void)
 }
 
 /*
- * coef_load() - both coefficient tables (spec/seq/disp_scale.tsv steps 27-31; the load as
+ * coef_load() - both coefficient tables (seq/disp_scale.tsv steps 27-31; the load as
  * the reference does it): port open for table 1,
  * the table, port to table 2, the table, then the port closed with H reading table 1 and V table 2.
  * The second bank at port index 0x20 is never used (design:scaler-coef).
@@ -647,10 +647,10 @@ static void coef_load(void)
 }
 
 /*
- * su_load() - scale-up pass @p (spec/seq/disp_bypass.tsv steps 18-28 at 1:1,
- * spec/seq/disp_scale.tsv steps 17-32 scaled): enables off first,
+ * su_load() - scale-up pass @p (seq/disp_bypass.tsv steps 18-28 at 1:1,
+ * seq/disp_scale.tsv steps 17-32 scaled): enables off first,
  * factors and coefficient start per axis (a bypassed axis: all ones), fixed coefficients on a
- * bypassed axis (P00.37 h_fixed / v_fixed, spec/seq/disp_bypass.tsv step 27;
+ * bypassed axis (P00.37 h_fixed / v_fixed, seq/disp_bypass.tsv step 27;
  *), the own tables when an axis scales, then H on and V on only when the
  * height scales.
  */
@@ -683,7 +683,7 @@ static void su_load(const struct scale_pass XDATA *p)
 			SCALER_SU_CTRL_H_EN_ON);
 }
 
-/* FIFO window = w x h (read width, write length), spec/seq/disp_bypass.tsv steps 30-33 */
+/* FIFO window = w x h (read width, write length), seq/disp_bypass.tsv steps 30-33 */
 static void fifo_window(uint16_t w, uint16_t h)
 {
 	FIFO_WR(MEM_FIFO_WIN_HI, REG_VPUT(MEM_FIFO_WIN_HI_READ_WIDTH_HI, w >> FIFO_LO_BITS) |
@@ -697,7 +697,7 @@ static void fifo_window(uint16_t w, uint16_t h)
 }
 
 /*
- * spec/seq/disp_bypass.tsv steps 34-50: memory line buffer = w x h, capture and display on,
+ * seq/disp_bypass.tsv steps 34-50: memory line buffer = w x h, capture and display on,
  * settings committed. One write per sequence row (W rows whole bytes, RMW rows one field), the
  * reference sequence order.
  */
@@ -817,8 +817,8 @@ static void scaling_known(void)
 #endif
 
 /*
- * the scaling passes, see spec/seq/disp_bypass.tsv steps 3-52 (scaled:
- * spec/seq/disp_scale.tsv)
+ * the scaling passes, see seq/disp_bypass.tsv steps 3-52 (scaled:
+ * seq/disp_scale.tsv)
  */
 void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass XDATA *up) BANKED
 {
@@ -837,7 +837,7 @@ void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass
 }
 
 /*
- * the sync delay of a bob field (spec/seq/disp_sync_delay.tsv steps 19-21): two
+ * the sync delay of a bob field (seq/disp_sync_delay.tsv steps 19-21): two
  * delays half an input line apart, split by disp_sync_bob(); the progressive path below stays
  * as it was (the second delay 0)
  */
@@ -873,7 +873,7 @@ static uint8_t sync_delay_bob(uint16_t lines, uint16_t rest)
 	return E_OK;
 }
 
-/* the sync delay, see spec/seq/disp_sync_delay.tsv */
+/* the sync delay, see seq/disp_sync_delay.tsv */
 uint8_t scaler_sync_delay(uint32_t input_clocks) BANKED
 {
 	uint16_t lines;
@@ -887,7 +887,7 @@ uint8_t scaler_sync_delay(uint32_t input_clocks) BANKED
 	LDIV.d = scaler.ih_total;
 	long_div_far();
 	if (LDIV.q > SYNC_LINES_MAX)
-		return E_ARG; /* also a delay below 0 (disp_sync_delay()) */
+		return E_ARG;
 	lines = (uint16_t)LDIV.q;
 	rest = (uint16_t)LDIV.n;
 	if (POLICY_BOB && scaler.field != SCALER_FIELD_OFF)
@@ -915,7 +915,7 @@ uint8_t scaler_sync_delay(uint32_t input_clocks) BANKED
 	return E_OK;
 }
 
-/* bob of an interlaced field, see spec/seq/disp_scale.tsv steps 33-38 */
+/* bob of an interlaced field, see seq/disp_scale.tsv steps 33-38 */
 void scaler_field(uint8_t field) BANKED
 {
 	/* plain bytes, no bool temporaries (SDCC bit area) */
@@ -955,11 +955,11 @@ static void dtg_wr16(uint8_t hi_index, uint8_t lo_index, uint16_t v)
 /* scaler_free_run_total() body, called directly in this file (no bank trampoline round trip) */
 static void free_run_total(uint16_t dv_total)
 {
-	/* free-run DV total, see spec/seq/disp_timing.tsv steps 27-28, 30-31 */
+	/* free-run DV total, see seq/disp_timing.tsv steps 27-28, 30-31 */
 	dtg_wr16(DTG_FREE_RUN_DV_TOTAL_HI_INDEX, DTG_FREE_RUN_DV_TOTAL_INDEX, dv_total);
 }
 
-/* the display timing, see spec/seq/disp_timing.tsv steps 3-28 */
+/* the display timing, see seq/disp_timing.tsv steps 3-28 */
 void scaler_display_timing(const struct scaler_timing XDATA *t) BANKED
 {
 	uint16_t dh_total_reg;
@@ -991,7 +991,7 @@ void scaler_free_run_total(uint16_t dv_total) BANKED
 	free_run_total(dv_total);
 }
 
-/* frame sync, see spec/seq/disp_fsync.tsv steps 21-22 */
+/* frame sync, see seq/disp_fsync.tsv steps 21-22 */
 void scaler_frame_sync(bool on) BANKED
 {
 	if (on) {
@@ -1013,7 +1013,7 @@ void scaler_frame_sync(bool on) BANKED
 
 void scaler_background(bool forced) BANKED
 {
-	/* off: spec/seq/disp_fsync.tsv step 36; on is the input-event write of svc_disp */
+	/* off: seq/disp_fsync.tsv step 36; on is the input-event write of svc_disp */
 	if (forced)
 		reg_fwr_name(DTG_CTRL_FORCE_BG_EN, DTG_CTRL_FORCE_BG_EN_ON);
 	else
@@ -1023,7 +1023,7 @@ void scaler_background(bool forced) BANKED
 void scaler_double_buffer(bool on) BANKED
 {
 	/*
-	 * see spec/seq/disp_fsync.tsv steps 8-10: off = both bytes 0; on = immediate double
+	 * see seq/disp_fsync.tsv steps 8-10: off = both bytes 0; on = immediate double
 	 * buffer enable
 	 */
 	reg_wr(SCALER_DBUF_CTRL_REG, REG_FIELDS_OFF);
@@ -1044,17 +1044,17 @@ void scaler_double_buffer_ready(bool ready) BANKED
 void scaler_faults_clear(void) BANKED
 {
 	/*
-	 * see spec/seq/disp_fsync.tsv steps 17-18: every latched fault, then the DVS timeout
+	 * see seq/disp_fsync.tsv steps 17-18: every latched fault, then the DVS timeout
 	 * flag. P00.0C is written whole (one byte write): its watchdog
 	 * enables go to 0, so the clear also disarms the display watchdog; scaler_watchdog_arm()
 	 * arms it again.
 	 */
 	reg_wr(SCALER_FAULT_STATUS_REG, SCALER_FAULT_STATUS_W1C_MASK);
 	/*
-	 * the on-line range flags too (key P16.16, the clear in spec/seq/disp_fsync.tsv step
+	 * the on-line range flags too (key P16.16, the clear in seq/disp_fsync.tsv step
 	 * 29): scaler_faults() reports them, so a tune after a glitch must start without them.
 	 * (N60 quiet): without this clear every hold retry failed on the latched range flag (fault
-	 * byte 0x04) for 25-90 s; only a receiver lock (spec/seq/rx_irq_route.tsv step 6)
+	 * byte 0x04) for 25-90 s; only a receiver lock (seq/rx_irq_route.tsv step 6)
 	 * cleared it.
 	 */
 	reg_wr(MEAS_ONLINE_IRQ_RANGE_REG, MEAS_ONLINE_IRQ_RANGE_W1C_MASK);
@@ -1069,7 +1069,7 @@ static uint8_t faults_read(void)
 	uint8_t faults;
 
 	/*
-	 * see spec/seq/disp_fsync.tsv step 19: FIFO under / overflow and input sync errors;
+	 * see seq/disp_fsync.tsv step 19: FIFO under / overflow and input sync errors;
 	 * on-line measure range
 	 */
 	status = reg_rd(SCALER_FAULT_STATUS_REG);
@@ -1091,7 +1091,7 @@ uint8_t scaler_faults(void) BANKED
 static void input_watch_off(void)
 {
 	/*
-	 * see spec/seq/disp_fsync.tsv steps 25-27: on-line measure range / overflow / V sync
+	 * see seq/disp_fsync.tsv steps 25-27: on-line measure range / overflow / V sync
 	 * timeout -> watchdog, off
 	 */
 	reg_wr(MEAS_ONLINE_WDOG_RANGE_REG, REG_FIELDS_OFF);
@@ -1102,7 +1102,7 @@ static void input_watch_off(void)
 void scaler_watchdog_disarm(void) BANKED
 {
 	/*
-	 * see spec/seq/disp_fsync.tsv step 5: whole byte, before the background is forced
+	 * see seq/disp_fsync.tsv step 5: whole byte, before the background is forced
 	 * (rule M1B.WDOG)
 	 */
 	reg_wr(DTG_WDOG_CTRL_REG, REG_FIELDS_OFF);
@@ -1112,7 +1112,7 @@ void scaler_watchdog_disarm(void) BANKED
 
 void scaler_watchdog_arm(void) BANKED
 {
-	/* see spec/seq/disp_fsync.tsv steps 24-34: disarmed, every latched flag cleared */
+	/* see seq/disp_fsync.tsv steps 24-34: disarmed, every latched flag cleared */
 	reg_wr(DTG_WDOG_CTRL_REG, DTG_WDOG_CTRL_DVS_TIMEOUT_FLAG_CLEAR);
 	input_watch_off();
 	reg_wr(SCALER_FAULT_STATUS_REG, SCALER_FAULT_STATUS_W1C_MASK);
@@ -1137,7 +1137,7 @@ bool scaler_watchdog_tripped(void) BANKED
 {
 	/*
 	 * belief: an armed watchdog forces the background on any latched fault
-	 * (spec/seq/disp_fsync.tsv step 31)
+	 * (seq/disp_fsync.tsv step 31)
 	 */
 	return scaler.wd_armed && faults_read() != SCALER_FAULT_NONE;
 }

@@ -3,7 +3,7 @@
 /*
  * Receiver PHY, RL6432 variant (spec/first.md "The PHY lock"). Only writer of the RXPHY_*
  * registers, but for the clock detector's input (chip/rl6432/chip.c). Every byte comes from the
- * spec: the steps are the tables of spec/seq/rx_phy_rl6432.tsv, what depends on the clock is a row
+ * spec: the steps are the tables of seq/rx_phy_rl6432.tsv, what depends on the clock is a row
  * of spec/chip/rl6432/rxphy_rows.tsv, copied to XDATA as the parameters of these tables. Up to
  * 200 MHz the CMU makes the clock and a digital clock recovery follows the data; above it every
  * data lane has its own VCO (analog clock recovery). The PHY gives no status bit to wait
@@ -69,7 +69,7 @@ static struct {
 /**
  * hdmirx_phy_init() - port in HDMI mode, bias, termination level, clock lane on
  *
- * See spec/seq/rx_phy_rl6432.tsv. Terminations stay off (hdmirx_phy_term()). Call once after
+ * See seq/rx_phy_rl6432.tsv. Terminations stay off (hdmirx_phy_term()). Call once after
  * chip_pwr_up_step(CHIP_PWR_HDMI_RX) returned STEP_DONE.
  *
  * Context: main.

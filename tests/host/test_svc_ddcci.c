@@ -558,8 +558,9 @@ static void colour_preset(void)
 
 /*
  * VCP 0x60 (spec/ddcci/README.md "Input"): an image with HDMI as its one input lists it and
- * answers 11, whatever a host sets; an image with the DP receiver answers the input in use, and a
- * Set of a code of its list asks for that select, nothing else does
+ * answers 11, whatever a host sets; an image with a second input (0F the DP receiver, 01 the analog
+ * one) answers the input in use, and a Set of a code of its list asks for that select, nothing else
+ * does
  */
 #if SILMA_HDMI_ONLY
 static void input_code(void)
@@ -583,6 +584,8 @@ static void input_code(void)
 	}
 }
 #else
+#define INPUT_2ND (SILMA_VGA_IN ? 0x01u : 0x0Fu)
+
 static void input_code(void)
 {
 	static const char caps[] = SV_CAPS;
@@ -590,14 +593,15 @@ static void input_code(void)
 	unsigned int want;
 
 	boot(0u);
-	EXPECT(!!strstr(caps, " 60(11 0F) "), "capabilities %s", caps);
+	EXPECT(!!strstr(caps, SILMA_VGA_IN ? " 60(11 01) " : " 60(11 0F) "), "capabilities %s",
+	       caps);
 	set_puts = 0u;
 	for (v = 0u; v <= 0xFFFFu; v++) {
 		selected = NO_SELECT;
 		ddcci.req.vcp = 0x60u;
 		ddcci.req.value = (uint16_t)v;
 		set_vcp();
-		want = v == 0x11u ? SVC_INPUT_HDMI : v == 0x0Fu ? SVC_INPUT_DP : NO_SELECT;
+		want = v == 0x11u ? SVC_INPUT_HDMI : v == INPUT_2ND ? SVC_INPUT_DP : NO_SELECT;
 		EXPECT(selected == want, "Set 0x60 %04X: select %u", v, selected);
 	}
 	EXPECT(set_puts == 0u, "%s", "the store holds no input select");
@@ -606,7 +610,7 @@ static void input_code(void)
 		ddcci.req.vcp = 0x60u;
 		(void)get_vcp();
 		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == 0u && ddcci.out[7] == 1u &&
-			       ddcci.out[8] == 0u && ddcci.out[9] == (v == 0u ? 0x11u : 0x0Fu),
+			       ddcci.out[8] == 0u && ddcci.out[9] == (v == 0u ? 0x11u : INPUT_2ND),
 		       "Get 0x60, input %u in use: rc %u, %02X", v, ddcci.out[3], ddcci.out[9]);
 	}
 }

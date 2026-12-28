@@ -274,6 +274,26 @@ bool in_dp_deep(void);
 void in_vga_power_up(void);
 
 /**
+ * in_vga_power_down() - the search ends: sampling clock, converter and sync processor off
+ *
+ * Before the input group loses its power. in_vga_power_up() starts anew; the adjustments that are
+ * kept (lib/vga_store.h) stay.
+ * Context: main.
+ */
+void in_vga_power_down(void);
+
+/**
+ * in_vga_away() - no source sends syncs
+ *
+ * H sync alone is no signal either, once a search has tried it.
+ * Context: main.
+ *
+ * Return: 1: the input may lose its power until the next look, 0: syncs are there, or edges that
+ * may be some.
+ */
+uint8_t in_vga_away(void);
+
+/**
  * in_vga_lock_step() - one look of the input's step machine
  *
  * Context: main, once per main loop pass after in_vga_power_up().
@@ -289,14 +309,14 @@ uint8_t in_vga_lock_step(void);
  *
  * One it already has stays (in_vga_path_release()). The input service decides. Context: main.
  */
-void in_vga_path_hold(uint8_t held);
+void in_vga_path_hold(uint8_t held) BANKED;
 
 /**
  * in_vga_path_release() - the scaler's capture input back to the HDMI receiver
  *
  * Context: main.
  */
-void in_vga_path_release(void);
+void in_vga_path_release(void) BANKED;
 
 /**
  * in_vga_path() - this input has the scaler's capture input
@@ -305,14 +325,14 @@ void in_vga_path_release(void);
  *
  * Return: 1 or 0.
  */
-uint8_t in_vga_path(void);
+uint8_t in_vga_path(void) BANKED;
 
 /**
  * in_vga_status() - IN_ST_* of the last in_vga_lock_step()
  *
  * Context: main.
  */
-uint8_t in_vga_status(void);
+uint8_t in_vga_status(void) BANKED;
 
 /**
  * in_vga_error() - why there is no picture

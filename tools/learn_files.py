@@ -10,11 +10,12 @@ device.
     board_text(facts)  -> (text, function registers of held pins that have no pin of their own and so no line)
     panel_text(facts)  -> text
 
-FACTS is a dict: name, printed, day, chip, names {function register: 'pin 78'}, pins (the table, learner.Found), picture
+FACTS is a dict: name, printed, day, chip, names {function register: 'pin 78'}, jobs {function register: its fixed job in the chip}, pins (the table, learner.Found), picture
 (device_read.pins), roles, lamps and left (learner.by_eye), write_protect (the register of the pin that the writer had to raise
 to get the learner into the flash), link (device_read.link), receiver (device_read.receiver), buttons (learner.buttons), flash
-(size in MB, three ID bytes), keyset (a name of spec/keys/keysets.tsv or None), crystal_khz, efuse (state and byte of the block), caps, edid, and panel_name, panel_label."""
+(size in MB, three ID bytes), keyset (a name of spec/keys/keysets.tsv or None), crystal_khz, ddc_channel (or None), efuse (state and byte of the block), caps, edid, and panel_name, panel_label."""
 import math
+import os
 
 import device_read as D
 import learner as L
@@ -50,9 +51,10 @@ def _held(state):
 
 
 def pin_lines(f):
-    """[(use, value, note)] of [pins], and the registers of the held pins that have no name"""
+    """[(use, value, note)] of [pins], the held pins with a fixed job in the chip [(name, job, state)], and the registers of the held pins
+    that have no name"""
     at, names = {p.pin: p for p in f['pins']}, f['names']
-    out, used, nameless = [], set(), []
+    out, used, fixed, nameless = [], set(), [], []
 
     def put(use, reg, state, words, note):
         if reg not in names:
@@ -88,10 +90,13 @@ def pin_lines(f):
         if p.pin not in names:
             nameless.append(p.pin)
             continue
+        if p.pin in f['jobs']:                  # the firmware's part for that job owns the pin (tools/gen_board.py refuses a line)
+            fixed.append((names[p.pin], f['jobs'][p.pin], '%s, %s' % (_kind(p.off), _held(p.off))))
+            continue
         n += 1
         note = 'steady in the factory firmware; kept the same' if p.on == p.off else 'its job was not seen; kept as without a picture'
         out.append(('hold %d' % n, '%s, %s, %s' % (names[p.pin], _kind(p.off), _held(p.off)), note))
-    return out, nameless
+    return out, fixed, nameless
 
 
 def drive_level(link, efuse, root=L.ROOT):
@@ -114,13 +119,14 @@ def _table(rows):
 
 def board_text(f):
     link, rx = f['link'], f['receiver'] or {'port': None, 'swap_br': None, 'swap_pn': None}
-    pins, nameless = pin_lines(f)
+    pins, fixed, nameless = pin_lines(f)
     mv, db = drive_level(link, f['efuse'])
     khz = f['crystal_khz']
     near = khz is not None and abs(khz / L.XTAL_KHZ - 1) < XTAL_NEAR
     swapped = {0: 'normal', link['lanes']: 'swapped'}.get(len(link['swapped']), UNKNOWN)
     yes = lambda v: UNKNOWN if v is None else 'yes' if v else 'no'          # noqa: E731
     seen, told = 'read from the factory firmware', 'the link trained with it without an error'
+    ddc = f.get('ddc_channel')
     part = [
         '# Silma board file: %s. Learnt on %s from a device that showed a picture with its factory firmware.' % (f['name'], f['day']),
         '# Every pin below is held only in a state that firmware was seen to hold it in. The note of each line says who told it.',
@@ -130,8 +136,9 @@ def board_text(f):
             ('flash', '%d MB, id %s' % (f['flash'][0], ' '.join('%02X' % x for x in f['flash'][1])), 'read from the device'),
             ('buttons', f.get('keyset') or UNKNOWN, 'you pressed them; their values stand below the pin' if f['buttons'] else ''), ('audio', 'none', 'not learnt: the sound stays off')]),
         '\n[inputs]', 'hdmi = in test',
-        '\n[hdmi]', _table([(k, v, '' if v == UNKNOWN else seen) for k, v in (
-            ('receiver port', str(rx['port'] or UNKNOWN)), ('swap blue-red', yes(rx['swap_br'])), ('swap polarity', yes(rx['swap_pn'])))]),
+        '\n[hdmi]', _table([(k, v, '' if v == UNKNOWN else note) for k, v, note in (
+            ('receiver port', str(rx['port'] or UNKNOWN), seen), ('ddc channel', UNKNOWN if ddc is None else str(ddc), 'the learner answered there'),
+            ('swap blue-red', yes(rx['swap_br']), seen), ('swap polarity', yes(rx['swap_pn']), seen))]),
         '\n[panel port]', _table([
             ('kind', 'edp', ''), ('connector', UNKNOWN, 'no device can tell; it fits, because this pair was running'),
             ('lanes', str(link['lanes']), told), ('lane speed', '%g Gb/s' % (link['kbps'] / 1e6), told),
@@ -140,6 +147,8 @@ def board_text(f):
             ('pre-emphasis', db + ' dB' if db else UNKNOWN, seen + ', code ' + link['preemphasis'][0]),
             ('supply', 'not measured', 'it suits the panel it was running'), ('backlight', UNKNOWN, 'as above')]),
         '\n[pins]', '# A pin that is not listed here is never written.', _table(pins)]
+    part += ['# %s has a fixed job in the chip (%s), so it has no line. The factory firmware held it: %s' % (name[0].upper() + name[1:], job, state)
+             for name, job, state in fixed]
     if f['buttons']:
         part.append('# What the chip read (0 to 255) while a button was pressed:')
         part += ['#   %-8s %d .. %d on %s' % (name, lo, hi, f['names'][L.KEY_PINS[f['chip']][line]]) for name, (line, lo, hi) in f['buttons'].items()]
@@ -211,11 +220,26 @@ def panel_text(f):
             ('v back porch', str(t['v_start'] - t['v_sync']), own)]),
         '\n[power]', '# No device can tell these. They are the waits of the first panel Silma ran.',
         _table([(key, '%s ms' % rows[row]['value'], usual if key == WAITS[0][0] else '') for key, row in WAITS]),
-        '\n[limits]', '# only the timing the panel itself names, the clock half a percent either way', _table([
+        '\n[limits]', '# only the timing the panel itself names, the clock half a percent either way. There is no line for a variable refresh:',
+        '# nobody has watched this panel with such a source, so each of its frames keeps the vertical blank below', _table([
             ('pixel clock', '%.2f .. %.2f MHz' % (khz * 0.995 / 1000, khz * 1.005 / 1000), ''), ('vertical blank', 'up to %d us' % blank_us, ''),
             ('refresh', 'from %d Hz' % int(hz - 0.5), ''), ('h total', '%d .. %d' % (ht, ht), ''), ('v total', 'from %d' % vt, ''),
             ('v total in a window', 'from %d' % vt, ''), ('v front porch', 'from %d' % (vt - t['v_active'] - t['v_start']), '')]),
         '\n[reports]', 'ids = %s  # what this panel answered' % edid_id(e), ''])
+
+
+def pin_jobs(root, chip):
+    """{function register: job} of the pins whose job is fixed in the chip (spec/chip/<chip>/pins.tsv)"""
+    out, head = {}, None
+    with open(os.path.join(root, 'spec', 'chip', chip, 'pins.tsv'), encoding='utf-8') as fh:
+        for ln in fh:
+            if ln.strip() and ln[0] != '#':
+                cells = ln.rstrip('\n').split('\t')
+                r = dict(zip(head, cells)) if head else None
+                head = head or cells
+                if r and r['job'] != '-':
+                    out[int(r['fn_reg'], 16)] = r['job']
+    return out
 
 
 def pin_names(plan_set, chip):

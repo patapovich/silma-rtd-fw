@@ -63,7 +63,7 @@ bool disp_clock_busy(void) BANKED;
 /**
  * disp_boot_clock() - DPLL off and on at the panel clock
  *
- * See spec/seq/display_freerun.tsv steps 34-47. The timing part (display free run) and the rest
+ * See seq/display_freerun.tsv steps 34-47. The timing part (display free run) and the rest
  * of the clock part (black background, display CRC restart) are scaler verbs svc_disp_run() calls
  * itself: ip/scaler is BANKED, and a BANKED function must not end with a BANKED call
  * (docs/banking.md).

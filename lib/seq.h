@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Step-table sequencer: plays a generated step table (chip/<chip>/seq_tables.c, from spec/seq/ by
- * tools/gen_seq.py; format in spec/seq/README.md, "Step tables") from the main context. Chip
+ * Step-table sequencer: plays a generated step table (chip/<chip>/seq_tables.c, from its seq/ by
+ * tools/gen_seq.py; format in spec/chip/seq.md, "Step tables") from the main context. Chip
  * independent: the tables carry every address and value.
  *
  * A table is a byte stream: one opcode, then its operands, END last. A service starts a run with
@@ -71,7 +71,7 @@
 #define SEQ_WAIT 1u /* arm a timer for ctx->wait_ms, then call seq_run() again */
 #define SEQ_ERR  2u /* a POLL timed out or an unknown opcode (ctx->err); the run stops */
 
-/* ctx->err of an unknown opcode (spec/seq never gives a table step this code) */
+/* ctx->err of an unknown opcode (no sequence gives a table step this code) */
 #define SEQ_E_OP 0xFFu
 
 /**

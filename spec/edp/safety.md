@@ -25,7 +25,7 @@ P80_0F, which the factory firmware also writes, is not written: it changes the c
 | POWERING_OFF | 1 then 0 (last step) | 1 (first step) | 0x02 after 200 ms (normal off) or at once (fault off) | allowed |
 | LAB_PARK (LAB builds) | 1 | 1 | 0x02 (idle) | allowed; LAB writes of `debug_lab_write_allow.tsv` only (`lab.md`) |
 
-## Rules (`never_write_panel.tsv`, static and emulator checks)
+## Rules (rows `M1A.*` of `never_write.tsv`, static and emulator checks)
 
 | key | rule | reason |
 |---|---|---|
@@ -113,5 +113,5 @@ Still open after the M0 close commits of 2026-12-06 (the M0 code writes FE21 bef
 | crt0 snapshot | add FE21, P10_31 and P10_33 to the snapshot (OF-VCCGLITCH, OF-SCALER-RESET); crt0 clears GA_UP, TX_UP, DCLK_UP and PS_A0; then (2026-12-06) crt0 writes FE23 = 0x01, FE21 = 0x00, P10_33 = 0x02, P10_31 = 0x01 (seq crt0 steps 10b-10e, rule M1A.CRT0.PINS) | open facts; `debug_panel.md`; hardware review 2026-12-06 |
 | `debug_slave.md` | status block 0x30-0x3F stays reserved; M1a block at D840-D89F, AUX block at D8A0-D8BF; poke scratch D8C0-D8FF, DA00-DFFF; display_power breadcrumb D750-D752 in the no-init list; command `A0`; `C5 10/11/12` | `debug_panel.md`; `power_domain.md` |
 | `debug_peek_allow.tsv`, `debug_poke_allow.tsv` | merge the M1a rows with the `gate` column (generator and gate `dbgallow` learn the gates GA, TX, DCLK) | `debug_panel.md` |
-| `never_write.tsv` | rows PANEL and BL become the state rules M1A.VCC.ON / M1A.BL.ON / M1A.BL.FIRST; add the other M1A rows | `never_write_panel.tsv` |
+| `never_write.tsv` | rows PANEL and BL become the state rules M1A.VCC.ON / M1A.BL.ON / M1A.BL.FIRST; add the other M1A rows | `never_write.tsv` |
 | `irq.tsv` | no new interrupt in M1a: P9C_72 (HPD IRQ enables) = 0x00, P9D_B2 (AUX IRQ enables) = 0x00, INT0 stays off | `seq/dptx_init.tsv` |

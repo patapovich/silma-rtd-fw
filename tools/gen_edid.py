@@ -142,6 +142,17 @@ def read_rows(path):
     return rows
 
 
+def panel_rows(rows, macros):
+    """the rows with what tools/edid_fit.py changes for a panel of another size"""
+    out = dict(rows)
+    for p, v in ev.fitted(ROOT, dict(macros, EDID_ILACE_ON=0)).items():
+        if v is None:
+            out.pop(p, None)
+        else:
+            out[p] = {'path': p, 'value': v, 'source': '', 'meaning': 'fitted to the panel by tools/edid_fit.py'}
+    return out
+
+
 def header_macros(text):
     """{name: value or None} of the #defines of lib/edid_gen.h (None: not a plain number)"""
     return {m.group(1): None if m.group(2) or not m.group(3) else int(m.group(3), 0) for m in HDEFINE.finditer(text)}
@@ -317,11 +328,6 @@ def gen(rows, header_text):
                      ['};', ''])
 
 
-def squash(t):
-    """text without the formatter's freedom: whitespace, macro line continuations, comment reflow"""
-    return re.sub(r'\s+', '', re.sub(r'\n[ \t]*\*(?!/)', ' ', t.replace('\\\n', '')))
-
-
 def hex_text(rel, data):
     """a spec byte image: comment lines, then 'OFF: b0 b1 ...' lines"""
     rows = ['%02X: %s' % (o, ' '.join('%02X' % b for b in data[o:o + HEX_ROW])) for o in range(0, len(data), HEX_ROW)]
@@ -340,14 +346,15 @@ def gen_feat(data, header):
     """board/<board>/edid_feat.c: the audio blocks, placed after the video data block of the table data"""
     rows = {r['item']: r['value'] for r in csv.DictReader(
         (ln for ln in open(os.path.join(ROOT, AUDIO_SPEC)) if not ln.startswith('#')), delimiter='\t')}
+    silent = rows.get('edid_audio') == 'none'                   # a board without audio: no block, and no image links the file (condition aout)
     m = re.fullmatch(r'lpcm_2ch((?:_\d+)+)', rows.get('edid_audio', ''))
     words = m.group(1)[1:].split('_') if m else []
     rates, bits = [w for w in words if w in SAD_RATE], [w for w in words if w in SAD_BITS]
-    if not rates or not bits or len(rates) + len(bits) != len(words) or len(set(words)) != len(words):
-        die('%s: edid_audio %r is not lpcm_2ch_<rates>_<bits>' % (AUDIO_SPEC, rows.get('edid_audio')))
+    if not silent and (not rates or not bits or len(rates) + len(bits) != len(words) or len(set(words)) != len(words)):
+        die('%s: edid_audio %r is not none or lpcm_2ch_<rates>_<bits>' % (AUDIO_SPEC, rows.get('edid_audio')))
     sad = [SAD_LPCM_2CH, sum(SAD_RATE[w] for w in rates), sum(SAD_BITS[w] for w in bits)]
     speaker = [SPEAKER_FL_FR, 0, 0]
-    blk = [TAG_AUDIO << 5 | len(sad)] + sad + [TAG_SPEAKER << 5 | len(speaker)] + speaker
+    blk = [] if silent else [TAG_AUDIO << 5 | len(sad)] + sad + [TAG_SPEAKER << 5 | len(speaker)] + speaker
     room = header_macros(header)['EDID_FEAT_BLK_MAX']
     cta = data[CTA_AT:]
     at = CTA_FIRST
@@ -371,8 +378,8 @@ def gen_feat(data, header):
         die('no room for %d bytes of the AMD VRR block behind the others' % len(vrr))
     out = []
     for name, flags, cmt, b in (
-            ('EDID_FEAT_AUDIO', '0x%02Xu, /* basic audio */' % CTA_BASIC_AUDIO,
-             'audio data block (LPCM, 2 channels), speaker allocation block', blk),
+            ('EDID_FEAT_AUDIO', '0u,' if silent else '0x%02Xu, /* basic audio */' % CTA_BASIC_AUDIO,
+             'no block: the board has no audio output' if silent else 'audio data block (LPCM, 2 channels), speaker allocation block', blk),
             ('EDID_FEAT_HDR', '0x%02Xu, /* YCbCr 4:4:4 and 4:2:2 */' % CTA_YCC,
              'HDR static metadata (gamma, PQ, HLG), colorimetry (BT.2020 RGB and YCbCr)', hdr),
             ('EDID_FEAT_VRR', '0u,', 'AMD VRR data block' if vrr else 'no block: only the hot-plug pulse of the setting', vrr)):
@@ -395,19 +402,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
     a = ap.parse_args()
+    if ev.based_on(ROOT, BOARD):
+        print('gen_edid: %s names another board (%s): tools/first_edid.py --full makes the table of this one' % (SPEC, ev.SAME_AS))
+        return
     header_text = open(os.path.join(ROOT, HEADER)).read()
     macros = header_macros(header_text)
     size = macros['EDID_SIZE']         # the table size the C side declares (no hand copy)
     data = {HEX_M0: edid_bytes(macros, 0, size), HEX_BOB: edid_bytes(macros, 1, size)}
     hexes = {rel: hex_text(rel, d) for rel, d in data.items()}
-    files = {OUT: gen(read_rows(os.path.join(ROOT, SPEC)), header_text), OUT_BYTES: gen_bytes(data[HEX_FILE]),
+    files = {OUT: gen(panel_rows(read_rows(os.path.join(ROOT, SPEC)), macros), header_text), OUT_BYTES: gen_bytes(data[HEX_FILE]),
              OUT_FEAT: gen_feat(data[HEX_FILE], open(os.path.join(ROOT, 'lib/edid_feat.h')).read())}
     sha = hashlib.sha256(bytes(data[HEX_M0])).hexdigest()
     stated = not OWN or sha in open(os.path.join(ROOT, DOC)).read()     # the page describes the bytes of the own pair
     if a.check:
         for out, text in dict(files, **hexes).items():
             p = os.path.join(ROOT, out)
-            if not os.path.exists(p) or squash(open(p).read()) != squash(text):
+            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
                 die('stale: %s (run: make edid)' % out)
             print('gen_edid: %s fresh' % out)
         if not stated:

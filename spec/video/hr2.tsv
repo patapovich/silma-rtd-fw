@@ -1,5 +1,5 @@
 # HR2 block: glitch and link-quality detail (DEBUG builds, XDATA DB00-DB3F; export only, the firmware takes no
-# decision from it; the debug slave refuses pokes there: spec/debug_poke_allow.tsv PO.NO.HR). Offsets from DB00 and the
+# decision from it; the debug slave refuses pokes there: debug_poke_allow.tsv PO.NO.HR). Offsets from DB00 and the
 # bit values of the flag bytes. 25-38 = the learning export (zero until learning runs). svc/hr2.h is generated (tools/gen_consts.py).
 name	value	unit	meaning
 size	0x40	-	bytes of the block
@@ -71,3 +71,7 @@ susp_bed	0x3B	-	MAC bit-error data errors during the last suspension
 susp_proxy	0x3C	-	proxy polls with the CH0 flag set during the last suspension
 susp_len	0x3D	-	length of the last suspension in 100 ms units, saturating
 avmute_count	0x3E	-	8-bit, saturating: AV mute entries (EV_IN_AVMUTE, mute start) since boot
+vary	0x3F	-	what the source says about variable refresh (design:vrr), 0 with the settings vrr and freesync Off: bits 3:0 the AMD VRR packet, bits 7:4 the same three fields for the HDMI 2.1 packet
+vary_seen	0x01	-	vary field: the packet comes
+vary_on	0x02	-	vary field: it says that the refresh rate varies now
+vary_age	0x0C	-	vary field: looks for it left before it is forgotten, 3 = it came at the last one

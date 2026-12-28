@@ -1,22 +1,19 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""The commands of ./silma that talk to a device on the display cable of this computer.
+"""The commands of ./silma that talk to a device on the display cable of this computer (front.py has their options):
 
-  detect                    what is it? The screen goes dark for a second, nothing is written
-  status                    how is the Silma in it doing?
-  backup                    a copy of the whole flash into a file
-  install FOLDER            the image of FOLDER (build/<board>/out) into the device; a copy of its flash is saved first
-  restore [FILE]            a copy back into the device; without FILE: which copies are there
-  update PACKAGE            a newer image through the running Silma; the old one stays as a spare
-  learn FOLDER IMAGE        a board nobody has a file for: what it tells goes into FOLDER (IMAGE = the learner for its chip)
+  detect()                  what is it? The screen goes dark for a second, nothing is written
+  status()                  how is the Silma in it doing?
+  backup()                  a copy of the whole flash into a file
+  install(folder)           the image of FOLDER (build/<board>/out) into the device; a copy of its flash is saved first
+  restore([file])           a copy back into the device; without FILE: which copies are there
+  update(package)           a newer image through the running Silma; the old one stays as a spare
+  learn(folder, learner)    a board nobody has a file for: what it tells goes into FOLDER; learner(chip) makes the learner for a chip
 
-  --bus N       the I2C bus of the cable; without it the display outputs of this computer are asked
-  --copies DIR  where the copies are (here, when it is not given)
+    run(Commands(Cable(), W.Terminal(), copies), 'detect') -> exit status
 
 No command writes before the person has typed the word "write". What protects the device: spec/flash/README.md "The flash tool
 of a computer". The commands take everything from the computer through CABLE and the person through UI, so that a test can be both."""
-import argparse
 import errno
 import glob
 import json
@@ -29,6 +26,7 @@ sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]
 import board_spec  # noqa: E402
 import device_read as D  # noqa: E402
 import learner as L  # noqa: E402
+import learn_files as LF  # noqa: E402
 import learn_walk as W  # noqa: E402
 import target  # noqa: E402
 from silmalib import copies as K  # noqa: E402
@@ -186,6 +184,7 @@ class Image:
         self.build_id, self.layout, self.learner = int(m['build_id'], 0), m.get('layout', 'l0'), bool(m.get('learn'))
         self.chip = m['chip'] if self.learner else (m.get('target') or {}).get('chip')
         self.board = m['board'] if self.learner else (m.get('flash') or {}).get('board')
+        self.panel = m.get('panel')                 # an image from before the pairs has the board's own one
         self.jedec = (m.get('flash') or {}).get('jedec')
         if not self.chip or not self.board:
             raise Stop('The image in %s does not say what it is for: it is too old. Build it again.' % folder)
@@ -269,7 +268,8 @@ class Commands:
     def __init__(self, cable, ui, copies='.', root=ROOT):
         self.cable, self.ui, self.copies, self.root = cable, ui, copies, root
         self.plans = D.plans(root)
-        self.f = F.Flash(cable, cable.sleep, cable.clock, self.log)
+        self.f = F.Flash(cable, cable.sleep, cable.clock, self.log) if cable else None      # the list of the copies needs no device
+        self.learnt = ()                            # paths of the board file and the panel file
         self.said, self.lines, self.holding, self.wrote = 0, [], None, False
 
     def log(self, text):
@@ -507,7 +507,8 @@ class Commands:
             raise Stop('%s.\nThe device does not start now, and it still answers on the cable. Nothing is lost. Do: %s' % (e, again)) from e
         self.ui.say('%d pieces written, each one read back and equal. Only after that the device was allowed to start again.' % n, 5)
 
-    def install(self, folder):
+    def install(self, folder, again=None):
+        """AGAIN: the command that does the same once more"""
         ui, image = self.ui, Image(folder)
         if image.learner:
             raise Stop('%s holds the learner. It goes into a device with: ./silma learn' % folder)
@@ -517,7 +518,7 @@ class Commands:
         self.compare(x, image.chip, image.jedec, image.board, 'image')
         if image.layout != 'l0' or x.holds == 'l1b':
             raise Stop('An image with the updater keeps the keys of the board in another place, and ./silma cannot move them yet. %s' % NOTHING)
-        panel = target.load(self.root, image.board).panel
+        panel = image.panel or target.own_panel(self.root, image.board)
         want = hw_line(self.root, 'panels', panel, 'resolution')
         if x.size and want and size_text(x.size) != want:
             raise Stop('The device shows a picture of %s on its panel. The image is for a panel of %s. %s' % (size_text(x.size), want, NOTHING))
@@ -536,7 +537,7 @@ class Commands:
         self.f.halt()
         try:
             now, path = self.copy_now(x, size, image.board)
-            self.write(x, part, now, image.over(now), image.never, './silma install %s' % folder)
+            self.write(x, part, now, image.over(now), image.never, again or './silma install %s' % folder)
         finally:
             self.leave()
         if self.wait_for(image.build_id) != image.build_id:
@@ -546,7 +547,7 @@ class Commands:
         ui.say('Silma %08X answers.' % image.build_id, 5)
         back = path if x.holds == 'other' else self.first_copy(image.board)
         ui.say('\nDone. The picture comes within 10 seconds. A dark screen: ./silma status tells why.')
-        ui.say('Back to the firmware it had%s: ./silma restore %s' % (' before Silma' if back else '', back or path))
+        ui.say('Back to the firmware it had%s:\n./silma restore %s' % (' before Silma' if back else '', back or path))
         return 0
 
     def leave(self):
@@ -581,8 +582,11 @@ class Commands:
             ui.say('The copies in %s, oldest first:%s' % (self.copies, '' if found else ' none'))
             for p, facts in found:
                 ui.say('%s\n  made %s; it holds: %s' % (os.path.basename(p), facts.get('made'), facts.get('firmware')), 2)
-            ui.say('Put one back: ./silma restore FILE')
+            if found:
+                ui.say('Put one back: ./silma restore FILE')
             return 0 if found else 1
+        if not os.path.exists(path) and os.path.basename(path) == path:         # as the list names it
+            path = os.path.join(self.copies, path)
         copy, facts = K.load(path)
         ui.say('Copy     %s\n         made %s from "%s". It holds %s.' % (path, facts['made'], facts['board'], facts['firmware']))
         ui.say('Asking the device on the cable ...')
@@ -652,19 +656,31 @@ class Commands:
         ui.say('The new Silma answers. The old one stays as the spare.')
         return 0
 
-    def learn(self, folder, image_folder):
-        image = Image(image_folder)
-        if not image.learner:
-            raise Stop('%s does not hold the learner (make first LEARN=1).' % image_folder)
-        return W.Walk(Hands(self, image), self.ui, folder, self.root).run()
+    def learn(self, folder, learner):
+        walk = W.Walk(Hands(self, learner), self.ui, folder, self.root)
+        code = walk.run()
+        self.learnt = walk.files
+        return code
 
 
 class Hands(W.Hands):
     """the cable for the walk of the learner (tools/learn_walk.py)"""
     leave = ()
 
-    def __init__(self, commands, image):
-        self.c, self.image, self.now, self.copy, self.found = commands, image, None, None, None
+    def __init__(self, commands, learner):
+        self.c, self.learner, self.image, self.now, self.copy, self.found = commands, learner, None, None, None, None
+
+    def make(self, chip):
+        """the learner for the chip, made before the person is asked for the word"""
+        if not self.image:
+            folder = self.learner(chip)
+            try:
+                self.image = Image(folder) if folder else None
+            except Stop as e:
+                raise W.Stop(str(e)) from e
+            if not self.image or not self.image.learner or self.image.chip != chip:
+                self.image = None
+                raise W.Stop('there is no learner to write.')
 
     @property
     def way_back(self):
@@ -674,9 +690,16 @@ class Hands(W.Hands):
         f = self.c.f
         f.halt()
         try:
-            return D.Reader(f.rd, f.wr).device(self.c.plans)
+            r = D.Reader(f.rd, f.wr).device(self.c.plans)
         finally:
             f.go_on()
+        if r['chip'] in LF.CHIP_NAME and r['link'] == 'read' and not self.known(r):
+            self.make(r['chip'])
+        return r
+
+    def known(self, r):
+        plans = self.c.plans
+        return any(not bad for _, bad in D.boards(plans, r['chip'], D.pins(plans['chips'][r['chip']], r)))
 
     def flash(self):
         self.found = self.c.look()
@@ -695,11 +718,12 @@ class Hands(W.Hands):
 
     def write_learner(self, chip, say):
         c = self.c
-        if self.image.chip != chip or c.marker(chip) is None:
-            raise W.Stop('this learner is for another chip.')
+        self.make(chip)
+        if c.marker(chip) is None:
+            raise W.Stop('./silma cannot write a device with this chip yet.')
         c.f.halt()
         try:
-            c.write(self.found, self.part, self.now, self.image.over(self.now), [], 'the same command again, with the same folder')
+            c.write(self.found, self.part, self.now, self.image.over(self.now), [], './silma learn again; it goes on from here')
         except Stop as e:
             raise W.Stop(str(e)) from e
         finally:
@@ -737,32 +761,3 @@ def run(commands, name, args=()):
     finally:
         commands.save_log()
     return 1
-
-
-def main(argv=None):
-    p = argparse.ArgumentParser(usage='device.py [--bus N] [--copies DIR] COMMAND ...\n\n' + __doc__)
-    p.add_argument('--bus', type=int)
-    p.add_argument('--copies', default='.')
-    sub = p.add_subparsers(dest='cmd', required=True)
-    for name, words in (('detect', ()), ('status', ()), ('backup', ()), ('install', ('folder',)), ('restore', ('file',)),
-                        ('update', ('package',)), ('learn', ('folder', 'image'))):
-        s = sub.add_parser(name)
-        for w in words:
-            s.add_argument(w, **({'nargs': '?'} if name == 'restore' else {}))
-    a = vars(p.parse_args(argv))
-    name, bus, folder = a.pop('cmd'), a.pop('bus'), a.pop('copies')
-    ui = W.Terminal()
-    args = list(a.values())
-    if name == 'restore' and not args[0]:
-        cable = None                                # the list needs no device
-    else:
-        try:
-            cable = Cable(bus)
-        except Stop as e:
-            ui.say('STOP: %s' % e)
-            return 1
-    return run(Commands(cable or argparse.Namespace(sleep=None, clock=None), ui, folder), name, args)
-
-
-if __name__ == '__main__':
-    sys.exit(main())

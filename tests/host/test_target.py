@@ -139,8 +139,8 @@ def second_panel(d):
     # what cannot be made is refused with its reason
     show = ['tools/target.py', 'pair', NEW[T.board]]
     for name, rel, old, new, want in (
-            ('of another resolution', conf % SECOND, 'resolution   = 2048 x 1536', 'resolution   = 1920 x 1080', 'no menu and no list'),
-            ('of another size', conf % SECOND, 'size         = 9.7 in', 'size         = 13.3 in', 'no menu and no list'),
+            ('with a clock the firmware cannot count', conf % SECOND, 'pixel clock     = 50 .. 220 MHz', 'pixel clock     = 50 .. 300 MHz',
+             'more than the firmware can count'),
             ('with a mistake', conf % SECOND, 'h sync       = 4', 'h synk       = 4', conf % SECOND + ' line ')):
         text = change(d, rel, old, new)
         rc, out = run(d, show + [SECOND])

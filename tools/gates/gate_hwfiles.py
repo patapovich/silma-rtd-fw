@@ -4,11 +4,11 @@
 """gate_hwfiles.py ROOT
 
 The files a person picks a board and a panel from (hw/, hw/README.md). The images take the panel, the crystal and the drive level
-from them (tools/silmalib/values.py), and the pins, the LEDs and the HDMI wiring (tools/gen_board.py, gate board). The rest of a
+from them (tools/silmalib/values.py), and the pins, the LEDs and the wiring of HDMI and of the lanes (tools/gen_board.py, gate board). The rest of a
 board stands in the tables and the code too, and this gate keeps the two equal until that is made from hw/ as well.
   HW-FILE    a file of hw/ has a mistake (tools/silmalib/conf.py, fit.py), or a board or panel of the firmware has no file. The file
              of a board or panel that is in no pair of hw/tested.conf is somebody's work in progress: only told
-  HW-BOARD   chip, flash, keys, sound, the way of dimming or lanes differ from the tables of the board
+  HW-BOARD   chip, flash, keys, sound or the way of dimming differ from the tables of the board
   HW-FLASH   a protected place differs from spec/board/<board>_flash.tsv
   HW-SOURCE  spec/panel/<panel>.md does not say where a line of a panel with a number (spec/panel/panels.tsv) comes from, or it
              speaks of a line that is not there
@@ -27,7 +27,6 @@ from silmalib import fit as F  # noqa: E402
 from silmalib import values  # noqa: E402
 
 PLACES = {'hdcp_key': 'keys of the board', 'settings': 'settings', 'calib': 'calibration', 'factory_other': 'factory data'}
-LANES = {'rl6492': 'ip/edp/edp_lt.c', 'rl6432': 'ip/edp/edp_tx_rl6432.c'}
 ROOT = target.ROOT                      # main() takes another one
 bad = []
 
@@ -53,13 +52,6 @@ def make_value(board, name):
     return m.group(1) if m else None
 
 
-def lane_order(chip):
-    """the chip's lane behind lane 0, 1, 2, 3 of the panel, as the link code selects them"""
-    text = read(LANES[chip])
-    out = [re.search(r'EDPTX_LANESEL%s_LANE(\d)' % s, text) for s in ('10_SEL_L0', '10_SEL', '32_SEL_L2', '32_SEL')]
-    return ' '.join(m.group(1) if m else '?' for m in out)
-
-
 def check_board(hw, b, t):
     code = 'HW-BOARD'
     chip = hw.chip_of(b)
@@ -77,7 +69,6 @@ def check_board(hw, b, t):
     if dims != (how == 'hw-pwm'):
         fail(code, '%s: [pins] has %s line "backlight dimming", and board/%s/board.mk has BACKLIGHT = %s' % (
             b.path, 'a' if dims else 'no', b.name, how))
-    same(code, b, 'panel port', 'lane order', b.get('panel port', 'lane order'), lane_order(t.chip), LANES[t.chip])
 
 
 def check_flash(b, board):
@@ -157,7 +148,7 @@ def main(root):
             fail('HW-PAIR', 'hw/tested.conf: %s + %s: %s' % (bn, pn, 'the firmware has no such board' if b and p else
                                                             'no sound file for %s' % (pn if b else bn)))
             continue
-        why = target.fits(ROOT, pn)
+        why = target.why_not(ROOT, bn, pn)
         if why:
             fail('HW-PAIR', 'hw/tested.conf: %s + %s: no image can be made: %s' % (bn, pn, why))
             continue

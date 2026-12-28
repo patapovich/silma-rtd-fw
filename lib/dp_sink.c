@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * DisplayPort receiver link training answer: the status bytes a DP 1.2 sink reports to the
- * training source (VESA DisplayPort 1.2 section 3.5.1.3; spec/seq/dprx_train.tsv,
+ * training source (VESA DisplayPort 1.2 section 3.5.1.3; seq/dprx_train.tsv,
  * spec/dp/README.md "Link-training matrix"). Written for Silma from the standard; no other
  * receiver driver's code (docs/DECISIONS.md, row "M4: rtk_dprx not ported, own link-training
  * FSM").

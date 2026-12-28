@@ -3,7 +3,7 @@
 /*
  * eDP transmitter stream: video set-up and on, pattern, FIFO; power-down.
  *
- * Register sequences: spec/seq/video_on.tsv and spec/seq/panel_off.tsv.
+ * Register sequences: seq/video_on.tsv and seq/panel_off.tsv.
  * Values of the panel come from the panel profile; the board's lane wiring (P/N swap, no lane
  * swap) is a board fact of spec/edp/edp_phy.md. Shared run state: ip/edp/edp_int.h.
  */
@@ -27,7 +27,7 @@
 /**
  * edptx_video_setup() - stream timing, MSA, TU and FIFO set-up
  *
- * See spec/seq/video_on.tsv steps 2-43.
+ * See seq/video_on.tsv steps 2-43.
  *
  * Context: main.
  */
@@ -82,7 +82,7 @@ void edptx_video_setup(void)
 /**
  * edptx_send_video() - start the video stream
  *
- * See spec/seq/video_on.tsv steps 45-49.
+ * See seq/video_on.tsv steps 45-49.
  *
  * Context: main.
  */
@@ -140,7 +140,7 @@ void edptx_fifo_clear(void)
 /**
  * edptx_port_off() - SSC, LDO, bias and port A, pull-down, CMU off
  *
- * See spec/seq/panel_off.tsv steps 7-11.
+ * See seq/panel_off.tsv steps 7-11.
  *
  * Context: main.
  */
@@ -156,7 +156,7 @@ void edptx_port_off(void)
 /**
  * edptx_clk_off() - eDP clock gate off
  *
- * See spec/seq/panel_off.tsv step 12.
+ * See seq/panel_off.tsv step 12.
  *
  * The caller clears TX_UP first.
  *
@@ -171,7 +171,7 @@ void edptx_clk_off(void)
 /**
  * edptx_lanes_off() - lanes off
  *
- * See spec/seq/panel_off.tsv steps 13-14.
+ * See seq/panel_off.tsv steps 13-14.
  *
  * Context: main.
  */

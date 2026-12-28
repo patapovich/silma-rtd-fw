@@ -62,7 +62,7 @@
 /*
  * DEBUG DP builds: once the replies are on, the USB-C group (pages 66, 7F, B7) is up for good and
  * the receive PHY group (page 1C) except while the HDMI receiver sleeps (power.md P9), so the
- * debug slave may read their register rows then (gate TC, spec/dp/debug_peek_allow_dp.tsv);
+ * debug slave may read their register rows then (gate TC, debug_peek_allow_dp.tsv);
  * written with INT1 masked as every gate bit (spec/edp/debug_panel.md, "The gates")
  */
 #define TC_GATE(open)           \

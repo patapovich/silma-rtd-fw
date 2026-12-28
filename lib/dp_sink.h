@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * DisplayPort receiver link training answer (the sink side of VESA DisplayPort 1.2 section
- * 3.5.1.3, the training sequence of spec/seq/dprx_train.tsv): Silma's own state machine. The
+ * 3.5.1.3, the training sequence of seq/dprx_train.tsv): Silma's own state machine. The
  * source trains, the receiver answers through its status bytes; this module decides those bytes.
  * Pure: the caller (the DP input driver) hands in what the source wrote to DPCD 0x100-0x106 and
  * what the lane logic reports per lane, and writes the status bytes back to DPCD 0x202-0x207.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Digital volume block and peak detector (spec/seq/audio_out.tsv, spec/audio/README.md A13, A14).
+ * Digital volume block and peak detector (seq/audio_out.tsv, spec/audio/README.md A13, A14).
  * The block sits behind every receiver and in front of the DAC. Its target after reset is full
  * scale, so the service sets 0 before any output opens.
  */
@@ -12,7 +12,7 @@
 /**
  * audio_dvc_init() - volume block: the DAC plays the receivers, the ramp counter starts anew
  *
- * See spec/seq/audio_out.tsv. The ramp form is the reset state (1/8 dB steps up and down).
+ * See seq/audio_out.tsv. The ramp form is the reset state (1/8 dB steps up and down).
  *
  * Context: main.
  */

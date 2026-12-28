@@ -5,7 +5,7 @@
 # (DBG_<name>; nargs '-'). build: the lowest build that serves it (DEBUG, LAB, or DP = the DP receiver variant make DEBUG=1 DP=1).
 # svc: the service INT1 posts the command to (debug = k_dbg_req, panel = k_pnl_req, hdmi = k_lab_req, input = k_in_req;
 # DBG_CMD_TO_<SVC>(c) is generated from it; '-' for arg). The meaning of each command:
-# spec/debug_slave.md command table, spec/edp/debug_panel.md, spec/edp/lab.md, spec/video/lab_write_cdr.tsv.
+# spec/debug_slave.md command table, spec/edp/debug_panel.md, spec/edp/lab.md, lab_write_cdr.tsv.
 name	kind	value	nargs	build	svc	meaning
 HANG	cmd	0x01	1	DEBUG	debug	spin without checking in (INT2 crash path)
 HANG_EA_OFF	cmd	0x02	1	DEBUG	debug	spin with EA = 0 (hardware watchdog)
@@ -170,7 +170,7 @@ COLOUR_HDR_SET	arg	0x1E	-	DEBUG	-	COLOUR argument: the setting HDR v (0 Off, 1 O
 COLOUR_HDR_IN	arg	0x1F	-	DEBUG	-	COLOUR argument: the picture as if the HDMI source sent transfer function v (SVC_HDR_* of svc/svc.h: 0 none, 1 PQ, 2 HLG), whatever the setting HDR and the source say; COLOUR_HDR_IN_FREE = by the source again; another v: nothing done
 COLOUR_HDR_IN_FREE	arg	0xFF	-	DEBUG	-	COLOUR_HDR_IN argument: the receiver decides again
 COLOUR_MAX	arg	0x1F	-	DEBUG	-	COLOUR argument: highest operation code (COLOUR_HDR_IN); the INT1 handler refuses a higher one
-EFUSE_DUMP	cmd	0x4C	3	DEBUG	efuse	eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts); never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
+EFUSE_DUMP	cmd	0x4C	3	DEBUG	efuse	eFuse read-only dump t a: the efuse read of seq/dptx_init.tsv steps 25-32 with address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts); never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused
 EFUSE_TYPE0	arg	0x00	-	DEBUG	-	EFUSE_DUMP address type 0
 EFUSE_TYPE1	arg	0x01	-	DEBUG	-	EFUSE_DUMP address type 1 (the boot read's type); the INT1 handler refuses a higher one
 SSC_SAMPLE	cmd	0x4E	2	DEBUG	efuse	spread spectrum sampler s: 64 reads of the one live N.F byte of source s, each stamped with Timer2's low byte, interrupts off for the run, into edptx_ssc_win (64 pairs, a status byte E_OK / E_ORDER without the display clock, the source, the Timer2 reload low byte, a sequence byte); reads registers only; DEBUG images only (LAB images refuse it: main area; DP images refuse it: XDATA); safe mode refused

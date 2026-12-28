@@ -109,7 +109,7 @@
 #define FRAMES_MORE 8u
 #define FRAMES_SET  2u /* a new value stands in the whole frame */
 /*
- * belief: a sweep starts at a frame's begin, and the first sum stands two frames later
+ * a sweep starts at a frame's begin, and the first sum stands two frames later
  * (vga_meter_sweep_go())
  */
 #define SWEEP_LEAD  2u

@@ -3,14 +3,14 @@
 # Copyright (C) 2026 The Silma authors
 """gen_seq.py [--spec DIR] [--out DIR] [--json FILE] [--check] [--with dp]
 
-Step tables for the sequencer from the sequence files (spec/seq/README.md, "Step tables").
+Step tables for the sequencer from the sequence files (spec/chip/seq.md, "Step tables").
 
-spec/seq/tables.tsv names the tables of every image; spec/seq/tables_dp.tsv those of the DP receiver, linked only by
-the DP build (make DP=1, chip/<chip>/seq_tables_dp.c and .h; --with dp puts them into the JSON for that build's
-gates). The rows name the registers of one chip, that of target.py's first board. Another chip has a manifest of its
-own, spec/seq/tables_<chip>.tsv, with the tables its images use; every step is carried over by the functional name of
-its register (carry() below) and refused when the register or a field is not the same there. A sequence file whose name
-ends with _<chip> is written with the keys of that chip and is not carried.
+The files of a chip lie in spec/chip/<chip>/seq/: tables.tsv names the tables of every image, tables_dp.tsv those of the DP
+receiver, linked only by the DP build (make DP=1, chip/<chip>/seq_tables_dp.c and .h; --with dp puts them into the JSON
+for that build's gates). The rows name the registers of their chip. Another chip than that of target.py's first board
+may name a sequence of the first chip in its tables.tsv: every step is carried over by the functional name of its
+register (carry() below) and refused when the register or a field is not the same there. A sequence of its own is not
+carried, and no name may stand in both folders.
 
 A table is a run of steps of one sequence file. Every step of a table must have a table form; a step that has none is
 REFUSED: the generator stops with an error that names the file, the step and the rule, and the step stays C. Rules
@@ -353,17 +353,28 @@ def load_chip(spec, name):
     return Chip(name, regs, nw_ranges(spec), isr_written(os.path.dirname(os.path.abspath(spec)), name))
 
 
-def own_manifest(spec):
-    """the manifest of a chip the rows are not written for, or None"""
-    m = 'tables_%s.tsv' % CHIP
-    return m if os.path.exists(os.path.join(spec, 'seq', m)) else None
+def seq_dir(spec, chip):
+    return os.path.join(spec, 'chip', chip, 'seq')
+
+
+def seq_file(spec, name, home):
+    """(path, True when its steps are carried over) of a sequence: the chip's own, or one of the chip home (None: CHIP is
+    that chip)"""
+    own = os.path.join(seq_dir(spec, CHIP), name + '.tsv')
+    if not home:
+        return own, False
+    first = os.path.join(seq_dir(spec, home.name), name + '.tsv')
+    if os.path.exists(own) and os.path.exists(first):
+        die('%s and %s: one name for two sequences' % (own, first))
+    return (own, False) if os.path.exists(own) else (first, True)
 
 
 def generate(spec, manifest='tables.tsv'):
     here = load_chip(spec, CHIP)
-    home = load_chip(spec, target.load(ROOT, target.FIRST_BOARD).chip) if manifest == own_manifest(spec) else None
+    first = target.first(ROOT)[1]
+    home = load_chip(spec, first) if CHIP != first else None
     regs = here.regs
-    man = os.path.join(spec, 'seq', manifest)
+    man = os.path.join(seq_dir(spec, CHIP), manifest)
     tables, errs = [], []
     trows = list(csv.DictReader(open(man, newline=''), delimiter='\t'))
     for t in trows:
@@ -371,12 +382,11 @@ def generate(spec, manifest='tables.tsv'):
             die('%s: columns must be %s' % (man, ' '.join(TABLE_COLS)))
         if not re.fullmatch(r'[a-z][a-z0-9_]*', t['table']) or t['table'] in [x['table'] for x in tables]:
             die('%s: table name %r (lower case C identifier, unique)' % (man, t['table']))
-        path = os.path.join(spec, 'seq', t['file'] + '.tsv')
+        path, carried = seq_file(spec, t['file'], home)
         if not os.path.exists(path):
-            die('%s: table %s: no file spec/seq/%s.tsv' % (man, t['table'], t['file']))
+            die('%s: table %s: no file seq/%s.tsv' % (man, t['table'], t['file']))
         rows = list(csv.DictReader(open(path, newline=''), delimiter='\t'))
         steps, slots = [], []
-        carried = home and not t['file'].endswith('_' + CHIP)     # a file with the chip's name has that chip's keys
         for r in select(rows, t['steps'], 'table ' + t['table']):
             try:
                 if carried:
@@ -384,7 +394,7 @@ def generate(spec, manifest='tables.tsv'):
                     r = carry(r, home, here)
                 s = step_of(t['file'], r, here)
             except Refused as e:
-                errs.append('spec/seq/%s.tsv step %s (table %s): REFUSED %s' % (t['file'], r['step'], t['table'], e))
+                errs.append('seq/%s.tsv step %s (table %s): REFUSED %s' % (t['file'], r['step'], t['table'], e))
                 continue
             if s is None:
                 continue
@@ -400,7 +410,7 @@ def generate(spec, manifest='tables.tsv'):
         for s in steps:   # the step macro of lib/seq.h and the bare bits it still holds
             s['macro'], s['bare'] = step_macro(s, tables[-1], regs)
     if errs:
-        die('%d step(s) refused (spec/seq/README.md, "Step tables"; the step stays C or leaves the table):\n  %s'
+        die('%d step(s) refused (spec/chip/seq.md, "Step tables"; the step stays C or leaves the table):\n  %s'
             % (len(errs), '\n  '.join(errs)))
     return tables
 
@@ -551,12 +561,12 @@ def comment(s):
 HDR = '''/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Generated by tools/gen_seq.py from spec/seq/%s and the sequence files; do not edit.
- * Step stream: one opcode byte, then its operands (spec/seq/README.md, "Step tables").
+ * Generated by tools/gen_seq.py from spec/chip/%s/seq/%s and the sequence files; do not edit.
+ * Step stream: one opcode byte, then its operands (spec/chip/seq.md, "Step tables").
  */
 '''
 
-# the step table sets: (manifest in spec/seq/, output stem in chip/<chip>/, build switch that links it or None).
+# the step table sets: (manifest in spec/chip/<chip>/seq/, output stem in chip/<chip>/, build switch that links it or None).
 # tables.tsv goes into every image; a set with a switch is linked only by the builds that turn it on (Makefile), so
 # the images without it keep their bytes. Every set is generated and checked in every build.
 SETS = (('tables.tsv', 'seq_tables', None), ('tables_dp.tsv', 'seq_tables_dp', 'dp'),
@@ -566,7 +576,7 @@ SETS = (('tables.tsv', 'seq_tables', None), ('tables_dp.tsv', 'seq_tables_dp', '
 def render(tables, manifest='tables.tsv', stem='seq_tables'):
     # the opcode numbers come from the sequencer's header (lib/seq.h); the .c checks that they are OPS
     guard = 'CHIP_%s_%s_H' % (CHIP.upper(), stem.upper())
-    hdr = HDR % manifest
+    hdr = HDR % (CHIP, manifest)
     h = [hdr, '#ifndef ' + guard, '#define ' + guard, '', '#include "lib/seq.h"', '']
     c = [hdr.replace('/* SPDX', '// SPDX', 1).replace(' */\n/* Copyright', '\n/* Copyright', 1),
          '#include "%s.h"' % stem, '#include "chip/%s/fields.h"' % CHIP, '',
@@ -575,7 +585,7 @@ def render(tables, manifest='tables.tsv', stem='seq_tables'):
     c.append('')
     for t in tables:
         up = t['table'].upper()
-        h.append('/* spec/seq/%s.tsv %s */' % (t['file'], step_range(t)))
+        h.append('/* seq/%s.tsv %s */' % (t['file'], step_range(t)))
         defs = [('SEQ_%s_P_%s' % (up, re.sub(r'\W', '_', s).upper()), i) for i, s in enumerate(t['params'])]
         defs.append(('SEQ_%s_NPARAMS' % up, len(t['params'])))
         w = max(len(n) for n, _ in defs)
@@ -583,7 +593,7 @@ def render(tables, manifest='tables.tsv', stem='seq_tables'):
             h.append('#define %-*s %du' % (w, n, v))
         h.append('extern SEQ_CODE const uint8_t seq_%s[];' % t['table'])
         h.append('')
-        c += ['/*', ' * Generated table, spec/seq/%s.tsv %s:' % (t['file'], step_range(t)),
+        c += ['/*', ' * Generated table, seq/%s.tsv %s:' % (t['file'], step_range(t)),
               ' * one step macro of lib/seq.h per step, its meaning and the source of its value above it', ' */']
         c.append('SEQ_CODE const uint8_t seq_%s[] = {' % t['table'])
         for s in t['steps']:
@@ -597,9 +607,8 @@ def render(tables, manifest='tables.tsv', stem='seq_tables'):
 
 
 def table_sets(spec):
-    """SETS of the chip: one with a manifest of its own has that set only (no DP receiver)"""
-    m = own_manifest(spec)
-    return ((m, 'seq_tables', None),) if m else SETS
+    """the sets the chip has a manifest for (the RL6432: no DP receiver, no analog input)"""
+    return [s for s in SETS if s[2] is None or os.path.exists(os.path.join(seq_dir(spec, CHIP), s[0]))]
 
 
 def main():
@@ -616,7 +625,7 @@ def main():
         ts = generate(a.spec, manifest)
         dup = sorted({t['table'] for t in ts} & seen)
         if dup:
-            die('spec/seq/%s: table name(s) %s already in an earlier set (one name per table)' % (manifest, dup))
+            die('%s: table name(s) %s already in an earlier set (one name per table)' % (manifest, dup))
         seen.update(t['table'] for t in ts)
         hdr, src = render(ts, manifest, stem)
         files.update({stem + '.h': hdr, stem + '.c': src})
@@ -627,7 +636,7 @@ def main():
     files = cfmt.format_generated(files, 'gen_seq')
     if a.check:
         stale = [n for n, txt in files.items() if not os.path.exists(os.path.join(a.out, n)) or
-                 open(os.path.join(a.out, n)).read() != txt]
+                 not cfmt.fresh(open(os.path.join(a.out, n)).read(), txt)]
         if stale:
             die('stale %s in %s: run "make seq" and commit' % (', '.join(stale), os.path.relpath(a.out, ROOT)))
     else:
@@ -638,7 +647,7 @@ def main():
         os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
         with open(a.json, 'w') as fh:
             # inputs: the gates (tools/gates/seqsites.py) refuse the rows when one of these files changed later
-            ins = sorted(glob.glob(os.path.join(a.spec, 'seq', '*.tsv'))) + [os.path.join(a.out, x) for x in linked]
+            ins = sorted(glob.glob(os.path.join(a.spec, 'chip', '*', 'seq', '*.tsv'))) + [os.path.join(a.out, x) for x in linked]
             ins.append(os.path.abspath(__file__))
             hs = {os.path.relpath(p, ROOT): hashlib.sha256(open(p, 'rb').read()).hexdigest() for p in ins}
             json.dump({'chip': CHIP, 'ops': {n: v for n, v, _ in OPS}, 'inputs': hs, 'tables': tables}, fh,

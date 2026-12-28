@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Display PLL with an N.F feedback code (spec/seq/display_freerun.tsv steps 34-47,
- * spec/seq/dpll_plan.tsv).
+ * Display PLL with an N.F feedback code (seq/display_freerun.tsv steps 34-47,
+ * seq/dpll_plan.tsv).
  *
  * The N.F code of a clock comes from lib/disp_plan (disp_dpll_nf); the module keeps the code it
  * wrote and the analog codes in its state struct (the tune math reads the code, dpll_trim moves
@@ -10,7 +10,7 @@
  * dpll_power(true) writes the panel profile's analog bytes; dpll_set_khz_step() rewrites only
  * the analog fields whose code differs for the new clock (ip/dpll/dpll_fit.c, panel fit rows), in
  * place with the DPLL powered (the post divider, charge pump and PI current rows of
- * spec/seq/dpll_plan.tsv): the boot clock writes nothing extra, the N30 plans change only
+ * seq/dpll_plan.tsv): the boot clock writes nothing extra, the N30 plans change only
  * the post divider (p 0 -> 1; icp 3 and ipi 1 stay, D0 38).
  */
 #include "chip_fields.h"
@@ -24,14 +24,14 @@
 #include "panel/panel.h"
 
 /*
- * settle minimum '>= 150 us' (spec/seq/display_freerun.tsv step 42; a conservative busy
+ * settle minimum '>= 150 us' (seq/display_freerun.tsv step 42; a conservative busy
  * wait; with it the DPLL code read back right at four plans)
  */
 #define DPLL_SETTLE_US 150u
 
 /*
  * N.F code bit positions of the register bytes: the field widths below each byte
- * (spec/seq/dpll_plan.tsv steps 9-12)
+ * (seq/dpll_plan.tsv steps 9-12)
  */
 #define NF3_POS DTG_DPLL_NF4_F0_WIDTH
 #define NF2_POS (NF3_POS + DTG_DPLL_NF3_F1_WIDTH)
@@ -52,7 +52,7 @@ static struct {
 
 /*
  * nf_write() - write dpll.code: three low bytes, then the top bits with apply
- * (spec/seq/display_freerun.tsv steps 43-46, spec/seq/dpll_plan.tsv steps 9-12 and
+ * (seq/display_freerun.tsv steps 43-46, seq/dpll_plan.tsv steps 9-12 and
  * 16-19; the apply takes the four bytes at once, bits 6:5 kept).
  */
 static void nf_write(void)
@@ -65,7 +65,7 @@ static void nf_write(void)
 			reg_fval_rt(DTG_DPLL_NF1_NHI, (uint8_t)(dpll.code >> NHI_POS)));
 }
 
-/* power down or up, see spec/seq/display_freerun.tsv steps 34-42 */
+/* power down or up, see seq/display_freerun.tsv steps 34-42 */
 void dpll_power(bool on) BANKED
 {
 	if (!on) {
@@ -105,7 +105,7 @@ void dpll_power(bool on) BANKED
 
 /*
  * analog_write() - the analog fields of a new clock that differ from the ones written (post
- * divider, charge pump, PI current: spec/seq/dpll_plan.tsv steps 5, 7, 8 in that order;
+ * divider, charge pump, PI current: seq/dpll_plan.tsv steps 5, 7, 8 in that order;
  * the DPLL stays powered).
  */
 static void analog_write(uint8_t post, uint8_t icp, uint8_t ipi)
@@ -125,8 +125,8 @@ static void analog_write(uint8_t post, uint8_t icp, uint8_t ipi)
 }
 
 /*
- * set the clock, see spec/seq/display_freerun.tsv steps 43-47
- * and spec/seq/dpll_plan.tsv steps 3-12
+ * set the clock, see seq/display_freerun.tsv steps 43-47
+ * and seq/dpll_plan.tsv steps 3-12
  */
 uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 {
@@ -154,7 +154,7 @@ uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 	return STEP_DONE;
 }
 
-/* the code moves, see spec/seq/dpll_plan.tsv steps 16-19 */
+/* the code moves, see seq/dpll_plan.tsv steps 16-19 */
 void dpll_trim(int16_t steps) BANKED
 {
 	uint32_t code;
@@ -170,7 +170,7 @@ void dpll_trim(int16_t steps) BANKED
 	nf_write();
 }
 
-/* the clock stops and comes back with the same code, see spec/seq/dpll_plan.tsv steps 20-27 */
+/* the clock stops and comes back with the same code, see seq/dpll_plan.tsv steps 20-27 */
 void dpll_sleep(void) BANKED
 {
 	/* LDO off, then power down: the divider, charge pump and code registers keep their values

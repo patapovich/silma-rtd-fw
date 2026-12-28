@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-only */
 /*
  * svc_cmu.h - constants of the eDP CMU lock poll pass, shared by the panel service and the LAB
- * CMU restart (one set of names; spec/seq/dptx_cmu.tsv step 20).
+ * CMU restart (one set of names; seq/dptx_cmu.tsv step 20).
  */
 #ifndef SILMA_SVC_CMU_H
 #define SILMA_SVC_CMU_H
@@ -9,7 +9,7 @@
 #include "port/compiler.h"
 
 /*
- * one pass reads every CMU_READ_US for at most 1 ms (spec/seq/dptx_cmu.tsv step 20)
+ * one pass reads every CMU_READ_US for at most 1 ms (seq/dptx_cmu.tsv step 20)
  */
 #define CMU_US_PER_MS     1000u
 #define CMU_READ_US       10u

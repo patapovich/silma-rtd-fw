@@ -113,7 +113,7 @@ after the 10 us it polls P24_A3 bit 6 until 0 (at most 1 ms); it takes e only wh
 (98 +- 20 %; this chip about 97); e = 0 keeps the factory firmware rule (table drive). A read that does not finish or an e
 outside the window gives the table drive 0xC0 and E_EFUSE (information only, status M1a 0x45): a blank or corrupt
 byte must not set an extreme drive (0xFF would give 0xFF). Programming is impossible by rule: P24_A0 is never
-written and P24_A3 bit 7 never 1 (`never_write_panel.tsv`, M1A.EFUSE.*).
+written and P24_A3 bit 7 never 1 (`never_write.tsv`, M1A.EFUSE.*).
 
 ## Transmitter power-down (panel-off step 5, `seq/panel_off.tsv`)
 

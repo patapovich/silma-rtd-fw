@@ -258,38 +258,71 @@ static void test_pop_vote(void)
 
 	pop.h_period = 1893u; /* one count of jitter */
 	EXPECT_EQ(video_timing_same_rate(&pop, &held), true);
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
 	EXPECT_EQ(r, POP_SAME);
-	r = video_pop_vote(&v, &pop, &held, false, 3u);
+	r = video_pop_vote(&v, &pop, &held, false, 3u, 5u);
 	EXPECT_EQ(r, POP_BAD);
 	pop.v_total = 1544u; /* jittered pops stay on the held mode */
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
-	EXPECT_EQ(r, POP_SAME);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
+	EXPECT_EQ(r, POP_STEP);
 	pop.v_total = 1546u;
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
-	EXPECT_EQ(r, POP_SAME);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
+	EXPECT_EQ(r, POP_STEP);
 	pop.v_total = held.v_total;
 	pop.h_period = 946u; /* N30 -> N60: same totals, other rate */
 	EXPECT_EQ(video_timing_same_rate(&pop, &held), false);
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
 	EXPECT_EQ(r, POP_WAIT);
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
 	EXPECT_EQ(r, POP_WAIT);
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
 	EXPECT_EQ(r, POP_CHANGE);
 	v.agree = 0u;
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
 	EXPECT_EQ(r, POP_WAIT);
 	pop.h_total = 2200u; /* a third timing restarts the vote */
-	r = video_pop_vote(&v, &pop, &held, true, 3u);
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
 	EXPECT_EQ(r, POP_WAIT);
 	EXPECT_EQ(v.agree, 1u);
-	r = video_pop_vote(&v, &pop, &held, false, 3u); /* a garbled pop breaks it */
+	r = video_pop_vote(&v, &pop, &held, false, 3u, 5u); /* a garbled pop breaks it */
 	EXPECT_EQ(r, POP_BAD);
 	EXPECT_EQ(v.agree, 0u);
 }
 
-/* procedure F band choice (spec/seq/rx_phy_lock.tsv 108h): 209.25 MHz = detector count 7753 */
+/* the held mode with another V total one line off, that stays */
+static void test_vote_step(void)
+{
+	struct video_timing held = {
+		.h_total = 2128u, .v_total = 1545u, .h_period = 946u, .v_period = 1545u
+	};
+	struct video_timing pop = held;
+	struct pop_vote v = { { 0u }, 0u };
+	unsigned int i;
+	uint8_t r;
+
+	for (i = 0u; i < 40u; i++) { /* jitter to both sides never adds up */
+		pop.v_total = (i & 1u) ? 1544u : 1546u;
+		r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
+		EXPECT_EQ(r, POP_STEP);
+		EXPECT_EQ(v.agree, 1u);
+	}
+	pop.v_total = 1544u;
+	v.agree = 0u;
+	for (i = 1u; i < 5u; i++) {
+		r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
+		EXPECT_EQ(r, POP_STEP);
+		EXPECT_EQ(v.agree, i);
+		pop.h_period = 945u + (i & 1u); /* a count of jitter in the line period */
+	}
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
+	EXPECT_EQ(r, POP_CHANGE);
+	pop.v_total = 1545u;
+	r = video_pop_vote(&v, &pop, &held, true, 3u, 5u);
+	EXPECT_EQ(r, POP_SAME);
+	EXPECT_EQ(v.agree, 0u);
+}
+
+/* procedure F band choice (seq/rx_phy_lock.tsv 108h): 209.25 MHz = detector count 7753 */
 static void test_vco_band(void)
 {
 	const uint16_t tmds = 7753u;
@@ -358,5 +391,6 @@ int main(void)
 	test_counting();
 	test_counting_edges();
 	test_pop_vote();
+	test_vote_step();
 	return expect_summary("test_tmds_rate");
 }

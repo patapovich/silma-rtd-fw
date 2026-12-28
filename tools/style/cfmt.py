@@ -160,6 +160,17 @@ def format_files(files):
         % pinned())
 
 
+def squash(text):
+    """a text without the formatter's freedom: whitespace, macro line continuations, comment reflow"""
+    return re.sub(r'\s+', '', re.sub(r'\n[ \t]*\*(?!/)', ' ', text.replace('\\\n', '')))
+
+
+def fresh(committed, generated):
+    """is a committed file equal to what format_generated gave for it? Byte for byte where there is a formatter; on a
+    computer without one (a person who only wants an image) the layout is left out of the compare."""
+    return committed == generated or (where() is None and squash(committed) == squash(generated))
+
+
 def format_generated(files, tool):
     """for the generators: {name: text} with the .c and .h members through the pinned formatter, so generated C is
     in the layout by construction. Without any formatter the text stays as generated, with a note (the style gate

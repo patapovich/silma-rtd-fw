@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The MAC and the measure of the input look (spec/first.md "The MAC and the measure"): the decoder
- * of receiver page 71 set up as spec/seq/rx_mac_init.tsv has it, its outputs opened as in
- * spec/seq/rx_mac_verify.tsv, and the off-line measure of spec/seq/rx_measure.tsv left running on
+ * of receiver page 71 set up as seq/rx_mac_init.tsv has it, its outputs opened as in
+ * seq/rx_mac_verify.tsv, and the off-line measure of seq/rx_measure.tsv left running on
  * them. It gives the size of the picture and keeps a list of the different ones it saw; no
  * interrupt, no key register, nothing captured.
  */
@@ -75,7 +75,7 @@
 #define RM_SLOT_GCP 0x03u
 
 /*
- * spec/seq/rx_measure.tsv step 23: the half timeout flag is no error. The two overflows of the
+ * seq/rx_measure.tsv step 23: the half timeout flag is no error. The two overflows of the
  * data enable's counters are: with one of them the size is wrong and stays so
  */
 #define RM_ERRORS                                                                          \
@@ -167,7 +167,7 @@ static void rm_mac_init(void)
 		HDMIRX_P_DETECT_DVI_ACLK_MODE_MASK | HDMIRX_P_DETECT_CABS_MASK);
 }
 
-/* data, syncs and clock out of the decoder (spec/seq/rx_mac_verify.tsv, verb video out) */
+/* data, syncs and clock out of the decoder (seq/rx_mac_verify.tsv, verb video out) */
 static void rm_out_on(void)
 {
 	reg_wr(HDMIRX_PORCH_CTRL_REG, 0u);

@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 The Silma authors
 ;
 ; Vectors 0x0B (Timer0) and 0x4B (INT3) of the images without the core test: both sources are
-; disabled, a stray request returns at once (spec/irq.tsv). The core test images link
+; disabled, a stray request returns at once (irq.tsv). The core test images link
 ; kernel/vec_core_test.s; the rest of the table is in kernel/vectors.s.
 	.module	vec_core_off
 

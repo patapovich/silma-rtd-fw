@@ -107,7 +107,7 @@ static struct typec_port {
 } XDATA tc;
 
 /*
- * The flag clears of the set-up (spec/seq/typec_setup.tsv, the W1C writes between the step table
+ * The flag clears of the set-up (seq/typec_setup.tsv, the W1C writes between the step table
  * and the arm): every flag of the PD block written 1 with its interrupt enable 0, the three
  * receive FIFOs freed, in the factory boot's order. The self test error count is cleared whole
  * (the factory writes 1 to its lowest bit only).
@@ -147,7 +147,7 @@ static void flags_clear(void)
 }
 
 /*
- * The arm of the attach state machine (spec/seq/typec_setup.tsv, the last writes): stopped, CC
+ * The arm of the attach state machine (seq/typec_setup.tsv, the last writes): stopped, CC
  * detection off, the role and the first state set, detection on, reset with its flags cleared,
  * then connecting. Dual role with try-sink, the factory boot's value (the reference
  * build toggles 01 / 04 with it on an empty port); Silma never sources VBUS: only
@@ -195,8 +195,8 @@ static void fsm_arm(void)
 void typec_setup(void) BANKED
 {
 	/*
-	 * spec/seq/typec_setup.tsv: the step table, then the chip's own trims over its fixed ones
-	 * (spec/seq/typec_trim.tsv), the flag clears, the arm
+	 * seq/typec_setup.tsv: the step table, then the chip's own trims over its fixed ones
+	 * (seq/typec_trim.tsv), the flag clears, the arm
 	 */
 	chip_typec_setup();
 	typec_trim();
@@ -292,7 +292,7 @@ static uint8_t may_start(void)
 }
 
 /*
- * attach (spec/seq/typec_attach.tsv): the connected pin's detection, channel and line, the PD
+ * attach (seq/typec_attach.tsv): the connected pin's detection, channel and line, the PD
  * block for SOP messages and hard reset with the header fields it expects, its message id resets
  * and then every reset of the block released (the set-up leaves its two global resets released,
  * OF-M4-18; a hard reset runs it again: the state machines go back to reset and are released
@@ -333,7 +333,7 @@ static void attach(void)
 }
 
 /*
- * detach (spec/seq/typec_detach.tsv): the line and the PD block off, both pins detected again, the
+ * detach (seq/typec_detach.tsv): the line and the PD block off, both pins detected again, the
  * AUX pair's pin pulls and P / N swap off; then the state machine armed again as at the set-up,
  * its done and detach flags cleared, as the factory firmware does after every detach
  */

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Busy-wait calibration against Timer2 (spec/seq/timer2.tsv step 12,
- * spec/seq/clock_run.tsv the recalibration).
+ * Busy-wait calibration against Timer2 (seq/timer2.tsv step 12,
+ * seq/clock_run.tsv the recalibration).
  */
 #include "chip_sfr.h"
 #include "hal/delay.h"

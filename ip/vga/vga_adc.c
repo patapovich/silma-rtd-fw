@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Converter of the analog input (spec/seq/vga_adc.tsv): its clock, power and working point, and
+ * Converter of the analog input (seq/vga_adc.tsv): its clock, power and working point, and
  * the pulse behind H sync in which the clamp sets black. P00.C6 is the register of the never-write
  * rule M1A.ADCBG: only the two functions here write its input bits, and never the bandgap.
  */

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Audio side of the DP receiver (spec/seq/dprx_audio.tsv, spec/audio/README.md A20-A24): sample
+ * Audio side of the DP receiver (seq/dprx_audio.tsv, spec/audio/README.md A20-A24): sample
  * rate detector, sample buffer, clock tracking and output gate, the counterparts of the
  * hdmirx_audio_*() verbs (ip/hdmi_rx/mac_audio.h), with the result in the same rxaud. The audio
  * PLL is the shared one (hdmirx_audio_pll()). DP images only. Main context, code bank 7:

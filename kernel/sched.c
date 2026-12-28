@@ -156,7 +156,7 @@ void k_timer_start(uint8_t id, uint16_t ms)
 	 * log, trace_gamma_68c705c.log)): the EV_IN_TIMING handler (plan, set-up, DPLL) ran ~65 ms
 	 * and started the DISP_STREAM_MS (20 ms) answer wait at its end; the wait expired in the
 	 * next pass before the panel had seen EV_DISP_STREAM, and the display held with E_STREAM
-	 * for good although the panel was in PS_VIDEO (spec/seq/disp_stream_update.tsv step 16: the
+	 * for good although the panel was in PS_VIDEO (seq/disp_stream_update.tsv step 16: the
 	 * answer within DISP_STREAM_MS; contract of k_timer_start(): at least @ms).
 	 * +1: the first tick after the start may come at once.
 	 */

@@ -28,6 +28,7 @@ KEY_PINS = {'rl6492': (0x103A, 0x103B, 0x103C, 0x103D)}     # spec/keys/adc_ladd
 KEY_RESULT = 0xFF09             # spec/chip/rl6492/regs.tsv: result of line 0, the others follow
 KEY_STEP = 8                    # the converter has 5 bits, at the top of the byte
 XTAL_KHZ = 14318                # the crystal the learner's clock setting is made for
+FIRST_BLOCK = 0xD840            # spec/first.md "Status": the block of a first image, and the learner is one
 ST_PASSES = 0xD808              # main loop passes, high byte first: the learner's loop makes one a millisecond (lib/records.h)
 
 Found = collections.namedtuple('Found', 'pin off on')           # function register, state bytes of the table
@@ -258,6 +259,11 @@ class Learner:
     def key_values(self):
         """the last result of the converter's four lines"""
         return self.peek(KEY_RESULT, P['LN_LINES'])
+
+    def ddc_channel(self):
+        """the chip's DDC channel behind the cable: the learner's debug slave goes round them and stays where a host talks to it"""
+        b = self.peek(FIRST_BLOCK, 4)
+        return b[3] - 1 if b[:2] == b'F1' and 1 <= b[3] <= 4 else None
 
     def crystal_khz(self, clock, seconds=5.0):
         """the frequency of the board's crystal: the learner's milliseconds against CLOCK() of the host"""

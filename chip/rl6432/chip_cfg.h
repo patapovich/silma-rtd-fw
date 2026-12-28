@@ -65,6 +65,8 @@
 #endif
 /* the deep colour path is written for the RL6492 only (ip/hdmi_rx/mac_deep.c) */
 #define CHIP_RX_DEEP 0
+/* the packet slots are not looked for on this chip (ip/hdmi_rx/mac_vary.c) */
+#define CHIP_RX_PKT_SLOTS 0
 /*
  * The clock detector has a range register, and its count is that of the RL6492 only with the
  * divider that goes with it (26.984 kHz a step with both)

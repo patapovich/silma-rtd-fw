@@ -391,6 +391,12 @@ void hdmirx_deep_off(void) BANKED
 	rec(__func__, 0, 0);
 }
 
+/* images with HDMIRX_VARY_IMAGE */
+uint8_t hdmirx_vary_look(uint8_t was) BANKED
+{
+	return (uint8_t)rec(__func__, was, 0);
+}
+
 void hdmirx_mac_video_out(bool on)
 {
 	rec(__func__, on, 0);
@@ -1113,7 +1119,7 @@ const struct panel_profile CODE panel = {
 	.h_start = 48u,
 	.v_start = 6u,
 	.h_sync = 32u,
-	.v_sync = 4u,
+	.v_sync = 2u,
 	.link_rate = 0x0Au, /* 2.7 Gb/s */
 	.lanes = 4u,
 	.bpc = 8u,

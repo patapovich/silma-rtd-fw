@@ -20,7 +20,7 @@
 
 /*
  * Interrupt-safe (L9): which detector interrupts are pending, CLKDET_IRQ_* bits. Two direct reads,
- * no write (spec/seq/rx_clkdet.tsv): stable = enable and flag of HDMIRX_DET_STABLE_IRQ (bits
+ * no write (seq/rx_clkdet.tsv): stable = enable and flag of HDMIRX_DET_STABLE_IRQ (bits
  * 7:6), unstable = enable and flag of HDMIRX_DET_CTRL (bits 1 and 2).
  */
 #define hdmirx_clkdet_irq_pending()                                                                \
@@ -48,7 +48,7 @@
 
 /*
  * Read-only: the detector's run and done bits, flags and enables as CLKDET_ST_* bits
- * (spec/seq/rx_clkdet.tsv): direct reads, no write, no latch. For the DEBUG read-out of the
+ * (seq/rx_clkdet.tsv): direct reads, no write, no latch. For the DEBUG read-out of the
  * receiver service (tells a held-back stable flag from an interrupt that is
  * not delivered).
  */

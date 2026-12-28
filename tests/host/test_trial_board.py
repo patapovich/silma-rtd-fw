@@ -18,7 +18,9 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path[:0] = [os.path.join(ROOT, 'tools')]
+import edid_values  # noqa: E402
 import first_edid  # noqa: E402
+import target  # noqa: E402
 import trial_board  # noqa: E402
 
 BOARD, BUILD = 'rtd2556t_97', 0x12345678
@@ -26,7 +28,7 @@ EDID_AT, BUILD_AT = 0x2000, 0x2200
 FREE = (0x2F000, 0x5F000)
 MAY = trial_board.table(os.path.join(ROOT, 'spec', 'board', BOARD + '_trial.tsv'))
 BASE = first_edid.base(os.path.join(ROOT, first_edid.BASE))
-OWN = first_edid.make(BASE, *first_edid.FULL[BOARD])
+OWN = first_edid.own(target.load(ROOT, BOARD))
 fails = 0
 
 
@@ -134,5 +136,32 @@ r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'first_edid.py')
 check(r.returncode == 0, 'the EDID table of the full firmware: ' + r.stderr)
 ids = [e[8:12] for e in (OWN, BASE, first_edid.make(BASE))]
 check(len(set(ids)) == 3 and all(sum(OWN[i:i + 128]) & 0xFF == 0 for i in (0, 128)), 'an EDID of its own, good sums')
+
+
+def table_of(own, base=None):
+    """what tools/edid_values.py says to a pair of EDID tables, own = the rows of the board: the merged rows or the refusal"""
+    head = 'path\tvalue\tsource\tmeaning\n'
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, 'spec', 'board'))
+        for name, rows in (('own', own), ('whole', base or 'product\t1\tCHOICE\t-\nweek\t0\tCHOICE\t-\n')):
+            with open(os.path.join(d, 'spec', 'board', name + '_edid.tsv'), 'w', encoding='utf-8') as f:
+                f.write(head + rows)
+        try:
+            return edid_values.board_rows(d, 'own')
+        except SystemExit as e:
+            return str(e)
+
+
+SAME = 'same_as\tstr:whole\tCHOICE\t-\n'
+check(table_of(SAME + 'product\t2\tCHOICE\t-\n') == {'product': '2', 'week': '0'}, 'its own row over that of the other board')
+for what, word, args in (
+        ('a row the other board does not have', 'no row of', (SAME + 'produkt\t2\tCHOICE\t-\n',)),
+        ('a row that says the same', 'leave it out', (SAME + 'product\t1\tCHOICE\t-\n',)),
+        ('a row twice', 'duplicate', (SAME + 'product\t2\tCHOICE\t-\n' * 2,)),
+        ('a board without a table', 'no spec/board/gone', (SAME.replace('whole', 'gone'),)),
+        ('no board name', 'names no board', ('same_as\twhole\tCHOICE\t-\n',)),
+        ('a chain of boards', 'no whole description', (SAME, 'same_as\tstr:third\tCHOICE\t-\n'))):
+    got = table_of(*args)
+    check(isinstance(got, str) and word in got, 'EDID table, %s: refused with %r: %s' % (what, word, got))
 print('%s: test_trial_board (%d failures)' % ('FAIL' if fails else 'PASS', fails))
 sys.exit(1 if fails else 0)

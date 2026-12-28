@@ -15,11 +15,11 @@
 #include "hal/reg.h"
 
 /*
- * ---- the GDI clock back to the crystal before M0 phase 08 (spec/seq/display_power.tsv
+ * ---- the GDI clock back to the crystal before M0 phase 08 (seq/display_power.tsv
  * steps 29-30); returns P80_06 as found
  */
 uint8_t edp_gdiclk_xtal(void);
-/* ---- system clock, safe-off, pins: spec/seq/sysclk_txoff.tsv */
+/* ---- system clock, safe-off, pins: seq/sysclk_txoff.tsv */
 void edptx_clk_on(void); /* P01_C8 bit 1 = 1 (the caller sets TX_UP); also at the panel power-on */
 void edptx_safe_off(void);    /* idle, SSC, LDO, bias and CMU off, lanes off, PHY reset */
 void edp_sysclk_select(void); /* internal clock = M2PLL / 13 (RUN clock only) */
@@ -28,7 +28,7 @@ void edp_sysclk_xtal(void);   /* internal clock = the crystal (power saving) */
 void edp_gdiclk_select(void);
 void edptx_pins_init(void); /* P10_20..29 = 0x04, P10_36..38 = 0x03 */
 void edp_adc_bandgap(void); /* ADC bandgap/MBIAS on, SOG bias from the ADC */
-/* ---- link clock: spec/seq/dptx_cmu.tsv */
+/* ---- link clock: seq/dptx_cmu.tsv */
 void edptx_cmu_start(void);   /* CMU off if on, settings, N.F, CMU power on */
 void edp_cmu_wdt(uint8_t on); /* CMU watchdog */
 void edptx_cmu_off(void);     /* P55_00 bit 3 = 0 */
@@ -41,14 +41,14 @@ void edptx_cmu_off(void);     /* P55_00 bit 3 = 0 */
 #define EDPTX_PHY_BAD_LANES  (1u << 5u)
 #define EDPTX_PHY_BAD_DBLCUR (1u << 6u)
 #define EDPTX_PHY_BAD_Z0     (1u << 7u)
-/* ---- AUX / HPD set-up and efuse: spec/seq/dptx_init.tsv */
+/* ---- AUX / HPD set-up and efuse: seq/dptx_init.tsv */
 void edptx_aux_hpd_init(void);  /* AUX, HPD detection, small FIFO, arbiter */
 uint8_t edptx_efuse_read(void); /* E_OK, AUX_REPLY_TIMEOUT (status 3: no done in 1 ms) */
 uint8_t edptx_efuse_byte(void); /* the byte read (0 when the read did not finish) */
 /*
  * DEBUG eFuse dump (C5 4C, spec/edp/efuse_dump.md, BL-159): DEBUG builds link
  * ip/edp/edp_efuse_dbg.c (code bank 5); release, LAB and DP builds do not. edptx_efuse_win holds
- * the 16 data bytes P24_A6..P24_B5 (spec/seq/dptx_init.tsv step 28), then the
+ * the 16 data bytes P24_A6..P24_B5 (seq/dptx_init.tsv step 28), then the
  * status (E_OK or AUX_REPLY_TIMEOUT), then a sequence byte the dump steps after each run.
  */
 #define EDPTX_EFUSE_DATA_LEN 16u                  /* belief: the data window P24_A6..P24_B5 */
@@ -71,7 +71,7 @@ void edptx_efuse_dump(uint8_t type1, uint8_t addr) BANKED; /* main only, DEBUG /
 #define EDPTX_SSC_WIN_LEN  (EDPTX_SSC_DATA_LEN + 4u) /* pairs, status bytes, sequence */
 void edptx_ssc_sample(uint8_t src) BANKED;           /* main only, DEBUG */
 void edptx_aux_opts(void); /* AUX FIFO options, AUX interrupt enables off */
-/* ---- PHY on: spec/seq/panel_on.tsv */
+/* ---- PHY on: seq/panel_on.tsv */
 void edptx_phy_on(void);       /* PHY power, lanes and termination on */
 uint8_t edptx_phy_check(void); /* mask of the bytes that differ (0 = all as written) */
 uint8_t edptx_hpd(void);       /* P9C_70 bit 2: 1 = HPD high */
@@ -81,7 +81,7 @@ void edptx_hpd_record_clear(void);
 /* the HPD and AUX PHY event record: P9C_71, P9C_7A, P9C_7B, P9D_F5 */
 void edptx_hpd_record_read(uint8_t XDATA *out4);
 uint8_t edptx_cmu_status(void); /* P38_D4 (bit 7 ready) */
-/* ---- link training, transmitter side: spec/seq/link_training.tsv */
+/* ---- link training, transmitter side: seq/link_training.tsv */
 void edptx_set_link(bool enhanced_framing);           /* framing, lane routing */
 void edptx_set_drive(uint8_t drive, uint8_t preemph); /* fixed level, every lane */
 void edptx_training_begin(void) BANKED;               /* BIST pattern mode, 4 lanes */
@@ -89,7 +89,7 @@ void edptx_send_tps1(bool ssc);                       /* SSC on / off, training 
 void edptx_send_tps2(void);                           /* training pattern 2 */
 void edptx_scrambler_on(bool assr);                   /* after a passed training */
 void edptx_training_off(void);                        /* idle pattern, BIST off */
-/* ---- video stream: spec/seq/video_on.tsv */
+/* ---- video stream: seq/video_on.tsv */
 void edptx_video_setup(void);   /* stream timing, MSA, TU and FIFO set-up */
 void edptx_send_video(void);    /* video pattern, FIFO flags cleared */
 uint8_t edptx_pattern(void);    /* P9C_01 */
@@ -98,7 +98,7 @@ void edptx_fifo_clear(void);    /* P9C_A4: all flags */
 /* ---- M1b handover (ip/edp/edp_stream.c) */
 struct dp_stream;                                              /* lib/disp_plan.h */
 void edptx_set_stream(const struct dp_stream XDATA *s) BANKED; /* MSA totals, Mvid, TU */
-/* ---- power-down: spec/seq/panel_off.tsv, spec/seq/fault_paths.tsv */
+/* ---- power-down: seq/panel_off.tsv, seq/fault_paths.tsv */
 void edptx_send_idle(void); /* idle pattern, change at V sync */
 void edptx_port_off(void);  /* SSC, LDO, bias and port A, pull-down, CMU */
 void edptx_clk_off(void);   /* eDP clock gate off (the caller clears TX_UP first) */

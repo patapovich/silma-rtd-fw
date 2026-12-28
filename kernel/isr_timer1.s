@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 The Silma authors
 ;
 ; Timer1 handler (vector 0x1B, high priority while it is enabled): the edges of the backlight PWM
-; (spec/backlight.md, spec/seq/bl_pwm.tsv). DEBUG images without LAB only.
+; (spec/backlight.md, seq/bl_pwm.tsv). DEBUG images without LAB only.
 ;
 ; code that is not in the cache takes about 3 us per line from the flash, and
 ; the cache rarely holds the handler. So the end of a pulse is made here, before anything else, and

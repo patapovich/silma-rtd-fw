@@ -110,7 +110,7 @@ def vcps(vals):
         code = num(r['vcp'])
         if r['image'] not in ('all', 'audio', 'hdmi', 'dp', 'colour', 'calib', 'vga'):
             die('%s: 0x%02X: image must be all, audio, hdmi, dp, colour, calib or vga' % (VCP, code))
-        # an image is of the kind hdmi or dp, never both: a code may have a row for each
+        # an image is of the kind hdmi or dp (a second input), never both: a code may have a row for each
         kinds = {'hdmi', 'dp'} - {r['image']} if r['image'] in ('hdmi', 'dp') else set()
         if seen.get(code, set()) - kinds:
             die('%s: duplicate VCP code 0x%02X' % (VCP, code))
@@ -158,11 +158,16 @@ def vcps(vals):
                             audio=audio, hdmi=hdmi, dp=dp, colour=colour, calib=False, row=True, live=live))
         elif dp:
             # a list the service reads and sets itself (svc/svc_ddcci.c): the input select, no stored value
-            codes = [int(c, 16) for c in r['codes'].split()] if r['codes'] != '-' else []
+            # A/B: A in the images with the DP receiver, B in those with the analog input
+            words = [c.split('/') for c in r['codes'].split()] if r['codes'] != '-' else []
+            codes = [int(c[0], 16) for c in words]
+            other = {n: int(c[1], 16) for n, c in enumerate(words) if len(c) == 2}
+            if len(other) != 1 or max(len(c) for c in words) > 2 or set(other.values()) & set(codes):
+                die('%s: 0x%02X: image dp needs one code A/B, B another code' % (VCP, code))
             if r['access'] != 'rw' or len(codes) != num(r['max']) + 1 or len(set(codes)) != len(codes):
                 die('%s: 0x%02X: a code of image dp is rw, with one own code for each value 0..max' % (VCP, code))
             out.append(dict(code=code, rw=True, index=None, mx=num(r['max']), name=r['name'], codes=codes,
-                            audio=False, hdmi=False, dp=True, colour=False, calib=False, row=True, live=[]))
+                            audio=False, hdmi=False, dp=True, colour=False, calib=False, row=True, live=[], other=other))
         else:
             if r['access'] == 'rw':
                 die('%s: 0x%02X: a rw code needs a setting of values.tsv' % (VCP, code))
@@ -185,7 +190,7 @@ def comment(text, width=96):
 
 
 def of_image(vcp, audio, hdmi, colour, calib=False):
-    """the codes an image answers: with / without the audio output, HDMI as the one input (else the DP receiver too), the
+    """the codes an image answers: with / without the audio output, HDMI as the one input (else a second one too), the
     user colours, the calibration table"""
     return [v for v in vcp if not v.get('vga') and (audio or not v['audio']) and not v['dp' if hdmi else 'hdmi'] and (colour or not v['colour'])
             and (calib or not v['calib'])]
@@ -194,7 +199,8 @@ def of_image(vcp, audio, hdmi, colour, calib=False):
 def caps(vcp, audio, hdmi, colour, calib):
     """the capabilities string of such an image, SV_CAPS_VGA inside it (a C string between two others)"""
     codes = ' '.join('%02X' % v['code'] + ('(%s)' % ' '.join(
-        '%02X' % c for c in v['codes'] + v['live'][:colour + calib]) if v['codes'] else '')
+        '" SV_CAPS_INPUT2 "' if n in v.get('other', ()) else '%02X' % c
+        for n, c in enumerate(v['codes'] + v['live'][:colour + calib])) if v['codes'] else '')
                      for v in of_image(vcp, audio, hdmi, colour, calib))
     return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C %s F3)vcp(" SV_CAPS_VGA "%s)mccs_ver(2.2))' % (
         'E2 E3 E4 E7' if calib else 'E3', codes)
@@ -283,6 +289,13 @@ def values_h(vals, retired, vcp):
     out += ['#define VCP_%s_MAX %du' % (vcp_name(v), v['mx']) for v in vga]
     out += ['', '/* its codes in the capabilities string */', '#if SILMA_VGA_IN',
             '#define SV_CAPS_VGA "%s "' % ' '.join('%02X' % v['code'] for v in vga), '#else', '#define SV_CAPS_VGA ""', '#endif']
+    second = [(v['codes'][n], b) for v in vcp for n, b in v.get('other', {}).items()]
+    if len(second) != 1:
+        die('%s: one code A/B for the input beside HDMI' % VCP)
+    out += ['', '/* the code of the input beside HDMI: the analog one, or the DP receiver */']
+    for test, c in (('#if SILMA_VGA_IN', second[0][1]), ('#else', second[0][0])):
+        out += [test, '#define SV_INPUT2_CODE 0x%02Xu' % c, '#define SV_CAPS_INPUT2 "%02X"' % c]
+    out += ['#endif']
     out += ['', '/* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */']
     out += by_image(('SILMA_AUDIO_OUT', 'SILMA_HDMI_ONLY', 'SILMA_COLOUR_USER', 'SILMA_CALIB'),
                     lambda *on: ['#define SV_CAPS "%s"' % caps(vcp, *on)])
@@ -314,7 +327,7 @@ def values_c(vals, retired, vcp):
     out.append('')
     for v in vcp:
         if v['codes']:
-            cells = ', '.join('0x%02Xu' % c for c in v['codes'])
+            cells = ', '.join('SV_INPUT2_CODE' if n in v.get('other', ()) else '0x%02Xu' % c for n, c in enumerate(v['codes']))
             row = ['const uint8_t CODE %s[%s] = { %s };' % (codes_name(v), codes_len(v, len(v['codes'])), cells)]
             if v['live']:
                 row = ['const uint8_t CODE %s[%s] = {' % (codes_name(v), codes_len(v, len(v['codes']))), '\t%s,' % cells,
@@ -444,10 +457,6 @@ def flash_h(board):
     return '\n'.join(out)
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
@@ -464,7 +473,7 @@ def main():
     if a.check:
         for out, text in files.items():
             p = os.path.join(ROOT, out)
-            if not os.path.exists(p) or squash(open(p).read()) != squash(text):
+            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
                 die('stale: %s (run: make settings)' % out)
         print('gen_settings: %d files fresh' % len(files))
         return

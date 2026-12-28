@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_debug_tables.py SPEC_DIR OUT_DIR [--lab] [--dp] [--ir]
+"""gen_debug_tables.py SPEC_DIR OUT_DIR [--lab] [--dp] [--ir] [--vga]
 
 Turns the debug slave's allowlists into the tables of its INT1 handler (kernel/isr_exint1.c):
-  spec/debug_peek_allow.tsv + spec/edp/debug_peek_allow_panel.tsv  -> peek_tab: ranges a peek or burst may read
+  spec/chip/rl6492/debug/debug_peek_allow.tsv + spec/chip/rl6492/debug/edp/debug_peek_allow_panel.tsv  -> peek_tab: ranges a peek or burst may read
                                                                     (release and DEBUG builds)
-  spec/debug_poke_allow.tsv + spec/edp/debug_poke_allow_panel.tsv  -> poke_tab: ranges and value masks the DEBUG poke
+  spec/chip/rl6492/debug/debug_poke_allow.tsv + spec/chip/rl6492/debug/edp/debug_poke_allow_panel.tsv  -> poke_tab: ranges and value masks the DEBUG poke
                                                                     may write
 SPEC_DIR is spec/, or spec/chip/<chip>/debug/ for a chip with lists of its own, or spec/first/ for a first image.
 Outputs OUT_DIR/dbg_tables.h (the C tables) and OUT_DIR/dbg_tables.json (the same sets, for gate dbgallow and the
 host test).
---lab (LAB builds only, SILMA_LAB=1; spec/edp/lab.md): the poke rows of spec/edp/debug_poke_allow_lab.tsv join the
-poke rows (its refuse row cuts the LAB block D8C0-D8FF out of the poke scratch), and spec/edp/debug_lab_write_allow.tsv
+--lab (LAB builds only, SILMA_LAB=1; spec/edp/lab.md): the poke rows of spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv join the
+poke rows (its refuse row cuts the LAB block D8C0-D8FF out of the poke scratch), and spec/chip/rl6492/debug/edp/debug_lab_write_allow.tsv
 becomes lab_tab: one entry per row, address (hi, lo), mask, mode (0 rmw, 1 w1c), gate (GA 0x01, TX 0x02), used by the
-INT1 first check and the panel service's second check of C5 23; spec/video/lab_write_cdr.tsv (design:lab-sweep, design:cdr-learning)
+INT1 first check and the panel service's second check of C5 23; spec/chip/rl6492/debug/video/lab_write_cdr.tsv (design:lab-sweep, design:cdr-learning)
 becomes lab_cdr_tab: one entry per page-1D register, (lo, mask, rule, restore), the C5 35 write table of the CDR
 sweep. Without --lab none of these files is read and the header has no LAB part.
---dp (DEBUG DP builds only, DEBUG=1 DP=1; spec/dp/README.md "Debug peek"): the peek rows of spec/dp/debug_peek_allow_dp.tsv
+--dp (DEBUG DP builds only, DEBUG=1 DP=1; spec/dp/README.md "Debug peek"): the peek rows of spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv
 join the peek rows: the USB-C and DP receiver pages 66, 7F, B7, 1C, 0B, B5 behind the gate TC (0x08, in force once the DP
 service has the USB-C group and the receive PHY group up). Without --dp the file is not read and no entry has TC.
 --ir (the images with the infrared decoder: DEBUG, not LAB, not DP; spec/ir/README.md): the peek rows of
-spec/ir/debug_peek_allow_ir.tsv join the peek rows; the other images keep their table as it is.
+spec/chip/rl6492/debug/ir/debug_peek_allow_ir.tsv join the peek rows; the other images keep their table as it is.
+--vga (DEBUG images with the analog input, VGA=1; spec/vga/README.md "On a board"): the rows of vga/debug_peek_allow_vga.tsv join the peek
+rows, and vga/debug_poke_allow_vga.tsv opens single registers of that input which the refuse row of page 00 closes in every other image.
 
 A row is 'allow' or 'refuse'; the allowed set is the union of the allow rows minus every refuse row. The M1a files
 add a 'gate' column: '-' (always in force), 'GA', 'TX' or 'DCLK' (in force only while the panel service has that
@@ -128,7 +130,7 @@ def read_rows(path, poke, errs, gated=False):
 LAB_COLS = ['key', 'target', 'mask', 'mode', 'gate', 'reason']
 LAB_MODES = {'rmw': 0, 'w1c': 1}
 LAB_TARGET = re.compile(r'^P([0-9A-F]{2}):0x([0-9A-F]{4})$')
-# LAB CDR sweep write table (spec/video/lab_write_cdr.tsv, design:lab-sweep, design:cdr-learning): pages 1D (C5 35, receiver
+# LAB CDR sweep write table (spec/chip/rl6492/debug/video/lab_write_cdr.tsv, design:lab-sweep, design:cdr-learning): pages 1D (C5 35, receiver
 # PHY) and 02 (C5 36, receiver MAC); rule codes in table order
 LAB_CDR_COLS = ['key', 'target', 'name', 'mask', 'rule', 'restore', 'meaning']
 LAB_CDR_RULES = {'mask': 0, 'one_only': 1, 'band0_near': 2, 'errcnt_pairs': 3}
@@ -228,7 +230,7 @@ def read_lab(path, errs):
 def lab_cdr(w, com, rows):
     """the LAB CDR sweep table of dbg_tables.h (LAB builds only)"""
     w('\n#if SILMA_LAB\n')
-    com('LAB CDR sweep write table (spec/video/lab_write_cdr.tsv; LAB builds only): register page and lo, mask, '
+    com('LAB CDR sweep write table (spec/chip/rl6492/debug/video/lab_write_cdr.tsv; LAB builds only): register page and lo, mask, '
         'rule, restore. C5 35 lo v (page LAB_CDR_PAGE_PHY) and C5 36 lo v (page LAB_CDR_PAGE_MAC): a row with that '
         'register, v under the mask after a fresh read, the rule passed (rule codes below; LAB_CDR_RESTORE_SET in '
         'the rule byte = the full PHY set rewrites the register, else the disarm writes the mask bits of the restore '
@@ -294,11 +296,14 @@ def main():
     lab = '--lab' in sys.argv
     dp = '--dp' in sys.argv
     ir = '--ir' in sys.argv
+    vga = '--vga' in sys.argv
     errs = []
     if lab and dp:
         errs.append('--lab with --dp: a DP build is never a LAB build (spec/dp/README.md)')
     if ir and (lab or dp):
         errs.append('--ir with --lab or --dp: these images have no infrared decoder (spec/ir/README.md)')
+    if vga and (lab or dp):
+        errs.append('--vga with --lab or --dp: no such image has the analog input (spec/vga/README.md)')
     peek_rows = read_rows(os.path.join(spec, 'debug_peek_allow.tsv'), False, errs) + \
         read_rows(os.path.join(spec, 'edp', 'debug_peek_allow_panel.tsv'), False, errs, gated=True)
     if dp:
@@ -310,6 +315,12 @@ def main():
         peek_rows += read_rows(os.path.join(spec, 'ir', 'debug_peek_allow_ir.tsv'), False, errs, gated=True)
     poke_rows = read_rows(os.path.join(spec, 'debug_poke_allow.tsv'), True, errs) + \
         read_rows(os.path.join(spec, 'edp', 'debug_poke_allow_panel.tsv'), True, errs, gated=True)
+    vga_rows = []
+    if vga:
+        peek_rows += read_rows(os.path.join(spec, 'vga', 'debug_peek_allow_vga.tsv'), False, errs, gated=True)
+        vga_rows = read_rows(os.path.join(spec, 'vga', 'debug_poke_allow_vga.tsv'), True, errs, gated=True)
+        if not vga_rows or any(r['kind'] != 'allow' for r in vga_rows):
+            errs.append('--vga: %s: its rows, allow rows only' % os.path.join(spec, 'vga', 'debug_poke_allow_vga.tsv'))
     lab_rows, cdr_rows = [], []
     if lab:
         p_lab = os.path.join(spec, 'edp', 'debug_poke_allow_lab.tsv')
@@ -327,9 +338,9 @@ def main():
         for r in rows:
             if r['gate'] != 0xFF and r['gate'] & GATES['TC'] and (nm == 'poke' or
                                                                  r['file'] != 'debug_peek_allow_dp.tsv'):
-                errs.append('%s %s: gate TC only on peek rows of spec/dp/debug_peek_allow_dp.tsv' % (
+                errs.append('%s %s: gate TC only on peek rows of spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv' % (
                     r['file'], r['key']))
-    for rows, nm in ((peek_rows, 'peek'), (poke_rows, 'poke')):
+    for rows, nm in ((peek_rows, 'peek'), (poke_rows + vga_rows, 'poke')):
         files = {}
         for r in rows:
             if files.setdefault(r['key'], r['file']) != r['file']:
@@ -338,6 +349,13 @@ def main():
     poke = allowed_set(poke_rows)
     if poke is None:
         errs.append('debug_poke_allow.tsv: overlapping allow rows with different value masks')
+    elif vga:                       # behind the refuse rows of the other files: this image has the driver of these registers
+        opened = allowed_set(vga_rows)
+        if opened is None or set(opened) & set(poke):
+            errs.append('debug_poke_allow_vga.tsv: a register in two rows')
+        else:
+            poke.update(opened)
+            poke_rows += vga_rows
     if errs:
         for e in errs:
             print('gen_debug_tables: ' + e, file=sys.stderr)
@@ -374,9 +392,9 @@ def main():
             w(cur + '\n' + ind + ' */\n')
 
         w('/* SPDX-License-Identifier: GPL-2.0-or-later */\n')
-        com('Generated by tools/gen_debug_tables.py from spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv and '
-            'spec/edp/debug_peek_allow_panel.tsv, spec/edp/debug_poke_allow_panel.tsv%s.' % (
-                ', spec/dp/debug_peek_allow_dp.tsv' if dp else ''))
+        com('Generated by tools/gen_debug_tables.py from spec/chip/rl6492/debug/debug_peek_allow.tsv, spec/chip/rl6492/debug/debug_poke_allow.tsv and '
+            'spec/chip/rl6492/debug/edp/debug_peek_allow_panel.tsv, spec/chip/rl6492/debug/edp/debug_poke_allow_panel.tsv%s.' % (
+                ', spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv' if dp else ''))
         w('#ifndef SILMA_GEN_DBG_TABLES_H\n#define SILMA_GEN_DBG_TABLES_H\n\n')
         com('the peek and poke tables belong to the INT1 handler only (the LAB table modules and the LAB table '
             'readers, SILMA_LAB_TAB_USER, skip them)')
@@ -409,7 +427,7 @@ def main():
         w('};\n\n/* clang-format on */\n#endif\n#endif\n')
         if lab:
             w('\n#if SILMA_LAB\n')
-            com('LAB write table (spec/edp/debug_lab_write_allow.tsv; LAB builds only): address (hi, lo), mask, mode, '
+            com('LAB write table (spec/chip/rl6492/debug/edp/debug_lab_write_allow.tsv; LAB builds only): address (hi, lo), mask, mode, '
                 'gate. C5 23 lo hi v: a row with that address, no bit of v outside the mask, the gate bits in force. '
                 'The table is defined once, in the module that defines SILMA_LAB_TAB_HERE (svc/svc_lab.c).')
             w('#define LAB_ENTRY_SIZE 5u\n#define LAB_ENTRIES    %du\n' % len(lab_rows))

@@ -32,7 +32,7 @@ from fractions import Fraction as F
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import edid_values, gen_edid  # noqa: E402
-from silmalib import values  # noqa: E402
+from silmalib import conf, values  # noqa: E402
 PANEL = 'hw/panels/lp097qx1.conf'
 UNITS = 'spec/edp/panel_profile.tsv'       # bits per byte, colours per pixel, link symbol rate per rate code
 EDID = 'spec/board/pcb800869_edid.tsv'
@@ -211,7 +211,7 @@ check(link_dclk == 360000, 'eDP link ceiling 4 x 2.7 Gb/s at 24 bit = 360 MHz (l
 # (table, row, new value, the rules that must fire and no other, text one error must hold, what it shows)
 MUTATIONS = (
     (EDID, 'range_v_max', '66', {'R2'}, 'range_v_max', 'EDID range 66 Hz above the tier 0 top'),
-    (PANEL, 'limits experimental/pixel clock', '30 .. 380 MHz', {'R1'}, 'experimental_dclk_max', 'experimental cap above the link'),
+    (PANEL, 'limits experimental/pixel clock', '30 .. 380 MHz', {'R0'}, 'more than the firmware can count', 'experimental cap no image can count with'),
     (PANEL, 'connection/use lane speed', '1.62 Gb/s', {'R1'}, 'verified_dclk_max', 'link at the advertised 1.62 Gb/s under the tier caps'),
     (EDID, 'dtd.0.pclk_10khz', '23500', {'R3'}, 'dtd 1 2048x1536: pixel clock', 'DTD 1 at 235 MHz above the range'),
     (EDID, 'hdmi_max_tmds_5mhz', '39', {'R3'}, 'max TMDS 195 MHz', 'max TMDS 195 MHz under the 197.27 MHz DTD 1'),
@@ -223,6 +223,8 @@ for rel, key, value, rules, text, what in MUTATIONS:
     d, hit = mutated(rel, key, value)
     try:
         m = chain_errors(d) if hit == 1 else ['row %s not found once' % key]
+    except conf.ConfError as e:
+        m = ['R0 FILE   %s' % e]
     finally:
         shutil.rmtree(d)
     ok = hit == 1 and {e[:2] for e in m} == rules and (not rules or any(text in e for e in m))

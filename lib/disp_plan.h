@@ -38,7 +38,7 @@
  * @dt: frame-sync distance Dt, 1/CHIP_SYNC_DT_PER_LINE input lines (the line-buffer latency)
  * @dv_shift: display lines the whole display V layout (background and window) moves down, set by
  *            disp_sync_delay() (display V shift,
- *            spec/seq/disp_sync_delay.tsv step 5; 0 at 1:1)
+ *            seq/disp_sync_delay.tsv step 5; 0 at 1:1)
  * @dpll_p: DPLL post divider exponent (VCO = DCLK x 2^(p + 1))
  * @dpll_code: DPLL N.F register code (N.F - CHIP_DPLL_NF_BASE)
  */
@@ -70,7 +70,7 @@ struct disp_plan {
  * @height: panel active height, lines
  * @h_start: display H active start, pixels from the display H sync
  * @v_start: display V active start, lines from the display V sync
- * @v_sync: display V sync width, lines (display V shift, spec/seq/disp_sync_delay.tsv step
+ * @v_sync: display V sync width, lines (display V shift, seq/disp_sync_delay.tsv step
  * 5)
  */
 struct disp_panel_geom {
@@ -87,7 +87,7 @@ struct disp_panel_geom {
  * @post: post divider exponent, the largest with VCO = DCLK x 2^(post + 1) <= CHIP_DPLL_VCO_MAX_HZ
  * @code: N.F register code = round(VCO x 2^CHIP_DPLL_FRAC_BITS / crystal) - CHIP_DPLL_NF_BASE
  *
- * spec/seq/dpll_plan.tsv step 4; spec/video/disp_plan.tsv dpll_p, dpll_nf_code (reference plan
+ * seq/dpll_plan.tsv step 4; spec/video/disp_plan.tsv dpll_p, dpll_nf_code (reference plan
  * 102 341 007 Hz -> p 1, code 0x1A97431). Context: main only (file scratch union); BANKED: code
  * bank 1, called through the bank trampoline (docs/banking.md), never from an ISR.
  *
@@ -106,7 +106,7 @@ uint8_t disp_dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *code
  *
  * DV total = input V total, DCLK = DH total x input pixel clock / input H total
  * (spec/video/disp_plan.tsv dv_total_fs, dclk_hz); capture H start and delay as in
- * spec/seq/disp_capture.tsv step 3. Context: main only (file scratch union); BANKED: code
+ * seq/disp_capture.tsv step 3. Context: main only (file scratch union); BANKED: code
  * bank 1, called through the bank trampoline (docs/banking.md), never from an ISR.
  *
  * Return: E_OK; E_MEAS (pixel clock or H total not measured), E_PLAN_SIZE (input active size is
@@ -143,7 +143,7 @@ uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_
 			 const struct mode_decision XDATA *dec,
 			 struct disp_plan XDATA *plan) BANKED;
 
-/* the two sync delays of a bob field (design:interlace, spec/seq/disp_sync_delay.tsv 19-21) */
+/* the two sync delays of a bob field (design:interlace, seq/disp_sync_delay.tsv 19-21) */
 #define SYNC_FIELD_1 0u /* the first field: the full delay */
 #define SYNC_FIELD_2 1u /* the other field: half an input line earlier */
 #define SYNC_FIELDS  2u
@@ -159,7 +159,7 @@ struct sync_bob {
  * @ih_total: the input H total (clocks per line)
  * @b:        out: lines common to both delays, then the clocks after them per field
  *
- * spec/seq/disp_sync_delay.tsv steps 19-21: the second delay is half an input line
+ * seq/disp_sync_delay.tsv steps 19-21: the second delay is half an input line
  * shorter; the line count is the second delay's, so the first delay's remainder is up to 1.5
  * lines (the scaler splits each remainder into its steps and single clocks). 16-bit only (the
  * caller splits the 32-bit delay). Context: any (pure).
@@ -190,7 +190,7 @@ bool disp_scale_bob(struct scale_pass XDATA *up) BANKED;
  *
  * Per axis the line buffer holds the smaller of input and window; the scale-down scales when the
  * input is larger, the scale-up when the window is larger, else the axis bypasses the pass
- * (spec/seq/disp_scale.tsv; values as the reference's).
+ * (seq/disp_scale.tsv; values as the reference's).
  * Context: main only (file scratch union); BANKED: code bank 1, called through the bank trampoline
  * (docs/banking.md), never from an ISR.
  *
@@ -216,13 +216,15 @@ bool disp_fsync_ok(const struct disp_plan XDATA *plan, const struct video_timing
 /**
  * disp_sync_delay() - input V sync to display V sync delay, in input clocks
  * @plan: a plan of disp_plan_1to1() / disp_plan_scaled() that returned E_OK (so dh_total > 0);
- *        @plan->cap_v_start moves down by whole lines when the display start would come less than
- *        CHIP_SYNC_MIN_LINES input lines before the input start (the capture V start part of
- *        the delay adjustments); @plan->dv_shift takes the display V shift (the shift part)
+ *        @plan->cap_v_start, the line before the picture's first, moves down when the display
+ *        start would come less than CHIP_SYNC_MIN_LINES input lines before the input start (the
+ *        capture V start part of the delay adjustments): by one line, by more only while there
+ *        is no lead without it; a second call needs the plan's own start again.
+ *        @plan->dv_shift takes the display V shift (the shift part)
  * @t: measured input timing (h_total)
  * @g: panel geometry (display H / V active start, V sync width)
  *
- * See spec/seq/disp_sync_delay.tsv steps 4-5: IVst = IHtot x capture V start + capture H
+ * See seq/disp_sync_delay.tsv steps 4-5: IVst = IHtot x capture V start + capture H
  * start + IHtot x Dt / 1000 (Dt in 1/1000 line, the plan's); DVst = ((DHtot x display V start +
  * display H start) x IVh / DVh) x IHtot / DHtot, IVh / DVh = captured / window height (one display
  * line lasts IVh / DVh input lines in frame sync); delay = IVst - DVst. At 1:1 DVst = display V
@@ -232,8 +234,8 @@ bool disp_fsync_ok(const struct disp_plan XDATA *plan, const struct video_timing
  * The shift part: when the display V sync would end at or after the capture start (n = (delay +
  * V sync x IHtot x IVh / DVh) / IHtot + 1 >= capture V start), the display layout moves down m = (n
  * - capture V start + 1) x DVh / IVh + 1 lines and the delay shrinks by m x IHtot x IVh / DVh; it
- * never fires at 1:1. A layout with no room for the V shift (scale-down with a long panel V sync)
- * wraps the delay below 0: far more lines than scaler_sync_delay() takes, which refuses it (E_ARG).
+ * never fires at 1:1. When the delay holds fewer than m lines (a low picture behind a V blank of 3
+ * to 5 lines, a long panel V sync), the layout moves down only as many as it holds.
  * Context: main only (file scratch union); BANKED: code bank 1, called through the bank trampoline
  * (docs/banking.md), never from an ISR.
  *

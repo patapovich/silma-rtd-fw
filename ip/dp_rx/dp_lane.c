@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Lane receivers of the DP input in a link training: spec/seq/dprx_lanes.tsv (the factory
+ * Lane receivers of the DP input in a link training: seq/dprx_lanes.tsv (the factory
  * firmware's writes). The values are step tables of the chip; here are the loops over
  * the active lanes, the long waits, the copies of the band each lane found and the band
  * correction. Registers and bits of the lane PHY count physical lanes; the lane map DPRX_LANE_MUX

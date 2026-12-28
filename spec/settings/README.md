@@ -220,7 +220,7 @@ The settings service state and the DDC/CI service state sit at fixed XDATA D900-
 D9A8, kernel/kshared.h; the calibration table's state `X_CALIB_SVC` D9EA at its end), not in the linker XRAM E800-FCFF: the DEBUG DP build had filled that window (m3-4b, AUTO: the
 block was the EDID staging buffer until M1b beta-2, unused since then). crt0 does not clear D900-D9FF, so each service
 clears its whole state as the first step of its EV_START, before it reads any member. No debug poke there (row
-PO.NO.M3 of spec/debug_poke_allow.tsv); peeks may read it (the emu2 / bench scripts read the members by offset).
+PO.NO.M3 of spec/chip/rl6492/debug/debug_poke_allow.tsv); peeks may read it (the emu2 / bench scripts read the members by offset).
 
 ## Power-cut hook (DEBUG builds, bench B3.2)
 

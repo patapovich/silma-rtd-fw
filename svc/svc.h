@@ -336,7 +336,7 @@ uint8_t svc_hdmi_ddcci_state(void) BANKED;
  *         field (V total = the shorter field, V active = lines per field, design:interlace) and the
  *         value names the latch that saw the field toggle (it sets the sense of the bob
  *         compensation, spec/video/interlace.md D4)
- * @avmute: the source AV mute is on (spec/seq/rx_pkt_watch.tsv): svc_disp keeps the background
+ * @avmute: the source AV mute is on (seq/rx_pkt_watch.tsv): svc_disp keeps the background
  *          forced while it is true, also when a parked picture comes back; kept over a park
  *          and a new measure, cleared when the mute ends, on a loss and on a DVI input
  * @pic_aspect: picture aspect field of the AVI infoframe as read (POLICY_PIC_*: M1:M0 of CTA-861 in
@@ -567,7 +567,7 @@ uint8_t svc_disp_dither_set(uint8_t id) BANKED;
 /**
  * svc_disp_running() - tell whether the display runs: timing generator on and DPLL powered
  *
- * Checks (spec/seq/backlight_on.tsv step 2). Context: main context.
+ * Checks (seq/backlight_on.tsv step 2). Context: main context.
  * Return: true when both hold.
  */
 bool svc_disp_running(void);
@@ -965,7 +965,7 @@ void svc_menu_tick(uint16_t now_ms) BANKED;
 void svc_menu_values(void);
 
 /**
- * svc_disp_dvs_clear() - clear the display V sync start event (spec/seq/link_monitor.tsv step 9)
+ * svc_disp_dvs_clear() - clear the display V sync start event (seq/link_monitor.tsv step 9)
  *
  * Context: main context.
  */
@@ -981,7 +981,7 @@ bool svc_disp_dvs_seen(void);
 
 /**
  * svc_disp_crc_read() - copy the six bytes of the display CRC, high byte first
- * (spec/seq/link_monitor.tsv step 12)
+ * (seq/link_monitor.tsv step 12)
  * @out6: six bytes of XDATA for the result
  *
  * Context: main context.
@@ -1153,10 +1153,16 @@ uint8_t svc_input_dp_retrain(void) BANKED;
 /*
  * the analog input beside HDMI (spec/vga/README.md, in the emulator only so far): svc/svc_vga.c is
  * the pass of the second input, svc/svc_input_vga.c the input service with the hooks of the DP
- * build. Without a select of its own: the constants below
+ * build. SVC_INPUT_DP and SVC_NAMED_DP are the analog input here: the input beside HDMI
  */
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
+void svc_dp_rx_off(void) BANKED;
+/*
+ * 1 while no source sends syncs: the HDMI receiver may sleep with the input group (power.md P9)
+ * and the kernel idles. Written by svc/svc_vga.c only; main context
+ */
+extern uint8_t XDATA svc_dp_away;
 struct mode_decision;
 void svc_vga_refusal(struct mode_decision XDATA *d) BANKED;
 uint8_t svc_vga_get(uint8_t code) BANKED;
@@ -1169,6 +1175,11 @@ uint8_t svc_input_hdmi_counts(void) BANKED;
 void svc_input_vga(uint8_t ev) BANKED;
 void svc_input_vga_refused(void) BANKED;
 void svc_input_vga_pass(void) BANKED;
+void svc_input_vga_start(void) BANKED;
+void svc_input_select(uint8_t sel) BANKED;
+uint8_t svc_input_asked(void) BANKED;
+uint8_t svc_input_named(void) BANKED;
+uint8_t svc_input_nopic(void) BANKED;
 uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED;
 uint8_t svc_input_glitch_old(void) BANKED;
 void svc_input_armed(void) BANKED;
@@ -1178,17 +1189,7 @@ uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
 #define svc_input_hdmi_park()      1u
 #define svc_input_hdmi_free()      0u
 #define svc_input_hdmi_still(held) ((void)(held), 0u)
-#define svc_input_nopic()          0u
-#define svc_input_select(sel)      ((void)(sel))
-#define svc_input_asked()          SVC_INPUT_AUTO
-#define svc_input_named()          SVC_NAMED_HDMI
-/*
- * a source may come at any time and the search needs the input group and its clock: the HDMI
- * receiver does not sleep and the kernel does not idle (spec/vga/README.md "Power saving")
- */
-#define svc_dp_away                0u
 #define svc_dp_long()              ((void)0)
-#define svc_dp_rx_off()            ((void)0)
 #else
 /*
  * svc_input_hdmi() - build without the DP receiver: the HDMI receiver's event goes to the display

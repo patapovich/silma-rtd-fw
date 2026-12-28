@@ -24,8 +24,8 @@
 # make regs                                          chip/<chip>/fields.h and sfr.h from spec/chip/<chip>/regs.tsv,
 #                                                    every chip, and the register book docs/regbook/
 # make compile-rl6432 [DEBUG=1 [LAB=1]]             svc/ and lib/ against chip/rl6432/ (compile check, gate chipcompile)
-# make seq                                           chip/<chip>/seq_tables.c and .h from spec/seq/tables*.tsv, every chip
-# make rxphy                                         chip/$(CHIP)/rxphy_bands.c and .h from spec/video/band_rows.tsv, chip/rl6432/rxphy_rows.c and .h
+# make seq                                           chip/<chip>/seq_tables.c and .h from spec/chip/rl6492/seq/tables*.tsv, every chip
+# make rxphy                                         chip/$(CHIP)/rxphy_bands.c and .h from spec/chip/rl6492/band_rows.tsv, chip/rl6432/rxphy_rows.c and .h
 # make coef                                          chip/<chip>/scaler_coef.c and .h from spec/video/scaler_coef.tsv, every chip
 # make dither                                        ip/colour/dither_tables.c and .h from spec/colour/dither_tables.tsv
 # make curves                                        ip/colour/colour_curves.c and .h (+ host-test vectors) from spec/colour/curves.tsv
@@ -36,7 +36,7 @@
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
 # make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
-# make boardgen                                      board/<board>/board_gen.h, board_wiring.h, crt0_pins.s and bl_pin.s (pins, LEDs, HDMI wiring) from hw/boards/<board>.conf
+# make boardgen                                      board/<board>/board_gen.h, board_wiring.h, crt0_pins.s and bl_pin.s (pins, LEDs, wiring) from hw/boards/<board>.conf
 # make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
 #                                                    and the images with the backlight on a PWM of the chip (BACKLIGHT=hw-pwm)
 # make panel                                         board/$(BOARD)/panel_profile.c from the files in hw/
@@ -67,6 +67,12 @@
 # pcb800869-debug-lab, pcb800869-xtal (and their combinations). The toolchain is pinned in toolchain.lock; SDCC_BIN selects
 # the SDCC installation.
 
+# the compiler's programs: of the build host, else the ones ./silma build has fetched (tools/silmalib/compiler.py)
+ifeq ($(origin SDCC_BIN),undefined)
+SDCC_BIN := $(firstword $(wildcard /opt/sdcc/snap17339/sdcc/bin $(HOME)/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin) \
+	/opt/sdcc/snap17339/sdcc/bin)
+endif
+
 BOARD          ?= pcb800869
 # the board for the generators and gates (tools/target.py: board, and from its board.mk the chip and the panel)
 export SILMA_BOARD := $(BOARD)
@@ -78,7 +84,6 @@ SILMA_DP       ?= $(DP)
 VGA            ?= 0
 SILMA_VGA      ?= $(VGA)
 SILMA_CLK_RUN  ?= 1
-SDCC_BIN       ?= /opt/sdcc/snap17339/sdcc/bin
 PYTHON         ?= python3
 HOSTCC         ?= gcc
 SILMA_CACHE     ?= 1
@@ -87,10 +92,10 @@ SILMA_CACHE_DIR ?= $(HOME)/.cache/silma-build
 FORCE_FULL      ?= 0
 SILMA_JOBS      ?= $(shell nproc 2>/dev/null || echo 1)
 
-# the style gate is skipped only in the gate self-test's cases of other gates (SILMA_STYLE_GATE=0); never in a
+# the style gate is skipped only by ./silma build and in the gate self-test's cases of other gates (SILMA_STYLE_GATE=0); never in a
 # FORCE_FULL build
 ifeq ($(FORCE_FULL)$(SILMA_STYLE_GATE),10)
-$(error FORCE_FULL=1 runs every gate: unset SILMA_STYLE_GATE (only the gate self-test sets it to 0))
+$(error FORCE_FULL=1 runs every gate: unset SILMA_STYLE_GATE (only ./silma build and the gate self-test set it to 0))
 endif
 
 # dry run (make -n): the wrappers below only print
@@ -166,8 +171,10 @@ ifeq ($(SILMA_DP)-$(SILMA_LAB),1-1)
 $(error DP=1 (SILMA_DP=1) is never a LAB image: no LAB=1 with it (spec/dp/README.md))
 endif
 
-# the analog input (spec/vga/README.md "Builds"): no board has the port yet, so VGA=1 builds with the description of a port
-# that does not exist (tests/host/boards/vga_emu/) and only for the emulator, `make trial VGA=1`
+# the analog input (spec/vga/README.md "Builds"): VGA=1 with a board whose file names the port (hw/boards/<board>.conf, make boardgen
+# then writes board/<board>/vga_cfg.h). For any other board it builds with the description of a port that does not exist
+# (tests/host/boards/vga_emu/) and only for the emulator, `make trial VGA=1`
+VGA_OWN := $(wildcard board/$(BOARD)/vga_cfg.h)
 ifneq ($(filter-out 0 1,$(SILMA_VGA))$(words $(SILMA_VGA)),1)
 $(error VGA (SILMA_VGA) must be 0 or 1)
 endif
@@ -175,11 +182,13 @@ ifeq ($(SILMA_VGA),1)
 ifneq ($(filter 1,$(SILMA_DP) $(SILMA_LAB) $(FIRST_ONLY))$(filter 0,$(SILMA_CLK_RUN)),)
 $(error VGA=1 goes with no DP=1, LAB=1 or crystal clock, and with no board that has a first image only (spec/vga/README.md))
 endif
+ifeq ($(VGA_OWN),)
 ifneq ($(filter-out link gates trial stand-ins,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
-$(error VGA=1 is for the emulator alone, no board has the port: make trial VGA=1 (spec/vga/README.md "Builds"))
+$(error the file of the board $(BOARD) names no analog input, so VGA=1 is for the emulator alone: make trial VGA=1 (spec/vga/README.md "Builds"))
 endif
 endif
-VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),tests/host/boards/vga_emu)
+endif
+VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),$(if $(VGA_OWN),board/$(BOARD),tests/host/boards/vga_emu))
 
 # flash layout (spec/update/layout.md): l0 = the image's home bank is bank 0 (every bench image so far); l1b = home
 # bank 1 behind the fixed loader of bank 0, the HDCP key sector at 0xBF000 (decision D16). Own folder (-l1b); an
@@ -259,8 +268,22 @@ ifneq ($(OSD_BDIR),)
 own_osd = $(foreach s,$(1),$(if $(filter $(OSD_STREAM),$(s)),$(OSD_BDIR))$(s))
 $(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call own_osd,$$($(l)))))
 endif
-HDRS  := $(wildcard port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h $(if $(PANEL_TRY),$(PAIR_DIR)/*.h) board/$(BOARD)/*.h \
-	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h) $(addsuffix /*.h,$(VGA_DIR))) $(STANDIN_HDRS)
+# A panel of another size than the menu's pages were drawn for: its stream is made in the pair's folder (tools/gen_pair.py osd) and
+# takes the place of the committed one, in the source lists and first on the include path (spec/osd/README.md "Page stream of
+# another panel"). OSD_PDIR is empty for a panel that shows the committed pages
+ifneq ($(PANEL_TRY),)
+OSD_MADE := $(shell $(PYTHON) tools/gen_pair.py osd $(if $(OSD_VARIANT),$(OSD_VARIANT),one))
+ifeq ($(OSD_MADE),)
+$(error the menu for $(BOARD) with $(PANEL) could not be made (tools/gen_pair.py says why, above))
+endif
+OSD_PDIR := $(addsuffix /,$(filter-out drawn,$(OSD_MADE)))
+endif
+ifneq ($(OSD_PDIR),)
+pair_osd = $(foreach s,$(1),$(if $(filter $(OSD_STREAM:%=$(OSD_VDIR)%),$(s)),$(patsubst $(OSD_VDIR)%,$(OSD_PDIR)%,$(s)),$(s)))
+$(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call pair_osd,$$($(l)))))
+endif
+HDRS  := $(wildcard $(if $(OSD_PDIR),$(OSD_PDIR)ip/osd/*.h) port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h $(if $(PANEL_TRY),$(PAIR_DIR)/*.h) board/$(BOARD)/*.h \
+	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(OSD_VDIR)board/$(BOARD)/*.h) $(if $(VGA_OWN),,$(addsuffix /*.h,$(VGA_DIR)))) $(STANDIN_HDRS)
 # every file of the repository (the clean-room gate reads all of them, the spec gates read spec/): the gate stamp
 # depends on these, so a change anywhere re-runs the gates
 REPO_FILES := $(wildcard $(shell ({ test -e .git && git ls-files -co --exclude-standard 2>/dev/null; } || \
@@ -272,17 +295,17 @@ AOBJS := $(foreach s,$(ASRCS),$(call objname,$(s)))
 COBJS := $(foreach s,$(CSRCS),$(call objname,$(s)))
 OBJS  := $(AOBJS) $(COBJS)
 
-NW_SPEC  := spec/never_write.tsv spec/edp/never_write_panel.tsv spec/video/never_write_video.tsv \
-	$(wildcard spec/board/$(BOARD)_never_write.tsv) $(if $(VGA_DIR),spec/vga/never_write_vga.tsv)
+# (the rows of another chip and board stand over those of the first ones, tools/gen_never_write.py)
+NW_SPEC  := $(wildcard $(sort $(foreach c,rl6492 $(CHIP),spec/chip/$(c)/never_write.tsv) $(foreach b,pcb800869 $(BOARD),spec/board/$(b)_never_write.tsv))) \
+	$(if $(VGA_DIR),spec/chip/$(CHIP)/never_write_vga.tsv)
 # the images with the infrared decoder (spec/ir/README.md): DEBUG with the bench studies, not LAB, not DP
 IR_IMAGE := $(if $(filter 1,$(SILMA_LAB) $(SILMA_DP))$(filter 0,$(MODULES_EXTRAS)),,$(filter 1,$(DEBUG)))
-# the debug slave's allowlists are a chip's: another chip than the first has its own in spec/chip/<chip>/debug/
-DBG_DIR  := $(if $(wildcard spec/chip/$(CHIP)/debug),spec/chip/$(CHIP)/debug,spec)
-DBG_SPEC := $(wildcard spec/chip/$(CHIP)/debug/*.tsv spec/chip/$(CHIP)/debug/edp/*.tsv) spec/debug_peek_allow.tsv spec/debug_poke_allow.tsv spec/edp/debug_peek_allow_panel.tsv \
-	spec/edp/debug_poke_allow_panel.tsv $(if $(filter 1,$(SILMA_LAB)),spec/edp/debug_poke_allow_lab.tsv \
-	spec/edp/debug_lab_write_allow.tsv \
-	spec/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),spec/dp/debug_peek_allow_dp.tsv) \
-	$(if $(IR_IMAGE),spec/ir/debug_peek_allow_ir.tsv)
+# the debug slave's allowlists are a chip's; its folder may have lists for LAB, DP and infrared images too
+DBG_DIR  := spec/chip/$(CHIP)/debug
+DBG_SPEC := $(DBG_DIR)/debug_peek_allow.tsv $(DBG_DIR)/debug_poke_allow.tsv $(wildcard $(DBG_DIR)/edp/debug_p*_allow_panel.tsv) \
+	$(if $(filter 1,$(SILMA_LAB)),$(DBG_DIR)/edp/debug_poke_allow_lab.tsv $(DBG_DIR)/edp/debug_lab_write_allow.tsv \
+	$(DBG_DIR)/video/lab_write_cdr.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),$(DBG_DIR)/dp/debug_peek_allow_dp.tsv) \
+	$(if $(IR_IMAGE),$(DBG_DIR)/ir/debug_peek_allow_ir.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_VGA)),$(wildcard $(DBG_DIR)/vga/*.tsv))
 # (a first image has an id of its own, FIRST_BUILD_ID)
 BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAKECMDGOALS))),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
 	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(if $(VGA_DIR),--tag vga=1) \
@@ -293,7 +316,7 @@ BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAK
 # (gate_memory checks the linked start against it); the C code sees it as SILMA_IDATA_LOC (svc/svc_status.c)
 IDATA_LOC := 0xE8
 CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
-	$(if $(VGA_DIR),-DSILMA_VGA=1 -I$(VGA_DIR)) $(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) $(if $(OSD_VARIANT),-I$(OSD_VDIR)board/$(BOARD))) -I. -I$(GEN) -Ichip/$(CHIP) $(if $(PANEL_TRY),-I$(PAIR_DIR)) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
+	$(if $(VGA_DIR),-DSILMA_VGA=1 $(if $(VGA_OWN),,-I$(VGA_DIR))) $(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_PDIR),-I$(OSD_PDIR:/=)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) $(if $(OSD_VARIANT),-I$(OSD_VDIR)board/$(BOARD))) -I. -I$(GEN) -Ichip/$(CHIP) $(if $(PANEL_TRY),-I$(PAIR_DIR)) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
 	-DSILMA_BL_PWM=$(SILMA_BL_PWM) -DSILMA_DP=$(SILMA_DP) -DSILMA_BUILD_ID=$(BUILD_ID) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
@@ -441,7 +464,7 @@ LDFLAGS := -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc
 	$(if $(BANK6_SRCS),'-Wl-a BANK6=$(BANK6_LOC)') \
 	$(if $(BANK7_SRCS),'-Wl-a BANK7=$(BANK7_LOC)')
 
-.PHONY: all seq rxphy coef dither curves matrices edid dpcd pdcfg hdcpcfg audiocfg boardgen audio-configs osd panel consts dbgcmds keys ir settings vgamodes modules firmware firmware-build gates gates-build host-test host-test-arena sim-test gate-selftest clean cache-verify cache-clean \
+.PHONY: all seq rxphy coef dither curves matrices edid dpcd pdcfg hdcpcfg audiocfg boardgen audio-configs osd panel consts dbgcmds keys ir settings vgamodes vgaedid modules firmware firmware-build gates gates-build host-test host-test-arena sim-test gate-selftest clean cache-verify cache-clean \
 	cache-test tree-id format style regs
 .SECONDARY:
 
@@ -814,11 +837,11 @@ compile-rl6432 compile-rl6492: compile-%: $(GEN)/dbg_tables.h $(CFG)
 	SDCC_BIN=$(SDCC_BIN) CFLAGS='$(CFLAGS)' PYTHON=$(PYTHON) SILMA_JOBS=$(SILMA_JOBS) SILMA_CACHE_MODE=$(CACHE_MODE) \
 		SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) tools/gates/gate_chipcompile.sh $(CHIP) $* $(B)/chipcc '$(CSRCS)'
 
-# step tables (spec/seq/README.md, "Step tables"): every row as JSON for the gates and the spec player; a step
+# step tables (spec/chip/seq.md, "Step tables"): every row as JSON for the gates and the spec player; a step
 # without a table form stops the build (gen_seq.py names the row and the rule); the committed chip/$(CHIP)/seq_tables.c
 # and .h must equal a fresh generation (--check). The sequencer lib/seq.c is linked (appended after the kernel, HAL
 # and interrupt modules), the tables right after it (linked whole since their first caller, dptx_init)
-SEQ_SPEC := $(wildcard spec/seq/*.tsv) $(REGS_SPEC) $(NW_SPEC) chip/$(CHIP)/fields.h $(wildcard kernel/isr_*.c) \
+SEQ_SPEC := $(wildcard spec/chip/*/seq/*.tsv) $(REGS_SPEC) $(NW_SPEC) chip/$(CHIP)/fields.h $(wildcard kernel/isr_*.c) \
 	kernel/tick.s chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h $(wildcard chip/$(CHIP)/seq_tables_dp.[ch] chip/$(CHIP)/seq_tables_vga.[ch])
 $(GEN)/seq_tables.json: $(SEQ_SPEC) tools/gen_seq.py tools/gen_never_write.py tools/gen_regs.py $(CFG)
 	@mkdir -p $(GEN)
@@ -828,9 +851,9 @@ seq:
 	$(foreach b,$(sort $(notdir $(wildcard board/*))),SILMA_BOARD=$(b) $(PYTHON) tools/gen_seq.py &&) true
 
 # band rows of the receiver PHY lock (chip table, INTERFACES L8): the committed chip/$(CHIP)/rxphy_bands.c and .h must
-# equal a fresh generation from spec/video/band_rows.tsv, band_cols.tsv, band_derive.tsv and regs.tsv (--check,
+# equal a fresh generation from spec/chip/rl6492/band_rows.tsv, band_cols.tsv, band_derive.tsv and regs.tsv (--check,
 # whitespace ignored)
-RXPHY_SPEC := spec/video/band_rows.tsv spec/video/band_cols.tsv spec/video/band_derive.tsv $(REGS_SPEC) chip/$(CHIP)/rxphy_bands.c \
+RXPHY_SPEC := spec/chip/rl6492/band_rows.tsv spec/chip/rl6492/band_cols.tsv spec/chip/rl6492/band_derive.tsv $(REGS_SPEC) chip/$(CHIP)/rxphy_bands.c \
 	chip/$(CHIP)/rxphy_bands.h chip/$(CHIP)/rxphy_rows.h
 $(GEN)/rxphy_bands.ok: $(RXPHY_SPEC) tools/gen_rxphy.py $(CFG)
 	@mkdir -p $(GEN)
@@ -909,13 +932,16 @@ HEX_DIR  := $(if $(PANEL_TRY),$(PAIR_DIR),spec)
 EDID_HEX := $(HEX_DIR)/$(if $(shell grep -q '^\#define POLICY_BOB 1' lib/policy_limits.h && echo y),edid_bob.hex,edid_m0.hex)
 EDID_SPEC := spec/board/$(BOARD)_edid.tsv $(HEX_DIR)/edid_m0.hex $(HEX_DIR)/edid_bob.hex $(PAIR_DIR)/edid_cfg.c $(PAIR_DIR)/edid_bytes.c \
 	$(PAIR_DIR)/edid_feat.c spec/board/$(BOARD)_audio.tsv lib/edid_feat.h lib/edid_gen.h spec/edid_m0.md spec/video/panel_limits.tsv board/$(BOARD)/board.mk $(PAIR_FILES)
-$(GEN)/edid_cfg.ok: $(EDID_SPEC) tools/gen_edid.py tools/edid_values.py tools/gen_consts.py $(CFG)
+# what tools/edid_fit.py reads for a panel of another size than the list was drawn up for (spec/edid_m0.md)
+EDID_FIT := tools/edid_fit.py spec/video/policy_limits.tsv spec/video/cta_vics.tsv spec/video/dmt_timings.tsv
+$(GEN)/edid_cfg.ok: $(EDID_SPEC) $(EDID_FIT) tools/gen_edid.py tools/edid_values.py tools/gen_consts.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_edid.py --check
 	@touch $@
 
-# a board without an EDID description yet: the table of the first board with a product code and a name of its own
-$(GEN)/own_edid.ok: tools/first_edid.py spec/edid_m0.hex $(PAIR_DIR)/edid_bytes.c $(CFG)
+# a board whose EDID description says only what differs from that of another board (row same_as)
+$(GEN)/own_edid.ok: tools/first_edid.py $(EDID_FIT) tools/edid_values.py tools/gen_edid.py lib/edid_gen.h $(wildcard spec/board/*_edid.tsv) \
+		spec/video/panel_limits.tsv $(PAIR_DIR)/edid_bytes.c $(PAIR_FILES) $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/first_edid.py --full --check
 	@touch $@
@@ -970,7 +996,7 @@ audiocfg:
 # the pins of every board by their role (board/<board>/board_gen.h, crt0_pins.s, bl_pin.s) from its file hw/boards/<board>.conf
 PIN_BOARDS := $(filter $(patsubst board/%/board.mk,%,$(wildcard board/*/board.mk)),$(patsubst hw/boards/%.conf,%,$(wildcard hw/boards/*.conf)))
 $(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(PIN_BOARDS:%=board/%/board.mk) $(PIN_BOARDS:%=board/%/board_gen.h) $(PIN_BOARDS:%=board/%/board_wiring.h) \
-		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) \
+		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) $(wildcard $(PIN_BOARDS:%=board/%/vga_cfg.h)) \
 		$(wildcard spec/chip/*/regs.tsv spec/chip/*/pins.tsv spec/chip/*/boot.tsv) tools/gen_board.py tools/board_spec.py tools/silmalib/conf.py \
 		tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -999,6 +1025,7 @@ $(GEN)/osd_glyphs.ok: spec/osd/font_12x18.txt tools/gen_osd_font_src.py $(CFG)
 
 # the OSD constants ip/osd/osd_tables.h (chip-format values, driver values of spec/osd/driver.tsv, the board's
 # orientation) and the code bank 2 page programs ip/osd/osd_tiles.[ch] must equal a fresh generation (--check); a
+# build for a panel of another size has made its own stream before (OSD_PDIR) and checks the constants only; a
 # build of an input variant (OSD_VARIANT: dp, audio) checks the files of variant/<name>/ip/osd/ too (spec/osd/menu_dp.tsv,
 # menu_audio.tsv, spec/osd/README.md "Input rows in DP builds", "Audio page"; tests/host/test_gen_osd_page.py builds
 # those streams in every host test run). The first board's builds check the streams of the second boards too, a second
@@ -1028,9 +1055,9 @@ $(GEN)/osd_tables.ok: $(OSD_SPEC) tools/gen_osd.py tools/gen_osd_page.py tools/o
 		tools/osd_preview.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_osd.py --check
-	$(call OSD_PAGE_CHECK)
-	$(if $(OSD_VARIANT),$(call OSD_PAGE_CHECK,-$(OSD_VARIANT),--inputs $(OSD_VARIANT)))
-	$(foreach b,$(OSD_CHECK_ALSO),$(call OSD_PAGE_CHECK,-$(b),,$(b)) &&) true
+	$(if $(OSD_PDIR),,$(call OSD_PAGE_CHECK))
+	$(if $(OSD_PDIR),,$(if $(OSD_VARIANT),$(call OSD_PAGE_CHECK,-$(OSD_VARIANT),--inputs $(OSD_VARIANT))))
+	$(if $(OSD_PDIR),,$(foreach b,$(OSD_CHECK_ALSO),$(call OSD_PAGE_CHECK,-$(b),,$(b)) &&) true)
 	@touch $@
 
 osd:
@@ -1122,6 +1149,17 @@ $(GEN)/vgamodes.ok: spec/vga/modes.tsv lib/vga_rows.h tools/gen_vga_modes.py too
 vgamodes:
 	$(PYTHON) tools/gen_vga_modes.py
 
+# the EDID of the analog input (spec/vga/README.md "DDC and EDID"), of its table, the mode table and the HDMI input's EDID
+VGA_EDID_FILES := $(if $(VGA_OWN),spec/board/$(BOARD)_vga_edid.hex board/$(BOARD)/vga_edid.h,spec/vga/edid.hex tests/host/boards/vga_emu/vga_edid.h)
+$(GEN)/vgaedid.ok: spec/vga/edid.tsv spec/vga/modes.tsv $(VGA_EDID_FILES) hw/boards/$(BOARD).conf $(EDID_SPEC) \
+		tools/gen_vga_edid.py tools/gen_board.py tools/gen_vga_modes.py tools/gen_edid.py tools/edid_values.py tools/style/cfmt.py $(CFG)
+	@mkdir -p $(GEN)
+	$(PYTHON) tools/gen_vga_edid.py --check
+	@touch $@
+
+vgaedid:
+	$(PYTHON) tools/gen_vga_edid.py
+
 # the infrared remote (spec/ir/README.md): the committed files must equal a fresh generation
 IR_SPEC := spec/ir/decoder.tsv spec/ir/nec.tsv spec/ir/remotes.tsv spec/ir/boards.tsv lib/key_event.h chip/$(CHIP)/chip_cfg.h ip/ir/ir_nec.h \
 	board/$(BOARD)/ir_cfg.h board/$(BOARD)/ir_cfg.c
@@ -1155,12 +1193,12 @@ $(B)/unlinked/unlinked.txt: $(UNLINKED_SRCS) $(HDRS) $(CFG) tools/unlinked_areas
 	@cat $@
 
 # the debug slave's peek and poke allowlists (kernel/isr_exint1.c); LAB builds also the LAB write table (svc/svc_lab.c),
-# DEBUG DP builds also the peek rows of the USB-C / DP receiver pages behind the gate TC (spec/dp/debug_peek_allow_dp.tsv),
+# DEBUG DP builds also the peek rows of the USB-C / DP receiver pages behind the gate TC (spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv),
 # the images with the infrared decoder the peek row of its page. One run makes both files (grouped target), before the modules that include the header
 $(GEN)/dbg_tables.h $(GEN)/dbg_tables.json &: $(DBG_SPEC) tools/gen_debug_tables.py tools/board_spec.py spec/chip/$(CHIP)/boot.tsv $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_debug_tables.py $(DBG_DIR) $(GEN) $(if $(filter 1,$(SILMA_LAB)),--lab) \
-		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp) $(if $(IR_IMAGE),--ir)
+		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp) $(if $(IR_IMAGE),--ir) $(if $(filter 1-1,$(DEBUG)-$(SILMA_VGA)),--vga)
 
 $(OBJ)/%.rel: | $(GEN)/dbg_tables.h
 	@mkdir -p $(OBJ)
@@ -1225,7 +1263,7 @@ endif
 # the checks that a committed generated file equals a fresh generation; BOARD_OK: those whose files a FIRST_ONLY board or its
 # chip does not have yet (the build of the board it borrows them from checks them, and the keys of every board); its own page
 # stream it checks itself
-BOARD_OK := rxphy_bands edid_cfg dpcd_caps pd_cfg hdcp_cfg osd_tables consts keys ir
+BOARD_OK := rxphy_bands edid_cfg vgaedid dpcd_caps pd_cfg hdcp_cfg osd_tables consts keys ir
 GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg board_gen osd_glyphs dbgcmds vgamodes modules panel_cfg \
 	$(if $(filter 1,$(FIRST_ONLY)),own_edid rxphy_rows $(if $(OSD_BDIR),osd_tables),$(BOARD_OK))
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
@@ -1280,7 +1318,7 @@ $(B)/trial/trial.json: $(GATES)/PASS tools/pack.py tools/board_spec.py tools/gat
 .PHONY: trial-board
 trial-board: $(B)/trial-board/manifest.json
 $(B)/trial-board/manifest.json: $(B)/trial/trial.json tools/trial_board.py tools/first_pack.py tools/first_edid.py \
-		tools/board_spec.py spec/edid_m0.hex $(wildcard spec/board/$(BOARD)_trial.tsv)
+		tools/board_spec.py tools/edid_values.py $(wildcard spec/board/*_edid.tsv) $(PAIR_FILES) $(wildcard spec/board/$(BOARD)_trial.tsv)
 	rm -rf $(CURDIR)/$(B)/trial-board
 	$(PYTHON) tools/trial_board.py $(B)/trial $(@D)
 
@@ -1292,7 +1330,7 @@ $(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/dbg_cmds.py tools/gates/
 	@mkdir -p $(OUT)
 	$(PYTHON) tools/pack.py --ihx $(LNK)/silma.ihx --out $(OUT) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
 		--variant board=$(BOARD) --variant debug=$(DEBUG) --variant lab=$(SILMA_LAB) --variant clk_run=$(SILMA_CLK_RUN) \
-		$(if $(filter 1,$(SILMA_DP)),--variant dp=1) $(if $(BL_TRY),--variant backlight=$(BL_TRY)) --stand-in $(sort $(STANDIN_FILES)) \
+		$(if $(filter 1,$(SILMA_DP)),--variant dp=1) $(if $(VGA_DIR),--variant vga=1) $(if $(BL_TRY),--variant backlight=$(BL_TRY)) --stand-in $(sort $(STANDIN_FILES)) \
 		--chip $(CHIP) --board $(BOARD) --panel $(PANEL) --marker $(BOOT_MARKER) --common-end $(MAIN_END) --lock toolchain.lock \
 		--extra $(LNK)/silma.noi --extra $(LNK)/silma.map --extra-dir rst $(OBJ)/*.rst \
 		$(if $(filter l1b,$(LAYOUT)),--layout l1b $(if $(LOADER_BIN),--loader $(LOADER_BIN)))
@@ -1354,7 +1392,7 @@ host-test-arena:
 			{ echo "host-test-arena: $$t FAIL with poison $$p ($(HT)/arena/$$t-$$p.log)"; exit 1; }; \
 	done; done; echo "PASS: host-test-arena ($(words $(ARENA_TESTS)) tests x poison 00 A5 FF)"
 
-host-test: $(HT)/test_vga_clk $(HT)/test_vga_mode $(HT)/test_in_vga $(HT)/test_svc_vga $(HT)/test_vga_adj $(HT)/test_vga_store $(HT)/test_vga_auto \
+host-test: $(HT)/test_vga_clk $(HT)/test_vga_mode $(HT)/test_in_vga $(HT)/test_svc_vga $(HT)/test_vga_adj $(HT)/test_vga_store $(HT)/test_vga_auto $(HT)/test_vga_edid \
 	$(HT)/test_settings_log_vga $(HT)/test_svc_set_vga $(HT)/test_svc_ddcci_vga
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
 host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
@@ -1366,6 +1404,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_deep_clk
 	$(HT)/test_vga_clk
 	$(HT)/test_vga_mode
+	$(HT)/test_vga_edid
 	$(HT)/test_in_vga
 	$(HT)/test_svc_vga
 	$(HT)/test_vga_adj
@@ -1446,6 +1485,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_audio_linein
 	$(HT)/test_lvds
 	$(HT)/test_dp_audio
+	$(HT)/test_mac_vary
 	$(HT)/test_svc_keys
 	$(HT)/test_svc_keys_lines
 	$(HT)/test_sar_adc
@@ -1492,6 +1532,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_ddc_host.py $(HT)/libupd_sim.so $(HT)/upd
 	$(PYTHON) tests/host/test_silma_calib.py
 	$(PYTHON) tests/host/test_target.py
+	$(PYTHON) tests/host/test_panel_sizes.py
 	$(PYTHON) tests/host/test_asm_flatten.py
 	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_gen_regs.py
@@ -1502,6 +1543,8 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_gen_audio_cfg.py
 	$(PYTHON) tests/host/test_gen_board.py
 	$(PYTHON) tests/host/test_silma.py
+	$(PYTHON) tests/host/test_silma_compiler.py
+	$(PYTHON) tests/host/test_cfmt.py
 	$(PYTHON) tests/host/test_osd_font_src.py
 	$(PYTHON) tests/host/test_osd_preview.py
 	$(PYTHON) tests/host/test_osd_font_aa.py
@@ -1666,10 +1709,10 @@ $(HT)/test_pd: tests/host/test_pd.c lib/pd.c lib/pd.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_pd.c lib/pd.c
 
-# the USB-C port driver with fake neighbours: set-up writes against spec/seq/typec_setup.tsv, attach / detach on
+# the USB-C port driver with fake neighbours: set-up writes against spec/chip/rl6492/seq/typec_setup.tsv, attach / detach on
 # VBUS and the state machine, one transmit at a time, Soft_Reset id restarts, may-start levels, hard reset waits
 $(HT)/test_typec: tests/host/test_typec.c ip/typec/typec.c ip/typec/typec.h ip/typec/typec_pd.h lib/pd.h \
-		hal/reg.h chip/chip.h chip/$(CHIP)/fields.h spec/seq/typec_setup.tsv spec/seq/tables_dp.tsv $(HTHDRS)
+		hal/reg.h chip/chip.h chip/$(CHIP)/fields.h spec/chip/rl6492/seq/typec_setup.tsv spec/chip/rl6492/seq/tables_dp.tsv $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_typec.c
 
@@ -1681,7 +1724,7 @@ $(HT)/test_typec_pd: tests/host/test_typec_pd.c ip/typec/typec_pd.c ip/typec/typ
 
 # the USB-C port's trims from a fake efuse: every trim register, the spec's efuse accesses in order, no trims, stuck reads
 $(HT)/test_typec_trim: tests/host/test_typec_trim.c ip/typec/typec_trim.c ip/typec/typec_trim.h hal/reg.h hal/delay.h \
-		chip/$(CHIP)/fields.h spec/seq/typec_trim.tsv $(HTHDRS)
+		chip/$(CHIP)/fields.h spec/chip/rl6492/seq/typec_trim.tsv $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_typec_trim.c
 
@@ -1743,6 +1786,14 @@ $(HT)/test_in_vga: tests/host/test_in_vga.c ip/vga/in_vga.c ip/vga/vga.h ip/in/i
 	$(HOSTCC) $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_in_vga.c lib/vga_clk.c lib/vga_mode.c lib/vga_store.c lib/long_div.c \
 		lib/work_arena.c \
 		lib/xcopy.c
+
+# the EDID of its port: what it lists is what the input finds and the mode policy shows
+$(HT)/test_vga_edid: tests/host/test_vga_edid.c ip/ddc/ddc_vga.c ip/ddc/ddc.h tests/host/boards/vga_emu/vga_edid.h lib/vga_mode.c \
+		lib/vga_mode.h lib/vga_rows.h lib/mode_policy.c lib/mode_policy.h $(PAIR_DIR)/panel_profile.c panel/panel.h spec/vga/modes.tsv \
+		$(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_vga_edid.c lib/vga_mode.c lib/mode_policy.c lib/long_div.c \
+		lib/work_arena.c lib/xcopy.c $(PAIR_DIR)/panel_profile.c -lm
 
 $(HT)/test_vga_auto: tests/host/test_vga_auto.c ip/vga/vga_auto.c ip/vga/vga.h ip/in/in.h lib/vga_adj.c lib/vga_adj.h lib/vga_clk.c \
 		lib/vga_clk.h lib/vga_store.c lib/vga_store.h lib/vga_mode.h lib/input_image.h $(HTHDRS)
@@ -2001,10 +2052,11 @@ $(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS)
 	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
-# the receiver with the deep colour path of the DEBUG images (design:hdmi-deep)
+# the receiver with the deep colour path of the DEBUG images (design:hdmi-deep) and its look for the source's word on
+# variable refresh (design:vrr)
 $(HT)/test_svc_hdmi_deep: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DHDMIRX_DEEP_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+	$(HOSTCC) $(HOSTCFLAGS) -DHDMIRX_DEEP_IMAGE=1 -DHDMIRX_VARY_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
 # the receiver on a board with a POWER key (spec/power/power.md "Off and on by the POWER key")
@@ -2127,7 +2179,7 @@ host-test: $(HT)/test_svc_audio_run_dp $(HT)/test_dp_audio
 $(HT)/test_svc_audio_run_dp: $(HT)/test_svc_audio_run ip/dp_rx/dp_audio.h ip/ddc/ddc.h
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=1 -DSILMA_BL_PWM=1 -o $@ tests/host/test_svc_audio_run.c
 
-# the same for a board with a line-in, and the verb of its converter on a register model (spec/seq/audio_linein.tsv)
+# the same for a board with a line-in, and the verb of its converter on a register model (spec/chip/rl6492/seq/audio_linein.tsv)
 host-test: $(HT)/test_svc_audio_run_linein $(HT)/test_audio_linein
 
 $(HT)/test_svc_audio_run_linein: $(HT)/test_svc_audio_run
@@ -2146,7 +2198,14 @@ $(HT)/test_lvds: tests/host/test_lvds.c lib/lvds_plan.c lib/lvds_plan.h ip/lvds/
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -o $@ tests/host/test_lvds.c lib/lvds_plan.c
 
-# the audio side of the DP receiver on a register model (spec/seq/dprx_audio.tsv)
+# the variable refresh packets of an HDMI source, the driver on a model of the packet slot (spec/chip/rl6492/seq/rx_pkt_watch.tsv)
+host-test: $(HT)/test_mac_vary
+$(HT)/test_mac_vary: tests/host/test_mac_vary.c ip/hdmi_rx/mac_vary.c ip/hdmi_rx/mac_vary.h ip/hdmi_rx/mac_audio_port.h \
+		ip/hdmi_rx/mac_port.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mac_vary.c
+
+# the audio side of the DP receiver on a register model (spec/chip/rl6492/seq/dprx_audio.tsv)
 $(HT)/test_dp_audio: tests/host/test_dp_audio.c ip/dp_rx/dp_audio.c ip/dp_rx/dp_audio.h ip/hdmi_rx/mac_audio.h hal/reg.h \
 		chip/$(CHIP)/fields.h $(HTHDRS)
 	@mkdir -p $(HT)

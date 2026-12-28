@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * DisplayPort link training decisions (spec/edp/link_training.md and the clock recovery and
- * equalisation steps of spec/seq/link_training.tsv). Moved
+ * equalisation steps of seq/link_training.tsv). Moved
  * unchanged out of the panel service (beta-2 eDP re-cut); tests/host/test_dp_link.c compares
  * every decision with the moved code against a scripted panel.
  */
@@ -111,7 +111,7 @@ static bool clock_ok(void)
 /**
  * dp_lt_begin() - start a training attempt in clock recovery at the lowest drive (both levels 0)
  *
- * Pattern 1 and the first lane set follow: spec/seq/link_training.tsv steps 30-33.
+ * Pattern 1 and the first lane set follow: seq/link_training.tsv steps 30-33.
  *
  * Context: any (pure); the caller sends pattern 1 and dp_lt_lane_set() next.
  */
@@ -135,7 +135,7 @@ void dp_lt_begin(void)
  * taken, and a repeated or maximum swing or DP_LT_CR_READS_MAX reads fail it. Channel
  * equalisation: clock recovery lost fails it; dp_link_status_ok() passes it; else
  * DP_LT_EQ_READS_MAX reads fail it, or the requests are taken.
- * See spec/seq/link_training.tsv steps 35 (clock recovery) and 41 (equalisation).
+ * See seq/link_training.tsv steps 35 (clock recovery) and 41 (equalisation).
  * Context: any (pure).
  *
  * Return: DP_LT_SET_DRIVE, DP_LT_SEND_TPS2, DP_LT_DONE, DP_LT_FAIL_CR or DP_LT_FAIL_EQ.

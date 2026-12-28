@@ -37,7 +37,7 @@
 #include "svc/rx_timing.h"    /* GLITCH_CLEAN_TRIES: spec/video/rx_timing.tsv glitch_clean_tries */
 
 /*
- * (spec/seq/disp_fsync.tsv steps 12-15): the FIFO flags must stay clean this
+ * (seq/disp_fsync.tsv steps 12-15): the FIFO flags must stay clean this
  * many frames
  */
 #define DISP_CLEAN_FRAMES 2u
@@ -52,7 +52,7 @@
 /* a refused card that waits for the backlight looks for it this often */
 #define DISP_CARD_LOOK_MS 100u
 /*
- * (spec/seq/meas_region.tsv step 7): input frames the region counts run before their
+ * (seq/meas_region.tsv step 7): input frames the region counts run before their
  * pop (the factory firmware pops two input frames after the display count start)
  */
 #define DISP_FINE_FRAMES 2u
@@ -307,7 +307,7 @@ static void disp_capture(void)
 /*
  * display timing of the plan: the background is the whole panel, the active area the plan's
  * window (the whole panel at 1:1, so both windows are the same there as in beta-2); both move
- * down by the plan's dv_shift (disp_sync_delay(), the V rows of spec/seq/disp_timing.tsv
+ * down by the plan's dv_shift (disp_sync_delay(), the V rows of seq/disp_timing.tsv
  * steps 13-20 + dv_shift; 0 at 1:1), and the OSD goes with them. The shift is some display lines
  * per input line, far below the 8 bits the OSD takes (tests/host/test_svc_disp.c)
  */
@@ -394,7 +394,7 @@ static void disp_clean_wait(void)
 
 /*
  * DS_TUNE entry: frame sync on (background kept); the first tune of a new DPLL code starts the
- * region counts of its fine tune (spec/seq/meas_region.tsv), every other one the clean frames
+ * region counts of its fine tune (seq/meas_region.tsv), every other one the clean frames
  */
 static void disp_tune(void)
 {
@@ -432,7 +432,7 @@ static uint8_t disp_fine_trim(void)
 
 /*
  * the display clock fine tune of a new DPLL code, once per plan (design:display-path fine tune;
- * spec/seq/dpll_plan.tsv steps 14-15): the two region counts of the frame-synced frames give the
+ * seq/dpll_plan.tsv steps 14-15): the two region counts of the frame-synced frames give the
  * code steps that make one display frame one input frame less DISP_TUNE_LAST_SHORT display clocks
  * (lib/disp_tune). A refused count or correction keeps the planned code (OF-M1B-FINETUNE in
  * spec/open_facts.md: its error is the pixel clock's half-count bound). The HR block takes the
@@ -488,8 +488,8 @@ static uint8_t disp_field_mode(void)
 
 /*
  * the scaling of the held plan: both passes from the captured size to the window (lib/disp_plan
- * disp_scale_plan; at 1:1 every axis bypasses both passes, spec/seq/disp_bypass.tsv, else
- * spec/seq/disp_scale.tsv)
+ * disp_scale_plan; at 1:1 every axis bypasses both passes, seq/disp_bypass.tsv, else
+ * seq/disp_scale.tsv)
  */
 static uint8_t disp_scaling(void)
 {
@@ -517,28 +517,13 @@ static uint8_t disp_scaling(void)
 
 #if SILMA_VRR
 /*
- * design:vrr: disp_sync_delay() keeps the display CHIP_SYNC_MIN_LINES ahead and moves the capture
- * start down for it, on a short blank past the first line itself: the source's own V sync comes 5
- * lines before the picture (start 6, the picture one line high). Then the
- * line comes off the delay; about half a line of it is enough (disp_plan.ref_sync_delay)
+ * the held plan's sync delay into sync_clocks; disp_sync_delay() moves the capture start of a short
+ * blank: each time from where the plan had it
  */
-static void disp_vary_start(void)
-{
-	uint16_t v_first = disp.in.w.v_start + disp.dec.cap_y + 1u;
-
-	if (svc_vrr_open() == 0u)
-		return;
-	while (disp.plan.cap_v_start > v_first && disp.sync_clocks > disp.in.t.h_total) {
-		disp.plan.cap_v_start--;
-		disp.sync_clocks -= disp.in.t.h_total;
-	}
-}
-
-/* the held plan's sync delay into sync_clocks (disp_sync_delay() also moves its capture start) */
 static void disp_sync_calc(void)
 {
+	disp.plan.cap_v_start = disp.in.w.v_start + disp.dec.cap_y;
 	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
-	disp_vary_start();
 }
 #else
 /*
@@ -560,12 +545,14 @@ static void disp_sync_calc(void)
 {
 	uint16_t v;
 
+	/* disp_sync_delay() moves it for a short blank: each time from where the plan had it */
+	disp.plan.cap_v_start = disp.in.w.v_start + disp.dec.cap_y;
 	if (!DISP_FOLLOWS()) {
 		disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
 		return;
 	}
 	/* the picture's first line itself: a V sync delay has no effect then */
-	disp.plan.cap_v_start = disp.in.w.v_start + disp.dec.cap_y + 1u;
+	disp.plan.cap_v_start++;
 	v = disp.plan.height * FOLLOW_PARTS;
 	v = (disp.plan.win_h * FOLLOW_LINES + (v >> 1)) / v;
 	disp.plan.dv_shift = v - disp.plan.disp_v_start;
@@ -743,7 +730,7 @@ static void disp_monitor(void)
 
 /*
  * the same plan again, without a DPLL or stream write; a stale set-up is written first.
- * After EV_IN_LOST the receiver has run its active-window measure (spec/seq/rx_measure.tsv
+ * After EV_IN_LOST the receiver has run its active-window measure (seq/rx_measure.tsv
  * steps 35-47, key P00.1E and the auto function), which shares the capture path.
  * (b1b5_offon_ff, HR disp_tunes 10, faults 0x01 FIFO on every tune after the
  * re-measure; the hold retry without a re-measure returned 10 of 10 in beta-1). A FIFO hold is
@@ -906,11 +893,11 @@ static void disp_on_new_timing(void)
  * EV_PNL_VIDEO: the panel's video runs again. A plan whose stream it refused (DS_HOLD E_STREAM,
  * planned false) had no exit: the receiver stays locked and sends no new EV_IN_TIMING. A C5 03
  * with the source on lets the receiver lock before the panel's video-on sequence; the plan's stream
- * then gets E_STREAM and the display stays black (spec/seq/edptx_stream.tsv step 15: a
+ * then gets E_STREAM and the display stays black (seq/edptx_stream.tsv step 15: a
  * refused stream gets one recovery, run 20261211T120414 b1b1_active:
  * DS_HOLD 0x23, rx LOCKED E_OK, P0_28 = A3). svc_in still holds the locked timing: EV_IN_LOST
  * clears disp.err to E_OK, a new decision leaves DS_HOLD. So in DS_HOLD E_STREAM the set-up of
- * the refused plan is in place and only its stream is due (spec/seq/disp_stream_update.tsv step
+ * the refused plan is in place and only its stream is due (seq/disp_stream_update.tsv step
  * 16), unless a panel bring-up wrote its boot timing and clock since (setup_stale: the whole plan
  * again, as before). A cold boot measures the input before the panel's video (panel VCC at T6;
  * the boot timing and clock run at ~60 ms), and the whole plan again cost ~45 ms there
@@ -932,7 +919,7 @@ static void disp_on_video(void)
  * EV_PNL_STREAM_OK: the answer in DS_STREAM; a late one after the DISP_STREAM_MS wait (DS_HOLD
  * E_STREAM) that says the panel took the stream sets the plan up again like EV_PNL_VIDEO, so
  * the hold always ends when the panel can take a stream (a refusal ends at the next PS_VIDEO
- * entry, a late acceptance here). See spec/seq/disp_stream_update.tsv step 16;
+ * entry, a late acceptance here). See seq/disp_stream_update.tsv step 16;
  * (see k_timer_start: a wait that expired before the panel answered left DS_HOLD
  * E_STREAM with the panel in PS_VIDEO)
  */
@@ -956,7 +943,7 @@ static void disp_on_glitch(uint8_t state)
 
 /*
  * EV_IN_AVMUTE, the source AV mute started or ended (svc_in.avmute; the AV mute rows of
- * spec/seq/rx_pkt_watch.tsv): the background only. In the other states the picture is not shown;
+ * seq/rx_pkt_watch.tsv): the background only. In the other states the picture is not shown;
  * disp_show() takes svc_in.avmute when it shows it.
  */
 static void disp_on_avmute(void)

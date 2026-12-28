@@ -94,7 +94,7 @@ static uint16_t XDATA fc_run_from;
 #define FC_RUN_OK_MS 5000u
 /* ticks in another bank, so the tick handler runs there */
 #define FC_STAY_MS 3u
-/* the PLL's waits in ticks: more than the 150 us and 1 ms of spec/seq/clock_run.tsv */
+/* the PLL's waits in ticks: more than the 150 us and 1 ms of seq/clock_run.tsv */
 #define FC_PLL_MS 3u
 
 /*
@@ -367,7 +367,7 @@ static void fc_banks(void)
 	}
 }
 
-/* fast read of the code fetch (spec/seq/clock_xtal.tsv), still on the crystal */
+/* fast read of the code fetch (seq/clock_xtal.tsv), still on the crystal */
 static void fc_fetch(void)
 {
 	uint8_t was = reg_rd(MCU_FLASH_READ_REG);
@@ -383,7 +383,7 @@ static void fc_fetch(void)
 	fc_keep();
 }
 
-/* the RUN clock, in the steps of svc/svc_clk.c (spec/seq/clock_run.tsv) */
+/* the RUN clock, in the steps of svc/svc_clk.c (seq/clock_run.tsv) */
 static bool fc_run(void)
 {
 	uint8_t was = reg_rd(P01_E5_REG);

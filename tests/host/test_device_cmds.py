@@ -122,7 +122,7 @@ class Person:
         return self.answers.pop(0)
 
 
-def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=False):
+def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=False, panel=None):
     """what tools/pack.py leaves for an image of bank 0"""
     os.makedirs(folder)
     sha = lambda b: hashlib.sha256(b).hexdigest()  # noqa: E731
@@ -136,6 +136,8 @@ def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=Fals
             {'start': hex(s), 'size': hex(n), 'reason': r} for s, n, r, _ in fmap['protect']]})
     if layout:
         m['layout'] = layout
+    if panel:
+        m['panel'] = panel
     for name, data in (('b0.bin', bytes([BANK0[0] ^ 1]) + BANK0[1:] if damage else BANK0), ('s.tsv', ('# list\n' + rows).encode()),
                        ('manifest.json', json.dumps(m).encode())):
         with open(os.path.join(folder, name), 'wb') as fh:
@@ -218,6 +220,7 @@ def round_trip():
     code, text = do(dev, 'restore', copy, answers=['write'])
     want = FACTORY[:KEYS] + bytes(with_new_keys[KEYS:KEYS + SECTOR]) + FACTORY[KEYS + SECTOR:]
     check(code == 0 and dev.flash == want and 'keeps its own' in text and KEYS not in dev.erased, 'restore: all but the keys: ' + text)
+    check('Copy ' in do(dev, 'restore', os.path.basename(copy))[1], 'restore: a copy by the name of the list')
     log = ''.join(open(os.path.join(TMP, 'copies', n), encoding='utf-8').read() for n in os.listdir(os.path.join(TMP, 'copies'))
                   if not n.endswith('.bin'))
     check(not any(KEY_BYTES[i:i + 4].hex() in log.lower().replace(' ', '') for i in range(0, SECTOR, 4)), 'no key bytes in a text')
@@ -265,6 +268,11 @@ def refusals():
     dev = factory()
     code, text = do(dev, 'install', IMAGE, answers=['write'], copies='none', root=root)
     check(code == 1 and '1920 x 1080' in text and not dev.erased, 'install, a panel of another size: ' + text)
+    # an image for the board with another panel is held against that panel, not against the board's own one
+    dev = factory()
+    os.symlink(os.path.join(ROOT, 'hw', 'panels', '097l1jy12a.conf'), os.path.join(root, 'hw', 'panels', '097l1jy12a.conf'))
+    code, text = do(dev, 'install', image(os.path.join(TMP, 'pair'), panel='097l1jy12a'), answers=['no'], copies='none', root=root)
+    check(code == 1 and 'ok    panel' in text and '1920' not in text and not dev.erased, 'install, the panel of the pair: ' + text)
     copy = K.listed(os.path.join(TMP, 'copies'))[0][0]
     for what, dev in (('another flash', factory(jedec='C22014')), ('pins of another board', Cable(FACTORY, other))):
         code, text = do(dev, 'restore', copy, answers=['PCB800869', 'write'])
@@ -303,8 +311,23 @@ def learner():
     """what the walk needs of the cable"""
     dev = factory()
     c = C.Commands(dev, Person(), os.path.join(TMP, 'learn'))
-    h = C.Hands(c, C.Image(os.path.join(TMP, 'learner')))
-    check(h.read()['chip'] == CHIP and h.flash() == (1, bytes.fromhex('5E6014')), 'the walk reads the device')
+    asked = []
+
+    def make(chip, folder='learner'):
+        asked.append(chip)
+        return folder and os.path.join(TMP, folder)
+    h = C.Hands(c, make)
+    check(h.read()['chip'] == CHIP and h.flash() == (1, bytes.fromhex('5E6014')) and not asked, 'the walk reads the device; no learner for a known board')
+    new = recorded('picture')
+    new['regs']['0x1031'] = '00'
+    n = C.Hands(C.Commands(Cable(FACTORY, new), Person(), TMP), make)
+    check(n.read()['link'] == n.read()['link'] == 'read' and asked == [CHIP], 'the learner is made once, after the first read: %s' % asked)
+    for folder in (None, 'image', 'bad'):
+        try:
+            C.Hands(c, lambda chip, folder=folder: make(chip, folder)).make(CHIP)
+            check(False, 'no learner in %s, and it is taken' % folder)
+        except W.Stop:
+            pass
     h.copy_flash(c.ui.say)
     check(dev.runs and dev.flash == FACTORY and h.copy in h.way_back, 'the walk has its copy')
     check(h.write_learner(CHIP, c.ui.say) == 0x1012 and dev.flash == BANK0 + FACTORY[0x10000:] and dev.runs, 'the learner is written')
@@ -333,8 +356,9 @@ def computer():
             check(re.search('not known|cannot write', str(e)), str(e))
 
 
-for part in (look, round_trip, refusals, cuts, learner, computer):
-    part()
-shutil.rmtree(TMP)
-print('test_device_cmds: %s' % ('%d FAILED' % fails if fails else 'PASS'))
-sys.exit(1 if fails else 0)
+if __name__ == '__main__':
+    for part in (look, round_trip, refusals, cuts, learner, computer):
+        part()
+    shutil.rmtree(TMP)
+    print('test_device_cmds: %s' % ('%d FAILED' % fails if fails else 'PASS'))
+    sys.exit(1 if fails else 0)

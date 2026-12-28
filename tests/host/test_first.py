@@ -12,7 +12,7 @@ may run side by side.
   * make first CORE=1: the core image, its copies in the banks 1 to 7, and only for a board with a first image only
   * make first LOOK=1: the panel look: its own table, no native write, no way to light the backlight, off before anything else
   * make first LINK=1: the link look: a table of its own, the only DPCD addresses it can write, no picture, no backlight
-  * make first COLOUR=1: the colour look: timing and stream are those of spec/seq, no backlight, video ends before the display side
+  * make first COLOUR=1: the colour look: timing and stream are those of the chip's sequences, no backlight, video ends before the display side
   * make first HOLD=1: the colour look that keeps white on for minutes
   * make first LIGHT=1: the only image with the backlight on, with SHOW=1 for the picture of the input
   * make first INPUT=1: the input look: the receiver, the capture and the display side, the panel off
@@ -260,7 +260,7 @@ def link_look(tmp, sdcc_bin):
 
 def seq_rows(name, op):
     """target -> value of the rows of a sequence table with one op"""
-    with open(os.path.join(ROOT, 'spec', 'seq', name)) as fh:
+    with open(os.path.join(ROOT, 'spec', 'chip', 'rl6492', 'seq', name)) as fh:
         rows = [ln.split('\t') for ln in fh if ln[0] != '#']
     return [(r[2], int(r[4], 16)) for r in rows if r[1] == op]
 

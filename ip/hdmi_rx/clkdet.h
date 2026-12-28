@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * TMDS clock frequency detector of the HDMI receiver (spec/seq/rx_clkdet.tsv): counts the
+ * TMDS clock frequency detector of the HDMI receiver (seq/rx_clkdet.tsv): counts the
  * TMDS clock against the reference clock and raises one of two INT0-class interrupts, "count stable
  * inside the window" or "count left the window". Writer of the HDMIRX_DET_* registers: clkdet.c
  * (spec/video/owners.tsv); the INT0 handler only through the two interrupt-safe macros of
@@ -34,9 +34,9 @@
 #define CLKDET_ST_RUN         0x10u /* detector started */
 #define CLKDET_ST_DONE        0x20u /* a count is ready */
 
-/* source = TMDS clock, widest window, interrupts off (spec/seq/rx_clkdet.tsv) */
+/* source = TMDS clock, widest window, interrupts off (seq/rx_clkdet.tsv) */
 void hdmirx_clkdet_init(void) BANKED;
-/* window bounds in detector counts (spec/seq/rx_clkdet.tsv) */
+/* window bounds in detector counts (seq/rx_clkdet.tsv) */
 void hdmirx_clkdet_window(uint16_t lo, uint16_t hi) BANKED;
 /* CLKDET_WATCH_*: which change raises the interrupt; masks the interrupt while it writes */
 void hdmirx_clkdet_watch(uint8_t what) BANKED;

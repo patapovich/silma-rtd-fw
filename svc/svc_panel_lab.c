@@ -155,7 +155,7 @@ bool pnl_lab_fault_park(uint8_t e) BANKED
 /**
  * pnl_lab_park_point() - LAB_PARK(PARK) in VCC_ON, LINK_CONFIG or TRAINING: true when the step
  * machine was diverted to the park. VCC_ON: after the panel HPD poll (the PHY is on in LAB_PARK;
- * spec/seq/panel_on.tsv step 25); LINK_CONFIG: at the next step that is not an AUX
+ * seq/panel_on.tsv step 25); LINK_CONFIG: at the next step that is not an AUX
  * transaction; TRAINING: the training end steps first (DPCD 0x102 = 00, idle), or after the end
  * steps of a failed or passed attempt
  *
@@ -446,7 +446,7 @@ void pnl_lab_dbg_take(uint8_t cmd) BANKED
 
 /**
  * pnl_lab_opts_take() - the options record, before any option step (rule M1A.LABOPT)
- * @run: 1 = the RUN clock profile is in use (spec/seq/sysclk_txoff.tsv step 12), else 0
+ * @run: 1 = the RUN clock profile is in use (seq/sysclk_txoff.tsv step 12), else 0
  *
  * Context: main context only; BANKED: LAB main area, called through the bank trampoline
  * (docs/banking.md), never from an ISR
@@ -460,7 +460,7 @@ void pnl_lab_opts_take(uint8_t run) BANKED
 
 /**
  * pnl_lab_run_opt_steps() - option bits 2-4, after the SOG bias step, only with the RUN clock
- * @run: 1 = the RUN clock profile is in use (spec/seq/sysclk_txoff.tsv step 12), else 0
+ * @run: 1 = the RUN clock profile is in use (seq/sysclk_txoff.tsv step 12), else 0
  *
  * Context: main context only; BANKED: LAB main area, called through the bank trampoline
  * (docs/banking.md), never from an ISR

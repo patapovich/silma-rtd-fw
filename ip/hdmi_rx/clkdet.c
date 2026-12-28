@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * TMDS clock frequency detector of the HDMI receiver (spec/seq/rx_clkdet.tsv). It counts
+ * TMDS clock frequency detector of the HDMI receiver (seq/rx_clkdet.tsv). It counts
  * the TMDS clock against the 26.984 MHz reference (lib/tmds_rate converts the count) and raises
  * INT0 when the count becomes stable inside its window or leaves it. Only writer of the
  * HDMIRX_DET_* registers. HDMIRX_DET_CTRL and HDMIRX_DET_STABLE_IRQ are shared with the INT0
@@ -31,7 +31,7 @@
  * @hi: upper bound in detector counts (15 bits)
  *
  * Used for the widest window and for the tracking window around a measured count
- * (lib/tmds_window_lo/_hi), see spec/seq/rx_clkdet.tsv.
+ * (lib/tmds_window_lo/_hi), see seq/rx_clkdet.tsv.
  * Context: main.
  */
 void hdmirx_clkdet_window(uint16_t lo, uint16_t hi) BANKED
@@ -49,7 +49,7 @@ void hdmirx_clkdet_window(uint16_t lo, uint16_t hi) BANKED
 /**
  * hdmirx_clkdet_init() - start the detector on the TMDS clock with the widest window
  *
- * See spec/seq/rx_clkdet.tsv. Also the restart after a loss of the input. Leaves both
+ * See seq/rx_clkdet.tsv. Also the restart after a loss of the input. Leaves both
  * detector interrupts as they were; the caller arms one with hdmirx_clkdet_watch(). Context: main.
  */
 void hdmirx_clkdet_init(void) BANKED
@@ -126,7 +126,7 @@ uint16_t hdmirx_clkdet_count(void) BANKED
 /**
  * hdmirx_clkdet_vco_begin() - count the CDR VCO instead of the TMDS clock
  *
- * See spec/seq/rx_clkdet.tsv: three windows per count, stop, source CDR VCO, start. For the VCO
+ * See seq/rx_clkdet.tsv: three windows per count, stop, source CDR VCO, start. For the VCO
  * band fine tune of the analog-CDR path only (ip/hdmi_rx/phy_rl6492.c), inside the PHY lock while
  * no detector interrupt is armed. hdmirx_clkdet_vco_end() and hdmirx_clkdet_vco_restore() undo
  * it. Context: main.
@@ -146,7 +146,7 @@ void hdmirx_clkdet_vco_begin(void) BANKED
 /**
  * hdmirx_clkdet_vco_count() - the count of the CDR VCO begun by hdmirx_clkdet_vco_begin()
  *
- * See spec/seq/rx_clkdet.tsv: the done bit, then the latched count (same reference and units as
+ * See seq/rx_clkdet.tsv: the done bit, then the latched count (same reference and units as
  * hdmirx_clkdet_count()). Context: main.
  * Return: the count, 0 when none is ready.
  */
@@ -160,7 +160,7 @@ uint16_t hdmirx_clkdet_vco_count(void) BANKED
 /**
  * hdmirx_clkdet_vco_end() - count the TMDS clock again after hdmirx_clkdet_vco_begin()
  *
- * See spec/seq/rx_clkdet.tsv: stop, source TMDS clock, start. Call hdmirx_clkdet_vco_restore()
+ * See seq/rx_clkdet.tsv: stop, source TMDS clock, start. Call hdmirx_clkdet_vco_restore()
  * after one TMDS count (at least 300 us). Context: main.
  */
 void hdmirx_clkdet_vco_end(void) BANKED
@@ -177,7 +177,7 @@ void hdmirx_clkdet_vco_end(void) BANKED
 /**
  * hdmirx_clkdet_vco_restore() - detector settings of hdmirx_clkdet_init() again
  *
- * See spec/seq/rx_clkdet.tsv: drops the latched VCO count, stable time of the init, unstable flag
+ * See seq/rx_clkdet.tsv: drops the latched VCO count, stable time of the init, unstable flag
  * cleared (the VCO count may have left the window). The service arms its watch after the lock.
  * Context: main.
  */

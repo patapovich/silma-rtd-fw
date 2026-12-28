@@ -8,17 +8,18 @@ from these files only.
 | file | content |
 |---|---|
 | `chip/rl6492/regs.tsv` | the register model: every register field M0 and M1a write, read or must avoid and the fields the M1b draft needs (column `use`), one row per field with access, reset and meaning; schema, access table and generator in `chip/README.md` (it replaced `regs/` in refactor step S1) |
-| `seq/` | ordered init sequences of M0 with values, waits and reasons (`seq/boot_order.md` first) |
-| `irq.tsv` | every interrupt source: vector, enables, flag, clear path, priority, M0 state |
-| `never_write.tsv` | registers and values that would break the ISP recovery path (rule R1) or the M0 safe state |
-| `debug_peek_allow.tsv` | addresses the debug slave may read (peek, burst; release and DEBUG): an allowlist, generated into the handler's table |
+| `chip/rl6492/seq/` | ordered init sequences with values, waits and reasons (`boot_order.md` first; form: `chip/seq.md`) |
+| `chip/rl6492/irq.tsv` | every interrupt source: vector, enables, flag, clear path, priority, M0 state |
+| `chip/<chip>/never_write.tsv`, `board/<board>_never_write.tsv` | registers and values that would break the ISP recovery path (rule R1), the safe state, the panel or the receiver: the rules of the chip and those of the board's pins |
+| `chip/<chip>/debug/debug_peek_allow.tsv` | addresses the debug slave may read (peek, burst; release and DEBUG): an allowlist, generated into the handler's table |
 | `release_state_trail.tsv` | the read-only state and fault trail of release images (records, breadcrumbs, status blocks): ranges a host reads with peek and burst; gate `dbgallow` keeps them readable (user decision 2026-12-11) |
-| `debug_poke_allow.tsv` | addresses and values the DEBUG poke (`3B`) may write: an allowlist, generated into the handler's table |
+| `chip/<chip>/debug/debug_poke_allow.tsv` | addresses and values the DEBUG poke (`3B`) may write: an allowlist, generated into the handler's table |
 | `image.md` | flash image layout: what the boot ROM needs (boot marker rules BM1-BM6), the sectors Silma writes and never writes |
 | `watchdog.md` | watchdog facts, the factory firmware's use, the M0 design numbers |
 | `debug_slave.md` | debug slave 0x35 protocol v1, status block, boot and crash records |
 | `debug_slave_park.md` | what keeps the IIC slave on or off the HDMI DDC; the park and connect sequences (rule R4) and bench test |
 | `board/pcb800869.md` | board parts, pins, LED states, backlight enable circuit, HPD, DDC bus |
+| `board/variants.md` | parts that differ between copies of one board: what the firmware can tell, where the fact goes |
 | `edid_m0.md`, `edid_m0.hex` | Silma's EDID for the HDMI input, byte by byte (the .hex is generated, `make edid`) |
 | `open_facts.md` | what is not known yet and the test that settles it |
 | `QUESTIONS.md` | questions found while implementing, with the choice the code makes until the spec answers |

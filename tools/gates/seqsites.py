@@ -5,7 +5,7 @@
 
 The register gates read the code's writes from the assembler; a step table is data, so its writes would be invisible
 to them. This module gives every table row to the gates as a write of the function(s) that pass the table to seq_run
-(spec/seq/README.md, "Step tables"):
+(spec/chip/seq.md, "Step tables"):
 
   load(json_path, root)  -> (data, errs): the rows of gen_seq.py --json; errs when the file is missing, unreadable
                             or stale (the sha256 of an input recorded in it differs from the file in the tree)
@@ -96,7 +96,7 @@ def sites(data, calls):
         fs = sorted(calls.get(t['table'], []))
         for s in t['steps']:
             r = dict(s, table=t['table'], file=t.get('file', ''), funcs=fs)
-            r['where'] = 'table %s step %s (spec/seq/%s.tsv, %s)' % (
+            r['where'] = 'table %s step %s (seq/%s.tsv, %s)' % (
                 t['table'], s.get('step'), t.get('file', '?'), '/'.join(fs) or 'no caller yet')
             rows.append(r)
     return rows

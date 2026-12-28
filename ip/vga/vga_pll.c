@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Sampling PLL of the analog input (spec/seq/vga_pll.tsv, spec/vga/README.md "Sampling clock"): it
+ * Sampling PLL of the analog input (seq/vga_pll.tsv, spec/vga/README.md "Sampling clock"): it
  * makes the clocks of a line from H sync. The numbers come from lib/vga_clk.c; two of them need the
  * delay unit the chip measures first. New clocks start from the PLL switched off, so no value has
  * to be handed over in step with the picture.
@@ -10,6 +10,7 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "ip/vga/vga.h"
+#include "kernel/k.h"
 #include "lib/vga_clk.h"
 
 #define BIT_ON  1u
@@ -27,9 +28,17 @@
 #define BYTE_2 (BYTE_BITS + BYTE_BITS)
 #define BYTE_3 (BYTE_2 + BYTE_BITS)
 
+/*
+ * The lock bit keeps the answer of the clock before while the PLL is off and up to 0.6 ms behind
+ * the new start. ms on the timer until the bit counts; a real lock takes
+ * more
+ */
+#define LOCK_OLD_MS 3u
+
 static struct {
 	struct vga_clk c;
 	bool on;       /* the delay unit is known and the PLL has its power */
+	uint16_t t_on; /* when it got it */
 	uint16_t want; /* clocks of a line of a move that waits for the loop's sum, else 0 */
 } XDATA pll;
 
@@ -87,8 +96,11 @@ uint8_t vga_pll_step(void)
 {
 	uint16_t unit;
 
-	if (pll.on)
+	if (pll.on) {
+		if ((uint16_t)(k_now16() - pll.t_on) < LOCK_OLD_MS)
+			return VGA_STEP_BUSY;
 		return reg_ftest(VGA_PLL_LOCK_LOCKED) != 0u ? VGA_STEP_OK : VGA_STEP_BUSY;
+	}
 	if (reg_ftest(VGA_PLL_CAL_H_RUN) != 0u)
 		return VGA_STEP_BUSY;
 	unit = (uint16_t)reg_frd(VGA_PLL_CAL_H_UNITS) << VGA_PLL_CAL_L_UNITS_WIDTH;
@@ -101,6 +113,7 @@ uint8_t vga_pll_step(void)
 	reg_wr(VGA_PLL_P_REG, pll.c.p);
 	vga_seq(VGA_SEQ_PLL_GO);
 	phase_go();
+	pll.t_on = k_now16();
 	pll.on = true;
 	return VGA_STEP_BUSY;
 }
@@ -138,7 +151,10 @@ void vga_pll_move(uint16_t h_total)
 	reg_fwr(VGA_PLL_APPLY_SUM_READ, BIT_ON);
 }
 
-/* the numbers of the new clock, to act together at the end of the picture */
+/*
+ * The numbers of the new clock, to act together and at once: without `force` they wait for the end
+ * of the picture, and the lock is gone for some frames
+ */
 static void move_go(void)
 {
 	uint8_t v;
@@ -159,7 +175,8 @@ static void move_go(void)
 	reg_wr(VGA_PLL_SUM_SET2_REG, (uint8_t)(pll.c.sum >> BYTE_2));
 	reg_wr(VGA_PLL_SUM_SET1_REG, (uint8_t)(pll.c.sum >> BYTE_BITS));
 	reg_wr(VGA_PLL_SUM_SET0_REG, (uint8_t)pll.c.sum);
-	reg_wr(VGA_PLL_APPLY_REG, VGA_PLL_APPLY_APPLY_MASK | VGA_PLL_APPLY_FAST_MASK);
+	reg_wr(VGA_PLL_APPLY_REG,
+	       VGA_PLL_APPLY_APPLY_MASK | VGA_PLL_APPLY_FAST_MASK | VGA_PLL_APPLY_FORCE_MASK);
 	pll.want = 0u;
 }
 

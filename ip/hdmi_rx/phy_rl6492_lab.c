@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * LAB build only (design:lab-sweep, design:cdr-learning; spec/video/lab_write_cdr.tsv): the page-1D
+ * LAB build only (design:lab-sweep, design:cdr-learning; lab_write_cdr.tsv): the page-1D
  * writes of the CDR / EQ sweep (C5 35), the one page-02 row of the receiver MAC's decoder
  * error-correction level (C5 36; the receiver's only LAB writer, spec/video/owners.tsv) and their
  * restore. The receiver service calls these from the main loop only, while the sweep is armed;
@@ -14,7 +14,7 @@
 #include "hal/reg.h"
 #include "ip/hdmi_rx/phy.h"
 #define SILMA_LAB_TAB_USER 1
-#include "dbg_tables.h" /* generated: lab_cdr_tab (spec/video/lab_write_cdr.tsv) */
+#include "dbg_tables.h" /* generated: lab_cdr_tab (lab_write_cdr.tsv) */
 
 /*
  * LW.1D.49 rule errcnt_pairs: the four count enables and the three dynamic KP enables move as
@@ -34,7 +34,7 @@ static struct {
 } phy_lab;
 
 /*
- * The row rule of spec/video/lab_write_cdr.tsv on the value @v of a row with mask @m: one_only =
+ * The row rule of lab_write_cdr.tsv on the value @v of a row with mask @m: one_only =
  * only the mask value (a trigger bit); band0_near = the VCO band the sweep was armed on, +-1;
  * errcnt_pairs = the count enables all on or all off and the dynamic KP enables all on or all off
  */
@@ -114,7 +114,7 @@ uint8_t hdmirx_phy_lab_band(void) BANKED
 /**
  * hdmirx_phy_lab_restore() - put back the registers the sweep wrote outside the band row
  *
- * Sweep safety rule (spec/video/lab_write_cdr.tsv): every touched row whose register the full PHY
+ * Sweep safety rule (lab_write_cdr.tsv): every touched row whose register the full PHY
  * set does not rewrite gets the mask bits of its restore byte back (the other bits stay, as the
  * write kept them: a termination level restore never touches the lane enables); the rows of the
  * band row are rewritten by the re-search the caller starts next. Clears the touched marks.

@@ -31,7 +31,7 @@ static uint8_t post_svc[POSTS_MAX];
 static uint8_t post_ev[POSTS_MAX];
 static unsigned int posts;
 static uint16_t now = 100u;
-static uint8_t mode, bandgaps, ups;
+static uint8_t mode, bandgaps, ups, downs, edids;
 
 /* its adjustments */
 static uint8_t value[IN_VGA_V + 1u], auto_asked, kept;
@@ -40,7 +40,8 @@ static unsigned int saves;
 /* the analog input */
 static struct {
 	uint8_t gen, err, held, path;
-	bool on;
+	bool on, away;
+	uint8_t status;
 	uint32_t pixel_khz;
 	uint16_t lines;
 } in;
@@ -76,9 +77,29 @@ void in_vga_power_up(void)
 	in.held = 1u;
 }
 
+void in_vga_power_down(void)
+{
+	downs++;
+}
+
+uint8_t in_vga_away(void)
+{
+	return in.away;
+}
+
+uint8_t in_vga_status(void)
+{
+	return in.status;
+}
+
 uint8_t in_vga_lock_step(void)
 {
-	return IN_ST_NONE;
+	return in.status;
+}
+
+void ddc_vga_edid(void)
+{
+	edids++;
 }
 
 uint8_t in_vga_gen(void)
@@ -208,6 +229,8 @@ static void start(void)
 	in.lines = 806u;
 	bandgaps = 0u;
 	ups = 0u;
+	downs = 0u;
+	edids = 0u;
 	mode = 0u;
 	posts = 0u;
 	run(5u);
@@ -216,7 +239,10 @@ static void start(void)
 	EXPECT(ups == 0u, "it waits for the HDMI receiver's init");
 	svc_dp_rx_up();
 	run(2u);
-	EXPECT(ups == 1u && in.held == 0u, "started once, free without an HDMI source");
+	EXPECT(ups == 1u && edids == 1u, "started once, its EDID is served");
+	EXPECT(in.held == 1u, "the HDMI receiver looks first");
+	run(START_MS);
+	EXPECT(ups == 1u && edids == 1u && in.held == 0u, "free without an HDMI source");
 }
 
 /* the HDMI receiver has a source and publishes it */
@@ -297,7 +323,7 @@ static void test_vga_first(void)
 	run(1u);
 	vga_signal(false, E_VIDEO);
 	run(VGA_HOLD_MS);
-	EXPECT(svc_input_hdmi_path() == SVC_PATH_HDMI, "it is measured when the analog one goes");
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_BACK, "it is measured when the analog one goes");
 	hdmi_on();
 	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_in.t.v_total == 1580u, "and shown");
 }
@@ -367,8 +393,104 @@ static void test_codes(void)
 	EXPECT(saves == was + 1u, "one save");
 }
 
+/* a select: the shown input goes when it is not the one, the other one gets the capture input */
+static void test_select(void)
+{
+	uint16_t t = 0u;
+
+	start();
+	hdmi_on();
+	run(1u);
+	EXPECT(svc_input_named() == SVC_NAMED_HDMI && in.held == 1u, "HDMI is shown");
+	posts = 0u;
+	svc_input_select(SVC_INPUT_DP + 1u);
+	EXPECT(svc_input_asked() == SVC_INPUT_AUTO, "no such select");
+	svc_input_select(SVC_INPUT_DP);
+	EXPECT(svc_input_asked() == SVC_INPUT_DP && posts == 0u, "asked for, not taken yet");
+	run(1u);
+	EXPECT(posted(SVC_DISP, EV_IN_LOST) && in.held == 1u, "the HDMI picture goes black first");
+	EXPECT(svc_input_named() == SVC_NAMED_DP, "the selected input is named");
+	EXPECT(svc_input_nosig(&t) == 0u && t == now, "the no-signal time starts at the select");
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_DP && svc_input_hdmi_counts() == 0u,
+	       "the HDMI receiver waits");
+	run(PARK_MS + 1u);
+	EXPECT(in.held == 0u, "then the analog input may measure");
+	in.path = 1u;
+	vga_signal(true, E_OK);
+	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_in.t.v_total == 806u, "and is shown");
+	svc_input_hdmi_idle(E_VIDEO);
+	run(1u);
+	EXPECT(in.held == 0u, "a loss of HDMI is nothing to it");
+
+	(void)svc_input_hdmi_path();
+	posts = 0u;
+	svc_input_select(SVC_INPUT_HDMI);
+	run(1u);
+	EXPECT(posted(SVC_DISP, EV_IN_LOST) && in.path == 0u && in.held == 1u, "back");
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_BACK && svc_input_hdmi_path() == SVC_PATH_HDMI,
+	       "it measures anew, once");
+	hdmi_on();
+	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_in.t.v_total == 1580u, "HDMI is shown");
+	hdmi_off();
+	run(HDMI_GONE_MS + 10u);
+	EXPECT(in.held == 1u, "with HDMI selected the analog input never measures");
+	vga_signal(true, E_POLICY);
+	run(VGA_HOLD_MS + 1u);
+	EXPECT(!posted(SVC_DISP, EV_IN_TIMING), "nor shows its refusal");
+}
+
+/* a select without a picture ends when the other input has a source (power.md D4) */
+static void test_select_ends(void)
+{
+	start();
+	EXPECT(svc_input_nopic() == 0u, "auto stays");
+	svc_input_select(SVC_INPUT_HDMI);
+	run(1u);
+	in.status = IN_ST_CLOCK;
+	EXPECT(svc_input_nopic() == 0u, "syncs alone are no source yet");
+	in.status = IN_ST_LOCKED;
+	EXPECT(svc_input_nopic() == 1u, "one that waits is");
+	run(1u);
+	EXPECT(svc_input_asked() == SVC_INPUT_AUTO && in.held == 0u, "auto, and it may measure");
+
+	svc_input_select(SVC_INPUT_DP);
+	run(1u);
+	in.status = IN_ST_NONE;
+	EXPECT(svc_input_nopic() == 0u, "no HDMI source");
+	(void)svc_input_hdmi_path();
+	EXPECT(svc_input_nopic() == 1u, "one that waits");
+	run(1u);
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_BACK, "is measured");
+	hdmi_on();
+	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_input_nopic() == 0u, "and shown");
+}
+
+/* the receiver's sleep takes the group of the analog blocks away (power.md P9) */
+static void test_sleep(void)
+{
+	start();
+	in.away = true;
+	run(1u);
+	EXPECT(svc_dp_away == 1u, "no syncs: the receiver may sleep");
+	svc_dp_rx_off();
+	EXPECT(downs == 1u, "the analog blocks go first");
+	svc_dp_rx_off();
+	run(500u);
+	EXPECT(downs == 1u && ups == 1u && svc_dp_away == 1u, "off, once");
+	bandgaps = 0u;
+	svc_dp_rx_up();
+	run(1u);
+	EXPECT(ups == 2u && edids == 1u, "up for a look, the EDID was there all the time");
+	in.away = false;
+	run(1u);
+	EXPECT(svc_dp_away == 0u, "syncs: it stays awake");
+}
+
 int main(void)
 {
+	test_select();
+	test_select_ends();
+	test_sleep();
 	test_vga_alone();
 	test_hdmi_first();
 	test_vga_first();

@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * RL6492 chip glue of the DP receiver build (make DP=1 only, spec/dp/README.md): the power group of
- * the USB-C block (spec/seq/dprx_power.tsv). The group comes up as the factory firmware brings it
+ * the USB-C block (seq/dprx_power.tsv). The group comes up as the factory firmware brings it
  * up at about 570-600 ms of its boot: block reset on with both switches off, weak switch and its
  * flag, strong switch and its flag, the analog isolation of the Type-C group released, the block
  * reset released. P6F_27 and the Type-C isolation bit are written only here (never-write rule
@@ -104,7 +104,7 @@ static uint8_t XDATA typec_par[SEQ_TYPEC_ATTACH_NPARAMS];
 /**
  * chip_typec_setup() - the USB-C port set-up as a sink, its step table (DP build)
  *
- * spec/seq/typec_setup.tsv, the table part: block clocks, the BMC timing, the comparator trims,
+ * seq/typec_setup.tsv, the table part: block clocks, the BMC timing, the comparator trims,
  * the VBUS converter and its thresholds, every interrupt enable off. The flag clears and the arm
  * of the attach state machine follow in ip/typec. Context: main.
  */
@@ -117,7 +117,7 @@ void chip_typec_setup(void) BANKED
  * chip_typec_attach() - the attach writes of the connected CC pin, its step table (DP build)
  * @cc1: the connection is on CC1 (else CC2)
  *
- * spec/seq/typec_attach.tsv, the table part: that pin's detection and channel, then the pin
+ * seq/typec_attach.tsv, the table part: that pin's detection and channel, then the pin
  * itself on (the other pin's bits 0), the BMC line, the packet kinds and the header fields the
  * receiver expects, both message id resets released, then every reset of the PD block released
  * (its two global resets as well: the set-up leaves them released, OF-M4-18).
@@ -172,7 +172,7 @@ void chip_typec_attach(uint8_t cc1) BANKED
  * @cc1: the connection is on CC1 (else CC2: the plug is flipped)
  * @pin: the pin assignment, CHIP_DP_PIN_*
  *
- * The lane receivers' set-up of every DP Configure (spec/seq/dprx_lanes.tsv, its first table; a
+ * The lane receivers' set-up of every DP Configure (seq/dprx_lanes.tsv, its first table; a
  * training builds on it), then the lane map for this orientation and pin assignment: which
  * physical lane carries each logical one, the lanes whose P and N the board swaps, and the lane
  * that gives the link clock.
@@ -250,7 +250,7 @@ void chip_dp_lanes(uint8_t cc1, uint8_t pin) BANKED
 /**
  * chip_typec_detach() - the detach writes, its step table (DP build)
  *
- * spec/seq/typec_detach.tsv: the BMC line and the PD block off, both CC pins detected again, the
+ * seq/typec_detach.tsv: the BMC line and the PD block off, both CC pins detected again, the
  * AUX pair's pin pulls and P / N swap of DP Alt Mode off (the factory's values before DP Alt
  * Mode). Context: main.
  */

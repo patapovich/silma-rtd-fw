@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The measuring block of the capture stage (spec/seq/vga_cap.tsv "auto block"): it looks at the
+ * The measuring block of the capture stage (seq/vga_cap.tsv "auto block"): it looks at the
  * sampled picture behind the converter, whatever the window of the stage is, and tells where it is
  * lit, how sharp it is at each sampling phase and the brightest or darkest value of each colour.
  * One thing at a time; ip/vga/vga_auto.c asks and keeps the time.
@@ -23,9 +23,6 @@
 
 /* belief: brighter than this counts as picture, a quarter of white; bits 7:2 */
 #define NOISE_LEVEL 0x10u
-
-/* belief: a sweep by the chip: one colour set in one frame */
-#define SWEEP_CTRL (VGA_AUTO_CTRL_ALL_ONCE_MASK)
 
 struct vga_box XDATA vga_meter_area;
 static uint8_t XDATA meter_less; /* lines the running search counts less */
@@ -122,14 +119,15 @@ uint8_t vga_meter_box(struct vga_box XDATA *b)
  * @diff: a step between two pixels counts from this on
  *
  * The chip steps the phase by itself, a frame each, from 0 on. vga_meter_sweep_go() starts it. It
- * has to be stopped, and the phase set again. Context: main.
+ * has to be stopped, and the phase set again. It looks at green alone (the brightest one):
+ * a phase of all colours takes three frames. Context: main.
  */
 void vga_meter_sweep(uint8_t phases, uint8_t step, uint8_t diff)
 {
 	area(0u);
 	reg_wr(VGA_AUTO_DIFF_REG, diff);
 	reg_wr(VGA_AUTO_NOISE_RED_REG, REG_FIELDS_OFF);
-	reg_wr(VGA_AUTO_CTRL_REG, SWEEP_CTRL | VGA_AUTO_CTRL_COLOUR_ALL);
+	reg_wr(VGA_AUTO_CTRL_REG, VGA_AUTO_CTRL_ALL_ONCE_MASK | VGA_AUTO_CTRL_COLOUR_GREEN);
 	reg_wr(VGA_AUTO_SWEEP_FROM_REG, REG_FIELDS_OFF);
 	phases--; /* the code of one */
 	reg_wr(VGA_AUTO_SWEEP_REG,
@@ -139,8 +137,8 @@ void vga_meter_sweep(uint8_t phases, uint8_t step, uint8_t diff)
 /**
  * vga_meter_sweep_go() - the sweep begins
  *
- * Asked right behind V sync, the first sum stands behind the second V sync from here (belief
- *), each next one a frame later (vga_meter_sum).
+ * Asked right behind V sync, the first sum stands behind the second V sync from here, each next one
+ * a frame later (vga_meter_sum).
  * Context: main.
  */
 void vga_meter_sweep_go(void)

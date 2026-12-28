@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Interrupt-safe macros (INTERFACES rule L9) of the scaler interrupt routing block of the receiver
- * (the chip glue's chip_hdmi_irq_route() / chip_hdmi_irq_watch(), spec/seq/rx_irq_route.tsv): the
- * on-line timing watch sources of the INT0 class (design:events, step E1, spec/irq.tsv rows
+ * (the chip glue's chip_hdmi_irq_route() / chip_hdmi_irq_watch(), seq/rx_irq_route.tsv): the
+ * on-line timing watch sources of the INT0 class (design:events, step E1, irq.tsv rows
  * "scaler input H / V error", "scaler line buffer over / underflow" and "on-line measure
  * over-range"). The INT0 handler finds and masks them with these, without a call.
  *
@@ -12,7 +12,7 @@
  * its poll does (design:glitch triggers (c) and (d)) and whose display arm block clears them. The
  * interrupt adds the time of a glitch, not another meaning of it. The handler masks the on-line
  * measure's enables (page 16); the input sync error and line buffer enables are on page 00, which
- * no handler writes (spec/edp/never_write_panel.tsv rule M1A.ISR): there EX0 = 0 keeps the level
+ * no handler writes (never_write.tsv rule M1A.ISR): there EX0 = 0 keeps the level
  * away until the receiver service masks them in main (chip_hdmi_irq_watch()) before INT0 is on
  * again.
  */

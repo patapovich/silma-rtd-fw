@@ -71,6 +71,12 @@
  */
 #define POP_AGREE 3u
 /*
+ * consecutive pops of a shown picture on the held mode with the same V total one line off =
+ * the source changed its V total; a parked picture: pop_agree (spec/video/rx_timing.tsv
+ * pop_step_shown)
+ */
+#define POP_STEP_SHOWN 30u
+/*
  * a counting pop: H total x line rate inside the detector clock count +- (count >> this)
  * (spec/video/rx_timing.tsv pop_clk_tol_shift)
  */

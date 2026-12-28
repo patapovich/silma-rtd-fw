@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Deep colour path of the HDMI receiver (spec/seq/rx_deep.tsv, design:hdmi-deep): images with
+ * Deep colour path of the HDMI receiver (seq/rx_deep.tsv, design:hdmi-deep): images with
  * HDMIRX_DEEP_IMAGE only. Main context.
  */
 #ifndef SILMA_IP_HDMI_RX_MAC_DEEP_H

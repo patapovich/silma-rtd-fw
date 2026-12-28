@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: GPL-2.0-or-later
 ; Copyright (C) 2026 The Silma authors
 ;
-; Reset entry (spec/seq/crt0.tsv). Runs before the C code; uses DPTR, A and R0-R7 only, and
+; Reset entry (seq/crt0.tsv). Runs before the C code; uses DPTR, A and R0-R7 only, and
 ; the stack for the calls of phase 01 and of the clear routine (two bytes at 0x80).
 ; Silma has no initialised RAM data (gate_image.py: XINIT and GSINIT are empty), so crt0 only
 ; clears, and only what is used: IRAM, the status blocks D800-D8BF and the linker XRAM (the paged
@@ -160,7 +160,7 @@ __crt0:
 	mov	0x81,#0x7F		; SP: stack 0x80 up to the IDATA area (s_ISEG, 0xE8)
 	mov	0x92,#(s_PSEG >> 8)	; MPAGE: the paged XDATA page (PDATA), never changed after
 	; phase 01 (crystal clock, cache, fast read) before the clears: they run at crystal / 1 with
-	; the cache on instead of crystal / 2 from flash (spec/seq/boot_order.md, 0x35 sooner after
+	; the cache on instead of crystal / 2 from flash (seq/boot_order.md, 0x35 sooner after
 	; a reset)
 	lcall	_clk_xtal_init
 	; stack canary 0x80 .. s_ISEG - 1 = 0xA5, then the IDATA area s_ISEG .. 0xFF = 0 (the

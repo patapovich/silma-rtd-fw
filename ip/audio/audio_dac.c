@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Stereo DAC and its analog outputs (spec/seq/audio_out.tsv, spec/audio/README.md A15, A16, O5):
+ * Stereo DAC and its analog outputs (seq/audio_out.tsv, spec/audio/README.md A15, A16, O5):
  * the stages of the start without a pop and the way down. The times between the stages belong to
  * svc/svc_audio.c.
  */

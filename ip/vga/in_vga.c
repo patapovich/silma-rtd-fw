@@ -88,6 +88,7 @@ static struct {
 	uint8_t path;  /* it is this input's now */
 	uint8_t why;   /* POLICY_REASON_* of a refused signal */
 	uint8_t v_pin; /* V sync edges come on their own pin */
+	uint8_t tried; /* a search found H and no signal since the power-up or the last syncs */
 	uint16_t t0;   /* start of the running wait */
 	uint16_t t_v;  /* the last V sync edge of a shown input */
 	uint16_t trial;
@@ -107,8 +108,8 @@ static void go(uint8_t step)
 	vga.t0 = k_now16();
 }
 
-/* the search from its start; @status tells whether a signal is there at all */
-static void search(uint8_t status, uint8_t err)
+/* the end of what stands: the description, the sampling clock and the converter */
+static void drop(void)
 {
 	if (vga.status == IN_ST_VIDEO)
 		vga.gen++; /* a description ends */
@@ -117,6 +118,14 @@ static void search(uint8_t status, uint8_t err)
 		vga_pll_off();
 		vga_adc_off();
 	}
+}
+
+/* the search from its start; @status tells whether a signal is there at all */
+static void search(uint8_t status, uint8_t err)
+{
+	drop();
+	if (vga.step > VS_LOOK && vga.step < VS_TRIAL)
+		vga.tried = 1u;
 	vga.status = status;
 	vga.err = err;
 	vga_sync_look();
@@ -198,6 +207,7 @@ static void step_v(void)
 /* the line rate, then the converter and the PLL with as many clocks in a line as it can make */
 static void take_syncs(void)
 {
+	vga.tried = 0u;
 	LDIV.n = CHIP_SYNCP_KHZ * HF_PER_KHZ + (vga_sync.period >> 1);
 	LDIV.d = vga_sync.period;
 	long_div_far();
@@ -400,7 +410,25 @@ void in_vga_power_up(void)
 {
 	vga_sync_on();
 	vga.held = 1u;
+	vga.tried = 0u;
 	search(IN_ST_NONE, E_VIDEO);
+}
+
+void in_vga_power_down(void)
+{
+	drop();
+	vga_sync_off();
+	vga.path = 0u;
+	vga.status = IN_ST_NONE;
+	vga.err = E_VIDEO;
+	vga.step = VS_OFF;
+}
+
+uint8_t in_vga_away(void)
+{
+	if (vga.step >= VS_TRIAL)
+		return 0u;
+	return vga.step <= VS_LOOK || vga.tried != 0u ? 1u : 0u;
 }
 
 uint8_t in_vga_lock_step(void)
@@ -449,7 +477,7 @@ uint8_t in_vga_lock_step(void)
 	return vga.status;
 }
 
-void in_vga_path_hold(uint8_t held)
+void in_vga_path_hold(uint8_t held) BANKED
 {
 	if (vga.held == held)
 		return;
@@ -459,7 +487,7 @@ void in_vga_path_hold(uint8_t held)
 		search(IN_ST_CLOCK, E_VIDEO);
 }
 
-void in_vga_path_release(void)
+void in_vga_path_release(void) BANKED
 {
 	vga.path = 0u;
 	/* a set-up that measures or waits for a frame has nothing to look at any more */
@@ -467,12 +495,12 @@ void in_vga_path_release(void)
 		search(IN_ST_CLOCK, E_VIDEO);
 }
 
-uint8_t in_vga_path(void)
+uint8_t in_vga_path(void) BANKED
 {
 	return vga.path;
 }
 
-uint8_t in_vga_status(void)
+uint8_t in_vga_status(void) BANKED
 {
 	return vga.status;
 }

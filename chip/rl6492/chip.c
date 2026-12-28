@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * RL6492 chip glue: the receiver power groups (spec/seq/rx_power.tsv). Two groups feed the
+ * RL6492 chip glue: the receiver power groups (seq/rx_power.tsv). Two groups feed the
  * HDMI input: the PHY group (lane receivers, CDR) and the receiver group (MAC). Each comes up
  * resets on -> weak switch -> flag -> strong switch -> flag; then a supply settle time, the
  * isolation released, the resets released and an end check. Then the clock dividers of the sync
@@ -9,7 +9,7 @@
  * 2.2 groups, which nothing uses, go off (the last steps of that table). Registers written here are
  * only written here (never-write rules M1A.OTHERGROUPS, M1A.LABOPT). The display group
  * (CHIP_PWR_DISPLAY) is still brought up by ip/pwr/pwr_group.c in the M1a path. Also the scaler
- * interrupt routing of the receiver (spec/seq/rx_irq_route.tsv): which scaler sources reach INT0
+ * interrupt routing of the receiver (seq/rx_irq_route.tsv): which scaler sources reach INT0
  * (spec/video/owners.tsv: the receiver interrupt routing belongs to this glue).
  */
 #include "chip/chip.h"
@@ -201,7 +201,7 @@ uint8_t chip_pwr_error(void)
  *
  * The low-voltage switch of the PHY, the isolation of both groups, then the receiver group, the
  * analog PHY and the PHY group: the order and the end state of the reference build's power saving
- * (spec/seq/rx_power.tsv steps 34-45). The resets stay as they are, the next
+ * (seq/rx_power.tsv steps 34-45). The resets stay as they are, the next
  * chip_pwr_up_step() sets them. The clock detector goes on without the groups; nothing else of
  * the receiver may be used until they are up again.
  * A DP build's own receiver uses the PHY group too: only while no source is attached to its USB-C
@@ -280,7 +280,7 @@ void chip_hdmi_irq_route(void)
  * chip_hdmi_irq_watch() - arm or mask the on-line timing watch sources of INT0
  * @on: true = arm each source whose flag is clear now, false = every watch enable 0
  *
- * design:events step E1 (spec/irq.tsv rows "scaler input H / V error", "on-line measure
+ * design:events step E1 (irq.tsv rows "scaler input H / V error", "on-line measure
  * over-range"): the three over-range pairs of the on-line measure (MEAS_ONLINE_IRQ_RANGE enables
  * 2:0 beside their write-1-to-clear flags 6:4: field writes, which write the flags 0, so none is
  * cleared here), the input H / V sync errors (SYS_IRQ_CTRL0.irq_ihv_en, flags

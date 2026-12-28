@@ -15,11 +15,12 @@
 #                 kept by the files it can read, so the host-test run of the 2nd..nth variant and an unchanged tree
 #                 take no new run; SILMA_CACHE_MODE / SILMA_CACHE_DIR as for checkpatch)
 # tools/third_party/ is not style-checked (vendored as released). Exit 1 on any finding.
-# SILMA_STYLE_GATE=0 skips it: only the gate self-test sets it, for the cases of the other gates.
+# SILMA_STYLE_GATE=0 skips it: ./silma build sets it (the layout of the source changes no image, and the exact tools
+# above are not on everybody's computer), and the gate self-test for the cases of the other gates.
 set -u
 ROOT=$(cd "$1" && pwd); GEN=$2; CSRCS=$3
 if [ "${SILMA_STYLE_GATE:-1}" = 0 ]; then
-  echo "# gate_style: skipped (SILMA_STYLE_GATE=0: a gate self-test case of another gate)"
+  echo "# gate_style: skipped (SILMA_STYLE_GATE=0: ./silma build, or a gate self-test case of another gate)"
   exit 0
 fi
 cd "$ROOT" || exit 2

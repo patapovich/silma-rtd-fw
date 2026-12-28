@@ -174,7 +174,7 @@ def main():
         if os.path.exists(path):
             with open(path) as f:
                 old = f.read()
-        if ''.join(old.split()) != ''.join(text.split()):
+        if cfmt.squash(old) != cfmt.squash(text):
             sys.exit('gen_audio_cfg: %s differs from a fresh generation (make audiocfg)' % rel)
 
 

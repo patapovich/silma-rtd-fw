@@ -24,7 +24,7 @@
  */
 #define T0_PER_MS  ((uint16_t)(CHIP_XTAL_KHZ / 12u))
 #define T0_PER_5US ((uint16_t)((T0_PER_MS * 5u + 999u) / 1000u))
-/* spec/seq/clock_run.tsv: PLL power-up >= 150 us (step 8), settle >= 1 ms (step 12) */
+/* seq/clock_run.tsv: PLL power-up >= 150 us (step 8), settle >= 1 ms (step 12) */
 #define PLL_UP_5US     40u  /* 200 us */
 #define PLL_SETTLE_5US 250u /* 1.25 ms */
 /* Timer0 mode 1 (16 bit), Timer1 bits kept */
@@ -54,7 +54,7 @@ void hal_delay_5us(uint8_t n)
 		t0_wait(T0_PER_5US);
 }
 
-/* UP.B.CLOCK: the MCU on the M2PLL like the image (spec/seq/clock_run.tsv); false: crystal */
+/* UP.B.CLOCK: the MCU on the M2PLL like the image (seq/clock_run.tsv); false: crystal */
 static void clock_pll(void)
 {
 	clk_pll_on();

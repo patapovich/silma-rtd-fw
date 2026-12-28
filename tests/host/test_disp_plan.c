@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of lib/disp_plan against spec/video/disp_plan.tsv (expect_ref / expect_policy columns)
- * and the N30 sync delay of spec/seq/disp_sync_delay.tsv (disp_plan.sync_dt_bypass).
+ * and the N30 sync delay of seq/disp_sync_delay.tsv (disp_plan.sync_dt_bypass).
  */
 #include <stdio.h>
 #include <string.h>
@@ -114,6 +114,7 @@ static void test_nf(void)
 static void test_plan(void)
 {
 	struct disp_plan plan;
+	uint32_t delay;
 
 	setup_n30();
 	EXPECT(disp_plan_1to1(&n30, &n30_win, &panel_geom, 2208u, &plan) == E_OK,
@@ -157,8 +158,9 @@ static void test_plan(void)
 	n30_win.h_start = 71u;
 	n30_win.v_start = 3u;
 	EXPECT(disp_plan_1to1(&n30, &n30_win, &panel_geom, 2208u, &plan) == E_OK, "early V start");
-	EXPECT(disp_sync_delay(&plan, &n30, &panel_geom) >= 2u * 2128u, "two lines kept");
-	EXPECT(plan.cap_v_start > 3u, "capture V start moved");
+	delay = disp_sync_delay(&plan, &n30, &panel_geom);
+	EXPECT_EQ(delay, 993u);          /* disp_plan.tsv ref_sync_delay 994 less the rounding */
+	EXPECT_EQ(plan.cap_v_start, 4u); /* the picture's first line, not past it */
 	EXPECT_EQ(plan.dv_shift, 0u);
 
 	/*
@@ -188,9 +190,9 @@ static void test_plan(void)
 	 * Scale-down (M1b close review L2, QUAL test gap 5): 2160 captured lines (IH 2200) into the
 	 * 1536-line window at DH 2160, capture V start 4, Dt 3 lines. IVst = 2200 x 4 + 10 + 6600 =
 	 * 15410; DVst = (2160 x 6 + 48) x 2160 / 1536 = 18292, x 2200 / 2160 = 18630; the lead of
-	 * CHIP_SYNC_MIN_LINES 2 is short: (4400 + 18630 - 15410) / 2200 + 1 = 4 lines down, capture
-	 * V start 8, delay 24210 - 18630 = 5580. Panel V sync 2: n = (6187 + 5580) / 2200 + 1 = 6 <
-	 * 8, no V shift, delay 5580.
+	 * CHIP_SYNC_MIN_LINES 2 is 7620 clocks short = 3 whole lines, so 2 lines down, capture V
+	 * start 6, delay 19810 - 18630 = 1180. Panel V sync 2: n = (6187 + 1180)
+	 * / 2200 + 1 = 4 < 6, no V shift, delay 1180.
 	 */
 	setup_n30();
 	n30.h_total = 2200u;
@@ -203,21 +205,44 @@ static void test_plan(void)
 	plan.disp_v_start = 6u;
 	plan.disp_h_start = 48u;
 	plan.dt = 3000u;
-	EXPECT_EQ(disp_sync_delay(&plan, &n30, &panel_geom), 5580u);
+	delay = disp_sync_delay(&plan, &n30, &panel_geom);
+	EXPECT_EQ(delay, 1180u);
 	EXPECT_EQ(plan.dv_shift, 0u);
-	EXPECT_EQ(plan.cap_v_start, 8u);
+	EXPECT_EQ(plan.cap_v_start, 6u);
 	/*
-	 * The same layout with panel V sync 5: n = (15468 + 5580) / 2200 + 1 = 10 >= 8, m = 3 x
-	 * 1536 / 2160 + 1 = 3 lines, 3 x 2200 x 2160 / 1536 = 9281 clocks > 5580: the delay wraps
-	 * below 0 (lib/disp_plan.h, no room for the V shift), 2^32 - 3701. The refusal of that many
-	 * lines (E_ARG, ip/scaler/scaler.c SYNC_LINES_MAX) is not tested here: scaler.c is not
-	 * host-linked.
+	 * The same layout with panel V sync 5: n = (15468 + 1180) / 2200 + 1 = 8 >= 6, m = 3 x
+	 * 1536 / 2160 + 1 = 3 lines, 3 x 2200 x 2160 / 1536 = 9281 clocks > 1180. One line is 3093
+	 * clocks, so the delay holds none of them: no V shift, the delay stays 1180.
 	 */
 	panel_geom.v_sync = 5u;
 	plan.cap_v_start = 4u;
-	EXPECT_EQ(disp_sync_delay(&plan, &n30, &panel_geom), 0xFFFFF18BUL);
-	EXPECT_EQ(plan.dv_shift, 3u);
-	EXPECT_EQ(plan.cap_v_start, 8u);
+	delay = disp_sync_delay(&plan, &n30, &panel_geom);
+	EXPECT_EQ(delay, 1180u);
+	EXPECT_EQ(plan.dv_shift, 0u);
+	EXPECT_EQ(plan.cap_v_start, 6u);
+
+	/*
+	 * A low picture behind 3 blank lines: 1920x588 (IH 2000), 583 lines from the third one into
+	 * 1536 at DH 2160, Dt 2.9 lines. IVst = 2000 x 2 + 10 + 5800 = 9810, DVst = 4937 x 2000 /
+	 * 2160 = 4571; the lead of 2 lines is there, delay 5239. n = (5239 + 1518) / 2000 + 1 = 4
+	 * >= 2, m = 3 x 1536 / 583 + 1 = 8 lines = 6072 clocks: more than the delay. 6 lines = 4554
+	 * clocks fit, 7 = 5313 do not: delay 685.
+	 */
+	setup_n30();
+	n30.h_total = 2000u;
+	panel_geom.v_sync = 2u;
+	plan.dh_total = 2160u;
+	plan.height = 583u;
+	plan.win_h = 1536u;
+	plan.cap_v_start = 2u;
+	plan.cap_h_start = 10u;
+	plan.disp_v_start = 6u;
+	plan.disp_h_start = 48u;
+	plan.dt = 2900u;
+	delay = disp_sync_delay(&plan, &n30, &panel_geom);
+	EXPECT_EQ(delay, 685u);
+	EXPECT_EQ(plan.dv_shift, 6u);
+	EXPECT_EQ(plan.cap_v_start, 2u);
 	panel_geom.v_sync = 0u;
 
 	setup_n30();

@@ -165,7 +165,7 @@ this table says where the board and the emulator differ.
 
 ## Stages
 
-bl-145b spec (this file, the regs rows, OF-CORE); bl-145b2 the never-write rule of SPC_FNC (spec/never_write.tsv
+bl-145b spec (this file, the regs rows, OF-CORE); bl-145b2 the never-write rule of SPC_FNC (chip/rl6492/never_write.tsv
 CORE.WRS, gate neverwrite NW-SFR, self-test case); bl-145b3 the emu2 models; bl-145c code part 1 (DEBUG
 module with T1, T2, T4, generated dump routines, `debug_cmds.tsv` rows, export block, poke refuse row PO.NO.CORE,
 INT1 host test; tests 3 and 5-8 refused in main with E_ARG); bl-145c2 the bench side of the test (emu2 leg);

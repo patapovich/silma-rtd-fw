@@ -2,8 +2,8 @@
 # Copyright (C) 2026 The Silma authors
 """edid_values.py - the numbers of the board's EDID description and the EDID bytes they make (design:edid-caps).
 
-values() resolves every row of spec/board/<board>_edid.tsv to an integer (str: rows stay text). An expr: row is a
-formula over
+values() resolves every row of spec/board/<board>_edid.tsv to an integer (str: rows stay text). A table with the row
+same_as holds only what differs from the whole table of the board named there. An expr: row is a formula over
   - other rows of the same file (dtd.0.h_active) and macros of lib/edid_gen.h,
   - panel.NAME: a number that the panel's file hw/panels/<panel>.conf gives (PANEL of tools/silmalib/values.py),
   - limit.NAME: a row of the panel's mode policy limits spec/video/panel_limits.tsv, with the number of the same file,
@@ -23,10 +23,12 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import edid_fit  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf, values as panel_values  # noqa: E402
 
 BOARD_SPEC = 'spec/board/%s_edid.tsv' % target.board()
+SAME_AS = 'same_as'           # the row that names another board's table
 BLOCK = 128                   # bytes of one EDID block
 DESC = 18                     # bytes of one descriptor
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.\w+)*')
@@ -55,14 +57,47 @@ def value_column(path):
     rows = {}
     with open(path) as f:
         for r in csv.DictReader((ln for ln in f if not ln.startswith('#')), delimiter='\t'):
+            if r['path'] in rows:
+                die('%s: duplicate path %s' % (path, r['path']))
             rows[r['path']] = r['value']
     return rows
 
 
-def panel_tables(root):
+def spec_of(board):
+    return 'spec/board/%s_edid.tsv' % board
+
+
+def based_on(root, board):
+    """the board named by the row same_as of the board's table, None for a whole table or no table"""
+    path = os.path.join(root, spec_of(board))
+    v = value_column(path).get(SAME_AS) if os.path.exists(path) else None
+    if v is not None and not re.fullmatch(r'str:[a-z0-9_]+', v):
+        die('%s: %s %s names no board (str:<board>)' % (spec_of(board), SAME_AS, v))
+    return v and v[len('str:'):]
+
+
+def board_rows(root, board):
+    """{path: value text} of a board: its own rows over those of the board it is based on"""
+    own, base = value_column(os.path.join(root, spec_of(board))), based_on(root, board)
+    if base is None:
+        return own
+    path = os.path.join(root, spec_of(base))
+    whole = value_column(path) if os.path.exists(path) else die('%s: no %s' % (spec_of(board), spec_of(base)))
+    if SAME_AS in whole:
+        die('%s: %s is no whole description' % (spec_of(board), spec_of(base)))
+    del own[SAME_AS]
+    for p, v in own.items():
+        if p not in whole:
+            die('%s: %s is no row of %s' % (spec_of(board), p, spec_of(base)))
+        if v == whole[p]:
+            die('%s: %s is the same in %s: leave it out' % (spec_of(board), p, spec_of(base)))
+    return dict(whole, **own)
+
+
+def panel_tables(root, t=None):
     """{prefix: {name: Number}} of the panel names a formula may use: those of the panel the board is built with"""
     try:
-        c = panel_values.read(root, 'panel', target.load(root).panel)
+        c = panel_values.read(root, 'panel', (t or target.load(root)).panel)
         return {'panel': panel_values.panel(c), 'limit': panel_values.limits(c)}
     except conf.ConfError as e:
         return die(str(e))
@@ -109,9 +144,39 @@ def formula(where, text, lookup):
     return walk(tree.body)
 
 
-def values(root, macros):
-    """{path: integer, or the text of a str: row} of the board's EDID description"""
-    rows, tables = value_column(os.path.join(root, BOARD_SPEC)), panel_tables(root)
+def values(root, macros, t=None):
+    """{path: integer, or the text of a str: row} of the EDID description of a board with its panel (t: tools/target.py)"""
+    t = t or target.load(root)
+    rows, tables = board_rows(root, t.board), panel_tables(root, t)
+    changed = fitted(root, macros, t)
+    return resolve(changed_rows(rows, changed), macros, tables) if changed else resolve(rows, macros, tables)
+
+
+def fitted(root, macros, t=None):
+    """{path: value text, None for a row that goes}: what the board's table has to say otherwise for the panel, {} when it holds as it
+    is (tools/edid_fit.py). The table is the list of the board's own panel as it stands: a mistake in it is for the tests to find"""
+    t = t or target.load(root)
+    if t.panel == target.own_panel(root, t.board):
+        return {}
+    rows, tables = board_rows(root, t.board), panel_tables(root, t)
+    with open(os.path.join(root, spec_of(based_on(root, t.board) or t.board)), encoding='utf-8') as f:
+        size = edid_fit.drawn_for(f.read())
+    try:
+        out = edid_fit.fitted(root, resolve(rows, macros, tables), size,
+                              *[{k: n.value for k, n in tables[name].items()} for name in ('panel', 'limit')])
+    except edid_fit.FitError as e:
+        return die('%s: %s' % (t.panel, e))
+    return {p: None if v is None else str(v) for p, v in out.items()}
+
+
+def changed_rows(rows, changed):
+    """{path: value text} with the changes of fitted()"""
+    out = dict(rows, **changed)
+    return {p: v for p, v in out.items() if v is not None}
+
+
+def resolve(rows, macros, tables):
+    """the values of {path: value text}"""
     done, open_paths = {}, []
 
     def lookup(name):
@@ -222,7 +287,7 @@ def base_block(v):
     out += display_descriptor(0xFD, [b(n) for n in ('range_v_min', 'range_v_max', 'range_h_min', 'range_h_max',
                                                     'range_pclk_10mhz', 'range_timing')])
     out += display_descriptor(0xFC, v['name'].encode('ascii'))
-    return close(out + [1])            # one extension block
+    return close(out + [v.get('extensions', 1)])     # the CTA block, unless the description says none
 
 
 HF_VRR_MIN_TOP, HF_VRR_MAX_LOW = 48, 100     # what the HDMI Forum block can say, Hz

@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Clock service: DEBUG cold-boot hold-off, internal oscillator trim (spec/seq/iosc_trim.tsv)
- * and the switch to the RUN clock profile (spec/seq/clock_run.tsv). A step machine on the
+ * Clock service: DEBUG cold-boot hold-off, internal oscillator trim (seq/iosc_trim.tsv)
+ * and the switch to the RUN clock profile (seq/clock_run.tsv). A step machine on the
  * service's soft timer: every wait and poll is a timer event of at least 1 ms, never a busy wait
  * (coding rule 10). Poll timeouts: 10 ms (10 polls of >= 1 ms), then the documented fallback. M1a
  * (spec/edp/README.md, order): between phase 07 and phase 08 the panel service powers display group
  * A up on the crystal clock (the group-A power-up, with its one retry); phase 08 starts when the
  * panel service posts its final result (EV_GA_DONE), and the panel service gets the result of phase
- * 08 (EV_RUNCLK) for the system clock sequence (spec/seq/sysclk_txoff.tsv).
+ * 08 (EV_RUNCLK) for the system clock sequence (seq/sysclk_txoff.tsv).
  */
 #include "hal/clk.h"
 #include "hal/delay.h"
@@ -19,7 +19,7 @@
 #define HOLDOFF_MS     2000u /* recovery rule R5 */
 #define POLL_MS        1u
 #define TRIM_POLLS_MAX 10u /* 10 ms timeout */
-/* >= 2 ms oscillator start (spec/seq/iosc_trim.tsv step 4) */
+/* >= 2 ms oscillator start (seq/iosc_trim.tsv step 4) */
 #define OSC_START_MS 2u
 
 /* step numbers of the clock service step machine */

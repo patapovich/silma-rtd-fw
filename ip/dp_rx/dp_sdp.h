@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Secondary data packets of the DP receiver (spec/seq/dprx_sdp.tsv, design:hdr): the InfoFrame with
+ * Secondary data packets of the DP receiver (seq/dprx_sdp.tsv, design:hdr): the InfoFrame with
  * the transfer function of an HDR picture, in one of the receiver's packet slots. DP images with
  * the setting HDR (lib/colour_image.h). Main context, code bank 7: plain calls inside the bank.
  */

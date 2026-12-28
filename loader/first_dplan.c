@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The plan of loader/first_dplan.h in 32-bit integers. The rules are those of spec/video and
- * spec/seq/disp_timing.tsv for a picture without memory; tests/host/test_first_dplan.c compares it
+ * seq/disp_timing.tsv for a picture without memory; tests/host/test_first_dplan.c compares it
  * with lib/mode_policy.c and lib/disp_plan.c, which are proven on another board.
  */
 #include "loader/first_dplan.h"
@@ -16,7 +16,7 @@
 #define DP_LINE_MAX  101200UL    /* spec/video/disp_plan.tsv: Hz */
 #define DP_LINE_MIN  32000UL     /* 1080p at 24 Hz gives 38400 */
 #define DP_IN_MAX    200000UL    /* Hz, above it the 32 bits would not do */
-#define DP_DH_STEP   4u          /* spec/seq/display_freerun.tsv */
+#define DP_DH_STEP   4u          /* seq/display_freerun.tsv */
 #define DP_LAST_LESS 150u        /* spec/video/disp_plan.tsv: the last line is so much shorter */
 
 /* the display PLL */
@@ -30,7 +30,7 @@
 #define DP_M_LOOP2  0x3Du
 #define DP_M_LOOP3  0x4Bu
 
-/* the capture (spec/seq/disp_capture.tsv step 3) */
+/* the capture (seq/disp_capture.tsv step 3) */
 #define DP_H_START_MIN 10u
 #define DP_H_DELAY_MAX 973u
 
@@ -91,7 +91,7 @@ static uint32_t dp_lines_in(uint16_t lines)
 
 /*
  * the delay from the input V sync to the display's: the line buffer has some lines when the first
- * is shown (spec/seq/disp_sync_delay.tsv)
+ * is shown (seq/disp_sync_delay.tsv)
  */
 static void dp_delay(void)
 {

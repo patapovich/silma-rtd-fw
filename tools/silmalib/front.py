@@ -1,36 +1,59 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""silma: say which board and panel you have, and make the image for them.
+"""silma: say which board and panel you have, make the image for them, and put it into the device.
 
   ./silma setup            answer a few questions about your hardware; writes the file silma.conf
                            (setup --all asks the rare choices of the board too)
   ./silma list             the boards and panels Silma knows
   ./silma show             your choice           (show board NAME, show panel NAME: all its facts)
   ./silma check            does your pair work?  (check BOARD PANEL: any two; check FILE: one file)
-  ./silma build            make the image
+  ./silma build            make the image         (the first time it fetches the compiler, 22 MB)
 
-A board and a panel are one file of values each, in hw/ (hw/README.md). Writing the image to a
-device is not part of this command yet.
+With the device on the display cable of this computer:
+
+  ./silma detect           what is it?           (its screen goes dark for a moment)
+  ./silma status           how is the Silma in it doing?
+  ./silma backup           a copy of its whole flash into a file
+  ./silma install          the image into the device, after a copy of its flash
+                           (install FOLDER: another image)
+  ./silma restore FILE     a copy back into the device  (restore: which copies are there)
+  ./silma update PACKAGE   a newer image through the running Silma; the old one stays as a spare
+  ./silma learn            a device that is in no list: Silma asks it and you, and writes its files
+  ./silma share            these files as one text, for others who have the same hardware
+
+  --bus N                  the I2C bus of the cable, when Silma does not find the device by itself
+  --copies FOLDER          where the copies are, when not in copies/
+
+Nothing is written to a device before you have typed the word "write".
+A board and a panel are one file of values each, in hw/ (hw/README.md).
 """
-# conf.py reads the files, fit.py judges a pair; here are the commands and what they say. A new command: a function
-# cmd_NAME(args) in COMMANDS, its options in TAKES, a line in the text above, its screens in tests/host/test_silma.py.
+# conf.py reads the files, fit.py judges a pair, device.py talks to a device; here are the commands and what they say. A new
+# command: a function cmd_NAME(args) in COMMANDS, its options in TAKES, a line in the text above, its screens in tests/host/test_silma.py.
 import collections
 import difflib
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import textwrap
+import time
 
 import target
 
+from . import compiler
 from . import conf as C
 from . import fit as F
 
 ROOT = target.ROOT
 CONF = 'silma.conf'
 LOG = os.path.join('build', 'silma-build.log')
+MADE = 'silma-made.json'                # in the folder of a build: the files its image was made from
+COPIES, LEARNT = 'copies', 'learnt'     # folders of the device commands
+SHARE_MAX, SHARE_LINE = 64 * 1024, 200  # bytes of a shared file, and of a line in it
+NOT_SHARED = re.compile(r'[^\t\x20-\x7e]|[\\`$"<>|]|/\*|\*/')      # what the project's reader refuses: signs that mean something in a program
 WIDTH = 100
 USER_LINES = ('board', 'panel', 'rotation', 'usb-c', 'untested')
 
@@ -124,15 +147,8 @@ def pname(p):
     return p.get('panel', 'name')
 
 
-def made_for(hw, b):
-    """the panels an image of this board can be made for (tools/target.py fits); none when there is no firmware for the board"""
-    if not os.path.exists(os.path.join(ROOT, 'board', b.name, 'board.mk')):
-        return ()
-    return tuple(p for p in hw.panels if not target.fits(ROOT, p))
-
-
 def judge(hw, b, p, u=None):
-    return F.check_pair(hw, b, p, u, made_for(hw, b))
+    return F.check_pair(hw, b, p, u, lambda bn, pn: target.why_not(ROOT, bn, pn))
 
 
 def pick(hw, kind, typed, line):
@@ -231,6 +247,24 @@ def head(hw, b, p):
     say('Panel  %s, %s, %s   %s' % (pname(p), p.get('panel', 'size'), res_text(p), p.path))
 
 
+def typed_pair(hw, args, command):
+    """the board and the panel that two typed names mean, in either order"""
+    if hw.find('panel', args[0]) and hw.find('board', args[1]):
+        args = [args[1], args[0]]
+    found = [hw.find(kind, name) for kind, name in zip(('board', 'panel'), args)]
+    for c, kind, name in zip(found, ('board', 'panel'), args):
+        if c is None:
+            shown = hw.left_out_file(kind, name)
+            if shown:
+                say('%s has mistakes. Correct them first:' % shown)
+                print_errs(hw.broken(shown))
+                raise SystemExit(1)
+            close = hw.close(kind, name)
+            stop('There is no %s called "%s".%s\nThe command reads: ./silma %s BOARD PANEL   All names: ./silma list' % (
+                kind, name, ' Did you mean %s?' % close if close else '', command))
+    return found
+
+
 def cmd_check(args):
     if len(args) == 1 and os.path.basename(args[0]) != CONF:
         hw = load_hw()
@@ -242,20 +276,7 @@ def cmd_check(args):
         return check_file(args[0])
     if len(args) == 2:
         hw, u = load_hw(), None
-        if hw.find('panel', args[0]) and hw.find('board', args[1]):
-            args = [args[1], args[0]]           # the two names in the other order
-        found = [hw.find(kind, name) for kind, name in zip(('board', 'panel'), args)]
-        for c, kind, name in zip(found, ('board', 'panel'), args):
-            if c is None:
-                shown = hw.left_out_file(kind, name)
-                if shown:
-                    say('%s has mistakes. Correct them first:' % shown)
-                    print_errs(hw.broken(shown))
-                    return 1
-                close = hw.close(kind, name)
-                stop('There is no %s called "%s".%s\nThe command reads: ./silma check BOARD PANEL   All names: ./silma list' % (
-                    kind, name, ' Did you mean %s?' % close if close else ''))
-        b, p = found
+        b, p = typed_pair(hw, args, 'check')
     else:
         hw, u, b, p = choice()
     head(hw, b, p)
@@ -311,7 +332,7 @@ def sorted_boards(hw):
 
 def board_cols(hw, b):
     chip = hw.chip_of(b)
-    ins = ' + '.join({'hdmi': 'HDMI', 'usb-c': 'USB-C'}[k] for k in b.sections.get('inputs', {}))
+    ins = ' + '.join({'hdmi': 'HDMI', 'usb-c': 'USB-C', 'vga': 'VGA'}[k] for k in b.sections.get('inputs', {}))
     return [bname(b), ins, 'chip ' + chip.get('chip', 'name'), b.get('board', 'status')]
 
 
@@ -473,6 +494,7 @@ def cmd_setup(args):
                 old_name('board'), FIND_BOARD, 'mine is not in the list', find_b)
     if bkey is None:
         say('\nSilma does not know your board yet. Nothing was written.')
+        say('A device that shows a picture with its own firmware can tell Silma about itself: ./silma learn')
         say('How a board is described: hw/README.md, "A board file".')
         left_out_note(hw)
         return 1
@@ -599,6 +621,56 @@ def cmd_setup(args):
     return 0
 
 
+Making = collections.namedtuple('Making', 'goal folder out image')
+
+
+def making(b, p, usbc):
+    """how make is asked for the image of a pair, and where it puts it"""
+    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else [])
+    # the folder of the build: a pair that is not the board's own one has the panel in its name (VARIANT in the Makefile)
+    variant = b.name + ('-dp' if usbc else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name)
+    return Making(goal, 'build/%s/' % variant, 'build/%s/out/' % variant, 'silma-%s-1mb.bin' % variant)
+
+
+def run_make(goal, what, first_time):
+    """make, with the compiler Silma needs; what it says goes into LOG. False: it stopped, and the person has read why"""
+    try:
+        sdcc_bin = compiler.ready(ROOT, say)
+    except compiler.Stop as e:
+        say(str(e))
+        say('Nothing was built.')
+        return False
+    say('Making the %s: %s' % (what, ' '.join(goal)))
+    say('The first time this takes %s. What it says goes into %s' % (first_time, LOG))
+    os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
+    # the make that may have started this command (a test) has no say in the build, and neither have a board and a panel from outside
+    env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_BOARD', 'SILMA_PANEL')}
+    # the style gate judges how the source is laid out and wants more programs of one version each: not for an image (CI runs it)
+    env.update(SDCC_BIN=sdcc_bin, SILMA_STYLE_GATE='0')
+    log = os.path.join(ROOT, LOG)
+    with open(log, 'w', encoding='utf-8') as f:
+        try:
+            rc = subprocess.run(goal, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT).returncode
+        except FileNotFoundError:
+            stop('The program "make" is not on this computer. Install it, then run the same command again.')
+    print()
+    if rc:
+        say('The build stopped, so there is no new %s. The last lines of %s:' % (what, LOG))
+        with open(log, encoding='utf-8', errors='replace') as f:
+            block(''.join(f.readlines()[-15:]).rstrip('\n'), 3)
+    return rc == 0
+
+
+def file_sha(rel):
+    with open(os.path.join(ROOT, rel), 'rb') as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def made_from(m, b, p):
+    """what tells later whether the image still is the one of these files: their hashes, and that of the image's own list"""
+    return {c: file_sha(c) for c in (b.path, p.path, m.out + 'manifest.json')}
+
+
 def cmd_build(args):
     hw, u, b, p = choice()
     items = judge(hw, b, p, u)
@@ -611,29 +683,10 @@ def cmd_build(args):
         return 1
     say('Pair   ' + ('known to work together' if hw.tested.get((b.name, p.name), ('',))[0] == 'works' else
                      'nobody has run it yet; you chose to try it (untested = yes)'))
-    usbc = u.get('', 'usb-c') == 'yes'
-    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else [])
-    # the folder of the build: a pair that is not the board's own one has the panel in its name (VARIANT in the Makefile)
-    variant = b.name + ('-dp' if usbc else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name)
-    out = 'build/%s/out/' % variant
-    image = 'silma-%s-1mb.bin' % variant
+    m = making(b, p, u.get('', 'usb-c') == 'yes')
+    out, image = m.out, m.image
     print()
-    say('Making the image: %s' % ' '.join(goal))
-    say('The first time this takes some minutes. What it says goes into %s' % LOG)
-    os.makedirs(os.path.join(ROOT, 'build'), exist_ok=True)
-    # the make that may have started this command (a test) has no say in the build, and neither have a board and a panel from outside
-    env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_BOARD', 'SILMA_PANEL')}
-    log = os.path.join(ROOT, LOG)
-    with open(log, 'w', encoding='utf-8') as f:
-        try:
-            rc = subprocess.run(goal, cwd=ROOT, env=env, stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT).returncode
-        except FileNotFoundError:
-            stop('The program "make" is not on this computer. Install it, then run ./silma build again.')
-    print()
-    if rc:
-        say('The build stopped, so there is no new image. The last lines of %s:' % LOG)
-        with open(log, encoding='utf-8', errors='replace') as f:
-            block(''.join(f.readlines()[-15:]).rstrip('\n'), 3)
+    if not run_make(m.goal, 'image', '5 to 20 minutes'):
         return 1
     if not os.path.exists(os.path.join(ROOT, out, image)):
         say('make reported no mistake, but %s%s is not there. What it said: %s' % (out, image, LOG))
@@ -644,9 +697,13 @@ def cmd_build(args):
         say('%s says that the image is for %s with %s, so do not use it. What make said: %s' % (
             out + 'manifest.json', man['flash']['board'], man['panel'], LOG))
         return 1
+    with open(os.path.join(ROOT, m.folder, MADE), 'w', encoding='utf-8') as f:
+        json.dump(made_from(m, b, p), f, indent=1)
     say('Built: %s' % out)
     say('%s is the image for %s with %s, and only for them.' % (image, bname(b), pname(p)), 3)
     say_menu(b, u)
+    print()
+    say('Next, with the device on the display cable of this computer: ./silma install')
     return 0
 
 
@@ -665,7 +722,189 @@ def say_menu(b, u):
             say(r, 3)
 
 
-COMMANDS = {'setup': cmd_setup, 'list': cmd_list, 'show': cmd_show, 'check': cmd_check, 'build': cmd_build}
+# ---- the device on the cable (device.py) -----------------------------------------------------------------------
+
+def shown(path):
+    """a path as the person can type it"""
+    path = os.path.abspath(path)
+    return os.path.relpath(path) if os.path.commonpath([path, os.getcwd()]) == os.getcwd() else path
+
+
+def as_person():
+    """started with sudo: the bus is open now, so the rest runs as the person, who then owns the copies and whatever is built"""
+    uid, gid = os.environ.get('SUDO_UID', ''), os.environ.get('SUDO_GID', '')
+    if getattr(os, 'geteuid', lambda: 1)() != 0 or not uid.isdigit() or not gid.isdigit() or uid == '0':
+        return
+    import pwd
+    person = pwd.getpwuid(int(uid))
+    os.initgroups(person.pw_name, int(gid))
+    os.setgid(int(gid))
+    os.setuid(int(uid))
+    os.environ['HOME'] = person.pw_dir
+
+
+def split_args(args):
+    """-> (the words, {option: its value})"""
+    words, opts, args = [], {}, list(args)
+    while args:
+        a = args.pop(0)
+        if a in WITH_VALUE:
+            opts[a] = args.pop(0)
+        else:
+            words.append(a)
+    return words, opts
+
+
+def device_command(name, opts, *words, cable=True):
+    """one command of device.py -> (exit status, its Commands)"""
+    from . import device as V
+    try:
+        line = V.Cable(int(opts['--bus']) if '--bus' in opts else None) if cable else None
+    except V.Stop as e:
+        say('STOP: %s' % e)
+        return 1, None
+    as_person()
+    c = V.Commands(line, V.W.Terminal(), shown(opts.get('--copies') or os.path.join(ROOT, COPIES)), ROOT)
+    return V.run(c, name, words), c
+
+
+def plain_command(name):
+    return lambda args: device_command(name, split_args(args)[1])[0]
+
+
+def chosen_image():
+    """the folder of the image for silma.conf, or stop: it has to be the image of the files as they are now"""
+    hw, u, b, p = choice()
+    m = making(b, p, u.get('', 'usb-c') == 'yes')
+    head(hw, b, p)
+    if not os.path.exists(os.path.join(ROOT, m.out, 'manifest.json')):
+        stop('There is no image for them yet. Make it: ./silma build')
+    try:
+        with open(os.path.join(ROOT, m.folder, MADE), encoding='utf-8') as f:
+            was = json.load(f)
+    except (OSError, ValueError):
+        was = {}
+    other = [name for name, sha in made_from(m, b, p).items() if was.get(name) != sha]
+    if other:
+        stop('%s. Make the image again: ./silma build' % (
+            '%s changed after the image was made' % ' and '.join(other) if was and m.out + 'manifest.json' not in other else
+            'The image in %s was not made by ./silma build' % m.out))
+    return shown(os.path.join(ROOT, m.out))
+
+
+def cmd_install(args):
+    words, opts = split_args(args)
+    return device_command('install', opts, words[0] if words else chosen_image(), 'the same command again')[0]
+
+
+def cmd_restore(args):
+    words, opts = split_args(args)
+    return device_command('restore', opts, *words, cable=bool(words))[0]
+
+
+def cmd_update(args):
+    words, opts = split_args(args)
+    if not words:
+        stop('Name the package of the newer Silma: ./silma update PACKAGE')
+    if not os.path.isfile(words[0]):
+        stop('There is no file %s.' % words[0])
+    return device_command('update', opts, words[0])[0]
+
+
+def make_learner(chip):
+    """the learner for a chip; its build takes no more from the board than the name of its chip -> folder, or None"""
+    hw = load_hw()
+    for b in sorted_boards(hw):
+        if hw.chip_of(b).get('chip', 'family') == chip and os.path.exists(os.path.join(ROOT, 'board', b.name, 'board.mk')):
+            print()
+            return shown(os.path.join(ROOT, 'build', 'first-learn-' + b.name)) if run_make(
+                ['make', 'first', 'LEARN=1', 'BOARD=' + b.name], 'learner', 'a minute') else None
+    return None
+
+
+def cmd_learn(args):
+    words, opts = split_args(args)
+    rc, c = device_command('learn', opts, words[0] if words else shown(os.path.join(ROOT, LEARNT)), make_learner)
+    return rc or adopt(c.learnt)
+
+
+def adopt(paths):
+    """the two learnt files go into hw/, beside the others and never over one"""
+    names = []
+    for kind, path in zip(('boards', 'panels'), paths):
+        base, n = os.path.basename(path)[:-len('.conf')], 1
+        name = base
+        while True:
+            into = os.path.join(ROOT, 'hw', kind, name + '.conf')
+            if not os.path.exists(into):
+                shutil.copyfile(path, into)
+                break
+            with open(into, 'rb') as f, open(path, 'rb') as g:
+                if f.read() == g.read():            # taken over before
+                    break
+            n += 1
+            name = '%s_%d' % (base, n)
+        names.append(name)
+    hw, files = load_hw(), ['hw/boards/%s.conf' % names[0], 'hw/panels/%s.conf' % names[1]]
+    print()
+    say('Silma knows this hardware now, by %s and %s.' % tuple(files))
+    bad = [f for f in files if f in hw.left_out]
+    for f in bad:
+        say('%s has mistakes:' % f)
+        print_errs(hw.broken(f))
+    if bad:
+        return 1
+    say('An image for it cannot be made yet: a new board also needs a part in the firmware, and that is written in the project. '
+        'What it needs from you is these two files, in one text:\n./silma share %s %s' % tuple(names))
+    return 0
+
+
+def cmd_share(args):
+    """the files nobody else has, in the form the project's reader takes: the end line shows a text that was cut"""
+    if len(args) == 1:
+        stop('Name both, the board and the panel: ./silma share BOARD PANEL')
+    if args:
+        hw = load_hw()
+        b, p = typed_pair(hw, args, 'share')
+    elif not os.path.exists(os.path.join(ROOT, CONF)):
+        stop('Which hardware? ./silma share BOARD PANEL   (the names: ./silma list)')
+    else:
+        hw, _, b, p = choice()
+    mine = [c for c in (b, p) if c.get(c.kind, 'status') == 'new']
+    if not mine:
+        say('%s and %s are in Silma already: there is nothing to share.' % (bname(b), pname(p)))
+        return 0
+    text = 'Silma hardware, shared by a user. Made by ./silma share on %s.\npair: %s + %s\n\n' % (time.strftime('%Y-%m-%d'), b.name, p.name)
+    for c in mine:
+        with open(os.path.join(ROOT, c.path), encoding='utf-8-sig') as f:
+            lines = f.read().splitlines()
+        for n, ln in enumerate(lines, 1):
+            bad = NOT_SHARED.search(ln)
+            if bad or len(ln) > SHARE_LINE:
+                stop('%s line %d %s. Change the line, then run the same command again.' % (
+                    c.path, n, 'has a letter or sign that a shared file cannot carry: %s' % ascii(bad.group()).strip("'") if bad else
+                    'is longer than %d letters' % SHARE_LINE))
+        text += '===== %s =====\n%s\n' % (c.path, '\n'.join(lines))
+    text += '===== end =====\n'
+    if len(text) > SHARE_MAX:
+        stop('The files are too long to share: %d KB, and at most %d KB fit.' % (len(text) // 1024, SHARE_MAX // 1024))
+    out = 'silma-share-%s-%s.txt' % (b.name, p.name)
+    with open(os.path.join(ROOT, out), 'w', encoding='ascii') as f:
+        f.write(text)
+    say('Written: %s' % shown(os.path.join(ROOT, out)))
+    say('It holds %s, line for line.' % ' and '.join(c.path for c in mine), 2)
+    say('Silma puts in nothing of the copy of your flash, no key, no serial number and nothing about you or this computer. It is plain '
+        'text: read it before you give it away.', 2)
+    say('With it the next person who has this hardware types nothing: ./silma list has it then, and ./silma detect knows the board by '
+        'how its firmware holds the pins.')
+    say('There is no public place to send it to yet. Keep the file until there is one.')
+    return 0
+
+
+COMMANDS = {'setup': cmd_setup, 'list': cmd_list, 'show': cmd_show, 'check': cmd_check, 'build': cmd_build,
+            'detect': plain_command('detect'), 'status': plain_command('status'), 'backup': plain_command('backup'),
+            'install': cmd_install, 'restore': cmd_restore, 'update': cmd_update, 'learn': cmd_learn, 'share': cmd_share}
+WITH_VALUE = {'--bus': ('a number', r'\d+'), '--copies': ('a folder', r'[^-].*')}        # options with a word after them
 # command: (its options, most words after it, how the command reads)
 TAKES = {
     'setup': (('--all',), 0, './silma setup   or   ./silma setup --all'),
@@ -673,6 +912,14 @@ TAKES = {
     'show': ((), 2, './silma show   or   ./silma show board NAME   or   ./silma show panel NAME'),
     'check': ((), 2, './silma check   or   ./silma check BOARD PANEL   or   ./silma check hw/panels/NAME.conf'),
     'build': ((), 0, './silma build'),
+    'detect': (('--bus',), 0, './silma detect'),
+    'status': (('--bus',), 0, './silma status'),
+    'backup': (('--bus', '--copies'), 0, './silma backup'),
+    'install': (('--bus', '--copies'), 1, './silma install   or   ./silma install FOLDER'),
+    'restore': (('--bus', '--copies'), 1, './silma restore   or   ./silma restore FILE'),
+    'update': (('--bus',), 1, './silma update PACKAGE'),
+    'learn': (('--bus', '--copies'), 1, './silma learn   or   ./silma learn FOLDER'),
+    'share': ((), 2, './silma share   or   ./silma share BOARD PANEL'),
 }
 
 
@@ -680,8 +927,13 @@ def sort_args(name, argv):
     """the words after a command, checked against TAKES: a misspelt option is never passed over in silence"""
     flags, most, reads = TAKES[name]
     reads = 'The command reads: ' + reads
-    words = 0
+    words, value_of = 0, None
     for i, a in enumerate(argv):
+        if value_of:
+            if not re.fullmatch(WITH_VALUE[value_of][1], a):
+                break
+            value_of = None
+            continue
         if a in ('-h', '--help'):
             about = [ln.strip() for ln in __doc__.split('\n') if ln.strip().startswith('./silma %s ' % name)]
             print('\n'.join(about + [reads, 'All commands: ./silma help']))
@@ -692,10 +944,13 @@ def sort_args(name, argv):
                 stop('./silma %s has no option "%s".%s\n%s' % (name, a, ' Did you mean %s?' % close[0] if close else '', reads))
             if a in argv[:i]:
                 stop('"%s" is given twice.\n%s' % (a, reads))
+            value_of = a if a in WITH_VALUE else None
         else:
             words += 1
             if words > most:
                 stop('./silma %s does not take "%s".\n%s' % (name, a, reads))
+    if value_of:
+        stop('%s takes %s after it.\n%s' % (value_of, WITH_VALUE[value_of][0], reads))
     return argv
 
 
@@ -711,7 +966,10 @@ def main(argv):
         say('There is no command "%s".%s\nAll commands: ./silma help' % (argv[1], ' Did you mean "%s"?' % close[0] if close else ''))
         return 2
     try:
-        return cmd(sort_args(name, argv[2:]))
+        args = sort_args(name, argv[2:])
+        if '--bus' not in TAKES[name][0]:
+            as_person()                 # a device command does it when its bus is open
+        return cmd(args)
     except C.ConfError as e:
         say(str(e))
         return 1

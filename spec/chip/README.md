@@ -12,6 +12,16 @@ The same table as pages to read, one per hardware block, is the register book `d
 Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, trial images only, next section). The
 `rl6492` table holds the fields the code uses and the fields the M1b draft needs.
 
+## The other tables of a chip
+
+| file | content |
+|---|---|
+| `<chip>/seq/` | the init sequences and the manifest of their step tables (`seq.md`) |
+| `<chip>/never_write.tsv` | registers and values no image writes: the ISP recovery path (`R1.*`), the panel side (`M1A.*`), the receiver (`M1B.*`). The rules of pins are a board's, `spec/board/<board>_never_write.tsv` |
+| `<chip>/debug/` | what the debug slave may read, and what a DEBUG image may poke; lists for the panel, LAB, DP and infrared images in folders below it |
+| `rl6492/irq.tsv` | every interrupt source: vector, enables, flag, clear path, priority, M0 state |
+| `rl6492/band_*.tsv` | the receiver PHY's values per clock band (`tools/gen_rxphy.py`) |
+
 ## Second chip (compile check)
 
 `rl6432/` is no supported chip yet: a board with it gets the first image and the trial image only (docs/porting-guide.md,
@@ -87,7 +97,7 @@ generator stops with the name of the pin when one is missing.
 | `apply` | RW4 only: the key of the apply strobe, or `unknown` |
 | `side_effect` | `w0c` (a flag cleared by writing 0), `self-clearing`, `fifo`, `clear-on-read`, `indexed-data` |
 | `meaning` | what the field does, in our own words (never a factory sentence) |
-| `rules` | never-write rule keys that cover the register (`spec/never_write.tsv`, `spec/edp/never_write_panel.tsv`) |
+| `rules` | never-write rule keys that cover the register (`<chip>/never_write.tsv`, `spec/board/<board>_never_write.tsv`) |
 | `decl` | core SFR rows: what `sfr.h` declares for the compiler, `sfr:NAME` and `sbit:NAME`, separated by `;` (empty: field macros only) |
 | `use` | `m0`, `m1a`, `m1b` (comma list): which milestone's code uses the row; `vga`: the analog input's driver (`../vga/README.md`); `compile` in the table of a compile-check chip. Gate dbgallow: a scaler page without an `m0` row is behind a power-group gate (PK-GATE) |
 | `use_note` | how the milestone uses the field (value, when, rule) |

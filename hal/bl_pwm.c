@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Software PWM on the backlight enable pin, the main-context half (spec/backlight.md,
- * spec/seq/bl_pwm.tsv). The handler is kernel/bl_pwm_run.c. Hand-over without masking interrupts: a
+ * seq/bl_pwm.tsv). The handler is kernel/bl_pwm_run.c. Hand-over without masking interrupts: a
  * masked window would delay an edge. A double buffer: main clears k_bl_new, writes the next duty
  * (the k_bl_next_ shadows), sets k_bl_new last; the handler reads the next duty only while k_bl_new
  * is set, and only at a period start (BLD.EDGE, kernel/bl_pwm_run.c).

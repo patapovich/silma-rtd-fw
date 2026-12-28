@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the audio side of the DP receiver (ip/dp_rx/dp_audio.c) on a register model with the
- * chip's reset values. The set-up is checked against spec/seq/dprx_audio.tsv, the values of the
+ * chip's reset values. The set-up is checked against seq/dprx_audio.tsv, the values of the
  * reference build; the buffer starts last and the gate stays closed. The poll: code, count, mute,
  * coding type, flags, and a set-up that is gone. Flags clear by a written 1 only, and a buffer
  * whose flags stay up is started anew. Tracking, watches, gate and stop change their own bits only.
@@ -101,7 +101,7 @@ static void reset(void)
 
 static void test_init(void)
 {
-	/* the reference build's values (spec/seq/dprx_audio.tsv) */
+	/* the reference build's values (seq/dprx_audio.tsv) */
 	static const uint8_t want[][2] = {
 		{ 0x52, 0x00 },
 		{ 0x53, 0x00 },

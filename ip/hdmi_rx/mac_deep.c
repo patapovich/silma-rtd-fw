@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Deep colour path of the HDMI receiver (spec/seq/rx_deep.tsv, design:hdmi-deep). The MAC unpacks
+ * Deep colour path of the HDMI receiver (seq/rx_deep.tsv, design:hdmi-deep). The MAC unpacks
  * 10 or 12 bits per component on a path of its own, which needs the pixel clock: the PLL of the
  * stream clock generator makes it from the TMDS clock (lib/deep_clk.h). A DP stream uses the same
  * generator (ip/dp_rx/dp_stream.c), so no image links both. Code bank 7, with the port functions

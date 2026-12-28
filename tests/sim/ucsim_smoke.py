@@ -513,7 +513,7 @@ def int1_test(ucsim, ihx, noi, debug, lab):
              (0xFFD1, 0x01), (0xFFD2, 0x01), (0xFFD3, 0x01), (0xFFD4, 0x01), (0xFFE0, 0x01), (0xFDA2, 0x01),
              (0xD8F8, 0x5A), (0xDCF8, 0x5A), (0xDAF8, 0x5A), (0xFE0E, 0x02)]
     pre = {0xFE87: 0x3D, 0xFE86: 0x07, 0xD8F8: 0x00, 0xDCF8: 0x00, 0xDAF8: 0x00, 0xFE0E: 0x01}
-    # accepted: RAM scratch in DEBUG builds, DCF8 in the free RAM DB40-DFFF (spec/debug_poke_allow.tsv PO.RAM.FIXED);
+    # accepted: RAM scratch in DEBUG builds, DCF8 in the free RAM DB40-DFFF (spec/chip/rl6492/debug/debug_poke_allow.tsv PO.RAM.FIXED);
     # D8C0-D8FF is the LAB block in LAB builds (row PO.NO.LABBLK). DAF8 lies in the HR block DA00-DAFF, live since
     # beta-2 (kernel/kshared.h X_HDMI_HR): refused in every build (row PO.NO.HR), so the old scratch address is a
     # refusal case now

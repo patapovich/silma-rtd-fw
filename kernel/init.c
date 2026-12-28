@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * M0 start-up after crt0 (spec/seq/boot_order.md): boot record, phases 02-06, then the kernel loop.
+ * M0 start-up after crt0 (seq/boot_order.md): boot record, phases 02-06, then the kernel loop.
  * Phase 01 (crystal clock) runs inside crt0, before its RAM clears. Phases 07 and 08 (internal
  * oscillator trim, RUN clock) run as the clock service; safe mode never starts them. M1a: the panel
- * service powers display group A up between phases 07 and 08 (spec/seq/display_power.tsv) and
- * starts the panel after phase 08 (spec/seq/sysclk_txoff.tsv). In safe mode it starts right after
+ * service powers display group A up between phases 07 and 08 (seq/display_power.tsv) and
+ * starts the panel after phase 08 (seq/sysclk_txoff.tsv). In safe mode it starts right after
  * phase 06 and only switches the eDP transmitter off (the group-A power-up, then the safe-mode path
- * of spec/seq/fault_paths.tsv), with every gate closed.
+ * of seq/fault_paths.tsv), with every gate closed.
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"

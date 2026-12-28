@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Receiver PHY of the HDMI input (spec/seq/rx_phy_init.tsv,
- * spec/seq/rx_phy_lock.tsv):
+ * Receiver PHY of the HDMI input (seq/rx_phy_init.tsv,
+ * seq/rx_phy_lock.tsv):
  * terminations, bias, CMU and the clock and data recovery of the four TMDS lanes. Writer of the
  * RXPHY_* registers (spec/video/owners.tsv); one variant per chip (phy_rl6492.c). Main context
  * only. The lock runs as a step function (INTERFACES L6): hdmirx_phy_lock_begin() once, then
@@ -31,7 +31,7 @@
 #define HDMIRX_RETRIG_FLAGS      (HDMIRX_RETRIG_KEEP_ADAPT | HDMIRX_RETRIG_SKIP_KOFS)
 
 /**
- * struct rxphy_knobs - the knob whole bytes of a CDR re-trigger (spec/seq/rx_phy_retrig.tsv
+ * struct rxphy_knobs - the knob whole bytes of a CDR re-trigger (seq/rx_phy_retrig.tsv
  * step 3)
  * @kp: digital CDR gain of lanes 0-2 (CMU path)
  * @icp: charge pump code of the CDR loop (analog-CDR path; the field, the other bits stay)

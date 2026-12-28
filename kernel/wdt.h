@@ -15,13 +15,13 @@
 #define WDT_CHECKIN_MAX_MS 500u
 
 /*
- * Watchdog interrupt on: timer mode, latch strobe, interrupt enable (spec/seq/watchdog.tsv
+ * Watchdog interrupt on: timer mode, latch strobe, interrupt enable (seq/watchdog.tsv
  * step 10; also the debug command C5 08).
  */
 #define wdt_irq_on()                                                                          \
 	reg_wr_byte(WDT_TIMER_CFG, WDT_TIMER_CFG_TIMER_MODE_ON | WDT_TIMER_CFG_LATCH_STROBE | \
 					   WDT_TIMER_CFG_IRQ_EN_ON)
-/* Watchdog kick: enable, clear strobe, N = 8 (spec/seq/watchdog.tsv step 8). */
+/* Watchdog kick: enable, clear strobe, N = 8 (seq/watchdog.tsv step 8). */
 #define wdt_kick() \
 	reg_wr_byte(WDT_CTRL, WDT_CTRL_WDT_EN_ON | WDT_CTRL_CLR_WDT_CLEAR | WDT_CTRL_CNT1_N8)
 

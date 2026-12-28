@@ -60,6 +60,7 @@ BOARD = {
     'preemph_level': ('panel port', 'pre-emphasis', lambda raw: C.PREEMPH.index(C.qty(raw, 'dB'))),
 }
 LO, HI = 0, 1
+CLOCK_MAX = (2 ** 32 - 1) // 16000      # kHz: lib/mode_policy.c counts a clock times 16000 in 32 bits
 # what the firmware allows with every panel of the file
 LIMITS = {
     'dh_min': ('limits', 'h total', '', LO, 1), 'dv_min_full': ('limits', 'v total', '', LO, 1),
@@ -155,6 +156,11 @@ def limits(conf):
     # one frame of a source with variable refresh: a file without the line has the limit of every other frame
     n = bound(conf, 'limits', FOLLOW, 'us', HI, 1) or out['nominal_vblank_max']
     out['follow_vblank_max'] = n._replace(home='[limits] ' + FOLLOW)
+    for tier in TIERS:
+        n = out[tier + '_dclk_max']
+        if n.value > CLOCK_MAX:
+            raise C.ConfError(conf.path, conf.line(n.part, n.line), '"%s = %s" is more than the firmware can count with: at most %d MHz' % (
+                n.line, n.raw, CLOCK_MAX // 1000))
     raw = conf.get('timing', 'pixel clock')
     out['dclk_typ'] = Number(whole(conf, 'timing', 'pixel clock', C.qty(raw, 'MHz') * 1000), 'timing', 'pixel clock', raw)
     lanes = take(conf, {'lanes': PANEL['lanes']})['lanes']

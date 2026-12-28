@@ -118,7 +118,7 @@ not recognised with a picture, for its backlight pin does not do its job.
 ## The flash tool of a computer
 
 `tools/silmalib/flash.py` writes the flash of a device over the programming slave (I2C 0x4A) of the display cable; the commands of
-`tools/silmalib/device.py` use it. The rules are those of the bench's flash writer, which has written every image since M0. An
+`./silma` (`tools/silmalib/device.py`) use it. The rules are those of the bench's flash writer, which has written every image since M0. An
 install and a restore on the PCB800869 ended whole.
 
 | key | rule |

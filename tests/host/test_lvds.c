@@ -308,7 +308,7 @@ static void test_pixel(void)
 	EXPECT(tried == 32u * LVDS_CLK_PADS_N + 32u, "%u descriptions tried", tried);
 }
 
-/* spec/seq/lvds_tx.tsv: bytes of a 1920x1080 panel, two ports, VESA, 148.5 MHz */
+/* seq/lvds_tx.tsv: bytes of a 1920x1080 panel, two ports, VESA, 148.5 MHz */
 static void test_bytes(void)
 {
 	static const struct {

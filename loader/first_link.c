@@ -74,15 +74,15 @@
 #define CMU_RBR_F  0x27u
 #define CMU_RBR_NF 0x49u
 #define CMU_RBR_N  0x83u
-#define CMU_HBR_F  0x97u /* spec/seq/dptx_cmu.tsv steps 14-16 */
-#define CMU_HBR_NF 0xA4u /* spec/seq/dptx_cmu.tsv steps 14-16 */
-#define CMU_HBR_N  0x85u /* spec/seq/dptx_cmu.tsv steps 14-16 */
+#define CMU_HBR_F  0x97u /* seq/dptx_cmu.tsv steps 14-16 */
+#define CMU_HBR_NF 0xA4u /* seq/dptx_cmu.tsv steps 14-16 */
+#define CMU_HBR_N  0x85u /* seq/dptx_cmu.tsv steps 14-16 */
 /* the spread the factory firmware sets for 1.62 Gb/s: period 448, step 10 */
 #define SSC_TBASE_HI_V 0x01u
 #define SSC_TBASE_LO_V 0xC0u
 #define SSC_STEP_HI_V  0x00u
 #define SSC_STEP_LO_V  0x0Au
-/* transmitter (spec/seq/panel_on.tsv steps 6-22 where the value is the same) */
+/* transmitter (seq/panel_on.tsv steps 6-22 where the value is the same) */
 #define VCM_V        0x02u /* common mode 1.0 V */
 #define ISEL_V       0x0Fu
 #define CURRENT_V    0x22u /* lane currents, both lanes of a port */
@@ -91,10 +91,10 @@
 #define SKEW1_V      0x02u /* lane 1 */
 #define SKEW23_V     0x98u /* lanes 2 and 3 */
 #define PDB_WEAK_V   0x80u /* spec/chip/rl6432/regs.tsv P55.36: reset value, weak */
-#define BIST_TRAIN_V 0x04u /* spec/seq/link_training.tsv step 21 */
-#define KVCO_V       0x04u /* spec/seq/dptx_cmu.tsv step 8 */
-#define PI_V         0x03u /* spec/seq/dptx_cmu.tsv step 11 */
-#define LOOP_V       0xFEu /* spec/seq/dptx_cmu.tsv steps 9, 13 */
+#define BIST_TRAIN_V 0x04u /* seq/link_training.tsv step 21 */
+#define KVCO_V       0x04u /* seq/dptx_cmu.tsv step 8 */
+#define PI_V         0x03u /* seq/dptx_cmu.tsv step 11 */
+#define LOOP_V       0xFEu /* seq/dptx_cmu.tsv steps 9, 13 */
 /* the wiring of this board: lanes 3 / 2 from 2 / 3, 1 / 0 from 0 / 1, no P / N swap */
 #define LANES32_V 0x23u
 #define LANES10_V 0x01u
@@ -229,7 +229,7 @@ void first_link_off(void)
 	reg_upd(EDPTX_PHYRST_REG, EDPTX_PHYRST_RSTN_MASK, EDPTX_PHYRST_RSTN_RESET);
 }
 
-/* the link clock from off (spec/seq/dptx_cmu.tsv steps 2-17) */
+/* the link clock from off (seq/dptx_cmu.tsv steps 2-17) */
 static void lk_clock(uint8_t a)
 {
 	reg_upd(EDPTX_CMU_MODE_REG, EDPTX_CMU_MODE_REF_SEL_MASK | EDPTX_CMU_MODE_DP_MODE_MASK,
@@ -259,7 +259,7 @@ static void lk_clock(uint8_t a)
 	first_look_wait(2u);
 }
 
-/* the transmitter on, in the factory firmware's order (spec/seq/panel_on.tsv) */
+/* the transmitter on, in the factory firmware's order (seq/panel_on.tsv) */
 static void lk_phy(void)
 {
 	reg_upd(EDPTX_BIST1_REG, EDPTX_BIST1_SEED_MASK | EDPTX_BIST1_IF8_MASK, REG_FIELDS_ON);
@@ -286,7 +286,7 @@ static void lk_phy(void)
 	first_look_wait(LK_PHY_MS);
 }
 
-/* lanes, levels, patterns (spec/seq/link_training.tsv steps 10-26) */
+/* lanes, levels, patterns (seq/link_training.tsv steps 10-26) */
 static void lk_setup(void)
 {
 	reg_upd(EDPTX_SCR_REG, EDPTX_SCR_ENH_MODE_MASK, EDPTX_SCR_ENH_MODE_OFF);

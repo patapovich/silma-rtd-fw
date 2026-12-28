@@ -3,7 +3,7 @@
 /*
  * The colour look (spec/first.md "The colour look"): display PLL, free-running display timing, the
  * video stream on the trained link, plain colours with their display CRC, the panel's verdict, all
- * off. Timing, stream and CRC follow spec/seq/display_freerun.tsv and spec/seq/video_on.tsv; the
+ * off. Timing, stream and CRC follow seq/display_freerun.tsv and seq/video_on.tsv; the
  * display PLL of this die is another one than there. Every value but the bytes of co_dtg is written
  * as a constant, so that the write gate sees it (spec/first/writes_colour.tsv).
  */
@@ -41,7 +41,7 @@
 #define CO_V_TOTAL  1550u
 #define CO_V_SYNC   STREAM_V_SYNC
 #define CO_V_START  6u
-/* what the display timing registers want (spec/seq/display_freerun.tsv steps 4-32) */
+/* what the display timing registers want (seq/display_freerun.tsv steps 4-32) */
 #define CO_H_END  (CO_H_START + CO_H_ACTIVE)
 #define CO_V_END  (CO_V_START + CO_V_ACTIVE)
 #define CO_H_REG  (CO_H_TOTAL - 4u)
@@ -63,14 +63,14 @@
 #define DPLL_WDSET_MS  2u
 #define DPLL_SETTLE_MS 75u
 
-/* the stream at 2.7 Gb/s on four lanes (spec/seq/video_on.tsv steps 5-42) */
+/* the stream at 2.7 Gb/s on four lanes (seq/video_on.tsv steps 5-42) */
 #define CO_MVID 24921u /* 205.343 MHz / 270 MHz x 32768 */
-#define CO_TU   146u   /* spec/seq/video_on.tsv steps 39, 40: 18 and 2 / 8 */
+#define CO_TU   146u   /* seq/video_on.tsv steps 39, 40: 18 and 2 / 8 */
 
 #define CO_FRAME_MS 50u /* no display V sync for this long = none at all */
 #define CO_LOCK_N   3u  /* frames before a new setting counts */
 #define CO_FRAMES   30u /* half a second, so 1 ms of the tick is 0.2 percent */
-#define CO_CRC_MS   2u  /* spec/seq/display_freerun.tsv: the result is there after the V sync */
+#define CO_CRC_MS   2u  /* seq/display_freerun.tsv: the result is there after the V sync */
 #define CO_CRC_LEN  6u  /* P36.2D-32 */
 #define CO_COLOURS  6u
 #define CO_RGB      3u

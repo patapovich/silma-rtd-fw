@@ -5,7 +5,7 @@
 
 Reads spec/dp/dpcd_caps.tsv (one row per DPCD byte the receiver serves from its on-chip DPCD memory: address, value,
 standard name, meaning, note) and writes board/pcb800869/dpcd_caps.c and .h:
-the byte stream the DP receiver loads through the DPCD access port at start (sequence spec/seq/dprx_aux_init.tsv,
+the byte stream the DP receiver loads through the DPCD access port at start (sequence spec/chip/rl6492/seq/dprx_aux_init.tsv,
 the table load step). Only the DP build (make DEBUG=1 DP=1) links the table.
 
 Stream form (own): runs of consecutive DPCD addresses; each run is its byte count, the DPCD address bits 19:16,
@@ -100,10 +100,6 @@ def gen_h():
                       '#endif /* %s */' % guard, ''])
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
@@ -113,7 +109,7 @@ def main():
     if a.check:
         for out, text in files.items():
             p = os.path.join(ROOT, out)
-            if not os.path.exists(p) or squash(open(p).read()) != squash(text):
+            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
                 die('stale: %s (run: make dpcd)' % out)
             print('gen_dpcd: %s fresh' % out)
         return

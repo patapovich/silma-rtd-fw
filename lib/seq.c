@@ -35,7 +35,7 @@ static uint8_t seq_stop(struct seq_ctx XDATA *ctx, uint16_t pos, uint16_t val, u
 
 /**
  * seq_run() - play a step table until it ends, waits or fails
- * @table: the generated step table (spec/seq/README.md, "Step tables")
+ * @table: the generated step table (spec/chip/seq.md, "Step tables")
  * @params: the run's parameter slots (WP, RMWP, WAIT_MSP read params[slot]); may be NULL for a
  *          table without slots
  * @ctx: the run state; seq_start() before the first call, unchanged between the calls of one run

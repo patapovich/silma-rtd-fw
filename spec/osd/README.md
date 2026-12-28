@@ -148,8 +148,8 @@ uploads it, so a new page costs about 2 bytes per letter of its texts in place o
 - Stream: a tile that is a piece of a text comes from the sink TEXT (TEXT_TURN on the 180 page): entries of two bytes,
   text number and first piece << 3 | pieces - 1. Text 0 is empty and never named, so an entry never starts with a zero
   byte. The other tiles (slider ends, digits, clear tiles) stay in the tile pool.
-- Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (no two letters of
-  a text ink one pixel, the generator checks it) and writes the 216 bytes to the port. A text tile is a
+- Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (a pixel that two letters ink gets the bits of
+  both; it happens at some text sizes of a made panel, never in the drawn tiles) and writes the 216 bytes to the port. A text tile is a
   page step of its own (driver.tsv `text_step_us`). A page loads in 0.5-0.9 of the time of the stored tiles (emu2
   2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180); the
   packed letters take 5 % more (picture page 206 to 218 ms at 0, emu2 2026-12-27). On the board every shown window of the pages info,
@@ -283,7 +283,7 @@ A generator must count map + all glyphs + label strips and fail the build when t
   display V total minus the active height: 9 lines at N30 (dv_total_fs 1545 - 1536, about 190 us at 46.35 kHz)
   [spec/video/disp_plan.tsv]; the lines above the OSD box add to it. A write of the five registers of a
   step takes some tens of microseconds, so it ends inside the blank.
-- The event is not an interrupt source (INT0 belongs to the receiver, spec/irq.tsv), and one frame (16.7 ms at
+- The event is not an interrupt source (INT0 belongs to the receiver, spec/chip/rl6492/irq.tsv), and one frame (16.7 ms at
   60 Hz, 33.3 ms at 30 Hz) is far above the 5 ms handler limit. svc_osd therefore predicts the edge: the frame period
   comes from the input timing (frame sync: display frame = input frame), else from the panel's free-run rate
   (driver.tsv fade_freerun_us). Every write follows a busy wait that saw the event: the wait clears the flag,
@@ -322,7 +322,7 @@ A generator must count map + all glyphs + label strips and fail the build when t
 ## Input gap (osd3 p5f)
 
 - An input that goes away while a page is shown turns the overlay enable (0x006C bit 0) off: the chip does it, with the
-  trip of the armed display watchdog (0x000C = 0xAE, `../seq/disp_fsync.tsv` step 31). No write of Silma does: the
+  trip of the armed display watchdog (0x000C = 0xAE, `../chip/rl6492/seq/disp_fsync.tsv` step 31). No write of Silma does: the
   engine, the SRAM, the bases and the blend keep their values, and without the repair below the picture came back
   without the menu while svc_osd counted it as shown.
 - Not the cause: the forced background alone (0x0028 bit 5), and the free run with the
@@ -599,6 +599,14 @@ the menu table of the board `STANDIN` names.
 
 (tools/gen_osd_page.py 2026-12-27, map words packed): the RTD2556T board has 13 pages and 56925 bytes of stream (12
 and 51769 before its LED page), the first board 13 pages and 56669 bytes (2026-12-26).
+
+## Page stream of another panel
+
+A build with `PANEL=` of another size than the board's own panel makes its stream in `build/pair/<board>-<panel>/osd/<menu>/ip/osd/`
+(`<menu>` = dp, audio or one), the same file names; its folder comes first on the include path and its files take the place of the
+committed ones in the module lists (Makefile `OSD_PDIR`). The menu table stays that of the board. The file `made_from` beside
+them holds the hash of everything the stream could depend on: the next build takes the stream as it is while the hash is the same.
+How the pages follow from the panel: STYLE.md "A panel of another size".
 
 ## Audio page
 

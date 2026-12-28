@@ -239,5 +239,20 @@
  * (spec/video/hr2.tsv avmute_count)
  */
 #define HR2_AVMUTE_COUNT 0x3Eu
+/*
+ * what the source says about variable refresh (design:vrr), 0 with the settings vrr and
+ * freesync Off: bits 3:0 the AMD VRR packet, bits 7:4 the same three fields for the HDMI 2.1
+ * packet (spec/video/hr2.tsv vary)
+ */
+#define HR2_VARY 0x3Fu
+/* vary field: the packet comes (spec/video/hr2.tsv vary_seen) */
+#define HR2_VARY_SEEN 0x01u
+/* vary field: it says that the refresh rate varies now (spec/video/hr2.tsv vary_on) */
+#define HR2_VARY_ON 0x02u
+/*
+ * vary field: looks for it left before it is forgotten, 3 = it came at the last one
+ * (spec/video/hr2.tsv vary_age)
+ */
+#define HR2_VARY_AGE 0x0Cu
 
 #endif

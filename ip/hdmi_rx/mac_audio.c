@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Audio side of the receiver MAC (spec/seq/rx_audio.tsv): sample rate detector, N / CTS, channel
+ * Audio side of the receiver MAC (seq/rx_audio.tsv): sample rate detector, N / CTS, channel
  * status and the packet store. The registers sit behind the MAC port, whose index this block owns
  * (ip/hdmi_rx/mac_audio_port.h, spec/audio/README.md S5). Code bank 7.
  */
@@ -41,7 +41,7 @@ void rxaud_port_upd(uint8_t index, uint8_t keep, uint8_t v)
  * hdmirx_audio_det_set() - switch the sample rate detector on or off
  * @on: 0 = off, else on
  *
- * See spec/seq/rx_audio.tsv. On: the internal sine generator (on after reset) off, one code for
+ * See seq/rx_audio.tsv. On: the internal sine generator (on after reset) off, one code for
  * each rate, a 2 ms counting window with its limits, then the detector. The clock codes are not
  * loaded by the detector: the audio PLL does not run here.
  *
@@ -83,7 +83,7 @@ void hdmirx_audio_detect(uint8_t on) BANKED
  * hdmirx_audio_read() - one look at the audio stream
  * @out: RXAUD_LOOK_LEN bytes out
  *
- * See spec/seq/rx_audio.tsv. Takes the detector's last count, the last complete N / CTS pair and
+ * See seq/rx_audio.tsv. Takes the detector's last count, the last complete N / CTS pair and
  * the last complete channel status into the port registers (they read 0 without it), then reads
  * them; no flag is cleared.
  *
@@ -109,7 +109,7 @@ void hdmirx_audio_read(uint8_t XDATA *out) BANKED
  * @out: RXAUD_STORE_LEN bytes out
  * @at: first store address
  *
- * See spec/seq/rx_audio.tsv. The store holds the last packets as received (OF-AUD-STORE).
+ * See seq/rx_audio.tsv. The store holds the last packets as received (OF-AUD-STORE).
  *
  * Context: main.
  */

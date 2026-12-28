@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Display path service, M1a part: the DPLL part of the panel boot
- * (spec/seq/display_freerun.tsv), asked by the panel service with EV_DISP_BOOT_TIMING /
+ * (seq/display_freerun.tsv), asked by the panel service with EV_DISP_BOOT_TIMING /
  * _CLOCK (svc/svc_disp.c answers with EV_STEP), so the M1a write order panel -> display -> panel ->
  * display stays; and the svc_disp_* queries the panel service reads the display through (no scaler
  * or DPLL call of its own). Apart from svc/svc_disp.c because it touches the INT1 gate
@@ -38,7 +38,7 @@ static void gate_dclk(bool up)
 }
 
 /*
- * after the CMU poll: DPLL off and on at the panel clock (spec/seq/display_freerun.tsv steps
+ * after the CMU poll: DPLL off and on at the panel clock (seq/display_freerun.tsv steps
  * 34-47); the black background and the display CRC restart follow in svc_disp_run(): ip/scaler
  * is BANKED, and a BANKED function must not end with a BANKED call (docs/banking.md)
  */
@@ -135,7 +135,7 @@ void disp_boot_clock(void) BANKED
  */
 bool svc_disp_running(void)
 {
-	/* read first, as in the backlight-on check (spec/seq/backlight_on.tsv step 2) */
+	/* read first, as in the backlight-on check (seq/backlight_on.tsv step 2) */
 	bool timing = scaler_running();
 
 	return dpll_is_on() && timing;

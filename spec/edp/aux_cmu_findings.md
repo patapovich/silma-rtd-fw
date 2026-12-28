@@ -7,7 +7,7 @@ desk comparison of the factory firmware trace (the factory firmware trace), the 
 the register databases and the bench captures found, and what changes in the M1a spec because of it.
 
 Every item is marked **fact** (seen, documented or measured) or **belief** (inferred). Each belief names the bench
-experiment that settles it (section "Bench experiments"). The panel sequences in `spec/seq/` are the source for
+experiment that settles it (section "Bench experiments"). The panel sequences in `spec/chip/rl6492/seq/` are the source for
 the code; this file gives the reasons and the order of the work.
 
 ## Change list
@@ -354,7 +354,7 @@ tolerance is a).
   page 00 power controls (page 80 now appears only in `spec/chip/rl6492/regs.tsv`, so check PK-GATE fails without
   them). The LAB write table needs a generator of its own and an image check, as the gate does for the poke table:
   rows only on pages 9C, 9D, 38, 55; no never-write target; no P38_D5 bit 7 and no P55_00 bit 3 in any mask.
-  `tools/gen_debug_tables.py` reads `spec/edp/debug_poke_allow_lab.tsv` (row PO.NO.LABBLK) only for LAB builds.
+  `tools/gen_debug_tables.py` reads `spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv` (row PO.NO.LABBLK) only for LAB builds.
 - Build: `SILMA_LAB=1` only with `DEBUG=1` (the build stops otherwise); build flags bit 2; the image gate refuses LAB
   content under the release name (`lab.md`, "Build rules"). `docs/DECISIONS.md` needs a row for the LAB build
   (decision owner; `docs/` is outside this spec).

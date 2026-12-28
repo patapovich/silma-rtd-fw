@@ -26,15 +26,15 @@ LP097QX1 value next to them; board facts (pins, lane wiring) are in `edp_phy.md`
 | `open_facts.md` | open facts of M1a with the bench or emulator test that settles each; proposed M1a exit checks |
 | `aux_cmu_findings.md` | round 3 (after the failed bench B1.1 of 2026-12-06): the AUX clock (GDI clock P80_06), the ADC bandgap, HPD as no readiness signal, the advisory CMU lock poll; facts and beliefs with the bench experiment that settles each |
 | `lab.md`, `debug_lab_write_allow.tsv`, `debug_poke_allow_lab.tsv` | the LAB build (`SILMA_LAB=1`, DEBUG only, never a release image): options record, the parked panel state LAB_PARK, the commands `C5 20`-`C5 23` (park, AUX probe, CMU restart, deferred eDP register write), the LAB block, the LAB-dirty flag and the poke refusal of the LAB block |
-| `never_write_panel.tsv` | M1a rows for `never_write.tsv` (state-dependent) |
-| `debug_peek_allow_panel.tsv`, `debug_poke_allow_panel.tsv` | M1a rows for the debug slave allowlists, with the power-group gate |
+| `../chip/rl6492/never_write.tsv` | the rows `M1A.*` (state-dependent); those of the pins are in `../board/pcb800869_never_write.tsv` |
+| `../chip/rl6492/debug/edp/`: `debug_peek_allow_panel.tsv`, `debug_poke_allow_panel.tsv` | M1a rows for the debug slave allowlists, with the power-group gate |
 
 Register rows: `spec/chip/rl6492/regs.tsv`, column `use` = `m1a` (scaler pages 00, 01, 10 (the eDP pins), 24, 36,
 38, 39, 55, 9C, 9D; plus the power-group controls of pages 6F and 80 that M1a must not write, and the MCU pin
 registers whose use changes in M1a: their keys end in `_m1a` because the M0 rows of the same registers stay). Until
 refactor step S1 these were `scaler_m1a.tsv` and `xfr_m1a.tsv` (same facts, one row per field since S1).
 `tools/gates/gate_speccov.py` reads the whole table, so each address M1a code names has a row of its own (multi-byte
-fields: one row per byte). Sequences: the panel files listed in `spec/seq/README.md`. Panel profile: `spec/panel/lp097qx1.md`.
+fields: one row per byte). Sequences: the panel files listed in `spec/chip/seq.md`. Panel profile: `spec/panel/lp097qx1.md`.
 
 These files only add to the M0 spec. The M1a implementer merges the allowlist and never-write rows into the
 generated tables together with the code that needs them (`safety.md`, section "M0 files").

@@ -127,10 +127,6 @@ def pymod(rs):
     return '\n'.join(o)
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     from style import cfmt
     ap = argparse.ArgumentParser()
@@ -145,7 +141,7 @@ def main():
             ok_hdr = cfmt.format_files({HDR: hdr})[HDR] == cur[HDR]
         except cfmt.NoFormatter as e:
             print('gen_dbg_cmds: no formatter (%s): whitespace-free compare' % e, file=sys.stderr)
-            ok_hdr = squash(hdr) == squash(cur[HDR])
+            ok_hdr = cfmt.squash(hdr) == cfmt.squash(cur[HDR])
         stale = [n for n, ok in ((HDR, ok_hdr), (PY, py == cur[PY])) if not ok]
         if stale:
             die('stale: %s (run: make dbgcmds)' % ' '.join(stale))

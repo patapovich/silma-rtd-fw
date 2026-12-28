@@ -3,7 +3,7 @@
 # Copyright (C) 2026 The Silma authors
 """Host test of tools/gen_board.py (the file of a board -> board_gen.h, board_wiring.h, crt0_pins.s, bl_pin.s) and of the judge of
 tools/gates/gate_board.py: the committed files are fresh; both boards have the pins the full firmware needs; the safe set-up of the
-first board is that of spec/seq/gpio_safe.tsv; a file or a chip table that breaks a rule is refused; the judge sees a wrong value, a
+first board is that of spec/chip/rl6492/seq/gpio_safe.tsv; a file or a chip table that breaks a rule is refused; the judge sees a wrong value, a
 wrong order, a write too many and too few, a wrong pin in the reset entry and a never-write rule that does not fit; a line of the
 board's file taken away or changed does not get past the never-write rules."""
 import collections
@@ -97,7 +97,7 @@ check('header: no name for a pin no image writes', not any('HDMI_DDC' in k for k
 
 # the step table of the first board's start says the same pins, values and order
 seq = []
-with open(os.path.join(ROOT, 'spec', 'seq', 'gpio_safe.tsv'), encoding='utf-8') as f:
+with open(os.path.join(ROOT, 'spec', 'chip', 'rl6492', 'seq', 'gpio_safe.tsv'), encoding='utf-8') as f:
     for r in csv.DictReader(f, delimiter='\t'):
         m = re.match(r'(?:MCU|P10):0x([0-9A-F]{4})$', r['target'])
         if r['op'] == 'SFRBIT':
@@ -106,7 +106,7 @@ with open(os.path.join(ROOT, 'spec', 'seq', 'gpio_safe.tsv'), encoding='utf-8') 
         elif r['op'] == 'W' and int(m.group(1), 16) not in (0xFE60, 0xFE61):      # what a port read gives, no pin
             seq.append((('reg', int(m.group(1), 16)), int(r['value'], 0)))
 want = [w[:2] for w in J.wanted(first)]
-check('safe set-up of %s = spec/seq/gpio_safe.tsv' % A, seq == want, '%s\n      %s' % (seq, want))
+check('safe set-up of %s = spec/chip/rl6492/seq/gpio_safe.tsv' % A, seq == want, '%s\n      %s' % (seq, want))
 
 
 # a copy of what the generator reads, with changed texts
@@ -155,6 +155,26 @@ for what, board, word, edits in (
         check('refused: ' + what, False, 'the file loads')
     except G.SpecError as e:
         check('refused: ' + what, word in str(e), e)
+# the wiring of the HDMI connector and of the lanes to the panel
+for what, board, word, edits in (
+        ('lanes swapped or not', A, 'no value EDPTX_PNSWAP_SWAP_NONE', [(F1, 'lane polarity = swapped', 'lane polarity = normal')]),
+        ('lanes in an order the register table has no values for', A, 'no value EDPTX_LANESEL32_SEL_LANE2', [(F1, 'lane order    = 0 1 2 3', 'lane order    = 0 1 3 2')]),
+        ('two lanes', B, 'runs four lanes', [(F2, 'lane order    = 1 0 3 2', 'lane order    = 1 0')]),
+        ('lane order not known', B, 'runs four lanes', [(F2, 'lane order    = 1 0 3 2', 'lane order    = not known')]),
+        ('lane polarity not known', B, 'an image needs it', [(F2, 'lane polarity = normal', 'lane polarity = not known')]),
+        ('HDMI on another channel', B, 'ddc channel = 2: every image', [(F2, 'ddc channel     = 1', 'ddc channel     = 2')]),
+        ('no word about the channel', B, 'ddc channel = not there', [(F2, 'ddc channel     = 1  ', '# ')])):
+    try:
+        edited(board, edits, lambda d: G.render_wiring(d, G.load(d, board), board))
+        check('refused: ' + what, False, 'the file loads')
+    except G.SpecError as e:
+        check('refused: ' + what, word in str(e), e)
+new = edited(B, [(F2, 'lane order    = 1 0 3 2', 'lane order    = 0 1 2 3'), (F2, 'lane polarity = normal', 'lane polarity = swapped')],
+             lambda d: G.render_wiring(d, G.load(d, B), B))
+check('the lanes of the file are those of the header', all(x in new for x in (
+    'BOARD_EDP_PNSWAP EDPTX_PNSWAP_SWAP_ALL', '(EDPTX_LANESEL32_SEL_LANE3 | EDPTX_LANESEL32_SEL_L2_LANE2)',
+    '(EDPTX_LANESEL10_SEL_LANE1 | EDPTX_LANESEL10_SEL_L0_LANE0)')), new)
+
 try:
     with open(os.path.join(ROOT, F1), encoding='utf-8') as f:
         light = next(ln for ln in f if ln.startswith('backlight enable'))
@@ -162,6 +182,24 @@ try:
     check('refused: a board without a backlight line', False, 'the file loads')
 except G.SpecError as e:
     check('refused: a board without a backlight line', 'the backlight needs' in str(e), e)
+
+# an analog input: the file says it, and the generator takes only what the driver can use (spec/vga/README.md "On a board")
+PORT = 'vga   = new\n\n[vga]\nsyncs       = separate\ntiming list = chip\n\n[hdmi]\n'
+check('no analog input: no file for it', not edited(A, [], lambda d: G.vga_port(d, A)))
+check('an analog input', edited(A, [(F1, '\n[hdmi]\n', PORT)], lambda d: G.vga_port(d, A)))
+made = edited(A, [(F1, '\n[hdmi]\n', PORT)], lambda d: G.generate(d))
+check('an analog input: vga_cfg.h beside the other files', '#define BOARD_VGA_PORT 1' in made.get('board/%s/vga_cfg.h' % A, ''), sorted(made))
+check('no analog input: no vga_cfg.h', not any(k.endswith('vga_cfg.h') for k in G.generate(ROOT)))
+for what, word, text in (
+        ('composite sync', '[vga] syncs = composite', PORT.replace('separate', 'composite')),
+        ('a memory chip with the timings', '[vga] timing list = own memory', PORT.replace('= chip', '= own memory')),
+        ('the part without the input', '[inputs] vga', PORT.replace('vga   = new\n', '')),
+        ('the input without the part', '[vga] syncs = not there', 'vga   = new\n\n[hdmi]\n')):
+    try:
+        edited(A, [(F1, '\n[hdmi]\n', text)], lambda d: G.vga_port(d, A))
+        check('refused: ' + what, False, 'the file loads')
+    except G.SpecError as e:
+        check('refused: ' + what, word in str(e), e)
 
 # what the file may not decide: the light is off before the supply whatever the order of the lines
 with open(os.path.join(ROOT, F1), encoding='utf-8') as f:

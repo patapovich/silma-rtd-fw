@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Clock service, power saving part (spec/power/power.md P10, spec/seq/clock_save.tsv): while the
+ * Clock service, power saving part (spec/power/power.md P10, seq/clock_save.tsv): while the
  * receiver sleeps the block clocks and the MCU run from the crystal and the M2PLL is off. The
  * receiver service stops the PLL after its power groups went off and starts it before they come up;
  * a key wake starts it before the display clock. In a DP build only while no source is attached to

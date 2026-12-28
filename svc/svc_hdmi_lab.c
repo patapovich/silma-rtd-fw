@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * LAB build only (design:lab-sweep, design:cdr-learning; spec/video/lab_write_cdr.tsv,
+ * LAB build only (design:lab-sweep, design:cdr-learning; lab_write_cdr.tsv,
  * spec/video/hr_lab.tsv): the receiver service's side of the CDR / EQ sweep. INT1 has checked the
  * argument count, the sweep state and, for C5 35 / 36, the row and mask (kernel/int1_lab.h); here
  * the commands run from the main loop: the arm with its count-down, the page-1D (C5 35) and
@@ -143,7 +143,7 @@ static void rxlab_write(uint8_t pg, uint8_t lo, uint8_t v, bool locked)
 
 /*
  * C5 34 k: re-trigger the CDR with the knob bytes as they stand (design:lab-sweep,
- * spec/seq/rx_phy_retrig.tsv, gate ARMED); k bit 0 keeps the adaptation on (E13), bit 1
+ * seq/rx_phy_retrig.tsv, gate ARMED); k bit 0 keeps the adaptation on (E13), bit 1
  * skips the K-offset restart (K1), other bits are refused. The steps run in the next looks
  * (svc_hdmi_lab_tick()).
  */

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
-/* Watchdog configuration (spec/seq/watchdog.tsv, spec/watchdog.md). */
+/* Watchdog configuration (seq/watchdog.tsv, spec/watchdog.md). */
 #include "chip_sfr.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
@@ -9,7 +9,7 @@
 void wdt_init(void)
 {
 	/*
-	 * precondition (spec/seq/watchdog.tsv): Timer2 runs, EA = 1; the main loop starts
+	 * precondition (seq/watchdog.tsv): Timer2 runs, EA = 1; the main loop starts
 	 * checking in right after the init
 	 */
 	/* watchdog -> INT2 (already written in phase 05) */

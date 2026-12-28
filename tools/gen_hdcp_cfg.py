@@ -112,7 +112,7 @@ def main():
     path = os.path.join(a.root, OUT_H)
     if a.check:
         old = open(path).read() if os.path.exists(path) else ''
-        if ''.join(old.split()) != ''.join(text.split()):
+        if cfmt.squash(old) != cfmt.squash(text):
             raise SystemExit('gen_hdcp_cfg: %s differs from a fresh generation (make hdcpcfg)' % OUT_H)
         return
     with open(path, 'w') as f:

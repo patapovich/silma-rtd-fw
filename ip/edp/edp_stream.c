@@ -16,7 +16,7 @@
  * edptx_set_stream() - write the stream values of a display plan and load them at once
  * @s: MSA totals, Mvid, valid symbols per transfer unit (lib/disp_plan disp_stream)
  *
- * See spec/seq/dpll_plan.tsv. MSA H total (EDPTX_MSA_HTOTAL) and V total (EDPTX_MSA_VTOTAL),
+ * See seq/dpll_plan.tsv. MSA H total (EDPTX_MSA_HTOTAL) and V total (EDPTX_MSA_VTOTAL),
  * then the MSA double-buffer trigger EDPTX_MSA_CTRL MSA = LOAD with WHEN = AT_TRIGGER
  *. Mvid high byte first (EDPTX_MVID_H, _M), then the Mvid / Nvid trigger
  * EDPTX_MN_CTRL DB = LOAD in the firmware M/N mode HWCNT = FIRMWARE. TU

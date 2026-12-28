@@ -4,11 +4,10 @@
  * eDP transmitter clocks and pins: safe-off, system / GDI clock select, ADC
  * bandgap, pin set-up, link clock (CMU).
  *
- * Register sequences: spec/seq/sysclk_txoff.tsv, spec/seq/display_power.tsv and
- * spec/seq/dptx_cmu.tsv.
+ * Register sequences: seq/sysclk_txoff.tsv, seq/display_power.tsv and
+ * seq/dptx_cmu.tsv.
  *
- * Values of the panel come from the panel profile; the board's lane wiring (P/N swap, no lane
- * swap) is a board fact of spec/edp/edp_phy.md. Shared run state: ip/edp/edp_int.h.
+ * Values of the panel come from the panel profile. Shared run state: ip/edp/edp_int.h.
  */
 #include "chip_fields.h"
 #include "chip_seq.h"
@@ -33,8 +32,8 @@ struct seq_ctx XDATA edptx_seq_ctx;
 /**
  * edptx_clk_on() - eDP clock gate on
  *
- * See spec/seq/sysclk_txoff.tsv step 4; also run before the panel power-on
- * (spec/seq/panel_on.tsv step 2a).
+ * See seq/sysclk_txoff.tsv step 4; also run before the panel power-on
+ * (seq/panel_on.tsv step 2a).
  *
  * The caller sets TX_UP.
  *
@@ -60,7 +59,7 @@ void edptx_send_idle(void)
 /**
  * edptx_safe_off() - idle, SSC, LDO, bias and CMU off, lanes off, PHY reset
  *
- * See spec/seq/sysclk_txoff.tsv steps 5-10.
+ * See seq/sysclk_txoff.tsv steps 5-10.
  *
  * Context: main.
  */
@@ -77,7 +76,7 @@ void edptx_safe_off(void)
 /**
  * edp_sysclk_select() - internal clock = M2PLL / 13
  *
- * See spec/seq/sysclk_txoff.tsv steps 13-14.
+ * See seq/sysclk_txoff.tsv steps 13-14.
  *
  * RUN clock only.
  *
@@ -94,7 +93,7 @@ void edp_sysclk_select(void)
 /**
  * edp_sysclk_xtal() - internal clock from the crystal, before the M2PLL stops
  *
- * See spec/seq/clock_save.tsv step 2; the panel must be off (rule M1A.SYSCLK).
+ * See seq/clock_save.tsv step 2; the panel must be off (rule M1A.SYSCLK).
  *
  * Context: main.
  */
@@ -106,7 +105,7 @@ void edp_sysclk_xtal(void)
 /**
  * edp_gdiclk_select() - GDI clock (DP Tx AUX clock) = M2PLL / 13
  *
- * See spec/seq/sysclk_txoff.tsv step 14a (round 3, R3.GDICLK): bit 4 = 1 (M2PLL),
+ * See seq/sysclk_txoff.tsv step 14a (round 3, R3.GDICLK): bit 4 = 1 (M2PLL),
  * bits 3:0 = 1101 (/13), bits 7:5 kept; only after the RUN clock check (rule M1A.GDICLK: one of its
  * two writers).
  *
@@ -121,10 +120,10 @@ void edp_gdiclk_select(void)
 /**
  * edp_gdiclk_xtal() - GDI clock back to the crystal before the M2PLL power-down
  *
- * See spec/seq/display_power.tsv steps 29-30 (R3.GDIWARM): read P80_06, then bit 4 = 0 (bits 7:5
+ * See seq/display_power.tsv steps 29-30 (R3.GDIWARM): read P80_06, then bit 4 = 0 (bits 7:5
  * and 3:0 kept), once per boot before M0 phase 08 powers the M2PLL down; a no-op unless a warm
  * restart kept bit 4 (rule M1A.GDICLK: its second writer). Also before each M2PLL stop of the power
- * saving (spec/seq/clock_save.tsv step 3).
+ * saving (seq/clock_save.tsv step 3).
  *
  * Return: the GDI clock byte as found before the write.
  * Context: main.
@@ -141,7 +140,7 @@ uint8_t edp_gdiclk_xtal(void)
 /**
  * edp_adc_bandgap() - ADC bandgap / MBIAS on, SOG bias from the ADC
  *
- * See spec/seq/sysclk_txoff.tsv steps 20a-20b (R3.ADCBG): only these bits (rule M1A.ADCBG).
+ * See seq/sysclk_txoff.tsv steps 20a-20b (R3.ADCBG): only these bits (rule M1A.ADCBG).
  *
  * Context: main.
  */
@@ -158,7 +157,7 @@ void edp_adc_bandgap(void)
 /**
  * edptx_pins_init() - the eDP pin functions and drive
  *
- * See spec/seq/sysclk_txoff.tsv steps 17-20.
+ * See seq/sysclk_txoff.tsv steps 17-20.
  *
  * Context: main.
  */
@@ -194,7 +193,7 @@ void edptx_cmu_off(void)
 /**
  * edptx_cmu_start() - CMU off if on, settings, N.F, CMU power on
  *
- * See spec/seq/dptx_cmu.tsv steps 1-17.
+ * See seq/dptx_cmu.tsv steps 1-17.
  *
  * Context: main.
  */
@@ -219,7 +218,7 @@ void edptx_cmu_start(void)
 /**
  * edp_cmu_wdt() - CMU watchdog
  *
- * See spec/seq/dptx_cmu.tsv steps 19 and 21.
+ * See seq/dptx_cmu.tsv steps 19 and 21.
  * @on: 1 enables the watchdog, 0 disables it
  *
  * Context: main.

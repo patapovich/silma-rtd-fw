@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The video stream on the trained main link (spec/seq/video_on.tsv), for the display timing the
+ * The video stream on the trained main link (seq/video_on.tsv), for the display timing the
  * caller runs: M / N, MSA, transfer unit, then video instead of the idle pattern. What does not
  * depend on the timing is written as a constant, so that the write gate sees it
  * (spec/first/writes_stream.tsv).
@@ -12,14 +12,14 @@
 #include "loader/first_look.h"
 #include "loader/first_stream.h"
 
-#define ST_NVID_M  0x80u /* spec/seq/video_on.tsv step 9 */
+#define ST_NVID_M  0x80u /* seq/video_on.tsv step 9 */
 #define ST_MISC0   0x20u /* RGB, 8 bits a colour */
-#define ST_TU_SIZE 0x20u /* spec/seq/video_on.tsv step 38 */
-#define ST_TU_BITS 3u    /* spec/seq/video_on.tsv steps 39, 40: eighths below the whole symbols */
-#define ST_TU_REST 7u    /* spec/seq/video_on.tsv step 40 */
-#define ST_VDATA   1536u /* spec/seq/video_on.tsv step 41 */
+#define ST_TU_SIZE 0x20u /* seq/video_on.tsv step 38 */
+#define ST_TU_BITS 3u    /* seq/video_on.tsv steps 39, 40: eighths below the whole symbols */
+#define ST_TU_REST 7u    /* seq/video_on.tsv step 40 */
+#define ST_VDATA   1536u /* seq/video_on.tsv step 41 */
 #define ST_MVID_MS 5u    /* many times the 121 us of 32768 link clocks */
-#define ST_HDLY_MS 45u   /* spec/seq/video_on.tsv step 44 */
+#define ST_HDLY_MS 45u   /* seq/video_on.tsv step 44 */
 #define ST_IDLE_MS 45u   /* spec/panel/lp097qx1.md t_vcc_after_idle >= 40 ms */
 
 struct first_stream XDATA first_stream;
@@ -65,7 +65,7 @@ static void st_msa(void)
 }
 
 /*
- * steps 2-43, before them the framing of the main link (spec/seq/dptx_init.tsv step 24): the idle
+ * steps 2-43, before them the framing of the main link (seq/dptx_init.tsv step 24): the idle
  * pattern does without it, a picture does not
  */
 void first_stream_set(void)

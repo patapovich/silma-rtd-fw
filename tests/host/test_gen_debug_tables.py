@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""Host test: tools/gen_debug_tables.py turns spec/debug_peek_allow.tsv and spec/debug_poke_allow.tsv (with the M1a
+"""Host test: tools/gen_debug_tables.py turns spec/chip/rl6492/debug/debug_peek_allow.tsv and spec/chip/rl6492/debug/debug_poke_allow.tsv (with the M1a
 rows of spec/edp/debug_*_allow_m1a.tsv) into the tables of the debug slave's INT1 handler, and the handler's checks
 (modelled here as kernel/isr_exint1.c does them: a peek or burst range inside one peek entry whose gate bits are all
 set; a poke address inside such a poke entry with no value bit outside its mask) refuse what the recovery rules need
@@ -12,6 +12,7 @@ B7, 1C join behind the gate TC 0x08 alone, their register rows only, never the A
 import csv, json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DBG = os.path.join(ROOT, 'spec', 'chip', 'rl6492', 'debug')
 fails = 0
 
 
@@ -23,8 +24,8 @@ def check(cond, msg):
 
 
 with tempfile.TemporaryDirectory() as d:
-    for tool in ('gen_debug_tables.py', 'gen_never_write.py'):
-        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', tool), os.path.join(ROOT, 'spec'), d],
+    for tool, spec in (('gen_debug_tables.py', DBG), ('gen_never_write.py', os.path.join(ROOT, 'spec'))):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', tool), spec, d],
                            capture_output=True, text=True)
         check(r.returncode == 0, '%s failed: %s' % (tool, r.stderr))
     tabs = json.load(open(os.path.join(d, 'dbg_tables.json')))
@@ -32,7 +33,7 @@ with tempfile.TemporaryDirectory() as d:
     nw = nwj['rules']
     hdr = open(os.path.join(d, 'dbg_tables.h')).read()
     os.makedirs(os.path.join(d, 'lab'))
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), os.path.join(ROOT, 'spec'),
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), DBG,
                         os.path.join(d, 'lab'), '--lab'], capture_output=True, text=True)
     check(r.returncode == 0, 'gen_debug_tables.py --lab failed: ' + r.stderr)
     ltabs = json.load(open(os.path.join(d, 'lab', 'dbg_tables.json')))
@@ -144,7 +145,7 @@ check(not any(poke_ok(0x04BB, v, ALL) for v in (0x08, 0x40, 0x60, 0x48, 0xC7, 0x
 check(all(poke_ok(0x04BB, v, GA) for v in (0x00, 0x07, 0x87, 0xA7)), '0x04BB index, write, read with GA')
 check(not any(poke_ok(a, 0x00, ALL) for a in range(0xE000, 0xFD00)), 'nothing in E000-FCFF (DDC RAM, linker XRAM)')
 check(not poke_ok(0x3600, 0x01, ALL) and not poke_ok(0x3900, 0x01, ALL), 'pages 36 (but P36_2C) and 39 refused')
-# M1a: P36_2C only 0x00, 0x08, 0x80, 0x88 and only with DCLK (spec/edp/debug_poke_allow_panel.tsv PO.P36.DCRC)
+# M1a: P36_2C only 0x00, 0x08, 0x80, 0x88 and only with DCLK (spec/chip/rl6492/debug/edp/debug_poke_allow_panel.tsv PO.P36.DCRC)
 check(all(poke_ok(0x362C, v, DCLK) for v in (0x00, 0x08, 0x80, 0x88)), 'P36_2C 00/08/80/88 with DCLK')
 check(not any(poke_ok(0x362C, v, GA | TX) for v in (0x00, 0x08, 0x88)), 'P36_2C refused without DCLK')
 check(not any(poke_ok(0x362C, v, ALL) for v in (0x01, 0x04, 0x09, 0xFF)), 'P36_2C other values refused')
@@ -171,7 +172,7 @@ for a in (0x0000, 0x00FF, 0x0200, 0x05FF, 0x0700, 0x0FFF, 0x1100, 0x3600, 0x3900
           0xE7FF, 0xFDC9, 0xFE68, 0xFF24, 0xFF25, 0xFF26, 0xFF30, 0xFF32, 0xFF34, 0xFF67, 0xFF68, 0xFF69, 0xFF70,
           0xFF7B, 0xFF81, 0xFF82, 0xFFF5, 0xFFF6, 0xFFFB, 0x3800, 0x5500, 0x9C01, 0x9D00, 0x2400):
     check(not read_ok(a), 'gates closed: peek 0x%04X refused' % a)
-# M1a gates (spec/edp/debug_peek_allow_panel.tsv)
+# M1a gates (spec/chip/rl6492/debug/edp/debug_peek_allow_panel.tsv)
 for a in (0x0009, 0x00F0, 0x00F1):
     check(read_ok(a), 'power-group control 0x%04X readable without a gate' % a)
 for a, g in ((0x0000, GA), (0x0003, GA), (0x0022, GA), (0x0028, GA), (0x002A, GA), (0x00FF, GA), (0x3800, GA),
@@ -253,7 +254,7 @@ check(re.search(r'#if SILMA_LAB\n.*lab_tab', lhdr, re.S) is not None and
       re.search(r'#if !defined\(SILMA_LAB_TAB_HERE\) && !defined\(SILMA_LAB_CDR_TAB_HERE\) && '
                 r'!defined\(SILMA_LAB_TAB_USER\)\n.*peek_tab', lhdr, re.S) is not None,
       'lab_tab only in LAB builds; the LAB modules and the bank-1 table readers skip peek_tab and poke_tab')
-# LAB CDR sweep table (spec/video/lab_write_cdr.tsv): rows of 5 bytes (page, lo, mask, rule, restore), pages 1D and 02,
+# LAB CDR sweep table (spec/chip/rl6492/debug/video/lab_write_cdr.tsv): rows of 5 bytes (page, lo, mask, rule, restore), pages 1D and 02,
 # the JSON rows
 cdr_tab = [[int(x, 16) for x in re.findall(r'0x([0-9A-F]{2})u', ln)] for ln in
            (re.search(r'lab_cdr_tab\[[^]]*\] = \{\n(.*?)\n\};', lhdr, re.S).group(1).split('\n'))]
@@ -300,18 +301,18 @@ check(lab_ok(0x9DF4, 0x0E, TX) and not lab_ok(0x9DF4, 0x0E, GA | DCLK), 'P9D_F4 
 check(not lab_ok(0xFFEC, 0x94, ALL) and not lab_ok(0xFF2E, 0x19, ALL) and not lab_ok(0x8006, 0x0D, ALL),
       'C5 23 never reaches the ISP address, the DDC control or the GDI clock')
 
-# ---- DEBUG DP builds (--dp): the USB-C / DP receiver pages 66, 7F, B7, 1C, 0B, B5 behind TC (spec/dp/debug_peek_allow_dp.tsv)
+# ---- DEBUG DP builds (--dp): the USB-C / DP receiver pages 66, 7F, B7, 1C, 0B, B5 behind TC (spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv)
 TC = 0x08
 TC_PAGES = (0x66, 0x7F, 0xB7, 0x1C, 0x0B, 0xB5)
 check(not tabs.get('dp_build') and not any(g & TC for _, _, g in tabs['peek']), 'without --dp: no TC entry')
 check(not any(a >> 8 in TC_PAGES for f, l, _ in tabs['peek'] for a in range(f, l + 1) if a < 0xD700),
       'without --dp: nothing on pages 66, 7F, B7, 1C, 0B, B5')
 with tempfile.TemporaryDirectory() as d:
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), os.path.join(ROOT, 'spec'),
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), DBG,
                         d, '--dp'], capture_output=True, text=True)
     check(r.returncode == 0, 'gen_debug_tables.py --dp failed: ' + r.stderr)
     dtabs = json.load(open(os.path.join(d, 'dbg_tables.json')))
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), os.path.join(ROOT, 'spec'),
+    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), DBG,
                         d, '--dp', '--lab'], capture_output=True, text=True)
     check(r.returncode != 0, '--dp with --lab refused')
 check(dtabs['dp_build'] is True, '--dp: dp_build in the JSON')
@@ -323,7 +324,7 @@ IR_PAGE = 0x23
 IR_PORTS = set(range(0x23B4, 0x23B8)) | {0x23C0} | set(range(0x23DC, 0x23E0))
 check(not any(a >> 8 == IR_PAGE for f, l, _ in tabs['peek'] for a in (f, l)), 'without --ir: nothing on page 23')
 with tempfile.TemporaryDirectory() as d:
-    gen = [sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), os.path.join(ROOT, 'spec'), d, '--ir']
+    gen = [sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), DBG, d, '--ir']
     r = subprocess.run(gen, capture_output=True, text=True)
     check(r.returncode == 0, 'gen_debug_tables.py --ir failed: ' + r.stderr)
     itabs = json.load(open(os.path.join(d, 'dbg_tables.json')))
@@ -335,6 +336,32 @@ check([e for e in itabs['peek'] if e in tabs['peek']] == tabs['peek'], '--ir: ev
 check(ir_new and all(f >> 8 == IR_PAGE and l >> 8 == IR_PAGE and g for f, l, g in ir_new), '--ir: page 23 only, gated')
 check(not any(f <= p <= l for f, l, _ in ir_new for p in IR_PORTS), '--ir: no code or sample port')
 check(itabs['poke'] == tabs['poke'], '--ir: the poke table unchanged')
+
+
+# ---- the DEBUG images with the analog input (--vga): its registers and the levels a real cable has to be tried with
+VGA_POKES = {0x0048, 0x005C, 0x005D, 0x00C0, 0x00C1, 0x00C2, 0x00C3, 0x00C4, 0x00C5, 0x00CF, 0x00D0, 0x00D1, 0x00F4, 0x30A2, 0x30AE}
+with tempfile.TemporaryDirectory() as d:
+    gen = [sys.executable, os.path.join(ROOT, 'tools', 'gen_debug_tables.py'), DBG, d, '--vga']
+    r = subprocess.run(gen, capture_output=True, text=True)
+    check(r.returncode == 0, 'gen_debug_tables.py --vga failed: ' + r.stderr)
+    vtabs = json.load(open(os.path.join(d, 'dbg_tables.json')))
+    for other in ('--dp', '--lab'):
+        r = subprocess.run(gen + [other], capture_output=True, text=True)
+        check(r.returncode != 0, '--vga with %s refused' % other)
+
+
+def poke_set(t):
+    return {(a, m, g) for f, l, m, g in t['poke'] for a in range(f, l + 1)}
+
+
+more = poke_set(vtabs) - poke_set(tabs)
+check(poke_set(tabs) <= poke_set(vtabs), '--vga: every other poke row unchanged')
+check({a for a, _, _ in more} == VGA_POKES, '--vga: only the levels and edges of the input (%s)' % ' '.join('%04X' % a for a, _, _ in sorted(more)))
+check(all(g & GA for _, _, g in more), '--vga: every new poke behind the gate GA')
+check(not {a for a, _, _ in poke_set(tabs)} & VGA_POKES, 'without --vga: none of them')
+check(not any(f <= a <= l for f, l, _, _ in vtabs['poke'] for a in (0x00C6, 0x00C7, 0x00D4)), '--vga: never the bandgap or the power of the converter')
+seen, had = ({a for f, l, _ in t['peek'] for a in range(f, l + 1)} for t in (vtabs, tabs))
+check(had <= seen and seen - had, '--vga: more to read, nothing less')
 
 
 def dread_ok(a, n=1, g=0):

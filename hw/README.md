@@ -4,9 +4,10 @@ One file per board (`boards/`), one per panel (`panels/`). `./silma setup` asks 
 `silma.conf`; `./silma build` makes the image for that pair. Any board can be named with any panel: whether the two work together is
 judged from the values of the two files (`./silma check`), before anything is built.
 
-An image is made from the panel's file: a new panel with the size and resolution of one that works needs its file and nothing else. A
-panel of another size can be written and checked, but the menu and the list of timings have to be drawn up for it before an
-image can be made. Of a board's file the pins, the LEDs, the HDMI wiring, the crystal and the drive level go into the image (`make
+An image is made from the panel's file: a new panel needs its file and nothing else, whatever its size and resolution. The menu gets
+the text size that suits the panel, and the list of timings that a computer reads names what this panel can show. For a new size
+the first build takes about half a minute longer, on a panel with very fine pixels up to two. `./silma check` says so when a panel is too
+small for the menu (fewer than about 600 lines) or its limits leave no picture. Of a board's file the pins, the LEDs, the wiring of HDMI and of the lanes, the crystal and the drive level go into the image (`make
 boardgen` after a change). Flash places, keys and sound still stand in tables of the board too; a gate of the build (`hwfiles`) keeps
 the file equal to them.
 
@@ -14,6 +15,10 @@ the file equal to them.
 digits and `_`, then `.conf`: `pcb800869.conf`. The text printed on the hardware goes into the file (`printed` of a board, `label` of a
 panel), in its own spelling. A file with a mistake is left out of `./silma setup` and `./silma list` until it is corrected; the
 other files keep working.
+
+`./silma learn` writes both files for a device that is in no list and shows a picture with its own firmware (`spec/learn/README.md`), and
+`./silma share BOARD PANEL` puts files with `status = new` into one text for others: `silma-share-BOARD-PANEL.txt`, plain ASCII, first the pair,
+then each file line for line under its path, and an end line that shows whether the text is whole.
 
 ## The whole format
 
@@ -61,9 +66,10 @@ bounds catch typing mistakes: a link has 1, 2 or 4 lanes; a panel supply is 1 to
 | part | lines | meaning |
 |---|---|---|
 | `[board]` | name, printed, chip, status, crystal, flash, buttons, audio | what it is; `printed` is the text on the circuit board; `chip` is the text on the largest chip, one of the names in `chips/`; `buttons` is a key set of `spec/keys/keysets.tsv` |
-| `[inputs]` | hdmi, usb-c | which inputs it has and how far each is |
-| `[hdmi]` | receiver port, swap blue-red, swap polarity | how the HDMI connector is wired to the chip |
-| `[panel port]` | kind, connector, lanes, lane speed, lane order, lane polarity, drive, pre-emphasis, supply, backlight | what the board offers a panel. `lane order` = the chip's lane behind lane 0, 1, 2 and 3 of the panel. `backlight` is `none`, `led strings` (the board drives bare LEDs) or `supply 12 V` (a feed for a panel with its own driver) |
+| `[inputs]` | hdmi, usb-c, vga | which inputs it has and how far each is |
+| `[vga]` | syncs, timing list | only with a line `vga` in `[inputs]`. `syncs` = `separate` (H and V each on its own wire, the plain VGA cable), `on green` or `composite`; `timing list` = who answers a computer that asks for the timings: the `chip`, a small memory chip beside the connector (`own memory`) or `none`. Images can use `separate` and `chip` so far (`spec/vga/README.md`, "On a board"). The pins are fixed in the chip and need no line |
+| `[hdmi]` | receiver port, ddc channel, swap blue-red, swap polarity | how the HDMI connector is wired to the chip; `ddc channel` = the chip's two-wire bus behind the connector, on which a computer reads the list of timings. The images know channel 1 only |
+| `[panel port]` | kind, connector, lanes, lane speed, lane order, lane polarity, drive, pre-emphasis, supply, backlight | what the board offers a panel. `lane order` = the chip's lane behind lane 0, 1, 2 and 3 of the panel; `lane polarity` = `swapped` when the two wires of every lane are. `backlight` is `none`, `led strings` (the board drives bare LEDs) or `supply 12 V` (a feed for a panel with its own driver) |
 | `[adapter NAME]` | name, backlight, backlight switch | a small board between this board and a panel, and what it adds |
 | `[option NAME]` | question, choices, default, one line per choice | a thing that differs between copies of the board; `./silma setup --all` asks it |
 | `[pins]` | one line per pin whose use is a choice of the board | a pin that is not listed and has no fixed job in the chip is never written |

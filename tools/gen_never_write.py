@@ -3,8 +3,9 @@
 # Copyright (C) 2026 The Silma authors
 """gen_never_write.py SPEC_DIR OUT_DIR [--with vga]
 
-Turns spec/never_write.tsv (recovery rule R1 and the M0 safe state) and spec/edp/never_write_panel.tsv (the panel and
-eDP rules of M1a) and spec/video/never_write_video.tsv (receiver rules of M1b) into
+Turns the never-write tables of the board SILMA_BOARD into the rules below: spec/chip/<chip>/never_write.tsv (keys R1.* = the
+recovery rule, M1A.* = panel and eDP, M1B.* = receiver) and spec/board/<board>_never_write.tsv (the pins). The rows of another
+chip and another board than the first stand over those of the first (CHIPS, BOARDS).
   OUT_DIR/nw_rules.json  rules of the static never-write gate (tools/gates/gate_neverwrite.py), with the SCL-hold
                          path rules ('hold'), the write-order rules ('order') and the handler rules ('isr'); gate
                          dbgallow also reads it (no never-write target may be a poke target)
@@ -21,8 +22,6 @@ from the generated code), and six that are not address
 rules: see (the key is checked by the rule it names), emulator (checked in the emulator only), order, isr, rstvcc
 and crt0 (path, handler, reset-path and crt0 rules, below), and labtable (M1A.LAB / M1B.LAB.CDR / M1B.LAB.HDCP: the LAB write tables, checked by
 gate dbgallow from the 'lab' section of the output).
-The rules of pins are facts of the first board. Another board (SILMA_BOARD) has a table of its own over them:
-spec/board/<board>_never_write.tsv, its interpretation in BOARDS.
 The debug slave's peek and poke tables come from tools/gen_debug_tables.py (allowlists)."""
 import csv, json, os, re, sys
 
@@ -45,7 +44,7 @@ F_M2PLL = ['_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run',  # M0 phase 08, h
            '_clk_pll_stop']                                  # power saving (spec/power/power.md P10)
 F_EFUSE = ['_edptx_efuse_read']
 F_EFUSE_DUMP = ['_edptx_efuse_dump']        # DEBUG builds only (ip/edp/edp_efuse_dbg.c, C5 4C, BL-159b)
-# DP builds only (ip/typec/typec_trim.c, spec/seq/typec_trim.tsv): the read of the USB-C port's trims, its
+# DP builds only (ip/typec/typec_trim.c, spec/chip/rl6492/seq/typec_trim.tsv): the read of the USB-C port's trims, its
 # clock / type / address writes and its read start
 F_EFUSE_TYPEC = ['_typec_trim', '_trim_start']
 F_AUXPULL = ['_trim_bmc']                   # DP builds only: the AUX pull resistor trim out of that read's window
@@ -103,7 +102,7 @@ RULES = {
     'R1.T2STOP':         (0xFFF0, 0xFFF0, 'refuse', [], {}),
     'BANK':              (0xFFFF, 0xFFFF, 'one_of', [0x00], {'*': F_BANKCALL}),
     'EDID.NACK':         (0xFFE5, 0xFFE5, 'one_of', [0x20, 0x00], {0x01: ['_dbgslave_edid_read'], 0x04: ['_dbgslave_bus_seen']}),
-    'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check', '_ddc_edid_features', '_ddc_dp_edid']}),
+    'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check', '_ddc_edid_features', '_ddc_dp_edid', '_ddc_vga_edid']}),
     'VBUS':              (0xB7, 0xB7, 'sfrbit', [0], {}),
     'CORE.WRS':          (0x8F, 0x8F, 'sfrbit', [], {}),    # SPC_FNC: no value allowed (gate NW-SFR)
     'PANEL':             (0xFE21, 0xFE21, 'one_of', [0x00], {0x01: F_VCC_ON}),     # M1A.VCC.ON
@@ -131,7 +130,7 @@ RULES = {
     'R1.ISP.CHSEL':      (0xFFE0, 0xFFE0, 'refuse', [], {}),
     'R1.CACHE':          [(0xFDA2, 0xFDB2, 'refuse', [], {}),            # FDB3: the cache meter, LAB poke only
                           (0xFDB4, 0xFDCC, 'refuse', [], {})],
-    # ---- M1a (spec/edp/never_write_panel.tsv); PANEL and BL above are the M1a rules M1A.VCC.ON and M1A.BL.ON
+    # ---- M1a (panel and eDP); PANEL and BL above are the M1a rules M1A.VCC.ON and M1A.BL.ON
     'M1A.BL.ON':         ('see', 'BL'),
     'M1A.BL.FIRST':      ('order', None),
     'M1A.VCC.ON':        ('see', 'PANEL'),
@@ -215,7 +214,7 @@ RULES = {
                                                       F_DP_AUX[0]: [(0x30, 0x00)]}),           # M4.AUXPS (DP build)
                           (0x1000, 0x1001, 'one_of', [], {0x00: [F_LABOPT[2]]})],                   # option bit 4
     'M1A.LAB':           ('labtable', None),
-    # ---- M1b receiver (spec/video/never_write_video.tsv; alpha: design:rx-rules HDCP closed / DDC slaves / HPD pin); P0_09 / P0_F0 stay M1A.GAOFF (F_GA)
+    # ---- M1b receiver (alpha: design:rx-rules HDCP closed / DDC slaves / HPD pin); P0_09 / P0_F0 stay M1A.GAOFF (F_GA)
     # M5a (design:hdcp): the key loader of ip/hdcp/hdcp_rx.c is the only writer of the download port and the HDCP port
     'M1B.HDCP.KEY':      (0x02C1, 0x02C1, 'funcs', [], {'*': ['_hdcp_stream_block']}),
     'M1B.HDCP.PORT':     (0x02C3, 0x02C4, 'funcs', [], {'*': ['_hdcp_stream_block', '_hdcp_rx_load', '_hdcp_rx_poll']}),
@@ -224,13 +223,13 @@ RULES = {
     'M1B.HPD':           (0xFE04, 0xFE04, 'funcs', [], {'*': ['_gpio_safe_init', '_board_hdmi_hpd']}),
     # M1b beta-1 display watchdog (P0_0C): off / flag clear / armed, whole bytes (seq disp_fsync)
     'M1B.WDOG':          (0x000C, 0x000C, 'one_of', [0x00, 0x01, 0xAE], {}),
-    # M1b gamma LAB CDR sweep table (spec/video/lab_write_cdr.tsv): checked by gate dbgallow (LAB_CDR below)
+    # M1b gamma LAB CDR sweep table (spec/chip/rl6492/debug/video/lab_write_cdr.tsv): checked by gate dbgallow (LAB_CDR below)
     'M1B.LAB.CDR':       ('labtable', None),
     # the key form test (spec/hdcp/README.md): LAB poke rows on two never-write registers (LAB_HDCP below)
     'M1B.LAB.HDCP':      ('labtable', None),
 }
-# M1A.LAB (spec/edp/lab.md "LAB write table", never_write_panel.tsv M1A.LAB): what gate dbgallow requires of every row of
-# spec/edp/debug_lab_write_allow.tsv, on top of "no never-write target": the pages, the gate per page, the registers
+# M1A.LAB (spec/edp/lab.md "LAB write table", row M1A.LAB): what gate dbgallow requires of every row of
+# spec/chip/rl6492/debug/edp/debug_lab_write_allow.tsv, on top of "no never-write target": the pages, the gate per page, the registers
 # a row may name on pages 9C, 38 and 55, the registers it never names, and the bits no mask may hold (the CMU power,
 # the watchdog enable, the AUX swing, the two interrupt-enable / receive-mode bits of P9D_F5 and P9D_F7)
 LAB = {'key': 'M1A.LAB',
@@ -238,25 +237,25 @@ LAB = {'key': 'M1A.LAB',
        'only': {'9C': [[0x9C70, 0x9C7F]], '38': [[0x38D4, 0x38D4]], '55': [[0x5500, 0x5500], [0x5573, 0x5573]]},
        'never': [[0x9DA3, 0x9DAB], [0x9DB0, 0x9DB2], [0x9C72, 0x9C72], [0x38D5, 0x38D5]],
        'bits': [[0x9D61, 0xF0], [0x9DF5, 0x80], [0x9DF7, 0x80], [0x38D4, 0x80], [0x5500, 0x7F], [0x5573, 0xBF]],
-       'source': 'spec/edp/never_write_panel.tsv M1A.LAB; spec/edp/lab.md'}
-# M1B.LAB.CDR (never_write_video.tsv M1B.LAB.CDR, design:lab-sweep, design:cdr-learning): what gate dbgallow requires of every row of
-# spec/video/lab_write_cdr.tsv, on top of "no never-write target" and "a register row of regs.tsv": pages 1D and 02,
+       'source': 'spec/chip/rl6492/never_write.tsv M1A.LAB; spec/edp/lab.md'}
+# M1B.LAB.CDR (design:lab-sweep, design:cdr-learning): what gate dbgallow requires of every row of
+# spec/chip/rl6492/debug/video/lab_write_cdr.tsv, on top of "no never-write target" and "a register row of regs.tsv": pages 1D and 02,
 # on page 02 only the decoder error-correction level (P02.B7 bits 7:5, never its debug output select 4:0), of 1D14
 # only the spare bits 1:0 (never the bandgap, bias and input-pair bits) and of 1D17 only the level 7:4 (never the
 # lane termination enables)
 LAB_CDR = {'key': 'M1B.LAB.CDR', 'pages': ['1D', '02'], 'only': {'02': [[0x02B7, 0x02B7]]}, 'never': [],
            'bits': [[0x1D14, 0xFC], [0x1D17, 0x0F], [0x02B7, 0x1F]],
-           'source': 'spec/video/never_write_video.tsv M1B.LAB.CDR; spec/video/lab_write_cdr.tsv'}
-# M1B.LAB.HDCP (never_write_video.tsv M1B.LAB.HDCP): the only never-write registers a poke row may name, in LAB builds
+           'source': 'spec/chip/rl6492/never_write.tsv M1B.LAB.CDR; spec/chip/rl6492/debug/video/lab_write_cdr.tsv'}
+# M1B.LAB.HDCP: the only never-write registers a poke row may name, in LAB builds
 # only: [address, value mask, the never-write rule it opens], each behind the gate
 LAB_HDCP = {'key': 'M1B.LAB.HDCP', 'gate': 'GA',
             'pokes': [[0x02C1, 0xFF, 'M1B.HDCP.KEY'], [0x02A9, 0x90, 'M1B.HDCP.FLAGS']],
-            'source': 'spec/video/never_write_video.tsv M1B.LAB.HDCP; spec/edp/debug_poke_allow_lab.tsv'}
+            'source': 'spec/chip/rl6492/never_write.tsv M1B.LAB.HDCP; spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv'}
 # M1A.BL.FIRST: in every function, a write of FE21 = 0x00 comes after a write of FE23 = 0x01 on every path from the
 # function's entry, with no other FE23 write in between (spec/edp/safety.md: crt0, M0 phase 02, normal off and fault
 # off each write both in one function)
 ORDER = [{'key': 'M1A.BL.FIRST', 'reg': 0xFE21, 'value': 0x00, 'after_reg': 0xFE23, 'after_value': 0x01,
-          'source': 'spec/edp/never_write_panel.tsv M1A.BL.FIRST'}]
+          'source': 'spec/board/pcb800869_never_write.tsv M1A.BL.FIRST'}]
 # M1A.ISR: no interrupt handler writes the panel pins, a page of M1a or the eDP pin functions, except the crash path's
 # FE23 = 0x01 (FE21 never: M1A.RST.VCC) and the two FE23 values of the backlight PWM (BLD.PIN; the INT1 poke of P36_2C goes through the generated poke table: gate dbgallow)
 ISR = {'key': 'M1A.ISR', 'funcs': ['_isr_exint0', '_isr_exint1', '_isr_timer2', '_isr_timer1',
@@ -269,43 +268,43 @@ ISR = {'key': 'M1A.ISR', 'funcs': ['_isr_exint0', '_isr_exint1', '_isr_timer2', 
                   [0x3800, 0x39FF], [0x5500, 0x55FF], [0x9C00, 0x9DFF], [0x1020, 0x1038]],
        'except': [['_int2_crash', 0xFE23, 0x01], ['_bl_edge_at', 0xFE23, 0x00], ['_bl_edge_at', 0xFE23, 0x01],
                   ['_bl_edge_now', 0xFE23, 0x00], ['_bl_edge_now', 0xFE23, 0x01]],
-       'source': 'spec/edp/never_write_panel.tsv M1A.ISR'}
+       'source': 'spec/chip/rl6492/never_write.tsv M1A.ISR'}
 # BLD.ORDER: in an image that holds the handler, a function that writes the backlight off has called the stop on every
 # path before it. Exempt: no interrupt runs yet (crt0, the safe pin set-up) or any more (crash path, deliberate reset)
 BLPWM = {'key': 'BLD.ORDER', 'handler': '_isr_timer1', 'reg': 0xFE23, 'value': 0x01, 'stop': '_bl_pwm_stop',
          'starts': ['_bl_pwm_start', '_bl_pwm_set', '_bl_pwm_level', '_bl_pwm_tune'],
          'exempt': ['__crt0', '_gpio_safe_init', '_int2_crash', '_k_reset_deliberate', '_bl_edge_at', '_bl_edge_now'],
-         'source': 'spec/edp/never_write_panel.tsv BLD.ORDER; spec/seq/bl_pwm.tsv'}
+         'source': 'spec/board/pcb800869_never_write.tsv BLD.ORDER; spec/chip/rl6492/seq/bl_pwm.tsv'}
 # M1A.RST.VCC (OF-VCCGLITCH, hardware review 2026-12-06): a function that writes the soft reset (FFEE with bit 1) writes
 # no FE21 at all: the chip reset itself and the next crt0 switch panel VCC off, once
 RSTVCC = {'key': 'M1A.RST.VCC', 'reg': 0xFE21, 'reset': [0xFFEE, 0x02],
-          'source': 'spec/edp/never_write_panel.tsv M1A.RST.VCC; spec/seq/reset_paths.tsv steps 1b, 10b'}
+          'source': 'spec/board/pcb800869_never_write.tsv M1A.RST.VCC; spec/chip/rl6492/seq/reset_paths.tsv steps 1b, 10b'}
 # M1A.CRT0.PINS: crt0 writes these (address, value) pairs in this order, after its snapshot and before its first call
-# (spec/seq/crt0.tsv steps 10b-10e)
+# (spec/chip/rl6492/seq/crt0.tsv steps 10b-10e)
 CRT0 = {'key': 'M1A.CRT0.PINS', 'func': '__crt0',
         'seq': [[0xFE23, 0x01], [0xFE21, 0x00], [0x1033, 0x02], [0x1031, 0x01]],
-        'after_read': [0x1033], 'source': 'spec/edp/never_write_panel.tsv M1A.CRT0.PINS; spec/seq/crt0.tsv'}
+        'after_read': [0x1033], 'source': 'spec/board/pcb800869_never_write.tsv M1A.CRT0.PINS; spec/chip/rl6492/seq/crt0.tsv'}
 # targets as the spec writes them (checked against the 'target' column)
 SPEC_TARGET = re.compile(r'(MCU|P[0-9A-F]{2}|XDATA):0x([0-9A-F]{4})')
 
-# Silma rules that are not in never_write.tsv (spec/watchdog.md, "other FFEA writes: none in M0")
+# Silma rules that are in no never-write table (spec/watchdog.md, "other FFEA writes: none in M0")
 EXTRA_STATIC = {
     'WDT.CTRL':  (0xFFEA, 0xFFEA, 'one_of', [0xC7], {0x47: ['__crt0']}, 'spec/watchdog.md'),
-    'WDT.TEST':  (0xFFEB, 0xFFEB, 'one_of', [0x18, 0x98, 0x1C, 0x90], {}, 'spec/seq/watchdog.tsv'),
+    'WDT.TEST':  (0xFFEB, 0xFFEB, 'one_of', [0x18, 0x98, 0x1C, 0x90], {}, 'spec/chip/rl6492/seq/watchdog.tsv'),
 }
-# SCL-hold path rules (spec/never_write.tsv R1.ISP.DDC1, spec/seq/reset_paths.tsv): FF2E bit 0 holds SCL
+# SCL-hold path rules (spec/chip/rl6492/never_write.tsv R1.ISP.DDC1, spec/chip/rl6492/seq/reset_paths.tsv): FF2E bit 0 holds SCL
 # of the HDMI DDC; the reset paths release it (FF2E = 0x18) before they park the debug slave (FF28 = 0, FF23 = 0xFE,
 # FF22 = 0: spec/debug_slave_park.md) or reset (FFEE bit 1); the crash path releases it with its first XDATA write.
 HOLD = {'key': 'R1.ISP.DDC1', 'reg': 0xFF2E, 'mask': 0x01, 'release': 0x18,
         'park': [[0xFF28, 0x00], [0xFF23, 0xFE], [0xFF22, 0x00]],
         'reset': [0xFFEE, 0x02], 'release_first_in': ['_int2_crash'],
-        'source': 'spec/never_write.tsv R1.ISP.DDC1, R1.RESET; spec/seq/reset_paths.tsv'}
+        'source': 'spec/chip/rl6492/never_write.tsv R1.ISP.DDC1, R1.RESET; spec/chip/rl6492/seq/reset_paths.tsv'}
 
 
-# ---- another board (spec/board/<board>_never_write.tsv, the columns of spec/never_write.tsv): its rows stand in place of
-# those with the same key and its rules here in place of RULES; ABSENT = the first board's rule says nothing about it
-# (spec column allowed = 'not on this board'). Every rule on a pin register is a fact of one board, so a table that
-# leaves one of the first board's is refused (PIN_REGS; PIN.UNUSED, the refusal of them all, is any board's).
+# ---- another chip (CHIPS) and another board (BOARDS): the rows of its table stand in place of those with the same key and
+# its rules here in place of RULES; ABSENT = the first one's rule says nothing about it (spec column allowed = 'not on this
+# board' or 'chip'). Every rule on a pin register is a fact of one board, so tables that leave one of the first board's are
+# refused (PIN_REGS; PIN.UNUSED, the refusal of them all, is any board's).
 ABSENT = ('absent', None)
 PIN_REGS = ((0xFE00, 0xFE48), (0x1000, 0x105D), (0xB7, 0xB7))
 ANY_BOARD = ('PIN.UNUSED', 'PORT.UNUSED')
@@ -326,14 +325,34 @@ def pins_of(vcc, vcc_off, bl, crt0, leds=()):
 F_LEDS = ['_gpio_leds', '_isr_timer2', '_led_soft_set']
 # P0_09 of the RL6432: isolation and reset of group A, only towards 0 = connected and running
 GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)]}
+CHIPS = {
+    'rl6432': dict({k: ABSENT for k in ('HPDSENSE', 'AUXPULL')}, **{
+        'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
+        'R1.IIC1.ADDR':    (0xFE87, 0xFE87, 'one_of', [0x3C], {}),
+        'M1A.DISPTYPE':    (0x3900, 0x3900, 'one_of', [],
+                            {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on', '_edptx_aux_hpd_init']}),
+        'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
+        'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], {'_pwr_group_up': [(0x10, 0x00)]})],
+        'M1A.OTHERGROUPS': [(0x00F1, 0x00F1, 'refuse', [], {}), (0x6F20, 0x6F2F, 'refuse', [], {})],
+        'M1A.EFUSE.PROG':  (0x24A3, 0x24A3, 'refuse', [], {}),
+        'M1A.EFUSE.ADDR':  [(0x24A1, 0x24A2, 'refuse', [], {}), (0x24A4, 0x24B5, 'refuse', [], {})],
+        'M1A.LABOPT':      [(0x4006, 0x4006, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x1D)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
+                            (0x4007, 0x4007, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x14)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
+                            (0x000B, 0x000B, 'refuse', [], {})],
+        # no image starts or assumes the frame memory (spec/board/rtd2556t_97.md "Frame memory"): line buffer clock = M2PLL
+        'M1A.SYSCLK':      (0x0022, 0x0022, 'rmw', [], {'_scaler_scaling': [(0x83, 0x03)]}),
+        'M1B.HDCP.KEY':    (0x71C1, 0x71C1, 'refuse', [], {}),
+        'M1B.HDCP.PORT':   (0x71C3, 0x71C4, 'refuse', [], {}),
+        'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),
+        'M1B.HDCP.FLAGS':  (0x71A9, 0x71A9, 'one_of', [], {0xE4: F_RX_MAC, 0x90: ['_isr_exint0']}),
+    }),
+}
 BOARDS = {
     'rtd2556t_97': (dict({k: ABSENT for k in (
-        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'HPDSENSE', 'AUXPULL', 'M1A.CRT0.PINS', 'M1A.AMP')}, **{
+        'VBUS', 'PIN.AUDIO', 'PIN.IR', 'VBUS.PIN', '5V.PIN', 'PIN38', 'M1A.CRT0.PINS', 'M1A.AMP')}, **{
         'PORT.UNUSED':     (0xFE00, 0xFE48, 'refuse', [], {}),
-        'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
         'R1.PIN.DDC1_SCL': (0x100A, 0x100A, 'refuse', [], {}),
         'R1.PIN.DDC1_SDA': (0x100B, 0x100B, 'refuse', [], {}),
-        'R1.IIC1.ADDR':    (0xFE87, 0xFE87, 'one_of', [0x3C], {}),
         'R1.WP':           (0xFE19, 0xFE19, 'one_of', [], {0x01: ['_flash_open'], 0x00: ['_flash_close']}),
         'R1.WP.PIN':       (0x1029, 0x1029, 'one_of', [], {0x01: ['_flash_open'], 0x00: ['_flash_close']}),
         'GA.SUPPLY':       (0xFE20, 0xFE20, 'one_of', [], {0x01: ['_pwr_group_up']}),
@@ -341,8 +360,6 @@ BOARDS = {
         'PANEL':           (0xFE12, 0xFE12, 'one_of', [0x01], {0x00: F_VCC_ON}),
         'M1A.EDPPINS':     [(0x1019, 0x101A, 'one_of', [], {0x06: ['_edptx_pins_init']}),
                             (0x101B, 0x101B, 'one_of', [], {0x03: ['_edptx_pins_init']})],
-        'M1A.DISPTYPE':    (0x3900, 0x3900, 'one_of', [],
-                            {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on', '_edptx_aux_hpd_init']}),
         'BL':              (0xFE14, 0xFE14, 'one_of', [0x01], {0x00: F_BL_ON}),
         'BL.PIN':          (0x1024, 0x1024, 'one_of', [0x02], {}),
         'BL.PWM.PIN':      (0x1025, 0x1025, 'one_of', [], {0x03: ['_bl_pwm_ready'], 0x00: ['_bl_pwm_end']}),
@@ -352,11 +369,6 @@ BOARDS = {
         'LED1.PIN':        (0x1034, 0x1034, 'one_of', [0x02], {}),
         'LED2.PIN':        (0x1035, 0x1035, 'one_of', [0x02], {}),
         'M1A.PIN78':       (0x1022, 0x1022, 'one_of', [0x01], {}),
-        'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
-        'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], {'_pwr_group_up': [(0x10, 0x00)]})],
-        'M1A.OTHERGROUPS': [(0x00F1, 0x00F1, 'refuse', [], {}), (0x6F20, 0x6F2F, 'refuse', [], {})],
-        'M1A.EFUSE.PROG':  (0x24A3, 0x24A3, 'refuse', [], {}),
-        'M1A.EFUSE.ADDR':  [(0x24A1, 0x24A2, 'refuse', [], {}), (0x24A4, 0x24B5, 'refuse', [], {})],
         # hal/bl_hw.c: PWM5 alone (hal/pwm.h); FF3A holds a watchdog enable as well
         'M1A.PWM':         [(0xFF3A, 0xFF3B, 'refuse', [], {}),
                             (0xFF3C, 0xFF3C, 'rmw', [], {'_bl_pwm_ready': [(0x0C, 0x00)]}),   # first divider
@@ -372,21 +384,12 @@ BOARDS = {
                             (0xFF4A, 0xFF50, 'refuse', [], {}),
                             (0xFF51, 0xFF52, 'funcs', [], {'*': ['_bl_hw_duty']}),            # duty 11:4, 3:0 (rmw)
                             (0xFF53, 0xFF54, 'rmw', [], {'_bl_pwm_ready': [(0x20, 0x00)]})],  # 12 bits, duty mode
-        'M1A.LABOPT':      [(0x4006, 0x4006, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x1D)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
-                            (0x4007, 0x4007, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x14)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
-                            (0x000B, 0x000B, 'refuse', [], {})],
-        # no image starts or assumes the frame memory (spec/board/rtd2556t_97.md "Frame memory"): line buffer clock = M2PLL
-        'M1A.SYSCLK':      (0x0022, 0x0022, 'rmw', [], {'_scaler_scaling': [(0x83, 0x03)]}),
         'MEM.PLL':         (0x00F5, 0x00FE, 'refuse', [], {}),
         'MEM.CTRL':        (0x0400, 0x04FF, 'refuse', [], {}),
         # the gaps are the line buffer's own registers (ip/scaler/scaler.c)
         'MEM.STORE':       [(0x0500, 0x05B6, 'refuse', [], {}), (0x05BA, 0x05BB, 'refuse', [], {}), (0x05C0, 0x05CC, 'refuse', [], {}),
                             (0x05D1, 0x05E3, 'refuse', [], {}), (0x05E4, 0x05E4, 'one_of', [0x00], {}),   # no single or held frame
                             (0x05E5, 0x05F1, 'refuse', [], {}), (0x05F3, 0x05FF, 'refuse', [], {})],
-        'M1B.HDCP.KEY':    (0x71C1, 0x71C1, 'refuse', [], {}),
-        'M1B.HDCP.PORT':   (0x71C3, 0x71C4, 'refuse', [], {}),
-        'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),
-        'M1B.HDCP.FLAGS':  (0x71A9, 0x71A9, 'one_of', [], {0xE4: F_RX_MAC, 0x90: ['_isr_exint0']}),
         'M1B.HPD':         (0xFE23, 0xFE23, 'one_of', [], {0x00: ['_board_hdmi_hpd'], 0x01: ['_board_hdmi_hpd']}),
     }), pins_of(vcc=0xFE12, vcc_off=0x01, bl=0xFE14, crt0=None, leds=(0xFE24, 0xFE25))),
 }
@@ -402,7 +405,7 @@ def tuples(rule):
 
 
 # an image with an analog input (VGA=1, spec/vga/README.md "Never-write rules"): the converter's power bits open for its driver
-VGA_TABLE = 'spec/vga/never_write_vga.tsv'
+VGA_TABLE = 'chip/%s/never_write_vga.tsv' % target.first()[1]
 VGA_RULES = {
     'M1A.ADCBG':         [(0x00C6, 0x00C6, 'rmw', [], {'_edp_adc_bandgap': [(0x18, 0x08)],    # sysclk_txoff step 20a
                                                       '_vga_adc_on': [(0xE7, 0xC7)],         # vga_adc step 6
@@ -412,42 +415,51 @@ VGA_RULES = {
 
 def vga_rows(spec, rows, rules, errs):
     """-> (rows, rules) of an image with an analog input: its own row takes the place of the one with its key"""
-    with open(os.path.join(spec, 'vga', 'never_write_vga.tsv'), encoding='utf-8') as fh:
-        own = {r['key']: r for r in csv.DictReader(fh, delimiter='\t')}
+    own = {r['key']: r for r in read(spec, VGA_TABLE)}
     for k in sorted(set(own) ^ set(VGA_RULES)):
-        errs.append('%s: in %s' % (k, 'VGA_RULES only' if k in VGA_RULES else VGA_TABLE + ' only'))
+        errs.append('%s: in %s' % (k, 'VGA_RULES only' if k in VGA_RULES else 'spec/%s only' % VGA_TABLE))
     for k in sorted(set(own) - {r['key'] for r in rows}):
-        errs.append('%s: %s has a row no other table has' % (k, VGA_TABLE))
+        errs.append('%s: spec/%s has a row no other table has' % (k, VGA_TABLE))
     return [own.get(r['key'], r) for r in rows], dict(rules, **VGA_RULES)
 
 
-def board_rows(spec, board, rows, errs):
-    """-> (rows, rules, path rules, name of the table) of the board: the first board's, or those with the board's own
-    table over them"""
+def read(spec, name):
+    """the rows of a table, each with the table's name in 'table'"""
+    with open(os.path.join(spec, name), encoding='utf-8') as fh:
+        return [dict(r, table='spec/' + name) for r in csv.DictReader(fh, delimiter='\t')]
+
+
+def rows_of(spec, errs):
+    """-> (rows, rules, path rules) of the board SILMA_BOARD: the tables of the first chip and the first board, and over them,
+    row by row, those of another chip and another board"""
     paths = {'order': ORDER, 'isr': ISR, 'blpwm': BLPWM, 'rstvcc': RSTVCC, 'crt0': CRT0}
-    path = os.path.join(spec, 'board', board + '_never_write.tsv')
-    if board == target.FIRST_BOARD:
-        return rows, RULES, paths, None
-    if board not in BOARDS or not os.path.exists(path):
-        # a board whose files are those of the first one under another name (tests/host/test_target.py)
-        if board not in BOARDS and not os.path.exists(path):
-            return rows, RULES, paths, None
-        sys.exit('gen_never_write: board %s: its table %s and its rules (BOARDS) go together' % (board, path))
-    with open(path, encoding='utf-8') as fh:
-        own = {r['key']: r for r in csv.DictReader(fh, delimiter='\t')}
-    ours, paths = BOARDS[board]
-    for k in sorted(set(own) ^ set(ours)):
-        errs.append('%s: in %s' % (k, 'the rules of the board only' if k in ours else 'the table of the board only'))
-    for k, r in own.items():
-        if k in ours and (ours[k] == ABSENT) != (r['allowed'] == 'not on this board'):
-            errs.append('%s: "not on this board" stands in only one of the table and the rules' % k)
-    for k, rule in RULES.items():
-        if k not in ours and k not in ANY_BOARD:
-            for t in tuples(rule):
-                if any(t[0] <= last and first <= t[1] for first, last in PIN_REGS):
-                    errs.append('%s: 0x%04X is a pin of the first board, the table of board %s has no row for it' % (k, t[0], board))
-    return ([own.get(r['key'], r) for r in rows] + [r for k, r in own.items() if k not in RULES], dict(RULES, **ours), paths,
-            'spec/board/%s_never_write.tsv' % board)
+    board, first = target.board(), target.first()
+    chip = target.chip_of(target.ROOT, board)
+    rows = read(spec, 'chip/%s/never_write.tsv' % first[1]) + read(spec, 'board/%s_never_write.tsv' % first[0])
+    ours = {}
+    for name, whose, rules in (('chip/%s/never_write.tsv' % chip, chip, CHIPS.get(chip)),
+                               ('board/%s_never_write.tsv' % board, board, BOARDS.get(board))):
+        if whose in first:
+            continue
+        if rules is None or not os.path.exists(os.path.join(spec, name)):
+            sys.exit('gen_never_write: %s: its table spec/%s and its rules (CHIPS, BOARDS) go together' % (whose, name))
+        if isinstance(rules, tuple):
+            rules, paths = rules
+        own = {r['key']: r for r in read(spec, name)}
+        for k in sorted(set(own) ^ set(rules)):
+            errs.append('%s: in %s' % (k, 'the rules of %s only' % whose if k in rules else 'spec/%s only' % name))
+        for k, r in own.items():
+            if k in rules and (rules[k] == ABSENT) != r['allowed'].startswith('not on this '):
+                errs.append('%s: "not on this board" or "chip" stands in only one of the table and the rules' % k)
+        rows = [own.pop(r['key'], r) for r in rows] + list(own.values())
+        ours.update(rules)
+    if board != first[0]:
+        for k, rule in RULES.items():
+            if k not in ours and k not in ANY_BOARD:
+                for t in tuples(rule):
+                    if any(t[0] <= hi and lo <= t[1] for lo, hi in PIN_REGS):
+                        errs.append('%s: 0x%04X is a pin of the first board, the table of board %s has no row for it' % (k, t[0], board))
+    return rows, dict(RULES, **ours), paths
 
 
 def main():
@@ -455,13 +467,8 @@ def main():
     if len(sys.argv) != (5 if vga else 3):
         sys.exit('usage: gen_never_write.py SPEC_DIR OUT_DIR [--with vga]')
     spec, out = sys.argv[1], sys.argv[2]
-    rows = list(csv.DictReader(open(os.path.join(spec, 'never_write.tsv')), delimiter='\t'))
-    for extra in (os.path.join(spec, 'edp', 'never_write_panel.tsv'), os.path.join(spec, 'video', 'never_write_video.tsv')):
-        if os.path.exists(extra):
-            rows += list(csv.DictReader(open(extra), delimiter='\t'))
     errs = []
-    board = target.board()
-    rows, rules, paths, own_table = board_rows(spec, board, rows, errs)
+    rows, rules, paths = rows_of(spec, errs)
     if vga:
         rows, rules = vga_rows(spec, rows, rules, errs)
     keys = [r['key'] for r in rows]
@@ -470,7 +477,7 @@ def main():
             errs.append('spec key %s has no rule in gen_never_write.py' % k)
     for k in rules:
         if k not in keys:
-            errs.append('rule %s is not in spec/never_write.tsv' % k)
+            errs.append('rule %s is in no never-write table' % k)
     for r in rows:
         k = r['key']
         if None in r or None in r.values():
@@ -527,9 +534,9 @@ def main():
         sys.exit(1)
 
     static = []
+    tables = {r['key']: r['table'] for r in rows}
     for k, rule in rules.items():
-        src = VGA_TABLE if vga and k in VGA_RULES else own_table if own_table and k in BOARDS[board][0] else \
-            'spec/edp/never_write_panel.tsv' if k.startswith('M1A.') else 'spec/never_write.tsv'
+        src = tables[k]
         for first, last, kind, vals, only_in in tuples(rule):
             if kind == 'rmw':
                 oi = {fn: [[m_, v_] for m_, v_ in pairs] for fn, pairs in only_in.items()}

@@ -89,6 +89,7 @@ struct pop_vote {
 #define POP_BAD    1u /* the pop does not count: a glitch */
 #define POP_WAIT   2u /* another timing, fewer agreeing pops than asked so far */
 #define POP_CHANGE 3u /* enough agreeing pops on another timing: a timing change */
+#define POP_STEP   4u /* the held timing but its V total one line off: no glitch, no good pop */
 
 bool video_timing_same_field(const struct video_timing XDATA *a,
 			     const struct video_timing XDATA *b) BANKED;
@@ -99,7 +100,8 @@ bool video_timing_same_rate(const struct video_timing XDATA *a,
 /* not BANKED: only video_pop_vote() of the same bank calls it (host tests too) */
 bool video_timing_near_rate(const struct video_timing XDATA *a, const struct video_timing XDATA *b);
 uint8_t video_pop_vote(struct pop_vote XDATA *v, const struct video_timing XDATA *pop,
-		       const struct video_timing XDATA *held, bool counting, uint8_t agree) BANKED;
+		       const struct video_timing XDATA *held, bool counting, uint8_t agree,
+		       uint8_t step) BANKED;
 bool video_window_fits(const struct video_window XDATA *w,
 		       const struct video_timing XDATA *t) BANKED;
 uint16_t video_sync_pulse(uint16_t phase, uint16_t period) BANKED;

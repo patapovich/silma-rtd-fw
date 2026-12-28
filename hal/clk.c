@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * MCU clock profiles and the Timer2 tick (spec/seq/clock_xtal.tsv,
- * spec/seq/timer2.tsv, spec/seq/clock_run.tsv).
+ * MCU clock profiles and the Timer2 tick (seq/clock_xtal.tsv,
+ * seq/timer2.tsv, seq/clock_run.tsv).
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"
@@ -16,7 +16,7 @@
 #define CODE_FETCH_FAST 1
 #endif
 
-/* Switch the MCU to the crystal profile, see spec/seq/clock_xtal.tsv */
+/* Switch the MCU to the crystal profile, see seq/clock_xtal.tsv */
 void clk_xtal_init(void)
 {
 	/* flash divider 2 = 1, DDC RAM default places, watchdog enable 3 kept */
@@ -40,7 +40,7 @@ void clk_xtal_init(void)
 	CKCON = 0x00u; /* timers /12, MOVX 2 cycles */
 }
 
-/* Start the 1 ms tick on the crystal clock, see spec/seq/timer2.tsv */
+/* Start the 1 ms tick on the crystal clock, see seq/timer2.tsv */
 void timer2_start(void)
 {
 	T2CON = 0x00u;             /* stop, flags clear */
@@ -57,7 +57,7 @@ void timer2_start(void)
 }
 
 #ifndef SILMA_FIRST /* a first image stays on the crystal (spec/first.md) */
-/* ---- internal oscillator trim, spec/seq/iosc_trim.tsv */
+/* ---- internal oscillator trim, seq/iosc_trim.tsv */
 
 /*
  * TARGET_T28M: the 12-bit trim target 0x7A4 = 28.0 MHz in 1000 crystal cycles; the high
@@ -81,7 +81,7 @@ void timer2_start(void)
 /* the manual code: both parts in one write (reg_upd: reg_fwr writes one field) */
 #define TRIM_CODE_BITS (CLK_IOSC_EMB_CTRL_CODE_FINE_MASK | CLK_IOSC_EMB_CTRL_CODE_COARSE_MASK)
 /*
- * a count outside target +-12.5 % is not a measurement (spec/seq/iosc_trim.tsv step
+ * a count outside target +-12.5 % is not a measurement (seq/iosc_trim.tsv step
  * 20)
  */
 #define IOSC_WINDOW 245u
@@ -91,7 +91,7 @@ void timer2_start(void)
 uint16_t XDATA clk_iosc_count;
 
 /*
- * refinement state (spec/seq/iosc_trim.tsv steps 15-20): step index tried now, last one, best
+ * refinement state (seq/iosc_trim.tsv steps 15-20): step index tried now, last one, best
  * so far
  */
 static uint8_t XDATA k_try;
@@ -100,7 +100,7 @@ static uint8_t XDATA k_best;
 static uint16_t XDATA best_err;
 
 /*
- * Trim step index k = fine + coarse x (fine range), the order of spec/seq/iosc_trim.tsv step
+ * Trim step index k = fine + coarse x (fine range), the order of seq/iosc_trim.tsv step
  * 16; the manual code and the auto result both hold a fine and a coarse part (generated field
  * names). The one place that turns a step index into the register code.
  */
@@ -123,7 +123,7 @@ static void iosc_measure(void)
 
 /**
  * clk_iosc_on() - switch the internal oscillator on, trim off
- * (spec/seq/iosc_trim.tsv steps 1-3)
+ * (seq/iosc_trim.tsv steps 1-3)
  *
  * Context: phase 07, main context; the caller waits >= 2 ms for the oscillator start, then
  * calls clk_iosc_auto_start().
@@ -139,7 +139,7 @@ void clk_iosc_on(void)
 }
 
 /**
- * clk_iosc_auto_start() - start the hardware auto trim towards 28 MHz (spec/seq/iosc_trim.tsv
+ * clk_iosc_auto_start() - start the hardware auto trim towards 28 MHz (seq/iosc_trim.tsv
  * steps 5-10)
  *
  * Context: main context; the caller polls clk_iosc_trim_done() (the trim-done poll).
@@ -165,7 +165,7 @@ void clk_iosc_auto_start(void)
 
 /**
  * clk_iosc_trim_done() - has the running auto trim or measurement finished
- * (spec/seq/iosc_trim.tsv steps 11, 19)
+ * (seq/iosc_trim.tsv steps 11, 19)
  *
  * Return: true when the trim engine reports done.
  */
@@ -176,7 +176,7 @@ bool clk_iosc_trim_done(void)
 
 /**
  * clk_iosc_refine_begin() - take the auto trim result, start the refinement
- * (spec/seq/iosc_trim.tsv steps 12-18)
+ * (seq/iosc_trim.tsv steps 12-18)
  *
  * Switches to the manual code, sets the refinement range C-1..C+1 around the auto result C
  * (clamped) and starts the first measurement. Until a plausible measurement wins, the best
@@ -204,7 +204,7 @@ void clk_iosc_refine_begin(void)
 }
 
 /**
- * clk_iosc_refine_next() - judge one measurement, start the next one (spec/seq/iosc_trim.tsv
+ * clk_iosc_refine_next() - judge one measurement, start the next one (seq/iosc_trim.tsv
  * steps 16-20)
  * @valid: the measurement finished (clk_iosc_trim_done() before the caller's timeout)
  *
@@ -238,7 +238,7 @@ bool clk_iosc_refine_next(bool valid)
 }
 
 /**
- * clk_iosc_finish() - set the best manual code (spec/seq/iosc_trim.tsv step 21)
+ * clk_iosc_finish() - set the best manual code (seq/iosc_trim.tsv step 21)
  *
  * Return: the register code written.
  */

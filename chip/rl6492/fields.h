@@ -84385,6 +84385,36 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_EN_KEEP  0x54u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_EN_FIXED 0x00u
 
+/* ---- XDATA_E000 (XDATA.E000) DDC_RAM_VGA: page XDATA 0xE000 */
+#define XDATA_E000_REG          0xE000u
+#define XDATA_E000_NOKEEP_MASK  0x00u
+#define XDATA_E000_NOWR_MASK    0x00u
+#define XDATA_E000_W1C_MASK     0x00u
+#define XDATA_E000_FIXED        0x00u
+#define DDC_RAM_VGA_REG         0xE000u
+#define DDC_RAM_VGA_NOKEEP_MASK 0x00u
+#define DDC_RAM_VGA_NOWR_MASK   0x00u
+#define DDC_RAM_VGA_W1C_MASK    0x00u
+#define DDC_RAM_VGA_FIXED       0x00u
+/*
+ * XDATA.E000-E07F (RW bits 7:0): 128-byte EDID the hardware serves at 0x50 on the DDC channel of
+ * the analog input
+ */
+#define XDATA_E000_E07F_REG         XDATA_E000_REG
+#define XDATA_E000_E07F_MASK        0xFFu
+#define XDATA_E000_E07F_SHIFT       0
+#define XDATA_E000_E07F_WIDTH       8
+#define XDATA_E000_E07F_WR_OK       1
+#define XDATA_E000_E07F_KEEP        0x00u
+#define XDATA_E000_E07F_FIXED       0x00u
+#define DDC_RAM_VGA_E000_E07F_REG   XDATA_E000_REG
+#define DDC_RAM_VGA_E000_E07F_MASK  0xFFu
+#define DDC_RAM_VGA_E000_E07F_SHIFT 0
+#define DDC_RAM_VGA_E000_E07F_WIDTH 8
+#define DDC_RAM_VGA_E000_E07F_WR_OK 1
+#define DDC_RAM_VGA_E000_E07F_KEEP  0x00u
+#define DDC_RAM_VGA_E000_E07F_FIXED 0x00u
+
 /* ---- XDATA_E080 (XDATA.E080) DDC_RAM0: page XDATA 0xE080 */
 #define XDATA_E080_REG         0xE080u
 #define XDATA_E080_NOKEEP_MASK 0x00u
@@ -88933,7 +88963,7 @@
 #define MCU_FF3A_WDT_EN_2_FIXED 0x00u
 /*
  * MCU.FF3A.pwm0_src (RW bit 0): PWM0 clock source: 0 the oscillator clock, 1 the M2PLL (350.8 MHz
- * in the RUN profile, spec/seq/boot_order.md). Bit 6 of the same byte is watchdog enable 2: a write
+ * in the RUN profile, seq/boot_order.md). Bit 6 of the same byte is watchdog enable 2: a write
  * keeps it as read
  */
 #define MCU_FF3A_PWM0_SRC_REG   MCU_FF3A_REG

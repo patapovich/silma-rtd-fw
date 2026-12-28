@@ -9,7 +9,7 @@
 # without a row of values.tsv here has code of its own (svc/svc_ddcci.c, svc/svc_vcp.c). access wo = Set only, Get answers unsupported.
 # calib = only the images with the calibration table (lib/calib_image.h SILMA_CALIB), README.md "Calibration table": its two codes are table
 # codes (Table Read / Write, access - ), served by svc/svc_calib.c; Get VCP answers unsupported.
-# hdmi = only the images whose one input is HDMI (lib/input_image.h SILMA_HDMI_ONLY; README.md "Input"); dp = only those with the DP receiver:
+# hdmi = only the images whose one input is HDMI (lib/input_image.h SILMA_HDMI_ONLY; README.md "Input"); dp = only those with a second input:
 # a list without a stored setting, served by svc/svc_ddcci.c. A code may have one row of each of these two kinds.
 # vga = only the images with the analog input (lib/input_image.h SILMA_VGA_IN), README.md "Analog input": adjustments of the mode shown, served by
 # svc/svc_vga.c; Get answers unsupported while no analog picture is shown.
@@ -30,7 +30,7 @@ vcp	name	access	setting	max	source	codes	image
 0x30	vertical position	rw	(V start)	100	MCCS 2.2 (a larger value moves the picture up); 50 = the timing's own place	-	vga
 0x3E	clock phase	rw	(sampling phase)	63	MCCS 2.2	-	vga
 0x60	input source	rw	input	0	MCCS 2.2 (input select: 11 HDMI 1)	11	hdmi
-0x60	input source	rw	(input select)	1	MCCS 2.2 (input select: 11 HDMI 1, 0F DisplayPort 1); the USB-C input is 0F, the signal it carries (MCCS has no code for the plug); the order = SVC_NAMED_* of svc/svc.h	11 0F	dp
+0x60	input source	rw	(input select)	1	MCCS 2.2 (input select: 11 HDMI 1, 0F DisplayPort 1, 01 analog video 1); the USB-C input is 0F, the signal it carries (MCCS has no code for the plug); 0F/01 = 0F with the DP receiver, 01 with the analog input; the order = SVC_NAMED_* of svc/svc.h	11 0F/01	dp
 0x62	audio speaker volume	rw	volume	100	MCCS 2.2; spec/audio/README.md C1, S7; a Set above the maximum is ignored, not clamped (a host that means "mute" or "fixed" by a high code must not get full volume)	-	audio
 0x6C	video black level red	rw	black_red	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour
 0x6E	video black level green	rw	black_green	254	MCCS 2.2; spec/colour/contrast.tsv black_zero	-	colour

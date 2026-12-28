@@ -7,7 +7,7 @@
 /**
  * board_ir_pin() - give pin 22 to the infrared decoder; an input like its reset function
  *
- * Rule PIN.IR (spec/never_write.tsv). Context: main, before the decoder starts.
+ * Rule PIN.IR (never_write.tsv). Context: main, before the decoder starts.
  */
 void board_ir_pin(void)
 {

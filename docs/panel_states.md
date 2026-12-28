@@ -6,7 +6,7 @@ internal). `pnl_main_step()` (svc/svc_panel.c) only dispatches: each phase is on
 numbers and one step function. The public panel state `PS_*` (OFF, VIDEO, LIT, FAULT, ...) is a separate record
 for the status block and the side jobs; it is not drawn here.
 
-Phases and their design keys (spec/edp, the panel sequences of spec/seq/README.md):
+Phases and their design keys (spec/edp, the panel sequences of spec/chip/seq.md):
 
 | phase | design key | what |
 |---|---|---|

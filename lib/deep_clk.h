@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Numbers of an HDMI deep colour input (spec/seq/rx_deep.tsv): the pixel
+ * Numbers of an HDMI deep colour input (seq/rx_deep.tsv): the pixel
  * clock from the TMDS clock, and the codes of the PLL that makes it. A source with 10 or 12 bits
  * per component sends 10 / 8 or 12 / 8 TMDS characters for a pixel. Pure: the driver
  * ip/hdmi_rx/mac_deep.c writes the codes.

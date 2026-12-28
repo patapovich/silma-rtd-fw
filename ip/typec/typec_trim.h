@@ -9,7 +9,7 @@
 /**
  * typec_trim() - the port's trims from the chip's efuse over the set-up's fixed values
  *
- * spec/seq/typec_trim.tsv: after the step table of the set-up, before the attach state machine is
+ * seq/typec_trim.tsv: after the step table of the set-up, before the attach state machine is
  * armed. A chip without trims, or a read that does not finish, keeps the fixed values. Busy for
  * the efuse reads: two, at most about 1 ms each. Context: main.
  */

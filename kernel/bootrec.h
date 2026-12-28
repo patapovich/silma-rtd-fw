@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Boot record, crash record and the deliberate reset (spec/debug_slave.md,
- * spec/seq/reset_paths.tsv).
+ * seq/reset_paths.tsv).
  */
 #ifndef SILMA_KERNEL_BOOTREC_H
 #define SILMA_KERNEL_BOOTREC_H

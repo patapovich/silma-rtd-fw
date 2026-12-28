@@ -7,6 +7,7 @@ view_base_mm	350	mm; viewing distance = view_base_mm + view_per_diag x panel dia
 view_per_diag	0.5	mm per mm of diagonal
 cap_arcmin_target	20	arc minutes of capital letter height at the viewing distance
 cap_arcmin_min	16	arc minutes; never smaller (build error)
+cap_arcmin_dense	12	arc minutes; the least size on a panel so dense that the largest text of the 24 x 36 cell stays near the minimum above (STYLE.md "A panel of another size")
 cap_px_min	11	pixels of capital height; floor for anti-aliased 2-bit glyphs
 tile_bits	2	bits per pixel of text tiles
 sram_headroom_words	216	words of OSD memory left free on every page, worst key set x orientation x edit state (build error below)

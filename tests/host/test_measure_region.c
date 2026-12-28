@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the active-region count verbs of ip/measure/measure.c (spec/seq/meas_region.tsv)
+ * Host test of the active-region count verbs of ip/measure/measure.c (seq/meas_region.tsv)
  * on a fake register space: the start writes, the pop writes, the 24-bit counts, and which status
  * flag refuses a count. The bench case (both timeout flags set, overflow
  * clear, valid counts at 30 Hz) must give the counts; an overflow flag must refuse them.
- * Also which error flags of the off-line measure (spec/seq/rx_measure.tsv) refuse a result.
+ * Also which error flags of the off-line measure (seq/rx_measure.tsv) refuse a result.
  *
  * ip/measure/measure.c is included here with REG8() redirected to reg_mem[]; the table player and
  * the receiver verbs it also calls are stubs (no region verb uses them).

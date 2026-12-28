@@ -10,7 +10,7 @@
 /* lower band edges, 100 kHz, lowest row first (chip/chip.h) */
 static const uint16_t CODE band_lo_100khz[CHIP_TMDS_BANDS] = CHIP_TMDS_BAND_LO_100KHZ;
 
-/* the tracking window is count -/+ count / 64 (spec/seq/rx_clkdet.tsv: c -/+ (c >> 6)) */
+/* the tracking window is count -/+ count / 64 (seq/rx_clkdet.tsv: c -/+ (c >> 6)) */
 #define TMDS_WINDOW_SHIFT 6u
 
 /* count + count / 64, at most U16_MAX (tmds_window_hi()); called directly inside this bank */
@@ -136,7 +136,7 @@ static uint16_t count_dist(uint16_t a, uint16_t b)
  * @tmds_count: detector count of the TMDS clock (same detector and reference: no unit conversion)
  * @band_max: highest VCO band code
  *
- * See spec/seq/rx_phy_lock.tsv step 108h. The count rises with the frequency and the VCO frequency
+ * See seq/rx_phy_lock.tsv step 108h. The count rises with the frequency and the VCO frequency
  * with the band code (band 0x32 below 209.32 MHz, 0x33 above). A VCO below the
  * clock, or no count (as the reference), looks one band up; a VCO above it one band down; equal
  * counts or a band at its limit stay. Context: main (pure; code bank 1, DEBUG bank 5).
@@ -161,7 +161,7 @@ uint8_t tmds_vco_next(uint8_t band, uint16_t vco_count, uint16_t tmds_count,
  * @next_count: the VCO count on @next (TMDS_VCO_NO_COUNT: none or not counted)
  * @tmds_count: detector count of the TMDS clock
  *
- * See spec/seq/rx_phy_lock.tsv step 108h (band5 follow-up 2026-12-14: the reference only
+ * See seq/rx_phy_lock.tsv step 108h (band5 follow-up 2026-12-14: the reference only
  * steps one band up when the VCO is below; at 209.25 MHz,
  * failed locks: the data lanes about 6 % slow on band 0x32 and 7 % fast on 0x33, so the step is not
  * always the closer band). Without a count of @band, or of @next above @band, the reference step

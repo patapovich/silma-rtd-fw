@@ -468,7 +468,7 @@ def main():
         bad = []
         for fn, txt in files.items():
             p = os.path.join(ROOT, 'chip', chip, fn)
-            if not os.path.exists(p) or open(p).read() != txt:
+            if not os.path.exists(p) or not cfmt.fresh(open(p).read(), txt):
                 bad.append(fn)
                 print('GEN-STALE chip/%s/%s differs from a fresh generation from spec/chip/%s/regs.tsv '
                       '(run: make regs)' % (chip, fn, chip))

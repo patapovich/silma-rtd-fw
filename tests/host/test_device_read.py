@@ -191,7 +191,7 @@ check(D.link(six, odd)['kbps'] is None, 'a clock of no usual speed is not rounde
 
 # the HDMI input: a read from before these rows does not tell it
 check(D.receiver(six, pic) is None and D.receiver(six, off) is None, 'no word about the input in an old read')
-rx = dict(pic, regs=dict(pic['regs'], **{'0x3100': '30', '0x02A7': '8F'}))      # what the first board's firmware sets (spec/seq)
+rx = dict(pic, regs=dict(pic['regs'], **{'0x3100': '30', '0x02A7': '8F'}))      # what the first board's firmware sets (its sequences)
 check(D.receiver(six, rx) == {'port': 1, 'swap_br': False, 'swap_pn': False}, 'the input: port 1, nothing swapped')
 rx['regs'].update({'0x3100': '50', '0x02A7': 'EF'})
 check(D.receiver(six, rx) == {'port': None, 'swap_br': True, 'swap_pn': True}, 'the input: a source nobody knows, both swapped')

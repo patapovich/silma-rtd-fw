@@ -122,10 +122,6 @@ def gen_c(lows, rows, seen):
             % (SPEC, CHIP, '/* %s */\n' % ', '.join(src) if src else '', body))
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
@@ -134,7 +130,7 @@ def main():
     files = {'chip/%s/rxphy_rows.h' % CHIP: gen_h(rows), 'chip/%s/rxphy_rows.c' % CHIP: gen_c(lows, rows, seen)}
     if a.check:
         stale = [n for n, t in files.items()
-                 if not os.path.exists(os.path.join(ROOT, n)) or squash(text(n)) != squash(t)]
+                 if not os.path.exists(os.path.join(ROOT, n)) or cfmt.squash(text(n)) != cfmt.squash(t)]
         if stale:
             die('stale: %s (run: make rxphy)' % ' '.join(stale))
         print('gen_rxrows: %d rows of %d bytes: fresh' % (len(lows), len(rows)))

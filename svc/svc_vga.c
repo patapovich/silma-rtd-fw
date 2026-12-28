@@ -13,6 +13,7 @@
  * each of its passes; an image has one such input.
  */
 #include "svc/svc.h"
+#include "ip/ddc/ddc.h" /* ddc_vga_edid() */
 #include "ip/edp/edp.h" /* edp_adc_bandgap() */
 #include "ip/in/in.h"
 #include "kernel/k.h"            /* k_get_mode(), k_now16() */
@@ -34,6 +35,7 @@
  * struct svc_vga_state - the service's state
  * @phase: VP_*
  * @rx_up: the HDMI receiver's init has run
+ * @edid: the EDID is served, or could not be
  * @gen: in_vga_gen() of the last verdict
  * @verdict: E_OK shown by the policy, E_POLICY refused with @dec, E_VIDEO nothing
  * @fed: the input service has a description of this input
@@ -47,6 +49,7 @@
 static struct svc_vga_state {
 	uint8_t phase;
 	uint8_t rx_up;
+	uint8_t edid;
 	uint8_t gen;
 	uint8_t verdict;
 	uint8_t fed;
@@ -57,6 +60,8 @@ static struct svc_vga_state {
 	struct policy_panel pan;
 	struct mode_decision dec;
 } XDATA svc_vga;
+
+uint8_t XDATA svc_dp_away;
 
 /* the facts of svc_in_vga an analog signal leaves open */
 static void vga_facts(void)
@@ -221,12 +226,33 @@ void svc_dp_rx_up(void) BANKED
 }
 
 /**
+ * svc_dp_rx_off() - the HDMI receiver switches the input group off now (power.md P9)
+ *
+ * The analog blocks lie in it: they go first. The next look of the receiver brings both back
+ * (svc_dp_rx_up()). Also asked when the group is off already.
+ * Context: main.
+ */
+void svc_dp_rx_off(void) BANKED
+{
+	svc_vga.rx_up = 0u;
+	if (svc_vga.phase != VP_RUN)
+		return;
+	in_vga_power_down();
+	svc_vga.phase = VP_WAIT;
+}
+
+/**
  * svc_dp_pass() - one main loop pass of the analog input
  *
  * Context: main (the kernel's pass, after the services).
  */
 void svc_dp_pass(void) BANKED
 {
+	if (svc_vga.edid == 0u) {
+		svc_vga.edid = 1u;
+		ddc_vga_edid();
+		svc_input_vga_start();
+	}
 	if (svc_vga.phase == VP_WAIT) {
 		/* the run-mode rule of the receivers: never in safe mode or the hold-off */
 		if (svc_vga.rx_up == 0u || k_get_mode() != MODE_RUN)
@@ -244,6 +270,7 @@ void svc_dp_pass(void) BANKED
 	}
 	svc_input_vga_pass();
 	(void)in_vga_lock_step();
+	svc_dp_away = in_vga_away();
 	if (in_vga_kept() != svc_vga.kept) {
 		svc_vga.kept = in_vga_kept();
 		svc_set_vga();

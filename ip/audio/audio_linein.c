@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Line-in converter of the chip (spec/seq/audio_linein.tsv, spec/audio/README.md S13), for a board
+ * Line-in converter of the chip (seq/audio_linein.tsv, spec/audio/README.md S13), for a board
  * whose description lists linein among its inputs. The samples go through the volume block to the
  * DAC, so the mute and volume order of svc/svc_audio.c stays; the audio PLL at the 48 kHz clock is
  * the receiver's side (hdmirx_audio_linein()). No board has it: make AUDIO=linein is a compile
@@ -49,7 +49,7 @@ static void linein_start(void)
  * audio_linein() - the volume block and the DAC play the line-in, or the receivers again
  * @on: 0 = the receivers, converter muted and without power; else the line-in
  *
- * See spec/seq/audio_linein.tsv. The caller has the volume at 0, the DAC powered and, for the
+ * See seq/audio_linein.tsv. The caller has the volume at 0, the DAC powered and, for the
  * line-in, its clock running (hdmirx_audio_linein()).
  *
  * Context: main.

@@ -1,5 +1,5 @@
 # Receiver event ring (LAB builds only, XDATA DE00-DEFF; export only, the firmware takes no decision from it; LAB
-# builds refuse pokes there: spec/edp/debug_poke_allow_lab.tsv PO.NO.RING). BL-157 stage s (silma2 bl-157r: the link
+# builds refuse pokes there: debug_poke_allow_lab.tsv PO.NO.RING). BL-157 stage s (silma2 bl-157r: the link
 # is clean inside the N60 quiet-return window, the right timing is published 2-4 times a blank and the glitch class
 # re-measures): one entry per receiver event of the window, so the bench reads the order and the measured values of
 # the whole window ONCE (one 256-byte read at +40 s) instead of sampling it. The receiver service reports each event

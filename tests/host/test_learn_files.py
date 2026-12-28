@@ -4,20 +4,27 @@
 """Host test of tools/learn_files.py: the files made from what the PCB800869 told (tests/host/device_reads, the factory firmware's
 pins and link, the panel's own data) against the tables of that board and panel that were made by hand. What a person sees is given
 here as the board page has it."""
+import contextlib
+import io
 import json
 import os
 import re
+import shutil
 import sys
+import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-sys.path.insert(0, os.path.join(ROOT, 'tools'))
+sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tools', 'gates')]
 import board_spec  # noqa: E402
 import device_read as D  # noqa: E402
+import gate_hwfiles  # noqa: E402
 import gen_board as B  # noqa: E402
 import learn_files as F  # noqa: E402
 import learner as L  # noqa: E402
 import target  # noqa: E402
 from silmalib import values as V  # noqa: E402
+from silmalib import front  # noqa: E402
+from silmalib.fit import Hw  # noqa: E402
 
 BOARD, CHIP = 'pcb800869', 'rl6492'
 # role of the board's pin table -> use in the file, and the word of its level
@@ -102,7 +109,7 @@ def main():
         pass
 
     told = load('panel')
-    f = {'name': 'Board', 'printed': 'text', 'day': '2026-12-27', 'chip': CHIP, 'names': F.pin_names(plans, CHIP), 'pins': pins, 'picture': pic,
+    f = {'name': 'Board', 'printed': 'text', 'day': '2026-12-27', 'chip': CHIP, 'names': F.pin_names(plans, CHIP), 'jobs': F.pin_jobs(ROOT, CHIP), 'ddc_channel': 1, 'pins': pins, 'picture': pic,
          'roles': roles, 'lamps': lamps, 'left': left, 'write_protect': reg['flash_protect'], 'link': D.link(plan, load('picture2')),
          'receiver': {'port': 1, 'swap_br': False, 'swap_pn': False}, 'buttons': {'press': (1, 8, 24), 'up': (1, 32, 48)},
          'flash': (1, (0x5E, 0x60, 0x14)), 'crystal_khz': 14290.0, 'efuse': told['efuse'], 'caps': bytes.fromhex(told['caps']), 'edid': bytes.fromhex(told['edid'])}
@@ -129,7 +136,9 @@ def main():
     check(lines['buttons'] == 'pin %s, analog' % page['keys']['pin'], 'the button line')
     uses = list(lines)
     check(uses.index('backlight enable') < uses.index('panel supply'), 'the backlight is made safe before the supply')
-    check(len(lines) + len(nameless) == len(pins) + 1 and nameless == [0x1005, 0x1011], 'every pin of the table has a line, or no pin of its own')
+    fixed = re.findall(r'(?m)^# Pin (\d+) has a fixed job in the chip \((\w+)\)', text)
+    check(('80', 'bl_pwm') in fixed and not {'pin ' + n for n, _ in fixed} & set(by_pin), 'a pin with a fixed job is told, and has no line: %r' % fixed)
+    check(len(lines) + len(nameless) + len(fixed) == len(pins) + 1 and nameless == [0x1005, 0x1011], 'every pin of the table has a line, a job or no pin of its own')
 
     m = board_spec.flash_map(ROOT, BOARD)
     check(v['board']['flash'] == '%d MB, id %s' % (m['size'] >> 20, ' '.join(re.findall('..', m['jedec']))), 'flash')
@@ -137,7 +146,7 @@ def main():
     with open(os.path.join(ROOT, 'board', BOARD, 'board_wiring.h'), encoding='utf-8') as fh:
         wired = dict(re.findall(r'^#define BOARD_HDMI_(\w+) +(\d)u', fh.read(), re.M))
     yes = {'0': 'no', '1': 'yes'}
-    check(v['hdmi'] == {'receiver port': wired['PORT'], 'swap blue-red': yes[wired['SWAP_BR']], 'swap polarity': yes[wired['SWAP_PN']]}, 'HDMI: %r' % v['hdmi'])
+    check(v['hdmi'] == {'receiver port': wired['PORT'], 'ddc channel': '1', 'swap blue-red': yes[wired['SWAP_BR']], 'swap polarity': yes[wired['SWAP_PN']]}, 'HDMI: %r' % v['hdmi'])
     hand = {k: int(r['value'], 0) for k, r in L.first_panel(ROOT).items() if re.fullmatch(r'0x[0-9A-Fa-f]+|\d+', r['value'])}
     port = v['panel port']
     check((port['lanes'], port['lane speed'], port['lane order']) == (str(hand['lanes']), '%g Gb/s' % (hand['link_rate'] * 0.27), '0 1 2 3'), 'link: %r' % port)
@@ -146,9 +155,9 @@ def main():
     check(F.drive_level(dict(f['link'], drive='A0'), f['efuse']) == (None, '0') and F.drive_level(f['link'], (3, 0)) == (None, '0'), 'a drive nobody knows has no name')
 
     # what is not known is not made up
-    bare, _ = F.board_text(dict(f, receiver=None, crystal_khz=None, buttons={}, write_protect=None, roles=none, lamps=[], left=[reg['panel_vcc'], reg['bl_en']]))
+    bare, _ = F.board_text(dict(f, receiver=None, ddc_channel=None, crystal_khz=None, buttons={}, write_protect=None, roles=none, lamps=[], left=[reg['panel_vcc'], reg['bl_en']]))
     b = values(bare)
-    check(b['hdmi']['receiver port'] == b['hdmi']['swap polarity'] == b['board']['crystal'] == 'not known', 'not known: %r' % b['hdmi'])
+    check(b['hdmi']['receiver port'] == b['hdmi']['ddc channel'] == b['hdmi']['swap polarity'] == b['board']['crystal'] == 'not known', 'not known: %r' % b['hdmi'])
     check(b['pins']['with picture 1'] == 'pin 78, push-pull, on high' and b['pins']['with picture 2'] == 'pin 79, open drain, on low'
           and 'buttons' not in b['pins'] and 'flash write protect' not in b['pins'], 'pins without a job: %r' % b['pins'])
     check(values(F.board_text(dict(f, crystal_khz=27000.0))[0])['board']['crystal'] == '27.000 MHz', 'another crystal is told as measured')
@@ -167,6 +176,26 @@ def main():
           and n('v total') - hand['v_active'] - n('v sync') - n('v back porch') >= limits['fp_min'].value, 'the timing is inside the limits: %r' % t)
     check([int(x.split()[0]) for x in p['power'].values()] == [hand[row] for _, row in F.WAITS], 'the waits')
     check(p['reports']['ids'] == 'APP C104' and p['limits']['h total'] == '%s .. %s' % (t['h total'], t['h total']), 'id and limits')
+    # both files are files ./silma takes, the one with nothing known too, and tools/gen_board.py makes the pins of the learnt one
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
+        for x in ('spec', 'board', 'chip', 'ip', 'tools'):
+            os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
+        for rel, said in (('boards/learnt', text), ('boards/bare', bare), ('panels/learnt', F.panel_text(f))):
+            with open(os.path.join(d, 'hw', rel + '.conf'), 'w', encoding='utf-8') as fh:
+                fh.write(said)
+                check(not front.NOT_SHARED.search(said.replace('\n', ' ')) and max(map(len, said.split('\n'))) <= front.SHARE_LINE, './silma share takes ' + rel)
+        hw = Hw(os.path.join(d, 'hw'))
+        check(not hw.bad and 'learnt' in hw.boards and 'bare' in hw.boards and 'learnt' in hw.panels, 'files with mistakes: %s' % [str(e) for e in hw.bad])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = gate_hwfiles.main(d)
+        check(code == 0, 'with the learnt files in hw/ the images of the other boards are still made: ' + out.getvalue())
+        try:
+            limits = V.limits(hw.panels['learnt'])
+            check(limits['follow_vblank_max'].value == limits['nominal_vblank_max'].value, 'a frame of a changing refresh has the blank of every other')
+        except ValueError as e:
+            check(False, 'the limits of the learnt panel: %s' % e)
     try:
         F.panel_text(dict(f, edid=bytes(128)))
         check(False, 'a panel without a timing gets a file')

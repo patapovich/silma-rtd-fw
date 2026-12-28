@@ -5,8 +5,8 @@
  * the CC logic, the PD block and the VBUS converter (every write logged), the chip's step table
  * players, the message layer (ip/typec/typec_pd.h) and the sink policy (lib/pd.h) as recorders
  * with scripted answers.
- * Cases: the set-up's own writes are the spec's non-table rows of spec/seq/typec_setup.tsv in
- * file order (read from the spec at run time, the table ranges from spec/seq/tables_dp.tsv);
+ * Cases: the set-up's own writes are the spec's non-table rows of seq/typec_setup.tsv in
+ * file order (read from the spec at run time, the table ranges from seq/tables_dp.tsv);
  * nothing attached; attach on CC2 (the attach table with the pin, the spec's last attach writes,
  * the id counters, the policy); VBUS at the present level exactly is no VBUS; one transmit at a
  * time (no received message and no poll while one runs, its result reported once); the transmit
@@ -321,11 +321,11 @@ static bool in_ranges(const char *r, int s)
 	return false;
 }
 
-/* the steps of table t in spec/seq/tables_dp.tsv */
+/* the steps of table t in seq/tables_dp.tsv */
 static void table_steps(const char *t, char *out, size_t n)
 {
 	char ln[1024];
-	FILE *fp = fopen("spec/seq/tables_dp.tsv", "r");
+	FILE *fp = fopen("spec/chip/rl6492/seq/tables_dp.tsv", "r");
 
 	out[0] = '\0';
 	if (!fp)
@@ -355,9 +355,9 @@ static void test_setup(void)
 	       "set-up: the table, the trims and the policy's set-up once");
 	EXPECT(typec_state() == TYPEC_DETACHED, "set-up: detached");
 	table_steps("typec_setup", steps, sizeof(steps));
-	EXPECT(steps[0] != '\0', "set-up: table typec_setup in spec/seq/tables_dp.tsv");
-	fp = fopen("spec/seq/typec_setup.tsv", "r");
-	EXPECT(fp, "set-up: spec/seq/typec_setup.tsv readable (run from the tree root)");
+	EXPECT(steps[0] != '\0', "set-up: table typec_setup in seq/tables_dp.tsv");
+	fp = fopen("spec/chip/rl6492/seq/typec_setup.tsv", "r");
+	EXPECT(fp, "set-up: seq/typec_setup.tsv readable (run from the tree root)");
 	if (!fp)
 		return;
 	while (fgets(ln, sizeof(ln), fp)) {

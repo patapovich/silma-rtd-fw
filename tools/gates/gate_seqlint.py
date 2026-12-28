@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""Gate seqlint: the sequence tables spec/seq/*.tsv are machine-readable (spec/seq/README.md).
+"""Gate seqlint: the sequence tables spec/chip/<chip>/seq/*.tsv are machine-readable (spec/chip/seq.md).
 
 Usage: gate_seqlint.py SPEC_DIR [--allow FILE]
 
 Checks, per table:
-  SEQ-HDR    the header is exactly the fifteen columns of spec/seq/README.md
+  SEQ-HDR    the header is exactly the fifteen columns of spec/chip/seq.md
   SEQ-COLS   every row has fifteen fields
   SEQ-STEP   step ids are a number with an optional letter suffix, and unique in the file
-  SEQ-OP     the op is one of the operations of spec/seq/README.md
+  SEQ-OP     the op is one of the operations of spec/chip/seq.md
   SEQ-CTX    ctx is main, isr or any
   SEQ-GAP    max_gap_us is '-' or a positive number
   SEQ-GROUP  atomic_group is '-' or a lower-case name, and the steps of one group are consecutive
@@ -44,7 +44,7 @@ def lint(path):
     f = os.path.basename(path)
     rows = [ln.rstrip('\n').split('\t') for ln in open(path, encoding='utf-8')]
     if not rows or tuple(rows[0]) != COLS:
-        return ['SEQ-HDR    %s: header is not the %d columns of spec/seq/README.md' % (f, len(COLS))]
+        return ['SEQ-HDR    %s: header is not the %d columns of spec/chip/seq.md' % (f, len(COLS))]
     seen = set()
     groups = {}
     prev_group = None
@@ -110,9 +110,9 @@ def main():
         args = args[:1]
     if len(args) != 1:
         sys.exit(__doc__)
-    files = sorted(f for f in glob.glob(os.path.join(args[0], 'seq', '*.tsv')) if not re.search(r'/tables(_\w+)?\.tsv$', f))
+    files = sorted(f for f in glob.glob(os.path.join(args[0], 'chip', '*', 'seq', '*.tsv')) if not re.search(r'/tables(_\w+)?\.tsv$', f))
     if not files:
-        sys.exit('seqlint: no tables under %s/seq' % sys.argv[1])
+        sys.exit('seqlint: no tables under %s/chip/*/seq' % sys.argv[1])
     errs = []
     for p in files:
         errs += lint(p)

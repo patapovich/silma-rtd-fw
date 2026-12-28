@@ -3,7 +3,7 @@
 /*
  * LAB register pokes (spec/edp/lab.md, rules M1A.LABOPT and M1A.LAB). LAB builds only: the release
  * build does not link this file. The addresses of lab_hw_poke() come from the generated LAB write
- * table (spec/edp/debug_lab_write_allow.tsv) through svc/svc_lab.c, never from a command argument.
+ * table (debug_lab_write_allow.tsv) through svc/svc_lab.c, never from a command argument.
  */
 #include "chip_fields.h"
 #include "hal/reg.h"

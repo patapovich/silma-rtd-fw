@@ -342,7 +342,7 @@ extern volatile uint8_t XDATA k_lab_st; /* K_LAB_* bits */
 extern volatile uint8_t XDATA k_in_req;
 #endif
 
-/* Interrupt vectors (spec/irq.tsv) */
+/* Interrupt vectors (irq.tsv) */
 #define VEC_INT0   0 /* 0x03 */
 #define VEC_TIMER0 1 /* 0x0B */
 #define VEC_INT1   2 /* 0x13 */

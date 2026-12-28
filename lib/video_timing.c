@@ -164,7 +164,7 @@ bool video_window_fits(const struct video_window XDATA *w,
  * design:measure (reference build run-time monitor step): a counting pop has an H period above 0, a
  * V period longer than its active height, an H total longer than its active width, and H total x
  * line rate equal to the detector's clock within the tolerance. Line rate = CHIP_MEAS_CLK_KHZ / H
- * period, the measure clock halved above CHIP_MEAS_DIV2_100KHZ (spec/seq/rx_measure.tsv step 15).
+ * period, the measure clock halved above CHIP_MEAS_DIV2_100KHZ (seq/rx_measure.tsv step 15).
  * Precondition (enforced by svc_hdmi): 8-bit colour, TMDS clock = pixel clock. Context: main
  * (writes the long division's operands, lib/long_div.h).
  *
@@ -205,25 +205,38 @@ bool video_timing_counting(const struct video_timing XDATA *t, uint16_t count,
  * @held: the timing the display plan was made for
  * @counting: video_timing_counting() of @pop
  * @agree: consecutive counting pops that make a timing change (POP_AGREE)
+ * @step: the same for the held mode with a V total one line off
  *
  * design:measure (reference build run-time monitor step): a pop that does not count is garbled
- * (POP_BAD, a glitch); a counting pop on the held timing (video_timing_near_rate()) resets the vote
- * (POP_SAME); a counting pop on another timing starts or extends the vote for that timing
- * (POP_WAIT) and @agree agreeing pops in a row are a timing change (POP_CHANGE). A pop on a third
- * timing restarts the vote, so disagreeing pops never count. Context: any (pure).
+ *(POP_BAD, a glitch); a counting pop on the held timing (video_timing_near_rate()) resets the vote
+ *(POP_SAME); a counting pop on another timing starts or extends the vote for that timing (POP_WAIT)
+ *and @agree agreeing pops in a row are a timing change (POP_CHANGE). A pop on a third timing
+ *restarts the vote, so disagreeing pops never count.
  *
- * Return: POP_SAME, POP_BAD, POP_WAIT or POP_CHANGE.
+ * A pop one line off the held V total is no glitch (POP_STEP), but it votes for that V total:
+ * jitter goes back to the held one or to its other side (two lines apart, the vote restarts), a
+ * source that changed its V total by one line stays, and the held plan does not fit it
+ *. @step such pops in a row are a timing change. Context: any (pure).
+ *
+ * Return: POP_SAME, POP_BAD, POP_WAIT, POP_CHANGE or POP_STEP.
  */
 uint8_t video_pop_vote(struct pop_vote XDATA *v, const struct video_timing XDATA *pop,
-		       const struct video_timing XDATA *held, bool counting, uint8_t agree) BANKED
+		       const struct video_timing XDATA *held, bool counting, uint8_t agree,
+		       uint8_t step) BANKED
 {
+	uint8_t other = POP_WAIT;
+
 	if (!counting) {
 		v->agree = 0u;
 		return POP_BAD;
 	}
 	if (video_timing_near_rate(pop, held)) {
-		v->agree = 0u;
-		return POP_SAME;
+		if (pop->v_total == held->v_total) {
+			v->agree = 0u;
+			return POP_SAME;
+		}
+		other = POP_STEP;
+		agree = step;
 	}
 	if (v->agree && video_timing_near_rate(pop, (const struct video_timing XDATA *)&v->cand)) {
 		v->agree++;
@@ -231,5 +244,5 @@ uint8_t video_pop_vote(struct pop_vote XDATA *v, const struct video_timing XDATA
 		xdata_copy(v->cand.key, (const uint8_t XDATA *)pop, sizeof(v->cand.key));
 		v->agree = 1u;
 	}
-	return v->agree >= agree ? POP_CHANGE : POP_WAIT;
+	return v->agree >= agree ? POP_CHANGE : other;
 }

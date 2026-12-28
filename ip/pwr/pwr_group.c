@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Display power group A (spec/seq/display_power.tsv). P0_09 is always on: it switches the group,
+ * Display power group A (seq/display_power.tsv). P0_09 is always on: it switches the group,
  * so its reads and read-modify-writes are safe in any group state. No P0_09 mask includes bit 3
  * (crystal clock select, rule M1A.XTALSEL); P0_F0 bits 2:0 and P0_F1 are never written (rule
  * M1A.OTHERGROUPS). The waits here are busy polls of at most 250 us; the ready-check spacing (1 ms)
@@ -14,7 +14,7 @@
 #include "lib/records.h"
 #include "board_gen.h"
 
-/* power-on flag wait 250 us (spec/seq/display_power.tsv steps 8, 10) */
+/* power-on flag wait 250 us (seq/display_power.tsv steps 8, 10) */
 #define FLAG_WAIT_US 250u
 /* one flag read per delay step */
 #define FLAG_POLL_US HAL_DELAY_STEP_US

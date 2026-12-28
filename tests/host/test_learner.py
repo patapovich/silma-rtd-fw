@@ -31,6 +31,7 @@ class Fake:
     def __init__(self, supply=SUPPLY, hot_plug=HOT_PLUG):
         self.ram = {P['LB_BASE'] + i: 0 for i in range(P['LB_LEN'])}
         self.ram.update({P['LB_BASE']: P['LB_MAGIC0_V'], P['LB_BASE'] + 1: P['LB_MAGIC1_V'], P['LB_BASE'] + 2: P['LB_VERSION_V']})
+        self.ram.update(zip(range(L.FIRST_BLOCK, L.FIRST_BLOCK + 4), b'F1\x02\x02'))       # its slave is on DDC1
         self.put, self.pins, self.now, self.end, self.was = bytearray(P['LT_LEN']), {}, 0.0, None, None
         self.supply, self.hot_plug, self.sent, self.reply, self.moves = supply, hot_plug, [], b'', []
 

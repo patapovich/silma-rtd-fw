@@ -169,7 +169,7 @@
 /*
  * the limits a request can not get round. A move ends by itself; a pin that is kept goes
  * back when no request came for LN_HEARD_MS; and between two times that a pin is as with a picture
- * lie LN_REST_MS, because it may be the panel's supply (spec/seq/panel_on.tsv step 2)
+ * lie LN_REST_MS, because it may be the panel's supply (seq/panel_on.tsv step 2)
  */
 #define LN_LET_MAX  100u /* 1 s */
 #define LN_SHOW_MAX 100u /* 1 s */

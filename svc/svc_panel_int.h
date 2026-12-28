@@ -43,10 +43,10 @@
 /* PL_LINK_OFS: PL_LINK keeps DPCD 0x200-0x207, each byte at its own offset */
 #define PL_DPCD(a) (PL_LINK + ((a) - DPCD_SINK_COUNT))
 /*
- * panel power-on (spec/seq/panel_on.tsv step 2b): after a transmitter clock restart, before
+ * panel power-on (seq/panel_on.tsv step 2b): after a transmitter clock restart, before
  * the HPD record
  */
-#define HPD_SETTLE_MS 60u /* spec/edp/aux.md, spec/seq/panel_on.tsv step 2b */
+#define HPD_SETTLE_MS 60u /* spec/edp/aux.md, seq/panel_on.tsv step 2b */
 /* R3.AUXWIN: the first 0x600 write is repeated until 250 ms after FE21 = 1 */
 #define AUXWIN_MS       250u /* spec/edp/aux.md R3.AUXWIN, panel T2 200 ms + 50 ms */
 #define PHY_SETTLE_MS   10u  /* spec/edp/edp_phy.md wait >= 10 ms */
@@ -195,7 +195,7 @@ struct panel_state {
 	uint8_t bc_n;
 	/*
 	 * 1: safe mode, only the group A power-up and the transmitter off
-	 * (spec/seq/fault_paths.tsv)
+	 * (seq/fault_paths.tsv)
 	 */
 	uint8_t safe_run;
 	/* CMU start */
@@ -208,14 +208,14 @@ struct panel_state {
 	/* first ready read, 100 us units after the watchdog on (0xFF = not seen) */
 	uint8_t cmu_first;
 	uint8_t cmu_wdog;
-	uint16_t cmu_t; /* tick of the CMU watchdog on (spec/seq/dptx_cmu.tsv step 19) */
+	uint16_t cmu_t; /* tick of the CMU watchdog on (seq/dptx_cmu.tsv step 19) */
 	/* round 3: the HPD record and the AUX window of the first 0x600 write */
 	/* 1: record 0x59-0x5C after the next 0x600 transaction (once per bring-up) */
 	uint8_t lc_rec;
 	uint8_t auxwin;     /* 1: the first 0x600 write may be repeated (R3.AUXWIN) */
 	uint8_t rep_open;   /* 1: status 0x5E/0x5F not yet set in this bring-up */
 	uint16_t auxwin_t0; /* FE21 = 1, or LAB_PARK(GO) (LAB) */
-	/* group A power-up found P80_06 bit 4 = 1 (spec/seq/display_power.tsv step 29) */
+	/* group A power-up found P80_06 bit 4 = 1 (seq/display_power.tsv step 29) */
 	uint8_t gdi_kept;
 	/* AUX and HPD set-up */
 	uint8_t drive;
@@ -429,14 +429,14 @@ void pnl_aux_go(uint8_t rd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok,
 uint16_t pnl_since(uint16_t t);
 
 /**
- * pnl_fault_off() - failed bring-up path, no waits (spec/seq/fault_paths.tsv)
+ * pnl_fault_off() - failed bring-up path, no waits (seq/fault_paths.tsv)
  * @err: the error (E_*)
  */
 void pnl_fault_off(uint8_t err);
 
 /**
  * pnl_link_config_d0_step() - link configuration: the sink to D0
- * (spec/seq/link_training.tsv steps 2-3, R3.AUXWIN)  Context: main loop, step machine
+ * (seq/link_training.tsv steps 2-3, R3.AUXWIN)  Context: main loop, step machine
  * (pnl_main_step()); runs the current state once.
  * BANKED: code bank 5, called through the bank trampoline.
  */
@@ -444,7 +444,7 @@ void pnl_link_config_d0_step(void) BANKED;
 
 /**
  * pnl_link_caps_step() - link configuration: D0 check, receiver
- * capabilities, T3 (spec/seq/link_training.tsv steps 4-6)  Context: main loop, step
+ * capabilities, T3 (seq/link_training.tsv steps 4-6)  Context: main loop, step
  * machine (pnl_main_step()); runs the current state once.
  * BANKED: code bank 5, called through the bank trampoline.
  */
@@ -452,7 +452,7 @@ void pnl_link_caps_step(void) BANKED;
 
 /**
  * pnl_link_train_setup_step() - training set-up: rate, lanes, framing, spread
- * (spec/seq/link_training.tsv steps 7-29)
+ * (seq/link_training.tsv steps 7-29)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  * BANKED: code bank 5, called through the bank trampoline.
@@ -461,7 +461,7 @@ void pnl_link_train_setup_step(void) BANKED;
 
 /**
  * pnl_link_train_cr_step() - training clock recovery: TPS1, status, drive adjust
- * (spec/seq/link_training.tsv steps 30-35)
+ * (seq/link_training.tsv steps 30-35)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  * BANKED: code bank 5, called through the bank trampoline.
@@ -470,7 +470,7 @@ void pnl_link_train_cr_step(void) BANKED;
 
 /**
  * pnl_link_train_eq_step() - link training channel equalisation
- * (spec/seq/link_training.tsv steps 36-41)  Context: main loop, step machine
+ * (seq/link_training.tsv steps 36-41)  Context: main loop, step machine
  * (pnl_main_step()); runs the current state once.
  * BANKED: code bank 5, called through the bank trampoline.
  */
@@ -478,7 +478,7 @@ void pnl_link_train_eq_step(void) BANKED;
 
 /**
  * pnl_link_train_end_step() - link training end: pass, ASSR, fail,
- * next attempt (spec/seq/link_training.tsv steps 42-49)  Context: main loop, step machine
+ * next attempt (seq/link_training.tsv steps 42-49)  Context: main loop, step machine
  * (pnl_main_step()); runs the current state once.
  * BANKED: code bank 5, called through the bank trampoline.
  */
@@ -508,13 +508,13 @@ void pnl_gate_tx(uint8_t on);
 void pnl_gate_ps(uint8_t on);
 
 /**
- * pnl_vcc_on() - panel VCC on (spec/seq/panel_on.tsv step 3, rule M1A.VCC.ON) and its time
+ * pnl_vcc_on() - panel VCC on (seq/panel_on.tsv step 3, rule M1A.VCC.ON) and its time
  * stamp
  */
 void pnl_vcc_on(void);
 
 /**
- * pnl_vcc_off() - backlight off, then panel VCC off (spec/seq/panel_off.tsv step 15, rule
+ * pnl_vcc_off() - backlight off, then panel VCC off (seq/panel_off.tsv step 15, rule
  * M1A.BL.FIRST), time stamp
  */
 void pnl_vcc_off(void);
@@ -534,14 +534,14 @@ void pnl_off_end(void);
 /**
  * pnl_tx_power_up() - transmitter bring-up after phase 08 (EV_RUNCLK): clock and eDP pins, AUX and
  * HPD set-up, display free run with the CMU start inside (round 3, R3.ORDER;
- * spec/seq/sysclk_txoff.tsv, spec/seq/dptx_init.tsv,
- * spec/seq/display_freerun.tsv)
+ * seq/sysclk_txoff.tsv, seq/dptx_init.tsv,
+ * seq/display_freerun.tsv)
  */
 void pnl_tx_power_up(void);
 
 /**
  * pnl_ga_up_step() - display group A power-up and the boot link clock
- * (spec/seq/display_power.tsv, spec/seq/dptx_cmu.tsv)
+ * (seq/display_power.tsv, seq/dptx_cmu.tsv)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -549,7 +549,7 @@ void pnl_ga_up_step(void);
 
 /**
  * pnl_off_state_step() - state OFF: the power-on decision and the back-off wait
- * (spec/seq/panel_on.tsv step 1)
+ * (seq/panel_on.tsv step 1)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -557,7 +557,7 @@ void pnl_off_state_step(void);
 
 /**
  * pnl_power_on_step() - panel power-on: PHY on, link clock check, HPD poll
- * (spec/seq/panel_on.tsv steps 5-25)
+ * (seq/panel_on.tsv steps 5-25)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -565,7 +565,7 @@ void pnl_power_on_step(void);
 
 /**
  * pnl_power_off_step() - normal and fault power-off: idle pattern, transmitter off, VCC off
- * (spec/seq/panel_off.tsv)
+ * (seq/panel_off.tsv)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -579,7 +579,7 @@ void pnl_power_off_step(void);
 uint8_t pnl_aux_note(uint8_t r);
 
 /**
- * pnl_retrain() - link lost in VIDEO or LIT: retrain or power off (spec/seq/link_monitor.tsv
+ * pnl_retrain() - link lost in VIDEO or LIT: retrain or power off (seq/link_monitor.tsv
  * steps 5-8)
  * @hpd_low: 1 = HPD went low, 0 = link status bad
  */
@@ -661,7 +661,7 @@ bool pnl_lab_fault_park(uint8_t e) BANKED;
 /**
  * pnl_lab_park_point() - LAB_PARK(PARK) in VCC_ON, LINK_CONFIG or TRAINING: true when the step
  * machine was diverted to the park. VCC_ON: after the panel HPD poll (the PHY is on in LAB_PARK;
- * spec/seq/panel_on.tsv step 25);
+ * seq/panel_on.tsv step 25);
  * LINK_CONFIG: at the next step that is not an AUX transaction; TRAINING: the training end steps
  * first (DPCD 0x102 = 00, idle), or after the end steps of a failed or passed attempt
  *
@@ -702,7 +702,7 @@ void pnl_lab_dbg_take(uint8_t cmd) BANKED;
 
 /**
  * pnl_lab_opts_take() - the options record, before any option step (rule M1A.LABOPT)
- * @run: 1 = the RUN clock profile is in use (spec/seq/sysclk_txoff.tsv step 12), else 0
+ * @run: 1 = the RUN clock profile is in use (seq/sysclk_txoff.tsv step 12), else 0
  *
  * Context: main context only; BANKED: LAB main area, called through the bank trampoline
  * (docs/banking.md), never from an ISR
@@ -711,7 +711,7 @@ void pnl_lab_opts_take(uint8_t run) BANKED;
 
 /**
  * pnl_lab_run_opt_steps() - option bits 2-4, after the SOG bias step, only with the RUN clock
- * @run: 1 = the RUN clock profile is in use (spec/seq/sysclk_txoff.tsv step 12), else 0
+ * @run: 1 = the RUN clock profile is in use (seq/sysclk_txoff.tsv step 12), else 0
  *
  * Context: main context only; BANKED: LAB main area, called through the bank trampoline
  * (docs/banking.md), never from an ISR

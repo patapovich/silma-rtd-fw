@@ -21,6 +21,7 @@ cut into tiles of tile_w x cell_h; live numbers use one centred digit per cell. 
 and ('d', digit, em). Tile pixels are levels 0-3; a cell maps level k to its colour entry k (level 0 = entry 0 =
 clear, so the windows under the text show through).
 """
+import functools
 import hashlib
 import math
 import os
@@ -122,6 +123,16 @@ def load_numbers(path):
 def load_panels(path):
     return [{'name': r['name'], 'w': int(r['h_active']), 'h': int(r['v_active']), 'diag_in': float(r['diagonal_in']),
              'orient': int(r['orientation']), 'em_max': int(r['em_max']), 'note': r['note']} for r in read_table(path)]
+
+
+def drawn_profile(profiles, w, h, diagonal):
+    """the profile a panel of this resolution and (within 2 %) this diagonal takes: the first such row whose tiles are committed
+    (spec/osd/tiles_<name>_A.txt); None for a panel of another size"""
+    for p in profiles:
+        if (p['w'], p['h']) == (w, h) and abs(p['diag_in'] - diagonal) <= 0.02 * diagonal and \
+                os.path.exists(os.path.join(OSD, 'tiles_%s_A.txt' % p['name'])):
+            return p
+    return None
 
 
 def load_font_metrics(path):
@@ -454,11 +465,16 @@ def text_width(metrics, text, em):
     return math.ceil(sum(metrics['glyphs'][ord(c)][0] for c in text) * em / metrics['upm'])
 
 
-def cell_modes(limits, orient):
+PLANE_MAX, LINES_MAX = 4096, 2048    # limits.tsv window coordinates (12 bits), vertical position (11 bits)
+
+
+def cell_modes(limits, orient, big_only=False):
     """(tile_w, cell_h, scale) in order of preference (STYLE.md "Cell mode"): native cells before pixel doubling,
     small before large; 90 / 270 exclude double size (spec/osd/README.md "Rotation")."""
     small = (limits['glyph_cols'], limits['glyph_rows'])
     big = (2 * small[0], 2 * small[1])  # limits.tsv cell (24x36 mode)
+    if big_only:
+        return [big + (1,)]
     modes = [small + (1,), big + (1,)]
     if orient not in (90, 270):
         modes += [small + (limits['scale_double'],), big + (limits['scale_double'],)]
@@ -628,12 +644,17 @@ def icon_on(name, x, y, t):
 
 def icon_tile(ctx, key):
     """pixels (levels 0-3) of icon ('i', name, em): one cell, centred on the middle line of the text"""
-    cw, n = ctx['tile_w'], ICON_SAMPLES
+    return [list(r) for r in icon_rows(key[1], ctx['tile_w'], ctx['cell_h'], ctx['mid'], ctx['style']['icon_pen_px'])]
+
+
+@functools.lru_cache(maxsize=None)
+def icon_rows(name, cw, ch, mid, pen_px):
+    n = ICON_SAMPLES
     half = cw / 2 - 1
-    pen = ctx['style']['icon_pen_px'] / 2 / half
+    pen = pen_px / 2 / half
     at = [(i + .5) / n for i in range(n)]
-    return [[(3 * sum(icon_on(key[1], (px + i - cw / 2) / half, (py + j - ctx['mid'] - .5) / half, pen)
-                      for i in at for j in at) + n * n // 2) // (n * n) for px in range(cw)] for py in range(ctx['cell_h'])]
+    return [[(3 * sum(icon_on(name, (px + i - cw / 2) / half, (py + j - mid - .5) / half, pen)
+                      for i in at for j in at) + n * n // 2) // (n * n) for px in range(cw)] for py in range(ch)]
 
 
 def bar_px(k, width, span, cap):
@@ -1388,6 +1409,35 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
     return ctx, scenes, keys, sram, margin, em_hint
 
 
+def made_profile(data, name, w, h, diagonal, em_max=0):
+    """the profile of a panel no page has been drawn for, worked out from its file (STYLE.md "A panel of another size"): the
+    big cell only (the one the driver puts text together in), and one text size for the menu and the information pages at every
+    orientation, the largest that fits all of them (at most @em_max, 0 = no limit), so they share their letters. LayoutError when
+    the pages do not fit, or only with text that is too small"""
+    if max(w, h) > PLANE_MAX or h > LINES_MAX:
+        raise LayoutError('%d x %d: the OSD reaches %d x %d pixels (spec/osd/limits.tsv)' % (w, h, PLANE_MAX, LINES_MAX))
+    p = {'name': name, 'w': w, 'h': h, 'diag_in': diagonal, 'orient': 0, 'em_max': em_max, 'note': '', 'made': True}
+    var = data['style']['default_variant']
+    for _ in range(3):              # a smaller size can only make room: the second round settles it, the third shows it
+        ems = [layout_pages(data, p, o, var, pages=s)['em'] for o in (0, 90) for s in (data['pages'], LIVE_PAGES)]
+        if em_max and min(ems) > em_max:
+            raise LayoutError('%s: text of %d pixels is smaller than STYLE.md allows' % (name, em_max))
+        if len(set(ems)) == 1:
+            return dict(p, em_max=ems[0])
+        p['em_max'] = min(ems)
+    raise LayoutError('%s: no one text size for every page: %s' % (name, ems))
+
+
+def panel_sizes(data, panel):
+    """the text sizes the pages of the panel use: of an item and of a hint line"""
+    var, out = data['style']['default_variant'], set()
+    for o in (0, 90):
+        for s in (data['pages'], LIVE_PAGES):
+            lay = layout_pages(data, panel, o, var, pages=s)
+            out |= {lay['em'], lay['em_hint']}
+    return out
+
+
 _MENU_EM = {}  # layout_pages: (mode, em) of the menu set per panel, orientation, variant, version, key set
 
 
@@ -1430,7 +1480,7 @@ def layout_pages(data, panel, orient, variant, pages=None, version=RELEASE_VERSI
     # orientation: one text size from the menu into the info pages, and the two sets share their tiles in the pool
     em_cap = None
     if tuple(pages) == LIVE_PAGES:
-        key = (id(data), panel['name'], orient, variant, version, keyset)
+        key = (id(data), panel['name'], panel['w'], panel['h'], panel['diag_in'], panel.get('em_max'), orient, variant, version, keyset)
         if key not in _MENU_EM:
             ml = layout_pages(data, panel, orient, variant, data['pages'], version, keyset)
             _MENU_EM[key] = (ml['mode'], ml['em'])
@@ -1439,8 +1489,10 @@ def layout_pages(data, panel, orient, variant, pages=None, version=RELEASE_VERSI
     for p in pages:
         chars |= text_chars([r for r in menus[p] if r['kind'] != 'hint'])
     why = []
-    for cw, ch, scale in cell_modes(lim, orient):
+    for cw, ch, scale in cell_modes(lim, orient, panel.get('made')):
         em_hi = em_limit(cw, ch, m, chars)
+        if panel.get('made') and cap_px(m, em_hi - 2) < dens['cap_min']:     # STYLE.md "A panel of another size": too dense
+            dens['cap_min'] = max(st['cap_px_min'], dens['cap_min'] * st['cap_arcmin_dense'] / st['cap_arcmin_min'])
         cap_hi = cap_px(m, em_hi) * scale
         if cap_hi < dens['cap_min']:
             why.append('%dx%d x%d: largest text %.1f px below the minimum %.1f' % (cw, ch, scale, cap_hi, dens['cap_min']))
@@ -1469,7 +1521,8 @@ def layout_pages(data, panel, orient, variant, pages=None, version=RELEASE_VERSI
         cap = cap_px(m, em) * scale
         lay = {'mode': (cw, ch, scale), 'em': em, 'em_hint': em_hint, 'cap': cap, 'margin': margin,
                'cap_hint': cap_px(m, em_hint) * scale, 'density': dens, 'scenes': scenes, 'keys': keys,
-               'sram': sram, 'viewer': (vw, vh), 'ctx': ctx, 'chars': chars, 'keyset': keyset}
+               'sram': sram, 'viewer': (vw, vh), 'ctx': ctx, 'chars': chars, 'keyset': keyset,
+               'made': bool(panel.get('made'))}
         # STYLE.md "Position": every preset must fit (LayoutError); pos = viewer-frame corner of the page's preset
         # after the step rounding, origin = (h, v) of the position registers, places = all nine (the run-time table)
         lay['places'], lay['place'], lay['origin'], lay['pos'] = {}, {}, {}, {}
@@ -1810,6 +1863,55 @@ def read_glyph_file(path):
             out[(int(em), chr(int(code, 16)))] = (int(left), int(top), rows)
         else:
             rows.append([int(ch) for ch in line])
+    return out
+
+
+LETTER_FILE = 'letters_inter.txt'    # spec/osd: every character the pages can need at every text size of the 24 x 36 cell
+LETTER_LEVELS = '0123456789ABCDEF'    # one hex digit = two pixels, the left one in bits 3:2
+
+
+def letter_chars(tree=ROOT):
+    """the characters LETTER_FILE holds: those of every page of every input variant and board and of every hint line, the
+    digits, and those of a panel file's name (the row Panel shows it)"""
+    osd, chars = os.path.join(tree, 'spec', 'osd'), set(DIGITS + DIGIT_DASH + '.abcdefghijklmnopqrstuvwxyz_')
+    for (_set, _state), texts in load_keys(tree)['hints'].items():
+        for t in texts:
+            for name, glyph in GLYPH_NAMES.items():
+                t = t.replace('{%s}' % name, glyph)
+            chars.update(t)
+    for overs, _banks, _pages in INPUTS.values():
+        path = tuple(os.path.join(osd, f) for f in ('menu.tsv',) + overs)
+        for leds in (0, 1, 2):
+            rows = read_menu(path if overs else path[0], leds)
+            for page in {r['page'] for r in rows}:
+                chars |= text_chars(load_menu(path if overs else path[0], page, RELEASE_VERSION))
+    return chars - {' '}
+
+
+def letter_sizes(data):
+    """the text sizes LETTER_FILE holds: from the least capital height (style.tsv cap_px_min) to the cell's largest"""
+    m, big = data['metrics'], (2 * data['limits']['glyph_cols'], 2 * data['limits']['glyph_rows'])
+    lo = math.ceil(data['style']['cap_px_min'] / (m['cap'] / m['upm']))
+    return range(lo, em_limit(big[0], big[1], m, set(DIGITS)) + 1)
+
+
+def read_letters(path, ems):
+    """as read_glyph_file(), of LETTER_FILE: a line `letter <code point> <em> <left> <top> <width>`, then its rows; only the
+    sizes in @ems"""
+    out, rows = {}, None
+    with open(path, encoding='utf-8') as f:
+        for line in f:
+            if line[0] == '#':
+                continue
+            if line.startswith('letter\t'):
+                code, em, left, top, width = line.split('\t')[1:]
+                rows, w = None, int(width)
+                if int(em) in ems:
+                    rows = []
+                    out[(int(em), chr(int(code, 16)))] = (int(left), int(top), rows)
+            elif rows is not None:
+                v = [LETTER_LEVELS.index(c) for c in line.rstrip()]
+                rows.append([x for d in v for x in (d >> 2, d & 3)][:w])
     return out
 
 

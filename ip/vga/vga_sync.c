@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Sync processor of the analog input (spec/seq/vga_sync.tsv, spec/vga/README.md "From nothing to a
+ * Sync processor of the analog input (seq/vga_sync.tsv, spec/vga/README.md "From nothing to a
  * picture": the search for syncs): edges on the H pin, period and width of H sync, the kind of
  * syncs, and the flags of a signal that changed or went. It runs from a clock of its own
  * (CHIP_SYNCP_KHZ), so it works without the converter and the sampling PLL.

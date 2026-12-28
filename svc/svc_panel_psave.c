@@ -4,7 +4,7 @@
  * Panel service, M2 power saving (spec/power/power.md): the receiver service asks for it after
  * PWR_NOSIGNAL_MS without a signal (EV_PNL_SAVE) and ends it at the next stable TMDS clock
  * (EV_PNL_WAKE), or at a key press (EV_PNL_KEYWAKE, BL-164). Saving is the normal panel off
- * (spec/seq/panel_off.tsv) with the panel held off, the same path as the debug hold C5 11 00 (FE23
+ * (seq/panel_off.tsv) with the panel held off, the same path as the debug hold C5 11 00 (FE23
  * = 1 first, FE21 = 0 last, rule M1A.BL.FIRST); the wake releases only this hold, through OFF_WAIT,
  * so the VCC off minimum T6 and every M1A.VCC.ON condition stay with the off state's own checks
  * (spec/edp/safety.md). No register is written here. Code bank 6 (docs/banking.md): main context,

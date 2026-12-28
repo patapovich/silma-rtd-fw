@@ -189,7 +189,7 @@ rise in step 4. Three settings are tried one after the other, each from a transm
 | step | what | time | from |
 |---|---|---|---|
 | 1 | once: not before 50 ms after the hot plug | 50 ms | T3 >= 50 ms |
-| 2 | link clock from off (spec/seq/dptx_cmu.tsv), N.F of the rate | 2 ms |  |
+| 2 | link clock from off (spec/chip/rl6492/seq/dptx_cmu.tsv), N.F of the rate | 2 ms |  |
 | 3 | transmitter on: scrambler and eDP mode, common mode, bias current, pull-downs off, supplies, lanes, termination, lane delays | 10 ms |  |
 | 4 | the link clock's ready bit, its watchdog off | at most 20 ms |  |
 | 5 | DPCD 600, 100, 101, 10A, 107; lanes and levels of this board | 10 ms after 600 |  |
@@ -225,17 +225,17 @@ It trains the last setting of the link look alone (a = 2: 2.7 Gb/s, no spread) a
 | step | what | time | from |
 |---|---|---|---|
 | 1 | display PLL from the crystal: down, M + 2 = 61, N applied, divider 1, loop, up, watchdog set pulse, offset 1952 / 32768 down, applied | 30, 8, 2 and 75 ms | the waits |
-| 2 | display timing of the panel, running free; output = background colour, dither off; display CRC on | | spec/seq/display_freerun.tsv |
+| 2 | display timing of the panel, running free; output = background colour, dither off; display CRC on | | spec/chip/rl6492/seq/display_freerun.tsv |
 | 3 | three display V syncs, or nothing of the steps 4 to 7 | at most 50 ms each |  |
-| 4 | framing of the main link on (P9C.C9 bit 0; the idle pattern does without it); stream: Mvid / Nvid, MSA, transfer unit, data a line; the transmitter counts Mvid by itself once, for the record | 45 ms | spec/seq/dptx_init.tsv step 24, spec/seq/video_on.tsv |
-| 5 | video instead of the idle pattern at a V sync | | spec/seq/video_on.tsv |
+| 4 | framing of the main link on (P9C.C9 bit 0; the idle pattern does without it); stream: Mvid / Nvid, MSA, transfer unit, data a line; the transmitter counts Mvid by itself once, for the record | 45 ms | spec/chip/rl6492/seq/dptx_init.tsv step 24, spec/chip/rl6492/seq/video_on.tsv |
+| 5 | video instead of the idle pattern at a V sync | | spec/chip/rl6492/seq/video_on.tsv |
 | 6 | 30 frames against the tick | 0.5 s |  |
 | 7 | black, red, green, blue, white, black, each with two CRC reads three frames apart; the panel's status and symbol errors before and after | 0.6 s |  |
 | 8 | idle pattern, wait, display CRC, timing and PLL off; then the link look's step 8 | 45 ms | idle to supply off >= 40 ms |
 
 - **Display clock**: crystal x (M + 2) / 4 / 2^p x (1 - offset / 32768) (and the same formula with other numbers in
   @f578296): 14.318 MHz x 61 / 4 x (1 - 1952 / 32768) = 205.343 MHz. This PLL is not the
-  one of the RL6492, so the DPLL steps of spec/seq/display_freerun.tsv do not apply here.
+  one of the RL6492, so the DPLL steps of spec/chip/rl6492/seq/display_freerun.tsv do not apply here.
 - **CRC**: the same colours give known values on the RL6492: black 0, red 0D6BB3, green 510D6B, blue 99C8C5, then three
   zero bytes. The CRC is linear, so white has to be C5AE1D. The same values here mean the same pixels in the same places.
 - **Writes**: spec/first/writes_colour.tsv and writes_stream.tsv, on top of the link look's tables, which keep their own guarantees: they have no video. The stream
@@ -287,7 +287,7 @@ recovery page 7B. The steps run after the core tests, only on the RUN clock:
 | 2 | detector reference M2PLL / 13 (P80.06), clock lane bias, power saving mode of the clock recovery: it gives the reference clock out, and without it there is none; detector clock on | 8 ms | @f578296 |
 | 3 | HDMI, not DisplayPort (P7A.17 bit 0 = 0, **P7B.30 bit 3 = 1**), common mode, termination code, clock lane receiver on | |  |
 | 4 | receive function on (**P71.AC bit 6**), then the lane inputs (P71.A7) | |  |
-| 5 | detector: widest window, 4.7 ms to stable, both interrupts off, start | | spec/seq/rx_clkdet.tsv; divider and counting window (P71.E7 bit 6, P71.F6) from the second source |
+| 5 | detector: widest window, 4.7 ms to stable, both interrupts off, start | | spec/chip/rl6492/seq/rx_clkdet.tsv; divider and counting window (P71.E7 bit 6, P71.F6) from the second source |
 | 6 | terminations on, then the hot plug of the board | |  |
 | 7 | in the main loop a look every 64 ms, and at the tick after INT0: flags, latched count; a clock counts once two looks in a row gave the same count (within 2) | |  |
 | 8 | one look later the PHY lock below, again at every look that finds the lanes off the clock | some 35 ms |  |
@@ -349,13 +349,13 @@ Steps a, c and d are those of the table above with the values of the band; what 
 - Start value of the servo (P7A.A3, B3, C3): 90; 88 for a lane whose offset (P7A.28-2A bits 4:0) is below 08, 98 above 18. The factory firmware looks at
   P7A.27, 28 and 29 for the lanes 0 to 2, one register before the ones the register database names; we take the lane's own. The board's
   offsets behind a calibration were 0E to 11 in every record, where both give 90.
-- The RL6492's way (spec/seq/rx_phy_lock.tsv, procedure F) also counts the VCO and tries the band beside; the factory firmware of this board does not.
+- The RL6492's way (spec/chip/rl6492/seq/rx_phy_lock.tsv, procedure F) also counts the VCO and tries the band beside; the factory firmware of this board does not.
 - A source of 209.25 MHz (2048x1536 at 60 Hz) locks this way: 133 counts on every lane, 2208 x 1580 measured. Above it nothing has been at the input.
 
 - **Locked** = the counter of P71.CA[28], [29] gives the same for the clock lane and the three data lanes: 373 at 74.25 MHz (within 2 counts). Without a clock on a lane the counter does not end. The decoder's own flags (P71.A4 bits 7:3) then
   tell that a picture comes.
 - **A count takes 1024 clocks of the lane**: 13.8 us at 74.25 MHz, 38 us at 27 MHz, 43 us at 24 MHz. It is asked for every 5 us, for 60 us at most
-  (spec/seq/rx_mac_verify.tsv step 13). Before build 34B2A68E the image gave up after some 14 to 15 us: at 65, 27 and 25.2 MHz the lanes were
+  (spec/chip/rl6492/seq/rx_mac_verify.tsv step 13). Before build 34B2A68E the image gave up after some 14 to 15 us: at 65, 27 and 25.2 MHz the lanes were
   right and the decoder saw the picture, but the count was not ready, so the image called them unlocked and began again.
   Since then sources of 27.0, 40.0 and 65.0 MHz lock on the board, 1025, 692 and 426 counts on every data lane, and their pictures are measured
   right. 25.2 MHz lies in the row of 27 MHz and has not been at the input again.
@@ -366,7 +366,7 @@ Steps a, c and d are those of the table above with the values of the band; what 
 
 | look | what | from |
 |---|---|---|
-| a | the decoder: outputs off, packet slots for the AVI InfoFrame and General Control, no watchdog on the video, no HDMI 2.0, HDMI or DVI by what comes, filter of the data enable; then data and clock out (P71.B9 = 0, port 30 bit 3, port 80 bit 7, P71.A6 bits 6:3); the off-line measure set up on source **2** and stopped | spec/seq/rx_mac_init.tsv, rx_mac_verify.tsv, rx_measure.tsv steps 15-17 |
+| a | the decoder: outputs off, packet slots for the AVI InfoFrame and General Control, no watchdog on the video, no HDMI 2.0, HDMI or DVI by what comes, filter of the data enable; then data and clock out (P71.B9 = 0, port 30 bit 3, port 80 bit 7, P71.A6 bits 6:3); the off-line measure set up on source **2** and stopped | spec/chip/rl6492/seq/rx_mac_init.tsv, rx_mac_verify.tsv, rx_measure.tsv steps 15-17 |
 | b | the measure started, continuous | rx_measure.tsv step 19 |
 | c | at every look: error flags; with P30.02 bit 7 = 0 a new result is taken over (bit 6) and read. An error flag starts it again from its set-up | rx_measure.tsv steps 22-33 |
 
@@ -380,7 +380,7 @@ Steps a, c and d are those of the table above with the values of the band; what 
 | phase | what | until | from |
 |---|---|---|---|
 | search | double buffer of page 31 off, path 0 of P31.00 = **5** (receiver page 71), P00.10 = 0D, syncs neither turned nor delayed; the boundary search over the whole frame | three looks with an input V sync (P00.03 bit 0) | rx_measure.tsv steps 35-49 |
-| window | the area found must have the active size of the measure. H start = the start found + 1, V start = the start found; an H start above 10 goes into the H sync delay (at most 973), the register takes the rest less 2; then the CRC behind the window: P36.00 = 00, 08 | three looks with a V sync | spec/seq/disp_capture.tsv |
+| window | the area found must have the active size of the measure. H start = the start found + 1, V start = the start found; an H start above 10 goes into the H sync delay (at most 973), the register takes the rest less 2; then the CRC behind the window: P36.00 = 00, 08 | three looks with a V sync | spec/chip/rl6492/seq/disp_capture.tsv |
 | compare | the input CRC (P36.01-06); the decoder's CRC started (P71.A4 bit 0: 0, 1), awaited (P71.A3 bit 7) and read (P71.A5, six times); one look later the input CRC again. The same as before: the picture stood still, and the two CRCs are compared | for ever |  |
 
 - **The two CRCs are the same only when the window is right to the pixel.** The decoder's CRC covers the data enable of the source and knows nothing of
@@ -417,7 +417,7 @@ whole panel shows the whole picture; an input of more than 2048 x 1536 pixels or
 | clocks of a line (DH) | the panel's own clock (205.21 MHz) / line rate, in steps of 4, 2160 to 2348 | spec/video/disp_plan.tsv |
 | lines of a frame (DV) | the nearest number for which the last line is DH - 150 clocks | spec/video/disp_plan.tsv |
 | display clock | DV x DH - 150 clocks in the time of an input frame | |
-| delay | from the input V sync to the display's: the line buffer has 2.5 lines when the first panel line is read, 3 when lines are made between them; when the display V sync would end after the capture begins, all display windows go some lines down instead | spec/seq/disp_sync_delay.tsv |
+| delay | from the input V sync to the display's: the line buffer has 2.5 lines when the first panel line is read, 3 when lines are made between them; when the display V sync would end after the capture begins, all display windows go some lines down instead | spec/chip/rl6492/seq/disp_sync_delay.tsv |
 | display PLL | crystal x (M + 2) / 4 / 2^p x (1 - offset / 32768); p so that the PLL runs at 142 MHz or more; M + 2 = the clock x 2^p x 16 / 15 rounded, so that the offset has room both ways; loop register 7A, from M = 2F on 7B, 3D 7C, 4B 7D |  |
 
 tests/host/test_first_dplan.c compares these numbers with the policy and the plan of the RL6492 images for twelve pictures, and the PLL with the
@@ -425,10 +425,10 @@ values. The registers are those of the colour look; the ones it does not have:
 
 | phase | what | from |
 |---|---|---|
-| free running | PLL, timing, P00.28 = A3; the display CRC runs, the background is red, green and blue in turn, one a round | spec/seq/display_freerun.tsv |
-| a round, three looks | P30.40 and P30.45 = 00, 01; two looks later 03 in both: the length of the active part of an input frame (P30.42-44) and of a display frame (P30.47-49), in crystal clocks | spec/seq/meas_region.tsv |
+| free running | PLL, timing, P00.28 = A3; the display CRC runs, the background is red, green and blue in turn, one a round | spec/chip/rl6492/seq/display_freerun.tsv |
+| a round, three looks | P30.40 and P30.45 = 00, 01; two looks later 03 in both: the length of the active part of an input frame (P30.42-44) and of a display frame (P30.47-49), in crystal clocks | spec/chip/rl6492/seq/meas_region.tsv |
 | correction | the display's length has to be the input's x (1535 DH + 2048) / display clocks of a frame x input clocks of a frame / ((active lines - 1) x H total + active pixels). The offset gets what is missing, free running until nothing is, later when it is off by more than one step | |
-| frame sync | P00.43 bit 3 = 1; delay in P00.3E, 40 (lines), P00.3F, 41 (16 clocks each, one less) and P00.3D (clocks); P00.0C = 00; then P00.28 = 2B, the background still forced | spec/seq/disp_fsync.tsv |
+| frame sync | P00.43 bit 3 = 1; delay in P00.3E, 40 (lines), P00.3F, 41 (16 clocks each, one less) and P00.3D (clocks); P00.0C = 00; then P00.28 = 2B, the background still forced | spec/chip/rl6492/seq/disp_fsync.tsv |
 | picture gone | P00.28 = 20, CRC and counters stopped, offset and PLL off | |
 
 - **P00.44 and 45 with bit 7 = 0 show the clocks of the last line**: in frame sync it is what the input leaves of the display frame. One step of the
@@ -444,9 +444,9 @@ inside a scaled picture is belief, they are only the same every time.
 
 | phase | what | from |
 |---|---|---|
-| scale-up, with the timing | P00.32 bits 1:0 = 0; port P00.33, 34: 0 in every entry 00 to 1F, then factor 2^20 x input / panel in 03 to 05 (height) and 00 to 02 (width), start of the filter 128 x (input + panel) / panel, low byte, in 11 and 10; an axis that does not scale has 0FFFFF and FF, and its bit in P00.37 (5 width, 4 height); the coefficients of chip/rl6432/scaler_coef.c twice, P00.35 = 80 and C0, then 10; P00.32 bit 0 = 1, bit 1 only when the height scales | spec/seq/disp_scale.tsv |
-| line buffer, with the timing | size of the captured picture in the port P00.30, 31 and in P05.B7, B8 (lines), BE, BF (pixels), CD, CE (lines shown); P05.BC, BD = 0; B9 = 82; CF = 05; D0 = 10, which makes them apply. Before all that P00.22 bits 1:0 = 3 and F2 = 80, F2 = 00 after the port | spec/seq/disp_bypass.tsv; F2 = 80 and the order |
-| shown | P00.28 = 0B: the same frame sync, the background no longer forced | spec/seq/disp_bypass.tsv |
+| scale-up, with the timing | P00.32 bits 1:0 = 0; port P00.33, 34: 0 in every entry 00 to 1F, then factor 2^20 x input / panel in 03 to 05 (height) and 00 to 02 (width), start of the filter 128 x (input + panel) / panel, low byte, in 11 and 10; an axis that does not scale has 0FFFFF and FF, and its bit in P00.37 (5 width, 4 height); the coefficients of chip/rl6432/scaler_coef.c twice, P00.35 = 80 and C0, then 10; P00.32 bit 0 = 1, bit 1 only when the height scales | spec/chip/rl6492/seq/disp_scale.tsv |
+| line buffer, with the timing | size of the captured picture in the port P00.30, 31 and in P05.B7, B8 (lines), BE, BF (pixels), CD, CE (lines shown); P05.BC, BD = 0; B9 = 82; CF = 05; D0 = 10, which makes them apply. Before all that P00.22 bits 1:0 = 3 and F2 = 80, F2 = 00 after the port | spec/chip/rl6492/seq/disp_bypass.tsv; F2 = 80 and the order |
+| shown | P00.28 = 0B: the same frame sync, the background no longer forced | spec/chip/rl6492/seq/disp_bypass.tsv |
 | a round | the first three bytes of the input CRC before and after; P00.02 bits 1:0 (overflow, underflow) and P00.03 bits 7:6 cleared before, read after; display CRC |  |
 
 - The scale-down stays as it comes up, off: no picture here is larger than the panel.
@@ -477,7 +477,7 @@ inside a scaled picture is belief, they are only the same every time.
   filters stay as they come up. The port P00.98, 99 of the digital filter is not written: every entry read 00 in the start that was read.
 - **Open**: three earlier starts in 135 gave a picture another display CRC than the other starts did, steady and without a flag. That it was the same switch is
   belief, page 14 was not read in them. What the first had in P00.13, P00.32, P05.B4, C9 and CA, set by hand in a good start, changed nothing. P05.E4, which
-  spec/seq/disp_bypass.tsv sets to 0, is left as it comes up here (6A); written 0 by hand it changed nothing.
+  spec/chip/rl6492/seq/disp_bypass.tsv sets to 0, is left as it comes up here (6A); written 0 by hand it changed nothing.
 - At 1280 x 720 the flags stay away with a delay of 14.9 to 16.6 input lines, below it is an underflow, above an overflow; the plan takes 15.9.
 - **The delay of a scaled-up picture in the full firmware** (Dt, chip/rl6432/chip_cfg.h CHIP_SYNC_DT_UP). At 1280 x 720 no flag from 1.04 input lines under Dt 3.00 to 0.81 over it; past
   either end an overflow that stays when the delay is put back, the same two places with the image that has the shorter delay. The upper end is what the line buffer holds, 65536 / 24 pixels and one line: fewer lines the wider the input.
@@ -553,7 +553,7 @@ panel (loader/first_show.c). It answers whether the panel holds the link while t
 |---|---|---|---|
 | 1 | the input look, all of it but the hot plug let go: the source stays | | |
 | 2 | at the first look with the picture in place of the background (P00.28 = 0B): panel supply, EDID and one training, as in the panel look and the link look with the setting a = 2 alone; supply and transmitter then stay on. Once a start, whatever comes of it | under 4 s, the main loop waits |  |
-| 3 | at a later look with the picture there: framing, M / N, MSA and transfer unit for the display timing that runs, then video at a V sync | some 50 ms | spec/seq/video_on.tsv, as in the colour look |
+| 3 | at a later look with the picture there: framing, M / N, MSA and transfer unit for the display timing that runs, then video at a V sync | some 50 ms | spec/chip/rl6492/seq/video_on.tsv, as in the colour look |
 | 4 | once a second DPCD 200 to 207 and the symbol error counts 210 to 217, and the flags of the transmitter's FIFOs | |  |
 | 5 | the source gone: the display timing of before goes on, running free, with black instead of the picture; the panel keeps its frames | |  |
 | 6 | the next picture, also one of the same mode: idle pattern, wait, then the display side off and set up anew, and step 3 again | 45 ms | 40 ms of idle before the supply goes; the clock is treated the same |

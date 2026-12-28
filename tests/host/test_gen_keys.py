@@ -169,6 +169,40 @@ def test_two_lines():
         raise AssertionError('ladder accepted %s %s = %s' % (pos, col, val))
 
 
+def test_ladder_parts():
+    # spec/keys/README.md "Another ladder on the same board": every window holds what its key gives with resistors 5 % off.
+    # The reach against a sum of its own: every level of the sample, both resistors at every corner
+    for nominal in range(0, 0xF0, 8):
+        seen = set()
+        for tenth in range(80):
+            v = nominal + tenth / 10
+            for up in (0.95, 1.0, 1.05):
+                for down in (0.95, 1.0, 1.05):
+                    seen.add(int(256 * v * up / (v * up + (256 - v) * down)) // 8 * 8)
+        assert K.ladder_reach(nominal) == (min(seen), max(seen)), (hex(nominal), K.ladder_reach(nominal), sorted(seen))
+    assert K.ladder_reach(0x40) == (0x38, 0x48) and K.ladder_reach(0) == (0, 8)
+    # a window one code short on either side, a nominal sample that is none
+    real = K.rows
+    sets = K.keysets()
+    for board, pos, col, val in (('pcb800869', 'side_b', 'lo', '0x40'), ('pcb800869', 'side_b', 'hi', '0x47'),
+                                 ('pcb800869', 'centre', 'lo', '0x10'), ('rtd2556t_97', 'plus', 'hi', '0x8F'),
+                                 ('rtd2556t_97', 'power', 'lo', '0xD0'), ('pcb800869', 'side_a', 'nominal', '-'),
+                                 ('pcb800869', 'side_a', 'nominal', '0x2A')):
+        ks = sets[[r for r in real(K.BOARDS) if r['board'] == board][0]['keyset']]
+        K.ladder(board, ks, 'no')
+        K.rows = lambda path, board=board, pos=pos, col=col, val=val: [
+            dict(r, **{col: val}) if path == K.LADDER and (r['board'], r['position']) == (board, pos) else r
+            for r in real(path)]
+        try:
+            K.ladder(board, ks, 'no')
+        except SystemExit as e:
+            assert '%s: %s/%s: ' % (K.LADDER, board, pos) in str(e), e
+            continue
+        finally:
+            K.rows = real
+        raise AssertionError('ladder accepted %s %s %s = %s' % (board, pos, col, val))
+
+
 def test_reset_mask():
     # spec/keys/README.md "Settings reset at power-on": the board's reset keys as a mask; one ladder line gives one
     # window at a time, so a two-key reset, an unknown key or a key named twice is refused; - = none
@@ -321,6 +355,7 @@ def main():
     test_pages_h_compact_row()
     test_ladder_mirror()
     test_two_lines()
+    test_ladder_parts()
     test_reset_mask()
     test_audio_menu()
     test_confirm_row()

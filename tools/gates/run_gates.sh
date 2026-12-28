@@ -122,7 +122,7 @@ need threads
 run isrshared   $PY "$G/gate_isrshared.py" "$AST" "$OUT/threads.json" --csv "$OUT/isrshared.csv"
 # coding rule 6 on the generated code: multi-byte reads of handler-written RAM inside one masked window, or the
 # audited tick re-reads (maskwin.allow); the main loop never masks Timer2 (spec/watchdog.md, halt evidence)
-# (priorities and enable bits as spec/irq.tsv: Timer2 and INT2 high, INT0 and INT1 low; Timer1 of the backlight PWM
+# (priorities and enable bits as spec/chip/rl6492/irq.tsv: Timer2 and INT2 high, INT0 and INT1 low; Timer1 of the backlight PWM
 # high. While the PWM runs Timer2 is low: it then interrupts less than checked here)
 # (SILMA_BL_HW=1: a PWM of the chip dims the light, hal/bl_hw.c, and there is no Timer1 handler)
 BLPWM=(); case " $CFLAGS " in *" -DSILMA_BL_HW=1 "*) ;; *" -DSILMA_BL_PWM=1 "*) BLPWM=(--enable isr_timer1=ET1 --high isr_timer1);; esac
@@ -147,7 +147,7 @@ STARTUP=90ffffe4f0
 if [ "${LAYOUT:-l0}" = l1b ]; then STARTUP=90ffff7401f0; fi
 read -r CRT0_FIRST CRT0_MAPPED < <($PY "$ROOT/tools/gen_board.py" --crt0 "$BOARD") || CRT0_FIRST=none      # "none" is no hex: imgcheck stops
 STARTUP=${CRT0_FIRST#-}${STARTUP}90fffc741ff0a3e4f0a3f0${CRT0_MAPPED#-}
-# (--vectors: every entry up to 0x63, the last one the core has, is a handler or a reti, spec/irq.tsv)
+# (--vectors: every entry up to 0x63, the last one the core has, is a handler or a reti, spec/chip/rl6492/irq.tsv)
 run imgcheck    $PY "$G/imgcheck.py" --noi "$LNK/$NAME.noi" --ihx "$LNK/$NAME.ihx" --rst "$OBJ" --cinfo "$OUT/cinfo" \
                     --xram "$XRAM_WINDOW" --reset-label __crt0 --vectors 13 --startup-prefix "$STARTUP" --boot-chain silma_main \
                     --stack-start 0x80 --prio "m0:5,8;blpwm:3,8" --stack-margin $((128 - STACK_LIMIT)) \
@@ -182,7 +182,7 @@ run neverwrite  $PY "$G/gate_neverwrite.py" "$OBJ" "$GEN/nw_rules.json" "$LNK/$N
 # the pin table of the board against gpio_safe_init, the pins of crt0 and the never-write rules (spec/board/README.md)
 run board       $PY "$G/gate_board.py" "$ROOT" "$OBJ" "$GEN/nw_rules.json" "$LNK/$NAME.noi" --board "${BOARD:?}"
 # the debug slave's peek and poke allowlists against the never-write rules and the linker XRAM window, and the
-# tables in the image (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv; DEBUG DP: spec/dp/debug_peek_allow_dp.tsv)
+# tables in the image (spec/chip/rl6492/debug/debug_peek_allow.tsv, spec/chip/rl6492/debug/debug_poke_allow.tsv; DEBUG DP: spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv)
 run dbgallow    $PY "$G/gate_dbgallow.py" "$GEN" "$OBJ" "$LNK" "$ROOT/spec" --chip "$CHIP" --debug $DBG --lab $LAB --dp $DPB \
                     --xram "$XRAM_WINDOW" --report "$OUT/dbgallow_report.txt"
 run speccov     $PY "$G/gate_speccov.py" "$ROOT/spec" "$OBJ" "$LNK/$NAME.noi" --chip "$CHIP" \
@@ -195,7 +195,7 @@ run access      $PY "$G/gate_access.py" "$GEN/fields.json" "$OBJ" "$LNK/$NAME.no
 # the service and library layers against the generated headers of a second chip: nothing of them may depend on this
 # chip's registers (spec/chip/README.md, "Second chip")
 run chipcompile "$G/gate_chipcompile.sh" "$CHIP" "${CHIP2:?}" "$B/chipcc" "$CSRCS"
-# sequence tables (spec/seq/README.md): machine-readable rows, accesses only as steps, timing bounds in columns
+# sequence tables (spec/chip/seq.md): machine-readable rows, accesses only as steps, timing bounds in columns
 srun seqlint -- $PY "$G/gate_seqlint.py" "$ROOT/spec" --allow "$G/seqlint.allow"
 # 6. clean room and publication lint (private index from SILMA_CLEANROOM_INDEX when present)
 run cleanroom   $PY "$G/gate_cleanroom.py" "$ROOT" --allow "$G/cleanroom.allow"

@@ -38,7 +38,7 @@
 
 /**
  * lab_options() - read the LAB options record D753-D755 once per boot
- * (spec/seq/sysclk_txoff.tsv, LAB builds)
+ * (seq/sysclk_txoff.tsv, LAB builds)
  * @runclk: 1 when the MCU runs on the RUN clock
  *
  * Read after the RUN-clock check (RUN clock present) and before any option step. Takes effect only
@@ -50,7 +50,7 @@ uint8_t lab_options(uint8_t runclk);
 
 /**
  * lab_opt_steps() - run option bits 2, 3 and 4 (rule M1A.LABOPT) after the SOG bias step of
- * spec/seq/sysclk_txoff.tsv
+ * seq/sysclk_txoff.tsv
  * @opts: the options in effect (lab_options())
  *
  * Context: main context, only with the RUN clock and options in effect.

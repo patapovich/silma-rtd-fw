@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Receiver MAC of the HDMI input (spec/seq/rx_mac_init.tsv,
- * spec/seq/rx_mac_verify.tsv):
+ * Receiver MAC of the HDMI input (seq/rx_mac_init.tsv,
+ * seq/rx_mac_verify.tsv):
  * TMDS decoding, HDMI / DVI detection, packets, the lane clock counter and the video output
  * towards the scaler. Writer of the HDMIRX_* and HDCP_RX_* registers (spec/video/owners.tsv).
  * Main context only: the interrupt handler never touches the MAC ports (0x02C9/0x02CA,
@@ -26,7 +26,7 @@
 #define HDMIRX_SIGNAL_HDMI 2u
 
 /*
- * hdmirx_mac_sync_seen bits (spec/seq/rx_mac_verify.tsv). the bit positions of the
+ * hdmirx_mac_sync_seen bits (seq/rx_mac_verify.tsv). the bit positions of the
  * receiver's seen flags, so the read needs no remap; mac.c pins each one to its fields.h mask
  * (REG_CONST_CHECK).
  */
@@ -41,7 +41,7 @@
 /* hdmirx_mac_avi: data bytes 1-5 (the bytes alpha keeps; layout CTA-861) */
 #define HDMIRX_AVI_BYTES 5u
 
-/* hdmirx_mac_packet_watch() result bits (spec/seq/rx_pkt_watch.tsv) */
+/* hdmirx_mac_packet_watch() result bits (seq/rx_pkt_watch.tsv) */
 #define HDMIRX_PKT_AVI    0x01u /* (software code): AVI InfoFrame seen in the window */
 #define HDMIRX_PKT_GCP    0x02u /* (software code): general control packet seen */
 #define HDMIRX_PKT_AVMUTE 0x04u /* (software code): AV mute set by the source */
@@ -63,7 +63,7 @@
 #define HDMIRX_BPC_12      12u
 #define HDMIRX_BPC_16      16u
 
-/* hdmirx_mac_ced_flags bits (interface codes; spec/seq/rx_mac_lq.tsv) */
+/* hdmirx_mac_ced_flags bits (interface codes; seq/rx_mac_lq.tsv) */
 #define HDMIRX_CED_FLAG_CH0 0x01u /* the link-quality proxy sample */
 #define HDMIRX_CED_FLAG_CH1 0x02u
 #define HDMIRX_CED_FLAG_CH2 0x04u

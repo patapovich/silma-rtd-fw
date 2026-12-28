@@ -17,7 +17,7 @@ void pnl_disp_stream(void)
 {
 	/*
 	 * the stream exists only while the video runs: the link trained, video on done; no AUX
-	 * read here, the link monitor reads the lane status (spec/seq/disp_stream_update.tsv step
+	 * read here, the link monitor reads the lane status (seq/disp_stream_update.tsv step
 	 * 18)
 	 */
 	if (pnl_video_running()) {

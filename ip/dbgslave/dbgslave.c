@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Debug slave 0x35 set-up, phase 05 (spec/seq/debug_slave.tsv, spec/debug_slave_park.md). The
+ * Debug slave 0x35 set-up, phase 05 (seq/debug_slave.tsv, spec/debug_slave_park.md). The
  * slave shares the HDMI DDC pins with the EDID slave of ip/ddc but is its own block: the debug
  * protocol (spec/debug_slave.md) and its interrupt line (INT1). Main context, at boot only.
  */
@@ -19,7 +19,7 @@
 /*
  * Park first with the park order of every path (FF28, FF23 = 0x7F, FF22), configure with the
  * address parked, connect with the address last (rule R4): FF22 alone does not take the slave off
- * DDC1 (spec/debug_slave_park.md, OF-PARK). The sequence is spec/seq/debug_slave.tsv.
+ * DDC1 (spec/debug_slave_park.md, OF-PARK). The sequence is seq/debug_slave.tsv.
  */
 void dbgslave_init(void)
 {

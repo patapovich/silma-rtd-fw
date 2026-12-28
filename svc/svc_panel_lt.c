@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Panel service, link part (see spec/seq/link_training.tsv, eDP 1.4 link training): link
+ * Panel service, link part (see seq/link_training.tsv, eDP 1.4 link training): link
  * configuration (DPCD 0x000-0x00F, 0x100-0x108), clock recovery and channel equalization with the
  * lane adjust requests, the training end. Steps of the panel step machine; svc/svc_panel.c
  * dispatches them (svc/svc_panel_int.h).
@@ -68,7 +68,7 @@ static void attempt_failed(uint8_t err)
 /**
  * pnl_link_config_d0_step() - link configuration: the sink to D0 (R3.AUXWIN)
  *
- * See spec/seq/link_training.tsv steps 2-3.
+ * See seq/link_training.tsv steps 2-3.
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
@@ -119,7 +119,7 @@ void pnl_link_config_d0_step(void) BANKED
 /**
  * pnl_link_caps_step() - link configuration: D0 check, receiver capabilities, T3
  *
- * See spec/seq/link_training.tsv steps 4-6.
+ * See seq/link_training.tsv steps 4-6.
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
@@ -185,7 +185,7 @@ void pnl_link_caps_step(void) BANKED
 /**
  * pnl_link_train_setup_step() - training set-up: rate, lanes, framing, spread
  *
- * See spec/seq/link_training.tsv steps 7-29.
+ * See seq/link_training.tsv steps 7-29.
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -248,7 +248,7 @@ void pnl_link_train_setup_step(void) BANKED
 /**
  * pnl_link_train_cr_step() - training clock recovery: TPS1, status, drive adjust
  *
- * See spec/seq/link_training.tsv steps 30-35.
+ * See seq/link_training.tsv steps 30-35.
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -292,7 +292,7 @@ void pnl_link_train_cr_step(void) BANKED
 /**
  * pnl_link_train_eq_step() - link training channel equalisation
  *
- * See spec/seq/link_training.tsv steps 36-41.
+ * See seq/link_training.tsv steps 36-41.
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
@@ -334,7 +334,7 @@ void pnl_link_train_eq_step(void) BANKED
 /**
  * pnl_link_train_end_step() - link training end: pass, ASSR, fail, next attempt
  *
- * See spec/seq/link_training.tsv steps 42-49.
+ * See seq/link_training.tsv steps 42-49.
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */

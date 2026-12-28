@@ -295,10 +295,10 @@ caser "generated header stale" gen spec/chip/rl6492/regs.tsv "AUX power-saving m
 expect_lines "  the stale file named" "build/pcb800869/gates/gen.txt" "GEN-STALE chip/rl6492/fields.h"
 case_ "RO register written"     access kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0x9DA2u, 0x00u);"
 expect_lines "  the register named" "build/pcb800869/gates/access.txt" "ACC-RO +0x9DA2"
-caser "register access in a sequence note" seqlint spec/seq/link_training.tsv "then step 46a, then step 48" "then RMW P9C_0D mask 0x10 value 0x10, then step 48"
-caser "timing bound in a sequence note" seqlint spec/seq/clock_run.tsv "(before S2.0 the bound was free text here)" "(the steps run back to back)"
+caser "register access in a sequence note" seqlint spec/chip/rl6492/seq/link_training.tsv "then step 46a, then step 48" "then RMW P9C_0D mask 0x10 value 0x10, then step 48"
+caser "timing bound in a sequence note" seqlint spec/chip/rl6492/seq/clock_run.tsv "(before S2.0 the bound was free text here)" "(the steps run back to back)"
 # step tables (S2.1c): a table row is a write of the function that runs the table (tools/gates/seqsites.py). The
-# generator refuses such rows in spec/seq, so the row is added to the table data after the C tables are rendered:
+# generator refuses such rows in a sequence file, so the row is added to the table data after the C tables are rendered:
 # seq_tables.c/.h stay fresh, seq_tables.json carries the row (and the hash of the edited generator) and the gate
 # must refuse it. The row goes in after the set loop (2026-12-15: since the DP variant 615fd94 the loop renders each
 # set itself; the old anchor "render(tables)" was gone, so every seqrow case tested an unedited tree).
@@ -450,7 +450,7 @@ case_ "chip include in a service" layer svc/svc_led.c '#include "kernel/kshared.
 case_ "declared function without kernel-doc" kdoc hal/delay.h "void hal_delay_cal(uint16_t period);" "void silma_selftest(uint8_t n);"
 caser "step shorthand in a comment" stepref ip/hdmi_rx/clkdet.c "/* no watchdog action */" "/* #""4: no watchdog action */"
 caser "sequence key in a comment" stepref ip/hdmi_rx/clkdet.c "/* no watchdog action */" "/* a0""9: no watchdog action */"
-caser "spec path that does not exist" stepref ip/hdmi_rx/clkdet.c "see spec/seq/" "see spec/seq/no_such_"
+caser "spec path that does not exist" stepref ip/hdmi_rx/clkdet.c "see seq/" "see seq/no_such_"
 caser "private design section number" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "(design 4.""6b,"
 caser "design note without a heading" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "(design:no-such-note,"
 caser "private trace step id" stepref svc/svc_hdmi_learn.h "(design:cdr-learning," "(seq H""13.29,"
@@ -525,7 +525,7 @@ case_ "stale re-read allowlist entry" maskwin tools/gates/maskwin.allow "# gener
 # whose table differs from the one in the image
 TSVH="key${T}kind${T}target${T}values${T}reason"
 row() { echo "ST.$1${T}allow${T}$2${T}$3${T}self-test"; }
-case_ "poke allowlist opens the review registers" dbgallow spec/debug_poke_allow.tsv "$TSVH" "$(row 1 MCU:0xFE86..0xFE87 any)
+case_ "poke allowlist opens the review registers" dbgallow spec/chip/rl6492/debug/debug_poke_allow.tsv "$TSVH" "$(row 1 MCU:0xFE86..0xFE87 any)
 $(row 2 MCU:0xFFF3 any)
 $(row 3 MCU:0xFF7C any)
 $(row 4 MCU:0xFFEF any)
@@ -535,18 +535,18 @@ $(row 7 MCU:0xFDA2 any)"
 expect_lines "  each review register named" "build/pcb800869/gates/dbgallow.txt" "PO-NW .* 0xFE86," \
   "PO-NW .* 0xFE87," "PO-NW .* 0xFFF3," "PO-NW .* 0xFF7C," "PO-NW .* 0xFFEF," "PO-NW .* 0xFFD0-0xFFD4," \
   "PO-NW .* 0xFFE0," "PO-NW .* 0xFDA2,"
-case_ "poke allowlist on the linker XRAM" dbgallow spec/debug_poke_allow.tsv "$TSVH" "$(row 8 XDATA:0xE900..0xE9FF any)"
-case_ "peek allowlist on page 39" dbgallow spec/debug_peek_allow.tsv "$TSVH" "$(row 9 P39:0x3900..0x39FF -)"
+case_ "poke allowlist on the linker XRAM" dbgallow spec/chip/rl6492/debug/debug_poke_allow.tsv "$TSVH" "$(row 8 XDATA:0xE900..0xE9FF any)"
+case_ "peek allowlist on page 39" dbgallow spec/chip/rl6492/debug/debug_peek_allow.tsv "$TSVH" "$(row 9 P39:0x3900..0x39FF -)"
 # the release state trail (spec/release_state_trail.tsv, user decision 2026-12-11): a refuse row that splits the
 # crash record over two peek entries, so one burst can no longer read it
-case_ "peek refuse row splits the release state trail" dbgallow spec/debug_peek_allow.tsv "$TSVH" \
+case_ "peek refuse row splits the release state trail" dbgallow spec/chip/rl6492/debug/debug_peek_allow.tsv "$TSVH" \
   "ST.11${T}refuse${T}XDATA:0xD730${T}-${T}self-test"
 expect_lines "  the trail row named" "build/pcb800869/gates/dbgallow.txt" "PK-TRAIL  RT.CRASH"
 caser "image table differs from the generated one" dbgallow tools/gen_debug_tables.py \
   "json.dump({'peek': [[f, l, g] for f, l, _, g in pk]" "json.dump({'peek': [[f, l, g] for f, l, _, g in pk[1:]]"
 # M1a (spec/edp/debug_panel.md): a row on a group-A page without its gate, and a gate the handler does not test
 TSVG="key${T}kind${T}target${T}values${T}gate${T}reason"
-case_ "M1a peek row without a gate" dbgallow spec/edp/debug_peek_allow_panel.tsv "$TSVG" \
+case_ "M1a peek row without a gate" dbgallow spec/chip/rl6492/debug/edp/debug_peek_allow_panel.tsv "$TSVG" \
   "ST.10${T}allow${T}P9C:0x9C00..0x9CFF${T}-${T}-${T}self-test"
 caser "image table without the gate bytes" dbgallow tools/gen_debug_tables.py \
   "            w('\\t0x%02Xu, 0x%02Xu, 0x%02Xu, 0x%02Xu, 0x%02Xu,   /* %04X-%04X %s */\\n' % (
@@ -602,7 +602,7 @@ case_ "pin without a never-write row written" neverwrite chip/rl6492/gpio.c "${T
 expect_lines "  the range rule named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0x1006 .*PIN.UNUSED"
 case_ "pin 38 push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1017u, 0x01u);"
 expect_lines "  the pin's own rule named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*0x1017 .*PIN38"
-# M1a panel rules (spec/edp/never_write_panel.tsv): the backlight or panel VCC switched on outside their one writer,
+# M1a panel rules (rows M1A.* of the never-write tables): the backlight or panel VCC switched on outside their one writer,
 # FE21 = 0 without FE23 = 1 before it (an off path and M0 phase 02), a handler writing an eDP register, the efuse lock,
 # the internal clock select outside the clock set-up, the eDP pin functions with another code
 case_ "backlight on outside pnl_bl_on" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFE23u, 0x00u);"
@@ -710,6 +710,8 @@ case_ "ADC converter bits written outside the analog input's driver" neverwrite 
 expect_lines "  the writer rule named" "build/pcb800869-vga/gates/neverwrite.txt" "NW-FUNCS .*0x00C6.*M1A.ADCBG"
 caser "the analog input's driver takes the bandgap off" neverwrite ip/vga/vga_adc.c "${T}${T}REG_FIELDS_OFF);" "${T}${T}REG_FIELDS_OFF); reg_upd(VGA_ADC_POWER_REG, 0xFFu, REG_FIELDS_OFF);" VGA=1
 expect_lines "  the value proof named" "build/pcb800869-vga/gates/neverwrite.txt" "NW-RMW .*_vga_adc_off.*0x00C6"
+caser "another function writes the EDID of the analog input" neverwrite ip/vga/vga_sync.c "vga_seq(VGA_SEQ_SYNC_OFF);" "vga_seq(VGA_SEQ_SYNC_OFF); REG8(DDC_RAM_VGA_REG + 3u) = 0u;" VGA=1
+expect_lines "  the window rule named" "build/pcb800869-vga/gates/neverwrite.txt" "NW-WINDOW .*0xE003.*EDID.RAM"
 # LAB builds (spec/edp/lab.md): the option registers only from the option step with the vendor values; the LAB write
 # table only on the allowed eDP registers and bits; the LAB block never poke scratch; the table in the image the
 # generated one; no LAB code in other images; LAB=1 only with DEBUG=1
@@ -718,28 +720,28 @@ LBG="build/pcb800869-debug-lab/gates"
 caser "LAB option step with another clock value" neverwrite ip/lab/lab_hw.c "${T}reg_upd(CLK_SYNCPROC_DIV_REG, CLK_SYNCPROC_DIV_DIV_MASK, CLK_SYNCPROC_DIV_DIV_M2PLL_DIV13);" "${T}reg_upd(0x4006u, 0x1Fu, 0x0Du);" "$LABENV"
 case_ "LAB option register outside the option step" neverwrite svc/svc_lab.c "void lab_cmd_end(uint8_t st)
 {" "${T}reg_wr(0x1000u, 0x00u);" "$LABENV"
-caser "LAB row with the CMU power bit" dbgallow spec/edp/debug_lab_write_allow.tsv "LW.55.00${T}P55:0x5500${T}0x80" "LW.55.00${T}P55:0x5500${T}0x88" "$LABENV"
+caser "LAB row with the CMU power bit" dbgallow spec/chip/rl6492/debug/edp/debug_lab_write_allow.tsv "LW.55.00${T}P55:0x5500${T}0x80" "LW.55.00${T}P55:0x5500${T}0x88" "$LABENV"
 expect_lines "  the bit rule named" "$LBG/dbgallow.txt" "LW-BITS .*0x5500"
-case_ "LAB row on the watchdog enable" dbgallow spec/edp/debug_lab_write_allow.tsv "key${T}target${T}mask${T}mode${T}gate${T}reason" "LW.38.D5${T}P38:0x38D5${T}0x80${T}rmw${T}GA${T}self-test" "$LABENV"
+case_ "LAB row on the watchdog enable" dbgallow spec/chip/rl6492/debug/edp/debug_lab_write_allow.tsv "key${T}target${T}mask${T}mode${T}gate${T}reason" "LW.38.D5${T}P38:0x38D5${T}0x80${T}rmw${T}GA${T}self-test" "$LABENV"
 expect_lines "  the register rule named" "$LBG/dbgallow.txt" "LW-ONLY .*0x38D5"
-case_ "LAB row on a DDC pin function" dbgallow spec/edp/debug_lab_write_allow.tsv "key${T}target${T}mask${T}mode${T}gate${T}reason" "LW.10.40${T}P10:0x1040${T}0x0F${T}rmw${T}GA${T}self-test" "$LABENV"
+case_ "LAB row on a DDC pin function" dbgallow spec/chip/rl6492/debug/edp/debug_lab_write_allow.tsv "key${T}target${T}mask${T}mode${T}gate${T}reason" "LW.10.40${T}P10:0x1040${T}0x0F${T}rmw${T}GA${T}self-test" "$LABENV"
 expect_lines "  page and never-write rules named" "$LBG/dbgallow.txt" "LW-PAGE .*0x1040" "LW-NW .*0x1040.*R1.PIN.DDC1_SCL"
-caser "LAB block left as poke scratch" dbgallow spec/edp/debug_poke_allow_lab.tsv "PO.NO.LABBLK${T}refuse${T}XDATA:0xD8C0..0xD8FF" "PO.NO.LABBLK${T}refuse${T}XDATA:0xD8C0..0xD8C0" "$LABENV"
+caser "LAB block left as poke scratch" dbgallow spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv "PO.NO.LABBLK${T}refuse${T}XDATA:0xD8C0..0xD8FF" "PO.NO.LABBLK${T}refuse${T}XDATA:0xD8C0..0xD8C0" "$LABENV"
 expect_lines "  the poke rule named" "$LBG/dbgallow.txt" "LW-POKE .*0xD8C1-0xD8FF"
-case_ "LAB poke row on the KSV port" dbgallow spec/edp/debug_poke_allow_lab.tsv "$TSVG" "$(row 20 P02:0x02C4 "any${T}GA")" "$LABENV"
+case_ "LAB poke row on the KSV port" dbgallow spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv "$TSVG" "$(row 20 P02:0x02C4 "any${T}GA")" "$LABENV"
 expect_lines "  the port rule named" "$LBG/dbgallow.txt" "PO-NW .*0x02C4.*M1B.HDCP.PORT"
-caser "LAB poke row over the other HDCP event flags" dbgallow spec/edp/debug_poke_allow_lab.tsv "P02:0x02A9${T}0x00, 0x10, 0x80, 0x90" "P02:0x02A9${T}any" "$LABENV"
+caser "LAB poke row over the other HDCP event flags" dbgallow spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv "P02:0x02A9${T}0x00, 0x10, 0x80, 0x90" "P02:0x02A9${T}any" "$LABENV"
 expect_lines "  the flags rule named" "$LBG/dbgallow.txt" "PO-NW .*0x02A9.*M1B.HDCP.FLAGS"
-case_ "key port poke row in a DEBUG build" dbgallow spec/debug_poke_allow.tsv "$TSVH" "$(row 21 P02:0x02C1 any)" "DEBUG=1"
+case_ "key port poke row in a DEBUG build" dbgallow spec/chip/rl6492/debug/debug_poke_allow.tsv "$TSVH" "$(row 21 P02:0x02C1 any)" "DEBUG=1"
 expect_lines "  the key rule named" "build/pcb800869-debug/gates/dbgallow.txt" "PO-NW .*0x02C1.*M1B.HDCP.KEY"
 caser "LAB image table differs from the generated one" dbgallow tools/gen_debug_tables.py "r['addr'] >> 8, r['addr'] & 0xFF, r['mask'], r['mode'], r['gate'], r['key']" "r['addr'] >> 8, r['addr'] & 0xFF, 0xFF, r['mode'], r['gate'], r['key']" "$LABENV"
-caser "LAB CDR row over the termination lane enables" dbgallow spec/video/lab_write_cdr.tsv "LW.1D.17${T}P1D:0x1D17${T}RXPHY_TERM_P0${T}0xF0" "LW.1D.17${T}P1D:0x1D17${T}RXPHY_TERM_P0${T}0xFF" "$LABENV"
+caser "LAB CDR row over the termination lane enables" dbgallow spec/chip/rl6492/debug/video/lab_write_cdr.tsv "LW.1D.17${T}P1D:0x1D17${T}RXPHY_TERM_P0${T}0xF0" "LW.1D.17${T}P1D:0x1D17${T}RXPHY_TERM_P0${T}0xFF" "$LABENV"
 expect_lines "  the bit rule named" "$LBG/dbgallow.txt" "LC-BITS .*0x1D17"
-caser "LAB CDR row over the bandgap and bias bits" dbgallow spec/video/lab_write_cdr.tsv "LW.1D.14${T}P1D:0x1D14${T}RXPHY_BANDGAP${T}0x03" "LW.1D.14${T}P1D:0x1D14${T}RXPHY_BANDGAP${T}0x0F" "$LABENV"
+caser "LAB CDR row over the bandgap and bias bits" dbgallow spec/chip/rl6492/debug/video/lab_write_cdr.tsv "LW.1D.14${T}P1D:0x1D14${T}RXPHY_BANDGAP${T}0x03" "LW.1D.14${T}P1D:0x1D14${T}RXPHY_BANDGAP${T}0x0F" "$LABENV"
 expect_lines "  the bit rule named" "$LBG/dbgallow.txt" "LC-BITS .*0x1D14"
-caser "LAB CDR row over the error-correction debug select" dbgallow spec/video/lab_write_cdr.tsv "LW.02.B7${T}P02:0x02B7${T}HDMIRX_ERR_CORR${T}0xE0" "LW.02.B7${T}P02:0x02B7${T}HDMIRX_ERR_CORR${T}0xFF" "$LABENV"
+caser "LAB CDR row over the error-correction debug select" dbgallow spec/chip/rl6492/debug/video/lab_write_cdr.tsv "LW.02.B7${T}P02:0x02B7${T}HDMIRX_ERR_CORR${T}0xE0" "LW.02.B7${T}P02:0x02B7${T}HDMIRX_ERR_CORR${T}0xFF" "$LABENV"
 expect_lines "  the bit rule named" "$LBG/dbgallow.txt" "LC-BITS .*0x02B7"
-caser "LAB CDR row on another page-02 register" dbgallow spec/video/lab_write_cdr.tsv "LW.02.B7${T}P02:0x02B7${T}HDMIRX_ERR_CORR" "LW.02.B7${T}P02:0x02B8${T}HDMIRX_ERR_CORR" "$LABENV"
+caser "LAB CDR row on another page-02 register" dbgallow spec/chip/rl6492/debug/video/lab_write_cdr.tsv "LW.02.B7${T}P02:0x02B7${T}HDMIRX_ERR_CORR" "LW.02.B7${T}P02:0x02B8${T}HDMIRX_ERR_CORR" "$LABENV"
 expect_lines "  the register rule named" "$LBG/dbgallow.txt" "LC-ONLY .*0x02B8"
 case_ "LAB code in a DEBUG image" image svc/svc_dbg.c "#include \"svc/svc.h\"" "void lab_selftest(void);
 void lab_selftest(void)

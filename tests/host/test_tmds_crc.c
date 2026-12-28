@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the LAB TMDS CRC-48 command C5 3D (spec/video/lab_tmds_crc.md,
- * spec/seq/rx_tmds_crc.tsv): the register verbs of ip/hdmi_rx/tmds_crc_lab.c on a fake register
+ * seq/rx_tmds_crc.tsv): the register verbs of ip/hdmi_rx/tmds_crc_lab.c on a fake register
  * file whose output port gives one result byte per read, and the state machine of
  * svc/svc_hdmi_tcrc_lab.c with a fake millisecond tick and an export block in host memory.
  * Cases: the start writes (unstable flag cleared, crcc 0 then 1, seen flags written 0), a result

@@ -78,7 +78,7 @@ def main():
     path = os.path.join(ROOT, OUT)
     if a.check:
         have = open(path).read() if os.path.exists(path) else ''
-        if have != text:
+        if not cfmt.fresh(have, text):
             die('%s is stale (make vgamodes)' % OUT)
     else:
         with open(path, 'w') as f:

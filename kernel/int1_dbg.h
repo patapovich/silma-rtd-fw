@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * DEBUG-only part of the INT1 handler: poke (allowlist spec/debug_poke_allow.tsv), hold and the
+ * DEBUG-only part of the INT1 handler: poke (allowlist debug_poke_allow.tsv), hold and the
  * C5 tests (spec/QUESTIONS.md Q26). Included through kernel/int1.h by kernel/isr_exint1.c only, in
  * DEBUG builds; release does not compile it. Plain C99 inline: SDCC inlines it into the handler
  * and emits no body, so the handler makes no call (its rule: no calls, no runtime helpers).
@@ -33,7 +33,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 	if (d_cmd == CMD_POKE && d_n == 3u && !k_safe) {
 		/*
 		 * 3B lo hi v: only an address and value of the poke allowlist
-		 * (generated poke_tab, spec/debug_poke_allow.tsv); everything else
+		 * (generated poke_tab, debug_poke_allow.tsv); everything else
 		 * is refused and counted
 		 */
 		a = U16(d_arg[1], d_arg[0]);

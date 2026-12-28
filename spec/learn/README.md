@@ -18,7 +18,7 @@ states, or lets it go as a reset does, one pin at a time, and tells what the dev
 | the include folder in place of a board | `loader/learn/` |
 | what it may write | `spec/first/writes.tsv` and `spec/learn/writes.tsv`, gate `tools/gates/gate_first.py` |
 | the computer's side: table, moves, search | `tools/learner.py` |
-| the computer's side: what a person reads and is asked | `tools/learn_walk.py` |
+| the computer's side: what a person reads and is asked | `tools/learn_walk.py`, started by `./silma learn` |
 
 ## What it can not do to a board
 
@@ -34,7 +34,7 @@ states, or lets it go as a reset does, one pin at a time, and tells what the dev
 - **Every move ends by itself**: 1 s at most (`LN_LET_MAX`, `LN_SHOW_MAX`). A pin that a request keeps goes back when no
   request came for 30 s (`LN_HEARD_MS`).
 - **One rest for all**: between two times that a pin is as with a picture lie 600 ms (`LN_REST_MS`), because any of them may
-  be the supply of the panel (`spec/seq/panel_on.tsv` step 2).
+  be the supply of the panel (`spec/chip/rl6492/seq/panel_on.tsv` step 2).
 - **A crash ends in the held state.** The table lies in RAM that no start clears, with a sum; a start that finds it valid
   and in use puts every pin back as without a picture, before anything else.
 - **The search only reads the panel**: DPCD 000 to 00F and 200 to 20F, and its EDID. The one byte written on that bus is the
@@ -86,7 +86,7 @@ Block D900 and answer DA00: `loader/learn_prot.h` names every byte.
 ## The panel
 
 The display side comes up in the order of the panel service of the full images. At the start: power group A until its
-registers keep a value, and its clock to the crystal, before the M2PLL is set up (`spec/seq/display_power.tsv` steps 29-30:
+registers keep a value, and its clock to the crystal, before the M2PLL is set up (`spec/chip/rl6492/seq/display_power.tsv` steps 29-30:
 the learner always starts after another firmware, which may have left that clock on the M2PLL). At the first ASK: clocks from
 the M2PLL, transmitter off, eDP pins, bias, AUX and the hot plug detector. It stays up. Then the pin moves, and the learner asks for DPCD 000 every few ms until the panel answers, for up to 700 ms.
 `LB_RISE` and `LB_ANSWER` tell when hot plug and answer came. Only the answer counts: on the PCB800869 the hot plug line is
@@ -107,7 +107,7 @@ in:
 All else is the rows of the first board and its panel (`spec/edp/panel_profile.tsv`, `hw/panels/lp097qx1.conf`). The drive is used as read: the chip's eFuse is in that value already. Only four
 lanes at 1.62 or 2.7 Gb/s; `panel_values()` refuses any other link.
 
-LINK goes the way of `spec/seq/panel_on.tsv` and `spec/seq/link_training.tsv`: display timing free running, clocks, supply, lanes,
+LINK goes the way of `spec/chip/rl6492/seq/panel_on.tsv` and `spec/chip/rl6492/seq/link_training.tsv`: display timing free running, clocks, supply, lanes,
 training, stream. The input is not used; the picture is the background colour. After LINK and after each COLOUR the answer
 holds DPCD 200 to 207, the symbol error counts 210 to 217, and the display CRC; the block holds the transmitter's FIFO flags and
 pattern. `colour_faults()` judges them without a person: every lane in step, no symbol error, black has the CRC 0, and the CRC
@@ -168,8 +168,14 @@ connector, the voltages, the backlight's kind. The status is `new`.
 - Drive: the code read is turned back into the standard level with the eFuse value of the chip. Another code than the known level has no name.
 - Pins that move with the picture get their use. Every other pin of the table gets a `hold` line with its state without a picture. A pin
   register without a package pin gets no line; the tool names it.
+- A pin with a fixed job in the chip (`job` in `spec/chip/<chip>/pins.tsv`) gets no `hold` line: the firmware's part for that job owns it. A comment
+  says how the factory firmware held it.
+- DDC channel: the learner's debug slave goes round the channels and stays where a host talks to it, so the channel in its status block is the one
+  behind the cable (`spec/first.md` "Status").
 - Flash write protect: the pin the writer had to raise before the flash took the learner. It is given to the tool, not guessed.
 - Panel timing and limits: only what the EDID names. The waits of the power sequence are those of the first panel; no device tells them.
+  The file has no line `variable refresh blank`: nobody has watched the panel with such a source, and without the line each frame keeps
+  the limit of all others.
 
 `tests/host/test_learn_files.py` holds the files of the PCB800869 against the tables of that board made by hand: every output has the same pin, kind and
 level. One difference is meant: the hot plug pin stays a `hold` line, held as the computer sees a monitor.
@@ -196,11 +202,12 @@ one as the light. This sends a picture only to a panel that has answered. A ligh
 folder goes on from there, also after a write that broke off. Every end puts link, light and supply off and says what is in the device.
 
 The walk has no cable of its own. `class Hands` names what the program around it must do: read, copy the flash, write, switch the picture off.
-Run by itself, `tools/learn_walk.py FOLDER --bus N` goes on with a learner that is in the device already.
+`./silma learn` is that program (`tools/silmalib/device.py`): it makes the learner once the first read has shown a board nobody knows, and puts the two
+files into `hw/` at the end, beside the others and never over one. Run by itself, `tools/learn_walk.py FOLDER --bus N` goes on with a learner that is in the device already.
 
 `tests/host/test_learn_walk.py` runs it on a made-up board with the recorded pins of the PCB800869. The person in it sees only what those pins would show.
 
 ## Next
 
-Not built yet: the program around the walk that copies and writes the flash. The walk ran on the PCB800869 with answers from a program.
+The walk ran on the PCB800869 with answers from a program.
 Not shown yet: a person at a board, so neither the light, the lamps nor a pressed button were seen.

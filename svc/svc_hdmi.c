@@ -74,7 +74,7 @@
 /* RXS_OFF looks before the one that tries again: rx.tries counts them down to RX_TRIES */
 #define RX_SLOW_LOOKS (RX_PWR_BACKOFF_MS / RX_OFF_POLL_MS - 1u)
 /*
- * first count after the stable interrupt (stable time 4.7 ms = spec/seq/rx_clkdet.tsv step 11;
+ * first count after the stable interrupt (stable time 4.7 ms = seq/rx_clkdet.tsv step 11;
  * 20 ms is enough)
  */
 #define RX_COUNT_WAIT_MS 20u
@@ -100,11 +100,11 @@
 #define RX_CDR_RECHECKS   2u
 #define RX_CDR_RECHECK_MS 10u
 #define RX_CDR_RELOCKS    3u
-/* HDMI mode flag (spec/seq/rx_mac_verify.tsv step 23) */
+/* HDMI mode flag (seq/rx_mac_verify.tsv step 23) */
 #define RX_HDMI_MS 130u
-/* V sync seen (spec/seq/rx_mac_verify.tsv step 26) */
+/* V sync seen (seq/rx_mac_verify.tsv step 26) */
 #define RX_SYNC_MS 100u
-/* AVI / control packet (spec/seq/rx_mac_verify.tsv step 30) */
+/* AVI / control packet (seq/rx_mac_verify.tsv step 30) */
 #define RX_PKT_MS       130u
 #define RX_STEP_POLL_MS 5u /* look period of a shown picture, and of a held path */
 /*
@@ -316,7 +316,7 @@ static void rx_watch(uint8_t what)
 
 /*
  * no detector interrupt before a PHY lock: procedure F of the analog-CDR path counts the VCO
- * with the detector (spec/seq/rx_clkdet.tsv), an armed unstable watch would fire on that count;
+ * with the detector (seq/rx_clkdet.tsv), an armed unstable watch would fire on that count;
  * a bit the INT0 handler already took goes too, else the next pass re-arms it in RXS_PHY
  * (review 2026-12-13 of the band5 commits); rx_phy_locked() arms the watch again
  */
@@ -658,7 +658,7 @@ static void rx_st_wait_clk(void)
 		return;
 	}
 	/*
-	 * No "count stable" interrupt within RX_NOSIGNAL_MS (spec/seq/rx_clkdet.tsv). A
+	 * No "count stable" interrupt within RX_NOSIGNAL_MS (seq/rx_clkdet.tsv). A
 	 * live count inside a band row means the clock is there and only the interrupt is missing:
 	 * go on without it (count 3654 at 28 restarts in a row, no stable
 	 * interrupt). Otherwise restart the detector and watch again.
@@ -758,7 +758,7 @@ static void rx_phy_begin(void)
 /* the PHY is locked: MAC side and tracking window, then the verify */
 static void rx_phy_locked(void)
 {
-	/* MAC side of the lock (spec/seq/rx_phy_lock.tsv), then the tracking window */
+	/* MAC side of the lock (seq/rx_phy_lock.tsv), then the tracking window */
 	hdmirx_mac_input_restart();
 	hdmirx_clkdet_window(tmds_window_lo(rx.clk_count), tmds_window_hi(rx.clk_count));
 	rx_watch(CLKDET_WATCH_UNSTABLE);
@@ -839,7 +839,7 @@ static void rx_st_phy(void)
 
 /*
  * every data lane within 1/64 of the clock lane, counted by the same counter
- * (spec/seq/rx_mac_verify.tsv, reference build format scan step)
+ * (seq/rx_mac_verify.tsv, reference build format scan step)
  */
 static void rx_verify_lanes(void)
 {
@@ -1682,6 +1682,12 @@ static void rx_st_locked(void)
 			rx_wait(rx_watch_ms());
 		return;
 	}
+	if (SILMA_VGA_IN && vote != SVC_PATH_HDMI) {
+		/* the analog input had the capture input; the no-signal time is not the park's */
+		rx.t_park = k_now16();
+		rx_remeasure(RXS_MEASURE);
+		return;
+	}
 	if (vote != SVC_PATH_HDMI) {
 		rx_watch_start();
 		svc_hdmi_glitch_watch(rx.signal);
@@ -1730,7 +1736,7 @@ static void rx_watch_again(uint8_t what)
 
 /*
  * Unstable interrupt: a loss only when the count has left the tracking window, else the watch
- * again (spec/seq/rx_clkdet.tsv; the interrupt came 3 ms after the
+ * again (seq/rx_clkdet.tsv; the interrupt came 3 ms after the
  * PHY lock while the count stayed 3654). In the storm guard the end states go on by polling.
  */
 static void rx_unstable(void)

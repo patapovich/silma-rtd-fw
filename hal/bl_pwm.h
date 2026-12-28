@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Software PWM on the backlight enable pin (spec/backlight.md, spec/seq/bl_pwm.tsv): Timer1 and its
+ * Software PWM on the backlight enable pin (spec/backlight.md, seq/bl_pwm.tsv): Timer1 and its
  * handler kernel/bl_pwm_run.c toggle BL_EN at one free-running frequency, a lower one at the dark
  * end of the brightness (BLD.DARK, lib/bl_duty.h); Timer0 is the time base. Release and DEBUG
  * images without LAB and with the RUN clock (SILMA_BL_PWM=1, set by the Makefile).

@@ -61,7 +61,7 @@ enum plan_val {
 	PV_DISP_START,  /* display V sync to panel start, input clocks */
 	/*
 	 * disp_sync_delay(): display lines of the V shift (display V shift,
-	 * spec/seq/disp_sync_delay.tsv step 5)
+	 * seq/disp_sync_delay.tsv step 5)
 	 */
 	PV_DV_SHIFT,
 	PV_NF_CODE,   /* N.F, built 4 fraction bits at a time */
@@ -109,7 +109,7 @@ static const uint32_t CODE plan_k[] = {
 	[PK_NVID_PER_REDUCE - PK_BASE] = DP_NVID / DP_MVID_REDUCE,
 	[PK_LS_UNIT_KHZ - PK_BASE] = DP_LS_UNIT_KHZ,
 	[PK_COLOURS - PK_BASE] = DP_COLOURS,
-	/* one: the whole line added to the lines short (disp_sync_delay()), the N.F round up */
+	/* one: the N.F round up, the lines of the V shift (disp_sync_delay()) */
 	[PK_ONE - PK_BASE] = 1u,
 	[PK_SD_ONE - PK_BASE] = CHIP_SD_FACTOR_ONE,
 	[PK_SU_ONE - PK_BASE] = CHIP_SU_FACTOR_ONE,
@@ -331,7 +331,7 @@ uint8_t disp_dpll_nf(uint32_t dclk_hz, uint8_t XDATA *post, uint32_t XDATA *code
 
 /*
  * plan_frame() - DV totals of the plan from the frame-sync DV total @dv (free run and watchdog,
- * spec/seq/disp_bypass.tsv), display V shift 0
+ * seq/disp_bypass.tsv), display V shift 0
  */
 static void plan_frame(uint16_t dv)
 {
@@ -475,7 +475,7 @@ uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_
 
 /*
  * scale_down_axis() - scale-down of axis @a from the input to the line buffer
- * (spec/seq/disp_scale.tsv steps 3-11): factor = round(one x input / line
+ * (seq/disp_scale.tsv steps 3-11): factor = round(one x input / line
  * buffer), initial phase (factor >> shift) - (one >> shift), at most the field maximum.
  */
 static void scale_down_axis(uint8_t a)
@@ -492,7 +492,7 @@ static void scale_down_axis(uint8_t a)
 
 /*
  * scale_up_axis() - scale-up of axis @a from the line buffer to the window
- * (spec/seq/disp_scale.tsv steps 18-25):
+ * (seq/disp_scale.tsv steps 18-25):
  * factor = round(one x line buffer / window), initial phase ((line buffer + window) x unit /
  * window) mod 256; both as the reference writes them.
  */
@@ -509,7 +509,7 @@ static void scale_up_axis(uint8_t a)
 	dm.up.init[a] = (uint8_t)dm.op.val[PV_ACC];
 }
 
-/* half an input line (bob: the second field's delay, spec/seq/disp_sync_delay.tsv 19) */
+/* half an input line (bob: the second field's delay, seq/disp_sync_delay.tsv 19) */
 #define SYNC_HALF_DIV 2u
 
 uint8_t disp_sync_bob(uint16_t lines, uint16_t rest, uint16_t ih_total,
@@ -611,7 +611,7 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	plan_store(PV_IN_START);
 	/*
 	 * display V sync to window start in input clocks: ((DH x window V + window H) x IVh / DVh)
-	 * x IH / DH (spec/seq/disp_sync_delay.tsv step 4); one display line lasts IVh / DVh
+	 * x IH / DH (seq/disp_sync_delay.tsv step 4); one display line lasts IVh / DVh
 	 * input lines in frame sync. At 1:1 this is IH x window V + IH x window H / DH, the same
 	 * integer as before. FINDING (reference build on emu2 at R43 800x600, bench run
 	 * m1b-gamma bench1/DIAG-SF2.md) + (R43 / R44 DS_HOLD E_FIFO,
@@ -630,13 +630,18 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	plan_add(PV_DISP_START);
 	if (dm.op.val[PV_ACC] > dm.op.val[PV_IN_START]) {
 		/*
-		 * capture start moves down k = whole lines short + one (PK_ONE): the division drops
-		 * the part line, the extra line covers it, so the lead is never short
+		 * the capture start moves down by k lines, one at least: that is the picture's
+		 * first line (the plan's start is the line before it). More would cut lines off
+		 * at the top, so further ones only until there is a lead at all: k = the whole
+		 * lines short less one, a lead of up to one line. The display V sync
+		 * may come right behind the input's (80 clocks)
 		 */
 		dm.op.val[PV_ACC] -= dm.op.val[PV_IN_START];
 		plan_div(PI(t.h_total));
-		plan_add(PK_ONE);
-		plan_store(PV_SHIFT_LINES);
+		dm.op.val[PV_SHIFT_LINES] = 1u;
+		if (dm.op.val[PV_ACC] > CHIP_SYNC_MIN_LINES)
+			dm.op.val[PV_SHIFT_LINES] = dm.op.val[PV_ACC] - 1u;
+		plan_load(PV_SHIFT_LINES);
 		plan_add(PV_CAP_V);
 		plan_store(PV_CAP_V);
 		plan_load(PV_SHIFT_LINES);
@@ -647,7 +652,7 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 	plan->cap_v_start = (uint16_t)dm.op.val[PV_CAP_V];
 	dm.op.val[PV_IN_START] -= dm.op.val[PV_DISP_START]; /* the delay from here on */
 	/*
-	 * Display V shift (spec/seq/disp_sync_delay.tsv step 5): n = (delay + V sync x IH x
+	 * Display V shift (seq/disp_sync_delay.tsv step 5): n = (delay + V sync x IH x
 	 * IVh / DVh) / IH + 1 = input lines to the end of the display V sync; at or after the
 	 * capture start the display layout moves down m = (n - capture V start + 1) x DVh / IVh + 1
 	 * display lines and the delay loses their input clocks (the picture start stays where it
@@ -667,8 +672,21 @@ uint32_t disp_sync_delay(struct disp_plan XDATA *plan, const struct video_timing
 		plan_scale(PI(plan.win_h), PI(plan.height));
 		plan_add(PK_ONE);
 		plan_store(PV_DV_SHIFT);
-		plan_mul(PI(t.h_total));
-		plan_scale(PI(plan.height), PI(plan.win_h));
+		/*
+		 * m leaves up to a whole input line between the end of the sync and the capture
+		 * start. A low picture behind a V blank of 3 to 5 lines has no room for that: only
+		 * as many lines as the delay holds, and the sync still ends before the capture
+		 * start (every plan of the policy with a panel V sync of 2 lines;
+		 *)
+		 */
+		for (;;) {
+			plan_mul(PI(t.h_total));
+			plan_scale(PI(plan.height), PI(plan.win_h));
+			if (dm.op.val[PV_ACC] <= dm.op.val[PV_IN_START])
+				break;
+			dm.op.val[PV_DV_SHIFT]--;
+			plan_load(PV_DV_SHIFT);
+		}
 		dm.op.val[PV_IN_START] -= dm.op.val[PV_ACC];
 	}
 	plan->dv_shift = (uint16_t)dm.op.val[PV_DV_SHIFT];

@@ -8,7 +8,7 @@
 #define SILMA_CHIP_RL6492_CHIP_CFG_H
 
 /*
- * Clock inputs (spec/seq/clock_run.tsv, reload formula): crystal 14318 kHz
+ * Clock inputs (seq/clock_run.tsv, reload formula): crystal 14318 kHz
  * (spec/board/pcb800869.md), M2PLL = crystal x 49 / 2 = 350791 kHz (phase 08
  * PLL setup), MCU RUN clock = M2PLL / 4 = 87697 kHz (MCU clock source write); TMDS
  * detector reference = M2PLL / 13 = 27 MHz (sync-processor clock).
@@ -28,12 +28,12 @@
  * clock, M2PLL / 4 = 87697 kHz (the measured H period of mode
  * N30 is 1892 counts at 98.6328 MHz / 2128 = 46.350 kHz line rate = 87.69 MHz; mode N60 gives
  * 946 counts at 92.70 kHz, the same). Halved above CHIP_MEAS_DIV2_100KHZ
- * (spec/seq/rx_measure.tsv).
+ * (seq/rx_measure.tsv).
  */
 #define CHIP_MEAS_CLK_KHZ CHIP_MCU_RUN_KHZ
 
 /*
- * On-line measure time base (spec/seq/meas_watch.tsv): the input V rate in 0.1 Hz at
+ * On-line measure time base (seq/meas_watch.tsv): the input V rate in 0.1 Hz at
  * and above which the fastest time base is used. the edge the reference run row gives
  * (104.3 Hz, named by the TIME_CLK values FROM_104HZ /
  * BELOW_104HZ); not derived from a clock here. The code doubles it per slower base (52.2 Hz,
@@ -64,18 +64,20 @@
 #define CHIP_RX_LINK_QUALITY 1
 /* the deep colour path of the HDMI receiver is written (ip/hdmi_rx/mac_deep.c) */
 #define CHIP_RX_DEEP 1
+/* the packet slots with a type of their own are proven */
+#define CHIP_RX_PKT_SLOTS 1
 /* the clock detector has no range register and no divider of its own */
 #define CHIP_TMDS_DET_RANGE 0
 /* looks at the lane counter, 5 us apart: 45 us at most (ip/hdmi_rx/mac.c) */
 #define CHIP_TMDS_LANE_TRIES 9u
 /*
- * lane counter input halved from 300.0 MHz (spec/seq/rx_mac_verify.tsv step 9;
+ * lane counter input halved from 300.0 MHz (seq/rx_mac_verify.tsv step 9;
  * not at 299 MHz, halved at 301 MHz)
  */
 #define CHIP_TMDS_LANE_DIV_100KHZ 3000u
 /*
  * Rows of the PHY rate table and their lower edges in 100 kHz, lowest row first (seven
- * edge-interval rows of spec/video/band_cols.tsv, generated into rxphy_rows.h); below the first
+ * edge-interval rows of band_cols.tsv, generated into rxphy_rows.h); below the first
  * edge no row fits. Evidence per row in band_cols.tsv (B3, B4
  *).
  */
@@ -86,13 +88,13 @@
 #define CHIP_TMDS_RATE_MAX_100KHZ 3400u
 
 /*
- * Off-line measure clock path (spec/seq/rx_measure.tsv): above this TMDS rate the off-line
+ * Off-line measure clock path (seq/rx_measure.tsv): above this TMDS rate the off-line
  * measure takes its clock path halved (not at 329 MHz, halved at 331 MHz).
  */
 #define CHIP_MEAS_DIV2_100KHZ 3300u
 
 /*
- * Display PLL (spec/seq/dpll_plan.tsv):
+ * Display PLL (seq/dpll_plan.tsv):
  * post divider p = 3 .. 0 from 16 x DCLK <= 600 / 1200 / 2400 / 4800 MHz, that is the VCO
  * DCLK x 2^(p + 1) stays at or below 600 MHz with the largest p; N.F = VCO / crystal with 20
  * fraction bits, the register holds N.F - 2^21. Above 4800 MHz the fixed /2 bypass would be
@@ -103,26 +105,26 @@
 #define CHIP_DPLL_P_MAX      3u
 #define CHIP_DPLL_VCO_MAX_HZ 600000000UL
 #define CHIP_DPLL_FRAC_BITS  20u
-/* N.F - 2^(fraction bits + 1) is the register code (spec/seq/dpll_plan.tsv) */
+/* N.F - 2^(fraction bits + 1) is the register code (seq/dpll_plan.tsv) */
 #define CHIP_DPLL_NF_BASE (1UL << (CHIP_DPLL_FRAC_BITS + 1u))
 /* low bits the fine tune leaves out of N.F for a product of 32 bits (lib/disp_tune.c) */
 #define CHIP_DPLL_NF_CUT 12u
 
 /*
- * Scaler capture window (spec/seq/disp_capture.tsv,
+ * Scaler capture window (seq/disp_capture.tsv,
  *): the capture H start is at least 10 pixels; the rest of the measured
  * active start goes into the H sync delay, at most 973 pixels.
  */
 #define CHIP_CAP_H_START_MIN 10u
 #define CHIP_CAP_H_DELAY_MAX 973u
 /*
- * capture H start register = start - 2 (spec/seq/disp_capture.tsv
+ * capture H start register = start - 2 (seq/disp_capture.tsv
  * N30 10 -> 8)
  */
 #define CHIP_CAP_H_START_REG_OFS 2u
 /*
  * Capture coordinates of the auto-function result, H / V sync generated from DE
- * (spec/seq/rx_mac_verify.tsv step 53; spec/video/disp_plan.tsv cap_h_auto_ofs,
+ * (seq/rx_mac_verify.tsv step 53; spec/video/disp_plan.tsv cap_h_auto_ofs,
  * cap_v_auto_lead, 2048x1536@30): the capture H start + H sync delay is
  * the auto H start
  * + 1 (70 -> 10 + 61, so the delay is the auto start - 9, as the reference's H start - 10 with H
@@ -135,12 +137,12 @@
 #define CHIP_CAP_V_AUTO_LEAD 1u
 
 /*
- * Scale-down factor of 1:1 (spec/seq/disp_bypass.tsv): factor =
+ * Scale-down factor of 1:1 (seq/disp_bypass.tsv): factor =
  * this x input size / FIFO size; the bypass writes it on both axes.
  */
 #define CHIP_SD_FACTOR_ONE 0x100000UL
 /*
- * Scaled passes (spec/seq/disp_scale.tsv). Scale-up factor =
+ * Scaled passes (seq/disp_scale.tsv). Scale-up factor =
  * round(this x line-buffer size / window size) (V and H).
  */
 #define CHIP_SU_FACTOR_ONE 0x100000UL
@@ -157,13 +159,13 @@
 /* the scale-down initial phase is at most this (min(..., 0x7F); belief: ratio 5 up) */
 #define CHIP_SD_INIT_MAX 0x7Fu
 /*
- * memory path display source: the capture path (spec/seq/disp_bypass.tsv step 47,
+ * memory path display source: the capture path (seq/disp_bypass.tsv step 47,
  * input CRC = memory CRC with this value; the
  * other values are not isolated)
  */
 #define CHIP_MEM_MAIN_SOURCE_CAPTURE 2u
 /*
- * FIFO clock select of the memory path: M2PLL (spec/seq/disp_bypass.tsv step 52,
+ * FIFO clock select of the memory path: M2PLL (seq/disp_bypass.tsv step 52,
  *)
  */
 #define CHIP_FIFO_CLK_SEL_M2PLL 3u
@@ -182,7 +184,7 @@
 #define CHIP_DISP_FR_DV_ACTIVE_LINES 1u
 
 /*
- * Input-to-display V sync delay (spec/seq/disp_sync_delay.tsv). The line buffer
+ * Input-to-display V sync delay (seq/disp_sync_delay.tsv). The line buffer
  * gives the picture position: capture start to display active start must last
  * CHIP_SYNC_REF_LATENCY input clocks. The reference run's initial Dt of 2.5 lines
  * is 34 clocks longer: saw the picture 34..41 px shifted on the panel
@@ -219,7 +221,7 @@
 #define CHIP_SYNC_MIN_LINES 2u
 
 /*
- * Display timing port (spec/seq/disp_timing.tsv steps 21-24): the DH
+ * Display timing port (seq/disp_timing.tsv steps 21-24): the DH
  * total and the fixed last line registers hold the display H total - 4 (DH 2208 -> 0x89C).
  */
 #define CHIP_DTG_DH_TOTAL_REG_OFS 4u

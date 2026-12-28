@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Timing measure of the scaler input (spec/seq/rx_measure.tsv): the off-line measure block
+ * Timing measure of the scaler input (seq/rx_measure.tsv): the off-line measure block
  * (H / V period, sync widths, polarities, digital-path totals and active size), the boundary
  * search of the auto function (active window) and the capture input front in front of them.
  * Writer of the MEAS_* and SCALER_CAP_* / SCALER_FMTCONV_* / SCALER_DBUF_* registers:
- * measure.c. The MAC sync inversion it needs (spec/seq/rx_measure.tsv) is set by
+ * measure.c. The MAC sync inversion it needs (seq/rx_measure.tsv) is set by
  * hdmirx_mac_sync_invert(), which the service calls before every measure_start().
  */
 #ifndef SILMA_IP_MEASURE_MEASURE_H
@@ -19,7 +19,7 @@
 /*
  * measure_start() source byte: the input port in bits 3:0 (MEASURE_SRC_HDMI = the port of the HDMI
  * receiver, another number on each chip), MEASURE_SRC_FAST or'ed in when the TMDS rate is above
- * CHIP_MEAS_DIV2_100KHZ (spec/seq/rx_measure.tsv). bits 3:0 are the off-line source field
+ * CHIP_MEAS_DIV2_100KHZ (seq/rx_measure.tsv). bits 3:0 are the off-line source field
  * (measure.c pins MEASURE_SRC_PORT to fields.h); bit 7 is a software flag, never written as such.
  */
 #define MEASURE_SRC_HDMI MEAS_OFFLINE_SOURCE_SOURCE_HDMI_RX
@@ -47,7 +47,7 @@
 #define MEASURE_TIMEOUT_MS 106u
 
 /*
- * (spec/seq/rx_measure.tsv): two V sync waits + the result poll): the service's wait
+ * (seq/rx_measure.tsv): two V sync waits + the result poll): the service's wait
  * for one result of measure_poll(); a V sync wait is at most two frame periods +
  * MEASURE_VSYNC_SLACK_MS, the frame period at most MEASURE_FRAME_MAX_MS (
  * 106 ms alone also had to cover both V syncs, at 30 Hz up to 67 ms + the poll period).
@@ -91,7 +91,7 @@
 void measure_input_dp(void) BANKED;
 /**
  * measure_input_vga() - the measure and the scaler's input from the capture stage of the analog
- * input (images with it, spec/seq/vga_cap.tsv)
+ * input (images with it, seq/vga_cap.tsv)
  *
  * measure_start() for that source. The results come from measure_watch_poll(), MEASURE_RESET_MS
  * later. Going back to HDMI needs no call, as above. Context: main.
@@ -133,7 +133,7 @@ uint8_t measure_watch_poll(struct video_timing XDATA *t) BANKED;
 uint8_t measure_range_flags(void) BANKED;
 void measure_field_clear(void);
 bool measure_field_toggled(void);
-/* active-region counts of the display clock fine tune (spec/seq/meas_region.tsv) */
+/* active-region counts of the display clock fine tune (seq/meas_region.tsv) */
 void measure_region_start(void) BANKED;
 uint8_t measure_region_read(uint32_t XDATA *count_in, uint32_t XDATA *count_disp) BANKED;
 

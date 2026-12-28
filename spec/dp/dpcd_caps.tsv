@@ -6,14 +6,14 @@ dpcd	value	name	meaning	note
 0x00004	0x01	NORP	two receiver ports (main stream and its associated audio port)	same as both
 0x00005	0x00	DOWN_STREAM_PORT_PRESENT	no downstream port (a sink, no branch)
 0x00006	0x01	MAIN_LINK_CHANNEL_CODING	8b/10b
-0x00007	0x80	DOWN_STREAM_PORT_COUNT	none; MSA timing parameters are needed (bit 6 = 0); OUI and device identification supported (bit 7)	the stream side reads the MSA (spec/seq/dprx_mac_msa.tsv); bit 7 = 1 as both: DP 1.2 makes OUI and device identification mandatory for a sink (DPCD 0x007 bit 7, 0x400-0x40B), user decision 2026-12-17 (docs/DECISIONS.md); the factory and reference cells are belief by the access port rule of OF-DP-15 (the emulators placed the bit at 0x008). With the setting vrr or freesync On (design:vrr) bit 6 is 1, "MSA timing parameters ignored": the source may change the V blank from frame to frame and says so in 0x00107 bit 7
+0x00007	0x80	DOWN_STREAM_PORT_COUNT	none; MSA timing parameters are needed (bit 6 = 0); OUI and device identification supported (bit 7)	the stream side reads the MSA (seq/dprx_mac_msa.tsv); bit 7 = 1 as both: DP 1.2 makes OUI and device identification mandatory for a sink (DPCD 0x007 bit 7, 0x400-0x40B), user decision 2026-12-17 (docs/DECISIONS.md); the factory and reference cells are belief by the access port rule of OF-DP-15 (the emulators placed the bit at 0x008). With the setting vrr or freesync On (design:vrr) bit 6 is 1, "MSA timing parameters ignored": the source may change the V blank from frame to frame and says so in 0x00107 bit 7
 0x00008	0x02	RECEIVE_PORT0_CAP_0	port 0 has a local EDID	the EDID of this input is in DDC RAM 0 (spec/board/pcb800869.md)
 0x00009	0x00	RECEIVE_PORT0_CAP_1	port 0 buffer size 32 bytes per lane
 0x0000A	0x06	RECEIVE_PORT1_CAP_0	port 1 has a local EDID and belongs to the preceding port (audio)	audio is a later milestone; kept as both so a source sees the same receiver
 0x0000B	0x00	RECEIVE_PORT1_CAP_1	port 1 buffer size 32 bytes per lane
 0x0000C	0x00	I2C_SPEED_CAP	no I2C speed control
 0x0000D	0x00	EDP_CONFIG_CAP	not an eDP receiver
-0x0000E	0x00	TRAINING_AUX_RD_INTERVAL	read intervals 100 us (clock recovery) and 400 us (equalisation); bit 7 = 0: no extended capability field	the waits of spec/seq/dprx_train.tsv follow from this byte
+0x0000E	0x00	TRAINING_AUX_RD_INTERVAL	read intervals 100 us (clock recovery) and 400 us (equalisation); bit 7 = 0: no extended capability field	the waits of seq/dprx_train.tsv follow from this byte
 0x0000F	0x00	ADAPTER_CAP	no adapter functions
 0x00021	0x00	MSTM_CAP	single stream only	the chip has no multi-stream bandwidth on this input
 0x00080	0x00	DOWNSTREAM_PORT0_CAP	no downstream port

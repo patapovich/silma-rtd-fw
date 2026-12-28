@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The stream of a trained DP link (DP build only): the source's stream attributes into the mode
- * record (spec/seq/dprx_mac_msa.tsv, check in lib/dp_msa), then the pixel clock, the made timing
- * and the video output towards the scaler (spec/seq/dprx_stream.tsv, numbers in lib/dp_clk). Code
+ * record (seq/dprx_mac_msa.tsv, check in lib/dp_msa), then the pixel clock, the made timing
+ * and the video output towards the scaler (seq/dprx_stream.tsv, numbers in lib/dp_clk). Code
  * bank 7: calls the common area and BANKED entries only.
  */
 #include "ip/dp_rx/dp_rx.h"
@@ -68,7 +68,7 @@ static void dbg_out_crc(void)
 #endif
 
 /*
- * The stream attributes as read (spec/seq/dprx_mac_msa.tsv): MISC0 and MISC1, then the block from
+ * The stream attributes as read (seq/dprx_mac_msa.tsv): MISC0 and MISC1, then the block from
  * the horizontal total to N in register order. AT(R) = the place of register R's byte.
  */
 #define AT_MISC0  0u
@@ -284,7 +284,7 @@ static void msa_decode(void)
 static void mode_drop(uint8_t state);
 
 /*
- * The way of an accepted stream to the scaler's input (spec/seq/dprx_stream.tsv). The receiver does
+ * The way of an accepted stream to the scaler's input (seq/dprx_stream.tsv). The receiver does
  * not hand its pixels on by itself: a PLL must make the pixel clock from the link clock, a timing
  * generator the syncs, and the R, G and B outputs are off after a reset (the
  * black picture). One step per look, STEP_MS apart: more than a frame at the
@@ -734,7 +734,7 @@ static bool msa_agree(uint16_t tick, uint8_t vbid, uint8_t need)
 }
 
 /*
- * The stream side, after the training answer of the pass (spec/seq/dprx_mac_msa.tsv): the
+ * The stream side, after the training answer of the pass (seq/dprx_mac_msa.tsv): the
  * attributes are read every READ_MS, and a description that READ_N reads agree on is checked by
  * lib/dp_msa; an accepted one becomes the record's mode when its picture is out (strm_start(),
  * strm_run()). It is held while the link stays, "no video" stands for less than

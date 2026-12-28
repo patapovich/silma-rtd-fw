@@ -55,9 +55,17 @@ static void flags_clear(void)
  * switch takes the slave from DDC1 to the host that writes there. It does not bring it back, so
  * the firmware does; and it holds the channel while a request is served, so that a message of the
  * other host does not take the answer. Only while 0x37 is in force: the debug protocol stays on
- * the HDMI DDC: a laptop's commands to it raise no flag
+ * the HDMI DDC: a laptop's commands to it raise no flag.
+ * The images with the analog input do the same for the host on its DDC channel (belief: the chip
+ * switches to that one too, OF-VGA-DDCCI)
  */
 #if !SILMA_HDMI_ONLY
+#if SILMA_VGA_IN
+#define CH_OTHER DDC_DBG_CH_SEL_CH_SEL_ADC
+#else
+#define CH_OTHER DDC_DBG_CH_SEL_CH_SEL_DDC0
+#endif
+
 /*
  * polls until an answer that its host does not read is given up, 200 ms and more: a host
  * waits 40-50 ms before it reads (DDC/CI 1.1)
@@ -67,7 +75,7 @@ static void flags_clear(void)
 /* polls left until the channel is free for the next host; 0 = it is free */
 static uint8_t XDATA ch_hold;
 
-/* free: on DDC1, and the chip may switch to DDC0 */
+/* free: on DDC1, and the chip may switch to the other one */
 static void channel_free(void)
 {
 	ch_hold = 0u;
@@ -94,7 +102,7 @@ static void channel_idle(void)
 {
 	if (ch_hold == 0u) {
 		/* a switch for an address with no byte behind it: no request will end it */
-		if (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_DDC0)
+		if (reg_rd(DDC_DBG_CH_SEL_REG) == CH_OTHER)
 			ch_hold = CH_ANSWER_POLLS;
 		return;
 	}
@@ -164,7 +172,7 @@ void dbgslave_to_dbg(void) BANKED
 	if (used)
 		reg_wr(DDC_DBG_BUF_CTRL_REG,
 		       DDC_DBG_BUF_CTRL_AUTO_RST_BUF_ON | DDC_DBG_BUF_CTRL_RST_DATA_BUF_ON);
-	/* the debug protocol's interrupt sources STOP_I, SUB_I (spec/seq/debug_slave.tsv) */
+	/* the debug protocol's interrupt sources STOP_I, SUB_I (seq/debug_slave.tsv) */
 	reg_wr(DDC_DBG_IRQ_EN_REG, DDC_DBG_IRQ_EN_STOPI_EN_ON | DDC_DBG_IRQ_EN_SUBI_EN_ON);
 	/* 0x35, the last write (rule R4): the debug protocol answers from here */
 	reg_wr(DDC_DBG_ADDR_REG, DDC_DBG_ADDR_IIC_ADDR_DEBUG);

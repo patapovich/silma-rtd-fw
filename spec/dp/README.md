@@ -2,8 +2,8 @@
 
 Status: **draft**, code started. The register rows the sequences name are in `spec/chip/rl6492/regs.tsv`; rows a
 moved sequence uses carry `m4` in their `use` column, the others an empty one (notes "prio M4 draft"). The
-sequences of the firmware stage live in `spec/seq/` (`dprx_power`, `dprx_aux_init`, `dprx_train`, `dprx_mac_msa`).
-Step tables of the DP receiver are listed in `spec/seq/tables_dp.tsv` and generated into
+sequences of the firmware stage live in `spec/chip/rl6492/seq/` (`dprx_power`, `dprx_aux_init`, `dprx_train`, `dprx_mac_msa`).
+Step tables of the DP receiver are listed in `spec/chip/rl6492/seq/tables_dp.tsv` and generated into
 `chip/rl6492/seq_tables_dp.c` / `.h`, which only the DP builds link: `make DP=1` (release DP, variant
 `pcb800869-dp`) and `make DEBUG=1 DP=1` (variant `pcb800869-debug-dp`), `SILMA_DP=1`; refused with LAB. Every
 other image stays as it was.
@@ -50,7 +50,7 @@ Field names are those of the register databases (the chip with the most common l
 our own words. Behaviour beyond the field names (which DPCD ranges the hardware serves, what the write interrupts
 cover, hardware-answered training) is until a trace or bench read confirms it.
 
-## Sequences (spec/seq/dprx_*.tsv)
+## Sequences (spec/chip/rl6492/seq/dprx_*.tsv)
 
 | file | content |
 |---|---|
@@ -62,11 +62,11 @@ cover, hardware-answered training) is until a trace or bench read confirms it.
 | `dprx_stream.tsv` | after an accepted description: scaler input to the DP receiver, the made timing, the stream clock PLL and its tracking, the video FIFO, R, G and B out; the output off at the stream's end |
 | `dprx_sdp.tsv` | the DRM InfoFrame of an HDR picture (DP images, setting HDR): packet slot 0 of the secondary data, its flag, the transfer function in the packet memory |
 
-### USB-C port as a PD sink (`spec/seq/typec_*.tsv`)
+### USB-C port as a PD sink (`spec/chip/rl6492/seq/typec_*.tsv`)
 
 The port driver `ip/typec/typec.c` (DP build, code bank 5) runs them; their write rows carry `use` = m4. The plain
 writes are the step tables `typec_setup`, `typec_attach` (parameter slots `cc_sel`, `cc_on`: the connected pin) and
-`typec_detach` of `spec/seq/tables_dp.tsv`, played by `chip/rl6492/chip_dp.c` (`chip_typec_*`, the common code area:
+`typec_detach` of `spec/chip/rl6492/seq/tables_dp.tsv`, played by `chip/rl6492/chip_dp.c` (`chip_typec_*`, the common code area:
 banked code reaches the sequencer only through it). The writes of W1C bits (the flag clears) and the arm of the attach
 state machine stay C in `ip/typec`; the set-up plays its table first, so the interrupt enables, the transmit set-up
 and the VBUS thresholds go before the flag clears (the factory interleaves them). Host test
@@ -260,7 +260,7 @@ One input is shown at a time; the other one's events are held and its last accep
   (D4), though that source has no accepted timing yet. Emulator and host tests only: the bench has no USB-C source.
 - A shown stream survives a lane with bit errors: "no video" in the VB-ID ends it only when every pass reads it for
   50 ms, a description counts when three reads 20 ms apart agree (five to change a shown one), and one with the sizes,
-  format and M of the held one changes nothing (`spec/seq/dprx_mac_msa.tsv` steps 2, 29, 32). Before, single wrong reads dropped a
+  format and M of the held one changes nothing (`spec/chip/rl6492/seq/dprx_mac_msa.tsv` steps 2, 29, 32). Before, single wrong reads dropped a
   laptop's stream 5 to 9 times a second, each one started the display anew and the screen stayed black.
   The factory firmware is not that tolerant, so it needs lanes without
   errors: the errors are Silma's own to find.
@@ -269,10 +269,10 @@ One input is shown at a time; the other one's events are held and its last accep
   (20 ms) and the lane alignment byte (bit 1 = it fell), and in `dp_dbg` (`ip/dp_rx/dp_rx.c`) for the last four link settings the source tried how many
   answers each training pattern got and which lanes were good in the last one. Nothing in the receiver reads it.
 - After pattern 2 / 3 the lanes keep the pump current of the link rate, and about 30 ms after the training they adapt
-  once more on the stream (`dp_lane_again()`, `spec/seq/dprx_lanes.tsv` steps 290 and 307-313), as the factory firmware
+  once more on the stream (`dp_lane_again()`, `spec/chip/rl6492/seq/dprx_lanes.tsv` steps 290 and 307-313), as the factory firmware
   does; until then the link is not judged. Without the two a link at HBR was lost 60 ms after every training.
   Not taken over: the lane count field 0 between pattern 2 / 3 and the end (no effect seen alone).
-- A stream whose sizes, M or N read 0 has no description yet (`spec/seq/dprx_mac_msa.tsv` step 31a): it counts as a
+- A stream whose sizes, M or N read 0 has no description yet (`spec/chip/rl6492/seq/dprx_mac_msa.tsv` step 31a): it counts as a
   link without a stream, not as a refusal. A refused description and the loss of a shown one reach the input service
   only when they have stood for 1 s (`DP_HOLD_MS`, the time the factory firmware gives a stream,
   ) without an accepted description; a cable pulled out ends the wait at once. A shown DP picture

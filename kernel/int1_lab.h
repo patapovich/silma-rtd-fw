@@ -18,7 +18,7 @@
  *
  * Checks the argument count, the sweep state the receiver service published in k_lab_st and, for
  * C5 35 / 36, the register and value against the generated CDR write table (lab_cdr_tab,
- * spec/video/lab_write_cdr.tsv); the row rule is checked again by the receiver service on a fresh
+ * lab_write_cdr.tsv); the row rule is checked again by the receiver service on a fresh
  * read. Refused while an earlier sweep command has not run yet. Writes no register (rule M1A.ISR).
  * Context: INT1 handler only.
  * Return: true when the command may be handed to the receiver service.

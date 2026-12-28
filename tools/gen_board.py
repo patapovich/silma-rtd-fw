@@ -8,9 +8,10 @@ the chip's rules for the start (spec/chip/<chip>/boot.tsv, rows pins_*), and wri
   board/<board>/board_gen.h   every pin the firmware sets, by its role: the registers, the function code and the levels that mean on,
                               off and safe, all of them as names of the chip's register model (chip/<chip>/fields.h, sfr.h); the
                               writes of the safe set-up in their order
-  board/<board>/board_wiring.h   the LEDs (how many, which one a colour lights) and how the HDMI connector is wired
+  board/<board>/board_wiring.h   the LEDs (how many, which one a colour lights), how the HDMI connector and the lanes to the panel are wired
   board/<board>/crt0_pins.s   the pins of the reset entry (kernel/crt0.s, loader/ldr_crt0.s)
   board/<board>/bl_pin.s      the backlight pin of the Timer1 handler (kernel/isr_timer1.s)
+  board/<board>/vga_cfg.h     only for a board with an analog input: what an image with VGA=1 knows of the port (spec/vga/README.md)
 --crt0 prints the bytes of the two macros board_pins_first and board_pins_mapped, for the gate imgcheck.
 
 The board's file says which pin does what and which level means it. What is safe for a use, what comes first and which code a pin
@@ -55,6 +56,13 @@ READ_BACK = ('hdmi_5v', 'hdmi_hpd', 'flash_protect', 'panel_vcc', 'bl_en', 'amp_
 PORT_READS = {0xB0: 0xFFE3}            # port of the SFR space: where its pins are read (spec/chip/<chip>/regs.tsv, SYS_PIN_PORT3)
 ORDERS = ('levels first', 'pin by pin')
 READS = ('pins', 'latches')
+# the routing registers of the link to the panel, the same names in both chips: the field for lane 0, 1, 2, 3 of the panel
+LANE_FIELDS = (('LANESEL10', 'SEL_L0'), ('LANESEL10', 'SEL'), ('LANESEL32', 'SEL_L2'), ('LANESEL32', 'SEL'))
+DDC_CHANNEL = '1'                        # ip/ddc, ip/dbgslave: the images know DDC1 only (a first image goes round the channels)
+# what the analog input's driver can do so far: line of [vga], the only value, why no other
+VGA_LINES = (('syncs', 'separate', 'the driver knows H and V sync on their own two pins only'),
+             ('timing list', 'chip', 'the image answers for the list of timings itself; a memory chip on the same two wires would answer as well'))
+PNSWAP = {'normal': 'EDPTX_PNSWAP_SWAP_NONE', 'swapped': 'EDPTX_PNSWAP_SWAP_ALL'}
 
 # fn_reg, fn, safe, level_step, fn_step: numbers or None; level: ('reg', address), ('sfr', address, bit) or None;
 # active: 0, 1 or None (no level, or a pin that is only held); reset: the text of the chip's table; use, words: of the board's
@@ -97,6 +105,13 @@ def chip_values(root, chip):
             elif r['page'] == 'MCU' and r['values'] == 'LOW=0;HIGH=1':
                 levels[a] = c_name(r['key'])
     return codes, levels
+
+
+def link_names(root, chip):
+    """the names of the values that the chip's register table has for its link to the panel"""
+    with open(os.path.join(root, 'spec', 'chip', chip, 'regs.tsv'), encoding='utf-8') as f:
+        rows = [r for r in rows_of(f, exact=False) if r['name'].startswith('EDPTX_') and '=' in r['values']]
+    return {'%s_%s_%s' % (r['name'], c_name(r['field']), v.split('=')[0]) for r in rows for v in r['values'].split(';')}
 
 
 def chip_pins(root, chip):
@@ -244,8 +259,30 @@ def boards(root):
 def _wiring(root, board):
     """the lines of [hdmi] as numbers"""
     c = conf.read(os.path.join(root, 'hw', 'boards', board + '.conf'), 'board')
-    port, br, pn = (c.get('hdmi', k) for k in ('receiver port', 'swap blue-red', 'swap polarity'))
+    port, br, pn, ddc = (c.get('hdmi', k) for k in ('receiver port', 'swap blue-red', 'swap polarity', 'ddc channel'))
+    if ddc != DDC_CHANNEL:
+        raise SpecError('hw/boards/%s.conf: ddc channel = %s: every image serves the timing list, the settings bus and the debug access on '
+                        'channel %s of the chip' % (board, ddc or 'not there', DDC_CHANNEL))
     return int(port), int(br == 'yes'), int(pn == 'yes')
+
+
+def _lanes(root, board, chip_names):
+    """[(macro, value name or names)] of the lanes to the panel: the values that the register table of the chip has a name for"""
+    rel = 'hw/boards/%s.conf' % board
+    c = conf.read(os.path.join(root, rel), 'board', rel)
+    order, turned = c.get('panel port', 'lane order').split(), c.get('panel port', 'lane polarity')
+    if len(order) != len(LANE_FIELDS) or not all(x.isdigit() for x in order):
+        raise SpecError('%s: lane order = %s: the link code of the chips runs four lanes' % (rel, ' '.join(order)))
+    if turned not in PNSWAP:
+        raise SpecError('%s: lane polarity = %s: an image needs it' % (rel, turned))
+    out = {'PNSWAP': [('lane polarity = ' + turned, PNSWAP[turned])]}
+    for lane, (reg, field) in reversed(list(enumerate(LANE_FIELDS))):
+        out.setdefault(reg, []).append(('lane order: lane %s of the chip behind lane %d of the panel' % (order[lane], lane),
+                                        'EDPTX_%s_%s_LANE%s' % (reg, field, order[lane])))
+    for line, name in (x for y in out.values() for x in y):
+        if name not in chip_names:
+            raise SpecError('%s: %s: the register table of the chip has no value %s yet' % (rel, line, name))
+    return [('BOARD_EDP_' + reg, ' | '.join(name for _, name in names)) for reg, names in out.items()]
 
 
 def _macro(name, why, writes):
@@ -329,13 +366,15 @@ def render(pins, setup, board, chip_names):
     return '\n'.join(out)
 
 
-def render_wiring(pins, wiring, board):
+def render_wiring(root, pins, board):
+    wiring, lanes = _wiring(root, board), _lanes(root, board, link_names(root, target.chip_of(root, board)))
     out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
            '/* Copyright (C) 2026 The Silma authors */',
            '/*',
            ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
            ' * do not edit (make boardgen). What the services and the receiver know of the board without',
-           ' * its pins (board_gen.h): the LEDs and the wiring of the HDMI connector. board.h includes it.',
+           ' * its pins (board_gen.h): the LEDs, the wiring of the HDMI connector and of the lanes to the panel.',
+           ' * board.h includes it.',
            ' */',
            '#ifndef BOARD_WIRING_H',
            '#define BOARD_WIRING_H']
@@ -350,8 +389,41 @@ def render_wiring(pins, wiring, board):
         out.append('#define BOARD_%s_FOR(c) %s' % (role.upper(), rule))
     out += ['', '/* the HDMI connector: port of the receiver; 1 = blue and red swapped, P and N swapped */',
             '#define BOARD_HDMI_PORT %du' % wiring[0], '#define BOARD_HDMI_SWAP_BR %du' % wiring[1],
-            '#define BOARD_HDMI_SWAP_PN %du' % wiring[2], '', '#endif /* BOARD_WIRING_H */', '']
+            '#define BOARD_HDMI_SWAP_PN %du' % wiring[2],
+            '', '/* the lanes to the panel: P and N swapped or not, the lane of the chip behind each of them */']
+    out += ['#define %s %s' % (name, '(%s)' % value if '|' in value else value) for name, value in lanes]
+    out += ['', '#endif /* BOARD_WIRING_H */', '']
     return '\n'.join(out)
+
+
+def vga_port(root, board):
+    """True: the file of the board describes an analog input that the driver (ip/vga/) can use"""
+    rel = 'hw/boards/%s.conf' % board
+    c = conf.read(os.path.join(root, rel), 'board', rel)
+    if c.get('inputs', 'vga') is None and 'vga' not in c.sections:
+        return False
+    for key, only, why in VGA_LINES:
+        got = c.get('vga', key)
+        if c.get('inputs', 'vga') is None or got != only:
+            raise SpecError('%s: [inputs] vga and [vga] %s = %s: %s' % (rel, key, got or 'not there', why))
+    return True
+
+
+def render_vga(board):
+    return '\n'.join([
+        '/* SPDX-License-Identifier: GPL-2.0-or-later */',
+        '/* Copyright (C) 2026 The Silma authors */',
+        '/*',
+        ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
+        ' * do not edit (make boardgen). The analog (VGA) input of the board, for an image with VGA=1.',
+        ' */',
+        '#ifndef BOARD_VGA_CFG_H',
+        '#define BOARD_VGA_CFG_H',
+        '',
+        '/* 1 = the board has an analog input: red, green and blue in this order, H and V sync apart */',
+        '#define BOARD_VGA_PORT 1',
+        '',
+        '#endif /* BOARD_VGA_CFG_H */', ''])
 
 
 ASM_HEAD = ['; SPDX-License-Identifier: GPL-2.0-or-later', '; Copyright (C) 2026 The Silma authors', ';']
@@ -434,9 +506,11 @@ def generate(root):
         chip = target.chip_of(root, b)
         pins, setup = load(root, b), setup_of(root, chip)
         heads['board/%s/board_gen.h' % b] = render(pins, setup, b, chip_values(root, chip))
-        heads['board/%s/board_wiring.h' % b] = render_wiring(pins, _wiring(root, b), b)
+        heads['board/%s/board_wiring.h' % b] = render_wiring(root, pins, b)
         out['board/%s/crt0_pins.s' % b] = render_asm(pins, setup, b)
         out['board/%s/bl_pin.s' % b] = render_bl(pins, b)
+        if vga_port(root, b):
+            heads['board/%s/vga_cfg.h' % b] = render_vga(b)
     out.update(cfmt.format_generated(heads, 'gen_board.py'))
     return out
 
@@ -454,6 +528,10 @@ def main():
         files = generate(a.root)
     except SpecError as e:
         sys.exit('gen_board: %s' % e)
+    for b in boards(a.root):
+        rel = 'board/%s/vga_cfg.h' % b
+        if rel not in files and os.path.exists(os.path.join(a.root, rel)):
+            sys.exit('gen_board: %s: the file of the board names no analog input; remove it' % rel)
     for rel, text in files.items():
         path = os.path.join(a.root, rel)
         if not a.check:
@@ -464,7 +542,7 @@ def main():
         if os.path.exists(path):
             with open(path, encoding='utf-8') as f:
                 old = f.read()
-        if ''.join(old.split()) != ''.join(text.split()):
+        if cfmt.squash(old) != cfmt.squash(text):
             sys.exit('gen_board: %s differs from a fresh generation (make boardgen)' % rel)
 
 

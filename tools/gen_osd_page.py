@@ -29,6 +29,7 @@ from style import cfmt  # noqa: E402
 WORD_BYTES = G.WORD_BYTES
 TILE_FILE = os.path.join(ROOT, 'spec', 'osd', 'tiles_%s_%s.txt')
 GLYPH_FILE = os.path.join(ROOT, 'spec', 'osd', 'glyphs_%s_%s.txt')
+LETTER_FILE = os.path.join(ROOT, 'spec', 'osd', D.LETTER_FILE)
 # generated files of an input variant (osd_design.INPUTS) or of a second board (osd_design.second_stream), one tree each:
 # VARIANT_DIR/<name>/ip/osd/ keeps the include paths of ip/osd/, so the Makefile of those builds puts -I VARIANT_DIR/<name>
 # before -I . and names the .c files there (spec/osd/README.md "Input rows in DP builds", "Page stream of a second board")
@@ -96,6 +97,11 @@ TURN_XOR = 6            # chunk q * 2 + k turns into (3 - q) * 2 + k = chunk ^ 6
 def pack_cell_2bit(glyph, cols):
     """char_cmd.tsv 2-bit character: form 10, glyph index, four palette entries (pixel levels 0-3). Entries 0 and 3
     share bit 3 (2bit_hi03), 1 and 2 share bit 3 (2bit_hi12)."""
+    return list(cell_2bit(glyph, tuple(cols)))
+
+
+@functools.lru_cache(maxsize=None)
+def cell_2bit(glyph, cols):
     c0, c1, c2, c3 = cols
     if (c0 >> 3) != (c3 >> 3) or (c1 >> 3) != (c2 >> 3) or max(cols) > 15:
         raise PageError('2-bit colours %s break the shared bit 3 rule' % (cols,))
@@ -107,6 +113,11 @@ def pack_cell_2bit(glyph, cols):
 
 def pack_cell_blank(width, colour):
     """char_cmd.tsv blank cell: form 00, blank type 0 (plain), width 1-255 pixels, colour 0-63"""
+    return list(cell_blank(width, colour))
+
+
+@functools.lru_cache(maxsize=None)
+def cell_blank(width, colour):
     return G.pack_fields(G.CHAR, WORD_BYTES, [('form', form_code('blank cell')), ('blank_type', 0), ('blank_width', width),
                                               ('blank_col', colour)])
 
@@ -446,12 +457,74 @@ FLAG_BIG, FLAG_DOUBLE = 0x01, 0x02
 
 
 def board_profile(data):
-    """panel profile row of the panel the image is for: the first one with its resolution and (within 2 %) its diagonal"""
-    w, h, diagonal = G.L.load_panel(G.PANEL)
-    for p in data['panels']:
-        if (p['w'], p['h']) == (w, h) and abs(p['diag_in'] - diagonal) <= 0.02 * diagonal:
-            return p
-    G.die('panel_profiles.tsv has no profile of %d x %d, %g in (%s)' % (w, h, diagonal, os.path.relpath(G.PANEL, ROOT)))
+    """panel profile of the panel the image is for: the row of its size (osd_design.drawn_profile) when its tiles are committed,
+    else one worked out from the panel's file (osd_design.made_profile), whose pages are made of LETTER_FILE"""
+    size = G.L.load_panel(G.PANEL)
+    if 'profile' not in data:
+        data['profile'] = D.drawn_profile(data['panels'], *size) or D.made_profile(data, G.TARGET.panel, *size)
+    return data['profile']
+
+
+class LetterTiles:
+    """the tiles of a panel without a tile file: put together from the letters of osd_design.LETTER_FILE as
+    osd_mockup.TileSource draws them (tests/host/test_gen_osd_page.py: the same pixels as the committed tiles), so a build
+    needs no FreeType. layout(lay) -> the mapping {tile key: rows of levels} of one page set"""
+
+    def __init__(self, data, ems):
+        self.metrics, self.glyphs = data['metrics'], D.read_letters(LETTER_FILE, set(ems))
+
+    def layout(self, lay):
+        return _LayoutTiles(self, lay)
+
+
+class _LayoutTiles:
+    def __init__(self, src, lay):
+        self.src, self.ctx, self.chars = src, lay['ctx'], lay['chars']
+
+    def draw(self, text, em, off):
+        """one cell with the letters of @text from pixel @off"""
+        c, m = self.ctx, self.src.metrics
+        letters, pen = [], 0
+        for ch in text:
+            if (em, ch) in self.src.glyphs:
+                letters.append((ch, D.rnd(pen * em / m['upm']) + self.src.glyphs[(em, ch)][0] + off))
+            pen += m['glyphs'][ord(ch)][0]
+        return text_tile(self.src.glyphs, (c['tile_w'], c['cell_h']), letters, em,
+                         D.baseline_row(c['cell_h'], em, m, self.chars), 0)
+
+    def __getitem__(self, key):
+        c, m, kind = self.ctx, self.src.metrics, key[0]
+        if kind == D.EMPTY_TILE:
+            return [[0] * c['tile_w'] for _ in range(c['cell_h'])]
+        if kind in 'kpi':
+            return {'k': D.slider_tile, 'p': D.place_tile, 'i': D.icon_tile}[kind](c, key)
+        if kind == 'd':
+            text, em = key[1:]
+            g, k = [m['glyphs'][ord(ch)] for ch in text], em / m['upm']
+            if len(text) == 1:
+                return self.draw(text, em, (c['tile_w'] - D.rnd(g[0][0] * k)) // 2)
+            # a digit and its dot in one cell: the digit's ink from column 0, the dot's to the last but one
+            a, b = self.draw(text[0], em, -D.rnd(g[0][1] * k)), self.draw(text[1], em, c['tile_w'] - 1 - D.rnd(g[1][2] * k))
+            return [[max(x, y) for x, y in zip(p, q)] for p, q in zip(a, b)]
+        _, text, em, align, i = key
+        base = D.baseline_row(c['cell_h'], em, m, self.chars)
+        return text_tile(self.src.glyphs, (c['tile_w'], c['cell_h']), text_at(m, self.src.glyphs, c['tile_w'], (text, em, align)),
+                         em, base, i)
+
+
+def tile_source(data, panel):
+    """(tiles, letters) of the panel's pages: the committed files of its profile, or LETTER_FILE for a panel without them"""
+    if panel.get('made'):
+        ems = D.panel_sizes(data, panel)
+        src = LetterTiles(data, ems)
+        return src, src.glyphs
+    out = []
+    for path, read in ((TILE_FILE, D.read_tile_file), (GLYPH_FILE, D.read_glyph_file)):
+        f = path % (panel['name'], data['style']['default_variant'])
+        if not os.path.exists(f):
+            G.die('no file %s for the panel (tools/osd_mockup.py)' % f)
+        out.append(read(f))
+    return tuple(out)
 
 
 def spec_number(path, key, col=1):
@@ -1064,6 +1137,8 @@ def card_short(data, lay, page, orient):
     short.rows, short.h, short.windows = sc.rows[:hid[0]], sc.h - cut, wins
     # the hidden rows cannot be folded here (window writes only): a low margin lets them push the card in a little
     slack = max(data['position_step'], lay['margin'] // SHORT_SLACK)
+    if lay['made']:                 # the lowest panels: 180 with the card at the bottom (STYLE.md "A panel of another size")
+        slack = lay['margin']
     places, pos = box_places(data, lay, sc, orient, 0, short.h, lay['place'][page], slack)
     return dict(scene=short, wins=wins, places=places, pos=pos)
 
@@ -2210,8 +2285,8 @@ def text_at(metrics, glyphs, cw, name):
 
 
 def text_tile(glyphs, cell, letters, em, base, i):
-    """levels of piece @i of a text: its letters over each other (no two letters ink one pixel: the larger level = the
-    bits of both, what the chip side does)"""
+    """levels of piece @i of a text: its letters over each other (a pixel two letters ink has the bits of both, what the chip side
+    does; a committed tile file has no such pixel, TextStore compares)"""
     cw, ch = cell
     out = [[0] * cw for _ in range(ch)]
     for c, x in letters:
@@ -2219,9 +2294,7 @@ def text_tile(glyphs, cell, letters, em, base, i):
         for y, row in enumerate(rows):
             for k, v in enumerate(row):
                 if v and 0 <= x + k - i * cw < cw:
-                    if out[base - top + y][x + k - i * cw]:
-                        raise PageError('two letters ink one pixel')
-                    out[base - top + y][x + k - i * cw] = v
+                    out[base - top + y][x + k - i * cw] |= v
     return out
 
 
@@ -2256,11 +2329,8 @@ class TextStore:
     pack_glyph_col(); text record = baseline row, letter count, then per letter its glyph number and the columns from
     the letter before (the first one from TEXT_LEAD columns before the strip)"""
 
-    def __init__(self, data, panel, pool, cell):
-        f = GLYPH_FILE % (panel['name'], data['style']['default_variant'])
-        if not os.path.exists(f):
-            G.die('no letter file %s for the board panel (tools/osd_mockup.py glyphs)' % f)
-        self.metrics, self.glyphs, self.pool, self.cell = data['metrics'], D.read_glyph_file(f), pool, cell
+    def __init__(self, data, glyphs, pool, cell):
+        self.metrics, self.glyphs, self.pool, self.cell = data['metrics'], glyphs, pool, cell
         # text 0 is empty: no entry of a text section starts with a zero byte, so no zero run of its packed bytes
         # holds more than one byte and the player ends an entry before it takes the next one
         self.text_no, self.glyph_no, self.texts, self.gdata = {}, {}, [[0, 0]], []
@@ -2371,8 +2441,9 @@ def tile_pool(data, panel, tiles, pages):
             cw, ch = lay['mode'][:2]
             ks = sorted(sc.keys, key=D.key_text)
             alt = sorted(sc.alt_keys, key=D.key_text) + sorted(sc.load_keys, key=D.key_text)
+            drawn = tiles.layout(lay) if isinstance(tiles, LetterTiles) else tiles
             for k in ks + alt:
-                packed[(page, o, k)] = tuple(pack_tile_2bit(tiles[k], cw, ch))
+                packed[(page, o, k)] = tuple(pack_tile_2bit(drawn[k], cw, ch))
             sets.append(((page, o), ks))
             alts.append(((page, o), alt))
     member = {}
@@ -2523,16 +2594,13 @@ def program_stream(data, pages=None):
     stream) and large sections. The letters and texts (stream.store) lie beside the first pool bank's part"""
     pages = pages or stream_pages(data)
     panel = board_profile(data)
-    f = TILE_FILE % (panel['name'], data['style']['default_variant'])
-    if not os.path.exists(f):
-        G.die('no tile file %s for the board panel (make the tiles with tools/osd_design.py)' % f)
-    tiles = D.read_tile_file(f)
+    tiles, glyphs = tile_source(data, panel)
     pool, font = tile_pool(data, panel, tiles, pages)
     progs = [page_program(data, panel, o, page, font[(page, o)]) for page in pages for o in D.ORIENTS]
     wpt = len(pool[0]) // WORD_BYTES if pool else 1
     lists = [(p, 'secs') for p in progs] + [(e, k) for p in progs for e in p['edits'] for k in ('on', 'off')] + \
         [(p['load']['lists'], i) for p in progs if p['load'] for i in range(len(p['load']['lists']))]
-    store = TextStore(data, panel, pool, progs[0]['mode'][:2])
+    store = TextStore(data, glyphs, pool, progs[0]['mode'][:2])
     for at, k in lists:
         at[k] = text_secs(at[k], pool, wpt)
         for _s, _a, raw in at[k]:
@@ -2541,6 +2609,9 @@ def program_stream(data, pages=None):
     packed = [zr_pack(t) for t in pool[:pool.stored]]
     rooms = D.pool_rooms(banks=data['pool_banks'], inputs=data['inputs'])
     rooms[0] -= store.size()
+    most = committed_sizes(data) if panel.get('made') else None
+    if most:                    # bank 7 has other tenants: what is sure to link is what the committed stream takes there
+        rooms[-1] = min(rooms[-1], most[1])
     parts, banks = pool_parts([len(t) for t in packed], rooms, data['pool_banks'])
     for at, k in lists:
         at[k] = split_pool_secs(at[k], banks, wpt)
@@ -2561,6 +2632,8 @@ def program_stream(data, pages=None):
     dirs, body = bank2_part(progs, tile_at, spill, store, dir_bytes)
     if len(dirs) + len(body) > POOL_AT:
         raise PageError('bank 2 part of the stream: %d bytes above POOL_AT' % (len(dirs) + len(body) - POOL_AT))
+    if most and len(dirs) + len(body) > most[0]:
+        raise PageError('bank 2 part of the stream: %d bytes, there is room for %d' % (len(dirs) + len(body), most[0]))
     st = Stream(dirs + body + [0xFF] * (POOL_AT - len(dirs) - len(body)))
     st.low, st.parts, st.store = len(dirs) + len(body), [], store
     for bank in data['pool_banks']:
@@ -2568,6 +2641,41 @@ def program_stream(data, pages=None):
         st += chunk[bank]
     st.pool = len(st) - POOL_AT
     return st, progs, dir_bytes, len(pool)
+
+
+def committed_dir(data):
+    """the folder of the committed stream with the menu of @data"""
+    name = data['inputs'] or D.second_stream(data['keys'])
+    return os.path.join(VARIANT_DIR, name, 'ip', 'osd') if name else os.path.join(ROOT, 'ip', 'osd')
+
+
+def committed_sizes(data):
+    """(bytes in bank 2, bytes in the last pool bank) of the committed stream with the same menu"""
+    with open(os.path.join(committed_dir(data), 'osd_tiles.h'), encoding='utf-8') as f:
+        have = {k: int(v) for k, v in re.findall(r'^#define (OSD_TILE_\w+)\s+(\d+)u', f.read(), re.M)}
+    return have['OSD_TILE_PACKED_BYTES'], have['OSD_TILE_POOL%d_BYTES' % data['pool_banks'][-1]]
+
+
+def gen_fitting_files(inputs, orient):
+    """gen_tile_files() of the panel. A panel no pages were drawn for has the largest text whose stream can be made and fits the code
+    banks: one size smaller until it does"""
+    profile = None
+    while True:
+        data = D.load_all(inputs=inputs)
+        if profile:
+            data['profile'] = profile
+        try:
+            return gen_tile_files(data, orient)
+        except PageError as e:      # no room, or two tiles that happen to be equal at this size
+            profile = board_profile(data)
+            if not profile.get('made'):
+                raise
+            em = profile['em_max'] - 1
+            print('gen_osd_page: text of %d pixels: %s; one size smaller' % (em + 1, e), flush=True)
+            try:
+                profile = D.made_profile(data, profile['name'], profile['w'], profile['h'], profile['diag_in'], em)
+            except D.LayoutError as e2:
+                raise PageError('%s; and smaller text is too small to read: %s' % (e, e2)) from None
 
 
 def gen_tile_files(data, orient):
@@ -2607,7 +2715,7 @@ def gen_tile_files(data, orient):
     h = """/* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Generated by tools/gen_osd_page.py --tiles from spec/osd/ (style.tsv, tiles_%(pn)s_%(var)s.txt) for the board
+ * Generated by tools/gen_osd_page.py --tiles from spec/osd/ (style.tsv, %(tf)s) for the board
  * panel profile %(pn)s, pages %(page)s, orientations 0 / 90 / 180 / 270; do not edit (make osd).
  * Code bank 2 = the OSD data bank (docs/banking.md "Bank 2"): read only through osd_tile_read; the tile
  * pool is in code bank 3 (ip/osd/osd_pool.c, docs/banking.md "Bank 3"), read only through osd_pool_read.
@@ -2816,8 +2924,8 @@ def gen_tile_files(data, orient):
 /* live rows: menu row number and the cell count of each digit run [spec/osd/menu.tsv] */
 %(lnames)s
 /* the board panel's active size, info page Panel row */
-#define OSD_PG_PANEL_W %(panw)du /* [spec/osd/panel_profiles.tsv] */
-#define OSD_PG_PANEL_H %(panh)du /* [spec/osd/panel_profiles.tsv] */
+#define OSD_PG_PANEL_W %(panw)du /* [%(pf)s] */
+#define OSD_PG_PANEL_H %(panh)du /* [%(pf)s] */
 #define OSD_PG_FLAG_BIG 0x%(fb)02Xu /* 24 x 36 cells [open OF-OSD-BIGCELL] */
 #define OSD_PG_FLAG_DOUBLE   0x%(fd)02Xu
 /* section sinks */
@@ -2938,7 +3046,10 @@ void osd_value_cells(uint8_t XDATA *dst, const uint8_t XDATA *rec, uint8_t caps,
 		     uint8_t idx) BANKED;
 
 #endif
-""" % dict(pn=board_profile(data)['name'], chip=G.CHIP, var=data['style']['default_variant'], page=' / '.join(pages),
+""" % dict(pn=board_profile(data)['name'], chip=G.CHIP, page=' / '.join(pages),
+           tf=D.LETTER_FILE if board_profile(data).get('made') else os.path.basename(TILE_FILE) % (
+               board_profile(data)['name'], data['style']['default_variant']),
+           pf=os.path.relpath(G.PANEL, ROOT) if board_profile(data).get('made') else 'spec/osd/panel_profiles.tsv',
            db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, cw=cw, ch=ch, np=len(pages),
            npl=len(D.PLACES), pv=PLACE_VALS, prec=2 + 4 * PLACE_VALS, pav=2 + 2 * PLACE_VALS, pdef=D.PLACES.index(data['style']['osd_position']),
            pquick=D.PLACES.index(data['style']['quick_position']), qwm=int(data['style']['quick_with_menu']),
@@ -3146,18 +3257,17 @@ def main():
     data = D.load_all(inputs=a.inputs)
     second = D.second_stream(data['keys'])
     if a.out is None:
-        name = a.inputs or second
-        a.out = os.path.join(VARIANT_DIR, name, 'ip', 'osd') if name else os.path.join(ROOT, 'ip', 'osd')
+        a.out = committed_dir(data)
     if a.inputs and not a.tiles:
         G.die('--inputs takes --tiles')
     if a.inputs and second:
         G.die('--inputs: only the first board has input variants (spec/osd/README.md "Page stream of a second board")')
     if a.tiles:
-        files, nb = gen_tile_files(data, G.board_orient(G.BOARD_MK))
+        files, nb = gen_fitting_files(a.inputs, G.board_orient(G.BOARD_MK))
         files = cfmt.format_generated(files, 'gen_osd_page')
         if a.check:
             bad = [k for k, t in files.items() if not os.path.exists(os.path.join(a.out, k)) or
-                   G.squash(open(os.path.join(a.out, k)).read()) != G.squash(t)]
+                   cfmt.squash(open(os.path.join(a.out, k)).read()) != cfmt.squash(t)]
             if bad:
                 G.die('stale: %s (run: make osd)' % ', '.join(bad))
             print('gen_osd_page: %d tile stream bytes: fresh' % nb)

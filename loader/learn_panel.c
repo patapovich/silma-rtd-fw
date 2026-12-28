@@ -16,11 +16,11 @@
 #include "panel/panel.h"
 
 /* the values are those of svc/svc_panel_int.h */
-#define SIDE_PROBES    30u /* spec/seq/display_power.tsv steps 15-19 */
-#define SIDE_SETTLE_MS 10u /* spec/seq/display_power.tsv step 20 */
-#define SIDE_HPD_MS    60u /* spec/seq/panel_on.tsv step 2c: the hot plug detector settles */
+#define SIDE_PROBES    30u /* seq/display_power.tsv steps 15-19 */
+#define SIDE_SETTLE_MS 10u /* seq/display_power.tsv step 20 */
+#define SIDE_HPD_MS    60u /* seq/panel_on.tsv step 2c: the hot plug detector settles */
 
-#define ASK_SETTLE_MS 10u     /* spec/seq/panel_on.tsv step 4: a supply has risen */
+#define ASK_SETTLE_MS 10u     /* seq/panel_on.tsv step 4: a supply has risen */
 #define ASK_ANSWER_MS 700u    /* a panel is ready 200 ms after its supply; over three times that */
 #define ASK_AGAIN_MS  5u      /* spec/edp/aux.md "HPD and panel readiness" */
 #define ASK_NONE      0xFFFFu /* it did not come */
@@ -49,14 +49,14 @@ void learn_side_start(void)
 	learn_blk[LB_PROBES] = i;
 	first_look_wait(SIDE_SETTLE_MS);
 	pwr_group_release();
-	/* spec/seq/display_power.tsv steps 29-30: a warm restart may have kept it on the M2PLL */
+	/* seq/display_power.tsv steps 29-30: a warm restart may have kept it on the M2PLL */
 	(void)edp_gdiclk_xtal();
 	learn_blk[LB_SIDE] = LB_SIDE_POWER;
 	if (learn_blk[LB_START] != 0u)
 		learn_tx_off(); /* the pins went back before this was possible */
 }
 
-/* spec/seq/panel_off.tsv steps 4-14: lanes that still run feed a panel without its supply */
+/* seq/panel_off.tsv steps 4-14: lanes that still run feed a panel without its supply */
 void learn_tx_off(void)
 {
 	if (learn_blk[LB_SIDE] != LB_SIDE_POWER)

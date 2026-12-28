@@ -3,7 +3,7 @@
 /*
  * Host test of the line-in converter's verb (ip/audio/audio_linein.c) with the volume block's real
  * code on a register model with the chip's reset values: every write of audio_linein(1) in the
- * order of spec/seq/audio_linein.tsv, the gains taken over after the converter's own mute is off
+ * order of seq/audio_linein.tsv, the gains taken over after the converter's own mute is off
  * (without that it gives only zeros) and the DAC's power bits kept; audio_linein(0) gives the
  * receivers back and leaves the converter muted and without power.
  */
@@ -74,7 +74,7 @@ static void reset(void)
 
 static void test_on(void)
 {
-	/* spec/seq/audio_linein.tsv, verb audio_linein(1): register and byte after the write */
+	/* seq/audio_linein.tsv, verb audio_linein(1): register and byte after the write */
 	static const struct {
 		uint16_t a;
 		uint8_t v;

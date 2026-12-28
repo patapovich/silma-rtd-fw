@@ -4,12 +4,13 @@
  * eDP transmitter verbs of link training: link and drive set-up, training patterns,
  * scrambler, end of training.
  *
- * Register sequences: spec/seq/link_training.tsv. Panel values come
- * from the caller (panel profile); the board's lane wiring (P/N swap, no lane swap) is a
- * board fact of spec/edp/edp_phy.md. Shared run state: ip/edp/edp_int.h.
+ * Register sequences: seq/link_training.tsv. Panel values come
+ * from the caller (panel profile), the lane wiring from the board's file (board_wiring.h).
+ * Shared run state: ip/edp/edp_int.h.
  */
 #include "chip_fields.h"
 #include "chip_seq.h"
+#include "board.h"
 #include "hal/reg.h"
 #include "hal/delay.h"
 #include "ip/edp/aux.h"
@@ -30,11 +31,11 @@
 /**
  * edptx_set_link() - framing and lane routing of the main link
  *
- * See spec/seq/link_training.tsv steps 10-15.
+ * See seq/link_training.tsv steps 10-15.
  * @enhanced_framing: true = enhanced framing (the sink offers it or asks for a framing change)
  *
- * The lane routing (P/N swap on every lane, no lane swap) is the board wiring of
- * spec/edp/edp_phy.md. Call before edptx_set_drive() and edptx_training_begin().
+ * The lane routing (P/N swap, lane order) is the wiring of the board, [panel port] of
+ * hw/boards/<board>.conf. Call before edptx_set_drive() and edptx_training_begin().
  *
  * Context: main.
  */
@@ -45,18 +46,17 @@ void edptx_set_link(bool enhanced_framing)
 	/* enhanced framing */
 	reg_upd(EDPTX_MAC_CTRL_REG, EDPTX_MAC_CTRL_ENH_FRAME_MASK,
 		enhanced_framing ? EDPTX_MAC_CTRL_ENH_FRAME_ON : EDPTX_MAC_CTRL_ENH_FRAME_OFF);
-	/* P/N swap on lanes 0-3 (board wiring) */
-	reg_upd(EDPTX_PNSWAP_REG, EDPTX_PNSWAP_SWAP_MASK, EDPTX_PNSWAP_SWAP_ALL);
-	/* no lane swap */
-	reg_wr(EDPTX_LANESEL32_REG, EDPTX_LANESEL32_SEL_LANE3 | EDPTX_LANESEL32_SEL_L2_LANE2);
-	reg_wr(EDPTX_LANESEL10_REG, EDPTX_LANESEL10_SEL_LANE1 | EDPTX_LANESEL10_SEL_L0_LANE0);
+	/* wiring of the board: P/N swap, the chip's lane behind each lane of the panel */
+	reg_upd(EDPTX_PNSWAP_REG, EDPTX_PNSWAP_SWAP_MASK, BOARD_EDP_PNSWAP);
+	reg_wr(EDPTX_LANESEL32_REG, BOARD_EDP_LANESEL32);
+	reg_wr(EDPTX_LANESEL10_REG, BOARD_EDP_LANESEL10);
 	reg_wr(EDPTX_SFIFO_ORDER_REG, EDPTX_SFIFO_ORDER_ORDER_BOARD); /* MAC lane order */
 }
 
 /**
  * edptx_set_drive() - transmitter level of every lane
  *
- * See spec/seq/link_training.tsv steps 16-20.
+ * See seq/link_training.tsv steps 16-20.
  * @drive: drive byte of the fixed level (the panel profile's value, efuse-scaled by the caller)
  * @preemph: pre-emphasis field of the fixed level (panel profile)
  *
@@ -82,7 +82,7 @@ void edptx_set_drive(uint8_t drive, uint8_t preemph)
 /**
  * edptx_training_begin() - pattern generator ready for training
  *
- * See spec/seq/link_training.tsv steps 21-26.
+ * See seq/link_training.tsv steps 21-26.
  *
  * BIST mode for patterns, scrambling and enhancement off, MAC and digital PHY 4 lanes, small
  * FIFO reset pulse (sequence seq_lt_bist).
@@ -98,7 +98,7 @@ void edptx_training_begin(void) BANKED
 /**
  * edptx_send_tps1() - transmitter spread spectrum on or off, send training pattern 1
  *
- * See spec/seq/link_training.tsv steps 30-32.
+ * See seq/link_training.tsv steps 30-32.
  * @ssc: true = 0.5 % down-spread (the caller has set DPCD 0x107 bit 4), false = SSC off
  *
  * SSC on: period and step of the panel profile while SSC is still off, then down-spread,
@@ -137,7 +137,7 @@ void edptx_send_tps1(bool ssc)
 /**
  * edptx_send_tps2() - send training pattern 2
  *
- * See spec/seq/link_training.tsv steps 36-38.
+ * See seq/link_training.tsv steps 36-38.
  *
  * Context: main.
  */
@@ -153,7 +153,7 @@ void edptx_send_tps2(void)
 /**
  * edptx_scrambler_on() - scrambling for the video after a passed training
  *
- * See spec/seq/link_training.tsv steps 45-46.
+ * See seq/link_training.tsv steps 45-46.
  * @assr: true when the panel uses alternate scrambler reset (seed 0xFFFE, else 0xFFFF)
  *
  * Also replaces BS by SR. Call before edptx_training_off().
@@ -174,7 +174,7 @@ void edptx_scrambler_on(bool assr)
 /**
  * edptx_training_off() - idle pattern, pattern generator out of BIST mode
  *
- * See spec/seq/link_training.tsv step 48.
+ * See seq/link_training.tsv step 48.
  *
  * Ends every training, passed or failed.
  *

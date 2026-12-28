@@ -365,7 +365,7 @@ uint8_t k_get_mode(void);
  * @profile: CLK_PROFILE_* of hal/clk.h
  *
  * Written by the clock service only; read by the panel service (the system clock sequence needs the
- * RUN clock, spec/seq/sysclk_txoff.tsv step 12). Context: main context.
+ * RUN clock, seq/sysclk_txoff.tsv step 12). Context: main context.
  */
 void k_set_clock(uint8_t profile);
 

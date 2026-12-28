@@ -4,7 +4,7 @@
  * INT2 handler (vector 0x43, high priority): watchdog threshold match = the main loop stopped
  * checking in. Releases the HDMI DDC clock line first, switches the backlight off (panel VCC goes
  * off at the reset), writes the crash record, marks the boot record, stops kicking, turns the debug
- * slave off and resets the chip (spec/seq/reset_paths.tsv steps 9-14). Never returns: if the
+ * slave off and resets the chip (seq/reset_paths.tsv steps 9-14). Never returns: if the
  * soft reset does not happen, it spins with interrupts off and the hardware watchdog (N = 8) resets
  * the chip. Naked: the stack frame is read exactly as the hardware left it (PC high byte at SP, low
  * byte at SP - 1).
@@ -55,7 +55,7 @@ void int2_crash(void)
 	reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
 	EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */
 	/*
-	 * M1a (spec/seq/fault_paths.tsv, the crash path): the backlight off with the next
+	 * M1a (seq/fault_paths.tsv, the crash path): the backlight off with the next
 	 * XDATA write. MCU pin register only: no scaler page (group A may be why the main loop
 	 * hangs). Panel VCC is not written (rule M1A.RST.VCC): it goes off once, at the chip reset
 	 * about 5 ms later or in the next crt0; a FE21 = 0 here would let the reset switch it on

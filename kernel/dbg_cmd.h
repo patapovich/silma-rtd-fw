@@ -734,11 +734,11 @@
  */
 #define DBG_COLOUR_MAX 0x1Fu
 /*
- * DEBUG: eFuse read-only dump t a: the efuse read of spec/seq/dptx_init.tsv steps 25-32 with
- * address type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into
- * edptx_efuse_win (16 bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts);
- * never the program enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main
- * area; DP images refuse it: XDATA); safe mode refused
+ * DEBUG: eFuse read-only dump t a: the efuse read of seq/dptx_init.tsv steps 25-32 with address
+ * type t and start address a (any value), the 16 data bytes P24_A6..P24_B5 into edptx_efuse_win (16
+ * bytes, a status byte E_OK / AUX_REPLY_TIMEOUT, a sequence byte; two bursts); never the program
+ * enable (rule M1A.EFUSE.PROG); DEBUG images only (LAB images refuse it: main area; DP images
+ * refuse it: XDATA); safe mode refused
  */
 #define DBG_CMD_EFUSE_DUMP       0x4Cu
 #define DBG_CMD_EFUSE_DUMP_NARGS 3u

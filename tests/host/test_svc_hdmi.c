@@ -34,6 +34,7 @@
 #include "svc/svc_hdmi_pwr.h"
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
+#include "lib/vary_image.h"
 
 #ifndef SILMA_DP
 #define SILMA_DP 0 /* the Makefile builds this test twice: without and with the DP build's part */
@@ -335,7 +336,7 @@ static bool before(const char *a, const char *b)
 }
 
 /*
- * key P02.AF.hs_inv / vs_inv (spec/seq/rx_mac_init.tsv step 32 note): the MAC set-up leaves the
+ * key P02.AF.hs_inv / vs_inv (seq/rx_mac_init.tsv step 32 note): the MAC set-up leaves the
  * sync invert bits alone, so every measure_start needs its own hdmirx_mac_sync_invert call with
  * the board values since the measure before. Return: the number of measures checked, -1 on a miss.
  */
@@ -627,7 +628,7 @@ static void test_ycc(void)
 }
 
 /*
- * key P02.AF.dvi (spec/seq/rx_mac_verify.tsv): a DVI source (no HDMI flag) polls without the final
+ * key P02.AF.dvi (seq/rx_mac_verify.tsv): a DVI source (no HDMI flag) polls without the final
  * flag until 130 ms, then one final call writes the DVI mode bit; the DVI path skips the packets
  */
 static void test_dvi(void)
@@ -667,7 +668,7 @@ static void test_dvi(void)
 }
 
 /*
- * key P02.AF.dvi (spec/seq/rx_mac_verify.tsv steps 16a-16b): after a DVI source the link goes and
+ * key P02.AF.dvi (seq/rx_mac_verify.tsv steps 16a-16b): after a DVI source the link goes and
  * an HDMI source comes; the service calls the detection restart before the first HDMI flag poll of
  * the new source, and the new source takes the HDMI path. The bit write itself is the driver's
  * (ip/hdmi_rx/mac.c), not checked here: the fake records the call only. Runs on the state
@@ -1937,7 +1938,7 @@ static void look(uint8_t n, void (*fill)(struct video_timing XDATA *t))
 }
 
 /*
- * design:link-watch DVI look (spec/seq/rx_pkt_watch.tsv step 13): a shown DVI source changes to
+ * design:link-watch DVI look (seq/rx_pkt_watch.tsv step 13): a shown DVI source changes to
  * HDMI with no clock loss. The look reads the HDMI flag only (no packet-watch clears); the flag up
  * parks the picture (trigger (f)) and holds it parked, and at the second look in a row the format
  * is verified again: the detection restart comes before the HDMI flag poll, the HDMI path follows.
@@ -2273,6 +2274,55 @@ static void test_hdr(void)
 	EXPECT(posted(EV_IN_LOST, mark) && SVC_IN_HDMI.hdr == SVC_HDR_NONE, "a loss forgets it");
 }
 
+#if HDMIRX_VARY_IMAGE
+/* one packet look with the settings of variable refresh @on; the driver gives @byte */
+static int vary_look(uint16_t on, uint16_t byte)
+{
+	uint16_t mark = fake_calls();
+	int at;
+
+	fake_script("svc_set_get", &on, 1u);
+	fake_script("hdmirx_vary_look", &byte, 1u);
+	pkt_look(0u);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "%s", "the source's word: no glitch");
+	at = fake_find("hdmirx_vary_look", mark);
+	if (at < 0)
+		return -1;
+	EXPECT(at < fake_find("hdmirx_mac_packet_watch", mark), "%s",
+	       "the look comes before the clears of the watch");
+	return fake_call_at((uint16_t)at)->arg[0];
+}
+
+/* design:vrr "What the source says": only with a setting On, kept from look to look, forgotten */
+static void test_vary_word(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	static const uint16_t none[] = { 0u };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+
+	bring_up();
+	fake_script("hdmirx_mac_avi", none, 1u);
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(vary_look(0u, 0x0Fu) == -1, "%s", "Off: the receiver is left alone");
+	EXPECT(vary_look(1u, 0x0Fu) == 0, "%s", "On: starts with nothing");
+	EXPECT(vary_look(1u, 0xFBu) == 0x0F, "%s", "the last byte goes to the next look");
+	EXPECT(vary_look(0u, 0u) == -1, "%s", "Off again");
+	EXPECT(vary_look(1u, 0xFFu) == 0, "%s", "Off forgets it");
+
+	fake_script("svc_set_get", none, 1u);
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	script_source(count_for_rate());
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	fake_script("hdmirx_mac_avi", none, 1u);
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(vary_look(1u, 0u) == 0, "%s", "a loss forgets it");
+}
+#endif
+
 /*
  * Trigger (f) of design:glitch by the AVI: the source changes one byte while the picture is shown.
  * Another colour format, picture aspect, range or repetition parks the picture; another VIC with
@@ -2434,6 +2484,53 @@ static void test_jitter(void)
 	look(6u, fill_jitter);
 	EXPECT(!posted(EV_IN_GLITCH, mark), "pops one line off: no glitch");
 	EXPECT(!posted(EV_IN_LOST, mark), "pops one line off: no timing change");
+}
+
+/* the held mode, its V total one line longer */
+static void fill_line_more(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->v_total = T_V_TOTAL + 1u;
+	t->v_period = t->v_total;
+}
+
+/*
+ * the source changes its V total by one line and stays there: the held plan
+ * does not fit, so a parked picture never returns on it and a shown one is measured again
+ */
+static void test_v_step(void)
+{
+	uint16_t mark;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	look(POP_STEP_SHOWN - 1u, fill_line_more);
+	look(1u, fill_timing); /* jitter: the vote starts again */
+	look(POP_STEP_SHOWN - 1u, fill_line_more);
+	EXPECT(!posted(EV_IN_LOST, mark) && !posted(EV_IN_GLITCH, mark), "%s",
+	       "shown, one line off for less than the bound: the picture stays");
+	look(1u, fill_line_more);
+	EXPECT(posted(EV_IN_LOST, mark) && !posted(EV_IN_GLITCH, mark), "%s",
+	       "shown, one line off at the bound: a timing change");
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_find("measure_start", mark) >= 0, "one line off: the timing is measured again");
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	look(1u, fill_bad);
+	look(POP_AGREE - 1u, fill_line_more);
+	EXPECT(!posted(EV_IN_RESUME, mark), "parked, one line off: no return on the held plan");
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_RESUME, mark), "parked, the held V total again: back");
+
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	look(1u, fill_bad);
+	look(POP_AGREE, fill_line_more);
+	EXPECT(!posted(EV_IN_RESUME, mark) && posted(EV_IN_LOST, mark), "%s",
+	       "parked, one line off to stay: a timing change");
 }
 
 /* an input whose results never repeat: V total alternates on every read */
@@ -2659,6 +2756,10 @@ static void test_interlace(void)
 	look(6u, fill_unsettled);
 	EXPECT(!posted(EV_IN_GLITCH, mark), "interlaced shown: N / N + 1 fields glitch");
 	EXPECT(!posted(EV_IN_LOST, mark), "interlaced shown: N / N + 1 fields lost");
+	/* an even number of fields a pop: always the longer one, no other V total */
+	svc_hdmi_run(EV_DISP_ARMED);
+	look(POP_STEP_SHOWN + 1u, fill_line_more);
+	EXPECT(!posted(EV_IN_LOST, mark), "interlaced shown: only the longer field lost");
 }
 
 /*
@@ -4152,10 +4253,14 @@ int main(void)
 	test_dvi_to_hdmi_no_loss();
 	test_avmute_kept();
 	test_hdr();
+#if HDMIRX_VARY_IMAGE
+	test_vary_word();
+#endif
 	test_avi_change();
 	test_escalate();
 	test_no_result();
 	test_jitter();
+	test_v_step();
 	test_unsettled();
 #if SILMA_VRR
 	test_vary();

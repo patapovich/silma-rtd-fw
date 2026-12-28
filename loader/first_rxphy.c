@@ -95,7 +95,7 @@ static const struct rp_band CODE *XDATA rp_b; /* the row of the lock under way *
 #define RP_SETTLE_MS 20u /* from the last write to the first look */
 
 /*
- * spec/seq/rx_mac_verify.tsv step 13: a count takes 1024 clocks of the lane, 43 us at the lowest
+ * seq/rx_mac_verify.tsv step 13: a count takes 1024 clocks of the lane, 43 us at the lowest
  * clock; looked at every 5 us, the last time after 60 us
  */
 #define RP_COUNT_US    5u

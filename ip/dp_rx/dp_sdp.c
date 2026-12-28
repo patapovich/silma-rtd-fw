@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The HDR packet of a DisplayPort source (spec/seq/dprx_sdp.tsv, design:hdr): the same DRM
+ * The HDR packet of a DisplayPort source (seq/dprx_sdp.tsv, design:hdr): the same DRM
  * InfoFrame as over HDMI, in a secondary data packet whose type byte is that of the InfoFrame. The
  * colour format that DP 1.4 sends in another packet is ip/dp_rx/dp_stream.c's. Code bank 7, as the
  * caller svc/svc_dp_hdr.c. Main context.

@@ -7,7 +7,7 @@ The rows of the step tables (--seq, tools/gates/seqsites.py) are writes of the f
 by the same rules; seq_run's computed write is allowed (neverwrite.allow) only while that table check passes.
 
 Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11; design:interrupts, design:recovery):
-  NW-VALUE     a write of a known value to a known address that a rule of spec/never_write.tsv (and the watchdog
+  NW-VALUE     a write of a known value to a known address that a never-write rule (and the watchdog
                rules of spec/watchdog.md) forbids, or allows only in other functions
   NW-UNKNOWN   a write of a value the gate cannot follow to a register whose rule allows only some values
   NW-REFUSE    any write to a register that M0 must never write (DDC pin functions, flash engine, ISP mode,

@@ -25,6 +25,8 @@ through the same formatter, whitespace ignored.
 import argparse
 import collections
 import csv
+import fractions
+import math
 import os
 import re
 import sys
@@ -213,6 +215,20 @@ def line_code(line, sample):
     return line << 5 | sample >> 3
 
 
+# the resistors of a key ladder may be this many per cent off, the usual loose class of small parts
+LADDER_PARTS = 5
+
+
+def ladder_reach(nominal):
+    """(lowest, highest) sample a key can give whose nominal sample is @nominal, on boards with the resistors LADDER_PARTS
+    per cent off, the two of the divider in opposite ways. A sample stands for the 8 levels from it on (5-bit converter);
+    level = 256 * R / (R + pull-up), both ends on the converter's reference"""
+    def level(v, up, down):
+        return fractions.Fraction(256 * v * up, v * up + (256 - v) * down)
+    more, less = 100 + LADDER_PARTS, 100 - LADDER_PARTS
+    return level(nominal, less, more) // 8 * 8, (math.ceil(level(nominal + 8, more, less) / 8) - 1) * 8
+
+
 def ladder(board, ks, mirror):
     """the AD key windows of @board: (Line, idle samples, [(lo, hi, key bit, samples, position)]); mirror swaps the
     keys of the two side_* rows (the board option to mirror the rocker). With one line the windows are
@@ -251,6 +267,12 @@ def ladder(board, ks, mirror):
         lo, hi, n = int(r['lo'], 16), int(r['hi'], 16), int(r['samples'])
         if not 0 <= lo <= hi <= 0xFF or not 0 < n < 0xFF:
             die('%s: %s/%s: bad window or samples' % (LADDER, board, r['position']))
+        if not re.fullmatch(r'0x[0-9A-F]{2}', r['nominal']) or int(r['nominal'], 16) % 8:
+            die('%s: %s/%s: nominal: the sample of the key, a multiple of 8' % (LADDER, board, r['position']))
+        low, high = ladder_reach(int(r['nominal'], 16))
+        if lo > low or hi < high:
+            die('%s: %s/%s: with resistors %d %% off the key gives 0x%02X to 0x%02X, more than its window' % (
+                LADDER, board, r['position'], LADDER_PARTS, low, high))
         if floor is not None:
             if hi >= floor:
                 die('%s: %s/%s: the window reaches the idle samples' % (LADDER, board, r['position']))
@@ -705,10 +727,6 @@ def pages_h(pages):
     return '\n'.join(out)
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def variant_menu_files(board, leds):
     """the firmware menu of each input variant of the OSD stream (osd_design.INPUTS but None):
     VARIANT_DIR/<name>/board/<board>/menu_cfg.[ch], the board's menu with the variant's overlay rows"""
@@ -757,7 +775,7 @@ def main():
     if a.check:
         for out, text in files.items():
             p = os.path.join(ROOT, out)
-            if not os.path.exists(p) or squash(open(p).read()) != squash(text):
+            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
                 die('stale: %s (run: make keys)' % out)
         print('gen_keys: %d files fresh' % len(files))
         return

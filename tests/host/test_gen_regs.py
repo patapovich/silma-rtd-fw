@@ -63,11 +63,11 @@ OLD = {('sfr', 'SP', 0x81), ('sfr', 'DPL', 0x82), ('sfr', 'DPH', 0x83), ('sfr', 
        ('sfr', 'EIP', 0xF8), ('sbit', 'EA', 0xAF), ('sbit', 'ET2', 0xAD), ('sbit', 'EX1', 0xAA), ('sbit', 'EX0', 0xA8),
        ('sbit', 'TF2', 0xCF), ('sbit', 'EXF2', 0xCE), ('sbit', 'TR2', 0xCA), ('sbit', 'P3_7', 0xB7),
        ('sbit', 'EX2', 0xE8),
-       # the backlight PWM (spec/seq/bl_pwm.tsv), not in the hand-written header
+       # the backlight PWM (spec/chip/rl6492/seq/bl_pwm.tsv), not in the hand-written header
        ('sfr', 'TL0', 0x8A), ('sfr', 'TH0', 0x8C), ('sbit', 'TR0', 0x8C), ('sfr', 'TL1', 0x8B), ('sfr', 'TH1', 0x8D), ('sbit', 'TF1', 0x8F), ('sbit', 'TR1', 0x8E), ('sbit', 'ET1', 0xAB),
        # a pin of port 1 the learner is told of (spec/learn/README.md)
        ('sfr', 'P1', 0x90),
-       # never written (spec/never_write.tsv CORE.WRS): declared so that the gate sees a write by its name (BL-145)
+       # never written (spec/chip/rl6492/never_write.tsv CORE.WRS): declared so that the gate sees a write by its name (BL-145)
        ('sfr', 'SPC_FNC', 0x8F)}
 import re
 got, core, dump, in_core = set(), set(), [], False

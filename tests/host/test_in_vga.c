@@ -49,6 +49,13 @@ void vga_sync_on(void)
 {
 }
 
+static unsigned int sync_offs;
+
+void vga_sync_off(void)
+{
+	sync_offs++;
+}
+
 void vga_sync_look(void)
 {
 }
@@ -477,6 +484,38 @@ static void test_nothing(void)
 }
 
 /* what the adjustment has of this machine: when it begins and ends, another clock, its verbs */
+/* the input group goes for the receiver's sleep: what says so, and the end of everything */
+static void test_away(void)
+{
+	uint8_t gen;
+
+	xga();
+	src.h = false;
+	start();
+	run(20u);
+	EXPECT(in_vga_away() == 1u, "no edges");
+	src.h = true;
+	src.v = false;
+	run(12u);
+	EXPECT(in_vga_away() == 0u, "edges may be a signal");
+	run(1000u);
+	EXPECT(in_vga_away() == 1u, "H alone is none, once tried");
+	src.v = true;
+	in_vga_path_hold(0u);
+	run(1500u);
+	EXPECT(in_vga_away() == 0u && in_vga_status() == IN_ST_VIDEO, "a source");
+	gen = in_vga_gen();
+	in_vga_power_down();
+	EXPECT(!adc_on && !pll_on && sync_offs == 1u && in_vga_path() == 0u, "all off");
+	EXPECT(in_vga_status() == IN_ST_NONE && in_vga_gen() != gen, "the description ends");
+	run(50u);
+	EXPECT(in_vga_status() == IN_ST_NONE && in_vga_away() == 1u, "and stays off");
+	in_vga_power_up();
+	in_vga_path_hold(0u);
+	run(1500u);
+	EXPECT(in_vga_status() == IN_ST_VIDEO, "found again");
+}
+
 static void test_adjust(void)
 {
 	struct video_timing t;
@@ -520,6 +559,7 @@ static void test_adjust(void)
 int main(void)
 {
 	test_adjust();
+	test_away();
 	now = 65000u; /* the tick wraps while it runs */
 	test_found();
 	test_changes();

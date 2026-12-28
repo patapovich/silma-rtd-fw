@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of the DP input's lane receivers (ip/dp_rx/dp_lane.c, spec/seq/dprx_lanes.tsv) with the
+ * Host test of the DP input's lane receivers (ip/dp_rx/dp_lane.c, seq/dprx_lanes.tsv) with the
  * chip's generated step tables on a register model: the lane start, the lock search, the clock
  * counter and the pattern CRC flags (write 1 clears) by physical lane.
  * Cases: three link rates with 1, 2 and 4 lanes on the four lane maps of the board: the registers
@@ -189,7 +189,7 @@ static uint8_t phys_of(uint8_t map, uint8_t lanes)
 	return act;
 }
 
-/* register values by link rate: RBR, HBR, HBR2 (spec/seq/dprx_lanes.tsv) */
+/* register values by link rate: RBR, HBR, HBR2 (seq/dprx_lanes.tsv) */
 static const struct {
 	uint16_t a;
 	uint8_t v[3];

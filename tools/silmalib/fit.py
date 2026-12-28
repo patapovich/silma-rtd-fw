@@ -88,9 +88,9 @@ CHECKS = collections.OrderedDict([
                '',
                'Remove the line "usb-c = yes" or run ./silma setup again.')),
     ('NOT-MADE', ('image',
-                  'No image can be made for {p} yet.',
-                  'The menu and the list of timings are drawn up for one size of panel at a time, and there are none for this one.',
-                  'A panel of the same size and resolution as one that ./silma list calls "works" needs only its file.')),
+                  'No image can be made for {b} with {p}: {reason}.',
+                  'An image is made from the numbers of the two files, and these do not give one.',
+                  'If a value is wrong, correct it: {pf}. If they are right, choose another panel.')),
     ('NO-FIRMWARE', ('image',
                      'The firmware has no part for {b} yet.',
                      'The file of a board alone does not make an image yet.',
@@ -285,10 +285,13 @@ def panel_problems(p, hw):
 
 def board_problems(b, hw):
     out = connector_problem(b, 'panel port', hw)
-    for sec, key in (('inputs', 'hdmi'), ('inputs', 'usb-c')):
+    for sec, key in (('inputs', 'hdmi'), ('inputs', 'usb-c'), ('inputs', 'vga')):
         if b.get(sec, key) == 'works' and b.get('board', 'status') in ('new', 'test images only'):
             out.append((b.line(sec, key), '%s = works: an input can say "works" only on a board whose status is '
                         '"works"; until then write "%s"' % (key, b.get('board', 'status'))))
+    if (b.get('inputs', 'vga') is None) != ('vga' not in b.sections):
+        out.append((b.line('inputs', 'vga') or b.line('vga', 'syncs'), 'the line "vga" in [inputs] and the part [vga] go together: '
+                    'one is there without the other'))
     if b.get('board', 'chip') and not hw.chip_of(b):
         out.append((b.line('board', 'chip'), 'chip = %s: Silma has no such chip. It runs on: %s' % (
             b.get('board', 'chip'), ', '.join(c.get('chip', 'name') for c in hw.chips.values()))))
@@ -354,8 +357,8 @@ def need_gbps(p):
 
 
 def check_pair(hw, board, panel, user=None, made=None):
-    """-> list of Item in the order a person reads them; the last word is result(items). made: the names of the panels the
-    firmware can be built for (None: not asked, (): no firmware for the board)"""
+    """-> list of Item in the order a person reads them; the last word is result(items). made(board, panel) says why no
+    image can be made for the pair of file names: '' when it can, None when there is no firmware for the board (made=None: not asked)"""
     b, p = board, panel
     chip = hw.chip_of(b)
     bn, pn = b.get('board', 'name'), p.get('panel', 'name')
@@ -501,10 +504,11 @@ def check_pair(hw, board, panel, user=None, made=None):
     # 7 has anybody run it?
     if not any(i.level == 'stop' for i in out):
         remark = hw.tested.get((b.name, p.name), ('', ''))[1]
-        if made is not None and not made:
+        why = made(b.name, p.name) if made else ''
+        if why is None:
             stop('NO-FIRMWARE')
-        elif made is not None and p.name not in made:
-            stop('NOT-MADE')
+        elif why:
+            stop('NOT-MADE', reason=why.rstrip('.'))
         elif tested == 'works':
             ok('pair', 'known to work together' + (' (%s)' % remark if remark else ''))
         elif user and user.get('', 'untested') == 'yes':

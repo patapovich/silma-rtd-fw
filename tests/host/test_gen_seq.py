@@ -54,7 +54,7 @@ GOOD = [
 ]
 
 
-# the same rows for a board with the other chip (its manifest tables_<chip>.tsv): (step, op, target, mask, value, key),
+# the same rows for a board with the other chip (the manifest in its own folder): (step, op, target, mask, value, key),
 # then the rule that refuses it (a str) or the address and value it has to carry over to
 OTHER = ('rtd2556t_97', 'rl6432')
 CARRY = [
@@ -67,7 +67,7 @@ CARRY = [
     ('46', 'W', 'P9C:0x9C71', '-', '0xFE', 'P9C.71', 'SEQ-ACCESS'),          # refused on the first chip already
 ]
 TAGGED = len(HDR) == 17     # the columns that say where a value comes from; the published tables have none
-# a file with the other chip's name has that chip's keys: nothing is carried, the evidence stays; the first chip's key is refused
+# a file in the other chip's folder has that chip's keys: nothing is carried, the evidence stays; the first chip's key is refused
 OWN = [
     ('50', 'W', 'P71:0x71BA', '-', '0x05', 'P71.BA', (0x71BA, 5)),
     ('51', 'W', 'P02:0x02BA', '-', '0x05', 'P02.BA', 'SEQ-KEY'),
@@ -83,13 +83,12 @@ def carried(tmp):
     board, chip = OTHER
     bad = []
     shutil.copytree(os.path.join(ROOT, 'chip', chip), os.path.join(tmp, 'chip', chip))
-    own = 'zz_own_' + chip
-    for name, cases in (('zz_carry', CARRY), (own, OWN)):
-        with open(os.path.join(tmp, 'spec', 'seq', name + '.tsv'), 'w') as f:
+    for name, whose, cases in (('zz_carry', 'rl6492', CARRY), ('zz_own', chip, OWN)):
+        with open(os.path.join(tmp, 'spec', 'chip', whose, 'seq', name + '.tsv'), 'w') as f:
             f.write('\t'.join(HDR) + '\n')
             for s, op, target, mask, value, key, _ in cases:
                 f.write(row((s, op, target, mask, value, '-', 'const', '-', '-', 'main', key, '-', '-')) + '\n')
-    man = os.path.join(tmp, 'spec', 'seq', 'tables_%s.tsv' % chip)
+    man = os.path.join(tmp, 'spec', 'chip', chip, 'seq', 'tables.tsv')
     env = dict(os.environ, SILMA_BOARD=board)
     js = os.path.join(tmp, 'carry.json')
     cmd = [sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--spec', os.path.join(tmp, 'spec'), '--out',
@@ -97,7 +96,7 @@ def carried(tmp):
     for good in (False, True):
         rows = [c for c in CARRY + OWN if isinstance(c[-1], tuple) == good]
         with open(man, 'w') as f:
-            f.write('table\tfile\tsteps\tnote\n' + ''.join('c%s\t%s\t%s\tcase\n' % (c[0], own if c in OWN else 'zz_carry', c[0]) for c in rows))
+            f.write('table\tfile\tsteps\tnote\n' + ''.join('c%s\t%s\t%s\tcase\n' % (c[0], 'zz_own' if c in OWN else 'zz_carry', c[0]) for c in rows))
         p = subprocess.run(cmd, capture_output=True, text=True, env=env)
         if (p.returncode == 0) != good:
             bad.append('%s: %s run ended with %d: %s' % (chip, 'accepted' if good else 'refusal', p.returncode, p.stderr))
@@ -109,6 +108,12 @@ def carried(tmp):
                     bad.append('%s step %s: want 0x%04X = %d, evidence only with keys of its own; got %s' % ((chip, c[0]) + c[-1] + (s,)))
             elif 'step %s (table c%s): REFUSED %s' % (c[0], c[0], c[-1]) not in p.stderr:
                 bad.append('%s step %s: want %s, got %s' % (chip, c[0], c[-1], p.stderr))
+    twice = os.path.join(tmp, 'spec', 'chip', chip, 'seq', 'zz_carry.tsv')
+    shutil.copy(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'zz_carry.tsv'), twice)
+    p = subprocess.run(cmd, capture_output=True, text=True, env=env)
+    if p.returncode == 0 or 'one name for two sequences' not in p.stderr:
+        bad.append('%s: a name in the folders of both chips: want a refusal, got %s' % (chip, p.stderr))
+    os.remove(twice)
     p = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--check'], capture_output=True, text=True, env=env)
     if p.returncode:
         bad.append('the committed tables of %s (make seq): %s' % (chip, p.stdout + p.stderr))
@@ -121,9 +126,9 @@ def main():
         shutil.copytree(os.path.join(ROOT, 'spec'), os.path.join(tmp, 'spec'))
         for d in ('kernel', os.path.join('chip', 'rl6492')):
             shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
-        with open(os.path.join(tmp, 'spec', 'seq', 'zz_test.tsv'), 'w') as f:
+        with open(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'zz_test.tsv'), 'w') as f:
             f.write('\t'.join(HDR) + '\n' + ''.join(row(c) + '\n' for c in CASES + GOOD))
-        with open(os.path.join(tmp, 'spec', 'seq', 'tables.tsv'), 'w') as f:
+        with open(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'tables.tsv'), 'w') as f:
             f.write('table\tfile\tsteps\tnote\n')
             f.write(''.join('t%s\tzz_test\t%s\tcase\n' % (c[0], c[0]) for c in CASES))
         cmd = [sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--spec', os.path.join(tmp, 'spec'),
@@ -139,7 +144,7 @@ def main():
                 bad.append('case %s: want %s, got %s' % (c[0], c[-1], got))
             else:
                 print('ok refused step %-3s %s' % (c[0], got[0].split('REFUSED ')[1][:70]))
-        with open(os.path.join(tmp, 'spec', 'seq', 'tables.tsv'), 'w') as f:
+        with open(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'tables.tsv'), 'w') as f:
             f.write('table\tfile\tsteps\tnote\ngood\tzz_test\t30-35\taccepted steps\n')
         js = os.path.join(tmp, 'seq_tables.json')
         p = subprocess.run(cmd + ['--json', js], capture_output=True, text=True)

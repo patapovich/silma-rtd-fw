@@ -48,8 +48,8 @@
 #define AUX_62_V 0xC8u
 #define AUX_66_V 0x08u
 #define AUX_67_V 0x88u
-#define AUX_A1_V 0x95u /* spec/seq/dptx_init.tsv step 9 */
-#define AUX_AF_V 0x0Au /* spec/seq/dptx_init.tsv step 10 */
+#define AUX_A1_V 0x95u /* seq/dptx_init.tsv step 9 */
+#define AUX_AF_V 0x0Au /* seq/dptx_init.tsv step 10 */
 
 /* the pins a record 36 or 37 holds: FE00-FE2F one bit each, 1019-1028 */
 #define FL_PINS  48u

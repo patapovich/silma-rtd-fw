@@ -141,7 +141,7 @@ def main():
         p = os.path.join(ROOT, out)
         if a.check:
             old = open(p).read() if os.path.exists(p) else ''
-            if ''.join(old.split()) != ''.join(text.split()):
+            if cfmt.squash(old) != cfmt.squash(text):
                 die('stale: %s (run: make ir)' % out)
         else:
             with open(p, 'w') as f:

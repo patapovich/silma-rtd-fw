@@ -41,7 +41,7 @@ release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, an
 of a board whose AUDIO is dout, linein or none, compile checks: make audio-configs); release-hwpwm, debug-hwpwm, dp-hwpwm
 and release-dp-hwpwm (BACKLIGHT = hw-pwm, the backlight by a PWM of the chip; LAB and crystal images have no backlight
 PWM, so the choice changes nothing there), rl6432-release-hwpwm / rl6432-debug-none-hwpwm (a board with the RL6432, no
-audio), and release-vga / debug-none-vga (VGA=1, the analog input, for the emulator: spec/vga/README.md "Builds"); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_VGA, SILMA_CLK_RUN,
+audio), release-none (a board without audio), and release-vga / release-none-vga / debug-none-vga (VGA=1, the analog input: spec/vga/README.md "Builds"); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_VGA, SILMA_CLK_RUN,
 AUDIO, CHIP and BACKLIGHT. --check: the committed
 mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
 with the l1b rows).
@@ -58,7 +58,9 @@ KEYS = {   # key -> flags
     'debug-dout': dict(debug=1, lab=0, dp=0, xtal=0, kind='dout'),
     'debug-linein': dict(debug=1, lab=0, dp=0, xtal=0, kind='linein'),
     'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none'),
+    'release-none': dict(debug=0, lab=0, dp=0, xtal=0, kind='none'),
     'release-vga': dict(debug=0, lab=0, dp=0, xtal=0, vga=1),
+    'release-none-vga': dict(debug=0, lab=0, dp=0, xtal=0, kind='none', vga=1),
     'debug-none-vga': dict(debug=1, lab=0, dp=0, xtal=0, kind='none', vga=1)}
 CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
 HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (board.mk or the command line; spec/backlight.md BLD.METHOD)
@@ -208,7 +210,8 @@ def render(rows, spec_rel):
          'debug)),$(if $(filter 1,$(SILMA_DP)),release-dp,release))',
          'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
          '$(MODULES_KEY)-xtal),$(MODULES_KEY))',
-         'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))))'
+         'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))),'
+         '$(if $(filter release-none,$(MODULES_KEY)-$(AUDIO)),$(if $(filter %s,$(CHIP)),,-none)))' % ' '.join(CHIPS) +
          '$(if $(filter 1,$(SILMA_VGA)),-vga)',
          'MODULES_KEY := $(addsuffix -,$(filter %s,$(CHIP)))$(MODULES_KEY)$(if $(filter 1-hw-pwm,$(SILMA_BL_PWM)-$(BACKLIGHT)),%s)'
          % (' '.join(CHIPS), HW)]

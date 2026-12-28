@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The EDID of the USB-C input (DP build only): the DP receiver's AUX block serves DDC RAM 0 to the
- * source as the I2C device 0x50 (spec/seq/ddc_isp_edid.tsv). The bytes are
+ * source as the I2C device 0x50 (seq/ddc_isp_edid.tsv). The bytes are
  * the HDMI input's, which boot has checked in DDC RAM 1, with three things changed: the name of the
  * input, EDID 1.4 instead of 1.3, which has a field for the ten bits a component the input takes,
  * and no HDMI block and no YCbCr in the CTA extension (spec/edid_m0.md, "The copy of the USB-C

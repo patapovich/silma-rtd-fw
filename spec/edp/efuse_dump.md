@@ -1,7 +1,7 @@
 # DEBUG eFuse dump (C5 4C t a, BL-159)
 
 A read-only look at the whole eFuse array for the bench: the boot read of the eDP drive byte
-(spec/seq/dptx_init.tsv steps 25-32) run with a chosen address type and start address, all 16 data
+(spec/chip/rl6492/seq/dptx_init.tsv steps 25-32) run with a chosen address type and start address, all 16 data
 bytes copied out. writes to the address, type and read-control bits only, never the
 program enable; nothing is ever programmed, and no burn plan exists without a new USER decision.
 

@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * DEBUG eFuse dump (C5 4C t a, spec/edp/efuse_dump.md, BL-159): the efuse read of
- * spec/seq/dptx_init.tsv steps 25-32 with a chosen address type and start address, all 16 data
+ * seq/dptx_init.tsv steps 25-32 with a chosen address type and start address, all 16 data
  * bytes copied out for the bench. Read only: the program enable is written 0 by the same
  * read-modify-writes as the boot read (rule M1A.EFUSE.PROG), the lock code P24_A0 and
  * P24_A4..P24_B5 are never written (M1A.EFUSE.LOCK, M1A.EFUSE.ADDR). DEBUG builds link it in
@@ -44,7 +44,7 @@ static void efuse_win_fill(uint8_t err)
  * @type1: 1 = address type 1 (the boot read's), 0 = address type 0
  * @addr: efuse start address (P24_A1), any value
  *
- * See spec/seq/dptx_init.tsv steps 25-32 (the boot read with the drive byte address) and
+ * See seq/dptx_init.tsv steps 25-32 (the boot read with the drive byte address) and
  * spec/edp/efuse_dump.md. The window gets the 16 data bytes (0 when the read did not finish), the
  * status (E_OK, or AUX_REPLY_TIMEOUT when no done came in 1 ms) and a new sequence byte last, so
  * a host that sees the sequence step reads a whole result.

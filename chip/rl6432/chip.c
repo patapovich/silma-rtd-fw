@@ -6,7 +6,7 @@
  * isolated nor in reset, and nothing here switches them: only the reference
  * clocks are set. The analog part of the PHY hangs on power group A, which the board supplies
  * (ip/pwr/pwr_group_rl6432.c); the receiver service starts behind it. Clock order:
- * loader/first_input.c, spec/first.md "The input look"; interrupts: spec/seq/rx_irq_route.tsv.
+ * loader/first_input.c, spec/first.md "The input look"; interrupts: seq/rx_irq_route.tsv.
  */
 #include "chip/chip.h"
 #include "chip_fields.h"

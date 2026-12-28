@@ -24,7 +24,7 @@
 #include "svc/svc_panel_int.h"
 
 /*
- * GDI clock back to the crystal (spec/seq/display_power.tsv steps 29-30) after the final result
+ * GDI clock back to the crystal (seq/display_power.tsv steps 29-30) after the final result
  * of the group A power-up (passed, failed twice, or skipped by E_GA_STALE), right before M0 phase
  * 08; never in safe mode (no phase 08 there). Page 80 lies outside group A, so this runs whatever
  * the power-up found.
@@ -57,7 +57,7 @@ static void ga_up_fail(uint8_t err)
 		ga_up_final(); /* final: GA_DOWN for the boot */
 }
 
-/* write the group-A breadcrumb (spec/seq/display_power.tsv steps 3, 20) with INT1 masked */
+/* write the group-A breadcrumb (seq/display_power.tsv steps 3, 20) with INT1 masked */
 static void breadcrumb_write(uint8_t n)
 {
 	k_int1_off();
@@ -91,7 +91,7 @@ static uint8_t breadcrumb_count(void)
 }
 
 /*
- * display group A power-up start (spec/seq/display_power.tsv steps 2-14): gate closed,
+ * display group A power-up start (seq/display_power.tsv steps 2-14): gate closed,
  * breadcrumb, power on
  */
 static void ga_up_begin(void)
@@ -107,7 +107,7 @@ static void ga_up_begin(void)
 	if (pnl.bc_n >= BC_HUNG_N) { /* two boots in a row hung in the ready check */
 		pnl_error(E_GA_STALE);
 		/*
-		 * Breadcrumb (spec/edp/power_domain.md, spec/seq/display_power.tsv step 3): the
+		 * Breadcrumb (spec/edp/power_domain.md, seq/display_power.tsv step 3): the
 		 * skip holds for this boot only, so the breadcrumb is closed here. Left open, it
 		 * survived every later warm start, also a re-flash of the same build after another
 		 * firmware ran (the boot record then stays valid: same build id, cause 3), and the
@@ -140,7 +140,7 @@ static void ga_up_begin(void)
 }
 
 /*
- * display group A ready check (spec/seq/display_power.tsv steps 15-19): probe until ready or
+ * display group A ready check (seq/display_power.tsv steps 15-19): probe until ready or
  * GA_READY_WRITES
  */
 static void ga_up_ready(void)
@@ -157,10 +157,10 @@ static void ga_up_ready(void)
 }
 
 /*
- * Safe mode (spec/seq/fault_paths.tsv), after a passed group A power-up. The eDP
+ * Safe mode (seq/fault_paths.tsv), after a passed group A power-up. The eDP
  * transmitter off whatever an earlier boot left: the safe-off steps of the clock and eDP pin
- * sequence without TX_UP (spec/seq/sysclk_txoff.tsv steps 3-10), then the transmitter off
- * steps of the panel off sequence (spec/seq/panel_off.tsv steps 7-12: port A off with its
+ * sequence without TX_UP (seq/sysclk_txoff.tsv steps 3-10), then the transmitter off
+ * steps of the panel off sequence (seq/panel_off.tsv steps 7-12: port A off with its
  * pull-down, CMU off, eDP clock off); no clock select, no pin functions, no FE21/FE23 write.
  * GA_UP, TX_UP, DCLK_UP and PS_A0 stay 0; the panel state stays GA_DOWN.
  */
@@ -181,7 +181,7 @@ static void safe_txoff(void)
 }
 
 /*
- * display group A after the settle time (spec/seq/display_power.tsv steps 20-28): pass, fail or
+ * display group A after the settle time (seq/display_power.tsv steps 20-28): pass, fail or
  * safe mode
  */
 static void ga_up_settle(void)
@@ -222,7 +222,7 @@ static void disp_ask(uint8_t next, uint8_t ev)
 }
 
 /*
- * CMU start (spec/seq/dptx_cmu.tsv steps 1-18): program the CMU from off and power it on;
+ * CMU start (seq/dptx_cmu.tsv steps 1-18): program the CMU from off and power it on;
  * the advisory lock poll follows (S_CMU_SETTLE)
  */
 static void cmu_start(uint8_t boot)
@@ -235,7 +235,7 @@ static void cmu_start(uint8_t boot)
 	pnl_wait_ms(S_CMU_SETTLE, CMU_SETTLE_MS); /* CMU settle */
 }
 
-/* transmitter AUX, HPD and efuse init (spec/seq/dptx_init.tsv steps 2-35) */
+/* transmitter AUX, HPD and efuse init (seq/dptx_init.tsv steps 2-35) */
 static void tx_aux_init(void)
 {
 	uint8_t efuse;
@@ -265,9 +265,9 @@ static void tx_aux_init(void)
 }
 
 /*
- * after phase 08 (EV_RUNCLK): clock and eDP pins (spec/seq/sysclk_txoff.tsv), then (round
- * 3, R3.ORDER) the AUX and HPD set-up (spec/seq/dptx_init.tsv), then the display free run
- * (spec/seq/display_freerun.tsv) with the CMU start inside
+ * after phase 08 (EV_RUNCLK): clock and eDP pins (seq/sysclk_txoff.tsv), then (round
+ * 3, R3.ORDER) the AUX and HPD set-up (seq/dptx_init.tsv), then the display free run
+ * (seq/display_freerun.tsv) with the CMU start inside
  */
 void pnl_tx_power_up(void)
 {
@@ -341,7 +341,7 @@ static void tx_power_up_end(void)
 }
 
 /*
- * CMU watchdog on (spec/seq/dptx_cmu.tsv step 19; not with LAB option bit 5), then the poll
+ * CMU watchdog on (seq/dptx_cmu.tsv step 19; not with LAB option bit 5), then the poll
  */
 static void cmu_poll_begin(void)
 {
@@ -354,14 +354,14 @@ static void cmu_poll_begin(void)
 }
 
 /*
- * CMU advisory poll (spec/seq/dptx_cmu.tsv steps 20-22; round 3, R3.CMU). One pass: busy
+ * CMU advisory poll (seq/dptx_cmu.tsv steps 20-22; round 3, R3.CMU). One pass: busy
  * reads every 10 us for at most 1 ms; the next pass follows until bit 7 = 1 or the 3rd tick edge
  * after the watchdog on (2-3 ms, R3.CMU of spec/edp/edp_phy.md). The result is a record
  * only (status 0x0A, 0x0B): the CMU stays powered, CMU programmed = 1, no error code. The ready
  * bit reads 0 whenever the watchdog is on (every status record of the
  * bench runs up to 2026-12-13 shows 0x0A = 11, 0x0B = FF), so a miss here is the expected result.
  * The lock check that can fail is the read with the watchdog off at panel-on
- * (spec/seq/panel_on.tsv step 23b, E_CMU there; 0x5D = 91 in all those records).
+ * (seq/panel_on.tsv step 23b, E_CMU there; 0x5D = 91 in all those records).
  * The first pass (first = 1, right after cmu_poll_begin()) counts the read time from 0: a 1 ms
  * tick edge between the two tick reads would add a whole ms to a read made microseconds after
  * the start. Later passes add the whole ms since the start.
@@ -401,7 +401,7 @@ static void cmu_poll(uint8_t first)
 }
 
 /*
- * panel VCC on (spec/seq/panel_on.tsv steps 2c-4; state OFF, all preconditions met, the
+ * panel VCC on (seq/panel_on.tsv steps 2c-4; state OFF, all preconditions met, the
  * transmitter clock on for >= 60 ms after any restart)
  */
 static void vcc_on(void)
@@ -435,7 +435,7 @@ static void off_decide(void)
 		cmu_start(0u);
 		return;
 	}
-	/* wait T6 (spec/seq/panel_on.tsv step 2; wraps only towards a longer wait) */
+	/* wait T6 (seq/panel_on.tsv step 2; wraps only towards a longer wait) */
 	elapsed_since_t6 = pnl_since(pnl.t6_ref);
 	if (elapsed_since_t6 < panel.t_vcc_off_min) {
 		pnl_wait_idle(S_OFF, (uint16_t)(panel.t_vcc_off_min - elapsed_since_t6));
@@ -452,7 +452,7 @@ static void off_decide(void)
 		return;
 	}
 	/*
-	 * preconditions (spec/seq/panel_on.tsv step 1): OFF, GA_UP, RUN clock, CMU
+	 * preconditions (seq/panel_on.tsv step 1): OFF, GA_UP, RUN clock, CMU
 	 * programmed, not held, back-off over (OFF_WAIT), T6 over
 	 */
 	vcc_on();
@@ -476,7 +476,7 @@ static void offwait_decide(void)
 
 /**
  * pnl_ga_up_step() - display group A power-up and the boot link clock
- * (spec/seq/display_power.tsv, spec/seq/dptx_cmu.tsv)
+ * (seq/display_power.tsv, seq/dptx_cmu.tsv)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
@@ -518,7 +518,7 @@ void pnl_ga_up_step(void)
 
 /**
  * pnl_off_state_step() - state OFF: the power-on decision and the back-off wait
- * (spec/seq/panel_on.tsv step 1)
+ * (seq/panel_on.tsv step 1)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
@@ -540,7 +540,7 @@ void pnl_off_state_step(void)
 
 /**
  * pnl_power_on_step() - panel power-on: PHY on, link clock check, HPD poll
- * (spec/seq/panel_on.tsv steps 5-25)
+ * (seq/panel_on.tsv steps 5-25)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */
@@ -607,7 +607,7 @@ void pnl_power_on_step(void)
 
 /**
  * pnl_power_off_step() - normal and fault power-off: idle pattern, transmitter off, VCC off
- * (spec/seq/panel_off.tsv)
+ * (seq/panel_off.tsv)
  *
  * Context: main loop, step machine (main_step()); runs the current state once.
  */

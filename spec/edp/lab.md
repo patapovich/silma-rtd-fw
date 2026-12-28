@@ -227,7 +227,7 @@ Export only, as the M1a status block: the firmware never takes a decision from i
   generator turns it into the LAB table of the handler and the panel service; the gate `dbgallow` checks it on every
   LAB build.
 - Only pages 9C, 9D, 38 and 55 (eDP MAC, AUX, transmitter PHY and CMU watchdog timing). Never: a target of
-  `spec/never_write.tsv` or `never_write_panel.tsv` rules that refuse or restrict writes, any MCU register, any page
+  `never_write.tsv` rules that refuse or restrict writes, any MCU register, any page
   00, 01, 10, 24, 36, 39, 6F or 80 register, the DDC/ISP registers, the flash port, a clock select, divider or PLL
   power or enable (system, MCU, DDC, flash and the eDP link PLL alike). The gate fails the build when a row breaks
   this. The eDP link PLL (CMU) power and its watchdog enable change only through `C5 22`, which runs fixed dptx_cmu steps

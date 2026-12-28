@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The step tables of the analog input (spec/seq/tables_vga.tsv), played for the blocks of ip/vga.
+ * The step tables of the analog input (seq/tables_vga.tsv), played for the blocks of ip/vga.
  * The tables and lib/seq.c are in HICODE, which code of a bank cannot reach by a plain call
  * (docs/banking.md), so this one entry is BANKED and in HICODE with them. None of the tables waits.
  */

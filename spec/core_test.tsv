@@ -1,5 +1,5 @@
 # 8051 core test export block (DEBUG builds, not LAB, not DP; XDATA DC00-DC4F, cleared at boot; export only, the
-# firmware takes no decision from it; pokes refused there: spec/debug_poke_allow.tsv PO.NO.CORE). The debug command
+# firmware takes no decision from it; pokes refused there: debug_poke_allow.tsv PO.NO.CORE). The debug command
 # C5 41 t a writes it (spec/core_test.md, ip/core/core_test_dbg.c). Offsets from DC00, state codes, test numbers, the T2
 # safe list and the marker bytes. ip/core/core_test_blk.h is generated (tools/gen_consts.py).
 name	value	unit	source	meaning
@@ -121,8 +121,8 @@ pr_case_low	0	-	(spec/core_test.md)	test 7 case: TF0 and EXIF.5 pending, both lo
 pr_case_px3	1	-	(spec/core_test.md)	test 7 case: as case 0 with EIP.PX3 = 1 (INT3 high: INT3 first)
 pr_case_both	2	-	(spec/core_test.md)	test 7 case: as case 0 with IP.PT0 = 1 and EIP.PX3 = 1 (both high: polling order again)
 pr_case_held	3	-	(spec/core_test.md)	test 7 case: both flags set with ET0 and EX3 off for one wait (no entry: the flags wait), then both on (as case 0)
-pr_src_t0	0x0B	-	(spec/core_test.md; spec/irq.tsv Timer0 vector)	test 7 entry code of the Timer0 handler (its vector address)
-pr_src_int3	0x4B	-	(spec/core_test.md; spec/irq.tsv INT3 vector)	test 7 entry code of the INT3 handler (its vector address)
+pr_src_t0	0x0B	-	(spec/core_test.md; irq.tsv Timer0 vector)	test 7 entry code of the Timer0 handler (its vector address)
+pr_src_int3	0x4B	-	(spec/core_test.md; irq.tsv INT3 vector)	test 7 entry code of the INT3 handler (its vector address)
 pr_want	2	-	(spec/core_test.md)	test 7: entries a wait waits for (one per handler)
 pr_log_max	8	-	(spec/core_test.md)	test 7: entry codes logged (later entries only counted)
 pr_flood	8	-	(spec/core_test.md)	test 7 flood guard: INT3 entries in one test after which the INT3 handler clears EIE.EX3

@@ -5,7 +5,7 @@
 The sizes come from the policy decisions of the mode grid (the reference policy model, as in
 tools/gen_policy_vectors.py): every distinct pair of capture size and panel window of an accepted
 row, the 1:1 panel size and a few scale-down sizes beyond the bench grid. The expected passes are computed here from the formulas of
-spec/seq/disp_scale.tsv (design:scaler) with the chip constants read from the chip's
+spec/chip/rl6492/seq/disp_scale.tsv (design:scaler) with the chip constants read from the chip's
 chip_cfg.h, independently of lib/disp_plan.c. Usage:
 
   tools/gen_scale_vectors.py --ref DIR --grid TSV [--chip-cfg H] [--out H]

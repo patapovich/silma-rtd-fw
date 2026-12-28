@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The chip's own trims of the USB-C port (DP build only, spec/seq/typec_trim.tsv): the chip maker
+ * The chip's own trims of the USB-C port (DP build only, seq/typec_trim.tsv): the chip maker
  * calibrates the CC comparator references, the CC terminations, the BMC thresholds and swing, the
  * VBUS converter's reference and the AUX pair's pull resistors per chip and keeps the result in the
  * efuse. The step table typec_setup writes fixed values, the factory firmware's for a chip without
@@ -20,7 +20,7 @@
 
 /*
  * Read done: wait >= 10 us after the start, then poll up to one kernel tick (1 ms), the same as
- * the boot read of the drive byte (spec/seq/dptx_init.tsv).
+ * the boot read of the drive byte (seq/dptx_init.tsv).
  */
 #define TRIM_WAIT_US 10u                             /* the boot read's wait */
 #define TRIM_POLLS   (K_TICK_US / HAL_DELAY_STEP_US) /* poll-count */

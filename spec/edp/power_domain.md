@@ -101,5 +101,5 @@ After M0 phase 08, sysclk_txoff (`seq/sysclk_txoff.tsv`) switches the transmitte
 and writes the eDP pin functions; display_freerun follows.
 
 P0_09 bit 3 (crystal clock select) is never changed by M1a: every P0_09 write is a read-modify-write whose mask
-excludes bit 3, so it keeps the value the chip holds (`never_write_panel.tsv`, rule M1A.XTALSEL; status M1a 0x06
+excludes bit 3, so it keeps the value the chip holds (`never_write.tsv`, rule M1A.XTALSEL; status M1a 0x06
 records it). Group A is never isolated or switched off in M1a; that is power saving (M2).

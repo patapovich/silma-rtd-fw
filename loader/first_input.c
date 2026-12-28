@@ -35,7 +35,7 @@
 
 #define IN_CLOCK_MS 8u /* detector clock on, before the rest */
 /*
- * spec/seq/rx_clkdet.tsv steps 7 to 10: the widest window in counts, 24 to 353 MHz. A count
+ * seq/rx_clkdet.tsv steps 7 to 10: the widest window in counts, 24 to 353 MHz. A count
  * outside it is no clock of a source
  */
 #define IN_WIN_LO  888u
@@ -179,7 +179,7 @@ static void in_phy_on(void)
 	reg_wr_byte(RXPHY_LANE_EN, RXPHY_LANE_EN_RX_EN_CLOCK_ONLY);
 }
 
-/* the detector as in spec/seq/rx_clkdet.tsv, both interrupts off, and the divider of this chip */
+/* the detector as in seq/rx_clkdet.tsv, both interrupts off, and the divider of this chip */
 static void in_detector_on(void)
 {
 	reg_fwr(HDMIRX_DET_CTRL_START, 0u);

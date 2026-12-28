@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The receiver's side of playing HDMI audio (spec/seq/rx_audio_play.tsv): audio PLL, clock codes,
+ * The receiver's side of playing HDMI audio (seq/rx_audio_play.tsv): audio PLL, clock codes,
  * clock tracking, FIFO flags with their watchdog, and the internal sine generator. Code bank 7, as
  * the callers (svc/svc_audio.c, svc/svc_audio_run.c). Main context, receiver powered and after
  * hdmirx_mac_init().
@@ -115,7 +115,7 @@ void hdmirx_audio_clk_src(uint8_t dp)
  * @step: 0 = dividers, VCO range, power on; 1 to 3 = calibration steps, after the last one the
  *        output lines to the volume block; at least 2 ms between two
  *
- * See spec/seq/rx_audio_play.tsv.
+ * See seq/rx_audio_play.tsv.
  */
 void hdmirx_audio_pll(uint8_t step)
 {
@@ -152,7 +152,7 @@ void hdmirx_audio_pll(uint8_t step)
 /**
  * hdmirx_audio_play_init() - set-up of the receiver's audio path, then the rate detector
  *
- * See spec/seq/rx_audio_play.tsv. Afterwards the detector loads the clock codes of a rate by
+ * See seq/rx_audio_play.tsv. Afterwards the detector loads the clock codes of a rate by
  * itself; the tracking stays off until the service has judged the rate, the output gate closed
  * until hdmirx_audio_gate() opens it.
  */

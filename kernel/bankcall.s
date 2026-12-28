@@ -38,7 +38,7 @@
 ; the mapped code bank, kept here because FFFF cannot be read back (BK7, a MOVX
 ; read of FFFF gives 0 while bank 1 is mapped). XDATA, not DATA: IDATA is full in the LAB images.
 ; Written only here, right before every FFFF write; crt0 writes FFFF = 0 first and clears the linker
-; XRAM (spec/seq/crt0.tsv) before any banked call, so it starts as 0 = bank 0. No code reads
+; XRAM (seq/crt0.tsv) before any banked call, so it starts as 0 = bank 0. No code reads
 ; FFFF (gate_xbank X7); the crash recorder (kernel/isr_int2_wdt.c) reads this byte instead.
 	.area	XSEG	(XDATA)
 _k_pbank:

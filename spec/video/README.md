@@ -3,7 +3,7 @@
 Receiver rules of M1b, first alpha (HDMI receiver up to the timing measure); beta-1 adds the display path
 (ip/scaler, ip/dpll under svc_disp: rows of `owners.tsv`).
 
-- `never_write_video.tsv`: never-write rules of the receiver blocks (same columns as `spec/never_write.tsv`); read by
+- `spec/chip/rl6492/never_write.tsv`, rows `M1B.*`: never-write rules of the receiver blocks; read by
   `tools/gen_never_write.py`, every key has its rule there.
 - `owners.tsv`: which file is the only writer of a register family (the block owns its registers, the service owns
   the block). `match` is a functional-name prefix (`*`), a sequence file or a register key; the first matching row
@@ -24,7 +24,7 @@ named inputs (measured N30 input, panel profile, reference run constants); colum
 evaluated values (stage check script of M1b beta-1).
 
 lab_tmds_crc.md: the receiver's TMDS CRC-48 on LAB builds (command C5 3D, export block DB40-DB4F, sequence
-`spec/seq/rx_tmds_crc.tsv`, bench steps); open fact OF-TMDSCRC.
+`spec/chip/rl6492/seq/rx_tmds_crc.tsv`, bench steps); open fact OF-TMDSCRC.
 
 lab_ring.tsv: the receiver event ring on LAB builds (export block DE00-DEFF, BL-157 stage s): one entry per receiver
 event of a return window (state entered, publish, measure result change, measure failure, loss, glitch with its

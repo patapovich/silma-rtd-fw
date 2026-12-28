@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Display clock fine tune from the active-region counts, see spec/seq/dpll_plan.tsv steps 14-15
+ * Display clock fine tune from the active-region counts, see seq/dpll_plan.tsv steps 14-15
  * and lib/disp_tune.h. All math is 32 bits: ratios near one are built 4 fraction bits at a time
  * (lib/long_div.h, its operands at the start of the work arena within one call; no value of this
  * module is kept there), and the correction is applied to the N.F value as a small signed part.

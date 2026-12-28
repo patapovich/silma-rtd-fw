@@ -58,17 +58,17 @@
 #define DI_PH_REFUSED 5u
 
 #define DI_SETTLE_LOOKS 2u /* 75 ms, in looks */
-#define DI_WAIT_LOOKS   2u /* spec/seq/meas_region.tsv step 7: two frames, of 24 Hz as well */
+#define DI_WAIT_LOOKS   2u /* seq/meas_region.tsv step 7: two frames, of 24 Hz as well */
 #define DI_LOCK_MS      8u
 #define DI_WDSET_MS     2u
 #define DI_CAL_V        0xA0u /* VCO default mode 2, calibration bypassed */
-#define DI_WDOG_LINES   65u   /* spec/seq/disp_timing.tsv: watchdog V total above the frame */
-#define DI_H_REG_LESS   4u    /* spec/seq/display_freerun.tsv steps 4-32 */
+#define DI_WDOG_LINES   65u   /* seq/disp_timing.tsv: watchdog V total above the frame */
+#define DI_H_REG_LESS   4u    /* seq/display_freerun.tsv steps 4-32 */
 #define DI_NEAR_SHIFT   15u   /* DPLAN_OFFSET_ONE, a length is right within one step */
-#define DI_FINE_STEP    16u   /* spec/seq/disp_sync_delay.tsv: input clocks of the coarse part */
+#define DI_FINE_STEP    16u   /* seq/disp_sync_delay.tsv: input clocks of the coarse part */
 #define DI_BYTE         8u    /* bits */
 
-/* index of the display format port (spec/seq/display_freerun.tsv) */
+/* index of the display format port (seq/display_freerun.tsv) */
 #define DI_X_HTOTAL   0x00u /* its low byte loads the timing */
 #define DI_X_HSYNC    0x02u
 #define DI_X_BG_H     0x03u
@@ -213,7 +213,7 @@ static void di_word(uint8_t index, uint16_t v)
 	di_byte(index + 1u, LO8(v));
 }
 
-/* the timing of the plan, running free with the background colour (spec/seq/disp_timing.tsv) */
+/* the timing of the plan, running free with the background colour (seq/disp_timing.tsv) */
 static void di_timing(void)
 {
 	uint16_t top = DPLAN_V_START + first_dplan.shift;

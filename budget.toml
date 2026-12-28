@@ -131,7 +131,7 @@ limit_end = 0x80
 [idata]
 # indirect IRAM for cold variables (IDATA, the area ISEG; design:memory-map): linked from start up to
 # 0xFF (Makefile IDATA_LOC, the same value), above the stack 0x80..start-1. crt0 clears it; the stack canary
-# fills 0x80..start-1 only (spec/seq/crt0.tsv steps 18, 18a)
+# fills 0x80..start-1 only (spec/chip/rl6492/seq/crt0.tsv steps 18, 18a)
 start = 0xE8
 
 [stack]

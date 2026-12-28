@@ -101,6 +101,25 @@ that `design:vrr` keeps room for (the host test with a VRR range fails in the bo
 detailed timings pick 1920x1080 or the native timing before 720p. It goes in, in place of the 2048x1536@50 or the
 1680x1050 DTD, if the user asks for it.
 
+## A panel of another size
+
+The timings above are those of the board's own panel, 4:3 with 2048x1536, and for that panel the table is used as it stands. For
+another panel, `tools/edid_fit.py` changes the list when the resolution is another one or the panel's limits do not show every
+listed timing; the names, colours and data blocks stay:
+
+- DTD 1 is the panel's own resolution with 80 pixels of H blank and the shortest V total the panel takes, at 60 Hz, or at the
+  fastest whole rate below it that the panel's limits and the 225 MHz of the HDMI block allow; a second one at 50 Hz.
+- Tall-blank timings for pictures wider than the panel (from 1920x1200, 1920x1080 at 60 and 50 Hz, 1680x1050, 1600x900, 1280x800, 1280x720, none
+  wider in pixels than the panel): the shortest V total that leaves bars in place of a stretched picture, plus 1/25. A 16:9
+  panel has none.
+- The VICs, established and standard timings are those of the table that the panel shows, inside its range limits; standard
+  timings larger than the panel go. The panel's own resolution is a standard timing when one can say it.
+- The range limits come from the panel's file as above; the highest line rate also covers every listed format, because the chip
+  makes a larger picture smaller.
+
+"Shows" is the line-buffer test of the mode policy, written a second time in Python; tests/host/test_panel_sizes.py makes the
+lists of 13 made-up panels and lets the C policy judge every entry and every format left out. No such list has met a real source.
+
 ## Checks every image build runs
 
 - byte sums of both blocks are 0 mod 256;

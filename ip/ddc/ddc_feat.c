@@ -19,7 +19,7 @@
  * ddc_edid_features() - serve the EDID with a set of optional features
  * @feat: EDID_FEAT_* bits
  *
- * EDID reads are answered with a NACK while the bytes change (spec/never_write.tsv EDID.NACK). When
+ * EDID reads are answered with a NACK while the bytes change (never_write.tsv EDID.NACK). When
  * a block read back does not sum to 0, the NACK stays on and the EDID error bit is set, as at boot.
  *
  * Context: main.

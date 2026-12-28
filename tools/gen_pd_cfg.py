@@ -120,10 +120,6 @@ def gen_h():
                       '#endif /* %s */' % guard, ''])
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
@@ -133,7 +129,7 @@ def main():
     if a.check:
         for out, text in files.items():
             p = os.path.join(ROOT, out)
-            if not os.path.exists(p) or squash(open(p).read()) != squash(text):
+            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
                 die('stale: %s (run: make pdcfg)' % out)
             print('gen_pd_cfg: %s fresh' % out)
         return

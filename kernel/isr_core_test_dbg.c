@@ -6,7 +6,7 @@
  * entry order and clears its own flag: TF0 after reading it (whether the core cleared it on the
  * vectoring), EXIF.5 always (software only clears it; without the clear INT3 would enter again
  * after every RETI). A flood guard clears EIE.EX3 after CORE_TEST_PR_FLOOD INT3 entries, as INT3
- * also has a hardware source (spec/irq.tsv). Test 7 enables both sources only inside its window;
+ * also has a hardware source (irq.tsv). Test 7 enables both sources only inside its window;
  * no other code enables them. Common area (handlers), no calls, no runtime helpers; the scaler
  * indirect address (MCU_SCA_IND_ADDR) saved and restored as in every handler.
  */

@@ -315,11 +315,6 @@ def gen(header_text, fields_text):
     return '\n'.join(head + g.defs + ['', 'const struct panel_profile CODE panel = {'] + body + ['};', ''])
 
 
-def squash(t):
-    """text without the formatter's freedom: whitespace, macro line continuations, comment reflow"""
-    return re.sub(r'\s+', '', re.sub(r'\n[ \t]*\*(?!/)', ' ', t.replace('\\\n', '')))
-
-
 def read(path):
     with open(path) as f:
         return f.read()
@@ -338,7 +333,7 @@ def main():
             same = old == cfmt.format_files({out: text})[out]
         except cfmt.NoFormatter as e:
             print('gen_panel: no formatter (%s): whitespace-free compare' % e, file=sys.stderr)
-            same = old is not None and squash(old) == squash(text)
+            same = old is not None and cfmt.squash(old) == cfmt.squash(text)
         if not same:
             die('stale: %s (run: make panel)' % out)
         print('gen_panel: %s fresh' % out)

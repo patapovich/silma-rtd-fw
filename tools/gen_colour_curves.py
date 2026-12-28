@@ -803,10 +803,6 @@ def gen_vec(p, res, lin):
                len(CURVES), ', '.join('0x%08Xu' % fnv8(lin[c][0]) for c in CURVES)))
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if the committed files are stale')
@@ -855,7 +851,7 @@ def main():
     n = sum(len(res[c][0]) + len(lin[c][0]) + 2 * len(lin[c][1][0]) + 2 + len(lin[c][1][2]) for c in CURVES)
     if a.check:
         bad = [k for k, t in files.items()
-               if not os.path.exists(os.path.join(ROOT, k)) or squash(open(os.path.join(ROOT, k)).read()) != squash(t)]
+               if not os.path.exists(os.path.join(ROOT, k)) or cfmt.squash(open(os.path.join(ROOT, k)).read()) != cfmt.squash(t)]
         if bad:
             die('stale: %s (run: make curves)' % ', '.join(bad))
         print('gen_colour_curves: %d curves, %d table bytes: fresh' % (len(CURVES), n))

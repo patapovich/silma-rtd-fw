@@ -48,22 +48,22 @@
 #define SL_LAST  (SL_N - SL_ROW_N)
 #define SC_CRC_N 3u /* the other three bytes of a CRC are 0 with 8 bits a colour */
 
-/* index of the scale-up port (spec/seq/disp_scale.tsv steps 18 to 25) */
+/* index of the scale-up port (seq/disp_scale.tsv steps 18 to 25) */
 #define SC_X_H_FACTOR 0x00u
 #define SC_X_V_FACTOR 0x03u
 #define SC_X_H_INIT   0x10u
 #define SC_X_V_INIT   0x11u
-#define SC_ONE_BITS   20u /* spec/seq/disp_scale.tsv: a factor of 1 is 2 to the power of it */
-#define SC_NONE       0x000FFFFFUL /* spec/seq/disp_bypass.tsv: factor without scaling */
-#define SC_INIT_ONE   128u         /* spec/seq/disp_scale.tsv steps 21 and 25 */
+#define SC_ONE_BITS   20u          /* seq/disp_scale.tsv: a factor of 1 is 2 to the power of it */
+#define SC_NONE       0x000FFFFFUL /* seq/disp_bypass.tsv: factor without scaling */
+#define SC_INIT_ONE   128u         /* seq/disp_scale.tsv steps 21 and 25 */
 
-/* index of the line buffer's window port (spec/seq/disp_bypass.tsv steps 30 to 33) */
+/* index of the line buffer's window port (seq/disp_bypass.tsv steps 30 to 33) */
 #define SC_X_WIN_HI     0x00u
 #define SC_X_WIN_WIDTH  0x01u
 #define SC_X_WIN_HEIGHT 0x02u
 #define SC_X_WIN_TOP    0x03u
 
-#define SC_SOURCE_CAPTURE 2u /* spec/seq/disp_bypass.tsv step 47: shown is what is captured */
+#define SC_SOURCE_CAPTURE 2u /* seq/disp_bypass.tsv step 47: shown is what is captured */
 
 #define SC_LO 8u /* bits of the low byte */
 
@@ -113,7 +113,7 @@ static void sc_table(uint8_t select)
 		reg_wr(SCALER_SU_COEF_DATA_REG, scaler_coef_table[i]);
 }
 
-/* the scale-up (spec/seq/disp_scale.tsv steps 17 to 32) */
+/* the scale-up (seq/disp_scale.tsv steps 17 to 32) */
 static void sc_scale(uint16_t w, uint16_t h)
 {
 	uint8_t fixed = 0u;
@@ -146,7 +146,7 @@ static void sc_window(uint8_t index, uint8_t v)
 	reg_wr(MEM_FIFO_WIN_DATA_REG, v);
 }
 
-/* the line buffer holds the picture as it is captured (spec/seq/disp_bypass.tsv steps 30 to 52) */
+/* the line buffer holds the picture as it is captured (seq/disp_bypass.tsv steps 30 to 52) */
 static void sc_buffer(uint16_t w, uint16_t h)
 {
 	reg_fwr_name(CLK_SYS_SEL_FIFO, CLK_SYS_SEL_FIFO_MASK); /* 3: M2PLL */

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Receiver MAC (spec/seq/rx_mac_init.tsv, spec/seq/rx_mac_verify.tsv). Only writer of
+ * Receiver MAC (seq/rx_mac_init.tsv, seq/rx_mac_verify.tsv). Only writer of
  * the HDMIRX_* and HDCP_RX_* registers. Runs of plain registers are step tables
- * (spec/seq/tables.tsv rx_hdmi14, rx_irq_off, rx_porch, generated into
+ * (seq/tables.tsv rx_hdmi14, rx_irq_off, rx_porch, generated into
  * chip/rl6492/seq_tables.c); the indexed registers behind the MAC port (0x02C9 index, 0x02CA data)
  * have no table form and are written here by name (fields.h <R>_INDEX), as are W1C flags and the
  * board and run-time values.
@@ -98,7 +98,7 @@ void hdmirx_port_upd(uint8_t index, uint8_t keep, uint8_t v)
 
 /*
  * packet watchdogs and packet variation detects off, packet slots, detection
- * (spec/seq/rx_mac_init.tsv steps 6-21)
+ * (seq/rx_mac_init.tsv steps 6-21)
  */
 static void mac_init_packets(void)
 {
@@ -143,7 +143,7 @@ static void mac_init_packets(void)
 		 REG_FIELDS_OFF);
 }
 
-/* HDCP and MAC interrupt enables off (spec/seq/rx_mac_init.tsv steps 45-51) */
+/* HDCP and MAC interrupt enables off (seq/rx_mac_init.tsv steps 45-51) */
 static void mac_init_irq_off(void)
 {
 	/* HDCP interrupts off, status-channel feedback on */
@@ -169,7 +169,7 @@ static void mac_init_irq_off(void)
  * @port: receiver port of the connector (BOARD_HDMI_PORT); this board has port D1 only, the
  *        HPD-sense pin select of the step table is the D1 value
  *
- * See spec/seq/rx_mac_init.tsv. Video out off, packet watchdogs and variation detects off,
+ * See seq/rx_mac_init.tsv. Video out off, packet watchdogs and variation detects off,
  * error correction on, AVI and general control packets into slots 0 / 1, HDMI 1.4 only, receive
  * path HDMI, MAC on, four lanes in, board lane swap, DVI fallback and automatic HDMI / DVI
  * detection, then every interrupt enable of the block off and HDCP decryption off. Call after
@@ -207,7 +207,7 @@ void hdmirx_mac_init(uint8_t port)
 	reg_fwr(HDMIRX_CLKMEAS_CTRL_AUTO_MODE, MAC_ON); /* DVI while no packets come */
 	/*
 	 * the H / V sync invert bits are not written here: hdmirx_mac_sync_invert() sets them
-	 * before every measure_start() (spec/seq/rx_mac_init.tsv step 32 note)
+	 * before every measure_start() (seq/rx_mac_init.tsv step 32 note)
 	 */
 	/* packets not ignored, detection by packets */
 	PORT_UPD(HDMIRX_P_DETECT, HDMIRX_P_DETECT_PACKET_IGNORE_MASK | HDMIRX_P_DETECT_CABS_MASK,
@@ -232,7 +232,7 @@ void hdmirx_mac_init(uint8_t port)
 /**
  * hdmirx_mac_input_restart() - restart the lane inputs after the PHY lock
  *
- * See spec/seq/rx_mac_verify.tsv. Lanes off and on at the PHY-to-MAC interface, channel FIFO
+ * See seq/rx_mac_verify.tsv. Lanes off and on at the PHY-to-MAC interface, channel FIFO
  * reset then enabled, the data-seen flags of the three lanes cleared.
  *
  * Context: main.
@@ -254,7 +254,7 @@ void hdmirx_mac_input_restart(void)
  * @rate_100khz: TMDS clock (tmds_rate_100khz()); from CHIP_TMDS_LANE_DIV_100KHZ the counter
  *               input is halved
  *
- * See spec/seq/rx_mac_verify.tsv. Divider, lane select and start, poll every 5 us,
+ * See seq/rx_mac_verify.tsv. Divider, lane select and start, poll every 5 us,
  * CHIP_TMDS_LANE_TRIES times at most, 11-bit count.
  *
  * Context: main.
@@ -293,7 +293,7 @@ uint16_t hdmirx_mac_lane_count(uint8_t lane, uint16_t rate_100khz)
 /**
  * hdmirx_mac_detect_restart() - restart HDMI / DVI detection and clear the packet flags
  *
- * See spec/seq/rx_mac_verify.tsv. The DVI mode bit back to 0 when the last source was DVI (key
+ * See seq/rx_mac_verify.tsv. The DVI mode bit back to 0 when the last source was DVI (key
  * P02.AF.dvi, a every source is polled from the bit's reset value, so an HDMI source after
  * a DVI one does not run in DVI encryption mode until its flag comes; on an HDMI-only path the
  * bit is never written here, as in the stock firmware); sync and data seen
@@ -323,7 +323,7 @@ void hdmirx_mac_detect_restart(void)
  *
  * The flag comes up when the source switches its display off although the interrupt enables of the
  * MAC are 0, and INT0 comes back until it is cleared. See
- * spec/seq/rx_mac_verify.tsv.
+ * seq/rx_mac_verify.tsv.
  *
  * Context: main (index port), after hdmirx_mac_init().
  */
@@ -337,7 +337,7 @@ void hdmirx_mac_irq_ack(void)
  * hdmirx_mac_signal() - which kind of signal the source sends
  * @final: the service's last call (130 ms without the HDMI flag): the source is DVI
  *
- * See spec/seq/rx_mac_verify.tsv. The HDMI flag; the DVI / HDMI mode bit is written once, from
+ * See seq/rx_mac_verify.tsv. The HDMI flag; the DVI / HDMI mode bit is written once, from
  * the result (key P02.AF.dvi): 0 when the flag is up, 1 on the final call without it. While the
  * flag may still come the bit is left alone: from the reset value 0 an HDMI source is not put in
  * DVI mode while the service polls (the stock firmware writes only 0 on an HDMI source,
@@ -362,7 +362,7 @@ uint8_t hdmirx_mac_signal(bool final)
 /**
  * hdmirx_mac_hdmi_flag() - the HDMI flag alone, read only (the DVI look of the packet watch)
  *
- * See spec/seq/rx_pkt_watch.tsv step 13: a DVI input has no packets, so its look reads the flag
+ * See seq/rx_pkt_watch.tsv step 13: a DVI input has no packets, so its look reads the flag
  * and clears nothing (key P02.CB). Whether the flag rises while the DVI mode
  * bit is set is belief (open fact OF-M1B-FMTFLAG). Context: main.
  * Return: true while the HDMI flag is up.
@@ -375,7 +375,7 @@ bool hdmirx_mac_hdmi_flag(void) BANKED
 /**
  * hdmirx_mac_sync_seen() - which lanes and syncs carried data since the last restart
  *
- * See spec/seq/rx_mac_verify.tsv. Context: main.
+ * See seq/rx_mac_verify.tsv. Context: main.
  * Return: HDMIRX_SEEN_* bits (all five = 0xF8 on a good input; no syncs = DE only).
  */
 uint8_t hdmirx_mac_sync_seen(void)
@@ -420,7 +420,7 @@ bool hdmirx_mac_field_toggled(void)
  * hdmirx_mac_avi() - data bytes 1-5 of the last AVI InfoFrame
  * @pb5: HDMIRX_AVI_BYTES bytes out
  *
- * See spec/seq/rx_mac_verify.tsv. Received flag; colour space and pixel repetition follow
+ * See seq/rx_mac_verify.tsv. Received flag; colour space and pixel repetition follow
  * the packet; the bytes from the packet memory (index 0x02CD, data 0x02CE).
  *
  * Context: main.
@@ -445,7 +445,7 @@ bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED
 /**
  * hdmirx_mac_colour_depth() - bits per component from the general control packet
  *
- * See spec/seq/rx_mac_verify.tsv. Context: main.
+ * See seq/rx_mac_verify.tsv. Context: main.
  * Return: HDMIRX_BPC_8 .. _16 (bits per component); HDMIRX_BPC_UNKNOWN = no packet or a reserved
  * code.
  */
@@ -470,7 +470,7 @@ uint8_t hdmirx_mac_colour_depth(void)
  * @on: true = porch black, deep-colour path, video clock and the R / G / B / clock outputs on;
  *      false = the four outputs off
  *
- * See spec/seq/rx_mac_verify.tsv. Context: main.
+ * See seq/rx_mac_verify.tsv. Context: main.
  */
 void hdmirx_mac_video_out(bool on)
 {
@@ -490,7 +490,7 @@ void hdmirx_mac_video_out(bool on)
 /**
  * hdmirx_mac_porch_ycc() - black of a YCbCr input as the porch colour
  *
- * See spec/seq/rx_mac_verify.tsv: after hdmirx_mac_video_out(true), which writes the RGB one.
+ * See seq/rx_mac_verify.tsv: after hdmirx_mac_video_out(true), which writes the RGB one.
  *
  * Context: main.
  */
@@ -505,7 +505,7 @@ void hdmirx_mac_porch_ycc(void)
  * hdmirx_mac_de_only() - generate the H / V sync towards the capture from DE
  * @on: 1 = made from DE, 0 = the source's own syncs (design:vrr)
  *
- * See spec/seq/rx_mac_verify.tsv (key P02.A7.de_only,
+ * See seq/rx_mac_verify.tsv (key P02.A7.de_only,
  *): set once the input is accepted, before the measurement of the input.
  * With the bit clear the auto function reads the active start H 30 / V 1 and the capture took the
  * picture 39 px / 6 lines late; with it set it reads H 70 / V 7, the origin the capture window is
@@ -535,10 +535,10 @@ static void ced_on(void)
  * hdmirx_mac_ced_start() - start the character-error detect of the three TMDS lanes
  * @rate_mhz: TMDS clock in MHz from the frequency detector (error-count bound)
  *
- * See spec/seq/rx_mac_lq.tsv (bench order of the reference build link-quality steps): flags
- * cleared, bound high, bound low = TMDS MHz, counting on, update count. The CH0 clear is an
- * acknowledge read-back: it writes 1 exactly to the flags that read 1, the lock-transition bits and
- * the CED-update flag (P02.17 bit 6).
+ * See seq/rx_mac_lq.tsv (bench order of the reference build link-quality steps): flags cleared,
+ * bound high, bound low = TMDS MHz, counting on, update count. The CH0 clear is an acknowledge
+ * read-back: it writes 1 exactly to the flags that read 1, the lock-transition bits and the
+ * CED-update flag (P02.17 bit 6).
  *
  * Context: main, at RX_ACTIVE entry.
  */
@@ -559,7 +559,7 @@ void hdmirx_mac_ced_start(uint16_t rate_mhz)
 /**
  * hdmirx_mac_ced_rearm() - clear the CH0 flag and start the character-error counting again
  *
- * See spec/seq/rx_mac_lq.tsv. The flag is sticky: a new start of the counting alone leaves it up
+ * See seq/rx_mac_lq.tsv. The flag is sticky: a new start of the counting alone leaves it up
  *, so it takes the same written 1 as in hdmirx_mac_ced_start. The caller
  * reads the flag back and limits the tries to LQ_PROXY_REARM_MAX.
  *
@@ -575,7 +575,7 @@ void hdmirx_mac_ced_rearm(void)
 /**
  * hdmirx_mac_ced_stop() - character-error counting off
  *
- * See spec/seq/rx_mac_lq.tsv (reference build input loss step). Context: main, on input loss.
+ * See seq/rx_mac_lq.tsv (reference build input loss step). Context: main, on input loss.
  */
 void hdmirx_mac_ced_stop(void)
 {
@@ -588,7 +588,7 @@ void hdmirx_mac_ced_stop(void)
 /**
  * hdmirx_mac_ced_flags() - the CED-update flags of the three lanes, one proxy sample
  *
- * See spec/seq/rx_mac_lq.tsv. CH0 is the link-quality proxy sample (0 of
+ * See seq/rx_mac_lq.tsv. CH0 is the link-quality proxy sample (0 of
  * 1920 samples set on a clean link); CH1 and CH2 are logged only. A flag stays up until a 1 is
  * written to it.
  *
@@ -611,9 +611,9 @@ uint8_t hdmirx_mac_ced_flags(void)
 /**
  * hdmirx_mac_bed_start() - bit-error detect of video and data-island periods on
  *
- * See spec/seq/rx_mac_lq.tsv (reference build link-quality step). The count runs over periods of
- * two input frames, the longest that ends between two samples LQ_POLL_MS apart also at 24 Hz (a
- * clean link reads 0, a disturbed one counts and follows the period length).
+ * See seq/rx_mac_lq.tsv (reference build link-quality step). The count runs over periods of two
+ * input frames, the longest that ends between two samples LQ_POLL_MS apart also at 24 Hz (a clean
+ * link reads 0, a disturbed one counts and follows the period length).
  *
  * Context: main, at RX_ACTIVE entry.
  */
@@ -630,7 +630,7 @@ void hdmirx_mac_bed_start(void)
  * hdmirx_mac_bed_errors() - bit-error count and error lines of the last counting period
  * @lines: error lines out (HDMIRX_P_BED_LINES acc_err_cnt)
  *
- * See spec/seq/rx_mac_lq.tsv. Both result bytes hold their value until a write of the read enable
+ * See seq/rx_mac_lq.tsv. Both result bytes hold their value until a write of the read enable
  * loads them again; the bit clears itself before the next read of it, so nothing waits here
  *. Context: main, once per LQ_POLL_MS. Return: the error count of video and
  * data-island periods.
@@ -649,7 +649,7 @@ uint8_t hdmirx_mac_bed_errors(uint8_t XDATA *lines)
 /**
  * hdmirx_mac_clock_present() - TMDS clock at the input (clock-stable gate of the glitch class)
  *
- * See spec/seq/rx_mac_lq.tsv. P02.B6 no_clk_in reads PRESENT with a clock and
+ * See seq/rx_mac_lq.tsv. P02.B6 no_clk_in reads PRESENT with a clock and
  * ABSENT with the source output off; the CDR ready bits stay set without a
  * clock, so only no_clk_in is tested. Context: main. Return: true while the input clock is present.
  */
@@ -700,7 +700,7 @@ uint8_t hdmirx_mac_sync_signs(void)
 }
 
 /**
- * hdmirx_mac_packet_watch() - one look of the packet watch (spec/seq/rx_pkt_watch.tsv)
+ * hdmirx_mac_packet_watch() - one look of the packet watch (seq/rx_pkt_watch.tsv)
  *
  * Reads the HDMI and AV mute flags and the packets seen since the last look, then clears the
  * seen flags for the next window. The packet watchdogs stay off. Read the AVI bytes
@@ -753,7 +753,7 @@ static uint8_t mac_pkt(uint8_t at)
 /**
  * hdmirx_mac_hdr() - the transfer function of the DRM InfoFrame since the last call
  *
- * See spec/seq/rx_pkt_watch.tsv steps 14-19. Packet slot 3 is asked to hold that InfoFrame when it
+ * See seq/rx_pkt_watch.tsv steps 14-19. Packet slot 3 is asked to hold that InfoFrame when it
  * does not yet (the first call, a MAC reset); its packet comes later. The arrival flag is cleared
  * before the read: a packet that comes during it is seen by the next call too.
  *

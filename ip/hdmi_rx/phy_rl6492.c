@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Receiver PHY, RL6492 variant (spec/seq/rx_phy_init.tsv, spec/seq/rx_phy_lock.tsv,
- * band rows spec/video/band_rows.tsv). Only writer of the RXPHY_* registers. Every byte comes from
- * the spec: the fixed runs are step tables (spec/seq/tables.tsv, the rows of these two files,
+ * Receiver PHY, RL6492 variant (seq/rx_phy_init.tsv, seq/rx_phy_lock.tsv,
+ * band rows band_rows.tsv). Only writer of the RXPHY_* registers. Every byte comes from
+ * the spec: the fixed runs are step tables (seq/tables.tsv, the rows of these two files,
  * generated into chip/rl6492/seq_tables.c), the band-dependent bytes come from the band row of this
  * band (generated into chip/rl6492/rxphy_bands.c) as table parameters or direct writes. Rows below
  * RXPHY_ROW_ANALOG_FIRST lock on the CMU (digital CDR) path; rows from it (200.0 MHz, band_cols.tsv
  * path ANALOG) take the analog-CDR bytes of rxphy_analog over the row (the end state of the lock;
  * writes the same up to 335.8 MHz, locks up to 267.25 MHz). On that
- * path the lock runs procedure F of spec/seq/rx_phy_lock.tsv (VCO band fine tune, doubled charge
+ * path the lock runs procedure F of seq/rx_phy_lock.tsv (VCO band fine tune, doubled charge
  * pump, loop close): without it the VCO stayed on the CMU-path band 0x40 and 209.25 MHz never
  * locked (E_CDR, data lanes 118-121 vs clock 133).
  * Band rows are whole bytes: the first write of every band-row register in one lock writes the
- * full byte (recovery rule design:rx-rules whole band rows, spec/seq/rx_phy_lock.tsv).
+ * full byte (recovery rule design:rx-rules whole band rows, seq/rx_phy_lock.tsv).
  */
 #include "chip/chip.h"
 #include "chip_fields.h"
@@ -31,7 +31,7 @@
 /* the 150 / 360 / 150 / 290 / 300 us minimum waits of the lock run as one tick (1 ms) */
 #define T_TICK_MS 1u
 /*
- * minimum waits of the loop close of procedure F (spec/seq/rx_phy_lock.tsv steps 109-110,
+ * minimum waits of the loop close of procedure F (seq/rx_phy_lock.tsv steps 109-110,
  * enough for the analog-path locks at 200-267 MHz; the hardware minimum is not
  * measured): busy waits (hal_delay_us(), calibrated against Timer2), as short as the reference's
  */
@@ -50,7 +50,7 @@
 #define PH_LOOP   8u /* analog-CDR path: detector back, loop close, charge pump back */
 #define PH_FAILED 9u
 
-/* phases of hdmirx_phy_retrig_step (numbering; spec/seq/rx_phy_retrig.tsv) */
+/* phases of hdmirx_phy_retrig_step (numbering; seq/rx_phy_retrig.tsv) */
 #define RT_IDLE   0u
 #define RT_KOFS   1u /* K-offset restart */
 #define RT_LOAD   2u /* DFE load, analog bytes, CDR release, window */
@@ -116,7 +116,7 @@ STATIC_ASSERT(sizeof(rxphy_grid_icp) == LEARN_GRID_SIDE &&
 /**
  * hdmirx_phy_init() - bias, digital part and port set-up of the receiver PHY
  *
- * See spec/seq/rx_phy_init.tsv (step table rx_phy_init): terminations referenced to 3.3 V,
+ * See seq/rx_phy_init.tsv (step table rx_phy_init): terminations referenced to 3.3 V,
  * bandgap and bias, clock detect from the comparator, port 0 in HDMI mode, straight lane order, no
  * P/N swap, clock-lane receiver on, CMU reference = TMDS clock, offset calibration idle,
  * termination level, lane and CDR resets released, ready signals manual, P/N short guard on.
@@ -134,7 +134,7 @@ void hdmirx_phy_init(void)
  * hdmirx_phy_term() - switch the input terminations of the four TMDS lanes
  * @on: true = terminations on (the source sees a sink), false = off
  *
- * See spec/seq/rx_phy_init.tsv. Context: main.
+ * See seq/rx_phy_init.tsv. Context: main.
  */
 void hdmirx_phy_term(bool on)
 {
@@ -146,9 +146,9 @@ void hdmirx_phy_term(bool on)
  * hdmirx_phy_lock_begin() - start the lock of the PHY on one band row
  * @band: band row of lib/tmds_rate (tmds_band()), 0 .. CHIP_TMDS_BANDS - 1
  * @tmds_count: detector count of the stable TMDS clock that chose @band (not 0): procedure F
- *	of the analog-CDR path compares the VCO count with it (spec/seq/rx_phy_lock.tsv 108e)
+ *	of the analog-CDR path compares the VCO count with it (seq/rx_phy_lock.tsv 108e)
  *
- * See spec/seq/rx_phy_lock.tsv (step table rx_lock_begin): CMU off with the P/N guard, lane
+ * See seq/rx_phy_lock.tsv (step table rx_lock_begin): CMU off with the P/N guard, lane
  * receivers on, bias filter on (45 us busy), CDR enables lane by lane, guard off. A band outside
  * the table makes the next hdmirx_phy_lock_step() fail with E_PHY.
  *
@@ -180,7 +180,7 @@ static void rxphy_le_start(const struct rxphy_band CODE *b)
 }
 
 /*
- * See spec/seq/rx_phy_lock.tsv. CDR path and CMU set-up with the divider of the band row
+ * See seq/rx_phy_lock.tsv. CDR path and CMU set-up with the divider of the band row
  * (table rx_cmu), the frequency-lock dividers, rate and CMU dividers of the band row (one band's
  * run of these steps), CDR gain of the band row, ready signals and lane resets (table rx_cdr),
  * equaliser start values of the band row, tap start values and offset calibration trigger (table
@@ -328,7 +328,7 @@ static uint8_t rxphy_end_step(const struct rxphy_band CODE *b)
 
 /*
  * analog-CDR path: the path bytes of the reference before the frequency lock runs, then the FLD
- * reset again (spec/seq/rx_phy_lock.tsv steps 103a-103f; table rx_fld wrote the CMU-path bytes)
+ * reset again (seq/rx_phy_lock.tsv steps 103a-103f; table rx_fld wrote the CMU-path bytes)
  */
 static void rxphy_analog_fld(void)
 {
@@ -358,7 +358,7 @@ static void rxphy_vco_band(uint8_t band)
 }
 
 /*
- * procedure F, first part (spec/seq/rx_phy_lock.tsv steps 107-108f): clock out, the band the FLD
+ * procedure F, first part (seq/rx_phy_lock.tsv steps 107-108f): clock out, the band the FLD
  * auto mode found as the manual band, loop open, the detector counts the VCO
  */
 static void rxphy_fine_begin(void)
@@ -382,7 +382,7 @@ static void rxphy_fine_set(uint8_t band)
 }
 
 /*
- * procedure F, the count of the auto band (spec/seq/rx_phy_lock.tsv 108h): when it is off the
+ * procedure F, the count of the auto band (seq/rx_phy_lock.tsv 108h): when it is off the
  * TMDS count, the neighbour band towards it is counted too (true); else the band is chosen now
  * (false): the auto band, or one up without a count, as the reference
  */
@@ -412,7 +412,7 @@ static void rxphy_icp_double(void)
 
 /*
  * procedure F and the loop close: the 300 us counts wait a tick each; the 25 and 80 us waits of
- * the loop close are busy waits (spec/seq/rx_phy_lock.tsv 109-110), as the reference; the 80 us
+ * the loop close are busy waits (seq/rx_phy_lock.tsv 109-110), as the reference; the 80 us
  * wait after the charge pump goes back (111) stays a tick
  */
 static uint8_t rxphy_fine_step(void)
@@ -448,7 +448,7 @@ static uint8_t rxphy_fine_step(void)
 /**
  * hdmirx_phy_lock_step() - one step of the PHY lock begun by hdmirx_phy_lock_begin()
  *
- * See spec/seq/rx_phy_lock.tsv. Five phases: band row and equaliser start values with offset
+ * See seq/rx_phy_lock.tsv. Five phases: band row and equaliser start values with offset
  * calibration, frequency lock (table rx_fld), CMU on (rx_cmu_on, CMU path only), adaptation
  * window (rx_adapt), end writes and read-back of the band row. On the analog-CDR path (rows from
  * RXPHY_ROW_ANALOG_FIRST) the analog bytes go over the row after the row writes and after the end
@@ -511,7 +511,7 @@ uint8_t hdmirx_phy_lock_step(void)
 /**
  * hdmirx_phy_readapt_step() - level-1 re-adaptation of the locked band (step function)
  *
- * See spec/seq/rx_phy_lock.tsv (design:readapt-timing): the first call writes the equaliser
+ * See seq/rx_phy_lock.tsv (design:readapt-timing): the first call writes the equaliser
  * start values of the band row, the tap start values and their load strobe (table rx_eq_reload) and
  * opens the adaptation window (rx_adapt_window); the call after the window (290 us) freezes it
  * again (rx_eq_frozen). No lane reset and no CDR, FLD or CMU step: the picture stays shown. Call
@@ -561,7 +561,7 @@ static void rxphy_retrig_reset(uint8_t flags)
  * @k: knob whole bytes to write first, or NULL = the bytes as they stand (LAB C5 34)
  * @flags: HDMIRX_RETRIG_KEEP_ADAPT, HDMIRX_RETRIG_SKIP_KOFS (other bits ignored)
  *
- * See spec/seq/rx_phy_retrig.tsv steps 1 and 3 (design:cdr-learning, one routine for the learning,
+ * See seq/rx_phy_retrig.tsv steps 1 and 3 (design:cdr-learning, one routine for the learning,
  * level 2 and LAB C5 34): digital CDR reset (table rx_cdr_rst), then the knob bytes.
  * hdmirx_phy_retrig_step() runs the rest. The analog loop open / close (procedure F) are not in the
  * spec yet: on the analog-CDR path the analog bytes go over the row again after the DFE
@@ -637,7 +637,7 @@ static uint8_t rxphy_retrig_load(void)
 /**
  * hdmirx_phy_retrig_step() - one step of the re-trigger begun by hdmirx_phy_retrig_begin()
  *
- * See spec/seq/rx_phy_retrig.tsv steps 4-8: K-offset restart (rx_kofs, 150 us; skipped with
+ * See seq/rx_phy_retrig.tsv steps 4-8: K-offset restart (rx_kofs, 150 us; skipped with
  * HDMIRX_RETRIG_SKIP_KOFS), DFE load 17 -> 00 per lane (rx_dfe_load), CDR release (rx_cdr_rel),
  * adaptation window (rx_adapt_window, 290 us), then frozen (rx_eq_frozen) unless
  * HDMIRX_RETRIG_KEEP_ADAPT. The waits are minimums and run as one tick each.
@@ -684,7 +684,7 @@ uint8_t hdmirx_phy_error(void)
  * @on: true = counting (RX_ACTIVE entry, reference build link-quality step), false = off (loss,
  *reference build input loss step)
  *
- * See spec/seq/rx_phy_errcnt.tsv. The four count enables; the dynamic-gain bits of the byte
+ * See seq/rx_phy_errcnt.tsv. The four count enables; the dynamic-gain bits of the byte
  * are kept. On the Silma DEBUG image at N30 the byte reads F0 in ACTIVE
  *; the meaning of the enables is belief (spec P1D.49). Context: main.
  */
@@ -699,7 +699,7 @@ void hdmirx_phy_errors_on(bool on)
  * @lane: HDMIRX_PHY_ERR_WORDS words out: lanes 0-3 (10-bit counts), then the BER timers
  *        (RXPHY_DCDR_TIMER0 high byte, RXPHY_DCDR_TIMER1 low byte; HR2 19-1A export only)
  *
- * See spec/seq/rx_phy_errcnt.tsv (read only): the high bits of all lanes
+ * See seq/rx_phy_errcnt.tsv (read only): the high bits of all lanes
  * from one byte, the low byte per lane. Context: main, once per LQ_WINDOW_MS window.
  */
 void hdmirx_phy_errors(uint16_t XDATA *lane)

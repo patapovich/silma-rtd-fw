@@ -4,11 +4,11 @@
 """gate_stepref.py ROOT
 
 Comments of the firmware are plain words; a reader needs no key to the sequence tables (docs/code_style_examples.md,
-"Step shorthand in a comment"). A function or block that runs a sequence of spec/seq/ names its file once at its head;
+"Step shorthand in a comment"). A function or block that runs a sequence names its file once at its head;
 the steps inside say what they do and why.
   STEPREF   a shorthand for a step: a short sequence key ('a' or 'b' and two digits, 'm1a_' and two
             digits), a bare '#12', a bare 'step 12'.
-            Step numbers are allowed directly after the path of the file they belong to ('spec/seq/NAME.tsv
+            Step numbers are allowed directly after the path of the file they belong to ('spec/chip/rl6492/seq/NAME.tsv
             steps 7-11') and as the line numbers of an evidence tag (''). In the hand-written.c and
             .s files also a comment that is or starts with a step number ('/* 22 */', '13-20: AUX on'), except
             the value of a variable at its declaration
@@ -29,6 +29,7 @@ Read: the C files, headers and assembler files, generated ones too (fix the gene
 DESIGNREF, DESIGNSLUG, SEQSTEP, REVIEWID and STAGEID also every text file under spec/.
 Exit 1 on any finding.
 """
+import glob
 import os
 import re
 import sys
@@ -40,7 +41,7 @@ COMMENT = {'.c': re.compile(r'/\*.*?\*/|//[^\n]*', re.S), '.h': re.compile(r'/\*
            '.s': re.compile(r';[^\n]*')}
 LEADER = re.compile(r'\n[ \t]*(?:\*(?!/)|;)')          # the start of a comment's continuation line
 NUMS = r'\d+[a-z]?(?:\s*(?:-|\.\.|,|and)\s*\d+[a-z]?\b)*'
-PATH = re.compile(r'(?<![\w/])(spec/[\w/.-]*\w)(?:[,:]?\s*\(?(?:steps?|rows?)\s+' + NUMS + ')?')
+PATH = re.compile(r'(?<![\w/.])((?:spec|seq)/[\w/.-]*\w)(?:[,:]?\s*\(?(?:steps?|rows?)\s+' + NUMS + ')?')
 SHORT = re.compile(r'(?<![\w.:/#-])(?:[ab]\d\db?(?![\w.])|m\d[ab]?_\d\d\w*|#\d+[a-z]?\b|[Ss]teps?\s+\d+[a-z]?\b)')
 DESIGNREF = re.compile(r'\b(?:[Dd]esign|DESIGN) (?:[DP]?\d+(?:\.\d+)?[a-z]?\b)|§ ?\d')
 DESIGNSLUG = re.compile(r'\bdesign:([a-z][a-z0-9-]*[a-z0-9])')
@@ -82,6 +83,11 @@ def design_refs(rel, text, slugs, line=1):
                 rel, line + text.count('\n', 0, m.start()), m.group(1), m.group(1), NOTES)
 
 
+def there(root, path):
+    """seq/NAME.tsv is a sequence of a chip, spec/chip/<chip>/seq/: the code is not one chip's"""
+    return bool(glob.glob(os.path.join(root, 'spec/chip/*' if path.startswith('seq/') else '', path)))
+
+
 def findings(root):
     try:
         notes = open(os.path.join(root, NOTES), encoding='utf-8').read()
@@ -119,7 +125,7 @@ def findings(root):
                     line = text.count('\n', 0, start) + 1
                     yield from design_refs(rel, c, slugs, line)
                     for m in PATH.finditer(c):
-                        if not os.path.exists(os.path.join(root, m.group(1))):
+                        if not there(root, m.group(1)):
                             yield 'SPECPATH  %s:%d no such file: %s' % (
                                 rel, line + c.count('\n', 0, m.start()), m.group(1))
                     c = PATH.sub(blank, c)

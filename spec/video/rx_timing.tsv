@@ -12,6 +12,7 @@ glitch_clean_tries	3	-	fault clears of the glitch return that wait for one clean
 glitch_rate_max	6	-	glitches inside glitch_rate_window above which the HR2 source-unstable flag is set (export only)
 glitch_rate_window	60	s	window of the glitch rate count
 pop_agree	3	-	consecutive counting off-line pops that agree on another timing = a timing change; fewer = a glitch
+pop_step_shown	30	-	consecutive pops of a shown picture on the held mode with the same V total one line off = the source changed its V total; a parked picture: pop_agree
 pop_clk_tol_shift	6	-	a counting pop: H total x line rate inside the detector clock count +- (count >> this)
 rx_sync_invert_h	0	-	H sync invert the receiver sets before the measure (1 = invert)
 rx_sync_invert_v	0	-	V sync invert the receiver sets before the measure (1 = invert)

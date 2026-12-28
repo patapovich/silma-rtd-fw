@@ -14,7 +14,7 @@
 /**
  * gpio_safe_init() - set the safe pin values first, then the pin functions (phase 02)
  *
- * Source: spec/seq/gpio_safe.tsv.
+ * Source: seq/gpio_safe.tsv.
  * Context: boot, main context.
  */
 void gpio_safe_init(void);

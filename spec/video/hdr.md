@@ -39,7 +39,7 @@ signal says it ("Over DisplayPort" below). An input that is not shown keeps its 
   (`spec/dp/dpcd_caps.tsv`, `dprx_caps_hdr()`). A source has no other place to say BT.2020 in: MISC0 has no code for it.
 - Transfer function: the DRM InfoFrame comes in a secondary data packet of type 0x87, whose first two data bytes are the
   InfoFrame's version (1) and length (26); the 26 data bytes follow. Packet slot 0 of the receiver keeps it
-  (`ip/dp_rx/dp_sdp.c`, `spec/seq/dprx_sdp.tsv`). `svc/svc_dp_hdr.c` looks every 130 ms as the HDMI side does, with the same
+  (`ip/dp_rx/dp_sdp.c`, `spec/chip/rl6492/seq/dprx_sdp.tsv`). `svc/svc_dp_hdr.c` looks every 130 ms as the HDMI side does, with the same
   2 s without a packet before the picture is SDR again.
 - Colour format: a source that names it in the VSC packet sets bit 6 of MISC1, and MISC0's format bits do not count. The receiver
   takes the VSC packet's bytes 16 and 17 from registers and translates them to the codes of MISC0
@@ -82,7 +82,7 @@ byte 3 bits 6:4 (EC2:EC0, 101 = BT.2020 Y'CC, 110 = BT.2020 RGB or YCbCr). They 
 The HDMI receiver keeps the AVI InfoFrame in its packet memory (read through P02.CD / P02.CE). For other packet types
 it has four reserved packet slots whose type is programmable: P02.CA port 0x43 (slot 0), 0x44 (slot 1), 0xA4
 (slot 2) and 0xA5 (slot 3). The reference build writes slot 0 = 0x82 (AVI) and slot 1 = 0x03 (the
-General Control Packet) and never writes slots 2 and 3. Slot 3 takes the DRM InfoFrame, type 0x87.
+General Control Packet) and never writes slots 2 and 3. Slot 2 takes the variable refresh packets (`design:vrr`). Slot 3 takes the DRM InfoFrame, type 0x87.
 The interrupt enables are port 0xB5 bits 3:0; Silma polls instead.
 
 Packet memory (of slot 3 the status, version and EOTF bytes are proven; the rest is belief):
@@ -96,7 +96,7 @@ Packet memory (of slot 3 the status, version and EOTF bytes are proven; the rest
 The status byte holds the error flags of the packet (bits 4:0 a two-bit BCH error in the header or in one of the four
 blocks, bit 5 a checksum error); the type byte is not stored (packet memory map). Port 0x00
 bit 6 (pis3) is set when a slot 3 packet arrives and is cleared by writing 1: the look
-reads and clears it, then reads the slot when it was set (`spec/seq/rx_pkt_watch.tsv` steps 14-19), so a source that stopped
+reads and clears it, then reads the slot when it was set (`spec/chip/rl6492/seq/rx_pkt_watch.tsv` steps 14-19), so a source that stopped
 sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour code of the General Control Packet is P02.B4.
 
 ## Bit depth (OF-HDR-DEPTH)

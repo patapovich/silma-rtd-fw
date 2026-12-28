@@ -245,7 +245,7 @@ def rests(b):
 
 def main():
     want = {'panel supply': 'pin 78, push-pull, on high', 'backlight enable': 'pin 79, open drain, on low', 'led 1': 'on low, red',
-            'led 2': 'on low, green', 'flash write protect': 'pin 29, push-pull, protect low', 'buttons ': 'pin 87, analog'}
+            'led 2': 'on low, green', 'ddc channel': '= 1', 'flash write protect': 'pin 29, push-pull, protect low', 'buttons ': 'pin 87, analog'}
 
     def right(folder, what, **other):
         f = files(folder)

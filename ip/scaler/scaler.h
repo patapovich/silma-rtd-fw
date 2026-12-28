@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Scaler display path: display timing generator, background, display watchdog and picture CRC
- * (spec/edp/display_timing.md, spec/seq/display_freerun.tsv, spec/seq/link_monitor.tsv
+ * (spec/edp/display_timing.md, seq/display_freerun.tsv, seq/link_monitor.tsv
  * steps 9-13). Owner:
  * svc_disp; the only writer of these registers. Display power group up (GA_UP). Main context only.
  * Beta-1 adds the capture, scaling, sync-delay, frame-sync and watchdog verbs (INTERFACES.md
@@ -89,7 +89,7 @@ struct scaler_timing {
 /**
  * scaler_display_init() - put the display timing generator into free run, background forced
  *
- * See spec/seq/display_freerun.tsv steps 2-32: double buffer off, display dither off,
+ * See seq/display_freerun.tsv steps 2-32: double buffer off, display dither off,
  * display format port (panel profile), DV total select, timing generator on.
  * Context: main context, display power group up.
  */
@@ -99,7 +99,7 @@ void scaler_display_init(void) BANKED;
  * scaler_capture_window() - set the capture window of the digital input and start the capture
  * @c: window from the plan (lib/disp_plan)
  *
- * See spec/seq/disp_capture.tsv steps 4-15: H start and width, V start and height, H / V
+ * See seq/disp_capture.tsv steps 4-15: H start and width, V start and height, H / V
  * sync delays; the delay high bits (P00.1E) are written whole from the module shadow, never
  * read-modify-write; capture running last.
  * Context: main context, display power group up.
@@ -111,9 +111,9 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED;
  * @down: scale-down pass (input -> line buffer); its sizes are the line-buffer size
  * @up: scale-up pass (line buffer -> window)
  *
- * See spec/seq/disp_scale.tsv, then the line-buffer part of spec/seq/disp_bypass.tsv
+ * See seq/disp_scale.tsv, then the line-buffer part of seq/disp_bypass.tsv
  * (steps 30-52) at the line-buffer size. An axis that is not on bypasses its pass: both passes
- * off on every axis = the 1:1 picture (spec/seq/disp_bypass.tsv steps 3-52, scale-up
+ * off on every axis = the 1:1 picture (seq/disp_bypass.tsv steps 3-52, scale-up
  * all-ones factor, fixed coefficients). When the scale-up scales an axis, Silma's own coefficient
  * tables are loaded first (chip scaler_coef, about 256 port writes). Context: main only, at the
  * display set-up (picture black). The line buffer keeps 8 bits a component, ten with SCALER_DEEP.
@@ -152,14 +152,14 @@ void scaler_stages_off(void) BANKED;
  * @g: green, the upper 8 of 10 bits
  * @b: blue, the upper 8 of 10 bits
  *
- * See spec/seq/display_freerun.tsv steps 48-54.
+ * See seq/display_freerun.tsv steps 48-54.
  * Context: main context.
  */
 void scaler_background_colour(uint8_t r, uint8_t g, uint8_t b) BANKED;
 
 /**
  * scaler_crc_start() - stop a picture CRC and start it again (display: see
- * spec/seq/display_freerun.tsv steps 55-56)
+ * seq/display_freerun.tsv steps 55-56)
  * @which: SCALER_CRC_DISPLAY, SCALER_CRC_INPUT or SCALER_CRC_MEMORY
  *
  * The input and memory CRC registers (P36.00-06, P36.40-46) are same name and address
@@ -184,7 +184,7 @@ uint8_t scaler_crc_read(uint8_t which, uint8_t XDATA *out6) BANKED;
 /**
  * scaler_running() - tell whether the display timing generator runs
  *
- * The backlight-on check (spec/seq/backlight_on.tsv step 2) also needs the DPLL powered:
+ * The backlight-on check (seq/backlight_on.tsv step 2) also needs the DPLL powered:
  * svc_disp_running() adds dpll_is_on(). Context: main context.
  * Return: true when the timing generator runs.
  */
@@ -208,7 +208,7 @@ bool scaler_dvs_seen(void) BANKED;
 /**
  * scaler_frame_seen() - tell whether a display V sync came since the last call, and clear it
  *
- * Its own flag (spec/seq/disp_fsync.tsv, verb scaler_frame_seen): the event of scaler_dvs_clear()
+ * Its own flag (seq/disp_fsync.tsv, verb scaler_frame_seen): the event of scaler_dvs_clear()
  * belongs to the panel's checks too. A flag that stays 1 after its clear does not count. Call it
  * at least once a frame to count frames; the first call only clears what came before.
  * Context: main context.
@@ -294,7 +294,7 @@ uint16_t scaler_den_stop_time(uint8_t ms) BANKED;
  * scaler_sync_delay() - set the input V sync to display V sync delay
  * @input_clocks: delay in input clocks (lib/disp_plan disp_sync_delay())
  *
- * See spec/seq/disp_sync_delay.tsv steps 3, 13-21: line skip on; the delay split into lines,
+ * See seq/disp_sync_delay.tsv steps 3, 13-21: line skip on; the delay split into lines,
  * 16-clock steps and single clocks by the input H total of the last scaler_capture_window();
  * after scaler_field() with a bob mode the second field's delay is half an input line shorter.
  * Context: main context.
@@ -312,11 +312,11 @@ uint8_t scaler_sync_delay(uint32_t input_clocks) BANKED;
  * scaler_field() - bob of an interlaced field (design:interlace)
  * @field: SCALER_FIELD_*
  *
- * See spec/seq/disp_scale.tsv steps 33-38: video-mode compensation and its sense, the field
+ * See seq/disp_scale.tsv steps 33-38: video-mode compensation and its sense, the field
  * signal source, the interlaced frame-sync fine tune; SCALER_FIELD_OFF clears them all and the
  * second field delay's high bits and single clocks. The
  * next scaler_sync_delay() then writes the second field's delay half an input line earlier
- * (spec/seq/disp_sync_delay.tsv steps 19-21). Constraint: the scale-up of the plan scales V
+ * (seq/disp_sync_delay.tsv steps 19-21). Constraint: the scale-up of the plan scales V
  * (disp_scale_bob() true) for any mode but SCALER_FIELD_OFF. Context: main context, after
  * scaler_scaling().
  */
@@ -326,7 +326,7 @@ void scaler_field(uint8_t field) BANKED;
  * scaler_display_timing() - write the display timing of a plan
  * @t: timing from the plan
  *
- * See spec/seq/disp_timing.tsv steps 3-28: H / V sync, background and active windows, DH
+ * See seq/disp_timing.tsv steps 3-28: H / V sync, background and active windows, DH
  * total and fixed last line (both DH total - CHIP_DTG_DH_TOTAL_REG_OFS), watchdog DV total,
  * free-run DV total. Constraint: @t->dh_total comes from a disp_plan_1to1() E_OK plan (>= the panel
  * width, far above CHIP_DTG_DH_TOTAL_REG_OFS); the verb does not check it.
@@ -338,7 +338,7 @@ void scaler_display_timing(const struct scaler_timing XDATA *t) BANKED;
  * scaler_free_run_total() - set the DV total of the free-running display
  * @dv_total: lines
  *
- * See spec/seq/disp_timing.tsv steps 27-28 and 30-31.
+ * See seq/disp_timing.tsv steps 27-28 and 30-31.
  * Context: main context.
  */
 void scaler_free_run_total(uint16_t dv_total) BANKED;
@@ -348,7 +348,7 @@ void scaler_free_run_total(uint16_t dv_total) BANKED;
  * @on: true = frame sync (background kept); false = free run at the present clock and the
  *      background forced, one write
  *
- * See spec/seq/disp_fsync.tsv steps 21-22.
+ * See seq/disp_fsync.tsv steps 21-22.
  * Context: main context.
  */
 void scaler_frame_sync(bool on) BANKED;
@@ -357,7 +357,7 @@ void scaler_frame_sync(bool on) BANKED;
  * scaler_background() - show the background colour instead of the picture
  * @forced: true = background shown
  *
- * See spec/seq/disp_fsync.tsv step 36 (off); on is the input-event write of svc_disp.
+ * See seq/disp_fsync.tsv step 36 (off); on is the input-event write of svc_disp.
  * Context: main context.
  */
 void scaler_background(bool forced) BANKED;
@@ -368,7 +368,7 @@ void scaler_background(bool forced) BANKED;
  *
  * On, a write of a double-buffered enable waits for the ready bit, which nothing writes in a
  * shown picture (OF-RANGE-DBUF): switch it off around such a write.
- * See spec/seq/disp_fsync.tsv steps 8-10.
+ * See seq/disp_fsync.tsv steps 8-10.
  * Context: main context.
  */
 void scaler_double_buffer(bool on) BANKED;
@@ -386,7 +386,7 @@ void scaler_double_buffer_ready(bool ready) BANKED;
 /**
  * scaler_watchdog_arm() - clear every latched fault, then arm the display watchdog
  *
- * See spec/seq/disp_fsync.tsv steps 24-34: a fault then forces free run + background in
+ * See seq/disp_fsync.tsv steps 24-34: a fault then forces free run + background in
  * hardware; the on-line measure range, overflow and V sync timeout watch on.
  * Context: main context, picture shown.
  */
@@ -395,7 +395,7 @@ void scaler_watchdog_arm(void) BANKED;
 /**
  * scaler_watchdog_disarm() - display watchdog and input watch off
  *
- * See spec/seq/disp_fsync.tsv steps 5, 25-27; the watchdog byte goes first, before the
+ * See seq/disp_fsync.tsv steps 5, 25-27; the watchdog byte goes first, before the
  * background is forced. Context: main context.
  */
 void scaler_watchdog_disarm(void) BANKED;
@@ -403,7 +403,7 @@ void scaler_watchdog_disarm(void) BANKED;
 /**
  * scaler_faults() - latched scaler faults since the last clear
  *
- * See spec/seq/disp_fsync.tsv step 19.
+ * See seq/disp_fsync.tsv step 19.
  * Return: SCALER_FAULT_NONE or SCALER_FAULT_FIFO / _INPUT_SYNC / _RANGE or-ed.
  * Context: main context.
  */
@@ -412,7 +412,7 @@ uint8_t scaler_faults(void) BANKED;
 /**
  * scaler_faults_clear() - clear every latched scaler fault
  *
- * See spec/seq/disp_fsync.tsv steps 17-18 and 29 (the on-line range flags, key P16.16);
+ * See seq/disp_fsync.tsv steps 17-18 and 29 (the on-line range flags, key P16.16);
  * leaves the watchdog disarmed.
  * Context: main context.
  */

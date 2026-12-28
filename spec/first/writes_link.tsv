@@ -27,7 +27,7 @@ rl6432	P38:0x38E4	0A	spread: step, low byte, as the factory firmware has it
 rl6432	P55:0x5500	-	link clock, lane and bias supplies (bits 7:5 and 3, the rest as read)
 rl6432	P55:0x5501	-	common mode 1.0 V (bits 4:0, the rest as read)
 rl6432	P55:0x5502	-	bias current (bits 3:0, the rest as read)
-rl6432	P55:0x5503,0x550E,0x550F,0x555D,0x5570,0x5572	-	link clock loop, the fields of spec/seq/dptx_cmu.tsv (the rest as read)
+rl6432	P55:0x5503,0x550E,0x550F,0x555D,0x5570,0x5572	-	link clock loop, the fields of seq/dptx_cmu.tsv (the rest as read)
 rl6432	P55:0x550D	FE	link clock loop
 rl6432	P55:0x5526,0x5536	-	lane pull-downs (bits 7:6, the rest as read)
 rl6432	P55:0x5550,0x5551,0x5552,0x5553	-	no pre-emphasis (bits 4:0, the rest as read)

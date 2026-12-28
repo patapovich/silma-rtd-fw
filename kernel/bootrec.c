@@ -149,8 +149,8 @@ void k_reset_deliberate(void)
 	rec_set_uptime(work, t);
 	boot_store();
 	/*
-	 * M1a (spec/seq/fault_paths.tsv, deliberate reset path,
-	 * spec/seq/reset_paths.tsv steps 1a-8): before the debug slave is parked, the
+	 * M1a (seq/fault_paths.tsv, deliberate reset path,
+	 * seq/reset_paths.tsv steps 1a-8): before the debug slave is parked, the
 	 * backlight off. Panel VCC is not written (rule M1A.RST.VCC): it goes off once, at the chip
 	 * reset or in the next crt0 (OF-VCCGLITCH)
 	 */

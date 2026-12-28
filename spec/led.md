@@ -57,7 +57,7 @@ each a read-modify-write of its own bits where the byte holds other channels' bi
 
 | rule | before | part 1 code |
 |---|---|---|
-| M1A.PWM (`edp/never_write_panel.tsv`, gate table `tools/gen_never_write.py`) | FF3A-FF53 never written: no PWM output reaches the backlight adapter | written only by led_pwm_on / led_pwm_off and only in the PWM0 fields above (the gate proves the read-modify-write masks); every other PWM register and pin 80's function P10:0x1032 never, so PWM0 can reach pin 45 only and the backlight reason holds. BL-170: in an image with the backlight on PWM0 its driver (`hal/bl_hw.c`) has these fields and pin 80 instead, open drain only; an image links one of the two drivers |
+| M1A.PWM (`board/pcb800869_never_write.tsv`, gate table `tools/gen_never_write.py`) | FF3A-FF53 never written: no PWM output reaches the backlight adapter | written only by led_pwm_on / led_pwm_off and only in the PWM0 fields above (the gate proves the read-modify-write masks); every other PWM register and pin 80's function P10:0x1032 never, so PWM0 can reach pin 45 only and the backlight reason holds. BL-170: in an image with the backlight on PWM0 its driver (`hal/bl_hw.c`) has these fields and pin 80 instead, open drain only; an image links one of the two drivers |
 | R1.CLKSTOP (`never_write.tsv`) | FFF2 never written, bits 7:6 never 1 | unchanged: bit 0 is RUN at reset |
 | debug poke allowlist | the PWM block is refused | unchanged: the proof is core test 10, not a poke |
 

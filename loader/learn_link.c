@@ -4,7 +4,7 @@
  * The learner: link training and plain colours (spec/learn/README.md "Link and colours") with
  * the data its host made of what the panel answered and of how the factory firmware drove it. The
  * transmitter is that of the full images (ip/edp/), the training their decisions (lib/dp_link.c);
- * the display side follows spec/seq/display_freerun.tsv. The backlight is a pin like the others:
+ * the display side follows seq/display_freerun.tsv. The backlight is a pin like the others:
  * nothing here moves it.
  */
 #include "chip_fields.h"
@@ -40,14 +40,14 @@
 #define LINK_READ_MS   1u   /* spec/edp/link_training.md: >= 400 us */
 #define LINK_GAP_MS    5u   /* after every training */
 #define LINK_TRIES     5u   /* spec/edp/link_training.md attempts */
-#define LINK_TU_MS     45u  /* spec/seq/video_on.tsv step 44 */
+#define LINK_TU_MS     45u  /* seq/video_on.tsv step 44 */
 #define LINK_ANSWER_MS 700u /* as loader/learn_panel.c */
-#define DPLL_SETTLE_US 150u /* spec/seq/display_freerun.tsv step 42 */
+#define DPLL_SETTLE_US 150u /* seq/display_freerun.tsv step 42 */
 
 #define FRAME_MS     60u /* no display V sync for this long = none at all */
 #define FRAME_LOCK_N 3u  /* frames before a new setting counts */
 #define FRAME_N      10u /* the frames that are timed */
-#define CRC_MS       2u  /* spec/seq/display_freerun.tsv: the result is there after the V sync */
+#define CRC_MS       2u  /* seq/display_freerun.tsv: the result is there after the V sync */
 #define CRC_LEN      6u  /* P36.2D-32 */
 
 /* places in first_look_buf after a read from DPCD 200 or 210 */
@@ -188,7 +188,7 @@ uint8_t learn_setup(uint8_t n, uint16_t sum)
 	return LE_OK;
 }
 
-/* ---- the display side: free run, a plain colour (spec/seq/display_freerun.tsv) */
+/* ---- the display side: free run, a plain colour (seq/display_freerun.tsv) */
 static void colour_put(uint8_t r, uint8_t g, uint8_t b)
 {
 	reg_upd(COLOR_OVERLAY_CTRL_REG, COLOR_OVERLAY_CTRL_BGACC_MASK,
@@ -277,7 +277,7 @@ static bool has(uint8_t at, uint8_t bit)
 #define HAS_FRAMING  has(DPCD_EDP_CONFIG_CAP_OFS, DPCD_EDP_FRAMING_CHANGE_CAP)
 #define HAS_ASSR     has(DPCD_EDP_CONFIG_CAP_OFS, DPCD_EDP_ASSR_CAP)
 
-/* rate, lanes, framing, spread, on both sides (spec/seq/link_training.tsv steps 7-29) */
+/* rate, lanes, framing, spread, on both sides (seq/link_training.tsv steps 7-29) */
 static uint8_t train_setup(void)
 {
 	uint8_t v = panel.lanes;
@@ -363,7 +363,7 @@ static uint8_t train(void)
 	return 0u;
 }
 
-/* spec/seq/panel_off.tsv; the clock gate stays on for the next request */
+/* seq/panel_off.tsv; the clock gate stays on for the next request */
 static void lanes_down(void)
 {
 	edptx_send_idle();

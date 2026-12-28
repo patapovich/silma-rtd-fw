@@ -111,7 +111,10 @@ error flag (P30.03) also stops the off-line measure and the next look starts it 
 in every result until then (`measure_watch_poll()`). N_ok pops on the held timing (`GLITCH_NOK_FAST_FRAMES` at
 `GLITCH_NOK_EDGE_HZ` or more, else `GLITCH_NOK_SLOW_FRAMES`) post `EV_IN_RESUME`. `GLITCH_ESCALATE_MS` without that
 return, or `POP_AGREE` agreeing pops on another timing, post `EV_IN_LOST` and measure again (`RXS_MEASURE`) on the
-locked link. Another format at two packet looks in a row (`PKT_WATCH_MS` apart) does not wait for that bound: the format
+locked link. A pop whose V total alone is one line off the held one is jitter and no trigger, but it is no good pop for
+the return either, and the same line off again and again is a source that changed its V total:
+measured again after `POP_AGREE` such pops in `RXS_GLITCH`, after `POP_STEP_SHOWN` while the picture is shown. The two
+fields of an interlaced input differ by that line and are not counted. Another format at two packet looks in a row (`PKT_WATCH_MS` apart) does not wait for that bound: the format
 is verified again at once (`RXS_VERIFY`). A count out of the window is the loss path. A count inside it but more than
 1/512 away from the one of the PHY lock (`rx_clock_moved()`) sends the new measure through `RXS_PHY` first.
 

@@ -887,6 +887,50 @@ static void test_cut_1to1(void)
 }
 
 /*
+ * a fixed rate with a very short V blank: the display's lead never moves the capture past the first
+ * line the crop of the policy leaves. @first and @lead as reckoned from the plan formulas; before
+ * BL-574 4 lines at 1536 and 5 at 1600 had the picture one line high
+ */
+static void test_short_blank(void)
+{
+	static const struct {
+		uint16_t w, h, h_total, blank, first, lead;
+	} in[] = { { 2048u, 1536u, 2128u, 4u, 5u, 3354u },
+		   { 2048u, 1536u, 2128u, 5u, 6u, 5484u },
+		   { 2048u, 1536u, 2128u, 7u, 7u, 5489u },
+		   { 2048u, 1536u, 2128u, 8u, 7u, 5490u },
+		   { 2560u, 1600u, 2640u, 5u, 5u, 3346u } };
+	const struct fake_call *cap;
+	size_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(in); i++) {
+		boot_to_active();
+		disp_run(EV_IN_LOST);
+		fake_reset();
+		publish();
+		svc_in.t.h_total = in[i].h_total;
+		svc_in.t.v_total = in[i].h + in[i].blank;
+		svc_in.t.h_active = in[i].w;
+		svc_in.t.v_active = in[i].h;
+		svc_in.t.pixel_khz = (uint32_t)in[i].h_total * svc_in.t.v_total * 30u / 1000u;
+		svc_in.w.h_end = T_H_START + in[i].w - 1u;
+		/* the measure's start behind the made V sync: three lines less than the blank */
+		svc_in.w.v_start = in[i].blank - (T_V_TOTAL - T_V_ACTIVE - T_V_START);
+		svc_in.w.v_end = svc_in.w.v_start + in[i].h - 1u;
+		disp_run(EV_IN_TIMING);
+		stream_ok();
+		cap = last("scaler_capture_window", 0);
+		EXPECT(cap, "%u lines + %u: a plan", in[i].h, in[i].blank);
+		if (!cap)
+			continue;
+		EXPECT(cap->arg[0] + cap->arg[1] == in[i].first, "%u lines + %u: line %u", in[i].h,
+		       in[i].blank, cap->arg[0] + cap->arg[1]);
+		EXPECT(svc_disp_sync_clocks() == in[i].lead, "%u lines + %u: lead %lu", in[i].h,
+		       in[i].blank, (unsigned long)svc_disp_sync_clocks());
+	}
+}
+
+/*
  * design:refusal-card: a refused input in the dark (power-on, or it woke the panel): the card waits
  * for the backlight; a loss ends the wait, and an input its receiver cannot measure
  * (svc_disp_oor_card()) never takes the place of a refusal that is there
@@ -2734,6 +2778,7 @@ int main(void)
 	test_mode_change();
 	test_aspect();
 	test_cut_1to1();
+	test_short_blank();
 	test_range();
 	test_deep();
 	test_values();

@@ -26,7 +26,7 @@ interlaced sender so far (the Pi's boot mode is fixed); the bench plan is.
 |---|---|
 | R1 | An interlaced input is recorded per field: V total = the measured VS period (the shorter field is kept), V active = lines per field, V rate = field rate. 480i is 240 active lines at 59.94 Hz, 1080i 540 at 60 / 50 Hz. Nothing doubles the height in the record |
 | R2 | Two pops of an interlaced input may differ by one line of V total; the timing-change check allows it (the glitch decision already allows one line: `VIDEO_VTOTAL_SLACK`) |
-| R3 | (open) 480i / 576i carry pixel repetition 2. reference build never writes the MAC down-sample count and scales the 1440 transported pixels like any width (desk read of its code, 2026-12-16); `prdsam` is 1 in `spec/seq/rx_mac_verify.tsv` step 31. Whether the measure reads 720 / 858 or 1440 / 1716 is not measured (OF-ILACE-PR) |
+| R3 | (open) 480i / 576i carry pixel repetition 2. reference build never writes the MAC down-sample count and scales the 1440 transported pixels like any width (desk read of its code, 2026-12-16); `prdsam` is 1 in `spec/chip/rl6492/seq/rx_mac_verify.tsv` step 31. Whether the measure reads 720 / 858 or 1440 / 1716 is not measured (OF-ILACE-PR) |
 
 ## B: bob display (frame sync, line buffer)
 

@@ -13,7 +13,7 @@
  * @icp: charge pump current code: the chip fit of N (chip/rl6492/chip_dpll_fit.h CHIP_DPLL_ICP_*)
  * @ipi: PI current code: how many VCO limits CHIP_DPLL_IPI_LIM*_KHZ lie above the VCO
  *
- * spec/edp/display_timing.md "Analog settings", spec/seq/dpll_plan.tsv steps 7-8 (panel
+ * spec/edp/display_timing.md "Analog settings", seq/dpll_plan.tsv steps 7-8 (panel
  * free-run clock 205 344 kHz and the N30 plans 102.34 / 108.83 MHz: icp 3, ipi 1). Pure
  * arithmetic, no register: the block owns the formula, the panel table owns the factors.
  * Context: main only (module scratch struct); code bank 6 (BANKED, docs/banking.md), never from an

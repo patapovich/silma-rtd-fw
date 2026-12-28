@@ -128,7 +128,7 @@ static void aux_req_end(void)
 	job_end();
 }
 
-/* link monitor, see spec/seq/link_monitor.tsv steps 2-8: every 1000 ms in VIDEO and LIT */
+/* link monitor, see seq/link_monitor.tsv steps 2-8: every 1000 ms in VIDEO and LIT */
 static void mon_check(void)
 {
 	uint8_t idx;
@@ -157,7 +157,7 @@ static void mon_check(void)
 }
 
 /*
- * D CRC copy, see spec/seq/link_monitor.tsv steps 9-13: 2 ms after a D V sync event, with the
+ * D CRC copy, see seq/link_monitor.tsv steps 9-13: 2 ms after a D V sync event, with the
  * sequence byte odd while it is written
  */
 static void crc_copy(void)

@@ -3,7 +3,7 @@
 /*
  * The capture of the input look (spec/first.md "The capture"): the measured picture goes into the
  * scaler's input. The boundary search tells where its active area lies, the capture window of
- * spec/seq/disp_capture.tsv is laid on it, and the CRC right behind the window is compared with
+ * seq/disp_capture.tsv is laid on it, and the CRC right behind the window is compared with
  * the one the HDMI decoder makes of the same picture: they are the same only when every pixel is
  * captured and none beside them. No memory, no display, no interrupt.
  */
@@ -56,13 +56,13 @@
 
 /*
  * looks with a V sync until a result is of whole pictures; two V syncs are enough by
- * spec/seq/rx_measure.tsv step 48
+ * seq/rx_measure.tsv step 48
  */
 #define CP_V_LOOKS 3u
 #define CP_GIVE_UP 16u /* looks in one phase, 1 s */
 #define CP_ASTRAY  4u  /* differences in a row until the area is searched anew */
 
-/* spec/seq/disp_capture.tsv step 3: smallest start, longest H sync delay before it, register */
+/* seq/disp_capture.tsv step 3: smallest start, longest H sync delay before it, register */
 #define CP_H_START_MIN 10u
 #define CP_H_DELAY_MAX 973u
 #define CP_H_START_OFS 2u
@@ -111,7 +111,7 @@ static void cp_stop(void)
 
 /*
  * the receiver into the capture, no delay, no inversion, and the boundary search over the whole
- * frame (spec/seq/rx_measure.tsv steps 35 to 46). P31.0C stays as it comes up
+ * frame (seq/rx_measure.tsv steps 35 to 46). P31.0C stays as it comes up
  */
 static void cp_search(void)
 {
@@ -176,7 +176,7 @@ static bool cp_found(const uint8_t XDATA *size)
 	return true;
 }
 
-/* the capture window on that area and the CRC behind it (spec/seq/disp_capture.tsv) */
+/* the capture window on that area and the CRC behind it (seq/disp_capture.tsv) */
 static void cp_window(void)
 {
 	uint16_t start = cp_get(CP_WINDOW);

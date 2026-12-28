@@ -9,10 +9,12 @@
  * RXS_LOCKED / RXS_GLITCH step. DEBUG: HR2 02, 05, 10, 11 (svc/hr2.h) through the HR hooks.
  */
 #include "ip/hdmi_rx/mac.h"
+#include "ip/hdmi_rx/mac_vary.h"
 #include "ip/measure/measure.h"
 #include "ip/scaler/scaler.h"
 #include "kernel/k.h"
-#include "lib/disp_plan.h" /* HZ_PER_KHZ */
+#include "lib/disp_plan.h"     /* HZ_PER_KHZ */
+#include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/video_timing.h"
 #include "svc/svc.h"
 #include "svc/avi_fields.h"
@@ -20,6 +22,7 @@
 #include "svc/svc_hdmi_hr.h"
 #include "svc/hr2.h"
 #include "lib/settings_values.h"
+#include "lib/vary_image.h"
 #include "lib/xcopy.h"
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_glitch.h"
@@ -41,6 +44,13 @@
 #if SILMA_HDR_IN
 #define GLITCH_HDR() glitch_hdr()
 #endif
+#if HDMIRX_VARY_IMAGE
+#define GLITCH_VARY() glitch_vary()
+#define VARY_FORGET() vary_put(0u)
+#else
+#define GLITCH_VARY() ((void)0)
+#define VARY_FORGET() ((void)0)
+#endif
 
 #define MUTE_CLEAR_BITS 3u /* two counts share a byte: XDATA is short */
 #define HDR_MISS_BITS   5u /* the rest of the byte */
@@ -50,13 +60,24 @@ STATIC_ASSERT((AVMUTE_CLEAR_CHECKS >> MUTE_CLEAR_BITS) == 0u, "the checks fit gl
 #define PKT_HELD 0x80u
 STATIC_ASSERT((HR2_TRIG_FORMAT & PKT_HELD) == 0u, "the held bit is free");
 
+/* the trigger is a word for HR2 and the LAB ring only: no code for it in a release image */
+#if SILMA_DEBUG
+#define TRIG_SET(t) (gl.trig = (t))
+#define TRIG_GET()  (gl.trig)
+#else
+#define TRIG_SET(t) ((void)(t))
+#define TRIG_GET()  0u
+#endif
+
 static struct {
 	struct pop_vote vote; /* debounce of the watch pops (RXS_LOCKED) */
 	uint16_t t_pop;       /* tick of the newest watch pop, good or bad */
 	uint8_t nok;          /* pops on the held timing in RXS_GLITCH */
 	uint8_t range_seen;   /* MEASURE_RANGE_* bits seen at the last look */
-	bool shown;       /* svc_disp armed its faults (EV_DISP_ARMED): they count as triggers */
-	uint8_t trig;     /* HR2_TRIG_* of the last trigger seen (HR2 DB1F at the glitch entry) */
+	bool shown; /* svc_disp armed its faults (EV_DISP_ARMED): they count as triggers */
+#if SILMA_DEBUG
+	uint8_t trig; /* HR2_TRIG_* of the last trigger seen (HR2 DB1F at the glitch entry) */
+#endif
 	bool hdmi;        /* the published input is HDMI: the packet watch runs */
 	uint16_t t_pkt;   /* tick of the last packet-watch look */
 	uint8_t pkt_seen; /* HDMIRX_PKT_AVI / _GCP seen since the timing was published */
@@ -66,7 +87,18 @@ static struct {
 	uint8_t hdr_miss : HDR_MISS_BITS;  /* looks in a row without a DRM InfoFrame */
 	uint8_t mute_count;                /* AV mute entries since boot (HR2 DB3E, saturating) */
 	uint8_t avi_now[HDMIRX_AVI_BYTES]; /* AVI bytes of the newest look */
+#if HDMIRX_VARY_IMAGE
+	uint8_t vary; /* HR2_VARY_*: what the source says about variable refresh */
+#endif
 } XDATA gl;
+
+#if HDMIRX_VARY_IMAGE
+static void vary_put(uint8_t v)
+{
+	gl.vary = v;
+	hr2_put8(HR2_VARY, v);
+}
+#endif
 
 /* static helpers: a BANKED function must not end with a BANKED call (docs/banking.md) */
 static void glitch_unmute(void)
@@ -74,6 +106,7 @@ static void glitch_unmute(void)
 	SVC_IN_HDMI.avmute = false;
 	gl.mute_clear = 0u;
 	HDR_FORGET();
+	VARY_FORGET();
 }
 
 static void glitch_tell(void)
@@ -203,8 +236,24 @@ void svc_hdmi_glitch_hdr(void) BANKED
 }
 #endif
 
+#if HDMIRX_VARY_IMAGE
+STATIC_ASSERT(HDMIRX_VARY_SEEN == HR2_VARY_SEEN && HDMIRX_VARY_ON == HR2_VARY_ON &&
+		      HDMIRX_VARY_AGE == HR2_VARY_AGE,
+	      "the codes of the MAC are those of the export");
+
+/* what the source says about variable refresh (design:vrr "What the source says") */
+static void glitch_vary(void)
+{
+	uint8_t v = 0u;
+
+	if (svc_vrr_on() != 0u)
+		v = hdmirx_vary_look(gl.vary);
+	vary_put(v);
+}
+#endif
+
 /*
- * AV mute of one look (see spec/seq/rx_pkt_watch.tsv; @bits: HDMIRX_PKT_*): SVC_IN_HDMI.avmute and
+ * AV mute of one look (see seq/rx_pkt_watch.tsv; @bits: HDMIRX_PKT_*): SVC_IN_HDMI.avmute and
  * EV_IN_AVMUTE, the background only through svc_disp. No bool parameter: bit parameters take
  * the bit area of the internal RAM (LAB link).
  */
@@ -323,7 +372,7 @@ static bool glitch_avi_changed(void)
 }
 
 /*
- * One packet-watch look every PKT_WATCH_MS (see spec/seq/rx_pkt_watch.tsv). HDMI input: flag gone
+ * One packet-watch look every PKT_WATCH_MS (see seq/rx_pkt_watch.tsv). HDMI input: flag gone
  * or other AVI bytes = HR2_TRIG_FORMAT; AVI or general control packet seen before and missing now =
  * HR2_TRIG_PACKET (belief, no yet). Between looks the last result stands.
  * Order (binding): the AVI read (hdmirx_mac_avi()) comes BEFORE hdmirx_mac_packet_watch(),
@@ -349,6 +398,7 @@ static uint8_t glitch_pkt_look(void)
 		return gl.pkt_trig;
 	}
 	gl.pkt_trig = glitch_avi_changed() ? HR2_TRIG_FORMAT : 0u; /* read before the clears */
+	GLITCH_VARY();                                             /* and this */
 	bits = hdmirx_mac_packet_watch();
 	if ((bits & HDMIRX_PKT_HDMI) == 0u)
 		gl.pkt_trig = HR2_TRIG_FORMAT;
@@ -367,7 +417,7 @@ static uint8_t glitch_pkt_look(void)
  * svc_hdmi_glitch_packets() - packet watch of RXS_LOCKED: AV mute and trigger (f)
  *
  * Runs while the picture is shown, one look every PKT_WATCH_MS (see
- * spec/seq/rx_pkt_watch.tsv). The AV mute only forces the background (EV_IN_AVMUTE,
+ * seq/rx_pkt_watch.tsv). The AV mute only forces the background (EV_IN_AVMUTE,
  * SVC_IN_HDMI.avmute); a format or packet anomaly with the clock stable is glitch
  * trigger (f) of design:glitch.
  *
@@ -379,7 +429,7 @@ bool svc_hdmi_glitch_packets(void) BANKED
 {
 	if (!gl.shown || glitch_pkt_look() == 0u)
 		return false;
-	gl.trig = gl.pkt_trig & (uint8_t)~PKT_HELD;
+	TRIG_SET(gl.pkt_trig & (uint8_t)~PKT_HELD);
 	return true;
 }
 
@@ -426,15 +476,19 @@ uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_
 	counting = result == MEASURE_WATCH_POP &&
 		   video_timing_counting(pop, count, POP_CLK_TOL_SHIFT);
 	svc_vrr_fold(pop); /* design:vrr: V totals the display follows are the held timing */
-	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE);
+	/* the fields of an interlaced input differ by one line (spec/video/interlace.md D6) */
+	if (POLICY_BOB && SVC_IN_HDMI.field != SVC_FIELD_NONE && pop->v_total == ref->v_total + 1u)
+		pop->v_total = ref->v_total;
+	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE,
+			      gl.shown ? POP_STEP_SHOWN : POP_AGREE);
 	if (result == MEASURE_WATCH_ERROR)
-		gl.trig = HR2_TRIG_MEAS_ERROR;
+		TRIG_SET(HR2_TRIG_MEAS_ERROR);
 	else if (result == MEASURE_WATCH_IDLE)
-		gl.trig = HR2_TRIG_MEAS_IDLE;
+		TRIG_SET(HR2_TRIG_MEAS_IDLE);
 	else if (!counting)
-		gl.trig = HR2_TRIG_NOT_COUNTING;
+		TRIG_SET(HR2_TRIG_NOT_COUNTING);
 	else if (vote == POP_WAIT)
-		gl.trig = HR2_TRIG_OTHER_TIMING;
+		TRIG_SET(HR2_TRIG_OTHER_TIMING);
 	return vote;
 }
 
@@ -464,15 +518,15 @@ bool svc_hdmi_glitch_faults(void) BANKED
 	if (!gl.shown)
 		return false;
 	if (fresh) {
-		gl.trig = HR2_TRIG_RANGE;
+		TRIG_SET(HR2_TRIG_RANGE);
 		return true;
 	}
 	if (scaler_faults() != SCALER_FAULT_NONE) {
-		gl.trig = HR2_TRIG_SCALER_FAULT;
+		TRIG_SET(HR2_TRIG_SCALER_FAULT);
 		return true;
 	}
 	if (scaler_watchdog_tripped()) {
-		gl.trig = HR2_TRIG_WATCHDOG;
+		TRIG_SET(HR2_TRIG_WATCHDOG);
 		return true;
 	}
 	return false;
@@ -497,9 +551,10 @@ void svc_hdmi_glitch_enter(const struct video_timing XDATA *pop) BANKED
 		hr2_flags(HR2_FLAG_IN_GLITCH, HR2_FLAG_FAST | HR2_FLAG_CLK_LOST | HR2_FLAG_ARMED);
 	gl.nok = 0u;
 	gl.shown = false;
-	hr2_bad(gl.trig, pop);
-	svc_hdmi_ring_ev(LAB_RING_EV_GLITCH, gl.trig, pop); /* LAB: the event ring, an observer */
-	gl.trig = 0u; /* the next entry records only a trigger of its own look */
+	hr2_bad(TRIG_GET(), pop);
+	/* LAB: the event ring, an observer */
+	svc_hdmi_ring_ev(LAB_RING_EV_GLITCH, TRIG_GET(), pop);
+	TRIG_SET(0u); /* the next entry records only a trigger of its own look */
 	hr2_glitch();
 	glitch_tell();
 }
@@ -520,13 +575,13 @@ static uint8_t glitch_nok_needed(const struct video_timing XDATA *ref)
  * @ref: the held timing
  * @since_ms: time since RXS_GLITCH began (the first bad frame)
  *
- * N_ok pops on the held timing in a row return (EV_IN_RESUME); GLITCH_ESCALATE_MS after the
- * first bad frame without that return the timing is measured again (design:glitch). While a packet
- * trigger (f) lasts no pop counts; at the bound the format is verified again (GLITCH_REVERIFY).
- * Good pops with another format at two looks in a row do not wait for the bound: the held picture
- * can not come back, the source sends another format (an AVI change alone was black for 1.2-1.5 s,
- * bl-180r).
- * A packet-watch look runs inside (register reads, AV mute events; order: glitch_pkt_look()).
+ * N_ok pops on the held timing (its exact V total) in a row return (EV_IN_RESUME);
+ * GLITCH_ESCALATE_MS after the first bad frame without that return the timing is measured again
+ * (design:glitch). While a packet trigger (f) lasts no pop counts; at the bound the format is
+ * verified again (GLITCH_REVERIFY). Good pops with another format at two looks in a row do not wait
+ * for the bound: the held picture can not come back, the source sends another format (an AVI change
+ * alone was black for 1.2-1.5 s, bl-180r). A packet-watch look runs inside (register
+ * reads, AV mute events; order: glitch_pkt_look()).
  *
  * Return: GLITCH_WAIT, GLITCH_RESUME, GLITCH_ESCALATE or GLITCH_REVERIFY.
  *

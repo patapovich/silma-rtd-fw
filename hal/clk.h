@@ -7,8 +7,8 @@
 #include "chip/chip.h"
 
 /*
- * Timer2 reload per clock profile, formula t2_reload (spec/seq/timer2.tsv,
- * spec/seq/clock_run.tsv): one 1 ms tick = round(f_kHz / 12) machine cycles, reload = 0xFFFF
+ * Timer2 reload per clock profile, formula t2_reload (seq/timer2.tsv,
+ * seq/clock_run.tsv): one 1 ms tick = round(f_kHz / 12) machine cycles, reload = 0xFFFF
  * - cycles. XTAL: 14318 kHz -> 1193 -> 0xFB56; RUN: M2PLL / 4 = 87697 kHz -> 7308 -> 0xE373 (period
  * 7309 counts = 1.00012 ms).
  */
@@ -62,7 +62,7 @@ bool clk_pll_run(void);
 void clk_pll_stop(void);   /* power saving */
 bool clk_pll_resume(void); /* its way back */
 /**
- * clk_pll_start() - start the M2PLL (spec/seq/clock_run.tsv steps 2-7)
+ * clk_pll_start() - start the M2PLL (seq/clock_run.tsv steps 2-7)
  *
  * Context: phase 08, main context; the caller waits >= 150 us, then clk_pll_wd_pulse().
  * Return: true: the PLL was started (always in the RUN build).

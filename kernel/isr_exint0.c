@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * INT0 handler (vector 0x03, low priority): the scaler interrupt class (spec/irq.tsv). M1b alpha
+ * INT0 handler (vector 0x03, low priority): the scaler interrupt class (irq.tsv). M1b alpha
  * enables two sources only, the TMDS clock detector's "count stable" and "count left the window"
- * (ip/hdmi_rx/clkdet.h, spec/seq/rx_clkdet.tsv, stable and unstable watch); M5a adds the HDCP 1.4
+ * (ip/hdmi_rx/clkdet.h, seq/rx_clkdet.tsv, stable and unstable watch); M5a adds the HDCP 1.4
  * Aksv interrupt (ip/hdcp/hdcp_irq.h: acknowledged and answered here, counted); the event path's
  * step E1 adds the on-line timing watch (chip_irq.h: the over-range flags of the on-line measure
  * and the scaler's input H / V sync errors and line buffer faults, masked here, posted as
- * K_RAW_MEAS; design:events); every other INT0-class enable stays 0 (spec/seq/rx_irq_route.tsv).
+ * K_RAW_MEAS; design:events); every other INT0-class enable stays 0 (seq/rx_irq_route.tsv).
  * INT0 is level triggered (TCON.IT0 = 0): the handler masks and acknowledges what it finds through
  * the interrupt-safe macros of the block (rule L9), notes it for the main loop and leaves EX0 = 0
  * in every case, so a source it cannot name never repeats the interrupt. The receiver service
@@ -45,7 +45,7 @@ void isr_exint0(void) __interrupt(VEC_INT0)
 	uint8_t named; /* NAMED_* bits of the sources served besides the detector */
 
 	/*
-	 * HDCP 1.4 Aksv (spec/irq.tsv, spec/hdcp/README.md H8): flag acknowledged, key ready set,
+	 * HDCP 1.4 Aksv (irq.tsv, spec/hdcp/README.md H8): flag acknowledged, key ready set,
 	 * so the hardware computes Km / R0 before the source reads R0' (>= 100 ms later)
 	 */
 	named = hdcp_aksv_pending() ? NAMED_AKSV : 0u;

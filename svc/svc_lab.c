@@ -21,7 +21,7 @@
 /* lab_cdr_tab is read by INT1, so it is defined here, in the common area (docs/banking.md) */
 #define SILMA_LAB_TAB_HERE     1
 #define SILMA_LAB_CDR_TAB_HERE 1
-#include "dbg_tables.h" /* generated: lab_tab (spec/edp/debug_lab_write_allow.tsv) */
+#include "dbg_tables.h" /* generated: lab_tab (debug_lab_write_allow.tsv) */
 
 /* ================================================================ options record */
 
@@ -122,7 +122,7 @@ void lab_cmd_end(uint8_t st)
 #define CP_LATE    3u /* >= LATE_MS after the power-on without the watchdog (v 4) */
 #define CP_POLL    4u
 #define CP_SAMPLES 5u
-/* waits and windows of the restart in ms (spec/edp/lab.md, spec/seq/dptx_cmu.tsv) */
+/* waits and windows of the restart in ms (spec/edp/lab.md, seq/dptx_cmu.tsv) */
 #define OFF_MS        1u
 #define SETTLE_MS     2u
 #define LATE_MS       10u
@@ -247,7 +247,7 @@ void lab_cmu_start(uint8_t v) BANKED
 
 /*
  * one pass of the ready poll: busy reads every 10 us for at most 1 ms (as the CMU clock ready poll,
- * spec/seq/dptx_cmu.tsv step 20), until the first ready read; true when the window is over
+ * seq/dptx_cmu.tsv step 20), until the first ready read; true when the window is over
  * and its results are in the block
  */
 static bool cmu_poll_pass(void)
@@ -308,7 +308,7 @@ uint8_t lab_cmu_run(void) BANKED
 			return LAB_BUSY;
 		/* the ready bit with the CMU off and the watchdog off */
 		lab_blk[LAB_CMU_D4_OFF] = edptx_cmu_status();
-		/* program the CMU, power it on (spec/seq/dptx_cmu.tsv steps 2-17) */
+		/* program the CMU, power it on (seq/dptx_cmu.tsv steps 2-17) */
 		edptx_cmu_start();
 		c_t_on = k_now16();
 		if (c_v == LAB_CMU_V_LATE)

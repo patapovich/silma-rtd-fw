@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * LVDS output of the RL6492 (spec/seq/lvds_tx.tsv, spec/lvds/README.md). The pads, the drivers and
+ * LVDS output of the RL6492 (seq/lvds_tx.tsv, spec/lvds/README.md). The pads, the drivers and
  * the PLL are those of the eDP output (ip/edp/), so an image has one of the two. Compiled, tried
  * in an emulator, linked into no image: no board has an LVDS panel.
  */

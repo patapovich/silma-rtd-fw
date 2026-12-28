@@ -1,6 +1,7 @@
 # Board tables
 
 One set of files per board, named `<board>_*.tsv` and `<board>.md`; docs/porting-guide.md, section 4, lists them.
+`variants.md`: parts that differ between copies of one board.
 
 ## Pins
 
@@ -12,7 +13,7 @@ fixed in the chip are in `spec/chip/<chip>/pins.tsv`, the chip's rules for the s
 | file | content |
 |---|---|
 | `board/<board>/board_gen.h` | `BOARD_PIN_<ROLE>_FN_REG`, `_FN`, and for a port pin `_REG` with `_MASK` or `_BIT`, `_ON`, `_OFF`, `_SAFE`, each one a name of the chip's register model; the writes of the safe set-up in order |
-| `board/<board>/board_wiring.h` | the LEDs, how many and which of them a colour lights; the wiring of the HDMI connector |
+| `board/<board>/board_wiring.h` | the LEDs, how many and which of them a colour lights; the wiring of the HDMI connector and of the lanes to the panel |
 | `board/<board>/crt0_pins.s` | the pins the reset entry sets and what it keeps of them |
 | `board/<board>/bl_pin.s` | the backlight pin of the Timer1 handler |
 

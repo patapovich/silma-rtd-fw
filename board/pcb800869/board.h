@@ -8,7 +8,7 @@
 #include "lib/edid_feat.h"
 #include "lib/edid_gen.h"
 #include "lib/records.h"  /* bool */
-#include "board_wiring.h" /* LEDs, HDMI wiring: hw/boards/pcb800869.conf */
+#include "board_wiring.h" /* LEDs, wiring: hw/boards/pcb800869.conf */
 
 /*
  * LED states (spec/board/pcb800869.md, "M0 states"): the shown state of svc/svc_led.c

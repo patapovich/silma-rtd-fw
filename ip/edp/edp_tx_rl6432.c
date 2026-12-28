@@ -4,7 +4,7 @@
  * eDP transmitter of the RL6432: the verbs that ip/edp/edp_clk.c, edp_phy.c and edp_lt.c hold for
  * the RL6492 (their kernel-doc says what a verb does and who calls it). The values and the order
  * are those of the first images, which trained this board's panel (loader/first_link.c,
- *); step tables are used where the values are the same (spec/seq/tables_rl6432.tsv).
+ *); step tables are used where the values are the same (seq/tables.tsv).
  * Values of the panel come from the panel profile. Main context only.
  *
  * Not on this chip, or never written on it: a function select for the main link pins, the ADC
@@ -13,6 +13,7 @@
  */
 #include "chip_fields.h"
 #include "chip_seq.h"
+#include "board.h"
 #include "hal/reg.h"
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
@@ -262,10 +263,10 @@ void edptx_set_link(bool enhanced_framing)
 	reg_upd(EDPTX_PHYCTL_REG, EDPTX_PHYCTL_SRBS_MASK, EDPTX_PHYCTL_SRBS_OFF);
 	reg_upd(EDPTX_MAC_CTRL_REG, EDPTX_MAC_CTRL_ENH_FRAME_MASK,
 		enhanced_framing ? EDPTX_MAC_CTRL_ENH_FRAME_ON : EDPTX_MAC_CTRL_ENH_FRAME_OFF);
-	/* the wiring of this board: the lanes crossed in pairs, no P / N swap */
-	reg_upd(EDPTX_PNSWAP_REG, EDPTX_PNSWAP_SWAP_MASK, EDPTX_PNSWAP_SWAP_NONE);
-	reg_wr(EDPTX_LANESEL32_REG, EDPTX_LANESEL32_SEL_LANE2 | EDPTX_LANESEL32_SEL_L2_LANE3);
-	reg_wr(EDPTX_LANESEL10_REG, EDPTX_LANESEL10_SEL_LANE0 | EDPTX_LANESEL10_SEL_L0_LANE1);
+	/* wiring of the board: P/N swap, the chip's lane behind each lane of the panel */
+	reg_upd(EDPTX_PNSWAP_REG, EDPTX_PNSWAP_SWAP_MASK, BOARD_EDP_PNSWAP);
+	reg_wr(EDPTX_LANESEL32_REG, BOARD_EDP_LANESEL32);
+	reg_wr(EDPTX_LANESEL10_REG, BOARD_EDP_LANESEL10);
 	reg_wr(EDPTX_SFIFO_ORDER_REG, EDPTX_SFIFO_ORDER_ORDER_BOARD);
 }
 

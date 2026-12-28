@@ -7,9 +7,9 @@ The board comes from the environment variable SILMA_BOARD, which the Makefile se
 hand without it works for FIRST_BOARD. The board names its chip (CHIP of board/<board>/board.mk). Board and panel are
 a pair: the panel is SILMA_PANEL (make PANEL=, a name of hw/panels/), and without it that of the board's first line in
 hw/tested.conf. No other file names the panel of a board. What the panel is stands in its file hw/panels/<panel>.conf,
-and an image is made from that file (tools/silmalib/values.py): any panel for which the menu and the list of timings exist,
-which are those of the size of a panel in spec/panel/panels.tsv. That table gives a panel its number; a file that is not
-in it is somebody's own and has the number OWN_FILE.
+and an image is made from that file (tools/silmalib/values.py), whatever the panel's size: for one the menu's pages were
+not drawn for, tools/gen_pair.py makes them. spec/panel/panels.tsv gives a panel its number; a file that is not in it is
+somebody's own and has the number OWN_FILE.
 
 The files made for a pair (panel_profile.c, panel_policy.h, the EDID) are committed in board/<board>/ for the board's own
 pair. Those of another pair are made in the build folder (tools/gen_pair.py) and never lie in the tree.
@@ -19,6 +19,7 @@ runs the generators on a tree whose board, chip and panel have other names, and 
 board()         -> name of the board
 load(root)      -> Target(board, chip, panel); load(root, b) -> that of board b with its own panel
 load(root, b, p) -> the same for the panel p
+first(root)     -> (board, chip) of the first board: the tables of another board and chip stand over theirs
 panels(root)    -> {panel: number} of the table
 number(root, p) -> the number of a panel, OWN_FILE without a row
 pair_dir(root, t) -> the folder of the files made for the pair t
@@ -26,9 +27,12 @@ pair_dir(root, t) -> the folder of the files made for the pair t
   target.py pair BOARD [PANEL]    the Makefile's question: prints PANEL and own (the board's own pair) or other
 """
 import collections
+import functools
 import os
 import re
+import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from silmalib import conf, values  # noqa: E402
@@ -79,20 +83,31 @@ def number(root, p):
 
 
 def fits(root, p):
-    """'' when an image can be made for the panel p, else why not"""
+    """'' when the panel's file has every number an image is made from, else why not. Whether its menu and its timings can be made
+    is for the generators to say (tools/gen_pair.py why)"""
+    panels(root)                        # a table with a mistake stops every tool
     try:
         new = values.read(root, 'panel', p)
         values.panel(new), values.limits(new)
-        if p in panels(root):
-            return ''
-        known = [values.read(root, 'panel', k) for k in panels(root)]
     except conf.ConfError as e:
         return str(e)
-    if any(values.same_size(new, k) for k in known):
-        return ''
-    return 'no menu and no list of timings for a panel of %s, %s yet (there are for: %s)' % (
-        new.get('panel', 'resolution'), new.get('panel', 'size'),
-        '; '.join(sorted({'%s, %s' % (k.get('panel', 'resolution'), k.get('panel', 'size')) for k in known})))
+    return ''
+
+
+@functools.lru_cache(maxsize=None)
+def why_not(root, b, p):
+    """'' when an image can be made for the board b with the panel p, else the reason; None when there is no firmware for the board.
+    The generators of the build are asked (tools/gen_pair.py why), except for the board's own panel, whose files are there"""
+    if not os.path.exists(os.path.join(root, 'board', b, 'board.mk')):
+        return None
+    why = fits(root, p)
+    if why or p == own_panel(root, b):
+        return why
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run([sys.executable, os.path.join(root, 'tools', 'gen_pair.py'), 'why'], cwd=root, text=True,
+                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                           env=dict(os.environ, SILMA_BOARD=b, SILMA_PANEL=p, SILMA_PAIR_DIR=os.path.relpath(d, root)))
+    return re.sub(r'^(gen_\w+: )+', '', (r.stdout.strip() or 'no reason given').splitlines()[-1]) if r.returncode else ''
 
 
 def own_panel(root, b):
@@ -117,6 +132,12 @@ def chip_of(root, b):
     if not m or not NAME.fullmatch(m.group(1)):
         stop('%s does not set CHIP' % path)
     return m.group(1)
+
+
+def first(root=ROOT):
+    """FIRST_BOARD and its chip; a tree without that board has its own board for it (tests/host/test_target.py)"""
+    b = FIRST_BOARD if os.path.exists(os.path.join(root, 'board', FIRST_BOARD, 'board.mk')) else board()
+    return b, chip_of(root, b)
 
 
 def load(root=ROOT, b=None, p=None):

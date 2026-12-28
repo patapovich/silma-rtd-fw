@@ -79,7 +79,7 @@ STATIC_ASSERT(IG_ARG_LIN + COLOUR_CURVES <= DBG_COLOUR_IG_DIAL,
 /*
  * OF-PCM-MODE: the input gamma control byte as the first C5 49 COLOUR_IG found it, before any
  * write: colour_ig_found[0] = DBG_COLOUR_IG_FOUND once read, [1] = the byte (the bench reads it
- * by RAM peek; page 09 is not in spec/debug_peek_allow.tsv).
+ * by RAM peek; page 09 is not in debug_peek_allow.tsv).
  */
 uint8_t colour_ig_found[2];
 

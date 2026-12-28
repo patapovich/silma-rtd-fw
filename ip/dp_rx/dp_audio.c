@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * The receiver's side of playing DP audio (spec/seq/dprx_audio.tsv): the samples of the secondary
+ * The receiver's side of playing DP audio (seq/dprx_audio.tsv): the samples of the secondary
  * data packets go through a buffer whose level steers the shared audio PLL. Every register is in
  * page B6 and belongs to this file; the stream attributes of the same page are ip/dp_rx/dp_rx.c's.
  * Code bank 7, as the caller svc/svc_audio_run.c. Main context, receive path = DP.
@@ -29,7 +29,7 @@ static struct {
 	uint8_t polls; /* polls in a row that say otherwise */
 } XDATA amute;
 
-/* set-up writes of whole registers, in the order of spec/seq/dprx_audio.tsv */
+/* set-up writes of whole registers, in the order of seq/dprx_audio.tsv */
 static const struct {
 	uint16_t reg;
 	uint8_t v;
@@ -101,7 +101,7 @@ uint8_t dprx_audio_path(void)
 /**
  * dprx_audio_init() - set-up of the DP receiver's audio path, then the rate detector
  *
- * See spec/seq/dprx_audio.tsv. The audio PLL runs already. Afterwards the detector picks the clock
+ * See seq/dprx_audio.tsv. The audio PLL runs already. Afterwards the detector picks the clock
  * codes of a rate by itself; the tracking stays off until the service has judged the rate, the
  * output gate closed until dprx_audio_gate() opens it.
  */

@@ -232,6 +232,24 @@ first is idle, so one position at a time counts, as on one line. The debounce se
 `lib/key_scan.h`: the line number over the 5-bit value of the sample. The generator writes the windows in the same codes. A
 board with one line keeps plain samples, and nothing of this is in its image. Proof: tests/host/test_svc_keys_lines.c.
 
+## Another ladder on the same board
+
+Copies of a board can carry other resistors behind the keys. The windows are fixed: the start does not measure the idle level and move
+them by it (against an earlier plan):
+
+- The idle level is the top of the converter's range on both boards, F8: nothing pulls the line down
+  then, and it reads the same whatever the resistors are. It says nothing about where the keys lie.
+- A key held at power-on is a normal case (the settings reset below). A start that took this level for idle would lose the keys.
+
+What takes the spread instead is the width of the windows. A key's level is a divider, so resistors 5 % off in opposite ways move it by at
+most 6.4 of 256 levels, in the middle of the range; one code of the 5-bit converter is 8. `tools/gen_keys.py` works out for the
+`nominal` sample of each row what the key can give then, and refuses a window that does not hold it (`LADDER_PARTS`; test_gen_keys.py).
+Not in the sum: the converter's own error, and a pull-up that is not on its reference voltage (belief: it is).
+
+A ladder with other values than that is another row set, so a board of its own (`../board/variants.md`), with its levels
+read while each key is held. Until then its keys do nothing or, where a level falls into the window of another key, that key's work:
+a level outside every window is no key.
+
 ## The RTD2556T board: buttons5
 
 Five separate buttons, the same as under the factory firmware. Which line and which sample belong to which
@@ -339,7 +357,7 @@ the glyph names kept (the OSD generator maps them to glyph codes).
 
 - PCB800869: the key set is known (rocker3; `boards.tsv` open = no). The ladder is known (`adc_ladder.tsv`,
   ): one line ADC1 (0xFF0A, pin 87), idle 0xF8, centre 0x08-0x1C, sides 0x20-0x30 and 0x38-0x48; ADC0 (0xFF09) is
-  not a key (phantom ladder), ADC2 / ADC3 unused; debounce 4 equal-window samples 10 ms apart. The pin needs its SAR ADC function (0x103B = 0x03, spec/seq/gpio_safe.tsv): at its reset
+  not a key (phantom ladder), ADC2 / ADC3 unused; debounce 4 equal-window samples 10 ms apart. The pin needs its SAR ADC function (0x103B = 0x03, spec/chip/rl6492/seq/gpio_safe.tsv): at its reset
   function the line keeps its reset result F8 whatever is pressed. Open: which side is UP
   and which DOWN (one hands-on check; swap = the key column of the two side rows), and the power path: the rocker has no power key; whether a long press while closed should switch
   power, or the board powers by its supply only, is open (no key is invented for it).

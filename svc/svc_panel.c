@@ -5,9 +5,9 @@
  * clock and eDP pins, display free run with the DPLL, link clock, AUX and HPD set-up, panel
  * power-on, link training, video, backlight after its check window, link monitor and D CRC copy,
  * normal and fault power-off, the deferred debug AUX read and the DEBUG commands
- * PNL_BG/HOLD/RETRAIN. The sequences are the tables spec/seq/display_power.tsv to
- * spec/seq/fault_paths.tsv. In safe mode only the group A power-up and the transmitter off
- * (the safe-mode path of spec/seq/fault_paths.tsv) run, with every gate closed. Round 3
+ * PNL_BG/HOLD/RETRAIN. The sequences are the tables seq/display_power.tsv to
+ * seq/fault_paths.tsv. In safe mode only the group A power-up and the transmitter off
+ * (the safe-mode path of seq/fault_paths.tsv) run, with every gate closed. Round 3
  * (spec/edp/aux_cmu_findings.md): the GDI clock (on from the clock and eDP pin step, back to the
  * crystal at the end of the group A power-up), the ADC bandgap, the order clock and eDP pins, AUX
  * and HPD set-up, display free run (link clock inside), the advisory CMU lock poll ("CMU
@@ -149,7 +149,7 @@ void pnl_gate_ps(uint8_t on)
 void pnl_vcc_on(void)
 {
 	/*
-	 * panel VCC on (spec/seq/panel_on.tsv step 3), rule M1A.VCC.ON (caller: state OFF,
+	 * panel VCC on (seq/panel_on.tsv step 3), rule M1A.VCC.ON (caller: state OFF,
 	 * all conditions)
 	 */
 	gpio_panel_vcc_on();
@@ -183,7 +183,7 @@ bool pnl_video_running(void)
 static void pnl_bl_on(void)
 {
 	/*
-	 * backlight on (spec/seq/backlight_on.tsv step 10), rule M1A.BL.ON (caller: the
+	 * backlight on (seq/backlight_on.tsv step 10), rule M1A.BL.ON (caller: the
 	 * check window passed)
 	 */
 	gpio_backlight_on();
@@ -320,9 +320,9 @@ void pnl_off_end(void)
 }
 
 /*
- * Failed bring-up path (spec/seq/fault_paths.tsv), no waits. A fault with the backlight on
+ * Failed bring-up path (seq/fault_paths.tsv), no waits. A fault with the backlight on
  * (link lost while lit, a stuck AUX job) takes the waits of the normal off instead: T9 backlight
- * off -> video off and the idle time before VCC off (spec/seq/panel_off.tsv steps 3-6;
+ * off -> video off and the idle time before VCC off (seq/panel_off.tsv steps 3-6;
  * m1b close).
  */
 void pnl_fault_off(uint8_t err)
@@ -352,7 +352,7 @@ void pnl_fault_off(uint8_t err)
 	pnl_go(S_OFF3); /* transmitter off and VCC off, without the waits of the normal off */
 }
 
-/* normal off (PNL_HOLD(OFF)), see spec/seq/panel_off.tsv */
+/* normal off (PNL_HOLD(OFF)), see seq/panel_off.tsv */
 static void normal_off(void)
 {
 	pnl.fault_path = 0u;
@@ -467,8 +467,8 @@ static void cmd_run(void)
 /* ================================================================ the step machine */
 
 /**
- * video_on_step() - video on and the start of the backlight check (spec/seq/video_on.tsv,
- * spec/seq/backlight_on.tsv steps 1-4)
+ * video_on_step() - video on and the start of the backlight check (seq/video_on.tsv,
+ * seq/backlight_on.tsv steps 1-4)
  *
  * S_BLCHK checks HPD low (link lost) also while the boot hold of design:boot-hold runs: the hold
  * skips the link check of S_BLCHK_LINK, so without HPD only the monitor (2 reads, >= 2 s) found the
@@ -547,7 +547,7 @@ static void video_on_step(void)
 
 /**
  * backlight_check_step() - backlight check: FIFO, link status, backlight on
- * (spec/seq/backlight_on.tsv steps 5-10)
+ * (seq/backlight_on.tsv steps 5-10)
  *
  * Context: main loop, step machine (pnl_main_step()); runs the current state once.
  */
@@ -559,7 +559,7 @@ static void backlight_check_step(void)
 	case S_BLCHK_FIFO:
 		val = edptx_fifo_flags(); /* FIFO error flags must be clear */
 		st_m1a[PL_FIFO] = val;
-		/* P9C.A4.err: spec/seq/backlight_on.tsv step 5 */
+		/* P9C.A4.err: seq/backlight_on.tsv step 5 */
 		if (edptx_fifo_error(val)) {
 			pnl_error(E_FIFO);
 			edptx_fifo_clear();
@@ -723,7 +723,7 @@ static void period(void)
 void svc_panel_run(uint8_t ev)
 {
 	switch (ev) {
-	/* end of M0 phase 07 (safe mode: of phase 06, spec/seq/fault_paths.tsv) */
+	/* end of M0 phase 07 (safe mode: of phase 06, seq/fault_paths.tsv) */
 	case EV_START:
 		pnl.ga_try = 0u;
 		pnl.bl_free = false;

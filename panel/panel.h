@@ -13,7 +13,7 @@
 
 #include "port/compiler.h"
 
-/* display format port writes before P0_28 (spec/seq/display_freerun.tsv steps 4-21) */
+/* display format port writes before P0_28 (seq/display_freerun.tsv steps 4-21) */
 #define PANEL_DPORT_A_LEN 18u
 /*
  * dport_a / dport_b hold (index, value) byte pairs; the profile writes them and
@@ -25,7 +25,7 @@
 #define PANEL_DPORT_IDX(i)    ((uint8_t)((i) * PANEL_DPORT_PAIR_SIZE + PANEL_DPORT_IDX_OFS))
 #define PANEL_DPORT_VAL(i)    ((uint8_t)((i) * PANEL_DPORT_PAIR_SIZE + PANEL_DPORT_VAL_OFS))
 /*
- * panel.dpll_nf slots in write order (spec/seq/display_freerun.tsv steps 43-46);
+ * panel.dpll_nf slots in write order (seq/display_freerun.tsv steps 43-46);
  * the profile fills them with designated initializers on these names.
  */
 #define PANEL_DPLL_NF2_IDX 0u /* DTG_DPLL_NF2_NF_MASK: (N - 2)[3:0], F[19:16] */
@@ -35,8 +35,8 @@
 #define PANEL_DPLL_NF_LEN  4u
 /* gen_panel keys freerun_khz.0-2 (spec/edp/panel_profile.tsv): 24 bits hold the DCLK in kHz */
 #define PANEL_DCLK_BYTES  3u
-#define PANEL_DPORT_B_LEN 9u  /* after P0_28 (spec/seq/display_freerun.tsv steps 24-32) */
-#define PANEL_MSA_LEN     16u /* P9C_B7..P9C_C6 (spec/seq/video_on.tsv steps 16-31) */
+#define PANEL_DPORT_B_LEN 9u  /* after P0_28 (seq/display_freerun.tsv steps 24-32) */
+#define PANEL_MSA_LEN     16u /* P9C_B7..P9C_C6 (seq/video_on.tsv steps 16-31) */
 
 struct panel_profile {
 	/* ---- power sequence, ms (minimums; spec/edp/panel_power.md) */

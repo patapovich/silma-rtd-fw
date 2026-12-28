@@ -11,6 +11,8 @@ font_sha256 line of spec/osd/font_inter_metrics.tsv (third_party/inter/README.md
                                   host test of the bench profile; osd_design.read_tile_file reads it)
   glyphs PROFILE VARIANT OUT.txt  the single letters those text tiles are made of, once per text size (the driver puts a
                                   text together from them; osd_design.read_glyph_file reads it)
+  letters OUT.txt                 every letter at every text size a panel can get (osd_design.LETTER_FILE): the source of
+                                  the pages of a panel that has no tile file of its own
   mockups OUTDIR                  PNG per profile / orientation / page over a photo-like background, one contact
                                   sheet at one physical scale, budget.tsv, hashes.tsv (variant A, board key set)
   slider_mockups OUTDIR            A_slider_<profile>_<keyset>[_edit].png of the picture page (sliders, hint line
@@ -388,6 +390,31 @@ def write_glyphs(profile, variant, out):
     open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
 
 
+def write_letters(out):
+    """osd_design.LETTER_FILE: every letter a page of any panel can need, at every text size of the big cell, rendered like
+    TileSource, so a build puts the tiles of a new panel together without FreeType (gen_osd_page.LetterTiles)."""
+    font_hash_check()
+    data = D.load_all()
+    lines = ['# The letters of the OSD pages (2-bit levels) at every text size a panel can get; written by tools/osd_mockup.py letters.',
+             '# letter <code point> <em> <left: first column from the pen> <top: first row above the baseline> <width>, then its rows:',
+             '# one hex digit = two pixels, the left one in bits 3:2.',
+             '# %s.' % versions(),
+             '# Copyright (c) 2016 The Inter Project Authors. Derived Font Software under the SIL Open Font License 1.1',
+             '# (third_party/inter/OFL.txt).',
+             '# SPDX-License-Identifier: OFL-1.1']
+    face = freetype.Face(FONT)
+    for em in D.letter_sizes(data):
+        face.set_pixel_sizes(0, em)
+        for ch in sorted(D.letter_chars()):
+            face.load_char(ch, freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_LIGHT)
+            g, bm = face.glyph, face.glyph.bitmap
+            lines.append('letter\t%04X\t%d\t%d\t%d\t%d' % (ord(ch), em, g.bitmap_left, g.bitmap_top, bm.width))
+            for y in range(bm.rows):
+                v = [quantise(bm.buffer[y * bm.pitch + x], 2, 1.0) for x in range(bm.width)] + [0] * (bm.width % 2)
+                lines.append(''.join(D.LETTER_LEVELS[v[k] << 2 | v[k + 1]] for k in range(0, len(v), 2)))
+    open(out, 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+
+
 def write_tiles(profile, variant, out):
     """Every tile of every page of the profile at orientation 0 and 90, for every key set, both menu states and every
     input variant (osd_design.INPUTS: the one-input menu first, then the tiles only a variant's rows add)."""
@@ -563,6 +590,8 @@ def main():
     a.add_argument('profile')
     a.add_argument('variant')
     a.add_argument('out')
+    a = sub.add_parser('letters')
+    a.add_argument('out')
     a = sub.add_parser('mockups')
     a.add_argument('outdir')
     a = sub.add_parser('slider_mockups')
@@ -585,6 +614,8 @@ def main():
         write_tiles(a.profile, a.variant, a.out)
     elif a.cmd == 'glyphs':
         write_glyphs(a.profile, a.variant, a.out)
+    elif a.cmd == 'letters':
+        write_letters(a.out)
     elif a.cmd == 'slider_mockups':
         slider_mockups(a.outdir)
     elif a.cmd == 'place_mockups':

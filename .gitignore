@@ -27,5 +27,10 @@ __pycache__/
 # what ./silma setup writes: the user's own choice of board and panel
 /silma.conf
 
+# what the device commands of ./silma leave: copies of a device's flash (they hold its keys), a learnt device, a file to share
+/copies/
+/learnt/
+/silma-share-*.txt
+
 # checkpatch's camel-case cache, written into the repository root by the style gate
 /.checkpatch-camelcase.*

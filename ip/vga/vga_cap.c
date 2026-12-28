@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Capture stage of the analog input (spec/seq/vga_cap.tsv): it makes both syncs positive, cuts the
+ * Capture stage of the analog input (seq/vga_cap.tsv): it makes both syncs positive, cuts the
  * picture out of the lines and hands a clean frame to the scaler's input. The picture stands at a
  * fixed place behind H (VGA_CAP_H_START); a delay of H covers the rest of the source's blank.
  */

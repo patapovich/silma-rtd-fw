@@ -10,6 +10,9 @@
 # named (chroma.red_x) or numbered from 0; file order = array order. Missing array members are zero (std 5..7,
 # vics 12..23). What the panel decides (image size, native timing, range limits) is a formula: a new panel or a moved
 # panel limit moves the EDID (make edid; design:edid-caps).
+# The timings below are those that suit one resolution; for a panel of another one tools/edid_fit.py fits the list (spec/edid_m0.md,
+# "A panel of another size"):
+#@ drawn_for 2048x1536
 # Every VIC, DTD, established and standard timing listed here must be one the image's mode policy shows:
 # tests/host/test_edid_caps.c (design:edid-caps).
 # The range rows stay inside what tier 0 of the panel's limits shows at full height, and every listed timing inside the

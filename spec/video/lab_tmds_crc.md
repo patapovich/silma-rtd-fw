@@ -27,7 +27,7 @@ into its own export block, so the debug slave never reads the port (a read with 
 ## Export block (XDATA DB40-DB4F, LAB builds only, cleared at boot)
 
 From the free RAM above the HR2 block. The receiver service writes it, the firmware takes no decision from it, and
-LAB builds refuse pokes there (`spec/edp/debug_poke_allow_lab.tsv` PO.NO.TCRC). Read with one `BB` burst of 13 bytes
+LAB builds refuse pokes there (`spec/chip/rl6492/debug/edp/debug_poke_allow_lab.tsv` PO.NO.TCRC). Read with one `BB` burst of 13 bytes
 at DB40 and one of 3 at DB4D. The layout is `spec/video/lab_tcrc.tsv` (generated header svc/lab_tcrc.h); the code is
 svc/svc_hdmi_tcrc_lab.c (main area) and ip/hdmi_rx/tmds_crc_lab.c (HICODE), both linked in LAB images only.
 

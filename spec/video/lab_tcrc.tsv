@@ -1,5 +1,5 @@
 # TMDS CRC-48 export block (LAB builds only, XDATA DB40-DB4F; export only, the firmware takes no decision from it;
-# LAB builds refuse pokes there: spec/edp/debug_poke_allow_lab.tsv PO.NO.TCRC). The receiver service's LAB command
+# LAB builds refuse pokes there: debug_poke_allow_lab.tsv PO.NO.TCRC). The receiver service's LAB command
 # C5 3D t writes it (spec/video/lab_tmds_crc.md, svc/svc_hdmi_tcrc_lab.c). Offsets from DB40, the state codes and the
 # timing choices. svc/lab_tcrc.h is generated (tools/gen_consts.py).
 name	value	unit	meaning

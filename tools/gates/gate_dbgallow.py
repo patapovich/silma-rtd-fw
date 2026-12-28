@@ -4,10 +4,10 @@
 """gate_dbgallow.py GEN_DIR OBJ_DIR LINK_DIR SPEC_DIR --chip CHIP [--debug 0|1] [--lab 0|1] [--dp 0|1]
 [--xram FIRST:LAST] [--report OUT]
 
-The debug slave's allowlists (spec/debug_peek_allow.tsv, spec/debug_poke_allow.tsv, generated into
+The debug slave's allowlists (spec/chip/rl6492/debug/debug_peek_allow.tsv, spec/chip/rl6492/debug/debug_poke_allow.tsv, generated into
 GEN_DIR/dbg_tables.json by tools/gen_debug_tables.py) against the recovery rules, on every build. The checks do not
 trust the allowlists' own refuse rows:
-  PO-NW     a poke-allowed address is the target of a rule of spec/never_write.tsv (GEN_DIR/nw_rules.json, any
+  PO-NW     a poke-allowed address is the target of a never-write rule (GEN_DIR/nw_rules.json, any
             kind, any value): never-write registers are never poke targets. One exception, in LAB builds only (--lab 1):
             the registers of rule M1B.LAB.HDCP (nw_rules.json 'lab_hdcp'), each under its own value mask and behind
             its gate, and only against the one never-write rule it names
@@ -36,7 +36,7 @@ trust the allowlists' own refuse rows:
 LAB builds (--lab 1; spec/edp/lab.md, rule M1A.LAB with its interpretation in GEN_DIR/nw_rules.json 'lab'): every row
 of the LAB write table (C5 23, the only register writes a LAB command can ask for) is checked, and the table in the
 image must be the generated one:
-  LC-*      the LAB CDR sweep table (spec/video/lab_write_cdr.tsv, C5 35 / 36; rule M1B.LAB.CDR, nw_rules.json
+  LC-*      the LAB CDR sweep table (spec/chip/rl6492/debug/video/lab_write_cdr.tsv, C5 35 / 36; rule M1B.LAB.CDR, nw_rules.json
             'lab_cdr'): a row off pages 1D / 02 (LC-PAGE), on a never-write target (LC-NW), not a regs.tsv row
             (LC-REG), a register the rule never allows or outside the registers it allows on that page (LC-ONLY),
             a mask over a forbidden bit (LC-BITS)
@@ -63,7 +63,7 @@ GATE_FREE = (0x0009, 0x00F0, 0x00F1,    # power-group controls: always on (spec/
 LAB_BLOCK = (0xD8C0, 0xD8FF)
 XFR = (0xFD00, 0xFFFF)
 GATE_TC = 0x08                          # tools/gen_debug_tables.py GATES['TC'], kernel/isr_exint1.c GATE_TC
-TC_PAGES = (0x66, 0x7F, 0xB7, 0x1C, 0x0B, 0xB5)   # USB-C CC, VBUS ADC, DP AUX, D0 PHY digital, DP lane logic, DP stream (spec/dp/debug_peek_allow_dp.tsv)
+TC_PAGES = (0x66, 0x7F, 0xB7, 0x1C, 0x0B, 0xB5)   # USB-C CC, VBUS ADC, DP AUX, D0 PHY digital, DP lane logic, DP stream (spec/chip/rl6492/debug/dp/debug_peek_allow_dp.tsv)
 
 
 def ihx_bytes(path):
@@ -116,7 +116,7 @@ def fmt(lo, hi):
 
 
 def lab_cdr_check(tabs, nwj, nw, regs, errs, info):
-    """LC-*: every row of the LAB CDR sweep table (spec/video/lab_write_cdr.tsv, rule M1B.LAB.CDR)"""
+    """LC-*: every row of the LAB CDR sweep table (spec/chip/rl6492/debug/video/lab_write_cdr.tsv, rule M1B.LAB.CDR)"""
     rule = nwj.get('lab_cdr')
     if not rule:
         errs.append('LC-PAGE   GEN_DIR/nw_rules.json has no LAB CDR section (rule M1B.LAB.CDR)')

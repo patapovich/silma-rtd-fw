@@ -19,7 +19,7 @@ second driver group and up to four ports: it needs a driver of its own.
 | levels on the pairs, delay between clock and data | a start value, must be measured |
 
 The rows are in `spec/chip/rl6492/regs.tsv` under the prefix `LVDS_`; the PLL, the driver supply and the pads stay
-under `EDPTX_`, because the two outputs share them. An image has one of the two. Steps: `spec/seq/lvds_tx.tsv`.
+under `EDPTX_`, because the two outputs share them. An image has one of the two. Steps: `spec/chip/rl6492/seq/lvds_tx.tsv`.
 
 ## Pads
 

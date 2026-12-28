@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * DP receiver of the USB-C video input (DP build only): AUX set-up and DPCD memory
- * (spec/seq/dprx_aux_init.tsv), link training answer (spec/seq/dprx_train.tsv, decisions in
+ * (seq/dprx_aux_init.tsv), link training answer (seq/dprx_train.tsv, decisions in
  * lib/dp_sink). The stream of a trained link is ip/dp_rx/dp_stream.c. Field meanings of the AUX
  * block rest on the register database and on the factory boot order (until a bench read
  * confirms them); the lane logic's bit order is the spec rows'.

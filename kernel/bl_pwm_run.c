@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * The body of the Timer1 handler: the edges of the backlight PWM (spec/backlight.md,
- * spec/seq/bl_pwm.tsv). DEBUG images without LAB only. Entered from kernel/isr_timer1.s, which also
+ * seq/bl_pwm.tsv). DEBUG images without LAB only. Entered from kernel/isr_timer1.s, which also
  * holds the two pin loops.
  */
 #include "chip_sfr.h"

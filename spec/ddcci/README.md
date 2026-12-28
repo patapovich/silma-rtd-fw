@@ -169,13 +169,18 @@ MCCS has no code for the plug).
 
 On the RTD2556T board, whose chip is another one with the same slave block, the messages, the values and the share work as written here.
 
-## Analog input (images with VGA=1, BL-585)
+## Analog input (images with VGA=1)
 
 The rows of `vcp.tsv` with image `vga` are the adjustments of the analog mode that is shown (`../vga/README.md` "By hand"). They are
 not values of the store: `svc/svc_vga.c` asks the input for them, and the input keeps them per mode. While no analog picture is
 shown, a Get answers "unsupported" and a Set does nothing. A Set above the maximum is the maximum. The capabilities string of
 these images lists the codes; every other image has neither the codes nor the names. Passed in the emulator, not tried on a
 board or with a host program.
+
+These images have two hosts as those with the DP receiver do (row "Channel"), with channel 0, the DDC pins of the analog input, in
+the place of DDC0. belief: the chip's own switch goes to that channel too when a host writes there (OF-VGA-DDCCI). VCP 0x60 is a
+select there (row "Input") with 01, analog video 1, in the place of 0F: a Get names the input in use, a Set of 11 or 01 asks for
+that input, every other value does nothing. The select is not stored.
 
 ## Desktop hosts
 

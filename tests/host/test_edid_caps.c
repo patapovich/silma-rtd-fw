@@ -549,6 +549,42 @@ static void check_interlace_refused(void)
 	}
 }
 
+/*
+ * for the list tools/edid_fit.py makes for a panel of another size
+ * (tests/host/test_panel_sizes.py): what this policy says of every format of the two tables, one
+ * line each: a name, 1 = shown at every rate it has
+ */
+static void print_shown(void)
+{
+	struct policy_in in;
+	unsigned int i;
+	int ok;
+
+	for (i = 0; i < n_vics; i++) {
+		if (vics[i].interlaced)
+			continue;
+		vic_input(&vics[i], vics[i].pixel_khz, &in);
+		ok = decide_all(&in, "", 0) == POLICY_REASON_NONE;
+		if (vics[i].ntsc) {
+			vic_input(&vics[i],
+				  (vics[i].pixel_khz * NTSC_NUM + NTSC_DEN / 2) / NTSC_DEN, &in);
+			ok &= decide_all(&in, "", 0) == POLICY_REASON_NONE;
+		}
+		printf("SHOWN VIC%u %d\n", vics[i].vic, ok);
+	}
+	for (i = 0; i < n_dmts; i++)
+		printf("SHOWN DMT%ux%u@%u %d\n", dmts[i].h_active, dmts[i].v_active,
+		       dmts[i].refresh_hz, decide_dmt(&dmts[i], 0) == POLICY_REASON_NONE);
+}
+
+/*
+ * OTHER_PANEL = 1: built for a panel of another size than the board's own. The two checks that show
+ * that this test bites have numbers of the own panel and are left out, print_shown() is added
+ */
+#ifndef OTHER_PANEL
+#define OTHER_PANEL 0
+#endif
+
 int main(void)
 {
 	static uint8_t e[EDID_SIZE];
@@ -592,13 +628,17 @@ int main(void)
 	if (range) {
 		check_established(e, range);
 		check_standard(e, range);
-		check_dmt_refused(range);
+		if (!OTHER_PANEL)
+			check_dmt_refused(range);
 		check_range_floor(range);
 	}
 	EXPECT(check_amd_vrr(e, 1) == AMD_VRR_OK,
 	       "the listed AMD VRR range is not shown at tier 0");
 	check_interlace_refused();
-	check_amd_vrr_bites();
+	if (!OTHER_PANEL)
+		check_amd_vrr_bites();
+	else
+		print_shown();
 	printf("test_edid_caps: %u listed timings checked (%u VICs)\n", n_checked, n_vdb);
 	return expect_summary("test_edid_caps");
 }

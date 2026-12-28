@@ -1,5 +1,5 @@
 # The panel profile (struct panel_profile of panel/panel.h) as formulas: one table for every panel.
-#@ formulas: spec/edp display_timing.md, edp_phy.md, link_training.md, spec/seq/display_freerun.tsv, spec/seq/dptx_cmu.tsv, spec/seq/video_on.tsv
+#@ formulas: spec/edp display_timing.md, edp_phy.md, link_training.md, seq/display_freerun.tsv, seq/dptx_cmu.tsv, seq/video_on.tsv
 # What a panel or a board brings is not here: a row with the value `panel` or `board` takes its number from the line of
 # hw/panels/<panel>.conf or hw/boards/<board>.conf that its source names (HW:[part] line; tools/silmalib/values.py has the
 # rule for the unit). The rows of the chip that drives the panel are in spec/chip/<chip>/panel_profile.tsv.

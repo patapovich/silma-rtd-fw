@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Lane receivers of the DP input in a link training (DP build only; spec/seq/dprx_lanes.tsv): the
+ * Lane receivers of the DP input in a link training (DP build only; seq/dprx_lanes.tsv): the
  * set-up of each training pattern for the link rate, the pattern checks and the lane alignment.
  * Lane masks: bit l = logical lane l. The plain calls come from ip/dp_rx/dp_rx.c in the same code
  * area. Every set-up is a busy wait of 2 to 4 ms with the lanes' own time constants; the caller

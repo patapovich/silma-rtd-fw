@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * LAB build only (spec/seq/rx_tmds_crc.tsv, spec/video/lab_tmds_crc.md): the TMDS CRC-48 of the
+ * LAB build only (seq/rx_tmds_crc.tsv, spec/video/lab_tmds_crc.md): the TMDS CRC-48 of the
  * receiver MAC. The factory firmware never arms it, so every value here is a
  * choice on the register database's field names; what the CRC covers is an open fact
  * (OF-TMDSCRC). The receiver service calls these from the main loop only, while the receiver is
@@ -19,7 +19,7 @@
  * hdmirx_tcrc_start() - start one CRC-48 calculation
  * @crcts: the crcts field value (0-3, checked by the INT1 handler)
  *
- * See spec/seq/rx_tmds_crc.tsv, verb rx_tmds_crc_start. Clears the unstable flag of an earlier
+ * See seq/rx_tmds_crc.tsv, verb rx_tmds_crc_start. Clears the unstable flag of an earlier
  * calculation, then writes crcc 0 and 1 so that the start is a rising edge (the register
  * database names the start double-buffered). The receiver's own seen-flag clear keeps bits 2:0
  * as read (ip/hdmi_rx/mac.c), so a frame-period wait does not stop the calculation.

@@ -147,12 +147,12 @@
 #define PL_STATE    0x03u
 #define PL_ERROR    0x04u
 #define PL_ERRCOUNT 0x05u
-/* group A power-up: spec/seq/display_power.tsv */
+/* group A power-up: seq/display_power.tsv */
 #define PL_GA_POWER_ENTRY 0x06u /* pwr_group_power_snapshot() at the entry of the power-up */
 #define PL_GA_ISO_ENTRY   0x07u /* pwr_group_iso_snapshot() at the entry of the power-up */
 #define PL_READY_WRITES   0x08u
 #define PL_GA_POWER_AFTER 0x09u /* pwr_group_power_snapshot() after the power-up (last step) */
-/* P38_D4 at the end of the last advisory lock poll (spec/seq/dptx_cmu.tsv step 20) */
+/* P38_D4 at the end of the last advisory lock poll (seq/dptx_cmu.tsv step 20) */
 #define PL_CMU_D4 0x0Au
 /* first read with P38_D4 bit 7 = 1 in that poll, 100 us units, 0xFF = not seen */
 #define PL_CMU_TIME 0x0Bu
@@ -178,7 +178,7 @@
 #define PL_AUX_REPLY      0x3Eu
 #define PL_FLAGS          0x3Fu
 #define PL_FAILS          0x40u
-/* transmitter clock and safe-off: spec/seq/sysclk_txoff.tsv */
+/* transmitter clock and safe-off: seq/sysclk_txoff.tsv */
 #define PL_SYSCLK_ENTRY      0x41u /* edp_sysclk_snapshot() at the entry of the safe-off */
 #define PL_SYSCLK_AFTER      0x42u /* edp_sysclk_snapshot() after its write */
 #define PL_PIN_LANE_ENTRY    0x43u /* edptx_pin_lane_snapshot() before the safe-off write */
@@ -198,16 +198,16 @@
 #define PL_CRC_LEN           6u
 #define PL_TX_CLK_GATE_ENTRY 0x56u /* edptx_clk_gate_snapshot() at the entry of the safe-off */
 #define PL_ABORT_FSM         0x57u
-/* P9C_70 right before the last panel VCC on (spec/seq/panel_on.tsv step 2c) */
+/* P9C_70 right before the last panel VCC on (seq/panel_on.tsv step 2c) */
 #define PL_HPD_PRE 0x58u
 /*
- * P9C_71 after the first AUX transaction of the bring-up (spec/seq/link_training.tsv step
+ * P9C_71 after the first AUX transaction of the bring-up (seq/link_training.tsv step
  * 2a)
  */
 #define PL_HPD_FLAGS  0x59u
 #define PL_HPD_LOW    0x5Au /* 2: P9C_7A, P9C_7B at the same time */
 #define PL_AUX_PHYINT 0x5Cu /* P9D_F5 at the same time */
-/* P38_D4 after the PHY settle, watchdog off (spec/seq/panel_on.tsv step 23b) */
+/* P38_D4 after the PHY settle, watchdog off (seq/panel_on.tsv step 23b) */
 #define PL_CMU_PHY 0x5Du
 /* 2: ms from FE21 = 1 to the end of the first transaction with a reply, 0xFFFF none */
 #define PL_REPLY_MS  0x5Eu
@@ -223,7 +223,7 @@
 #define PLF_TX_UP      0x20u
 #define PLF_DCLK_UP    0x40u
 /*
- * the CMU bring-up (spec/seq/dptx_cmu.tsv) ran since the last CMU off or LAB CMU restart
+ * the CMU bring-up (seq/dptx_cmu.tsv) ran since the last CMU off or LAB CMU restart
  * (the VCC_ON precondition)
  */
 #define PLF_CMU_PROG 0x80u
@@ -232,7 +232,7 @@
 #define PLF2_SAFEOFF   0x02u
 #define PLF2_CRC_VALID 0x04u
 #define PLF2_BC_OPEN   0x08u
-/* safe mode: the transmitter off of the safe-mode path ran (spec/seq/fault_paths.tsv) */
+/* safe mode: the transmitter off of the safe-mode path ran (seq/fault_paths.tsv) */
 #define PLF2_SAFEMODE 0x10u
 /* LAB builds: an option in effect, a written C5 23 row or a C5 22 restart */
 #define PLF2_LAB_DIRTY 0x20u

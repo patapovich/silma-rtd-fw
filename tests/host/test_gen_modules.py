@@ -92,6 +92,10 @@ with tempfile.TemporaryDirectory() as d:
     real = G.read_table(os.path.join(ROOT, 'spec', 'build', 'modules.tsv'))
     vga = [r for k in G.KEYS for r in G.lists(real, k)['CSRCS'] if r.startswith('ip/vga/') and 'vga' not in k]
     dbg = G.lists(real, 'debug-none-vga')['CSRCS']
+    mute, loud = (G.lists(real, k)['CSRCS'] for k in ('release-none-vga', 'release-vga'))
+    check('a board without audio: the release image has no audio module and every other one of the image with audio',
+          not any('audio' in r for r in mute) and [r for r in loud if r not in mute] and all('audio' in r or 'edid_feat' in r or 'ddc_feat' in r for r in loud if r not in mute),
+          [r for r in loud if r not in mute] + [r for r in mute if 'audio' in r])
     check('the analog input: its driver in the two VGA=1 images only, without the parts of the bench, '
           'whose room it takes', not vga and 'ip/vga/in_vga.c' in G.lists(real, 'release-vga')['CSRCS'] and 'ip/vga/vga_auto.c' in dbg
           and not any('_ir.c' in r or '_cec.c' in r for r in dbg), (vga, dbg[-14:]))

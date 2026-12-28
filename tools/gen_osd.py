@@ -62,10 +62,6 @@ def die(msg):
     sys.exit(1)
 
 
-def squash(t):
-    return re.sub(r'\s+', '', t)
-
-
 # ---------------------------------------------------------------- chip formats (one function per format)
 class FormatError(ValueError):
     """a value that does not fit its field of a chip format, or two fields on one bit"""
@@ -83,6 +79,7 @@ def spec_fields(path):
     return out
 
 
+@functools.lru_cache(maxsize=None)
 def spec_value(path, field):
     """the one value of the values column of a field row (for example char_cmd.tsv glyphs_1bit = 1)"""
     for r in L.read_table(path):
@@ -151,6 +148,11 @@ def cell_glyph_b8():
 
 def pack_row_cmd(height, length):
     """row_cmd.tsv: row_on 1 (a row), row_opts at its table value, height_m1 = height - 1, length"""
+    return list(row_cmd(height, length))
+
+
+@functools.lru_cache(maxsize=None)
+def row_cmd(height, length):
     return pack_fields(ROW, WORD_BYTES, [('row_on', 1), ('row_opts', spec_value(ROW_TSV, 'row_opts')),
                                          ('height_m1', height - 1), ('length', length)])
 
@@ -363,7 +365,7 @@ def main():
     files = cfmt.format_generated({'osd_tables.h': gen_h(board_orient(a.board))}, 'gen_osd')
     if a.check:
         bad = [k for k, t in files.items()
-               if not os.path.exists(os.path.join(a.out, k)) or squash(open(os.path.join(a.out, k)).read()) != squash(t)]
+               if not os.path.exists(os.path.join(a.out, k)) or cfmt.squash(open(os.path.join(a.out, k)).read()) != cfmt.squash(t)]
         if bad:
             die('stale: %s (run: make osd)' % ', '.join(bad))
         print('gen_osd: osd_tables.h: fresh')

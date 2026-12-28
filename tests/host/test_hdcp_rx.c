@@ -107,7 +107,7 @@ static void reset_model(void)
 	flash_latch = false;
 	block_lo = HDCP_KEY_BLOCK_START;
 	block_hi = HDCP_KEY_BLOCK_START + HDCP_KSV_LEN + HDCP_KEYS_LEN;
-	/* the receiver init state (spec/seq/rx_mac_init.tsv): flags 0xE4 written, IRQ 0x02 */
+	/* the receiver init state (seq/rx_mac_init.tsv): flags 0xE4 written, IRQ 0x02 */
 	regs[0x02A9] = 0x00u;
 	regs[0x02AA] = 0x02u;
 	regs[0x02C0] = 0x00u;

@@ -4,7 +4,7 @@
 """Host test of ./silma (tools/silmalib/) and of tools/gates/gate_hwfiles.py.
 
 1. Every screen of silma_screens.txt: the commands run in a small copy of the tree, with a stand-in for make, and what they
-   print is compared with the recorded text. After a wanted change of a text: test_silma.py --write, then read the diff.
+   print is compared with the recorded text. The device on the cable is the made-up one of fake_isp.py. After a wanted change of a text: test_silma.py --write, then read the diff.
 2. Every refusal of the pair check comes up for a pair that has just that fault, and a pair without one is asked about.
 3. Every value of the two real pairs: with another number or word in its place the gate has to fail, or, for a line that the
    images are made from, the numbers for the generators have to be others (tools/silmalib/values.py). The lines that
@@ -22,19 +22,21 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tools', 'gates')]
+sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tools', 'gates'), HERE]
 import board_spec  # noqa: E402
 import gate_hwfiles as G  # noqa: E402
 import gen_board  # noqa: E402
 import target  # noqa: E402
+import test_silma_compiler as TC  # noqa: E402
 from silmalib import conf as C  # noqa: E402
+from silmalib import device as D  # noqa: E402
 from silmalib import fit as F  # noqa: E402
+from silmalib import front  # noqa: E402
 from silmalib import values as V  # noqa: E402
 
 SCREENS = os.path.join(HERE, 'silma_screens.txt')
 EXAMPLES = os.path.join(HERE, 'hw_examples')
 BOARD, PANEL = 'hw/boards/example_board.conf', 'hw/panels/example_fhd_133.conf'
-PANELS = target.PANELS
 PANEL_LABEL = C.read(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), 'panel').get('panel', 'label')     # what its sticker says
 fails = 0
 
@@ -87,11 +89,21 @@ def make_tree(d):
     # the stand-in for make: says what it was asked for, makes the image file; fails when a file "broken" is there, makes nothing
     # when a file "empty" is there, and names another panel in its manifest when a file "other" is there
     write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*${MAKEFLAGS:+ MAKEFLAGS}${SILMA_BOARD:+ SILMA_BOARD}"\n'
+          'echo "SDCC_BIN=~${SDCC_BIN#"$HOME"} SILMA_STYLE_GATE=$SILMA_STYLE_GATE"\n'
           '[ ! -e broken ] || { echo "a gate failed"; exit 2; }\n'
           'b=${1#BOARD=}; p=${2#PANEL=}; v=$b${3:+-dp}\ngrep -q "^$b + $p " hw/tested.conf || v=$v-$p\n'
           '[ -e empty ] || { mkdir -p build/$v/out; : > build/$v/out/silma-$v-1mb.bin; }\n[ ! -e other ] || p=other_panel\n'
           'mkdir -p build/$v/out; echo "{\\"flash\\": {\\"board\\": \\"$b\\"}, \\"panel\\": \\"$p\\"}" > build/$v/out/manifest.json\n')
     os.chmod(os.path.join(d, 'bin', 'make'), 0o755)
+    # the stand-in for the generators: refuses a pair when a file "refuse" is there (tests/host/test_panel_sizes.py runs the real ones)
+    write(os.path.join(d, 'tools', 'gen_pair.py'), 'import os, sys\n'
+          'sys.exit("gen_pair: gen_edid: the limits of the panel leave no picture" if os.path.exists("refuse") else 0)\n')
+    # a made-up compiler, its archive put into Silma's folder by hand: the first build unpacks it, no build asks the network
+    blob, lock = TC.fake_archive()
+    write(os.path.join(d, 'toolchain.lock'), lock)
+    write(os.path.join(d, 'home', '.cache', 'silma-compiler', TC.NAME), '')
+    with open(os.path.join(d, 'home', '.cache', 'silma-compiler', TC.NAME), 'wb') as f:
+        f.write(blob)
 
 
 def screens():
@@ -100,7 +112,9 @@ def screens():
     with tempfile.TemporaryDirectory() as d:
         make_tree(d)
         env = dict(os.environ, PATH=os.path.join(d, 'bin') + ':' + os.environ['PATH'], PYTHONDONTWRITEBYTECODE='1',
-                   PYTHONIOENCODING='utf-8', MAKEFLAGS='-j9', SILMA_BOARD='rtd2556t_97', SILMA_PANEL='097l1jy12a')
+                   PYTHONIOENCODING='utf-8', HOME=os.path.join(d, 'home'), MAKEFLAGS='-j9', SILMA_BOARD='rtd2556t_97', SILMA_PANEL='097l1jy12a')
+
+        env.pop('SDCC_BIN', None)
 
         def run(name, *args, answers='', show=None):
             r = subprocess.run([sys.executable, os.path.join(d, 'silma')] + list(args), cwd=d, env=env, input=answers, text=True,
@@ -158,8 +172,9 @@ def screens():
         write(os.path.join(d, BOARD), OWN)
         run('a board the firmware does not have', 'check', 'example_board', 'example_fhd_133')
         write(os.path.join(d, 'board/example_board/board.mk'), 'CHIP := rl6492\n')
-        run('a panel the firmware does not have', 'check', 'example_board', 'example_fhd_133')
-        write(os.path.join(d, PANELS), read(os.path.join(ROOT, PANELS)) + 'example_fhd_133\t14\ta test\n')
+        write(os.path.join(d, 'refuse'), '')
+        run('a panel no image can be made for', 'check', 'example_board', 'example_fhd_133')
+        os.remove(os.path.join(d, 'refuse'))
         run('setup, a pair nobody has run, not tried', 'setup', answers='example_board\n1\nno\n')
         run('setup, a pair nobody has run', 'setup', answers='example_board\n1\ntry\n\n', show='silma.conf')
         os.remove(os.path.join(d, 'empty'))
@@ -176,13 +191,156 @@ def screens():
         run('build it without the line', 'build')
         write(os.path.join(d, 'hw/panels/example_5v_116.conf'), V5)
         run('another voltage', 'check', 'example_board', 'example_5v_116')
+        run('share what Silma has', 'share', 'pcb800869', 'lp097qx1')
+        run('share one name', 'share', 'pcb800869')
+        new = put(OWN, status='new').replace('hdmi = works', 'hdmi = new')
+        write(os.path.join(d, BOARD), new)
+        run('share a new board and a new panel', 'share')
+        r = read(os.path.join(d, 'silma-share-example_board-example_fhd_133.txt'))
+        day, body = re.fullmatch(r'Silma hardware, shared by a user\. Made by \./silma share on (\d{4}-\d\d-\d\d)\.\n(.*)', r, re.S).groups()
+        want = 'pair: example_board + example_fhd_133\n\n===== %s =====\n%s===== %s =====\n%s===== end =====\n' % (BOARD, new, PANEL, FHD)
+        check('a shared file holds the two files as they are', body == want, day + body)
+        run('share a new panel for a known board', 'share', 'pcb800869', 'example_fhd_133')
+        r = read(os.path.join(d, 'silma-share-pcb800869-example_fhd_133.txt'))
+        check('a file Silma has is only named', r.count('.conf =====') == 1 and '\npair: pcb800869 + example_fhd_133\n' in r, r)
+        write(os.path.join(d, PANEL), put(FHD, label='N\u00e4ytt\u00f6 133'))
+        run('share a letter that does not fit', 'share')
+        write(os.path.join(d, PANEL), FHD + '# %s\n' % ('long ' * 40))
+        run('share a line that is too long', 'share')
     return out
+
+
+def device_screens():
+    """the commands with a device, in this process: the made-up device keeps its flash from one to the next, and its time is its own"""
+    import test_device_cmds as T
+    out = []
+    with tempfile.TemporaryDirectory() as top:
+        d = os.path.join(top, 'silma')          # a name of one length, so that no line breaks at another place
+        os.makedirs(d)
+        for rel in ('board', 'spec', 'tools'):
+            os.symlink(os.path.join(ROOT, rel), os.path.join(d, rel))
+        shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
+        write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*"\n[ ! -e broken ]\n')
+        os.chmod(os.path.join(d, 'bin', 'make'), 0o755)
+        dev, was = [None], (front.ROOT, front.compiler.ready, D.Cable, os.environ['PATH'], os.getcwd(), sys.stdin, sys.stdout)
+
+        def cable(bus):
+            if dev[0] is None:
+                return was[2](bus, os.path.join(d, 'no-outputs'))
+            return dev[0]
+
+        def run(name, *args, answers=''):
+            r, w = os.pipe()
+            os.write(w, answers.encode())
+            os.close(w)
+            sys.stdin, sys.stdout = os.fdopen(r, encoding='utf-8'), io.TextIOWrapper(io.BytesIO(), encoding='utf-8')
+            try:
+                code = front.main(['silma'] + list(args)) if isinstance(args[0], str) else args[0]()
+            except SystemExit as e:
+                code = e.code
+            finally:
+                sys.stdout.flush()
+                text = sys.stdout.buffer.getvalue().decode()
+                sys.stdin.close()
+                sys.stdin, sys.stdout = was[5:]
+            text = '$ ./silma %s\n' % ' '.join(args) + text if isinstance(args[0], str) else text
+            text = re.sub(r'\d{4}-\d\d-\d\d-\d{4}', 'YYYY-MM-DD-HHMM', text)
+            text = re.sub(r'\d{4}-\d\d-\d\d \d\d:\d\d', 'YYYY-MM-DD HH:MM', text)
+            out.append('=== %s\n%s[exit %d]\n' % (name, text, code))
+            return code
+
+        try:
+            front.ROOT, front.compiler.ready, D.Cable = d, lambda root, say: '/bin', cable
+            os.environ['PATH'] = os.path.join(d, 'bin') + ':' + was[3]
+            os.chdir(d)
+            run('no device', 'detect')
+            dev[0] = T.factory()
+            run('detect', 'detect')
+            run('status without a Silma', 'status')
+            run('restore without a copy', 'restore')
+            write(os.path.join(d, 'silma.conf'), 'board = pcb800869\npanel = lp097qx1\n')
+            run('install without an image', 'install')
+            image = T.image(os.path.join(d, 'build/pcb800869/out'), panel='lp097qx1')
+            run('install an image that ./silma build did not make', 'install')
+            hw = front.load_hw()
+            m = front.making(hw.boards['pcb800869'], hw.panels['lp097qx1'], False)
+            made = front.made_from(m, hw.boards['pcb800869'], hw.panels['lp097qx1'])
+            write(os.path.join(d, 'build/pcb800869', front.MADE), front.json.dumps(made))
+            with open(os.path.join(d, 'hw/panels/lp097qx1.conf'), 'a', encoding='utf-8') as f:
+                f.write('# a note\n')
+            run('install after a change of a file', 'install')
+            shutil.copy(os.path.join(ROOT, 'hw/panels/lp097qx1.conf'), os.path.join(d, 'hw/panels/lp097qx1.conf'))
+            run('install, another word', 'install', answers='yes\n')
+            check('nothing was written, and no copy was made', dev[0].flash == T.FACTORY and not os.path.exists(os.path.join(d, 'copies')))
+            run('install', 'install', answers='write\n')
+            check('the image is in the device', bytes(dev[0].flash[:0x10000]) == T.BANK0)
+            run('status', 'status')
+            run('restore: which copies', 'restore')
+            copy = [n for n in os.listdir(os.path.join(d, 'copies')) if n.endswith('.bin')]
+            run('restore', 'restore', os.path.join('copies', copy[0]), answers='write\n')
+            check('the device has its own firmware again', dev[0].flash == T.FACTORY)
+            run('backup into another folder', 'backup', '--copies', 'mine')
+            check('its copy is there', len([n for n in os.listdir(os.path.join(d, 'mine')) if n.endswith('.bin')]) == 1)
+            run('learn a board Silma knows', 'learn')
+            other = T.recorded('picture')
+            other['regs']['0x1031'] = '00'
+            dev[0] = T.Cable(T.FACTORY, other)
+            run('learn, and no learner can be made', 'learn')
+            T.image(os.path.join(d, 'build/first-learn-pcb800869'), learner=True)
+            run('learn, another word', 'learn', answers='no\n')
+            check('learn wrote nothing', dev[0].flash == T.FACTORY and not dev[0].erased and image)
+            # what the walk leaves (tests/host/test_learn_walk.py) goes into hw/, never over a file, and once
+            for n in range(2):
+                for kind, text in (('boards', OWN), ('panels', FHD)):
+                    write(os.path.join(d, 'learnt', kind, 'new_one.conf'), text + '# learnt\n' * n)
+                learnt = [os.path.join(d, 'learnt', kind, 'new_one.conf') for kind in ('boards', 'panels')]
+                code = max([run('the end of a learn, files %d, time %d' % (n + 1, i + 1), lambda: front.adopt(learnt)) for i in range(2)])
+            check('learnt files are taken over beside the others', code == 0 and all(
+                sorted(x for x in os.listdir(os.path.join(d, 'hw', kind)) if x.startswith('new')) == ['new_one.conf', 'new_one_2.conf']
+                for kind in ('boards', 'panels')))
+        finally:
+            front.ROOT, front.compiler.ready, D.Cable, os.environ['PATH'] = was[:4]
+            os.chdir(was[4])
+            sys.stdin, sys.stdout = was[5:]
+        shutil.rmtree(T.TMP)
+    return out
+
+
+def test_person():
+    """after sudo the rest runs as the person: groups first, the user last, and nothing for a root without sudo"""
+    did, keep = [], {n: getattr(os, n) for n in ('geteuid', 'initgroups', 'setgid', 'setuid')}
+    env = {k: os.environ.get(k) for k in ('SUDO_UID', 'SUDO_GID', 'HOME')}
+    try:
+        for n in ('initgroups', 'setgid', 'setuid'):
+            setattr(os, n, lambda *a, n=n: did.append(n))
+        for uid, sudo, want in ((0, True, ['initgroups', 'setgid', 'setuid']), (0, False, []), (1000, True, [])):
+            os.geteuid = lambda uid=uid: uid
+            for k, v in (('SUDO_UID', str(keep_uid())), ('SUDO_GID', '1')):
+                os.environ.pop(k, None)
+                if sudo:
+                    os.environ[k] = v
+            did.clear()
+            front.as_person()
+            check('sudo: user %d, %s' % (uid, 'by sudo' if sudo else 'not by sudo'), did == want, did)
+    finally:
+        for n, f in keep.items():
+            setattr(os, n, f)
+        for k, v in env.items():
+            os.environ.pop(k, None)
+            if v is not None:
+                os.environ[k] = v
+
+
+def keep_uid():
+    """a user of this computer that is not root"""
+    import pwd
+    return min(p.pw_uid for p in pwd.getpwall() if p.pw_uid)
 
 
 # ---- 2. the refusals -------------------------------------------------------------------------------------------
 
 def refusals():
-    """{id of a refusal: (board text, panel text, lines of silma.conf, made)}: each a sound pair with one fault"""
+    """{id of a refusal: (board text, panel text, lines of silma.conf, made of check_pair)}: each a sound pair with one fault"""
     q = {'KIND': (OWN, LVDS), 'SUPPLY-DIFF': (OWN, V5), 'SUPPLY-UNKNOWN': (OWN, put(FHD, supply='not known')),
          'LANES': (put(OWN, lanes='1', lane_order='0'), FHD),
          'SPEED': (OWN, put(FHD, lanes='1')), 'SPEED-COMMON': (OWN, put(FHD, lane_speeds='5.4 Gb/s', use_lane_speed='5.4 Gb/s')),
@@ -191,7 +349,8 @@ def refusals():
          'BACKLIGHT-UNKNOWN': (OWN, FHD.replace('own driver', 'not known')),
          'CONNECTOR-DIFF': (put(OWN, connector='edp 40 contacts'), FHD), 'CONNECTOR-UNKNOWN': (OWN, put(FHD, connector='not known')),
          'BOARD-STATUS': (put(OWN, status='new').replace('hdmi = works', 'hdmi = new'), FHD),
-         'INPUT': (OWN, FHD, 'usb-c = yes\n'), 'NOT-MADE': (OWN, FHD, '', ('lp097qx1',)), 'NO-FIRMWARE': (OWN, FHD, '', ()),
+         'INPUT': (OWN, FHD, 'usb-c = yes\n'), 'NOT-MADE': (OWN, FHD, '', lambda b, p: 'a reason for %s + %s.' % (b, p)),
+         'NO-FIRMWARE': (OWN, FHD, '', lambda b, p: None),
          'UNTESTED': (OWN, FHD)}
     return {k: v + ('', None)[len(v) - 2:] for k, v in q.items()}
 
@@ -233,13 +392,13 @@ def test_refusals():
 # lines of the real files that no table of the firmware holds
 NOT_COMPARED = {
     'boards': ('board name', 'board printed', 'board status', 'inputs hdmi', 'inputs usb-c', 'panel port kind', 'panel port connector',
-               'panel port lanes', 'panel port lane speed', 'panel port lane polarity', 'panel port supply', 'panel port backlight',
+               'panel port lanes', 'panel port lane speed', 'panel port supply', 'panel port backlight',
                r'adapter .*', r'option \S+ (question|choices|no|yes|mirrored|normal)', 'option backlight-switch default'),
     'panels': ('panel name', 'panel label', 'panel status', 'panel size', r'connection (kind|connector|lane speeds|supply)', 'backlight .*',
                'reports ids')}
 UPPER_ONLY = ('seen working h total', 'limits preferred h total', 'limits experimental h total')     # one lower end for all: [limits]
 # (the word "reversed" of the dimming line is held by no table either)
-WORDS = {'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
+WORDS = {'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
          'push-pull': 'open drain', 'open drain': 'push-pull', 'high': 'low', 'low': 'high', 'input': 'analog', 'analog': 'input',
          'RTD2556VD': 'RTD2556T', 'RTD2556T': 'RTD2556VD', 'released': 'low', 'red': 'green', 'green': 'red', '0 1 2 3': '1 0 2 3', '1 0 3 2': '0 1 3 2',
          '5E 60 14': '5E 60 15', '800 mV': '600 mV', '400 mV': '600 mV', '0 dB': '3.5 dB', '2.7 Gb/s': '1.62 Gb/s', '0x': '0x1'}
@@ -266,11 +425,11 @@ def numbers(path, kind):
     try:
         got = [V.board(c)] if kind == 'board' else [V.panel(c), V.limits(c)]
         out = [(k, n.value) for x in got for k, n in x.items()]
-        if kind == 'board':             # the pins, the LEDs and the HDMI wiring
+        if kind == 'board':             # the pins, the LEDs, the wiring of HDMI and of the lanes
             root, name = os.path.dirname(os.path.dirname(os.path.dirname(path))), os.path.basename(path)[:-len('.conf')]
             chip = target.chip_of(root, name)
             pins, setup = gen_board.load(root, name), gen_board.setup_of(root, chip)
-            out += [gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(pins, gen_board._wiring(root, name), name),
+            out += [gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(root, pins, name),
                     gen_board.render_asm(pins, setup, name), gen_board.render_bl(pins, name)]
         return out
     except (C.ConfError, gen_board.SpecError):
@@ -294,6 +453,7 @@ def test_gate():
         # the tables stay the same here, only hw/ changes: read them once
         G.read = functools.lru_cache(None)(G.read)
         gen_board.chip_values = functools.lru_cache(None)(gen_board.chip_values)
+        gen_board.link_names = functools.lru_cache(None)(gen_board.link_names)
         gen_board.chip_pins = functools.lru_cache(None)(gen_board.chip_pins)
         board_spec.flash_map = functools.lru_cache(None)(board_spec.flash_map)
         tried = 0
@@ -341,9 +501,9 @@ def test_gate():
         broken('a line of a panel file without a word about its source', 'hw/panels/097l1jy12a.conf',
                lambda t: t.replace('[reports]', '[limits experimental]\nrefresh = from 20 Hz\n\n[reports]'), 'HW-SOURCE')
         broken('a source for a line that is gone', 'hw/panels/lp097qx1.conf', lambda t: re.sub(r'(?m)^line rate .*\n', '', t), 'HW-SOURCE')
-        write(os.path.join(d, PANEL), FHD)
+        write(os.path.join(d, PANEL), FHD.replace('130 .. 150 MHz', '130 .. 300 MHz'))
         broken('a pair names a panel no image can be made for', 'hw/tested.conf',
-               lambda t: t.rstrip('\n') + '\npcb800869 + example_fhd_133 = works\n', 'no menu and no list')
+               lambda t: t.rstrip('\n') + '\npcb800869 + example_fhd_133 = works\n', 'no image can be made')
         os.remove(os.path.join(d, PANEL))
         os.rename(os.path.join(d, 'hw/panels/lp097qx1.conf'), os.path.join(d, 'kept'))
         rc, out = gate(d)
@@ -360,7 +520,7 @@ def test_gate():
 
 
 def main():
-    now = screens()
+    now = screens() + device_screens()
     if sys.argv[1:] == ['--write']:
         write(SCREENS, ''.join(now))
         print('written: %s, %d screens' % (os.path.relpath(SCREENS, ROOT), len(now)))
@@ -373,6 +533,7 @@ def main():
     wide = [ln for t in now for ln in t.split('\n') if len(ln) > 100 and not ln.startswith('===')]
     check('no line is wider than 100 characters', not wide, wide)
     check('no command broke off with an error of the program', not any('Traceback' in t for t in now))
+    test_person()
     test_refusals()
     test_gate()
     print('test_silma: %s' % ('FAIL (%d)' % fails if fails else 'PASS'))

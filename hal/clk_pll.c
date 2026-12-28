@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * M2PLL start for the RUN clock profile (spec/seq/clock_run.tsv steps 2-13). Linked only when
+ * M2PLL start for the RUN clock profile (seq/clock_run.tsv steps 2-13). Linked only when
  * SILMA_CLK_RUN=1; the crystal-only build gets the no-op hooks of hal/clk.h.
  */
 #include "chip_sfr.h"
@@ -10,15 +10,15 @@
 #include "hal/clk.h"
 #include "hal/delay.h"
 
-/* minimum waits of spec/seq/clock_run.tsv steps 8 and 12 (belief there: factory timing) */
+/* minimum waits of seq/clock_run.tsv steps 8 and 12 (belief there: factory timing) */
 #define PLL_UP_US     150u
 #define PLL_SETTLE_US 1000u
-/* watchdog set pulse >= 5 us (spec/seq/clock_run.tsv step 10) */
+/* watchdog set pulse >= 5 us (seq/clock_run.tsv step 10) */
 #define WDSET_PULSE_US 10u
 
 /**
  * clk_pll_on() - program the M2PLL for the RUN profile and power it on
- * (spec/seq/clock_run.tsv steps 2-7)
+ * (seq/clock_run.tsv steps 2-7)
  *
  * Context: phase 08, main context; the caller waits >= 150 us (PLL power-up), then
  * clk_pll_wd_pulse().
@@ -36,7 +36,7 @@ void clk_pll_on(void)
 }
 
 /**
- * clk_pll_wd_pulse() - pulse the M2PLL watchdog set bit (spec/seq/clock_run.tsv steps 9-11)
+ * clk_pll_wd_pulse() - pulse the M2PLL watchdog set bit (seq/clock_run.tsv steps 9-11)
  *
  * Context: main context, busy-waits WDSET_PULSE_US; the caller then waits >= 1 ms (PLL settle).
  */
@@ -48,7 +48,7 @@ void clk_pll_wd_pulse(void)
 }
 
 /**
- * clk_pll_run() - check the M2PLL, switch the MCU clock to it (spec/seq/clock_run.tsv steps
+ * clk_pll_run() - check the M2PLL, switch the MCU clock to it (seq/clock_run.tsv steps
  * 13-22)
  *
  * Check: an abnormal PLL is powered down again, so the MCU stays on the crystal. Switch:
@@ -82,7 +82,7 @@ bool clk_pll_run(void)
 }
 
 /**
- * clk_pll_stop() - MCU back on the crystal, M2PLL off (spec/seq/clock_save.tsv steps 4-13)
+ * clk_pll_stop() - MCU back on the crystal, M2PLL off (seq/clock_save.tsv steps 4-13)
  *
  * The tick in progress starts again at the crystal's reload: at the RUN count left in the timer
  * it would last up to six ticks. No block may take its clock from the M2PLL any more.
@@ -106,9 +106,9 @@ void clk_pll_stop(void)
 }
 
 /**
- * clk_pll_resume() - M2PLL on again and the MCU clock from it (spec/seq/clock_save.tsv step 14)
+ * clk_pll_resume() - M2PLL on again and the MCU clock from it (seq/clock_save.tsv step 14)
  *
- * The steps of the boot (spec/seq/clock_run.tsv 2-22) in one call: about 1.3 ms of busy wait, so
+ * The steps of the boot (seq/clock_run.tsv 2-22) in one call: about 1.3 ms of busy wait, so
  * that a key wake finds the RUN clock in the same event (the panel's power-on needs it).
  *
  * Context: main context, crystal profile with its delay calibration.

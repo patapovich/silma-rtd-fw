@@ -1,7 +1,7 @@
 # OSD driver values that are not layout (tools/gen_osd.py reads this file; the driver ip/osd uses the generated names).
 # Fixed controls: the values the reference build writes before its first show (write_sets.md "Minimal show", the fixed
 # controls write), copied until OF-OSD-OFFSETS explains them. Upload and timing items: Silma choices; pass times.
-# Times: 21.925 cycles per us = MCU clock 87.70 MHz (profile RUN of spec/seq/boot_order.md) / 4 clocks per machine cycle
+# Times: 21.925 cycles per us = MCU clock 87.70 MHz (profile RUN of seq/boot_order.md) / 4 clocks per machine cycle
 # (emu2 models/dw8051.py); emu2 has no code cache, so each 16 B code line touched adds 3 us of flash fetch
 # (spec/backlight.md BLD.ISR; the line size is open, 16 B lines give the most lines). meas_* rows:
 # one emu2 reading each, with the log of this run directory (the bench logs are private).

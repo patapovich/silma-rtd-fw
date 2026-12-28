@@ -1,6 +1,6 @@
 # What the lock of the receiver PHY of the RL6432 takes from the TMDS clock (spec/first.md "The bands"): one column per
 # row of the clock, named by its lowest clock in 0.1 MHz (CHIP_TMDS_BAND_LO_100KHZ of chip/rl6432/chip_cfg.h). The
-# params are the slots of the step table rx_lock (spec/seq/rx_phy_rl6432.tsv) in their order, then the slot of
+# params are the slots of the step table rx_lock (seq/rx_phy_rl6432.tsv) in their order, then the slot of
 # rx_adapt. A value belongs to the field or register of its key. tools/gen_rxrows.py writes chip/rl6432/rxphy_rows.c
 # and .h (make rxphy). The line "seen" is the evidence of a whole row: a lock on the board with it.
 param	key	from_240	from_376	from_701	from_751	from_1001	from_1500	from_2000	from_2500	source	meaning

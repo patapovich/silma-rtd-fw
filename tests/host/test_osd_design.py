@@ -722,8 +722,8 @@ def test_second_stream():
 
 def test_ofl_letters():
     """the letter files (tools/osd_mockup.py glyphs) name the licence like the tile files"""
-    names = [n for n in sorted(os.listdir(D.OSD)) if n.startswith('glyphs_') and n.endswith('.txt')]
-    assert names
+    names = [n for n in sorted(os.listdir(D.OSD)) if n.startswith(('glyphs_', 'letters_')) and n.endswith('.txt')]
+    assert len(names) > 1
     for name in names:
         with open(os.path.join(D.OSD, name), encoding='utf-8') as f:
             text = f.read(1500)
