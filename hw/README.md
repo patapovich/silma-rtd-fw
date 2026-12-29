@@ -10,11 +10,11 @@ the first build takes about half a minute longer, on a panel with very fine pixe
 small for the menu (fewer than about 600 lines) or its limits leave no picture.
 
 For the people who build the firmware (somebody who only writes a file needs none of this): of a board's file the chip, the pins, the
-LEDs, the wiring of HDMI and of the lanes, the kind of sound, the dimming, the crystal and the drive level go into the image (`make
-boardgen` after a change). Flash places, keys and the times and outputs of the sound still stand in tables of the board too; a gate
-of the build (`hwfiles`) keeps the file equal to those of the first two. The lines `infrared`, `[button readings]`,
-`[sound]` and the words `with option NAME` are for the file of a new board: no image takes them from the
-file yet, so the gate refuses them in the file of a board that has images. Another gate (`hwdata`) keeps code out: no file of `board/` is written by hand, and
+LEDs, the wiring of HDMI and of the lanes, the kind of sound, the dimming, the crystal, the drive level and the buttons go into the image
+(`make boardgen`, after a change of the buttons `make keys`, of the sound `make audiocfg`). Flash places still stand in a table of the
+board too; a gate of the build (`hwfiles`) keeps the file equal to it. `infrared = fitted` and, on another line than `backlight dimming`, the
+words `with option NAME` are for the file of a new board: no image takes them from the file yet, so the gate refuses them in the
+file of a board that has images. Another gate (`hwdata`) keeps code out: no file of `board/` is written by hand, and
 no shared source or tool names a board; what still does stands in `tools/gates/hwdata.tsv`, a list that only gets shorter.
 
 `./silma check FILE` finds every mistake in a file, says the line, and lists what is still to fill in. A file name is small letters,
@@ -28,7 +28,7 @@ other files keep working.
   data sheet names (`vertical blank`, `v total in a window`, `stream timing ignored`) `not known` is an answer, and `./silma check` says
   what an image takes in their place. Every other open line keeps the file from an image; it can still be checked, kept and shared. With
   a board whose status is `works`, `./silma check BOARD PANEL` says whether the two fit, and `./silma build` makes the image.
-- **A new board: its file is not enough yet.** The firmware also needs tables of the board for its flash, its buttons and the pins that
+- **A new board: its file is not enough yet.** The firmware also needs tables of the board for its flash and the pins that
   are never written, and somebody has to prove them on a real board. `./silma check BOARD PANEL` still compares your two files line by
   line (supply, lanes, speed, clock, backlight, connector) and says last that no image exists. What you can do: keep the files,
   `./silma share BOARD PANEL`, and for a device that still runs its factory firmware `./silma learn`.
@@ -134,9 +134,9 @@ Nobody has measured a new panel, so its file is the data sheet in these words. `
 | `[adapter NAME]`, may be left out | `name`, `backlight`, `backlight switch` (may be left out) | a small board between this board and a panel, and what it adds |
 | `[option NAME]`, may be left out | `question`, `choices`, `default`, a name of your own (may be left out) | a thing that differs between copies of the board, with one line per choice that says what it means; `./silma setup --all` asks it |
 | `[pins]` | one line per use, below | a pin that is not listed and has no fixed job in the chip is never written |
-| `[backlight dimming]`, may be left out | `frequency`, `shortest pulse` | only for a board that dims by an output of the chip (a line `backlight dimming` in `[pins]`, or the wire to pin 80 of an RL6492): the frequency in Hz and the shortest pulse that still gives steady light, in us, both measured on the board |
-| `[button readings]`, may be left out | a name of your own | one line per button of the key set, and `idle`: what the chip reads on a buttons pin (0 to 255) while that button is held: `menu = buttons, 64 .. 88`; `buttons 2` for a button on the second pin; `idle` = no button. `./silma learn` leaves what it read as notes in the file |
-| `[sound]`, may be left out | `outputs`, `amplifier` | only with `audio` other than `none`. `outputs` = what is connected, in words (`speaker, headphone`); `amplifier` = `none` (no amplifier on the board), `always muted` (nothing is connected to it, or nobody knows which amplifier chip it is) or `released to play` (speakers are connected and it plays; then its pin stands in `[pins]` as `amplifier mute`) |
+| `[backlight dimming]`, may be left out | `frequency`, `shortest pulse` | only for a board that dims by an output of the chip (a line `backlight dimming` in `[pins]`): the frequency in Hz and the shortest pulse that still gives steady light, in us, both measured on the board |
+| `[button readings]`, may be left out | a name of your own | one line per button of the key set, and `idle` = no button: what the chip reads on a buttons pin (0 to 255) while that button is held: `menu = buttons, 64 .. 88`; `buttons 2` for a button on the second pin. The chip reads in steps of 8, and a range is at least one step wider on each side than what you read, for copies of the board with other parts; no two ranges may meet. With buttons on two pins `idle` is a range up to 255 (`buttons, 232 .. 255`). `./silma learn` writes these lines. When up and down run the wrong way, the option `button-direction` with the choices `mirrored, normal` swaps them |
+| `[sound]`, may be left out | `outputs`, `amplifier` | needed with `audio` other than `none`, and only then. `outputs` = what is connected, in words (`speaker, headphone`); `amplifier` = `none` (no amplifier on the board), `always muted` (nothing is connected to it, or nobody knows which amplifier chip it is) or `released to play` (speakers are connected and it plays; then its pin stands in `[pins]` as `amplifier mute`) |
 | `[protected flash]` | `keys of the board`, a name of your own (may be left out) | what no image ever writes; any other place stands under a name of your own (`settings 1`, `factory data 1`). Naming a place too many costs nothing, so a place you only believe in is written, with the doubt in a note. `keys of the board` must be known before the status can be `works`. `none` = somebody has read the whole factory firmware and it keeps no keys; it is never a way past the check, because keys that were written over cannot be made again |
 
 ### A pin line

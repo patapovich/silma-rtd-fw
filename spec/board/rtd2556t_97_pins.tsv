@@ -15,8 +15,8 @@ fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
 0x1009	P3.1	not identified	0	0x03	-	0	leave at reset, no write	-
 0x100A	P3.2	HDMI connector DDC SCL / SDA pair (DDC1)	1	0x00	-	1	keep the reset function	the debug slave answers here
 0x100B	P3.3	HDMI connector DDC SCL / SDA pair (DDC1)	1	-	-	1	keep the reset function	as P3.2
-0x100C	P3.4	key line 0: MENU, plus, minus, EXIT	1	0x03	-	0	0x03, key converter (gpio_safe_init)	spec/keys/adc_ladder.tsv
-0x100D	P3.5	key line 1: POWER	1	0x03	-	0	0x03, key converter (gpio_safe_init)	spec/keys/adc_ladder.tsv
+0x100C	P3.4	key line 0: MENU, plus, minus, EXIT	1	0x03	-	0	0x03, key converter (gpio_safe_init)	hw/boards/rtd2556t_97.conf
+0x100D	P3.5	key line 1: POWER	1	0x03	-	0	0x03, key converter (gpio_safe_init)	hw/boards/rtd2556t_97.conf
 0x100E	P3.6	not identified	1	0x01	-	1	leave at reset, no write	-
 0x100F	P3.7	not identified	1	0x01	-	1	leave at reset, no write	-
 0x1010	P4.0	not identified	1	0x01	-	1	leave at reset, no write	-

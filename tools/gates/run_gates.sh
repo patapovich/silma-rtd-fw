@@ -21,7 +21,7 @@ mkdir -p "$AST" "$OUT"
 rm -f "$OUT"/*.txt "$OUT"/*.csv
 rc=0
 GJ=${SILMA_JOBS:-1}
-CHIP=${CHIP:?}                  # the chip of the board (board/<board>/board.mk, Makefile passes it)
+CHIP=${CHIP:?}                  # the chip of the board (Makefile passes it)
 BOARD=${BOARD:?}                # the board (Makefile passes it): its flash map names the HDCP key range
 PAIR_DIR=${PAIR_DIR:?}          # the folder of the files made for the board and its panel (Makefile passes it): the style gate checks them
 export BOARD PAIR_DIR

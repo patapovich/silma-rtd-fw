@@ -24,7 +24,7 @@ REPLY_S = 0.003                 # spec/debug_slave.md: at least 1 ms from a comm
 POLL_S = 0.02
 NONE16 = 0xFFFF
 KEY_FN = 0x03                   # code of a pin that is on the key converter
-KEY_PINS = {'rl6492': (0x103A, 0x103B, 0x103C, 0x103D)}     # spec/keys/adc_ladder.tsv: the pins of its lines 0 to 3
+KEY_PINS = {'rl6492': (0x103A, 0x103B, 0x103C, 0x103D)}     # spec/chip/rl6492/boot.tsv pins_buttons: the pins of its lines 0 to 3
 KEY_RESULT = 0xFF09             # spec/chip/rl6492/regs.tsv: result of line 0, the others follow
 KEY_STEP = 8                    # the converter has 5 bits, at the top of the byte
 XTAL_KHZ = 14318                # the crystal the learner's clock setting is made for
@@ -358,7 +358,8 @@ def key_lines(picture, chip):
 
 
 def buttons(dev, lines, names, tell, wait_s=20.0):
-    """each button of NAMES pressed once, tell(name) asks for it -> {name: (line, lowest, highest value that means it)}
+    """each button of NAMES pressed once, tell(name) asks for it -> {name: (line, lowest, highest value that means it)},
+    and last 'idle': the same for no button, on the first line that has one
 
     A button counts when one line has left its value at rest and holds still for a quarter of a second. Its window is one step
     of the converter wider on each side than the value seen; two buttons whose windows meet are refused."""
@@ -384,6 +385,14 @@ def buttons(dev, lines, names, tell, wait_s=20.0):
         out[name] = (n, lo, hi)
         if _steady(dev, lines, lambda x: all(abs(x[n] - rest[n]) <= KEY_STEP for n in lines), wait_s) is None:
             raise Refused('the button "%s" does not come back' % name)
+    used = sorted({w[0] for w in out.values()})
+    if len(used) > 1:                           # with two lines one range holds for both: up to 255, from two steps under the rest or above every button
+        lo = max(min(rest[n] for n in used) - 2 * KEY_STEP, max(w[2] for w in out.values()) // KEY_STEP * KEY_STEP + KEY_STEP)
+        if lo > min(rest[n] for n in used):
+            raise Refused('a button reads almost as no button does')
+        out['idle'] = (used[0], lo, 0xFF)
+    elif used:
+        out['idle'] = (used[0], rest[used[0]], rest[used[0]])
     return out
 
 
@@ -442,7 +451,7 @@ def first_panel(root=ROOT):
     """the rows of the first board and its panel: what no device tells (the waits) is taken from them"""
     import gen_panel as G
     import target
-    return G.profile(root, target.load(root, target.FIRST_BOARD, 'lp097qx1'))[0]
+    return G.profile(root, target.load(root, target.first_board(root)))[0]
 
 
 def panel_data(values, link, chip='rl6492', root=ROOT):

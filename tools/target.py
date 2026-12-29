@@ -4,7 +4,8 @@
 """target.py: the board, chip and panel a tool works for.
 
 The board comes from the environment variable SILMA_BOARD, which the Makefile sets from BOARD=; a tool started by
-hand without it works for FIRST_BOARD. The board names its chip (CHIP of board/<board>/board.mk). Board and panel are
+hand without it works for the first board of hw/tested.conf, as make does without BOARD=. What else is asked about a board
+(chip, sound, way of dimming, first image only) is read from its file hw/boards/<board>.conf. Board and panel are
 a pair: the panel is SILMA_PANEL (make PANEL=, a name of hw/panels/), and without it that of the board's first line in
 hw/tested.conf. No other file names the panel of a board. What the panel is stands in its file hw/panels/<panel>.conf,
 and an image is made from that file (tools/silmalib/values.py), whatever the panel's size: for one the menu's pages were
@@ -17,18 +18,23 @@ So no generator or gate holds one of the names itself (docs/porting-guide.md, se
 runs the generators on a tree whose board, chip and panel have other names, and with a second panel.
 
 board()         -> name of the board
+facts(root, b)  -> Facts(chip, sound, dimming, first_only) of the board's file
+boards(root)    -> the boards of the firmware: those with a file and a folder board/<board>/
 load(root)      -> Target(board, chip, panel); load(root, b) -> that of board b with its own panel
 load(root, b, p) -> the same for the panel p
-first(root)     -> (board, chip) of the first board: the tables of another board and chip stand over theirs
+first(root)     -> (board, chip) of the first line of hw/tested.conf: the tables of another board and chip stand over theirs
 panels(root)    -> {panel: number} of the table
 number(root, p) -> the number of a panel, OWN_FILE without a row
 pair_dir(root, t) -> the folder of the files made for the pair t
 
-  target.py pair BOARD [PANEL]    the Makefile's question: prints PANEL and own (the board's own pair) or other
+  target.py make BOARD [PANEL]    the Makefile's question, either one may be empty. Prints nine words: board, chip, sound (dac, dout, none),
+                                  dimming (hw-pwm, soft-pwm), first or all (the images there are), panel, own (the board's own pair) or
+                                  other, first board and its chip
   target.py accept PANEL XMP0133  the same for make ACCEPT_ID=: prints the id as the number the firmware compares
 """
 import collections
 import functools
+import glob
 import os
 import re
 import subprocess
@@ -38,7 +44,6 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from silmalib import conf, values  # noqa: E402
 
-FIRST_BOARD = 'pcb800869'      # make's default (Makefile BOARD)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = re.compile(r'[a-z0-9_]+')
 PAIRS = os.path.join('hw', 'tested.conf')
@@ -47,6 +52,10 @@ PANEL_COLS = ['panel', 'number', 'why']
 OWN_FILE = 15                  # the last number of the image header's 4 bits (spec/update/package.md): a panel without a row
 
 Target = collections.namedtuple('Target', 'board chip panel')
+# chip: the family of the chip (chip/<family>/). dimming: hw-pwm = an output of the chip dims, soft-pwm = the enable pin by Timer1.
+# first_only: no image but a first one and trial images (docs/porting-guide.md)
+Facts = collections.namedtuple('Facts', 'chip sound dimming first_only')
+SOUND = ('dac', 'dout', 'none')
 
 
 def stop(text):
@@ -59,7 +68,7 @@ def read(root, path):
 
 
 def board():
-    b = os.environ.get('SILMA_BOARD') or FIRST_BOARD
+    b = os.environ.get('SILMA_BOARD') or first_board()
     if not NAME.fullmatch(b):
         stop('SILMA_BOARD %r is no board name (small letters, digits, _)' % b)
     return b
@@ -99,7 +108,7 @@ def fits(root, p):
 def why_not(root, b, p):
     """'' when an image can be made for the board b with the panel p, else the reason; None when there is no firmware for the board.
     The generators of the build are asked (tools/gen_pair.py why), except for the board's own panel, whose files are there"""
-    if not os.path.exists(os.path.join(root, 'board', b, 'board.mk')):
+    if b not in boards(root):
         return None
     why = fits(root, p)
     if why or p == own_panel(root, b):
@@ -111,33 +120,63 @@ def why_not(root, b, p):
     return re.sub(r'^(gen_\w+: )+', '', (r.stdout.strip() or 'no reason given').splitlines()[-1]) if r.returncode else ''
 
 
+def pairs(root):
+    """[(board, panel)] of hw/tested.conf in its order"""
+    found = (re.match(r'[ \t]*([a-z0-9_]+)[ \t]*\+[ \t]*([a-z0-9_]+)[ \t]*=', ln) for ln in read(root, PAIRS).splitlines())
+    return [m.groups() for m in found if m]
+
+
 def own_panel(root, b):
     """the panel of the first line of hw/tested.conf that names the board, '' without one"""
-    for ln in read(root, PAIRS).splitlines():
-        m = re.match(r'[ \t]*([a-z0-9_]+)[ \t]*\+[ \t]*([a-z0-9_]+)[ \t]*=', ln)
-        if m and m.group(1) == b:
-            return m.group(2)
+    return next((p for x, p in pairs(root) if x == b), '')
+
+
+def first_board(root=ROOT):
+    return pairs(root)[0][0] if pairs(root) else stop('%s has no pair: name the board (make BOARD=)' % PAIRS)
+
+
+def boards(root):
+    """the boards of the firmware; a file without a folder of generated files is somebody's work in progress"""
+    names = [os.path.basename(p)[:-len('.conf')] for p in sorted(glob.glob(os.path.join(root, 'hw', 'boards', '*.conf')))]
+    return [n for n in names if os.path.isdir(os.path.join(root, 'board', n))]
+
+
+def family(root, name):
+    """the chip family (chip/<family>/) of a chip by the name a board's file gives it, '' for a name no file of hw/chips/ has"""
+    for path in sorted(glob.glob(os.path.join(root, 'hw', 'chips', '*.conf'))):
+        chip = conf.read(path, 'chip', os.path.relpath(path, root))
+        if chip.get('chip', 'name') == name:
+            return chip.get('chip', 'family')
     return ''
 
 
-def chip_of(root, b):
-    """the chip of a board: a fact of the board alone, no pair is asked for"""
-    path = os.path.join('board', b, 'board.mk')
+def facts(root, b):
+    """what the build asks about a board alone; no pair is asked for"""
+    rel = 'hw/boards/%s.conf' % b
+    if not os.path.exists(os.path.join(root, rel)):
+        stop('no board %s (%s)' % (b, rel))
     try:
-        text = read(root, path)
-    except FileNotFoundError:
-        stop('no board %s (%s)' % (b, path))
-    if re.search(r'^[ \t]*(override[ \t]+)?PANEL[ \t]*[:?+]?=', text, re.M):
-        stop('%s names a panel: the pairs are in %s' % (path, PAIRS))
-    m = re.search(r'^CHIP[ \t]*:=[ \t]*(\S+)[ \t]*$', text, re.M)
-    if not m or not NAME.fullmatch(m.group(1)):
-        stop('%s does not set CHIP' % path)
-    return m.group(1)
+        c = values.read(root, 'board', b)
+        chip = family(root, c.get('board', 'chip'))
+    except conf.ConfError as e:
+        stop(str(e))
+    if not chip:
+        stop('%s: chip = %s: no file of hw/chips/ has this name' % (rel, c.get('board', 'chip')))
+    sound = c.get('board', 'audio')
+    if sound not in SOUND:
+        stop('%s: audio = %s: an image needs one of %s' % (rel, sound, ', '.join(SOUND)))
+    dims = c.get('pins', 'backlight dimming')
+    own = dims and 'with option ' not in dims       # a pin that only some copies use does not dim the board as delivered
+    return Facts(chip, sound, 'hw-pwm' if own else 'soft-pwm', c.get('board', 'status') != 'works')
+
+
+def chip_of(root, b):
+    return facts(root, b).chip
 
 
 def first(root=ROOT):
-    """FIRST_BOARD and its chip; a tree without that board has its own board for it (tests/host/test_target.py)"""
-    b = FIRST_BOARD if os.path.exists(os.path.join(root, 'board', FIRST_BOARD, 'board.mk')) else board()
+    """the first board and its chip"""
+    b = first_board(root)
     return b, chip_of(root, b)
 
 
@@ -177,11 +216,14 @@ def main(argv):
     if len(argv) == 4 and argv[1] == 'accept':
         print('0x%08XUL' % accepted(ROOT, argv[2], argv[3]))
         return 0
-    if len(argv) not in (3, 4) or argv[1] != 'pair':
+    if len(argv) not in (3, 4) or argv[1] != 'make':
         print(__doc__)
         return 2
-    t = load(ROOT, argv[2], argv[3] if len(argv) == 4 else None)
-    print(t.panel, 'own' if t.panel == own_panel(ROOT, t.board) else 'other')
+    b = argv[2] or first_board()
+    if not NAME.fullmatch(b):
+        stop('BOARD=%s is no board name (small letters, digits, _)' % b)
+    t, f = load(ROOT, b, ''.join(argv[3:]) or None), facts(ROOT, b)
+    print(*t[:2], f.sound, f.dimming, 'first' if f.first_only else 'all', t.panel, 'own' if t.panel == own_panel(ROOT, b) else 'other', *first())
     return 0
 
 

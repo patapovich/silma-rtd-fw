@@ -4,7 +4,7 @@
  * AD key debounce (spec/keys/README.md "Key reading facts"): one ADC sample of a resistor key
  * ladder in, the stable mask of the pressed keys out. Pure: the caller reads the ADC every
  * KEY_DEBOUNCE_PERIOD_MS and passes the sample. A position counts after its own number of equal
- * samples in a row (spec/keys/adc_ladder.tsv column samples): a release
+ * samples in a row (spec/keys/keysets.tsv column samples): a release
  * ramp that crosses another window for a sample or two gives nothing.
  *
  * A board with its keys on two ADC lines passes KEY_SCAN_CODE() of the line that is not idle

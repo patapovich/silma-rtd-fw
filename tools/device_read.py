@@ -84,7 +84,7 @@ def plans(root):
         if ('chip', chip) not in ids or sum(x[0] == 'gate' for x in rows) != 1:
             raise ValueError('%s: chip %s needs its identity in target.tsv and one gate' % (TABLE, chip))
         out[chip] = {'id': [[reg, value] for reg, value, _ in ids['chip', chip]], 'rows': rows}
-    return {'format': FORMAT, 'chips': out, 'boards': {n: _board(root, n) for n in gen_board.boards(root)}}
+    return {'format': FORMAT, 'chips': out, 'boards': {n: _board(root, n) for n in target.boards(root)}}
 
 
 def _board(root, name):

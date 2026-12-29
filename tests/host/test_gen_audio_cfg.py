@@ -5,7 +5,7 @@
 tools/gates/audio_configs.py (what the compile-only audio builds may link): the committed headers are fresh; the first board has a
 DAC and an amplifier no image releases; refused descriptions: an unknown output, two kinds, a missing amplifier row,
 a DAC without its times, times without a DAC, an EDID with audio and no output, a release without an output, a row
-twice, a board.mk that names another kind, an unknown input, an output without an input, a line-in without the DAC."""
+twice, a file of the board that names another kind, an unknown input, an output without an input, a line-in without the DAC."""
 import os
 import shutil
 import sys
@@ -85,13 +85,31 @@ with tempfile.TemporaryDirectory() as d:
     with open(p, 'w') as f:
         f.write('# comment\nitem\tvalue\tunit\n' + 'outputs\tnone\t-\n' * 2)
     check('refused: row twice', *refused('twice', G.load, p, 'a.tsv'))
-    os.makedirs(os.path.join(d, 'spec', 'board'))
-    os.makedirs(os.path.join(d, 'board', 'pcb800869'))
-    shutil.copy(os.path.join(ROOT, 'spec', 'board', 'pcb800869_audio.tsv'), os.path.join(d, 'spec', 'board'))
-    for text, name in (('AUDIO := dout\n', 'names another kind'), ('CHIP := rl6492\n', 'names no kind')):
-        with open(os.path.join(d, 'board', 'pcb800869', 'board.mk'), 'w') as f:
+    os.symlink(os.path.join(ROOT, 'spec'), os.path.join(d, 'spec'))
+    os.symlink(os.path.join(ROOT, 'board'), os.path.join(d, 'board'))
+    shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
+    of = os.path.join(d, 'hw', 'boards', 'pcb800869.conf')
+    with open(of) as f:
+        file = f.read()
+
+
+    def rows(*pairs):
+        text = file
+        for old, new in pairs:
+            assert text.count(old) == 1, old
+            text = text.replace(old, new)
+        with open(of, 'w') as f:
             f.write(text)
-        check('refused: board.mk ' + name, *refused('board.mk', G.generate, d))
+        return G.config(G.board_rows(d, 'pcb800869'), 't')
+    KIND, AMP, MUTE = 'audio   = dac', 'amplifier = always muted', 'amplifier mute      = pin 81, open drain, mute high\n'
+    PART = file[file.index('[sound]\n'):file.index('[protected flash]')]
+    check('the file of the board: DAC, muted', rows() == {'kind': 'dac', 'release': 0, 'times': [100, 500, 100], 'ramp': 400}, rows())
+    check('digital outputs, no times of the DAC', rows((KIND, 'audio = dout')) == {'kind': 'dout', 'release': 0, 'times': [0, 0, 0], 'ramp': 400})
+    check('an amplifier that may play', rows((AMP, 'amplifier = released to play'))['release'] == 1 and rows((AMP, 'amplifier = none'))['release'] == 0)
+    check('no sound', rows((KIND, 'audio = none'), (PART, ''))['kind'] == 'none')
+    check('refused: a part [sound] without sound', *refused('[sound] with audio = none', rows, (KIND, 'audio = none')))
+    check('refused: sound without the part', *refused('"amplifier"', rows, (PART, '')))
+    check('refused: an amplifier to play without its pin', *refused('"amplifier mute"', rows, (AMP, 'amplifier = released to play'), (MUTE, '')))
 
 good = ({'ip_audio_audio_dout', 'svc_svc_audio'},
         {'svc_audio_step', 'svc_audio_tick', 'audio_out_stage', 'audio_dvc_target', 'audio_amp_mute'})

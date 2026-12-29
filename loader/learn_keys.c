@@ -12,8 +12,8 @@
 #include "loader/learn.h"
 
 /*
- * spec/keys/adc_ladder.tsv: line 1 is pin 87, 0 is pin 86 and 3 is pin 89; that line 2 is the pin
- * between them follows from the order and was not tried
+ * spec/chip/rl6492/boot.tsv pins_buttons: line 1 is pin 87, 0 is pin 86 and 3 is pin 89; that line
+ * 2 is the pin between them follows from the order and was not tried
  */
 #define LINE_FN_REG(line) (SYS_PINFN_KEY_ADC_REG - 1u + (line))
 

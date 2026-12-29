@@ -119,7 +119,7 @@ def main(argv):
     if held == 0 or held != int(info['build_id'], 16):
         stop('the image holds build id 0x%08X, trial.json says %s' % (held, info['build_id']))
     if board not in first_edid.boards():
-        stop('no EDID of its own for %s (spec/board/%s_edid.tsv, row same_as)' % (board, board))
+        stop('no EDID of its own for %s (tools/first_edid.py)' % board)
     edid = first_edid.own(target.load(ROOT, board, info.get('panel')))
     at = first_pack.symbol(noi, '_board_edid')
     if linked[at:at + len(edid)] != edid:

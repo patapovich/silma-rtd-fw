@@ -6,7 +6,7 @@ board, its chip and its panel get other names (files, folders and every text out
 length, so the formatter breaks the same lines). There is no file of the old names left, so a generator that still
 names one of them itself fails: it finds no file, or its output differs from the renamed committed one. Every
 generator must find the renamed files fresh with SILMA_BOARD set. Without SILMA_BOARD, with an unknown board or a bad
-name target.py refuses. --pages adds the OSD page streams (a minute or more).
+name target.py refuses: the first board is a line of hw/tested.conf and no name in a tool. --pages adds the OSD page streams (a minute or more).
 
 Then a second panel with other numbers comes into that tree: one file in hw/panels/ and nothing else. make builds its files in
 the folder of that build and takes them from there, the committed files of the board's own panel stay as they are, and a
@@ -138,7 +138,7 @@ def second_panel(d):
         check('gen_%s: a changed line of the panel file makes the committed files stale' % g, rc != 0, out)
         put(d, conf % one, old)
     # what cannot be made is refused with its reason
-    show = ['tools/target.py', 'pair', NEW[T.board]]
+    show = ['tools/target.py', 'make', NEW[T.board]]
     for name, rel, old, new, want in (
             ('with a clock the firmware cannot count', conf % SECOND, 'pixel clock     = 50 .. 220 MHz', 'pixel clock     = 50 .. 300 MHz',
              'more than the firmware can count'),
@@ -189,7 +189,7 @@ def second_panel(d):
     rc, out = run(d, show)
     check('a board without a pair, no panel named: refused', rc != 0 and 'has no pair of the board' in out, out)
     rc, out = run(d, show + [one])
-    check('a board without a pair, the panel named', (rc, out.split()) == (0, [one, 'other']), out)
+    check('a board without a pair, the panel named', (rc, out.split()[5:7]) == (0, [one, 'other']), out)
     put(d, target.PAIRS, text)
 
 
@@ -216,19 +216,20 @@ with tempfile.TemporaryDirectory() as d:
             check('%s on the renamed board' % ' '.join(j), rc == 0, out)
     show = ['-c', 'import sys; sys.path.insert(0, "tools"); import target; print(*target.load())']
     rc, out = run(d, show)
-    check('board.mk names the chip, hw/tested.conf the panel', (rc, out.split()) == (0, list(NEW.values())), out)
-    for what, board in (('no SILMA_BOARD: the first board', None), ('an unknown board', 'nosuch')):
-        rc, out = run(d, show, board)
-        check('%s, which the tree does not have: refused' % what, rc != 0 and 'target: no board' in out, out)
+    check('the file of the board names the chip, hw/tested.conf the panel', (rc, out.split()) == (0, list(NEW.values())), out)
+    rc, out = run(d, show, None)
+    check('no SILMA_BOARD: the first board of hw/tested.conf', (rc, out.split()) == (0, list(NEW.values())), out)
+    rc, out = run(d, show, 'nosuch')
+    check('an unknown board: refused', rc != 0 and 'target: no board nosuch (hw/boards/nosuch.conf)' in out, out)
     rc, out = run(d, show, '../x')
     check('a name with a path: refused', rc != 0 and 'no board name' in out, out)
     second_panel(d)
-    mk = 'board/%s/board.mk' % NEW[T.board]
-    text = change(d, mk, 'CHIP :=', 'PANEL := x\nCHIP :=')
-    rc, out = run(d, show)
-    check('a board.mk that names a panel: refused', rc != 0 and 'names a panel' in out, out)
-    put(d, mk, text.replace('CHIP :=', '# CHIP :='))
-    rc, out = run(d, show)
-    check('a board.mk without CHIP: refused', rc != 0 and 'does not set CHIP' in out, out)
+    pairs = 'hw/tested.conf'
+    with open(os.path.join(d, pairs), encoding='utf-8') as f:
+        text = f.read()
+    put(d, pairs, text.replace(' = ', ' : '))
+    rc, out = run(d, show, None)
+    check('no pair and no SILMA_BOARD: refused', rc != 0 and 'has no pair' in out, out)
+    put(d, pairs, text)
 print('test_target: %d failures' % fails)
 sys.exit(1 if fails else 0)

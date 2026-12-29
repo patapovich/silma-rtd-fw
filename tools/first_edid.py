@@ -2,20 +2,19 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
 """first_edid.py OUT.c [OUT.hex] - the EDID table of a first image (spec/first.md).
-first_edid.py --full [--check]  - the one of the full firmware of a board whose EDID description names another board's.
+first_edid.py --full [--check]  - the one of the full firmware of every board but the first.
 
 The bytes of spec/edid_m0.hex with a product code and a monitor name of their own, so a host tells by the EDID alone
 that the first image runs. Everything else, the timings among it, says what a 2048x1536 panel would take; a first image
 shows no picture. OUT.c defines board_edid[] as board/<board>/edid_bytes.c does for a full image, OUT.hex holds the
 bytes for the emulator's check.
 
---full writes that file, board/<board>/edid_bytes.c, for every board whose spec/board/<board>_edid.tsv has the row same_as
-(tools/edid_values.py): the description of the other board with this board's own product code and name, worked out
+--full writes that file, board/<board>/edid_bytes.c, for every board of the firmware but the first one of hw/tested.conf, whose
+table tools/gen_edid.py makes: the list spec/edid.tsv with this board's own product code and name (spec/monitors.tsv), worked out
 with this board's panel. The product code tells two boards with one kind of panel apart.
 --check: fail when a committed file is another one. With SILMA_PAIR_DIR (make PANEL=, tools/target.py) the file is that of the
 board SILMA_BOARD with the panel SILMA_PANEL, in that folder.
 """
-import glob
 import os
 import re
 import sys
@@ -75,9 +74,8 @@ def text(data):
 
 
 def boards():
-    """the boards whose description names another board's"""
-    names = (os.path.basename(p)[:-len('_edid.tsv')] for p in glob.glob(os.path.join(ROOT, 'spec', 'board', '*_edid.tsv')))
-    return sorted(b for b in names if edid_values.based_on(ROOT, b))
+    """the boards of the firmware but the first"""
+    return [b for b in target.boards(ROOT) if b != target.first_board(ROOT)]
 
 
 def own(t):
@@ -93,7 +91,7 @@ def full(check):
     pair = os.environ.get('SILMA_PAIR_DIR')
     for t in [target.load(ROOT)] if pair else [target.load(ROOT, b) for b in boards()]:
         rel = '%s/edid_bytes.c' % (pair or 'board/' + t.board)
-        want = table(own(t), edid_values.spec_of(t.board))
+        want = table(own(t), edid_values.SPEC)
         if not check:
             with open(os.path.join(ROOT, rel), 'w') as fh:
                 fh.write(want)

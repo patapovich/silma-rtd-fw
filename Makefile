@@ -37,8 +37,8 @@
 # make dpcd                                          board/$(BOARD)/dpcd_caps.c and .h from spec/dp/dpcd_caps.tsv
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
-# make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
-# make boardgen                                      board/<board>/board.mk, board.h, board_gen.h, board_wiring.h, cec_pin.h, crt0_pins.s, bl_pin.s and bl_pwm_cfg.h (chip, sound, pins, LEDs, wiring, dimming) from hw/boards/<board>.conf
+# make audiocfg                                      board/<board>/audio_cfg.h from hw/boards/<board>.conf, spec/chip/<chip>/audio.tsv, spec/audio/offer.tsv
+# make boardgen                                      board/<board>/board.h, board_gen.h, board_wiring.h, cec_pin.h, crt0_pins.s, bl_pin.s and bl_pwm_cfg.h (pins, LEDs, wiring, dimming) from hw/boards/<board>.conf
 # make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
 #                                                    and the images with the backlight on a PWM of the chip (BACKLIGHT=hw-pwm)
 # make panel                                         board/$(BOARD)/panel_profile.c from the files in hw/
@@ -75,9 +75,6 @@ SDCC_BIN := $(firstword $(wildcard /opt/sdcc/snap17339/sdcc/bin $(HOME)/.cache/s
 	/opt/sdcc/snap17339/sdcc/bin)
 endif
 
-BOARD          ?= pcb800869
-# the board for the generators and gates (tools/target.py: board, and from its board.mk the chip and the panel)
-export SILMA_BOARD := $(BOARD)
 DEBUG          ?= 0
 LAB            ?= 0
 SILMA_LAB      ?= $(LAB)
@@ -108,22 +105,27 @@ ifeq ($(filter -j%,$(MAKEFLAGS))$(filter clean gate-selftest,$(MAKECMDGOALS)),)
 MAKEFLAGS += -j$(SILMA_JOBS) --output-sync=target
 endif
 
-include board/$(BOARD)/board.mk
-
-# the board names its chip (review point 17): every chip path below is chip/$(CHIP)/
-ifeq ($(CHIP),)
-$(error board/$(BOARD)/board.mk does not set CHIP)
-endif
-# board and panel are a pair, and nothing of the board names the panel (design:panel-limits): PANEL= does, by the name of its file
+# What this build is for. The board: BOARD=, else the first one of hw/tested.conf. What it is stands in its file
+# hw/boards/<board>.conf and nowhere else: chip (every chip path below is chip/$(CHIP)/), sound, way of dimming, first image only.
+# Board and panel are a pair, and nothing of the board names the panel (design:panel-limits): PANEL= does, by the name of its file
 # hw/panels/<panel>.conf; without it the build takes the panel of the board's first line in hw/tested.conf. Every C file and tool
-# gets the pair from here: the C files by the folder PAIR_DIR of the files made for the pair (below), the tools by SILMA_PANEL
-# (tools/target.py), set for another pair than the board's own one
-PAIR := $(shell $(PYTHON) tools/target.py pair $(BOARD) $(PANEL))
-ifneq ($(words $(PAIR)),2)
-$(error no build for the board $(BOARD) with the panel [$(PANEL)] (tools/target.py says why, above))
+# gets the pair from here: the C files by the folder PAIR_DIR of the files made for the pair (below), the tools by SILMA_BOARD and
+# SILMA_PANEL (tools/target.py), the second one set for another pair than the board's own
+TARGET := $(shell $(PYTHON) tools/target.py make '$(BOARD)' '$(PANEL)')
+ifneq ($(words $(TARGET)),9)
+$(error no build for the board [$(BOARD)] with the panel [$(PANEL)] (tools/target.py says why, above))
 endif
-override PANEL := $(word 1,$(PAIR))
-PANEL_TRY := $(if $(filter other,$(word 2,$(PAIR))),$(PANEL))
+override BOARD := $(word 1,$(TARGET))
+export SILMA_BOARD := $(BOARD)
+CHIP       := $(word 2,$(TARGET))
+AUDIO      := $(word 3,$(TARGET))
+BACKLIGHT  := $(word 4,$(TARGET))
+FIRST_ONLY := $(if $(filter first,$(word 5,$(TARGET))),1)
+override PANEL := $(word 6,$(TARGET))
+PANEL_TRY := $(if $(filter other,$(word 7,$(TARGET))),$(PANEL))
+# the board and chip whose never-write tables lie under those of every other one (tools/gen_never_write.py)
+BASE_BOARD := $(word 8,$(TARGET))
+BASE_CHIP  := $(word 9,$(TARGET))
 export SILMA_PANEL := $(PANEL_TRY)
 # one more panel id for this image, the line "accept panel id" of the owner's silma.conf (design:panel-id). Not from the environment:
 # an image that takes another panel is asked for by name
@@ -136,11 +138,11 @@ endif
 endif
 PAIR_FILES := hw/tested.conf spec/panel/panels.tsv hw/panels/$(PANEL).conf hw/boards/$(BOARD).conf tools/target.py \
 	tools/silmalib/conf.py tools/silmalib/values.py hw/schema.conf
-# a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no DP or HDCP files and no driver for every block, so
+# a board with only a first image yet (FIRST_ONLY = 1: the status in its file is not "works"): no DP or HDCP files and no driver for every block, so
 # there is no normal image of the full firmware for it. Three goals build that firmware: link compiles and links the full
 # module list and stops there, trial also runs the gates and makes one file for the emulator, with nothing in it that a
 # writer takes, and trial-board makes the writer's files from that one, if the board's trial table allows every stand-in. A
-# file the board does not have yet comes from the board STANDIN names, if its board.mk names one (without it a missing file
+# file the board does not have yet comes from the board of STANDIN=, if make is given one (without it a missing file
 # stops the compile), and the blocks of a die without a driver yet are stand-ins that report a fault (docs/porting-guide.md,
 # "The trial image")
 ifeq ($(FIRST_ONLY),1)
@@ -148,20 +150,20 @@ ifneq ($(filter-out first loader link trial trial-board,$(if $(MAKECMDGOALS),$(M
 $(error board $(BOARD) has a first image only: make first BOARD=$(BOARD) (spec/first.md); the full firmware for the emulator: make trial BOARD=$(BOARD))
 endif
 else ifneq ($(filter trial trial-board,$(MAKECMDGOALS)),$(if $(filter 1,$(SILMA_VGA)),$(filter trial,$(MAKECMDGOALS))))
-$(error make trial is for a board with FIRST_ONLY := 1 in its board.mk: board $(BOARD) has real images)
+$(error make trial is for a board whose file does not say status = works: board $(BOARD) has real images)
 endif
-# the kind of audio output (AUDIO of board.mk: dac, linein, dout, none; design:audio). AUDIO= on the command line builds the
+# the kind of audio output (the line audio of the board's file: dac, dout, none; design:audio). AUDIO= on the command line builds the
 # compile-only description tests/host/boards/audio_<kind>/ in place of the board's own (own build folder, `make audio-configs`):
 # a check that the audio modules do not depend on this board's DAC, never an image for a board
 ifneq ($(filter-out dac linein dout none,$(AUDIO))$(words $(AUDIO)),1)
-$(error AUDIO must be dac, linein, dout or none (board/$(BOARD)/board.mk))
+$(error AUDIO must be dac, linein, dout or none)
 endif
 AUDIO_TRY := $(if $(filter command%,$(origin AUDIO)),$(filter-out dac,$(AUDIO)))
 AUDIO_DIR := $(if $(AUDIO_TRY),tests/host/boards/audio_$(AUDIO_TRY),board/$(BOARD))
-# how the backlight dims (BACKLIGHT of board.mk: soft-pwm, hw-pwm; spec/backlight.md BLD.METHOD). BACKLIGHT= on the command line
+# how the backlight dims (hw-pwm: the board's file has a pin "backlight dimming" that no option goes with, else soft-pwm; spec/backlight.md BLD.METHOD). BACKLIGHT= on the command line
 # builds the board with the other method in a build folder of its own: for a board changed for it
 ifneq ($(filter-out soft-pwm hw-pwm,$(BACKLIGHT))$(words $(BACKLIGHT)),1)
-$(error BACKLIGHT must be soft-pwm or hw-pwm (board/$(BOARD)/board.mk))
+$(error BACKLIGHT must be soft-pwm or hw-pwm)
 endif
 BL_TRY := $(if $(filter command%,$(origin BACKLIGHT)),$(filter-out soft-pwm,$(BACKLIGHT)))
 POLICY_HDRS  = lib/mode_policy.h lib/policy_limits.h $(PAIR_DIR)/panel_policy.h
@@ -252,7 +254,7 @@ AS      := $(SDCC_BIN)/sdas8051
 # equals a fresh generation)
 MODULES_MK := $(wildcard mk/modules.mk)
 include mk/modules.mk
-# goals link and trial of a FIRST_ONLY board that names a board STANDIN: the sources and headers of the board that do not
+# goals link and trial of a FIRST_ONLY board with STANDIN=<another board>: the sources and headers of the board that do not
 # exist yet are those of that one
 ifneq ($(and $(filter 1,$(FIRST_ONLY)),$(STANDIN)),)
 standin = $(foreach s,$(1),$(if $(wildcard $(s)),$(s),$(patsubst board/$(BOARD)/%,board/$(STANDIN)/%,$(s))))
@@ -268,10 +270,12 @@ endif
 # The images with the page Audio (lib/audio_image.h SILMA_AUDIO_OUT) with one input (the condition `audio` of
 # spec/build/modules.tsv) compile those of variant/audio/ in the same way: the menu with the page Audio
 # (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page").
-# A second board with a menu of its own (spec/keys/boards.tsv column menu, every such row after the first) has its stream in
+# The boards of the firmware: a file in hw/boards/ and a folder in board/ (tools/target.py boards())
+PIN_BOARDS := $(filter $(patsubst board/%/.,%,$(wildcard board/*/.)),$(patsubst hw/boards/%.conf,%,$(wildcard hw/boards/*.conf)))
+# Every one but the first has its stream in
 # variant/<board>/ip/osd/ and its menu in board/<board>/ (spec/osd/README.md "Page stream of a second board")
 OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),,$(if $(filter-out none,$(AUDIO)),audio)))
-OSD_SECOND     := $(shell awk -F'\t' '$$5 == "own" && n++ {print $$1}' spec/keys/boards.tsv)
+OSD_SECOND     := $(filter-out $(BASE_BOARD),$(PIN_BOARDS))
 OSD_BDIR       := $(if $(filter $(BOARD),$(OSD_SECOND)),variant/$(BOARD)/)
 OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/,$(OSD_BDIR))
 OSD_STREAM     := $(addprefix ip/osd/,osd_tiles.c osd_letters.c osd_pool.c osd_pool4.c osd_pool7.c)
@@ -307,7 +311,7 @@ COBJS := $(foreach s,$(CSRCS),$(call objname,$(s)))
 OBJS  := $(AOBJS) $(COBJS)
 
 # (the rows of another chip and board stand over those of the first ones, tools/gen_never_write.py)
-NW_SPEC  := $(wildcard $(sort $(foreach c,rl6492 $(CHIP),spec/chip/$(c)/never_write.tsv) $(foreach b,pcb800869 $(BOARD),spec/board/$(b)_never_write.tsv))) \
+NW_SPEC  := $(wildcard $(sort $(foreach c,$(BASE_CHIP) $(CHIP),spec/chip/$(c)/never_write.tsv) $(foreach b,$(BASE_BOARD) $(BOARD),spec/board/$(b)_never_write.tsv))) \
 	$(if $(VGA_DIR),spec/chip/$(CHIP)/never_write_vga.tsv)
 # the images with the infrared decoder (spec/ir/README.md): DEBUG with the bench studies, not LAB, not DP
 IR_IMAGE := $(if $(filter 1,$(SILMA_LAB) $(SILMA_DP))$(filter 0,$(MODULES_EXTRAS)),,$(filter 1,$(DEBUG)))
@@ -891,7 +895,7 @@ $(GEN)/rxphy_rows.ok: $(RXROWS_SPEC) tools/gen_rxrows.py tools/style/cfmt.py $(C
 
 rxphy:
 	$(PYTHON) tools/gen_rxphy.py
-	SILMA_BOARD=rtd2556t_97 $(PYTHON) tools/gen_rxrows.py
+	$(foreach b,$(PIN_BOARDS),SILMA_BOARD=$(b) $(PYTHON) tools/gen_rxrows.py &&) true
 
 # Silma's own scale-up filter coefficients (design:scaler-coef): the committed chip/$(CHIP)/scaler_coef.c and .h must equal a
 # fresh generation from the filter definition spec/video/scaler_coef.tsv (tools/gen_coef.py: windowed sinc, phase 0 =
@@ -945,14 +949,14 @@ matrices:
 	$(PYTHON) tools/gen_colour_matrices.py
 
 # the board's EDID description (board/$(BOARD)/edid_cfg.c), its bytes (spec/edid_m0.hex, spec/edid_bob.hex) and the
-# image's EDID table (board/$(BOARD)/edid_bytes.c) are generated from spec/board/$(BOARD)_edid.tsv and the panel's
+# image's EDID table (board/$(BOARD)/edid_bytes.c) are generated from spec/edid.tsv, spec/monitors.tsv and the panel's
 # file (design:edid-caps): the committed files must equal a fresh generation (--check, whitespace
 # ignored); test_edid_gen checks that lib/edid_gen.c makes the same bytes from the description. The image links the table only, not the generator (beta-2 space work: about 3 KB in every variant).
 # the byte image of the build: spec/edid_bob.hex in a bob image (POLICY_BOB 1, design:interlace), else edid_m0.hex
 HEX_DIR  := $(if $(PANEL_TRY),$(PAIR_DIR),spec)
 EDID_HEX := $(HEX_DIR)/$(if $(shell grep -q '^\#define POLICY_BOB 1' lib/policy_limits.h && echo y),edid_bob.hex,edid_m0.hex)
-EDID_SPEC := spec/board/$(BOARD)_edid.tsv $(HEX_DIR)/edid_m0.hex $(HEX_DIR)/edid_bob.hex $(PAIR_DIR)/edid_cfg.c $(PAIR_DIR)/edid_bytes.c \
-	$(PAIR_DIR)/edid_feat.c spec/board/$(BOARD)_audio.tsv lib/edid_feat.h lib/edid_gen.h spec/edid_m0.md spec/video/panel_limits.tsv board/$(BOARD)/board.mk $(PAIR_FILES)
+EDID_SPEC := spec/edid.tsv spec/monitors.tsv $(HEX_DIR)/edid_m0.hex $(HEX_DIR)/edid_bob.hex $(PAIR_DIR)/edid_cfg.c $(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/edid_feat.c spec/audio/offer.tsv lib/edid_feat.h lib/edid_gen.h spec/edid_m0.md spec/video/panel_limits.tsv $(PAIR_FILES)
 # what tools/edid_fit.py reads for a panel of another size than the list was drawn up for (spec/edid_m0.md)
 EDID_FIT := tools/edid_fit.py spec/video/policy_limits.tsv spec/video/cta_vics.tsv spec/video/dmt_timings.tsv
 $(GEN)/edid_cfg.ok: $(EDID_SPEC) $(EDID_FIT) tools/gen_edid.py tools/edid_values.py tools/gen_consts.py $(CFG)
@@ -960,8 +964,8 @@ $(GEN)/edid_cfg.ok: $(EDID_SPEC) $(EDID_FIT) tools/gen_edid.py tools/edid_values
 	$(PYTHON) tools/gen_edid.py --check
 	@touch $@
 
-# a board whose EDID description says only what differs from that of another board (row same_as)
-$(GEN)/own_edid.ok: tools/first_edid.py $(EDID_FIT) tools/edid_values.py tools/gen_edid.py lib/edid_gen.h $(wildcard spec/board/*_edid.tsv) \
+# every board but the first: the table of the same list with its own product code and name
+$(GEN)/own_edid.ok: tools/first_edid.py $(EDID_FIT) tools/edid_values.py tools/gen_edid.py lib/edid_gen.h spec/edid.tsv spec/monitors.tsv \
 		spec/video/panel_limits.tsv $(PAIR_DIR)/edid_bytes.c $(PAIR_FILES) $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/first_edid.py --full --check
@@ -1001,11 +1005,10 @@ $(GEN)/hdcp_cfg.ok: spec/board/$(BOARD)_hdcp.tsv spec/board/$(BOARD)_flash.tsv s
 hdcpcfg:
 	$(PYTHON) tools/gen_hdcp_cfg.py
 
-# the audio description of every board as a header (board/<board>/audio_cfg.h) from spec/board/<board>_audio.tsv, and the headers
+# the audio description of every board as a header (board/<board>/audio_cfg.h) from its file in hw/boards/, and the headers
 # of the compile-only descriptions tests/host/boards/audio_*/: committed files = fresh generation
-AUDIO_BOARDS := $(patsubst spec/board/%_audio.tsv,%,$(wildcard spec/board/*_audio.tsv))
-AUDIO_CFGS := $(AUDIO_BOARDS:%=board/%) $(wildcard tests/host/boards/audio_*)
-$(GEN)/audio_cfg.ok: $(AUDIO_BOARDS:%=spec/board/%_audio.tsv) $(AUDIO_BOARDS:%=board/%/board.mk) \
+AUDIO_CFGS := $(PIN_BOARDS:%=board/%) $(wildcard tests/host/boards/audio_*)
+$(GEN)/audio_cfg.ok: $(PIN_BOARDS:%=hw/boards/%.conf) hw/schema.conf spec/audio/offer.tsv $(wildcard spec/chip/*/audio.tsv) tools/target.py tools/silmalib/conf.py \
 		$(wildcard tests/host/boards/audio_*/audio.tsv) $(AUDIO_CFGS:%=%/audio_cfg.h) tools/gen_audio_cfg.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_audio_cfg.py --check
@@ -1015,8 +1018,7 @@ audiocfg:
 	$(PYTHON) tools/gen_audio_cfg.py
 
 # the pins of every board by their role (board/<board>/board_gen.h, crt0_pins.s, bl_pin.s), its wiring and its dimming from its file hw/boards/<board>.conf
-PIN_BOARDS := $(filter $(patsubst board/%/board.mk,%,$(wildcard board/*/board.mk)),$(patsubst hw/boards/%.conf,%,$(wildcard hw/boards/*.conf)))
-$(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(wildcard hw/chips/*.conf) $(PIN_BOARDS:%=board/%/board.mk) $(PIN_BOARDS:%=board/%/board_gen.h) $(PIN_BOARDS:%=board/%/board_wiring.h) \
+$(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(wildcard hw/chips/*.conf) $(PIN_BOARDS:%=board/%/board_gen.h) $(PIN_BOARDS:%=board/%/board_wiring.h) \
 		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) $(PIN_BOARDS:%=board/%/bl_pwm_cfg.h) $(PIN_BOARDS:%=board/%/board.h) $(PIN_BOARDS:%=board/%/cec_pin.h) $(wildcard $(PIN_BOARDS:%=board/%/vga_cfg.h)) \
 		$(wildcard spec/chip/*/regs.tsv spec/chip/*/pins.tsv spec/chip/*/boot.tsv) tools/gen_board.py tools/board_spec.py tools/silmalib/conf.py hw/schema.conf \
 		tools/style/cfmt.py $(CFG)
@@ -1055,23 +1057,23 @@ $(GEN)/osd_glyphs.ok: spec/osd/font_12x18.txt tools/gen_osd_font_src.py $(CFG)
 OSD_FILES       := ip/osd/osd_tiles.h $(OSD_STREAM)
 OSD_CHECK_ALSO  := $(if $(OSD_BDIR),,$(OSD_SECOND))
 OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec/osd/layout.tsv spec/osd/limits.tsv \
-	spec/osd/driver.tsv board/$(BOARD)/board.mk $(PAIR_FILES) ip/osd/osd_tables.h \
+	spec/osd/driver.tsv $(PAIR_FILES) ip/osd/osd_tables.h \
 	spec/osd/style.tsv spec/osd/style_palette.tsv spec/osd/menu.tsv spec/menu/consumers.tsv \
 	spec/osd/panel_profiles.tsv lib/osd_menu.h \
 	$(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt) $(OSD_FILES:%=$(OSD_BDIR)%) \
-	$(foreach b,$(OSD_CHECK_ALSO),$(OSD_FILES:%=variant/$(b)/%) board/$(b)/board_wiring.h board/$(b)/board.mk) \
+	$(foreach b,$(OSD_CHECK_ALSO),$(OSD_FILES:%=variant/$(b)/%) board/$(b)/board_wiring.h hw/boards/$(b).conf) \
 	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv spec/osd/menu_audio.tsv $(OSD_FILES:%=$(OSD_VDIR)%))
 # The page check (a minute or more) goes through the check result cache (tools/build_cache/check_cache.py
 # --python): a pass is kept by the files the generator reads (this rule's inputs, OSD_PAGE_READS, .clang-format for
 # the pinned formatter); every run is traced, and a read outside them fails the build (CHECK-CACHE), so the lists
 # stay complete. The variants and the gate self-test's cases share one run per tree.
-OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) spec/keys/boards.tsv spec/keys/hints.tsv \
+OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) $(PIN_BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
 	spec/osd/menu_audio.tsv spec/osd/window_fields.tsv board/$(BOARD)/board_wiring.h $(wildcard hw/panels/*.conf)
 # a second board ($(3)): its chip's register table instead of this board's
 OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3) SILMA_PANEL=) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
-	$(OSD_PAGE_READS) $(if $(3),$(REGS_CHIPS:%=spec/chip/%/regs.tsv)) .clang-format' --exists .git --env 'SILMA_BOARD SILMA_PANEL SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
+	$(OSD_PAGE_READS) $(if $(3),$(REGS_CHIPS:%=spec/chip/%/regs.tsv)) hw/chips hw/boards .clang-format' --exists '.git $(PIN_BOARDS:%=board/%)' --env 'SILMA_BOARD SILMA_PANEL SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
 	--allow-exec 'clang-format clang-format-19 git ssh' -- $(PYTHON) tools/gen_osd_page.py --tiles $(2) --check
 $(GEN)/osd_tables.ok: $(OSD_SPEC) tools/gen_osd.py tools/gen_osd_page.py tools/osd_design.py tools/osd_layout.py \
 		tools/osd_preview.py tools/style/cfmt.py $(CFG)
@@ -1146,14 +1148,14 @@ dbgcmds:
 # key sets, key timing, the board's key table and the menu pages of the host tests (spec/keys/README.md): the committed
 # files must equal a fresh generation (tools/gen_keys.py --check); the generated files in KEYS_SPEC are the committed
 # outputs, listed so that an edit of one re-runs the check
-KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv spec/keys/boards.tsv spec/osd/menu.tsv \
+KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv $(PIN_BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/osd/menu.tsv \
 	spec/menu/values.tsv spec/menu/consumers.tsv lib/key_event.h lib/key_timing.h tests/host/key_sets.h \
 	tests/host/menu_pages.h board/$(BOARD)/keys_cfg.h board/$(BOARD)/keys_cfg.c board/$(BOARD)/menu_cfg.h \
 	board/$(BOARD)/menu_cfg.c spec/osd/menu_dp.tsv variant/dp/board/$(BOARD)/menu_cfg.h variant/dp/board/$(BOARD)/menu_cfg.c \
 	spec/osd/menu_audio.tsv variant/audio/board/$(BOARD)/menu_cfg.h variant/audio/board/$(BOARD)/menu_cfg.c \
-	spec/keys/adc_ladder.tsv board/rtd2556t_97/keys_cfg.h board/rtd2556t_97/keys_cfg.c \
-	$(foreach b,$(OSD_SECOND),board/$(b)/menu_cfg.h board/$(b)/menu_cfg.c board/$(b)/board_wiring.h)
-$(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/osd_design.py tools/style/cfmt.py $(CFG)
+	hw/schema.conf $(wildcard spec/chip/*/boot.tsv) \
+	$(foreach b,$(OSD_SECOND),board/$(b)/keys_cfg.h board/$(b)/keys_cfg.c board/$(b)/menu_cfg.h board/$(b)/menu_cfg.c board/$(b)/board_wiring.h)
+$(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/target.py tools/board_spec.py tools/silmalib/conf.py tools/silmalib/values.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_keys.py --check
 	@touch $@
@@ -1183,7 +1185,7 @@ vgaedid:
 	$(PYTHON) tools/gen_vga_edid.py
 
 # the infrared remote (spec/ir/README.md): the committed files must equal a fresh generation
-IR_SPEC := spec/ir/decoder.tsv spec/ir/nec.tsv spec/ir/remotes.tsv spec/ir/boards.tsv lib/key_event.h chip/$(CHIP)/chip_cfg.h ip/ir/ir_nec.h \
+IR_SPEC := spec/ir/decoder.tsv spec/ir/nec.tsv spec/ir/remotes.tsv $(PIN_BOARDS:%=hw/boards/%.conf) lib/key_event.h chip/$(CHIP)/chip_cfg.h ip/ir/ir_nec.h \
 	board/$(BOARD)/ir_cfg.h board/$(BOARD)/ir_cfg.c
 $(GEN)/ir.ok: $(IR_SPEC) tools/gen_ir.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1287,7 +1289,8 @@ endif
 # stream it checks itself
 BOARD_OK := rxphy_bands edid_cfg vgaedid dpcd_caps pd_cfg hdcp_cfg osd_tables consts keys ir
 GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg board_gen osd_glyphs dbgcmds vgamodes modules panel_cfg \
-	$(if $(filter 1,$(FIRST_ONLY)),own_edid rxphy_rows $(if $(OSD_BDIR),osd_tables),$(BOARD_OK))
+	$(if $(filter-out $(BASE_BOARD),$(BOARD)),own_edid) \
+	$(if $(filter 1,$(FIRST_ONLY)),rxphy_rows $(if $(OSD_BDIR),osd_tables),$(BOARD_OK))
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
 		$(GEN_OK:%=$(GEN)/%.ok) $(B)/unlinked/unlinked.txt $(REPO_FILES) $(CFG) $(TREE)
 	@mkdir -p $(GATES)
@@ -1340,7 +1343,7 @@ $(B)/trial/trial.json: $(GATES)/PASS tools/pack.py tools/board_spec.py tools/gat
 .PHONY: trial-board
 trial-board: $(B)/trial-board/manifest.json
 $(B)/trial-board/manifest.json: $(B)/trial/trial.json tools/trial_board.py tools/first_pack.py tools/first_edid.py \
-		tools/board_spec.py tools/edid_values.py $(wildcard spec/board/*_edid.tsv) $(PAIR_FILES) $(wildcard spec/board/$(BOARD)_trial.tsv)
+		tools/board_spec.py tools/edid_values.py spec/edid.tsv spec/monitors.tsv $(PAIR_FILES) $(wildcard spec/board/$(BOARD)_trial.tsv)
 	rm -rf $(CURDIR)/$(B)/trial-board
 	$(PYTHON) tools/trial_board.py $(B)/trial $(@D)
 
@@ -1649,7 +1652,7 @@ $(HT)/test_reg_split: tests/host/test_reg_split.c hal/reg.h chip/$(CHIP)/chip_fi
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_reg_split.c
 
-# AD key debounce on the board's generated windows, and the chain into the key events (spec/keys/adc_ladder.tsv)
+# AD key debounce on the board's generated windows, and the chain into the key events ([button readings] of its file)
 $(HT)/test_key_scan: tests/host/test_key_scan.c lib/key_scan.c lib/key_scan.h lib/key_event.c lib/key_event.h \
 		lib/key_timing.h board/$(BOARD)/keys_cfg.c board/$(BOARD)/keys_cfg.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)

@@ -632,7 +632,7 @@ file (test_svc_osd, test_svc_osd_dbg) that none of them exists. The DP stream's 
 ## Page stream of a second board
 
 A page stream holds things of one board: the hint line of its key set (`../keys/hints.tsv`) and the LED page, which a board
-without LEDs does not have (`../led_menu.md`). A board with `own` in the column menu of `../keys/boards.tsv` gets a stream of
+without LEDs does not have (`../led_menu.md`). Every board of the firmware but the first one gets a stream of
 its own. The stream of the first such row is `ip/osd/osd_tiles.*`; that of another one is in `variant/<board>/ip/osd/`, the
 same file names, and its builds put `-Ivariant/<board>` first, as the DP builds do. With `-` the board takes the stream and
 the menu table of the board `STANDIN` names.

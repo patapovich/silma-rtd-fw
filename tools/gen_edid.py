@@ -3,7 +3,7 @@
 # Copyright (C) 2026 The Silma authors
 """gen_edid.py - the board's EDID description and the image's EDID table as generated files.
 
-Reads spec/board/pcb800869_edid.tsv (one row per member of struct edid_cfg of lib/edid_gen.h: member path, value,
+For the first board of hw/tested.conf (the others: tools/first_edid.py --full). Reads spec/edid.tsv (one row per member of struct edid_cfg of lib/edid_gen.h: member path, value,
 meaning) and writes board/pcb800869/edid_cfg.c: one named constant per value with its meaning, and the struct initializer built from those names only. lib/edid_gen.c makes the 256 EDID bytes from the
 struct; the host test tests/host/test_edid_gen.c compares them with spec/edid_m0.hex. It also writes
 board/pcb800869/edid_bytes.c, the 256-byte table the image serves, from spec/edid_m0.hex. The member order, kinds and
@@ -16,7 +16,7 @@ The hex files are written here too, before the table: spec/edid_m0.hex and spec/
 bytes that tools/edid_values.py works out from the same rows and from the panel the board is built with. A derived
 value is a formula in edid_cfg.c (a panel limit by its PANEL_POLICY_ name), so the host test compares two workings.
 board/pcb800869/edid_feat.c holds the audio blocks that an image can add to that table (lib/edid_feat.h), from the row
-edid_audio of spec/board/pcb800869_audio.tsv.
+edid_audio of spec/audio/offer.tsv; none for a board with audio = none.
 """
 import argparse
 import csv
@@ -34,7 +34,7 @@ from style import cfmt  # noqa: E402
 import target  # noqa: E402
 
 BOARD = target.board()
-SPEC = ev.BOARD_SPEC
+SPEC = ev.SPEC
 PAIR_DIR = target.pair_dir(ROOT, target.load(ROOT))
 OWN = PAIR_DIR == 'board/' + BOARD      # the board's own panel: the committed files
 OUT = PAIR_DIR + '/edid_cfg.c'
@@ -57,7 +57,7 @@ SPEC_HEX = HEX_FILE if OWN else os.path.basename(HEX_FILE)      # as the table n
 DOC = 'spec/edid_m0.md'       # states the SHA-256 of the bytes of HEX_M0
 OUT_BYTES = PAIR_DIR + '/edid_bytes.c'
 OUT_FEAT = PAIR_DIR + '/edid_feat.c'
-AUDIO_SPEC = 'spec/board/%s_audio.tsv' % BOARD   # row edid_audio: lpcm_2ch_<rates in kHz>_<bits>
+AUDIO_SPEC = 'spec/audio/offer.tsv'     # row edid_audio: lpcm_2ch_<rates in kHz>_<bits>
 # short audio descriptor of LPCM (rates and sample sizes are bit masks), block tags in bits 7:5
 SAD_RATE = {'32': 1, '44': 2, '48': 4, '88': 8, '96': 16, '176': 32, '192': 64}
 SAD_BITS = {'16': 1, '20': 2, '24': 4}
@@ -140,6 +140,8 @@ def read_rows(path):
             if r['path'] in rows:
                 die('%s: duplicate path %s' % (path, r['path']))
             rows[r['path']] = r
+    for p, v in ev.own_words(ROOT, BOARD, {p: r['value'] for p, r in rows.items()}).items():
+        rows[p]['value'] = v
     return rows
 
 
@@ -347,12 +349,12 @@ def gen_feat(data, header):
     """board/<board>/edid_feat.c: the audio blocks, placed after the video data block of the table data"""
     rows = {r['item']: r['value'] for r in csv.DictReader(
         (ln for ln in open(os.path.join(ROOT, AUDIO_SPEC)) if not ln.startswith('#')), delimiter='\t')}
-    silent = rows.get('edid_audio') == 'none'                   # a board without audio: no block, and no image links the file (condition aout)
+    silent = target.facts(ROOT, BOARD).sound == 'none'          # a board without audio: no block, and no image links the file (condition aout)
     m = re.fullmatch(r'lpcm_2ch((?:_\d+)+)', rows.get('edid_audio', ''))
     words = m.group(1)[1:].split('_') if m else []
     rates, bits = [w for w in words if w in SAD_RATE], [w for w in words if w in SAD_BITS]
     if not silent and (not rates or not bits or len(rates) + len(bits) != len(words) or len(set(words)) != len(words)):
-        die('%s: edid_audio %r is not none or lpcm_2ch_<rates>_<bits>' % (AUDIO_SPEC, rows.get('edid_audio')))
+        die('%s: edid_audio %r is not lpcm_2ch_<rates>_<bits>' % (AUDIO_SPEC, rows.get('edid_audio')))
     sad = [SAD_LPCM_2CH, sum(SAD_RATE[w] for w in rates), sum(SAD_BITS[w] for w in bits)]
     speaker = [SPEAKER_FL_FR, 0, 0]
     blk = [] if silent else [TAG_AUDIO << 5 | len(sad)] + sad + [TAG_SPEAKER << 5 | len(speaker)] + speaker
@@ -407,8 +409,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
     a = ap.parse_args()
-    if ev.based_on(ROOT, BOARD):
-        print('gen_edid: %s names another board (%s): tools/first_edid.py --full makes the table of this one' % (SPEC, ev.SAME_AS))
+    if BOARD != target.first_board(ROOT):
+        print('gen_edid: tools/first_edid.py --full makes the table of the board %s' % BOARD)
         return
     header_text = open(os.path.join(ROOT, HEADER)).read()
     macros = header_macros(header_text)

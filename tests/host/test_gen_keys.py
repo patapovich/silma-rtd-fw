@@ -9,6 +9,7 @@ import copy
 import re
 import os
 import sys
+import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -88,48 +89,79 @@ def test_second_board_menu():
             os.environ['SILMA_BOARD'] = old
 
 
-def test_ladder_mirror():
-    # the board option mirror swaps the keys of the two side rows and nothing else; both settings build
-    board = K.menu_board()
-    br = [r for r in K.rows(K.BOARDS) if r['board'] == board][0]
-    ks = K.keysets()[br['keyset']]
-    names = [k[0] for k in ks]
-    lad0 = K.ladder(board, ks, 'no')
-    lad1 = K.ladder(board, ks, 'yes')
-    line, idle, plain = lad0
-    mirr = lad1[2]
-    assert (tuple(line), idle) == ((1, None, None), 2)
-    keys = {w[4]: names[w[2]] for w in plain}
-    assert keys == {'centre': 'press', 'side_a': 'up', 'side_b': 'down'}, keys
-    keys_m = {w[4]: names[w[2]] for w in mirr}
-    assert keys_m == {'centre': 'press', 'side_a': 'down', 'side_b': 'up'}, keys_m
-    assert [(w[0], w[1], w[3]) for w in plain] == [(w[0], w[1], w[3]) for w in mirr]
-    assert {w[4]: w[3] for w in plain} == {'centre': 8, 'side_a': 4, 'side_b': 4}
-    # the generated .c files of both settings differ only in the mask of the two side rows; the .h define below
-    h = K.hints(K.keysets())
-    _, c0 = K.board_files(board, ks, br['keyset'], h, lad0, 'no')
-    h1, c1 = K.board_files(board, ks, br['keyset'], h, lad1, 'yes')
-    diff = [(a, b) for a, b in zip(c0.split('\n'), c1.split('\n')) if a != b]
-    assert len(diff) == 2 and all('side_' in a for a, _ in diff), diff
-    assert '#define BOARD_KEY_MIRROR 1u' in h1
+def changed(board, *pairs):
+    """the Board of a file of hw/boards/ with other lines: the reader runs on a copy"""
+    text = open(os.path.join(ROOT, 'hw', 'boards', board + '.conf'), encoding='utf-8').read()
+    for old, new in pairs:
+        text, n = re.subn('(?m)' + old, new, text)
+        assert n == 1, (board, old, n)
+    real = K.values.read
+
+    def read(root, kind, name):
+        if (kind, name) != ('board', board):
+            return real(root, kind, name)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, name + '.conf')
+            with open(path, 'w', encoding='utf-8') as f:
+                f.write(text)
+            c = K.silma_conf.read(path, 'board', 'hw/boards/%s.conf' % name)
+        for line, msg in K.silma_conf.problems(c):
+            raise K.silma_conf.ConfError(c.path, line, msg)
+        return c
+    K.values.read = read
     try:
-        K.ladder(board, ks, 'maybe')
-    except SystemExit:
-        pass
-    else:
-        raise AssertionError('mirror maybe accepted')
+        return K.board_of(board, K.keysets())
+    finally:
+        K.values.read = real
+
+
+def refused(what, word, make):
+    """@make() stops the generator with @word in its message"""
+    try:
+        make()
+    except SystemExit as e:
+        assert word in str(e), (what, str(e))
+        return
+    raise AssertionError('accepted: %s' % (what,))
+
+
+def test_ladder_mirror():
+    # the board option button-direction swaps up and down and nothing else; both settings build
+    board = K.menu_board()
+    b1 = K.board_of(board, K.keysets())
+    b0 = changed(board, ('^default += mirrored', 'default = normal'))
+    assert (b0.mirror, b1.mirror) == (False, True)
+    names = [k[0] for k in b1.keys]
+    line, idle, plain = K.ladder(b0)
+    mirr = K.ladder(b1)[2]
+    assert (tuple(line), idle) == ((1, None, None), 2)
+    assert {w[4]: names[w[2]] for w in plain} == {'press': 'press', 'up': 'up', 'down': 'down'}
+    assert {w[4]: names[w[2]] for w in mirr} == {'press': 'press', 'up': 'down', 'down': 'up'}
+    assert [(w[0], w[1], w[3]) for w in plain] == [(w[0], w[1], w[3]) for w in mirr] == [(8, 0x1C, 8), (0x20, 0x30, 4), (0x38, 0x48, 4)]
+    # the generated .c files of both settings differ only in the mask of the two rows; the .h define below
+    h = K.hints(K.keysets())
+    _, c0 = K.board_files(b0, h)
+    h1, c1 = K.board_files(b1, h)
+    diff = [(a, b) for a, b in zip(c0.split('\n'), c1.split('\n')) if a != b]
+    assert len(diff) == 2 and all(re.search(r'/\* (up|down) \*/', a) for a, _ in diff), diff
+    assert '#define BOARD_KEY_MIRROR 1u' in h1
+    # the time of a release: a row of the key set in timing.tsv, else the one of every set
+    assert (K.idle_samples('rocker3'), K.idle_samples('buttons5')) == (2, 4)
+    # a board without the option has its keys as they were read
+    assert not K.board_of('rtd2556t_97', K.keysets()).mirror
+    refused('other choices', 'mirrored and normal', lambda: changed(board, ('^choices  = mirrored, normal', 'choices  = other, normal'), ('^default += mirrored', 'default = other')))
 
 
 def test_two_lines():
     # spec/keys/README.md "Keys on two lines": the windows are codes line << 5 | sample >> 3, so the same sample on the two
     # lines gives two keys; one line keeps plain samples and has no second line in its header
-    ks = K.keysets()['buttons5']
-    names = [k[0] for k in ks]
-    line, idle, wins = K.ladder('rtd2556t_97', ks, 'no')
+    b = K.board_of('rtd2556t_97', K.keysets())
+    line, idle, wins = K.ladder(b)
     assert (tuple(line), idle) == ((0, 1, 0xE8), 4), (line, idle)
+    names = [k[0] for k in b.keys]
     got = {w[4]: (w[0], w[1], names[w[2]]) for w in wins}
-    assert got == {'exit': (0x00, 0x01, 'exit'), 'menu': (0x08, 0x0B, 'menu'), 'plus': (0x10, 0x12, 'up'),
-                   'minus': (0x19, 0x1B, 'down'), 'power': (0x39, 0x3B, 'power')}, got
+    assert got == {'exit': (0x00, 0x01, 'exit'), 'menu': (0x08, 0x0B, 'menu'), 'up': (0x10, 0x12, 'up'),
+                   'down': (0x19, 0x1B, 'down'), 'power': (0x39, 0x3B, 'power')}, got
     with open(os.path.join(ROOT, 'lib', 'key_scan.h')) as f:
         assert '((line) << 5) | (uint8_t)((sample) >> 3)' in f.read()
     for board, second in (('rtd2556t_97', True), (K.menu_board(), False)):
@@ -138,26 +170,22 @@ def test_two_lines():
         assert ('#define BOARD_KEY_ADC_LINE2 1u' in text) == ('#define BOARD_KEY_ADC_IDLE ' in text) == second, board
         assert ('#define BOARD_KEY_POWER 1u' in text) == second, board
     # svc/power_key.h: a POWER key in the set that the ladder has no window for is none
-    assert K.power_key(ks, wins) and not K.power_key(ks, [w for w in wins if w[4] != 'power'])
-    # bad tables: a third line, no lowest idle sample, one inside a code, a window up to the idle samples
-    real = K.rows
-    for pos, col, val in (('power', 'line', 'ADC1x'), ('idle', 'lo', '-'), ('idle', 'lo', '0xEC'), ('minus', 'hi', '0xE8'),
-                          ('exit', 'line', 'ADC2'), ('idle', 'line', 'ADC3')):
-        K.rows = lambda path, pos=pos, col=col, val=val: [
-            dict(r, **{col: val}) if path == K.LADDER and (r['board'], r['position']) == ('rtd2556t_97', pos) else r
-            for r in real(path)]
-        try:
-            K.ladder('rtd2556t_97', ks, 'no')
-        except SystemExit:
-            continue
-        finally:
-            K.rows = real
-        raise AssertionError('ladder accepted %s %s = %s' % (pos, col, val))
+    assert K.power_key(b.keys, wins) and not K.power_key(b.keys, [w for w in wins if w[4] != 'power'])
+    # readings no image can be made from
+    for old, new, word in (
+            ('^power = buttons 2,', 'power = buttons 3,', 'buttons 3'), ('^idle  = .*$', '', 'needs a value for "idle"'),
+            ('^menu  = .*$', '', 'needs a value for "menu"'), ('^idle  = buttons, 232', 'idle = buttons, 236', 'a multiple of 8'),
+            ('^idle  = buttons, 232 .. 255', 'idle = buttons, 232 .. 250', 'up to 255'), ('^idle  = buttons,', 'idle = buttons 2,', 'read first'),
+            ('^down  = buttons, 200 .. 216', 'down = buttons, 200 .. 232', 'no button'), ('^up    = buttons, 128', 'up = buttons, 88', 'the two ranges meet'),
+            ('^menu  = (.*)$', r'menu = \1\nmenux = buttons, 160 .. 184', 'no button of the key set'), ('^exit  = buttons, 0 .. 8', 'exit = buttons, 0 .. 300', '0 to 255'),
+            ('^buttons             = P3.4', 'buttons = P2.4', 'no pin of the key converter')):
+        refused((old, new), word, lambda old=old, new=new: K.ladder(changed('rtd2556t_97', (old, new))))
 
 
 def test_ladder_parts():
     # spec/keys/README.md "Another ladder on the same board": every window holds what its key gives with resistors 5 % off.
     # The reach against a sum of its own: every level of the sample, both resistors at every corner
+    V = K.values
     for nominal in range(0, 0xF0, 8):
         seen = set()
         for tenth in range(80):
@@ -165,50 +193,27 @@ def test_ladder_parts():
             for up in (0.95, 1.0, 1.05):
                 for down in (0.95, 1.0, 1.05):
                     seen.add(int(256 * v * up / (v * up + (256 - v) * down)) // 8 * 8)
-        assert K.ladder_reach(nominal) == (min(seen), max(seen)), (hex(nominal), K.ladder_reach(nominal), sorted(seen))
-    assert K.ladder_reach(0x40) == (0x38, 0x48) and K.ladder_reach(0) == (0, 8)
-    # a window one code short on either side, a nominal sample that is none
-    real = K.rows
-    sets = K.keysets()
-    for board, pos, col, val in (('pcb800869', 'side_b', 'lo', '0x40'), ('pcb800869', 'side_b', 'hi', '0x47'),
-                                 ('pcb800869', 'centre', 'lo', '0x10'), ('rtd2556t_97', 'plus', 'hi', '0x8F'),
-                                 ('rtd2556t_97', 'power', 'lo', '0xD0'), ('pcb800869', 'side_a', 'nominal', '-'),
-                                 ('pcb800869', 'side_a', 'nominal', '0x2A')):
-        ks = sets[[r for r in real(K.BOARDS) if r['board'] == board][0]['keyset']]
-        K.ladder(board, ks, 'no')
-        K.rows = lambda path, board=board, pos=pos, col=col, val=val: [
-            dict(r, **{col: val}) if path == K.LADDER and (r['board'], r['position']) == (board, pos) else r
-            for r in real(path)]
-        try:
-            K.ladder(board, ks, 'no')
-        except SystemExit as e:
-            assert '%s: %s/%s: ' % (K.LADDER, board, pos) in str(e), e
-            continue
-        finally:
-            K.rows = real
-        raise AssertionError('ladder accepted %s %s %s = %s' % (board, pos, col, val))
+        assert V.key_reach(nominal) == (min(seen), max(seen)), (hex(nominal), V.key_reach(nominal), sorted(seen))
+    assert V.key_reach(0x40) == (0x38, 0x48) and V.key_reach(0) == (0, 8)
+    # a window one code short on either side
+    for board, old, new in (('pcb800869', '^down  = buttons, 56 .. 72', 'down = buttons, 64 .. 72'), ('pcb800869', '^down  = buttons, 56 .. 72', 'down = buttons, 56 .. 71'),
+                            ('pcb800869', '^press = buttons, 8 .. 28', 'press = buttons, 16 .. 28'), ('rtd2556t_97', '^up    = buttons, 128 .. 144', 'up = buttons, 128 .. 143'),
+                            ('rtd2556t_97', '^power = buttons 2, 200 .. 216', 'power = buttons 2, 208 .. 216')):
+        refused((board, new), '5 % off', lambda board=board, old=old, new=new: K.ladder(changed(board, (old, new))))
 
 
 def test_reset_mask():
-    # spec/keys/README.md "Settings reset at power-on": the board's reset keys as a mask; one ladder line gives one
-    # window at a time, so a two-key reset, an unknown key or a key named twice is refused; - = none
-    board = K.menu_board()
-    br = [r for r in K.rows(K.BOARDS) if r['board'] == board][0]
-    ks = K.keysets()[br['keyset']]
-    wins = K.ladder(board, ks, br['mirror'])[2]
-    assert br['reset'] == 'press'
-    assert K.reset_mask(board, ks, 'press', wins) == 0x04
-    assert K.reset_mask(board, ks, 'up', wins) == 0x01
-    assert K.reset_mask(board, ks, '-', wins) == 0
-    for bad in ('up+down', 'press+press', 'menu', ''):
-        try:
-            K.reset_mask(board, ks, bad, wins)
-        except SystemExit:
-            continue
-        raise AssertionError('reset %r accepted' % bad)
-    assert K.board_reset(board) == 'press'
-    with open(os.path.join(ROOT, 'board', board, 'keys_cfg.h')) as f:
-        assert '#define BOARD_KEY_RESET_MASK 0x04u' in f.read()
+    # spec/keys/README.md "Settings reset at power-on": the reset key of the key set as a mask; one ladder line gives one
+    # window at a time, so a set with two such keys is refused; none in the set or no window = no reset hold
+    for board, mask in (('pcb800869', 0x04), ('rtd2556t_97', 0x02)):
+        b = K.board_of(board, K.keysets())
+        wins = K.ladder(b)[2]
+        assert K.reset_mask(b.keyset, b.keys, wins) == mask, board
+        assert K.reset_mask(b.keyset, b.keys, [w for w in wins if 1 << w[2] != mask]) == 0
+        assert K.reset_mask(b.keyset, [k[:5] + (False,) for k in b.keys], wins) == 0
+        refused('two reset keys', 'one key', lambda b=b, wins=wins: K.reset_mask(b.keyset, [k[:5] + (True,) for k in b.keys], wins))
+        with open(os.path.join(ROOT, 'board', board, 'keys_cfg.h')) as f:
+            assert '#define BOARD_KEY_RESET_MASK 0x%02Xu' % mask in f.read()
 
 
 def enabled(pages):

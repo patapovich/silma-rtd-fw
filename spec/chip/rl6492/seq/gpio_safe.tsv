@@ -20,6 +20,6 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 19	W	P10:0x1031	-	0x01	-	const	pin 78 output push-pull (panel VCC)	-	-	-	main	P10.31	-	-
 20	W	P10:0x1033	-	0x02	-	const	pin 79 output open drain (BL_EN)	never 0x01 push-pull and never an alternate function (board/pcb800869.md, backlight enable)	-	-	main	P10.33	-	-
 21	W	P10:0x1034	-	0x02	-	const	pin 81 output open drain (amplifier mute)	-	-	-	main	P10.34	-	-
-22	W	P10:0x103B	-	0x03	-	const	pin 87 SAR ADC 1 input (key ladder)	an input function, safe at any time; without it the key line reads its reset result F8 whatever is pressed (spec/keys/adc_ladder.tsv)	-	-	main	P10.3B	-	-
+22	W	P10:0x103B	-	0x03	-	const	pin 87 SAR ADC 1 input (key ladder)	an input function, safe at any time; without it the key line reads its reset result F8 whatever is pressed (spec/keys/README.md)	-	-	main	P10.3B	-	-
 23	NOTE	P10:0x1040,0x1041	-	-	-	const	DDC1 pins 99/100 not written	their reset function is DDC1 (ISP works at reset values); never_write.tsv	-	-	main	-	-	-
 24	NOTE	other pins	-	-	-	const	left at reset	the factory pin table for the other pins is in board/pcb800869.md for later milestones	-	-	main	-	-	-

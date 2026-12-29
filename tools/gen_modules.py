@@ -26,7 +26,7 @@ builds, which a conjunction of the other literals cannot), idle (the main loop s
 design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (aout
 without dp: the images whose page stream is variant/audio/; the DP stream has the page Audio too), aout (the images with the audio output, =
 lib/audio_image.h SILMA_AUDIO_OUT: all but LAB, on a board that has one), dac / dout (the kind of the board's
-audio outputs, AUDIO of board/<board>/board.mk: the chip's DAC or digital lines), linein (a board with the DAC and a line-in), l1b (LAYOUT=l1b, the flash layout with the update loader
+audio outputs, AUDIO = the line audio of the board's file: the chip's DAC or digital lines), linein (a board with the DAC and a line-in), l1b (LAYOUT=l1b, the flash layout with the update loader
 in bank 0, spec/update/layout.md), study (the images with the bench studies, = lib/study_image.h SILMA_STUDY: those of
 coretest, but in layout L1b none, where the image updater has their room; coretest follows it there), rl6432 (the board's
 chip is the RL6432), extras (the images with the bench studies, the infrared and CEC decoders and the DEBUG verbs of
@@ -63,7 +63,7 @@ KEYS = {   # key -> flags
     'release-none-vga': dict(debug=0, lab=0, dp=0, xtal=0, kind='none', vga=1),
     'debug-none-vga': dict(debug=1, lab=0, dp=0, xtal=0, kind='none', vga=1)}
 CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
-HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (board.mk or the command line; spec/backlight.md BLD.METHOD)
+HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (the board's file or the command line; spec/backlight.md BLD.METHOD)
 for _k in ('release', 'debug', 'dp', 'release-dp'):   # the images with the backlight PWM of a board that has the choice
     KEYS[_k + HW] = dict(KEYS[_k])
 for _c in CHIPS:
@@ -79,7 +79,7 @@ for _key, _f in KEYS.items():
     _f['softpwm'] = int(_f['blpwm'] == 1 and _f['hwpwm'] == 0)
     _f['coretest'] = int((_f['debug'], _f['lab'], _f['dp'], _f['extras']) == (1, 0, 0, 1))   # = CORE_TEST_IMAGE of layout L0
     _f['idle'] = int(not (_f['debug'] == 1 and _f['dp'] == 1))   # = K_IDLE_IMAGE
-    _k = _f.pop('kind', 'dac')   # AUDIO of board.mk
+    _k = _f.pop('kind', 'dac')   # the Makefile's AUDIO
     _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
     _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/

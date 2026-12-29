@@ -9,7 +9,7 @@
 
 /* 1 = an audio output of any kind; without one an image holds no audio code */
 #define BOARD_AUDIO_OUT 1
-/* 1 = an image may release the speaker amplifier (row amp_release) */
+/* 1 = an image may release the speaker amplifier */
 #ifndef BOARD_AUDIO_AMP_RELEASE /* a host test may ask for the other one */
 #define BOARD_AUDIO_AMP_RELEASE 1
 #endif
@@ -17,11 +17,11 @@
 #ifndef BOARD_AUDIO_LINE_IN /* a host test may ask for the other one */
 #define BOARD_AUDIO_LINE_IN 0
 #endif
-/* rows dac_*_ms: lengths of the output start stages in ms; 0 = the output has no such stage */
+/* dac_*_ms: lengths of the output start stages in ms; 0 = the output has no such stage */
 #define AUD_DAC_CHARGE_MS 0u
 #define AUD_DAC_DEPOP_MS  0u
 #define AUD_DAC_NORMAL_MS 0u
-/* row mute_ramp_max_ms: longest wait for the volume ramp down on a mute */
+/* mute_ramp_max_ms: longest wait for the volume ramp down on a mute */
 #define AUD_RAMP_DOWN_MAX_MS 400u
 
 #endif /* BOARD_AUDIO_CFG_H */

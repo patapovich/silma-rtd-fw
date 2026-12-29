@@ -135,7 +135,7 @@ def board_text(f):
             ('name', f['name'], ''), ('printed', f['printed'] or 'not read yet', 'typed from the circuit board' if f['printed'] else ''), ('chip', CHIP_NAME[f['chip']], 'read from the device'),
             ('status', 'new', ''), ('crystal', '%.3f MHz' % ((L.XTAL_KHZ if near else khz) / 1000) if khz else UNKNOWN, "the learner's clock against the computer's"),
             ('flash', '%d MB, id %s' % (f['flash'][0], ' '.join('%02X' % x for x in f['flash'][1])), 'read from the device'),
-            ('buttons', f.get('keyset') or UNKNOWN, 'you pressed them; their values stand below the pin' if f['buttons'] else ''), ('audio', 'none', 'not learnt: the sound stays off'),
+            ('buttons', f.get('keyset') or UNKNOWN, 'you pressed them; their values stand in [button readings]' if f['buttons'] else ''), ('audio', 'none', 'not learnt: the sound stays off'),
             ('interrupt lines', UNKNOWN, "quiet, or held low when something on the board pulls the chip's two interrupt inputs low")]),
         '\n[inputs]', 'hdmi = in test',
         '\n[hdmi]', _table([(k, v, '' if v == UNKNOWN else note) for k, v, note in (
@@ -152,8 +152,10 @@ def board_text(f):
     part += ['# %s has a fixed job in the chip (%s), so it has no line. The factory firmware held it: %s' % (name[0].upper() + name[1:], job, state)
              for name, job, state in fixed]
     if f['buttons']:
-        part.append('# What the chip read (0 to 255) while a button was pressed:')
-        part += ['#   %-8s %d .. %d on %s' % (name, lo, hi, f['names'][L.KEY_PINS[f['chip']][line]]) for name, (line, lo, hi) in f['buttons'].items()]
+        lines = sorted({w[0] for w in f['buttons'].values()})
+        part += ['\n[button readings]', '# What the chip read (0 to 255) while a button was pressed; idle = none.', _table([
+            (name, '%s, %s' % ('buttons 2' if lines.index(line) else 'buttons', lo if lo == hi else '%d .. %d' % (lo, hi)), '')
+            for name, (line, lo, hi) in f['buttons'].items()])]
     part += ['\n[protected flash]', 'keys of the board = not known  # %s' % (f.get('keys') or 'not looked for: they are in your copy of the flash'), '']
     return '\n'.join(part), nameless
 

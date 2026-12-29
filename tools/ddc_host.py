@@ -20,7 +20,7 @@ import sys
 DDC_W, DDC_R = 0x6E, 0x6F                       # the slave 0x37 as a write and a read put it on the bus
 DDC_ADDR = DDC_W >> 1
 SOURCE = 0x51                                   # DDC/CI: the first byte of every host message
-MAKER = 'SMF'                                   # spec/board/*_edid.tsv: mfg
+MAKER = 'SMF'                                   # spec/edid.tsv: mfg
 EDID_HEAD = b'\x00\xff\xff\xff\xff\xff\xff\x00'
 EDID_BLOCK = 128
 

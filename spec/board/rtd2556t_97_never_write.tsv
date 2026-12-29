@@ -10,7 +10,7 @@ GA.SUPPLY.PIN	P10:0x1030	0xFF	0x01	only 0x01 (push-pull), by pwr_group_up	as GA.
 PANEL	MCU:0xFE12	0x01	0x01 always; 0x00 only by pnl_vcc_on	0x00 only from state OFF of the panel service	P6.2 = 0 switches the panel's supply on: one writer, which has the panel's times (board/rtd2556t_97/panel_profile.c). A reset makes the pin an input and the supply goes off	static
 BL	MCU:0xFE14	0x01	0x01 always; 0x00 only by pnl_bl_on	0x00 only at the end of the panel service's check window: video in sync for 200 ms, the brightness PWM on P6.5	P6.4 = 0 switches the backlight on: one writer, as on the first board (M1A.BL.ON)	static
 BL.PIN	P10:0x1024	0xFF	0x02	only 0x02 (open drain)	P6.4 is never driven high: what pulls it up is not known	static
-PIN.AUDIO	-	-	not on this board	-	no audio output is identified (spec/board/rtd2556t_97_audio.tsv)	-
+PIN.AUDIO	-	-	not on this board	-	no audio output is identified (audio = none in hw/boards/rtd2556t_97.conf)	-
 PIN.IR	-	-	not on this board	-	no infrared receiver is identified	-
 VBUS.PIN	-	-	not on this board	-	as VBUS	-
 HPD.PIN	P10:0x1033	0xFF	0x02	only 0x02 (open drain)	P8.3 is the hot plug of the HDMI input through an inverting transistor: never push-pull	static

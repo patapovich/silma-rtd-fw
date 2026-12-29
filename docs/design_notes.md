@@ -358,7 +358,7 @@ The chip's HDMI input is rated for HDMI 1.4 clocks, so Silma runs it as an HDMI 
   is 1 with scrambling detect still off.
 - HDCP 1.4 runs as `design:hdcp` says; HDCP 2.x stays off.
 A later receiver policy may widen this. EDID content: `spec/edid_m0.md` and
-`spec/board/pcb800869_edid.tsv`; receiver writes: `spec/chip/rl6492/seq/rx_mac_init.tsv`.
+`spec/edid.tsv`; receiver writes: `spec/chip/rl6492/seq/rx_mac_init.tsv`.
 
 ## hdcp: HDCP 1.4 receiver with the board's own keys
 
@@ -794,7 +794,7 @@ See `docs/disp_states.md`.
   (CVT: about 267 MHz) is over the EDID's own clock limits, so a source has only the detailed one.
 - What the panel decides is derived, not typed: the image size, the native detailed timings, the range
   limits (tier 0 of the panel's limits) and every detailed timing's pixel clock are formulas of the
-  board's EDID table (`spec/board/pcb800869_edid.tsv`) over the panel's profile and limits
+  board's EDID table (`spec/edid.tsv`) over the panel's profile and limits
   (`design:panel-limits`). `make edid` works them out, writes the byte images and the table the image
   serves; the C generator (`lib/edid_gen.c`) makes the same bytes on the host as a second opinion. A
   moved panel limit changes the bytes, so `spec/edid_m0.md` (it states their SHA-256) is reviewed with
@@ -949,8 +949,8 @@ See `docs/disp_states.md`.
 
 - EDID: the generator can write the AMD VRR data block (OUI 00-00-1A, version 1.1, minimum
   and maximum refresh; layout as the public decoder edid-decode prints it, no public AMD
-  document). The served block belongs to the settings: row `edid_amd_vrr` of the board's audio
-  description, a feature of the EDID as the audio and HDR blocks. It is `none` until the follow is
+  document). The served block belongs to the settings: row `edid_amd_vrr` of
+  `spec/audio/offer.tsv`, a feature of the EDID as the audio and HDR blocks. It is `none` until the follow is
   seen on a board with a real VRR source; then it lists the followed range only. The HDMI Forum
   block (HF-VSDB) is written too, but cannot say this panel's range: its lowest rate is at most
   48 Hz and its highest at least 100 Hz, or not given (edid-decode). A source would go to 48 Hz.
@@ -1395,10 +1395,10 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - The chip has one audio unit behind every input (`spec/audio/README.md` A1): an extractor per input kind
   (HDMI now, DP with M4) feeds one shared core (audio PLL, digital volume, generator, peak detector) and one
   output. So audio is a set of modules picked at build time by the board description
-  (`spec/board/pcb800869_audio.tsv`): extractor x core x output (DAC, I2S, SPDIF, none) x amp control (mute pin,
+  (`audio` and `[sound]` of its file in `hw/boards/`): extractor x core x output (DAC, I2S, SPDIF, none) x amp control (mute pin,
   shutdown pin, I2C part, none) x jack detect. A board without audio rows links no audio code, lists no audio in
   its EDID and offers no audio controls.
-- `board.mk` names the kind of audio (`AUDIO`: dac, linein = the DAC and a line-in, dout, none) and the module table picks the files by it.
+- The file of the board names the kind of audio (`audio`; the Makefile's `AUDIO`: dac, linein = the DAC and a line-in, dout, none) and the module table picks the files by it.
   `make audio-configs` links a DEBUG image for a made-up board with I2S / SPDIF and for one without an output
   (`tests/host/boards/audio_*/`) and reads the linker maps: no DAC code in the first, no audio code in the second; a third has the line-in converter. The
   first board has no digital output, so that code has never run on a chip.
@@ -1414,7 +1414,7 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
 - The HDMI audio rows are a port behind the receiver's index register; the receiver stays the one writer of
   that index, audio rows are its verbs (no second owner of P02.C9).
 - Safety: the amp mute pin is muted at reset, in safe mode and on every fault path, and PCB800869 keeps it
-  muted in every image (`amp_release = forbidden`) until the user allows a release. The jack
+  muted in every image (`amplifier = always muted`) until the user allows a release. The jack
   output may carry audio once the gate opens; it drives a line-in, not a speaker.
 - Order of the work: spec and the source model in the emulator; the service and `lib/audio` as host-only
   modules; then the receiver verbs with a DEBUG port read (C5 48) and an EDID with audio in a DEBUG image

@@ -2,30 +2,21 @@
 # may only go down; a file that is not here has 0. New numbers: tools/gates/gate_hwdata.py . --write. plan = the item that brings
 # the line to 0, or why it stays.
 what	file	count	plan
-name	Makefile	4	BL-618: the tools name chip and board, the first board is no silent default
 name	tools/flash/bm5_stages.py	2	BL-618: tools that mean the first board
 name	tools/gates/gate_bootmark.py	1	BL-618: tools that mean the first board
 name	tools/gen_edid.py	3	BL-618: tools that mean the first board
 name	tools/gen_never_write.py	5	BL-618: rules that follow from [pins] are generated
-name	tools/learner.py	1	BL-618: tools that mean the first board
 name	tools/osd_mockup.py	3	BL-618: tools that mean the first board
 name	tools/silmalib/fit.py	1	BL-620: an example in a text for a person
 name	tools/silmalib/front.py	1	BL-620: an example in a text for a person
-name	tools/target.py	1	BL-618: the tools name chip and board, the first board is no silent default
-row	spec/ir/boards.tsv	1	BL-618: the remote of a board
-row	spec/keys/adc_ladder.tsv	13	BL-618: [button readings]
-row	spec/keys/boards.tsv	2	BL-618: [button readings]
+row	spec/monitors.tsv	2	stays: the product code a computer knows a board by is given by the project
 row	spec/osd/panel_profiles.tsv	1	BL-620: a size for the style tests of the menu
 row	spec/panel/panels.tsv	2	stays: the number an image and a package carry is given by the project
-table	spec/board/pcb800869_audio.tsv	1	BL-618: [sound]
-table	spec/board/pcb800869_edid.tsv	1	BL-618: the list of timings from the pair
 table	spec/board/pcb800869_flash.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/pcb800869_flash_l1b.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/pcb800869_flash_write.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/pcb800869_hdcp.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/pcb800869_update.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/rtd2556t_97_audio.tsv	1	BL-618: [sound]
-table	spec/board/rtd2556t_97_edid.tsv	1	BL-618: the list of timings from the pair
 table	spec/board/rtd2556t_97_flash.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/rtd2556t_97_flash_write.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/rtd2556t_97_trial.tsv	1	BL-620: what a trial image leaves out

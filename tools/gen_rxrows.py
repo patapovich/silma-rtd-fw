@@ -10,7 +10,7 @@ params argument of seq_run(). Checked here, against files the build uses:
   - the lines are the slots of the step table rx_lock in their order (chip/<chip>/seq_tables.h), then 'adapt', the
     slot of rx_adapt;
   - a value fits the writable field or register of its key (spec/chip/<chip>/regs.tsv).
-The other chip form (whole band rows with a read-back) is tools/gen_rxphy.py. --check compares the committed files
+The other chip form (whole band rows with a read-back) is tools/gen_rxphy.py: a chip without the table has nothing here. --check compares the committed files
 with a fresh generation, whitespace ignored.
 """
 import argparse
@@ -126,6 +126,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
     a = ap.parse_args()
+    if not os.path.exists(os.path.join(ROOT, SPEC)):
+        print('gen_rxrows: %s has no %s' % (CHIP, SPEC))
+        return
     lows, rows, seen = load()
     files = {'chip/%s/rxphy_rows.h' % CHIP: gen_h(rows), 'chip/%s/rxphy_rows.c' % CHIP: gen_c(lows, rows, seen)}
     if a.check:

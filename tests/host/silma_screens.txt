@@ -131,8 +131,8 @@ Good to know:
     backlight-switch = no). Silma cannot switch or dim it.
 Every check with its numbers: ./silma check
 
-This board has 2 more choices, with the usual answers unless you changed them (backlight-switch =
-no, button-direction = mirrored). To see or change them: ./silma setup --all
+This board has 3 more choices, with the usual answers unless you changed them (backlight-switch =
+no, dimming-wire = no, button-direction = mirrored). To see or change them: ./silma setup --all
 Next: ./silma build
 [exit 0]
 --- silma.conf
@@ -245,6 +245,7 @@ Your choice (silma.conf)
   usb-c     no
   backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
       cannot switch or dim it)
+  dimming-wire = no   (as delivered: Silma dims by switching the backlight enable fast)
   button-direction = mirrored   (up and down swapped against the factory firmware (the project's
       default))
 
@@ -347,7 +348,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Find the voltage (the data sheet of the panel) and write it into that
                              line.
   STOP  panel supply    The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf
-                        line 34).
+                        line 35).
                         Why: The wrong voltage can destroy the panel the moment it gets power, so
                              Silma does not guess.
                         Do:  Find the voltage (a meter at the panel connector, or the jumper setting
@@ -367,7 +368,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Look it up (the data sheet of the panel) and write its name into that
                              line. The names: hw/connectors.conf
   STOP  connector       The connector of PCB800869 is not on record (hw/boards/pcb800869.conf line
-                        27).
+                        28).
                         Why: Two connectors with the same number of contacts can be wired
                              differently.
                         Do:  Look it up (the seller's page or the board itself) and write its name
@@ -472,7 +473,14 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
    Not sure? Press Enter: "no" is the usual answer.
    Your answer [no]: y
 
-6. Which way do the up and down buttons run?
+6. Is the wire of the dimming change soldered (pin 80 to the enable input of the backlight board)?
+   no        as delivered: Silma dims by switching the backlight enable fast
+   yes       Silma dims by the chip's dimming output on pin 80. First read spec/backlight.md, "Board
+             mod": nobody has run it yet
+   Not sure? Press Enter: "no" is the usual answer.
+   Your answer [no]: y
+
+7. Which way do the up and down buttons run?
    mirrored  up and down swapped against the factory firmware (the project's default)
    normal    as the factory firmware
    Not sure? Press Enter: "mirrored" is the usual answer.
@@ -484,12 +492,15 @@ Written: silma.conf
    rotation = 90
    usb-c    = yes
    backlight-switch = yes
+   dimming-wire = yes
    button-direction = normal
 
 PCB800869 with LG LP097QX1: known to work together.
 Good to know:
   - The LED strings of the panel are driven by the adapter YKLZJB-V2 backlight board. It must sit
     between board and panel.
+  - The image dims by the wire you soldered (option dimming-wire = yes). Nobody has run one yet;
+    without the wire it is at full light at every brightness (spec/backlight.md, "Board mod").
   - The USB-C input is still in test on this board.
 Every check with its numbers: ./silma check
 
@@ -502,18 +513,41 @@ panel    = lp097qx1       # LG LP097QX1
 rotation = 90
 usb-c    = yes
 backlight-switch = yes
+dimming-wire = yes
 button-direction = normal
+=== check them
+$ ./silma check
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+
+  ok    connection      eDP on both
+  note  panel supply    panel 3.3 V, board not measured: accepted because this pair is known to work
+  ok    lanes           panel 4, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 4.93 of 8.64 Gb/s
+  ok    pixel clock     205.34 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  note  backlight       the LED strings of the panel are driven by the adapter YKLZJB-V2 backlight
+                        board. It must sit between board and panel.
+  note  backlight       the image dims by the wire you soldered (option dimming-wire = yes). Nobody
+                        has run one yet; without the wire it is at full light at every brightness
+                        (spec/backlight.md, "Board mod").
+  note  connector       not on record: accepted because this pair is known to work
+  note  inputs          the USB-C input is still in test on this board.
+  ok    pair            known to work together (project bench since 2026-12; with adapter yklzjb-v2)
+
+Result: this pair can be built.   Next: ./silma build
+[exit 0]
 === build with other choices
 $ ./silma build
 Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
-Built: build/pcb800869-dp/out/
-   silma-pcb800869-dp-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
+Built: build/pcb800869-dp-hw-pwm/out/
+   silma-pcb800869-dp-hw-pwm-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
 
 Every image starts with the usual settings. Set these once in the menu of the device:
    Rotation: 90 degrees
@@ -522,7 +556,7 @@ Every image starts with the usual settings. Set these once in the menu of the de
 Next, with the device on the display cable of this computer: ./silma install
 [exit 0]
 --- build/silma-build.log
-make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
 SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
 === build that stops
 $ ./silma build
@@ -530,11 +564,11 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
 The build stopped, so there is no new image. The last lines of build/silma-build.log:
-   make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+   make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
    SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
    a gate failed
 [exit 1]
@@ -544,11 +578,11 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
-make reported no mistake, but build/pcb800869-dp/out/silma-pcb800869-dp-1mb.bin is not there. What
-it said: build/silma-build.log
+make reported no mistake, but build/pcb800869-dp-hw-pwm/out/silma-pcb800869-dp-hw-pwm-1mb.bin is not
+there. What it said: build/silma-build.log
 [exit 1]
 === a misspelt option
 $ ./silma setup --al
@@ -564,7 +598,7 @@ All names: ./silma list
 $ ./silma build
 silma.conf line 3: "rotaton" is not a line Silma knows. Did you mean "rotation"? The lines are:
 board, panel, rotation, usb-c, untested, accept panel id, panel supply, backlight-switch,
-button-direction
+dimming-wire, button-direction
 silma.conf line 4: usb-c = maybe: write yes or no
 [exit 1]
 === capitals and quotes
@@ -577,6 +611,7 @@ Your choice (silma.conf)
   usb-c     no
   backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
       cannot switch or dim it)
+  dimming-wire = no   (as delivered: Silma dims by switching the backlight enable fast)
   button-direction = mirrored   (up and down swapped against the factory firmware (the project's
       default))
 
@@ -601,7 +636,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Find the voltage (the data sheet of the panel) and write it into that
                              line.
   STOP  panel supply    The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf
-                        line 34).
+                        line 35).
                         Why: The wrong voltage can destroy the panel the moment it gets power, so
                              Silma does not guess.
                         Do:  Find the voltage (a meter at the panel connector, or the jumper setting
@@ -617,7 +652,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Look it up (the data sheet of the panel) and write its name into that
                              line. The names: hw/connectors.conf
   STOP  connector       The connector of PCB800869 is not on record (hw/boards/pcb800869.conf line
-                        27).
+                        28).
                         Why: Two connectors with the same number of contacts can be wired
                              differently.
                         Do:  Look it up (the seller's page or the board itself) and write its name
@@ -937,6 +972,7 @@ Your choice (silma.conf)
   accept panel id = XMP 0133   (the image also lights a panel that says it is this one)
   backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
       cannot switch or dim it)
+  dimming-wire = no   (as delivered: Silma dims by switching the backlight enable fast)
   button-direction = mirrored   (up and down swapped against the factory firmware (the project's
       default))
 
@@ -992,7 +1028,7 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
               (hw/panels/097l1jy12a.conf line 22).
           (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
     -  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
-          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 34).
+          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 35).
           (and 2 more reasons: ./silma check pcb800869 example_fhd_133)
     0  mine is not in the list
     ?  help me find out
@@ -1024,8 +1060,8 @@ Good to know:
     of LG LP097QX1 has APP C104.
 Every check with its numbers: ./silma check
 
-This board has 2 more choices, with the usual answers unless you changed them (backlight-switch =
-no, button-direction = mirrored). To see or change them: ./silma setup --all
+This board has 3 more choices, with the usual answers unless you changed them (backlight-switch =
+no, dimming-wire = no, button-direction = mirrored). To see or change them: ./silma setup --all
 Next: ./silma build
 [exit 0]
 --- silma.conf
@@ -1128,7 +1164,7 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
               (hw/panels/097l1jy12a.conf line 22).
           (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
     -  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
-          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 34).
+          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 35).
           (and 2 more reasons: ./silma check pcb800869 example_fhd_133)
     0  mine is not in the list
     ?  help me find out
@@ -1157,8 +1193,8 @@ Good to know:
     backlight-switch = no). Silma cannot switch or dim it.
 Every check with its numbers: ./silma check
 
-This board has 2 more choices, with the usual answers unless you changed them (backlight-switch =
-no, button-direction = mirrored). To see or change them: ./silma setup --all
+This board has 3 more choices, with the usual answers unless you changed them (backlight-switch =
+no, dimming-wire = no, button-direction = mirrored). To see or change them: ./silma setup --all
 Next: ./silma build
 [exit 0]
 --- silma.conf

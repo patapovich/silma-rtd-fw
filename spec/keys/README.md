@@ -8,11 +8,10 @@ sees only logical events. Files:
 
 | file | content |
 |---|---|
-| `keysets.tsv` | named key sets: physical key (bit order) -> event of a short press, event of a long press, repeat |
+| `keysets.tsv` | named key sets: physical key (bit order) -> event of a short press, event of a long press, repeat, samples of the debounce, key of the settings reset |
 | `timing.tsv` | long press, repeat, idle, debounce and quick card times -> `lib/key_timing.h` (only rows whose column `user` names C code: a row with user `-` waits for its code) |
 | `hints.tsv` | hint line of the menu card per key set and state (data, never fixed text in code) |
-| `boards.tsv` | the key set of each board -> `board/<board>/keys_cfg.[ch]` |
-| `adc_ladder.tsv` | AD key ladder per board: ADC line, value window per position, physical key (data only yet) |
+| `hw/boards/<board>.conf` | what a board has: its key set (`buttons`), the pins, `[button readings]` = the value window of each button, `[option button-direction]` -> `board/<board>/keys_cfg.[ch]`. The line of the converter behind a pin: `spec/chip/<chip>/boot.tsv` row `pins_buttons` |
 | `../menu/values.tsv` | range and step of each number item of `spec/osd/menu.tsv` |
 | `../menu/consumers.tsv` | the firmware consumer of each value item (`-` = none yet) -> `board/<board>/menu_cfg.[ch]` |
 
@@ -60,7 +59,7 @@ Safe mode reads no keys.
   event: one press never goes two pages back.
 - Everywhere else the short event waits for the release, and the screen answers the press meanwhile: the pill lights up
   (`key_event_waits()`, `../osd/README.md` "Pressed row"). The key's own part of the wait is its debounce (`debounce_period`
-  x `samples` of `adc_ladder.tsv`): 80 ms for the centre of the PCB800869, which a side press brushes, and
+  x `samples` of `keysets.tsv`): 80 ms for the centre of the PCB800869, which a side press brushes, and
   20 ms for its release. Time from the finger to the screen: `../osd/README.md` "Page change".
 - A key with neither gives its short event at the press.
 - A release seen in the same sample as the long time is a short press (the release is checked first).
@@ -215,8 +214,8 @@ is the real proof that a set can reach everything.
 ## Rocker direction
 
 The menu row Rocker direction (Settings; store value `rocker`, `../settings/values.tsv`) is for a rocker that is mounted
-the other way round, or a panel that is turned with its keys. Normal = the sides as the board data gives them (`boards.tsv`
-mirror), Reversed = UP and DOWN swapped, LEFT and RIGHT too. It works on every key set (the + and - of `buttons3` too). The
+the other way round, or a panel that is turned with its keys. Normal = the sides as the file of the board gives them (`[button readings]`
+and the default of `[option button-direction]`), Reversed = UP and DOWN swapped, LEFT and RIGHT too. It works on every key set (the + and - of `buttons3` too). The
 keys service swaps the logical event (`svc/svc_keys.c`), so the quick card and the menu follow at the next event without a
 restart, a held side goes on in the new direction, and OK, BACK, MENU and the reset hold at power-on never change. The debug
 command MENU_KEY gives events behind the keys service: it is not swapped.
@@ -250,8 +249,8 @@ done"; the menu pages show the short list form "{up}{down} choose  press select"
 
 ## Keys on two lines
 
-A board can have its keys on two ADC lines (`adc_ladder.tsv`: rows of two lines; the idle row names the first one and, in its
-column lo, the lowest sample that is idle). The keys service then reads the first line, and the second one only while the
+A board can have its keys on two ADC lines (pin lines `buttons` and `buttons 2`; the reading `idle` is on the first one and its lowest
+value is the lowest sample that is idle). The keys service then reads the first line, and the second one only while the
 first is idle, so one position at a time counts, as on one line. The debounce sees one number for both, `KEY_SCAN_CODE()` of
 `lib/key_scan.h`: the line number over the 5-bit value of the sample. The generator writes the windows in the same codes. A
 board with one line keeps plain samples, and nothing of this is in its image. Proof: tests/host/test_svc_keys_lines.c.
@@ -266,11 +265,12 @@ them by it (against an earlier plan):
 - A key held at power-on is a normal case (the settings reset below). A start that took this level for idle would lose the keys.
 
 What takes the spread instead is the width of the windows. A key's level is a divider, so resistors 5 % off in opposite ways move it by at
-most 6.4 of 256 levels, in the middle of the range; one code of the 5-bit converter is 8. `tools/gen_keys.py` works out for the
-`nominal` sample of each row what the key can give then, and refuses a window that does not hold it (`LADDER_PARTS`; test_gen_keys.py).
+most 6.4 of 256 levels, in the middle of the range; one code of the 5-bit converter is 8. The reader of the files works out for the
+code in the middle of each range what the key can give then, and refuses a range that does not hold it (`tools/silmalib/values.py`
+`KEY_PARTS`; test_gen_keys.py).
 Not in the sum: the converter's own error, and a pull-up that is not on its reference voltage (belief: it is).
 
-A ladder with other values than that is another row set, so a board of its own (`../board/variants.md`), with its levels
+A ladder with other values than that is another file, so a board of its own (`../board/variants.md`), with its levels
 read while each key is held. Until then its keys do nothing or, where a level falls into the window of another key, that key's work:
 a level outside every window is no key.
 
@@ -296,12 +296,11 @@ its own; ours needs 4 equal ones. The user has pressed all five: each level lies
 - POWER switches the display off and on (`../power/power.md` "Off and on by the POWER key"); in the dark it wakes as every key.
 - Settings reset at power-on: hold MENU.
 - The menu pages show the short line "{up}{down}  MENU  EXIT" of `hints.tsv`: the board has a page stream of its own
-  (`boards.tsv` column menu = `own`, `../osd/README.md` "Page stream of a second board").
+  (`../osd/README.md` "Page stream of a second board").
 
 ## Settings reset at power-on (`design:settings-reset`)
 
-A board names the keys of its reset hold in `boards.tsv` column `reset`: physical keys of its key set joined by `+`
-(`-` = the board has none). When the keys start (RUN) the keys service watches the debounced mask: if within
+A key set names the key of the reset hold in `keysets.tsv` column `reset`; a board whose set has none has no reset hold. When the keys start (RUN) the keys service watches the debounced mask: if within
 `reset_window` of `timing.tsv` after the first sample the mask is exactly those keys, and it stays exactly those keys
 for `reset_hold`, the service asks the settings store for the defaults (`svc_set_reset()`, `../settings/README.md`
 SL.RESET). Any other mask (a release, another key) before that, or no reset keys by the end of `reset_window`, ends the
@@ -311,7 +310,7 @@ again at every sample until the store takes it.
 While the watch sees the reset keys held (and until the store takes the reset) no key gives an event
 (`key_event_drop()`): the hold opens no menu, and after the release the keys work as usual. A press of the reset keys
 inside `reset_window` that ends before `reset_hold` gives nothing; any other key ends the watch at once and acts as
-usual. A release counts at the end of its debounce (`adc_ladder.tsv` idle samples), a shorter bounce does not end the
+usual. A release counts at the end of its debounce (`timing.tsv` row `release`, or that of the key set), a shorter bounce does not end the
 hold.
 
 The hold works only at power-on: on the running board it would meet the menu's own holds (a held BACK, an
@@ -378,9 +377,8 @@ the glyph names kept (the OSD generator maps them to glyph codes).
 
 ## Open facts
 
-- PCB800869: the key set is known (rocker3; `boards.tsv` open = no). The ladder is known (`adc_ladder.tsv`,
+- PCB800869: the key set is known (rocker3; mirrored against the factory firmware). The ladder is known (`hw/boards/pcb800869.conf`,
   ): one line ADC1 (0xFF0A, pin 87), idle 0xF8, centre 0x08-0x1C, sides 0x20-0x30 and 0x38-0x48; ADC0 (0xFF09) is
   not a key (phantom ladder), ADC2 / ADC3 unused; debounce 4 equal-window samples 10 ms apart. The pin needs its SAR ADC function (0x103B = 0x03, spec/chip/rl6492/seq/gpio_safe.tsv): at its reset
-  function the line keeps its reset result F8 whatever is pressed. Open: which side is UP
-  and which DOWN (one hands-on check; swap = the key column of the two side rows), and the power path: the rocker has no power key; whether a long press while closed should switch
+  function the line keeps its reset result F8 whatever is pressed. Open: the power path: the rocker has no power key; whether a long press while closed should switch
   power, or the board powers by its supply only, is open (no key is invented for it).

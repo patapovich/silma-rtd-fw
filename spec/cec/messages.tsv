@@ -31,6 +31,6 @@ why_refused	0x04	-	(CEC operand Abort Reason)	refused
 addr_tv	0	-	(CEC logical addresses)	logical address of a TV
 addr_free	14	-	(CEC logical addresses: a second TV takes the free one)	taken when another device answers at the address of the TV
 path_mask	0xF0	-	(CEC physical address A.B.C.D, four bits each)	first digit of a physical address: the input of the TV
-path_input	0x10	-	(the HDMI input is 1.0.0.0: hdmi_phys_a of spec/board/pcb800869_edid.tsv; tests/host/test_cec_tv.c compares the two)	first digit of every source at the HDMI input
+path_input	0x10	-	(the HDMI input is 1.0.0.0: hdmi_phys_a of spec/edid.tsv; tests/host/test_cec_tv.c compares the two)	first digit of every source at the HDMI input
 claim_tries	2	-	(one try can fail on a disturbed line; every try costs 30 ms at the start)	tries of the poll that asks if an address is taken
 claim_wait	100	-	(key samples of 10 ms: 1 s)	wait before the next poll when the line was held or disturbed

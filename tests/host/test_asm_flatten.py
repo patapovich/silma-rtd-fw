@@ -56,10 +56,9 @@ for name, src, pins, say in (
     rc, out, err = run(src, pins)
     check(name + ' is refused', rc != 0 and say in err, err)
 CRT0 = ('kernel/crt0.s', 'loader/ldr_crt0.s')
-for b in sorted(glob.glob(os.path.join(ROOT, 'board', '*', 'board.mk'))):
-    pins = os.path.join(os.path.dirname(b), 'crt0_pins.s')
+for b in sorted(glob.glob(os.path.join(ROOT, 'board', '*', 'crt0_pins.s'))):
     for crt0 in CRT0:
-        p = subprocess.run([sys.executable, TOOL, os.path.join(ROOT, crt0), os.devnull, pins], capture_output=True, text=True)
+        p = subprocess.run([sys.executable, TOOL, os.path.join(ROOT, crt0), os.devnull, b], capture_output=True, text=True)
         check('%s with the pins of %s' % (crt0, os.path.basename(os.path.dirname(b))), p.returncode == 0, p.stderr)
 print('test_asm_flatten: %s' % ('FAIL %d' % fails if fails else 'ok'))
 sys.exit(1 if fails else 0)

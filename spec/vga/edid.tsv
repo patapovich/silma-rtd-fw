@@ -1,5 +1,5 @@
 # The EDID of the analog input: 128 bytes, no extension block (README.md "DDC and EDID"). What is not named here is the board's
-# HDMI description (spec/board/<board>_edid.tsv): maker, product, year, size of the screen, gamma, colours, frame rates of the
+# HDMI description (spec/edid.tsv): maker, product, year, size of the screen, gamma, colours, frame rates of the
 # range limits. tools/gen_vga_edid.py makes edid.hex and the table of the image from it (make vgaedid).
 # value: a number, str:TEXT, or mode:KEY[ KEY...] = rows of modes.tsv, so that no timing is offered that the input does not know.
 # Every timing named here gets a plan from the mode policy and is found by the mode search: tests/host/test_vga_edid.c.

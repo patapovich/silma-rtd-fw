@@ -70,8 +70,8 @@ with tempfile.TemporaryDirectory() as tmp:
             ('a source file in hw/', 'hw/boards/pins.c', lambda t: 'int x;\n', 'HD-FORM .*hw/boards/pins.c'),
             ('a name in a condition', sched, lambda t: t + '\n#ifdef SILMA_BOARD_%s\n#endif\n' % one, 'HD-GROW .*kernel/sched.c: name: 1'),
             ('a name in a text of the code', sched, lambda t: t + '\nstatic const char *n = "%s";\n' % one.upper(), 'HD-GROW .*kernel/sched.c: name: 1'),
-            ('a name in a tool', 'tools/target.py', lambda t: t + '\nif board == \'%s\':\n    pass\n' % one, 'HD-GROW .*tools/target.py: name: 2'),
-            ('a rule for one board in the Makefile', 'Makefile', lambda t: t + '\nextra: board/%s/board.h\n' % one, 'HD-GROW .*Makefile: name: 5'),
+            ('a name in a tool', 'tools/target.py', lambda t: t + '\nif board == \'%s\':\n    pass\n' % one, 'HD-GROW .*tools/target.py: name: 1'),
+            ('a rule for one board in the Makefile', 'Makefile', lambda t: t + '\nextra: board/%s/board.h\n' % one, 'HD-GROW .*Makefile: name: 1'),
             ('a board name nobody makes', sched, lambda t: t + '\n#if BOARD_HAS_FAN\n#endif\n', 'HD-COND .*no generated header of a board defines BOARD_HAS_FAN'),
             ('a new table of a board', 'spec/board/%s_fan.tsv' % one, lambda t: 'name\tvalue\n', 'HD-GROW .*_fan.tsv: table: 1'),
             ('a new row of a board', 'spec/fan.tsv', lambda t: 'board\tfan\n%s\t1\n' % one, 'HD-GROW .*spec/fan.tsv: row: 1'),
@@ -145,7 +145,7 @@ with tempfile.TemporaryDirectory() as tmp:
         b = b[:-len('.conf')]
         chip = target.chip_of(tmp, b)
         pins, setup, codes = gen_board.load(tmp, b), gen_board.setup_of(tmp, chip), gen_board.chip_values(tmp, chip)
-        for what, call in (('board.mk', lambda: gen_board.render_mk(tmp, b)), ('board_gen.h', lambda: gen_board.render(pins, setup, b, codes)),
+        for what, call in (('the facts', lambda: repr(target.facts(tmp, b))), ('board_gen.h', lambda: gen_board.render(pins, setup, b, codes)),
                            ('board_wiring.h', lambda: gen_board.render_wiring(tmp, pins, b)), ('crt0_pins.s', lambda: gen_board.render_asm(pins, setup, b)),
                            ('bl_pin.s', lambda: gen_board.render_bl(pins, b)), ('bl_pwm_cfg.h', lambda: gen_board.render_bl_pwm(tmp, pins, b, codes[0])),
                            ('board.h', lambda: gen_board.render_board_h(b)), ('cec_pin.h', lambda: gen_board.render_cec(pins, setup, b))):

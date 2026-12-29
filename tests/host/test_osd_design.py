@@ -102,7 +102,7 @@ PINNED = {
     (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
 }
 PINNED_EDIT = 'be49a38e93ddf558f5a1b96a8cdb3088924d3327272e2517b4e8fc69d5fd8ce6'  # picture page, orientation 0, key set rocker5, Contrast in value-edit state
-# the bench board's own key set (spec/keys/boards.tsv: rocker3), Contrast in value-edit state,
+# the bench board's own key set (hw/boards/pcb800869.conf: rocker3), Contrast in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
 # purpose for the edit cue (USER Amendment 7, AUTO osd edit cue): round thumb at the fill end, other labels dim; the

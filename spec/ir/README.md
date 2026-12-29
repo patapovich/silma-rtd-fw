@@ -75,7 +75,8 @@ svc/svc_keys.c. So the menu, the quick card and the wake from power saving need 
 
 ## Remotes
 
-`remotes.tsv` = address, command, event; `boards.tsv` = the remote of a board; both become `board/<board>/ir_cfg.[ch]`.
+`remotes.tsv` = address, command, event, and the one remote that the images know (its line `#@ remote`); it becomes `board/<board>/ir_cfg.[ch]` of
+every board whose file says `infrared = fitted` or `not fitted` (a place for a receiver).
 Both tables of the common 17-key kit remote are there: `kit17` with the arrows below the digits, and
 `kit17_top` with the arrows above them. They share the address, and the arrow codes of one are digits of the other, so a
 board takes one of them. Another remote needs only rows here.

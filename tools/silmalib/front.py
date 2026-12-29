@@ -707,9 +707,11 @@ Making = collections.namedtuple('Making', 'goal folder out image')
 def making(b, p, u):
     """how make is asked for the image of a pair with the choices of silma.conf, and where it puts it"""
     usbc, more = u.get('', 'usb-c') == 'yes', F.accepted(p, u).replace(' ', '')
-    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else []) + (['ACCEPT_ID=' + more] if more else [])
+    wire = F.options(b, u).get(F.dimming_option(b), ('no',))[0] == 'yes'
+    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else []) + (['BACKLIGHT=hw-pwm'] if wire else []) + (
+        ['ACCEPT_ID=' + more] if more else [])
     # the folder of the build: a pair that is not the board's own one has the panel in its name (VARIANT in the Makefile)
-    variant = b.name + ('-dp' if usbc else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name) + (
+    variant = b.name + ('-dp' if usbc else '') + ('-hw-pwm' if wire else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name) + (
         '-id-' + more if more else '')
     return Making(goal, 'build/%s/' % variant, 'build/%s/out/' % variant, 'silma-%s-1mb.bin' % variant)
 
@@ -923,7 +925,7 @@ def make_learner(chip):
     """the learner for a chip; its build takes no more from the board than the name of its chip -> folder, or None"""
     hw = load_hw()
     for b in sorted_boards(hw):
-        if hw.chip_of(b).get('chip', 'family') == chip and os.path.exists(os.path.join(ROOT, 'board', b.name, 'board.mk')):
+        if hw.chip_of(b).get('chip', 'family') == chip and b.name in target.boards(ROOT):
             print()
             return shown(os.path.join(ROOT, 'build', 'first-learn-' + b.name)) if run_make(
                 ['make', 'first', 'LEARN=1', 'BOARD=' + b.name], 'learner', 'a minute') else None

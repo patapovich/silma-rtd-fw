@@ -147,6 +147,8 @@ NOTES = {
     'ADAPTER': 'the LED strings of the panel are driven by the adapter {a}. It must sit between board and panel.',
     'BL-ALWAYS': 'on this board as delivered the backlight is on whenever the board has power (option '
                  'backlight-switch = no). Silma cannot switch or dim it.',
+    'DIMMING-WIRE': 'the image dims by the wire you soldered (option {o} = yes). Nobody has run one yet; without the wire it is at full '
+                    'light at every brightness (spec/backlight.md, "Board mod").',
     'USBC-TEST': 'the USB-C input is still in test on this board.',
     'ACCEPT-ID': 'the image also lights a panel that says it is {id} (accept panel id in silma.conf); the file of {p} has {ids}.',
     'PANEL-TAKEN': '{what} ({pf} line {line})',
@@ -156,6 +158,7 @@ NOTES = {
 }
 
 
+DIMMING = 'backlight dimming'
 GAPS = ('TESTED-SUPPLY', 'TESTED-CONNECTOR', 'TESTED-BACKLIGHT')
 
 
@@ -245,13 +248,16 @@ class Hw:
 
 
 def key_sets():
-    """the names of the key sets, in the order of the table; [] in a copy of the tools without it"""
+    """{name: [its buttons]} of the key sets, in the order of the table; {} in a copy of the tools without it"""
     try:
         with open(KEYSETS, encoding='utf-8') as f:
-            rows = [text.split('\t')[0] for text in f if text.strip() and not text.startswith('#')]
+            rows = [text.split('\t')[:2] for text in f if text.strip() and not text.startswith('#')]
     except OSError:
-        return []
-    return list(collections.OrderedDict.fromkeys(rows[1:]))
+        return {}
+    out = collections.OrderedDict()
+    for name, button in rows[1:]:
+        out.setdefault(name, []).append(button)
+    return out
 
 
 def contact_problems(hw):
@@ -340,6 +346,15 @@ def todo(c):
                 if r not in c.sections.get('pins', {})]
         if miss and c.get('board', 'status') != 'works':       # a board that works is refused without them
             out.append((0, '[pins] has no line for: %s. Every image needs these four (a note is no line)' % ', '.join(miss)))
+        keys = key_sets().get(c.get('board', 'buttons'))
+        try:
+            V.readings(c, keys) if keys and c.get('board', 'status') != 'works' else None
+        except C.ConfError as e:
+            out.append((e.line or c.line('board', 'buttons'), e.msg))
+        except ValueError:
+            pass                # a malformed line: problems() of conf.py has the message
+        if c.get('board', 'status') != 'works':
+            out += sound_problems(c)
         # lines that are right and that no image can follow yet: said here, not first by a build
         for key, v in c.sections.get('pins', {}).items():
             if key.startswith('with picture '):
@@ -363,14 +378,18 @@ def clock_mhz(p):
     return int(p.get('timing', 'h total')) * int(p.get('timing', 'v total')) * C.qty(p.get('timing', 'refresh'), 'Hz') / 1e6
 
 
+def dimming_option(b):
+    """the option of the board that its pin for dimming goes with, '' without one"""
+    m = re.search(r'with option ([a-z0-9-]+)', b.get('pins', DIMMING, ''))
+    return m.group(1) if m else ''
+
+
 def not_taken(b):
     """the lines of a board file that the reader knows and that no image takes from it yet: (line, what). On a board of the firmware they
     would say something that its image does not do (gate hwfiles)"""
-    out = [(b.line('board', 'infrared'), 'infrared')] if b.get('board', 'infrared') is not None else []
-    out += [(min((v.line for v in b.sections[sec].values()), default=0), '[%s]' % sec)
-            for sec in ('button readings', 'sound') if sec in b.sections]
+    out = [(b.line('board', 'infrared'), 'infrared = fitted')] if b.get('board', 'infrared') == 'fitted' else []
     for use, v in b.sections.get('pins', {}).items():
-        if 'with option ' in v.raw:
+        if 'with option ' in v.raw and use != DIMMING:
             out.append((v.line, use + ' = .., with option'))
     return sorted(out)
 
@@ -419,6 +438,18 @@ def panel_problems(p, hw):
     return out + connector_problem(p, 'connection', hw)
 
 
+def sound_problems(b):
+    """[sound] against the line audio and the pins"""
+    kind, amp = b.get('board', 'audio'), b.get('sound', 'amplifier')
+    if kind == 'none' and 'sound' in b.sections:
+        return [(min((v.line for v in b.sections['sound'].values()), default=0), 'a part [sound] with audio = none: one of the two is wrong')]
+    if kind in ('dac', 'dout') and 'sound' not in b.sections:
+        return [(b.line('board', 'audio'), 'audio = %s: an image needs the part [sound]: what is connected, and whether the amplifier may play' % kind)]
+    if kind in ('dac', 'dout') and amp == 'released to play' and b.get('pins', 'amplifier mute') is None:
+        return [(b.line('sound', 'amplifier'), 'amplifier = %s: [pins] has no line "amplifier mute", the pin that releases it' % amp)]
+    return []
+
+
 def board_problems(b, hw):
     out = connector_problem(b, 'panel port', hw)
     for sec, key in (('inputs', 'hdmi'), ('inputs', 'usb-c'), ('inputs', 'vga')):
@@ -436,6 +467,13 @@ def board_problems(b, hw):
         close = difflib.get_close_matches(keyset.lower(), hw.keysets, 1)
         out.append((b.line('board', 'buttons'), 'buttons = %s: there is no key set of this name.%s The names: %s (spec/keys/keysets.tsv)' % (
             keyset, ' Did you mean "%s"?' % close[0] if close else '', ', '.join(hw.keysets))))
+    if V.READINGS in b.sections and keyset in hw.keysets:
+        try:
+            V.readings(b, hw.keysets[keyset], started=b.get('board', 'status') != 'works')
+        except C.ConfError as e:
+            out.append((e.line, e.msg))
+        except ValueError:
+            pass                # a malformed line: problems() of conf.py has the message
     for sec, keys in b.sections.items():
         if sec.startswith('option '):
             choices = C.items(keys['choices'].raw) if 'choices' in keys else []
@@ -444,6 +482,11 @@ def board_problems(b, hw):
                     out.append((keys['choices'].line, 'the choice "%s" of [%s] has no line that says what it means' % (ch, sec)))
             if 'default' in keys and keys['default'].raw not in choices:
                 out.append((keys['default'].line, 'default = %s is not one of the choices of [%s]' % (keys['default'].raw, sec)))
+    for use, v in b.sections.get('pins', {}).items():
+        for name in re.findall(r'with option ([a-z0-9-]+)', v.raw):
+            if C.items(b.get('option ' + name, 'choices', '')) != ['no', 'yes']:
+                out.append((v.line, '%s: with option %s needs a part [option %s] with "choices = no, yes"' % (use, name, name)))
+    out += sound_problems(b) if b.get('board', 'status') == 'works' or b.get('board', 'audio') == 'none' else []
     lanes, order = b.get('panel port', 'lanes'), b.get('panel port', 'lane order')
     if lanes and order and lanes.isdigit() and order not in C.UNKNOWN and len(order.split()) != int(lanes):
         out.append((b.line('panel port', 'lane order'), 'lane order = %s: the board has %s lanes, so this line holds '
@@ -657,6 +700,8 @@ def check_pair(hw, board, panel, user=None, made=None, supply=None):
                 stop('BACKLIGHT-SUPPLY', pr=p.get('backlight', 'supply')[:-1].rstrip(), bv='%g' % v)
             else:
                 ok('backlight', 'the panel has its own driver; the board feeds it with %g V' % v)
+    if opts.get(dimming_option(b), ('no',))[0] == 'yes':
+        note('DIMMING-WIRE', 'backlight', o=dimming_option(b))
     # 5 connector
     pcn, bcn = p.get('connection', 'connector'), b.get('panel port', 'connector')
     if pcn in C.UNKNOWN or bcn in C.UNKNOWN:

@@ -87,7 +87,7 @@ struct panel_profile {
 	uint8_t vdata[2];        /* P9C_CA, P9C_CB */
 };
 
-/* the profile of the board's panel (board/<board>/board.mk selects the file) */
+/* the profile of the panel (the Makefile's PAIR_DIR selects the file) */
 #ifdef SILMA_LEARN
 extern struct panel_profile XDATA panel; /* the learner gets it from its host (spec/learn/) */
 #else

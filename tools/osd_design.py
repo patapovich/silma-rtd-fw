@@ -30,6 +30,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from osd_layout import LayoutError, read_table, load_limits  # noqa: E402
 import target  # noqa: E402
+from silmalib import values  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OSD = os.path.join(ROOT, 'spec', 'osd')
@@ -220,16 +221,17 @@ def slider_ramp(palette, track, fill):
 
 
 def load_keys(tree):
-    """spec/keys: hint lines per (key set, state), the key set of each board the OSD is made for (column menu)."""
+    """spec/keys: hint lines per (key set, state); the key set of each board of the firmware (its file in hw/boards/), the first board first."""
     kd = os.path.join(tree, 'spec', 'keys')
     hints = {(r['keyset'], r['state']): (r['text'], r['text_short']) for r in read_table(os.path.join(kd, 'hints.tsv'))}
-    boards = {r['board']: r['keyset'] for r in read_table(os.path.join(kd, 'boards.tsv')) if r['menu'] == 'own'}
+    first = target.first_board(tree)
+    boards = {b: values.read(tree, 'board', b).get('board', 'buttons') for b in sorted(target.boards(tree), key=lambda b: b != first)}
     return {'hints': hints, 'boards': boards, 'sets': sorted({k for k, _ in hints})}
 
 
 def board_keyset(keys, board=None):
-    """the key set of the OSD's hint line for @board (default: the board the tool works for): its own when it has a menu of
-    its own (column menu of boards.tsv), else that of the first board that has one, whose pages it takes"""
+    """the key set of the OSD's hint line for @board (default: the board the tool works for); that of the first board for a name that
+    is no board of the firmware yet, whose trial image takes its pages"""
     own = keys['boards']
     return own.get(board or target.board(), next(iter(own.values()), None))
 

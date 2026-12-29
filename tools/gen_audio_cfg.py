@@ -3,15 +3,15 @@
 # Copyright (C) 2026 The Silma authors
 """gen_audio_cfg.py [--check] - the board's audio description as a header (design:audio).
 
-Reads spec/board/<board>_audio.tsv (columns item and value) of every board that has one and writes
+Reads the file of every board of the firmware (hw/boards/<board>.conf: audio, [sound] amplifier), the times of the chip's
+output (spec/chip/<chip>/audio.tsv) and what Silma offers a source (spec/audio/offer.tsv) and writes
 board/<board>/audio_cfg.h: which kind of output the board has, whether an image may release the speaker amplifier, the
 times of the output stages, whether it has a line-in. The compile-only descriptions tests/host/boards/audio_*/audio.tsv
-(make AUDIO=dout, AUDIO=linein, AUDIO=none) get their header in the same way, beside them.
+(make AUDIO=dout, AUDIO=linein, AUDIO=none; columns item and value, everything in one table) get their header beside them.
 
 Kinds: outputs dac_speaker / dac_headphone = `dac` (the chip's DAC), the same with linein among the inputs = `linein`
 (the DAC and the chip's line-in converter), i2s / spdif = `dout` (digital lines), none = `none`.
-A board has one kind; the module table picks the files by it (tools/gen_modules.py aout, dac, linein, dout), so AUDIO of
-board/<board>/board.mk must name the same kind.
+A board has one kind; the module table picks the files by it (tools/gen_modules.py aout, dac, linein, dout).
 
 Checks: no item twice, known inputs, a line-in only with the DAC, known outputs of one kind; a board with an output has a row speaker_amp and a
 row amp_release (allowed / forbidden: nothing is assumed about an amplifier); the DAC times are there for a DAC and
@@ -27,10 +27,15 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import target  # noqa: E402
+from silmalib import conf as silma_conf, values  # noqa: E402
 from style import cfmt  # noqa: E402
 
 KIND = {'dac_speaker': 'dac', 'dac_headphone': 'dac', 'i2s': 'dout', 'spdif': 'dout', 'none': 'none'}
 INPUTS = ('hdmi0', 'typec0', 'linein')
+OFFER = 'spec/audio/offer.tsv'
+OUTPUTS = {'dac': 'dac_headphone', 'dout': 'i2s', 'none': 'none'}      # one output of each kind of `audio`: the header knows the kind alone
+AMPLIFIER = {'none': 'forbidden', 'always muted': 'forbidden', 'released to play': 'allowed'}
 DAC_TIMES = ('dac_charge_ms', 'dac_depop_ms', 'dac_normal_ms')
 RELEASE = {'forbidden': 0, 'allowed': 1}
 TIME_MAX = 10000      # ms: far below the wrap of the service's 16-bit time
@@ -98,6 +103,30 @@ def config(rows, name):
     return {'kind': kind, 'release': release, 'times': times, 'ramp': ramp}
 
 
+def board_rows(root, board):
+    """the description of a board of the firmware in the words of config()"""
+    kind, rel = target.facts(root, board).sound, 'hw/boards/%s.conf' % board
+    try:
+        c = values.read(root, 'board', board)
+    except silma_conf.ConfError as e:
+        raise SpecError(str(e))
+    amp = c.get('sound', 'amplifier')
+    if kind == 'none':
+        if amp is not None:
+            raise SpecError('%s: a part [sound] with audio = none' % rel)
+        return {'outputs': 'none', 'amp_release': 'forbidden', 'edid_audio': 'none'}
+    if amp not in AMPLIFIER:
+        raise SpecError('%s: audio = %s needs the line "amplifier" in [sound]: %s' % (rel, kind, ', '.join(AMPLIFIER)))
+    if AMPLIFIER[amp] == 'allowed' and c.get('pins', 'amplifier mute') is None:
+        raise SpecError('%s: amplifier = %s needs the line "amplifier mute" in [pins]' % (rel, amp))
+    chip, offer = 'spec/chip/%s/audio.tsv' % target.chip_of(root, board), load(os.path.join(root, OFFER), OFFER)
+    times = load(os.path.join(root, chip), chip) if os.path.exists(os.path.join(root, chip)) else {}
+    if kind != 'dac':
+        times = {k: v for k, v in times.items() if k not in DAC_TIMES}
+    return {'outputs': OUTPUTS[kind], 'speaker_amp': amp, 'amp_release': AMPLIFIER[amp], 'inputs': offer.get('inputs', ''),
+            'edid_audio': offer.get('edid_audio', 'none'), **times}
+
+
 def render(c, spec):
     out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
            '/* Copyright (C) 2026 The Silma authors */',
@@ -111,7 +140,7 @@ def render(c, spec):
            '/* 1 = an audio output of any kind; without one an image holds no audio code */',
            '#define BOARD_AUDIO_OUT %d' % (c['kind'] != 'none')]
     if c['kind'] != 'none':
-        out += ['/* 1 = an image may release the speaker amplifier (row amp_release) */',
+        out += ['/* 1 = an image may release the speaker amplifier */',
                 '#ifndef BOARD_AUDIO_AMP_RELEASE /* a host test may ask for the other one */',
                 '#define BOARD_AUDIO_AMP_RELEASE %d' % c['release'],
                 '#endif',
@@ -119,33 +148,22 @@ def render(c, spec):
                 '#ifndef BOARD_AUDIO_LINE_IN /* a host test may ask for the other one */',
                 '#define BOARD_AUDIO_LINE_IN %d' % (c['kind'] == 'linein'),
                 '#endif',
-                '/* rows dac_*_ms: lengths of the output start stages in ms; 0 = the output has no such stage */',
+                '/* dac_*_ms: lengths of the output start stages in ms; 0 = the output has no such stage */',
                 '#define AUD_DAC_CHARGE_MS %du' % c['times'][0],
                 '#define AUD_DAC_DEPOP_MS %du' % c['times'][1],
                 '#define AUD_DAC_NORMAL_MS %du' % c['times'][2],
-                '/* row mute_ramp_max_ms: longest wait for the volume ramp down on a mute */',
+                '/* mute_ramp_max_ms: longest wait for the volume ramp down on a mute */',
                 '#define AUD_RAMP_DOWN_MAX_MS %du' % c['ramp']]
     out += ['', '#endif /* BOARD_AUDIO_CFG_H */', '']
     return '\n'.join(out)
 
 
-def board_kind(root, board):
-    with open(os.path.join(root, 'board', board, 'board.mk')) as f:
-        m = re.search(r'^AUDIO[ \t]*:=[ \t]*(\S+)[ \t]*$', f.read(), re.M)
-    return m.group(1) if m else None
-
-
 def generate(root):
-    """{path of the header: text} for every board with an audio description and the compile-only descriptions"""
+    """{path of the header: text} for every board of the firmware and the compile-only descriptions"""
     out = {}
-    for p in sorted(glob.glob(os.path.join(root, 'spec', 'board', '*_audio.tsv'))):
-        spec = os.path.relpath(p, root)
-        board = os.path.basename(p)[:-len('_audio.tsv')]
-        c = config(load(p, spec), spec)
-        if board_kind(root, board) != c['kind']:
-            raise SpecError('board/%s/board.mk: AUDIO := %s, but the outputs of %s are of the kind %s'
-                            % (board, board_kind(root, board), spec, c['kind']))
-        out['board/%s/audio_cfg.h' % board] = render(c, spec)
+    for board in target.boards(root):
+        spec = 'hw/boards/%s.conf' % board
+        out['board/%s/audio_cfg.h' % board] = render(config(board_rows(root, board), spec), spec)
     for p in sorted(glob.glob(os.path.join(root, 'tests', 'host', 'boards', 'audio_*', 'audio.tsv'))):
         spec = os.path.relpath(p, root)
         c = config(load(p, spec), spec)

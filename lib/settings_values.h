@@ -59,10 +59,7 @@
 /* (LED page, Amendment 10 default On); retired (LED menu: every choice per state) */
 #define SV_RETIRED_LED_ACTIVE     12u
 #define SV_RETIRED_LED_ACTIVE_MAX 2u
-/*
- * (default: spec/board/pcb800869_audio.tsv vol_default); applied by the audio output while
- * audio is On
- */
+/* (default: spec/audio/offer.tsv vol_default); applied by the audio output while audio is On */
 #define SV_VOLUME 12u
 /*
  * (default Steady = the factory firmware; was Breathing by USER Amendment 10); retired (LED

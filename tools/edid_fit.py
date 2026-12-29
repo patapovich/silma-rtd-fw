@@ -2,7 +2,7 @@
 # Copyright (C) 2026 The Silma authors
 """edid_fit.py - the EDID list of timings for a panel of another size than the board's table was drawn up for.
 
-The table spec/board/<board>_edid.tsv names the timings that one size of panel shows best (its line `#@ drawn_for WxH`). A
+The table spec/edid.tsv names the timings that one size of panel shows best (its line `#@ drawn_for WxH`). A
 panel of that resolution that shows every one of them keeps the table as it is. For any other panel fitted() gives the rows
 that change (spec/edid_m0.md "A panel of another size"):
   - DTD 1, the panel's own resolution: the table's H blank, the shortest V total the panel takes, at 60 Hz or the fastest

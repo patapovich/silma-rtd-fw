@@ -26,7 +26,7 @@ not have; Silma does not copy them.
 
 | key | requirement | reason |
 |---|---|---|
-| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79, `rtd2556t_97` `hw-pwm` with PWM5 on P6.5 ("Hardware PWM" below). The method is BACKLIGHT of `board/<board>/board.mk`; `make BACKLIGHT=hw-pwm` builds PCB800869 for the board mod below, in a build folder of its own | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
+| BLD.METHOD | The board spec names the dimming method: `soft-pwm` on an enable pin (this board), `hw-pwm` channel + pin, or `dpcd` (eDP panel backlight registers). One backlight service serves all three; this board uses `soft-pwm` on pin 79, `rtd2556t_97` `hw-pwm` with PWM5 on P6.5 ("Hardware PWM" below). The method follows from the pin line `backlight dimming` of `hw/boards/<board>.conf` (tools/target.py); `make BACKLIGHT=hw-pwm` builds PCB800869 for the board mod below, in a build folder of its own | other boards route a scaler PWM (e.g. adapters with a PWM input); broad support |
 | BLD.PIN | `soft-pwm` keeps pin 79 at function 0x02 (open drain) and writes only FE23; the phase lives in RAM, never read back from FE23 (a released pin reads 0) | rule BL.PIN |
 | BLD.FREQ | One fixed frequency wherever it can make the light (no per-duty frequency table). Target 1-2 kHz; the value is set from OF-BL-JITTER and OF-BL-MINPULSE. Only the dark end goes below it: BLD.DARK. `rtd2556t_97` has 3496 Hz for every brightness ("Hardware PWM") | constant flicker spectrum; the table was a jitter workaround |
 | BLD.DARK | Light below the shortest ON pulse at the set frequency is made with that ON pulse and a longer period, down to 318 Hz at 0 % ("Dark end" below). Never a shorter ON pulse, never a dimmed picture. `rtd2556t_97` is the exception: its driver takes shorter pulses without a flicker, so it stays at one frequency ("Hardware PWM"). No frequency of the dark end within 3.5 Hz of a multiple of 24, 25 or 30 Hz | 75 us ON is the limit, and 13.6 % light is too much for a dark room; a slow beat against the frames shows as a moving band |
@@ -321,7 +321,7 @@ board often: a halted MCU cannot switch the light off before the supply.
 ## Board mod: hardware PWM on PCB800869 (optional)
 
 A wire from pin 80 (PWM0) to the adapter's "PWM" test pad (net C, the enable input of the boost converter) and an image built with
-`BACKLIGHT=hw-pwm`: no interrupt, no blink during flash writes. No default image has it, and nothing is changed on the bench board. BL_EN
+`BACKLIGHT=hw-pwm` (`./silma` asks for it when the option `dimming-wire` of the board is `yes`): no interrupt, no blink during flash writes. No default image has it, and nothing is changed on the bench board. BL_EN
 (pin 79) goes on switching the light: it reaches net C through R2 (1 kOhm), so the light is on only with BL_EN high and pin 80 not
 pulling, and every path that ends in BL_EN off (BLD.SAFE) stays as it is.
 

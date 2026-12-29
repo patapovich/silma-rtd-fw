@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of lib/key_scan on the board's generated windows (spec/keys/adc_ladder.tsv): idle,
+ * Host test of lib/key_scan on the board's generated windows ([button readings]): idle,
  * a side after its 4 samples, the centre after its 8, release ramps that cross the other side's
  * window for a sample (no key), a side press that brushes the centre (no centre
  * key), one-sample spikes never count, the release after the idle samples, the whole
@@ -28,7 +28,7 @@
 #define SIDE_B 0x40u
 
 /*
- * rocker3: up, down, press; the board option mirror (spec/keys/boards.tsv) swaps the keys of the
+ * rocker3: up, down, press; the board option mirror (button-direction) swaps the keys of the
  * two side windows, so the bit a side window gives depends on it (UP_BIT = the bit of window
  * SIDE_A)
  */

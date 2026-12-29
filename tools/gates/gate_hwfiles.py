@@ -5,11 +5,11 @@
 
 The files a person picks a board and a panel from (hw/, hw/README.md). The images take the panel, the crystal and the drive level
 from them (tools/silmalib/values.py); chip, sound, the way of dimming, the pins, the LEDs and the wiring of HDMI and of the lanes too
-(tools/gen_board.py, gate board). Flash and keys of a board stand in the tables too, and this gate keeps the two equal until that is made
-from hw/ as well.
+(tools/gen_board.py, gate board), and the buttons (tools/gen_keys.py). The flash of a board stands in a table too, and this gate keeps
+the two equal until that is made from hw/ as well.
   HW-FILE    a file of hw/ has a mistake (tools/silmalib/conf.py, fit.py), or a board or panel of the firmware has no file. The file
              of a board or panel that is in no pair of hw/tested.conf is somebody's work in progress: only told
-  HW-BOARD   the keys differ from the tables of the board, or its file has a line that no image takes from it yet
+  HW-BOARD   the file of a board of the firmware has a line that no image takes from it yet
   HW-FLASH   a protected place differs from spec/board/<board>_flash.tsv
   HW-SOURCE  spec/panel/<panel>.md does not say where a line of a panel with a number (spec/panel/panels.tsv) comes from, or it
              speaks of a line that is not there
@@ -22,7 +22,6 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import board_spec  # noqa: E402
-import gen_board  # noqa: E402
 import gen_hw_readme  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf as C  # noqa: E402
@@ -52,14 +51,6 @@ def same(code, conf, sec, key, got, want, where):
 
 def check_board(b):
     code = 'HW-BOARD'
-    keys = {r['board']: r for r in gen_board.rows_of(read('spec/keys/boards.tsv').splitlines(), exact=False)}[b.name]
-    same(code, b, 'board', 'buttons', b.get('board', 'buttons'), keys['keyset'], 'spec/keys/boards.tsv')
-    turn = b.get('option button-direction', 'default')
-    if turn:
-        same(code, b, 'option button-direction', 'default', turn, 'mirrored' if keys['mirror'] == 'yes' else 'normal',
-             'spec/keys/boards.tsv')
-    elif keys['mirror'] == 'yes':
-        fail(code, '%s: spec/keys/boards.tsv mirrors the keys, and there is no [option button-direction]' % b.path)
     for line, what in F.not_taken(b):
         fail(code, '%s line %d: %s: no image takes this from the file yet, so a board of the firmware cannot say it (hw/README.md)' % (
             b.path, line, what))
@@ -129,7 +120,7 @@ def main(root):
             print('left out   %s' % e)
     if gen_hw_readme.main(['--check', ROOT]):
         fail('HW-DOC', 'hw/README.md')
-    made = sorted(d for d in os.listdir(os.path.join(ROOT, 'board')) if os.path.exists(os.path.join(ROOT, 'board', d, 'board.mk')))
+    made = sorted(d for d in os.listdir(os.path.join(ROOT, 'board')) if os.path.isdir(os.path.join(ROOT, 'board', d)))
     for name in made:
         if name not in hw.boards and 'hw/boards/%s.conf' % name not in hw.left_out:
             fail('HW-FILE', 'board/%s has no file hw/boards/%s.conf' % (name, name))

@@ -68,7 +68,7 @@ frames, wake and sleep). CEC version 1.4.
 **Address.** Switched on, the display polls address 0 (two tries). Nobody there: it is the TV. Another device there: the same
 with address 14. Both taken: no address, it only hears broadcasts and says nothing. A line held low: asked again after 1 s.
 Then it tells everybody its physical address, 0.0.0.0 as every TV. The source's own address comes from the EDID: 1.0.0.0
-(`hdmi_phys_a`, `../board/pcb800869_edid.tsv`), so the HDMI input is the first digit 1 (`test_cec_tv` compares the two).
+(`hdmi_phys_a`, `../edid.tsv`), so the HDMI input is the first digit 1 (`test_cec_tv` compares the two).
 
 | message to the display | answer |
 |---|---|

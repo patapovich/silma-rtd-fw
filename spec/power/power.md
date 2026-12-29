@@ -82,7 +82,7 @@ backlight off), not of the power state, so it holds in every state but LIT:
 | key | rule |
 |---|---|
 | pressed in the dark | no event, also no repeat, long press or release event later |
-| pressed in the dark and held until the display is lit (debounced or not at that moment) | no event: it acts after a release and a new press. The release counts when the lit display has seen the key line idle for the release debounce (`adc_ladder.tsv`), so a bounce at that moment is none |
+| pressed in the dark and held until the display is lit (debounced or not at that moment) | no event: it acts after a release and a new press. The release counts when the lit display has seen the key line idle for the release debounce (`../keys/timing.tsv`), so a bounce at that moment is none |
 | held when the display goes dark | its press ends there: no more repeats, no long press, nothing at the release |
 
 A black picture with the backlight on (a mode change, the "No signal" card) is not dark: the OSD can be seen. So
@@ -129,7 +129,7 @@ and stays dark until somebody wants the picture again.
 
 ## Off and on by the POWER key
 
-A board with a POWER key only (`../keys/boards.tsv`; `svc/power_key.h`, images without the DP input). One press switches the
+A board with a POWER key only (its key set in `hw/boards/<board>.conf`; `svc/power_key.h`, images without the DP input). One press switches the
 display off, the next one on, as under the factory firmware of that board. It is the Standby above with
 another end: whoever pressed POWER wants it dark, so no source wakes it.
 

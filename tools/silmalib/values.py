@@ -11,6 +11,7 @@ panel(conf), board(conf), limits(conf) -> {name: Number(value, part, line, raw, 
 fill(lines, have) puts them into a table of spec/: a row whose value is the word `panel` or `board` gets its number.
 """
 import collections
+import fractions
 import math
 import os
 
@@ -259,6 +260,59 @@ def fill(table, rows, have):
             cell.update({'value': str(n.value)}, **({'source': 'HW:[%s] %s = %s' % (n.part, n.line, n.raw)} if 'source' in cell else {}))
         out.append('\t'.join(cell[c] for c in head))
     return out, seen
+
+
+# ---- the buttons of a board ([button readings])
+KEY_STEP = 8                            # the converter has 5 bits, at the top of the byte
+KEY_PARTS = 5                           # the resistors behind the buttons may be this many per cent off, the usual loose class of small parts
+READINGS = 'button readings'
+
+
+def key_reach(nominal):
+    """(lowest, highest) reading a button can give whose nominal reading is `nominal`, on copies of the board with the resistors KEY_PARTS
+    per cent off, the two of the divider in opposite ways. A reading stands for the 8 levels from it on; level = 256 * R / (R + pull-up),
+    both ends on the converter's reference"""
+    def level(v, up, down):
+        return fractions.Fraction(256 * v * up, v * up + (256 - v) * down)
+    more, less = 100 + KEY_PARTS, 100 - KEY_PARTS
+    return (level(nominal, less, more) // KEY_STEP * KEY_STEP,
+            (math.ceil(level(nominal + KEY_STEP, more, less) / KEY_STEP) - 1) * KEY_STEP)
+
+
+def readings(conf, keys, started=False):
+    """[button readings] of a board file against the names of its key set -> (idle, {key: (pin line, lowest, highest)}), idle the same
+    three. ConfError when a button of the set has no line, a line is no button, or two readings cannot be told apart. started: a board in
+    work, what has no value yet is left out (idle: None) and a range may still be too narrow"""
+    part, pins = conf.sections.get(READINGS, {}), conf.sections.get('pins', {})
+
+    def stop(key, text):
+        raise C.ConfError(conf.path, conf.line(READINGS, key), '%s: %s' % (key, text))
+    for key in () if started else ('idle', *keys):
+        if not conf.known(READINGS, key):
+            raise C.ConfError(conf.path, conf.line(READINGS, key), '[%s] needs a value for "%s": what the chip reads %s' % (
+                READINGS, key, 'with no button pressed' if key == 'idle' else 'while that button is held'))
+    for key in part:
+        if key not in ('idle', *keys):
+            stop(key, 'no button of the key set %s; its buttons: %s' % (conf.get('board', 'buttons'), ', '.join(keys)))
+    got = {key: C.reading(v.raw) for key, v in part.items() if v.raw not in C.UNKNOWN}
+    for key, (line, _lo, _hi) in got.items():
+        if line not in pins:
+            stop(key, 'read on "%s", and [pins] has no such line' % line)
+    idle = got.pop('idle', None)
+    if not started and (idle[0] != 'buttons' or not any(line == 'buttons' for line, _lo, _hi in got.values())):
+        stop('idle', 'the reading with no button and at least one button stand on "buttons", the pin that is read first')
+    if idle and any(line != 'buttons' for line, _lo, _hi in got.values()) and (idle[1] % KEY_STEP or idle[2] != 255):
+        stop('idle', 'with buttons on two pins it is a range from a multiple of %d up to 255, like "buttons, 232 .. 255"' % KEY_STEP)
+    for key, (line, lo, hi) in got.items():
+        low, high = key_reach((lo + hi) // 2 // KEY_STEP * KEY_STEP)
+        if not started and (lo > low or hi < high):
+            stop(key, 'with resistors %d %% off this button reads %d to %d, more than its range' % (KEY_PARTS, low, high))
+        for other, (line2, lo2, hi2) in got.items():
+            if other != key and line == line2 and lo <= hi2 and lo2 <= hi:
+                stop(key, 'the chip cannot tell it from "%s": the two ranges meet' % other)
+        if idle and lo <= idle[2] and idle[1] <= hi:
+            stop(key, 'the range meets the reading with no button')
+    return idle, got
 
 
 def lines(conf):

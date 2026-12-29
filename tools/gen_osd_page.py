@@ -2708,7 +2708,7 @@ def committed_sizes(data):
     return have['OSD_TILE_PACKED_BYTES'], have['OSD_TILE_POOL%d_BYTES' % data['pool_banks'][-1]]
 
 
-def gen_fitting_files(inputs, orient):
+def gen_fitting_files(inputs):
     """gen_tile_files() of the panel. A panel no pages were drawn for has the largest text whose stream can be made and fits the code
     banks: one size smaller until it does"""
     profile = None
@@ -2717,7 +2717,7 @@ def gen_fitting_files(inputs, orient):
         if profile:
             data['profile'] = profile
         try:
-            return gen_tile_files(data, orient)
+            return gen_tile_files(data)
         except PageError as e:      # no room, or two tiles that happen to be equal at this size
             profile = board_profile(data)
             if not profile.get('made'):
@@ -2730,7 +2730,7 @@ def gen_fitting_files(inputs, orient):
                 raise PageError('%s; and smaller text is too small to read: %s' % (e, e2)) from None
 
 
-def gen_tile_files(data, orient):
+def gen_tile_files(data):
     stream, progs, dir_bytes, npool = program_stream(data)
     cw, ch, scale = progs[0]['mode']
     pages = stream_pages(data)
@@ -3383,7 +3383,7 @@ def main():
     if a.inputs and second:
         G.die('--inputs: only the first board has input variants (spec/osd/README.md "Page stream of a second board")')
     if a.tiles:
-        files, nb = gen_fitting_files(a.inputs, G.board_orient(G.BOARD_MK))
+        files, nb = gen_fitting_files(a.inputs)
         files = cfmt.format_generated(files, 'gen_osd_page')
         if a.check:
             bad = [k for k, t in files.items() if not os.path.exists(os.path.join(a.out, k)) or

@@ -13,7 +13,6 @@ the chip's rules for the start (spec/chip/<chip>/boot.tsv, rows pins_*), and wri
   board/<board>/bl_pin.s      the backlight pin of the Timer1 handler (kernel/isr_timer1.s)
   board/<board>/bl_pwm_cfg.h  the dimming output of the chip for hal/bl_hw.c: channel, level of the dark part, divider and the counts of the
                               shortest pulse, reckoned from the part [backlight dimming] and the crystal
-  board/<board>/board.mk      what the Makefile and the tools read of the board: chip family, kind of sound, way of dimming, first image only
   board/<board>/board.h       what the sources include of a board: board_wiring.h, the lists of timings, the hot plug
   board/<board>/cec_pin.h     the HDMI CEC wire of the DEBUG images: the pin "cec line", or a byte of RAM for a board without one
   board/<board>/vga_cfg.h     only for a board with an analog input: what an image with VGA=1 knows of the port (spec/vga/README.md)
@@ -29,7 +28,6 @@ code. The output goes through the pinned formatter; --check compares the committ
 """
 import argparse
 import collections
-import glob
 import itertools
 import os
 import re
@@ -57,6 +55,7 @@ USES = {'usb-c power out': 'vbus_sw', 'hdmi hot plug': 'hdmi_hpd', 'flash write 
 SAFE_IS = ('protect', 'mute')            # the level these words name is the safe one; of 'on' and 'show' it is the other
 SUPPLY, LIGHT = 'panel supply', 'backlight enable'
 LEDS = ('led 1', 'led 2')
+DIMMING, OPTION = 'backlight dimming', 'with option '
 READ_BACK = ('hdmi_5v', 'hdmi_hpd', 'flash_protect', 'panel_vcc', 'bl_en', 'amp_mute', 'vbus_sw')     # gpio_pin_levels()
 PORT_READS = {0xB0: 0xFFE3}            # port of the SFR space: where its pins are read (spec/chip/<chip>/regs.tsv, SYS_PIN_PORT3)
 ORDERS = ('levels first', 'pin by pin')
@@ -197,6 +196,8 @@ def _placed(use, line, chip, codes, levels, where):
     fn = [code for code, n in codes.get(p.fn_reg, {}).items() if n in want]
     if len(fn) != 1:
         bad('the register table of the chip has no function %s for %s' % (' / '.join(want or [pwm[0].upper().replace(' ', '')]), c['pin']))
+    if any(w.startswith(OPTION) for w in c['extra']) and use != DIMMING:
+        bad('with option: an image follows an option of the board for "%s" only' % DIMMING)
     active = safe = None
     if kind in OUTPUTS:
         if p.level is None or (p.level[0] == 'reg' and p.level[1] not in levels):
@@ -211,8 +212,9 @@ def _placed(use, line, chip, codes, levels, where):
 
 
 def _steps(pins, setup):
-    """the places of the safe set-up: [(what, pin)]. A level comes before its function, the backlight's enable before the supply"""
-    todo = [p for p in pins if setup.start is None or p.use in setup.start]
+    """the places of the safe set-up: [(what, pin)]. A level comes before its function, the backlight's enable before the supply. A pin
+    that only some copies of the board use (with option) keeps its state after a reset"""
+    todo = [p for p in pins if (setup.start is None or p.use in setup.start) and not any(w.startswith(OPTION) for w in p.words)]
     todo.sort(key=lambda p: p.use not in setup.first)
     uses = [p.use for p in todo]
     if LIGHT in uses and SUPPLY in uses and uses.index(LIGHT) > uses.index(SUPPLY):
@@ -226,7 +228,6 @@ def _steps(pins, setup):
 
 def load(root, board):
     """the checked pins of the board's chip, in the order of the registers: those of the board's file and the fixed ones"""
-    chip = target.chip_of(root, board)
     rel = 'hw/boards/%s.conf' % board
     try:
         c = conf.read(os.path.join(root, rel), 'board', rel)
@@ -235,6 +236,7 @@ def load(root, board):
             raise conf.ConfError(rel, *wrong[0])
     except conf.ConfError as e:
         raise SpecError(str(e)) from None
+    chip = target.chip_of(root, board)
     pins, setup = chip_pins(root, chip), setup_of(root, chip)
     codes, levels = chip_values(root, chip)
     mine = [_placed(use, v.raw, pins, codes, levels, '%s line %d' % (rel, v.line)) for use, v in c.sections['pins'].items()]
@@ -259,13 +261,6 @@ def safe_writes(pins):
     out = [(p.level_step, 'level', p) for p in pins if p.level_step is not None]
     out += [(p.fn_step, 'fn', p) for p in pins if p.fn_step is not None]
     return sorted(out, key=lambda w: w[0])
-
-
-def boards(root):
-    """the boards of the firmware that have a file; a file without a board of the firmware is somebody's work in progress"""
-    files = sorted(glob.glob(os.path.join(root, 'hw', 'boards', '*.conf')))
-    names = [os.path.basename(p)[:-len('.conf')] for p in files]
-    return [n for n in names if os.path.exists(os.path.join(root, 'board', n, 'board.mk'))]
 
 
 def _wiring(root, board):
@@ -334,7 +329,7 @@ def render(pins, setup, board, chip_names):
         fn = 'P10_%02X' % (p.fn_reg & 0xFF)
         out += ['#define %s_FN_REG %s_REG' % (n, fn), '#define %s_FN %s_FN_%s' % (n, fn, codes[p.fn_reg][p.fn])]
         # what else the code writes there: an input again, the PWM of a dimmed LED
-        more = ['INPUT'] if (p.use or p.role == 'bl_pwm') and p.kind != 'in' else []
+        more = ['INPUT'] if p.use and p.kind != 'in' else []
         more += [x for x in codes[p.fn_reg].values() if p.use in LEDS and re.fullmatch(r'PWM\d', x)]
         out += ['#define %s_FN_%s %s_FN_%s' % (n, x, fn, x) for x in more if x in codes[p.fn_reg].values()]
         if p.kind == 'alt' or p.level is None:
@@ -529,7 +524,6 @@ def render_bl(pins, board):
         '\tBOARD_BL_OFF\t= 0x%02X' % (1 - p.active)]) + '\n'
 
 
-SOUND = ('dac', 'dout', 'none')
 PWM_PERIOD = 4096                        # hal/pwm.h: a 12-bit duty
 PWM_DIV_MAX = 4096                       # hal/pwm.h PWM_DIV2_MAX + 1: the second divider divides by 1 to 4096
 
@@ -537,17 +531,6 @@ PWM_DIV_MAX = 4096                       # hal/pwm.h PWM_DIV2_MAX + 1: the secon
 def _conf(root, board):
     rel = 'hw/boards/%s.conf' % board
     return conf.read(os.path.join(root, rel), 'board', rel), rel
-
-
-def family_of(root, board):
-    """the chip family of a board (chip/<family>/): its file names the chip, a file of hw/chips/ has this name and the family"""
-    c, rel = _conf(root, board)
-    name = c.get('board', 'chip')
-    for path in sorted(glob.glob(os.path.join(root, 'hw', 'chips', '*.conf'))):
-        chip = conf.read(path, 'chip', os.path.relpath(path, root))
-        if chip.get('chip', 'name') == name:
-            return chip.get('chip', 'family')
-    raise SpecError('%s: chip = %s: no file of hw/chips/ has this name' % (rel, name))
 
 
 def dimming(root, pins, board, codes):
@@ -610,28 +593,6 @@ def render_bl_pwm(root, pins, board, codes):
         '#ifndef BOARD_BL_PWM_CFG_H',
         '#define BOARD_BL_PWM_CFG_H',
         ''] + body + ['', '#endif /* BOARD_BL_PWM_CFG_H */', ''])
-
-
-def render_mk(root, board):
-    c, rel = _conf(root, board)
-    sound = c.get('board', 'audio')
-    if sound not in SOUND:
-        raise SpecError('%s: audio = %s: an image needs one of %s' % (rel, sound, ', '.join(SOUND)))
-    out = ['# SPDX-License-Identifier: GPL-2.0-or-later',
-           '# Copyright (C) 2026 The Silma authors',
-           '# Generated by tools/gen_board.py from %s: do not edit (make boardgen).' % rel,
-           '# What the Makefile and the tools ask about a board, line for line from its file:',
-           '#   CHIP        the family of the line chip (hw/chips/)',
-           '#   AUDIO       the line audio: dac (the chip\'s DAC), dout (I2S / SPDIF) or none',
-           '#   BACKLIGHT   hw-pwm when [pins] has a line "backlight dimming" (an output of the chip dims), else soft-pwm (the enable',
-           '#               pin dims by Timer1); make BACKLIGHT=hw-pwm for a board changed for it (spec/backlight.md "Board mod")',
-           '#   FIRST_ONLY  1 while status is not "works": a first image and trial images only (docs/porting-guide.md)',
-           'CHIP := %s' % family_of(root, board),
-           'AUDIO := %s' % sound,
-           'BACKLIGHT := %s' % ('hw-pwm' if 'backlight dimming' in c.sections['pins'] else 'soft-pwm')]
-    if c.get('board', 'status') != 'works':
-        out.append('FIRST_ONLY := 1')
-    return '\n'.join(out) + '\n'
 
 
 def render_board_h(board):
@@ -709,15 +670,10 @@ def render_cec(pins, setup, board):
         ''] + body + ['', '#endif /* SILMA_BOARD_CEC_PIN_H */', ''])
 
 
-def makefiles(root):
-    """{path: text} of board.mk of every board. They come before the other files: the generators ask board.mk for the chip"""
-    return {'board/%s/board.mk' % b: render_mk(root, b) for b in boards(root)}
-
-
 def generate(root):
-    """{path: text} of the other files of every board"""
+    """{path: text} of the files of every board"""
     heads, out = {}, {}
-    for b in boards(root):
+    for b in target.boards(root):
         chip = target.chip_of(root, b)
         pins, setup = load(root, b), setup_of(root, chip)
         heads['board/%s/board_gen.h' % b] = render(pins, setup, b, chip_values(root, chip))
@@ -759,11 +715,10 @@ def main():
         if a.crt0:
             print(*(x.hex() or '-' for x in crt0_bytes(load(a.root, a.crt0), setup_of(a.root, target.chip_of(a.root, a.crt0)))))
             return
-        put(a.root, makefiles(a.root), a.check)
         files = generate(a.root)
     except SpecError as e:
         sys.exit('gen_board: %s' % e)
-    for b in boards(a.root):
+    for b in target.boards(a.root):
         rel = 'board/%s/vga_cfg.h' % b
         if rel not in files and os.path.exists(os.path.join(a.root, rel)):
             sys.exit('gen_board: %s: the file of the board names no analog input; remove it' % rel)

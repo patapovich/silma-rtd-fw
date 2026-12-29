@@ -117,7 +117,7 @@ board's profile and fails when it is missing. The tile file header records the F
   the stream and room in the tile pool banks, and refuses on the bench profile three key sets this check accepts
   (rocker5: pool banks, buttons3: bank 2, buttons5: value-edit slots; rocker3 and buttons6 build). Until the
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
-  (`tools/gen_osd_page.py --tiles`; to try another key set, set it in spec/keys/boards.tsv in a scratch copy).
+  (`tools/gen_osd_page.py --tiles`; to try another key set, set it in the board's file in hw/boards/ in a scratch copy).
 - The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
   (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 9235, Colour settings 7175 (with the row HDR 7760), White balance 7359, LED
   9628, Menu 7227, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5627. One long settings page had
@@ -327,7 +327,7 @@ The signal card therefore shows the resolution and the refresh in two rows, `HDM
 
 ## Navigation and keys
 
-The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre press; `../keys/boards.tsv`
+The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre press; its file in `hw/boards/`
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
 press opens a page or starts the change of a value (rule 7), held = back one page / close, held on = the whole menu
 closes; an idle menu closes after
@@ -336,7 +336,7 @@ closes; an idle menu closes after
 short list form (menu.tsv vkind `short`: the last row says the way out). The bench pins and mockups use rocker3.
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
-`../keys/boards.tsv` (`../keys/keysets.tsv`: rocker5, rocker3, buttons3, buttons5, buttons6). The menu states and the
+`hw/boards/<board>.conf` (`../keys/keysets.tsv`: rocker5, rocker3, buttons3, buttons5, buttons6). The menu states and the
 fallback rules for the smallest key sets are in `../keys/README.md` ("Fallback rules", rules 1-7): without LEFT /
 RIGHT, OK starts editing a value and UP / DOWN change it, OK or BACK leaves; without a BACK key, a long press of OK is
 BACK; with three buttons, + is UP, - is DOWN and the menu key is OK (held: BACK). Every key set reaches every page,
@@ -423,8 +423,8 @@ swap the panel's width and height (portrait page set, its own fit and memory che
 180 is done in software (`osd_design.scene_180`): rows and cells reversed, tiles turned by 180 (a tile set of its
 own), a clear blank in front of each row so it ends at the card edge, a row taller than the cell split into a clear
 row above + a cell-high row, windows mirrored with their corner bits swapped. The host test checks that this page
-renders exactly the turned picture. 90 / 270 use the chip's auto rotation (no double size). Build default: the board
-description (`OSD_ORIENT` in board.mk); the row "Rotation" of the page Menu changes it at once. Both page sets
+renders exactly the turned picture. 90 / 270 use the chip's auto rotation (no double size). Every image starts at 0
+(`OSD_ORIENT_DEFAULT`); the row "Rotation" of the page Menu changes it at once. Both page sets
 must fit, otherwise the build fails. Every build takes all four (release since 2026-12-18: the value-edit state and the
 compact cards play in a font library turn cycle at 90 / 270, README.md "Rotation"), so the item cycles 0 / 90 / 180 /
 270, and its text shows the orientation taken (an enum value record, map words only: the four choices' tiles stay

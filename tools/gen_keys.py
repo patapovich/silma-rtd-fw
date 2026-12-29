@@ -3,13 +3,13 @@
 # Copyright (C) 2026 The Silma authors
 """gen_keys.py - key sets, key timing and the menu pages as generated C (spec/keys/README.md).
 
-Reads spec/keys/keysets.tsv (physical key -> logical event of a short / long press, repeat), spec/keys/timing.tsv
-(long press and repeat times), spec/keys/hints.tsv (hint line per key set and menu state), spec/keys/boards.tsv (the
-key set of each board), spec/osd/menu.tsv (pages) and spec/menu/values.tsv (number ranges) and writes:
+Reads spec/keys/keysets.tsv (physical key -> logical event of a short / long press, repeat, samples, reset), spec/keys/timing.tsv
+(long press and repeat times), spec/keys/hints.tsv (hint line per key set and menu state), the files of the boards (hw/boards/: key
+set, [button readings], [option button-direction]), spec/osd/menu.tsv (pages) and spec/menu/values.tsv (number ranges) and writes:
   lib/key_timing.h              the times as named constants with their meaning
-  board/<board>/keys_cfg.[ch]   the board's key set table, hint strings and AD key windows (spec/keys/adc_ladder.tsv:
-                                line, value window, equal samples and key bit per position; column mirror of
-                                boards.tsv swaps the keys of the two side rows); svc/svc_keys.c reads them
+  board/<board>/keys_cfg.[ch]   the board's key set table, hint strings and AD key windows (line, value window, equal
+                                samples and key bit per button; button-direction = mirrored swaps up and down);
+                                svc/svc_keys.c reads them
   tests/host/key_sets.h         every key set with its key names and hints (host tests)
   tests/host/menu_pages.h       the pages of menu.tsv as lib/osd_menu rows (host tests)
   board/<board>/menu_cfg.[ch]   the firmware menu of the board (svc/svc_menu.c): the same pages, rows without a consumer
@@ -25,8 +25,6 @@ through the same formatter, whitespace ignored.
 import argparse
 import collections
 import csv
-import fractions
-import math
 import os
 import re
 import sys
@@ -34,14 +32,15 @@ import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_spec  # noqa: E402
 import osd_design  # noqa: E402
+import target  # noqa: E402
+from silmalib import conf as silma_conf, values  # noqa: E402
 from style import cfmt  # noqa: E402
 
 KEYSETS = 'spec/keys/keysets.tsv'
 TIMING = 'spec/keys/timing.tsv'
 HINTS = 'spec/keys/hints.tsv'
-BOARDS = 'spec/keys/boards.tsv'
-LADDER = 'spec/keys/adc_ladder.tsv'
 MENU = 'spec/osd/menu.tsv'
 VALUES = 'spec/menu/values.tsv'
 CONSUMERS = 'spec/menu/consumers.tsv'
@@ -147,11 +146,12 @@ def keysets():
     for r in rows(KEYSETS):
         ks = sets.setdefault(r['keyset'], [])
         sh, lg, rep = r['short'], r['long'], r['repeat']
-        if sh not in evs or (lg != '-' and lg not in evs) or rep not in ('yes', 'no'):
+        if sh not in evs or (lg != '-' and lg not in evs) or rep not in ('yes', 'no') or r['reset'] not in ('yes', 'no') \
+                or not r['samples'].isdigit() or not 0 < int(r['samples']) < 0xFF:
             die('%s: bad row %s/%s' % (KEYSETS, r['keyset'], r['key']))
         if rep == 'yes' and lg != '-':
             die('%s: %s/%s: a repeat key has no long event' % (KEYSETS, r['keyset'], r['key']))
-        ks.append((r['key'], sh, 'NONE' if lg == '-' else lg, rep == 'yes'))
+        ks.append((r['key'], sh, 'NONE' if lg == '-' else lg, rep == 'yes', int(r['samples']), r['reset'] == 'yes'))
     limit = key_set_max()
     for name, ks in sets.items():
         if len(ks) > limit:
@@ -206,6 +206,8 @@ def key_init(k):
 
 # the ADC line of a board's keys; with keys on two lines the second one and the lowest idle sample, else None
 Line = collections.namedtuple('Line', 'no second floor')
+# what a board file says about its keys, and the rows of its key set
+Board = collections.namedtuple('Board', 'name conf chip keyset keys mirror')
 
 
 def line_code(line, sample):
@@ -213,74 +215,61 @@ def line_code(line, sample):
     return line << 5 | sample >> 3
 
 
-# the resistors of a key ladder may be this many per cent off, the usual loose class of small parts
-LADDER_PARTS = 5
+def board_of(name, sets):
+    """the board's file hw/boards/<name>.conf as a Board. The option button-direction (mirrored / normal) says which way UP and
+    DOWN run against the readings of the file; a board without it has them as they were read"""
+    try:
+        conf = values.read(ROOT, 'board', name)
+    except silma_conf.ConfError as e:
+        die(str(e))
+    keyset = conf.get('board', 'buttons')
+    if keyset not in sets:
+        die('%s: buttons = %s: no key set of %s' % (conf.where('board', 'buttons'), keyset, KEYSETS))
+    turn = conf.get('option button-direction', 'default', 'normal')
+    if turn not in ('mirrored', 'normal'):
+        die('%s: [option button-direction] has the choices mirrored and normal' % conf.path)
+    return Board(name, conf, target.chip_of(ROOT, name), keyset, sets[keyset], turn == 'mirrored')
 
 
-def ladder_reach(nominal):
-    """(lowest, highest) sample a key can give whose nominal sample is @nominal, on boards with the resistors LADDER_PARTS
-    per cent off, the two of the divider in opposite ways. A sample stands for the 8 levels from it on (5-bit converter);
-    level = 256 * R / (R + pull-up), both ends on the converter's reference"""
-    def level(v, up, down):
-        return fractions.Fraction(256 * v * up, v * up + (256 - v) * down)
-    more, less = 100 + LADDER_PARTS, 100 - LADDER_PARTS
-    return level(nominal, less, more) // 8 * 8, (math.ceil(level(nominal + 8, more, less) / 8) - 1) * 8
+def adc_line(b, use):
+    """the line of the key converter behind the pin line @use of the board (spec/chip/<chip>/boot.tsv pins_buttons)"""
+    pin = silma_conf.pin(b.conf.get('pins', use))['pin']
+    lines = board_spec.boot(ROOT, b.chip).get('pins_buttons', '').split(';')
+    if pin not in lines:
+        die('%s: %s is no pin of the key converter: %s' % (b.conf.where('pins', use), pin, ', '.join(lines)))
+    return lines.index(pin)
 
 
-def ladder(board, ks, mirror):
-    """the AD key windows of @board: (Line, idle samples, [(lo, hi, key bit, samples, position)]); mirror swaps the
-    keys of the two side_* rows (the board option to mirror the rocker). With one line the windows are
-    samples, with two they are line_code()s (spec/keys/README.md "Keys on two lines")"""
-    names = [k[0] for k in ks]
-    rs = [r for r in rows(LADDER) if r['board'] == board and r['position'] != '-']
-    idle = [r for r in rs if r['position'] == 'idle']
-    if len(idle) != 1 or not idle[0]['samples'].isdigit():
-        die('%s: %s: one idle row with samples expected' % (LADDER, board))
-    keys = [r for r in rs if r['position'] != 'idle']
-    lines = [idle[0]['line']] + sorted({r['line'] for r in keys} - {idle[0]['line']})
-    if len(lines) > 2 or not all(re.fullmatch(r'ADC[0-3]', n) for n in lines):
-        die('%s: %s: the positions on one or two lines ADC0..ADC3, the idle row on the first' % (LADDER, board))
-    if not any(r['line'] == lines[0] for r in keys):
-        die('%s: %s: no key on the line of the idle row' % (LADDER, board))
-    floor = None
-    if len(lines) == 2:
-        if not re.fullmatch(r'0x[0-9A-F]{2}', idle[0]['lo']) or int(idle[0]['hi'], 16) != 0xFF:
-            die('%s: %s: keys on two lines: the idle row needs its lowest sample, up to 0xFF' % (LADDER, board))
-        floor = int(idle[0]['lo'], 16)
-        if floor % 8:
-            die('%s: %s: idle from 0x%02X: not the first sample of a code' % (LADDER, board, floor))
-    sides = [r for r in keys if r['position'].startswith('side_')]
-    if mirror not in ('yes', 'no'):
-        die('%s: %s: mirror yes or no' % (BOARDS, board))
-    if mirror == 'yes' and len(sides) != 2:
-        die('%s: %s: mirror needs exactly two side_* rows in %s' % (BOARDS, board, LADDER))
-    if mirror == 'yes' and sides[0]['key'] == sides[1]['key']:
-        die('%s: %s: the two side rows give the same key' % (LADDER, board))
-    swap = {sides[0]['key']: sides[1]['key'], sides[1]['key']: sides[0]['key']} if mirror == 'yes' else {}
+def idle_samples(keyset):
+    """the equal samples of a release (timing.tsv: release_<key set>, else release; and debounce_period)"""
+    ms = {r['name']: r['value'] for r in rows(TIMING)}
+    release, period = int(ms.get('release_' + keyset, ms['release'])), int(ms['debounce_period'])
+    if release % period or not 0 < release // period < 0xFF:
+        die('%s: the release of %s is no whole number of debounce_period' % (TIMING, keyset))
+    return release // period
+
+
+def ladder(b):
+    """the AD key windows of a Board: (Line, idle samples, [(lo, hi, key bit, samples, name in the file)]); the mirror swaps up and
+    down. With one line the windows are samples, with two they are line_code()s (spec/keys/README.md "Keys on two lines")"""
+    names = [k[0] for k in b.keys]
+    try:
+        idle, got = values.readings(b.conf, names)
+    except silma_conf.ConfError as e:
+        die(str(e))
+    if b.mirror and not {'up', 'down'} <= set(names):
+        die('%s: [option button-direction] = mirrored: the key set %s has no up and down' % (b.conf.path, b.keyset))
+    swap = {'up': 'down', 'down': 'up'} if b.mirror else {}
+    nos = {use: adc_line(b, use) for use in sorted({use for use, _lo, _hi in got.values()})}
+    two = len(nos) == 2
     wins = []
-    for r in keys:
-        key = swap.get(r['key'], r['key'])
-        if key not in names:
-            die('%s: %s/%s: key %s is not in the key set' % (LADDER, board, r['position'], key))
-        lo, hi, n = int(r['lo'], 16), int(r['hi'], 16), int(r['samples'])
-        if not 0 <= lo <= hi <= 0xFF or not 0 < n < 0xFF:
-            die('%s: %s/%s: bad window or samples' % (LADDER, board, r['position']))
-        if not re.fullmatch(r'0x[0-9A-F]{2}', r['nominal']) or int(r['nominal'], 16) % 8:
-            die('%s: %s/%s: nominal: the sample of the key, a multiple of 8' % (LADDER, board, r['position']))
-        low, high = ladder_reach(int(r['nominal'], 16))
-        if lo > low or hi < high:
-            die('%s: %s/%s: with resistors %d %% off the key gives 0x%02X to 0x%02X, more than its window' % (
-                LADDER, board, r['position'], LADDER_PARTS, low, high))
-        if floor is not None:
-            if hi >= floor:
-                die('%s: %s/%s: the window reaches the idle samples' % (LADDER, board, r['position']))
-            lo, hi = (line_code(int(r['line'][3]), v) for v in (lo, hi))
-        wins.append((lo, hi, names.index(key), n, r['position']))
+    for name, (use, lo, hi) in got.items():
+        bit = names.index(swap.get(name, name))
+        if two:
+            lo, hi = (line_code(nos[use], v) for v in (lo, hi))
+        wins.append((lo, hi, bit, b.keys[names.index(name)][4], name))
     wins.sort()
-    for a, b in zip(wins, wins[1:]):
-        if a[1] >= b[0]:
-            die('%s: %s: windows %s and %s overlap' % (LADDER, board, a[4], b[4]))
-    return Line(int(lines[0][3]), int(lines[1][3]) if len(lines) == 2 else None, floor), int(idle[0]['samples']), wins
+    return Line(nos['buttons'], nos['buttons 2'] if two else None, idle[1] if two else None), idle_samples(b.keyset), wins
 
 
 def second_line(line):
@@ -298,43 +287,32 @@ def power_key(ks, wins):
     return ['/* one of the keys gives KEV_POWER: it switches the display off and on */', '#define BOARD_KEY_POWER 1u']
 
 
-def reset_mask(board, ks, reset, wins):
-    """the pressed mask of @board's settings reset hold (spec/keys/README.md "Settings reset at power-on"): the keys
-    of column reset joined by +, - = none (0); the mask must be one the ladder can give (one window at a time)"""
-    if reset == '-':
-        return 0
-    names = [k[0] for k in ks]
-    keys = reset.split('+')
-    if len(set(keys)) != len(keys) or any(k not in names for k in keys):
-        die('%s: %s: reset %s: keys of the key set, each once, joined by +' % (BOARDS, board, reset))
-    mask = sum(1 << names.index(k) for k in keys)
-    if mask not in [1 << bit for _lo, _hi, bit, _n, _pos in wins]:
-        die('%s: %s: reset %s: no window of %s gives this mask' % (BOARDS, board, reset, LADDER))
-    return mask
+def reset_mask(keyset, ks, wins):
+    """the pressed mask of the settings reset hold (spec/keys/README.md "Settings reset at power-on"): the key with reset = yes in
+    keysets.tsv; none (0) when the set has none or the board gives it no window"""
+    mask = sum(1 << i for i, k in enumerate(ks) if k[5])
+    if mask & (mask - 1):
+        die('%s: %s: one key with reset = yes: the ladder gives one key at a time' % (KEYSETS, keyset))
+    return mask if mask in [1 << bit for _lo, _hi, bit, _n, _name in wins] else 0
 
 
-def board_reset(board):
-    """column reset of @board's row in spec/keys/boards.tsv"""
-    return [r for r in rows(BOARDS) if r['board'] == board][0]['reset']
-
-
-def board_files(board, ks, name, h, lad, mirror):
+def board_files(b, h):
+    board, ks, name = b.name, b.keys, b.keyset
     guard = 'SILMA_BOARD_%s_KEYS_CFG_H' % cname(board)
-    head = ['/*', ' * Generated by tools/gen_keys.py from %s and %s: do not edit (make keys).' % (BOARDS, KEYSETS),
+    head = ['/*', ' * Generated by tools/gen_keys.py from %s and %s: do not edit (make keys).' % (b.conf.path, KEYSETS),
             ' * Key set of the board %s: %s.' % (board, name), ' */']
-    line, idle, wins = lad
+    line, idle, wins = ladder(b)
     hdr = LICENCE + head + ['#ifndef ' + guard, '#define ' + guard, '', '#include "lib/key_event.h"',
                             '#include "lib/key_scan.h"', '',
                             '/* name of the key set (spec/keys/keysets.tsv) */',
                             '#define BOARD_KEY_SET_NAME %s' % cstr(name), '',
                             '/* the board key set: index = bit of the pressed mask */',
                             'extern const struct key_def CODE board_keys[];', 'extern const uint8_t CODE board_key_count;',
-                            '/* AD key ladder (%s): SAR ADC line, release samples, rocker mirrored */' % LADDER,
+                            '/* AD key ladder ([button readings]): SAR ADC line, release samples, up and down swapped */',
                             '#define BOARD_KEY_ADC_LINE %du' % line.no, '#define BOARD_KEY_IDLE_SAMPLES %du' % idle,
-                            '#define BOARD_KEY_MIRROR %du' % (mirror == 'yes')] + second_line(line) + power_key(ks, wins) + [
-                            '/* the settings reset hold at power-on (%s column reset: %s); 0 = none */' % (
-                                BOARDS, board_reset(board)),
-                            '#define BOARD_KEY_RESET_MASK 0x%02Xu' % reset_mask(board, ks, board_reset(board), wins),
+                            '#define BOARD_KEY_MIRROR %du' % b.mirror] + second_line(line) + power_key(ks, wins) + [
+                            '/* the settings reset hold at power-on (%s column reset); 0 = none */' % KEYSETS,
+                            '#define BOARD_KEY_RESET_MASK 0x%02Xu' % reset_mask(name, ks, wins),
                             '/* the value windows: %s, key bit, equal samples */' % (
                                 'inclusive 8-bit sample range' if line.second is None else 'inclusive range of KEY_SCAN_CODE()'),
                             'extern const struct key_win CODE board_key_wins[];',
@@ -344,8 +322,8 @@ def board_files(board, ks, name, h, lad, mirror):
     c += ['\t%s /* %s */' % (key_init(k), k[0]) for k in ks] + ['};', '',
                                                                   'const uint8_t CODE board_key_count = ARRAY_LEN(board_keys);', '']
     c += ['const struct key_win CODE board_key_wins[] = {']
-    c += ['\t{ .lo = 0x%02Xu, .hi = 0x%02Xu, .mask = 0x%02Xu, .samples = %du }, /* %s: %s */' % (
-        lo, hi, 1 << bit, n, pos, ks[bit][0]) for lo, hi, bit, n, pos in wins]
+    c += ['\t{ .lo = 0x%02Xu, .hi = 0x%02Xu, .mask = 0x%02Xu, .samples = %du }, /* %s */' % (
+        lo, hi, 1 << bit, n, ks[bit][0]) for lo, hi, bit, n, _name in wins]
     c += ['};', '', 'const uint8_t CODE board_key_win_count = ARRAY_LEN(board_key_wins);', '']
     for st in STATES:
         for form, text in (('', h[(name, st)][0]), ('_short', h[(name, st)][1])):
@@ -375,9 +353,8 @@ def sets_h(sets, h):
 
 
 def menu_board():
-    """the board of tests/host/menu_pages.h: the first board of spec/keys/boards.tsv with a menu of its own and a board
-    directory"""
-    return next(r['board'] for r in rows(BOARDS) if r['menu'] == 'own' and os.path.isdir(os.path.join(ROOT, 'board', r['board'])))
+    """the board of tests/host/menu_pages.h: the first board of the firmware"""
+    return target.first_board(ROOT)
 
 
 def menu_pages(leds=None):
@@ -766,25 +743,12 @@ def main():
     first = menu_board()
     files = {OUT_TIMING: timing_h(), OUT_SETS: sets_h(sets, h),
              OUT_PAGES: pages_h(menu_pages(osd_design.board_leds(first)))}
-    for r in rows(BOARDS):
-        if r['keyset'] not in sets:
-            die('%s: %s: unknown key set %s' % (BOARDS, r['board'], r['keyset']))
-        if r['menu'] not in ('own', '-'):
-            die('%s: %s: column menu: own or -' % (BOARDS, r['board']))
-        if os.path.isdir(os.path.join(ROOT, 'board', r['board'])):
-            ks = sets[r['keyset']]
-            hdr, c = board_files(r['board'], ks, r['keyset'], h, ladder(r['board'], ks, r['mirror']),
-                                 r['mirror'])
-            files['board/%s/keys_cfg.h' % r['board']] = hdr
-            files['board/%s/keys_cfg.c' % r['board']] = c
-            if r['menu'] != 'own':
-                continue  # the menu goes with the OSD page stream, and that is another board's
-            leds = osd_design.board_leds(r['board'])
-            mh, mc = menu_cfg_files(r['board'], menu_pages(leds), consumers())
-            files['board/%s/menu_cfg.h' % r['board']] = mh
-            files['board/%s/menu_cfg.c' % r['board']] = mc
-            if r['board'] == first:  # only the first board has the streams of the input variants
-                files.update(variant_menu_files(r['board'], leds))
+    for name in target.boards(ROOT):
+        files['board/%s/keys_cfg.h' % name], files['board/%s/keys_cfg.c' % name] = board_files(board_of(name, sets), h)
+        leds = osd_design.board_leds(name)
+        files['board/%s/menu_cfg.h' % name], files['board/%s/menu_cfg.c' % name] = menu_cfg_files(name, menu_pages(leds), consumers())
+        if name == first:                       # only the first board has the streams of the input variants
+            files.update(variant_menu_files(name, leds))
     files = cfmt.format_generated(files, 'gen_keys')
     if a.check:
         for out, text in files.items():

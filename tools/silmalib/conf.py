@@ -160,6 +160,18 @@ def items(raw):
     return [s.strip() for s in raw.split(',')]
 
 
+def reading(raw):
+    """'buttons 2, 200 .. 216' -> ('buttons 2', 200, 216)"""
+    m = re.fullmatch(r'(buttons(?: 2)?), (.+)', raw)
+    if not m:
+        raise ValueError('write the pin line it was read on and what the chip read (0 to 255), like "buttons, 8 .. 28"')
+    lo, hi = rng(m.group(2), '') or (-1, -1)
+    lo, hi = lo or 0, 255 if hi is None else hi
+    if not 0 <= lo <= hi <= 255 or lo % 1 or hi % 1:
+        raise ValueError('the chip reads whole numbers from 0 to 255')
+    return m.group(1), int(lo), int(hi)
+
+
 def bsupply(raw):
     """what a board gives a panel: '3.3 V' -> (3.3, None); 'by jumper: 3.3 V, 5 V, 12 V' -> (None, [3.3, 5.0, 12.0]): the
     file of a board cannot know where the jumper of one copy sits, so it names no single voltage"""
@@ -342,12 +354,7 @@ def _check_value(line, raw):
         if not (raw == 'none' and kind == 'flash place or none'):
             place(raw)
     elif kind == 'reading of a buttons pin':
-        m = re.fullmatch(r'(buttons(?: 2)?), (.+)', raw)
-        if not m:
-            raise ValueError('write the pin line it was read on and what the chip read (0 to 255), like "buttons, 8 .. 28"')
-        lo, hi = rng(m.group(2), '')
-        if not (0 <= (lo or 0) <= 255 and 0 <= (255 if hi is None else hi) <= 255):
-            raise ValueError('the chip reads 0 to 255')
+        reading(raw)
     elif kind == 'supply for a panel':
         bsupply(raw)
     elif kind == 'output for a backlight':

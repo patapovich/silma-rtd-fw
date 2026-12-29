@@ -20,3 +20,4 @@ pins_restart	none	uses made safe in the reset entry
 pins_start	backlight enable;panel supply;buttons;buttons 2;led 1;led 2	uses the safe set-up writes (gpio_safe_init). The others stay inputs until they are used: flash write protect only for a write, hot plug when the EDID is served, display supply with its power group
 pins_order	pin by pin	order of the safe set-up: a pin's level, then its function; or levels first
 pins_read	latches	what a read of a level register gives: what the firmware wrote; the read source stays at its reset, because an open drain pin of this chip can read 0 at the pin while it is let go
+pins_buttons	P3.4;P3.5;P3.6;P3.7	the pins of the lines 0 to 3 of the key converter (tools/gen_keys.py: which line reads a buttons pin of a board)

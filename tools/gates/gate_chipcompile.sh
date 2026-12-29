@@ -16,10 +16,10 @@ ROOT=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
 PY=${PYTHON:-python3}
 CC=${SDCC_BIN:?}/sdcc
 # the pins of a board are names of its chip: the two headers with them come from a board with chip/TO, all others from the build's board
-BOARD2=$(cd "$ROOT" && grep -lE "^CHIP[ :]*=[ ]*$TO\$" board/*/board.mk | head -1)
+BOARD2=$(cd "$ROOT/tools" && "$PY" -c 'import sys, target as t; print(next((b for b in t.boards(t.ROOT) if t.chip_of(t.ROOT, b) == sys.argv[1]), ""))' "$TO")
 [ -n "$BOARD2" ] || { echo "CHIPCC no board with $TO"; exit 1; }
 rm -rf "$OUT"; mkdir -p "$OUT/pins"
-cp "$ROOT/$(dirname "$BOARD2")"/board_gen.h "$ROOT/$(dirname "$BOARD2")"/bl_pwm_cfg.h "$OUT/pins/" || exit 1
+cp "$ROOT/board/$BOARD2"/board_gen.h "$ROOT/board/$BOARD2"/bl_pwm_cfg.h "$OUT/pins/" || exit 1
 FLAGS=()
 for f in ${CFLAGS:?}; do
   case $f in

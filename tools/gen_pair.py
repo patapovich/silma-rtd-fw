@@ -123,7 +123,7 @@ def main(argv):
         return 0
     if argv[1:] not in ([], ['why']):
         sys.exit(__doc__)
-    edid = ['first_edid.py', '--full'] if edid_values.based_on(ROOT, t.board) else ['gen_edid.py']
+    edid = ['first_edid.py', '--full'] if t.board != target.first_board(ROOT) else ['gen_edid.py']
     os.makedirs(os.path.join(ROOT, out), exist_ok=True)
     if len(argv) == 2:
         pages_fit(t)

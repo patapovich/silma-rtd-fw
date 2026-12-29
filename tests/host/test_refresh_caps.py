@@ -7,7 +7,7 @@ the limits that decide the highest refresh the image may show or invite agree wi
   R1 LINK    the eDP link (lanes x link rate x 8 data bits per symbol / bits per pixel, hw/panels/lp097qx1.conf)
              carries every tier's highest display clock (the limits of the same file): a tier cap above the link
              would plan a stream the link cannot send
-  R2 RANGE   the EDID range limits (spec/board/pcb800869_edid.tsv) invite no refresh above what tier 0 (verified) has
+  R2 RANGE   the EDID range limits (spec/edid.tsv) invite no refresh above what tier 0 (verified) has
              shown at full panel height: range_v_max <= floor(min(dclk_max / (dv_min_full x dh_min), lr_cap /
              dv_min_full)) of tier 0
   R3 LISTED  every listed timing (DTDs, CTA DTDs, VICs, standard timings) lies inside the range limits: V rate,
@@ -26,7 +26,7 @@ The real tree must pass; copies of the spec with one limit moved past another mu
 the one rule it names. The table of refresh tops per tier is printed so a raised experimental cap (BL-128 stage 2)
 shows its effect; the two value pins after the real-tree check move with the rows (a raised verified edge or link
 rate is a deliberate test edit)."""
-import os, shutil, sys, tempfile
+import glob, os, shutil, sys, tempfile
 from fractions import Fraction as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -35,9 +35,10 @@ import edid_values, gen_edid  # noqa: E402
 from silmalib import conf, values  # noqa: E402
 PANEL = 'hw/panels/lp097qx1.conf'
 UNITS = 'spec/edp/panel_profile.tsv'       # bits per byte, colours per pixel, link symbol rate per rate code
-EDID = 'spec/board/pcb800869_edid.tsv'
+EDID = 'spec/edid.tsv'
 VICS = 'spec/video/cta_vics.tsv'
-PAIR = ('board/pcb800869/board.mk', 'hw/tested.conf', 'spec/panel/panels.tsv')     # tools/target.py: which panel
+PAIR = ('hw/boards/pcb800869.conf', 'hw/tested.conf', 'spec/panel/panels.tsv') + tuple(
+    os.path.relpath(p, ROOT) for p in sorted(glob.glob(os.path.join(ROOT, 'hw', 'chips', '*.conf'))))    # tools/target.py: which panel
 MACROS = gen_edid.header_macros(open(os.path.join(ROOT, gen_edid.HEADER)).read())
 TIERS = ('verified', 'nominal', 'experimental')
 VIC_MASK = 0x7F              # CTA video data block: bit 7 = native flag
@@ -178,7 +179,7 @@ def mutated(rel, key, value):
     """a temporary root holding a copy of the panel file and the spec tables (and of what names the panel) with one value
     changed: a row of a table, or 'part/line' of the panel file"""
     d = tempfile.mkdtemp(prefix='refresh_caps_')
-    for r in (PANEL, UNITS, EDID, VICS) + PAIR:
+    for r in (PANEL, UNITS, EDID, edid_values.MONITORS, VICS) + PAIR:
         os.makedirs(os.path.dirname(os.path.join(d, r)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, r), os.path.join(d, r))
     p = os.path.join(d, rel)

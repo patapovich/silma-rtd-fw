@@ -43,7 +43,7 @@
 #define OSD_CARD_DEFAULT 1u /* card_default_release */
 #endif
 
-/* panel orientation, board.mk OSD_ORIENT: 0..3 = 0, 90, 180, 270 degrees */
+/* Orientation of an image just written: 0 degrees (spec/settings/values.tsv) */
 #define OSD_ORIENT_DEFAULT 0u
 
 /*

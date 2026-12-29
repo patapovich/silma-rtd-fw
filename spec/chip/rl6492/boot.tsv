@@ -16,3 +16,4 @@ pins_restart	backlight enable;panel supply	uses made safe in the reset entry: a 
 pins_start	all	uses the safe set-up writes (gpio_safe_init)
 pins_order	levels first	order of the safe set-up: every level, then every function in the order of the registers; or pin by pin
 pins_read	pins	what a read of a level register gives after the safe set-up: the level at the pin; or latches, what the firmware wrote
+pins_buttons	pin 86;pin 87;pin 88;pin 89	the pins of the lines 0 to 3 of the key converter (tools/gen_keys.py: which line reads a buttons pin of a board); that line 2 is pin 88 follows from the order and was not tried

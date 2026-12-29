@@ -10,6 +10,7 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_spec  # noqa: E402
 import device_read as D  # noqa: E402
 import learner as L  # noqa: E402
 
@@ -183,7 +184,14 @@ def key_tests(picture):
     ladder = {'press': [(1, 0x10)], 'up': [(1, 0x28)], 'down': [(1, 0x40)]}
     k = Keys(ladder)
     got = L.buttons(k, lines, list(ladder), k.tell)
-    check(k.lines == lines and got == {'press': (1, 0x08, 0x18), 'up': (1, 0x20, 0x30), 'down': (1, 0x38, 0x48)}, 'keys: %r' % got)
+    check(k.lines == lines and got == {'press': (1, 0x08, 0x18), 'up': (1, 0x20, 0x30), 'down': (1, 0x38, 0x48), 'idle': (1, 0xF8, 0xF8)}, 'keys: %r' % got)
+    k = Keys({'menu': [(0, 0x48)], 'power': [(1, 0xD0)]})
+    got = L.buttons(k, lines, list(k.ladder), k.tell)
+    check(got == {'menu': (0, 0x40, 0x50), 'power': (1, 0xC8, 0xD8), 'idle': (0, 0xE8, 0xFF)}, 'keys on two lines: %r' % got)
+    boot = board_spec.boot(L.ROOT, 'rl6492')['pins_buttons'].split(';')
+    with open(os.path.join(ROOT, 'spec', 'chip', 'rl6492', 'pins.tsv'), encoding='utf-8') as fh:
+        pins = dict(re.findall(r'(?m)^(0x[0-9A-F]{4})\t[^\t]*\t(\d+)\t', fh.read()))
+    check(['pin ' + pins.get('0x%04X' % reg, '?') for reg in L.KEY_PINS['rl6492']] == boot, 'keys: the pins of the lines: %r' % boot)
     for what, k in (('two buttons alike', Keys({'a': [(1, 0x10)], 'b': [(1, 0x18)]})), ('two lines at once', Keys({'a': [(1, 0x10), (3, 0x10)]})),
                     ('nothing pressed', Keys({'a': []})), ('a button that stays down', Keys({'a': [(1, 0x10)]}, stuck=True))):
         try:

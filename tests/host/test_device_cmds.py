@@ -335,7 +335,7 @@ def refusals():
     os.makedirs(os.path.join(root, 'hw', 'panels'))
     for name in ('spec', 'board'):
         os.symlink(os.path.join(ROOT, name), os.path.join(root, name))
-    for name in ('boards', 'tested.conf'):
+    for name in ('boards', 'chips', 'tested.conf'):
         os.symlink(os.path.join(ROOT, 'hw', name), os.path.join(root, 'hw', name))
     with open(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), encoding='utf-8') as fh:
         text, n = re.subn(r'(?m)^(resolution\s*=).*$', r'\1 1920 x 1080   # another one', fh.read())

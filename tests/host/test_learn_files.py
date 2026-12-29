@@ -111,7 +111,7 @@ def main():
     told = load('panel')
     f = {'name': 'Board', 'printed': 'text', 'day': '2026-12-27', 'chip': CHIP, 'names': F.pin_names(plans, CHIP), 'jobs': F.pin_jobs(ROOT, CHIP), 'ddc_channel': 1, 'pins': pins, 'picture': pic,
          'roles': roles, 'lamps': lamps, 'left': left, 'write_protect': reg['flash_protect'], 'link': D.link(plan, load('picture2')),
-         'receiver': {'port': 1, 'swap_br': False, 'swap_pn': False}, 'buttons': {'press': (1, 8, 24), 'up': (1, 32, 48)},
+         'receiver': {'port': 1, 'swap_br': False, 'swap_pn': False}, 'buttons': {'press': (1, 8, 24), 'up': (1, 32, 48), 'down': (1, 56, 72), 'idle': (1, 248, 248)}, 'keyset': 'rocker3',
          'flash': (1, (0x5E, 0x60, 0x14)), 'crystal_khz': 14290.0, 'efuse': told['efuse'], 'caps': bytes.fromhex(told['caps']), 'edid': bytes.fromhex(told['edid'])}
     text, nameless = F.board_text(f)
     v = values(text)
@@ -134,10 +134,14 @@ def main():
             check(use and use.startswith('hold ') and ln == 'pin %s, %s, %s' % (r.pin, kinds[r.kind], held), '%s: %r, by hand held %s' % (role, ln, held))
     check(lines['led 1'].endswith('red') and lines['led 2'].endswith('green'), 'the colours of the lights')
     check(lines['buttons'] == 'pin %s, analog' % page['keys']['pin'], 'the button line')
+    check(v['button readings'] == {'press': 'buttons, 8 .. 24', 'up': 'buttons, 32 .. 48', 'down': 'buttons, 56 .. 72', 'idle': 'buttons, 248'}, 'the readings: %r' % v['button readings'])
     uses = list(lines)
     check(uses.index('backlight enable') < uses.index('panel supply'), 'the backlight is made safe before the supply')
     fixed = re.findall(r'(?m)^# Pin (\d+) has a fixed job in the chip \((\w+)\)', text)
-    check(('80', 'bl_pwm') in fixed and not {'pin ' + n for n, _ in fixed} & set(by_pin), 'a pin with a fixed job is told, and has no line: %r' % fixed)
+    check(not {'pin ' + n for n, _ in fixed} & set(by_pin), 'a pin with a fixed job has no line: %r' % fixed)
+    check(by_pin.get('pin 80', ('',))[0].startswith('hold '), 'pin 80 is the board\'s to use, and held as the factory firmware has it: %r' % (by_pin.get('pin 80'),))
+    held = F.board_text(dict(f, jobs={**f['jobs'], 0x1032: 'some_job'}))[0]
+    check('# Pin 80 has a fixed job in the chip (some_job)' in held and '= pin 80,' not in held, 'a held pin with a fixed job is told, and has no line')
     check(len(lines) + len(nameless) + len(fixed) == len(pins) + 1 and nameless == [0x1005, 0x1011], 'every pin of the table has a line, a job or no pin of its own')
 
     m = board_spec.flash_map(ROOT, BOARD)

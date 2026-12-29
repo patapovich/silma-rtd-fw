@@ -5,7 +5,7 @@ Facts the interlace path uses (`design:interlace`); DisplayPort is section P. Th
 stream of fields and shows every field scaled to the full window height, the second field moved by half an input
 line (bob). The chip has no frame store on this board, so no weave and no motion-adaptive deinterlace (B4). The
 whole path is off unless the build sets `bob` (`spec/video/policy_limits.tsv`, `POLICY_BOB`); the interlaced VICs come
-back to the EDID with the same flag (`spec/board/pcb800869_edid.tsv`). Bench proof is open: the bench has had no
+back to the EDID with the same flag (`spec/edid.tsv`). Bench proof is open: the bench has had no
 interlaced sender so far (the Pi's boot mode is fixed); the bench plan is.
 
 ## D: detection

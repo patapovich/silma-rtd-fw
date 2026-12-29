@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""edid_values.py - the numbers of the board's EDID description and the EDID bytes they make (design:edid-caps).
+"""edid_values.py - the numbers of a board's EDID description and the EDID bytes they make (design:edid-caps).
 
-values() resolves every row of spec/board/<board>_edid.tsv to an integer (str: rows stay text). A table with the row
-same_as holds only what differs from the whole table of the board named there. An expr: row is a formula over
+values() resolves every row of spec/edid.tsv to an integer (str: rows stay text). The list is the same for every board; the
+product code and the name (value `monitor`) are the board's own, from spec/monitors.tsv. An expr: row is a formula over
   - other rows of the same file (dtd.0.h_active) and macros of lib/edid_gen.h,
   - panel.NAME: a number that the panel's file hw/panels/<panel>.conf gives (PANEL of tools/silmalib/values.py),
   - limit.NAME: a row of the panel's mode policy limits spec/video/panel_limits.tsv, with the number of the same file,
@@ -27,8 +27,8 @@ import edid_fit  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf, values as panel_values  # noqa: E402
 
-BOARD_SPEC = 'spec/board/%s_edid.tsv' % target.board()
-SAME_AS = 'same_as'           # the row that names another board's table
+SPEC = 'spec/edid.tsv'        # the list, for every board
+MONITORS = 'spec/monitors.tsv'  # product code and name of each board
 BLOCK = 128                   # bytes of one EDID block
 DESC = 18                     # bytes of one descriptor
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.\w+)*')
@@ -53,7 +53,7 @@ BINOP = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lam
 
 
 def value_column(path):
-    """{path: value text} of the board table (tools/gen_edid.py checks its rows)"""
+    """{path: value text} of the list (tools/gen_edid.py checks its rows)"""
     rows = {}
     with open(path) as f:
         for r in csv.DictReader((ln for ln in f if not ln.startswith('#')), delimiter='\t'):
@@ -63,35 +63,28 @@ def value_column(path):
     return rows
 
 
-def spec_of(board):
-    return 'spec/board/%s_edid.tsv' % board
+def monitors(root):
+    """{board: {'product': value text, 'name': value text}} of spec/monitors.tsv"""
+    with open(os.path.join(root, MONITORS), encoding='utf-8') as f:
+        rows = list(csv.DictReader((ln for ln in f if not ln.startswith('#')), delimiter='\t'))
+    out = {r['board']: {'product': r['product'], 'name': 'str:' + r['name']} for r in rows}
+    if len(out) != len(rows) or len({int(v['product'], 0) for v in out.values()}) != len(rows):
+        die('%s: a board or a product code twice' % MONITORS)
+    return out
 
 
-def based_on(root, board):
-    """the board named by the row same_as of the board's table, None for a whole table or no table"""
-    path = os.path.join(root, spec_of(board))
-    v = value_column(path).get(SAME_AS) if os.path.exists(path) else None
-    if v is not None and not re.fullmatch(r'str:[a-z0-9_]+', v):
-        die('%s: %s %s names no board (str:<board>)' % (spec_of(board), SAME_AS, v))
-    return v and v[len('str:'):]
+def own_words(root, board, rows):
+    """@rows {path: value text} with the board's own product code and name where they say `monitor`"""
+    own = monitors(root).get(board)
+    marked = {p for p, v in rows.items() if v == 'monitor'}
+    if marked != {'product', 'name'}:
+        die('%s: the rows product and name say monitor, and no other: %s' % (SPEC, ', '.join(sorted(marked))))
+    return dict(rows, **own) if own else die('%s has no row for the board %s: a product code no other board has, and a name' % (MONITORS, board))
 
 
 def board_rows(root, board):
-    """{path: value text} of a board: its own rows over those of the board it is based on"""
-    own, base = value_column(os.path.join(root, spec_of(board))), based_on(root, board)
-    if base is None:
-        return own
-    path = os.path.join(root, spec_of(base))
-    whole = value_column(path) if os.path.exists(path) else die('%s: no %s' % (spec_of(board), spec_of(base)))
-    if SAME_AS in whole:
-        die('%s: %s is no whole description' % (spec_of(board), spec_of(base)))
-    del own[SAME_AS]
-    for p, v in own.items():
-        if p not in whole:
-            die('%s: %s is no row of %s' % (spec_of(board), p, spec_of(base)))
-        if v == whole[p]:
-            die('%s: %s is the same in %s: leave it out' % (spec_of(board), p, spec_of(base)))
-    return dict(whole, **own)
+    """{path: value text} of the list of a board"""
+    return own_words(root, board, value_column(os.path.join(root, SPEC)))
 
 
 def panel_tables(root, t=None):
@@ -153,13 +146,13 @@ def values(root, macros, t=None):
 
 
 def fitted(root, macros, t=None):
-    """{path: value text, None for a row that goes}: what the board's table has to say otherwise for the panel, {} when it holds as it
-    is (tools/edid_fit.py). The table is the list of the board's own panel as it stands: a mistake in it is for the tests to find"""
+    """{path: value text, None for a row that goes}: what the list has to say otherwise for the panel, {} when it holds as it
+    is (tools/edid_fit.py). For the board's own panel it is the list of the board's own panel as it stands: a mistake in it is for the tests to find"""
     t = t or target.load(root)
     if t.panel == target.own_panel(root, t.board):
         return {}
     rows, tables = board_rows(root, t.board), panel_tables(root, t)
-    with open(os.path.join(root, spec_of(based_on(root, t.board) or t.board)), encoding='utf-8') as f:
+    with open(os.path.join(root, SPEC), encoding='utf-8') as f:
         size = edid_fit.drawn_for(f.read())
     try:
         out = edid_fit.fitted(root, resolve(rows, macros, tables), size,

@@ -134,6 +134,7 @@ for what, board, word, edits in (
         # the file of the board
         ('a line nobody can read', A, 'line ', [(F1, 'pin 78, push-pull, on high', 'pin 78, push, on high')]),
         ('a pin the chip does not have', A, 'panel supply: the chip has no pin 77', [(F1, 'pin 78', 'pin 77')]),
+        ('an option for another use than dimming', A, 'follows an option of the board for', [(F1, 'on low, red', 'on low, red, with option dimming-wire')]),
         ('a pin with a fixed job', A, 'pin 7 has a fixed job in the chip (dp_aux_p)', [(F1, 'pin 78', 'pin 7')]),
         ('two uses of a pin', A, 'pin 45 has two uses', [(F1, 'pin 46', 'pin 45')]),
         ('a pin the register table does not know as an output', A, 'no function PUSH_PULL for pin 9', [(F1, 'pin 78', 'pin 9')]),
@@ -223,6 +224,14 @@ for mode, name in (('push-pull', 'PWM5'), ('open drain', 'PWM5_OD')):
     check('a dimming pin that is %s' % mode, codes[pin.fn_reg][pin.fn] == name, codes[pin.fn_reg][pin.fn])
 
 
+# a pin that goes with an option keeps its state after a reset; the same pin on every copy is set up with the others
+def steps(edits):
+    return edited(A, edits, lambda d: [p.role for _n, _w, p in G.safe_writes(G.load(d, A))])
+
+
+check('a pin of an option is not in the safe set-up', 'bl_pwm' not in steps([]) and 'bl_pwm' in steps([(F1, ', with option dimming-wire', '')]), steps([]))
+
+
 # the interrupt inputs: off for a line held low, a first image always on; unknown stops every other image
 def lines(board, edits):
     text = edited(board, edits, lambda d: G.render_wiring(d, G.load(d, board), board))
@@ -266,38 +275,27 @@ try:
 except G.SpecError as e:
     check('refused: a cec line on a chip whose pins cannot be read', 'has to read the level' in str(e), e)
 
-# board.mk: chip, sound, way of dimming and first image only from the file; the example of a wrong chip in it heals
-def values(text):
-    return dict(re.findall(r'(?m)^(\w+) := (\S+)$', text))
-
-
+# chip, sound, way of dimming and first image only: what the build asks about a board comes from its file alone (tools/target.py)
+DIMS = 'backlight dimming   = P6.5, push-pull, pwm 5, reversed\n'
 for what, board, edits, want in (
-        ('the first board', A, [], {'CHIP': 'rl6492', 'AUDIO': 'dac', 'BACKLIGHT': 'soft-pwm'}),
-        ('the second board', B, [], {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm', 'FIRST_ONLY': '1'}),
-        ('another chip', B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n')], {'CHIP': 'rl6492', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm', 'FIRST_ONLY': '1'}),
-        ('a board that works', B, [(F2, 'status  = test images only', 'status  = works')], {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm'}),
-        ('no line for the dimming', B, [(F2, 'backlight dimming   = P6.5, push-pull, pwm 5, reversed\n', '')],
-         {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'soft-pwm', 'FIRST_ONLY': '1'})):
-    got = edited(board, edits, lambda d: values(G.render_mk(d, board)))
-    check('board.mk of ' + what, got == want, got)
-try:
-    edited(B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556X\n')], lambda d: G.render_mk(d, B))
-    check('refused: a chip without a file', False, 'the file loads')
-except G.SpecError as e:
-    check('refused: a chip without a file', 'no file of hw/chips/ has this name' in str(e), e)
-with tempfile.TemporaryDirectory() as d:        # a folder copied from the other board: board.mk comes first, the rest asks it for the chip
-    for x in ('hw', 'spec', 'board'):
-        shutil.copytree(os.path.join(ROOT, x), os.path.join(d, x))
-    for x in ('.clang-format', '.git'):
-        if os.path.exists(os.path.join(ROOT, x)):
-            os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
-    shutil.copy(os.path.join(d, 'board', A, 'board.mk'), os.path.join(d, 'board', B, 'board.mk'))
-    run = [sys.executable, os.path.join(ROOT, 'tools', 'gen_board.py'), '--root', d]
-    bad = subprocess.run(run + ['--check'], capture_output=True, text=True)
-    made = subprocess.run(run, capture_output=True, text=True)
-    good = subprocess.run(run + ['--check'], capture_output=True, text=True)
-    check('board.mk of another board: named by the check, then made new', bad.returncode == 1 and 'board/%s/board.mk differs' % B in bad.stderr
-          and made.returncode == 0 and good.returncode == 0, bad.stderr + made.stderr + good.stderr)
+        ('the first board', A, [], ('rl6492', 'dac', 'soft-pwm', False)),
+        ('the second board', B, [], ('rl6432', 'none', 'hw-pwm', True)),
+        ('another chip', B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n')], ('rl6492', 'none', 'hw-pwm', True)),
+        ('a board that works', B, [(F2, 'status  = test images only', 'status  = works')], ('rl6432', 'none', 'hw-pwm', False)),
+        ('no line for the dimming', B, [(F2, DIMS, '')], ('rl6432', 'none', 'soft-pwm', True)),
+        ('dimming by a wire that only some copies have', B, [(F2, DIMS, DIMS.replace('\n', ', with option x\n'))], ('rl6432', 'none', 'soft-pwm', True)),
+        ('the first board, the wire on every copy', A, [(F1, ', with option dimming-wire', '')], ('rl6492', 'dac', 'hw-pwm', False))):
+    got = edited(board, edits, lambda d: G.target.facts(d, board))
+    check('the facts of ' + what, tuple(got) == want, got)
+for what, edit, words in (
+        ('a chip without a file', (F2, 'chip    = RTD2556T\n', 'chip    = RTD2556X\n'), 'no file of hw/chips/ has this name'),
+        ('a sound nobody knows', (F2, 'audio   = none', 'audio   = not known'), 'an image needs one of dac, dout, none'),
+        ('a mistake in the file', (F2, 'crystal = 14.318 MHz', 'crystal = 14.318'), 'write a number and MHz')):
+    try:
+        got = edited(B, [edit], lambda d: G.target.facts(d, B))
+        check('refused: ' + what, False, got)
+    except SystemExit as e:
+        check('refused: ' + what, words in str(e) and F2 in str(e), e)
 
 # an analog input: the file says it, and the generator takes only what the driver can use (spec/vga/README.md "On a board")
 PORT = 'vga   = new\n\n[vga]\nsyncs       = separate\ntiming list = chip\n\n[hdmi]\n'

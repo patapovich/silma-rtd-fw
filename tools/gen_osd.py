@@ -29,27 +29,6 @@ TARGET = target.load(ROOT)
 CHIP = TARGET.chip
 OSD = os.path.join(ROOT, 'spec', 'osd')
 PANEL = os.path.join(ROOT, 'hw', 'panels', TARGET.panel + '.conf')
-BOARD_MK = os.path.join(ROOT, 'board', TARGET.board, 'board.mk')
-# panel orientation of the board description (OSD_ORIENT := 0..3 in board.mk = 0, 90, 180, 270 degrees; absent = 0).
-# Only the OSD turns. The build default stays 0 until the rotation facts are proven (OF-OSD-ROTATE); the DEBUG command
-# C5 0A switches to the other page programs at run time.
-ORIENTS = (0, 1, 2, 3)
-ORIENT_PROVEN = (0,)
-
-
-def board_orient(path):
-    o = 0
-    for line in open(path):
-        m = re.match(r'\s*OSD_ORIENT\s*:?=\s*(\S+)', line)
-        if m:
-            o = int(m.group(1), 0)
-    if o not in ORIENTS:
-        die('%s: OSD_ORIENT %d is not 0..3 (0, 90, 180, 270 degrees)' % (path, o))
-    if o not in ORIENT_PROVEN:
-        die('%s: OSD_ORIENT %d needs the OSD rotation facts (OF-OSD-ROTATE open): only 0 builds' % (path, o))
-    return o
-
-
 SRAM_WORDS = 10240                       # limits.tsv SRAM size (3-byte words)
 WORD_BYTES = 3
 WINDOW_BASE = 0x100                      # sram_map.tsv window records: window-control space 0x100 + 4 n
@@ -270,7 +249,7 @@ def card_defaults(drv):
     return rel, dbg
 
 
-def gen_h(orient):
+def gen_h():
     drv = driver_items()
     card_rel, card_dbg = card_defaults(drv)
     level, entry = style_blend()
@@ -320,8 +299,8 @@ def gen_h(orient):
 #define OSD_CARD_DEFAULT %(card_rel)du /* card_default_release */
 #endif
 
-/* panel orientation, board.mk OSD_ORIENT: 0..3 = 0, 90, 180, 270 degrees */
-#define OSD_ORIENT_DEFAULT %(orient)du
+/* Orientation of an image just written: 0 degrees (spec/settings/values.tsv) */
+#define OSD_ORIENT_DEFAULT 0u
 
 /*
  * page fades: style.tsv fade_step_ms, fade_in_ms, fade_out_ms; ease-out video weights
@@ -347,7 +326,7 @@ def gen_h(orient):
 #endif /* SILMA_IP_OSD_OSD_TABLES_H */
 ''' % dict(wb=WORD_BYTES, voff=drv['global_voff'], hoff=drv['global_hoff'], wvoff=drv['win_voff'],
            whoff=drv['win_hoff'], wait=drv['engine_wait_ms'], whoff_rot=drv['win_hoff_rot'],
-           turn_ms=drv['font_turn_poll_ms'], turns=drv['font_turn_polls'], orient=orient, entry=entry,
+           turn_ms=drv['font_turn_poll_ms'], turns=drv['font_turn_polls'], entry=entry,
            level=level[0], level_low=level[1],
            lmax=BLEND_LEVEL_MAX, fstep=fade[0], fin_n=len(fade[1]), fout_n=len(fade[2]), fin=', '.join('%du' % v for v in fade[1]),
            fout=', '.join('%du' % v for v in fade[2]), xin=xfade[0], xout=xfade[1], eguard=drv['fade_edge_guard_ms'],
@@ -359,10 +338,9 @@ def gen_h(orient):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'ip', 'osd'))
-    ap.add_argument('--board', default=BOARD_MK, help='board description (board.mk) with OSD_ORIENT')
     ap.add_argument('--check', action='store_true', help='fail if the committed file is stale')
     a = ap.parse_args()
-    files = cfmt.format_generated({'osd_tables.h': gen_h(board_orient(a.board))}, 'gen_osd')
+    files = cfmt.format_generated({'osd_tables.h': gen_h()}, 'gen_osd')
     if a.check:
         bad = [k for k, t in files.items()
                if not os.path.exists(os.path.join(a.out, k)) or cfmt.squash(open(os.path.join(a.out, k)).read()) != cfmt.squash(t)]

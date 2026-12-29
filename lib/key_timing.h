@@ -35,7 +35,7 @@
 #define KEY_IDLE_CLOSE_MS 15000u
 /*
  * the time between two key samples of the debounce; a key position counts after its equal-window
- * samples in a row (spec/keys/adc_ladder.tsv column samples: side 4, centre 8)
+ * samples in a row (spec/keys/keysets.tsv column samples: side 4, centre 8)
  */
 #define KEY_DEBOUNCE_PERIOD_MS 10u
 /*
@@ -49,7 +49,7 @@
  */
 #define KEY_QUICK_HIDE_MS 2000u
 /*
- * the reset keys of spec/keys/boards.tsv must be the debounced mask within this time after the
+ * the reset key of spec/keys/keysets.tsv must be the debounced mask within this time after the
  * first key sample, else the settings reset hold is off until the next power-on
  */
 #define KEY_RESET_WINDOW_MS 1000u

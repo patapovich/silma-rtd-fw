@@ -86,7 +86,7 @@ lines low on this board, a pin or an input without a pin, is not known. A full i
 ## The core image
 
 `make first BOARD=<board> CORE=1` builds the same image with a test of the processor, the code banks and the RUN clock into
-`build/first-core-<board>/`. Only a board that has nothing but a first image takes it (`FIRST_ONLY` in its board.mk); the
+`build/first-core-<board>/`. Only a board that has nothing but a first image takes it (`status` in its file is not `works`); the
 DEBUG image has these tests as commands (spec/core_test.md), but a first image takes no commands, so this one runs
 them itself, one group after the other, before its main loop:
 

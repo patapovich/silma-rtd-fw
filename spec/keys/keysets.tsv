@@ -1,26 +1,29 @@
 # Named key sets (spec/keys/README.md). One row per physical key, in the order of the bits of the pressed mask (row 1 =
 # bit 0). short: logical event of a short press; long: event of a press held for the long time (- = none);
 # repeat: yes = the event comes at the press and again while the key is held (a repeat key has no long event).
-keyset	key	short	long	repeat	note
-rocker5	up	UP	-	yes	5-way rocker / joystick
-rocker5	down	DOWN	-	yes
-rocker5	left	LEFT	-	yes
-rocker5	right	RIGHT	-	yes
-rocker5	press	OK	BACK	no
-rocker3	up	UP	-	yes	3-way rocker: up / down / press
-rocker3	down	DOWN	-	yes
-rocker3	press	OK	BACK	no
-buttons3	menu	OK	BACK	no	3 push buttons: menu, -, +
-buttons3	minus	DOWN	-	yes
-buttons3	plus	UP	-	yes
-buttons5	power	POWER	-	no	5 push buttons: power, menu, up, down, exit
-buttons5	menu	OK	MENU	no
-buttons5	up	UP	-	yes
-buttons5	down	DOWN	-	yes
-buttons5	exit	BACK	-	no
-buttons6	power	POWER	-	no	6 push buttons: power, menu, up, down, left, right (no OK key: right opens, left/right change, menu held = back)
-buttons6	menu	MENU	BACK	no
-buttons6	up	UP	-	yes
-buttons6	down	DOWN	-	yes
-buttons6	left	LEFT	-	yes
-buttons6	right	RIGHT	-	yes
+# samples: equal looks in a row, timing.tsv debounce_period apart, before the key counts. 8 for the centre of a rocker: a press on a side can
+# brush the centre contact; 4 for its sides and, like them, for push buttons. reset: yes = the key of the settings reset hold at
+# power-on (README.md "Settings reset at power-on"): the one that opens the menu.
+keyset	key	short	long	repeat	samples	reset	note
+rocker5	up	UP	-	yes	4	no	5-way rocker / joystick
+rocker5	down	DOWN	-	yes	4	no
+rocker5	left	LEFT	-	yes	4	no
+rocker5	right	RIGHT	-	yes	4	no
+rocker5	press	OK	BACK	no	8	yes
+rocker3	up	UP	-	yes	4	no	3-way rocker: up / down / press
+rocker3	down	DOWN	-	yes	4	no
+rocker3	press	OK	BACK	no	8	yes
+buttons3	menu	OK	BACK	no	4	yes	3 push buttons: menu, -, +
+buttons3	minus	DOWN	-	yes	4	no
+buttons3	plus	UP	-	yes	4	no
+buttons5	power	POWER	-	no	4	no	5 push buttons: power, menu, up, down, exit
+buttons5	menu	OK	MENU	no	4	yes
+buttons5	up	UP	-	yes	4	no
+buttons5	down	DOWN	-	yes	4	no
+buttons5	exit	BACK	-	no	4	no
+buttons6	power	POWER	-	no	4	no	6 push buttons: power, menu, up, down, left, right (no OK key: right opens, left/right change, menu held = back)
+buttons6	menu	MENU	BACK	no	4	yes
+buttons6	up	UP	-	yes	4	no
+buttons6	down	DOWN	-	yes	4	no
+buttons6	left	LEFT	-	yes	4	no
+buttons6	right	RIGHT	-	yes	4	no

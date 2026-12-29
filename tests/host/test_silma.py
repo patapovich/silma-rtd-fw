@@ -25,7 +25,10 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path[:0] = [os.path.join(ROOT, 'tools'), os.path.join(ROOT, 'tools', 'gates'), HERE]
 import board_spec  # noqa: E402
 import gate_hwfiles as G  # noqa: E402
+import gen_audio_cfg  # noqa: E402
 import gen_board  # noqa: E402
+import gen_ir  # noqa: E402
+import gen_keys  # noqa: E402
 import target  # noqa: E402
 import test_silma_compiler as TC  # noqa: E402
 from silmalib import conf as C  # noqa: E402
@@ -87,13 +90,13 @@ def make_tree(d):
     for rel in ('tools/silmalib', 'hw'):
         shutil.copytree(os.path.join(ROOT, rel), os.path.join(d, rel), ignore=shutil.ignore_patterns('__pycache__'))
     for b in ('pcb800869', 'rtd2556t_97'):
-        write(os.path.join(d, 'board', b, 'board.mk'), read(os.path.join(ROOT, 'board', b, 'board.mk')))
+        os.makedirs(os.path.join(d, 'board', b))
     # the stand-in for make: says what it was asked for, makes the image file; fails when a file "broken" is there, makes nothing
     # when a file "empty" is there, and names another panel in its manifest when a file "other" is there
     write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*${MAKEFLAGS:+ MAKEFLAGS}${SILMA_BOARD:+ SILMA_BOARD}"\n'
           'echo "SDCC_BIN=~${SDCC_BIN#"$HOME"} SILMA_STYLE_GATE=$SILMA_STYLE_GATE"\n'
           '[ ! -e broken ] || { echo "a gate failed"; exit 2; }\n'
-          'b=${1#BOARD=}; p=${2#PANEL=}; v=$b\ncase "$*" in *DP=1*) v=$v-dp;; esac\n'
+          'b=${1#BOARD=}; p=${2#PANEL=}; v=$b\ncase "$*" in *DP=1*) v=$v-dp;; esac\ncase "$*" in *BACKLIGHT=hw-pwm*) v=$v-hw-pwm;; esac\n'
           'grep -q "^$b + $p " hw/tested.conf || v=$v-$p\ncase "$*" in *ACCEPT_ID=*) v=$v-id-${*##*ACCEPT_ID=};; esac\n'
           '[ -e empty ] || { mkdir -p build/$v/out; : > build/$v/out/silma-$v-1mb.bin; }\n[ ! -e other ] || p=other_panel\n'
           'mkdir -p build/$v/out; echo "{\\"flash\\": {\\"board\\": \\"$b\\"}, \\"panel\\": \\"$p\\"}" > build/$v/out/manifest.json\n')
@@ -146,7 +149,8 @@ def screens():
         run('check one name', 'check', 'pcb800869')
         run('check a file', 'check', 'hw/boards/rtd2556t_97.conf')
         run('build', 'build', show='build/silma-build.log')
-        run('setup with the rare choices', 'setup', '--all', answers='\n\n90\nyes\ny\nn\n', show='silma.conf')
+        run('setup with the rare choices', 'setup', '--all', answers='\n\n90\nyes\ny\ny\nn\n', show='silma.conf')
+        run('check them', 'check')
         run('build with other choices', 'build', show='build/silma-build.log')
         write(os.path.join(d, 'broken'), '')
         run('build that stops', 'build')
@@ -174,7 +178,7 @@ def screens():
         run('a sound file', 'check', PANEL)
         write(os.path.join(d, BOARD), OWN)
         run('a board the firmware does not have', 'check', 'example_board', 'example_fhd_133')
-        write(os.path.join(d, 'board/example_board/board.mk'), 'CHIP := rl6492\n')
+        os.makedirs(os.path.join(d, 'board/example_board'))
         write(os.path.join(d, 'refuse'), '')
         run('a panel no image can be made for', 'check', 'example_board', 'example_fhd_133')
         os.remove(os.path.join(d, 'refuse'))
@@ -550,20 +554,22 @@ WALKS = (
 # lines of the real files that no table of the firmware holds
 NOT_COMPARED = {
     'boards': ('board name', 'board printed', 'board status', 'inputs hdmi', 'inputs usb-c', 'panel port kind', 'panel port connector',
+               'sound outputs',                        # words for people
+               'button readings idle',                 # with one buttons pin only held against the other lines (test_gen_keys.py)
                'panel port lanes', 'panel port lane speed', 'panel port supply', 'panel port backlight',
-               r'adapter .*', r'option \S+ (question|choices|no|yes|mirrored|normal)', 'option backlight-switch default'),
+               r'adapter .*', r'option \S+ (question|choices|no|yes|mirrored|normal)', r'option (backlight-switch|dimming-wire) default'),
     'panels': ('panel name', 'panel label', 'panel status', 'panel size', r'connection (kind|connector|lane speeds|supply)', 'backlight .*',
                'reports ids')}
 UPPER_ONLY = ('seen working h total', 'limits preferred h total', 'limits experimental h total')     # one lower end for all: [limits]
 # (the word "reversed" of the dimming line is held by no table either)
-WORDS = {'quiet': 'held low', 'held low': 'quiet', 'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
+WORDS = {'not fitted': 'none', 'always muted': 'released to play', 'quiet': 'held low', 'held low': 'quiet', 'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
          'push-pull': 'open drain', 'open drain': 'push-pull', 'high': 'low', 'low': 'high', 'input': 'analog', 'analog': 'input',
          'RTD2556VD': 'RTD2556T', 'RTD2556T': 'RTD2556VD', 'released': 'low', 'red': 'green', 'green': 'red', '0 1 2 3': '1 0 2 3', '1 0 3 2': '0 1 3 2',
          '5E 60 14': '5E 60 15', '800 mV': '600 mV', '400 mV': '600 mV', '0 dB': '3.5 dB', '2.7 Gb/s': '1.62 Gb/s', '0x': '0x1'}
 
 
-def variants(raw, upper_only):
-    """other values for a line: each word and each number of it changed by itself"""
+def variants(raw, upper_only, step=1):
+    """other values for a line: each word and each number of it changed by itself, a whole number by STEP"""
     free = [m.span() for m in re.finditer(r'^\d+', raw)] if upper_only else []
     for old, new in WORDS.items():
         for m in re.finditer(r'(?<![\w-])%s%s' % (re.escape(old), '' if old == '0x' else r'(?![\w-])'), raw):
@@ -572,7 +578,7 @@ def variants(raw, upper_only):
         for m in re.finditer(r'(?<![\w.])\d+(\.\d+)?|(?<=P\d\.)\d', raw):
             if any(a <= m.start() < b for a, b in free):
                 continue
-            yield raw[:m.start()] + ('%g' % (float(m.group()) + 1) if '.' in m.group() else str(int(m.group()) + 1)) + raw[m.end():]
+            yield raw[:m.start()] + ('%g' % (float(m.group()) + 1) if '.' in m.group() else str(int(m.group()) + step)) + raw[m.end():]
 
 
 def numbers(path, kind):
@@ -587,11 +593,19 @@ def numbers(path, kind):
             root, name = os.path.dirname(os.path.dirname(os.path.dirname(path))), os.path.basename(path)[:-len('.conf')]
             chip = target.chip_of(root, name)
             pins, setup = gen_board.load(root, name), gen_board.setup_of(root, chip)
-            out += [gen_board.render_mk(root, name), gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(root, pins, name),
+            out += [c.get('board', 'infrared') in gen_ir.RECEIVER, repr(target.facts(root, name)), gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(root, pins, name),
                     gen_board.render_asm(pins, setup, name), gen_board.render_bl(pins, name),
                     gen_board.render_bl_pwm(root, pins, name, gen_board.chip_values(root, chip)[0]), gen_board.render_cec(pins, setup, name)]
+            sets, keep = gen_keys.keysets(), gen_keys.ROOT
+            gen_keys.ROOT = root
+            try:
+                keys = gen_keys.board_of(name, sets)
+                out += [keys.keyset, keys.mirror, gen_keys.ladder(keys)]
+                out += [gen_audio_cfg.config(gen_audio_cfg.board_rows(root, name), name)]
+            finally:
+                gen_keys.ROOT = keep
         return out
-    except (C.ConfError, gen_board.SpecError):
+    except (C.ConfError, gen_board.SpecError, gen_audio_cfg.SpecError, SystemExit):
         return None
 
 
@@ -627,7 +641,7 @@ def test_gate():
                     if any(re.fullmatch(x, sec + ' ' + key) for x in NOT_COMPARED[kind]):
                         continue
                     n = 0
-                    for raw in variants(v.raw, sec + ' ' + key in UPPER_ONLY):
+                    for raw in variants(v.raw, sec + ' ' + key in UPPER_ONLY, V.KEY_STEP if sec == V.READINGS and ' .. ' in v.raw else 1):
                         n += 1
                         other = list(lines)
                         other[v.line - 1] = '%s = %s' % (key, raw)
@@ -653,11 +667,9 @@ def test_gate():
         one, two = 'hw/boards/pcb800869.conf', 'hw/boards/rtd2556t_97.conf'
         broken('a protected place is missing', one, lambda t: re.sub(r'(?m)^settings 2 .*\n', '', t), 'HW-FLASH')
         broken('no keys to keep, but the table names a place', one, lambda t: put(t, keys_of_the_board='none'), 'HW-FLASH')
-        broken('the option of the buttons is gone', one, lambda t: re.sub(r'(?s)\[option button-direction.*?(?=\[pins)', '', t), 'HW-BOARD')
-        for what, old, new in (('infrared', r'^(audio .*)$', r'\1\ninfrared = none'),
-                               ('[sound]', r'^\[protected flash\]$', '[sound]\noutputs = headphone\namplifier = none\n\n[protected flash]'),
-                               ('with option', r'^(led 1 .*)red$', r'\1red, with option button-direction')):
-            broken('a line no image takes: ' + what, two if what == '[sound]' else one,
+        for what, old, new in (('infrared', r'^infrared = .*$', r'infrared = fitted'),
+                               ('with option', r'^(led 1 .*)red$', r'\1red, with option dimming-wire')):
+            broken('a line no image takes: ' + what, one,
                    lambda t, old=old, new=new: re.sub('(?m)' + old, new, re.sub(r'(?m) +#.*$', '', t)), 'no image takes this')
         names = 'hw/connectors.conf'
         broken('a contact that no table line names', names, lambda t: t.replace('12 .. 13 = panel supply\n', ''), 'goes on with contact 12')

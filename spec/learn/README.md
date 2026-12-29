@@ -146,7 +146,7 @@ takes further reads with a picture: a pin that differs in any of them counts as 
 ## Buttons
 
 The pins that the factory firmware had on the key converter (function 03) name the lines. KEYS puts these pins on it and starts it; the
-values are read over the bus from FF09 to FF0C (`spec/keys/adc_ladder.tsv`). A line whose pin is an output in the table is
+values are read over the bus from FF09 to FF0C (`spec/chip/<chip>/boot.tsv` row `pins_buttons`). A line whose pin is an output in the table is
 refused, `LE_PIN`: nothing is written. These pins are inputs, so KEYS drives nothing.
 
 `buttons()` asks for one button after the other. One line has to leave its value at rest and hold still for a quarter of a second; its window
