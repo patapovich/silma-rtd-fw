@@ -128,7 +128,8 @@ static void path_ask(void)
 }
 
 /**
- * svc_mem_pass() - one step of the memory's start, or the path asked for by the bench
+ * svc_mem_pass() - one step of the memory's start; behind it the path asked for by the bench and
+ * the look at an interlaced picture (svc/svc_fields.c)
  *
  * Context: main (the kernel's pass); BANKED: code bank 7; at most 3 ms.
  */
@@ -136,6 +137,8 @@ void svc_mem_pass(void) BANKED
 {
 	if (svc_mem_state >= MEM_READY) {
 		path_ask();
+		if (svc_mem_state == MEM_READY)
+			svc_fields_pass();
 		return;
 	}
 	if (svc_mem_state == MEM_OFF) {
@@ -145,6 +148,7 @@ void svc_mem_pass(void) BANKED
 		svc_mem.twice = 0u;
 		svc_mem.more = 0u;
 		svc_mem.wait = 0u;
+		svc_fields_init();
 	}
 	/* one tick more: the first one may end at once */
 	if (svc_mem.wait != 0u) {

@@ -364,9 +364,8 @@ A later receiver policy may widen this. EDID content: `spec/edid_m0.md` and
 
 M5a (run-time key load). The receiver block does the whole protocol in hardware
 (`spec/hdcp/README.md` H1-H15); Silma loads the board's key block and arms the block.
-- **Where**: the key block's flash address and lengths are a board fact
-  (`spec/board/pcb800869_hdcp.tsv`, generated `board/pcb800869/hdcp_cfg.h`), checked to lie inside
-  the board's protected key sector. Migration to a fixed Silma key slot and an installer that finds
+- **Where**: the sector is a board fact (`keys of the board` in `hw/boards/pcb800869.conf`), the block's place and lengths in it
+  stand in `spec/hdcp/block.tsv`; `tools/gen_flash.py` makes `board/pcb800869/hdcp_cfg.h` from both. Migration to a fixed Silma key slot and an installer that finds
   other boards' blocks are later user decisions, not part of M5a.
 - **How**: after every receiver init (the init writes the HDCP enables 0), `hdcp_rx_load()` counts
   the ones of the 5 KSV bytes through the flash read port; with exactly 20 it opens the download

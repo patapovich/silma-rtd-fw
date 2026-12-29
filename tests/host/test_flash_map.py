@@ -3,9 +3,11 @@
 # Copyright (C) 2026 The Silma authors
 """Host test: the spec-driven flash layout (protected ranges = board facts, boot layout = chip facts).
 
-  * tools/board_spec.py reads spec/chip/rl6492/boot.tsv and spec/board/pcb800869_flash.tsv of the real tree
-    (0x5F000 hdcp_key refuse, 0xBB000 / 0xBC000 settings) and refuses broken copies: a lost tab, a range past the
-    flash, no hdcp_key row, a JEDEC ID that differs from spec/board/pcb800869.md, an unknown reason
+  * tools/board_spec.py reads spec/chip/rl6492/boot.tsv, hw/boards/pcb800869.conf and spec/flash/places_1mb.tsv of the real
+    tree (0x5F000 hdcp_key refuse, 0xBB000 / 0xBC000 settings) and refuses broken copies: a place past the flash, no word
+    about the keys, a JEDEC ID that differs from spec/board/pcb800869.md, a size without a table of places
+  * places(): of the rows with one name the first that is free on the board; own data of a board are never in a place of Silma's
+  * tools/gen_flash.py: a write window that leaves something open is refused, no flash status, no rows for the part
   * tools/pack.py --chip --board packs from the spec, writes the map into manifest.json, refuses a --marker or
     --code-limit that differs from boot.tsv, and refuses (nothing written) a sector list that touches a protected
     range of a changed flash map
@@ -17,13 +19,22 @@ import json, os, shutil, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import board_spec  # noqa: E402
+import gen_flash  # noqa: E402
 
 PACK = os.path.join(ROOT, 'tools', 'pack.py')
 GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_bootmark.py')
-FMAP = os.path.join('spec', 'board', 'pcb800869_flash.tsv')
+CONF = os.path.join('hw', 'boards', 'pcb800869.conf')
+CONF_T = os.path.join('hw', 'boards', 'rtd2556t_97.conf')
+PLACES = os.path.join('spec', 'flash', 'places_1mb.tsv')
+WRITE = os.path.join('spec', 'flash', 'write.tsv')
+IDS = os.path.join('spec', 'update', 'ids.tsv')
+BLOCK = os.path.join('spec', 'hdcp', 'block.tsv')
 BOARD_MD = os.path.join('spec', 'board', 'pcb800869.md')
 BOOT = os.path.join('spec', 'chip', 'rl6492', 'boot.tsv')
+BOOT_T = os.path.join('spec', 'chip', 'rl6432', 'boot.tsv')
 TARGET = os.path.join('spec', 'flash', 'target.tsv')
+SPEC = (CONF, CONF_T, PLACES, WRITE, IDS, BLOCK, BOARD_MD, BOOT, BOOT_T, TARGET, os.path.join('spec', 'flash', 'parts.tsv'),
+        os.path.join('spec', 'image.md'), os.path.join('hw', 'schema.conf'))
 fails = 0
 
 
@@ -35,11 +46,12 @@ def check(cond, msg):
 
 
 def spec_copy(d, name):
-    """A copy of the spec files board_spec reads, under d/name (a root for --spec-root)."""
+    """A copy of the files board_spec reads, under d/name (a root for --spec-root)."""
     r = os.path.join(d, name)
-    for rel in (FMAP, BOARD_MD, BOOT, TARGET, os.path.join('spec', 'image.md')):
+    for rel in SPEC:
         os.makedirs(os.path.dirname(os.path.join(r, rel)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), os.path.join(r, rel))
+    shutil.copytree(os.path.join(ROOT, 'hw', 'chips'), os.path.join(r, 'hw', 'chips'))
     return r
 
 
@@ -126,15 +138,16 @@ with tempfile.TemporaryDirectory() as d:
 
     # 2. broken spec copies are refused
     muts = [
-        ('lost tab', FMAP, 'protect\t0x5F000\t0x1000\t-\thdcp_key', 'protect\t0x5F000\t0x1000 -\thdcp_key', 'columns'),
-        ('past flash', FMAP, 'protect\t0xBC000\t0x1000', 'protect\t0xFF000\t0x2000', 'outside'),
-        ('no hdcp row', FMAP, 'hdcp_key\trefuse', 'factory_other\trefuse', 'hdcp_key'),
+        ('no kilobytes', CONF, '0xBC000, 4 KB', '0xBC000, 4', 'settings 2'),
+        ('past flash', CONF, '= 0xFF000, 4 KB', '= 0xFF000, 8 KB', 'outside'),
+        ('no word about the keys', CONF, 'keys of the board = 0x5F000, 4 KB', 'factory data 1 = 0x5F000, 4 KB', 'keys of the board'),
+        ('keys not known', CONF, 'keys of the board = 0x5F000, 4 KB', 'keys of the board = not known', 'hdcp_key'),
+        ('a place not known', CONF, 'settings 2        = 0xBC000, 4 KB', 'factory data 1    = not known', 'not known'),
         ('jedec drift', BOARD_MD, 'JEDEC ID 5E 60 14', 'JEDEC ID EF 40 14', 'says'),
-        ('bad reason', FMAP, '0xBC000\t0x1000\t-\tsettings\tallow', '0xBC000\t0x1000\t-\tconfig\tallow', 'reason'),
-        ('hdcp allow', FMAP, 'hdcp_key\trefuse', 'hdcp_key\tallow', 'always'),
-        ('overlap', FMAP, 'protect\t0xBC000\t0x1000', 'protect\t0x5F800\t0x1000', 'overlap'),
-        ('column order', FMAP, 'reason\twriter', 'writer\treason', 'header'),
-        ('flash row reason', FMAP, '5E6014\tpart\t-', '5E6014\tpart\trefuse', 'flash row'),
+        ('overlap', CONF, '0xBC000, 4 KB', '0x5E000, 8 KB', 'overlap'),
+        ('a size without a table', CONF, '1 MB, id', '2 MB, id', 'says'),
+        ('a layout nobody knows', PLACES, 'image\t0x00000\t0x80000\tl0', 'image\t0x00000\t0x80000\tl2', 'layout'),
+        ('half a sector', PLACES, 'settings_b\t0xBC000\t0x1000', 'settings_b\t0xBC000\t0x0800', 'whole sectors'),
     ]
     for i, (what, rel, old, new, word) in enumerate(muts):
         r = spec_copy(d, 'mut%d' % i)
@@ -179,20 +192,82 @@ with tempfile.TemporaryDirectory() as d:
     check(e is not None and 'boot_marker' in e, 'boot_marker none beside a marker refused: %s' % e)
     check(board_spec.boot(ROOT, 'rl6432')['marker_addr'] is None, 'the RL6432 has no marker')
     r = spec_copy(d, 'nomap')
-    os.remove(os.path.join(r, FMAP))
+    os.remove(os.path.join(r, CONF))
     e = refused(r, lambda x: board_spec.flash_map(x, 'pcb800869'))
     check(e is not None and 'no flash map' in e, 'board without a flash map refused: %s' % e)
 
-    # a board that keeps no range for a key says so in a nokey row: needed without an hdcp_key range, refused beside one
+    # a board that keeps no keys says so
     check(not m['nokey'] and board_spec.flash_map(ROOT, 'rtd2556t_97')['nokey'], 'nokey: only the board that says so')
-    nokey = '\t'.join(['nokey', '-', '-', '-', 'hdcp_key', '-', 'x'][:len(board_spec.FLASH_COLS)]) + '\n'
-    for i, (what, new, word) in enumerate((('nokey beside a key range', nokey, 'beside'),
-                                           ('nokey with a range', nokey.replace('-', '0x1000', 1), 'nokey row'),
-                                           ('two nokey rows', nokey + nokey, 'nokey row'))):
-        r = spec_copy(d, 'nokey%d' % i)
-        replace(r, FMAP, 'protect\t0xBC000', new + 'protect\t0xBC000')
-        e = refused(r, lambda x: board_spec.flash_map(x, 'pcb800869'))
-        check(e is not None and word in e, '%s refused with %r: %s' % (what, word, e))
+
+    # 2b. places(): the first row that is free on the board
+    def at(root, board='pcb800869', layout='l1b'):
+        return {n: p.start for n, p in board_spec.places(root, board, layout).items()}
+    one, two = at(ROOT), at(ROOT, 'rtd2556t_97')
+    check((one['settings_a'], one['settings_b'], one['log'], one['keys']) == (0xBB000, 0xBC000, 0xBD000, 0xBF000), 'places: %r' % one)
+    check((two['settings_a'], two['settings_b'], two['log']) == (0xBD000, 0xBE000, 0xFC000) and 'keys' not in two and 'calib_a' not in two,
+          'places behind factory data: %r' % two)
+    r = spec_copy(d, 'plain')           # a new board that names nothing but its keys: the first rows, and no name for them is needed
+    replace(r, CONF, 'settings 1        = 0xBB000, 4 KB\nsettings 2        = 0xBC000, 4 KB\n', '')
+    check(at(r) == one and board_spec.flash_map(r, 'pcb800869') == m, 'a board that does not name our places gets the same ones')
+    r = spec_copy(d, 'moved')           # factory data where the settings would be: they go behind it, and what lay there goes on too
+    replace(r, CONF, 'settings 1        = 0xBB000, 4 KB\nsettings 2        = 0xBC000, 4 KB\n', 'factory data 1 = 0xBB000, 8 KB\n')
+    got = at(r)
+    check((got['settings_a'], got['settings_b'], got['log']) == (0xBD000, 0xBE000, 0xFC000), 'settings behind factory data: %r' % got)
+    check((0xBB000, 0x2000, 'factory_other', 'allow') in board_spec.flash_map(r, 'pcb800869', 'l1b')['protect'], 'the factory data stay protected')
+    for i, (what, line, word) in enumerate((
+            ('in both places of the settings', '0xBB000, 16 KB', 'settings_a'), ('in the live slot', '0x20000, 4 KB', 'live'),
+            ('in a staging slot', '0xA0000, 4 KB', 'stage_b'), ('in the calibration table', '0xFF000, 4 KB', 'calib_b'))):
+        r = spec_copy(d, 'full%d' % i)
+        t = open(os.path.join(r, CONF)).read()
+        t = t[:t.index('settings 1 ')] + 'factory data 1 = %s\n' % line
+        open(os.path.join(r, CONF), 'w').write(t)
+        e = refused(r, at)
+        check(e is not None and word in e and 'no place is left' in e, 'factory data %s refused with %r: %s' % (what, word, e))
+    r = spec_copy(d, 'big')             # a flash of another size: its own table, or a sentence that says so
+    replace(r, CONF, '1 MB, id', '2 MB, id')
+    os.remove(os.path.join(r, BOARD_MD))
+    e = refused(r, at)
+    check(e is not None and 'places_2mb.tsv' in e, 'no table for 2 MB: %s' % e)
+    r = spec_copy(d, 'keys2')           # keys in another sector of the live slot: the image and the key guard follow
+    replace(r, CONF, '0x5F000, 4 KB', '0x6F000, 4 KB')
+    lay = board_spec.update_layout(r, 'pcb800869')
+    check(lay['old_keys_start'] == 0x6F000 and lay['keys_start'] == 0xBF000 and
+          board_spec.bank_len(board_spec.flash_map(r, 'pcb800869'), 6, BK) == 0xF000, 'keys in another sector: %r' % lay)
+    check('0x6FBD8ul' in gen_flash.keys_h(r, 'pcb800869') and '0x6F000UL' in gen_flash.layout_h(r, 'pcb800869'), 'and the headers too')
+    r = spec_copy(d, 'keyshigh')
+    replace(r, CONF, '0x5F000, 4 KB', '0x92000, 4 KB')
+    check(refused(r, at), 'keys outside the live slot refused')
+    r = spec_copy(d, 'noid')
+    replace(r, IDS, 'pcb800869\tboard', 'another\tboard')
+    e = refused(r, lambda x: board_spec.update_layout(x, 'pcb800869'))
+    check(e is not None and 'ids.tsv' in e, 'a board without a number has no update: %s' % e)
+
+    # 2c. the headers: every one of these leaves a part of the flash open, or a value nobody gave
+    for i, (what, rel, old, new, word) in enumerate((
+            ('no flash status', CONF, 'flash status = FC 18', 'flash status = not known', 'flash status'),
+            ('half a flash status', CONF, 'flash status = FC 18', 'flash status = FC', 'flash status'),
+            ('a window that leaves bank 4 up open', WRITE, 'unlock_sr1\t0x30', 'unlock_sr1\t0x2C', 'not the image'),
+            ('a window from the top', WRITE, 'unlock_sr1\t0x30', 'unlock_sr1\t0x10', 'no lower part'),
+            ('a loader window over two banks', WRITE, 'loader_unlock_sr1\t0x24', 'loader_unlock_sr1\t0x28', 'loader alone'),
+            ('a part without rows', CONF, 'id 5E 60 14', 'id EF 40 14', 'EF4014'),
+            ('no longest erase', WRITE, 'erase_max_ms', 'erase_ms', 'erase_max_ms'),
+            ('a key block over the end of its sector', BLOCK, 'ksv_at\t0xBD8', 'ksv_at\t0xFD8', 'one sector'))):
+        r = spec_copy(d, 'head%d' % i)
+        replace(r, rel, old, new)
+        if what.startswith('a part'):
+            os.remove(os.path.join(r, BOARD_MD))
+
+        def headers(x):
+            try:
+                gen_flash.layout_h(x, 'pcb800869')
+                gen_flash.update_h(x, 'pcb800869')
+                gen_flash.keys_h(x, 'pcb800869')
+            except gen_flash.FlashError as err:
+                raise SystemExit(str(err)) from None
+        e = refused(r, headers)
+        check(e is not None and word in e, 'headers: %s refused with %r: %s' % (what, word, e))
+    text = gen_flash.layout_h(ROOT, 'rtd2556t_97')
+    check('KEY' not in text and 'CALIB' not in text and '#define FLASH_ALLOW_COUNT 2u' in text, 'a board without keys and calibration table')
 
     # 3. pack + gate on the real spec
     p, out = pack(d, 'ok')
@@ -211,7 +286,7 @@ with tempfile.TemporaryDirectory() as d:
 
     # 4. a flash map that protects a bank-0 sector: pack refuses before writing, the gate fails the old outputs
     r = spec_copy(d, 'prot0')
-    replace(r, FMAP, 'protect\t0xBC000\t0x1000', 'protect\t0x03000\t0x1000')
+    replace(r, CONF, 'calibration 1 ', 'factory data 1 = 0x03000, 4 KB\ncalibration 1 ')
     p4, out4 = pack(d, 'prot', root=r)
     check(p4.returncode != 0 and 'protected' in p4.stderr and not os.path.exists(out4),
           'pack refuses a sector list over a protected range, nothing written: ' + p4.stderr)
@@ -243,7 +318,7 @@ with tempfile.TemporaryDirectory() as d:
     p7, out7 = pack(d, 'b1', chunks=banked)
     check(p7.returncode == 0 and os.path.exists(os.path.join(out7, 'b1-bank1.bin')), 'banked image packs: ' + p7.stderr)
     r = spec_copy(d, 'prot1')
-    replace(r, FMAP, 'protect\t0xBC000\t0x1000', 'protect\t0x1A000\t0x1000')
+    replace(r, CONF, 'calibration 1 ', 'factory data 1 = 0x1A000, 4 KB\ncalibration 1 ')
     p8, out8 = pack(d, 'b1p', root=r, chunks=banked)
     check(p8.returncode != 0 and '0x1A000' in p8.stderr and not os.path.exists(out8),
           'pack refuses a bank-1 sector over a protected range: ' + p8.stderr)

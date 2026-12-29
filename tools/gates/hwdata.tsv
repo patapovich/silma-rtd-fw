@@ -7,12 +7,5 @@ name	tools/silmalib/front.py	1	BL-620: an example in a text for a person
 row	spec/monitors.tsv	2	stays: the product code a computer knows a board by is given by the project
 row	spec/osd/panel_profiles.tsv	1	BL-620: a size for the style tests of the menu
 row	spec/panel/panels.tsv	2	stays: the number an image and a package carry is given by the project
-table	spec/board/pcb800869_flash.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/pcb800869_flash_l1b.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/pcb800869_flash_write.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/pcb800869_hdcp.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/pcb800869_update.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/rtd2556t_97_flash.tsv	1	BL-619: flash size and [protected flash]
-table	spec/board/rtd2556t_97_flash_write.tsv	1	BL-619: flash size and [protected flash]
+row	spec/update/ids.tsv	2	stays: the number an image and a package carry is given by the project
 table	spec/board/rtd2556t_97_trial.tsv	1	BL-620: what a trial image leaves out
-table	spec/board/rtd2556t_97_update.tsv	1	BL-619: flash size and [protected flash]

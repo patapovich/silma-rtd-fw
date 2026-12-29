@@ -20,15 +20,15 @@ does not boot, and every earlier check passed on such an image.
   B6 PLAN      NAME-writeplan.txt gives the marker and the SHA-256 of the marker sector unmarked and marked
   B7 RESERVE   the linker's .noi (copied into OUT_DIR) defines the reserve symbol _silma_boot_marker at ADDR
                (kernel/bootmark.s linked; gate_image.py checks that no other area covers the reserve)
-  B10 PROTECT  every sector of the list lies inside the board's flash and off every protected range of
-               spec/board/<board>_flash.tsv (HDCP key, settings); manifest.json carries that map and the code limit
+  B10 PROTECT  every sector of the list lies inside the board's flash and off every protected range
+               (tools/board_spec.py flash_map: HDCP key, settings); manifest.json carries that map and the code limit
                of spec/chip/<chip>/boot.tsv (--chip, required; a --marker other than boot.tsv's is refused).
-               --spec-root DIR reads spec/ from DIR (host tests)
+               --spec-root DIR reads hw/ and spec/ from DIR (host tests)
   B8 SECTOR    the marker sector holds bytes besides the marker (0xFF elsewhere: spec/image.md BM1, Q27 closed by
                B1): the last write stage would erase and program a sector with code in it
 Layout L1b (--layout l1b; spec/update/layout.md UP.R.PACK, tools/pack.py --layout l1b): the image's home bank is 1,
 code bank N lies in bank N + 1, bank 0 is the loader's (only in the outputs when pack.py got --loader), the board map
-is spec/board/<board>_flash_l1b.tsv. The checks become:
+is the one of that layout. The checks become:
   B1 B2 B8     on the loader bank when the outputs hold one; without a loader no bank-0 file and no bank-0 sector
   B3 1MB       the 1 MB image starts with the loader bank, or 0xFF in bank 0 without one
   B9 BANKN     banks 1 to 7 are 64 KB, their common area equals the home bank's, 0x7000-0x7FFF is 0xFF (the home bank:
@@ -70,7 +70,7 @@ def main():
     # The never-written sectors (0x5F000 HDCP 1.4 key data, 0xBB000 / 0xBC000 settings), the 1 MB flash and the
     # bank-0 / 0x7000 marker layout are facts of the PCB800869 factory image (spec/image.md), not of the chip: on
     # another board a write could destroy its only key copy. The protected ranges come from the board's flash map
-    # (spec/board/<board>_flash.tsv, B10) and the boot layout from the chip's boot.tsv (--chip, required); a board
+    # (tools/board_spec.py, B10) and the boot layout from the chip's boot.tsv (--chip, required); a board
     # must also be named in spec/image.md.
     board = args[args.index('--board') + 1] if '--board' in args else None
     layout = args[args.index('--layout') + 1] if '--layout' in args else 'l0'
@@ -232,8 +232,8 @@ def main():
         else:
             info.append('B7 RESERVE   _silma_boot_marker at 0x%04X' % maddr)
 
-    # B10: the sector list stays inside the board's flash and off every protected range of
-    # spec/board/<board>_flash.tsv (a write there could destroy the board's only HDCP key copy); the manifest carries
+    # B10: the sector list stays inside the board's flash and off every protected range
+    # of tools/board_spec.py flash_map (a write there could destroy the board's only HDCP key copy); the manifest carries
     # that map as the spec has it
     if sec is not None:
         rows = [ln.split('\t') for ln in sec.decode().splitlines() if ln.strip() and not ln.startswith('#')]
@@ -258,7 +258,7 @@ def main():
                 'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
                             for s, n, r, w in fmap['protect']]}
         if mf != want:
-            errs.append('B10 PROTECT  manifest flash map %r differs from spec/board/%s_flash.tsv' % (mf, board))
+            errs.append('B10 PROTECT  manifest flash map %r differs from the one hw/boards/%s.conf gives' % (mf, board))
         if (json.loads(man).get('boot_layout') or {}).get('code_limit') != '0x%04X' % bt['code_limit']:
             errs.append('B10 PROTECT  manifest boot_layout differs from spec/chip/%s/boot.tsv' % chip)
 
@@ -483,7 +483,7 @@ def check_l1b(out, name, board, fmap, bt, maddr, mb, cend):
                 'protect': [{'start': '0x%05X' % s0, 'size': '0x%X' % n0, 'reason': r, 'writer': w}
                             for s0, n0, r, w in fmap['protect']]}
         if m.get('flash') != want:
-            errs.append('B10 PROTECT  manifest flash map %r differs from spec/board/%s_flash_l1b.tsv' % (m.get('flash'), board))
+            errs.append('B10 PROTECT  manifest flash map %r differs from the one hw/boards/%s.conf gives in layout l1b' % (m.get('flash'), board))
         if (m.get('boot_layout') or {}).get('code_limit') != '0x%04X' % bt['code_limit']:
             errs.append('B10 PROTECT  manifest boot_layout differs from boot.tsv')
     return errs, info

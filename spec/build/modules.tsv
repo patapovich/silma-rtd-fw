@@ -259,6 +259,7 @@ chip/{CHIP}/seq_tables_mem.c	hicode	mem	images with the frame memory (make FRAME
 ip/mem/mem_seq.c	hicode	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): plays the step tables, one BANKED entry called by svc/svc_mem.c: HICODE with lib/seq.c and the tables, which code of a bank cannot name
 ip/mem/frame_mem.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): supply, delay lines and test port, called only by svc/svc_mem.c (plain calls, same bank), main context only: bank 7
 lib/phase_window.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): the choice of a delay, pure, called only by svc/svc_mem.c (plain calls, same bank): bank 7
+svc/svc_fields.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Two fields in the memory"): how an interlaced picture is shown, called only by svc/svc_mem.c (plain calls, same bank), main context only: bank 7
 svc/svc_mem.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): the start of the memory, its one entry BANKED (svc/svc.h), main context only: bank 7
 kernel/crt0.s	main	all	start-up code at 0x0080
 hal/spin.s	main	all	kernel assembler, main area

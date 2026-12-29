@@ -3174,6 +3174,8 @@ uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
 #define OSD_GLYPH_AT_ADV  %(gta)du
 #define OSD_GLYPH_AT_LEFT 4u
 #define OSD_GLYPH_HEAD    5u
+/* the byte columns of a letter end at most this many columns right of the pen behind it */
+#define OSD_GLYPH_OVER    %(gov)du
 /* a token of a packed column: its row count, and the kinds above no ink */
 #define OSD_GLYPH_LEN     0x%(gtl)02Xu
 #define OSD_GLYPH_LITERAL 0x%(gtc)02Xu
@@ -3293,7 +3295,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            roles='\n'.join('#define OSD_PG_ROLE_%-10s %du' % (k.upper(), i) for i, k in enumerate(ROLES)),
            looks='\n'.join('#define OSD_PG_LOOK_%-10s %du' % (k.upper(), i) for i, (k, _) in enumerate(LOOKS)),
            rb=READ_BYTES, rf=first, rfn=REGS_FIRST, rn=nregs, least=least, vwb=VALUE_WORD_BYTES, vm=VALUE_MENU, zb=stream.low, zr=ZR_RUN, gtl=GLYPH_LEN, gtc=GLYPH_LITERAL, gtr=GLYPH_RUN,
-           gta=GLYPH_AT_ADV, gln=len(stream.store.gdata), glb=sum(map(len, stream.store.gdata)), txn=len(stream.store.texts),
+           gta=GLYPH_AT_ADV, gov=max(0, max((g[4] ^ 0x80) - 0x80 + 8 * g[0] - g[GLYPH_AT_ADV] for g in stream.store.gdata)), gln=len(stream.store.gdata), glb=sum(map(len, stream.store.gdata)), txn=len(stream.store.texts),
            txb=sum(map(len, stream.store.texts)), txw=TEXT_WIDER,
            stb=STREAM_BANK, pooldefs=pool_defs(stream.parts), pooldecls=pool_decls(stream.parts))
     inks_of = lambda p: [ink(p['scene'].ctx, k, r) for k in range(len(LOOKS)) for r in (*range(len(ROLES)), 0)]  # noqa: E731

@@ -13027,6 +13027,163 @@
 #define MEM_IN_LINE_STEP_STEP_KEEP  0x00u
 #define MEM_IN_LINE_STEP_STEP_FIXED 0x00u
 
+/* ---- P05_B2 (P05.B2) MEM_IN_BLOCK_STEP_HI: page 05 0x05B2 */
+#define P05_B2_REG                       0x05B2u
+#define P05_B2_NOKEEP_MASK               0xF0u
+#define P05_B2_NOWR_MASK                 0xF0u
+#define P05_B2_W1C_MASK                  0x00u
+#define P05_B2_FIXED                     0x00u
+#define MEM_IN_BLOCK_STEP_HI_REG         0x05B2u
+#define MEM_IN_BLOCK_STEP_HI_NOKEEP_MASK 0xF0u
+#define MEM_IN_BLOCK_STEP_HI_NOWR_MASK   0xF0u
+#define MEM_IN_BLOCK_STEP_HI_W1C_MASK    0x00u
+#define MEM_IN_BLOCK_STEP_HI_FIXED       0x00u
+/* P05.B2.rsv7_4 (RSV bits 7:4): Reserved */
+#define P05_B2_RSV7_4_REG                 P05_B2_REG
+#define P05_B2_RSV7_4_MASK                0xF0u
+#define P05_B2_RSV7_4_SHIFT               4
+#define P05_B2_RSV7_4_WIDTH               4
+#define MEM_IN_BLOCK_STEP_HI_RSV7_4_REG   P05_B2_REG
+#define MEM_IN_BLOCK_STEP_HI_RSV7_4_MASK  0xF0u
+#define MEM_IN_BLOCK_STEP_HI_RSV7_4_SHIFT 4
+#define MEM_IN_BLOCK_STEP_HI_RSV7_4_WIDTH 4
+/* P05.B2.step (RW bits 3:0): step */
+#define P05_B2_STEP_REG                 P05_B2_REG
+#define P05_B2_STEP_MASK                0x0Fu
+#define P05_B2_STEP_SHIFT               0
+#define P05_B2_STEP_WIDTH               4
+#define P05_B2_STEP_WR_OK               1
+#define P05_B2_STEP_KEEP                0x00u
+#define P05_B2_STEP_FIXED               0x00u
+#define P05_B2_STEP_FIELD               0x08u
+#define MEM_IN_BLOCK_STEP_HI_STEP_REG   P05_B2_REG
+#define MEM_IN_BLOCK_STEP_HI_STEP_MASK  0x0Fu
+#define MEM_IN_BLOCK_STEP_HI_STEP_SHIFT 0
+#define MEM_IN_BLOCK_STEP_HI_STEP_WIDTH 4
+#define MEM_IN_BLOCK_STEP_HI_STEP_WR_OK 1
+#define MEM_IN_BLOCK_STEP_HI_STEP_KEEP  0x00u
+#define MEM_IN_BLOCK_STEP_HI_STEP_FIXED 0x00u
+#define MEM_IN_BLOCK_STEP_HI_STEP_FIELD 0x08u
+
+/* ---- P05_B3 (P05.B3) MEM_IN_BLOCK_STEP: page 05 0x05B3 */
+#define P05_B3_REG                    0x05B3u
+#define P05_B3_NOKEEP_MASK            0x00u
+#define P05_B3_NOWR_MASK              0x00u
+#define P05_B3_W1C_MASK               0x00u
+#define P05_B3_FIXED                  0x00u
+#define MEM_IN_BLOCK_STEP_REG         0x05B3u
+#define MEM_IN_BLOCK_STEP_NOKEEP_MASK 0x00u
+#define MEM_IN_BLOCK_STEP_NOWR_MASK   0x00u
+#define MEM_IN_BLOCK_STEP_W1C_MASK    0x00u
+#define MEM_IN_BLOCK_STEP_FIXED       0x00u
+/* P05.B3.step (RW bits 7:0): step */
+#define P05_B3_STEP_REG              P05_B3_REG
+#define P05_B3_STEP_MASK             0xFFu
+#define P05_B3_STEP_SHIFT            0
+#define P05_B3_STEP_WIDTH            8
+#define P05_B3_STEP_WR_OK            1
+#define P05_B3_STEP_KEEP             0x00u
+#define P05_B3_STEP_FIXED            0x00u
+#define MEM_IN_BLOCK_STEP_STEP_REG   P05_B3_REG
+#define MEM_IN_BLOCK_STEP_STEP_MASK  0xFFu
+#define MEM_IN_BLOCK_STEP_STEP_SHIFT 0
+#define MEM_IN_BLOCK_STEP_STEP_WIDTH 8
+#define MEM_IN_BLOCK_STEP_STEP_WR_OK 1
+#define MEM_IN_BLOCK_STEP_STEP_KEEP  0x00u
+#define MEM_IN_BLOCK_STEP_STEP_FIXED 0x00u
+
+/* ---- P05_B4 (P05.B4) MEM_IN_BLOCK2_H: page 05 0x05B4 */
+#define P05_B4_REG                  0x05B4u
+#define P05_B4_NOKEEP_MASK          0x80u
+#define P05_B4_NOWR_MASK            0x80u
+#define P05_B4_W1C_MASK             0x00u
+#define P05_B4_FIXED                0x00u
+#define MEM_IN_BLOCK2_H_REG         0x05B4u
+#define MEM_IN_BLOCK2_H_NOKEEP_MASK 0x80u
+#define MEM_IN_BLOCK2_H_NOWR_MASK   0x80u
+#define MEM_IN_BLOCK2_H_W1C_MASK    0x00u
+#define MEM_IN_BLOCK2_H_FIXED       0x00u
+/* P05.B4.rsv7 (RSV bit 7): Reserved */
+#define P05_B4_RSV7_REG            P05_B4_REG
+#define P05_B4_RSV7_MASK           0x80u
+#define P05_B4_RSV7_SHIFT          7
+#define P05_B4_RSV7_WIDTH          1
+#define MEM_IN_BLOCK2_H_RSV7_REG   P05_B4_REG
+#define MEM_IN_BLOCK2_H_RSV7_MASK  0x80u
+#define MEM_IN_BLOCK2_H_RSV7_SHIFT 7
+#define MEM_IN_BLOCK2_H_RSV7_WIDTH 1
+/* P05.B4.addr (RW bits 6:0): addr */
+#define P05_B4_ADDR_REG            P05_B4_REG
+#define P05_B4_ADDR_MASK           0x7Fu
+#define P05_B4_ADDR_SHIFT          0
+#define P05_B4_ADDR_WIDTH          7
+#define P05_B4_ADDR_WR_OK          1
+#define P05_B4_ADDR_KEEP           0x00u
+#define P05_B4_ADDR_FIXED          0x00u
+#define P05_B4_ADDR_FIELD          0x40u
+#define MEM_IN_BLOCK2_H_ADDR_REG   P05_B4_REG
+#define MEM_IN_BLOCK2_H_ADDR_MASK  0x7Fu
+#define MEM_IN_BLOCK2_H_ADDR_SHIFT 0
+#define MEM_IN_BLOCK2_H_ADDR_WIDTH 7
+#define MEM_IN_BLOCK2_H_ADDR_WR_OK 1
+#define MEM_IN_BLOCK2_H_ADDR_KEEP  0x00u
+#define MEM_IN_BLOCK2_H_ADDR_FIXED 0x00u
+#define MEM_IN_BLOCK2_H_ADDR_FIELD 0x40u
+
+/* ---- P05_B5 (P05.B5) MEM_IN_BLOCK2_M: page 05 0x05B5 */
+#define P05_B5_REG                  0x05B5u
+#define P05_B5_NOKEEP_MASK          0x00u
+#define P05_B5_NOWR_MASK            0x00u
+#define P05_B5_W1C_MASK             0x00u
+#define P05_B5_FIXED                0x00u
+#define MEM_IN_BLOCK2_M_REG         0x05B5u
+#define MEM_IN_BLOCK2_M_NOKEEP_MASK 0x00u
+#define MEM_IN_BLOCK2_M_NOWR_MASK   0x00u
+#define MEM_IN_BLOCK2_M_W1C_MASK    0x00u
+#define MEM_IN_BLOCK2_M_FIXED       0x00u
+/* P05.B5.addr (RW bits 7:0): addr */
+#define P05_B5_ADDR_REG            P05_B5_REG
+#define P05_B5_ADDR_MASK           0xFFu
+#define P05_B5_ADDR_SHIFT          0
+#define P05_B5_ADDR_WIDTH          8
+#define P05_B5_ADDR_WR_OK          1
+#define P05_B5_ADDR_KEEP           0x00u
+#define P05_B5_ADDR_FIXED          0x00u
+#define MEM_IN_BLOCK2_M_ADDR_REG   P05_B5_REG
+#define MEM_IN_BLOCK2_M_ADDR_MASK  0xFFu
+#define MEM_IN_BLOCK2_M_ADDR_SHIFT 0
+#define MEM_IN_BLOCK2_M_ADDR_WIDTH 8
+#define MEM_IN_BLOCK2_M_ADDR_WR_OK 1
+#define MEM_IN_BLOCK2_M_ADDR_KEEP  0x00u
+#define MEM_IN_BLOCK2_M_ADDR_FIXED 0x00u
+
+/* ---- P05_B6 (P05.B6) MEM_IN_BLOCK2_L: page 05 0x05B6 */
+#define P05_B6_REG                  0x05B6u
+#define P05_B6_NOKEEP_MASK          0x00u
+#define P05_B6_NOWR_MASK            0x00u
+#define P05_B6_W1C_MASK             0x00u
+#define P05_B6_FIXED                0x00u
+#define MEM_IN_BLOCK2_L_REG         0x05B6u
+#define MEM_IN_BLOCK2_L_NOKEEP_MASK 0x00u
+#define MEM_IN_BLOCK2_L_NOWR_MASK   0x00u
+#define MEM_IN_BLOCK2_L_W1C_MASK    0x00u
+#define MEM_IN_BLOCK2_L_FIXED       0x00u
+/* P05.B6.addr (RW bits 7:0): addr */
+#define P05_B6_ADDR_REG            P05_B6_REG
+#define P05_B6_ADDR_MASK           0xFFu
+#define P05_B6_ADDR_SHIFT          0
+#define P05_B6_ADDR_WIDTH          8
+#define P05_B6_ADDR_WR_OK          1
+#define P05_B6_ADDR_KEEP           0x00u
+#define P05_B6_ADDR_FIXED          0x00u
+#define MEM_IN_BLOCK2_L_ADDR_REG   P05_B6_REG
+#define MEM_IN_BLOCK2_L_ADDR_MASK  0xFFu
+#define MEM_IN_BLOCK2_L_ADDR_SHIFT 0
+#define MEM_IN_BLOCK2_L_ADDR_WIDTH 8
+#define MEM_IN_BLOCK2_L_ADDR_WR_OK 1
+#define MEM_IN_BLOCK2_L_ADDR_KEEP  0x00u
+#define MEM_IN_BLOCK2_L_ADDR_FIXED 0x00u
+
 /* ---- P05_B7 (P05.B7) MEM_IN_LINES_HI: page 05 0x05B7 */
 #define P05_B7_REG                  0x05B7u
 #define P05_B7_NOKEEP_MASK          0x00u
@@ -13421,6 +13578,64 @@
 #define MEM_IN_ADDR_SEL_NOW_MASK  0x03u
 #define MEM_IN_ADDR_SEL_NOW_SHIFT 0
 #define MEM_IN_ADDR_SEL_NOW_WIDTH 2
+
+/* ---- P05_BB (P05.BB) MEM_IN_STATUS: page 05 0x05BB */
+#define P05_BB_REG                0x05BBu
+#define P05_BB_NOKEEP_MASK        0xFFu
+#define P05_BB_NOWR_MASK          0xEFu
+#define P05_BB_W1C_MASK           0x10u
+#define P05_BB_FIXED              0x00u
+#define P05_BB_ACKRB_OK           1
+#define MEM_IN_STATUS_REG         0x05BBu
+#define MEM_IN_STATUS_NOKEEP_MASK 0xFFu
+#define MEM_IN_STATUS_NOWR_MASK   0xEFu
+#define MEM_IN_STATUS_W1C_MASK    0x10u
+#define MEM_IN_STATUS_FIXED       0x00u
+#define MEM_IN_STATUS_ACKRB_OK    1
+/* P05.BB.block (RO bits 7:6): block that is written */
+#define P05_BB_BLOCK_REG          P05_BB_REG
+#define P05_BB_BLOCK_MASK         0xC0u
+#define P05_BB_BLOCK_SHIFT        6
+#define P05_BB_BLOCK_WIDTH        2
+#define MEM_IN_STATUS_BLOCK_REG   P05_BB_REG
+#define MEM_IN_STATUS_BLOCK_MASK  0xC0u
+#define MEM_IN_STATUS_BLOCK_SHIFT 6
+#define MEM_IN_STATUS_BLOCK_WIDTH 2
+/* P05.BB.frozen (RO bit 5): frozen */
+#define P05_BB_FROZEN_REG          P05_BB_REG
+#define P05_BB_FROZEN_MASK         0x20u
+#define P05_BB_FROZEN_SHIFT        5
+#define P05_BB_FROZEN_WIDTH        1
+#define MEM_IN_STATUS_FROZEN_REG   P05_BB_REG
+#define MEM_IN_STATUS_FROZEN_MASK  0x20u
+#define MEM_IN_STATUS_FROZEN_SHIFT 5
+#define MEM_IN_STATUS_FROZEN_WIDTH 1
+/* P05.BB.field_err (W1C bit 4): the fields did not come in turn; write clear */
+#define P05_BB_FIELD_ERR_REG           P05_BB_REG
+#define P05_BB_FIELD_ERR_MASK          0x10u
+#define P05_BB_FIELD_ERR_SHIFT         4
+#define P05_BB_FIELD_ERR_WIDTH         1
+#define P05_BB_FIELD_ERR_W1C_OK        1
+#define P05_BB_FIELD_ERR_KEEP          0x00u
+#define P05_BB_FIELD_ERR_FIXED         0x00u
+#define P05_BB_FIELD_ERR_CLEAR         0x10u
+#define MEM_IN_STATUS_FIELD_ERR_REG    P05_BB_REG
+#define MEM_IN_STATUS_FIELD_ERR_MASK   0x10u
+#define MEM_IN_STATUS_FIELD_ERR_SHIFT  4
+#define MEM_IN_STATUS_FIELD_ERR_WIDTH  1
+#define MEM_IN_STATUS_FIELD_ERR_W1C_OK 1
+#define MEM_IN_STATUS_FIELD_ERR_KEEP   0x00u
+#define MEM_IN_STATUS_FIELD_ERR_FIXED  0x00u
+#define MEM_IN_STATUS_FIELD_ERR_CLEAR  0x10u
+/* P05.BB.fields (RO bits 3:0): the last four fields, one bit each */
+#define P05_BB_FIELDS_REG          P05_BB_REG
+#define P05_BB_FIELDS_MASK         0x0Fu
+#define P05_BB_FIELDS_SHIFT        0
+#define P05_BB_FIELDS_WIDTH        4
+#define MEM_IN_STATUS_FIELDS_REG   P05_BB_REG
+#define MEM_IN_STATUS_FIELDS_MASK  0x0Fu
+#define MEM_IN_STATUS_FIELDS_SHIFT 0
+#define MEM_IN_STATUS_FIELDS_WIDTH 4
 
 /* ---- P05_BC (P05.BC) MEM_MAIN_READ_VSTART_HI: page 05 0x05BC */
 #define P05_BC_REG                          0x05BCu
@@ -13904,6 +14119,77 @@
 #define MEM_MAIN_LINE_STEP_STEP_WR_OK 1
 #define MEM_MAIN_LINE_STEP_STEP_KEEP  0x00u
 #define MEM_MAIN_LINE_STEP_STEP_FIXED 0x00u
+
+/* ---- P05_CB (P05.CB) MEM_MAIN_BLOCK_STEP_HI: page 05 0x05CB */
+#define P05_CB_REG                         0x05CBu
+#define P05_CB_NOKEEP_MASK                 0x00u
+#define P05_CB_NOWR_MASK                   0x00u
+#define P05_CB_W1C_MASK                    0x00u
+#define P05_CB_FIXED                       0x00u
+#define MEM_MAIN_BLOCK_STEP_HI_REG         0x05CBu
+#define MEM_MAIN_BLOCK_STEP_HI_NOKEEP_MASK 0x00u
+#define MEM_MAIN_BLOCK_STEP_HI_NOWR_MASK   0x00u
+#define MEM_MAIN_BLOCK_STEP_HI_W1C_MASK    0x00u
+#define MEM_MAIN_BLOCK_STEP_HI_FIXED       0x00u
+/* P05.CB.toggle_shift (RW bits 7:4): toggle_shift */
+#define P05_CB_TOGGLE_SHIFT_REG                   P05_CB_REG
+#define P05_CB_TOGGLE_SHIFT_MASK                  0xF0u
+#define P05_CB_TOGGLE_SHIFT_SHIFT                 4
+#define P05_CB_TOGGLE_SHIFT_WIDTH                 4
+#define P05_CB_TOGGLE_SHIFT_WR_OK                 1
+#define P05_CB_TOGGLE_SHIFT_KEEP                  0x0Fu
+#define P05_CB_TOGGLE_SHIFT_FIXED                 0x00u
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_REG   P05_CB_REG
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_MASK  0xF0u
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_SHIFT 4
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_WIDTH 4
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_WR_OK 1
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_KEEP  0x0Fu
+#define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_FIXED 0x00u
+/* P05.CB.step (RW bits 3:0): step */
+#define P05_CB_STEP_REG                   P05_CB_REG
+#define P05_CB_STEP_MASK                  0x0Fu
+#define P05_CB_STEP_SHIFT                 0
+#define P05_CB_STEP_WIDTH                 4
+#define P05_CB_STEP_WR_OK                 1
+#define P05_CB_STEP_KEEP                  0xF0u
+#define P05_CB_STEP_FIXED                 0x00u
+#define P05_CB_STEP_FIELD                 0x08u
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_REG   P05_CB_REG
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_MASK  0x0Fu
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_SHIFT 0
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_WIDTH 4
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_WR_OK 1
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_KEEP  0xF0u
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_FIXED 0x00u
+#define MEM_MAIN_BLOCK_STEP_HI_STEP_FIELD 0x08u
+
+/* ---- P05_CC (P05.CC) MEM_MAIN_BLOCK_STEP: page 05 0x05CC */
+#define P05_CC_REG                      0x05CCu
+#define P05_CC_NOKEEP_MASK              0x00u
+#define P05_CC_NOWR_MASK                0x00u
+#define P05_CC_W1C_MASK                 0x00u
+#define P05_CC_FIXED                    0x00u
+#define MEM_MAIN_BLOCK_STEP_REG         0x05CCu
+#define MEM_MAIN_BLOCK_STEP_NOKEEP_MASK 0x00u
+#define MEM_MAIN_BLOCK_STEP_NOWR_MASK   0x00u
+#define MEM_MAIN_BLOCK_STEP_W1C_MASK    0x00u
+#define MEM_MAIN_BLOCK_STEP_FIXED       0x00u
+/* P05.CC.step (RW bits 7:0): step */
+#define P05_CC_STEP_REG                P05_CC_REG
+#define P05_CC_STEP_MASK               0xFFu
+#define P05_CC_STEP_SHIFT              0
+#define P05_CC_STEP_WIDTH              8
+#define P05_CC_STEP_WR_OK              1
+#define P05_CC_STEP_KEEP               0x00u
+#define P05_CC_STEP_FIXED              0x00u
+#define MEM_MAIN_BLOCK_STEP_STEP_REG   P05_CC_REG
+#define MEM_MAIN_BLOCK_STEP_STEP_MASK  0xFFu
+#define MEM_MAIN_BLOCK_STEP_STEP_SHIFT 0
+#define MEM_MAIN_BLOCK_STEP_STEP_WIDTH 8
+#define MEM_MAIN_BLOCK_STEP_STEP_WR_OK 1
+#define MEM_MAIN_BLOCK_STEP_STEP_KEEP  0x00u
+#define MEM_MAIN_BLOCK_STEP_STEP_FIXED 0x00u
 
 /* ---- P05_CD (P05.CD) MEM_MAIN_LINES_HI: page 05 0x05CD */
 #define P05_CD_REG                    0x05CDu

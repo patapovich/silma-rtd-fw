@@ -1,8 +1,7 @@
 # Settings log (milestone M3, exit E3.1)
 
 The user's settings live in two 4 KB flash sectors of the board as an append-only, power-cut-safe A/B log. Which
-sectors, and every other flash fact, come from the board description (`spec/board/<board>_flash_write.tsv`, checked against the flash map
-`spec/board/<board>_flash.tsv`) and the
+sectors, and every other flash fact, come from the board's file and the table of places (`spec/flash/README.md`, "Places") and the
 flash engine (`spec/flash/README.md`); nothing here names an address. The values and their ranges are
 `values.tsv`. The pure log logic is `lib/settings_log` (host-tested: every byte of every program and erase cut);
 the service that saves is `svc/svc_set`.
@@ -189,8 +188,8 @@ Sharpness are older rows.
 ## Calibration sectors (BL-366)
 
 The calibration table that a host sends over DDC/CI (`spec/ddcci/README.md` "Calibration table") has two sectors of its own, `calib_a` 0xFE000 and
-`calib_b` 0xFF000 of `spec/board/pcb800869_flash_write.tsv`: the settings sectors have no room for its 2 KB. `svc/svc_calib.c` is their one writer, through the
-flash engine (FL.ALLOW, FL.WINDOW, FL.VERIFY). A board without these rows has no such table.
+`calib_b` 0xFF000 of `spec/flash/places_1mb.tsv`: the settings sectors have no room for its 2 KB. `svc/svc_calib.c` is their one writer, through the
+flash engine (FL.ALLOW, FL.WINDOW, FL.VERIFY). The rows are for boards with an RL6492; another board has no such table.
 
 | offset | bytes |
 |---|---|

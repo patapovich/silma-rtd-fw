@@ -288,14 +288,18 @@ extern volatile uint8_t DATA k_cur_ev;
  * DD80-DDEB (lib/work_arena.h WORK_OWN). They lie over the audio output, the core test, the frame
  * lock log, the CEC frames and the cell search above, which no image of that chip has. Its layout
  * L1b images have the state of the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler
- * window; its images with the frame memory have the values of the memory's start at DFC0-DFDF
- * (kernel/mem_state_abs.s). Free there: DDEC-DDFF, DEF0-DEFF, DFE0-DFFF. Not cleared at boot
+ * window; its images with the frame memory have the values of the memory's start and of interlaced
+ * pictures at DFC0-DFFF, DEF0-DEFF and DDEC-DDF3 (kernel/mem_state_abs.s). Free there: DDF4-DDFF,
+ * in the other images those three places too. Not cleared at boot
  */
-#define X_UPD_LG     0xDF00u /* struct upd_log */
-#define X_UPD_CI     0xDF60u /* struct upd_ci_state */
-#define UPD_ST_LEN   96u     /* the room of each */
-#define X_MEM_ST     0xDFC0u /* struct svc_mem */
-#define X_MEM_ST_LEN 24u     /* its room; struct phase_window behind it */
+#define X_UPD_LG        0xDF00u /* struct upd_log */
+#define X_UPD_CI        0xDF60u /* struct upd_ci_state */
+#define UPD_ST_LEN      96u     /* the room of each */
+#define X_MEM_ST        0xDFC0u /* struct svc_mem */
+#define X_MEM_ST_LEN    24u     /* its room; struct phase_window behind it */
+#define X_FIELDS_ST_LEN 32u     /* struct svc_fields at DFE0, behind both */
+#define X_FIELDS_UP_LEN 16u     /* struct scaler_fields at DEF0 */
+#define X_STORE_PIC_LEN 8u      /* struct scaler_pic at DDEC */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */

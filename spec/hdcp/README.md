@@ -4,7 +4,7 @@ The HDMI receiver of RL6492 holds a complete HDCP 1.4 receiver: the key memory, 
 Km / Ks / R0 / Ri computations and the decryption all run in hardware. The firmware only loads the board's
 key block once, names the receiver's capabilities (Bcaps), turns the block on and answers one interrupt per
 authentication. Design: `design:hdcp` (docs/design_notes.md). Key handling: the board's key data is read at
-run time from the board's own flash area; its place is a board fact (`spec/board/pcb800869_hdcp.tsv`), never a
+run time from the board's own flash area; its place is a board fact (`hw/boards/pcb800869.conf`, `keys of the board`), never a
 value of it is stored, logged, peeked, packed into an image or written to any file.
 
 The public HDCP specification, revision 1.4 (Digital Content Protection LLC, 2009) is the reference for the
@@ -34,7 +34,7 @@ protocol facts.
 
 | key | rule |
 |---|---|
-| S1 | The key block's flash address and lengths come from the board (`spec/board/pcb800869_hdcp.tsv` -> `board/pcb800869/hdcp_cfg.h`); the generator refuses a block outside the board's `hdcp_key` protected range |
+| S1 | The sector of the keys comes from the board's file (`keys of the board`), the block's offset and lengths from `block.tsv`; `tools/gen_flash.py` makes `board/pcb800869/hdcp_cfg.h` from them and refuses a block that does not lie inside that sector |
 | S2 | The Bksv is checked first (20 ones, H12) by counting bits while the bytes stream past; no byte is kept. A KSV that fails leaves HDCP off ("not available") and the receiver unchanged |
 | S3 | The 320 port bytes and the 5 Bksv bytes go straight from the flash port to the receiver ports, one register read and one register write per byte; no buffer, no XDATA variable, no log, no debug reply ever holds one |
 | S4 | Silma reports only: available / not available, the port 0xC1 status bits, whether the frame counter advances, and counts (Aksv interrupts, loads). Never Bksv, Aksv, An, Ri or key bytes |

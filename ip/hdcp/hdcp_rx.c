@@ -3,7 +3,7 @@
 /*
  * HDCP 1.4 receiver: the board's key block into the receiver (spec/hdcp/README.md, design:hdcp).
  * The block's place is a board fact (board/pcb800869/hdcp_cfg.h from
- * spec/board/pcb800869_hdcp.tsv). Every key and KSV byte goes from the flash read port straight
+ * hw/boards/pcb800869.conf). Every key and KSV byte goes from the flash read port straight
  * into a receiver port: one register read, one register write, no buffer, no variable, no
  * parameter, no log (S3). The KSV check counts bits while the bytes pass. Code bank 1, DEBUG bank 5
  * (cold: runs once per receiver init).

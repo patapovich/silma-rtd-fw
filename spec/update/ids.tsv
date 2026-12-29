@@ -1,0 +1,7 @@
+# What an image header and an update package call a board and a chip (spec/update/package.md). The project gives the numbers, as it gives
+# a panel its number (spec/panel/panels.tsv): never given to another one later. The firmware update needs the row of its board.
+name	kind	id	why
+pcb800869	board	1	the first board
+rtd2556t_97	board	2	the next one
+rl6492	chip	1	the chip of the first board
+rl6432	chip	2	the chip of the next one

@@ -222,7 +222,7 @@ SCHEMA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..
 LANES = ('1', '2', '4')
 # a kind of the schema that stands alone, and the kinds with something after the word
 PLAIN = ('text', 'short name', 'whole number', 'yes or no', 'number of lanes', 'order of lanes', 'lane speeds', 'panel id', 'panel ids',
-         'flash size and id', 'flash place', 'flash place or none', 'reading of a buttons pin', 'supply for a panel',
+         'flash size and id', 'flash status', 'flash place', 'flash place or none', 'reading of a buttons pin', 'supply for a panel',
          'output for a backlight', 'range', 'two numbers')
 LISTS = ('chip', 'connector', 'key set')        # "name of a chip": the lists stand in hw/chips, hw/connectors.conf and spec/keys/keysets.tsv
 PINS = {'pin of a switch': 'switch', 'pin that shows': 'show', 'pin that protects': 'protect', 'pin that mutes': 'mute', 'pin of a led': 'led',
@@ -350,6 +350,9 @@ def _check_value(line, raw):
     elif kind == 'flash size and id':
         if not re.fullmatch(r'\d+ MB, id [0-9A-F]{2}( [0-9A-F]{2}){2}', raw, re.I):
             raise ValueError('write the size and the three bytes of its id, like "1 MB, id 5E 60 14"')
+    elif kind == 'flash status':
+        if not re.fullmatch(r'[0-9A-F]{2} [0-9A-F]{2}', raw, re.I):
+            raise ValueError('write the two status bytes of the flash, like "FC 18"')
     elif kind in ('flash place', 'flash place or none'):
         if not (raw == 'none' and kind == 'flash place or none'):
             place(raw)

@@ -155,7 +155,9 @@
  * the EDID lists the six interlaced VICs (1 = on; 0 = no field check: an interlaced input is
  * measured as progressive, as before) (spec/video/policy_limits.tsv bob)
  */
+#ifndef POLICY_BOB
 #define POLICY_BOB 0UL
+#endif
 /*
  * policy reason: the source's own description of its stream is inconsistent (DP stream
  * attributes: a size 0, a start past its total, a reserved format, a link setting outside DP

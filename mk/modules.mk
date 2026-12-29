@@ -7856,6 +7856,7 @@ CSRCS := \
 	ip/mem/mem_seq.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ASRCS := \
 	kernel/vectors.s \
@@ -7978,6 +7979,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -8130,6 +8132,7 @@ CSRCS := \
 	ip/mem/mem_seq.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ASRCS := \
 	kernel/vectors.s \
@@ -8265,6 +8268,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -8407,6 +8411,7 @@ CSRCS := \
 	ip/mem/mem_seq.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ASRCS := \
 	kernel/vectors.s \
@@ -8527,6 +8532,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \
@@ -8677,6 +8683,7 @@ CSRCS := \
 	ip/mem/mem_seq.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ASRCS := \
 	kernel/vectors.s \
@@ -8810,6 +8817,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	ip/mem/frame_mem.c \
 	lib/phase_window.c \
+	svc/svc_fields.c \
 	svc/svc_mem.c
 ifeq ($(LAYOUT),l1b)
 CSRCS += \

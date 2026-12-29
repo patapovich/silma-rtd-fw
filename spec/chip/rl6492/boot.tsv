@@ -1,6 +1,6 @@
 # RL6492 boot ROM and code-space facts (chip facts; spec/image.md, design:memory-map). One row per
 # fact; tools/board_spec.py boot() reads it, tools/pack.py and tools/gates/gate_bootmark.py take the image layout from
-# it and the Makefile its boot marker. Board facts (flash part, protected sectors) live in spec/board/<board>_flash.tsv.
+# it and the Makefile its boot marker. Board facts (flash part, protected sectors) live in hw/boards/<board>.conf.
 key	value	note
 boot_bank	0	after reset the MCU runs flash bank 0 (FFFF reads 0x00, reset vector = code 0x0000)
 bank_size	0x10000	code bank N = flash N * bank_size + code address (spec/image.md BK1)

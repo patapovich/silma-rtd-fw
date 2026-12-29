@@ -7,9 +7,9 @@ No HDCP key material in the repository, the images or the build outputs (design:
 The gate knows no device key and never reads one: it checks places and shapes, and the public facsimile values of
 the HDCP 1.4 specification (Appendix A, Table A-1).
   K1 SECTOR    the linked image (--ihx) holds no byte in a hdcp_key range of the board's flash map
-               (spec/board/BOARD_flash.tsv); every packed .bin of --out holds only 0xFF there (pack.py blanks the
+               (hw/boards/BOARD.conf, keys of the board); every packed .bin of --out holds only 0xFF there (pack.py blanks the
                range of a base image); --layout l1b reads the board's map after the key move
-               (spec/board/BOARD_flash_l1b.tsv, spec/update/layout.md)
+               (the row keys of spec/flash/places_1mb.tsv, spec/update/layout.md)
   K2 FACSIMILE no public facsimile KSV or key row (either byte order) in the linked image or a packed .bin, and no
                repository text file (git's list, or a walk outside git) names one, except this gate and its host test: Silma's own tests use synthetic
                blocks, the facsimile vectors live in the emulator's test data (emu2, tagged PUBLIC FACSIMILE)
@@ -295,13 +295,13 @@ def main():
     cli.add_argument('--out')
     cli.add_argument('--report')
     cli.add_argument('--layout', default='l0', choices=('l0', 'l1b'),
-                     help='flash layout of the build (spec/update/layout.md): l1b reads the key range of '
-                          'spec/board/BOARD_flash_l1b.tsv')
+                     help='flash layout of the build (spec/update/layout.md): l1b reads the key range '
+                          'after the key move')
     a = cli.parse_args()
     errs = []
     ranges = key_ranges(a.root, a.board, a.layout)
     if not ranges and not board_spec.flash_map(a.root, a.board, a.layout)['nokey']:
-        errs.append('K1 SECTOR    spec/board/%s_flash.tsv names no hdcp_key range' % a.board)
+        errs.append('K1 SECTOR    hw/boards/%s.conf names no place for the keys of the board' % a.board)
     k1_k2_images(errs, ranges, a.ihx, a.out)
     k2_k3_repo(errs, a.root, tracked(a.root))
     if a.obj:

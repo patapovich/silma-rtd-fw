@@ -3,7 +3,7 @@
 /*
  * The flash engine (spec/flash/README.md): read port, write window, program pieces, sector erase,
  * status polls, read-back. The allow list is the board's (flash_layout.h, generated from
- * spec/board/<board>_flash_write.tsv); nothing outside it is ever programmed or erased
+ * hw/boards/<board>.conf and spec/flash/); nothing outside it is ever programmed or erased
  * (FL.ALLOW). Register order of the erase: the bench-proven ISP writer's (pcb800869/flash_fast,
  * `tools/flash` rules), from the MCU side; the program goes through the flash port as the stock
  * firmware's does (FL.PORT). code bank 6.
@@ -52,16 +52,13 @@
 #endif
 STATIC_ASSERT(FLASH_ALLOW_COUNT == ALLOW_SECTORS, "flash.c checks every allowed sector");
 /* the key sector and the image banks are never in the allow list (FL.ALLOW; spec/image.md BK6); a
- * board without a key in its flash (nokey row of its flash map) has no such name
+ * board that keeps no keys (hw/boards/<board>.conf) has no such name
  */
 #ifdef FLASH_HDCP_KEYS_START
 #define FL_NO_KEY(a) ((a) != FLASH_HDCP_KEYS_START)
 STATIC_ASSERT(FL_EACH(FL_NO_KEY), "the key sector is never writable");
 #endif
-#define FL_NO_CODE(a)                                               \
-	((a) - FLASH_IMAGE_BANKS_START >= FLASH_IMAGE_BANKS_SIZE && \
-	 (a) - FLASH_IMAGE_BANK6_START >= FLASH_IMAGE_BANK6_SIZE && \
-	 (a) - FLASH_IMAGE_BANK7_START >= FLASH_IMAGE_BANK7_SIZE)
+#define FL_NO_CODE(a) ((a) - FLASH_IMAGE_START >= FLASH_IMAGE_SIZE)
 STATIC_ASSERT(FL_EACH(FL_NO_CODE), "no code bank is writable");
 #define FL_ALIGNED(a) ((a) % FLASH_SECTOR_BYTES == 0u)
 STATIC_ASSERT(FL_EACH(FL_ALIGNED), "allowed sectors are sector aligned");

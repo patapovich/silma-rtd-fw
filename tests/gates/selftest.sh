@@ -577,7 +577,7 @@ copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "const uint8_
 expect_stop "main area past 0x6FFF" "main area limit" gates
 copy_tree; edit tools/pack.py replace "a.code_limit, a.marker = bt['code_limit'], smark" "a.code_limit, a.marker = bt['code_limit'], None"
 expect_build "packer writes no boot marker" bootmark
-# B10: the protected ranges of spec/board/pcb800869_flash.tsv (HDCP key, settings): a packer that leaves the HDCP row
+# B10: the protected ranges of hw/boards/pcb800869.conf (HDCP key, settings): a packer that leaves the HDCP row
 # out of the manifest, and a packer without its own range check given a map that protects a bank-0 sector
 # (the anchors name the layout L0 packer of main(): pack_l1b() above it holds the same lines; since 87ca188b a bare
 # anchor edited the L1b copy only, and both cases tested an unedited L0 packer, nightly 2026-12-19)
@@ -590,8 +590,7 @@ expect_build "manifest without the HDCP range" bootmark
 copy_tree; edit tools/pack.py replace "    if hit:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);" "    if hit and False:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s);"
-edit spec/board/pcb800869_flash.tsv replace "protect${T}0xBC000${T}0x1000" "protect${T}0x03000${T}0x1000"
-edit hw/boards/pcb800869.conf replace "= 0xBC000, 4 KB" "= 0x03000, 4 KB"    # the same in the board's file, or the gate hwfiles stops the build first
+edit tools/board_spec.py replace "'protect': sorted(protect)," "'protect': sorted(protect + [(0x3000, 0x1000, 'settings', 'allow')]),"
 expect_build "sector list over a protected range" bootmark
 case_ "pin 79 (BL_EN) push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1033u, 0x01u);"
 # a wrong line in the file of the board would get into the code and into the rules: the never-write table stops the build

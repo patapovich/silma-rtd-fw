@@ -29,7 +29,7 @@ SECOND = 'spanel10'
 DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant')
 FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/key_sets.h', 'tests/host/menu_pages.h')
 SKIP = shutil.ignore_patterns('__pycache__', 'third_party', '*.pyc')
-GENS = ('board', 'consts', 'coef', 'dpcd', 'edid', 'hdcp_cfg', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
+GENS = ('board', 'consts', 'coef', 'dpcd', 'edid', 'flash', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
 fails = 0
 
 

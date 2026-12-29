@@ -639,6 +639,8 @@ uint8_t osd_pool7_read(void) BANKED;
 #define OSD_GLYPH_AT_ADV  3u
 #define OSD_GLYPH_AT_LEFT 4u
 #define OSD_GLYPH_HEAD    5u
+/* the byte columns of a letter end at most this many columns right of the pen behind it */
+#define OSD_GLYPH_OVER 7u
 /* a token of a packed column: its row count, and the kinds above no ink */
 #define OSD_GLYPH_LEN     0x3Fu
 #define OSD_GLYPH_LITERAL 0x40u

@@ -20,8 +20,8 @@ start, and the rest stays 0xFF. Banks other than the home bank keep that sector 
 |---|---|---|---|
 | 0x00 | 4 | magic | 53 4C 4D 49 ("SLMI") |
 | 0x04 | 1 | format | 1 |
-| 0x05 | 1 | board | board id of the update layout (`spec/board/<board>_update.tsv`: pcb800869 = 1, rtd2556t_97 = 2); the loader refuses a header for another board |
-| 0x06 | 1 | chip | chip id (rl6492 = 1, rl6432 = 2) |
+| 0x05 | 1 | board | number of the board (`ids.tsv`: pcb800869 = 1, rtd2556t_97 = 2); the loader refuses a header for another board |
+| 0x06 | 1 | chip | number of the chip (`ids.tsv`: rl6492 = 1, rl6432 = 2) |
 | 0x07 | 1 | variant and panel | bits 3:0: release 0, DEBUG 1, LAB 2, DP 3; only release is offered for user updates (decision D12). Bits 7:4: the number of the panel the image is made for (`spec/panel/panels.tsv`: lp097qx1 = 0, so older headers stay right; 15 = a panel file without a row there) |
 | 0x08 | 4 | version | major, minor, patch, build counter |
 | 0x0C | 4 | build id | first four bytes of the git commit of the build |

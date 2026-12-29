@@ -7,8 +7,9 @@ Boards of this layout: pcb800869 (spec/board/pcb800869.md). The host tools read 
 (the board spec notes, not published).
 
 Machine-read tables (design:memory-map): the boot layout below (boot bank, marker address and bytes, code limit,
-bank switch) is a chip fact in `spec/chip/rl6492/boot.tsv`; the flash part and the protected ranges (HDCP key
-0x5F000, settings 0xBB000 / 0xBC000) are board facts in `spec/board/pcb800869_flash.tsv`. The Makefile takes the
+bank switch) is a chip fact in `spec/chip/rl6492/boot.tsv`; the flash part and what must stay in it (HDCP key
+0x5F000) are board facts in `hw/boards/pcb800869.conf`, and the places Silma uses (settings 0xBB000 / 0xBC000) stand in
+`spec/flash/places_1mb.tsv`. The Makefile takes the
 marker from boot.tsv, `tools/pack.py --chip --board` refuses an image whose sector list touches a protected range
 and writes the map into manifest.json, and `gate_bootmark.py` B10 fails such a sector list or a manifest whose map
 differs from the spec. The tables state where the never-written sectors are; they relax nothing (never-write 0x5F000

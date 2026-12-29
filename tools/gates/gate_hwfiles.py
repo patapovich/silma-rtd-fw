@@ -5,12 +5,10 @@
 
 The files a person picks a board and a panel from (hw/, hw/README.md). The images take the panel, the crystal and the drive level
 from them (tools/silmalib/values.py); chip, sound, the way of dimming, the pins, the LEDs and the wiring of HDMI and of the lanes too
-(tools/gen_board.py, gate board), and the buttons (tools/gen_keys.py). The flash of a board stands in a table too, and this gate keeps
-the two equal until that is made from hw/ as well.
+(tools/gen_board.py, gate board), the buttons (tools/gen_keys.py) and the flash (tools/gen_flash.py).
   HW-FILE    a file of hw/ has a mistake (tools/silmalib/conf.py, fit.py), or a board or panel of the firmware has no file. The file
              of a board or panel that is in no pair of hw/tested.conf is somebody's work in progress: only told
   HW-BOARD   the file of a board of the firmware has a line that no image takes from it yet
-  HW-FLASH   a protected place differs from spec/board/<board>_flash.tsv
   HW-SOURCE  spec/panel/<panel>.md does not say where a line of a panel with a number (spec/panel/panels.tsv) comes from, or it
              speaks of a line that is not there
   HW-DOC     the names in the tables of hw/README.md are not those of hw/schema.conf
@@ -21,14 +19,12 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import board_spec  # noqa: E402
 import gen_hw_readme  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf as C  # noqa: E402
 from silmalib import fit as F  # noqa: E402
 from silmalib import values  # noqa: E402
 
-PLACES = {'hdcp_key': 'keys of the board', 'settings': 'settings', 'calib': 'calibration', 'factory_other': 'factory data'}
 ROOT = target.ROOT                      # main() takes another one
 bad = []
 
@@ -42,11 +38,6 @@ def read(rel):
         return f.read()
 
 
-def same(code, conf, sec, key, got, want, where):
-    if got != want:
-        fail(code, '%s: %s = %s gives %s, %s has %s' % (conf.where(sec, key), key, conf.get(sec, key), got, where, want))
-
-
 # ---- the board -----------------------------------------------------------------------------------------------
 
 def check_board(b):
@@ -54,24 +45,6 @@ def check_board(b):
     for line, what in F.not_taken(b):
         fail(code, '%s line %d: %s: no image takes this from the file yet, so a board of the firmware cannot say it (hw/README.md)' % (
             b.path, line, what))
-
-
-def check_flash(b, board):
-    code, where = 'HW-FLASH', 'spec/board/%s_flash.tsv' % board
-    m = board_spec.flash_map(ROOT, board)
-    raw = '%d MB, id %s' % (m['size'] >> 20, ' '.join(re.findall('..', m['jedec'])))
-    same(code, b, 'board', 'flash', b.get('board', 'flash'), raw, where)
-    got = {}
-    for key, v in b.sections['protected flash'].items():
-        if v.raw != 'none':
-            got[C.place(v.raw)] = re.sub(r' \d+$', '', key)
-    want = {(p[0], p[1]): PLACES[p[2]] for p in m['protect']}
-    for place in sorted(set(got) | set(want)):
-        if got.get(place) != want.get(place):
-            fail(code, '%s: 0x%05X, %d KB is %s, %s has %s' % (b.path, place[0], place[1] // 1024, got.get(place, 'not there'),
-                                                              where, want.get(place, 'nothing there')))
-    if (b.get('protected flash', 'keys of the board') == 'none') != m['nokey']:
-        fail(code, '%s: "keys of the board = none" and the row nokey of %s go together' % (b.path, where))
 
 
 # ---- the panel -----------------------------------------------------------------------------------------------
@@ -142,14 +115,13 @@ def main(root):
             fail('HW-PAIR', 'hw/tested.conf: %s + %s: no image can be made: %s' % (bn, pn, why))
             continue
         check_board(b)
-        check_flash(b, bn)
         pairs += 1
     for name in made:
         if name in hw.boards and not any(name == k[0] for k in hw.tested):
             fail('HW-PAIR', 'hw/tested.conf has no pair for the board %s of the firmware' % name)
     for line in bad:
         print(line)
-    print('# hwfiles: %d boards, %d panels, %d pairs compared with the tables, %d findings' % (
+    print('# hwfiles: %d boards, %d panels, %d pairs, %d findings' % (
         len(hw.boards), len(hw.panels), pairs, len(bad)))
     return 1 if bad else 0
 

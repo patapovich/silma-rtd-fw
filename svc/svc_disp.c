@@ -131,11 +131,14 @@ static void disp_hold_black(void)
 /* a frame in the memory has 8 bits a component (scaler_store_own()) */
 #define DISP_IN_DEEP()  (SVC_IN_DEEP(disp.in) && !DISP_OWN())
 #define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
+static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that were not clean */
+#define DISP_STORE_FRESH() (disp_store_misses = 0u)
 #else
 #define DISP_OWN()          0
 #define DISP_MEM_STARTING() 0
 #define DISP_IN_DEEP()      SVC_IN_DEEP(disp.in)
 #define DISP_MEM_LOOK()     ((void)0)
+#define DISP_STORE_FRESH()  ((void)0)
 #endif
 
 /* one input frame in ms, rounded up; DISP_FRAME_MAX_MS while the clock is unknown */
@@ -198,6 +201,7 @@ static void disp_plan_begin(void)
 	disp.planned = false;
 	disp.plan_due = false;
 	disp.aspect_due = false; /* this plan takes the setting in use */
+	DISP_STORE_FRESH();
 	disp_go(DS_PLAN, E_OK);
 	disp_geom();
 	disp_policy_in();
@@ -423,7 +427,6 @@ static void disp_clean_wait(void)
 /* so many entries into the memory in a row have to fail before its path goes off */
 #define DISP_STORE_MISSES 3u
 
-static uint8_t XDATA disp_store_misses;
 static uint8_t XDATA disp_store_cut; /* 1: the frame the entry has cut may still be under way */
 
 /*
@@ -566,6 +569,27 @@ static uint8_t disp_field_mode(void)
 	return SCALER_FIELD_OFF;
 }
 
+#if SILMA_FRAMEMEM
+/*
+ * the scale-up of both ways to show an interlaced picture out of the frame memory: the field as
+ * planned, and the whole picture (svc/svc_fields.c changes between them). Without a height that
+ * scales up in both it stays in the line buffer
+ */
+static void disp_fields_plan(void)
+{
+	scaler_fields.ready = 0u;
+	if (disp.in.field == SVC_FIELD_NONE || svc_mem_state != MEM_READY)
+		return;
+	scaler_fields_plan(SCALER_SHOW_FIELD, &disp.up);
+	disp.sz.in[SCALE_V] <<= 1;
+	if (disp_scale_plan(&disp.sz, &disp.down, &disp.up) != E_OK)
+		disp.up.on[SCALE_V] = 0u;
+	scaler_fields_plan(SCALER_SHOW_BOTH, &disp.up);
+}
+#else
+#define disp_fields_plan() ((void)0)
+#endif
+
 /*
  * the scaling of the held plan: both passes from the captured size to the window (lib/disp_plan
  * disp_scale_plan; at 1:1 every axis bypasses both passes, seq/disp_bypass.tsv, else
@@ -592,6 +616,7 @@ static uint8_t disp_scaling(void)
 	if (POLICY_BOB)
 		scaler_field(disp_field_mode());
 	disp_hr_scale(&disp.down, &disp.up);
+	disp_fields_plan();
 	return E_OK;
 }
 
@@ -778,6 +803,9 @@ static void disp_show(void)
  */
 static uint8_t disp_store_in(void)
 {
+	/* an interlaced picture that was not clean there so many times stays in the line buffer */
+	if (disp_store_misses >= DISP_STORE_MISSES)
+		return 0u;
 	disp_store_cut = scaler_store_in();
 	if (disp_store_cut)
 		disp_frames_start();
@@ -811,7 +839,10 @@ static uint8_t disp_store_off(void)
 		disp_store_misses = 0u;
 		return 0u;
 	}
-	scaler_store = 0u;
+	if (disp.in.field == SVC_FIELD_NONE) {
+		scaler_store = 0u;
+		disp_store_misses = 0u;
+	}
 	return 1u;
 }
 #else

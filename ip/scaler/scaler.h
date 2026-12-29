@@ -145,6 +145,87 @@ extern uint8_t XDATA scaler_store;
  * Return: 1: it goes through the memory now, look for faults again; 0: nothing was changed
  */
 uint8_t scaler_store_in(void) BANKED;
+/*
+ * An interlaced input in the memory (spec/board/rtd2556t_97.md "Two fields in the memory"): each
+ * field has a block of its own, the display side reads one of them or both, line by line in turn
+ */
+#define SCALER_SHOW_FIELD 0u /* the field that comes in (bob), only after SHOW_LAST */
+#define SCALER_SHOW_BOTH  1u /* the whole picture */
+#define SCALER_SHOWS      2u /* the ways with a height of their own */
+#define SCALER_SHOW_LAST  2u /* the field before (bob), the first step out of SHOW_BOTH */
+/**
+ * struct scaler_fields - what the display side of the memory needs of both ways to show fields
+ * @on: 1: an interlaced picture goes through the memory
+ * @ready: 1: @up is of this picture, both ways fit the memory; 0: it stays in the line buffer
+ * @su_ctrl: scale-up control of the field that comes in, as scaler_field() set it
+ * @up: factor (high to low) and first phase of the height, each way
+ */
+struct scaler_fields {
+	uint8_t on;
+	uint8_t ready;
+	uint8_t su_ctrl;
+	uint8_t up[SCALER_SHOWS][4];
+};
+
+extern struct scaler_fields XDATA scaler_fields;
+/**
+ * struct scaler_pic - the picture between the two scalers, as the frame memory takes it
+ * @w: pixels of a line
+ * @h: lines, of one field with an interlaced input
+ * @words: of the memory, of the whole picture or of one line of a field
+ */
+struct scaler_pic {
+	uint16_t w;
+	uint16_t h;
+	uint32_t words;
+};
+
+extern struct scaler_pic XDATA store_pic;
+/**
+ * scaler_fields_plan() - the scale-up of an interlaced picture, before scaler_store_in()
+ * @show: SCALER_SHOW_FIELD first, then SCALER_SHOW_BOTH
+ * @up: its pass; with a height that does not scale up the picture keeps the line buffer
+ *
+ * Context: main.
+ */
+void scaler_fields_plan(uint8_t show, const struct scale_pass XDATA *up) BANKED;
+/**
+ * scaler_fields_show() - the other way to show the fields, from the next display frame on
+ * @show: SCALER_SHOW_*
+ *
+ * Context: main, scaler_fields.on.
+ */
+void scaler_fields_show(uint8_t show) BANKED;
+/**
+ * scaler_fields_shown() - has the display taken what scaler_fields_show() asked for?
+ *
+ * Context: main.
+ * Return: 0: not yet
+ */
+uint8_t scaler_fields_shown(void) BANKED;
+/**
+ * scaler_fields_capture() - let the fields into the memory, or keep what it holds
+ * @on: 0: nothing is written any more; the display goes on with the last two fields
+ *
+ * The CRC of the input runs on. Context: main, scaler_fields.on.
+ */
+void scaler_fields_capture(uint8_t on) BANKED;
+/**
+ * scaler_fields_block() - which block of the memory is being written
+ *
+ * Another one with every field, whatever the picture is; it stands while the capture is off.
+ * Context: main, scaler_fields.on.
+ * Return: 0 to 3
+ */
+uint8_t scaler_fields_block(void) BANKED;
+/**
+ * scaler_input_same() - does the CRC of the input still read as this?
+ * @six: the six bytes of scaler_crc_read()
+ *
+ * Context: main.
+ * Return: 1: all six
+ */
+uint8_t scaler_input_same(const uint8_t XDATA *six) BANKED;
 /**
  * scaler_store_own() - into the frame memory with a display that does not follow the input
  * @len: lines of the stored picture x lines of it the display reads in a millisecond

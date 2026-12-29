@@ -44,8 +44,8 @@ STATIC_ASSERT(OSD_GLYPH_LEN + 1u == OSD_GLYPH_LITERAL &&
  * call: SDCC gives each of those XDATA bytes of its own, and the DEBUG DP image has none left
  */
 static struct {
-	int16_t x;    /* the pen before the letter, from the tile's first column */
-	uint8_t cols; /* byte columns left */
+	int16_t x;    /* the pen, from the tile's first column: letter() moves it over its letter */
+	uint8_t cols; /* byte columns left; osd_text_tile(): the pen step of a letter passed over */
 	int8_t c;     /* byte column of the tile its high bytes go to, may be left of it */
 } XDATA tx;
 
@@ -59,6 +59,7 @@ static void letter(void)
 {
 	int16_t x = tx.x + (int8_t)osd_tr.at[OSD_GLYPH_AT_LEFT];
 
+	tx.x += osd_tr.at[OSD_GLYPH_AT_ADV];
 	tx.cols = osd_tr.at[OSD_GLYPH_AT_COLS];
 	/* at least -(31 x OSD_TEXT_TILE_W) / 8 - 1 = -94: fits tx.c */
 	tx.c = (int8_t)(x >> PX_SHIFT);
@@ -111,17 +112,28 @@ void osd_text_tile(bool turn) BANKED
 		tx.x = (int16_t)t[OSD_TEXT_AT_PEN] -
 		       (int16_t)((uint16_t)osd_rd.piece * OSD_TEXT_TILE_W);
 		t += OSD_TEXT_HEAD;
+		/*
+		 * the letters whose pen ends left of the tile ink nothing in it: over them without
+		 * a call (every tile of a text starts at its first letter)
+		 */
 		for (; n != 0u; n--) {
 			if ((*t & OSD_TEXT_WIDER) != 0u)
 				tx.x++; /* the letter before: its width was rounded up */
-			/* the pen goes to the right only, no letter reaches so far left of it */
-			if (tx.x >= (int16_t)(OSD_TEXT_TILE_W + PX_PER_BYTE))
+			tx.cols = osd_glyph[osd_glyph_at[*t & (uint8_t)~OSD_TEXT_WIDER] +
+					    OSD_GLYPH_AT_ADV];
+			if ((int16_t)(tx.x + tx.cols) >= -(int16_t)OSD_GLYPH_OVER)
 				break;
+			tx.x += tx.cols;
+			t++;
+		}
+		/* the pen goes to the right only, no letter reaches so far left of it */
+		while (n != 0u && tx.x < (int16_t)(OSD_TEXT_TILE_W + PX_PER_BYTE)) {
 			osd_tr.at = osd_glyph + osd_glyph_at[*t & (uint8_t)~OSD_TEXT_WIDER];
 			letter();
-			tx.x += osd_glyph[osd_glyph_at[*t & (uint8_t)~OSD_TEXT_WIDER] +
-					  OSD_GLYPH_AT_ADV];
 			t++;
+			n--;
+			if (n != 0u && (*t & OSD_TEXT_WIDER) != 0u)
+				tx.x++;
 		}
 	}
 	osd_tr.to = osd_rd.tile;

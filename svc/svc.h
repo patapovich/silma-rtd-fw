@@ -251,6 +251,52 @@ struct svc_mem {
 };
 
 extern struct svc_mem XDATA svc_mem;
+/* how an interlaced picture is shown (svc/svc_fields.c); the states, software codes */
+#define FIELDS_OFF   0u /* no interlaced picture in the memory */
+#define FIELDS_ONE   1u /* one field at a time (bob) */
+#define FIELDS_BOTH  2u /* both together, the capture runs */
+#define FIELDS_KEEP  3u /* the capture stands, not shown together yet */
+#define FIELDS_KEPT  4u /* both together, the capture stands */
+#define FIELDS_LEAVE 5u /* the display goes back to one field, the capture still stands */
+#define FIELDS_LATE  6u /* one field at a time, the one before the one that comes in */
+#define FIELDS_AGAIN 7u /* the capture has just started again */
+/*
+ * what comes first when a still picture starts to move. FAST: the new field at once, for a
+ * display frame or two between the lines of an old one. CLEAN: never lines of two pictures, the
+ * first field or two of the motion are not shown
+ */
+#define FIELDS_WAY_FAST  0u
+#define FIELDS_WAY_CLEAN 1u
+/**
+ * struct svc_fields - the judge of a still picture; the debug slave peeks it. It lies below the
+ * linker's window (kernel/mem_state_abs.s)
+ * @state: FIELDS_*
+ * @way: FIELDS_WAY_*
+ * @turns: times motion took the whole picture apart, modulo 256
+ * @last: which of @crc the input has now
+ * @tick: low byte of the last look's tick
+ * @t0: tick of the last motion or of the last change of state
+ * @late: tick of the last change of state
+ * @crc: the two CRCs of the input known last
+ * @flip: low byte of the tick at which @block changed last
+ * @block: the block of the memory that is written
+ */
+struct svc_fields {
+	uint8_t state;
+	uint8_t way;
+	uint8_t turns;
+	uint8_t last;
+	uint8_t tick;
+	uint16_t t0;
+	uint16_t late;
+	uint8_t crc[2][6]; /* a field each */
+	uint8_t flip;
+	uint8_t block;
+};
+
+extern struct svc_fields XDATA svc_fields;
+void svc_fields_init(void);
+void svc_fields_pass(void);
 void svc_mem_pass(void) BANKED;
 /**
  * svc_disp_undecided() - would a frame memory that is ready now change what the display does?

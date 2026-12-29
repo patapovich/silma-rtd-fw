@@ -3,7 +3,7 @@
 # Copyright (C) 2026 The Silma authors
 """Host test of tools/gates/gate_image.py rules BANK5 and BANKS (docs/banking.md "Bank 5", spec/image.md BK5) on
 made-up linker outputs and the real budget.toml: code bank 5 bytes inside [areas] bank5_start..bank5_end pass;
-a byte in the board's HDCP key sector 0x5F000 (spec/board/pcb800869_flash.tsv, never written), a byte below
+a byte in the board's HDCP key sector 0x5F000 (hw/boards/pcb800869.conf, never written), a byte below
 bank5_start, a bank 6 byte outside bank6_start..bank6_end and a byte at 0x80000 and up (above code bank 7,
 "Bank 7") fail; a bank 5 that holds more bytes than its budget fails; an image
 without bank 5 bytes says so and passes. Rule DATA: IDATA (ISEG) inside budget [idata] start..0xFF passes, ISEG

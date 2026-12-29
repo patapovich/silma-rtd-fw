@@ -5,16 +5,17 @@
 
   * the committed parts.tsv equals a fresh merge of the hand-written tables, and carries the licence and author lines
   * the part of every board's flash map is in the table, with the map's size
-  * the part numbers of the PCB800869's write table (sector, page, unlock bits) agree with the row of its part
+  * the numbers Silma writes a board's part with (write.tsv: piece, unlock bits; sector and page) agree with the row of its part
   * the reader of the part list: IDs of every command, erase blocks, status bits, and it stops at a name it does not know
   * the merge: a status row reaches every part with the ID, an own part that the list has too is refused
 """
-import glob, os, re, shutil, subprocess, sys, tempfile
+import os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import board_spec  # noqa: E402
 import gen_flash_parts as g  # noqa: E402
+import target  # noqa: E402
 
 GEN = os.path.join(ROOT, 'tools', 'gen_flash_parts.py')
 fails = 0
@@ -60,19 +61,18 @@ def committed_table():
 
 
 def boards():
-    for p in sorted(glob.glob(os.path.join(ROOT, 'spec', 'board', '*_flash.tsv'))):
-        board = os.path.basename(p)[:-len('_flash.tsv')]
+    for board in target.boards(ROOT):
         size, jedec = board_spec.flash(ROOT, board)
         hit = g.find(ROOT, jedec)
         check(hit and all(r['size_kb'] == str(size // 1024) for r in hit), '%s: part %s with %d bytes' % (board, jedec, size))
-        w = {r['name']: r['value'] for r in board_spec._rows(p.replace('_flash.tsv', '_flash_write.tsv'), 'w')[1]
-             if r['kind'] == 'param'}
+        check(board_spec.part(ROOT, jedec)['name'] in [r['name'] for r in hit], board + ': the row the tools take')
+        w = {n: int(r['value'], 0) for n, r in board_spec.write_rows(ROOT, jedec).items()}
         for r in hit:
-            check('20:%s' % g.size_text(int(w['sector_bytes'], 0)) in r['erase'].split(), board + ': the 4 KB erase')
-            check(int(r['page']) == int(w['page_bytes'], 0), board + ': the page')
+            check('20:%s' % g.size_text(board_spec.SECTOR) in r['erase'].split(), board + ': the 4 KB erase')
+            check(int(r['page']) == 256 and 256 % w['piece_bytes'] == 0, board + ': whole pieces in a page')
             bits = dict(x.split('=') for x in r['sr_bits'].split())
             protect = sum(1 << int(b.split('.')[1]) for k in ('bp', 'tb', 'sec') for b in bits[k].split(','))
-            check(int(w['unlock_sr1'], 0) & ~protect == 0, board + ': the unlock byte holds protect bits only')
+            check(all(v & ~protect == 0 for n, v in w.items() if n.endswith('unlock_sr1')), board + ': the unlock bytes hold protect bits only')
 
 
 def part(**kw):

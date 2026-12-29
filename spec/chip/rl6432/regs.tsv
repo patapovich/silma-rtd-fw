@@ -3097,6 +3097,18 @@ P05.B0	05	0x05B0		MEM_IN_LINE_STEP_HI		7:0	-	0x00					frame store, writing: addr
 P05.B0.step	05	0x05B0		MEM_IN_LINE_STEP_HI	step	7:0	RW	0x00								compile		
 P05.B1	05	0x05B1		MEM_IN_LINE_STEP		7:0	-	0x00					as MEM_IN_LINE_STEP_HI, low byte			compile		
 P05.B1.step	05	0x05B1		MEM_IN_LINE_STEP	step	7:0	RW	0x00								compile		
+P05.B2	05	0x05B2		MEM_IN_BLOCK_STEP_HI		7:0	-	0					frame store, writing: distance of the two blocks in 2048 bytes, bits 11:8			compile		
+P05.B2.rsv7_4	05	0x05B2		MEM_IN_BLOCK_STEP_HI	Reserved	7:4	RSV	0x00								compile		
+P05.B2.step	05	0x05B2		MEM_IN_BLOCK_STEP_HI	step	3:0	RW	0x00	FIELD=0x8							compile		
+P05.B3	05	0x05B3		MEM_IN_BLOCK_STEP		7:0	-	0					the same, bits 7:0			compile		
+P05.B3.step	05	0x05B3		MEM_IN_BLOCK_STEP	step	7:0	RW	0x00								compile		
+P05.B4	05	0x05B4		MEM_IN_BLOCK2_H		7:0	-	0					frame store, writing: address of the second block, bits 22:16			compile		
+P05.B4.rsv7	05	0x05B4		MEM_IN_BLOCK2_H	Reserved	7	RSV	0x00								compile		
+P05.B4.addr	05	0x05B4		MEM_IN_BLOCK2_H	addr	6:0	RW	0x00	FIELD=0x40							compile		
+P05.B5	05	0x05B5		MEM_IN_BLOCK2_M		7:0	-	0					the same, bits 15:8			compile		
+P05.B5.addr	05	0x05B5		MEM_IN_BLOCK2_M	addr	7:0	RW	0x00								compile		
+P05.B6	05	0x05B6		MEM_IN_BLOCK2_L		7:0	-	0					the same, bits 7:0			compile		
+P05.B6.addr	05	0x05B6		MEM_IN_BLOCK2_L	addr	7:0	RW	0x00								compile		
 P05.BA	05	0x05BA		MEM_IN_ADDR_SEL		7:0	-	0x00					frame store, writing: which of three start addresses the port shows and the hardware takes			compile		
 P05.BA.rsv7	05	0x05BA		MEM_IN_ADDR_SEL	rsv7	7	RSV	0x00								compile		
 P05.BA.ready	05	0x05BA		MEM_IN_ADDR_SEL	ready	6	RW	0x00	OFF=0;ON=1							compile		
@@ -3104,6 +3116,11 @@ P05.BA.mn	05	0x05BA		MEM_IN_ADDR_SEL	mn	5	RW	0x00	OFF=0;ON=1							compile
 P05.BA.toggle	05	0x05BA		MEM_IN_ADDR_SEL	toggle	4	RW	0x00								compile		
 P05.BA.sel	05	0x05BA		MEM_IN_ADDR_SEL	sel	3:2	RW	0x00								compile		
 P05.BA.now	05	0x05BA		MEM_IN_ADDR_SEL	now	1:0	RO	0x00								compile		
+P05.BB	05	0x05BB		MEM_IN_STATUS		7:0	-	0x0F					frame store, writing: status			compile		
+P05.BB.block	05	0x05BB		MEM_IN_STATUS	block	7:6	RO	0x00					block that is written			compile		
+P05.BB.frozen	05	0x05BB		MEM_IN_STATUS	frozen	5	RO	0x00								compile		
+P05.BB.field_err	05	0x05BB		MEM_IN_STATUS	field_err	4	W1C	0x00					the fields did not come in turn; write clear			compile		
+P05.BB.fields	05	0x05BB		MEM_IN_STATUS	fields	3:0	RO	0x0F					the last four fields, one bit each			compile		
 P05.C0	05	0x05C0		MEM_MAIN_LEVEL		7:0	-	0x80					frame store, reading: words of 64 bits in the FIFO below which a burst starts			compile		
 P05.C0.level	05	0x05C0		MEM_MAIN_LEVEL	level	7:0	RW	0x80	FRAME=252							compile		
 P05.C1	05	0x05C1		MEM_MAIN_ADDR_SEL		7:0	-	0x00					frame store, reading: as MEM_IN_ADDR_SEL			compile		
@@ -3130,3 +3147,8 @@ P05.C9	05	0x05C9		MEM_MAIN_LINE_STEP_HI		7:0	-	0x00					frame store, reading: as
 P05.C9.step	05	0x05C9		MEM_MAIN_LINE_STEP_HI	step	7:0	RW	0x00								compile		
 P05.CA	05	0x05CA		MEM_MAIN_LINE_STEP		7:0	-	0x00					as MEM_MAIN_LINE_STEP_HI, low byte			compile		
 P05.CA.step	05	0x05CA		MEM_MAIN_LINE_STEP	step	7:0	RW	0x00								compile		
+P05.CB	05	0x05CB		MEM_MAIN_BLOCK_STEP_HI		7:0	-	0					frame store, reading: distance of the two blocks in 2048 bytes, bits 11:8			compile		
+P05.CB.toggle_shift	05	0x05CB		MEM_MAIN_BLOCK_STEP_HI	toggle_shift	7:4	RW	0x00								compile		
+P05.CB.step	05	0x05CB		MEM_MAIN_BLOCK_STEP_HI	step	3:0	RW	0x00	FIELD=0x8							compile		
+P05.CC	05	0x05CC		MEM_MAIN_BLOCK_STEP		7:0	-	0					the same, bits 7:0			compile		
+P05.CC.step	05	0x05CC		MEM_MAIN_BLOCK_STEP	step	7:0	RW	0x00								compile		

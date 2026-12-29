@@ -18,6 +18,7 @@ import os
 import re
 import zlib
 
+import board_spec
 import fwpkg
 from silmalib import keycode
 
@@ -30,7 +31,6 @@ VERIFIED, DONE, ALREADY, FAIL, LOST, BOTH = 1, 2, 3, 4, 5, 6
 DIRECTION = {'up': 0x55, 'down': 0x44, 'in': 0x49, 'out': 0x4F}
 BLANK = b'\xff' * SECTOR
 
-HDCP_TSV = 'spec/board/%s_hdcp.tsv'
 MIXED = 40                              # KM.PCBLOCK: a table of a code or a picture has long runs and few values
 MANY = 100                              # KM.PCSEEN: 320 port bytes of any key set have about 117 different values of 128
 # KM.PCBLOCK: the pointer (R3 = FF, R2, R1) to a constant table plus an index, as the compiler of those firmwares writes it: the low byte of
@@ -47,14 +47,13 @@ class Unclear(Exception):
 
 
 def places(root, board):
-    if not os.path.exists(os.path.join(root, fwpkg.LAYOUT_TSV % board)):
+    if board not in board_spec.update_boards(root).values():
         return None
     lay = fwpkg.layout(board, root)
     if 'keys_start' not in lay:
         return None
-    with open(os.path.join(root, HDCP_TSV % board), encoding='utf-8') as fh:
-        keys = {row[0]: row[1] for row in (line.split('\t') for line in fh) if len(row) > 1}
-    return Places(lay['old_keys_start'], lay['keys_start'], lay['ksv_at'], lay['ksv_len'], lay['ksv_ones'], lay['ksv_len'] + int(keys['keys_len']))
+    return Places(lay['old_keys_start'], lay['keys_start'], lay['ksv_at'], lay['ksv_len'], lay['ksv_ones'],
+                  lay['ksv_len'] + board_spec.key_block(root)['keys_len'])
 
 
 def sector(flash, at):

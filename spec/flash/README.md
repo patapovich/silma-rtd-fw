@@ -3,9 +3,8 @@
 One small engine (`ip/flash`) does every flash write of the firmware: the settings log now (`spec/settings/`) and the
 firmware-assisted updater later (BL-107, path A of the flash tool design). It knows nothing of settings: it takes an
 address and bytes, and refuses every address outside the allow list the build gives it (rule FL.ALLOW). Register
-names are the functional names of `chip/rl6492/regs.tsv` (MCU_FLASH_*); the board's flash part and its sectors come
-from `spec/board/<board>_flash_write.tsv` (its settings sectors, and the HDCP key range of a board that has one, are checked
-against the board's flash map `spec/board/<board>_flash.tsv` by tools/gen_settings.py). The facts below name the PCB800869
+names are the functional names of `chip/rl6492/regs.tsv` (MCU_FLASH_*); the sectors and the write window come
+from `board/<board>/flash_layout.h` ("Places" below). The facts below name the PCB800869
 unless they say otherwise.
 
 ## Controller facts
@@ -25,11 +24,29 @@ unless they say otherwise.
 | 4 KB erase | 20h + 3 address bytes (type 101); about 128 ms per sector through the ISP slave including its polls |
 | page program time | about 2.5 ms for 256 bytes through the ISP slave |
 
+## Places
+
+| file | what it says |
+|---|---|
+| `hw/boards/<board>.conf` | the board: size and ID (`flash`), the status bytes the part had when the board came (`flash status`), what must stay (`[protected flash]`) |
+| `places_1mb.tsv` | the project: which places Silma uses in a flash of 1 MB, for every board with one. A flash of another size gets a table of its own |
+| `write.tsv` | the project: how a part is written (window, length of a piece, longest erase), by its ID |
+| `spec/hdcp/block.tsv`, `spec/update/ids.tsv` | the form of a key block; the numbers of boards and chips in an update |
+
+A name in `places_1mb.tsv` may have several rows. Of these the first one counts that is free on the board: nothing of `[protected flash]`
+and no place of the rows above lies in it. So the RTD2556T board, whose factory firmware keeps data at 0xBB000, has its settings at 0xBD000.
+A place that the board calls `settings N` or `calibration N` is Silma's own, when it is the very sector of a row.
+A saved setting is lost when its sector moves: a row that a board uses is never changed, and no row is put above it that is free there.
+
+`tools/board_spec.py` puts them together for every tool (packer, gates, installer, update), and `tools/gen_flash.py` (`make flashcfg`) for the
+firmware: `flash_layout.h`, `upd_layout.h` and `hdcp_cfg.h` of the board. It refuses a write window that leaves the image or the keys open.
+`python3 tools/board_spec.py places BOARD --layout l1b` prints what a board gets.
+
 ## Flash parts
 
 `parts.tsv` has one row per SPI flash part: every SPI part of flashrom's list at one pinned commit, and the parts that list
 lacks. A board can come with another part than the first one did, so a tool that meets an ID it does not know looks it up
-here. The table names facts of parts. It gives nobody the right to write: a board's flash map (`spec/board/<board>_flash.tsv`)
+here. The table names facts of parts. It gives nobody the right to write: a board's file (`flash` in `hw/boards/<board>.conf`)
 names the part that board has, and a tool refuses every other ID.
 
 `tools/gen_flash_parts.py` makes the file; its data is GPL-2.0-or-later as flashrom's part list is, and the file's first
@@ -103,7 +120,7 @@ not recognised with a picture, for its backlight pin does not do its job.
 | key | rule | reason |
 |---|---|---|
 | FL.ALLOW | Every erase, program and read address range is checked against the build's allow list (the board table's rows with `write = settings`, then those with `write = calib`: the two sectors of the calibration table; in layout L1b builds the update scope while the updater sets it, FL.UPD) before any register write of the operation; a range that is not inside one allowed sector returns E_ARG and sends nothing (a refused read gives erased bytes). The HDCP key sector and every code sector are outside the list by construction, so the engine never reads the key sector (spec/hdcp/README.md S5; gate_hdcpguard K5 row in tools/gates/hdcpguard.allow) | E3.1; the never-write rule of `image.md` |
-| FL.UPD | Builds with the image's updater only (`SILMA_UPD`: layout L1b release and DEBUG; `flash_scope()`): while the image's updater (`svc/svc_upd.c`, `spec/update/protocol.md` UP.T.IMAGE) sets the update scope, the allow list is the staging slots and the boot record log of the board's update layout (`board/<board>/upd_layout.h`, `spec/board/<board>_update.tsv`; the updater's list UP.L.ALLOW), and for reads also the live image header's sector (0x17000), which is never erased or programmed; the settings sectors are outside that scope. The updater sets it around each of its calls and clears it before it returns, in the same main-context pass, so the settings service always sees the settings list. Static asserts in `ip/flash/flash.c` keep both key places (0x5F000, 0xBF000), every settings sector, bank 0 and the live slot (banks 1-8) out of the scope, so the engine still never reads or writes a key place (S5, K5) | the user's update path writes the staging slots; one flash engine, one register order (no second flash path); layout L0 builds compile no part of it |
+| FL.UPD | Builds with the image's updater only (`SILMA_UPD`: layout L1b release and DEBUG; `flash_scope()`): while the image's updater (`svc/svc_upd.c`, `spec/update/protocol.md` UP.T.IMAGE) sets the update scope, the allow list is the staging slots and the boot record log of the board's update layout (`board/<board>/upd_layout.h`; the updater's list UP.L.ALLOW), and for reads also the live image header's sector (0x17000), which is never erased or programmed; the settings sectors are outside that scope. The updater sets it around each of its calls and clears it before it returns, in the same main-context pass, so the settings service always sees the settings list. Static asserts in `ip/flash/flash.c` keep both key places (0x5F000, 0xBF000), every settings sector, bank 0 and the live slot (banks 1-8) out of the scope, so the engine still never reads or writes a key place (S5, K5) | the user's update path writes the staging slots; one flash engine, one register order (no second flash path); layout L0 builds compile no part of it |
 | FL.WINDOW | A write window opens with /WP high, then the volatile status write of the board table (`unlock_sr1`, `unlock_sr2`), and closes with the volatile status write of `lock_sr1`, `lock_sr2`, WRDI (04h) and /WP low, on every path, the error paths included. No non-volatile status write ever (no WREN before 01h) | BLD.FLASH (no non-volatile status write on a save); a power cut inside the window reloads the protected non-volatile copy. A reset of the MCU alone inside it does not: the open status stays until the next window closes, /WP is let go, and the lower half stays protected |
 | FL.HALF | The window's unlock status of the image leaves the lower half of the flash protected: `unlock_sr1` = 30h, `unlock_sr2` = 18h, so 0x00000-0x7FFFF (code banks 0-7, the key place 0x5F000, the L1b live slot) refuses every erase and program while a window is open; everything the image writes lies above it (settings and calibration sectors, staging slots, boot record log). `tools/gen_settings.py` works the protected end out of the status value (`FLASH_GUARD_END`) and refuses a board table whose code or key region is outside it or whose settings sector is inside; static asserts in `ip/flash/flash.c` do the same for the update scope. The loader writes the lower half: its window (`loader_unlock_sr1` = 24h) leaves bank 0 alone protected, and it locks the whole part at every boot (`spec/update/layout.md` UP.L.BP). The key move tool programs its progress sector in bank 0, so it keeps the full unlock (`keymove_unlock_sr1` = 00h). Not covered: a key place at 0xBF000 (layout L1b) and code bank 8 of the live slot lie in the upper half; there only FL.ALLOW holds | a fault in the engine or in its caller cannot damage code or keys: the flash itself is the second lock behind FL.ALLOW |
 | FL.WEL | Before each erase a WREN (06h, type 001); a program gets its WREN from the controller. After a failed or refused step the window closes with WRDI | never leave the write-enable latch set |

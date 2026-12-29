@@ -20,6 +20,7 @@
 uint8_t XDATA scaler_store;
 
 static uint16_t now;
+static int fields_inits, fields_passes; /* svc/svc_fields.c: once, and only with a proven memory */
 static int supply, resets, posts, clears, pass_max, busy;
 static int dead, wrong_block, forget;
 static bool undecided; /* an input is refused so far */
@@ -43,6 +44,17 @@ void k_post(uint8_t svc, uint8_t ev)
 {
 	EXPECT(svc == SVC_DISP && ev == EV_DISP_ASPECT, "post %u %u", svc, ev);
 	posts++;
+}
+
+void svc_fields_init(void)
+{
+	fields_inits++;
+}
+
+void svc_fields_pass(void)
+{
+	EXPECT(svc_mem_state == MEM_READY, "state %02X", svc_mem_state);
+	fields_passes++;
 }
 
 void scaler_store_flags_clear(void)
@@ -194,6 +206,8 @@ static void test_clock_moves(void)
 	EXPECT(svc_mem.delay[FRAME_MEM_CLOCK] == 15u, "middle of the first window, not %u",
 	       svc_mem.delay[FRAME_MEM_CLOCK]);
 	start_from = 0;
+	EXPECT(fields_inits == 3, "once in each of the runs, not %d", fields_inits);
+	EXPECT(fields_passes > 0, "the judge never ran");
 }
 
 static void failed(const char *what)

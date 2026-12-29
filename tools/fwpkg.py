@@ -3,8 +3,8 @@
 # Copyright (C) 2026 The Silma authors
 """fwpkg.py - the firmware update package of spec/update/package.md: packer, reader and LZSS coder.
 
-The formats come from spec/update/format.tsv and the board's update layout from spec/board/<board>_update.tsv (the
-same rows lib/upd_fmt.h and board/<board>/upd_layout.h are generated from), so this module and the loader can not
+The formats come from spec/update/format.tsv and the board's update layout from tools/board_spec.py update_layout() (the
+same numbers lib/upd_fmt.h and board/<board>/upd_layout.h are generated from), so this module and the loader can not
 disagree about an offset. Byte order: most significant byte first. CRC: CRC-32 of IEEE 802.3 (zlib.crc32).
 
   pack    an image (the common area once + every bank's code area) into a package
@@ -12,7 +12,7 @@ disagree about an offset. Byte order: most significant byte first. CRC: CRC-32 o
   unpack  the bytes the loader's installer writes into the live slot, per bank (the reference of the host tests)
 
 The update layout is the one of flash layout L1b (spec/update/layout.md, D16): the live slot is banks 1-8 whole,
-the HDCP key sector at 0xBF000 (spec/board/<board>_flash_l1b.tsv, MAP_LAYOUT). A `make LAYOUT=l1b` build carries its
+the HDCP key sector at 0xBF000 (spec/flash/places_1mb.tsv, MAP_LAYOUT). A `make LAYOUT=l1b` build carries its
 image header at 0x7000 of the home bank (tools/pack.py --layout l1b): `pack` takes board, variant, panel, version, build id
 and settings layout from it and refuses a package whose image header differs from it (same image id: the installer
 writes the package's header). An old link (home bank 0, no header) packs only with --bank-map (its banks moved into
@@ -32,9 +32,9 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_spec  # noqa: E402
 import target  # noqa: E402
 FORMAT_TSV = os.path.join('spec', 'update', 'format.tsv')
-LAYOUT_TSV = os.path.join('spec', 'board', '%s_update.tsv')
 MAP_LAYOUT = 'l1b'      # the board flash map the update layout belongs to (tools/board_spec.flash_map)
 KEY_ROWS = ('keys_start', 'old_keys_start', 'ksv_at', 'ksv_len', 'ksv_ones')     # rows of a board with a key in its flash
 BANK_FILE = re.compile(r'-bank(\d+)\.bin$')
@@ -63,19 +63,16 @@ def layout(board=target.board(), root=ROOT):
     """{name: int} of the board's update layout (read once per board and tree; a copy)"""
     key = (board, root)
     if key not in _LAYOUTS:
-        _LAYOUTS[key] = consts(LAYOUT_TSV % board, root)
+        _LAYOUTS[key] = board_spec.update_layout(root, board)
     return dict(_LAYOUTS[key])
 
 
 def layout_of(board_id, root=ROOT):
     """the update layout of the board that calls itself @board_id (the identity of a board or of a package)"""
-    tail = os.path.basename(LAYOUT_TSV) % ''
-    for name in sorted(os.listdir(os.path.join(root, os.path.dirname(LAYOUT_TSV)))):
-        if name.endswith(tail):
-            lay = layout(name[:-len(tail)], root)
-            if lay['board_id'] == board_id:
-                return lay
-    raise ValueError('no update layout for board %d' % board_id)
+    name = board_spec.update_boards(root).get(board_id)
+    if name is None:
+        raise ValueError('no update layout for board %d' % board_id)
+    return layout(name, root)
 
 
 def ranges(lay):

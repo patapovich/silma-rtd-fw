@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_settings.py - saved settings, the board's flash layout and the DDC/CI VCP list as generated C.
+"""gen_settings.py - saved settings and the DDC/CI VCP list as generated C.
 
-Reads spec/settings/values.tsv (index, range, default, save, VCP code of every saved value), spec/ddcci/vcp.tsv (the
-VCP codes answered) and spec/board/<board>_flash_write.tsv (flash regions and part / write-window numbers of the
-settings writer; its settings sectors and HDCP key range must match the board's flash map spec/board/<board>_flash.tsv
-of tools/board_spec.py) and writes:
+Reads spec/settings/values.tsv (index, range, default, save, VCP code of every saved value) and spec/ddcci/vcp.tsv (the
+VCP codes answered) and writes:
   lib/settings_values.h          SV_* indices, the range / default / save / VCP tables as CODE arrays (one row per
                                  index; index gaps and the bytes of 'retired' rows (save = retired: a value that is
                                  no longer kept) that no kept value took are reserved bytes: range, default and
@@ -17,13 +15,9 @@ of tools/board_spec.py) and writes:
                                  colour only in images with the user colours (their codes without a value of values.tsv
                                  have no row), image = calib only in the capabilities string of images with the
                                  calibration table
-  board/<board>/flash_layout.h   FLASH_* region starts and sizes, the allow list of the flash engine (FL.ALLOW, the
-                                 regions with write = settings, table order = sector A, B, then those with
-                                 write = calib) and the part numbers
 Build errors: a duplicate index of two kept or two retired values, a duplicate name, an index above the values of a save (48), a default outside min..max, a VCP
-code of values.tsv that vcp.tsv does not list (or the other way round for a 'rw' row), a settings region whose
-size is not one sector, not exactly two settings regions, a settings region that overlaps another
-region. --check compares the committed files with a fresh generation through the same formatter, whitespace ignored.
+code of values.tsv that vcp.tsv does not list (or the other way round for a 'rw' row). Where the settings lie in the flash:
+tools/gen_flash.py. --check compares the committed files with a fresh generation through the same formatter, whitespace ignored.
 """
 import argparse
 import csv
@@ -35,24 +29,15 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from style import cfmt  # noqa: E402
-import board_spec  # noqa: E402
-import target  # noqa: E402
 
 VALUES = 'spec/settings/values.tsv'
 VCP = 'spec/ddcci/vcp.tsv'
-FLASH = 'spec/board/%s_flash_write.tsv'
 OUT_VALUES = 'lib/settings_values.h'
 OUT_VALUES_C = 'lib/settings_values.c'
-OUT_FLASH = 'board/%s/flash_layout.h'
 VALUES_MAX = 48       # SLOG_VALUES of lib/settings_log.h (checked against the header below)
 RESERVED = 0xFF       # SLOG_ERASED of lib/settings_log.h: range, default and record byte of a reserved index
 SECTORS = 2           # SLOG_SECTORS
 LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 2026 The Silma authors */']
-# every board with a table of its own places; the board of this run (SILMA_BOARD) must have one
-BOARDS = sorted({target.board()} | {f[:-len('_flash_write.tsv')] for f in os.listdir(os.path.join(ROOT, 'spec', 'board'))
-                                    if f.endswith('_flash_write.tsv')})
-LOADER = ('loader_unlock_sr1', 'loader_guard_bytes')     # both or none: a board without a loader
-KEYMOVE = 'keymove_unlock_sr1'                           # the key move tool: with a loader and a key region only
 
 
 def die(msg):
@@ -356,107 +341,6 @@ def one_guard(lines):
     return out
 
 
-def protected_end(path, name, sr1, sr2):
-    """the end of the protected range of a write window (ZB25VQ80B block protection map, the rows CMP = 0, SEC = 0,
-    TB = 1: the lowest 64 KB << (BP - 1) bytes for BP 1-4); every other form is refused here"""
-    bp = sr1 >> 2 & 7
-    if sr2 & 0x40 or sr1 & 0x60 != 0x20 or not 1 <= bp <= 4:
-        die('%s: %s / unlock_sr2 0x%02X / 0x%02X protect no lower part of the flash' % (path, name, sr1, sr2))
-    return 0x10000 << (bp - 1)
-
-
-def flash_h(board):
-    path = FLASH % board
-    reg, par = [], {}
-    for r in rows(path):
-        if r['kind'] == 'region':
-            reg.append(dict(name=r['name'], start=num(r['start']), size=num(r['size']), write=r['write']))
-        elif r['kind'] == 'param':
-            par[r['name']] = num(r['value'])
-        else:
-            die('%s: unknown kind %s' % (path, r['kind']))
-    loader = any(k in par for k in LOADER)
-    for k in ('sector_bytes', 'page_bytes', 'piece_bytes', 'unlock_sr1', 'unlock_sr2', 'lock_sr1', 'lock_sr2',
-              'erase_max_ms') + (LOADER if loader else ()):
-        if k not in par:
-            die('%s: param %s missing' % (path, k))
-    if (KEYMOVE in par) != (loader and any(r['write'] == 'never' for r in reg)):
-        die('%s: param %s belongs to a board with a loader and a key region' % (path, KEYMOVE))
-    sec = par['sector_bytes']
-    sets = [r for r in reg if r['write'] == 'settings']
-    if len(sets) != SECTORS:
-        die('%s: %d settings regions, need %d' % (path, len(sets), SECTORS))
-    for s in sets:
-        if s['size'] != sec or s['start'] % sec:
-            die('%s: %s is not one aligned sector' % (path, s['name']))
-        for o in reg:
-            if o['write'] != 'settings' and o['start'] < s['start'] + s['size'] and s['start'] < o['start'] + o['size']:
-                die('%s: %s overlaps %s' % (path, s['name'], o['name']))
-    # the two sectors of the calibration table (svc/svc_calib.c), or none: a board without it
-    cals = [r for r in reg if r['write'] == 'calib']
-    if len(cals) not in (0, SECTORS) or [r['name'] for r in cals] != ['calib_a', 'calib_b'][:len(cals)]:
-        die('%s: the regions with write = calib: calib_a and calib_b, or none' % path)
-    for s in cals:
-        if s['size'] != sec or s['start'] % sec:
-            die('%s: %s is not one aligned sector' % (path, s['name']))
-        for o in reg:
-            if o is not s and o['start'] < s['start'] + s['size'] and s['start'] < o['start'] + o['size']:
-                die('%s: %s overlaps %s' % (path, s['name'], o['name']))
-    # the board's flash map (spec/board/<board>_flash.tsv, read by the packer and the B10 gate) names the same
-    # settings sectors and the HDCP key range: one fact in both files, checked here
-    fm = board_spec.flash_map(ROOT, board)
-    want = sorted((s['start'], s['size']) for s in sets)
-    have = sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'settings')
-    if want != have:
-        die('%s: settings regions %s differ from the protect rows of the flash map %s' % (path, want, have))
-    if sorted((s['start'], s['size']) for s in cals) != sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'calib'):
-        die('%s: the calib regions differ from the calib rows of the flash map' % path)
-    keys = sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'hdcp_key')
-    never = [(r['start'], r['size']) for r in reg if r['write'] == 'never']
-    if any(k not in never for k in keys):
-        die('%s: the hdcp_key range of the flash map %s is not a never region here' % (path, keys))
-    other = sorted((r['start'], r['size']) for r in reg if r['write'] == 'other')
-    if other != sorted((p[0], p[1]) for p in fm['protect'] if p[2] == 'factory_other'):
-        die('%s: the regions with write = other %s differ from the factory_other rows of the flash map' % (path, other))
-    # FL.HALF: what the image's write window leaves protected holds every code bank and key region, no settings sector
-    win = {r['name']: num(r['value']) for r in rows(path) if r['kind'] == 'param'}
-    guard_end = protected_end(path, 'unlock_sr1', win['unlock_sr1'], win['unlock_sr2'])
-    # UP.L.BP: the loader's window leaves its own bank protected (loader/ldr_flash.c checks the size against the update table)
-    if loader and protected_end(path, 'loader_unlock_sr1', win['loader_unlock_sr1'], win['unlock_sr2']) != win['loader_guard_bytes']:
-        die('%s: loader_unlock_sr1 0x%02X does not protect loader_guard_bytes' % (path, win['loader_unlock_sr1']))
-    for r in reg:
-        if (r['write'] in ('settings', 'calib', 'other')) != (r['start'] >= guard_end) or r['start'] < guard_end < r['start'] + r['size']:
-            die('%s: unlock_sr1 0x%02X protects 0x00000-0x%05X: wrong for region %s' % (
-                path, win['unlock_sr1'], guard_end - 1, r['name']))
-    last = next((r for r in reg if r['start'] + r['size'] == guard_end), None)
-    if last is None:
-        die('%s: no region ends at the end of the range unlock_sr1 protects, 0x%05X' % (path, guard_end))
-    g = 'SILMA_BOARD_%s_FLASH_LAYOUT_H' % board.upper()
-    out = LICENCE + ['/*', ' * Flash layout of the board (%s). Generated by tools/gen_settings.py:' % path,
-                     ' * do not edit (make settings). The flash engine takes FLASH_ALLOW_* as its whole allow list.',
-                     ' */', '#ifndef ' + g, '#define ' + g, '']
-    for r in reg:
-        n = cname(r['name'])
-        out += comment('%s; write: %s' % (r['name'], r['write']))
-        out.append('#define FLASH_%s_START 0x%05XUL' % (n, r['start']))
-        out.append('#define FLASH_%s_SIZE  0x%05XUL' % (n, r['size']))
-    out += [''] + comment('FL.ALLOW: the settings sectors in table order (sector A, sector B): the write = '
-                          'settings rows of %s' % path)
-    for i, s in enumerate(sets + cals):
-        out.append('#define FLASH_ALLOW_%d FLASH_%s_START' % (i, cname(s['name'])))
-    out.append('#define FLASH_ALLOW_COUNT %du' % len(sets + cals))
-    out += comment('FL.HALF: the end of the range that unlock_sr1 protects: the flash itself refuses every erase and program '
-                   'below this address while the write window of the image is open')
-    out.append('#define FLASH_GUARD_END (FLASH_%s_START + FLASH_%s_SIZE)' % (cname(last['name']), cname(last['name'])))
-    out.append('')
-    for k in sorted(par):
-        v = par[k]
-        out.append('#define FLASH_%s 0x%02Xu' % (cname(k), v) if k.endswith(('sr1', 'sr2'))
-                   else '#define FLASH_%s %du' % (cname(k), v))
-    out += ['', '#endif /* %s */' % g, '']
-    return '\n'.join(out)
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--check', action='store_true', help='fail if a committed file is stale')
@@ -467,8 +351,6 @@ def main():
     vals, retired = values()
     vcp = vcps(vals)
     files = {OUT_VALUES: values_h(vals, retired, vcp), OUT_VALUES_C: values_c(vals, retired, vcp)}
-    for b in BOARDS:
-        files[OUT_FLASH % b] = flash_h(b)
     files = cfmt.format_generated(files, 'gen_settings')
     if a.check:
         for out, text in files.items():

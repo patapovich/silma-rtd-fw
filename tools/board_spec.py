@@ -1,11 +1,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""board_spec.py: board and chip facts the host tools read from spec/ instead of typing them.
+"""board_spec.py: board and chip facts the host tools read from hw/ and spec/ instead of typing them.
 
-flash(root, board)      -> (size in bytes, JEDEC id as upper-case hex) of the board's flash part
-flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, size, reason, writer)]
-                        (spec/board/<board>_flash.tsv; layout l1b: <board>_flash_l1b.tsv, the map after the key move of
-                        spec/update/keys.md), nokey = the map says in a nokey row that no range is kept for a key
+flash(root, board)      -> (size in bytes, JEDEC id as upper-case hex) of the board's flash part (hw/boards/<board>.conf, flash)
+board_flash(root, board) -> Board: what the file of the board says about its flash
+places(root, board, layout) -> {name: Place} of what Silma uses in a flash of that size (spec/flash/places_<size>mb.tsv) on this board
+flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, size, reason, writer)] = the board's [protected flash]
+                        and the places no image file ever fills (settings, calibration table); layout l1b: the keys are where the key
+                        move of spec/update/keys.md puts them; nokey = the board says that it keeps no keys
+update_layout(root, board) -> {name: number} of the firmware update: slots, log, keys, the numbers of the board and of its chip
+update_boards(root)     -> {number: board} of spec/update/ids.tsv
+key_block(root)         -> {name: number} of spec/hdcp/block.tsv
+part(root, jedec)       -> the row of spec/flash/parts.tsv; write_rows(root, jedec) -> {name: row} of spec/flash/write.tsv
 boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes); a chip
                         that starts without a boot marker says boot_marker = none: marker_addr None, marker_bytes b''
 xram_link(root, chip)   -> (first, last) of the linker's XRAM window: two rows of the same file, which a chip without a
@@ -13,21 +19,30 @@ xram_link(root, chip)   -> (first, last) of the linker's XRAM window: two rows o
 image_boards(root)      -> boards named on the 'Boards of this layout:' line of spec/image.md
 protected_hits(fmap, start, size) -> the protect rows the range [start, start + size) touches
 
-CLI: board_spec.py marker CHIP | code-limit CHIP | xram CHIP (first, size, first:last) | protect BOARD [--layout l0|l1b] [--root DIR]
-The flash map is a board fact (where this board keeps its HDCP key and its settings), the boot layout a chip fact
-(design:memory-map, spec/image.md). Both tables are checked here, so every reader gets the same refusals.
+CLI: board_spec.py marker CHIP | code-limit CHIP | xram CHIP (first, size, first:last) | protect BOARD | places BOARD
+     [--layout l0|l1b] [--root DIR]
+What the flash of a board is and what it keeps is a board fact, which places Silma takes there the project's choice, the boot
+layout a chip fact (design:memory-map, spec/image.md). All are checked here, so every reader gets the same refusals.
 """
 import argparse
+import collections
 import os
 import re
 
-FLASH_COLS = ['kind', 'start', 'size', 'jedec', 'reason', 'writer']
-REASONS = ('hdcp_key', 'settings', 'factory_other')
-WRITERS = ('refuse', 'allow')
-REASONS += ('calib',)                         # the calibration table's sectors (spec/settings/README.md)
+import target
+from silmalib import conf, values
+
+PLACES = 'spec/flash/places_%dmb.tsv'
+PARTS, WRITE, IDS, BLOCK = 'spec/flash/parts.tsv', 'spec/flash/write.tsv', 'spec/update/ids.tsv', 'spec/hdcp/block.tsv'
+KEYS = 'keys of the board'                    # the line of [protected flash] about the keys
+LAYOUTS = ('l0', 'l1b')                       # spec/update/layout.md: the key place differs, and who has bank 0
+OWN = {'settings_': 'settings', 'calib_': 'calibration'}      # places of the table that a board may name too, by the same sector
+Place = collections.namedtuple('Place', 'start size meaning')
+Board = collections.namedtuple('Board', 'path size jedec keys places chip')      # keys: (start, size) or None; places: [(start, size, line)]
 BOOT_KEYS = ('boot_bank', 'bank_size', 'sector_size', 'code_limit', 'bank_switch')
 MARKER_KEYS = ('marker_addr', 'marker_bytes')
 XDATA_FIRST, XDATA_REGS = 0xD700, 0xFD00     # XDATA RAM starts at D700, the MCU registers at FD00 (spec/image.md)
+SECTOR = 0x1000                               # the 4 KB erase, the unit of every place here
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -52,7 +67,10 @@ def _rows(path, what):
 
 
 def _md_flash(root, board):
+    """what the page of the board says about its flash; None for a board without a page"""
     p = os.path.join(root, 'spec', 'board', board + '.md')
+    if not os.path.exists(p):
+        return None
     for ln in open(p):
         if ln.startswith('| SPI flash |'):
             m = re.search(r'(\d+)\s*MB', ln)
@@ -62,70 +80,189 @@ def _md_flash(root, board):
     raise SystemExit('board_spec: %s has no "SPI flash" row with "N MB" and "JEDEC ID xx xx xx"' % p)
 
 
-LAYOUTS = {'l0': '_flash.tsv', 'l1b': '_flash_l1b.tsv'}    # spec/update/layout.md: the key place differs
+def board_flash(root, board):
+    """what the file of the board says about its flash; every sentence of a refusal is for the person who writes that file"""
+    path = 'hw/boards/%s.conf' % board
+    if not os.path.exists(os.path.join(root, path)):
+        raise SystemExit('board_spec: board %r has no flash map: no file %s says how large its flash is and what must stay in it' % (
+            board, path))
+    try:
+        c = values.read(root, 'board', board)
+    except conf.ConfError as e:
+        raise SystemExit('board_spec: %s' % e) from None
+    if not c.known('board', 'flash'):
+        raise SystemExit('board_spec: %s: flash: the size and the id must be known before an image is packed' % c.where('board', 'flash'))
+    mb, jedec = re.match(r'(\d+) MB, id (.*)', c.get('board', 'flash'), re.I).groups()
+    size, jedec = int(mb) << 20, jedec.replace(' ', '').upper()
+    if not c.known('protected flash', KEYS):
+        raise SystemExit('board_spec: %s: %s: where the board keeps its HDCP key (hdcp_key) must be known before any image is packed '
+                         'for it (none = it keeps no key)' % (c.where('protected flash', KEYS), KEYS))
+    found = []
+    for line, v in c.sections['protected flash'].items():
+        if line == KEYS and v.raw == 'none':
+            continue
+        if v.raw in conf.UNKNOWN:
+            raise SystemExit('board_spec: %s: %s: not known: an image could overwrite it' % (c.where('protected flash', line), line))
+        start, n = conf.place(v.raw)
+        if n <= 0 or start + n > size:
+            raise SystemExit('board_spec: %s: %s = %s lies outside the %d-byte flash' % (
+                c.where('protected flash', line), line, v.raw, size))
+        found.append((start, n, line))
+    found.sort()
+    for a, b in zip(found, found[1:]):
+        if b[0] < a[0] + a[1]:
+            raise SystemExit('board_spec: %s: "%s" and "%s" overlap' % (path, a[2], b[2]))
+    md = _md_flash(root, board)
+    if md not in (None, (size, jedec)):
+        raise SystemExit('board_spec: %s flash %d bytes JEDEC %s, but spec/board/%s.md says %d bytes JEDEC %s' % (
+            path, size, jedec, board, md[0], md[1]))
+    keys = next(((s, n) for s, n, line in found if line == KEYS), None)
+    return Board(path, size, jedec, keys, [p for p in found if p[2] != KEYS], target.family(root, c.get('board', 'chip')))
+
+
+def _overlap(a, b):
+    return a[0] < b[0] + b[1] and b[0] < a[0] + a[1]
+
+
+def _own(name, start, n, p):
+    """is the place p of the board the sector itself: "settings N" and "calibration N" are the names of Silma's own"""
+    return any(name.startswith(a) and p[2].startswith(b) for a, b in OWN.items()) and p[:2] == (start, n)
+
+
+def places(root, board, layout='l0'):
+    """{name: Place}: of the rows with one name the first that is free on the board (the head of the table has the rule)"""
+    if layout not in LAYOUTS:
+        raise SystemExit('board_spec: layout %r: one of %s (spec/update/layout.md)' % (layout, ', '.join(LAYOUTS)))
+    b = board_flash(root, board)
+    path = PLACES % (b.size >> 20)
+    if not os.path.exists(os.path.join(root, path)):
+        raise SystemExit('board_spec: %s: a flash of %d MB: there is no table %s, so Silma has no places in it yet' % (
+            b.path, b.size >> 20, path))
+    rows = table(root, path)
+    for r in rows:
+        s, n = int(r['start'], 0), int(r['size'], 0)
+        if r['layout'] not in LAYOUTS + ('both',) or n <= 0 or s % SECTOR or n % SECTOR or s + n > b.size:
+            raise SystemExit('board_spec: %s: %s: layout l0, l1b or both, and whole sectors inside the flash' % (path, r['name']))
+    rows = [r for r in rows if r['layout'] in (layout, 'both') and r['for'] in ('all', b.chip, 'keys' if b.keys else '-')]
+    out = {}
+    for name in dict.fromkeys(r['name'] for r in rows):
+        why = ''
+        for r in (r for r in rows if r['name'] == name):
+            s, n = int(r['start'], 0), int(r['size'], 0)
+            hits = [p[2] for p in b.places if _overlap((s, n), p) and not _own(name, s, n, p)]
+            hits += [x for x, p in out.items() if _overlap((s, n), p)]
+            # the image goes round the keys (bank_len); the live slot takes their place after the key move, whole or not at all
+            if b.keys and _overlap((s, n), b.keys) and not (name == 'live' and s <= b.keys[0] and sum(b.keys) <= s + n):
+                hits.append(KEYS)
+            if name == 'image' or not hits:
+                out[name] = Place(s, n, r['meaning'])
+                break
+            why = '%s, 0x%05X, %d KB: %s' % (name, s, n >> 10, ', '.join(hits))
+        else:
+            raise SystemExit('board_spec: %s: no place is left for %s of %s: it lies over what the board keeps' % (b.path, why, path))
+    if b.keys and layout == 'l1b' and not _overlap(out['live'], b.keys):
+        raise SystemExit('board_spec: %s: %s lies outside the live slot of %s: the key move does not know it' % (b.path, KEYS, path))
+    return out
 
 
 def flash_map(root, board, layout='l0'):
-    if layout not in LAYOUTS:
-        raise SystemExit('board_spec: layout %r: one of %s (spec/update/layout.md)' % (layout, ', '.join(LAYOUTS)))
-    p = os.path.join(root, 'spec', 'board', board + LAYOUTS[layout])
-    if layout != 'l0' and not os.path.exists(p) and os.path.exists(os.path.join(root, 'spec', 'board', board + LAYOUTS['l0'])):
-        # the maps differ in the place of the key sector alone: a board without one has one map for every layout
-        m = flash_map(root, board)
-        if m['nokey']:
-            return m
-    if not os.path.exists(p):
-        raise SystemExit('board_spec: board %r has no flash map %s: protected ranges (HDCP key, settings) are board '
-                         'facts; write the map before packing an image for it' % (board, p))
-    head, rows = _rows(p, 'flash map')
-    if head != FLASH_COLS:
-        raise SystemExit('board_spec: %s header %s, expected the columns %s' % (p, head, FLASH_COLS))
-    parts = [r for r in rows if r['kind'] == 'flash']
-    if len(parts) != 1:
-        raise SystemExit('board_spec: %s needs exactly one "flash" row, has %d' % (p, len(parts)))
-    fr = parts[0]
-    size, jedec = int(fr['size'], 0), fr['jedec'].upper()
-    if (int(fr['start'], 0) != 0 or not re.fullmatch(r'[0-9A-F]{6}', jedec) or (fr['reason'], fr['writer']) != ('part', '-')):
-        raise SystemExit('board_spec: %s flash row: start 0, jedec 6 hex digits, reason "part" and writer "-"' % p)
-    protect = []
-    for r in rows:
-        if r['kind'] in ('flash', 'nokey'):
-            continue
-        if r['kind'] != 'protect':
-            raise SystemExit('board_spec: %s: unknown kind %r' % (p, r['kind']))
-        s, n = int(r['start'], 0), int(r['size'], 0)
-        if r['reason'] not in REASONS or r['writer'] not in WRITERS:
-            raise SystemExit('board_spec: %s protect 0x%05X: reason must be one of %s, writer one of %s'
-                             % (p, s, REASONS, WRITERS))
-        if r['reason'] == 'hdcp_key' and r['writer'] != 'refuse':
-            raise SystemExit('board_spec: %s protect 0x%05X: an hdcp_key range is always "refuse" for the writer (the '
-                             'board\'s only key copy)' % (p, s))
-        if n <= 0 or s < 0 or s + n > size:
-            raise SystemExit('board_spec: %s protect 0x%05X size 0x%X lies outside the %d-byte flash' % (p, s, n, size))
-        protect.append((s, n, r['reason'], r['writer']))
-    protect.sort()
-    for a, b in zip(protect, protect[1:]):
-        if b[0] < a[0] + a[1]:
-            raise SystemExit('board_spec: %s protect rows 0x%05X and 0x%05X overlap' % (p, a[0], b[0]))
-    keys = any(x[2] == 'hdcp_key' for x in protect)
-    nokey = [(r['start'], r['size'], r['jedec'], r['reason'], r['writer']) for r in rows if r['kind'] == 'nokey']
-    if nokey not in ([], [('-', '-', '-', 'hdcp_key', '-')]):
-        raise SystemExit('board_spec: %s: one nokey row at most, reason hdcp_key, start, size, jedec and writer "-"' % p)
-    if keys and nokey:
-        raise SystemExit('board_spec: %s has a nokey row beside an hdcp_key range' % p)
-    if not keys and not nokey:
-        raise SystemExit('board_spec: %s names no hdcp_key range: where the board keeps its HDCP key must be known '
-                         'before any image is packed for it (no range to keep: say so in a nokey row)' % p)
-    md = _md_flash(root, board)
-    if md != (size, jedec):
-        raise SystemExit('board_spec: %s flash %d bytes JEDEC %s, but spec/board/%s.md says %d bytes JEDEC %s' % (
-            p, size, jedec, board, md[0], md[1]))
-    return {'size': size, 'jedec': jedec, 'protect': protect, 'nokey': bool(nokey)}
+    own = places(root, board, layout)
+    b = board_flash(root, board)
+    mine = [(p.start, p.size, 'calib' if name.startswith('calib') else 'settings', 'allow') for name, p in own.items()
+            if name.startswith(('settings', 'calib'))]
+    keys = [own['keys'][:2]] if 'keys' in own else [b.keys] if b.keys else []
+    protect = [(s, n, 'hdcp_key', 'refuse') for s, n in keys] + mine
+    taken = {p[:2] for p in mine}
+    protect += [(s, n, 'factory_other', 'allow') for s, n, _ in b.places if (s, n) not in taken]
+    return {'size': b.size, 'jedec': b.jedec, 'protect': sorted(protect), 'nokey': b.keys is None}
+
+
+def table(root, path):
+    return _rows(os.path.join(root, path), 'table')[1]
+
+
+def _numbers(root, path):
+    """{name: number} of a table of numbers"""
+    out = {}
+    for r in table(root, path):
+        if r['name'] in out:
+            raise SystemExit('board_spec: %s: %s twice' % (path, r['name']))
+        out[r['name']] = int(r['value'], 0)
+    return out
+
+
+def key_block(root):
+    k = _numbers(root, BLOCK)
+    if sorted(k) != ['keys_len', 'ksv_at', 'ksv_len', 'ksv_ones']:
+        raise SystemExit('board_spec: %s: the rows are ksv_at, ksv_len, ksv_ones and keys_len' % BLOCK)
+    # a KSV has 40 bits, half of them ones; the download port takes 8 bytes a key, at most 40 keys
+    if k['ksv_len'] != 5 or k['ksv_ones'] != 20 or k['keys_len'] % 8 or not 0 < k['keys_len'] <= 320:
+        raise SystemExit('board_spec: %s: a KSV is 5 bytes with 20 ones, the keys are 8 to 320 bytes, 8 each' % BLOCK)
+    if k['ksv_at'] < 0 or k['ksv_at'] + k['ksv_len'] + k['keys_len'] > SECTOR:
+        raise SystemExit('board_spec: %s: the block does not lie inside one sector' % BLOCK)
+    return k
+
+
+def part(root, jedec):
+    """the part with this ID; several rows with one ID are parts that write alike, or they are refused"""
+    rows = [r for r in table(root, PARTS) if r['id'] == jedec]
+    if not rows or any((r['page'], r['erase']) != (rows[0]['page'], rows[0]['erase']) for r in rows):
+        raise SystemExit('board_spec: %s: %s part with the ID %s' % (PARTS, 'more than one kind of' if rows else 'no', jedec))
+    if '20:4K' not in rows[0]['erase'].split() or not rows[0]['page'].isdigit():
+        raise SystemExit('board_spec: %s: %s has no erase of 4 KB or no page size' % (PARTS, jedec))
+    return rows[0]
+
+
+def write_rows(root, jedec):
+    rows = [r for r in table(root, WRITE) if r['id'] == jedec]
+    if not rows:
+        raise SystemExit('board_spec: %s: nobody has tried yet how to write a flash with the ID %s: no image that saves anything' % (
+            WRITE, jedec))
+    return {r['name']: r for r in rows}
+
+
+def _ids(root, kind):
+    out = {}
+    for r in table(root, IDS):
+        if r['kind'] not in ('board', 'chip') or not r['id'].isdigit() or not 0 < int(r['id']) < 256:
+            raise SystemExit('board_spec: %s: %s: kind board or chip, id 1 to 255' % (IDS, r['name']))
+        if r['kind'] == kind:
+            if int(r['id']) in out or r['name'] in out.values():
+                raise SystemExit('board_spec: %s: %s: a name or a number twice' % (IDS, r['name']))
+            out[int(r['id'])] = r['name']
+    return out
+
+
+def update_boards(root):
+    return _ids(root, 'board')
+
+
+def update_layout(root, board):
+    """the numbers of the firmware update on this board (spec/update/layout.md, layout l1b)"""
+    b = board_flash(root, board)
+    own = places(root, board, 'l1b')
+    bt = boot(root, b.chip)
+    ids = {}
+    for kind, name in (('board', board), ('chip', b.chip)):
+        ids[kind] = next((n for n, x in _ids(root, kind).items() if x == name), None)
+        if ids[kind] is None:
+            raise SystemExit('board_spec: %s: no number for the %s %s: an update could not tell it from another one' % (IDS, kind, name))
+    out = {'sector': bt['sector_size'], 'page': int(part(root, b.jedec)['page']), 'bank': bt['bank_size'],
+           'loader_start': own['loader'].start, 'loader_size': own['loader'].size, 'board_id': ids['board'], 'chip_id': ids['chip'],
+           'home_bank': own['live'].start // bt['bank_size'], 'last_bank': (own['live'].start + own['live'].size) // bt['bank_size'] - 1}
+    for name in ('live', 'stage_a', 'stage_b', 'log'):
+        out[name + '_start'], out[name + '_size'] = own[name][:2]
+    if b.keys:
+        out['keys_start'], out['old_keys_start'] = own['keys'].start, b.keys[0]
+        out.update((k, v) for k, v in key_block(root).items() if k != 'keys_len')
+    if 'upd_state_at' in bt:
+        out['state_at'] = int(bt['upd_state_at'], 0)
+    return out
 
 
 def flash(root, board):
-    m = flash_map(root, board)
-    return m['size'], m['jedec']
+    b = board_flash(root, board)
+    return b.size, b.jedec
 
 
 def protected_hits(fmap, start, size):
@@ -204,8 +341,8 @@ def image_boards(root):
 def cli():
     """Print one fact: the Makefile takes the boot marker from here."""
     parser = argparse.ArgumentParser(prog='board_spec.py')
-    parser.add_argument('what', choices=('marker', 'code-limit', 'xram', 'protect'))
-    parser.add_argument('name', help='chip (marker, code-limit, xram) or board (protect)')
+    parser.add_argument('what', choices=('marker', 'code-limit', 'xram', 'protect', 'places'))
+    parser.add_argument('name', help='chip (marker, code-limit, xram) or board (protect, places)')
     parser.add_argument('--root', default=REPO)
     parser.add_argument('--layout', default='l0', choices=sorted(LAYOUTS))
     a = parser.parse_args()
@@ -217,6 +354,9 @@ def cli():
     elif a.what == 'xram':
         first, last = xram_link(a.root, a.name)
         print('0x%04X 0x%X 0x%04X:0x%04X' % (first, last + 1 - first, first, last))
+    elif a.what == 'places':
+        for name, p in places(a.root, a.name, a.layout).items():
+            print('0x%05X\t0x%X\t%s\t%s' % (p.start, p.size, name, p.meaning))
     else:
         for s, n, reason, writer in flash_map(a.root, a.name, a.layout)['protect']:
             print('0x%05X\t0x%X\t%s\t%s' % (s, n, reason, writer))

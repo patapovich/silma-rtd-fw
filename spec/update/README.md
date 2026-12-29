@@ -2,7 +2,7 @@
 
 Status 2026-12-18: decisions taken (D1 a, D2 L1, D3 a, D4 a, D5 a; D6-D15 as recommended; D16 L1b with the key
 sector at 0xBF000, AUTO as recommended). The update core (`lib/upd*.c`,
-`lib/crc32.c`), the formats (`format.tsv`, `protocol.tsv`, `spec/board/pcb800869_update.tsv`), the packer
+`lib/crc32.c`), the formats (`format.tsv`, `protocol.tsv`, `ids.tsv`; the places: `spec/flash/places_1mb.tsv`), the packer
 (`tools/fwpkg.py`), the host tool prototype (`tools/silma_update.py`) and the loader bank (`loader/`, `make loader`,
 in the M3 flash engine's register order) exist; they are checked by host tests (with power cuts at every flash
 operation) and by emu2 runs of the SDCC build and of the loader image on the board model. Since 2026-12-18 the core,

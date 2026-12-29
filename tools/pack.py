@@ -62,18 +62,18 @@ The image never holds data at or above --code-limit (the top of bank 0 stays fre
 Spec-driven layout (tools/board_spec.py; the protected ranges are board facts, the boot layout chip facts):
   --chip CHIP        (required) spec/chip/CHIP/boot.tsv gives the code limit and the boot marker; a --code-limit or
                      --marker given as well must equal it (else nothing is written)
-  --board BOARD      (required) spec/board/BOARD_flash.tsv gives the flash size and the protected ranges (HDCP key, settings):
+  --board BOARD      (required) hw/boards/BOARD.conf gives the flash size and, with spec/flash/, the protected ranges (HDCP key, settings):
                      a sector list that touches one is refused before any file is written, a base image must be
                      the board's flash size, and manifest.json carries the map ('flash')
   Both also give manifest.json its 'target': what a flash tool reads before it writes (tools/target_id.py)
   --panel PANEL      the panel the image is made for (tools/target.py): 'panel' of manifest.json and trial.json, and its number in the
                      image header of layout L1b, which an update package repeats (spec/update/package.md)
-  --spec-root DIR    where spec/ lies (default: this repository; host tests point it at a changed copy)
+  --spec-root DIR    where hw/ and spec/ lie (default: this repository; host tests point it at a changed copy)
 
 Layout L1b (--layout l1b; spec/update/layout.md UP.R.PACK, the link of `make LAYOUT=l1b`): bank 0 belongs to the fixed
 loader and the image's home bank is 1. The link holds the main area at 0x0000-0x6FFF (the common area of every bank),
 HICODE at 0x18000-0x1FDFF and code bank N at bank N + 1 (0x28000 up to 0x78000); the board map is
-spec/board/BOARD_flash_l1b.tsv (the HDCP key sector after the key move), every bank is whole.
+that of the layout (the HDCP key sector after the key move), every bank is whole.
   NAME-bank1.bin     the home bank: the main area, the image header (spec/update/package.md, tools/fwpkg.image_header,
                      one row per bank, every code area 0x8000-0xFDFF) at 0x7000, 0xFF to 0x7FFF, HICODE from 0x8000
   NAME-bank2.bin .. NAME-bank7.bin
@@ -261,7 +261,7 @@ def pack_l1b(a, bt):
                      'header sector stay out of it); nothing written' % (
                          n, min(bn), max(bn), fm['code_start'], a.code_limit - 1))
         if blen != BANK:
-            sys.exit('pack: board %s lets an image hold only %d bytes of bank %d (%s, spec/board/%s_flash_l1b.tsv): every '
+            sys.exit('pack: board %s lets an image hold only %d bytes of bank %d (%s, hw/boards/%s.conf): every '
                      'bank of layout L1b is whole; nothing written' % (a.board, blen, n, ', '.join(
                          '0x%05X+0x%X %s' % (h[0], h[1], h[2]) for h in board_spec.protected_hits(fmap, n * BANK, BANK)),
                          a.board))
@@ -325,7 +325,7 @@ def pack_l1b(a, bt):
         [n * BANK + s for n in sorted(banks) for s in range(0, BANK, SECTOR)]
     hit = sorted({h for s in wsec for h in board_spec.protected_hits(fmap, s, SECTOR)})
     if hit:
-        sys.exit('pack: the sector list would write the protected range(s) %s of board %s (spec/board/%s_flash_l1b.tsv); '
+        sys.exit('pack: the sector list would write the protected range(s) %s of board %s (hw/boards/%s.conf, layout l1b); '
                  'nothing written' % (', '.join('0x%05X+0x%X %s' % (h[0], h[1], h[2]) for h in hit), a.board, a.board))
 
     if a.trial:
@@ -500,7 +500,7 @@ def main():
     ap.add_argument('--marker', help='ADDR=HEX: boot marker bytes at this bank-0 address (spec/image.md BM2)')
     ap.add_argument('--chip', required=True, help='read the code limit and the boot marker from spec/chip/CHIP/boot.tsv')
     ap.add_argument('--board', required=True,
-                    help='read the flash size and protected ranges from spec/board/BOARD_flash.tsv')
+                    help='read the flash size and protected ranges from hw/boards/BOARD.conf')
     ap.add_argument('--spec-root', default=ROOT)
     ap.add_argument('--common-end', type=lambda x: int(x, 0), default=None,
                     help='last address of the common area copied into bank 1 (the main area end)')
@@ -587,7 +587,7 @@ def main():
                 n, min(bn), max(bn), a.common_end, a.code_limit))
         if max(bn) >= blen[n]:
             sys.exit('pack: bank %d bytes reach 0x%05X, but board %s lets an image hold %s of bank %d (a '
-                     'protected range follows: %s, spec/board/%s_flash.tsv); nothing written' % (
+                     'protected range follows: %s, hw/boards/%s.conf); nothing written' % (
                          n, n * BANK + max(bn), a.board,
                          'no byte (no room: the range is not the tail of the bank)' if not blen[n] else
                          'only %d bytes' % blen[n], n, ', '.join(
@@ -622,14 +622,14 @@ def main():
     for n, bk in banks.items():
         bk[0:a.common_end + 1] = bank0[0:a.common_end + 1]   # the common area, byte for byte (docs/banking.md)
         img[n * BANK:n * BANK + len(bk)] = bk               # a short bank (5) leaves 0xFF / the base bytes after it
-    # no sector of the list may touch a protected range of the board (spec/board/<board>_flash.tsv; its HDCP key
+    # no sector of the list may touch a protected range of the board (tools/board_spec.py; its HDCP key
     # above all: a write could destroy the board's only copy); checked before any file is written
     wsec = list(range(0, BANK, SECTOR)) + [n * BANK + s for n in sorted(banks) for s in range(0, len(banks[n]), SECTOR)]
     hit = sorted({h for s in wsec for h in board_spec.protected_hits(fmap, s, SECTOR)})
     if hit:
         sys.exit('pack: the sector list would write the protected range(s) %s of board %s (%s); nothing written' % (
             ', '.join('0x%05X+0x%X %s' % (h[0], h[1], h[2]) for h in hit), a.board,
-            'spec/board/%s_flash.tsv' % a.board))
+            'hw/boards/%s.conf' % a.board))
     if a.trial:
         return write_trial(a, img, banks, top)
 

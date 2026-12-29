@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -27,6 +28,7 @@ import board_spec  # noqa: E402
 import gate_hwfiles as G  # noqa: E402
 import gen_audio_cfg  # noqa: E402
 import gen_board  # noqa: E402
+import gen_flash  # noqa: E402
 import gen_ir  # noqa: E402
 import gen_keys  # noqa: E402
 import target  # noqa: E402
@@ -265,6 +267,7 @@ def device_screens():
         write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*"\n[ ! -e broken ]\n')
         os.chmod(os.path.join(d, 'bin', 'make'), 0o755)
         dev, was = [None], (front.ROOT, front.compiler.ready, D.Cable, os.environ['PATH'], os.getcwd(), sys.stdin, sys.stdout)
+        save = T.K.save
 
         def cable(bus):
             if dev[0] is None:
@@ -293,6 +296,8 @@ def device_screens():
 
         try:
             front.ROOT, front.compiler.ready, D.Cable = d, lambda root, say: '/bin', cable
+            # every copy is of one minute: the second in a folder is always named -2, also when the clock moves on between the two
+            T.K.save = functools.partial(save, now=time.localtime())
             os.environ['PATH'] = os.path.join(d, 'bin') + ':' + was[3]
             os.chdir(d)
             run('no device', 'detect')
@@ -373,6 +378,7 @@ def device_screens():
                 for kind in ('boards', 'panels')))
         finally:
             front.ROOT, front.compiler.ready, D.Cable, os.environ['PATH'] = was[:4]
+            T.K.save = save
             os.chdir(was[4])
             sys.stdin, sys.stdout = was[5:]
         shutil.rmtree(T.TMP)
@@ -602,10 +608,11 @@ def numbers(path, kind):
                 keys = gen_keys.board_of(name, sets)
                 out += [keys.keyset, keys.mirror, gen_keys.ladder(keys)]
                 out += [gen_audio_cfg.config(gen_audio_cfg.board_rows(root, name), name)]
+                out += [board_spec.flash_map(root, name), gen_flash.layout_h(root, name), gen_flash.update_h(root, name)]
             finally:
                 gen_keys.ROOT = keep
         return out
-    except (C.ConfError, gen_board.SpecError, gen_audio_cfg.SpecError, SystemExit):
+    except (C.ConfError, gen_board.SpecError, gen_audio_cfg.SpecError, gen_flash.FlashError, SystemExit):
         return None
 
 
@@ -628,7 +635,6 @@ def test_gate():
         gen_board.chip_values = functools.lru_cache(None)(gen_board.chip_values)
         gen_board.link_names = functools.lru_cache(None)(gen_board.link_names)
         gen_board.chip_pins = functools.lru_cache(None)(gen_board.chip_pins)
-        board_spec.flash_map = functools.lru_cache(None)(board_spec.flash_map)
         tried = 0
         missed, unused = [], []
         for kind, name in (('boards', 'pcb800869'), ('boards', 'rtd2556t_97'), ('panels', 'lp097qx1'), ('panels', '097l1jy12a')):
@@ -665,8 +671,6 @@ def test_gate():
             write(os.path.join(d, rel), old)
 
         one, two = 'hw/boards/pcb800869.conf', 'hw/boards/rtd2556t_97.conf'
-        broken('a protected place is missing', one, lambda t: re.sub(r'(?m)^settings 2 .*\n', '', t), 'HW-FLASH')
-        broken('no keys to keep, but the table names a place', one, lambda t: put(t, keys_of_the_board='none'), 'HW-FLASH')
         for what, old, new in (('infrared', r'^infrared = .*$', r'infrared = fitted'),
                                ('with option', r'^(led 1 .*)red$', r'\1red, with option dimming-wire')):
             broken('a line no image takes: ' + what, one,

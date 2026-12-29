@@ -12,6 +12,7 @@ xram_first	0xD700	first byte of XRAM
 xram_last	0xF6FF	last byte of XRAM (8 KB in all): one byte in each page F4 to F6 holds what is written, none in F7 to FC does; the RL6492 link range E800-FCFF does not fit
 xram_link_first	0xE800	first byte of the linker's XRAM window, above the DDC RAMs
 xram_link_last	0xF6FF	last byte of the linker's XRAM window = xram_last
+upd_state_at	0xDF00	XDATA address of the state of the image's updater (UP.L.TSTATE): the linker's window has no room for it
 ddcram_first	0xE000	DDC RAMs lie inside the XRAM: VGA E000, DDC0 E080, DDC1 E280, DDC2 E480, DDC3 E680, 256 bytes each (VGA 128). A served channel sends these bytes to the host, so no variable of the firmware may lie there
 ddcram_last	0xE77F	last byte of the DDC3 RAM
 movx_ri_page	MPAGE	MOVX @Ri takes its high address byte from MPAGE (SFR 0x92), as on the RL6492, not from P2 (read and write, P2 = 00)

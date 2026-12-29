@@ -64,7 +64,7 @@ bank4_source = "AUTO osd bank 4 2026-12-14"
 bank4_code_reserve_bytes = 29184
 # Code bank 5 ("hdcp lohko talteen ja käytetään sen bankkia", docs/banking.md "Bank 5"): area BANK5
 # 0x58000-0x5EFFF (0x50000-0x56FFF holds the common-area copy); it ends below the board's HDCP key sector 0x5F000,
-# which no image writes (spec/board/pcb800869_flash.tsv), so the bank holds 28 KB of code, not 31.5 KB
+# which no image writes (hw/boards/pcb800869.conf), so the bank holds 28 KB of code, not 31.5 KB
 bank5_limit_bytes = 28672
 # Code bank 6 = the M3 bank (docs/banking.md "Bank 6"):
 # the settings store and log, DDC/CI, the backlight service and the flash engine, area BANK6 0x68000-0x6FDFF

@@ -73,7 +73,7 @@ Rules:
 | UP.T.MODEL | The host test runs every host tool scenario (clean bus, bad bus, power cuts and resume, fallback, refusals) against the Python model and against `lib/upd_ci.c`, then feeds both boards the same random stream of host writes (status reads of every offset and the sector edge, ARM / ERASE / COMMIT / ABORT with good and bad arguments, data writes good, resent, out of range, with a bad CRC-16, whole uploads with resent COMMITs, frames the framing check drops, other MCCS requests): every reply must be the same bytes and the flash the same. Mutations of the C module (UP.T.IDEM off, the free slot check off, the sector CRC edge, the last unit's padding, the COMMIT CRC compare, the resent COMMIT, the CRC-16 polynomial) each fail it | the protocol has one meaning; the model stays the readable one |
 
 Host tool: `tools/silma_update.py [--bus N] list | info | upload PKG [--previous PKG] [--stage-only] [--downgrade] | abort`
-(Linux, Windows, macOS: `hosts.md`). It takes the layout from the board id in the identity (`spec/board/<board>_update.tsv`). Its test
+(Linux, Windows, macOS: `hosts.md`). It takes the layout from the board id in the identity (`ids.tsv`, `spec/flash/README.md` "Places"). Its test
 (`tests/host/test_silma_update.py`) runs it against the fake board, with the Python model and with the image's updater module
 (UP.T.MODEL). The test covers a clean bus and a bad one (NACKs, writes delivered twice, replies with a broken byte, erase
 stalls); power cuts during the upload followed by a resume; a new image that never confirms (fallback); the refusals before

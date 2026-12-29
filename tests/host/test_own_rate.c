@@ -22,6 +22,7 @@
 
 uint8_t XDATA scaler_store;
 uint8_t XDATA svc_mem_state;
+struct scaler_fields XDATA scaler_fields;
 
 static int entries, exits, in_memory;
 static uint32_t guard_len;
@@ -30,6 +31,12 @@ static uint8_t guard_rate;
 uint8_t scaler_store_in(void)
 {
 	return 0u; /* every picture through the memory is another test's path (C5 4F) */
+}
+
+void scaler_fields_plan(uint8_t show, const struct scale_pass *up)
+{
+	(void)up;
+	EXPECT(0, "no interlaced input here: %u", show);
 }
 
 uint8_t scaler_store_out(void)

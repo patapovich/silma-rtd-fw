@@ -36,7 +36,7 @@
 # make edid                                          board/$(BOARD)/edid_*.c, spec/edid_*.hex: board EDID table + panel
 # make dpcd                                          board/$(BOARD)/dpcd_caps.c and .h from spec/dp/dpcd_caps.tsv
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
-# make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
+# make flashcfg                                      board/*/flash_layout.h, upd_layout.h, hdcp_cfg.h: the places in the flash (tools/gen_flash.py)
 # make audiocfg                                      board/<board>/audio_cfg.h from hw/boards/<board>.conf, spec/chip/<chip>/audio.tsv, spec/audio/offer.tsv
 # make boardgen                                      board/<board>/board.h, board_gen.h, board_wiring.h, cec_pin.h, crt0_pins.s, bl_pin.s and bl_pwm_cfg.h (pins, LEDs, wiring, dimming) from hw/boards/<board>.conf
 # make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
@@ -288,6 +288,9 @@ endif
 # (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page").
 # The boards of the firmware: a file in hw/boards/ and a folder in board/ (tools/target.py boards())
 PIN_BOARDS := $(filter $(patsubst board/%/.,%,$(wildcard board/*/.)),$(patsubst hw/boards/%.conf,%,$(wildcard hw/boards/*.conf)))
+# what the tools read that ask tools/board_spec.py about the flash of a board: its file, the places and the parts Silma knows, the numbers
+FLASH_SPEC := hw/boards/$(BOARD).conf hw/schema.conf $(wildcard hw/chips/*.conf spec/flash/places_*.tsv) spec/flash/write.tsv spec/flash/parts.tsv \
+	spec/hdcp/block.tsv spec/update/ids.tsv tools/board_spec.py tools/target.py tools/silmalib/conf.py tools/silmalib/values.py
 # Every one but the first has its stream in
 # variant/<board>/ip/osd/ and its menu in board/<board>/ (spec/osd/README.md "Page stream of a second board")
 OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),,$(if $(filter-out none,$(AUDIO)),audio)))
@@ -350,7 +353,7 @@ BUILD_ID := $(if $(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAK
 # (gate_memory checks the linked start against it); the C code sees it as SILMA_IDATA_LOC (svc/svc_status.c)
 IDATA_LOC := 0xE8
 CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
-	$(if $(MEM_NW),-DSILMA_FRAMEMEM=1) $(if $(VGA_DIR),-DSILMA_VGA=1 $(if $(VGA_OWN),,-I$(VGA_DIR))) $(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_PDIR),-I$(OSD_PDIR:/=)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) $(if $(OSD_VARIANT),-I$(OSD_VDIR)board/$(BOARD))) -I. -I$(GEN) -Ichip/$(CHIP) $(if $(PANEL_TRY),-I$(PAIR_DIR)) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
+	$(if $(MEM_NW),-DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL) $(if $(VGA_DIR),-DSILMA_VGA=1 $(if $(VGA_OWN),,-I$(VGA_DIR))) $(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_PDIR),-I$(OSD_PDIR:/=)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) $(if $(OSD_VARIANT),-I$(OSD_VDIR)board/$(BOARD))) -I. -I$(GEN) -Ichip/$(CHIP) $(if $(PANEL_TRY),-I$(PAIR_DIR)) -Iboard/$(BOARD) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
 	-DSILMA_BL_PWM=$(SILMA_BL_PWM) -DSILMA_DP=$(SILMA_DP) -DSILMA_BUILD_ID=$(BUILD_ID) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
@@ -444,7 +447,7 @@ BANK4_LOC   := 0x48000
 BANK4_END   := 0x4FDFF
 # Code bank 5 (docs/banking.md "Bank 5"): area BANK5 at flash 0x58000 (bank 5, address 0x8000), built
 # like banks 1 to 4 (common-area copy, sector 0x57000 0xFF), but it ends at 0x5EFFF: the last sector of bank 5,
-# 0x5F000, holds the board's HDCP key data and is never part of an image (spec/board/pcb800869_flash.tsv protect row;
+# 0x5F000, holds the board's HDCP key data and is never part of an image (hw/boards/pcb800869.conf, [protected flash];
 # tools/pack.py makes a 60 KB bank-5 file and lists the sectors 0x50000-0x5E000 only).
 BANK5_LOC   := 0x58000
 BANK5_END   := 0x5EFFF
@@ -465,7 +468,7 @@ HOME_BANK   := 0
 # Layout L1b (spec/update/layout.md, UP.L1B.MAP; LAYOUT=l1b): the image moves up one bank. Bank 0 is the loader's,
 # the home bank 1 holds the main area (linked at 0x0080 as before: the common area is the same in every bank) and
 # HICODE at 0x18000, so a banked call into HICODE carries bank 1; code bank N is linked at bank N + 1. Every bank
-# is whole, bank 5 included: in L1b the HDCP key sector is 0xBF000 (spec/board/$(BOARD)_flash_l1b.tsv). Code bank 7 is
+# is whole, bank 5 included: in L1b the HDCP key sector is 0xBF000 (spec/flash/places_1mb.tsv). Code bank 7 is
 # flash bank 8, the last bank of the live slot.
 ifeq ($(LAYOUT),l1b)
 HOME_BANK   := 1
@@ -1020,15 +1023,18 @@ $(GEN)/pd_cfg.ok: spec/dp/pd_cfg.tsv board/$(BOARD)/pd_cfg.c board/$(BOARD)/pd_c
 pdcfg:
 	$(PYTHON) tools/gen_pd_cfg.py
 
-# where the board keeps its HDCP 1.4 key block (board/$(BOARD)/hdcp_cfg.h, address and lengths only) from
-# spec/board/$(BOARD)_hdcp.tsv, checked against the board's hdcp_key protected range: committed file = fresh generation
-$(GEN)/hdcp_cfg.ok: spec/board/$(BOARD)_hdcp.tsv spec/board/$(BOARD)_flash.tsv spec/board/$(BOARD)_flash_l1b.tsv board/$(BOARD)/hdcp_cfg.h tools/gen_hdcp_cfg.py tools/board_spec.py $(CFG)
+# where Silma reads and writes the flash of every board (board/<board>/flash_layout.h, upd_layout.h and, with keys, hdcp_cfg.h: address
+# and lengths only) from its file hw/boards/<board>.conf and the project's tables: committed files = fresh generation. FLASH_SPEC (above): what
+# the tools read that ask tools/board_spec.py about a flash
+$(GEN)/flash_cfg.ok: $(FLASH_SPEC) $(PIN_BOARDS:%=hw/boards/%.conf) $(wildcard spec/chip/*/boot.tsv) $(PIN_BOARDS:%=board/%/flash_layout.h) \
+		$(PIN_BOARDS:%=board/%/upd_layout.h) $(wildcard $(PIN_BOARDS:%=board/%/hdcp_cfg.h)) tools/gen_flash.py $(CFG)
 	@mkdir -p $(GEN)
-	$(PYTHON) tools/gen_hdcp_cfg.py --check
+	$(PYTHON) tools/gen_flash.py --check
 	@touch $@
 
-hdcpcfg:
-	$(PYTHON) tools/gen_hdcp_cfg.py
+# hdcpcfg: the name it had while it made hdcp_cfg.h alone
+flashcfg hdcpcfg:
+	$(PYTHON) tools/gen_flash.py
 
 # the audio description of every board as a header (board/<board>/audio_cfg.h) from its file in hw/boards/, and the headers
 # of the compile-only descriptions tests/host/boards/audio_*/: committed files = fresh generation
@@ -1137,9 +1143,9 @@ panel:
 
 # named constants of spec rows (tools/gen_consts.py JOBS): the committed headers must equal a fresh generation
 CONSTS_SPEC := spec/chip/$(CHIP)/dpll_fit.tsv spec/chip/$(CHIP)/learn_grid.tsv spec/video/disp_timing.tsv spec/video/hr_disp.tsv spec/video/hr_lq.tsv spec/video/hr_lab.tsv spec/video/hr2.tsv spec/video/lab_tcrc.tsv spec/video/lab_ring.tsv spec/video/rx_timing.tsv spec/video/lq_limits.tsv spec/video/learn_limits.tsv spec/video/policy_limits.tsv spec/video/avi_fields.tsv spec/colour/range.tsv spec/colour/luma.tsv spec/colour/ycc.tsv spec/colour/sharp.tsv spec/colour/contrast.tsv spec/colour/dither.tsv spec/colour/pipe.tsv spec/power/pwr_timing.tsv spec/power/hr_pwr.tsv spec/core_test.tsv spec/cec/timing.tsv spec/cec/messages.tsv \
-	$(PAIR_FILES) spec/video/panel_limits.tsv spec/update/format.tsv spec/update/protocol.tsv spec/board/$(BOARD)_update.tsv \
+	$(PAIR_FILES) spec/video/panel_limits.tsv spec/update/format.tsv spec/update/protocol.tsv \
 	chip/$(CHIP)/chip_dpll_fit.h chip/$(CHIP)/chip_learn_grid.h svc/disp_timing.h svc/hr_disp.h svc/hr_lq.h svc/hr_lab.h svc/hr2.h svc/lab_tcrc.h svc/lab_ring.h svc/rx_timing.h lib/lq_limits.h lib/learn_limits.h lib/policy_limits.h svc/avi_fields.h ip/colour/colour_range.h ip/colour/colour_luma.h ip/colour/colour_ycc.h ip/colour/colour_sharp.h ip/colour/colour_contrast.h ip/colour/colour_dither.h ip/colour/colour_pipe.h svc/pwr_timing.h svc/hr_pwr.h ip/core/core_test_blk.h hal/cec_timing.h lib/cec_words.h \
-	$(PAIR_DIR)/panel_policy.h lib/upd_fmt.h lib/upd_proto.h board/$(BOARD)/upd_layout.h
+	$(PAIR_DIR)/panel_policy.h lib/upd_fmt.h lib/upd_proto.h
 $(GEN)/consts.ok: $(CONSTS_SPEC) tools/gen_consts.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_consts.py --check
@@ -1220,8 +1226,7 @@ $(GEN)/ir.ok: $(IR_SPEC) tools/gen_ir.py tools/style/cfmt.py $(CFG)
 ir:
 	$(PYTHON) tools/gen_ir.py
 
-# saved settings, the board's flash layout and the VCP list (spec/settings/, spec/ddcci/,
-# spec/board/<board>_flash_write.tsv checked against spec/board/<board>_flash.tsv)
+# saved settings and the VCP list (spec/settings/, spec/ddcci/)
 settings:
 	$(PYTHON) tools/gen_settings.py
 
@@ -1312,8 +1317,8 @@ endif
 # the checks that a committed generated file equals a fresh generation; BOARD_OK: those whose files a FIRST_ONLY board or its
 # chip does not have yet (the build of the board it borrows them from checks them, and the keys of every board); its own page
 # stream it checks itself
-BOARD_OK := rxphy_bands edid_cfg vgaedid dpcd_caps pd_cfg hdcp_cfg osd_tables consts keys ir
-GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg board_gen osd_glyphs dbgcmds vgamodes modules panel_cfg \
+BOARD_OK := rxphy_bands edid_cfg vgaedid dpcd_caps pd_cfg osd_tables consts keys ir
+GEN_OK   := scaler_coef dither_tables colour_curves colour_matrices audio_cfg board_gen flash_cfg osd_glyphs dbgcmds vgamodes modules panel_cfg \
 	$(if $(filter-out $(BASE_BOARD),$(BOARD)),own_edid) \
 	$(if $(filter 1,$(FIRST_ONLY)),rxphy_rows $(if $(OSD_BDIR),osd_tables),$(BOARD_OK))
 $(GATES)/PASS: $(LNK)/silma.ihx $(GEN)/nw_rules.json $(GEN)/dbg_tables.json $(GEN)/fields.json $(GEN)/seq_tables.json \
@@ -1351,8 +1356,8 @@ trial: $(B)/trial/trial.json
 # layout l1b: with the loader of this board as bank 0 (LOADER_BIN=FILE: another one) and the image as an update package
 TRIAL_LDR = $(if $(filter l1b,$(LAYOUT)),$(or $(LOADER_BIN),$(LDR_B)/loader.bin))
 $(B)/trial/trial.json: $(GATES)/PASS tools/pack.py tools/board_spec.py tools/gates/gate_hdcpguard.py \
-		spec/chip/$(CHIP)/boot.tsv spec/board/$(BOARD)_flash.tsv \
-		$(if $(TRIAL_LDR),$(TRIAL_LDR) tools/fwpkg.py spec/update/format.tsv spec/board/$(BOARD)_update.tsv)
+		spec/chip/$(CHIP)/boot.tsv $(FLASH_SPEC) \
+		$(if $(TRIAL_LDR),$(TRIAL_LDR) tools/fwpkg.py spec/update/format.tsv)
 	rm -rf $(CURDIR)/$(B)/trial
 	@mkdir -p $(@D)
 	$(PYTHON) tools/pack.py --trial --ihx $(LNK)/silma.ihx --out $(@D) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
@@ -1374,8 +1379,8 @@ $(B)/trial-board/manifest.json: $(B)/trial/trial.json tools/trial_board.py tools
 
 # the packed outputs pass gate_bootmark.py (marker bytes, sector list, write-order stage image) or are all removed
 $(OUT)/manifest.json: $(GATES)/PASS tools/pack.py tools/dbg_cmds.py tools/gates/gate_bootmark.py tools/gates/gate_hdcpguard.py tools/board_spec.py \
-		spec/chip/$(CHIP)/boot.tsv spec/board/$(BOARD)_flash.tsv \
-		$(if $(filter l1b,$(LAYOUT)),spec/board/$(BOARD)_flash_l1b.tsv tools/fwpkg.py spec/update/format.tsv spec/board/$(BOARD)_update.tsv $(LOADER_BIN))
+		spec/chip/$(CHIP)/boot.tsv $(FLASH_SPEC) \
+		$(if $(filter l1b,$(LAYOUT)),tools/fwpkg.py spec/update/format.tsv $(LOADER_BIN))
 	rm -rf $(CURDIR)/$(OUT)
 	@mkdir -p $(OUT)
 	$(PYTHON) tools/pack.py --ihx $(LNK)/silma.ihx --out $(OUT) --name silma-$(VARIANT) --build-id $(BUILD_ID) \
@@ -1444,7 +1449,7 @@ host-test-arena:
 
 host-test: $(HT)/test_vga_clk $(HT)/test_vga_mode $(HT)/test_in_vga $(HT)/test_svc_vga $(HT)/test_vga_adj $(HT)/test_vga_store $(HT)/test_vga_auto $(HT)/test_vga_edid \
 	$(HT)/test_settings_log_vga $(HT)/test_svc_set_vga $(HT)/test_svc_ddcci_vga
-host-test: $(HT)/test_phase_window $(HT)/test_svc_mem $(HT)/test_own_rate
+host-test: $(HT)/test_phase_window $(HT)/test_svc_mem $(HT)/test_svc_fields $(HT)/test_fields_plan $(HT)/test_fields_sense $(HT)/test_own_rate
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
 host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_panel_id_accept $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_sched
@@ -1462,6 +1467,9 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_vga_store
 	$(HT)/test_phase_window
 	$(HT)/test_svc_mem
+	$(HT)/test_svc_fields
+	$(HT)/test_fields_plan
+	$(HT)/test_fields_sense
 	$(HT)/test_own_rate
 	$(HT)/test_vga_auto
 	$(HT)/test_settings_log_vga
@@ -1730,7 +1738,7 @@ $(HT)/test_bootrec: tests/host/test_bootrec.c lib/bootrec_calc.c lib/bootrec_cal
 # tools/fwpkg.py (UPD_FULL=1 cuts every program and erase instead of a sample)
 UPD_SRCS := lib/upd_flash.c lib/upd_keys.c lib/upd_pkg.c lib/upd_inst.c lib/upd_log.c lib/upd_boot.c lib/upd_rec.c \
 	lib/crc32.c lib/xcopy.c
-$(HT)/upd/new.slmp: tests/host/gen_upd_vectors.py tools/fwpkg.py spec/update/format.tsv spec/board/$(BOARD)_update.tsv
+$(HT)/upd/new.slmp: tests/host/gen_upd_vectors.py tools/fwpkg.py spec/update/format.tsv $(FLASH_SPEC)
 	@mkdir -p $(HT)/upd
 	$(PYTHON) tests/host/gen_upd_vectors.py $(HT)/upd
 $(HT)/test_upd: tests/host/test_upd.c $(UPD_SRCS) lib/upd.h lib/upd_int.h lib/crc32.h lib/upd_fmt.h lib/records.h \
@@ -1739,7 +1747,7 @@ $(HT)/test_upd: tests/host/test_upd.c $(UPD_SRCS) lib/upd.h lib/upd_int.h lib/cr
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_upd.c $(UPD_SRCS)
 
 # the same test on the layout of the board without a key in its flash and with the log behind staging A (UP.L.TLOG)
-$(HT)/upd-t/new.slmp: tests/host/gen_upd_vectors.py tools/fwpkg.py spec/update/format.tsv spec/board/rtd2556t_97_update.tsv
+$(HT)/upd-t/new.slmp: tests/host/gen_upd_vectors.py tools/fwpkg.py spec/update/format.tsv $(FLASH_SPEC) hw/boards/rtd2556t_97.conf
 	@mkdir -p $(HT)/upd-t
 	SILMA_BOARD=rtd2556t_97 $(PYTHON) tests/host/gen_upd_vectors.py $(HT)/upd-t
 $(HT)/test_upd_t: tests/host/test_upd.c $(UPD_SRCS) lib/upd.h lib/upd_int.h lib/crc32.h lib/upd_fmt.h lib/records.h \
@@ -1850,6 +1858,9 @@ $(HT)/test_phase_window: tests/host/test_phase_window.c lib/phase_window.c lib/p
 $(HT)/test_svc_mem: tests/host/test_svc_mem.c svc/svc_mem.c svc/svc.h ip/mem/frame_mem.h lib/phase_window.c lib/phase_window.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
+$(HT)/test_svc_fields: tests/host/test_svc_fields.c svc/svc_fields.c svc/svc.h svc/svc_disp_int.h ip/scaler/scaler.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_fields.c
 
 # which timing an analog input sends: the table by its own syncs and with measuring errors, the formulas CVT and GTF
 $(HT)/test_vga_mode: tests/host/test_vga_mode.c lib/vga_mode.c lib/vga_mode.h lib/vga_rows.h lib/video_timing.h lib/records.h \
@@ -2180,6 +2191,14 @@ $(HT)/test_svc_disp: tests/host/test_svc_disp.c $(FAKE_IP) $(HOST_CORE_SRCS) $(H
 		$(HOST_CORE_SRCS)
 
 # a display with a frame rate of its own out of the frame memory: the policy and the display service on the fake verbs
+$(HT)/test_fields_plan: tests/host/test_fields_plan.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL -Wmissing-prototypes -o $@ tests/host/test_fields_plan.c tests/host/fake_ip/fake_ip.c \
+		$(HOST_CORE_SRCS)
+$(HT)/test_fields_sense: tests/host/test_fields_sense.c ip/scaler/scaler.c ip/scaler/scaler.h hal/reg.h hal/clk.h lib/disp_plan.h lib/work_arena.h \
+		chip/chip.h chip/rl6432/chip_cfg.h chip/rl6432/scaler_coef.h chip/rl6432/scaler_coef.c $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL -o $@ tests/host/test_fields_sense.c chip/rl6432/scaler_coef.c
 $(HT)/test_own_rate: tests/host/test_own_rate.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DHDMIRX_DEEP_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_own_rate.c tests/host/fake_ip/fake_ip.c \

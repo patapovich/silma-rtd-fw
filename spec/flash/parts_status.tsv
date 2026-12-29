@@ -3,8 +3,8 @@
 # id2: command and answer of a second ID read (90h maker and device, ABh device), - = none known. erase_op: the 4 KB erase.
 # sr1_open / sr1_lock: status register 1 with the part writable / protected, as the factory firmware of this board family
 # writes them. Several rows with one ID are parts that only the second ID tells apart: their order is the order of the choice.
-# These are facts about what that firmware does, not a rule for Silma: Silma writes the bytes of the board's own table
-# (spec/board/<board>_flash_write.tsv), and never a status byte by an ID alone.
+# These are facts about what that firmware does, not a rule for Silma: Silma opens a part with the bytes of
+# spec/flash/write.tsv and gives it back those of the board (hw/boards/<board>.conf, flash status), and never a status byte by an ID alone.
 id_op	id	id2	erase_op	sr1_open	sr1_lock
 90	BF43	-	20	02	9C
 9F	0B4014	90:0B13	20	02	9C

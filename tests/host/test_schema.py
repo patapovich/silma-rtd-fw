@@ -66,7 +66,7 @@ GOOD = {
     'short name': ('rl6492', 'RL 6492'), 'whole number': ('12', '1.5'), 'yes or no': ('yes', 'maybe'), 'number of lanes': ('4', '3'),
     'order of lanes': ('1 0', '1 1'), 'lane speeds': ('1.62 Gb/s, 2.7 Gb/s', '3 Gb/s'), 'panel id': ('ABC 12EF', 'abc 12EF'),
     'panel ids': ('ABC 12EF, ABD 0001', 'ABC 12EF ABD 0001'), 'flash size and id': ('1 MB, id 5E 60 14', '1 MB'),
-    'flash place': ('0x5F000, 4 KB', '5F000, 4 KB'), 'flash place or none': ('none', 'nothing'),
+    'flash status': ('FC 18', 'FC'), 'flash place': ('0x5F000, 4 KB', '5F000, 4 KB'), 'flash place or none': ('none', 'nothing'),
     'reading of a buttons pin': ('buttons, 8 .. 28', 'buttons, 0 .. 0x108'), 'supply for a panel': ('by jumper: 3.3 V, 5 V', 'by jumper: 3.3 V'),
     'output for a backlight': ('supply 12 V', 'supply'), 'range': ('1 .. 2', '2 .. 1'), 'two numbers': ('4 x 3', '4, 3'), 'number': ('5', '5 apples'),
     'one of': (None, 'none of them'),

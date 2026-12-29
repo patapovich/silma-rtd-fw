@@ -87,7 +87,7 @@ CHECKS = collections.OrderedDict([
                       'Nothing on your side: the board becomes a choice when its status is "works" (./silma list).')),
     ('BOARD-NEW', ('board',
                    'There is no image of Silma for {b} yet. The lines above say how far its file fits this panel.',
-                   'The file of a board is not enough today: the firmware also needs the board\'s tables for its flash, '
+                   'The file of a board is not enough today: the firmware also needs the board\'s table of '
                    'its buttons and the pins that are never written, and somebody has to prove them on a real board '
                    '(hw/README.md, "A new board").',
                    'Keep the files. ./silma share {bname} {pname} puts them into one text for the project. A device that '
@@ -321,6 +321,7 @@ def todo(c):
         need = [('panel port', 'supply', 'the supply voltage the board gives a panel'),
                 ('panel port', 'connector', 'the connector, one of the names of hw/connectors.conf'),
                 ('panel port', 'backlight', 'what the board offers a backlight: none, led strings or supply N V'),
+                ('board', 'flash status', 'the two status bytes the flash had as the board came; an image gives them back after a write'),
                 ('protected flash', 'keys of the board', 'where the board keeps its own keys; without it no image is built')]
     out = []
     for sec, key, text in need:
