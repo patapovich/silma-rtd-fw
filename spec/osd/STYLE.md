@@ -20,7 +20,7 @@ Text size is an angle at the eye, not a pixel count (INTERFACES.md L13).
 - Capital height of item text: target 20 arc minutes, never below 16 (ISO 9241-303 preferred / minimum), and never
   below 11 pixels (`cap_px_min`: in the font specimens of the earlier font work, 2-bit glyphs below 11 pixels lost
   their stroke shapes). `cap_px = view_mm x tan(arcmin) / 25.4 x ppi`, `ppi = hypot(w, h) / diagonal`.
-- Hint text: 0.85 x item size, but never below the minimum. Title: item size in the dim colour (USER U10 (b)
+- Hint text: item size in the dim colour (0.85 x until 2026-12-29: one size = every letter once in the flash). Title: item size in the dim colour (USER U10 (b)
   2026-12-16: a calmer hierarchy, map words only); it stands out by its place and the space under it.
 - Text em (font pixel size) = cap / 0.7275 (Inter: cap 1490 of 2048 units, `font_inter_metrics.tsv`).
 - The cell height caps the text: the first cell mode that reaches the minimum wins, so a panel can stay below the
@@ -104,8 +104,8 @@ board's profile and fails when it is missing. The tile file header records the F
   the next page's map and tiles, and turns it on again: no tearing, no double buffer (the bench page uses about 10000
   of 10240 words; two pages do not fit). The largest page bounds the memory.
 - A page holds the tiles of every value its items can show (enum choices, digits, the five slider tiles) and tile slots
-  for the longer of its two hint lines (list / edit); the shown hint's tiles are loaded, the other hint is loaded
-  into the same slots when the menu state changes (the hint row shows clear blanks while its tiles load).
+  for the widest text of its bottom line ("Bottom line"); another text is loaded into the same slots when the menu
+  state changes.
 - Headroom (`style.tsv sram_headroom_words` 216 = 3 tiles of 24 x 36, 2.1 %): every page of the worst key
   set x orientation x edit state leaves at least 216 words free, so a longer string or one more tile shows up as a
   build error while there is still a margin, not at the last word. Build error when the largest page's tiles + map
@@ -113,9 +113,9 @@ board's profile and fails when it is missing. The tile file header records the F
   time towards the readable minimum, then the page tries its short forms (`menu.tsv label_short`, short hint); over
   the viewer, the short forms come first. The host test prints the worst case of every profile.
 - Open (menu UX review 2026-12-16, H6): this check counts glyph slots and map words only. The stream generator
-  (tools/gen_osd_page.py) also needs the value-edit glyph slots of its edit records, room in the bank 2 part of
+  (tools/gen_osd_page.py) also needs room in the bank 2 part of
   the stream and room in the tile pool banks, and refuses on the bench profile three key sets this check accepts
-  (rocker5: pool banks, buttons3: bank 2, buttons5: value-edit slots; rocker3 and buttons6 build). Until the
+  (rocker5: pool banks, buttons3: bank 2, buttons5; rocker3 and buttons6 build; tried before 2026-12-29). Until the
   layout uses the stream's own checks, a change that grows the text or the records is proven by a stream build
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in the board's file in hw/boards/ in a scratch copy).
 - The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
@@ -143,7 +143,7 @@ board's profile and fails when it is missing. The tile file header records the F
 | panel width | 20 em, pages and cards | "One width" |
 | title gap | +0.5 em under the title | |
 | group gap | +0.35 em | above the information pages and above Back / Exit ("Page tree") |
-| hint | 0.4 em above, 0.85 x size, dim | short form on narrow panels |
+| bottom line | 0.4 em above, item size, dim | "Bottom line"; short form on narrow panels |
 | icon | one cell, 0.45 em before the label | first page only ("Icons") |
 | every gap between rows | at least 10 lines | a lower map row takes all text away at 90 / 270 |
 | the map row before a row of text at 90 / 270 | at least 16 lines on the bench panel | a lower one draws other pixels in that row; the generator joins a gap row to the rest of the row above it |
@@ -162,7 +162,7 @@ board's profile and fails when it is missing. The tile file header records the F
 - Card padding is optical: the gap from the card top to the cap top of the first row equals the gap from the baseline
   of the last row (hint or item) to the card bottom. The card keeps its height (2 x 0.8 em around the rows); only the
   split between top and bottom moves. Rounding leaves at most one line of difference (bottom side).
-- Compact edit card (USER Amendment 15): the item's row alone, centred on the item's optical line (the cap middle
+- Compact edit card (USER Amendment 15; since 2026-12-29 with the bottom line in the row under it, "Bottom line"): the item's row alone, centred on the item's optical line (the cap middle
   of its first row; a stacked slider item half a row lower) with the card padding of the page split around it; the
   row in the normal state, no pill ("Highlight only in the menu").
 - Numbers per profile at 0 degrees (lines; generated from style.tsv + Inter metrics, quick card of the bench key set):
@@ -252,7 +252,7 @@ of the table above follows it: the edited row
 keeps the value and slider colours of the normal state, its label stays text while the other labels dim. The compact
 card shows its row in the normal state with the pill off, so the quick card (state normal) and the compact card of
 Brightness are one picture in one box (BL-185 item 4). [USER; osd3 p3: tools/osd_design.py item_roles / list_scene,
-tools/gen_osd_page.py edit_rows / compact_scene, ip/osd vrec_look (no row counts as selected while a value-edit
+tools/gen_osd_page.py edit_page / compact_scene, ip/osd vrec_look (no row counts as selected while a value-edit
 state or a compact card is up: the value records draw the not-selected look, VALUE_FIELDS alt); proofs
 tests/host/test_osd_design.py PINNED_EDIT*, test_gen_osd_page.py test_card_compact, test_osd_player.c
 test_edit / test_compact_look]
@@ -331,9 +331,8 @@ The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre 
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
 press opens a page or starts the change of a value (rule 7), held = back one page / close, held on = the whole menu
 closes; an idle menu closes after
-`idle_close` (`../keys/timing.tsv`). Its hint lines: "{up}{down} choose   press select   hold press back" (list),
-"{up}{down} change   press done" (edit); the menu pages show the
-short list form (menu.tsv vkind `short`: the last row says the way out). The bench pins and mockups use rocker3.
+`idle_close` (`../keys/timing.tsv`). Its hint line in the list: "{up}{down} choose  press select"; the way back stands in the last
+row, `Back (or hold)` ("Bottom line"). The bench pins and mockups use rocker3.
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
 `hw/boards/<board>.conf` (`../keys/keysets.tsv`: rocker5, rocker3, buttons3, buttons5, buttons6). The menu states and the
@@ -356,6 +355,20 @@ test_gen_osd_page.py test_fw_enum_rows_have_records, test_svc_menu.c test_every_
 Hint line: generated from `../keys/hints.tsv` for the board's key set and the menu state (list / edit), never fixed
 text (`menu.tsv` hint row `{keys}`). Arrows are glyph names there (`{up}` ...), drawn as the font's arrows. The short
 form is used when the long one does not fit the card or the memory.
+
+### Bottom line (BL-602, 2026-12-29)
+
+- In the list the last line of a menu page is the key help. While the value of a row is changed it says what the row is for,
+  one short sentence, behind the keys that change it: "{up}{down} Lower = warmer. Changes gains". `lines.tsv` has the
+  sentence of every row with a value (page, label); a row without one fails the build, so does a sentence wider than the card.
+- The compact card of a picture row has the same line under the row, so the card says what the setting does where its
+  effect is watched. The brightness card of the closed menu has none.
+- The row Back names the held key that does the same from any row (`hints.tsv` state `back`: `Back (or hold)` on the board's
+  rocker). The first page has Exit and no such words.
+- A row that asks before it acts (Reset) keeps the key help. [its answer stands in the row]
+- Words of the sentences: what the viewer sees, never a signal name; `50 = as it comes` names the value that changes nothing;
+  `Press = use` stands where the value is in force at the press only (spec/keys/README.md "In force at the press").
+- How it is drawn: README.md "Bottom line".
 
 ## Sliders
 
@@ -455,7 +468,7 @@ and the origin registers hold no negative value. So at 180 those hidden rows are
 (tools/gen_osd_page.py `compact_fold`: row heights only), and at 270, where the remap draws no such low row, the remap
 walks only the rows down to the item and one row of the card's padding (`compact_cut`, spec/osd/README.md "Rotation").
 The card keeps the margin of its preset like the quick card (it sat up to 376 px too high). The signal
-card without its row Scaler delay (Signal card On, not With delay) has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
+card without its row Scaler delay (Signal card On, not On + delay) has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
 (5 px on the 13.3" 1920 x 1080 panel, 0 on the bench panel). A hidden row draws nothing, whatever value it shows: every value cell
 of the other rows is blanked, also the cells only a longer value than the built one fills.
 
@@ -471,7 +484,7 @@ A small brightness-only card (menu.tsv page `quick`: label, slider, number; no t
 closed-menu rocker changes the brightness and hides `quick_hide` of spec/keys/timing.tsv (the one source of this time) after the
 last step. Its own default place is
 `quick_position` = bottom (centre), like the volume / brightness card of phones and desktops. The other cards always share
-it: the signal, No signal, refused and reset cards and the compact edit card [the setting that put them at the place of the menu went with BL-602; its record byte `quick_with_menu` stays unused]. The compact card could stand at any of
+it: the signal, No signal, refused and reset cards and the compact edit card [the setting that put them at the place of the menu went with BL-602; its record byte counts the cards of the first start now]. The compact card could stand at any of
 the nine places (tests/host/test_gen_osd_page.py test_card_compact_places: 7 panels, 4 orientations), but at a top place at
 0 / 90 degrees lower than the margin, for the page's rows above the edited one come first in the OSD memory and the origin
 holds no negative value. Its value and range are those
@@ -517,7 +530,7 @@ space; `×` between sizes, `/` between totals, `·` between two values of one ro
 Scaler delay: the label is "Scaler delay", never "input lag". It is the delay from the input's V sync to the panel's
 V sync that the firmware programs (`lib/info_calc` info_scaler_delay()), recomputed at every new plan. The panel's own
 response time and the source's delay are invisible to the firmware and are not included, so the time a person sees
-is longer than this value. On the signal card the delay is a setting ("Signal card" With delay, default off).
+is longer than this value. On the signal card the delay is a setting ("Signal card" On + delay, default off).
 
 Signal card: input and resolution, refresh (`HDMI` / `2048 × 1536`, `Refresh` / `59.94 Hz`) for about 3 s after every new lock
 or mode change (not on a glitch or tune return of the same picture), setting "Signal card" On / Off (default On,
@@ -526,20 +539,47 @@ card_default_debug), at the quick card's place. Vertical placement (USER
 2026-12-14): equal padding above and below; the text row is centred on the card by its optical centre (the middle of
 the cap height of the text, not of the cell), any slider track on the same line.
 
-No signal card: `Input` and `No signal`, at the same place and with the same setting as the signal
-card, `nosignal_card` (spec/power/pwr_timing.tsv, 1 s) after the picture went, until a picture (its signal card takes
-the place) or the signal card's hide time; power saving turns the panel off before that. Not over a shown menu, and not with the backlight off (a start
-without a source). The wording names no reason: a pulled cable and a source that sends nothing look the same to the
-firmware (spec/power/power.md PWR.5V, PWR.CLK). An input outside the mode list is a signal, so it never shows the No signal
-form. The same card's second form, `Settings` and `Reset`, answers a settings reset (spec/keys/README.md
-"Settings reset at power-on").
+No signal card: `HDMI` and `No signal`, at the same place and with the same setting as the signal
+card, `nosignal_card` (spec/power/pwr_timing.tsv, 1 s) after the picture went. It stays until a picture (its signal card
+takes the place) or until power saving turns the panel off (BL-602; before that it went after 3 s and left a black panel
+with no word). In DP builds the label is the input select: `HDMI`, `USB-C`, or `HDMI/USB-C` with Auto [a value record holds 16 cells, so no spaces and no `+`]. With one of two inputs chosen the display looks at that one only, so the
+card has one more line, how to get to the menu to change it (`../keys/hints.tsv` state `input`); with Auto, and in
+one-input builds, the card has no such line. Not over a shown menu, and not with the backlight off (a start without a
+source). The wording names no reason: a pulled cable and a source that sends nothing look the same to the firmware
+(spec/power/power.md PWR.5V, PWR.CLK). An input outside the mode list is a signal, so it never shows the No signal
+form. The same card's last form, `Settings` and `Defaults`, answers a settings reset (spec/keys/README.md
+"Settings reset at power-on") and goes after 3 s.
 
-Refused card (design:refusal-card): four rows, `Input` / `Unsupported`, `Resolution` / `2048 × 1536` and `Refresh` /
-`100.00 Hz` (as measured), and the range the image takes, `Refresh` / `23.00 - 75.00 OK`, after a new lock or mode the mode policy
-refused; in the signal card's place and with its setting; with the backlight off it waits for the light. An input outside the
-mode list, which is not measured, has dashes for the size and the rate. The range row's label names what
-was refused: `Refresh` in Hz, `H frequency` in kHz, `Resolution` or `H / V total` in whole pixels and lines, or `Timing`
-with a dash when no range explains it. The range is written with `-`: the font has no en dash tile.
+Refused card (design:refusal-card): `HDMI` (the shown input) / `Unsupported`, `Resolution` / `2048 × 1536` and `Refresh`
+/ `100.00 Hz` (as measured), the range the display takes, `Accepts` / `23.00 - 75.00 kHz`, and the line `Set the source
+to another mode`, after a new lock or mode the mode policy refused; in the signal card's place and with its setting; with
+the backlight off it waits for the light. It stays like the no signal card. An input outside the mode list, which is not
+measured, has dashes for the size and the rate. The range row reads `Accepts` with its unit, Hz for the refresh rate and
+kHz for the line rate; `Size limits` and `Total limits` in whole pixels and lines have no unit; `Timing` has a dash, when
+no range explains it. The range is written with `-`: the font has no en dash tile.
+
+A card that stays gives way to the menu, to the quick card and to the reset card, and comes again half a second after
+they went, unless a picture came meanwhile. The firmware looks twice a second whether it is still true (`svc/svc_osd.c`
+stay_true()).
+
+## First start
+
+After the first power-on of a board, and after every settings reset, three cards come once a picture is on the lit panel, in
+place of the signal card (after a reset: after the reset card). A menu drawn sideways or a rocker mounted the wrong way
+round is then set right by a push, without a menu to read (`svc/svc_start.c`):
+
+| card | text | place | keys |
+|---|---|---|---|
+| 1 | `Is this text upright?` / `Yes = press   No = push the rocker` | centre | a push of either side turns the card a quarter turn (Rotation), a press keeps it |
+| 2 | `Push the rocker up` / `That side = top.   Press = skip` | centre | the side pushed becomes up (Rocker direction); only on boards with a rocker |
+| 3 | `Ready to use` / `Press = menu   {up}{down} = brightness` | quick card place | goes after 6 s or with the first key, and that key acts: the viewer tries what the card says and it works |
+
+The second lines are texts of the key set (`../keys/hints.tsv` states `upright`, `side`, `closed`), so a board with buttons names its
+buttons. Nobody answers for 15 s: the card goes, comes once more at the next start and then never (a display built
+into something without keys in reach shows it twice). The store value `start_cards` counts this; it is written as the card
+comes, so a power cut before an answer is no answer. A dark panel ends the cards. No other card comes over them. A DEBUG
+image shows them only after a settings reset: a measurement would find them on its picture. A wrong answer can be mended in
+the menu: Menu > Rotation, System > Rocker direction.
 
 ## Portrait and small panels
 

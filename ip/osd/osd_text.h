@@ -20,6 +20,17 @@
  */
 void osd_text_tile(bool turn) BANKED;
 
+/**
+ * osd_text_line() - the text of a bottom line (osd_line of ip/osd/osd_tiles.h) into osd_rd.text
+ *
+ * In: osd_rd.piece = the line set of the page (OSD_PG_FLAG_LINE_SHIFT), osd_rd.text = the menu row
+ * whose value is changed; a row the set does not have (0xFF: no row) gives the text of the list.
+ * osd_rd.piece is 0 after it, the first tile. Beside the texts in code bank 3.
+ *
+ * Return: tiles of the line, 0 = the page has none.
+ */
+uint8_t osd_text_line(void) BANKED;
+
 /*
  * The byte loops of osd_text_tile(), its own (ip/osd/osd_text_run.c: assembler in the image, C in
  * the host tests)

@@ -51,7 +51,7 @@ P80_0F, which the factory firmware also writes, is not written: it changes the c
 | M1A.AUXCTL | P9D_A3 bits 7:6 never 1; bit 0 written 1 only as the start edge after a 0, with the request set | a stray start resends the previous request |
 | M1A.DPCDW | AUX native writes only to 0x600 (value 01), 0x100 (0A), 0x101 (04, or lanes \| EF << 7), 0x102-0x106, 0x107, 0x10A (02, 03); I2C-over-AUX only to read the EDID at 0x50: reads, and a write of the one address byte 00 that says more is to come (`panel_id.md`); `A0` reads only |  |
 | M1A.PWM | FF3A-FF53, FF48 not written; FFF2 stays as M0 | the board routes no PWM output to the backlight adapter; FFF2 bits 7:6 are an R1 rule |
-| M1A.ISR | no ISR writes FE21, FE23, a page M1a uses or the eDP pin functions, with two exceptions: the INT2 crash path's FE23 = 1 (never FE21, rule M1A.RST.VCC), and the INT1 debug slave's DEBUG poke of P36_2C (values 0x00, 0x08, 0x88, row PO.P36.DCRC, `DCLK` gate). INT1 also writes the `A0` request block, which is RAM | one owner (the panel service); the crash path only switches outputs off; the P36_2C poke only selects which CRC the result registers show |
+| M1A.ISR | no ISR writes FE21, FE23, a page M1a uses or the eDP pin functions, with these exceptions: the edges of the software PWM on FE23 (`bl_edge_at`, `bl_edge_now`), the INT2 crash path's FE23 = 1 (never FE21, rule M1A.RST.VCC), and the INT1 debug slave's DEBUG poke of P36_2C (values 0x00, 0x08, 0x88, row PO.P36.DCRC, `DCLK` gate). INT1 also writes the `A0` request block, which is RAM | one owner (the panel service); the crash path only switches outputs off; the P36_2C poke only selects which CRC the result registers show |
 
 ## Failure handling
 

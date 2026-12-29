@@ -28,6 +28,10 @@
 
 #if SILMA_DP
 #include "kernel/int1_dp.h"
+#elif defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+#include "kernel/int1_mem.h"
+#define int1_dp_test(b) int1_mem_test(b)
+#define int1_dp_post(b) int1_mem_post(b)
 #else
 #define int1_dp_test(b) ((void)(b), false)
 #define int1_dp_post(b) ((void)(b), false)

@@ -2251,7 +2251,7 @@ P05.BC	05	0x05BC		MEM_MAIN_READ_VSTART_HI		7:0	-	0x00					display-side (MN) pre-
 P05.BC.rsv7_3	05	0x05BC		MEM_MAIN_READ_VSTART_HI	Reserved	7:3	RSV	0x00								compile		as on RL6492
 P05.BC.vstart_hi	05	0x05BC		MEM_MAIN_READ_VSTART_HI	vstart_hi	2:0	RW	0x00								compile		as on RL6492
 P05.BD	05	0x05BD		MEM_MAIN_READ_VSTART		7:0	-	0x02					MN pre-read V start bits 7:0			compile		as on RL6492
-P05.BD.vstart	05	0x05BD		MEM_MAIN_READ_VSTART	vstart	7:0	RW	0x02								compile		as on RL6492
+P05.BD.vstart	05	0x05BD		MEM_MAIN_READ_VSTART	vstart	7:0	RW	0x02	FRAME=0x02							compile		as on RL6492
 P05.BE	05	0x05BE		MEM_MAIN_PIXELS_HI		7:0	-	0x00					MN pixel number bits 11:8 (3:0)			compile		as on RL6492
 P05.BE.addr_toggle	05	0x05BE		MEM_MAIN_PIXELS_HI	addr_toggle	7:4	RW	0x00								compile		as on RL6492
 P05.BE.pixels_hi	05	0x05BE		MEM_MAIN_PIXELS_HI	pixels_hi	3:0	RW	0x00								compile		as on RL6492
@@ -2285,6 +2285,19 @@ P05.E4.one_frame	05	0x05E4		MEM_IN_ONE_FRAME	one_frame	7	RW	0	OFF=0x0;ON=0x1				
 P05.E4.one_frame_mode	05	0x05E4		MEM_IN_ONE_FRAME	one_frame_mode	6	RW	0	OFF=0x0;ON=0x1							compile		as on RL6492, named values too, not tried on this die
 P05.E4.rsv5_4	05	0x05E4		MEM_IN_ONE_FRAME	Reserved	5:4	RSV	0								compile		as on RL6492, not tried on this die
 P05.E4.dhf_len	05	0x05E4		MEM_IN_ONE_FRAME	dhf_len	3:0	RW	0								compile		as on RL6492, not tried on this die
+P05.E5	05	0x05E5		MEM_IN_GUARD_LEN_M		7:0	-	0					write guard of one frame: lines of a stored frame x lines read a ms, bits 15:8			compile		
+P05.E5.len	05	0x05E5		MEM_IN_GUARD_LEN_M	len	7:0	RW	0								compile		
+P05.E6	05	0x05E6		MEM_IN_GUARD_LEN_L		7:0	-	0					the same, bits 7:0			compile		
+P05.E6.len	05	0x05E6		MEM_IN_GUARD_LEN_L	len	7:0	RW	0								compile		
+P05.E7	05	0x05E7		MEM_IN_GUARD_RATE		7:0	-	0					write guard: lines written a ms			compile		
+P05.E7.rate	05	0x05E7		MEM_IN_GUARD_RATE	rate	7:0	RW	0								compile		
+P05.E8	05	0x05E8		MEM_IN_GUARD_LINES		7:0	-	0					write guard: margin in lines, bits 7:0			compile		
+P05.E8.lines	05	0x05E8		MEM_IN_GUARD_LINES	lines	7:0	RW	0	MARGIN=0x02							compile		
+P05.E9	05	0x05E9		MEM_IN_GUARD_HI		7:0	-	0					write guard: high bits of both margins			compile		
+P05.E9.lines_hi	05	0x05E9		MEM_IN_GUARD_HI	lines_hi	7:4	RW	0					signed			compile		
+P05.E9.ahead_hi	05	0x05E9		MEM_IN_GUARD_HI	ahead_hi	3:0	RW	0								compile		
+P05.EA	05	0x05EA		MEM_IN_GUARD_AHEAD		7:0	-	0					write guard: margin for what the display side reads ahead, lines, bits 7:0			compile		
+P05.EA.ahead	05	0x05EA		MEM_IN_GUARD_AHEAD	ahead	7:0	RW	0								compile		
 P05.F2	05	0x05F2		MEM_IN_TEST		7:0	-	0x00					IN1 test register			compile		comes up 01 on the RTD2556T, not 00 as on RL6492; 1 = no picture from the line buffer
 P05.F2.bist_reset	05	0x05F2		MEM_IN_TEST	bist_reset	7:7	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
 P05.F2.bist_clk	05	0x05F2		MEM_IN_TEST	bist_clk	6:6	RW	0x00	OFF=0x0;ON=0x1							compile		as on RL6492
@@ -2772,3 +2785,348 @@ P71.CD.apss	71	0x71CD		HDMIRX_PKT_ADDR	apss	7:0	RW	0								compile		P02.CD on R
 P71.CE	71	0x71CE		HDMIRX_PKT_DATA		7:0	-	0					packet storage SRAM data			compile		P02.CE on RL6492, not tried on this die
 P71.CE.dpss	71	0x71CE		HDMIRX_PKT_DATA	dpss	7:0	RO	0								compile		P02.CE on RL6492, not tried on this die
 P71.CE[04].byte	71	0x71CE	0x04	HDMIRX_AVI_BYTE1	byte	7:0	RO	-					AVI InfoFrame data byte 1: colour format Y (bits 6:5: 0 RGB, 1 YCbCr 4:2:2, 2 YCbCr 4:4:4, 3 YCbCr 4:2:0), scan info (bits 1:0)			compile		P02.CE[04] on RL6492, not tried on this die
+P00.F5	00	0x00F5		MEM_PLL_MULT		7:0	-	0x3A					PLL of the frame memory: multiplier - 2, low byte			compile		
+P00.F5.m	00	0x00F5		MEM_PLL_MULT	m	7:0	RW4	0x3A			unknown					compile		
+P00.F6	00	0x00F6		MEM_PLL_DIV		7:0	-	0x10					PLL of the frame memory: dividers			compile		
+P00.F6.spare	00	0x00F6		MEM_PLL_DIV	spare	7	RW	0x00								compile		
+P00.F6.n_off	00	0x00F6		MEM_PLL_DIV	n_off	6	RW	0x00					1 = input divider bypassed			compile		
+P00.F6.out_div	00	0x00F6		MEM_PLL_DIV	out_div	5:4	RW	0x01					output divided by 2 to this power			compile		
+P00.F6.n	00	0x00F6		MEM_PLL_DIV	n	3:0	RW4	0x00			unknown		input divider - 2, low bits			compile		
+P00.F7	00	0x00F7		MEM_PLL_LOOP		7:0	-	0x7B					PLL of the frame memory: loop filter			compile		
+P00.F7.r	00	0x00F7		MEM_PLL_LOOP	r	7:5	RW	0x03					resistor code			compile		
+P00.F7.c	00	0x00F7		MEM_PLL_LOOP	c	4:3	RW	0x03					capacitor code			compile		
+P00.F7.pump	00	0x00F7		MEM_PLL_LOOP	pump	2:0	RW	0x03					charge pump code			compile		
+P00.F8	00	0x00F8		MEM_PLL_CTRL		7:0	-	0x19					PLL of the frame memory: power and watchdog			compile		
+P00.F8.wd	00	0x00F8		MEM_PLL_CTRL	wd	7	RO	0x00					watchdog status			compile		
+P00.F8.wd_reset	00	0x00F8		MEM_PLL_CTRL	wd_reset	6	RW	0x00								compile		
+P00.F8.wd_set	00	0x00F8		MEM_PLL_CTRL	wd_set	5	RW	0x00					a pulse sets the oscillator to its middle			compile		
+P00.F8.tune_dir	00	0x00F8		MEM_PLL_CTRL	tune_dir	4	RW	0x01								compile		
+P00.F8.tune_stop	00	0x00F8		MEM_PLL_CTRL	tune_stop	3	RW	0x01								compile		
+P00.F8.freeze	00	0x00F8		MEM_PLL_CTRL	freeze	2	RW	0x00								compile		
+P00.F8.vco_reset	00	0x00F8		MEM_PLL_CTRL	vco_reset	1	RW	0x00								compile		
+P00.F8.off	00	0x00F8		MEM_PLL_CTRL	off	0	RW	0x01	RUN=0;OFF=1							compile		
+P00.F9	00	0x00F9		MEM_PLL_CAL		7:0	-	0xC1					PLL of the frame memory: calibration of its oscillator			compile		
+P00.F9.band	00	0x00F9		MEM_PLL_CAL	band	7:6	RW	0x03					band without calibration			compile		
+P00.F9.bypass	00	0x00F9		MEM_PLL_CAL	bypass	5	RW	0x00					1 = calibration bypassed			compile		
+P00.F9.valid	00	0x00F9		MEM_PLL_CAL	valid	4	RW	0x00								compile		
+P00.F9.latch	00	0x00F9		MEM_PLL_CAL	latch	3	RW	0x00								compile		
+P00.F9.compare	00	0x00F9		MEM_PLL_CAL	compare	2	RW	0x00								compile		
+P00.F9.cp	00	0x00F9		MEM_PLL_CAL	cp	1	RW	0x00								compile		
+P00.F9.swallow	00	0x00F9		MEM_PLL_CAL	swallow	0	RW	0x01								compile		
+P00.FA	00	0x00FA		MEM_PLL_OFFSET_H		7:0	-	0x00					fine offset of the memory clock, high bits			compile		
+P00.FA.spare	00	0x00FA		MEM_PLL_OFFSET_H	spare	7:4	RW	0x00								compile		
+P00.FA.offset	00	0x00FA		MEM_PLL_OFFSET_H	offset	3:0	RW4	0x00			P00.FC.load					compile		
+P00.FB	00	0x00FB		MEM_PLL_OFFSET_L		7:0	-	0x00					fine offset of the memory clock, low byte: the clock is lower by offset / 32768			compile		
+P00.FB.offset	00	0x00FB		MEM_PLL_OFFSET_L	offset	7:0	RW4	0x00			P00.FC.load					compile		
+P00.FC	00	0x00FC		MEM_PLL_SPREAD		7:0	-	0x00					spread and offset stage of the memory clock			compile		
+P00.FC.range	00	0x00FC		MEM_PLL_SPREAD	range	7:4	RW4	0x00			P00.FC.load					compile		
+P00.FC.rate	00	0x00FC		MEM_PLL_SPREAD	rate	3	RW4	0x00			P00.FC.load					compile		
+P00.FC.load	00	0x00FC		MEM_PLL_SPREAD	load	2	RW	0x00					1 = take offset and spread, clears itself			compile		
+P00.FC.test	00	0x00FC		MEM_PLL_SPREAD	test	1	RW	0x00								compile		
+P00.FC.on	00	0x00FC		MEM_PLL_SPREAD	on	0	RW	0x00								compile		
+P00.FD	00	0x00FD		MEM_PLL_VCO		7:0	-	0x4B					PLL of the frame memory: oscillator supply and results			compile		
+P00.FD.swallow_off	00	0x00FD		MEM_PLL_VCO	swallow_off	7	RW	0x00								compile		
+P00.FD.volt	00	0x00FD		MEM_PLL_VCO	volt	6:5	RW	0x02					supply code of the oscillator			compile		
+P00.FD.reload	00	0x00FD		MEM_PLL_VCO	reload	4	RO	0x00								compile		
+P00.FD.cal2	00	0x00FD		MEM_PLL_VCO	cal2	3	RO	0x01								compile		
+P00.FD.cal1	00	0x00FD		MEM_PLL_VCO	cal1	2	RO	0x00								compile		
+P00.FD.band_now	00	0x00FD		MEM_PLL_VCO	band_now	1:0	RO	0x03								compile		
+P00.FE	00	0x00FE		MEM_PLL_SPARE		7:0	-	0x00					PLL of the frame memory: spare bits			compile		
+P00.FE.rsv7_5	00	0x00FE		MEM_PLL_SPARE	rsv7_5	7:5	RSV	0x00								compile		
+P00.FE.spare	00	0x00FE		MEM_PLL_SPARE	spare	4:0	RW	0x00								compile		
+P00.FF	00	0x00FF		MEM_PLL_MULT_DIV_H		7:0	-	0x00					PLL of the frame memory: high bits of the dividers			compile		
+P00.FF.rsv7_6	00	0x00FF		MEM_PLL_MULT_DIV_H	rsv7_6	7:6	RSV	0x00								compile		
+P00.FF.m	00	0x00FF		MEM_PLL_MULT_DIV_H	m	5:4	RW4	0x00			unknown					compile		
+P00.FF.n	00	0x00FF		MEM_PLL_MULT_DIV_H	n	3:0	RW4	0x00			unknown					compile		
+P04.00	04	0x0400		MEM_DRAM_PAD		7:0	-	0x0E					pads of the frame memory			compile		
+P04.00.debug	04	0x0400		MEM_DRAM_PAD	debug	7	RW	0x00								compile		
+P04.00.spare	04	0x0400		MEM_DRAM_PAD	spare	6	RW	0x00								compile		
+P04.00.in_en	04	0x0400		MEM_DRAM_PAD	in_en	5	RW	0x00					input amplifiers on			compile		
+P04.00.vref	04	0x0400		MEM_DRAM_PAD	vref	4	RW	0x00					reference of the inputs: 0 inside			compile		
+P04.00.amp1_off	04	0x0400		MEM_DRAM_PAD	amp1_off	3	RW	0x01					amplifiers of data 15:8 off			compile		
+P04.00.amp0_off	04	0x0400		MEM_DRAM_PAD	amp0_off	2	RW	0x01					amplifiers of data 7:0 off			compile		
+P04.00.ref_off	04	0x0400		MEM_DRAM_PAD	ref_off	1	RW	0x01					reference amplifier off			compile		
+P04.00.sdr	04	0x0400		MEM_DRAM_PAD	sdr	0	RW	0x00					1 = single data rate			compile		
+P04.01	04	0x0401		MEM_DRAM_CK_PAD		7:0	-	0x80					clock pad of the memory			compile		
+P04.01.out	04	0x0401		MEM_DRAM_CK_PAD	out	7	RW	0x01					clock leaves the chip			compile		
+P04.01.spare	04	0x0401		MEM_DRAM_CK_PAD	spare	6:2	RW	0x00								compile		
+P04.01.drive2	04	0x0401		MEM_DRAM_CK_PAD	drive2	1	RW	0x00								compile		
+P04.01.drive1	04	0x0401		MEM_DRAM_CK_PAD	drive1	0	RW	0x00								compile		
+P04.02	04	0x0402		MEM_DRAM_CK_DRIVE		7:0	-	0x00					clock pad: drive codes			compile		
+P04.02.p	04	0x0402		MEM_DRAM_CK_DRIVE	p	7:6	RW	0x00								compile		
+P04.02.n	04	0x0402		MEM_DRAM_CK_DRIVE	n	5:4	RW	0x00								compile		
+P04.02.p2	04	0x0402		MEM_DRAM_CK_DRIVE	p2	3:2	RW	0x00								compile		
+P04.02.n2	04	0x0402		MEM_DRAM_CK_DRIVE	n2	1:0	RW	0x00								compile		
+P04.03	04	0x0403		MEM_DRAM_ADDR_DRIVE		7:0	-	0x00					command and address pads: drive codes			compile		
+P04.03.p	04	0x0403		MEM_DRAM_ADDR_DRIVE	p	7:6	RW	0x00								compile		
+P04.03.n	04	0x0403		MEM_DRAM_ADDR_DRIVE	n	5:4	RW	0x00								compile		
+P04.03.spare	04	0x0403		MEM_DRAM_ADDR_DRIVE	spare	3:2	RW	0x00								compile		
+P04.03.drive2	04	0x0403		MEM_DRAM_ADDR_DRIVE	drive2	1	RW	0x00								compile		
+P04.03.drive1	04	0x0403		MEM_DRAM_ADDR_DRIVE	drive1	0	RW	0x00								compile		
+P04.04	04	0x0404		MEM_DRAM_DQS0_PAD		7:0	-	0x00					pads of the memory, strobe of data 7:0: terminator and extra drive			compile		
+P04.04.spare	04	0x0404		MEM_DRAM_DQS0_PAD	spare	7:4	RW	0x00								compile		
+P04.04.term	04	0x0404		MEM_DRAM_DQS0_PAD	term	3	RW	0x00								compile		
+P04.04.schmitt	04	0x0404		MEM_DRAM_DQS0_PAD	schmitt	2	RW	0x00								compile		
+P04.04.drive2	04	0x0404		MEM_DRAM_DQS0_PAD	drive2	1	RW	0x00								compile		
+P04.04.drive1	04	0x0404		MEM_DRAM_DQS0_PAD	drive1	0	RW	0x00								compile		
+P04.05	04	0x0405		MEM_DRAM_DQS0_DRIVE		7:0	-	0x00					pads of the memory, strobe of data 7:0: drive and terminator codes			compile		
+P04.05.p	04	0x0405		MEM_DRAM_DQS0_DRIVE	p	7:6	RW	0x00								compile		
+P04.05.n	04	0x0405		MEM_DRAM_DQS0_DRIVE	n	5:4	RW	0x00								compile		
+P04.05.term_p	04	0x0405		MEM_DRAM_DQS0_DRIVE	term_p	3:2	RW	0x00								compile		
+P04.05.term_n	04	0x0405		MEM_DRAM_DQS0_DRIVE	term_n	1:0	RW	0x00								compile		
+P04.06	04	0x0406		MEM_DRAM_DQ0_PAD		7:0	-	0x00					pads of the memory, data 7:0: terminator and extra drive			compile		
+P04.06.mask	04	0x0406		MEM_DRAM_DQ0_PAD	mask	7	RW	0x00								compile		
+P04.06.spare	04	0x0406		MEM_DRAM_DQ0_PAD	spare	6:4	RW	0x00								compile		
+P04.06.term	04	0x0406		MEM_DRAM_DQ0_PAD	term	3	RW	0x00								compile		
+P04.06.schmitt	04	0x0406		MEM_DRAM_DQ0_PAD	schmitt	2	RW	0x00								compile		
+P04.06.drive2	04	0x0406		MEM_DRAM_DQ0_PAD	drive2	1	RW	0x00								compile		
+P04.06.drive1	04	0x0406		MEM_DRAM_DQ0_PAD	drive1	0	RW	0x00								compile		
+P04.07	04	0x0407		MEM_DRAM_DQ0_DRIVE		7:0	-	0x00					pads of the memory, data 7:0: drive and terminator codes			compile		
+P04.07.p	04	0x0407		MEM_DRAM_DQ0_DRIVE	p	7:6	RW	0x00								compile		
+P04.07.n	04	0x0407		MEM_DRAM_DQ0_DRIVE	n	5:4	RW	0x00								compile		
+P04.07.term_p	04	0x0407		MEM_DRAM_DQ0_DRIVE	term_p	3:2	RW	0x00								compile		
+P04.07.term_n	04	0x0407		MEM_DRAM_DQ0_DRIVE	term_n	1:0	RW	0x00								compile		
+P04.08	04	0x0408		MEM_DRAM_DQS1_PAD		7:0	-	0x00					pads of the memory, strobe of data 15:8: terminator and extra drive			compile		
+P04.08.spare	04	0x0408		MEM_DRAM_DQS1_PAD	spare	7:4	RW	0x00								compile		
+P04.08.term	04	0x0408		MEM_DRAM_DQS1_PAD	term	3	RW	0x00								compile		
+P04.08.schmitt	04	0x0408		MEM_DRAM_DQS1_PAD	schmitt	2	RW	0x00								compile		
+P04.08.drive2	04	0x0408		MEM_DRAM_DQS1_PAD	drive2	1	RW	0x00								compile		
+P04.08.drive1	04	0x0408		MEM_DRAM_DQS1_PAD	drive1	0	RW	0x00								compile		
+P04.09	04	0x0409		MEM_DRAM_DQS1_DRIVE		7:0	-	0x00					pads of the memory, strobe of data 15:8: drive and terminator codes			compile		
+P04.09.p	04	0x0409		MEM_DRAM_DQS1_DRIVE	p	7:6	RW	0x00								compile		
+P04.09.n	04	0x0409		MEM_DRAM_DQS1_DRIVE	n	5:4	RW	0x00								compile		
+P04.09.term_p	04	0x0409		MEM_DRAM_DQS1_DRIVE	term_p	3:2	RW	0x00								compile		
+P04.09.term_n	04	0x0409		MEM_DRAM_DQS1_DRIVE	term_n	1:0	RW	0x00								compile		
+P04.0A	04	0x040A		MEM_DRAM_DQ1_PAD		7:0	-	0x00					pads of the memory, data 15:8: terminator and extra drive			compile		
+P04.0A.mask	04	0x040A		MEM_DRAM_DQ1_PAD	mask	7	RW	0x00								compile		
+P04.0A.spare	04	0x040A		MEM_DRAM_DQ1_PAD	spare	6:4	RW	0x00								compile		
+P04.0A.term	04	0x040A		MEM_DRAM_DQ1_PAD	term	3	RW	0x00								compile		
+P04.0A.schmitt	04	0x040A		MEM_DRAM_DQ1_PAD	schmitt	2	RW	0x00								compile		
+P04.0A.drive2	04	0x040A		MEM_DRAM_DQ1_PAD	drive2	1	RW	0x00								compile		
+P04.0A.drive1	04	0x040A		MEM_DRAM_DQ1_PAD	drive1	0	RW	0x00								compile		
+P04.0B	04	0x040B		MEM_DRAM_DQ1_DRIVE		7:0	-	0x00					pads of the memory, data 15:8: drive and terminator codes			compile		
+P04.0B.p	04	0x040B		MEM_DRAM_DQ1_DRIVE	p	7:6	RW	0x00								compile		
+P04.0B.n	04	0x040B		MEM_DRAM_DQ1_DRIVE	n	5:4	RW	0x00								compile		
+P04.0B.term_p	04	0x040B		MEM_DRAM_DQ1_DRIVE	term_p	3:2	RW	0x00								compile		
+P04.0B.term_n	04	0x040B		MEM_DRAM_DQ1_DRIVE	term_n	1:0	RW	0x00								compile		
+P04.10	04	0x0410		MEM_DRAM_PAD2		7:0	-	0x0E					second copy of DRAM_PAD, not used: its amplifiers stay off			compile		
+P04.10.debug	04	0x0410		MEM_DRAM_PAD2	debug	7	RW	0x00								compile		
+P04.10.spare	04	0x0410		MEM_DRAM_PAD2	spare	6	RW	0x00								compile		
+P04.10.in_en	04	0x0410		MEM_DRAM_PAD2	in_en	5	RW	0x00					input amplifiers on			compile		
+P04.10.vref	04	0x0410		MEM_DRAM_PAD2	vref	4	RW	0x00					reference of the inputs: 0 inside			compile		
+P04.10.amp1_off	04	0x0410		MEM_DRAM_PAD2	amp1_off	3	RW	0x01					amplifiers of data 15:8 off			compile		
+P04.10.amp0_off	04	0x0410		MEM_DRAM_PAD2	amp0_off	2	RW	0x01					amplifiers of data 7:0 off			compile		
+P04.10.ref_off	04	0x0410		MEM_DRAM_PAD2	ref_off	1	RW	0x01					reference amplifier off			compile		
+P04.10.sdr	04	0x0410		MEM_DRAM_PAD2	sdr	0	RW	0x00					1 = single data rate			compile		
+P04.A1	04	0x04A1		MEM_DRAM_ROW_DELAY		7:0	-	0x1B					memory controller: clocks from a row opened to its first access			compile		
+P04.A1.dll	04	0x04A1		MEM_DRAM_ROW_DELAY	dll	7	RW	0x00								compile		
+P04.A1.spare	04	0x04A1		MEM_DRAM_ROW_DELAY	spare	6	RW	0x00								compile		
+P04.A1.read	04	0x04A1		MEM_DRAM_ROW_DELAY	read	5:3	RW	0x03								compile		
+P04.A1.write	04	0x04A1		MEM_DRAM_ROW_DELAY	write	2:0	RW	0x03								compile		
+P04.A2	04	0x04A2		MEM_DRAM_MODE		7:0	-	0x64					memory controller: what goes into the mode register of the memory			compile		
+P04.A2.cas	04	0x04A2		MEM_DRAM_MODE	cas	7:5	RW	0x03					read latency code of the memory			compile		
+P04.A2.interleave	04	0x04A2		MEM_DRAM_MODE	interleave	4	RW	0x00								compile		
+P04.A2.burst	04	0x04A2		MEM_DRAM_MODE	burst	3:1	RW	0x02					burst length code			compile		
+P04.A2.send	04	0x04A2		MEM_DRAM_MODE	send	0	RW	0x00								compile		
+P04.A3	04	0x04A3		MEM_DRAM_REFRESH_TIME		7:0	-	0x0D					memory controller: clocks one refresh takes			compile		
+P04.A3.time	04	0x04A3		MEM_DRAM_REFRESH_TIME	time	7:0	RW	0x0D								compile		
+P04.A4	04	0x04A4		MEM_DRAM_CTRL		7:0	-	0x83					memory controller: reset, columns, precharge			compile		
+P04.A4.close_all	04	0x04A4		MEM_DRAM_CTRL	close_all	7	RW	0x01								compile		
+P04.A4.close_now	04	0x04A4		MEM_DRAM_CTRL	close_now	6	RW	0x00								compile		
+P04.A4.columns	04	0x04A4		MEM_DRAM_CTRL	columns	5	RW	0x00								compile		
+P04.A4.reset	04	0x04A4		MEM_DRAM_CTRL	reset	4	RW	0x00	RUN=0;RESET=1							compile		
+P04.A4.close_time	04	0x04A4		MEM_DRAM_CTRL	close_time	3:0	RW	0x03					clocks a precharge takes			compile		
+P04.A5	04	0x04A5		MEM_DRAM_TYPE		7:0	-	0x01					memory controller: size, banks, read latency			compile		
+P04.A5.size	04	0x04A5		MEM_DRAM_TYPE	size	7:6	RW	0x00								compile		
+P04.A5.banks	04	0x04A5		MEM_DRAM_TYPE	banks	5	RW	0x00								compile		
+P04.A5.hung	04	0x04A5		MEM_DRAM_TYPE	hung	4	RO	0x00								compile		
+P04.A5.hung_en	04	0x04A5		MEM_DRAM_TYPE	hung_en	3	RW	0x00								compile		
+P04.A5.cas	04	0x04A5		MEM_DRAM_TYPE	cas	2:0	RW	0x01					read latency code of the controller			compile		
+P04.A6	04	0x04A6		MEM_DRAM_CKE		7:0	-	0x00					memory controller: data rate and clock enable			compile		
+P04.A6.sdr	04	0x04A6		MEM_DRAM_CKE	sdr	7	RW	0x00					1 = single data rate			compile		
+P04.A6.spare	04	0x04A6		MEM_DRAM_CKE	spare	6:3	RW	0x00								compile		
+P04.A6.auto_off	04	0x04A6		MEM_DRAM_CKE	auto_off	2	RW	0x00								compile		
+P04.A6.low	04	0x04A6		MEM_DRAM_CKE	low	1	RW	0x00								compile		
+P04.A6.high	04	0x04A6		MEM_DRAM_CKE	high	0	RW	0x00								compile		
+P04.A7	04	0x04A7		MEM_DRAM_REFRESH_EVERY		7:0	-	0x81					memory controller: interval between two refreshes			compile		
+P04.A7.every	04	0x04A7		MEM_DRAM_REFRESH_EVERY	every	7:0	RW	0x81								compile		
+P04.A8	04	0x04A8		MEM_DRAM_CLK_ALIGN		7:0	-	0x00					reset of the dividers behind the memory PLL			compile		
+P04.A8.reset	04	0x04A8		MEM_DRAM_CLK_ALIGN	reset	7	RW	0x00	RUN=0;RESET=1							compile		
+P04.A8.rsv6_0	04	0x04A8		MEM_DRAM_CLK_ALIGN	rsv6_0	6:0	RSV	0x00								compile		
+P04.AA	04	0x04AA		MEM_DRAM_SLOTS_REFRESH		7:0	-	0xFF					arbiter: slots of the refresh, one bit a slot of eight			compile		
+P04.AA.slots	04	0x04AA		MEM_DRAM_SLOTS_REFRESH	slots	7:0	RW4	0xFF			unknown					compile		
+P04.AB	04	0x04AB		MEM_DRAM_SLOTS_MCU		7:0	-	0x20					arbiter: slots of the test port			compile		
+P04.AB.slots	04	0x04AB		MEM_DRAM_SLOTS_MCU	slots	7:0	RW4	0x20			unknown					compile		
+P04.AC	04	0x04AC		MEM_DRAM_SLOTS_WRITE		7:0	-	0xAA					arbiter: slots of the captured picture			compile		
+P04.AC.slots	04	0x04AC		MEM_DRAM_SLOTS_WRITE	slots	7:0	RW4	0xAA			unknown					compile		
+P04.AE	04	0x04AE		MEM_DRAM_SLOTS_READ		7:0	-	0x55					arbiter: slots of the shown picture			compile		
+P04.AE.slots	04	0x04AE		MEM_DRAM_SLOTS_READ	slots	7:0	RW4	0x55			unknown					compile		
+P04.B0	04	0x04B0		MEM_DRAM_SLOTS_OD_READ		7:0	-	0xAA					arbiter: slots of the overdrive, reading			compile		
+P04.B0.slots	04	0x04B0		MEM_DRAM_SLOTS_OD_READ	slots	7:0	RW4	0xAA			unknown					compile		
+P04.B1	04	0x04B1		MEM_DRAM_SLOTS_OD_WRITE		7:0	-	0x55					arbiter: slots of the overdrive, writing			compile		
+P04.B1.slots	04	0x04B1		MEM_DRAM_SLOTS_OD_WRITE	slots	7:0	RW4	0x55			unknown					compile		
+P04.B5	04	0x04B5		MEM_DRAM_STATUS		7:0	-	0x00					memory controller: status			compile		
+P04.B5.rsv7_1	04	0x04B5		MEM_DRAM_STATUS	rsv7_1	7:1	RSV	0x00								compile		
+P04.B5.ready	04	0x04B5		MEM_DRAM_STATUS	ready	0	RO	0x00					the controller came out of its reset; says nothing about a memory behind it			compile		
+P04.B7	04	0x04B7		MEM_DRAM_POWER		7:0	-	0x00					memory controller: power saving			compile		
+P04.B7.sleep	04	0x04B7		MEM_DRAM_POWER	sleep	7	RW	0x00								compile		
+P04.B7.sleeping	04	0x04B7		MEM_DRAM_POWER	sleeping	6	RO	0x00								compile		
+P04.B7.kind	04	0x04B7		MEM_DRAM_POWER	kind	5:4	RW	0x00								compile		
+P04.B7.cke_high	04	0x04B7		MEM_DRAM_POWER	cke_high	3	RW	0x00								compile		
+P04.B7.rsv2_0	04	0x04B7		MEM_DRAM_POWER	rsv2_0	2:0	RSV	0x00								compile		
+P04.B8	04	0x04B8		MEM_DRAM_PORT_ADDR_H		7:0	-	0x00					test port: address of a 16 bit word, bits 22:16			compile		
+P04.B8.rsv7	04	0x04B8		MEM_DRAM_PORT_ADDR_H	rsv7	7	RSV	0x00								compile		
+P04.B8.addr	04	0x04B8		MEM_DRAM_PORT_ADDR_H	addr	6:0	RW	0x00								compile		
+P04.B9	04	0x04B9		MEM_DRAM_PORT_ADDR_M		7:0	-	0x00					test port: address, bits 15:8			compile		
+P04.B9.addr	04	0x04B9		MEM_DRAM_PORT_ADDR_M	addr	7:0	RW	0x00								compile		
+P04.BA	04	0x04BA		MEM_DRAM_PORT_ADDR_L		7:0	-	0x00					test port: address, bits 7:0			compile		
+P04.BA.addr	04	0x04BA		MEM_DRAM_PORT_ADDR_L	addr	7:0	RW	0x00								compile		
+P04.BB	04	0x04BB		MEM_DRAM_PORT_CMD		7:0	-	0x00					test port: command and index of the buffer			compile		
+P04.BB.cmd	04	0x04BB		MEM_DRAM_PORT_CMD	cmd	7:5	RW	0x00	NONE=0;WRITE=4;READ=5				goes back to NONE when it is done			compile		
+P04.BB.index	04	0x04BB		MEM_DRAM_PORT_CMD	index	4:0	RW	0x00								compile		
+P04.BC	04	0x04BC		MEM_DRAM_PORT_DATA		7:0	-	0xFF					test port: the buffer of 32 bytes, the index moves on with every access			compile		
+P04.BC.data	04	0x04BC		MEM_DRAM_PORT_DATA	data	7:0	RW	-								compile		
+P04.BD	04	0x04BD		MEM_DRAM_PORT_LEN		7:0	-	0x02					test port: length of a read			compile		
+P04.BD.online	04	0x04BD		MEM_DRAM_PORT_LEN	online	7	RW	0x00								compile		
+P04.BD.len	04	0x04BD		MEM_DRAM_PORT_LEN	len	6:0	RW	0x02								compile		
+P04.BE	04	0x04BE		MEM_DRAM_PHASE_LOAD		7:0	-	0x00					delays of the memory: when new ones are taken			compile		
+P04.BE.rsv7	04	0x04BE		MEM_DRAM_PHASE_LOAD	rsv7	7	RSV	0x00								compile		
+P04.BE.write_now	04	0x04BE		MEM_DRAM_PHASE_LOAD	write_now	6	RW	0x00	OFF=0;ON=1				1 = take the write delays now			compile		
+P04.BE.write_idle	04	0x04BE		MEM_DRAM_PHASE_LOAD	write_idle	5	RW	0x00	OFF=0;ON=1				take them only with the controller idle			compile		
+P04.BE.cal_sel	04	0x04BE		MEM_DRAM_PHASE_LOAD	cal_sel	4	RW	0x00								compile		
+P04.BE.cal_wait	04	0x04BE		MEM_DRAM_PHASE_LOAD	cal_wait	3	RW	0x00								compile		
+P04.BE.cal	04	0x04BE		MEM_DRAM_PHASE_LOAD	cal	2	RW	0x00								compile		
+P04.BE.hold	04	0x04BE		MEM_DRAM_PHASE_LOAD	hold	1	RW	0x00	OFF=0;ON=1				new delays wait for a load			compile		
+P04.BE.read_now	04	0x04BE		MEM_DRAM_PHASE_LOAD	read_now	0	RW	0x00								compile		
+P04.C1	04	0x04C1		MEM_DRAM_CK_DELAY		7:0	-	0x00					delay of the memory clock, in steps of the delay line			compile		
+P04.C1.delay	04	0x04C1		MEM_DRAM_CK_DELAY	delay	7:0	RW4	0x00			unknown					compile		
+P04.C9	04	0x04C9		MEM_DRAM_STOP_TIME		7:0	-	0x02					clocks the memory clock stands still when its delay changes			compile		
+P04.C9.time	04	0x04C9		MEM_DRAM_STOP_TIME	time	7:0	RW	0x02								compile		
+P04.CA	04	0x04CA		MEM_DRAM_STOP_WAIT		7:0	-	0x02					clocks to wait behind that			compile		
+P04.CA.time	04	0x04CA		MEM_DRAM_STOP_WAIT	time	7:0	RW	0x02								compile		
+P04.CB	04	0x04CB		MEM_DRAM_CK_CAL		7:0	-	0x00					measure of the clock delay line			compile		
+P04.CB.rsv7_5	04	0x04CB		MEM_DRAM_CK_CAL	rsv7_5	7:5	RSV	0x00								compile		
+P04.CB.sel	04	0x04CB		MEM_DRAM_CK_CAL	sel	4	RW	0x00								compile		
+P04.CB.wait	04	0x04CB		MEM_DRAM_CK_CAL	wait	3	RW	0x00								compile		
+P04.CB.on	04	0x04CB		MEM_DRAM_CK_CAL	on	2	RW	0x00	OFF=0;ON=1							compile		
+P04.CB.rsv1_0	04	0x04CB		MEM_DRAM_CK_CAL	rsv1_0	1:0	RSV	0x00								compile		
+P04.CC	04	0x04CC		MEM_DRAM_CK_STEPS		7:0	-	0x00					measured: steps of the clock delay line in half a clock			compile		
+P04.CC.rsv7	04	0x04CC		MEM_DRAM_CK_STEPS	rsv7	7	RSV	0x00								compile		
+P04.CC.steps	04	0x04CC		MEM_DRAM_CK_STEPS	steps	6:0	RO	0x00								compile		
+P04.CD	04	0x04CD		MEM_DRAM_WR_DQS0		7:0	-	0x00					delay of the write strobe of data 7:0			compile		
+P04.CD.rsv7	04	0x04CD		MEM_DRAM_WR_DQS0	rsv7	7	RSV	0x00								compile		
+P04.CD.delay	04	0x04CD		MEM_DRAM_WR_DQS0	delay	6:0	RW4	0x00			P04.BE.write_now					compile		
+P04.CE	04	0x04CE		MEM_DRAM_WR_DQS1		7:0	-	0x00					delay of the write strobe of data 15:8			compile		
+P04.CE.rsv7	04	0x04CE		MEM_DRAM_WR_DQS1	rsv7	7	RSV	0x00								compile		
+P04.CE.delay	04	0x04CE		MEM_DRAM_WR_DQS1	delay	6:0	RW4	0x00			P04.BE.write_now					compile		
+P04.CF	04	0x04CF		MEM_DRAM_RD_GATE		7:0	-	0x00					delay of the window in which read strobes count			compile		
+P04.CF.rsv7	04	0x04CF		MEM_DRAM_RD_GATE	rsv7	7	RSV	0x00								compile		
+P04.CF.delay	04	0x04CF		MEM_DRAM_RD_GATE	delay	6:0	RW4	0x00			P04.BE.read_now					compile		
+P04.D0	04	0x04D0		MEM_DRAM_RD_DQS0_RISE		7:0	-	0x00					delay of the read strobe of data 7:0, rising edge			compile		
+P04.D0.rsv7	04	0x04D0		MEM_DRAM_RD_DQS0_RISE	rsv7	7	RSV	0x00								compile		
+P04.D0.delay	04	0x04D0		MEM_DRAM_RD_DQS0_RISE	delay	6:0	RW4	0x00			P04.BE.read_now					compile		
+P04.D1	04	0x04D1		MEM_DRAM_RD_DQS0_FALL		7:0	-	0x00					delay of the read strobe of data 7:0, falling edge			compile		
+P04.D1.rsv7	04	0x04D1		MEM_DRAM_RD_DQS0_FALL	rsv7	7	RSV	0x00								compile		
+P04.D1.delay	04	0x04D1		MEM_DRAM_RD_DQS0_FALL	delay	6:0	RW4	0x00			P04.BE.read_now					compile		
+P04.D2	04	0x04D2		MEM_DRAM_RD_DQS1_RISE		7:0	-	0x00					delay of the read strobe of data 15:8, rising edge			compile		
+P04.D2.rsv7	04	0x04D2		MEM_DRAM_RD_DQS1_RISE	rsv7	7	RSV	0x00								compile		
+P04.D2.delay	04	0x04D2		MEM_DRAM_RD_DQS1_RISE	delay	6:0	RW4	0x00			P04.BE.read_now					compile		
+P04.D3	04	0x04D3		MEM_DRAM_RD_DQS1_FALL		7:0	-	0x00					delay of the read strobe of data 15:8, falling edge			compile		
+P04.D3.rsv7	04	0x04D3		MEM_DRAM_RD_DQS1_FALL	rsv7	7	RSV	0x00								compile		
+P04.D3.delay	04	0x04D3		MEM_DRAM_RD_DQS1_FALL	delay	6:0	RW4	0x00			P04.BE.read_now					compile		
+P04.D9	04	0x04D9		MEM_DRAM_RD_RISE_CAL		7:0	-	0x20					measure of the delay line of the rising read strobe			compile		
+P04.D9.on	04	0x04D9		MEM_DRAM_RD_RISE_CAL	on	7	RW	0x00	OFF=0;ON=1							compile		
+P04.D9.hold	04	0x04D9		MEM_DRAM_RD_RISE_CAL	hold	6:4	RW	0x02								compile		
+P04.D9.fast	04	0x04D9		MEM_DRAM_RD_RISE_CAL	fast	3	RW	0x00								compile		
+P04.D9.range	04	0x04D9		MEM_DRAM_RD_RISE_CAL	range	2:0	RW	0x00								compile		
+P04.DA	04	0x04DA		MEM_DRAM_RD_RISE_STEPS		7:0	-	0x00					measured: steps of that delay line in half a clock			compile		
+P04.DA.done	04	0x04DA		MEM_DRAM_RD_RISE_STEPS	done	7	RO	0x00								compile		
+P04.DA.steps	04	0x04DA		MEM_DRAM_RD_RISE_STEPS	steps	6:0	RO	0x00								compile		
+P04.DB	04	0x04DB		MEM_DRAM_RD_FALL_CAL		7:0	-	0x20					measure of the delay line of the falling read strobe			compile		
+P04.DB.on	04	0x04DB		MEM_DRAM_RD_FALL_CAL	on	7	RW	0x00	OFF=0;ON=1							compile		
+P04.DB.hold	04	0x04DB		MEM_DRAM_RD_FALL_CAL	hold	6:4	RW	0x02								compile		
+P04.DB.fast	04	0x04DB		MEM_DRAM_RD_FALL_CAL	fast	3	RW	0x00								compile		
+P04.DB.range	04	0x04DB		MEM_DRAM_RD_FALL_CAL	range	2:0	RW	0x00								compile		
+P04.DC	04	0x04DC		MEM_DRAM_RD_FALL_STEPS		7:0	-	0x00					measured: steps of that delay line in half a clock			compile		
+P04.DC.done	04	0x04DC		MEM_DRAM_RD_FALL_STEPS	done	7	RO	0x00								compile		
+P04.DC.steps	04	0x04DC		MEM_DRAM_RD_FALL_STEPS	steps	6:0	RO	0x00								compile		
+P04.F6	04	0x04F6		MEM_DRAM_WR_CAL		7:0	-	0x20					measure of the delay line of the write strobe			compile		
+P04.F6.on	04	0x04F6		MEM_DRAM_WR_CAL	on	7	RW	0x00	OFF=0;ON=1							compile		
+P04.F6.hold	04	0x04F6		MEM_DRAM_WR_CAL	hold	6:4	RW	0x02								compile		
+P04.F6.fast	04	0x04F6		MEM_DRAM_WR_CAL	fast	3	RW	0x00								compile		
+P04.F6.range	04	0x04F6		MEM_DRAM_WR_CAL	range	2:0	RW	0x00								compile		
+P04.F7	04	0x04F7		MEM_DRAM_WR_STEPS		7:0	-	0x00					measured: steps of that delay line in half a clock			compile		
+P04.F7.done	04	0x04F7		MEM_DRAM_WR_STEPS	done	7	RO	0x00								compile		
+P04.F7.steps	04	0x04F7		MEM_DRAM_WR_STEPS	steps	6:0	RO	0x00								compile		
+P05.A1	05	0x05A1		MEM_IN_FIFO		7:0	-	0x44					FIFO between the captured picture and the frame memory			compile		
+P05.A1.test_done	05	0x05A1		MEM_IN_FIFO	test_done	7	RO	0x00								compile		
+P05.A1.test_ok	05	0x05A1		MEM_IN_FIFO	test_ok	6	RO	-								compile		
+P05.A1.test_on	05	0x05A1		MEM_IN_FIFO	test_on	5	RW	0x00								compile		
+P05.A1.clear	05	0x05A1		MEM_IN_FIFO	clear	4	RW	0x00					a 1 clears the two flags			compile		
+P05.A1.full	05	0x05A1		MEM_IN_FIFO	full	3	RO	0x00								compile		
+P05.A1.empty	05	0x05A1		MEM_IN_FIFO	empty	2	RO	-								compile		
+P05.A1.overflow	05	0x05A1		MEM_IN_FIFO	overflow	1	RO	0x00					latched			compile		
+P05.A1.underflow	05	0x05A1		MEM_IN_FIFO	underflow	0	RO	0x00					latched			compile		
+P05.A2	05	0x05A2		MEM_MAIN_FIFO		7:0	-	0x44					FIFO between the frame memory and the scale-up			compile		
+P05.A2.test_done	05	0x05A2		MEM_MAIN_FIFO	test_done	7	RO	0x00								compile		
+P05.A2.test_ok	05	0x05A2		MEM_MAIN_FIFO	test_ok	6	RO	-								compile		
+P05.A2.test_on	05	0x05A2		MEM_MAIN_FIFO	test_on	5	RW	0x00								compile		
+P05.A2.clear	05	0x05A2		MEM_MAIN_FIFO	clear	4	RW	0x00					a 1 clears the two flags			compile		
+P05.A2.full	05	0x05A2		MEM_MAIN_FIFO	full	3	RO	0x00								compile		
+P05.A2.empty	05	0x05A2		MEM_MAIN_FIFO	empty	2	RO	-								compile		
+P05.A2.overflow	05	0x05A2		MEM_MAIN_FIFO	overflow	1	RO	0x00					latched			compile		
+P05.A2.underflow	05	0x05A2		MEM_MAIN_FIFO	underflow	0	RO	0x00					latched			compile		
+P05.A8	05	0x05A8		MEM_IN_LEVEL		7:0	-	0x80					frame store, writing: words of 64 bits in the FIFO that start a burst			compile		
+P05.A8.level	05	0x05A8		MEM_IN_LEVEL	level	7:0	RW	0x80	FRAME=160							compile		
+P05.A9	05	0x05A9		MEM_IN_BURSTS_HI		7:0	-	0x08					frame store, writing: whole bursts a frame, high byte			compile		
+P05.A9.bursts	05	0x05A9		MEM_IN_BURSTS_HI	bursts	7:0	RW	0x08								compile		
+P05.AA	05	0x05AA		MEM_IN_BURSTS		7:0	-	0xFF					frame store, writing: whole bursts a frame, low byte			compile		
+P05.AA.bursts	05	0x05AA		MEM_IN_BURSTS	bursts	7:0	RW	0xFF								compile		
+P05.AB	05	0x05AB		MEM_IN_BURST		7:0	-	0x80					frame store, writing: words of 64 bits in a burst			compile		
+P05.AB.words	05	0x05AB		MEM_IN_BURST	words	7:0	RW	0x80	FRAME=160							compile		
+P05.AC	05	0x05AC		MEM_IN_LAST		7:0	-	0x80					frame store, writing: words of 64 bits in the last burst, never 0			compile		
+P05.AC.words	05	0x05AC		MEM_IN_LAST	words	7:0	RW	0x80								compile		
+P05.AD	05	0x05AD		MEM_IN_START_H		7:0	-	0x00					frame store, writing: start address, bits 22:16			compile		
+P05.AD.rsv7	05	0x05AD		MEM_IN_START_H	rsv7	7	RSV	0x00								compile		
+P05.AD.addr	05	0x05AD		MEM_IN_START_H	addr	6:0	RW	0x00								compile		
+P05.AE	05	0x05AE		MEM_IN_START_M		7:0	-	0x00					frame store, writing: start address, bits 15:8			compile		
+P05.AE.addr	05	0x05AE		MEM_IN_START_M	addr	7:0	RW	0x00								compile		
+P05.AF	05	0x05AF		MEM_IN_START_L		7:0	-	0x00					frame store, writing: start address, bits 7:0			compile		
+P05.AF.addr	05	0x05AF		MEM_IN_START_L	addr	7:0	RW	0x00								compile		
+P05.B0	05	0x05B0		MEM_IN_LINE_STEP_HI		7:0	-	0x00					frame store, writing: address from line to line, high byte; not used with whole frames in one run			compile		
+P05.B0.step	05	0x05B0		MEM_IN_LINE_STEP_HI	step	7:0	RW	0x00								compile		
+P05.B1	05	0x05B1		MEM_IN_LINE_STEP		7:0	-	0x00					as MEM_IN_LINE_STEP_HI, low byte			compile		
+P05.B1.step	05	0x05B1		MEM_IN_LINE_STEP	step	7:0	RW	0x00								compile		
+P05.BA	05	0x05BA		MEM_IN_ADDR_SEL		7:0	-	0x00					frame store, writing: which of three start addresses the port shows and the hardware takes			compile		
+P05.BA.rsv7	05	0x05BA		MEM_IN_ADDR_SEL	rsv7	7	RSV	0x00								compile		
+P05.BA.ready	05	0x05BA		MEM_IN_ADDR_SEL	ready	6	RW	0x00	OFF=0;ON=1							compile		
+P05.BA.mn	05	0x05BA		MEM_IN_ADDR_SEL	mn	5	RW	0x00	OFF=0;ON=1							compile		
+P05.BA.toggle	05	0x05BA		MEM_IN_ADDR_SEL	toggle	4	RW	0x00								compile		
+P05.BA.sel	05	0x05BA		MEM_IN_ADDR_SEL	sel	3:2	RW	0x00								compile		
+P05.BA.now	05	0x05BA		MEM_IN_ADDR_SEL	now	1:0	RO	0x00								compile		
+P05.C0	05	0x05C0		MEM_MAIN_LEVEL		7:0	-	0x80					frame store, reading: words of 64 bits in the FIFO below which a burst starts			compile		
+P05.C0.level	05	0x05C0		MEM_MAIN_LEVEL	level	7:0	RW	0x80	FRAME=252							compile		
+P05.C1	05	0x05C1		MEM_MAIN_ADDR_SEL		7:0	-	0x00					frame store, reading: as MEM_IN_ADDR_SEL			compile		
+P05.C1.rem	05	0x05C1		MEM_MAIN_ADDR_SEL	rem	7:5	RW	0x00								compile		
+P05.C1.toggle	05	0x05C1		MEM_MAIN_ADDR_SEL	toggle	4	RW	0x00								compile		
+P05.C1.sel	05	0x05C1		MEM_MAIN_ADDR_SEL	sel	3:2	RW	0x00								compile		
+P05.C1.now	05	0x05C1		MEM_MAIN_ADDR_SEL	now	1:0	RO	0x00								compile		
+P05.C2	05	0x05C2		MEM_MAIN_BURSTS_HI		7:0	-	0x00					frame store, reading: whole bursts a frame, high byte			compile		
+P05.C2.bursts	05	0x05C2		MEM_MAIN_BURSTS_HI	bursts	7:0	RW	0x00								compile		
+P05.C3	05	0x05C3		MEM_MAIN_BURSTS		7:0	-	0x00					frame store, reading: whole bursts a frame, low byte			compile		
+P05.C3.bursts	05	0x05C3		MEM_MAIN_BURSTS	bursts	7:0	RW	0x00								compile		
+P05.C4	05	0x05C4		MEM_MAIN_BURST		7:0	-	0x00					frame store, reading: words of 64 bits in a burst			compile		
+P05.C4.words	05	0x05C4		MEM_MAIN_BURST	words	7:0	RW	0x00	FRAME=252							compile		
+P05.C5	05	0x05C5		MEM_MAIN_LAST		7:0	-	0x00					frame store, reading: words of 64 bits in the last burst, never 0			compile		
+P05.C5.words	05	0x05C5		MEM_MAIN_LAST	words	7:0	RW	0x00								compile		
+P05.C6	05	0x05C6		MEM_MAIN_START_H		7:0	-	0x00					frame store, reading: start address, bits 22:16			compile		
+P05.C6.rsv7	05	0x05C6		MEM_MAIN_START_H	rsv7	7	RSV	0x00								compile		
+P05.C6.addr	05	0x05C6		MEM_MAIN_START_H	addr	6:0	RW	0x00								compile		
+P05.C7	05	0x05C7		MEM_MAIN_START_M		7:0	-	0x00					frame store, reading: start address, bits 15:8			compile		
+P05.C7.addr	05	0x05C7		MEM_MAIN_START_M	addr	7:0	RW	0x00								compile		
+P05.C8	05	0x05C8		MEM_MAIN_START_L		7:0	-	0x00					frame store, reading: start address, bits 7:0			compile		
+P05.C8.addr	05	0x05C8		MEM_MAIN_START_L	addr	7:0	RW	0x00								compile		
+P05.C9	05	0x05C9		MEM_MAIN_LINE_STEP_HI		7:0	-	0x00					frame store, reading: as MEM_IN_LINE_STEP_HI			compile		
+P05.C9.step	05	0x05C9		MEM_MAIN_LINE_STEP_HI	step	7:0	RW	0x00								compile		
+P05.CA	05	0x05CA		MEM_MAIN_LINE_STEP		7:0	-	0x00					as MEM_MAIN_LINE_STEP_HI, low byte			compile		
+P05.CA.step	05	0x05CA		MEM_MAIN_LINE_STEP	step	7:0	RW	0x00								compile		

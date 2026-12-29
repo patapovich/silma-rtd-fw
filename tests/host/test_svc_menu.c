@@ -141,6 +141,26 @@ uint8_t svc_osd_select(uint8_t row)
 	return E_OK;
 }
 
+/* the cards of the first start (svc/svc_start.c): one that takes every key, or none */
+static uint8_t start_takes;
+static uint8_t start_ticks;
+
+void svc_start_arm(uint8_t how)
+{
+	(void)how;
+}
+
+void svc_start_tick(void)
+{
+	start_ticks++;
+}
+
+uint8_t svc_start_key(uint8_t ev)
+{
+	(void)ev;
+	return start_takes;
+}
+
 /* the menu ends a fade only by svc_osd_key() (a key press), never by a redraw */
 void svc_osd_key(void)
 {
@@ -171,10 +191,10 @@ void svc_bl_brightness(uint8_t pct)
 	bl_pct = pct;
 }
 
-void svc_osd_card(bool on, bool dly)
+void svc_osd_card(uint8_t how)
 {
-	card_on = on;
-	card_dly = dly;
+	card_on = how != SVC_OSD_CARD_OFF;
+	card_dly = how == SVC_OSD_CARD_DELAY;
 }
 
 uint8_t svc_osd_orient(uint8_t o)
@@ -335,7 +355,7 @@ STATIC_ASSERT(SAME(MENU_VAL_LED_LEVEL_100, LED_LV_100) && SAME(MENU_VAL_LED_LEVE
 	      "level choices");
 STATIC_ASSERT(SAME(MENU_VAL_LED_STYLE_STEADY, LED_STY_STEADY) &&
 		      SAME(MENU_VAL_LED_STYLE_BREATHING, LED_STY_BREATH) &&
-		      SAME(MENU_VAL_LED_STYLE_BLINK, LED_STY_BLINK),
+		      SAME(MENU_VAL_LED_STYLE_BLINKING, LED_STY_BLINK),
 	      "style choices");
 STATIC_ASSERT(SAME(MENU_VAL_LED_SWAP_ON, 1u) && SAME(MENU_VAL_LED_PRESET_ALWAYS, LED_PRE_FACTORY) &&
 		      SAME(MENU_VAL_LED_PRESET_NO_PICTURE_ONLY, LED_PRE_NOSIGNAL) &&
@@ -793,7 +813,7 @@ static void test_consumers(void)
 		EXPECT(input_asked == 0xFFu, "%s", "no input select without the DP menu");
 	}
 	s = slot_of(MENU_USE_SIGNAL_CARD);
-	(void)osd_menu_set_value(s, MENU_VAL_SIGNAL_CARD_WITH_DELAY);
+	(void)osd_menu_set_value(s, MENU_VAL_SIGNAL_CARD_ON_DELAY);
 	(void)values_put(s);
 	EXPECT(card_on == 1 && card_dly == 1, "%s", "card on with its delay row");
 	EXPECT(slot_of(MENU_USES) == BOARD_MENU_SLOTS, "%s", "no slot of an unknown consumer");
@@ -1377,9 +1397,9 @@ static void test_store_keys(void)
 	put_ret = E_OK;
 	/* Signal card: two stores; Off keeps no delay row, so On comes back without it */
 	s = slot_of(MENU_USE_SIGNAL_CARD);
-	key_put(s, MENU_VAL_SIGNAL_CARD_WITH_DELAY);
+	key_put(s, MENU_VAL_SIGNAL_CARD_ON_DELAY);
 	EXPECT(store[SV_SIGNAL_INFO] == STORE_ON && store[SV_SIGNAL_DELAY] == STORE_ON,
-	       "With delay: %u %u", store[SV_SIGNAL_INFO], store[SV_SIGNAL_DELAY]);
+	       "On + delay: %u %u", store[SV_SIGNAL_INFO], store[SV_SIGNAL_DELAY]);
 	key_put(s, MENU_VAL_SIGNAL_CARD_OFF);
 	EXPECT(store[SV_SIGNAL_INFO] == STORE_OFF && store[SV_SIGNAL_DELAY] == STORE_OFF,
 	       "Off: %u %u", store[SV_SIGNAL_INFO], store[SV_SIGNAL_DELAY]);
@@ -1439,7 +1459,7 @@ static void test_store_values(void)
 {
 	/* by the stores signal_info + 2 x signal_delay */
 	static const uint8_t card[] = { MENU_VAL_SIGNAL_CARD_OFF, MENU_VAL_SIGNAL_CARD_ON,
-					MENU_VAL_SIGNAL_CARD_OFF, MENU_VAL_SIGNAL_CARD_WITH_DELAY };
+					MENU_VAL_SIGNAL_CARD_OFF, MENU_VAL_SIGNAL_CARD_ON_DELAY };
 	uint8_t s;
 
 	store[SV_BRIGHTNESS] = 42u;
@@ -2130,6 +2150,21 @@ static void test_audio(void)
 }
 #endif
 
+/* a card of the first start takes the key before the menu; its clock is the key sample */
+static void test_start_card(void)
+{
+	start();
+	start_takes = 1u;
+	svc_menu_key(KEV_OK);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "the card took the press");
+	start_takes = 0u;
+	svc_menu_key(KEV_OK);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "the menu's press");
+	start_ticks = 0u;
+	svc_menu_tick(1u);
+	EXPECT(start_ticks == 1u, "%s", "told of each key sample");
+}
+
 /*
  * a dark display (spec/power/power.md "Keys on a dark display"): no key opens the
  * menu, changes a value or asks for the quick card; lit again the keys work
@@ -2202,5 +2237,6 @@ int main(void)
 	test_audio();
 	test_store_values();
 	test_store_before_start();
+	test_start_card();
 	return expect_summary("test_svc_menu");
 }

@@ -44,8 +44,7 @@ STATIC_ASSERT(OSD_GLYPH_LEN + 1u == OSD_GLYPH_LITERAL &&
  * call: SDCC gives each of those XDATA bytes of its own, and the DEBUG DP image has none left
  */
 static struct {
-	int16_t x;    /* first column of the letter, from the tile's first one */
-	uint8_t base; /* baseline row of the text's cell */
+	int16_t x;    /* the pen before the letter, from the tile's first column */
 	uint8_t cols; /* byte columns left */
 	int8_t c;     /* byte column of the tile its high bytes go to, may be left of it */
 } XDATA tx;
@@ -53,24 +52,26 @@ static struct {
 /* L12: what the byte loops take and give back (ip/osd/osd_text.h) */
 struct osd_text_run XDATA osd_tr;
 
-/* the letter at osd_tr.at into the buffer, its first column at pixel tx.x of the tile (or left of
+/* the letter at osd_tr.at into the buffer, the pen before it at pixel tx.x of the tile (or left of
  * it)
  */
 static void letter(void)
 {
+	int16_t x = tx.x + (int8_t)osd_tr.at[OSD_GLYPH_AT_LEFT];
+
 	tx.cols = osd_tr.at[OSD_GLYPH_AT_COLS];
-	/* at least -(31 x OSD_TEXT_TILE_W + OSD_TEXT_LEAD) / 8 = -94: fits tx.c */
-	tx.c = (int8_t)(tx.x >> PX_SHIFT);
+	/* at least -(31 x OSD_TEXT_TILE_W) / 8 - 1 = -94: fits tx.c */
+	tx.c = (int8_t)(x >> PX_SHIFT);
 	if ((int8_t)(tx.c + (int8_t)tx.cols) < 0)
 		return; /* all of it left of the tile */
 	osd_tr.rows = osd_tr.at[OSD_GLYPH_AT_ROWS];
-	osd_tr.mul = (uint8_t)((uint16_t)(UINT8_MAX + 1u) >> (LO8(tx.x) & (PX_PER_BYTE - 1u)));
+	osd_tr.mul = (uint8_t)((uint16_t)(UINT8_MAX + 1u) >> (LO8(x) & (PX_PER_BYTE - 1u)));
 	if (osd_tr.mul == 0u) {
 		osd_tr.mul = 1u;
 		tx.c--; /* not moved: the low bytes alone, for the column to the right of tx.c */
 	}
 	osd_tr.to = osd_rd.tile + (int16_t)tx.c * (int16_t)OSD_TEXT_TILE_H;
-	osd_tr.to += (uint8_t)(tx.base - osd_tr.at[OSD_GLYPH_AT_TOP]);
+	osd_tr.to += osd_tr.at[OSD_GLYPH_AT_TOP];
 	osd_tr.at += OSD_GLYPH_HEAD;
 	for (; tx.cols != 0u && tx.c < (int8_t)TILE_COLS; tx.cols--) {
 		osd_tr.see = 0u;
@@ -106,17 +107,21 @@ void osd_text_tile(bool turn) BANKED
 	osd_text_clear(osd_rd.tile);
 	if (osd_rd.text < OSD_TEXT_COUNT) {
 		t = &osd_text[osd_text_at[osd_rd.text]];
-		tx.base = t[OSD_TEXT_AT_BASE];
 		n = t[OSD_TEXT_AT_COUNT];
+		tx.x = (int16_t)t[OSD_TEXT_AT_PEN] -
+		       (int16_t)((uint16_t)osd_rd.piece * OSD_TEXT_TILE_W);
 		t += OSD_TEXT_HEAD;
-		tx.x = -(int16_t)((uint16_t)osd_rd.piece * OSD_TEXT_TILE_W + OSD_TEXT_LEAD);
 		for (; n != 0u; n--) {
-			tx.x += t[OSD_TEXT_AT_DX];
-			if (tx.x >= (int16_t)OSD_TEXT_TILE_W)
-				break; /* the letters stand from left to right */
-			osd_tr.at = osd_glyph + osd_glyph_at[t[OSD_TEXT_AT_GLYPH]];
-			t += OSD_TEXT_REC;
+			if ((*t & OSD_TEXT_WIDER) != 0u)
+				tx.x++; /* the letter before: its width was rounded up */
+			/* the pen goes to the right only, no letter reaches so far left of it */
+			if (tx.x >= (int16_t)(OSD_TEXT_TILE_W + PX_PER_BYTE))
+				break;
+			osd_tr.at = osd_glyph + osd_glyph_at[*t & (uint8_t)~OSD_TEXT_WIDER];
 			letter();
+			tx.x += osd_glyph[osd_glyph_at[*t & (uint8_t)~OSD_TEXT_WIDER] +
+					  OSD_GLYPH_AT_ADV];
+			t++;
 		}
 	}
 	osd_tr.to = osd_rd.tile;
@@ -129,4 +134,19 @@ void osd_text_tile(bool turn) BANKED
 	put_cells();
 	osd_tr.to = osd_rd.tile + HALF_ROWS;
 	put_cells();
+}
+
+uint8_t osd_text_line(void) BANKED
+{
+	const uint8_t CODE *r;
+	uint8_t row = osd_rd.text;
+
+	if (osd_rd.piece == 0u || osd_rd.piece > OSD_LINE_SETS)
+		return 0u;
+	r = osd_line + osd_line_at[osd_rd.piece - 1u];
+	osd_rd.piece = 0u;
+	osd_rd.text = row < r[OSD_LINE_AT_ROWS] ? r[OSD_LINE_HEAD + row] : 0u;
+	if (osd_rd.text == 0u)
+		osd_rd.text = r[OSD_LINE_AT_LIST];
+	return r[OSD_LINE_AT_TILES];
 }

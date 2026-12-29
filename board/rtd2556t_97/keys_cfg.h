@@ -30,6 +30,7 @@ extern const uint8_t CODE board_key_count;
 /* the value windows: inclusive range of KEY_SCAN_CODE(), key bit, equal samples */
 extern const struct key_win CODE board_key_wins[];
 extern const uint8_t CODE board_key_win_count;
+#define BOARD_KEY_ROCKER 0u /* 1: up and down are the sides of a rocker */
 /* hint lines (spec/keys/hints.tsv): glyph names in braces */
 extern const char CODE board_key_hint_list[];
 extern const char CODE board_key_hint_list_short[];

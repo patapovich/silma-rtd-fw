@@ -40,16 +40,17 @@
 #define OSD_LUT_RGB_BYTES 3u
 #define LUT_BYTES         ((uint16_t)(REG_FMAX(OSD_LUT_ADDR_INDEX) + 1u) * OSD_LUT_RGB_BYTES)
 /*
- * the tile buffer holds the old cells, the new cells and the words of one value change, then the
- * value record in use (value_rec), in this order [OSD_PG_VALUE_CELLS cells each; 2 = old
- * and new blocks before the words; the record shares the buffer because the value path never runs
- * while a program plays, the only other writer of the tile buffer (XDATA of the DEBUG DP image,
- * osd3 p2c)]
+ * the tile buffer holds the old cells, the new cells and the words of one value change, in this
+ * order, and near its end the value record in use (value_rec) [OSD_PG_VALUE_CELLS cells
+ * each; 2 = old and new blocks before the words; the record shares the buffer because the value
+ * path never runs while a program plays, the only other writer of the tile buffer (XDATA of the
+ * DEBUG DP image, osd3 p2c)]
  */
 #define VAL_OLD_AT   0u
 #define VAL_NEW_AT   (OSD_PG_VALUE_CELLS * OSD_WORD_BYTES)
 #define VAL_WORDS_AT (2u * OSD_PG_VALUE_CELLS * OSD_WORD_BYTES)
-#define VAL_REC_AT   (VAL_WORDS_AT + OSD_PG_VALUE_CELLS * OSD_PG_VAL_WORD_BYTES)
+#define VAL_WORDS_N  (OSD_PG_VALUE_CELLS * OSD_PG_VAL_WORD_BYTES)
+#define VAL_REC_AT   (TAKE_AT - OSD_PG_VALUE_REC)
 /* sink of a section the player refuses: its bytes are read and dropped [no sink code] */
 #define SINK_NONE 0xFFu
 #define EDIT_NONE 0xFFu /* no range item in value-edit state */
@@ -69,8 +70,8 @@
  * A row of the menu made ready in the tile buffer, in the look it takes (row_cells, row_runs;
  * row_put writes it): its value cell count (0 = no value record), the stream offset of their SRAM
  * words, its count of runs, the cells, the runs (OSD_RUN_OUT bytes each). A cursor move has two of
- * them, the old row before the value record (VREC), the new one behind it, then the corners of the
- * pill
+ * them, the old row and the new one, then the corners of the pill, all before the value record
+ * (VREC)
  */
 #define MV_ROW_AT_N     0u
 #define MV_ROW_AT_WORDS 1u
@@ -79,17 +80,18 @@
 #define MV_ROW_AT_RUNS  (MV_ROW_AT_CELLS + OSD_PG_VALUE_CELLS * OSD_WORD_BYTES)
 #define MV_ROW_BYTES    (MV_ROW_AT_RUNS + OSD_PG_RUNS * OSD_RUN_OUT)
 #define MV_OLD_AT       0u
-#define MV_NEW_AT       (VAL_REC_AT + OSD_PG_VALUE_REC)
+#define MV_NEW_AT       (MV_OLD_AT + MV_ROW_BYTES)
 #define MV_PILL_AT      (MV_NEW_AT + MV_ROW_BYTES)
 /*
- * what osd_page_unshut() writes, read by osd_page_ready(), behind the lists of a move: the first
+ * what osd_page_unshut() writes, read by osd_page_ready(), at the end of the buffer: the first
  * row command, the card's window record, the window of each bar that shows a fill (0 = none). A
  * page load and a section list use the whole tile buffer: shut_again
  */
-#define TAKE_AT   (MV_PILL_AT + OSD_PG_PILL_BYTES)
-#define TAKE_ROW  (&osd_rd.tile[TAKE_AT])
-#define TAKE_CARD (&osd_rd.tile[TAKE_AT + OSD_WORD_BYTES])
-#define TAKE_BARS (&osd_rd.tile[TAKE_AT + OSD_WORD_BYTES + OSD_PG_WIN_WORDS * OSD_WORD_BYTES])
+#define TAKE_BYTES (OSD_WORD_BYTES + OSD_PG_WIN_WORDS * OSD_WORD_BYTES + OSD_PG_BARS)
+#define TAKE_AT    (OSD_TILE_BYTES - TAKE_BYTES)
+#define TAKE_ROW   (&osd_rd.tile[TAKE_AT])
+#define TAKE_CARD  (&osd_rd.tile[TAKE_AT + OSD_WORD_BYTES])
+#define TAKE_BARS  (&osd_rd.tile[TAKE_AT + OSD_WORD_BYTES + OSD_PG_WIN_WORDS * OSD_WORD_BYTES])
 /* bytes of a run made ready (osd_row_runs) [interface] */
 #define RUN_AT_WORD  0u
 #define RUN_AT_COUNT 2u
@@ -105,19 +107,15 @@
 #define DRAW_ALL  2u /* every row of the select table, one per step */
 
 STATIC_ASSERT(OSD_ORIENT_COUNT == OSD_PG_ORIENTS, "the stream holds one program per orientation");
-STATIC_ASSERT(VAL_REC_AT + OSD_PG_VALUE_REC <= OSD_TILE_BYTES,
-	      "one value change and its value record fit the tile buffer");
+STATIC_ASSERT(VAL_WORDS_AT + VAL_WORDS_N <= VAL_REC_AT,
+	      "one value change ends before its value record");
 STATIC_ASSERT(OSD_PG_VALUE_REC <= OSD_PG_READ_BYTES, "a value record fits the stream buffer");
 STATIC_ASSERT(OSD_PG_DIR_HEAD + OSD_PG_SEC_MAX * OSD_PG_SEC_BYTES <= OSD_PG_DIR_BYTES,
 	      "the most sections of a program fit its directory");
 STATIC_ASSERT(OSD_PG_VALUE_CELLS < OSD_PG_VAL_MENU, "a value index never equals the menu marker");
-STATIC_ASSERT(MV_OLD_AT + MV_ROW_BYTES <= VAL_REC_AT,
-	      "the old row of a move ends before the value record");
-STATIC_ASSERT(TAKE_AT + OSD_WORD_BYTES + OSD_PG_WIN_WORDS * OSD_WORD_BYTES + OSD_PG_BARS <=
-		      OSD_TILE_BYTES,
-	      "a move and the writes of a page that comes fit the tile buffer");
+STATIC_ASSERT(MV_PILL_AT + OSD_PG_PILL_BYTES <= VAL_REC_AT, "a move ends before the value record");
 STATIC_ASSERT(OSD_PG_SELECT_REC <= OSD_PG_READ_BYTES, "a select record fits the stream buffer");
-STATIC_ASSERT(VAL_REC_AT - VAL_WORDS_AT <= OSD_PG_READ_BYTES,
+STATIC_ASSERT(VAL_WORDS_N <= OSD_PG_READ_BYTES,
 	      "the SRAM words of one value record fit the stream buffer");
 /* L12: the work the other banks do for the player: reads and tiles (ip/osd/osd_tiles.h) */
 struct osd_rd XDATA osd_rd;
@@ -152,7 +150,7 @@ static struct {
 			*/
 	uint8_t have;  /* choice in the list page's glyph slots, LOAD_NONE = a page without the row
 			*/
-	uint8_t due;   /* 1 = a list state's first end is not reached yet (load_start) */
+	uint8_t due;   /* DUE_*: what a state still has to load at its first end (load_start) */
 	uint8_t can;   /* records of the select table the menu can select, the first ones */
 	uint8_t any;   /* 1 = the state in osd_st.edit is a row's change (OSD_PG_EDIT_ANY) */
 	uint8_t sel;   /* menu row the page shows selected (osd_page_select), OSD_PG_SELECT_NONE */
@@ -160,6 +158,11 @@ static struct {
 	uint8_t mv;    /* MV_*: the cursor move made ready in the tile buffer */
 	uint8_t old;   /* the row it leaves */
 } XDATA osd_st;
+
+/* bits of osd_st.due */
+#define DUE_NAME 1u /* the loaded row's name (OSD_PG_LOAD_ROW), list state only */
+#define DUE_LINE 2u /* the text of the bottom line */
+#define DUE_LIST (DUE_NAME | DUE_LINE)
 
 #define LOAD_NONE 0xFFu /* above every choice of the loaded row (OSD_PG_LOAD_COUNT) */
 
@@ -699,6 +702,17 @@ static bool fill(void)
 	return osd_rd.n != 0u;
 }
 
+/*
+ * 1 while a page program or a state change plays, up to its last step: a state whose section list
+ * is empty still has its rows, bars and bottom line to draw
+ */
+static uint8_t playing(void)
+{
+	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
+		return 1u;
+	return (osd_st.draw | osd_st.bars | osd_st.due) != 0u ? 1u : 0u;
+}
+
 uint8_t osd_page_open(uint8_t page, uint8_t orient)
 {
 	uint16_t at = (uint16_t)((uint16_t)page * OSD_PG_ORIENTS + orient) * OSD_PG_DIR_BYTES;
@@ -723,7 +737,7 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 	osd_st.err = E_OK;
 	osd_st.mv = MV_NONE;
 	osd_st.have = OSD_PG_LOAD_BUILT;
-	osd_st.due = 1u;
+	osd_st.due = DUE_LIST;
 	for (i = 0u; i < OSD_PG_VALUE_ROWS; i++)
 		osd_st.vcur[i] = OSD_PG_VAL_MENU;
 	/* the row the program builds selected: the select table head (none: no table) */
@@ -884,7 +898,7 @@ bool osd_page_step(void)
 		windows_blend(); /* the pill of rows_draw() is as at rest */
 		out = 1u;
 	}
-	/* the list state is whole but for the name of the loaded row: in steps of their own */
+	/* the state is whole but for its bottom line and the loaded name: in steps of their own */
 	if (osd_st.due != 0u && out != 0u)
 		return false;
 	return load_start() == 0u;
@@ -1228,6 +1242,31 @@ static uint8_t vrec_loads(void)
 }
 
 /*
+ * The bottom line of the state the page is in (spec/osd/STYLE.md "Bottom line"): its text into the
+ * first glyph slots of the page, which no other cell uses, as the only section of a list without a
+ * byte in the stream. Returns 0 for a page without one
+ */
+static uint8_t line_start(void)
+{
+	osd_rd.piece = (uint8_t)(osd_st.dir[OSD_PG_AT_FLAGS] >> OSD_PG_FLAG_LINE_SHIFT);
+	/* a row the table does not have, EDIT_NONE too: the text of the list */
+	osd_rd.text = osd_st.edit == EDIT_NONE ? EDIT_NONE :
+						 (uint8_t)(osd_st.edit & ~OSD_PG_ROW_COMPACT);
+	osd_st.left = osd_text_line();
+	if (osd_st.left == 0u)
+		return 0u;
+	osd_st.sink = osd_st.orient == OSD_ORIENT_180 ? OSD_PG_SINK_TEXT_TURN : OSD_PG_SINK_TEXT;
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, dir16(OSD_PG_AT_FONT_BASE));
+	osd_rd.off = osd_st.end; /* nothing to read: fill() */
+	osd_rd.n = 0u;
+	osd_st.bi = 0u;
+	osd_st.lit = 0u;
+	osd_st.sec = 0u;
+	osd_st.dir[OSD_PG_AT_NSEC] = 1u;
+	return 1u;
+}
+
+/*
  * The end of a page program or of a list that brings the list state back, once: when the glyph
  * slots of the loaded row hold another name than the menu shows, the section list of that name
  * starts (spec/osd/README.md "Loaded names"). At 90 / 270 it plays while the library is upright,
@@ -1238,6 +1277,11 @@ static uint8_t load_start(void)
 {
 	uint16_t at;
 
+	if ((osd_st.due & DUE_LINE) != 0u) {
+		osd_st.due &= (uint8_t)~DUE_LINE;
+		if (line_start() != 0u)
+			return 1u;
+	}
 	if (osd_st.due == 0u || osd_st.edit != EDIT_NONE)
 		return 0u;
 	osd_st.due = 0u;
@@ -1282,7 +1326,7 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 	 * the value path shares buf and tile with the upload: not while a program plays, nor while
 	 * a cursor move waits in the tile buffer
 	 */
-	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.mv != MV_NONE)
+	if (playing() != 0u || osd_st.mv != MV_NONE)
 		return E_ORDER;
 	shut_again(); /* a bar can come or go with the value */
 	i = value_rec(row);
@@ -1316,7 +1360,7 @@ STATIC_ASSERT(OSD_PAGE_BARS_JUMP == OSD_BARS_JUMP, "osd.h and osd_bar.h agree on
 uint8_t osd_page_bars(uint8_t n)
 {
 	/* the port is the player's while a program or a state change list plays */
-	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC])
+	if (playing() != 0u)
 		return 0u;
 	/* a cursor move holds both rows' cells, round ends too: the bars go on after it */
 	if (osd_st.mv != MV_NONE)
@@ -1369,7 +1413,7 @@ uint8_t osd_page_digits(uint8_t row, const uint8_t XDATA *codes)
 	uint8_t c;
 
 	/* shares buf and tile with the upload and a cursor move, like osd_page_value */
-	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.mv != MV_NONE)
+	if (playing() != 0u || osd_st.mv != MV_NONE)
 		return E_ORDER;
 	if (!digit_rec(row))
 		return E_ARG;
@@ -1597,8 +1641,7 @@ STATIC_ASSERT(OSD_PG_SEL_AT_ROW == 0u, "the row number is the first byte of a se
 
 void osd_page_press(uint8_t on)
 {
-	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.sel == OSD_PG_SELECT_NONE ||
-	    osd_st.edit != EDIT_NONE)
+	if (playing() != 0u || osd_st.sel == OSD_PG_SELECT_NONE || osd_st.edit != EDIT_NONE)
 		return;
 	port_at(OSD_PORT_WOPT_BYTESEL_B1 | OSD_PORT_WOPT_TARGET_WINCTRL,
 		OSD_PG_WIN_BASE + (OSD_PG_WIN_PILL + 1u) * OSD_PG_WIN_WORDS - 1u);
@@ -1723,8 +1766,7 @@ uint8_t osd_page_edit_ask(uint8_t row, bool on)
 	 * the edit path shares buf and the directory with the upload: not while a program plays,
 	 * nor while a cursor move waits in the tile buffer
 	 */
-	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.edit == EDIT_BROKEN ||
-	    osd_st.mv != MV_NONE)
+	if (playing() != 0u || osd_st.edit == EDIT_BROKEN || osd_st.mv != MV_NONE)
 		return E_ORDER;
 	if (!edit_rec(row))
 		return E_ARG;
@@ -1781,7 +1823,8 @@ uint8_t osd_page_edit(uint8_t row, bool on)
 	osd_st.draw = draw;
 	osd_st.back = 0u;
 	osd_st.edit = on ? row : EDIT_NONE;
-	osd_st.due = on ? 0u : 1u; /* the list state comes back: its name again (load_start) */
+	/* the list state comes back: its name again too (load_start) */
+	osd_st.due = on ? DUE_LINE : DUE_LIST;
 	list_start();
 	return E_OK;
 }
@@ -1791,8 +1834,7 @@ uint8_t osd_page_select_prep(uint8_t row)
 	uint8_t old = osd_st.sel;
 
 	/* shares buf, tile and the directory with the upload; the list state only */
-	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.edit != EDIT_NONE ||
-	    osd_st.mv != MV_NONE)
+	if (playing() != 0u || osd_st.edit != EDIT_NONE || osd_st.mv != MV_NONE)
 		return E_ORDER;
 	if (row == old)
 		return E_OK;

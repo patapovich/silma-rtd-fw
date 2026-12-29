@@ -29,7 +29,8 @@
 #include "lib/settings_values.h"
 #include "svc/svc.h"
 #include "svc/svc_calib.h" /* svc_calib_table() */
-#include "svc/svc_vcp.h"   /* svc_vcp_preset(), SV_IS_USER() */
+#include "svc/svc_start.h"
+#include "svc/svc_vcp.h" /* svc_vcp_preset(), SV_IS_USER() */
 
 STATIC_ASSERT(BOARD_MENU_SLOTS <= MENU_SLOTS, "the board's value slots fit lib/osd_menu");
 STATIC_ASSERT(BOARD_MENU_PAGES <= MENU_PAGES_MAX, "the board's pages fit lib/osd_menu");
@@ -250,7 +251,7 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 	if (use == MENU_USE_SIGNAL_CARD) {
 		if (x == STORE_OFF)
 			return MENU_VAL_SIGNAL_CARD_OFF;
-		return svc_set_get(SV_SIGNAL_DELAY) == STORE_ON ? MENU_VAL_SIGNAL_CARD_WITH_DELAY :
+		return svc_set_get(SV_SIGNAL_DELAY) == STORE_ON ? MENU_VAL_SIGNAL_CARD_ON_DELAY :
 								  MENU_VAL_SIGNAL_CARD_ON;
 	}
 	if (use == MENU_USE_POWER_SAVING)
@@ -295,13 +296,7 @@ static uint8_t values_apply(uint8_t s)
 	} else if (use == MENU_USE_OSD_BLEND) {
 		svc_osd_blend(to_store(use, v));
 	} else if (use == MENU_USE_SIGNAL_CARD) {
-		/* constant arguments: a computed bool would take an IRAM bit */
-		if (v == MENU_VAL_SIGNAL_CARD_WITH_DELAY)
-			svc_osd_card(true, true);
-		else if (v == MENU_VAL_SIGNAL_CARD_ON)
-			svc_osd_card(true, false);
-		else
-			svc_osd_card(false, false);
+		svc_osd_card(v);
 	} else if (use == MENU_USE_ASPECT) {
 		/* a shown picture is planned again (black for the set-up), the menu stays up */
 		return svc_disp_aspect_set(aspect_id[v]);
@@ -410,7 +405,7 @@ static uint8_t values_put(uint8_t s)
 		if (use == MENU_USE_SIGNAL_CARD) /* Off keeps no delay row: On comes back without it
 						  */
 			(void)svc_set_put(SV_SIGNAL_DELAY,
-					  osd_menu_value(s) == MENU_VAL_SIGNAL_CARD_WITH_DELAY ?
+					  osd_menu_value(s) == MENU_VAL_SIGNAL_CARD_ON_DELAY ?
 						  STORE_ON :
 						  STORE_OFF,
 					  SV_SRC_KEY);
@@ -746,6 +741,8 @@ void svc_menu_start(void) BANKED
 	q = &board_menu_pages[BOARD_MENU_QUICK_PAGE].rows[BOARD_MENU_QUICK_ROW];
 	menu_svc.err = osd_menu_set_quick(q);
 	menu_svc.up = true;
+	/* the first start's cards; not the last statement: SDCC would jump to it (no such code) */
+	svc_start_arm(SVC_START_BOOT);
 	/*
 	 * the values of a store loaded before RUN, else its defaults (they equal the values above):
 	 * svc_menu_values() in a handler call of its own, for both together come near the 8 ms of a
@@ -777,6 +774,8 @@ void svc_menu_key(uint8_t ev) BANKED
 	if (!svc_panel_bl_lit())
 		return;
 	svc_osd_key(); /* a key press ends a running fade; the redraws below leave fades alone */
+	if (svc_start_key(ev) != 0u)
+		return; /* a card of the first start took it */
 	menu_svc.ev = ev;
 	if (osd_menu_step(ev) != 0u)
 		react();
@@ -798,6 +797,7 @@ void svc_menu_tick(uint16_t now_ms) BANKED
 {
 	if (menu_svc.err != E_OK)
 		return;
+	svc_start_tick();
 	/*
 	 * DP builds: the Input value follows the select asked or in force, also one asked
 	 * from outside the menu (C5 40); the shown page draws it with the next flush. A one-input

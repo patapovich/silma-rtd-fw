@@ -45,6 +45,7 @@ ARENA = 448   # WORK_ARENA_BYTES of lib/work_arena.h
 T_PINS = {0xFE12, 0xFE14, 0xFE19, 0xFE20, 0xFE23, 0xFE24, 0xFE25}
 T_GATES = ('neverwrite', 'imgcheck', 'image', 'access', 'speccov', 'maskwin', 'memory', 'hdcpguard', 'dbgallow', 'sp_gate', 'xbank')
 BOARDS = (('pcb800869', 'rl6492', 0x7000), ('rtd2556t_97', 'rl6432', 0x0000))
+PINS = os.path.join('..', '..', 'board', 'rtd2556t_97', 'first_writes.tsv')     # generated, tools/gen_board.py
 fails = 0
 
 
@@ -77,9 +78,15 @@ def look(board, chip, last, out):
           'checksums good' % board)
 
 
+def write_tables(*looks):
+    """the tables a first image of the second board may write by: every image's, the pins of the board, then those of its looks"""
+    first = os.path.join(ROOT, 'spec', 'first')
+    return [os.path.join(first, t) for t in ('writes.tsv', PINS)] + [os.path.join(first, 'writes%s.tsv' % t) for t in looks]
+
+
 def gate(out, chip, *tables):
     first = os.path.join(ROOT, 'spec', 'first')
-    own = [os.path.join(first, 'writes.tsv')] + [os.path.join(first, 'writes_pins_%s.tsv' % b) for b, c, _ in BOARDS if c == chip]
+    own = [os.path.join(first, 'writes.tsv')] + [os.path.join(ROOT, 'board', b, 'first_writes.tsv') for b, c, _ in BOARDS if c == chip]
     r = subprocess.run([sys.executable, GATE, out, chip] + list(tables or own), capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 
@@ -162,7 +169,7 @@ def core(tmp, sdcc_bin):
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     top = int(m.group(1), 16) + int(m.group(2), 16)
     check(top <= nums['FC_PAGE_FIRST'] << 8, 'core: the variables end at 0x%04X, below the pages it tries' % top)
-    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_pins_rtd2556t_97.tsv', 'writes_core.tsv', 'writes_ctest.tsv')]
+    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', PINS, 'writes_core.tsv', 'writes_ctest.tsv')]
     rc, log = gate(out, 'rl6432', *tables)
     check(rc == 0, 'core: the gate passes with both tables')
     rc, log = gate(out, 'rl6432')
@@ -184,7 +191,7 @@ def panel_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('look') is True and man['name'] == 'first-look-rtd2556t_97', 'look: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_pins_rtd2556t_97.tsv', 'writes_core.tsv', 'writes_ctest.tsv', 'writes_look.tsv')]
+    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', PINS, 'writes_core.tsv', 'writes_ctest.tsv', 'writes_look.tsv')]
     rc, log = gate(out, 'rl6432', *tables)
     check(rc == 0, 'look: the gate passes with its tables')
     rc, log = gate(out, 'rl6432', *tables[:-1])
@@ -221,7 +228,7 @@ def link_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('look') is True and man.get('link') is True and man['name'] == 'first-link-rtd2556t_97', 'link: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', 'writes_pins_rtd2556t_97.tsv', 'writes_core.tsv', 'writes_ctest.tsv', 'writes_look.tsv', 'writes_link.tsv')]
+    tables = [os.path.join(ROOT, 'spec', 'first', t) for t in ('writes.tsv', PINS, 'writes_core.tsv', 'writes_ctest.tsv', 'writes_look.tsv', 'writes_link.tsv')]
     rc, log = gate(out, 'rl6432', *tables)
     check(rc == 0, 'link: the gate passes with its tables')
     rc, log = gate(out, 'rl6432', *tables[:-1])
@@ -287,7 +294,7 @@ def colour_look(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(all(man.get(k) is True for k in ('look', 'link', 'colour')) and man['name'] == 'first-colour-rtd2556t_97', 'colour: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_pins_rtd2556t_97', '_core', '_ctest', '_look', '_link', '_stream', '_colour')]
+    tables = write_tables('_core', '_ctest', '_look', '_link', '_stream', '_colour')
     rc, log = gate(out, 'rl6432', *tables)
     check(rc == 0, 'colour: the gate passes with its tables')
     rc, log = gate(out, 'rl6432', *tables[:-2])
@@ -341,7 +348,7 @@ def hold(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('hold') is True and man.get('colour') is True and man['name'] == 'first-hold-rtd2556t_97', 'hold: the manifest says so')
-    rc, log = gate(out, 'rl6432', *[os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_pins_rtd2556t_97', '_core', '_ctest', '_look', '_link', '_stream', '_colour')])
+    rc, log = gate(out, 'rl6432', *write_tables('_core', '_ctest', '_look', '_link', '_stream', '_colour'))
     check(rc == 0, 'hold: the gate passes with the tables of the colour look')
     m = re.search(r'^XSEG\s+([0-9A-F]+)\s+([0-9A-F]+) =', open(os.path.join(out, 'first.map')).read(), re.M)
     check(int(m.group(1), 16) + int(m.group(2), 16) <= 0xF400, 'hold: the variables end below the pages the XRAM test tries')
@@ -367,7 +374,7 @@ def show_light(tmp, sdcc_bin):
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('light') is True and man.get('show') is True and 'colour' not in man and man['name'] == 'first-show-light-rtd2556t_97'
           and 'backlight off' not in man['kind'], 'show-light: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_pins_rtd2556t_97', '_core', '_input', '_look', '_link', '_stream', '_show', '_light')]
+    tables = write_tables('_core', '_input', '_look', '_link', '_stream', '_show', '_light')
     check(gate(out, 'rl6432', *tables)[0] == 0, 'show-light: the gate passes with its tables')
     rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and '0xFE14' in log and '0xFF51' in log, 'show-light: the gate stops without the table of the light')
@@ -393,7 +400,7 @@ def light(tmp, sdcc_bin):
         return
     man = json.load(open(os.path.join(out, 'manifest.json')))
     check(man.get('light') is True and man['name'] == 'first-light-rtd2556t_97' and 'backlight off' not in man['kind'], 'light: the manifest says so')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_pins_rtd2556t_97', '_core', '_ctest', '_look', '_link', '_stream', '_colour', '_light')]
+    tables = write_tables('_core', '_ctest', '_look', '_link', '_stream', '_colour', '_light')
     check(gate(out, 'rl6432', *tables)[0] == 0, 'light: the gate passes with its table')
     rc, log = gate(out, 'rl6432', *tables[:-1])
     check(rc == 1 and '0xFE14' in log and '0xFF51' in log, 'light: the gate stops without its table')
@@ -420,7 +427,7 @@ def input_look(tmp, sdcc_bin):
     n = int(man['banks']['copy_end'], 16)
     check(pages is not None and int(pages.group(1), 16) << 8 == n == first_pack.COPY_END_INPUT and int(man['code_top'], 16) < n
           and sum(banks[:n]) & 0xFFFF == int(man['code_sum'], 16), 'input: the firmware and the packer agree on the longer copies')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_pins_rtd2556t_97', '_core', '_input', '_drop')]
+    tables = write_tables('_core', '_input', '_drop')
     check(gate(out, 'rl6432', *tables)[0] == 0, 'input: the gate passes with its tables')
     rc, log = gate(out, 'rl6432', *tables[:-2])
     check(rc == 1 and all(x in log for x in ('0x7A18', '0x71E6', '0x8006', '0x71A6', '0x3002', '0x3600', '0x0014', '0x01BF', '0x3040')), 'input: the gate stops without its table')
@@ -535,7 +542,7 @@ def show_look(tmp, sdcc_bin):
     check(sorted(order) == sorted(copies + list(range(0, BANK, SECTOR))) and order[-1] == 0, 'show: %d sectors, sector 0 last' % len(order))
     check(all(sum(banks[b * BANK:b * BANK + n]) & 0xFFFF == int(man['code_sum'], 16) and set(banks[b * BANK + n:(b + 1) * BANK]) == {0xFF}
               for b in range(first_pack.BANKS - 1)), 'show: every copy has the sum of the manifest, nothing above it')
-    tables = [os.path.join(ROOT, 'spec', 'first', 'writes%s.tsv' % t) for t in ('', '_pins_rtd2556t_97', '_core', '_input', '_look', '_link', '_stream', '_show')]
+    tables = write_tables('_core', '_input', '_look', '_link', '_stream', '_show')
     check(gate(out, 'rl6432', *tables)[0] == 0, 'show: the gate passes with its tables')
     rc, log = gate(out, 'rl6432', *[t for t in tables if not t.endswith('_stream.tsv')])
     check(rc == 1 and '0x9CB7' in log, 'show: the gate stops without the table of the stream')

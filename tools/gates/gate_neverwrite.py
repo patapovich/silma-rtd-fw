@@ -20,8 +20,11 @@ Recovery rule R1 and the M0 safe state on the generated code (coding rules 7, 11
   NW-HOLD      the DDC1 SCL hold (FF2E bit 0, rules 'hold' of NW_RULES_JSON): a function may return or call with
                the hold set; a park of the debug slave or a soft reset that a path reaches before FF2E is
                released; in the crash path, a write before the release
-  NW-SFR       P3.7 (Type-C VBUS source switch) set or moved from a carry that is not known to be 0, or P3
-               written as a byte (also inc / dec); DPS written outside crt0, the DEBUG core test's
+  NW-SFR       a port pin of the SFR space (P1, P3) written in another way than its rule (kind 'sfrbit': values for every
+               function, values for named ones) allows, or without a rule, or with a value the gate cannot follow (a
+               carry, cpl); one of these ports written as a byte (also inc / dec / pop / xch / djnz); an
+               instruction whose machine code in the listing (.rst) writes a port, DPS, MPAGE or SPC_FNC, but whose operand
+               the gate cannot read as one; a module without its listing; DPS written outside crt0, the DEBUG core test's
                second-pointer routine and the XDATA copy (DPS_OWNERS); SPC_FNC written at all (CORE.WRS)
   NW-DPSWIN    a DPS write of an owner that masks interrupts itself (DPS_SELF_MASK: kernel/xcopy.s) outside its
                EA = 0 window, or a call / jump out / return inside the window (text order; design:xcopy)
@@ -63,8 +66,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import asmscan
 import seqsites
 
-P3_NAMES = ('_P3', '0xb0', '0xB0', 'p3', 'P3')
-P37_NAMES = ('_P3_7', '0xb7', '0xB7')
 DPS_NAMES = ('_DPS', '0x86')
 # the functions besides crt0 that may write DPS: test 4 of the DEBUG core test (spec/core_test.md) steps it
 # 0 -> 1 -> 0 with interrupts off (its caller masks them); the image's XDATA copy (kernel/xcopy.s, design:xcopy)
@@ -85,15 +86,33 @@ MPAGE_NAMES = ('_MPAGE', '_CT_SFR_92', '0x92')
 MPAGE_OWNERS = (('ip_core_core_test_dbg', '_test_page'), ('ip_core_core_test_dbg', '_test_masks'))
 # SPC_FNC (rule CORE.WRS): its name, or its direct address in a byte write; 0x8F as a bit address is TCON.TF1
 SPC_FNC_NAMES = ('_SPC_FNC', '0x8f', '0x8F')
-BIT_OPS = ('setb', 'clr', 'cpl', 'c0', 'c?')
 
 
-SFR_EQU = re.compile(r'^(_\w+)\s*=\s*0x0*92\s*$', re.I)
+SFR_EQU = re.compile(r'^\s*([A-Za-z_]\w*)\s*==?\s*0x0*([89A-F][0-9A-F])\s*(?:;.*)?$', re.I)
+
+
+# the registers of the SFR space that NW-SFR and NW-MPAGE are about, as bytes
+WATCHED = {0x86: 'DPS', 0x8F: 'SPC_FNC', 0x92: 'MPAGE'}
+
+
+def hidden_writes(asm_dir, modules, read):
+    """the messages about the instructions that write a port, DPS, MPAGE or SPC_FNC by their machine code and are not among those the
+    gate read from the assembly ({(module, line)}): a number in another base, a sum, the half of an __sfr16, a name from elsewhere"""
+    for mod in sorted(modules):
+        path = os.path.join(asm_dir, mod + '.rst')
+        if not os.path.exists(path):
+            yield 'NW-SFR      %s: no listing %s.rst, its machine code cannot be checked' % (mod, mod)
+            continue
+        for line, text, a, bit in asmscan.direct_writes(path):
+            place = asmscan.sfr_place('0x%02X' % a, bit)
+            if (place or not bit and a in WATCHED) and (mod, line) not in read:
+                yield 'NW-SFR      %s (%s.asm:%d): %s (writes %s in a form the gate does not read)' % (
+                    mod, mod, line, text, WATCHED[a] if not place else '%s%s' % ({v: k for k, v in asmscan.PORTS.items()}[place[1]], '.%d' % place[2] if bit else ''))
 
 
 def scan_modules(asm_dir):
-    """(the hand-written modules of the assembly directory (Silma's .s files: no SDCC file header), module -> the
-    names its SDCC equates give SFR 0x92)"""
+    """(the hand-written modules of the assembly directory (Silma's .s files: no SDCC file header), module ->
+    {name: '0xNN'} of its equates for an address of the SFR space, bit addresses among them)"""
     hand, alias = set(), {}
     for p in os.listdir(asm_dir):
         if p.endswith('.asm'):
@@ -101,7 +120,7 @@ def scan_modules(asm_dir):
                 text = fh.read()
             if 'File Created by SDCC' not in text[:400]:
                 hand.add(p[:-4])
-            names = {m.group(1) for m in map(SFR_EQU.match, text.splitlines()) if m}
+            names = {m.group(1): '0x%02X' % int(m.group(2), 16) for m in map(SFR_EQU.match, text.splitlines()) if m}
             if names:
                 alias[p[:-4]] = names
     return hand, alias
@@ -139,6 +158,25 @@ def ri_problem(module, r_set, hand_asm, pseg, const=False):
         if not base <= a < base + size:
             return 'address 0x%04X is not in the PDATA objects (PSEG 0x%04X + %d bytes)' % (a, base, size)
     return None
+
+
+def port_problem(place, v, func, rules):
+    """why the write V (as asmscan.track2 says it) of FUNC to a port of the SFR space is refused, or None. PLACE: asmscan.sfr_place;
+    RULES: those of kind 'sfrbit', first and last are bit addresses"""
+    port = {a: n for n, a in asmscan.PORTS.items()}[place[1]]
+    if place[2] is None:
+        return '%s written as a byte' % port
+    a = place[1] + place[2]
+    pin = '%s.%d' % (port, place[2])
+    hits = [r for r in rules if r['first'] <= a <= r['last']]
+    if not hits:
+        return '%s has no never-write rule' % pin
+    r = min(hits, key=lambda x: x['last'] - x['first'])
+    val, only = asmscan.BIT.get(v), r['only_in']
+    if func in only.get('*', ()) or val is not None and (val in r['values'] or func in only.get('0x%02X' % val, ())):
+        return None
+    return '%s = %s, %s allows %s' % (pin, 'not known' if val is None else val, r['key'], '; '.join(
+        ['%d' % x for x in r['values']] + ['%s only in %s' % (k, '/'.join(fs)) for k, fs in only.items()]) or 'no write')
 
 
 def load_allow(path):
@@ -498,6 +536,7 @@ def main():
     allow = load_allow(sys.argv[sys.argv.index('--allow') + 1] if '--allow' in sys.argv else None)
     data = json.load(open(rules_p))
     rules = [r for r in data['rules'] if r['kind'] != 'sfrbit']
+    port_rules = [r for r in data['rules'] if r['kind'] == 'sfrbit']
     hold = data.get('hold')
     orders = data.get('order', [])
     isr = data.get('isr')
@@ -507,7 +546,7 @@ def main():
     syms = asmscan.load_noi(noi)
     rst = asmscan.load_rst_syms(asm_dir)
     funcs = asmscan.load(asm_dir)
-    hand_asm, mpage_alias = scan_modules(asm_dir)
+    hand_asm, sfr_alias = scan_modules(asm_dir)
     pseg = (syms.get('s_PSEG', 0), syms.get('l_PSEG', 0))
     mpage_crt0 = []         # (instruction index, function, value) of crt0's MPAGE writes
     if blpwm and blpwm['handler'] not in {f.name for f in funcs}:
@@ -531,6 +570,7 @@ def main():
     seq_errs += table_rows(rows, rule_for, orders, hold, rstvcc) if seq_on else []
     seq_ok = seq_on and not seq_errs
 
+    read = set()            # (module, line) of the direct writes that the gate knows as a port or a watched register
     for f in funcs:
         where = '%s:%s' % (f.module, f.name)
         rd_fff4 = wr_fff4 = False
@@ -556,20 +596,24 @@ def main():
                     errs.append('RI          %s: %s (%s)' % (loc, i.text, why))
                 continue
             if ev == 'sfr':
-                p37_on = v in ('setb', 'cpl', 'c?', 'orl', 'xrl') or (isinstance(v, int) and v != 0)
-                if t in P37_NAMES and p37_on:
-                    errs.append('NW-SFR      %s: %s (P3.7 = VBUS source switch must stay 0)' % (loc, i.text))
-                elif t in P3_NAMES:
-                    errs.append('NW-SFR      %s: %s (P3 written as a byte)' % (loc, i.text))
-                elif t in DPS_NAMES and not f.module.endswith('crt0') and (f.module, f.name) not in DPS_OWNERS:
+                named = sfr_alias.get(f.module, {}).get(t, t)       # an equate of the module: its address
+                bit = v in asmscan.BITS
+                place = asmscan.sfr_place(t, bit) or asmscan.sfr_place(named, bit)
+                if place or not bit and (t in DPS_NAMES + MPAGE_NAMES + SPC_FNC_NAMES or named in ('0x86', '0x8F', '0x92')):
+                    read.add((f.module, i.line))
+                if place:
+                    why = port_problem(place, v, f.name, port_rules)
+                    if why:
+                        errs.append('NW-SFR      %s: %s (%s)' % (loc, i.text, why))
+                elif (t in DPS_NAMES or named == '0x86' and not bit) and not f.module.endswith('crt0') and (f.module, f.name) not in DPS_OWNERS:
                     errs.append('NW-SFR      %s: %s (DPS is written by crt0 only)' % (loc, i.text))
-                elif (t in MPAGE_NAMES or t in mpage_alias.get(f.module, ())) and (t != '0x92' or v not in BIT_OPS):
+                elif (t in MPAGE_NAMES or named == '0x92') and not (named == '0x92' and bit):
                     if f.module.endswith('crt0'):
                         mpage_crt0.append((idx[id(i)], f.name, v))
                     elif (f.module, f.name) not in MPAGE_OWNERS:
                         errs.append('NW-MPAGE    %s: %s (MPAGE names the PDATA page: crt0 sets it, nothing else '
                                     'writes it, coding rule 7)' % (loc, i.text))
-                elif t in SPC_FNC_NAMES and (t == '_SPC_FNC' or v not in BIT_OPS):
+                elif (t in SPC_FNC_NAMES or named == '0x8F') and (t == '_SPC_FNC' or not bit):
                     errs.append('NW-SFR      %s: %s (SPC_FNC is never written, rule CORE.WRS)' % (loc, i.text))
                 continue
             if ev == 'rd':
@@ -732,6 +776,7 @@ def main():
                                       for e in ('set', 'clr', 'park', 'reset') if e in kinds.values())
         if returns and f.name.startswith('_isr') and not (rd_fff4 and wr_fff4):
             errs.append('ISR-FFF4    %s: handler returns without saving and restoring FFF4' % where)
+    errs.extend(hidden_writes(asm_dir, {f.module for f in funcs}, read))
     if crt0 and crt0['func'] not in {f.name for f in funcs}:
         errs.append('NW-CRT0     %s: the startup function is not in the build' % crt0['func'])
     if hold:

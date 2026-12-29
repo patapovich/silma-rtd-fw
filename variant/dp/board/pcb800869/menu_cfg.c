@@ -345,7 +345,7 @@ static const struct menu_row CODE mr_system[] = {
 	{ .kind = MENU_ROW_LINE, .disabled = false },
 	/* Panel ID */
 	{ .kind = MENU_ROW_LINE, .disabled = false },
-	/* Native */
+	/* Resolution */
 	{ .kind = MENU_ROW_LINE, .disabled = false },
 	/* Link */
 	{ .kind = MENU_ROW_LINE, .disabled = false },

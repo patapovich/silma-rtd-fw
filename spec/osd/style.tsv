@@ -31,7 +31,7 @@ slider_handle_h_em	0.67	em, height of that handle (made even, at least the track
 slider_glide_ms	16	ms per ease step of the fill end on its way to a new value (svc_osd, one frame at 60 Hz)
 slider_glide_div	3	an ease step moves the fill end by 1 / this of the way left, at least one pixel
 hint_gap_em	0.4	em above the hint line
-hint_scale	0.85	hint text size / item text size (never below the minimum)
+hint_scale	1.0	hint text size / item text size (never below the minimum)
 margin_em	1.5	em from the panel edge to a floating panel
 margin_share	0.03	share of the shorter viewer side, the larger margin wins
 fade_in_ms	40	time of the page fade-in (the whole OSD, text too, from video to the page; ease-out)

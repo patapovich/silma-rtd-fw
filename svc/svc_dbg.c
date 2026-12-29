@@ -40,8 +40,8 @@ STATIC_ASSERT(DBG_DITHER_MAX == DITHER_SETTING_MAX && DBG_DITHER_ON == DITHER_ON
 
 STATIC_ASSERT(DBG_OSD_OFF == SVC_OSD_EDIT_OFF && DBG_OSD_ON == SVC_OSD_EDIT_ON &&
 		      DBG_OSD_COMPACT == SVC_OSD_EDIT_COMPACT,
-	      "the OSD_EDIT arguments are the svc_osd_edit() modes");
-/* the INT1 handler passes every mode of svc_osd_edit() and refuses the rest */
+	      "the OSD_EDIT arguments are the svc_osd_redraw_edit() modes");
+/* the INT1 handler passes every mode of svc_osd_redraw_edit() and refuses the rest */
 STATIC_ASSERT(SVC_OSD_EDIT_MODES - DBG_OSD_EDIT_MAX == 1u, "OSD_EDIT_MAX is the last mode");
 STATIC_ASSERT(DBG_OSD_BLEND_MAX == SVC_OSD_BLEND_LOW, "C5 0D takes every stored blend");
 STATIC_ASSERT(DBG_MENU_KEY_MAX == KEV_POWER && KEV_MENU == 1u && DBG_MENU_KEY_MAX + 1u == KEV_COUNT,
@@ -142,7 +142,8 @@ static void dbg_run(uint8_t ev)
 			svc_osd_dbg_blend(arg);
 			break;
 		case DBG_CMD_OSD_EDIT:
-			(void)svc_osd_edit(arg, arg2); /* result in the OSD state */
+			svc_osd_key();                        /* as a key press does */
+			(void)svc_osd_redraw_edit(arg, arg2); /* result in the OSD state */
 			break;
 		case DBG_CMD_OSD_WPTR: /* bench OSD format tests (osd-review2) */
 		case DBG_CMD_OSD_WSTAGE:
@@ -187,8 +188,10 @@ static void dbg_run(uint8_t ev)
 				(void)svc_set_put(SV_LED_MENU + arg, arg2, SV_SRC_KEY);
 			break;
 		case DBG_CMD_OSD_VALUE:
-			(void)svc_osd_value(arg, arg2); /* the result stays in the OSD service state
-							 */
+			svc_osd_key();
+			(void)svc_osd_redraw_value(arg, arg2); /* the result stays in the OSD
+								* service state
+								*/
 			break;
 		default: /* C5 4C / 4E / 41: eFuse dump, SSC sampler, core test (svc.h hooks) */
 			svc_dbg_efuse(req, arg, arg2);

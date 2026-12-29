@@ -33,13 +33,12 @@
 #define OSD_CD_LABEL 2u
 /*
  * digit cells of one end of the range: an integer uses them all, a rate has two decimals, so the
- * dot follows the cell before the last two [spec/osd/menu.tsv refused / H frequency, 3|2]
+ * dot follows the cell before the last two [spec/osd/menu.tsv refused / Accepts, 3|2]
  */
-#define OSD_RANGE_CELLS (OSD_PG_SLOTS_REFUSED_H_FREQUENCY_0 + OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1)
+#define OSD_RANGE_CELLS (OSD_PG_SLOTS_REFUSED_ACCEPTS_0 + OSD_PG_SLOTS_REFUSED_ACCEPTS_1)
 #define OSD_RANGE_HALF  (INFO_X10 / 2u) /* a rate end is rounded half up */
 STATIC_ASSERT(OSD_RANGE_CELLS <= INFO_SLOTS_MAX, "one digit run holds an end of the range");
-STATIC_ASSERT(OSD_PG_SLOTS_REFUSED_H_FREQUENCY_2 + OSD_PG_SLOTS_REFUSED_H_FREQUENCY_3 ==
-		      OSD_RANGE_CELLS,
+STATIC_ASSERT(OSD_PG_SLOTS_REFUSED_ACCEPTS_2 + OSD_PG_SLOTS_REFUSED_ACCEPTS_3 == OSD_RANGE_CELLS,
 	      "both ends of the range have the same cells");
 
 /*
@@ -571,8 +570,8 @@ static void range_end(void)
 	osd_lv.rs = OSD_RANGE_CELLS;
 	(void)info_digits(osd_lv.val, OSD_RANGE_CELLS, 0u, &osd_lv.out.codes[osd_lv.out.n]);
 	run_trim();
-	if (osd_lv.rs > OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1 && osd_lv.bright <= OSD_PG_RANGE_REFRESH)
-		osd_lv.out.codes[osd_lv.out.n - OSD_PG_SLOTS_REFUSED_H_FREQUENCY_1 - 1u] +=
+	if (osd_lv.rs > OSD_PG_SLOTS_REFUSED_ACCEPTS_1 && osd_lv.bright <= OSD_PG_RANGE_REFRESH)
+		osd_lv.out.codes[osd_lv.out.n - OSD_PG_SLOTS_REFUSED_ACCEPTS_1 - 1u] +=
 			OSD_PG_DIGIT_DOT;
 }
 
@@ -593,14 +592,14 @@ static void last_diff(void)
 
 /*
  * the range row of the refused card (design:refusal-card), after the measured size and refresh: the
- * lowest and highest value the image takes ("23.00 - 75.00 OK"; no upper limit: nothing after the
- * "-"), or one dash with no range to name; then the row's label, what was refused; then NULL
+ * lowest and highest value the image takes ("23.00 - 75.00 Hz"; no upper limit: only the unit after
+ * the "-"), or one dash with no range to name; then the row's label by what was refused; then NULL
  */
 static const struct osd_live_row XDATA *refused_row(void)
 {
 	if (osd_lv.cd == OSD_CD_LABEL)
 		return NULL;
-	osd_lv.out.row = OSD_PG_ROW_REFUSED_H_FREQUENCY;
+	osd_lv.out.row = OSD_PG_ROW_REFUSED_ACCEPTS;
 	if (osd_lv.cd == OSD_CD_RANGE) {
 		osd_lv.cd = OSD_CD_LABEL;
 		osd_lv.out.choice = 1u;
@@ -616,17 +615,23 @@ static const struct osd_live_row XDATA *refused_row(void)
 	} else {
 		osd_lv.val = osd_lv.v.lk;
 		range_end();
-		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_1;
-		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_H_FREQUENCY_1;
+		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_ACCEPTS_1;
+		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_ACCEPTS_1;
 		strip_put();
 		osd_lv.val = osd_lv.v.mhz;
 		if (osd_lv.val != 0u)
 			range_end();
-		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_3;
-		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_H_FREQUENCY_3;
-		strip_put();
+		/* the unit: kHz or Hz; pixels and lines have none */
+		osd_lv.rs = OSD_PG_NSTRIP_REFUSED_ACCEPTS_3;
+		osd_lv.rsrc = OSD_PG_STRIP_REFUSED_ACCEPTS_3;
+		if (osd_lv.bright == OSD_PG_RANGE_REFRESH) {
+			osd_lv.rs = OSD_PG_NSTRIP_REFUSED_ACCEPTS_4;
+			osd_lv.rsrc = OSD_PG_STRIP_REFUSED_ACCEPTS_4;
+		}
+		if (osd_lv.bright <= OSD_PG_RANGE_REFRESH)
+			strip_put();
 	}
-	osd_lv.rs = OSD_PG_SPAN_REFUSED_H_FREQUENCY;
+	osd_lv.rs = OSD_PG_SPAN_REFUSED_ACCEPTS;
 	row_align();
 	last_diff();
 	return &osd_lv.out;

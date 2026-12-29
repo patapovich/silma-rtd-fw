@@ -68,14 +68,13 @@ static const char *const ks_buttons6_names[] = { "power", "menu", "up", "down", 
 
 static const struct key_set key_sets[] = {
 	{ "rocker5", ks_rocker5, ks_rocker5_names, (uint8_t)ARRAY_LEN(ks_rocker5),
-	  "{up}{down} choose   {left}{right} change   hold OK back",
-	  "{up}{down} change   OK done" },
+	  "{up}{down} choose   {left}{right} change   hold OK back", "{up}{down}" },
 	{ "rocker3", ks_rocker3, ks_rocker3_names, (uint8_t)ARRAY_LEN(ks_rocker3),
-	  "{up}{down} choose   press select   hold press back", "{up}{down} change   press done" },
+	  "{up}{down} choose   press select   hold press back", "{up}{down}" },
 	{ "buttons3", ks_buttons3, ks_buttons3_names, (uint8_t)ARRAY_LEN(ks_buttons3),
-	  "+ - choose   MENU open   hold MENU back", "+ - change   MENU done" },
+	  "+ - choose   MENU open   hold MENU back", "+ -" },
 	{ "buttons5", ks_buttons5, ks_buttons5_names, (uint8_t)ARRAY_LEN(ks_buttons5),
-	  "{up}{down} choose   MENU open   EXIT back", "{up}{down} change   MENU done" },
+	  "{up}{down} choose   MENU open   EXIT back", "{up}{down}" },
 	{ "buttons6", ks_buttons6, ks_buttons6_names, (uint8_t)ARRAY_LEN(ks_buttons6),
 	  "{up}{down} choose   {right} open   {left}{right} change   hold MENU back", "" },
 };

@@ -10,7 +10,7 @@ const uint8_t CODE sv_min[SV_COUNT] = { 0u,  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					0u,  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					10u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
 const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u,   4u + SILMA_COLOUR_USER + SILMA_CALIB,
-					0u,   1u,   8u,   1u,
+					0u,   1u,   8u,   2u,
 					2u,   1u,   1u,   1u,
 					100u, 1u,   2u,   1u,
 					1u,   1u,   5u,   47u,

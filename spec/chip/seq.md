@@ -74,7 +74,9 @@ value or parameter slot, mask) for the gates and the spec player.
 `chip/rl6492/seq_tables_dp.c` and `.h`, which only the DP build (`make DEBUG=1 DP=1`) links, so every other image
 keeps its bytes. Both sets are generated and checked in every build; the JSON carries the DP tables only in the DP
 build (`gen_seq.py --with dp`). `tables_vga.tsv` does the same for the driver of the analog input (`spec/vga/README.md`,
-`seq_tables_vga.c` and `.h`, `--with vga`), for the emulator only. A table name is unique over all of them.
+`seq_tables_vga.c` and `.h`, `--with vga`), for the emulator only, and
+`tables_mem.tsv` for the frame memory of the RTD2556T (`make FRAMEMEM=1`, `seq_tables_mem.c` and `.h`, `--with mem`): its steps
+write registers that only the rules of that switch open. A table name is unique over all of them.
 
 Another chip: `tables.tsv` in its folder (same columns) names the tables its images use. A file that is not in its folder is
 taken from the first board's chip, and the generator carries every step over by the functional name of its register

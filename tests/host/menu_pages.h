@@ -376,7 +376,7 @@ static const struct menu_row mp_system[] = {
 	{ .kind = MENU_ROW_LINE, .disabled = false },
 	/* Panel ID */
 	{ .kind = MENU_ROW_LINE, .disabled = false },
-	/* Native */
+	/* Resolution */
 	{ .kind = MENU_ROW_LINE, .disabled = false },
 	/* Link */
 	{ .kind = MENU_ROW_LINE, .disabled = false },
@@ -389,7 +389,7 @@ static const struct menu_row mp_system[] = {
 };
 
 static const struct menu_row_info mp_system_info[] = { { "Firmware", 0u },  { "Panel", 0u },
-						       { "Panel ID", 0u },  { "Native", 0u },
+						       { "Panel ID", 0u },  { "Resolution", 0u },
 						       { "Link", 0u },      { "eDP", 0u },
 						       { "Backlight", 0u }, { "Back", 0u } };
 

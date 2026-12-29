@@ -14,6 +14,10 @@
 #include "hal/clk.h"
 #include "hal/reg.h"
 #include "ip/scaler/scaler.h"
+#if SILMA_FRAMEMEM
+#include "hal/delay.h"
+#include "ip/mem/frame_mem.h"
+#endif
 #include "kernel/k.h"
 #include "kernel/kirq.h"
 #include "lib/disp_plan.h" /* disp_sync_bob */
@@ -22,6 +26,32 @@
 #include "lib/records.h"
 #include "panel/panel.h"
 #include "scaler_coef.h"
+
+#if SILMA_FRAMEMEM
+/*
+ * the frame memory's side of the path (spec/board/rtd2556t_97.md "Frame memory"): one frame in
+ * words of 64 bits, 24 bits a pixel
+ */
+#define STORE_WORD_BITS  64u
+#define STORE_PIXEL_BITS 24u
+#define STORE_WORDS_MAX  0x100000ul /* 8 MiB */
+#define STORE_SOURCE     0u         /* the display side reads the memory */
+#define STORE_FIFO_CLK   0u         /* the clock of the memory */
+#define STORE_STOP_US    1000u
+/*
+ * the display side fills its FIFO at its V sync, so many pixels ahead of the first one shown: the
+ * capture has to be past them, else the top lines are of the frame before
+ */
+#define STORE_AHEAD_PIXELS 5120u
+#define STORE_AHEAD_LINES  4u /* on top of that, whole input lines */
+/*
+ * what the display side holds before its first line, 13 lines of 640 pixels, and
+ * a quarter more
+ */
+#define STORE_FIFO_PIXELS 10240u
+/* store_lead of a display that does not follow the input */
+#define STORE_OWN 0xFFu
+#endif
 
 #ifndef SILMA_LAB
 #define SILMA_LAB 0
@@ -759,6 +789,193 @@ static void mem_geometry(uint16_t w, uint16_t h)
 					MEM_IN_TEST_ROTATE_DBUF_OFF | MEM_IN_TEST_BUS_DEBUG_OFF);
 }
 
+#if SILMA_FRAMEMEM
+uint8_t XDATA scaler_store;
+static uint16_t XDATA store_w; /* the picture between the two scalers, as set up last */
+static uint16_t XDATA store_h;
+static uint8_t XDATA store_lead; /* lines store_delay() has added, 0: the line buffer is in use */
+
+/* one side's transfer of a frame: LDIV.q whole bursts and LDIV.n words behind them, never none */
+static void store_bursts(uint32_t words, uint8_t burst)
+{
+	LDIV.n = words;
+	LDIV.d = burst;
+	long_div_far();
+	if (LDIV.n == 0u) {
+		LDIV.q--;
+		LDIV.n = burst;
+	}
+}
+
+/*
+ * both sides of the buffers stand still: the only state in which their clock may change. On the run
+ * the capture never fills its FIFO again, or the arbiter of the memory hangs
+ */
+static void store_stop(void)
+{
+	reg_wr(MEM_IN_CTRL_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_CTRL_REG, REG_FIELDS_OFF);
+	reg_fwr_name(MEM_MAIN_STATUS_DBUF_COMMIT, MEM_MAIN_STATUS_DBUF_COMMIT_COMMIT);
+	reg_fwr(MEM_MAIN_CTRL_SOURCE, CHIP_MEM_MAIN_SOURCE_CAPTURE);
+	reg_fwr_name(MEM_MAIN_STATUS_DBUF_COMMIT, MEM_MAIN_STATUS_DBUF_COMMIT_COMMIT);
+	hal_delay_us(STORE_STOP_US);
+}
+
+/* the display frame starts so many whole input lines after the input's */
+static void store_delay(uint16_t more)
+{
+	more += (uint16_t)reg_frd(DTG_SYNC_DELAY_LINE_HI_LINES_HI) << SYNC_LINE_LO_BITS |
+		reg_frd(DTG_SYNC_DELAY_LINE_LINES);
+	reg_fwr_rt(DTG_SYNC_DELAY_LINE_HI_LINES_HI, (uint8_t)(more >> SYNC_LINE_LO_BITS));
+	reg_fwr_rt(DTG_SYNC_DELAY_LINE_LINES, (uint8_t)more);
+}
+
+/* a frame of so many words from address 0 on, written and read as one row of words */
+static void store_geometry(uint32_t words)
+{
+	store_bursts(words, MEM_IN_BURST_WORDS_FRAME);
+	reg_wr(MEM_IN_LEVEL_REG, MEM_IN_LEVEL_LEVEL_FRAME);
+	reg_wr(MEM_IN_BURSTS_HI_REG, (uint8_t)((uint16_t)LDIV.q >> MEM_LO_BITS));
+	reg_wr(MEM_IN_BURSTS_REG, (uint8_t)LDIV.q);
+	reg_wr(MEM_IN_BURST_REG, MEM_IN_BURST_WORDS_FRAME);
+	reg_wr(MEM_IN_LAST_REG, (uint8_t)LDIV.n);
+	reg_wr(MEM_IN_ADDR_SEL_REG, MEM_IN_ADDR_SEL_READY_ON | MEM_IN_ADDR_SEL_MN_ON);
+	reg_wr(MEM_IN_START_H_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_START_M_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_START_L_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_LINE_STEP_HI_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_LINE_STEP_REG, REG_FIELDS_OFF);
+	store_bursts(words, MEM_MAIN_BURST_WORDS_FRAME);
+	reg_wr(MEM_MAIN_LEVEL_REG, MEM_MAIN_LEVEL_LEVEL_FRAME);
+	reg_wr(MEM_MAIN_ADDR_SEL_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_BURSTS_HI_REG, (uint8_t)((uint16_t)LDIV.q >> MEM_LO_BITS));
+	reg_wr(MEM_MAIN_BURSTS_REG, (uint8_t)LDIV.q);
+	reg_wr(MEM_MAIN_BURST_REG, MEM_MAIN_BURST_WORDS_FRAME);
+	reg_wr(MEM_MAIN_LAST_REG, (uint8_t)LDIV.n);
+	reg_wr(MEM_MAIN_START_H_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_START_M_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_START_L_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_LINE_STEP_HI_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_LINE_STEP_REG, REG_FIELDS_OFF);
+}
+
+/* both sides run again, as they ran before store_stop(), the display side from another source */
+static void store_start(uint8_t in, uint8_t out, uint8_t source)
+{
+	reg_wr(MEM_IN_CTRL_REG, in);
+	reg_wr(MEM_MAIN_CTRL_REG, out);
+	reg_fwr_rt(MEM_MAIN_CTRL_SOURCE, source);
+	reg_fwr_name(MEM_MAIN_STATUS_DBUF_COMMIT, MEM_MAIN_STATUS_DBUF_COMMIT_COMMIT);
+}
+
+/* whole words of STORE_WORD_BITS for the pixels of STORE_PIXEL_BITS */
+static uint32_t store_words(void)
+{
+	LDIV.n = (uint32_t)store_w * store_h * STORE_PIXEL_BITS + (STORE_WORD_BITS - 1u);
+	LDIV.d = STORE_WORD_BITS;
+	long_div_far();
+	return LDIV.q;
+}
+
+/* the write guard, see scaler_store_own(); @rate 0: off */
+static void store_guard(uint32_t len, uint8_t rate)
+{
+	reg_wr(MEM_IN_GUARD_LEN_M_REG, (uint8_t)((uint16_t)len >> MEM_LO_BITS));
+	reg_wr(MEM_IN_GUARD_LEN_L_REG, (uint8_t)len);
+	reg_wr(MEM_IN_GUARD_RATE_REG, rate);
+	reg_fwr_name(MEM_IN_GUARD_LINES_LINES, MEM_IN_GUARD_LINES_LINES_MARGIN);
+	reg_wr(MEM_IN_GUARD_HI_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_IN_GUARD_AHEAD_REG,
+	       (uint8_t)(STORE_FIFO_PIXELS / store_w) + MEM_IN_GUARD_LINES_LINES_MARGIN);
+	if (rate == 0u)
+		reg_wr(MEM_IN_ONE_FRAME_REG, REG_FIELDS_OFF);
+	else
+		reg_wr(MEM_IN_ONE_FRAME_REG,
+		       MEM_IN_ONE_FRAME_ONE_FRAME_ON | MEM_IN_ONE_FRAME_ONE_FRAME_MODE_ON |
+			       reg_fval_rt(MEM_IN_ONE_FRAME_DHF_LEN,
+					   (uint8_t)((uint16_t)(len >> MEM_LO_BITS) >>
+						     MEM_LO_BITS)));
+}
+
+/*
+ * see spec/board/rtd2556t_97.md "Frame memory". Only with the display in step with the input: what
+ * the display side has read ahead at the entry stays with it, right or wrong, and no later change
+ * of the delay mends it. Delay, stop, clock, reset of the controller, sizes, start: in this order
+ */
+uint8_t scaler_store_in(void) BANKED
+{
+	uint32_t words;
+	uint8_t in;
+	uint8_t out;
+
+	if (scaler_store == 0u || store_lead != 0u || SCALER_DEEP)
+		return 0u;
+	words = store_words();
+	/* a frame larger than the memory stays with the line buffer */
+	if (words > STORE_WORDS_MAX)
+		return 0u;
+	store_lead = (uint8_t)(STORE_AHEAD_PIXELS / store_w) + STORE_AHEAD_LINES;
+	store_delay(store_lead);
+	in = reg_rd(MEM_IN_CTRL_REG);
+	out = reg_rd(MEM_MAIN_CTRL_REG);
+	store_stop();
+	reg_fwr(CLK_SYS_SEL_FIFO, STORE_FIFO_CLK);
+	frame_mem_restart();
+	store_geometry(words);
+	store_start(in, out, STORE_SOURCE);
+	return 1u;
+}
+
+/* the same steps without a delay: nothing ties the display frame to the input's */
+void scaler_store_own(uint32_t len, uint8_t rate) BANKED
+{
+	uint8_t in = reg_rd(MEM_IN_CTRL_REG);
+	uint8_t out = reg_rd(MEM_MAIN_CTRL_REG);
+
+	store_lead = STORE_OWN;
+	store_stop();
+	reg_fwr(CLK_SYS_SEL_FIFO, STORE_FIFO_CLK);
+	frame_mem_restart();
+	store_geometry(store_words());
+	reg_wr(MEM_MAIN_READ_VSTART_REG, MEM_MAIN_READ_VSTART_VSTART_FRAME + SCALER_STORE_LATER);
+	store_guard(len, rate);
+	store_start(in, out | MEM_MAIN_CTRL_FRC_STYLE_ON, STORE_SOURCE);
+}
+
+/* see scaler_store_in(): the same way back */
+uint8_t scaler_store_out(void) BANKED
+{
+	uint8_t in;
+	uint8_t out;
+
+	if (store_lead == 0u)
+		return 0u;
+	in = reg_rd(MEM_IN_CTRL_REG);
+	out = reg_rd(MEM_MAIN_CTRL_REG);
+	store_stop();
+	reg_fwr(CLK_SYS_SEL_FIFO, CHIP_FIFO_CLK_SEL_M2PLL);
+	if (store_lead == STORE_OWN) {
+		store_guard(0u, 0u);
+		reg_wr(MEM_MAIN_READ_VSTART_REG, REG_FIELDS_OFF);
+		out &= (uint8_t)~MEM_MAIN_CTRL_FRC_STYLE_MASK;
+	} else {
+		store_delay((uint16_t)0u - store_lead);
+	}
+	store_start(in, out, CHIP_MEM_MAIN_SOURCE_CAPTURE);
+	store_lead = 0u;
+	return 1u;
+}
+
+/* the flags of both FIFOs of the frame memory start again at 0 */
+void scaler_store_flags_clear(void) BANKED
+{
+	reg_wr(MEM_IN_FIFO_REG, MEM_IN_FIFO_CLEAR_MASK);
+	reg_wr(MEM_MAIN_FIFO_REG, MEM_MAIN_FIFO_CLEAR_MASK);
+	reg_wr(MEM_IN_FIFO_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_FIFO_REG, REG_FIELDS_OFF);
+}
+#endif
+
 #if CHIP_REGS_ANY_STATE
 /* unit / phase_den (spec/video/scaler_coef.tsv): weight a V phase moves to the next line */
 #define SD_V_STEP (SCALER_COEF_UNIT / SCALER_COEF_PHASE_DEN)
@@ -829,6 +1046,11 @@ static void scaling_known(void)
  */
 void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass XDATA *up) BANKED
 {
+#if SILMA_FRAMEMEM
+	(void)scaler_store_out();
+	store_w = down->size[SCALE_H];
+	store_h = down->size[SCALE_V];
+#endif
 	/* the self-test of the line buffer takes its reset only with the buffer's clock on */
 	if (CHIP_REGS_ANY_STATE)
 		reg_fwr(CLK_SYS_SEL_FIFO, CHIP_FIFO_CLK_SEL_M2PLL);

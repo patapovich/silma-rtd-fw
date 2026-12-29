@@ -1314,10 +1314,99 @@ static bool gate_step(void)
 	return true;
 }
 
+#if SILMA_FRAMEMEM
+/*
+ * An input faster than the panel, shown out of the frame memory at a rate of the panel's own
+ * (spec/board/rtd2556t_97.md "Frame memory"). Only what the line buffer cannot show comes here, so
+ * no other plan changes
+ */
+#define OWN_RATE_HZ 60u   /* frames a second the panel makes */
+#define OWN_W_MAX   1280u /* a larger picture is too much for the memory's bus */
+#define OWN_H_MAX   1024u
+#define OWN_F_MAX   76000u /* mHz, the 75 Hz modes and their tolerance */
+/* the 70 Hz modes of VGA, 350 and 400 lines, were made for the whole 4:3 screen */
+#define OWN_VGA_LINES 400u
+/*
+ * the panel has to take this much longer for the picture than the input. Nearer to each
+ * other, and the write guard leaves out one frame after the other for a whole second
+ * (not seen on a board)
+ */
+#define OWN_READ_LONGER 11u
+#define OWN_READ_UNIT   10u
+
+/* does reading the window that is asked for take OWN_READ_LONGER / _UNIT of the input's time */
+static uint8_t own_rate_slower(void)
+{
+	/* picture lines the display reads in the time of one input line, both x LR_SCALE Hz */
+	calc.band_x = muldiv_lines(calc.lr16, pol.req_ch, pol.req_h);
+	calc.band_x = mul32(calc.band_x, OWN_READ_LONGER);
+	calc.band_lo = mul32(pol.ihf16, OWN_READ_UNIT);
+	return calc.band_x <= calc.band_lo ? 1u : 0u;
+}
+
+/* the panel's highest line rate and the V total that makes OWN_RATE_HZ of it: 0 = not this panel */
+static uint8_t own_rate_lines(void)
+{
+	prof_load(POLICY_TIER_VERIFIED);
+	pol.dec.dv = (uint16_t)div32(pol.lr_max16, OWN_RATE_HZ * LR_SCALE);
+	if (pol.dec.dv < PANEL_POLICY_DV_MIN_FULL)
+		return 0u;
+	calc.lr16 = mul32(pol.dec.dv, OWN_RATE_HZ * LR_SCALE);
+	calc.band_x = muldiv(pol.dec.dv - pol.ph, US_PER_S * LR_SCALE, calc.lr16);
+	return calc.band_x <= pol.p->vblank_us ? 1u : 0u;
+}
+
+/* nonzero: such a plan, its window and capture in pol.best (own_rate_finish() does the rest) */
+static uint8_t own_rate(void)
+{
+	if (pol.in.store == 0u || pol.in.interlaced)
+		return 0u;
+	if (no_plan_reason() != POLICY_REASON_F_MAX || pol.f_mhz > OWN_F_MAX)
+		return 0u;
+	if (pol.hc > OWN_W_MAX || pol.vc > OWN_H_MAX || own_rate_lines() == 0u)
+		return 0u;
+	/* a low window is read too fast (1:1, Integer): the largest one then, as Auto has it */
+	if (own_rate_slower() == 0u) {
+		if (pol.vc <= OWN_VGA_LINES && pol.in.pic_aspect != POLICY_PIC_16_9)
+			pol.in.pic_aspect = POLICY_PIC_4_3;
+		request(POLICY_ASPECT_AUTO);
+	}
+	if (own_rate_slower() == 0u)
+		return 0u;
+	pol.best.w = pol.req_w;
+	pol.best.h = pol.req_h;
+	pol.best.cw = pol.req_cw;
+	pol.best.ch = pol.req_ch;
+	pol.best.tier = POLICY_TIER_VERIFIED;
+	pol.best.loop_tier = POLICY_TIER_VERIFIED;
+	return 1u;
+}
+
+/* behind finish(): the display totals and the clock of the panel's own rate */
+static void own_rate_finish(void)
+{
+	pol.dec.own_rate = 0u;
+	if (pol.have_best)
+		return;
+	pol.dec.own_rate = 1u;
+	(void)own_rate_lines();
+	pol.dec.dh = pick_dh(calc.lr16);
+	pol.dec.dclk_khz = muldiv(calc.lr16, pol.dec.dh, LR_KHZ_SCALE);
+	pol.dec.lr_hz = calc.lr16 / LR_SCALE;
+	pol.dec.dt_x256 = POLICY_DT_BYPASS_X256; /* no input frame to keep a distance to */
+}
+
+/* the refusal's facts are those of the last tier of the search */
+#define own_rate_none() (own_rate() == 0u && (prof_load(POLICY_TIER_NOMINAL), true))
+#else
+#define own_rate_none()   true
+#define own_rate_finish() ((void)0)
+#endif
+
 /* MP_ST_END: the plan of the best candidate into @out, or the refusal */
 static uint8_t end_step(struct mode_decision XDATA *out)
 {
-	if (!pol.have_best) {
+	if (!pol.have_best && own_rate_none()) {
 		refusal_facts(no_plan_reason());
 		return refuse(out);
 	}
@@ -1331,6 +1420,7 @@ static uint8_t end_step(struct mode_decision XDATA *out)
 		return refuse(out);
 	}
 	finish();
+	own_rate_finish();
 	xdata_copy((uint8_t XDATA *)out, (const uint8_t XDATA *)&pol.dec, sizeof(pol.dec));
 	return E_OK;
 }

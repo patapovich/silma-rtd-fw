@@ -801,21 +801,27 @@ static void refuse_sec(uint8_t sink, uint8_t to, uint16_t addr)
 	EXPECT(osd_page_err() == E_ARG, "%s", "osd_page_err() == E_ARG");
 }
 
-/* a section list of the value-edit path that does not read whole: E_ARG, then E_ORDER until open */
+/*
+ * a section list of a compact card that does not read whole: E_ARG, then E_ORDER until open (the
+ * lists of a row's change are empty)
+ */
 static void test_edit_broken(void)
 {
 	const struct exp_edit *x = &exp_edit[0];
+	const uint8_t card = exp_comp[0].row | OSD_PG_ROW_COMPACT;
 	uint8_t page = (uint8_t)(x->prog / OSD_PG_ORIENTS);
 	uint8_t orient = (uint8_t)(x->prog % OSD_PG_ORIENTS);
 	unsigned long most;
 	uint32_t list_sram;
+
+	EXPECT(exp_comp[0].prog == x->prog, "%s", "a card and a change of one program");
 
 	reset_model();
 	EXPECT(osd_page_open(page, orient) == E_OK, "%s", "osd_page_open(page, orient) == E_OK");
 	(void)play(&most);
 	list_sram = crc32(sram, sizeof(sram));
 	cut_armed = true;
-	EXPECT(osd_page_edit(x->row, true) == E_ARG, "%s", "osd_page_edit(x->row, true) == E_ARG");
+	EXPECT(osd_page_edit(card, true) == E_ARG, "%s", "osd_page_edit(card, true) == E_ARG");
 	cut_armed = false;
 	EXPECT(osd_page_step() && crc32(sram, sizeof(sram)) == list_sram, "%s",
 	       "osd_page_step() && crc32(sram, sizeof(sram)) == list_sram");
@@ -1437,6 +1443,9 @@ static void test_colour_names(void)
 		EXPECT(osd_page_edit(card, false) == E_OK, "%s", "card off");
 		EXPECT(osd_page_choice(other) == 0u, "%s", "the off list loads it: no build");
 		(void)play(&most);
+		/* the card may have used words behind the page's last tile: no cell shows them */
+		memset(sram + (size_t)x->end * OSD_WORD_BYTES, 0,
+		       sizeof(sram) - (size_t)x->end * OSD_WORD_BYTES);
 		EXPECT(crc32(sram, sizeof(sram)) == y->list && crc32(win, sizeof(win)) == p->win,
 		       "prog %u choice %u: the list page after the card", x->prog, other);
 		/* a change with nothing playing: the owner builds again */

@@ -128,9 +128,15 @@ def isr_written(root, chip):
     return out
 
 
-def nw_ranges(spec):
+# A set whose driver writes registers that a never-write rule opens for it: the rules of its build switch are the ones that count, and a
+# 'funcs' rule refuses no step of it. The gate still holds every row to the functions the rule names (seqsites.py)
+OPENED = ('mem',)
+
+
+def nw_ranges(spec, switch=None):
     """(first, last, key, kind, pairs) of every never-write rule, from the rule set the gate uses; pairs = the
-    (mask, value) pairs of an rmw rule, else empty"""
+    (mask, value) pairs of an rmw rule, else empty. switch: the rules of the images with this build switch, without those that
+    only name the functions"""
     rules = gen_never_write.build(spec) if hasattr(gen_never_write, 'build') else None
     if rules is None:
         import contextlib
@@ -138,7 +144,7 @@ def nw_ranges(spec):
         import tempfile
         with tempfile.TemporaryDirectory(prefix='gen_seq_nw_') as tmp:
             old = sys.argv
-            sys.argv = ['gen_never_write.py', spec, tmp]
+            sys.argv = ['gen_never_write.py', spec, tmp] + (['--with', switch] if switch else [])
             try:
                 with contextlib.redirect_stdout(io.StringIO()):
                     gen_never_write.main()
@@ -153,6 +159,8 @@ def nw_ranges(spec):
             key = x.get('key', key)
             if isinstance(x.get('first'), int) and isinstance(x.get('last'), int):
                 kd = x.get('kind', sect)
+                if kd == 'sfrbit' or switch and kd == 'funcs':      # (bit addresses of the SFR space, no step writes there)
+                    return
                 pairs = {tuple(p) for ps in x['only_in'].values() for p in ps} if kd == 'rmw' else set()
                 out.append((x['first'], x['last'], key, kd, pairs))
             for k, v in x.items():
@@ -346,11 +354,11 @@ def select(rows, spec_steps, where):
     return out
 
 
-def load_chip(spec, name):
+def load_chip(spec, name, switch=None):
     regs = gen_regs.load(name, os.path.join(spec, 'chip', name, 'regs.tsv'))
     for x in regs:
         x['_addr'] = int(x['addr'], 16) if re.fullmatch(r'0x[0-9A-Fa-f]{4}', x['addr']) and x['page'] != 'SFR' else -1
-    return Chip(name, regs, nw_ranges(spec), isr_written(os.path.dirname(os.path.abspath(spec)), name))
+    return Chip(name, regs, nw_ranges(spec, switch), isr_written(os.path.dirname(os.path.abspath(spec)), name))
 
 
 def seq_dir(spec, chip):
@@ -369,8 +377,8 @@ def seq_file(spec, name, home):
     return (own, False) if os.path.exists(own) else (first, True)
 
 
-def generate(spec, manifest='tables.tsv'):
-    here = load_chip(spec, CHIP)
+def generate(spec, manifest='tables.tsv', switch=None):
+    here = load_chip(spec, CHIP, switch if switch in OPENED else None)
     first = target.first(ROOT)[1]
     home = load_chip(spec, first) if CHIP != first else None
     regs = here.regs
@@ -570,7 +578,7 @@ HDR = '''/* SPDX-License-Identifier: GPL-2.0-or-later */
 # tables.tsv goes into every image; a set with a switch is linked only by the builds that turn it on (Makefile), so
 # the images without it keep their bytes. Every set is generated and checked in every build.
 SETS = (('tables.tsv', 'seq_tables', None), ('tables_dp.tsv', 'seq_tables_dp', 'dp'),
-        ('tables_vga.tsv', 'seq_tables_vga', 'vga'))
+        ('tables_vga.tsv', 'seq_tables_vga', 'vga'), ('tables_mem.tsv', 'seq_tables_mem', 'mem'))
 
 
 def render(tables, manifest='tables.tsv', stem='seq_tables'):
@@ -622,7 +630,7 @@ def main():
     a = ap.parse_args()
     files, tables, seen, linked = {}, [], set(), []
     for manifest, stem, switch in table_sets(a.spec):
-        ts = generate(a.spec, manifest)
+        ts = generate(a.spec, manifest, switch)
         dup = sorted({t['table'] for t in ts} & seen)
         if dup:
             die('%s: table name(s) %s already in an earlier set (one name per table)' % (manifest, dup))

@@ -219,7 +219,8 @@ and the default of `[option button-direction]`), Reversed = UP and DOWN swapped,
 keys service swaps the logical event (`svc/svc_keys.c`), so the quick card and the menu follow at the next event without a
 restart, a held side goes on in the new direction, and OK, BACK, MENU and the reset hold at power-on never change. The debug
 command MENU_KEY gives events behind the keys service: it is not swapped.
-Proof: tests/host/test_svc_keys.c test_rocker (both values, every event code).
+Proof: tests/host/test_svc_keys.c test_rocker (both values, every event code). The first start asks for it too: the side pushed on
+its second card becomes up (`svc/svc_start.c`).
 
 ## Idle close (lib/osd_menu `osd_menu_tick()`)
 
@@ -243,9 +244,8 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | edit | number: up / down (held: repeats); choice: the one before / the next | done (keeps the value) | done; held on to `menu_close`: the menu closes |
 | any open state, no key for `idle_close` | | | the menu closes |
 
-Hint lines (`hints.tsv`): list "{up}{down} choose   press select   hold press back", edit "{up}{down} change   press
-done"; the menu pages show the short list form "{up}{down} choose  press select"
-(../osd/STYLE.md "Navigation and keys").
+Hint lines (`hints.tsv`): the menu pages show the short list form "{up}{down} choose  press select"; while a value is changed
+the line is "{up}{down}" and what the row is for (../osd/STYLE.md "Bottom line").
 
 ## Keys on two lines
 
@@ -318,10 +318,10 @@ accelerating value), and a thumb resting on a key could reset the board. Setting
 of the page System ("Confirm row" above). Both ways end in `svc_set_reset()`, which blinks the LEDs once when it takes
 the reset (`../led_menu.md` "Reset blink") and posts `EV_OSD_RESET`: the "Settings reset" card.
 
-The "Settings reset" card is the no signal card in its second form, `Settings` and `Reset` in place of `Input` and
-`No signal` (`../osd/menu.tsv` page nosig: an enum line whose label column `Input|Settings` names one label per
-choice; one value record changes both, `tools/osd_design.py` label_forms). It shows at the quick card place for the
-card's hide time, like the no signal card, but whatever the setting "Signal card" (it answers a key hold, not a
+The "Settings reset" card is the no signal card in its last form, `Settings` and `Defaults` in place of `HDMI` and
+`No signal` (`../osd/menu.tsv` page nosig: an enum line whose label column `HDMI|Settings` names one label per
+choice, in DP builds `menu_dp.tsv` with a label per input; one value record changes both, `tools/osd_design.py` label_forms). It shows at the quick card place for the
+card's hide time (3 s; the no signal card stays), and whatever the setting "Signal card" (it answers a key hold, not a
 signal); not with the backlight off (nobody sees it) and not over a shown menu page (the menu row's own value, back to
 `Press OK`, answers there). At a power-on reset the backlight is on in both starts (emulator, 2026-12-21): with a
 source since the picture (1.4 s after the power), without one since the end of the boot hold (`design:boot-hold`,
@@ -343,7 +343,7 @@ firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's gener
 `../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through
 `tools/osd_design.py board_rows` (`BOARD_LEDS`: no pages of the status lights without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
 open / page = `svc_osd_page()` + show; close = hide (an edit state is left first, so the next open builds no stale
-state); edit / compact = `svc_osd_edit()`; a value = `svc_osd_value()` of its row (OSD row = menu row + 1 on a page
+state); edit / compact = `svc_osd_redraw_edit()`; a value = `svc_osd_redraw_value()` of its row (OSD row = menu row + 1 on a page
 with a title); the quick card = `svc_osd_bright()` + `svc_osd_quick_show()`, and `svc_osd_quick_end()` when BACK or
 the quick idle time closes it. Drawing the OSD refuses while a page builds or a state change plays (E_ORDER) waits
 and is tried again at the next key sample (10 ms). Every key event ends a running page fade first (`svc_osd_key()`,
@@ -352,7 +352,7 @@ alone, so the values of a page whose fade-in just began do not cut it short. UP 
 another card is up (the signal card, or a hide still queued) change nothing: the quick card is refused, the value goes
 back and the menu stays closed (as before the menu: a value changes only with its card). Each changed value goes to its consumer (`../menu/consumers.tsv`):
 Brightness -> the quick card value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
-Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Signal card (Off, On, With delay) -> `svc_osd_card`, the rows of the status lights -> the settings
+Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Signal card (Off, On, On + delay) -> `svc_osd_card`, the rows of the status lights -> the settings
 store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field, on the page of a look that of its state; the store owns
 the derived row Lit and every LED row follows a change, `../led_menu.md` "Page and rows"), the rows of the pages Picture,
 Source and White balance -> the settings store alone
@@ -374,6 +374,11 @@ The hint line of the card comes from `hints.tsv` for the board's key set and the
 English words, arrows as glyph names `{up}` `{down}` `{left}` `{right}`, a short form for narrow panels. The host design
 tool and the firmware generator read the same rows; `board/<board>/keys_cfg.c` carries the board's rows as strings with
 the glyph names kept (the OSD generator maps them to glyph codes).
+
+State `edit` holds the keys alone; the sentence behind them is the row's (`../osd/lines.tsv`, `../osd/STYLE.md` "Bottom line").
+State `back` is the name of the menu row Back. The other states of `hints.tsv` are lines of cards, texts that name keys: `input` (the no signal card), `upright`, `side` and
+`closed` (the cards of the first start, `../osd/STYLE.md` "First start"). Only the OSD tools read them (`{NAME}` in
+`../osd/menu.tsv`); `side` is `-` for a key set without a rocker.
 
 ## Open facts
 

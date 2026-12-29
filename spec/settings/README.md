@@ -103,8 +103,8 @@ record from before the choice Low keeps its meaning. Picture size: the store kee
 order. Power saving: 1 = On, 0 = Off (On is choice 0). Rocker
 direction (rocker) is the same number in both. Rocker direction and Power saving have no call of their own: the keys and the
 receiver service read the live value when they need it, so a value the store refuses (the log not read yet) is not shown
-either. quick_with_menu and picture_edit had a row until BL-602: their bytes stay in the record, loaded and saved, and no
-code reads them. A store value without a menu row on this board (input: no
+either. picture_edit had a row until BL-602: its byte stays in the record, loaded and saved, and no
+code reads it. The byte of the row Quick card (quick_with_menu) holds start_cards now. A store value without a menu row on this board (input: no
 consumer) is not in the menu slots.
 
 ## A retired byte used again
@@ -114,7 +114,9 @@ from one of the new form without a payload version. Bytes 12 and 13 (led_active,
 and Audio mute now. A record of the old form has 0xFF in the LED bytes 19-21 (above every maximum): the load takes the
 old LED choices from bytes 12 / 13 and then makes the two bytes 0xFF, so the range check gives Volume and Audio mute
 their defaults. The firmware between the two forms wrote 0xFF into both bytes: defaults again. Older firmware with the
-LED menu that reads a new record ignores the two bytes and writes 0xFF back. The payload version stayed 1. Audio (byte 14)
+LED menu that reads a new record ignores the two bytes and writes 0xFF back. The payload version stayed 1. Byte 7 (quick_with_menu until BL-602) is start_cards now, how often the
+cards of the first start came: a record of the old form has 0 or 1 there, which reads as never or once, so such a board is asked too; older firmware
+takes a 2 as out of range and has no use for the value. Audio (byte 14)
 kept its place and its record value 1, which now means "never chosen" and works as Off: no menu row ever set it.
 
 ## Keys kept for other owners (m3-4c)

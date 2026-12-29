@@ -99,7 +99,7 @@ static bool c5(uint8_t b, uint8_t a1, uint8_t a2, uint8_t nargs)
 }
 
 /*
- * C5 0E r e: every svc_osd_edit() mode passes the INT1 handler (the compact card mode 02 was
+ * C5 0E r e: every svc_osd_redraw_edit() mode passes the INT1 handler (the compact card mode 02 was
  * refused there while svc_osd and its host test took it), the next code is refused
  */
 static void test_osd_edit_modes(void)

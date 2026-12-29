@@ -251,14 +251,14 @@
 #define DBG_OSD_COMPACT 0x02u
 /*
  * DEBUG: OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one
- * (svc_dbg asserts it is the last svc_osd_edit() mode)
+ * (svc_dbg asserts it is the last svc_osd_redraw_edit() mode)
  */
 #define DBG_OSD_EDIT_MAX 0x02u
 /*
- * DEBUG: OSD_PAGE argument: highest page code (the refused card of the images with the audio
- * output)
+ * DEBUG: OSD_PAGE argument: highest page code (the last card of the first start in the images with
+ * the audio output)
  */
-#define DBG_OSD_PAGE_MAX 0x11u
+#define DBG_OSD_PAGE_MAX 0x14u
 /*
  * DEBUG: OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a
  * higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
@@ -902,6 +902,18 @@
 #define DBG_CEC_ON 0x01u
 /* DEBUG: CEC argument of CEC_POWER: the display as a TV */
 #define DBG_CEC_TV 0x02u
+/*
+ * MEM: path of the picture s = FRAME_STORE_OFF or FRAME_STORE_ON, taken by svc/svc_mem.c once the
+ * memory is proven: a held picture is planned again. Refused while an earlier one waits
+ */
+#define DBG_CMD_FRAME_STORE       0x4Fu
+#define DBG_CMD_FRAME_STORE_NARGS 2u
+/* MEM: FRAME_STORE argument: the line buffer (the default) */
+#define DBG_FRAME_STORE_OFF 0u
+/*
+ * MEM: FRAME_STORE argument: the frame memory (highest code; the INT1 handler refuses a higher one)
+ */
+#define DBG_FRAME_STORE_ON 1u
 
 /* c is a command the INT1 handler posts to the debug service (column svc) */
 #define DBG_CMD_TO_DEBUG(c)                                                                        \
@@ -938,5 +950,8 @@
 
 /* c is a command the INT1 handler posts to the efuse service (column svc) */
 #define DBG_CMD_TO_EFUSE(c) ((c) == DBG_CMD_EFUSE_DUMP || (c) == DBG_CMD_SSC_SAMPLE)
+
+/* c is a command the INT1 handler posts to the mem service (column svc) */
+#define DBG_CMD_TO_MEM(c) ((c) >= DBG_CMD_FRAME_STORE && (c) <= DBG_CMD_FRAME_STORE)
 
 #endif /* SILMA_KERNEL_DBG_CMD_H */

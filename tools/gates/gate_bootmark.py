@@ -78,7 +78,8 @@ def main():
         sys.exit('gate_bootmark: --layout %r: l0 or l1b' % layout)
     if board not in board_spec.image_boards(root):
         sys.exit('gate_bootmark: board %r has no image layout of its own: the flash map, never-write sectors and boot '
-                 'marker are PCB800869 facts (spec/image.md); write the layout of that board first' % board)
+                 'marker of spec/image.md are facts of %s; write the layout of that board first' % (
+                     board, ', '.join(sorted(board_spec.image_boards(root))) or 'no board yet'))
     fmap = board_spec.flash_map(root, board, layout)
     if '--chip' not in args or '--marker' not in args:
         sys.exit('gate_bootmark: --chip CHIP and --marker ADDR=HEX needed')

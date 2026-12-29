@@ -80,11 +80,4 @@ void disp_boot_clock(void) BANKED;
  */
 void svc_disp_pic_show(void) BANKED;
 
-/**
- * svc_disp_shown() - true while the picture shows (DS_ACTIVE)
- *
- * Context: main context, svc/svc_disp_pic.c.
- */
-bool svc_disp_shown(void) BANKED;
-
 #endif /* SILMA_SVC_SVC_DISP_INT_H */

@@ -12,7 +12,7 @@
  * its poll does (design:glitch triggers (c) and (d)) and whose display arm block clears them. The
  * interrupt adds the time of a glitch, not another meaning of it. The handler masks the on-line
  * measure's enables (page 16); the input sync error and line buffer enables are on page 00, which
- * no handler writes (never_write.tsv rule M1A.ISR): there EX0 = 0 keeps the level
+ * no handler writes (rule M1A.ISR): there EX0 = 0 keeps the level
  * away until the receiver service masks them in main (chip_hdmi_irq_watch()) before INT0 is on
  * again.
  */

@@ -271,6 +271,12 @@ if [ $MODE = run ]; then
 fi
 case_ "ISP enable cleared"      neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Eu, 0x10u);"
 case_ "VBUS switched on"        neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}P3_7 = 1;"
+case_ "port pin of the SFR space without a row written" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}__asm__(\"clr${T}0xB6\");"
+expect_lines "  the rule of the port pins named" "build/pcb800869/gates/neverwrite.txt" "NW-SFR .*P3.6 = 0, PORT.BITS"
+case_ "USB-C power on by an address in another form" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}__asm__(\"setb${T}183\");"
+expect_lines "  the write found in the machine code" "build/pcb800869/gates/neverwrite.txt" "NW-SFR .*writes P3.7 in a form the gate does not read"
+case_ "USB-C power moved with its whole port by a pop" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}__asm__(\"push${T}acc\"); __asm__(\"pop${T}0xB0\");"
+expect_lines "  the byte write named" "build/pcb800869/gates/neverwrite.txt" "NW-SFR .*P3 written as a byte"
 case_ "SPC_FNC written (CORE.WRS)" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}SPC_FNC = 0x00u;"
 case_ "DPS stepped outside crt0 (inc / dec)" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_LEVEL_FIRST();" "${T}DPS++;"
 caser "XDATA copy: DPS written after its EA window (NW-DPSWIN)" neverwrite kernel/xcopy.s "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before" "${T}mov${T}_EA,c${T}${T}${T}; end of the window: EA as before
@@ -588,10 +594,9 @@ edit spec/board/pcb800869_flash.tsv replace "protect${T}0xBC000${T}0x1000" "prot
 edit hw/boards/pcb800869.conf replace "= 0xBC000, 4 KB" "= 0x03000, 4 KB"    # the same in the board's file, or the gate hwfiles stops the build first
 expect_build "sector list over a protected range" bootmark
 case_ "pin 79 (BL_EN) push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1033u, 0x01u);"
-# a wrong line in the file of the board gets into the code, and the never-write table still stops it
+# a wrong line in the file of the board would get into the code and into the rules: the never-write table stops the build
 copy_tree; edit hw/boards/pcb800869.conf replace "pin 78, push-pull, on high" "pin 78, push-pull, on low"
-regen_board; expect_gate "board file turns the panel supply round" neverwrite FAIL
-expect_lines "  the write and its place named" "build/pcb800869/gates/neverwrite.txt" "NW-[A-Z]* .*(gpio_safe_init|crt0).*0xFE21"
+regen_board; expect_stop "board file turns the panel supply round" "PANEL: 0xFE21: by the file of the board" gates
 # a write behind a label in hand-written assembly: the Timer1 handler's level of the backlight enable
 caser "backlight handler writes another level" neverwrite kernel/isr_timer1.s "${T}mov${T}a,#BOARD_BL_ON
 ${T}jc${T}00014\$" "${T}mov${T}a,#0x02
@@ -602,6 +607,12 @@ case_ "pin without a never-write row written" neverwrite chip/rl6492/gpio.c "${T
 expect_lines "  the range rule named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0x1006 .*PIN.UNUSED"
 case_ "pin 38 push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1017u, 0x01u);"
 expect_lines "  the pin's own rule named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*0x1017 .*PIN38"
+case_ "pin 38 driven low" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0xFE07u, 0x00u);"
+expect_lines "  the rule of its level named" "build/pcb800869/gates/neverwrite.txt" "NW-VALUE .*0xFE07 .*HOLD1"
+case_ "level of a port pin without a row written" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0xFE22u, 0x00u);"
+expect_lines "  the rule of the port registers named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0xFE22 .*PORT.UNUSED"
+copy_tree; edit hw/boards/pcb800869.conf replace "push-pull, show low" "push-pull, show high"
+regen_board; expect_stop "board file shows the display with the other level of the hot plug" "M1B.HPD.SHOWN: 0xFE04: by the file of the board" gates
 # M1a panel rules (rows M1A.* of the never-write tables): the backlight or panel VCC switched on outside their one writer,
 # FE21 = 0 without FE23 = 1 before it (an off path and M0 phase 02), a handler writing an eDP register, the efuse lock,
 # the internal clock select outside the clock set-up, the eDP pin functions with another code

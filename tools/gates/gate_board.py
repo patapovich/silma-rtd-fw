@@ -27,21 +27,7 @@ SAFE_FN = '_gpio_safe_init'
 CRT0 = 'kernel_crt0'
 FN_REGS = range(0x1000, 0x105E)
 LEVEL_REGS = range(0xFE00, 0xFE49)
-PORTS = {'P1': 0x90, 'P3': 0xB0}
-BIT = {'clr': 0, 'c0': 0, 'setb': 1}      # what asmscan.track2 says of a write to one bit
-BITS = tuple(BIT) + ('cpl', 'c?')
-
-
-def sfr_place(name, bit):
-    """('sfr', address, bit) of a port pin of the SFR space (_P3_7 or 0xB7 in a bit instruction), ('sfr', address, None) of
-    a whole port (_P3 or 0xB0 in a byte instruction), else None"""
-    m = re.fullmatch(r'_?(P[13])(?:_([0-7]))?', name)
-    if m:
-        return ('sfr', PORTS[m.group(1)], None if m.group(2) is None else int(m.group(2)))
-    a = int(name, 16) if re.fullmatch(r'0x[0-9A-Fa-f]{2}', name) else 0
-    if bit:
-        return ('sfr', a & 0xF8, a & 7) if a & 0xF8 in PORTS.values() else None
-    return ('sfr', a, None) if a in PORTS.values() else None
+BIT, BITS, sfr_place = asmscan.BIT, asmscan.BITS, asmscan.sfr_place      # port pins of the SFR space
 
 
 def one(vals):
@@ -115,8 +101,9 @@ def check_crt0(pins, writes):
     return errs
 
 
-def rule_at(rules, a):
-    hits = [r for r in rules if r['kind'] != 'sfrbit' and r['first'] <= a <= r['last']]
+def rule_at(rules, a, bit=False):
+    """the narrowest rule for a register, or for a port pin of the SFR space by its bit address"""
+    hits = [r for r in rules if (r['kind'] == 'sfrbit') == bit and r['first'] <= a <= r['last']]
     return min(hits, key=lambda r: r['last'] - r['first']) if hits else None
 
 
@@ -124,7 +111,7 @@ def takes(rule, v):
     """may any function write value v by this rule"""
     if rule is None or '*' in rule['only_in']:
         return True
-    return rule['kind'] == 'one_of' and (v in rule['values'] or '0x%02X' % v in rule['only_in'])
+    return rule['kind'] in ('one_of', 'sfrbit') and (v in rule['values'] or '0x%02X' % v in rule['only_in'])
 
 
 def check_rules(pins, rules):
@@ -133,14 +120,17 @@ def check_rules(pins, rules):
         r = rule_at(rules, p.fn_reg)
         name = '0x%04X (%s)' % (p.fn_reg, p.role or 'no role')
         if p.kind in ('keep', '-'):
-            # the hardware options of a LAB build have rules of their own on the AUX pins
-            if r is None or (r['kind'] != 'refuse' and r['key'] != 'M1A.LABOPT'):
+            # the hardware options of a LAB build have rules of their own on the AUX pins, an image with the frame memory on
+            # the switch of its supply
+            if r is None or (r['kind'] != 'refuse' and r['key'] not in ('M1A.LABOPT', 'MEM.SUPPLY.PIN')):
                 errs.append('BD-RULE   %s: kind %s, but rule %s does not refuse a write' % (name, p.kind, r and r['key']))
         elif p.fn is not None and (r is None or not takes(r, p.fn)):
             errs.append('BD-RULE   %s: rule %s does not take 0x%02X' % (name, r and r['key'], p.fn))
-        if p.level_step is not None and p.level[0] == 'reg' and not takes(rule_at(rules, p.level[1]), p.safe):
-            errs.append('BD-RULE   %s: rule %s does not take the safe level %d of 0x%04X' % (
-                name, rule_at(rules, p.level[1])['key'], p.safe, p.level[1]))
+        if p.level_step is not None:
+            sfr = p.level[0] == 'sfr'
+            r = rule_at(rules, p.level[1] + (p.level[2] if sfr else 0), sfr)
+            if sfr and r is None or not takes(r, p.safe):
+                errs.append('BD-RULE   %s: rule %s does not take the safe level %d of %s' % (name, r and r['key'], p.safe, text(p.level)))
     return errs
 
 

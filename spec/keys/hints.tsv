@@ -3,14 +3,43 @@
 # their glyphs. text_short: the form for narrow panels and for a page short of OSD memory
 # (spec/osd/STYLE.md "Memory"). state: list (a row is selected) or edit (a value is changed).
 # text - : the key set never enters that state (a set without an OK key has no edit state).
+# states upright, side, closed: the second lines of the three cards of the first start (spec/osd/STYLE.md "First start"); side - : no rocker.
+# state input: no menu state but the last line of the no signal card of an image with two inputs (spec/osd/menu_dp.tsv `{input}`).
+# state edit: the keys that change a value, before the row's text on the bottom line (spec/osd/lines.tsv). state back: the
+# name of the row that goes one page back, with the key that does the same from any row.
 keyset	state	text	text_short
 rocker5	list	{up}{down} choose   {left}{right} change   hold OK back	{up}{down}  {left}{right}  hold OK
-rocker5	edit	{up}{down} change   OK done	{up}{down}  OK
+rocker5	edit	{up}{down}	{up}{down}
+rocker5	back	Back (or hold OK)	Back
+rocker5	input	OK = menu, to change the input	OK = menu
+rocker5	upright	Yes = OK   No = push the rocker	Yes = OK   No = rocker
+rocker5	side	That side = top.   OK = skip	OK = skip
+rocker5	closed	OK = menu   {up}{down} = brightness	OK = menu
 rocker3	list	{up}{down} choose   press select   hold press back	{up}{down} choose  press select
-rocker3	edit	{up}{down} change   press done	{up}{down} change  press done
+rocker3	edit	{up}{down}	{up}{down}
+rocker3	back	Back (or hold)	Back
+rocker3	input	Press = menu, to change the input	Press = menu
+rocker3	upright	Yes = press   No = push the rocker	Yes = press   No = rocker
+rocker3	side	That side = top.   Press = skip	Press = skip
+rocker3	closed	Press = menu   {up}{down} = brightness	Press = menu
 buttons3	list	+ - choose   MENU open   hold MENU back	+ -  MENU  hold
-buttons3	edit	+ - change   MENU done	+ -  MENU
+buttons3	edit	+ -	+ -
+buttons3	back	Back (or hold MENU)	Back
+buttons3	input	MENU = menu, to change the input	MENU = menu
+buttons3	upright	Yes = MENU   No = + or -	Yes = MENU   No = +
+buttons3	side	-	-
+buttons3	closed	MENU = menu   + - = brightness	MENU = menu
 buttons5	list	{up}{down} choose   MENU open   EXIT back	{up}{down}  MENU  EXIT
-buttons5	edit	{up}{down} change   MENU done	{up}{down}  MENU
+buttons5	edit	{up}{down}	{up}{down}
+buttons5	back	Back (or EXIT)	Back
+buttons5	input	MENU = menu, to change the input	MENU = menu
+buttons5	upright	Yes = MENU   No = {up} or {down}	Yes = MENU   No = {up}
+buttons5	side	-	-
+buttons5	closed	MENU = menu   {up}{down} = brightness	MENU = menu
 buttons6	list	{up}{down} choose   {right} open   {left}{right} change   hold MENU back	{up}{down}  {right}  {left}{right}  hold MENU
 buttons6	edit	-	-
+buttons6	back	Back (or hold MENU)	Back
+buttons6	input	MENU = menu, to change the input	MENU = menu
+buttons6	upright	Yes = MENU   No = {up} or {down}	Yes = MENU   No = {up}
+buttons6	side	-	-
+buttons6	closed	MENU = menu   {up}{down} = brightness	MENU = menu

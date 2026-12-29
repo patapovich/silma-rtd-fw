@@ -190,7 +190,7 @@ def test_bench_menu_page():
     panel = next(p for p in data['panels'] if p['name'] == PANEL)
     for o in D.ORIENTS:
         d = P.build_page(data, panel, o, 'menu', tiles)
-        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 108 and d['rows'] == 13 and d['ncells'] == 116
+        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 113 and d['rows'] == 13 and d['ncells'] == 121
         assert d['sram_words'] <= int(data['style']['sram_words'])
         assert all(P.zr_unpack(P.zr_pack(g)) == g for g in d['glyphs'])
         print('bench menu %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
@@ -238,18 +238,21 @@ def text_tiles(store, z):
     for t, b in zip(raw[::2], raw[1::2]):
         rec = store.texts[t]
         for piece in range(b >> 3, (b >> 3) + (b & 7) + 1):
-            px, x = [[0] * 24 for _ in range(36)], -P.TEXT_LEAD
-            for g, dx in zip(rec[2::2], rec[3::2]):
-                x += dx
-                cols, rows, top, *packed = store.gdata[g]
+            px, pen = [[0] * 24 for _ in range(36)], rec[0]
+            assert len(rec) == 2 + rec[1]
+            for g in rec[2:]:
+                cols, rows, first, adv, left, *packed = store.gdata[g & 0x7F]
+                pen += g >> 7       # the rounding of the letter before
+                x = pen + left - (left >> 7 << 8)
+                pen += adv
                 bits = letter_planes(packed, 2 * cols, rows)
-                assert len(rec) == 2 + 2 * rec[1] and len(bits) == 2 * cols * rows
+                assert len(bits) == 2 * cols * rows
                 for i, v in enumerate(bits):
                     c, plane, y = i // (2 * rows), i // rows % 2, i % rows
                     for k in range(8):
                         col = x + 8 * c + k - 24 * piece
                         if v >> 7 - k & 1 and 0 <= col < 24:
-                            px[rec[0] - top + y][col] |= 1 << plane
+                            px[first + y][col] |= 1 << plane
             out.append(P.pack_tile_2bit(px, 24, 36))
     return out
 
@@ -271,7 +274,7 @@ def test_text_store():
         store = stream.store
         pool, n = store.pool, 0
         assert len(pool) == npool and pool.stored < npool // 4, (pool.stored, npool)
-        assert len(store.texts) <= 256 and len(store.gdata) <= 256
+        assert len(store.texts) <= 256 and len(store.gdata) <= 128
         lists = [p['secs'] for p in progs] + [e[k] for p in progs for e in p['edits'] for k in ('on', 'off')] + \
             [lst for p in progs if p['load'] for lst in p['load']['lists']]
         for raw in {raw for secs in lists for _s, _a, raw in secs if isinstance(raw, tuple) and raw[0] == 'text'}:
@@ -322,7 +325,8 @@ def test_stream_pool():
                     t = raw[k:k + 216]
                     font[e['addr'] + k // 3] = P.turn_packed(t) if o == 180 else t
         sc = prog['scene']
-        want = {tuple(P.pack_tile_2bit(P.turn_180(tiles[k]) if o == 180 else tiles[k], 24, 36)) for k in sc.keys}
+        want = {tuple(P.pack_tile_2bit(P.turn_180(tiles[k]) if o == 180 else tiles[k], 24, 36)) for k in sc.keys
+                if k[0] != D.LINE_TILE}  # the player loads the bottom line by its text number (test_line_table)
         assert {tuple(t) for t in font.values()} == want, (oi, o)
     first = [progs[pi * len(D.ORIENTS)]['scene'] for pi in range(len(P.PAGES))]
     assert npool < 2 * sum(len(sc.keys) for sc in first)   # landscape and portrait share their equal tiles
@@ -587,32 +591,34 @@ def test_select_menu():
         raise AssertionError(bad)
 
 
-def test_edit_slots():
-    # value-edit slot use (edit_page): list keys a b h1 h2 (hint line h), edit keys a b e1 e2 e3; e3 has the tile of
-    # a (shared glyph), h1 and h2 share one tile, so the list page frees 2 slots
-    gidx = dict(a=0, b=1, h1=2, h2=2, x=3)
-    pidx = dict(a=10, b=11, h1=12, h2=12, x=13, e1=14, e2=15, e3=10)
-    slots, new, replaced = P.edit_slots(gidx, pidx, {'a', 'b', 'h1', 'h2', 'x'}, {'a', 'b', 'e1', 'e3'})
-    assert slots['e3'] == 0 and slots['e1'] in (2, 3) and new == ['e1'], (slots, new)
-    sram = {g: pidx[k] for k, g in gidx.items()}         # the list page loaded
-    sram.update((slots[k], pidx[k]) for k in new)          # on
-    assert all(sram[slots[k]] == pidx[k] for k in ('a', 'b', 'e1', 'e3'))
-    assert len(replaced) == 1 and gidx[replaced[0]] == slots['e1'], replaced   # only the overwritten slot goes back
-    sram.update((gidx[k], pidx[k]) for k in replaced)      # off
-    assert all(sram[gidx[k]] == pidx[k] for k in gidx)
-    # two new tiles, two free slots: both overwritten and both restored; three new tiles: the third takes the slot
-    # after the list page's glyphs, nothing to restore there; refused past the cap
-    slots, new, replaced = P.edit_slots(gidx, pidx, set(gidx), {'a', 'b', 'e1', 'e2'})
-    assert sorted(slots[k] for k in new) == [2, 3] and sorted(gidx[k] for k in replaced) == [2, 3]
-    more = dict(pidx, e3=16)
-    slots, new, replaced = P.edit_slots(gidx, more, set(gidx), {'a', 'b', 'e1', 'e2', 'e3'})
-    assert sorted(slots[k] for k in new) == [2, 3, 4] and sorted(gidx[k] for k in replaced) == [2, 3]
-    assert P.edit_slots(gidx, more, set(gidx), {'a', 'b', 'e1', 'e2', 'e3'}, 5)[0] == slots
-    assert raises(P.edit_slots, gidx, more, set(gidx), {'a', 'b', 'e1', 'e2', 'e3'}, 4)
-    # every edit table of the stream: the same both-way check inside edit_page passed for each program
-    data, (_stream, progs, _db, _npool) = stream_of()
-    assert sum(len(p['edits']) for p in progs), 'no program has an edit record'
-    print('edit slots: %d edit records' % sum(len(p['edits']) for p in progs))
+def test_line_table():
+    """the bottom lines of every menu page: each value row has its text in the table, the record of each page names texts the
+    store holds, and the texts are as wide as the glyph slots the page keeps for them"""
+    for inputs in D.INPUTS:
+        data, (stream, progs, _db, _npool) = stream_of(inputs)
+        store = stream.store
+        at, recs = store.lines
+        name = {n: t for t, n in store.text_no.items()}
+        pages = P.line_pages(progs)
+        assert len(pages) == len(at) and set(D.MENU_PAGES) & {p['page'] for p in progs} - {'details', 'system'} <= set(pages)
+        for p in progs:
+            sc, no = p['scene'], p['flags'] >> P.FLAG_LINE_SHIFT
+            assert (no != 0) == bool(sc.line), p['page']
+            if not sc.line:
+                continue
+            assert pages[no - 1] == p['page']
+            n, lst, count = recs[at[no - 1]:at[no - 1] + 3]
+            rows = recs[at[no - 1] + 3:at[no - 1] + 3 + count]
+            _x, texts, cells = sc.line
+            assert n == cells <= 32 and name[lst][0] == texts[None]
+            menu = D.load_menu(data['menu_path'], p['page'], D.RELEASE_VERSION)
+            for i, r in enumerate(menu):
+                got = rows[i] if i < count else 0
+                assert (name[got][0] if got else None) == texts.get(r['label']), (p['page'], r['label'])
+            # the first glyph slots of the page are the line's alone
+            assert min(p['index'].values()) >= n
+    spec = {(r['page'], r['label']) for i in D.INPUTS for r in D.read_menu(D.load_all(inputs=i)['menu_path'], 2)}
+    assert set(data['lines']) <= spec, set(data['lines']) - spec
 
 
 def test_digit_table():
@@ -626,7 +632,7 @@ def test_digit_table():
     for pi, prog in enumerate(progs):
         d = stream[pi * db:(pi + 1) * db]
         at = d[16] << 8 | d[17]
-        if prog['page'] not in D.LIVE_PAGES or prog['page'] == 'nosig':  # the no signal card: fixed texts
+        if prog['page'] not in D.LIVE_PAGES or prog['page'] in ('nosig', 'start1', 'start2', 'start3'):  # fixed texts
             assert at == 0, pi
             continue
         o = D.ORIENTS[pi % len(D.ORIENTS)]
@@ -745,11 +751,12 @@ def test_compact_cut():
         assert [k for k in range(len(a)) if a[k][0] != b[k][0]] == [out.walk - 1], label
         walked = [h for h, _ in b[:out.walk]]
         assert sum(walked) == top + height == out.h and min(walked) >= P.REMAP_ROW_MIN == 10, (label, walked)
-        # the last tile row of the item lies inside the walk, above its rest and the padding row; before a gap row
-        # (Colour mode) those two are one map row
-        r1 = sc.items[label]['rows'][1]
+        # the row of the bottom line lies inside the walk, above its rest and the padding row; before a gap row those two
+        # are one map row
+        r1 = out.card_end
         last = out.walk - (2 if P.joined(out.rows[r1 - 1], out.rows[r1], ch) else 3)
-        assert (last == out.walk - 2) == (label == 'Colour mode') and any(c[0] == 't' for c in b[last][1]), label
+        assert (last == out.walk - 2) == (label == 'Blue offset'), label
+        assert any(c[0] == 't' and c[1][0] == D.LINE_TILE for c in b[last][1]), label
         assert all(c == ('b', sc.ctx['tile_w'], 0) for c in b[out.walk - 1][1]), label
     low = P.compact_scene(sc, 'Brightness')
     try:
@@ -891,7 +898,8 @@ def test_load_row():
             assert (f['last'], f['menu']) == (len(load['choices']), len(load['choices'])), f
             card = next(e for e in prog['edits'] if e['row'] == load['row'] | P.COMPACT_ROW)
             on, off = upload(card['on']), upload(card['off'])
-            assert set(on) == set(off) and not set(on) & set(load['slots']), (inputs, pi)
+            assert set(off) <= set(on) and not set(on) & (set(load['slots']) | set(range(prog['scene'].line[2]))), (inputs, pi)
+            assert min(set(on) - set(off), default=prog['nglyphs']) >= prog['nglyphs']  # behind the page: nothing to bring back
             assert all(off[g] == page.get(g) for g in off), (inputs, pi, 'off = the page again')
             en = next(x for x in prog['enums'] if x['row'] == load['row'])
             for i, c in enumerate(load['choices']):
@@ -908,7 +916,7 @@ def test_load_row():
                 cur = P.enum_scene(card['scene'], load['label'], 'Neutral', c)
                 idx = {(('turned', k) if o == 180 else k): g for k, g in load['card'].items()}
                 img = P.sram_image(P.sram_rows(cur, o, prog['mode'][1], data['limits']['max_row_height']),
-                                   {**prog['index'], **idx})[0]
+                                   P.GlyphIndex({**prog['index'], **idx}))[0]
                 assert en['cells'][i] == [b for w in en['words'] for b in img[w * W:(w + 1) * W]], (inputs, pi, c)
                 for k in keys:
                     assert on[load['card'][k]] == turned(k), (inputs, pi, c)
@@ -1273,6 +1281,8 @@ def test_dp_variant():
     for page in D.PAGES + D.LIVE_PAGES:
         rows = [(r['kind'], r['label']) for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)]
         rows = without_new(rows, page, ('Input',) if page == 'menu' else ())
+        if page == 'nosig':         # the line about the input, after the page's last row (`before` = -)
+            assert rows.pop() == ('hint', '{input}'), rows
         assert rows == [(r['kind'], r['label']) for r in D.load_menu(base['menu_path'], page, D.RELEASE_VERSION)]
     pic = [r for r in D.load_menu(data['menu_path'], 'menu', D.RELEASE_VERSION) if r['label'] == 'Input'][0]
     assert (pic['value'], pic['choices'], pic['state']) == ('Auto', 'Auto|HDMI|USB-C', 'normal')
@@ -1394,7 +1404,7 @@ def test_osd_live_table():
     # entry's page / row / span / slots / strip names of one run
     data, (_stream, progs, _db, _npool) = stream_of()
     want = [w for w in re.findall(r'#define OSD_PG_SLOTS_(\w+)', P.live_names(data, progs))
-            if not w.startswith('REFUSED_H_FREQUENCY_')]  # the range row: composed by refused_row(), not a table run
+            if not w.startswith('REFUSED_ACCEPTS_')]  # the range row: composed by refused_row(), not a table run
     src = open(os.path.join(ROOT, 'svc', 'svc_osd_live.c')).read()
     table = src[src.index('osd_live[] = {'):]
     table = table[:table.index('};')]

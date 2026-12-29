@@ -46,13 +46,15 @@ import osd_design as D  # noqa: E402
 from gen_osd_font_aa import quantise  # noqa: E402
 from gen_osd_page import HIDE_ROWS, hide_scene, pack_tile_2bit, zr_pack  # noqa: E402
 import gen_osd_page as P  # noqa: E402
+import target  # noqa: E402
 
 ROOT = D.ROOT
 FONT = os.environ.get('SILMA_INTER_TTF', '')
 INTER_VERSION = '4.1 (Inter-4.1.zip release, Inter-Regular.ttf)'
-SLIDER_PROFILES = (('lp097qx1', 0), ('p7_800x480', 0), ('lp097qx1', 90))
+OWN_PANEL = target.own_panel(ROOT, target.first_board(ROOT))        # the panel of the bench: the first pair of hw/tested.conf
+SLIDER_PROFILES = ((OWN_PANEL, 0), ('p7_800x480', 0), (OWN_PANEL, 90))
 SLIDER_KEYSETS = ('rocker5', 'buttons3', 'rocker3')
-PLACE_PROFILE, PLACE_OTHER = 'lp097qx1', 'top_left'  # place_mockups: bench panel, the preset beside the default
+PLACE_PROFILE, PLACE_OTHER = OWN_PANEL, 'top_left'  # place_mockups: the preset beside the default
 
 
 def font_check():
@@ -147,6 +149,9 @@ class TileSource:
             pix = D.place_tile(self.ctx, key)
         elif key[0] == D.EMPTY_TILE:
             pix = [[0] * cw for _ in range(self.ctx['cell_h'])]
+        elif key[0] == D.LINE_TILE:
+            _, i, em, _base, text = key
+            pix = self[('s', text, em, 'left', i)] if i * cw < D.text_width(m, text, em) else self[(D.EMPTY_TILE, 0)]
         elif key[0] == 'd' and len(key[1]) == 2:
             # digit+dot cell ["30.00" without a dot cell, USER Amendment 13]: the digit's ink from x 0, the
             # dot's ink ending one pixel before the cell edge (both proportional widths do not fit one cell)
@@ -306,7 +311,7 @@ def mockups(outdir):
                 ','.join(p for p, x in lay['scenes'].items() if x.short) or '-', worst[0], worst[1],
                 worst[2], worst[3], 'edit' if worst[4] else 'list'))
             for page, scene in lay['scenes'].items():
-                for o in ((orient, orient + 180) if prof['name'] == 'lp097qx1' else (orient,)):
+                for o in ((orient, orient + 180) if prof['name'] == OWN_PANEL else (orient,)):
                     hashes.append('A\t%s\t%s\t%d\t%s\t%s' % (lay['keyset'], prof['name'], o, page,
                                                              D.page_hash_v2(data['palette'], o,
                                                                             P.panel_image(data, scene, src, o))))
@@ -375,6 +380,7 @@ def write_glyphs(profile, variant, out):
     face, seen = freetype.Face(FONT), set()
     for lay in tile_layouts(profile, variant):
         seen |= {(k[2], ord(c)) for k in lay['keys'] if k[0] == 's' for c in k[1]}
+        seen |= {(lay['em_hint'], ord(c)) for sc in lay['scenes'].values() if sc.line for t in sc.line[1].values() for c in t}
     for em, code in sorted(seen):
         face.set_pixel_sizes(0, em)
         face.load_char(chr(code), freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_LIGHT)
@@ -428,7 +434,7 @@ def write_tiles(profile, variant, out):
     for lay in tile_layouts(profile, variant):
         src = TileSource(lay['ctx'], lay['chars'])
         for key in sorted(lay['keys'], key=lambda k: tuple(str(v) for v in k)):
-            if (lay['mode'], key) in seen:
+            if (lay['mode'], key) in seen or key[0] == D.LINE_TILE:  # a bottom line is made of its letters
                 continue
             if any(k == key for _, k in seen):
                 sys.exit('osd_mockup: tile %r in two cell modes' % (key,))
@@ -493,7 +499,7 @@ def live_mockups(outdir):
                            ('signal', True)):
             lay = D.layout_pages(data, prof, orient, 'A', pages=D.LIVE_PAGES)
             if hide == 'edid':  # the panel answered: the id matches the profile (BL-098 reads it)
-                lay['scenes'][page] = P.enum_scene(lay['scenes'][page], 'Panel ID', 'not read yet', 'match')
+                lay['scenes'][page] = P.enum_scene(lay['scenes'][page], 'Panel ID', 'Not read yet', 'Match')
             elif hide == 'no_edid':  # nothing read: id and eDP revision not known
                 lay['scenes'][page] = dash_scene(lay['scenes'][page], 'eDP')
             elif hide:

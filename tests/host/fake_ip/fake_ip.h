@@ -114,4 +114,7 @@ extern uint8_t fake_st[ST_SIZE];
  */
 extern unsigned int fake_hdcp_loads, fake_hdcp_lost, fake_hdcp_polls;
 
+/* svc_disp_shown() of the test of the OSD service, by the linker's --wrap (Makefile OSD_WRAP) */
+bool __wrap_svc_disp_shown(void);
+
 #endif /* SILMA_TESTS_HOST_FAKE_IP_H */

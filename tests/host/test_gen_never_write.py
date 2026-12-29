@@ -4,7 +4,7 @@
 """Host test: tools/gen_never_write.py covers every row of the never-write tables (spec/chip/<chip>, spec/board) and
 produces the expected rules of the static never-write gate (the debug slave's tables:
 tests/host/test_gen_debug_tables.py)."""
-import csv, json, os, re, subprocess, sys, tempfile
+import concurrent.futures, csv, json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHIP, BOARD = os.path.join('chip', 'rl6492', 'never_write.tsv'), os.path.join('board', 'pcb800869_never_write.tsv')
@@ -44,11 +44,28 @@ check(adc_vga[0xD4] == adc[0xD4] and adc_vga[0xC6].pop('_edp_adc_bandgap', None)
 check(sorted(adc_vga[0xC6]) == ['_vga_adc_off', '_vga_adc_on'] and
       all(m & 0x18 == 0 for v in adc_vga[0xC6].values() for m, _v in v), 'two functions of the driver, never the bandgap bits')
 
+# an image with the frame memory (FRAMEMEM=1, spec/board/rtd2556t_97.md): its rows open the memory for its driver alone, the switch of the supply
+# for one value of one function; every other rule the same, and without the switch both registers of the pin stay refused
+with tempfile.TemporaryDirectory() as d:
+    sets = []
+    for more in ([], ['--with', 'mem']):
+        r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'gen_never_write.py'), os.path.join(ROOT, 'spec'), d] + more,
+                           capture_output=True, text=True, env=dict(os.environ, SILMA_BOARD='rtd2556t_97'))
+        check(r.returncode == 0, 'generator failed for the frame memory: ' + r.stderr)
+        sets.append(json.load(open(os.path.join(d, 'nw_rules.json')))['rules'])
+MEM_KEYS = {'MEM.SUPPLY', 'MEM.SUPPLY.PIN', 'MEM.PLL', 'MEM.CTRL', 'MEM.STORE', 'M1A.SYSCLK'}
+check([x for x in sets[1] if x['key'] not in MEM_KEYS] == [x for x in sets[0] if x['key'] not in MEM_KEYS], 'the frame memory changes its own rows only')
+for a in (0xFE1F, 0x102F):
+    check(any(x['first'] <= a <= x['last'] and x['kind'] == 'refuse' for x in sets[0]) and not any(x['first'] == a == x['last'] for x in sets[0]),
+          '%04X is refused without the frame memory' % a)
+    one = [x for x in sets[1] if x['first'] == a == x['last']]
+    check(len(one) == 1 and one[0]['values'] == [] and one[0]['only_in'] == {'0x01': ['_frame_mem_supply']}, '%04X takes a 1 from one function, never a 0' % a)
+
 keys = []
 for table in (CHIP, BOARD):
     with open(os.path.join(ROOT, 'spec', table)) as f:
         keys += [row['key'] for row in csv.DictReader(f, delimiter='\t')]
-for k in (k for k in keys if not k.startswith(('M1A.', 'M1B.', 'BLD.'))):
+for k in (k for k in keys if not k.startswith(('M1A.', 'M1B.', 'BLD.')) and k not in ('BL.PWM.PIN', 'M1B.HPD.SHOWN')):     # (the rule of the first is in M1A.PWM)
     check(k in rules, 'spec key %s has no static rule' % k)
 check(rules['R1.ISP.ADDR']['values'] == [0x94], 'ISP address only 0x94')
 check(rules['R1.ISP.DDC1']['only_in'].get('0x19') == ['_isr_exint1'], 'SCL hold only in the INT1 handler')
@@ -145,7 +162,7 @@ check('_int2_crash' in rules_hold.get('release_first_in', []), 'crash path relea
 m1a = [k for k in keys if k.startswith(('M1A.', 'BLD.'))]
 other = {o['key'] for o in nw.get('order', [])} | {nw.get('isr', {}).get('key')} | \
     {nw.get('rstvcc', {}).get('key'), nw.get('crt0', {}).get('key'), nw.get('lab', {}).get('key')} | \
-    {nw.get('blpwm', {}).get('key')} | {'M1A.BL.ON', 'M1A.VCC.ON', 'M1A.PIN79', 'M1A.DPCDW', 'BLD.PIN'}
+    {nw.get('blpwm', {}).get('key')} | {'M1A.CRT0.FIRST', 'M1A.BL.ON', 'M1A.VCC.ON', 'M1A.PIN79', 'M1A.DPCDW', 'BLD.PIN'}
 for k in m1a:
     check(k in rules or k in other, 'M1a key %s has no rule' % k)
 check(rules['PANEL']['values'] == [0x00] and rules['PANEL']['only_in'] == {'0x01': ['_pnl_vcc_on']},
@@ -271,6 +288,17 @@ for p in pins:
         v = {int(x, 16) for x in re.findall(r'0x[0-9A-F]{2}\b', p['silma'])}
         check(v == set(r['values']) | {int(x, 16) for x in r['only_in']}, '0x%04X: the rule allows other values than '
               'the pin table names (%s)' % (a, p['silma']))
+# the level registers: of a pin with a job its own rule, every other one refused, but for the LEDs (a DEBUG image lets a host poke them)
+for a in range(0xFE00, 0xFE49):
+    r = rule_at(a)
+    want = {0xFE02: 'R1.WP', 0xFE04: 'M1B.HPD', 0xFE07: 'HOLD1', 0xFE21: 'PANEL', 0xFE23: 'BL', 0xFE24: 'M1A.AMP'}.get(a, 'PORT.UNUSED')
+    check(r is None if a in (0xFE0E, 0xFE0F) else r and r['key'] == want and (want != 'PORT.UNUSED' or r['kind'] == 'refuse'), '0x%04X: rule %s, not %r' % (a, want, r))
+check((rule_at(0xFE07)['kind'], rule_at(0xFE07)['values'], rule_at(0xFE07)['only_in']) == ('one_of', [0x01], {}), 'pin 38 is only released')
+check(rule_at(0xFE04)['only_in'] == {'0x00': ['_board_hdmi_hpd'], '0x01': ['_gpio_safe_init', '_board_hdmi_hpd']} and not rule_at(0xFE04)['values'],
+      'the start-up leaves the hot plug hidden')
+check(rule_at(0x1034)['only_in'] == {'0x02': ['_gpio_safe_init']} and rule_at(0x1034)['kind'] == 'one_of', 'the amplifier pin is open drain')
+check(sorted((r['key'], r['first'], r['last'], tuple(r['values'])) for r in nw['rules'] if r['kind'] == 'sfrbit') ==
+      [('CORE.WRS', 0x8F, 0x8F, ()), ('PORT.BITS', 0x90, 0x97, ()), ('PORT.BITS', 0xB0, 0xB7, ()), ('VBUS', 0xB7, 0xB7, (0,))], 'the port pins of the SFR space')
 check(rule_at(0x0FFF) is None and rule_at(0x105E) is None, 'PIN.UNUSED ends with the pin function registers')
 check(rule_at(0x101E)['only_in'] == {'0x05': ['_led_pwm_on']}, 'pin 45: PWM0 only in the LED PWM start')
 r = rule_at(0x1032)
@@ -372,6 +400,9 @@ if nw:
         check(rule_at(a)['key'] == 'M1A.EDPPINS' and not rule_at(a)['values'] and
               rule_at(a)['only_in'] == {'0x03' if a == 0x101B else '0x06': ['_edptx_pins_init']}, 'the panel pin 0x%04X of rtd2556t_97' % a)
     check(rule_at(0xFE20)['only_in'] == rule_at(0x1030)['only_in'] == {'0x01': ['_pwr_group_up']}, 'the group A supply of rtd2556t_97')
+    check(not any(e[0].startswith('_bl_edge') for e in nw['isr']['except']), 'no edges of a software PWM on rtd2556t_97')
+    check(all(nw[s]['source'].startswith('spec/board/rtd2556t_97_never_write.tsv') for s in ('isr', 'blpwm', 'rstvcc')) and
+          nw['order'][0]['source'].startswith('spec/board/rtd2556t_97_never_write.tsv'), 'the path rules of rtd2556t_97 stand in its own table')
     check((nw['order'][0]['reg'], nw['order'][0]['value'], nw['order'][0]['after_reg']) == (0xFE12, 0x01, 0xFE14) and
           nw['blpwm']['reg'] == 0xFE14 and nw['rstvcc']['reg'] == 0xFE12 and nw['crt0'] is None,
           'the path rules of rtd2556t_97 name its own pins')
@@ -392,5 +423,145 @@ for what, change, word in (('no row for a pin rule', without('LED1.PIN'), 'LED1.
     with tempfile.TemporaryDirectory() as d:
         err, nw = own_board(d, change)
         check(nw is None and word in err, 'rtd2556t_97, %s: refused with %r: %s' % (what, word, err[-300:]))
+# the rules of the pins come from the file of the board, and the table written by hand says the same a second time: a fault in either
+# one, or in the tables of the chip, stops the generator, whichever board it is
+A, B = 'pcb800869', 'rtd2556t_97'
+CHIP_OF = {A: 'rl6492', B: 'rl6432'}
+
+
+def planted(board, edits, before='', rules=None):
+    """gen_never_write.py for the board on a copy of the tree's data with texts replaced, {file: (old, new)}; before = Python that runs on the
+    module first: its messages, '' when it takes it; the rules it made then go to the list `rules`"""
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
+        for rel in [CHIP, BOARD] + list(OWN) + ['chip/%s/%s.tsv' % (c, t) for c in CHIP_OF.values() for t in ('regs', 'pins', 'boot')]:
+            os.makedirs(os.path.dirname(os.path.join(d, 'spec', rel)), exist_ok=True)
+            shutil.copy(os.path.join(ROOT, 'spec', rel), os.path.join(d, 'spec', rel))
+        for rel, (old, new) in edits.items():
+            rel = {'conf': 'hw/boards/%s.conf' % board, 'table': 'spec/board/%s_never_write.tsv' % board}.get(
+                rel, 'spec/chip/%s/%s.tsv' % (CHIP_OF[board], rel))
+            with open(os.path.join(d, rel)) as f:
+                text = f.read()
+            if text.count(old) != 1:
+                return 'NOT PLANTED: %s has %r %d times' % (rel, old, text.count(old))
+            with open(os.path.join(d, rel), 'w') as f:
+                f.write(text.replace(old, new))
+        run = 'import sys; sys.path.insert(0, %r); import gen_never_write as G; %s; sys.argv[1:] = %r; G.main()' % (
+            os.path.join(ROOT, 'tools'), before or 'pass', [os.path.join(d, 'spec'), os.path.join(d, 'out')])
+        p = subprocess.run([sys.executable, '-c', run], capture_output=True, text=True, env=dict(os.environ, SILMA_BOARD=board))
+        if p.returncode == 0 and rules is not None:
+            with open(os.path.join(d, 'out', 'nw_rules.json')) as f:
+                rules += json.load(f)['rules']
+        return p.stderr if p.returncode else ''
+
+
+FAULTS = [
+    ('the panel supply on low', A, 'PANEL: ', {'conf': ('pin 78, push-pull, on high', 'pin 78, push-pull, on low')}),
+    ('the panel supply on high', B, 'PANEL: ', {'conf': ('P6.2, push-pull, on low', 'P6.2, push-pull, on high')}),
+    ('the light on high', A, 'BL: ', {'conf': ('pin 79, open drain, on low', 'pin 79, open drain, on high')}),
+    ('the light pin driven', B, 'BL.PIN: ', {'conf': ('P6.4, open drain', 'P6.4, push-pull')}),
+    ('light and supply swapped', A, 'BL: ', {'conf': (
+        'pin 79, open drain, on low          # through an inverting transistor\npanel supply        = pin 78,',
+        'pin 78, open drain, on low\npanel supply        = pin 79,')}),
+    ('the software PWM on a board without it', B, 'BL: ', {'conf': (
+        'pwm 5, reversed\n', 'pwm 5, reversed, with option dimming-wire\n')}),
+    ('no dimming output', B, 'BL: ', {'conf': ('backlight dimming   = P6.5, push-pull, pwm 5, reversed\n', '')}),
+    ('the write protect on another pin', B, 'R1.WP: ', {'conf': ('P7.1, push-pull, protect low', 'P7.2, push-pull, protect low')}),
+    ('the write protect the other way', A, 'R1.WP: ', {'conf': ('protect low', 'protect high')}),
+    ('the USB-C power the other way', A, 'VBUS: ', {'conf': ('pin 23, push-pull, on high', 'pin 23, push-pull, on low')}),
+    ('an LED the other way', B, 'LED.LEVEL: ', {'conf': ('P8.4, open drain, on low', 'P8.4, open drain, on high')}),
+    ('the amplifier pin driven', A, 'M1A.AMP: ', {'conf': ('mute high', 'mute low')}),
+    ('a pin the table does not know', B, 'HOLD', {'conf': (
+        'led 1               = P8.4', 'hold 1              = P8.6, open drain, released\nled 1               = P8.4')}),
+    ('a pin taken out of the file', A, 'LED2.PIN: ', {'conf': ('led 2               = pin 46, push-pull, on low, green\n', '')}),
+    ('no panel supply', A, 'panel supply', {'conf': ('panel supply        = pin 78, push-pull, on high\n', '')}),
+    ('a dimming output nobody wrote rules for', B, 'no rules yet for pwm', {'conf': (
+        'P6.5, push-pull, pwm 5, reversed', 'P7.2, push-pull, pwm 2, reversed')}),
+    ('the writers swapped in the table', B, 'R1.WP: ', {'table': (
+        'R1.WP\tMCU:0xFE19\t0x01\t0x01 by flash_open; 0x00 by flash_close', 'R1.WP\tMCU:0xFE19\t0x01\t0x01 by flash_close; 0x00 by flash_open')}),
+    ('two values swapped between the panel pins', B, 'M1A.EDPPINS: ', {'table': (
+        '0x06 at 0x1019, 0x101A by edptx_pins_init; 0x03 at 0x101B', '0x03 at 0x1019, 0x101A by edptx_pins_init; 0x06 at 0x101B')}),
+    ('a pin of the panel left out', A, 'M1A.EDPPINS: ', {'table': ('P10:0x1020..0x1029, P10:0x1036', 'P10:0x1020..0x1023, P10:0x1025..0x1029, P10:0x1036')}),
+    ('another bit of the port in the table', A, 'VBUS: ', {'table': ('VBUS\tSFR:P3.7', 'VBUS\tSFR:P3.6')}),
+    ('the brightness pin the other way', A, 'BL.PWM.PIN: ', {'table': ('0x04 by bl_pwm_ready; 0x00 by bl_pwm_end\t', '0x00 by bl_pwm_ready; 0x04 by bl_pwm_end\t')}),
+    ('a row twice', B, 'more than one row for BL.PIN', {'table': ('\nBL.PIN\t', '\nBL.PIN\tP10:0x1024\t0xFF\t0x01\t-\t-\t-\t-\nBL.PIN\t')}),
+    ('a value more for the reset entry', A, 'M1A.CRT0.PINS: ', {'table': ('0x01, 0x00, 0x02, 0x01 (', '0x01, 0x00, 0x02, 0x01, 0x00 (')}),
+    ('the supply before the light in the reset entry', A, 'M1A.CRT0.PINS: ', {'boot': (
+        'pins_restart\tbacklight enable;panel supply\t', 'pins_restart\tpanel supply;backlight enable\t')}),
+    ('the USB-C power not first after a reset', A, 'M1A.CRT0.FIRST: ', {'boot': ('pins_first\tusb-c power out\t', 'pins_first\tnone\t')}),
+    ('the light in the port space', B, 'on a pin with a level register', {'conf': ('P6.4, open drain, on low', 'P3.6, open drain, on low')}),
+    ('the write protect in the port space', B, 'R1.WP: spec target MCU:0xFE19, rule starts at 0x0092', {'conf': ('P7.1, push-pull, protect low', 'P1.2, push-pull, protect low')}),
+    ('a range that runs backwards', B, 'runs backwards', {'table': ('0x01; 0x00 by pnl_bl_on\t', '0x01; 0x07 at 0xFE14..0xFE13; 0x00 by pnl_bl_on\t')}),
+    ('the hot plug the other way', A, 'M1B.HPD.SHOWN: ', {'conf': ('show low', 'show high')}),
+    ('the hot plug the other way', B, 'M1B.HPD.SHOWN: ', {'conf': ('show low', 'show high')}),
+    ('the held pin low', A, 'HOLD1: ', {'conf': ('pin 38, open drain, released', 'pin 38, open drain, low')}),
+    ('the amplifier pin push-pull', A, 'M1A.AMP: 0x1034', {'conf': ('pin 81, open drain', 'pin 81, push-pull')}),
+    ('a port register left out', A, 'PORT.UNUSED: ', {'table': ('MCU:0xFE10..0xFE48', 'MCU:0xFE11..0xFE48')}),
+    ('a port bit left out', A, 'PORT.BITS: spec target', {'table': ('SFR:P1.0..P1.7', 'SFR:P1.0..P1.6')}),
+    ('a port bit allowed', A, 'PORT.BITS: ', {'table': ('SFR:P3.0..P3.7\t0xFF\tnone, except the registers with a row of their own', 'SFR:P3.0..P3.7\t0xFF\t0x00 and 0x01')}),
+    ('a port nobody can read', A, 'cannot read the target', {'table': ('SFR:P1.0..P1.7, SFR:P3.0..P3.7', 'SFR:nothing')}),
+    ('a pin function without a row allowed', A, 'PIN.UNUSED: ', {'table': ('P10:0x1000..0x105D\t0xFF\tnone, except the registers with a row of their own', 'P10:0x1000..0x105D\t0xFF\tnone, but any value by everybody')}),
+    ('an LED in the port space', B, 'on a pin with a level register', {'conf': ('led 2               = P8.5', 'led 2               = P1.2')}),
+    ('a range of port bits that runs backwards', A, 'runs backwards', {'table': ('SFR:P1.0..P1.7', 'SFR:P1.7..P1.0')}),
+    ('a register of another page', A, 'is not of P25', {'table': ('P24:0x2400', 'P25:0x2400')}),
+    ('the hot plug in the safe set-up', B, 'M1B.HPD: ', {'boot': ('pins_start\tbacklight enable;', 'pins_start\thdmi hot plug;backlight enable;')})]
+# words of the column allowed that say something else than the rule, or nothing a program can hold it against
+FAULTS += [('the words %r' % words, B, 'BL: ', {'table': ('0x01; 0x00 by pnl_bl_on\t', words + '\t')}) for words in (
+    '0x01; 0x00', '0x01; 0x00 by pnl_vcc_on', '0x01; 0x00 by pnl_bl_on and bl_edge_at', '0x01; 0x00 by pnl_bl_onn', '0x01; 0x00 by pnl_bl_on; 0x02',
+    '0x01; 0x00 not only by pnl_bl_on', '0x01; 0x00 never by anyone', '0x01 never; 0x00 by pnl_bl_on', '0x01; anything but 0x00',
+    '0x01; 0x00 by (nobody but) pnl_bl_on', '(not) 0x01; 0x00 by pnl_bl_on', 'not on this board; 0x07',
+    '0x01; 0x00 by pnl_bl_on; 0x01', '0x01; 0x00 by pnl_bl_on; any value')]
+# the rows with a condition or a path in them: each word a program can hold against a rule, on both boards
+for b, vcc, light, off, wrong, pin in ((A, '0xFE21', '0xFE23', '0x00', '0xFE22', '0x1033'), (B, '0xFE12', '0xFE14', '0x01', '0xFE13', '0x1024')):
+    on = '0x01' if off == '0x00' else '0x00'
+    bl = '0x00 by pnl_bl_on' + (', bl_edge_at and bl_edge_now' if b == A else '')
+    FAULTS += [('%s: %s for %s' % (key, new, old), b, key + ': ', {'table': ('\n%s\t%s' % (key, old), '\n%s\t%s' % (key, new))}) for key, old, new in (
+        ('M1A.VCC.ON', 'MCU:%s\t0x01\t%s; %s by pnl_vcc_on' % (vcc, off, on), 'MCU:%s\t0x01\t%s; %s by pnl_bl_on' % (vcc, off, on)),
+        ('M1A.VCC.ON', 'MCU:' + vcc, 'MCU:' + wrong),
+        ('M1A.BL.ON', 'MCU:%s\t0x01\t0x01; %s' % (light, bl), 'MCU:%s\t0x01\t0x01; 0x00' % light),
+        ('M1A.BL.ON', 'MCU:%s\t0x01\t0x01; %s' % (light, bl), 'MCU:%s\t0x01\t0x01; 0x00 only in the step VIDEO -> LIT' % light),
+        ('M1A.PIN79', 'P10:%s\t0xFF\t0x02' % pin, 'P10:%s\t0xFF\t0x01' % pin),
+        ('M1A.BL.FIRST', 'MCU:' + vcc, 'MCU:' + wrong),
+        ('M1A.BL.FIRST', 'MCU:%s\t0x01\t%s after' % (vcc, off), 'MCU:%s\t0x01\t%s after' % (vcc, on)),
+        ('M1A.BL.FIRST', 'MCU:%s\t0x01\t%s after %s = 0x01' % (vcc, off, light), 'MCU:%s\t0x01\t%s after %s = 0x00' % (vcc, off, light)),
+        ('M1A.BL.FIRST', 'MCU:%s\t0x01\t%s after %s = 0x01' % (vcc, off, light), 'MCU:%s\t0x01\t%s after %s = 0x01' % (vcc, off, wrong)),
+        ('M1A.BL.FIRST', 'MCU:%s\t0x01\t%s after %s = 0x01' % (vcc, off, light), 'MCU:%s\t0x01\t%s after bl_pwm_stop()' % (vcc, off)),
+        ('M1A.BL.FIRST', 'MCU:%s\t0x01\t%s after' % (vcc, off), 'MCU:%s\t0x01\t%s before' % (vcc, off)),
+        ('M1A.RST.VCC', 'MCU:' + vcc, 'MCU:' + wrong),
+        ('M1A.RST.VCC', 'MCU:%s\t0x01\tnone in the reset paths' % vcc, 'MCU:%s\t0x01\t%s in the reset paths' % (vcc, off)),
+        ('BLD.ORDER', 'MCU:' + light, 'MCU:' + wrong),
+        ('BLD.ORDER', 'MCU:%s\t0x01\t0x01 after bl_pwm_stop()' % light, 'MCU:%s\t0x01\t0x01 after bl_pwm_start()' % light),
+        ('BLD.ORDER', 'MCU:%s\t0x01\t0x01 after bl_pwm_stop()' % light, 'MCU:%s\t0x01\t0x01 after %s = 0x01' % (light, vcc)),
+        ('BLD.ORDER', 'MCU:%s\t0x01\t0x01 after bl_pwm_stop()' % light, 'MCU:%s\t0x01\t0x00 after bl_pwm_stop()' % light),
+        ('M1B.HPD.SHOWN', 'MCU:', 'MCU:0xFE05, MCU:'),
+    )]
+FAULTS += [('%s: %s' % (key, new), b, key + ': ', {'table': (old, new)}) for b, key, old, new in (
+    (A, 'M1A.ISR', '0x01 at 0xFE23 by int2_crash, bl_edge_at and bl_edge_now', '0x01 at 0xFE23 by int2_crash'),
+    (A, 'M1A.ISR', '\nM1A.ISR\tMCU:0xFE21, ', '\nM1A.ISR\t'),
+    (A, 'M1A.ISR', 'P38:0x3800..0x39FF', 'P38:0x3800..0x38FF'),
+    (A, 'BLD.PIN', '\nBLD.PIN\tMCU:0xFE23\t0x01\t0x00 and 0x01 by bl_edge_at and bl_edge_now', '\nBLD.PIN\tMCU:0xFE23\t0x01\t0x00 and 0x01 by bl_edge_at'),
+    (A, 'BLD.PIN', '\nBLD.PIN\tMCU:0xFE23', '\nBLD.PIN\tMCU:0xFE21'),
+    (B, 'M1A.ISR', '0x01 at 0xFE14 by int2_crash; any value at 0xFE24..0xFE25 by isr_timer2', '0x01 at 0xFE14 by int2_crash; any value at 0xFE24 by isr_timer2'),
+    (B, 'M1A.ISR', '0x01 at 0xFE14 by int2_crash; any', '0x00 at 0xFE14 by int2_crash; any'),
+    (B, 'BLD.PIN', '\nBLD.PIN\t-\t-\tnot on this board', '\nBLD.PIN\tMCU:0xFE14\t0x01\t0x00 and 0x01 by bl_edge_at and bl_edge_now'))]
+FORGET = 'G.CHIPS["rl6432"].pop("AUXPULL")'     # a chip whose rules and tables both forget a pin register of the first board
+with open(os.path.join(ROOT, 'spec', OWN[0])) as f:
+    auxpull = next(ln for ln in f if ln.startswith('AUXPULL\t'))
+FAULTS = [f + ('',) for f in FAULTS] + [('a row of the board in the table of the chip too', A, 'PANEL: in the table of the first chip', {'never_write': ('\nR1.T2STOP\t', '\nPANEL\tMCU:0xFE21\t0x01\t0x01\t-\t-\t-\t-\nR1.T2STOP\t')}, ''), ('a pin register forgotten by table and rules', B, 'AUXPULL: 0x1046 is a pin of the first board', {'never_write': (auxpull, '')}, FORGET)]
+with concurrent.futures.ThreadPoolExecutor(4) as pool:
+    for b, got in zip((A, B), pool.map(lambda b: planted(b, {}), (A, B))):
+        check(got == '', '%s: the copy as it is: %s' % (b, got))
+    for (what, b, word, _edits, _before), got in zip(FAULTS, pool.map(lambda f: planted(f[1], f[3], f[4]), FAULTS)):
+        check(word in got, '%s, %s: refused with %r: %r' % (b, what, word, got[-300:]))
+# a held pin in the port space of the SFR: a rule of its own beside the refusal of the others, for its level and its function
+made = []
+with open(os.path.join(ROOT, 'spec', OWN[1])) as f:
+    lines = f.read().splitlines(True)
+held = ''.join(ln for ln in lines if ln.startswith(('PIN38\t', 'HOLD1\t')))
+rest = '\t-' * (lines[0].count('\t') - 3) + '\n'          # (the public tree has no source column)
+got = planted(B, {'conf': ('led 1               = P8.4', 'hold 1              = P1.2, open drain, released\nled 1               = P8.4'),
+                  'table': (held, 'PIN38\tP10:0x1002\t0xFF\t0x02' + rest + 'HOLD1\tSFR:P1.2\t0x04\t1' + rest)}, rules=made)
+check(got == '' and [(x['first'], x['last'], x['kind'], x['values']) for x in made if x['key'] == 'HOLD1'] == [(0x92, 0x92, 'sfrbit', [1])],
+      'a held pin in the port space: %s' % got[-300:])
 print('%s: test_gen_never_write (%d failures)' % ('FAIL' if fails else 'PASS', fails))
 sys.exit(1 if fails else 0)

@@ -69,9 +69,13 @@ for _k in ('release', 'debug', 'dp', 'release-dp'):   # the images with the back
 for _c in CHIPS:
     KEYS[_c + '-release' + HW] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c)
     KEYS[_c + '-debug-none' + HW] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c)
+    for _h in ('', HW):   # FRAMEMEM=1: the frame memory in the package of the RTD2556T
+        KEYS[_c + '-release-mem' + _h] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c, mem=1)
+        KEYS[_c + '-debug-none-mem' + _h] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c, mem=1)
 for _key, _f in KEYS.items():
     _chip = _f.pop('chip', None)
     _f.setdefault('vga', 0)   # = SILMA_VGA
+    _f.setdefault('mem', 0)   # = SILMA_FRAMEMEM
     _f['extras'] = int(_chip is None and not _f['vga'])   # = SILMA_EXTRAS, which the Makefile passes from MODULES_EXTRAS
     _f.update((_c, int(_c == _chip)) for _c in CHIPS)
     _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
@@ -83,7 +87,7 @@ for _key, _f in KEYS.items():
     _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
     _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/
-LITERALS = ('debug', 'lab', 'dp', 'vga', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
+LITERALS = ('debug', 'lab', 'dp', 'vga', 'mem', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
             'l1b', 'extras') + CHIPS
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
 STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)
@@ -212,7 +216,7 @@ def render(rows, spec_rel):
          '$(MODULES_KEY)-xtal),$(MODULES_KEY))',
          'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))),'
          '$(if $(filter release-none,$(MODULES_KEY)-$(AUDIO)),$(if $(filter %s,$(CHIP)),,-none)))' % ' '.join(CHIPS) +
-         '$(if $(filter 1,$(SILMA_VGA)),-vga)',
+         '$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem)',
          'MODULES_KEY := $(addsuffix -,$(filter %s,$(CHIP)))$(MODULES_KEY)$(if $(filter 1-hw-pwm,$(SILMA_BL_PWM)-$(BACKLIGHT)),%s)'
          % (' '.join(CHIPS), HW)]
     for key in KEYS:

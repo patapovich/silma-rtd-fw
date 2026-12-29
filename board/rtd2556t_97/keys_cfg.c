@@ -28,5 +28,5 @@ const uint8_t CODE board_key_win_count = ARRAY_LEN(board_key_wins);
 
 const char CODE board_key_hint_list[] = "{up}{down} choose   MENU open   EXIT back";
 const char CODE board_key_hint_list_short[] = "{up}{down}  MENU  EXIT";
-const char CODE board_key_hint_edit[] = "{up}{down} change   MENU done";
-const char CODE board_key_hint_edit_short[] = "{up}{down}  MENU";
+const char CODE board_key_hint_edit[] = "{up}{down}";
+const char CODE board_key_hint_edit_short[] = "{up}{down}";

@@ -214,6 +214,57 @@ bool svc_clk_wake(void) BANKED;
 void svc_dbg_run(uint8_t ev) BANKED;
 #endif
 /*
+ * the frame memory in the package of the RTD2556T (svc/svc_mem.c, spec/board/rtd2556t_97.md "Frame
+ * memory"): only images with FRAMEMEM=1 start it
+ */
+#ifndef SILMA_FRAMEMEM
+#define SILMA_FRAMEMEM 0
+#endif
+#if SILMA_FRAMEMEM
+#define MEM_READY  0xFEu /* proven, the picture may go through it */
+#define MEM_FAILED 0xFFu /* no memory answers; off until the next start of the MCU */
+/* MEM_READY, MEM_FAILED or a step of svc/svc_mem.c; the debug slave peeks it */
+extern uint8_t XDATA svc_mem_state;
+/**
+ * struct svc_mem - the values of the memory's start; the debug slave peeks them. They lie below the
+ * linker's window (kernel/mem_state_abs.s) and hold junk until the first step has run
+ * @which: delay that is searched, FRAME_MEM_* of ip/mem/frame_mem.h
+ * @at: step of the sweep, block of the proof
+ * @end: steps of the sweep
+ * @half: steps of the delay line in half a clock, as the chip measured them last
+ * @twice: 1: the search ran a second time
+ * @delay: the delays found
+ * @t0: start of the wait that runs
+ * @wait: its ms, 0: none
+ * @more: 1: the running step table has waited, go on behind it
+ */
+struct svc_mem {
+	uint8_t which;
+	uint8_t at;
+	uint8_t end;
+	uint8_t half;
+	uint8_t twice;
+	uint8_t delay[7]; /* FRAME_MEM_DELAYS */
+	uint16_t t0;
+	uint8_t wait;
+	uint8_t more;
+};
+
+extern struct svc_mem XDATA svc_mem;
+void svc_mem_pass(void) BANKED;
+/**
+ * svc_disp_undecided() - would a frame memory that is ready now change what the display does?
+ *
+ * Context: main loop.
+ * Return: true when an input was refused, or when its plan is under way.
+ */
+bool svc_disp_undecided(void) BANKED;
+#else
+#define svc_mem_pass() \
+	do {           \
+	} while (0)
+#endif
+/*
  * the 8051 core test C5 41 t a (BL-145, spec/core_test.md) inside svc_dbg_run() and its block setup
  * at boot: the builds of ip/core/core_test.h CORE_TEST_IMAGE link ip/core/core_test_dbg.c; the
  * others get empty hooks, as INT1 refuses C5 41 there (kernel/int1.h INT1_CORE_IMAGE)
@@ -605,6 +656,13 @@ const struct mode_decision XDATA *svc_disp_refusal(void) BANKED;
 bool svc_disp_refused(void) BANKED;
 
 /**
+ * svc_disp_shown() - true while the picture shows (DS_ACTIVE)
+ *
+ * Context: main context, svc/svc_disp_pic.c.
+ */
+bool svc_disp_shown(void) BANKED;
+
+/**
  * svc_disp_oor_card() - ask for the refused card of an input its receiver cannot measure
  *
  * For the HDMI receiver's RXS_OOR (rate or format outside the mode list): no timing and no range to
@@ -638,7 +696,8 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
  * setting "Signal card" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
  * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting;
  * EV_OSD_RESET (svc_set_reset()) its settings reset form, whatever the setting; EV_OSD_UNSUPP
- * (svc_disp, the mode policy refused a new lock or mode) the refused card, with the setting.
+ * (svc_disp, the mode policy refused a new lock or mode) the refused card, with the setting. The no
+ * signal and the refused card stay until a picture or a dark panel (looked at twice a second).
  * Context: main context; BANKED: code bank 1.
  */
 void svc_osd_run(uint8_t ev) BANKED;
@@ -707,17 +766,19 @@ bool svc_osd_at_rest(void) BANKED;
 void svc_osd_prebuild(uint8_t p) BANKED;
 
 /**
- * svc_osd_value() - show another value of a range item of the built page (slider + number)
+ * svc_osd_redraw_value() - show another value of a range item of the built page (slider + number)
  * @row: menu row number of the item (title = 0, spec/osd/menu.tsv order)
  * @value: the value in the item's unit (spec/menu/values.tsv)
  *
- * Rewrites only the map cells that change; the result also stays in the service state (err).
+ * Rewrites only the map cells that change; the result also stays in the service state (err). A
+ * running page fade goes on (USER Amendment 17 ends a fade on a key press only): a caller that
+ * answers a key calls svc_osd_key() first.
  * Return: E_OK, E_ORDER before the page is built, E_ARG for an unknown row or a value off the grid.
- * Context: main context; BANKED: code bank 1.
+ * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
-uint8_t svc_osd_value(uint8_t row, uint8_t value) BANKED;
+uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value) BANKED;
 
-/* @on of svc_osd_edit(): the list page, value-edit state, the compact card (USER Amendment 15) */
+/* @on of svc_osd_redraw_edit(): list page, value-edit state, compact card (USER Amendment 15) */
 enum svc_osd_edit_mode {
 	SVC_OSD_EDIT_OFF,
 	SVC_OSD_EDIT_ON,
@@ -726,7 +787,7 @@ enum svc_osd_edit_mode {
 };
 
 /**
- * svc_osd_edit() - put a range item of the built page into value-edit state or back
+ * svc_osd_redraw_edit() - put a range item of the built page into value-edit state or back
  * @row: menu row number of the item (title 0; first page: Brightness 1)
  * @on: enum svc_osd_edit_mode as a byte (the debug argument): 0 = the list page, 1 = value-edit
  *       state in place, 2 = the compact one-row card of a picture item at the quick-card position
@@ -734,29 +795,8 @@ enum svc_osd_edit_mode {
  * The state change plays in bounded steps; value changes are refused (E_ORDER) until it ends.
  * Return: E_OK, E_ORDER before the page is built, while a change plays or for the list state of
  * another row while a compact card is up, E_ARG for a row without an edit record (ip/osd
- * osd_page_edit()) or with the compact bit OSD_PG_ROW_COMPACT (the service sets it).
- */
-uint8_t svc_osd_edit(uint8_t row, uint8_t on) BANKED;
-
-/**
- * svc_osd_redraw_value() - svc_osd_value() for a redraw that no key press asked for
- * @row: as svc_osd_value()
- * @value: as svc_osd_value()
- *
- * The same, but a running page fade goes on (USER Amendment 17 ends a fade on a key press only):
- * the firmware menu's retries after E_ORDER, e.g. the values of a page whose fade-in just began.
- * Return: as svc_osd_value().
- * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
- */
-uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value) BANKED;
-
-/**
- * svc_osd_redraw_edit() - svc_osd_edit() for a redraw that no key press asked for
- * @row: as svc_osd_edit()
- * @on: as svc_osd_edit()
- *
- * The same, but a running page fade goes on (see svc_osd_redraw_value()).
- * Return: as svc_osd_edit().
+ * osd_page_edit()) or with the compact bit OSD_PG_ROW_COMPACT (the service sets it). A running page
+ * fade goes on (svc_osd_redraw_value()).
  * Context: main context; code bank 1, called by the firmware menu in bank 4 (svc/svc_menu.c).
  */
 uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on) BANKED;
@@ -901,6 +941,16 @@ uint8_t svc_osd_quick_show(void) BANKED;
 void svc_osd_quick_end(void) BANKED;
 
 /**
+ * svc_osd_start() - a card of the first start (svc/svc_start.c)
+ * @p: its page OSD_PG_PAGE_START1..3, 0: the shown one goes, unless something else took its place
+ *
+ * It has no time of its own; the events of other cards leave it alone, the menu and the quick card
+ * take its place.
+ * Context: main context; BANKED: code bank 1.
+ */
+void svc_osd_start(uint8_t p) BANKED;
+
+/**
  * svc_osd_bright() - the brightness value the quick card shows
  * @v: in the Brightness unit (spec/menu/values.tsv), brought to the nearest grid step
  *
@@ -910,15 +960,18 @@ void svc_osd_quick_end(void) BANKED;
 void svc_osd_bright(uint8_t v) BANKED;
 
 /**
- * svc_osd_card() - the setting "Signal card" and its choice With delay (spec/osd/menu.tsv page
+ * svc_osd_card() - the setting "Signal card" and its choice On + delay (spec/osd/menu.tsv page
  * settings)
- * @on: the signal card shows after a new lock or mode change
- * @dly: the card has its scaler delay row
+ * @how: SVC_OSD_CARD_*, the choice index of the row: no cards of the signal, or the signal card
+ *       after a new lock or mode change, without or with its scaler delay row
  *
  * The next card takes them; a shown card keeps its look until it hides.
  * Context: main context; BANKED: code bank 1.
  */
-void svc_osd_card(bool on, bool dly) BANKED;
+#define SVC_OSD_CARD_OFF   0u
+#define SVC_OSD_CARD_ON    1u
+#define SVC_OSD_CARD_DELAY 2u /* the order of the row's choices */
+void svc_osd_card(uint8_t how) BANKED;
 
 /**
  * svc_menu_start() - the firmware menu (svc/svc_menu.c, spec/keys/README.md "Menu in the

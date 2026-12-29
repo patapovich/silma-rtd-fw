@@ -17,6 +17,14 @@
 #include "lib/records.h" /* bool, E_* */
 #include "lib/policy_limits.h"
 
+/*
+ * images with the frame memory (FRAMEMEM=1): a display rate other than the input's
+ * (policy_in.store)
+ */
+#ifndef SILMA_FRAMEMEM
+#define SILMA_FRAMEMEM 0
+#endif
+
 /**
  * struct policy_in - the measured input as the policy sees it
  * @pixel_khz: pixel clock, kHz (as transported, with pixel repetition)
@@ -31,6 +39,8 @@
  *       never without V scale-up (design:interlace)
  * @pic_aspect: picture aspect the source sends (POLICY_PIC_*: AVI M1:M0 field; another value =
  *              none)
+ * @store: images with the frame memory: 1 = it is proven, an input faster than the panel may be
+ *         shown out of it at a rate of the panel's own
  */
 struct policy_in {
 	uint32_t pixel_khz;
@@ -42,6 +52,9 @@ struct policy_in {
 	bool interlaced;
 	bool bob;
 	uint8_t pic_aspect;
+#if SILMA_FRAMEMEM
+	uint8_t store;
+#endif
 };
 
 /**
@@ -80,6 +93,8 @@ struct policy_panel {
  * @lim_hi: highest value the image takes, in @unit (0 = no upper limit)
  * @in_half: images with bob: 1 = the input is a field, on average half a line longer than its V
  *           total (that of the shorter field; spec/video/interlace.md B6), else 0
+ * @own_rate: images with the frame memory: 1 = @dv, @dclk_khz and @lr_hz are a frame rate of the
+ *            panel's own, the picture comes out of the memory; 0 = the display follows the input
  */
 struct mode_decision {
 	uint8_t reason;
@@ -104,6 +119,9 @@ struct mode_decision {
 	uint32_t lim_hi;
 #if POLICY_BOB
 	uint8_t in_half;
+#endif
+#if SILMA_FRAMEMEM
+	uint8_t own_rate;
 #endif
 };
 

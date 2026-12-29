@@ -288,11 +288,14 @@ extern volatile uint8_t DATA k_cur_ev;
  * DD80-DDEB (lib/work_arena.h WORK_OWN). They lie over the audio output, the core test, the frame
  * lock log, the CEC frames and the cell search above, which no image of that chip has. Its layout
  * L1b images have the state of the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler
- * window. Free there: DDEC-DDFF, DEF0-DEFF, DFC0-DFFF. Not cleared at boot
+ * window; its images with the frame memory have the values of the memory's start at DFC0-DFDF
+ * (kernel/mem_state_abs.s). Free there: DDEC-DDFF, DEF0-DEFF, DFE0-DFFF. Not cleared at boot
  */
-#define X_UPD_LG   0xDF00u /* struct upd_log */
-#define X_UPD_CI   0xDF60u /* struct upd_ci_state */
-#define UPD_ST_LEN 96u     /* the room of each */
+#define X_UPD_LG     0xDF00u /* struct upd_log */
+#define X_UPD_CI     0xDF60u /* struct upd_ci_state */
+#define UPD_ST_LEN   96u     /* the room of each */
+#define X_MEM_ST     0xDFC0u /* struct svc_mem */
+#define X_MEM_ST_LEN 24u     /* its room; struct phase_window behind it */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */
@@ -344,6 +347,10 @@ extern volatile uint8_t XDATA k_lab_st; /* K_LAB_* bits */
  * handler (rule M1A.ISR)
  */
 extern volatile uint8_t XDATA k_in_req;
+#endif
+#if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+/* the same for the picture's path C5 4F s, taken by svc/svc_mem.c. Images with FRAMEMEM=1 only */
+extern volatile uint8_t XDATA k_mem_req;
 #endif
 
 /* Interrupt vectors (irq.tsv) */

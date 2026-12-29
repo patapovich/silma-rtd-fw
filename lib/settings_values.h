@@ -39,8 +39,11 @@
 #define SV_POWER_SAVING 5u
 /* (spec/osd/style.tsv osd_position = right) */
 #define SV_OSD_POSITION 6u
-/* (the start value of the old row) */
-#define SV_QUICK_WITH_MENU 7u
+/*
+ * (the byte of the old row Quick card, always 0 or 1 in a record: README.md "A retired byte
+ * used again")
+ */
+#define SV_START_CARDS 7u
 /*
  * (default High, as before the choice Low; firmware without Low takes a stored 2 as a value out
  * of range: its default)

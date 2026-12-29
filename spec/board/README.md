@@ -16,6 +16,7 @@ fixed in the chip are in `spec/chip/<chip>/pins.tsv`, the chip's rules for the s
 | `board/<board>/board_wiring.h` | the LEDs, how many and which of them a colour lights; the wiring of the HDMI connector and of the lanes to the panel |
 | `board/<board>/crt0_pins.s` | the pins the reset entry sets and what it keeps of them |
 | `board/<board>/bl_pin.s` | the backlight pin of the Timer1 handler |
+| `board/<board>/first_writes.tsv` | the pins a first image writes (`spec/first.md`) |
 
 The build stops when one of them is not a fresh one. Rules the generator keeps, whatever the file says: every level is written
 before its function, so an output starts at its safe level; the backlight's enable is switched off before the panel's supply; an
@@ -23,7 +24,9 @@ output that the safe set-up leaves alone is an input after a reset; a pin that i
 
 The gate `board` holds the same file against the image: the writes of `gpio_safe_init` one by one, the pins that the reset entry
 writes, and the never-write rules of the board. Those rules (`<board>_never_write.tsv`) are a second, separate table on purpose: a
-wrong line in the file of a board that has rules of its own stops there.
+wrong line in the file of a board that has rules of its own stops there. `tools/gen_never_write.py` makes the rules of the gate `neverwrite` for
+the pins from the file of the board and stops when that table says anything else, the rows with a condition or a path in them
+(`M1A.BL.FIRST`, `M1A.ISR` and the like) and the level at which the hot plug shows a display among them.
 
 ### Notes: `<board>_pins.tsv`
 

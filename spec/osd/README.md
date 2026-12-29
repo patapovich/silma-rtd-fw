@@ -68,7 +68,8 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
 
 ## Global controls
 
-- On / off: two switches. `OSD_POS_EN` bit 0 (0x3A02) runs the engine; after 0 -> 1 wait two display frames.
+- On / off: two switches. `OSD_POS_EN` bit 0 (0x3A02) runs the engine; after 0 -> 1 wait two display frames the
+  first time; an engine that ran before was right at the next frame edge.
   `COLOR_OVERLAY_CTRL` bit 0 (0x006C) mixes the OSD plane into the output. Hide = 0x006C bit 0 = 0 (SRAM and
   registers kept); off = also 0x3A02 bit 0 = 0. Reset: both 0, so nothing shows.
 - Position of the OSD origin: horizontal 12 bits (0x3A06 bits 3:2 = 11:10, 0x3A01 = 9:2, 0x3A02 bits 7:6 = 1:0) in
@@ -135,20 +136,20 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
 ## Text from single letters
 
 BL-324 (2026-12-23). The flash does not hold the tiles of the texts: it holds each letter once per text size and each
-text as letter numbers with their columns. A tile of a text is put together when a page program or a state change list
-uploads it, so a new page costs about 2 bytes per letter of its texts in place of up to 216 bytes per tile.
+text as letter numbers. A tile of a text is put together when a page program or a state change list
+uploads it, so a new page costs about 1 byte per letter of its texts in place of up to 216 bytes per tile.
 
 - Source: `glyphs_lp097qx1_A.txt` (tools/osd_mockup.py `glyphs`: the letters rendered like the tiles, at the same whole
   pixels) and the pen advances of `font_inter_metrics.tsv`. The tile file `tiles_lp097qx1_A.txt` stays the reference:
   tools/gen_osd_page.py (TextStore) puts every text tile of the stream together from its letters and refuses a
   difference of one pixel, so the page hashes do not depend on how a text is stored.
-- Records (ip/osd/osd_letters.c, code bank 3): a letter = byte columns, rows, rows above the baseline, then per byte
+- Records (ip/osd/osd_letters.c, code bank 3): a letter = byte columns, rows, first row in the cell, columns the pen goes on, first column from the pen, then per byte
   column its rows of bit plane 0 and of plane 1, each packed by itself since 2026-12-27 (BL-554): tokens of a kind (two
   bits) and a row count (six bits), 0x00 rows without ink, 0x40 that many bytes follow, 0x80 one byte for all the rows,
-  until the letter's rows are full (gen_osd_page.py pack_glyph_col takes the shortest mix); a text = baseline row, letter count, then per letter its number and
-  its first column counted from the letter before (the first one from 8 columns before the strip, a letter may reach
-  left of its pen). The generator stores rounded columns: added up from 8.8 fixed point advances some letters land one
-  pixel off.
+  until the letter's rows are full (gen_osd_page.py pack_glyph_col takes the shortest mix); a text = first column of the pen, letter count, then one byte per letter,
+  a space too: its number, bit 7 set where the rounded pen went on by one column more than the whole columns of the letter
+  before. So the letters stand where the drawing tool puts them: added up from 8.8 fixed point advances some would land one
+  pixel off. [two bytes a letter until 2026-12-29]
 - Stream: a tile that is a piece of a text comes from the sink TEXT (TEXT_TURN on the 180 page): entries of two bytes,
   text number and first piece << 3 | pieces - 1. Text 0 is empty and never named, so an entry never starts with a zero
   byte. The other tiles (slider ends, digits, clear tiles) stay in the tile pool.
@@ -162,6 +163,24 @@ uploads it, so a new page costs about 2 bytes per letter of its texts in place o
   part may take): one input 45144 of 90784 (79422 before), DP 46090 of 90784 (81908), with the page Audio 50973 of
   86240 (87277). The letters and texts are 11.3-11.5 KB of it (84 / 85 letters, 73 / 76 / 79 texts).
   With the packed letters (2026-12-27) they are 8.8 KB.
+
+## Bottom line
+
+BL-602 step 6 (2026-12-29), STYLE.md "Bottom line". Every text of it is made on the chip from letters, so a text costs about
+one byte a letter and no tile.
+
+- Slots: the first N glyph slots of a menu page are the line's alone, N = the tiles of the page's widest text (22-25 on the
+  bench panel); its map cells name them once and never change (tools/osd_design.py LINE_TILE, page_lines).
+- Table: ip/osd/osd_letters.c `osd_line`, one record per page with a line (tiles N, text of the list, texts of the menu rows);
+  the number of the record is in the flags byte of the page program (OSD_PG_FLAG_LINE_SHIFT).
+- Player (ip/osd/osd.c line_start): the last thing of a page program and of a state change is the text of the state the page is in
+  into those slots, as a section with no byte in the stream; osd_text_line() in bank 3 finds the text. So the state of a changed
+  row has empty section lists and one record serves every row (OSD_PG_EDIT_ANY).
+- Compact card: the line stands in the first row of text under the item, the hidden row there and the line's own row change
+  places. At 0 / 180 the hidden rows right behind it give up as many blanks as the line has cells more, so the words of
+  every other row stay where they are and the cards share their sections (gen_osd_page.py words_stay); at 90 / 270 every map row has
+  the same count of words anyway.
+- The card of Colour mode holds the tiles of all its names: it may use the words behind the page's last tile for them.
 
 ## Map words in the stream
 
@@ -421,6 +440,13 @@ the OSD turns. Three hardware mechanisms and one software way exist.
     0x3A0B = 0x01, the totals (rows, rows, 0) and 0x3A41 = remap A + auto rotation + direction; the build turns the
     library after the upload (`osd_font_turn()`, svc_osd phase TURN) and shows the page when bit 3 reads 0. Every
     build uploads upright tiles again; 0 / 180 write the totals 0 and 0x3A41 = remap A.
+  - After an engine stop the turn has to wait for a display frame edge: with the engine stopped for a state list
+    (the "Lost writes" rule) and started again, a turn 0 or 3 ms after the start left glyphs of the list wrong in
+    30 of 30 state changes, 25 ms after it in 4 of 30, 40 ms after it (more than one frame at 30 Hz) in 0 of 60, and
+    with the engine never stopped in 0 of 30. A longer wait before the stop changed nothing. So svc_osd waits for
+    the display V sync flag (`scaler_frame_seen()`, at most `fade_seek_max_ms`) between the start and the turn, after
+    a list and after a build that stopped the engine (no built page was wrong without it; the wait is there because
+    the cause is the same).
   - Turn back: 0x3A0B = 0 (map turn off), then 0x3A41 = the SAME direction bits + bit 3, auto rotation and remap off,
     gives every turned glyph back exactly; the other direction gives other glyphs, and a second forward turn turns
     the turned glyphs again (no idempotence). One turn ends within 20 ms (bit 3 read 0 at the first poll).
@@ -729,11 +755,12 @@ audio code there.
 
 ## Fade-through (BL-185 item 5, osd3 p4)
 
-- A value-edit or compact card state change (svc_osd_edit, the `on` / `off` lists of an edit record) writes whole
+- A value-edit or compact card state change (svc_osd_redraw_edit, the `on` / `off` lists of an edit record) writes whole
   rows, the pill and other windows and, for the compact card, the place: compact_step_us steps of up to 2.4 ms,
   several of them (driver.tsv). The vertical blank is about 190 us at N30 (Fade timing), so on a shown page these
   writes land in scanned frames: partial states, rows changing one by one, the window before the map (the tearing
   of BL-185 item 5).
+- The engine is off while the list plays ("Lost writes").
 - So on a shown page svc_osd plays such a change as a fade-through: it asks the player first
   (osd_page_edit_ask: the answers of osd_page_edit without a write, so the menu gets E_ARG / E_ORDER at once), fades
   the overlay out on the frame-timed levels above (style.tsv xfade_out_ms), starts the list once the overlay is off
@@ -745,7 +772,7 @@ audio code there.
   plays with the overlay off and the display frames go on unchanged. The search alone can miss the first edge of
   such a fade-in for fade_seek_max_ms when the passes are busy after a menu page build: the page then came at once,
   without its fade-in [N30: 1 of 84 fade-throughs; the service state after it: no step written, the page 100 ms after the fade-in's start]. [AUTO osd3 p5c 2026-12-18]
-- A hidden page (overlay off, no fade) plays the change at once as before. A change asked during a running fade
+- A hidden page (overlay off, no fade) plays the change in the next steps. A change asked during a running fade
   (a redraw, which never ends a fade) gets E_ORDER and is drawn again later (svc_menu draw bits). A key press during
   the fade-out ends it (overlay off at once) and the list plays from the next step; during the fade-in it shows the
   new state at once (USER Amendment 17). A hide during a fade-through: the list still plays, hidden, and no fade-in
@@ -762,7 +789,7 @@ audio code there.
   test_osd_player test_edit (osd_page_edit_ask answers, nothing written). emu2 (DEBUG image, picture page, edit at
   0 / 180, compact at 0, value + compact of Contrast at 180): every osd_page_edit / osd_page_step entry after the C5 0E
   command saw the overlay off (6-84 list calls per change), the end hashes are the pinned edit / list / compact ones;
-  the key call svc_osd_edit is now 105-196 us (it only asks), the list start step (osd_page_edit with the `off`
+  the key call svc_osd_redraw_edit is now 105-196 us (it only asks), the list start step (osd_page_edit with the `off`
   value_swap) 1569 us, under edit_step_us. Bench D CRC proof (method:
   every CRC read a fade level, the page or the video) on compact collapse / restore at N30 and N60: open (osd3 p5).
 
@@ -803,6 +830,23 @@ audio code there.
   (to the release, but for Back, Exit and the closed menu) + one frame edge + the load + one frame edge.
 - Proof: tests/host/test_osd_player.c test_shut (all menu page programs: nothing but the card while shut, no window on after
   osd_page_ready(), then the same OSD memory, windows and palette as the plain way), tests/host/test_svc_osd.c test_pagechange and test_xfade_edge.
+
+## Lost writes (BL-602)
+
+- While the engine reads the rows of the OSD, a byte written to the glyph memory can be lost: the old byte stays, the
+  address goes on, the next bytes are right. It hits a tile that is being scanned at that moment, so it shows as a few wrong
+  pixels in one letter, and they stay until the tile is written again. The overlay does not matter: the engine reads with
+  0x006C bit 0 = 0 too.
+- A byte is lost when the next one follows too soon. Cards drawn wrong by the time from one byte to the next (8051
+  clocks, of 24): 12: 19, 17: 13, 20: 8, 23: 10, 29: 1, 38: 0. The limit belongs to the display timing of that run, so it is
+  no number to build on. [N30]
+- So the engine is off (0x3A02 bit 0 = 0) while a state change plays (svc_osd change_step) and while a page is built with the
+  overlay off (build): 0 of 48 cards wrong, every frame between the two states one of the five of the fades, and no
+  longer time at 0 and 180. At 90 and 270 the font library turn after it waits for a frame edge ("Rotation"). An origin below the frame (V = 2047) does not help: 25 of 48 wrong.
+- Behind the empty card of a page change the engine runs on: the first row command is 0, no row is read.
+- Not covered: map cells written on a shown page (a value, the cursor), at 33 clocks from byte to byte and a few words at
+  a time; no wrong one was seen. A tile written on a shown page needs a way of its own.
+- The emulator loses no byte: only the board shows this (D CRC of the card against the drawing).
 
 ## Pressed row (BL-623)
 
@@ -895,7 +939,7 @@ bit 7). osd_value_cells (code bank 2) makes the map words of any value in any lo
 no second copy of a row for the look when it is selected, and no list per row for its change state.
 
 Change state: a page with rows that have a value holds one edit record for all of them (row byte EDIT_ANY, 0x7F).
-Its lists load the tiles and write the cells of the hint line; then osd_page_step draws one row per call in its look
+Its lists are empty since the bottom line is loaded by its text number ("Bottom line"); osd_page_step draws one row per call in its look
 (rows_draw), and the pill goes with it. osd_page_edit(row) begins the change of whichever row, selected or not, and the
 selection is kept over it and over a compact card, whose list blanks the other rows and whose end writes the page
 as built, with every row drawn again after it.

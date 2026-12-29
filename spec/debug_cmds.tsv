@@ -2,8 +2,8 @@
 # handler accepts (nargs; the code byte counts). This table is the ONE source: tools/gen_dbg_cmds.py writes the
 # firmware header kernel/dbg_cmd.h and the host module tools/dbg_cmds.py (bench tools import the names from there).
 # kind cmd = a command (DBG_CMD_<name>, DBG_CMD_<name>_NARGS); kind arg = a named argument value or limit
-# (DBG_<name>; nargs '-'). build: the lowest build that serves it (DEBUG, LAB, or DP = the DP receiver variant make DEBUG=1 DP=1).
-# svc: the service INT1 posts the command to (debug = k_dbg_req, panel = k_pnl_req, hdmi = k_lab_req, input = k_in_req;
+# (DBG_<name>; nargs '-'). build: the lowest build that serves it (DEBUG, LAB, or DP = the DP receiver variant make DEBUG=1 DP=1, MEM = make DEBUG=1 FRAMEMEM=1).
+# svc: the service INT1 posts the command to (debug = k_dbg_req, panel = k_pnl_req, hdmi = k_lab_req, input = k_in_req, mem = k_mem_req;
 # DBG_CMD_TO_<SVC>(c) is generated from it; '-' for arg). The meaning of each command:
 # spec/debug_slave.md command table, spec/edp/debug_panel.md, spec/edp/lab.md, lab_write_cdr.tsv.
 name	kind	value	nargs	build	svc	meaning
@@ -58,8 +58,8 @@ MENU_KEY	cmd	0x1F	2	DEBUG	debug	firmware menu key event e = a logical event of l
 OSD_OFF	arg	0x00	-	DEBUG	-	OSD argument: hide the page
 OSD_ON	arg	0x01	-	DEBUG	-	OSD argument: show the page
 OSD_COMPACT	arg	0x02	-	DEBUG	-	OSD_EDIT argument: the compact card of a picture item (USER Amendment 15; window and map writes, the quick-card preset); OSD_OFF brings the full page back on the same row
-OSD_EDIT_MAX	arg	0x02	-	DEBUG	-	OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one (svc_dbg asserts it is the last svc_osd_edit() mode)
-OSD_PAGE_MAX	arg	0x11	-	DEBUG	-	OSD_PAGE argument: highest page code (the refused card of the images with the audio output)
+OSD_EDIT_MAX	arg	0x02	-	DEBUG	-	OSD_EDIT argument: highest mode code (OSD_COMPACT); the INT1 handler refuses a higher one (svc_dbg asserts it is the last svc_osd_redraw_edit() mode)
+OSD_PAGE_MAX	arg	0x14	-	DEBUG	-	OSD_PAGE argument: highest page code (the last card of the first start in the images with the audio output)
 OSD_BLEND_MAX	arg	0x02	-	DEBUG	-	OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
 OSD_PLACE_MAX	arg	0x08	-	DEBUG	-	OSD_PLACE argument: highest preset code (bottom-right)
 OSD_QUICK_DOWN	arg	0x00	-	DEBUG	-	OSD_QUICK argument: one step down
@@ -212,3 +212,6 @@ CEC_SETTING	arg	0x05	-	DEBUG	-	CEC operation: the stored setting HDMI CEC, a key
 CEC_MAX	arg	0x05	-	DEBUG	-	CEC the highest operation; the INT1 handler refuses a higher one
 CEC_ON	arg	0x01	-	DEBUG	-	CEC argument of CEC_POWER: the driver alone
 CEC_TV	arg	0x02	-	DEBUG	-	CEC argument of CEC_POWER: the display as a TV
+FRAME_STORE	cmd	0x4F	2	MEM	mem	path of the picture s = FRAME_STORE_OFF or FRAME_STORE_ON, taken by svc/svc_mem.c once the memory is proven: a held picture is planned again. Refused while an earlier one waits
+FRAME_STORE_OFF	arg	0	-	MEM	-	FRAME_STORE argument: the line buffer (the default)
+FRAME_STORE_ON	arg	1	-	MEM	-	FRAME_STORE argument: the frame memory (highest code; the INT1 handler refuses a higher one)

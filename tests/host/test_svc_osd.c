@@ -18,6 +18,7 @@
 #include "lib/records.h"
 #include "svc/svc.h"
 #include "svc/svc_osd_live.h"
+#include "svc/svc_start.h"
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
 
@@ -39,6 +40,14 @@ uint8_t svc_input_named(void)
 	return t_named;
 }
 
+/* the input select of its menu row */
+static uint8_t t_asked = SVC_INPUT_AUTO;
+
+uint8_t svc_input_asked(void)
+{
+	return t_asked;
+}
+
 #define named_set(v)  (t_named = (v))
 #define T_INPUT_HDMI  OSD_PG_INPUT_HDMI
 #define T_INPUT_USB_C OSD_PG_INPUT_USB_C
@@ -50,6 +59,42 @@ uint8_t svc_input_named(void)
 #endif
 
 static const uint16_t one[] = { 1u };
+
+/* the display service as the OSD sees it: a picture is on the screen */
+static bool shown;
+
+/* the linker's name (Makefile OSD_WRAP) */
+bool __wrap_svc_disp_shown(void)
+{
+	return shown;
+}
+
+/* the first start's cards (svc/svc_start.c): waiting for a picture, armed by a settings reset */
+static uint8_t start_waits;
+static uint8_t start_armed;
+
+void svc_start_arm(uint8_t how)
+{
+	start_armed = how == SVC_START_ARM ? 1u : 0u;
+}
+
+uint8_t svc_start_due(void)
+{
+	return start_waits;
+}
+
+/* a value and an edit state as a key press asks for them: a running fade ends first */
+static uint8_t osd_value(uint8_t row, uint8_t value)
+{
+	svc_osd_key();
+	return svc_osd_redraw_value(row, value);
+}
+
+static uint8_t osd_edit(uint8_t row, uint8_t on)
+{
+	svc_osd_key();
+	return svc_osd_redraw_edit(row, on);
+}
 
 /* the ramp of svc_bl as the OSD sees it: steps taken, and the steps that still follow */
 static unsigned int ramp_steps;
@@ -126,6 +171,7 @@ static void start(void)
 {
 	fake_reset();
 	fake_script("osd_page_step", one, 1u);
+	fake_script("scaler_frame_seen", one, 1u); /* a display frame between two looks */
 	svc_osd_run(EV_START);
 }
 
@@ -195,6 +241,14 @@ static void settle(void)
 {
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
+	fade_all();
+}
+
+/* the no signal card of a DP build has a height list before its fade-in */
+static void settle_nosig(void)
+{
+	settle();
+	svc_osd_run(EV_OSD_STEP);
 	fade_all();
 }
 
@@ -365,7 +419,7 @@ static void test_card_place(void)
 	uint8_t want = OSD_PG_PLACE_QUICK;
 
 	start();
-	svc_osd_card(true, false);
+	svc_osd_card(SVC_OSD_CARD_ON);
 	EXPECT_EQ(svc_osd_place(2u), E_OK);
 	EXPECT_EQ(svc_osd_quick(true), E_OK);
 	settle();
@@ -435,7 +489,7 @@ static void test_choice(void)
 
 	/* a value-edit state asked for, its fade-out running */
 	turned_page(OSD_ORIENT_90);
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	fake_script("osd_page_choice", one, 1u);
 	fake_forget();
 	EXPECT_EQ(svc_osd_choice(0u), 0u);
@@ -449,6 +503,8 @@ static void test_choice(void)
 static void test_turn(void)
 {
 	static const uint16_t busy2[] = { 1u, 1u, 0u };
+	static const uint16_t late[] = { 1u, 0u, 1u }; /* old frames, none yet, the edge */
+	static const uint16_t none[] = { 0u };
 	uint8_t k;
 
 	start();
@@ -456,7 +512,11 @@ static void test_turn(void)
 	svc_osd_run(EV_OSD_SHOW);
 	fake_script("osd_font_turn_busy", busy2, 3u);
 	svc_osd_run(EV_OSD_STEP);
+	fake_script("scaler_frame_seen", late, 3u);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_font_turn") == 0u, "%s", "no turn before a frame edge");
+	svc_osd_run(EV_TIMER); /* the frame edge after the engine's start */
 	EXPECT(fake_count("osd_font_turn") == 1u, "%s", "one library turn after the upload");
 	EXPECT(fake_count("osd_visible") == 0u, "%s", "no overlay during the turn");
 	svc_osd_run(EV_TIMER);
@@ -472,6 +532,7 @@ static void test_turn(void)
 	fake_script("osd_font_turn_busy", one, 1u);
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER); /* the frame edge after the engine's start */
 	for (k = 0u; k < OSD_FONT_TURN_POLLS + 2u; k++) {
 		fake_script("osd_font_turn_busy", one, 1u);
 		svc_osd_run(EV_TIMER);
@@ -490,6 +551,7 @@ static void test_turn(void)
 	fake_script("osd_font_turn_busy", busy2, 3u);
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER); /* the frame edge after the engine's start */
 	fake_forget();
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
 	EXPECT(fake_count("osd_page_open") == 0u, "%s", "no build while the turn runs");
@@ -499,6 +561,29 @@ static void test_turn(void)
 	svc_osd_run(EV_TIMER);
 	EXPECT(fake_count("osd_page_open") == 1u, "%s", "the rebuild runs when the turn is over");
 	EXPECT(fake_count("osd_visible") == 0u, "%s", "the old page is never shown");
+
+	/* no display frames: the turn starts without an edge at the limit */
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	fake_script("scaler_frame_seen", none, 1u);
+	svc_osd_run(EV_TIMER);
+	for (k = 0u; k <= OSD_FADE_SEEK_MAX_MS / OSD_FONT_TURN_POLL_MS; k++)
+		svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_font_turn") == 1u, "%s", "no frames: the turn all the same");
+
+	/* a rebuild while the turn waits for its frame edge: at once, no turn of the old page */
+	start();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fake_forget();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_270), E_OK);
+	svc_osd_run(EV_TIMER);
+	EXPECT(fake_count("osd_page_open") == 1u && fake_count("osd_font_turn") == 0u, "%s",
+	       "the rebuild in place of the turn");
 }
 
 /* index of the first call of @verb in the log, -1 without one */
@@ -515,8 +600,10 @@ static void turned_page(uint8_t o)
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
 	svc_osd_run(EV_OSD_STEP);
-	svc_osd_run(EV_TIMER); /* the engine wait: the library turn */
-	svc_osd_run(EV_TIMER); /* the turn bit reads 0: the fade-in */
+	svc_osd_run(EV_TIMER); /* the engine wait */
+	if (o == OSD_ORIENT_90 || o == OSD_ORIENT_270)
+		svc_osd_run(EV_TIMER); /* the frame edge: the library turn */
+	svc_osd_run(EV_TIMER);         /* the turn bit reads 0: the fade-in */
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 }
@@ -539,7 +626,7 @@ static void test_turn_edit(void)
 
 	turned_page(OSD_ORIENT_90);
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	EXPECT(last("osd_page_edit_ask") >= 0 && last("osd_page_edit") < 0, "%s",
 	       "shown: asked, played after the fade-out");
 	fade_all();
@@ -557,7 +644,12 @@ static void test_turn_edit(void)
 	EXPECT(fake_count("osd_font_turn") == 0u, "%s", "no turn while the list plays");
 	svc_osd_run(EV_OSD_STEP); /* the list's last step */
 	EXPECT_EQ(last_arg("osd_orientation", 0), OSD_ORIENT_90);
+	EXPECT(fake_count("osd_font_turn") == 0u, "%s", "no turn before a frame edge");
+	svc_osd_run(EV_TIMER);
 	EXPECT(fake_count("osd_font_turn") == 1u, "%s", "the turn again after the list");
+	EXPECT(last_arg("osd_engine", 0) == 1u && last("osd_engine") > last("osd_page_step") &&
+		       last("osd_engine") < last("osd_font_turn"),
+	       "%s", "the turn needs the engine");
 	n = fake_count("osd_visible") + fake_count("osd_blend");
 	fade_all();
 	EXPECT(fake_count("osd_visible") + fake_count("osd_blend") == n, "%s",
@@ -572,14 +664,14 @@ static void test_turn_edit(void)
 	turn = first("osd_font_turn");
 	EXPECT(back < edit && edit < ori && ori < turn && turn < last("osd_visible"),
 	       "order back %d < list %d < orientation %d < turn %d < shown", back, edit, ori, turn);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK); /* READY again */
+	EXPECT_EQ(osd_value(1u, 40u), E_OK); /* READY again */
 
 	/* hidden at 270: the same cycle, no fade */
 	turned_page(OSD_ORIENT_270);
 	svc_osd_run(EV_OSD_HIDE);
 	fade_all();
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_COMPACT), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_COMPACT), E_OK);
 	EXPECT(last("osd_page_edit") < 0, "%s", "hidden at 270: the list waits for the turn back");
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT(fake_count("osd_font_back") == 1u, "%s", "hidden: the turn back");
@@ -589,13 +681,14 @@ static void test_turn_edit(void)
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(last_arg("osd_orientation", 0), OSD_ORIENT_270);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
 	svc_osd_run(EV_OSD_STEP);
 	fade_all();
 	EXPECT(last("osd_visible") < 0, "%s", "hidden: no fade-in");
 
 	/* a show during the hidden cycle: the fade-in at its end, never over the upright library */
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_OSD_SHOW);
 	fade_all();
@@ -606,13 +699,14 @@ static void test_turn_edit(void)
 	EXPECT(last("osd_visible") < 0, "%s", "no overlay while the list plays upright");
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
 	svc_osd_run(EV_OSD_STEP);
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
 	/* a rebuild during the turn back: built again at its end, the state change dropped */
 	turned_page(OSD_ORIENT_90);
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	fade_all();
 	svc_osd_run(EV_OSD_STEP);
 	fake_forget();
@@ -623,16 +717,18 @@ static void test_turn_edit(void)
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_TIMER);
 	fade_all();
 	EXPECT(last("osd_page_edit") < 0, "%s", "the state change dropped");
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
-	/* 0 and 180: no turn cycle, the list plays at once while hidden */
+	/* 0 and 180: no turn cycle, the list plays in the next step while hidden */
 	turned_page(OSD_ORIENT_180);
 	svc_osd_run(EV_OSD_HIDE);
 	fade_all();
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u);
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT(fake_count("osd_font_back") == 0u && fake_count("osd_font_turn") == 0u, "%s",
@@ -681,7 +777,7 @@ static void edit_played(uint8_t row, uint8_t mode, uint16_t want_row, uint16_t w
 	uint16_t on = mode != SVC_OSD_EDIT_OFF ? 1u : 0u;
 
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(row, mode), E_OK);
+	EXPECT_EQ(osd_edit(row, mode), E_OK);
 	EXPECT_EQ(last_arg("osd_page_edit_ask", 0), want_row);
 	EXPECT_EQ(last_arg("osd_page_edit_ask", 1), on);
 	EXPECT(last("osd_page_edit") < 0, "%s", "no list write before the fade-out");
@@ -730,7 +826,7 @@ static void test_compact(void)
 	 */
 	edit_played(1u, SVC_OSD_EDIT_COMPACT, 1u | OSD_PG_ROW_COMPACT, quick);
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(2u, SVC_OSD_EDIT_OFF), E_ORDER);
+	EXPECT_EQ(osd_edit(2u, SVC_OSD_EDIT_OFF), E_ORDER);
 	EXPECT(last("osd_page_edit") < 0, "%s", "a refused OFF plays no record");
 	edit_played(1u, SVC_OSD_EDIT_OFF, 1u | OSD_PG_ROW_COMPACT, 2u);
 	/* the compact bit from the caller (a debug argument) is refused in every mode */
@@ -739,13 +835,13 @@ static void test_compact(void)
 						 SVC_OSD_EDIT_COMPACT };
 
 		fake_forget();
-		EXPECT_EQ(svc_osd_edit(1u | OSD_PG_ROW_COMPACT, modes[i]), E_ARG);
+		EXPECT_EQ(osd_edit(1u | OSD_PG_ROW_COMPACT, modes[i]), E_ARG);
 		EXPECT(last("osd_page_edit") < 0, "%s", "a refused row plays no record");
 	}
 	/* a row without a compact record: refused, the next way back is the plain row's */
 	fake_script("osd_page_edit_ask", (const uint16_t[]){ E_ARG }, 1u);
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(3u, SVC_OSD_EDIT_COMPACT), E_ARG);
+	EXPECT_EQ(osd_edit(3u, SVC_OSD_EDIT_COMPACT), E_ARG);
 	EXPECT(last("osd_blend") < 0 && last("osd_page_edit") < 0, "%s", "a refusal: no fade");
 	fake_script("osd_page_edit_ask", (const uint16_t[]){ E_OK }, 1u);
 	edit_played(3u, SVC_OSD_EDIT_OFF, 3u, 2u);
@@ -797,12 +893,15 @@ static void test_xfade(void)
 	svc_osd_run(EV_OSD_SHOW);
 	fade_all();
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	x_out = out_ms();
 	EXPECT(x_out < page_out, "fade-through out %u ms < page fade-out %u ms", x_out, page_out);
 	EXPECT(OSD_XFADE_OUT_STEP_MS < OSD_FADE_STEP_MS, "%s", "shorter steps");
+	EXPECT(last("osd_engine") < 0, "%s", "the engine runs while the page fades out");
 	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_engine", 0), 0u);
 	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_engine", 0), 1u);
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
@@ -814,18 +913,25 @@ static void test_xfade(void)
 	EXPECT(last("osd_page_edit_ask") < 0, "%s", "a running fade: not asked");
 	fade_all();
 
-	/* hidden: the list plays at once, no fade */
+	/* hidden: the list plays in the next steps, no fade; the engine is off meanwhile */
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
-	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT(last("osd_page_edit") < 0, "%s", "in a step of its own");
 	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u);
+	EXPECT(last("osd_engine") >= 0 && last("osd_engine") < last("osd_page_edit") &&
+		       last_arg("osd_engine", 0) == 0u,
+	       "%s", "the engine is off before the first write");
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(last("osd_engine") > last("osd_page_step") && last_arg("osd_engine", 0) == 1u, "%s",
+	       "and on again after the last one");
 	fade_all();
 	EXPECT(last("osd_visible") < 0 && last("osd_blend") < 0, "%s", "hidden: no fade");
 
 	/* a hide during the fade-out: the list plays hidden, no fade-in */
 	svc_osd_run(EV_OSD_SHOW);
 	fade_all();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	fade_steps(2u);
 	svc_osd_run(EV_OSD_HIDE);
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
@@ -839,7 +945,7 @@ static void test_xfade(void)
 	/* a show during the fade-out: the fade-in waits for the list's end */
 	svc_osd_run(EV_OSD_SHOW);
 	fade_all();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
 	fade_steps(2u);
 	svc_osd_run(EV_OSD_SHOW);
 	fake_forget();
@@ -852,24 +958,24 @@ static void test_xfade(void)
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
 	/* a key press during the fade-out: hidden at once, the list from the next step */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_COMPACT), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_COMPACT), E_OK);
 	fade_steps(2u);
 	fake_forget();
 	svc_osd_key();
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
 	EXPECT_EQ(last_arg("k_post", 1), EV_OSD_STEP);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_ORDER); /* the state change plays: drawn later */
+	EXPECT_EQ(osd_value(1u, 40u), E_ORDER); /* the state change plays: drawn later */
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(last_arg("osd_page_edit", 0), 1u | OSD_PG_ROW_COMPACT);
 	svc_osd_run(EV_OSD_STEP);
 	fade_steps(3u);
 	svc_osd_key(); /* during the fade-in: shown at once */
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 
 	/* a list refused after the fade-out: READY, faded in, the compact state not taken */
 	fake_script("osd_page_edit", (const uint16_t[]){ E_ARG }, 1u);
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
 	fade_all();
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_OSD_STEP);
@@ -877,7 +983,7 @@ static void test_xfade(void)
 	fake_script("osd_page_edit", (const uint16_t[]){ E_OK }, 1u);
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK); /* still the compact card's way back */
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK); /* still the compact card's way back */
 	EXPECT_EQ(last_arg("osd_page_edit_ask", 0), 1u | OSD_PG_ROW_COMPACT);
 	fade_all();
 	svc_osd_run(EV_OSD_STEP);
@@ -885,7 +991,7 @@ static void test_xfade(void)
 	fade_all();
 
 	/* a page change during the fade-out: dropped, the new page builds and fades in */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	fade_steps(2u);
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_MENU);
@@ -994,7 +1100,7 @@ static void test_pagechange(void)
 	fake_script("osd_engine_runs", one, 1u);
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_MENU);
-	EXPECT(last("osd_setup") < 0, "%s", "the engine is not stopped");
+	EXPECT(last("osd_setup") < 0 && last("osd_engine") < 0, "%s", "the engine is not stopped");
 	svc_osd_run(EV_OSD_STEP); /* the last page step: WAIT, the move posted */
 	EXPECT_EQ(timer_ms(TMR_OSD), 1u);
 	svc_osd_run(EV_OSD_STEP); /* rows */
@@ -1019,7 +1125,7 @@ static void test_pagechange(void)
 	EXPECT(last("osd_visible") > last("osd_page_unshut") && last_arg("osd_visible", 0) == 1u,
 	       "%s", "shown");
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 
 	/* the cursor moves while the page waits for its edge: the row first, then the page */
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
@@ -1275,7 +1381,7 @@ static void test_select(void)
 	/* a compact card of row 5: its lists draw the built row, the move back before the fade-in
 	 */
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(5u, SVC_OSD_EDIT_COMPACT), E_OK);
+	EXPECT_EQ(osd_edit(5u, SVC_OSD_EDIT_COMPACT), E_OK);
 	fade_all();
 	svc_osd_run(EV_OSD_STEP); /* the list starts with the overlay off */
 	fake_osd_shows(1u);
@@ -1288,7 +1394,7 @@ static void test_select(void)
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 	fake_script("osd_page_select_prep", (const uint16_t[]){ E_OK }, 1u);
 	fake_forget();
-	EXPECT_EQ(svc_osd_edit(5u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT_EQ(osd_edit(5u, SVC_OSD_EDIT_OFF), E_OK);
 	fade_all();
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_OSD_STEP); /* the list's end: the move is due */
@@ -1465,7 +1571,7 @@ static void test_move(void)
 static void test_card_off(void)
 {
 	start();
-	svc_osd_card(false, false);
+	svc_osd_card(SVC_OSD_CARD_OFF);
 	svc_osd_run(EV_OSD_SIGNAL);
 	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no signal card build");
 	EXPECT(last("osd_visible") < 0, "%s", "Signal card Off: the OSD stays off");
@@ -1536,20 +1642,22 @@ static void test_card_menu(void)
 }
 
 /*
- * the no signal card (EV_OSD_NOSIG): the signal card's setting, place, hide time and manners, no
- * live pass; each card takes the other's place
+ * the no signal card (EV_OSD_NOSIG): the signal card's setting, place and manners, no live pass; it
+ * stays, looks twice a second, and each card takes the other's place
  */
-#define LIVE_STEPS 40u /* (test): more steps than any live pass takes */
+#define LIVE_STEPS   40u /* (test): more steps than any live pass takes */
+#define CARD_LOOK_MS 500u
+#define CARD_HIDE_MS 3000u
 
 static void test_nosig(void)
 {
 	uint8_t i;
 
 	start();
-	svc_osd_card(false, false);
+	svc_osd_card(SVC_OSD_CARD_OFF);
 	svc_osd_run(EV_OSD_NOSIG);
 	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no card");
-	svc_osd_card(true, false);
+	svc_osd_card(SVC_OSD_CARD_ON);
 #if SILMA_BL_PWM
 	bl_lit = false;
 	svc_osd_run(EV_OSD_NOSIG);
@@ -1559,35 +1667,207 @@ static void test_nosig(void)
 	svc_osd_run(EV_OSD_NOSIG);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
 	fake_forget();
-	settle();
+	settle_nosig();
 	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
-	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_LOOK_MS);
 	for (i = 0u; i < LIVE_STEPS; i++)
 		svc_osd_run(EV_OSD_STEP);
-	/* fixed texts: only the card's form, No signal (bl-165d) */
-	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_INPUT);
-	EXPECT_EQ(last_arg("osd_page_value", 1), 0u);
+	/* fixed texts: only the card's form, the input select */
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_HDMI);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_AUTO);
 	EXPECT(last("osd_page_digits") < 0, "%s", "fixed texts");
-	/* a picture: its signal card instead */
+	/* it stays */
+	for (i = 0u; i < LIVE_STEPS; i++)
+		svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	/* a picture: its signal card instead, for its time */
 	svc_osd_run(EV_OSD_SIGNAL);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_SIGNAL);
 	settle();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_HIDE_MS);
 	svc_osd_run(EV_OSD_NOSIG);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
-	settle();
+	settle_nosig();
 	fake_forget();
+	/* a picture that comes without its card (a glitch): the look sees it */
+	shown = true;
 	svc_osd_run(EV_TIMER);
 	faded();
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
-	/* never over a shown menu page */
+	fake_forget();
+	svc_osd_run(EV_TIMER);
+	EXPECT(last("osd_visible") < 0 && last("osd_page_open") < 0, "%s", "and it is over");
+	shown = false;
+#if SILMA_BL_PWM
+	/* the panel goes dark (power saving): the card ends, the display clock may stop */
+	svc_osd_run(EV_OSD_NOSIG);
+	settle_nosig();
+	bl_lit = false;
+	EXPECT(!svc_osd_at_rest(), "%s", "the card is up");
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT(svc_osd_at_rest(), "%s", "dark: at rest");
+	bl_lit = true;
+#endif
+}
+
+/*
+ * the card that stays under a menu, the quick card and the settings reset card: it comes when they
+ * went, a moment later, unless a picture came meanwhile
+ */
+static void test_card_again(void)
+{
+	start();
+	/* the picture goes under a shown menu page: no card over it */
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
 	settle();
 	fake_forget();
 	svc_osd_run(EV_OSD_NOSIG);
 	EXPECT(last("osd_page_open") < 0, "%s", "a shown menu keeps its page");
+	svc_osd_run(EV_OSD_HIDE);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_LOOK_MS);
+	svc_osd_prebuild(OSD_PG_PAGE_MENU); /* no page behind the card's back */
+	EXPECT(last("osd_page_open") < 0, "%s", "nothing built yet");
+	svc_osd_run(EV_TIMER);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	settle_nosig();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	/* the quick card at once, then the card again */
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_QUICK);
+	settle();
+	EXPECT_EQ(timer_ms(TMR_OSD), KEY_QUICK_HIDE_MS);
+	svc_osd_run(EV_TIMER);
+	faded();
+	svc_osd_run(EV_TIMER);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	settle_nosig();
+	/* the refused card has the same way, and the settings reset card between */
+	svc_osd_run(EV_OSD_UNSUPP);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_REFUSED);
+	EXPECT_EQ(svc_osd_quick(false), E_OK);
+	settle();
+	svc_osd_quick_end();
+	faded();
+	svc_osd_run(EV_OSD_RESET);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	settle_nosig();
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_RESET);
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_HIDE_MS);
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_LOOK_MS);
+	svc_osd_run(EV_TIMER);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_REFUSED);
+	settle();
+	/* a picture under the menu: no card after it */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	svc_osd_run(EV_OSD_SIGNAL);
+	svc_osd_run(EV_OSD_HIDE);
+	faded();
+	fake_forget();
+	svc_osd_run(EV_TIMER);
+	EXPECT(last("osd_page_open") < 0, "%s", "a picture: no card again");
+	/* a key wake's card with the setting Off goes with the picture, which has none of its own
+	 */
+	svc_osd_card(SVC_OSD_CARD_OFF);
+	svc_osd_run(EV_OSD_KEYWAKE);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	settle_nosig();
+	svc_osd_run(EV_OSD_SIGNAL);
+	faded();
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+}
+
+/*
+ * the cards of the first start (svc_osd_start()): in place of the signal card, the two questions in
+ * the middle, no time of their own, no other card over them, but the menu and the quick card
+ */
+static void test_start_cards(void)
+{
+	start();
+	start_waits = 1u;
+	svc_osd_run(EV_OSD_SIGNAL);
+	EXPECT(last("osd_page_open") < 0, "%s", "the signal card stays away");
+	start_waits = 0u;
+	svc_osd_start(OSD_PG_PAGE_START1);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_START1);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_CENTRE);
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	/* a picture that goes and comes back, a refused mode: the question stays */
+	fake_forget();
+	svc_osd_run(EV_OSD_NOSIG);
+	svc_osd_run(EV_OSD_UNSUPP);
+	svc_osd_run(EV_OSD_SIGNAL);
+	svc_osd_card(SVC_OSD_CARD_OFF);
+	svc_osd_run(EV_OSD_SIGNAL);
+	svc_osd_card(SVC_OSD_CARD_ON);
+	EXPECT(last("osd_page_open") < 0 && last("osd_visible") < 0, "%s", "no other card");
+	EXPECT(last("k_timer_start") < 0, "%s", "no hide time");
+	svc_osd_start(OSD_PG_PAGE_START3);
+	paged();
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_START3);
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
+	/* the key it speaks of: the quick card takes the place, and the end of the card is nothing
+	 */
+	EXPECT_EQ(svc_osd_quick_show(), E_OK);
+	paged();
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_QUICK);
+	fake_forget();
+	svc_osd_start(0u);
+	EXPECT(last("osd_visible") < 0 && last("osd_blend") < 0, "%s", "the quick card stays");
+	svc_osd_run(EV_TIMER);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	/* nobody answers */
+	svc_osd_start(OSD_PG_PAGE_START2);
+	settle();
+	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_CENTRE);
+	svc_osd_start(0u);
+	faded();
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	start_armed = 0u;
+	svc_osd_run(EV_OSD_RESET);
+	EXPECT_EQ(start_armed, 1u); /* a settings reset asks again */
+}
+
+/*
+ * the no signal card names the input select, and with one input chosen it has the line about the
+ * menu: its height list plays before the first frame, and a change (DDC/CI) comes with the look
+ */
+static void test_nosig_input(void)
+{
+#if SILMA_DP
+	start();
+	t_asked = SVC_INPUT_DP;
+	svc_osd_run(EV_OSD_NOSIG);
+	settle();
+	EXPECT(last("osd_visible") < 0, "%s", "not before the height is right");
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_INPUT_USB_C);
+	EXPECT_EQ(last_arg("osd_page_edit", 0), OSD_PG_ROW_NOSIG_HINT);
+	EXPECT_EQ(last_arg("osd_page_edit", 1), 0u);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	t_asked = SVC_INPUT_AUTO;
+	svc_osd_run(EV_TIMER);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_AUTO);
+	EXPECT_EQ(last_arg("osd_page_edit", 1), 1u);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+#endif
 }
 
 /*
@@ -1598,7 +1878,7 @@ static void test_nosig(void)
 static void test_reset_card(void)
 {
 	start();
-	svc_osd_card(false, false);
+	svc_osd_card(SVC_OSD_CARD_OFF);
 #if SILMA_BL_PWM
 	bl_lit = false;
 	svc_osd_run(EV_OSD_RESET);
@@ -1608,23 +1888,29 @@ static void test_reset_card(void)
 	svc_osd_run(EV_OSD_RESET);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
 	fake_forget();
-	settle();
+	settle_nosig();
 	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
-	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_INPUT);
-	EXPECT_EQ(last_arg("osd_page_value", 1), 1u);
-	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_HDMI);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_RESET);
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_HIDE_MS);
 	/* the no signal card on the same built page: its own form, no new build */
-	svc_osd_card(true, false);
+	svc_osd_card(SVC_OSD_CARD_ON);
 	fake_forget();
 	svc_osd_run(EV_OSD_NOSIG);
+	svc_osd_run(EV_OSD_STEP);
 	EXPECT(last("osd_page_open") < 0, "%s", "the page stays");
-	EXPECT_EQ(last_arg("osd_page_value", 1), 0u);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_AUTO);
+	shown = true; /* a picture, and the reset card over it */
 	svc_osd_run(EV_OSD_RESET);
-	EXPECT_EQ(last_arg("osd_page_value", 1), 1u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_RESET);
 	svc_osd_run(EV_TIMER);
 	faded();
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	svc_osd_run(EV_TIMER); /* the look before a card comes again: there is a picture */
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	shown = false;
 	/* never over a shown menu page (the menu row answers with its own value) */
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
@@ -1656,10 +1942,10 @@ static void test_unsupp_card(void)
 	uint8_t i;
 
 	start();
-	svc_osd_card(false, false);
+	svc_osd_card(SVC_OSD_CARD_OFF);
 	svc_osd_run(EV_OSD_UNSUPP);
 	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no card");
-	svc_osd_card(true, false);
+	svc_osd_card(SVC_OSD_CARD_ON);
 #if SILMA_BL_PWM
 	bl_lit = false;
 	svc_osd_run(EV_OSD_UNSUPP);
@@ -1672,20 +1958,20 @@ static void test_unsupp_card(void)
 	settle();
 	EXPECT_EQ(last_arg("osd_page_move", 0), OSD_PG_PLACE_QUICK);
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
-	EXPECT_EQ(timer_ms(TMR_OSD), 3000u); /* OSD_CARD_HIDE_MS */
+	EXPECT_EQ(timer_ms(TMR_OSD), CARD_LOOK_MS); /* it stays */
 	for (i = 0u; i < LIVE_STEPS; i++)
 		svc_osd_run(EV_OSD_STEP);
 	/* the pass writes the measured row and the range row, then the range row's label */
-	EXPECT_EQ(last_arg("osd_page_digits", 0), OSD_PG_ROW_REFUSED_H_FREQUENCY);
-	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_REFUSED_H_FREQUENCY);
+	EXPECT_EQ(last_arg("osd_page_digits", 0), OSD_PG_ROW_REFUSED_ACCEPTS);
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_REFUSED_ACCEPTS);
 	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_RANGE_REFRESH);
 	/* the input goes: the no signal card instead */
 	fake_forget();
 	svc_osd_run(EV_OSD_NOSIG);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_NOSIG);
-	settle();
-	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_INPUT);
-	EXPECT_EQ(last_arg("osd_page_value", 1), 0u);
+	settle_nosig();
+	EXPECT_EQ(last_arg("osd_page_value", 0), OSD_PG_ROW_NOSIG_HDMI);
+	EXPECT_EQ(last_arg("osd_page_value", 1), OSD_PG_NOSIG_AUTO);
 	svc_osd_run(EV_OSD_UNSUPP);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_REFUSED);
 	settle();
@@ -1993,15 +2279,16 @@ static void test_live(void)
  */
 static void test_refused_rows(void)
 {
-	const uint8_t to = OSD_PG_STRIP_REFUSED_H_FREQUENCY_1;
-	const uint8_t ok = OSD_PG_STRIP_REFUSED_H_FREQUENCY_3;
+	const uint8_t to = OSD_PG_STRIP_REFUSED_ACCEPTS_1;
+	const uint8_t k = OSD_PG_STRIP_REFUSED_ACCEPTS_3;  /* kHz */
+	const uint8_t hu = OSD_PG_STRIP_REFUSED_ACCEPTS_4; /* Hz */
 	const uint8_t dot = OSD_PG_DIGIT_DOT;
 	/* 23.976 Hz rounds up, 75.004 Hz down */
-	const uint8_t hz[] = { 2, 3 + dot, 9, 8, to, 7, 5 + dot, 0, 0, ok, ok + 1u, ok + 2u };
-	const uint8_t khz[] = { 1, 5 + dot, 0, 0, to, ok, ok + 1u, ok + 2u };
-	const uint8_t px[] = { 0, to, 4, 0, 9, 5, ok, ok + 1u, ok + 2u };
+	const uint8_t hz[] = { 2, 3 + dot, 9, 8, to, 7, 5 + dot, 0, 0, hu, hu + 1u };
+	const uint8_t khz[] = { 1, 5 + dot, 0, 0, to, k, k + 1u, k + 2u };
+	const uint8_t px[] = { 0, to, 4, 0, 9, 5 };
 	/* the widest range */
-	const uint8_t most[] = { 6, 5, 5, 3, 5, to, 6, 5, 5, 3, 5, ok, ok + 1u, ok + 2u };
+	const uint8_t most[] = { 6, 5, 5, 3, 5, to, 6, 5, 5, 3, 5 };
 	const uint8_t dash[] = { INFO_DIGIT_DASH };
 	/* 1920 x 1080 @ 100.02 Hz: 200040 kHz / (2000 x 1000) */
 	const uint8_t s_x = OSD_PG_STRIP_REFUSED_RESOLUTION_0;
@@ -2011,39 +2298,39 @@ static void test_refused_rows(void)
 
 	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_RESOLUTION_0, 2u);
 	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_REFRESH_1, 2u);
-	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_1, 1u);
-	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_H_FREQUENCY_3, 3u);
-	EXPECT(sizeof(most) <= OSD_PG_SPAN_REFUSED_H_FREQUENCY, "%s", "the widest range fits");
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_ACCEPTS_1, 1u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_ACCEPTS_3, 3u);
+	EXPECT_EQ(OSD_PG_NSTRIP_REFUSED_ACCEPTS_4, 2u);
+	EXPECT(sizeof(most) <= OSD_PG_SPAN_REFUSED_ACCEPTS, "%s", "the widest range fits");
 	svc_osd_live_reset();
 	set_timing(1920u, 1080u, 2000u, 1000u, 200040uL, 0u);
 	set_refusal(POLICY_REASON_F_MAX, POLICY_UNIT_MHZ, 23976uL, 75004uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
 	want_row(OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION, size, sizeof(size));
 	want_row(OSD_PG_ROW_REFUSED_REFRESH, OSD_PG_SPAN_REFUSED_REFRESH, rate, sizeof(rate));
-	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, hz, sizeof(hz));
-	EXPECT(got_choice.row == OSD_PG_ROW_REFUSED_H_FREQUENCY &&
+	want_row(OSD_PG_ROW_REFUSED_ACCEPTS, OSD_PG_SPAN_REFUSED_ACCEPTS, hz, sizeof(hz));
+	EXPECT(got_choice.row == OSD_PG_ROW_REFUSED_ACCEPTS &&
 		       got_choice.codes[0] == OSD_PG_RANGE_REFRESH,
-	       "%s", "label Refresh");
+	       "%s", "the form with Hz");
 	/* the same refusal again: no codes */
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	EXPECT_EQ(got[OSD_PG_ROW_REFUSED_H_FREQUENCY].n, 0u);
-	/* a floor alone: nothing after the "-" */
+	EXPECT_EQ(got[OSD_PG_ROW_REFUSED_ACCEPTS].n, 0u);
+	/* a floor alone: the unit after the "-" */
 	set_refusal(POLICY_REASON_HS_COUNTER, POLICY_UNIT_HZ, 15000uL, 0uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, khz, sizeof(khz));
+	want_row(OSD_PG_ROW_REFUSED_ACCEPTS, OSD_PG_SPAN_REFUSED_ACCEPTS, khz, sizeof(khz));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_LINE);
 	/* pixels and lines: whole numbers, from 0 */
 	set_refusal(POLICY_REASON_HT_COUNTER, POLICY_UNIT_PX, 0uL, 4095uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, px, sizeof(px));
+	want_row(OSD_PG_ROW_REFUSED_ACCEPTS, OSD_PG_SPAN_REFUSED_ACCEPTS, px, sizeof(px));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TOTAL);
 	set_refusal(POLICY_REASON_VS_COUNTER, POLICY_UNIT_LINES, 0uL, 4095uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TOTAL);
 	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_PX, 65535uL, 65535uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, most,
-		 sizeof(most));
+	want_row(OSD_PG_ROW_REFUSED_ACCEPTS, OSD_PG_SPAN_REFUSED_ACCEPTS, most, sizeof(most));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_SIZE);
 	set_refusal(POLICY_REASON_CAPTURE, POLICY_UNIT_LINES, 0uL, 4095uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
@@ -2051,8 +2338,7 @@ static void test_refused_rows(void)
 	/* no range to name: one dash, also for the band reason with its rate range */
 	set_refusal(POLICY_REASON_BAND, POLICY_UNIT_MHZ, 23000uL, 75004uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, dash,
-		 sizeof(dash));
+	want_row(OSD_PG_ROW_REFUSED_ACCEPTS, OSD_PG_SPAN_REFUSED_ACCEPTS, dash, sizeof(dash));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
 	set_refusal(POLICY_REASON_INTERLACE, POLICY_UNIT_NONE, 0uL, 0uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
@@ -2063,8 +2349,7 @@ static void test_refused_rows(void)
 	/* a DP link too slow for the stream: a clock, for which the card has no label */
 	set_refusal(POLICY_REASON_LINK_BW, POLICY_UNIT_KHZ, 0uL, 54000uL);
 	live_pass(OSD_PG_PAGE_REFUSED, 0u, 100u);
-	want_row(OSD_PG_ROW_REFUSED_H_FREQUENCY, OSD_PG_SPAN_REFUSED_H_FREQUENCY, dash,
-		 sizeof(dash));
+	want_row(OSD_PG_ROW_REFUSED_ACCEPTS, OSD_PG_SPAN_REFUSED_ACCEPTS, dash, sizeof(dash));
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
 #endif
 	set_refusal(POLICY_REASON_F_MIN, POLICY_UNIT_MHZ, 23000uL, 75000uL);
@@ -2185,6 +2470,7 @@ static void test_blend(void)
 	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_90), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
 	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
 	svc_osd_run(EV_TIMER);
 	EXPECT(last("osd_font_turn") >= 0, "%s", "the turn runs");
 	fake_forget();
@@ -2429,6 +2715,32 @@ static void edge_found(void)
  * finds the edge. A plain fade-in soon after a fade-out predicts too; a fade whose last seen
  * edge is OSD_FADE_PREDICT_MS old or older searches from the next pass.
  */
+/* a page built with the overlay off: the engine off while the glyph memory is written */
+static void test_build_engine(void)
+{
+	static const uint16_t ran[] = { 1u };
+
+	start();
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT_EQ(last_arg("osd_engine", 0), 0u);
+	settle();
+	EXPECT_EQ(last_arg("osd_engine", 0), 1u);
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+	/* another page, hidden: the engine ran, so its start takes no two frames */
+	fake_forget();
+	fake_script("osd_engine_runs", ran, 1u);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT(last("osd_setup") < 0, "%s", "set up before");
+	EXPECT(last_arg("osd_engine", 0) == 0u && last("osd_engine") < last("osd_page_open"), "%s",
+	       "off before the page opens");
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(last_arg("osd_engine", 0) == 1u && last("osd_engine") > last("osd_page_step"), "%s",
+	       "on after the last step");
+	EXPECT_EQ(timer_ms(TMR_OSD), 1u);
+}
+
 static void test_xfade_edge(void)
 {
 	uint16_t t;
@@ -2443,7 +2755,7 @@ static void test_xfade_edge(void)
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 
 	/* value edit on: fade-out, the list, its end XF_PLAY_MS later starts the fade-in */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	out_now();
 	svc_osd_run(EV_OSD_STEP);
 	before_edge(XF_PLAY_MS, XF_EDGE_MS);
@@ -2456,7 +2768,7 @@ static void test_xfade_edge(void)
 	edge_found();
 
 	/* value edit off, the frames half a frame later after the fade-out: missed, searched */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
 	out_now();
 	svc_osd_run(EV_OSD_STEP);
 	fake_den_t0_us += N30_FRAME_US / 2u;
@@ -2471,7 +2783,7 @@ static void test_xfade_edge(void)
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 
 	/* a state change of OSD_FADE_PREDICT_MS: the last edge seen is too old, the search */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
 	out_now();
 	svc_osd_run(EV_OSD_STEP);
 	fake_now = (uint16_t)(fake_now + OSD_FADE_PREDICT_MS);
@@ -2482,7 +2794,7 @@ static void test_xfade_edge(void)
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
 	/* the next edge too near for a wait from the guard before it: the one a frame later */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
 	out_now();
 	svc_osd_run(EV_OSD_STEP);
 	before_edge(XF_PLAY_MS, OSD_FADE_EDGE_GUARD_MS);
@@ -2849,7 +3161,7 @@ static void test_glide(void)
 	/* a value that moves no fill end (or the same value): asked, no timer */
 	glide_shown();
 	fake_script("osd_page_bars", still, 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	EXPECT_EQ(last_arg("osd_page_bars", 0), 0u);
 	EXPECT(last("k_timer_start") < 0, "%s", "nothing to move: no timer");
 
@@ -2860,7 +3172,7 @@ static void test_glide(void)
 		fake_den_per_us = per_us[hz];
 		fake_den_t0_us = N30_PHASE_US;
 		fake_script("osd_page_bars", moving, 1u);
-		EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+		EXPECT_EQ(osd_value(1u, 40u), E_OK);
 		sum = 0u;
 		t0 = fake_now;
 		for (i = 0u; i < 2u * FADE_PASSES_MAX && sum < 12u; i++) {
@@ -2882,7 +3194,7 @@ static void test_glide(void)
 		       "%u steps in %u ms", sum, t0);
 		/* another value on the way: the timer that runs is left alone */
 		fake_forget();
-		EXPECT_EQ(svc_osd_value(1u, 60u), E_OK);
+		EXPECT_EQ(osd_value(1u, 60u), E_OK);
 		EXPECT(last("k_timer_start") < 0, "%s", "a glide that runs goes on");
 		/* the last step: the next event finds nothing to do */
 		fake_script("osd_page_bars", still, 1u);
@@ -2896,7 +3208,7 @@ static void test_glide(void)
 	/* a brightness ramp at the same time: both take their steps at every edge */
 	glide_shown();
 	fake_script("osd_page_bars", moving, 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	ramp_post(6u);
 	forget_calls();
 	fade_steps(4u);
@@ -2910,7 +3222,7 @@ static void test_glide(void)
 	/* a glide began, then the page fades out: no step shares a fade's edge, it ends hidden */
 	glide_shown();
 	fake_script("osd_page_bars", moving, 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	fade_steps(2u);
 	svc_osd_run(EV_OSD_HIDE);
 	forget_calls();
@@ -2930,7 +3242,7 @@ static void test_glide(void)
 	svc_osd_run(EV_TIMER);
 	fade_steps(2u);
 	fake_script("osd_page_bars", moving, 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	forget_calls();
 	for (i = 0u; i < FADE_PASSES_MAX && last_arg("osd_blend", 1) != OSD_BLEND_CARD; i++)
 		fade_steps(1u);
@@ -2962,7 +3274,7 @@ static void test_glide(void)
 	svc_osd_run(EV_OSD_HIDE);
 	faded();
 	fake_forget();
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
 	EXPECT(last("k_timer_start") < 0, "%s", "hidden: no timer");
 
@@ -2970,7 +3282,7 @@ static void test_glide(void)
 	/* the backlight goes off on the way: all the way at once, no wait on the display side */
 	glide_shown();
 	fake_script("osd_page_bars", moving, 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	fake_script("osd_page_bars", still, 1u);
 	bl_lit = false;
 	forget_calls();
@@ -2983,7 +3295,7 @@ static void test_glide(void)
 	/* no display frames: the search runs to its limit, then the fill end jumps */
 	glide_shown();
 	fake_script("osd_page_bars", moving, 1u);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	fake_script("osd_page_bars", still, 1u);
 	fake_script("scaler_den_stop_wait", no_edge, 1u);
 	fake_forget();
@@ -3016,6 +3328,9 @@ int main(void)
 	test_card_menu();
 	test_nosig();
 	test_reset_card();
+	test_card_again();
+	test_nosig_input();
+	test_start_cards();
 	set_refusal(POLICY_REASON_F_MIN, POLICY_UNIT_MHZ, 23000uL, 75000uL);
 	test_unsupp_card();
 	test_refused_rows();
@@ -3028,6 +3343,7 @@ int main(void)
 	test_inputs();
 	test_fade();
 	test_xfade();
+	test_build_engine();
 	test_xfade_edge();
 	test_move_edge();
 	test_park();

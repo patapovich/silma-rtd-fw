@@ -94,6 +94,7 @@ ip/osd/osd_pool7.c	bank7	!dp !audio	generated OSD tile pool part past bank 4 and
 ip/osd/osd_pool7_read.c	bank7	all	the one reader of the bank 7 pool, BANKED
 svc/svc_osd.c	bank1	all	the OSD service, bank 1
 svc/svc_osd_live.c	bank6	all	live values of the OSD info pages, BANKED: bank 6 (from bank 2 with the slider bar windows 2026-12-19; it reads no stream bytes itself)
+svc/svc_start.c	bank1 | !debug dp: bank6	all	the cards of the first start (spec/osd/STYLE.md "First start"), BANKED entries called by svc/svc_menu.c (bank 4) and svc/svc_osd.c (bank 1), main context only; calls BANKED entries and the common area: bank 1, release DP bank 6 (bank 1 full there)
 ip/sar_adc/sar_adc.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
 lib/key_scan.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
 lib/key_event.c	bank7	all	keys service, bank 7, called only from svc_keys in the same bank
@@ -184,7 +185,7 @@ lib/settings_log.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old M
 lib/settings_values.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
 lib/mccs.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
 svc/svc_set.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
-svc/svc_vcp.c	bank7 | !debug dp: bank6	all	the user colours in the settings store and the codes of VCP 0x72 (spec/ddcci/README.md "User colours"): BANKED entries called by svc/svc_set.c and svc/svc_ddcci.c, main context only, calls nothing: bank 7 (DP bank 6 had 64 B left); empty in DEBUG DP images (lib/colour_image.h SILMA_COLOUR_USER); release DP bank 6 (BL-532: bank 7 full with the calibration table)
+svc/svc_vcp.c	bank7	all	the user colours in the settings store and the codes of VCP 0x72 (spec/ddcci/README.md "User colours"): BANKED entries called by svc/svc_set.c and svc/svc_ddcci.c, main context only, calls nothing: bank 7 (DP bank 6 had 64 B left); empty in DEBUG DP images (lib/colour_image.h SILMA_COLOUR_USER); release DP bank 6 (BL-532: bank 7 full with the calibration table)
 svc/svc_calib.c	bank7 | !debug dp: bank1	all	the stored calibration table (spec/ddcci/README.md "Calibration table"): BANKED entries called by svc/svc_ddcci.c, main context only, calls the common area and BANKED entries: bank 7; release DP images: bank 1, their bank 7 holds the page stream of the menu tree (BL-602); empty in DEBUG DP images (lib/colour_image.h SILMA_COLOUR_USER) and on a board without the two sectors
 lib/mccs_caps.c	bank7 | !debug dp: bank4	all	the DDC/CI capabilities string and its reply, one BANKED entry called by svc/svc_ddcci.c, main context only, calls nothing: bank 7 (out of bank 6, which DP images fill); release DP bank 4 (BL-532: bank 7 full with the calibration table; out of bank 2 2026-12-27, BL-520: the name Calibrated in the OSD data there)
 svc/svc_ddcci.c	bank6	all	M3 (spec/settings/, spec/ddcci/, spec/flash/; old Makefile list M3_SRCS): code bank 6, every variant (banks 1-4 had no room for M3 after the OSD rotation, BANKS-m3-1); calls between M3 modules stay in bank 6, entries other banks call are BANKED, main context only
@@ -254,6 +255,11 @@ ip/vga/vga_auto.c	bank7	vga	images with the analog input (make trial VGA=1, spec
 ip/vga/in_vga.c	bank7	vga	images with the analog input (make trial VGA=1, spec/vga/README.md "Builds"): the input verbs (ip/in/in.h), called only by svc/svc_vga.c and svc/svc_input_vga.c (plain calls, same bank), main context only: bank 7
 svc/svc_vga.c	bank7	vga	images with the analog input (make trial VGA=1, spec/vga/README.md "Builds"): the service of the input, its entries BANKED (svc/svc.h), main context only: bank 7
 svc/svc_input_vga.c	bank4	vga	images with the analog input (make trial VGA=1, spec/vga/README.md "Builds"): the input service, its entries BANKED (svc/svc.h), main context only, calls the BANKED path verbs of ip/vga/in_vga.c: bank 4 with the mode policy, bank 7 is full of the driver
+chip/{CHIP}/seq_tables_mem.c	hicode	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): HICODE, as every step table
+ip/mem/mem_seq.c	hicode	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): plays the step tables, one BANKED entry called by svc/svc_mem.c: HICODE with lib/seq.c and the tables, which code of a bank cannot name
+ip/mem/frame_mem.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): supply, delay lines and test port, called only by svc/svc_mem.c (plain calls, same bank), main context only: bank 7
+lib/phase_window.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): the choice of a delay, pure, called only by svc/svc_mem.c (plain calls, same bank): bank 7
+svc/svc_mem.c	bank7	mem	images with the frame memory (make FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): the start of the memory, its one entry BANKED (svc/svc.h), main context only: bank 7
 kernel/crt0.s	main	all	start-up code at 0x0080
 hal/spin.s	main	all	kernel assembler, main area
 kernel/tick.s	main	all	kernel assembler, main area
@@ -261,5 +267,6 @@ kernel/idle.s	main	idle	kernel assembler, main area: the core idle at the end of
 kernel/xcopy.s	main	all	kernel assembler, main area: xdata_copy() on both data pointers (design:xcopy; the host tests and the loader link lib/xcopy.c); lib/disp_plan.c in bank 1 calls it
 kernel/work_arena_abs.s	main	rl6432	the shared XDATA work arena at a fixed address, in place of lib/work_arena.c: the RL6432's linker window has no room for it
 kernel/upd_state_abs.s	main	l1b !dp !lab rl6432	the state of the image's updater at a fixed address, as kernel/work_arena_abs.s: the RL6432's linker window has no room for it
+kernel/mem_state_abs.s	main	mem	the values of the frame memory's start at a fixed address, as kernel/work_arena_abs.s: the RL6432's linker window has no room for them
 kernel/bootmark.s	main	!rl6432	kernel assembler, main area; the RL6432 starts without a boot marker (spec/chip/rl6432/boot.tsv)
 kernel/bankcall.s	main	all	kernel assembler, main area

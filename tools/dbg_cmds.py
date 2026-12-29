@@ -62,6 +62,7 @@ CMDS = {
     'CORE_TEST': (0x41, 3, 'DEBUG'),
     'IR': (0x46, 3, 'DEBUG'),
     'CEC': (0x47, 3, 'DEBUG'),
+    'FRAME_STORE': (0x4F, 2, 'MEM'),
 }
 
 ARGS = {
@@ -71,7 +72,7 @@ ARGS = {
     'OSD_ON': 0x01,
     'OSD_COMPACT': 0x02,
     'OSD_EDIT_MAX': 0x02,
-    'OSD_PAGE_MAX': 0x11,
+    'OSD_PAGE_MAX': 0x14,
     'OSD_BLEND_MAX': 0x02,
     'OSD_PLACE_MAX': 0x08,
     'OSD_QUICK_DOWN': 0x00,
@@ -212,4 +213,6 @@ ARGS = {
     'CEC_MAX': 0x05,
     'CEC_ON': 0x01,
     'CEC_TV': 0x02,
+    'FRAME_STORE_OFF': 0,
+    'FRAME_STORE_ON': 1,
 }

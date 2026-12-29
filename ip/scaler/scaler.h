@@ -120,6 +120,58 @@ void scaler_capture_window(const struct scaler_capture XDATA *c) BANKED;
  */
 void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass XDATA *up) BANKED;
 
+#ifndef SILMA_FRAMEMEM
+#define SILMA_FRAMEMEM 0
+#endif
+/*
+ * display lines the picture stands lower with a frame rate of its own. The display side
+ * fills its FIFO (13 lines of 640 pixels) right before the picture, and the write guard has to know
+ * of the frame that begins before an input frame can start in between: longer
+ * than the input takes for those lines
+ */
+#define SCALER_STORE_LATER 44u
+#if SILMA_FRAMEMEM
+/*
+ * 1: pictures go through the frame memory. Only while the memory is proven: svc/svc_mem.c writes
+ * it, svc/svc_disp.c takes it back to 0 for a picture that is not clean there. Main context
+ */
+extern uint8_t XDATA scaler_store;
+/**
+ * scaler_store_in() - from the line buffer into the frame memory, when scaler_store asks for it
+ *
+ * The picture is set up through the line buffer, the display is in step with the input, and the
+ * picture is not shown yet: a frame or two are wrong. The display frame starts later from now on.
+ * Context: main; 2 ms.
+ * Return: 1: it goes through the memory now, look for faults again; 0: nothing was changed
+ */
+uint8_t scaler_store_in(void) BANKED;
+/**
+ * scaler_store_own() - into the frame memory with a display that does not follow the input
+ * @len: lines of the stored picture x lines of it the display reads in a millisecond
+ * @rate: lines the input writes in a millisecond, rounded up
+ *
+ * The display runs free, black. One frame is kept; the chip leaves out an input frame whose writing
+ * would cross the reading (the write guard, from @len and @rate), so the picture never tears.
+ * Context: main; 2 ms.
+ */
+void scaler_store_own(uint32_t len, uint8_t rate) BANKED;
+/**
+ * scaler_store_out() - back to the line buffer, with its delay
+ *
+ * Context: main; 1 ms.
+ * Return: 1: it went through the memory before; 0: nothing was changed
+ */
+uint8_t scaler_store_out(void) BANKED;
+/**
+ * scaler_store_flags_clear() - forget the FIFO faults of the frame memory
+ *
+ * Context: main.
+ */
+void scaler_store_flags_clear(void) BANKED;
+#else
+#define scaler_store_out() 0u
+#endif
+
 /*
  * Images with SVC_DEEP_IMAGE: written by svc_disp before scaler_scaling(), true = the line buffer
  * keeps ten bits a component. It then holds a fifth fewer pixels; the delay of a height scale-up

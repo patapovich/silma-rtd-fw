@@ -2,11 +2,6 @@
 # may only go down; a file that is not here has 0. New numbers: tools/gates/gate_hwdata.py . --write. plan = the item that brings
 # the line to 0, or why it stays.
 what	file	count	plan
-name	tools/flash/bm5_stages.py	2	BL-618: tools that mean the first board
-name	tools/gates/gate_bootmark.py	1	BL-618: tools that mean the first board
-name	tools/gen_edid.py	3	BL-618: tools that mean the first board
-name	tools/gen_never_write.py	5	BL-618: rules that follow from [pins] are generated
-name	tools/osd_mockup.py	3	BL-618: tools that mean the first board
 name	tools/silmalib/fit.py	1	BL-620: an example in a text for a person
 name	tools/silmalib/front.py	1	BL-620: an example in a text for a person
 row	spec/monitors.tsv	2	stays: the product code a computer knows a board by is given by the project
@@ -21,5 +16,3 @@ table	spec/board/rtd2556t_97_flash.tsv	1	BL-619: flash size and [protected flash
 table	spec/board/rtd2556t_97_flash_write.tsv	1	BL-619: flash size and [protected flash]
 table	spec/board/rtd2556t_97_trial.tsv	1	BL-620: what a trial image leaves out
 table	spec/board/rtd2556t_97_update.tsv	1	BL-619: flash size and [protected flash]
-table	spec/first/writes_pins_pcb800869.tsv	1	BL-618: the pins of a first image
-table	spec/first/writes_pins_rtd2556t_97.tsv	1	BL-618: the pins of a first image

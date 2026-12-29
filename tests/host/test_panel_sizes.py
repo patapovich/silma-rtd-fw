@@ -72,7 +72,8 @@ def test_letters():
                 seen.add(k)
                 if [list(r) for r in drawn[k]] != [list(r) for r in made[k]]:
                     bad.append(k)
-        need = {c for lay in layouts(data, panel) for k in lay['keys'] if k[0] in 'sd' for c in k[1]} | {c for c in D.letter_chars() if c != ' '}
+        need = {c for lay in layouts(data, panel) for k in lay['keys'] if k[0] in 'sd' for c in k[1]} | \
+            {c for t in data['lines'].values() for c in t} | {c for c in D.letter_chars() if c != ' '}
         gone = [(em, c) for em in D.letter_sizes(data) for c in need - {' '} if (em, c) not in every]
         check('every letter at every size, menu %s' % (inputs or 'one input'), not gone, gone[:8])
     check('%d tiles of single letters are the drawn ones' % len(seen), not bad and len(seen) > 500, bad[:5])

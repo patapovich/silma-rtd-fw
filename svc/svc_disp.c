@@ -121,6 +121,23 @@ static void disp_hold_black(void)
 	k_post(SVC_OSD, EV_OSD_PARK);
 }
 
+/*
+ * images with the frame memory: is the plan one with a frame rate of the panel's own, and may the
+ * memory still become ready
+ */
+#if SILMA_FRAMEMEM
+#define DISP_OWN()          (disp.dec.own_rate != 0u)
+#define DISP_MEM_STARTING() (svc_mem_state < MEM_READY)
+/* a frame in the memory has 8 bits a component (scaler_store_own()) */
+#define DISP_IN_DEEP()  (SVC_IN_DEEP(disp.in) && !DISP_OWN())
+#define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
+#else
+#define DISP_OWN()          0
+#define DISP_MEM_STARTING() 0
+#define DISP_IN_DEEP()      SVC_IN_DEEP(disp.in)
+#define DISP_MEM_LOOK()     ((void)0)
+#endif
+
 /* one input frame in ms, rounded up; DISP_FRAME_MAX_MS while the clock is unknown */
 static uint16_t disp_frame_ms(const struct video_timing XDATA *t)
 {
@@ -165,6 +182,7 @@ static void disp_policy_in(void)
 	if (disp.in.field != SVC_FIELD_NONE)
 		disp.pol_in.interlaced = true;
 	disp.pol_in.bob = POLICY_BOB != 0u;
+	DISP_MEM_LOOK();
 	disp.pol_panel.width = panel.h_active;
 	disp.pol_panel.height = panel.v_active;
 	disp.pol_panel.dv_start = panel.v_start;
@@ -196,7 +214,8 @@ static void disp_refused_card(void)
 {
 	if (!disp.card_due)
 		return;
-	if (!svc_panel_bl_lit()) {
+	/* nor before the frame memory has had its start: with it the input may not be refused */
+	if (!svc_panel_bl_lit() || DISP_MEM_STARTING()) {
 		k_timer_start(TMR_DISP, DISP_CARD_LOOK_MS);
 		return;
 	}
@@ -210,8 +229,14 @@ static void disp_refused_card(void)
  */
 static void disp_vary_totals(void)
 {
-	uint16_t dv = svc_vrr_plan(disp.dec.cap_h, disp.dec.win_h);
+	uint16_t dv;
 
+	if (DISP_OWN()) { /* the free run is the picture's own rate, the watchdog stays behind it */
+		disp.plan.fr_dv_setup = disp.plan.dv_total;
+		disp.plan.fr_dv_active = disp.plan.dv_total;
+		return;
+	}
+	dv = svc_vrr_plan(disp.dec.cap_h, disp.dec.win_h);
 	if (!dv)
 		return;
 	disp.plan.fr_dv_active = dv;
@@ -394,14 +419,56 @@ static void disp_clean_wait(void)
 		k_post(SVC_SET, EV_SET_PICTURE); /* time for the tables of the preset sRGB */
 }
 
+#if SILMA_FRAMEMEM
+/* so many entries into the memory in a row have to fail before its path goes off */
+#define DISP_STORE_MISSES 3u
+
+static uint8_t XDATA disp_store_misses;
+static uint8_t XDATA disp_store_cut; /* 1: the frame the entry has cut may still be under way */
+
+/*
+ * DS_TUNE of a plan with a frame rate of the panel's own, 1 then: the display keeps its free run
+ * and its planned clock, there is nothing to tune it to. Both numbers of the write guard are in
+ * lines a millisecond, the one of the display rounded down and the one of the input up
+ */
+static uint8_t disp_own_in(void)
+{
+	uint8_t rate;
+
+	if (!DISP_OWN())
+		return 0u;
+	disp.fine_due = false;
+	LDIV.n = (uint32_t)disp.in.t.pixel_khz + disp.in.t.h_total - 1u;
+	LDIV.d = disp.in.t.h_total;
+	long_div_far();
+	rate = (uint8_t)LDIV.q;
+	LDIV.n = disp.dec.lr_hz * disp.plan.height;
+	LDIV.d = disp.plan.win_h;
+	long_div_far();
+	LDIV.n = LDIV.q * disp.plan.height;
+	LDIV.d = HZ_PER_KHZ;
+	long_div_far();
+	scaler_store_own(LDIV.q, rate);
+	disp_store_cut = 1u;
+	disp_frames_start();
+	return 1u;
+}
+#else
+#define disp_own_in() 0u
+#endif
+
 /*
  * DS_TUNE entry: frame sync on (background kept); the first tune of a new DPLL code starts the
- * region counts of its fine tune (seq/meas_region.tsv), every other one the clean frames
+ * region counts of its fine tune (seq/meas_region.tsv), every other one the clean frames. Always
+ * through the line buffer
  */
 static void disp_tune(void)
 {
 	disp_go(DS_TUNE, E_OK);
 	disp_hr_inc(HR_DISP_TUNES);
+	(void)scaler_store_out();
+	if (disp_own_in())
+		return;
 	scaler_frame_sync(true);
 	if (disp.fine_due) {
 		measure_region_start();
@@ -520,7 +587,7 @@ static uint8_t disp_scaling(void)
 		if (!disp_scale_bob(&disp.up))
 			return E_POLICY; /* the policy never plans a field without V scale-up */
 	}
-	SCALER_DEEP_SET(SVC_IN_DEEP(disp.in));
+	SCALER_DEEP_SET(DISP_IN_DEEP());
 	scaler_scaling(&disp.down, &disp.up);
 	if (POLICY_BOB)
 		scaler_field(disp_field_mode());
@@ -536,6 +603,11 @@ static uint8_t disp_scaling(void)
 static void disp_sync_calc(void)
 {
 	disp.plan.cap_v_start = disp.in.w.v_start + disp.dec.cap_y;
+	if (DISP_OWN()) { /* the display starts its frames by itself */
+		disp.sync_clocks = 0u;
+		disp.plan.dv_shift = SCALER_STORE_LATER;
+		return;
+	}
 	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
 }
 #else
@@ -698,6 +770,56 @@ static void disp_show(void)
 	k_timer_start(TMR_DISP, DISP_MON_MS);
 }
 
+#if SILMA_FRAMEMEM
+/*
+ * the picture into the memory. The entry cuts a frame wherever it stands, and what is left of it
+ * raises the FIFO flags again after a clear: the frames of one wait go by
+ * before the clean ones are counted
+ */
+static uint8_t disp_store_in(void)
+{
+	disp_store_cut = scaler_store_in();
+	if (disp_store_cut)
+		disp_frames_start();
+	else
+		disp_store_misses = 0u; /* it is clean where it is going to stay */
+	return disp_store_cut;
+}
+
+/* the frames behind the entry are over: true when the clean ones have started now */
+static uint8_t disp_store_settled(void)
+{
+	if (disp_store_cut == 0u)
+		return 0u;
+	disp_store_cut = 0u;
+	disp_clean_wait();
+	return 1u;
+}
+
+/*
+ * a picture that is not clean through the memory goes back to the line buffer, true then: it is
+ * tuned there and enters again, or stays after DISP_STORE_MISSES entries in a row. A plan that
+ * needs the memory has no other place: the hold tries it again
+ */
+static uint8_t disp_store_off(void)
+{
+	if (scaler_store_out() == 0u)
+		return 0u;
+	if (++disp_store_misses < DISP_STORE_MISSES)
+		return 1u;
+	if (DISP_OWN()) {
+		disp_store_misses = 0u;
+		return 0u;
+	}
+	scaler_store = 0u;
+	return 1u;
+}
+#else
+#define disp_store_in()      0u
+#define disp_store_settled() 0u
+#define disp_store_off()     0u
+#endif
+
 /*
  * EV_TIMER in DS_TUNE: the frames are over; a frame seen and no fault = clean. A glitch return
  * clears the faults again while tries are left (design:glitch-return, reference build glitch
@@ -712,17 +834,21 @@ static void disp_tune_end(void)
 		disp_clean_wait();
 		return;
 	}
+	if (disp_store_settled())
+		return;
 	faults = scaler_faults();
 	disp_hr_faults(faults);
 	/* the panel's CRC copy clears the DVS event too: counted frame starts are enough */
 	if (disp.starts != 0u && !scaler_dvs_seen()) {
 		disp_hold_retry(E_DVS);
+	} else if (faults != SCALER_FAULT_NONE && disp_store_off()) {
+		disp_tune();
 	} else if (faults != SCALER_FAULT_NONE && disp.tries) {
 		disp.tries--;
 		disp_tune();
 	} else if (faults != SCALER_FAULT_NONE) {
 		disp_hold_retry(E_FIFO);
-	} else {
+	} else if (disp_store_in() == 0u) {
 		disp_show();
 	}
 }
@@ -787,6 +913,8 @@ static void disp_on_lost(void);
  */
 static uint8_t disp_vary_moved(void)
 {
+	if (DISP_OWN()) /* it does not follow, whatever the source does */
+		return 0u;
 	if (svc_vrr_open() == 0u) {
 		if (disp.plan.fr_dv_active < disp.plan.wd_dv_total)
 			return 1u;
@@ -1113,6 +1241,13 @@ bool svc_disp_refused(void) BANKED
 {
 	return disp.err == E_POLICY;
 }
+
+#if SILMA_FRAMEMEM
+bool svc_disp_undecided(void) BANKED
+{
+	return disp.err == E_POLICY || disp.state == DS_PLAN;
+}
+#endif
 
 bool svc_disp_oor_card(void) BANKED
 {

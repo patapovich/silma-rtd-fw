@@ -46,6 +46,44 @@ class Func:
         self.module, self.name, self.area, self.ins, self.labels = module, name, area, [], set()
 
 
+# the ports of the SFR space whose pins the firmware may drive, and what track2 says of a write to one bit
+PORTS = {'P1': 0x90, 'P3': 0xB0}
+BIT = {'clr': 0, 'c0': 0, 'setb': 1}
+BITS = tuple(BIT) + ('cpl', 'c?')
+
+
+# a name of a register means the same in any case; every other operand stays as it is written
+REG_NAMES = {'a', 'acc', 'ab', 'c', 'dptr', '@dptr', '@a+dptr', '@a+pc', 'dpl', 'dph', '@r0', '@r1'} | {'r%d' % n for n in range(8)}
+ACC_BIT = re.compile(r'(_?acc[._][0-7]|0x0*e[0-7])$', re.I)
+# the instructions that write a direct address: opcode -> (index of the address byte, it is a bit address)
+DIRECT = {0x10: (1, True), 0x92: (1, True), 0xB2: (1, True), 0xC2: (1, True), 0xD2: (1, True), 0x85: (2, False)}
+DIRECT.update({op: (1, False) for op in [0x05, 0x15, 0x42, 0x43, 0x52, 0x53, 0x62, 0x63, 0x75, 0xC5, 0xD0, 0xD5, 0xF5] + list(range(0x86, 0x90))})
+RST_CODE = re.compile(r'^\s+[0-9A-F]{6}((?: [0-9A-F]{2})+)\s+\[\s*\d+\]\s*(\d+)\s(.*)$')     # an instruction has its cycles in the listing, data has none
+
+
+def direct_writes(path):
+    """(line of the .asm, text, address, it is a bit address) of every instruction of a relocated listing that writes a direct address, read
+    from the machine code: no spelling of the operand hides one"""
+    with open(path, errors='replace') as fh:
+        for m in map(RST_CODE.match, fh):
+            code = bytes.fromhex(m.group(1)) if m else b''
+            at, bit = DIRECT.get(code[0], (0, False)) if m else (0, False)
+            if at and at < len(code):
+                yield int(m.group(2)), m.group(3).strip(), code[at], bit
+
+
+def sfr_place(name, bit):
+    """('sfr', address, bit) of a port pin of the SFR space (_P3_7 or 0xB7 in a bit instruction), ('sfr', address, None) of
+    a whole port (_P3 or 0xB0 in a byte instruction), else None"""
+    m = re.fullmatch(r'(?:_P|[Pp])([13])(?:[_.]([0-7]))?', name)       # (_p1 is a variable of a program)
+    if m:
+        return ('sfr', PORTS['P' + m.group(1)], None if m.group(2) is None else int(m.group(2)))
+    a = int(name, 16) if re.fullmatch(r'0x0*[0-9A-Fa-f]{2}', name) else 0
+    if bit:
+        return ('sfr', a & 0xF8, a & 7) if a & 0xF8 in PORTS.values() else None
+    return ('sfr', a, None) if a in PORTS.values() else None
+
+
 def load(asm_dir):
     funcs = []
     for p in sorted(glob.glob(os.path.join(asm_dir, '*.asm'))):
@@ -93,7 +131,7 @@ def load(asm_dir):
                 continue
             parts = s.split(None, 1)
             op = parts[0].lower()
-            args = [x.strip() for x in parts[1].split(',')] if len(parts) > 1 else []
+            args = [x.lower() if x.lower() in REG_NAMES else x for x in (y.strip() for y in parts[1].split(','))] if len(parts) > 1 else []
             cur.ins.append(Ins(op, args, s, no, src, stext))
     return funcs
 
@@ -225,8 +263,8 @@ def track2(f, syms):
     """Walk the instructions of one function in order with value sets for A, C, R0-R7, DPL and DPH.
     Yields ('wr', ins, Target, a_set), ('rd', ins, Target, None), ('ri', ins, r_set, None) (r_set: the value set of
     the R0 / R1 that gives the address, None = not known) and
-    ('sfr', ins, dest, value) where value is a byte (int), 'setb'/'clr'/'cpl'/'orl'/'anl'/'xrl', 'c0' / 'c?'
-    (a bit moved from the carry: known 0 / not known) or None.
+    ('sfr', ins, dest, value) where value is a byte (int), 'setb'/'clr'/'cpl'/'orl'/'anl'/'xrl'/'inc'/'dec'/'pop'/'xch'/'djnz',
+    'c0' / 'c?' (a bit moved from the carry: known 0 / not known) or None; 'clr' also for jbc.
     Knowledge is dropped at every label (a branch may arrive there), after every call and after every
     unconditional jump. DPTR arithmetic that SDCC emits (inc dptr, inc/dec dpl/dph, mov dpl/dph from A or Rn,
     add/addc of a symbol to an index) is followed, so an indexed write gives a set of possible addresses."""
@@ -283,6 +321,10 @@ def track2(f, syms):
         op, args = i.op, i.args
         if op in ('label', '.org'):
             st.reset()
+            continue
+        if args and ACC_BIT.match(args[0]) and (op in ('clr', 'setb', 'cpl', 'jbc') or op == 'mov' and args[1:] == ['c']):
+            st.a = None                     # one bit of A (0xE0 is A itself in a byte instruction only)
+            yield ('sfr', i, args[0], 'clr' if op == 'jbc' else 'c?' if op == 'mov' else op)
             continue
         if op == 'movx':
             if args and args[0] == '@dptr':
@@ -364,7 +406,11 @@ def track2(f, syms):
             continue
         if op == 'djnz' and args:
             d = args[0]
-            put(d, _map(get(d), lambda x: x - 1))
+            if not put(d, _map(get(d), lambda x: x - 1)):
+                yield ('sfr', i, d, op)
+            continue
+        if op == 'jbc' and args:
+            yield ('sfr', i, args[0], 'clr')        # the bit is 0 after it, jump or not
             continue
         if op in ('add', 'addc', 'subb') and len(args) == 2 and args[0] in A_NAMES:
             st.a, st.c = arith(op, st.a, src(args[1]), st.c)
@@ -392,12 +438,13 @@ def track2(f, syms):
             a0, b0 = args
             va, vb = get(a0), get(b0)
             if not put(b0, va):
-                pass
+                yield ('sfr', i, b0, op)
             if not put(a0, vb if REG.match(b0) or b0 in DPTR_PARTS else None):
                 pass
             continue
         if op == 'pop' and args:
-            put(args[0], None)
+            if not put(args[0], None):
+                yield ('sfr', i, args[0], op)
             continue
         if op in ('mul', 'div'):
             st.a, st.c = None, frozenset([0])

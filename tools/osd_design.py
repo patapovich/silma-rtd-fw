@@ -69,7 +69,7 @@ MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd') + LED
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
-LIVE_PAGES = ('details', 'signal', 'system', 'nosig', 'refused')  # page ids in this order after PAGES (svc_osd: live = id >= details)
+LIVE_PAGES = ('details', 'signal', 'system', 'nosig', 'refused', 'start1', 'start2', 'start3')  # page ids in this order after PAGES (svc_osd: live = id >= details)
 # STYLE.md "Position": the nine viewer-relative presets, index = setting value (row by row, top-left first)
 PLACES = ('top_left', 'top', 'top_right', 'left', 'centre', 'right', 'bottom_left', 'bottom', 'bottom_right')
 GLYPH_NAMES = {'up': '\u2191', 'down': '\u2193', 'left': '\u2190', 'right': '\u2192'}  # spec/keys/hints.tsv names
@@ -229,6 +229,23 @@ def load_keys(tree):
     return {'hints': hints, 'boards': boards, 'sets': sorted({k for k, _ in hints})}
 
 
+def load_lines(tree):
+    """spec/osd/lines.tsv: {(page, row label): text} of the bottom line while the value of the row is changed"""
+    out = {}
+    for r in read_table(os.path.join(tree, 'spec', 'osd', 'lines.tsv')):
+        if (r['page'], r['label']) in out:
+            raise LayoutError('lines.tsv: two lines of %s / %s' % (r['page'], r['label']))
+        out[(r['page'], r['label'])] = r['text']
+    return out
+
+
+def arrows(text):
+    """@text of spec/keys/hints.tsv with the glyphs of its arrow names"""
+    for name, glyph in GLYPH_NAMES.items():
+        text = text.replace('{%s}' % name, glyph)
+    return text
+
+
 def board_keyset(keys, board=None):
     """the key set of the OSD's hint line for @board (default: the board the tool works for); that of the first board for a name that
     is no board of the firmware yet, whose trial image takes its pages"""
@@ -270,7 +287,7 @@ def read_menu(path, leds=None):
     """menu rows of the board (board_rows; @leds: default the board the tool works for) from @path: a menu.tsv path, or (menu.tsv path, overlay path, ...) of an input variant (INPUTS): an overlay
     row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay). A row that
     menu.tsv does not have names its place in the overlay's column `before`: the label of the row of its page it goes
-    before; rows of a page that menu.tsv does not have follow the last page in file order (spec/osd/README.md "Audio
+    before, `-` = after the last one; rows of a page that menu.tsv does not have follow the last page in file order (spec/osd/README.md "Audio
     page")"""
     leds = LEDS if leds is None else leds
     if isinstance(path, str):
@@ -284,6 +301,8 @@ def read_menu(path, leds=None):
         before = r.pop('before', '')
         if before or r['page'] not in {p for p, _, _ in base_key}:
             at = [i for i, x in enumerate(key) if x[0] == r['page'] and x[2] == before] if before else [len(rows)]
+            if before == '-':
+                at = [max(i for i, x in enumerate(key) if x[0] == r['page']) + 1]
             if len(at) != 1 or k in key:
                 raise LayoutError('%s: row %r is no new row before one row %r of its page' % (over, k, before))
             rows.insert(at[0], r)
@@ -373,12 +392,8 @@ def load_all(tree=ROOT, inputs=None):
     style['sram_words'] = int(lim['SRAM size'])  # single source: limits.tsv
     style['tiles_max'] = int(re.search(r'-(\d+)', lim['2-bit / 4-bit glyph index range']).group(1)) + 1
     keys = load_keys(tree)
-    chars = set()
-    for t in keys['hints'].values():
-        for s in t:
-            for name, glyph in GLYPH_NAMES.items():
-                s = s.replace('{%s}' % name, glyph)
-            chars.update(s)
+    lines = load_lines(tree)
+    chars = {c for t in keys['hints'].values() for s in t for c in arrows(s)} | {c for t in lines.values() for c in t}
     return {
         'style': style,
         'palette': load_style_palette(os.path.join(osd, 'style_palette.tsv')),
@@ -394,6 +409,7 @@ def load_all(tree=ROOT, inputs=None):
         'keyset': board_keyset(keys),
         'values': load_values(os.path.join(tree, 'spec', 'menu', 'values.tsv')),
         'hint_chars': chars,
+        'lines': lines,
         'position_step': int(load_numbers(os.path.join(osd, 'layout.tsv'))['position_step']),
     }
 
@@ -675,16 +691,73 @@ def has_state(keys, keyset, state):
     return row is not None and row[0].strip() != '-'
 
 
+def fixed_hint(ctx, hint, short):
+    """the text of the row @hint (menu.tsv kind hint) of a card: `{NAME}` = the text NAME of spec/keys/hints.tsv, anything else is
+    the text itself; None = no line (the menu pages' `{keys}`: page_lines)"""
+    if hint is None or hint['label'] == '{keys}':
+        return None
+    return hint_text(ctx, hint['label'][1:-1], short) if hint['label'][:1] == '{' else hint['label']
+
+
 def hint_text(ctx, state, short):
     """Hint line of the board's key set (spec/keys/hints.tsv; glyph names {up} ... as arrows), never fixed text;
     None for a state the key set never enters (the row text '-' is never drawn)."""
     if not has_state(ctx['keys'], ctx['keyset'], state):
         return None
     row = ctx['keys']['hints'][(ctx['keyset'], state)]
-    text = row[1] if short and row[1].strip() not in ('', '-') else row[0]
-    for name, glyph in GLYPH_NAMES.items():
-        text = text.replace('{%s}' % name, glyph)
-    return text
+    return arrows(row[1] if short and row[1].strip() not in ('', '-') else row[0])
+
+
+LINE_TILE = 'l'     # first item of the key of a cell of the bottom line of a menu page: (LINE_TILE, cell, em, baseline row, text)
+
+
+def page_lines(ctx, lines, hint, short):
+    """the texts of the bottom line of a menu page, whose cells have glyph slots of their own (STYLE.md "Bottom line"): {None: the
+    key help of the list, row label: the line while its value is changed}; {} for a page with another kind of last line"""
+    if hint is None or hint['label'] != '{keys}':
+        return {}
+    out = {None: hint_text(ctx, 'list', short or hint['vkind'] == 'short')}
+    keys = hint_text(ctx, 'edit', short)
+    for r in lines:
+        if keys is not None and r['kind'] == 'item' and r['vkind'] in NUMBER_KINDS + ('enum',):
+            if (r['page'], r['label']) not in ctx['lines']:
+                raise LayoutError('lines.tsv: no line of %s / %s' % (r['page'], r['label']))
+            out[r['label']] = keys + ' ' + ctx['lines'][(r['page'], r['label'])]
+    return out
+
+
+def line_cells(ctx, text, n):
+    """the @n cells of the bottom line with @text: the tiles of its strip, then clear ones"""
+    em = ctx['em_hint']
+    base = baseline_row(ctx['cell_h'], em, ctx['metrics'], ctx['chars'])
+    return [('t', (LINE_TILE, i, em, base, text), ctx['ramps']['hint']) for i in range(n)]
+
+
+def text_tile(glyphs, cell, letters, em, base, i):
+    """levels of piece @i of a text: its letters over each other (a pixel two letters ink has the bits of both, what the chip side
+    does; a committed tile file has no such pixel, gen_osd_page.TextStore compares)"""
+    cw, ch = cell
+    out = [[0] * cw for _ in range(ch)]
+    for c, x in letters:
+        _left, top, rows = glyphs[(em, c)]
+        for y, row in enumerate(rows):
+            for k, v in enumerate(row):
+                if v and 0 <= x + k - i * cw < cw:
+                    out[base - top + y][x + k - i * cw] |= v
+    return out
+
+
+def line_tile(metrics, glyphs, cell, key):
+    """the levels of a LINE_TILE cell, put together from the letters @glyphs"""
+    _kind, i, em, base, text = key
+    letters, pen = [], 0
+    for c in text:
+        if (em, c) in glyphs:
+            letters.append((c, rnd(pen * em / metrics['upm']) + glyphs[(em, c)][0]))
+        elif c != ' ':
+            raise LayoutError('no letter %r at size %d for the line %r' % (c, em, text))
+        pen += metrics['glyphs'][ord(c)][0]
+    return text_tile(glyphs, cell, letters, em, base, i)
 
 
 # ---------------------------------------------------------------- scene
@@ -702,7 +775,8 @@ class PageScene:
         self.live = {}
         self.y = 0
         self.inline = True
-        self.hint_keys, self.alt_keys, self.own_keys = set(), set(), set()
+        self.hint_keys = set()
+        self.line = None        # a page with a bottom line of its own slots: (its x, {row label or None: text}, its cells)
         self.load_keys = set()  # in flash: the choices of a LOAD_CHOICES row the page does not show (place_value)
         # items[label] = {'rows': (first, end) scene rows, 'cue': the value-edit pill box (x0, y0, x1, y1) and its
         # 'radius'}: the compact card of a picture item (gen_osd_page.py card_compact, USER Amendment 15)
@@ -809,6 +883,22 @@ def live_runs(r):
     return [tuple(x) for x in runs]
 
 
+def unit_strips(r):
+    """the other last texts of live row @r: its unit column names every unit, the first one the built value's
+    (`kHz|Hz`: the value ends in " kHz", a code run of " Hz" follows the runs' own in the code table)"""
+    units = [u for u in r['unit'].split('|') if u]
+    if units and not r['value'].endswith(' ' + units[0]):
+        raise LayoutError('row %r: the value does not end in its first unit %r' % (r['label'], units[0]))
+    return [' ' + u for u in units[1:]]
+
+
+def all_strips(r):
+    """[(runs, run number)] of every text strip of live row @r in code order: the runs' own, then unit_strips()"""
+    runs = live_runs(r)
+    return [(runs, i) for i in range(len(runs))] + \
+        [(runs[:-1] + [runs[-1][:3] + (u,)], len(runs) - 1) for u in unit_strips(r)]
+
+
 def strip_cells(ctx, text, em):
     return -(-text_width(ctx['metrics'], text, em) // ctx['tile_w']) if text else 0
 
@@ -851,6 +941,8 @@ def run_strip_keys(ctx, runs, i, em):
 def span_size(ctx, r, em):
     """cells of the live span of row @r: every run's slots + its strip cells"""
     runs = live_runs(r)
+    if any(strip_form(ctx, a, i, em)[1] > strip_form(ctx, runs, i, em)[1] for a, i in all_strips(r)[len(runs):]):
+        raise LayoutError('row %r: the first unit is not the widest' % r['label'])
     return sum(x[1] + strip_form(ctx, runs, i, em)[1] for i, x in enumerate(runs))
 
 
@@ -882,7 +974,7 @@ def span_codes(ctx, r, em):
     dots = [None if d is None else ('d', d + DOT, em) for d in base] if any(x[2] for x in runs) else [None] * len(base)
     if len(keys + dots) != DIGIT_STRIP:
         raise LayoutError('code table base is not %d codes' % DIGIT_STRIP)
-    return keys + dots + [k for j in range(len(runs)) for k in run_strip_keys(ctx, runs, j, em)]
+    return keys + dots + [k for a, j in all_strips(r) for k in run_strip_keys(ctx, a, j, em)]
 
 
 def part_width(ctx, p, em):
@@ -1091,23 +1183,29 @@ def list_scene(ctx, lines, variant, short):
     items = [r for r in lines if r['kind'] in ('item', 'line')]
     title = next((r for r in lines if r['kind'] == 'title'), None)
     hint = next((r for r in lines if r['kind'] == 'hint'), None)
-    lab = lambda r: (r['label_short'] or r['label']) if short else r['label']  # noqa: E731
+    # the row that goes back names the held key (spec/keys/hints.tsv state `back`)
+    back = hint_text(ctx, 'back', short)
+    lab = lambda r: back if back and r['kind'] == 'item' and r['label'] == 'Back' else (  # noqa: E731
+        (r['label_short'] or r['label']) if short else r['label'])
     # a hint row of the kind `short` keeps the short line where the long one fits [tile pool bytes]
-    hints = {s: hint_text(ctx, s, short or hint['vkind'] == 'short') for s in ('list', 'edit')} if hint else {}
-    hints = {s: t for s, t in hints.items() if t is not None}
+    texts = page_lines(ctx, lines, hint, short)
+    fixed = fixed_hint(ctx, hint, short)
     nums = [r for r in items if r['vkind'] == 'number']
     # the track length does not follow the value step: the fill moves by pixels [style.tsv slider_cells_min]
     n_min = int(st['slider_cells_min']) if nums else 0
     n_row = max(n_min, -(-rnd(st['slider_w_em'] * em) // tw))
-    lw = max([text_width(m, t, em) for r in items for t in (label_choices(r) or [lab(r)])] + [0])
+    # a row without a value (Back) has the whole width: it does not widen the column of the names
+    lws = [[text_width(m, t, em) for r in items if (r['vkind'] == 'none') == bare for t in (label_choices(r) or [lab(r)])] + [0]
+           for bare in (False, True)]
+    lw = max(lws[0])
     vw = max([value_width(ctx, r, em) for r in items] + [0])
     # every page of the menu and every card has one width, so nothing jumps when one takes the place of another
     # (STYLE.md "One width")
     menu_w = rnd(st['menu_w_em'] * em)
     wide = menu_w <= ctx['avail_w']
-    inner = max(lw + gap_lv + vw, (menu_w if wide else rnd(st['card_min_em'] * em)) - 2 * pad_x,
+    inner = max(lw + gap_lv + vw, max(lws[1]), (menu_w if wide else rnd(st['card_min_em'] * em)) - 2 * pad_x,
                 text_width(m, title['label'], em) if title else 0,
-                max([text_width(m, h, ctx['em_hint']) for h in hints.values()] + [0]))
+                max([text_width(m, h, ctx['em_hint']) for h in [fixed or '', *texts.values()]]))
     if nums:  # STYLE.md "Sliders": label | slider | number in one row when the viewer leaves room, else stacked
         lwn = max(text_width(m, lab(r), em) for r in nums)
         vwn = max(value_width(ctx, r, em) for r in nums)
@@ -1191,20 +1289,23 @@ def list_scene(ctx, lines, variant, short):
         if r['state'] == 'selected' and not ctx['edit']:  # the pill marks the menu cursor only, never an edit
             sc.window(5, box[0], box[1], box[2], box[3], 'accent',
                       corner_radius(st['pill_radius_em'] * em, box[3] - box[1] + 1), 'tl tr bl br')
-    if hint:
-        state = 'edit' if ctx['edit'] else 'list'
+    if texts:   # its cells have slots of their own, as many as the widest text takes: another text is tile writes only
+        sc.hint_row = len(sc.rows) + 1
+        sc.spacer(max(REMAP_ROW_MIN, rnd(st['hint_gap_em'] * em)))
+        n = max(-(-text_width(m, t, ctx['em_hint']) // tw) for t in texts.values())
+        sel = next((r['label'] for r in items if r['state'] == 'selected'), None) if ctx['edit'] else None
+        sc.line = (pad_x, texts, n)
+        cells = line_cells(ctx, texts.get(sel, texts[None]), n)
+        sc.hint_keys = {c[1] for c in cells}
+        sc.keys |= sc.hint_keys
+        sc.row(ch, [(pad_x, n * tw, cells)])
+    elif fixed is not None:  # a key set may have no text for it (hints.tsv `-`)
+        sc.hint_row = len(sc.rows) + 1  # the map row of the text, after its spacer (gen_osd_page.py hidden_rows)
         sc.spacer(max(REMAP_ROW_MIN, rnd(st['hint_gap_em'] * em)))
         before = set(sc.keys)
-        seg = sc.text(pad_x, hints[state], 'hint', ctx['em_hint'])
+        seg = sc.text(pad_x, fixed, 'hint', ctx['em_hint'])
         sc.hint_keys = sc.keys - before
-        other = 'list' if state == 'edit' else 'edit'
-        if other in hints:  # a key set without edit state has one hint line only
-            sc.text(pad_x, hints[other], 'hint', ctx['em_hint'])
-        sc.alt_keys = sc.keys - before - sc.hint_keys  # in flash; loaded into the hint slots on a state change
-        sc.keys -= sc.alt_keys
         sc.row(ch, [seg])
-        # tiles only this state shows (own) and only the other state shows (alt): page_tiles counts the larger
-        sc.own_keys = set(sc.hint_keys)
     card_h = sc.y + pad_bot
     sc.window(0, 0, 0, card_w - 1, card_h - 1, 'card', corner_radius(st['card_radius_em'] * em, card_h),
               'tl tr bl br')
@@ -1243,9 +1344,8 @@ def words_per_tile(tile_w, cell_h, bits):
 
 
 def page_tiles(scene):
-    """Tile slots of a page: its tiles + the room the other state (hint line) needs beyond the tiles
-    only this state shows; equal for the list and the value-edit scene of a page."""
-    return len(scene.keys) + max(0, len(scene.alt_keys) - len(scene.own_keys))
+    """Tile slots of a page; equal for the list and the value-edit scene of a page."""
+    return len(scene.keys)
 
 
 def map_words(scene):
@@ -1271,7 +1371,7 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
                      'off': ramp(pal, 'off', 'card'), 'sel': ramp(pal, 'text', 'accent'),
                      'slider': slider_ramp(pal, 'track', 'fill'), 'slider_sel': slider_ramp(pal, 'card', 'text'),
                      'slider_off': slider_ramp(pal, 'track', 'off')}}
-    ctx['chars'] = chars
+    ctx['chars'], ctx['lines'] = chars, data['lines']
     ctx['mid'] = baseline_row(ch, em, m, chars) - rnd(cap_px(m, em) / 2)  # STYLE.md "Vertical metrics"
     ctx['track'] = track_geometry(ctx, chars)
     ctx['handle'] = handle_geometry(ctx)
@@ -1315,7 +1415,7 @@ def build_mode(data, menus, variant, mode, em, em_min, vw, vh, pages, keyset, ed
         ctx['page_w'] = max(sc.w for sc in scenes.values())
     keys = set()
     for sc in scenes.values():
-        keys |= sc.keys | sc.alt_keys | sc.load_keys
+        keys |= sc.keys | sc.load_keys
     # STYLE.md "Memory": only the shown page's tiles are loaded (the OSD is off while a page loads), so the largest
     # page counts; a page holds the tiles of every value its items can show and slots for the longer hint line.
     ptiles = max(page_tiles(sc) for sc in scenes.values())
@@ -1410,7 +1510,7 @@ def layout_pages(data, panel, orient, variant, pages=None, version=RELEASE_VERSI
         em_cap = _MENU_EM[key]
     chars = set(data['hint_chars'])
     for p in pages:
-        chars |= text_chars([r for r in menus[p] if r['kind'] != 'hint'])
+        chars |= text_chars([r for r in menus[p] if r['kind'] != 'hint' or r['label'][:1] != '{'])
     why = []
     for cw, ch, scale in cell_modes(lim, orient, panel.get('made')):
         em_hi = em_limit(cw, ch, m, chars)
@@ -1760,8 +1860,28 @@ def scene_180(scene):
 
 
 # ---------------------------------------------------------------- tile file (committed tiles for the host test)
+class TileFile(dict):
+    """the tiles of a tile file; a cell of a bottom line (LINE_TILE) is put together from the letters beside it"""
+
+    def __init__(self, path):
+        super().__init__()
+        self.path, self.letters = path, None
+
+    def __missing__(self, key):
+        if key[0] != LINE_TILE:
+            raise KeyError(key)
+        if self.letters is None:
+            here, name = os.path.split(self.path)
+            self.metrics = load_font_metrics(os.path.join(here, 'font_inter_metrics.tsv'))
+            self.letters = read_glyph_file(os.path.join(here, name.replace('tiles_', 'glyphs_', 1)))
+            one = next(iter(self.values()))
+            self.cell = len(one[0]), len(one)
+        self[key] = line_tile(self.metrics, self.letters, self.cell, key)
+        return self[key]
+
+
 def read_tile_file(path):
-    tiles, cur = {}, None
+    tiles, cur = TileFile(path), None
     for line in open(path, encoding='utf-8').read().splitlines():
         if not line or line[0] == '#':
             continue
@@ -1799,9 +1919,9 @@ def letter_chars(tree=ROOT):
     osd, chars = os.path.join(tree, 'spec', 'osd'), set(DIGITS + DIGIT_DASH + '.abcdefghijklmnopqrstuvwxyz_')
     for (_set, _state), texts in load_keys(tree)['hints'].items():
         for t in texts:
-            for name, glyph in GLYPH_NAMES.items():
-                t = t.replace('{%s}' % name, glyph)
-            chars.update(t)
+            chars.update(arrows(t))
+    for t in load_lines(tree).values():
+        chars.update(t)
     for overs, _banks, _pages in INPUTS.values():
         path = tuple(os.path.join(osd, f) for f in ('menu.tsv',) + overs)
         for leds in (0, 1, 2):

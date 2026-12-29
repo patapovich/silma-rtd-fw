@@ -52,8 +52,11 @@ OUT_TIMING = 'lib/key_timing.h'
 OUT_SETS = 'tests/host/key_sets.h'
 OUT_PAGES = 'tests/host/menu_pages.h'
 FIRST_PAGE = 'menu'  # the page the menu opens on (spec/osd/STYLE.md "Page tree")
-CARD_PAGES = ('quick', 'signal', 'nosig', 'refused')  # menu.tsv pages shown as a card, not in the menu (spec/osd/STYLE.md "Quick card")
+CARD_PAGES = ('quick', 'signal', 'nosig', 'refused', 'start1', 'start2', 'start3')  # menu.tsv pages shown as a card, not in the menu (spec/osd/STYLE.md "Quick card")
 STATES = ('list', 'edit')
+# the other texts of a key set (hints.tsv column state): a line of a card or the name of a row, drawn by the OSD tools (tools/osd_design.py fixed_hint);
+# no menu state and nothing of the firmware's tables
+TEXTS = ('back', 'input', 'upright', 'side', 'closed')
 LICENCE = ['/* SPDX-License-Identifier: GPL-2.0-or-later */', '/* Copyright (C) 2026 The Silma authors */']
 
 
@@ -163,20 +166,27 @@ def keysets():
     return sets
 
 
+def has_rocker(keyset):
+    """a key set with a rocker, whose sides can be mounted the other way round (the first start asks)"""
+    return keyset.startswith('rocker')
+
+
 def hints(sets):
     h = {}
     for r in rows(HINTS):
-        if r['keyset'] not in sets or r['state'] not in STATES:
+        if r['keyset'] not in sets or r['state'] not in STATES + TEXTS:
             die('%s: bad row %s/%s' % (HINTS, r['keyset'], r['state']))
         if (r['keyset'], r['state']) in h:
             die('%s: duplicate row %s/%s' % (HINTS, r['keyset'], r['state']))
         if r['state'] == 'edit' and (r['text'] == '-') != (r['text_short'] == '-'):
             die('%s: %s: both forms or neither are -' % (HINTS, r['keyset']))
-        if r['text'] == '-' and (r['state'] != 'edit' or any('OK' in k[1:3] for k in sets[r['keyset']])):
+        if r['text'] == '-' and r['state'] == 'side' and not has_rocker(r['keyset']):
+            pass  # the card asks for a rocker
+        elif r['text'] == '-' and (r['state'] != 'edit' or any('OK' in k[1:3] for k in sets[r['keyset']])):
             die('%s: %s/%s: - only for the edit state of a set without OK' % (HINTS, r['keyset'], r['state']))
         h[(r['keyset'], r['state'])] = ('', '') if r['text'] == '-' else (r['text'], r['text_short'])
     for name in sets:
-        for st in STATES:
+        for st in STATES + TEXTS:
             if (name, st) not in h:
                 die('%s: no %s hint for %s' % (HINTS, st, name))
     return h
@@ -317,6 +327,7 @@ def board_files(b, h):
                                 'inclusive 8-bit sample range' if line.second is None else 'inclusive range of KEY_SCAN_CODE()'),
                             'extern const struct key_win CODE board_key_wins[];',
                             'extern const uint8_t CODE board_key_win_count;',
+                            '#define BOARD_KEY_ROCKER %du /* 1: up and down are the sides of a rocker */' % has_rocker(name),
                             '/* hint lines (spec/keys/hints.tsv): glyph names in braces */']
     c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "board/%s/keys_cfg.h"' % board, '', 'const struct key_def CODE board_keys[] = {']
     c += ['\t%s /* %s */' % (key_init(k), k[0]) for k in ks] + ['};', '',

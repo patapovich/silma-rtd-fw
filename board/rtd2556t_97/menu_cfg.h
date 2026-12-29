@@ -154,7 +154,7 @@
 #define MENU_VAL_LED_COLOUR_OFF             3u
 #define MENU_VAL_LED_STYLE_STEADY           0u
 #define MENU_VAL_LED_STYLE_BREATHING        1u
-#define MENU_VAL_LED_STYLE_BLINK            2u
+#define MENU_VAL_LED_STYLE_BLINKING         2u
 #define MENU_VAL_LED_LEVEL_100              0u
 #define MENU_VAL_LED_LEVEL_50               1u
 #define MENU_VAL_LED_LEVEL_25               2u
@@ -177,7 +177,7 @@
 #define MENU_VAL_OSD_BLEND_OFF              2u
 #define MENU_VAL_SIGNAL_CARD_OFF            0u
 #define MENU_VAL_SIGNAL_CARD_ON             1u
-#define MENU_VAL_SIGNAL_CARD_WITH_DELAY     2u
+#define MENU_VAL_SIGNAL_CARD_ON_DELAY       2u
 #define MENU_VAL_ROCKER_NORMAL              0u
 #define MENU_VAL_ROCKER_REVERSED            1u
 #define MENU_VAL_POWER_SAVING_ON            0u

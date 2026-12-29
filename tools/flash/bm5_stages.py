@@ -20,8 +20,8 @@ Only bank 0 (0x00000-0x0FFFF) is ever in a set. If sector 0x07000 holds bytes ot
 programs a sector with code in it: a write cut in that sector can leave the marker over a partly programmed sector
 (spec/QUESTIONS.md Q27): the tool refuses such a BANK0 (Silma's sector 0x07000 holds only the marker, spec/image.md
 BM1) unless --allow-sector-code is given (restoring a bank 0 that is not Silma's, such as the stock firmware).
-The layout is the PCB800869 one (1 MB ZB25VQ80, spec/board/pcb800869.md): --jedec HEX (the ID the reader
-got, e.g. 5E6014) refuses any other flash; a readback longer than bank 0 must be 1 MB. Without --jedec the JEDEC
+The flash is the one of the board SILMA_BOARD (size and ID: the line flash of its flash table; without the variable the first board of
+hw/tested.conf): --jedec HEX (the ID the reader got, e.g. 5E6014) refuses any other; a readback longer than bank 0 must have its size. Without --jedec the JEDEC
 check is the writer's (review point 19).
 """
 import argparse, hashlib, os, sys
@@ -80,11 +80,11 @@ def main():
                  'the marker (spec/image.md BM1); --allow-sector-code to restore a bank 0 that is not Silma\'s; '
                  'nothing written' % (a.bank0, rest, msec))
     if a.jedec is not None and a.jedec.replace(' ', '').upper() != FLASH_JEDEC:
-        sys.exit('bm5_stages: flash JEDEC ID %s is not %s (ZB25VQ80 of PCB800869): this layout is not that board\'s; '
-                 'nothing written' % (a.jedec, FLASH_JEDEC))
+        sys.exit('bm5_stages: flash JEDEC ID %s is not %s, the one of %s: this layout is not that board\'s; '
+                 'nothing written' % (a.jedec, FLASH_JEDEC, target.board()))
     if len(rb) > BANK and len(rb) != FLASH_SIZE:
-        sys.exit('bm5_stages: the readback is %d bytes: neither bank 0 nor the 1 MB flash of PCB800869; nothing written'
-                 % len(rb))
+        sys.exit('bm5_stages: the readback is %d bytes: neither bank 0 nor the flash of %s (%d bytes); nothing written'
+                 % (len(rb), target.board(), FLASH_SIZE))
     if a.start != 0 or len(rb) < BANK:
         sys.exit('bm5_stages: the readback must start at flash 0x00000 and cover bank 0 (64 KB or more)')
     if os.path.exists(a.outdir) and os.listdir(a.outdir):

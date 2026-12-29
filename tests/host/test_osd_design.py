@@ -50,58 +50,59 @@ PANEL = 'lp097qx1'
 # purpose (picture of PINNED, PINNED_EDIT, PINNED_EDIT_BOARD; every other pin unchanged) for the page rows Colour settings
 # and White balance (BL-511); their two pages are new. Re-pinned on purpose (every pin but quick) for the
 # page tree of BL-602 (STYLE.md "Page tree"): new pages hub and look0-2, new words, no icons; the edit pins show the row
-# Contrast, the first number of the page picture now
+# Contrast, the first number of the page picture now. Re-pinned on purpose (every pin of a menu page) for the bottom line
+# (STYLE.md "Bottom line", 2026-12-29): the key help at the item size, `Back (or hold)`, the line of the changed row
 PINNED = {
-    (0, 'menu'): '07570f6b352efa96861d6cb10f275ed26c5d8fcb80fff180725acebcbacf22b6',
-    (90, 'menu'): '9ee7d0e77763a8fdef156555fb2b9aeb459b7f8e6f6116236b7ad56abcdcf948',
-    (180, 'menu'): 'bccf3c5055e38527075a5353ed46242dc7cd1d907f2d58b63b9ed24e5fac418b',
-    (270, 'menu'): '5ee0067c24c4ea59e3d79661174a918b118371c382da04d6ff05a49b3b62b29c',
-    (0, 'picture'): '2ee9f9311b54de959a6c1af36c5408c17f6b49136104b1284a4833da181f6b4b',
-    (90, 'picture'): 'e102d2b2e704c429241305b550f9572c2657495c54ffb52417728ecebb4de584',
-    (180, 'picture'): '7c2a07cd14eadd3cc97c7da126edc1f71ed343ace75db963268db96cbf92ad91',
-    (270, 'picture'): '1f4e3c3c3cca8a9d9484a39058de82f819100fd6c6183330b2b5f70726e7b773',
-    (0, 'white'): '0c453ca81b510c9ec030a489d1bf1f5a80d9162e16d55d75a088e83a2727da19',
-    (90, 'white'): 'fbfca420f387669399f3a825a955cabba0e73b8f9d650568ca5418407af56688',
-    (180, 'white'): '7ba573159d855bf7d4c323e4ac602a670339aaa767f9065c7a114c864e347541',
-    (270, 'white'): 'c0e8e2be86a4789a558e81848f725df902883bbfac2ca1a594db110a41cf3e99',
-    (0, 'hub'): '60d724754b6a6304720995a31da6bc76b5a8569f315892237c0e968ec4c557a4',
-    (90, 'hub'): '33b98666f1c67b02698d438e14f9a1b5f484ba128ce779ad3c1c4f555102e6f7',
-    (180, 'hub'): '84fab27a005b41865f2a3c999ba9481c375097713990725e76f3d5160512d7fd',
-    (270, 'hub'): '609801f08a96899dd5e4099e782d693ea4f2a8e0f48f243d4c2657950bcb0da4',
-    (0, 'colour'): '61b6301498f2e0a69ccc7158fcaa310973c6b9e044ee474d88718c9c87d15400',
-    (90, 'colour'): '20fdc76a57b7936066d6e639eec5bcf5995fa9584d4773d2cb2d0fd818287731',
-    (180, 'colour'): '99f5763c2f0876fcabf421638204de7bc43a9e1455a0bf36dd504e026750fe13',
-    (270, 'colour'): '389541366262e9130a22bb56ea37974400b19e1fa97d5848e5eb2d2233105a3b',
-    (0, 'osd'): '1158f4f9bec00289e2d86469e4719471ff10c9ef02fe6f11cc0cb130dc145016',
-    (90, 'osd'): 'bf5b33cfb82fe4e8a326d2c7db68010d421e6d349cc2d45d5a4c33c171cd412f',
-    (180, 'osd'): 'ab13a5d73b3e823d195faaa70a3e62483504fddcd53e695a661a5217283f23a9',
-    (270, 'osd'): '860fe7508de0489e1d95cfd46f28e6802c911da067cee85f6c17eb7f4782c96b',
-    (0, 'led'): 'dff6d964e52c438f043193b2db4f4d719b556ce4da25ad51ef20b60f0cfc44e2',
-    (90, 'led'): '0863c64d273a054bd534bba84439cdff5e8c818c9ef28cca9f76463b468bf32c',
-    (180, 'led'): '128461bfbb7b55cdb310d7dad60dfcc88623d9a61115f2f54e5ab05550787ee9',
-    (270, 'led'): 'cc761484b256739fdd86d39bdabcd42c0261f7a502a66423c5a00bad729c560c',
-    (0, 'look0'): '7a903c6629021efa6bb6ba56236f3d67b85bf6b9edc87bf020a758607afba196',
-    (90, 'look0'): '841c1629d151287b63acf0c7e0a581f11bf5a256af2ea8ba86b63d884c3eefa9',
-    (180, 'look0'): '2e9e250ac7f72bd088df4e54e8483d019db4fcc29c157230bb277801625b5d43',
-    (270, 'look0'): 'cfc9660b4d2f7a9da064fe139c578dda35371dca34eb4a29a1f8c4aae96341b5',
-    (0, 'look1'): '38e2e21721643985d5c9037d6bb29040ea86163fb390a7e7f98e0bd8fd4103e1',
-    (90, 'look1'): '0c2a4f1b3dccf755beb8652456aa0c52f065e2c5d9de3263a94b84ff9a9e83e4',
-    (180, 'look1'): '3b39680327e1da60206f84291984dcb328570d56504337b39aff00b3480e2f00',
-    (270, 'look1'): '88ac7ae65c99c2e104c980611211a1e3775c29ec411a4fd6bb56009e46d3d5cf',
-    (0, 'look2'): '8cf0c42c5f77dc145d570fde4eae6c5e50d9217f8f155208aadfe6d0c6662a6d',
-    (90, 'look2'): '6e268b8683e4effa2ee6cfb46ec2742f8f37f6ab41a66d08e494826aa846f7bf',
-    (180, 'look2'): '3ef00f3a9ed0ec48a727e9052ea599da3e49eb72cbc772f6c25e723b6c115f1b',
-    (270, 'look2'): '0530411a5a1b7de455e3fe20849ea62fbb5e2a408bb5d4d9fa7892348b824851',
-    (0, 'settings'): '33cf514549875b967c2728e15ec6510a8293a8324eb2efe7e7cabe6a4a63c2ad',
-    (90, 'settings'): 'a897e5faeb0d0ebc7c7505d7de395a8b04d923bb750302d99e0f67e9ab77c8ba',
-    (180, 'settings'): '3be01469686caad12c7651de3d96c0610b974c7e7a1f2325af05bf970cd4f7a3',
-    (270, 'settings'): 'df4e65598a335de9c0cfdc976c2e38ae1a895a515b0ea42e76653536af661438',
+    (0, 'menu'): 'e0de34fcab086ad34b06ac5cc2ead8dd3dfb89ce5f57044d44d0bc64034daed6',
+    (90, 'menu'): '7a3a07ed1af107334f187fe0b073b27b622f9b5a73baadee72a34bccdb5c59d5',
+    (180, 'menu'): '02c5f88b462b7ec8dcab7135faec242467e4fcfcbeb56fd99aaf1f3c5eb5125c',
+    (270, 'menu'): '973cc5904c06424b996dd1cd4a83f46592d434ff6d5d9a58c1f020fc1e0d38e4',
+    (0, 'picture'): 'afe84569264fa5df46e2a37d5c0502a0522f703660b5aeb12f8c9b36c6cf6cfa',
+    (90, 'picture'): '74fc0c6e253bb8620845d96dc00929a640143ebd25d5b22adf6953b13071337a',
+    (180, 'picture'): 'b283d639b2fb6b1a2269276570d6620cf2a2d1d7b14978ac86e7037c1e875cdd',
+    (270, 'picture'): 'dd0655fca8ca4913ff6a26a2e47e5266996d16d1322b325c14f8def0c0b0f6f5',
+    (0, 'white'): '515e335d8706b776a1e050a5aa8f21fc1023d3b1dba59221ac7346bb662ff91b',
+    (90, 'white'): '3bc928b94aeb6b5ccaf92e0947dd1dc442c5f063f5b72c14242b3e46e47b13d5',
+    (180, 'white'): 'ad394c48ba1a2cb378b32d0a44e872480b73016a4fa615d67e57f0c265ba1cb7',
+    (270, 'white'): '7569c167a54b9c94e87452d7614de54510843479447a53a3433b4ff31eb1edf3',
+    (0, 'hub'): '50c0cfeba35288d63dfbe7d5674b1f25ba249784a5d84f5ea8ae15bc3cae100b',
+    (90, 'hub'): '9b8e170fbfc60237ef4a8181bceb476a1f1a989c8b93dd9ce4d91ed28ccfbf09',
+    (180, 'hub'): '454ed58b796cf37789c7fda03bfdb14037e7f3a646fc95863112b20d7bb44b4e',
+    (270, 'hub'): '80e7514576c5360e309f055cb029f09a0cb0aa171b2fb0bb10483c2e011409e3',
+    (0, 'colour'): '96a12a216069e5ee4d3f914f31227116a6011c9e1ebc7736ac1c92ad9f492968',
+    (90, 'colour'): '508a3ac137d10b68c13798d59e289ae0e4ab09f08dd144f78a9a28f917aaca2f',
+    (180, 'colour'): '5a8632a8cd5f05468b7514d6281dad6103725101e88f4e385270aa73d8ef2759',
+    (270, 'colour'): 'd57548579611b0730e64bde8f7abe751e2a78105c38ff30ebab0d95f4ce2d5c9',
+    (0, 'osd'): 'f67c942980f5fe6d7fe316b80d805ce3cb56f515e943ef0c249c90fbeffd24e0',
+    (90, 'osd'): '989dac5f8a16d5552c79950d24090fec57821ba38a35610703d7b007638462b4',
+    (180, 'osd'): '3226779c44dadc2a74d6c3ca7aaf6227fc7b3cb1de72d6c9ca4d283df0ef2ef5',
+    (270, 'osd'): 'af939017fabc80c611852b79256784c4af19acecbce7d6c9bb35fe28332c36f9',
+    (0, 'led'): 'd2c4100a1030e0844486021fc39e6ea77071c58c12f53535f79a56522629824c',
+    (90, 'led'): '6a5c1abdc1216ee63f7ed30de2890daba28f9c73a2a9442e3cd5278934e94c8d',
+    (180, 'led'): 'f301cff266a026e2fbebf24e9573a23c042a3c8bd1a400e936ffd11f1a03681a',
+    (270, 'led'): '34f69d4b1cd7c0fcad916674c6ae02455931498144a5eeac2bd6650bbdaf0375',
+    (0, 'look0'): '9714b42fe8f8f68c707c3f7650c81238d7c54bdb54d3275a51b17f5f5e0a8374',
+    (90, 'look0'): '0b11d4833a0763061a678c94da78f0eb2cc54d57dd80074f08caa99dc7ad93db',
+    (180, 'look0'): 'c5e4e9683a77636e2f2e6776cbeb43bf41df0be5dc9a863c3b2039217cb698e7',
+    (270, 'look0'): 'a7c51204950eddaf8d8788ba5052643bbe5d048af672a72c26a68403ad317524',
+    (0, 'look1'): '6dce1d45f7a85946b4ea42a09499e716f59dd6c31b4caacd4ea5df7bfb775e48',
+    (90, 'look1'): '10d8c5f7cf905ffa31e55408f63f2f12bf1b81833d38d7486f01ade1b05ce630',
+    (180, 'look1'): '11a90274970ae12833ee0b731d436d47b7df2172635cd80dcb9ef9c1bbf59699',
+    (270, 'look1'): '904e1af2cf7ec67a7115dfd9adc3fe38ef5c812c305067acd2e712be8a0ca75e',
+    (0, 'look2'): 'beaa58e9c1898549beb687c92951e69754ceb7bb0719bf9e68c6c4c8c0b3e09b',
+    (90, 'look2'): 'bd779df85131123f14f80bb653bcf51384b487b77a2bb0ab4be0a38e3ae98973',
+    (180, 'look2'): 'b25dc1ec5d014ebac9afcf2f67b8c8a77f757b7b7a334ff248d39509fa0c3aa9',
+    (270, 'look2'): '5526f309b00efb2dac6fa82313ea97a4554786925a72631cd86a2fb6cb7e770f',
+    (0, 'settings'): 'f73766bd07ab7f45b326648373af9a88454808500b7fc5a2de36bcf2c5351fcb',
+    (90, 'settings'): '01aa5970bbd1e2f05f0a9745522dc2afd197980211b62bdfb15c99c898379760',
+    (180, 'settings'): '392fce2af25ce3cdc2da347b5dd1bc3bcd370977fe7204f72a4b0ecda460e3fc',
+    (270, 'settings'): '0b6bb67ed9430fbb713db0fff7b582cf82aa855afd37d3fe4ab09fd2bdbe90bf',
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
     (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
 }
-PINNED_EDIT = 'be49a38e93ddf558f5a1b96a8cdb3088924d3327272e2517b4e8fc69d5fd8ce6'  # picture page, orientation 0, key set rocker5, Contrast in value-edit state
+PINNED_EDIT = '3e371807261fda2f345853e1f35a74e87391346999f81bc6dff6bd6ecf8c3a93'  # picture page, orientation 0, key set rocker5, Contrast in value-edit state
 # the bench board's own key set (hw/boards/pcb800869.conf: rocker3), Contrast in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
@@ -112,10 +113,10 @@ PINNED_EDIT = 'be49a38e93ddf558f5a1b96a8cdb3088924d3327272e2517b4e8fc69d5fd8ce6'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: 'c2b73718fa5176e6b1b190420e36818d125f8b1cef8cea042e1404e9ebb8a527',
-    90: '9eb25cc725bc6379b7e5759c32d98f1da69c119bb96923a0de4065898fcc315a',
-    180: '880eab9160b43e133f710490ac7790c38ff756e22e61f26fd010303847850e0a',
-    270: 'bbe722aed74ce8936f3a207b95fc05b4e0058b206255498207deac62d7ccbb58',
+    0: 'c83c6e5057f8970cb3aa486e78c875eaf8c9b66b704e05b0b184883e953a0f3d',
+    90: 'fb20cdd633b57f22616cb215b03fe5cee31d3b33459c7b5e02274f0354b2d182',
+    180: '9f2a392b322818fcfde697d317503e90d8440cd263b35fddf4db898661983d3d',
+    270: 'c0cdd9a44d99a703e9b4463c30b56c6b866e3a7409b4ffd8ff0b8d862f3b287a',
 }
 
 
@@ -248,7 +249,10 @@ def check_label_forms():
     """label forms of an enum line (spec/keys/README.md "Settings reset at power-on"): the no
     signal line's two labels as the spec names them, and the errors of a wrong label column or an overlay row that drops them"""
     nosig = [r for r in D.read_menu(os.path.join(D.OSD, 'menu.tsv')) if r['page'] == 'nosig' and r['kind'] == 'line']
-    assert [r.get('label_forms') for r in nosig] == [['Input', 'Settings']], nosig
+    assert [r.get('label_forms') for r in nosig] == [['HDMI', 'Settings']], nosig
+    over = [r for r in D.read_menu(tuple(os.path.join(D.OSD, f) for f in ('menu.tsv', 'menu_dp.tsv')))
+            if r['page'] == 'nosig' and r['kind'] == 'line']
+    assert [r.get('label_forms') for r in over] == [['HDMI', 'USB-C', 'HDMI/USB-C', 'Settings']], over
     head = 'page\tkind\tlabel\tlabel_short\tvalue\tvkind\tdigits\tunit\tchoices\tstate\tpicture\tnote\n'
     line = 'nosig\tline\t%s\t\tA\tenum\t\t\t%s\tnormal\t\tx\n'
     for label, choices, text in (('In|', 'A|B', 'two labels or more'), ('In|Set', 'A|B|C', 'one per choice')):
@@ -519,11 +523,16 @@ def test_hint_from_keyset():
     for ks in data['keys']['sets']:
         for edit in (False, True):
             sc = D.layout_pages(data, prof, 0, 'A', keyset=ks, edit=edit)['scenes']['picture']
-            shown = {k[1] for k in sc.hint_keys}
+            shown = {k[4] for k in sc.hint_keys}
             assert len(shown) == 1 and not any('{' in t or t.strip() == '-' for t in shown), shown
             seen |= shown
             has_edit = D.has_state(data['keys'], ks, 'edit')
-            assert bool(sc.alt_keys) == has_edit and not sc.alt_keys & sc.keys
+            _x, texts, n = sc.line
+            sel = next(r['label'] for r in D.load_menu(data['menu_path'], 'picture', '0') if r['state'] == 'selected')
+            assert shown == {texts[sel if edit and has_edit else None]}, (ks, edit, shown)
+            assert {k[1] for k in sc.hint_keys} == set(range(n))  # as many cells as the widest text takes
+            assert all(D.text_width(data['metrics'], t, sc.ctx['em_hint']) <= n * sc.ctx['tile_w'] for t in texts.values())
+            assert all(t.endswith(data['lines'][('picture', r)]) for r, t in texts.items() if r), texts
             if not has_edit:  # a key set without edit state: the list page and its hint, never a '-' line
                 lst = D.layout_pages(data, prof, 0, 'A', keyset=ks)['scenes']['picture']
                 assert [r['cells'] for r in sc.rows] == [r['cells'] for r in lst.rows]
@@ -532,7 +541,7 @@ def test_hint_from_keyset():
                 for short in (False, True):
                     text = D.hint_text(ctx, state, short)
                     assert (text is None) == (not D.has_state(data['keys'], ks, state)) and text != '-', (ks, state)
-    assert len(seen) >= 8, seen  # every key set and state has its own line
+    assert len(seen) >= 6, seen  # every key set and state has its own line
 
 
 def test_flash_budget():
@@ -545,13 +554,18 @@ def test_flash_budget():
 
     texts, letters = set(), D.read_glyph_file(G.GLYPH_FILE % (prof['name'], 'A'))
     store = G.TextStore.__new__(G.TextStore)  # its letter records alone: no pool, no texts
-    store.glyphs, store.glyph_no, store.gdata = letters, {}, []
-    for em, c in letters:
-        store.glyph(em, c)
+    store.glyphs, store.metrics, recs = letters, data['metrics'], []
+    for em, c in letters:  # one at a time: a store takes only as many as one key set needs
+        store.glyph_no, store.gdata = {}, []
+        store.glyph(em, c, 27)
+        recs += store.gdata
 
     def packed(lay, key):
         cw, ch = lay['mode'][:2]
-        if key[0] == 's':  # a text: its record = baseline, letter count, two bytes a letter, two bytes of table
+        if key[0] == D.LINE_TILE:  # a bottom line, all of its cells
+            texts.add((key[4], key[2]))
+            return 0
+        if key[0] == 's':  # a text: its record = pen, letter count, a byte a letter, two bytes of table
             texts.add((key[1], key[2]))
             return 0
         return len(G.zr_pack(G.pack_tile_2bit(t[key], cw, ch)))
@@ -559,8 +573,8 @@ def test_flash_budget():
     assert set(fl['keysets']) == set(data['keys']['sets'])
     room = D.flash_room()
     raw = D.flash_sets(data, prof, 'A')
-    text = sum(len(r) + 2 for r in store.gdata) + sum(4 + 2 * len(s) for s, _em in texts)
-    assert len(texts) > 50 and text > 8000, (len(texts), text)
+    text = sum(len(r) + 2 for r in recs) + sum(4 + len(s) for s, _em in texts)
+    assert len(texts) > 80 and text > 6000, (len(texts), text)
     fl['total'] += text
     left = D.flash_check(fl, room)
     print('  flash %s: zero-run %d bytes (worst key set %s, %d tiles; raw %d), OSD data bank %d, left %d' %
@@ -572,7 +586,7 @@ def test_portrait_tiles_equal_on_bench():
     data, prof = bench()
     k0 = D.layout_pages(data, prof, 0, 'A')['keys']
     assert D.layout_pages(data, prof, 90, 'A')['keys'] == k0
-    assert set(tiles()) >= k0
+    assert set(tiles()) >= {k for k in k0 if k[0] != D.LINE_TILE}
 
 
 def test_bench_hashes():

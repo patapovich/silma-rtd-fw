@@ -864,7 +864,7 @@ static void test_old_record(void)
 	p[SV_INPUT] = 0u;
 	p[SV_POWER_SAVING] = 0u;
 	p[SV_OSD_POSITION] = 8u;
-	p[SV_QUICK_WITH_MENU] = 1u;
+	p[SV_START_CARDS] = 1u;
 	p[SV_OSD_BLEND] = 0u;
 	p[SV_PICTURE_EDIT] = 0u;
 	aspect_set = SLOG_ERASED; /* never called */
@@ -883,8 +883,8 @@ static void test_old_record(void)
 	EXPECT(svc_set_get(SV_SHARPNESS) == 3u && shp_set == 3u, "%s", "sharpness loaded");
 	EXPECT(svc_set_get(SV_BRIGHTNESS) == 33u && svc_set_get(SV_CONTRAST) == 44u &&
 		       cts_set == 44u && svc_set_get(SV_COLOUR) == 2u && col_set == 2u &&
-		       svc_set_get(SV_OSD_POSITION) == 8u &&
-		       svc_set_get(SV_QUICK_WITH_MENU) == 1u && svc_set_get(SV_OSD_BLEND) == 0u,
+		       svc_set_get(SV_OSD_POSITION) == 8u && svc_set_get(SV_START_CARDS) == 1u &&
+		       svc_set_get(SV_OSD_BLEND) == 0u,
 	       "%s", "old record: its 10 values load");
 	EXPECT(svc_set_get(SV_ORIENTATION) == sv_default[SV_ORIENTATION], "%s",
 	       "out of range: default");
