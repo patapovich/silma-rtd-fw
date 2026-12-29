@@ -1,0 +1,377 @@
+{
+ "name": "silma-pcb800869-debug-lab",
+ "build_id": "0x56E6B3E3",
+ "variant": {
+  "board": "pcb800869",
+  "debug": "1",
+  "lab": "1",
+  "clk_run": "1"
+ },
+ "panel": "lp097qx1",
+ "dbg_args": {
+  "AUDIO_MAX": 8,
+  "BL_FREQ_MAX_HZ": 2400,
+  "CEC_MAX": 5,
+  "COLOUR_MAX": 31,
+  "CORE_A_MAX": 12,
+  "CORE_T_MAX": 11,
+  "DITHER_MAX": 1,
+  "IR_MAX": 4,
+  "LAB_CMU_MAX": 4,
+  "LED_SET_MAX": 10,
+  "MENU_KEY_MAX": 9,
+  "OSD_BLEND_MAX": 2,
+  "OSD_EDIT_MAX": 2,
+  "OSD_ORIENT_MAX": 3,
+  "OSD_PAGE_MAX": 20,
+  "OSD_PLACE_MAX": 8,
+  "RANGE_MAX": 2,
+  "SWEEP_ARM_MAX_S": 120,
+  "TCRC_T_MAX": 3
+ },
+ "code_bytes": 55877,
+ "code_top": "0xF1AA",
+ "code_limit": "0xFE00",
+ "bank0": {
+  "file": "silma-pcb800869-debug-lab-bank0.bin",
+  "sha256": "a1d2e0d954cab33a495361f6e4225a7e60fa93581cacd905b55a07f245e554d0"
+ },
+ "boot_marker": {
+  "addr": "0x7000",
+  "bytes": "55AA",
+  "written_by": "packer",
+  "sector": "0x07000",
+  "bank0_unmarked": {
+   "file": "silma-pcb800869-debug-lab-bank0-unmarked.bin",
+   "sha256": "8bfbd30645c8c5b333f8ab0f12c5594afe07d04905737da510f94ab7a2c077bd"
+  },
+  "writeplan": "silma-pcb800869-debug-lab-writeplan.txt"
+ },
+ "image_1mb": {
+  "file": "silma-pcb800869-debug-lab-1mb.bin",
+  "sha256": "63f8c201595e23366b6f10e7792c405caf9188774dbe602e0584addf98990690",
+  "note": "no base image: bytes outside bank 0 are 0xFF (not written by the sector list)"
+ },
+ "sectors": {
+  "file": "silma-pcb800869-debug-lab-sectors.tsv",
+  "first": "0x00000",
+  "count": 127,
+  "size": 4096,
+  "banks": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ]
+ },
+ "flash": {
+  "board": "pcb800869",
+  "jedec": "5E6014",
+  "size": "0x100000",
+  "protect": [
+   {
+    "start": "0x5F000",
+    "size": "0x1000",
+    "reason": "hdcp_key",
+    "writer": "refuse"
+   },
+   {
+    "start": "0xBB000",
+    "size": "0x1000",
+    "reason": "settings",
+    "writer": "allow"
+   },
+   {
+    "start": "0xBC000",
+    "size": "0x1000",
+    "reason": "settings",
+    "writer": "allow"
+   },
+   {
+    "start": "0xFE000",
+    "size": "0x1000",
+    "reason": "calib",
+    "writer": "allow"
+   },
+   {
+    "start": "0xFF000",
+    "size": "0x1000",
+    "reason": "calib",
+    "writer": "allow"
+   }
+  ]
+ },
+ "boot_layout": {
+  "chip": "rl6492",
+  "code_limit": "0xFE00"
+ },
+ "target": {
+  "format": 1,
+  "jedec": "5E6014",
+  "chip": "rl6492",
+  "chip_regs": [
+   {
+    "reg": "0x0000",
+    "value": "D0",
+    "unset": "00"
+   },
+   {
+    "reg": "0x000F",
+    "value": "04",
+    "unset": "00"
+   }
+  ],
+  "board": "pcb800869",
+  "board_regs": [
+   {
+    "reg": "0x100F",
+    "value": "01",
+    "unset": "00"
+   },
+   {
+    "reg": "0x1014",
+    "value": "01",
+    "unset": "00"
+   },
+   {
+    "reg": "0x1017",
+    "value": "02",
+    "unset": "00"
+   },
+   {
+    "reg": "0x1034",
+    "value": "02",
+    "unset": "00"
+   }
+  ],
+  "key_place": "0x5F000"
+ },
+ "extras": {
+  "silma.noi": "4f0477abc669451f0cba68410e650c5e941d0560af0a84e7288a47525feb1b7d",
+  "silma.map": "1e01ef62b331bd031137912d0a3cb2c673ef2ee7874b2ef5cda1cf39b0e7ffe4",
+  "rst/build_board_pcb800869_edid_bytes.rst": "d43d9a79ade0e02f465daa953c697e47237d1734e31380cad3fa416568056ddd",
+  "rst/build_board_pcb800869_keys_cfg.rst": "ff83eb4b98a50b0c57400d6dfba75eef1fca7f2c47b7a59be0785a11fac1ed38",
+  "rst/build_board_pcb800869_menu_cfg.rst": "097149cf634f306f32996d0f421fcb8309c8e1621ae058cf984f341d8cc3a77c",
+  "rst/build_board_pcb800869_panel_profile.rst": "6757bce20af213982e6fc66a9f0f3f845e12a8be331db17501f419dee08d0b8b",
+  "rst/chip_rl6492_chip.rst": "7836eeff014db1c7ceb310b1d54a3e56fae2e7251ddbab08317e9d35bd50f9be",
+  "rst/chip_rl6492_gpio.rst": "99d67146125365c6fec0024e3af0fbed8decaa5ec572c2b1dd4f650ada4c6bf8",
+  "rst/chip_rl6492_hdmi.rst": "592e6ad46b13088633b199ab77b7050f301106b8ecaa464b80d4ac01fb852bb9",
+  "rst/chip_rl6492_rxphy_bands.rst": "bd8b7dc5dafb9a98677dd891770f7c777d2e27a734a3cf1ec843eb09bd3447d8",
+  "rst/chip_rl6492_scaler_coef.rst": "643293e8d504f841cbbc3b9d93dc2f89b72649ca018a2ac78c6fbf8ce5f6ccee",
+  "rst/chip_rl6492_seq_tables.rst": "0d9011ac1eb27e0702f0c0bcdaca62018e1936f010748fa185375e40da040700",
+  "rst/hal_clk.rst": "3716723459cf3eaac1184c91455a38d12ac22542d8dc4b6e0b55d210f319199f",
+  "rst/hal_clk_pll.rst": "70f32a14e0b824942ec5a57a471cff66c37225569249706ade6b4188123d23ac",
+  "rst/hal_delay.rst": "11570c1c464d20b99f6dd3b90f634d73d627cdd513fa2160c35300a2081a801b",
+  "rst/hal_led_pwm.rst": "dc68204f2463698bc878ec85a200aa0aa483422505e8facff48ce8916ec95d2a",
+  "rst/hal_led_soft.rst": "79ed766494ffc2baac9916d1fdeaf3ce56c6dc50d089972a8c676ff3fd05540b",
+  "rst/hal_reg.rst": "794353a6ed9f4d10a4cc9b07c3fe59e7e33772f395aaef160a3d8429efaba6f0",
+  "rst/hal_spin.rst": "b4846e1ee2c58558e55b814fbdbeea5ce1c5fc5243345a9cc4656a22d0729c1b",
+  "rst/ip_colour_colour_srgb.rst": "db0d9aada5ef2ebcd1b378b9878668e7909e29bd7f88a23ec8a8abca0a25e4e5",
+  "rst/ip_colour_contrast.rst": "1f73cb13615a95da456d73dd6bf52994a085508281cc2ca80fa1ec5b632e0f4e",
+  "rst/ip_colour_csc.rst": "5a6fe60c07c0136d0ae4df7c384572e51f1c9e7b0d9d579c68f9925c8e6fb8aa",
+  "rst/ip_colour_dither.rst": "0e0f327622f70da085ef1ab6032a1b7733bc6ea4cf047bfe9d87b9f76a6b287c",
+  "rst/ip_colour_dither_tables.rst": "e45d1c87e8ec59bccebcaa33029eac296afd4f99646f68c48238000ea7320196",
+  "rst/ip_colour_sathue.rst": "c40c93a9920abb1ad4bcf79cdb4c700202ca6fadd69ea5e3741b414a7601983a",
+  "rst/ip_colour_sharp.rst": "ae88534c5e7727c9c419e86352be869f7f471c57ec64fca89797309754443275",
+  "rst/ip_colour_srgb.rst": "88bde2804f23c36680d9d1305f59f49b09615480e0605f3a5f29b635a14aa049",
+  "rst/ip_dbgslave_dbgslave.rst": "e2b2dec7ac403283f4baa6ff53e49a789dfd91014c345d923cfa1bd4f93bbaf7",
+  "rst/ip_dbgslave_dbgslave_ci.rst": "3f95aee440a0539c86f66e2d463b86c0453c11e6f84c49cb45f5ccacd86504ac",
+  "rst/ip_dbgslave_dbgslave_dbg.rst": "6f5c697e019283d42ead5159b9c9ab2543eb7e31bae0e4e9e047ef473b15b925",
+  "rst/ip_ddc_ddc.rst": "c15ed00955bd79b0f2735738a3540220a74f34687f325bae1075fb3134f73948",
+  "rst/ip_dpll_dpll_fit.rst": "48d83fed66e02ccf26c551ef97fedf67d61dccc7472af7b73b071f7e9dcc8988",
+  "rst/ip_dpll_dpll_nf.rst": "4355b274864dc0a42d0e926cc2cdf9c39e87a1eddff41d4f4f7f8feee78e009e",
+  "rst/ip_edp_aux.rst": "62f23bb34e42895dec1a18aa747b4d984908b5b8419c89f677c2d3d62104f56f",
+  "rst/ip_edp_aux_lab.rst": "751b92a8dbf8deacb0f9083362df072bc7e6d42a49f34e36dfeec4ff1458101a",
+  "rst/ip_edp_edp_clk.rst": "8ee9b80f7b524160d4b82899436108df7116c5b648f22ab9ae49e132851329d0",
+  "rst/ip_edp_edp_lab.rst": "b67c41bb32a451003fbae975d72853be6e1330a5f1395f1fa948b3b47fefeb6b",
+  "rst/ip_edp_edp_lt.rst": "3ee174e5ad92d6792843aeea6799a2689a8b0ca88c652e0422258fd7af7009de",
+  "rst/ip_edp_edp_phy.rst": "f4b3cedee8d62ae7ddf03cd3617bbdb668f0050046a9d9f3c5cf30fb8dceda9b",
+  "rst/ip_edp_edp_stream.rst": "abb437123ecedc88fb2dc14f4d2b64835d8c51cf29922d2168160dd745cee860",
+  "rst/ip_edp_edp_video.rst": "0d97c364470b8f9947ee4ef0120121ef67103f73b14bac49988b81e7e36f2ec7",
+  "rst/ip_flash_flash.rst": "f695830236373bfa0872a620b4458afecba0dff55b6eb36f4cfa9a7f8c16afc0",
+  "rst/ip_hdcp_hdcp_rx.rst": "0b693e6527e605a7ea405d32e4b8600a7fbe65ffc2e96129ba936a3eaeeff3b1",
+  "rst/ip_hdmi_rx_clkdet.rst": "6d2c943c32b72a6e895484f7c623d65369ece69e67619a210ee804d3336e2c01",
+  "rst/ip_hdmi_rx_mac.rst": "a84778504fa0eddf2cbab8825b820db8ad26053a62396ca7184dcaeb6c54650d",
+  "rst/ip_hdmi_rx_phy_rl6492.rst": "4992fdd2f0c3abb1c2615a7afec1913294bdba3a29a96bef38e257f28f972c9f",
+  "rst/ip_hdmi_rx_phy_rl6492_lab.rst": "45f040458f3814c2424d4cb4cec6719603161f84511d591a32f078ec18f1e406",
+  "rst/ip_hdmi_rx_tmds_crc_lab.rst": "a4c41bdb2abf004e053812e029fe16c3c02fc65a042dbce9db540c796d2fef78",
+  "rst/ip_lab_lab_hw.rst": "1a3de9af41e6196321711796f89c4b268e52e1627c16bc5d1b136ca542a3a9ab",
+  "rst/ip_measure_measure.rst": "a846687044146931622c4c26eb9d0b980ca64cbad8f315630632710a974f20a1",
+  "rst/ip_osd_osd.rst": "b84eb0c9c23512580facf0503c1e68641a2e3f77559f10a1151aab5ea0d2c335",
+  "rst/ip_osd_osd_bar.rst": "27e5f94cf3b337d74d8868aa3440271463bc2d14bdae9a1a4f20114c6cd3026a",
+  "rst/ip_osd_osd_letters.rst": "bdae183b520d716abc27a2568e4c375c907c238cbba294f617ee35d7abb40613",
+  "rst/ip_osd_osd_pool.rst": "4b96fdf81184c7da09b45f22ec1f61d986ee86a96251ce189749597111df5ad6",
+  "rst/ip_osd_osd_pool4.rst": "a4334466419f4def24facf74650dd45f07a5fbbe580df4edeb396abe2ef1c611",
+  "rst/ip_osd_osd_pool4_read.rst": "cee68a10085368767c7a23373d2571a3c70aeecf29d3070ec3562d3462060d12",
+  "rst/ip_osd_osd_pool7.rst": "757f8942c8c6cc58fd85b4f8f096b1fffcfdc0aa7986757adc80f59ce8124a7f",
+  "rst/ip_osd_osd_pool7_read.rst": "e7064b409ad33eba14328ce380a98c22750d99c289cba08e93d84e027ee85667",
+  "rst/ip_osd_osd_pool_read.rst": "9cad217bc37ba4d8700e2cce92996e2406566dcd1442020832e5dbb1415802a8",
+  "rst/ip_osd_osd_text.rst": "ecedf21990713ca05933ff6075ba91202033fd424f0035e3869bd4899bbeec90",
+  "rst/ip_osd_osd_text_run.rst": "579a32fc383bc8d4b369a7a9fa6abcb0d53f2c939d281dae3d663bb85cfba57a",
+  "rst/ip_osd_osd_tile_read.rst": "9da1bfe3198279ab7b5c539455fa3aded0667dd0e313e31c7d980a96a72b4758",
+  "rst/ip_osd_osd_tiles.rst": "da523b644bc76b75905a676f8aef40e5dbb3cf38704e0e86ef7784ff36b752f5",
+  "rst/ip_pwr_pwr_group.rst": "ccfdadfa1d28def4403bb7381079924ab28e825bcdce1f65e3f230a22af5fd5c",
+  "rst/ip_sar_adc_sar_adc.rst": "3f8a1ec80e911689130f866a11db26d1bf2e4a2c99dd24df1afcfaaa56c188e8",
+  "rst/ip_scaler_scaler.rst": "ffdea97323f512c8aac44853ea1dbe31e9fcdfb3485ee8112a2eac95e06b0be7",
+  "rst/kernel_bankcall.rst": "5d1b737ea7cd4e2383c2a03ad513c08c16af9eece2072e9024be9cdaceb2db30",
+  "rst/kernel_bootmark.rst": "b3ce6cdaaf55df3ca396f0b25efc43e08b4ddb2e414354762045a4d858017757",
+  "rst/kernel_bootrec.rst": "7ca8aa75c32c54a6073ec969dcf005379889c1b710d4c764be86baae75500a96",
+  "rst/kernel_crt0.rst": "25a45571216f30391df4de4e1cd780af916e4386ced0c9e3b0765c5c630f5b23",
+  "rst/kernel_idle.rst": "c58c31147e5876746f075241e73cc245abbe7ab783736e4f80454c0c76e9bc4f",
+  "rst/kernel_init.rst": "b8ba2679af11077ee4a3db62dcec06294a6f90e481af02633d1fc5c14b1b5479",
+  "rst/kernel_isr_exint0.rst": "5971f2cf83c57be906f6b83357c8e1caaa644c96d538c3ce82d52216a194834a",
+  "rst/kernel_isr_exint1.rst": "3759e3a4fc7febaaf5b096a17234155f3c5f583695080b3003d42804e65788ef",
+  "rst/kernel_isr_int2_wdt.rst": "3764f016bf703ad452cc181cc978f69ba7df76c7870d53e8765e03e7089b1b7a",
+  "rst/kernel_isr_timer2.rst": "2eac974a36edcc4264f5780901a491a14937de011de10cd9f02b1db679ef0eac",
+  "rst/kernel_now_ms_dbg.rst": "4aed576fb59a5a9825ca8d4d8231eaa44fb53684d5cb9bab0e516b225b332b90",
+  "rst/kernel_sched.rst": "9e2a14aba6bea62c617d244ade46685907d4c1537c14c801ee23b26f74975406",
+  "rst/kernel_tick.rst": "35f36e5963cd2a5298394ed7fae52850b7ba5134659027b7f952b937021de0a1",
+  "rst/kernel_vec_core_off.rst": "a760a75c198cfe15e628518cb3659dc207b0935377c4859edd8acde7e675cf33",
+  "rst/kernel_vec_timer1_off.rst": "560d6d6ec73939defcb9901528bf7aa7f585ee1b8f915dead31907c4d813904d",
+  "rst/kernel_vectors.rst": "4be372f36af45389a6cb5a0e29911b15506fd4af8530f04d4480b8d20f117fbd",
+  "rst/kernel_wdt.rst": "c5fe57425ab24095163251f9b43500be82c1575c716439feff1bb2d08410294c",
+  "rst/kernel_wdt_dbg.rst": "c78ff3122d97a22136a80361068e0adf5105fc57346632cd6c0597f14d4f09a6",
+  "rst/kernel_xcopy.rst": "ce378826105a99af0298532bf30cd84b9807d5c9a7e58997f53a8fa892fece56",
+  "rst/kernel_xram_abs.rst": "bdf1191b0bb7ced229d373fe647047535619f3a67dc00d9d3f14d5fcca4ef1dd",
+  "rst/lib_bootrec_calc.rst": "ea5a1d675da8252b60804a813eeff90477f4d3d02682b7442fca56b3d5696407",
+  "rst/lib_cdr_learn.rst": "cfe0fac58d21bd55fa54357cc2a024e98af0de8e137bca5bace5d6bbb001fc24",
+  "rst/lib_disp_plan.rst": "6124d2668f594a4f5996650b4e456c55136c5289cc5a449b032d440131db3dcf",
+  "rst/lib_disp_tune.rst": "221374b943bc7349e5820bd8248bfef28418d581b98abcbae86635033096df39",
+  "rst/lib_dp_link.rst": "5eaa297cb4693ef91d9bde32d28e2e661e886fc1a22e5e1158b2262bdc7e3a89",
+  "rst/lib_info_calc.rst": "bb37c3445d3fd2baa1c4d4c5a6f867ccb304d7cf6e953c1acc8e32076ff0aa98",
+  "rst/lib_key_event.rst": "da710eaa003859638180599dc5eec536a3e42a26cea0310ad3d2840b087460dd",
+  "rst/lib_key_scan.rst": "189294e743206b9ff422ed1ea2ef1af04eb2b5733af801f12440f4605cdbd414",
+  "rst/lib_link_quality.rst": "db5dd1759c59eb73d760a50c8dbbcb790dae3eda25a7a304b9ac32f780d2eb19",
+  "rst/lib_long_div.rst": "4c74fdc4dc15647cfd8341bc5754c28b64cc894e47cdf170412d8ba36bc6b2bd",
+  "rst/lib_mccs.rst": "070f05ce43cbc96dee8a7f3d755650c994b87651f0452389d8011e8694816a0b",
+  "rst/lib_mccs_caps.rst": "b7d1a764852b2184a11e2ed7658a1b747c5531db0674486de7a06f4086b98569",
+  "rst/lib_mode_policy.rst": "6bb8db7c4cc65b5ac36d5e32021606f7b875bbc43a95164482081f0a3e695040",
+  "rst/lib_osd_menu.rst": "ba7a230badf309a6bbedb244862af17d7c53e2989544fe1fabe858ffdb46b08f",
+  "rst/lib_panel.rst": "529831e91a221054a3f84d1c21cf0025b5a5fb486c4a0571b20f929fe800dcfb",
+  "rst/lib_panel_facts.rst": "63d166de5d3635e77b8ac4523c786baedde93c5ddf22b2f8601251d56977b54d",
+  "rst/lib_rate_window.rst": "7c48638cc753ae8148063bec9ddd997d36a9748a0d2beda9c32f24a2ed37356a",
+  "rst/lib_seq.rst": "57eb9b8882f5e6f30bd60174747f3724a192fe84e4ee22719498aa574e4c1e46",
+  "rst/lib_settings_log.rst": "48015afd7b5f81b0132c244c39ddb81c5f1d1b4a280278e266441695580da143",
+  "rst/lib_settings_values.rst": "da26b965ef0afcb91ee904a87f333c6eee6b26e2cc787f99051b6c430db9caf3",
+  "rst/lib_tmds_rate.rst": "c7d7ddd1d143d28f1efb32f953072eb7a2852fd07eb895889b353779d13d0384",
+  "rst/lib_video_timing.rst": "4322d9f406971464055becc88f95e026c5fbab08aa5283d76bd61447baadef8a",
+  "rst/lib_work_arena.rst": "8e2e2be3587ce5e7626c003522351c34350f27b07dc1e7fde6db8be4cbb129c2",
+  "rst/svc_svc_bl.rst": "6d242422082130051047cb73f5ae6414ba85f5b5955ed3ebbdd741ccd7acc8b0",
+  "rst/svc_svc_boot.rst": "9710ba2d77f88327c81cc3ad5490ac6e11b6e080169ee397f7acb4c996869a0e",
+  "rst/svc_svc_calib.rst": "43741123377e2deeb93cacf7bcd59cad6c9d6e6f21a9aa1bc3ad382ada9555df",
+  "rst/svc_svc_clk.rst": "27c2cf8abbb15f04b203cc836408180333e527ec29658a19a4d8861f68c96cc7",
+  "rst/svc_svc_clk_sleep.rst": "e0591dec3ef33c681e185e1f3deebd92a4cb2454b5e913425ed5b66c54debd55",
+  "rst/svc_svc_dbg.rst": "e77a2a55f9d5d90e3f16974c966a854f230c07f203dcdac6c4f2f93cbf7cff87",
+  "rst/svc_svc_ddcci.rst": "cdb8e2536b556f43b4cffdf85e063dd3e4eb45105e8dd835ee1455e6cd8ebbc5",
+  "rst/svc_svc_disp.rst": "52d36bef06ca90f8cc8068a8def40be141a6d9ebdcaa2080c69a2a68173d8a89",
+  "rst/svc_svc_disp_boot.rst": "1ee8d216d46beb341fa5d9a4d35a52c1b1e9772ec483bd4d3a9015d081b9ec90",
+  "rst/svc_svc_disp_dbg.rst": "f0d003ef89e8c5cf976e162b9f62f17cbb166d42dba6a04e758698c46db08b01",
+  "rst/svc_svc_disp_pic.rst": "e0cdba939e3af7f4f5548685e5bd255983a98acb2ed344f7baa07cd4ff41293c",
+  "rst/svc_svc_disp_sleep.rst": "13458d8325e66859fa68bd94a33d2b3a671e831f13931c04851dfe192b658d64",
+  "rst/svc_svc_hdmi.rst": "53f1913045f48be9ed48875c5a82d7c37e4cde5b01064906d5de56b5521f2463",
+  "rst/svc_svc_hdmi_glitch.rst": "eb97d02f6f810fad1f383371771d11098a2a29cf084b0832b8f93752852ca530",
+  "rst/svc_svc_hdmi_hr.rst": "57506eaba11cc422567ead494d66d1cec65715e331cc8c5fed2c46e8ae7c5c65",
+  "rst/svc_svc_hdmi_lab.rst": "138e8b17c328c7095bbf3c1779adfba2366dda73f03c65d9b1677e7b603fd71a",
+  "rst/svc_svc_hdmi_learn.rst": "dce658243c2c4a338fca5e96b95bd29fb0b2ce4322ba333dcfc5a4b599405af2",
+  "rst/svc_svc_hdmi_lq.rst": "661654b538e7e63c3db449021e1d4641a480b7764778dd96ba5d075d34d44242",
+  "rst/svc_svc_hdmi_pwr.rst": "92f434a351a757b99a55568a3e3c2715f6bec135f510ba57f496c0850c7c1816",
+  "rst/svc_svc_hdmi_ring_lab.rst": "ce301385fc9be70c008ee7a1aaab1bf30e7bc193936ff32b36ca6a7e6fa50be8",
+  "rst/svc_svc_hdmi_tcrc_lab.rst": "c60d13a2ef46ffb4bd1d0c6cc2eae5b42f75fa261e0bd36eebdc5ac361614eab",
+  "rst/svc_svc_keys.rst": "912bf44d5b82e8f7d1608c4575ba76e6ca8489c42b2c589dba3616edefc4fee3",
+  "rst/svc_svc_lab.rst": "e28e4b346310ba6100b47538785d5f9858d3c89f1e470cbbb5563bc0b87f3036",
+  "rst/svc_svc_led.rst": "b4d4cf1746e6015491bf7223f10c52eba4e0171fc5f20226cb4976db311390e8",
+  "rst/svc_svc_menu.rst": "11151e012c568775bcbe8d9513e895a67fb287655e2e17049dee7a2d3875f4d9",
+  "rst/svc_svc_osd.rst": "7352528126ced8b37028d5c256f6918af6018dd066342eadfdeef2456530c661",
+  "rst/svc_svc_osd_live.rst": "18389605a8165458978e4c5adea4ab5e1048c21c51114c8c9be324a1fb123a15",
+  "rst/svc_svc_panel.rst": "cd68fa79fec0e6ce685ae46c921939b044a1a39c1d229ce38ad13d4fb6792e27",
+  "rst/svc_svc_panel_data.rst": "5f20e5800dd8dbfc6b965e534fbfca9fd67a8be65ad3bdd18271cf53c6b6e2ac",
+  "rst/svc_svc_panel_dbg.rst": "cbb61ea9b03603138e802a8f0e985a9b8af3387ba8587d92b95a03aa96df14ff",
+  "rst/svc_svc_panel_id.rst": "75760a8fd8f17dfe2b3ccab41ac59c15cef9df6f33bebf07a44d8c2a3d14ecd5",
+  "rst/svc_svc_panel_jobs.rst": "e9e2cb182b7e89c81531db2be4c460ac4d938cb0caa389fe4368396243b02924",
+  "rst/svc_svc_panel_lab.rst": "ccdd79ba2c8319a0380bd0de7e42d9886eec17e023b55bf538b34e7775861d02",
+  "rst/svc_svc_panel_lt.rst": "b26d9417be6cf4ef6314b4e9e356ba19bde9222ce37ef425add337ab538f1432",
+  "rst/svc_svc_panel_power.rst": "eea76af35d5edd5f67ff9ddefa7e4315ff03fc0a3111344376c22303425f8905",
+  "rst/svc_svc_panel_psave.rst": "b1a688512373fbafb426b172cebadd21eb162d4266d61cdf8fe07a11f37cd0f5",
+  "rst/svc_svc_panel_stream.rst": "8437ceeabdfd57dbe99a526ef1a61b078a99a215ad7020fa59dfd7fce184da7e",
+  "rst/svc_svc_set.rst": "6c5082fb91120df1b29522c3e494bae556f8ec8c78bb896c0bbbf238215e4330",
+  "rst/svc_svc_start.rst": "496235b0d0ae5103caeee9c8468f18185382dbd9fb2c8db9533ffeaec5412c8e",
+  "rst/svc_svc_status.rst": "c44cd55f744f1994ae93cf7439a15d865ba40bdfe03eb829abb93afed2428008",
+  "rst/svc_svc_vcp.rst": "57716051e77ecefad91f2678a3192332d6749cd42ab7cad679806792c92693c8",
+  "rst/svc_svc_vrr.rst": "6db410688c075185fd11e5d3d51d84d239fd722e87edd90b177cfd0d23d55779"
+ },
+ "licences": {
+  "OFL.txt": {
+   "sha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+   "covers": "bank2 to bank4 OSD tiles (Inter, OFL-1.1)"
+  }
+ },
+ "toolchain_lock": [
+  "# Silma toolchain lock (design:hal). The build host must report these versions and hashes.",
+  "sdcc 4.6.5 #17339",
+  "sha256 d0edf720bfc5e10e32df12cf8211aa25e8003169af7733c718468e23619f3c6f bin/sdcc",
+  "sha256 32f05a33711ad9d747cc278ae2472bcd8cb315d18672bc38a18f23a9e48670d7 bin/sdas8051",
+  "sha256 d1367cae324bf992c87b39e7ef5dc9e3d955456eaf8deb6dc14e09e26fe357d9 bin/sdld",
+  "sha256 2dc2687b912a8ce284083b6bbf36c10e106bfe5f66e57863cdc850509b5973d6 bin/sdcpp",
+  "sha256 bd861292ee6efef230d2234c52775484b75460fa392fb42a577989fac435e3e3 share/sdcc/lib/mcs51-large/libsdcc.lib",
+  "# the SDCC project's own build of that revision, all files above in it: size, SHA-256 and the one place ./silma build fetches it",
+  "# from (tools/silmalib/compiler.py). The source of the same revision lies beside it.",
+  "archive 22014942 b361d619a90f6f1205b8d286356af505440258b97c71a24108fbeb33319d9d64 https://github.com/patapovich/silma-rtd-fw/releases/download/toolchain-sdcc-4.6.5-17339/sdcc-snapshot-amd64-unknown-linux2.5-20261204-17339-cf-x86.tar.bz2",
+  "flags -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm",
+  "# style gate (tools/gates/gate_style.sh, CONTRIBUTING.md coding style): Debian 13 packages on the build host and",
+  "# the vendored checkpatch of Linux v7.0",
+  "clang-format 19.1.7 (clang-format-19 1:19.1.7-3+b1)",
+  "sha256 1f3dfb3ab441c398f7235af92093a94ab817f729d88d9af20952f2ce14b42d23 /usr/lib/llvm-19/bin/clang-format",
+  "cppcheck 2.17.1 (cppcheck 2.17.1-2)",
+  "sha256 5c95af7ee60e8752662e9dc972b719a95ed68c44b0d37a70dace041fe2294b0b /usr/bin/cppcheck",
+  "checkpatch Linux v7.0 scripts/checkpatch.pl",
+  "sha256 3537574b3b5bc92b946547a0a6f1a2bfec92b63a3c9315d697761101987cf283 tools/third_party/checkpatch/checkpatch.pl",
+  "sha256 3c1526d0cc6365d6b637b35e4705e24add3c4a1d4e73bc261cab7f6ee4079264 tools/third_party/checkpatch/spelling.txt",
+  "sha256 ea064f6916a74763468037494aeb270aae34b7c97617e84d424ca5b8733539b2 tools/third_party/checkpatch/const_structs.checkpatch"
+ ],
+ "bank1": {
+  "file": "silma-pcb800869-debug-lab-bank1.bin",
+  "sha256": "f09509ed0434f7604c38954e09036ea0aed75d948139d8fe48487cb368df2ed7",
+  "bank1_bytes": 28169,
+  "common_end": "0x6FFF"
+ },
+ "bank2": {
+  "file": "silma-pcb800869-debug-lab-bank2.bin",
+  "sha256": "0d66ef9811ebb3ef8fae0eb8b5d32f1e02cb5a3572487cea6904198c5db7910d",
+  "bank2_bytes": 30472,
+  "common_end": "0x6FFF"
+ },
+ "bank3": {
+  "file": "silma-pcb800869-debug-lab-bank3.bin",
+  "sha256": "1badc40460739765b3a3c42ba103a535521cfd02f2198ba7dad6f59b57cde244",
+  "bank3_bytes": 31183,
+  "common_end": "0x6FFF"
+ },
+ "bank4": {
+  "file": "silma-pcb800869-debug-lab-bank4.bin",
+  "sha256": "9ef73e4e4e7584f19648d0c08e2819f6969baf4937674c5ddb78d79abff4d07b",
+  "bank4_bytes": 28153,
+  "common_end": "0x6FFF"
+ },
+ "bank5": {
+  "file": "silma-pcb800869-debug-lab-bank5.bin",
+  "sha256": "f8f7e75f34cf957a79a56980f3c7100677af805fb8d2ce320fa2204f704dd431",
+  "bank5_bytes": 27082,
+  "common_end": "0x6FFF"
+ },
+ "bank6": {
+  "file": "silma-pcb800869-debug-lab-bank6.bin",
+  "sha256": "e2c3e149336cece35fa5f9ee245221db5c104194eb65ce0109083d86cc43066e",
+  "bank6_bytes": 23592,
+  "common_end": "0x6FFF"
+ },
+ "bank7": {
+  "file": "silma-pcb800869-debug-lab-bank7.bin",
+  "sha256": "6ff793d30e3b2a9098c5236f7a07cb19e451a240be7182397a94526d2b15c2f4",
+  "bank7_bytes": 16955,
+  "common_end": "0x6FFF"
+ }
+}
