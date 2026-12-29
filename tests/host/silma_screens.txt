@@ -347,7 +347,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Find the voltage (the data sheet of the panel) and write it into that
                              line.
   STOP  panel supply    The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf
-                        line 33).
+                        line 34).
                         Why: The wrong voltage can destroy the panel the moment it gets power, so
                              Silma does not guess.
                         Do:  Find the voltage (a meter at the panel connector, or the jumper setting
@@ -367,7 +367,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Look it up (the data sheet of the panel) and write its name into that
                              line. The names: hw/connectors.conf
   STOP  connector       The connector of PCB800869 is not on record (hw/boards/pcb800869.conf line
-                        26).
+                        27).
                         Why: Two connectors with the same number of contacts can be wired
                              differently.
                         Do:  Look it up (the seller's page or the board itself) and write its name
@@ -399,9 +399,9 @@ hw/boards/rtd2556t_97.conf: no mistakes found. Every line is a value Silma under
 
 Still to do before this board can be used in a new pair:
   line 7: printed = not read yet
-  line 26: connector = not known: the connector, one of the names of hw/connectors.conf
-  line 33: supply = not measured: the supply voltage the board gives a panel
-  line 34: backlight = not known: what the board offers a backlight: none, led strings or supply N V
+  line 27: connector = not known: the connector, one of the names of hw/connectors.conf
+  line 34: supply = not measured: the supply voltage the board gives a panel
+  line 35: backlight = not known: what the board offers a backlight: none, led strings or supply N V
 [exit 0]
 === build
 $ ./silma build
@@ -601,7 +601,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Find the voltage (the data sheet of the panel) and write it into that
                              line.
   STOP  panel supply    The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf
-                        line 33).
+                        line 34).
                         Why: The wrong voltage can destroy the panel the moment it gets power, so
                              Silma does not guess.
                         Do:  Find the voltage (a meter at the panel connector, or the jumper setting
@@ -617,7 +617,7 @@ Panel  9.7 inch panel "097L1JY12A", 9.7 in, 2048 x 1536   hw/panels/097l1jy12a.c
                         Do:  Look it up (the data sheet of the panel) and write its name into that
                              line. The names: hw/connectors.conf
   STOP  connector       The connector of PCB800869 is not on record (hw/boards/pcb800869.conf line
-                        26).
+                        27).
                         Why: Two connectors with the same number of contacts can be wired
                              differently.
                         Do:  Look it up (the seller's page or the board itself) and write its name
@@ -992,7 +992,7 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
               (hw/panels/097l1jy12a.conf line 22).
           (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
     -  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
-          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 33).
+          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 34).
           (and 2 more reasons: ./silma check pcb800869 example_fhd_133)
     0  mine is not in the list
     ?  help me find out
@@ -1128,7 +1128,7 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
               (hw/panels/097l1jy12a.conf line 22).
           (and 4 more reasons: ./silma check pcb800869 097l1jy12a)
     -  EXAMPLE-FHD-133 (made up)    13.3 in  1920 x 1080  eDP
-          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 33).
+          The supply voltage of PCB800869 is not on record (hw/boards/pcb800869.conf line 34).
           (and 2 more reasons: ./silma check pcb800869 example_fhd_133)
     0  mine is not in the list
     ?  help me find out
@@ -1178,7 +1178,7 @@ Panel  EXAMPLE-5V-116 (made up), 13.3 in, 1920 x 1080   hw/panels/example_5v_116
                              firmware can prevent that.
                         Do:  Choose another panel or board. If one of the numbers is wrong, correct
                              it: hw/panels/example_5v_116.conf line 20 or
-                             hw/boards/example_board.conf line 30.
+                             hw/boards/example_board.conf line 31.
   ok    lanes           panel 2, board 4
   ok    lane speed      2.7 Gb/s: the picture needs 3.33 of 4.32 Gb/s
   ok    pixel clock     138.65 MHz (h total x v total x refresh); the chip has been run up to 218.7

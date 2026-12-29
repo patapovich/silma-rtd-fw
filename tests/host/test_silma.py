@@ -81,7 +81,7 @@ UHD = put(FHD, name='EXAMPLE-UHD-156 (made up)', connector='edp 40 contacts', la
 # ---- 1. the screens --------------------------------------------------------------------------------------------
 
 def make_tree(d):
-    for rel in ('silma', 'tools/target.py', 'spec/panel/panels.tsv'):
+    for rel in ("silma", "tools/target.py", "spec/panel/panels.tsv", "spec/keys/keysets.tsv"):
         os.makedirs(os.path.dirname(os.path.join(d, rel)), exist_ok=True)
         shutil.copy(os.path.join(ROOT, rel), os.path.join(d, rel))
     for rel in ('tools/silmalib', 'hw'):
@@ -537,8 +537,8 @@ def test_stand_ins():
 WALKS = (
     ('hk_m2556_e2', 'kv133fh2_a1', '', ['BOARD-OPEN', 'BOARD-KEYS', 'BOARD-NEW'],
      ('timing list = own memory', 'with picture 1', 'interrupt lines', 'keys of the board'), ()),
-    ('jx_2556t_dp', 'sr101qx4_n20', '', ['BOARD-OPEN', 'CLOCK', 'CONNECTOR-UNKNOWN', 'BOARD-NEW'],
-     ('ddc channel', 'lane speed'), ()),
+    ('jx_2556t_dp', 'sr101qx4_n20', '', ['BOARD-OPEN', 'CLOCK', 'CONNECTOR-UNKNOWN', 'PANEL-OPEN', 'BOARD-NEW'],
+     ('ddc channel', 'lane speed'), ('pixel clock = up to 275 MHz: an image needs a lowest value too: "A .. B"',)),
     ('mt2556l', 'tm116wx31', 'panel supply = 3.3 V\n',
      ['BOARD-OPEN', 'CONNECTOR-UNKNOWN', 'CONNECTOR-UNKNOWN', 'BOARD-KEYS', 'PANEL-OPEN', 'BOARD-NEW'],
      ('no line for: flash write protect', 'displayport', 'by jumper: 3.3 V, 5 V'), ('panel ready to link training', 'picture off to supply off')),
@@ -556,7 +556,7 @@ NOT_COMPARED = {
                'reports ids')}
 UPPER_ONLY = ('seen working h total', 'limits preferred h total', 'limits experimental h total')     # one lower end for all: [limits]
 # (the word "reversed" of the dimming line is held by no table either)
-WORDS = {'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
+WORDS = {'quiet': 'held low', 'held low': 'quiet', 'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
          'push-pull': 'open drain', 'open drain': 'push-pull', 'high': 'low', 'low': 'high', 'input': 'analog', 'analog': 'input',
          'RTD2556VD': 'RTD2556T', 'RTD2556T': 'RTD2556VD', 'released': 'low', 'red': 'green', 'green': 'red', '0 1 2 3': '1 0 2 3', '1 0 3 2': '0 1 3 2',
          '5E 60 14': '5E 60 15', '800 mV': '600 mV', '400 mV': '600 mV', '0 dB': '3.5 dB', '2.7 Gb/s': '1.62 Gb/s', '0x': '0x1'}
@@ -589,7 +589,7 @@ def numbers(path, kind):
             pins, setup = gen_board.load(root, name), gen_board.setup_of(root, chip)
             out += [gen_board.render_mk(root, name), gen_board.render(pins, setup, name, gen_board.chip_values(root, chip)), gen_board.render_wiring(root, pins, name),
                     gen_board.render_asm(pins, setup, name), gen_board.render_bl(pins, name),
-                    gen_board.render_bl_pwm(root, pins, name, gen_board.chip_values(root, chip)[0])]
+                    gen_board.render_bl_pwm(root, pins, name, gen_board.chip_values(root, chip)[0]), gen_board.render_cec(pins, setup, name)]
         return out
     except (C.ConfError, gen_board.SpecError):
         return None
@@ -654,7 +654,7 @@ def test_gate():
         broken('a protected place is missing', one, lambda t: re.sub(r'(?m)^settings 2 .*\n', '', t), 'HW-FLASH')
         broken('no keys to keep, but the table names a place', one, lambda t: put(t, keys_of_the_board='none'), 'HW-FLASH')
         broken('the option of the buttons is gone', one, lambda t: re.sub(r'(?s)\[option button-direction.*?(?=\[pins)', '', t), 'HW-BOARD')
-        for what, old, new in (('interrupt lines', r'^(audio .*)$', r'\1\ninterrupt lines = quiet'),
+        for what, old, new in (('infrared', r'^(audio .*)$', r'\1\ninfrared = none'),
                                ('[sound]', r'^\[protected flash\]$', '[sound]\noutputs = headphone\namplifier = none\n\n[protected flash]'),
                                ('with option', r'^(led 1 .*)red$', r'\1red, with option button-direction')):
             broken('a line no image takes: ' + what, two if what == '[sound]' else one,

@@ -22,8 +22,8 @@
 #define OSD_FIX_WIN_HOFF      0xAu  /* win_hoff */
 #define OSD_ENGINE_WAIT_MS    40u   /* engine_wait_ms */
 #define OSD_FIX_WIN_HOFF_ROT  0xBu  /* win_hoff_rot */
-#define OSD_FONT_TURN_POLL_MS 20u   /* font_turn_poll_ms */
-#define OSD_FONT_TURN_POLLS   100u  /* font_turn_polls */
+#define OSD_FONT_TURN_POLL_MS 3u    /* font_turn_poll_ms */
+#define OSD_FONT_TURN_POLLS   250u  /* font_turn_polls */
 
 /*
  * blend of the panel colour: level from style.tsv blend_opacity, round((1 - opacity) x 256), the
@@ -51,14 +51,14 @@
  * w(i) = (1 - i / n)^2 in 255ths per step (tools/gen_osd.py style_fade)
  */
 #define OSD_LEVEL_MAX      255u /* the blend level: osd_level_hi : level_lo, 8 bits */
-#define OSD_FADE_STEP_MS   8u
+#define OSD_FADE_STEP_MS   4u
 #define OSD_FADE_IN_STEPS  10u
 #define OSD_FADE_OUT_STEPS 10u
 #define OSD_FADE_IN_W      { 211u, 171u, 135u, 103u, 76u, 53u, 34u, 19u, 8u, 2u }
 #define OSD_FADE_OUT_W     { 211u, 171u, 135u, 103u, 76u, 53u, 34u, 19u, 8u, 2u }
 /* fade-through (svc_osd): the same weights, style.tsv xfade_in_ms / xfade_out_ms per step count */
-#define OSD_XFADE_IN_STEP_MS  4u
-#define OSD_XFADE_OUT_STEP_MS 4u
+#define OSD_XFADE_IN_STEP_MS  2u
+#define OSD_XFADE_OUT_STEP_MS 2u
 
 /* fade level writes at the display enable stop (spec/osd/README.md "Fade timing") */
 #define OSD_FADE_EDGE_GUARD_MS 2u     /* fade_edge_guard_ms */

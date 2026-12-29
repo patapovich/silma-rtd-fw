@@ -38,7 +38,7 @@
 # make pdcfg                                         board/$(BOARD)/pd_cfg.c and .h from spec/dp/pd_cfg.tsv
 # make hdcpcfg                                       board/$(BOARD)/hdcp_cfg.h from spec/board/$(BOARD)_hdcp.tsv
 # make audiocfg                                      board/<board>/audio_cfg.h from spec/board/<board>_audio.tsv
-# make boardgen                                      board/<board>/board.mk, board_gen.h, board_wiring.h, crt0_pins.s, bl_pin.s and bl_pwm_cfg.h (chip, sound, pins, LEDs, wiring, dimming) from hw/boards/<board>.conf
+# make boardgen                                      board/<board>/board.mk, board.h, board_gen.h, board_wiring.h, cec_pin.h, crt0_pins.s, bl_pin.s and bl_pwm_cfg.h (chip, sound, pins, LEDs, wiring, dimming) from hw/boards/<board>.conf
 # make audio-configs                                 compile check: DEBUG links with digital audio outputs, with a line-in and with no output
 #                                                    and the images with the backlight on a PWM of the chip (BACKLIGHT=hw-pwm)
 # make panel                                         board/$(BOARD)/panel_profile.c from the files in hw/
@@ -135,7 +135,7 @@ $(error no image for the panel $(PANEL) that also takes the id [$(ACCEPT_ID)] (t
 endif
 endif
 PAIR_FILES := hw/tested.conf spec/panel/panels.tsv hw/panels/$(PANEL).conf hw/boards/$(BOARD).conf tools/target.py \
-	tools/silmalib/conf.py tools/silmalib/values.py
+	tools/silmalib/conf.py tools/silmalib/values.py hw/schema.conf
 # a board with only a first image yet (FIRST_ONLY := 1 in its board.mk): no DP or HDCP files and no driver for every block, so
 # there is no normal image of the full firmware for it. Three goals build that firmware: link compiles and links the full
 # module list and stops there, trial also runs the gates and makes one file for the emulator, with nothing in it that a
@@ -1017,8 +1017,8 @@ audiocfg:
 # the pins of every board by their role (board/<board>/board_gen.h, crt0_pins.s, bl_pin.s), its wiring and its dimming from its file hw/boards/<board>.conf
 PIN_BOARDS := $(filter $(patsubst board/%/board.mk,%,$(wildcard board/*/board.mk)),$(patsubst hw/boards/%.conf,%,$(wildcard hw/boards/*.conf)))
 $(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(wildcard hw/chips/*.conf) $(PIN_BOARDS:%=board/%/board.mk) $(PIN_BOARDS:%=board/%/board_gen.h) $(PIN_BOARDS:%=board/%/board_wiring.h) \
-		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) $(PIN_BOARDS:%=board/%/bl_pwm_cfg.h) $(wildcard $(PIN_BOARDS:%=board/%/vga_cfg.h)) \
-		$(wildcard spec/chip/*/regs.tsv spec/chip/*/pins.tsv spec/chip/*/boot.tsv) tools/gen_board.py tools/board_spec.py tools/silmalib/conf.py \
+		$(PIN_BOARDS:%=board/%/crt0_pins.s) $(PIN_BOARDS:%=board/%/bl_pin.s) $(PIN_BOARDS:%=board/%/bl_pwm_cfg.h) $(PIN_BOARDS:%=board/%/board.h) $(PIN_BOARDS:%=board/%/cec_pin.h) $(wildcard $(PIN_BOARDS:%=board/%/vga_cfg.h)) \
+		$(wildcard spec/chip/*/regs.tsv spec/chip/*/pins.tsv spec/chip/*/boot.tsv) tools/gen_board.py tools/board_spec.py tools/silmalib/conf.py hw/schema.conf \
 		tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_board.py --check
@@ -1026,6 +1026,7 @@ $(GEN)/board_gen.ok: $(PIN_BOARDS:%=hw/boards/%.conf) $(wildcard hw/chips/*.conf
 
 boardgen:
 	$(PYTHON) tools/gen_board.py
+	$(PYTHON) tools/gen_hw_readme.py
 
 # compile check of the audio modules (design:audio): a DEBUG image links with the audio description tests/host/boards/audio_dout
 # (digital outputs, no DAC code), audio_linein (the DAC and the line-in converter) and audio_none (no audio code at all). Links only: no gates, no image files
@@ -1567,6 +1568,8 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_gen_pd_cfg.py
 	$(PYTHON) tests/host/test_gen_audio_cfg.py
 	$(PYTHON) tests/host/test_gen_board.py
+	$(PYTHON) tests/host/test_schema.py
+	$(PYTHON) tests/host/test_gate_hwdata.py
 	$(PYTHON) tests/host/test_silma.py
 	$(PYTHON) tests/host/test_silma_compiler.py
 	$(PYTHON) tests/host/test_cfmt.py
@@ -1670,7 +1673,7 @@ $(HT)/osd_player_expect.h: tests/host/gen_osd_player_expect.py tools/gen_osd_pag
 	@mkdir -p $(HT)
 	$(PYTHON) tests/host/gen_osd_player_expect.py $@
 $(HT)/test_osd_player: tests/host/test_osd_player.c $(HT)/osd_player_expect.h ip/osd/osd.c ip/osd/osd.h \
-		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_letters.c ip/osd/osd_text.c ip/osd/osd_text.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c \
+		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_letters.c ip/osd/osd_text.c ip/osd/osd_text_run.c ip/osd/osd_text.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c \
 		ip/osd/osd_pool7_read.c ip/osd/osd_tables.h hal/reg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -I$(HT) -o $@ tests/host/test_osd_player.c

@@ -221,11 +221,12 @@ static void tick(void)
 	dark_step();
 	reset_step(k_now16());
 	/*
-	 * the closed menu has no use for a held press, so the press itself opens it, not the
-	 * release (spec/keys/README.md "Press kinds")
+	 * the closed menu and a row that goes back have no use for a held press, so the press
+	 * itself acts there, not the release (spec/keys/README.md "Press kinds")
 	 */
-	key_event_early(svc_menu_closed());
+	key_event_early(svc_menu_early());
 	ev = key_event_step(keys_svc.stable, k_now16());
+	svc_osd_press(key_event_waits());
 	if (ev != KEV_NONE)
 		act(ev);
 	ev = svc_ir_tick(); /* the infrared remote (spec/ir/README.md) */

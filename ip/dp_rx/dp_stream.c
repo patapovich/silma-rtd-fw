@@ -784,13 +784,13 @@ static void strm_start(void)
  */
 static uint8_t field_step(void)
 {
-	uint16_t now = k_now16();
+	uint16_t tick = k_now16();
 
 	if (strm.step != STEP_FIELD)
 		return 0u;
-	if ((uint16_t)(now - strm.t_look) < FIELD_MS)
+	if ((uint16_t)(tick - strm.t_look) < FIELD_MS)
 		return 1u;
-	strm.t_look = now;
+	strm.t_look = tick;
 	field_look();
 	strm.looks--;
 	if (strm.looks == 0u) {

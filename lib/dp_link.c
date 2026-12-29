@@ -115,7 +115,7 @@ static bool clock_ok(void)
  *
  * Context: any (pure); the caller sends pattern 1 and dp_lt_lane_set() next.
  */
-void dp_lt_begin(void)
+void dp_lt_begin(void) BANKED
 {
 	uint8_t lane;
 
@@ -140,7 +140,7 @@ void dp_lt_begin(void)
  *
  * Return: DP_LT_SET_DRIVE, DP_LT_SEND_TPS2, DP_LT_DONE, DP_LT_FAIL_CR or DP_LT_FAIL_EQ.
  */
-uint8_t dp_lt_next(const uint8_t XDATA *lt_status)
+uint8_t dp_lt_next(const uint8_t XDATA *lt_status) BANKED
 {
 	uint8_t idx;
 
@@ -175,7 +175,7 @@ uint8_t dp_lt_next(const uint8_t XDATA *lt_status)
  * Return: DPCD_LANES_MAX bytes for DPCD 0x103-0x106 (lane 0 first), valid until the next
  * dp_lt_begin() / dp_lt_next().
  */
-const uint8_t XDATA *dp_lt_lane_set(void)
+const uint8_t XDATA *dp_lt_lane_set(void) BANKED
 {
 	return lt.lane_set;
 }
@@ -188,7 +188,7 @@ const uint8_t XDATA *dp_lt_lane_set(void)
  *
  * Return: true when 0x202 and 0x203 show all three done bits of each lane and 0x204 bit 0 is set.
  */
-bool dp_link_status_ok(const uint8_t XDATA *link_status)
+bool dp_link_status_ok(const uint8_t XDATA *link_status) BANKED
 {
 	return link_status[DPCD_LT_LANE01_IDX] == DPCD_LANE01_DONE &&
 	       link_status[DPCD_LT_LANE23_IDX] == DPCD_LANE23_DONE &&

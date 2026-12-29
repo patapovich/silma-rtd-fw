@@ -88,7 +88,8 @@ static double ref_steps(const struct disp_tune_in *in, const struct mode *m)
 }
 
 /* clock errors in ppm of the display clock against the target */
-static const double errs[] = { -700.0, -300.0, -125.0, -1.0, 0.0, 1.0, 64.0, 110.0, 300.0, 700.0 };
+static const double errs[] = { -980.0, -700.0, -300.0, -125.0, -1.0,  0.0,
+			       1.0,    64.0,   110.0,  300.0,  700.0, 980.0 };
 
 static void test_modes(void)
 {
@@ -158,7 +159,7 @@ static void test_n30_plan(void)
 /*
  * images with bob: 1080i60, whose field lasts 562.5 lines (spec/video/interlace.md B6): at the
  * clock that makes the display frame that long less the short last line nothing is to be done;
- * reckoned with 562 lines it would be some 890 ppm off and refused
+ * reckoned with 562 lines it would be some 890 ppm off
  */
 static void test_field(void)
 {
@@ -178,7 +179,8 @@ static void test_field(void)
 	int16_t steps = 0x5A5A;
 
 	fill(&in, &m, dclk_target(&m) * 562.0 / 562.5);
-	EXPECT(disp_tune_steps(&in, &steps) == E_MEAS, "a field as a whole frame: refused");
+	EXPECT(disp_tune_steps(&in, &steps) == E_OK && fabs(steps / nf_of(&m) * PPM) > 800.0,
+	       "a field as a whole frame: far off");
 	in.in_half = 1u;
 	EXPECT(disp_tune_steps(&in, &steps) == E_OK, "a field: E_OK");
 	EXPECT(fabs(steps / nf_of(&m) * PPM) < (CHIP_DPLL_STEPS ? 17.0 : 2.0),
@@ -193,11 +195,11 @@ static void test_refusals(void)
 	int16_t steps;
 
 	/* beyond DISP_TUNE_MAX_PPM: no trim, steps untouched */
-	fill(&in, m, dclk_target(m) * (1.0 - 900.0 / PPM));
+	fill(&in, m, dclk_target(m) * (1.0 - 1300.0 / PPM));
 	steps = 0x5A5A;
-	EXPECT(disp_tune_steps(&in, &steps) == E_MEAS && steps == 0x5A5A, "-900 ppm refused");
-	fill(&in, m, dclk_target(m) * (1.0 + 900.0 / PPM));
-	EXPECT(disp_tune_steps(&in, &steps) == E_MEAS && steps == 0x5A5A, "+900 ppm refused");
+	EXPECT(disp_tune_steps(&in, &steps) == E_MEAS && steps == 0x5A5A, "-1300 ppm refused");
+	fill(&in, m, dclk_target(m) * (1.0 + 1300.0 / PPM));
+	EXPECT(disp_tune_steps(&in, &steps) == E_MEAS && steps == 0x5A5A, "+1300 ppm refused");
 	/* a display count of other units (half the input count, the pairs) */
 	fill(&in, m, dclk_target(m));
 	in.count_disp /= 2u;

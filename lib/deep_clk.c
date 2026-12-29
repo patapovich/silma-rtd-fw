@@ -6,17 +6,19 @@
  * Silma's.
  */
 #include "lib/deep_clk.h"
+#include "lib/long_div.h"
 
 /*
  * Pixel clock = TMDS clock x 4 / 5 or x 2 / 3. N is a multiple of the 5 or 3, so the ratio is
  * exact, and as large as leaves the PLL a reference of 7 MHz or a little more: one multiple for
  * each 35 or 21 MHz of the TMDS clock
  */
-#define UP_10   4u
-#define DOWN_10 5u
-#define UP_12   2u
-#define DOWN_12 3u
-#define REF_MIN 70u /* 100 kHz */
+#define UP_10     4u
+#define DOWN_10   5u
+#define UP_12     2u
+#define DOWN_12   3u
+#define TMDS_BITS 8u  /* bits of a component in one TMDS clock */
+#define REF_MIN   70u /* 100 kHz */
 /*
  * below 35 MHz at 10 bits one row: N = 4 with 2 x S = 20 holds the 5 (640x480 at 60 Hz has a TMDS
  * clock of 31.5 MHz), down to a VCO of 300 MHz
@@ -62,12 +64,13 @@ uint8_t deep_clk_plan(uint16_t rate_100khz, uint8_t bpc) BANKED
 	return 1u;
 }
 
-/* the TMDS clock is a fifth or a third above the pixel clock */
-uint16_t deep_pixel(uint16_t tmds, uint8_t bpc) BANKED
+/* tmds x 8 / bits, rounded up: as tmds less a fifth or a third of it */
+uint16_t deep_pixel(uint16_t tmds, uint8_t bits) BANKED
 {
-	if (bpc == DEEP_BPC_10)
-		tmds -= tmds / DOWN_10;
-	else if (bpc == DEEP_BPC_12)
-		tmds -= tmds / DOWN_12;
-	return tmds;
+	if (bits == 0u)
+		return tmds;
+	LDIV.n = (uint32_t)tmds * TMDS_BITS + bits - 1u;
+	LDIV.d = bits;
+	long_div_far();
+	return (uint16_t)LDIV.q;
 }

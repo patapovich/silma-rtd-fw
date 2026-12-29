@@ -61,6 +61,8 @@
  */
 #define EDIT_BROKEN 0xFEu
 #define XOR_OFF     0xFFu /* no byte number of a word (osd_st.xi) */
+#define OSD_PLAIN_SHIFT \
+	2u /* 1 << this many bytes of a plain run cost a step what one costs sink_put */
 /* bytes of an entry of the sinks TEXT: a text tile shares its step with no more than its entry */
 #define TEXT_ENTRY 2u /* (tools/gen_osd_page.py TextStore.entries) */
 /*
@@ -79,6 +81,15 @@
 #define MV_OLD_AT       0u
 #define MV_NEW_AT       (VAL_REC_AT + OSD_PG_VALUE_REC)
 #define MV_PILL_AT      (MV_NEW_AT + MV_ROW_BYTES)
+/*
+ * what osd_page_unshut() writes, read by osd_page_ready(), behind the lists of a move: the first
+ * row command, the card's window record, the window of each bar that shows a fill (0 = none). A
+ * page load and a section list use the whole tile buffer: shut_again
+ */
+#define TAKE_AT   (MV_PILL_AT + OSD_PG_PILL_BYTES)
+#define TAKE_ROW  (&osd_rd.tile[TAKE_AT])
+#define TAKE_CARD (&osd_rd.tile[TAKE_AT + OSD_WORD_BYTES])
+#define TAKE_BARS (&osd_rd.tile[TAKE_AT + OSD_WORD_BYTES + OSD_PG_WIN_WORDS * OSD_WORD_BYTES])
 /* bytes of a run made ready (osd_row_runs) [interface] */
 #define RUN_AT_WORD  0u
 #define RUN_AT_COUNT 2u
@@ -102,7 +113,9 @@ STATIC_ASSERT(OSD_PG_DIR_HEAD + OSD_PG_SEC_MAX * OSD_PG_SEC_BYTES <= OSD_PG_DIR_
 STATIC_ASSERT(OSD_PG_VALUE_CELLS < OSD_PG_VAL_MENU, "a value index never equals the menu marker");
 STATIC_ASSERT(MV_OLD_AT + MV_ROW_BYTES <= VAL_REC_AT,
 	      "the old row of a move ends before the value record");
-STATIC_ASSERT(MV_PILL_AT + OSD_PG_PILL_BYTES <= OSD_TILE_BYTES, "a move fits the tile buffer");
+STATIC_ASSERT(TAKE_AT + OSD_WORD_BYTES + OSD_PG_WIN_WORDS * OSD_WORD_BYTES + OSD_PG_BARS <=
+		      OSD_TILE_BYTES,
+	      "a move and the writes of a page that comes fit the tile buffer");
 STATIC_ASSERT(OSD_PG_SELECT_REC <= OSD_PG_READ_BYTES, "a select record fits the stream buffer");
 STATIC_ASSERT(VAL_REC_AT - VAL_WORDS_AT <= OSD_PG_READ_BYTES,
 	      "the SRAM words of one value record fit the stream buffer");
@@ -162,9 +175,13 @@ STATIC_ASSERT(OSD_PG_PLACE_REC <= (OSD_PG_SEC_MAX - 1u) * OSD_PG_SEC_BYTES,
 /* the value record in use (value_rec), in the tile buffer (VAL_REC_AT) */
 #define VREC (&osd_rd.tile[VAL_REC_AT])
 
-/* the data port at a word (ip/osd/osd_port.h), one copy of the code */
+/*
+ * the data port at a word (ip/osd/osd_port.h), one copy of the code. While osd_page_shut() holds, a
+ * window record goes nowhere: its target with no byte selected, as the parked port
+ */
 static void port_at(uint8_t wopt, uint16_t addr)
 {
+	wopt = OSD_PORT_GATE(wopt);
 	OSD_PORT_AT(wopt, addr);
 }
 
@@ -292,6 +309,10 @@ void osd_double(bool on)
 	}
 }
 
+/* the last byte of the record of a window beside the card, as osd_blend() mixes now */
+#define WIN_ON_NOW (osd_st.whole != 0u ? OSD_PG_WIN_ON_BLEND : OSD_PG_WIN_ON)
+#define PILL_SHOWS (osd_st.sel != OSD_PG_SELECT_NONE && osd_st.edit == EDIT_NONE)
+
 /*
  * the blend bit of the windows beside the card, for what osd_blend() mixes. The pill shows on a
  * page built with a selected row, in its list state only [spec/osd/STYLE.md "Highlight only in the
@@ -299,8 +320,16 @@ void osd_double(bool on)
  */
 static void windows_blend(void)
 {
-	osd_windows_blend(osd_st.whole,
-			  osd_st.sel != OSD_PG_SELECT_NONE && osd_st.edit == EDIT_NONE ? 1u : 0u);
+	if (osd_rd.shut != 0u)
+		return; /* osd_page_unshut() puts them on */
+	osd_windows_blend(WIN_ON_NOW, PILL_SHOWS ? 1u : 0u);
+}
+
+/* what osd_page_ready() read is no longer there or no longer right */
+static void shut_again(void)
+{
+	if (osd_rd.shut != 0u)
+		osd_rd.shut = OSD_SHUT_ALL;
 }
 
 void osd_blend(uint8_t level, uint8_t what)
@@ -351,6 +380,11 @@ void osd_engine(bool on)
 		port_park();
 		reg_fwr_name(OSD_POS_EN_RUN, OSD_POS_EN_RUN_OFF);
 	}
+}
+
+uint8_t osd_engine_runs(void)
+{
+	return reg_frd(OSD_POS_EN_RUN);
 }
 
 void osd_visible(bool on)
@@ -426,6 +460,15 @@ static void sec_begin(void)
 		osd_st.xw[0] = 0u;
 		osd_st.xw[1] = 0u;
 		osd_st.xw[2] = 0u;
+		/* the first row command stays away while the text is hidden (osd_page_shut) */
+		osd_st.reg = osd_rd.shut != 0u && addr == 0u ? OSD_WORD_BYTES : 0u;
+	}
+	if (osd_rd.shut != 0u &&
+	    (osd_st.sink == OSD_PG_SINK_LUT || osd_st.sink == OSD_PG_SINK_REGS)) {
+		/* the same palette and corners on every page: the card on the screen uses them */
+		osd_st.sink = SINK_NONE;
+		osd_rd.off = osd_st.end;
+		return;
 	}
 	if (osd_st.sink == OSD_PG_SINK_SRAM || osd_st.sink == OSD_PG_SINK_SRAM_TURN ||
 	    osd_st.sink == OSD_PG_SINK_TEXT || osd_st.sink == OSD_PG_SINK_TEXT_TURN) {
@@ -475,6 +518,10 @@ static void sink_put(uint8_t b)
 		osd_st.xw[k] = b;
 		k++;
 		osd_st.xi = k == OSD_WORD_BYTES ? 0u : k;
+		if (osd_st.reg != 0u) {
+			osd_st.reg--;
+			b = 0u;
+		}
 	}
 	if (osd_st.sink == OSD_PG_SINK_TEXT || osd_st.sink == OSD_PG_SINK_TEXT_TURN) {
 		/* an entry: the text number, then its first tile and tiles - 1 (text_step) */
@@ -484,19 +531,6 @@ static void sink_put(uint8_t b)
 		} else {
 			osd_rd.piece = (uint8_t)(b >> OSD_PG_TEXT_FIRST_SHIFT);
 			osd_st.left = (uint8_t)((b & OSD_PG_TEXT_RUN_MASK) + 1u);
-			osd_st.ti = 0u;
-		}
-	} else if (osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
-		/*
-		 * the 180 page plays the upright tiles: each whole tile is turned in bank 2, then
-		 * written (no stored turned tile set; AUTO osd flash 2026-12-14)
-		 */
-		osd_rd.tile[osd_st.ti] = b;
-		osd_st.ti++;
-		if (osd_st.ti == OSD_TILE_BYTES) {
-			osd_tile_turn();
-			for (k = 0u; k < OSD_TILE_BYTES; k++)
-				reg_fwr_rt(OSD_PORT_DATA_DATA, osd_rd.tile[k]);
 			osd_st.ti = 0u;
 		}
 	} else if (osd_st.sink == OSD_PG_SINK_LUT || osd_st.sink == OSD_PG_SINK_REGS) {
@@ -517,27 +551,148 @@ static void sink_put(uint8_t b)
 	}
 }
 
-/* the next tile of the text entry, put together from its letters in code bank 3 */
+/*
+ * what a turned tile costs in a step, in bytes through sink_put: the turn and 216 bytes
+ * to the port, so a step ends with at most two of them
+ */
+#define OSD_TURN_COST 48u
+
+/* the bytes of the section go to the port as they are */
+#define PLAIN() (osd_st.sink <= OSD_PG_SINK_WINCTRL_B0 && osd_st.xi == XOR_OFF)
+/* the port sinks come first in enum order of tools/gen_osd_page.py */
+STATIC_ASSERT(OSD_PG_SINK_WINCTRL_B0 + 1u == OSD_PG_SINK_LUT &&
+		      OSD_PG_SINK_WINCTRL_B0 - 1u == OSD_PG_SINK_WINCTRL &&
+		      OSD_PG_SINK_WINCTRL - 1u == OSD_PG_SINK_SRAM,
+	      "the port sinks come first");
+
+/*
+ * the next tiles of the text entry, at most OSD_PG_STEP_TILES, put together from their letters in
+ * code bank 3
+ */
 static void text_step(void)
 {
-	osd_text_tile(osd_st.sink == OSD_PG_SINK_TEXT_TURN);
-	osd_rd.piece++;
-	osd_st.left--;
+	uint8_t n = OSD_PG_STEP_TILES;
+
+	do {
+		osd_text_tile(osd_st.sink == OSD_PG_SINK_TEXT_TURN);
+		osd_rd.piece++;
+		osd_st.left--;
+	} while (--n != 0u && osd_st.left != 0u);
+}
+
+/*
+ * bytes to the port at once, of a section whose bytes go there as they are: the literals of
+ * osd_rd.buf up to its end (returns their number), or @n zeros. A loop of its own for each:
+ * sink_put() takes ten times as long a byte
+ */
+static uint8_t port_lits(void)
+{
+	const uint8_t XDATA *p = &osd_rd.buf[osd_st.bi];
+	uint8_t n = osd_rd.n - osd_st.bi;
+
+	if (n > osd_st.lit)
+		n = osd_st.lit;
+	osd_st.lit -= n;
+	osd_st.bi += n;
+	osd_tr.rows = n;
+	do {
+		reg_fwr_rt(OSD_PORT_DATA_DATA, *p);
+		p++;
+	} while (--n != 0u);
+	return osd_tr.rows;
+}
+
+/* osd_st.lit times the word before, of a section of the sink SRAM_MAP; osd_st.lit is 0 after it */
+static void port_words(void)
+{
+	uint8_t n = osd_st.lit;
+	uint8_t a = osd_st.xw[0];
+	uint8_t b = osd_st.xw[1];
+	uint8_t c = osd_st.xw[2];
+
+	do {
+		reg_fwr_rt(OSD_PORT_DATA_DATA, a);
+		reg_fwr_rt(OSD_PORT_DATA_DATA, b);
+		reg_fwr_rt(OSD_PORT_DATA_DATA, c);
+	} while (--n != 0u);
+	osd_st.lit = 0u;
+}
+
+#define RUN_BYTE 0u /* the byte a zero run of the page stream stands for */
+
+static void port_zeros(uint8_t n)
+{
+	do {
+		reg_fwr_rt(OSD_PORT_DATA_DATA, RUN_BYTE);
+	} while (--n != 0u);
+}
+
+/* the tile in osd_rd.tile, when it is whole, turned and to the port; its price in plain bytes */
+static uint8_t turn_put(void)
+{
+	const uint8_t XDATA *p = osd_rd.tile;
+	uint8_t n = OSD_TILE_BYTES;
+
+	if (osd_st.ti != OSD_TILE_BYTES)
+		return 0u;
+	osd_tile_turn();
+	do {
+		reg_fwr_rt(OSD_PORT_DATA_DATA, *p);
+		p++;
+	} while (--n != 0u);
+	osd_st.ti = 0u;
+	return OSD_TURN_COST;
+}
+
+/*
+ * the next bytes of a section of upright tiles for the page at 180 degrees: the osd_tr.mul zeros
+ * left of a run, or when it is 0 the literals of osd_rd.buf, both up to the end of the tile.
+ * Returns their number. L12: osd_tr is free here, a text is a section of its own
+ */
+static uint8_t turn_run(void)
+{
+	const uint8_t XDATA *p = &osd_rd.buf[osd_st.bi];
+	uint8_t XDATA *q = &osd_rd.tile[osd_st.ti];
+	uint8_t n = OSD_TILE_BYTES - osd_st.ti;
+
+	if (osd_tr.mul != 0u) {
+		if (n > osd_tr.mul)
+			n = osd_tr.mul;
+		osd_tr.mul -= n;
+		osd_st.ti += n;
+		osd_tr.rows = n;
+		do {
+			*q = 0u;
+			q++;
+		} while (--n != 0u);
+		return osd_tr.rows;
+	}
+	if (n > osd_st.lit)
+		n = osd_st.lit;
+	if (n > (uint8_t)(osd_rd.n - osd_st.bi))
+		n = osd_rd.n - osd_st.bi;
+	osd_st.lit -= n;
+	osd_st.bi += n;
+	osd_st.ti += n;
+	osd_tr.rows = n;
+	do {
+		*q = *p;
+		p++;
+		q++;
+	} while (--n != 0u);
+	return osd_tr.rows;
 }
 
 /* true when osd_rd.buf holds a byte of the section; reads code bank 2 when empty */
 static bool fill(void)
 {
-	uint16_t n;
-
 	if (osd_st.bi != osd_rd.n)
 		return true;
 	if (osd_rd.off >= osd_st.end)
 		return false;
-	n = osd_st.end - osd_rd.off;
-	if (n > OSD_PG_READ_BYTES)
-		n = OSD_PG_READ_BYTES;
-	osd_rd.n = (uint8_t)n;
+	osd_rd.n = OSD_PG_READ_BYTES;
+	if ((uint16_t)(osd_st.end - osd_rd.off) < OSD_PG_READ_BYTES)
+		osd_rd.n = (uint8_t)(osd_st.end - osd_rd.off);
 	osd_rd.n = sec_read();
 	osd_rd.off += osd_rd.n;
 	osd_st.bi = 0u;
@@ -555,6 +710,7 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 		osd_st.dir[OSD_PG_AT_NSEC] = 0u;
 		return E_ARG;
 	}
+	shut_again();
 	osd_st.orient = orient;
 	osd_st.sec = 0u;
 	osd_st.list = 0u;
@@ -622,6 +778,7 @@ static bool list_load(uint16_t list)
 /* play the loaded list from its first section (osd_page_step) */
 static void list_start(void)
 {
+	shut_again(); /* the list can take the tile buffer */
 	osd_st.sec = 0u;
 	osd_st.lit = 0u;
 	osd_st.err = E_OK;
@@ -633,14 +790,14 @@ static void list_start(void)
 
 bool osd_page_step(void)
 {
-	uint16_t out = 0u;
+	uint8_t out = 0u; /* the step's cost: bytes through sink_put(), four plain ones as one */
 	uint8_t c;
 
 	/*
 	 * zero-run stream: c < OSD_TILE_ZR_RUN = c + 1 literals follow, else c - 0x7F zeros. The
-	 * output count is checked at the loop top, so a step ends at most one zero run (128 B)
-	 * past OSD_PG_STEP_BYTES; spec/osd/driver.tsv page_step_bytes counts that run. A tile
-	 * of a text is a step of its own (driver.tsv text_step_us).
+	 * cost is checked at the loop top, so a step ends at most one zero run (128 B)
+	 * past OSD_PG_STEP_BYTES; spec/osd/driver.tsv page_step_bytes counts that run. The tiles
+	 * of a text are steps of their own (driver.tsv text_step_us).
 	 */
 	while (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC]) {
 		if (out >= OSD_PG_STEP_BYTES)
@@ -659,6 +816,16 @@ bool osd_page_step(void)
 				windows_blend();
 			continue;
 		}
+		if (osd_st.lit != 0u && PLAIN()) {
+			out += (uint8_t)(port_lits() >> OSD_PLAIN_SHIFT) + 1u;
+			continue;
+		}
+		if (osd_st.lit != 0u && osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
+			osd_tr.mul = 0u;
+			out += (uint8_t)(turn_run() >> OSD_PLAIN_SHIFT) + 1u;
+			out += turn_put();
+			continue;
+		}
 		c = osd_rd.buf[osd_st.bi];
 		osd_st.bi++;
 		if (osd_st.lit != 0u) {
@@ -666,11 +833,34 @@ bool osd_page_step(void)
 			osd_st.lit--;
 			out++;
 		} else if (c >= OSD_TILE_ZR_RUN) {
-			c = (uint8_t)(c - OSD_TILE_ZR_RUN);
+			c = (uint8_t)(c - OSD_TILE_ZR_RUN) + 1u;
+			if (PLAIN()) {
+				out += (uint8_t)(c >> OSD_PLAIN_SHIFT) + 1u;
+				port_zeros(c);
+				continue;
+			}
+			if (osd_st.sink == OSD_PG_SINK_SRAM_TURN) {
+				out += (uint8_t)(c >> OSD_PLAIN_SHIFT) + 1u;
+				osd_tr.mul = c;
+				do {
+					(void)turn_run();
+					out += turn_put();
+				} while (osd_tr.mul != 0u);
+				continue;
+			}
+			if (osd_st.xi == 0u && c >= OSD_WORD_BYTES) {
+				/* the word before again and again, the rest of the run below */
+				out += (uint8_t)(c >> OSD_PLAIN_SHIFT) + 1u;
+				osd_st.lit = c / OSD_WORD_BYTES; /* none open: its count */
+				port_words();
+				c %= OSD_WORD_BYTES;
+				if (c == 0u)
+					continue;
+			}
+			out += c;
 			do {
 				sink_put(0u);
-				out++;
-			} while (c-- != 0u);
+			} while (--c != 0u);
 		} else {
 			osd_st.lit = (uint8_t)(c + 1u);
 		}
@@ -705,15 +895,24 @@ void osd_page_place(void)
 	bases(dir16(OSD_PG_AT_MAP_BASE), dir16(OSD_PG_AT_FONT_BASE));
 	osd_cell_mode((osd_st.dir[OSD_PG_AT_FLAGS] & OSD_PG_FLAG_BIG) != 0u);
 	osd_orientation(osd_st.orient);
-	osd_origin(dir16(OSD_PG_AT_POS_H), dir16(OSD_PG_AT_POS_V));
+	if (osd_rd.shut == 0u) /* else the card on the screen stays where it is */
+		osd_origin(dir16(OSD_PG_AT_POS_H), dir16(OSD_PG_AT_POS_V));
 	osd_double((osd_st.dir[OSD_PG_AT_FLAGS] & OSD_PG_FLAG_DOUBLE) != 0u);
+}
+
+/* the position registers of the place read last (PLACE, osd_st.pick) */
+static void place_put(void)
+{
+	uint8_t hi = (uint8_t)(osd_st.pick >> OSD_PG_PLACE_H_SHIFT);
+	uint8_t vi = (uint8_t)(osd_st.pick & OSD_PG_PLACE_V_MASK);
+
+	hi = (uint8_t)(OSD_PG_PLACE_AT_H + hi * OSD_PG_PLACE_VAL_BYTES);
+	vi = (uint8_t)(OSD_PG_PLACE_AT_V + vi * OSD_PG_PLACE_VAL_BYTES);
+	osd_origin(U16(PLACE[hi], PLACE[hi + 1u]), U16(PLACE[vi], PLACE[vi + 1u]));
 }
 
 uint8_t osd_page_move(uint8_t preset)
 {
-	uint8_t hi;
-	uint8_t vi;
-
 	/*
 	 * spec/osd/STYLE.md "Position": the windows, row commands and map cells are all relative to
 	 * the OSD origin (spec/osd/window_fields.tsv, page_hash.md), so a preset change writes only
@@ -729,13 +928,13 @@ uint8_t osd_page_move(uint8_t preset)
 	    osd_tile_read(U16(PLACE[OSD_PG_PLACE_AT_MAP], PLACE[OSD_PG_PLACE_AT_MAP + 1u]) + preset,
 			  &osd_st.pick, 1u) != 1u)
 		return E_ARG;
-	hi = (uint8_t)(osd_st.pick >> OSD_PG_PLACE_H_SHIFT);
-	vi = (uint8_t)(osd_st.pick & OSD_PG_PLACE_V_MASK);
-	if (hi >= OSD_PG_PLACE_VALS || vi >= OSD_PG_PLACE_VALS)
+	if ((uint8_t)(osd_st.pick >> OSD_PG_PLACE_H_SHIFT) >= OSD_PG_PLACE_VALS ||
+	    (uint8_t)(osd_st.pick & OSD_PG_PLACE_V_MASK) >= OSD_PG_PLACE_VALS) {
+		osd_st.pick = 0u; /* for osd_page_unshut(): the first place of the record */
 		return E_ARG;
-	hi = (uint8_t)(OSD_PG_PLACE_AT_H + hi * OSD_PG_PLACE_VAL_BYTES);
-	vi = (uint8_t)(OSD_PG_PLACE_AT_V + vi * OSD_PG_PLACE_VAL_BYTES);
-	osd_origin(U16(PLACE[hi], PLACE[hi + 1u]), U16(PLACE[vi], PLACE[vi + 1u]));
+	}
+	if (osd_rd.shut == 0u) /* else osd_page_unshut() writes it */
+		place_put();
 	return E_OK;
 }
 
@@ -777,6 +976,8 @@ void osd_orientation(uint8_t orient)
 		rows = 0u;
 		reg_fwr_name(OSD_ROTATE_MAP_ROT, OSD_ROTATE_MAP_ROT_OFF);
 	}
+	if (osd_rd.shut != 0u)
+		rows = 0u; /* the text stays hidden (osd_page_shut) */
 	reg_wr(OSD_REMAP_ROWS_REG, rows);
 	reg_wr(OSD_REMAP_MAPA_REG, rows);
 	reg_fwr_name(OSD_REMAP_MAPB_MAPB_ROWS, OSD_REMAP_MAPB_MAPB_ROWS_NONE);
@@ -1083,6 +1284,7 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 	 */
 	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.mv != MV_NONE)
 		return E_ORDER;
+	shut_again(); /* a bar can come or go with the value */
 	i = value_rec(row);
 	if (i >= OSD_PG_VALUE_ROWS || value < VREC[OSD_PG_VAL_AT_FIRST] ||
 	    VREC[OSD_PG_VAL_AT_STEP] == 0u || !vrec_ok())
@@ -1333,7 +1535,8 @@ static void pill_put(uint8_t on)
 
 	if (on != 0u) {
 		col = OSD_PG_PILL_COL;
-		en = OSD_PG_WIN_ON;
+		if (osd_rd.shut == 0u)
+			en = OSD_PG_WIN_ON;
 	} else {
 		for (k = 0u; k < OSD_PG_PILL_BYTES; k++)
 			osd_rd.tile[MV_PILL_AT + k] = 0u;
@@ -1391,6 +1594,128 @@ static uint8_t rows_draw(void)
 }
 
 STATIC_ASSERT(OSD_PG_SEL_AT_ROW == 0u, "the row number is the first byte of a select record");
+
+void osd_page_press(uint8_t on)
+{
+	if (osd_st.sec < osd_st.dir[OSD_PG_AT_NSEC] || osd_st.sel == OSD_PG_SELECT_NONE ||
+	    osd_st.edit != EDIT_NONE)
+		return;
+	port_at(OSD_PORT_WOPT_BYTESEL_B1 | OSD_PORT_WOPT_TARGET_WINCTRL,
+		OSD_PG_WIN_BASE + (OSD_PG_WIN_PILL + 1u) * OSD_PG_WIN_WORDS - 1u);
+	if (on != 0u)
+		reg_fwr_rt(OSD_PORT_DATA_DATA, OSD_PG_PILL_DOWN_COL);
+	else
+		reg_fwr_rt(OSD_PORT_DATA_DATA, OSD_PG_PILL_COL);
+}
+
+void osd_page_shut(void)
+{
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, 0u);
+	port_zeros(OSD_WORD_BYTES);
+	/* window 0 is the card; its rounded corners and the empty records behind it stay */
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL,
+		OSD_PG_WIN_BASE + OSD_PG_WIN_WORDS);
+	port_zeros((OSD_PG_WINDOWS - 1u) * OSD_PG_WIN_WORDS * OSD_WORD_BYTES);
+	osd_rd.shut = OSD_SHUT_ALL;
+	osd_orientation(osd_st.orient); /* no row of a turned map */
+}
+
+void osd_page_unhide(void)
+{
+	osd_rd.shut = 0u;
+}
+
+uint8_t osd_page_is_shut(void)
+{
+	return osd_rd.shut;
+}
+
+uint8_t osd_page_ready(uint8_t page)
+{
+	uint8_t i;
+
+	if (osd_rd.shut != OSD_SHUT_ALL)
+		return 0u;
+	/* the program's directory again: a loaded name or a place took the room of its sections */
+	(void)osd_tile_read(((uint16_t)page * OSD_PG_ORIENTS + osd_st.orient) * OSD_PG_DIR_BYTES,
+			    osd_st.dir, OSD_PG_DIR_BYTES);
+	osd_st.list = 0u;
+	osd_st.draw = DRAW_NONE;
+	osd_st.due = 0u;
+	/* the first row command: the first word of its section, all literal bytes */
+	osd_st.sec = OSD_PG_SEC_ROWS;
+	sec_begin();
+	(void)fill();
+	for (i = 0u; i < OSD_WORD_BYTES; i++)
+		TAKE_ROW[i] = osd_rd.buf[i + 1u];
+	/* the card, the first window record: its height is the page's */
+	do {
+		osd_st.sec++;
+		sec_begin();
+	} while (osd_st.sink != OSD_PG_SINK_WINCTRL);
+	i = 0u;
+	while (i < OSD_PG_WIN_WORDS * OSD_WORD_BYTES && fill()) {
+		page = osd_rd.buf[osd_st.bi]; /* the page is read: its byte is free (L12) */
+		osd_st.bi++;
+		if (osd_st.lit != 0u) {
+			TAKE_CARD[i] = page;
+			osd_st.lit--;
+			i++;
+		} else if (page >= OSD_TILE_ZR_RUN) {
+			page -= OSD_TILE_ZR_RUN - 1u;
+			while (page-- != 0u && i < OSD_PG_WIN_WORDS * OSD_WORD_BYTES) {
+				TAKE_CARD[i] = 0u;
+				i++;
+			}
+		} else {
+			osd_st.lit = (uint8_t)(page + 1u);
+		}
+	}
+	osd_st.sec = osd_st.dir[OSD_PG_AT_NSEC];
+	/* the pill and the bars in their places, off */
+	osd_rd.shut = OSD_SHUT_READY;
+	osd_windows_blend(0u, 0u);
+	bars_draw();
+	if (osd_st.sel != OSD_PG_SELECT_NONE && select_rec(osd_st.sel) != OSD_PG_SELECT_NONE) {
+		pill_take();
+		pill_put(1u);
+	}
+	for (i = 0u; i < OSD_PG_BARS; i++)
+		TAKE_BARS[i] = osd_bar_shows(i);
+	return 1u;
+}
+
+/* the last byte of the record of window @win: on */
+static void win_go(uint8_t win)
+{
+	port_at(OSD_PORT_WOPT_BYTESEL_B2 | OSD_PORT_WOPT_TARGET_WINCTRL,
+		OSD_PG_WIN_BASE + OSD_PG_WIN_WORDS - 1u + (uint8_t)(win * OSD_PG_WIN_WORDS));
+	reg_fwr_rt(OSD_PORT_DATA_DATA, WIN_ON_NOW);
+}
+
+void osd_page_unshut(void)
+{
+	uint8_t i;
+
+	if (osd_rd.shut != OSD_SHUT_READY)
+		return;
+	osd_rd.shut = 0u;
+	/* writes only: the blank is 190 us at N30 and the card may stand near the first line */
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, 0u);
+	for (i = 0u; i < OSD_WORD_BYTES; i++)
+		reg_fwr_rt(OSD_PORT_DATA_DATA, TAKE_ROW[i]);
+	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_WINCTRL, OSD_PG_WIN_BASE);
+	for (i = 0u; i < OSD_PG_WIN_WORDS * OSD_WORD_BYTES; i++)
+		reg_fwr_rt(OSD_PORT_DATA_DATA, TAKE_CARD[i]);
+	osd_orientation(osd_st.orient);
+	place_put();
+	if (PILL_SHOWS)
+		win_go(OSD_PG_WIN_PILL);
+	for (i = 0u; i < OSD_PG_BARS; i++)
+		if (TAKE_BARS[i] != 0u)
+			win_go(TAKE_BARS[i]);
+	windows_blend(); /* the same bytes; the bars know from it that they are on */
+}
 
 uint8_t osd_page_edit_ask(uint8_t row, bool on)
 {

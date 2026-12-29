@@ -12,6 +12,7 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "board.h"
+#include "svc/led_states.h"
 #include "svc/svc.h"
 
 /*

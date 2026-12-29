@@ -98,7 +98,7 @@ def test_ladder_mirror():
     lad1 = K.ladder(board, ks, 'yes')
     line, idle, plain = lad0
     mirr = lad1[2]
-    assert (tuple(line), idle) == ((1, None, None), 4)
+    assert (tuple(line), idle) == ((1, None, None), 2)
     keys = {w[4]: names[w[2]] for w in plain}
     assert keys == {'centre': 'press', 'side_a': 'up', 'side_b': 'down'}, keys
     keys_m = {w[4]: names[w[2]] for w in mirr}

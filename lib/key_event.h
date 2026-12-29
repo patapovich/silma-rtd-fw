@@ -46,7 +46,12 @@ STATIC_ASSERT(sizeof(struct key_def) == 3u, "struct key_def is 3 bytes");
 
 uint8_t key_event_begin(const struct key_def CODE *set, uint8_t count);
 uint8_t key_event_step(uint8_t pressed, uint16_t now_ms);
+/* key_event_early @on (interface codes) */
+#define KEY_EARLY_NO   0u
+#define KEY_EARLY_ALL  1u
+#define KEY_EARLY_BACK 2u
 void key_event_early(uint8_t on);
+uint8_t key_event_waits(void);
 void key_event_drop(void);
 
 #endif /* SILMA_LIB_KEY_EVENT_H */

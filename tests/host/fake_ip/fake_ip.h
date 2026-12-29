@@ -90,6 +90,9 @@ extern uint16_t fake_now;
  */
 void fake_osd_shows(uint8_t row);
 
+/* what the menu still has to draw on the shown page (svc_menu_draws()) */
+extern uint8_t fake_menu_draws;
+
 /* ms a seen scaler_den_stop_wait() moves fake_now: the edge comes this long into the wait */
 #define FAKE_DEN_WAIT_MS 2u
 

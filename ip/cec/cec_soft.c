@@ -13,7 +13,9 @@
 STATIC_ASSERT(CEC_OK == CEC_B_OK && CEC_NACK == CEC_B_NACK && CEC_LINE == CEC_B_LINE,
 	      "a last try's result is the frame's");
 
+#ifdef BOARD_CEC_RAM
 volatile uint8_t XDATA cec_wire;
+#endif
 
 volatile uint8_t XDATA cec_b_rxend[CEC_RX_FRAMES];
 volatile uint8_t PDATA cec_b_on;

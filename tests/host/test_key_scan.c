@@ -66,8 +66,8 @@ static void test_counts(void)
 	EXPECT_EQ(feed(SIDE_A, 3u), 0u);
 	EXPECT(key_scan_in_window(), "a side sample is in a window");
 	EXPECT_EQ(feed(SIDE_A, 1u), UP_BIT);
-	/* release: 3 idle samples keep the key, the 4th releases */
-	EXPECT_EQ(feed(IDLE, 3u), UP_BIT);
+	/* release: 1 idle sample keeps the key, the 2nd releases */
+	EXPECT_EQ(feed(IDLE, 1u), UP_BIT);
 	EXPECT_EQ(feed(IDLE, 1u), 0u);
 	/* the centre: 7 samples nothing, the 8th counts */
 	EXPECT_EQ(feed(CENTRE, 7u), 0u);
@@ -98,9 +98,9 @@ static void test_ramps_and_brush(void)
 	EXPECT_EQ(feed(SIDE_B, 1u), UP_BIT);
 	EXPECT_EQ(feed(0x70u, 1u), UP_BIT);
 	EXPECT_EQ(feed(IDLE, 4u), 0u);
-	/* side B released: the ramp is above every window; two samples in it change nothing */
+	/* side B released: the ramp is above every window; one sample in it changes nothing */
 	EXPECT_EQ(feed(SIDE_B, 6u), DOWN_BIT);
-	EXPECT_EQ(feed(0x60u, 2u), DOWN_BIT);
+	EXPECT_EQ(feed(0x60u, 1u), DOWN_BIT);
 	EXPECT_EQ(feed(IDLE, 4u), 0u);
 	/* a side press that brushes the centre for up to 7 samples gives no centre key */
 	EXPECT_EQ(feed(SIDE_A, 2u), 0u);

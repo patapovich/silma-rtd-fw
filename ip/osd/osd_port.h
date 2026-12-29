@@ -22,4 +22,20 @@
 		reg_fwr_rt(OSD_PORT_ADDR_LO_ADDR_LO, LO8(addr));                    \
 	} while (0)
 
+/* osd_rd.shut: no window record is written / they are written, but off (osd_page_ready) */
+#define OSD_SHUT_ALL   1u
+#define OSD_SHUT_READY 2u
+
+/*
+ * OSD_PORT_GATE() - @wopt, or after osd_page_shut() the window-control target with no byte
+ * selected: the window records that follow go nowhere. A rounded corner byte (byte 0) passes: a
+ * window that is off has no corners, and the card on the screen has those of the next page
+ */
+#define OSD_PORT_GATE(wopt)                                                                      \
+	(osd_rd.shut == OSD_SHUT_ALL &&                                                          \
+			 ((wopt) & OSD_PORT_WOPT_TARGET_MASK) == OSD_PORT_WOPT_TARGET_WINCTRL && \
+			 (wopt) != (OSD_PORT_WOPT_BYTESEL_B0 | OSD_PORT_WOPT_TARGET_WINCTRL) ?   \
+		 OSD_PORT_WOPT_TARGET_WINCTRL :                                                  \
+		 (wopt))
+
 #endif /* SILMA_IP_OSD_OSD_PORT_H */

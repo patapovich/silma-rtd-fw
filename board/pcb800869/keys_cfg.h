@@ -18,7 +18,7 @@ extern const struct key_def CODE board_keys[];
 extern const uint8_t CODE board_key_count;
 /* AD key ladder (spec/keys/adc_ladder.tsv): SAR ADC line, release samples, rocker mirrored */
 #define BOARD_KEY_ADC_LINE     1u
-#define BOARD_KEY_IDLE_SAMPLES 4u
+#define BOARD_KEY_IDLE_SAMPLES 2u
 #define BOARD_KEY_MIRROR       1u
 /* the settings reset hold at power-on (spec/keys/boards.tsv column reset: press); 0 = none */
 #define BOARD_KEY_RESET_MASK 0x04u

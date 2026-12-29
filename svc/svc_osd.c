@@ -36,7 +36,7 @@
 enum osd_phase {
 	OSD_PH_COLD,  /* SRAM not written yet */
 	OSD_PH_FONT,  /* page written, font upload in steps */
-	OSD_PH_WAIT,  /* engine on, waiting OSD_ENGINE_WAIT_MS */
+	OSD_PH_WAIT,  /* loaded: OSD_ENGINE_WAIT_MS after the engine's start, a tick when it ran */
 	OSD_PH_TURN,  /* 90 / 270: a font library turn runs, read every OSD_FONT_TURN_POLL_MS */
 	OSD_PH_READY, /* built: shown or hidden by the overlay mix only */
 	OSD_PH_EDIT,  /* built, a value-edit state change plays in steps */
@@ -103,7 +103,8 @@ static struct {
 	uint8_t mv; /* enum osd_move: the cursor move in progress (spec/osd/README.md "Cursor move")
 		     */
 	uint16_t mt0; /* k_now16() when it began to wait for a display enable stop */
-	uint8_t pgx;  /* enum osd_pgx: a page change as a fade-through (svc_osd_page) */
+	uint8_t pgx;  /* enum osd_pgx: a page change on a shown page (svc_osd_page) */
+	uint8_t cup;  /* enum osd_cup: the card alone is on the screen */
 	/*
 	 * nonzero: a brightness ramp runs (svc_bl, spec/backlight.md BLD.RAMP) and takes a step at
 	 * every display frame edge this service sees; TMR_OSD_FADE runs all that time
@@ -115,6 +116,8 @@ static struct {
 	 */
 	uint8_t glide;
 	uint16_t glt; /* k_now16() at its last step, or at its start */
+	/* OSD_TAP_*: the pill of a row whose key is down (spec/osd/README.md "Pressed row") */
+	uint8_t tap;
 	/*
 	 * 1 = the page set was thrown away since the last svc_osd_prebuild(): one try per
 	 * throw-away, so a build that fails is not tried at every tick
@@ -123,13 +126,25 @@ static struct {
 } PDATA osd_svc;
 
 /*
- * a page change on a shown page (spec/osd/README.md "Fade-through"): the old page fades out with
- * its page id kept, the new page (menu_page) builds with the overlay off and fades in
+ * a page change on a shown page (spec/osd/README.md "Page change"), with no fade: the old page goes
+ * at a frame edge, its page id kept until then, the new page (menu_page) loads and comes at
+ * another edge
  */
 enum osd_pgx {
 	OSD_PGX_NONE, /* no page change waits */
-	OSD_PGX_OUT,  /* the old page fades out: its end builds menu_page (page_due) */
-	OSD_PGX_IN,   /* the new page builds: its fade-in takes the fade-through step times */
+	OSD_PGX_OUT,  /* the old page waits for its edge: then menu_page builds (page_due) */
+	OSD_PGX_IN,   /* the new page builds: it comes whole at a frame edge */
+};
+
+/*
+ * between two pages with the menu's card the card stays on the screen, empty (osd_page_shut): to
+ * the rest of this service the page is hidden then (vis false until the new page may come)
+ */
+enum osd_cup {
+	OSD_CUP_NONE, /* no: the overlay is off, or a whole page shows */
+	OSD_CUP_KEEP, /* the card is up and the next rebuild() leaves it there */
+	OSD_CUP_UP,   /* the card is up, the new page loads or waits for its values */
+	OSD_CUP_SET,  /* the new page is whole: the next frame edge brings it */
 };
 
 /*
@@ -153,6 +168,10 @@ enum osd_tb {
 	OSD_TB_LIST, /* the library is upright: the list plays (phase EDIT) */
 	OSD_TB_FWD,  /* the turn again runs (phase TURN): its end ends the state change */
 };
+
+/* osd_svc.tap */
+#define OSD_TAP_DOWN 1u /* the look asked for: pressed */
+#define OSD_TAP_DUE  2u /* it is written at the next frame edge */
 
 #define XF_NONE UINT8_MAX /* osd_svc.xon with no state change waiting */
 /* osd_svc.xon while the shown page goes to another place (svc_osd_place) */
@@ -275,22 +294,69 @@ static uint8_t fade_steps(void)
 
 static void edge_first(void);
 
+/* the page @p stands on the menu's card, at the menu's place */
+#define MENU_CARD(p) \
+	((p) < OSD_PG_PAGE_NOSIG && (p) != OSD_PG_PAGE_QUICK && (p) != OSD_PG_PAGE_SIGNAL)
+
+/* the page change to menu_page keeps the card on the screen */
+static uint8_t card_stays(void)
+{
+	/* no && in the answer: SDCC would take a bit of the internal RAM for it, all in use */
+	if (osd_svc.phase != OSD_PH_READY || osd_svc.compact || !MENU_CARD(osd_svc.page) ||
+	    !MENU_CARD(osd_svc.menu_page))
+		return 0u;
+	return 1u;
+}
+
+static uint8_t page_place(void);
+
+/* what the built page behind osd_page_shut() needs before osd_page_unshut(), when it is not ready
+ */
+static void page_ready(void)
+{
+	if (osd_page_ready(osd_svc.page) != 0u && osd_page_move(page_place()) != E_OK)
+		osd_svc.err = E_ARG;
+}
+
+/* the built page behind osd_page_shut() whole, at its place */
+static void page_whole(void)
+{
+	if (!osd_page_is_shut())
+		return;
+	page_ready();
+	osd_page_unshut();
+}
+
+/* the overlay off, the empty card of a page change with it */
+static void overlay_off(void)
+{
+	osd_visible(false);
+	osd_svc.vis = false;
+	osd_svc.cup = OSD_CUP_NONE;
+}
+
 /*
  * a running fade goes to its end state at once: at the last step's frame edge, and on a key
  * press or request during a fade (USER Amendment 17: no queued animations; that write is not
  * frame-timed). A fade-in ends shown with the card blend (also when no step was shown yet), a
- * fade-out hidden.
+ * fade-out hidden, or with the card alone where a page with the same card follows.
  */
-static void fade_finish(void)
+static void fade_end(void)
 {
 	if (osd_svc.fade == OSD_FADE_NONE)
 		return;
 	k_timer_stop(TMR_OSD_FADE);
 	if (osd_svc.fade == OSD_FADE_OUT) {
-		osd_visible(false);
-		osd_svc.vis = false;
+		if (osd_svc.pgx == OSD_PGX_OUT && osd_svc.want && card_stays()) {
+			osd_page_shut();
+			osd_svc.vis = false;
+			osd_svc.cup = OSD_CUP_KEEP;
+		} else {
+			overlay_off();
+		}
 	} else {
 		osd_visible(true);
+		osd_svc.cup = OSD_CUP_NONE;
 		osd_svc.xf = false; /* a fade-through ends with its fade-in */
 		osd_svc.pgx = OSD_PGX_NONE;
 	}
@@ -308,8 +374,19 @@ static void fade_finish(void)
 	 */
 	if (osd_svc.mv == OSD_MV_EDGE)
 		osd_svc.mt0 = k_now16();
-	if (osd_svc.mv == OSD_MV_EDGE || (osd_svc.ramp | osd_svc.glide) != 0u)
+	if (osd_svc.mv == OSD_MV_EDGE ||
+	    (osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_DUE)) != 0u)
 		edge_first();
+}
+
+/*
+ * fade_end() for a key press or a request. A page change's two steps are no fades: each waits for
+ * one frame edge, so they keep it, and nobody sees a frame of two pages
+ */
+static void fade_finish(void)
+{
+	if (osd_svc.pgx != OSD_PGX_OUT && osd_svc.cup == OSD_CUP_NONE)
+		fade_end();
 }
 
 /*
@@ -397,8 +474,10 @@ static void fade_frame(void)
 		osd_svc.ft0 = osd_svc.fte; /* the first write: the fade's time starts here */
 	else
 		el = (uint16_t)(osd_svc.fte - osd_svc.ft0);
-	if (el / step >= fade_steps()) {
-		fade_finish();
+	/* a page change has no fade: its one step is the end state */
+	if (el / step >= fade_steps() || osd_svc.pgx != OSD_PGX_NONE ||
+	    osd_svc.cup != OSD_CUP_NONE) {
+		fade_end();
 		return;
 	}
 	s = (uint8_t)(el / step);
@@ -451,12 +530,14 @@ static void fade_in(void)
 	osd_svc.vis = true;
 	osd_svc.fade = OSD_FADE_IN;
 	fade_begin();
+	if (osd_svc.cup != OSD_CUP_NONE)
+		fade_seek(); /* first the values (page_waits), then the edge */
 }
 
 /*
  * the overlay on: a fade-in when it was off, nothing more when it is on already; during a
- * fade-through the end of its state change fades in (not the half-played state), and during a
- * page change's fade-out the new page does (not the old one again)
+ * fade-through the end of its state change fades in (not the half-played state), and while the
+ * old page of a page change waits for its edge the new page comes (not the old one again)
  */
 static void appear(void)
 {
@@ -471,12 +552,12 @@ static void appear(void)
 /* the overlay off by a fade-out; @now: at once, no fade (a rebuild) */
 static void vanish(bool now)
 {
+	if (now)
+		fade_end();
 	fade_finish();
-	if (!osd_svc.vis)
-		return;
-	if (now) {
-		osd_visible(false);
-		osd_svc.vis = false;
+	if (now || !osd_svc.vis) {
+		if (osd_svc.vis || osd_svc.cup != OSD_CUP_NONE)
+			overlay_off();
 		return;
 	}
 	osd_svc.fade = OSD_FADE_OUT;
@@ -492,7 +573,8 @@ static void move_put(void)
 	osd_page_select_put();
 	osd_svc.mv = OSD_MV_NONE;
 	k_post(SVC_OSD, EV_OSD_STEP);
-	if ((osd_svc.ramp | osd_svc.glide) != 0u && osd_svc.fade == OSD_FADE_NONE)
+	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_DUE)) != 0u &&
+	    osd_svc.fade == OSD_FADE_NONE)
 		edge_first(); /* the ramp or the glide goes on: the move had the timer */
 }
 
@@ -571,11 +653,15 @@ static void ramp_tick(void)
 {
 	uint8_t edge = 0u;
 
-	if ((osd_svc.ramp | osd_svc.glide) == 0u)
+	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_DUE)) == 0u)
 		return;
 	if (svc_panel_bl_lit() && scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
 		osd_svc.fte = k_now16();
 		edge = 1u;
+	}
+	if ((osd_svc.tap & OSD_TAP_DUE) != 0u && edge != 0u) {
+		osd_svc.tap &= OSD_TAP_DOWN;
+		osd_page_press(osd_svc.tap);
 	}
 	glide_frame(edge);
 	if (edge != 0u)
@@ -628,12 +714,51 @@ static void glide_go(void)
 	edge_first();
 }
 
+/*
+ * the new page of a page change comes with its values, its row and its first live pass: 1 = one of
+ * them is not written yet, looked at again in the next tick, or all are and the timer runs to the
+ * next edge. At most OSD_FADE_SEEK_MAX_MS, then the page comes as it is (fade_tick)
+ */
+static uint8_t page_waits(void)
+{
+	if (osd_svc.cup == OSD_CUP_NONE)
+		return 0u;
+	if (osd_svc.mv == OSD_MV_EDGE)
+		move_put(); /* the page is not on the screen: the row needs no edge */
+	if (osd_svc.mv != OSD_MV_NONE) {
+		fade_seek();
+	} else if (osd_svc.cup == OSD_CUP_SET) {
+		page_ready(); /* a value came since: again, the edge may be the next one */
+		return 0u;
+	} else if (osd_svc.lp != OSD_LP_IDLE || svc_menu_draws() != 0u) {
+		fade_seek();
+	} else {
+		page_ready(); /* the long part here: this call waits for no edge */
+		osd_svc.cup = OSD_CUP_SET;
+		edge_first();
+	}
+	return 1u;
+}
+
+/*
+ * no first edge in OSD_FADE_SEEK_MAX_MS, or no end OSD_FADE_SEEK_MAX_MS after the fade's length: no
+ * display frames (or another frame period)
+ */
+static uint8_t fade_late(void)
+{
+	if (osd_svc.fstep == OSD_FADE_STEP_NONE) {
+		if ((uint16_t)(k_now16() - osd_svc.fbeg) >= OSD_FADE_SEEK_MAX_MS)
+			return 1u;
+	} else if ((uint16_t)(k_now16() - osd_svc.ft0) >=
+		   (uint16_t)((uint16_t)fade_steps() * fade_step_ms() + OSD_FADE_SEEK_MAX_MS)) {
+		return 1u;
+	}
+	return 0u;
+}
+
 /* EV_OSD_FADE: a bounded busy wait for a frame edge, searched for or predicted */
 static void fade_tick(void)
 {
-	uint16_t since; /* ms since the fade's start, or since its first write */
-	uint16_t limit; /* the most it may be */
-
 	if (osd_svc.fade == OSD_FADE_NONE) {
 		/* a step posted before fade_finish() stopped the timer, or a cursor move's edge */
 		if (osd_svc.mv == OSD_MV_EDGE)
@@ -642,22 +767,16 @@ static void fade_tick(void)
 			ramp_tick();
 		return;
 	}
-	/*
-	 * no first edge in OSD_FADE_SEEK_MAX_MS, or no end OSD_FADE_SEEK_MAX_MS after the fade's
-	 * length: no display frames (or another frame period), end at once
-	 */
-	if (osd_svc.fstep == OSD_FADE_STEP_NONE) {
-		since = (uint16_t)(k_now16() - osd_svc.fbeg);
-		limit = OSD_FADE_SEEK_MAX_MS;
-	} else {
-		since = (uint16_t)(k_now16() - osd_svc.ft0);
-		limit = (uint16_t)((uint16_t)fade_steps() * fade_step_ms() + OSD_FADE_SEEK_MAX_MS);
-	}
-	if (since >= limit) {
-		fade_finish();
+	if (fade_late() != 0u) {
+		page_whole();
+		fade_end();
 		return;
 	}
-	if (!scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
+	if (osd_svc.fade == OSD_FADE_IN && page_waits())
+		return;
+	/* the new page is written in the same handler call as after a cursor move's wait */
+	if (!scaler_den_stop_wait(osd_svc.cup != OSD_CUP_NONE ? OSD_MOVE_EDGE_WAIT_MS :
+								OSD_FADE_EDGE_WAIT_MS)) {
 		fade_seek(); /* no edge in this window: the level stays, the next window */
 		return;
 	}
@@ -666,6 +785,8 @@ static void fade_tick(void)
 	 * no glide step here: the wait, the level and the bars do not fit one handler call. A
 	 * fade-in has none (glide_go), under a fade-out it stands still and ends once hidden
 	 */
+	if (osd_svc.cup == OSD_CUP_SET)
+		page_whole();
 	fade_frame();
 	ramp_frame();
 }
@@ -910,13 +1031,17 @@ static void turn_start(uint8_t tb)
 /* the page program of the orientation; its upload runs in steps (EV_OSD_STEP) */
 static void build(void)
 {
-	osd_svc.compact = false;    /* a new page opens in its list state */
-	osd_svc.mv = OSD_MV_NONE;   /* osd_page_open() drops a cursor move made ready */
-	osd_svc.tb = OSD_TB_NONE;   /* a turn cycle cut short by a failed turn ends here */
+	osd_svc.compact = false;  /* a new page opens in its list state */
+	osd_svc.mv = OSD_MV_NONE; /* osd_page_open() drops a cursor move made ready */
+	osd_svc.tb = OSD_TB_NONE; /* a turn cycle cut short by a failed turn ends here */
+	osd_svc.tap = 0u;
 	osd_svc.glide = GLIDE_NONE; /* the new page opens with its fill ends at their values */
 	svc_osd_live_reset();
 	osd_svc.lp = OSD_LP_IDLE;
-	osd_setup();
+	if (!osd_engine_runs())
+		osd_setup(); /* else the page before did it: the engine runs on */
+	if (osd_svc.cup == OSD_CUP_NONE)
+		osd_page_unhide(); /* no card on the screen: this page writes its own */
 	osd_svc.err = osd_page_open(osd_svc.page, osd_svc.orient);
 	if (osd_svc.err != E_OK)
 		return;
@@ -939,9 +1064,9 @@ static void font_step(void)
 	if (osd_page_move(page_place()) != E_OK)
 		osd_svc.err = E_ARG;
 	blend();
-	osd_engine(true);
 	osd_svc.phase = OSD_PH_WAIT;
-	k_timer_start(TMR_OSD, OSD_ENGINE_WAIT_MS);
+	k_timer_start(TMR_OSD, osd_engine_runs() ? 1u : OSD_ENGINE_WAIT_MS);
+	osd_engine(true);
 	/* the menu's row: a cursor move during the engine wait, the overlay still off */
 	if (move_due())
 		k_post(SVC_OSD, EV_OSD_STEP);
@@ -1051,6 +1176,10 @@ static void change_step(void)
  */
 void svc_osd_run(uint8_t ev) BANKED
 {
+	/* the card of a page change went off before the new page came: whole, nobody sees it */
+	if (osd_svc.phase == OSD_PH_READY && osd_svc.cup == OSD_CUP_NONE &&
+	    osd_svc.mv == OSD_MV_NONE)
+		page_whole();
 	if (ev == EV_START) {
 		/*
 		 * No register write here: EV_START runs before display_power's group-A ready check
@@ -1082,8 +1211,10 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.xon = XF_NONE;
 		osd_svc.mv = OSD_MV_NONE;
 		osd_svc.pgx = OSD_PGX_NONE;
+		osd_svc.cup = OSD_CUP_NONE;
 		osd_svc.ramp = 0u;
 		osd_svc.glide = GLIDE_NONE;
+		osd_svc.tap = 0u;
 		osd_svc.stale = 1u;
 	} else if (ev == EV_OSD_FADE) {
 		fade_tick();
@@ -1164,7 +1295,8 @@ void svc_osd_run(uint8_t ev) BANKED
 		/* the next show fades in at the page fade times */
 		if (osd_svc.pgx == OSD_PGX_IN)
 			osd_svc.pgx = OSD_PGX_NONE;
-		if (osd_svc.phase == OSD_PH_READY || osd_svc.phase == OSD_PH_EDIT)
+		if (osd_svc.phase == OSD_PH_READY || osd_svc.phase == OSD_PH_EDIT ||
+		    osd_svc.cup != OSD_CUP_NONE)
 			vanish(false);
 	} else if (ev == EV_OSD_STEP && osd_svc.pgx == OSD_PGX_OUT &&
 		   osd_svc.fade == OSD_FADE_NONE) {
@@ -1204,6 +1336,7 @@ void svc_osd_run(uint8_t ev) BANKED
 			osd_svc.xf = false;
 			osd_svc.xon = XF_NONE;
 			osd_svc.phase = OSD_PH_COLD;
+			vanish(true); /* the empty card of a page change */
 		}
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_svc.again) {
 		/*
@@ -1279,7 +1412,10 @@ static void rebuild(void)
 	 * EV_OSD_STEP of the old build is the same event bit as the new build's first step.
 	 */
 	k_timer_stop(TMR_OSD);
-	vanish(true);
+	if (osd_svc.cup == OSD_CUP_KEEP)
+		osd_svc.cup = OSD_CUP_UP; /* a page change: the card waits for the new page */
+	else
+		vanish(true);
 	osd_svc.xf = false; /* a fade-through's state change ends with the old build */
 	osd_svc.xon = XF_NONE;
 	osd_svc.mv = OSD_MV_NONE; /* and a cursor move: the next build selects the row */
@@ -1294,20 +1430,31 @@ static void page_set(uint8_t p)
 	osd_svc.pgx = OSD_PGX_NONE;
 	osd_svc.page = p;
 	rebuild();
+	if (osd_svc.phase == OSD_PH_COLD && osd_svc.cup != OSD_CUP_NONE)
+		overlay_off(); /* refused: no page comes to the empty card */
 }
 
 /*
  * the page set becomes menu_page (svc_osd_page, a menu page over the signal card). Hidden: built
- * at once. Shown: a fade-through (spec/osd/README.md "Fade-through"): the overlay fades out with
- * the old page id kept (the live pass and the player still work on the old program), the new
- * page builds once the overlay is off (page_due) and fades in.
+ * at once, also behind the empty card of a page change that still runs. Shown (spec/osd/README.md
+ * "Page change"): the old page goes at the next frame edge, its page id kept until then (the live
+ * pass and the player still work on the old program), then the new page builds (page_due).
  */
 static void page_change(void)
 {
-	/* a running fade ends first: a fade-in's end would clear the page change (fade_finish) */
+	if (osd_svc.cup != OSD_CUP_NONE && MENU_CARD(osd_svc.menu_page)) {
+		/* the page that was to come at the next edge does not */
+		k_timer_stop(TMR_OSD_FADE);
+		osd_svc.fade = OSD_FADE_NONE;
+		osd_svc.vis = false;
+		osd_svc.cup = OSD_CUP_KEEP;
+	}
+	/* a running fade ends first: a fade-in's end would clear the page change (fade_end) */
 	fade_finish();
 	if (!osd_svc.vis) {
 		page_set(osd_svc.menu_page);
+		if (osd_svc.cup != OSD_CUP_NONE)
+			osd_svc.pgx = OSD_PGX_IN;
 		return;
 	}
 	osd_svc.pgx = OSD_PGX_OUT;
@@ -1396,7 +1543,7 @@ uint8_t svc_osd_page(uint8_t p) BANKED
 /* svc_osd_value() without the fade end: map cell writes only, the page must be built */
 static uint8_t value_set(uint8_t row, uint8_t value)
 {
-	/* the old page of a page change's fade-out takes no menu value (another page's rows) */
+	/* the old page of a page change takes no menu value (another page's rows) */
 	if (osd_svc.phase != OSD_PH_READY || osd_svc.pgx == OSD_PGX_OUT)
 		osd_svc.err = E_ORDER;
 	else
@@ -1420,6 +1567,20 @@ uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value) BANKED
 void svc_osd_key(void) BANKED
 {
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
+}
+
+void svc_osd_press(uint8_t on) BANKED
+{
+	if (on == (osd_svc.tap & OSD_TAP_DOWN))
+		return;
+	/* a page that comes or goes has no row to press; its next build clears the look */
+	if (osd_svc.phase != OSD_PH_READY || !osd_svc.vis || osd_svc.fade != OSD_FADE_NONE)
+		return;
+	osd_svc.tap = on | OSD_TAP_DUE;
+	if ((osd_svc.ramp | osd_svc.glide) != 0u || osd_svc.mv == OSD_MV_EDGE)
+		return; /* the timer runs */
+	osd_svc.fper = frame_t();
+	edge_first();
 }
 
 /*
@@ -1451,6 +1612,7 @@ static uint8_t edit_set(uint8_t row, uint8_t on)
 	 * another row as done (E_OK, nothing played), and the card would stay up unnoticed
 	 */
 	if (osd_svc.phase != OSD_PH_READY || osd_svc.pgx == OSD_PGX_OUT ||
+	    osd_svc.cup != OSD_CUP_NONE ||
 	    (on == SVC_OSD_EDIT_OFF && osd_svc.compact && row != osd_svc.crow)) {
 		osd_svc.err = E_ORDER;
 		return E_ORDER;
@@ -1536,6 +1698,8 @@ uint8_t svc_osd_orient(uint8_t o) BANKED
 	}
 	if (o != osd_svc.orient) {
 		osd_svc.orient = o;
+		if (osd_svc.cup != OSD_CUP_NONE)
+			overlay_off(); /* the card of the page change stands the old way */
 		rebuild();
 	}
 	osd_svc.err = E_OK;

@@ -91,4 +91,4 @@ sd_width_a	704	-	SD active width (no overscan pixels)
 sd_width_b	720	-	SD active width
 lowres_lines	300	-	active lines at or below which the SD aspect is assumed
 aspect_default	1	-	aspect setting at start-up (= aspect_auto, Keep aspect)
-pixel_rep_none	1	-	pixel repetition factor the display service passes while the AVI factor is not read
+pixel_rep_none	1	-	pixel repetition factor the display service passes when no copies are left in the timing (none sent, or the receiver took them out: spec/video/interlace.md R3)

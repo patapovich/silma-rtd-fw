@@ -262,7 +262,7 @@ def main():
     check(code == 0 and rests(b), 'the walk goes through: %s' % text[-300:])
     board = right(folder, 'the panel answers always')
     check(hands.did == ['read'] * 4 + ['copy', 'write'], 'reads, then the copy, then the write: %s' % hands.did)
-    check('buttons = rocker3' in board and re.search(r'press +8 \.\. 24', board), 'the buttons are in the file')
+    check(re.search(r'(?m)^buttons += rocker3', board) and re.search(r'press +8 \.\. 24', board), 'the buttons are in the file')
     check(b.lost == 0, 'the learner is spoken to while the person thinks')
     with open(os.path.join(folder, 'moves.log'), encoding='utf-8') as fh:
         moves = fh.read()

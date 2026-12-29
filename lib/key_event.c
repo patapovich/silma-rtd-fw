@@ -91,7 +91,7 @@ static uint8_t key_press(uint8_t k, uint16_t now_ms)
 	if (d->long_ev != KEV_NONE && ke.early == 0u)
 		return KEV_NONE; /* short or long: known at the release or at the long time */
 	if (!d->repeat)
-		ke.done = KE_DONE;
+		ke.done = ke.early == KEY_EARLY_BACK && d->long_ev != KEV_NONE ? KE_LONG : KE_DONE;
 	return d->short_ev;
 }
 
@@ -170,16 +170,32 @@ uint8_t key_event_step(uint8_t pressed, uint16_t now_ms)
 
 /**
  * key_event_early() - the short event of a key with a long event at the press, not at the release
- * @on: 1 while the caller has no use for the long event (the closed menu), else 0
+ * @on: KEY_EARLY_ALL while the caller has no use for the long event (the closed menu),
+ *      KEY_EARLY_BACK while the short event does what the long one does (a row that goes back),
+ *      else KEY_EARLY_NO
  *
- * A press taken that way has given all it gives: its hold and its release give nothing. It holds
- * for presses from now on; a press already tracked goes on as it began.
+ * A press taken that way gives nothing at its release or at KEY_LONG_MS; with KEY_EARLY_BACK it
+ * still gives KEV_CLOSE when held KEY_MENU_CLOSE_MS. It holds for presses from now on; a press
+ * already tracked goes on as it began.
  *
  * Context: main.
  */
 void key_event_early(uint8_t on)
 {
 	ke.early = on;
+}
+
+/**
+ * key_event_waits() - a key is down whose short event comes at its release
+ *
+ * Context: main.
+ * Return: 1 from its press until its release or its long event, else 0.
+ */
+uint8_t key_event_waits(void)
+{
+	if (!ke.held || ke.done != KE_OPEN || ke.set[ke.key].long_ev == KEV_NONE)
+		return 0u;
+	return 1u;
 }
 
 /**

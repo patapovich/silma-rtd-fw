@@ -326,12 +326,17 @@ uint8_t svc_hdmi_ddcci_state(void) BANKED;
 #define SVC_FMT_HALF     0x10u /* YCbCr 4:2:2 */
 #define SVC_FMT_BITS     5u    /* the width of the field */
 
+/* bit of @pixel_rep above the factors (1 to 16): @t still counts every repeated pixel */
+#define SVC_REP_KEPT 0x80u
+
 /**
  * struct svc_in_timing - input timing svc_hdmi publishes (INTERFACES L3: data, not a call)
  * @t: totals, starts, polarities and pixel clock, measured stable; on HDMI the polarities are
  * those of the syncs the MAC makes from DE (both positive), not the source's
  * @w: active window of @t
- * @pixel_rep: pixel repetition factor of the AVI infoframe, 1 = none (also without an AVI)
+ * @pixel_rep: pixel repetition factor of the AVI infoframe, 1 = none (also without an AVI). The
+ *             receiver takes the copies out: @t and @w are of the pixels of the picture, unless
+ *             SVC_REP_KEPT is set beside it
  * @field: SVC_FIELD_*: NONE for a progressive input; else the input is interlaced, @t holds one
  *         field (V total = the shorter field, V active = lines per field, design:interlace) and the
  *         value names the latch that saw the field toggle (it sets the sense of the bob
@@ -775,6 +780,15 @@ uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on) BANKED;
 uint8_t svc_osd_select(uint8_t row) BANKED;
 
 /**
+ * svc_osd_press() - the pill of the shown page lights up while a key is down that acts at its
+ * release: the answer to the press itself (spec/osd/README.md "Pressed row")
+ * @on: 1 = the key is down, 0 = not, or its long event came; every key sample
+ *
+ * Written at the next frame edge. Context: main.
+ */
+void svc_osd_press(uint8_t on) BANKED;
+
+/**
  * svc_osd_key() - a key press reached the menu: a running page fade goes to its end state
  *
  * USER Amendment 17 (no queued animations). The firmware menu calls it for every key event, so
@@ -923,13 +937,21 @@ void svc_menu_start(void) BANKED;
 void svc_menu_key(uint8_t ev) BANKED;
 
 /**
- * svc_menu_closed() - is the menu closed: neither a page nor the quick card is up
+ * svc_menu_early() - whether a press may act before its release (key_event_early())
  *
- * The keys service asks it at every key sample (spec/keys/README.md "Press kinds": the press itself
- * opens the menu, not the release). Return: 1 closed, else 0. Context: main context; BANKED: code
- * bank 1.
+ * Context: main.
+ * Return: KEY_EARLY_ALL with the menu closed (neither a page nor the quick card is up),
+ * KEY_EARLY_BACK on a row that goes back or closes, as a held press does, else KEY_EARLY_NO.
  */
-uint8_t svc_menu_closed(void) BANKED;
+uint8_t svc_menu_early(void) BANKED;
+
+/**
+ * svc_menu_draws() - whether the page the menu shows still waits for a value or a state change
+ *
+ * Context: main.
+ * Return: nonzero while it does: a new page waits with its text for them (svc_osd).
+ */
+uint8_t svc_menu_draws(void) BANKED;
 
 /**
  * svc_menu_tick() - the menu's time at every key sample: idle close, quick card hide, and the

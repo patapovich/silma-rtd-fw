@@ -13,6 +13,7 @@ from hw/ as well.
   HW-FLASH   a protected place differs from spec/board/<board>_flash.tsv
   HW-SOURCE  spec/panel/<panel>.md does not say where a line of a panel with a number (spec/panel/panels.tsv) comes from, or it
              speaks of a line that is not there
+  HW-DOC     the names in the tables of hw/README.md are not those of hw/schema.conf
   HW-PAIR    hw/tested.conf names a board or panel that has no file, or a panel no image can be made for
 """
 import os
@@ -22,6 +23,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import board_spec  # noqa: E402
 import gen_board  # noqa: E402
+import gen_hw_readme  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf as C  # noqa: E402
 from silmalib import fit as F  # noqa: E402
@@ -125,6 +127,8 @@ def main(root):
             fail('HW-FILE', e)
         else:
             print('left out   %s' % e)
+    if gen_hw_readme.main(['--check', ROOT]):
+        fail('HW-DOC', 'hw/README.md')
     made = sorted(d for d in os.listdir(os.path.join(ROOT, 'board')) if os.path.exists(os.path.join(ROOT, 'board', d, 'board.mk')))
     for name in made:
         if name not in hw.boards and 'hw/boards/%s.conf' % name not in hw.left_out:

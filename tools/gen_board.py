@@ -14,6 +14,8 @@ the chip's rules for the start (spec/chip/<chip>/boot.tsv, rows pins_*), and wri
   board/<board>/bl_pwm_cfg.h  the dimming output of the chip for hal/bl_hw.c: channel, level of the dark part, divider and the counts of the
                               shortest pulse, reckoned from the part [backlight dimming] and the crystal
   board/<board>/board.mk      what the Makefile and the tools read of the board: chip family, kind of sound, way of dimming, first image only
+  board/<board>/board.h       what the sources include of a board: board_wiring.h, the lists of timings, the hot plug
+  board/<board>/cec_pin.h     the HDMI CEC wire of the DEBUG images: the pin "cec line", or a byte of RAM for a board without one
   board/<board>/vga_cfg.h     only for a board with an analog input: what an image with VGA=1 knows of the port (spec/vga/README.md)
 --crt0 prints the bytes of the two macros board_pins_first and board_pins_mapped, for the gate imgcheck.
 
@@ -51,7 +53,7 @@ FORM = {'fn_reg': r'0x10[0-9A-F]{2}', 'level_reg': r'0xFE[0-9A-F]{2}|SFR 0x[89A-
 # the use of a pin in a board file -> its role in the names of the sources
 USES = {'usb-c power out': 'vbus_sw', 'hdmi hot plug': 'hdmi_hpd', 'flash write protect': 'flash_protect', 'backlight enable': 'bl_en',
         'panel supply': 'panel_vcc', 'amplifier mute': 'amp_mute', 'led 1': 'led1', 'led 2': 'led2', 'hdmi 5 V detect': 'hdmi_5v',
-        'display supply': 'ga_supply', 'backlight dimming': 'bl_pwm', 'buttons': 'keys', 'buttons 2': 'keys2'}
+        'display supply': 'ga_supply', 'backlight dimming': 'bl_pwm', 'buttons': 'keys', 'buttons 2': 'keys2', 'cec line': 'cec'}
 SAFE_IS = ('protect', 'mute')            # the level these words name is the safe one; of 'on' and 'show' it is the other
 SUPPLY, LIGHT = 'panel supply', 'backlight enable'
 LEDS = ('led 1', 'led 2')
@@ -65,6 +67,7 @@ DDC_CHANNEL = '1'                        # ip/ddc, ip/dbgslave: the images know 
 # what the analog input's driver can do so far: line of [vga], the only value, why no other
 VGA_LINES = (('syncs', 'separate', 'the driver knows H and V sync on their own two pins only'),
              ('timing list', 'chip', 'the image answers for the list of timings itself; a memory chip on the same two wires would answer as well'))
+INT_LINES = ('quiet', 'held low')        # what the file says of the external lines INT0 and INT1 of the chip
 PNSWAP = {'normal': 'EDPTX_PNSWAP_SWAP_NONE', 'swapped': 'EDPTX_PNSWAP_SWAP_ALL'}
 
 # fn_reg, fn, safe, level_step, fn_step: numbers or None; level: ('reg', address), ('sfr', address, bit) or None;
@@ -168,6 +171,12 @@ def role_of(use):
     return USES.get(use) or use.replace(' ', '_')
 
 
+def _pwm_names(name, mode, names):
+    """the functions of a pin that are this dimming output: the plain name drives it both ways, a longer one (PWM5_..) only low.
+    The chip has both on most pins, so the board's file says which one"""
+    return [n for n in names if (n == name if mode == 'push-pull' else n.startswith(name + '_'))]
+
+
 def _placed(use, line, chip, codes, levels, where):
     """the pin of one line of [pins] on the chip"""
     def bad(why):
@@ -184,10 +193,10 @@ def _placed(use, line, chip, codes, levels, where):
         bad('%s has a fixed job in the chip (%s)' % (c['pin'], p.role))
     pwm = [w for w in c['extra'] if w.startswith('pwm ')]
     kind = 'alt' if pwm else KINDS[c['mode']]
-    want = (pwm[0].upper().replace(' ', ''),) if pwm else ADC_NAMES if c['mode'] == 'analog' else (PORT_NAMES[kind],)
+    want = _pwm_names(pwm[0].upper().replace(' ', ''), c['mode'], codes.get(p.fn_reg, {}).values()) if pwm else ADC_NAMES if c['mode'] == 'analog' else (PORT_NAMES[kind],)
     fn = [code for code, n in codes.get(p.fn_reg, {}).items() if n in want]
     if len(fn) != 1:
-        bad('the register table of the chip has no function %s for %s' % (' / '.join(want), c['pin']))
+        bad('the register table of the chip has no function %s for %s' % (' / '.join(want or [pwm[0].upper().replace(' ', '')]), c['pin']))
     active = safe = None
     if kind in OUTPUTS:
         if p.level is None or (p.level[0] == 'reg' and p.level[1] not in levels):
@@ -369,6 +378,24 @@ def render(pins, setup, board, chip_names):
     return '\n'.join(out)
 
 
+def _int_lines(root, board):
+    """the macro BOARD_EXT_INT_LINES; a first image leaves the lines on whatever the file says"""
+    c, rel = _conf(root, board)
+    how = c.get('board', 'interrupt lines')
+    out = ['', '/*', ' * the external lines INT0 and INT1 of the chip: 1 = left on, 0 = off, because something on the board',
+           ' * holds them low, and with a line on its handler never lets the main loop run. A first image has them',
+           ' * on and looks for itself (loader/first_int1.c)', ' */']
+    if how == 'quiet':
+        return out + ['#define BOARD_EXT_INT_LINES 1u']
+    if how == 'held low':
+        rest = ['#define BOARD_EXT_INT_LINES 0u']
+    elif how in conf.UNKNOWN and c.get('board', 'status') != 'works':
+        rest = ['#error "interrupt lines of the board file: an image needs quiet or held low"']
+    else:
+        raise SpecError('%s: interrupt lines = %s: an image needs one of %s' % (rel, how or 'not there', ', '.join(INT_LINES)))
+    return out + ['#ifdef SILMA_FIRST', '#define BOARD_EXT_INT_LINES 1u', '#else'] + rest + ['#endif']
+
+
 def render_wiring(root, pins, board):
     wiring, lanes = _wiring(root, board), _lanes(root, board, link_names(root, target.chip_of(root, board)))
     out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
@@ -376,8 +403,8 @@ def render_wiring(root, pins, board):
            '/*',
            ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
            ' * do not edit (make boardgen). What the services and the receiver know of the board without',
-           ' * its pins (board_gen.h): the LEDs, the wiring of the HDMI connector and of the lanes to the panel.',
-           ' * board.h includes it.',
+           ' * its pins (board_gen.h): the LEDs, the wiring of the HDMI connector and of the lanes to the panel,',
+           ' * the interrupt inputs. board.h includes it.',
            ' */',
            '#ifndef BOARD_WIRING_H',
            '#define BOARD_WIRING_H']
@@ -395,7 +422,7 @@ def render_wiring(root, pins, board):
             '#define BOARD_HDMI_SWAP_PN %du' % wiring[2],
             '', '/* the lanes to the panel: P and N swapped or not, the lane of the chip behind each of them */']
     out += ['#define %s %s' % (name, '(%s)' % value if '|' in value else value) for name, value in lanes]
-    out += ['', '#endif /* BOARD_WIRING_H */', '']
+    out += _int_lines(root, board) + ['', '#endif /* BOARD_WIRING_H */', '']
     return '\n'.join(out)
 
 
@@ -607,6 +634,81 @@ def render_mk(root, board):
     return '\n'.join(out) + '\n'
 
 
+def render_board_h(board):
+    """no line of it is one board's: the names of the files a board folder has"""
+    return '\n'.join([
+        '/* SPDX-License-Identifier: GPL-2.0-or-later */',
+        '/* Copyright (C) 2026 The Silma authors */',
+        '/*',
+        ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
+        ' * do not edit (make boardgen). What the sources include of a board: its wiring, the lists of',
+        ' * timings made for it and its panel, and the hot plug (chip/<chip>/hdmi.c).',
+        ' */',
+        '#ifndef BOARD_H',
+        '#define BOARD_H',
+        '',
+        '#include "port/compiler.h"',
+        '#include "lib/edid_feat.h"',
+        '#include "lib/edid_gen.h"',
+        '#include "lib/records.h" /* bool */',
+        '#include "board_wiring.h"',
+        '',
+        '/*',
+        ' * tools/gen_edid.py: the description (host test of lib/edid_gen.c), the table the image serves,',
+        ' * and what the settings Audio and HDR add to it (design:hdr). tools/first_edid.py makes the',
+        ' * table of a first image',
+        ' */',
+        'extern const struct edid_cfg CODE board_edid_cfg;',
+        'extern const uint8_t CODE board_edid[EDID_SIZE];',
+        'extern const struct edid_feat CODE board_edid_feat[EDID_FEATS];',
+        '',
+        'void board_hdmi_hpd(bool asserted);',
+        'bool board_hdmi_hpd_up(void);',
+        '',
+        '#endif /* BOARD_H */', ''])
+
+
+def render_cec(pins, setup, board):
+    p = next((p for p in pins if p.role == 'cec'), None)
+    if p is None:
+        body = ['/*',
+                ' * The board has no known wire to the CEC contact of its connector, and an unidentified pin is never',
+                ' * driven (rule PIN.UNUSED): the line is a RAM byte (ip/cec/cec_soft.c), nothing leaves the chip. It',
+                ' * behaves like an open drain pin: 0 written = held low, 1 written = let go, a read gives the line;',
+                ' * the emulator puts its bus model on it.',
+                ' */',
+                '#define BOARD_CEC_RAM 1',
+                'extern volatile uint8_t XDATA cec_wire;',
+                '',
+                '#define BOARD_CEC_HIGH() (cec_wire != 0u)',
+                '#define BOARD_CEC_PULL() ((void)(cec_wire = 0u))',
+                '#define BOARD_CEC_FREE() ((void)(cec_wire = 1u))']
+    else:
+        if p.level[0] != 'reg' or setup.read != 'pins':
+            raise SpecError('hw/boards/%s.conf: cec line: the driver has to read the level at the pin %s, and this chip gives it for '
+                            'no such pin' % (board, p.pin))
+        body = ['#include "board_gen.h"',
+                '#include "chip_fields.h"',
+                '#include "hal/reg.h"',
+                '',
+                '/* pin %s, open drain (board_gen.h): held low or let go, never driven high */' % p.pin,
+                '#define BOARD_CEC_HIGH() reg_ftest(BOARD_PIN_CEC)',
+                '#define BOARD_CEC_PULL() reg_wr(BOARD_PIN_CEC_REG, BOARD_PIN_CEC_ON)',
+                '#define BOARD_CEC_FREE() reg_wr(BOARD_PIN_CEC_REG, BOARD_PIN_CEC_OFF)']
+    return '\n'.join([
+        '/* SPDX-License-Identifier: GPL-2.0-or-later */',
+        '/* Copyright (C) 2026 The Silma authors */',
+        '/*',
+        ' * Generated by tools/gen_board.py from hw/boards/%s.conf:' % board,
+        ' * do not edit (make boardgen). The HDMI CEC line (spec/cec/README.md "The line").',
+        ' */',
+        '#ifndef SILMA_BOARD_CEC_PIN_H',
+        '#define SILMA_BOARD_CEC_PIN_H',
+        '',
+        '#include "port/compiler.h"',
+        ''] + body + ['', '#endif /* SILMA_BOARD_CEC_PIN_H */', ''])
+
+
 def makefiles(root):
     """{path: text} of board.mk of every board. They come before the other files: the generators ask board.mk for the chip"""
     return {'board/%s/board.mk' % b: render_mk(root, b) for b in boards(root)}
@@ -620,6 +722,8 @@ def generate(root):
         pins, setup = load(root, b), setup_of(root, chip)
         heads['board/%s/board_gen.h' % b] = render(pins, setup, b, chip_values(root, chip))
         heads['board/%s/board_wiring.h' % b] = render_wiring(root, pins, b)
+        heads['board/%s/board.h' % b] = render_board_h(b)
+        heads['board/%s/cec_pin.h' % b] = render_cec(pins, setup, b)
         out['board/%s/crt0_pins.s' % b] = render_asm(pins, setup, b)
         out['board/%s/bl_pin.s' % b] = render_bl(pins, b)
         heads['board/%s/bl_pwm_cfg.h' % b] = render_bl_pwm(root, pins, b, chip_values(root, chip)[0])

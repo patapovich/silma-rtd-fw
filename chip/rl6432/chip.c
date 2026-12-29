@@ -116,8 +116,9 @@ bool chip_pwr_is_up(uint8_t group)
  *
  * The scaler's master enable on and every other scaler / measure enable of the INT0 class off, as
  * chip/rl6492/chip.c does it; the enables that stand beside write-1-to-clear flags are field
- * writes. The external line of INT0 is off (board/rtd2556t_97/board.h BOARD_EXT_INT_LINES): it is
- * held low on this board. Context: main, INT0 masked, once in the receiver's init.
+ * writes. The external line of INT0 is off (BOARD_EXT_INT_LINES of
+ * board_wiring.h) where the board holds it low. Context: main, INT0 masked, once in the receiver's
+ * init.
  */
 void chip_hdmi_irq_route(void)
 {

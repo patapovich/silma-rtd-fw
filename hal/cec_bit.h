@@ -18,7 +18,7 @@
 
 #if CEC_SOFT_IMAGE
 
-#include "cec_pin.h" /* only here: a board without the engine has no such file */
+#include "cec_pin.h"
 
 /* result of one try (cec_b_res), as in enum cec_result */
 #define CEC_B_RUN  0u /* main writes it with the request; no request and not sending: line lost */

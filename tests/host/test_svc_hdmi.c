@@ -2388,6 +2388,109 @@ static void test_avi_change(void)
 	fake_avi_fill = NULL;
 }
 
+/*
+ * A source that sends every pixel twice (480i, 240p): the receiver takes the copies out, so the
+ * measure counts the pixels of the picture and half the TMDS clock is their clock; the later looks
+ * count, so the picture stays. A measure that still has the copies is published as sent, with
+ * SVC_REP_KEPT; an odd or unlikely factor the same
+ */
+static void test_pixel_repeat(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const struct {
+		uint8_t avi;   /* PR field */
+		uint16_t rate; /* 100 kHz on the wire */
+		uint8_t rep;   /* published */
+		uint8_t div;   /* TMDS clock over the published pixel clock */
+	} c[] = {
+		{ 0u, T_RATE_100KHZ, 1u, 1u },
+		{ 1u, T_RATE_100KHZ * 2u, 2u, 2u },
+		{ 1u, T_RATE_100KHZ, 2u | SVC_REP_KEPT, 1u },
+		{ 3u, T_RATE_100KHZ, 4u | SVC_REP_KEPT, 1u },
+	};
+	uint32_t khz, want;
+	uint16_t mark;
+	uint8_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(c); i++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_of(c[i].rate));
+		memset(avi_src, 0, sizeof(avi_src));
+		avi_src[AVI_REPEAT_BYTE] = c[i].avi;
+		fake_avi_fill = fill_avi_src;
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(posted(EV_IN_TIMING, 0), "repetition case %u: published", i);
+		EXPECT(svc_in.pixel_rep == c[i].rep, "repetition case %u: %02X, got %02X", i,
+		       c[i].rep, svc_in.pixel_rep);
+		khz = svc_in.t.pixel_khz;
+		want = tmds_rate_khz(count_of(c[i].rate), (uint8_t)(8u * c[i].div));
+		EXPECT(khz == want, "repetition case %u: %lu kHz, got %lu", i, (unsigned long)want,
+		       (unsigned long)khz);
+		svc_hdmi_run(EV_DISP_ARMED);
+		mark = fake_calls();
+		pkt_look(0u);
+		pkt_look(0u);
+		EXPECT(!posted(EV_IN_GLITCH, mark), "repetition case %u: the picture stays", i);
+	}
+	fake_avi_fill = NULL;
+}
+
+/* the same mode with every pixel twice: what the measure has while the AVI names no repetition */
+static void fill_twice(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->h_total *= 2u;
+	t->h_active *= 2u;
+}
+
+static void window_twice(struct video_window XDATA *w)
+{
+	fill_window(w);
+	w->h_end = w->h_start + 2u * T_H_ACTIVE - 1u;
+}
+
+/*
+ * the source names the repetition while its picture is on: the receiver takes the copies out at
+ * once, the pops no longer count and the timing is measured again with the factor of now
+ */
+static void test_repeat_late(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint16_t start;
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_of(T_RATE_100KHZ * 2u));
+	memset(avi_src, 0, sizeof(avi_src));
+	fake_avi_fill = fill_avi_src;
+	fake_measure_read_fill = fill_twice;
+	fake_measure_active_fill = window_twice;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(posted(EV_IN_TIMING, 0) && svc_in.pixel_rep == 1u &&
+		       svc_in.t.h_total == 2u * T_H_TOTAL,
+	       "%s", "no factor named: as sent");
+	svc_hdmi_run(EV_DISP_ARMED);
+	avi_src[AVI_REPEAT_BYTE] = 1u;
+	fake_measure_active_fill = fill_window;
+	look(1u, fill_timing);
+	start = fake_now;
+	fake_now = (uint16_t)(start + T_ESCALATE_MS);
+	look(1u, fill_timing);
+	fake_measure_read_fill = fill_timing;
+	pump(EV_TIMER);
+	pump(EV_TIMER);
+	EXPECT(svc_in.pixel_rep == 2u && svc_in.t.h_total == T_H_TOTAL,
+	       "the factor came: %02X, H total %u", svc_in.pixel_rep, svc_in.t.h_total);
+	EXPECT(svc_in.t.pixel_khz == tmds_rate_khz(count_of(T_RATE_100KHZ * 2u), 16u),
+	       "the factor came: %lu kHz", (unsigned long)svc_in.t.pixel_khz);
+	fake_avi_fill = NULL;
+}
+
 static void test_escalate(void)
 {
 	uint16_t mark;
@@ -3257,6 +3360,43 @@ static void test_oor_rate(void)
 	i = fake_find("hdmirx_phy_lock_begin", mark);
 	EXPECT(i >= 0 && fake_call_at((uint16_t)i)->arg[0] == tmds_band(T_RATE_100KHZ),
 	       "OOR left: the band of the new rate locks");
+}
+
+/*
+ * data without syncs is refused (E_FMT); the clock stays, the syncs come later: the format is
+ * verified again and the picture comes without a change of the clock
+ */
+static void test_late_syncs(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { HDMIRX_SEEN_DATA };
+	static const uint16_t both[] = { HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS };
+	int keep = pump_max;
+	uint16_t mark;
+	uint8_t n;
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_sync_seen", none, 1u);
+	pump(EV_START);
+	pump_max = T_OOR_LOOK_MS;
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	for (n = 0u; n < 100u && fake_st[ST_RX_ERR] != E_FMT; n++)
+		pump(EV_TIMER); /* the wait for the syncs is longer than one pump() */
+	EXPECT(fake_st[ST_RX_ERR] == E_FMT && !posted(EV_IN_TIMING, 0), "no syncs: refused, %02X",
+	       fake_st[ST_RX_ERR]);
+	mark = fake_calls();
+	for (n = 0u; n < 3u; n++) {
+		fake_now = (uint16_t)(fake_now + T_OOR_LOOK_MS);
+		svc_hdmi_run(EV_TIMER);
+	}
+	EXPECT(!posted(EV_IN_TIMING, mark), "%s", "still none: stays");
+	fake_script("hdmirx_mac_sync_seen", both, 1u);
+	pump(EV_TIMER);
+	EXPECT(posted(EV_IN_TIMING, mark), "%s", "the syncs came: a picture on the same clock");
+	pump_max = keep;
 }
 
 /* one look of RXS_OOR; the state is kept */
@@ -4412,6 +4552,9 @@ int main(void)
 	test_vary_word();
 #endif
 	test_avi_change();
+	test_late_syncs();
+	test_repeat_late();
+	test_pixel_repeat();
 	test_escalate();
 	test_no_result();
 	test_jitter();

@@ -884,6 +884,13 @@ refresh = from 20 Hz
 
 [reports]"
 expect_lines "  line and page named" "build/pcb800869/gates/hwfiles.txt" "HW-SOURCE .*097l1jy12a.conf line [0-9]*: spec/panel/097l1jy12a.md has no row .*refresh"
+# code beside the file of a board (gate hwdata; a file by hand in its folder: tests/host/test_gate_hwdata.py)
+case_ "condition on a board name no tool makes" hwdata kernel/sched.c "$HA" "#if defined(BOARD_SELFTEST_FAN)
+#endif"
+expect_lines "  name named" "build/pcb800869/gates/hwdata.txt" "HD-COND .*kernel/sched.c:.*BOARD_SELFTEST_FAN"
+case_ "shared source that names a board" hwdata kernel/sched.c "$HA" "#ifdef SILMA_BOARD_pcb800869
+#endif"
+expect_lines "  place named" "build/pcb800869/gates/hwdata.txt" "HD-GROW .*kernel/sched.c: name: 1"
 copy_tree; edit hw/boards/pcb800869.conf replace "= pin 78," "= pin 77,"
 expect_stop "board file names a pin the chip does not have" "panel supply: the chip has no pin 77" gates
 case_ "documentation names what is not there" docs README.md "## Targets" "See \`svc/svc_selftest_gone.c\`, [there](docs/selftest_gone.md) and \`make selftest-gone\`."

@@ -354,7 +354,8 @@
  */
 #define POLICY_ASPECT_DEFAULT 1UL
 /*
- * pixel repetition factor the display service passes while the AVI factor is not read
+ * pixel repetition factor the display service passes when no copies are left in the timing
+ * (none sent, or the receiver took them out: spec/video/interlace.md R3)
  * (spec/video/policy_limits.tsv pixel_rep_none)
  */
 #define POLICY_PIXEL_REP_NONE 1UL

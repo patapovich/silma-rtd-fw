@@ -38,7 +38,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 33	R	P02:0x02CD/0x02CE[05]	0xF0	-	-	derived	AVI data byte 2: colorimetry and aspect	kept in HR	-	-	main	P02.CE[05].byte	-	-
 34	R	P02:0x02CD/0x02CE[06]	0xFC	-	-	derived	AVI data byte 3: IT content, extended colorimetry, RGB range	kept in HR	-	-	main	P02.CE[06].byte	-	-
 35	R	P02:0x02CD/0x02CE[07]	0xFF	-	-	derived	AVI data byte 4: video code	kept in HR	-	-	main	P02.CE[07].byte	-	-
-36	R	P02:0x02CD/0x02CE[08]	0xCF	-	-	derived	AVI data byte 5: YCC range and pixel repetition	repetition other than 0 is out of range in M1b	-	-	main	P02.CE[08].byte	-	-
+36	R	P02:0x02CD/0x02CE[08]	0xCF	-	-	derived	AVI data byte 5: YCC range and pixel repetition	read alone at every measure too (hdmirx_mac_avi_repeat)	-	-	main	P02.CE[08].byte	-	-
 37	NOTE	-	-	-	-	const	verb hdmirx_mac_colour_depth	the steps below up to the next verb note	-	-	main	-	-	-
 38	R	P02:0x02B4	0x07	-	-	derived	HDMIRX_GCP_DEPTH: deep colour status from the General Control Packet: pixel packing phase (7:4), colour depth code (3:0)	colour depth field: 4 -> 8 bpc, 5 -> 10, 6 -> 12, 7 -> 16, else 0 (no packet); only 8 bpc passes	-	-	main	P02.B4	-	-
 39	NOTE	-	-	-	-	const	verb hdmirx_mac_video_out	the steps below up to the next verb note	-	-	main	-	-	-

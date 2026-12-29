@@ -4,7 +4,7 @@
 
 A file is lines of `key = value`, grouped under `[section]` lines. Text after a `#` is a note for people.
 There is nothing else: no include, no variable, no formula, no condition (hw/README.md). What a key may hold is
-the table SCHEMA below, so every mistake gets a message with the file, the line and what was expected.
+said in hw/schema.conf, so every mistake gets a message with the file, the line and what was expected.
 """
 import collections
 import difflib
@@ -15,13 +15,6 @@ UNKNOWN = ('not known', 'not measured', 'not read yet', 'not recorded')
 SPEEDS = (1.62, 2.7, 5.4)                  # eDP lane speeds, Gb/s
 DRIVES = (400, 600, 800, 1200)              # mV, standard levels 0..3
 PREEMPH = (0, 3.5, 6, 9.5)                  # dB, standard levels 0..3
-# what a pin may be used for; the firmware knows the safe state of every role
-ROLES = {
-    'panel supply': 'switch', 'backlight enable': 'switch', 'usb-c power out': 'switch',
-    'display supply': 'switch', 'hdmi hot plug': 'show', 'flash write protect': 'protect',
-    'amplifier mute': 'mute', 'led 1': 'led', 'led 2': 'led', 'hdmi 5 V detect': 'input',
-    'buttons': 'analog', 'buttons 2': 'analog', 'backlight dimming': 'pwm', 'cec line': 'wire',
-}
 MODES = ('push-pull', 'open drain', 'input', 'analog')
 
 
@@ -79,7 +72,7 @@ def read(path, kind, shown=None):
         text = text.strip()
         if not text:
             continue
-        m = re.fullmatch(r'\[([a-z0-9 ._-]+)\]', text)
+        m = re.fullmatch(r'\[([a-zA-Z0-9 .:_-]+)\]' if kind == 'schema' else r'\[([a-z0-9 ._-]+)\]', text)
         if m:
             section = m.group(1)
             if section in conf.sections:
@@ -211,251 +204,252 @@ def pin(raw):
 EXAMPLE = {'V': '3.3 V', 'ms': '50 ms', 'MHz': '14.318 MHz', 'Hz': '60 Hz', 'Gb/s': '2.7 Gb/s', 'in': '9.7 in',
            'bit': '8 bit', 'mV': '800 mV', 'dB': '0 dB'}
 
-# ---- what each file may hold ---------------------------------------------------------------------------------
-# type: text | name | int | yesno | one of a|b | qty UNIT | range UNIT | pair [UNIT] | speeds | pin | id | ids | lanes | place
-# flags after the type: ? = may be left out, ~ = may say "not known"
-SCHEMA = {
-    'user': {'': {
-        'board': 'text', 'panel': 'text', 'rotation': 'one of 0|90|180|270 ?', 'usb-c': 'yesno ?',
-        'untested': 'yesno ?', 'accept panel id': 'id ?', 'panel supply': 'qty V ?', '*option': 'text ?'}},
-    'panel': {
-        'panel': {'name': 'text', 'label': 'text', 'status': 'one of works|test images only|new',
-                  'size': 'qty in', 'active area': 'pair mm ~', 'resolution': 'pair', 'colour depth': 'qty bit'},
-        'connection': {'kind': 'one of edp|lvds', 'connector': 'text ~', 'lanes': 'int',
-                       'lane speeds': 'speeds ~', 'use lane speed': 'qty Gb/s ~', 'spread': 'one of off|on',
-                       'stream timing ignored': 'yesno', 'supply': 'qty V ~'},
-        'backlight': {'kind': 'one of led strings|own driver ~', 'strings': 'pair mA ? ~',
-                      'supply': 'range V ? ~'},
-        'timing': {'pixel clock': 'qty MHz', 'refresh': 'qty Hz', 'h total': 'int', 'h sync': 'int',
-                   'h back porch': 'int', 'v total': 'int', 'v sync': 'int', 'v back porch': 'int'},
-        'power': {'supply on to link start': 'qty ms', 'wait for panel ready': 'qty ms',
-                  'panel ready to link training': 'qty ms', 'picture to backlight': 'qty ms',
-                  'backlight off to picture off': 'qty ms', 'picture off to supply off': 'qty ms',
-                  'supply off to supply on': 'qty ms'},
-        'limits': {'pixel clock': 'range MHz', 'vertical blank': 'range us', 'refresh': 'range Hz',
-                   'h total': 'range', 'v total': 'range', 'v total in a window': 'range',
-                   'v front porch': 'range', 'variable refresh blank': 'range us ?'},
-        'seen working ?': {'pixel clock': 'range MHz ?', 'line rate': 'range kHz ?', 'vertical blank': 'range us ?',
-                           'refresh': 'range Hz ?', 'h total': 'range ?'},
-        'limits preferred ?': {'pixel clock': 'range MHz ?', 'line rate': 'range kHz ?', 'vertical blank': 'range us ?',
-                               'refresh': 'range Hz ?', 'h total': 'range ?'},
-        'limits experimental ?': {'pixel clock': 'range MHz ?', 'vertical blank': 'range us ?',
-                                  'refresh': 'range Hz ?', 'h total': 'range ?'},
-        'reports': {'ids': 'ids ~'}},
-    'board': {
-        'board': {'name': 'text', 'printed': 'text ~', 'chip': 'text',
-                  'status': 'one of works|test images only|new', 'crystal': 'qty MHz', 'flash': 'flash',
-                  'buttons': 'text ~', 'audio': 'one of dac|dout|none',
-                  'interrupt lines': 'one of quiet|held low ?', 'infrared': 'one of none|not fitted|fitted ?'},
-        'inputs': {'hdmi': 'one of works|in test|test images only|new ?',
-                   'usb-c': 'one of works|in test|test images only|new ?',
-                   'vga': 'one of works|in test|test images only|new ?',
-                   'displayport': 'one of works|in test|test images only|new ?'},
-        'vga ?': {'syncs': 'one of separate|on green|composite', 'timing list': 'one of chip|own memory|none'},
-        'hdmi': {'receiver port': 'int', 'ddc channel': 'one of 0|1|2|3 ? ~', 'swap blue-red': 'yesno', 'swap polarity': 'yesno'},
-        'panel port': {'kind': 'one of edp', 'connector': 'text ~', 'lanes': 'int', 'lane speed': 'qty Gb/s',
-                       'lane order': 'lanes', 'lane polarity': 'one of normal|swapped', 'drive': 'qty mV ~',
-                       'pre-emphasis': 'qty dB ~', 'supply': 'bsupply ~', 'backlight': 'blout ~'},
-        'adapter * ?': {'name': 'text', 'backlight': 'text', 'backlight switch': 'text ?'},
-        'option * ?': {'question': 'text', 'choices': 'text', 'default': 'text', '*': 'text ?'},
-        'pins': {'*role': 'pin ?'},
-        'backlight dimming ?': {'frequency': 'qty Hz ~', 'shortest pulse': 'qty us ~'},
-        'button readings ?': {'*': 'reading ?'},
-        'sound ?': {'outputs': 'text ~', 'amplifier': 'one of none|always muted|released to play'},
-        'protected flash': {'keys of the board': 'place or none ~', '*': 'place ? ~'}},
-    'chip': {
-        'chip': {'name': 'text', 'family': 'name', 'status': 'one of works|test images only'},
-        'display': {'output': 'one of edp', 'lanes': 'int', 'lane speeds': 'speeds',
-                    'display clock': 'range MHz'}},
-    'tested': {'tested': {'*': 'text ?'}},
-    'connectors': {'connectors': {'*': 'text ?'}, 'contacts * ?': {'*': 'text ?'}},
-}
+# ---- what each file may hold: hw/schema.conf -----------------------------------------------------------------
 
-# lines of a panel file with status = new that may say "not known" (with every line of [power] and [limits])
-PANEL_OPEN = (('connection', 'spread'), ('connection', 'stream timing ignored'), ('timing', 'h sync'),
-              ('timing', 'h back porch'), ('timing', 'v sync'), ('timing', 'v back porch'))
-
-# plain bounds: a value outside them is a typing mistake, whatever the hardware
+SCHEMA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'hw', 'schema.conf')
 LANES = ('1', '2', '4')
-BOUNDS = {
-    ('panel', 'connection', 'lanes'): 'lanes', ('board', 'panel port', 'lanes'): 'lanes',
-    ('chip', 'display', 'lanes'): 'lanes',
-    ('panel', 'connection', 'supply'): (1, 20, 'V'), ('board', 'panel port', 'supply'): (1, 20, 'V'),
-    ('panel', 'backlight', 'supply'): (1, 60, 'V'),
-    ('panel', 'panel', 'size'): (1, 100, 'in'), ('panel', 'panel', 'colour depth'): (6, 10, 'bit'),
-    ('panel', 'timing', 'refresh'): (10, 240, 'Hz'),
-    ('board', 'backlight dimming', 'frequency'): (50, 50000, 'Hz'),
-    ('board', 'backlight dimming', 'shortest pulse'): (0.1, 20000, 'us'),
-}
+# a kind of the schema that stands alone, and the kinds with something after the word
+PLAIN = ('text', 'short name', 'whole number', 'yes or no', 'number of lanes', 'order of lanes', 'lane speeds', 'panel id', 'panel ids',
+         'flash size and id', 'flash place', 'flash place or none', 'reading of a buttons pin', 'supply for a panel',
+         'output for a backlight', 'range', 'two numbers')
+LISTS = ('chip', 'connector', 'key set')        # "name of a chip": the lists stand in hw/chips, hw/connectors.conf and spec/keys/keysets.tsv
+PINS = {'pin of a switch': 'switch', 'pin that shows': 'show', 'pin that protects': 'protect', 'pin that mutes': 'mute', 'pin of a led': 'led',
+        'pin that is read': 'input', 'pin of buttons': 'analog', 'pin that dims': 'pwm', 'pin of a shared wire': 'wire', 'pin that is held': 'held'}
+NEEDS = {'needs a lowest value': (True, False), 'needs a highest value': (False, True), 'needs both ends': (True, True)}
+FLAGS = {'may be left out': 'optional', 'may be not known': 'unknown', 'may be open': 'open', 'must be known': 'must'}
+WHOLE_PART, ANY = 'this part', 'any name'
+# word = the kind, arg = its unit or its choices, bounds = (lowest, highest, unit), needs = (lowest, highest): the ends an image needs
+Line = collections.namedtuple('Line', 'word arg bounds needs optional unknown open must')
+Part = collections.namedtuple('Part', 'lines optional')
+_schema = {}
 
 
-def check_bounds(kind, section, key, raw):
+def _line(text):
+    """one value of the schema -> Line; ValueError with what is wrong"""
+    first, *more = [s.strip() for s in text.split(';')]
+    word, arg = first, ''
+    if first.startswith('one of: '):
+        word, arg = 'one of', tuple(items(first[8:]))
+    elif first.startswith(('number ', 'range ', 'two numbers ')) and first not in PLAIN:
+        word, arg = first.rsplit(' ', 1)
+    elif first.startswith('name of a '):
+        word, arg = 'name of', first[10:]
+        if arg not in LISTS:
+            raise ValueError('there is no list of names "%s"' % arg)
+    elif first not in PLAIN and first not in PINS:
+        raise ValueError('"%s" is no kind of value' % first)
+    bounds, needs, flags = None, (False, False), dict.fromkeys(FLAGS.values(), False)
+    for s in more:
+        m = re.fullmatch(r'(\d+(?:\.\d+)?) \.\. (\d+(?:\.\d+)?)(?: (\S+))?', s)
+        if m:
+            bounds = float(m.group(1)), float(m.group(2)), m.group(3) or arg
+        elif s in NEEDS and word == 'range':
+            needs = NEEDS[s]
+        elif s in FLAGS:
+            flags[FLAGS[s]] = True
+        else:
+            raise ValueError('"%s" is not understood' % s)
+    return Line(word, arg, bounds, needs, **flags)
+
+
+def schema(kind):
+    """{part: Part} of one kind of file, read once: user (silma.conf, whose only part is ''), panel, board, chip, tested, connectors.
+    A part [option NAME] has the name "option *"; a line "any name" the name "*"; the N of "hold N" stays"""
+    if not _schema:
+        shown, made = 'hw/schema.conf', {}
+        c = read(SCHEMA_FILE, 'schema', shown)
+        for sec, keys in c.sections.items():
+            of, _, part = ('user', '', '') if sec == 'silma.conf' else sec.partition(' : ')
+            lines, optional = collections.OrderedDict(), False
+            for key, v in keys.items():
+                if key == WHOLE_PART and v.raw == 'may be left out':
+                    optional = True
+                    continue
+                try:
+                    lines['*' if key == ANY else key] = _line(v.raw)
+                except ValueError as e:
+                    raise ConfError(shown, v.line, '%s = %s: %s' % (key, v.raw, e)) from None
+            made.setdefault(of, collections.OrderedDict())[re.sub(r' NAME$', ' *', part)] = Part(lines, optional)
+        _schema.update(made)
+    return _schema[kind]
+
+
+def part_of(kind, section):
+    """(name in the schema, Part) of a part of a file, (None, None) when there is no such part"""
+    parts = schema(kind)
+    if section in parts and not section.endswith('*'):
+        return section, parts[section]
+    for base in parts:
+        if base.endswith(' *') and section.startswith(base[:-1]) and len(section) > len(base) - 1:
+            return base, parts[base]
+    return None, None
+
+
+def line_of(kind, section, key):
+    """the Line of the schema for a line of a file; None when there is none"""
+    _, part = part_of(kind, section)
+    if part is None:
+        return None
+    return part.lines.get(key) or part.lines.get(re.sub(r' \d+$', ' N', key)) or part.lines.get('*')
+
+
+def pin_uses():
+    """the uses of a pin that have one name each, in the order of the schema"""
+    return [k for k in schema('board')['pins'].lines if not k.endswith(' N')]
+
+
+def half(kind, section, key, raw):
+    """the end that a range lacks and an image needs, as a text for a person; None when nothing is missing"""
+    line = line_of(kind, section, key)
+    if line is None or line.word != 'range' or raw is None or raw in UNKNOWN:
+        return None
+    lo, hi = rng(raw, line.arg)
+    lacks = 'lowest' if line.needs[0] and lo is None else 'highest' if line.needs[1] and hi is None else None
+    if lacks is None:
+        return None
+    how = '' if line.needs == (True, True) else '"from A" or ' if lacks == 'lowest' else '"up to B" or '
+    return 'an image needs a %s value too: %s"A .. B"' % (lacks, how)
+
+
+def check_bounds(line, raw):
     """raise ValueError when a well-formed value is outside the plain bounds of its line"""
-    b = BOUNDS.get((kind, section, key))
-    if b is None or raw in UNKNOWN:
+    if line.bounds:
+        lo, hi, unit = line.bounds
+        if any(not lo <= float(x) <= hi for x in re.findall(r'\d+(?:\.\d+)?', raw)):
+            raise ValueError('expected a value from %g to %g %s; is a digit or a point missing?' % (lo, hi, unit))
+
+
+def _check_value(line, raw):
+    """raise ValueError with a hint when `raw` is no value of its line in the schema"""
+    kind = line.word
+    if kind in ('text', 'name of'):         # a name: fit.py looks it up in its list
         return
-    if b == 'lanes':
-        if raw not in LANES:
-            raise ValueError('a display link has 1, 2 or 4 lanes')
-        return
-    lo, hi, unit = b
-    nums = [float(x) for x in re.findall(r'\d+(?:\.\d+)?', raw)]
-    if any(not lo <= x <= hi for x in nums):
-        raise ValueError('expected a value from %g to %g %s; is a digit or a point missing?' % (lo, hi, unit))
-
-
-def _spec(s):
-    flags = [w for w in s.split() if w in ('?', '~')]
-    return s.replace(' ?', '').replace(' ~', '').strip(), '?' in flags, '~' in flags
-
-
-def _check_value(kind, raw, role=None):
-    """raise ValueError with a hint when `raw` is no value of the type `kind`"""
-    if kind == 'text':
-        return
-    if kind == 'name':
+    if kind == 'short name':
         if not re.fullmatch(r'[a-z0-9][a-z0-9_]*', raw):
             raise ValueError('a name is small letters, digits and _ (the file name without .conf)')
-    elif kind == 'int':
+    elif kind in ('whole number', 'number of lanes'):
         if not re.fullmatch(r'\d+', raw):
             raise ValueError('write a whole number')
-    elif kind == 'yesno':
+        if kind == 'number of lanes' and raw not in LANES:
+            raise ValueError('a display link has 1, 2 or 4 lanes')
+    elif kind == 'yes or no':
         if raw not in ('yes', 'no'):
             raise ValueError('write yes or no')
-    elif kind == 'flash':
+    elif kind == 'flash size and id':
         if not re.fullmatch(r'\d+ MB, id [0-9A-F]{2}( [0-9A-F]{2}){2}', raw, re.I):
             raise ValueError('write the size and the three bytes of its id, like "1 MB, id 5E 60 14"')
-    elif kind.startswith('place'):
-        if not (raw == 'none' and kind == 'place or none'):
+    elif kind in ('flash place', 'flash place or none'):
+        if not (raw == 'none' and kind == 'flash place or none'):
             place(raw)
-    elif kind == 'reading':
+    elif kind == 'reading of a buttons pin':
         m = re.fullmatch(r'(buttons(?: 2)?), (.+)', raw)
         if not m:
             raise ValueError('write the pin line it was read on and what the chip read (0 to 255), like "buttons, 8 .. 28"')
         lo, hi = rng(m.group(2), '')
         if not (0 <= (lo or 0) <= 255 and 0 <= (255 if hi is None else hi) <= 255):
             raise ValueError('the chip reads 0 to 255')
-    elif kind == 'bsupply':
+    elif kind == 'supply for a panel':
         bsupply(raw)
-    elif kind == 'blout':
+    elif kind == 'output for a backlight':
         if raw not in ('none', 'led strings') and not re.fullmatch(r'supply \d+(\.\d+)? ?V', raw):
             raise ValueError('write "none", "led strings" (the board drives bare LEDs) or "supply 12 V" '
                              '(the board feeds a panel that has its own driver)')
-    elif kind.startswith('one of '):
-        choices = kind[7:].split('|')
-        if raw not in choices:
-            if raw.lower() in choices:
+    elif kind == 'one of':
+        if raw not in line.arg:
+            if raw.lower() in line.arg:
                 raise ValueError('write it in small letters: ' + raw.lower())
-            raise ValueError('write one of: ' + ', '.join(choices))
-    elif kind.startswith('qty '):
-        v = qty(raw, kind[4:])
+            raise ValueError('write one of: ' + ', '.join(line.arg))
+    elif kind == 'number':
+        v = qty(raw, line.arg)
         for unit, levels in (('mV', DRIVES), ('dB', PREEMPH)):
-            if kind[4:] == unit and v not in levels:
+            if line.arg == unit and v not in levels:
                 raise ValueError('write one of the standard levels: %s' % ', '.join('%g %s' % (x, unit) for x in levels))
-    elif kind.startswith('range'):
-        rng(raw, kind[6:])
-    elif kind.startswith('pair'):
-        pair(raw, kind[5:])
-    elif kind == 'speeds':
+    elif kind == 'range':
+        rng(raw, line.arg)
+    elif kind == 'two numbers':
+        pair(raw, line.arg)
+    elif kind == 'lane speeds':
         for s in items(raw):
             if qty(s, 'Gb/s') not in SPEEDS:
                 raise ValueError('lane speeds are 1.62 Gb/s, 2.7 Gb/s or 5.4 Gb/s, with commas between them')
-    elif kind == 'lanes':
+    elif kind == 'order of lanes':
         if sorted(raw.split()) != [str(i) for i in range(len(raw.split()))]:
             raise ValueError('write each lane number once, for example "0 1 2 3"')
-    elif kind in ('id', 'ids'):
-        for s in items(raw) if kind == 'ids' else [raw]:
+    elif kind in ('panel id', 'panel ids'):
+        for s in items(raw) if kind == 'panel ids' else [raw]:
             if not re.fullmatch(r'[A-Z]{3} [0-9A-F]{4}', s):
                 raise ValueError('an id is three capital letters and four hex digits, like "APP C116"')
-    elif kind == 'pin':
-        p = pin(raw)
-        want = ROLES.get(role)
-        if role.startswith('with picture '):
-            want = 'switch'
-        if role.startswith('hold '):
-            words = [e for e in p['extra'] if e in ('released', 'low', 'high')]
-            if p['mode'] not in ('push-pull', 'open drain') or len(words) != 1 or (words[0] == 'released' and p['mode'] != 'open drain'):
-                raise ValueError('a held pin reads "pin 38, open drain, released" or "pin 23, push-pull, low": the '
-                                 'state the factory firmware keeps it in all the time')
-        elif want in ('switch', 'show', 'protect', 'mute', 'led'):
-            word = {'switch': 'on', 'led': 'on'}.get(want, want)
-            if p['mode'] not in ('push-pull', 'open drain') or p['word'] != word:
-                raise ValueError('this pin needs "push-pull" or "open drain" and "%s high" or "%s low"' % (word, word))
-        elif want in ('input', 'analog') and p['mode'] != want:
-            raise ValueError('this pin reads "pin N, %s"' % want)
-        elif want == 'pwm' and not any(e.startswith('pwm ') for e in p['extra']):
-            raise ValueError('a dimming pin reads "P6.5, pwm 5"')
-        elif want == 'wire' and p['mode'] != 'open drain':
-            raise ValueError('the cec line reads "pin N, open drain": it is never driven high')
+    else:
+        _check_pin(PINS[kind], raw)
+
+
+def _check_pin(want, raw):
+    p = pin(raw)
+    if want == 'held':
+        words = [e for e in p['extra'] if e in ('released', 'low', 'high')]
+        if p['mode'] not in ('push-pull', 'open drain') or len(words) != 1 or (words[0] == 'released' and p['mode'] != 'open drain'):
+            raise ValueError('a held pin reads "pin 38, open drain, released" or "pin 23, push-pull, low": the '
+                             'state the factory firmware keeps it in all the time')
+    elif want in ('switch', 'show', 'protect', 'mute', 'led'):
+        word = {'switch': 'on', 'led': 'on'}.get(want, want)
+        if p['mode'] not in ('push-pull', 'open drain') or p['word'] != word:
+            raise ValueError('this pin needs "push-pull" or "open drain" and "%s high" or "%s low"' % (word, word))
+    elif want in ('input', 'analog') and p['mode'] != want:
+        raise ValueError('this pin reads "pin N, %s"' % want)
+    elif want == 'pwm' and (p['mode'] not in ('push-pull', 'open drain') or not any(e.startswith('pwm ') for e in p['extra'])):
+        raise ValueError('a dimming pin reads "P6.5, push-pull, pwm 5" or "pin 80, open drain, pwm 0"')
+    elif want == 'wire' and p['mode'] != 'open drain':
+        raise ValueError('the cec line reads "pin N, open drain": it is never driven high')
 
 
 def problems(conf):
     """every mistake of the file as (line, message); empty = the file is well formed"""
     out = []
-    schema = SCHEMA[conf.kind]
+    parts = schema(conf.kind)
     # only a board that claims to work must hold every fact; a board in work may leave any of them open
     started = conf.kind == 'board' and conf.get('board', 'status') != 'works'
     # a panel file that was just started may leave open what its data sheet does not say; no image is made from it then
     pstarted = conf.kind == 'panel' and conf.get('panel', 'status') == 'new'
-    names = {}
-    for sname in schema:
-        base, opt, _ = _spec(sname)
-        names[base] = (schema[sname], opt)
     seen = set()
     for sec, keys in conf.sections.items():
-        entry = names.get(sec)
-        if entry is None:
-            for base in names:
-                if base.endswith(' *') and sec.startswith(base[:-1]) and len(sec) > len(base) - 1:
-                    entry, base_used = names[base], base
-                    break
-        else:
-            base_used = sec
-        if entry is None:
-            close = difflib.get_close_matches(sec.lower(), [b for b in names if not b.endswith('*')], 1)
+        base, part = part_of(conf.kind, sec)
+        if part is None:
+            close = difflib.get_close_matches(sec.lower(), [b for b in parts if not b.endswith('*')], 1)
             out.append((min((v.line for v in keys.values()), default=1) - 1 or 1,
                         'there is no part [%s] in a %s file%s' %
                         (sec, conf.kind, '. Did you mean [%s]?' % close[0] if close else '')))
             continue
-        seen.add(base_used)
-        spec, _ = entry
+        seen.add(base)
         for key, v in keys.items():
-            kind = spec.get(key)
-            role = None
-            if kind is None and '*role' in spec:
-                if key in ROLES or re.fullmatch(r'(hold|with picture) \d+', key):
-                    kind, role = spec['*role'], key
-                else:
-                    close = difflib.get_close_matches(key.lower(), list(ROLES), 1)
-                    out.append((v.line, '"%s" is not a use the firmware knows for a pin.%s All uses: %s, hold N, with picture N' % (
-                        key, ' Did you mean "%s"?' % close[0] if close else '', ', '.join(sorted(ROLES)))))
-                    continue
-            if kind is None:
-                kind = spec.get('*') or spec.get('*option')
-            if kind is None:
-                close = difflib.get_close_matches(key.lower(), list(spec), 1)
+            line = line_of(conf.kind, sec, key)
+            if line is None and (conf.kind, base) == ('board', 'pins'):
+                uses = pin_uses()
+                close = difflib.get_close_matches(key.lower(), uses, 1)
+                out.append((v.line, '"%s" is not a use the firmware knows for a pin.%s All uses: %s, hold N, with picture N' % (
+                    key, ' Did you mean "%s"?' % close[0] if close else '', ', '.join(sorted(uses)))))
+                continue
+            if line is None:
+                close = difflib.get_close_matches(key.lower(), list(part.lines), 1)
                 out.append((v.line, '"%s" is not a line of %s%s' % (
                     key, '[%s]' % sec if sec else 'this file', '. Did you mean "%s"?' % close[0] if close else '')))
                 continue
-            kind, _, may_unknown = _spec(kind)
-            if started and (sec, key) not in (('board', 'name'), ('board', 'chip'), ('board', 'status'), ('panel port', 'kind')):
-                may_unknown = True      # a board file that was just started may leave every fact open
-            if pstarted and (sec in ('power', 'limits') or (sec, key) in PANEL_OPEN):
-                may_unknown = True
             if v.raw in UNKNOWN:
-                if not may_unknown:
+                if not (line.unknown or (started and not line.must) or (pstarted and line.open)):
                     out.append((v.line, '"%s" must have a value here ("%s" is not allowed for it%s)' % (
                         key, v.raw, ' in a board with status = works' if conf.kind == 'board' else '')))
                 continue
             try:
-                _check_value(kind, v.raw, role)
-                check_bounds(conf.kind, sec, key, v.raw)
+                _check_value(line, v.raw)
+                check_bounds(line, v.raw)
+                end = half(conf.kind, sec, key, v.raw)
+                if end and not (pstarted and line.open):
+                    raise ValueError(end)
             except ValueError as e:
                 out.append((v.line, '%s = %s: %s' % (key, v.raw, e)))
-        for key, kind in spec.items():
-            if not key.startswith('*') and '?' not in kind.split() and key not in keys:
+        for key, line in part.lines.items():
+            if key != '*' and not line.optional and key not in keys:
                 out.append((0, 'the line "%s" is missing%s' % (key, ' in [%s]' % sec if sec else '')))
-    for base, (spec, opt) in names.items():
-        if not opt and base not in seen and not base.endswith('*'):
+    for base, part in parts.items():
+        if not part.optional and base not in seen:
             out.append((0, 'the part [%s] is missing' % base))
     return out

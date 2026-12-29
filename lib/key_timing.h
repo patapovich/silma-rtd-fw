@@ -10,12 +10,12 @@
 /*
  * a key with a long event held this long gives its long event at once (no wait for the release)
  */
-#define KEY_LONG_MS 800u
+#define KEY_LONG_MS 500u
 /*
  * a key with a long event still held this long after its press closes the open menu from any page
  * (KEV_CLOSE); the step back at long came first
  */
-#define KEY_MENU_CLOSE_MS 2000u
+#define KEY_MENU_CLOSE_MS 1500u
 /*
  * a repeat key held this long after its press gives its event again
  */

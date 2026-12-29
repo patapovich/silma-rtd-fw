@@ -48,7 +48,7 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
 #define TUNE_PART_MAX  ((1L << TUNE_PART_BITS) - 1)
 /*
  * the N.F value and the correction are cut by these shifts before their product, which
- * then stays in 32 bits (N.F < 2^TUNE_NF_BITS, |e| < 2^14); the cut costs about 2^NF_CUT / N.F
+ * then stays in 32 bits (N.F < 2^TUNE_NF_BITS, |e| < 2^15); the cut costs about 2^NF_CUT / N.F
  * of the correction (1/7800 at N30) and the floor up to one step. Without a cut (CHIP_DPLL_NF_CUT
  * 0) a step is 32 ppm, some 120 clocks of a frame: the count is then rounded to the nearest one
  */

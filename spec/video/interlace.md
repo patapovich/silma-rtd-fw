@@ -26,7 +26,7 @@ interlaced sender so far (the Pi's boot mode is fixed); the bench plan is.
 |---|---|
 | R1 | An interlaced input is recorded per field: V total = the measured VS period (the shorter field is kept), V active = lines per field, V rate = field rate. 480i is 240 active lines at 59.94 Hz, 1080i 540 at 60 / 50 Hz. Nothing doubles the height in the record |
 | R2 | Two pops of an interlaced input may differ by one line of V total; the timing-change check allows it (the glitch decision already allows one line: `VIDEO_VTOTAL_SLACK`) |
-| R3 | (open) 480i / 576i carry pixel repetition 2. reference build never writes the MAC down-sample count and scales the 1440 transported pixels like any width (desk read of its code, 2026-12-16); `prdsam` is 1 in `spec/chip/rl6492/seq/rx_mac_verify.tsv` step 31. Whether the measure reads 720 / 858 or 1440 / 1716 is not measured (OF-ILACE-PR) |
+| R3 | 480i / 576i carry pixel repetition 2. `prdsam` is 1 (`spec/chip/rl6492/seq/rx_mac_verify.tsv` step 31): the receiver takes the copies out by the factor of the AVI, so the measure reads 720 / 858 and 720 / 864, and the pixel clock is the TMDS clock divided by the factor. Silma lets the measure decide: when H total and line rate give the divided clock, the record has the picture's pixels and that clock; when they do not (a receiver that kept the copies), the record is as sent and the policy divides the width. Not measured on the RL6492 (OF-ILACE-PR) |
 
 ## B: bob display (frame sync, line buffer)
 
@@ -37,7 +37,7 @@ interlaced sender so far (the Pi's boot mode is fixed); the bench plan is.
 | B3 | Frame sync: P00.43 bit 1 (`odd_tune_en`) = 1 and bit 0 (`odd_tune_inv`) = P00.32 bit 6; the first delay (P00.41, P00.3F bits 5:4, P00.3D bits 7:4) holds the IVS-to-DVS delay, the second (P00.42, P00.3F bits 1:0, P00.3D bits 3:0) the delay minus half an input line, so the two fields start half an input line apart |
 | B6 | A field lasts half a line longer than the V total of the record (R1: the shorter field): the two together have 2 N + 1 lines. The plan (display V total, clock, frame-sync distance) and the clock tune reckon with N + 1/2, so the last display line is as long as for a progressive input: 1080i 1600 display lines, 480i 1680, as 1080p60 and 480p |
 | B4 | No deinterlace block and no frame store on this board: weave needs both fields in memory (one frame, 720 x 480 x 3 B = 1 MB for 480i, 1920 x 1080 x 3 B = 6.2 MB for 1080i), motion-adaptive needs that plus a motion history; the line buffer holds a few lines only |
-| B5 | (open) the hardware meaning of + 0x40 (a quarter or half an input line, which field gets it) and the right compensation sense are a bench question: the picture must not move up and down by a line between fields (absolute CRC per field equal on a still pattern, B-ILACE plan) |
+| B5 | The compensation takes 0x80 from the V start phase of one field, the one of the shorter sync delay; the other one is shown at the phase with + 0x40. Measured on the RL6432; the RL6492 is open (OF-ILACE-SENSE) |
 
 ## P: the DisplayPort input (RL6492, images with DP and bob)
 
@@ -57,14 +57,17 @@ told how to tell the fields apart, and gives each its own V sync delay (`spec/dp
 
 The registers of this path have the same names, addresses and fields on both chips (`spec/chip/rl6432/regs.tsv`,
 ), and the board's factory firmware uses them for the same things with the same values: D3 to D5, B2 with
-its + 0x40, B3. So the common code serves both chips. Nothing of it has run on either board.
+its + 0x40, B3. So the common code serves both chips. On the RTD2556T board 480i, 576i, 1080i60 and
+1080i50 stood still in a probe image with `bob` 1: latches, V start rule, fine-tune sense and compensation sense as
+described here. Nothing of it has run on the RL6492 board. The sync delay has little room downwards
+(some 0.1 input line) and 0.4 line upwards.
 
 P00.13 is one byte for two owners there: the capture set-up writes the bytes that come up in any state, and the measure
 before it may have set the V sync delay of D5. In a build with bob the set-up leaves bits 7, 6 and 0 alone.
 
 ## Why the sense turns (a derivation, not a measurement)
 
-Belief, for the bench to prove or refute. Field lines, L = the field with the longer blank, S = the other one; the two V
+The RL6432 does as derived here; a belief for the RL6492. Field lines, L = the field with the longer blank, S = the other one; the two V
 totals are N + 1 and N. L is the lower field of the CTA formats (1080i: 23 blank lines before it, 22 before the other).
 
 - Without the delay, V sync L to V sync S is N + 1 lines and back N lines. Display frames of equal length, N + 1/2,
@@ -79,4 +82,4 @@ totals are N + 1 and N. L is the lower field of the CTA formats (1080i: 23 blank
 
 A wrong tune sense gives display frames that are longer and shorter by an input line in turn, which the count of lines
 of each display frame shows. A wrong compensation sense gives fields a whole field line apart, which the display CRC
-shows on a picture whose fields differ. What a bench has to read to settle it: `spec/open_facts.md`, OF-ILACE-SENSE.
+shows. What a bench has to read to settle it: `spec/open_facts.md`, OF-ILACE-SENSE.

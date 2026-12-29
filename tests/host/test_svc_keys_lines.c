@@ -67,9 +67,17 @@ bool svc_panel_bl_lit(void)
 	return lit;
 }
 
-uint8_t svc_menu_closed(void) BANKED
+/* the look the service asked for last (svc_osd_press) */
+static uint8_t pressed_look;
+
+uint8_t svc_menu_early(void) BANKED
 {
-	return state == MENU_ST_CLOSED ? 1u : 0u;
+	return state == MENU_ST_CLOSED ? KEY_EARLY_ALL : KEY_EARLY_NO;
+}
+
+void svc_osd_press(uint8_t on) BANKED
+{
+	pressed_look = on;
 }
 
 void svc_menu_start(void) BANKED

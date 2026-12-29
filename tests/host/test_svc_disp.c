@@ -2317,6 +2317,32 @@ static void test_fine_tune(void)
 }
 
 /*
+ * the repetition factor goes to the policy only when the measure still has the copies: a factor the
+ * receiver took out leaves the set-up of the picture as without one
+ */
+static uint16_t repeat_window(uint8_t rep)
+{
+	const struct fake_call *c;
+
+	fake_reset();
+	disp_run(EV_START);
+	publish();
+	svc_in.pixel_rep = rep;
+	disp_run(EV_IN_TIMING);
+	c = last("scaler_display_act", 0);
+	return c ? c->arg[0] : 0u;
+}
+
+static void test_repeat(void)
+{
+	uint16_t w = repeat_window(POLICY_PIXEL_REP_NONE);
+
+	EXPECT(w != 0u, "a window (%u)", w);
+	EXPECT_EQ(repeat_window(2u), w);
+	EXPECT(repeat_window(2u | SVC_REP_KEPT) != w, "copies kept: a window for half the pixels");
+}
+
+/*
  * the decision runs in steps (design:mode-policy cost): nothing is written before its end; a loss
  * in between ends it; a new timing, a new aspect setting or another decision in the work arena
  * (svc_dp in DP builds, the updater) starts it again, with the same plan at the end
@@ -2793,6 +2819,7 @@ int main(void)
 	test_tune_frames();
 	test_tune_dvs_taken();
 	test_fine_tune();
+	test_repeat();
 	test_plan_steps();
 	test_receiver_refused();
 	test_vary_dp();

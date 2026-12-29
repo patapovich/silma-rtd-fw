@@ -208,7 +208,7 @@ for what, board, word, edits in (
         ('a frequency between two dividers', B, 'the nearest one the output makes is 1748 Hz', [(F2, '= 3496 Hz', '= 2200 Hz')]),
         ('a frequency above the crystal', B, 'gives 0.9 Hz to 3496 Hz', [(F2, '= 3496 Hz', '= 20000 Hz')]),
         ('a pulse longer than a period', B, 'longer than a period', [(F2, PULSE, 'shortest pulse = 300 us')]),
-        ('the part without the pin', B, 'needs a pin with the chip', [(F2, 'backlight dimming   = P6.5, pwm 5, reversed\n', '')]),
+        ('the part without the pin', B, 'needs a pin with the chip', [(F2, 'backlight dimming   = P6.5, push-pull, pwm 5, reversed\n', '')]),
         ('a board that works, dims and has no numbers', B, 'needs the part [backlight dimming]',
          [(F2, 'status  = test images only', 'status  = works'), (F2, '[backlight dimming]', '[option x]\nquestion = a\nchoices = b, c\ndefault = b\n#')])):
     try:
@@ -216,6 +216,55 @@ for what, board, word, edits in (
         check('refused: ' + what, False, 'the file loads')
     except G.SpecError as e:
         check('refused: ' + what, word in str(e), e)
+
+# how a dimming pin drives: the board's file says it, the register table of the chip has the code
+for mode, name in (('push-pull', 'PWM5'), ('open drain', 'PWM5_OD')):
+    pin, codes = edited(B, [(F2, 'P6.5, push-pull, pwm 5', 'P6.5, %s, pwm 5' % mode)], lambda d: (by_role(G.load(d, B))['bl_pwm'], G.chip_values(d, G.target.chip_of(d, B))[0]))
+    check('a dimming pin that is %s' % mode, codes[pin.fn_reg][pin.fn] == name, codes[pin.fn_reg][pin.fn])
+
+
+# the interrupt inputs: off for a line held low, a first image always on; unknown stops every other image
+def lines(board, edits):
+    text = edited(board, edits, lambda d: G.render_wiring(d, G.load(d, board), board))
+    return re.sub(r'\s+', ' ', text[text.index('first_int1.c)') + 13:]).replace(' */ ', ' ', 1)
+
+
+HELD = 'interrupt lines = held low '
+first_on = '#ifdef SILMA_FIRST #define BOARD_EXT_INT_LINES 1u #else %s #endif #endif'
+for what, board, edits, want in (
+        ('quiet', A, [], '#define BOARD_EXT_INT_LINES 1u #endif'), ('held low', B, [], first_on % '#define BOARD_EXT_INT_LINES 0u'),
+        ('not known', B, [(F2, HELD, 'interrupt lines = not known ')], first_on % '#error "interrupt lines of the board file: an image needs quiet or held low"')):
+    got = lines(board, edits)
+    check('interrupt lines ' + what, got.startswith(' ' + want), got)
+for what, edits in (('left out', [(F2, HELD, '# ')]), ('not known on a board that works', [(F2, HELD, 'interrupt lines = not known '), (F2, 'status  = test images only', 'status  = works')])):
+    try:
+        lines(B, edits)
+        check('refused: interrupt lines ' + what, False, 'the file loads')
+    except G.SpecError as e:
+        check('refused: interrupt lines ' + what, 'interrupt lines' in str(e), e)
+
+
+# the CEC wire: a byte of RAM without a line, else the pin in its open drain function, let go at the start
+def cec(board, edits):
+    def call(d):
+        pins, setup = G.load(d, board), G.setup_of(d, G.target.chip_of(d, board))
+        return G.render_cec(pins, setup, board), by_role(pins).get('cec'), G.render(pins, setup, board, G.chip_values(d, G.target.chip_of(d, board)))
+    return edited(board, edits, call)
+
+
+for board in (A, B):
+    text, pin, _ = cec(board, [])
+    check('cec line, %s: no pin, a byte of RAM' % board, pin is None and 'BOARD_CEC_RAM 1' in text and 'reg_wr' not in text, text)
+WIRE = [(F1, 'hold 1              = pin 38, open drain, released', 'cec line = pin 38, open drain')]
+text, pin, head = cec(A, WIRE)
+check('cec line on a pin: open drain and let go', (pin.kind, pin.active, pin.safe) == ('od', 0, 1), pin)
+check('cec line on a pin: no byte of RAM', 'cec_wire' not in text and 'BOARD_CEC_RAM' not in text and 'reg_wr(BOARD_PIN_CEC_REG, BOARD_PIN_CEC_ON)' in text, text)
+check('cec line on a pin: every name it uses is in board_gen.h', all('#define %s ' % n in head for n in set(re.findall(r'BOARD_PIN_CEC_\w+', text)) | {'BOARD_PIN_CEC_MASK'}), head)
+try:
+    cec(B, [(F2, 'led 2  ', 'cec line = P6.0, open drain\nled 2  ')])
+    check('refused: a cec line on a chip whose pins cannot be read', False, 'the file loads')
+except G.SpecError as e:
+    check('refused: a cec line on a chip whose pins cannot be read', 'has to read the level' in str(e), e)
 
 # board.mk: chip, sound, way of dimming and first image only from the file; the example of a wrong chip in it heals
 def values(text):
@@ -227,7 +276,7 @@ for what, board, edits, want in (
         ('the second board', B, [], {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm', 'FIRST_ONLY': '1'}),
         ('another chip', B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n')], {'CHIP': 'rl6492', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm', 'FIRST_ONLY': '1'}),
         ('a board that works', B, [(F2, 'status  = test images only', 'status  = works')], {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'hw-pwm'}),
-        ('no line for the dimming', B, [(F2, 'backlight dimming   = P6.5, pwm 5, reversed\n', '')],
+        ('no line for the dimming', B, [(F2, 'backlight dimming   = P6.5, push-pull, pwm 5, reversed\n', '')],
          {'CHIP': 'rl6432', 'AUDIO': 'none', 'BACKLIGHT': 'soft-pwm', 'FIRST_ONLY': '1'})):
     got = edited(board, edits, lambda d: values(G.render_mk(d, board)))
     check('board.mk of ' + what, got == want, got)

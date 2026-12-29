@@ -146,9 +146,9 @@ static void disp_geom(void)
 }
 
 /*
- * the policy facts of svc_in and the panel profile: the AVI pixel repetition factor of svc_hdmi
- * and its field check (design:interlace): an interlaced input is one field, shown only by bob
- * (POLICY_BOB; else the policy refuses it, POLICY_REASON_INTERLACE)
+ * the policy facts of svc_in and the panel profile: the pixel repetition the receiver left in the
+ * timing, the field check of svc_hdmi (design:interlace): an interlaced input is one field, shown
+ * only by bob (POLICY_BOB; else the policy refuses it, POLICY_REASON_INTERLACE)
  */
 static void disp_policy_in(void)
 {
@@ -157,7 +157,9 @@ static void disp_policy_in(void)
 	disp.pol_in.v_total = disp.in.t.v_total;
 	disp.pol_in.h_active = disp.in.t.h_active;
 	disp.pol_in.v_active = disp.in.t.v_active;
-	disp.pol_in.pixel_rep = disp.in.pixel_rep;
+	disp.pol_in.pixel_rep = POLICY_PIXEL_REP_NONE;
+	if (disp.in.pixel_rep & SVC_REP_KEPT)
+		disp.pol_in.pixel_rep = disp.in.pixel_rep & (uint8_t)~SVC_REP_KEPT;
 	disp.pol_in.pic_aspect = disp.in.pic_aspect;
 	disp.pol_in.interlaced = false; /* if, no compare result bit (SDCC bit area) */
 	if (disp.in.field != SVC_FIELD_NONE)

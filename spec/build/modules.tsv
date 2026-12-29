@@ -79,6 +79,7 @@ variant/dp/ip/osd/osd_letters.c	bank3	dp	generated letters and texts of the DP p
 variant/audio/ip/osd/osd_letters.c	bank3	audio	generated letters and texts of the page stream with the page Audio: bank 3
 ip/osd/osd_letters.c	bank3	!dp !audio	generated letters and texts of the OSD pages (make osd): bank 3 (docs/banking.md "Bank 3"); not DP builds, not the images with the audio output
 ip/osd/osd_text.c	bank3	all	puts the tiles of a text together from its letters, BANKED, main context only: bank 3, the bank of the letters
+ip/osd/osd_text_run.c	bank3	all	the byte loops of ip/osd/osd_text.c, in assembler for the image and in C for the host tests
 variant/dp/ip/osd/osd_pool.c	bank3	dp	generated OSD tile pool of the DP page stream: bank 3
 variant/audio/ip/osd/osd_pool.c	bank3	audio	generated OSD tile pool of the page stream with the page Audio: bank 3
 ip/osd/osd_pool.c	bank3	!dp !audio	generated OSD tile pool (make osd): bank 3 (docs/banking.md "Bank 3"); not DP builds, not the images with the audio output
@@ -111,7 +112,7 @@ ip/edp/edp_lt.c	main	!rl6432	common area (M0 / M1a block, called from bank 0 or 
 ip/edp/edp_video.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
 ip/edp/aux.c	main	all	common area (M0 / M1a block, called from bank 0 or a handler)
 lib/bootrec_calc.c	main	all	library: common area
-lib/dp_link.c	main	all	library: common area
+lib/dp_link.c	main | !debug dp: bank2	all	eDP link training decisions, pure, entries BANKED, main context only: common area; release DP bank 2 (bank 0 was 115 B over its budget, BL-625; the training steps of svc/svc_panel_lt.c are in bank 5 already)
 lib/work_arena.c	main	!rl6432	the shared XDATA work arena (lib/work_arena.h), data only: no code, any area (DP space relief, buildinfra)
 svc/svc_boot.c	main	all	service of M0 / M1a: common area
 svc/svc_led.c	main	all	service of M0 / M1a: common area
@@ -200,7 +201,7 @@ board/{BOARD}/dpcd_caps.c	bank7	dp	DP builds: the DPCD capability stream, read o
 ip/dp_rx/dp_caps.c	bank7	dp	DP builds: loads the DPCD capability stream, one BANKED entry called once by ip/dp_rx/dp_rx.c, main context only, registers only: bank 7 (the DEBUG DP HICODE was full, BL-323)
 chip/{CHIP}/chip_dp.c	hicode	dp	DP builds (spec/dp/README.md): the USB-C port's step tables, HICODE with lib/seq.c and the tables, which code of a bank cannot name
 ip/dp_rx/dp_pwr_rl6492.c	hicode | !debug dp: bank4	dp	DP builds: the power group of the USB-C block, one BANKED entry called by ip/dp_rx/in_dp.c, main context only, calls the common area only: HICODE; release DP bank 4 (bank 0 had no room for the deep colour input, BL-608)
-ip/typec/dp_lanes_rl6492.c	hicode | !debug dp: bank7	dp	DP builds: the lanes of DP Alt Mode, one BANKED entry called by ip/typec/typec.c, main context only, calls the common area and a BANKED entry: HICODE; release DP bank 7, that of its caller (as ip/dp_rx/dp_pwr_rl6492.c)
+ip/typec/dp_lanes_rl6492.c	bank7	dp	DP builds: the lanes of DP Alt Mode, one BANKED entry called by ip/typec/typec.c, main context only, calls the common area and a BANKED entry: bank 7 (release DP: that of its caller, as ip/dp_rx/dp_pwr_rl6492.c; DEBUG DP since BL-625, HICODE had 171 B left)
 ip/dp_rx/dp_rx.c	hicode	dp	DP builds (spec/dp/README.md): HICODE
 ip/dp_rx/dp_audio.c	bank7	aout dp	DP builds: the audio side of the DP receiver (seq/dprx_audio.tsv, BL-274), called by svc/svc_audio_run.c (plain calls, same bank), one BANKED entry for svc/svc_audio_dbg.c, main context only: bank 7 with its caller
 ip/dp_rx/dp_sdp.c	bank2	aout !debug dp	DP builds: the HDR packet of a DP source (seq/dprx_sdp.tsv, design:hdr), entries BANKED, called only by svc/svc_dp_hdr.c, main context only, registers only: bank 2 (from its caller's bank 7, which had no room for the deep colour input, BL-608). Not in DEBUG DP images, which have no setting HDR (lib/colour_image.h)

@@ -10,7 +10,7 @@
 # A board with its keys on two lines (spec/keys/README.md "Keys on two lines"): the first line is that of the idle row, and
 # the idle row's lo is the lowest sample that is idle, on both lines.
 board	line	addr	pin	position	nominal	lo	hi	samples	key
-pcb800869	ADC1	0xFF0A	87	idle	0xF8	-	-	4	-
+pcb800869	ADC1	0xFF0A	87	idle	0xF8	-	-	2	-
 pcb800869	ADC1	0xFF0A	87	centre	0x10	0x08	0x1C	8	press
 pcb800869	ADC1	0xFF0A	87	side_a	0x28	0x20	0x30	4	up
 pcb800869	ADC1	0xFF0A	87	side_b	0x40	0x38	0x48	4	down

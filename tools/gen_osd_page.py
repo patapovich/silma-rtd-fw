@@ -468,6 +468,7 @@ def put_fields(fields, **v):
 
 
 SEC_BYTES = sum(n for _, n in SEC_FIELDS)
+SEC_ROWS = 2        # the section of a page program with the row commands (page_program: palette, corners, SRAM image)
 VALUE_REC = sum(n for _, n in VALUE_FIELDS)
 DIGIT_REC = sum(n for _, n in DIGIT_FIELDS)
 EDIT_REC = sum(n for _, n in EDIT_FIELDS)
@@ -920,6 +921,10 @@ def page_program(data, panel, orient, page, font):
         if w['radius']:
             rounds.append(('winctrl_b0', round_word_addr(w['n']), [pack_round_word(tw)]))
     secs += [('winctrl', G.WINDOW_BASE, block)] + rounds
+    # osd_page_unshut() of ip/osd/osd.c: the row commands lead section OSD_PG_SEC_ROWS, the window records end the list
+    if [s[0] for s in secs[:SEC_ROWS + 1]] != ['lut', 'regs', 'sram'] or secs[SEC_ROWS][1] != 0 or \
+            [s[0].startswith('winctrl') for s in secs] != sorted(s[0].startswith('winctrl') for s in secs):
+        raise PageError('%s at %d: sections out of order' % (page, orient))
     hx, vy = lay['origin'][page]  # osd_design.place_origin: h in position steps, v in lines, panel frame
     flags = (FLAG_BIG if (cw, ch) == BIG_CELL else 0) | (FLAG_DOUBLE if scale == 2 else 0)
     return dict(map_base=map_base, glyph_base=glyph_base, pos_h=hx, pos_v=vy, places=places, flags=flags, secs=secs,
@@ -2926,6 +2931,7 @@ def gen_tile_files(data, orient):
 /* window-control word of window 0, words per window record [spec/osd/window_fields.tsv] */
 #define OSD_PG_WIN_BASE      0x%(wbase)03Xu
 #define OSD_PG_WIN_WORDS     %(wwords)du
+#define OSD_PG_WINDOWS       %(nwin)du
 #define OSD_PG_WIN_PILL      %(wpill)du /* the selected row's pill */
 /* window record: a corner's high bits = x high << XHI_SHIFT | y high; ON* = its last byte */
 #define OSD_PG_WIN_XHI_SHIFT %(wxhi)du
@@ -2963,6 +2969,7 @@ def gen_tile_files(data, orient):
 %(runat)s
 /* colour index of the pill, its corner bytes */
 #define OSD_PG_PILL_COL      %(pcol)du
+#define OSD_PG_PILL_DOWN_COL %(pdown)du /* the pill of a pressed row: the lighter tint `fill` */
 #define OSD_PG_PILL_BYTES    6u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
 %(selat)s
@@ -3002,6 +3009,10 @@ def gen_tile_files(data, orient):
 #define OSD_TILE_TURN_XOR    %(txor)du
 /* unpacked bytes per upload step [spec/osd/driver.tsv page_step_bytes] */
 #define OSD_PG_STEP_BYTES    %(so)du
+/* the section of a program that starts with the row commands, SRAM word 0 [page_program] */
+#define OSD_PG_SEC_ROWS      %(srows)du
+/* tiles of a text put together per upload step [spec/osd/driver.tsv page_step_tiles] */
+#define OSD_PG_STEP_TILES    %(st)du
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES   %(least)du
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
@@ -3146,12 +3157,12 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            sinks='\n'.join('#define OSD_PG_SINK_%-10s %du' % (s.upper(), i) for i, s in enumerate(SINKS)),
            vr=VALUE_REC, vn=max(vrows, 1), vc=vcells, gd=GLYPH_DIGITS, gb=GLYPH_BLANK, gw=GLYPH_COUNT, bars=BAR_MAX,
            hwin=D.HANDLE_WINDOW, barrec=BAR_REC, bvert=BAR_VERTICAL, bdown=BAR_DOWN, wbase=G.WINDOW_BASE,
-           wwords=G.WINDOW_WORDS, wpill=PILL_WINDOW, wxhi=G.WIN['x_start_hi'][2],
+           nwin=G.WINDOWS, wwords=G.WINDOW_WORDS, wpill=PILL_WINDOW, wxhi=G.WIN['x_start_hi'][2],
            won=G.pack_window_record(0, 0, 0, 0, 0)[-1], wonb=G.pack_window_record(0, 0, 0, 0, 0, 1)[-1], gdiv=int(data['style']['slider_glide_div']),
            gms=int(data['style']['slider_glide_ms']),
            barat='\n'.join('#define OSD_PG_BAR_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(BAR_FIELDS).items()),
            spos='\n'.join('#define OSD_PG_GLYPH_%-6s %du' % (p + '01'[a], GLYPH_DIGITS + i)
-                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, smax=nsec, lmax=list_max(progs),
+                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, st=G.driver_items()['page_step_tiles'], srows=SEC_ROWS, smax=nsec, lmax=list_max(progs),
            sinkm=(1 << SEC_BANK_SHIFT) - 1, bankat=SEC_BANK_SHIFT,
            secat='\n'.join('#define OSD_PG_SEC_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(SEC_FIELDS).items()),
            valat='\n'.join('#define OSD_PG_VAL_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(VALUE_FIELDS).items()),
@@ -3165,7 +3176,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            sh=SELECT_HEAD, snone=SELECT_NONE, sr=SELECT_REC, sn=max([len(p['selects']) for p in progs] + [1]),
            rr=RUN_REC, rn2=max([len(e['runs']) for p in progs for e in p['selects']] + [1]), eany=EDIT_ANY,
            runat='\n'.join('#define OSD_PG_RUN_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(RUN_FIELDS).items()),
-           pcol=pill_colour(progs), cval=CELL_VALUE, cblank=CELL_BLANK, nroles=len(ROLES), ninks=len(ROLES) + 1, nlooks=len(LOOKS),
+           pcol=pill_colour(progs), pdown=[e[3] for e in data['palette']].index('fill'), cval=CELL_VALUE, cblank=CELL_BLANK, nroles=len(ROLES), ninks=len(ROLES) + 1, nlooks=len(LOOKS),
            roles='\n'.join('#define OSD_PG_ROLE_%-10s %du' % (k.upper(), i) for i, k in enumerate(ROLES)),
            looks='\n'.join('#define OSD_PG_LOOK_%-10s %du' % (k.upper(), i) for i, (k, _) in enumerate(LOOKS)),
            rb=READ_BYTES, rf=first, rfn=REGS_FIRST, rn=nregs, least=least, vwb=VALUE_WORD_BYTES, vm=VALUE_MENU, zb=stream.low, zr=ZR_RUN, gtl=GLYPH_LEN, gtc=GLYPH_LITERAL, gtr=GLYPH_RUN,
@@ -3316,6 +3327,7 @@ struct osd_rd {
 	uint8_t buf[OSD_PG_READ_BYTES]; /* packed bytes, also table records of bank 2 */
 	uint8_t text;                   /* text number of the tile to put together (osd_text_tile) */
 	uint8_t piece;                  /* the tile of the text's strip, 0 = the first */
+	uint8_t shut;                   /* 1 = window writes go nowhere (osd_page_shut) */
 	uint8_t tile[OSD_TILE_BYTES];   /* the tile being made; a cursor move's lists */
 };
 

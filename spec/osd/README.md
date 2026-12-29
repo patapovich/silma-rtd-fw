@@ -154,7 +154,7 @@ uploads it, so a new page costs about 2 bytes per letter of its texts in place o
   byte. The other tiles (slider ends, digits, clear tiles) stay in the tile pool.
 - Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (a pixel that two letters ink gets the bits of
   both; it happens at some text sizes of a made panel, never in the drawn tiles) and writes the 216 bytes to the port. A text tile is a
-  page step of its own (driver.tsv `text_step_us`). A page loads in 0.5-0.9 of the time of the stored tiles (emu2
+  page step of its own, up to `page_step_tiles` of them in one step (driver.tsv `text_step_us`). A page loads in 0.5-0.9 of the time of the stored tiles (emu2
   2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180); the
   packed letters take 5 % more (picture page 206 to 218 ms at 0, emu2 2026-12-27). On the board every shown window of the pages info,
   picture, quick and audio at 0 / 90 / 180 / 270 has the display CRC of the image with unpacked letters.
@@ -756,20 +756,7 @@ audio code there.
 - The signal card's height change (card_height, window writes of its delay row's record) is not a fade-through:
   it plays in place as before. A cursor move is not one either: it is written in one go after a display enable
   stop ("Cursor move" below).
-- A page change on a shown page (svc_osd_page: the menu opening over the quick card or the signal card, another page
-  of a shown menu; EV_OSD_SHOW of a menu page over the signal card) is a fade-through too (osd3 p4c): the old page
-  fades out at the xfade_out_ms steps and keeps its page id meanwhile (the live pass and the player still work on
-  its program); the step after the fade-out builds the new page with the overlay off (upload, engine wait, the
-  menu's row as a cursor move during the wait), and the new page fades in at the xfade_in_ms steps. Before that step
-  the old page takes nothing of the new one: value and edit answer E_ORDER (the menu draws them on the built page),
-  a select is kept for the build, a show does not end the fade-out (appear() waits for the new page). A key press
-  during the fade-out ends it and the build starts in the next step; a hide during it: the new page is built at the
-  next show, with the page fade; a hide during the build: the next show fades in at the page fade times; a change
-  back to the old page during the fade-out fades the old page in again (no build; the menu's row kept meanwhile
-  moves first with the overlay off, then the fade-in). A build refused at its start leaves the page fade times.
-  Hidden, the change is built at once as before (the next show fades the new page in at the page fade times). The
-  quick card's and the signal card's own page changes (closed-state cards, never over a shown menu) stay as they
-  were. [AUTO osd3 p4c 2026-12-18]
+- A page change of a shown page is not a fade-through any more (until BL-623 it was): next section.
 - Proof: tests/host/test_svc_osd.c test_xfade and edit_played (no osd_page_edit before the fade-out ends, list and
   move with the overlay off, fade-in after; shorter fades than the page fades; hide / show / key during it),
   test_osd_player test_edit (osd_page_edit_ask answers, nothing written). emu2 (DEBUG image, picture page, edit at
@@ -778,15 +765,52 @@ audio code there.
   the key call svc_osd_edit is now 105-196 us (it only asks), the list start step (osd_page_edit with the `off`
   value_swap) 1569 us, under edit_step_us. Bench D CRC proof (method:
   every CRC read a fade level, the page or the video) on compact collapse / restore at N30 and N60: open (osd3 p5).
-  Page change: tests/host/test_svc_osd.c test_pagefade (no osd_page_open before the fade-out ends, value / edit
-  E_ORDER and no move on the old page, the build in the step after, the row's move during the engine wait, shorter
-  fades than the page fades, key / hide / show / change back (with and without a row) during it, hide during the
-  build, a refused build), test_card_menu (the menu over the signal card, also during the card's fade-in).
-  emu2 (DEBUG image and DEBUG DP, firmware menu C5 1F 01 over the shown info page): the info page fades out in 4
-  levels, the overlay is off 86 ms after the key, the picture page builds after it (osd_page_open and all 419 / 383
-  build calls with the overlay off; the call that starts it 487 us), the picture page fades in in 6 levels over 86
-  ms (the page fade: 10 levels over 156 ms), page hashes = host layouts; the same check on the image before osd3 p4c
-  FAILs (overlay off 11 ms after the key, no fade level).
+
+## Page change (BL-623, every way through the menu shall feel at once)
+
+- From one menu page to another nothing fades and nothing goes dark. The card stays; at one frame edge the old page's
+  text, pill and bars go, the next page loads behind the empty card, and at another frame edge all of it comes. A
+  fade-through held the screen for two fades, and the engine wait with them.
+- The first edge (svc_osd page_whole / fade_end, player osd_page_shut()): the first row command (SRAM word 0) and the row
+  total of the turned map become 0, the windows 1 - 9 are cleared, window 0 stays. The menu pages have one card
+  width and place but heights of their own: the card keeps the old page's height up to the second edge. The old page keeps its page id up to there and takes nothing of the new one:
+  value and edit answer E_ORDER (the menu draws them on the built page), a select is kept for the build.
+- While the page is shut the player loads tiles, map and values as ever, with every window record sent to no byte
+  (a rounded corner byte passes: the same on every menu page) and
+  the first row command, the position, the colour table and the corner registers left alone. The engine runs on, so the
+  build skips the engine set-up and engine_wait_ms.
+- The second edge (osd_page_unshut()) comes when the program has played, the menu's row has moved and the menu has no
+  value left to draw (svc_menu_draws(); not later than fade_seek_max_ms). A cursor move that starts while the page loads
+  is written at once, nobody sees the page yet. The call that finds all of this done does the long part at any time of a
+  frame (osd_page_ready(), ready_us): the records of the pill and the bars with their last byte 0, so they are in their
+  places but off, and it reads what the edge needs: the first row command, the card's record, the bars that show a fill,
+  the place (osd_page_move()). A value drawn after it makes the next pass do it again.
+- The call at the edge only writes (unshut_us): the first row command, the card's record, the row total, the position,
+  the last bytes of the pill and the bars. The blank is short, 9 lines = about 190 us at N30, and the overlay's first line
+  follows it closely where the card stands high. With the reading done at the edge (1.5 ms) each page change at 90 degrees
+  showed one mixed frame on the board. So no frame holds half a page and no value jumps in later.
+- A key press ends neither wait: at most one frame, and the end state between two edges would be a torn frame. Another
+  page asked while one loads starts its load behind the same card. A change back before the first edge shows the old
+  page again without a build. A hide turns the overlay off and the page is made whole before the next fade-in. A build
+  refused at its start turns the overlay off: an empty card never stays.
+- The quick card and the signal card stand at another place and have another size: from them to the menu the overlay goes
+  off at the first edge and the menu fades in. A page that opens with the overlay off, or a new orientation, writes its own
+  card as before (osd_page_unhide()). Hidden, a page change is a build and the next show fades in.
+- Load of a page [emu2 profile 2026-12-28, picture page at 0 / 180]: 110 / 156 ms, before BL-623 about 200 / 260 ms.
+  The byte loops of the text (clear, letter columns, plane turn, port) were three quarters of it and are in assembler now
+  (ip/osd/osd_text_run.c).
+- Time from the finger to the whole page = debounce of the key (`../keys/README.md` "Press kinds") + the press itself
+  (to the release, but for Back, Exit and the closed menu) + one frame edge + the load + one frame edge.
+- Proof: tests/host/test_osd_player.c test_shut (all menu page programs: nothing but the card while shut, no window on after
+  osd_page_ready(), then the same OSD memory, windows and palette as the plain way), tests/host/test_svc_osd.c test_pagechange and test_xfade_edge.
+
+## Pressed row (BL-623)
+
+- A press that acts at its release shows at once: at the next frame edge the pill takes the colour of the card's track
+  (palette `fill`, svc_osd_press(), osd_page_press(): one byte of the pill's window record), and its own colour again when
+  the key has given its event. Without it the first change on the screen waited for the finger to go up.
+- Only on a page that stands (no fade, page change, cursor move or value change under way) and has a pill.
+- Proof: tests/host/test_osd_player.c test_press, tests/host/test_svc_osd.c test_press.
 
 ## Menu page ready (the menu came too late)
 

@@ -159,6 +159,7 @@ NOTES = {
 GAPS = ('TESTED-SUPPLY', 'TESTED-CONNECTOR', 'TESTED-BACKLIGHT')
 
 
+KEYSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'spec', 'keys', 'keysets.tsv')
 NAME = r'[a-z0-9][a-z0-9_]*'       # also the name of a folder and of a macro in the firmware: no -
 
 
@@ -175,6 +176,7 @@ class Hw:
         self.root, self.boards, self.panels, self.chips = root, {}, {}, {}
         self.bad, self.left_out = [], collections.OrderedDict()         # ConfError list; shown path -> kind
         self.connectors, self.contacts, self.tested = collections.OrderedDict(), {}, {}
+        self.keysets = key_sets()
         path = os.path.join(root, 'connectors.conf')
         if os.path.exists(path):
             names = C.read(path, 'connectors', 'hw/connectors.conf')
@@ -242,6 +244,16 @@ class Hw:
         return hit[0] if hit else None
 
 
+def key_sets():
+    """the names of the key sets, in the order of the table; [] in a copy of the tools without it"""
+    try:
+        with open(KEYSETS, encoding='utf-8') as f:
+            rows = [text.split('\t')[0] for text in f if text.strip() and not text.startswith('#')]
+    except OSError:
+        return []
+    return list(collections.OrderedDict.fromkeys(rows[1:]))
+
+
 def contact_problems(hw):
     """the tables of hw/connectors.conf: each belongs to a name and says of every contact, once and in order, what it carries"""
     out = []
@@ -277,7 +289,7 @@ def connector_problem(c, section, hw):
 
 def must_have(p, sec, key):
     """an image needs a value on this line of a panel file, and nothing stands in for it"""
-    return (sec in ('power', 'limits') or (sec, key) in C.PANEL_OPEN) and V.stand_in(p, sec, key) is None
+    return C.line_of('panel', sec, key).open and V.stand_in(p, sec, key) is None
 
 
 def taken(p):
@@ -316,6 +328,8 @@ def todo(c):
             for key, v in keys.items():
                 if v.raw in C.UNKNOWN and v.line not in listed and must_have(c, sec, key):
                     out.append((v.line, '%s = %s: no image is made without it' % (key, v.raw)))
+                elif C.half('panel', sec, key, v.raw):
+                    out.append((v.line, '%s = %s: %s' % (key, v.raw, C.half('panel', sec, key, v.raw))))
     elif c.get('board', 'status') != 'works':
         for keys in c.sections.values():
             for key, v in keys.items():
@@ -338,9 +352,6 @@ def todo(c):
         if c.get('inputs', 'displayport'):
             out.append((c.line('inputs', 'displayport'), 'displayport: the file can say that the board has one; how it is '
                         'wired has no lines yet, and no image uses it'))
-        if c.get('board', 'interrupt lines') is None and c.get('board', 'status') == 'new':
-            out.append((0, 'the line "interrupt lines" is not there: Silma takes "quiet". Look at the chip\'s two interrupt '
-                        'inputs once and write "quiet" or "held low"'))
         if (C.bsupply(c.get('panel port', 'supply', 'not known'))[1]):
             out.append((c.line('panel port', 'supply'), 'supply = %s: each user says where the jumper sits: the line '
                         '"panel supply = N V" of silma.conf' % c.get('panel port', 'supply')))
@@ -355,12 +366,12 @@ def clock_mhz(p):
 def not_taken(b):
     """the lines of a board file that the reader knows and that no image takes from it yet: (line, what). On a board of the firmware they
     would say something that its image does not do (gate hwfiles)"""
-    out = [(b.line('board', key), key) for key in ('interrupt lines', 'infrared') if b.get('board', key) is not None]
+    out = [(b.line('board', 'infrared'), 'infrared')] if b.get('board', 'infrared') is not None else []
     out += [(min((v.line for v in b.sections[sec].values()), default=0), '[%s]' % sec)
             for sec in ('button readings', 'sound') if sec in b.sections]
     for use, v in b.sections.get('pins', {}).items():
-        if use == 'cec line' or 'with option ' in v.raw:
-            out.append((v.line, use if use == 'cec line' else use + ' = .., with option'))
+        if 'with option ' in v.raw:
+            out.append((v.line, use + ' = .., with option'))
     return sorted(out)
 
 
@@ -420,6 +431,11 @@ def board_problems(b, hw):
     if b.get('board', 'chip') and not hw.chip_of(b):
         out.append((b.line('board', 'chip'), 'chip = %s: Silma has no such chip. It runs on: %s' % (
             b.get('board', 'chip'), ', '.join(c.get('chip', 'name') for c in hw.chips.values()))))
+    keyset = b.get('board', 'buttons')
+    if hw.keysets and keyset not in (None, *C.UNKNOWN, *hw.keysets):
+        close = difflib.get_close_matches(keyset.lower(), hw.keysets, 1)
+        out.append((b.line('board', 'buttons'), 'buttons = %s: there is no key set of this name.%s The names: %s (spec/keys/keysets.tsv)' % (
+            keyset, ' Did you mean "%s"?' % close[0] if close else '', ', '.join(hw.keysets))))
     for sec, keys in b.sections.items():
         if sec.startswith('option '):
             choices = C.items(keys['choices'].raw) if 'choices' in keys else []
@@ -675,7 +691,7 @@ def check_pair(hw, board, panel, user=None, made=None, supply=None):
             note({'new': 'ACCEPT-ID', 'known': 'ACCEPT-KNOWN', 'no ids': 'ACCEPT-NO-ID'}[what], 'panel id', id=extra, p=pn,
                  ids=' and '.join(V.known_ids(p)))
     open_p = ['"%s" (line %d)' % (k, v.line) for s in ('connection', 'timing', 'power', 'limits')
-              for k, v in p.sections.get(s, {}).items() if v.raw in C.UNKNOWN and must_have(p, s, k)]
+              for k, v in p.sections.get(s, {}).items() if (v.raw in C.UNKNOWN and must_have(p, s, k)) or C.half('panel', s, k, v.raw)]
     for line, text in taken(p):
         note('PANEL-TAKEN', 'panel', what=text, pf=p.path, line=line)
     if open_p:

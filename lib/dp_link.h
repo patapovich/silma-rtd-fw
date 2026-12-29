@@ -34,10 +34,10 @@
 /* channel equalisation: status reads of one attempt (spec/edp/link_training.md E_LT_EQ) */
 #define DP_LT_EQ_READS_MAX 6u
 
-void dp_lt_begin(void);
+void dp_lt_begin(void) BANKED;
 /* @lt_status: exactly DPCD_LT_STATUS_LEN bytes (0x202-0x207), a fixed DPCD block */
-uint8_t dp_lt_next(const uint8_t XDATA *lt_status);
-const uint8_t XDATA *dp_lt_lane_set(void);
-bool dp_link_status_ok(const uint8_t XDATA *link_status);
+uint8_t dp_lt_next(const uint8_t XDATA *lt_status) BANKED;
+const uint8_t XDATA *dp_lt_lane_set(void) BANKED;
+bool dp_link_status_ok(const uint8_t XDATA *link_status) BANKED;
 
 #endif /* SILMA_LIB_DP_LINK_H */

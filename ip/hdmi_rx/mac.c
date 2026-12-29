@@ -442,6 +442,27 @@ bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED
 	return true;
 }
 
+/* the byte with the pixel repetition is the last one that is read */
+#define AVI_REPEAT_AT (HDMIRX_AVI_BYTES - 1u)
+
+/**
+ * hdmirx_mac_avi_repeat() - data byte 5 of the last AVI InfoFrame, the one with the pixel
+ * repetition
+ *
+ * The receiver takes repeated pixels out by the AVI of the moment, so a timing measured again
+ * without a new look at the format needs the factor of the same moment.
+ *
+ * Context: main.
+ * Return: the byte; HDMIRX_AVI_NO_BYTE when no AVI InfoFrame was received since the last clear.
+ */
+uint8_t hdmirx_mac_avi_repeat(void)
+{
+	if (!(reg_rd(HDMIRX_PKT_SEEN_REG) & HDMIRX_PKT_SEEN_PIS_AVI))
+		return HDMIRX_AVI_NO_BYTE;
+	reg_wr(HDMIRX_PKT_ADDR_REG, HDMIRX_AVI_BYTE1_INDEX + AVI_REPEAT_AT);
+	return reg_rd(HDMIRX_PKT_DATA_REG);
+}
+
 /**
  * hdmirx_mac_colour_depth() - bits per component from the general control packet
  *

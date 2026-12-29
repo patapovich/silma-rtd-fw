@@ -58,6 +58,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -210,6 +211,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -353,6 +355,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -502,6 +505,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -671,6 +675,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -842,6 +847,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -1089,6 +1095,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -1257,6 +1264,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -1462,6 +1470,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -1636,6 +1645,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -1740,6 +1750,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -1913,6 +1924,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -2038,6 +2050,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -2190,7 +2203,6 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
-	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
@@ -2214,7 +2226,6 @@ HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
-	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
@@ -2232,6 +2243,7 @@ BANK3_SRCS := \
 	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -2320,6 +2332,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
@@ -2383,6 +2396,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -2532,7 +2546,6 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
-	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
@@ -2556,7 +2569,6 @@ HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
-	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
@@ -2574,6 +2586,7 @@ BANK3_SRCS := \
 	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -2660,6 +2673,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
@@ -2720,6 +2734,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -2898,6 +2913,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
+	lib/dp_link.c \
 	svc/svc_vrr.c \
 	ip/dpll/dpll_fit.c \
 	ip/dp_rx/dp_sdp.c
@@ -2907,6 +2923,7 @@ BANK3_SRCS := \
 	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	svc/svc_panel_psave.c \
@@ -3047,6 +3064,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -3221,6 +3239,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
+	lib/dp_link.c \
 	svc/svc_vrr.c \
 	ip/dpll/dpll_fit.c \
 	ip/dp_rx/dp_sdp.c
@@ -3230,6 +3249,7 @@ BANK3_SRCS := \
 	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	svc/svc_panel_psave.c
@@ -3396,6 +3416,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -3567,6 +3588,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -3818,6 +3840,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -3989,6 +4012,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -4221,6 +4245,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -4389,6 +4414,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -4576,6 +4602,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -4726,6 +4753,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -4855,6 +4883,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -5033,6 +5062,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -5172,6 +5202,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -5348,6 +5379,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -5475,6 +5507,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -5664,6 +5697,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -5804,6 +5838,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -5954,6 +5989,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -6122,6 +6158,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -6291,6 +6328,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -6516,6 +6554,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -6666,7 +6705,6 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
-	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
@@ -6690,7 +6728,6 @@ HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
-	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
@@ -6708,6 +6745,7 @@ BANK3_SRCS := \
 	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -6795,6 +6833,7 @@ BANK7_SRCS := \
 	lib/mccs_caps.c \
 	board/$(BOARD)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
@@ -6853,6 +6892,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -7028,6 +7068,7 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
+	lib/dp_link.c \
 	svc/svc_vrr.c \
 	ip/dpll/dpll_fit.c \
 	ip/dp_rx/dp_sdp.c
@@ -7037,6 +7078,7 @@ BANK3_SRCS := \
 	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	svc/svc_panel_psave.c \
@@ -7160,6 +7202,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -7299,6 +7342,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \
@@ -7410,6 +7454,7 @@ CSRCS := \
 	ip/osd/osd_bar.c \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -7565,6 +7610,7 @@ BANK2_SRCS := \
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c
 BANK4_SRCS := \

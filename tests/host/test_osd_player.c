@@ -24,6 +24,7 @@ volatile uint8_t *host_reg8(uint16_t a);
 #include "ip/osd/osd_pool4_read.c"
 #include "ip/osd/osd_pool7_read.c"
 #include "ip/osd/osd_text.c"
+#include "ip/osd/osd_text_run.c"
 
 /*
  * the player's bank 2 reads, armed to come back one byte short for a read of one section entry
@@ -71,6 +72,7 @@ static uint8_t spill;         /* data written outside every memory */
 static unsigned int outside;  /* count of such writes */
 static unsigned long data_wr; /* data port + colour table writes */
 static int port_new, lut_new; /* an address write restarts the walk */
+static bool port_none;        /* no byte selected: a data write goes nowhere */
 static uint8_t *port_mem;
 static uint32_t pt_at, port_size, port_inc;
 static uint32_t lut_at;
@@ -108,6 +110,7 @@ volatile uint8_t *host_reg8(uint16_t a)
 				port_mem = win;
 				port_size = sizeof(win);
 			}
+			port_none = (w & OSD_PORT_WOPT_BYTESEL_MASK) == 0u;
 			port_inc = (w & OSD_PORT_WOPT_BYTESEL_MASK) == OSD_PORT_WOPT_BYTESEL_ALL ?
 					   1u :
 					   OSD_WORD_BYTES;
@@ -120,6 +123,10 @@ volatile uint8_t *host_reg8(uint16_t a)
 			if ((w & OSD_PORT_WOPT_BYTESEL_MASK) == OSD_PORT_WOPT_BYTESEL_B1)
 				pt_at += 1u;
 			port_new = 0;
+		}
+		if (port_none) {
+			data_wr++;
+			return &spill;
 		}
 		p = slot(port_mem, pt_at, port_size);
 		pt_at += port_inc;
@@ -563,6 +570,138 @@ static void test_moves(unsigned int i)
 	       "a move writes no SRAM or window word");
 }
 
+/* the pages on the menu's card, as MENU_CARD() of svc/svc_osd.c */
+static bool menu_card(uint8_t page)
+{
+	return page < OSD_PG_PAGE_NOSIG && page != OSD_PG_PAGE_QUICK && page != OSD_PG_PAGE_SIGNAL;
+}
+
+/* the page shown before @page: the next one on the menu's card */
+static uint8_t page_before(uint8_t page)
+{
+	do
+		page = (uint8_t)((page + 1u) % OSD_PG_PAGES);
+	while (!menu_card(page));
+	return page;
+}
+
+/*
+ * a page change behind the card (osd_page_shut, BL-623): after another menu page the card alone is
+ * left, the next page's program, a value and a row of it reach neither a window record nor the
+ * first row command. osd_page_ready() moves the windows but leaves them off and the text away, and
+ * osd_page_unshut() gives the same OSD memory, windows, palette and corners as the page shown the
+ * plain way
+ */
+static void test_shut(void)
+{
+	static uint8_t was[EXP_WIN_BYTES];
+	static uint8_t plain_sram[EXP_SRAM_BYTES];
+	static uint8_t plain_win[EXP_WIN_BYTES];
+	const unsigned int rec = OSD_PG_WIN_WORDS * OSD_WORD_BYTES;
+	const unsigned int card = OSD_PG_WIN_BASE * OSD_WORD_BYTES;
+	unsigned long most;
+	unsigned int b;
+	unsigned int i;
+	unsigned int j;
+	unsigned int k;
+	uint8_t row;
+	uint8_t rows;
+
+	for (i = 0u; i < N_PROG; i++) {
+		const struct exp_prog *e = &exp_prog[i];
+
+		if (!menu_card(e->page))
+			continue;
+		for (j = 0u; j < N_VAL && exp_val[j].prog != i; j++)
+			;
+		for (k = 0u; k < 2u; k++) {
+			reset_model();
+			/* the page before, both ways: what it leaves in the unused records stays */
+			EXPECT(osd_page_open(page_before(e->page), e->orient) == E_OK, "%s",
+			       "the page before");
+			(void)play(&most);
+			osd_page_place();
+			memset(sram, 0, sizeof(sram));
+			if (k != 0u) {
+				osd_page_shut();
+				EXPECT(osd_page_is_shut() != 0u, "%s", "shut");
+				memcpy(was, win, sizeof(was));
+				rows = 0u;
+				for (b = card + rec; b < card + OSD_PG_WINDOWS * rec; b++)
+					rows |= win[b];
+				EXPECT(rows == 0u, "%s", "every window but the card is off");
+				EXPECT(sram[0] == 0u && reg_mem[OSD_REMAP_ROWS_REG] == 0u, "%s",
+				       "no row of text");
+			}
+			EXPECT(osd_page_open(e->page, e->orient) == E_OK, "%s", "open");
+			(void)play(&most);
+			osd_page_place();
+			if (j < N_VAL)
+				EXPECT(value_jump(exp_val[j].row, exp_val[j].value) == E_OK, "%s",
+				       "a value behind the card");
+			for (row = 0u; row < 32u; row++)
+				if (row != osd_page_selected() && osd_page_select(row) == E_OK)
+					break;
+			if (k == 0u) {
+				memcpy(plain_sram, sram, sizeof(sram));
+				memcpy(plain_win, win, sizeof(win));
+				continue;
+			}
+			EXPECT(!memcmp(was, win, sizeof(was)), "program %u: a window changed", i);
+			EXPECT(sram[0] == 0u && sram[1] == 0u && sram[2] == 0u, "program %u: text",
+			       i);
+			EXPECT(reg_mem[OSD_REMAP_ROWS_REG] == 0u, "program %u: turned text", i);
+			osd_page_unshut();
+			EXPECT(osd_page_is_shut() != 0u, "%s", "not before it is ready");
+			EXPECT(osd_page_ready(e->page) == 1u && osd_page_move(0u) == E_OK, "%s",
+			       "ready");
+			EXPECT(osd_page_ready(e->page) == 0u, "%s", "once");
+			if (j < N_VAL) {
+				EXPECT(value_jump(exp_val[j].row, exp_val[j].value) == E_OK, "%s",
+				       "the value again");
+				EXPECT(osd_page_ready(e->page) == 1u && osd_page_move(0u) == E_OK,
+				       "%s", "a value takes it back");
+			}
+			rows = 0u;
+			for (b = card + rec; b < card + OSD_PG_WINDOWS * rec; b += rec)
+				rows |= win[b + rec - 1u];
+			EXPECT(rows == 0u, "program %u: a window went on", i);
+			EXPECT(!memcmp(&was[card], &win[card], rec), "program %u: the card", i);
+			EXPECT(sram[0] == 0u && reg_mem[OSD_REMAP_ROWS_REG] == 0u,
+			       "program %u: text before its time", i);
+			osd_page_unshut();
+			EXPECT(osd_page_is_shut() == 0u, "%s", "open again");
+			EXPECT(!memcmp(plain_sram, sram, sizeof(sram)), "program %u: memory", i);
+			EXPECT(!memcmp(plain_win, win, sizeof(win)), "program %u: windows", i);
+			EXPECT(crc32(lut, sizeof(lut)) == e->lut, "program %u: palette", i);
+			osd_page_unshut();
+			EXPECT(!memcmp(plain_win, win, sizeof(win)), "%s", "once is enough");
+		}
+	}
+}
+
+/* the pill of a pressed row: one byte of its window, and back */
+static void test_press(void)
+{
+	const unsigned int at = (OSD_PG_WIN_BASE + (OSD_PG_WIN_PILL + 1u) * OSD_PG_WIN_WORDS - 1u) *
+					OSD_WORD_BYTES +
+				1u;
+	unsigned long most;
+	uint32_t w;
+
+	reset_model();
+	EXPECT(osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK, "%s", "open");
+	osd_page_press(1u);
+	EXPECT(win[at] == 0u, "%s", "not while the program plays");
+	(void)play(&most);
+	w = crc32(win, sizeof(win));
+	EXPECT(win[at] == OSD_PG_PILL_COL, "%s", "the pill at rest");
+	osd_page_press(1u);
+	EXPECT(win[at] == OSD_PG_PILL_DOWN_COL, "%s", "pressed");
+	osd_page_press(0u);
+	EXPECT(crc32(win, sizeof(win)) == w, "%s", "as before");
+}
+
 static void test_programs(void)
 {
 	unsigned int i;
@@ -624,9 +763,13 @@ static void test_programs(void)
 		printf("program %u (page %u, orient %u): %u steps, most %lu data writes per step\n",
 		       i, e->page, e->orient, steps, most);
 	}
-	/* a step ends at most one tile and one zero run past OSD_PG_STEP_BYTES */
-	EXPECT(worst <= OSD_PG_STEP_BYTES + OSD_TILE_BYTES + OSD_TILE_ZR_RUN, "%s",
-	       "worst <= OSD_PG_STEP_BYTES + OSD_TILE_BYTES + OSD_TILE_ZR_RUN");
+	/*
+	 * a step writes at most OSD_PG_STEP_BYTES at the price of plain bytes (four for one) and
+	 * one run past them, or OSD_PG_STEP_TILES tiles of a text
+	 */
+	EXPECT(worst <= OSD_PG_STEP_TILES * OSD_TILE_BYTES, "%lu data writes in one step", worst);
+	EXPECT(4u * OSD_PG_STEP_BYTES + OSD_TILE_ZR_RUN <= OSD_PG_STEP_TILES * OSD_TILE_BYTES, "%s",
+	       "the plain bytes of a step are fewer than its tiles");
 }
 
 /*
@@ -1327,6 +1470,8 @@ int main(void)
 {
 	(void)osd_page_choice(OSD_PG_LOAD_BUILT); /* svc_osd at EV_START */
 	test_programs();
+	test_shut();
+	test_press();
 	test_guards();
 	test_edit_broken();
 	test_fill_px();

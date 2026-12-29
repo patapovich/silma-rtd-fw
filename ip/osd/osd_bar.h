@@ -81,8 +81,17 @@ void osd_bars_select_prep(uint8_t sel) BANKED;
 void osd_bars_select_put(void) BANKED;
 
 /**
- * osd_windows_blend() - the record blend bit of the pill, bar and handle windows
- * @on: nonzero while the whole OSD fades: a window without the bit stays opaque under every level
+ * osd_bar_shows() - the window of bar @i, for osd_page_unshut()
+ * @i: the bar, 0 .. OSD_PG_BARS - 1
+ *
+ * Return: the window of its fill, 0 when the page has no such bar or no fill shows.
+ */
+uint8_t osd_bar_shows(uint8_t i) BANKED;
+
+/**
+ * osd_windows_blend() - the last byte of the records of the pill, bar and handle windows
+ * @on: OSD_PG_WIN_ON, OSD_PG_WIN_ON_BLEND while the whole OSD fades (a window without the blend bit
+ *      stays opaque under every level), or 0: these windows stay off until the next call
  * @pill: nonzero when the page state shows the pill; else its window is left as the page program or
  *        the state list wrote it, off: the byte holds the enable bit too (spec/osd/README.md
  *        "Window corners and blending")

@@ -135,7 +135,8 @@ def board_text(f):
             ('name', f['name'], ''), ('printed', f['printed'] or 'not read yet', 'typed from the circuit board' if f['printed'] else ''), ('chip', CHIP_NAME[f['chip']], 'read from the device'),
             ('status', 'new', ''), ('crystal', '%.3f MHz' % ((L.XTAL_KHZ if near else khz) / 1000) if khz else UNKNOWN, "the learner's clock against the computer's"),
             ('flash', '%d MB, id %s' % (f['flash'][0], ' '.join('%02X' % x for x in f['flash'][1])), 'read from the device'),
-            ('buttons', f.get('keyset') or UNKNOWN, 'you pressed them; their values stand below the pin' if f['buttons'] else ''), ('audio', 'none', 'not learnt: the sound stays off')]),
+            ('buttons', f.get('keyset') or UNKNOWN, 'you pressed them; their values stand below the pin' if f['buttons'] else ''), ('audio', 'none', 'not learnt: the sound stays off'),
+            ('interrupt lines', UNKNOWN, "quiet, or held low when something on the board pulls the chip's two interrupt inputs low")]),
         '\n[inputs]', 'hdmi = in test',
         '\n[hdmi]', _table([(k, v, '' if v == UNKNOWN else note) for k, v, note in (
             ('receiver port', str(rx['port'] or UNKNOWN), seen), ('ddc channel', UNKNOWN if ddc is None else str(ddc), 'the learner answered there'),

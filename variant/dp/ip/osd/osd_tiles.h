@@ -221,6 +221,7 @@
 /* window-control word of window 0, words per window record [spec/osd/window_fields.tsv] */
 #define OSD_PG_WIN_BASE  0x100u
 #define OSD_PG_WIN_WORDS 4u
+#define OSD_PG_WINDOWS   10u
 #define OSD_PG_WIN_PILL  5u /* the selected row's pill */
 /* window record: a corner's high bits = x high << XHI_SHIFT | y high; ON* = its last byte */
 #define OSD_PG_WIN_XHI_SHIFT 4u
@@ -265,8 +266,9 @@
 #define OSD_PG_RUN_AT_COUNT    2u
 #define OSD_PG_RUN_AT_ROLE     3u
 /* colour index of the pill, its corner bytes */
-#define OSD_PG_PILL_COL   2u
-#define OSD_PG_PILL_BYTES 6u
+#define OSD_PG_PILL_COL      2u
+#define OSD_PG_PILL_DOWN_COL 7u /* the pill of a pressed row: the lighter tint `fill` */
+#define OSD_PG_PILL_BYTES    6u
 /* select record byte offsets [gen_osd_page.py SELECT_FIELDS] */
 #define OSD_PG_SEL_AT_ROW   0u
 #define OSD_PG_SEL_AT_NRUNS 1u
@@ -498,6 +500,10 @@
 #define OSD_TILE_TURN_XOR    6u
 /* unpacked bytes per upload step [spec/osd/driver.tsv page_step_bytes] */
 #define OSD_PG_STEP_BYTES 64u
+/* the section of a program that starts with the row commands, SRAM word 0 [page_program] */
+#define OSD_PG_SEC_ROWS 2u
+/* tiles of a text put together per upload step [spec/osd/driver.tsv page_step_tiles] */
+#define OSD_PG_STEP_TILES 3u
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 4815u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
@@ -554,6 +560,7 @@ struct osd_rd {
 	uint8_t buf[OSD_PG_READ_BYTES]; /* packed bytes, also table records of bank 2 */
 	uint8_t text;                 /* text number of the tile to put together (osd_text_tile) */
 	uint8_t piece;                /* the tile of the text's strip, 0 = the first */
+	uint8_t shut;                 /* 1 = window writes go nowhere (osd_page_shut) */
 	uint8_t tile[OSD_TILE_BYTES]; /* the tile being made; a cursor move's lists */
 };
 

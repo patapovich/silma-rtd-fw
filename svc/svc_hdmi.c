@@ -160,6 +160,7 @@ static struct {
 	uint8_t rearms;     /* INT0 re-arms in the storm window */
 	bool poll;          /* storm guard active: INT0 off, the service polls */
 	uint8_t signal;     /* HDMIRX_SIGNAL_* */
+	uint8_t bits;       /* of a component sent for one measured pixel (rx_repeated()) */
 	uint8_t band;       /* TMDS band row, TMDS_BAND_NONE outside every band */
 	uint16_t t_step;    /* tick when the state or sub-step began */
 	uint16_t t_meas;    /* tick of the measure start: the MEAS_SETTLE_MS window */
@@ -240,19 +241,19 @@ static uint8_t rx_depth_late(void)
 	return bpc ^ rx.bpc;
 }
 
-/* a rate or count of the TMDS clock as that of the pixel clock */
-#define RX_PIXEL(tmds) deep_pixel(tmds, rx.bpc)
-#define RX_BPC         rx.bpc
-#define RX_IN_DEEP()   (SVC_IN_HDMI.deep = rx_is_deep())
+/* a rate or count of the TMDS clock as that of the pixel clock; bits: sent for one pixel */
+#define RX_PIXEL(tmds, bits) deep_pixel(tmds, bits)
+#define RX_BPC               rx.bpc
+#define RX_IN_DEEP()         (SVC_IN_HDMI.deep = rx_is_deep())
 #else
-#define rx_is_deep()      false
-#define rx_depth_bad(bpc) ((bpc) != HDMIRX_BPC_UNKNOWN && (bpc) != HDMIRX_BPC_8)
-#define rx_deep_lost()    ((void)0)
-#define rx_depth_late()   0u
-#define RX_PIXEL(tmds)    (tmds)
-#define RX_BPC            HDMIRX_BPC_8
-#define RX_IN_DEEP()      ((void)0)
-#define hdmirx_deep_off() ((void)0)
+#define rx_is_deep()         false
+#define rx_depth_bad(bpc)    ((bpc) != HDMIRX_BPC_UNKNOWN && (bpc) != HDMIRX_BPC_8)
+#define rx_deep_lost()       ((void)0)
+#define rx_depth_late()      0u
+#define RX_PIXEL(tmds, bits) ((tmds) / (uint8_t)((bits) / HDMIRX_BPC_8))
+#define RX_BPC               HDMIRX_BPC_8
+#define RX_IN_DEEP()         ((void)0)
+#define hdmirx_deep_off()    ((void)0)
 #endif
 
 static void rx_wait(uint16_t ms)
@@ -1187,7 +1188,32 @@ static void rx_pixel_clock(void)
 
 	if (count < tmds_window_lo(rx.clk_count) || count > tmds_window_hi(rx.clk_count))
 		count = rx.clk_count;
-	rx.measured.pixel_khz = tmds_rate_khz(count, RX_BPC);
+	rx.measured.pixel_khz = tmds_rate_khz(count, rx.bits);
+}
+
+/* the repetition factor the AVI names, 1 = none */
+static uint8_t rx_avi_repeat(void)
+{
+	return (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
+}
+
+/*
+ * A source below 25 MHz sends every pixel more than once and says so in the AVI (480i, 576i, 240p).
+ * The receiver takes the copies out by itself (P02.CA[51] prdsam), so the measure
+ * counts the pixels of the picture and their clock is that part of the TMDS clock. The measure says
+ * whether it is so: its H total and line rate have to give the divided clock, else all is as sent.
+ */
+static void rx_repeated(void)
+{
+	/* the factor of now: the receiver goes by it, and a source may name it late */
+	uint8_t pb5 = hdmirx_mac_avi_repeat();
+
+	if (pb5 != HDMIRX_AVI_NO_BYTE)
+		rx.avi[AVI_REPEAT_BYTE] = pb5;
+	rx.bits = (uint8_t)(RX_BPC * rx_avi_repeat());
+	if (!video_timing_counting(&rx.measured, RX_PIXEL(rx.clk_count, rx.bits),
+				   POP_CLK_TOL_SHIFT))
+		rx.bits = RX_BPC;
 }
 
 /*
@@ -1199,6 +1225,7 @@ static void rx_pixel_clock(void)
 static void rx_measure_take(void)
 {
 	measure_read(&rx.measured);
+	rx_repeated();
 	rx_pixel_clock();
 	if (POLICY_BOB)
 		rx_field_check(); /* off: field_now stays NONE, the exact rule as before */
@@ -1264,7 +1291,9 @@ static void rx_publish(void)
 	rx.reference.v_total = SVC_IN_HDMI.t.v_total;
 	XDATA_COPY(SVC_IN_HDMI.w, rx.active_win);
 	RX_IN_DEEP();
-	SVC_IN_HDMI.pixel_rep = (uint8_t)((rx.avi[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u);
+	SVC_IN_HDMI.pixel_rep = rx_avi_repeat();
+	if (rx.bits == RX_BPC && SVC_IN_HDMI.pixel_rep != 1u)
+		SVC_IN_HDMI.pixel_rep |= SVC_REP_KEPT;
 	SVC_IN_HDMI.field = rx.field;
 	RX_IN_FLIP();
 	SVC_IN_HDMI.pic_aspect = (uint8_t)(rx.avi[AVI_PIC_BYTE] & AVI_PIC_MASK);
@@ -1406,7 +1435,7 @@ static void rx_st_measure(void)
 	if (rx.step == RXM_START) {
 		/* digital port of the connector; the fast bit above the measure clock limit */
 		src = MEASURE_SRC_HDMI;
-		if (RX_PIXEL(rx.rate_100khz) >= CHIP_MEAS_DIV2_100KHZ)
+		if (RX_PIXEL(rx.rate_100khz, RX_BPC) >= CHIP_MEAS_DIV2_100KHZ)
 			src |= MEASURE_SRC_FAST;
 		rx_syncs();
 		measure_start(src);
@@ -1526,6 +1555,14 @@ static void rx_st_oor(void)
 	}
 	if ((rx.err == E_FMT_CS || rx.err == E_FMT_DEPTH) &&
 	    (!hdmirx_mac_hdmi_flag() || rx_format() == E_OK)) {
+		rx_remeasure(RXS_VERIFY);
+		return;
+	}
+	/*
+	 * refused for want of syncs, and they are there now: a source that starts its clock before
+	 * its picture and keeps the clock (an FPGA core while it loads)
+	 */
+	if (rx.err == E_FMT && (hdmirx_mac_sync_seen() & HDMIRX_SEEN_SYNCS) == HDMIRX_SEEN_SYNCS) {
 		rx_remeasure(RXS_VERIFY);
 		return;
 	}
@@ -1767,8 +1804,9 @@ static void rx_st_locked(void)
 			rx_depth_again();
 		return;
 	}
-	vote = count != 0u ? svc_hdmi_glitch_look(&rx.measured, &rx.reference, RX_PIXEL(count)) :
-			     RX_LOOK_NONE;
+	vote = count != 0u ?
+		       svc_hdmi_glitch_look(&rx.measured, &rx.reference, RX_PIXEL(count, rx.bits)) :
+		       RX_LOOK_NONE;
 	if (rx_vary_storm())
 		return;
 	if (vote == POP_CHANGE)

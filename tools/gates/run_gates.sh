@@ -211,6 +211,8 @@ srun docs -- $PY "$G/gate_docs.py" "$ROOT"
 srun stepref -- $PY "$G/gate_stepref.py" "$ROOT"
 # the files ./silma lets a person choose from (hw/README.md) equal the tables the images are made from, both boards
 srun hwfiles -- $PY "$G/gate_hwfiles.py" "$ROOT"
+# and nothing else describes a board or a panel: no code by hand, no name in the shared sources (tools/gates/hwdata.tsv: what is left)
+srun hwdata -- $PY "$G/gate_hwdata.py" "$ROOT"
 run style       "$G/gate_style.sh" "$ROOT" "$GEN" "$CSRCS"
 wait
 { printf 'prologue\t%s\t%s\n' "$T0" "$T1"; cat "$RC"/*.time; printf 'all\t%s\t%s\n' "$T0" "$(date +%s.%N)"; } > "$OUT/time.tsv"

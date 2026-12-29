@@ -366,7 +366,7 @@ static bool glitch_avi_changed(void)
 	if (glitch_avi_fmt() != SVC_IN_HDMI.fmt ||
 	    (gl.avi_now[AVI_PIC_BYTE] & AVI_PIC_MASK) != SVC_IN_HDMI.pic_aspect ||
 	    (uint8_t)((gl.avi_now[AVI_REPEAT_BYTE] & AVI_REPEAT_MASK) + 1u) !=
-		    SVC_IN_HDMI.pixel_rep)
+		    (SVC_IN_HDMI.pixel_rep & (uint8_t)~SVC_REP_KEPT))
 		return true;
 	return false;
 }

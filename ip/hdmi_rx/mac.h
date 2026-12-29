@@ -41,6 +41,9 @@
 /* hdmirx_mac_avi: data bytes 1-5 (the bytes alpha keeps; layout CTA-861) */
 #define HDMIRX_AVI_BYTES 5u
 
+/* (software code): hdmirx_mac_avi_repeat without an AVI; reserved codes in CTA-861 */
+#define HDMIRX_AVI_NO_BYTE 0xFFu
+
 /* hdmirx_mac_packet_watch() result bits (seq/rx_pkt_watch.tsv) */
 #define HDMIRX_PKT_AVI    0x01u /* (software code): AVI InfoFrame seen in the window */
 #define HDMIRX_PKT_GCP    0x02u /* (software code): general control packet seen */
@@ -79,6 +82,7 @@ uint8_t hdmirx_mac_sync_seen(void);
 void hdmirx_mac_field_clear(void);
 bool hdmirx_mac_field_toggled(void);
 bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED;
+uint8_t hdmirx_mac_avi_repeat(void);
 uint8_t hdmirx_mac_colour_depth(void);
 void hdmirx_mac_video_out(bool on);
 void hdmirx_mac_porch_ycc(void);

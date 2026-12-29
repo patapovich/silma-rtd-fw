@@ -925,185 +925,299 @@ static uint16_t in_ms(void)
 	return (uint16_t)(fake_now - t0);
 }
 
-/*
- * a page change of a shown page (BL-185 item 5, osd3 p4c, spec/osd/README.md "Fade-through"): the
- * old page fades out at the fade-through times with its page id kept (no osd_page_open, value /
- * edit E_ORDER, a select kept but not moved on the old page, a show changes nothing), the step
- * after the fade-out builds the new page with the overlay off, the menu's row moves during the
- * engine wait, the new page fades in at the fade-through times; hidden: built at once; a key
- * press cuts the fade-out short; a hide during it: the new page builds at the next show with the
- * page fade; a change back during it fades the old page in again (no build)
- */
-static void test_pagefade(void)
+/* the fade timer up to the new page of a page change: osd_page_unshut() in the log */
+static void page_comes(void)
 {
-	uint16_t page_out;
+	uint8_t i;
+
+	for (i = 0u; i < FADE_PASSES_MAX && last("osd_page_unshut") < 0; i++)
+		fade_steps(1u);
+	EXPECT_EQ(fake_count("osd_page_unshut"), 1u);
+	EXPECT(last("osd_page_ready") >= 0 && last("osd_page_ready") < last("osd_page_unshut"),
+	       "%s", "the long part was before the edge");
+}
+
+/*
+ * a page change of a shown page (BL-623, spec/osd/README.md "Page change"), no fades: the old page
+ * keeps its page id until a frame edge (no osd_page_open, value / edit E_ORDER, a select kept but
+ * not moved on the old page, a show changes nothing), there its text goes and the card stays, the
+ * step after it builds the new page behind the card, the menu's row moves there, and with the
+ * values drawn the new page comes at a frame edge: osd_page_unshut(), then its place. Neither edge
+ * is cut short by a key. Between a menu page and a card at another place the overlay goes off.
+ * Hidden: built at once. A hide while the new page loads: the card goes, the page is whole before
+ * the next fade-in. A change back before the first edge: the old page again, no build
+ */
+static void test_pagechange(void)
+{
 	uint16_t page_in;
-	uint16_t x_out;
-	uint16_t x_in;
 
 	start();
+	fake_menu_draws = 0u;
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
 	fake_forget();
 	page_in = in_ms();
-	fake_forget();
 	svc_osd_run(EV_OSD_HIDE);
-	page_out = out_ms();
+	fade_all();
 
 	/* hidden: the new page set is built at once (the next show) */
 	fake_forget();
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
-	EXPECT(last("osd_blend") < 0, "%s", "hidden: no fade");
+	EXPECT(last("osd_blend") < 0 && last("osd_page_shut") < 0, "%s", "hidden: no edge");
 	svc_osd_run(EV_OSD_SHOW);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
 	settle();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
-	/* shown: the old page fades out first, the fade-through's shorter fade */
+	/* shown: the old page stays up to its edge */
 	fake_osd_shows(1u); /* both programs build row 1 selected */
 	fake_forget();
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
-	EXPECT(last("osd_page_open") < 0, "%s", "the old page stays during its fade-out");
-	EXPECT(last("osd_visible") < 0, "%s", "no overlay off at once");
-	svc_osd_run(EV_OSD_SHOW); /* the menu's show: the fade-out goes on */
-	EXPECT(last("osd_visible") < 0, "%s", "a show keeps the fade-out");
+	svc_osd_run(EV_OSD_SHOW); /* the menu's show changes nothing */
 	/* the old page takes no row of the new one (the menu draws them later) */
 	EXPECT_EQ(svc_osd_redraw_value(1u, 40u), E_ORDER);
 	EXPECT_EQ(svc_osd_redraw_edit(1u, SVC_OSD_EDIT_ON), E_ORDER);
 	EXPECT_EQ(svc_osd_select(2u), E_OK);
-	svc_osd_run(EV_OSD_STEP); /* a step during the fade-out: nothing built */
+	svc_osd_key(); /* a key does not cut the wait short: no frame of two pages */
+	svc_osd_run(EV_OSD_STEP);
 	EXPECT(last("osd_page_select_prep") < 0, "%s", "no cursor move on the old page");
-	EXPECT(last("osd_page_open") < 0 && last("osd_page_value") < 0, "%s",
-	       "no write of the new page during the fade-out");
-	x_out = out_ms();
-	EXPECT(x_out < page_out, "page change out %u ms < page fade-out %u ms", x_out, page_out);
-	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
-	EXPECT(last("osd_page_open") < 0, "%s", "built in the step after the fade-out");
-	EXPECT(last("k_post") > last("osd_visible"), "%s", "the fade-out's end posts the step");
+	EXPECT(last("osd_page_open") < 0 && last("osd_page_value") < 0 &&
+		       last("osd_page_shut") < 0 && last("osd_visible") < 0,
+	       "%s", "nothing changes before the edge");
+	fade_steps(2u);
+	EXPECT_EQ(fake_count("osd_page_shut"), 1u);
+	EXPECT(last("osd_visible") < 0, "%s", "the card stays");
+	EXPECT(last("k_post") > last("osd_page_shut"), "%s", "the build is the next step");
+	/* the build, the engine on already */
+	fake_script("osd_engine_runs", one, 1u);
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_MENU);
-	svc_osd_run(EV_OSD_STEP); /* the last page step: engine on, WAIT, the move posted */
+	EXPECT(last("osd_setup") < 0, "%s", "the engine is not stopped");
+	svc_osd_run(EV_OSD_STEP); /* the last page step: WAIT, the move posted */
+	EXPECT_EQ(timer_ms(TMR_OSD), 1u);
 	svc_osd_run(EV_OSD_STEP); /* rows */
 	svc_osd_run(EV_OSD_STEP); /* lists */
-	svc_osd_run(EV_OSD_STEP); /* the write, the overlay off */
+	svc_osd_run(EV_OSD_STEP); /* the write, behind the card */
 	EXPECT_EQ(last_arg("osd_page_select_prep", 0), 2u);
-	EXPECT(last("osd_page_select_prep") > last("osd_page_open"), "%s",
-	       "the menu's row moves on the new page");
 	EXPECT(last("osd_page_select_put") > last("osd_page_open"), "%s",
-	       "written during the engine wait");
+	       "the row on the new page");
+	/* READY: it waits for the values, then for the edge */
+	fake_menu_draws = 1u;
 	svc_osd_run(EV_TIMER);
-	fake_forget();
-	x_in = in_ms();
-	EXPECT(x_in < page_in, "page change in %u ms < page fade-in %u ms", x_in, page_in);
-	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	fade_steps(4u);
+	EXPECT(last("osd_page_unshut") < 0, "%s", "not without its values");
+	EXPECT_EQ(svc_osd_redraw_value(1u, 40u), E_OK);
+	EXPECT_EQ(svc_osd_redraw_edit(1u, SVC_OSD_EDIT_ON), E_ORDER);
+	fake_menu_draws = 0u;
+	svc_osd_key();
+	EXPECT(last("osd_page_unshut") < 0, "%s", "a key does not bring it between two edges");
+	page_comes();
+	EXPECT_EQ(last_arg("osd_page_ready", 0), OSD_PG_PAGE_MENU);
+	EXPECT(last("osd_page_move") > last("osd_page_ready"), "%s", "its place is read with it");
+	EXPECT(last("osd_visible") > last("osd_page_unshut") && last_arg("osd_visible", 0) == 1u,
+	       "%s", "shown");
+	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
 
-	/* the next show after a hide fades in at the page fade time again */
-	svc_osd_run(EV_OSD_HIDE);
-	fade_all();
-	svc_osd_run(EV_OSD_SHOW);
-	fake_forget();
-	EXPECT(in_ms() == page_in, "%s", "a plain show: the page fade-in");
-
-	/* a key press during the fade-out: overlay off at once, the new page from the next step */
+	/* the cursor moves while the page waits for its edge: the row first, then the page */
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
 	fade_steps(2u);
-	fake_forget();
-	svc_osd_key();
-	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
-	EXPECT_EQ(last_arg("k_post", 1), EV_OSD_STEP);
-	/* until that step the old page takes no key verb of the new one */
-	EXPECT_EQ(svc_osd_edit(1u, SVC_OSD_EDIT_ON), E_ORDER);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_ORDER);
-	EXPECT(last("osd_page_edit") < 0 && last("osd_page_value") < 0, "%s",
-	       "nothing written to the old page");
 	svc_osd_run(EV_OSD_STEP);
-	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
-	settle();
-	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
-
-	/* a hide during the new page's build: the show after it fades in at the page fade time */
-	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
-	fade_all();
-	svc_osd_run(EV_OSD_STEP);
-	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_MENU);
-	svc_osd_run(EV_OSD_HIDE);
-	svc_osd_run(EV_OSD_SHOW);
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
 	fake_forget();
-	EXPECT(in_ms() == page_in, "%s", "hidden during the build: the page fade-in");
-	svc_osd_run(EV_OSD_HIDE);
-	fade_all();
-	svc_osd_run(EV_OSD_SHOW);
-	fade_all();
-	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
-	paged();
+	EXPECT_EQ(svc_osd_select(3u), E_OK);
+	svc_osd_run(EV_OSD_STEP); /* rows */
+	svc_osd_run(EV_OSD_STEP); /* lists */
+	EXPECT(last("osd_page_select_put") < 0, "%s", "made ready");
+	fade_steps(4u);
+	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
+	EXPECT_EQ(fake_count("osd_page_unshut"), 1u);
+	EXPECT(last("osd_page_unshut") > last("osd_page_select_put"), "%s", "with its row");
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	EXPECT_EQ(svc_osd_select(2u), E_OK); /* as before, for the checks below */
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_OSD_STEP); /* the move of the build: rows, lists, the write */
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	fake_forget();
+	page_comes();
 
-	/* a hide during the fade-out: no build now, the next show builds with the page fade */
+	/* values that never come: the page comes as it is */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_OSD_STEP);
+	fake_menu_draws = 1u;
+	svc_osd_run(EV_TIMER);
+	fake_forget();
+	fade_steps(FADE_PASSES_MAX);
+	fade_steps(FADE_PASSES_MAX);
+	fade_steps(FADE_PASSES_MAX);
+	EXPECT_EQ(fake_count("osd_page_unshut"), 1u);
+	fake_menu_draws = 0u;
+
+	/* another page while the new one loads, and while it waits for its edge: the card stays */
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
 	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+	fake_forget();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_MENU);
+	svc_osd_run(EV_OSD_SHOW);
+	fade_steps(4u);
+	EXPECT(last("osd_page_unshut") < 0 && last("osd_visible") < 0, "%s",
+	       "the page nobody wants does not come");
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	page_comes();
+	EXPECT_EQ(last_arg("osd_page_ready", 0), OSD_PG_PAGE_MENU);
+
+	/* a hide while the new page loads: the card goes, the page is whole before the next show */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+	fake_forget();
 	svc_osd_run(EV_OSD_HIDE);
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	EXPECT(last("osd_page_unshut") < 0, "%s", "nobody sees it yet");
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT_EQ(last_arg("osd_page_ready", 0), OSD_PG_PAGE_PICTURE);
 	fake_forget();
+	EXPECT(in_ms() == page_in, "%s", "the show after a hide: the page fade-in");
+
+	/* a hide before the first edge: no card, the next show builds */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_HIDE);
+	fake_forget();
+	fade_all();
+	EXPECT(last("osd_page_shut") < 0 && last_arg("osd_visible", 0) == 0u, "%s", "off");
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT(last("osd_page_open") < 0, "%s", "hidden: built at the next show");
 	svc_osd_run(EV_OSD_SHOW);
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_MENU);
-	svc_osd_run(EV_OSD_STEP);
-	svc_osd_run(EV_TIMER);
-	fake_forget();
-	EXPECT(in_ms() == page_in, "%s", "the show after a hide: the page fade-in");
-
-	/* back to the old page during the fade-out: the old page fades in again, no build */
-	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
-	fade_steps(2u);
-	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK); /* cuts the fade-out short */
-	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
-	svc_osd_run(EV_OSD_SHOW);
-	fake_forget();
-	svc_osd_run(EV_OSD_STEP);
-	EXPECT(last("osd_page_open") < 0, "%s", "the old page is still built");
-	x_in = in_ms();
+	settle();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
-	EXPECT(x_in < page_in, "back: fade-in %u ms < page fade-in %u ms", x_in, page_in);
-	EXPECT_EQ(svc_osd_value(1u, 40u), E_OK);
 
-	/* back with the menu's row kept: the move is written with the overlay off, then the fade-in
-	 */
+	/* back to the old page before the edge: it comes again, no build, with the menu's row */
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
-	fade_steps(2u);
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
 	EXPECT_EQ(svc_osd_select(3u), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
 	fake_forget();
+	fade_steps(2u);
 	svc_osd_run(EV_OSD_STEP); /* page_due: rows */
-	EXPECT_EQ(last_arg("osd_page_select_prep", 0), 3u);
 	svc_osd_run(EV_OSD_STEP); /* lists */
 	svc_osd_run(EV_OSD_STEP); /* the write */
-	EXPECT(last("osd_page_select_put") >= 0 && last("osd_visible") < 0, "%s",
-	       "the move written before the fade-in");
-	svc_osd_run(EV_OSD_STEP); /* the fade-in starts */
-	x_in = in_ms();
-	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+	EXPECT(last("osd_page_select_put") >= 0 && last("osd_page_unshut") < 0, "%s",
+	       "the move behind the card");
+	svc_osd_run(EV_OSD_STEP);
+	page_comes();
 	EXPECT(last("osd_page_open") < 0, "%s", "no build");
-	EXPECT(x_in < page_in, "back + move: fade-in %u ms < page fade-in %u ms", x_in, page_in);
 
-	/* a build refused at its start: no fade-through time is left for the next show */
+	/* the quick card stands elsewhere: the overlay goes off between it and the menu */
+	svc_osd_run(EV_OSD_HIDE);
+	fade_all();
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	settle();
+	fake_forget();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fade_steps(2u);
+	EXPECT(last("osd_page_shut") < 0 && last_arg("osd_visible", 0) == 0u, "%s", "off");
+	svc_osd_run(EV_OSD_STEP);
+	settle();
+	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
+
+	/* a new orientation while the page loads: the card stands the old way, it goes */
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(osd_page_is_shut() != 0u, "%s", "loads behind the card");
+	fake_forget();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_180), E_OK);
+	EXPECT(last_arg("osd_visible", 0) == 0u && last("osd_page_open") > last("osd_visible"),
+	       "%s", "off before the new build");
+	EXPECT(osd_page_is_shut() == 0u, "%s", "the page writes its own card");
+	settle();
+	EXPECT_EQ(svc_osd_orient(OSD_ORIENT_0), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+
+	/* the quick card in place of a page that loads: another card, all of its windows */
+	svc_osd_run(EV_OSD_HIDE);
+	EXPECT(osd_page_is_shut() != 0u, "%s", "the menu page still loads shut");
+	EXPECT_EQ(svc_osd_quick(true), E_OK);
+	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_QUICK);
+	EXPECT(osd_page_is_shut() == 0u, "%s", "the card's page writes its windows");
+	settle();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fade_steps(2u);
+	svc_osd_run(EV_OSD_STEP);
+	settle();
+
+	/* a build refused at its start: the card goes, the next show has its page fade */
 	fake_script("osd_page_open", (const uint16_t[]){ E_ARG }, 1u);
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
 	fade_all();
 	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
 	fake_script("osd_page_open", (const uint16_t[]){ E_OK }, 1u);
-	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
 	svc_osd_run(EV_OSD_SHOW); /* phase COLD: the show builds it */
 	EXPECT_EQ(last_arg("osd_page_open", 0), OSD_PG_PAGE_PICTURE);
 	svc_osd_run(EV_OSD_STEP);
 	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_FADE); /* the page is whole before the first level */
 	fake_forget();
-	EXPECT(in_ms() == page_in, "%s", "after a refused build: the page fade-in");
+	EXPECT(in_ms() <= page_in, "%s", "after a refused build: the page fade-in");
+}
+
+/*
+ * the pill lights up while a key is down that acts at its release (BL-623, svc_osd_press): at the
+ * next frame edge, once, and back at the next one; not on a hidden page, asked again until a fade
+ * has ended
+ */
+static void test_press(void)
+{
+	start();
+	svc_osd_press(1u);
+	EXPECT(last("osd_page_press") < 0 && timer_ms(TMR_OSD_FADE) == NO_CALL, "%s", "hidden");
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	svc_osd_run(EV_OSD_STEP);
+	svc_osd_run(EV_TIMER);
+	svc_osd_press(1u);
+	fade_all();
+	EXPECT(last("osd_page_press") < 0, "%s", "a fade runs: not taken");
+	fake_forget();
+	svc_osd_press(1u);
+	svc_osd_press(1u);
+	EXPECT(last("osd_page_press") < 0, "%s", "not before the edge");
+	fade_steps(3u);
+	EXPECT_EQ(fake_count("osd_page_press"), 1u);
+	EXPECT_EQ(last_arg("osd_page_press", 0), 1u);
+	svc_osd_press(0u);
+	fade_steps(3u);
+	EXPECT_EQ(fake_count("osd_page_press"), 2u);
+	EXPECT_EQ(last_arg("osd_page_press", 0), 0u);
 }
 
 /*
@@ -2197,7 +2311,7 @@ static void test_fade(void)
 	/* a missed edge (the wait ran out): no write in that pass, the edge search again */
 	fake_forget();
 	svc_osd_run(EV_OSD_SHOW);
-	fade_steps(3u); /* the first levels */
+	fade_steps(2u); /* the first level */
 	fake_script("scaler_den_stop_wait", miss_once, 2u);
 	fake_forget();
 	fade_steps(1u);
@@ -2232,7 +2346,7 @@ static void test_fade(void)
 	svc_osd_run(EV_OSD_HIDE);
 	fade_all();
 	svc_osd_run(EV_OSD_SHOW);
-	fade_steps(4u);
+	fade_steps(2u);
 	fake_forget();
 	EXPECT_EQ(svc_osd_place(OSD_PG_PLACE_DEFAULT), E_OK);
 	EXPECT_EQ(last_arg("k_timer_stop", 0), TMR_OSD_FADE); /* the fade ends */
@@ -2244,7 +2358,7 @@ static void test_fade(void)
 
 	/* a show during a fade-out: hidden first, then a new fade-in */
 	svc_osd_run(EV_OSD_HIDE);
-	fade_steps(4u);
+	fade_steps(2u);
 	fake_forget();
 	svc_osd_run(EV_OSD_SHOW);
 	EXPECT_EQ(last_arg("osd_visible", 0), 0u);
@@ -2302,7 +2416,7 @@ static void edge_found(void)
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 	EXPECT(at_edge(), "first level at %u ms: at a frame edge", fake_now);
 	fade_all();
-	EXPECT(fade_writes(&prev, true) > 1u, "%s", "the fade-in's levels");
+	EXPECT(fade_writes(&prev, true) >= 1u, "%s", "the fade-in's levels");
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 }
 
@@ -2380,18 +2494,27 @@ static void test_xfade_edge(void)
 	edge_found();
 
 	/* a page change: the new page's build ends XF_PLAY_MS after the fade-out, predicted */
+	fake_forget();
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
-	out_now();
+	for (t = 0u; t < FADE_PASSES_MAX && last("osd_page_shut") < 0; t++)
+		fade_steps(1u);
+	EXPECT(at_edge(), "the old page goes at %u ms: at a frame edge", fake_now);
 	svc_osd_run(EV_OSD_STEP); /* the build starts */
 	svc_osd_run(EV_OSD_STEP); /* its upload step: the engine wait */
 	before_edge(XF_PLAY_MS, XF_EDGE_MS);
 	fake_forget();
-	svc_osd_run(EV_TIMER); /* the engine wait's end: the fade-in */
+	svc_osd_run(EV_TIMER); /* the engine wait's end: the values are there */
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
+	fake_now--; /* that pass is the first ms of the wait */
+	fade_steps(1u);
 	t = timer_ms(TMR_OSD_FADE);
 	EXPECT(t + 1u >= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS &&
 		       t <= XF_EDGE_MS - OSD_FADE_EDGE_GUARD_MS + 1u,
 	       "page change: first wait in %u ms", t);
-	edge_found();
+	fade_steps(1u);
+	EXPECT_EQ(fake_count("scaler_den_stop_wait"), 1u);
+	EXPECT_EQ(fake_count("osd_page_unshut"), 1u);
+	EXPECT(at_edge(), "the new page comes at %u ms: at a frame edge", fake_now);
 
 	/* a plain fade-in soon after a fade-out (hidden, then shown): predicted the same way */
 	svc_osd_run(EV_OSD_HIDE);
@@ -2908,7 +3031,8 @@ int main(void)
 	test_xfade_edge();
 	test_move_edge();
 	test_park();
-	test_pagefade();
+	test_pagechange();
+	test_press();
 	test_ramp();
 	test_glide();
 	test_blend();

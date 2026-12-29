@@ -48,13 +48,20 @@ Safe mode reads no keys.
   held. A repeat key has no long event (the generator refuses both).
 - A key with a **long** event gives its short event at the release when it was held less than `long`, else its long
   event once when the hold reaches `long` (at once, not at the release); the release then gives nothing.
-- A key held on after its long event gives CLOSE once at `menu_close` (2 s after the press; USER U3 2026-12-16): out of the
-  whole menu from any page with one hold, the step back first. No key set needs a key for it. A press that gave its
-  short event early (closed menu, below) gives no CLOSE either.
+- A key held on after its long event gives CLOSE once at `menu_close` (1.5 s after the press; USER U3 2026-12-16): out of
+  the whole menu from any page with one hold, the step back first. No key set needs a key for it. A press that gave its
+  short event early on the closed menu (below) gives no CLOSE either.
 - While the menu is closed such a key gives its short event at the press (`key_event_early`, the menu
   came too late): the closed menu has no use for a held press, and waiting for the release cost the whole press. That
   press then gives nothing more, so holding it does not leave the menu it opened. The quick card keeps the release (a
   held PRESS hides it).
+- On a Back or Exit row of the list such a key gives its short event at the press too (`KEY_EARLY_BACK`, BL-623): a held
+  press goes back as well, so there is nothing to wait for. Held on it still gives CLOSE at `menu_close`, but no long
+  event: one press never goes two pages back.
+- Everywhere else the short event waits for the release, and the screen answers the press meanwhile: the pill lights up
+  (`key_event_waits()`, `../osd/README.md` "Pressed row"). The key's own part of the wait is its debounce (`debounce_period`
+  x `samples` of `adc_ladder.tsv`): 80 ms for the centre of the PCB800869, which a side press brushes, and
+  20 ms for its release. Time from the finger to the screen: `../osd/README.md` "Page change".
 - A key with neither gives its short event at the press.
 - A release seen in the same sample as the long time is a short press (the release is checked first).
 - One key at a time (no chords): a second key pressed while one is held is ignored until all keys are up.
@@ -233,7 +240,7 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | situation | UP / DOWN | PRESS | PRESS held (`long`) |
 |---|---|---|---|
 | closed | quick brightness at once, repeats while held; the quick card hides after `quick_hide` | open the menu (first page; the quick card goes) | hide the quick card |
-| list | previous / next row | page row: open; value row: edit; Back: back one page; Exit: close | back one page; first page: close; held on to `menu_close`: the menu closes |
+| list | previous / next row | page row: open; value row: edit; Back: back one page; Exit: close (both at the press) | back one page; first page: close; held on to `menu_close`: the menu closes |
 | edit | number: up / down (held: repeats); choice: the one before / the next | done (keeps the value) | done; held on to `menu_close`: the menu closes |
 | any open state, no key for `idle_close` | | | the menu closes |
 

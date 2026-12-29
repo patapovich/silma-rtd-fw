@@ -20,12 +20,12 @@
  */
 #define DISP_TUNE_LAST_SHORT 150u
 /*
- * the largest correction the tune applies, parts per million of the N.F value: the half
- * detector count of the published pixel clock at the lowest band (about 540 ppm,
- * spec/open_facts.md OF-M1B-FINETUNE) plus the crystal pair. A larger one means counts of other
- * units or regions than the plan assumes: no trim (the planned code stays)
+ * the largest correction the tune applies, parts per million of the N.F value: 27.000 MHz
+ * is read as 26.997 or, one detector count up, as 27.024 from one lock to the next (890 ppm,
+ *), and int16_t steps end at some 1040 on the RL6492. A larger one means counts of
+ * other units or regions than the plan assumes: no trim (the planned code stays)
  */
-#define DISP_TUNE_MAX_PPM 800u
+#define DISP_TUNE_MAX_PPM 1000u
 
 /**
  * struct disp_tune_in - what one fine-tune pass reads

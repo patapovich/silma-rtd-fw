@@ -94,5 +94,13 @@ int main(void)
 	       "pixel rate");
 	EXPECT(deep_pixel(1856u, 8u) == 1856u && deep_pixel(1856u, 0u) == 1856u, "%s",
 	       "8 bits or no depth: as it is");
+	EXPECT(deep_pixel(1856u, 16u) == 928u && deep_pixel(1856u, 32u) == 464u &&
+		       deep_pixel(1856u, 20u) == 743u,
+	       "%s", "pixels sent two or four times, with 10 bits too");
+	EXPECT(deep_pixel(U16_MAX, 8u) == U16_MAX, "%s", "the top");
+	for (uint32_t t = 0u; t <= U16_MAX; t += 7u)
+		EXPECT(deep_pixel((uint16_t)t, 10u) == t - t / 5u &&
+			       deep_pixel((uint16_t)t, 12u) == t - t / 3u,
+		       "%u: a fifth or a third less", (unsigned int)t);
 	return expect_summary("test_deep_clk");
 }

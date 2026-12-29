@@ -166,7 +166,7 @@ entry; off writes nothing.
 
 `gate_cache.py` runs the gates of `run_gates.sh` that read
 only the source tree (never an AST, object, listing, linker output or generated table of a variant): `seqlint`,
-`rawreg`, `ifbody`, `layer`, `kdoc`, `docs`, `stepref` and `hwfiles` (`srun` in `run_gates.sh`). `gen` and
+`rawreg`, `ifbody`, `layer`, `kdoc`, `docs`, `stepref`, `hwfiles` and `hwdata` (`srun` in `run_gates.sh`). `gen` and
 `cleanroom` also read only the tree but start programs the trace cannot follow (gen_regs.py again per chip; git
 ls-files, which reads the index): they stay per variant. Their reports are the same in every variant of a tree, so the variants of one quick, the merge
 queue and the nightly run each of them once per tree; the other gates (and `style` and `chipcompile`, which take the

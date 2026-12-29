@@ -47,10 +47,11 @@ uint8_t deep_clk_plan(uint16_t rate_100khz, uint8_t bpc) BANKED;
 /**
  * deep_pixel() - a TMDS clock or detector count as that of the pixel clock
  * @tmds: the number, in any unit
- * @bpc: bits per component; neither 10 nor 12 = @tmds comes back
+ * @bits: bits of a component sent for one pixel: the depth, times the factor of a source that
+ *        repeats its pixels; 8 or 0 = @tmds comes back
  *
- * Context: main; BANKED.
+ * Context: main (writes the long division's operands, lib/long_div.h); BANKED.
  */
-uint16_t deep_pixel(uint16_t tmds, uint8_t bpc) BANKED;
+uint16_t deep_pixel(uint16_t tmds, uint8_t bits) BANKED;
 
 #endif /* SILMA_LIB_DEEP_CLK_H */

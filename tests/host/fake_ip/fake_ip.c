@@ -52,6 +52,7 @@ void fake_reset(void)
 	memset(&fake, 0, sizeof(fake));
 	fake_osd_sel = FAKE_SEL_NONE;
 	fake_power_saving = 1u;
+	fake_menu_draws = 0u;
 	fake_measure_read_fill = NULL;
 	fake_measure_active_fill = NULL;
 	fake_measure_watch_fill = NULL;
@@ -363,6 +364,18 @@ bool hdmirx_mac_avi(uint8_t XDATA *pb5)
 	return r;
 }
 
+/* the byte of the AVI a test sets (fake_avi_fill); without one there is no AVI */
+uint8_t hdmirx_mac_avi_repeat(void)
+{
+	uint8_t pb5[HDMIRX_AVI_BYTES] = { 0 };
+
+	(void)rec(__func__, 0, 0);
+	if (!fake_avi_fill)
+		return HDMIRX_AVI_NO_BYTE;
+	fake_avi_fill(pb5);
+	return pb5[HDMIRX_AVI_BYTES - 1u];
+}
+
 uint8_t hdmirx_mac_colour_depth(void)
 {
 	return (uint8_t)rec(__func__, 0, 0);
@@ -584,6 +597,50 @@ void osd_visible(bool on)
 	rec(__func__, on, 0);
 }
 
+/* the engine of the fakes stands at every question unless scripted: a build sets it up */
+uint8_t osd_engine_runs(void)
+{
+	return (uint8_t)rec(__func__, 0, 0);
+}
+
+static uint8_t osd_shut;
+
+void osd_page_shut(void)
+{
+	rec(__func__, 0, 0);
+	osd_shut = 1u;
+}
+
+uint8_t osd_page_is_shut(void)
+{
+	return osd_shut;
+}
+
+void osd_page_unhide(void)
+{
+	osd_shut = 0u;
+}
+
+uint8_t osd_page_ready(uint8_t page)
+{
+	if (osd_shut != 1u)
+		return 0u;
+	rec(__func__, page, 0);
+	osd_shut = 2u; /* ready, as OSD_SHUT_READY */
+	return 1u;
+}
+
+void osd_page_unshut(void)
+{
+	rec(__func__, 0, 0);
+	osd_shut = 0u;
+}
+
+void osd_page_press(uint8_t on)
+{
+	rec(__func__, on, 0);
+}
+
 void osd_font_turn(uint8_t back)
 {
 	rec(back ? "osd_font_back" : __func__, back, 0);
@@ -739,6 +796,13 @@ uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 {
 	(void)src;
 	return (uint8_t)rec(__func__, id, v);
+}
+
+uint8_t fake_menu_draws;
+
+uint8_t svc_menu_draws(void) BANKED
+{
+	return fake_menu_draws;
 }
 
 void svc_menu_values(void)

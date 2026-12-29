@@ -203,6 +203,7 @@ uint8_t osd_bar_caps(uint8_t row) BANKED
 /* the data port at word bw.at (ip/osd/osd_port.h) */
 static void bar_port(uint8_t wopt)
 {
+	wopt = OSD_PORT_GATE(wopt);
 	OSD_PORT_AT(wopt, bw.at);
 }
 
@@ -445,6 +446,13 @@ void osd_bars_draw(uint8_t sel, uint8_t edit) BANKED
 	}
 }
 
+uint8_t osd_bar_shows(uint8_t i) BANKED
+{
+	if (pick(i) == 0u || bar_show[i] == SHOW_OFF || bw.px <= br[OSD_PG_BAR_AT_CAP])
+		return 0u;
+	return br[OSD_PG_BAR_AT_WIN];
+}
+
 /* the last byte of the record of window @win alone */
 static void blend_put(uint8_t win)
 {
@@ -457,7 +465,7 @@ void osd_windows_blend(uint8_t on, uint8_t pill) BANKED
 {
 	uint8_t i;
 
-	win_on = on != 0u ? OSD_PG_WIN_ON_BLEND : OSD_PG_WIN_ON;
+	win_on = on;
 	if (pill != 0u)
 		blend_put(OSD_PG_WIN_PILL);
 	for (i = 0u; i < OSD_PG_BARS; i++) {

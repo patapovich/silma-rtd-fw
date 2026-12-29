@@ -201,7 +201,7 @@ The history of the parts; the two pages it names became one page on 2026-12-23 a
    save = retired: record byte, range and default 0xFF, SV_RETIRED_<NAME> / _MAX for the migration), the migration
    in the store's load (`svc/svc_set.c` led_migrate(), `tests/host/test_svc_set.c` every old pair and the new form),
    `svc_led_values(pic, search, nosig, swap)` and the looks, styles and Swap in `svc/svc_led.c` with the board's LED
-   data (`board/pcb800869/board.h` BOARD_LED1_FOR / BOARD_LED2_FOR), both LED drivers linked in every image
+   data (`board/pcb800869/board_wiring.h` BOARD_LED1_FOR / BOARD_LED2_FOR), both LED drivers linked in every image
    (`spec/build/modules.tsv`; the tick driver masks EA, not ET2: `led.md` "What the firmware does"), the old menu
    rows Active / Power save without a consumer (`menu/consumers.tsv`); `tests/host/test_svc_led.c` every state x
    colour x style x level x Swap against an independent model. Release cost measured against the base build (BL-155

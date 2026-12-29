@@ -66,6 +66,13 @@ void osd_blend(uint8_t level, uint8_t what);
 void osd_engine(bool on);
 
 /**
+ * osd_engine_runs() - whether the engine is on
+ *
+ * Return: nonzero while it is.
+ */
+uint8_t osd_engine_runs(void);
+
+/**
  * osd_visible() - overlay mix of the OSD plane on or off; off keeps SRAM and settings
  * @on: true = shown
  */
@@ -107,6 +114,59 @@ bool osd_page_step(void);
  * osd_page_place() - SRAM bases, cell mode, orientation, origin and size of the opened program
  */
 void osd_page_place(void);
+
+/**
+ * osd_page_shut() - hide the text, the pill and the bars of the shown page, its card stays
+ *
+ * The first row command and the row total of the turned map become 0, the windows behind the card
+ * off: under 0.3 ms, for the vertical blank. Until osd_page_unshut() the next page can load, take
+ * its values and its row with the overlay on: no window record, no position and no first row
+ * command reaches the chip.
+ */
+void osd_page_shut(void);
+
+/**
+ * osd_page_unhide() - osd_page_shut() holds no longer, for a page that opens with the overlay off
+ *
+ * Its program writes every window, the card too: it can be another card than the one that stayed.
+ */
+void osd_page_unhide(void);
+
+/**
+ * osd_page_is_shut() - whether only the card of the page is shown
+ *
+ * Return: 1 between osd_page_shut() and osd_page_unshut(), else 0.
+ */
+uint8_t osd_page_is_shut(void);
+
+/**
+ * osd_page_ready() - all of a page that comes but the writes that show it
+ * @page: the page of the last osd_page_open(), all of its steps played
+ *
+ * At any time of a frame, nothing on the screen changes (spec/osd/driver.tsv ready_us): the pill
+ * and the bars go to their places, still off, and what osd_page_unshut() writes is read. A value or
+ * a list after it takes that back, the next call does it again. osd_page_move() must follow a call
+ * that did something: the place is read with it.
+ * Return: 1 when it did something, 0 when all was ready or the page is not shut.
+ */
+uint8_t osd_page_ready(uint8_t page);
+
+/**
+ * osd_page_unshut() - the loaded page whole, at its place: its card, pill, bars and text
+ *
+ * After osd_page_ready() and osd_page_move(), else nothing happens. For the vertical blank: writes
+ * only (spec/osd/driver.tsv unshut_us).
+ */
+void osd_page_unshut(void);
+
+/**
+ * osd_page_press() - the pill of the opened page in the colour of a pressed row, or as at rest
+ * @on: 1 = pressed
+ *
+ * One byte of its window record. Nothing without a pill (a page in a changed state, a hidden text)
+ * or while the page program or a list plays.
+ */
+void osd_page_press(uint8_t on);
 
 /**
  * osd_page_move() - move the opened, placed page to another preset of spec/osd/STYLE.md "Position"

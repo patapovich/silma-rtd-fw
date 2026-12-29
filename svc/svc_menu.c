@@ -754,6 +754,11 @@ void svc_menu_start(void) BANKED
 	k_post(SVC_OSD, EV_OSD_VALUES);
 }
 
+uint8_t svc_menu_draws(void) BANKED
+{
+	return menu_svc.draw;
+}
+
 void svc_menu_values(void) BANKED
 {
 	values_in();
@@ -777,9 +782,16 @@ void svc_menu_key(uint8_t ev) BANKED
 		react();
 }
 
-uint8_t svc_menu_closed(void) BANKED
+uint8_t svc_menu_early(void) BANKED
 {
-	return osd_menu_state() == MENU_ST_CLOSED ? 1u : 0u;
+	uint8_t k;
+
+	if (osd_menu_state() == MENU_ST_CLOSED)
+		return KEY_EARLY_ALL;
+	if (osd_menu_state() != MENU_ST_LIST || osd_menu_row() == MENU_NO_ROW)
+		return KEY_EARLY_NO;
+	k = board_menu_pages[osd_menu_page()].rows[osd_menu_row()].kind;
+	return k == MENU_ROW_BACK || k == MENU_ROW_EXIT ? KEY_EARLY_BACK : KEY_EARLY_NO;
 }
 
 void svc_menu_tick(uint16_t now_ms) BANKED
