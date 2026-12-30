@@ -76,19 +76,19 @@ const uint8_t CODE srgb_og[215u] = {
 	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON, 7u, 0u, 1u,
 	0u,
 	/* table, 1 x 1 words */
-	0u, 1u, 32u, 1u, 227u,
+	0u, 1u, 32u, 1u, 207u,
 	/* table, 16 x 2 words */
-	0u, 2u, 8u, 16u, 49u, 43u, 40u, 37u, 34u, 32u, 31u, 29u, 28u, 26u, 26u, 24u, 24u, 23u, 23u,
-	22u,
+	0u, 2u, 8u, 16u, 46u, 42u, 38u, 35u, 33u, 31u, 29u, 29u, 27u, 25u, 25u, 24u, 24u, 22u, 22u,
+	21u,
 	/* table, 24 x 4 words */
-	0u, 4u, 4u, 24u, 41u, 40u, 38u, 37u, 35u, 34u, 32u, 32u, 31u, 29u, 29u, 29u, 27u, 27u, 27u,
-	25u, 26u, 24u, 25u, 23u, 24u, 23u, 22u, 22u,
+	0u, 4u, 4u, 24u, 41u, 40u, 37u, 36u, 34u, 34u, 32u, 31u, 31u, 30u, 28u, 28u, 28u, 27u, 26u,
+	26u, 25u, 25u, 24u, 24u, 23u, 23u, 23u, 22u,
 	/* table, 27 x 16 words */
-	0u, 16u, 1u, 27u, 86u, 81u, 76u, 73u, 70u, 67u, 65u, 62u, 61u, 58u, 57u, 55u, 54u, 52u, 52u,
-	50u, 48u, 48u, 47u, 46u, 45u, 45u, 43u, 43u, 42u, 41u, 41u,
+	0u, 16u, 1u, 27u, 86u, 81u, 77u, 74u, 70u, 68u, 66u, 63u, 62u, 59u, 58u, 57u, 54u, 54u, 52u,
+	52u, 50u, 49u, 48u, 47u, 46u, 46u, 45u, 44u, 43u, 43u, 42u,
 	/* table, 27 x 16 words */
-	0u, 16u, 1u, 27u, 40u, 40u, 39u, 38u, 38u, 37u, 37u, 36u, 36u, 36u, 35u, 35u, 34u, 34u, 33u,
-	33u, 33u, 33u, 32u, 32u, 31u, 31u, 31u, 31u, 30u, 30u, 30u,
+	0u, 16u, 1u, 27u, 41u, 41u, 40u, 40u, 39u, 38u, 38u, 38u, 37u, 37u, 36u, 36u, 36u, 35u, 35u,
+	34u, 34u, 34u, 34u, 33u, 32u, 33u, 32u, 32u, 32u, 31u, 31u,
 	/* table, 3 x 8 words */
 	0u, 8u, 2u, 3u, 0u, 0u, 0u,
 	/* table, 1 x 2 words */
@@ -96,11 +96,11 @@ const uint8_t CODE srgb_og[215u] = {
 	/* latch, 73 x 1 words */
 	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON |
 		COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH,
-	1u, 4u, 73u, 30u, 11u, 9u, 7u, 21u, 16u, 13u, 39u, 30u, 24u, 22u, 19u, 17u, 17u, 15u, 14u,
-	13u, 13u, 12u, 12u, 11u, 11u, 40u, 36u, 33u, 31u, 28u, 27u, 25u, 24u, 23u, 22u, 21u, 20u,
-	20u, 19u, 19u, 18u, 17u, 17u, 17u, 16u, 16u, 16u, 15u, 15u, 15u, 14u, 14u, 14u, 53u, 50u,
-	48u, 45u, 43u, 41u, 40u, 39u, 37u, 36u, 34u, 34u, 33u, 32u, 32u, 30u, 30u, 29u, 29u, 28u,
-	27u, 27u, 27u,
+	1u, 4u, 73u, 23u, 9u, 7u, 6u, 17u, 13u, 11u, 34u, 25u, 21u, 19u, 16u, 15u, 15u, 13u, 12u,
+	12u, 11u, 11u, 11u, 10u, 9u, 36u, 32u, 30u, 27u, 25u, 25u, 22u, 22u, 21u, 20u, 19u, 19u,
+	18u, 17u, 17u, 17u, 16u, 16u, 15u, 15u, 14u, 15u, 14u, 14u, 13u, 13u, 13u, 13u, 49u, 47u,
+	44u, 42u, 40u, 39u, 37u, 36u, 35u, 33u, 33u, 32u, 31u, 30u, 30u, 28u, 29u, 27u, 27u, 27u,
+	26u, 26u, 25u,
 	/* latch, 1 x 1 words */
 	0u, 1u, 0u, 1u, 0u
 };
@@ -179,66 +179,65 @@ const uint8_t CODE pq_og[225u] = {
 	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON, 7u, 0u, 1u,
 	0u,
 	/* table, 1 x 1 words */
-	0u, 1u, 59u, 1u, 179u,
-	/* table, 2 x 1 words */
-	0u, 1u, 16u, 2u, 36u, 34u,
-	/* table, 5 x 2 words */
-	0u, 2u, 8u, 5u, 64u, 57u, 53u, 50u, 47u,
-	/* table, 2 x 4 words */
-	0u, 4u, 4u, 2u, 87u, 78u,
+	0u, 1u, 77u, 1u, 227u,
+	/* table, 6 x 1 words */
+	0u, 1u, 16u, 6u, 63u, 59u, 56u, 53u, 52u, 49u,
+	/* table, 7 x 2 words */
+	0u, 2u, 8u, 7u, 93u, 87u, 82u, 78u, 74u, 71u, 69u,
+	/* table, 4 x 4 words */
+	0u, 4u, 4u, 4u, 129u, 121u, 114u, 108u,
 	/* table, 2 x 2 words */
-	0u, 2u, 8u, 2u, 38u, 35u,
-	/* table, 6 x 4 words */
-	0u, 4u, 4u, 6u, 69u, 64u, 61u, 57u, 56u, 52u,
-	/* table, 9 x 8 words */
-	0u, 8u, 2u, 9u, 101u, 93u, 88u, 83u, 79u, 76u, 72u, 70u, 68u,
-	/* table, 10 x 16 words */
-	0u, 16u, 1u, 10u, 128u, 120u, 114u, 109u, 103u, 100u, 95u, 93u, 89u, 86u,
-	/* table, 10 x 8 words */
-	0u, 8u, 2u, 10u, 42u, 39u, 37u, 35u, 33u, 31u, 30u, 27u, 27u, 24u,
+	0u, 2u, 8u, 2u, 50u, 48u,
+	/* table, 12 x 4 words */
+	0u, 4u, 4u, 12u, 90u, 81u, 75u, 69u, 63u, 59u, 54u, 51u, 47u, 44u, 41u, 39u,
+	/* table, 12 x 8 words */
+	0u, 8u, 2u, 12u, 71u, 62u, 56u, 50u, 45u, 41u, 36u, 34u, 30u, 28u, 26u, 23u,
 	/* table, 27 x 16 words */
-	0u, 16u, 1u, 27u, 46u, 40u, 36u, 32u, 28u, 26u, 22u, 20u, 18u, 16u, 14u, 12u, 11u, 10u, 8u,
-	8u, 6u, 6u, 5u, 4u, 4u, 3u, 3u, 2u, 2u, 2u, 1u,
-	/* table, 14 x 16 words */
-	0u, 16u, 1u, 14u, 1u, 1u, 1u, 1u, 0u, 0u, 1u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
+	0u, 16u, 1u, 27u, 42u, 35u, 30u, 26u, 23u, 20u, 17u, 15u, 13u, 11u, 10u, 9u, 8u, 7u, 6u, 6u,
+	5u, 4u, 4u, 3u, 3u, 2u, 3u, 2u, 2u, 1u, 2u,
+	/* table, 25 x 16 words */
+	0u, 16u, 1u, 25u, 1u, 1u, 1u, 1u, 0u, 1u, 0u, 1u, 0u, 0u, 1u, 0u, 0u, 0u, 0u, 0u, 0u, 1u,
+	0u, 0u, 0u, 0u, 0u, 0u, 0u,
 	/* table, 1 x 2 words */
 	0u, 2u, 0u, 1u, 0u,
 	/* latch, 73 x 1 words */
 	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON |
 		COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH,
-	1u, 4u, 73u, 44u, 16u, 12u, 11u, 30u, 23u, 19u, 57u, 43u, 36u, 31u, 28u, 25u, 24u, 22u, 20u,
-	20u, 18u, 18u, 17u, 17u, 15u, 59u, 52u, 48u, 44u, 41u, 39u, 36u, 35u, 34u, 32u, 30u, 30u,
-	29u, 27u, 27u, 27u, 25u, 25u, 24u, 24u, 23u, 22u, 22u, 22u, 21u, 21u, 21u, 20u, 77u, 73u,
-	69u, 66u, 62u, 60u, 58u, 56u, 54u, 52u, 50u, 49u, 48u, 47u, 45u, 45u, 43u, 42u, 42u, 41u,
-	40u, 39u, 38u,
+	1u, 4u, 73u, 61u, 24u, 18u, 15u, 46u, 34u, 29u, 89u, 66u, 56u, 49u, 44u, 40u, 38u, 35u, 33u,
+	31u, 30u, 28u, 28u, 26u, 25u, 95u, 85u, 77u, 72u, 68u, 63u, 61u, 57u, 55u, 53u, 51u, 49u,
+	47u, 47u, 44u, 44u, 42u, 42u, 40u, 39u, 39u, 38u, 37u, 36u, 36u, 35u, 34u, 34u, 130u, 123u,
+	116u, 111u, 106u, 102u, 98u, 95u, 92u, 89u, 86u, 84u, 82u, 80u, 78u, 76u, 74u, 73u, 72u,
+	70u, 68u, 68u, 66u,
 	/* latch, 1 x 1 words */
 	0u, 1u, 0u, 1u, 0u
 };
 
-const uint8_t CODE hlg_og[206u] = {
+const uint8_t CODE hlg_og[214u] = {
 	/* bytes */
-	206u,
+	214u,
 	/* table, 1 x 7 words */
 	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON, 7u, 0u, 1u,
 	0u,
 	/* table, 1 x 1 words */
-	0u, 1u, 37u, 1u, 176u,
-	/* table, 4 x 2 words */
-	0u, 2u, 8u, 4u, 46u, 41u, 38u, 35u,
-	/* table, 6 x 4 words */
-	0u, 4u, 4u, 6u, 63u, 58u, 52u, 49u, 46u, 43u,
-	/* table, 7 x 8 words */
-	0u, 8u, 2u, 7u, 79u, 74u, 67u, 64u, 60u, 57u, 54u,
+	0u, 1u, 43u, 1u, 203u,
+	/* table, 4 x 1 words */
+	0u, 1u, 16u, 4u, 27u, 26u, 24u, 23u,
+	/* table, 2 x 2 words */
+	0u, 2u, 8u, 2u, 43u, 40u,
+	/* table, 8 x 4 words */
+	0u, 4u, 4u, 8u, 71u, 63u, 57u, 53u, 49u, 45u, 44u, 41u,
+	/* table, 8 x 8 words */
+	0u, 8u, 2u, 8u, 76u, 70u, 65u, 62u, 57u, 55u, 52u, 50u,
 	/* table, 27 x 16 words */
-	0u, 16u, 1u, 27u, 102u, 94u, 89u, 83u, 79u, 76u, 72u, 69u, 67u, 65u, 62u, 61u, 59u, 57u,
-	56u, 54u, 54u, 52u, 50u, 50u, 49u, 48u, 47u, 46u, 45u, 45u, 44u,
+	0u, 16u, 1u, 27u, 94u, 87u, 82u, 77u, 73u, 69u, 67u, 64u, 61u, 59u, 57u, 56u, 53u, 52u, 51u,
+	49u, 49u, 46u, 46u, 45u, 44u, 43u, 42u, 42u, 40u, 40u, 39u,
 	/* table, 27 x 16 words */
-	0u, 16u, 1u, 27u, 43u, 42u, 42u, 42u, 40u, 40u, 40u, 39u, 39u, 38u, 38u, 37u, 37u, 36u, 36u,
-	36u, 35u, 35u, 34u, 34u, 34u, 33u, 34u, 32u, 33u, 32u, 32u,
-	/* table, 2 x 16 words */
-	0u, 16u, 1u, 2u, 32u, 31u,
+	0u, 16u, 1u, 27u, 39u, 38u, 37u, 36u, 36u, 36u, 35u, 35u, 34u, 33u, 33u, 33u, 33u, 31u, 32u,
+	31u, 31u, 30u, 31u, 29u, 30u, 29u, 29u, 28u, 29u, 28u, 27u,
+	/* table, 1 x 16 words */
+	0u, 16u, 1u, 1u, 28u,
 	/* table, 2 x 8 words */
-	0u, 8u, 2u, 2u, 16u, 0u,
+	0u, 8u, 2u, 2u, 13u, 0u,
 	/* table, 1 x 16 words */
 	0u, 16u, 1u, 1u, 0u,
 	/* table, 1 x 2 words */
@@ -246,11 +245,11 @@ const uint8_t CODE hlg_og[206u] = {
 	/* latch, 73 x 1 words */
 	COLOR_GAMMA_CTRL_GAMMA_CHANNEL_CTRL_ALL | COLOR_GAMMA_CTRL_GAMMA_ACCESS_PORT_ON |
 		COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH,
-	1u, 4u, 73u, 22u, 9u, 6u, 6u, 17u, 12u, 11u, 32u, 25u, 21u, 18u, 16u, 15u, 14u, 13u, 12u,
-	11u, 11u, 11u, 10u, 10u, 9u, 35u, 32u, 29u, 26u, 25u, 24u, 23u, 21u, 20u, 20u, 19u, 18u,
-	18u, 17u, 17u, 16u, 16u, 15u, 15u, 15u, 15u, 14u, 14u, 13u, 13u, 13u, 13u, 13u, 49u, 45u,
-	44u, 41u, 40u, 38u, 37u, 35u, 35u, 33u, 32u, 32u, 31u, 29u, 30u, 28u, 28u, 27u, 27u, 27u,
-	25u, 26u, 25u,
+	1u, 4u, 73u, 51u, 17u, 13u, 10u, 30u, 23u, 18u, 54u, 40u, 33u, 28u, 25u, 23u, 21u, 19u, 18u,
+	17u, 17u, 15u, 15u, 14u, 14u, 50u, 45u, 40u, 37u, 35u, 32u, 31u, 29u, 27u, 27u, 25u, 24u,
+	24u, 23u, 22u, 21u, 21u, 20u, 19u, 19u, 19u, 18u, 18u, 17u, 17u, 17u, 17u, 16u, 61u, 58u,
+	55u, 51u, 49u, 47u, 45u, 44u, 42u, 40u, 39u, 38u, 37u, 36u, 35u, 34u, 33u, 32u, 32u, 31u,
+	31u, 29u, 30u,
 	/* latch, 1 x 1 words */
 	0u, 1u, 0u, 1u, 0u
 };

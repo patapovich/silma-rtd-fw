@@ -127,10 +127,19 @@ static void disp_hold_black(void)
  * memory still become ready
  */
 #if SILMA_FRAMEMEM
-#define DISP_OWN()          (disp.dec.own_rate != 0u)
+#define DISP_OWN()          (disp.dec.own_rate > POLICY_OWN_LINES)
 #define DISP_MEM_STARTING() (svc_mem_state < MEM_READY)
+/*
+ * or one that follows the input's frames with longer lines than the input's: out of the memory
+ * only, the line buffer cannot hold back a picture that is read more slowly than it is written
+ */
+#define DISP_LINES() (disp.dec.own_rate == POLICY_OWN_LINES)
+/* the display V total and the input's, or the heights that stand for them */
+#define DISP_VARY_CAP() (DISP_LINES() ? disp.in.t.v_total : disp.dec.cap_h)
+#define DISP_VARY_WIN() (DISP_LINES() ? disp.dec.dv : disp.dec.win_h)
 /* a frame in the memory has 8 bits a component (scaler_store_own(), a turned picture) */
-#define DISP_IN_DEEP()  (SVC_IN_DEEP(disp.in) && !DISP_OWN() && scaler_store != SCALER_STORE_TURN)
+#define DISP_IN_DEEP() \
+	(SVC_IN_DEEP(disp.in) && disp.dec.own_rate == 0u && scaler_store != SCALER_STORE_TURN)
 #define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
 static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that were not clean */
 #define DISP_STORE_FRESH() (disp_store_misses = 0u)
@@ -142,6 +151,9 @@ static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that
 #else
 #define DISP_OWN_COLUMNS()  ((void)0)
 #define DISP_OWN()          0
+#define DISP_LINES()        0
+#define DISP_VARY_CAP()     (disp.dec.cap_h)
+#define DISP_VARY_WIN()     (disp.dec.win_h)
 #define DISP_MEM_STARTING() 0
 #define DISP_IN_DEEP()      SVC_IN_DEEP(disp.in)
 #define DISP_MEM_LOOK()     ((void)0)
@@ -247,7 +259,7 @@ static void disp_vary_totals(void)
 		disp.plan.fr_dv_active = disp.plan.dv_total;
 		return;
 	}
-	dv = svc_vrr_plan(disp.dec.cap_h, disp.dec.win_h);
+	dv = svc_vrr_plan(DISP_VARY_CAP(), DISP_VARY_WIN());
 	if (!dv)
 		return;
 	disp.plan.fr_dv_active = dv;
@@ -300,7 +312,7 @@ static bool disp_plan_in(uint8_t err)
 	 */
 	if (err == E_POLICY)
 		disp_refused_card();
-	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1 && !DISP_OWN() &&
+	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1 && !DISP_OWN() && !DISP_LINES() &&
 	    disp.in.t.h_active == disp.geom.width && disp.in.t.v_active == disp.geom.height) {
 		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
 	} else if (err == E_OK) {
@@ -450,23 +462,33 @@ static uint8_t disp_store_out(void)
  * the new one is written right behind it, over the same lines. The reading has to be ahead from the
  * first line to the last, and may begin only behind the end of the frame it reads: the middle of
  * both bounds, less what the display side reads ahead. In input lines, from where the line buffer
- * has the display: that is dt lines behind the writing. 1 = its frame starts before the input's
+ * has the display: that is dt lines behind the writing. 1 = its frame starts before the input's.
+ * With variable refresh On the input may be caught in a long frame, and shorter ones follow: the
+ * reading starts as soon as the frame is whole, a time from its own V sync that no length changes
+ * and that ends before the next V sync of the shortest frame
  */
 #define DISP_TURN_AHEAD 5120u /* pixels the display side reads ahead */
+#define DISP_TURN_ROOM  4u    /* input lines from the end of a frame to its reading */
 
 static uint8_t disp_turn_delay(void)
 {
 	uint16_t n = disp.in.t.v_total - disp.plan.height;
 
+	if (n > DISP_TURN_AHEAD / disp.plan.width)
+		n -= DISP_TURN_AHEAD / disp.plan.width;
 	LDIV.n = (uint32_t)disp.in.t.v_total * disp.plan.win_h;
 	LDIV.d = disp.plan.dv_total;
 	long_div_far();
 	/* lines written while the picture is read: more than it has when the reading is slower */
 	if ((uint16_t)LDIV.q > disp.plan.height)
-		n += (uint16_t)LDIV.q - disp.plan.height;
-	if (n > DISP_TURN_AHEAD / disp.plan.width)
-		n -= DISP_TURN_AHEAD / disp.plan.width;
-	n >>= 1;
+		LDIV.q -= disp.plan.height;
+	else
+		LDIV.q = 0u;
+	/* from q to n lines before: the last one but the room, or the middle */
+	if (DISP_FOLLOWS() && n > (uint16_t)LDIV.q + DISP_TURN_ROOM + DISP_TURN_ROOM)
+		n -= DISP_TURN_ROOM;
+	else
+		n = (uint16_t)(n + (uint16_t)LDIV.q) >> 1;
 	n += disp.dec.dt_x256 / POLICY_DT_UNIT;
 	LDIV.n = (uint32_t)n * disp.in.t.h_total;
 	n = 0u;
@@ -868,25 +890,28 @@ static uint8_t disp_store_in(void)
 {
 	uint8_t in = 0u;
 
+	if (scaler_store_lead != 0u) {
+		disp_store_misses = 0u; /* it is there, and clean */
+		return 0u;
+	}
 	/* an interlaced picture that was not clean there so many times stays in the line buffer */
 	if (disp_store_misses >= DISP_STORE_MISSES)
 		return 0u;
 	/* before the entry: the display side reads ahead there */
 	if (scaler_store == SCALER_STORE_TURN && disp.in.field == SVC_FIELD_NONE)
 		in = disp_turn_delay();
-	/* nobody knows where the next input frame of such a source starts: nothing starts before */
-	if (in != 0u && DISP_FOLLOWS())
-		in = 0u;
-	else
-		in = scaler_store_in(in);
+	in = scaler_store_in(in);
+	if (in == 0u && scaler_store == SCALER_STORE_TURN)
+		(void)scaler_sync_delay(disp.sync_clocks);
+	/* longer lines have no other place: upright then, or without the setting */
+	if (in == 0u && DISP_LINES())
+		in = scaler_store_in(SCALER_STORE_MUST);
 	if (in == 1u) {
 		disp_store_cut = 1u;
 		disp_frames_start();
 		return 1u;
 	}
 	disp_store_misses = 0u; /* it is clean where it is going to stay */
-	if (in == 0u && scaler_store == SCALER_STORE_TURN)
-		(void)scaler_sync_delay(disp.sync_clocks);
 	return 0u;
 }
 
@@ -912,7 +937,7 @@ static uint8_t disp_store_off(void)
 		return 0u;
 	if (++disp_store_misses < DISP_STORE_MISSES)
 		return 1u;
-	if (DISP_OWN()) {
+	if (disp.dec.own_rate != 0u) {
 		disp_store_misses = 0u;
 		return 0u;
 	}
@@ -922,10 +947,22 @@ static uint8_t disp_store_off(void)
 	}
 	return 1u;
 }
+
+/*
+ * the faults of the wait that is over: a plan with longer lines is in the line buffer until its
+ * clock is tuned, and the line buffer's faults say nothing about it
+ */
+static uint8_t disp_wait_faults(void)
+{
+	if (DISP_LINES() && scaler_store_lead == 0u)
+		return SCALER_FAULT_NONE;
+	return scaler_faults();
+}
 #else
 #define disp_store_in()      0u
 #define disp_store_settled() 0u
 #define disp_store_off()     0u
+#define disp_wait_faults()   scaler_faults()
 #endif
 
 /*
@@ -944,7 +981,7 @@ static void disp_tune_end(void)
 	}
 	if (disp_store_settled())
 		return;
-	faults = scaler_faults();
+	faults = disp_wait_faults();
 	disp_hr_faults(faults);
 	/* the panel's CRC copy clears the DVS event too: counted frame starts are enough */
 	if (disp.starts != 0u && !scaler_dvs_seen()) {
@@ -1295,13 +1332,17 @@ static void disp_on_aspect(void)
 		disp_on_timing();
 		return;
 	}
-	/* one read of planned: a second read took an internal RAM temporary (DEBUG LAB link) */
-	if (!disp.planned) {
-		/* a plan the last setting could not make: the locked input sends no new timing */
-		if (disp.state == DS_HOLD && disp.err != E_OK)
-			disp_on_timing();
+	/*
+	 * a plan the last setting could not make, or one that failed and is tried again and again
+	 * (disp_hold_retry()): the locked input sends no new timing
+	 */
+	if (disp.state == DS_HOLD && disp.err != E_OK) {
+		disp.planned = false;
+		disp_on_timing();
 		return;
 	}
+	if (!disp.planned)
+		return;
 	if (disp.state == DS_ACTIVE || disp.state == DS_TUNE) {
 		disp_on_timing();
 		return;
@@ -1355,7 +1396,12 @@ bool svc_disp_refused(void) BANKED
 #if SILMA_FRAMEMEM
 bool svc_disp_undecided(void) BANKED
 {
-	/* an interlaced picture that was planned before goes into the memory by a new plan only */
+	/*
+	 * an interlaced picture that was planned before goes into the memory by a new plan only; a
+	 * picture with a border on all four sides may be one that a long V blank made small
+	 */
+	if (disp.dec.win_h < panel.v_active && disp.dec.win_w < panel.h_active)
+		return true;
 	return disp.err == E_POLICY || disp.state == DS_PLAN || disp.in.field != SVC_FIELD_NONE;
 }
 #endif

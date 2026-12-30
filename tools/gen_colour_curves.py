@@ -34,9 +34,9 @@ gamma decodes sRGB (srgb_*), the output gamma is the panel encoding alone, (y / 
 Its latch words are stored as steps of one byte, its knots 2, 4 and 16 nodes apart, flat from linear light 1.0 on; the
 nodes between keep two more bits (14-bit node values, colour_srgb_load()).
 The gamma choices (gamma_choice_*, design:colour "Gamma") are in the same files. G is the wanted light law of the
-picture, E ^ gamma or the sRGB decoding; tone_panel_gamma the panel's own:
-  under every preset but sRGB: an output gamma table alone, code E to G(E) ^ (1 / tone_panel_gamma), nodes 0 .. 1024 as
-       steps 1, 2, 4 or 16 nodes apart, the widest that keep curve_interp_tol; none for the panel's own gamma
+picture, E ^ gamma or the sRGB decoding; the choice gamma_choice_mid is the panel as it is:
+  under every preset but sRGB: an output gamma table alone, code E to G(E) ^ (1 / gamma_choice_mid), nodes 0 .. 1024 as
+       steps 1, 2, 4 or 16 nodes apart, the widest that keep curve_interp_tol; none for gamma_choice_mid
   under the preset sRGB: the input gamma G in place of the sRGB decoding, the rest of its chain as it is
   a cut map for each such table: the gain stage is before it, so a channel's cut c / 256 becomes the cut m / 256 with
        table(1 - m / 256) = 1 - c / 256: white keeps its colour
@@ -61,6 +61,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'style'))
 import cfmt  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import target  # noqa: E402
+from silmalib import values  # noqa: E402
 
 SPEC = os.path.join('spec', 'colour', 'curves.tsv')
 PIPE = os.path.join('spec', 'colour', 'pipe.tsv')
@@ -122,13 +125,21 @@ def load():
                 die('%s row %d: 4 columns' % (path, n))
             env[r[0]] = evaluate(r[1], env, '%s row %d' % (path, n))
     need = ('curve_knot_step', 'curve_knots', 'curve_delta_max', 'curve_in_full', 'curve_out_full',
-            'curve_interp_tol', 'gamma_nodes', 'gamma_node_step', 'lin_ig_out_full', 'lin_og_first_node',
+            'curve_interp_tol', 'curve_dbg_tol', 'gamma_nodes', 'gamma_node_step', 'lin_ig_out_full', 'lin_og_first_node',
             'lin_og_split_node', 'lin_og_knot_step', 'lin_og_steps_lo', 'lin_og_steps', 'srgb_div', 'srgb_break',
             'srgb_ofs', 'srgb_power', 'srgb_og_split1', 'srgb_og_split2', 'gamma_part_words') + tuple(k for _, k in GAMMAS)
     for k in need:
         if k not in env:
             die('%s: no row %s' % (SPEC, k))
     return env
+
+
+def check_peak(p):
+    """the panel peak stands in two files: the curves of every board, and the panel file of the first board, for its EDID"""
+    first = target.own_panel(ROOT, target.first_board(ROOT))
+    light = values.measured_light(values.read(ROOT, 'panel', first))
+    if light and light[0] != p['tone_panel_peak']:
+        die('tone_panel_peak is not the white of [measured light] of hw/panels/%s.conf' % first)
 
 
 class Model:
@@ -187,7 +198,11 @@ class Model:
     def hlg_og(self, s):
         """scene light through the system gamma and the panel encoding"""
         p = self.p
-        gam = p['hlg_gamma_nominal'] + p['hlg_gamma_slope'] * math.log10(p['tone_panel_peak'] / p['hlg_gamma_ref'])
+        lw = p['tone_panel_peak'] / p['hlg_gamma_ref']
+        if p['hlg_gamma_lo'] <= p['tone_panel_peak'] <= p['hlg_gamma_hi']:
+            gam = p['hlg_gamma_nominal'] + p['hlg_gamma_slope'] * math.log10(lw)
+        else:
+            gam = p['hlg_gamma_nominal'] * p['hlg_gamma_kappa'] ** math.log2(lw)
         return min(s, 1.0) ** (gam / p['tone_panel_gamma'])
 
     def srgb_ig(self, e):
@@ -215,7 +230,8 @@ class Model:
 
     def table(self, name, e):
         """signal value to panel code of a gamma choice without the linear-light chain"""
-        return self.srgb_og((self.srgb_ig if name == 'gsrgb' else getattr(self, name + '_ig'))(e))
+        light = (self.srgb_ig if name == 'gsrgb' else getattr(self, name + '_ig'))(e)
+        return min(light, 1.0) ** (1 / self.p['gamma_choice_mid'])
 
     def srgb_og(self, y):
         """linear light to the panel encoding"""
@@ -258,9 +274,9 @@ def build(p):
             die('curve %s: knot %d steps by %d (0..%d)' % (c, bad[0], deltas[bad[0]], p['curve_delta_max']))
         got = interp(knots, step, nodes)
         err = max(abs(a - b) for a, b in zip(got, ex))
-        if err > p['curve_interp_tol']:
+        if err > p['curve_dbg_tol']:
             die('curve %s: an interpolated node misses the curve by %d codes (tolerance %d)' % (
-                c, err, p['curve_interp_tol']))
+                c, err, p['curve_dbg_tol']))
         res[c] = (deltas, knots, got, err)
     return res
 
@@ -318,9 +334,9 @@ def lin_og(p, curve):
         die('curve %s_lin: a knot steps outside 0..%d' % (curve, p['curve_delta_max']))
     got = [0] * first + interp(lo, fine, split - first) + interp(hi, step, last - split + 1)
     err = max(abs(a - b) for a, b in zip(got[first:], ex[first:]))
-    if err > p['curve_interp_tol']:
+    if err > p['curve_dbg_tol']:
         die('curve %s_lin: an interpolated node misses the curve by %d codes (tolerance %d)' % (
-            curve, err, p['curve_interp_tol']))
+            curve, err, p['curve_dbg_tol']))
     return latch, knots[0], steps, got, err
 
 
@@ -861,14 +877,13 @@ def main():
     ap.add_argument('--cuts', choices=TABLES, help='print the cut map of one gamma table')
     a = ap.parse_args()
     p = load()
+    check_peak(p)
     res = build(p)
     lin = build_lin(p)
     igs = {c: lin_ig(p, c) for c in (SRGB,) + tuple(g for g, _ in GAMMAS) + HDR}
     hdr = {c: hdr_og(p, c) for c in HDR}
     code = code_og(p)
     sig, sog = igs[SRGB], srgb_og(p)
-    if p['gamma_choice_mid'] != p['tone_panel_gamma']:
-        die('gamma_choice_mid is not the panel gamma: it needs an output gamma table of its own')
     tabs = {c: choice_nodes(p, c) for c in TABLES}
     if a.hdr:
         sys.stdout.write(''.join('%d\n' % v for v in hdr[a.hdr[:-6]][2 if a.hdr.endswith('_latch') else 3]))

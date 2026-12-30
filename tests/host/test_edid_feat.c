@@ -5,6 +5,8 @@
  * the result. The base block is unchanged; the extension is walked block by block: the
  * same blocks as before in the same order plus those of each feature set, the
  * timings unchanged behind them, the flags byte with basic audio, room left for the checksum.
+ * With SILMA_FRAMEMEM: the table of a silent board, whose AMD VRR block names the range that the
+ * display follows in the preferred timing (design:vrr).
  */
 #include <stdint.h>
 #include <stdio.h>
@@ -12,10 +14,19 @@
 
 #include "board.h"
 #include "lib/edid_feat.h"
+#if SILMA_FRAMEMEM
+#include "panel_policy.h"
+#endif
 #include "tests/host/expect.h"
 
 #define CTA_TAG(b) ((b) >> 5)
 #define CTA_LEN(b) ((b) & 0x1Fu)
+
+#if SILMA_FRAMEMEM
+#define SILENT 1
+#else
+#define SILENT 0
+#endif
 
 static uint8_t out[EDID_SIZE];
 
@@ -55,7 +66,8 @@ static void test_blocks(uint8_t feat)
 	unsigned int amd = 0;
 	const struct edid_feat *vrr = &board_edid_feat[2]; /* EDID_FEAT_VRR */
 	unsigned int colour = 0;
-	unsigned int on = (feat & EDID_FEAT_AUDIO) ? 1u : 0u;
+	static const uint8_t light[] = { 0x2C, 0x2C, 0x53 };
+	unsigned int on = (feat & EDID_FEAT_AUDIO) != 0u && !SILENT ? 1u : 0u;
 	unsigned int hon = (feat & EDID_FEAT_HDR) ? 1u : 0u;
 
 	while (n < new[2]) {
@@ -73,9 +85,13 @@ static void test_blocks(uint8_t feat)
 				       new[n + 3] == 0u,
 			       "front left / right");
 		} else if (CTA_TAG(new[n]) == 7u && new[n + 1] == 6u) {
-			/* SDR gamma, PQ, HLG; static metadata type 1; no luminance bytes */
+			/*
+			 * SDR gamma, PQ, HLG; static metadata type 1; of a measured panel the
+			 * light: here 129.7 cd/m2 twice and 0.137
+			 */
 			hdr++;
-			EXPECT(len == 4u && new[n + 2] == 0x0Du && new[n + 3] == 0x01u,
+			EXPECT((len == 4u || (len == 7u && memcmp(new + n + 4, light, 3) == 0)) &&
+				       new[n + 2] == 0x0Du && new[n + 3] == 0x01u,
 			       "HDR static metadata");
 		} else if (CTA_TAG(new[n]) == 7u && new[n + 1] == 5u) {
 			colour++;
@@ -123,9 +139,46 @@ static void test_blocks(uint8_t feat)
 	}
 }
 
+#if SILMA_FRAMEMEM
+/* 1: the display follows a source at @hz with the line rate @line and @active lines of picture */
+static int followed(uint32_t hz, uint32_t line, uint32_t active)
+{
+	uint32_t lines = line / hz;
+
+	return lines >= PANEL_POLICY_DV_MIN_FULL &&
+	       (lines - active) * 1000000u <= PANEL_POLICY_FOLLOW_VBLANK_MAX_US * line;
+}
+
+/* the range of the AMD VRR block: whole Hz of the preferred timing, as wide as the display follows
+ */
+static void test_range(void)
+{
+	const uint8_t *d = &board_edid[54]; /* the first detailed timing */
+	const uint8_t *amd = board_edid_feat[2].blk;
+	uint32_t h_total = d[2] + ((d[4] & 0xF0u) << 4) + d[3] + ((d[4] & 0x0Fu) << 8);
+	uint32_t active = d[5] + ((d[7] & 0xF0u) << 4);
+	uint32_t line = (d[0] + 256u * d[1]) * 10000u / h_total;
+	uint8_t lo = amd[6];
+	uint8_t hi = amd[7];
+
+	EXPECT(board_edid_feat[2].len == 9u && lo < hi, "AMD VRR %u to %u Hz", lo, hi);
+	EXPECT(followed(lo, line, active) && !followed(lo - 1u, line, active), "lowest %u Hz", lo);
+	/* the timing's own rate is the highest a source can reach; the block may say more */
+	EXPECT(followed(60u, line, active) && !followed(61u, line, active), "%s",
+	       "the timing's rate");
+	EXPECT(hi >= 60u && hi - lo == 11u, "highest %u Hz: more than 10 above the lowest", hi);
+	EXPECT(board_edid_feat[0].len == 0u && board_edid_feat[0].flags == 0u, "%s",
+	       "a silent board offers no audio");
+}
+#endif
+
 int main(void)
 {
 	uint8_t feat;
+
+#if SILMA_FRAMEMEM
+	test_range();
+#endif
 
 	for (feat = 0u; feat < 1u << EDID_FEATS; feat++) {
 		build(feat);

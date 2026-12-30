@@ -593,7 +593,7 @@ def numbers(path, kind):
         return None
     try:
         got = [V.board(c)] if kind == 'board' else [V.panel(c), V.limits(c)]
-        out = [(k, n.value) for x in got for k, n in x.items()]
+        out = [(k, n.value) for x in got for k, n in x.items()] + ([V.measured_light(c)] if kind == 'panel' else [])
         if kind == 'board':             # chip, sound, the pins, the LEDs, the wiring of HDMI and of the lanes, the dimming
             root, name = os.path.dirname(os.path.dirname(os.path.dirname(path))), os.path.basename(path)[:-len('.conf')]
             chip = target.chip_of(root, name)

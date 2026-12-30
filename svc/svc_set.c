@@ -450,6 +450,21 @@ static void led_migrate(void)
 	}
 }
 
+#if SVC_RX_REPLUG
+/*
+ * the image is about to become the live values: only a change of variable refresh makes the source
+ * start anew, most loads have both values Off
+ */
+static void replug_look(void)
+{
+	if (set_svc.live[SV_VRR] != set_svc.img[SV_VRR] ||
+	    set_svc.live[SV_FREESYNC] != set_svc.img[SV_FREESYNC])
+		k_post(SVC_HDMI, EV_REPLUG);
+}
+#else
+#define replug_look() ((void)0)
+#endif
+
 /*
  * the image becomes the live values (over a DDC/CI change that is not saved), and every one goes
  * to the side that applies it: backlight, LEDs, display, audio, OSD (a load, a new image, a reset).
@@ -460,6 +475,7 @@ static void values_out(void)
 {
 	uint8_t i;
 
+	replug_look();
 	for (i = 0u; i < SV_COUNT; i++)
 		set_svc.live[i] = set_svc.img[i];
 	svc_bl_brightness(set_svc.live[SV_BRIGHTNESS]);
@@ -1203,6 +1219,8 @@ static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src)
 			led_out();
 		else if (SVC_AUDIO_SETTING(id))
 			svc_audio_values(set_svc.live);
+		else if (SVC_REPLUG_SETTING(id))
+			k_post(SVC_HDMI, EV_REPLUG);
 		else if (id == SV_CEC)
 			svc_cec_setting(v);
 		/* the OSD shows a change it did not make (a key change comes from the OSD itself)

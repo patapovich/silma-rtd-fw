@@ -13,21 +13,21 @@ static const uint32_t srgb_vec_ig_fnv[6] = { 0xBB6470BDu, 0xE8E5C1B2u, 0x9526A96
 /* the two thresholds behind each */
 static const uint8_t srgb_vec_ig_last[6][2] = { { 35u, 69u }, { 32u, 64u }, { 36u, 68u },
 						{ 40u, 72u }, { 59u, 77u }, { 55u, 94u } };
-#define SRGB_VEC_LATCH_FNV 0x9B3CE704u
-#define SRGB_VEC_NODE_FNV  0x865D36D2u
+#define SRGB_VEC_LATCH_FNV 0xF01DB733u
+#define SRGB_VEC_NODE_FNV  0xAD3EBDA3u
 /* parts of the output gamma load */
 #define SRGB_VEC_PARTS    10u
-#define SRGB_VEC_NODE8    1816u
-#define SRGB_VEC_NODE500  11909u
+#define SRGB_VEC_NODE8    1656u
+#define SRGB_VEC_NODE500  11751u
 #define SRGB_VEC_NODE_ONE 16320u
 /* the tables alone: the hash of the nodes, the parts, node 512 */
 static const uint32_t gamma_vec_fnv[3] = { 0x21C91EA3u, 0x58C0A646u, 0x03050D16u };
 static const uint8_t gamma_vec_parts[3] = { 7u, 6u, 8u };
 static const uint16_t gamma_vec_node512[3] = { 8720u, 7696u, 8128u };
 /* the HDR chains: the hashes of the latch and of the nodes, the parts */
-static const uint32_t hdr_vec_latch_fnv[2] = { 0xA063F1D7u, 0x540A8CC5u };
-static const uint32_t hdr_vec_node_fnv[2] = { 0x17D524F2u, 0xC700C3F9u };
-static const uint8_t hdr_vec_parts[2] = { 15u, 13u };
+static const uint32_t hdr_vec_latch_fnv[2] = { 0xAD00C728u, 0x8DBA4347u };
+static const uint32_t hdr_vec_node_fnv[2] = { 0xE1ECD8A6u, 0x52E43569u };
+static const uint8_t hdr_vec_parts[2] = { 13u, 14u };
 /* the places of a stored table with a matrix: the hashes of its latch and of its nodes */
 #define CODE_VEC_LATCH_FNV 0x522876A0u
 #define CODE_VEC_NODE_FNV  0x77CB7E41u

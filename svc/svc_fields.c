@@ -14,6 +14,7 @@
 #include "lib/settings_values.h" /* SV_FIELDS_WAY */
 #include "svc/svc.h"
 #include "svc/svc_disp_int.h"
+#include "svc/svc_vrr.h"
 
 #define STILL_MS 500u /* so long nothing may move before the fields are put together */
 /*
@@ -118,6 +119,8 @@ void svc_fields_init(void)
 	scaler_fields.ready = 0u;
 	scaler_store = 0u;
 	scaler_store_lead = 0u;
+	svc_vrr_win.hi = 0u;
+	svc_vrr_win.out = 0u;
 }
 
 /**

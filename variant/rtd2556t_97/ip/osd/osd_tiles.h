@@ -469,6 +469,8 @@
 #define OSD_PG_ROW_FIELDS_MOTION_START         2u
 #define OSD_PG_ROW_TURN_RGB_RANGE              1u
 #define OSD_PG_ROW_TURN_TURN_PICTURE           2u
+#define OSD_PG_ROW_TURN_VRR                    3u
+#define OSD_PG_ROW_TURN_AMD_VRR                4u
 #define OSD_PG_RANGE_TIMING                    0u
 #define OSD_PG_RANGE_LINE                      1u
 #define OSD_PG_RANGE_REFRESH                   2u
@@ -503,7 +505,7 @@
 #define OSD_PG_TEXT_FIRST_SHIFT 3u
 #define OSD_PG_TEXT_RUN_MASK    0x07u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 738u
+#define OSD_TILE_COUNT 746u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -518,7 +520,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 3081u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 28677u
+#define OSD_TILE_PACKED_BYTES 28698u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -529,8 +531,8 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  20964u
-#define OSD_TILE_POOL_SIZE   20964u
+#define OSD_TILE_POOL_BYTES  21647u
+#define OSD_TILE_POOL_SIZE   21647u
 #define OSD_TILE_POOL4_BANK  4u
 #define OSD_TILE_POOL4_BYTES 0u
 #define OSD_TILE_POOL4_SIZE  1u
@@ -638,8 +640,8 @@ uint8_t osd_pool7_read(void) BANKED;
  */
 #define OSD_GLYPH_COUNT 76u
 #define OSD_GLYPH_BYTES 5503u
-#define OSD_TEXT_COUNT  144u
-#define OSD_TEXT_BYTES  1409u
+#define OSD_TEXT_COUNT  146u
+#define OSD_TEXT_BYTES  1423u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u
 #define OSD_GLYPH_AT_ROWS 1u
@@ -678,12 +680,12 @@ extern const uint8_t CODE osd_text[OSD_TEXT_BYTES];
  * a value, before the text then, in OSD_LINE_KEYS cells [gen_osd_page.py line_table]
  */
 #define OSD_LINE_SETS          13u
-#define OSD_LINE_BYTES         221u
-#define OSD_LINE_PAIRS         109u
+#define OSD_LINE_BYTES         225u
+#define OSD_LINE_PAIRS         117u
 #define OSD_LINE_PAIR_FIRST    76 /* = OSD_GLYPH_COUNT; without u: an assembler line has it */
 #define OSD_LINE_CARDS         32u
-#define OSD_LINE_TEXTS         76u
-#define OSD_LINE_TEXT_BYTES    1004u
+#define OSD_LINE_TEXTS         82u
+#define OSD_LINE_TEXT_BYTES    1064u
 #define OSD_LINE_TEXT_KEYS     1u
 #define OSD_LINE_KEYS          3u
 #define OSD_LINE_LETTERS       40u /* most letters of a text */

@@ -106,7 +106,7 @@ static struct {
 	uint16_t ft0;  /* k_now16() at its first write: step s is due at ft0 + s x step time */
 	uint16_t fte;  /* k_now16() at the last display enable stop it saw */
 	uint16_t rst;  /* k_now16() at the brightness ramp's start or its last step */
-	uint16_t fper; /* display frame period in 1/32 ms, from frame_t() at the start */
+	uint16_t fper; /* display frame period in 1/32 ms, from frame_t() at the start; _SEEK */
 	/*
 	 * fade-through (spec/osd/README.md "Fade-through"): the overlay fades out, the state change
 	 * of svc_osd_redraw_edit() plays with the overlay off, the overlay fades in
@@ -238,17 +238,20 @@ STATIC_ASSERT((OSD_ORIENT_90 & OSD_ORIENT_QUARTER) && (OSD_ORIENT_270 & OSD_ORIE
 #define OSD_HANDLER_MAX_MS 5u
 STATIC_ASSERT(OSD_FADE_EDGE_WAIT_MS < OSD_HANDLER_MAX_MS, "the edge wait fits one handler call");
 /*
- * the longest busy wait of a cursor move for the display enable stop, one ms under the
- * fades' (fade_edge_wait_ms): the write of the move follows in the same handler call, so the
- * wait plus select_put_us stays under the handler limit (spec/osd/driver.tsv select_edge_us). It
- * begins as a fade's, OSD_FADE_EDGE_GUARD_MS less the tick k_timer_start() adds before the
- * predicted ms, and the edge comes less than OSD_EDGE_LATE_MS after that ms
+ * the longest busy wait of a cursor move that searches its display enable stop, one ms
+ * under the others' (fade_edge_wait_ms): the write of the move follows in the same handler call, so
+ * the wait plus select_put_us stays under the handler limit (spec/osd/driver.tsv select_edge_us). A
+ * predicted edge comes 1.5 ms after its ms at most, 3.5 ms after the start of its pass, so its wait
+ * may be as long as the others'
  */
-#define OSD_MOVE_EDGE_WAIT_MS (OSD_FADE_EDGE_WAIT_MS - 1u)
-/* (rounding): the last edge's time and the sum of the frames, each rounded down to a ms */
+#define OSD_MOVE_SEEK_WAIT_MS (OSD_FADE_EDGE_WAIT_MS - 1u)
+/*
+ * (rounding): a predicted edge comes less than this after its ms: the last edge's time is
+ * rounded down, the sum of the frames to the nearest ms (1.5 ms together)
+ */
 #define OSD_EDGE_LATE_MS 2u
-STATIC_ASSERT(OSD_MOVE_EDGE_WAIT_MS - (OSD_FADE_EDGE_GUARD_MS - 1u) >= OSD_EDGE_LATE_MS,
-	      "a cursor move's wait covers both roundings of its predicted edge");
+STATIC_ASSERT(OSD_FADE_EDGE_WAIT_MS - (OSD_FADE_EDGE_GUARD_MS - 1u) >= OSD_EDGE_LATE_MS,
+	      "a wait covers both roundings of its predicted edge");
 /*
  * a cursor move that saw no edge for this long is written at once (no display frames, so
  * nobody sees it): six frames at 30 Hz. In fade_seek_max_ms, three of them, the gaps between
@@ -270,6 +273,8 @@ STATIC_ASSERT(OSD_MOVE_EDGE_WAIT_MS - (OSD_FADE_EDGE_GUARD_MS - 1u) >= OSD_EDGE_
  */
 #define OSD_FADE_T_SHIFT  5u
 #define OSD_FADE_T_PER_MS (1u << OSD_FADE_T_SHIFT)
+/* bit of osd_svc.fper above every period: the next wait searches, no edge is predicted */
+#define OSD_FPER_SEEK 0x8000u
 /* (unit conversion): one second in that unit, times INFO_X100 (rates in 1/100 Hz) */
 #define OSD_T_X100_PER_S ((uint32_t)OSD_FADE_T_PER_MS * OSD_US_PER_MS * INFO_X100)
 /* the lowest rate taken, a period in us that fits 16 bits (15.26 Hz); lower = free run */
@@ -474,6 +479,7 @@ static uint16_t frame_t(void)
  */
 static void fade_seek(void)
 {
+	osd_svc.fper |= OSD_FPER_SEEK;
 	k_timer_start(TMR_OSD_FADE, 0u);
 }
 
@@ -494,13 +500,15 @@ static void fade_level(uint8_t s)
  * set OSD_FADE_EDGE_GUARD_MS before it (at least 1 ms from now; a soft timer fires one tick after
  * its ms, kernel/k.h, so the wait begins a tick later): whole frames summed in the unit of
  * osd_svc.fper, a 16-bit sum (SDCC keeps the temporaries of 32-bit arithmetic in IRAM, which is
- * full); that edge is after now (@need at least the ms since osd_svc.fte)
+ * full), rounded to the nearest ms; that edge is after now (@need at least the ms since
+ * osd_svc.fte)
  */
 static void edge_timer(uint16_t need)
 {
-	uint16_t at = 0u; /* the frames summed */
-	uint16_t ms;      /* that sum in whole ms, then the ms from now to its edge */
+	uint16_t at = OSD_FADE_T_PER_MS / OSD_ROUND_HALF; /* the frames summed, and the rounding */
+	uint16_t ms; /* that sum in whole ms, then the ms from now to its edge */
 
+	osd_svc.fper &= (uint16_t)~OSD_FPER_SEEK;
 	do {
 		at += osd_svc.fper;
 		ms = at >> OSD_FADE_T_SHIFT;
@@ -551,7 +559,8 @@ static void edge_first(void)
 	uint16_t since = (uint16_t)(k_now16() - osd_svc.fte); /* ms since the last edge seen */
 
 	if (since < OSD_FADE_PREDICT_MS)
-		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS + 1u));
+		/* an edge just the guard away serves: 1 ms and the timer's tick */
+		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS));
 	else
 		fade_seek();
 }
@@ -747,7 +756,9 @@ static void move_put(void)
 static void move_tick(void)
 {
 	if (osd_svc.vis && (uint16_t)(k_now16() - osd_svc.mt0) < OSD_MOVE_SEEK_MAX_MS) {
-		if (!scaler_den_stop_wait(OSD_MOVE_EDGE_WAIT_MS)) {
+		if (!scaler_den_stop_wait((osd_svc.fper & OSD_FPER_SEEK) != 0u ?
+						  OSD_MOVE_SEEK_WAIT_MS :
+						  OSD_FADE_EDGE_WAIT_MS)) {
 			fade_seek(); /* no edge in this window: the next window */
 			return;
 		}
@@ -936,9 +947,8 @@ static void fade_tick(void)
 	}
 	if (osd_svc.fade == OSD_FADE_IN && page_waits())
 		return;
-	/* the new page is written in the same handler call as after a cursor move's wait */
-	if (!scaler_den_stop_wait(osd_svc.cup != OSD_CUP_NONE ? OSD_MOVE_EDGE_WAIT_MS :
-								OSD_FADE_EDGE_WAIT_MS)) {
+	/* the new page is written in the same handler call (spec/osd/driver.tsv unshut_us) */
+	if (!scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
 		fade_seek(); /* no edge in this window: the level stays, the next window */
 		return;
 	}

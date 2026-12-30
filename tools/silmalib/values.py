@@ -165,6 +165,17 @@ def bound(conf, part, key, unit, end, scale):
     return Number(whole(conf, part, key, x * scale), part, key, said(conf, part, key))
 
 
+def measured_light(conf):
+    """(white, black) in cd/m2 as a light meter read them, None for a panel nobody has measured"""
+    raw = [conf.get('measured light', k) for k in ('white', 'black')]
+    if None in raw:
+        return None
+    white, black = (C.qty(r, 'cd/m2') for r in raw)
+    if black >= white:
+        raise C.ConfError(conf.path, conf.line('measured light', 'black'), 'black gives more light than white')
+    return white, black
+
+
 def id_number(text):
     """"APP C116" as the four bytes of the panel's own data (EDID bytes 8 to 11, the first one highest): three letters of five
     bits, then the product code, low byte first"""

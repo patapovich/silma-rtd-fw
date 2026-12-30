@@ -15,7 +15,7 @@ sent to the board (OF-HDR-SLOT).
 | value | EDID | receiver | colour stages |
 |---|---|---|---|
 | Off (default) | as today: no HDR static metadata block, no colorimetry block | DRM InfoFrame not read | as for any SDR input |
-| On | both blocks below and YCbCr; luminance bytes only once measured (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
+| On | both blocks below and YCbCr; luminance bytes for a measured panel (below) | DRM InfoFrame read in every packet look (130 ms) | the linear-light chain of the transfer function while the source says PQ or HLG; the SDR picture otherwise |
 
 The menu row is Settings > Source > HDR: Off / On (spec/osd/menu_audio.tsv) [beside RGB range, a value set once per source]. A DEBUG DP image has the row and refuses the change. A change of the setting changes the
 EDID, so it ends with the hot-plug pulse of an EDID change, as any other EDID setting. With On and a source that
@@ -125,7 +125,7 @@ Two extended-tag data blocks in the CTA extension (the padding of spec/edid_m0.m
 | block | bytes | meaning |
 |---|---|---|
 | HDR static metadata | `E3 06 0D 01` | tag 7, length 3, extended tag 6; EOTF byte: SDR gamma (bit 0), PQ (bit 2), HLG (bit 3); static metadata type 1 (bit 0) |
-| HDR static metadata, luminance | +3 bytes, length 6 | desired max luminance, max frame-average, min luminance (CTA coded values) of the panel: only from a meter reading of the panel (11:43); without it the bytes are left out and the source uses its default |
+| HDR static metadata, luminance | +3 bytes: `E6 06 0D 01 2C 2C 53` | desired max luminance, max frame-average, min luminance of the panel, only from a meter reading of the panel (11:43): `[measured light]` of `hw/panels/<panel>.conf`. A panel without that part has the four bytes above and the source uses its default. Codes (7.5.13): max = 50 x 2^(code / 32) cd/m2, 2C = 129.7 for the 129 read, the frame average the same (the backlight has no zones); min = max x (code / 255)^2 / 100, 53 = 0.137 for 0.139 |
 | colorimetry | `E3 05 C0 00` | tag 7, length 3, extended tag 5; BT2020RGB (byte 3 bit 7) and BT2020YCC (bit 6): an HDR player may send only YCbCr |
 
 They stand behind the audio blocks and in front of the HDMI block (`build/board/<board>/edid_feat.c`). The flags byte 0x83 gets
@@ -154,15 +154,15 @@ The curves (`spec/colour/curves.tsv`, tools/gen_colour_curves.py, `ip/colour/col
 
 - Input: node k is the stage code x = 4k; the signal value E = x / 4080 (an 8-bit 255 = 1.0, clamped above).
 - **PQ**: the BT.2390 EETF in the PQ domain from the source peak (1000 cd/m2 while the InfoFrame's
-  luminance is not used) to the panel peak (440 cd/m2, the datasheet's typical value until a meter reading), black 0;
+  luminance is not used) to the panel peak (129 cd/m2), black 0;
   then the PQ EOTF. Signal above the source peak clips at the panel peak.
 - **HLG**: the inverse HLG OETF per channel and the system gamma of a display of the panel's peak
-  (1.2 + 0.42 log10(440 / 1000), about 1.05), applied per channel (no luminance weighting: the first stage).
-- Output: the panel's SDR encoding, a 2.2 power law of L / panel peak, as a 12-bit code with 1.0 = 4080 (the
+  (below 400 cd/m2 1.2 x 1.111^log2(peak / 1000), about 0.88 at 129, BT.2100-3 note 5f), applied per channel (no luminance weighting: the first stage).
+- Output: the panel's SDR encoding, a 2.11 power law of L / panel peak (tone_panel_gamma), as a 12-bit code with 1.0 = 4080 (the
   identity table's white); the node value is the code times 4 (14 bits).
 - Storage: one knot every 4 nodes (one per 8-bit input level, so an 8-bit source meets the exact knots), as one-byte
   steps from the knot before; the nodes between are the linear interpolation rounded to the nearest code; the
-  generator refuses a curve whose interpolation misses the exact curve by more than one code. Two curves, 514 bytes.
+  generator refuses a curve whose interpolation misses the exact curve by more than two codes (`curve_dbg_tol`). Two curves, 514 bytes.
 - Proof command: `C5 49 08 v` (DEBUG images) loads curve v (0 PQ, 1 HLG) on all channels and turns the stage on;
   the D CRC of the bench patterns follows from the generator's node values (`--nodes`).
 - First stage together: `C5 49 13 v` (COLOUR_HDR, DEBUG images) loads curve v with the output gamma stage left off,
@@ -173,7 +173,7 @@ The curves (`spec/colour/curves.tsv`, tools/gen_colour_curves.py, `ip/colour/col
 The chain of the setting (`ip/colour/srgb.c`, `ip/colour/sathue.c`): the linear-light chain below in the form of the preset
 sRGB: the same input gamma tables, the output gamma as runs of steps (`hdr_og()` of tools/gen_colour_curves.py, at most one
 code off as every table) and the matrix with D65 kept as white, scaled so that no channel passes 1.0
-(`COLOUR_HDR_MATRIX`). 855 bytes for both curves.
+(`COLOUR_HDR_MATRIX`). 863 bytes for both curves.
 
 The linear-light chain (the second stage of plan a), all three tables of the PCM form (`spec/colour/pipe.tsv` ig_*,
 matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
@@ -184,11 +184,11 @@ matrix_*, pcm_latch_*; `spec/colour/curves.tsv` lin_*):
   4, 2 or 0 extra fraction bits by two thresholds, each the last node that fits its scale.
 - **Matrix**: the full preset UHD in linear light; with the input gamma in the path its result keeps fractions of a code
   near black, each product cut to 1/512 code before the sum.
-- **Output gamma**: PQ: the same BT.2390 tone map, from linear light, then the 2.2 panel encoding; HLG: the system gamma
+- **Output gamma**: PQ: the same BT.2390 tone map, from linear light, then the panel encoding (2.11); HLG: the system gamma
   per channel and the panel encoding. The 74 latch words serve the inputs below 32 codes (the positions of
   ), the table nodes the rest.
 - Storage: the input gamma as its 195 stream bytes and two thresholds, the latch words as they are, the table as knots
-  every 2 nodes up to node 40 and every 4 after it; the generator keeps the one-code limit above. 1218 bytes for the
+  every 2 nodes up to node 40 and every 4 after it; the generator keeps the two-code limit above. 1218 bytes for the
   two curves.
 - Computed error against the right conversion (the same test colours and measure as above, an 8-bit source,
   every table and rounding step modelled): PQ mean 0.6, up to 1.2, HLG mean 0.2, up to 0.5; the first stage in the

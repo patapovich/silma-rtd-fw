@@ -75,7 +75,8 @@ def test_memory_page():
     assert mem[:-2] == plain and [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, True).index('fields') == len(D.menu_set(2))
     pg = {n: r for n, _t, r in mem}
     assert [d['label'] for d in pg['fields']] == ['RGB range', 'Motion start', 'Back'] and pg['fields'][1]['choices'] == ['Fast', 'Clean']
-    assert [d['label'] for d in pg['turn']] == ['RGB range', 'Turn picture', 'Back'] and pg['turn'][1]['choices'] == ['Off', '180°']
+    assert [d['label'] for d in pg['turn']] == ['RGB range', 'Turn picture', 'VRR', 'AMD VRR', 'Back'] and pg['turn'][1]['choices'] == ['Off', '180°']
+    assert all(d['choices'] == ['Off', 'On'] for d in pg['turn'][2:4])
     assert pg['fields'][0] == pg['turn'][0] == pg['colour'][0] and pg['turn'][1]['slot'] == pg['fields'][1]['slot'] + 1
     assert not any(d.get('page') in D.STAND_INS for r in pg.values() for d in r)
     h, c = K.menu_cfg_files(board, mem, K.consumers())

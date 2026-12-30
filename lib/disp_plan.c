@@ -432,6 +432,13 @@ static bool plan_scaled_ok(void)
 #define PLAN_DT_HALF() ((void)0)
 #endif
 
+/* out of the frame memory with longer lines than the input's: no line buffer, no drift */
+#if SILMA_FRAMEMEM
+#define PLAN_LONG_LINES() (dm.dec.own_rate == POLICY_OWN_LINES)
+#else
+#define PLAN_LONG_LINES() 0
+#endif
+
 /*
  * plan_dt_up() - Dt of a height scale-up, inside the room the line buffer leaves
  * (spec/video/disp_plan.tsv sync_dt_up, sync_dt_drift). The display V total is a
@@ -476,7 +483,7 @@ uint8_t disp_plan_scaled(const struct video_timing XDATA *t, const struct video_
 	plan_mul(PK_DT_PER_LINE);
 	plan_div(PK_DT_UNIT);
 	dm.in.plan.dt = (uint16_t)dm.op.val[PV_ACC];
-	if (dm.in.plan.win_h > dm.in.plan.height)
+	if (dm.in.plan.win_h > dm.in.plan.height && !PLAN_LONG_LINES())
 		plan_dt_up();
 	plan_load_long(&dm.dec.dclk_khz);
 	plan_mul(PK_HZ_PER_KHZ);

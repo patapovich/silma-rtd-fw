@@ -17,17 +17,17 @@ static const uint16_t curve_vec_k[CURVE_VEC_SPOTS] = {
 };
 
 static const uint16_t curve_vec_node[2][CURVE_VEC_SPOTS] = {
-	{ 0u,     8u,     16u,    24u,    32u,    36u,    44u,    48u,    52u,    360u,
-	  364u,   372u,   804u,   812u,   820u,   2164u,  2176u,  2192u,  8060u,  8096u,
-	  8132u,  14008u, 15960u, 16320u, 16320u, 16320u, 16320u, 16320u, 16320u, 16320u,
+	{ 0u,     12u,    20u,    32u,    40u,    48u,    60u,    68u,    76u,    544u,
+	  552u,   564u,   1268u,  1280u,  1296u,  3548u,  3572u,  3596u,  12936u, 12972u,
+	  13008u, 15872u, 16252u, 16320u, 16320u, 16320u, 16320u, 16320u, 16320u, 16320u,
 	  16320u, 16320u, 16320u, 16320u, 16320u, 16320u, 16320u },
-	{ 0u,     12u,    24u,    36u,    48u,    60u,    72u,   84u,    96u,    676u,
-	  688u,   700u,   1324u,  1332u,  1344u,  2572u,  2580u, 2592u,  4996u,  5004u,
-	  5012u,  6500u,  7436u,  8556u,  8700u,  8720u,  8740u, 16116u, 16156u, 16196u,
-	  16240u, 16280u, 16320u, 16320u, 16320u, 16320u, 16320u }
+	{ 0u,     24u,    52u,    76u,    100u,   120u,   140u,  160u,   180u,   1016u,
+	  1028u,  1040u,  1820u,  1832u,  1844u,  3252u,  3264u, 3276u,  5804u,  5812u,
+	  5824u,  7304u,  8216u,  9288u,  9424u,  9444u,  9464u, 16140u, 16176u, 16212u,
+	  16248u, 16284u, 16320u, 16320u, 16320u, 16320u, 16320u }
 };
 
-static const uint32_t curve_vec_fnv[2] = { 0xA134BA6Du, 0x5A8E1DFDu };
+static const uint32_t curve_vec_fnv[2] = { 0x1F8544DAu, 0xADB9F43Bu };
 
 /*
  * colour_gamma_lin(): nodes, their hash and the hash of the latch words; colour_ig_lin(): the
@@ -43,17 +43,17 @@ static const uint16_t lin_vec_k[LIN_VEC_SPOTS] = { 0u,    7u,    8u,    9u,   10
 						   1020u, 1021u, 1023u, 1024u };
 
 static const uint16_t lin_vec_node[2][LIN_VEC_SPOTS] = {
-	{ 0u,     0u,     2640u,  2784u,  2924u,  3052u,  3176u, 5296u,  5360u,
-	  5424u,  5488u,  5548u,  5612u,  5672u,  5732u,  5788u, 12736u, 12760u,
-	  12784u, 15832u, 16288u, 16320u, 16320u, 16320u, 16320u },
-	{ 0u,    0u,     1628u,  1720u,  1812u,  1896u,  1976u, 3384u, 3424u,
-	  3468u, 3512u,  3552u,  3592u,  3632u,  3672u,  3712u, 8500u, 8516u,
-	  8532u, 11856u, 14388u, 16320u, 16320u, 16320u, 16320u }
+	{ 0u,     0u,     4368u,  4612u,  4856u,  5076u,  5296u, 9028u,  9144u,
+	  9256u,  9368u,  9476u,  9584u,  9692u,  9800u,  9900u, 15584u, 15588u,
+	  15596u, 16228u, 16316u, 16320u, 16320u, 16320u, 16320u },
+	{ 0u,    0u,     2184u,  2292u,  2396u,  2492u,  2584u, 4132u, 4176u,
+	  4224u, 4268u,  4312u,  4356u,  4396u,  4440u,  4480u, 9232u, 9248u,
+	  9264u, 12348u, 14620u, 16320u, 16320u, 16320u, 16320u }
 };
 
-static const uint32_t lin_vec_fnv[2] = { 0xD59958FEu, 0xC0ECF05Au };
+static const uint32_t lin_vec_fnv[2] = { 0xC94389C6u, 0xB462681Du };
 
-static const uint32_t lin_vec_latch_fnv[2] = { 0xA063F1D7u, 0x540A8CC5u };
+static const uint32_t lin_vec_latch_fnv[2] = { 0xAD00C728u, 0x8DBA4347u };
 
 static const uint32_t lin_vec_ig_fnv[2] = { 0x80FB9D0Bu, 0x97AECAB2u };
 

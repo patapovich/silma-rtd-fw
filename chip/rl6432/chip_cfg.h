@@ -32,6 +32,13 @@
  */
 #define CHIP_DPLL_STEPS 1
 
+/* lib/disp_tune.c is in bank 7, the long division in bank 4 (spec/build/modules.tsv) */
+#define CHIP_DISP_TUNE_FAR 1
+
+/* a frame with another V total lacks its first line in the measure (HDMI mode)
+ */
+#define CHIP_RX_LOST_LINE 1
+
 /*
  * the switches of the colour stages, the entries of the scale-up port and some bits of the
  * capture and the line buffer come up in any state on this die,

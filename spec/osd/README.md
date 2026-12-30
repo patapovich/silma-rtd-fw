@@ -371,11 +371,15 @@ learned from private material (the tags stay beside this id); this run checks th
   (driver.tsv fade_freerun_us). Every write follows a busy wait that saw the event: the wait clears the flag,
   then polls it until fade_edge_wait_ms after the start of the main-loop pass, so an edge it sees is at most a poll
   old, and services that ran earlier in the pass shorten the wait, not the pass bound (../../docs/event_path.md
-  section 8). A predicted edge comes less than 3 ms after the start of its pass, so its wait is never cut. A fade starts with
+  section 8). A predicted edge comes 3.5 ms after the start of its pass at most, so its wait is never cut. A fade starts with
   such a wait in each pass until one sees an edge (the search; most of the time is waited, so the first edge
   comes in one or two frames); that edge takes the first level at once and gives the phase. From
   then on the timer is set fade_edge_guard_ms before the next predicted edge for the next wait; it fires one tick after
-  its ms (kernel/k.h), so the wait begins fade_edge_guard_ms - 1 ms before that edge. A wait that sees
+  its ms (kernel/k.h), so the pass begins fade_edge_guard_ms - 1 = 2 ms before that edge (1 ms for a first edge just
+  the guard away). Other services run first
+  in that pass: with a guard of 2 ms, 106 of 638 waits at N30 began in the ms of the edge itself, and 23 of those missed
+  it, so about one page change in 20 came 33 ms or more late; none of the 532 waits that began a ms earlier did.
+  A wait that sees
   no edge leaves the level as it is (a held frame, never a torn one) and the search starts again. A polled
   flag alone does not give the phase: it is up to a pass old (the timer of a 1 ms poll fires 1-2 ms late, plus
   the other services of the pass), and a phase that late put the predicted window after the edge
@@ -721,11 +725,18 @@ memory works (`svc_mem_state` is MEM_READY):
 | row | values | setting (`../settings/values.tsv`) |
 |---|---|---|
 | Source / Turn picture | Off, 180° | picture_turn: Off = 0, 180° = 1 |
+| Source / VRR | Off, On | vrr |
+| Source / AMD VRR | Off, On | freesync |
 
-What it does and which inputs it turns: `../board/rtd2556t_97.md` "Turned picture". Menu / Rotation turns the menu alone, this row the picture
+What Turn picture does and which inputs it turns: `../board/rtd2556t_97.md` "Turned picture". Menu / Rotation turns the menu alone, this row the picture
 alone [the menu of a panel hung upside down is turned already, by the question of the first start]. An interlaced picture is not
 turned, so its page does not have the row. Off is the only value a board without a memory, or with one that does not answer, can have: it
 shows the plain page.
+
+VRR and AMD VRR (`design:vrr`) are the rows that the images with the audio output have on their page Source. With either one On the
+display follows the source; AMD VRR also offers the range in the EDID. A change is in force at its OK and makes the source start anew:
+the picture and the menu go away for a moment. An interlaced picture is not followed, so its page does not have them, and neither has
+the plain page: a memory that does not answer is a fault, and the menu shows no more than it must then.
 
 ## Page stream of another panel
 
@@ -940,8 +951,8 @@ audio code there.
 - svc_osd (svc_osd_select in READY): the key call makes the rows, the next EV_OSD_STEP reads the lists, then the
   fade timer waits for a display enable stop: predicted from the last edge seen when that is less than
   fade_predict_ms old, as a fade's first edge (Fade timing), else searched with one bounded wait per pass
-  (OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 1 = 3 ms: the put follows in the same call, wait + put within
-  select_edge_us). The put runs right after the edge it saw, and that edge predicts the next one. The search alone,
+  (OSD_MOVE_SEEK_WAIT_MS = fade_edge_wait_ms - 1 = 3 ms: the put follows in the same call, wait + put within
+  select_edge_us; a predicted edge comes within 3.5 ms). The put runs right after the edge it saw, and that edge predicts the next one. The search alone,
   with waits of 3 ms and 2 ms between them, missed three edges in a row at N30 and the move was written in the middle of a frame
   [1 of 16 moves, one mixed frame]; now the next wait begins one tick after the last
   one ended (a soft timer fires one tick after its ms, kernel/k.h). Bench at N30, 80 moves each, half of them
@@ -967,7 +978,7 @@ audio code there.
   no edge, a row during a move, fade-out / fade-in during it, hidden, the seek limit, refused lists, rebuild). emu2 (DEBUG image, firmware menu C5 1F 03 / 02 at 0 and 180;
   DEBUG DP at 0): prep in the key call, lists in a step, one put with all 121 port bytes (124 DP), its handler call
   holds the seen edge wait; page hashes = the host layouts; the edit fade-through unchanged. Times: driver.tsv
-  select_prep_us 2500, select_lists_us 1200, select_put_us 1200, select_edge_us 4200 (one call before: 3366 us).
+  select_prep_us 2500, select_lists_us 1200, select_put_us 1200, select_edge_us 4700 (one call before: 3366 us).
 
 ## Select records (BL-185 item 3, osd3 p2)
 

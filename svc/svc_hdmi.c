@@ -28,6 +28,7 @@
  */
 #include "board.h"
 #include "chip/chip.h"
+#include "ip/ddc/ddc.h"
 #include "ip/hdcp/hdcp_rx.h"
 #include "ip/hdmi_rx/clkdet.h"
 #include "ip/hdmi_rx/mac.h"
@@ -37,11 +38,13 @@
 #include "kernel/k.h"
 #include "lib/deep_clk.h"
 #include "lib/disp_plan.h"
+#include "lib/edid_feat.h" /* EDID_FEAT_VRR */
 #include "lib/link_quality.h"
 #include "lib/long_div.h"
 #include "lib/mccs.h"          /* MCCS_TIMING_* */
 #include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/records.h"
+#include "lib/settings_values.h" /* SV_FREESYNC */
 #include "lib/tmds_rate.h"
 #include "lib/learn_limits.h"  /* LEARN_SEARCH_BOUND_MS */
 #include "lib/policy_limits.h" /* POLICY_PIC_* */
@@ -489,6 +492,38 @@ static void rx_lost(uint8_t err)
 	rx_wait_clock();
 }
 
+#if SVC_RX_REPLUG
+/*
+ * EV_REPLUG (design:vrr): variable refresh switched. The hot-plug line goes low, the EDID gets or
+ * loses its AMD VRR block, and the lock is made anew: a source that takes no notice of the line
+ * gets the new setting too. The line rises as at the start, in RXS_HPD, or with the next look of a
+ * receiver that sleeps (rx_st_sleep()). Before the first rise the new bytes are enough
+ */
+static void rx_replug(void)
+{
+	board_hdmi_hpd(false);
+	/* a copy that does not read back: not served, ERR_EDID is set (ip/ddc/ddc_feat.c) */
+	(void)ddc_edid_features(svc_set_get(SV_FREESYNC) != 0u ? EDID_FEAT_VRR : 0u);
+	if (rx.state <= RXS_HPD)
+		return;
+	if (rx.state == RXS_SLEEP) {
+		rx_sleep(); /* the whole time again, also from a look that has begun */
+		return;
+	}
+	if (rx.state > RXS_WAIT_CLK)
+		rx_lost(E_OK);
+	if (rx.state == RXS_SLEEP)
+		return;
+	rx_watch_off();
+	rx_go(RXS_HPD, RX_HPD_LOW_MS);
+}
+
+#define rx_hpd_back() board_hdmi_hpd(true)
+#else
+#define rx_replug()   ((void)0)
+#define rx_hpd_back() ((void)0)
+#endif
+
 /*
  * RXS_OOR: the input is outside M1b; stays until its clock is gone or leaves the window
  * (rx_st_oor()). It is a signal that cannot be shown, so it wakes a saving panel and ends a key
@@ -712,6 +747,7 @@ static void rx_st_sleep(void)
 	} else {
 		rx_st_init();
 		hdmirx_phy_term(true);
+		rx_hpd_back();
 		rx_go(RXS_SLEEP, RX_LOOK_MS); /* not its HPD low time: HPD is high */
 		rx.step = RXZ_LOOK;
 		rx_watch(CLKDET_WATCH_STABLE);
@@ -1135,6 +1171,26 @@ static void rx_watch_start(void)
 #define rx_watch_start() measure_watch_start(&rx.reference)
 #endif
 
+#if SILMA_VRR && SVC_VRR_LOST_LINE
+/*
+ * In HDMI mode the first line of a picture is missing in the measure whenever the V total of the
+ * frame before it was another one, so a source that varies measures one line
+ * low, now and then or always. No format with variable refresh has an odd height: the newest timing
+ * and window get the line back (a window not measured yet: no harm)
+ */
+static void rx_vary_whole(void)
+{
+	if (!svc_vrr_on())
+		return;
+	if (rx.measured.v_active & 1u)
+		rx.measured.v_active++;
+	if (!((rx.active_win.v_end - rx.active_win.v_start) & 1u))
+		rx.active_win.v_start--;
+}
+#else
+#define rx_vary_whole() ((void)0)
+#endif
+
 /*
  * the newest pop shows the reference's mode: the same field check and the same timing; an
  * interlaced input's V total may read either field (spec/video/interlace.md D6): the shorter
@@ -1225,6 +1281,7 @@ static void rx_repeated(void)
 static void rx_measure_take(void)
 {
 	measure_read(&rx.measured);
+	rx_vary_whole();
 	rx_repeated();
 	rx_pixel_clock();
 	if (POLICY_BOB)
@@ -1464,6 +1521,7 @@ static void rx_st_measure(void)
 		return;
 	}
 	if (measure_active_read(&rx.active_win)) {
+		rx_vary_whole();
 		if (rx_field_starts())
 			return;
 		if (video_window_fits(&rx.active_win, &rx.reference))
@@ -1990,6 +2048,10 @@ static bool rx_on_event(uint8_t ev)
 	if ((SVC_CEC_IMAGE && ev == EV_CEC) || (SVC_POWER_KEY && ev == EV_POWER_KEY) ||
 	    (ev == EV_KEY && RX_STANDBY)) {
 		rx_standby(ev);
+		return true;
+	}
+	if (SVC_RX_REPLUG && ev == EV_REPLUG) {
+		rx_replug();
 		return true;
 	}
 	if (ev == EV_KEY) {

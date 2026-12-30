@@ -1649,10 +1649,13 @@ static void caps_are(const char *what, bool hdr)
 	       dpcd[0x000E]);
 }
 
-/* the colorimetry byte behind the HDR static metadata block, both at 0x91 without audio */
+/* the colorimetry byte behind the HDR static metadata block, both at 0x91 without audio; a panel
+ * with a meter reading has three bytes more in the first one
+ */
 /* the interlaced VICs of an image with bob stand before the blocks looked at here */
 #define VICS_ILACE    (POLICY_BOB ? 6u : 0u)
-#define HDR_COLOUR_AT (0x97u + VICS_ILACE)
+#define HDR_LIGHT     (board_edid_feat[1].len - 8u)
+#define HDR_COLOUR_AT (0x97u + VICS_ILACE + HDR_LIGHT)
 
 /*
  * the copy of the EDID in DDC RAM 1, byte by byte: the board's as 1.4, with ten bits and its own
@@ -1782,18 +1785,19 @@ static void test_edid(void)
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_HDR, (uint8_t)i);
 	edid_sum();
-	EXPECT(in[0x91u + VICS_ILACE] == 0xE3u && in[0x95u + VICS_ILACE] == 0xE3u &&
-		       in[0x99u + VICS_ILACE] == 0x67u && (in[0x83] & 0x30u) == 0x30u,
+	EXPECT(in[0x91u + VICS_ILACE] == 0xE3u + HDR_LIGHT &&
+		       in[0x95u + VICS_ILACE + HDR_LIGHT] == 0xE3u &&
+		       in[0x99u + VICS_ILACE + HDR_LIGHT] == 0x67u && (in[0x83] & 0x30u) == 0x30u,
 	       "%s", "HDR blocks, YCbCr");
-	edid_copy("hdr", 0x99u + VICS_ILACE, 8u, HDR_COLOUR_AT);
+	edid_copy("hdr", 0x99u + VICS_ILACE + HDR_LIGHT, 8u, HDR_COLOUR_AT);
 	edid_vary = 1u;
-	edid_copy("hdr and variable refresh", 0x99u + VICS_ILACE, 8u, HDR_COLOUR_AT);
+	edid_copy("hdr and variable refresh", 0x99u + VICS_ILACE + HDR_LIGHT, 8u, HDR_COLOUR_AT);
 	edid_vary = 0u;
 	for (i = 0u; i < 256u; i++)
 		in[i] = edid_feat_byte(board_edid, board_edid_feat, EDID_FEAT_AUDIO | EDID_FEAT_HDR,
 				       (uint8_t)i);
 	edid_sum();
-	edid_copy("audio and hdr", 0xA1u + VICS_ILACE, 8u, HDR_COLOUR_AT + 8u);
+	edid_copy("audio and hdr", 0xA1u + VICS_ILACE + HDR_LIGHT, 8u, HDR_COLOUR_AT + 8u);
 
 	/* a second vendor block behind it (design:vrr) stays */
 	memcpy(in, board_edid, sizeof(board_edid));

@@ -3,6 +3,7 @@
 /* Fake block drivers: every verb records its call and returns a scripted value (fake_ip.h). */
 #include <stddef.h>
 #include <string.h>
+#include "ip/ddc/ddc.h"
 #include "lib/settings_values.h" /* SV_POWER_SAVING */
 #include "panel_policy.h"
 #include "svc/svc_calib.h"
@@ -812,6 +813,11 @@ uint8_t svc_set_get(uint8_t id) BANKED
 	if (id == SV_POWER_SAVING)
 		return fake_power_saving;
 	return (uint8_t)rec(__func__, id, 0);
+}
+
+uint8_t ddc_edid_features(uint8_t feat) BANKED
+{
+	return (uint8_t)rec(__func__, feat, 0);
 }
 
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED

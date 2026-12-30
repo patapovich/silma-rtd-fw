@@ -1177,14 +1177,14 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 		fields = 1u;
 		store_words(1u);
 	} else {
-		if (scaler_store == 0u)
+		if (scaler_store == 0u && early != SCALER_STORE_MUST)
 			return 0u;
 		store_words(store_pic.h);
 	}
 	/* a frame larger than the memory stays with the line buffer */
 	if (store_pic.words > STORE_WORDS_MAX)
 		return 0u;
-	if (fields == 0u && scaler_store == SCALER_STORE_TURN) {
+	if (fields == 0u && scaler_store == SCALER_STORE_TURN && early != SCALER_STORE_MUST) {
 		turn = 1u;
 		store_words(1u);
 		/* its lines take whole pitches */
@@ -1692,5 +1692,14 @@ bool scaler_watchdog_tripped(void) BANKED
 	 * belief: an armed watchdog forces the background on any latched fault
 	 * (seq/disp_fsync.tsv step 31)
 	 */
+#if SILMA_FRAMEMEM
+	/*
+	 * the chip took the frame sync off and forced the background, for good, and no fault flag
+	 * tells it. A free run of our own has the force bit on
+	 */
+	if (scaler.wd_armed &&
+	    (reg_rd(DTG_CTRL_REG) & (DTG_CTRL_FRAME_SYNC_EN_MASK | DTG_CTRL_FORCE_EN_MASK)) == 0u)
+		return true;
+#endif
 	return scaler.wd_armed && faults_read() != SCALER_FAULT_NONE;
 }

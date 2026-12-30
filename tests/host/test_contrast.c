@@ -64,11 +64,11 @@ static void set(uint8_t setting)
 
 /*
  * the 1 / 256 of the gain code each channel loses, computed apart from the generator (panel white
- * 0.306 0.320, whites D65, 5000 K, 9300 K, gamma 2.2)
+ * 0.2999 0.3128, whites D65, 5000 K, 9300 K, gamma 2.155)
  */
 static const uint8_t want_cut[COLOUR_PRESETS][3] = {
-	[COLOUR_PRESET_NATIVE] = { 0u, 0u, 0u }, [COLOUR_PRESET_NEUTRAL] = { 0u, 3u, 12u },
-	[COLOUR_PRESET_WARM] = { 0u, 26u, 62u }, [COLOUR_PRESET_COOL] = { 40u, 21u, 0u },
+	[COLOUR_PRESET_NATIVE] = { 0u, 0u, 0u }, [COLOUR_PRESET_NEUTRAL] = { 0u, 6u, 22u },
+	[COLOUR_PRESET_WARM] = { 0u, 27u, 69u }, [COLOUR_PRESET_COOL] = { 30u, 15u, 0u },
 	[COLOUR_PRESET_SRGB] = { 0u, 0u, 0u }, /* white in its matrix */
 };
 
@@ -96,8 +96,8 @@ static void test_presets(void)
 		}
 	}
 	set_both(CONTRAST_UNITY, COLOUR_PRESET_NEUTRAL);
-	EXPECT(port[3] == 0x80u && port[4] == 0x7Eu && port[5] == 0x7Au, "%s",
-	       "neutral: codes 2048, 2024, 1952");
+	EXPECT(port[3] == 0x80u && port[4] == 0x7Du && port[5] == 0x75u, "%s",
+	       "neutral: codes 2048, 2000, 1872");
 }
 
 /*
@@ -165,8 +165,8 @@ static void test_user(void)
 	/* a gamma table behind the stage: its cuts, each 8 codes lower here; Native stays off */
 	colour_contrast_prepare(CONTRAST_UNITY, COLOUR_PRESET_WARM, 1u);
 	colour_contrast();
-	EXPECT(port[3] == (2040u >> 4) && port[4] == ((2048u - 27u * 8u) >> 4) &&
-		       port[5] == ((2048u - 63u * 8u) >> 4) && (reg_mem[COLOR_PROC_CTRL_REG] & 2u),
+	EXPECT(port[3] == (2040u >> 4) && port[4] == ((2048u - 28u * 8u) >> 4) &&
+		       port[5] == ((2048u - 70u * 8u) >> 4) && (reg_mem[COLOR_PROC_CTRL_REG] & 2u),
 	       "a table: %02X %02X %02X", port[3], port[4], port[5]);
 	colour_contrast_prepare(CONTRAST_UNITY, COLOUR_PRESET_NATIVE, 1u);
 	colour_contrast();

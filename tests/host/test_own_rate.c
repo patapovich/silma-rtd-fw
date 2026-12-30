@@ -15,6 +15,7 @@
 #include "lib/panel.h"
 #include "panel_policy.h"
 #include "svc/svc.h"
+#include "svc/svc_vrr.h"
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
 
@@ -32,16 +33,26 @@ static uint8_t fields_plans; /* bit SCALER_SHOW_*: that way was planned */
 
 static int turns, too_large; /* entries of a turned picture; 1: it does not fit */
 static uint8_t turned_early;
-static int turner; /* the block that turns the lines runs */
+static int turner;  /* the block that turns the lines runs */
+static int upright; /* entries that had to go in as they are */
+uint8_t XDATA scaler_store_lead;
 
 uint8_t scaler_store_in(uint8_t early)
 {
+	if (early == SCALER_STORE_MUST) {
+		EXPECT(!in_memory, "in the memory already");
+		upright++;
+		in_memory = 1;
+		scaler_store_lead = 9u;
+		return 1u;
+	}
 	if (scaler_store != SCALER_STORE_TURN || svc_in.field != SVC_FIELD_NONE || too_large)
 		return 0u; /* the plain path is another test's (C5 4F) */
 	if (in_memory)
 		return SCALER_STORE_THERE;
 	turns++;
 	in_memory = SCALER_STORE_TURN;
+	scaler_store_lead = 0xFEu;
 	turner = 1;
 	turned_early = early;
 	return 1u;
@@ -60,6 +71,7 @@ uint8_t scaler_store_out(void)
 
 	exits += in_memory != 0;
 	in_memory = 0;
+	scaler_store_lead = 0u;
 	turner = 0;
 	return was;
 }
@@ -73,6 +85,7 @@ void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top)
 {
 	entries++;
 	in_memory = 1;
+	scaler_store_lead = 0xFFu;
 	guard_len = len;
 	guard_rate = rate;
 	read_top = top;
@@ -448,15 +461,19 @@ static const struct mode follows[] = {
 	5120.0        /* what the display side reads before it shows it, \
 		       */
 #define TURN_ROOM 6.0 /* input lines: the least on either side */
+#define VARY_ROOM 3.0 /* the same with variable refresh On: the start is right behind the frame */
+
+static double turn_room = TURN_ROOM;
 
 /*
  * Every line of the memory is read for the frame before and then written for the next one. In input
  * lines from the start of the writing: line i of the picture is read at shown + i x step, and
- * written at i. It was written for the frame before as its line h - 1 - i
+ * written at i. It was written for the frame before as its line h - 1 - i. @v: the lines of every
+ * frame, those of the plan are in @m
  */
-static void check_turned(const struct mode *m, uint8_t aspect)
+static void check_turned(const struct mode *m, uint8_t aspect, uint16_t v)
 {
-	double frame = (double)m->vt * m->ht;
+	double frame = (double)v * m->ht;
 	const struct fake_call *c = last("scaler_sync_delay", 0);
 	double delay = c->arg[0] + 65536.0 * c->arg[1];
 	const struct fake_call *win = last("scaler_display_act", 0);
@@ -476,15 +493,14 @@ static void check_turned(const struct mode *m, uint8_t aspect)
 		room = i - (shown + i * step);
 		if (room < least)
 			least = room;
-		room = shown + i * step - AHEAD_PIXELS / dec.cap_w -
-		       ((double)dec.cap_h - i - m->vt);
+		room = shown + i * step - AHEAD_PIXELS / dec.cap_w - ((double)dec.cap_h - i - v);
 		if (room < after)
 			after = room;
 	}
-	EXPECT(least >= TURN_ROOM, "%s aspect %u: read %.1f lines before it is written", m->id,
-	       aspect, least);
-	EXPECT(after >= TURN_ROOM, "%s aspect %u: read %.1f lines behind its writing", m->id,
-	       aspect, after);
+	EXPECT(least >= turn_room, "%s aspect %u: %u lines, read %.1f before it is written", m->id,
+	       aspect, v, least);
+	EXPECT(after >= turn_room, "%s aspect %u: %u lines, read %.1f behind its writing", m->id,
+	       aspect, v, after);
 }
 
 static void test_turned(void)
@@ -505,7 +521,7 @@ static void test_turned(void)
 			EXPECT(svc_disp_shown() && turns == 1 && in_memory,
 			       "%s aspect %u: %d entries", follows[i].id, a, turns);
 			EXPECT(decide(&follows[i], a, 1u) == E_OK, "%s", follows[i].id);
-			check_turned(&follows[i], a);
+			check_turned(&follows[i], a, follows[i].vt);
 		}
 	}
 	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
@@ -607,11 +623,335 @@ static void test_narrow(void)
 	}
 }
 
+/*
+ * ---- longer lines than the input's: the 60 Hz timing of a source that keeps its clock and holds
+ * its V blank longer (design:vrr). @own = 1: such a plan
+ */
+static const struct mode slow[] = {
+	{ "1024x768@55", 65000u, 1344u, 879u, 1024u, 768u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "1024x768@50", 65000u, 1344u, 967u, 1024u, 768u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "1024x768@40", 65000u, 1344u, 1209u, 1024u, 768u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "1024x768@30", 65000u, 1344u, 1612u, 1024u, 768u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "1024x768@24", 65000u, 1344u, 2015u, 1024u, 768u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "640x480@50", 25175u, 800u, 629u, 640u, 480u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "800x600@50", 40000u, 1056u, 757u, 800u, 600u, 1u, 2048u, 1536u, 0u, 0u },
+	{ "1280x1024@50", 108000u, 1688u, 1279u, 1280u, 1024u, 1u, 1920u, 1536u, 0u, 0u },
+	{ "1600x1200@50", 162000u, 2160u, 1500u, 1600u, 1200u, 1u, 2048u, 1536u, 0u, 0u },
+	/* the line buffer shows these as they are asked for */
+	{ "1024x768@58", 65000u, 1344u, 834u, 1024u, 768u, 0u, 0u, 0u, 0u, 0u },
+	{ "1920x1080@50", 148500u, 2200u, 1350u, 1920u, 1080u, 0u, 0u, 0u, 0u, 0u },
+	/* it does not fit into the memory */
+	{ "2048x1536@48", 197270u, 2128u, 1931u, 2048u, 1536u, 0u, 0u, 0u, 0u, 0u },
+};
+
+static void check_slow(const struct mode *m)
+{
+	double line = (double)m->ht / m->khz; /* ms */
+	double frame = line * m->vt;
+	double out = frame / dec.dv; /* a display line, ms */
+
+	EXPECT(dec.own_rate == POLICY_OWN_LINES, "%s: %u", m->id, dec.own_rate);
+	EXPECT(dec.win_w == m->win_w && dec.win_h == m->win_h, "%s: window %ux%u", m->id, dec.win_w,
+	       dec.win_h);
+	EXPECT(dec.cap_w == m->w && dec.cap_h == m->h, "%s: the whole picture", m->id);
+	EXPECT(dec.dv >= 1545u && (dec.dv - 1536u) * out <= 1.84, "%s: blank %.2f ms", m->id,
+	       (dec.dv - 1536u) * out);
+	/* up and down from here by 0.8 ms at least */
+	EXPECT(frame - 0.8 >= 1545u * out && 1536u * out + 2.3 >= frame + 0.8,
+	       "%s: DV %u leaves no room", m->id, dec.dv);
+	EXPECT(dec.lr_hz * out > 999.0 && dec.lr_hz * out < 1001.0, "%s: line rate %u, %.1f", m->id,
+	       dec.lr_hz, 1000.0 / out);
+	EXPECT(dec.lr_hz <= PANEL_POLICY_VERIFIED_LR_CAP_HZ &&
+		       dec.lr_hz / 1000.0 * dec.dh <= PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ,
+	       "%s: %u Hz, %.0f kHz", m->id, dec.lr_hz, dec.lr_hz / 1000.0 * dec.dh);
+	/* never read faster than written: the reading starts right behind the writing */
+	EXPECT(out * dec.win_h >= line * m->h, "%s: read faster than written", m->id);
+	EXPECT(m->w * (1000.0 / line + 1000.0 / out * m->h / dec.win_h) <= PIXELS_S, "%s: too fast",
+	       m->id);
+	EXPECT(m->w * (double)m->h * 3.0 <= 8388608.0, "%s: too large", m->id);
+}
+
+static void test_slow_policy(void)
+{
+	struct mode_decision with;
+	unsigned int i;
+	uint8_t err;
+
+	for (i = 0u; i < ARRAY_SIZE(slow); i++) {
+		EXPECT(decide(&slow[i], POLICY_ASPECT_AUTO, 1u) == E_OK, "%s", slow[i].id);
+		if (slow[i].own)
+			check_slow(&slow[i]);
+		else
+			EXPECT(dec.own_rate == 0u, "%s: %u", slow[i].id, dec.own_rate);
+		with = dec;
+		err = decide(&slow[i], POLICY_ASPECT_AUTO, 0u);
+		EXPECT(err != E_OK || dec.own_rate == 0u, "%s: no memory", slow[i].id);
+		if (slow[i].own)
+			EXPECT(err != E_OK || dec.win_h < 1536u, "%s: smaller without it",
+			       slow[i].id);
+		else
+			EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s: as before", slow[i].id);
+	}
+}
+
+/*
+ * The waits of such an input: 0 the fine tune, or a try after the hold, then in turns: the frames
+ * behind it, the cut ones and the clean ones, three times. The flag of a frame is asked for at the
+ * end of a wait, and behind each clear, where it has to be gone
+ */
+static void slow_wait(unsigned int i)
+{
+	i %= 10u;
+	fake_script("scaler_dvs_seen",
+		    i == 0u || i % 3u == 2u ? (const uint16_t[]){ 0u, 0u } :
+					      (const uint16_t[]){ 1u, 0u },
+		    2u);
+	run(EV_TIMER);
+}
+
+/* until it is shown, from wait @i on */
+static void slow_frames(unsigned int i)
+{
+	for (; i < 6u && !svc_disp_shown(); i++) {
+		/* the line buffer cannot hold such a picture: its faults are there all the time */
+		fake_script("scaler_faults",
+			    (const uint16_t[]){ in_memory ? 0u : SCALER_FAULT_FIFO }, 1u);
+		slow_wait(i);
+	}
+	fake_script("scaler_faults", (const uint16_t[]){ 0u }, 1u);
+}
+
+static void slow_show(const struct mode *m)
+{
+	input(m);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	slow_frames(0u);
+}
+
+static void test_slow_show(void)
+{
+	unsigned int i;
+	uint16_t mark;
+
+	for (i = 0u; i < ARRAY_SIZE(slow); i++) {
+		if (!slow[i].own)
+			continue;
+		fake_reset();
+		scaler_store = 0u;
+		upright = 0;
+		run(EV_START);
+		slow_show(&slow[i]);
+		(void)decide(&slow[i], POLICY_ASPECT_AUTO, 1u);
+		EXPECT(svc_disp_shown() && in_memory == 1 && upright == 1, "%s: %d entries",
+		       slow[i].id, upright);
+		EXPECT(svc_stream.s.v_total == dec.dv, "%s: %u lines", slow[i].id,
+		       svc_stream.s.v_total);
+		EXPECT(last("scaler_frame_sync", 0)->arg[0] == 1u, "%s: it follows", slow[i].id);
+		EXPECT(fake_find("measure_region_start", 0) >= 0, "%s: tuned", slow[i].id);
+		EXPECT(svc_disp_sync_clocks() < 60ul * slow[i].ht, "%s: delay %u", slow[i].id,
+		       (unsigned int)svc_disp_sync_clocks());
+		/* the same input again: no new clock, and the line buffer's faults do not hold it
+		 */
+		mark = fake_calls();
+		run(EV_IN_LOST);
+		input(&slow[i]);
+		run(EV_IN_TIMING);
+		slow_frames(1u);
+		EXPECT(svc_disp_shown() && upright == 2, "%s: back", slow[i].id);
+		EXPECT(fake_find("dpll_set_khz_step", mark) < 0, "%s: the clock stays", slow[i].id);
+	}
+	/* there at the start already: planned small before the memory is ready, then again */
+	fake_reset();
+	upright = 0;
+	svc_mem_state = 5u;
+	run(EV_START);
+	input(&slow[1]);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	/* the small picture's plan fails and is held, to be tried again as it is */
+	for (i = 0u; i < 3u; i++) {
+		fake_script("scaler_faults", (const uint16_t[]){ SCALER_FAULT_FIFO }, 1u);
+		slow_wait(i);
+	}
+	EXPECT(!svc_disp_shown() && upright == 0, "a plan without the memory");
+	EXPECT(svc_disp_undecided(), "the memory would change that");
+	svc_mem_state = MEM_READY;
+	run(EV_DISP_ASPECT);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	slow_frames(0u);
+	EXPECT(svc_disp_shown() && in_memory == 1 && upright == 1, "large after all");
+	EXPECT(!svc_disp_undecided(), "and it stays");
+	/* turned as well; what cannot be turned goes in upright, never back to the line buffer */
+	scaler_store = SCALER_STORE_TURN;
+	for (i = 0u; i < 2u; i++) {
+		fake_reset();
+		too_large = (int)i;
+		upright = 0;
+		turns = 0;
+		run(EV_START);
+		slow_show(&slow[1]);
+		EXPECT(svc_disp_shown() && turns == (int)(1u - i) && upright == (int)i,
+		       "turned %d, upright %d", turns, upright);
+		if (i == 0u) {
+			(void)decide(&slow[1], POLICY_ASPECT_AUTO, 1u);
+			check_turned(&slow[1], POLICY_ASPECT_AUTO, slow[1].vt);
+		}
+	}
+	too_large = 0;
+	scaler_store = 0u;
+	/* a fault in the memory that stays: black, and tried again */
+	fake_reset();
+	upright = 0;
+	run(EV_START);
+	input(&slow[1]);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	fake_script("scaler_faults", (const uint16_t[]){ SCALER_FAULT_FIFO }, 1u);
+	for (i = 0u; i < 20u; i++) {
+		slow_wait(i);
+		EXPECT(!svc_disp_shown(), "never shown with a fault");
+	}
+	EXPECT(upright == 6, "%d entries", upright);
+	slow_frames(0u);
+	EXPECT(svc_disp_shown() && in_memory == 1, "shown behind it");
+}
+
+/* the settings vrr or freesync On: the window round the rate the source stays at */
+static void test_slow_vary(void)
+{
+	struct video_timing pop;
+	uint32_t free_run;
+	uint16_t v, lo = 0u, hi = 0u;
+	double out;
+
+	fake_reset();
+	fake_script("svc_set_get", (const uint16_t[]){ 1u }, 1u);
+	run(EV_START);
+	input(&slow[1]);
+	svc_vrr_publish();
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	slow_frames(0u);
+	EXPECT(svc_disp_shown() && in_memory == 1, "shown");
+	for (v = 800u; v < 1300u; v++) {
+		pop = svc_in.t;
+		pop.v_total = v;
+		svc_vrr_fold(&pop);
+		if (pop.v_total == svc_in.t.v_total && (v < 967u && lo == 0u))
+			lo = v;
+		if (pop.v_total == svc_in.t.v_total)
+			hi = v;
+	}
+	(void)decide(&slow[1], POLICY_ASPECT_AUTO, 1u);
+	out = 967.0 / dec.dv; /* input lines of a display line */
+	EXPECT(lo >= 1545.0 * out - 1.0 && lo <= 967u * 0.97, "from %u lines", lo);
+	EXPECT(hi >= 967u * 1.03 && hi <= 1536.0 * out + 2.42 * 65000.0 / 1344.0, "to %u lines",
+	       hi);
+	free_run = last("scaler_free_run_total", 0)->arg[0];
+	EXPECT(free_run * out >= hi - 2.0 && (free_run - 1536.0) * out * 1344.0 / 65000.0 <= 2.42,
+	       "free run %u", (unsigned int)free_run);
+	EXPECT(last("scaler_display_wd", 0)->arg[0] > free_run, "watchdog behind it");
+	fake_reset();
+}
+
+/* the V totals the display follows now: the ends of what svc_vrr_fold() takes */
+static void window(uint16_t *lo, uint16_t *hi)
+{
+	struct video_timing pop;
+	uint16_t v;
+
+	*lo = 0u;
+	*hi = 0u;
+	for (v = svc_in.t.v_active; v < 3u * svc_in.t.v_active; v++) {
+		pop = svc_in.t;
+		pop.v_total = v;
+		svc_vrr_fold(&pop);
+		if (pop.v_total != svc_in.t.v_total || pop.v_active != svc_in.t.v_active)
+			continue;
+		if (*lo == 0u)
+			*lo = v;
+		*hi = v;
+	}
+}
+
+/*
+ * turned, with variable refresh On: the input is caught in a frame @more lines longer than its
+ * shortest one, then every length from @least lines to the end of the window has to be right with
+ * the start that was reckoned at the catch
+ */
+static void turned_vary(const struct mode *m, uint16_t more, uint16_t least)
+{
+	struct mode at = *m;
+	uint16_t lo, hi;
+	unsigned int i;
+
+	at.vt += more;
+	fake_reset();
+	fake_script("svc_set_get", (const uint16_t[]){ 1u }, 1u);
+	turns = 0;
+	upright = 0;
+	run(EV_START);
+	input(&at);
+	svc_vrr_publish();
+	at.vt = svc_in.t.v_total;
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	(void)decide(&at, POLICY_ASPECT_AUTO, 1u);
+	if (dec.own_rate == POLICY_OWN_LINES)
+		slow_frames(0u);
+	else
+		for (i = 0u; i < 3u; i++)
+			frames();
+	EXPECT(svc_disp_shown() && turns == 1 && upright == 0, "%s at %u: shown %d, %d turned",
+	       m->id, at.vt, svc_disp_shown(), turns);
+	window(&lo, &hi);
+	EXPECT(lo != 0u && lo <= at.vt && hi >= at.vt, "%s at %u: window %u to %u", m->id, at.vt,
+	       lo, hi);
+	turn_room = VARY_ROOM;
+	/* the lines of a plan made for a long frame are too slow for the shortest one: a tear */
+	if (more <= m->vt / 50u)
+		check_turned(&at, POLICY_ASPECT_AUTO, least);
+	EXPECT(last("scaler_sync_delay", 0)->arg[0] +
+			       65536.0 * last("scaler_sync_delay", 0)->arg[1] <
+		       (double)least * m->ht,
+	       "%s at %u: the start is lost in the shortest frame", m->id, at.vt);
+	check_turned(&at, POLICY_ASPECT_AUTO, at.vt);
+	check_turned(&at, POLICY_ASPECT_AUTO, hi);
+	turn_room = TURN_ROOM;
+}
+
+static void test_turned_vary(void)
+{
+	unsigned int i;
+	uint16_t more;
+
+	scaler_store = SCALER_STORE_TURN;
+	for (i = 0u; i < ARRAY_SIZE(follows); i++) {
+		for (more = 0u; more <= follows[i].vt / 10u; more += follows[i].vt / 50u)
+			turned_vary(&follows[i], more, follows[i].vt);
+	}
+	/* read more slowly than written: less room, the window's own low end has none */
+	for (i = 0u; i < ARRAY_SIZE(slow); i++) {
+		if (slow[i].own)
+			turned_vary(&slow[i], 0u, slow[i].vt - slow[i].vt / 50u);
+	}
+	scaler_store = 0u;
+	fake_reset();
+}
+
 int main(void)
 {
 	unsigned int i;
 
 	test_policy();
+	test_slow_policy();
 	test_narrow();
 	svc_mem_state = MEM_READY;
 	for (i = 0u; i < ARRAY_SIZE(modes); i++) {
@@ -623,5 +963,8 @@ int main(void)
 	test_late();
 	test_late_fields();
 	test_turned();
+	test_slow_show();
+	test_slow_vary();
+	test_turned_vary();
 	return expect_summary("own_rate");
 }

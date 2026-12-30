@@ -11,5 +11,7 @@ fields	hint	{keys}			short							key help
 turn	title	Source										how the input is read, in an image that has the frame memory (README.md "Page Source with a frame memory")
 turn	item	RGB range		Auto	enum			Auto|Limited|Full	selected	yes		the row of the page colour, the same value
 turn	item	Turn picture		Off	enum			Off|180°	normal			the picture upside down, for a panel hung that way (spec/board/rtd2556t_97.md "Turned picture"); the menu turns by its own row Rotation; store picture_turn
+turn	item	VRR		Off	enum			Off|On	normal			variable refresh rate (design:vrr): the picture follows a source that changes the length of its V blank from frame to frame; store vrr; the EDID says nothing of it, a source that is told by hand uses it; On or Off makes the source start anew, the picture goes for a moment
+turn	item	AMD VRR		Off	enum			Off|On	normal			the same, and the EDID offers the range to the graphics cards that ask for it (store freesync, design:vrr); either row On makes the picture follow
 turn	item	Back			none				normal			one page back, as a held press (spec/keys/README.md "Back row")
 turn	hint	{keys}			short							key help

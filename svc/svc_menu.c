@@ -353,7 +353,8 @@ static uint8_t values_apply(uint8_t s)
 	/*
 	 * MENU_USE_CONTRAST, MENU_USE_COLOUR, MENU_USE_SHARPNESS and the rows of the colour pages:
 	 * the store hands the value to the display service, those of the page Sound, Volume, HDR,
-	 * VRR and AMD VRR to the audio service (it has the served EDID); MENU_USE_ROCKER,
+	 * VRR and AMD VRR to the audio service (it has the served EDID), in an image without that
+	 * one VRR and AMD VRR to the receiver service (SVC_RX_REPLUG); MENU_USE_ROCKER,
 	 * MENU_USE_POWER_SAVING: the keys and the receiver service read the store when they need
 	 * the value; MENU_USE_NONE: disabled row
 	 */
@@ -441,13 +442,13 @@ static uint8_t values_put(uint8_t s)
 						  STORE_OFF,
 					  SV_SRC_KEY);
 		/*
-		 * the audio rows, Rocker direction, Power saving and the rows of the colour pages:
-		 * the store is their only consumer (the services read it), so its refusal keeps the
-		 * old value
+		 * the audio rows, VRR and AMD VRR, Rocker direction, Power saving and the rows of
+		 * the colour pages: the store is their only consumer (the services read it), so its
+		 * refusal keeps the old value
 		 */
 		if (row < SV_LED_MENU && !SV_IS_USER(row) && row != SV_COLOUR) {
-			if (SVC_AUDIO_SETTING(row) || row == SV_ROCKER || row == SV_POWER_SAVING ||
-			    row >= SV_INPUT_RANGE)
+			if (SVC_AUDIO_SETTING(row) || SVC_REPLUG_SETTING(row) || row == SV_ROCKER ||
+			    row == SV_POWER_SAVING || row >= SV_INPUT_RANGE)
 				return err;
 			return E_OK;
 		}

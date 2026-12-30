@@ -1387,7 +1387,7 @@ static void test_select(void)
 	wait = last("scaler_den_stop_wait");
 	EXPECT(wait >= 0 && last("osd_page_select_put") > wait, "%s",
 	       "written right after a display enable stop");
-	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS - 1u);
+	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS);
 	svc_osd_run(EV_OSD_STEP); /* the move's end: nothing more to select */
 	EXPECT_EQ(fake_count("osd_page_select_prep"), 1u);
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
@@ -1531,7 +1531,7 @@ static void test_move(void)
 	fade_all();
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
 	EXPECT(last("osd_page_select_put") > last("scaler_den_stop_wait") &&
-		       last_arg("scaler_den_stop_wait", 0) == OSD_FADE_EDGE_WAIT_MS - 1u,
+		       last_arg("scaler_den_stop_wait", 0) == OSD_FADE_EDGE_WAIT_MS,
 	       "%s", "after the fade-in: written after an edge");
 	svc_osd_run(EV_OSD_STEP);
 
@@ -2671,6 +2671,8 @@ static void test_fade(void)
 /* N30 display frames (2048x1536 at 30 Hz, set_timing below) for the fake frame model, in us */
 #define N30_PHASE_US 7100u /* (test): the first fake edge, any phase */
 #define XF_PLAY_MS   563u  /* (test): a state change as long as the bench's (osd3 p5b) */
+#define PASS_LATE_US 1250u /* (test): the guard leaves 1.5 ms, less some drift */
+#define XF_NEAR_MS   1u    /* (test): an edge too near for a wait before it */
 #define XF_EDGE_MS   20u   /* (test): the next edge this long after the change's end */
 
 /*
@@ -2690,7 +2692,7 @@ static void before_edge(uint16_t after, uint16_t before)
 /* fake_now is at a fake frame edge (within its ms) */
 static bool at_edge(void)
 {
-	return ((uint32_t)fake_now * 1000u + 1000u - fake_den_t0_us) % fake_den_per_us < 1000u;
+	return ((uint32_t)fake_now * 1000u + 999u - fake_den_t0_us) % fake_den_per_us < 1000u;
 }
 
 /*
@@ -2808,16 +2810,28 @@ static void test_xfade_edge(void)
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
 
-	/* the next edge too near for a wait from the guard before it: the one a frame later */
+	/* the next edge just the guard away: it serves */
 	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
 	out_now();
 	svc_osd_run(EV_OSD_STEP);
 	before_edge(XF_PLAY_MS, OSD_FADE_EDGE_GUARD_MS);
 	fake_forget();
 	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	edge_found();
+	fade_all();
+
+	/* the next edge nearer than that: the one a frame later */
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_OFF), E_OK);
+	out_now();
+	svc_osd_run(EV_OSD_STEP);
+	before_edge(XF_PLAY_MS, XF_NEAR_MS);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
 	t = timer_ms(TMR_OSD_FADE);
-	EXPECT(t + 1u >= N30_FRAME_US / 1000u && t <= N30_FRAME_US / 1000u + 1u,
-	       "edge in %u ms: the next frame's, first wait in %u ms", OSD_FADE_EDGE_GUARD_MS, t);
+	EXPECT(t + OSD_FADE_EDGE_GUARD_MS >= XF_NEAR_MS + N30_FRAME_US / 1000u &&
+		       t + OSD_FADE_EDGE_GUARD_MS <= XF_NEAR_MS + N30_FRAME_US / 1000u + 1u,
+	       "edge in %u ms: the next frame's, first wait in %u ms", XF_NEAR_MS, t);
 	edge_found();
 
 	/* a page change: the new page's build ends XF_PLAY_MS after the fade-out, predicted */
@@ -2858,6 +2872,9 @@ static void test_xfade_edge(void)
 	memset(&svc_in, 0, sizeof(svc_in));
 }
 
+/* other services run this long in the pass before the OSD's wait begins */
+static uint16_t pass_late_us;
+
 /*
  * a cursor move to @row up to its put: its passes; the put must come at a fake frame edge.
  * Return: the time its first wait is set to (TMR_OSD_FADE)
@@ -2871,11 +2888,14 @@ static uint16_t move_at_edge(uint8_t row, uint8_t passes)
 	EXPECT_EQ(svc_osd_select(row), E_OK);
 	svc_osd_run(EV_OSD_STEP); /* the lists, then the timer */
 	wait = timer_ms(TMR_OSD_FADE);
+	fake_now = (uint16_t)(fake_now + pass_late_us / 1000u);
+	fake_den_t0_us -= pass_late_us % 1000u;
 	for (i = 0u; i < FADE_PASSES_MAX && last("osd_page_select_put") < 0; i++)
 		fade_steps(1u);
 	EXPECT_EQ(fake_count("osd_page_select_put"), 1u);
 	EXPECT(i <= passes, "%u passes", i);
 	EXPECT(at_edge(), "written at %u ms: at a frame edge", fake_now);
+	fake_den_t0_us += pass_late_us % 1000u;
 	fake_osd_shows(row);
 	svc_osd_run(EV_OSD_STEP); /* posted by the put */
 	return wait;
@@ -2913,10 +2933,29 @@ static void test_move_edge(void)
 				       t + OSD_FADE_EDGE_GUARD_MS <= at + 1u,
 			       "edge in %u ms: first wait set to %u ms", i, t);
 	}
+	/*
+	 * other services first in the pass: one
+	 * wait still sees the edge; the move between gives the phase of the edges as they are
+	 */
+	for (i = OSD_FADE_EDGE_GUARD_MS + 2u; i < N30_FRAME_US / 1000u; i++) {
+		pass_late_us = 0u;
+		before_edge(OSD_FADE_PREDICT_MS / 2u, XF_EDGE_MS);
+		(void)move_at_edge(4u, 1u);
+		pass_late_us = PASS_LATE_US;
+		before_edge(OSD_FADE_PREDICT_MS / 2u, i);
+		(void)move_at_edge(5u, 1u);
+		EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS);
+	}
+	pass_late_us = 0u;
+	(void)move_at_edge(4u, FADE_PASSES_MAX);
 	/* half a frame later: the predicted wait misses, the search goes on */
 	fake_den_t0_us += N30_FRAME_US / 2u;
 	before_edge(OSD_FADE_PREDICT_MS / 2u, XF_EDGE_MS);
-	(void)move_at_edge(4u, FADE_PASSES_MAX);
+	(void)move_at_edge(5u, FADE_PASSES_MAX);
+	/* its shorter wait: the put follows in the same handler call (driver.tsv select_edge_us) */
+	EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS - 1u);
+	before_edge(OSD_FADE_PREDICT_MS / 2u, XF_EDGE_MS);
+	(void)move_at_edge(4u, 1u);
 	/* the last edge too old: the search from the next pass, at every phase */
 	for (i = 0u; i < N30_FRAME_US / 1000u; i++) {
 		before_edge(2u * OSD_FADE_PREDICT_MS, i);

@@ -319,6 +319,20 @@ static void other_picture(void)
 	EXPECT_EQ(asks, 0);
 }
 
+/*
+ * the window of variable refresh lies in memory that nothing clears (svc/svc_vrr.h): the start
+ * closes it and empties its count
+ */
+struct svc_vrr_win svc_vrr_win;
+
+static void vrr_window(void)
+{
+	memset(&svc_vrr_win, 0xFF, sizeof(svc_vrr_win));
+	svc_fields_init();
+	EXPECT_EQ(svc_vrr_win.hi, 0);
+	EXPECT_EQ(svc_vrr_win.out, 0);
+}
+
 /* the start takes the way the store has; a 0 is of a record from before the value */
 static void stored_way(void)
 {
@@ -345,5 +359,6 @@ int main(void)
 	torn_read();
 	other_picture();
 	stored_way();
+	vrr_window();
 	return expect_summary("test_svc_fields");
 }

@@ -712,14 +712,14 @@ static void user_colours(void)
 #if SILMA_COLOUR_USER
 	/* gains of the presets: 255 less the part the preset takes (test_contrast.c) */
 	static const uint8_t gain[5][3] = {
-		{ 255u, 255u, 255u }, { 255u, 252u, 243u }, { 255u, 229u, 193u },
-		{ 215u, 234u, 255u }, { 255u, 255u, 255u },
+		{ 255u, 255u, 255u }, { 255u, 249u, 233u }, { 255u, 228u, 186u },
+		{ 225u, 240u, 255u }, { 255u, 255u, 255u },
 	};
-	static const uint8_t temp[5] = { 40u, 35u, 20u, 63u, 35u };
+	static const uint8_t temp[5] = { 45u, 35u, 20u, 63u, 35u };
 	/* 5000, 9300, 6500 and 4000 K, the last by hand */
 	static const uint8_t at[4] = { 20u, 63u, 35u, 10u };
 	static const uint8_t cut[4][3] = {
-		{ 0u, 26u, 62u }, { 40u, 21u, 0u }, { 0u, 3u, 12u }, { 0u, 48u, 104u }
+		{ 0u, 27u, 69u }, { 30u, 15u, 0u }, { 0u, 6u, 22u }, { 0u, 48u, 110u }
 	};
 
 	for (p = 0u; p < 5u; p++) {
@@ -810,7 +810,7 @@ static void user_colours(void)
 	EXPECT(store[SV_SATURATION] == 100u && store[SV_HUE] == 100u, "%s", "both set");
 	/* another preset and back by 0x14: the user colours are kept */
 	set(0x14u, 0x08u);
-	EXPECT(get(0x16u, &max) == 215, "%s", "Cool shows its own gains");
+	EXPECT(get(0x16u, &max) == 225, "%s", "Cool shows its own gains");
 	set(0x14u, 0x0Bu);
 	EXPECT(get(0x0Cu, &max) == 70 && get(0x6Eu, &max) == 140, "%s", "0B: the kept values");
 	set(0x08u, 0u);

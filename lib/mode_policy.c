@@ -1380,10 +1380,73 @@ static uint8_t own_rate(void)
 	return 1u;
 }
 
+/*
+ * An input whose V blank is longer than the panel takes (a source with variable refresh that stays
+ * at a low rate, design:vrr): the line buffer makes the panel's lines as long as the input's, so
+ * only a smaller picture would fill the frame. Out of the memory the panel's lines last longer than
+ * those of the input: the asked window whole, one display frame for each input frame.
+ */
+/* 8 MiB of 3 bytes a pixel */
+#define STORE_PIXELS_MAX 2796202ul
+
+/*
+ * the display lines of such a plan and their rate. Their blank is half the longest one the panel
+ * takes, so the source may go up and down by as much; 0 = not this panel
+ */
+static uint8_t own_lines_totals(void)
+{
+	prof_load(POLICY_TIER_VERIFIED);
+	/* mHz x us stays below 2^32; what is left of a second is the picture's */
+	calc.band_x = mul32(pol.f_mhz, panel.follow_vblank_us / HALVES);
+	calc.band_x = US_PER_S - div32(calc.band_x, MHZ_PER_HZ);
+	pol.dec.dv = (uint16_t)div32(mul32(pol.ph, US_PER_S), calc.band_x);
+	calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
+	if (calc.lr16 > pol.lr_max16) {
+		pol.dec.dv = (uint16_t)muldiv(pol.lr_max16, pol.ivt, pol.ihf16);
+		calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
+	}
+	return pol.dec.dv >= panel.dv_min_full && pick_dh(calc.lr16) != 0u ? 1u : 0u;
+}
+
+/* POLICY_OWN_LINES = such a plan, its window and capture in pol.best; zero = none */
+static uint8_t own_lines(void)
+{
+	/* a picture with lines taken away before the memory: nobody has looked at that */
+	if (pol.in.store == 0u || pol.in.interlaced || pol.req_ch > pol.req_h)
+		return 0u;
+	prof_load(POLICY_TIER_NOMINAL);
+	pol.band_ch = pol.req_ch;
+	pol.lb_h = pol.req_h;
+	if (!blank_too_long() || pol.f_mhz < pol.p->f_min_mhz)
+		return 0u;
+	if (own_lines_totals() == 0u)
+		return 0u;
+	/* every pixel or none: the picture of the line buffer is smaller, but not narrowed */
+	if (mul32(pol.req_cw, pol.req_ch) > STORE_PIXELS_MAX)
+		return 0u;
+	calc.band_x = muldiv_lines(calc.lr16, pol.req_ch, pol.req_h) + pol.ihf16;
+	if (mul32(calc.band_x / LR_SCALE, pol.req_cw) > OWN_PIXELS_S)
+		return 0u;
+	pol.best.w = pol.req_w;
+	pol.best.h = pol.req_h;
+	pol.best.cw = pol.req_cw;
+	pol.best.ch = pol.req_ch;
+	pol.best.tier = POLICY_TIER_VERIFIED;
+	pol.best.loop_tier = POLICY_TIER_VERIFIED;
+	pol.have_best = true;
+	return POLICY_OWN_LINES;
+}
+
 /* behind finish(): the display totals, the clock and the stored columns of the panel's own rate */
 static void own_rate_finish(void)
 {
-	pol.dec.own_rate = 0u;
+	if (pol.dec.own_rate != 0u) {
+		(void)own_lines_totals();
+		pol.dec.dh = pick_dh(calc.lr16);
+		pol.dec.dclk_khz = muldiv(calc.lr16, pol.dec.dh, LR_KHZ_SCALE);
+		pol.dec.lr_hz = (calc.lr16 + LR_SCALE / HALVES) / LR_SCALE;
+		return;
+	}
 	if (pol.have_best)
 		return;
 	(void)own_rate_lines();
@@ -1400,8 +1463,10 @@ static void own_rate_finish(void)
 }
 
 /* the refusal's facts are those of the last tier of the search */
-#define own_rate_none() (own_rate() == 0u && (prof_load(POLICY_TIER_NOMINAL), true))
+#define own_rate_none()   (own_rate() == 0u && (prof_load(POLICY_TIER_NOMINAL), true))
+#define own_lines_start() (pol.dec.own_rate = own_lines())
 #else
+#define own_lines_start() ((void)0)
 #define own_rate_none()   true
 #define own_rate_finish() ((void)0)
 #endif
@@ -1409,6 +1474,7 @@ static void own_rate_finish(void)
 /* MP_ST_END: the plan of the best candidate into @out, or the refusal */
 static uint8_t end_step(struct mode_decision XDATA *out)
 {
+	own_lines_start();
 	if (!pol.have_best && own_rate_none()) {
 		refusal_facts(no_plan_reason());
 		return refuse(out);

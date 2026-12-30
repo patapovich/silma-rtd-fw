@@ -230,6 +230,10 @@
 
 /* 0 = dpll_set_khz_step sets the display clock in one call, without waits */
 #define CHIP_DPLL_STEPS 0
+/* 0 = lib/disp_tune.c shares bank 4 with the long division */
+#define CHIP_DISP_TUNE_FAR 0
+/* 0 = no frame of a source that varies was seen without its first line */
+#define CHIP_RX_LOST_LINE 0
 /* 0 = a reset leaves the registers of the display side known (ip/scaler/scaler.c) */
 #define CHIP_REGS_ANY_STATE 0
 /* 0 = the linker's XRAM window has room for every work struct (lib/work_arena.h) */

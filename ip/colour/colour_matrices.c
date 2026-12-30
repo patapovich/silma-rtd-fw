@@ -10,27 +10,27 @@
 #include "ip/colour/colour_matrices.h"
 
 const uint16_t CODE colour_matrix_preset_coef[COLOUR_MATRIX_PRESETS][COLOUR_MATRIX_PRESET_COEFS] = {
-	/* SRGB: scale S0_011 (1.0 = 4096 codes), largest miss 0.47 code */
-	{ /* R row: +1.10865 -0.07306 -0.03559 */
-	  0x01BDu, 0xFED5u, 0xFF6Eu,
-	  /* G row: +0.00728 +0.97561 +0.01711 */
-	  0x001Eu, 0xFF9Cu, 0x0046u,
-	  /* B row: -0.00062 +0.03461 +0.96601 */
-	  0xFFFDu, 0x008Eu, 0xFF75u },
-	/* UHD: scale S0_11 (1.0 = 2048 codes), largest miss 0.71 code */
-	{ /* R row: +1.85064 -0.73068 -0.11997 */
-	  0x06CEu, 0xFA28u, 0xFF0Au,
-	  /* G row: -0.10973 +1.09926 +0.01047 */
-	  0xFF1Fu, 0x00CCu, 0x0015u,
-	  /* B row: -0.02287 -0.05759 +1.08046 */
-	  0xFFD1u, 0xFF8Au, 0x00A5u },
-	/* UHD_HALF: scale S0_011 (1.0 = 4096 codes), largest miss 0.71 code */
-	{ /* R row: +1.42532 -0.36534 -0.05998 */
-	  0x06CEu, 0xFA28u, 0xFF0Au,
-	  /* G row: -0.05486 +1.04963 +0.00523 */
-	  0xFF1Fu, 0x00CCu, 0x0015u,
-	  /* B row: -0.01144 -0.02879 +1.04023 */
-	  0xFFD1u, 0xFF8Au, 0x00A5u }
+	/* SRGB: scale S0_011 (1.0 = 4096 codes), largest miss 0.25 code */
+	{ /* R row: +1.03903 -0.03515 -0.00388 */
+	  0x00A0u, 0xFF70u, 0xFFF0u,
+	  /* G row: +0.00972 +0.98173 +0.00855 */
+	  0x0028u, 0xFFB5u, 0x0023u,
+	  /* B row: +0.00690 +0.01974 +0.97336 */
+	  0x001Cu, 0x0051u, 0xFF93u },
+	/* UHD: scale S0_11 (1.0 = 2048 codes), largest miss 0.66 code */
+	{ /* R row: +1.72976 -0.65001 -0.07974 */
+	  0x05D6u, 0xFACDu, 0xFF5Du,
+	  /* G row: -0.10630 +1.10563 +0.00066 */
+	  0xFF26u, 0x00D9u, 0x0001u,
+	  /* B row: -0.00867 -0.07959 +1.08826 */
+	  0xFFEEu, 0xFF5Du, 0x00B5u },
+	/* UHD_HALF: scale S0_011 (1.0 = 4096 codes), largest miss 0.66 code */
+	{ /* R row: +1.36488 -0.32501 -0.03987 */
+	  0x05D6u, 0xFACDu, 0xFF5Du,
+	  /* G row: -0.05315 +1.05282 +0.00033 */
+	  0xFF26u, 0x00D9u, 0x0001u,
+	  /* B row: -0.00434 -0.03980 +1.04413 */
+	  0xFFEEu, 0xFF5Du, 0x00B5u }
 };
 
 const uint8_t CODE colour_matrix_preset_scale[COLOUR_MATRIX_PRESETS] = {

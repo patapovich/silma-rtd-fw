@@ -15,7 +15,7 @@
  */
 void ddc_isp_edid_init(void);
 
-/* the images with the audio output (ip/ddc/ddc_feat.c, code bank 5) */
+/* the images with the audio output or the frame memory (ip/ddc/ddc_feat.c, code bank 5) */
 uint8_t ddc_edid_features(uint8_t feat) BANKED;
 
 /**

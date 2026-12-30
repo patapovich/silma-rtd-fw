@@ -10,29 +10,29 @@
 const uint8_t CODE colour_curve_steps[COLOUR_CURVES][COLOUR_CURVE_KNOTS] = {
 	/* PQ: last knot 4080, interpolated nodes within 1 code(s) of the curve */
 	{ /* knots 0-15 */
-	  0u, 8u, 5u, 6u, 5u, 5u, 5u, 6u, 5u, 5u, 6u, 5u, 6u, 6u, 6u, 6u,
+	  0u, 10u, 9u, 7u, 8u, 8u, 8u, 8u, 8u, 9u, 8u, 9u, 9u, 9u, 9u, 9u,
 	  /* knots 16-31 */
-	  6u, 6u, 6u, 6u, 7u, 7u, 6u, 7u, 7u, 7u, 7u, 8u, 7u, 8u, 8u, 7u,
+	  10u, 10u, 10u, 10u, 10u, 11u, 11u, 11u, 11u, 11u, 12u, 12u, 12u, 13u, 12u, 13u,
 	  /* knots 32-47 */
-	  8u, 9u, 8u, 8u, 9u, 9u, 8u, 9u, 10u, 9u, 9u, 10u, 10u, 10u, 10u, 10u,
+	  13u, 14u, 13u, 14u, 14u, 15u, 14u, 15u, 15u, 16u, 16u, 16u, 16u, 17u, 17u, 17u,
 	  /* knots 48-63 */
-	  11u, 10u, 11u, 11u, 11u, 11u, 12u, 12u, 12u, 12u, 12u, 12u, 13u, 13u, 13u, 13u,
+	  17u, 18u, 18u, 19u, 19u, 19u, 19u, 20u, 20u, 21u, 21u, 21u, 22u, 22u, 22u, 23u,
 	  /* knots 64-79 */
-	  14u, 14u, 14u, 14u, 14u, 15u, 15u, 15u, 15u, 15u, 16u, 16u, 17u, 16u, 17u, 17u,
+	  23u, 23u, 24u, 24u, 25u, 25u, 26u, 26u, 26u, 27u, 27u, 28u, 28u, 29u, 29u, 30u,
 	  /* knots 80-95 */
-	  17u, 18u, 18u, 18u, 18u, 19u, 19u, 19u, 20u, 20u, 20u, 20u, 21u, 21u, 22u, 21u,
+	  30u, 30u, 31u, 32u, 32u, 33u, 33u, 34u, 34u, 35u, 35u, 36u, 37u, 37u, 38u, 38u,
 	  /* knots 96-111 */
-	  23u, 22u, 23u, 23u, 23u, 24u, 24u, 25u, 25u, 25u, 26u, 26u, 26u, 27u, 28u, 27u,
+	  39u, 39u, 41u, 41u, 41u, 42u, 43u, 44u, 44u, 45u, 46u, 46u, 47u, 48u, 47u, 47u,
 	  /* knots 112-127 */
-	  29u, 28u, 29u, 30u, 29u, 31u, 31u, 31u, 32u, 32u, 33u, 33u, 34u, 34u, 34u, 36u,
+	  47u, 46u, 45u, 45u, 44u, 44u, 43u, 43u, 42u, 41u, 40u, 40u, 39u, 39u, 37u, 37u,
 	  /* knots 128-143 */
-	  36u, 36u, 37u, 37u, 38u, 39u, 39u, 40u, 41u, 41u, 41u, 43u, 43u, 43u, 44u, 45u,
+	  36u, 35u, 35u, 34u, 32u, 32u, 32u, 30u, 29u, 29u, 28u, 27u, 26u, 25u, 25u, 24u,
 	  /* knots 144-159 */
-	  46u, 46u, 47u, 48u, 49u, 49u, 50u, 51u, 51u, 53u, 53u, 54u, 55u, 56u, 56u, 55u,
+	  22u, 22u, 22u, 20u, 20u, 18u, 18u, 17u, 17u, 16u, 15u, 14u, 13u, 13u, 12u, 12u,
 	  /* knots 160-175 */
-	  52u, 49u, 48u, 44u, 42u, 40u, 37u, 34u, 32u, 30u, 27u, 26u, 22u, 21u, 19u, 17u,
+	  11u, 10u, 9u, 9u, 9u, 8u, 7u, 6u, 7u, 5u, 6u, 4u, 5u, 4u, 3u, 3u,
 	  /* knots 176-191 */
-	  15u, 13u, 12u, 10u, 9u, 7u, 6u, 5u, 4u, 3u, 2u, 2u, 1u, 1u, 0u, 0u,
+	  3u, 3u, 2u, 2u, 1u, 2u, 1u, 1u, 0u, 1u, 0u, 1u, 0u, 0u, 0u, 0u,
 	  /* knots 192-207 */
 	  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 	  /* knots 208-223 */
@@ -43,39 +43,39 @@ const uint8_t CODE colour_curve_steps[COLOUR_CURVES][COLOUR_CURVE_KNOTS] = {
 	  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 	  /* knots 256-256 */
 	  0u },
-	/* HLG: last knot 4080, interpolated nodes within 1 code(s) of the curve */
+	/* HLG: last knot 4080, interpolated nodes within 2 code(s) of the curve */
 	{ /* knots 0-15 */
-	  0u, 12u, 12u, 11u, 11u, 11u, 10u, 11u, 11u, 10u, 11u, 10u, 10u, 11u, 10u, 10u,
+	  0u, 25u, 20u, 19u, 17u, 16u, 16u, 16u, 15u, 15u, 15u, 14u, 14u, 14u, 14u, 13u,
 	  /* knots 16-31 */
-	  11u, 10u, 10u, 10u, 11u, 10u, 10u, 10u, 10u, 10u, 10u, 10u, 10u, 10u, 10u, 10u,
+	  14u, 13u, 13u, 13u, 13u, 13u, 13u, 13u, 12u, 13u, 12u, 12u, 13u, 12u, 12u, 12u,
 	  /* knots 32-47 */
-	  10u, 10u, 10u, 10u, 9u, 10u, 10u, 10u, 10u, 10u, 10u, 9u, 10u, 10u, 10u, 9u,
+	  12u, 12u, 11u, 12u, 12u, 12u, 11u, 12u, 11u, 12u, 11u, 12u, 11u, 11u, 11u, 12u,
 	  /* knots 48-63 */
-	  10u, 10u, 10u, 9u, 10u, 10u, 10u, 9u, 10u, 10u, 9u, 10u, 10u, 9u, 10u, 10u,
+	  11u, 11u, 11u, 11u, 11u, 11u, 11u, 11u, 11u, 11u, 10u, 11u, 11u, 11u, 10u, 11u,
 	  /* knots 64-79 */
-	  9u, 10u, 9u, 10u, 10u, 9u, 10u, 9u, 10u, 10u, 9u, 10u, 9u, 10u, 9u, 10u,
+	  11u, 10u, 11u, 10u, 11u, 10u, 11u, 10u, 11u, 10u, 11u, 10u, 10u, 11u, 10u, 10u,
 	  /* knots 80-95 */
-	  9u, 10u, 9u, 10u, 9u, 10u, 9u, 10u, 9u, 10u, 9u, 10u, 9u, 10u, 9u, 10u,
+	  10u, 11u, 10u, 10u, 10u, 10u, 10u, 10u, 11u, 10u, 10u, 10u, 10u, 10u, 10u, 10u,
 	  /* knots 96-111 */
-	  9u, 10u, 9u, 10u, 9u, 9u, 10u, 9u, 10u, 9u, 9u, 10u, 9u, 10u, 9u, 9u,
+	  10u, 9u, 10u, 10u, 10u, 10u, 10u, 10u, 9u, 10u, 10u, 10u, 9u, 10u, 10u, 10u,
 	  /* knots 112-127 */
-	  10u, 9u, 10u, 9u, 9u, 10u, 9u, 9u, 10u, 9u, 10u, 9u, 9u, 10u, 9u, 9u,
+	  9u, 10u, 10u, 9u, 10u, 9u, 10u, 10u, 9u, 10u, 9u, 10u, 9u, 10u, 9u, 10u,
 	  /* knots 128-143 */
-	  10u, 9u, 10u, 9u, 10u, 10u, 10u, 11u, 10u, 10u, 11u, 11u, 11u, 11u, 11u, 12u,
+	  9u, 10u, 10u, 10u, 9u, 11u, 10u, 10u, 11u, 10u, 11u, 11u, 11u, 11u, 11u, 12u,
 	  /* knots 144-159 */
-	  11u, 12u, 12u, 12u, 12u, 12u, 13u, 12u, 13u, 13u, 13u, 14u, 13u, 14u, 13u, 14u,
+	  11u, 12u, 12u, 12u, 12u, 12u, 12u, 13u, 12u, 13u, 13u, 13u, 14u, 13u, 14u, 13u,
 	  /* knots 160-175 */
-	  15u, 14u, 14u, 15u, 15u, 15u, 15u, 16u, 15u, 16u, 16u, 16u, 16u, 17u, 17u, 17u,
+	  14u, 14u, 15u, 14u, 14u, 15u, 15u, 15u, 15u, 15u, 16u, 16u, 15u, 16u, 17u, 16u,
 	  /* knots 176-191 */
-	  17u, 17u, 18u, 18u, 18u, 18u, 18u, 19u, 19u, 19u, 19u, 20u, 19u, 20u, 21u, 20u,
+	  17u, 16u, 17u, 17u, 18u, 17u, 18u, 17u, 19u, 18u, 18u, 19u, 18u, 19u, 20u, 19u,
 	  /* knots 192-207 */
-	  21u, 21u, 21u, 21u, 22u, 22u, 22u, 22u, 23u, 23u, 23u, 24u, 23u, 24u, 25u, 24u,
+	  20u, 19u, 20u, 20u, 21u, 20u, 21u, 21u, 21u, 22u, 22u, 21u, 23u, 22u, 22u, 23u,
 	  /* knots 208-223 */
-	  25u, 25u, 25u, 26u, 26u, 26u, 27u, 26u, 28u, 27u, 28u, 28u, 28u, 29u, 29u, 29u,
+	  23u, 23u, 24u, 24u, 24u, 24u, 24u, 25u, 25u, 25u, 25u, 26u, 26u, 26u, 26u, 27u,
 	  /* knots 224-239 */
-	  30u, 30u, 30u, 30u, 31u, 32u, 31u, 32u, 33u, 32u, 33u, 34u, 34u, 34u, 34u, 35u,
+	  27u, 27u, 28u, 27u, 28u, 29u, 28u, 29u, 29u, 29u, 30u, 30u, 30u, 31u, 31u, 31u,
 	  /* knots 240-255 */
-	  35u, 36u, 36u, 37u, 36u, 38u, 37u, 38u, 39u, 39u, 39u, 40u, 40u, 40u, 42u, 41u,
+	  31u, 32u, 32u, 32u, 33u, 33u, 33u, 34u, 33u, 35u, 34u, 35u, 35u, 36u, 36u, 36u,
 	  /* knots 256-256 */
 	  0u }
 };
@@ -121,56 +121,57 @@ const uint8_t CODE colour_lin_ig[COLOUR_CURVES][COLOUR_LIN_IG_BYTES] = {
 /* the latch words of its output gamma (14 bits) */
 const uint16_t CODE colour_lin_latch[COLOUR_CURVES][COLOUR_PCM_LATCH_NODES] = {
 	/* PQ */
-	{ 0u,    44u,   60u,   72u,   83u,   113u,  136u,  155u,  212u,  255u,  291u,  322u,  350u,
-	  375u,  399u,  421u,  441u,  461u,  479u,  497u,  514u,  531u,  546u,  605u,  657u,  705u,
-	  749u,  790u,  829u,  865u,  900u,  934u,  966u,  996u,  1026u, 1055u, 1082u, 1109u, 1136u,
-	  1161u, 1186u, 1210u, 1234u, 1257u, 1279u, 1301u, 1323u, 1344u, 1365u, 1386u, 1406u, 1483u,
-	  1556u, 1625u, 1691u, 1753u, 1813u, 1871u, 1927u, 1981u, 2033u, 2083u, 2132u, 2180u, 2227u,
-	  2272u, 2317u, 2360u, 2402u, 2444u, 2485u, 2525u, 2564u, 2602u },
+	{ 0u,    61u,   85u,   103u,  118u,  164u,  198u,  227u,  316u,  382u,  438u,  487u,  531u,
+	  571u,  609u,  644u,  677u,  708u,  738u,  766u,  794u,  820u,  845u,  940u,  1025u, 1102u,
+	  1174u, 1242u, 1305u, 1366u, 1423u, 1478u, 1531u, 1582u, 1631u, 1678u, 1725u, 1769u, 1813u,
+	  1855u, 1897u, 1937u, 1976u, 2015u, 2053u, 2090u, 2126u, 2162u, 2197u, 2231u, 2265u, 2395u,
+	  2518u, 2634u, 2745u, 2851u, 2953u, 3051u, 3146u, 3238u, 3327u, 3413u, 3497u, 3579u, 3659u,
+	  3737u, 3813u, 3887u, 3960u, 4032u, 4102u, 4170u, 4238u, 4304u },
 	/* HLG */
-	{ 0u,    22u,   31u,   37u,   43u,   60u,   72u,   83u,   115u,  140u,  161u,  179u,  195u,
-	  210u,  224u,  237u,  249u,  260u,  271u,  282u,  292u,  302u,  311u,  346u,  378u,  407u,
-	  433u,  458u,  482u,  505u,  526u,  546u,  566u,  585u,  603u,  621u,  638u,  655u,  671u,
-	  687u,  702u,  717u,  732u,  747u,  761u,  775u,  788u,  801u,  814u,  827u,  840u,  889u,
-	  934u,  978u,  1019u, 1059u, 1097u, 1134u, 1169u, 1204u, 1237u, 1269u, 1301u, 1332u, 1361u,
-	  1391u, 1419u, 1447u, 1474u, 1501u, 1528u, 1553u, 1579u, 1604u }
+	{ 0u,    51u,   68u,   81u,   91u,   121u,  144u,  162u,  216u,  256u,  289u,  317u,  342u,
+	  365u,  386u,  405u,  423u,  440u,  457u,  472u,  487u,  501u,  515u,  565u,  610u,  650u,
+	  687u,  722u,  754u,  785u,  814u,  841u,  868u,  893u,  917u,  941u,  964u,  986u,  1007u,
+	  1028u, 1048u, 1067u, 1086u, 1105u, 1123u, 1141u, 1158u, 1175u, 1192u, 1209u, 1225u, 1286u,
+	  1344u, 1399u, 1450u, 1499u, 1546u, 1591u, 1635u, 1677u, 1717u, 1756u, 1794u, 1831u, 1867u,
+	  1902u, 1936u, 1969u, 2001u, 2033u, 2064u, 2095u, 2124u, 2154u }
 };
 
 /* the knot at node COLOUR_LIN_FIRST_NODE (12-bit output code) */
-const uint16_t CODE colour_lin_first[COLOUR_CURVES] = { 660u, 407u };
+const uint16_t CODE colour_lin_first[COLOUR_CURVES] = { 1092u, 546u };
 
 /* the steps from it */
 const uint8_t CODE colour_lin_steps[COLOUR_CURVES][COLOUR_LIN_STEPS] = {
-	/* PQ: interpolated nodes within 1 code(s) of the curve */
-	{ 71u, 63u, 57u, 54u, 49u, 47u, 44u, 43u, 40u, 39u, 37u, 36u, 34u, 34u, 32u, 32u, 61u, 57u,
-	  56u, 53u, 50u, 50u, 47u, 46u, 45u, 43u, 42u, 41u, 40u, 39u, 39u, 37u, 37u, 36u, 35u, 34u,
-	  34u, 34u, 32u, 33u, 31u, 32u, 30u, 31u, 30u, 29u, 29u, 29u, 28u, 28u, 28u, 27u, 27u, 27u,
-	  26u, 26u, 26u, 25u, 26u, 25u, 24u, 25u, 24u, 24u, 24u, 23u, 24u, 23u, 23u, 23u, 22u, 23u,
-	  22u, 22u, 22u, 21u, 22u, 21u, 21u, 21u, 20u, 19u, 19u, 18u, 18u, 17u, 17u, 16u, 16u, 15u,
-	  15u, 15u, 14u, 14u, 13u, 13u, 12u, 12u, 12u, 12u, 11u, 11u, 10u, 10u, 10u, 10u, 9u,  9u,
-	  9u,  9u,  8u,  8u,  8u,  8u,  7u,  7u,  7u,  7u,  7u,  6u,  7u,  6u,  5u,  6u,  6u,  5u,
-	  5u,  5u,  5u,  5u,  5u,  4u,  5u,  4u,  4u,  4u,  4u,  4u,  3u,  4u,  3u,  4u,  3u,  3u,
-	  3u,  3u,  3u,  3u,  2u,  3u,  3u,  2u,  2u,  3u,  2u,  2u,  2u,  2u,  2u,  2u,  2u,  2u,
-	  1u,  2u,  2u,  1u,  2u,  1u,  2u,  1u,  1u,  2u,  1u,  1u,  1u,  1u,  1u,  1u,  1u,  1u,
-	  1u,  1u,  1u,  1u,  1u,  0u,  1u,  1u,  0u,  1u,  1u,  0u,  1u,  0u,  1u,  0u,  1u,  0u,
-	  1u,  0u,  1u,  0u,  0u,  1u,  0u,  0u,  1u,  0u,  0u,  0u,  1u,  0u,  0u,  0u,  1u,  0u,
-	  0u,  0u,  0u,  0u,  1u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  1u,  0u,  0u,  0u,
-	  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,
-	  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u },
+	/* PQ: interpolated nodes within 2 code(s) of the curve */
+	{ 122u, 110u, 100u, 93u, 87u, 82u, 78u, 75u, 71u, 68u, 66u, 63u, 62u, 59u, 58u, 56u, 108u,
+	  99u,  89u,  82u,  74u, 69u, 63u, 59u, 55u, 50u, 47u, 45u, 41u, 38u, 37u, 34u, 32u, 31u,
+	  28u,  27u,  26u,  24u, 23u, 22u, 21u, 20u, 19u, 18u, 17u, 16u, 16u, 15u, 14u, 14u, 13u,
+	  12u,  12u,  12u,  11u, 10u, 10u, 10u, 10u, 9u,  8u,  9u,  8u,  7u,  8u,  7u,  7u,  6u,
+	  7u,   6u,   6u,   6u,  5u,  5u,  6u,  5u,  4u,  5u,  5u,  4u,  4u,  4u,  4u,  4u,  3u,
+	  4u,   3u,   4u,   3u,  3u,  3u,  3u,  3u,  3u,  2u,  3u,  2u,  3u,  2u,  2u,  3u,  2u,
+	  2u,   2u,   2u,   2u,  1u,  2u,  2u,  2u,  1u,  2u,  1u,  2u,  1u,  2u,  1u,  1u,  1u,
+	  2u,   1u,   1u,   1u,  1u,  1u,  1u,  1u,  1u,  1u,  1u,  1u,  1u,  1u,  0u,  1u,  1u,
+	  1u,   0u,   1u,   1u,  0u,  1u,  1u,  0u,  1u,  0u,  1u,  0u,  1u,  0u,  1u,  0u,  1u,
+	  0u,   0u,   1u,   0u,  1u,  0u,  0u,  1u,  0u,  0u,  1u,  0u,  0u,  1u,  0u,  0u,  0u,
+	  1u,   0u,   0u,   0u,  0u,  1u,  0u,  0u,  0u,  0u,  1u,  0u,  0u,  0u,  0u,  0u,  0u,
+	  1u,   0u,   0u,   0u,  0u,  0u,  0u,  0u,  0u,  1u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,
+	  0u,   0u,   0u,   0u,  0u,  0u,  0u,  0u,  0u,  1u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,
+	  0u,   0u,   0u,   0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,
+	  0u,   0u,   0u,   0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,  0u,
+	  0u,   0u,   0u,   0u,  0u,  0u,  0u },
 	/* HLG: interpolated nodes within 1 code(s) of the curve */
-	{ 46u, 41u, 38u, 35u, 32u, 31u, 30u, 28u, 26u, 26u, 25u, 24u, 23u, 23u, 21u, 22u, 40u, 39u,
-	  38u, 36u, 34u, 33u, 33u, 31u, 30u, 30u, 29u, 28u, 27u, 27u, 26u, 26u, 25u, 25u, 24u, 24u,
-	  23u, 23u, 23u, 22u, 22u, 22u, 21u, 21u, 21u, 20u, 20u, 20u, 20u, 19u, 19u, 19u, 19u, 19u,
-	  18u, 18u, 18u, 18u, 18u, 17u, 17u, 17u, 17u, 17u, 17u, 16u, 17u, 16u, 16u, 16u, 16u, 15u,
-	  16u, 15u, 16u, 15u, 15u, 15u, 15u, 15u, 14u, 15u, 14u, 15u, 14u, 14u, 14u, 14u, 14u, 14u,
-	  14u, 13u, 14u, 13u, 14u, 13u, 13u, 14u, 13u, 13u, 13u, 13u, 12u, 13u, 13u, 12u, 13u, 12u,
-	  13u, 12u, 13u, 12u, 12u, 12u, 12u, 12u, 12u, 12u, 12u, 11u, 12u, 12u, 11u, 12u, 12u, 11u,
-	  11u, 12u, 11u, 11u, 12u, 11u, 11u, 11u, 11u, 11u, 11u, 11u, 11u, 10u, 11u, 11u, 11u, 10u,
-	  11u, 10u, 11u, 11u, 10u, 10u, 11u, 10u, 10u, 11u, 10u, 10u, 10u, 10u, 10u, 10u, 11u, 9u,
-	  10u, 10u, 10u, 10u, 10u, 10u, 9u,  10u, 10u, 10u, 9u,  10u, 9u,  10u, 9u,  10u, 9u,  10u,
-	  9u,  10u, 9u,  9u,  10u, 9u,  9u,  9u,  9u,  10u, 9u,  9u,  9u,  9u,  9u,  9u,  9u,  9u,
-	  9u,  9u,  9u,  9u,  8u,  9u,  9u,  9u,  8u,  9u,  9u,  9u,  8u,  9u,  8u,  9u,  9u,  8u,
-	  9u,  8u,  9u,  8u,  9u,  8u,  8u,  9u,  8u,  8u,  9u,  8u,  8u,  9u,  8u,  8u,  8u,  8u,
-	  9u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,
-	  8u,  7u,  8u,  8u,  0u,  0u,  0u,  0u,  0u,  0u }
+	{ 53u, 47u, 43u, 39u, 37u, 34u, 33u, 30u, 30u, 28u, 26u, 26u, 25u, 24u, 23u, 23u, 43u, 41u,
+	  39u, 37u, 36u, 35u, 33u, 32u, 31u, 30u, 29u, 29u, 28u, 27u, 26u, 26u, 25u, 25u, 24u, 23u,
+	  24u, 22u, 23u, 22u, 21u, 21u, 21u, 21u, 20u, 20u, 20u, 19u, 19u, 19u, 19u, 18u, 18u, 18u,
+	  18u, 17u, 18u, 17u, 17u, 16u, 17u, 16u, 16u, 16u, 16u, 16u, 16u, 15u, 15u, 15u, 15u, 15u,
+	  15u, 15u, 14u, 14u, 15u, 14u, 14u, 14u, 13u, 14u, 14u, 13u, 13u, 14u, 13u, 13u, 13u, 13u,
+	  13u, 12u, 13u, 13u, 12u, 12u, 13u, 12u, 12u, 12u, 12u, 12u, 12u, 12u, 11u, 12u, 12u, 11u,
+	  12u, 11u, 11u, 12u, 11u, 11u, 11u, 11u, 11u, 11u, 11u, 10u, 11u, 11u, 10u, 11u, 10u, 11u,
+	  10u, 11u, 10u, 10u, 10u, 11u, 10u, 10u, 10u, 10u, 10u, 10u, 9u,  10u, 10u, 10u, 9u,  10u,
+	  10u, 9u,  10u, 9u,  10u, 9u,  9u,  10u, 9u,  9u,  10u, 9u,  9u,  9u,  9u,  9u,  9u,  9u,
+	  9u,  9u,  9u,  9u,  8u,  9u,  9u,  9u,  8u,  9u,  9u,  8u,  9u,  8u,  9u,  8u,  9u,  8u,
+	  9u,  8u,  8u,  8u,  9u,  8u,  8u,  8u,  9u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,  8u,
+	  8u,  8u,  8u,  8u,  7u,  8u,  8u,  8u,  7u,  8u,  8u,  8u,  7u,  8u,  7u,  8u,  8u,  7u,
+	  8u,  7u,  8u,  7u,  7u,  8u,  7u,  8u,  7u,  7u,  8u,  7u,  7u,  8u,  7u,  7u,  7u,  7u,
+	  8u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,  7u,
+	  7u,  6u,  7u,  7u,  0u,  0u,  0u,  0u,  0u,  0u }
 };

@@ -12,7 +12,8 @@ bytes for the emulator's check.
 --full makes that file (tools/board_files.py) for every board of the firmware but the first one of hw/tested.conf, whose
 table tools/gen_edid.py makes: the list spec/edid.tsv with this board's own product code and name (spec/monitors.tsv), worked out
 with this board's panel. The product code tells two boards with one kind of panel apart. For a board with a frame memory the file has
-two tables: the images that use the memory (make FRAMEMEM=1) offer the interlaced formats too.
+two tables: the images that use the memory (make FRAMEMEM=1) offer the interlaced formats too, and edid_feat.c beside it holds what their
+menu adds, the AMD VRR block (design:vrr).
 --check: fail when a file is another one. With SILMA_PAIR_DIR (make PANEL=, tools/target.py) the file is that of the
 board SILMA_BOARD with the panel SILMA_PANEL, in that folder.
 """
@@ -88,12 +89,27 @@ def boards():
     return [b for b in target.boards(ROOT) if b != target.first_board(ROOT)]
 
 
-def own(t, ilace=0):
-    """the EDID of the full firmware of such a board with its panel; @ilace: 1 = with the interlaced formats"""
+def described(t, ilace=0):
+    """the values of the EDID of the full firmware of such a board with its panel; @ilace: 1 = with the interlaced formats"""
     import gen_edid             # it asks for the pair of the board: a first image has none to name yet
     with open(os.path.join(ROOT, gen_edid.HEADER)) as fh:
         macros = gen_edid.header_macros(fh.read())
-    return bytes(edid_values.encode(edid_values.values(ROOT, dict(macros, EDID_ILACE_ON=ilace), t)))
+    return edid_values.values(ROOT, dict(macros, EDID_ILACE_ON=ilace), t)
+
+
+def own(t, ilace=0):
+    """the bytes of described()"""
+    return bytes(edid_values.encode(described(t, ilace)))
+
+
+def features(t):
+    """edid_feat.c of the images that use the board's frame memory: what their menu adds to the EDID (svc/svc_hdmi.c rx_replug()), the AMD
+    VRR block with the range that the display follows"""
+    import gen_edid
+    with open(os.path.join(ROOT, gen_edid.FEAT_HEADER)) as fh:
+        header = fh.read()
+    limits = {k: n.value for k, n in edid_values.panel_tables(ROOT, t)['limit'].items()}
+    return gen_edid.gen_feat(list(own(t, 1)), header, t, gen_edid.followed(described(t, 1), limits))
 
 
 def has_memory(board):
@@ -102,10 +118,13 @@ def has_memory(board):
 
 
 def full(check):
-    """edid_bytes.c of every board of boards(), or of the pair the build asks for"""
-    pair = os.environ.get('SILMA_PAIR_DIR')
-    files = {'%s/edid_bytes.c' % (pair or target.made_dir(t.board)): table(own(t), edid_values.SPEC, own(t, 1) if has_memory(t.board) else None)
-             for t in ([target.load(ROOT)] if pair else [target.load(ROOT, b) for b in boards()])}
+    """edid_bytes.c of every board of boards(), or of the pair the build asks for; edid_feat.c of those with a frame memory"""
+    pair, files = os.environ.get('SILMA_PAIR_DIR'), {}
+    for t in [target.load(ROOT)] if pair else [target.load(ROOT, b) for b in boards()]:
+        at, memory = pair or target.made_dir(t.board), has_memory(t.board)
+        files[at + '/edid_bytes.c'] = table(own(t), edid_values.SPEC, own(t, 1) if memory else None)
+        if memory:
+            files[at + '/edid_feat.c'] = features(t)
     board_files.put('first_edid', ROOT, files, check)
     return 0
 

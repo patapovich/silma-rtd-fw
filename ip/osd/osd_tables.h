@@ -61,7 +61,7 @@
 #define OSD_XFADE_OUT_STEP_MS 2u
 
 /* fade level writes at the display enable stop (spec/osd/README.md "Fade timing") */
-#define OSD_FADE_EDGE_GUARD_MS 2u     /* fade_edge_guard_ms */
+#define OSD_FADE_EDGE_GUARD_MS 3u     /* fade_edge_guard_ms */
 #define OSD_FADE_EDGE_WAIT_MS  4u     /* fade_edge_wait_ms */
 #define OSD_FADE_SEEK_MAX_MS   100u   /* fade_seek_max_ms */
 #define OSD_FADE_FREERUN_US    16667u /* fade_freerun_us */

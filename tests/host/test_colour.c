@@ -1599,9 +1599,9 @@ static void test_pattern_level(void)
 
 /*
  * the port bytes of the sRGB matrix, computed apart from the generator: coefficients minus the
- * identity in 1/4096, 370 -252 -118, 28 -197 70, -9 113 -510
+ * identity in 1/4096, 37 -48 11, 35 -266 40, 16 34 -769
  */
-static const int srgb_want[9] = { 370, -252, -118, 28, -197, 70, -9, 113, -510 };
+static const int srgb_want[9] = { 37, -48, 11, 35, -266, 40, 16, 34, -769 };
 
 /* the colour preset sRGB (ip/colour/srgb.c): the load with the stages off, then the enables */
 /* ip/colour/contrast.c is not in this test: its white, set by hand */
@@ -2107,7 +2107,7 @@ static void test_srgb(void)
 }
 
 /* the port bytes of the HDR matrix, computed apart from the generator: less the identity, 1/2048 */
-static const int hdr_want[9] = { 1677, -1449, -228, -220, 149, 22, -47, -114, -42 };
+static const int hdr_want[9] = { 1386, -1242, -144, -210, 109, 5, -19, -153, -188 };
 
 /* an HDR signal (design:hdr): both tables of its curve, a matrix no setting changes */
 static void test_hdr_chain(void)

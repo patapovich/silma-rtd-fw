@@ -21,6 +21,8 @@ fields	RGB range	input_range	input_range	-	the row of the page colour, which thi
 fields	Motion start	fields_way	fields_way	-	svc_fields.way (svc/svc_fields.c); the page is in the menu of a board with a frame memory only (spec/osd/menu_mem.tsv), and it opens only in images with FRAMEMEM=1
 turn	RGB range	input_range	input_range	-	the row of the page colour, which this page stands in for (tools/osd_design.py STAND_INS): one value slot for both
 turn	Turn picture	picture_turn	picture_turn	-	the path of the picture through the frame memory (svc/svc_mem.c); the page is in the menu of a board with a frame memory only (spec/osd/menu_mem.tsv), and it opens only in images with FRAMEMEM=1
+turn	VRR	vrr	vrr	press	the store value vrr: the V totals the display follows (svc/svc_vrr.c, design:vrr); the receiver service makes the source start anew (svc/svc_hdmi.c, EV_REPLUG)
+turn	AMD VRR	freesync	freesync	press	as VRR, the store value freesync: the served EDID has the AMD VRR block too
 colour	HDR	hdr	hdr	press	the store value hdr: the served EDID (svc_audio_values(), spec/video/hdr.md) and the picture of an HDR signal; the row is in the images with the audio output only (spec/osd/menu_audio.tsv)
 colour	VRR	vrr	vrr	press	the store value vrr: what the served EDID offers (svc/svc_audio_set.c) and the V totals the display follows (svc/svc_vrr.c, design:vrr); the row is in the images with the audio output only (spec/osd/menu_audio.tsv)
 colour	AMD VRR	freesync	freesync	press	as VRR, the store value freesync

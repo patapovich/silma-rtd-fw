@@ -28,16 +28,17 @@
 /* pops in a row on one timing (about 3 s at two frames of 60 Hz a pop) that end it */
 #define VRR_STEADY_POPS 90u
 
-static struct {
-	uint16_t lo; /* V totals the display follows */
-	uint16_t hi; /* no window while 0 */
-	union {
-		uint16_t t_out; /* shown input: tick of the first pop outside the window */
-		uint16_t last;  /* refused input: V total of its last pop */
-	} u;
-	uint8_t out;    /* pops outside since t_out */
-	uint8_t steady; /* pops in a row that agree */
-} XDATA vrr;
+#if SILMA_FRAMEMEM
+#if defined(__SDCC) && CHIP_WORK_ABS
+#include "kernel/kshared.h" /* X_VRR_WIN_LEN */
+STATIC_ASSERT(sizeof(struct svc_vrr_win) <= X_VRR_WIN_LEN, "the room in kernel/mem_state_abs.s");
+#else
+struct svc_vrr_win XDATA svc_vrr_win;
+#endif
+#define vrr svc_vrr_win
+#else
+static struct svc_vrr_win XDATA vrr;
+#endif
 
 /* vrr-window: from vrr.lo to vrr.hi less the blank; one line of measure jitter each end */
 #define VRR_LO_ADD (panel.dv_min_full - VIDEO_VTOTAL_SLACK)
@@ -159,6 +160,10 @@ void svc_vrr_fold(struct video_timing XDATA *pop) BANKED
 {
 	if (!vrr.hi)
 		return;
+#if SVC_VRR_LOST_LINE
+	if (pop->v_active & 1u) /* its first line is missing, svc_hdmi.c rx_vary_whole() */
+		pop->v_active++;
+#endif
 	if (vrr_inside(pop->v_total)) {
 		pop->v_total = SVC_IN_HDMI.t.v_total;
 		return;

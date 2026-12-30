@@ -7543,7 +7543,6 @@ BANK4_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	$(BDIR)/menu_cfg.c \
-	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -7586,6 +7585,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/disp_tune.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
@@ -7818,7 +7818,6 @@ BANK4_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	$(BDIR)/menu_cfg.c \
-	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
@@ -7860,6 +7859,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/disp_tune.c \
 	svc/svc_vrr.c \
 	svc/svc_panel_data.c \
 	lib/panel_facts.c \
@@ -7909,6 +7909,9 @@ CSRCS := \
 	hal/led_soft.c \
 	hal/bl_pwm.c \
 	kernel/bl_pwm_run.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group_rl6432.c \
@@ -8090,10 +8093,12 @@ BANK4_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	$(BDIR)/menu_cfg.c \
-	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
@@ -8134,6 +8139,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/disp_tune.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
@@ -8190,6 +8196,9 @@ CSRCS := \
 	ip/dbgslave/dbgslave_dbg.c \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group_rl6432.c \
@@ -8381,11 +8390,13 @@ BANK4_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	$(BDIR)/menu_cfg.c \
-	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/bl_duty.c
 BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
@@ -8427,6 +8438,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/disp_tune.c \
 	svc/svc_vrr.c \
 	svc/svc_panel_data.c \
 	lib/panel_facts.c \
@@ -8479,6 +8491,9 @@ CSRCS := \
 	hal/clk_pll.c \
 	hal/led_soft.c \
 	hal/bl_hw.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group_rl6432.c \
@@ -8658,10 +8673,12 @@ BANK4_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	$(BDIR)/menu_cfg.c \
-	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
@@ -8701,6 +8718,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/disp_tune.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
@@ -8756,6 +8774,9 @@ CSRCS := \
 	ip/dbgslave/dbgslave_dbg.c \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
 	ip/dbgslave/dbgslave.c \
 	ip/pwr/pwr_group_rl6432.c \
@@ -8945,10 +8966,12 @@ BANK4_SRCS := \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
 	$(BDIR)/menu_cfg.c \
-	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
 BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
@@ -8990,6 +9013,7 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
+	lib/disp_tune.c \
 	svc/svc_vrr.c \
 	svc/svc_panel_data.c \
 	lib/panel_facts.c \

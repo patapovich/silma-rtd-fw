@@ -97,7 +97,7 @@ extern const uint8_t CODE g24_og[95u];
 extern const uint8_t CODE gsrgb_og[113u];
 #if SILMA_HDR_IN
 extern const uint8_t CODE pq_og[225u];
-extern const uint8_t CODE hlg_og[206u];
+extern const uint8_t CODE hlg_og[214u];
 #endif
 
 /*

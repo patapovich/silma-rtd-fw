@@ -93,9 +93,11 @@ struct policy_panel {
  * @lim_hi: highest value the image takes, in @unit (0 = no upper limit)
  * @in_half: images with bob: 1 = the input is a field, on average half a line longer than its V
  *           total (that of the shorter field; spec/video/interlace.md B6), else 0
- * @own_rate: images with the frame memory: 0 = the display follows the input; else @dv, @dclk_khz
- *            and @lr_hz are a frame rate of the panel's own and the picture comes out of the
- * memory, with at most this many columns / POLICY_OWN_COLUMNS or all of them (POLICY_OWN_ALL)
+ * @own_rate: images with the frame memory: 0 = the display follows the input, line by line;
+ *            POLICY_OWN_LINES = it follows the input's frames with longer lines, @dv of them, and
+ *            the picture comes out of the memory; else @dv, @dclk_khz and @lr_hz are a frame rate
+ *            of the panel's own and the picture comes out of the memory, with at most this many
+ *            columns / POLICY_OWN_COLUMNS or all of them (POLICY_OWN_ALL)
  */
 struct mode_decision {
 	uint8_t reason;
@@ -128,6 +130,7 @@ struct mode_decision {
 
 #define POLICY_OWN_COLUMNS 8u    /* unit of mode_decision.own_rate */
 #define POLICY_OWN_ALL     0xFFu /* every column of the input is stored */
+#define POLICY_OWN_LINES   1u    /* less than any picture's columns */
 
 /* mode_policy_step(): the decision needs another step (no E_* code has this value) */
 #define POLICY_MORE 0xFFu

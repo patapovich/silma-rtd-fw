@@ -1312,28 +1312,70 @@ static void test_colour_rows(void)
 	svc_menu_values();
 }
 
+#if SILMA_FRAMEMEM
+struct svc_fields XDATA svc_fields;
+uint8_t XDATA svc_mem_state;
+static int turn_asked = -1; /* the last svc_mem_turn(), -1: none */
+
+void svc_mem_turn(uint8_t on)
+{
+	turn_asked = on;
+}
+
+/* closed -> the page Source of a memory that works, the row at the top */
+static void open_turn_page(void)
+{
+	svc_fields.state = FIELDS_OFF;
+	/* no memory answers: the plain page */
+	svc_mem_state = MEM_FAILED;
+	open_page(BOARD_MENU_PAGE_COLOUR);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR, "page %u", osd_menu_page());
+	sample(KEV_BACK);
+	svc_mem_state = MEM_READY;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_TURN && osd_menu_row() == 0u &&
+		       page_asked == OSD_PG_PAGE_TURN,
+	       "page %u row %u, OSD page %u", osd_menu_page(), osd_menu_row(), page_asked);
+}
+#endif
+
+/* the page Source that has the rows VRR and AMD VRR, and the way to it */
+#ifdef BOARD_MENU_PAGE_AUDIO
+#define SOURCE_ROWS_PAGE BOARD_MENU_PAGE_COLOUR
+#define open_source()    open_page(BOARD_MENU_PAGE_COLOUR)
+#elif SILMA_FRAMEMEM
+#define SOURCE_ROWS_PAGE BOARD_MENU_PAGE_TURN
+#define open_source()    open_turn_page()
+#endif
+
 /*
  * the rows HDR (spec/video/hdr.md), VRR and AMD VRR (design:vrr) of the page Source: the images
- * with the page Sound have them, a change is in force at its OK, the choice index is the stored
- * value; the store is the only consumer, so a refusal keeps the old value. A DEBUG DP image has no
- * HDR picture and refuses that change
+ * with the page Sound have them, those with a frame memory the last two; a change is in force at
+ * its OK, the choice index is the stored value; the store is the only consumer, so a refusal keeps
+ * the old value. A DEBUG DP image has no HDR picture and refuses that change
  */
 static void source_row(uint8_t use, uint8_t id, bool takes)
 {
 	uint8_t s = slot_of(use);
-#ifdef BOARD_MENU_PAGE_AUDIO
-	const struct menu_page CODE *pg = &board_menu_pages[BOARD_MENU_PAGE_COLOUR];
+#ifdef SOURCE_ROWS_PAGE
+	const struct menu_page CODE *pg = &board_menu_pages[SOURCE_ROWS_PAGE];
 	uint8_t r = 0u;
 	uint8_t v;
 
+	if (use == MENU_USE_ABSENT) {
+		EXPECT(SILMA_FRAMEMEM && id == SV_HDR && s == BOARD_MENU_SLOTS, "value %u: no row",
+		       id);
+		return;
+	}
 	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[id] && sv_max[id] == 1u,
 	       "slot %u: the store's default and range", s);
-	open_page(BOARD_MENU_PAGE_COLOUR);
+	open_source();
 	while (r < pg->count && (pg->rows[r].kind != MENU_ROW_ENUM || pg->rows[r].slot != s))
 		r++;
 	while (r < pg->count && osd_menu_row() != r)
 		sample(KEV_DOWN);
-	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR && osd_menu_row() == r, "row %u of %u", r,
+	EXPECT(osd_menu_page() == SOURCE_ROWS_PAGE && osd_menu_row() == r, "row %u of %u", r,
 	       pg->count);
 	for (v = 1u; v <= 3u; v++) {
 		store_puts = 0u;
@@ -1374,10 +1416,15 @@ static void source_row(uint8_t use, uint8_t id, bool takes)
 	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
 	store[id] = sv_default[id];
 	svc_menu_values();
+#if SILMA_FRAMEMEM
+	svc_mem_state = 0u;
+#endif
 #else
 	(void)id;
 	(void)takes;
-	EXPECT(s == BOARD_MENU_SLOTS, "%s", "no such row");
+	/* the menu of a board with a frame memory has them on a page this image never opens */
+	EXPECT((s != BOARD_MENU_SLOTS) == (STAND_IN_PAGES != 0u && use != MENU_USE_ABSENT), "%s",
+	       "no such row");
 #endif
 }
 
@@ -1393,15 +1440,6 @@ static void test_source_rows(void)
  * opens in place of the other one while such a picture is shown, and only in an image that shows it
  */
 #if SILMA_FRAMEMEM
-struct svc_fields XDATA svc_fields;
-uint8_t XDATA svc_mem_state;
-static int turn_asked = -1; /* the last svc_mem_turn(), -1: none */
-
-void svc_mem_turn(uint8_t on)
-{
-	turn_asked = on;
-}
-
 static void test_fields_page(void)
 {
 	uint8_t s = slot_of(MENU_USE_FIELDS_WAY);
@@ -1470,18 +1508,7 @@ static void test_turn_page(void)
 
 	EXPECT(sv_default[SV_PICTURE_TURN] == 0u && board_menu_init[s] == 0u, "%s",
 	       "a picture is not turned by itself");
-	svc_fields.state = FIELDS_OFF;
-	/* no memory answers: the plain page */
-	svc_mem_state = MEM_FAILED;
-	open_page(BOARD_MENU_PAGE_COLOUR);
-	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR, "page %u", osd_menu_page());
-	sample(KEV_BACK);
-	svc_mem_state = MEM_READY;
-	sample(KEV_OK);
-	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_TURN && osd_menu_row() == 0u &&
-		       page_asked == OSD_PG_PAGE_TURN,
-	       "page %u row %u, OSD page %u", osd_menu_page(), osd_menu_row(), page_asked);
+	open_turn_page();
 	EXPECT(board_menu_pages[BOARD_MENU_PAGE_TURN].rows[0].slot ==
 		       board_menu_pages[BOARD_MENU_PAGE_COLOUR].rows[0].slot,
 	       "%s", "one value for the RGB range of both pages");

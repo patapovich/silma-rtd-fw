@@ -24,6 +24,7 @@ uint8_t XDATA svc_mem_state;
 struct scaler_fields XDATA scaler_fields;
 
 static int entries, in_memory;
+uint8_t XDATA scaler_store_lead;
 static int plans[SCALER_SHOWS];
 static struct scale_pass up[SCALER_SHOWS];
 

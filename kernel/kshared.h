@@ -289,8 +289,9 @@ extern volatile uint8_t DATA k_cur_ev;
  * lock log, the CEC frames and the cell search above, which no image of that chip has. Its layout
  * L1b images have the state of the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler
  * window; its images with the frame memory have the values of the memory's start and of interlaced
- * pictures at DFC0-DFFF, DEF0-DEFF and DDEC-DDF3 (kernel/mem_state_abs.s). Free there: DDF4-DDFF,
- * in the other images those three places too. Not cleared at boot
+ * pictures at DFC0-DFFF, DEF0-DEFF and DDEC-DDF3 and the window of variable refresh at DDF4-DDFB
+ * (kernel/mem_state_abs.s). Free there: DDFC-DDFF, in the other images those places too. Not
+ * cleared at boot
  */
 #define X_UPD_LG        0xDF00u /* struct upd_log */
 #define X_UPD_CI        0xDF60u /* struct upd_ci_state */
@@ -300,6 +301,7 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_FIELDS_ST_LEN 32u     /* struct svc_fields at DFE0, behind both */
 #define X_FIELDS_UP_LEN 12u     /* struct scaler_fields at DEF0, scaler_store behind it */
 #define X_STORE_PIC_LEN 8u      /* struct scaler_pic at DDEC */
+#define X_VRR_WIN_LEN   8u      /* struct svc_vrr_win at DDF4, behind it */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */

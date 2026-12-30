@@ -312,6 +312,9 @@ LG LP097QX1   (hw/panels/lp097qx1.conf)
     vertical blank                 up to 2000 us
     refresh                        from 10 Hz
     h total                        2160 .. 2880
+  [measured light]
+    white                          129 cd/m2
+    black                          0.139 cd/m2
   [reports]
     ids                            APP C104
 [exit 0]

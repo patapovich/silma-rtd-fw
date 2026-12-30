@@ -77,6 +77,12 @@ turn	RGB range	Full	Black is 0, as from a computer
 turn	Turn picture		For a panel hung upside down
 turn	Turn picture	Off	The picture as it comes
 turn	Turn picture	180°	The picture upside down
+turn	VRR		Variable refresh, for games
+turn	VRR	Off	Press = VRR off
+turn	VRR	On	Press = VRR on
+turn	AMD VRR		Variable refresh, AMD graphics
+turn	AMD VRR	Off	Press = AMD VRR off
+turn	AMD VRR	On	Press = AMD VRR on
 osd	Rotation		Turns the menu, not the picture
 osd	Position		Where the menu sits
 osd	Transparency		How see-through the menu is

@@ -212,6 +212,29 @@ static void test_turned(void)
 	scaler_store = 0u;
 }
 
+/*
+ * a trip of the display watchdog that no fault flag tells: the chip took the
+ * frame sync off and put the background on. A free run the firmware asked for is none
+ */
+static void test_tripped(void)
+{
+	scaler_watchdog_arm();
+	memset(cells, 0, sizeof(cells)); /* the ones it wrote cleared the flags */
+	scaler_frame_sync(true);
+	EXPECT_EQ(cells[DTG_CTRL_REG], 0x0Bu); /* as the board reads with a picture shown */
+	EXPECT(!scaler_watchdog_tripped(), "armed, a picture that follows");
+	scaler_background(true);
+	EXPECT(!scaler_watchdog_tripped(), "black by the firmware (AV mute)");
+	cells[DTG_CTRL_REG] = 0x23u; /* as the board read after the trip */
+	EXPECT(scaler_faults() == SCALER_FAULT_NONE, "no fault flag tells it");
+	EXPECT(scaler_watchdog_tripped(), "the chip took the frame sync off");
+	scaler_frame_sync(false);
+	EXPECT(!scaler_watchdog_tripped(), "a free run of our own");
+	cells[DTG_CTRL_REG] = 0x23u;
+	scaler_watchdog_disarm();
+	EXPECT(!scaler_watchdog_tripped(), "disarmed");
+}
+
 int main(void)
 {
 	static const uint8_t senses[] = { 0x83u, 0xC3u }; /* without and with the inversion */
@@ -223,5 +246,6 @@ int main(void)
 		one_mode(720u, 240u, 0u, senses[i]);
 	}
 	test_turned();
+	test_tripped();
 	return expect_summary("test_fields_sense");
 }

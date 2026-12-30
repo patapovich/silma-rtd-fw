@@ -33,6 +33,12 @@
 #define PATTERN_START 0x5Au
 #define PATTERN_TAPS  0xB8u
 
+/* what the functions below work on, one place for all of them: XDATA is short */
+static struct {
+	uint8_t block; /* the block under test */
+	uint8_t v;     /* the next byte of its pattern; the steps of a delay line */
+} XDATA work;
+
 /**
  * frame_mem_supply() - the supply of the memory on
  *
@@ -58,24 +64,24 @@ uint8_t frame_mem_ready(void)
 	return reg_ftest(MEM_DRAM_STATUS_READY);
 }
 
-/* the port at a block, its buffer index at 0 */
-static void block_at(uint8_t block)
+/* the port at the block, its buffer index at 0; the first byte of the pattern */
+static void block_at(void)
 {
-	reg_wr(MEM_DRAM_PORT_ADDR_H_REG, block >> BLOCK_HIGH_SHIFT);
-	reg_wr(MEM_DRAM_PORT_ADDR_M_REG, (uint8_t)(block << BLOCK_MID_SHIFT));
+	work.v = work.block ^ PATTERN_START;
+	if (work.v == 0u)
+		work.v = PATTERN_START;
+	reg_wr(MEM_DRAM_PORT_ADDR_H_REG, work.block >> BLOCK_HIGH_SHIFT);
+	reg_wr(MEM_DRAM_PORT_ADDR_M_REG, (uint8_t)(work.block << BLOCK_MID_SHIFT));
 	reg_wr(MEM_DRAM_PORT_ADDR_L_REG, REG_FIELDS_OFF);
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_NONE);
 }
 
-static uint8_t pattern_first(uint8_t block)
+static void pattern_next(void)
 {
-	block ^= PATTERN_START;
-	return block ? block : PATTERN_START;
-}
-
-static uint8_t pattern_next(uint8_t v)
-{
-	return v & 1u ? (uint8_t)((v >> 1) ^ PATTERN_TAPS) : v >> 1;
+	if (work.v & 1u)
+		work.v = (uint8_t)((work.v >> 1) ^ PATTERN_TAPS);
+	else
+		work.v >>= 1;
 }
 
 /**
@@ -86,13 +92,13 @@ static uint8_t pattern_next(uint8_t v)
  */
 void frame_mem_put(uint8_t block)
 {
-	uint8_t v = pattern_first(block);
 	uint8_t i;
 
-	block_at(block);
+	work.block = block;
+	block_at();
 	for (i = BLOCK_BYTES; i != 0u; i--) {
-		reg_wr(MEM_DRAM_PORT_DATA_REG, v);
-		v = pattern_next(v);
+		reg_wr(MEM_DRAM_PORT_DATA_REG, work.v);
+		pattern_next();
 	}
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_WRITE);
 	hal_delay_us(PORT_US);
@@ -108,10 +114,10 @@ void frame_mem_put(uint8_t block)
  */
 uint8_t frame_mem_get(uint8_t block)
 {
-	uint8_t v = pattern_first(block);
 	uint8_t i;
 
-	block_at(block);
+	work.block = block;
+	block_at();
 	for (i = BLOCK_BYTES; i != 0u; i--)
 		reg_wr(MEM_DRAM_PORT_DATA_REG, REG_FIELDS_OFF);
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_READ);
@@ -120,9 +126,9 @@ uint8_t frame_mem_get(uint8_t block)
 		return 0u;
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_NONE);
 	for (i = BLOCK_BYTES; i != 0u; i--) {
-		if (reg_rd(MEM_DRAM_PORT_DATA_REG) != v)
+		if (reg_rd(MEM_DRAM_PORT_DATA_REG) != work.v)
 			return 0u;
-		v = pattern_next(v);
+		pattern_next();
 	}
 	return 1u;
 }
@@ -149,31 +155,29 @@ static void port_busy(uint8_t cmd)
  */
 uint8_t frame_mem_half(uint8_t which)
 {
-	uint8_t n;
-
 	if (which == FRAME_MEM_CLOCK) {
 		reg_wr(MEM_DRAM_PHASE_LOAD_REG,
 		       MEM_DRAM_PHASE_LOAD_WRITE_IDLE_ON | MEM_DRAM_PHASE_LOAD_HOLD_ON);
 		reg_wr(MEM_DRAM_CK_CAL_REG, MEM_DRAM_CK_CAL_ON_ON);
 		hal_delay_us(MEASURE_US);
-		n = reg_frd(MEM_DRAM_CK_STEPS_STEPS);
+		work.v = reg_frd(MEM_DRAM_CK_STEPS_STEPS);
 	} else if (which == FRAME_MEM_WRITE) {
 		reg_fwr_name(MEM_DRAM_WR_CAL_ON, MEM_DRAM_WR_CAL_ON_ON);
 		port_busy(MEM_DRAM_PORT_CMD_CMD_WRITE);
-		n = reg_frd(MEM_DRAM_WR_STEPS_STEPS);
+		work.v = reg_frd(MEM_DRAM_WR_STEPS_STEPS);
 		reg_fwr_name(MEM_DRAM_WR_CAL_ON, MEM_DRAM_WR_CAL_ON_OFF);
 	} else if (which == FRAME_MEM_DQS0_RISE || which == FRAME_MEM_DQS1_RISE) {
 		reg_fwr_name(MEM_DRAM_RD_RISE_CAL_ON, MEM_DRAM_RD_RISE_CAL_ON_ON);
 		port_busy(MEM_DRAM_PORT_CMD_CMD_READ);
-		n = reg_frd(MEM_DRAM_RD_RISE_STEPS_STEPS);
+		work.v = reg_frd(MEM_DRAM_RD_RISE_STEPS_STEPS);
 		reg_fwr_name(MEM_DRAM_RD_RISE_CAL_ON, MEM_DRAM_RD_RISE_CAL_ON_OFF);
 	} else {
 		reg_fwr_name(MEM_DRAM_RD_FALL_CAL_ON, MEM_DRAM_RD_FALL_CAL_ON_ON);
 		port_busy(MEM_DRAM_PORT_CMD_CMD_READ);
-		n = reg_frd(MEM_DRAM_RD_FALL_STEPS_STEPS);
+		work.v = reg_frd(MEM_DRAM_RD_FALL_STEPS_STEPS);
 		reg_fwr_name(MEM_DRAM_RD_FALL_CAL_ON, MEM_DRAM_RD_FALL_CAL_ON_OFF);
 	}
-	return n;
+	return work.v;
 }
 
 /**

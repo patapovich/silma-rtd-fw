@@ -19,7 +19,7 @@
 #define EDID_FEAT_VRR 0x04u /* (feature set bit): variable refresh (design:vrr) */
 #define EDID_FEATS    3u    /* feature n has bit n of the set */
 
-#define EDID_FEAT_BLK_MAX 9u /* the largest feature: the AMD VRR data block */
+#define EDID_FEAT_BLK_MAX 11u /* the largest feature: HDR with luminance bytes */
 
 /* places in the extension block, as offsets of the 256-byte table */
 #define EDID_CTA_DTD_AT   0x82u /* where the detailed timings start */

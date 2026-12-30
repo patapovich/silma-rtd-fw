@@ -848,7 +848,7 @@ See `docs/disp_states.md`.
 ## vrr: variable refresh over HDMI
 
 - A VRR source keeps its pixel clock, H total and active size and changes the V total (the V
-  blank) from frame to frame. Silma has no frame buffer: the display runs in frame sync, one
+  blank) from frame to frame. Without a frame memory the display runs in frame sync, one
   display frame per input frame, with the display line rate locked to the input line rate. The
   display timing generator starts each display frame on the input V sync, so a longer input
   frame gives a longer display V blank by itself, frame by frame, up to the watchdog DV total
@@ -944,7 +944,19 @@ See `docs/disp_states.md`.
 | Faster base timing (shorter active time) | the same 2.3 ms: 101.2 kHz lines 57.2-65.5 Hz, a wider ratio never | out: line rate cap of the panel |
 | Slower base timing (48 Hz) | about 43-48 Hz, a band of its own | a fixed-rate plan does the same |
 | Source repeats frames under the range | needs highest >= 2 x lowest rate; here 1.13 x | out |
-| Frame memory in the chip | the panel at a fixed rate, any input rate | out: the RL6492 has none |
+| Frame memory in the chip | a full picture at any steady rate from 24 Hz up, following as before around it | the RTD2556T board; the RL6492 has none |
+
+- Frame memory (`POLICY_OWN_LINES`, `spec/board/rtd2556t_97.md` "Frame memory" 11): an input whose
+  blank is too long for the panel gets display lines longer than its own, still one display frame
+  for one input frame. The picture is as late as any out of the memory, nothing is repeated.
+- HDMI mode against DVI mode on the RTD2556T board: with a DVI source every
+  frame is right. In HDMI mode the first line of the picture is missing in the measure of each
+  frame that has not the length of the one before, and the scaler's fault flags come with it.
+  The receiver and `svc_vrr_fold()` give the size its line back, which is enough for a rate that
+  settles; a rate that moves all the time still parks the picture again and again. A MiSTer sends
+  DVI to a display whose EDID offers no sound, as this board's does. Whether its transmitter or
+  the receiver loses the line is not known: no other source was tried, and the runs of the RL6492
+ had another one.
 
 - EDID: the generator can write the AMD VRR data block (OUI 00-00-1A, version 1.1, minimum
   and maximum refresh; layout as the public decoder edid-decode prints it, no public AMD
@@ -955,7 +967,18 @@ See `docs/disp_states.md`.
   48 Hz and its highest at least 100 Hz, or not given (edid-decode). A source would go to 48 Hz.
 - A change of `vrr` or `freesync` gives a hot-plug pulse as a changed EDID does, block or not: the
   source starts anew and that lock takes the setting. Images without the audio service take it at
-  the next lock.
+  the next lock, but for those with a frame memory, which have the two rows in their menu.
+- Images with a frame memory and no audio (`svc/svc.h` SVC_RX_REPLUG): the settings store posts
+  EV_REPLUG and the receiver service (`svc/svc_hdmi.c` `rx_replug()`) does the rest with the states
+  it has for a start: the line low, the EDID written, the lock given up, the line up again after
+  200 ms in RXS_HPD. A source that takes no notice of the line gets a new lock with the setting all
+  the same. Asleep, the line rises with the next look. There `vrr` only makes the display follow;
+  `freesync` puts the AMD VRR block into the EDID too [a source that is told by hand needs no block, and in HDMI mode this board does not follow yet, BL-643, so a computer should not start it by itself]. The block's lowest rate is the slowest that the display follows in the preferred
+  timing, worked out by `tools/gen_edid.py` `followed()` from the panel's limits: 53 Hz. The highest
+  one is 64 Hz, not the timing's own 60: a Linux source takes a display for variable only with more
+  than 10 Hz between the two, and no source goes above the rate of the
+  timing, whose blank it can only make longer. On the RTD2556T board the picture of a MiSTer is back
+  0.8 s after a change of a row at the latest.
 - Gate: `tests/host/test_edid_caps.c` sends both ends of a listed AMD VRR range through the
   policy with the preferred timing's clock and H total and a stretched V total; both must plan at
   tier 0. The test also shows the gate bites (55-60 Hz passes, 30 Hz fails on the panel's
@@ -1195,13 +1218,14 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   (spec/menu/consumers.tsv). The colour preset takes its part off the same codes.
 - **Colour presets** (`spec/colour/matrices.tsv`, `svc_disp_values()`): the stored setting `colour` (VCP 0x14) in the
   same gain stage: Native = the panel as it is, Neutral 6500 K (the default), Warm 5000 K, Cool 9300 K. Each is three
-  gains on signal codes, at most 1, computed from the panel's typical primaries and white and its typical gamma
-  2.2 (tools/gen_colour_matrices.py): on a power-law panel a gain on codes is the same gain in light at every level, so all greys
+  gains on signal codes, at most 1, computed from the measured primaries, white and mean gamma
+  2.155 of one panel of the first board (tools/gen_colour_matrices.py; every board uses them): on a power-law panel a gain on codes is the same gain in light at every level, so all greys
   get the white of the preset. A preset keeps `code x cut / 256` off the gain code of a channel, after the Contrast. Neutral = 1,
-  0.988, 0.953 (R, G, B), 2.5 % less light at white; Warm and Cool 19 % less. No reading of a panel stands behind these
-  numbers: a meter replaces them (Calibrated). The board gives the computed codes for every preset, by command and by DDC/CI;
+  0.977, 0.914 (R, G, B), 5 % less light at white, Warm 18 %, Cool 13 %. The measured panel is no power law, so the greys still
+  drift a little: reckoned from its readings Neutral has white at 0.3129 0.3292 and greys 1.9 off on average (CIEDE2000; 4.5
+  Native); only Calibrated takes that out. The board gives the computed codes for every preset, by command and by DDC/CI;
   of 160 traced changes none showed a mixed frame.
-  Computed for sRGB content on the typical panel (CIEDE2000 mean over the colours
+  Computed for sRGB content on a panel of the datasheet's values (CIEDE2000 mean over the colours
   above, white = D65): 2.31 native, 1.69 Neutral, 1.47 with the sRGB matrix on codes added, 0.59 in the linear-light
   chain, which is the preset sRGB below. Limits: only Native at Contrast 50 passes the picture
   exactly, the others round in the gain stage (the D-dither covers the step to 8 bits); above Contrast 50 the uncut
@@ -1209,12 +1233,11 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   image before the read arm) the preset is Native, so a bench picture stays exact. The menu row shows only the
   default's name and cannot be changed yet (no OSD memory for the other names, spec/menu/consumers.tsv): DDC/CI is the way to another preset, not saved.
 - **Colour preset sRGB** (value 4 of `colour`, VCP 0x14 code 01; `ip/colour/srgb.c`): sRGB content in linear light. The input
-  gamma decodes sRGB, the 3x3 matrix takes sRGB / D65 to the panel, the output gamma is the panel encoding 1 / 2.2; the gain
+  gamma decodes sRGB, the 3x3 matrix takes sRGB / D65 to the panel, the output gamma is the panel encoding 1 / 2.11 (tone_panel_gamma); the gain
   stage before them keeps the Contrast alone. The matrix has no Bradford adaptation: its rows sum to the panel light of D65
-  (1, 0.976, 0.901), so the white is right at every grey, where gains on signal codes are only right on a power-law curve.
-  Computed with the stage arithmetic for the typical panel (CIEDE2000, white D65, 512 colours / 255 greys): mean 0.42 / 0.01,
-  Neutral 1.96 / 0.56, native 2.62 / 2.92; the largest error (2.7) is the panel's gamut edge near cyan. No meter reading stands
-  behind it. The tables (`ip/colour/colour_srgb.c`, 399 B) go in while the stages are off, in parts of about 2 ms at most, a handler pass each; the
+  (1, 0.953, 0.824), so the white is right at every grey, where gains on signal codes are only right on a power-law curve.
+  Reckoned from the readings of the measured panel (CIEDE2000, white D65, 216 colours / 51 greys): mean 0.9 / 1.8, largest 2.5;
+  what is left is the panel's own curve, which no power law follows. The tables (`ip/colour/colour_srgb.c`, 399 B) go in while the stages are off, in parts of about 2 ms at most, a handler pass each; the
   three enables follow in the next display blank with the gain codes. The clean-frame wait before every show loads them again. Images: all but
   DEBUG DP, which has no room and shows Neutral. A linear-light chain keeps fewer steps near black than codes do; the
   latch of the output gamma (1/256 code) carries them. The board gives the computed values by command and by DDC/CI, after a
@@ -1312,7 +1335,7 @@ points (OF-HDR-DEPTH).
 - **On = tone map**: the EDID declares PQ, HLG, BT.2020 and YCbCr; the receiver reads the DRM InfoFrame and the AVI
   colorimetry; while the source says PQ or HLG the colour service loads a computed tone-map table into the output
   gamma table and a BT.2020 -> panel matrix (design:colour). The panel's luminance goes into the EDID only from a
-  meter reading.
+  meter reading (`[measured light]` of the panel's file); a panel without one leaves it out.
 - **8 bits first**: HDR On works first at 8 bits per component; 10-bit deep colour is a receiver item.
 - **Proof without an HDR source**: the tables are computed, so the D CRC model predicts them on the bench patterns;
   the receiver part needs a source that sends the DRM InfoFrame (the bench Pi).

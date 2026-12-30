@@ -11,7 +11,7 @@
 # The colour presets (spec/settings/values.tsv colour) are channel gains on signal codes, no matrix: the linear-light gains that
 # bring the panel white to the white of the preset, the largest one 1, each to the power 1 / mtx_panel_gamma. On a panel with
 # that gamma every grey then has the white of the preset. The same generator writes them to ip/colour/colour_presets.h as the
-# part taken off the gain code, in 1 / mtx_cut_one. Computed from typical panel data, no meter reading.
+# part taken off the gain code, in 1 / mtx_cut_one. The panel values are meter readings of one LP097QX1; every board uses them.
 # The colour preset sRGB (4) is a matrix in linear light instead: sRGB primaries and D65 straight to the panel, divided by its
 # largest row sum; its curves are the srgb_* rows of curves.tsv.
 # Saturation and hue (VCP 0x8A, 0x90) turn the colours about the luma of BT.709 (luma.tsv kr, kb) in the same stage: the mtx_sh_* rows.
@@ -32,14 +32,14 @@ mtx_bt2020_gx	0.170	-	BT.2020 green primary, CIE 1931 x
 mtx_bt2020_gy	0.797	-	BT.2020 green primary, CIE 1931 y
 mtx_bt2020_bx	0.131	-	BT.2020 blue primary, CIE 1931 x
 mtx_bt2020_by	0.046	-	BT.2020 blue primary, CIE 1931 y
-mtx_panel_rx	0.642	-	panel red primary, CIE 1931 x
-mtx_panel_ry	0.325	-	panel red primary, CIE 1931 y
-mtx_panel_gx	0.315	-	panel green primary, CIE 1931 x
-mtx_panel_gy	0.609	-	panel green primary, CIE 1931 y
-mtx_panel_bx	0.154	-	panel blue primary, CIE 1931 x
-mtx_panel_by	0.054	-	panel blue primary, CIE 1931 y
-mtx_panel_wx	0.306	-	panel native white, CIE 1931 x
-mtx_panel_wy	0.320	-	panel native white, CIE 1931 y
+mtx_panel_rx	0.6502	-	panel red primary, CIE 1931 x
+mtx_panel_ry	0.3278	-	panel red primary, CIE 1931 y
+mtx_panel_gx	0.3037	-	panel green primary, CIE 1931 x
+mtx_panel_gy	0.6039	-	panel green primary, CIE 1931 y
+mtx_panel_bx	0.1477	-	panel blue primary, CIE 1931 x
+mtx_panel_by	0.0540	-	panel blue primary, CIE 1931 y
+mtx_panel_wx	0.2999	-	panel native white, CIE 1931 x
+mtx_panel_wy	0.3128	-	panel native white, CIE 1931 y
 mtx_brad_11	0.8951	-	Bradford matrix row 1 column 1
 mtx_brad_12	0.2664	-	Bradford matrix row 1 column 2
 mtx_brad_13	-0.1614	-	Bradford matrix row 1 column 3
@@ -57,7 +57,7 @@ mtx_one_s0_11	2048	-	coefficient code of 1.0 at the scale S0_11
 mtx_one_s1_10	expr:matrix_one_shift2	-	coefficient code of 1.0 at the scale S1_10
 mtx_one_s2_9	512	-	coefficient code of 1.0 at the scale S2_9
 mtx_coef_tol	1	-	largest difference between a stored and an exact coefficient, codes
-mtx_panel_gamma	2.2	-	panel gamma: a gain on signal codes is the linear-light gain to the power 1 / this
+mtx_panel_gamma	2.155	-	panel gamma: a gain on signal codes is the linear-light gain to the power 1 / this
 mtx_warm_cct	5000	-	colour temperature of the preset Warm, K
 mtx_cool_cct	9300	-	colour temperature of the preset Cool, K
 mtx_temp_base	3000	-	colour temperature of the request value 0, K

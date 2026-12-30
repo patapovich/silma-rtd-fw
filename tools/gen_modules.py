@@ -25,7 +25,8 @@ spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMA
 builds, which a conjunction of the other literals cannot), idle (the main loop sleeps between its passes,
 design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (aout
 without dp: the images whose page stream is variant/audio/; the DP stream has the page Audio too), aout (the images with the audio output, =
-lib/audio_image.h SILMA_AUDIO_OUT: all but LAB, on a board that has one), dac / dout (the kind of the board's
+lib/audio_image.h SILMA_AUDIO_OUT: all but LAB, on a board that has one), efeat (the images whose menu can change the served EDID: those
+of aout, and those with the frame memory), dac / dout (the kind of the board's
 audio outputs, AUDIO = the line audio of the board's file: the chip's DAC or digital lines), linein (a board with the DAC and a line-in), l1b (LAYOUT=l1b, the flash layout with the update loader
 in bank 0, spec/update/layout.md), study (the images with the bench studies, = lib/study_image.h SILMA_STUDY: those of
 coretest, but in layout L1b none, where the image updater has their room; coretest follows it there), rl6432 (the board's
@@ -87,7 +88,8 @@ for _key, _f in KEYS.items():
     _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
     _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/
-LITERALS = ('debug', 'lab', 'dp', 'vga', 'mem', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'dac', 'dout', 'linein',
+    _f['efeat'] = int(_f['aout'] == 1 or _f['mem'] == 1)   # SILMA_AUDIO_OUT, or svc/svc.h SVC_RX_REPLUG
+LITERALS = ('debug', 'lab', 'dp', 'vga', 'mem', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'efeat', 'dac', 'dout', 'linein',
             'l1b', 'extras') + CHIPS
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
 STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)

@@ -244,6 +244,7 @@ static unsigned int tmr_starts;
 static unsigned int osd_posts;
 static unsigned int other_posts;
 static unsigned int wink_posts; /* EV_LED_WINK: the reset blink */
+static unsigned int plug_posts; /* EV_REPLUG: a change of variable refresh */
 static unsigned int card_posts; /* EV_OSD_RESET: the settings reset card */
 static uint8_t bl_pct = 0xFFu;
 static unsigned int bl_calls;
@@ -276,6 +277,8 @@ void k_post(uint8_t svc, uint8_t ev)
 		wink_posts++;
 	else if (svc == SVC_OSD && ev == EV_OSD_RESET)
 		card_posts++;
+	else if (svc == SVC_HDMI && ev == EV_REPLUG)
+		plug_posts++;
 	else
 		other_posts++;
 }
@@ -756,7 +759,7 @@ static void test_user_colours(void)
 	cts_calls = 0u;
 	EXPECT(svc_set_put(SV_COLOUR, COLOUR_PRESET_WARM, SV_SRC_DDC) == E_OK &&
 		       svc_set_put(SV_BLACK_GREEN, 140u, SV_SRC_DDC) == E_OK &&
-		       user_is(set_svc.live, 255u, 229u, 193u, 140u) &&
+		       user_is(set_svc.live, 255u, 228u, 186u, 140u) &&
 		       svc_set_get(SV_COLOUR_TEMP) == 20u && cts_calls == 2u && osd_posts == 2u &&
 		       !tmr_due && set_svc.gen == set_svc.gen_flash,
 	       "%s", "DDC/CI: from Warm, one value moved, handed over, nothing to save");
@@ -780,12 +783,12 @@ static void test_user_colours(void)
 	(void)svc_set_put(SV_GAIN_RED, 200u, SV_SRC_DDC);
 	EXPECT(!tmr_due, "%s", "nothing to save yet");
 	EXPECT(svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY) == E_OK && tmr_due &&
-		       user_is(set_svc.img, 200u, 234u, 255u, 128u) &&
+		       user_is(set_svc.img, 200u, 240u, 255u, 128u) &&
 		       set_svc.img[SV_COLOUR_TEMP] == 63u,
 	       "%s", "the choice by a key takes all");
 	(void)timer();
 	boot_armed();
-	EXPECT(user_is(set_svc.live, 200u, 234u, 255u, 128u) && col_set == COLOUR_PRESET_USER, "%s",
+	EXPECT(user_is(set_svc.live, 200u, 240u, 255u, 128u) && col_set == COLOUR_PRESET_USER, "%s",
 	       "next boot: the user colours");
 #if SILMA_CALIB
 	/* the calibration table saves itself alone, whatever DDC/CI set of the user colours */
@@ -808,7 +811,7 @@ static void test_user_colours(void)
 	/* a preset and back: kept */
 	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_NATIVE, SV_SRC_KEY);
 	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_USER, SV_SRC_KEY);
-	EXPECT(user_is(set_svc.live, 200u, 234u, 255u, 128u), "%s", "a preset and back");
+	EXPECT(user_is(set_svc.live, 200u, 240u, 255u, 128u), "%s", "a preset and back");
 	/* a key change of one value under a preset, to the value it has already */
 	(void)svc_set_put(SV_COLOUR, COLOUR_PRESET_NATIVE, SV_SRC_KEY);
 	EXPECT(svc_set_put(SV_GAIN_RED, 200u, SV_SRC_KEY) == E_OK &&
@@ -817,7 +820,7 @@ static void test_user_colours(void)
 	       "%s", "from Native, although the store still had 200");
 	/* a temperature sets the gains */
 	(void)svc_set_put(SV_COLOUR_TEMP, 20u, SV_SRC_KEY);
-	EXPECT(user_is(set_svc.img, 255u, 229u, 193u, 128u) && set_svc.img[SV_COLOUR_TEMP] == 20u,
+	EXPECT(user_is(set_svc.img, 255u, 228u, 186u, 128u) && set_svc.img[SV_COLOUR_TEMP] == 20u,
 	       "%s", "5000 K");
 	/* a group of them alone (the reset rows of the menu pages) */
 	EXPECT(svc_set_defaults(SV_COLOUR_TEMP, SV_BLACK_BLUE) == E_OK, "%s", "a group reset");
@@ -1046,6 +1049,42 @@ static void test_audio(void)
 	timers();
 	EXPECT(svc_set_get(SV_AUDIO) == 0u && svc_set_get(SV_VOLUME) == 50u, "%s",
 	       "the reset gives Off");
+}
+
+/*
+ * VRR and AMD VRR in an image without the audio service (SVC_RX_REPLUG): each change asks the
+ * receiver for a hot-plug pulse, by key, by a load and by the reset; the same value again, another
+ * value and a load with both as they were do not
+ */
+static void test_replug(void)
+{
+	static const uint8_t id[] = { SV_VRR, SV_FREESYNC };
+	const unsigned int one = SVC_RX_REPLUG ? 1u : 0u;
+	uint8_t i;
+
+	flash_fresh();
+	plug_posts = 0u;
+	boot_armed();
+	EXPECT(plug_posts == 0u, "%s", "both Off at the start: no pulse");
+	for (i = 0u; i < sizeof(id); i++) {
+		plug_posts = 0u;
+		EXPECT(svc_set_put(id[i], 1u, SV_SRC_KEY) == E_OK && plug_posts == one,
+		       "value %u On: %u pulses", id[i], plug_posts);
+		(void)svc_set_put(id[i], 1u, SV_SRC_KEY);
+		(void)svc_set_put(SV_CONTRAST, (uint8_t)(61u + i), SV_SRC_KEY);
+		EXPECT(plug_posts == one, "value %u again: %u pulses", id[i], plug_posts);
+		(void)timer();
+		timers();
+		plug_posts = 0u;
+		boot_armed();
+		EXPECT(svc_set_get(id[i]) == 1u && plug_posts == one,
+		       "value %u loaded On: %u pulses", id[i], plug_posts);
+		plug_posts = 0u;
+		(void)svc_set_reset();
+		timers();
+		EXPECT(svc_set_get(id[i]) == 0u && plug_posts == one, "value %u reset: %u pulses",
+		       id[i], plug_posts);
+	}
 }
 
 /* the preset of three state values, from the spec table (spec/led_menu.md "Row Lit") */
@@ -1945,6 +1984,7 @@ int main(void)
 	test_old_record();
 	test_led_migrate();
 	test_audio();
+	test_replug();
 	test_led_menu();
 	test_ext();
 	test_power_cut();

@@ -329,7 +329,8 @@ void svc_mem_pass(void) BANKED;
  * svc_disp_undecided() - would a frame memory that is ready now change what the display does?
  *
  * Context: main loop.
- * Return: true when an input was refused, when its plan is under way, or when it is interlaced.
+ * Return: true when an input was refused, when its plan is under way, when it is interlaced, or
+ * when its picture has a border on all four sides (a long V blank may be the reason).
  */
 bool svc_disp_undecided(void) BANKED;
 #else
@@ -1566,6 +1567,20 @@ void svc_audio_ev(uint8_t ev) BANKED;
 #define svc_audio_values(live) ((void)(live))
 #define svc_audio_ev(ev)       ((void)(ev))
 #define SVC_AUDIO_SETTING(id)  0
+#endif
+
+/*
+ * SVC_RX_REPLUG: variable refresh switched in an image that has its menu rows but no audio service
+ * (the page Source with a frame memory, spec/osd/README.md): the receiver service serves the EDID
+ * again and holds the hot-plug line low (EV_REPLUG, design:vrr). A host test sets it for itself
+ */
+#ifndef SVC_RX_REPLUG
+#define SVC_RX_REPLUG (SILMA_FRAMEMEM && !SILMA_AUDIO_OUT)
+#endif
+#if SVC_RX_REPLUG
+#define SVC_REPLUG_SETTING(id) ((id) == SV_VRR || (id) == SV_FREESYNC)
+#else
+#define SVC_REPLUG_SETTING(id) 0
 #endif
 
 /*

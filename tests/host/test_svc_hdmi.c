@@ -15,6 +15,7 @@
 #include "ip/hdmi_rx/mac.h"
 #include "ip/hdmi_rx/mac_deep.h"
 #include "kernel/k.h"
+#include "lib/edid_feat.h" /* EDID_FEAT_VRR */
 #include "lib/cdr_learn.h"
 #include "lib/lq_limits.h"
 #include "lib/mode_policy.h" /* struct mode_decision */
@@ -2678,6 +2679,24 @@ static void fill_vary(struct video_timing XDATA *t)
 	vary_i++;
 }
 
+/* HDMI mode: a frame whose V total is not the one before lacks its first line in the measure */
+static void fill_vary_short(struct video_timing XDATA *t)
+{
+	uint16_t last = vary_v[(vary_i + VARY_N - 1u) % VARY_N];
+
+	fill_vary(t);
+	if (t->v_total != last)
+		t->v_active--;
+}
+
+static void window_short(struct video_window XDATA *w)
+{
+	fill_window(w);
+	w->v_start++;
+}
+
+static uint8_t vary_hdmi; /* 1 = vary_up() with the frames of fill_vary_short() */
+
 static void vary_up(void)
 {
 	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
@@ -2689,6 +2708,10 @@ static void vary_up(void)
 	fake_script("svc_set_get", on, 1u);
 	fake_script("hdmirx_mac_sync_signs", &vary_signs, 1u);
 	fake_measure_read_fill = fill_vary;
+	if (vary_hdmi) {
+		fake_measure_read_fill = fill_vary_short;
+		fake_measure_active_fill = window_short;
+	}
 	pump(EV_START);
 	fake_script("k_tmds_take", stable, 2u);
 	pump(EV_IRQ);
@@ -2746,6 +2769,24 @@ static void test_vary(void)
 	vary_set(VARY_HI, VARY_HI, VARY_HI, VARY_HI, VARY_HI);
 	vary_up();
 	EXPECT(svc_in.t.v_total == VARY_POL, "long frame: V total %u", svc_in.t.v_total);
+}
+
+/* the first line missing in every frame that changed: published whole, and kept */
+static void test_vary_lost_line(void)
+{
+	uint16_t mark;
+
+	vary_hdmi = 1u;
+	vary_set(1600u, 1546u, 1546u, 1580u, 1545u);
+	vary_up();
+	vary_hdmi = 0u;
+	EXPECT(svc_in.t.v_active == T_V_ACTIVE && svc_in.w.v_start == T_V_START,
+	       "first line missing: %u lines from %u", svc_in.t.v_active, svc_in.w.v_start);
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	look(40u, fill_vary_short);
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark),
+	       "first line missing: no glitch");
 }
 
 /* steps outside the window: one refusal, no picture until the source rests */
@@ -4530,9 +4571,103 @@ static void test_deep(void)
 }
 #endif
 
+#if SVC_RX_REPLUG
+/* EV_REPLUG with the store's AMD VRR at @on: the line low, then the EDID with or without the block
+ */
+static void replug(uint16_t on)
+{
+	fake_script("svc_set_get", &on, 1u);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_REPLUG);
+	EXPECT(fake_count("board_hdmi_hpd") == 1u &&
+		       fake_call_at((uint16_t)fake_find("board_hdmi_hpd", 0u))->arg[0] == 0u &&
+		       before("board_hdmi_hpd", "ddc_edid_features"),
+	       "AMD VRR %u: the line low, then the EDID", on);
+	EXPECT(fake_count("ddc_edid_features") == 1u &&
+		       fake_call_at((uint16_t)fake_find("ddc_edid_features", 0u))->arg[0] ==
+			       (on != 0u ? EDID_FEAT_VRR : 0u),
+	       "AMD VRR %u: the features of the EDID", on);
+}
+
+/* the low time is over: the line up once, a stable clock is waited for */
+static void replug_up(const char *from)
+{
+	EXPECT(pending_ms() == T_HPD_LOW_MS, "%s: the low time of a start", from);
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_run(EV_TIMER);
+	EXPECT(fake_count("board_hdmi_hpd") == 1u &&
+		       fake_call_at((uint16_t)fake_find("board_hdmi_hpd", 0u))->arg[0] == 1u &&
+		       det_watched_stable(),
+	       "%s: the line up, then the watch for a clock", from);
+}
+
+/*
+ * design:vrr: a change of variable refresh makes the source start anew: from a shown picture, from
+ * the wait for a clock, before the first rise of the line and asleep. A source that takes no notice
+ * of the line is locked again too
+ */
+static void test_replug(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+	uint8_t on;
+
+	for (on = 0u; on <= 1u; on++) {
+		bring_up();
+		svc_hdmi_run(EV_DISP_ARMED);
+		EXPECT(SVC_IN_HDMI.known, "%s", "test set-up: locked");
+		replug(on);
+		EXPECT(!SVC_IN_HDMI.known && !svc_hdmi_glitch_is_shown(), "%s",
+		       "the picture is given up");
+		replug_up("locked");
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(SVC_IN_HDMI.known && fake_count("board_hdmi_hpd") == 1u, "%s",
+		       "the source is locked again");
+	}
+
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+	replug(1u);
+	replug_up("no clock");
+
+	/* before the first rise: the time that runs goes on */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	svc_hdmi_run(EV_START);
+	replug(1u);
+	EXPECT(pending_ms() == -1, "%s", "a start under way: no timer of its own");
+
+	rx_to_sleep();
+	replug(1u);
+	EXPECT(pending_ms() == T_SLEEP_MS && fake_find("chip_pwr_up_step", 0u) == -1, "%s",
+	       "asleep: the next look at its time, no groups before it");
+	fake_forget();
+	seen = 0u;
+	pump_max = T_SLEEP_MS;
+	pump(EV_TIMER);
+	EXPECT(fake_count("board_hdmi_hpd") == 1u &&
+		       fake_call_at((uint16_t)fake_find("board_hdmi_hpd", 0u))->arg[0] == 1u &&
+		       before("hdmirx_phy_term", "board_hdmi_hpd"),
+	       "%s", "asleep: the look raises the line");
+	pump_max = T_CARD_MS;
+}
+#endif
+
 int main(void)
 {
 	set_h_period();
+#if SVC_RX_REPLUG
+	/* a look out of the sleep raises the line there: the tests below count its calls */
+	test_replug();
+	if (SVC_RX_REPLUG)
+		return expect_summary("test_svc_hdmi (hot-plug pulse)");
+#endif
 	test_normal_path();
 	test_dvi();
 	test_dvi_to_hdmi();
@@ -4562,6 +4697,8 @@ int main(void)
 	test_unsettled();
 #if SILMA_VRR
 	test_vary();
+	if (SVC_VRR_LOST_LINE)
+		test_vary_lost_line();
 	test_vary_storm();
 #endif
 	test_interlace();

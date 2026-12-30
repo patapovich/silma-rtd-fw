@@ -1489,6 +1489,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_led_soft_red
 	$(HT)/test_led_soft_t
 	$(HT)/test_edid_feat
+	$(HT)/test_edid_feat_mem
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
 	$(HT)/test_svc_audio_amp
@@ -1523,6 +1524,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_gate_hdcpguard.py
 	$(HT)/test_svc_set
 	$(HT)/test_svc_set_dbg
+	$(HT)/test_svc_set_mem
 	$(PYTHON) tests/host/test_gen_never_write.py
 	$(PYTHON) tests/host/test_gate_neverwrite.py
 	$(PYTHON) tests/host/test_gen_debug_tables.py
@@ -1807,7 +1809,7 @@ $(HT)/test_phase_window: tests/host/test_phase_window.c lib/phase_window.c lib/p
 $(HT)/test_svc_mem: tests/host/test_svc_mem.c svc/svc_mem.c svc/svc.h ip/mem/frame_mem.h lib/phase_window.c lib/phase_window.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
-$(HT)/test_svc_fields: tests/host/test_svc_fields.c svc/svc_fields.c svc/svc.h svc/svc_disp_int.h ip/scaler/scaler.h $(HTHDRS)
+$(HT)/test_svc_fields: tests/host/test_svc_fields.c svc/svc_fields.c svc/svc.h svc/svc_disp_int.h svc/svc_vrr.h ip/scaler/scaler.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_fields.c
 
@@ -2078,7 +2080,7 @@ HOST_CORE_SRCS := $(filter-out lib/seq.c lib/panel.c lib/upd_%.c,$(sort $(wildca
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
-host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_key $(HT)/test_svc_hdmi_deep $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
+host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_key $(HT)/test_svc_hdmi_deep $(HT)/test_svc_hdmi_plug $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
 		$(HT)/test_svc_osd_dp \
 		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek \
 		$(HT)/test_int1_dbg_upd $(HT)/test_int1_dbg_linein
@@ -2087,6 +2089,7 @@ host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/
 	$(HT)/test_svc_hdmi_cec
 	$(HT)/test_svc_hdmi_key
 	$(HT)/test_svc_hdmi_deep
+	$(HT)/test_svc_hdmi_plug
 	$(HT)/test_svc_hdmi_dp
 	$(HT)/test_svc_disp
 	$(HT)/test_svc_disp_dp
@@ -2118,11 +2121,17 @@ $(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS)
 	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
+# the receiver of an image that makes the hot-plug pulse of variable refresh itself (SVC_RX_REPLUG, design:vrr)
+$(HT)/test_svc_hdmi_plug: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
+
 # the receiver with the deep colour path of the DEBUG images (design:hdmi-deep) and its look for the source's word on
-# variable refresh (design:vrr)
+# variable refresh (design:vrr), on a chip that misses the first line of a frame with another V total
 $(HT)/test_svc_hdmi_deep: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DHDMIRX_DEEP_IMAGE=1 -DHDMIRX_VARY_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+	$(HOSTCC) $(HOSTCFLAGS) -DHDMIRX_DEEP_IMAGE=1 -DHDMIRX_VARY_IMAGE=1 -DSVC_VRR_LOST_LINE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
 # the receiver on a board with a POWER key (spec/power/power.md "Off and on by the POWER key")
@@ -2232,6 +2241,13 @@ $(HT)/test_edid_feat: tests/host/test_edid_feat.c lib/edid_feat.c lib/edid_feat.
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_edid_feat.c lib/edid_feat.c $(PAIR_DIR)/edid_bytes.c \
 		$(PAIR_DIR)/edid_feat.c
+
+# the images with the frame memory of a board without audio: what the rows VRR and AMD VRR of its menu do to the EDID
+host-test: $(HT)/test_edid_feat_mem
+$(HT)/test_edid_feat_mem: $(HT)/test_edid_feat $(MADE)/rtd2556t_97/edid_bytes.c $(MADE)/rtd2556t_97/edid_feat.c \
+		$(MADE)/rtd2556t_97/board.h $(MADE)/rtd2556t_97/panel_policy.h
+	$(HOSTCC) -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_edid_feat.c lib/edid_feat.c \
+		$(MADE)/rtd2556t_97/edid_bytes.c $(MADE)/rtd2556t_97/edid_feat.c
 
 # the audio math (design:audio): rate codes, 2 ms count, CTS against the TMDS clock, the math of a playing image
 $(HT)/test_audio: tests/host/test_audio.c lib/audio.c lib/audio.h lib/audio_play.c lib/audio_play.h $(HTHDRS)
@@ -2353,6 +2369,12 @@ $(HT)/test_svc_set: $(SVC_SET_DEPS)
 $(HT)/test_svc_set_dbg: $(SVC_SET_DEPS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -Wmissing-prototypes -o $@ $(SVC_SET_SRCS)
+
+# the frame memory without audio: variable refresh switched asks the receiver service for the hot-plug pulse
+host-test: $(HT)/test_svc_set_mem
+$(HT)/test_svc_set_mem: $(SVC_SET_DEPS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -Wmissing-prototypes -o $@ $(SVC_SET_SRCS)
 
 # with the analog input: what it keeps is saved and loaded with the values (SL.VGA)
 $(HT)/test_svc_set_vga: $(SVC_SET_DEPS) lib/vga_store.c lib/vga_store.h

@@ -83,16 +83,26 @@ WORK_OWN struct tune_work {
 STATIC_ASSERT(WORK_ABS_FITS(struct tune_work, WORK_ABS_TN),
 	      "the work struct fits its place in kernel/work_arena_abs.s");
 
+/*
+ * On the RL6432 this file is in another code bank than the long division (spec/build/modules.tsv):
+ * its images have the frame memory's plans in the mode policy, and bank 4 has no room for both
+ */
+#if CHIP_DISP_TUNE_FAR
+#define tune_div() long_div_far()
+#else
+#define tune_div() long_div()
+#endif
+
 /* num x TUNE_ONE / den, rounded down; den < 2^(32 - DIGIT_BITS), num / den below 2^8 */
 static uint32_t frac(uint32_t num, uint32_t den)
 {
 	LDIV.n = num;
 	LDIV.d = den;
-	long_div();
+	tune_div();
 	tn.quo = LDIV.q;
 	for (tn.i = 0u; tn.i < TUNE_FRAC_BITS / DIGIT_BITS; tn.i++) {
 		LDIV.n <<= DIGIT_BITS; /* the remainder, below den */
-		long_div();
+		tune_div();
 		tn.quo <<= DIGIT_BITS;
 		tn.quo |= LDIV.q;
 	}
@@ -111,7 +121,7 @@ static uint32_t region_lines(uint16_t lines, uint16_t width, uint16_t total)
 {
 	LDIV.n = (uint32_t)width << LINE_FRAC_BITS;
 	LDIV.d = total;
-	long_div();
+	tune_div();
 	return ((uint32_t)(lines - 1u) << LINE_FRAC_BITS) + LDIV.q;
 }
 
@@ -188,7 +198,7 @@ uint8_t disp_tune_steps(const struct disp_tune_in XDATA *in, int16_t XDATA *step
 	/* display region over the target frame: dv_total lines less the short last line */
 	LDIV.n = (uint32_t)DISP_TUNE_LAST_SHORT << LINE_FRAC_BITS;
 	LDIV.d = tn.in->dh_total;
-	long_div();
+	tune_div();
 	tn.f_dp = ((uint32_t)tn.in->dv_total << LINE_FRAC_BITS) - LDIV.q;
 	tn.f_dp = frac(region_lines(tn.in->win_h, tn.in->win_w, tn.in->dh_total), tn.f_dp);
 	/* refused: a fraction of one or more, a ratio of 2 or more (8 whole bits of frac()) */
