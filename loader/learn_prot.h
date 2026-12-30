@@ -151,7 +151,7 @@
 #define LT_HELD_V   0xA5u
 
 /*
- * the panel's data, XDATA DC00-DC9F: struct panel_profile of panel/panel.h, its bytes as
+ * the panel's data, XDATA DC00-DC9F: struct panel_profile of lib/panel.h, its bytes as
  * the compiler lays them out, then how the board wires the lanes
  */
 #define LD_BASE  0xDC00u

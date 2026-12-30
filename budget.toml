@@ -62,6 +62,8 @@ bank4_source = "AUTO osd bank 4 2026-12-14"
 # both moved on to bank 5 on 2026-12-16 (design:aspect): the policy with the aspect settings is ~17 KB, bank 4's code
 # 20156 B; the firmware menu (svc_menu, osd_menu, menu_cfg: about 7.7 KB) from bank 1 on 2026-12-28 (BL-602)
 bank4_code_reserve_bytes = 29184
+# the same for a board with a frame memory: its rows and pages (28.8 KB in the DEBUG image of layout L1b, BL-613)
+bank4_code_reserve_mem_bytes = 30208
 # Code bank 5 ("hdcp lohko talteen ja käytetään sen bankkia", docs/banking.md "Bank 5"): area BANK5
 # 0x58000-0x5EFFF (0x50000-0x56FFF holds the common-area copy); it ends below the board's HDCP key sector 0x5F000,
 # which no image writes (hw/boards/pcb800869.conf), so the bank holds 28 KB of code, not 31.5 KB

@@ -12,14 +12,15 @@ and an image is made from that file (tools/silmalib/values.py), whatever the pan
 not drawn for, tools/gen_pair.py makes them. spec/panel/panels.tsv gives a panel its number; a file that is not in it is
 somebody's own and has the number OWN_FILE.
 
-The files made for a pair (panel_profile.c, panel_policy.h, the EDID) are committed in board/<board>/ for the board's own
-pair. Those of another pair are made in the build folder (tools/gen_pair.py) and never lie in the tree.
+The C files made for a board and its own panel lie in build/board/<board>/ (tools/board_files.py). Those made for another pair
+(panel_profile.c, panel_policy.h, the EDID) have a folder of their own in build/pair/ (tools/gen_pair.py).
 So no generator or gate holds one of the names itself (docs/porting-guide.md, section 6). tests/host/test_target.py
 runs the generators on a tree whose board, chip and panel have other names, and with a second panel.
 
 board()         -> name of the board
 facts(root, b)  -> Facts(chip, sound, dimming, first_only) of the board's file
-boards(root)    -> the boards of the firmware: those with a file and a folder board/<board>/
+boards(root)    -> the boards of the firmware: those with a file and a line in hw/tested.conf
+made_dir(b)     -> the folder of the files made for a board
 load(root)      -> Target(board, chip, panel); load(root, b) -> that of board b with its own panel
 load(root, b, p) -> the same for the panel p
 first(root)     -> (board, chip) of the first line of hw/tested.conf: the tables of another board and chip stand over theirs
@@ -47,6 +48,7 @@ from silmalib import conf, values  # noqa: E402
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = re.compile(r'[a-z0-9_]+')
 PAIRS = os.path.join('hw', 'tested.conf')
+MADE = 'build/board'           # the files made for the boards (tools/board_files.py)
 PANELS = os.path.join('spec', 'panel', 'panels.tsv')
 PANEL_COLS = ['panel', 'number', 'why']
 OWN_FILE = 15                  # the last number of the image header's 4 bits (spec/update/package.md): a panel without a row
@@ -136,9 +138,14 @@ def first_board(root=ROOT):
 
 
 def boards(root):
-    """the boards of the firmware; a file without a folder of generated files is somebody's work in progress"""
+    """the boards of the firmware; a file without a line in hw/tested.conf is somebody's work in progress"""
     names = [os.path.basename(p)[:-len('.conf')] for p in sorted(glob.glob(os.path.join(root, 'hw', 'boards', '*.conf')))]
-    return [n for n in names if os.path.isdir(os.path.join(root, 'board', n))]
+    return [n for n in names if own_panel(root, n)]
+
+
+def made_dir(b):
+    """where the files made for a board lie, relative to the tree. tools/board_files.py makes them in a new folder first (SILMA_MADE_DIR)"""
+    return '%s/%s' % (os.environ.get('SILMA_MADE_DIR') or MADE, b)
 
 
 def family(root, name):
@@ -195,7 +202,7 @@ def pair_dir(root, t):
     """where the files made for the pair lie, relative to the tree: with the board for its own pair. For another one the
     caller says it (SILMA_PAIR_DIR, a folder of the build), so they never replace those of the own pair"""
     if t.panel == own_panel(root, t.board):
-        return os.path.join('board', t.board)
+        return made_dir(t.board)
     return os.environ.get('SILMA_PAIR_DIR') or stop('%s + %s is not the pair of hw/tested.conf: its files are made by '
                                                     'make BOARD= PANEL= in the build folder (SILMA_PAIR_DIR)' % (t.board, t.panel))
 

@@ -586,6 +586,26 @@ void osd_menu_change(struct menu_change XDATA *out)
 	out->old_val = mn.ch.old_val;
 }
 
+#if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+/**
+ * osd_menu_stand_in() - the page that the last osd_menu_step() opened is this one instead
+ * @page: a page of the set that has the rows of the other one first, or is that other one
+ *        (tools/osd_design.py STAND_INS); the last row of both is Back
+ *
+ * The selected row stays; a row the page does not have becomes its last one.
+ *
+ * Context: main.
+ */
+void osd_menu_stand_in(uint8_t page)
+{
+	mn.page = page;
+	if (mn.row >= mn.pages[page].count)
+		mn.row = (uint8_t)(mn.pages[page].count - 1u);
+	mn.ch.page = mn.page;
+	mn.ch.row = mn.row;
+}
+#endif
+
 /**
  * osd_menu_tick() - close the open menu after the idle time, hide the quick card after its time
  * @now_ms: the caller's millisecond clock (16 bits, wraps; differences only)

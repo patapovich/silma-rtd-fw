@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""tools/gen_pd_cfg.py: the committed board/pcb800869/pd_cfg.c holds exactly the values of spec/dp/pd_cfg.tsv, field
+"""tools/gen_pd_cfg.py: pd_cfg.c of the first board holds exactly the values of spec/dp/pd_cfg.tsv, field
 by field in the order of struct pd_cfg (lib/pd.h); the pin letters become the PD_PIN_* names whose bits lib/pd.h
 defines; bad rows (a current off the 10 mA step or above 3 A, a deprecated pin letter, a missing field, a
 short hex id) are refused."""
@@ -28,7 +28,7 @@ def pin_bits():
 
 
 def fields_of(c_text):
-    """.field = expression pairs of the committed initializer, comments dropped, the file's #defines replaced"""
+    """.field = expression pairs of the initializer, comments dropped, the file's #defines replaced"""
     text = re.sub(r'/\*.*?\*/', '', c_text, flags=re.S)
     defs = dict(re.findall(r'#define\s+(\w+)\s+(\S+)', text))
     body = text[text.index('board_pd_cfg = {'):]

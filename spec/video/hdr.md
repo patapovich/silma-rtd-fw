@@ -128,7 +128,7 @@ Two extended-tag data blocks in the CTA extension (the padding of spec/edid_m0.m
 | HDR static metadata, luminance | +3 bytes, length 6 | desired max luminance, max frame-average, min luminance (CTA coded values) of the panel: only from a meter reading of the panel (11:43); without it the bytes are left out and the source uses its default |
 | colorimetry | `E3 05 C0 00` | tag 7, length 3, extended tag 5; BT2020RGB (byte 3 bit 7) and BT2020YCC (bit 6): an HDR player may send only YCbCr |
 
-They stand behind the audio blocks and in front of the HDMI block (`board/<board>/edid_feat.c`). The flags byte 0x83 gets
+They stand behind the audio blocks and in front of the HDMI block (`build/board/<board>/edid_feat.c`). The flags byte 0x83 gets
 bits 5:4, YCbCr 4:4:4 and 4:2:2, which BT2020YCC needs; without HDR they stay 0 (`design:ycc` says why). BT2020cYCC
 (constant luminance, byte 3 bit 5) is not declared: the matrix is the one of BT2020YCC.
 

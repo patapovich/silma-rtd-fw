@@ -1,6 +1,6 @@
 # The bottom line of a menu page while the value of a row is changed (STYLE.md "Bottom line"): what the row is for, one
 # short sentence. The keys that change the value stand before it (spec/keys/hints.tsv state `change`), in the list state the line is
-# the key help. One line per value row of menu.tsv, menu_dp.tsv and menu_audio.tsv; no wider than the text of the card.
+# the key help. One line per value row of menu.tsv, menu_dp.tsv, menu_audio.tsv and menu_mem.tsv; no wider than the text of the card.
 page	label	text
 menu	Brightness	Also with the menu closed
 menu	Volume	How loud the sound is
@@ -23,6 +23,10 @@ colour	RGB range	Black looks grey? Try Limited
 colour	HDR	Bright highlights. Press = use
 colour	VRR	Variable refresh. Press = use
 colour	AMD VRR	For AMD graphics. Press = use
+fields	RGB range	Black looks grey? Try Limited
+fields	Motion start	Clean = no jagged lines, later
+turn	RGB range	Black looks grey? Try Limited
+turn	Turn picture	For a panel hung upside down
 osd	Rotation	Turns the menu, not the picture
 osd	Position	Where the menu sits
 osd	Transparency	How much picture shows through

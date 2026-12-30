@@ -13,7 +13,7 @@
 #include "kernel/kshared.h"
 #include "loader/first_aux.h"
 #include "loader/learn.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 
 /* the values are those of svc/svc_panel_int.h */
 #define SIDE_PROBES    30u /* seq/display_power.tsv steps 15-19 */

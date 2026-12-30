@@ -101,7 +101,7 @@ Nothing is sent to any device.
 
    How to find out which panel you have
      Look at the sticker on the metal back of the panel.
-     The model is the longest text, such as 097L1JY12A.
+     The model is the longest text, such as AB097X01-C2.
      Letters in brackets after it, like (SP)(A1), are a version of the same panel.
      The model is in no line of the list? Then Silma does not know the panel yet.
      Type 0 at the question.

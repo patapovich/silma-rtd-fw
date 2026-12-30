@@ -16,7 +16,7 @@
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
 #include "kernel/k.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 /* the pad power bits the PHY power-on turns on (bias, port A, port B, CMU) */
 #define PAD_PWR_A04_MASK                                             \
 	(EDPTX_PAD_PWR_BIAS_EN_MASK | EDPTX_PAD_PWR_PORTA_PWR_MASK | \

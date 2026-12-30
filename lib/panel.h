@@ -2,14 +2,14 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Panel profile (decision 2026-12-06, docs/DECISIONS.md): every panel-specific value of Silma lives
- * in one profile, panel/<model>.c, written from spec/panel/<model>.md. The M1a sequences name its
- * keys as PANEL.<key>. The profile holds the timing numbers and the register bytes derived from
- * them (formulas in spec/edp and next to each value in the profile);
+ * in one profile, the generated panel_profile.c, made from the file of the panel in hw/panels/. The
+ * M1a sequences name its keys as PANEL.<key>. The profile holds the timing numbers and the register
+ * bytes derived from them (formulas in spec/edp and next to each value in the profile);
  * tests/host/test_panel_profile.c derives the bytes again from the numbers. Multi-byte register
  * values are stored as bytes, most significant byte first (coding rule 3).
  */
-#ifndef SILMA_PANEL_PANEL_H
-#define SILMA_PANEL_PANEL_H
+#ifndef SILMA_LIB_PANEL_H
+#define SILMA_LIB_PANEL_H
 
 #include "port/compiler.h"
 
@@ -102,4 +102,4 @@ extern const struct panel_profile CODE panel;
  */
 uint32_t panel_dclk_khz(void);
 
-#endif /* SILMA_PANEL_PANEL_H */
+#endif /* SILMA_LIB_PANEL_H */

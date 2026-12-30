@@ -539,6 +539,23 @@ class _LayoutTiles:
                          em, base, i)
 
 
+class NamedTiles:
+    """the tiles of a tile file, and those of the panel's name from the letters when the file has another name"""
+
+    def __init__(self, tiles, more):
+        self.tiles, self.more = tiles, more
+
+    def layout(self, lay):
+        mine, letters = self.tiles, self.more.layout(lay)
+
+        class Both(dict):
+            def __missing__(self, key):
+                named = key[0] == 's' and key[1] == D.SHOWN_PANEL and key not in mine
+                self[key] = letters[key] if named else mine[key]
+                return self[key]
+        return Both()
+
+
 def tile_source(data, panel):
     """(tiles, letters) of the panel's pages: the committed files of its profile, or LETTER_FILE for a panel without them"""
     if panel.get('made'):
@@ -551,7 +568,11 @@ def tile_source(data, panel):
         if not os.path.exists(f):
             G.die('no file %s for the panel (tools/osd_mockup.py)' % f)
         out.append(read(f))
-    return tuple(out)
+    tiles, glyphs = out
+    # the tile files hold the name of one panel; the name of another panel of this size (the row Panel) comes from LETTER_FILE
+    more = LetterTiles(data, D.panel_sizes(data, panel))
+    glyphs.update({k: v for k, v in more.glyphs.items() if k[1] in D.SHOWN_PANEL and k not in glyphs})
+    return NamedTiles(tiles, more), glyphs
 
 
 def spec_number(path, key, col=1):
@@ -1596,7 +1617,7 @@ def setting_rows(name):
                  (r['page'] not in D.LED_PAGES or D.LEDS) and (r['label'] != D.LED_SWAP or D.LEDS > 1))
 
 
-ENUM_SETTINGS = setting_rows('menu.tsv')
+ENUM_SETTINGS = setting_rows('menu.tsv') + (setting_rows(D.MEM_OVER) if D.MEMORY else ())
 ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never
 # a dash, and its menu / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
@@ -2576,7 +2597,7 @@ def tile_pool(data, panel, tiles, pages):
             cw, ch = lay['mode'][:2]
             ks = sorted((k for k in sc.keys if k[0] != D.LINE_TILE), key=D.key_text)
             alt = sorted(sc.load_keys, key=D.key_text)
-            drawn = tiles.layout(lay) if isinstance(tiles, LetterTiles) else tiles
+            drawn = tiles.layout(lay) if isinstance(tiles, (LetterTiles, NamedTiles)) else tiles
             for k in ks + alt:
                 packed[(page, o, k)] = tuple(pack_tile_2bit(drawn[k], cw, ch))
             sets.append(((page, o), ks))

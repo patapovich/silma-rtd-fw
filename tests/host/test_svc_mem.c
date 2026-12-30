@@ -140,6 +140,8 @@ uint8_t frame_mem_get(uint8_t block)
 	return works() && held[block];
 }
 
+static int early_turn; /* 1: a turned picture is chosen while the memory starts */
+
 /* a board from its power on; what a pass did at most */
 static void run(void)
 {
@@ -160,6 +162,8 @@ static void run(void)
 	k_mem_req = 0u;
 	now = 65000u; /* the tick goes round on the way */
 	for (i = 0; i < 20000 && svc_mem_state < MEM_READY; i++, now++) {
+		if (early_turn && i == 100)
+			svc_mem_turn(1u);
 		busy = 0;
 		svc_mem_pass();
 		if (busy > pass_max)
@@ -206,7 +210,7 @@ static void test_clock_moves(void)
 	EXPECT(svc_mem.delay[FRAME_MEM_CLOCK] == 15u, "middle of the first window, not %u",
 	       svc_mem.delay[FRAME_MEM_CLOCK]);
 	start_from = 0;
-	EXPECT(fields_inits == 3, "once in each of the runs, not %d", fields_inits);
+	EXPECT(fields_inits == 5, "once in each of the runs, not %d", fields_inits);
 	EXPECT(fields_passes > 0, "the judge never ran");
 }
 
@@ -218,9 +222,27 @@ static void failed(const char *what)
 	EXPECT(scaler_store == 0u && posts == 0, "%s: no picture through it", what);
 }
 
+/* the menu's Turn picture: a choice loaded before the memory is ready waits for it */
+static void test_turn(void)
+{
+	run();
+	svc_mem_turn(1u);
+	svc_mem_pass();
+	EXPECT(scaler_store == SCALER_STORE_TURN && posts == 1, "turned");
+	svc_mem_turn(0u);
+	svc_mem_pass();
+	EXPECT(scaler_store == 0u && posts == 2, "and back");
+	early_turn = 1;
+	run();
+	early_turn = 0;
+	svc_mem_pass();
+	EXPECT(scaler_store == SCALER_STORE_TURN && posts == 1, "chosen early, turned when ready");
+}
+
 int main(void)
 {
 	test_board();
+	test_turn();
 	test_clock_moves();
 	dead = 1;
 	failed("no memory");

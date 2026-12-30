@@ -49,8 +49,11 @@
  * of range: its default)
  */
 #define SV_OSD_BLEND 8u
-/* (the start value of the old row) */
-#define SV_PICTURE_EDIT 9u
+/*
+ * (both ways, the user picks; Fast by default) (the byte of the old row Picture edit, always 0
+ * or 1 in a record: README.md "A retired byte used again")
+ */
+#define SV_FIELDS_WAY 9u
 /*
  * USER Amendment 10 (product default On). The OSD service boots with its per-build value
  * (spec/osd/driver.tsv card_default_release / card_default_debug); the menu takes this value at
@@ -142,9 +145,11 @@
 #define SV_GAMMA 35u
 /* (default Off, DEC-039); design:hdr */
 #define SV_HDR 36u
+/* (every input that fits); default Off; spec/board/rtd2556t_97.md "Turned picture" */
+#define SV_PICTURE_TURN 37u
 
 /* values in the store and the record (index 0 .. SV_COUNT - 1) */
-#define SV_COUNT 37u
+#define SV_COUNT 38u
 
 extern const uint8_t CODE sv_min[SV_COUNT];
 extern const uint8_t CODE sv_max[SV_COUNT];

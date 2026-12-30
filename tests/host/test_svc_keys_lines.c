@@ -10,7 +10,7 @@
  */
 #include <stdio.h>
 
-#include "board/rtd2556t_97/keys_cfg.h"
+#include "keys_cfg.h"
 #include "lib/key_timing.h"
 #include "lib/osd_menu.h"
 #include "svc/svc_keys.c"

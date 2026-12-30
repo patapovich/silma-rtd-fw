@@ -32,7 +32,7 @@
 #include "lib/xcopy.h"
 /*
  * the panel side of the limits (PANEL_POLICY_*: tiers, display totals, typical clock): that of the
- * panel the image is built for, chosen by the include path panel/<profile> (design:panel-limits)
+ * panel the image is built for, chosen by the include path (design:panel-limits)
  */
 #include "panel_policy.h"
 

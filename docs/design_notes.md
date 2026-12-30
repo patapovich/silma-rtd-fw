@@ -365,7 +365,7 @@ A later receiver policy may widen this. EDID content: `spec/edid_m0.md` and
 M5a (run-time key load). The receiver block does the whole protocol in hardware
 (`spec/hdcp/README.md` H1-H15); Silma loads the board's key block and arms the block.
 - **Where**: the sector is a board fact (`keys of the board` in `hw/boards/pcb800869.conf`), the block's place and lengths in it
-  stand in `spec/hdcp/block.tsv`; `tools/gen_flash.py` makes `board/pcb800869/hdcp_cfg.h` from both. Migration to a fixed Silma key slot and an installer that finds
+  stand in `spec/hdcp/block.tsv`; `tools/gen_flash.py` makes `build/board/pcb800869/hdcp_cfg.h` from both. Migration to a fixed Silma key slot and an installer that finds
   other boards' blocks are later user decisions, not part of M5a.
 - **How**: after every receiver init (the init writes the HDCP enables 0), `hdcp_rx_load()` counts
   the ones of the 5 KSV bytes through the flash read port; with exactly 20 it opens the download
@@ -760,8 +760,8 @@ See `docs/disp_states.md`.
   and decision ids, the grade and crop rules.
 - A board file names no panel. An image is built for a pair, a board and a panel
   (`tools/target.py`): `make PANEL=`, or the panel of the board's first line in `hw/tested.conf`.
-  The files made for the board's own pair are committed in `board/<board>/`. Those of another pair
-  are made in the build folder (`tools/gen_pair.py`), which comes first on the include path, so
+  The files made for a board and its own panel are in `build/board/<board>/` (`tools/board_files.py`). Those of another pair
+  have a folder of their own (`tools/gen_pair.py`), which comes first on the include path, so
   `panel_policy.h` is the limits of that panel and of no other. One image per pair: no panel switch at run time, so the policy code does not
   grow.
 - A mix is refused. Files generated for one panel are stale for another (the `--check` of each

@@ -12,7 +12,7 @@
 
 #include "lib/key_event.h"
 #include "lib/key_timing.h"
-#include "board/pcb800869/keys_cfg.h"
+#include "keys_cfg.h"
 #include "tests/host/key_sets.h"
 #include "tests/host/expect.h"
 

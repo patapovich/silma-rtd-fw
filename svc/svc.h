@@ -251,6 +251,15 @@ struct svc_mem {
 };
 
 extern struct svc_mem XDATA svc_mem;
+/**
+ * svc_mem_turn() - the menu's Turn picture: how pictures go to the panel from now on
+ * @on: 1: turned by 180 degrees, out of the memory; 0: as they come
+ *
+ * Kept until the memory is ready; a picture that is there is planned again then. A picture that is
+ * too large, interlaced or has a rate of the panel's own is shown as it comes.
+ * Context: main (svc/svc_menu.c, main bank)
+ */
+void svc_mem_turn(uint8_t on) BANKED;
 /* how an interlaced picture is shown (svc/svc_fields.c); the states, software codes */
 #define FIELDS_OFF   0u /* no interlaced picture in the memory */
 #define FIELDS_ONE   1u /* one field at a time (bob) */
@@ -267,6 +276,14 @@ extern struct svc_mem XDATA svc_mem;
  */
 #define FIELDS_WAY_FAST  0u
 #define FIELDS_WAY_CLEAN 1u
+#endif
+/*
+ * the way as the store has it (spec/settings/values.tsv fields_way): 1 = fast, 2 = clean; a 0 is of
+ * a record from before the value and means fast
+ */
+#define SVC_FIELDS_STORE_FAST 1u
+#define SVC_FIELDS_WAY(x)     ((x) > SVC_FIELDS_STORE_FAST ? 1u : 0u)
+#if SILMA_FRAMEMEM
 /**
  * struct svc_fields - the judge of a still picture; the debug slave peeks it. It lies below the
  * linker's window (kernel/mem_state_abs.s)
@@ -302,7 +319,7 @@ void svc_mem_pass(void) BANKED;
  * svc_disp_undecided() - would a frame memory that is ready now change what the display does?
  *
  * Context: main loop.
- * Return: true when an input was refused, or when its plan is under way.
+ * Return: true when an input was refused, when its plan is under way, or when it is interlaced.
  */
 bool svc_disp_undecided(void) BANKED;
 #else

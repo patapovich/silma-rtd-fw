@@ -8,10 +8,10 @@ the flash map of the board in layout L1b and the chip's boot layout.
     row (HDCP key sector 0xBF000, settings sectors), no two ranges overlap, the loader is exactly bank 0, the live
     slot runs from the home bank to the end of the last bank with no gap, the log is two sectors; keys_start is the
     L1b map's key sector, old_keys_start the L0 map's (hw/boards/pcb800869.conf) and a live slot sector,
-    ksv_at / ksv_len the KSV of board/pcb800869/hdcp_cfg.h in both layouts
+    ksv_at / ksv_len the KSV of build/board/pcb800869/hdcp_cfg.h in both layouts
   * broken copies are refused: staging B into the settings sectors, the live slot into staging B, a range into
     bank 0, a half sector, an overlap, a range past the part, the log over the key sector, another key place
-  * the generated header board/pcb800869/upd_layout.h names the same values (gate gen checks that the
+  * the generated header build/board/pcb800869/upd_layout.h names the same values (gate gen checks that the
     header is fresh; this checks the values the C allow lists use)
   * the largest package of each variant fits the smaller staging slot today (UP.L.SIZE) when a build is at hand
     (SILMA_UPD_BUILD=<build dir>, optional; a LAYOUT=l1b folder as it is, an old link moved up one bank)
@@ -39,7 +39,7 @@ def check(cond, msg):
 
 def header_values(board, lay):
     """the generated header names the layout's values, no more and no fewer"""
-    hdr = open(os.path.join(ROOT, 'board', board, 'upd_layout.h')).read()
+    hdr = open(os.path.join(ROOT, 'build', 'board', board, 'upd_layout.h')).read()
     got = {m.group(1).lower(): int(m.group(2), 0) for m in re.finditer(r'#define UPDL_(\w+) (0x[0-9A-Fa-f]+|\d+)UL', hdr)}
     check(got == lay, '%s: upd_layout.h values differ from the layout: %s' % (board, sorted(
         k for k in set(got) | set(lay) if got.get(k) != lay.get(k))))
@@ -123,7 +123,7 @@ def main():
             pass
 
     # the key guard's KSV place = the HDCP loader's (both layouts: the key block sits at the same sector offset)
-    hcfg = open(os.path.join(ROOT, 'board', 'pcb800869', 'hdcp_cfg.h')).read()
+    hcfg = open(os.path.join(ROOT, 'build', 'board', 'pcb800869', 'hdcp_cfg.h')).read()
     starts = [int(v, 16) for v in re.findall(r'#define HDCP_KEY_BLOCK_START (0x[0-9A-Fa-f]+)ul', hcfg)]
     ksv_len = re.search(r'#define HDCP_KSV_LEN\s+(\d+)u', hcfg)
     check(sorted(starts) == [lay['old_keys_start'] + lay['ksv_at'], lay['keys_start'] + lay['ksv_at']],

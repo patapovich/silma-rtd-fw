@@ -10,6 +10,7 @@ import copy
 import os
 import re
 import random
+import subprocess
 import sys
 import tempfile
 
@@ -17,8 +18,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
 import gen_osd_page as P  # noqa: E402
 import osd_design as D  # noqa: E402
+import target  # noqa: E402
 
-PANEL = 'lp097qx1'
+PANEL = 'p97_2048x1536'
 # tools/osd_mockup.py mockups -> hashes.tsv (variant A, board key set, version D.RELEASE_VERSION = the default of
 # layout_pages;
 # the Version line is drawn text, so a build with another version has other hashes). A change of style data or
@@ -198,6 +200,15 @@ def test_shown_names():
     assert 'shown' not in r and D.key_choices(r) == ['A', 'B']
     for bad in (row('A|(C)|B'), row('A|(C)'), row('A|B|(C)', 'line'), row('A|B|(C)', vkind='confirm')):
         expect_error(lambda: D.shown_names(bad), 'names in brackets')
+
+
+def test_panel_name():
+    """the row Panel of the info page shows the name of the image's own panel, also of a second one of the same size"""
+    for board in target.boards(D.ROOT):
+        r = subprocess.run([sys.executable, '-c', 'import osd_design as D; print([r["value"] for r in D.load_menu(D.load_all()["menu_path"], '
+                            '"system", "1") if r["label"] == "Panel"])'], cwd=os.path.join(ROOT, 'tools'), capture_output=True, text=True,
+                           env=dict(os.environ, SILMA_BOARD=board, SILMA_PANEL=''))
+        assert r.stdout.strip() == repr([target.own_panel(D.ROOT, board)]), (board, r.stdout, r.stderr)
 
 
 def test_layout_error_paths():
@@ -717,13 +728,16 @@ def test_second_stream():
     assert data['keyset'] == 'rocker3'
     assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p not in D.LED_PAGES) and set(D.LED_PAGES) < set(D.PAGES)
     assert keys['hints'][('buttons5', 'list')][0].split() == ['{up}{down}', 'choose', 'MENU', 'open', 'EXIT', 'back']
-    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after the LED pages lower)
+    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after the LED pages lower), and the
+    # second one has a frame memory: its two pages in the place of Source are the last of the menu set, the live pages after them are two higher
     num = {}
     for tree in ('', os.path.join('variant', 'rtd2556t_97')):
         with open(os.path.join(ROOT, tree, 'ip', 'osd', 'osd_tiles.h'), encoding='utf-8') as f:
             num[tree] = {n: int(v) for n, v in re.findall(r'^#define OSD_PG_PAGE_(\w+)\s+(\d+)u', f.read(), re.M)}
     assert D.board_leds('rtd2556t_97') == D.board_leds('pcb800869') == 2 and 'LED' in num['']
-    assert num[os.path.join('variant', 'rtd2556t_97')] == num[''], num
+    at = len(D.PAGES)
+    assert D.menu_set(2, True) == D.PAGES + ('fields', 'turn') and D.board_memory('rtd2556t_97') and not D.board_memory('pcb800869')
+    assert num[os.path.join('variant', 'rtd2556t_97')] == dict({n: v + 2 * (v >= at) for n, v in num[''].items()}, FIELDS=at, TURN=at + 1), num
 
 
 def test_ofl_letters():

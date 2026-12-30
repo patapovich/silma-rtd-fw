@@ -6,8 +6,8 @@
  * constant expressions, folded by the compiler; gen_panel checks that every intermediate fits, and
  * each formula carries a STATIC_ASSERT against the generator's value.
  */
-#ifndef SILMA_PANEL_PANEL_EXPR_H
-#define SILMA_PANEL_PANEL_EXPR_H
+#ifndef SILMA_LIB_PANEL_EXPR_H
+#define SILMA_LIB_PANEL_EXPR_H
 
 #define PANEL_BYTE_BITS 8ull /* bits in a byte (C language) */
 #define PANEL_BYTE_MASK ((1ull << PANEL_BYTE_BITS) - 1ull)
@@ -46,4 +46,4 @@
  */
 #define PANEL_CDIV(a, b) (((a) + (b) - 1ull) / (b))
 
-#endif /* SILMA_PANEL_PANEL_EXPR_H */
+#endif /* SILMA_LIB_PANEL_EXPR_H */

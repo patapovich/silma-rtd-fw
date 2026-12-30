@@ -17,7 +17,7 @@
 #include "hal/reg.h"
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 
 /* the pad power bits of edptx_phy_check(): bias, port A, port B, CMU */
 #define PAD_PWR_ALL_MASK                                             \

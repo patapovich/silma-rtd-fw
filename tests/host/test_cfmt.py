@@ -9,6 +9,7 @@ formatter, and still has to see a changed number. With a formatter the compare o
 import concurrent.futures
 import glob
 import os
+import re
 import subprocess
 import sys
 
@@ -52,7 +53,7 @@ def generators():
     names = []
     for path in sorted(glob.glob(os.path.join(ROOT, 'tools', 'gen_*.py'))):
         with open(path, encoding='utf-8') as f:
-            if 'cfmt.' in f.read() and os.path.basename(path) not in NOT_ALONE:
+            if re.search(r'\bcfmt\.|\bboard_files\.put\b', f.read()) and os.path.basename(path) not in NOT_ALONE:
                 names.append(path)
     check('generators that use the formatter are found', len(names) > 10, names)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:

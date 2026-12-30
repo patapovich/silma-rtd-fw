@@ -5,7 +5,7 @@
 
 Reads the file of every board of the firmware (hw/boards/<board>.conf: audio, [sound] amplifier), the times of the chip's
 output (spec/chip/<chip>/audio.tsv) and what Silma offers a source (spec/audio/offer.tsv) and writes
-board/<board>/audio_cfg.h: which kind of output the board has, whether an image may release the speaker amplifier, the
+build/board/<board>/audio_cfg.h (tools/board_files.py): which kind of output the board has, whether an image may release the speaker amplifier, the
 times of the output stages, whether it has a line-in. The compile-only descriptions tests/host/boards/audio_*/audio.tsv
 (make AUDIO=dout, AUDIO=linein, AUDIO=none; columns item and value, everything in one table) get their header beside them.
 
@@ -15,8 +15,8 @@ A board has one kind; the module table picks the files by it (tools/gen_modules.
 
 Checks: no item twice, known inputs, a line-in only with the DAC, known outputs of one kind; a board with an output has a row speaker_amp and a
 row amp_release (allowed / forbidden: nothing is assumed about an amplifier); the DAC times are there for a DAC and
-for nothing else; an EDID with audio exactly when there is an output. The output goes through the pinned formatter;
---check compares the committed files with a fresh generation, whitespace ignored.
+for nothing else; an EDID with audio exactly when there is an output. --check compares the headers with a
+fresh generation.
 """
 import argparse
 import csv
@@ -27,9 +27,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_files  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf as silma_conf, values  # noqa: E402
-from style import cfmt  # noqa: E402
 
 KIND = {'dac_speaker': 'dac', 'dac_headphone': 'dac', 'i2s': 'dout', 'spdif': 'dout', 'none': 'none'}
 INPUTS = ('hdmi0', 'typec0', 'linein')
@@ -163,14 +163,14 @@ def generate(root):
     out = {}
     for board in target.boards(root):
         spec = 'hw/boards/%s.conf' % board
-        out['board/%s/audio_cfg.h' % board] = render(config(board_rows(root, board), spec), spec)
+        out[target.made_dir(board) + '/audio_cfg.h'] = render(config(board_rows(root, board), spec), spec)
     for p in sorted(glob.glob(os.path.join(root, 'tests', 'host', 'boards', 'audio_*', 'audio.tsv'))):
         spec = os.path.relpath(p, root)
         c = config(load(p, spec), spec)
         if os.path.basename(os.path.dirname(p)) != 'audio_' + c['kind']:
             raise SpecError('%s: the outputs are of the kind %s' % (spec, c['kind']))
         out[os.path.join(os.path.dirname(spec), 'audio_cfg.h')] = render(c, spec)
-    return cfmt.format_generated(out, 'gen_audio_cfg.py')
+    return out
 
 
 def main():
@@ -182,18 +182,7 @@ def main():
         files = generate(a.root)
     except SpecError as e:
         sys.exit('gen_audio_cfg: %s' % e)
-    for rel, text in files.items():
-        path = os.path.join(a.root, rel)
-        if not a.check:
-            with open(path, 'w') as f:
-                f.write(text)
-            continue
-        old = ''
-        if os.path.exists(path):
-            with open(path) as f:
-                old = f.read()
-        if cfmt.squash(old) != cfmt.squash(text):
-            sys.exit('gen_audio_cfg: %s differs from a fresh generation (make audiocfg)' % rel)
+    board_files.put('gen_audio_cfg', a.root, files, a.check, 'audiocfg')
 
 
 if __name__ == '__main__':

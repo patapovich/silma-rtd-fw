@@ -40,8 +40,9 @@ void scaler_fields_plan(uint8_t show, const struct scale_pass *pass)
 		scaler_fields.ready = 0u;
 }
 
-uint8_t scaler_store_in(void)
+uint8_t scaler_store_in(uint8_t early)
 {
+	(void)early;
 	if (scaler_fields.ready == 0u || in_memory != 0)
 		return 0u;
 	entries++;

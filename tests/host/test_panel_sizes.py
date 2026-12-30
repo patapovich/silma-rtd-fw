@@ -38,7 +38,7 @@ TOO_SMALL = ((800, 480, 7), (1920, 515, 12.6), (3840, 2160, 15.6))
 SHEETS = {'kv133fh2_a1': (1920, 1080, 13.3, ()),
           'tm116wx31': (1366, 768, 11.6, (('panel ready to link training', '0 ms'), ('picture off to supply off', '0 ms')))}
 SHEET_LINES = ('stream timing ignored', 'vertical blank', 'v total in a window')
-DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant', 'tests/host/boards')
+DIRS = ('chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'port', 'spec', 'svc', 'tools', 'variant', 'tests/host/boards')
 FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/test_edid_caps.c') + tuple(
     'tests/host/' + f for f in sorted(os.listdir(os.path.join(ROOT, 'tests', 'host'))) if f.endswith('.h'))
 STREAM = 'p1920x1080_13'         # the panel whose page stream is made
@@ -142,7 +142,7 @@ def one_list(d, name, size):
     if rc:
         return ['gen_pair: ' + out], ''
     at, chip = 'build/pair/' + name, P.G.CHIP
-    rc, out = run(d, ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O1', '-DOTHER_PANEL=1', '-I.', '-Ichip/' + chip, '-I' + at, '-Iboard/' + BOARD, '-o', at + '/caps',
+    rc, out = run(d, ['gcc', '-std=c11', '-Wall', '-Wextra', '-Werror', '-O1', '-DOTHER_PANEL=1', '-I.', '-Ichip/' + chip, '-I' + at, '-Ibuild/board/' + BOARD, '-o', at + '/caps',
                       'tests/host/test_edid_caps.c', 'lib/edid_gen.c', at + '/edid_cfg.c', 'lib/mode_policy.c', 'lib/xcopy.c', 'lib/work_arena.c',
                       'lib/long_div.c', at + '/panel_profile.c', '-lm'])
     if rc:
@@ -178,6 +178,8 @@ def test_pairs():
         for x in FILES:
             os.makedirs(os.path.dirname(os.path.join(d, x)), exist_ok=True)
             shutil.copy(os.path.join(ROOT, x), os.path.join(d, x))
+        rc, out = run(d, [sys.executable, 'tools/board_files.py'])
+        check('the files of the boards are made', rc == 0, out)
         names = {'p%dx%d_%d' % (w, h, inch): (w, h, inch, lo) for w, h, inch, lo in SIZES}
         for name, size in dict(names, too_small=TOO_SMALL[0] + (40,), too_fast=(1920, 1080, 13.3, 40, '10 .. 40 MHz')).items():
             with open(os.path.join(d, 'hw', 'panels', name + '.conf'), 'w', encoding='utf-8') as f:

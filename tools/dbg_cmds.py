@@ -215,4 +215,5 @@ ARGS = {
     'CEC_TV': 0x02,
     'FRAME_STORE_OFF': 0,
     'FRAME_STORE_ON': 1,
+    'FRAME_STORE_TURN': 2,
 }

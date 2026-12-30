@@ -18,7 +18,7 @@
 
 #include "lib/settings_log.h"
 #include "lib/settings_values.h"
-#include "board/pcb800869/flash_layout.h"
+#include "flash_layout.h"
 #include "tests/host/expect.h"
 
 #define SECTOR     FLASH_SECTOR_BYTES

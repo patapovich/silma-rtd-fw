@@ -60,7 +60,6 @@ chosen() {   # name gate: 0 when the case is one to run (SELFTEST_GATES, SELFTES
 copy_tree() { EDITS=(); REGEN=0; }   # a new case: the edits up to its expect_* belong to it (start_case applies them)
 edit() { EDITS+=("$1" "$2" "$3" "$4"); }   # file mode(insert|replace) anchor text
 regen_modules() { REGEN=1; }   # after an edit of the module table (spec/build/modules.tsv) or its generator
-regen_board() { REGEN=2; }     # after an edit of a file of hw/boards/
 plain_copy() {   # from to: a tree without its build
   mkdir -p "$2" && (cd "$1" && tar --exclude=./build --exclude=./.git -cf - .) | tar -C "$2" -xf -
 }
@@ -83,7 +82,7 @@ start_case() {   # name gate variant: the case's own copy of the tree in $C/t wi
   if [ $MODE = run ] && sources_only; then   # the build of this variant, without the gates' reports and stamp
     case $(cat "$C/variant") in lab) b=pcb800869-debug-lab ;; debug) b=pcb800869-debug ;; *) b=pcb800869 ;; esac
     if [ -d "$BASE/build/$b" ]; then
-      mkdir -p "$C/t/build" && cp -a "$BASE/build/$b" "$C/t/build/" && rm -rf "$C/t/build/$b/gates"
+      mkdir -p "$C/t/build" && cp -a "$BASE/build/$b" "$BASE/build/board" "$C/t/build/" && rm -rf "$C/t/build/$b/gates"
     fi
   fi
   for ((i = 0; i < ${#EDITS[@]}; i += 4)); do
@@ -94,9 +93,6 @@ start_case() {   # name gate variant: the case's own copy of the tree in $C/t wi
   done
   if [ $REGEN = 1 ] && [ $MODE = run ]; then   # mk/modules.mk anew
     (cd "$C/t" && python3 tools/gen_modules.py > "$C/gen_modules.txt" 2>&1) || echo "  (gen_modules failed in $C)"
-  fi
-  if [ $REGEN = 2 ] && [ $MODE = run ]; then   # the pins of the boards anew
-    (cd "$C/t" && python3 tools/gen_board.py > "$C/gen_board.txt" 2>&1) || echo "  (gen_board failed in $C)"
   fi
 }
 define() { printf '%s\x1f' "$@" >> "$C/def"; }   # the case's definition, for its checksum
@@ -595,7 +591,7 @@ expect_build "sector list over a protected range" bootmark
 case_ "pin 79 (BL_EN) push-pull" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0x1033u, 0x01u);"
 # a wrong line in the file of the board would get into the code and into the rules: the never-write table stops the build
 copy_tree; edit hw/boards/pcb800869.conf replace "pin 78, push-pull, on high" "pin 78, push-pull, on low"
-regen_board; expect_stop "board file turns the panel supply round" "PANEL: 0xFE21: by the file of the board" gates
+expect_stop "board file turns the panel supply round" "PANEL: 0xFE21: by the file of the board" gates
 # a write behind a label in hand-written assembly: the Timer1 handler's level of the backlight enable
 caser "backlight handler writes another level" neverwrite kernel/isr_timer1.s "${T}mov${T}a,#BOARD_BL_ON
 ${T}jc${T}00014\$" "${T}mov${T}a,#0x02
@@ -611,7 +607,7 @@ expect_lines "  the rule of its level named" "build/pcb800869/gates/neverwrite.t
 case_ "level of a port pin without a row written" neverwrite chip/rl6492/gpio.c "${T}BOARD_PINS_FUNCTIONS();" "${T}reg_wr(0xFE22u, 0x00u);"
 expect_lines "  the rule of the port registers named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*0xFE22 .*PORT.UNUSED"
 copy_tree; edit hw/boards/pcb800869.conf replace "push-pull, show low" "push-pull, show high"
-regen_board; expect_stop "board file shows the display with the other level of the hot plug" "M1B.HPD.SHOWN: 0xFE04: by the file of the board" gates
+expect_stop "board file shows the display with the other level of the hot plug" "M1B.HPD.SHOWN: 0xFE04: by the file of the board" gates
 # M1a panel rules (rows M1A.* of the never-write tables): the backlight or panel VCC switched on outside their one writer,
 # FE21 = 0 without FE23 = 1 before it (an off path and M0 phase 02), a handler writing an eDP register, the efuse lock,
 # the internal clock select outside the clock set-up, the eDP pin functions with another code
@@ -900,7 +896,7 @@ case_ "condition on a board name no tool makes" hwdata kernel/sched.c "$HA" "#if
 expect_lines "  name named" "build/pcb800869/gates/hwdata.txt" "HD-COND .*kernel/sched.c:.*BOARD_SELFTEST_FAN"
 case_ "shared source that names a board" hwdata kernel/sched.c "$HA" "#ifdef SILMA_BOARD_pcb800869
 #endif"
-expect_lines "  place named" "build/pcb800869/gates/hwdata.txt" "HD-GROW .*kernel/sched.c: name: 1"
+expect_lines "  place named" "build/pcb800869/gates/hwdata.txt" "HD-NAME .*kernel/sched.c:[0-9]*:"
 copy_tree; edit hw/boards/pcb800869.conf replace "= pin 78," "= pin 77,"
 expect_stop "board file names a pin the chip does not have" "panel supply: the chip has no pin 77" gates
 case_ "documentation names what is not there" docs README.md "## Targets" "See \`svc/svc_selftest_gone.c\`, [there](docs/selftest_gone.md) and \`make selftest-gone\`."

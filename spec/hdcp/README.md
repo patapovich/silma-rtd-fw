@@ -34,7 +34,7 @@ protocol facts.
 
 | key | rule |
 |---|---|
-| S1 | The sector of the keys comes from the board's file (`keys of the board`), the block's offset and lengths from `block.tsv`; `tools/gen_flash.py` makes `board/pcb800869/hdcp_cfg.h` from them and refuses a block that does not lie inside that sector |
+| S1 | The sector of the keys comes from the board's file (`keys of the board`), the block's offset and lengths from `block.tsv`; `tools/gen_flash.py` makes `build/board/pcb800869/hdcp_cfg.h` from them and refuses a block that does not lie inside that sector |
 | S2 | The Bksv is checked first (20 ones, H12) by counting bits while the bytes stream past; no byte is kept. A KSV that fails leaves HDCP off ("not available") and the receiver unchanged |
 | S3 | The 320 port bytes and the 5 Bksv bytes go straight from the flash port to the receiver ports, one register read and one register write per byte; no buffer, no XDATA variable, no log, no debug reply ever holds one |
 | S4 | Silma reports only: available / not available, the port 0xC1 status bits, whether the frame counter advances, and counts (Aksv interrupts, loads). Never Bksv, Aksv, An, Ri or key bytes |

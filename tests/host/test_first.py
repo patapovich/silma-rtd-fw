@@ -45,7 +45,7 @@ ARENA = 448   # WORK_ARENA_BYTES of lib/work_arena.h
 T_PINS = {0xFE12, 0xFE14, 0xFE19, 0xFE20, 0xFE23, 0xFE24, 0xFE25}
 T_GATES = ('neverwrite', 'imgcheck', 'image', 'access', 'speccov', 'maskwin', 'memory', 'hdcpguard', 'dbgallow', 'sp_gate', 'xbank')
 BOARDS = (('pcb800869', 'rl6492', 0x7000), ('rtd2556t_97', 'rl6432', 0x0000))
-PINS = os.path.join('..', '..', 'board', 'rtd2556t_97', 'first_writes.tsv')     # generated, tools/gen_board.py
+PINS = os.path.join('..', '..', 'build', 'board', 'rtd2556t_97', 'first_writes.tsv')     # made, tools/gen_board.py
 fails = 0
 
 
@@ -86,7 +86,7 @@ def write_tables(*looks):
 
 def gate(out, chip, *tables):
     first = os.path.join(ROOT, 'spec', 'first')
-    own = [os.path.join(first, 'writes.tsv')] + [os.path.join(ROOT, 'board', b, 'first_writes.tsv') for b, c, _ in BOARDS if c == chip]
+    own = [os.path.join(first, 'writes.tsv')] + [os.path.join(ROOT, 'build', 'board', b, 'first_writes.tsv') for b, c, _ in BOARDS if c == chip]
     r = subprocess.run([sys.executable, GATE, out, chip] + list(tables or own), capture_output=True, text=True)
     return r.returncode, r.stdout + r.stderr
 

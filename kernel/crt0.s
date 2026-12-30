@@ -34,7 +34,7 @@
 
 	.area	HOME	(CODE)
 __crt0:
-	; the board's pins that cannot wait for the bank control (board/<board>/crt0_pins.s)
+	; the board's pins that cannot wait for the bank control (build/board/<board>/crt0_pins.s)
 	board_pins_first
 	; code bank 0, the first XDATA write after reset; in layout L1b the home bank, which the
 	; loader's hand-over has mapped already (spec/update/boot.md UP.B.HAND): bank 0 is the

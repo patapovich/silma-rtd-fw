@@ -10,7 +10,7 @@
 #include "chip/chip.h"
 #include "chip_dpll_fit.h"
 #include "lib/long_div.h"
-#include "panel/panel_expr.h"
+#include "lib/panel_expr.h"
 
 /*
  * chip.dpll_icp: the fit of N before the rounding step, factors in the spec's order. The

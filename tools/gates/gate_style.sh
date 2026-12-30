@@ -24,7 +24,7 @@ if [ "${SILMA_STYLE_GATE:-1}" = 0 ]; then
   exit 0
 fi
 cd "$ROOT" || exit 2
-DIRS="board chip hal ip kernel lib loader panel port svc tests/host"
+DIRS="chip hal ip kernel lib loader port svc tests/host"
 if [ -e "$ROOT/.git" ]; then
   LIST=$(git ls-files -co --exclude-standard -- $DIRS)
 else
@@ -68,7 +68,7 @@ if need cppcheck 'Cppcheck 2\.17\.1'; then
   CPPOPT=(--std=c11 --enable=warning,style,portability --check-level=exhaustive --inline-suppr
           --suppress=variableScope --error-exitcode=1 --quiet --template='{file}:{line}: {severity}:{id}: {message}')
   r=$(cppc cppcheck-fw "${CPPOPT[@]}" --library=tools/style/sdcc.cfg -D__SDCC=1 -DSILMA_CPPCHECK=1 \
-      -DSILMA_BUILD_ID=0x00000000u $DEFS -I. -I"$GEN" -I"$PAIR_DIR" -I"board/$BOARD" $CSRCS 2>&1)
+      -DSILMA_BUILD_ID=0x00000000u $DEFS -I. -I"$GEN" -I"$PAIR_DIR" -I"build/board/$BOARD" $CSRCS 2>&1)
   [ $? -ne 0 ] || [ -n "$r" ] && { n4=$(echo "$r" | grep -c .); echo "$r" | sed 's/^/CPPCHECK     /' | head -40; rc=1; }
   grep -qx hit "$cc_st" && cc_hits=$((cc_hits + 1))
   HT=$(echo "$CF" | grep '^tests/host/.*\.c$')

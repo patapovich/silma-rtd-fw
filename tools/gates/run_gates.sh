@@ -102,7 +102,7 @@ for s in $CSRCS; do
   cp "$ASTC/$m.ast" "$AST/$m.ast" 2>/dev/null || { echo "no typed AST of $s from its compile ($ASTC/$m.ast)"; exit 1; }
 done
 # macro set of the whole configuration (every header) for gate_ppwidth
-{ for h in $(cd "$ROOT" && ls port/*.h chip/*.h chip/$CHIP/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h panel/*.h board/$BOARD/*.h 2>/dev/null); do
+{ for h in $(cd "$ROOT" && ls port/*.h chip/*.h chip/$CHIP/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h build/board/$BOARD/*.h 2>/dev/null); do
     echo "#include \"$h\""; done; } > "$AST/all_headers.c"
 $CC $CFLAGS -E -dM "$AST/all_headers.c" > "$OUT/macros.txt" 2>/dev/null
 # .rst listings next to the linker outputs (sp_gate reads them from one directory)
@@ -211,8 +211,8 @@ srun docs -- $PY "$G/gate_docs.py" "$ROOT"
 srun stepref -- $PY "$G/gate_stepref.py" "$ROOT"
 # the files ./silma lets a person choose from (hw/README.md) equal the tables the images are made from, both boards
 srun hwfiles -- $PY "$G/gate_hwfiles.py" "$ROOT"
-# and nothing else describes a board or a panel: no code by hand, no name in the shared sources (tools/gates/hwdata.tsv: what is left)
-srun hwdata -- $PY "$G/gate_hwdata.py" "$ROOT"
+# and nothing else describes a board or a panel: no code by hand, no name in the shared sources
+run hwdata      $PY "$G/gate_hwdata.py" "$ROOT"       # (it reads build/board/: not through the cache of the source gates)
 run style       "$G/gate_style.sh" "$ROOT" "$GEN" "$CSRCS"
 wait
 { printf 'prologue\t%s\t%s\n' "$T0" "$T1"; cat "$RC"/*.time; printf 'all\t%s\t%s\n' "$T0" "$(date +%s.%N)"; } > "$OUT/time.tsv"

@@ -192,7 +192,7 @@ class Hw:
                 errs = []
                 if not re.fullmatch(NAME + r'\.conf', os.path.basename(path)):
                     errs.append(C.ConfError(shown, 0, 'a file name is small letters, digits and _ , then .conf '
-                                            '(for the printed text "PCB800869": pcb800869.conf). The printed text '
+                                            '(for the printed text "AB-123": ab_123.conf). The printed text '
                                             'itself goes into the file, not into its name'))
                 try:
                     c = C.read(path, kind, shown)

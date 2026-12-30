@@ -11,9 +11,9 @@ sees only logical events. Files:
 | `keysets.tsv` | named key sets: physical key (bit order) -> event of a short press, event of a long press, repeat, samples of the debounce, key of the settings reset |
 | `timing.tsv` | long press, repeat, idle, debounce and quick card times -> `lib/key_timing.h` (only rows whose column `user` names C code: a row with user `-` waits for its code) |
 | `hints.tsv` | hint line of the menu card per key set and state (data, never fixed text in code) |
-| `hw/boards/<board>.conf` | what a board has: its key set (`buttons`), the pins, `[button readings]` = the value window of each button, `[option button-direction]` -> `board/<board>/keys_cfg.[ch]`. The line of the converter behind a pin: `spec/chip/<chip>/boot.tsv` row `pins_buttons` |
+| `hw/boards/<board>.conf` | what a board has: its key set (`buttons`), the pins, `[button readings]` = the value window of each button, `[option button-direction]` -> `build/board/<board>/keys_cfg.[ch]`. The line of the converter behind a pin: `spec/chip/<chip>/boot.tsv` row `pins_buttons` |
 | `../menu/values.tsv` | range and step of each number item of `spec/osd/menu.tsv` |
-| `../menu/consumers.tsv` | the firmware consumer of each value item (`-` = none yet) -> `board/<board>/menu_cfg.[ch]` |
+| `../menu/consumers.tsv` | the firmware consumer of each value item (`-` = none yet) -> `build/board/<board>/menu_cfg.[ch]` |
 
 `tools/gen_keys.py` makes the generated files (`make keys`; `--check` in the build's gen gate).
 
@@ -338,7 +338,7 @@ DEBUG image adds its hold-off before RUN, 2.1 s, and its store takes the reset o
 ## Menu in the firmware (svc/svc_menu.c)
 
 The keys service hands every logical event (for POWER a CLOSE) and, at every sample, its time to the
-firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `board/<board>/menu_cfg.c`
+firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `build/board/<board>/menu_cfg.c`
 (code bank 4; the OSD service is in bank 1, the keys service in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
 `../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through
 `tools/osd_design.py board_rows` (`BOARD_LEDS`: no pages of the status lights without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
@@ -372,7 +372,7 @@ values reach them.
 
 The hint line of the card comes from `hints.tsv` for the board's key set and the menu state (list / edit): short
 English words, arrows as glyph names `{up}` `{down}` `{left}` `{right}`, a short form for narrow panels. The host design
-tool and the firmware generator read the same rows; `board/<board>/keys_cfg.c` carries the board's rows as strings with
+tool and the firmware generator read the same rows; `build/board/<board>/keys_cfg.c` carries the board's rows as strings with
 the glyph names kept (the OSD generator maps them to glyph codes).
 
 State `edit` holds the keys alone; the sentence behind them is the row's (`../osd/lines.tsv`, `../osd/STYLE.md` "Bottom line").

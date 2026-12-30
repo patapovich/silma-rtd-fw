@@ -26,7 +26,7 @@
 #include "lib/records.h"
 #include "lib/video_timing.h"
 #include "lib/xcopy.h" /* XDATA_COPY: design:xcopy */
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "svc/svc.h"
 #include "svc/svc_vrr.h"
 #include "lib/mode_policy.h" /* mode_policy_decide, POLICY_* */
@@ -128,8 +128,8 @@ static void disp_hold_black(void)
 #if SILMA_FRAMEMEM
 #define DISP_OWN()          (disp.dec.own_rate != 0u)
 #define DISP_MEM_STARTING() (svc_mem_state < MEM_READY)
-/* a frame in the memory has 8 bits a component (scaler_store_own()) */
-#define DISP_IN_DEEP()  (SVC_IN_DEEP(disp.in) && !DISP_OWN())
+/* a frame in the memory has 8 bits a component (scaler_store_own(), a turned picture) */
+#define DISP_IN_DEEP()  (SVC_IN_DEEP(disp.in) && !DISP_OWN() && scaler_store != SCALER_STORE_TURN)
 #define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
 static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that were not clean */
 #define DISP_STORE_FRESH() (disp_store_misses = 0u)
@@ -424,6 +424,53 @@ static void disp_clean_wait(void)
 }
 
 #if SILMA_FRAMEMEM
+/*
+ * out of the memory again, true then. The display frame of a turned picture started at a place of
+ * its own: back to the one of the plan
+ */
+static uint8_t disp_store_out(void)
+{
+	uint8_t was = scaler_store_out();
+
+	if (was == SCALER_STORE_TURN)
+		(void)scaler_sync_delay(disp.sync_clocks);
+	return was;
+}
+
+/*
+ * A turned picture begins with the input's last line, so the display reads the frame before while
+ * the new one is written right behind it, over the same lines. The reading has to be ahead from the
+ * first line to the last, and may begin only behind the end of the frame it reads: the middle of
+ * both bounds, less what the display side reads ahead. In input lines, from where the line buffer
+ * has the display: that is dt lines behind the writing. 1 = its frame starts before the input's
+ */
+#define DISP_TURN_AHEAD 5120u /* pixels the display side reads ahead */
+
+static uint8_t disp_turn_delay(void)
+{
+	uint16_t n = disp.in.t.v_total - disp.plan.height;
+
+	LDIV.n = (uint32_t)disp.in.t.v_total * disp.plan.win_h;
+	LDIV.d = disp.plan.dv_total;
+	long_div_far();
+	/* lines written while the picture is read: more than it has when the reading is slower */
+	if ((uint16_t)LDIV.q > disp.plan.height)
+		n += (uint16_t)LDIV.q - disp.plan.height;
+	if (n > DISP_TURN_AHEAD / disp.plan.width)
+		n -= DISP_TURN_AHEAD / disp.plan.width;
+	n >>= 1;
+	n += disp.dec.dt_x256 / POLICY_DT_UNIT;
+	LDIV.n = (uint32_t)n * disp.in.t.h_total;
+	n = 0u;
+	/* before the input's V sync is late in the frame before */
+	if (LDIV.n > disp.sync_clocks) {
+		LDIV.n -= (uint32_t)disp.in.t.v_total * disp.in.t.h_total;
+		n = 1u;
+	}
+	(void)scaler_sync_delay(disp.sync_clocks - LDIV.n);
+	return (uint8_t)n;
+}
+
 /* so many entries into the memory in a row have to fail before its path goes off */
 #define DISP_STORE_MISSES 3u
 
@@ -457,7 +504,8 @@ static uint8_t disp_own_in(void)
 	return 1u;
 }
 #else
-#define disp_own_in() 0u
+#define disp_own_in()    0u
+#define disp_store_out() 0u
 #endif
 
 /*
@@ -469,7 +517,7 @@ static void disp_tune(void)
 {
 	disp_go(DS_TUNE, E_OK);
 	disp_hr_inc(HR_DISP_TUNES);
-	(void)scaler_store_out();
+	(void)disp_store_out();
 	if (disp_own_in())
 		return;
 	scaler_frame_sync(true);
@@ -803,15 +851,28 @@ static void disp_show(void)
  */
 static uint8_t disp_store_in(void)
 {
+	uint8_t in = 0u;
+
 	/* an interlaced picture that was not clean there so many times stays in the line buffer */
 	if (disp_store_misses >= DISP_STORE_MISSES)
 		return 0u;
-	disp_store_cut = scaler_store_in();
-	if (disp_store_cut)
-		disp_frames_start();
+	/* before the entry: the display side reads ahead there */
+	if (scaler_store == SCALER_STORE_TURN && disp.in.field == SVC_FIELD_NONE)
+		in = disp_turn_delay();
+	/* nobody knows where the next input frame of such a source starts: nothing starts before */
+	if (in != 0u && DISP_FOLLOWS())
+		in = 0u;
 	else
-		disp_store_misses = 0u; /* it is clean where it is going to stay */
-	return disp_store_cut;
+		in = scaler_store_in(in);
+	if (in == 1u) {
+		disp_store_cut = 1u;
+		disp_frames_start();
+		return 1u;
+	}
+	disp_store_misses = 0u; /* it is clean where it is going to stay */
+	if (in == 0u && scaler_store == SCALER_STORE_TURN)
+		(void)scaler_sync_delay(disp.sync_clocks);
+	return 0u;
 }
 
 /* the frames behind the entry are over: true when the clean ones have started now */
@@ -827,11 +888,12 @@ static uint8_t disp_store_settled(void)
 /*
  * a picture that is not clean through the memory goes back to the line buffer, true then: it is
  * tuned there and enters again, or stays after DISP_STORE_MISSES entries in a row. A plan that
- * needs the memory has no other place: the hold tries it again
+ * needs the memory has no other place: the hold tries it again. The next input is turned again (a
+ * setting), the bench's plain path stays off
  */
 static uint8_t disp_store_off(void)
 {
-	if (scaler_store_out() == 0u)
+	if (disp_store_out() == 0u)
 		return 0u;
 	if (++disp_store_misses < DISP_STORE_MISSES)
 		return 1u;
@@ -839,7 +901,7 @@ static uint8_t disp_store_off(void)
 		disp_store_misses = 0u;
 		return 0u;
 	}
-	if (disp.in.field == SVC_FIELD_NONE) {
+	if (disp.in.field == SVC_FIELD_NONE && scaler_store != SCALER_STORE_TURN) {
 		scaler_store = 0u;
 		disp_store_misses = 0u;
 	}
@@ -1276,7 +1338,8 @@ bool svc_disp_refused(void) BANKED
 #if SILMA_FRAMEMEM
 bool svc_disp_undecided(void) BANKED
 {
-	return disp.err == E_POLICY || disp.state == DS_PLAN;
+	/* an interlaced picture that was planned before goes into the memory by a new plan only */
+	return disp.err == E_POLICY || disp.state == DS_PLAN || disp.in.field != SVC_FIELD_NONE;
 }
 #endif
 

@@ -126,9 +126,9 @@ is missing. A Linux source with an Intel display engine of version 12 or later r
 With the HDR blocks in the EDID four cells change: revision 1.4 and the colour format packet in the extended cells
 (`dprx_caps_hdr()`, `spec/video/hdr.md` "Over DisplayPort").
 
-`tools/gen_dpcd.py` (`make dpcd`) turns the table into `board/pcb800869/dpcd_caps.c` and `.h`, the stream the
+`tools/gen_dpcd.py` turns the table into `build/board/<board>/dpcd_caps.c` and `.h`, the stream the
 receiver loads through the DPCD access port (runs of consecutive addresses: byte count, address bits 19:16, 15:8,
-7:0, the bytes; a count of 0 ends it); every build checks that the committed files are fresh, only the DP build
+7:0, the bytes; a count of 0 ends it); only the DP build
 links them; host test `tests/host/test_gen_dpcd.py` reads the stream back against the rows.
 
 Own values, compared cell by cell with the factory firmware and the reference build. Their cells come from
@@ -165,8 +165,8 @@ placed one address later. Differences and why:
 
 One row per field of `struct pd_cfg` (`lib/pd.h`, the USB PD sink and DP Alt Mode answers): the current the sink
 asks for at 5 V, the identity answer's vendor id, product id, release number and adapter object, the hold time from
-DP Configure to HPD high, the highest specification revision, the UFP_D pin assignments the receptacle offers. `tools/gen_pd_cfg.py` (`make pdcfg`) writes `board/pcb800869/pd_cfg.c` and `.h` (the constant
-`board_pd_cfg`, code bank 5 with `lib/pd.c` in the DP build); every build checks that the committed files are fresh,
+DP Configure to HPD high, the highest specification revision, the UFP_D pin assignments the receptacle offers. `tools/gen_pd_cfg.py` writes `build/board/<board>/pd_cfg.c` and `.h` (the constant
+`board_pd_cfg`, code bank 5 with `lib/pd.c` in the DP build);
 only the DP build links them; host test `tests/host/test_gen_pd_cfg.py`. Own values: 500 mA (the
 reference build's request), vendor id 0 (none assigned, OF-PD-1), revision 2.0, adapter object 0x09 and 135 ms (the
 factory firmware's answers to a 3.0 laptop in the emulator, design note pd-sink), pins C, D and E. The

@@ -56,7 +56,9 @@ for name, src, pins, say in (
     rc, out, err = run(src, pins)
     check(name + ' is refused', rc != 0 and say in err, err)
 CRT0 = ('kernel/crt0.s', 'loader/ldr_crt0.s')
-for b in sorted(glob.glob(os.path.join(ROOT, 'board', '*', 'crt0_pins.s'))):
+PIN_FILES = sorted(glob.glob(os.path.join(ROOT, 'build', 'board', '*', 'crt0_pins.s')))      # tools/board_files.py
+check('the pins of every board are made', len(PIN_FILES) >= 2, PIN_FILES)
+for b in PIN_FILES:
     for crt0 in CRT0:
         p = subprocess.run([sys.executable, TOOL, os.path.join(ROOT, crt0), os.devnull, b], capture_output=True, text=True)
         check('%s with the pins of %s' % (crt0, os.path.basename(os.path.dirname(b))), p.returncode == 0, p.stderr)

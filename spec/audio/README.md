@@ -117,7 +117,7 @@ pop-up, channel status bytes 0-4 (B6.2A down to B6.26), B6.70 (buffer flags), B6
 receiver plays. Operations 0 and 2 stay the HDMI receiver's.
 
 Operation 3 rewrites the EDID in the DDC RAM behind a NACK (`ip/ddc/ddc_feat.c`: the image's table plus the generated
-audio blocks of `board/pcb800869/edid_feat.c`) with the hot-plug line low for 200 ms, on the path of S10; an EDID that
+audio blocks of `build/board/pcb800869/edid_feat.c`) with the hot-plug line low for 200 ms, on the path of S10; an EDID that
 already has the asked form is left alone, with no pulse. It lasts until the setting Audio changes or the image restarts;
 every image starts with the EDID without audio.
 

@@ -9,8 +9,8 @@ and the area lists (HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK7_SRCS). One r
 that add modules add different rows.
 
 Columns of the table:
-  path      source file; {CHIP} and {BOARD} stand for the chip and the board, {PAIR} for the folder of the files made for the board
-            and its panel (tools/target.py pair_dir: board/{BOARD} for the board's own panel)
+  path      source file; {CHIP} stands for the chip, {MADE} for the folder of the files made for the board (build/board/<board>), {PAIR}
+            for that of the files made for the board and its panel (tools/target.py pair_dir)
   area      where its code and constants go: main, hicode (code and constants in HICODE), hicode-code (code in
             HICODE, constants in the main area), hiconst (code in the main area, constants in HICODE), bank1 ... bank7
             (code and constants in that code bank; docs/banking.md). A different area in some builds:
@@ -201,7 +201,7 @@ def layout_changes(rows, key):
 
 
 def mkpath(p):
-    return p.replace('{CHIP}', '$(CHIP)').replace('{BOARD}', '$(BOARD)').replace('{PAIR}', '$(PAIR_DIR)')
+    return p.replace('{CHIP}', '$(CHIP)').replace('{MADE}', '$(BDIR)').replace('{PAIR}', '$(PAIR_DIR)')
 
 
 def render(rows, spec_rel):

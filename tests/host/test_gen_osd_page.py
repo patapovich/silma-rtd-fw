@@ -18,7 +18,7 @@ import gen_osd as G  # noqa: E402
 import gen_osd_page as P  # noqa: E402
 import osd_design as D  # noqa: E402
 
-PANEL = 'lp097qx1'
+PANEL = 'p97_2048x1536'
 
 
 _STREAMS = {}
@@ -617,7 +617,7 @@ def test_line_table():
                 assert (name[got][0] if got else None) == texts.get(r['label']), (p['page'], r['label'])
             # the first glyph slots of the page are the line's alone
             assert min(p['index'].values()) >= n
-    spec = {(r['page'], r['label']) for i in D.INPUTS for r in D.read_menu(D.load_all(inputs=i)['menu_path'], 2)}
+    spec = {(r['page'], r['label']) for i in D.INPUTS for r in D.read_menu(D.load_all(inputs=i, memory=True)['menu_path'], 2)}
     assert set(data['lines']) <= spec, set(data['lines']) - spec
 
 

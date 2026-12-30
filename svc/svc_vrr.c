@@ -13,7 +13,7 @@
 #include "kernel/k.h"
 #include "lib/long_div.h"
 #include "lib/settings_values.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "svc/svc.h"
 
 #define VRR_US_PER_MS 1000u /* unit change, us x kHz / 1000 = clocks */

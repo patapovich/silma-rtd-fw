@@ -48,7 +48,7 @@ void st_set_error(uint8_t code)
 #include "lib/mode_policy.h"
 #include "lib/vga_mode.h"
 #include "lib/video_timing.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "tests/host/expect.h"
 
 #define RAM   (&mem[0xE000])

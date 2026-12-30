@@ -4,7 +4,7 @@
  * Host test of the display PLL verbs of ip/dpll/dpll_nf.c (seq/display_freerun.tsv steps
  * 34-47, seq/dpll_plan.tsv) on a fake register space, with the real code math
  * (lib/disp_plan.c disp_dpll_nf), the real analog fit (ip/dpll/dpll_fit.c) and the real panel
- * profile (board/pcb800869/panel_profile.c).
+ * profile (build/board/pcb800869/panel_profile.c).
  *
  * Absolute checks: the analog bytes the bench and the stock firmware read (and
  * D2 26 / D3 7B at the boot clock; D0 38 with icp 3 and ipi 1 at N30),

@@ -39,13 +39,9 @@ VARIANTS = ('A',)  # STYLE.md "Variants": B (edge rail) and C (bottom bar) were 
 
 
 def board_leds(board=None):
-    """BOARD_LEDS of board/<board>/board_wiring.h (the led lines of hw/boards/<board>.conf, default: the board the tool works for)"""
-    path = os.path.join('board', board or target.board(), 'board_wiring.h')
-    with open(os.path.join(ROOT, path)) as f:
-        m = re.search(r'^#define\s+BOARD_LEDS\s+(\d+)u?\b', f.read(), re.M)
-    if not m:
-        raise LayoutError('%s: no BOARD_LEDS' % path)
-    return int(m.group(1))
+    """how many of the lines led 1 and led 2 the file of a board has (default: the board the tool works for)"""
+    pins = values.read(ROOT, 'board', board or target.board())
+    return sum(pins.get('pins', 'led %d' % n) is not None for n in (1, 2))
 
 
 # the page of the status LEDs (spec/led_menu.md "Boards with fewer LEDs"): not on a board without LEDs (USER Amendment 10);
@@ -57,15 +53,30 @@ LED_COLOURS = 'Green|Red|Both|Off'
 LED_ONE = ('On', 'Off')
 LED_SWAP = 'Swap red / green'
 LEDS = board_leds()
+SHOWN_PANEL = target.load(ROOT).panel    # the name of the panel's file, which the row Panel of the info page shows
 
 
-def menu_set(leds):
-    """the menu set of a board with @leds LEDs; quick = the brightness card of the closed menu (STYLE.md "Quick card")"""
-    return ('menu', 'picture', 'white', 'hub', 'colour', 'osd') + (LED_PAGES if leds else ()) + ('settings', 'quick')
+def board_memory(board=None):
+    """a board with a frame memory: the one whose never-write table for it is there (make FRAMEMEM=1 asks for the same file)"""
+    return os.path.exists(os.path.join(ROOT, 'spec', 'board', '%s_mem_never_write.tsv' % (board or target.board())))
 
 
-PAGES = menu_set(LEDS)
-MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd') + LED_PAGES + ('settings', 'details', 'system')  # pages placed by the "OSD position" setting
+# the pages of such a board that open in place of another one, while an interlaced picture is shown and with any other input
+# (README.md "Page of an interlaced input", "Page Source with a frame memory"): page -> the page it stands in for. No row opens it by its title, which is the other one's
+MEM_OVER = 'menu_mem.tsv'
+STAND_INS = {'fields': 'colour', 'turn': 'colour'}
+MEMORY = board_memory()
+
+
+def menu_set(leds, memory=False):
+    """the menu set of a board with @leds LEDs, with or without a frame memory; quick = the brightness card of the closed menu (STYLE.md
+    "Quick card")"""
+    return (('menu', 'picture', 'white', 'hub', 'colour', 'osd') + (LED_PAGES if leds else ()) + ('settings', 'quick') +
+            (tuple(STAND_INS) if memory else ()))
+
+
+PAGES = menu_set(LEDS, MEMORY)
+MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd') + LED_PAGES + ('settings', 'details', 'system') + tuple(STAND_INS)  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
@@ -354,9 +365,9 @@ def key_choices(r):
 
 
 def load_menu(path, page, version, panel=None):
-    """rows of @page (@path as read_menu takes it); {version} = @version, {panel} / {native} = the name / active size
-    of the panel profile @panel (static numbers drawn whole at build time, STYLE.md "Info values"; without @panel the
-    first profile's)"""
+    """rows of @page (@path as read_menu takes it); {version} = @version, {panel} = the name of the
+    panel's file, {native} = the active size of the panel profile @panel (static texts drawn whole at build time, STYLE.md
+    "Info values"; without @panel the first profile's)"""
     lines = [r for r in read_menu(path) if r['page'] == page]
     if not lines:
         raise LayoutError('no page %r in %s' % (page, path))
@@ -365,7 +376,7 @@ def load_menu(path, page, version, panel=None):
         panel = load_panels(os.path.join(os.path.dirname(base), 'panel_profiles.tsv'))[0]
     for r in lines:
         for k in ('label', 'value', 'choices'):
-            r[k] = r[k].replace('{version}', version).replace('{panel}', panel['name']).replace(
+            r[k] = r[k].replace('{version}', version).replace('{panel}', SHOWN_PANEL).replace(
                 '{native}', '%d × %d' % (panel['w'], panel['h']))
     return lines
 
@@ -381,12 +392,16 @@ INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv',), (3, 4, 7)
           'dp': (('menu_audio.tsv', 'menu_dp.tsv'), (3, 4, 7), PAGES + ('audio',))}
 
 
-def load_all(tree=ROOT, inputs=None):
-    """the OSD spec data; @inputs = an INPUTS name (data['inputs'], data['pool_banks'], data['menu_path'])"""
+def load_all(tree=ROOT, inputs=None, memory=MEMORY):
+    """the OSD spec data; @inputs = an INPUTS name (data['inputs'], data['pool_banks'], data['menu_path']); @memory: with the
+    pages of a board with a frame memory (default: the board the tool works for)"""
     if inputs not in INPUTS:
         raise LayoutError('input variant %r: only %s' % (inputs, ', '.join(str(k) for k in INPUTS)))
     osd = os.path.join(tree, 'spec', 'osd')
     overs, banks, pages = INPUTS[inputs]
+    if memory:
+        overs = (MEM_OVER,) + overs
+        pages += tuple(p for p in STAND_INS if p not in pages)
     style = load_numbers(os.path.join(osd, 'style.tsv'))
     lim = {r['item']: r['value'] for r in read_table(os.path.join(osd, 'limits.tsv'))}
     style['sram_words'] = int(lim['SRAM size'])  # single source: limits.tsv
@@ -1679,12 +1694,13 @@ POOL_READER_BYTES = 160  # bytes of each pool bank kept for its reader function 
 def pool_rooms(tree=ROOT, banks=POOL_BANKS, inputs=None):
     """Pool bytes each bank of @banks (POOL_BANKS, or an input variant's, INPUTS) holds: the smaller of budget.toml
     bankN_limit_bytes and the area bankN_start..bankN_end, less POOL_READER_BYTES and less bankN_code_reserve_bytes
-    (other code in that bank; bankN_code_reserve_<inputs>_bytes of an input variant whose images hold more there)."""
+    (other code in that bank; bankN_code_reserve_<inputs>_bytes of an input variant whose images hold more there,
+    bankN_code_reserve_mem_bytes of a board with a frame memory)."""
     import tomllib
     with open(os.path.join(tree, 'budget.toml'), 'rb') as f:
         flat = {k: v for t in tomllib.load(f).values() if isinstance(t, dict) for k, v in t.items()}
     return [min(flat['bank%d_limit_bytes' % n], flat['bank%d_end' % n] - flat['bank%d_start' % n] + 1)
-            - POOL_READER_BYTES - flat.get('bank%d_code_reserve_%s_bytes' % (n, inputs),
+            - POOL_READER_BYTES - flat.get('bank%d_code_reserve_%s_bytes' % (n, 'mem' if MEMORY else inputs),
                                          flat.get('bank%d_code_reserve_bytes' % n, 0)) for n in banks]
 
 
@@ -1922,7 +1938,7 @@ def letter_chars(tree=ROOT):
             chars.update(arrows(t))
     for t in load_lines(tree).values():
         chars.update(t)
-    for overs, _banks, _pages in INPUTS.values():
+    for overs in [v[0] for v in INPUTS.values()] + [(MEM_OVER,)]:
         path = tuple(os.path.join(osd, f) for f in ('menu.tsv',) + overs)
         for leds in (0, 1, 2):
             rows = read_menu(path if overs else path[0], leds)

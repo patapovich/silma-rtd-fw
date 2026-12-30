@@ -28,7 +28,7 @@
 #define CTA_DATA_AT    0x84u
 #define CTA_TAG_MASK   0xE0u
 #define CTA_TAG_VENDOR 0x60u /* the first one is the HDMI block (lib/edid_gen.c) */
-#define CTA_TAG_EXT    0xE0u /* the HDR blocks, right before it (board/<board>/edid_feat.c) */
+#define CTA_TAG_EXT    0xE0u /* the HDR blocks, right before it (build/board/<board>/edid_feat.c) */
 #define CTA_EXT_COLOUR 0x05u /* the extended tag of the colorimetry block, in its second byte */
 #define CTA_COLOUR_AT  2u    /* the place of its third byte */
 #define CTA_COLOUR_RGB 0x80u /* BT2020RGB; the other bits are YCbCr */

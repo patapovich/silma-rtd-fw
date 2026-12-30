@@ -93,10 +93,6 @@ def main(root):
             print('left out   %s' % e)
     if gen_hw_readme.main(['--check', ROOT]):
         fail('HW-DOC', 'hw/README.md')
-    made = sorted(d for d in os.listdir(os.path.join(ROOT, 'board')) if os.path.isdir(os.path.join(ROOT, 'board', d)))
-    for name in made:
-        if name not in hw.boards and 'hw/boards/%s.conf' % name not in hw.left_out:
-            fail('HW-FILE', 'board/%s has no file hw/boards/%s.conf' % (name, name))
     known = target.panels(ROOT)
     for pn in sorted(known):
         if pn not in hw.panels and 'hw/panels/%s.conf' % pn not in hw.left_out:
@@ -106,9 +102,8 @@ def main(root):
     pairs = 0
     for (bn, pn), _ in sorted(hw.tested.items()):
         b, p = hw.boards.get(bn), hw.panels.get(pn)
-        if not b or not p or bn not in made:
-            fail('HW-PAIR', 'hw/tested.conf: %s + %s: %s' % (bn, pn, 'the firmware has no such board' if b and p else
-                                                            'no sound file for %s' % (pn if b else bn)))
+        if not b or not p:
+            fail('HW-PAIR', 'hw/tested.conf: %s + %s: no sound file for %s' % (bn, pn, pn if b else bn))
             continue
         why = target.why_not(ROOT, bn, pn)
         if why:
@@ -116,9 +111,6 @@ def main(root):
             continue
         check_board(b)
         pairs += 1
-    for name in made:
-        if name in hw.boards and not any(name == k[0] for k in hw.tested):
-            fail('HW-PAIR', 'hw/tested.conf has no pair for the board %s of the firmware' % name)
     for line in bad:
         print(line)
     print('# hwfiles: %d boards, %d panels, %d pairs, %d findings' % (

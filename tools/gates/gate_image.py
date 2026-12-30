@@ -27,7 +27,7 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             holds them, are not code)
   WAIVER    a [[waiver]] row fails when a second row names the same variant, when its cap is missing or at or
             below the milestone budget, when its expires_on date (YYYY-MM-DD) is past (today = $SILMA_GATE_TODAY,
-            which must be an ISO date too), and when any row names no build variant (board/ name + -debug, -lab,
+            which must be an ISO date too), and when any row names no build variant (name of a board + -debug, -lab,
             -xtal), so a mistyped row cannot stay unchecked
   BOOTMARK  (--marker; spec/image.md BM1, BM3) the reserve symbol _silma_boot_marker (kernel/bootmark.s) is at ADDR,
             no relocatable code area covers ADDR..ADDR+len-1, and the linked image holds no byte there other than
@@ -44,7 +44,7 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             module svc/svc_lab.c, the AUX probe, lab_tab)
 Exit 1 on any failure.
 """
-import datetime, os, re, sys
+import datetime, glob, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout_view  # noqa: E402
 
@@ -152,16 +152,16 @@ def waiver_errors(rows, variant, mb):
 
 
 def waiver_variant_errors(rows, root):
-    """Return a failure for every [[waiver]] row whose variant is no build name: a board of @root/board/ with
+    """Return a failure for every [[waiver]] row whose variant is no build name: a board of @root/hw/boards/ with
     the build's suffixes in Makefile order (-debug, -lab, -xtal). The image gate checks the rows of its own
     variant only, so a typo would leave a row that no build ever checks or expires."""
-    boards = set(os.listdir(os.path.join(root, 'board'))) if os.path.isdir(os.path.join(root, 'board')) else set()
+    boards = {os.path.basename(f)[:-len('.conf')] for f in glob.glob(os.path.join(root, 'hw', 'boards', '*.conf'))}
     errs = []
     for w in rows:
         v = str(w.get('variant'))
         m = re.match(r'^(.+?)(-debug)?(-lab)?(-xtal)?$', v)
         if not m or m.group(1) not in boards:
-            errs.append('WAIVER   [[waiver]] variant %r is no build variant (board/ + -debug, -lab, -xtal): '
+            errs.append('WAIVER   [[waiver]] variant %r is no build variant (board + -debug, -lab, -xtal): '
                         'no build would check it' % v)
     return errs
 

@@ -3,17 +3,17 @@
 # Copyright (C) 2026 The Silma authors
 """gen_pair.py - the files made for a board with another panel than its own.
 
-The files of the board's own pair (hw/tested.conf) are committed in board/<board>/ and a build only checks them. Another
-pair has none in the tree: the Makefile calls this tool before it looks at its sources, with SILMA_BOARD, SILMA_PANEL and
+The files for the board's own panel (hw/tested.conf) are among those of the board (tools/board_files.py). For another
+panel the Makefile calls this tool before it looks at its sources, with SILMA_BOARD, SILMA_PANEL and
 SILMA_PAIR_DIR (a folder of the build). It runs the same generators: panel_profile.c, panel_policy.h and the EDID. A file
 whose text did not change is not written again, so make compiles nothing twice.
 
   gen_pair.py            the files above
   gen_pair.py why        nothing is kept: exit 1 and one line with the reason when no image can be made for the pair (./silma check)
   gen_pair.py osd NAME   the menu's page stream (tools/gen_osd_page.py) of the input variant NAME (dp, audio; one = the menu
-                         without a variant): prints `drawn` when the committed one is of the panel's size (the panel then shows
-                         the same pages as the board's own panel), else the folder with the stream made for the panel. That takes
-                         about half a minute, so a stream is kept until a file it could depend on changes"""
+                         without a variant): prints the folder with the stream made for the panel. The committed one shows the name of
+                         the board's own panel, so it serves no other, also not one of its size. That takes about half a minute, so a
+                         stream is kept until a file it could depend on changes"""
 import hashlib
 import os
 import shutil
@@ -44,7 +44,7 @@ def profile(panel):
 def reads_hash(t, name):
     """the hash of every file the stream could depend on: more than it reads, so that it is never an old one"""
     files = [os.path.join('hw', 'panels', t.panel + '.conf')]
-    for d in READS + (os.path.join('spec', 'chip', t.chip), os.path.join('board', t.board)):
+    for d in READS + (os.path.join('spec', 'chip', t.chip), 'hw', os.path.join('hw', 'boards')):
         at = os.path.join(ROOT, d)
         files += [os.path.join(d, f) for f in os.listdir(at)] if os.path.isdir(at) else [d]
     h = hashlib.sha256(repr((t, name, os.environ.get('SILMA_CLANG_FORMAT'))).encode())
@@ -57,10 +57,7 @@ def reads_hash(t, name):
 
 
 def stream(out, t, name):
-    """the menu's page stream for the pair: `drawn`, or its folder relative to the tree"""
-    drawn, own = profile(t.panel), target.own_panel(ROOT, t.board)
-    if drawn and own and drawn == profile(own):
-        return 'drawn'
+    """the folder of the menu's page stream for the pair, relative to the tree"""
     rel = os.path.join(out, 'osd', name)
     at, key = os.path.join(ROOT, rel), reads_hash(t, name)
     try:

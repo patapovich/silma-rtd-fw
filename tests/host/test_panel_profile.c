@@ -10,7 +10,7 @@
  */
 #include <stdint.h>
 #include <string.h>
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "tests/host/expect.h"
 
 #define XTAL_KHZ 14318u /* board crystal (spec/board/pcb800869.md) */

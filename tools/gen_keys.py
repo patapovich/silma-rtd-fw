@@ -7,20 +7,20 @@ Reads spec/keys/keysets.tsv (physical key -> logical event of a short / long pre
 (long press and repeat times), spec/keys/hints.tsv (hint line per key set and menu state), the files of the boards (hw/boards/: key
 set, [button readings], [option button-direction]), spec/osd/menu.tsv (pages) and spec/menu/values.tsv (number ranges) and writes:
   lib/key_timing.h              the times as named constants with their meaning
-  board/<board>/keys_cfg.[ch]   the board's key set table, hint strings and AD key windows (line, value window, equal
+  build/board/<board>/keys_cfg.[ch]   the board's key set table, hint strings and AD key windows (line, value window, equal
                                 samples and key bit per button; button-direction = mirrored swaps up and down);
                                 svc/svc_keys.c reads them
   tests/host/key_sets.h         every key set with its key names and hints (host tests)
   tests/host/menu_pages.h       the pages of menu.tsv as lib/osd_menu rows (host tests)
-  board/<board>/menu_cfg.[ch]   the firmware menu of the board (svc/svc_menu.c): the same pages, rows without a consumer
+  build/board/<board>/menu_cfg.[ch]   the firmware menu of the board (svc/svc_menu.c): the same pages, rows without a consumer
                                 of spec/menu/consumers.tsv disabled, no LED page on a board without LEDs, the OSD page program and row number of each page,
                                 the start value and consumer of each value slot, the quick card row
 Event names and the key limit are read from lib/key_event.h (KEV_*, KEY_SET_MAX; no hand copy). A key set must have
 an event of each kind (spec/keys/README.md "Fallback rules"): UP and DOWN, a way to open (OK or MENU), to enter (OK or
 RIGHT) and to leave (BACK, LEFT or MENU); a repeat key has no long event. That is a coarse check only: the host test
 tests/host/test_osd_menu.c walks every page with every set and is the real proof. A hint text '-' marks a state the
-set never enters (no OK key: no edit state). A duplicate page + label in menu.tsv or values.tsv stops the build. --check compares the committed files with a fresh generation
-through the same formatter, whitespace ignored.
+set never enters (no OK key: no edit state). A duplicate page + label in menu.tsv or values.tsv stops the build. --check compares all of them with a fresh
+generation; those of the boards are made by tools/board_files.py when make starts.
 """
 import argparse
 import collections
@@ -32,11 +32,11 @@ import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_files  # noqa: E402
 import board_spec  # noqa: E402
 import osd_design  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf as silma_conf, values  # noqa: E402
-from style import cfmt  # noqa: E402
 
 KEYSETS = 'spec/keys/keysets.tsv'
 TIMING = 'spec/keys/timing.tsv'
@@ -71,48 +71,49 @@ def rows(path):
 
 
 # the input variant whose menu is being made (tools/osd_design.py INPUTS; None = the one-input menu.tsv): main() sets
-# it for the variant's firmware menu, VARIANT_DIR/<name>/board/<board>/menu_cfg.[ch] (spec/osd/README.md "Input rows
-# in DP builds"; the Makefile of that variant's builds puts -I VARIANT_DIR/<name> first, like the OSD stream's)
+# it for the variant's firmware menu, build/board/<board>/<name>/menu_cfg.[ch] (spec/osd/README.md "Input rows
+# in DP builds"; the Makefile of that variant's builds puts this folder first on the include path)
 MENU_INPUTS = None
-VARIANT_DIR = 'variant'
 
 
-def menu_overlay():
-    """spec/osd/ overlay files of MENU_INPUTS (osd_design.INPUTS), () for the one-input menu"""
-    return tuple(os.path.join(os.path.dirname(MENU), f) for f in osd_design.INPUTS[MENU_INPUTS][0])
+def menu_overlay(memory=False):
+    """spec/osd/ overlay files of a board with or without a frame @memory and of MENU_INPUTS (osd_design.INPUTS), () for the
+    one-input menu"""
+    return tuple(os.path.join(os.path.dirname(MENU), f)
+                 for f in ((osd_design.MEM_OVER,) if memory else ()) + osd_design.INPUTS[MENU_INPUTS][0])
 
 
-def menu_rows(leds=None):
-    """menu.tsv rows of a board with @leds LEDs (default: the board the tool works for), each overlay row of
-    MENU_INPUTS in place of its menu.tsv row (osd_design.read_menu, the one rule of the OSD stream and the firmware
+def menu_rows(leds=None, memory=False):
+    """menu.tsv rows of a board with @leds LEDs (default: the board the tool works for) and with or without a frame @memory, each
+    overlay row in place of its menu.tsv row (osd_design.read_menu, the one rule of the OSD stream and the firmware
     menu for both)"""
-    over, base = menu_overlay(), os.path.join(ROOT, MENU)
+    over, base = menu_overlay(memory), os.path.join(ROOT, MENU)
     return osd_design.read_menu((base,) + tuple(os.path.join(ROOT, f) for f in over) if over else base, leds)
 
 
 def other_items(here):
     """(page, label) of the menu rows that only another input variant has (osd_design.INPUTS: the page Audio, the DP
-    builds' row Input): their rows of values.tsv and consumers.tsv belong to that variant's menu, not to the one with
-    the rows @here"""
+    builds' row Input) or only a board with a frame memory: their rows of values.tsv and consumers.tsv belong to that menu, not to the
+    one with the rows @here"""
     global MENU_INPUTS
     keep, out = MENU_INPUTS, set()
     try:
         for name in osd_design.INPUTS:
             MENU_INPUTS = name
-            out |= {(r['page'], r['label']) for r in menu_rows()}
+            out |= {(r['page'], r['label']) for r in menu_rows(memory=True)}
     finally:
         MENU_INPUTS = keep
     return out - set(here)
 
 
-def item_names():
+def item_names(memory=False):
     """(page, label) of every row of the menu being made"""
-    return {(r['page'], r['label']) for r in menu_rows()}
+    return {(r['page'], r['label']) for r in menu_rows(memory=memory)}
 
 
-def menu_src():
+def menu_src(memory=False):
     """the menu source file(s) named in a generated file"""
-    over = menu_overlay()
+    over = menu_overlay(memory)
     return MENU if not over else '%s with the overlay %s' % (MENU, ' and '.join(over))
 
 
@@ -306,10 +307,10 @@ def reset_mask(keyset, ks, wins):
     return mask if mask in [1 << bit for _lo, _hi, bit, _n, _name in wins] else 0
 
 
-def board_files(b, h):
+def key_files(b, h):
     board, ks, name = b.name, b.keys, b.keyset
     guard = 'SILMA_BOARD_%s_KEYS_CFG_H' % cname(board)
-    head = ['/*', ' * Generated by tools/gen_keys.py from %s and %s: do not edit (make keys).' % (b.conf.path, KEYSETS),
+    head = ['/*', ' * Generated by tools/gen_keys.py from %s and %s: do not edit.' % (b.conf.path, KEYSETS),
             ' * Key set of the board %s: %s.' % (board, name), ' */']
     line, idle, wins = ladder(b)
     hdr = LICENCE + head + ['#ifndef ' + guard, '#define ' + guard, '', '#include "lib/key_event.h"',
@@ -329,7 +330,7 @@ def board_files(b, h):
                             'extern const uint8_t CODE board_key_win_count;',
                             '#define BOARD_KEY_ROCKER %du /* 1: up and down are the sides of a rocker */' % has_rocker(name),
                             '/* hint lines (spec/keys/hints.tsv): glyph names in braces */']
-    c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "board/%s/keys_cfg.h"' % board, '', 'const struct key_def CODE board_keys[] = {']
+    c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "keys_cfg.h"', '', 'const struct key_def CODE board_keys[] = {']
     c += ['\t%s /* %s */' % (key_init(k), k[0]) for k in ks] + ['};', '',
                                                                   'const uint8_t CODE board_key_count = ARRAY_LEN(board_keys);', '']
     c += ['const struct key_win CODE board_key_wins[] = {']
@@ -368,16 +369,16 @@ def menu_board():
     return target.first_board(ROOT)
 
 
-def menu_pages(leds=None):
+def menu_pages(leds=None, memory=False):
     """pages of menu.tsv in file order; page 0 = its page `menu`, the list of pages (spec/keys/README.md "Page row").
-    leds: the board's LEDs (menu_rows())"""
+    leds, memory: the board's LEDs and whether it has a frame memory (menu_rows())"""
     ranges, items = {}, set()
     for r in rows(VALUES):
         if (r['page'], r['label']) in ranges:
             die('%s: duplicate row %s/%s' % (VALUES, r['page'], r['label']))
         ranges[(r['page'], r['label'])] = r
     pages, used = {}, set()
-    for r in menu_rows(leds):
+    for r in menu_rows(leds, memory):
         if r['kind'] in ('item', 'line') and r['label']:
             if (r['page'], r['label']) in items:
                 die('%s: duplicate item %s/%s' % (MENU, r['page'], r['label']))
@@ -401,9 +402,9 @@ def menu_pages(leds=None):
             used.add((n, r['label']))
     if next(iter(pages)) != FIRST_PAGE:
         die('%s: the first page is not %r' % (MENU, FIRST_PAGE))
-    titles = [p['title'] for p in pages.values()]
-    by_title = {p['title']: n for n, p in pages.items() if p['title']}
-    out_pages, slot, looks = [], 0, {}
+    titles = [p['title'] for n, p in pages.items() if n not in osd_design.STAND_INS]
+    by_title = {p['title']: n for n, p in pages.items() if p['title'] and n not in osd_design.STAND_INS}
+    out_pages, slot, looks, taken = [], 0, {}, {}
     for n, p in pages.items():
         prow = []
         for r in p['rows']:
@@ -429,8 +430,11 @@ def menu_pages(leds=None):
                 ch = osd_design.key_choices(r)
                 if r['value'] not in ch:
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
-                # the pages of the LED looks have the same rows and one is open at a time: they share the value slots
-                at = looks.setdefault(r['label'], slot) if n in osd_design.LED_LOOKS else slot
+                # the pages of the LED looks have the same rows and one is open at a time: they share the value slots; so do the rows
+                # that a page has from the one it stands in for
+                at = looks.setdefault(r['label'], slot) if n in osd_design.LED_LOOKS else taken.get(
+                    (osd_design.STAND_INS.get(n), r['label']), slot)
+                taken[(n, r['label'])] = at
                 d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=at, choices=ch)
                 slot += at == slot
             elif r['vkind'] == 'confirm':
@@ -453,7 +457,7 @@ def menu_pages(leds=None):
                 die('%s: %s/%s: item kind %s' % (MENU, n, r['label'], r['vkind']))
             prow.append(d)
         out_pages.append((n, p['title'] or n, prow))
-    left = sorted(set(ranges) - used - other_items(item_names()))
+    left = sorted(set(ranges) - used - other_items(item_names(memory)))
     if left:
         die('%s: rows without a number item: %s' % (VALUES, left))
     return out_pages
@@ -501,11 +505,11 @@ def stores():
     return out
 
 
-def stream_pages(leds=None):
+def stream_pages(leds=None, memory=False):
     """the pages of the OSD page stream of MENU_INPUTS in id order (tools/osd_design.py INPUTS pages + LIVE_PAGES =
-    OSD_PG_PAGE_*) for a board with @leds LEDs (default: the board the tool works for)"""
+    OSD_PG_PAGE_*) for a board with @leds LEDs (default: the board the tool works for), with or without a frame @memory"""
     pages = osd_design.INPUTS[MENU_INPUTS][2]
-    base = osd_design.menu_set(osd_design.LEDS if leds is None else leds)
+    base = osd_design.menu_set(osd_design.LEDS if leds is None else leds, memory)
     return list(base) + [p for p in pages if p not in osd_design.PAGES] + list(osd_design.LIVE_PAGES)
 
 
@@ -539,10 +543,23 @@ def fw_pages(pages, cons, on_osd):
         for d in prow:
             if d['kind'] == 'PAGE' and not d.get('fw_off') and d['page'] not in names_of(reach):
                 reach += [p for p in out if p[0] == d['page']]
+    for name, _t, prow in out:
+        if osd_design.STAND_INS.get(name) in names_of(reach):  # opened in the place of that page (svc/svc_menu.c)
+            stand_in(name, prow, next(p[2] for p in reach if p[0] == osd_design.STAND_INS[name]))
+            reach.append((name, _t, prow))
     left = [n for n in names_of(out) if n not in names_of(reach)]
     info = {'all': out, 'note': 'the first page and the pages it opens' +
             ('; no row opens the page%s %s.' % ('s' if len(left) > 1 else '', ', '.join(left)) if left else '.')}
     return reach, info
+
+
+def stand_in(name, prow, other):
+    """the rows @prow of the page @name begin with those of the page it stands in for, @other, but for the last one, Back: the
+    selected row stays the same when one page takes the other's place"""
+    same = [(d['kind'], d['label'], d.get('slot')) for d in other]
+    mine = [(d['kind'], d['label'], d.get('slot')) for d in prow]
+    if mine[:len(same) - 1] != same[:-1] or mine[-1] != same[-1] or same[-1][0] != 'BACK':
+        die('%s: the page %s stands in for another one and does not have its rows first' % (osd_design.MEM_OVER, name))
 
 
 def names_of(pages):
@@ -551,11 +568,12 @@ def names_of(pages):
 
 
 def menu_cfg_files(board, pages, cons):
-    """board/<board>/menu_cfg.[ch]: the firmware menu (svc/svc_menu.c); pages = menu_pages() of the board"""
+    """build/board/<board>/menu_cfg.[ch]: the firmware menu (svc/svc_menu.c); pages = menu_pages() of the board"""
     # a consumer belongs to this menu only through a row its menu.tsv state leaves enabled; a consumer without such a
     # row is MENU_USE_ABSENT (svc/svc_menu.c tests it as a constant), so is the consumer of a row only another input
-    # variant has (other_items: the DP builds' Input, the page Audio)
-    away = other_items(item_names())
+    # variant or a board with a frame memory has (other_items: the DP builds' Input, the page Audio)
+    memory = osd_design.board_memory(board)
+    away = other_items(item_names(memory))
     off = {(name, d['label']) for name, _t, prow in pages for d in prow if 'slot' in d and d['disabled']}
     have = {(name, d['label']) for name, _t, prow in pages for d in prow}
     # so is a consumer of the LED pages on a board with fewer LEDs (osd_design.board_rows)
@@ -565,8 +583,8 @@ def menu_cfg_files(board, pages, cons):
     uses = ['none'] + sorted({c for c in cons.values() if c != '-'})
     absent = [c for c in absent if c not in uses]
     leds = osd_design.board_leds(board)
-    title = {r['page'] for r in menu_rows(leds) if r['kind'] == 'title'}
-    on_osd = stream_pages(leds)
+    title = {r['page'] for r in menu_rows(leds, memory) if r['kind'] == 'title'}
+    on_osd = stream_pages(leds, memory)
     pages, why = fw_pages(pages, cons, on_osd)
     seen = set()
     for name, _t, prow in why['all']:
@@ -590,8 +608,8 @@ def menu_cfg_files(board, pages, cons):
         # lib/osd_menu refuses a disabled quick row (E_ARG): the whole firmware menu would stay off
         die('%s: the quick card row %s is disabled in the firmware table (state or consumer)' % (MENU, quick[0][1]))
     guard = 'SILMA_%sBOARD_%s_MENU_CFG_H' % (cname(MENU_INPUTS) + '_' if MENU_INPUTS else '', cname(board))
-    head = ['/*', ' * Generated by tools/gen_keys.py from %s, %s and %s: do not edit (make keys).' % (
-        menu_src(), VALUES, CONSUMERS), ' * The firmware menu of the board %s (svc/svc_menu.c).' % board,
+    head = ['/*', ' * Generated by tools/gen_keys.py from %s, %s and %s: do not edit.' % (
+        menu_src(memory), VALUES, CONSUMERS), ' * The firmware menu of the board %s (svc/svc_menu.c).' % board,
         ' */']
     head[-1:] = [' *', ' * Only what the OSD page stream can draw (spec/keys/README.md "Menu in the firmware"): ' +
                  why['note'], ' */']
@@ -643,7 +661,7 @@ def menu_cfg_files(board, pages, cons):
             '/* per value slot: its settings row SV_*, SV_NONE = none (column store of the same file) */',
             'extern const uint8_t CODE board_menu_store[];', '',
             '#endif /* %s */' % guard, '']
-    c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "board/%s/menu_cfg.h"' % board,
+    c = ['// ' + LICENCE[0][3:-3]] + LICENCE[1:] + head + ['#include "menu_cfg.h"',
                                                           '#include "ip/osd/osd_tiles.h"',
                                                           '#include "lib/settings_values.h"', '']
     init, use, keep, kept, how = [], [], [], stores(), acts()
@@ -731,7 +749,7 @@ def pages_h(pages):
 
 def variant_menu_files(board, leds):
     """the firmware menu of each input variant of the OSD stream (osd_design.INPUTS but None):
-    VARIANT_DIR/<name>/board/<board>/menu_cfg.[ch], the board's menu with the variant's overlay rows"""
+    build/board/<board>/<name>/menu_cfg.[ch], the board's menu with the variant's overlay rows"""
     global MENU_INPUTS
     out = {}
     for name in sorted(n for n in osd_design.INPUTS if n):
@@ -740,8 +758,8 @@ def variant_menu_files(board, leds):
             mh, mc = menu_cfg_files(board, menu_pages(leds), consumers())
         finally:
             MENU_INPUTS = None
-        out['%s/%s/board/%s/menu_cfg.h' % (VARIANT_DIR, name, board)] = mh
-        out['%s/%s/board/%s/menu_cfg.c' % (VARIANT_DIR, name, board)] = mc
+        out['%s/%s/menu_cfg.h' % (target.made_dir(board), name)] = mh
+        out['%s/%s/menu_cfg.c' % (target.made_dir(board), name)] = mc
     return out
 
 
@@ -755,23 +773,15 @@ def main():
     files = {OUT_TIMING: timing_h(), OUT_SETS: sets_h(sets, h),
              OUT_PAGES: pages_h(menu_pages(osd_design.board_leds(first)))}
     for name in target.boards(ROOT):
-        files['board/%s/keys_cfg.h' % name], files['board/%s/keys_cfg.c' % name] = board_files(board_of(name, sets), h)
+        at = target.made_dir(name)
+        files[at + '/keys_cfg.h'], files[at + '/keys_cfg.c'] = key_files(board_of(name, sets), h)
         leds = osd_design.board_leds(name)
-        files['board/%s/menu_cfg.h' % name], files['board/%s/menu_cfg.c' % name] = menu_cfg_files(name, menu_pages(leds), consumers())
+        files[at + '/menu_cfg.h'], files[at + '/menu_cfg.c'] = menu_cfg_files(
+            name, menu_pages(leds, osd_design.board_memory(name)), consumers())
         if name == first:                       # only the first board has the streams of the input variants
             files.update(variant_menu_files(name, leds))
-    files = cfmt.format_generated(files, 'gen_keys')
-    if a.check:
-        for out, text in files.items():
-            p = os.path.join(ROOT, out)
-            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
-                die('stale: %s (run: make keys)' % out)
-        print('gen_keys: %d files fresh' % len(files))
-        return
-    for out, text in files.items():
-        with open(os.path.join(ROOT, out), 'w') as f:
-            f.write(text)
-        print('gen_keys: wrote %s' % out)
+    done = board_files.put('gen_keys', ROOT, files, a.check, 'keys')
+    print('gen_keys: %d files %s' % (len(done), 'fresh' if a.check else 'written'))
 
 
 if __name__ == '__main__':

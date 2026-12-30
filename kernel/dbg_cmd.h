@@ -903,17 +903,20 @@
 /* DEBUG: CEC argument of CEC_POWER: the display as a TV */
 #define DBG_CEC_TV 0x02u
 /*
- * MEM: path of the picture s = FRAME_STORE_OFF or FRAME_STORE_ON, taken by svc/svc_mem.c once the
+ * MEM: path of the picture s = FRAME_STORE_OFF, _ON or _TURN, taken by svc/svc_mem.c once the
  * memory is proven: a held picture is planned again. Refused while an earlier one waits
  */
 #define DBG_CMD_FRAME_STORE       0x4Fu
 #define DBG_CMD_FRAME_STORE_NARGS 2u
 /* MEM: FRAME_STORE argument: the line buffer (the default) */
 #define DBG_FRAME_STORE_OFF 0u
-/*
- * MEM: FRAME_STORE argument: the frame memory (highest code; the INT1 handler refuses a higher one)
- */
+/* MEM: FRAME_STORE argument: the frame memory */
 #define DBG_FRAME_STORE_ON 1u
+/*
+ * MEM: FRAME_STORE argument: the frame memory, the picture turned by 180 degrees (highest code; the
+ * INT1 handler refuses a higher one)
+ */
+#define DBG_FRAME_STORE_TURN 2u
 
 /* c is a command the INT1 handler posts to the debug service (column svc) */
 #define DBG_CMD_TO_DEBUG(c)                                                                        \

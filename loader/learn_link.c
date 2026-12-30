@@ -20,7 +20,7 @@
 #include "loader/first_aux.h"
 #include "loader/first_link.h"
 #include "loader/learn.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 
 /* requests: a read, then native writes */
 #define RQ_ERRORS  0x10u /* DPCD 210-21F; a read clears the counts */

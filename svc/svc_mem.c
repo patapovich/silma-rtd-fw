@@ -111,7 +111,15 @@ static void measure(void)
 	svc_mem_state = MEM_SET;
 }
 
-/* C5 4F: the path of the picture, for the bench; a picture that is there is planned again */
+void svc_mem_turn(uint8_t on) BANKED
+{
+	k_mem_req = on != 0u ? SCALER_STORE_TURN + 1u : 1u;
+}
+
+/*
+ * the path of the picture, for the menu's Turn picture and the bench (C5 4F); a picture that is
+ * there is planned again
+ */
 static void path_ask(void)
 {
 	uint8_t s = k_mem_req;

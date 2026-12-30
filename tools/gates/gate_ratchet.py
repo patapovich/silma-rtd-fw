@@ -16,9 +16,9 @@ Kinds (one gate each in tools/gates/run_gates.sh):
   ifbody  conditional lines (#if, #ifdef, #ifndef, #elif) inside a function body; every hand-written C file and header
   layer   in svc/ and lib/ only: reg_*() calls (column regcalls) and includes of chip/ other than chip/chip.h or of
           a chip-neutral chip header (chip_*.h) (column chipinc); the service and library layers do not touch
-          registers. Column chipinc also counts, in every file outside chip/ and board/, an include that names a chip
-          or a board (chip/<chip>/..., board/<board>/...): the core includes chip_fields.h, chip_sfr.h, chip_seq.h,
-          chip_cfg.h, board.h through -Ichip/$(CHIP) -Iboard/$(BOARD) (review points 17, 18)
+          registers. Column chipinc also counts, in every file outside chip/, an include that names a chip
+          or a board (chip/<chip>/..., build/board/<board>/...): the core includes chip_fields.h, chip_sfr.h, chip_seq.h,
+          chip_cfg.h, board.h through -Ichip/$(CHIP) -Ibuild/board/$(BOARD) (review points 17, 18)
 The count file (default tools/gates/ratchet.counts, TSV: file rawreg ifbody regcalls chipinc) lists every file with a
 non-zero count; a file not listed has 0 in every column (a new file starts at 0).
 Findings:
@@ -39,7 +39,7 @@ LIT = r'(?:\([\w\s*]+\)\s*)?(0[xX][0-9A-Fa-f]+|\d+)[uUlL]*'
 WRITES = [(re.compile(r'\breg_(wr|wr16be|set|clr)\s*\(\s*([^,()]+?)\s*,\s*' + LIT + r'\s*\)'), 2, 3),
           (re.compile(r'\breg_(upd)\s*\(\s*([^,()]+?)\s*,[^,()]*(?:\([^()]*\)[^,()]*)*,\s*' + LIT + r'\s*\)'), 2, 3)]
 
-DIRS = ('board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'panel', 'port', 'svc', 'ui')
+DIRS = ('chip', 'hal', 'ip', 'kernel', 'lib', 'port', 'svc', 'ui')
 COLS = ('rawreg', 'ifbody', 'regcalls', 'chipinc')
 KIND_COLS = {'rawreg': ('rawreg',), 'ifbody': ('ifbody',), 'layer': ('regcalls', 'chipinc')}
 REG_API = ('reg_rd', 'reg_wr', 'reg_upd', 'reg_set', 'reg_clr', 'reg_rd16be', 'reg_wr16be',
@@ -49,8 +49,8 @@ API_CALL = re.compile(r'\b(?:' + '|'.join(REG_API) + r')\s*\(')
 ANY_REG_CALL = re.compile(r'\breg_[A-Za-z0-9_]+\s*\(')
 LITERAL = re.compile(r'(?<![A-Za-z0-9_])(?:0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]*(?![A-Za-z0-9_])')
 COND = re.compile(r'^\s*#\s*(?:if|ifdef|ifndef|elif)\b')
-CHIP_INC = re.compile(r'^\s*#\s*include\s*[<"]((?:chip|board)/[^">]+|chip_\w+\.h)[">]')
-NAMED_INC = re.compile(r'(?:chip|board)/[^/]+/')
+CHIP_INC = re.compile(r'^\s*#\s*include\s*[<"]((?:chip|build/board)/[^">]+|chip_\w+\.h)[">]')
+NAMED_INC = re.compile(r'(?:chip|build/board)/[^/]+/')
 COMMENT_OR_STRING = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
 
 
@@ -109,11 +109,11 @@ def count_file(path, rel):
          'regcalls': 0, 'chipinc': 0}
     top = rel.split('/')[0]
     incs = [m.group(1) for m in (CHIP_INC.match(ln) for ln in raw.split('\n')) if m]
-    if top not in ('chip', 'board'):
+    if top != 'chip':
         c['chipinc'] = sum(1 for i in incs if NAMED_INC.match(i))
     if top in ('svc', 'lib'):
         c['regcalls'] = len(ANY_REG_CALL.findall(code))
-        c['chipinc'] = sum(1 for i in incs if NAMED_INC.match(i) or (i[:6] != 'board/' and i != 'chip/chip.h'))
+        c['chipinc'] = sum(1 for i in incs if NAMED_INC.match(i) or i != 'chip/chip.h')
     return c
 
 

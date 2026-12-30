@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""tools/gen_dpcd.py: the committed board/pcb800869/dpcd_caps.c, read back as the loader reads the stream (count,
+"""tools/gen_dpcd.py: dpcd_caps.c of the first board, read back as the loader reads the stream (count,
 address bits 19:16, 15:8, 7:0, bytes; count 0 ends it), gives exactly the address / value pairs of
 spec/dp/dpcd_caps.tsv; the identity bytes 0x400-0x40B are declared and Silma's, with the firmware revision of the
 release version; the run splitter starts a new run at a gap and after 255 bytes; bad rows are refused."""

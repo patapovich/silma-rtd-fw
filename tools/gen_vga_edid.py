@@ -5,7 +5,7 @@
 
 Reads spec/vga/edid.tsv over the board's HDMI description (tools/edid_values.py) and the timings of spec/vga/modes.tsv,
 and writes the bytes and vga_edid.h, the table that ip/ddc/ddc_vga.c includes: for a board with an analog input in its file
-(hw/boards/<board>.conf) spec/board/<board>_vga_edid.hex and board/<board>/vga_edid.h, else spec/vga/edid.hex and the table of the
+(hw/boards/<board>.conf) spec/board/<board>_vga_edid.hex and vga_edid.h with the files of the board (tools/board_files.py), else spec/vga/edid.hex and the table of the
 test description. A timing above the converter's limit or outside the range limits of the EDID itself is an error.
 
 The list of timings is drawn up for one size of panel, so the files belong to one pair of board and panel: the board's own pair for a
@@ -21,16 +21,16 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
+import board_files  # noqa: E402
 import edid_values as ev  # noqa: E402
 import gen_board  # noqa: E402
 import gen_edid  # noqa: E402
 import gen_vga_modes  # noqa: E402
 import target  # noqa: E402
-from style import cfmt  # noqa: E402
 
 SPEC = 'spec/vga/edid.tsv'
 STAND_IN = ('spec/vga/edid.hex', 'tests/host/boards/vga_emu/vga_edid.h')        # for a board without the port
-OWN = ('spec/board/%s_vga_edid.hex', 'board/%s/vga_edid.h')
+OWN_HEX = 'spec/board/%s_vga_edid.hex'          # the header lies with the files made for the board
 ROW = 16                                       # bytes a line of the hex file
 TABLE_ROW = 8                                  # bytes a line of the table
 KHZ_PER_10MHZ = 10000
@@ -135,26 +135,17 @@ def main():
     a = ap.parse_args()
     board = target.board()
     own = gen_board.vga_port(ROOT, board) and (a.inputs == 'vga' or not a.check)
-    out_hex, out = (p % board for p in OWN) if own else STAND_IN
+    out_hex, out = (OWN_HEX % board, target.made_dir(board) + '/vga_edid.h') if own else STAND_IN
     t = home(own)
     data = ev.base_block(description(t))
     files = {out_hex: hex_text(data), out: table(data)}
+    board_files.put('gen_vga_edid', ROOT, files, a.check, 'vgaedid')
     if a.check:
-        for rel, text in files.items():
-            p = os.path.join(ROOT, rel)
-            if not os.path.exists(p) or cfmt.squash(open(p).read()) != cfmt.squash(text):
-                die('stale: %s (run: make vgaedid)' % rel)
         now = target.load(ROOT)
         if a.inputs and (now.board, now.panel) != (t.board, t.panel) and ev.base_block(description(now)) != data:
             die('no image with an analog input for %s with the panel %s: %s is made for the panel %s (spec/vga/README.md "DDC and EDID")' %
                 (now.board, now.panel, out, t.panel))
-        print('gen_vga_edid: %s fresh' % ', '.join(files))
-        return
-    files[out] = cfmt.format_generated({out: files[out]}, 'gen_vga_edid')[out]
-    for rel, text in files.items():
-        with open(os.path.join(ROOT, rel), 'w') as f:
-            f.write(text)
-        print('gen_vga_edid: wrote %s' % rel)
+    print('gen_vga_edid: %s %s' % (', '.join(files), 'fresh' if a.check else 'written'))
 
 
 if __name__ == '__main__':

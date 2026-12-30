@@ -55,7 +55,7 @@
 #include "lib/pd.h"            /* pd_sink_hpd(): the HPD level told to the source */
 #include "lib/records.h"       /* MODE_RUN, E_OK */
 #include "lib/xcopy.h"         /* XDATA_COPY */
-#include "panel/panel.h"       /* panel: the geometry of the policy */
+#include "lib/panel.h"         /* panel: the geometry of the policy */
 #if SILMA_DEBUG
 #include "kernel/kirq.h"    /* k_int1_off(): every gate bit write with INT1 masked */
 #include "kernel/kshared.h" /* k_tc_up: the debug slave's peek gate TC */

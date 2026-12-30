@@ -1,5 +1,5 @@
 # Times of the audio output of the RL6492 (spec/audio/README.md A16, O4), the same on every board with the chip's DAC. tools/gen_audio_cfg.py
-# puts them into board/<board>/audio_cfg.h; the board's file says only what is connected ([sound] of hw/boards/<board>.conf).
+# puts them into build/board/<board>/audio_cfg.h; the board's file says only what is connected ([sound] of hw/boards/<board>.conf).
 item	value	unit	meaning
 dac_charge_ms	100	ms	DAC start: initial to charge (A16)
 dac_depop_ms	500	ms	DAC start: charge to depop, output drivers on (A16)

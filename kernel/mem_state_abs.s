@@ -7,7 +7,8 @@
 ; kernel/work_arena_abs.s). Nothing at boot clears this memory: the first step of svc_mem_pass()
 ; and phase_window_start() write every value before it is read; svc_fields_init() of the same first
 ; step does it for the two fields of an interlaced picture (svc/svc_fields.c, ip/scaler/scaler.c),
-; and store_pic is written with every set-up of the scalers. The state itself, svc_mem_state, is
+; with the path of the picture (scaler_store), and store_pic is written with every set-up of the
+; scalers. The state itself, svc_mem_state, is
 ; in the window: it has to be 0 at boot.
 	.module	mem_state_abs
 	.globl	_svc_mem
@@ -15,6 +16,8 @@
 	.globl	_svc_fields
 	.globl	_scaler_fields
 	.globl	_store_pic
+	.globl	_scaler_store
+	.globl	_scaler_store_lead
 
 	.area	XABS	(ABS,XDATA)
 	.org	0xDDEC
@@ -22,7 +25,12 @@ _store_pic:
 	.ds	8
 	.org	0xDEF0
 _scaler_fields:
-	.ds	16
+	.ds	12
+_scaler_store:
+	.ds	1
+_scaler_store_lead:
+	.ds	1
+	.ds	2
 	.org	0xDFC0
 _svc_mem:
 	.ds	24

@@ -17,7 +17,7 @@
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
 #include "kernel/k.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 
 /* repeat the BIST pattern, a training pattern */
 #define edptx_bist_train()                                                                  \

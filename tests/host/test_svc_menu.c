@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the firmware menu (svc/svc_menu.c with lib/osd_menu, the board's generated menu
- * table board/<board>/menu_cfg.c, stub OSD verbs): the key paths of spec/keys/README.md
+ * table build/board/<board>/menu_cfg.c, stub OSD verbs): the key paths of spec/keys/README.md
  * "Menu in the firmware" over logical events (the key set maps physical keys to them, proven per
  * set by test_osd_menu): the quick card of the closed menu, OK opens the first page on the OSD,
  * its values follow once the page is built (E_ORDER is tried again at the next sample), the
@@ -429,6 +429,17 @@ static uint8_t opener(uint8_t p)
 }
 
 /* closed -> the menu page @p, page row by page row from the first page */
+static unsigned int pages_walked; /* bit p: walk_page() went over page p */
+/*
+ * bit p: page p opens in another one's place and no row names it (test_fields_page(),
+ * test_turn_page())
+ */
+#ifdef BOARD_MENU_PAGE_FIELDS
+#define STAND_IN_PAGES (1u << BOARD_MENU_PAGE_FIELDS | 1u << BOARD_MENU_PAGE_TURN)
+#else
+#define STAND_IN_PAGES 0u
+#endif
+
 static void open_page(uint8_t p)
 {
 	uint8_t from = opener(p);
@@ -1374,6 +1385,145 @@ static void test_source_rows(void)
 	source_row(MENU_USE_FREESYNC, SV_FREESYNC, true);
 }
 
+/*
+ * the page Source of an interlaced input (spec/osd/README.md "Page of an interlaced input"): it
+ * opens in place of the other one while such a picture is shown, and only in an image that shows it
+ */
+#if SILMA_FRAMEMEM
+struct svc_fields XDATA svc_fields;
+uint8_t XDATA svc_mem_state;
+static int turn_asked = -1; /* the last svc_mem_turn(), -1: none */
+
+void svc_mem_turn(uint8_t on)
+{
+	turn_asked = on;
+}
+
+static void test_fields_page(void)
+{
+	uint8_t s = slot_of(MENU_USE_FIELDS_WAY);
+	uint8_t v;
+
+	EXPECT(sv_default[SV_FIELDS_WAY] == to_store(MENU_USE_FIELDS_WAY, board_menu_init[s]), "%s",
+	       "the row starts with the store's default");
+	svc_fields.state = FIELDS_OFF;
+	open_page(BOARD_MENU_PAGE_COLOUR);
+	/* back, and in again with an interlaced picture: the other page, its own OSD page */
+	sample(KEV_BACK);
+	svc_fields.state = FIELDS_KEPT;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_FIELDS && osd_menu_row() == 0u &&
+		       page_asked == OSD_PG_PAGE_FIELDS,
+	       "page %u row %u, OSD page %u", osd_menu_page(), osd_menu_row(), page_asked);
+	EXPECT(board_menu_pages[BOARD_MENU_PAGE_FIELDS].rows[0].slot ==
+		       board_menu_pages[BOARD_MENU_PAGE_COLOUR].rows[0].slot,
+	       "%s", "one value for the RGB range of both pages");
+	sample(KEV_DOWN);
+	for (v = 1u; v <= 2u; v++) {
+		change_key(KEV_OK);
+		change_key(KEV_DOWN);
+		EXPECT(osd_menu_value(s) == (v & 1u) && svc_fields.way == (v & 1u) &&
+			       store[SV_FIELDS_WAY] == (v & 1u) + SVC_FIELDS_STORE_FAST &&
+			       put_src == SV_SRC_KEY && osd_val[osd_row(1u)] == (v & 1u),
+		       "change %u: way %u, store %u", v, svc_fields.way, store[SV_FIELDS_WAY]);
+		change_key(KEV_OK);
+	}
+	/* the store's own changes (a load, the reset); 0 is of an old record */
+	for (v = sv_max[SV_FIELDS_WAY]; v != 0xFFu; v--) {
+		store[SV_FIELDS_WAY] = v;
+		svc_menu_values();
+		EXPECT(svc_fields.way == (v == 2u ? FIELDS_WAY_CLEAN : FIELDS_WAY_FAST) &&
+			       osd_menu_value(s) == svc_fields.way,
+		       "store %u: way %u", v, svc_fields.way);
+	}
+	store[SV_FIELDS_WAY] = sv_default[SV_FIELDS_WAY];
+	/* the menu closes by itself, the picture is another one: opened again on the other page */
+	idle(KEY_IDLE_CLOSE_MS + KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "closed by the idle time");
+	svc_fields.state = FIELDS_OFF;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR && osd_menu_row() == 1u &&
+		       page_asked == OSD_PG_PAGE_COLOUR &&
+		       board_menu_pages[BOARD_MENU_PAGE_COLOUR].rows[1].kind == MENU_ROW_BACK,
+	       "page %u row %u: Back is the last row", osd_menu_page(), osd_menu_row());
+	/* from its Back row to the page it was opened from */
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_HUB, "Back: page %u", osd_menu_page());
+	sample(KEV_CLOSE);
+	idle(KEY_IDLE_CLOSE_MS);
+}
+
+/*
+ * the page Source once the memory works (spec/osd/README.md "Page Source with a frame memory"): the
+ * row Turn picture asks svc/svc_mem.c for the path
+ */
+static void test_turn_page(void)
+{
+	uint8_t s = slot_of(MENU_USE_PICTURE_TURN);
+	uint8_t v;
+
+	EXPECT(sv_default[SV_PICTURE_TURN] == 0u && board_menu_init[s] == 0u, "%s",
+	       "a picture is not turned by itself");
+	svc_fields.state = FIELDS_OFF;
+	/* no memory answers: the plain page */
+	svc_mem_state = MEM_FAILED;
+	open_page(BOARD_MENU_PAGE_COLOUR);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR, "page %u", osd_menu_page());
+	sample(KEV_BACK);
+	svc_mem_state = MEM_READY;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_TURN && osd_menu_row() == 0u &&
+		       page_asked == OSD_PG_PAGE_TURN,
+	       "page %u row %u, OSD page %u", osd_menu_page(), osd_menu_row(), page_asked);
+	EXPECT(board_menu_pages[BOARD_MENU_PAGE_TURN].rows[0].slot ==
+		       board_menu_pages[BOARD_MENU_PAGE_COLOUR].rows[0].slot,
+	       "%s", "one value for the RGB range of both pages");
+	sample(KEV_DOWN);
+	for (v = 1u; v <= 2u; v++) {
+		turn_asked = -1;
+		change_key(KEV_OK);
+		change_key(KEV_DOWN);
+		EXPECT(osd_menu_value(s) == (v & 1u) && turn_asked == (int)(v & 1u) &&
+			       store[SV_PICTURE_TURN] == (v & 1u) && put_src == SV_SRC_KEY &&
+			       osd_val[osd_row(1u)] == (v & 1u),
+		       "change %u: asked %d, store %u", v, turn_asked, store[SV_PICTURE_TURN]);
+		change_key(KEV_OK);
+	}
+	/* the store's own changes: asked for once, and nothing when the value is as before */
+	for (v = 1u; v != 0xFFu; v--) {
+		store[SV_PICTURE_TURN] = v;
+		svc_menu_values();
+		EXPECT(turn_asked == (int)v, "store %u: asked %d", v, turn_asked);
+		turn_asked = -1;
+		svc_menu_values();
+		EXPECT(turn_asked == -1, "store %u again: asked %d", v, turn_asked);
+	}
+	svc_mem_state = 0u;
+	idle(KEY_IDLE_CLOSE_MS + KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "closed by the idle time");
+	/* the list opens where it was: from its Back row to the first page, for the next test */
+	sample(KEV_OK);
+	sample(KEV_CLOSE);
+	idle(KEY_IDLE_CLOSE_MS);
+}
+#else
+static void test_turn_page(void)
+{
+}
+
+static void test_fields_page(void)
+{
+	/* the board's table has the page all the same; walk_page() never finds it open */
+#ifdef BOARD_MENU_PAGE_FIELDS
+	EXPECT((pages_walked & STAND_IN_PAGES) == 0u, "%s", "a page nobody opens");
+#endif
+}
+#endif
+
 static void test_store_keys(void)
 {
 	uint8_t s;
@@ -1755,8 +1905,6 @@ static void test_store_before_start(void)
  */
 #define TEST_ROWS 32u /* rows of one page this test keeps track of */
 
-static unsigned int pages_walked; /* bit p: walk_page() went over page p */
-
 /* the consumer of row @r has choice @v: the ones this file can ask */
 static void choice_there(uint8_t r, const struct menu_row CODE *d, uint8_t v)
 {
@@ -1989,8 +2137,8 @@ static void test_every_row(void)
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_state() == MENU_ST_LIST, "%s", "OK opens the menu");
 	walk_page();
-	EXPECT(pages_walked == (1u << BOARD_MENU_PAGES) - 1u, "pages walked %x of %u", pages_walked,
-	       BOARD_MENU_PAGES);
+	EXPECT((pages_walked | STAND_IN_PAGES) == (1u << BOARD_MENU_PAGES) - 1u,
+	       "pages walked %x of %u", pages_walked, BOARD_MENU_PAGES);
 	sample(KEV_MENU);
 	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "MENU closes");
@@ -2141,6 +2289,9 @@ static void test_audio(void)
 #if MENU_USE_LED_COLOUR != MENU_USE_ABSENT
 	pages += 4u;
 #endif
+#ifdef BOARD_MENU_PAGE_FIELDS
+	pages += 2u; /* a board with a frame memory */
+#endif
 
 	EXPECT(slot_of(MENU_USE_AUDIO) == BOARD_MENU_SLOTS &&
 		       slot_of(MENU_USE_AUDIO_VOLUME) == BOARD_MENU_SLOTS &&
@@ -2234,6 +2385,8 @@ int main(void)
 	test_colour();
 	test_colour_rows();
 	test_source_rows();
+	test_fields_page();
+	test_turn_page();
 	test_audio();
 	test_store_values();
 	test_store_before_start();

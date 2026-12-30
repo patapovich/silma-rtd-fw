@@ -3,10 +3,10 @@
 /*
  * Firmware update: the allow lists of the loader and the updater (spec/update/layout.md
  * UP.L.ALLOW) and the checked flash writes every other part of lib/upd uses. The lists come from
- * the board's update layout (board/<board>/upd_layout.h, generated); neither holds a sector of bank
- * 0, the HDCP key sector or the settings sectors (tests/host/test_update_layout.py checks the rows
- * against the board flash map, the static asserts below the generated values). Layout L1b: the
- * live slot holds the old key place of layout L0, whose erase waits for the key guard.
+ * the board's update layout (build/board/<board>/upd_layout.h, generated); neither holds a sector
+ * of bank 0, the HDCP key sector or the settings sectors (tests/host/test_update_layout.py checks
+ * the rows against the board flash map, the static asserts below the generated values). Layout L1b:
+ * the live slot holds the old key place of layout L0, whose erase waits for the key guard.
  */
 #include "lib/upd.h"
 #include "lib/upd_int.h"

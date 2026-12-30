@@ -5,17 +5,17 @@ One file per board (`boards/`), one per panel (`panels/`). `./silma setup` asks 
 judged from the values of the two files (`./silma check`), before anything is built.
 
 An image is made from the panel's file: a new panel needs its file and nothing else, whatever its size and resolution. The menu gets
-the text size that suits the panel, and the list of timings that a computer reads names what this panel can show. For a new size
-the first build takes about half a minute longer, on a panel with very fine pixels up to two. `./silma check` says so when a panel is too
-small for the menu (fewer than about 600 lines) or its limits leave no picture.
+the text size that suits the panel, and the list of timings that a computer reads names what this panel can show. For another
+panel than the one a board usually has the first build takes about half a minute longer, with very fine pixels up to two.
+`./silma check` says so when a panel is too small for the menu (fewer than about 600 lines) or its limits leave no picture.
 
 For the people who build the firmware (somebody who only writes a file needs none of this): of a board's file the chip, the pins, the
-LEDs, the wiring of HDMI and of the lanes, the kind of sound, the dimming, the crystal, the drive level and the buttons go into the image
-(`make boardgen`, after a change of the buttons `make keys`, of the sound `make audiocfg`). The places in the flash follow from `flash`, `flash status` and
-`[protected flash]` and from the project's table for a flash of that size (`spec/flash/README.md` "Places"; `make flashcfg`). `infrared = fitted` and, on another line than `backlight dimming`, the
+LEDs, the wiring of HDMI and of the lanes, the kind of sound, the dimming, the crystal, the drive level and the buttons go into the image:
+`make` makes the C files of every board from them when it starts, in `build/board/`. The places in the flash follow from `flash`, `flash status` and
+`[protected flash]` and from the project's table for a flash of that size (`spec/flash/README.md` "Places"). `infrared = fitted` and, on another line than `backlight dimming`, the
 words `with option NAME` are for the file of a new board: no image takes them from the file yet, so the gate refuses them in the
-file of a board that has images. Another gate (`hwdata`) keeps code out: no file of `board/` is written by hand, and
-no shared source or tool names a board; what still does stands in `tools/gates/hwdata.tsv`, a list that only gets shorter.
+file of a board that has images. Another gate (`hwdata`) keeps code out: no file is written for a board, and
+no shared source, tool or table of `spec/` is for one board or one panel. It has no list of exceptions.
 
 `./silma check FILE` finds every mistake in a file, says the line, and lists what is still to fill in. A file name is small letters,
 digits and `_`, then `.conf`: `pcb800869.conf`. The text printed on the hardware goes into the file (`printed` of a board, `label` of a

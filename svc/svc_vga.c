@@ -22,7 +22,7 @@
 #include "lib/records.h"         /* MODE_RUN, E_* */
 #include "lib/settings_values.h" /* VCP_* */
 #include "lib/xcopy.h"           /* XDATA_COPY */
-#include "panel/panel.h"         /* panel: the geometry of the policy */
+#include "lib/panel.h"           /* panel: the geometry of the policy */
 
 /* service phases */
 #define VP_WAIT 0u /* not in run mode yet, or the HDMI receiver's init has not run */

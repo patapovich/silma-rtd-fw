@@ -19,7 +19,7 @@
 #include "lib/dp_link.h"
 #include "lib/dpcd.h"
 #include "lib/records.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "svc/svc.h"
 #include "svc/svc_cmu.h"
 #include "svc/svc_panel_int.h"

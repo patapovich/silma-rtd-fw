@@ -333,8 +333,7 @@ def refusals():
     check(not os.path.exists(os.path.join(TMP, 'none')) or not K.listed(os.path.join(TMP, 'none')), 'a refused install leaves no copy')
     root = os.path.join(TMP, 'root')
     os.makedirs(os.path.join(root, 'hw', 'panels'))
-    for name in ('spec', 'board'):
-        os.symlink(os.path.join(ROOT, name), os.path.join(root, name))
+    os.symlink(os.path.join(ROOT, 'spec'), os.path.join(root, 'spec'))
     for name in ('boards', 'chips', 'tested.conf'):
         os.symlink(os.path.join(ROOT, 'hw', name), os.path.join(root, 'hw', name))
     with open(os.path.join(ROOT, 'hw', 'panels', 'lp097qx1.conf'), encoding='utf-8') as fh:

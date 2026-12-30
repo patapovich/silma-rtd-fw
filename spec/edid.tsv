@@ -1,5 +1,5 @@
 # The list of timings a computer reads on HDMI (EDID), for every board: the values of struct edid_cfg (lib/edid_gen.h), one row per member.
-# For the first board tools/gen_edid.py writes board/<board>/edid_cfg.c from this file; lib/edid_gen.c makes the 256 bytes, which must
+# For the first board tools/gen_edid.py writes build/board/<board>/edid_cfg.c from this file; lib/edid_gen.c makes the 256 bytes, which must
 # equal spec/edid_m0.hex (host test tests/host/test_edid_gen.c). For the others tools/first_edid.py --full writes the bytes. Meaning per byte: spec/edid_m0.md.
 # Columns: path (member path, array index after a dot; a path that is no member = a named constant used by '=name' or
 # a formula), value (integer; str:TEXT = characters; chroma:X = 10-bit code round(X x 1024) through EDID_CHROMA_CODE()

@@ -12,7 +12,7 @@ for the sending side, on the chip with the RAM byte; on no wire.
 
 ## The line
 
-`board/<board>/cec_pin.h`, made from the file of the board (`make boardgen`). Without a line `cec line` in its `[pins]`: `cec_wire`
+`build/board/<board>/cec_pin.h`, made from the file of the board. Without a line `cec line` in its `[pins]`: `cec_wire`
 behaves like an open drain port pin (0 written = pulled low, 1 = let go, a read = the line). With one the macros work on that pin,
 in its open drain function, because the engine never needs a driven high level; no image was ever made for such a board.
 The emulator puts its bus model on the byte (emu2 `models/cec_line.py`: other devices, the limits of the standard).

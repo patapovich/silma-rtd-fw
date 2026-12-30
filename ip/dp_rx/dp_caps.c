@@ -52,10 +52,10 @@ static void dbg_hdcp(void)
 #endif
 
 /*
- * Load the board's DPCD capability stream (board/pcb800869/dpcd_caps.h): runs of a byte count, the
- * address bits 19:16, 15:8 and 7:0, then the bytes; a count of 0 ends it. The factory firmware
- * loads its own table at 394-399 ms of its boot, byte by byte; the values are Silma's
- * (spec/dp/dpcd_caps.tsv).
+ * Load the board's DPCD capability stream (build/board/pcb800869/dpcd_caps.h): runs of a byte
+ * count, the address bits 19:16, 15:8 and 7:0, then the bytes; a count of 0 ends it. The factory
+ * firmware loads its own table at 394-399 ms of its boot, byte by byte; the values are
+ * Silma's (spec/dp/dpcd_caps.tsv).
  */
 void dprx_caps_load(void) BANKED
 {

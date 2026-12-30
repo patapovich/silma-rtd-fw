@@ -5,7 +5,7 @@
  * from data (spec/osd/menu.tsv, spec/menu/values.tsv), the output is what changed (page, selected
  * row, one value with its range, edit state) for the caller to redraw; no drawing, no hardware.
  * The page tables are generated (tools/gen_keys.py): tests/host/menu_pages.h for the host tests,
- * board/<board>/menu_cfg.c for the firmware menu svc/svc_menu.c (code bank 4).
+ * build/board/<board>/menu_cfg.c for the firmware menu svc/svc_menu.c (code bank 4).
  */
 #ifndef SILMA_LIB_OSD_MENU_H
 #define SILMA_LIB_OSD_MENU_H
@@ -30,18 +30,19 @@
 #define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 31 = the 30 value rows of the menu
+ * limits of the state. Value slots: one byte each; 32 = the 30 value rows of the menu
  * pages (Silma 3, Picture 6, White balance 8, Source 1, Menu 4, Status lights 2, the three pages of
- * the LED looks 3 together, System 3) and the input select of the DP builds (spec/osd/menu_dp.tsv),
- * 37 = those 31, Volume, the rows HDR, VRR and AMD VRR and the two of the page Sound in the images
- * that have them (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the first page and three
- * levels below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h).
- * Pages: at most 16 (one bit each in that check).
+ * the LED looks 3 together, System 3) and the input select of the DP builds (spec/osd/menu_dp.tsv)
+ * or, on a board with a frame memory, Motion start and Turn picture (spec/osd/menu_mem.tsv),
+ * 37 = 31 of those, Volume, the rows HDR, VRR and AMD VRR and the two of the page Sound in the
+ * images that have them (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the first page and
+ * three levels below it); the host test refuses page links that go deeper
+ * (tests/host/osd_menu_check.h). Pages: at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_OUT
 #define MENU_SLOTS 37u
 #else
-#define MENU_SLOTS 31u
+#define MENU_SLOTS 32u
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
@@ -129,5 +130,8 @@ uint8_t osd_menu_depth(void);
 uint8_t osd_menu_step(uint8_t ev);
 uint8_t osd_menu_tick(uint16_t now_ms);
 void osd_menu_change(struct menu_change XDATA *out);
+#if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+void osd_menu_stand_in(uint8_t page);
+#endif
 
 #endif /* SILMA_LIB_OSD_MENU_H */

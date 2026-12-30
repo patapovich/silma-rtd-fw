@@ -36,7 +36,7 @@ import sys
 
 MSG = 'STEPREF   %s:%d "%s": say in words what the step does; the sequence file is named once, at the head of the ' \
       'function'
-DIRS = ('board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'panel', 'port', 'svc', 'ui')
+DIRS = ('chip', 'hal', 'ip', 'kernel', 'lib', 'port', 'svc', 'ui')
 COMMENT = {'.c': re.compile(r'/\*.*?\*/|//[^\n]*', re.S), '.h': re.compile(r'/\*.*?\*/|//[^\n]*', re.S),
            '.s': re.compile(r';[^\n]*')}
 LEADER = re.compile(r'\n[ \t]*(?:\*(?!/)|;)')          # the start of a comment's continuation line

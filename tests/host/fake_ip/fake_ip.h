@@ -37,7 +37,7 @@
 #include "ip/osd/osd.h"
 #include "ip/dpll/dpll.h"
 #include "ip/scaler/scaler.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "svc/svc_disp_int.h"
 #include "lib/panel_facts.h"
 #include "svc/svc.h"

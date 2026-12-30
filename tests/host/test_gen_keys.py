@@ -3,7 +3,7 @@
 # Copyright (C) 2026 The Silma authors
 """Host test of tools/gen_keys.py board data: the pages of the status lights and their page row are in the menu of a board with LEDs
 and not in the menu of a board with 0 LEDs (BOARD_LEDS of board_wiring.h, USER Amendment 10); the other pages and their rows stay the same. The
-firmware menu (board/<board>/menu_cfg.[ch], spec/keys/README.md "Menu in the firmware") is the first page and the pages
+firmware menu (build/board/<board>/menu_cfg.[ch], spec/keys/README.md "Menu in the firmware") is the first page and the pages
 its page rows open, each one drawn by the OSD page stream; a row the OSD cannot show selected or without a consumer (spec/menu/consumers.tsv) is disabled; every item needs a consumer row."""
 import copy
 import re
@@ -61,6 +61,32 @@ def test_board_leds():
         assert rest(one[page]) == rest(pg[page]), page
 
 
+def own_pages(b):
+    """the menu pages of the board @b"""
+    return K.menu_pages(K.osd_design.board_leds(b), K.osd_design.board_memory(b))
+
+
+def test_memory_page():
+    """the page Source of an interlaced input (spec/osd/README.md "Page of an interlaced input"): only in the menu of a board with a
+    frame memory, opened by no row, with the rows of the page it stands in for first and their value slots"""
+    D, board, first = K.osd_design, 'rtd2556t_97', K.menu_board()
+    assert D.board_memory(board) and not D.board_memory(first) and D.STAND_INS == {'fields': 'colour', 'turn': 'colour'}
+    plain, mem = K.menu_pages(2), K.menu_pages(2, True)
+    assert mem[:-2] == plain and [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, True).index('fields') == len(D.menu_set(2))
+    pg = {n: r for n, _t, r in mem}
+    assert [d['label'] for d in pg['fields']] == ['RGB range', 'Motion start', 'Back'] and pg['fields'][1]['choices'] == ['Fast', 'Clean']
+    assert [d['label'] for d in pg['turn']] == ['RGB range', 'Turn picture', 'Back'] and pg['turn'][1]['choices'] == ['Off', '180°']
+    assert pg['fields'][0] == pg['turn'][0] == pg['colour'][0] and pg['turn'][1]['slot'] == pg['fields'][1]['slot'] + 1
+    assert not any(d.get('page') in D.STAND_INS for r in pg.values() for d in r)
+    h, c = K.menu_cfg_files(board, mem, K.consumers())
+    assert re.search(r'#define BOARD_MENU_SLOT_FIELDS_WAY\s+\d+u', h) and 'mr_fields' in c and c.count('SV_FIELDS_WAY,') == 1
+    h, c = K.menu_cfg_files(first, plain, K.consumers())
+    assert '#define MENU_USE_FIELDS_WAY MENU_USE_ABSENT' in h and 'fields' not in c.lower().replace('fields_way', '')
+    # its own row before the other page's
+    other = [(n, t, r if n != 'fields' else [r[1], r[0], r[2]]) for n, t, r in mem]
+    refused('other rows first', 'does not have its rows first', lambda: K.menu_cfg_files(board, other, K.consumers()))
+
+
 def test_second_board_menu():
     """a second board with a menu of its own (spec/osd/README.md "Page stream of a second board"): its table has its own LED count,
     and both tables come out the same whichever board the tool works for"""
@@ -69,20 +95,20 @@ def test_second_board_menu():
     assert K.stream_pages(0) == [p for p in K.stream_pages(2) if p not in K.osd_design.LED_PAGES]
     made = {}
     for b in (first, board):
-        made[b] = K.menu_cfg_files(b, K.menu_pages(K.osd_design.board_leds(b)), K.consumers())
-        # the committed table is of the same menu (every byte of it: gen_keys.py --check)
-        with open(os.path.join('board', b, 'menu_cfg.h'), encoding='utf-8') as f:
+        made[b] = K.menu_cfg_files(b, own_pages(b), K.consumers())
+        # the table made for the board is of the same menu (every byte of it: gen_keys.py --check)
+        with open(os.path.join(ROOT, K.target.made_dir(b), 'menu_cfg.h'), encoding='utf-8') as f:
             page = re.compile(r'#define (BOARD_MENU_(?:PAGE_\w+|PAGES|SLOTS))\s+(\w+)')
             assert page.findall(f.read()) == page.findall(made[b][0]) != [], b
     assert 'mr_led' in made[board][1] and 'mr_led' in made[first][1]
-    h, c = K.menu_cfg_files(board, K.menu_pages(0), K.consumers())  # the same board without LEDs
+    h, c = K.menu_cfg_files(board, K.menu_pages(0, True), K.consumers())  # the same board without LEDs
     assert '#define BOARD_MENU_PAGE_LED 0xFFu' in h and 'mr_led' not in c
     old = os.environ.get('SILMA_BOARD')
     try:
         os.environ['SILMA_BOARD'] = board
         assert K.menu_board() == first
         for b in made:
-            assert K.menu_cfg_files(b, K.menu_pages(K.osd_design.board_leds(b)), K.consumers()) == made[b], b
+            assert K.menu_cfg_files(b, own_pages(b), K.consumers()) == made[b], b
     finally:
         os.environ.pop('SILMA_BOARD')
         if old is not None:
@@ -140,8 +166,8 @@ def test_ladder_mirror():
     assert [(w[0], w[1], w[3]) for w in plain] == [(w[0], w[1], w[3]) for w in mirr] == [(8, 0x1C, 8), (0x20, 0x30, 4), (0x38, 0x48, 4)]
     # the generated .c files of both settings differ only in the mask of the two rows; the .h define below
     h = K.hints(K.keysets())
-    _, c0 = K.board_files(b0, h)
-    h1, c1 = K.board_files(b1, h)
+    _, c0 = K.key_files(b0, h)
+    h1, c1 = K.key_files(b1, h)
     diff = [(a, b) for a, b in zip(c0.split('\n'), c1.split('\n')) if a != b]
     assert len(diff) == 2 and all(re.search(r'/\* (up|down) \*/', a) for a, _ in diff), diff
     assert '#define BOARD_KEY_MIRROR 1u' in h1
@@ -165,7 +191,7 @@ def test_two_lines():
     with open(os.path.join(ROOT, 'lib', 'key_scan.h')) as f:
         assert '((line) << 5) | (uint8_t)((sample) >> 3)' in f.read()
     for board, second in (('rtd2556t_97', True), (K.menu_board(), False)):
-        with open(os.path.join(ROOT, 'board', board, 'keys_cfg.h')) as f:
+        with open(os.path.join(ROOT, K.target.made_dir(board), 'keys_cfg.h')) as f:
             text = f.read()
         assert ('#define BOARD_KEY_ADC_LINE2 1u' in text) == ('#define BOARD_KEY_ADC_IDLE ' in text) == second, board
         assert ('#define BOARD_KEY_POWER 1u' in text) == second, board
@@ -212,7 +238,7 @@ def test_reset_mask():
         assert K.reset_mask(b.keyset, b.keys, [w for w in wins if 1 << w[2] != mask]) == 0
         assert K.reset_mask(b.keyset, [k[:5] + (False,) for k in b.keys], wins) == 0
         refused('two reset keys', 'one key', lambda b=b, wins=wins: K.reset_mask(b.keyset, [k[:5] + (True,) for k in b.keys], wins))
-        with open(os.path.join(ROOT, 'board', board, 'keys_cfg.h')) as f:
+        with open(os.path.join(ROOT, K.target.made_dir(board), 'keys_cfg.h')) as f:
             assert '#define BOARD_KEY_RESET_MASK 0x%02Xu' % mask in f.read()
 
 
@@ -334,7 +360,7 @@ def test_confirm_row():
     for bad in ({'choices': 'Press OK|Press again|Again'}, {'choices': 'Press OK'}, {'value': 'Press again'}):
         rows = copy.deepcopy(good)
         next(r for r in rows if r['label'] == 'Reset all settings').update(bad)
-        K.menu_rows = lambda leds=None, rows=rows: rows
+        K.menu_rows = lambda leds=None, memory=False, rows=rows: rows
         try:
             K.menu_pages()
         except SystemExit as e:
@@ -347,6 +373,7 @@ def test_confirm_row():
 
 def main():
     test_board_leds()
+    test_memory_page()
     test_fw_pages()
     test_second_board_menu()
     test_ladder_mirror()

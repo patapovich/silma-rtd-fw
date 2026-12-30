@@ -14,7 +14,7 @@
 #include "kernel/kshared.h"
 #include "kernel/kirq.h"
 #include "lib/records.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "svc/svc.h"
 #include "svc/svc_disp_int.h"
 

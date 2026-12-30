@@ -16,7 +16,7 @@
 #include "kernel/kshared.h"
 #include "lib/panel_facts.h"
 #include "lib/records.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "panel_policy.h"
 #include "svc/svc.h"
 #include "svc/svc_panel_int.h"

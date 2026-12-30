@@ -21,7 +21,7 @@
 #include <string.h>
 #include "board.h"
 #include "lib/mode_policy.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "tests/host/expect.h"
 
 #define VIC_TSV             "spec/video/cta_vics.tsv"

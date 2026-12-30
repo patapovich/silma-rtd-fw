@@ -147,7 +147,7 @@ def main():
     m = board_spec.flash_map(ROOT, BOARD)
     check(v['board']['flash'] == '%d MB, id %s' % (m['size'] >> 20, ' '.join(re.findall('..', m['jedec']))), 'flash')
     check(v['board']['chip'] == 'RTD2556VD' and v['board']['crystal'] == '14.318 MHz' and v['board']['status'] == 'new', 'board: %r' % v['board'])
-    with open(os.path.join(ROOT, 'board', BOARD, 'board_wiring.h'), encoding='utf-8') as fh:
+    with open(os.path.join(ROOT, target.made_dir(BOARD), 'board_wiring.h'), encoding='utf-8') as fh:
         wired = dict(re.findall(r'^#define BOARD_HDMI_(\w+) +(\d)u', fh.read(), re.M))
     yes = {'0': 'no', '1': 'yes'}
     check(v['hdmi'] == {'receiver port': wired['PORT'], 'ddc channel': '1', 'swap blue-red': yes[wired['SWAP_BR']], 'swap polarity': yes[wired['SWAP_PN']]}, 'HDMI: %r' % v['hdmi'])
@@ -183,7 +183,7 @@ def main():
     # both files are files ./silma takes, the one with nothing known too, and tools/gen_board.py makes the pins of the learnt one
     with tempfile.TemporaryDirectory() as d:
         shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
-        for x in ('spec', 'board', 'chip', 'ip', 'tools'):
+        for x in ('spec', 'chip', 'ip', 'tools'):
             os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
         for rel, said in (('boards/learnt', text), ('boards/bare', bare), ('panels/learnt', F.panel_text(f))):
             with open(os.path.join(d, 'hw', rel + '.conf'), 'w', encoding='utf-8') as fh:

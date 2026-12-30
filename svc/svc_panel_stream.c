@@ -9,7 +9,7 @@
 #include "ip/edp/edp.h"
 #include "kernel/k.h"
 #include "lib/records.h"
-#include "panel/panel.h" /* t_video_after_bl_off */
+#include "lib/panel.h" /* t_video_after_bl_off */
 #include "svc/svc.h"
 #include "svc/svc_panel_int.h"
 

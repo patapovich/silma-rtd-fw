@@ -71,11 +71,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -139,7 +139,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -181,7 +181,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
@@ -198,7 +198,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -221,7 +221,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -285,7 +285,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -370,11 +370,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -438,7 +438,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -477,7 +477,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
@@ -494,7 +494,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -517,7 +517,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -579,7 +579,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -653,7 +653,7 @@ CSRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -692,11 +692,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -760,7 +760,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -810,7 +810,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -834,7 +834,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -861,7 +861,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -926,7 +926,7 @@ BANK7_SRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -941,7 +941,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/csc.c \
@@ -995,7 +995,7 @@ BANK6_SRCS += \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -1007,7 +1007,7 @@ BANK7_SRCS := $(filter-out \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -1075,7 +1075,7 @@ CSRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -1114,11 +1114,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -1182,7 +1182,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_disp_dbg.c \
@@ -1229,7 +1229,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -1253,7 +1253,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -1280,7 +1280,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -1343,7 +1343,7 @@ BANK7_SRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -1358,7 +1358,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/csc.c \
@@ -1409,7 +1409,7 @@ BANK6_SRCS += \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -1421,7 +1421,7 @@ BANK7_SRCS := $(filter-out \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -1491,11 +1491,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -1559,7 +1559,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -1614,7 +1614,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -1637,7 +1637,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -1663,7 +1663,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -1716,7 +1716,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/srgb.c \
@@ -1773,11 +1773,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -1841,7 +1841,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_disp_dbg.c \
@@ -1895,7 +1895,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -1918,7 +1918,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -1944,7 +1944,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -1996,7 +1996,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/srgb.c \
@@ -2075,11 +2075,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -2143,7 +2143,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -2162,7 +2162,7 @@ CSRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	chip/$(CHIP)/seq_tables_dp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
@@ -2180,7 +2180,7 @@ CSRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -2208,7 +2208,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -2231,7 +2231,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -2265,7 +2265,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -2334,7 +2334,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/srgb.c \
@@ -2344,7 +2344,7 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
 	lib/mccs_caps.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
@@ -2352,7 +2352,7 @@ BANK7_SRCS := \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -2423,11 +2423,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -2491,7 +2491,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_disp_dbg.c \
@@ -2508,7 +2508,7 @@ CSRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	chip/$(CHIP)/seq_tables_dp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
@@ -2526,7 +2526,7 @@ CSRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -2553,7 +2553,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -2576,7 +2576,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -2610,7 +2610,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -2678,7 +2678,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/srgb.c \
@@ -2687,7 +2687,7 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
 	lib/mccs_caps.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
@@ -2695,7 +2695,7 @@ BANK7_SRCS := \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -2763,11 +2763,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -2831,7 +2831,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -2847,7 +2847,7 @@ CSRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	chip/$(CHIP)/seq_tables_dp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
@@ -2866,7 +2866,7 @@ CSRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -2894,7 +2894,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
@@ -2912,7 +2912,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
@@ -2950,7 +2950,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -3014,14 +3014,14 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
@@ -3030,7 +3030,7 @@ BANK7_SRCS := \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -3095,11 +3095,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -3163,7 +3163,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	chip/$(CHIP)/hdmi.c \
 	ip/dbgslave/dbgslave_ci.c \
@@ -3177,7 +3177,7 @@ CSRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	chip/$(CHIP)/seq_tables_dp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
@@ -3196,7 +3196,7 @@ CSRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -3223,7 +3223,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
@@ -3241,7 +3241,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
@@ -3277,7 +3277,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -3341,14 +3341,14 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
@@ -3357,7 +3357,7 @@ BANK7_SRCS := \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -3410,7 +3410,7 @@ CSRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -3449,11 +3449,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -3517,7 +3517,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -3567,7 +3567,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -3591,7 +3591,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -3618,7 +3618,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -3682,7 +3682,7 @@ BANK7_SRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -3697,7 +3697,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/csc.c \
@@ -3751,7 +3751,7 @@ BANK6_SRCS += \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -3763,7 +3763,7 @@ BANK7_SRCS := $(filter-out \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -3836,7 +3836,7 @@ CSRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -3875,11 +3875,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -3943,7 +3943,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -3993,7 +3993,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -4017,7 +4017,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -4044,7 +4044,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -4111,7 +4111,7 @@ BANK7_SRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4126,7 +4126,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/csc.c \
@@ -4180,7 +4180,7 @@ BANK6_SRCS += \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4192,7 +4192,7 @@ BANK7_SRCS := $(filter-out \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4248,7 +4248,7 @@ CSRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4282,11 +4282,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -4350,7 +4350,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -4399,7 +4399,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -4422,7 +4422,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -4448,7 +4448,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -4499,7 +4499,7 @@ BANK7_SRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4510,7 +4510,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/csc.c \
@@ -4563,7 +4563,7 @@ BANK6_SRCS += \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4575,7 +4575,7 @@ BANK7_SRCS := $(filter-out \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -4641,11 +4641,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -4709,7 +4709,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -4750,7 +4750,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables.c \
@@ -4766,7 +4766,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -4789,7 +4789,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -4836,7 +4836,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -4924,11 +4924,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -4992,7 +4992,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -5050,7 +5050,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
@@ -5072,7 +5072,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
@@ -5100,7 +5100,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -5167,7 +5167,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -5245,11 +5245,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -5313,7 +5313,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -5370,7 +5370,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
@@ -5391,7 +5391,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
@@ -5419,7 +5419,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -5469,7 +5469,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -5552,11 +5552,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -5620,7 +5620,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -5684,7 +5684,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -5710,7 +5710,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -5739,7 +5739,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -5788,7 +5788,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	lib/panel_facts.c \
@@ -5885,11 +5885,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -5953,7 +5953,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -5993,7 +5993,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
@@ -6010,7 +6010,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -6033,7 +6033,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -6096,7 +6096,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -6168,7 +6168,7 @@ CSRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -6207,11 +6207,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -6275,7 +6275,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -6323,7 +6323,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -6347,7 +6347,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -6374,7 +6374,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/audio/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -6438,7 +6438,7 @@ BANK7_SRCS := \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -6453,7 +6453,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/csc.c \
@@ -6504,7 +6504,7 @@ BANK6_SRCS += \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -6516,7 +6516,7 @@ BANK7_SRCS := $(filter-out \
 	ip/ir/ir.c \
 	lib/ir_key.c \
 	ip/ir/ir_pin.c \
-	board/$(BOARD)/ir_cfg.c \
+	$(BDIR)/ir_cfg.c \
 	svc/svc_cec.c \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
@@ -6605,11 +6605,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -6673,7 +6673,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -6691,7 +6691,7 @@ CSRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	chip/$(CHIP)/seq_tables_dp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
@@ -6709,7 +6709,7 @@ CSRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -6736,7 +6736,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -6759,7 +6759,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_pwr.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -6793,7 +6793,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -6862,7 +6862,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	ip/colour/srgb.c \
@@ -6871,7 +6871,7 @@ BANK7_SRCS := \
 	svc/svc_vcp.c \
 	svc/svc_calib.c \
 	lib/mccs_caps.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
@@ -6879,7 +6879,7 @@ BANK7_SRCS := \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -6945,11 +6945,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_clk.c \
 	ip/edp/edp_phy.c \
@@ -7013,7 +7013,7 @@ CSRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	ip/dpll/dpll_fit.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -7028,7 +7028,7 @@ CSRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
 	chip/$(CHIP)/seq_tables_dp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_pwr_rl6492.c \
@@ -7047,7 +7047,7 @@ CSRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -7074,7 +7074,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
@@ -7092,7 +7092,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
@@ -7129,7 +7129,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	variant/dp/board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -7193,14 +7193,14 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
 	svc/svc_vcp.c \
-	board/$(BOARD)/dpcd_caps.c \
+	$(BDIR)/dpcd_caps.c \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
@@ -7209,7 +7209,7 @@ BANK7_SRCS := \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
 	lib/pd.c \
-	board/$(BOARD)/pd_cfg.c \
+	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
@@ -7257,11 +7257,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_tx_rl6432.c \
 	ip/edp/edp_video.c \
@@ -7317,7 +7317,7 @@ CSRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -7356,7 +7356,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables.c \
@@ -7372,7 +7372,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -7394,7 +7394,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -7436,7 +7436,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -7511,11 +7511,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_tx_rl6432.c \
 	ip/edp/edp_video.c \
@@ -7571,7 +7571,7 @@ CSRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -7616,7 +7616,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -7638,7 +7638,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -7664,7 +7664,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -7705,7 +7705,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	lib/panel_facts.c \
@@ -7777,11 +7777,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_tx_rl6432.c \
 	ip/edp/edp_video.c \
@@ -7837,7 +7837,7 @@ CSRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -7885,7 +7885,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
@@ -7903,7 +7903,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
@@ -7927,7 +7927,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -7970,7 +7970,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -8050,11 +8050,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_tx_rl6432.c \
 	ip/edp/edp_video.c \
@@ -8110,7 +8110,7 @@ CSRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -8164,7 +8164,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -8188,7 +8188,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -8216,7 +8216,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
@@ -8258,7 +8258,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	lib/panel_facts.c \
@@ -8333,11 +8333,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_tx_rl6432.c \
 	ip/edp/edp_video.c \
@@ -8393,7 +8393,7 @@ CSRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
 	chip/$(CHIP)/hdmi.c \
@@ -8439,7 +8439,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
@@ -8457,7 +8457,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
@@ -8481,7 +8481,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -8523,7 +8523,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -8602,11 +8602,11 @@ CSRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	svc/svc_bl.c \
 	ip/edp/edp_tx_rl6432.c \
 	ip/edp/edp_video.c \
@@ -8662,7 +8662,7 @@ CSRCS := \
 	ip/colour/dither.c \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_mn.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c \
@@ -8714,7 +8714,7 @@ HICODE_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -8738,7 +8738,7 @@ HICONST_SRCS := \
 	svc/svc_disp_boot.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
-	panel/panel.c \
+	lib/panel.c \
 	svc/svc_hdmi_hr.c \
 	svc/svc_disp_dbg.c \
 	kernel/now_ms_dbg.c \
@@ -8766,7 +8766,7 @@ BANK4_SRCS := \
 	ip/osd/osd_pool4_read.c \
 	svc/svc_menu.c \
 	lib/osd_menu.c \
-	board/$(BOARD)/menu_cfg.c \
+	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c
@@ -8807,7 +8807,7 @@ BANK7_SRCS := \
 	ip/sar_adc/sar_adc.c \
 	lib/key_scan.c \
 	lib/key_event.c \
-	board/$(BOARD)/keys_cfg.c \
+	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
 	lib/panel_facts.c \

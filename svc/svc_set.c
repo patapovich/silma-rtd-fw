@@ -1136,7 +1136,7 @@ uint8_t svc_set_defaults(uint8_t from, uint8_t to) BANKED
 	return err;
 }
 
-STATIC_ASSERT(SV_COUNT - 1u == SV_HDR && SV_HDR - 1u == SV_GAMMA,
+STATIC_ASSERT(SV_COUNT - 1u == SV_PICTURE_TURN && SV_HDR - 1u == SV_GAMMA,
 	      "the values from the input range to the gamma are the picture's");
 
 /* the live value @id into the saved image; 1 when that changed it (as img_defaults()) */

@@ -72,7 +72,7 @@ Leaving the input: PLL off, then the converter bits off, bandgap as it was.
 ## Builds
 
 `VGA=1` builds an image with the driver. For a board whose file names the port (`hw/boards/<board>.conf`, below) every goal of
-`make` works, and the port comes from the file: `make boardgen` writes `board/<board>/vga_cfg.h`, `make vgaedid` the EDID beside it.
+`make` works, and the port comes from the file: `make` makes `vga_cfg.h` and `vga_edid.h` of the board from it, `make vgaedid` the bytes `spec/board/<board>_vga_edid.hex`.
 No board of this repository has the port today.
 
 For any other board the image is **for the emulator only**: `make trial VGA=1` (release) and `make trial VGA=1 DEBUG=1 AUDIO=none`. Its port
@@ -94,7 +94,7 @@ The file of a board says that it has the port, in two places:
     syncs       = separate
     timing list = chip
 
-`make boardgen` refuses what the driver cannot do: composite sync, sync on green, and a memory chip that answers for the timings. Such a chip sits at
+`make` refuses what the driver cannot do: composite sync, sync on green, and a memory chip that answers for the timings. Such a chip sits at
 the same address as the image's own answer, so both would pull the wires; a board with one needs it taken off or an image that stays quiet.
 A pin that feels the cable needs no line, because the driver goes by the syncs.
 

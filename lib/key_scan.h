@@ -24,7 +24,7 @@
  */
 #define KEY_SCAN_CODE(line, sample) ((uint8_t)((uint8_t)((line) << 5) | (uint8_t)((sample) >> 3)))
 
-/* one value window of the ladder (generated board/<board>/keys_cfg.c) */
+/* one value window of the ladder (generated build/board/<board>/keys_cfg.c) */
 struct key_win {
 	uint8_t lo;      /* lowest sample (or KEY_SCAN_CODE()) of the window */
 	uint8_t hi;      /* highest one of the window (inclusive) */

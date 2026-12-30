@@ -136,15 +136,22 @@ void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass
  * it, svc/svc_disp.c takes it back to 0 for a picture that is not clean there. Main context
  */
 extern uint8_t XDATA scaler_store;
+/* lines the delay of the display has more there, or the path (STORE_*), 0: the line buffer */
+extern uint8_t XDATA scaler_store_lead;
+#define SCALER_STORE_TURN 2u /* scaler_store of a picture turned by 180 degrees */
+/* scaler_store_in: the picture was in the memory before */
+#define SCALER_STORE_THERE 2u
 /**
  * scaler_store_in() - from the line buffer into the frame memory, when scaler_store asks for it
+ * @early: 1 = the display frame of a turned picture starts before the input's
  *
  * The picture is set up through the line buffer, the display is in step with the input, and the
  * picture is not shown yet: a frame or two are wrong. The display frame starts later from now on.
  * Context: main; 2 ms.
- * Return: 1: it goes through the memory now, look for faults again; 0: nothing was changed
+ * Return: 1: it goes through the memory now, look for faults again; SCALER_STORE_THERE: it did
+ * before; 0: it stays in the line buffer. Nothing was changed with the last two
  */
-uint8_t scaler_store_in(void) BANKED;
+uint8_t scaler_store_in(uint8_t early) BANKED;
 /*
  * An interlaced input in the memory (spec/board/rtd2556t_97.md "Two fields in the memory"): each
  * field has a block of its own, the display side reads one of them or both, line by line in turn
@@ -240,7 +247,8 @@ void scaler_store_own(uint32_t len, uint8_t rate) BANKED;
  * scaler_store_out() - back to the line buffer, with its delay
  *
  * Context: main; 1 ms.
- * Return: 1: it went through the memory before; 0: nothing was changed
+ * Return: 1: it went through the memory before; SCALER_STORE_TURN: turned, the delay is still to be
+ * set again (scaler_sync_delay()); 0: nothing was changed
  */
 uint8_t scaler_store_out(void) BANKED;
 /**

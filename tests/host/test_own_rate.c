@@ -12,7 +12,7 @@
 
 #include "ip/scaler/scaler.h"
 #include "lib/mode_policy.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "panel_policy.h"
 #include "svc/svc.h"
 #include "tests/host/expect.h"
@@ -27,23 +27,35 @@ struct scaler_fields XDATA scaler_fields;
 static int entries, exits, in_memory;
 static uint32_t guard_len;
 static uint8_t guard_rate;
+static uint8_t fields_plans; /* bit SCALER_SHOW_*: that way was planned */
 
-uint8_t scaler_store_in(void)
+static int turns, too_large; /* entries of a turned picture; 1: it does not fit */
+static uint8_t turned_early;
+
+uint8_t scaler_store_in(uint8_t early)
 {
-	return 0u; /* every picture through the memory is another test's path (C5 4F) */
+	if (scaler_store != SCALER_STORE_TURN || svc_in.field != SVC_FIELD_NONE || too_large)
+		return 0u; /* the plain path is another test's (C5 4F) */
+	if (in_memory)
+		return SCALER_STORE_THERE;
+	turns++;
+	in_memory = SCALER_STORE_TURN;
+	turned_early = early;
+	return 1u;
 }
 
 void scaler_fields_plan(uint8_t show, const struct scale_pass *up)
 {
 	(void)up;
-	EXPECT(0, "no interlaced input here: %u", show);
+	EXPECT(svc_in.field != SVC_FIELD_NONE, "no interlaced input here: %u", show);
+	fields_plans |= (uint8_t)(1u << show);
 }
 
 uint8_t scaler_store_out(void)
 {
 	uint8_t was = (uint8_t)in_memory;
 
-	exits += in_memory;
+	exits += in_memory != 0;
 	in_memory = 0;
 	return was;
 }
@@ -329,6 +341,160 @@ static void test_late(void)
 	EXPECT(svc_disp_shown() && in_memory && !svc_disp_undecided(), "shown after all");
 }
 
+/*
+ * the memory is ready after an interlaced picture was planned for the line buffer, as at a start
+ * with the source already there: planned again, now for the memory
+ */
+static void test_late_fields(void)
+{
+	static const struct mode m = { .id = "1080i60", 74250u, 2200u, 562u, 1920u, 540u };
+
+	fake_reset();
+	svc_mem_state = 5u;
+	fields_plans = 0u;
+	run(EV_START);
+	show(&modes[9]);
+	EXPECT(svc_disp_shown() && !svc_disp_undecided(), "a whole frame stays where it is");
+	run(EV_IN_LOST);
+	input(&m);
+	svc_in.field = SVC_FIELD_MAC;
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	EXPECT(svc_disp_shown() && fields_plans == 0u, "%s: shown out of the line buffer", m.id);
+	EXPECT(svc_disp_undecided(), "%s: the memory would change that", m.id);
+	svc_mem_state = MEM_READY;
+	run(EV_DISP_ASPECT);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	EXPECT(svc_disp_shown() && fields_plans == 3u, "%s: shown, planned %u", m.id, fields_plans);
+}
+
+/* ---- a picture turned by 180 degrees */
+static const struct mode follows[] = {
+	{ .id = "640x480@60", 25175u, 800u, 525u, 640u, 480u },
+	{ .id = "720x480@60", 27000u, 858u, 525u, 720u, 480u },
+	{ .id = "720x576@50", 27000u, 864u, 625u, 720u, 576u },
+	{ .id = "800x600@60", 40000u, 1056u, 628u, 800u, 600u },
+	{ .id = "1024x768@60", 65000u, 1344u, 806u, 1024u, 768u },
+	{ .id = "1280x720@60", 74250u, 1650u, 750u, 1280u, 720u },
+	{ .id = "1280x720@50", 74250u, 1980u, 750u, 1280u, 720u },
+	{ .id = "1280x1024@60", 108000u, 1688u, 1066u, 1280u, 1024u },
+	{ .id = "1600x1200@60", 162000u, 2160u, 1250u, 1600u, 1200u },
+	{ .id = "1680x1050@60RB", 119000u, 1840u, 1080u, 1680u, 1050u },
+	{ .id = "1920x1080@60", 148500u, 2200u, 1125u, 1920u, 1080u },
+	{ .id = "1920x1080@50", 148500u, 2640u, 1125u, 1920u, 1080u },
+	{ .id = "1920x1080@60RB", 138500u, 2080u, 1111u, 1920u, 1080u },
+	{ .id = "1920x1080@30", 74250u, 2200u, 1125u, 1920u, 1080u },
+};
+
+#define AHEAD_PIXELS                                                     \
+	5120.0        /* what the display side reads before it shows it, \
+		       */
+#define TURN_ROOM 6.0 /* input lines: the least on either side */
+
+/*
+ * Every line of the memory is read for the frame before and then written for the next one. In input
+ * lines from the start of the writing: line i of the picture is read at shown + i x step, and
+ * written at i. It was written for the frame before as its line h - 1 - i
+ */
+static void check_turned(const struct mode *m, uint8_t aspect)
+{
+	double frame = (double)m->vt * m->ht;
+	const struct fake_call *c = last("scaler_sync_delay", 0);
+	double delay = c->arg[0] + 65536.0 * c->arg[1];
+	const struct fake_call *win = last("scaler_display_act", 0);
+	double plan = svc_disp_sync_clocks();
+	double shown = dec.dt_x256 / 256.0;
+	double step = (double)m->vt * win->arg[1] / svc_stream.s.v_total / dec.cap_h;
+	double least = 1e9;
+	double after = 1e9;
+	double room;
+	unsigned int i;
+
+	EXPECT(delay < frame, "%s aspect %u: delay %.0f", m->id, aspect, delay);
+	EXPECT(turned_early == (delay > plan), "%s aspect %u: early %u", m->id, aspect,
+	       turned_early);
+	shown -= (plan - delay + (delay > plan ? frame : 0.0)) / m->ht;
+	for (i = 0u; i < dec.cap_h; i++) {
+		room = i - (shown + i * step);
+		if (room < least)
+			least = room;
+		room = shown + i * step - AHEAD_PIXELS / dec.cap_w -
+		       ((double)dec.cap_h - i - m->vt);
+		if (room < after)
+			after = room;
+	}
+	EXPECT(least >= TURN_ROOM, "%s aspect %u: read %.1f lines before it is written", m->id,
+	       aspect, least);
+	EXPECT(after >= TURN_ROOM, "%s aspect %u: read %.1f lines behind its writing", m->id,
+	       aspect, after);
+}
+
+static void test_turned(void)
+{
+	unsigned int i;
+	uint16_t fault;
+	uint8_t a;
+
+	scaler_store = SCALER_STORE_TURN;
+	for (i = 0u; i < ARRAY_SIZE(follows); i++) {
+		for (a = 0u; a < POLICY_ASPECT_COUNT; a++) {
+			fake_reset();
+			(void)svc_disp_aspect_set(a);
+			turns = 0;
+			run(EV_START);
+			show(&follows[i]);
+			frames();
+			EXPECT(svc_disp_shown() && turns == 1 && in_memory,
+			       "%s aspect %u: %d entries", follows[i].id, a, turns);
+			EXPECT(decide(&follows[i], a, 1u) == E_OK, "%s", follows[i].id);
+			check_turned(&follows[i], a);
+		}
+	}
+	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
+	/* what does not fit stays, with the delay of the plan */
+	fake_reset();
+	too_large = 1;
+	run(EV_START);
+	show(&follows[0]);
+	frames();
+	EXPECT(svc_disp_shown() && !in_memory, "too large: shown as it comes");
+	EXPECT(last("scaler_sync_delay", 0)->arg[0] == (uint16_t)svc_disp_sync_clocks(),
+	       "with the plan's delay");
+	too_large = 0;
+	/* never clean there: three entries, then as it comes */
+	fake_reset();
+	turns = 0;
+	run(EV_START);
+	input(&follows[0]);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	for (i = 0u; i < 20u && !svc_disp_shown(); i++) {
+		fault = in_memory ? SCALER_FAULT_FIFO : 0u;
+		fake_script("scaler_faults", &fault, 1u);
+		/* the fine tune; then clean, the cut frames, the fault: 0 behind each clear */
+		fake_script("scaler_dvs_seen",
+			    i == 0u || i % 3u == 2u ? (const uint16_t[]){ 0u, 0u } :
+						      (const uint16_t[]){ 1u, 0u },
+			    2u);
+		run(EV_TIMER);
+	}
+	fake_script("scaler_faults", (const uint16_t[]){ 0u }, 1u);
+	EXPECT(svc_disp_shown() && !in_memory && turns == 3, "%d entries, then as it comes", turns);
+	EXPECT(scaler_store == SCALER_STORE_TURN, "the choice stays");
+	/* the next input is tried again */
+	run(EV_IN_LOST);
+	show(&follows[1]);
+	frames();
+	EXPECT(svc_disp_shown() && in_memory && turns == 4, "the next one is turned");
+	scaler_store = 0u;
+	run(EV_IN_LOST);
+}
+
 int main(void)
 {
 	unsigned int i;
@@ -342,5 +508,7 @@ int main(void)
 	test_deep();
 	test_change();
 	test_late();
+	test_late_fields();
+	test_turned();
 	return expect_summary("own_rate");
 }

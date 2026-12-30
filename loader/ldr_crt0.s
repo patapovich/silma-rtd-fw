@@ -2,7 +2,7 @@
 ; Copyright (C) 2026 The Silma authors
 ;
 ; Reset entry of the loader (spec/update/boot.md step 1). The safety writes of the image's crt0
-; (kernel/crt0.s): the board's pins (board/<board>/crt0_pins.s, the macros kernel/crt0.s takes:
+; (kernel/crt0.s): the board's pins (crt0_pins.s, the macros kernel/crt0.s takes:
 ; VBUS switch and panel latches off on PCB800869), banking on with bank 0, watchdog clear; then
 ; interrupts off, the crystal profile and the clears of IRAM and the loader's linker XRAM. An
 ; install runs tens of seconds with the panel dark (UP.B.DARK). The reset-cause snapshot

@@ -15,10 +15,10 @@
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
 #include "kernel/k.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 
 /*
- * panel/panel.h: the profile arrays hold their register bytes in address order (cmu: descending),
+ * lib/panel.h: the profile arrays hold their register bytes in address order (cmu: descending),
  * so the index of a byte is its register distance from the first one (profile-index)
  */
 #define WR_UP(arr, first, r) reg_wr(r##_REG, panel.arr[(uint8_t)(r##_REG - first##_REG)])

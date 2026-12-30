@@ -10,6 +10,8 @@ refuses interlace until it has a deinterlacer, and the EDID lists only what the 
 2026-12-16: a bob image (`POLICY_BOB` 1, `spec/video/policy_limits.tsv` bob, `design:interlace`) serves
 `spec/edid_bob.hex` instead: these bytes with the six VICs back after VIC 34 (video data block 0x52, CTA DTD offset
 0x1F, extension checksum 0x9A); the generator picks the file by the flag; the host tests check the form of the build (the bob form: test_edid_gen, test_edid_caps 18 VICs and test_mode_policy PASS in a POLICY_BOB 1 tree, 2026-12-16).
+2026-12-29: a board with a frame memory has both forms in its `edid_bytes.c` (`tools/first_edid.py --full`): its images with `FRAMEMEM=1` offer the
+six interlaced VICs, which come out of the memory (`board/rtd2556t_97.md` "Two fields in the memory"), the others do not.
 
 The content follows the mode evaluation of 2026-12-05: list only timings the board shows frame-locked on its line
 buffer (23-65 Hz), the native panel timing first, tall-blank timings so that sources that read detailed timings can

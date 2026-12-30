@@ -37,7 +37,7 @@ BLOCKED = {
 PRIV_PATH = re.compile(r'(?<![\w.])/(?:home/[a-z]|root/)')
 PRIV_IP = re.compile(r'\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b')
 VENDORREF = re.compile(r'\bSDK\b', re.I)
-VENDORREF_DIRS = ('spec/', 'chip/', 'board/', 'panel/', 'kernel/', 'hal/', 'ip/', 'lib/', 'svc/', 'port/')
+VENDORREF_DIRS = ('spec/', 'chip/', 'kernel/', 'hal/', 'ip/', 'lib/', 'svc/', 'port/')
 SRC_EXT = ('.c', '.h', '.s', '.py', '.sh', '.mk', '.pl')
 TEXT_EXT = SRC_EXT + ('.md', '.tsv', '.toml', '.lock', '.txt', '.json', '.hex', '', '.cfg', '.conf', '.filter',
                       '.checkpatch')

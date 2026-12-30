@@ -27,7 +27,7 @@
 #include "lib/long_div.h"
 #include "lib/policy_limits.h" /* POLICY_BOB */
 #include "lib/records.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 #include "scaler_coef.h"
 
 #if SILMA_FRAMEMEM
@@ -54,16 +54,19 @@
  * a quarter more
  */
 #define STORE_FIFO_PIXELS 10240u
-/* store_lead of a display that does not follow the input */
+/* scaler_store_lead of a display that does not follow the input */
 #define STORE_OWN 0xFFu
 /*
  * the two fields of an interlaced picture (spec/board/rtd2556t_97.md "Two fields in the memory"):
  * where a line may start, where the second field lies, and the last burst of a line
  */
-#define FIELD_WORD_BYTES 8u /* a word of STORE_WORD_BITS */
-#define FIELD_PITCH      256u
-#define FIELD_ROW_BITS   9u /* bytes of a row of the memory, as bits */
-#define FIELD_LAST_WORDS 4u
+#define FIELD_WORD_BYTES  8u /* a word of STORE_WORD_BITS */
+#define FIELD_PITCH       256u
+#define STORE_PITCHES_MAX 0x8000u /* 8 MiB */
+#define FIELD_ROW_BITS    9u      /* bytes of a row of the memory, as bits */
+#define FIELD_LAST_WORDS  4u
+/* scaler_store_lead of a turned picture, whose way back needs the sync delay set anew */
+#define STORE_TURNED 0xFEu
 /* lines of the one field format whose other field has the top line (480i) */
 #define FIELD_OTHER_FIRST 240u
 #endif
@@ -805,13 +808,13 @@ static void mem_geometry(uint16_t w, uint16_t h)
 }
 
 #if SILMA_FRAMEMEM
-uint8_t XDATA scaler_store;
 #if defined(__SDCC) && CHIP_WORK_ABS
 STATIC_ASSERT(sizeof(struct scaler_pic) <= X_STORE_PIC_LEN, "the room in kernel/mem_state_abs.s");
 #else
 struct scaler_pic XDATA store_pic;
+uint8_t XDATA scaler_store;
+uint8_t XDATA scaler_store_lead;
 #endif
-static uint8_t XDATA store_lead; /* lines store_delay() has added, 0: the line buffer is in use */
 
 /* one side of store_pic.words: LDIV.q whole bursts and LDIV.n words behind them, never none */
 static void store_bursts(uint8_t burst)
@@ -957,16 +960,18 @@ static uint8_t fields_sense(uint8_t show)
 	return su;
 }
 
-/* behind store_geometry() of one line: a block for each field, the bob of one field */
-static void fields_geometry(void)
-{
-	uint16_t step = (uint16_t)store_pic.words * FIELD_WORD_BYTES + (FIELD_PITCH - 1u);
-	uint8_t v = MEM_IN_LINES_HI_BANK_START_SEL_ON | MEM_IN_LINES_HI_FRAME_MODE_LINE |
-		    REG_VPUT(MEM_IN_LINES_HI_LINES_HI, store_pic.h >> MEM_LO_BITS);
+/* bytes of a line, up to the next FIELD_PITCH; behind store_words() of one line */
+#define LINE_BYTES() ((uint16_t)store_pic.words * FIELD_WORD_BYTES + (FIELD_PITCH - 1u))
 
-	if (store_pic.h != FIELD_OTHER_FIRST)
-		v |= MEM_IN_LINES_HI_FIELD_INV_ON;
-	reg_wr(MEM_IN_LINES_HI_REG, v);
+/*
+ * behind store_geometry() of one line: the end of a line and the way to the next one, on both
+ * sides. Returns the bytes from line to line
+ */
+static uint16_t lines_geometry(void)
+{
+	uint16_t step = LINE_BYTES();
+	uint8_t v;
+
 	/* a last burst that is no multiple of these runs into the next line */
 	v = reg_rd(MEM_IN_LAST_REG) + (FIELD_LAST_WORDS - 1u);
 	v &= (uint8_t)~(FIELD_LAST_WORDS - 1u);
@@ -979,6 +984,74 @@ static void fields_geometry(void)
 	v = (uint8_t)(step >> 1);
 	reg_wr(MEM_IN_LINE_STEP_REG, v);
 	reg_wr(MEM_MAIN_LINE_STEP_REG, v);
+	return step;
+}
+
+/* both sides run in lines, each with its own start for a picture from the last line up */
+static void turn_geometry(void)
+{
+	uint32_t last = (uint32_t)lines_geometry() * (store_pic.h - 1u);
+	uint8_t v = REG_VPUT(MEM_IN_LINES_HI_LINES_HI, store_pic.h >> MEM_LO_BITS);
+
+	reg_wr(MEM_IN_LINES_HI_REG,
+	       MEM_IN_LINES_HI_BANK_START_SEL_ON | MEM_IN_LINES_HI_FRAME_MODE_LINE | v);
+	reg_wr(MEM_MAIN_LINES_HI_REG, MEM_MAIN_LINES_HI_FRAME_MODE_LINE | v);
+	reg_wr(MEM_IN_ADDR_SEL_REG,
+	       MEM_IN_ADDR_SEL_READY_ON | MEM_IN_ADDR_SEL_MN_ON | MEM_IN_ADDR_SEL_SEL_LAST);
+	/* a column address as in lines_geometry() */
+	reg_wr(MEM_IN_START_H_REG, (uint8_t)((uint16_t)(last >> MEM_LO_BITS) >> MEM_LO_BITS));
+	v = (uint8_t)((uint16_t)last >> FIELD_ROW_BITS) << 1;
+	reg_wr(MEM_IN_START_M_REG, v);
+	last >>= 1;
+	reg_wr(MEM_IN_START_L_REG, (uint8_t)last);
+	/* the display side counts 16-bit words */
+	reg_wr(MEM_MAIN_ADDR_SEL_REG, MEM_MAIN_ADDR_SEL_SEL_LAST);
+	reg_wr(MEM_MAIN_START_H_REG, (uint8_t)((uint16_t)(last >> MEM_LO_BITS) >> MEM_LO_BITS));
+	reg_wr(MEM_MAIN_START_M_REG, (uint8_t)((uint16_t)last >> MEM_LO_BITS));
+	reg_wr(MEM_MAIN_START_L_REG, (uint8_t)last);
+	/* the lines are turned round one by one on their way in */
+	reg_wr(MEM_TURN_WIDTH_HI_REG, (uint8_t)(store_pic.w >> MEM_LO_BITS));
+	reg_wr(MEM_TURN_WIDTH_REG, (uint8_t)store_pic.w);
+	reg_wr(MEM_TURN_CTRL_REG, MEM_TURN_CTRL_TURN_ON | MEM_TURN_CTRL_CLK_ON);
+}
+
+/*
+ * both sides run: the turning goes on last. Every frame is written and read the other way round
+ * than the one before. A display frame that starts behind the input's V sync reads its first one
+ * from the end, with @early one that starts before it from the start; the other way both meet in
+ * the middle of the picture
+ */
+static void store_turn_on(uint8_t early)
+{
+	uint8_t first = MEM_MAIN_TEST_TURN_FIRST_BACKWARD;
+
+	if (early != 0u)
+		first = MEM_MAIN_TEST_TURN_FIRST_FORWARD;
+	reg_wr(MEM_MAIN_TEST_REG, first);
+	reg_wr(MEM_IN_TEST_REG, MEM_IN_TEST_ROTATE_DBUF_ON);
+	reg_wr(MEM_IN_CTRL_REG, reg_rd(MEM_IN_CTRL_REG) | MEM_IN_CTRL_ROTATE180_ON);
+}
+
+/* the line buffer's own values again, both sides stopped */
+static void turn_leave(void)
+{
+	reg_wr(MEM_IN_TEST_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_TEST_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_TURN_CTRL_REG, MEM_TURN_CTRL_CLK_ON);
+	reg_fwr_name(MEM_IN_LINES_HI_FRAME_MODE, MEM_IN_LINES_HI_FRAME_MODE_FRAME);
+	reg_fwr_name(MEM_MAIN_LINES_HI_FRAME_MODE, MEM_MAIN_LINES_HI_FRAME_MODE_FRAME);
+}
+
+/* behind store_geometry() of one line: a block for each field, the bob of one field */
+static void fields_geometry(void)
+{
+	uint8_t v = MEM_IN_LINES_HI_BANK_START_SEL_ON | MEM_IN_LINES_HI_FRAME_MODE_LINE |
+		    REG_VPUT(MEM_IN_LINES_HI_LINES_HI, store_pic.h >> MEM_LO_BITS);
+
+	if (store_pic.h != FIELD_OTHER_FIRST)
+		v |= MEM_IN_LINES_HI_FIELD_INV_ON;
+	reg_wr(MEM_IN_LINES_HI_REG, v);
+	(void)lines_geometry();
 	/*
 	 * 4 MiB from one block to the other, the steps count 2048 bytes. The display side goes
 	 * through four blocks: at this distance two and two of them are the same
@@ -1085,13 +1158,16 @@ uint8_t scaler_input_same(const uint8_t XDATA *six) BANKED
  * the display side has read ahead at the entry stays with it, right or wrong, and no later change
  * of the delay mends it. Delay, stop, clock, reset of the controller, sizes, start: in this order
  */
-uint8_t scaler_store_in(void) BANKED
+uint8_t scaler_store_in(uint8_t early) BANKED
 {
 	uint8_t fields = 0u;
+	uint8_t turn = 0u;
 	uint8_t in;
 	uint8_t out;
 
-	if (store_lead != 0u || SCALER_DEEP)
+	if (scaler_store_lead != 0u)
+		return SCALER_STORE_THERE;
+	if (SCALER_DEEP)
 		return 0u;
 	if (scaler.field != SCALER_FIELD_OFF) {
 		if (scaler_fields.ready == 0u)
@@ -1106,11 +1182,22 @@ uint8_t scaler_store_in(void) BANKED
 	/* a frame larger than the memory stays with the line buffer */
 	if (store_pic.words > STORE_WORDS_MAX)
 		return 0u;
+	if (fields == 0u && scaler_store == SCALER_STORE_TURN) {
+		turn = 1u;
+		store_words(1u);
+		/* its lines take whole pitches */
+		if ((uint16_t)((LINE_BYTES() / FIELD_PITCH) * store_pic.h) > STORE_PITCHES_MAX)
+			return 0u;
+	}
 	scaler_fields.on = fields;
-	store_lead = (uint8_t)(STORE_AHEAD_PIXELS / store_pic.w) + STORE_AHEAD_LINES;
-	if (fields != 0u)
-		store_lead += STORE_AHEAD_FIELDS;
-	store_delay(store_lead);
+	if (turn != 0u) {
+		scaler_store_lead = STORE_TURNED;
+	} else {
+		scaler_store_lead = (uint8_t)(STORE_AHEAD_PIXELS / store_pic.w) + STORE_AHEAD_LINES;
+		if (fields != 0u)
+			scaler_store_lead += STORE_AHEAD_FIELDS;
+		store_delay(scaler_store_lead);
+	}
 	in = reg_rd(MEM_IN_CTRL_REG);
 	out = reg_rd(MEM_MAIN_CTRL_REG);
 	store_stop();
@@ -1122,7 +1209,11 @@ uint8_t scaler_store_in(void) BANKED
 		in = FIELDS_IN;
 		out = FIELDS_OUT_LAST;
 	}
+	if (turn != 0u)
+		turn_geometry();
 	store_start(in, out, STORE_SOURCE);
+	if (turn != 0u)
+		store_turn_on(early);
 	return 1u;
 }
 
@@ -1132,7 +1223,7 @@ void scaler_store_own(uint32_t len, uint8_t rate) BANKED
 	uint8_t in = reg_rd(MEM_IN_CTRL_REG);
 	uint8_t out = reg_rd(MEM_MAIN_CTRL_REG);
 
-	store_lead = STORE_OWN;
+	scaler_store_lead = STORE_OWN;
 	store_stop();
 	reg_fwr(CLK_SYS_SEL_FIFO, STORE_FIFO_CLK);
 	frame_mem_restart();
@@ -1146,21 +1237,26 @@ void scaler_store_own(uint32_t len, uint8_t rate) BANKED
 /* see scaler_store_in(): the same way back */
 uint8_t scaler_store_out(void) BANKED
 {
+	uint8_t was = 1u;
 	uint8_t in;
 	uint8_t out;
 
-	if (store_lead == 0u)
+	if (scaler_store_lead == 0u)
 		return 0u;
 	in = reg_rd(MEM_IN_CTRL_REG);
 	out = reg_rd(MEM_MAIN_CTRL_REG);
 	store_stop();
 	reg_fwr(CLK_SYS_SEL_FIFO, CHIP_FIFO_CLK_SEL_M2PLL);
-	if (store_lead == STORE_OWN) {
+	if (scaler_store_lead == STORE_OWN) {
 		store_guard(0u, 0u);
 		reg_wr(MEM_MAIN_READ_VSTART_REG, REG_FIELDS_OFF);
 		out &= (uint8_t)~MEM_MAIN_CTRL_FRC_STYLE_MASK;
+	} else if (scaler_store_lead == STORE_TURNED) {
+		turn_leave();
+		was = SCALER_STORE_TURN;
+		in &= (uint8_t)~MEM_IN_CTRL_ROTATE180_MASK;
 	} else {
-		store_delay((uint16_t)0u - store_lead);
+		store_delay((uint16_t)0u - scaler_store_lead);
 	}
 	if (scaler_fields.on != 0u) {
 		fields_leave();
@@ -1168,8 +1264,8 @@ uint8_t scaler_store_out(void) BANKED
 		out = MEM_MAIN_CTRL_DISPLAY_ON;
 	}
 	store_start(in, out, CHIP_MEM_MAIN_SOURCE_CAPTURE);
-	store_lead = 0u;
-	return 1u;
+	scaler_store_lead = 0u;
+	return was;
 }
 
 /* the flags of both FIFOs of the frame memory start again at 0 */

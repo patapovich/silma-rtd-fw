@@ -203,7 +203,7 @@ with tempfile.TemporaryDirectory() as d:
     os.makedirs(os.path.join(d, 'spec', 'flash'))
     with open(os.path.join(ROOT, 'spec', 'flash', 'target.tsv'), encoding='utf-8') as fh:
         ids = fh.read()
-    for part in ('spec/board', 'spec/chip', 'board', 'hw'):
+    for part in ('spec/board', 'spec/chip', 'hw'):
         os.symlink(os.path.join(ROOT, part), os.path.join(d, part))
     check(D.plans(ROOT) == plans, 'the plan again')
     row = next(ln for ln in text.splitlines() if '\tgate\t' in ln)

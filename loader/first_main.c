@@ -4,9 +4,9 @@
  * The first image for a new board (spec/first.md): start-up, 1 ms tick, watchdog with the crash
  * record, the EDID and the debug slave 0x35, on the crystal clock. It has the start-up code, the
  * handlers and the records of every other image and this small loop in place of the event kernel
- * and its services. It writes no pin outside the board's reset entry (board/<board>/crt0_pins.s)
- * but the hot plug where the board has it, no scaler page and no flash register: the programming
- * slave 0x4A stays the way back.
+ * and its services. It writes no pin outside the board's reset entry
+ * (build/board/<board>/crt0_pins.s) but the hot plug where the board has it, no scaler page and no
+ * flash register: the programming slave 0x4A stays the way back.
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"

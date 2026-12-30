@@ -26,7 +26,7 @@ import target  # noqa: E402
 T = target.load(ROOT)
 NEW = {T.board: 'tstbrd009', T.chip: 'tc0009', T.panel: 'tpanel09'}
 SECOND = 'spanel10'
-DIRS = ('board', 'chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'panel', 'port', 'spec', 'svc', 'tools', 'variant')
+DIRS = ('chip', 'hal', 'hw', 'ip', 'kernel', 'lib', 'mk', 'port', 'spec', 'svc', 'tools', 'variant')
 FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/host/key_sets.h', 'tests/host/menu_pages.h')
 SKIP = shutil.ignore_patterns('__pycache__', 'third_party', '*.pyc')
 GENS = ('board', 'consts', 'coef', 'dpcd', 'edid', 'flash', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
@@ -97,20 +97,21 @@ def second_panel(d):
     change(d, conf % one, 'active area  = 196.608 x', 'active area  = 180 x', conf % SECOND)
     change(d, conf % SECOND, 'up to 101.2 kHz', 'up to 95 kHz')
     before = listing(d)
-    of_panel = ['edid', 'consts', 'panel']          # the generators that take numbers of a panel
+    of_panel = {'edid': [], 'consts': ['--pair'], 'panel': []}          # the generators that take numbers of a panel, how each is told
     for g in of_panel:
         for check_only in ([], ['--check']):
-            rc, out = run(d, ['tools/gen_%s.py' % g] + check_only, panel=SECOND)
+            rc, out = run(d, ['tools/gen_%s.py' % g] + of_panel[g] + check_only, panel=SECOND)
             check('gen_%s %s for a pair that is not the board\'s own: refused without a folder' % (g, ''.join(check_only)),
                   rc != 0 and 'SILMA_PAIR_DIR' in out, out)
     # what the Makefile takes. The first call for the new panel makes the files of the pair
-    ask = '--eval=ask: ; @echo "$(VARIANT) $(PANEL) $(CFLAGS) $(HOSTCFLAGS) $(CSRCS) $(HDRS) $(PANEL_SPEC) $(EDID_SPEC) [$(SILMA_PANEL)]"'
-    own_dir = 'board/' + NEW[T.board]
+    ask = '--eval=ask: ; @echo "$(VARIANT) $(PANEL) $(CFLAGS) $(HOSTCFLAGS) $(CSRCS) $(HDRS) $(EDID_SPEC) [$(SILMA_PANEL)]"'
+    own_dir = target.made_dir(NEW[T.board])
     pair_dir = 'build/pair/%s-%s' % (NEW[T.board], SECOND)
     of_pair = ('panel_profile.c', 'panel_policy.h', 'edid_cfg.c', 'edid_bytes.c', 'edid_feat.c')
     for given, want, folder, other in ((None, one, own_dir, pair_dir), (one, one, own_dir, pair_dir), (SECOND, SECOND, pair_dir, own_dir)):
         rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], ask, 'ask'] + (['PANEL=' + given] if given else []), make=True)
-        words = out.split()
+        # another panel gets a menu of its own, which the first call says in one line; it is no word of the answer
+        words = [w for line in out.splitlines() if not line.startswith('The menu is drawn for the panel ') for w in line.split()]
         own = want == one
         mixed = [f for f in of_pair if other + '/' + f in words and f != 'panel_policy.h']
         inc = [w for w in words if w in ('-I' + own_dir, '-I' + pair_dir)]
@@ -130,12 +131,12 @@ def second_panel(d):
     rc, out = run(d, ['-s', 'BOARD=' + NEW[T.board], ask, 'ask', 'PANEL=' + SECOND], make=True)
     check('the same files are not written again', rc == 0 and times == {f: os.stat(p).st_mtime_ns for f, p in made.items()}, out)
     for g in of_panel:
-        rc, out = run(d, ['tools/gen_%s.py' % g, '--check'])
+        rc, out = run(d, ['tools/gen_%s.py' % g, '--check'] + of_panel[g])
         check('gen_%s: the files of the board\'s own panel stay fresh' % g, rc == 0, out)
         old = change(d, conf % one, *{'edid': ('active area  = 196.608 x', 'active area  = 180 x'), 'consts': ('up to 101.2 kHz', 'up to 95 kHz'),
                                       'panel': ('h back porch = 44', 'h back porch = 40')}[g])
-        rc, out = run(d, ['tools/gen_%s.py' % g, '--check'])
-        check('gen_%s: a changed line of the panel file makes the committed files stale' % g, rc != 0, out)
+        rc, out = run(d, ['tools/gen_%s.py' % g, '--check'] + of_panel[g])
+        check('gen_%s: a changed line of the panel file makes the files stale' % g, rc != 0, out)
         put(d, conf % one, old)
     # what cannot be made is refused with its reason
     show = ['tools/target.py', 'make', NEW[T.board]]
@@ -210,7 +211,9 @@ if '--pages' in sys.argv:
     jobs.append(['tools/gen_osd_page.py', '--tiles', '--check'])
 with tempfile.TemporaryDirectory() as d:
     make_tree(d)
-    check('no file of the old names left', not os.path.exists(os.path.join(d, 'board', T.board)))
+    rc, out = run(d, ['tools/board_files.py'])
+    check('the files of the renamed board are made', rc == 0 and sorted(os.listdir(os.path.join(d, target.made_dir(NEW[T.board])))) == sorted(
+        os.listdir(os.path.join(ROOT, target.made_dir(T.board)))), out)
     with concurrent.futures.ThreadPoolExecutor(4) as ex:
         for j, (rc, out) in zip(jobs, ex.map(lambda j: run(d, j), jobs)):
             check('%s on the renamed board' % ' '.join(j), rc == 0, out)

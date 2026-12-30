@@ -91,8 +91,6 @@ def make_tree(d):
         shutil.copy(os.path.join(ROOT, rel), os.path.join(d, rel))
     for rel in ('tools/silmalib', 'hw'):
         shutil.copytree(os.path.join(ROOT, rel), os.path.join(d, rel), ignore=shutil.ignore_patterns('__pycache__'))
-    for b in ('pcb800869', 'rtd2556t_97'):
-        os.makedirs(os.path.join(d, 'board', b))
     # the stand-in for make: says what it was asked for, makes the image file; fails when a file "broken" is there, makes nothing
     # when a file "empty" is there, and names another panel in its manifest when a file "other" is there
     write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*${MAKEFLAGS:+ MAKEFLAGS}${SILMA_BOARD:+ SILMA_BOARD}"\n'
@@ -180,7 +178,8 @@ def screens():
         run('a sound file', 'check', PANEL)
         write(os.path.join(d, BOARD), OWN)
         run('a board the firmware does not have', 'check', 'example_board', 'example_fhd_133')
-        os.makedirs(os.path.join(d, 'board/example_board'))
+        with open(os.path.join(d, 'hw/tested.conf'), 'a', encoding='utf-8') as f:       # the firmware has the board from here on
+            f.write('example_board + a_panel_of_the_maker = works\n')
         write(os.path.join(d, 'refuse'), '')
         run('a panel no image can be made for', 'check', 'example_board', 'example_fhd_133')
         os.remove(os.path.join(d, 'refuse'))
@@ -261,7 +260,7 @@ def device_screens():
     with tempfile.TemporaryDirectory() as top:
         d = os.path.join(top, 'silma')          # a name of one length, so that no line breaks at another place
         os.makedirs(d)
-        for rel in ('board', 'spec', 'tools'):
+        for rel in ('spec', 'tools'):
             os.symlink(os.path.join(ROOT, rel), os.path.join(d, rel))
         shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
         write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*"\n[ ! -e broken ]\n')
@@ -627,7 +626,7 @@ def test_gate():
     rc, out = gate(ROOT)
     check('the files of hw/ equal the tables', rc == 0, out)
     with tempfile.TemporaryDirectory() as d:
-        for x in ('spec', 'board', 'chip', 'ip', 'tools'):
+        for x in ('spec', 'chip', 'ip', 'tools'):
             os.symlink(os.path.join(ROOT, x), os.path.join(d, x))
         shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
         # the tables stay the same here, only hw/ changes: read them once
@@ -693,14 +692,13 @@ def test_gate():
         rc, out = gate(d)
         check('gate: a panel of the firmware has no file', rc == 1 and 'has no file hw/panels/lp097qx1.conf' in out, out)
         os.rename(os.path.join(d, 'kept'), os.path.join(d, 'hw/panels/lp097qx1.conf'))
-        broken('a board has no pair', 'hw/tested.conf', lambda t: re.sub(r'(?m)^rtd2556t_97 .*\n', '', t), 'HW-PAIR')
         write(os.path.join(d, PANEL), 'just started\n')
         rc, out = gate(d)
         check('gate: somebody\'s unfinished file is only told', rc == 0 and 'left out   ' + PANEL in out, out)
         os.remove(os.path.join(d, PANEL))
         os.remove(os.path.join(d, two))
         rc, out = gate(d)
-        check('gate: a board of the firmware has no file', rc == 1 and 'has no file ' + two in out, out)
+        check('gate: a board of the firmware has no file', rc == 1 and 'no sound file for rtd2556t_97' in out, out)
 
 
 def main():

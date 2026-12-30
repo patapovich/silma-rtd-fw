@@ -8,24 +8,24 @@
 
 const uint8_t CODE sv_min[SV_COUNT] = { 0u,  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
 					0u,  0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u,
-					10u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
+					10u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u, 0u };
 const uint8_t CODE sv_max[SV_COUNT] = { 100u, 100u, 3u,   4u + SILMA_COLOUR_USER + SILMA_CALIB,
 					0u,   1u,   8u,   2u,
-					2u,   1u,   1u,   1u,
+					2u,   2u,   1u,   1u,
 					100u, 1u,   2u,   1u,
 					1u,   1u,   5u,   47u,
 					47u,  47u,  1u,   4u,
 					1u,   2u,   70u,  255u,
 					255u, 255u, 254u, 254u,
 					254u, 100u, 100u, 4u,
-					1u };
+					1u,   1u };
 const uint8_t CODE sv_default[SV_COUNT] = { 100u, 50u,  0u,   1u,  0u,  1u, 5u,  0u,   1u,   1u,
 					    1u,   0u,   50u,  0u,  0u,  0u, 0u,  0u,   1u,   0u,
 					    4u,   4u,   0u,   0u,  1u,  0u, 35u, 255u, 255u, 255u,
-					    128u, 128u, 128u, 50u, 50u, 0u, 0u };
+					    128u, 128u, 128u, 50u, 50u, 0u, 0u,  0u };
 const uint8_t CODE sv_saved[SV_COUNT] = { 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
 					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u,
-					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
+					  1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u, 1u };
 
 const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER + SILMA_CALIB] = {
 	0x02u, 0x05u, 0x04u, 0x08u, 0x01u,

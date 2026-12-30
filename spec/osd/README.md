@@ -139,8 +139,8 @@ BL-324 (2026-12-23). The flash does not hold the tiles of the texts: it holds ea
 text as letter numbers. A tile of a text is put together when a page program or a state change list
 uploads it, so a new page costs about 1 byte per letter of its texts in place of up to 216 bytes per tile.
 
-- Source: `glyphs_lp097qx1_A.txt` (tools/osd_mockup.py `glyphs`: the letters rendered like the tiles, at the same whole
-  pixels) and the pen advances of `font_inter_metrics.tsv`. The tile file `tiles_lp097qx1_A.txt` stays the reference:
+- Source: `glyphs_p97_2048x1536_A.txt` (tools/osd_mockup.py `glyphs`: the letters rendered like the tiles, at the same whole
+  pixels) and the pen advances of `font_inter_metrics.tsv`. The tile file `tiles_p97_2048x1536_A.txt` stays the reference:
   tools/gen_osd_page.py (TextStore) puts every text tile of the stream together from its letters and refuses a
   difference of one pixel, so the page hashes do not depend on how a text is stored.
 - Records (ip/osd/osd_letters.c, code bank 3): a letter = byte columns, rows, first row in the cell, columns the pen goes on, first column from the pen, then per byte
@@ -607,8 +607,8 @@ Build (m4-22b): a DP build (`make DEBUG=1 DP=1`) compiles variant/dp/ip/osd/osd_
 osd_pool7.c in place of ip/osd/'s and puts -Ivariant/dp first, so every module that includes "ip/osd/osd_tiles.h"
 (player, OSD service, live rows, menu) is sized by the DP header; the player reads the bank 7 part through
 ip/osd/osd_pool7_read.c in every build (docs/banking.md "Bank 7"). tools/gen_keys.py writes the DP firmware menu
-variant/dp/board/<board>/menu_cfg.[ch] (menu.tsv + menu_dp.tsv + menu_audio.tsv: menu / Input enum Auto|HDMI|USB-C, start Auto);
--Ivariant/dp/board/<board> makes it the DP build's "menu_cfg.h".
+build/board/<board>/dp/menu_cfg.[ch] (menu.tsv + menu_dp.tsv + menu_audio.tsv: menu / Input enum Auto|HDMI|USB-C, start Auto);
+-Ibuild/board/<board>/dp makes it the DP build's "menu_cfg.h".
 
 Consumer (m4-22c): the DP stream has a value record for menu / Input (tools/gen_osd_page.py INPUT_ENUM_ROWS: an
 enum setting, three choices, no dash), so the OSD shows each choice by map writes. consumers.tsv names
@@ -667,8 +667,9 @@ the menu table of the board `STANDIN` names.
     SILMA_BOARD=rtd2556t_97 tools/gen_osd_page.py --tiles [--check]    # one board's stream
 
 - The page numbers (`OSD_PG_PAGE_*`) belong to the stream: without the LED page every later page is one lower (so it was on
-  the RTD2556T board until its LEDs were found, BL-578; today both boards have the same numbers). C code takes them from `osd_tiles.h` and never as a number; a test or a bench script needs the numbers of the image it talks to.
-- The menu table `board/<board>/menu_cfg.[ch]` is made for the same pages, so the two change together.
+  the RTD2556T board until its LEDs were found, BL-578; today its pages from `details` on are two higher than the first board's,
+  "Page of an interlaced input"). C code takes them from `osd_tiles.h` and never as a number; a test or a bench script needs the numbers of the image it talks to.
+- The menu table `build/board/<board>/menu_cfg.[ch]` is made for the same pages, so the two change together.
 - The build of the first board checks the streams of all boards (`osd_tables`), a second board's build checks its own. The menu
   service runs on both tables on the host (tests/host/test_svc_menu.c, target test_svc_menu_second).
 - Only the first board has input variants (DP, audio). A second board that needs one stops the generator.
@@ -676,13 +677,46 @@ the menu table of the board `STANDIN` names.
 (tools/gen_osd_page.py 2026-12-27, map words packed): the RTD2556T board has 13 pages and 56925 bytes of stream (12
 and 51769 before its LED page), the first board 13 pages and 56669 bytes (2026-12-26).
 
+## Page of an interlaced input
+
+A board with a frame memory (`spec/board/<board>_mem_never_write.tsv` is there: tools/osd_design.py `board_memory()`) has one page more,
+`fields`, from the overlay `menu_mem.tsv` over `menu.tsv`. It stands in for the page Source (`colour`; `STAND_INS`): the same title, the
+same first rows with the same value slots, then
+
+| row | values | setting (`../settings/values.tsv`) |
+|---|---|---|
+| Source / Motion start | Fast, Clean | fields_way: Fast = 1 (and 0), Clean = 2 |
+
+What the two do: `../board/rtd2556t_97.md` "Two fields in the memory". No row names the page. The firmware (svc/svc_menu.c `source_page()`)
+puts it in the place of Source when one of the two opens while an interlaced picture is shown out of the memory, and Source in its
+place when none is; a page that is open stays until it is left [a row that did nothing would mislead, and a page that changes under the cursor too]. The selected row stays the same; where the other page is shorter it is Back. Only images with `FRAMEMEM=1` have
+that picture: every image of the board has the page in its stream, the others never open it.
+
+The page is one of the two last ones of the menu set, so the pages after them (`details` and on) are two higher than on the first board.
+
+## Page Source with a frame memory
+
+The second page of that overlay, `turn`, stands in for Source in the same way, for every input that is not interlaced, once the
+memory works (`svc_mem_state` is MEM_READY):
+
+| row | values | setting (`../settings/values.tsv`) |
+|---|---|---|
+| Source / Turn picture | Off, 180° | picture_turn: Off = 0, 180° = 1 |
+
+What it does and which inputs it turns: `../board/rtd2556t_97.md` "Turned picture". Menu / Rotation turns the menu alone, this row the picture
+alone [the menu of a panel hung upside down is turned already, by the question of the first start]. An interlaced picture is not
+turned, so its page does not have the row. Off is the only value a board without a memory, or with one that does not answer, can have: it
+shows the plain page.
+
 ## Page stream of another panel
 
-A build with `PANEL=` of another size than the board's own panel makes its stream in `build/pair/<board>-<panel>/osd/<menu>/ip/osd/`
+A build with another `PANEL=` than the board's own makes its stream in `build/pair/<board>-<panel>/osd/<menu>/ip/osd/`
 (`<menu>` = dp, audio or one), the same file names; its folder comes first on the include path and its files take the place of the
 committed ones in the module lists (Makefile `OSD_PDIR`). The menu table stays that of the board. The file `made_from` beside
 them holds the hash of everything the stream could depend on: the next build takes the stream as it is while the hash is the same.
-How the pages follow from the panel: STYLE.md "A panel of another size".
+So does one for a panel of the same size, whose pages differ only in the name that the row Panel of the info page shows (the name
+of the panel's file; letters that the tile file does not have come from `letters_inter.txt`). How the pages follow from the panel:
+STYLE.md "A panel of another size".
 
 ## Audio page
 

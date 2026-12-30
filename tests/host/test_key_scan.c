@@ -12,7 +12,7 @@
 #include "lib/key_scan.h"
 #include "lib/key_event.h"
 #include "lib/key_timing.h"
-#include "board/pcb800869/keys_cfg.h"
+#include "keys_cfg.h"
 #include "tests/host/expect.h"
 
 #define EXPECT_EQ(a, b)                                                       \
@@ -32,6 +32,9 @@
  * two side windows, so the bit a side window gives depends on it (UP_BIT = the bit of window
  * SIDE_A)
  */
+#if BOARD_KEY_MIRROR > 1
+#error "mirror is 0 or 1"
+#endif
 #if BOARD_KEY_MIRROR
 #define UP_BIT   0x02u
 #define DOWN_BIT 0x01u
@@ -180,7 +183,6 @@ static void test_bad(void)
 int main(void)
 {
 	EXPECT_EQ(BOARD_KEY_ADC_LINE, 1u);
-	EXPECT(BOARD_KEY_MIRROR <= 1u, "%s", "mirror is 0 or 1");
 	test_counts();
 	test_ramps_and_brush();
 	test_chain();

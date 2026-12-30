@@ -11,6 +11,7 @@
 #include "ip/scaler/scaler.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
+#include "lib/settings_values.h" /* SV_FIELDS_WAY */
 #include "svc/svc.h"
 #include "svc/svc_disp_int.h"
 
@@ -110,10 +111,13 @@ static void take_apart(uint8_t motion)
 void svc_fields_init(void)
 {
 	svc_fields.state = FIELDS_OFF;
-	svc_fields.way = FIELDS_WAY_FAST;
+	/* a store loaded later hands it over through the menu (svc_menu_values()) */
+	svc_fields.way = SVC_FIELDS_WAY(svc_set_get(SV_FIELDS_WAY));
 	svc_fields.turns = 0u;
 	scaler_fields.on = 0u;
 	scaler_fields.ready = 0u;
+	scaler_store = 0u;
+	scaler_store_lead = 0u;
 }
 
 /**

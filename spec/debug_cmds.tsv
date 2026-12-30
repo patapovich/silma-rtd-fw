@@ -212,6 +212,7 @@ CEC_SETTING	arg	0x05	-	DEBUG	-	CEC operation: the stored setting HDMI CEC, a key
 CEC_MAX	arg	0x05	-	DEBUG	-	CEC the highest operation; the INT1 handler refuses a higher one
 CEC_ON	arg	0x01	-	DEBUG	-	CEC argument of CEC_POWER: the driver alone
 CEC_TV	arg	0x02	-	DEBUG	-	CEC argument of CEC_POWER: the display as a TV
-FRAME_STORE	cmd	0x4F	2	MEM	mem	path of the picture s = FRAME_STORE_OFF or FRAME_STORE_ON, taken by svc/svc_mem.c once the memory is proven: a held picture is planned again. Refused while an earlier one waits
+FRAME_STORE	cmd	0x4F	2	MEM	mem	path of the picture s = FRAME_STORE_OFF, _ON or _TURN, taken by svc/svc_mem.c once the memory is proven: a held picture is planned again. Refused while an earlier one waits
 FRAME_STORE_OFF	arg	0	-	MEM	-	FRAME_STORE argument: the line buffer (the default)
-FRAME_STORE_ON	arg	1	-	MEM	-	FRAME_STORE argument: the frame memory (highest code; the INT1 handler refuses a higher one)
+FRAME_STORE_ON	arg	1	-	MEM	-	FRAME_STORE argument: the frame memory
+FRAME_STORE_TURN	arg	2	-	MEM	-	FRAME_STORE argument: the frame memory, the picture turned by 180 degrees (highest code; the INT1 handler refuses a higher one)

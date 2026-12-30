@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-#include "board/pcb800869/board.h"
+#include "board.h"
 #include "lib/cec_words.h"
 #include "lib/cec_tv.h"
 #include "tests/host/expect.h"

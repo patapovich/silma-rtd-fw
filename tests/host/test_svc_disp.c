@@ -23,7 +23,7 @@
 #include "lib/mode_policy.h"
 #include "lib/long_div.h"
 #include "lib/work_arena.h"
-#include "panel/panel.h" /* panel: the window starts */
+#include "lib/panel.h" /* panel: the window starts */
 #include "svc/svc.h"
 #include "svc/svc_vrr.h"
 #include "ip/dp_rx/dp_rx.h"

@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Firmware menu (spec/keys/README.md "Menu in the firmware"): the state machine lib/osd_menu over
- * the board's menu table (board/<board>/menu_cfg.c, generated from spec/osd/menu.tsv,
+ * the board's menu table (build/board/<board>/menu_cfg.c, generated from spec/osd/menu.tsv,
  * spec/menu/values.tsv and spec/menu/consumers.tsv). The keys service hands it every logical
  * event and its sample time; the change record of each step goes to the OSD service (page, value,
  * edit state, quick card) and each changed value to its consumer and to the settings store
@@ -132,6 +132,30 @@ STATIC_ASSERT(!LED_ROWS ||
 		      BOARD_MENU_PAGE_LOOK2 - BOARD_MENU_PAGE_LOOK0 == sizeof(led_look_field) - 1u,
 	      "the pages of the looks follow each other");
 
+/*
+ * the page Source of an interlaced input (spec/osd/README.md "Page of an interlaced input"): only
+ * an image that shows such an input out of the frame memory opens it
+ */
+#if SILMA_FRAMEMEM
+STATIC_ASSERT(MENU_HAS(MENU_USE_FIELDS_WAY), "a board with a frame memory has the row");
+STATIC_ASSERT(MENU_HAS(MENU_USE_PICTURE_TURN), "a board with a frame memory has that row too");
+STATIC_ASSERT(MENU_VAL_FIELDS_WAY_FAST == FIELDS_WAY_FAST, "Fast is the way of svc_fields.c");
+STATIC_ASSERT(MENU_VAL_FIELDS_WAY_CLEAN == FIELDS_WAY_CLEAN, "Clean is the way of svc_fields.c");
+/*
+ * Motion start: in force from the next look of svc/svc_fields.c on; Turn picture: the path of the
+ * picture (svc/svc_mem.c)
+ */
+#define MEM_ROWS_SET(use, v)                             \
+	do {                                             \
+		if ((use) == MENU_USE_FIELDS_WAY)        \
+			svc_fields.way = (v);            \
+		else if ((use) == MENU_USE_PICTURE_TURN) \
+			svc_mem_turn(v);                 \
+	} while (0)
+#else
+#define MEM_ROWS_SET(use, v) ((void)(use), (void)(v))
+#endif
+
 /* L12: the one state of the service; the bench reads it by symbol (DEBUG images) */
 static struct {
 	uint8_t err;    /* E_* of the start (a refused page table) */
@@ -230,6 +254,8 @@ static uint8_t to_store(uint8_t use, uint8_t v)
 		return (uint8_t)(v - TEMP_ROW_BASE);
 	if (MENU_HAS(MENU_USE_AUDIO) && use == MENU_USE_AUDIO)
 		return v != 0u ? AUD_SET_ON : STORE_OFF; /* choices Off | On */
+	if (MENU_HAS(MENU_USE_FIELDS_WAY) && use == MENU_USE_FIELDS_WAY)
+		return (uint8_t)(v + SVC_FIELDS_STORE_FAST);
 	return v;
 }
 
@@ -267,6 +293,8 @@ static uint8_t from_store(uint8_t use, uint8_t x)
 	/* every store value but On works as Off (spec/settings/values.tsv audio) */
 	if (MENU_HAS(MENU_USE_AUDIO) && use == MENU_USE_AUDIO)
 		return x == AUD_SET_ON ? 1u : 0u;
+	if (MENU_HAS(MENU_USE_FIELDS_WAY) && use == MENU_USE_FIELDS_WAY)
+		return SVC_FIELDS_WAY(x);
 	return x;
 }
 
@@ -319,6 +347,7 @@ static uint8_t values_apply(uint8_t s)
 		 */
 		svc_input_select(v);
 	}
+	MEM_ROWS_SET(use, v);
 	/*
 	 * MENU_USE_CONTRAST, MENU_USE_COLOUR, MENU_USE_SHARPNESS and the rows of the colour pages:
 	 * the store hands the value to the display service, those of the page Sound, Volume, HDR,
@@ -649,6 +678,31 @@ static void open_ready(void)
 		svc_osd_prebuild(board_menu_osd_page[osd_menu_open_page()]);
 }
 
+#if SILMA_FRAMEMEM
+/*
+ * a page Source that opens is the one for the input there is now, and without a memory that works
+ * the plain one; @c is then of that page
+ */
+static void source_page(struct menu_change XDATA *c)
+{
+	uint8_t p = osd_menu_page();
+
+	if ((c->bits & (MENU_CH_OPEN | MENU_CH_PAGE)) == 0u)
+		return;
+	if (p != BOARD_MENU_PAGE_COLOUR && p != BOARD_MENU_PAGE_FIELDS && p != BOARD_MENU_PAGE_TURN)
+		return;
+	p = BOARD_MENU_PAGE_COLOUR;
+	if (svc_fields.state != FIELDS_OFF)
+		p = BOARD_MENU_PAGE_FIELDS;
+	else if (svc_mem_state == MEM_READY)
+		p = BOARD_MENU_PAGE_TURN;
+	osd_menu_stand_in(p);
+	osd_menu_change(c);
+}
+#else
+#define source_page(c) ((void)(c))
+#endif
+
 /* one change record of lib/osd_menu to the consumers and the OSD */
 static void react(void)
 {
@@ -656,6 +710,7 @@ static void react(void)
 	const struct menu_row CODE *d;
 
 	osd_menu_change(c);
+	source_page(c);
 	menu_svc.steps++;
 	/*
 	 * the quick card changes the quick row's value; else the selected row's (the state getter

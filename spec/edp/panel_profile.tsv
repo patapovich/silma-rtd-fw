@@ -1,15 +1,15 @@
-# The panel profile (struct panel_profile of panel/panel.h) as formulas: one table for every panel.
+# The panel profile (struct panel_profile of lib/panel.h) as formulas: one table for every panel.
 #@ formulas: spec/edp display_timing.md, edp_phy.md, link_training.md, seq/display_freerun.tsv, seq/dptx_cmu.tsv, seq/video_on.tsv
 # What a panel or a board brings is not here: a row with the value `panel` or `board` takes its number from the line of
 # hw/panels/<panel>.conf or hw/boards/<board>.conf that its source names (HW:[part] line; tools/silmalib/values.py has the
 # rule for the unit). The rows of the chip that drives the panel are in spec/chip/<chip>/panel_profile.tsv.
-# tools/gen_panel.py writes board/<board>/panel_profile.c for the board's own panel (make panel), and the same file into the build
+# tools/gen_panel.py writes build/board/<board>/panel_profile.c for the board's own panel, and the same file into the build
 # folder for another one; tests/host/test_panel_profile.c computes the derived values again.
-# Columns: path (member, or member.index of an array: a number, or a name of panel/panel.h for a designated slot; a
+# Columns: path (member, or member.index of an array: a number, or a name of lib/panel.h for a designated slot; a
 # path without a dot that is no member = a named input of the formulas), value (integer; panel; board; reg:NAME = a name of
 # chip/<chip>/fields.h, written as that name; chip:NAME = one of chip/<chip>/chip_dpll_fit.h; expr:FORMULA = a formula of named inputs:
 # row names without a dot, operators + - * // % << >> & |, one comparison == <= <, the helpers b0 b1 b2 (byte 0, 1, 2 of a value),
-# rdiv (rounded division), cdiv (division rounded up), all of panel/panel_expr.h; no number other than 0 and 1 in a
+# rdiv (rounded division), cdiv (division rounded up), all of lib/panel_expr.h; no number other than 0 and 1 in a
 # formula: give it a row), meaning.
 path	value	meaning
 t_vcc_settle	panel	VCC on -> transmitter start, ms

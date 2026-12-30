@@ -748,7 +748,8 @@ MEM_TABLE = 'board/%s_mem_never_write.tsv' % target.board()
 F_MEM_SEQ = ['_frame_mem_seq']      # plays seq/tables_mem.tsv (ip/mem/mem_seq.c)
 F_MEM_PORT = ['_block_at', '_port_busy', '_frame_mem_put', '_frame_mem_get']     # the test port (ip/mem/frame_mem.c)
 F_MEM_DELAY = ['_frame_mem_delay', '_frame_mem_load', '_frame_mem_half', '_frame_mem_clock_end']        # its delay lines (the same file)
-F_MEM_LINE = ['_store_geometry', '_fields_geometry']                      # one row of words, or a line of a field (ip/scaler/scaler.c)
+F_MEM_LINE = ['_store_geometry', '_lines_geometry']                       # one row of words, or a line of a field or of a turned picture (ip/scaler/scaler.c)
+F_MEM_START = ['_store_geometry', '_turn_geometry']                        # where a picture starts: the first line, and the last one for a turned picture (the same file)
 F_MEM_FIELD = ['_fields_geometry', '_fields_leave']                       # the second block, of the other field (the same file)
 MEM_RULES = {
     'MEM.SUPPLY':      (0xFE1F, 0xFE1F, 'one_of', [], {0x01: ['_frame_mem_supply']}),
@@ -760,11 +761,13 @@ MEM_RULES = {
                         (0x04BD, 0x04FF, 'funcs', [], {'*': F_MEM_SEQ + F_MEM_DELAY})],
     'MEM.STORE':       [(0x0500, 0x05A0, 'refuse', [], {}), (0x05A1, 0x05A2, 'funcs', [], {'*': ['_scaler_store_flags_clear']}),
                         (0x05A3, 0x05A7, 'refuse', [], {}), (0x05A8, 0x05AB, 'funcs', [], {'*': ['_store_geometry']}), (0x05AC, 0x05AC, 'funcs', [], {'*': F_MEM_LINE}),
-                        (0x05AD, 0x05AF, 'funcs', [], {'*': ['_store_geometry']}), (0x05B0, 0x05B1, 'funcs', [], {'*': F_MEM_LINE}),
-                        (0x05B2, 0x05B6, 'funcs', [], {'*': F_MEM_FIELD}), (0x05BA, 0x05BA, 'funcs', [], {'*': ['_store_geometry']}),
-                        (0x05BB, 0x05BB, 'refuse', [], {}), (0x05C0, 0x05C8, 'funcs', [], {'*': ['_store_geometry']}),
+                        (0x05AD, 0x05AF, 'funcs', [], {'*': F_MEM_START}), (0x05B0, 0x05B1, 'funcs', [], {'*': F_MEM_LINE}),
+                        (0x05B2, 0x05B6, 'funcs', [], {'*': F_MEM_FIELD}), (0x05BA, 0x05BA, 'funcs', [], {'*': F_MEM_START}),
+                        (0x05BB, 0x05BB, 'refuse', [], {}), (0x05C0, 0x05C0, 'funcs', [], {'*': ['_store_geometry']}), (0x05C1, 0x05C1, 'funcs', [], {'*': F_MEM_START}),
+                        (0x05C2, 0x05C5, 'funcs', [], {'*': ['_store_geometry']}), (0x05C6, 0x05C8, 'funcs', [], {'*': F_MEM_START}),
                         (0x05C9, 0x05CA, 'funcs', [], {'*': F_MEM_LINE}), (0x05CB, 0x05CC, 'funcs', [], {'*': F_MEM_FIELD}), (0x05D1, 0x05E3, 'refuse', [], {}), (0x05E4, 0x05E4, 'one_of', [0x00], {'*': ['_store_guard']}),
-                        (0x05E5, 0x05EA, 'funcs', [], {'*': ['_store_guard']}), (0x05EB, 0x05F1, 'refuse', [], {}), (0x05F3, 0x05FF, 'refuse', [], {})],
+                        (0x05E5, 0x05EA, 'funcs', [], {'*': ['_store_guard']}), (0x05EB, 0x05F1, 'refuse', [], {}), (0x05F3, 0x05F3, 'funcs', [], {'*': ['_store_turn_on', '_turn_leave']}),
+                        (0x05F4, 0x05FF, 'refuse', [], {})],
     'M1A.SYSCLK':      (0x0022, 0x0022, 'rmw', [], {'_scaler_scaling': [(0x83, 0x03)], '_scaler_store_in': [(0x83, 0x00)], '_scaler_store_own': [(0x83, 0x00)], '_scaler_store_out': [(0x83, 0x03)]}),
 }
 

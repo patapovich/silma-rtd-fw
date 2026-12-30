@@ -19,13 +19,13 @@ CC=${SDCC_BIN:?}/sdcc
 BOARD2=$(cd "$ROOT/tools" && "$PY" -c 'import sys, target as t; print(next((b for b in t.boards(t.ROOT) if t.chip_of(t.ROOT, b) == sys.argv[1]), ""))' "$TO")
 [ -n "$BOARD2" ] || { echo "CHIPCC no board with $TO"; exit 1; }
 rm -rf "$OUT"; mkdir -p "$OUT/pins"
-cp "$ROOT/board/$BOARD2"/board_gen.h "$ROOT/board/$BOARD2"/bl_pwm_cfg.h "$OUT/pins/" || exit 1
+cp "$ROOT/build/board/$BOARD2"/board_gen.h "$ROOT/build/board/$BOARD2"/bl_pwm_cfg.h "$OUT/pins/" || exit 1
 FLAGS=()
 for f in ${CFLAGS:?}; do
   case $f in
     -DSILMA_BUILD_ID=*) ;;
     -Ichip/"$FROM") FLAGS+=("-Ichip/$TO") ;;
-    -Iboard/*) FLAGS+=("-I$OUT/pins" "$f") ;;
+    -Ibuild/board/*) FLAGS+=("-I$OUT/pins" "$f") ;;
     *) FLAGS+=("$f") ;;
   esac
 done

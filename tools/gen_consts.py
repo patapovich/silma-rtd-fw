@@ -12,8 +12,8 @@ A value is a plain number, 'panel' (the number the file of the panel gives: hw/p
 tools/silmalib/values.py) or 'expr:<formula>' over earlier rows of the same table (+ - * / and integer factors,
 '/' = integer division). A formula row is written as the
 C expression of the named inputs (the value it gives is on the comment line) and every step must fit 32 bits.
-The output goes through the pinned formatter (tools/style/cfmt.py); --check formats a fresh generation the same way
-and compares bytes (whitespace-free compare only when no formatter is reachable, with a note).
+The headers of the tree go through the pinned formatter (tools/style/cfmt.py); --check compares with a fresh generation.
+--pair: the header with the limits of the panel, in the folder of the pair (tools/target.py pair_dir), and nothing else.
 """
 import argparse
 import ast
@@ -25,7 +25,7 @@ import textwrap
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
-from style import cfmt  # noqa: E402
+import board_files  # noqa: E402
 import target  # noqa: E402
 from silmalib import conf, values  # noqa: E402
 
@@ -219,28 +219,12 @@ def gen(job):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--check', action='store_true', help='fail if a committed header is stale')
-    ap.add_argument('--pair', action='store_true', help='only the header of the panel (tools/gen_pair.py)')
+    ap.add_argument('--check', action='store_true', help='fail if a header is not as it would be made')
+    ap.add_argument('--pair', action='store_true', help='only the header of the panel (tools/board_files.py, tools/gen_pair.py)')
     a = ap.parse_args()
-    texts = {job[2]: gen(job) for job in JOBS if job[0] == PANEL_LIMITS or not a.pair}
-    if a.check:
-        try:
-            fresh = cfmt.format_files(texts)
-            stale = [n for n, t in fresh.items() if not os.path.exists(os.path.join(ROOT, n)) or
-                     open(os.path.join(ROOT, n)).read() != t]
-        except cfmt.NoFormatter as e:
-            print('gen_consts: no formatter (%s): whitespace-free compare' % e, file=sys.stderr)
-            stale = [n for n, t in texts.items() if not os.path.exists(os.path.join(ROOT, n)) or
-                     cfmt.squash(open(os.path.join(ROOT, n)).read()) != cfmt.squash(t)]
-        if stale:
-            die('stale: %s (run: make consts)' % ' '.join(stale))
-        print('gen_consts: %d headers fresh' % len(texts))
-        return
-    for n, t in cfmt.format_generated(texts, 'gen_consts').items():
-        os.makedirs(os.path.dirname(os.path.join(ROOT, n)), exist_ok=True)
-        with open(os.path.join(ROOT, n), 'w') as f:
-            f.write(t)
-        print('gen_consts: wrote %s' % n)
+    texts = {job[2]: gen(job) for job in JOBS if (job[0] == PANEL_LIMITS) == a.pair}
+    done = board_files.put('gen_consts', ROOT, texts, a.check, 'consts')
+    print('gen_consts: %d headers %s' % (len(done), 'fresh' if a.check else 'written'))
 
 
 if __name__ == '__main__':

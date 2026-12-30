@@ -22,7 +22,7 @@
 inline bool int1_mem_test(uint8_t b)
 {
 	return b == DBG_CMD_FRAME_STORE && d_n == DBG_CMD_FRAME_STORE_NARGS &&
-	       d_arg[1] <= DBG_FRAME_STORE_ON && k_mem_req == 0u;
+	       d_arg[1] <= DBG_FRAME_STORE_TURN && k_mem_req == 0u;
 }
 
 /**

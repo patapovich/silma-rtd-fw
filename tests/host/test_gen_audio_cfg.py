@@ -47,8 +47,8 @@ for rel, text in files.items():
     with open(os.path.join(ROOT, rel)) as f:
         check('%s is fresh' % rel, ''.join(f.read().split()) == ''.join(text.split()))
 check('five descriptions: two boards, digital outputs, line-in, none', len(files) == 5, list(files))
-check('the board with a first image only: no audio code', '#define BOARD_AUDIO_OUT 0' in files['board/rtd2556t_97/audio_cfg.h'], list(files))
-board = files['board/pcb800869/audio_cfg.h']
+check('the board with a first image only: no audio code', '#define BOARD_AUDIO_OUT 0' in files['build/board/rtd2556t_97/audio_cfg.h'], list(files))
+board = files['build/board/pcb800869/audio_cfg.h']
 check('the first board: an output, no amplifier release', '#define BOARD_AUDIO_OUT 1' in board
       and '#define BOARD_AUDIO_AMP_RELEASE 0' in board, board)
 
@@ -86,7 +86,6 @@ with tempfile.TemporaryDirectory() as d:
         f.write('# comment\nitem\tvalue\tunit\n' + 'outputs\tnone\t-\n' * 2)
     check('refused: row twice', *refused('twice', G.load, p, 'a.tsv'))
     os.symlink(os.path.join(ROOT, 'spec'), os.path.join(d, 'spec'))
-    os.symlink(os.path.join(ROOT, 'board'), os.path.join(d, 'board'))
     shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
     of = os.path.join(d, 'hw', 'boards', 'pcb800869.conf')
     with open(of) as f:

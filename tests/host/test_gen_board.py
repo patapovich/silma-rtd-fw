@@ -55,7 +55,7 @@ def header(board, pins):
     """{name: number} of the generated header, by the generated headers of the chip"""
     chip = G.target.chip_of(ROOT, board)
     defs, bits = {}, {}
-    for rel in ('chip/%s/sfr.h' % chip, 'chip/%s/fields.h' % chip, 'board/%s/board_gen.h' % board):
+    for rel in ('chip/%s/sfr.h' % chip, 'chip/%s/fields.h' % chip, G.target.made_dir(board) + '/board_gen.h'):
         with open(os.path.join(ROOT, rel), encoding='utf-8') as f:
             for ln in f:
                 m = re.match(r'#define\s+(\w+)\s+(\w+)\s*$', ln)
@@ -116,8 +116,9 @@ def edited(board, edits, call):
     with tempfile.TemporaryDirectory() as d:
         shutil.copytree(os.path.join(ROOT, 'hw'), os.path.join(d, 'hw'))
         shutil.copytree(os.path.join(ROOT, 'spec', 'chip', chip), os.path.join(d, 'spec', 'chip', chip))
-        os.makedirs(os.path.join(d, 'board'))
-        os.symlink(os.path.join(ROOT, 'board', board), os.path.join(d, 'board', board))
+        for f in os.listdir(os.path.join(d, 'hw', 'boards')):       # the only board
+            if f != board + '.conf':
+                os.remove(os.path.join(d, 'hw', 'boards', f))
         for rel, old, new in edits:
             rel = os.path.join(d, rel)
             with open(rel, encoding='utf-8') as f:
@@ -302,7 +303,7 @@ PORT = 'vga   = new\n\n[vga]\nsyncs       = separate\ntiming list = chip\n\n[hdm
 check('no analog input: no file for it', not edited(A, [], lambda d: G.vga_port(d, A)))
 check('an analog input', edited(A, [(F1, '\n[hdmi]\n', PORT)], lambda d: G.vga_port(d, A)))
 made = edited(A, [(F1, '\n[hdmi]\n', PORT)], lambda d: G.generate(d))
-check('an analog input: vga_cfg.h beside the other files', '#define BOARD_VGA_PORT 1' in made.get('board/%s/vga_cfg.h' % A, ''), sorted(made))
+check('an analog input: vga_cfg.h beside the other files', '#define BOARD_VGA_PORT 1' in made.get(G.target.made_dir(A) + '/vga_cfg.h', ''), sorted(made))
 check('no analog input: no vga_cfg.h', not any(k.endswith('vga_cfg.h') for k in G.generate(ROOT)))
 for what, word, text in (
         ('composite sync', '[vga] syncs = composite', PORT.replace('separate', 'composite')),

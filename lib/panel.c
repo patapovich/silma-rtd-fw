@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /* Accessors of the generated panel profile (panel_profile.c). */
-#include "panel/panel.h"
-#include "panel/panel_expr.h"
+#include "lib/panel.h"
+#include "lib/panel_expr.h"
 
 /**
  * panel_dclk_khz() - free-run display clock of the profile

@@ -866,7 +866,7 @@ static void test_old_record(void)
 	p[SV_OSD_POSITION] = 8u;
 	p[SV_START_CARDS] = 1u;
 	p[SV_OSD_BLEND] = 0u;
-	p[SV_PICTURE_EDIT] = 0u;
+	p[SV_FIELDS_WAY] = 0u;
 	aspect_set = SLOG_ERASED; /* never called */
 	put_record(0u, 1u, 5u, p);
 	boot_armed();

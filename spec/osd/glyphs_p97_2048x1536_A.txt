@@ -1,5 +1,5 @@
-# OSD style v2 letters (2-bit levels 0-3, one digit per pixel) of profile lp097qx1 variant A: the letters of the
-# text tiles of tiles_lp097qx1_A.txt, once per text size; written by tools/osd_mockup.py glyphs.
+# OSD style v2 letters (2-bit levels 0-3, one digit per pixel) of profile p97_2048x1536 variant A: the letters of the
+# text tiles of tiles_p97_2048x1536_A.txt, once per text size; written by tools/osd_mockup.py glyphs.
 # glyph <code point> <em> <left: first column from the pen> <top: first row above the baseline>, then its rows.
 # FreeType 2.13.2 light hinting, Inter 4.1 (Inter-4.1.zip release, Inter-Regular.ttf) sha256 40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82.
 # Copyright (c) 2016 The Inter Project Authors. Derived Font Software under the SIL Open Font License 1.1
@@ -1224,6 +1224,38 @@ glyph	0069	32	1	24
 02331
 02331
 02331
+glyph	006A	32	-1	24
+0001331
+0003332
+0003332
+0001220
+0000000
+0000000
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0002331
+0003330
+1233320
+1333300
+1332000
 glyph	006B	32	2	24
 2331000000000000
 2331000000000000
@@ -2854,6 +2886,38 @@ glyph	0069	33	2	24
 13310
 13310
 13310
+glyph	006A	33	-1	24
+00013310
+00033330
+00033330
+00012210
+00000000
+00000000
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00013310
+00023310
+00033310
+12333200
+13333100
+13320000
 glyph	006B	33	2	24
 1331000000000000
 1331000000000000

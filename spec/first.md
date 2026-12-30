@@ -19,7 +19,7 @@ known it writes no pin. Where the hot plug pin of the HDMI input is known, the i
 is served by then, so the source sees a display when there is one to read (gpio_hotplug_show() of the chip's board_pins.h; on the
 PCB800869 it does nothing). The code fetch keeps the read mode of the reset (FF6C is not written), which is enough at the
 crystal clock. What it may write at all is the table spec/first/writes.tsv, and for the pins of its board
-board/<board>/first_writes.tsv, which `make boardgen` makes from the file of the board; tools/gates/gate_first.py compares every write
+build/board/<board>/first_writes.tsv, made from the file of the board; tools/gates/gate_first.py compares every write
 of the linked image with it, and `make first` stops before the packer when one is missing.
 
 `make first LEARN=1` is the learner: a first image that is told the pins of a board by a computer (spec/learn/README.md).

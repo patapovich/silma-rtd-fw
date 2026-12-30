@@ -100,7 +100,7 @@ details	line	Scaler delay	Delay	0.05 ms (2 lines)	live	1|2|4			normal		info_fiel
 details	item	Back			none				selected		one page back, as a held press (spec/keys/README.md "Back row")
 system	title	About									info page two of two: panel facts (USER Amendment 14) and the firmware; read-only, live ~2 Hz
 system	line	Firmware		{version}	text				normal		info_fields firmware
-system	line	Panel		{panel}	text				normal		info_fields panel: the board profile name until the panel service reads the EDID (BL-098); static strip
+system	line	Panel		{panel}	text				normal		info_fields panel: the name of the panel's file until the panel service reads the EDID (BL-098); static strip
 system	line	Panel ID		Not read yet	enum			Not read yet|Match|Other panel	normal		info_fields panel_check: lib/panel_facts panel_facts_check() order UNREAD|MATCH|MISMATCH, one of three fixed strips
 system	line	Resolution		{native}	text				normal		info_fields native: profile size rendered whole at build time (static numbers = label strips)
 system	line	Link		2.70 Gb/s × 4	live	1|2|1			normal		info_fields link: trained rate x lanes from the panel service, dashes while the link is down

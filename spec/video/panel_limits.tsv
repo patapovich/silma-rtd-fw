@@ -2,7 +2,7 @@
 # inside, one set per confidence tier. The chip and scaler side (measure and capture counters, Dt, scale factors, grades) is
 # spec/video/policy_limits.tsv. Every number comes from hw/panels/<panel>.conf, from the line that the source names (HW:[part] line;
 # tools/silmalib/values.py has the rule for the unit); where each was found: spec/panel/<panel>.md. tools/gen_consts.py writes
-# board/<board>/panel_policy.h (prefix PANEL_POLICY_) for the board's own panel, and the same file into the build folder for another one.
+# build/board/<board>/panel_policy.h (prefix PANEL_POLICY_) for the board's own panel, and the same file into the build folder for another one.
 # Tier 0 = verified: [seen working], or [limits preferred] of a panel nobody has watched; 1 = nominal: [limits], the default; 2 =
 # experimental (opt-in): [limits experimental]. A file without the part of tier 0 or 2 has the numbers of [limits] there. A tier without
 # a line rate has no cap of its own beyond dclk_max / dh_min.

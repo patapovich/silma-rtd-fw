@@ -21,7 +21,7 @@
 #include "ip/dpll/dpll_fit.h"
 #include "lib/disp_plan.h"
 #include "lib/records.h"
-#include "panel/panel.h"
+#include "lib/panel.h"
 
 /*
  * settle minimum '>= 150 us' (seq/display_freerun.tsv step 42; a conservative busy

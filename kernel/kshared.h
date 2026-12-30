@@ -298,7 +298,7 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_MEM_ST        0xDFC0u /* struct svc_mem */
 #define X_MEM_ST_LEN    24u     /* its room; struct phase_window behind it */
 #define X_FIELDS_ST_LEN 32u     /* struct svc_fields at DFE0, behind both */
-#define X_FIELDS_UP_LEN 16u     /* struct scaler_fields at DEF0 */
+#define X_FIELDS_UP_LEN 12u     /* struct scaler_fields at DEF0, scaler_store behind it */
 #define X_STORE_PIC_LEN 8u      /* struct scaler_pic at DDEC */
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u

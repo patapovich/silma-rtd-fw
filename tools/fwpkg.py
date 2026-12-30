@@ -4,7 +4,7 @@
 """fwpkg.py - the firmware update package of spec/update/package.md: packer, reader and LZSS coder.
 
 The formats come from spec/update/format.tsv and the board's update layout from tools/board_spec.py update_layout() (the
-same numbers lib/upd_fmt.h and board/<board>/upd_layout.h are generated from), so this module and the loader can not
+same numbers lib/upd_fmt.h and build/board/<board>/upd_layout.h are generated from), so this module and the loader can not
 disagree about an offset. Byte order: most significant byte first. CRC: CRC-32 of IEEE 802.3 (zlib.crc32).
 
   pack    an image (the common area once + every bank's code area) into a package

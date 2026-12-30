@@ -24,6 +24,8 @@
 	       (unsigned long)(a), (unsigned long)(b))
 
 struct scaler_fields XDATA scaler_fields;
+uint8_t XDATA scaler_store;
+uint8_t XDATA scaler_store_lead;
 
 static uint16_t now;
 static bool shown;
@@ -41,6 +43,14 @@ static unsigned int in_field;           /* ticks since the last field ended */
 static unsigned int stopped_at;         /* the latest of these at a stop */
 static uint8_t writing;                 /* the block of the memory the capture writes */
 static unsigned int fields_differ = 1u; /* 0: both fields have one CRC */
+
+static uint8_t stored = SVC_FIELDS_STORE_FAST; /* fields_way of the store */
+
+uint8_t svc_set_get(uint8_t id) BANKED
+{
+	EXPECT_EQ(id, SV_FIELDS_WAY);
+	return stored;
+}
 
 bool svc_disp_shown(void)
 {
@@ -309,6 +319,18 @@ static void other_picture(void)
 	EXPECT_EQ(asks, 0);
 }
 
+/* the start takes the way the store has; a 0 is of a record from before the value */
+static void stored_way(void)
+{
+	static const uint8_t way[] = { FIELDS_WAY_FAST, FIELDS_WAY_FAST, FIELDS_WAY_CLEAN };
+
+	for (stored = 0u; stored < sizeof(way); stored++) {
+		svc_fields_init();
+		EXPECT(svc_fields.way == way[stored], "stored %u: way %u", stored, svc_fields.way);
+	}
+	stored = SVC_FIELDS_STORE_FAST;
+}
+
 int main(void)
 {
 	unsigned int w;
@@ -322,5 +344,6 @@ int main(void)
 	way_changed();
 	torn_read();
 	other_picture();
+	stored_way();
 	return expect_summary("test_svc_fields");
 }

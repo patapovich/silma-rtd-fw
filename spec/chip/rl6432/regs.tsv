@@ -3114,7 +3114,7 @@ P05.BA.rsv7	05	0x05BA		MEM_IN_ADDR_SEL	rsv7	7	RSV	0x00								compile
 P05.BA.ready	05	0x05BA		MEM_IN_ADDR_SEL	ready	6	RW	0x00	OFF=0;ON=1							compile		
 P05.BA.mn	05	0x05BA		MEM_IN_ADDR_SEL	mn	5	RW	0x00	OFF=0;ON=1							compile		
 P05.BA.toggle	05	0x05BA		MEM_IN_ADDR_SEL	toggle	4	RW	0x00								compile		
-P05.BA.sel	05	0x05BA		MEM_IN_ADDR_SEL	sel	3:2	RW	0x00								compile		
+P05.BA.sel	05	0x05BA		MEM_IN_ADDR_SEL	sel	3:2	RW	0x00	FIRST=0;LAST=1							compile		
 P05.BA.now	05	0x05BA		MEM_IN_ADDR_SEL	now	1:0	RO	0x00								compile		
 P05.BB	05	0x05BB		MEM_IN_STATUS		7:0	-	0x0F					frame store, writing: status			compile		
 P05.BB.block	05	0x05BB		MEM_IN_STATUS	block	7:6	RO	0x00					block that is written			compile		
@@ -3126,7 +3126,7 @@ P05.C0.level	05	0x05C0		MEM_MAIN_LEVEL	level	7:0	RW	0x80	FRAME=252							compile
 P05.C1	05	0x05C1		MEM_MAIN_ADDR_SEL		7:0	-	0x00					frame store, reading: as MEM_IN_ADDR_SEL			compile		
 P05.C1.rem	05	0x05C1		MEM_MAIN_ADDR_SEL	rem	7:5	RW	0x00								compile		
 P05.C1.toggle	05	0x05C1		MEM_MAIN_ADDR_SEL	toggle	4	RW	0x00								compile		
-P05.C1.sel	05	0x05C1		MEM_MAIN_ADDR_SEL	sel	3:2	RW	0x00								compile		
+P05.C1.sel	05	0x05C1		MEM_MAIN_ADDR_SEL	sel	3:2	RW	0x00	FIRST=0;LAST=1							compile		
 P05.C1.now	05	0x05C1		MEM_MAIN_ADDR_SEL	now	1:0	RO	0x00								compile		
 P05.C2	05	0x05C2		MEM_MAIN_BURSTS_HI		7:0	-	0x00					frame store, reading: whole bursts a frame, high byte			compile		
 P05.C2.bursts	05	0x05C2		MEM_MAIN_BURSTS_HI	bursts	7:0	RW	0x00								compile		
@@ -3152,3 +3152,19 @@ P05.CB.toggle_shift	05	0x05CB		MEM_MAIN_BLOCK_STEP_HI	toggle_shift	7:4	RW	0x00		
 P05.CB.step	05	0x05CB		MEM_MAIN_BLOCK_STEP_HI	step	3:0	RW	0x00	FIELD=0x8							compile		
 P05.CC	05	0x05CC		MEM_MAIN_BLOCK_STEP		7:0	-	0					the same, bits 7:0			compile		
 P05.CC.step	05	0x05CC		MEM_MAIN_BLOCK_STEP	step	7:0	RW	0x00								compile		
+P05.F3	05	0x05F3		MEM_MAIN_TEST		7:0	-	0x00					frame store, reading: tests, and in which order a turned picture is read first			compile		
+P05.F3.bist_reset	05	0x05F3		MEM_MAIN_TEST	bist_reset	7	RW	0x00								compile		
+P05.F3.bist_clk	05	0x05F3		MEM_MAIN_TEST	bist_clk	6	RW	0x00								compile		
+P05.F3.rsv5_3	05	0x05F3		MEM_MAIN_TEST	Reserved	5:3	RSV	0x00								compile		
+P05.F3.turn_first	05	0x05F3		MEM_MAIN_TEST	turn_first	2	RW	0x00	FORWARD=0;BACKWARD=1				order of the first frame read of a turned picture, the next ones go the other way each			compile		
+P05.F3.turn_style	05	0x05F3		MEM_MAIN_TEST	turn_style	1	RW	0x00								compile		
+P05.F3.fifo_test	05	0x05F3		MEM_MAIN_TEST	fifo_test	0	RW	0x00								compile		
+P20.F0	20	0x20F0		MEM_TURN_CTRL		7:0	-	0x01					the line buffer that turns a line round for the frame store, for a picture turned by 180 degrees			compile		
+P20.F0.turn	20	0x20F0		MEM_TURN_CTRL	turn	7	RW	0x00	OFF=0;ON=1							compile		
+P20.F0.rsv6_1	20	0x20F0		MEM_TURN_CTRL	Reserved	6:1	RSV	0x00								compile		
+P20.F0.clk	20	0x20F0		MEM_TURN_CTRL	clk	0	RW	0x01	OFF=0;ON=1							compile		
+P20.F1	20	0x20F1		MEM_TURN_WIDTH_HI		7:0	-	0					the same: pixels of a line, bits 11:8; an even number, at most 2560			compile		
+P20.F1.rsv7_4	20	0x20F1		MEM_TURN_WIDTH_HI	Reserved	7:4	RSV	0x00								compile		
+P20.F1.width	20	0x20F1		MEM_TURN_WIDTH_HI	width	3:0	RW	0x00								compile		
+P20.F2	20	0x20F2		MEM_TURN_WIDTH		7:0	-	0					the same, bits 7:0			compile		
+P20.F2.width	20	0x20F2		MEM_TURN_WIDTH	width	7:0	RW	0x00								compile		

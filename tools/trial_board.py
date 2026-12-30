@@ -4,7 +4,7 @@
 """trial_board.py TRIAL_DIR OUT_DIR - a trial image in the files that the writer of a first image takes
 (docs/porting-guide.md, "The trial image").
 
-TRIAL_DIR is what tools/pack.py --trial made. The table spec/board/<board>_trial.tsv says which stand-ins may run on the
+TRIAL_DIR is what tools/pack.py --trial made. The table spec/chip/<chip>/trial.tsv says which stand-ins may run on the
 board, with a reason each; anything else is refused, and so is a board without that table. A skipped gate has to say itself
 why the image may run on a board without it (ON_BOARD in its reason, tools/gates/run_gates.sh).
 OUT_DIR: first-bank0.bin, first-banks.bin, first-sectors.tsv, manifest.json and edid.hex as tools/first_pack.py makes them,
@@ -46,9 +46,9 @@ def stop(text):
 
 
 def table(path):
-    """-> {kind: {what}} of a board's trial table"""
+    """-> {kind: {what}} of a chip's trial table"""
     if not os.path.isfile(path):
-        stop('no %s: nobody has said what of a trial image may run on this board' % os.path.relpath(path, ROOT))
+        stop('no %s: nobody has said what of a trial image may run on a board with this chip' % os.path.relpath(path, ROOT))
     got = {k: set() for k in KINDS}
     with open(path, encoding='utf-8') as fh:
         rd = csv.DictReader((ln for ln in fh if not ln.startswith('#')), delimiter='\t')
@@ -93,7 +93,7 @@ def main(argv):
     boot = board_spec.boot(ROOT, chip)
     if boot['marker_addr'] is not None:
         stop('%s starts by a boot marker' % chip)
-    may = table(os.path.join(ROOT, 'spec', 'board', board + '_trial.tsv'))
+    may = table(os.path.join(ROOT, 'spec', 'chip', chip, 'trial.tsv'))
     more = sorted(set(info['stand_ins']) - may['stand-in'])
     if more:
         stop('stand-in without a row in the trial table: %s' % ', '.join(more))
@@ -120,7 +120,7 @@ def main(argv):
         stop('the image holds build id 0x%08X, trial.json says %s' % (held, info['build_id']))
     if board not in first_edid.boards():
         stop('no EDID of its own for %s (tools/first_edid.py)' % board)
-    edid = first_edid.own(target.load(ROOT, board, info.get('panel')))
+    edid = first_edid.own(target.load(ROOT, board, info.get('panel')), int(info['variant'].get('mem', '0')))
     at = first_pack.symbol(noi, '_board_edid')
     if linked[at:at + len(edid)] != edid:
         stop('the image does not hold the EDID of %s' % board)

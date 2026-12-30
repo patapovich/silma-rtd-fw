@@ -26,9 +26,10 @@ import trial_board  # noqa: E402
 BOARD, BUILD = 'rtd2556t_97', 0x12345678
 EDID_AT, BUILD_AT = 0x2000, 0x2200
 FREE = (0x2F000, 0x5F000)
-MAY = trial_board.table(os.path.join(ROOT, 'spec', 'board', BOARD + '_trial.tsv'))
+MAY = trial_board.table(os.path.join(ROOT, 'spec', 'chip', target.chip_of(ROOT, BOARD), 'trial.tsv'))
 BASE = first_edid.base(os.path.join(ROOT, first_edid.BASE))
 OWN = first_edid.own(target.load(ROOT, BOARD))
+MEM = first_edid.own(target.load(ROOT, BOARD), 1)      # an image that uses the frame memory: with the interlaced formats
 fails = 0
 
 
@@ -116,7 +117,7 @@ for what, word, kw in (('a byte above the live slot', 'above the code banks', di
     check(rc != 0 and word in err and not files, 'layout l1b, %s: refused with %r, nothing written: %s %s' % (what, word, err, sorted(files)))
 
 for what, word, kw in (
-        ('a stand-in without a row', 'board/pcb800869/edid_bytes.c', dict(change=lambda i: i['stand_ins'].append('board/pcb800869/edid_bytes.c'))),
+        ('a stand-in without a row', 'build/board/pcb800869/edid_bytes.c', dict(change=lambda i: i['stand_ins'].append('build/board/pcb800869/edid_bytes.c'))),
         ('a skipped gate without a word on boards', 'neverwrite', dict(change=lambda i: i['gates_skipped'].update(neverwrite='why'))),
         ('a byte in a free sector', 'free sector 0x2F000', dict(chunks=[(0x2FFFF, b'\x00')])),
         ('a byte above the code banks', 'above the code banks', dict(chunks=[(0x80000, b'\x00')])),
@@ -124,18 +125,35 @@ for what, word, kw in (
         ('another build id', 'build id', dict(change=lambda i: i.update(build_id='0x12345679'))),
         ('a build without an id', 'build id', dict(change=lambda i: i.update(build_id='0x00000000'), chunks=[(BUILD_AT, bytes(4))])),
         ('the EDID of the first board', 'EDID', dict(edid=BASE)),
+        ('the EDID of an image with the frame memory', 'EDID', dict(edid=MEM)),
+        ('an image with the frame memory and the EDID of one without', 'EDID', dict(change=lambda i: i['variant'].update(mem='1'))),
         ('the EDID of a first image', 'EDID', dict(edid=first_edid.make(BASE))),
         ('an image changed after it was packed', 'trial.json', dict(late=b'\x00')),
-        ('a chip with a boot marker', 'boot marker', dict(change=lambda i: i.update(chip='rl6492'))),
-        ('a board without a trial table', 'nobody has said', dict(change=lambda i: i.update(board='pcb800869')))):
+        ('a chip with a boot marker', 'boot marker', dict(change=lambda i: i.update(chip='rl6492')))):
     rc, err, files = run(**kw)
     check(rc != 0 and word in err and not files, '%s: refused with %r, nothing written: %s %s' % (what, word, err, sorted(files)))
 
-check({int(x, 16) for x in MAY['free']} == set(FREE), 'the free sectors of the board')
+check({int(x, 16) for x in MAY['free']} == set(FREE), 'the free sectors of the chip')
+try:
+    trial_board.table(os.path.join(ROOT, 'spec', 'chip', 'rl6492', 'trial.tsv'))
+    check(False, 'a chip without a trial table is refused')
+except SystemExit as e:
+    check('nobody has said' in str(e), 'a chip without a trial table: refused with a reason: %s' % e)
+rc, err, files = run(change=lambda i: i['variant'].update(mem='1'), edid=MEM)
+check(rc == 0, 'an image with the frame memory: ' + err)
 r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'first_edid.py'), '--full', '--check'], capture_output=True, text=True)
 check(r.returncode == 0, 'the EDID table of the full firmware: ' + r.stderr)
 ids = [e[8:12] for e in (OWN, BASE, first_edid.make(BASE))]
-check(len(set(ids)) == 3 and all(sum(OWN[i:i + 128]) & 0xFF == 0 for i in (0, 128)), 'an EDID of its own, good sums')
+check(len(set(ids)) == 3 and all(sum(e[i:i + 128]) & 0xFF == 0 for i in (0, 128) for e in (OWN, MEM)), 'an EDID of its own, good sums')
+
+
+def vics(e):
+    """the formats of the video data block, the first block of the extension"""
+    return list(e[133:133 + (e[132] & 0x1F)]) if e[132] >> 5 == 2 else []
+
+
+check(MEM[:128] == OWN[:128] and vics(MEM) == vics(OWN) + [5, 20, 6, 7, 21, 22] and not {5, 6, 7, 20, 21, 22} & set(vics(OWN)),
+      'the frame memory adds the six interlaced formats and nothing else: %s, %s' % (vics(OWN), vics(MEM)))
 
 
 def table_of(monitors, rows='product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nweek\t0\tCHOICE\t-\n'):

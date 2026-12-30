@@ -12,7 +12,7 @@ Exit 1 on any finding.
 """
 import os, re, sys
 
-DIRS = ('board', 'chip', 'hal', 'ip', 'kernel', 'lib', 'panel', 'port', 'svc', 'ui', 'variant')
+DIRS = ('chip', 'hal', 'ip', 'kernel', 'lib', 'port', 'svc', 'ui', 'variant')
 BLOCK = re.compile(r'/\*\*\n \* (\w+)\(\)(.*?)\*/', re.S)
 PROTO = re.compile(r'^(?!typedef\b|return\b|else\b|#)([A-Za-z_][\w \*]*?[\s\*])(\w+)\(((?:[^;{}()]|\([^;{}()]*\))*)\)([\w\s]*)[;{]', re.M)
 COMMENT = re.compile(r'/\*.*?\*/|//[^\n]*', re.S)

@@ -13562,6 +13562,8 @@
 #define P05_BA_SEL_WR_OK          1
 #define P05_BA_SEL_KEEP           0x70u
 #define P05_BA_SEL_FIXED          0x00u
+#define P05_BA_SEL_FIRST          0x00u
+#define P05_BA_SEL_LAST           0x04u
 #define MEM_IN_ADDR_SEL_SEL_REG   P05_BA_REG
 #define MEM_IN_ADDR_SEL_SEL_MASK  0x0Cu
 #define MEM_IN_ADDR_SEL_SEL_SHIFT 2
@@ -13569,6 +13571,8 @@
 #define MEM_IN_ADDR_SEL_SEL_WR_OK 1
 #define MEM_IN_ADDR_SEL_SEL_KEEP  0x70u
 #define MEM_IN_ADDR_SEL_SEL_FIXED 0x00u
+#define MEM_IN_ADDR_SEL_SEL_FIRST 0x00u
+#define MEM_IN_ADDR_SEL_SEL_LAST  0x04u
 /* P05.BA.now (RO bits 1:0): now */
 #define P05_BA_NOW_REG            P05_BA_REG
 #define P05_BA_NOW_MASK           0x03u
@@ -13849,6 +13853,8 @@
 #define P05_C1_SEL_WR_OK            1
 #define P05_C1_SEL_KEEP             0xF0u
 #define P05_C1_SEL_FIXED            0x00u
+#define P05_C1_SEL_FIRST            0x00u
+#define P05_C1_SEL_LAST             0x04u
 #define MEM_MAIN_ADDR_SEL_SEL_REG   P05_C1_REG
 #define MEM_MAIN_ADDR_SEL_SEL_MASK  0x0Cu
 #define MEM_MAIN_ADDR_SEL_SEL_SHIFT 2
@@ -13856,6 +13862,8 @@
 #define MEM_MAIN_ADDR_SEL_SEL_WR_OK 1
 #define MEM_MAIN_ADDR_SEL_SEL_KEEP  0xF0u
 #define MEM_MAIN_ADDR_SEL_SEL_FIXED 0x00u
+#define MEM_MAIN_ADDR_SEL_SEL_FIRST 0x00u
+#define MEM_MAIN_ADDR_SEL_SEL_LAST  0x04u
 /* P05.C1.now (RO bits 1:0): now */
 #define P05_C1_NOW_REG              P05_C1_REG
 #define P05_C1_NOW_MASK             0x03u
@@ -14886,6 +14894,109 @@
 #define MEM_IN_TEST_BUS_DEBUG_FIXED 0x00u
 #define MEM_IN_TEST_BUS_DEBUG_OFF   0x00u
 #define MEM_IN_TEST_BUS_DEBUG_ON    0x01u
+
+/* ---- P05_F3 (P05.F3) MEM_MAIN_TEST: page 05 0x05F3 */
+#define P05_F3_REG                0x05F3u
+#define P05_F3_NOKEEP_MASK        0x38u
+#define P05_F3_NOWR_MASK          0x38u
+#define P05_F3_W1C_MASK           0x00u
+#define P05_F3_FIXED              0x00u
+#define MEM_MAIN_TEST_REG         0x05F3u
+#define MEM_MAIN_TEST_NOKEEP_MASK 0x38u
+#define MEM_MAIN_TEST_NOWR_MASK   0x38u
+#define MEM_MAIN_TEST_W1C_MASK    0x00u
+#define MEM_MAIN_TEST_FIXED       0x00u
+/* P05.F3.bist_reset (RW bit 7): bist_reset */
+#define P05_F3_BIST_RESET_REG          P05_F3_REG
+#define P05_F3_BIST_RESET_MASK         0x80u
+#define P05_F3_BIST_RESET_SHIFT        7
+#define P05_F3_BIST_RESET_WIDTH        1
+#define P05_F3_BIST_RESET_WR_OK        1
+#define P05_F3_BIST_RESET_KEEP         0x47u
+#define P05_F3_BIST_RESET_FIXED        0x00u
+#define MEM_MAIN_TEST_BIST_RESET_REG   P05_F3_REG
+#define MEM_MAIN_TEST_BIST_RESET_MASK  0x80u
+#define MEM_MAIN_TEST_BIST_RESET_SHIFT 7
+#define MEM_MAIN_TEST_BIST_RESET_WIDTH 1
+#define MEM_MAIN_TEST_BIST_RESET_WR_OK 1
+#define MEM_MAIN_TEST_BIST_RESET_KEEP  0x47u
+#define MEM_MAIN_TEST_BIST_RESET_FIXED 0x00u
+/* P05.F3.bist_clk (RW bit 6): bist_clk */
+#define P05_F3_BIST_CLK_REG          P05_F3_REG
+#define P05_F3_BIST_CLK_MASK         0x40u
+#define P05_F3_BIST_CLK_SHIFT        6
+#define P05_F3_BIST_CLK_WIDTH        1
+#define P05_F3_BIST_CLK_WR_OK        1
+#define P05_F3_BIST_CLK_KEEP         0x87u
+#define P05_F3_BIST_CLK_FIXED        0x00u
+#define MEM_MAIN_TEST_BIST_CLK_REG   P05_F3_REG
+#define MEM_MAIN_TEST_BIST_CLK_MASK  0x40u
+#define MEM_MAIN_TEST_BIST_CLK_SHIFT 6
+#define MEM_MAIN_TEST_BIST_CLK_WIDTH 1
+#define MEM_MAIN_TEST_BIST_CLK_WR_OK 1
+#define MEM_MAIN_TEST_BIST_CLK_KEEP  0x87u
+#define MEM_MAIN_TEST_BIST_CLK_FIXED 0x00u
+/* P05.F3.rsv5_3 (RSV bits 5:3): Reserved */
+#define P05_F3_RSV5_3_REG          P05_F3_REG
+#define P05_F3_RSV5_3_MASK         0x38u
+#define P05_F3_RSV5_3_SHIFT        3
+#define P05_F3_RSV5_3_WIDTH        3
+#define MEM_MAIN_TEST_RSV5_3_REG   P05_F3_REG
+#define MEM_MAIN_TEST_RSV5_3_MASK  0x38u
+#define MEM_MAIN_TEST_RSV5_3_SHIFT 3
+#define MEM_MAIN_TEST_RSV5_3_WIDTH 3
+/*
+ * P05.F3.turn_first (RW bit 2): order of the first frame read of a turned picture, the next ones go
+ * the other way each
+ */
+#define P05_F3_TURN_FIRST_REG             P05_F3_REG
+#define P05_F3_TURN_FIRST_MASK            0x04u
+#define P05_F3_TURN_FIRST_SHIFT           2
+#define P05_F3_TURN_FIRST_WIDTH           1
+#define P05_F3_TURN_FIRST_WR_OK           1
+#define P05_F3_TURN_FIRST_KEEP            0xC3u
+#define P05_F3_TURN_FIRST_FIXED           0x00u
+#define P05_F3_TURN_FIRST_FORWARD         0x00u
+#define P05_F3_TURN_FIRST_BACKWARD        0x04u
+#define MEM_MAIN_TEST_TURN_FIRST_REG      P05_F3_REG
+#define MEM_MAIN_TEST_TURN_FIRST_MASK     0x04u
+#define MEM_MAIN_TEST_TURN_FIRST_SHIFT    2
+#define MEM_MAIN_TEST_TURN_FIRST_WIDTH    1
+#define MEM_MAIN_TEST_TURN_FIRST_WR_OK    1
+#define MEM_MAIN_TEST_TURN_FIRST_KEEP     0xC3u
+#define MEM_MAIN_TEST_TURN_FIRST_FIXED    0x00u
+#define MEM_MAIN_TEST_TURN_FIRST_FORWARD  0x00u
+#define MEM_MAIN_TEST_TURN_FIRST_BACKWARD 0x04u
+/* P05.F3.turn_style (RW bit 1): turn_style */
+#define P05_F3_TURN_STYLE_REG          P05_F3_REG
+#define P05_F3_TURN_STYLE_MASK         0x02u
+#define P05_F3_TURN_STYLE_SHIFT        1
+#define P05_F3_TURN_STYLE_WIDTH        1
+#define P05_F3_TURN_STYLE_WR_OK        1
+#define P05_F3_TURN_STYLE_KEEP         0xC5u
+#define P05_F3_TURN_STYLE_FIXED        0x00u
+#define MEM_MAIN_TEST_TURN_STYLE_REG   P05_F3_REG
+#define MEM_MAIN_TEST_TURN_STYLE_MASK  0x02u
+#define MEM_MAIN_TEST_TURN_STYLE_SHIFT 1
+#define MEM_MAIN_TEST_TURN_STYLE_WIDTH 1
+#define MEM_MAIN_TEST_TURN_STYLE_WR_OK 1
+#define MEM_MAIN_TEST_TURN_STYLE_KEEP  0xC5u
+#define MEM_MAIN_TEST_TURN_STYLE_FIXED 0x00u
+/* P05.F3.fifo_test (RW bit 0): fifo_test */
+#define P05_F3_FIFO_TEST_REG          P05_F3_REG
+#define P05_F3_FIFO_TEST_MASK         0x01u
+#define P05_F3_FIFO_TEST_SHIFT        0
+#define P05_F3_FIFO_TEST_WIDTH        1
+#define P05_F3_FIFO_TEST_WR_OK        1
+#define P05_F3_FIFO_TEST_KEEP         0xC6u
+#define P05_F3_FIFO_TEST_FIXED        0x00u
+#define MEM_MAIN_TEST_FIFO_TEST_REG   P05_F3_REG
+#define MEM_MAIN_TEST_FIFO_TEST_MASK  0x01u
+#define MEM_MAIN_TEST_FIFO_TEST_SHIFT 0
+#define MEM_MAIN_TEST_FIFO_TEST_WIDTH 1
+#define MEM_MAIN_TEST_FIFO_TEST_WR_OK 1
+#define MEM_MAIN_TEST_FIFO_TEST_KEEP  0xC6u
+#define MEM_MAIN_TEST_FIFO_TEST_FIXED 0x00u
 
 /* ---- P06_A0 (P06.A0) CLK_IOSC_TRIM_CTRL0: page 06 0x06A0 */
 #define P06_A0_REG                      0x06A0u
@@ -21202,6 +21313,128 @@
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_WR_OK 1
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_KEEP  0xF8u
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_FIXED 0x00u
+
+/* ---- P20_F0 (P20.F0) MEM_TURN_CTRL: page 20 0x20F0 */
+#define P20_F0_REG                0x20F0u
+#define P20_F0_NOKEEP_MASK        0x7Eu
+#define P20_F0_NOWR_MASK          0x7Eu
+#define P20_F0_W1C_MASK           0x00u
+#define P20_F0_FIXED              0x00u
+#define MEM_TURN_CTRL_REG         0x20F0u
+#define MEM_TURN_CTRL_NOKEEP_MASK 0x7Eu
+#define MEM_TURN_CTRL_NOWR_MASK   0x7Eu
+#define MEM_TURN_CTRL_W1C_MASK    0x00u
+#define MEM_TURN_CTRL_FIXED       0x00u
+/* P20.F0.turn (RW bit 7): turn */
+#define P20_F0_TURN_REG          P20_F0_REG
+#define P20_F0_TURN_MASK         0x80u
+#define P20_F0_TURN_SHIFT        7
+#define P20_F0_TURN_WIDTH        1
+#define P20_F0_TURN_WR_OK        1
+#define P20_F0_TURN_KEEP         0x01u
+#define P20_F0_TURN_FIXED        0x00u
+#define P20_F0_TURN_OFF          0x00u
+#define P20_F0_TURN_ON           0x80u
+#define MEM_TURN_CTRL_TURN_REG   P20_F0_REG
+#define MEM_TURN_CTRL_TURN_MASK  0x80u
+#define MEM_TURN_CTRL_TURN_SHIFT 7
+#define MEM_TURN_CTRL_TURN_WIDTH 1
+#define MEM_TURN_CTRL_TURN_WR_OK 1
+#define MEM_TURN_CTRL_TURN_KEEP  0x01u
+#define MEM_TURN_CTRL_TURN_FIXED 0x00u
+#define MEM_TURN_CTRL_TURN_OFF   0x00u
+#define MEM_TURN_CTRL_TURN_ON    0x80u
+/* P20.F0.rsv6_1 (RSV bits 6:1): Reserved */
+#define P20_F0_RSV6_1_REG          P20_F0_REG
+#define P20_F0_RSV6_1_MASK         0x7Eu
+#define P20_F0_RSV6_1_SHIFT        1
+#define P20_F0_RSV6_1_WIDTH        6
+#define MEM_TURN_CTRL_RSV6_1_REG   P20_F0_REG
+#define MEM_TURN_CTRL_RSV6_1_MASK  0x7Eu
+#define MEM_TURN_CTRL_RSV6_1_SHIFT 1
+#define MEM_TURN_CTRL_RSV6_1_WIDTH 6
+/* P20.F0.clk (RW bit 0): clk */
+#define P20_F0_CLK_REG          P20_F0_REG
+#define P20_F0_CLK_MASK         0x01u
+#define P20_F0_CLK_SHIFT        0
+#define P20_F0_CLK_WIDTH        1
+#define P20_F0_CLK_WR_OK        1
+#define P20_F0_CLK_KEEP         0x80u
+#define P20_F0_CLK_FIXED        0x00u
+#define P20_F0_CLK_OFF          0x00u
+#define P20_F0_CLK_ON           0x01u
+#define MEM_TURN_CTRL_CLK_REG   P20_F0_REG
+#define MEM_TURN_CTRL_CLK_MASK  0x01u
+#define MEM_TURN_CTRL_CLK_SHIFT 0
+#define MEM_TURN_CTRL_CLK_WIDTH 1
+#define MEM_TURN_CTRL_CLK_WR_OK 1
+#define MEM_TURN_CTRL_CLK_KEEP  0x80u
+#define MEM_TURN_CTRL_CLK_FIXED 0x00u
+#define MEM_TURN_CTRL_CLK_OFF   0x00u
+#define MEM_TURN_CTRL_CLK_ON    0x01u
+
+/* ---- P20_F1 (P20.F1) MEM_TURN_WIDTH_HI: page 20 0x20F1 */
+#define P20_F1_REG                    0x20F1u
+#define P20_F1_NOKEEP_MASK            0xF0u
+#define P20_F1_NOWR_MASK              0xF0u
+#define P20_F1_W1C_MASK               0x00u
+#define P20_F1_FIXED                  0x00u
+#define MEM_TURN_WIDTH_HI_REG         0x20F1u
+#define MEM_TURN_WIDTH_HI_NOKEEP_MASK 0xF0u
+#define MEM_TURN_WIDTH_HI_NOWR_MASK   0xF0u
+#define MEM_TURN_WIDTH_HI_W1C_MASK    0x00u
+#define MEM_TURN_WIDTH_HI_FIXED       0x00u
+/* P20.F1.rsv7_4 (RSV bits 7:4): Reserved */
+#define P20_F1_RSV7_4_REG              P20_F1_REG
+#define P20_F1_RSV7_4_MASK             0xF0u
+#define P20_F1_RSV7_4_SHIFT            4
+#define P20_F1_RSV7_4_WIDTH            4
+#define MEM_TURN_WIDTH_HI_RSV7_4_REG   P20_F1_REG
+#define MEM_TURN_WIDTH_HI_RSV7_4_MASK  0xF0u
+#define MEM_TURN_WIDTH_HI_RSV7_4_SHIFT 4
+#define MEM_TURN_WIDTH_HI_RSV7_4_WIDTH 4
+/* P20.F1.width (RW bits 3:0): width */
+#define P20_F1_WIDTH_REG              P20_F1_REG
+#define P20_F1_WIDTH_MASK             0x0Fu
+#define P20_F1_WIDTH_SHIFT            0
+#define P20_F1_WIDTH_WIDTH            4
+#define P20_F1_WIDTH_WR_OK            1
+#define P20_F1_WIDTH_KEEP             0x00u
+#define P20_F1_WIDTH_FIXED            0x00u
+#define MEM_TURN_WIDTH_HI_WIDTH_REG   P20_F1_REG
+#define MEM_TURN_WIDTH_HI_WIDTH_MASK  0x0Fu
+#define MEM_TURN_WIDTH_HI_WIDTH_SHIFT 0
+#define MEM_TURN_WIDTH_HI_WIDTH_WIDTH 4
+#define MEM_TURN_WIDTH_HI_WIDTH_WR_OK 1
+#define MEM_TURN_WIDTH_HI_WIDTH_KEEP  0x00u
+#define MEM_TURN_WIDTH_HI_WIDTH_FIXED 0x00u
+
+/* ---- P20_F2 (P20.F2) MEM_TURN_WIDTH: page 20 0x20F2 */
+#define P20_F2_REG                 0x20F2u
+#define P20_F2_NOKEEP_MASK         0x00u
+#define P20_F2_NOWR_MASK           0x00u
+#define P20_F2_W1C_MASK            0x00u
+#define P20_F2_FIXED               0x00u
+#define MEM_TURN_WIDTH_REG         0x20F2u
+#define MEM_TURN_WIDTH_NOKEEP_MASK 0x00u
+#define MEM_TURN_WIDTH_NOWR_MASK   0x00u
+#define MEM_TURN_WIDTH_W1C_MASK    0x00u
+#define MEM_TURN_WIDTH_FIXED       0x00u
+/* P20.F2.width (RW bits 7:0): width */
+#define P20_F2_WIDTH_REG           P20_F2_REG
+#define P20_F2_WIDTH_MASK          0xFFu
+#define P20_F2_WIDTH_SHIFT         0
+#define P20_F2_WIDTH_WIDTH         8
+#define P20_F2_WIDTH_WR_OK         1
+#define P20_F2_WIDTH_KEEP          0x00u
+#define P20_F2_WIDTH_FIXED         0x00u
+#define MEM_TURN_WIDTH_WIDTH_REG   P20_F2_REG
+#define MEM_TURN_WIDTH_WIDTH_MASK  0xFFu
+#define MEM_TURN_WIDTH_WIDTH_SHIFT 0
+#define MEM_TURN_WIDTH_WIDTH_WIDTH 8
+#define MEM_TURN_WIDTH_WIDTH_WR_OK 1
+#define MEM_TURN_WIDTH_WIDTH_KEEP  0x00u
+#define MEM_TURN_WIDTH_WIDTH_FIXED 0x00u
 
 /* ---- P25_A0 (P25.A0) COLOR_RINGING_CTRL: page 25 0x25A0 */
 #define P25_A0_REG                     0x25A0u
