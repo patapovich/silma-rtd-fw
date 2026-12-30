@@ -315,7 +315,7 @@
 #define OSD_PG_SLOTS_DETAILS_REFRESH_1         2u
 #define OSD_PG_STRIP_DETAILS_REFRESH_1         24u
 #define OSD_PG_NSTRIP_DETAILS_REFRESH_1        2u
-#define OSD_PG_ROW_DETAILS_PIXEL_CLOCK         4u
+#define OSD_PG_ROW_DETAILS_PIXEL_CLOCK         5u
 #define OSD_PG_SPAN_DETAILS_PIXEL_CLOCK        8u
 #define OSD_PG_SLOTS_DETAILS_PIXEL_CLOCK_0     3u
 #define OSD_PG_STRIP_DETAILS_PIXEL_CLOCK_0     24u
@@ -323,7 +323,7 @@
 #define OSD_PG_SLOTS_DETAILS_PIXEL_CLOCK_1     1u
 #define OSD_PG_STRIP_DETAILS_PIXEL_CLOCK_1     24u
 #define OSD_PG_NSTRIP_DETAILS_PIXEL_CLOCK_1    4u
-#define OSD_PG_ROW_DETAILS_H_FREQUENCY         5u
+#define OSD_PG_ROW_DETAILS_H_FREQUENCY         6u
 #define OSD_PG_SPAN_DETAILS_H_FREQUENCY        7u
 #define OSD_PG_SLOTS_DETAILS_H_FREQUENCY_0     3u
 #define OSD_PG_STRIP_DETAILS_H_FREQUENCY_0     24u
@@ -331,7 +331,7 @@
 #define OSD_PG_SLOTS_DETAILS_H_FREQUENCY_1     1u
 #define OSD_PG_STRIP_DETAILS_H_FREQUENCY_1     24u
 #define OSD_PG_NSTRIP_DETAILS_H_FREQUENCY_1    3u
-#define OSD_PG_ROW_DETAILS_H_V_TOTAL           6u
+#define OSD_PG_ROW_DETAILS_H_V_TOTAL           7u
 #define OSD_PG_SPAN_DETAILS_H_V_TOTAL          9u
 #define OSD_PG_SLOTS_DETAILS_H_V_TOTAL_0       4u
 #define OSD_PG_STRIP_DETAILS_H_V_TOTAL_0       24u
@@ -339,7 +339,7 @@
 #define OSD_PG_SLOTS_DETAILS_H_V_TOTAL_1       4u
 #define OSD_PG_STRIP_DETAILS_H_V_TOTAL_1       25u
 #define OSD_PG_NSTRIP_DETAILS_H_V_TOTAL_1      0u
-#define OSD_PG_ROW_DETAILS_SCALER_DELAY        8u
+#define OSD_PG_ROW_DETAILS_SCALER_DELAY        9u
 #define OSD_PG_SPAN_DETAILS_SCALER_DELAY       14u
 #define OSD_PG_SLOTS_DETAILS_SCALER_DELAY_0    1u
 #define OSD_PG_STRIP_DETAILS_SCALER_DELAY_0    24u
@@ -433,7 +433,7 @@
 #define OSD_PG_NSTRIP_REFUSED_ACCEPTS_3        3u
 #define OSD_PG_STRIP_REFUSED_ACCEPTS_4         28u
 #define OSD_PG_NSTRIP_REFUSED_ACCEPTS_4        2u
-#define OSD_PG_ROW_DETAILS_POLARITY            7u
+#define OSD_PG_ROW_DETAILS_POLARITY            8u
 #define OSD_PG_POL_H_NEG                       2u
 #define OSD_PG_POL_V_NEG                       1u
 #define OSD_PG_POL_DASH                        4u
@@ -469,6 +469,10 @@
 #define OSD_PG_ROW_COLOUR_AMD_VRR              4u
 #define OSD_PG_ROW_AUDIO_OUTPUT                1u
 #define OSD_PG_ROW_AUDIO_MUTE                  2u
+#define OSD_PG_ROW_DETAILS_VRR                 4u
+#define OSD_PG_VRR_OFF                         0u
+#define OSD_PG_VRR_ON                          1u
+#define OSD_PG_VRR_DASH                        2u
 #define OSD_PG_RANGE_TIMING                    0u
 #define OSD_PG_RANGE_LINE                      1u
 #define OSD_PG_RANGE_REFRESH                   2u
@@ -518,7 +522,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 5247u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 28715u
+#define OSD_TILE_PACKED_BYTES 28635u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -529,8 +533,8 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  20697u
-#define OSD_TILE_POOL_SIZE   20697u
+#define OSD_TILE_POOL_BYTES  20944u
+#define OSD_TILE_POOL_SIZE   20944u
 #define OSD_TILE_POOL4_BANK  4u
 #define OSD_TILE_POOL4_BYTES 0u
 #define OSD_TILE_POOL4_SIZE  1u

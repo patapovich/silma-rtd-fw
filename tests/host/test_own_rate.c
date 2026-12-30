@@ -261,8 +261,9 @@ static void input(const struct mode *m)
 	svc_in.t.pixel_khz = m->khz;
 	svc_in.w.h_start = 100u;
 	svc_in.w.h_end = 100u + m->w - 1u;
-	svc_in.w.v_start = 20u;
-	svc_in.w.v_end = 20u + m->h - 1u;
+	/* inside the blank, also the 9 lines of the panel's own mode */
+	svc_in.w.v_start = m->vt < m->h + 24u ? (uint16_t)(m->vt - m->h - 3u) : 20u;
+	svc_in.w.v_end = (uint16_t)(svc_in.w.v_start + m->h - 1u);
 }
 
 static const struct fake_call *last(const char *verb, uint16_t from)
@@ -455,6 +456,11 @@ static const struct mode follows[] = {
 	{ .id = "1920x1080@50", 148500u, 2640u, 1125u, 1920u, 1080u },
 	{ .id = "1920x1080@60RB", 138500u, 2080u, 1111u, 1920u, 1080u },
 	{ .id = "1920x1080@30", 74250u, 2200u, 1125u, 1920u, 1080u },
+	/* stored narrower */
+	{ .id = "1920x1200@60", 193250u, 2592u, 1245u, 1920u, 1200u },
+	{ .id = "1920x1200@60RB", 154000u, 2080u, 1235u, 1920u, 1200u },
+	{ .id = "2048x1536@60", 197270u, 2128u, 1545u, 2048u, 1536u },
+	{ .id = "2048x1536@30", 98635u, 2128u, 1545u, 2048u, 1536u },
 };
 
 #define AHEAD_PIXELS                                                     \
@@ -462,8 +468,34 @@ static const struct mode follows[] = {
 		       */
 #define TURN_ROOM 6.0 /* input lines: the least on either side */
 #define VARY_ROOM 3.0 /* the same with variable refresh On: the start is right behind the frame */
+#define FULL_ROOM 2.5 /* the same with the 9 lines of blank of the panel's own mode */
 
 static double turn_room = TURN_ROOM;
+
+#define TURN_PIXELS_MS 131000.0 /* written; as many are read */
+#define TURN_BYTES     8388608u
+#define TURN_PITCH     256u
+
+/*
+ * the stored columns of a turned picture: at most those the memory has room and time for, all of
+ * them where it has. Returns their number
+ */
+static uint16_t check_columns(const struct mode *m, uint8_t aspect)
+{
+	uint16_t n = last("scaler_scaling", 0)->arg[0];
+	uint16_t all = dec.cap_w < dec.win_w ? dec.cap_w : dec.win_w;
+	uint32_t pitches = (n * 3u + TURN_PITCH - 1u) / TURN_PITCH;
+	double fast = TURN_PIXELS_MS * m->ht / m->khz;
+	double fits = TURN_BYTES / TURN_PITCH / dec.cap_h * (TURN_PITCH / 3u);
+	double most = fast < fits ? fast : fits;
+
+	EXPECT(pitches * TURN_PITCH * dec.cap_h <= TURN_BYTES, "%s aspect %u: %u columns, no room",
+	       m->id, aspect, n);
+	EXPECT(n == all || (n < all && n + 8.0 > most && n % 8u == 0u),
+	       "%s aspect %u: %u columns of %u, most %.0f", m->id, aspect, n, all, most);
+	EXPECT(n <= most, "%s aspect %u: %u columns, most %.0f", m->id, aspect, n, most);
+	return n;
+}
 
 /*
  * Every line of the memory is read for the frame before and then written for the next one. In input
@@ -483,6 +515,8 @@ static void check_turned(const struct mode *m, uint8_t aspect, uint16_t v)
 	double least = 1e9;
 	double after = 1e9;
 	double room;
+	double ahead = AHEAD_PIXELS / check_columns(m, aspect);
+	double want = m->vt < m->h + 10u ? FULL_ROOM : turn_room;
 	unsigned int i;
 
 	EXPECT(delay < frame, "%s aspect %u: delay %.0f", m->id, aspect, delay);
@@ -493,14 +527,14 @@ static void check_turned(const struct mode *m, uint8_t aspect, uint16_t v)
 		room = i - (shown + i * step);
 		if (room < least)
 			least = room;
-		room = shown + i * step - AHEAD_PIXELS / dec.cap_w - ((double)dec.cap_h - i - v);
+		room = shown + i * step - ahead - ((double)dec.cap_h - i - v);
 		if (room < after)
 			after = room;
 	}
-	EXPECT(least >= turn_room, "%s aspect %u: %u lines, read %.1f before it is written", m->id,
+	EXPECT(least >= want, "%s aspect %u: %u lines, read %.1f before it is written", m->id,
 	       aspect, v, least);
-	EXPECT(after >= turn_room, "%s aspect %u: %u lines, read %.1f behind its writing", m->id,
-	       aspect, v, after);
+	EXPECT(after >= want, "%s aspect %u: %u lines, read %.1f behind its writing", m->id, aspect,
+	       v, after);
 }
 
 static void test_turned(void)
@@ -934,8 +968,23 @@ static void test_turned_vary(void)
 
 	scaler_store = SCALER_STORE_TURN;
 	for (i = 0u; i < ARRAY_SIZE(follows); i++) {
+		if (follows[i].h == 1536u)
+			continue;
 		for (more = 0u; more <= follows[i].vt / 10u; more += follows[i].vt / 50u)
 			turned_vary(&follows[i], more, follows[i].vt);
+	}
+	/* as high as the panel: all its columns, which the memory has no room for (upright) */
+	for (i = 0u; i < ARRAY_SIZE(follows); i++) {
+		if (follows[i].h != 1536u)
+			continue;
+		fake_reset();
+		fake_script("svc_set_get", (const uint16_t[]){ 1u }, 1u);
+		run(EV_START);
+		input(&follows[i]);
+		svc_vrr_publish();
+		run(EV_IN_TIMING);
+		EXPECT(last("scaler_scaling", 0)->arg[0] == follows[i].w, "%s: %u columns",
+		       follows[i].id, last("scaler_scaling", 0)->arg[0]);
 	}
 	/* read more slowly than written: less room, the window's own low end has none */
 	for (i = 0u; i < ARRAY_SIZE(slow); i++) {

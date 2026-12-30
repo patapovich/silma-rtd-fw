@@ -250,6 +250,29 @@ static void glitch_vary(void)
 		v = hdmirx_vary_look(gl.vary);
 	vary_put(v);
 }
+
+#define VARY_ON_ANY (HDMIRX_VARY_ON | (HDMIRX_VARY_ON << HDMIRX_VARY_HALF))
+
+/**
+ * svc_hdmi_varies() - whether the shown HDMI source varies its refresh rate (the row VRR of the
+ * page Signal)
+ *
+ * Its packets say so, or its V total moves: a source may vary it without a word.
+ *
+ * Return: 1 = yes; 0 = no, with both settings Off, or another input counts.
+ *
+ * Context: main (svc_osd).
+ */
+uint8_t svc_hdmi_varies(void) BANKED
+{
+	if (!svc_input_hdmi_counts())
+		return 0u;
+	if (svc_vrr_moved() != 0u)
+		return 1u;
+	if ((gl.vary & VARY_ON_ANY) != 0u)
+		return 1u;
+	return 0u;
+}
 #endif
 
 /*

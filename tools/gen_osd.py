@@ -315,6 +315,8 @@ def gen_h():
 /* fade-through (svc_osd): the same weights, style.tsv xfade_in_ms / xfade_out_ms per step count */
 #define OSD_XFADE_IN_STEP_MS  %(xin)du
 #define OSD_XFADE_OUT_STEP_MS %(xout)du
+/* a shown page at rest looks at a frame edge after this time: driver.tsv fade_keep_ms */
+#define OSD_FADE_KEEP_MS %(xkeep)du
 
 /* fade level writes at the display enable stop (spec/osd/README.md "Fade timing") */
 #define OSD_FADE_EDGE_GUARD_MS %(eguard)du /* fade_edge_guard_ms */
@@ -328,7 +330,7 @@ def gen_h():
            whoff=drv['win_hoff'], wait=drv['engine_wait_ms'], whoff_rot=drv['win_hoff_rot'],
            turn_ms=drv['font_turn_poll_ms'], turns=drv['font_turn_polls'], entry=entry,
            level=level[0], level_low=level[1],
-           lmax=BLEND_LEVEL_MAX, fstep=fade[0], fin_n=len(fade[1]), fout_n=len(fade[2]), fin=', '.join('%du' % v for v in fade[1]),
+           xkeep=drv['fade_keep_ms'], lmax=BLEND_LEVEL_MAX, fstep=fade[0], fin_n=len(fade[1]), fout_n=len(fade[2]), fin=', '.join('%du' % v for v in fade[1]),
            fout=', '.join('%du' % v for v in fade[2]), xin=xfade[0], xout=xfade[1], eguard=drv['fade_edge_guard_ms'],
            ewait=drv['fade_edge_wait_ms'], eseek=drv['fade_seek_max_ms'], efree=drv['fade_freerun_us'],
            xpred=drv['fade_predict_ms'],

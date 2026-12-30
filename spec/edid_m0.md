@@ -12,6 +12,11 @@ refuses interlace until it has a deinterlacer, and the EDID lists only what the 
 0x1F, extension checksum 0x9A); the generator picks the file by the flag; the host tests check the form of the build (the bob form: test_edid_gen, test_edid_caps 18 VICs and test_mode_policy PASS in a POLICY_BOB 1 tree, 2026-12-16).
 2026-12-29: a board with a frame memory has both forms in its `edid_bytes.c` (`tools/first_edid.py --full`): its images with `FRAMEMEM=1` offer the
 six interlaced VICs, which come out of the memory (`board/rtd2556t_97.md` "Two fields in the memory"), the others do not.
+2026-12-30: the images that use the frame memory also name the VESA timings of 70 to 75 Hz, which they show at the panel's own 60 Hz
+(`board/rtd2556t_97.md` "Frame memory", 8). Bytes against the tables below: 23-24 = AD CF (720x400@70, 640x480@72 and @75, 800x600@72 and
+@75, 1024x768@70 and @75, 1280x1024@75 besides), 30-31 = 71 4F (1152x864@75), 60 = 4C (V up to 76 Hz), and the checksum. The larger
+pictures at 75 Hz, stored with fewer columns, are not named. Only with the board's own panel. The preferred timing stays the
+first one, 60 Hz; a source that picks the fastest rate by itself shows 10 to 15 frames a second fewer than it sends.
 
 The content follows the mode evaluation of 2026-12-05: list only timings the board shows frame-locked on its line
 buffer (23-65 Hz), the native panel timing first, tall-blank timings so that sources that read detailed timings can

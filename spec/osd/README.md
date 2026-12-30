@@ -389,7 +389,11 @@ learned from private material (the tags stay beside this id); this run checks th
   1067 = 33344 us); the error, under 16 us a frame, stays inside the guard over the 60 frames of the longest sum
   below. A fade that begins less than fade_predict_ms after the last edge a fade saw (the display frames run on
   meanwhile) predicts its first edge from that one as it does its later edges, and searches only when that wait
-  misses or the edge is older. The step written at an edge is the one
+  misses or the edge is older. So that it is never older on a shown page, the service looks at one edge every
+  fade_keep_ms while nothing moves there (one wait of about 3 ms, no write); a missed one is tried again in the next
+  frame until fade_predict_ms. Without display frames the looks end and the next key searches. Before this a key after
+  more than 1 s of rest (a viewer who reads the page) searched, and 28 of 280 page changes came a frame or more late,
+  now 1. A page that opens over the picture still searches. The step written at an edge is the one
   the time since the first write has reached (style.tsv
   fade_step_ms), so a frame longer than a step skips steps and a fade keeps its length. A key press during a fade writes
   the end state at once, outside this timing (USER Amendment 17: no queued animations).
@@ -778,6 +782,17 @@ one took 5 KB of the tile pool. Fit (tools/gen_osd_page.py 2026-12-23): the page
 OSD memory free (headroom 216); stream 87277 bytes, bank 2 part 433 bytes below POOL_AT (before the texts became letters, "Text from single letters"); bank 7 has a code reserve
 of its own (budget.toml `bank7_code_reserve_audio_bytes`), for the DEBUG image of layout L1b holds the updater and the
 audio code there.
+
+## Row VRR of the page Signal
+
+The images that follow a source with variable refresh on their one HDMI input (`lib/vary_image.h` HDMIRX_VARY_IMAGE) have one
+more line on the page Signal, below Refresh: `VRR`, `Off` or `On`, a dash with no measured timing. It says what the source does now
+(`svc_hdmi_varies()`, `design:vrr`), the rows VRR and AMD VRR of the page Source what the user allows: with both of them Off it is
+always Off. The row is an overlay of its own, `menu_hdmi.tsv` over `menu.tsv` and `menu_audio.tsv` (tools/osd_design.py INPUTS
+'audio'), because the DP stream has the rows of `menu_audio.tsv` too. It is an enum record with a dash like Polarity (tools/gen_osd_page.py
+INPUT_FACT_ROWS), and the live pass writes it after that one (svc/svc_osd_live.c choice_row); the other streams name it
+OSD_PG_ROW_ABSENT, so their images have no code for it. While the rate varies, the row Refresh keeps showing the timing
+the display holds (the shortest frame at the lock) [a number that changes twice a second cannot be read].
 
 ## Slider glide
 

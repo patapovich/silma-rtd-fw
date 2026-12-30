@@ -801,6 +801,9 @@ See `docs/disp_states.md`.
   and their blanks stay a choice of the board's table.
 - Interlaced formats are refused by the policy unless the image is built with bob deinterlace
   (`design:interlace`, flag `bob` of `spec/video/policy_limits.tsv`); their VICs are listed only in such an image.
+- An image that uses a frame memory shows inputs of 70 to 75 Hz too, so only its EDID names them; the test runs a second
+  time with that image's bytes and policy (`test_edid_caps_mem`). While the setting `picture_turn` is at 180 degrees they
+  are left out (`lib/edid_feat.h` EDID_FEAT_NO_FAST): they would be shown upright.
 - The 225 MHz TMDS limit is a choice (it covers every listed timing), not a measured receiver edge.
 - The manufacturer id is `SMF`, for good. It is not a registered id: new three-letter PNP ids are no
   longer issued (since the end of 2024, VESA FAQ), and the image does not use the reserved id "CID"
@@ -967,7 +970,8 @@ See `docs/disp_states.md`.
   48 Hz and its highest at least 100 Hz, or not given (edid-decode). A source would go to 48 Hz.
 - A change of `vrr` or `freesync` gives a hot-plug pulse as a changed EDID does, block or not: the
   source starts anew and that lock takes the setting. Images without the audio service take it at
-  the next lock, but for those with a frame memory, which have the two rows in their menu.
+  the next lock, but for those with a frame memory, which have the two rows in their menu. There a
+  change of `picture_turn` gives the pulse too (`design:edid-caps`), so its row acts at the OK like theirs.
 - Images with a frame memory and no audio (`svc/svc.h` SVC_RX_REPLUG): the settings store posts
   EV_REPLUG and the receiver service (`svc/svc_hdmi.c` `rx_replug()`) does the rest with the states
   it has for a start: the line low, the EDID written, the lock given up, the line up again after
@@ -990,8 +994,17 @@ See `docs/disp_states.md`.
   a look (130 ms). HR2 byte `vary` shows for each: it comes, it says that the rate varies now,
   looks left before it is forgotten (`spec/video/hr2.tsv`). Three misses in a row, 0.8 s, end it; a
   loss and a DVI input at once. A display of the fact only: the follow goes by the V totals
-  themselves, as a source may vary them without a word. DEBUG images of the RL6492 board; a row
-  on the page Signal comes with the menu rows of the two settings.
+  themselves, as a source may vary them without a word. The images of the RL6492 board that follow
+  their HDMI input (`lib/vary_image.h`) have it, for the row VRR of the page Signal.
+- The row VRR of the page Signal (`spec/osd/menu_hdmi.tsv`, `svc_hdmi_varies()`): On while the
+  source varies its rate, which is another thing than the setting. Either packet that says so makes
+  it On; so does a V total that moved by more than a line within the last 60 results of the on-line
+  measure (2 s at 60 Hz), because a source may send no packet at all. A packet that comes and says
+  "not now" shows Off. A result comes every other frame, so a source without a packet that swaps two
+  V totals in every frame looks steady and shows Off (so on the board, 2026-12-30). Not in the DP
+  images: they do not follow HDMI, and what a DP source writes (DPCD 0x107 bit 7) says that it could
+  vary, not that it does (Linux sets it at every link training). Not on the RTD2556T board: its
+  receiver has no slot for the packets [BL-624].
 
 ## dh-rule: display H total rule
 

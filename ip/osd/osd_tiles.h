@@ -462,6 +462,9 @@
 #define OSD_PG_ROW_SETTINGS_POWER_SAVING       2u
 #define OSD_PG_ROW_SETTINGS_RESET_ALL_SETTINGS 4u
 #define OSD_PG_ROW_NOSIG_HDMI                  0u
+#define OSD_PG_VRR_OFF                         0u
+#define OSD_PG_VRR_ON                          1u
+#define OSD_PG_VRR_DASH                        2u
 #define OSD_PG_RANGE_TIMING                    0u
 #define OSD_PG_RANGE_LINE                      1u
 #define OSD_PG_RANGE_REFRESH                   2u
@@ -471,6 +474,7 @@
 #define OSD_PG_ROW_MENU_INPUT                  OSD_PG_ROW_ABSENT
 #define OSD_PG_ROW_DETAILS_INPUT               OSD_PG_ROW_ABSENT
 #define OSD_PG_ROW_REFUSED_HDMI                OSD_PG_ROW_ABSENT
+#define OSD_PG_ROW_DETAILS_VRR                 OSD_PG_ROW_ABSENT
 #define OSD_PG_ROW_SIGNAL_INPUT                OSD_PG_ROW_ABSENT
 #define OSD_PG_NOSIG_AUTO                      0u
 #define OSD_PG_NOSIG_RESET                     1u

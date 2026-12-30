@@ -15,9 +15,17 @@
 
 #define DDC1_EDID_RAM ((volatile uint8_t XDATA *)DDC_RAM1_REG)
 
+#if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+#define FEAT_BLOCKS(feat)  ((uint8_t)((feat) & (uint8_t)~EDID_FEAT_NO_FAST))
+#define FEAT_NO_FAST(feat) (((feat) & EDID_FEAT_NO_FAST) != 0u)
+#else
+#define FEAT_BLOCKS(feat)  (feat)
+#define FEAT_NO_FAST(feat) 0
+#endif
+
 /**
  * ddc_edid_features() - serve the EDID with a set of optional features
- * @feat: EDID_FEAT_* bits
+ * @feat: EDID_FEAT_* bits; EDID_FEAT_NO_FAST only in an image that uses a frame memory
  *
  * EDID reads are answered with a NACK while the bytes change (never_write.tsv EDID.NACK). When
  * a block read back does not sum to 0, the NACK stays on and the EDID error bit is set, as at boot.
@@ -41,11 +49,20 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED
 		if (i == EDID_CTA_SUM_AT)
 			v = (uint8_t)(0u - sum);
 		else
-			v = edid_feat_byte(board_edid, board_edid_feat, feat, i);
+			v = edid_feat_byte(board_edid, board_edid_feat, FEAT_BLOCKS(feat), i);
 		sum += v;
 		DDC1_EDID_RAM[i] = v;
 		i++;
 	} while (i != 0u);
+	if (FEAT_NO_FAST(feat)) {
+		/* the bytes of the base block that change, its checksum last */
+		do {
+			v = board_edid_no_fast[i].at;
+			DDC1_EDID_RAM[v] = board_edid_no_fast[i].v;
+			i++;
+		} while (v != EDID_BASE_SUM_AT);
+		i = 0u;
+	}
 	/*
 	 * the read-back in a loop of its own: right after the write SDCC compares the written value
 	 * with itself, also through a volatile pointer

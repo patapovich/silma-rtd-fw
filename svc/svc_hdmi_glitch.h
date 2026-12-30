@@ -13,6 +13,7 @@
 #include "port/compiler.h"
 #include "lib/colour_image.h" /* SILMA_HDR_IN */
 #include "lib/records.h"      /* bool */
+#include "lib/vary_image.h"
 #include "lib/video_timing.h"
 
 /* svc_hdmi_glitch_look: no new pop since the last look (the code after the POP_* votes)
@@ -34,6 +35,11 @@ void svc_hdmi_glitch_unmute(void) BANKED;
 void svc_hdmi_glitch_hdr(void) BANKED;
 #else
 #define svc_hdmi_glitch_hdr() ((void)0)
+#endif
+#if HDMIRX_VARY_IMAGE
+uint8_t svc_hdmi_varies(void) BANKED;
+#else
+#define svc_hdmi_varies() 0u
 #endif
 bool svc_hdmi_glitch_is_shown(void) BANKED;
 uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_timing XDATA *ref,

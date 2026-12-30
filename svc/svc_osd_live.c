@@ -14,6 +14,7 @@
 #include "lib/records.h"
 #include "lib/video_timing.h"
 #include "svc/svc.h"
+#include "svc/svc_hdmi_glitch.h" /* svc_hdmi_varies() */
 #include "svc/svc_osd_live.h"
 
 /* DEBUG images without LAB: the state is in the fixed XDATA (kernel/kshared.h); target only */
@@ -27,7 +28,7 @@
 
 /* osd_lv.cd: the choice rows composed in the pass so far */
 #define OSD_CD_PAGE  1u /* the page's choice row (polarity, panel id, card delay) */
-#define OSD_CD_INPUT 2u /* and the input row after it (details page, signal card of a DP build) */
+#define OSD_CD_INPUT 2u /* and the row after it: the input (DP build), VRR (details page) */
 /* the refused card has its range row's digits, then that row's label (refused_row) */
 #define OSD_CD_RANGE 1u
 #define OSD_CD_LABEL 2u
@@ -512,9 +513,23 @@ static uint8_t pol_value(void)
 }
 
 /*
+ * value of the Signal page's VRR row: On while the source varies its refresh rate, else Off; a dash
+ * with no measured timing [spec/osd/info_fields.tsv vrr]
+ */
+static uint8_t vrr_value(void)
+{
+	if (!osd_lv.v.known)
+		return OSD_PG_VRR_DASH;
+	if (svc_hdmi_varies() != 0u)
+		return OSD_PG_VRR_ON;
+	return OSD_PG_VRR_OFF;
+}
+
+/*
  * the choice rows of the live page, after its digit rows: the polarity row (Signal page), the
  * panel id row ("About") or the card's delay row (signal card); NULL once composed. In a
- * DP build the Signal page has a second one, the input row after the polarity row.
+ * DP build the Signal page has a second one, the input row after the polarity row, in the
+ * images with the row VRR that row.
  */
 static const struct osd_live_row XDATA *choice_row(void)
 {
@@ -534,6 +549,13 @@ static const struct osd_live_row XDATA *choice_row(void)
 						 OSD_PG_ROW_DETAILS_INPUT :
 						 OSD_PG_ROW_SIGNAL_INPUT;
 			osd_lv.out.codes[0] = svc_input_named();
+			return &osd_lv.out;
+		}
+		if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_VRR) && osd_lv.cd == OSD_CD_PAGE &&
+		    osd_lv.page == OSD_PG_PAGE_DETAILS) {
+			osd_lv.cd = OSD_CD_INPUT;
+			osd_lv.out.row = OSD_PG_ROW_DETAILS_VRR;
+			osd_lv.out.codes[0] = vrr_value();
 			return &osd_lv.out;
 		}
 		return NULL;

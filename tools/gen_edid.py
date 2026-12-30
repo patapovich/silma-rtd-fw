@@ -151,7 +151,7 @@ def read_rows(path):
 def panel_rows(rows, macros):
     """the rows with what tools/edid_fit.py changes for a panel of another size"""
     out = dict(rows)
-    for p, v in ev.fitted(ROOT, dict(macros, EDID_ILACE_ON=0)).items():
+    for p, v in ev.fitted(ROOT, image(macros)).items():
         if v is None:
             out.pop(p, None)
         else:
@@ -162,6 +162,11 @@ def panel_rows(rows, macros):
 def header_macros(text):
     """{name: value or None} of the #defines of lib/edid_gen.h (None: not a plain number)"""
     return {m.group(1): None if m.group(2) or not m.group(3) else int(m.group(3), 0) for m in HDEFINE.finditer(text)}
+
+
+def image(macros, ilace=0, fast=0):
+    """@macros with what an image shows: @ilace interlaced formats, @fast those of 70 to 75 Hz (it uses a frame memory)"""
+    return dict(macros, EDID_ILACE_ON=ilace, EDID_FAST_ON=fast)
 
 
 def struct_members(text, name):
@@ -430,7 +435,7 @@ def followed(v, limits):
 
 def edid_bytes(macros, bob, size):
     """the EDID of an image without (0) or with (1) bob"""
-    data = ev.encode(ev.values(ROOT, dict(macros, EDID_ILACE_ON=bob)))
+    data = ev.encode(ev.values(ROOT, image(macros, bob)))
     if len(data) != size:
         die('%d bytes, want %d' % (len(data), size))
     return data

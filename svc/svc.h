@@ -1570,15 +1570,16 @@ void svc_audio_ev(uint8_t ev) BANKED;
 #endif
 
 /*
- * SVC_RX_REPLUG: variable refresh switched in an image that has its menu rows but no audio service
- * (the page Source with a frame memory, spec/osd/README.md): the receiver service serves the EDID
- * again and holds the hot-plug line low (EV_REPLUG, design:vrr). A host test sets it for itself
+ * SVC_RX_REPLUG: variable refresh or Turn picture switched in an image that has their menu rows but
+ * no audio service (the page Source with a frame memory, spec/osd/README.md): the receiver service
+ * serves the EDID again and holds the hot-plug line low (EV_REPLUG, design:vrr). A host test sets
+ * it for itself
  */
 #ifndef SVC_RX_REPLUG
 #define SVC_RX_REPLUG (SILMA_FRAMEMEM && !SILMA_AUDIO_OUT)
 #endif
 #if SVC_RX_REPLUG
-#define SVC_REPLUG_SETTING(id) ((id) == SV_VRR || (id) == SV_FREESYNC)
+#define SVC_REPLUG_SETTING(id) ((id) == SV_VRR || (id) == SV_FREESYNC || (id) == SV_PICTURE_TURN)
 #else
 #define SVC_REPLUG_SETTING(id) 0
 #endif

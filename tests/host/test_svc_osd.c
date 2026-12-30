@@ -61,6 +61,16 @@ uint8_t svc_input_asked(void)
 
 static const uint16_t one[] = { 1u };
 
+/* what the HDMI receiver service says of the source's refresh rate; the linker's name (Makefile
+ * OSD_WRAP)
+ */
+static uint8_t t_varies;
+
+uint8_t __wrap_svc_hdmi_varies(void)
+{
+	return t_varies;
+}
+
 /* the display service as the OSD sees it: a picture is on the screen */
 static bool shown;
 
@@ -240,9 +250,20 @@ static void fade_steps(uint8_t n)
 #define FADE_PASSES_MAX 40u
 /* a display frame with no input, in ms */
 #define FREERUN_MS (OSD_FADE_FREERUN_US / 1000u + 1u)
+/* the timer's last start is a look at an edge on a shown page at rest (OSD_FADE_KEEP_MS) */
+static bool at_rest(void)
+{
+	uint16_t ms = timer_ms(TMR_OSD_FADE);
+
+	return ms != NO_CALL && ms > OSD_FADE_KEEP_MS / 2u;
+}
+
 static void fade_all(void)
 {
-	fade_steps(FADE_PASSES_MAX);
+	uint8_t i;
+
+	for (i = 0u; i < FADE_PASSES_MAX && !at_rest(); i++)
+		fade_steps(1u);
 }
 
 /* a fade-out to its end: the overlay goes off */
@@ -2145,8 +2166,9 @@ static void live_pass(uint8_t page, uint8_t card_dly, uint16_t bright)
 	while ((r = svc_osd_live_row()) != NULL && n++ < OSD_PG_DIGIT_CODES) {
 		if (r->choice && got_choice.choice) {
 			EXPECT(!got_input.choice && (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT) ||
-						     OSD_ROW_HAS(OSD_PG_ROW_SIGNAL_INPUT)),
-			       "%s", "a second choice row only in a DP build, once");
+						     OSD_ROW_HAS(OSD_PG_ROW_SIGNAL_INPUT) ||
+						     OSD_ROW_HAS(OSD_PG_ROW_DETAILS_VRR)),
+			       "%s", "a second choice row only in a stream that has one, once");
 			got_input = *r;
 			continue;
 		}
@@ -2371,6 +2393,42 @@ static void test_refused_rows(void)
 }
 
 /*
+ * the row VRR of the page Signal (spec/osd/README.md "Row VRR of the page Signal"): after the
+ * polarity row, what the receiver service says, a dash with no measured timing; no other page and
+ * no other stream has it
+ */
+static void test_vrr_row(void)
+{
+	svc_osd_live_reset();
+	set_timing(1920u, 1080u, 2200u, 1125u, 148500uL, 0u);
+	t_varies = 1u;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	if (!OSD_ROW_HAS(OSD_PG_ROW_DETAILS_VRR)) {
+		EXPECT(got_input.row != OSD_PG_ROW_DETAILS_VRR || !got_input.choice, "%s",
+		       "a stream without the row");
+		t_varies = 0u;
+		return;
+	}
+	EXPECT_EQ(got_choice.row, OSD_PG_ROW_DETAILS_POLARITY);
+	EXPECT(got_input.choice && got_input.row == OSD_PG_ROW_DETAILS_VRR &&
+		       got_input.codes[0] == OSD_PG_VRR_ON,
+	       "%s", "the source varies: On");
+	t_varies = 0u;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	EXPECT(got_input.choice && got_input.codes[0] == OSD_PG_VRR_OFF, "%s", "a fixed rate: Off");
+	t_varies = 1u;
+	svc_in.known = false;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	EXPECT(got_input.choice && got_input.codes[0] == OSD_PG_VRR_DASH, "%s",
+	       "no measured timing: a dash");
+	live_pass(OSD_PG_PAGE_SYSTEM, 0u, 75u);
+	EXPECT(!got_input.choice, "%s", "About: no such row");
+	live_pass(OSD_PG_PAGE_SIGNAL, 0u, 0u);
+	EXPECT(!got_input.choice, "%s", "the signal card: no such row");
+	t_varies = 0u;
+}
+
+/*
  * the input rows of a DP build (spec/osd/README.md "Input rows in DP builds"): the details page and
  * the signal card name the shown input in a choice row after their own one (the card: its label),
  * also with no measured timing (never a dash); the info page writes its input row at the show and
@@ -2396,7 +2454,8 @@ static void test_inputs(void)
 			       got_input.codes[0] == T_INPUT_USB_C,
 		       "%s", "details: Input USB-C after the polarity row");
 	else
-		EXPECT(!got_input.choice, "%s", "one input: no details input row");
+		EXPECT(!got_input.choice || got_input.row == OSD_PG_ROW_DETAILS_VRR, "%s",
+		       "one input: no details input row");
 	named_set(SVC_NAMED_HDMI);
 	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
 	if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT))
@@ -2965,6 +3024,89 @@ static void test_move_edge(void)
 	memset(&svc_in, 0, sizeof(svc_in));
 }
 
+/* @ms go by on a shown page with no key: the looks at an edge come when their timer says */
+static void rest_for(uint16_t ms)
+{
+	uint16_t to = (uint16_t)(fake_now + ms);
+	uint16_t t;
+
+	for (;;) {
+		t = timer_ms(TMR_OSD_FADE);
+		if (t == NO_CALL || t + 1u > (uint16_t)(to - fake_now))
+			break;
+		fade_steps(1u);
+	}
+	fake_now = to;
+}
+
+/*
+ * a key after a long rest (BL-646; 8 of 40 page changes after 1.3 s of rest
+ * searched their first edge and began a frame late): a shown page looks at an edge every
+ * OSD_FADE_KEEP_MS, so the first edge is predicted after any rest, at every phase, one wait is
+ * enough. No display frames: the looks end before the last edge is too old, the next key searches;
+ * the backlight off: no wait.
+ */
+static void test_rest_edge(void)
+{
+	static const int32_t off_us[] = { 0, 12, -12 }; /* (test): the period is not exact */
+	uint16_t rest;
+	uint16_t n;
+	uint8_t i;
+
+	start();
+	set_timing(2048u, 1536u, 2128u, 1545u, 98633u, 0u);
+	fake_den_per_us = N30_FRAME_US;
+	fake_den_t0_us = N30_PHASE_US;
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	settle();
+	fake_osd_shows(1u);
+	for (i = 0u; i < 3u * N30_FRAME_US / 1000u; i++) {
+		/* the same edges go on with the other period */
+		fake_den_t0_us += ((uint32_t)fake_now * 1000u - fake_den_t0_us) / fake_den_per_us *
+				  fake_den_per_us;
+		fake_den_per_us = (uint32_t)((int32_t)N30_FRAME_US + off_us[i % 3u]);
+		rest = (uint16_t)(OSD_FADE_PREDICT_MS + 100u + 37u * i);
+		n = fake_count("scaler_den_stop_wait");
+		rest_for(rest);
+		n = (uint16_t)(fake_count("scaler_den_stop_wait") - n);
+		EXPECT(n >= rest / OSD_FADE_PREDICT_MS && n <= rest / OSD_FADE_KEEP_MS,
+		       "%u waits in %u ms of rest", n, rest);
+		(void)move_at_edge((i & 1u) != 0u ? 4u : 5u, 1u);
+		if (fake_now > 40000u) {
+			/* the fake edges count from 0: no wrap of the tick in this test */
+			break;
+		}
+	}
+	EXPECT(i >= 9u, "%u keys", i);
+
+	/* no display frames any more: a few tries, then rest without a timer */
+	fake_den_per_us = 0u;
+	fake_script("scaler_den_stop_wait", one, 1u);
+	for (n = 0u; n < 2u * FADE_PASSES_MAX; n++) {
+		rest = fake_count("k_timer_start");
+		fade_steps(1u);
+		if (fake_count("k_timer_start") == rest)
+			break;
+	}
+	EXPECT(n <= (OSD_FADE_PREDICT_MS - OSD_FADE_KEEP_MS) / (N30_FRAME_US / 1000u) + 1u,
+	       "%u tries", n);
+	EXPECT(last("osd_visible") < 0 && last("osd_blend") < 0, "%s", "nothing written");
+	fake_script("scaler_den_stop_wait", zero, 1u);
+	fake_den_per_us = N30_FRAME_US;
+	fake_now = (uint16_t)(fake_now + OSD_FADE_PREDICT_MS);
+	EXPECT_EQ(move_at_edge(1u, FADE_PASSES_MAX), 0u);
+
+	/* the backlight off: the display side may be powered down, no wait */
+	bl_lit = false;
+	n = fake_count("scaler_den_stop_wait");
+	fade_steps(2u);
+	EXPECT_EQ(fake_count("scaler_den_stop_wait"), n);
+	bl_lit = true;
+	fake_den_per_us = 0u;
+	memset(&svc_in, 0, sizeof(svc_in));
+}
+
 /*
  * EV_OSD_PARK (svc_disp parked the picture): an input gap turned the overlay enable off in the
  * chip, a shown page gets it back, once and at the level it has; a hidden page, one not built
@@ -3255,7 +3397,8 @@ static void test_glide(void)
 		fade_all();
 		fake_forget();
 		fade_steps(2u);
-		EXPECT_EQ(fake_calls(), 0u);
+		EXPECT(last("osd_page_bars") < 0, "%s", "no step");
+		EXPECT(at_rest(), "%s", "only the look at a later edge");
 	}
 	fake_den_per_us = 0u;
 
@@ -3529,11 +3672,13 @@ int main(void)
 	test_move();
 	test_live();
 	test_inputs();
+	test_vrr_row();
 	test_fade();
 	test_xfade();
 	test_build_engine();
 	test_xfade_edge();
 	test_move_edge();
+	test_rest_edge();
 	test_park();
 	test_pagechange();
 	test_press();

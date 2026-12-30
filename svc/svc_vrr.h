@@ -19,6 +19,7 @@
 #define SILMA_SVC_SVC_VRR_H
 
 #include "chip/chip.h"
+#include "lib/vary_image.h"
 #include "lib/video_timing.h"
 #include "port/compiler.h"
 
@@ -39,6 +40,9 @@ void svc_vrr_publish(void) BANKED;
 void svc_vrr_fold(struct video_timing XDATA *pop) BANKED;
 uint8_t svc_vrr_storm(void) BANKED;
 uint8_t svc_vrr_settled(uint16_t v) BANKED;
+#if HDMIRX_VARY_IMAGE
+uint8_t svc_vrr_moved(void) BANKED;
+#endif
 
 /**
  * struct svc_vrr_win - the V totals the display follows, and the count of those outside

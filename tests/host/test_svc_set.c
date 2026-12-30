@@ -1052,20 +1052,20 @@ static void test_audio(void)
 }
 
 /*
- * VRR and AMD VRR in an image without the audio service (SVC_RX_REPLUG): each change asks the
- * receiver for a hot-plug pulse, by key, by a load and by the reset; the same value again, another
- * value and a load with both as they were do not
+ * VRR, AMD VRR and Turn picture in an image without the audio service (SVC_RX_REPLUG): each change
+ * asks the receiver for a hot-plug pulse, by key, by a load and by the reset; the same value again,
+ * another value and a load with all as they were do not
  */
 static void test_replug(void)
 {
-	static const uint8_t id[] = { SV_VRR, SV_FREESYNC };
+	static const uint8_t id[] = { SV_VRR, SV_FREESYNC, SV_PICTURE_TURN };
 	const unsigned int one = SVC_RX_REPLUG ? 1u : 0u;
 	uint8_t i;
 
 	flash_fresh();
 	plug_posts = 0u;
 	boot_armed();
-	EXPECT(plug_posts == 0u, "%s", "both Off at the start: no pulse");
+	EXPECT(plug_posts == 0u, "%s", "all Off at the start: no pulse");
 	for (i = 0u; i < sizeof(id); i++) {
 		plug_posts = 0u;
 		EXPECT(svc_set_put(id[i], 1u, SV_SRC_KEY) == E_OK && plug_posts == one,

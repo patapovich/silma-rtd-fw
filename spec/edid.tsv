@@ -7,12 +7,14 @@
 # lib/edid_gen.h, panel.NAME = a number of the panel's file hw/panels/<panel>.conf (tools/silmalib/values.py) and
 # limit.NAME = a row of its mode policy limits spec/video/panel_limits.tsv; no numbers in a formula, source
 # monitor = the board's own, from spec/monitors.tsv), source (evidence), meaning. Array rows are
-# named (chroma.red_x) or numbered from 0; file order = array order. Missing array members are zero (std 5..7,
+# named (chroma.red_x) or numbered from 0; file order = array order. Missing array members are zero (std 6..7,
 # vics 12..23). What the panel decides (image size, native timing, range limits) is a formula: a new panel or a moved
 # panel limit moves the EDID (make edid; design:edid-caps).
 # The timings below are those that suit one resolution; for a panel of another one tools/edid_fit.py fits the list (spec/edid_m0.md,
 # "A panel of another size"):
 #@ drawn_for 2048x1536
+# An image that uses a frame memory (EDID_FAST_ON) shows inputs faster than the panel too and offers the VESA timings of 70 to 75 Hz
+# (spec/board/rtd2556t_97.md "Frame memory"); the others refuse them.
 # Every VIC, DTD, established and standard timing listed here must be one the image's mode policy shows:
 # tests/host/test_edid_caps.c (design:edid-caps).
 # The range rows stay inside what tier 0 of the panel's limits shows at full height, and every listed timing inside the
@@ -48,8 +50,12 @@ chroma.blue_x	chroma:0.150	blue x
 chroma.blue_y	chroma:0.060	blue y
 chroma.white_x	chroma:0.3127	D65 white x
 chroma.white_y	chroma:0.3290	D65 white y
-established.0	0x21	established timings byte 0x23: 640x480@60, 800x600@60 (mode evaluation)
-established.1	0x08	established timings byte 0x24: 1024x768@60 (mode evaluation)
+est_60_a	0x21	established timings byte 0x23, every image: 640x480@60, 800x600@60 (mode evaluation)
+est_60_b	0x08	established timings byte 0x24, every image: 1024x768@60 (mode evaluation)
+est_fast_a	0x8C	the same byte 0x23, images that use a frame memory: 720x400@70, 640x480@72, 640x480@75
+est_fast_b	0xC7	the same byte 0x24, images that use a frame memory: 800x600@72, 800x600@75, 1024x768@70, 1024x768@75, 1280x1024@75
+established.0	expr:est_60_a | est_fast_a * EDID_FAST_ON	established timings byte 0x23
+established.1	expr:est_60_b | est_fast_b * EDID_FAST_ON	established timings byte 0x24
 established.2	0x00	established timings byte 0x25: none
 std.0.h_active	expr:panel.h_active	standard timing 1: the panel width, 2048 (the timing itself is DTD 1)
 std.0.aspect	1	standard timing 1: 4:3
@@ -66,6 +72,10 @@ std.3.refresh	60	standard timing 4: 60 Hz
 std.4.h_active	1280	standard timing 5: 1280 wide
 std.4.aspect	2	standard timing 5: 5:4
 std.4.refresh	60	standard timing 5: 60 Hz
+std_fast_w	1152	width of the standard timing 6: 1152x864@75
+std.5.h_active	expr:std_fast_w * EDID_FAST_ON	standard timing 6: in images that use a frame memory; 0 = unused in the others
+std.5.aspect	1	standard timing 6: 4:3
+std.5.refresh	75	standard timing 6: 75 Hz
 dtd.0.pclk_10khz	expr:EDID_PCLK_10KHZ(dtd.0.h_active + dtd.0.h_blank, dtd.0.v_active + dtd.0.v_blank, refresh_hz)	DTD 1 (preferred): 2048x1536@60.00, pixel clock 197.27 MHz
 dtd.0.h_active	expr:panel.h_active	DTD 1: H active = the panel
 dtd.0.h_blank	80	DTD 1: H blank (H total 2128)
@@ -91,7 +101,8 @@ dtd.1.h_mm	=img_h_mm	DTD 2: image width
 dtd.1.v_mm	=img_v_mm	DTD 2: image height
 dtd.1.flags	=dtd_hp_vn	DTD 2: H +, V -
 range_v_min	expr:EDID_RANGE_V_LO(limit.verified_f_min)	range limits: V 23 Hz, the lowest frame rate of tier 0, rounded down
-range_v_max	expr:EDID_RANGE_V_HI(limit.verified_dclk_max, limit.verified_lr_cap, limit.dh_min, limit.dv_min_full)	range limits: V 65 Hz, the highest frame rate of tier 0 at full panel height (display clock and line rate), rounded down
+range_v_fast	76	highest input rate shown out of a frame memory, whole Hz (lib/mode_policy.c OWN_F_MAX)
+range_v_max	expr:EDID_PICK(EDID_FAST_ON, range_v_fast, EDID_RANGE_V_HI(limit.verified_dclk_max, limit.verified_lr_cap, limit.dh_min, limit.dv_min_full))	range limits: V 65 Hz, the highest frame rate of tier 0 at full panel height (display clock and line rate), rounded down; 76 Hz in images that use a frame memory
 range_h_min	15	range limits: H 15 kHz, under the 15.6 kHz of 576i, the slowest video line; above the measure floor of the chip (test_edid_caps)
 range_h_max	expr:EDID_RANGE_H_HI(limit.verified_lr_cap)	range limits: H 102 kHz, the highest panel line rate of tier 0 (a native-size input runs at the panel line rate), rounded up
 range_pclk_10mhz	expr:EDID_RANGE_PCLK(hdmi_max_tmds_5mhz)	range limits: pixel clock up to 230 MHz, the max TMDS of the HDMI block rounded up

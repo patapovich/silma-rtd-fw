@@ -452,13 +452,14 @@ static void led_migrate(void)
 
 #if SVC_RX_REPLUG
 /*
- * the image is about to become the live values: only a change of variable refresh makes the source
- * start anew, most loads have both values Off
+ * the image is about to become the live values: only a change of variable refresh or of Turn
+ * picture makes the source start anew, most loads have them all Off
  */
 static void replug_look(void)
 {
 	if (set_svc.live[SV_VRR] != set_svc.img[SV_VRR] ||
-	    set_svc.live[SV_FREESYNC] != set_svc.img[SV_FREESYNC])
+	    set_svc.live[SV_FREESYNC] != set_svc.img[SV_FREESYNC] ||
+	    set_svc.live[SV_PICTURE_TURN] != set_svc.img[SV_PICTURE_TURN])
 		k_post(SVC_HDMI, EV_REPLUG);
 }
 #else

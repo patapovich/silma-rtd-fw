@@ -19,6 +19,11 @@
 #define EDID_NAME_LEN    13u
 /* the interlaced VICs are listed only in an image that shows them by bob (design:edid-caps) */
 #define EDID_ILACE_ON POLICY_BOB
+#ifndef SILMA_FRAMEMEM
+#define SILMA_FRAMEMEM 0
+#endif
+/* the timings of 70 to 75 Hz, which only an image that uses a frame memory shows, are listed */
+#define EDID_FAST_ON SILMA_FRAMEMEM
 
 /*
  * Chromaticity code: a 10-bit binary fraction, x times EDID_CHROMA_ONE, rounded.
@@ -37,8 +42,9 @@
  * The formulas of the board description's expr: rows (design:edid-caps); the same formulas are in
  * tools/edid_values.py (FUNCS), tests/host/test_edid_gen.c compares the bytes of the two.
  */
-#define EDID_UM_PER_MM    1000UL
-#define EDID_UM_TO_MM(um) ((uint16_t)(((um) + EDID_UM_PER_MM / 2u) / EDID_UM_PER_MM))
+#define EDID_PICK(on, a, b) ((uint8_t)((on) ? (a) : (b)))
+#define EDID_UM_PER_MM      1000UL
+#define EDID_UM_TO_MM(um)   ((uint16_t)(((um) + EDID_UM_PER_MM / 2u) / EDID_UM_PER_MM))
 /* DTD pixel clock in units of 10 kHz of a timing at @hz, rounded */
 #define EDID_PCLK_UNIT_HZ 10000UL
 #define EDID_PCLK_10KHZ(h_total, v_total, hz)                                           \

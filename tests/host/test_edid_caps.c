@@ -15,6 +15,10 @@
  * does not list must be refused with POLICY_REASON_F_MAX (the check bites). The range limits must
  * not go below what the measure block of the chip counts. A listed AMD VRR range must be shown at
  * tier 0 at both ends (design:vrr). Runs from the repo root (make host-test).
+ *
+ * SILMA_FRAMEMEM 1 (test_edid_caps_mem): the same for the images that use the frame memory. The
+ * bytes are those of the board that has one (build/board/rtd2556t_97/edid_bytes.c), and the policy
+ * may show an input faster than the panel out of the memory.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -71,8 +75,23 @@
 #define AMD_VRR_TRY_LO 55
 #define AMD_VRR_TRY_HI 60
 #define AMD_VRR_BAD_LO 30
+#define PANEL_TOP_HZ   65u
 #define NTSC_NUM       1000UL
 #define NTSC_DEN       1001UL
+
+/*
+ * the EDID of the image: made from the description, or the table of the board with the memory.
+ * FAST_LISTED: 720x400 to 1280x1024 at 70 to 75 Hz
+ */
+#if SILMA_FRAMEMEM
+#define FAST_LISTED     9u
+#define USE_MEMORY(in)  ((in)->store = 1u)
+#define BOARD_EDID(out) (memcpy(out, board_edid, EDID_SIZE), true)
+#else
+#define FAST_LISTED     0u
+#define USE_MEMORY(in)  ((void)(in))
+#define BOARD_EDID(out) edid_gen(&board_edid_cfg, out)
+#endif
 
 struct vic_row {
 	unsigned int vic;
@@ -103,6 +122,7 @@ static unsigned int n_dmts;
 static struct vic_row vics[VIC_MAX];
 static unsigned int n_vics;
 static unsigned int n_checked;
+static unsigned int n_fast; /* listed timings that only the frame memory shows */
 
 /* the rows of the VIC table (comment and heading rows skipped) */
 static void load_vic_table(void)
@@ -368,8 +388,11 @@ static int check_amd_vrr(const uint8_t *edid, int report)
 /*
  * The AMD VRR check bites (design:vrr): the board description with a range inside the panel's
  * blank limit must pass, one whose low end needs a longer blank must be refused by the policy
- * (not fail for another reason).
+ * (not fail for another reason). The board with the memory has no description here.
  */
+#if SILMA_FRAMEMEM
+#define check_amd_vrr_bites() ((void)0)
+#else
 static void check_amd_vrr_bites(void)
 {
 	static uint8_t e[EDID_SIZE];
@@ -386,6 +409,8 @@ static void check_amd_vrr_bites(void)
 	       "AMD VRR %u Hz (blank over the panel limit) was not refused by the policy",
 	       AMD_VRR_BAD_LO);
 }
+
+#endif
 
 static const uint8_t *range_limits(const uint8_t *e)
 {
@@ -410,6 +435,7 @@ static uint8_t decide_dmt(const struct dmt_row *r, int report)
 	in.h_active = (uint16_t)r->h_active;
 	in.v_active = (uint16_t)r->v_active;
 	in.pixel_rep = 1;
+	USE_MEMORY(&in);
 	snprintf(what, sizeof(what), "DMT %ux%u@%u", r->h_active, r->v_active, r->refresh_hz);
 	return decide_all(&in, what, report);
 }
@@ -422,6 +448,7 @@ static void check_dmt(struct dmt_row *r, const uint8_t *range)
 
 	r->listed = 1;
 	n_checked++;
+	n_fast += r->refresh_hz > PANEL_TOP_HZ;
 	EXPECT(reason == POLICY_REASON_NONE,
 	       "DMT %ux%u@%u: listed, but the policy refuses it (reason %u)", r->h_active,
 	       r->v_active, r->refresh_hz, reason);
@@ -594,7 +621,7 @@ int main(void)
 
 	load_vic_table();
 	load_dmt_table();
-	EXPECT(edid_gen(&board_edid_cfg, e), "edid_gen failed");
+	EXPECT(BOARD_EDID(e), "edid_gen failed");
 	for (off = EDID_BASE_DTD; off + EDID_DTD_LEN <= EDID_BASE_END; off += EDID_DTD_LEN) {
 		char what[32];
 
@@ -635,6 +662,7 @@ int main(void)
 	EXPECT(check_amd_vrr(e, 1) == AMD_VRR_OK,
 	       "the listed AMD VRR range is not shown at tier 0");
 	check_interlace_refused();
+	EXPECT(n_fast == FAST_LISTED, "%u timings over 65 Hz listed, want %u", n_fast, FAST_LISTED);
 	if (!OTHER_PANEL)
 		check_amd_vrr_bites();
 	else

@@ -64,7 +64,7 @@ def standard(key, m):
 def description(t):
     """the values of tools/edid_values.py for the 128 bytes of the pair t (tools/target.py)"""
     with open(os.path.join(ROOT, gen_edid.HEADER)) as f:
-        macros = dict(gen_edid.header_macros(f.read()), EDID_ILACE_ON=0)
+        macros = gen_edid.image(gen_edid.header_macros(f.read()))
     v = ev.values(ROOT, macros, t)
     modes, used = {m['key']: m for m in gen_vga_modes.rows()}, []
     with open(os.path.join(ROOT, SPEC), newline='') as f:

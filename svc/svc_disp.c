@@ -143,13 +143,7 @@ static void disp_hold_black(void)
 #define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
 static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that were not clean */
 #define DISP_STORE_FRESH() (disp_store_misses = 0u)
-/* so many columns may the scaler leave for the memory (disp_scale_plan()), 0: all of them */
-#define DISP_OWN_COLUMNS()                                                            \
-	(disp.up.size[SCALE_H] = !DISP_OWN() || disp.dec.own_rate == POLICY_OWN_ALL ? \
-					 0u :                                         \
-					 (uint16_t)disp.dec.own_rate * POLICY_OWN_COLUMNS)
 #else
-#define DISP_OWN_COLUMNS()  ((void)0)
 #define DISP_OWN()          0
 #define DISP_LINES()        0
 #define DISP_VARY_CAP()     (disp.dec.cap_h)
@@ -474,8 +468,9 @@ static uint8_t disp_turn_delay(void)
 {
 	uint16_t n = disp.in.t.v_total - disp.plan.height;
 
-	if (n > DISP_TURN_AHEAD / disp.plan.width)
-		n -= DISP_TURN_AHEAD / disp.plan.width;
+	/* the stored columns (disp_store_columns()) */
+	if (n > DISP_TURN_AHEAD / disp.up.size[SCALE_H])
+		n -= DISP_TURN_AHEAD / disp.up.size[SCALE_H];
 	LDIV.n = (uint32_t)disp.in.t.v_total * disp.plan.win_h;
 	LDIV.d = disp.plan.dv_total;
 	long_div_far();
@@ -669,8 +664,53 @@ static void disp_fields_plan(void)
 		disp.up.on[SCALE_V] = 0u;
 	scaler_fields_plan(SCALER_SHOW_BOTH, &disp.up);
 }
+
+/*
+ * pixels a millisecond that a turned picture may write; it reads as many. right
+ * at six inputs with it; 136000 went, 139000 did not
+ */
+#define DISP_TURN_PIXELS_MS 131000ul
+/*
+ * a line starts at a multiple of 256 bytes. so many of these are in
+ * 8 MiB, and so many whole pixels of 3 bytes are in one
+ */
+#define DISP_TURN_PITCHES      32768ul
+#define DISP_TURN_PITCH_PIXELS 85u
+
+/*
+ * so many columns may the scaler leave for the memory (disp_scale_plan()), 0: all of them. A rate
+ * of the panel's own has them in its decision. A picture that is to be turned and is too large for
+ * the memory, or too fast, is stored narrower and made wide again behind it. Not one as high as the
+ * panel with variable refresh On: the blank of the panel's own mode is 9 lines, too short for a
+ * start of the reading that is right for every frame length. It stays upright
+ */
+static void disp_store_columns(void)
+{
+	disp.up.size[SCALE_H] = 0u;
+	if (DISP_OWN()) {
+		if (disp.dec.own_rate != POLICY_OWN_ALL)
+			disp.up.size[SCALE_H] = (uint16_t)disp.dec.own_rate * POLICY_OWN_COLUMNS;
+		return;
+	}
+	if (scaler_store != SCALER_STORE_TURN || disp.in.field != SVC_FIELD_NONE)
+		return;
+	if (DISP_FOLLOWS() && disp.plan.height >= disp.geom.height)
+		return;
+	LDIV.n = DISP_TURN_PITCHES;
+	LDIV.d = disp.plan.height;
+	long_div_far();
+	disp.up.size[SCALE_H] = (uint16_t)LDIV.q * DISP_TURN_PITCH_PIXELS;
+	LDIV.n = DISP_TURN_PIXELS_MS * disp.in.t.h_total;
+	LDIV.d = disp.in.t.pixel_khz;
+	long_div_far();
+	if (LDIV.q < disp.up.size[SCALE_H])
+		disp.up.size[SCALE_H] = (uint16_t)LDIV.q;
+	/* as the columns of a rate of the panel's own: every width that was measured */
+	disp.up.size[SCALE_H] &= (uint16_t)~(POLICY_OWN_COLUMNS - 1u);
+}
 #else
-#define disp_fields_plan() ((void)0)
+#define disp_fields_plan()   ((void)0)
+#define disp_store_columns() ((void)0)
 #endif
 
 /*
@@ -686,7 +726,7 @@ static uint8_t disp_scaling(void)
 	disp.sz.in[SCALE_V] = disp.plan.height;
 	disp.sz.out[SCALE_H] = disp.plan.win_w;
 	disp.sz.out[SCALE_V] = disp.plan.win_h;
-	DISP_OWN_COLUMNS();
+	disp_store_columns();
 	err = disp_scale_plan(&disp.sz, &disp.down, &disp.up);
 	if (err != E_OK)
 		return err;

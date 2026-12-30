@@ -1517,11 +1517,15 @@ static void test_turn_page(void)
 		turn_asked = -1;
 		change_key(KEV_OK);
 		change_key(KEV_DOWN);
+		/* the source starts anew at a change, so the step is shown and the OK takes it */
+		EXPECT(turn_asked == -1 && store[SV_PICTURE_TURN] == (v & 1u ? 0u : 1u) &&
+			       osd_val[osd_row(1u)] == (v & 1u),
+		       "step %u: asked %d, store %u", v, turn_asked, store[SV_PICTURE_TURN]);
+		change_key(KEV_OK);
 		EXPECT(osd_menu_value(s) == (v & 1u) && turn_asked == (int)(v & 1u) &&
 			       store[SV_PICTURE_TURN] == (v & 1u) && put_src == SV_SRC_KEY &&
 			       osd_val[osd_row(1u)] == (v & 1u),
 		       "change %u: asked %d, store %u", v, turn_asked, store[SV_PICTURE_TURN]);
-		change_key(KEV_OK);
 	}
 	/* the store's own changes: asked for once, and nothing when the value is as before */
 	for (v = 1u; v != 0xFFu; v--) {

@@ -29,7 +29,7 @@ FREE = (0x2F000, 0x5F000)
 MAY = trial_board.table(os.path.join(ROOT, 'spec', 'chip', target.chip_of(ROOT, BOARD), 'trial.tsv'))
 BASE = first_edid.base(os.path.join(ROOT, first_edid.BASE))
 OWN = first_edid.own(target.load(ROOT, BOARD))
-MEM = first_edid.own(target.load(ROOT, BOARD), 1)      # an image that uses the frame memory: with the interlaced formats
+MEM = first_edid.own(target.load(ROOT, BOARD), 1)      # an image that uses the frame memory: with the interlaced formats and 70 to 75 Hz
 fails = 0
 
 
@@ -152,8 +152,12 @@ def vics(e):
     return list(e[133:133 + (e[132] & 0x1F)]) if e[132] >> 5 == 2 else []
 
 
-check(MEM[:128] == OWN[:128] and vics(MEM) == vics(OWN) + [5, 20, 6, 7, 21, 22] and not {5, 6, 7, 20, 21, 22} & set(vics(OWN)),
-      'the frame memory adds the six interlaced formats and nothing else: %s, %s' % (vics(OWN), vics(MEM)))
+FAST = {0x23: 0x8C, 0x24: 0xC7}         # established timings of 70 to 75 Hz (VESA-EEDID bits; spec/video/dmt_timings.tsv)
+fast = [i for i in range(127) if MEM[i] != OWN[i]]
+check(fast == [0x23, 0x24, 0x30, 0x31, 0x60] and all(MEM[i] == OWN[i] | b for i, b in FAST.items()) and MEM[0x30:0x32] == bytes((0x71, 0x4F)) and
+      (OWN[0x60], MEM[0x60]) == (65, 76), 'the frame memory adds the timings of 70 to 75 Hz to the base block and nothing else: %s' % fast)
+check(vics(MEM) == vics(OWN) + [5, 20, 6, 7, 21, 22] and not {5, 6, 7, 20, 21, 22} & set(vics(OWN)),
+      'the frame memory adds the six interlaced formats to the video data block: %s, %s' % (vics(OWN), vics(MEM)))
 
 
 def table_of(monitors, rows='product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nweek\t0\tCHOICE\t-\n'):

@@ -201,7 +201,7 @@ and the same scripted task list with every set).
 
 ### In force at the press
 
-A row with `acts` = `press` in `../menu/consumers.tsv` (`MENU_AT_PRESS`: Input, HDR, VRR, AMD VRR, Sound / Output) costs the picture or the sound a
+A row with `acts` = `press` in `../menu/consumers.tsv` (`MENU_AT_PRESS`: Input, HDR, Turn picture, VRR, AMD VRR, Sound / Output) costs the picture or the sound a
 moment at every change, so UP / DOWN change only what the row shows (`osd_menu_pending()`), and the OK that ends the change
 gives the one value record, from the value in force to the one shown. BACK, MENU, a close and the idle time leave the
 value in force and the row shows it again, without a record. A value that comes from elsewhere meanwhile (DDC/CI, a load) is

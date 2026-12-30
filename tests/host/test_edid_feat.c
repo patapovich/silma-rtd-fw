@@ -170,6 +170,44 @@ static void test_range(void)
 	EXPECT(board_edid_feat[0].len == 0u && board_edid_feat[0].flags == 0u, "%s",
 	       "a silent board offers no audio");
 }
+
+/*
+ * EDID_FEAT_NO_FAST: of the base block only the established timings of 70 to 75 Hz,
+ * 1152x864@75 and the highest V rate change, and the block still sums to 0; the extension is the
+ * one of the other features
+ */
+static void test_no_fast(uint8_t feat)
+{
+	static uint8_t full[EDID_SIZE];
+	uint8_t sum = 0u;
+	unsigned int i;
+
+	build(feat);
+	memcpy(full, out, sizeof(full));
+	/* as ip/ddc/ddc_feat.c does it */
+	i = 0u;
+	do {
+		out[board_edid_no_fast[i].at] = board_edid_no_fast[i].v;
+	} while (board_edid_no_fast[i++].at != EDID_BASE_SUM_AT);
+	EXPECT(memcmp(out + EDID_CTA_AT, full + EDID_CTA_AT, EDID_SIZE - EDID_CTA_AT) == 0,
+	       "set %u: the extension changed", feat);
+	for (i = 0u; i < EDID_CTA_AT; i++) {
+		sum = (uint8_t)(sum + out[i]);
+		if (i == 0x23u)
+			EXPECT(full[i] == 0xADu && out[i] == 0x21u, "640x480, 800x600: %02X",
+			       out[i]);
+		else if (i == 0x24u)
+			EXPECT(full[i] == 0xCFu && out[i] == 0x08u, "1024x768: %02X", out[i]);
+		else if (i == 0x30u || i == 0x31u)
+			EXPECT(full[i] == (i == 0x30u ? 0x71u : 0x4Fu) && out[i] == 0x01u,
+			       "1152x864@75: %02X", out[i]);
+		else if (i == 0x60u)
+			EXPECT(full[i] == 76u && out[i] == 65u, "highest V rate %u", out[i]);
+		else if (i != EDID_BASE_SUM_AT)
+			EXPECT(out[i] == full[i], "byte %02X: %02X", i, out[i]);
+	}
+	EXPECT(sum == 0u, "base block checksum %02X", sum);
+}
 #endif
 
 int main(void)
@@ -184,6 +222,9 @@ int main(void)
 		build(feat);
 		test_base();
 		test_blocks(feat);
+#if SILMA_FRAMEMEM
+		test_no_fast(feat);
+#endif
 	}
 	return expect_summary("test_edid_feat");
 }

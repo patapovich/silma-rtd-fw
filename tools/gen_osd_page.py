@@ -1667,11 +1667,14 @@ ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
 AUDIO_ENUM_ROWS = setting_rows('menu_audio.tsv')
 DP_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'), ('refused', 'HDMI'))
 INPUT_ENUM_ROWS = {'dp': DP_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
+# rows of an input variant that show a fact, with a dash like ENUM_ROWS (README.md "Row VRR of the page Signal")
+VRR_ROW = ('details', 'VRR')
+INPUT_FACT_ROWS = {'audio': (VRR_ROW,)}
 
 
 def enum_rows_of(data):
     """ENUM_ROWS of the data's input variant"""
-    return ENUM_ROWS + INPUT_ENUM_ROWS.get(data.get('inputs'), ())
+    return ENUM_ROWS + INPUT_ENUM_ROWS.get(data.get('inputs'), ()) + INPUT_FACT_ROWS.get(data.get('inputs'), ())
 
 
 def enum_settings_of(data):
@@ -1955,7 +1958,7 @@ def input_name_defs(data):
     mine = enum_rows_of(data)
     out = ['#define %-33s 0xFFu /* a row of another input variant only */' % 'OSD_PG_ROW_ABSENT']
     seen = []
-    for rows in (DP_ENUM_ROWS,):  # the rows code tests; no code asks for the rows of the page Audio
+    for rows in (DP_ENUM_ROWS, (VRR_ROW,)):  # the rows code tests; no code asks for the rows of the page Audio
         for page, label in rows:
             name = enum_row_name(page, label)
             if (page, label) not in mine and name not in seen:
@@ -2001,6 +2004,9 @@ def enum_names(data):
                     raise PageError('Polarity choices %r: the sign bits need H+ V+|H+ V-|H- V+|H- V-' % choices)
                 out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_POL_H_NEG', 2), ('OSD_PG_POL_V_NEG', 1),
                                                                    ('OSD_PG_POL_DASH', len(choices)))]
+            if (page, label) == VRR_ROW and choices != ['Off', 'On']:
+                raise PageError('VRR choices %r: the values need Off|On' % choices)
+    out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_VRR_OFF', 0), ('OSD_PG_VRR_ON', 1), ('OSD_PG_VRR_DASH', 2))]
     out += ['#define %-33s %du' % ('OSD_PG_RANGE_' + n, i) for i, (_, n) in enumerate(RANGE_FORMS)]
     return '\n'.join(out + input_name_defs(data) + nosig_defs(data))
 

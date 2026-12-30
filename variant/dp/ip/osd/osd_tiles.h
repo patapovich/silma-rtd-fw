@@ -472,12 +472,16 @@
 #define OSD_PG_ROW_COLOUR_AMD_VRR              4u
 #define OSD_PG_ROW_AUDIO_OUTPUT                1u
 #define OSD_PG_ROW_AUDIO_MUTE                  2u
+#define OSD_PG_VRR_OFF                         0u
+#define OSD_PG_VRR_ON                          1u
+#define OSD_PG_VRR_DASH                        2u
 #define OSD_PG_RANGE_TIMING                    0u
 #define OSD_PG_RANGE_LINE                      1u
 #define OSD_PG_RANGE_REFRESH                   2u
 #define OSD_PG_RANGE_SIZE                      3u
 #define OSD_PG_RANGE_TOTAL                     4u
 #define OSD_PG_ROW_ABSENT                      0xFFu /* a row of another input variant only */
+#define OSD_PG_ROW_DETAILS_VRR                 OSD_PG_ROW_ABSENT
 #define OSD_PG_ROW_SIGNAL_INPUT                0u
 #define OSD_PG_INPUT_HDMI                      0u
 #define OSD_PG_INPUT_USB_C                     1u

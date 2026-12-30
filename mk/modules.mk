@@ -46,6 +46,7 @@ CSRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -179,7 +180,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -199,7 +199,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -262,6 +261,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
@@ -285,6 +285,7 @@ BANK7_SRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -353,6 +354,7 @@ CSRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -483,7 +485,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -503,7 +504,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -565,6 +565,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
@@ -587,6 +588,7 @@ BANK7_SRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -980,7 +982,6 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -1034,7 +1035,6 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -1403,7 +1403,6 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -1454,7 +1453,6 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -3784,7 +3782,6 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -3838,7 +3835,6 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -4219,7 +4215,6 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -4273,7 +4268,6 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
@@ -4830,7 +4824,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -4849,7 +4842,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -4908,6 +4900,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
@@ -4989,6 +4982,7 @@ CSRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -5258,6 +5252,7 @@ BANK7_SRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -5974,6 +5969,7 @@ CSRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -6105,7 +6101,6 @@ HICODE_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -6125,7 +6120,6 @@ HICONST_SRCS := \
 	ip/measure/measure.c \
 	chip/$(CHIP)/rxphy_bands.c \
 	svc/svc_hdmi.c \
-	svc/svc_hdmi_glitch.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
@@ -6188,6 +6182,7 @@ BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
+	svc/svc_hdmi_glitch.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
@@ -6210,6 +6205,7 @@ BANK7_SRCS := \
 	ip/audio/audio_pins.c \
 	ip/audio/amp_mute.c \
 	ip/hdmi_rx/mac_deep.c \
+	ip/hdmi_rx/mac_vary.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
@@ -6598,7 +6594,6 @@ CSRCS := $(filter-out \
 	ip/colour/colour_curves.c \
 	ip/colour/colour_matrices.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/core/core_test_dbg.c \
 	kernel/isr_core_test_dbg.c,$(CSRCS))
 CSRCS += \
@@ -6649,7 +6644,6 @@ BANK7_SRCS := $(filter-out \
 	lib/cec_tv.c \
 	ip/cec/cec_soft.c \
 	ip/colour/shp_dbg.c \
-	ip/hdmi_rx/mac_vary.c \
 	ip/osd/osd_bar.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \

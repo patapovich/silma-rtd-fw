@@ -15,7 +15,8 @@
 #include "ip/hdmi_rx/mac.h"
 #include "ip/hdmi_rx/mac_deep.h"
 #include "kernel/k.h"
-#include "lib/edid_feat.h" /* EDID_FEAT_VRR */
+#include "lib/edid_feat.h"       /* EDID_FEAT_VRR */
+#include "lib/settings_values.h" /* SV_FREESYNC */
 #include "lib/cdr_learn.h"
 #include "lib/lq_limits.h"
 #include "lib/mode_policy.h" /* struct mode_decision */
@@ -2322,6 +2323,27 @@ static void test_vary_word(void)
 	svc_hdmi_run(EV_DISP_ARMED);
 	EXPECT(vary_look(1u, 0u) == 0, "%s", "a loss forgets it");
 }
+
+/* the row VRR of the menu: the packets of either kind say On, "it comes" alone does not */
+static void test_varies_word(void)
+{
+	static const uint16_t none[] = { 0u };
+
+	bring_up();
+	fake_script("hdmirx_mac_avi", none, 1u);
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "no word yet");
+	(void)vary_look(1u, HDMIRX_VARY_SEEN | HDMIRX_VARY_AGE);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "the AMD packet says: not now");
+	(void)vary_look(1u, HDMIRX_VARY_SEEN | HDMIRX_VARY_ON | HDMIRX_VARY_AGE);
+	EXPECT(svc_hdmi_varies() == 1u, "%s", "the AMD packet says it");
+	(void)vary_look(1u, (HDMIRX_VARY_SEEN | HDMIRX_VARY_AGE) << HDMIRX_VARY_HALF);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "the HDMI 2.1 packet says: not now");
+	(void)vary_look(1u, (HDMIRX_VARY_SEEN | HDMIRX_VARY_ON) << HDMIRX_VARY_HALF);
+	EXPECT(svc_hdmi_varies() == 1u, "%s", "the HDMI 2.1 packet says it");
+	(void)vary_look(0u, 0u);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "both settings Off");
+}
 #endif
 
 /*
@@ -2770,6 +2792,36 @@ static void test_vary(void)
 	vary_up();
 	EXPECT(svc_in.t.v_total == VARY_POL, "long frame: V total %u", svc_in.t.v_total);
 }
+
+#if HDMIRX_VARY_IMAGE
+#define T_MOVED_POPS 60u /* VRR_MOVED_POPS */
+
+/* the row VRR of the menu for a source that varies its rate and says nothing about it */
+static void test_varies_measured(void)
+{
+	vary_set(1600u, 1600u, 1600u, 1600u, 1600u);
+	vary_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	look(10u, fill_vary);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "a fixed rate");
+	vary_set(1600u, 1601u, 1600u, 1599u, 1600u);
+	look(10u, fill_vary);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "a line of jitter is no change");
+	vary_set(1600u, 1546u, 1642u, 1580u, 1545u);
+	look(10u, fill_vary);
+	EXPECT(svc_hdmi_varies() == 1u, "%s", "the V total moves");
+	vary_set(1545u, 1545u, 1545u, 1545u, 1545u);
+	look(T_MOVED_POPS - 1u, fill_vary);
+	EXPECT(svc_hdmi_varies() == 1u, "%s", "still at the last pop but one");
+	look(1u, fill_vary);
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "a fixed rate again");
+	vary_set(1600u, 1546u, 1642u, 1580u, 1545u);
+	look(3u, fill_vary);
+	vary_set(1600u, 1600u, 1600u, 1600u, 1600u);
+	vary_up();
+	EXPECT(svc_hdmi_varies() == 0u, "%s", "a new lock starts anew");
+}
+#endif
 
 /* the first line missing in every frame that changed: published whole, and kept */
 static void test_vary_lost_line(void)
@@ -4572,22 +4624,33 @@ static void test_deep(void)
 #endif
 
 #if SVC_RX_REPLUG
-/* EV_REPLUG with the store's AMD VRR at @on: the line low, then the EDID with or without the block
+/*
+ * EV_REPLUG with the store's AMD VRR and Turn picture at @on, one bit each: the line low, then the
+ * EDID with or without the block and the timings of 70 to 75 Hz
  */
-static void replug(uint16_t on)
+static void replug(uint8_t on)
 {
-	fake_script("svc_set_get", &on, 1u);
+	const uint16_t set[] = { on >> 1, on & 1u };
+	int first;
+
+	fake_script("svc_set_get", set, 2u);
 	fake_forget();
 	seen = 0u;
 	svc_hdmi_run(EV_REPLUG);
 	EXPECT(fake_count("board_hdmi_hpd") == 1u &&
 		       fake_call_at((uint16_t)fake_find("board_hdmi_hpd", 0u))->arg[0] == 0u &&
 		       before("board_hdmi_hpd", "ddc_edid_features"),
-	       "AMD VRR %u: the line low, then the EDID", on);
+	       "settings %u: the line low, then the EDID", on);
+	first = fake_find("svc_set_get", 0u);
+	EXPECT(fake_call_at((uint16_t)first)->arg[0] == SV_PICTURE_TURN &&
+		       fake_call_at((uint16_t)fake_find("svc_set_get", (uint16_t)(first + 1)))
+				       ->arg[0] == SV_FREESYNC,
+	       "settings %u: which ones", on);
 	EXPECT(fake_count("ddc_edid_features") == 1u &&
 		       fake_call_at((uint16_t)fake_find("ddc_edid_features", 0u))->arg[0] ==
-			       (on != 0u ? EDID_FEAT_VRR : 0u),
-	       "AMD VRR %u: the features of the EDID", on);
+			       (((on & 1u) != 0u ? EDID_FEAT_VRR : 0u) |
+				((on & 2u) != 0u ? EDID_FEAT_NO_FAST : 0u)),
+	       "settings %u: the features of the EDID", on);
 }
 
 /* the low time is over: the line up once, a stable clock is waited for */
@@ -4604,7 +4667,7 @@ static void replug_up(const char *from)
 }
 
 /*
- * design:vrr: a change of variable refresh makes the source start anew: from a shown picture, from
+ * design:vrr: such a change of the settings makes the source start anew: from a shown picture, from
  * the wait for a clock, before the first rise of the line and asleep. A source that takes no notice
  * of the line is locked again too
  */
@@ -4615,7 +4678,7 @@ static void test_replug(void)
 	static const uint16_t gone[] = { 0u };
 	uint8_t on;
 
-	for (on = 0u; on <= 1u; on++) {
+	for (on = 0u; on <= 3u; on++) {
 		bring_up();
 		svc_hdmi_run(EV_DISP_ARMED);
 		EXPECT(SVC_IN_HDMI.known, "%s", "test set-up: locked");
@@ -4685,6 +4748,7 @@ int main(void)
 	test_hdr();
 #if HDMIRX_VARY_IMAGE
 	test_vary_word();
+	test_varies_word();
 #endif
 	test_avi_change();
 	test_late_syncs();
@@ -4697,6 +4761,9 @@ int main(void)
 	test_unsettled();
 #if SILMA_VRR
 	test_vary();
+#if HDMIRX_VARY_IMAGE
+	test_varies_measured();
+#endif
 	if (SVC_VRR_LOST_LINE)
 		test_vary_lost_line();
 	test_vary_storm();

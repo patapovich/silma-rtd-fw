@@ -81,7 +81,7 @@ def num(tab, key):
 
 def edid_rows(root):
     """path -> value of the board's EDID description, formulas worked out with the panel tables under root"""
-    return edid_values.values(root, dict(MACROS, EDID_ILACE_ON=0))
+    return edid_values.values(root, gen_edid.image(MACROS))
 
 
 def vic_table(root):

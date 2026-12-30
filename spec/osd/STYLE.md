@@ -513,6 +513,7 @@ space; `×` between sizes, `/` between totals, `·` between two values of one ro
 | H frequency | 1 decimal, kHz | `67.5 kHz` | |
 | H / V total | whole numbers | `2200 / 1125` | |
 | polarity | sign per sync | `H+ V+` | |
+| VRR (images that follow an HDMI source) | word | `On` | the source varies its rate now; the setting is on the page Source |
 | backlight | whole percent | `75 %` | as the Brightness slider |
 | scaler delay | 2 decimals ms, whole lines in brackets | `0.15 ms (10 lines)` | |
 | no measured timing | dashes | `– × –` | after a loss or with nothing shown the input rows never keep the old digits (info_fields.tsv "No measured timing") |

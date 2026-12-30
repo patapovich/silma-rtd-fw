@@ -40,6 +40,7 @@ def die(msg):
 
 # the formula macros of lib/edid_gen.h with the same names (units: see there)
 FUNCS = {
+    'EDID_PICK': lambda on, a, b: a if on else b,
     'EDID_MM_TO_CM': lambda mm: (mm + 5) // 10,
     'EDID_UM_TO_MM': lambda um: (um + 500) // 1000,
     'EDID_PCLK_10KHZ': lambda h_total, v_total, hz: (h_total * v_total * hz + 5000) // 10000,

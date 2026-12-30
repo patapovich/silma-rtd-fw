@@ -19,6 +19,13 @@
 #define EDID_FEAT_VRR 0x04u /* (feature set bit): variable refresh (design:vrr) */
 #define EDID_FEATS    3u    /* feature n has bit n of the set */
 
+/*
+ * (bit beside the feature set, no blocks): the timings of 70 to 75 Hz are left out. Only an
+ * image that uses a frame memory lists them, and a turned picture cannot have them
+ * (spec/board/rtd2556t_97.md "Turned picture")
+ */
+#define EDID_FEAT_NO_FAST 0x80u
+
 #define EDID_FEAT_BLK_MAX 11u /* the largest feature: HDR with luminance bytes */
 
 /* places in the extension block, as offsets of the 256-byte table */
@@ -56,6 +63,21 @@ struct edid_feat {
 	uint8_t flags;
 	uint8_t blk[EDID_FEAT_BLK_MAX];
 };
+
+/**
+ * struct edid_swap - one byte of the base block with EDID_FEAT_NO_FAST (tools/first_edid.py)
+ * @at: table offset, the last one is EDID_BASE_SUM_AT
+ * @v: the byte
+ */
+struct edid_swap {
+	uint8_t at;
+	uint8_t v;
+};
+
+#define EDID_BASE_SUM_AT 0x7Fu /* checksum of the base block */
+
+/* only images that use a frame memory have it */
+extern const struct edid_swap CODE board_edid_no_fast[];
 
 /* the place of the options byte of the HDMI block in the table (generated: tools/gen_edid.py) */
 extern const uint8_t CODE board_edid_hdmi_opt;

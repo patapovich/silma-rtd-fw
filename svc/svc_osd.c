@@ -290,6 +290,8 @@ STATIC_ASSERT(((uint32_t)(OSD_FADE_PREDICT_MS + OSD_FADE_EDGE_GUARD_MS + 1u) << 
 			      OSD_T_X100_PER_S / OSD_FADE_HZ_X100_MIN <
 		      UINT16_MAX,
 	      "the next-edge sum fits 16 bits");
+STATIC_ASSERT(OSD_FADE_KEEP_MS + OSD_FADE_SEEK_MAX_MS <= OSD_FADE_PREDICT_MS,
+	      "a missed look at an edge is tried again before the last one is too old");
 
 /* page fades (USER Amendment 17): the whole OSD, text too, mixes with the video at a ramped level
  */
@@ -347,6 +349,13 @@ static uint8_t fade_steps(void)
 }
 
 static void edge_first(void);
+static void edge_keep(void);
+
+/* a ramp, a glide, the pressed look or the bottom line waits for frame edges */
+static uint8_t edge_wanted(void)
+{
+	return osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE);
+}
 
 /* the page @p stands on the menu's card, at the menu's place */
 #define MENU_CARD(p) \
@@ -428,9 +437,10 @@ static void fade_end(void)
 	 */
 	if (osd_svc.mv == OSD_MV_EDGE)
 		osd_svc.mt0 = k_now16();
-	if (osd_svc.mv == OSD_MV_EDGE ||
-	    (osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE)) != 0u)
+	if (osd_svc.mv == OSD_MV_EDGE || edge_wanted() != 0u)
 		edge_first();
+	else
+		edge_keep();
 }
 
 /*
@@ -563,6 +573,21 @@ static void edge_first(void)
 		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS));
 	else
 		fade_seek();
+}
+
+/*
+ * nothing moves on a shown page: the timer for one frame edge OSD_FADE_KEEP_MS after the last one
+ * seen, so that a key after a long rest still has its first edge predicted. An edge missed there
+ * is tried again in the next frame, until the last one seen is too old to predict from (no display
+ * frames, or another period: then the next key searches)
+ */
+static void edge_keep(void)
+{
+	uint16_t since = (uint16_t)(k_now16() - osd_svc.fte);
+
+	if (osd_svc.vis && since < OSD_FADE_PREDICT_MS)
+		edge_timer(since < OSD_FADE_KEEP_MS ? OSD_FADE_KEEP_MS :
+						      (uint16_t)(since + OSD_FADE_EDGE_GUARD_MS));
 }
 
 /*
@@ -742,9 +767,12 @@ static void move_put(void)
 	osd_svc.mv = OSD_MV_NONE;
 	k_post(SVC_OSD, EV_OSD_STEP);
 	line_move();
-	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE)) != 0u &&
-	    osd_svc.fade == OSD_FADE_NONE)
+	if (osd_svc.fade != OSD_FADE_NONE)
+		return;
+	if (edge_wanted() != 0u)
 		edge_first(); /* the ramp or the glide goes on: the move had the timer */
+	else
+		edge_keep();
 }
 
 /*
@@ -818,13 +846,14 @@ static void glide_frame(uint8_t edge)
  * edge. A wait that ends before the edge gives no ramp step: the next window has it. Only after
  * OSD_RAMP_HOLD_MS without a step (no display frames) the ramp steps without an edge.
  * The backlight off: no wait (the display side may be powered down), svc_bl_frame() ends the ramp.
- * The timer runs on; after the last step its event finds nothing to do.
+ * The timer runs on; with nothing left to write on a shown page the wait keeps the phase of the
+ * frames (edge_keep).
  */
 static void ramp_tick(void)
 {
 	uint8_t edge = 0u;
 
-	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE)) == 0u)
+	if (edge_wanted() == 0u && !osd_svc.vis)
 		return;
 	if (svc_panel_bl_lit() && scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
 		osd_svc.fte = k_now16();
@@ -837,7 +866,9 @@ static void ramp_tick(void)
 	if ((osd_svc.tap & OSD_TAP_LINE) != 0u && (edge != 0u || !svc_panel_bl_lit()))
 		line_put();
 	glide_frame(edge);
-	if (edge != 0u)
+	if (edge_wanted() == 0u)
+		edge_keep();
+	else if (edge != 0u)
 		edge_timer(1u); /* the next frame's edge */
 	else
 		fade_seek();

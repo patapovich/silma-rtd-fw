@@ -59,6 +59,8 @@
 /* fade-through (svc_osd): the same weights, style.tsv xfade_in_ms / xfade_out_ms per step count */
 #define OSD_XFADE_IN_STEP_MS  2u
 #define OSD_XFADE_OUT_STEP_MS 2u
+/* a shown page at rest looks at a frame edge after this time: driver.tsv fade_keep_ms */
+#define OSD_FADE_KEEP_MS 700u
 
 /* fade level writes at the display enable stop (spec/osd/README.md "Fade timing") */
 #define OSD_FADE_EDGE_GUARD_MS 3u     /* fade_edge_guard_ms */

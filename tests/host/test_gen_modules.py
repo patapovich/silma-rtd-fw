@@ -93,8 +93,9 @@ with tempfile.TemporaryDirectory() as d:
     vga = [r for k in G.KEYS for r in G.lists(real, k)['CSRCS'] if r.startswith('ip/vga/') and 'vga' not in k]
     dbg = G.lists(real, 'debug-none-vga')['CSRCS']
     mute, loud = (G.lists(real, k)['CSRCS'] for k in ('release-none-vga', 'release-vga'))
-    # the parts that need the audio output: its own, the EDID features, the deep colour path (lib/deep_image.h)
-    need = ('audio', 'edid_feat', 'ddc_feat', 'mac_deep', 'deep_clk', 'sclk_pll')
+    # the parts that need the audio output: its own, the EDID features, the deep colour path (lib/deep_image.h), the word
+    # of the source on variable refresh (lib/vary_image.h)
+    need = ('audio', 'edid_feat', 'ddc_feat', 'mac_deep', 'mac_vary', 'deep_clk', 'sclk_pll')
     check('a board without audio: the release image has no audio module and every other one of the image with audio but the deep colour path',
           not any('audio' in r for r in mute) and [r for r in loud if r not in mute] and all(any(n in r for n in need) for r in loud if r not in mute),
           [r for r in loud if r not in mute] + [r for r in mute if 'audio' in r])

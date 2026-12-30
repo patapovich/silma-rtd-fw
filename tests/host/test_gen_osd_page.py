@@ -1359,6 +1359,9 @@ def test_audio_variant():
     for page in D.PAGES + D.LIVE_PAGES:
         rows, was = labels(data, page), labels(base, page)
         rows = without_new(rows, page)
+        if page == 'details':       # spec/osd/menu_hdmi.tsv: a fact, not the setting (README.md "Row VRR of the page Signal")
+            i = rows.index(('line', 'VRR'))
+            assert rows.pop(i) and rows[i - 1:i + 1] == [('line', 'Refresh'), ('line', 'Pixel clock')], rows
         assert rows == was, (page, rows, was)
     assert labels(data, 'audio') == [('title', 'Sound'), ('item', 'Output'), ('item', 'Mute'), ('item', 'Back'),
                                      ('hint', '{keys}')], labels(data, 'audio')
@@ -1370,6 +1373,8 @@ def test_audio_variant():
     assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)
     hdr = [en for p in progs if p['page'] == 'colour' for en in p['enums'] if en['label'] == 'HDR']
     assert len(hdr) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (2, ['Off', 'On'], 0) for en in hdr), hdr
+    vrr = [en for p in progs if p['page'] == 'details' for en in p['enums'] if en['label'] == 'VRR']
+    assert len(vrr) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (4, ['Off', 'On', None], 0) for en in vrr), vrr
     mine = [p for p in progs if p['page'] == 'audio']
     assert len(mine) == len(D.ORIENTS)
     for p in mine:
@@ -1410,7 +1415,10 @@ def test_input_name_defs():
     assert not any('OSD_PG_INPUT_' in ln for ln in one), one
     # m4-23: the signal card's label row (a label choice row, INPUT_LABEL_ROWS) the same way
     assert any(re.match(r'#define OSD_PG_ROW_SIGNAL_INPUT\s+OSD_PG_ROW_ABSENT$', ln) for ln in one), one
-    assert [ln.split()[1:] for ln in dp[1:]] == [['OSD_PG_ROW_SIGNAL_INPUT', '0u'], ['OSD_PG_INPUT_HDMI', '0u'],
+    # the row VRR is in neither (menu_hdmi.tsv: the images with the audio output and one input)
+    assert dp[1].split()[1:] == ['OSD_PG_ROW_DETAILS_VRR', 'OSD_PG_ROW_ABSENT'] and dp[1] in one, dp
+    assert 'OSD_PG_ROW_DETAILS_VRR' not in ' '.join(P.input_name_defs(D.load_all(inputs='audio')))
+    assert [ln.split()[1:] for ln in dp[2:]] == [['OSD_PG_ROW_SIGNAL_INPUT', '0u'], ['OSD_PG_INPUT_HDMI', '0u'],
                                                  ['OSD_PG_INPUT_USB_C', '1u']], dp
     print('input name defs: one-input %d lines, dp %d lines' % (len(one), len(dp)))
 

@@ -494,16 +494,25 @@ static void rx_lost(uint8_t err)
 
 #if SVC_RX_REPLUG
 /*
- * EV_REPLUG (design:vrr): variable refresh switched. The hot-plug line goes low, the EDID gets or
- * loses its AMD VRR block, and the lock is made anew: a source that takes no notice of the line
- * gets the new setting too. The line rises as at the start, in RXS_HPD, or with the next look of a
- * receiver that sleeps (rx_st_sleep()). Before the first rise the new bytes are enough
+ * EV_REPLUG (design:vrr): variable refresh or Turn picture switched. The hot-plug line goes low,
+ * the EDID gets or loses its AMD VRR block or the timings of 70 to 75 Hz, and the lock is made
+ * anew: a source that takes no notice of the line gets the new setting too. The line rises as at
+ * the start, in RXS_HPD, or with the next look of a receiver that sleeps (rx_st_sleep()). Before
+ * the first rise the new bytes are enough
  */
+#define REPLUG_VRR() (svc_set_get(SV_FREESYNC) != 0u ? EDID_FEAT_VRR : 0u)
 static void rx_replug(void)
 {
 	board_hdmi_hpd(false);
-	/* a copy that does not read back: not served, ERR_EDID is set (ip/ddc/ddc_feat.c) */
-	(void)ddc_edid_features(svc_set_get(SV_FREESYNC) != 0u ? EDID_FEAT_VRR : 0u);
+	/*
+	 * what only a rate of the panel's own shows cannot be turned. A copy that does not read
+	 * back: not served, ERR_EDID is set (ip/ddc/ddc_feat.c). Two calls: a variable for the
+	 * features costs a byte of XDATA
+	 */
+	if (svc_set_get(SV_PICTURE_TURN) != 0u)
+		(void)ddc_edid_features(REPLUG_VRR() | EDID_FEAT_NO_FAST);
+	else
+		(void)ddc_edid_features(REPLUG_VRR());
 	if (rx.state <= RXS_HPD)
 		return;
 	if (rx.state == RXS_SLEEP) {

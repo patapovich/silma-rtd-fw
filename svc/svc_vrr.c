@@ -40,6 +40,47 @@ struct svc_vrr_win XDATA svc_vrr_win;
 static struct svc_vrr_win XDATA vrr;
 #endif
 
+#if HDMIRX_VARY_IMAGE
+/* pops on one V total (2 s at two frames of 60 Hz a pop) that end svc_vrr_moved */
+#define VRR_MOVED_POPS 60u
+
+static struct {
+	uint16_t v;   /* V total of the last pop inside the window */
+	uint8_t left; /* pops until the source counts as one of a fixed rate */
+} XDATA moved;
+
+static void moved_start(void)
+{
+	moved.v = SVC_IN_HDMI.t.v_total;
+	moved.left = 0u;
+}
+
+/* one pop inside the window */
+static void moved_pop(uint16_t v)
+{
+	if ((uint16_t)(v - moved.v + VIDEO_VTOTAL_SLACK) > VIDEO_VTOTAL_SLACK + VIDEO_VTOTAL_SLACK)
+		moved.left = VRR_MOVED_POPS;
+	else if (moved.left != 0u)
+		moved.left--;
+	moved.v = v;
+}
+
+/**
+ * svc_vrr_moved() - whether the V total of the followed source moves
+ *
+ * A source may vary its rate and send no packet about it (design:vrr "What the source says").
+ *
+ * Return: not 0 = it moved in one of the last VRR_MOVED_POPS pops.
+ */
+uint8_t svc_vrr_moved(void) BANKED
+{
+	return moved.left;
+}
+#else
+#define moved_start() ((void)0)
+#define moved_pop(v)  ((void)(v))
+#endif
+
 /* vrr-window: from vrr.lo to vrr.hi less the blank; one line of measure jitter each end */
 #define VRR_LO_ADD (panel.dv_min_full - VIDEO_VTOTAL_SLACK)
 #define VRR_HI_SUB (VRR_LO_ADD - VIDEO_VTOTAL_SLACK)
@@ -98,6 +139,7 @@ void svc_vrr_publish(void) BANKED
 	uint16_t top;
 
 	vrr.hi = 0u;
+	moved_start();
 	if (!svc_vrr_on() || !SVC_IN_HDMI.t.h_total)
 		return;
 	LDIV.q = SVC_IN_HDMI.t.v_active;
@@ -165,6 +207,7 @@ void svc_vrr_fold(struct video_timing XDATA *pop) BANKED
 		pop->v_active++;
 #endif
 	if (vrr_inside(pop->v_total)) {
+		moved_pop(pop->v_total);
 		pop->v_total = SVC_IN_HDMI.t.v_total;
 		return;
 	}

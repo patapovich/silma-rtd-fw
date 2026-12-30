@@ -1061,14 +1061,14 @@ OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec
 	spec/osd/panel_profiles.tsv lib/osd_menu.h \
 	$(wildcard spec/osd/tiles_*.txt) $(wildcard spec/osd/glyphs_*.txt) spec/osd/letters_inter.txt $(OSD_FILES:%=$(OSD_BDIR)%) \
 	$(foreach b,$(OSD_CHECK_ALSO),$(OSD_FILES:%=variant/$(b)/%) hw/boards/$(b).conf) \
-	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv spec/osd/menu_audio.tsv $(OSD_FILES:%=$(OSD_VDIR)%))
+	$(if $(OSD_VARIANT),spec/osd/menu_$(OSD_VARIANT).tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv $(OSD_FILES:%=$(OSD_VDIR)%))
 # The page check (a minute or more) goes through the check result cache (tools/build_cache/check_cache.py
 # --python): a pass is kept by the files the generator reads (this rule's inputs, OSD_PAGE_READS, .clang-format for
 # the pinned formatter); every run is traced, and a read outside them fails the build (CHECK-CACHE), so the lists
 # stay complete. The variants and the gate self-test's cases share one run per tree.
 OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
-	spec/osd/menu_audio.tsv spec/osd/menu_mem.tsv spec/osd/window_fields.tsv $(wildcard hw/panels/*.conf)
+	spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/window_fields.tsv $(wildcard hw/panels/*.conf)
 # a second board ($(3)): its chip's register table instead of this board's
 OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3) SILMA_PANEL=) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
@@ -1130,7 +1130,7 @@ dbgcmds:
 # outputs, listed so that an edit of one re-runs the check
 KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/osd/menu.tsv \
 	spec/menu/values.tsv spec/menu/consumers.tsv lib/key_event.h lib/key_timing.h tests/host/key_sets.h \
-	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_mem.tsv \
+	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv \
 	$(wildcard spec/board/*_mem_never_write.tsv) hw/schema.conf $(wildcard spec/chip/*/boot.tsv)
 $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/target.py tools/board_spec.py tools/silmalib/conf.py tools/silmalib/values.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1490,6 +1490,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_led_soft_t
 	$(HT)/test_edid_feat
 	$(HT)/test_edid_feat_mem
+	$(HT)/test_edid_caps_mem
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
 	$(HT)/test_svc_audio_amp
@@ -2036,6 +2037,14 @@ $(HT)/test_edid_caps: $(ARENA_DEPS) tests/host/test_edid_caps.c lib/edid_gen.c l
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_edid_caps.c lib/edid_gen.c $(PAIR_DIR)/edid_cfg.c \
 		lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c $(PAIR_DIR)/panel_profile.c -lm $(ARENA_ON) $(ARENA_MP)
 
+# the same for the images that use the frame memory: the bytes of the board that has one, the policy with the memory
+host-test: $(HT)/test_edid_caps_mem
+$(HT)/test_edid_caps_mem: $(HT)/test_edid_caps $(MADE)/rtd2556t_97/edid_bytes.c $(MADE)/rtd2556t_97/panel_profile.c \
+		$(MADE)/rtd2556t_97/board.h $(MADE)/rtd2556t_97/panel_policy.h
+	$(HOSTCC) -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL -o $@ tests/host/test_edid_caps.c \
+		$(MADE)/rtd2556t_97/edid_bytes.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
+		$(MADE)/rtd2556t_97/panel_profile.c -lm
+
 # the CDR / EQ learning math against vectors of the reference model (tools/gen_learn_vectors.py)
 $(HT)/test_cdr_learn: tests/host/test_cdr_learn.c tests/host/learn_vectors.h lib/cdr_learn.c lib/cdr_learn.h \
 		lib/learn_limits.h lib/xcopy.c lib/xcopy.h $(HTHDRS)
@@ -2081,7 +2090,7 @@ FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
 .PHONY: host-core
 host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/test_svc_hdmi_key $(HT)/test_svc_hdmi_deep $(HT)/test_svc_hdmi_plug $(HT)/test_svc_hdmi_dp $(HT)/test_svc_disp $(HT)/test_svc_disp_dp $(HT)/test_svc_osd $(HT)/test_svc_osd_dbg \
-		$(HT)/test_svc_osd_dp \
+		$(HT)/test_svc_osd_dp $(HT)/test_svc_osd_audio \
 		$(HT)/test_int1_dbg $(HT)/test_int1_dbg_dp $(HT)/test_int1_peek \
 		$(HT)/test_int1_dbg_upd $(HT)/test_int1_dbg_linein
 	$(HT)/test_fake_ip
@@ -2096,6 +2105,7 @@ host-core: $(HT)/test_fake_ip $(HT)/test_svc_hdmi $(HT)/test_svc_hdmi_cec $(HT)/
 	$(HT)/test_svc_osd
 	$(HT)/test_svc_osd_dbg
 	$(HT)/test_svc_osd_dp
+	$(HT)/test_svc_osd_audio
 	$(HT)/test_int1_dbg
 	$(HT)/test_int1_dbg_dp
 	$(HT)/test_int1_dbg_upd
@@ -2188,7 +2198,7 @@ $(HT)/test_svc_disp_dp: tests/host/test_svc_disp.c $(FAKE_IP) $(HOST_CORE_SRCS) 
 		tests/host/fake_ip/fake_ip.c $(filter-out svc/svc_disp.c svc/svc_vrr.c,$(HOST_CORE_SRCS))
 
 # the tests of the OSD service say themselves whether a picture shows (svc/svc_disp.c is linked for its other facts)
-OSD_WRAP := -Wl,--wrap=svc_disp_shown
+OSD_WRAP := -Wl,--wrap=svc_disp_shown -Wl,--wrap=svc_hdmi_varies
 
 # the OSD service with the backlight PWM (SILMA_BL_PWM=1, every image but LAB): the steps of a brightness ramp at its
 # frame edges (spec/backlight.md BLD.RAMP); only svc_osd.c and the test see it, svc_bl_frame() is a stub in the test
@@ -2225,6 +2235,19 @@ $(HT)/test_svc_osd_dp: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $(
 	$(HOSTCC) $(OSD_DP_HOSTFLAGS) -c -o $(HT)/test_svc_osd_dp.o tests/host/test_svc_osd.c
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes $(OSD_WRAP) -o $@ $(HT)/test_svc_osd_dp.o $(HT)/svc_osd_dp.o \
 		$(HT)/svc_osd_live_dp.o tests/host/fake_ip/fake_ip.c \
+		$(filter-out svc/svc_osd.c svc/svc_osd_live.c svc/svc_start.c,$(HOST_CORE_SRCS))
+
+# the OSD service with the page stream of the one-input images with the audio output: the row VRR of the page Signal
+# (spec/osd/README.md "Row VRR of the page Signal")
+OSD_AUDIO_HOSTFLAGS := -I$(BDIR)/audio -Ivariant/audio $(HOSTCFLAGS) -DSILMA_BL_PWM=1 -Wmissing-prototypes
+$(HT)/test_svc_osd_audio: tests/host/test_svc_osd.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS) \
+		variant/audio/ip/osd/osd_tiles.h $(BDIR)/audio/menu_cfg.h
+	@mkdir -p $(HT)
+	$(HOSTCC) $(OSD_AUDIO_HOSTFLAGS) -c -o $(HT)/svc_osd_audio.o svc/svc_osd.c
+	$(HOSTCC) $(OSD_AUDIO_HOSTFLAGS) -c -o $(HT)/svc_osd_live_audio.o svc/svc_osd_live.c
+	$(HOSTCC) $(OSD_AUDIO_HOSTFLAGS) -c -o $(HT)/test_svc_osd_audio.o tests/host/test_svc_osd.c
+	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes $(OSD_WRAP) -o $@ $(HT)/test_svc_osd_audio.o $(HT)/svc_osd_audio.o \
+		$(HT)/svc_osd_live_audio.o tests/host/fake_ip/fake_ip.c \
 		$(filter-out svc/svc_osd.c svc/svc_osd_live.c svc/svc_start.c,$(HOST_CORE_SRCS))
 
 # the DEBUG part of the INT1 handler (kernel/int1_dbg.h): C5 argument ranges, its shared state as host variables

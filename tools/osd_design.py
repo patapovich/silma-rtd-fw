@@ -389,8 +389,8 @@ def load_menu(path, page, version, panel=None):
 # spill_secs) [bank 5 was the last one until 2026-12-23; the DP code needed that bank, and bank 2 had no room
 # for the records of the Contrast and Colour rows; bank 7 keeps budget.toml bank7_code_reserve_bytes for code]
 # The third entry: the menu set's pages of the stream (PAGES; the live pages follow). 'audio' = the images with the audio
-# output and one input; the DP menu has the same rows (lib/audio_image.h; README.md "Audio page")
-INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv',), (3, 4, 7), PAGES + ('audio',)),
+# output and one input; the DP menu has the same rows (lib/audio_image.h; README.md "Audio page") but those of menu_hdmi.tsv
+INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv', 'menu_hdmi.tsv'), (3, 4, 7), PAGES + ('audio',)),
           'dp': (('menu_audio.tsv', 'menu_dp.tsv'), (3, 4, 7), PAGES + ('audio',))}
 
 
