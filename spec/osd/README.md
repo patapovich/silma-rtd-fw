@@ -166,16 +166,29 @@ uploads it, so a new page costs about 1 byte per letter of its texts in place of
 
 ## Bottom line
 
-BL-602 step 6 (2026-12-29), STYLE.md "Bottom line". Every text of it is made on the chip from letters, so a text costs about
-one byte a letter and no tile.
+BL-602 (2026-12-29), STYLE.md "Bottom line". Every text of it is made on the chip from letters, so a text costs less than a byte
+a letter and no tile. A page never waits for it: it comes later, on the shown page.
 
-- Slots: the first N glyph slots of a menu page are the line's alone, N = the tiles of the page's widest text (22-25 on the
-  bench panel); its map cells name them once and never change (tools/osd_design.py LINE_TILE, page_lines).
-- Table: ip/osd/osd_letters.c `osd_line`, one record per page with a line (tiles N, text of the list, texts of the menu rows);
-  the number of the record is in the flags byte of the page program (OSD_PG_FLAG_LINE_SHIFT).
-- Player (ip/osd/osd.c line_start): the last thing of a page program and of a state change is the text of the state the page is in
-  into those slots, as a section with no byte in the stream; osd_text_line() in bank 3 finds the text. So the state of a changed
-  row has empty section lists and one record serves every row (OSD_PG_EDIT_ANY).
+- Slots: the first N glyph slots of a menu page are the line's alone, N = the cells of the page's widest text (22-25 on the
+  bench panel; tools/osd_design.py LINE_TILE, page_line). In every page program and state list the map cells of the line are
+  clear blanks (gen_osd_page.py pack_cell). Clear colours are not enough: the levels 1-3 of a glyph draw entry 0 ("Clear" under
+  "More of the fields"), and the slots hold anything, first the old page's memory, then the text that is being made
+  [seen by the D CRC in the bench run 20261229T180549].
+- Tables, ip/osd/osd_linetab.c (generated, layout in ip/osd/osd_tiles.h `osd_line`): one record per page with a line, in it one per
+  menu row: its text, whether its choices have texts of their own, the place of the line on its compact card. The
+  number of the page's record is in the flags byte of the page program (OSD_PG_FLAG_LINE_SHIFT). A text is a count and its letters
+  as codes; a code above the letters stands for a pair of codes that comes often. The pen goes on by whole columns
+  (`line_step`), so a text needs no note of its roundings.
+- When (svc/svc_osd.c enum osd_ln): the viewer rests on a row, or on a choice in its change state, for 250 ms. Then
+  ip/osd/osd_line.c makes the tiles, one per event, into the slots nobody sees; when all are there the cells become
+  glyphs right after a frame edge, three bytes a cell. The cursor, a choice with another text, another state of the page or
+  the menu's end drop what is being made and take the line off the same way. A walk through the rows costs nothing.
+- The tile on a shown page: the bytes go out slowly enough for the running engine ("Lost writes"), and at 90 / 270 the tile is
+  written in the form the font library has after its turn ("Turned glyphs"): no turn, no hidden page.
+- The state of the line lives in the section entries of the page directory, free once the program has played
+  (ip/osd/osd_line.h): the release DP image has no other XDATA.
+- Where the code and its tables are: spec/build/modules.tsv. The two always share a bank; the letters and the tile code are in bank 3.
+- So the state of a changed row has empty section lists and one record serves every row (OSD_PG_EDIT_ANY).
 - Compact card: the line stands in the first row of text under the item, the hidden row there and the line's own row change
   places. At 0 / 180 the hidden rows right behind it give up as many blanks as the line has cells more, so the words of
   every other row stay where they are and the cards share their sections (gen_osd_page.py words_stay); at 90 / 270 every map row has
@@ -440,6 +453,12 @@ the OSD turns. Three hardware mechanisms and one software way exist.
     0x3A0B = 0x01, the totals (rows, rows, 0) and 0x3A41 = remap A + auto rotation + direction; the build turns the
     library after the upload (`osd_font_turn()`, svc_osd phase TURN) and shows the page when bit 3 reads 0. Every
     build uploads upright tiles again; 0 / 180 write the totals 0 and 0x3A41 = remap A.
+  - Turned glyphs: a 24 x 36 glyph in the library after the turn, so also one written there on a turned page. The eight units of
+    9 words stay (upper left, upper right, lower left, lower right sub-glyph, of each the low then the high bit plane), but a
+    unit is one run of bits, the most significant bit of a word first (bit 7 of byte 2, the last one to the port, as in an
+    upright glyph): 12 rows of 18 pixels. At 90 row k = pixel column
+    11 - k of the upright sub-glyph, top to bottom. At 270 it is the same for the tile upside down, its sub-glyphs
+    from the last to the first. 141 bits at 90 and 77 at 270, each found by the D CRC of one lit pixel.
   - After an engine stop the turn has to wait for a display frame edge: with the engine stopped for a state list
     (the "Lost writes" rule) and started again, a turn 0 or 3 ms after the start left glyphs of the list wrong in
     30 of 30 state changes, 25 ms after it in 4 of 30, 40 ms after it (more than one frame at 30 Hz) in 0 of 60, and
@@ -597,13 +616,13 @@ page hashes.
 
 Generator (m4-22): the DP rows are spec/osd/menu_dp.tsv, an overlay whose rows replace the menu.tsv row of the same
 page, kind and label in place, or go before the row the column `before` names (tools/osd_design.py read_menu, INPUTS 'dp'); tools/gen_osd_page.py
---tiles --inputs dp writes variant/dp/ip/osd/ (osd_tiles.[ch], osd_letters.c, osd_pool.c, osd_pool4.c, osd_pool7.c; same file
+--tiles --inputs dp writes variant/dp/ip/osd/ (osd_tiles.[ch], osd_letters.c, osd_linetab.c, osd_pool.c, osd_pool4.c, osd_pool7.c; same file
 names and include paths as ip/osd/), with details Input as an enum record without a dash (INPUT_ENUM_ROWS);
 tools/osd_mockup.py tiles writes the tiles of both input sets into the one tile file (the DP-only tiles after the
 others; the one-input stream does not load them). The live rows of the DP details / signal pages are one cell wider (the value
 column holds USB-C): their OSD_PG_SPAN_* defines differ from the one-input header.
 
-Build (m4-22b): a DP build (`make DEBUG=1 DP=1`) compiles variant/dp/ip/osd/osd_tiles.c, osd_letters.c, osd_pool.c, osd_pool4.c and
+Build (m4-22b): a DP build (`make DEBUG=1 DP=1`) compiles variant/dp/ip/osd/osd_tiles.c, osd_letters.c, osd_linetab.c, osd_pool.c, osd_pool4.c and
 osd_pool7.c in place of ip/osd/'s and puts -Ivariant/dp first, so every module that includes "ip/osd/osd_tiles.h"
 (player, OSD service, live rows, menu) is sized by the DP header; the player reads the bank 7 part through
 ip/osd/osd_pool7_read.c in every build (docs/banking.md "Bank 7"). tools/gen_keys.py writes the DP firmware menu
@@ -879,7 +898,9 @@ audio code there.
   longer time at 0 and 180. At 90 and 270 the font library turn after it waits for a frame edge ("Rotation"). An origin below the frame (V = 2047) does not help: 25 of 48 wrong.
 - Behind the empty card of a page change the engine runs on: the first row command is 0, no row is read.
 - Not covered: map cells written on a shown page (a value, the cursor), at 33 clocks from byte to byte and a few words at
-  a time; no wrong one was seen. A tile written on a shown page needs a way of its own.
+  a time; no wrong one was seen.
+- A tile written on a shown page (the bottom line) leaves 52 clocks or more from byte to byte (ip/osd/osd_text_run.c). 20 tiles
+  of a shown line written once at the slower pace of the debug pokes: 0 of 10 lines wrong at 0 and at 90 degrees.
 - The emulator loses no byte: only the board shows this (D CRC of the card against the drawing).
 
 ## Pressed row (BL-623)
@@ -973,7 +994,7 @@ bit 7). osd_value_cells (code bank 2) makes the map words of any value in any lo
 no second copy of a row for the look when it is selected, and no list per row for its change state.
 
 Change state: a page with rows that have a value holds one edit record for all of them (row byte EDIT_ANY, 0x7F).
-Its lists are empty since the bottom line is loaded by its text number ("Bottom line"); osd_page_step draws one row per call in its look
+Its lists are empty since the bottom line comes on its own ("Bottom line"); osd_page_step draws one row per call in its look
 (rows_draw), and the pill goes with it. osd_page_edit(row) begins the change of whichever row, selected or not, and the
 selection is kept over it and over a compact card, whose list blanks the other rows and whose end writes the page
 as built, with every row drawn again after it.

@@ -31,6 +31,8 @@
  * (seq/rx_measure.tsv).
  */
 #define CHIP_MEAS_CLK_KHZ CHIP_MCU_RUN_KHZ
+/* hw/chips, this chip's [display]: highest clock the panel's data may ask for */
+#define CHIP_DCLK_MAX_KHZ 218700UL
 
 /*
  * On-line measure time base (seq/meas_watch.tsv): the input V rate in 0.1 Hz at

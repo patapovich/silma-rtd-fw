@@ -204,6 +204,11 @@ bool svc_panel_bl_lit(void)
 	return pnl.bl_lit;
 }
 
+uint8_t svc_panel_none(void)
+{
+	return pnl.err_clk;
+}
+
 /* ================================================================ step machine helpers */
 
 /*

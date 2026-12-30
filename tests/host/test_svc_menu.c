@@ -661,6 +661,9 @@ static void test_open_edit_close(void)
 	for (v = 0u; v < sizeof(osd_val); v++)
 		EXPECT((osd_val[v] != 0xEEu) == (v == edit_row), "card: OSD row %u got %u", v,
 		       osd_val[v]);
+	values = 0u;
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(values == 0u && menu_svc.draw != 0u, "the card's row drawn again %u times", values);
 	sample(KEV_BACK); /* the long press of OK on rocker3 */
 	idle(2u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(menu_svc.draw == 0u && osd_val[edit_row + 1u] != 0xEEu, "%s",

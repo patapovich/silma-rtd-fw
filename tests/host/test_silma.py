@@ -567,7 +567,7 @@ NOT_COMPARED = {
                'reports ids')}
 UPPER_ONLY = ('seen working h total', 'limits preferred h total', 'limits experimental h total')     # one lower end for all: [limits]
 # (the word "reversed" of the dimming line is held by no table either)
-WORDS = {'not fitted': 'none', 'always muted': 'released to play', 'quiet': 'held low', 'held low': 'quiet', 'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
+WORDS = {'not fitted': 'none', 'used': 'none', 'always muted': 'released to play', 'quiet': 'held low', 'held low': 'quiet', 'yes': 'no', 'no': 'yes', 'off': 'on', 'dac': 'none', 'none': 'dac', 'mirrored': 'normal', 'normal': 'swapped', 'swapped': 'normal', 'rocker3': 'rocker5', 'buttons5': 'rocker3',
          'push-pull': 'open drain', 'open drain': 'push-pull', 'high': 'low', 'low': 'high', 'input': 'analog', 'analog': 'input',
          'RTD2556VD': 'RTD2556T', 'RTD2556T': 'RTD2556VD', 'released': 'low', 'red': 'green', 'green': 'red', '0 1 2 3': '1 0 2 3', '1 0 3 2': '0 1 3 2',
          '5E 60 14': '5E 60 15', '800 mV': '600 mV', '400 mV': '600 mV', '0 dB': '3.5 dB', '2.7 Gb/s': '1.62 Gb/s', '0x': '0x1'}

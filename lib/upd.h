@@ -351,6 +351,34 @@ uint8_t upd_install(void);
  */
 void upd_log_scan(void);
 
+#ifdef SILMA_UPD
+/* record slots of one upd_log_step: 2 of 512, below the 5 ms of a service event
+ * (docs/event_path.md section 8), so the whole log takes 260 steps
+ */
+#define UPD_LOG_STEP 2u
+
+/**
+ * upd_log_begin() - start reading the boot record log in steps: upd_lg is empty
+ *
+ * Context: image, main context.
+ */
+void upd_log_begin(void);
+
+/**
+ * upd_log_step() - read the next UPD_LOG_STEP record slots into upd_lg
+ *
+ * upd_lg is whole only after the last step; upd_log_scan() and upd_log_append() use the same
+ * working values, so neither may come between two steps.
+ * Context: image, main context, after upd_log_begin(); reads only.
+ * Return: nonzero while there is more to do.
+ */
+bool8_t upd_log_step(void);
+#else
+/* a build with the loader's scan (the host tool's fake board): the log in one go */
+#define upd_log_begin() upd_log_scan()
+#define upd_log_step()  0
+#endif
+
 /**
  * upd_log_append() - append a record (switching to the other sector when the active one is full)
  * @who: writer

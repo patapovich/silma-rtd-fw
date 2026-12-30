@@ -25,6 +25,7 @@
 #define DATA         __data
 #define IDATA        __idata
 #define BANKED       __banked
+#define PLACED_AT(a) __at(a) /* an object at a fixed place: behind its memory space */
 #define SILMA_TARGET 1
 #else
 #define XDATA
@@ -33,6 +34,7 @@
 #define DATA
 #define IDATA
 #define BANKED
+#define PLACED_AT(a)
 #define SILMA_TARGET 0
 #endif
 

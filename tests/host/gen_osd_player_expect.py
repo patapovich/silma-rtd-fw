@@ -45,13 +45,64 @@ def windows_of(win, scene, o, like):
     return w
 
 
-def line_put(sram, p, tiles, scene, o):
-    """the text of the bottom line of @scene in its glyph slots of the SRAM (osd_design.LINE_TILE)"""
+def turned_tile(t, o):
+    """the glyph bytes of the levels @t of a tile as the font library holds them after its turn to @o = 90 or 270 degrees
+    (spec/osd/README.md "Turned glyphs"): every sub-glyph (upper left, upper right, lower left, lower
+    right), of each its low bit plane, then its high one, as one run of bits, the most significant of a word (its byte 2) first: 12 rows of 18 pixels, a row = a pixel
+    column of the upright sub-glyph, at 90 the last column first, top to bottom; at 270 the tile upside down first, its
+    sub-glyphs from the last to the first"""
+    out = []
+    if o == 270:
+        t = [r[::-1] for r in t[::-1]]
+    for sub in ((3, 2, 1, 0) if o == 270 else (0, 1, 2, 3)):
+        for plane in (0, 1):
+            x0, y0 = 12 * (sub & 1), 18 * (sub >> 1)
+            bits = [t[y0 + y][x0 + x] >> plane & 1 for x in range(11, -1, -1) for y in range(18)]
+            run = [sum(b << (7 - i) for i, b in enumerate(bits[k:k + 8])) for k in range(0, len(bits), 8)]
+            out += [run[k + 2 - i] for k in range(0, len(run), 3) for i in range(3)]
+    return out
+
+
+def line_expect(data, p, tiles, o, pi):
+    """rows of exp_line: every text of the bottom line of program @p, on the list page (edit 0), in the change state (1) and on the
+    compact card (2) of each menu row, with the CRC-32 of its glyph slots and of its cells in the map"""
+    sc, out = p['scene'], []
+    if not sc.line:
+        return out
     cw, ch = p['mode'][:2]
-    for key in {c[1] for r in scene.rows for c in r['cells'] if c[0] == 't' and c[1][0] == D.LINE_TILE}:
-        t = P.pack_tile_2bit(tiles[key], cw, ch)
-        at = (p['glyph_base'] + key[1] * (len(t) // W)) * W
-        sram[at:at + len(t)] = bytes(P.turn_packed(t) if o == 180 else t)
+    rmax, n = data['limits']['max_row_height'], sc.line.n
+
+    def one(scene, row, edit, label, choice):
+        cur = P.line_on(scene, label, edit > 0, choice)
+        slots = {}
+        for r in cur.rows:
+            for c in r['cells']:
+                if c[0] == 't' and c[1][0] == D.LINE_TILE:
+                    t = D.line_tile(data['metrics'], tiles, (cw, ch), c[1])
+                    up = P.pack_tile_2bit(t, cw, ch)
+                    slots[c[1][1]] = turned_tile(t, o) if o in (90, 270) else P.turn_packed(up) if o == 180 else up
+        assert sorted(slots) == list(range(n)), (p['page'], label)
+        rows = P.sram_rows(cur, o, ch, rmax)
+        if edit == 1:
+            rows = P.pad_rows(rows, P.sram_rows(p['scene'], o, ch, rmax), cw)
+        img, map_base = P.sram_image(rows, p['index'])
+        word = P.line_word(rows, map_base)[0]
+        cells = bytes(img[word * W:(word + n) * W])
+        out.append('\t{%du, %du, %du, %du, %du, %du, 0x%08Xu, 0x%08Xu},' % (
+            pi, row, edit, choice, word, n, zlib.crc32(bytes(b for i in range(n) for b in slots[i])), zlib.crc32(cells)))
+
+    menu = D.load_menu(data['menu_path'], p['page'], D.RELEASE_VERSION)
+    for num, r in enumerate(menu):
+        if r['label'] not in sc.line.rows or r['kind'] != 'item':
+            continue
+        one(sc, num, 0, r['label'], 0)
+        by = range(max(1, len(sc.line.rows[r['label']][1])))
+        states = [x for e in p['edits'] if e['row'] == P.EDIT_ANY for x in e['states'] if x['row'] == num]
+        states += [e for e in p['edits'] if e['row'] == num | P.COMPACT_ROW]
+        for e in states:
+            for choice in by:
+                one(e['scene'], num, 2 if e['row'] & P.COMPACT_ROW else 1, r['label'], choice)
+    return out
 
 
 def edited(p, e):
@@ -72,7 +123,6 @@ def edit_crcs(data, p, e, o, base, win, tiles):
     then back to the list page (that value kept)"""
     ch, rmax = p['mode'][1], data['limits']['max_row_height']
     sram = bytearray(base)
-    line_put(sram, p, tiles, e['scene'], o)
 
     def image(scene, index, like=None):
         rows = P.sram_rows(scene, o, ch, rmax)
@@ -102,7 +152,6 @@ def compact_crcs(data, p, e, o, base, win, tiles):
     """CRC-32 of SRAM / window words with compact card @e on (menu values): its scene (gen_osd_page.py compact_scene:
     the item's row in the not-selected look, the pill off, STYLE.md "Highlight only in the menu")"""
     sram = bytearray(base)
-    line_put(sram, p, tiles, e['scene'], o)
     img = P.sram_image(P.sram_rows(e['scene'], o, p['mode'][1], data['limits']['max_row_height']), p['index'])[0]
     sram[:len(img)] = bytes(img)
     return zlib.crc32(sram), zlib.crc32(windows_of(win, e['scene'], o, p['scene']))
@@ -123,7 +172,6 @@ def load_crcs(data, p, e, o, base, pool, pidx, i, tiles):
     for key, g in zip(load['names'][i], load['slots']):
         tile_put(sram, p, pool, pidx, turned, key, g)
     lst = zlib.crc32(sram)
-    line_put(sram, p, tiles, e['scene'], o)
     for key, g in load['card'].items():
         tile_put(sram, p, pool, pidx, turned, key, g)
     cur = P.enum_scene(e['scene'], load['label'], load['choices'][load['built']], load['choices'][i])
@@ -160,7 +208,6 @@ def walk_crcs(data, p, o, base, win, tiles, v, e):
     if e is None:
         return lst, 0
     sram = bytearray(base)
-    line_put(sram, p, tiles, e['scene'], o)
     out = []
     for i in walk(len(v['values']), v['default']):
         cur = P.value_scene(e['scene'], v['label'], v['values'][i])
@@ -198,7 +245,8 @@ def main():
     pool, font = P.tile_pool(data, panel, tiles, P.PAGES)
     first, nregs = P.regs_window()
     win_words = max(P.G.WINDOW_BASE + P.G.WINDOW_WORDS * (D.HANDLE_WINDOW + 1), max(a + (len(r) + W - 1) // W for p in progs for s, a, r in p['secs'] if s.startswith('winctrl')))
-    rows, vals, edits, places, walks, sels, comps, loads = [], [], [], [], [], [], [], []
+    letters = D.read_glyph_file(P.GLYPH_FILE % (panel['name'], data['style']['default_variant']))
+    rows, vals, edits, places, walks, sels, comps, loads, lines = [], [], [], [], [], [], [], [], []
     for pi, p in enumerate(progs):
         page, o = pi // len(D.ORIENTS), D.ORIENTS[pi % len(D.ORIENTS)]
         sram, win, lut, regs = bytearray(P.G.SRAM_WORDS * W), bytearray(win_words * W), bytearray(LUT_BYTES), \
@@ -217,12 +265,12 @@ def main():
                 lut[addr * 3:addr * 3 + len(raw)] = bytes(raw)
             else:
                 regs[addr - first:addr - first + len(raw)] = bytes(raw)
-        line_put(sram, p, tiles, p['scene'], o)
         # the program's own sections hold every window of the scene
         assert win == windows_of(win, p['scene'], o, p['scene']), (page, o)
         win = windows_of(win, p['scene'], o, p['scene'])
         rows.append('\t{%du, %du, 0x%08Xu, 0x%08Xu, 0x%08Xu, 0x%08Xu},' % (
             page, pi % len(D.ORIENTS), zlib.crc32(sram), zlib.crc32(win), zlib.crc32(lut), zlib.crc32(regs)))
+        lines += line_expect(data, p, letters, o, pi)
         places.append('\t{%s},' % ', '.join('{%du, %du}' % hv for hv in p['places']))
         base = bytearray(sram)
         for e in p['selects']:
@@ -280,7 +328,10 @@ def main():
                      '} exp_sel[] = {']
     out += sels + ['};', 'static const struct exp_comp { uint8_t prog, row, total, all; uint32_t sram, win; } exp_comp[] = {']
     out += comps + ['};', 'static const struct exp_load { uint8_t prog, choice; uint16_t end; uint32_t list, card; } exp_load[] = {']
-    out += loads + ['};', '']
+    out += loads + ['};', '/* edit: 0 = the list page, 1 = the change state, 2 = the compact card of the row */',
+                    'static const struct exp_line { uint8_t prog, row, edit, choice; uint16_t word; uint8_t n; uint32_t slots, '
+                    'cells; } exp_line[] = {']
+    out += lines + ['};', '']
     with open(sys.argv[1], 'w') as f:
         f.write('\n'.join(out))
 

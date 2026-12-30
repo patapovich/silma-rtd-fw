@@ -8,6 +8,7 @@
  * took twice the time, and they are three quarters of what a menu page needs before it shows
  * [spec/osd/README.md "Page change": emu2 profile of a page load].
  */
+#include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_text.h"
 #include "ip/osd/osd_tiles.h"
 #include "hal/reg.h"
@@ -34,6 +35,19 @@
 #define HI_HALF     0xf0 /* the upper pixels of a byte */
 #define LO_HALF     0x0f /* the lower ones */
 #define PORT_DATA   0x92 /* = OSD_PORT_DATA_REG, asserted here */
+/*
+ * 13 cycles or more from one byte at the port to the next, 52 clocks: with 38 the running
+ * engine lost none
+ */
+#define PORT_PAUSE 3
+#define SUB_COLS   12 /* pixel columns of a sub-glyph */
+#define SUB_ROWS   18 /* its rows */
+#define BYTE_BITS  8
+#define WORD_BYTES 3    /* = OSD_WORD_BYTES, asserted here */
+#define TO_CARRY   0xFF /* added to a byte it leaves the carry set, if that is not 0 */
+STATIC_ASSERT(WORD_BYTES == OSD_WORD_BYTES, "the bytes of an OSD word");
+STATIC_ASSERT(SUB_COLS + SUB_COLS == OSD_TEXT_TILE_W && SUB_ROWS + SUB_ROWS == OSD_TEXT_TILE_H,
+	      "a sub-glyph is a quarter of a tile");
 STATIC_ASSERT(OSD_TILE_BYTES / CLEAR_BYTES == CLEAR_LOOPS && PLANE_ROWS == OSD_TEXT_TILE_H &&
 		      PLANE_REST + 1u == PLANE_ROWS && PLANE_ROWS / WORD_PARTS == PLANE_WORDS &&
 		      TOKEN_ROWS == OSD_GLYPH_LEN && PORT_DATA == OSD_PORT_DATA_REG,
@@ -274,6 +288,9 @@ void osd_text_left(const uint8_t XDATA *q) __naked
 		anl	a,#HI_HALF
 		orl	a,r4
 		movx	@dptr,a
+		nop
+		nop
+		nop
 		mov	a,r2
 		anl	a,#HI_HALF
 		mov	r4,a
@@ -281,6 +298,9 @@ void osd_text_left(const uint8_t XDATA *q) __naked
 		anl	a,#LO_HALF
 		orl	a,r4
 		movx	@dptr,a
+		mov	r4,#PORT_PAUSE
+	00042$:
+		djnz	r4,00042$
 		xch	a,r0
 		movx	@dptr,a
 		mov	dpl,r6
@@ -319,6 +339,9 @@ void osd_text_right(const uint8_t XDATA *q) __naked
 		movx	a,@dptr
 		mov	dptr,#PORT_DATA
 		movx	@dptr,a
+		nop
+		nop
+		nop
 		mov	a,r2
 		anl	a,#HI_HALF
 		mov	r4,a
@@ -326,6 +349,8 @@ void osd_text_right(const uint8_t XDATA *q) __naked
 		anl	a,#LO_HALF
 		orl	a,r4
 		movx	@dptr,a
+		nop
+		nop
 		mov	a,r2
 		anl	a,#LO_HALF
 		mov	r4,a
@@ -393,6 +418,89 @@ void osd_text_turn(void) __naked
 	__endasm;
 }
 
+/*
+ * R5:R4 = the byte column, R2 = the bit, R3 = columns left, R6 = rows left, R1 = the byte,
+ * R0 = its bits, R7 = the bytes left of a word, whose others are on the stack
+ */
+void osd_text_quarter(void) __naked
+{
+	__asm
+		mov	dptr,#_osd_tr + TR_TO
+		movx	a,@dptr
+		inc	dptr
+		mov	r4,a
+		movx	a,@dptr
+		inc	dptr
+		xch	a,r5
+		inc	dptr
+		movx	a,@dptr
+		xch	a,r2
+		mov	r3,#SUB_COLS
+		mov	r0,#BYTE_BITS
+		mov	r7,#WORD_BYTES
+	00070$:
+		mov	dpl,r4
+		mov	dph,r5
+		mov	r6,#SUB_ROWS
+	00071$:
+		movx	a,@dptr
+		inc	dptr
+		anl	a,r2
+		add	a,#TO_CARRY		; carry = the pixel
+		mov	a,r1
+		rlc	a
+		mov	r1,a
+		djnz	r0,00072$
+		mov	r0,#BYTE_BITS
+		djnz	r7,00074$
+		mov	r7,dpl			; a word: its last byte first
+		mov	b,dph
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		nop
+		nop
+		nop
+		nop
+		nop
+		nop
+		nop
+		nop
+		pop	acc
+		movx	@dptr,a
+		nop
+		nop
+		nop
+		nop
+		nop
+		nop
+		nop
+		nop
+		pop	acc
+		movx	@dptr,a
+		mov	dpl,r7
+		mov	dph,b
+		mov	r7,#WORD_BYTES
+		sjmp	00072$
+	00074$:
+		push	acc
+	00072$:
+		djnz	r6,00071$
+		mov	a,r2
+		rl	a
+		mov	r2,a
+		cjne	a,#0x01,00073$
+		mov	a,r4			; the byte column to the left
+		clr	c
+		subb	a,#PLANE_ROWS
+		mov	r4,a
+		jnc	00073$
+		dec	r5
+	00073$:
+		djnz	r3,00070$
+		ret
+	__endasm;
+}
+
 /* clang-format on */
 
 #else
@@ -401,6 +509,7 @@ void osd_text_turn(void) __naked
 #define HI_NIBBLE 0xF0u /* NIBBLE bits each */
 #define LO_NIBBLE 0x0Fu
 #define PLANES    2u /* bit planes of a tile */
+#define BYTE_LAST 7u /* bits of a byte less one */
 #define WORD_ROWS 2u /* rows of a sub-glyph in one word */
 /* words of one plane of a sub-glyph */
 #define WORDS     (OSD_TEXT_TILE_H / WORD_ROWS / WORD_ROWS)
@@ -498,6 +607,38 @@ void osd_text_turn(void)
 		*hi = v;
 		lo++;
 		hi--;
+	}
+}
+
+void osd_text_quarter(void)
+{
+	const uint8_t XDATA *q = osd_tr.to;
+	uint8_t m = osd_tr.mul;
+	uint8_t acc = 0u;
+	uint8_t bits = 0u;
+	uint8_t w[OSD_WORD_BYTES];
+	uint8_t n = 0u;
+	uint8_t k;
+	uint8_t y;
+
+	for (k = 0u; k < OSD_TEXT_TILE_W / PLANES; k++) {
+		for (y = 0u; y < OSD_TEXT_TILE_H / PLANES; y++) {
+			acc = (uint8_t)(acc << 1) | ((q[y] & m) != 0u ? 1u : 0u);
+			bits++;
+			if ((bits & BYTE_LAST) != 0u)
+				continue;
+			w[n++] = acc;
+			if (n != OSD_WORD_BYTES)
+				continue;
+			do { /* the last byte of a word first */
+				reg_fwr_rt(OSD_PORT_DATA_DATA, w[--n]);
+			} while (n != 0u);
+		}
+		m = (uint8_t)(m << 1);
+		if (m == 0u) { /* the byte column to the left */
+			m = 1u;
+			q -= OSD_TEXT_TILE_H;
+		}
 	}
 }
 #endif

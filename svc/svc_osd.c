@@ -14,6 +14,7 @@
 #include <stddef.h> /* NULL */
 
 #include "ip/osd/osd.h"
+#include "ip/osd/osd_line.h"
 #include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_tiles.h"
 #include "ip/scaler/scaler.h"
@@ -136,7 +137,20 @@ static struct {
 	 * throw-away, so a build that fails is not tried at every tick
 	 */
 	uint8_t stale;
+	uint8_t ln; /* enum osd_ln: the bottom line of a menu page */
 } PDATA osd_svc;
+
+/*
+ * the bottom line of a menu page (spec/osd/STYLE.md "Bottom line"): a page comes without it, it
+ * comes once the viewer rests on a row, and goes with the cursor
+ */
+enum osd_ln {
+	OSD_LN_OFF,  /* none is asked for */
+	OSD_LN_REST, /* TMR_OSD runs: the viewer reads the row */
+	OSD_LN_LOAD, /* its tiles are made, one per EV_OSD_STEP (osd_line_step) */
+	OSD_LN_COME, /* all there: it shows at the next frame edge */
+	OSD_LN_ON,   /* it shows */
+};
 
 /*
  * a page change on a shown page (spec/osd/README.md "Page change"), with no fade: the old page goes
@@ -187,12 +201,23 @@ enum osd_tb {
 /* osd_svc.tap */
 #define OSD_TAP_DOWN 1u /* the look asked for: pressed */
 #define OSD_TAP_DUE  2u /* it is written at the next frame edge */
+#define OSD_TAP_LINE 4u /* the bottom line comes or goes there (line_put) */
+#define OSD_TAP_LIT  8u /* the bottom line is on the page */
+/* a write waits for the next frame edge */
+#define OSD_TAP_EDGE (OSD_TAP_DUE | OSD_TAP_LINE)
 
 /*
  * ms from the engine's start to the next step when it ran before: a page or a card shown at the
  * next frame edge was whole
  */
 #define OSD_ENGINE_AGAIN_MS 1u
+
+/*
+ * the bottom line comes when the viewer rests on a row this long: a walk through the rows never
+ * waits for it and shows none (spec/osd/STYLE.md "Bottom line")
+ */
+#define OSD_LINE_REST_MS  250u
+#define OSD_LINE_AGAIN_MS 20u /* a fade, a glide or a move still runs: looked at again */
 
 #define XF_NONE UINT8_MAX /* osd_svc.xon with no state change waiting */
 /* osd_svc.xon while the shown page goes to another place (svc_osd_place) */
@@ -399,7 +424,7 @@ static void fade_end(void)
 	if (osd_svc.mv == OSD_MV_EDGE)
 		osd_svc.mt0 = k_now16();
 	if (osd_svc.mv == OSD_MV_EDGE ||
-	    (osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_DUE)) != 0u)
+	    (osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE)) != 0u)
 		edge_first();
 }
 
@@ -588,6 +613,116 @@ static void vanish(bool now)
 	fade_begin();
 }
 
+/* the bottom line comes or goes now: right after a frame edge, or on a hidden page */
+static void line_put(void)
+{
+	osd_svc.tap &= (uint8_t)~(OSD_TAP_LINE | OSD_TAP_LIT);
+	if (osd_svc.ln == OSD_LN_COME) {
+		osd_svc.ln = OSD_LN_ON;
+		osd_svc.tap |= OSD_TAP_LIT;
+	}
+	osd_line_put(osd_svc.tap & OSD_TAP_LIT);
+}
+
+/*
+ * the same at the next frame edge. The frame period is that of the page's fade-in: frame_t() takes
+ * 2 ms, too long after a tile or a cursor move in the same handler call; an input that changed its
+ * rate since costs a missed edge, which searches (ramp_tick)
+ */
+static void line_edge(void)
+{
+	if (!osd_svc.vis) {
+		line_put();
+		return;
+	}
+	osd_svc.tap |= OSD_TAP_LINE;
+	if ((osd_svc.ramp | osd_svc.glide) != 0u || osd_svc.fade != OSD_FADE_NONE ||
+	    osd_svc.mv == OSD_MV_EDGE)
+		return; /* the timer runs, or its end starts it */
+	if (osd_svc.fper == 0u)
+		osd_svc.fper = frame_t(); /* no fade yet */
+	edge_first();
+}
+
+/* the line that was to come does not; one that shows stays */
+static void line_stop(void)
+{
+	if (osd_svc.ln == OSD_LN_OFF || osd_svc.ln == OSD_LN_ON)
+		return;
+	k_timer_stop(TMR_OSD);
+	if (osd_svc.ln == OSD_LN_COME)
+		osd_svc.tap &= (uint8_t)~OSD_TAP_LINE;
+	osd_svc.ln = OSD_LN_OFF;
+}
+
+/*
+ * the viewer rests on a row, or on a choice of it, from now: a line with another text goes, the
+ * right one comes in OSD_LINE_REST_MS. TMR_OSD is free on the pages that have a line (live_show)
+ */
+static void line_rest(void)
+{
+	if (osd_svc.phase != OSD_PH_READY || osd_svc.page >= OSD_PG_PAGE_DETAILS || osd_svc.quick ||
+	    osd_svc.card)
+		return;
+	if (osd_svc.ln == OSD_LN_ON) {
+		if (osd_page_line() == OSD_LINE_SAME)
+			return;
+		osd_svc.ln = OSD_LN_OFF;
+		line_edge();
+	}
+	line_stop();
+	if (!osd_svc.want)
+		return; /* the next show asks again (live_show) */
+	osd_svc.ln = OSD_LN_REST;
+	k_timer_start(TMR_OSD, OSD_LINE_REST_MS);
+}
+
+/*
+ * the cursor went to another row: its text is another one, so it is not asked here, in the handler
+ * that waits for the frame edge
+ */
+static void line_move(void)
+{
+	if (osd_svc.ln == OSD_LN_ON) {
+		osd_svc.ln = OSD_LN_OFF;
+		line_edge();
+	}
+	line_rest();
+}
+
+/* EV_TIMER in OSD_LN_REST: the text is made, once nothing else moves on the page */
+static void line_begin(void)
+{
+	uint8_t t;
+
+	if (osd_svc.fade != OSD_FADE_NONE || osd_svc.cup != OSD_CUP_NONE ||
+	    osd_svc.pgx != OSD_PGX_NONE || osd_svc.mv != OSD_MV_NONE ||
+	    (osd_svc.glide | (osd_svc.tap & OSD_TAP_LINE)) != 0u) {
+		k_timer_start(TMR_OSD, OSD_LINE_AGAIN_MS);
+		return;
+	}
+	t = osd_page_line();
+	osd_svc.ln = OSD_LN_OFF;
+	if (t == OSD_LINE_NEW) {
+		osd_svc.ln = OSD_LN_LOAD;
+		k_post(SVC_OSD, EV_OSD_STEP);
+	} else if (t == OSD_LINE_SAME) {
+		osd_svc.ln = OSD_LN_COME;
+		line_edge();
+	}
+}
+
+/* EV_OSD_STEP in OSD_LN_LOAD: a tile [spec/osd/driver.tsv line_step_us] */
+static void line_load(void)
+{
+	if (osd_line_step() == 0u) {
+		k_post(SVC_OSD, EV_OSD_STEP);
+		return;
+	}
+	osd_svc.ln = OSD_LN_COME;
+	line_edge();
+}
+
 /*
  * the cursor move made ready is written (osd_page_select_put); the next step starts a move to a
  * row selected meanwhile, or goes on with a live pass
@@ -597,7 +732,8 @@ static void move_put(void)
 	osd_page_select_put();
 	osd_svc.mv = OSD_MV_NONE;
 	k_post(SVC_OSD, EV_OSD_STEP);
-	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_DUE)) != 0u &&
+	line_move();
+	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE)) != 0u &&
 	    osd_svc.fade == OSD_FADE_NONE)
 		edge_first(); /* the ramp or the glide goes on: the move had the timer */
 }
@@ -677,16 +813,18 @@ static void ramp_tick(void)
 {
 	uint8_t edge = 0u;
 
-	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_DUE)) == 0u)
+	if ((osd_svc.ramp | osd_svc.glide | (osd_svc.tap & OSD_TAP_EDGE)) == 0u)
 		return;
 	if (svc_panel_bl_lit() && scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
 		osd_svc.fte = k_now16();
 		edge = 1u;
 	}
 	if ((osd_svc.tap & OSD_TAP_DUE) != 0u && edge != 0u) {
-		osd_svc.tap &= OSD_TAP_DOWN;
-		osd_page_press(osd_svc.tap);
+		osd_svc.tap &= (uint8_t)~OSD_TAP_DUE;
+		osd_page_press(osd_svc.tap & OSD_TAP_DOWN);
 	}
+	if ((osd_svc.tap & OSD_TAP_LINE) != 0u && (edge != 0u || !svc_panel_bl_lit()))
+		line_put();
 	glide_frame(edge);
 	if (edge != 0u)
 		edge_timer(1u); /* the next frame's edge */
@@ -926,8 +1064,10 @@ static uint8_t card_long(void)
 static void live_show(void)
 {
 	/* no live value; the first start's cards end by svc/svc_start.c, not by the timer */
-	if (osd_svc.page < OSD_PG_PAGE_DETAILS || osd_svc.page > OSD_PG_PAGE_REFUSED)
+	if (osd_svc.page < OSD_PG_PAGE_DETAILS || osd_svc.page > OSD_PG_PAGE_REFUSED) {
+		line_rest();
 		return;
+	}
 	k_timer_start(TMR_OSD,
 		      osd_svc.card && card_long() == 0u ? OSD_CARD_HIDE_MS : OSD_INFO_REFRESH_MS);
 	if (osd_svc.page == OSD_PG_PAGE_NOSIG)
@@ -1026,6 +1166,7 @@ static uint8_t move_start(void)
 		}
 		return 0u;
 	}
+	line_stop(); /* the tile buffer holds the move from now on */
 	osd_svc.mv = OSD_MV_LISTS;
 	k_post(SVC_OSD, EV_OSD_STEP);
 	return 1u;
@@ -1097,17 +1238,19 @@ static void move_step(void)
 		else
 			osd_svc.xf = false;
 	}
-	live_step();
+	if (osd_svc.ln == OSD_LN_LOAD)
+		line_load();
+	else
+		live_step();
 }
 
 /*
- * a font library turn, engine on and overlay off: back upright (@tb OSD_TB_BACK) or to the
- * orientation's direction; the TURN timer reads its end
+ * a font library turn, engine on and overlay off: back upright (osd_svc.tb, which the caller set,
+ * is OSD_TB_BACK) or to the orientation's direction; the TURN timer reads its end
  */
-static void turn_start(uint8_t tb)
+static void turn_start(void)
 {
-	osd_font_turn(tb == OSD_TB_BACK ? 1u : 0u);
-	osd_svc.tb = tb;
+	osd_font_turn(osd_svc.tb == OSD_TB_BACK ? 1u : 0u);
 	osd_svc.polls = 0u;
 	osd_svc.again = 0u;
 	osd_svc.phase = OSD_PH_TURN;
@@ -1119,13 +1262,12 @@ static void turn_start(uint8_t tb)
 
 /*
  * The engine was stopped and runs again: a font library turn started before the next frame edge
- * leaves glyphs wrong, so the turn waits for the display V sync. @tb:
+ * leaves glyphs wrong, so the turn waits for the display V sync. osd_svc.tb:
  * OSD_TB_EDGE after a state list, OSD_TB_BUILT after a build
  */
-static void turn_wait(uint8_t tb)
+static void turn_wait(void)
 {
 	(void)scaler_frame_seen(); /* the frames before the engine's start do not count */
-	osd_svc.tb = tb;
 	osd_svc.polls = 0u;
 	osd_svc.again = 0u;
 	osd_svc.phase = OSD_PH_TURN;
@@ -1139,6 +1281,7 @@ static void build(void)
 	osd_svc.mv = OSD_MV_NONE; /* osd_page_open() drops a cursor move made ready */
 	osd_svc.tb = OSD_TB_NONE; /* a turn cycle cut short by a failed turn ends here */
 	osd_svc.tap = 0u;
+	osd_svc.ln = OSD_LN_OFF;    /* the cells of its line draw nothing yet */
 	osd_svc.glide = GLIDE_NONE; /* the new page opens with its fill ends at their values */
 	svc_osd_live_reset();
 	osd_svc.lp = OSD_LP_IDLE;
@@ -1223,6 +1366,7 @@ static void change_end(void)
 		k_post(SVC_OSD, EV_OSD_STEP);
 		return;
 	}
+	line_rest();
 	if (osd_svc.xf) {
 		if (osd_svc.want)
 			fade_in();
@@ -1249,8 +1393,13 @@ static void change_step(void)
 			change_end();
 			return;
 		}
+		/* the other state's cells of the line are elsewhere: off here, nobody sees it */
+		osd_svc.ln = OSD_LN_OFF;
+		if ((osd_svc.tap & OSD_TAP_LIT) != 0u)
+			line_put();
 		if (TURNED() && osd_svc.tb == OSD_TB_NONE) {
-			turn_start(OSD_TB_BACK);
+			osd_svc.tb = OSD_TB_BACK;
+			turn_start();
 			return;
 		}
 		/*
@@ -1279,7 +1428,8 @@ static void change_step(void)
 	/* the list played upright: the page turns again; its end comes back here (no more step) */
 	if (osd_svc.tb == OSD_TB_LIST) {
 		osd_orientation(osd_svc.orient);
-		turn_wait(OSD_TB_EDGE);
+		osd_svc.tb = OSD_TB_EDGE;
+		turn_wait();
 		return;
 	}
 	change_end();
@@ -1435,6 +1585,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		osd_svc.ramp = 0u;
 		osd_svc.glide = GLIDE_NONE;
 		osd_svc.tap = 0u;
+		osd_svc.ln = OSD_LN_OFF;
 		osd_svc.stale = 1u;
 	} else if (ev == EV_OSD_FADE) {
 		fade_tick();
@@ -1464,6 +1615,7 @@ void svc_osd_run(uint8_t ev) BANKED
 		values_take();
 	} else if (ev == EV_OSD_HIDE) {
 		quick_end();
+		line_stop();
 		if (osd_svc.phase == OSD_PH_READY &&
 		    (osd_svc.page >= OSD_PG_PAGE_DETAILS || osd_svc.card))
 			k_timer_stop(TMR_OSD);
@@ -1500,20 +1652,25 @@ void svc_osd_run(uint8_t ev) BANKED
 		 * upload's end; the overlay stays off until it is done
 		 * (spec/osd/README.md "Rotation")
 		 */
-		if (osd_svc.cup == OSD_CUP_NONE)
-			turn_wait(OSD_TB_BUILT); /* build() stopped the engine */
-		else
-			turn_start(OSD_TB_NONE);
+		if (osd_svc.cup == OSD_CUP_NONE) {
+			osd_svc.tb = OSD_TB_BUILT; /* build() stopped the engine */
+			turn_wait();
+		} else {
+			osd_svc.tb = OSD_TB_NONE;
+			turn_start();
+		}
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && !osd_svc.again &&
 		   (osd_svc.tb == OSD_TB_EDGE || osd_svc.tb == OSD_TB_BUILT)) {
 		/*
 		 * the frame edge after the engine's start: the turn, or one look more; a rebuild
 		 * that came meanwhile runs at once (below)
 		 */
-		if (scaler_frame_seen() || ++osd_svc.polls >= OSD_TURN_EDGE_POLLS)
-			turn_start(osd_svc.tb == OSD_TB_EDGE ? OSD_TB_FWD : OSD_TB_NONE);
-		else
+		if (scaler_frame_seen() || ++osd_svc.polls >= OSD_TURN_EDGE_POLLS) {
+			osd_svc.tb = osd_svc.tb == OSD_TB_EDGE ? OSD_TB_FWD : OSD_TB_NONE;
+			turn_start();
+		} else {
 			k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
+		}
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_font_turn_busy()) {
 		/* up to OSD_FONT_TURN_POLLS frames; then the page stays hidden */
 		if (++osd_svc.polls < OSD_FONT_TURN_POLLS) {
@@ -1584,6 +1741,9 @@ void svc_osd_run(uint8_t ev) BANKED
 			card_put((osd_svc.cards & OSD_CARD_REFUSED) != 0u ? OSD_PG_PAGE_REFUSED :
 									    OSD_PG_PAGE_NOSIG);
 		}
+	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_READY && osd_svc.ln != OSD_LN_OFF) {
+		if (osd_svc.ln == OSD_LN_REST)
+			line_begin();
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_READY && osd_svc.want) {
 		live_show(); /* the live page's refresh pass */
 	}
@@ -1758,8 +1918,11 @@ uint8_t svc_osd_redraw_value(uint8_t row, uint8_t value) BANKED
 		osd_svc.err = E_ORDER;
 	else
 		osd_svc.err = osd_page_value(row, value);
-	if (osd_svc.err == E_OK)
+	if (osd_svc.err == E_OK) {
 		glide_go();
+		if (osd_svc.ln != OSD_LN_OFF)
+			line_rest(); /* another choice, or the same one again */
+	}
 	return osd_svc.err;
 }
 
@@ -1775,7 +1938,7 @@ void svc_osd_press(uint8_t on) BANKED
 	/* a page that comes or goes has no row to press; its next build clears the look */
 	if (osd_svc.phase != OSD_PH_READY || !osd_svc.vis || osd_svc.fade != OSD_FADE_NONE)
 		return;
-	osd_svc.tap = on | OSD_TAP_DUE;
+	osd_svc.tap = (uint8_t)(osd_svc.tap & ~OSD_TAP_DOWN) | on | OSD_TAP_DUE;
 	if ((osd_svc.ramp | osd_svc.glide) != 0u || osd_svc.mv == OSD_MV_EDGE)
 		return; /* the timer runs */
 	osd_svc.fper = frame_t();
@@ -1839,6 +2002,7 @@ uint8_t svc_osd_redraw_edit(uint8_t row, uint8_t on) BANKED
 	 */
 	osd_svc.err = osd_page_edit_ask(row, on != SVC_OSD_EDIT_OFF);
 	if (osd_svc.err == E_OK) {
+		line_stop();
 		osd_svc.phase = OSD_PH_EDIT;
 		osd_svc.xrow = row;
 		osd_svc.xon = on;
@@ -1960,6 +2124,7 @@ uint8_t svc_osd_place(uint8_t p) BANKED
 		return E_ARG;
 	}
 	osd_svc.err = E_OK;
+	line_stop(); /* the place record is read over its letters (ip/osd/osd_line.h) */
 	/*
 	 * a shown page goes to its new place as a fade-through, so the card is never seen in two
 	 * places or cut in one frame (OF-OSD-DBUF is open); a card at its own place stays
@@ -1980,6 +2145,7 @@ uint8_t svc_osd_place(uint8_t p) BANKED
 	/* a placed page moves at once (position registers only); else the next build places it */
 	if (osd_svc.phase != OSD_PH_COLD && osd_svc.phase != OSD_PH_FONT)
 		osd_svc.err = osd_page_move(page_place());
+	line_rest();
 	return osd_svc.err;
 }
 

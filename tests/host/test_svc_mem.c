@@ -3,7 +3,8 @@
 /*
  * Host test of svc/svc_mem.c on a made-up memory behind the verbs of ip/mem/frame_mem.h: the
  * delays of the board, a second search when the clock has to move, "no memory" for one that does
- * not answer, answers wrong or forgets, and the path C5 4F of a proven memory alone.
+ * not answer, answers wrong or forgets, no clock before display group A is up, and the path C5 4F
+ * of a proven memory alone.
  */
 #ifndef SILMA_FRAMEMEM
 #define SILMA_FRAMEMEM 1 /* the style gate reads this file without the Makefile's switch */
@@ -29,6 +30,13 @@ static uint8_t set[FRAME_MEM_DELAYS];
 static uint8_t in_force[FRAME_MEM_DELAYS];
 static uint8_t held[256];
 static int waits; /* a table of three parts: two waits */
+static int up_at; /* the pass in which display group A comes up */
+static bool up;
+
+bool k_display_up(void)
+{
+	return up;
+}
 
 bool svc_disp_undecided(void)
 {
@@ -71,6 +79,7 @@ void frame_mem_supply(void)
 uint8_t frame_mem_seq(uint8_t n, uint8_t first)
 {
 	EXPECT(supply == 1, "a table without the supply");
+	EXPECT(up, "a table before display group A is up");
 	EXPECT(first == (waits == 0), "a table goes on where it waited");
 	busy++;
 	if (waits < 2) {
@@ -162,6 +171,7 @@ static void run(void)
 	k_mem_req = 0u;
 	now = 65000u; /* the tick goes round on the way */
 	for (i = 0; i < 20000 && svc_mem_state < MEM_READY; i++, now++) {
+		up = i >= up_at;
 		if (early_turn && i == 100)
 			svc_mem_turn(1u);
 		busy = 0;
@@ -214,6 +224,19 @@ static void test_clock_moves(void)
 	EXPECT(fields_passes > 0, "the judge never ran");
 }
 
+/* display group A comes up long after the wait for the supply, or never */
+static void test_late_group(void)
+{
+	up_at = 5000;
+	run();
+	EXPECT(svc_mem_state == MEM_READY, "late: state %02X", svc_mem_state);
+	up_at = 20000;
+	run();
+	EXPECT(svc_mem_state == MEM_CLOCK && resets == 0, "never: state %02X", svc_mem_state);
+	up_at = 0;
+	up = true;
+}
+
 static void failed(const char *what)
 {
 	run();
@@ -244,6 +267,7 @@ int main(void)
 	test_board();
 	test_turn();
 	test_clock_moves();
+	test_late_group();
 	dead = 1;
 	failed("no memory");
 	dead = 0;

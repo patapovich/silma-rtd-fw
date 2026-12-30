@@ -10,7 +10,6 @@
 /**
  * osd_text_tile() - put tile osd_rd.piece of text osd_rd.text together from its letters in
  * osd_rd.tile (overwritten) and write it to the OSD SRAM
- * @turn: true = the tile turned by 180 degrees
  *
  * Writes OSD_TILE_BYTES bytes to the data port, which the caller has pointed at the tile's SRAM
  * word (all three bytes selected). A piece behind the text's last letter is a clear tile, so is a
@@ -18,18 +17,16 @@
  * bank 3, beside the letters and texts it reads (docs/banking.md "Bank 3"). Context: main context
  * only.
  */
-void osd_text_tile(bool turn) BANKED;
+void osd_text_tile(void) BANKED;
 
 /**
- * osd_text_line() - the text of a bottom line (osd_line of ip/osd/osd_tiles.h) into osd_rd.text
+ * osd_text_letters() - as osd_text_tile(), tile osd_rd.piece of the bottom line whose letters are
+ * in osd_dir.s.line (its n, letters)
  *
- * In: osd_rd.piece = the line set of the page (OSD_PG_FLAG_LINE_SHIFT), osd_rd.text = the menu row
- * whose value is changed; a row the set does not have (0xFF: no row) gives the text of the list.
- * osd_rd.piece is 0 after it, the first tile. Beside the texts in code bank 3.
- *
- * Return: tiles of the line, 0 = the page has none.
+ * At 90 / 270 the tile goes up as the font library has it after its turn (spec/osd/README.md
+ * "Turned glyphs"): the page is on the screen and its library has turned already.
  */
-uint8_t osd_text_line(void) BANKED;
+void osd_text_letters(void) BANKED;
 
 /*
  * The byte loops of osd_text_tile(), its own (ip/osd/osd_text_run.c: assembler in the image, C in
@@ -75,7 +72,8 @@ void osd_text_col(void);
 void osd_text_turn(void);
 
 /**
- * osd_text_left() - one plane of a left sub-glyph to the data port
+ * osd_text_left() - one plane of a left sub-glyph to the data port, no two bytes less than 13
+ * cycles apart: the engine may run (spec/osd/README.md "Lost writes")
  * @q: the first of its rows: a whole byte column and the high half of the next one
  *
  * A word holds two rows, a the upper one (row 0 of the two), b the lower one: a << 12 | b, low byte
@@ -88,5 +86,15 @@ void osd_text_left(const uint8_t XDATA *q);
  * @q: the first of its rows: the low half of a byte column and the whole next one
  */
 void osd_text_right(const uint8_t XDATA *q);
+
+/**
+ * osd_text_quarter() - one plane of a sub-glyph to the data port, turned to 90 degrees
+ *
+ * In: osd_tr.to = the byte column of its last pixel column, at its first row; osd_tr.mul = the bit
+ * of that pixel column. A bitmap of 12 rows of 18 bits, a pixel column each, from the last one to
+ * the first, each from its top; one bit after the other, the first in the highest bit of a word,
+ * which is in the byte the port takes last.
+ */
+void osd_text_quarter(void);
 
 #endif /* SILMA_IP_OSD_OSD_TEXT_H */

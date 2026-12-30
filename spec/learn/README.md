@@ -97,7 +97,7 @@ The panel's supply is only on for as long as an ASK lasts, under one second, and
 
 ## Link and colours
 
-The image has no panel of its own: `struct panel_profile` lies in RAM at DC00 and comes over the cable, with four bytes on how
+The image has no panel of its own: `struct panel_profile`, without the head, limits and ids of an image, lies in RAM at DC00 and comes over the cable, with four bytes on how
 the lanes are wired. `tools/learner.py panel_data()` makes it with the formulas of `tools/gen_panel.py`. What this device told goes
 in:
 

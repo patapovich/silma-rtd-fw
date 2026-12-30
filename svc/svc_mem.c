@@ -171,7 +171,11 @@ void svc_mem_pass(void) BANKED
 		svc_mem_state = MEM_CLOCK;
 		break;
 	case MEM_CLOCK:
-		if (table_done(FRAME_MEM_SEQ_CLOCK))
+		/*
+		 * the PLL drops every write until display group A is up: no time
+		 * tells that, another service may hold the loop longer than SUPPLY_MS
+		 */
+		if (k_display_up() && table_done(FRAME_MEM_SEQ_CLOCK))
 			svc_mem_state = MEM_CTRL;
 		break;
 	case MEM_CTRL:

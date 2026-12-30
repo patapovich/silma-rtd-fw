@@ -54,57 +54,58 @@ PANEL = 'p97_2048x1536'
 # page tree of BL-602 (STYLE.md "Page tree"): new pages hub and look0-2, new words, no icons; the edit pins show the row
 # Contrast, the first number of the page picture now. Re-pinned on purpose (every pin of a menu page) for the bottom line
 # (STYLE.md "Bottom line", 2026-12-29): the key help at the item size, `Back (or hold)`, the line of the changed row
+# and once more (every pin of a menu page, the quick card unchanged) for the text of the row in the list
 PINNED = {
-    (0, 'menu'): 'e0de34fcab086ad34b06ac5cc2ead8dd3dfb89ce5f57044d44d0bc64034daed6',
-    (90, 'menu'): '7a3a07ed1af107334f187fe0b073b27b622f9b5a73baadee72a34bccdb5c59d5',
-    (180, 'menu'): '02c5f88b462b7ec8dcab7135faec242467e4fcfcbeb56fd99aaf1f3c5eb5125c',
-    (270, 'menu'): '973cc5904c06424b996dd1cd4a83f46592d434ff6d5d9a58c1f020fc1e0d38e4',
-    (0, 'picture'): 'afe84569264fa5df46e2a37d5c0502a0522f703660b5aeb12f8c9b36c6cf6cfa',
-    (90, 'picture'): '74fc0c6e253bb8620845d96dc00929a640143ebd25d5b22adf6953b13071337a',
-    (180, 'picture'): 'b283d639b2fb6b1a2269276570d6620cf2a2d1d7b14978ac86e7037c1e875cdd',
-    (270, 'picture'): 'dd0655fca8ca4913ff6a26a2e47e5266996d16d1322b325c14f8def0c0b0f6f5',
-    (0, 'white'): '515e335d8706b776a1e050a5aa8f21fc1023d3b1dba59221ac7346bb662ff91b',
-    (90, 'white'): '3bc928b94aeb6b5ccaf92e0947dd1dc442c5f063f5b72c14242b3e46e47b13d5',
-    (180, 'white'): 'ad394c48ba1a2cb378b32d0a44e872480b73016a4fa615d67e57f0c265ba1cb7',
-    (270, 'white'): '7569c167a54b9c94e87452d7614de54510843479447a53a3433b4ff31eb1edf3',
-    (0, 'hub'): '50c0cfeba35288d63dfbe7d5674b1f25ba249784a5d84f5ea8ae15bc3cae100b',
-    (90, 'hub'): '9b8e170fbfc60237ef4a8181bceb476a1f1a989c8b93dd9ce4d91ed28ccfbf09',
-    (180, 'hub'): '454ed58b796cf37789c7fda03bfdb14037e7f3a646fc95863112b20d7bb44b4e',
-    (270, 'hub'): '80e7514576c5360e309f055cb029f09a0cb0aa171b2fb0bb10483c2e011409e3',
-    (0, 'colour'): '96a12a216069e5ee4d3f914f31227116a6011c9e1ebc7736ac1c92ad9f492968',
-    (90, 'colour'): '508a3ac137d10b68c13798d59e289ae0e4ab09f08dd144f78a9a28f917aaca2f',
-    (180, 'colour'): '5a8632a8cd5f05468b7514d6281dad6103725101e88f4e385270aa73d8ef2759',
-    (270, 'colour'): 'd57548579611b0730e64bde8f7abe751e2a78105c38ff30ebab0d95f4ce2d5c9',
-    (0, 'osd'): 'f67c942980f5fe6d7fe316b80d805ce3cb56f515e943ef0c249c90fbeffd24e0',
-    (90, 'osd'): '989dac5f8a16d5552c79950d24090fec57821ba38a35610703d7b007638462b4',
-    (180, 'osd'): '3226779c44dadc2a74d6c3ca7aaf6227fc7b3cb1de72d6c9ca4d283df0ef2ef5',
-    (270, 'osd'): 'af939017fabc80c611852b79256784c4af19acecbce7d6c9bb35fe28332c36f9',
-    (0, 'led'): 'd2c4100a1030e0844486021fc39e6ea77071c58c12f53535f79a56522629824c',
-    (90, 'led'): '6a5c1abdc1216ee63f7ed30de2890daba28f9c73a2a9442e3cd5278934e94c8d',
-    (180, 'led'): 'f301cff266a026e2fbebf24e9573a23c042a3c8bd1a400e936ffd11f1a03681a',
-    (270, 'led'): '34f69d4b1cd7c0fcad916674c6ae02455931498144a5eeac2bd6650bbdaf0375',
-    (0, 'look0'): '9714b42fe8f8f68c707c3f7650c81238d7c54bdb54d3275a51b17f5f5e0a8374',
-    (90, 'look0'): '0b11d4833a0763061a678c94da78f0eb2cc54d57dd80074f08caa99dc7ad93db',
-    (180, 'look0'): 'c5e4e9683a77636e2f2e6776cbeb43bf41df0be5dc9a863c3b2039217cb698e7',
-    (270, 'look0'): 'a7c51204950eddaf8d8788ba5052643bbe5d048af672a72c26a68403ad317524',
-    (0, 'look1'): '6dce1d45f7a85946b4ea42a09499e716f59dd6c31b4caacd4ea5df7bfb775e48',
-    (90, 'look1'): '10d8c5f7cf905ffa31e55408f63f2f12bf1b81833d38d7486f01ade1b05ce630',
-    (180, 'look1'): '11a90274970ae12833ee0b731d436d47b7df2172635cd80dcb9ef9c1bbf59699',
-    (270, 'look1'): '904e1af2cf7ec67a7115dfd9adc3fe38ef5c812c305067acd2e712be8a0ca75e',
-    (0, 'look2'): 'beaa58e9c1898549beb687c92951e69754ceb7bb0719bf9e68c6c4c8c0b3e09b',
-    (90, 'look2'): 'bd779df85131123f14f80bb653bcf51384b487b77a2bb0ab4be0a38e3ae98973',
-    (180, 'look2'): 'b25dc1ec5d014ebac9afcf2f67b8c8a77f757b7b7a334ff248d39509fa0c3aa9',
-    (270, 'look2'): '5526f309b00efb2dac6fa82313ea97a4554786925a72631cd86a2fb6cb7e770f',
-    (0, 'settings'): 'f73766bd07ab7f45b326648373af9a88454808500b7fc5a2de36bcf2c5351fcb',
-    (90, 'settings'): '01aa5970bbd1e2f05f0a9745522dc2afd197980211b62bdfb15c99c898379760',
-    (180, 'settings'): '392fce2af25ce3cdc2da347b5dd1bc3bcd370977fe7204f72a4b0ecda460e3fc',
-    (270, 'settings'): '0b6bb67ed9430fbb713db0fff7b582cf82aa855afd37d3fe4ab09fd2bdbe90bf',
+    (0, 'menu'): 'a3d0a033b3b6ac11e186ad15dd68cbb9d89597d71090a902e878b430fea09754',
+    (90, 'menu'): 'f718468282124112ec9bd8ff068b174bcad62aa802a5055adfd79e5a5961d8a6',
+    (180, 'menu'): '3d834c26abf0ade4c2c93192f83f0a8820d692bb5a3f2a56e029bc0f233b689e',
+    (270, 'menu'): '442170d4805fb24cb8c75f20cd13082193fb96cf304670e2b65f64983b2d91f2',
+    (0, 'picture'): 'c7f247b1e89ee414749f43ca389b203f4ca3787e3d1121cc9d848527c0ea5c36',
+    (90, 'picture'): '8322c560bf4a27d2fb4e65c80306d697154c5a950a742cda0b222293e9fb3043',
+    (180, 'picture'): 'b88935410211f116992fedc9dc401d1cbdcbf409343f937db80bc68e54bc65e7',
+    (270, 'picture'): 'accbff39c816afb5b488a691063a544147b27436093aa1239815b772465f9455',
+    (0, 'white'): '7e4dd62e6611649a7f1c226473138bbbf6cb5b832d8144260a35b52813d6512a',
+    (90, 'white'): 'a9f9c1b065a3a5fc20b58fc1c3ffbf03b1eb60ed2906db3e39ad586bec3c1530',
+    (180, 'white'): 'a7316048b5e9f28b7a5a8be6878f45ca7298cab6f393fcc835064d9d99d81a44',
+    (270, 'white'): 'ad1fb138de1c087c710561c0d5175d9ebc21ecc6c0851ded50169ef5616304c0',
+    (0, 'hub'): '15f6fc684233b3cb94086f3a121763a48fdcdf07d172673365b3e9de84cbc823',
+    (90, 'hub'): '76ca2c30e7306bc727c0e492991922542189e28db8b22a7a9a2420d22a2246d7',
+    (180, 'hub'): '383a463f11066dfd7359c5dcf5cd8f0262130403cbada063a9b63865a0b854f7',
+    (270, 'hub'): 'c3e9a1e69b388932dc8f01cca87285b402a06245ce0ea447e5866a7c70045043',
+    (0, 'colour'): 'e0f2a81a061375fcbd0a0b9f24e8f601b425f64491c0c354a365a1790d9808bc',
+    (90, 'colour'): '5d0ce4d410d197f23e0744c44f57b1e5b764e9c405bf10c8fbfc0c6a0c63413b',
+    (180, 'colour'): '21b2664955f1a4668dd215e89a6b62fac21c0cd8c571092c2c2770b2942b8c10',
+    (270, 'colour'): 'b8c919a4fe99caeda869bcd80c572480513221c2b16bc826e105c502a565e20a',
+    (0, 'osd'): '946fbcc33b80ff2e0630de4d88f0e9d4c0737c55b01672f00153c723c01b853c',
+    (90, 'osd'): '4b668a4f02b7c0b9cab0ef611332ba61c91f2f6fa0ecdd27f8679474b7705734',
+    (180, 'osd'): 'ea8d269a4953cdbca2e28382b3459a5319b79c30ba94875f9f26a3cf908f04d6',
+    (270, 'osd'): '64c55f9c6cf5a9115da2ffc557c786a6e7ec851d7e0ace03cffd7e179b6006ed',
+    (0, 'led'): '16a3f6f1ef22b72369906fe0fd117f428d63205a2246fb1fdad0a6fbf39b95ac',
+    (90, 'led'): '5237623128fa3a40da328b4f3ac1af0396b748f45634e11be02ceaa10336832d',
+    (180, 'led'): 'cfdbf97216e15b9e6b7bbebd4607ebc283e68dc1d97df237fa7d5a75ffcd6601',
+    (270, 'led'): '7398e0e1a845a8721cc526a7e1fa96396aeb83591f636228031be487699415b2',
+    (0, 'look0'): 'a71d47c7add7030f768307ced1df500d19624eee9c7d589666a1ed669acdbab7',
+    (90, 'look0'): '73b896556ff5421e58f795dfa98ca0cee4f46668b2d18ee47daa796ceb552bcf',
+    (180, 'look0'): '52c1ffcf5c6857d624cb6ca28445f1337d2a950658687907d0537ef1362fed9e',
+    (270, 'look0'): '4f693e4c7fa9a6cecad88e922225358ae5334277b46671312f51da7785c0881c',
+    (0, 'look1'): '7136bd6b0f8755de853b80f893fbadfa3bed0c74a02a09db0e990282470e32b2',
+    (90, 'look1'): '30b71594064ed38c75de3183b4afbcfe925f05a2383b869ed75f56cad38638a3',
+    (180, 'look1'): '0a53a7960aa44e35aca0c3a74bf7b5c2ef30805489bcb96b947712097099ecdf',
+    (270, 'look1'): 'd88ed7da2a64af516f22e555900104f75dd3363d3ac7683b5a7722cc845e6118',
+    (0, 'look2'): 'e62347c495f425794a0e678b796ec34de6abe8da1097c90ba07ca031a1f11998',
+    (90, 'look2'): 'f1f41ace9d6b7790b3e6099ae5917b2bd496bab18d629bcee6c4dfff5182c960',
+    (180, 'look2'): '521196a3aae48baaa828e87797270410e067feea2c7728989b3863f91c50d308',
+    (270, 'look2'): 'eebce2393368f927a259869df9e665f1c6c5ac272aba1ccd3cea633648644412',
+    (0, 'settings'): 'b929629bed8601341bccc6cbad9bc742d64b5d330278b9cde1f4ae3f970c60ec',
+    (90, 'settings'): '8f72737e9e7f3e264e22722dbfe88cee0620f153dd49e7e1ad995a09f3d2153c',
+    (180, 'settings'): '79dde5f44b6a9b65a1afc0f9f6d1a6f0ecf6721cb08c2e8479b958ac62882205',
+    (270, 'settings'): 'ccd5f9fa76fd1a5c7dfbf8b8a996de9c47a8e4d413ed416a0e28dba431ad88b9',
     (0, 'quick'): '463ed0a8e50120d776990448e2f6885dff8bc090c165cb250ca25b2b2eb71adb',
     (90, 'quick'): 'c1f94f207c90605d222cae741400860a47392b0b25a28addded426f8eb667fb1',
     (180, 'quick'): 'd924daf5839318420760b49f0a75711eef2fc394ee504fc4a3eeaead4717d001',
     (270, 'quick'): '40d245ff39eb9cc8709bc64ee3d3ef4e14234fb818cefcc1beec48decbabf011',
 }
-PINNED_EDIT = '3e371807261fda2f345853e1f35a74e87391346999f81bc6dff6bd6ecf8c3a93'  # picture page, orientation 0, key set rocker5, Contrast in value-edit state
+PINNED_EDIT = '869a35080e167ed820f67e159c0537b944ef22b0f82cc545e0b7842ce17b97e8'  # picture page, orientation 0, key set rocker5, Contrast in value-edit state
 # the bench board's own key set (hw/boards/pcb800869.conf: rocker3), Contrast in value-edit state,
 # orientation 0 and 180; re-pinned on purpose for the rocker3 hint lines (the buttons5 pins were E3.2 v2 equal at
 # 13e9807); the emu2 OSD model must give the same hashes from the DEBUG image's SRAM (E3.2 v2 rerun). Re-pinned on
@@ -115,10 +116,10 @@ PINNED_EDIT = '3e371807261fda2f345853e1f35a74e87391346999f81bc6dff6bd6ecf8c3a93'
 # PINNED_EDIT_BOARD) for the slider as a window (spec/osd/STYLE.md "Sliders"): the round thumb is a handle bar at the
 # exact fill end; the list pages (PINNED) did not change
 PINNED_EDIT_BOARD = {
-    0: 'c83c6e5057f8970cb3aa486e78c875eaf8c9b66b704e05b0b184883e953a0f3d',
-    90: 'fb20cdd633b57f22616cb215b03fe5cee31d3b33459c7b5e02274f0354b2d182',
-    180: '9f2a392b322818fcfde697d317503e90d8440cd263b35fddf4db898661983d3d',
-    270: 'c0cdd9a44d99a703e9b4463c30b56c6b866e3a7409b4ffd8ff0b8d862f3b287a',
+    0: 'c92495d64b7c22e3b14eee897f50952ef1e04c1f60270713af6bef4abc80814a',
+    90: '9382d2d1247a754ef97e7440a03db290ceac06a5722b357493a1054c1d28b906',
+    180: '2acba98844973eab0d77782c9274efceb00f879801557ac5580ce8ab0f4fe4a0',
+    270: '0a8c6d67080215b9aeca88594f7564cc173c69539928c734b5cbbf335f535fa8',
 }
 
 
@@ -529,30 +530,41 @@ def fresh_equals_patched(data, lay, sc, check_render):
 
 
 def test_hint_from_keyset():
+    """the bottom line of a menu page: the selected row's text, in the change state the keys of the key set before the text of the row or
+    of its choice; every text, with the keys where they come, fits the cells the page keeps for the line"""
     data, prof = bench()
     seen = set()
     for ks in data['keys']['sets']:
         for edit in (False, True):
-            sc = D.layout_pages(data, prof, 0, 'A', keyset=ks, edit=edit)['scenes']['picture']
-            shown = {k[4] for k in sc.hint_keys}
-            assert len(shown) == 1 and not any('{' in t or t.strip() == '-' for t in shown), shown
-            seen |= shown
-            has_edit = D.has_state(data['keys'], ks, 'edit')
-            _x, texts, n = sc.line
-            sel = next(r['label'] for r in D.load_menu(data['menu_path'], 'picture', '0') if r['state'] == 'selected')
-            assert shown == {texts[sel if edit and has_edit else None]}, (ks, edit, shown)
-            assert {k[1] for k in sc.hint_keys} == set(range(n))  # as many cells as the widest text takes
-            assert all(D.text_width(data['metrics'], t, sc.ctx['em_hint']) <= n * sc.ctx['tile_w'] for t in texts.values())
-            assert all(t.endswith(data['lines'][('picture', r)]) for r, t in texts.items() if r), texts
-            if not has_edit:  # a key set without edit state: the list page and its hint, never a '-' line
-                lst = D.layout_pages(data, prof, 0, 'A', keyset=ks)['scenes']['picture']
-                assert [r['cells'] for r in sc.rows] == [r['cells'] for r in lst.rows]
-            ctx = D.layout_pages(data, prof, 0, 'A', keyset=ks)['ctx']
+            lay = D.layout_pages(data, prof, 0, 'A', keyset=ks, edit=edit)
+            ctx = lay['ctx']
+            for page, sc in lay['scenes'].items():
+                if not sc.line:
+                    continue
+                n, m, em, tw = sc.line.n, data['metrics'], sc.ctx['em_hint'], sc.ctx['tile_w']
+                menu = {r['label']: r for r in D.load_menu(data['menu_path'], page, '0')}
+                has_edit = D.has_state(data['keys'], ks, 'edit')
+                keys = D.hint_text(sc.ctx, 'edit', False) if has_edit else ''
+                assert sc.line.keys == keys and '{' not in keys, (ks, keys)
+                assert (sc.line.nkeys == 0) == (not keys) and sc.line.nkeys * tw >= D.line_width(m, keys, em)
+                for label, (own, by) in sc.line.rows.items():
+                    assert own and D.line_width(m, own, em) <= n * tw, (ks, page, own)
+                    if keys and menu[label]['vkind'] in D.NUMBER_KINDS + ('enum',):
+                        for t in by or [own]:
+                            assert D.line_width(m, t, em) <= (n - sc.line.nkeys) * tw, (ks, page, t)
+                assert {k[1] for k in sc.hint_keys} == set(range(n)), (ks, page)
+                shown = {k[4] for k in sc.hint_keys}
+                sel = next((r['label'] for r in menu.values() if r['state'] == 'selected'), None)
+                if sel in sc.line.rows and page == 'picture':
+                    own, by = sc.line.rows[sel]
+                    want = {own} | ({keys} if edit and has_edit else set())
+                    assert shown == want, (ks, edit, shown)
+                    seen |= shown
             for state in ('list', 'edit'):
                 for short in (False, True):
                     text = D.hint_text(ctx, state, short)
                     assert (text is None) == (not D.has_state(data['keys'], ks, state)) and text != '-', (ks, state)
-    assert len(seen) >= 6, seen  # every key set and state has its own line
+    assert len(seen) >= 3, seen  # the row's text and the keys of the key sets that change a value
 
 
 def test_flash_budget():

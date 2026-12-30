@@ -18,7 +18,7 @@ So no generator or gate holds one of the names itself (docs/porting-guide.md, se
 runs the generators on a tree whose board, chip and panel have other names, and with a second panel.
 
 board()         -> name of the board
-facts(root, b)  -> Facts(chip, sound, dimming, first_only) of the board's file
+facts(root, b)  -> Facts(chip, sound, dimming, first_only, memory) of the board's file
 boards(root)    -> the boards of the firmware: those with a file and a line in hw/tested.conf
 made_dir(b)     -> the folder of the files made for a board
 load(root)      -> Target(board, chip, panel); load(root, b) -> that of board b with its own panel
@@ -28,9 +28,9 @@ panels(root)    -> {panel: number} of the table
 number(root, p) -> the number of a panel, OWN_FILE without a row
 pair_dir(root, t) -> the folder of the files made for the pair t
 
-  target.py make BOARD [PANEL]    the Makefile's question, either one may be empty. Prints nine words: board, chip, sound (dac, dout, none),
+  target.py make BOARD [PANEL]    the Makefile's question, either one may be empty. Prints ten words: board, chip, sound (dac, dout, none),
                                   dimming (hw-pwm, soft-pwm), first or all (the images there are), panel, own (the board's own pair) or
-                                  other, first board and its chip
+                                  other, first board and its chip, mem (the images use the frame memory) or nomem
   target.py accept PANEL XMP0133  the same for make ACCEPT_ID=: prints the id as the number the firmware compares
 """
 import collections
@@ -55,8 +55,9 @@ OWN_FILE = 15                  # the last number of the image header's 4 bits (s
 
 Target = collections.namedtuple('Target', 'board chip panel')
 # chip: the family of the chip (chip/<family>/). dimming: hw-pwm = an output of the chip dims, soft-pwm = the enable pin by Timer1.
-# first_only: no image but a first one and trial images (docs/porting-guide.md)
-Facts = collections.namedtuple('Facts', 'chip sound dimming first_only')
+# first_only: no image but a first one and trial images (docs/porting-guide.md). memory: the images use the frame memory in the chip's
+# package, only where the board's file says so: no register tells a chip that has one from its twin without (spec/board/rtd2556t_97.md)
+Facts = collections.namedtuple('Facts', 'chip sound dimming first_only memory')
 SOUND = ('dac', 'dout', 'none')
 
 
@@ -148,13 +149,19 @@ def made_dir(b):
     return '%s/%s' % (os.environ.get('SILMA_MADE_DIR') or MADE, b)
 
 
-def family(root, name):
-    """the chip family (chip/<family>/) of a chip by the name a board's file gives it, '' for a name no file of hw/chips/ has"""
+def chip_file(root, name):
+    """the chip file with the name that a board's file gives its chip, None for a name no file of hw/chips/ has"""
     for path in sorted(glob.glob(os.path.join(root, 'hw', 'chips', '*.conf'))):
         chip = conf.read(path, 'chip', os.path.relpath(path, root))
         if chip.get('chip', 'name') == name:
-            return chip.get('chip', 'family')
-    return ''
+            return chip
+    return None
+
+
+def family(root, name):
+    """the chip family (chip/<family>/) of a chip by the name a board's file gives it, '' for a name no file of hw/chips/ has"""
+    chip = chip_file(root, name)
+    return chip.get('chip', 'family') if chip else ''
 
 
 def facts(root, b):
@@ -164,7 +171,7 @@ def facts(root, b):
         stop('no board %s (%s)' % (b, rel))
     try:
         c = values.read(root, 'board', b)
-        chip = family(root, c.get('board', 'chip'))
+        chip = chip_file(root, c.get('board', 'chip'))
     except conf.ConfError as e:
         stop(str(e))
     if not chip:
@@ -172,9 +179,12 @@ def facts(root, b):
     sound = c.get('board', 'audio')
     if sound not in SOUND:
         stop('%s: audio = %s: an image needs one of %s' % (rel, sound, ', '.join(SOUND)))
+    memory = c.get('board', 'frame memory') == 'used'
+    if memory and not chip.get('chip', 'frame memory'):
+        stop('%s: frame memory = used: the chip %s has none (%s)' % (rel, c.get('board', 'chip'), chip.path))
     dims = c.get('pins', 'backlight dimming')
     own = dims and 'with option ' not in dims       # a pin that only some copies use does not dim the board as delivered
-    return Facts(chip, sound, 'hw-pwm' if own else 'soft-pwm', c.get('board', 'status') != 'works')
+    return Facts(chip.get('chip', 'family'), sound, 'hw-pwm' if own else 'soft-pwm', c.get('board', 'status') != 'works', memory)
 
 
 def chip_of(root, b):
@@ -230,7 +240,8 @@ def main(argv):
     if not NAME.fullmatch(b):
         stop('BOARD=%s is no board name (small letters, digits, _)' % b)
     t, f = load(ROOT, b, ''.join(argv[3:]) or None), facts(ROOT, b)
-    print(*t[:2], f.sound, f.dimming, 'first' if f.first_only else 'all', t.panel, 'own' if t.panel == own_panel(ROOT, b) else 'other', *first())
+    print(*t[:2], f.sound, f.dimming, 'first' if f.first_only else 'all', t.panel, 'own' if t.panel == own_panel(ROOT, b) else 'other', *first(),
+          'mem' if f.memory else 'nomem')
     return 0
 
 

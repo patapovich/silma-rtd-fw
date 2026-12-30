@@ -13,6 +13,7 @@
 #include "chip/chip.h"
 #include "hal/clk.h"
 #include "hal/reg.h"
+#include "ip/scaler/dport_idx.h"
 #include "ip/scaler/scaler.h"
 #if SILMA_FRAMEMEM
 #include "hal/delay.h"
@@ -54,6 +55,8 @@
  * a quarter more
  */
 #define STORE_FIFO_PIXELS 10240u
+/* display lines before the picture's first one the reading starts at */
+#define STORE_READ_BEFORE 4u
 /* scaler_store_lead of a display that does not follow the input */
 #define STORE_OWN 0xFFu
 /*
@@ -138,14 +141,13 @@ static struct {
 bool XDATA scaler_deep;
 #endif
 
-static void dport(const uint8_t CODE *p, uint8_t n)
+/* the format values of the panel from @i up to @end, each to its index */
+static void dport(uint8_t i, uint8_t end)
 {
-	uint8_t i;
-
-	for (i = 0u; i < n; i++) {
-		reg_wr(DTG_FMT_IDX_REG, p[PANEL_DPORT_IDX(i)]);
-		reg_wr(DTG_FMT_DATA_REG, p[PANEL_DPORT_VAL(i)]);
-	}
+	do {
+		reg_wr(DTG_FMT_IDX_REG, dport_idx[i]);
+		reg_wr(DTG_FMT_DATA_REG, panel.dport[i]);
+	} while (++i != end);
 }
 
 /* the display free run, see seq/display_freerun.tsv steps 2-32 */
@@ -156,14 +158,14 @@ void scaler_display_init(void) BANKED
 	/* D-domain dither off: a steady D CRC; a shown picture turns it on (design:dither) */
 	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
 	/* sync ends, background and active windows (panel profile) */
-	dport(panel.dport_a, PANEL_DPORT_A_LEN);
+	dport(0u, PANEL_DPORT_A_LEN);
 	/* the last-line registers show the DV total */
 	reg_upd(DTG_LAST_LINE_H_REG, DTG_LAST_LINE_H_SEL_MASK, DTG_LAST_LINE_H_SEL_DV_TOTAL);
 	/* free run, background forced, output and timing run */
 	reg_wr_byte(DTG_CTRL, DTG_CTRL_FORCE_EN_ON | DTG_CTRL_FORCE_BG_EN_ON | DTG_CTRL_DOUT_EN_ON |
 				      DTG_CTRL_DTIME_EN_ON);
 	/* M:N off, H total, last line, watchdog, free-run V totals (panel profile) */
-	dport(panel.dport_b, PANEL_DPORT_B_LEN);
+	dport(PANEL_DPORT_A_LEN, PANEL_DPORT_LEN);
 }
 
 #if CHIP_REGS_ANY_STATE
@@ -1218,7 +1220,7 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 }
 
 /* the same steps without a delay: nothing ties the display frame to the input's */
-void scaler_store_own(uint32_t len, uint8_t rate) BANKED
+void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top) BANKED
 {
 	uint8_t in = reg_rd(MEM_IN_CTRL_REG);
 	uint8_t out = reg_rd(MEM_MAIN_CTRL_REG);
@@ -1229,7 +1231,9 @@ void scaler_store_own(uint32_t len, uint8_t rate) BANKED
 	frame_mem_restart();
 	store_words(store_pic.h);
 	store_geometry();
-	reg_wr(MEM_MAIN_READ_VSTART_REG, MEM_MAIN_READ_VSTART_VSTART_FRAME + SCALER_STORE_LATER);
+	top -= STORE_READ_BEFORE;
+	reg_wr(MEM_MAIN_READ_VSTART_HI_REG, (uint8_t)(top >> MEM_LO_BITS));
+	reg_wr(MEM_MAIN_READ_VSTART_REG, (uint8_t)top);
 	store_guard(len, rate);
 	store_start(in, out | MEM_MAIN_CTRL_FRC_STYLE_ON, STORE_SOURCE);
 }
@@ -1249,6 +1253,7 @@ uint8_t scaler_store_out(void) BANKED
 	reg_fwr(CLK_SYS_SEL_FIFO, CHIP_FIFO_CLK_SEL_M2PLL);
 	if (scaler_store_lead == STORE_OWN) {
 		store_guard(0u, 0u);
+		reg_wr(MEM_MAIN_READ_VSTART_HI_REG, REG_FIELDS_OFF);
 		reg_wr(MEM_MAIN_READ_VSTART_REG, REG_FIELDS_OFF);
 		out &= (uint8_t)~MEM_MAIN_CTRL_FRC_STYLE_MASK;
 	} else if (scaler_store_lead == STORE_TURNED) {
@@ -1266,6 +1271,12 @@ uint8_t scaler_store_out(void) BANKED
 	store_start(in, out, CHIP_MEM_MAIN_SOURCE_CAPTURE);
 	scaler_store_lead = 0u;
 	return was;
+}
+
+void scaler_turn_stop(void) BANKED
+{
+	if (scaler_store_lead == STORE_TURNED)
+		reg_wr(MEM_TURN_CTRL_REG, MEM_TURN_CTRL_CLK_ON);
 }
 
 /* the flags of both FIFOs of the frame memory start again at 0 */

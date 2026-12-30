@@ -35,6 +35,7 @@
 #include "ip/hdmi_rx/phy.h"
 #include "ip/measure/measure.h"
 #include "ip/osd/osd.h"
+#include "ip/osd/osd_line.h"
 #include "ip/dpll/dpll.h"
 #include "ip/scaler/scaler.h"
 #include "lib/panel.h"

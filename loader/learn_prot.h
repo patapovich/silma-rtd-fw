@@ -155,12 +155,12 @@
  * the compiler lays them out, then how the board wires the lanes
  */
 #define LD_BASE  0xDC00u
-#define LD_PORT  138u /* the size of the struct, checked by loader/learn_link.c */
-#define LD_SWAP  138u /* a bit a lane, set = P and N swapped */
-#define LD_SEL32 139u /* the lanes 3 and 2 come from */
-#define LD_SEL10 140u /* the lanes 1 and 0 come from */
-#define LD_ORDER 141u /* the same in the packet stage */
-#define LD_USED  142u
+#define LD_PORT  111u /* the size of the struct, checked by loader/learn_link.c */
+#define LD_SWAP  111u /* a bit a lane, set = P and N swapped */
+#define LD_SEL32 112u /* the lanes 3 and 2 come from */
+#define LD_SEL10 113u /* the lanes 1 and 0 come from */
+#define LD_ORDER 114u /* the same in the packet stage */
+#define LD_USED  115u
 #define LD_LEN   160u
 
 /* ip/sar_adc/sar_adc.h SAR_ADC_LINES; a host reads the results itself */

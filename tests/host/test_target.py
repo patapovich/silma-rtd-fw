@@ -159,7 +159,7 @@ def second_panel(d):
     says = '--eval=ask: ; @echo "$(VARIANT) $(filter -DSILMA_ACCEPT_ID=%,$(CFLAGS)) $(foreach s,$(CSRCS),$(if $(filter -DSILMA_ACCEPT_ID=%,$(call mflags,$(s))),$(s)))"'
     rc, out = run(d, word + ['ACCEPT_ID=XMP0133', says, 'ask'], make=True)
     check('make ACCEPT_ID=: a build of its own', (rc, out.split()) == (
-        0, [NEW[T.board] + '-id-XMP0133', '-DSILMA_ACCEPT_ID=0x61B03301UL', 'svc/svc_panel_id.c']), out)
+        0, [NEW[T.board] + '-id-XMP0133', '-DSILMA_ACCEPT_ID=0x61B03301UL', 'build/board/%s/panel_profile.c' % NEW[T.board]]), out)
     os.environ['ACCEPT_ID'] = 'XMP0133'
     rc, out = run(d, word + [says, 'ask'], make=True)
     del os.environ['ACCEPT_ID']

@@ -1,7 +1,7 @@
 area	warn_free_bytes	limit
 iram	16	budget.toml [data] limit_end (0x80; upper IRAM 0x80-0xFF: the stack, then the IDATA area)
 idata	4	0xFF, from budget.toml [idata] start (the IDATA area above the stack)
-main	512	budget.toml [areas] main_end (0x6FFF; spec/image.md BM1)
+main	512	budget.toml [areas] main_end (0x6EFF; spec/edp/panel_block.md)
 hicode	512	budget.toml [areas] hicode_end (0xFDFF)
 bank1	512	budget.toml [areas] bank1_end (docs/banking.md)
 bank2	0	budget.toml [areas] bank2_end (docs/banking.md "Bank 2")

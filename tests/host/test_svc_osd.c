@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ip/osd/osd_tables.h"
+#include "ip/osd/osd_line.h"
 #include "ip/osd/osd_tiles.h"
 #include "lib/info_calc.h"
 #include "lib/key_timing.h"
@@ -144,6 +145,20 @@ static uint16_t last_arg(const char *verb, uint8_t n)
 	int i = last(verb);
 
 	return i < 0 ? NO_CALL : fake_call_at((uint16_t)i)->arg[n];
+}
+
+/* the log holds a stop of timer @t */
+static bool timer_stopped(uint16_t t)
+{
+	int i;
+
+	for (i = (int)fake_calls() - 1; i >= 0; i--) {
+		const struct fake_call *c = fake_call_at((uint16_t)i);
+
+		if (strcmp(c->verb, "k_timer_stop") == 0 && c->arg[0] == t)
+			return true;
+	}
+	return false;
 }
 
 /* the time of the last start of timer @t (NO_CALL without one) */
@@ -2635,7 +2650,7 @@ static void test_fade(void)
 	fade_steps(2u);
 	fake_forget();
 	EXPECT_EQ(svc_osd_place(OSD_PG_PLACE_DEFAULT), E_OK);
-	EXPECT_EQ(last_arg("k_timer_stop", 0), TMR_OSD_FADE); /* the fade ends */
+	EXPECT(timer_stopped(TMR_OSD_FADE), "%s", "the fade ends");
 	EXPECT(fake_call_at((uint16_t)last("osd_blend"))->arg[1] == OSD_BLEND_CARD, "%s",
 	       "the card blend after the key");
 	fake_forget();
@@ -3163,7 +3178,7 @@ static void test_glide(void)
 	fake_script("osd_page_bars", still, 1u);
 	EXPECT_EQ(osd_value(1u, 40u), E_OK);
 	EXPECT_EQ(last_arg("osd_page_bars", 0), 0u);
-	EXPECT(last("k_timer_start") < 0, "%s", "nothing to move: no timer");
+	EXPECT(timer_ms(TMR_OSD_FADE) == NO_CALL, "%s", "nothing to move: no timer");
 
 	/* one frame after the other: a step (16 ms) per frame at 60 Hz, two at 30 Hz */
 	for (hz = 0u; hz < 2u; hz++) {
@@ -3195,7 +3210,7 @@ static void test_glide(void)
 		/* another value on the way: the timer that runs is left alone */
 		fake_forget();
 		EXPECT_EQ(osd_value(1u, 60u), E_OK);
-		EXPECT(last("k_timer_start") < 0, "%s", "a glide that runs goes on");
+		EXPECT(timer_ms(TMR_OSD_FADE) == NO_CALL, "%s", "a glide that runs goes on");
 		/* the last step: the next event finds nothing to do */
 		fake_script("osd_page_bars", still, 1u);
 		fade_all();
@@ -3266,7 +3281,7 @@ static void test_glide(void)
 	forget_calls();
 	EXPECT_EQ(svc_osd_redraw_value(1u, 40u), E_OK);
 	EXPECT_EQ(last_arg("osd_page_bars", 0), OSD_PAGE_BARS_JUMP);
-	EXPECT(last("k_timer_stop") < 0, "%s", "a redraw leaves the fade running");
+	EXPECT(!timer_stopped(TMR_OSD_FADE), "%s", "a redraw leaves the fade running");
 	fade_all();
 
 	/* the overlay off: no glide, the fill end jumps */
@@ -3311,8 +3326,142 @@ static void test_glide(void)
 	memset(&svc_in, 0, sizeof(svc_in));
 }
 
+/* the ms a viewer rests on a row before its bottom line comes (svc_osd.c OSD_LINE_REST_MS) */
+#define LINE_REST_MS 250u
+
+/*
+ * the viewer rests on the row the shown page has: the timer, then the two tiles of its text, one a
+ * step; it is ready then and waits for the next frame edge
+ */
+static void line_made(void)
+{
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_NEW }, 1u);
+	fake_script("osd_line_step", (const uint16_t[]){ 0u, 1u }, 2u);
+	svc_osd_run(EV_TIMER);
+	EXPECT(last("osd_line_step") < 0, "%s", "the timer's handler makes no tile");
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(fake_count("osd_line_step"), 1u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(fake_count("osd_line_step"), 2u);
+	EXPECT(last("osd_line_put") < 0, "%s", "not before a frame edge");
+}
+
+/* a menu page shown with its bottom line on */
+static void line_shown(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fake_osd_shows(1u);
+	settle();
+	fake_forget();
+	line_made();
+	fade_steps(3u);
+	EXPECT(fake_count("osd_line_put") == 1u && last_arg("osd_line_put", 0) == 1u, "%s", "on");
+	fake_forget();
+}
+
+/*
+ * the bottom line of a menu page (spec/osd/STYLE.md "Bottom line"): the page shows without it and
+ * waits for nothing; it comes when the viewer rests on a row, all at once at a frame edge; it goes
+ * with the cursor, with a choice that has another text and into another state, never on its own
+ */
+static void test_line(void)
+{
+	start();
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
+	EXPECT(timer_ms(TMR_OSD) == NO_CALL, "%s", "hidden: nobody reads a row");
+	svc_osd_run(EV_OSD_SHOW);
+	fake_osd_shows(1u);
+	settle();
+	EXPECT(last("osd_visible") >= 0 && last("osd_line_step") < 0, "%s", "the page first");
+	EXPECT_EQ(timer_ms(TMR_OSD), LINE_REST_MS);
+
+	/* a row without a text: nothing more */
+	fake_forget();
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(fake_count("osd_page_line") == 1u && last("osd_line_step") < 0 &&
+		       timer_ms(TMR_OSD) == NO_CALL,
+	       "%s", "no text");
+
+	/* the cursor goes on while the tiles are made: no more of them, the new row's in its time
+	 */
+	line_shown();
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_NEW }, 1u);
+	EXPECT_EQ(svc_osd_select(2u), E_OK);
+	svc_osd_run(EV_OSD_STEP);
+	fade_steps(3u);
+	EXPECT_EQ(last_arg("osd_line_put", 0), 0u);
+	EXPECT(last("osd_line_put") > last("osd_page_select_put"), "%s", "with the cursor");
+	EXPECT_EQ(timer_ms(TMR_OSD), LINE_REST_MS);
+	svc_osd_run(EV_OSD_STEP);
+	fake_forget();
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_NEW }, 1u);
+	svc_osd_run(EV_TIMER);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(fake_count("osd_line_step"), 1u);
+	EXPECT_EQ(svc_osd_select(3u), E_OK);
+	svc_osd_run(EV_OSD_STEP);
+	fade_steps(3u);
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT(fake_count("osd_line_step") == 1u && last("osd_line_put") < 0, "%s",
+	       "the row left: its text is dropped");
+	EXPECT_EQ(timer_ms(TMR_OSD), LINE_REST_MS);
+
+	/* the text is in the glyph slots already: on at the next edge without a tile */
+	fake_forget();
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_SAME }, 1u);
+	svc_osd_run(EV_TIMER);
+	fade_steps(3u);
+	EXPECT(last("osd_line_step") < 0 && last_arg("osd_line_put", 0) == 1u, "%s", "the same");
+
+	/* a value: the line stays with its text, goes when the choice has another one */
+	fake_forget();
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_SAME }, 1u);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
+	fade_steps(2u);
+	EXPECT(last("osd_line_put") < 0 && timer_ms(TMR_OSD) == NO_CALL, "%s", "it stays");
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_NEW }, 1u);
+	EXPECT_EQ(osd_value(1u, 41u), E_OK);
+	fade_steps(2u);
+	EXPECT_EQ(last_arg("osd_line_put", 0), 0u);
+	EXPECT_EQ(timer_ms(TMR_OSD), LINE_REST_MS);
+
+	/* another state of the page: off once the page is hidden, before the list plays */
+	line_shown();
+	EXPECT_EQ(osd_edit(1u, SVC_OSD_EDIT_ON), E_OK);
+	EXPECT(last("osd_line_put") < 0, "%s", "it fades out with the page");
+	fade_all();
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(last_arg("osd_line_put", 0), 0u);
+	EXPECT(first("osd_line_put") < first("osd_page_edit"), "%s", "before the list");
+
+	/* the menu goes while the tiles are made: no more of them */
+	line_shown();
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_NEW, OSD_LINE_NEW }, 2u);
+	EXPECT_EQ(osd_value(1u, 42u), E_OK);
+	fade_steps(2u);
+	svc_osd_run(EV_TIMER);
+	fake_forget();
+	svc_osd_run(EV_OSD_HIDE);
+	svc_osd_run(EV_OSD_STEP);
+	fade_all();
+	EXPECT(last("osd_line_step") < 0 && last("osd_line_put") < 0, "%s", "hidden: none");
+
+	/* a pressed row while the line waits for its edge: both come */
+	line_shown();
+	fake_script("osd_page_line", (const uint16_t[]){ OSD_LINE_NEW }, 1u);
+	EXPECT_EQ(osd_value(1u, 43u), E_OK);
+	svc_osd_press(1u);
+	fade_steps(3u);
+	EXPECT(last_arg("osd_page_press", 0) == 1u && last_arg("osd_line_put", 0) == 0u, "%s",
+	       "the press and the line");
+}
+
 int main(void)
 {
+	test_line();
 	test_quick();
 	test_quick_menu();
 	test_place();

@@ -134,7 +134,8 @@ breadcrumb open from two earlier boots, display_power skipped); 0x0C E_CLK (no R
 (efuse read not done or outside the window: table drive, information only); 0x0E E_PHY_RB (PHY read-back differs);
 0x0F E_DVS (no D V sync, timing generator or DPLL not running at the backlight check); 0x10 E_FIFO (eDP FIFO error
 flag at the backlight check); 0x11 E_AUX_LT (AUX failure inside training); 0x12 E_AUX_STUCK (AUX engine still busy
-after an abort, twice in a row); 0x2D E_PANEL_ID (the panel says it is another one: FAULT without a second try, `panel_id.md`).
+after an abort, twice in a row); 0x2D E_PANEL_ID (the panel says it is another one: FAULT without a second try, `panel_id.md`); 0x2E E_PANEL_DATA (the image's data of the panel are
+bad: FAULT for the whole run, every command as with E_CLK, `panel_block.md`).
 
 What the panel said about itself: the panel id record at XDATA D8D0 (`panel_id.md`).
 

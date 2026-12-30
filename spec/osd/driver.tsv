@@ -86,6 +86,9 @@ meas_select_put_cyc	16724	cycles, emu2: the slowest osd_page_select_put of a cur
 meas_select_put_lines	83	16 B code lines, emu2: that call
 select_put_us	1200	us, upper bound of the put call of a cursor move without its edge wait
 select_edge_us	4200	us, upper bound of the put call with its edge wait (svc_osd OSD_MOVE_EDGE_WAIT_MS = fade_edge_wait_ms - 1 = 3 ms); under the 5 ms handler limit of kernel/k.h
+meas_line_step_cyc	67759	cycles, emu2: the slowest osd_line_step (one tile of the bottom line made from its letters and turned for 270 degrees, 216 port writes), interrupts not counted
+meas_line_step_lines	109	16 B code lines, emu2: that call
+line_step_us	3500	us, upper bound of one tile step of the bottom line (svc_osd EV_OSD_STEP in OSD_LN_LOAD); under page_step_us
 meas_bars_cyc	9197	cycles, emu2: the slowest osd_bars_step of a slider glide (the bar and the handle of the value-edit state, or a round end that fills or empties), interrupt cycles included
 meas_bars_lines	139	16 B code lines, emu2: that call
 bars_step_us	900	us, upper bound of one glide step of the slider bars (osd_bars_step, the writes end this long after the display enable stop at most)

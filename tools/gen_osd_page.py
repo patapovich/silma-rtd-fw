@@ -17,6 +17,7 @@ import collections
 import argparse
 import copy
 import functools
+import math
 import os
 import re
 import sys
@@ -108,6 +109,8 @@ def cell_2bit(glyph, cols):
         raise PageError('2-bit colours %s break the shared bit 3 rule' % (cols,))
     if c0 == 8:                         # the chip tests only the low three bits of colour 0
         raise PageError('2-bit colours %s: entry 8 as colour 0 shows as clear' % (cols,))
+    if 0 in cols[1:]:                   # only level 0 is clear in it
+        raise PageError('2-bit colours %s: entry 0 at the levels 1-3 is drawn, not clear' % (cols,))
     return G.pack_fields(G.CHAR, WORD_BYTES, [
         ('form', form_code('2-bit glyph')), ('2bit_hi03', c0 >> 3), ('2bit_hi12', c1 >> 3),
         ('2bit_c3', c3 & 7), ('2bit_c0b2', c0 >> 2 & 1), ('2bit_glyph', glyph), ('2bit_c0lo', c0 & 3),
@@ -238,7 +241,7 @@ def build_page(data, panel, orient, page, tiles, variant=None):
     for r in sc.rows:
         rowcmd += G.pack_row_cmd(r['h'], len(r['cells']))
         for c in r['cells']:
-            cells += pack_cell_blank(c[1], c[2]) if c[0] == 'b' else pack_cell_2bit(index[c[1]], c[2])
+            cells += pack_cell(c, index)
     wins = [(w['n'], G.pack_window_box(w), pack_round_word(w))
             for w in sc.windows]
     raw = sum(len(g) for g in glyphs)
@@ -908,7 +911,42 @@ def page_layout(data, panel, orient, page, pages=None, edit=False, select=None):
     value-edit state; select: {page: item label or None} = the selection moved (osd_design.select_menu)"""
     lay = D.layout_pages(data, panel, orient, data['style']['default_variant'], pages=pages or D.page_set(data, page),
                          edit=edit, select=select)
-    return lay, lay['scenes'][page]
+    return lay, line_off(lay['scenes'][page])
+
+
+def line_with(sc, cells):
+    """the scene @sc with the tile cells of its bottom line replaced by @cells (rows copied, rest shared)"""
+    cur = copy.copy(sc)
+    cur.rows = [dict(r, cells=list(r['cells'])) for r in sc.rows]
+    at = [(r['cells'], i) for r in cur.rows for i, c in enumerate(r['cells']) if c[0] == 't' and c[1][0] == D.LINE_TILE]
+    if len(at) != len(cells):
+        raise PageError('%d cells for a bottom line of %d' % (len(cells), len(at)))
+    for (row, i), c in zip(at, cells):
+        row[i] = c
+    cur.hint_keys = {c[1] for c in cells}
+    cur.keys = {k for k in sc.keys if k[0] != D.LINE_TILE} | cur.hint_keys
+    return cur
+
+
+def line_off(sc):
+    """the page as it is built: its bottom line is not there yet, the cells draw nothing. The player puts the text into their glyph
+    slots once the viewer rests on a row and gives them their colours then (ip/osd/osd_line.c)"""
+    return line_with(sc, D.line_cells(sc.ctx, sc.line, None)) if sc.line else sc
+
+
+def line_on(sc, label, change=False, choice=0):
+    """the scene of line_off() with the bottom line of row @label (osd_design.line_cells)"""
+    return line_with(sc, D.line_cells(sc.ctx, sc.line, label, change, choice))
+
+
+def line_word(rows, base):
+    """the SRAM word of the first cell of the bottom line in the map rows @rows, whose words start at @base, and its cells: the
+    player writes their colours in one go, so they are side by side"""
+    cells = [c for _h, row in rows for c in row]
+    at = [i for i, c in enumerate(cells) if c[0] == 't' and (c[1][1] if c[1][0] == 'turned' else c[1])[0] == D.LINE_TILE]
+    if at != list(range(at[0], at[0] + len(at))):
+        raise PageError('the cells of a bottom line are not side by side')
+    return base + at[0], len(at)
 
 
 def page_program(data, panel, orient, page, font):
@@ -921,7 +959,7 @@ def page_program(data, panel, orient, page, font):
     turned = orient == 180
     gidx, runs, _pidx = font
     index = GlyphIndex({(('turned', k) if turned else k): i for k, i in gidx.items()})
-    nglyphs = max([*gidx.values(), sc.line[2] - 1 if sc.line else 0]) + 1
+    nglyphs = max([*gidx.values(), sc.line.n - 1 if sc.line else 0]) + 1
     if nglyphs > GLYPH_MAX:
         raise PageError('%d tiles: more than one glyph bank' % nglyphs)
     image, map_base = sram_image(rows, index)
@@ -985,7 +1023,7 @@ def page_program(data, panel, orient, page, font):
         raise PageError('%s at %d: sections out of order' % (page, orient))
     hx, vy = lay['origin'][page]  # osd_design.place_origin: h in position steps, v in lines, panel frame
     flags = (FLAG_BIG if (cw, ch) == BIG_CELL else 0) | (FLAG_DOUBLE if scale == 2 else 0)
-    return dict(map_base=map_base, glyph_base=glyph_base, pos_h=hx, pos_v=vy, places=places, flags=flags, secs=secs,
+    return dict(line_word=line_word(rows, map_base) if sc.line else None, map_base=map_base, glyph_base=glyph_base, pos_h=hx, pos_v=vy, places=places, flags=flags, secs=secs,
                 nglyphs=nglyphs, mode=lay['mode'], scene=sc, image=image, index=index, values=vals, hides=hides,
                 enums=enums, edits=edits, page=page, load=load, digits=digs, sel_built=sel_built, selects=sels,
                 plain=plain, plain_image=pim)
@@ -1008,6 +1046,13 @@ def row_counts(words):
     return [b for i, b in enumerate(words) if i % WORD_BYTES != 1]
 
 
+def pack_cell(c, index):
+    """the word of cell @c; one in CLEAR_RAMP (a bottom line that is not there) is a clear blank, for a glyph draws its levels 1-3 in entry 0"""
+    if c[0] == 't' and c[2] == D.CLEAR_RAMP:
+        return pack_cell_blank((c[1][1] if c[1][0] == 'turned' else c[1])[-1], 0)
+    return pack_cell_blank(c[1], c[2]) if c[0] == 'b' else pack_cell_2bit(index[c[1]], c[2])
+
+
 def sram_image(rows, index):
     """SRAM words 0.. of a page: row commands, the end word, then the map (cells); returns (bytes, map base)"""
     for h, cells in rows:
@@ -1018,7 +1063,7 @@ def sram_image(rows, index):
     for h, rc in rows:
         image += G.pack_row_cmd(h, len(rc))
         for c in rc:
-            cells += pack_cell_blank(c[1], c[2]) if c[0] == 'b' else pack_cell_2bit(index[c[1]], c[2])
+            cells += pack_cell(c, index)
     image += [G.row_end()] + [0] * (WORD_BYTES - 1)
     return image + cells, len(rows) + 1
 
@@ -1394,7 +1439,7 @@ def is_spacer(row):
 
 def compact_scene(sc, label):
     """the compact card of picture item @label (USER Amendment 15): the scene with every row but the item's own
-    rows clear blanks (map writes), the bottom line with the item's text in the next row of text, the windows cut to the two + the
+    rows clear blanks (map writes), the bottom line in the next row of text, the windows cut to the two + the
     card padding of the page above and below, every window that is not the card's off. @sc = the page with no row selected (STYLE.md "Highlight only in the menu", no pill
     outside a menu list; the look of the quick card, one look for both cards).
     Returns (scene, top, height): scene = the full map with the card's windows (the page a viewer sees), top /
@@ -1425,11 +1470,8 @@ def compact_scene(sc, label):
         return dict(x, cells=[('b', tw if c[0] == 't' else c[1], 0) for c in like['cells']],
                     tiles=any(c[0] == 't' for c in like['cells']))
     cur.rows = [x if r0 <= ri < r1 else blank(x, x) for ri, x in enumerate(sc.rows)]
-    _x, texts, _n = sc.line
-    text = texts.get(label, texts[None])
     cur.rows[sc.hint_row] = blank(sc.rows[sc.hint_row], sc.rows[at])
-    cur.rows[at] = dict(sc.rows[at], cells=[('t', c[1][:4] + (text,)) + tuple(c[2:]) if c[0] == 't' else c
-                                            for c in sc.rows[sc.hint_row]['cells']])
+    cur.rows[at] = dict(sc.rows[at], cells=list(sc.rows[sc.hint_row]['cells']))
     cur.like = sc
     cur.card_end = at + 1       # the scene row behind the card's last one
     wins = []
@@ -1564,7 +1606,7 @@ def card_compact(data, page, lay, sc, pim, orient, image, index, places, vals, f
             bar['bar'].update(k0=rec['c0'], k1=rec['c1'])
         out.append(dict(row=num | COMPACT_ROW, label=r['label'], on=lists['on'], off=lists['off'], words=words,
                         tiles=0, scene=cur, box=(top, height), pos=pos, places_on=pon, walk=getattr(cur, 'walk', 0),
-                        places_off=places, cells=cells))
+                        places_off=places, cells=cells, line_word=line_word(rows, len(image) // WORD_BYTES - sum(len(c) for _h, c in rows))[0]))
     # the map words of the cards: a wide gap written too saves a section, but the cards then share fewer of them
     def cells_on(most):
         return [[('sram', a, im[a * WORD_BYTES:b * WORD_BYTES]) for a, b in join_runs(runs, im, keep, most) + line]
@@ -1806,7 +1848,7 @@ def load_row(data, page, sc, font, room):
     need = sorted({pidx[k] for ks in names for k in ks})
     r0, r1 = sc.items[r['label']]['rows']
     # the bottom line has its text on the card too
-    keep = set(slots) | set(range(sc.line[2] if sc.line else 0)) | {gidx[c[1]] for x in sc.rows[r0:r1] for c in x['cells'] if c[0] == 't'}
+    keep = set(slots) | set(range(sc.line.n if sc.line else 0)) | {gidx[c[1]] for x in sc.rows[r0:r1] for c in x['cells'] if c[0] == 't'}
     pool_of = {g: pidx[k] for k, g in gidx.items()}
     free = [g for g in range(room) if g not in keep]
 
@@ -2119,25 +2161,70 @@ class GlyphIndex(dict):
         return k[1]
 
 
+LINE_FIELDS = (('tiles', 1), ('nrows', 1), ('list', 1))
+LINE_ROW_FIELDS = (('text', 1), ('card', 1))
+LINE_ROW_BY = 0x80      # in card: the texts of the row's choices follow its own
+
+
 def line_table(data, progs, store):
-    """the bottom lines of the pages for ip/osd/osd_text.c: (offset of the record per line set, records). Line set n - 1 = the nth
-    page with a bottom line (its number in the program flags, FLAG_LINE_SHIFT); record = glyph slots of the line, the text
-    of the list state, count of menu rows that follow, per row its text while its value is changed (0 = that of the list)"""
-    at, out = [], []
+    """the bottom lines of the pages for ip/osd/osd_line.c: Lines(at, recs, cards, nkeys). Line set n - 1 = the nth page with a
+    bottom line (its number in the program flags, FLAG_LINE_SHIFT), its record at at[n - 1] in recs: LINE_FIELDS (the cells of the
+    line, its menu rows, the entry in cards of the page itself), then per menu row LINE_ROW_FIELDS: its text number (0 = none; those
+    of its choices follow it with LINE_ROW_BY), and its compact card's entry in cards (0 = none): the SRAM word of the line's first
+    cell per orientation. Text 1 = the keys that change a value, which take nkeys cells"""
+    at, out, cards, nkeys = [], [], [[0] * len(D.ORIENTS)], 0
     for page in line_pages(progs):
-        sc = next(p['scene'] for p in progs if p['page'] == page)
-        _x, texts, n = sc.line
+        mine = [p for p in progs if p['page'] == page]
+        sc = mine[0]['scene']
         key = next(iter(sorted(sc.hint_keys)))
-        num = {t: store.line(t, key[2], key[3]) for t in texts.values()}
-        rows = [num[texts[r['label']]] if r['label'] in texts else 0
-                for r in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)]
-        while rows and not rows[-1]:
-            rows.pop()
+        store.line(sc.line.keys, key[2], key[3])
+        nkeys = sc.line.nkeys
+        rows = []
+        for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
+            text, own = sc.line.rows.get(r['label'], ('', []))
+            rec = dict(text=0, card=0)
+            if text and r['kind'] == 'item':
+                rec['text'] = store.line_run([text] + own, key[2], key[3]) if own else store.line(text, key[2], key[3])
+                words = [e['line_word'] for p in mine for e in p['edits'] if e['row'] == num | COMPACT_ROW and 'line_word' in e]
+                if words:
+                    if words not in cards:
+                        cards.append(words)
+                    rec['card'] = cards.index(words) | (LINE_ROW_BY if own else 0)
+                elif own:
+                    rec['card'] = LINE_ROW_BY
+            rows.append(rec)
+        if any(p['line_word'][1] != sc.line.n for p in mine) or any(len(w) != len(D.ORIENTS) for w in cards):
+            raise PageError('%s: the bottom line has other cells in another orientation' % page)
         at.append(len(out))
-        out += [n, num[texts[None]], len(rows)] + rows
-    if at and at[-1] > 255 or len(at) > FLAG_LINES:
-        raise PageError('bottom lines: %d records, the last at %d' % (len(at), at[-1]))
-    return at, out
+        words = [p['line_word'][0] for p in mine]
+        if words not in cards:
+            cards.append(words)
+        out += put_fields(LINE_FIELDS, tiles=sc.line.n, nrows=len(rows), list=cards.index(words))
+        for rec in rows:
+            out += put_fields(LINE_ROW_FIELDS, **rec)
+    if len(at) > FLAG_LINES or len(cards) * 3 > 256 or len(out) > 256:   # the place of a record is one byte
+        raise PageError('bottom lines: %d pages, %d cards, %d bytes' % (len(at), len(cards), len(out)))
+    quarter = sorted({w[1] for w in cards[1:]})
+    first, step = quarter[0], functools.reduce(math.gcd, [q - quarter[0] for q in quarter]) or 1
+    packed = [[0, 0, 0]] + [[w[0], w[2], (w[1] - first) // step] for w in cards[1:]]
+    if any(w[1] != w[3] for w in cards) or max(max(p) for p in packed) > 0xFF:
+        raise PageError('bottom lines: the cells do not fit the packed table: %s' % cards)
+    return Lines(at, out, packed, nkeys, first, step)
+
+
+Lines = collections.namedtuple('Lines', 'at recs cards nkeys first step')
+
+
+def line_defs(store, progs):
+    """the numbers of the bottom lines for ip/osd/osd_tiles.h"""
+    lines, ctx = store.lines, next(p['scene'].ctx for p in progs if p['scene'].line)
+    on, off = pack_cell_2bit(0, ctx['ramps']['hint']), pack_cell_blank(ctx['tile_w'], 0)
+    ats = [('AT_' + k, v) for k, v in field_at(LINE_FIELDS).items()] + \
+        [('ROW_AT_' + k, v) for k, v in field_at(LINE_ROW_FIELDS).items()]
+    return dict(lns=len(lines.at), lnb=len(lines.recs), lnc=len(store.line_pack()[0]), lnw=len(lines.cards), lnt=len(store.line_texts),
+                lntb=sum(map(len, store.line_pack()[1])), lnr7=LINE_ROW_BY, lnq=lines.first, lnqs=lines.step, lnk=lines.nkeys, lnl=LINE_LETTERS, lnh=sum(n for _, n in LINE_FIELDS),
+                lnr=sum(n for _, n in LINE_ROW_FIELDS), lni0=on[0], lni2=on[2], lno0=off[0], lno1=off[1], lno2=off[2],
+                lnat='\n'.join('#define OSD_LINE_%-10s %du' % (k.upper(), v) for k, v in ats))
 
 
 def line_pages(progs):
@@ -2435,6 +2522,10 @@ text_tile = D.text_tile
 
 
 TEXT_WIDER = 0x80   # bit of a letter of a text: the letter before it took one column more than its width
+LINE_TEXTS_MAX = 128  # the bit above a text's number says that the keys stand before it (ip/osd/osd_line.c)
+LINE_PAIR_LEAST = 4  # a pair takes two bytes, each place saves one
+GLYPH_HALF = 0x80    # in a letter's count of byte columns: on a bottom line the pen goes one column more (D.line_step)
+LINE_LETTERS = 40    # most letters of a bottom line (ip/osd/osd_line.h: the free end of the page directory)
 TEXT_RUN = 8        # most pieces of one entry of a text section: 3 bits; 5 bits hold the first piece
 
 
@@ -2473,7 +2564,8 @@ class TextStore:
         # holds more than one byte and the player ends an entry before it takes the next one
         self.text_no, self.glyph_no, self.texts, self.gdata = {}, {}, [[0, 0]], []
         self.pieces = {}
-        self.lines = [], []     # line_table
+        self.lines = None       # line_table
+        self.line_no, self.line_texts, self.line_codes, self.line_runs, self.packed_lines = {}, [''], [[]], {}, None
         for i in range(pool.stored, len(pool)):
             for name, piece in pool.names[i]:
                 self.pieces.setdefault(name, {})[piece] = i
@@ -2494,28 +2586,72 @@ class TextStore:
 
     def add(self, name, base):
         """the record of text @name, its letters on baseline row @base"""
-        text, em, _align = name
-        rec, pen, x0 = [text_off(self.metrics, self.cell[0], name), len(text)], 0, 0
-        for i, c in enumerate(text):
-            x = D.rnd(pen * em / self.metrics['upm'])
-            more = x - x0 - (self.gdata[rec[-1] & ~TEXT_WIDER][GLYPH_AT_ADV] if i else 0)
-            if more not in (0, 1):
-                raise PageError('text %r: letter %r stands %d columns off' % (name, c, more))
-            rec.append(self.glyph(em, c, base) | (TEXT_WIDER if more else 0))
-            pen, x0 = pen + self.metrics['glyphs'][ord(c)][0], x
+        rec = [text_off(self.metrics, self.cell[0], name), len(name[0])] + self.letters(name, base)
         self.text_no[name] = len(self.texts)
         self.texts.append(rec)
         if len(self.texts) > 256:
             raise PageError('more than 256 texts')
 
+    def letters(self, name, base):
+        """the letters of text @name = (text, em, align) on baseline row @base as numbers, with TEXT_WIDER where the pen went on by one
+        column more than the letter before says"""
+        text, em, _align = name
+        rec, pen, x0 = [], 0, 0
+        for c in text:
+            x = D.rnd(pen * em / self.metrics['upm'])
+            more = x - x0 - (self.gdata[rec[-1] & ~TEXT_WIDER][GLYPH_AT_ADV] if rec else 0)
+            if more not in (0, 1):
+                raise PageError('text %r: letter %r stands %d columns off' % (name, c, more))
+            rec.append(self.glyph(em, c, base) | (TEXT_WIDER if more else 0))
+            pen, x0 = pen + self.metrics['glyphs'][ord(c)][0], x
+        return rec
+
     def line(self, text, em, base):
-        """the number of @text of a bottom line (osd_design.LINE_TILE), whose tiles are made of its letters"""
-        name = (text, em, 'left')
-        if name in self.pieces:
-            raise PageError('the bottom line %r is a text of a page too' % text)
-        if name not in self.text_no:
-            self.add(name, base)
-        return self.text_no[name]
+        """the number of @text of a bottom line (osd_design.LINE_TILE), from 1 on: these texts are records of their own (line_pack), beside
+        ip/osd/osd_line.c, whose tiles are put together from the letters in bank 3"""
+        if text not in self.line_no:
+            self.line_no[text] = len(self.line_texts)
+            self.line_texts.append(text)
+            self.line_codes.append([self.glyph(em, c, base) for c in text])
+            if len(self.line_texts) > LINE_TEXTS_MAX or len(text) > LINE_LETTERS:
+                raise PageError('bottom line %r: %d texts, %d letters' % (text, len(self.line_texts), len(text)))
+        return self.line_no[text]
+
+    def line_run(self, texts, em, base):
+        """the number of the first of @texts, which get numbers one after another: a row's text, then those of its choices"""
+        run = tuple(texts)
+        if run not in self.line_runs:
+            self.line_runs[run] = len(self.line_texts)
+            for t in texts:
+                self.line_no.pop(t, None)
+                self.line(t, em, base)
+        return self.line_runs[run]
+
+    def line_pack(self):
+        """(pairs, records): the texts of the bottom lines with a code from the count of letters up for a pair of codes that comes
+        often, pairs[code - count] = the two; a record = its count of codes, the codes"""
+        if self.packed_lines is None:
+            seqs, pairs = [list(s) for s in self.line_codes], []
+            while len(self.gdata) + len(pairs) < 256:
+                got = collections.Counter()
+                for s in seqs:
+                    i = 0
+                    while i < len(s) - 1:
+                        got[(s[i], s[i + 1])] += 1
+                        i += 2 if s[i:i + 3] == s[i:i + 1] * 3 else 1
+                n, pair = max(((n, tuple(-c for c in p)) for p, n in got.items()), default=(0, None))
+                if n < LINE_PAIR_LEAST:
+                    break
+                pair, code = [-c for c in pair], len(self.gdata) + len(pairs)
+                pairs.append(pair)
+                for s in seqs:
+                    i = 0
+                    while i < len(s) - 1:
+                        if s[i:i + 2] == pair:
+                            s[i:i + 2] = [code]
+                        i += 1
+            self.packed_lines = pairs, [[len(s)] + s for s in seqs]
+        return self.packed_lines
 
     def glyph(self, em, c, base):
         if (em, c, base) not in self.glyph_no:
@@ -2525,7 +2661,8 @@ class TextStore:
             cols = -(-len(rows[0]) // 8) if rows else 0
             if len(rows) > GLYPH_LEN or not -128 <= left < 128:
                 raise PageError('letter %r: %d rows, first column %d' % (c, len(rows), left))
-            rec = [cols, len(rows), base - top, self.metrics['glyphs'][ord(c)][0] * em // self.metrics['upm'], left & 0xFF]
+            more = GLYPH_HALF if D.line_step(self.metrics, c, em) > self.metrics['glyphs'][ord(c)][0] * em // self.metrics['upm'] else 0
+            rec = [cols | more, len(rows), base - top, self.metrics['glyphs'][ord(c)][0] * em // self.metrics['upm'], left & 0xFF]
             for b in range(cols):
                 for k in range(2):
                     rec += pack_glyph_col(tuple(sum((v >> k & 1) << 7 - x for x, v in enumerate(r[8 * b:8 * b + 8]))
@@ -2557,7 +2694,7 @@ class TextStore:
 
     def size(self):
         """flash bytes with the two offset tables and the bit-reverse table"""
-        return sum(len(r) + 2 for r in self.texts + self.gdata) + len(bit_rev_table()) + sum(map(len, self.lines))
+        return sum(len(r) + 2 for r in self.texts + self.gdata) + len(bit_rev_table())
 
 
 def tiles_of(pool, raw):
@@ -2666,8 +2803,8 @@ def tile_pool(data, panel, tiles, pages):
             gidx[k] = g  # equal tiles, but a name loaded later needs a slot for each; page_program clears them
         line = page_layout(data, panel, o, page)[1].line
         if line:        # the first slots of the page are the bottom line's
-            gidx = {k: g + line[2] for k, g in gidx.items()}
-            runs = [(g + line[2], a, b) for g, a, b in runs]
+            gidx = {k: g + line.n for k, g in gidx.items()}
+            runs = [(g + line.n, a, b) for g, a, b in runs]
         font[(page, o)] = (GlyphIndex(gidx), runs,
                            {k: pos[packed[(page, o, k)]] for k in allk})
     l0 = page_layout(data, panel, 0, pages[0])[1].keys
@@ -3113,7 +3250,7 @@ def gen_tile_files(data):
 #define OSD_PG_PANEL_H %(panh)du /* [%(pf)s] */
 #define OSD_PG_FLAG_BIG 0x%(fb)02Xu /* 24 x 36 cells */
 #define OSD_PG_FLAG_DOUBLE   0x%(fd)02Xu
-/* the bits from here up: the page's bottom line set, 0 = none (osd_text_line) */
+/* the bits from here up: the page's bottom line set, 0 = none (osd_page_line) */
 #define OSD_PG_FLAG_LINE_SHIFT %(fl)du
 /* section sinks */
 %(sinks)s
@@ -3194,6 +3331,8 @@ uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED;
 #define OSD_GLYPH_AT_TOP  2u
 #define OSD_GLYPH_AT_ADV  %(gta)du
 #define OSD_GLYPH_AT_LEFT 4u
+/* in the byte of the columns: on a bottom line the pen goes one column more */
+#define OSD_GLYPH_HALF 0x80u
 #define OSD_GLYPH_HEAD    5u
 /* the byte columns of a letter end at most this many columns right of the pen behind it */
 #define OSD_GLYPH_OVER    %(gov)du
@@ -3212,19 +3351,45 @@ extern const uint8_t CODE osd_glyph[OSD_GLYPH_BYTES];
 extern const uint16_t CODE osd_text_at[OSD_TEXT_COUNT];
 extern const uint8_t CODE osd_text[OSD_TEXT_BYTES];
 /*
- * the bottom lines of the menu pages: line set n (OSD_PG_FLAG_LINE_SHIFT) has its record at
- * osd_line_at[n - 1] in osd_line: tiles of the line, text number of the list state, count of menu
- * rows, then per row the text number while its value is changed, 0 = that of the list
- * [gen_osd_page.py line_table]
+ * the bottom lines of the menu pages (ip/osd/osd_linetab.c), read by ip/osd/osd_line.c in the same bank:
+ * line set n (OSD_PG_FLAG_LINE_SHIFT) has its record at osd_line_at[n - 1] in osd_line: cells of the
+ * line, count of menu rows, its entry in osd_line_card (the SRAM word of its first cell at 0 and at
+ * 180, then at 90 and 270: OSD_LINE_QUARTER_FIRST and so many OSD_LINE_QUARTER_STEP), then per menu row the number of its text (0 = none) and the entry in osd_line_card for
+ * its compact card (0 = it has none), with OSD_LINE_ROW_BY when the texts of its choices follow its
+ * own. osd_line_text: the texts one after another from number 0 on, each its count of codes, then the
+ * codes: a letter of osd_glyph, or from OSD_GLYPH_COUNT up the pair of codes osd_line_pair says. The pen
+ * goes on by whole columns (OSD_GLYPH_HALF). Text OSD_LINE_TEXT_KEYS = the keys that change a value,
+ * before the text then, in OSD_LINE_KEYS cells [gen_osd_page.py line_table]
  */
-#define OSD_LINE_SETS     %(lns)du
-#define OSD_LINE_BYTES    %(lnb)du
-#define OSD_LINE_AT_TILES 0u
-#define OSD_LINE_AT_LIST  1u
-#define OSD_LINE_AT_ROWS  2u
-#define OSD_LINE_HEAD     3u
+#define OSD_LINE_SETS       %(lns)du
+#define OSD_LINE_BYTES      %(lnb)du
+#define OSD_LINE_PAIRS      %(lnc)du
+#define OSD_LINE_PAIR_FIRST %(gln)d /* = OSD_GLYPH_COUNT; without u: an assembler line has it */
+#define OSD_LINE_CARDS      %(lnw)du
+#define OSD_LINE_TEXTS      %(lnt)du
+#define OSD_LINE_TEXT_BYTES %(lntb)du
+#define OSD_LINE_TEXT_KEYS  1u
+#define OSD_LINE_KEYS       %(lnk)du
+#define OSD_LINE_LETTERS    %(lnl)du /* most letters of a text */
+#define OSD_LINE_ROW_BY     0x%(lnr7)02Xu
+#define OSD_LINE_CARD_BYTES 3u
+#define OSD_LINE_CARD_QUARTER 2u
+#define OSD_LINE_QUARTER_FIRST %(lnq)du
+#define OSD_LINE_QUARTER_STEP %(lnqs)du
+%(lnat)s
+#define OSD_LINE_HEAD       %(lnh)du
+#define OSD_LINE_ROW        %(lnr)du
+/* bytes 0 and 2 of a cell of the line, there and not there [pack_cell_2bit] */
+#define OSD_LINE_INK0       0x%(lni0)02Xu
+#define OSD_LINE_INK2       0x%(lni2)02Xu
+#define OSD_LINE_OFF0       0x%(lno0)02Xu
+#define OSD_LINE_OFF1       0x%(lno1)02Xu
+#define OSD_LINE_OFF2       0x%(lno2)02Xu
 extern const uint8_t CODE osd_line_at[OSD_LINE_SETS];
 extern const uint8_t CODE osd_line[OSD_LINE_BYTES];
+extern const uint8_t CODE osd_line_pair[OSD_LINE_PAIRS][2];
+extern const uint8_t CODE osd_line_card[OSD_LINE_CARDS * OSD_LINE_CARD_BYTES];
+extern const uint8_t CODE osd_line_text[OSD_LINE_TEXT_BYTES];
 /* entry b = b with its bit order reversed (osd_bit_rev, for bank 3 code) */
 extern const uint8_t CODE osd_font_rev[256];
 
@@ -3282,7 +3447,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            tf=D.LETTER_FILE if board_profile(data).get('made') else os.path.basename(TILE_FILE) % (
                board_profile(data)['name'], data['style']['default_variant']),
            pf=os.path.relpath(G.PANEL, ROOT) if board_profile(data).get('made') else 'spec/osd/panel_profiles.tsv',
-           db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, fl=FLAG_LINE_SHIFT, lns=len(stream.store.lines[0]), lnb=len(stream.store.lines[1]), cw=cw, ch=ch, np=len(pages),
+           db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, fl=FLAG_LINE_SHIFT, **line_defs(stream.store, progs), cw=cw, ch=ch, np=len(pages),
            npl=len(D.PLACES), pv=PLACE_VALS, prec=2 + 4 * PLACE_VALS, pav=2 + 2 * PLACE_VALS, pdef=D.PLACES.index(data['style']['osd_position']),
            pquick=D.PLACES.index(data['style']['quick_position']), pcentre=D.PLACES.index('centre'),
            lrow=lrow, lcnt=lcnt, lbuilt=lbuilt, crow=COMPACT_ROW,
@@ -3316,7 +3481,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            roles='\n'.join('#define OSD_PG_ROLE_%-10s %du' % (k.upper(), i) for i, k in enumerate(ROLES)),
            looks='\n'.join('#define OSD_PG_LOOK_%-10s %du' % (k.upper(), i) for i, (k, _) in enumerate(LOOKS)),
            rb=READ_BYTES, rf=first, rfn=REGS_FIRST, rn=nregs, least=least, vwb=VALUE_WORD_BYTES, vm=VALUE_MENU, zb=stream.low, zr=ZR_RUN, gtl=GLYPH_LEN, gtc=GLYPH_LITERAL, gtr=GLYPH_RUN,
-           gta=GLYPH_AT_ADV, gov=max(0, max((g[4] ^ 0x80) - 0x80 + 8 * g[0] - g[GLYPH_AT_ADV] for g in stream.store.gdata)), gln=len(stream.store.gdata), glb=sum(map(len, stream.store.gdata)), txn=len(stream.store.texts),
+           gta=GLYPH_AT_ADV, gov=max(0, max((g[4] ^ 0x80) - 0x80 + 8 * (g[0] & ~GLYPH_HALF) - g[GLYPH_AT_ADV] for g in stream.store.gdata)), gln=len(stream.store.gdata), glb=sum(map(len, stream.store.gdata)), txn=len(stream.store.texts),
            txb=sum(map(len, stream.store.texts)), txw=TEXT_WIDER,
            stb=STREAM_BANK, pooldefs=pool_defs(stream.parts), pooldecls=pool_decls(stream.parts))
     inks_of = lambda p: [ink(p['scene'].ctx, k, r) for k in range(len(LOOKS)) for r in (*range(len(ROLES)), 0)]  # noqa: E731
@@ -3398,6 +3563,22 @@ const uint8_t CODE osd_text[OSD_TEXT_BYTES] = {
 %s
 };
 
+/* entry b = b with its bit order reversed, for a tile turned by 180 degrees [bit_rev_table] */
+const uint8_t CODE osd_font_rev[256] = {
+%s
+};
+""" % (D.POOL_BANKS[0], D.POOL_BANKS[0], at_rows(store.gdata), c_rows(sum(store.gdata, [])), at_rows(store.texts),
+       c_rows(sum(store.texts, [])), c_rows(bit_rev_table()))
+    lines = store.lines
+    out['osd_linetab.c'] = """// SPDX-License-Identifier: GPL-2.0-or-later
+/* Copyright (C) 2026 The Silma authors */
+/*
+ * Generated by tools/gen_osd_page.py --tiles; do not edit (make osd). HICODE: the texts of the bottom lines of the menu pages
+ * (spec/osd/lines.tsv, ip/osd/osd_tiles.h osd_line; read by ip/osd/osd_line.c).
+ */
+
+#include "ip/osd/osd_tiles.h"
+
 const uint8_t CODE osd_line_at[OSD_LINE_SETS] = {
 %s
 };
@@ -3406,12 +3587,19 @@ const uint8_t CODE osd_line[OSD_LINE_BYTES] = {
 %s
 };
 
-/* entry b = b with its bit order reversed, for a tile turned by 180 degrees [bit_rev_table] */
-const uint8_t CODE osd_font_rev[256] = {
+const uint8_t CODE osd_line_pair[OSD_LINE_PAIRS][2] = {
 %s
 };
-""" % (D.POOL_BANKS[0], D.POOL_BANKS[0], at_rows(store.gdata), c_rows(sum(store.gdata, [])), at_rows(store.texts),
-       c_rows(sum(store.texts, [])), c_rows(store.lines[0]), c_rows(store.lines[1]), c_rows(bit_rev_table()))
+
+const uint8_t CODE osd_line_card[OSD_LINE_CARDS * OSD_LINE_CARD_BYTES] = {
+%s
+};
+
+const uint8_t CODE osd_line_text[OSD_LINE_TEXT_BYTES] = {
+%s
+};
+""" % (c_rows(lines.at), c_rows(lines.recs), '\n'.join('\t{%s},' % ', '.join('%du' % c for c in x) for x in store.line_pack()[0]),
+       c_rows(sum(lines.cards, [])), c_rows(sum(store.line_pack()[1], [])))
     if data.get('inputs'):  # an input variant (osd_design.INPUTS): its files name the option that wrote them
         out = {k: t.replace('gen_osd_page.py --tiles', 'gen_osd_page.py --tiles --inputs %s' % data['inputs'], 1)
                for k, t in out.items()}
@@ -3472,6 +3660,7 @@ struct osd_rd {
 	uint8_t text;                   /* text number of the tile to put together (osd_text_tile) */
 	uint8_t piece;                  /* the tile of the text's strip, 0 = the first */
 	uint8_t shut;                   /* 1 = window writes go nowhere (osd_page_shut) */
+	uint8_t orient;                 /* enum osd_orient of the opened program */
 	uint8_t tile[OSD_TILE_BYTES];   /* the tile being made; a cursor move's lists */
 };
 

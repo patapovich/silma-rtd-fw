@@ -564,6 +564,10 @@ uint8_t disp_scale_plan(const struct scale_sizes XDATA *sz, struct scale_pass XD
 			return E_ARG;
 		/* the line buffer holds the smaller of input and window (design:scaler) */
 		dm.in.mid[a] = dm.in.sz.in[a] < dm.in.sz.out[a] ? dm.in.sz.in[a] : dm.in.sz.out[a];
+#if SILMA_FRAMEMEM
+		if (a == SCALE_H && up->size[SCALE_H] != 0u && up->size[SCALE_H] < dm.in.mid[a])
+			dm.in.mid[a] = up->size[SCALE_H];
+#endif
 		dm.down.size[a] = dm.in.mid[a];
 		dm.up.size[a] = dm.in.mid[a];
 		dm.down.on[a] = dm.in.mid[a] < dm.in.sz.in[a];

@@ -69,6 +69,15 @@ static uint8_t tc_st = TYPEC_DETACHED;
 static uint8_t lock_st = IN_ST_NONE;
 static uint8_t gen;
 static uint8_t policy_verdict = E_OK;
+
+/* the image's data of the panel are bad (svc/svc_panel_data.c) */
+static uint8_t no_panel;
+
+uint8_t svc_panel_none(void)
+{
+	return no_panel;
+}
+
 static uint8_t retrain; /* svc_input_dp_retrain() answers 1 once */
 static bool awake = true;
 static uint8_t fmt;        /* in_dp_fmt(): what the stream's pixels mean */
@@ -549,6 +558,12 @@ static void test_path_and_verdict(void)
 	svc_dp_pass();
 	EXPECT(n_lost == 2u && n_timing == 1u, "%s",
 	       "no stream after a refusal, nothing fed: nothing posted");
+	policy_verdict = E_OK;
+	no_panel = 1u;
+	gen++;
+	svc_dp_pass();
+	no_panel = 0u;
+	EXPECT(n_timing == 1u && svc_dp.fed == 0u, "%s", "no data of the panel: no timing goes on");
 }
 
 /* passes of 1 ms */

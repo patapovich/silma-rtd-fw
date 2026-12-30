@@ -28,6 +28,8 @@ extern volatile uint8_t XDATA st_blk[ST_SIZE];
 volatile uint8_t XDATA st_blk[ST_SIZE];
 /* the pins of the slots, used where the red LED takes them too (hal/led_soft.h) */
 volatile uint8_t XDATA k_led_pins;
+/* the panel cannot be used: no clock, or bad data of it in the image */
+static bool k_pnl_eclk;
 
 #include "svc/svc_led.c"
 #include "lib/settings_values.c" /* the store's ranges and defaults (generated) */
@@ -493,8 +495,28 @@ static void test_wink(void)
 	EXPECT(bad_soft == 0, "%s", "wink: no call the drivers would refuse");
 }
 
+/* bad data of the panel, or no clock: the fault look, whatever the inputs say */
+static void test_no_panel(void)
+{
+	svc_led_run(EV_START);
+	k_pnl_eclk = true;
+	svc_led_run(EV_RUN);
+	EXPECT(led_svc.state == LED_ST_SAFE && red == RED_LIT, "searching: state %u, red %04X",
+	       led_svc.state, red);
+	svc_led_run(EV_LED_ACTIVE);
+	EXPECT(led_svc.state == LED_ST_SAFE, "picture: state %u", led_svc.state);
+	svc_led_run(EV_LED_SAVE);
+	EXPECT(led_svc.state == LED_ST_SAFE, "saving: state %u", led_svc.state);
+	svc_led_run(EV_HOLDOFF);
+	EXPECT(led_svc.state == LED_ST_HOLDOFF, "the hold-off keeps its look");
+	k_pnl_eclk = false;
+	svc_led_run(EV_RUN);
+	EXPECT(led_svc.state == LED_ST_RUN, "a good panel again: state %u", led_svc.state);
+}
+
 int main(void)
 {
+	test_no_panel();
 	test_defaults();
 	test_steady();
 	test_blink();

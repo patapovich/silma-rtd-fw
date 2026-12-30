@@ -8,7 +8,7 @@ bank5_start, a bank 6 byte outside bank6_start..bank6_end and a byte at 0x80000 
 "Bank 7") fail; a bank 5 that holds more bytes than its budget fails; an image
 without bank 5 bytes says so and passes. Rule DATA: IDATA (ISEG) inside budget [idata] start..0xFF passes, ISEG
 in the stack (from 0x80) or past 0xFF fails."""
-import os, subprocess, sys, tempfile
+import binascii, os, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_image.py')
@@ -17,14 +17,15 @@ fails = 0
 
 
 def ihx(addrs):
-    """Intel HEX of one byte 0x00 at each address of @addrs (type 04 records for the upper 16 address bits)"""
+    """Intel HEX of one byte at each address of @addrs (type 04 records for the upper 16 address bits): 0x00, or the values of a dict"""
+    data = addrs if isinstance(addrs, dict) else {}
     out, upper = [], None
     for a in sorted(addrs):
         if a >> 16 != upper:
             upper = a >> 16
             rec = bytes([2, 0, 0, 4, upper >> 8, upper & 0xFF])
             out.append(':' + (rec + bytes([-sum(rec) & 0xFF])).hex().upper())
-        rec = bytes([1, (a >> 8) & 0xFF, a & 0xFF, 0, 0])
+        rec = bytes([1, (a >> 8) & 0xFF, a & 0xFF, 0, data.get(a, 0)])
         out.append(':' + (rec + bytes([-sum(rec) & 0xFF])).hex().upper())
     return '\n'.join(out + [':00000001FF']) + '\n'
 
@@ -47,7 +48,7 @@ def run(addrs, areas=None, layout=None, xram=None, marker=None, first=0x00, noi=
             fh.write(noi)
         rec = bytes([1, 0, 0, 0, first])
         with open(os.path.join(d, 'img.ihx'), 'w') as fh:
-            fh.write(':%s%02X\n' % (rec.hex().upper(), -sum(rec) & 0xFF) + ihx(list(range(0x0001, 0x0100)) + list(addrs)))
+            fh.write(':%s%02X\n' % (rec.hex().upper(), -sum(rec) & 0xFF) + ihx({**dict.fromkeys(range(0x0001, 0x0100), 0), **(addrs if isinstance(addrs, dict) else dict.fromkeys(addrs, 0))}))
         p = subprocess.run([sys.executable, GATE, d, 'img', BUDGET, '--debug', '0', '--lab', '0',
                             '--report', os.path.join(d, 'r.txt')] + (['--layout', layout] if layout else []) +
                            (['--xram', xram] if xram else []) + (['--marker', marker] if marker else []),
@@ -127,5 +128,20 @@ rc, rep = run([], marker='none', first=0x00)
 check(rc == 1 and 'no jump at address 0' in rep, 'no marker and no jump at 0 fails: %r' % rep)
 rc, rep = run([], marker='none', first=0x02, noi='DEF _silma_boot_marker 0x7000\n')
 check(rc == 1 and '_silma_boot_marker is linked' in rep, 'the reserve symbol without a marker fails: %r' % rep)
+# PANEL: the data of the panel at the end of the common area
+body = b'SP\x01\x10' + bytes(range(10))
+block = dict(enumerate(body + binascii.crc_hqx(body, 0xFFFF).to_bytes(2, 'little'), 0x6F00))
+NOI = 'DEF _panel 0x6F00\n'
+rc, rep = run(block, noi=NOI)
+check(rc == 0 and 'INFO PANEL    0x6F00-0x6F0F' in rep, 'a good block passes: %r' % rep)
+for what, mem, noi, word in (('a changed byte', {**block, 0x6F08: 0x55}, NOI, 'no good head'),
+                             ('no head', {**block, 0x6F00: 0xFF}, NOI, 'no good head'),
+                             ('a hole', {k: v for k, v in block.items() if k != 0x6F05}, NOI, 'no good head'),
+                             ('a byte behind it', {**block, 0x6F80: 1}, NOI, 'linked behind the block'),
+                             ('another place', block, 'DEF _panel 0x6E00\n', 'start at 0x6E00')):
+    rc, rep = run(mem, noi=noi)
+    check(rc == 1 and len(fails_of(rep, 'PANEL')) == 1 and word in rep, 'the panel\'s block, %s: %r' % (what, rep))
+rc, rep = run([], noi='DEF _panel 0xDC00\n')
+check(rc == 0 and 'INFO PANEL    no data' in rep, 'a panel in RAM (the learner) passes: %r' % rep)
 print('test_gate_image: %s' % ('FAIL' if fails else 'PASS'))
 sys.exit(1 if fails else 0)

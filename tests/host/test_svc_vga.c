@@ -122,6 +122,14 @@ uint8_t in_vga_path(void)
 	return in.path;
 }
 
+/* the image's data of the panel are bad (svc/svc_panel_data.c) */
+static uint8_t no_panel;
+
+uint8_t svc_panel_none(void)
+{
+	return no_panel;
+}
+
 uint8_t in_vga_policy_in(struct policy_in XDATA *p, struct mode_decision XDATA *d)
 {
 	if (!in.on)
@@ -355,6 +363,13 @@ static void test_refused(void)
 	in.pixel_khz = 78750u;
 	vga_signal(true, E_OK);
 	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_input_refused(&d) == 0u, "75 Hz goes on");
+
+	start();
+	in.path = 1u;
+	no_panel = 1u;
+	vga_signal(true, E_OK);
+	no_panel = 0u;
+	EXPECT(!posted(SVC_DISP, EV_IN_TIMING), "no data of the panel: no timing goes on");
 }
 
 /* the codes of DDC/CI on the verbs of the input, and a new value to the settings */

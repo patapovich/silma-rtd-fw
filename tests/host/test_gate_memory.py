@@ -4,7 +4,7 @@
 """Host test of tools/gates/gate_memory.py (gate `memory`, spec/build/memory_margin.tsv) on made-up linker maps and
 the real budget.toml and margin table: areas inside their limits with room pass; free bytes below an area's margin
 are a WARN that passes; the IDATA area (ISEG from budget.toml [idata] start to 0xFF) has its own row and fails
-when linked elsewhere; an area past its limit fails with the bytes over (the main area 23 B past 0x6FFF, HICODE
+when linked elsewhere; an area past its limit fails with the bytes over (the main area 23 B past 0x6EFF, HICODE
 ending at 0x10046, IRAM past 0x7F, XDATA past 0xFCFF); a bank the build does not have is `none`; --summary reads
 link/silma.map before out/silma.map, lists a build without a map as `nomap` without failing, names variants from
 the directory or from VARIANT=DIR, refuses two directories of one variant, takes a bare -l1b directory as a variant
@@ -64,7 +64,7 @@ def one(d, tag, changes, want_rc, want, more=()):
 
 
 with tempfile.TemporaryDirectory() as d:
-    st = one(d, 'room', {}, 0, [('iram', 'status', 'OK'), ('main', 'free', 0x6FFF - 0x5FFF),
+    st = one(d, 'room', {}, 0, [('iram', 'status', 'OK'), ('main', 'free', 0x6EFF - 0x5FFF),
                                  ('bank2', 'status', 'none'), ('xdata', 'free', 5376 - 0x400)])
     check('room: all areas OK or none', all(v['status'] in ('OK', 'none') for v in st.values()), json.dumps(st))
     one(d, 'iram-warn', {'DSEG': (0x00, 0x76, 'REL,CON')}, 0, [('iram', 'free', 10), ('iram', 'status', 'WARN')])
@@ -75,8 +75,8 @@ with tempfile.TemporaryDirectory() as d:
     one(d, 'idata-warn', {'ISEG': (0xE8, 0x15, 'REL,CON')}, 0, [('idata', 'free', 3), ('idata', 'status', 'WARN')])
     one(d, 'idata-moved', {'ISEG': (0x80, 0x02, 'REL,CON')}, 1,
         [('idata', 'status', 'FAIL'), ('idata', 'start', '0x80'), ('idata', 'want_start', '0xE8')])
-    one(d, 'main-over', {'CONST': (0x515E, 0x1EB9, 'REL,CON,CODE')}, 1, [('main', 'free', -23)])
-    one(d, 'main-warn', {'CONST': (0x515E, 0x1D00, 'REL,CON,CODE')}, 0, [('main', 'status', 'WARN')])
+    one(d, 'main-over', {'CONST': (0x515E, 0x1DB9, 'REL,CON,CODE')}, 1, [('main', 'free', -23)])
+    one(d, 'main-warn', {'CONST': (0x515E, 0x1C00, 'REL,CON,CODE')}, 0, [('main', 'status', 'WARN')])
     one(d, 'hicode-over', {'HICODE': (0x8000, 0x8047, 'REL,CON,CODE')}, 1,
         [('hicode', 'last', '0x10046'), ('hicode', 'free', 0xFDFF - 0x10046), ('hicode', 'status', 'FAIL')])
     one(d, 'bank5-over', {'BANK5': (0x58000, 0x7001, 'REL,CON,CODE')}, 1, [('bank5', 'free', -1)])
@@ -102,7 +102,7 @@ with tempfile.TemporaryDirectory() as d:
     b = os.path.join(d, 'build')
     good = dict(BASE)
     mapfile(os.path.join(b, 'pcb800869', 'out', 'silma.map'), good)
-    lab = dict(BASE, CONST=(0x515E, 0x1EB9, 'REL,CON,CODE'))
+    lab = dict(BASE, CONST=(0x515E, 0x1DB9, 'REL,CON,CODE'))
     mapfile(os.path.join(b, 'pcb800869-debug-lab', 'link', 'silma.map'), lab)   # a failed link: map, no out/
     mapfile(os.path.join(b, 'pcb800869-debug-lab', 'out', 'silma.map'), good)   # stale out map: never read
     os.makedirs(os.path.join(b, 'pcb800869-debug', 'gates'))                    # stopped before the link
@@ -120,7 +120,7 @@ with tempfile.TemporaryDirectory() as d:
           json.dumps(v.get('dp')))
     line = out.split('\n')[0]
     check('summary: table line', line.startswith('memory free B [release/debug/lab/dp]: IRAM ')
-          and 'main %d/nomap/-23!/' % (0x6FFF - 0x5FFF) in line and s.get('line') == line and s.get('status') == 'FAIL',
+          and 'main %d/nomap/-23!/' % (0x6EFF - 0x5FFF) in line and s.get('line') == line and s.get('status') == 'FAIL',
           line)
     rc, out = gate('--summary', os.path.join(b, 'pcb800869'), os.path.join(b, 'pcb800869-debug'))
     check('summary: nomap alone fails nothing', rc == 0, out)

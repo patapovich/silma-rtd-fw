@@ -50,6 +50,14 @@ static const uint16_t one[] = { 1u };
 /* the backlight as svc_panel_bl_lit() gives it (the fake's weak one says lit) */
 static bool bl_lit = true;
 
+/* the image's data of the panel are bad (svc/svc_panel_data.c) */
+static uint8_t no_panel;
+
+uint8_t svc_panel_none(void)
+{
+	return no_panel;
+}
+
 bool svc_panel_bl_lit(void)
 {
 	return bl_lit;
@@ -146,6 +154,25 @@ static bool bypass_since(uint16_t from)
 	const struct fake_call *c = last("scaler_pass_on", from);
 
 	return c && !c->arg[0] && !c->arg[1];
+}
+
+/* bad data of the panel: no input gets a plan, nothing reaches the display path */
+static void test_no_panel(void)
+{
+	static const uint8_t ev[] = { EV_IN_STABLE, EV_IN_TIMING, EV_IN_SHOW,
+				      EV_IN_RESUME, EV_IN_QUIET,  EV_IN_GLITCH,
+				      EV_IN_AVMUTE, EV_IN_LOST,   EV_DISP_ASPECT };
+	unsigned int i;
+
+	fake_reset();
+	disp_run(EV_START);
+	no_panel = 1u;
+	publish();
+	for (i = 0u; i < ARRAY_SIZE(ev); i++) {
+		disp_run(ev[i]);
+		EXPECT(fake_calls() == 0u, "event %u: %u calls", ev[i], fake_calls());
+	}
+	no_panel = 0u;
 }
 
 static void boot_to_active(void)
@@ -2778,6 +2805,7 @@ int main(void)
 	/* design:aspect: no EV_START reaches the service at boot, the cleared memory is the default
 	 */
 	EXPECT_EQ(svc_disp_aspect(), POLICY_ASPECT_DEFAULT);
+	test_no_panel();
 #if SILMA_VRR
 	test_vary_totals();
 	test_vary_relock();

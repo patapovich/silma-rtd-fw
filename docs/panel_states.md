@@ -16,6 +16,7 @@ Phases and their design keys (spec/edp, the panel sequences of spec/chip/seq.md)
 | `pnl_link_config_d0_step` | link_training (R3.AUXWIN) | sink D0 (DPCD 0x600) with the AUX window |
 | `pnl_link_caps_step` | link_training | receiver capabilities, T3 |
 | `pnl_id_step` | spec/edp/panel_id.md | is it the panel of this image: its EDID, before the training |
+| `pnl_data_check` | spec/edp/panel_block.md | the panel's data in the image: whole and within bounds, once before the first use |
 | `pnl_link_train_setup_step` | link_training | training set-up: rate, lanes, framing, spread |
 | `pnl_link_train_cr_step` | link_training | clock recovery |
 | `pnl_link_train_eq_step` | link_training | equalisation |

@@ -190,7 +190,7 @@ def test_bench_menu_page():
     panel = next(p for p in data['panels'] if p['name'] == PANEL)
     for o in D.ORIENTS:
         d = P.build_page(data, panel, o, 'menu', tiles)
-        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 113 and d['rows'] == 13 and d['ncells'] == 121
+        assert d['mode'] == (24, 36, 1) and len(d['glyphs']) == 114 and d['rows'] == 13 and d['ncells'] == 122
         assert d['sram_words'] <= int(data['style']['sram_words'])
         assert all(P.zr_unpack(P.zr_pack(g)) == g for g in d['glyphs'])
         print('bench menu %3d: %d tiles, map %d words, SRAM %d words, flash %d B raw / %d B zero-run' %
@@ -245,6 +245,7 @@ def text_tiles(store, z):
                 pen += g >> 7       # the rounding of the letter before
                 x = pen + left - (left >> 7 << 8)
                 pen += adv
+                cols &= ~P.GLYPH_HALF       # a bit for the bottom lines
                 bits = letter_planes(packed, 2 * cols, rows)
                 assert len(bits) == 2 * cols * rows
                 for i, v in enumerate(bits):
@@ -592,33 +593,54 @@ def test_select_menu():
 
 
 def test_line_table():
-    """the bottom lines of every menu page: each value row has its text in the table, the record of each page names texts the
-    store holds, and the texts are as wide as the glyph slots the page keeps for them"""
+    """the bottom lines of every menu page, read from the packed tables as ip/osd/osd_line.c reads them: each menu row has its text of
+    spec/osd/lines.tsv, each choice with a text of its own the number behind it, the cells of the page and of its compact cards stand at
+    the word the card table says, and every text fits the letter buffer and the cells"""
     for inputs in D.INPUTS:
         data, (stream, progs, _db, _npool) = stream_of(inputs)
-        store = stream.store
-        at, recs = store.lines
-        name = {n: t for t, n in store.text_no.items()}
+        store, lines = stream.store, stream.store.lines
+        pairs, recs = store.line_pack()
+        name = {n: em_c[1] for em_c, n in store.glyph_no.items()}
+
+        def spell(codes):
+            out = []
+            for c in codes:
+                out += [name[c]] if c < len(store.gdata) else spell(pairs[c - len(store.gdata)])
+            return out
+        text = [''.join(spell(r[1:])) for r in recs]
+        assert text == store.line_texts and text[0] == '' and max(map(len, text)) <= P.LINE_LETTERS
+        assert all(len(r) - 1 == r[0] and max(r) < 256 for r in recs) and len(store.gdata) + len(pairs) <= 256
+
+        def word(card, oi):
+            up, down, quarter = lines.cards[card]
+            return lines.first + quarter * lines.step if oi % 2 else (up, down)[oi >> 1]
         pages = P.line_pages(progs)
-        assert len(pages) == len(at) and set(D.MENU_PAGES) & {p['page'] for p in progs} - {'details', 'system'} <= set(pages)
-        for p in progs:
+        assert len(pages) == len(lines.at) and set(D.MENU_PAGES) & {p['page'] for p in progs} - {'details', 'system'} <= set(pages)
+        for pi, p in enumerate(progs):
             sc, no = p['scene'], p['flags'] >> P.FLAG_LINE_SHIFT
             assert (no != 0) == bool(sc.line), p['page']
             if not sc.line:
                 continue
-            assert pages[no - 1] == p['page']
-            n, lst, count = recs[at[no - 1]:at[no - 1] + 3]
-            rows = recs[at[no - 1] + 3:at[no - 1] + 3 + count]
-            _x, texts, cells = sc.line
-            assert n == cells <= 32 and name[lst][0] == texts[None]
+            assert pages[no - 1] == p['page'] and text[1] == sc.line.keys and lines.nkeys == sc.line.nkeys
+            at, oi = lines.at[no - 1], pi % len(D.ORIENTS)
+            head = fields(P.LINE_FIELDS, lines.recs[at:])
+            assert head['tiles'] == sc.line.n and word(head['list'], oi) == p['line_word'][0], (p['page'], oi)
             menu = D.load_menu(data['menu_path'], p['page'], D.RELEASE_VERSION)
+            assert head['nrows'] == len(menu)
             for i, r in enumerate(menu):
-                got = rows[i] if i < count else 0
-                assert (name[got][0] if got else None) == texts.get(r['label']), (p['page'], r['label'])
-            # the first glyph slots of the page are the line's alone
-            assert min(p['index'].values()) >= n
+                got = fields(P.LINE_ROW_FIELDS, lines.recs[at + 3 + 2 * i:])
+                own, by = sc.line.rows.get(r['label'], ('', []))
+                assert text[got['text']] == own and bool(got['card'] & P.LINE_ROW_BY) == bool(by), (p['page'], r['label'])
+                assert text[got['text'] + 1:][:len(by)] == by, (p['page'], r['label'])
+                assert not by or r['choices'].split('|') and len(by) == len([c for c in r['choices'].split('|') if c])
+                card = [e['line_word'] for e in p['edits'] if e['row'] == i | P.COMPACT_ROW]
+                assert [word(got['card'] & ~P.LINE_ROW_BY, oi)] == card or not card, (p['page'], r['label'], oi)
+            # the first glyph slots of the page are the line's alone, and its cells draw nothing in the program
+            assert min(p['index'].values()) >= sc.line.n
+            assert all(c[2] == D.CLEAR_RAMP for r in sc.rows for c in r['cells'] if c[0] == 't' and c[1][0] == D.LINE_TILE)
     spec = {(r['page'], r['label']) for i in D.INPUTS for r in D.read_menu(D.load_all(inputs=i, memory=True)['menu_path'], 2)}
-    assert set(data['lines']) <= spec, set(data['lines']) - spec
+    lone = {k for k in data['lines'] if k[0] != D.LINE_ANY} - spec
+    assert not lone and {k[1] for k in data['lines'] if k[0] == D.LINE_ANY} <= {l for _p, l in spec}, lone
 
 
 def test_digit_table():
@@ -898,7 +920,7 @@ def test_load_row():
             assert (f['last'], f['menu']) == (len(load['choices']), len(load['choices'])), f
             card = next(e for e in prog['edits'] if e['row'] == load['row'] | P.COMPACT_ROW)
             on, off = upload(card['on']), upload(card['off'])
-            assert set(off) <= set(on) and not set(on) & (set(load['slots']) | set(range(prog['scene'].line[2]))), (inputs, pi)
+            assert set(off) <= set(on) and not set(on) & (set(load['slots']) | set(range(prog['scene'].line.n))), (inputs, pi)
             assert min(set(on) - set(off), default=prog['nglyphs']) >= prog['nglyphs']  # behind the page: nothing to bring back
             assert all(off[g] == page.get(g) for g in off), (inputs, pi, 'off = the page again')
             en = next(x for x in prog['enums'] if x['row'] == load['row'])
@@ -1290,7 +1312,7 @@ def test_dp_variant():
     assert D.load_menu(data['menu_path'], 'audio', D.RELEASE_VERSION) == D.load_menu(
         D.load_all(inputs='audio')['menu_path'], 'audio', D.RELEASE_VERSION)
     data, (stream, progs, db, npool) = stream_of('dp')
-    rooms = D.pool_rooms(banks=data['pool_banks'])
+    rooms = D.pool_rooms(banks=data['pool_banks'], inputs='dp')
     assert [b for b, _, _ in stream.parts] == [3, 4, 7]
     # a bank may be empty (its array then holds one 0xFF byte no section names)
     assert all(0 <= n <= room for (_, _, n), room in zip(stream.parts, rooms)), (stream.parts, rooms)

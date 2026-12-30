@@ -380,7 +380,8 @@ def write_glyphs(profile, variant, out):
     face, seen = freetype.Face(FONT), set()
     for lay in tile_layouts(profile, variant):
         seen |= {(k[2], ord(c)) for k in lay['keys'] if k[0] == 's' for c in k[1]}
-        seen |= {(lay['em_hint'], ord(c)) for sc in lay['scenes'].values() if sc.line for t in sc.line[1].values() for c in t}
+        seen |= {(lay['em_hint'], ord(c)) for sc in lay['scenes'].values() if sc.line
+                 for t in [sc.line.keys] + [t for own, by in sc.line.rows.values() for t in [own] + by] for c in t}
     for em, code in sorted(seen):
         face.set_pixel_sizes(0, em)
         face.load_char(chr(code), freetype.FT_LOAD_RENDER | freetype.FT_LOAD_TARGET_LIGHT)

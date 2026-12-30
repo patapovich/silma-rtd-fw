@@ -44,12 +44,26 @@
  * edge for a stall to delay (BLD.FLASH)
  */
 #define UPD_STEADY_PCT 100u
+/* a changed setting has this long to be saved before the reset of an install (UP.T.SAVE):
+ * the save takes some 0.04 s, with a tidy erase behind it 0.15 s (emu2), and failed steps end it
+ */
+#define UPD_SAVE_MS 2000u
+
+/* nothing of the flash read yet, before the first tick of the share */
+#define UPD_PH_NONE 0u
+/* the boot log being read, a piece a tick, then the running image's id */
+#define UPD_PH_READ 1u
+/* all of it read: update messages are served */
+#define UPD_PH_READY 2u
+/* an install is taken: the reset as soon as the settings are saved (UP.T.SAVE) */
+#define UPD_PH_INSTALL 3u
 
 STATIC_ASSERT(UPDL_SECTOR == FLASH_SECTOR_BYTES, "lib/upd and the engine share a sector size");
 
 /**
  * struct svc_upd - the updater glue's state (nothing survives a reset, UP.T.RESUME)
- * @started: the boot log and the running image's id are read (the first tick of the share)
+ * @phase: UPD_PH_*: the boot log and the running image's id not read yet, being read, read; an
+ *         install taken
  * @open: the session was armed at the last look (the backlight is held steady)
  * @done: the running image is confirmed this boot (or has no valid header)
  * @t_msg: k_now16() at the last update message
@@ -60,11 +74,11 @@ STATIC_ASSERT(UPDL_SECTOR == FLASH_SECTOR_BYTES, "lib/upd and the engine share a
  * @n: bytes left of the primitive
  * @k: bytes of this step
  * @e: result of the primitive
- * @t0: k_now16() at the start of a wait
+ * @t0: k_now16() at the start of a wait, or when an install was taken (UPD_PH_INSTALL)
  * @req: the parsed request (the framing check runs again here, on the service's error path only)
  */
 struct svc_upd {
-	uint8_t started;
+	uint8_t phase;
 	uint8_t open;
 	uint8_t done;
 	uint16_t t_msg;
@@ -230,23 +244,48 @@ static void upd_session_look(void)
 		svc_bl_brightness(svc_set_get(SV_BRIGHTNESS));
 }
 
+/* COMMIT with install is taken: the reset comes from the ticks, no message is served any more */
+static void upd_leave(void)
+{
+	su.phase = UPD_PH_INSTALL;
+	su.t0 = k_now16();
+	/* a key may have dimmed the light meanwhile: an erase of the store needs it steady */
+	svc_bl_now(UPD_STEADY_PCT);
+}
+
+/* UP.T.SAVE: a setting changed just before is saved, then the loader installs (boot.md) */
+static void upd_leave_tick(void)
+{
+	if (svc_set_flush() == 0u || (uint16_t)(k_now16() - su.t0) >= UPD_SAVE_MS)
+		k_reset_deliberate();
+}
+
 void svc_upd_start(void) BANKED
 {
 	/* no flash access at boot: the first tick of the share reads (DEBUG: after the read arm) */
-	su.started = 0u;
+	su.phase = UPD_PH_NONE;
 	su.open = 0u;
 	su.done = 0u;
 	su.conf_s = 0u;
 	upd_ci_abort(); /* no session: svc_upd_hold() asks before the first tick */
 }
 
-/* the first tick: the session closed, the boot log and the running image's id read */
-static void upd_first_tick(void)
+/*
+ * the first ticks: the session closed, then the boot log and the running image's id read, a step a
+ * tick (the whole log at once held the main loop for 0.7 s)
+ */
+static void upd_start_tick(void)
 {
-	su.started = 1u;
-	su.t_conf = k_now16();
-	su.t_msg = su.t_conf;
-	upd_ci_start();
+	if (su.phase == UPD_PH_NONE) {
+		su.phase = UPD_PH_READ;
+		su.t_conf = k_now16();
+		su.t_msg = su.t_conf;
+		upd_ci_start();
+		return;
+	}
+	if (!upd_ci_ready())
+		return;
+	su.phase = UPD_PH_READY;
 	/* no valid live header (not an image the loader started): nothing to confirm */
 	if (upd_ci.id == 0u)
 		su.done = 1u;
@@ -254,7 +293,7 @@ static void upd_first_tick(void)
 
 bool svc_upd_serve(uint8_t n) BANKED
 {
-	if (su.started == 0u || n > DBGSLAVE_CI_DEPTH ||
+	if (su.phase != UPD_PH_READY || n > DBGSLAVE_CI_DEPTH ||
 	    mccs_parse(dbgslave_ci_sub, dbgslave_ci_buf, n, &su.req) != E_OPCODE)
 		return false;
 	/*
@@ -272,8 +311,9 @@ bool svc_upd_serve(uint8_t n) BANKED
 	if (su.k == UPD_CI_REPLY)
 		dbgslave_ci_reply(upd_ci.out, upd_ci.out_n);
 	if (su.k == UPD_CI_INSTALL)
-		k_reset_deliberate(); /* the loader installs the staged package (boot.md) */
-	upd_session_look();
+		upd_leave();
+	else
+		upd_session_look();
 	return true;
 }
 
@@ -286,8 +326,12 @@ bool svc_upd_hold(void) BANKED
 
 void svc_upd_tick(void) BANKED
 {
-	if (su.started == 0u) {
-		upd_first_tick();
+	if (su.phase == UPD_PH_INSTALL) {
+		upd_leave_tick();
+		return;
+	}
+	if (su.phase != UPD_PH_READY) {
+		upd_start_tick();
 		return;
 	}
 	/* UPP_SESSION_S_S without an update message: the session closes, nothing appended */
@@ -299,9 +343,12 @@ void svc_upd_tick(void) BANKED
 	su.t_conf += UPD_MS_PER_S;
 	if (++su.conf_s < UPD_CONF_S_S)
 		return;
-	/* UP.B.CONF: one try per boot; the log is read again first (a session may have written it)
+	/*
+	 * UP.B.CONF: one try per boot, none without usable data of the panel (the loader then takes
+	 * the last good image). The log is not read again: upd_lg has every record this image wrote
 	 */
 	su.done = 1u;
-	upd_log_scan();
+	if (svc_panel_none() != 0u)
+		return;
 	(void)upd_confirm(upd_ci.id);
 }

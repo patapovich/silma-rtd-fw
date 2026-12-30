@@ -93,8 +93,9 @@ struct policy_panel {
  * @lim_hi: highest value the image takes, in @unit (0 = no upper limit)
  * @in_half: images with bob: 1 = the input is a field, on average half a line longer than its V
  *           total (that of the shorter field; spec/video/interlace.md B6), else 0
- * @own_rate: images with the frame memory: 1 = @dv, @dclk_khz and @lr_hz are a frame rate of the
- *            panel's own, the picture comes out of the memory; 0 = the display follows the input
+ * @own_rate: images with the frame memory: 0 = the display follows the input; else @dv, @dclk_khz
+ *            and @lr_hz are a frame rate of the panel's own and the picture comes out of the
+ * memory, with at most this many columns / POLICY_OWN_COLUMNS or all of them (POLICY_OWN_ALL)
  */
 struct mode_decision {
 	uint8_t reason;
@@ -125,14 +126,17 @@ struct mode_decision {
 #endif
 };
 
+#define POLICY_OWN_COLUMNS 8u    /* unit of mode_decision.own_rate */
+#define POLICY_OWN_ALL     0xFFu /* every column of the input is stored */
+
 /* mode_policy_step(): the decision needs another step (no E_* code has this value) */
 #define POLICY_MORE 0xFFu
 
 void mode_policy_start(const struct policy_in XDATA *in, uint8_t aspect,
-		       const struct policy_panel XDATA *panel) BANKED;
+		       const struct policy_panel XDATA *pan) BANKED;
 uint8_t mode_policy_step(struct mode_decision XDATA *out) BANKED;
 uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
-			   const struct policy_panel XDATA *panel,
+			   const struct policy_panel XDATA *pan,
 			   struct mode_decision XDATA *out) BANKED;
 
 #endif /* SILMA_LIB_MODE_POLICY_H */

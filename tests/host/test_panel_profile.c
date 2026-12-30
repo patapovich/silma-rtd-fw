@@ -10,6 +10,7 @@
  */
 #include <stdint.h>
 #include <string.h>
+#include "ip/scaler/dport_idx.h"
 #include "lib/panel.h"
 #include "tests/host/expect.h"
 
@@ -21,10 +22,21 @@ static uint32_t dclk_khz(void)
 	       panel.freerun_khz[2];
 }
 
+static void pairs(uint8_t *out, const uint8_t *idx, const uint8_t *val, unsigned int n)
+{
+	unsigned int i;
+
+	for (i = 0; i < n; i++) {
+		out[2u * i] = idx[i];
+		out[2u * i + 1u] = val[i];
+	}
+}
+
 static void check_dport(void)
 {
 	uint8_t a[PANEL_DPORT_A_LEN * 2u];
 	uint8_t b[PANEL_DPORT_B_LEN * 2u];
+	uint8_t code[PANEL_DPORT_A_LEN * 2u]; /* the indexes of the code, the values of the block */
 	uint16_t hbs = panel.h_start;
 	uint16_t hbe = (uint16_t)(panel.h_start + panel.h_active);
 	uint16_t vbs = panel.v_start;
@@ -58,7 +70,8 @@ static void check_dport(void)
 	P(a, 0x12, vbe >> 8);
 	P(a, 0x13, vbe & 0xFF);
 	EXPECT(i == sizeof(a), "display port A length %u", i);
-	EXPECT(memcmp(a, panel.dport_a, sizeof(a)) == 0,
+	pairs(code, dport_idx, panel.dport, PANEL_DPORT_A_LEN);
+	EXPECT(memcmp(a, code, sizeof(a)) == 0,
 	       "display format port writes before P0_28 (seq display_freerun 4-21)");
 	i = 0;
 	P(b, 0x25, 0x00);
@@ -72,9 +85,11 @@ static void check_dport(void)
 	P(b, 0x31, frv & 0xFF);
 #undef P
 	EXPECT(i == sizeof(b), "display port B length %u", i);
-	EXPECT(memcmp(b, panel.dport_b, sizeof(b)) == 0,
+	pairs(code, &dport_idx[PANEL_DPORT_A_LEN], &panel.dport[PANEL_DPORT_A_LEN],
+	      PANEL_DPORT_B_LEN);
+	EXPECT(memcmp(b, code, sizeof(b)) == 0,
 	       "display format port writes after P0_28 (seq display_freerun 24-32)");
-	EXPECT(panel.dport_b[5] == 0x9C && panel.dport_b[13] == 0x4E && panel.dport_b[17] == 0x0F,
+	EXPECT(panel.dport[20] == 0x9C && panel.dport[24] == 0x4E && panel.dport[26] == 0x0F,
 	       "LP097QX1 bytes: H total 9C, watchdog V total 4E, free-run V total 0F");
 }
 

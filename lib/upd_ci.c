@@ -64,9 +64,18 @@ static void ci_reset(void)
 void upd_ci_start(void)
 {
 	ci_reset();
-	upd_log_scan();
+	upd_ci.id = 0u;
+	upd_log_begin();
+}
+
+bool8_t upd_ci_ready(void)
+{
+	/* cppcheck-suppress knownConditionTrueFalse ; 0 in a build with the loader's scan */
+	if (upd_log_step())
+		return 0;
 	if (upd_live_check(0, &upd_ci.id) != E_OK)
 		upd_ci.id = 0u;
+	return 1;
 }
 
 bool8_t upd_ci_open(void)

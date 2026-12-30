@@ -8,16 +8,20 @@
  * only inside the write window, the window closed and the scope off again when the glue returns.
  * The real update core (lib/upd_*.c without the installer), lib/upd_ci.c and lib/mccs.c run on it.
  *
- * Cases: no flash access before the first tick (DEBUG: the read arm); the first tick reads only the
- * log and the live header; status identity through svc_upd_serve() and the slave reply; requests
- * that are not update messages stay the service's; ARM holds the slave on 0x37 and the backlight
- * steady (100 %), the user's brightness back after the session; a whole upload of a package (erase
- * of every sector, every 8-byte data write) with COMMIT and install ends in the deliberate reset,
- * the log then holds STAGED and INSTALL of its id; reads split at sector ends and at 255 bytes,
- * each read checks in; a window the settings service holds refuses the write (flash error, nothing
- * written) and a resend after it passes; a running PWM refuses the erase; the quiet time aborts a
- * session (nothing appended); the confirmation after UPD_CONF_S_S seconds, once, and none for a
- * slot without a valid header; the image's key guard refuses the old key place.
+ * Cases: no flash access before the first tick (DEBUG: the read arm); the first ticks read only the
+ * log and the live header, no tick more than UPD_LOG_STEP records, and no update message is taken
+ * before the end; the log read in steps gives what the loader's scan makes of it, for logs of every
+ * kind (empty, full, torn, damaged, copied, any sequence number); status identity through
+ * svc_upd_serve() and the slave reply; requests that are not update messages stay the service's;
+ * ARM holds the slave on 0x37 and the backlight steady (100 %), the user's brightness back after
+ * the session; a whole upload of a package (erase of every sector, every 8-byte data write) with
+ * COMMIT and install ends in the deliberate reset, the log then holds STAGED and INSTALL of its id;
+ * that reset waits for the settings store (UP.T.SAVE), a store that never ends holds it 2 s;
+ * reads split at sector ends and at 255 bytes, each read checks in; a window the settings service
+ * holds refuses the write (flash error, nothing written) and a resend after it passes; a running
+ * PWM refuses the erase; the quiet time aborts a session (nothing appended); the confirmation after
+ * UPD_CONF_S_S seconds, once, without a second read of the log, and none for a slot without a valid
+ * header; the image's key guard refuses the old key place.
  */
 #include <setjmp.h>
 #include <stdbool.h>
@@ -39,6 +43,16 @@ static volatile bool k_checkin;
 #endif
 
 #include "svc/svc_upd.c"
+#include "lib/crc32.h"
+#include "tests/host/upd_log_ldr.h"
+
+/* the image's data of the panel are bad (svc/svc_panel_data.c) */
+static uint8_t no_panel;
+
+uint8_t svc_panel_none(void)
+{
+	return no_panel;
+}
 
 #define PART      0x100000UL
 #define SEC       0x1000UL
@@ -234,6 +248,21 @@ uint8_t svc_set_get(uint8_t id)
 	return id == SV_BRIGHTNESS ? PCT_USER : 0u;
 }
 
+/* what is left of a save: svc_set_flush() says 1 that often; FLUSH_EVER: it never ends */
+#define FLUSH_EVER 0xFFFFu
+static unsigned int flush_left;
+static unsigned int flush_calls;
+
+uint8_t svc_set_flush(void)
+{
+	flush_calls++;
+	if (flush_left != 0u && flush_left != FLUSH_EVER)
+		flush_left--;
+	else if (flush_left == 0u)
+		return 0u;
+	return 1u;
+}
+
 void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n)
 {
 	memcpy(reply, buf, n);
@@ -341,6 +370,124 @@ static void ticks(unsigned int ms)
 	}
 }
 
+/* the ticks from a boot to the end of the start (the log and the running image's id read) */
+static unsigned int start_up(void)
+{
+	const uint8_t ids[4] = { UPP_OP_TABLE_READ, UPP_VCP_STATUS, (uint8_t)(UPP_ST_IDS >> 8),
+				 (uint8_t)UPP_ST_IDS };
+	unsigned int n = 0;
+	unsigned int before;
+
+	while (su.phase != UPD_PH_READY && n < 1000u) {
+		EXPECT(!host_write(ids, 4), "tick %u: no update message before the log is read", n);
+		before = fl_reads;
+		ticks(TICK_MS);
+		EXPECT(fl_reads - before <= UPD_LOG_STEP, "tick %u: %u flash reads", n,
+		       fl_reads - before);
+		n++;
+	}
+	return n;
+}
+
+/* one 16-byte record at @at, as lib/upd_log.c writes it */
+static void rec_put(uint32_t at, uint8_t kind, uint8_t slot, uint16_t seq, uint32_t id)
+{
+	uint8_t *r = &part[at];
+	uint32_t c;
+
+	memset(r, 0xFF, UPD_BL_REC_SIZE);
+	r[UPD_BL_OFF_KIND] = kind;
+	r[UPD_BL_OFF_SEQ] = (uint8_t)(seq >> 8);
+	r[UPD_BL_OFF_SEQ + 1u] = (uint8_t)seq;
+	r[UPD_BL_OFF_SLOT] = slot;
+	upd_put32(r + UPD_BL_OFF_ID, &id);
+	r[UPD_BL_OFF_TRIES] = (uint8_t)(0xFFu << (rand() % 4));
+	c = CRC32_FINAL(crc32_buf(CRC32_INIT, r, UPD_BL_CHECKED));
+	upd_put32(r + UPD_BL_OFF_CHECK, &c);
+	r[UPD_BL_OFF_COMMIT] = UPD_BL_COMMIT;
+}
+
+/* a sector of @n slots in use from sequence number @seq on, some of them torn, damaged or skipped
+ */
+static void log_fill(uint32_t at, unsigned int n, uint16_t seq)
+{
+	unsigned int i;
+	uint8_t kind;
+
+	for (i = 0; i < n; i++, at += UPD_BL_REC_SIZE) {
+		kind = (uint8_t)(1 + rand() % 6); /* 6: no kind of the log */
+		rec_put(at, kind,
+			kind == UPD_BL_KIND_CONFIRMED || kind == UPD_BL_KIND_BAD ?
+				UPD_SLOT_NONE :
+				(uint8_t)(rand() % 2),
+			(uint16_t)(seq + i), (uint32_t)rand());
+		switch (rand() % 12) {
+		case 0:
+			part[at + UPD_BL_OFF_COMMIT] = 0xFFu; /* a cut before the commit byte */
+			break;
+		case 1:
+			part[at + (unsigned int)rand() % UPD_BL_CHECKED] ^= 0x10u;
+			break;
+		case 2:
+			memset(&part[at], 0xFF, UPD_BL_REC_SIZE); /* nothing of it was written */
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+/* the log read in steps against the loader's scan, over logs of every kind */
+static void scan_forms(void)
+{
+	const unsigned int slots = SEC / UPD_BL_REC_SIZE;
+	unsigned int i, k, n0, n1, bad = 0, any = 0, second = 0, full = 0;
+	uint16_t seq;
+
+	srand(1);
+	for (i = 0; i < 2000u; i++) {
+		memset(&part[UPDL_LOG_START], 0xFF, UPDL_LOG_SIZE);
+		n0 = rand() % 4 ? (unsigned int)rand() % (slots + 1u) : slots;
+		n1 = rand() % 3 ? (unsigned int)rand() % (slots + 1u) : 0u;
+		seq = (uint16_t)rand();
+		log_fill(UPDL_LOG_START, n0, seq);
+		/* the other sector: newer, older, or copies of the same records (a switch) */
+		if (rand() % 4 == 0)
+			memcpy(&part[UPDL_LOG_START + SEC],
+			       &part[UPDL_LOG_START + (slots - n1) * UPD_BL_REC_SIZE],
+			       n1 * UPD_BL_REC_SIZE);
+		else
+			log_fill(UPDL_LOG_START + SEC, n1, (uint16_t)(seq + rand() % 600 - 300));
+		memset(&upd_lg, 0xA5, sizeof(upd_lg));
+		memset(&ldr_lg, 0x5A, sizeof(ldr_lg));
+		upd_log_begin();
+		for (k = 1; upd_log_step(); k++)
+			;
+		ldr_log_scan();
+		if (k != 2u * slots / UPD_LOG_STEP + 2u || upd_lg.seq != ldr_lg.seq ||
+		    upd_lg.any != ldr_lg.any || upd_lg.active != ldr_lg.active ||
+		    upd_lg.free != ldr_lg.free)
+			bad++;
+		for (k = 0; k < UPD_LG_KEPT; k++)
+			if (upd_lg.rec[k].kind != ldr_lg.rec[k].kind ||
+			    upd_lg.rec[k].slot != ldr_lg.rec[k].slot ||
+			    upd_lg.rec[k].seq != ldr_lg.rec[k].seq ||
+			    upd_lg.rec[k].tries != ldr_lg.rec[k].tries ||
+			    upd_lg.rec[k].id != ldr_lg.rec[k].id ||
+			    upd_lg.rec[k].at != ldr_lg.rec[k].at)
+				bad++;
+		any += ldr_lg.any;
+		second += ldr_lg.active != UPDL_LOG_START;
+		full += ldr_lg.free == 0u;
+	}
+	EXPECT(bad == 0u, "log in steps against the loader's scan: %u differences", bad);
+	EXPECT(any > 1000u && second > 200u && full > 200u,
+	       "the logs are of every kind: %u with records, %u second sector, %u full", any,
+	       second, full);
+	memset(&part[UPDL_LOG_START], 0xFF, UPDL_LOG_SIZE);
+	EXPECT(!fl_scope && fl_bad == 0u, "scan forms: %u engine calls outside its rules", fl_bad);
+}
+
 static uint8_t *load(const char *path, unsigned long *n)
 {
 	FILE *f = fopen(path, "rb");
@@ -400,11 +547,11 @@ int main(int nargs, char **vargs)
 	/* boot: nothing read before the first tick, then the log and the live header only */
 	boot();
 	EXPECT(fl_reads == 0u, "no flash read at EV_START (%u)", fl_reads);
-	EXPECT(!svc_upd_serve(6u), "no update message before the first tick");
-	ticks(TICK_MS);
-	EXPECT(fl_reads > 0u && upd_ci.id == id_old, "first tick: running id %08X (want %08X)",
+	u = start_up();
+	EXPECT(fl_reads > 0u && upd_ci.id == id_old, "start: running id %08X (want %08X)",
 	       (unsigned int)upd_ci.id, (unsigned int)id_old);
-	clean_after("first tick");
+	EXPECT(u * TICK_MS < 2u * MS_PER_S, "start: the log read within 2 s (%u ticks)", u);
+	clean_after("start");
 
 	/* status identity: protocol version, board, chip */
 	EXPECT(status_of(UPP_ST_IDENTITY, d) == 8u && d[0] == UPP_PROTO_VERSION &&
@@ -488,11 +635,23 @@ int main(int nargs, char **vargs)
 	/* COMMIT with install: STAGED + INSTALL, then the deliberate reset */
 	args[0] = UPP_COMMIT_INSTALL;
 	memcpy(args + 1, newp + new_n - 4u, 4);
+	flush_left = 20u;
+	bl_pct = PCT_USER; /* a key dimmed it during the session */
 	if (setjmp(reset_jb) == 0) {
 		cmd(UPP_CMD_COMMIT, args, 5);
+		EXPECT(resets == 0u && bl_pct == 100u,
+		       "UP.T.SAVE: no reset before the settings are saved, light %u", bl_pct);
+		d[0] = UPP_OP_TABLE_READ;
+		d[1] = UPP_VCP_STATUS;
+		d[2] = (uint8_t)(UPP_ST_IDS >> 8);
+		d[3] = (uint8_t)UPP_ST_IDS;
+		EXPECT(!host_write(d, 4) && reply_n == 0u, "%s",
+		       "no update message is served any more");
+		ticks(MS_PER_S);
 		EXPECT(0, "COMMIT with install did not reset");
 	}
-	EXPECT(resets == 1u, "one reset (%u)", resets);
+	EXPECT(resets == 1u && flush_left == 0u && flush_calls == 21u,
+	       "one reset (%u), after the save (%u calls)", resets, flush_calls);
 	fl_scope = false; /* the reset left the glue mid-call: the hardware forgets it */
 	upd_log_scan();
 	EXPECT(upd_lg.rec[UPD_SLOT_A].kind && upd_lg.rec[UPD_SLOT_A].id == id_new &&
@@ -500,10 +659,24 @@ int main(int nargs, char **vargs)
 	       "log: STAGED and INSTALL of %08X", (unsigned int)id_new);
 	EXPECT(fl_bad == 0u, "commit: %u engine calls outside its rules", fl_bad);
 
+	/* a store that never ends: the reset comes after UPD_SAVE_MS all the same */
+	boot();
+	(void)start_up();
+	flush_left = FLUSH_EVER;
+	upd_leave();
+	if (setjmp(reset_jb) == 0) {
+		ticks(UPD_SAVE_MS - TICK_MS);
+		EXPECT(resets == 1u, "%s", "a save that lasts holds the reset");
+		ticks(2u * TICK_MS);
+		EXPECT(0, "no reset after UPD_SAVE_MS");
+	}
+	EXPECT(resets == 2u, "the reset after UPD_SAVE_MS (%u)", resets);
+	flush_left = 0u;
+
 	/* new boot (as if the loader had not installed yet): a session left quiet is aborted */
 	boot();
 	bl_pct = PCT_USER;
-	ticks(TICK_MS);
+	(void)start_up();
 	arm(upd_free_slot(), new_n);
 	EXPECT(svc_upd_hold() && bl_pct == 100u, "second session armed");
 	upd_log_scan();
@@ -513,17 +686,30 @@ int main(int nargs, char **vargs)
 	upd_log_scan();
 	EXPECT(upd_lg.seq == u || upd_lg.rec[UPD_LG_CONFIRMED].kind, "abort appends no record");
 
+	/* an image that cannot use its data of the panel does not confirm itself */
+	memset(&part[UPDL_LOG_START], 0xFF, UPDL_LOG_SIZE);
+	no_panel = 1u;
+	boot();
+	ticks((UPD_CONF_S_S + 5u) * MS_PER_S);
+	no_panel = 0u;
+	upd_log_scan();
+	EXPECT(!upd_lg.rec[UPD_LG_CONFIRMED].kind, "bad data of the panel: not confirmed");
+	clean_after("bad data of the panel");
+
 	/* confirmation: UPD_CONF_S_S s after the first tick, once (on an empty log) */
 	memset(&part[UPDL_LOG_START], 0xFF, UPDL_LOG_SIZE);
 	boot();
-	ticks(TICK_MS);
+	reads0 = start_up() * TICK_MS;
 	upd_log_scan();
 	u = upd_lg.seq;
-	ticks((UPD_CONF_S_S - 1u) * MS_PER_S);
+	ticks((UPD_CONF_S_S - 1u) * MS_PER_S - reads0);
 	upd_log_scan();
 	EXPECT(upd_lg.seq == u && !upd_lg.rec[UPD_LG_CONFIRMED].kind, "no confirmation before %u s",
 	       UPD_CONF_S_S);
+	reads0 = fl_reads;
 	ticks(2u * MS_PER_S);
+	EXPECT(fl_reads - reads0 < 8u, "the confirmation does not read the log again: %u reads",
+	       fl_reads - reads0);
 	upd_log_scan();
 	EXPECT(upd_lg.rec[UPD_LG_CONFIRMED].kind && upd_lg.rec[UPD_LG_CONFIRMED].id == id_old,
 	       "CONFIRMED of the running image");
@@ -538,13 +724,15 @@ int main(int nargs, char **vargs)
 	/* a live slot without a valid header confirms nothing */
 	part[LIVE_HDR] ^= 0xFFu;
 	boot();
-	ticks(TICK_MS);
+	(void)start_up();
 	upd_log_scan();
 	u = upd_lg.seq;
 	ticks((UPD_CONF_S_S + 2u) * MS_PER_S);
 	upd_log_scan();
 	EXPECT(upd_ci.id == 0u && upd_lg.seq == u, "no header: no confirmation");
 	clean_after("no header");
+
+	scan_forms();
 
 	free(newp);
 	free(oldp);

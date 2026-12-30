@@ -465,15 +465,7 @@ def panel_data(values, link, chip='rl6492', root=ROOT):
     fit = G.read(os.path.join(root, 'chip', chip, 'chip_dpll_fit.h'))
     fmac.update({m.group(1): int(m.group(2)) for m in G.CHIPDEFINE.finditer(fit)})
     hmac = G.macros(header)
-    g, out = G.Gen(rows, hmac, fmac), b''
-    for member, typ, n in G.layout(header, hmac):
-        width = 2 if typ == 'uint16_t' else 1               # sdcc for this MCU: low byte first, no gaps
-        paths = [member] if n is None else [p for p in rows if p.startswith(member + '.')]
-        if n is not None and not paths[0].rsplit('.', 1)[1].isdigit():      # named slots
-            paths.sort(key=lambda p: hmac[p.rsplit('.', 1)[1]])
-        for p in paths:
-            g.define(p, G.LIMIT[typ])
-            out += g.vals[p].to_bytes(width, 'little')
+    out = G.Gen(rows, hmac, fmac).data(header, learner=True)
     if len(out) != P['LD_PORT']:
         raise ValueError('struct panel_profile has %d bytes, LD_PORT says %d' % (len(out), P['LD_PORT']))
     src = link['lane_source']

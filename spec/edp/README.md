@@ -20,6 +20,7 @@ LP097QX1 value next to them; board facts (pins, lane wiring) are in `edp_phy.md`
 | `edp_phy.md` | eDP transmitter: link clock (CMU) N.F formula and lock poll, PHY bring-up, lane wiring, drive level and efuse, power-down |
 | `aux.md` | AUX channel registers, one native transaction step by step, completion/error/timeout flags, retries, error codes |
 | `panel_id.md` | is it the panel of this image: the read of the panel's own data before the training, what is compared, what follows, the record for `./silma status` |
+| `panel_block.md` | the panel's data as one block in the image: its place, its parts, the check at start, what a bad one does |
 | `link_training.md` | rate and lane choice (real caps against what the factory firmware and the reference build train), DPCD writes, TPS1/TPS2, adjust loop, eDP framing change and alternate scrambler reset, downspread, MSA ignore, retries, link monitor |
 | `display_timing.md` | free-run display timing, DPLL, background colour, D-dither, MSA, transfer unit, Mvid/Nvid, video enable, D-domain frame CRC (page 36) |
 | `debug_panel.md` | debug slave additions: deferred AUX read `A0`, DEBUG commands `C5 10/11/12`, M1a status block, peek/poke allowlist additions gated by the power group |
@@ -88,7 +89,7 @@ M0 phase 02), backlight at about 0.95-1.2 s. DEBUG builds add the 2 s hold-off (
 | LIT | 7 | FE21 = 1, FE23 = 0 | backlight on | RETRAIN on a link loss or `C5 12`; POWERING_OFF (normal off) on `C5 11 00` |
 | RETRAIN | 8 | FE21 = 1, FE23 = 1 | link loss, `C5 12`, failed link check before the backlight | VIDEO; POWERING_OFF (fault off) on the 4th link loss within 60 s or after 5 failed attempts |
 | POWERING_OFF | 9 | FE23 = 1 first, FE21 = 0 last | normal off (panel_off, with its waits; `C5 11 00`) or fault off (fault_paths A, no waits) | HELD_OFF after `C5 11 00`; FAULT after the 4th failed bring-up; else OFF_WAIT (with the back-off after a fault off) |
-| FAULT | 10 | FE21 = 0, FE23 = 1 | 4th failed bring-up (E_RETRY_LIMIT), E_CLK (round 3: no longer E_CMU) | OFF_WAIT only by `C5 11 01` (not for E_CLK) or a new boot; never VCC_ON directly |
+| FAULT | 10 | FE21 = 0, FE23 = 1 | 4th failed bring-up (E_RETRY_LIMIT), E_CLK (round 3: no longer E_CMU), E_PANEL_DATA | OFF_WAIT only by `C5 11 01` (not for E_CLK or E_PANEL_DATA) or a new boot; never VCC_ON directly |
 | HELD_OFF | 11 | FE21 = 0, FE23 = 1 | `C5 11 00`; the end of LAB_PARK | OFF_WAIT by `C5 11 01` |
 | LAB_PARK | 12 | FE21 = 1, FE23 = 1, P9C_01 = 0x02, PHY on | LAB builds only (`lab.md`): `C5 20 01`, or LAB option bit 6 at an AUX or training failure | normal off (panel_off) to HELD_OFF on `C5 20 00`, `C5 11 00` or 120 s without a LAB command; LINK_CONFIG on `C5 20 02` |
 

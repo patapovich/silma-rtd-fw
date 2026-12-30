@@ -79,9 +79,6 @@ DP             ?= 0
 SILMA_DP       ?= $(DP)
 VGA            ?= 0
 SILMA_VGA      ?= $(VGA)
-# the frame memory in the package of the RTD2556T (spec/board/rtd2556t_97.md "Frame memory"): off in every image unless asked for
-FRAMEMEM       ?= 0
-SILMA_FRAMEMEM ?= $(FRAMEMEM)
 SILMA_CLK_RUN  ?= 1
 PYTHON         ?= python3
 HOSTCC         ?= gcc
@@ -112,7 +109,7 @@ endif
 # gets the pair from here: the C files by the folder PAIR_DIR of the files made for the pair (below), the tools by SILMA_BOARD and
 # SILMA_PANEL (tools/target.py), the second one set for another pair than the board's own
 TARGET := $(shell $(PYTHON) tools/target.py make '$(BOARD)' '$(PANEL)')
-ifneq ($(words $(TARGET)),9)
+ifneq ($(words $(TARGET)),10)
 $(error no build for the board [$(BOARD)] with the panel [$(PANEL)] (tools/target.py says why, above))
 endif
 override BOARD := $(word 1,$(TARGET))
@@ -126,6 +123,8 @@ PANEL_TRY := $(if $(filter other,$(word 7,$(TARGET))),$(PANEL))
 # the board and chip whose never-write tables lie under those of every other one (tools/gen_never_write.py)
 BASE_BOARD := $(word 8,$(TARGET))
 BASE_CHIP  := $(word 9,$(TARGET))
+# the images of the board use the frame memory in the chip's package (the line frame memory of the board's file)
+BOARD_MEM  := $(if $(filter mem,$(word 10,$(TARGET))),1,0)
 export SILMA_PANEL := $(PANEL_TRY)
 # The files made for the boards, in build/board/<board>/ (tools/board_files.py: pins, wiring, keys, menu, flash places, EDID, panel
 # profile), before make looks at its sources; BOARDS = the boards of the firmware. The goals named here need none of them, and make
@@ -213,7 +212,13 @@ $(error the file of the board $(BOARD) names no analog input, so VGA=1 is for th
 endif
 endif
 endif
-# the frame memory: only for the board whose table opens its registers, and only for the bench so far
+# the frame memory in the chip's package (spec/board/rtd2556t_97.md "Frame memory"): in the images of a board whose file says
+# frame memory = used, and in no other unless FRAMEMEM=1 asks for it; FRAMEMEM=0 leaves it out (build folder with -nomem). Only for a
+# board whose table opens its registers. The kinds of image that have no lists of modules with it go without
+MEM_NEVER      := $(filter 1,$(SILMA_VGA) $(SILMA_DP) $(SILMA_LAB))$(filter 0,$(SILMA_CLK_RUN))
+MEM_OWN        := $(if $(MEM_NEVER),0,$(BOARD_MEM))
+FRAMEMEM       ?= $(MEM_OWN)
+SILMA_FRAMEMEM ?= $(FRAMEMEM)
 MEM_NW := $(if $(filter 1,$(SILMA_FRAMEMEM)),$(wildcard spec/board/$(BOARD)_mem_never_write.tsv))
 ifneq ($(filter-out 0 1,$(SILMA_FRAMEMEM))$(words $(SILMA_FRAMEMEM)),1)
 $(error FRAMEMEM (SILMA_FRAMEMEM) must be 0 or 1)
@@ -222,8 +227,8 @@ ifeq ($(SILMA_FRAMEMEM),1)
 ifeq ($(MEM_NW),)
 $(error FRAMEMEM=1: the board $(BOARD) has no table spec/board/$(BOARD)_mem_never_write.tsv)
 endif
-ifneq ($(filter 1,$(SILMA_VGA) $(SILMA_DP) $(SILMA_LAB)),)
-$(error FRAMEMEM=1 goes with no VGA=1, DP=1 or LAB=1)
+ifneq ($(MEM_NEVER),)
+$(error FRAMEMEM=1 goes with no VGA=1, DP=1, LAB=1 or crystal clock)
 endif
 endif
 VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),$(if $(VGA_OWN),$(BDIR),tests/host/boards/vga_emu))
@@ -243,7 +248,7 @@ ifneq ($(LAYOUT),l1b)
 $(error LOADER_BIN belongs to LAYOUT=l1b (bank 0 is the image in layout l0))
 endif
 endif
-VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
+VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter $(MEM_OWN),$(SILMA_FRAMEMEM)),,$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem,-nomem))$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
 export VARIANT
 # backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
 # the RUN clock; no code of it in LAB and crystal-clock images
@@ -254,6 +259,10 @@ GEN     := $(B)/gen
 # one in a folder of the pair, made here, before the lists of sources and the build id are worked out. Not under $(B): that folder is removed when the build
 # has other settings (tools/build_cache/reuse.py), and every variant of the pair has the same files
 PAIR_DIR := $(if $(PANEL_TRY),build/pair/$(BOARD)-$(PANEL),$(BDIR))
+# the sum of the panel's block with the accepted id in it (tools/gen_panel.py)
+ifneq ($(ACCEPT_ID),)
+ACCEPT_SUM := $(shell SILMA_BOARD=$(BOARD) SILMA_PANEL=$(PANEL_TRY) SILMA_PAIR_DIR=$(PAIR_DIR) $(PYTHON) tools/gen_panel.py --accept-sum $(ACCEPT_NUMBER))
+endif
 ifneq ($(PANEL_TRY),)
 export SILMA_PAIR_DIR := $(PAIR_DIR)
 PAIR_MADE := $(shell $(PYTHON) tools/gen_pair.py && echo made)
@@ -304,7 +313,7 @@ OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),
 OSD_SECOND     := $(filter-out $(BASE_BOARD),$(BOARDS))
 OSD_BDIR       := $(if $(filter $(BOARD),$(OSD_SECOND)),variant/$(BOARD)/)
 OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/,$(OSD_BDIR))
-OSD_STREAM     := $(addprefix ip/osd/,osd_tiles.c osd_letters.c osd_pool.c osd_pool4.c osd_pool7.c)
+OSD_STREAM     := $(addprefix ip/osd/,osd_tiles.c osd_letters.c osd_linetab.c osd_pool.c osd_pool4.c osd_pool7.c)
 ifneq ($(OSD_BDIR),)
 own_osd = $(foreach s,$(1),$(if $(filter $(OSD_STREAM),$(s)),$(OSD_BDIR))$(s))
 $(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call own_osd,$$($(l)))))
@@ -365,7 +374,7 @@ CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
 	$(if $(filter 1-0,$(DEBUG)-$(MODULES_EXTRAS)),-DSILMA_NO_EXTRAS=1) $(if $(filter hal/led_soft.c,$(CSRCS)),,-DSILMA_NO_LEDS=1) \
-	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1 $(if $(filter hal/led_soft.c,$(CSRCS)),-DSILMA_LED1_SOFT=1)) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) $(if $(ACCEPT_ID),-DSILMA_ACCEPT_ID=$(ACCEPT_NUMBER)) \
+	$(if $(filter hal/bl_hw.c,$(CSRCS)),-DSILMA_BL_HW=1 $(if $(filter hal/led_soft.c,$(CSRCS)),-DSILMA_LED1_SOFT=1)) $(if $(filter 1,$(DARK)),-DBOARD_LIGHT_DARK=1) $(if $(ACCEPT_ID),-DSILMA_ACCEPT_ID=$(ACCEPT_NUMBER) -DSILMA_ACCEPT_SUM=$(ACCEPT_SUM)) \
 	$(if $(filter 1,$(FIRST_ONLY)),$(if $(STANDIN),-DSILMA_STANDIN=1 -I$(MADE)/$(STANDIN)))
 # SILMA_NO_EXTRAS: a DEBUG build whose module list has no bench studies (condition extras of spec/build/modules.tsv);
 # SILMA_BL_HW: the backlight by a PWM of the chip (condition hwpwm, spec/backlight.md BLD.METHOD); BOARD_LIGHT_DARK: make
@@ -395,8 +404,8 @@ NOGCSE_SRCS      := lib/seq.c svc/svc_hdmi_glitch.c ip/scaler/scaler.c lib/disp_
 # compile flags of one module: CFLAGS (the build id only for BUILD_ID_SRCS, an accepted panel id only for ACCEPT_ID_SRCS), the HICODE area for the code of
 # HICODE_SRCS and for the constant data of HICONST_SRCS, the BANK1 area for code and constants of BANK1_SRCS, the
 # optimisations turned off for IRAM relief (above)
-ACCEPT_ID_SRCS := svc/svc_panel_id.c
-mflags = $(filter-out $(if $(filter $(1),$(BUILD_ID_SRCS)),,-DSILMA_BUILD_ID=%) $(if $(filter $(1),$(ACCEPT_ID_SRCS)),,-DSILMA_ACCEPT_ID=%),$(CFLAGS)) \
+ACCEPT_ID_SRCS = $(PAIR_DIR)/panel_profile.c
+mflags = $(filter-out $(if $(filter $(1),$(BUILD_ID_SRCS)),,-DSILMA_BUILD_ID=%) $(if $(filter $(1),$(ACCEPT_ID_SRCS)),,-DSILMA_ACCEPT_ID=% -DSILMA_ACCEPT_SUM=%),$(CFLAGS)) \
 	$(if $(filter $(1),$(NOINVARIANT_SRCS)),--noinvariant) $(if $(filter $(1),$(NOINDUCTION_SRCS)),--noinduction) \
 	$(if $(filter $(1),$(NOGCSE_SRCS)),--nogcse) \
 	$(if $(filter $(1),$(HICODE_SRCS)),--codeseg HICODE) $(if $(filter $(1),$(HICONST_SRCS)),--constseg HICODE) \
@@ -500,6 +509,9 @@ endif
 # (HOME, CSEG, CONST, GSINIT, ...) at 0x7000 or above, outside HICODE, fails (tools/linkcheck.py)
 MAIN_END    := 0x6FFF
 export MAIN_END
+# the last 256 bytes of the common area are the block with the data of the panel (PANEL_BLOCK_AT of lib/panel.h, spec/edp/
+# panel_block.md): the relocatable code ends below them
+CODE_END    := 0x6EFF
 LDFLAGS := -mmcs51 --model-large --code-loc 0x0080 --code-size 0xFD80 --xram-loc $(XRAM_LOC) --xram-size $(XRAM_SIZE) \
 	--iram-size 256 --idata-loc $(IDATA_LOC) -Wl-u -Wl-j $(if $(HICODE_SRCS),'-Wl-a HICODE=$(HICODE_LOC)') $(if $(BANK1_SRCS),'-Wl-a BANK1=$(BANK1_LOC)') \
 	$(if $(BANK2_SRCS),'-Wl-a BANK2=$(BANK2_LOC)') \
@@ -1233,7 +1245,7 @@ endef
 $(LNK)/silma.ihx: $(OBJS) tools/linkcheck.py $(CFG)
 	@mkdir -p $(LNK)
 	$(if $(BANK1_SRCS)$(BANK2_SRCS)$(BANK3_SRCS)$(BANK4_SRCS)$(BANK5_SRCS)$(BANK6_SRCS)$(BANK7_SRCS),$(BANKED_LINK),$(CC) $(LDFLAGS) -o $@ $(OBJS))
-	$(PYTHON) tools/linkcheck.py $(LNK)/silma.map --main-end $(MAIN_END) --xram $(XRAM_WINDOW) --hicode $(HICODE_LOC):$(HICODE_END) \
+	$(PYTHON) tools/linkcheck.py $(LNK)/silma.map --main-end $(CODE_END) --xram $(XRAM_WINDOW) --hicode $(HICODE_LOC):$(HICODE_END) \
 		--bank1 $(BANK1_LOC):$(BANK1_END) --bank2 $(BANK2_LOC):$(BANK2_END) \
 		--bank3 $(BANK3_LOC):$(BANK3_END) --bank4 $(BANK4_LOC):$(BANK4_END) --bank5 $(BANK5_LOC):$(BANK5_END) \
 		--bank6 $(BANK6_LOC):$(BANK6_END) $(if $(BANK7_SRCS),--bank7 $(BANK7_LOC):$(BANK7_END)) || \
@@ -1352,7 +1364,7 @@ ARENA_VERBS_DP := disp_dpll_nf disp_plan_1to1 disp_plan_scaled disp_sync_bob dis
 	disp_fsync_ok disp_sync_delay disp_stream
 # the image updater (lib/upd_int.h struct upd_work): the entries its glue svc/svc_upd.c calls (the test includes
 # the glue's source, so its own verbs cannot be wrapped; not upd_log_scan, which lib/upd_ci.c calls mid-COMMIT)
-ARENA_VERBS_UPD := upd_ci_start upd_ci_serve upd_ci_open upd_ci_abort upd_confirm
+ARENA_VERBS_UPD := upd_ci_start upd_ci_ready upd_ci_serve upd_ci_open upd_ci_abort upd_confirm
 ARENA_VERBS_CLK := dp_clk_plan
 ARENA_VERBS_MSA := dp_msa_pixel_khz dp_msa_check dp_msa_refusal
 ARENA_TESTS := test_dp_clk test_dp_msa test_mode_policy test_edid_caps test_disp_plan test_dpll_nf test_disp_plan_ref test_svc_upd
@@ -1383,7 +1395,7 @@ host-test: $(HT)/test_vga_clk $(HT)/test_vga_mode $(HT)/test_in_vga $(HT)/test_s
 	$(HT)/test_settings_log_vga $(HT)/test_svc_set_vga $(HT)/test_svc_ddcci_vga
 host-test: $(HT)/test_phase_window $(HT)/test_svc_mem $(HT)/test_svc_fields $(HT)/test_fields_plan $(HT)/test_fields_sense $(HT)/test_own_rate
 host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_panel_id_accept $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_panel_block $(HT)/test_panel_block_2 $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_panel_id_accept $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_sched
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
@@ -1444,6 +1456,8 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_upd_t $(HT)/upd-t
 	$(HT)/test_svc_upd $(HT)/upd
 	$(HT)/test_panel_profile
+	$(HT)/test_panel_block
+	$(HT)/test_panel_block_2
 	$(HT)/test_seq
 	$(HT)/test_seq_dp
 	$(HT)/test_mode_policy
@@ -1535,6 +1549,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_silma_calib.py
 	$(PYTHON) tests/host/test_target.py
 	$(PYTHON) tests/host/test_panel_sizes.py
+	$(PYTHON) tests/host/test_panel_data.py
 	$(PYTHON) tests/host/test_asm_flatten.py
 	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_gen_regs.py
@@ -1659,7 +1674,7 @@ $(HT)/osd_player_expect.h: tests/host/gen_osd_player_expect.py tools/gen_osd_pag
 	@mkdir -p $(HT)
 	$(PYTHON) tests/host/gen_osd_player_expect.py $@
 $(HT)/test_osd_player: tests/host/test_osd_player.c $(HT)/osd_player_expect.h ip/osd/osd.c ip/osd/osd.h \
-		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_letters.c ip/osd/osd_text.c ip/osd/osd_text_run.c ip/osd/osd_text.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c \
+		ip/osd/osd_tiles.c ip/osd/osd_tiles.h ip/osd/osd_tile_read.c ip/osd/osd_bar.c ip/osd/osd_bar.h ip/osd/osd_port.h ip/osd/osd_letters.c ip/osd/osd_linetab.c ip/osd/osd_line.c ip/osd/osd_line.h ip/osd/osd_text.c ip/osd/osd_text_run.c ip/osd/osd_text.h ip/osd/osd_pool.c ip/osd/osd_pool_read.c ip/osd/osd_pool4.c ip/osd/osd_pool4_read.c ip/osd/osd_pool7.c \
 		ip/osd/osd_pool7_read.c ip/osd/osd_tables.h hal/reg.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -I$(HT) -o $@ tests/host/test_osd_player.c
@@ -1692,11 +1707,11 @@ $(HT)/test_upd_t: tests/host/test_upd.c $(UPD_SRCS) lib/upd.h lib/upd_int.h lib/
 # the image's updater glue (svc/svc_upd.c, layout L1b) over a fake flash engine with the update core and lib/upd_ci.c
 SVC_UPD_SRCS := lib/upd_flash.c lib/upd_pkg.c lib/upd_log.c lib/upd_rec.c lib/upd_ci.c lib/mccs.c lib/crc32.c lib/xcopy.c \
 	lib/work_arena.c
-$(HT)/test_svc_upd: $(ARENA_DEPS) tests/host/test_svc_upd.c svc/svc_upd.c svc/svc_upd.h $(SVC_UPD_SRCS) lib/upd.h lib/upd_int.h \
+$(HT)/test_svc_upd: $(ARENA_DEPS) tests/host/test_svc_upd.c tests/host/upd_log_ldr.c tests/host/upd_log_ldr.h svc/svc_upd.c svc/svc_upd.h $(SVC_UPD_SRCS) lib/upd.h lib/upd_int.h \
 		lib/upd_ci.h lib/mccs.h lib/upd_proto.h lib/upd_fmt.h ip/flash/flash.h $(BDIR)/upd_layout.h \
 		$(BDIR)/flash_layout.h $(HTHDRS) $(HT)/upd/new.slmp
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_LAYOUT_L1B=1 -DSILMA_UPD=1 -o $@ tests/host/test_svc_upd.c $(SVC_UPD_SRCS) \
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_LAYOUT_L1B=1 -DSILMA_UPD=1 -o $@ tests/host/test_svc_upd.c tests/host/upd_log_ldr.c $(SVC_UPD_SRCS) \
 		$(ARENA_ON) $(ARENA_UPD)
 
 # the same core as a shared library for the update host tool's fake board (tools/fwupd_target.py), with the image's
@@ -1831,7 +1846,18 @@ $(HT)/test_svc_vga: tests/host/test_svc_vga.c svc/svc_vga.c svc/svc_input_vga.c 
 	$(HOSTCC) $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_svc_vga.c lib/mode_policy.c lib/long_div.c lib/work_arena.c lib/xcopy.c \
 		$(PAIR_DIR)/panel_profile.c -lm
 
-$(HT)/test_panel_profile: tests/host/test_panel_profile.c $(PAIR_DIR)/panel_profile.c lib/panel.h $(HTHDRS)
+# the panel's data as a block and their check at start (spec/edp/panel_block.md), for the board of the build and for the RTD2556T's
+PANEL_BLOCK_TEST = tests/host/test_panel_block.c svc/svc_panel_data.c svc/svc_panel_int.h lib/work_arena.c lib/long_div.h lib/panel.h lib/records.h \
+	lib/dpcd.h chip/chip.h $(wildcard chip/*/chip_cfg.h) $(HTHDRS)
+$(HT)/test_panel_block: $(PANEL_BLOCK_TEST) $(PAIR_DIR)/panel_profile.c
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_panel_block.c $(PAIR_DIR)/panel_profile.c lib/work_arena.c
+
+$(HT)/test_panel_block_2: $(PANEL_BLOCK_TEST) $(MADE)/rtd2556t_97/panel_profile.c
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -o $@ tests/host/test_panel_block.c $(MADE)/rtd2556t_97/panel_profile.c lib/work_arena.c
+
+$(HT)/test_panel_profile: tests/host/test_panel_profile.c $(PAIR_DIR)/panel_profile.c lib/panel.h ip/scaler/dport_idx.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_panel_profile.c $(PAIR_DIR)/panel_profile.c -lm
 
@@ -1861,7 +1887,7 @@ $(HT)/test_svc_panel_id_size: $(PANEL_ID_TEST)
 
 $(HT)/test_svc_panel_id_accept: $(PANEL_ID_TEST)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DTEST_IDS=1 -DSILMA_ACCEPT_ID=0x61103301UL -o $@ tests/host/test_svc_panel_id.c $(PAIR_DIR)/panel_profile.c
+	$(HOSTCC) $(HOSTCFLAGS) -DTEST_IDS=1 -DTEST_ACCEPT=1 -o $@ tests/host/test_svc_panel_id.c $(PAIR_DIR)/panel_profile.c
 
 $(HT)/test_rate_window: tests/host/test_rate_window.c lib/rate_window.c lib/rate_window.h \
 		lib/lq_limits.h $(HTHDRS)
@@ -1990,14 +2016,14 @@ $(HT)/test_disp_plan: $(ARENA_DEPS) tests/host/test_disp_plan.c tests/host/scale
 		chip/chip.h chip/$(CHIP)/chip_cfg.h $(POLICY_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_disp_plan.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c lib/long_div.c ip/dpll/dpll_fit.c \
-		lib/mode_policy.c $(ARENA_ON) $(ARENA_MP) $(ARENA_DP)
+		lib/mode_policy.c $(PAIR_DIR)/panel_profile.c $(ARENA_ON) $(ARENA_MP) $(ARENA_DP)
 
 # the line-buffer policy core against vectors of the reference model (tools/gen_policy_vectors.py)
 $(HT)/test_mode_policy: $(ARENA_DEPS) tests/host/test_mode_policy.c tests/host/policy_vectors.h lib/mode_policy.c \
-		$(POLICY_HDRS) $(HTHDRS)
+		$(PAIR_DIR)/panel_profile.c lib/panel.h $(POLICY_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mode_policy.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
-		$(ARENA_ON) $(ARENA_MP)
+		$(PAIR_DIR)/panel_profile.c $(ARENA_ON) $(ARENA_MP)
 
 # gate edid_caps (design:edid-caps): every VIC and DTD of the generated EDID gets a plan from the policy, with the
 # limits of the board's panel description (design:panel-limits)
@@ -2027,7 +2053,7 @@ $(HT)/test_first_dplan: $(ARENA_DEPS) tests/host/test_first_dplan.c loader/first
 		loader/first_dstream.c loader/first_stream.h $(POLICY_HDRS) lib/disp_plan.c lib/disp_plan.h lib/video_timing.h lib/xcopy.c lib/xcopy.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_first_dplan.c lib/mode_policy.c lib/disp_plan.c lib/xcopy.c lib/work_arena.c \
-		lib/long_div.c $(ARENA_ON) $(ARENA_MP) $(ARENA_DP) -lm
+		lib/long_div.c $(PAIR_DIR)/panel_profile.c $(ARENA_ON) $(ARENA_MP) $(ARENA_DP) -lm
 
 $(HT)/test_seq: tests/host/test_seq.c lib/seq.c lib/seq.h chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h \
 		hal/reg.h hal/delay.h $(HTHDRS)

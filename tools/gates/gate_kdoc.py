@@ -34,7 +34,7 @@ def main():
                 if f.endswith('.h') and not GENERATED.match(rel):
                     code = COMMENT.sub(lambda m: re.sub(r'[^\n]', ' ', m.group(0)), text)
                     for m in PROTO.finditer(code):
-                        if not m.group(2).startswith('__'):
+                        if not m.group(2).startswith('__') and m.group(2) != 'PLACED_AT':       # an object, not a function
                             protos.append((rel, code.count('\n', 0, m.start(2)) + 1, m.group(2), m.group(3)))
     bad = 0
     for rel, no, name, args in protos:

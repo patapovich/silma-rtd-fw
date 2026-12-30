@@ -70,6 +70,7 @@ being kicked through every failure path.
 | no AUX reply to the first 0x600 write of a bring-up | repeat it every 5 ms (not an attempt) until a reply or 250 ms after FE21 = 1 (round 3, R3.AUXWIN: HPD gives no readiness on this board) | then E_AUX_D0 as below |
 | AUX failure in link configuration (E_AUX_D0, E_AUX_CAPS) | the attempt fails without training-end steps | next attempt after 5 ms (up to 5) |
 | AUX failure in training (E_AUX_LT), training failure (E_LT_CR, E_LT_EQ) | end steps (0x102 = 00 once, idle, BIST off; no scrambler change) | next attempt after 5 ms (up to 5) |
+| the panel's data in the image are damaged or out of bounds (E_PANEL_DATA, `panel_block.md`) | sysclk_txoff safe-off and pins only; the supply never on | FAULT at once; only another image ends it |
 | the panel's own data name another panel, in two reads (E_PANEL_ID, `panel_id.md`) | fault power-off, the backlight never on | FAULT at once: no back-off, no wake from power saving |
 | the panel's own data cannot be read | go on: a good pair never goes dark for a failed read | - |
 | AUX engine stuck after an abort, twice (E_AUX_STUCK) | fault power-off | counted as a failed bring-up |
@@ -78,7 +79,7 @@ being kicked through every failure path.
 | backlight check: no D V sync, timing generator or DPLL stopped (E_DVS) | no backlight; fault power-off | counted as a failed bring-up |
 | backlight check: FIFO error flag (E_FIFO), lane status bad, P9C_01 or HPD wrong | no backlight; retrain path | retrain limits below |
 | link lost while LIT (E_LINK_LOST) | FE23 = 1 first, idle pattern, retrain (with the HPD wait and T3 when HPD was low) | at most 3 retrains in any 60 s window; the 4th link loss within it, or 5 failed attempts of one retrain: fault power-off counted as a failed bring-up |
-| FAULT | FE21 = 0, FE23 = 1, LED state unchanged (RUN), status error E_RETRY_LIMIT, E_PANEL_ID or E_CLK (round 3: not E_CMU) | `C5 11 01` (DEBUG; not for E_CLK) goes to OFF_WAIT, or a new boot |
+| FAULT | FE21 = 0, FE23 = 1, LED state unchanged (RUN; the fault blink with E_CLK and E_PANEL_DATA), status error E_RETRY_LIMIT, E_PANEL_ID, E_PANEL_DATA or E_CLK (round 3: not E_CMU) | `C5 11 01` (DEBUG; not for E_CLK or E_PANEL_DATA) goes to OFF_WAIT, or a new boot |
 
 The failed-bring-up counter (status M1a 0x40) is cleared after 60 s spent in LIT without a break and by `C5 11 01`
 (isolated link losses hours apart never add up to FAULT). The retrain window is a sliding 60 s window, cleared at every VCC on (seq panel_on step 3): each bring-up gets up to

@@ -104,8 +104,7 @@ board's profile and fails when it is missing. The tile file header records the F
   the next page's map and tiles, and turns it on again: no tearing, no double buffer (the bench page uses about 10000
   of 10240 words; two pages do not fit). The largest page bounds the memory.
 - A page holds the tiles of every value its items can show (enum choices, digits, the five slider tiles) and tile slots
-  for the widest text of its bottom line ("Bottom line"); another text is loaded into the same slots when the menu
-  state changes.
+  for the widest text of its bottom line ("Bottom line"); every text of it is loaded into the same slots.
 - Headroom (`style.tsv sram_headroom_words` 216 = 3 tiles of 24 x 36, 2.1 %): every page of the worst key
   set x orientation x edit state leaves at least 216 words free, so a longer string or one more tile shows up as a
   build error while there is still a margin, not at the last word. Build error when the largest page's tiles + map
@@ -331,7 +330,7 @@ The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre 
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
 press opens a page or starts the change of a value (rule 7), held = back one page / close, held on = the whole menu
 closes; an idle menu closes after
-`idle_close` (`../keys/timing.tsv`). Its hint line in the list: "{up}{down} choose  press select"; the way back stands in the last
+`idle_close` (`../keys/timing.tsv`). The way back stands in the last
 row, `Back (or hold)` ("Bottom line"). The bench pins and mockups use rocker3.
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
@@ -358,14 +357,17 @@ form is used when the long one does not fit the card or the memory.
 
 ### Bottom line (BL-602, 2026-12-29)
 
-- In the list the last line of a menu page is the key help. While the value of a row is changed it says what the row is for,
-  one short sentence, behind the keys that change it: "{up}{down} Lower = warmer. Changes gains". `lines.tsv` has the
-  sentence of every row with a value (page, label); a row without one fails the build, so does a sentence wider than the card.
+- The last line of a menu page says what the row under the cursor is for, one short sentence. It comes when the viewer rests on a
+  row for a quarter of a second and goes with the cursor: a walk through the rows shows none and waits for none.
+- While the value of a row is changed the keys that change it stand before the text: "{up}{down} Lower = warmer. Changes gains". A
+  row whose choices do different things says what the choice shown does, a new text for each choice (`lines.tsv` column
+  `choice`): on Picture size "Whole picture, right shape", on Colour mode "Yellowish, for the evening".
+- `lines.tsv` has the sentence of every row. A row without one fails the build, so does a row with texts for some of its choices
+  only, and a sentence wider than the card.
 - The compact card of a picture row has the same line under the row, so the card says what the setting does where its
   effect is watched. The brightness card of the closed menu has none.
 - The row Back names the held key that does the same from any row (`hints.tsv` state `back`: `Back (or hold)` on the board's
   rocker). The first page has Exit and no such words.
-- A row that asks before it acts (Reset) keeps the key help. [its answer stands in the row]
 - Words of the sentences: what the viewer sees, never a signal name; `50 = as it comes` names the value that changes nothing;
   `Press = use` stands where the value is in force at the press only (spec/keys/README.md "In force at the press").
 - How it is drawn: README.md "Bottom line".

@@ -400,9 +400,9 @@ hw/boards/rtd2556t_97.conf: no mistakes found. Every line is a value Silma under
 
 Still to do before this board can be used in a new pair:
   line 7: printed = not read yet
-  line 28: connector = not known: the connector, one of the names of hw/connectors.conf
-  line 35: supply = not measured: the supply voltage the board gives a panel
-  line 36: backlight = not known: what the board offers a backlight: none, led strings or supply N V
+  line 29: connector = not known: the connector, one of the names of hw/connectors.conf
+  line 36: supply = not measured: the supply voltage the board gives a panel
+  line 37: backlight = not known: what the board offers a backlight: none, led strings or supply N V
 [exit 0]
 === build
 $ ./silma build

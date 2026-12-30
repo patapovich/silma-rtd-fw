@@ -45,6 +45,7 @@ DEBUG_SLAVE = 0x35
 HEADER_AT, HEADER_MAGIC = 0x17000, b'SLMI'
 STATUS_AT, PANEL_AT = 0xD800, 0xD840                # spec/debug_slave.md "Status block v1", spec/edp/debug_panel.md
 PANEL_ID_AT, OTHER_PANEL, NOT_READ = 0xD8D0, 2, 3    # the panel id record and its results: spec/edp/panel_id.md
+BAD_DATA = 0x10                                     # in the same place: + what is wrong with the panel's data in the image (panel_block.md)
 MODES = ('starting', 'running', 'safe mode', 'waiting before it starts again', 'held')
 LIT, FAULT, ASLEEP = 7, 10, (0, 1, 11)              # panel states of lib/records.h: PS_LIT, PS_FAULT, PS_OFF / PS_GA_DOWN / PS_HELD_OFF
 NOTES = (0x03, 0x04, 0x0D)                          # panel codes that only inform: E_CMU, E_HPD, E_EFUSE (debug_panel.md)
@@ -271,6 +272,9 @@ class Found:
             self.size = (link['h active'], link['v active']) if link else None
             fit = D.boards(plans, self.chip, pins if shown else None, None if shown else pins)
             hits = [name for name, bad in fit if not bad]
+            if shown and not hits:                      # a Silma that has stopped at its start: the link's clock runs, the panel is off
+                hits = [name for name, bad in D.boards(plans, self.chip, None, pins) if not bad]
+                self.size = None if hits else self.size
             self.board = hits[0] if len(hits) == 1 else None
             self.near = fit[0] if fit and not hits else None
             self.pins_say = any(p.fn in (D.PUSH_PULL, D.OPEN_DRAIN) for p in pins.values())
@@ -420,6 +424,7 @@ class Commands:
             return 1
         st, pl, said = got
         asked = said[2] if said[:2] == b'ID' else 0         # an older image has no record
+        bad, asked = asked & 0x0F if asked & BAD_DATA else 0, 0 if asked & BAD_DATA else asked
         own, size = panel_id(said) if asked not in (0, NOT_READ) else (None, None)
         name = '"%s"' % own + (', %d x %d pixels' % size if size else '') if own else None
         state, caps, age = pl[3], pl[0x10:0x20], int.from_bytes(st[4:8], 'big') // 1000
@@ -439,6 +444,10 @@ class Commands:
         elif state == LIT:
             ui.say('All is well: a picture is shown.')
             return 0
+        elif state == FAULT and bad:
+            ui.say('BAD PANEL DATA. The data of the panel in this Silma are damaged (check %d), so it keeps the light and the supply of the '
+                   'panel off. Nothing of the panel is broken, and the cable still works.' % bad)
+            ui.say('Do: ./silma build and ./silma install.')
         elif state == FAULT and asked == OTHER_PANEL:
             ui.say('ANOTHER PANEL. The panel says it is %s. The Silma in this device was made for another one, so it keeps the light and '
                    'the supply of this panel off. Nothing is broken.' % name)

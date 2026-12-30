@@ -17,7 +17,6 @@
 #include "lib/panel_facts.h"
 #include "lib/records.h"
 #include "lib/panel.h"
-#include "panel_policy.h"
 #include "svc/svc.h"
 #include "svc/svc_panel_int.h"
 
@@ -50,44 +49,8 @@ static uint8_t XDATA id_reads;            /* whole reads left */
 static uint8_t XDATA id_other;            /* good reads that named another panel */
 static uint16_t XDATA id_t0;
 
-#if PANEL_POLICY_ID_1
-#define ID_PARTS(v) \
-	{ (uint8_t)((v) >> 24), (uint8_t)((v) >> 16), (uint8_t)((v) >> 8), (uint8_t)(v) }
-#define ID_KNOWN 4u /* the rows id_1.. id_4 of spec/video/panel_limits.tsv */
-
-/*
- * the ids of the panel file; 0 = no more. SILMA_ACCEPT_ID (make ACCEPT_ID=) is the one the owner's
- * silma.conf adds; tools/target.py gives it only when the last place is free
- */
-static const uint8_t CODE id_known[ID_KNOWN][PID_ID_LEN] = {
-	ID_PARTS(PANEL_POLICY_ID_1),
-	ID_PARTS(PANEL_POLICY_ID_2),
-	ID_PARTS(PANEL_POLICY_ID_3),
-#ifdef SILMA_ACCEPT_ID
-	ID_PARTS(SILMA_ACCEPT_ID),
-#else
-	ID_PARTS(PANEL_POLICY_ID_4),
-#endif
-};
-
-static uint8_t id_check(void)
-{
-	uint8_t n;
-	uint8_t i;
-
-	for (n = 0u; n < ID_KNOWN; n++) {
-		for (i = 0u; i < PID_ID_LEN; i++) {
-			if (id_raw[i] != id_known[n][i])
-				break;
-		}
-		if (i == PID_ID_LEN)
-			return PID_MATCH;
-	}
-	return PID_OTHER;
-}
-#else
-/* the panel file has no id yet: the resolution, when the panel names one */
-static uint8_t id_check(void)
+/* the resolution, when the panel names one: for a panel file without an id */
+static uint8_t size_check(void)
 {
 	if (id_raw[PID_ID_LEN] == 0u && id_raw[PID_ID_LEN + 1u] == 0u)
 		return PID_NO_SIZE;
@@ -98,7 +61,30 @@ static uint8_t id_check(void)
 		return PID_MATCH;
 	return PID_OTHER;
 }
-#endif
+
+STATIC_ASSERT(PANEL_ID_LEN == PID_ID_LEN, "an id of the panel file is as long as the one read");
+
+/*
+ * against the ids of the panel file, panel.id: 0 = no more, and no maker's id begins with 0. The
+ * last place may hold the one the owner's silma.conf adds (make ACCEPT_ID=)
+ */
+static uint8_t id_check(void)
+{
+	uint8_t n;
+	uint8_t i;
+
+	if (panel.id[0] == 0u)
+		return size_check();
+	for (n = 0u; n < PANEL_IDS * PANEL_ID_LEN; n += PANEL_ID_LEN) {
+		for (i = 0u; i < PANEL_ID_LEN; i++) {
+			if (id_raw[i] != panel.id[(uint8_t)(n + i)])
+				break;
+		}
+		if (i == PANEL_ID_LEN)
+			return PID_MATCH;
+	}
+	return PID_OTHER;
+}
 
 #if SILMA_LAB /* D8C0-D8FF is the LAB block */
 #define id_export(result) ((void)(result))

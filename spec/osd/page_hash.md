@@ -67,7 +67,7 @@ open fact that would define it is named.
 
 1. Off: engine or overlay off -> empty page, header `v2 <orientation> 0 0 0 0`, no pixel bytes.
 2. Map and rows: one-map mode only (0x3A18 bit 3 = 0): row commands from SRAM word 0, the map from the map base,
-   row height = byte 1 + 1, cells per row = byte 2, end marker byte 0 bit 7 = 0 or 255 rows (as v1). Two-map mode
+   row height = byte 1 bits 5:0 + 1, cells per row = byte 2 bits 6:0, end marker byte 0 bit 7 = 0 or 255 rows (as v1). Two-map mode
    (0x3A18 bit 3 = 1: rows from 0x3A19, a second map): outside v2, refused (map B layout not described; a later
    version defines it). Cells go left to right from x = 0 by form = char byte 0 bits 7:6. Map plane = the widest
    row (sum of its cell widths) x the sum of the row heights.
@@ -81,21 +81,22 @@ open fact that would define it is named.
      command byte 0 bit 6 is set. The style v2 ramps put index 0 at level 0 (`osd_design.ramp`).
    - 11 4-bit: as 2-bit with 16 levels, level v -> index 16 x block(v / 4) + v (`char_cmd.tsv` 4bit_blocks); the
      row command byte 0 bit 6 is NOT applied to 4-bit cells. 0x3A07 bit 2 = 1 (background from char byte 0 bits
-     5:0): refused (which level is the background is open, OF-OSD-MBITPACK).
+     5:0): refused (not measured, OF-OSD-MBITPACK). Level 0 is clear when bits 3:0 of byte 0 are 0, whatever its
+     entry is, else drawn.
    - 01 1-bit: width = byte 0 bits 4:0 (0-31), glyph = byte 1 | (byte 0 bit 5) << 8, words font_base + (cell w x
-     cell h / 24) x glyph (9 words for 12 x 18, 36 for 24 x 36), one 1-bit plane of the cell size in the order H1.
-     The cell box is width x row height; a pixel inside the glyph (column < cell width and line < cell height) with
-     its bit set -> foreground (byte 2 bits 7:4), every other pixel of the box -> background (byte 2 bits 3:0): so
-     columns beyond the cell width and lines below the cell height are background (OF-OSD-ROWLEN), and a row
-     lower than the cell crops the glyph. Both indexes are opaque, background index 0 too: it covers the window
-     under it (OF-OSD-TRANSP).
+     cell h / 24) x glyph (9 words for 12 x 18, 36 for 24 x 36). The cell box is width x row height; a pixel of the
+     glyph with its bit set -> foreground (byte 2 bits 7:4), every other pixel of the box -> background (byte 2 bits
+     3:0), lines below the cell height too (OF-OSD-ROWLEN); a row lower than the cell crops the glyph. Background
+     entry 0 is clear, foreground entry 0 is drawn (v1 draws both).
+     12 x 18: pixel column = glyph column, order H1 (OF-OSD-GLYPHBITS), columns from 12 on are background.
+     24 x 36: packed as one bit plane of a 2-bit glyph. The left half of the glyph has the first n // 2 of the n
+     pixels, the right half the rest; each half starts at its column max(0, ceil((12 - n // 2) / 2)), and the pixels
+     past its column 11 are background [eleven widths from 4 to 31].
    - Multi-bit glyphs (2-bit, 4-bit) draw their first min(cell height, row height) lines; lines of the row below
-     the cell height draw nothing (clear). A blank, 2-bit or 4-bit pixel whose palette index is 0 is clear (the
-     window under it stays).
-   - Pixel packing in glyph memory: ONE function in the model and in the generator (open OF-OSD-MBITPACK; working
-     order of `spec/open_facts.md`: one 1-bit slot per bit plane, lowest plane first, each plane in the 1-bit row
-     order); a packing change does not change this hash (it is defined on levels), only the generator / model pair
-     must agree.
+     the cell height draw nothing (clear). A blank of entry 0 is clear (the window under it stays), and so is level 0
+     of a 2-bit cell when the low three bits of its entry are 0; the levels 1-3 are always drawn, in entry 0 too.
+   - Pixel packing in glyph memory: README.md "Multi-bit glyphs", in ONE function in the model and one in the generator;
+     this hash is defined on levels, so a packing change does not change it.
 4. Windows 0-9: a record is drawn when byte 11 bit 0 = 1 and x_end >= x_start and y_end >= y_start (else it draws
    nothing and does not grow the plane); box [x_start, x_end] x [y_start, y_end] inclusive (OF-OSD-WINEND), colour
    = 6-bit index; a higher window number paints over a lower one; windows 2, 8 and 9 lie over the cells when

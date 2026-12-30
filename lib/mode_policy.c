@@ -31,10 +31,10 @@
 #include "lib/work_arena.h"
 #include "lib/xcopy.h"
 /*
- * the panel side of the limits (PANEL_POLICY_*: tiers, display totals, typical clock): that of the
- * panel the image is built for, chosen by the include path (design:panel-limits)
+ * the panel side of the limits (tiers, display totals, typical clock): the panel's block of data
+ * in the image (design:panel-limits, design:panel-block)
  */
-#include "panel_policy.h"
+#include "lib/panel.h"
 
 /*
  * Fixed-point units of this file (units, not hardware values): each one is a of the
@@ -116,24 +116,6 @@ STATIC_ASSERT((FX_DEN_MAX - 1UL) * GERR_ONE <= UINT32_MAX / 2UL,
 #define STYLE_SQUEEZE (STYLE_KEEP + 1u)    /* panel width, aspect changed */
 #define STYLE_ZOOM    (STYLE_SQUEEZE + 1u) /* panel width, sides cropped */
 
-struct policy_prof {
-	uint32_t dclk_min_khz;
-	uint32_t dclk_max_khz;
-	uint32_t lr_cap_hz; /* 0 = no cap beyond dclk_max / dh_min */
-	uint32_t vblank_us;
-	uint32_t f_min_mhz;
-	uint16_t dh_max;
-};
-
-static const struct policy_prof CODE prof_tab[POLICY_TIER_NOMINAL + 1u] = {
-	{ PANEL_POLICY_VERIFIED_DCLK_MIN_KHZ, PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ,
-	  PANEL_POLICY_VERIFIED_LR_CAP_HZ, PANEL_POLICY_VERIFIED_VBLANK_MAX_US,
-	  PANEL_POLICY_VERIFIED_F_MIN_MHZ, PANEL_POLICY_VERIFIED_DH_MAX },
-	{ PANEL_POLICY_NOMINAL_DCLK_MIN_KHZ, PANEL_POLICY_NOMINAL_DCLK_MAX_KHZ, 0UL,
-	  PANEL_POLICY_NOMINAL_VBLANK_MAX_US, PANEL_POLICY_NOMINAL_F_MIN_MHZ,
-	  PANEL_POLICY_NOMINAL_DH_MAX },
-};
-
 struct policy_cand {
 	uint16_t w;
 	uint16_t h;
@@ -174,7 +156,7 @@ struct mp_pol {
 	uint32_t ref_w16; /* aspect-kept width at the requested height, 1/LR_SCALE px */
 	bool ref_cut;     /* ref_w16 is cut, not exact (Keep aspect: always, see cand_widths()) */
 	uint8_t tier;     /* profile in use */
-	const struct policy_prof CODE *p; /* limits of the tier in hand */
+	const struct panel_tier CODE *p; /* limits of the tier in hand */
 	uint32_t lr_max16;
 	uint32_t lr_min16;
 	uint32_t dt_disp_lines; /* display lines Dt must fit in at full height (rule E) */
@@ -403,8 +385,8 @@ static void prof_load(uint8_t tier)
 	uint32_t cap16;
 
 	pol.tier = tier;
-	pol.p = &prof_tab[tier];
-	pol.lr_max16 = div32(pol.p->dclk_max_khz * LR_KHZ_SCALE, PANEL_POLICY_DH_MIN);
+	pol.p = &panel.tier[tier];
+	pol.lr_max16 = div32(pol.p->dclk_max_khz * LR_KHZ_SCALE, panel.dh_min);
 	cap16 = pol.p->lr_cap_hz * LR_SCALE;
 	if (cap16 && cap16 < pol.lr_max16)
 		pol.lr_max16 = cap16;
@@ -415,21 +397,20 @@ static void prof_load(uint8_t tier)
  */
 static uint16_t pick_dh(uint32_t lr16)
 {
-	calc.dh_step = lr16 * PANEL_POLICY_DH_MULT;
-	calc.dh_lo =
-		ceil_div(pol.p->dclk_min_khz * LR_KHZ_SCALE, calc.dh_step) * PANEL_POLICY_DH_MULT;
-	if (calc.dh_lo < PANEL_POLICY_DH_MIN)
-		calc.dh_lo = PANEL_POLICY_DH_MIN;
-	calc.dh_hi = div32(pol.p->dclk_max_khz * LR_KHZ_SCALE, calc.dh_step) * PANEL_POLICY_DH_MULT;
+	calc.dh_step = lr16 * panel.dh_mult;
+	calc.dh_lo = ceil_div(pol.p->dclk_min_khz * LR_KHZ_SCALE, calc.dh_step) * panel.dh_mult;
+	if (calc.dh_lo < panel.dh_min)
+		calc.dh_lo = panel.dh_min;
+	calc.dh_hi = div32(pol.p->dclk_max_khz * LR_KHZ_SCALE, calc.dh_step) * panel.dh_mult;
 	if (calc.dh_hi > pol.p->dh_max)
 		calc.dh_hi = pol.p->dh_max;
 	if (calc.dh_lo > calc.dh_hi)
 		return 0u;
-	calc.dh_tgt = div32(PANEL_POLICY_DCLK_TYP_KHZ * LR_KHZ_SCALE + calc.dh_step / HALVES,
-			    calc.dh_step);
-	calc.dh_tgt *= PANEL_POLICY_DH_MULT;
-	if (calc.dh_hi > PANEL_POLICY_NOMINAL_DH_MAX)
-		calc.dh_hi = PANEL_POLICY_NOMINAL_DH_MAX;
+	calc.dh_tgt =
+		div32(panel.dclk_typ_khz * LR_KHZ_SCALE + calc.dh_step / HALVES, calc.dh_step);
+	calc.dh_tgt *= panel.dh_mult;
+	if (calc.dh_hi > panel.tier[POLICY_TIER_NOMINAL].dh_max)
+		calc.dh_hi = panel.tier[POLICY_TIER_NOMINAL].dh_max;
 	if (calc.dh_lo > calc.dh_hi || calc.dh_tgt < calc.dh_lo)
 		return (uint16_t)calc.dh_lo;
 	return (uint16_t)(calc.dh_tgt > calc.dh_hi ? calc.dh_hi : calc.dh_tgt);
@@ -471,8 +452,7 @@ static bool lb_violates(uint16_t h)
 	if (calc.dv_need < pol.band_ch)
 		return true;
 	calc.dv_need =
-		mul32(pol.lb_h >= pol.ph ? PANEL_POLICY_DV_MIN_FULL : PANEL_POLICY_DV_MIN_WIN,
-		      pol.band_ch);
+		mul32(pol.lb_h >= pol.ph ? panel.dv_min_full : panel.dv_min_win, pol.band_ch);
 	calc.dv_have = mul32(pol.ivt, pol.lb_h);
 	if (calc.dv_have < calc.dv_need)
 		return true;
@@ -491,7 +471,7 @@ static void band_estimate(void)
 {
 	calc.band_ihf = pol.ihf16 / LR_SCALE;
 	calc.band_lo = ceil_div(pol.band_ch, POLICY_VSD_MAX);
-	calc.band_x = ceil_div(PANEL_POLICY_DV_MIN_WIN * pol.band_ch, pol.ivt);
+	calc.band_x = ceil_div((uint32_t)panel.dv_min_win * pol.band_ch, pol.ivt);
 	if (calc.band_x > calc.band_lo)
 		calc.band_lo = calc.band_x;
 	calc.band_x = ceil_div(pol.lr_min16 / LR_SCALE * pol.band_ch, calc.band_ihf);
@@ -853,15 +833,15 @@ static uint16_t crop_dv(uint16_t ch)
 {
 	calc.dvc_ch = ch;
 	calc.dvc_full = mul32(pol.ph, pol.ivt);
-	calc.dvc_need = mul32(calc.dvc_ch, PANEL_POLICY_DV_MIN_FULL);
+	calc.dvc_need = mul32(calc.dvc_ch, panel.dv_min_full);
 	if (calc.dvc_need <= calc.dvc_full)
 		return 0u;
 	calc.dvc_win = mul32((uint32_t)pol.ph - STEP_EVEN, pol.ivt);
-	calc.dvc_need = mul32(calc.dvc_ch, PANEL_POLICY_DV_MIN_WIN);
+	calc.dvc_need = mul32(calc.dvc_ch, panel.dv_min_win);
 	if (calc.dvc_need <= calc.dvc_win)
 		return 0u;
-	calc.dvc_crop_full = div32(calc.dvc_full, PANEL_POLICY_DV_MIN_FULL);
-	calc.dvc_crop_win = div32(calc.dvc_win, PANEL_POLICY_DV_MIN_WIN);
+	calc.dvc_crop_full = div32(calc.dvc_full, panel.dv_min_full);
+	calc.dvc_crop_win = div32(calc.dvc_win, panel.dv_min_win);
 	return (uint16_t)(calc.dvc_crop_full > calc.dvc_crop_win ? calc.dvc_crop_full :
 								   calc.dvc_crop_win);
 }
@@ -1192,7 +1172,7 @@ static uint8_t no_plan_reason(void)
 {
 	if (pol.f_mhz < pol.p->f_min_mhz)
 		return POLICY_REASON_F_MIN;
-	calc.f_top = muldiv(pol.lr_max16, MHZ_PER_HZ, PANEL_POLICY_DV_MIN_FULL * LR_SCALE);
+	calc.f_top = muldiv(pol.lr_max16, MHZ_PER_HZ, panel.dv_min_full * LR_SCALE);
 	if (pol.f_mhz > calc.f_top)
 		return POLICY_REASON_F_MAX;
 	return POLICY_REASON_BAND;
@@ -1222,7 +1202,7 @@ static void facts_frame_rate(void)
 	pol.dec.unit = POLICY_UNIT_MHZ;
 	pol.dec.meas = pol.f_mhz;
 	pol.dec.lim_lo = pol.p->f_min_mhz;
-	pol.dec.lim_hi = muldiv(pol.lr_max16, MHZ_PER_HZ, PANEL_POLICY_DV_MIN_FULL * LR_SCALE);
+	pol.dec.lim_hi = muldiv(pol.lr_max16, MHZ_PER_HZ, panel.dv_min_full * LR_SCALE);
 }
 
 /*
@@ -1320,28 +1300,44 @@ static bool gate_step(void)
  * (spec/board/rtd2556t_97.md "Frame memory"). Only what the line buffer cannot show comes here, so
  * no other plan changes
  */
-#define OWN_RATE_HZ 60u   /* frames a second the panel makes */
-#define OWN_W_MAX   1280u /* a larger picture is too much for the memory's bus */
-#define OWN_H_MAX   1024u
+#define OWN_RATE_HZ 60u    /* frames a second the panel makes */
 #define OWN_F_MAX   76000u /* mHz, the 75 Hz modes and their tolerance */
 /* the 70 Hz modes of VGA, 350 and 400 lines, were made for the whole 4:3 screen */
 #define OWN_VGA_LINES 400u
 /*
- * the panel has to take this much longer for the picture than the input. Nearer to each
- * other, and the write guard leaves out one frame after the other for a whole second
- * (not seen on a board)
+ * pixels a second the memory takes and gives together, counted by the line rates
+ * of both sides (their blanks smooth it). A picture that needs more is stored with fewer columns
  */
-#define OWN_READ_LONGER 11u
-#define OWN_READ_UNIT   10u
+#define OWN_PIXELS_S 258000000ul
+/*
+ * display lines from the V sync to the panel's first line with a window lower
+ * than the panel (6 and ip/scaler/scaler.h SCALER_STORE_LOWER), less 20 for the start of an input
+ * frame
+ */
+#define OWN_ROOM_LINES 110u
 
-/* does reading the window that is asked for take OWN_READ_LONGER / _UNIT of the input's time */
-static uint8_t own_rate_slower(void)
+/*
+ * can the window that is asked for be read without meeting the writing? Reading that takes longer
+ * than the input always can, the write guard sees to that. A lower window is read faster: the
+ * input has to be ahead by the difference when the reading starts, and the guard knows of a display
+ * frame only from its V sync on, so there have to be that many display lines above the window.
+ * 0: no, OWN_TIME_SLOW: it takes longer than the input, OWN_TIME_FAST: faster, with room enough
+ */
+#define OWN_TIME_SLOW 1u
+#define OWN_TIME_FAST 2u
+static uint8_t own_rate_time(void)
 {
-	/* picture lines the display reads in the time of one input line, both x LR_SCALE Hz */
+	/* the scaler takes lines away before the memory: nobody has looked at that */
+	if (pol.req_ch > pol.req_h)
+		return 0u;
+	/* picture lines the display reads in a second, x LR_SCALE as those of the input */
 	calc.band_x = muldiv_lines(calc.lr16, pol.req_ch, pol.req_h);
-	calc.band_x = mul32(calc.band_x, OWN_READ_LONGER);
-	calc.band_lo = mul32(pol.ihf16, OWN_READ_UNIT);
-	return calc.band_x <= calc.band_lo ? 1u : 0u;
+	if (calc.band_x <= pol.ihf16)
+		return OWN_TIME_SLOW;
+	calc.band_x = muldiv(calc.band_x - pol.ihf16, pol.req_h, pol.ihf16);
+	return calc.band_x <= (uint32_t)(pol.ph - pol.req_h) / HALVES + OWN_ROOM_LINES ?
+		       OWN_TIME_FAST :
+		       0u;
 }
 
 /* the panel's highest line rate and the V total that makes OWN_RATE_HZ of it: 0 = not this panel */
@@ -1349,7 +1345,7 @@ static uint8_t own_rate_lines(void)
 {
 	prof_load(POLICY_TIER_VERIFIED);
 	pol.dec.dv = (uint16_t)div32(pol.lr_max16, OWN_RATE_HZ * LR_SCALE);
-	if (pol.dec.dv < PANEL_POLICY_DV_MIN_FULL)
+	if (pol.dec.dv < panel.dv_min_full)
 		return 0u;
 	calc.lr16 = mul32(pol.dec.dv, OWN_RATE_HZ * LR_SCALE);
 	calc.band_x = muldiv(pol.dec.dv - pol.ph, US_PER_S * LR_SCALE, calc.lr16);
@@ -1363,15 +1359,17 @@ static uint8_t own_rate(void)
 		return 0u;
 	if (no_plan_reason() != POLICY_REASON_F_MAX || pol.f_mhz > OWN_F_MAX)
 		return 0u;
-	if (pol.hc > OWN_W_MAX || pol.vc > OWN_H_MAX || own_rate_lines() == 0u)
+	if (own_rate_lines() == 0u)
 		return 0u;
-	/* a low window is read too fast (1:1, Integer): the largest one then, as Auto has it */
-	if (own_rate_slower() == 0u) {
-		if (pol.vc <= OWN_VGA_LINES && pol.in.pic_aspect != POLICY_PIC_16_9)
-			pol.in.pic_aspect = POLICY_PIC_4_3;
+	if (pol.vc <= OWN_VGA_LINES && pol.in.pic_aspect != POLICY_PIC_16_9 &&
+	    own_rate_time() != OWN_TIME_SLOW) {
+		pol.in.pic_aspect = POLICY_PIC_4_3;
 		request(POLICY_ASPECT_AUTO);
 	}
-	if (own_rate_slower() == 0u)
+	/* a low window is read too fast (1:1, Integer): the largest one then, as Auto has it */
+	if (own_rate_time() == 0u)
+		request(POLICY_ASPECT_AUTO);
+	if (own_rate_time() == 0u)
 		return 0u;
 	pol.best.w = pol.req_w;
 	pol.best.h = pol.req_h;
@@ -1382,14 +1380,19 @@ static uint8_t own_rate(void)
 	return 1u;
 }
 
-/* behind finish(): the display totals and the clock of the panel's own rate */
+/* behind finish(): the display totals, the clock and the stored columns of the panel's own rate */
 static void own_rate_finish(void)
 {
 	pol.dec.own_rate = 0u;
 	if (pol.have_best)
 		return;
-	pol.dec.own_rate = 1u;
 	(void)own_rate_lines();
+	/* lines a second, written and read */
+	calc.band_x = muldiv_lines(calc.lr16, pol.best.ch, pol.best.h) + pol.ihf16;
+	calc.band_x = div32(OWN_PIXELS_S / POLICY_OWN_COLUMNS * LR_SCALE, calc.band_x);
+	pol.dec.own_rate = POLICY_OWN_ALL;
+	if (mul32(calc.band_x, POLICY_OWN_COLUMNS) < pol.best.cw && calc.band_x < POLICY_OWN_ALL)
+		pol.dec.own_rate = (uint8_t)calc.band_x;
 	pol.dec.dh = pick_dh(calc.lr16);
 	pol.dec.dclk_khz = muldiv(calc.lr16, pol.dec.dh, LR_KHZ_SCALE);
 	pol.dec.lr_hz = calc.lr16 / LR_SCALE;
@@ -1485,7 +1488,7 @@ static uint16_t pol_sum(void)
  * mode_policy_start() - begin the line-buffer plan of a measured input, decided in steps
  * @in: measured input timing (copied)
  * @aspect: POLICY_ASPECT_* (design:aspect); an unknown id is planned as Full
- * @panel: panel geometry of the panel profile (copied)
+ * @pan: panel geometry of the panel profile (copied)
  *
  * The decision lives in the work arena from here to the mode_policy_step() that ends it
  * (lib/work_arena.h); a later start, mode_policy_decide() or another arena user in between makes
@@ -1494,16 +1497,16 @@ static uint16_t pol_sum(void)
  * Context: main.
  */
 void mode_policy_start(const struct policy_in XDATA *in, uint8_t aspect,
-		       const struct policy_panel XDATA *panel) BANKED
+		       const struct policy_panel XDATA *pan) BANKED
 {
 	xdata_copy((uint8_t XDATA *)&pol.in, (const uint8_t XDATA *)in, sizeof(pol.in));
-	pol.pw = panel->width;
-	pol.ph = panel->height;
-	pol.pvs = panel->dv_start;
+	pol.pw = pan->width;
+	pol.ph = pan->height;
+	pol.pvs = pan->dv_start;
 	pol.pw16 = (uint32_t)pol.pw * LR_SCALE;
 	pol.keep_max16 = pol.pw16 + POLICY_KEEP_W_SLACK * LR_SCALE;
 	pol.squeeze_max16 = pol.pw16 - POLICY_SQUEEZE_GAP * LR_SCALE;
-	pol.dt_disp_lines = (uint32_t)pol.ph + pol.pvs + PANEL_POLICY_FP_MIN - POLICY_DT_DV_SLACK;
+	pol.dt_disp_lines = (uint32_t)pol.ph + pol.pvs + panel.fp_min - POLICY_DT_DV_SLACK;
 	pol.asked = aspect;
 	pol.st = MP_ST_GATE;
 	mp_sum = pol_sum();
@@ -1538,7 +1541,7 @@ uint8_t mode_policy_step(struct mode_decision XDATA *out) BANKED
  * mode_policy_decide() - choose the line-buffer plan of a measured input in one call
  * @in: measured input timing
  * @aspect: POLICY_ASPECT_* (design:aspect); an unknown id is planned as Full
- * @panel: panel geometry of the panel profile
+ * @pan: panel geometry of the panel profile
  * @out: the decision; on a refusal only @out->reason and the refusal facts (@out->unit, meas,
  *       lim_lo, lim_hi: design:refusal-facts) are written
  *
@@ -1548,12 +1551,12 @@ uint8_t mode_policy_step(struct mode_decision XDATA *out) BANKED
  * Return: E_OK with the plan in @out, or E_POLICY with @out->reason = POLICY_REASON_*.
  */
 uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
-			   const struct policy_panel XDATA *panel,
+			   const struct policy_panel XDATA *pan,
 			   struct mode_decision XDATA *out) BANKED
 {
 	uint8_t err;
 
-	mode_policy_start(in, aspect, panel);
+	mode_policy_start(in, aspect, pan);
 	do
 		err = mp_step(out);
 	while (err == POLICY_MORE);

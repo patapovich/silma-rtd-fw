@@ -187,6 +187,14 @@ static void turn_mode(const struct turned *m, uint8_t early)
 	EXPECT_EQ(cells[MEM_TURN_CTRL_REG], MEM_TURN_CTRL_CLK_ON);
 	EXPECT((cells[MEM_IN_LINES_HI_REG] & MEM_IN_LINES_HI_FRAME_MODE_MASK) != 0u, "a frame");
 	EXPECT(scaler_store_out() == 0u, "it is out");
+	/* black: the block that turns the lines lets a shorter line of the next input pass */
+	cells[MEM_TURN_CTRL_REG] = 0u;
+	scaler_turn_stop();
+	EXPECT_EQ(cells[MEM_TURN_CTRL_REG], 0u); /* not turned: nothing written */
+	EXPECT(scaler_store_in(early) == 1u, "in again");
+	scaler_turn_stop();
+	EXPECT_EQ(cells[MEM_TURN_CTRL_REG], MEM_TURN_CTRL_CLK_ON);
+	EXPECT(scaler_store_out() == SCALER_STORE_TURN, "it was still in the memory");
 }
 
 static void test_turned(void)

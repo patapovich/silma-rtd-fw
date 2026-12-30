@@ -319,8 +319,9 @@
 #define E_BUSY   0x2Bu
 #define E_OPCODE 0x2Cu /* a DDC/CI request with an opcode Silma does not serve (lib/mccs) */
 
-/* the panel service again (spec/edp/panel_id.md); 0x2E-0x2F stay free for the settings store */
-#define E_PANEL_ID 0x2Du /* the panel's own data name another panel than the image's */
+/* the panel service again (spec/edp/panel_id.md); 0x2F stays free for the settings store */
+#define E_PANEL_ID   0x2Du /* the panel's own data name another panel than the image's */
+#define E_PANEL_DATA 0x2Eu /* the image's data of the panel are bad (panel_block.md) */
 
 /* firmware update (lib/upd.h, spec/update/) */
 #define E_UPD_PKG   0x30u /* package or image header broken: magic, format, length, CRC, records */
@@ -348,10 +349,11 @@
 #define PID_ID_LEN   4u    /* first of them: EDID bytes 8-11, maker id and product code */
 #define PID_RAW_LEN  12u   /* behind it: EDID bytes 54-61, the preferred timing up to its height */
 #define PID_SIZE     (PID_RAW + PID_RAW_LEN)
-#define PID_MATCH    1u /* the panel the image was made for */
-#define PID_OTHER    2u /* another panel: its supply was switched off */
-#define PID_NOT_READ 3u /* asked, but no readable answer */
-#define PID_NO_SIZE  4u /* read, but it names no size, and the panel file has no id */
+#define PID_MATCH    1u    /* the panel the image was made for */
+#define PID_OTHER    2u    /* another panel: its supply was switched off */
+#define PID_NOT_READ 3u    /* asked, but no readable answer */
+#define PID_NO_SIZE  4u    /* read, but it names no size, and the panel file has no id */
+#define PID_BAD_DATA 0x10u /* not asked: the image's data of the panel are bad, + PANEL_BAD_* */
 
 /* ---- AUX request block of the deferred read A0 (XDATA D8A0-D8BF, cleared by crt0) */
 #define AR_SEQ      0x00u

@@ -3,7 +3,7 @@
 /*
  * Host test of the panel check svc/svc_panel_id.c (spec/edp/panel_id.md) against a made-up panel on
  * the I2C-over-AUX channel. Built three times: ids in the panel file (TEST_IDS=1), the same and one
- * more id of the owner (SILMA_ACCEPT_ID), or none: then the resolution counts. The panel of the
+ * more id of the owner (make ACCEPT_ID=), or none: then the resolution counts. The panel of the
  * image and one failed or broken read in every place: the bring-up goes on. Another panel: supply
  * off, after two reads that agree. No readable data, no answer, a stuck engine, data without a
  * size: the bring-up goes on, in bounded time. Every request on the channel: the one address byte
@@ -15,16 +15,28 @@
 #include "port/compiler.h"
 #include "tests/host/expect.h"
 
-#define PANEL_POLICY_H /* the ids of this test in place of the board's */
+#include "lib/panel.h"
+
+/* the block of the image with the ids of this test in place of the panel file's */
+static const uint8_t test_ids[PANEL_IDS * PANEL_ID_LEN] = {
 #if TEST_IDS
-#define PANEL_POLICY_ID_1 0x6110F0D0UL /* "XHP D0F0": another version of the panel */
-#define PANEL_POLICY_ID_2 0x061016C1UL /* "APP C116" */
-#else
-#define PANEL_POLICY_ID_1 0
-#define PANEL_POLICY_ID_2 0
+	0x61,        0x10, 0xF0, 0xD0, /* "XHP D0F0": another version of the panel */
+	0x06,        0x10, 0x16, 0xC1, /* "APP C116" */
 #endif
-#define PANEL_POLICY_ID_3 0UL
-#define PANEL_POLICY_ID_4 0UL
+#ifdef TEST_ACCEPT
+	[12] = 0x61, 0x10, 0x33, 0x01, /* what make ACCEPT_ID= puts there */
+#endif
+};
+
+static struct panel_profile test_panel;
+
+static void panel_take(void)
+{
+	test_panel = panel;
+	memcpy(test_panel.id, test_ids, sizeof(test_ids));
+}
+
+#define panel test_panel
 
 /* kernel/kshared.h holds SDCC bits and fixed places: the one record this file writes */
 #define SILMA_KERNEL_KSHARED_H
@@ -308,7 +320,7 @@ static void test_other_panel(void)
 	edid[10] = 0x33;
 	edid[11] = 0x01;
 	edid_sum();
-#ifdef SILMA_ACCEPT_ID
+#ifdef TEST_ACCEPT
 	goes_on("the id the owner accepts", PID_MATCH, PANEL_CHECK_MATCH);
 #else
 	goes_dark("the same id without the owner's line");
@@ -408,12 +420,13 @@ static void test_off_end(void)
 
 int main(void)
 {
+	panel_take();
 	test_off_end();
 	test_known_pair();
 	test_other_panel();
 	test_no_answer();
 	test_facts();
-#ifdef SILMA_ACCEPT_ID
+#ifdef TEST_ACCEPT
 	return expect_summary("test_svc_panel_id (ids, one accepted)");
 #else
 	return expect_summary(TEST_IDS ? "test_svc_panel_id (ids)" : "test_svc_panel_id (size)");

@@ -13,6 +13,12 @@ void __wrap_upd_ci_start(void)
 	__real_upd_ci_start();
 }
 
+bool8_t __wrap_upd_ci_ready(void)
+{
+	arena_poison();
+	return __real_upd_ci_ready();
+}
+
 uint8_t __wrap_upd_ci_serve(const uint8_t XDATA *p, uint8_t n)
 {
 	arena_poison();

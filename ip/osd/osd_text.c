@@ -16,6 +16,8 @@
  */
 
 #include "ip/osd/osd_text.h"
+#include "ip/osd/osd.h"
+#include "ip/osd/osd_line.h"
 #include "ip/osd/osd_tiles.h"
 #include "hal/reg.h"
 #include "chip_fields.h"
@@ -27,6 +29,12 @@
 #define TILE_COLS   (OSD_TEXT_TILE_W / PX_PER_BYTE)
 #define PLANE_BYTES (TILE_COLS * OSD_TEXT_TILE_H)
 #define HALF_ROWS   (OSD_TEXT_TILE_H / HALVES)
+/* the sub-glyphs times the planes, and the bits of one's number: its plane, right half, lower half
+ */
+#define UNITS      8u
+#define UNIT_PLANE 1u
+#define UNIT_RIGHT 2u
+#define UNIT_BELOW 4u
 
 STATIC_ASSERT(PX_PER_BYTE == 1u << PX_SHIFT, "the shift of a pixel column to its byte");
 STATIC_ASSERT(PLANE_BYTES + PLANE_BYTES == OSD_TILE_BYTES, "two bit planes fill one tile");
@@ -60,7 +68,7 @@ static void letter(void)
 	int16_t x = tx.x + (int8_t)osd_tr.at[OSD_GLYPH_AT_LEFT];
 
 	tx.x += osd_tr.at[OSD_GLYPH_AT_ADV];
-	tx.cols = osd_tr.at[OSD_GLYPH_AT_COLS];
+	tx.cols = osd_tr.at[OSD_GLYPH_AT_COLS] & (uint8_t)~OSD_GLYPH_HALF;
 	/* at least -(31 x OSD_TEXT_TILE_W) / 8 - 1 = -94: fits tx.c */
 	tx.c = (int8_t)(x >> PX_SHIFT);
 	if ((int8_t)(tx.c + (int8_t)tx.cols) < 0)
@@ -100,7 +108,27 @@ static void put_cells(void)
 	osd_text_right(osd_tr.to);
 }
 
-void osd_text_tile(bool turn) BANKED
+/* the tile in osd_rd.tile turned by 180 degrees */
+static void turn_tile(void)
+{
+	osd_tr.to = osd_rd.tile;
+	osd_text_turn();
+	osd_tr.to += PLANE_BYTES;
+	osd_text_turn();
+}
+
+/* the tile in osd_rd.tile to the data port, on a page at 180 degrees turned by as much */
+static void put_tile(void)
+{
+	if (osd_rd.orient == OSD_ORIENT_180)
+		turn_tile();
+	osd_tr.to = osd_rd.tile;
+	put_cells();
+	osd_tr.to = osd_rd.tile + HALF_ROWS;
+	put_cells();
+}
+
+void osd_text_tile(void) BANKED
 {
 	const uint8_t CODE *t;
 	uint8_t n;
@@ -136,29 +164,59 @@ void osd_text_tile(bool turn) BANKED
 				tx.x++;
 		}
 	}
-	osd_tr.to = osd_rd.tile;
-	if (turn) {
-		osd_text_turn();
-		osd_tr.to += PLANE_BYTES;
-		osd_text_turn();
-		osd_tr.to -= PLANE_BYTES;
-	}
-	put_cells();
-	osd_tr.to = osd_rd.tile + HALF_ROWS;
-	put_cells();
+	put_tile();
 }
 
-uint8_t osd_text_line(void) BANKED
+/*
+ * the tile in osd_rd.tile to the data port as the font library has it after its turn to 90 or 270
+ * degrees (osd_text_quarter). 270 is the tile turned by 180 degrees, then to 90: its sub-glyphs
+ * come from the last to the first then
+ */
+static void put_turned(void)
 {
-	const uint8_t CODE *r;
-	uint8_t row = osd_rd.text;
+	uint8_t u;
 
-	if (osd_rd.piece == 0u || osd_rd.piece > OSD_LINE_SETS)
-		return 0u;
-	r = osd_line + osd_line_at[osd_rd.piece - 1u];
-	osd_rd.piece = 0u;
-	osd_rd.text = row < r[OSD_LINE_AT_ROWS] ? r[OSD_LINE_HEAD + row] : 0u;
-	if (osd_rd.text == 0u)
-		osd_rd.text = r[OSD_LINE_AT_LIST];
-	return r[OSD_LINE_AT_TILES];
+	if (osd_rd.orient == OSD_ORIENT_270)
+		turn_tile();
+	/* counted in tx.cols: no local lives over a call */
+	for (tx.cols = 0u; tx.cols != UNITS; tx.cols++) {
+		u = tx.cols;
+		if (osd_rd.orient == OSD_ORIENT_270)
+			u ^= UNIT_RIGHT | UNIT_BELOW;
+		osd_rd.piece = u;
+		/* the last pixel column of a left sub-glyph, in the byte column in the middle */
+		osd_tr.to = osd_rd.tile + OSD_TEXT_TILE_H;
+		osd_tr.mul = 1u << NIBBLE;
+		if ((u & UNIT_RIGHT) != 0u) {
+			osd_tr.to += OSD_TEXT_TILE_H;
+			osd_tr.mul = 1u;
+		}
+		if ((osd_rd.piece & UNIT_PLANE) != 0u)
+			osd_tr.to += PLANE_BYTES;
+		if ((osd_rd.piece & UNIT_BELOW) != 0u)
+			osd_tr.to += HALF_ROWS;
+		osd_text_quarter();
+	}
+}
+
+void osd_text_letters(void) BANKED
+{
+	/* the numbers of the loop are in osd_dir.s.line: no local lives over a call (XDATA) */
+	osd_text_clear(osd_rd.tile);
+	tx.x = -(int16_t)((uint16_t)osd_rd.piece * OSD_TEXT_TILE_W);
+	/* the pen goes to the right only */
+	for (osd_dir.s.line.i = 0u;
+	     osd_dir.s.line.i < osd_dir.s.line.n && tx.x < (int16_t)(OSD_TEXT_TILE_W + PX_PER_BYTE);
+	     osd_dir.s.line.i++) {
+		osd_tr.at = osd_glyph + osd_glyph_at[osd_dir.s.line.letters[osd_dir.s.line.i]];
+		osd_rd.text = osd_tr.at[OSD_GLYPH_AT_COLS];
+		letter();
+		if ((osd_rd.text & OSD_GLYPH_HALF) != 0u)
+			tx.x++;
+	}
+	if ((osd_rd.orient & OSD_ORIENT_QUARTER) != 0u) {
+		put_turned();
+		return;
+	}
+	put_tile();
 }

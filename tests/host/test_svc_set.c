@@ -10,10 +10,10 @@
  * Rules (spec/settings/README.md): SL.LOAD (empty, factory, old 10-value and out-of-range
  * records), SL.EXT (version 1 records, a save in two slots, a change between them), SL.FIRST,
  * SL.SOURCE / BLD.DDC, SL.DEBOUNCE, SL.ORDER, SL.APPEND after a cut, SL.ERASE / SL.SPARE (dark
- * window, the wait), BLD.FLASH (the piece quiet window), SL.ONLY (no address outside the two
- * sectors), the fail / retry / SET_FAILS_MAX path, the stuck flash (SET_BUSY_MAX_MS), and the calls
- * to the other sides (svc_bl_brightness, svc_led_values, EV_OSD_VALUES), the migration of the
- * retired LED rows (spec/led_menu.md).
+ * window, the wait), SL.FLUSH (the save before an update's reset), BLD.FLASH (the piece quiet
+ * window), SL.ONLY (no address outside the two sectors), the fail / retry / SET_FAILS_MAX path, the
+ * stuck flash (SET_BUSY_MAX_MS), and the calls to the other sides (svc_bl_brightness,
+ * svc_led_values, EV_OSD_VALUES), the migration of the retired LED rows (spec/led_menu.md).
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -36,6 +36,10 @@
 /* the PWM build: bl_pwm_quiet() is a function the test answers (dark window, piece window) */
 #undef SILMA_BL_PWM
 #define SILMA_BL_PWM 1
+/* svc_set_flush(), which only the images with the updater have */
+#ifndef SILMA_UPD
+#define SILMA_UPD 1
+#endif
 
 #include "svc/svc_set.c"
 #include "svc/svc_vcp.c"
@@ -1851,6 +1855,81 @@ static void test_vga(void)
 
 #endif
 
+/* svc_set_flush() asked every 5 ms with one step between, at most @max times: the calls it took */
+static unsigned int flush(unsigned int max)
+{
+	unsigned int n = 0u;
+
+	while (n < max && svc_set_flush() != 0u) {
+		n++;
+		(void)steps(5u);
+	}
+	return n;
+}
+
+/* more calls than any flush of the test needs (2 s of 5 ms ticks) */
+#define FLUSH_MAX 400u
+
+/* SL.FLUSH: the reset of an update waits for the save of a change, without its debounce */
+static void test_flush(void)
+{
+	uint8_t p[SLOG_PAYLOAD];
+	unsigned int n;
+	uint8_t slot;
+
+	flash_fresh();
+	boot_armed();
+	counts_clear();
+	EXPECT(svc_set_flush() == 0u && fl_progs == 0u && !step_due, "%s",
+	       "nothing changed: nothing to wait for, nothing written");
+	(void)svc_set_put(SV_BRIGHTNESS, 33u, SV_SRC_DDC);
+	EXPECT(svc_set_flush() == 0u && fl_progs == 0u, "%s",
+	       "BLD.DDC: a DDC/CI change is not saved here either");
+
+	(void)svc_set_put(SV_BRIGHTNESS, 34u, SV_SRC_KEY);
+	n = flush(FLUSH_MAX);
+	EXPECT(n > 0u && n < FLUSH_MAX && fl_progs == PIECES && saved_at(0u, 1u), "%s",
+	       "a change still in its debounce: saved at once, then 0");
+
+	/* a change during a save: both are in the flash before the answer is 0 */
+	(void)svc_set_put(SV_BRIGHTNESS, 35u, SV_SRC_KEY);
+	debounce_over();
+	into_record();
+	(void)svc_set_put(SV_OSD_POSITION, 7u, SV_SRC_KEY);
+	n = flush(FLUSH_MAX);
+	EXPECT(n < FLUSH_MAX && set_svc.phase == SET_PH_IDLE && !fl_open, "%s",
+	       "the running save ends first");
+	boot_armed();
+	EXPECT(svc_set_get(SV_BRIGHTNESS) == 35u && svc_set_get(SV_OSD_POSITION) == 7u, "%s",
+	       "the next boot has both changes");
+
+	/* both sectors full: the save has its erase before it */
+	flash_fill(SLOG_ERASED);
+	put_header(0u, 3u);
+	put_header(1u, 3u);
+	payload_defaults(p);
+	for (slot = 1u; slot < SLOG_SLOTS; slot++) {
+		put_record(0u, slot, slot, p);
+		put_record(1u, slot, (uint16_t)(slot + SLOG_SLOTS - 1u), p);
+	}
+	quiet = BL_PWM_US(SET_PIECE_QUIET_US) * 2u;
+	boot_armed();
+	(void)svc_set_put(SV_BRIGHTNESS, 36u, SV_SRC_KEY);
+	EXPECT(flush(FLUSH_MAX) == FLUSH_MAX && fl_erases == 0u, "%s",
+	       "full, no steady light: the caller's own limit ends the wait");
+	quiet = BL_PWM_QUIET_ALL;
+	EXPECT(flush(FLUSH_MAX) < FLUSH_MAX, "%s", "steady light: erased and saved");
+	boot_armed();
+	EXPECT(svc_set_get(SV_BRIGHTNESS) == 36u && fl_bad == 0u, "%s", "the next boot has it");
+
+	/* a flash that takes nothing: no endless wait */
+	(void)svc_set_put(SV_BRIGHTNESS, 37u, SV_SRC_KEY);
+	fl_verify_fail = SET_FAILS_MAX;
+	EXPECT(flush(FLUSH_MAX) < FLUSH_MAX && set_svc.fails == SET_FAILS_MAX, "%s",
+	       "failed saves: given up, nothing left to wait for");
+	fl_verify_fail = 0u;
+}
+
 int main(void)
 {
 #if SILMA_VGA_IN
@@ -1874,6 +1953,7 @@ int main(void)
 	test_change_mid_save();
 	test_erase_check();
 	test_reset();
+	test_flush();
 #if SILMA_DEBUG
 	test_arm();
 	test_hook();

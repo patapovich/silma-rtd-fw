@@ -307,12 +307,15 @@ void pnl_tx_power_up(void)
 	/* LAB: option bits 2-4, after the SOG bias step, only with the RUN clock */
 	pnl_lab_run_opt_steps(run);
 	pnl_st_flags();
-	if (!run) {
-		pnl.err_clk = 1u; /* M1a stops here: FAULT, no service for the debug AUX request */
+	/* before the first of them reaches a register, and the supply is still off */
+	pnl.err_clk = run ? pnl_data_check() : 1u;
+	if (pnl.err_clk != 0u) {
+		/* M1a stops here: FAULT, no service for the debug AUX request */
 		k_int1_off();
 		k_pnl_eclk = 1;
 		k_int1_on();
-		pnl_error(E_CLK);
+		pnl_error(run ? E_PANEL_DATA : E_CLK);
+		k_post(SVC_LED, EV_SAFE); /* the fault look: no input lights this panel */
 		pnl_set_state(PS_FAULT);
 		/* the group-A bring-up of this boot has ended */
 		breadcrumb_write(0x00u);

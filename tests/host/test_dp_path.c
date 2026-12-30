@@ -424,6 +424,13 @@ struct svc_in_timing XDATA svc_in;
 static uint8_t set_hdr; /* the setting HDR */
 static uint8_t named;   /* the input the OSD names */
 
+static uint8_t no_panel; /* not 0: the image has no usable data of the panel */
+
+uint8_t svc_panel_none(void)
+{
+	return no_panel;
+}
+
 uint8_t svc_set_get(uint8_t id)
 {
 	return id == SV_HDR ? set_hdr : 0u;
@@ -1470,6 +1477,25 @@ static void misc_is(uint8_t misc1, uint8_t db16, uint8_t db17, uint8_t want0, ui
 }
 
 /* a new link: the format of the packet before it is gone, the reset is not left on */
+/* the image has no usable data of its panel: a good stream gets the verdict and no picture */
+static void test_no_panel(void)
+{
+	unsigned int i;
+
+	for (i = 0u; i < 2u; i++) {
+		no_panel = (i == 0u) ? 1u : 0u;
+		start(1000u);
+		link_up();
+		src_1080p();
+		regs[DPRX_VBID_REG] = 0u;
+		run(UP_MS);
+		EXPECT(svc_dp.verdict == (i == 0u ? E_PANEL_DATA : E_OK) &&
+			       dprx_mode.state == DPRX_MODE_OK && (svc_dp.fed != 0u) == (i != 0u),
+		       "panel data %s: state %u verdict %02X fed %u", i == 0u ? "bad" : "good",
+		       dprx_mode.state, svc_dp.verdict, svc_dp.fed);
+	}
+}
+
 static void test_vsc_reset(void)
 {
 	start(1000u);
@@ -1869,6 +1895,7 @@ int main(void)
 	test_edid();
 	test_vsc_format();
 	test_vsc_not_offered();
+	test_no_panel();
 	test_vsc_reset();
 	test_hdr();
 	test_link_end();

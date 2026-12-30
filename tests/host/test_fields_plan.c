@@ -58,9 +58,13 @@ uint8_t scaler_store_out(void)
 	return was;
 }
 
-void scaler_store_own(uint32_t len, uint8_t rate)
+void scaler_turn_stop(void)
 {
-	EXPECT(0, "no input of its own rate here: %u, %u", (unsigned int)len, rate);
+}
+
+void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top)
+{
+	EXPECT(0, "no input of its own rate here: %u, %u, %u", (unsigned int)len, rate, top);
 }
 
 bool svc_panel_bl_lit(void)

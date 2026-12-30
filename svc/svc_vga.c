@@ -108,6 +108,8 @@ static void vga_verdict(void)
 {
 	svc_vga.gen = in_vga_gen();
 	svc_vga.verdict = in_vga_policy_in(&svc_vga.in, &svc_vga.dec);
+	if (svc_panel_none() != 0u)
+		svc_vga.verdict = E_PANEL_DATA;
 	if (svc_vga.verdict != E_OK) {
 		vga_hold_start();
 		return;

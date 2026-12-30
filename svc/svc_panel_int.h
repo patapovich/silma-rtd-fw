@@ -245,7 +245,7 @@ struct panel_state {
 	uint8_t fault_err;
 	uint8_t last_err;
 	uint8_t held;
-	uint8_t err_clk;
+	uint8_t err_clk;    /* not 0: no RUN clock, or bad data of the panel (PANEL_BAD_*) */
 	uint8_t off_aux_ms; /* power-off: ms waited for a running AUX transaction */
 	/* link */
 	uint8_t attempts;
@@ -456,6 +456,16 @@ void pnl_link_config_d0_step(void) BANKED;
  * BANKED: code bank 5, called through the bank trampoline.
  */
 void pnl_link_caps_step(void) BANKED;
+
+/**
+ * pnl_data_check() - are the image's data of the panel whole and within bounds
+ *
+ * Reads the block at PANEL_BLOCK_AT only; a bad one is named in the panel id record too.
+ * Context: main, once at start before any of the data is used.
+ * BANKED: svc/svc_panel_data.c (spec/build/modules.tsv has its bank).
+ * Return: 0, or PANEL_BAD_* of lib/panel.h.
+ */
+uint8_t pnl_data_check(void) BANKED;
 
 /**
  * pnl_id_step() - is it the panel this image was made for (spec/edp/panel_id.md)

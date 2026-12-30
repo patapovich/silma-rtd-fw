@@ -27,10 +27,12 @@ struct scaler_fields XDATA scaler_fields;
 static int entries, exits, in_memory;
 static uint32_t guard_len;
 static uint8_t guard_rate;
+static uint16_t read_top;    /* the picture's first line, as told to the scaler */
 static uint8_t fields_plans; /* bit SCALER_SHOW_*: that way was planned */
 
 static int turns, too_large; /* entries of a turned picture; 1: it does not fit */
 static uint8_t turned_early;
+static int turner; /* the block that turns the lines runs */
 
 uint8_t scaler_store_in(uint8_t early)
 {
@@ -40,6 +42,7 @@ uint8_t scaler_store_in(uint8_t early)
 		return SCALER_STORE_THERE;
 	turns++;
 	in_memory = SCALER_STORE_TURN;
+	turner = 1;
 	turned_early = early;
 	return 1u;
 }
@@ -57,15 +60,22 @@ uint8_t scaler_store_out(void)
 
 	exits += in_memory != 0;
 	in_memory = 0;
+	turner = 0;
 	return was;
 }
 
-void scaler_store_own(uint32_t len, uint8_t rate)
+void scaler_turn_stop(void)
+{
+	turner = 0;
+}
+
+void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top)
 {
 	entries++;
 	in_memory = 1;
 	guard_len = len;
 	guard_rate = rate;
+	read_top = top;
 }
 
 struct mode {
@@ -94,16 +104,27 @@ static const struct mode modes[] = {
 	{ "1024x768@60", 65000u, 1344u, 806u, 1024u, 768u, 0u, 0u, 0u, 0u, 0u },
 	{ "1280x1024@60", 108000u, 1688u, 1066u, 1280u, 1024u, 0u, 0u, 0u, 0u, 0u },
 	{ "1920x1080@60", 148500u, 2200u, 1125u, 1920u, 1080u, 0u, 0u, 0u, 0u, 0u },
+	/* its own rate again, and too large to be stored whole */
+	{ "1600x1200@75", 202500u, 2160u, 1250u, 1600u, 1200u, 1u, 2048u, 1536u, 94u, 94837u },
+	{ "2048x1536@75RB", 252170u, 2128u, 1580u, 2048u, 1536u, 1u, 2048u, 1536u, 119u, 0u },
+	/* a low window is read faster than it is written: the length is h x rate */
+	{ "1280x720@75", 95750u, 1696u, 755u, 1280u, 720u, 1u, 2048u, 1152u, 57u, 41040u },
+	{ "1920x1080@75", 185625u, 2200u, 1125u, 1920u, 1080u, 1u, 2048u, 1152u, 85u, 91800u },
+	{ "1920x1080@75RB", 174500u, 2080u, 1119u, 1920u, 1080u, 1u, 2048u, 1152u, 84u, 90720u },
+	{ "1920x1080@70RB", 162250u, 2080u, 1114u, 1920u, 1080u, 1u, 2048u, 1152u, 79u, 85320u },
 };
 
-/* too fast or too large for the memory: refused with it as without */
+/* too fast, too low a window or more lines than the panel has: refused with it as without */
 static const struct mode refused[] = {
 	{ "640x480@85", 36000u, 832u, 509u, 640u, 480u, 0u, 0u, 0u, 0u, 0u },
 	{ "1280x1024@85", 157500u, 1728u, 1072u, 1280u, 1024u, 0u, 0u, 0u, 0u, 0u },
-	{ "1920x1080@75", 174500u, 2080u, 1119u, 1920u, 1080u, 0u, 0u, 0u, 0u, 0u },
-	/* 16:9 is a low window: read faster than it is written */
-	{ "1280x720@75", 95750u, 1696u, 755u, 1280u, 720u, 0u, 0u, 0u, 0u, 0u },
+	/* 21:9: the reading would have to start 447 display lines behind the writing */
+	{ "2560x1080@75", 228000u, 2720u, 1119u, 2560u, 1080u, 0u, 0u, 0u, 0u, 0u },
 };
+
+/* what the memory takes and gives, as lib/mode_policy.c has it */
+#define PIXELS_S   258e6
+#define ROOM_LINES 110.0
 
 static struct mode_decision dec;
 
@@ -129,7 +150,19 @@ static void check_own(const struct mode *m, uint8_t aspect)
 	uint32_t f_mhz = dec.lr_hz * 1000u / dec.dv;
 	uint32_t out_khz = (uint32_t)((uint64_t)dec.lr_hz * dec.dh / 1000u);
 
-	EXPECT(dec.own_rate == 1u, "%s aspect %u: own rate", m->id, aspect);
+	double in = m->khz * 1000.0 / m->ht; /* picture lines a second, written and read */
+	double out = (double)dec.lr_hz * m->h / dec.win_h;
+	double most = PIXELS_S / (in + out);
+
+	EXPECT(dec.own_rate != 0u, "%s aspect %u: own rate", m->id, aspect);
+	if (dec.own_rate == POLICY_OWN_ALL)
+		EXPECT(m->w <= most + POLICY_OWN_COLUMNS, "%s aspect %u: %u columns, most %.0f",
+		       m->id, aspect, m->w, most);
+	else
+		EXPECT(dec.own_rate * POLICY_OWN_COLUMNS <= most + 1.0 &&
+			       dec.own_rate * POLICY_OWN_COLUMNS >= most - POLICY_OWN_COLUMNS - 1.0,
+		       "%s aspect %u: %u columns, most %.0f", m->id, aspect,
+		       dec.own_rate * POLICY_OWN_COLUMNS, most);
 	EXPECT(f_mhz >= 59900u && f_mhz <= 60100u, "%s: %u mHz", m->id, f_mhz);
 	EXPECT(dec.lr_hz <= PANEL_POLICY_VERIFIED_LR_CAP_HZ, "%s: line rate %u", m->id, dec.lr_hz);
 	EXPECT(out_khz <= PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ, "%s: %u kHz", m->id, out_khz);
@@ -141,8 +174,8 @@ static void check_own(const struct mode *m, uint8_t aspect)
 	       "%s: the whole picture", m->id);
 	EXPECT(dec.win_x + dec.win_w <= 2048u && dec.win_y + dec.win_h <= 1536u, "%s: window",
 	       m->id);
-	/* the reading takes a tenth longer than the writing */
-	EXPECT((double)dec.win_h / dec.lr_hz >= 1.099 * m->h * m->ht / (m->khz * 1000.0),
+	/* read faster than written: the display lines above the window are enough for the lead */
+	EXPECT(dec.win_h * (out - in) / in <= (1536.0 - dec.win_h) / 2.0 + ROOM_LINES + 1.0,
 	       "%s aspect %u: read too fast, %u lines", m->id, aspect, dec.win_h);
 }
 
@@ -250,15 +283,36 @@ static void show(const struct mode *m)
 
 static void test_show(const struct mode *m)
 {
+	const struct fake_call *c;
+	uint32_t khz, want;
 	uint16_t mark;
 
 	fake_reset();
 	entries = 0;
 	run(EV_START);
 	show(m);
+	/* what the panel gets is the decision, also at the panel's own size */
+	EXPECT(decide(m, POLICY_ASPECT_AUTO, 1u) == E_OK, "%s: decision", m->id);
+	c = last("dpll_set_khz_step", 0);
+	khz = c->arg[0] | (uint32_t)c->arg[1] << 16;
+	/* the line's length times the line rate, which is in whole Hz */
+	want = (uint32_t)((uint64_t)dec.dh * dec.lr_hz / 1000u);
+	EXPECT(khz + 3u >= want && khz <= want + 3u && khz <= PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ,
+	       "%s: display clock %u kHz, decision %u", m->id, khz, want);
+	EXPECT(svc_stream.s.v_total == dec.dv, "%s: %u lines, decision %u", m->id,
+	       svc_stream.s.v_total, dec.dv);
 	EXPECT(svc_disp_shown() && entries == 1 && in_memory, "%s: shown out of the memory", m->id);
 	EXPECT(guard_rate == m->rate, "%s: rate %u", m->id, guard_rate);
 	EXPECT(!m->len || guard_len == m->len, "%s: length %u", m->id, guard_len);
+	EXPECT(guard_len <= 0xFFFFFu, "%s: length %u has 20 bits", m->id, guard_len);
+	EXPECT(read_top == last("scaler_display_act_at", 0)->arg[1], "%s: first line %u", m->id,
+	       read_top);
+	/* the room the decision counts on is there, and the panel's last line is before the V sync
+	 */
+	EXPECT(dec.win_h == 1536u || read_top >= dec.win_y + ROOM_LINES + 20.0,
+	       "%s: first line %u, window %u", m->id, read_top, dec.win_y);
+	EXPECT(read_top - dec.win_y + 1536u + 10u <= dec.dv, "%s: first line %u of %u", m->id,
+	       read_top, dec.dv);
 	EXPECT(fake_find("measure_region_start", 0) < 0, "no fine tune: nothing to follow");
 	EXPECT(last("scaler_frame_sync", 0)->arg[0] == 0u, "the display runs free");
 	EXPECT(last("scaler_free_run_total", 0)->arg[0] == svc_stream.s.v_total,
@@ -491,8 +545,66 @@ static void test_turned(void)
 	show(&follows[1]);
 	frames();
 	EXPECT(svc_disp_shown() && in_memory && turns == 4, "the next one is turned");
-	scaler_store = 0u;
+	/* black: the block that turns lines hides an input with shorter ones from the measure */
+	EXPECT(turner == 1, "it runs");
+	run(EV_IN_GLITCH);
+	EXPECT(turner == 0, "off in a glitch");
+	run(EV_IN_RESUME);
+	frames();
+	frames();
+	EXPECT(svc_disp_shown() && turner == 1, "on again with the picture");
 	run(EV_IN_LOST);
+	EXPECT(turner == 0, "off behind a loss");
+	scaler_store = 0u;
+}
+
+/* fewer columns between the passes than the input and the window have */
+static void test_narrow(void)
+{
+	static const struct {
+		uint16_t in, most, out, mid;
+	} rows[] = {
+		{ 1920u, 1432u, 2048u, 1432u }, /* both passes */
+		{ 2048u, 1168u, 2048u, 1168u }, /* the panel's own width */
+		{ 1920u, 1432u, 1280u, 1280u }, /* the window is narrower still */
+		{ 1280u, 1432u, 2048u, 1280u }, /* the input is */
+		{ 1920u, 0u, 2048u, 1920u },    /* no limit */
+	};
+	struct scale_sizes sz;
+	struct scale_pass down, up, down_h, up_h;
+	unsigned int i;
+
+	for (i = 0u; i < ARRAY_SIZE(rows); i++) {
+		memset(&down, 0xA5, sizeof(down));
+		memset(&up, 0xA5, sizeof(up));
+		sz.in[SCALE_H] = rows[i].in;
+		sz.in[SCALE_V] = 1080u;
+		sz.out[SCALE_H] = rows[i].out;
+		sz.out[SCALE_V] = 1152u;
+		up.size[SCALE_H] = rows[i].most;
+		EXPECT(disp_scale_plan(&sz, &down, &up) == E_OK, "narrow %u: plan", i);
+		EXPECT(down.size[SCALE_H] == rows[i].mid && up.size[SCALE_H] == rows[i].mid,
+		       "narrow %u: %u and %u columns", i, down.size[SCALE_H], up.size[SCALE_H]);
+		EXPECT(down.on[SCALE_H] == (rows[i].mid < rows[i].in) &&
+			       up.on[SCALE_H] == (rows[i].mid < rows[i].out),
+		       "narrow %u: passes %u %u", i, down.on[SCALE_H], up.on[SCALE_H]);
+		EXPECT(down.size[SCALE_V] == 1080u && !down.on[SCALE_V] && up.on[SCALE_V],
+		       "narrow %u: the lines stay", i);
+		/* each pass is the one of a plan that has nothing but it to do */
+		sz.out[SCALE_H] = rows[i].mid;
+		up_h.size[SCALE_H] = 0u;
+		(void)disp_scale_plan(&sz, &down_h, &up_h);
+		EXPECT(!down.on[SCALE_H] || (down.factor[SCALE_H] == down_h.factor[SCALE_H] &&
+					     down.init[SCALE_H] == down_h.init[SCALE_H]),
+		       "narrow %u: scale-down", i);
+		sz.in[SCALE_H] = rows[i].mid;
+		sz.out[SCALE_H] = rows[i].out;
+		up_h.size[SCALE_H] = 0u;
+		(void)disp_scale_plan(&sz, &down_h, &up_h);
+		EXPECT(!up.on[SCALE_H] || (up.factor[SCALE_H] == up_h.factor[SCALE_H] &&
+					   up.init[SCALE_H] == up_h.init[SCALE_H]),
+		       "narrow %u: scale-up", i);
+	}
 }
 
 int main(void)
@@ -500,6 +612,7 @@ int main(void)
 	unsigned int i;
 
 	test_policy();
+	test_narrow();
 	svc_mem_state = MEM_READY;
 	for (i = 0u; i < ARRAY_SIZE(modes); i++) {
 		if (modes[i].own)

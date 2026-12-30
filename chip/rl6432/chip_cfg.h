@@ -95,6 +95,8 @@
  * (a line of 37.5 kHz counted 2338 clocks with it, 381 on the crystal)
  */
 #define CHIP_MEAS_CLK_KHZ (CHIP_M2PLL_KHZ / 4UL)
+/* hw/chips, this chip's [display]: highest clock the panel's data may ask for */
+#define CHIP_DCLK_MAX_KHZ 205350UL
 /*
  * On-line measure time base: input V rate in 0.1 Hz from which the fastest one is used. the
  * edge of the RL6492 (chip/rl6492/chip_cfg.h), not looked for on this die

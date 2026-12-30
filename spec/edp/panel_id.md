@@ -28,7 +28,8 @@ says more is to come: a device that keeps the block in a memory chip gets no dat
 | `[reports] ids = APP C116, ...` (at most 4) | the maker's letters and the product code, EDID bytes 8-11, with every id of the line |
 | `ids = not read yet` | the active size of the preferred timing (EDID bytes 54-61) with `resolution` |
 
-The ids reach the image as `PANEL_POLICY_ID_1` .. `_4` (`spec/video/panel_limits.tsv`).
+The ids are the rows `id_1` .. `id_4` of `spec/video/panel_limits.tsv`. The image reads them from the block of the panel's data
+(`panel_block.md`).
 
 ## What follows
 
@@ -50,13 +51,12 @@ the panel names no size). The person compares the sticker first: only they can s
 
 | the panel file | the line |
 |---|---|
-| has 1 to 3 ids, not this one | `./silma build` runs `make ACCEPT_ID=XMP0133`: the image compares this id too, in the place `_4` of the table. The image has its own folder, `build/<board>-id-XMP0133/`, and its own build id |
+| has 1 to 3 ids, not this one | `./silma build` runs `make ACCEPT_ID=XMP0133`: the image compares this id too: it stands in the last place of the block. The image has its own folder, `build/<board>-id-XMP0133/`, and its own build id |
 | has this id | changes nothing; `./silma check` says so |
 | has none | changes nothing: the image compares the size alone |
 | has 4 ids | refused: an image takes no more |
 
-- The id decides, as with an id of the file: the image does not compare the size of an accepted panel (it costs no code, so
-  it fits every image).
+- The id decides, as with an id of the file: the image does not compare the size of an accepted panel.
 - The device does not remember the line. An image made without it keeps that panel dark, also one that comes as an update.
   `./silma status` then says that the image in the device does not know the panel yet.
 - `./silma setup` keeps the line while the panel stays the same, and drops it with another panel.
@@ -69,7 +69,7 @@ Read over the debug slave (`../debug_slave.md`), in release images too. crt0 cle
 | offset | bytes | meaning |
 |---|---|---|
 | 0x00 | 2 | 'I' 'D'; anything else: the panel was not asked since the start |
-| 0x02 | 1 | the result, 1 to 4 as above |
+| 0x02 | 1 | the result, 1 to 4 as above; 0x10 + a code of `panel_block.md`: the panel was not asked, because its data in the image are bad |
 | 0x03 | 4 | EDID bytes 8-11 of the last read: maker (three letters of five bits, high byte first), product code (low byte first) |
 | 0x07 | 8 | EDID bytes 54-61: the preferred timing up to the height |
 

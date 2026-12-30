@@ -4,6 +4,7 @@
 #include <stddef.h>
 #include <string.h>
 #include "lib/settings_values.h" /* SV_POWER_SAVING */
+#include "panel_policy.h"
 #include "svc/svc_calib.h"
 #include "tests/host/fake_ip/fake_ip.h"
 
@@ -647,6 +648,11 @@ void osd_font_turn(uint8_t back)
 }
 
 /* svc_panel.c is not in these tests: lit, unless a test has its own (test_svc_osd.c) */
+__attribute__((weak)) uint8_t svc_panel_none(void)
+{
+	return 0u;
+}
+
 __attribute__((weak)) bool svc_panel_bl_lit(void)
 {
 	return true;
@@ -712,6 +718,22 @@ uint8_t osd_page_value(uint8_t row, uint8_t value)
 uint8_t osd_page_choice(uint8_t choice)
 {
 	return (uint8_t)rec(__func__, choice, 0);
+}
+
+/* the bottom line (ip/osd/osd_line.h): no text for any row unless scripted (OSD_LINE_*) */
+uint8_t osd_page_line(void)
+{
+	return (uint8_t)rec(__func__, 0, 0);
+}
+
+uint8_t osd_line_step(void)
+{
+	return (uint8_t)rec(__func__, 0, 0);
+}
+
+void osd_line_put(uint8_t on)
+{
+	rec(__func__, on != 0u ? 1u : 0u, 0);
 }
 
 uint8_t osd_page_bars(uint8_t n)
@@ -1197,6 +1219,31 @@ const struct panel_profile CODE panel = {
 	.lanes = 4u,
 	.bpc = 8u,
 	.tu_size_symbols = 32u,
+	/* the limits of the board's own panel (spec/video/panel_limits.tsv) */
+	.tier = {
+		{
+			.dclk_min_khz = PANEL_POLICY_VERIFIED_DCLK_MIN_KHZ,
+			.dclk_max_khz = PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ,
+			.lr_cap_hz = PANEL_POLICY_VERIFIED_LR_CAP_HZ,
+			.f_min_mhz = PANEL_POLICY_VERIFIED_F_MIN_MHZ,
+			.vblank_us = PANEL_POLICY_VERIFIED_VBLANK_MAX_US,
+			.dh_max = PANEL_POLICY_VERIFIED_DH_MAX,
+		},
+		{
+			.dclk_min_khz = PANEL_POLICY_NOMINAL_DCLK_MIN_KHZ,
+			.dclk_max_khz = PANEL_POLICY_NOMINAL_DCLK_MAX_KHZ,
+			.f_min_mhz = PANEL_POLICY_NOMINAL_F_MIN_MHZ,
+			.vblank_us = PANEL_POLICY_NOMINAL_VBLANK_MAX_US,
+			.dh_max = PANEL_POLICY_NOMINAL_DH_MAX,
+		},
+	},
+	.dclk_typ_khz = PANEL_POLICY_DCLK_TYP_KHZ,
+	.follow_vblank_us = PANEL_POLICY_FOLLOW_VBLANK_MAX_US,
+	.dh_min = PANEL_POLICY_DH_MIN,
+	.dv_min_full = PANEL_POLICY_DV_MIN_FULL,
+	.dv_min_win = PANEL_POLICY_DV_MIN_WIN,
+	.dh_mult = PANEL_POLICY_DH_MULT,
+	.fp_min = PANEL_POLICY_FP_MIN,
 };
 
 struct panel_facts XDATA fake_panel_facts;

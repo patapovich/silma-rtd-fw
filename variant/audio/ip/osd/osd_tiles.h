@@ -58,7 +58,7 @@
 #define OSD_PG_DIR_HEAD      20u
 #define OSD_PG_SEC_BYTES     7u
 #define OSD_PG_SEC_MAX       9u  /* most sections of one program */
-#define OSD_PG_LIST_MAX      18u /* most sections of one section list */
+#define OSD_PG_LIST_MAX      17u /* most sections of one section list */
 /* section entry byte offsets, WHAT = sink + code bank << 4 [gen_osd_page.py SEC_FIELDS] */
 #define OSD_PG_SEC_AT_WHAT    0u
 #define OSD_PG_SEC_AT_ADDR    1u
@@ -487,7 +487,7 @@
 #define OSD_PG_PANEL_H     1536u /* [spec/osd/panel_profiles.tsv] */
 #define OSD_PG_FLAG_BIG    0x01u /* 24 x 36 cells */
 #define OSD_PG_FLAG_DOUBLE 0x02u
-/* the bits from here up: the page's bottom line set, 0 = none (osd_text_line) */
+/* the bits from here up: the page's bottom line set, 0 = none (osd_page_line) */
 #define OSD_PG_FLAG_LINE_SHIFT 2u
 /* section sinks */
 #define OSD_PG_SINK_SRAM       0u
@@ -518,7 +518,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 5247u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 28671u
+#define OSD_TILE_PACKED_BYTES 28715u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -529,11 +529,11 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  21258u
-#define OSD_TILE_POOL_SIZE   21258u
+#define OSD_TILE_POOL_BYTES  20697u
+#define OSD_TILE_POOL_SIZE   20697u
 #define OSD_TILE_POOL4_BANK  4u
-#define OSD_TILE_POOL4_BYTES 2669u
-#define OSD_TILE_POOL4_SIZE  2669u
+#define OSD_TILE_POOL4_BYTES 0u
+#define OSD_TILE_POOL4_SIZE  1u
 #define OSD_TILE_POOL7_BANK  7u
 #define OSD_TILE_POOL7_BYTES 0u
 #define OSD_TILE_POOL7_SIZE  1u
@@ -572,6 +572,7 @@ struct osd_rd {
 	uint8_t text;                 /* text number of the tile to put together (osd_text_tile) */
 	uint8_t piece;                /* the tile of the text's strip, 0 = the first */
 	uint8_t shut;                 /* 1 = window writes go nowhere (osd_page_shut) */
+	uint8_t orient;               /* enum osd_orient of the opened program */
 	uint8_t tile[OSD_TILE_BYTES]; /* the tile being made; a cursor move's lists */
 };
 
@@ -637,15 +638,17 @@ uint8_t osd_pool7_read(void) BANKED;
  */
 #define OSD_GLYPH_COUNT 74u
 #define OSD_GLYPH_BYTES 5353u
-#define OSD_TEXT_COUNT  182u
-#define OSD_TEXT_BYTES  2531u
+#define OSD_TEXT_COUNT  148u
+#define OSD_TEXT_BYTES  1458u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u
 #define OSD_GLYPH_AT_ROWS 1u
 #define OSD_GLYPH_AT_TOP  2u
 #define OSD_GLYPH_AT_ADV  3u
 #define OSD_GLYPH_AT_LEFT 4u
-#define OSD_GLYPH_HEAD    5u
+/* in the byte of the columns: on a bottom line the pen goes one column more */
+#define OSD_GLYPH_HALF 0x80u
+#define OSD_GLYPH_HEAD 5u
 /* the byte columns of a letter end at most this many columns right of the pen behind it */
 #define OSD_GLYPH_OVER 7u
 /* a token of a packed column: its row count, and the kinds above no ink */
@@ -663,19 +666,50 @@ extern const uint8_t CODE osd_glyph[OSD_GLYPH_BYTES];
 extern const uint16_t CODE osd_text_at[OSD_TEXT_COUNT];
 extern const uint8_t CODE osd_text[OSD_TEXT_BYTES];
 /*
- * the bottom lines of the menu pages: line set n (OSD_PG_FLAG_LINE_SHIFT) has its record at
- * osd_line_at[n - 1] in osd_line: tiles of the line, text number of the list state, count of menu
- * rows, then per row the text number while its value is changed, 0 = that of the list
- * [gen_osd_page.py line_table]
+ * the bottom lines of the menu pages (ip/osd/osd_linetab.c), read by ip/osd/osd_line.c in the same
+ * bank: line set n (OSD_PG_FLAG_LINE_SHIFT) has its record at osd_line_at[n - 1] in osd_line: cells
+ * of the line, count of menu rows, its entry in osd_line_card (the SRAM word of its first cell at 0
+ * and at 180, then at 90 and 270: OSD_LINE_QUARTER_FIRST and so many OSD_LINE_QUARTER_STEP), then
+ * per menu row the number of its text (0 = none) and the entry in osd_line_card for its compact
+ * card (0 = it has none), with OSD_LINE_ROW_BY when the texts of its choices follow its own.
+ * osd_line_text: the texts one after another from number 0 on, each its count of codes, then the
+ * codes: a letter of osd_glyph, or from OSD_GLYPH_COUNT up the pair of codes osd_line_pair says.
+ * The pen goes on by whole columns (OSD_GLYPH_HALF). Text OSD_LINE_TEXT_KEYS = the keys that change
+ * a value, before the text then, in OSD_LINE_KEYS cells [gen_osd_page.py line_table]
  */
-#define OSD_LINE_SETS     12u
-#define OSD_LINE_BYTES    89u
-#define OSD_LINE_AT_TILES 0u
-#define OSD_LINE_AT_LIST  1u
-#define OSD_LINE_AT_ROWS  2u
-#define OSD_LINE_HEAD     3u
+#define OSD_LINE_SETS          12u
+#define OSD_LINE_BYTES         218u
+#define OSD_LINE_PAIRS         118u
+#define OSD_LINE_PAIR_FIRST    74 /* = OSD_GLYPH_COUNT; without u: an assembler line has it */
+#define OSD_LINE_CARDS         29u
+#define OSD_LINE_TEXTS         85u
+#define OSD_LINE_TEXT_BYTES    1055u
+#define OSD_LINE_TEXT_KEYS     1u
+#define OSD_LINE_KEYS          3u
+#define OSD_LINE_LETTERS       40u /* most letters of a text */
+#define OSD_LINE_ROW_BY        0x80u
+#define OSD_LINE_CARD_BYTES    3u
+#define OSD_LINE_CARD_QUARTER  2u
+#define OSD_LINE_QUARTER_FIRST 157u
+#define OSD_LINE_QUARTER_STEP  2u
+#define OSD_LINE_AT_TILES      0u
+#define OSD_LINE_AT_NROWS      1u
+#define OSD_LINE_AT_LIST       2u
+#define OSD_LINE_ROW_AT_TEXT   0u
+#define OSD_LINE_ROW_AT_CARD   1u
+#define OSD_LINE_HEAD          3u
+#define OSD_LINE_ROW           2u
+/* bytes 0 and 2 of a cell of the line, there and not there [pack_cell_2bit] */
+#define OSD_LINE_INK0 0x98u
+#define OSD_LINE_INK2 0x2Cu
+#define OSD_LINE_OFF0 0x00u
+#define OSD_LINE_OFF1 0x18u
+#define OSD_LINE_OFF2 0x00u
 extern const uint8_t CODE osd_line_at[OSD_LINE_SETS];
 extern const uint8_t CODE osd_line[OSD_LINE_BYTES];
+extern const uint8_t CODE osd_line_pair[OSD_LINE_PAIRS][2];
+extern const uint8_t CODE osd_line_card[OSD_LINE_CARDS * OSD_LINE_CARD_BYTES];
+extern const uint8_t CODE osd_line_text[OSD_LINE_TEXT_BYTES];
 /* entry b = b with its bit order reversed (osd_bit_rev, for bank 3 code) */
 extern const uint8_t CODE osd_font_rev[256];
 

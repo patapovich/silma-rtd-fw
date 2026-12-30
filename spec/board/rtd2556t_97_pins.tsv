@@ -50,7 +50,7 @@ fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
 0x102C	P7.4	not identified	1	0x02	1	1	leave at reset, no write	-
 0x102D	P7.5	not identified	1	0x00	-	1	leave at reset, no write	-
 0x102E	P7.6	not identified	1	0x01	-	1	leave at reset, no write	-
-0x102F	P7.7	switch of the frame memory's supply	1	0x01	1	1	leave at reset, no write; an image with FRAMEMEM=1 drives it high, never low	the memory answers only after this pin was driven high; what a low level does was not tried
+0x102F	P7.7	switch of the frame memory's supply	1	0x01	1	1	an image that uses the frame memory (frame memory = used in the board's file) drives it high, never low; any other leaves it at reset, no write	the memory answers only after this pin was driven high; what a low level does was not tried
 0x1030	P8.0	supply of power group A of the chip, 1 = on	0	0x01	1	1	on (1, push-pull) in the full firmware from the power-up of group A on (gpio_group_a_on); panel look: on	the factory code moves it together with the chip's power isolation
 0x1031	P8.1	not identified	1	0x02	1	1	leave at reset, no write	-
 0x1032	P8.2	not identified	1	0x01	0	0	leave at reset, no write	-

@@ -244,9 +244,13 @@ static void led_show(void)
  */
 static void led_enter(uint8_t s)
 {
-	uint8_t u = led_user(s);
+	uint8_t u;
 
 	led_svc.state = s;
+	/* the panel cannot be used (E_PANEL_DATA, E_CLK): the fault look stays */
+	if (k_pnl_eclk && led_user(s) != LED_U_NONE)
+		led_svc.state = LED_ST_SAFE;
+	u = led_user(led_svc.state);
 	led_svc.phase = 0u;
 	led_svc.wink = LED_WINK_NONE;
 	if (u != LED_U_NONE && LED_V_STYLE(led_svc.v[u]) == LED_STY_BREATH)

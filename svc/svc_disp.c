@@ -117,6 +117,7 @@ static void disp_hold_black(void)
 	scaler_frame_sync(false);
 	scaler_watchdog_disarm();
 	scaler_double_buffer(false);
+	scaler_turn_stop(); /* the next input may have shorter lines */
 	k_timer_stop(TMR_DISP);
 	k_post(SVC_OSD, EV_OSD_PARK);
 }
@@ -133,7 +134,13 @@ static void disp_hold_black(void)
 #define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
 static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that were not clean */
 #define DISP_STORE_FRESH() (disp_store_misses = 0u)
+/* so many columns may the scaler leave for the memory (disp_scale_plan()), 0: all of them */
+#define DISP_OWN_COLUMNS()                                                            \
+	(disp.up.size[SCALE_H] = !DISP_OWN() || disp.dec.own_rate == POLICY_OWN_ALL ? \
+					 0u :                                         \
+					 (uint16_t)disp.dec.own_rate * POLICY_OWN_COLUMNS)
 #else
+#define DISP_OWN_COLUMNS()  ((void)0)
 #define DISP_OWN()          0
 #define DISP_MEM_STARTING() 0
 #define DISP_IN_DEEP()      SVC_IN_DEEP(disp.in)
@@ -278,9 +285,10 @@ static void disp_vary_sync(void)
  * disp.err, a policy refusal is E_POLICY with the policy reason in the HR plan field). The
  * receiver stays ACTIVE either way (class policy-OOR). The 1:1 path gets disp_plan_1to1(), every
  * other path disp_plan_scaled() (window, Dt of the decision); so does the 1:1 path when it shows
- * the middle of a larger input, with the Dt of a bypass. At N30 the decision is 1:1 with DH
- * 2348 (verified tier, design:dh-rule: spec/video/disp_plan.tsv dh_policy), the DH the beta-2
- * B1b.3 CRC was taken with.
+ * the middle of a larger input, with the Dt of a bypass, and with a frame rate of the panel's own:
+ * disp_plan_1to1() takes the clock from the input, not from the decision. At N30 the decision is
+ * 1:1 with DH 2348 (verified tier, design:dh-rule: spec/video/disp_plan.tsv dh_policy), the DH the
+ * beta-2 B1b.3 CRC was taken with.
  */
 static bool disp_plan_in(uint8_t err)
 {
@@ -292,7 +300,7 @@ static bool disp_plan_in(uint8_t err)
 	 */
 	if (err == E_POLICY)
 		disp_refused_card();
-	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1 &&
+	if (err == E_OK && disp.dec.path == POLICY_PATH_1TO1 && !DISP_OWN() &&
 	    disp.in.t.h_active == disp.geom.width && disp.in.t.v_active == disp.geom.height) {
 		err = disp_plan_1to1(&disp.in.t, &disp.in.w, &disp.geom, disp.dec.dh, &disp.plan);
 	} else if (err == E_OK) {
@@ -479,7 +487,9 @@ static uint8_t XDATA disp_store_cut; /* 1: the frame the entry has cut may still
 /*
  * DS_TUNE of a plan with a frame rate of the panel's own, 1 then: the display keeps its free run
  * and its planned clock, there is nothing to tune it to. Both numbers of the write guard are in
- * lines a millisecond, the one of the display rounded down and the one of the input up
+ * lines a millisecond, the one of the display rounded down and the one of the input up. A display
+ * that reads faster than the input writes gets the input's: the guard lets every input frame in
+ * then that begins behind the reading, and none between the display's V sync and the first lines
  */
 static uint8_t disp_own_in(void)
 {
@@ -498,7 +508,10 @@ static uint8_t disp_own_in(void)
 	LDIV.n = LDIV.q * disp.plan.height;
 	LDIV.d = HZ_PER_KHZ;
 	long_div_far();
-	scaler_store_own(LDIV.q, rate);
+	LDIV.n = (uint32_t)rate * disp.plan.height;
+	if (LDIV.q > LDIV.n)
+		LDIV.q = LDIV.n;
+	scaler_store_own(LDIV.q, rate, disp.plan.disp_v_start + disp.plan.dv_shift);
 	disp_store_cut = 1u;
 	disp_frames_start();
 	return 1u;
@@ -651,6 +664,7 @@ static uint8_t disp_scaling(void)
 	disp.sz.in[SCALE_V] = disp.plan.height;
 	disp.sz.out[SCALE_H] = disp.plan.win_w;
 	disp.sz.out[SCALE_V] = disp.plan.win_h;
+	DISP_OWN_COLUMNS();
 	err = disp_scale_plan(&disp.sz, &disp.down, &disp.up);
 	if (err != E_OK)
 		return err;
@@ -678,7 +692,8 @@ static void disp_sync_calc(void)
 	disp.plan.cap_v_start = disp.in.w.v_start + disp.dec.cap_y;
 	if (DISP_OWN()) { /* the display starts its frames by itself */
 		disp.sync_clocks = 0u;
-		disp.plan.dv_shift = SCALER_STORE_LATER;
+		disp.plan.dv_shift = disp.plan.win_h < panel.v_active ? SCALER_STORE_LOWER :
+									SCALER_STORE_LATER;
 		return;
 	}
 	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
@@ -1249,6 +1264,8 @@ static void disp_on_timer(void)
  */
 static void disp_on_input(uint8_t ev)
 {
+	if (svc_panel_none() != 0u)
+		return;
 	if (ev == EV_IN_AVMUTE)
 		disp_on_avmute();
 	else if (ev == EV_IN_TIMING)

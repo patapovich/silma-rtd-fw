@@ -36,6 +36,9 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             sector but the marker, absolute areas included (decision 2026-12-06, refactor B1: the sector holds only
             the marker; code that does not fit below it goes to the area HICODE above it). --marker none (a chip that
             starts without one): the reserve symbol is not linked and address 0 holds a jump
+  PANEL     (spec/edp/panel_block.md) the data of the panel (_panel, an object of the common area) start at budget [areas]
+            main_end + 1, the block there has the head, the size and the sum that the image checks at its start, and
+            nothing else is linked between its end and the boot marker's sector
   BLPWM     (spec/backlight.md "Release slice") the backlight PWM (isr_timer1, bl_pwm_*) in a LAB image or a
             crystal-clock image (--variant ending in -xtal)
   LAB       (spec/edp/lab.md, build rules; rules M1A.LABOPT, M1A.LAB) a LAB image (--lab 1) that is not a DEBUG
@@ -44,7 +47,7 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             module svc/svc_lab.c, the AUX probe, lab_tab)
 Exit 1 on any failure.
 """
-import datetime, glob, os, re, sys
+import binascii, datetime, glob, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layout_view  # noqa: E402
 
@@ -315,6 +318,25 @@ def main():
         info.append('BOOTMARK 0x%04X-0x%04X reserved for %s (%s); relocatable code below it ends at 0x%04X' % (
             lo, hi - 1, mb.hex(' ').upper(), 'linked bytes' if any(x is not None for x in linked) else 'written by the packer',
             rel_end))
+
+    # PANEL: the block of the panel's data; the learner has the panel in RAM and none in its image
+    at = noi_defs(os.path.join(link, name + '.noi')).get('_panel')
+    want = budget['areas']['main_end'] + 1
+    if at is None or at >= 0x8000:
+        info.append('PANEL    no data of a panel in the common area')
+    else:
+        blk = [mem.get(x) for x in range(want, 0x7000)]
+        size = blk[3] or 0
+        body, rest = blk[:size], [want + i for i in range(size, len(blk)) if blk[i] is not None]
+        if at != want:
+            errs.append('PANEL    the data of the panel start at 0x%04X, expected 0x%04X' % (at, want))
+        elif size < 6 or None in body or bytes(body[:2]) != b'SP' or \
+                binascii.crc_hqx(bytes(body[:-2]), 0xFFFF) != body[-2] | body[-1] << 8:
+            errs.append('PANEL    the block at 0x%04X has no good head, size and sum: the image would keep the panel dark' % want)
+        elif rest:
+            errs.append('PANEL    %d byte(s) linked behind the block of the panel (first at 0x%04X)' % (len(rest), rest[0]))
+        else:
+            info.append('PANEL    0x%04X-0x%04X, the data of the panel, sum %04X' % (want, want + size - 1, body[-2] | body[-1] << 8))
 
     # CODE: bank 0 (the resident image) against the variant budget and the bank 0 limit; bank 1 (flash 0x10000 up,
     # docs/banking.md, 23:59) against its own budget and its area [bank1_start, bank1_end]

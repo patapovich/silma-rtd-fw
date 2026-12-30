@@ -70,11 +70,21 @@ struct upd_ci_state {
 extern struct upd_ci_state XDATA upd_ci;
 
 /**
- * upd_ci_start() - a boot of the image: no session, the boot log read, the running image's id
+ * upd_ci_start() - a boot of the image: no session; reading the boot log starts
  *
- * Context: image, once before the first upd_ci_serve(); upd_lg is read (upd_log_scan()).
+ * Context: image, once; then upd_ci_ready() until it says so.
  */
 void upd_ci_start(void);
+
+/**
+ * upd_ci_ready() - the next step of the start: a piece of the boot log (upd_log_step()), last the
+ * running image's id
+ *
+ * Context: image, main context, after upd_ci_start(). No upd_ci_serve() before it is nonzero, and
+ * no call after that.
+ * Return: nonzero once upd_lg and upd_ci.id are whole.
+ */
+bool8_t upd_ci_ready(void);
 
 /**
  * upd_ci_serve() - take one checked DDC/CI request

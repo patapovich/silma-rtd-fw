@@ -271,6 +271,16 @@ void osd_cells_write(uint16_t map_word, const uint8_t XDATA *cells, uint8_t n);
 uint8_t osd_page_value(uint8_t row, uint8_t value);
 
 /**
+ * osd_page_line() - the text of the bottom line for the state the page is in
+ *
+ * The row the page shows selected, or the one whose value is changed at the choice it shows
+ * (ip/osd/osd_line.h). No OSD write; overwrites the tile buffer.
+ * Return: OSD_LINE_NONE (no line; also while something plays), OSD_LINE_SAME (its text is in the
+ * glyph slots) or OSD_LINE_NEW: osd_line_step() makes it, call after call.
+ */
+uint8_t osd_page_line(void);
+
+/**
  * osd_page_choice() - the choice of the loaded row the pages show from now on
  * @choice: index of its name (menu.tsv order), OSD_PG_LOAD_COUNT and up = no change
  *

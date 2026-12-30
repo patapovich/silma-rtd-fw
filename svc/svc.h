@@ -162,6 +162,16 @@ void svc_bl_sync_tick(void) BANKED;
  */
 bool svc_panel_bl_lit(void);
 
+/**
+ * svc_panel_none() - no picture for the whole run: the panel's data in the image are bad
+ *
+ * True without the RUN clock too (E_PANEL_DATA, E_CLK). No size or limit of the panel may be
+ * counted with then: an input gets no plan. Known before a receiver has a timing.
+ * Context: main context.
+ * Return: not 0 = no panel.
+ */
+uint8_t svc_panel_none(void);
+
 #if CHIP_DPLL_STEPS
 /**
  * svc_panel_gap() - ask for a time without the display clock (svc/svc_panel_stream.c)
@@ -1502,6 +1512,16 @@ uint8_t svc_set_reset(void) BANKED;
  * before the load at boot ends). Context: main context; BANKED: code bank 6.
  */
 uint8_t svc_set_defaults(uint8_t from, uint8_t to) BANKED;
+
+/**
+ * svc_set_flush() - save now what still waits for its debounce, before a wanted reset
+ *
+ * Only in images with the updater (SILMA_UPD, rule SL.FLUSH of spec/settings/README.md). Asked
+ * again every tick until it says 0: the save goes on in the service's own steps meanwhile.
+ * Return: 1 = a save or another flash step is not over, 0 = nothing left to save (or the saves
+ * have failed too often). Context: main context; BANKED: code bank 6.
+ */
+uint8_t svc_set_flush(void) BANKED;
 
 /*
  * the audio settings (spec/audio/README.md S10): images with the audio output link

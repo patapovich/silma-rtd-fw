@@ -749,8 +749,9 @@ See `docs/disp_states.md`.
 
 - Receiver policy: what the image shows is limited by the board and the
   panel it is built for, at build time. The limits that belong to the panel are lines of the
-  panel's file `hw/panels/<panel>.conf`; `spec/video/panel_limits.tsv` names each of them, and
-  `make consts` writes `panel_policy.h` (`PANEL_POLICY_*`). They are the display clock window, the line-rate
+  panel's file `hw/panels/<panel>.conf`; `spec/video/panel_limits.tsv` names each of them. The code
+  reads them from the panel's block in the image (design:panel-block); `make consts` writes the same numbers as
+  `panel_policy.h` (`PANEL_POLICY_*`) for the EDID and the host tests. They are the display clock window, the line-rate
   cap, the longest input blank, the frame-rate floor and the display H total range of each
   confidence tier, the shortest display H total, the shortest display V totals (full height and
   window), the shortest display V front porch, the typical clock the DH rule aims at and the DH
@@ -762,8 +763,7 @@ See `docs/disp_states.md`.
   (`tools/target.py`): `make PANEL=`, or the panel of the board's first line in `hw/tested.conf`.
   The files made for a board and its own panel are in `build/board/<board>/` (`tools/board_files.py`). Those of another pair
   have a folder of their own (`tools/gen_pair.py`), which comes first on the include path, so
-  `panel_policy.h` is the limits of that panel and of no other. One image per pair: no panel switch at run time, so the policy code does not
-  grow.
+  the image has the data of that panel and of no other. One image per pair: no panel switch at run time.
 - A mix is refused. Files generated for one panel are stale for another (the `--check` of each
   generator). Another panel than the board's own builds in a folder of its own
   (`build/<board>-<panel>`), so objects of two panels never meet. `manifest.json`, the image
@@ -1270,6 +1270,21 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   row in each; new values of a running stage go in a blank of their own. Other tables around the stage (a gamma choice, sRGB)
   take a picture without both first. Above 50 saturated colours clip, which is what the setting asks for. The numbers are
   computed: no meter, and nobody has looked at the panel. Images: all but DEBUG DP. The store saves both like any value; menu rows come later. Pro (settled pictures, and 224 changes without a mixed frame).
+
+## panel-block: the panel's data are one block
+
+- Every value of the panel that the code uses is a field of one block at a fixed place of the image: waits, timing, link,
+  register values, limits, ids. No number of a panel stands in an instruction. That is the base for one code image
+  for every panel of a board. Today an image is still built for a pair: the EDID and the menu's pictures are made for it.
+- The block holds values only. Pins, safe levels, the order of the power sequence, register addresses, flash places and the bounds
+  of the check are code, where the gates see them. So no block, damaged or wrong, can reach them.
+- It lies in the common area, which every code bank has, and is read in place: no copy in RAM, no bank switch.
+- It is checked once at start, before a value of it reaches a register and with the panel's supply off: head, layout
+  number, size, sum, then the values that could hurt a panel or that the code cannot count with. A right sum does not make a wait safe.
+- A bad block means dark for the whole run, never a guess. What brings the device back is another image, so the cable
+  must work: the monitor stays visible to the computer, DDC/CI answers, and the update runs.
+- The tool that makes the block refuses what the image would refuse, so a mistake in a panel file stops the build.
+  Layout, codes and bounds: `spec/edp/panel_block.md`.
 
 ## panel-id: is it the panel of this image
 

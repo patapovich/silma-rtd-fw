@@ -73,7 +73,7 @@ def test_letters():
                 if [list(r) for r in drawn[k]] != [list(r) for r in made[k]]:
                     bad.append(k)
         need = {c for lay in layouts(data, panel) for k in lay['keys'] if k[0] in 'sd' for c in k[1]} | \
-            {c for t in data['lines'].values() for c in t} | {c for c in D.letter_chars() if c != ' '}
+            {c for by in data['lines'].values() for t in by.values() for c in t} | {c for c in D.letter_chars() if c != ' '}
         gone = [(em, c) for em in D.letter_sizes(data) for c in need - {' '} if (em, c) not in every]
         check('every letter at every size, menu %s' % (inputs or 'one input'), not gone, gone[:8])
     check('%d tiles of single letters are the drawn ones' % len(seen), not bad and len(seen) > 500, bad[:5])
@@ -181,7 +181,7 @@ def test_pairs():
         rc, out = run(d, [sys.executable, 'tools/board_files.py'])
         check('the files of the boards are made', rc == 0, out)
         names = {'p%dx%d_%d' % (w, h, inch): (w, h, inch, lo) for w, h, inch, lo in SIZES}
-        for name, size in dict(names, too_small=TOO_SMALL[0] + (40,), too_fast=(1920, 1080, 13.3, 40, '10 .. 40 MHz')).items():
+        for name, size in dict(names, too_small=TOO_SMALL[0] + (40,), too_fast=(1920, 1080, 13.3, 40, '25 .. 40 MHz')).items():
             with open(os.path.join(d, 'hw', 'panels', name + '.conf'), 'w', encoding='utf-8') as f:
                 f.write(panel_file(*size))
         for name, (w, h, inch, more) in SHEETS.items():

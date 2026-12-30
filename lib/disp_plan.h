@@ -186,11 +186,13 @@ bool disp_scale_bob(struct scale_pass XDATA *up) BANKED;
  * disp_scale_plan() - both passes of a scaled picture: line buffer, factors, initial phases
  * @sz: captured input size and panel window size per axis
  * @down: the scale-down pass (input -> line buffer)
- * @up: the scale-up pass (line buffer -> window)
+ * @up: the scale-up pass (line buffer -> window); images with the frame memory: its size[SCALE_H]
+ *      says before the call how many columns may lie between the passes, 0 = as many as there are
  *
  * Per axis the line buffer holds the smaller of input and window; the scale-down scales when the
  * input is larger, the scale-up when the window is larger, else the axis bypasses the pass
- * (seq/disp_scale.tsv; values as the reference's).
+ * (seq/disp_scale.tsv; values as the reference's). Fewer columns than both: the
+ * scale-down makes them and the scale-up takes them to the window.
  * Context: main only (file scratch union); BANKED: code bank 1, called through the bank trampoline
  * (docs/banking.md), never from an ISR.
  *

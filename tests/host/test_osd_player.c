@@ -44,6 +44,8 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #include "ip/osd/osd_tiles.c"
 #include "ip/osd/osd_pool.c"
 #include "ip/osd/osd_letters.c"
+#include "ip/osd/osd_linetab.c"
+#include "ip/osd/osd_line.c"
 #include "ip/osd/osd_pool4.c"
 #include "ip/osd/osd_pool7.c"
 #include "tests/host/expect.h"
@@ -56,6 +58,7 @@ static uint8_t tile_read_cut(uint16_t off, uint8_t XDATA *dst, uint8_t n)
 #define N_SEL  (sizeof(exp_sel) / sizeof(*exp_sel))
 #define N_COMP (sizeof(exp_comp) / sizeof(*exp_comp))
 #define N_LOAD (sizeof(exp_load) / sizeof(*exp_load))
+#define N_LINE (sizeof(exp_line) / sizeof(*exp_line))
 /* the most value indices of one walk: up, down, four jumps (gen_osd_player_expect.py walk) */
 #define WALK_MAX (2u * 256u + 4u)
 
@@ -656,6 +659,7 @@ static void test_shut(void)
 			EXPECT(osd_page_ready(e->page) == 1u && osd_page_move(0u) == E_OK, "%s",
 			       "ready");
 			EXPECT(osd_page_ready(e->page) == 0u, "%s", "once");
+			EXPECT(osd_dir.s.line.have == 0u, "%s", "no text of a bottom line yet");
 			if (j < N_VAL) {
 				EXPECT(value_jump(exp_val[j].row, exp_val[j].value) == E_OK, "%s",
 				       "the value again");
@@ -786,13 +790,13 @@ static void refuse_sec(uint8_t sink, uint8_t to, uint16_t addr)
 	reset_model();
 	EXPECT(osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK, "%s",
 	       "osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK");
-	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
+	for (s = 0u; s < osd_dir.b[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
-		what = &osd_st.dir[at + OSD_PG_SEC_AT_WHAT];
+		what = &osd_dir.b[at + OSD_PG_SEC_AT_WHAT];
 		if ((*what & OSD_PG_SEC_SINK_MASK) == sink) {
 			*what = (uint8_t)((*what & (uint8_t)~OSD_PG_SEC_SINK_MASK) | to);
-			osd_st.dir[at + OSD_PG_SEC_AT_ADDR] = HI8(addr);
-			osd_st.dir[at + OSD_PG_SEC_AT_ADDR + 1u] = LO8(addr);
+			osd_dir.b[at + OSD_PG_SEC_AT_ADDR] = HI8(addr);
+			osd_dir.b[at + OSD_PG_SEC_AT_ADDR + 1u] = LO8(addr);
 		}
 	}
 	osd_st.sec = 0u;
@@ -853,12 +857,12 @@ static void test_guards(void)
 	reset_model();
 	EXPECT(osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK, "%s",
 	       "osd_page_open(OSD_PG_PAGE_MENU, OSD_ORIENT_0) == E_OK");
-	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
+	for (s = 0u; s < osd_dir.b[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
-		if ((osd_st.dir[at + OSD_PG_SEC_AT_WHAT] & OSD_PG_SEC_SINK_MASK) ==
+		if ((osd_dir.b[at + OSD_PG_SEC_AT_WHAT] & OSD_PG_SEC_SINK_MASK) ==
 		    OSD_PG_SINK_REGS) {
-			osd_st.dir[at + OSD_PG_SEC_AT_ADDR] = HI8(OSD_PG_REGS_FIRST - 1u);
-			osd_st.dir[at + OSD_PG_SEC_AT_ADDR + 1u] = LO8(OSD_PG_REGS_FIRST - 1u);
+			osd_dir.b[at + OSD_PG_SEC_AT_ADDR] = HI8(OSD_PG_REGS_FIRST - 1u);
+			osd_dir.b[at + OSD_PG_SEC_AT_ADDR + 1u] = LO8(OSD_PG_REGS_FIRST - 1u);
 		}
 	}
 	(void)play(&most);
@@ -1238,20 +1242,21 @@ static void test_text_clear(void)
 	uint8_t turn;
 
 	for (turn = 0u; turn < 2u; turn++) {
+		osd_rd.orient = turn != 0u ? OSD_ORIENT_180 : OSD_ORIENT_0;
 		memset(osd_rd.tile, 0xA5, sizeof(osd_rd.tile));
 		osd_rd.text = OSD_TEXT_COUNT - 1u;
 		osd_rd.piece = 0u;
-		osd_text_tile(turn != 0u);
+		osd_text_tile();
 		EXPECT(memcmp(osd_rd.tile, none, sizeof(none)) != 0, "%s",
 		       "a piece with a letter has ink");
 		osd_rd.piece = 31u;
-		osd_text_tile(turn != 0u);
+		osd_text_tile();
 		EXPECT(memcmp(osd_rd.tile, none, sizeof(none)) == 0, "%s",
 		       "a piece behind the text");
 		memset(osd_rd.tile, 0xA5, sizeof(osd_rd.tile));
 		osd_rd.text = OSD_TEXT_COUNT;
 		osd_rd.piece = 0u;
-		osd_text_tile(turn != 0u);
+		osd_text_tile();
 		EXPECT(memcmp(osd_rd.tile, none, sizeof(none)) == 0, "%s",
 		       "a text the stream lacks");
 	}
@@ -1276,9 +1281,9 @@ static void test_banks(void)
 
 	for (i = 0u; i < N_PROG; i++) {
 		EXPECT(osd_page_open(exp_prog[i].page, exp_prog[i].orient) == E_OK, "%s", "open");
-		for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
-			what = osd_st.dir[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES +
-					  OSD_PG_SEC_AT_WHAT];
+		for (s = 0u; s < osd_dir.b[OSD_PG_AT_NSEC]; s++) {
+			what = osd_dir.b[OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES +
+					 OSD_PG_SEC_AT_WHAT];
 			b = what >> OSD_PG_SEC_BANK_SHIFT;
 			EXPECT(b == OSD_TILE_STREAM_BANK || b == OSD_TILE_POOL_BANK ||
 				       (b != 0u &&
@@ -1295,9 +1300,9 @@ static void test_banks(void)
 	reset_model();
 	/* a page with no pill and no slider: the end of a program writes nothing of its own */
 	EXPECT(osd_page_open(OSD_PG_PAGE_SIGNAL, OSD_ORIENT_0) == E_OK, "%s", "open signal");
-	for (s = 0u; s < osd_st.dir[OSD_PG_AT_NSEC]; s++) {
+	for (s = 0u; s < osd_dir.b[OSD_PG_AT_NSEC]; s++) {
 		at = (uint16_t)(OSD_PG_DIR_HEAD + s * OSD_PG_SEC_BYTES);
-		osd_st.dir[at + OSD_PG_SEC_AT_WHAT] |= (uint8_t)~OSD_PG_SEC_SINK_MASK;
+		osd_dir.b[at + OSD_PG_SEC_AT_WHAT] |= (uint8_t)~OSD_PG_SEC_SINK_MASK;
 	}
 	osd_st.sec = 0u;
 	sec_begin();
@@ -1475,6 +1480,122 @@ static void test_colour_names(void)
 	(void)osd_page_choice(OSD_PG_LOAD_BUILT);
 }
 
+/* the text of the line made and shown: only its glyph slots and its cells change; steps in *steps
+ */
+static void line_check(const struct exp_line *x, unsigned int *steps, unsigned long *most)
+{
+	static uint8_t was[EXP_SRAM_BYTES];
+	uint32_t at =
+		(uint32_t)U16(osd_dir.b[OSD_PG_AT_FONT_BASE], osd_dir.b[OSD_PG_AT_FONT_BASE + 1u]) *
+		OSD_WORD_BYTES;
+	uint32_t n = (uint32_t)x->n * OSD_TILE_BYTES;
+	uint32_t map = (uint32_t)x->word * OSD_WORD_BYTES;
+	unsigned long before;
+	uint32_t w = crc32(win, sizeof(win));
+
+	memcpy(was, sram, sizeof(was));
+	*steps = 0u;
+	do {
+		before = data_wr;
+		(*steps)++;
+		if (*steps > 100u)
+			break;
+		n = osd_line_step();
+		if (data_wr - before > *most)
+			*most = data_wr - before;
+	} while (n == 0u);
+	n = (uint32_t)x->n * OSD_TILE_BYTES;
+	EXPECT(crc32(&sram[at], n) == x->slots, "prog %u row %u edit %u choice %u: its tiles",
+	       x->prog, x->row, x->edit, x->choice);
+	memcpy(&was[at], &sram[at], n);
+	EXPECT(memcmp(was, sram, sizeof(was)) == 0, "%s", "no other word while it is made");
+	EXPECT(osd_page_line() == OSD_LINE_SAME, "%s", "made: the slots hold it");
+	before = data_wr;
+	osd_line_put(1u);
+	EXPECT(data_wr - before == (unsigned long)OSD_WORD_BYTES * x->n, "%s", "a word a cell");
+	EXPECT(crc32(&sram[map], (size_t)x->n * OSD_WORD_BYTES) == x->cells,
+	       "prog %u row %u edit %u: its cells", x->prog, x->row, x->edit);
+	osd_line_put(0u);
+	EXPECT(memcmp(was, sram, sizeof(was)) == 0 && crc32(win, sizeof(win)) == w, "%s",
+	       "off again: the page without its line");
+	EXPECT(outside == 0u, "%s", "outside == 0u");
+}
+
+/*
+ * the bottom line of every menu page (ip/osd/osd_line.c): the text of every row, of every choice in
+ * its change state and on its compact card, in all four orientations against the generator's cells,
+ * the glyphs at 90 and 270 degrees in the form the font library has after its turn
+ */
+static void test_lines(void)
+{
+	const struct exp_line *x;
+	const struct exp_line *last = NULL;
+	unsigned int steps;
+	unsigned int most_steps = 0u;
+	unsigned long most = 0uL;
+	unsigned long m;
+	unsigned int i;
+	uint8_t v;
+	bool same;
+
+	for (i = 0u; i < N_LINE; i++) {
+		x = &exp_line[i];
+		same = last && x->prog == last->prog && x->edit == last->edit &&
+		       (x->edit == 0u || x->row == last->row);
+		if (!same) {
+			reset_model();
+			EXPECT(osd_page_open(exp_prog[x->prog].page, exp_prog[x->prog].orient) ==
+				       E_OK,
+			       "%s", "open");
+			(void)play(&m);
+			osd_page_place(); /* as svc_osd build() */
+		}
+		if (x->edit == 0u)
+			osd_st.sel = x->row;
+		if (x->edit != 0u && !same) {
+			EXPECT(osd_page_edit((uint8_t)(x->row |
+						       (x->edit == 2u ? OSD_PG_ROW_COMPACT : 0u)),
+					     true) == E_OK,
+			       "%s", "edit on");
+			EXPECT(osd_page_line() == OSD_LINE_NONE, "%s", "not while the page plays");
+			(void)play(&m);
+		}
+		if (x->edit != 0u) {
+			v = value_rec(x->row);
+			if (x->choice != 0u && v < OSD_PG_VALUE_ROWS) {
+				if (vrec_loads() != 0u)
+					osd_st.want = x->choice;
+				else
+					osd_st.vcur[v] = x->choice;
+			} else if (v < OSD_PG_VALUE_ROWS && vrec_loads() != 0u) {
+				osd_st.want = 0u;
+			} else if (v < OSD_PG_VALUE_ROWS) {
+				osd_st.vcur[v] = 0u;
+			}
+		}
+		EXPECT(osd_page_line() == OSD_LINE_NEW, "prog %u row %u edit %u choice %u: a text",
+		       x->prog, x->row, x->edit, x->choice);
+		line_check(x, &steps, &most);
+		if (steps > most_steps)
+			most_steps = steps;
+		last = x;
+	}
+	osd_st.want = OSD_PG_LOAD_BUILT;
+	EXPECT(N_LINE != 0u && most <= OSD_TILE_BYTES, "%s", "a tile a step at most");
+	/* a page without a line, and a row without a text */
+	reset_model();
+	EXPECT(osd_page_open(OSD_PG_PAGE_NOSIG, OSD_ORIENT_0) == E_OK, "%s", "open");
+	(void)play(&m);
+	EXPECT(osd_page_line() == OSD_LINE_NONE, "%s", "the no signal card has none");
+	EXPECT(osd_page_open(OSD_PG_PAGE_PICTURE, OSD_ORIENT_0) == E_OK, "%s", "open");
+	(void)play(&m);
+	osd_st.sel = 0u;
+	EXPECT(osd_page_line() == OSD_LINE_NONE, "%s", "the title has none");
+	osd_st.sel = EDIT_NONE;
+	EXPECT(osd_page_line() == OSD_LINE_NONE, "%s", "nor has no row");
+	printf("%u bottom lines, %u steps at most\n", (unsigned int)N_LINE, most_steps);
+}
+
 int main(void)
 {
 	(void)osd_page_choice(OSD_PG_LOAD_BUILT); /* svc_osd at EV_START */
@@ -1493,6 +1614,7 @@ int main(void)
 	test_banks();
 	test_text_clear();
 	test_text_cut();
+	test_lines();
 	test_pool_ends();
 	test_pill_off();
 	test_empty_off();

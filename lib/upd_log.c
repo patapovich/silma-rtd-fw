@@ -16,6 +16,11 @@
 #include "lib/crc32.h"
 #include "lib/xcopy.h"
 
+#ifdef SILMA_UPD
+STATIC_ASSERT(UPD_EQ(UPDL_SECTOR % (UPD_LOG_STEP * UPD_BL_REC_SIZE), 0u),
+	      "a sector holds whole steps");
+#endif
+
 /* Kinds the state keeps: STAGED A, STAGED B, INSTALL, INSTALLED, CONFIRMED, BAD */
 STATIC_ASSERT(UPD_EQ(UPD_LG_KEPT, 6u), "six kept records");
 
@@ -118,6 +123,7 @@ static bool8_t bl_blank(void)
 	return 1;
 }
 
+#ifndef SILMA_UPD
 /* scan the sector at bl_a into the state, bl_used, bl_top and bl_has */
 static void bl_scan(void)
 {
@@ -139,6 +145,7 @@ static void bl_scan(void)
 		bl_note();
 	}
 }
+#endif
 
 /* is the second sector the active one (bl_* of the second sector, bl_*0 of the first) */
 static bool8_t bl_second(void)
@@ -153,6 +160,12 @@ static bool8_t bl_second(void)
 	return 0;
 }
 
+/*
+ * Two forms of one scan: the loader's reads the log in one go (its code is the one proven on the
+ * boards, so it stays as it is), the image's goes slot by slot, because its main loop may not stand
+ * still meanwhile. tests/host/test_svc_upd.c compares what the two make of the same logs.
+ */
+#ifndef SILMA_UPD
 void upd_log_scan(void)
 {
 	upd_fill((uint8_t XDATA *)&upd_lg, 0, (uint8_t)sizeof(upd_lg));
@@ -174,6 +187,75 @@ void upd_log_scan(void)
 	if (upd_lg.free >= upd_lg.active + UPDL_SECTOR)
 		upd_lg.free = 0;
 }
+#else
+/* the scan of the sector at bl_a starts */
+static void bl_begin(void)
+{
+	bl_end = bl_a + UPDL_SECTOR;
+	bl_used = bl_a;
+	bl_has = 0;
+	bl_top = 0;
+}
+
+/* the slot at bl_a into the state, bl_used, bl_top and bl_has; bl_a goes on to the next one */
+static void bl_slot(void)
+{
+	upd_fl_read(bl_a, bl_buf, UPD_BL_REC_SIZE);
+	if (!bl_blank()) {
+		bl_used = bl_a + UPD_BL_REC_SIZE;
+		if (bl_valid()) {
+			bl_decode();
+			if (!bl_has || upd_newer(bl_new.seq, bl_top))
+				bl_top = bl_new.seq;
+			bl_has = 1;
+			bl_note();
+		}
+	}
+	bl_a += UPD_BL_REC_SIZE;
+}
+
+void upd_log_begin(void)
+{
+	upd_fill((uint8_t XDATA *)&upd_lg, 0, (uint8_t)sizeof(upd_lg));
+	upd_lg.active = UPDL_LOG_START;
+	bl_a = UPDL_LOG_START;
+	bl_begin();
+}
+
+bool8_t upd_log_step(void)
+{
+	uint8_t k;
+
+	/* a sector holds whole steps: the end of one is met between two steps */
+	if (bl_a < bl_end) {
+		for (k = 0; k < UPD_LOG_STEP; k++)
+			bl_slot();
+		return 1;
+	}
+	if (bl_end == UPDL_LOG_START + UPDL_SECTOR) {
+		bl_used0 = bl_used;
+		bl_top0 = bl_top;
+		bl_has0 = bl_has;
+		bl_begin();
+		return 1;
+	}
+	upd_lg.free = bl_used0;
+	if (bl_second()) {
+		upd_lg.active = UPDL_LOG_START + UPDL_SECTOR;
+		upd_lg.free = bl_used;
+	}
+	if (upd_lg.free >= upd_lg.active + UPDL_SECTOR)
+		upd_lg.free = 0;
+	return 0;
+}
+
+void upd_log_scan(void)
+{
+	upd_log_begin();
+	while (upd_log_step())
+		;
+}
+#endif
 
 /* encode bl_new into bl_buf with its check, commit byte still erased */
 static void bl_encode(void)

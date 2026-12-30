@@ -228,6 +228,21 @@ def look():
     check(do(factory(), 'status')[0] == 1, 'status: no Silma')
 
 
+def stopped():
+    """a Silma that stopped at its start (bad data of the panel in the image): the clock of the link runs, no timing is set, the pins are those of a
+    panel that is off. It is still this board, it shows no picture, and an install asks nothing more than usual"""
+    lit, off = recorded('picture'), recorded('off')
+    read = dict(off, link='read', regs=dict({k: '00' for k in lit['regs']}, **off['regs']))
+    read['regs']['0x01C8'] = lit['regs']['0x01C8']
+    dev = Cable(BANK0 + FACTORY[0x10000:], read)
+    dev.state, dev.said, dev.caps = 10, b'ID' + bytes([0x14]) + bytes(12), bytes(3)
+    code, text = do(dev, 'detect')
+    check(code == 0 and '"PCB800869"' in text and 'none now' in text and '0 x 0' not in text, 'detect of a stopped Silma: ' + text)
+    dev.flash[0] ^= 1
+    code, text = do(dev, 'install', IMAGE, answers=['write'], copies='stopped')
+    check(dev.flash[:0x10000] == BANK0 and 'printed on the circuit' not in text, 'install over a stopped Silma: ' + text)
+
+
 def round_trip():
     dev = factory()
     code, text = do(dev, 'install', IMAGE, answers=['write'])
@@ -251,6 +266,11 @@ def round_trip():
         text = ' '.join(do(dev, 'status')[1].split())
         check(words in text and never not in text, 'status: panel state %d, id result %d: %s' % (state, result, text))
         check(('"XMP 0133", 1920 x 1080 pixels' in text) == (result != 3), 'status: the id: ' + text)
+    dev.state, dev.said, dev.caps = 10, b'ID' + bytes([0x14]) + bytes(12), bytes(3)
+    text = ' '.join(do(dev, 'status')[1].split())
+    check('BAD PANEL DATA' in text and '(check 4)' in text and './silma install' in text and 'both ends' not in text and
+          'panel says it is' not in text, 'status: bad data of the panel in the image: ' + text)
+    dev.caps = type(dev).caps
     another_panel(dev)
     dev.state, dev.said, dev.caps = 10, b'', bytes(3)
     check('The panel does not answer' in do(dev, 'status')[1], 'status: a silent panel')
@@ -433,7 +453,7 @@ def computer():
 
 
 if __name__ == '__main__':
-    for part in (look, round_trip, refusals, cuts, learner, computer):
+    for part in (look, stopped, round_trip, refusals, cuts, learner, computer):
         part()
     shutil.rmtree(TMP)
     print('test_device_cmds: %s' % ('%d FAILED' % fails if fails else 'PASS'))

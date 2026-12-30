@@ -404,6 +404,8 @@ static void dp_verdict(void)
 	svc_dp.gen = in_dp_gen();
 	(void)in_dp_info(&svc_dp.info);
 	svc_dp.verdict = in_dp_policy_in(&svc_dp.in, &svc_dp.dec);
+	if (svc_panel_none() != 0u)
+		svc_dp.verdict = E_PANEL_DATA;
 	if (svc_dp.verdict != E_OK) {
 		dp_hold_start();
 		return;

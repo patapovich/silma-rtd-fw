@@ -14,7 +14,7 @@ tools/linkcheck.py refuses the image). Per area of the linker map (spec/build/me
   idata    indirect IRAM for cold variables: the area ISEG from budget.toml [idata] start against 0xFF (FAIL also
            when the linked ISEG does not start there: Makefile IDATA_LOC and the budget disagree)
   main     the main area (every relocatable code area but HICODE and BANKn: HOME, CSEG, CONST, GSINIT, ...) against
-           [areas] main_end (0x6FFF; the sector 0x7000 holds only the boot marker)
+           [areas] main_end (0x6EFF; the data of the panel, then the sector of the boot marker)
   hicode   the area HICODE against [areas] hicode_end (0xFDFF)
   bank1-7  the areas BANK1-BANK7 against [areas] bank<n>_end
   xdata    the linker XRAM (XSEG, XISEG, PSEG) against the smaller of [xram] limit_bytes and the chip's window

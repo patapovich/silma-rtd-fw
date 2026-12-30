@@ -939,6 +939,19 @@ static void picture_seek(void)
 	svc_disp_pic_sync();
 }
 
+/* the debounce or a retry ended: a save is due; a scan or a write running picks it up */
+static void save_due(void)
+{
+	if (set_svc.gen != set_svc.gen_flash && set_svc.fails < SET_FAILS_MAX)
+		set_svc.want = true;
+	if (set_svc.phase != SET_PH_IDLE || !set_svc.loaded)
+		return;
+	if (set_svc.rescan)
+		scan_start(false); /* after a failed step */
+	else
+		plan_next();
+}
+
 void svc_set_run(uint8_t ev) BANKED
 {
 	if (ev == EV_START) {
@@ -946,15 +959,7 @@ void svc_set_run(uint8_t ev) BANKED
 		return;
 	}
 	if (ev == EV_TIMER) {
-		/* the debounce or a retry: a save is due; a scan or a write running picks it up */
-		if (set_svc.gen != set_svc.gen_flash && set_svc.fails < SET_FAILS_MAX)
-			set_svc.want = true;
-		if (set_svc.phase != SET_PH_IDLE || !set_svc.loaded)
-			return;
-		if (set_svc.rescan)
-			scan_start(false); /* after a failed step */
-		else
-			plan_next();
+		save_due();
 		return;
 	}
 	if (ev == EV_SET_PICTURE) {
@@ -980,6 +985,17 @@ static uint8_t set_put_value(uint8_t id, uint8_t v, uint8_t src);
 uint8_t svc_set_writing(void) BANKED
 {
 	return set_svc.phase != SET_PH_IDLE ? 1u : 0u;
+}
+#endif
+
+#ifdef SILMA_UPD
+uint8_t svc_set_flush(void) BANKED
+{
+	if (set_svc.phase == SET_PH_IDLE &&
+	    (set_svc.gen == set_svc.gen_flash || set_svc.fails == SET_FAILS_MAX))
+		return 0u;
+	save_due();
+	return 1u;
 }
 #endif
 

@@ -7,11 +7,11 @@
  * comes from the line rate and the panel's row follow_vblank_max, never from a constant here.
  */
 #include "svc/svc_vrr.h"
-#include "panel_policy.h"
 #include "chip/chip.h"
 #include "ip/dp_rx/dp_rx.h" /* dprx_mode */
 #include "kernel/k.h"
 #include "lib/long_div.h"
+#include "lib/policy_limits.h"
 #include "lib/settings_values.h"
 #include "lib/panel.h"
 #include "svc/svc.h"
@@ -40,7 +40,7 @@ static struct {
 } XDATA vrr;
 
 /* vrr-window: from vrr.lo to vrr.hi less the blank; one line of measure jitter each end */
-#define VRR_LO_ADD (PANEL_POLICY_DV_MIN_FULL - VIDEO_VTOTAL_SLACK)
+#define VRR_LO_ADD (panel.dv_min_full - VIDEO_VTOTAL_SLACK)
 #define VRR_HI_SUB (VRR_LO_ADD - VIDEO_VTOTAL_SLACK)
 
 /**
@@ -72,7 +72,7 @@ static void vrr_lines(void)
 static void vrr_open(void)
 {
 	vrr.lo = (uint16_t)LDIV.q + VRR_LO_ADD - panel.v_active;
-	LDIV.n = PANEL_POLICY_FOLLOW_VBLANK_MAX_US;
+	LDIV.n = panel.follow_vblank_us;
 	vrr_lines();
 	vrr.hi = vrr.lo + (uint16_t)LDIV.q + panel.v_active - VRR_HI_SUB;
 }
@@ -101,7 +101,7 @@ void svc_vrr_publish(void) BANKED
 		return;
 	LDIV.q = SVC_IN_HDMI.t.v_active;
 	vrr_open();
-	LDIV.n = PANEL_POLICY_NOMINAL_VBLANK_MAX_US;
+	LDIV.n = panel.tier[POLICY_TIER_NOMINAL].vblank_us;
 	vrr_lines();
 	top = SVC_IN_HDMI.t.v_active + (uint16_t)LDIV.q;
 	if (SVC_IN_HDMI.t.v_total > top && SVC_IN_HDMI.t.v_total <= vrr.hi)
@@ -206,9 +206,6 @@ uint8_t svc_vrr_settled(uint16_t v) BANKED
 	return 1u;
 }
 #else
-/* the longest blank the panel takes, in clocks of the line measure (h_period) */
-#define VRR_BLANK_CLOCKS (PANEL_POLICY_FOLLOW_VBLANK_MAX_US * CHIP_MEAS_CLK_KHZ / VRR_US_PER_MS)
-
 /**
  * svc_vrr_open() - whether the display follows the published timing
  *
@@ -233,7 +230,10 @@ uint16_t svc_vrr_plan(uint16_t cap_h, uint16_t win_h) BANKED
 	if (svc_vrr_open() == 0u)
 		return 0u;
 	/* the blank in display lines: its clocks by those of an input line, times the scaling */
-	LDIV.n = VRR_BLANK_CLOCKS * win_h;
+	LDIV.n = panel.follow_vblank_us * CHIP_MEAS_CLK_KHZ;
+	LDIV.d = VRR_US_PER_MS;
+	long_div_far(); /* the longest blank the panel takes, in clocks of h_period */
+	LDIV.n = LDIV.q * win_h;
 	LDIV.d = (uint32_t)svc_in_dp.t.h_period * cap_h;
 	long_div_far();
 	return (uint16_t)LDIV.q + panel.v_active;

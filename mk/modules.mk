@@ -59,6 +59,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -121,6 +123,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -168,6 +171,7 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -179,12 +183,15 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -196,6 +203,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -358,6 +366,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -420,6 +430,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -464,6 +475,7 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -475,12 +487,15 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -492,6 +507,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -680,6 +696,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -742,6 +760,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -842,6 +861,8 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -944,6 +965,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -1102,6 +1124,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -1164,6 +1188,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -1261,6 +1286,8 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -1361,6 +1388,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -1479,6 +1507,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -1541,6 +1571,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -1645,6 +1676,8 @@ HICONST_SRCS := \
 	svc/svc_hdmi_tcrc_lab.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -1719,6 +1752,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -1761,6 +1795,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -1823,6 +1859,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -1926,6 +1963,8 @@ HICONST_SRCS := \
 	svc/svc_hdmi_tcrc_lab.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -1999,6 +2038,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -2063,6 +2103,8 @@ CSRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -2125,6 +2167,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -2329,6 +2372,8 @@ BANK7_SRCS := \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -2337,6 +2382,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -2411,6 +2457,8 @@ CSRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -2473,6 +2521,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -2673,6 +2722,8 @@ BANK7_SRCS := \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -2681,6 +2732,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -2751,6 +2803,8 @@ CSRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -2813,6 +2867,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -2919,15 +2974,15 @@ HICONST_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
-	lib/sclk_pll.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
-	lib/bl_duty.c \
+	svc/svc_panel_data.c \
 	svc/svc_calib.c
 BANK2_SRCS := \
+	lib/sclk_pll.c \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
 	lib/dp_link.c \
@@ -2952,8 +3007,10 @@ BANK4_SRCS := \
 	lib/osd_menu.c \
 	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
+	lib/panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
+	lib/bl_duty.c \
 	lib/mccs_caps.c \
 	ip/dp_rx/dp_pwr_rl6492.c
 BANK5_SRCS := \
@@ -3009,6 +3066,8 @@ BANK7_SRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -3016,7 +3075,6 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
-	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -3083,6 +3141,8 @@ CSRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -3145,6 +3205,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -3248,14 +3309,15 @@ HICONST_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
-	lib/sclk_pll.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
+	svc/svc_panel_data.c \
 	svc/svc_calib.c
 BANK2_SRCS := \
+	lib/sclk_pll.c \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
 	lib/dp_link.c \
@@ -3279,6 +3341,7 @@ BANK4_SRCS := \
 	lib/osd_menu.c \
 	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
+	lib/panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/mccs_caps.c \
@@ -3336,6 +3399,8 @@ BANK7_SRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -3343,7 +3408,6 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
-	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -3437,6 +3501,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -3499,6 +3565,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -3599,6 +3666,8 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -3700,6 +3769,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -3863,6 +3933,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -3925,6 +3997,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -4025,6 +4098,8 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -4129,6 +4204,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -4270,6 +4346,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -4332,6 +4410,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -4429,6 +4508,8 @@ HICONST_SRCS := \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -4513,6 +4594,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -4629,6 +4711,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -4691,6 +4775,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -4737,6 +4822,7 @@ ASRCS := \
 	kernel/bootmark.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -4748,11 +4834,14 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -4764,6 +4853,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -4912,6 +5002,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -4974,6 +5066,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -5037,6 +5130,7 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -5048,6 +5142,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -5056,9 +5151,12 @@ HICODE_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c
+	ip/vga/vga_seq.c \
+	svc/svc_input_vga.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -5070,6 +5168,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -5078,7 +5177,8 @@ HICONST_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c
+	ip/vga/vga_seq.c \
+	svc/svc_input_vga.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -5103,8 +5203,7 @@ BANK4_SRCS := \
 	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
-	lib/mode_policy.c \
-	svc/svc_input_vga.c
+	lib/mode_policy.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -5233,6 +5332,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -5295,6 +5396,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -5357,6 +5459,7 @@ ASRCS := \
 	kernel/bootmark.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -5368,6 +5471,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -5376,8 +5480,11 @@ HICODE_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c
+	ip/vga/vga_seq.c \
+	svc/svc_input_vga.c
 HICONST_SRCS := \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -5389,6 +5496,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -5397,7 +5505,8 @@ HICONST_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c
+	ip/vga/vga_seq.c \
+	svc/svc_input_vga.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -5422,8 +5531,7 @@ BANK4_SRCS := \
 	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
-	lib/mode_policy.c \
-	svc/svc_input_vga.c
+	lib/mode_policy.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -5540,6 +5648,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -5602,6 +5712,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -5720,6 +5831,8 @@ HICONST_SRCS := \
 	ip/vga/vga_seq.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -5791,6 +5904,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	svc/svc_vcp.c \
@@ -5873,6 +5987,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -5935,6 +6051,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -5980,6 +6097,7 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -5991,12 +6109,15 @@ HICODE_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -6008,6 +6129,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_lq.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -6195,6 +6317,8 @@ CSRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	variant/audio/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/audio/ip/osd/osd_pool4.c \
@@ -6257,6 +6381,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -6355,6 +6480,8 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	lib/deep_clk.c \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	variant/audio/ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -6456,6 +6583,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/csc.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -6593,6 +6721,8 @@ CSRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -6655,6 +6785,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -6857,6 +6988,8 @@ BANK7_SRCS := \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
 	lib/sclk_pll.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -6865,6 +6998,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
@@ -6933,6 +7067,8 @@ CSRCS := \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	variant/dp/ip/osd/osd_pool4.c \
@@ -6995,6 +7131,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -7099,14 +7236,15 @@ HICONST_SRCS := \
 	ip/dp_rx/dp_rx.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
-	lib/sclk_pll.c \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
+	svc/svc_panel_data.c \
 	svc/svc_calib.c
 BANK2_SRCS := \
+	lib/sclk_pll.c \
 	variant/dp/ip/osd/osd_tiles.c \
 	ip/osd/osd_tile_read.c \
 	lib/dp_link.c \
@@ -7131,6 +7269,7 @@ BANK4_SRCS := \
 	lib/osd_menu.c \
 	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
+	lib/panel_facts.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/mccs_caps.c \
@@ -7188,6 +7327,8 @@ BANK7_SRCS := \
 	ip/hdmi_rx/mac_deep.c \
 	lib/deep_clk.c \
 	ip/dp_rx/sclk_pll.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
 	variant/dp/ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -7195,7 +7336,6 @@ BANK7_SRCS := \
 	lib/key_event.c \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
-	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c \
@@ -7245,6 +7385,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -7300,6 +7442,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -7343,6 +7486,7 @@ ASRCS := \
 	kernel/work_arena_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -7354,11 +7498,14 @@ HICODE_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c
 HICONST_SRCS := \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -7370,6 +7517,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -7499,6 +7647,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -7554,6 +7704,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -7645,6 +7796,8 @@ HICONST_SRCS := \
 	chip/$(CHIP)/hdmi.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	svc/svc_osd.c \
 	svc/svc_start.c \
 	svc/svc_disp.c \
@@ -7708,6 +7861,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	svc/svc_vcp.c \
@@ -7765,6 +7919,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -7820,6 +7976,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -7872,6 +8029,7 @@ ASRCS := \
 	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -7883,6 +8041,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -7890,6 +8049,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
 HICONST_SRCS := \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -7901,6 +8062,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -8038,6 +8200,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -8093,6 +8257,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -8198,7 +8363,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_start.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -8240,6 +8404,7 @@ BANK5_SRCS := \
 	svc/svc_clk_sleep.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_start.c \
 	svc/svc_panel_psave.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -8253,6 +8418,8 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -8261,6 +8428,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	svc/svc_vcp.c \
@@ -8321,6 +8489,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -8376,6 +8546,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -8426,6 +8597,7 @@ ASRCS := \
 	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -8437,6 +8609,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -8444,6 +8617,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
 HICONST_SRCS := \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
 	chip/$(CHIP)/chip.c \
 	ip/hdmi_rx/phy_$(CHIP).c \
@@ -8455,6 +8630,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi_glitch.c \
 	svc/svc_vrr.c \
 	svc/svc_disp_boot.c \
+	svc/svc_panel_data.c \
 	ip/edp/edp_stream.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
@@ -8590,6 +8766,8 @@ CSRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
 	ip/osd/osd_pool4.c \
@@ -8645,6 +8823,7 @@ CSRCS := \
 	svc/svc_disp_boot.c \
 	lib/disp_plan.c \
 	lib/info_calc.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	lib/long_div.c \
@@ -8748,7 +8927,6 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
-	svc/svc_start.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c
 BANK2_SRCS := \
@@ -8789,6 +8967,7 @@ BANK5_SRCS := \
 	svc/svc_clk_sleep.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
+	svc/svc_start.c \
 	svc/svc_panel_psave.c \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
@@ -8802,6 +8981,8 @@ BANK6_SRCS := \
 	ip/flash/flash.c
 BANK7_SRCS := \
 	svc/svc_dbg.c \
+	ip/osd/osd_line.c \
+	ip/osd/osd_linetab.c \
 	ip/osd/osd_pool7.c \
 	ip/osd/osd_pool7_read.c \
 	ip/sar_adc/sar_adc.c \
@@ -8810,6 +8991,7 @@ BANK7_SRCS := \
 	$(BDIR)/keys_cfg.c \
 	svc/svc_keys.c \
 	svc/svc_vrr.c \
+	svc/svc_panel_data.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	svc/svc_vcp.c \

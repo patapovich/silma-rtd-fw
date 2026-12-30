@@ -51,7 +51,7 @@ bank3_source = "auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3"
 # letters of 2026-12-27) share bank 3 with the tile pool since 2026-12-23: the pool generator (tools/osd_design.py
 # pool_rooms) keeps these bytes for the code; in DP images the served EDID with its features (0.5 KB) too
 bank3_code_reserve_bytes = 2048
-bank3_code_reserve_dp_bytes = 2560
+bank3_code_reserve_dp_bytes = 2816
 # Code bank 4 = the third OSD data bank (AUTO osd bank 4 2026-12-14, docs/banking.md "Bank 4"): the tail of the OSD tile
 # pool and its one reader function, area BANK4 0x48000-0x4FDFF (0x40000-0x46FFF holds the common-area copy)
 bank4_limit_bytes = 32768
@@ -64,6 +64,8 @@ bank4_source = "AUTO osd bank 4 2026-12-14"
 bank4_code_reserve_bytes = 29184
 # the same for a board with a frame memory: its rows and pages (28.8 KB in the DEBUG image of layout L1b, BL-613)
 bank4_code_reserve_mem_bytes = 30208
+# release DP has 260 B more there than the images with the bench code (BL-602: the texts of the bottom lines fill bank 7)
+bank4_code_reserve_dp_bytes = 28992
 # Code bank 5 ("hdcp lohko talteen ja käytetään sen bankkia", docs/banking.md "Bank 5"): area BANK5
 # 0x58000-0x5EFFF (0x50000-0x56FFF holds the common-area copy); it ends below the board's HDCP key sector 0x5F000,
 # which no image writes (hw/boards/pcb800869.conf), so the bank holds 28 KB of code, not 31.5 KB
@@ -88,13 +90,13 @@ bank7_code_reserve_audio_bytes = 28850
 
 [areas]
 # Bank 0 code areas (spec/image.md BM1; decision 2026-12-08). The main area (HOME, CSEG, CONST, ... from 0x0080)
-# ends at main_end (link error past it, tools/linkcheck.py); 0x7000-0x7FFF holds only the boot marker; HICODE
+# ends at main_end (link error past it, tools/linkcheck.py); 0x6F00-0x6FFF holds the data of the panel; 0x7000-0x7FFF holds only the boot marker; HICODE
 # (HICODE_SRCS code, HICONST_SRCS constants: area hicode rows of spec/build/modules.tsv) starts at hicode_start.
 # Record, not read by a gate. Measured 2026-12-08 after moving the sequencer and the step tables to HICODE
 # (SDCC 4.6.5, FORCE_FULL): free below 0x7000 / HICODE bytes per variant:
 #   release 5450 / 1162, debug 4315 / 1162, debug+lab 1293 / 2851,
 #   xtal 5623 / 1162, debug+xtal 4486 / 1162, debug+lab+xtal 1464 / 2851.
-main_end = 0x6FFF
+main_end = 0x6EFF
 hicode_start = 0x8000
 hicode_end = 0xFDFF
 # code bank 1 area (docs/banking.md): BANK1_SRCS code and constants, linked at 0x18000 (bank 1, 0x8000)

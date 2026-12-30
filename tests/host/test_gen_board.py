@@ -276,21 +276,25 @@ try:
 except G.SpecError as e:
     check('refused: a cec line on a chip whose pins cannot be read', 'has to read the level' in str(e), e)
 
-# chip, sound, way of dimming and first image only: what the build asks about a board comes from its file alone (tools/target.py)
+# chip, sound, way of dimming, first image only and frame memory: what the build asks about a board comes from its file alone (tools/target.py)
+MEMORY = 'frame memory    = used '
 DIMS = 'backlight dimming   = P6.5, push-pull, pwm 5, reversed\n'
 for what, board, edits, want in (
-        ('the first board', A, [], ('rl6492', 'dac', 'soft-pwm', False)),
-        ('the second board', B, [], ('rl6432', 'none', 'hw-pwm', True)),
-        ('another chip', B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n')], ('rl6492', 'none', 'hw-pwm', True)),
-        ('a board that works', B, [(F2, 'status  = test images only', 'status  = works')], ('rl6432', 'none', 'hw-pwm', False)),
-        ('no line for the dimming', B, [(F2, DIMS, '')], ('rl6432', 'none', 'soft-pwm', True)),
-        ('dimming by a wire that only some copies have', B, [(F2, DIMS, DIMS.replace('\n', ', with option x\n'))], ('rl6432', 'none', 'soft-pwm', True)),
-        ('the first board, the wire on every copy', A, [(F1, ', with option dimming-wire', '')], ('rl6492', 'dac', 'hw-pwm', False))):
+        ('the first board', A, [], ('rl6492', 'dac', 'soft-pwm', False, False)),
+        ('the second board', B, [], ('rl6432', 'none', 'hw-pwm', True, True)),
+        ('another chip', B, [(F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n'), (F2, MEMORY, '# ')], ('rl6492', 'none', 'hw-pwm', True, False)),
+        ('no line for the frame memory', B, [(F2, MEMORY, '# ')], ('rl6432', 'none', 'hw-pwm', True, False)),
+        ('frame memory = none', B, [(F2, MEMORY, 'frame memory    = none ')], ('rl6432', 'none', 'hw-pwm', True, False)),
+        ('a board that works', B, [(F2, 'status  = test images only', 'status  = works')], ('rl6432', 'none', 'hw-pwm', False, True)),
+        ('no line for the dimming', B, [(F2, DIMS, '')], ('rl6432', 'none', 'soft-pwm', True, True)),
+        ('dimming by a wire that only some copies have', B, [(F2, DIMS, DIMS.replace('\n', ', with option x\n'))], ('rl6432', 'none', 'soft-pwm', True, True)),
+        ('the first board, the wire on every copy', A, [(F1, ', with option dimming-wire', '')], ('rl6492', 'dac', 'hw-pwm', False, False))):
     got = edited(board, edits, lambda d: G.target.facts(d, board))
     check('the facts of ' + what, tuple(got) == want, got)
 for what, edit, words in (
         ('a chip without a file', (F2, 'chip    = RTD2556T\n', 'chip    = RTD2556X\n'), 'no file of hw/chips/ has this name'),
         ('a sound nobody knows', (F2, 'audio   = none', 'audio   = not known'), 'an image needs one of dac, dout, none'),
+        ('the frame memory of a chip that has none', (F2, 'chip    = RTD2556T\n', 'chip    = RTD2556VD\n'), 'frame memory = used: the chip RTD2556VD has none'),
         ('a mistake in the file', (F2, 'crystal = 14.318 MHz', 'crystal = 14.318'), 'write a number and MHz')):
     try:
         got = edited(B, [edit], lambda d: G.target.facts(d, B))

@@ -130,6 +130,12 @@ void scaler_scaling(const struct scale_pass XDATA *down, const struct scale_pass
  * than the input takes for those lines
  */
 #define SCALER_STORE_LATER 44u
+/*
+ * the same for a window lower than the panel, which may be read faster than the input
+ * writes: the later it starts, the more of the frame is there. The blank of the panel's own rate
+ * has 150 lines; 20 stay in front of the V sync. lib/mode_policy.c OWN_ROOM_LINES counts on it
+ */
+#define SCALER_STORE_LOWER 124u
 #if SILMA_FRAMEMEM
 /*
  * 1: pictures go through the frame memory. Only while the memory is proven: svc/svc_mem.c writes
@@ -237,12 +243,13 @@ uint8_t scaler_input_same(const uint8_t XDATA *six) BANKED;
  * scaler_store_own() - into the frame memory with a display that does not follow the input
  * @len: lines of the stored picture x lines of it the display reads in a millisecond
  * @rate: lines the input writes in a millisecond, rounded up
+ * @top: the picture's first line, display lines from the V sync
  *
  * The display runs free, black. One frame is kept; the chip leaves out an input frame whose writing
  * would cross the reading (the write guard, from @len and @rate), so the picture never tears.
  * Context: main; 2 ms.
  */
-void scaler_store_own(uint32_t len, uint8_t rate) BANKED;
+void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top) BANKED;
 /**
  * scaler_store_out() - back to the line buffer, with its delay
  *
@@ -252,6 +259,15 @@ void scaler_store_own(uint32_t len, uint8_t rate) BANKED;
  */
 uint8_t scaler_store_out(void) BANKED;
 /**
+ * scaler_turn_stop() - a turned picture is black from now on: its lines pass as they are
+ *
+ * The block that turns a line waits for the pixels of the old picture's line: behind it an input
+ * with shorter lines has no V sync, and no measure of it ever ends.
+ * scaler_store_out() does the rest. Nothing is written for a picture that is not turned.
+ * Context: main.
+ */
+void scaler_turn_stop(void) BANKED;
+/**
  * scaler_store_flags_clear() - forget the FIFO faults of the frame memory
  *
  * Context: main.
@@ -259,6 +275,7 @@ uint8_t scaler_store_out(void) BANKED;
 void scaler_store_flags_clear(void) BANKED;
 #else
 #define scaler_store_out() 0u
+#define scaler_turn_stop() ((void)0)
 #endif
 
 /*

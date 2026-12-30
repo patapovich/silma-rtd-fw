@@ -40,6 +40,8 @@ STATIC_ASSERT(BOARD_MENU_PAGES <= MENU_PAGES_MAX, "the board's pages fit lib/osd
 #define MENU_DRAW_VALUES                                                         \
 	(1u << 1u) /* every value row of the shown page (svc_osd_redraw_value()) \
 		    */
+/* the values of the rows a compact card hides: drawn once the card is gone */
+#define MENU_DRAW_HIDDEN (1u << 2u)
 
 /* the store value of a two-state row (spec/settings/values.tsv: 1 = on, 0 = off)
  */
@@ -595,6 +597,8 @@ static void draw_flush(void)
 			return; /* a state change plays now: the values wait for its end */
 		}
 	}
+	if ((menu_svc.draw & MENU_DRAW_HIDDEN) && menu_svc.omode != SVC_OSD_EDIT_COMPACT)
+		menu_svc.draw = MENU_DRAW_VALUES;
 	if (!(menu_svc.draw & MENU_DRAW_VALUES) || osd_menu_state() == MENU_ST_CLOSED ||
 	    osd_menu_state() == MENU_ST_QUICK)
 		return;
@@ -604,9 +608,12 @@ static void draw_flush(void)
 		k = d->kind;
 		if (k != MENU_ROW_NUMBER && k != MENU_ROW_ENUM && k != MENU_ROW_CONFIRM)
 			continue;
-		/* the compact card hides the other rows' cells: their values wait for its end */
+		/*
+		 * the compact card hides the other rows' cells: their values wait for its end. Its
+		 * own row is drawn once: each time starts the wait for its line again (line_rest)
+		 */
 		if (menu_svc.omode == SVC_OSD_EDIT_COMPACT && r != menu_svc.erow) {
-			left = MENU_DRAW_VALUES;
+			left = MENU_DRAW_HIDDEN;
 			continue;
 		}
 		/* E_ARG: a row with no value record in the page program shows its built value */

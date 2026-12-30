@@ -13,6 +13,7 @@
 #include "hal/delay.h"
 #include "ip/edp/edp.h"
 #include "ip/edp/edp_int.h"
+#include "ip/scaler/dport_idx.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "lib/dp_link.h"
@@ -202,14 +203,12 @@ static void colour_put(uint8_t r, uint8_t g, uint8_t b)
 		COLOR_OVERLAY_CTRL_BGACC_OFF);
 }
 
-static void format_put(const uint8_t XDATA *p, uint8_t n)
+static void format_put(uint8_t i, uint8_t end)
 {
-	uint8_t i;
-
-	for (i = 0u; i < n; i++) {
-		reg_wr(DTG_FMT_IDX_REG, p[PANEL_DPORT_IDX(i)]);
-		reg_wr(DTG_FMT_DATA_REG, p[PANEL_DPORT_VAL(i)]);
-	}
+	do {
+		reg_wr(DTG_FMT_IDX_REG, dport_idx[i]);
+		reg_wr(DTG_FMT_DATA_REG, panel.dport[i]);
+	} while (++i != end);
 }
 
 /* steps 2-32 */
@@ -217,11 +216,11 @@ static void timing_up(void)
 {
 	reg_wr_byte(DTG_FMT_DB, DTG_FMT_DB_DB_OFF);
 	reg_wr_byte(COLOR_DDITHER, COLOR_DDITHER_BYTE_OFF);
-	format_put(panel.dport_a, PANEL_DPORT_A_LEN);
+	format_put(0u, PANEL_DPORT_A_LEN);
 	reg_upd(DTG_LAST_LINE_H_REG, DTG_LAST_LINE_H_SEL_MASK, DTG_LAST_LINE_H_SEL_DV_TOTAL);
 	reg_wr_byte(DTG_CTRL, DTG_CTRL_FORCE_EN_ON | DTG_CTRL_FORCE_BG_EN_ON | DTG_CTRL_DOUT_EN_ON |
 				      DTG_CTRL_DTIME_EN_ON);
-	format_put(panel.dport_b, PANEL_DPORT_B_LEN);
+	format_put(PANEL_DPORT_A_LEN, PANEL_DPORT_LEN);
 }
 
 /* steps 34-47, the clock from off with the codes of the data */

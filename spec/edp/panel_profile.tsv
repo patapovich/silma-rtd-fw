@@ -6,7 +6,8 @@
 # tools/gen_panel.py writes build/board/<board>/panel_profile.c for the board's own panel, and the same file into the build
 # folder for another one; tests/host/test_panel_profile.c computes the derived values again.
 # Columns: path (member, or member.index of an array: a number, or a name of lib/panel.h for a designated slot; a
-# path without a dot that is no member = a named input of the formulas), value (integer; panel; board; reg:NAME = a name of
+# path without a dot that is no member = a named input of the formulas), value (integer; panel; board; limit:NAME = the row NAME of
+# spec/video/panel_limits.tsv; reg:NAME = a name of
 # chip/<chip>/fields.h, written as that name; chip:NAME = one of chip/<chip>/chip_dpll_fit.h; expr:FORMULA = a formula of named inputs:
 # row names without a dot, operators + - * // % << >> & |, one comparison == <= <, the helpers b0 b1 b2 (byte 0, 1, 2 of a value),
 # rdiv (rounded division), cdiv (division rounded up), all of lib/panel_expr.h; no number other than 0 and 1 in a
@@ -70,42 +71,24 @@ ssc_set.2	expr:b1(ssc_step)	P38_E3 = step[15:8]
 ssc_set.3	expr:b0(ssc_step)	P38_E4 = step[7:0]
 h_bg_end	expr:h_start + h_active	H background / active end
 v_bg_end	expr:v_start + v_active	V background / active end
-dport_a.0	reg:P00_2B_I02_INDEX	H sync end
-dport_a.1	=h_sync	H sync end = H sync
-dport_a.2	reg:P00_2B_I03_INDEX	H background start high
-dport_a.3	expr:b1(h_start)	H background start high
-dport_a.4	reg:P00_2B_I04_INDEX	H background start low
-dport_a.5	expr:b0(h_start)	H background start low
-dport_a.6	reg:P00_2B_I09_INDEX	H background end high
-dport_a.7	expr:b1(h_bg_end)	H background end high
-dport_a.8	reg:P00_2B_I0A_INDEX	H background end low
-dport_a.9	expr:b0(h_bg_end)	H background end low
-dport_a.10	reg:P00_2B_I05_INDEX	H active start high
-dport_a.11	expr:b1(h_start)	H active start high
-dport_a.12	reg:P00_2B_I06_INDEX	H active start low
-dport_a.13	expr:b0(h_start)	H active start low
-dport_a.14	reg:P00_2B_I07_INDEX	H active end high
-dport_a.15	expr:b1(h_bg_end)	H active end high
-dport_a.16	reg:P00_2B_I08_INDEX	H active end low
-dport_a.17	expr:b0(h_bg_end)	H active end low
-dport_a.18	reg:P00_2B_I0D_INDEX	V sync end
-dport_a.19	=v_sync	V sync end = V sync
-dport_a.20	reg:P00_2B_I0E_INDEX	V background start high
-dport_a.21	expr:b1(v_start)	V background start high
-dport_a.22	reg:P00_2B_I0F_INDEX	V background start low
-dport_a.23	expr:b0(v_start)	V background start low
-dport_a.24	reg:P00_2B_I14_INDEX	V background end high
-dport_a.25	expr:b1(v_bg_end)	V background end high
-dport_a.26	reg:P00_2B_I15_INDEX	V background end low
-dport_a.27	expr:b0(v_bg_end)	V background end low
-dport_a.28	reg:P00_2B_I10_INDEX	V active start high
-dport_a.29	expr:b1(v_start)	V active start high
-dport_a.30	reg:P00_2B_I11_INDEX	V active start low
-dport_a.31	expr:b0(v_start)	V active start low
-dport_a.32	reg:P00_2B_I12_INDEX	V active end high
-dport_a.33	expr:b1(v_bg_end)	V active end high
-dport_a.34	reg:P00_2B_I13_INDEX	V active end low
-dport_a.35	expr:b0(v_bg_end)	V active end low
+dport.0	=h_sync	H sync end = H sync
+dport.1	expr:b1(h_start)	H background start high
+dport.2	expr:b0(h_start)	H background start low
+dport.3	expr:b1(h_bg_end)	H background end high
+dport.4	expr:b0(h_bg_end)	H background end low
+dport.5	expr:b1(h_start)	H active start high
+dport.6	expr:b0(h_start)	H active start low
+dport.7	expr:b1(h_bg_end)	H active end high
+dport.8	expr:b0(h_bg_end)	H active end low
+dport.9	=v_sync	V sync end = V sync
+dport.10	expr:b1(v_start)	V background start high
+dport.11	expr:b0(v_start)	V background start low
+dport.12	expr:b1(v_bg_end)	V background end high
+dport.13	expr:b0(v_bg_end)	V background end low
+dport.14	expr:b1(v_start)	V active start high
+dport.15	expr:b0(v_start)	V active start low
+dport.16	expr:b1(v_bg_end)	V active end high
+dport.17	expr:b0(v_bg_end)	V active end low
 h_total_reg_ofs	4	H total register offset
 wd_v_margin	64	watchdog V total margin, lines
 freerun_v_extra	1	free-run V total extra line
@@ -113,24 +96,15 @@ h_total_reg	expr:h_total - h_total_reg_ofs	H total register value
 wd_v_total	expr:v_total + wd_v_margin	watchdog V total
 fr_v_total	expr:v_total + freerun_v_extra	free-run V total
 mn_frame_rate_off	0	M:N frame rate off
-dport_b.0	reg:P00_2B_I25_INDEX	M:N frame rate
-dport_b.1	=mn_frame_rate_off	M:N frame rate off
-dport_b.2	reg:P00_2B_I00_INDEX	H total high
-dport_b.3	expr:b1(h_total_reg)	H total - 4 high
-dport_b.4	reg:P00_2B_I01_INDEX	H total low
-dport_b.5	expr:b0(h_total_reg)	H total - 4 low
-dport_b.6	reg:P00_2B_I32_INDEX	fixed last line high
-dport_b.7	expr:b1(h_total_reg)	fixed last line = H total register, high
-dport_b.8	reg:P00_2B_I33_INDEX	fixed last line low
-dport_b.9	expr:b0(h_total_reg)	fixed last line = H total register, low
-dport_b.10	reg:P00_2B_I0B_INDEX	watchdog V total high
-dport_b.11	expr:b1(wd_v_total)	watchdog V total high
-dport_b.12	reg:P00_2B_I0C_INDEX	watchdog V total low
-dport_b.13	expr:b0(wd_v_total)	watchdog V total low
-dport_b.14	reg:P00_2B_I30_INDEX	free-run V total high
-dport_b.15	expr:b1(fr_v_total)	free-run V total high
-dport_b.16	reg:P00_2B_I31_INDEX	free-run V total low
-dport_b.17	expr:b0(fr_v_total)	free-run V total low
+dport.18	=mn_frame_rate_off	M:N frame rate off
+dport.19	expr:b1(h_total_reg)	H total - 4 high
+dport.20	expr:b0(h_total_reg)	H total - 4 low
+dport.21	expr:b1(h_total_reg)	fixed last line = H total register, high
+dport.22	expr:b0(h_total_reg)	fixed last line = H total register, low
+dport.23	expr:b1(wd_v_total)	watchdog V total high
+dport.24	expr:b0(wd_v_total)	watchdog V total low
+dport.25	expr:b1(fr_v_total)	free-run V total high
+dport.26	expr:b0(fr_v_total)	free-run V total low
 ls_unit_khz	27000	link symbol clock per link rate code unit, kHz
 mvid_nvid	32768	Nvid, the Mvid scale
 ls_khz	expr:link_rate * ls_unit_khz	link symbol clock, kHz
@@ -174,3 +148,43 @@ tu_valid.1	expr:tu_valid_val & ((1 << tu_frac_bits) - 1)	EDPTX_TU_FRAC: eighths
 vdata_val	expr:cdiv(h_active * pixel_bits, lanes * byte_bits)	video data per line
 vdata.0	expr:b1(vdata_val)	EDPTX_VDATA_H: high
 vdata.1	expr:b0(vdata_val)	EDPTX_VDATA_L: low
+# The head of the block, the limits and the ids (spec/edp/panel_block.md); the generator makes size and sum itself
+magic.0	0x53	'S'
+magic.1	0x50	'P'
+layout	1	layout number of the block: up by one when a member changes its place or its meaning
+tier.0.dclk_min_khz	limit:verified_dclk_min	lowest display clock of tier 0 (verified)
+tier.0.dclk_max_khz	limit:verified_dclk_max	highest display clock of tier 0 (verified)
+tier.0.lr_cap_hz	limit:verified_lr_cap	highest panel line rate of tier 0 (verified)
+tier.0.vblank_us	limit:verified_vblank_max	longest vertical blank of tier 0 (verified)
+tier.0.f_min_mhz	limit:verified_f_min	lowest frame rate of tier 0 (verified)
+tier.0.dh_max	limit:verified_dh_max	longest display H total of tier 0 (verified)
+tier.1.dclk_min_khz	limit:nominal_dclk_min	lowest display clock of tier 1 (nominal)
+tier.1.dclk_max_khz	limit:nominal_dclk_max	highest display clock of tier 1 (nominal)
+tier.1.lr_cap_hz	0	no cap of its own beyond dclk_max / dh_min
+tier.1.vblank_us	limit:nominal_vblank_max	longest vertical blank of tier 1 (nominal)
+tier.1.f_min_mhz	limit:nominal_f_min	lowest frame rate of tier 1 (nominal)
+tier.1.dh_max	limit:nominal_dh_max	longest display H total of tier 1 (nominal)
+dclk_typ_khz	limit:dclk_typ	display clock the DH rule aims at
+follow_vblank_us	limit:follow_vblank_max	longest vertical blank of one frame of a source with variable refresh
+dh_min	limit:dh_min	shortest display H total of every tier
+dv_min_full	limit:dv_min_full	shortest display V total at full panel height
+dv_min_win	limit:dv_min_win	shortest display V total of a window under full height
+dh_mult	limit:dh_mult	the display H total is a multiple of it
+fp_min	limit:fp_min	shortest display V front porch
+id.0	limit:id_1	id 1, byte 1 of 4
+id.1	limit:id_1	id 1, byte 2 of 4
+id.2	limit:id_1	id 1, byte 3 of 4
+id.3	limit:id_1	id 1, byte 4 of 4
+id.4	limit:id_2	id 2, byte 1 of 4
+id.5	limit:id_2	id 2, byte 2 of 4
+id.6	limit:id_2	id 2, byte 3 of 4
+id.7	limit:id_2	id 2, byte 4 of 4
+id.8	limit:id_3	id 3, byte 1 of 4
+id.9	limit:id_3	id 3, byte 2 of 4
+id.10	limit:id_3	id 3, byte 3 of 4
+id.11	limit:id_3	id 3, byte 4 of 4
+id.12	limit:id_4	id 4, byte 1 of 4
+id.13	limit:id_4	id 4, byte 2 of 4
+id.14	limit:id_4	id 4, byte 3 of 4
+id.15	limit:id_4	id 4, byte 4 of 4
+fill	0	the sum lies at an even place of the block

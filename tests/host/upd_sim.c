@@ -220,6 +220,8 @@ void sim_ci_start(void)
 {
 	sim_who = UPD_W_UPDATER;
 	upd_ci_start();
+	while (!upd_ci_ready())
+		;
 }
 
 /*

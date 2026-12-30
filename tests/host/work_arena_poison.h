@@ -71,6 +71,8 @@ void __wrap_disp_stream(const struct disp_plan XDATA *plan, const struct dp_link
 			struct dp_stream XDATA *s);
 void __real_upd_ci_start(void);
 void __wrap_upd_ci_start(void);
+bool8_t __real_upd_ci_ready(void);
+bool8_t __wrap_upd_ci_ready(void);
 uint8_t __real_upd_ci_serve(const uint8_t XDATA *p, uint8_t n);
 uint8_t __wrap_upd_ci_serve(const uint8_t XDATA *p, uint8_t n);
 bool8_t __real_upd_ci_open(void);
