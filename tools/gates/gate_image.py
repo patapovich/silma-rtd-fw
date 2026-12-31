@@ -9,7 +9,8 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             (0x80); IDATA variables (ISEG) lie in budget [idata] start..0xFF, above the stack (0x80 up to there)
   XRAM      the linker XRAM starts at the chip's window (--xram, default 0xE800:0xFCFF) with the paged XDATA page
             (PSEG, the PDATA objects: at most 256 bytes, inside the window's first page, which crt0 gives MPAGE),
-            XSEG right after it; PSEG + XSEG fit budget [xram] and the window
+            XSEG right after it, then XFRAME, the shared frames of tools/frame_overlay.py, where an image has them;
+            together they fit budget [xram] and the window
   XABS      absolute XDATA objects lie in D700-DFFF and are all defined in xram_abs; nothing is linked in
             the DDC RAM window E000-E7FF or anywhere else below 0xE800
   NOINIT    no initialised RAM data: GSINIT*, GSFINAL, XINIT and XISEG are empty (crt0 runs no initialisers)
@@ -178,9 +179,9 @@ def main():
     link, name, budget_p = a[0], a[1], a[2]
     if tomllib is None:
         sys.exit('gate_image: Python 3.11+ (tomllib) needed')
-    budget = tomllib.load(open(budget_p, 'rb'))
     mapf = os.path.join(link, name + '.map')
     layout = layout_view.layout_arg(argv)      # an l1b link on its L0 addresses (layout_view.py)
+    budget = layout_view.budget_of(tomllib.load(open(budget_p, 'rb')), layout)
     ar = {k: (layout_view.logical(v[0], layout) if 'CODE' in v[2].split(',') else v[0], v[1], v[2])
           for k, v in areas(mapf).items()}
     syms = {k: (v[0], layout_view.logical(v[1], layout) if v[0] in ar and 'CODE' in ar[v[0]][2].split(',') else v[1], v[2])
@@ -217,19 +218,24 @@ def main():
     xa, xs = ar.get('XSEG', (xf + ps, 0, ''))[:2]
     if xs and xa != xf + ps:
         errs.append('XRAM     XSEG at 0x%04X, expected 0x%04X (0x%04X + PSEG %d bytes)' % (xa, xf + ps, xf, ps))
-    xt = ps + xs
+    # the frames of the functions at shared places (tools/frame_overlay.py) behind XSEG; no such area in other images
+    fa, fs = ar.get('XFRAME', (xf + ps + xs, 0, ''))[:2]
+    if fs and fa != xf + ps + xs:
+        errs.append('XRAM     XFRAME at 0x%04X, expected 0x%04X (behind XSEG)' % (fa, xf + ps + xs))
+    xt = ps + xs + fs
+    names = 'PSEG + XSEG' + (' + XFRAME' if fs else '')
     if xt > xlim:
-        errs.append('XRAM     PSEG + XSEG %d bytes, limit %d' % (xt, xlim))
+        errs.append('XRAM     %s %d bytes, limit %d' % (names, xt, xlim))
     if xt > 0.85 * xlim:
-        warns.append('XRAM     PSEG + XSEG %d bytes is above 85 %% of %d' % (xt, xlim))
-    info.append('XRAM     PSEG 0x%04X + %d bytes, XSEG 0x%04X + %d bytes (limit %d)' % (
-        pa, ps, xa, xs, xlim))
+        warns.append('XRAM     %s %d bytes is above 85 %% of %d' % (names, xt, xlim))
+    info.append('XRAM     PSEG 0x%04X + %d bytes, XSEG 0x%04X + %d bytes%s (limit %d)' % (
+        pa, ps, xa, xs, ', XFRAME 0x%04X + %d bytes' % (fa, fs) if fs else '', xlim))
 
     # XABS: absolute XDATA symbols (Silma uses __at only for SFRs and XDATA objects)
     n_abs = 0
     for s_, (ar_, addr, mod) in sorted(syms.items(), key=lambda x: x[1][1]):
-        if ar_ in ('XSEG', 'PSEG'):
-            a0, n0 = (xa, xs) if ar_ == 'XSEG' else (pa, ps)
+        if ar_ in ('XSEG', 'PSEG', 'XFRAME'):
+            a0, n0 = {'XSEG': (xa, xs), 'PSEG': (pa, ps), 'XFRAME': (fa, fs)}[ar_]
             if not (a0 <= addr < a0 + max(n0, 1)):
                 errs.append('XRAM     %s at 0x%04X lies outside %s' % (s_, addr, ar_))
             continue

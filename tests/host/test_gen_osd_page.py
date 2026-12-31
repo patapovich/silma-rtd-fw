@@ -1374,7 +1374,9 @@ def test_audio_variant():
     hdr = [en for p in progs if p['page'] == 'colour' for en in p['enums'] if en['label'] == 'HDR']
     assert len(hdr) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (2, ['Off', 'On'], 0) for en in hdr), hdr
     vrr = [en for p in progs if p['page'] == 'details' for en in p['enums'] if en['label'] == 'VRR']
-    assert len(vrr) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (4, ['Off', 'On', None], 0) for en in vrr), vrr
+    assert len(vrr) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (5, ['Off', 'On', None], 0) for en in vrr), vrr
+    scan = [en for p in progs if p['page'] == 'details' for en in p['enums'] if en['label'] == 'Scan']
+    assert len(scan) == len(D.ORIENTS) and all((en['row'], en['choices'], en['default']) == (3, ['Progressive', 'Interlaced', None], 0) for en in scan), scan
     mine = [p for p in progs if p['page'] == 'audio']
     assert len(mine) == len(D.ORIENTS)
     for p in mine:
@@ -1467,6 +1469,27 @@ def test_compact_mockups():
         M.compact_mockups(tmp)
         out = sorted(os.listdir(tmp))
     assert 'sheet_A_compact.png' in out and len([f for f in out if f.startswith('A_compact_')]) == 4, out
+
+
+def test_layout_counts_the_memory():
+    """osd_design.py decides what a page may hold by its own count (page_tiles, map_words): never less than the image the
+    generator makes takes at 0 / 90, and the map exactly as large as the larger of the two"""
+    pages = ['details', 'picture', 'white']  # the three fullest ones
+    for inputs in ('dp', 'audio'):
+        data = D.load_all(inputs=inputs)
+        prof = P.board_profile(data)
+        _pool, font = P.tile_pool(data, prof, P.tile_source(data, prof)[0], pages)
+        for page in pages:
+            turned = 0
+            for o in (0, 90):
+                glyphs = font[(page, o)][0]
+                lay, sc = P.page_layout(data, prof, o, page)
+                n = max([*glyphs.values(), sc.line.n - 1 if sc.line else 0]) + 1
+                rows = P.sram_rows(sc, o, lay['mode'][1], data['limits']['max_row_height'])
+                words = len(P.sram_image(rows, P.GlyphIndex(glyphs))[0]) // 3
+                turned = max(turned, words)
+                assert n <= D.page_tiles(sc) and words <= D.map_words(sc), (inputs, page, o, n, words)
+            assert turned == D.map_words(sc), (inputs, page, turned, D.map_words(sc))
 
 
 def main():

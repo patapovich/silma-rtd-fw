@@ -81,7 +81,7 @@ States: closed, list (a row of a page is selected, or none when the page has no 
 the selected row is being changed). Rows: number items (range, step of `../menu/values.tsv`), enum items (choices of
 `menu.tsv`, on / off is an enum of two), read-only lines, page rows (open a page). Disabled items and lines are never
 selected (the selection skips them, so no key reaches a disabled value). The selection wraps from the last
-selectable row to the first and back; an enum value wraps; a number value stops at its min / max.
+selectable row to the first and back; an enum value wraps; a number value stops at its min / max, and so does an enum that is an amount.
 
 | state | MENU, CLOSE | OK | BACK | UP / DOWN | LEFT | RIGHT |
 |---|---|---|---|---|---|---|
@@ -189,14 +189,14 @@ and the same scripted task list with every set).
    a quick sweep for a hold; the menu counts the repeats since the press, so a stalled sampler delays the switch, it
    never makes it early). The end of the range stops a fast step too. The quick card (closed menu) follows the same
    rule. Enum rows never accelerate. The repeat keeps the wrap rules: a held UP / DOWN goes round the page, a held step of an
-   enum goes round its choices, a number stops at its end (the lists are short, a stop at the wrap would need
+   enum goes round its choices, a number and an amount stop at their ends (the lists are short, a stop at the wrap would need
    one more state).
 
 7. **One press rule** (every set with OK): OK starts the change of the row, UP / DOWN change it, OK ends
    it, on every row with a value. Before, OK stepped a short enum, started the change of a long one and opened a card for a
    picture row, and nothing on the row told which. In a list of choices DOWN goes to the next choice and UP to the one
    before, as the cursor goes over the rows; a number and an enum that is an amount (Sharpness Off .. High;
-   `acts` = `amount` in `../menu/consumers.tsv`, `MENU_AMOUNT`) go up with UP. Choices wrap. A choice the row's consumer
+   `acts` = `amount` in `../menu/consumers.tsv`, `MENU_AMOUNT`) go up with UP and stop at both ends (BL-659: one press too many for less light gave the most). Other choices wrap. A choice the row's consumer
    refuses is skipped, so every step shows a new choice (`../osd/STYLE.md` "No silent choice").
 
 ### In force at the press
@@ -224,8 +224,15 @@ its second card becomes up (`svc/svc_start.c`).
 
 ## Idle close (lib/osd_menu `osd_menu_tick()`)
 
-An open menu closes when no key event came for `idle_close` of `timing.tsv` (15 s); editing ends with it and
-keeps the value (a change not yet in force is dropped). Within `resume` of `timing.tsv` (60 s) after such a close the next OK
+An open menu closes when no key event came for the time of the row Close after (page Menu; store value `menu_time`): 10 s, 15 s
+(the default, `idle_close` of `timing.tsv`), 30 s, 60 s, or Never. Editing ends with it and keeps the value (a
+change not yet in force is dropped). The time counts from the last key event, so a new choice counts from the press that made it.
+On a dark display (power saving) an open menu closes within `idle_close`, whatever the
+choice: nobody sees it there, and the display clock stops only when no menu is open (`svc/svc_disp_sleep.c`). So Never
+means: as long as the display is lit. With Never a value left in change stays so, on its compact card: every step is in
+force and saved already, and closing it would be the thing the user switched off. The quick card keeps its own time.
+
+Within `resume` of `timing.tsv` (60 s) after such a close the next OK
 or MENU opens the menu where it was: the same page, the same row, the same way back (a user who looked at
 the picture for a while goes on where they were). The time starts again with a push of the quick card meanwhile [one clock of the menu counts both]. After it, and after
 every close by a key, the menu opens on the first page.
@@ -242,7 +249,7 @@ The bench board has a 2-way rocker with a centre press (USER, hand-held board): 
 | closed | quick brightness at once, repeats while held; the quick card hides after `quick_hide` | open the menu (first page; the quick card goes) | hide the quick card |
 | list | previous / next row | page row: open; value row: edit; Back: back one page; Exit: close (both at the press) | back one page; first page: close; held on to `menu_close`: the menu closes |
 | edit | number: up / down (held: repeats); choice: the one before / the next | done (keeps the value) | done; held on to `menu_close`: the menu closes |
-| any open state, no key for `idle_close` | | | the menu closes |
+| any open state, no key for the time of Close after | | | the menu closes |
 
 Hint lines (`hints.tsv`): the menu pages show the short list form "{up}{down} choose  press select"; while a value is changed
 the line is "{up}{down}" and what the row is for (../osd/STYLE.md "Bottom line").
@@ -321,7 +328,7 @@ the reset (`../led_menu.md` "Reset blink") and posts `EV_OSD_RESET`: the "Settin
 The "Settings reset" card is the no signal card in its last form, `Settings` and `Defaults` in place of `HDMI` and
 `No signal` (`../osd/menu.tsv` page nosig: an enum line whose label column `HDMI|Settings` names one label per
 choice, in DP builds `menu_dp.tsv` with a label per input; one value record changes both, `tools/osd_design.py` label_forms). It shows at the quick card place for the
-card's hide time (3 s; the no signal card stays), and whatever the setting "Signal card" (it answers a key hold, not a
+card's hide time (3 s; the no signal card stays), and whatever the setting "Notifications" (it answers a key hold, not a
 signal); not with the backlight off (nobody sees it) and not over a shown menu page (the menu row's own value, back to
 `Press OK`, answers there). At a power-on reset the backlight is on in both starts (emulator, 2026-12-21): with a
 source since the picture (1.4 s after the power), without one since the end of the boot hold (`design:boot-hold`,
@@ -341,7 +348,7 @@ The keys service hands every logical event (for POWER a CLOSE) and, at every sam
 firmware menu `svc/svc_menu.c`, which runs `lib/osd_menu` over the board's generated table `build/board/<board>/menu_cfg.c`
 (code bank 4; the OSD service is in bank 1, the keys service in bank 7). The table is universal data: the pages of `menu.tsv`, the ranges of
 `../menu/values.tsv`, the board's key set only through the logical events, the board's LEDs through
-`tools/osd_design.py board_rows` (`BOARD_LEDS`: no pages of the status lights without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
+`tools/osd_design.py board_rows` (`BOARD_LEDS`: no page Status lights without LEDs), the panel and chip only through the OSD page stream. Each change record goes to the OSD service:
 open / page = `svc_osd_page()` + show; close = hide (an edit state is left first, so the next open builds no stale
 state); edit / compact = `svc_osd_redraw_edit()`; a value = `svc_osd_redraw_value()` of its row (OSD row = menu row + 1 on a page
 with a title); the quick card = `svc_osd_bright()` + `svc_osd_quick_show()`, and `svc_osd_quick_end()` when BACK or
@@ -352,12 +359,11 @@ alone, so the values of a page whose fade-in just began do not cut it short. UP 
 another card is up (the signal card, or a hide still queued) change nothing: the quick card is refused, the value goes
 back and the menu stays closed (as before the menu: a value changes only with its card). Each changed value goes to its consumer (`../menu/consumers.tsv`):
 Brightness -> the quick card value (`svc_osd_bright`; the backlight follows with `svc_bl`, M3),
-Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Signal card (Off, On, On + delay) -> `svc_osd_card`, the rows of the status lights -> the settings
-store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field, on the page of a look that of its state; the store owns
-the derived row Lit and every LED row follows a change, `../led_menu.md` "Page and rows"), the rows of the pages Picture,
+Rotation -> `svc_osd_orient`, Position -> `svc_osd_place`, Transparency -> `svc_osd_blend`, Notifications (Off, On, On + delay) -> `svc_osd_card`, the rows of the status lights -> the settings
+store itself (`svc_set_put()` with the id `SV_LED_MENU` + the field, `../led_menu.md` "Page and rows"), the rows of the pages Picture,
 Source and White balance -> the settings store alone
 (`../settings/README.md` "Colour values"; Colour mode and the rows of White balance follow each other); a refusal (E_ARG) puts the old value back. Start values = `menu.tsv`, but
-Signal card and Rotation start at the OSD service's build defaults; then the settings store's values
+Notifications and Rotation start at the OSD service's build defaults; then the settings store's values
 come in (`../settings/README.md` "The menu and the store"): a key change goes to the store through `values_put()`, the
 one hook, and the store's load or a DDC/CI change comes back through `svc_menu_values()`.
 

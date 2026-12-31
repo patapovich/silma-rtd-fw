@@ -161,7 +161,13 @@ with tempfile.TemporaryDirectory() as d:
         check('study: make reads the lists of layout %s' % lay, got == {v: ' '.join(sorted(want[v])) for v in got}
               and len(got) == 5, (got, p.stderr))
     check('!l1b refused', refused(d, 'a.c\tmain\t!l1b\tx\n', '!l1b'))
-    check('l1b in an override refused', refused(d, 'a.c\tmain | l1b: bank6\tall\tx\n', 'area override'))
+    check('!l1b in an override refused', refused(d, 'a.c\tmain | !l1b: bank6\tall\tx\n', 'area override'))
+    ov = G.read_table(table(d, 'a.c\tbank7 | l1b dp: bank5\tall\tx\n'))
+    check('l1b in an override: the module moves in that layout only', [G.lists(ov, k, y)[v] for k, y, v in (
+        ('dp', False, 'BANK7_SRCS'), ('dp', True, 'BANK5_SRCS'), ('dp', True, 'BANK7_SRCS'), ('debug', True, 'BANK7_SRCS'))]
+        == [['a.c'], ['a.c'], [], ['a.c']])
+    check('l1b in an override: what mk/modules.mk changes', G.layout_changes(ov, 'dp') ==
+          {'BANK5_SRCS': ([], ['a.c']), 'BANK7_SRCS': (['a.c'], [])} and not G.layout_changes(ov, 'debug'))
     a7 = G.read_table(table(d, 'kernel/vectors.s\tmain\tall\tfirst\na.c\tbank6 | debug: bank7\tall\tx\nw.c\tbank7\tl1b !dp\tx\n'))
     check('bank7 row of every layout: in the layout l0 lists, the l1b row after it', G.lists(a7, 'debug')['BANK7_SRCS'] == ['a.c']
           and G.lists(a7, 'debug', True)['BANK7_SRCS'] == ['a.c', 'w.c'] and G.lists(a7, 'release')['BANK7_SRCS'] == [],

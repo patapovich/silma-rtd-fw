@@ -44,7 +44,8 @@ leaves a board that needs the ISP tool, and a new image that does not come up is
 | C. SPI clip | board bricked and no DDC host | board unpowered, clip | none |
 
 Path B stays the rescue whatever path A does: an interrupted path A update never touches bank 0 (`layout.md`), and a
-bank 0 without the boot marker still answers on 0x4A (`image.md`).
+bank 0 without the boot marker still answers on 0x4A (`image.md`), on the HDMI cable: over USB-C 0x4A is there only behind a firmware that
+has brought the port up (`spec/flash/README.md` "Over the USB-C cable").
 
 ## Hard limits (unchanged by this design)
 
@@ -65,5 +66,5 @@ bank 0 without the boot marker still answers on 0x4A (`image.md`).
 | OF-UP-BP | Which SR1 value protects bank 0 alone | ANSWERED with OF-FL-BP (`spec/flash/README.md`), bl-188 2026-12-23: SR1 24 / SR2 18 (TB 1, BP 001; taken / refused as the data sheet map says, seen at 0xBC000). Used by UP.L.BP (`layout.md`); no byte was tried in bank 0 itself. CLOSED |
 | OF-UP-NACK | What the DDC slave does during an erase stall (NACK, clock hold, lost byte) | bench, DEBUG image, settings sector erase while a host reads 0x37 (the M3 settings sectors are the only allowed erase today) |
 | OF-UP-CRC | Time of the table CRC-32 over 450 KB on the MCU | emu2 2026-12-17 (SDCC build, DW8051 cycles, code fetch not modelled): 179 cycles per byte through the flash read path; 400 KB = 3.4 s at the PLL clock (87.7 MHz), 41 s at the reset clock (UP.B.CLOCK). Per bank (common area 28 KB + code area, `boot.md` UP.B.CRC reads both for every bank): a full bank of 60928 bytes about 0.5 s at the PLL clock, 6.1 s at the reset clock (from the same cycle count). RL6432, a start of an unconfirmed image (check of the whole live slot) is up some 4.9 s later than one of a confirmed image; emu2 has 3.9 s for the unconfirmed one. The image's CRC of one staging sector: 77 to 83 ms in one pass of the main loop (emu2 55 ms). Open: the RL6492 |
-| OF-UP-DPAUX | Does an I2C-over-AUX transaction on the DP input reach the slave block (0x37) and the ISP slave 0x4A? | M4 bench, read-only (identity read) |
+| OF-UP-DPAUX | Does an I2C-over-AUX transaction on the DP input reach the slave block (0x37) and the ISP slave 0x4A? | ANSWERED, RL6492: both. 0x37 in the images with the DP receiver; 0x4A with a running image and through a halt of the MCU (reads only; `spec/flash/README.md` "Over the USB-C cable"). CLOSED |
 | OF-DDCCI-BUF | The slave data buffer depth (16 bytes assumed) | M3 open fact, bench |

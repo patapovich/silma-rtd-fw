@@ -2913,9 +2913,10 @@ static void test_unsettled(void)
 /*
  * design:interlace (spec/video/interlace.md D3, D6, R1): the fields of an interlaced input read N
  * and N + 1 lines; with bob (POLICY_BOB) and the MAC's field latch set after every clear the
- * measure settles on the shorter field and publishes it as SVC_FIELD_MAC. Without bob no latch is
- * touched (the alternating totals stay unsettled: test_unsettled). In a POLICY_BOB 0 build the
- * bob half of the checks runs in a bob tree.
+ * measure settles on the shorter field and publishes it as SVC_FIELD_MAC. Without bob the
+ * alternating totals stay unsettled (test_unsettled), and what the latches say is
+ * test_interlace_told(). In a POLICY_BOB 0 build the bob half of the checks runs in a bob tree
+ *.
  */
 static void test_interlace(void)
 {
@@ -2932,12 +2933,8 @@ static void test_interlace(void)
 	pump(EV_START);
 	fake_script("k_tmds_take", stable, 2u);
 	pump(EV_IRQ);
-	if (!POLICY_BOB) {
-		EXPECT(fake_find("hdmirx_mac_field_toggled", 0u) < 0, "no bob: a field latch read");
-		EXPECT(fake_find("hdmirx_mac_field_clear", 0u) < 0,
-		       "no bob: a field latch cleared");
+	if (!POLICY_BOB)
 		return;
-	}
 	EXPECT(posted(EV_IN_TIMING, 0u), "interlaced: nothing published");
 	EXPECT(svc_in.field == (SVC_FIELD_MAC | SVC_FIELD_FLIP),
 	       "interlaced: field %u, want MAC, other sense", svc_in.field);
@@ -2962,13 +2959,46 @@ static void test_interlace(void)
 	EXPECT(!posted(EV_IN_LOST, mark), "interlaced shown: only the longer field lost");
 }
 
+/* RX_SAME_NEEDED of svc/svc_hdmi.c: equal measures before the timing is published */
+#define T_SAME_NEEDED 3u
+
+/*
+ * an image without bob: the field check of every pop goes to the reader of the published timing
+ * (the OSD) and to nothing else: a latch that says so at every look = SVC_FIELD_MAC, one look that
+ * does not = progressive, and neither costs a pop or an event
+ */
+static void test_interlace_told(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t looks[][T_SAME_NEEDED] = {
+		{ 1u, 1u, 1u }, { 0u, 0u, 0u }, { 1u, 0u, 0u }, { 0u, 1u, 1u }, { 1u, 1u, 0u },
+	};
+	uint8_t i;
+
+	if (POLICY_BOB)
+		return;
+	for (i = 0u; i < ARRAY_LEN(looks); i++) {
+		fake_reset();
+		seen = 0u;
+		script_source(count_for_rate());
+		fake_script("hdmirx_mac_field_toggled", looks[i], T_SAME_NEEDED);
+		pump(EV_START);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		EXPECT(posted(EV_IN_TIMING, 0u), "looks %u: nothing published", i);
+		EXPECT(svc_in.field == (i == 0u ? SVC_FIELD_MAC : SVC_FIELD_NONE),
+		       "looks %u: field %u", i, svc_in.field);
+		EXPECT(fake_count("measure_read") == T_SAME_NEEDED, "looks %u: %u pops", i,
+		       fake_count("measure_read"));
+		EXPECT(before("hdmirx_mac_field_clear", "measure_read"),
+		       "looks %u: first pop read without a clear", i);
+	}
+}
+
 /*
  * one stray latch on a progressive input (the first pop says interlaced, the next ones not):
  * the count restarts and the input is published progressive (design:interlace)
  */
-/* RX_SAME_NEEDED of svc/svc_hdmi.c: equal measures before the timing is published */
-#define T_SAME_NEEDED 3u
-
 static void test_interlace_stray(void)
 {
 	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
@@ -4624,6 +4654,36 @@ static void test_deep(void)
 #endif
 
 #if SVC_RX_REPLUG
+#if SILMA_FRAMEMEM
+uint8_t XDATA svc_mem_state = MEM_READY;
+
+/*
+ * no memory answered (svc/svc_mem.c): the EDID without the timings of 70 to 75 Hz, whatever Turn
+ * picture says, and AMD VRR as the store has it
+ */
+static void replug_no_memory(void)
+{
+	uint16_t set;
+
+	for (set = 0u; set <= 1u; set++) {
+		bring_up();
+		svc_mem_state = MEM_FAILED;
+		fake_script("svc_set_get", &set, 1u);
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_REPLUG);
+		EXPECT(before("board_hdmi_hpd", "ddc_edid_features") &&
+			       fake_count("ddc_edid_features") == 1u &&
+			       fake_call_at((uint16_t)fake_find("ddc_edid_features", 0u))->arg[0] ==
+				       ((set != 0u ? EDID_FEAT_VRR : 0u) | EDID_FEAT_NO_FAST),
+		       "no memory, AMD VRR %u: the features of the EDID", set);
+		EXPECT(before("ddc_edid_features", "ddc_second_edid"),
+		       "no memory, AMD VRR %u: then the second connector's", set);
+		svc_mem_state = MEM_READY;
+	}
+}
+#endif
+
 /*
  * EV_REPLUG with the store's AMD VRR and Turn picture at @on, one bit each: the line low, then the
  * EDID with or without the block and the timings of 70 to 75 Hz
@@ -4641,6 +4701,11 @@ static void replug(uint8_t on)
 		       fake_call_at((uint16_t)fake_find("board_hdmi_hpd", 0u))->arg[0] == 0u &&
 		       before("board_hdmi_hpd", "ddc_edid_features"),
 	       "settings %u: the line low, then the EDID", on);
+#if HDMI2_IMAGE
+	EXPECT(fake_count("ddc_second_edid") == 1u &&
+		       before("ddc_edid_features", "ddc_second_edid"),
+	       "settings %u: then the second connector's, a copy of it", on);
+#endif
 	first = fake_find("svc_set_get", 0u);
 	EXPECT(fake_call_at((uint16_t)first)->arg[0] == SV_PICTURE_TURN &&
 		       fake_call_at((uint16_t)fake_find("svc_set_get", (uint16_t)(first + 1)))
@@ -4703,6 +4768,10 @@ static void test_replug(void)
 	seen = 0u;
 	script_source(count_for_rate());
 	svc_hdmi_run(EV_START);
+#if HDMI2_IMAGE
+	EXPECT(fake_count("ddc_second_edid") == 1u && fake_count("board_hdmi_hpd") == 0u, "%s",
+	       "a start: the second connector's EDID before the lines rise");
+#endif
 	replug(1u);
 	EXPECT(pending_ms() == -1, "%s", "a start under way: no timer of its own");
 
@@ -4728,6 +4797,9 @@ int main(void)
 #if SVC_RX_REPLUG
 	/* a look out of the sleep raises the line there: the tests below count its calls */
 	test_replug();
+#if SILMA_FRAMEMEM
+	replug_no_memory();
+#endif
 	if (SVC_RX_REPLUG)
 		return expect_summary("test_svc_hdmi (hot-plug pulse)");
 #endif
@@ -4770,6 +4842,7 @@ int main(void)
 #endif
 	test_interlace();
 	test_interlace_stray();
+	test_interlace_told();
 	test_interlace_starts();
 	test_timing_change();
 	test_clock_moved();

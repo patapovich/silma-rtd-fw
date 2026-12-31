@@ -30,9 +30,22 @@
  */
 #define KEY_ACCEL_AFTER_MS 1000u
 /*
- * the open menu closes (editing ends, values kept) when no key event came for this long
+ * the open menu closes (editing ends, values kept) when no key event came for this long; the
+ * default of the menu row Close after (15 s)
  */
 #define KEY_IDLE_CLOSE_MS 15000u
+/*
+ * the same with the choice 10 s
+ */
+#define KEY_IDLE_CLOSE_SHORT_MS 10000u
+/*
+ * the same with the choice 30 s
+ */
+#define KEY_IDLE_CLOSE_LONG_MS 30000u
+/*
+ * the same with the choice 60 s
+ */
+#define KEY_IDLE_CLOSE_LONGEST_MS 60000u
 /*
  * the time between two key samples of the debounce; a key position counts after its equal-window
  * samples in a row (spec/keys/keysets.tsv column samples: side 4, centre 8)

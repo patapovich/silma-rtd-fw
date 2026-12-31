@@ -70,10 +70,15 @@
 /* bank row offset: bank number (spec/update/format.tsv row_off_bank) */
 #define UPD_ROW_OFF_BANK 0u
 /*
- * bank row offset: high byte of the last code address (code area 0x8000 to 0xXXFF)
+ * bank row offset: high byte of the last code address (the code area ends at 0xXXFF)
  * (spec/update/format.tsv row_off_end)
  */
 #define UPD_ROW_OFF_END 1u
+/*
+ * bank row offset: high byte of the first code address, or 0xFF for CODE_START (headers
+ * before 2026-12-30) (spec/update/format.tsv row_off_start)
+ */
+#define UPD_ROW_OFF_START 2u
 /* bank row offset: CRC-32 of the code area, 4 bytes (spec/update/format.tsv row_off_crc) */
 #define UPD_ROW_OFF_CRC 4u
 /* most bank rows an image header holds (spec/update/format.tsv max_banks) */
@@ -96,6 +101,11 @@
 /* first bank address of a code area (spec/update/format.tsv code_start) */
 #define UPD_CODE_START 0x8000u
 /*
+ * the other first bank address a code area may have, not in the home bank (the sector of the
+ * image header there) (spec/update/format.tsv code_low)
+ */
+#define UPD_CODE_LOW 0x7000u
+/*
  * first bank address above a full code area (0xFE00-0xFFFF stay erased)
  * (spec/update/format.tsv code_top)
  */
@@ -111,6 +121,11 @@
 #define UPD_VARIANT_LAB 2u
 /* variant id of a DEBUG DP image (spec/update/format.tsv variant_dp) */
 #define UPD_VARIANT_DP 3u
+/*
+ * variant id of a release image with the USB-C input (spec/update/format.tsv
+ * variant_release_dp)
+ */
+#define UPD_VARIANT_RELEASE_DP 4u
 /* package magic byte 0, ASCII S (spec/update/format.tsv pk_magic0) */
 #define UPD_PK_MAGIC0 0x53u
 /* package magic byte 1, ASCII L (spec/update/format.tsv pk_magic1) */
@@ -252,6 +267,11 @@
  * version of the loader of this tree (a package names the lowest it needs)
  * (spec/update/format.tsv loader_version)
  */
-#define UPD_LOADER_VERSION 1u
+#define UPD_LOADER_VERSION 2u
+/*
+ * lowest loader that installs a code area from CODE_LOW; every other package needs version 1
+ * (spec/update/format.tsv loader_low)
+ */
+#define UPD_LOADER_LOW 2u
 
 #endif

@@ -7,7 +7,9 @@
  * image and one failed or broken read in every place: the bring-up goes on. Another panel: supply
  * off, after two reads that agree. No readable data, no answer, a stuck engine, data without a
  * size: the bring-up goes on, in bounded time. Every request on the channel: the one address byte
- * 00, else reads at 0x50, the last one without "more to come".
+ * 00, else reads at 0x50, the last one without "more to come". Then one native read of the eDP
+ * version (DPCD 0x700): its value on the info page, or dashes when it fails, and the bring-up goes
+ * on either way.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -64,7 +66,10 @@ static unsigned int part;     /* bytes a request gives at most */
 static unsigned int requests; /* requests so far */
 static int bad_from, bad_n;   /* requests bad_from .. + bad_n - 1 end with bad_res */
 static uint8_t bad_res;
-static int flip; /* this request gives one wrong byte; -1 none */
+static uint8_t rev_res;    /* how the read of the eDP version ends */
+static uint8_t rev;        /* the version code the panel has */
+static unsigned int rev_n; /* reads of it in this bring-up */
+static int flip;           /* this request gives one wrong byte; -1 none */
 
 static uint16_t now_ms;
 static uint8_t fault;
@@ -125,6 +130,12 @@ void panel_facts_link(struct panel_facts XDATA *f, uint8_t code, uint8_t lanes) 
 	f->have |= PANEL_HAVE_LINK;
 }
 
+void panel_facts_dpcd(struct panel_facts XDATA *f, uint8_t edp_rev) BANKED
+{
+	f->edp_rev = edp_rev;
+	f->have |= PANEL_HAVE_DPCD;
+}
+
 static void edid_sum(void)
 {
 	uint8_t sum = 0;
@@ -159,9 +170,20 @@ static void edid_make(uint8_t prod_lo, unsigned int w, unsigned int h)
 
 void pnl_aux_go(uint8_t cmd, uint16_t addr, uint8_t n, uint8_t timed, uint8_t ok, uint8_t fail)
 {
-	int r = (int)requests++;
+	int r;
 	uint8_t i;
 
+	if (cmd == AUX_NATIVE_RD) {
+		EXPECT(addr == 0x700 && n == 1 && timed == 0, "native read %04X, %u", addr, n);
+		EXPECT(pnl.aux_res != AUX_STUCK, "a request after a stuck engine");
+		now_ms = (uint16_t)(now_ms + 1u);
+		rev_n++;
+		aux_rbuf[0] = rev_res == AUX_OK ? rev : 0xEE;
+		pnl.aux_res = rev_res;
+		pnl.step = rev_res == AUX_OK ? ok : fail;
+		return;
+	}
+	r = (int)requests++;
 	now_ms = (uint16_t)(now_ms + 1u);
 	EXPECT(addr == 0x50, "address %02X", addr);
 	EXPECT(timed == 0 && n >= 1 && n <= AUX_MAX, "timed %u n %u", timed, n);
@@ -199,6 +221,8 @@ static void panel_new(void)
 	bad_from = 0;
 	bad_n = 0;
 	flip = -1;
+	rev_res = AUX_OK;
+	rev = 0u;
 }
 
 /* one bring-up from S_ID to the step behind the check; the time it took */
@@ -210,9 +234,10 @@ static unsigned int run(void)
 	now_ms = t0;
 	fault = 0;
 	requests = 0;
+	rev_n = 0;
 	memset((void *)st_pid, 0, sizeof(st_pid));
 	pnl.step = S_ID;
-	for (i = 0; i < 2000 && pnl.step >= S_ID && pnl.step <= S_ID_AGAIN; i++)
+	for (i = 0; i < 2000 && pnl.step >= S_ID && pnl.step <= S_ID_REV; i++)
 		pnl_id_step();
 	EXPECT(i < 2000, "no end");
 	return (uint16_t)(now_ms - t0);
@@ -228,6 +253,8 @@ static void goes_on(const char *what, uint8_t res, uint8_t check)
 	       what, st_pid[PID_RESULT]);
 	EXPECT(svc_panel_facts()->check == check, "%s: check %u", what, svc_panel_facts()->check);
 	EXPECT(ms < 200, "%s: %u ms", what, ms);
+	EXPECT(rev_n == (bad_n != 0 && bad_res == AUX_STUCK && pnl.aux_res == AUX_STUCK ? 0u : 1u),
+	       "%s: %u reads of the eDP version", what, rev_n);
 }
 
 static void goes_dark(const char *what)
@@ -239,6 +266,7 @@ static void goes_dark(const char *what)
 	EXPECT(svc_panel_facts()->check == PANEL_CHECK_MISMATCH, "%s: check %u", what,
 	       svc_panel_facts()->check);
 	EXPECT(requests >= 18, "%s: %u requests: one read is not enough", what, requests);
+	EXPECT(rev_n == 0u, "%s: the eDP version asked of a panel that stays dark", what);
 }
 
 static void test_known_pair(void)
@@ -367,9 +395,29 @@ static void test_no_answer(void)
 	EXPECT_EQ(requests, 27);
 }
 
+/* the eDP version: read at every power-on, a read that fails leaves nothing of the last one */
+static void test_edp_rev(void)
+{
+	static const uint8_t bad[] = { AUX_NACK, AUX_DEFER, AUX_REPLY_TIMEOUT, AUX_SHORT,
+				       AUX_STUCK };
+	uint8_t i;
+
+	for (i = 0u; i < sizeof(bad); i++) {
+		panel_new();
+		rev = (uint8_t)(i + 1u);
+		goes_on("version", PID_MATCH, PANEL_CHECK_MATCH);
+		EXPECT(svc_panel_facts()->have == PANEL_HAVE_DPCD, "version: not taken");
+		EXPECT(svc_panel_facts()->edp_rev == rev, "version %u", svc_panel_facts()->edp_rev);
+		rev_res = bad[i];
+		goes_on("no version", PID_MATCH, PANEL_CHECK_MATCH);
+		EXPECT(svc_panel_facts()->have == 0, "no version: %02X", svc_panel_facts()->have);
+	}
+}
+
 static void test_facts(void)
 {
 	panel_new();
+	rev_res = AUX_NACK;
 	(void)run();
 	video = true;
 	EXPECT(svc_panel_facts()->have == PANEL_HAVE_LINK, "link");
@@ -426,6 +474,7 @@ int main(void)
 	test_other_panel();
 	test_no_answer();
 	test_facts();
+	test_edp_rev();
 #ifdef TEST_ACCEPT
 	return expect_summary("test_svc_panel_id (ids, one accepted)");
 #else

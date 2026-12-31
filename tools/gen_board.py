@@ -50,7 +50,7 @@ ADC_NAMES = ('SAR_ADC', 'KEY_ADC')       # the function of a line of the key con
 FORM = {'fn_reg': r'0x10[0-9A-F]{2}', 'level_reg': r'0xFE[0-9A-F]{2}|SFR 0x[89A-F][08]\.[0-7]|-', 'job': r'[a-z][a-z0-9_]*|-',
         'kind': r'alt|keep|reg|-', 'fn': r'0x[0-9A-F]{2}|-'}
 # the use of a pin in a board file -> its role in the names of the sources
-USES = {'usb-c power out': 'vbus_sw', 'hdmi hot plug': 'hdmi_hpd', 'flash write protect': 'flash_protect', 'backlight enable': 'bl_en',
+USES = {'usb-c power out': 'vbus_sw', 'hdmi hot plug': 'hdmi_hpd', 'hdmi hot plug 2': 'hdmi_hpd2', 'flash write protect': 'flash_protect', 'backlight enable': 'bl_en',
         'panel supply': 'panel_vcc', 'amplifier mute': 'amp_mute', 'led 1': 'led1', 'led 2': 'led2', 'hdmi 5 V detect': 'hdmi_5v',
         'display supply': 'ga_supply', 'backlight dimming': 'bl_pwm', 'buttons': 'keys', 'buttons 2': 'keys2', 'cec line': 'cec'}
 SAFE_IS = ('protect', 'mute')            # the level these words name is the safe one; of 'on' and 'show' it is the other
@@ -63,7 +63,9 @@ ORDERS = ('levels first', 'pin by pin')
 READS = ('pins', 'latches')
 # the routing registers of the link to the panel, the same names in both chips: the field for lane 0, 1, 2, 3 of the panel
 LANE_FIELDS = (('LANESEL10', 'SEL_L0'), ('LANESEL10', 'SEL'), ('LANESEL32', 'SEL_L2'), ('LANESEL32', 'SEL'))
-DDC_CHANNEL = '1'                        # ip/ddc, ip/dbgslave: the images know DDC1 only (a first image goes round the channels)
+DDC_CHANNEL = '1'                        # ip/ddc, ip/dbgslave: the first connector is on DDC1 (a first image goes round the channels)
+DDC_SECOND = '3'                         # ip/ddc/ddc_second.c: the list of timings of the second one is on DDC3
+HPD_SECOND = 'hdmi hot plug 2'
 # what the analog input's driver can do so far: line of [vga], the only value, why no other
 VGA_LINES = (('syncs', 'separate', 'the driver knows H and V sync on their own two pins only'),
              ('timing list', 'chip', 'the image answers for the list of timings itself; a memory chip on the same two wires would answer as well'))
@@ -274,6 +276,24 @@ def _wiring(root, board):
     return int(port), int(br == 'yes'), int(pn == 'yes')
 
 
+def second_hdmi(root, board):
+    """(receiver port, 1 = blue and red swapped, 1 = P and N swapped) of the second HDMI connector an image can offer to a source, or None"""
+    rel = 'hw/boards/%s.conf' % board
+    c = conf.read(os.path.join(root, rel), 'board', rel)
+    parts = {'[inputs] hdmi 2': c.get('inputs', 'hdmi 2') is not None, '[hdmi 2]': 'hdmi 2' in c.sections, '[pins] ' + HPD_SECOND: c.get('pins', HPD_SECOND) is not None}
+    if not any(parts.values()):
+        return None
+    if not all(parts.values()):
+        raise SpecError('%s: a second HDMI connector needs %s; not there: %s' % (rel, ', '.join(parts), ', '.join(k for k, v in parts.items() if not v)))
+    if c.get('hdmi 2', 'ddc channel') != DDC_SECOND:
+        raise SpecError('%s: [hdmi 2] ddc channel = %s: an image serves the list of timings of the second connector on channel %s of the chip' % (
+            rel, c.get('hdmi 2', 'ddc channel') or 'not there', DDC_SECOND))
+    port, br, pn = (c.get('hdmi 2', k) for k in ('receiver port', 'swap blue-red', 'swap polarity'))
+    if not port.isdigit() or port == c.get('hdmi', 'receiver port'):
+        raise SpecError('%s: [hdmi 2] receiver port = %s: the second connector needs a port of its own' % (rel, port))
+    return int(port), int(br == 'yes'), int(pn == 'yes')
+
+
 def _lanes(root, board, chip_names):
     """[(macro, value name or names)] of the lanes to the panel: the values that the register table of the chip has a name for"""
     rel = 'hw/boards/%s.conf' % board
@@ -394,6 +414,7 @@ def _int_lines(root, board):
 
 def render_wiring(root, pins, board):
     wiring, lanes = _wiring(root, board), _lanes(root, board, link_names(root, target.chip_of(root, board)))
+    second = second_hdmi(root, board)
     out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
            '/* Copyright (C) 2026 The Silma authors */',
            '/*',
@@ -416,7 +437,11 @@ def render_wiring(root, pins, board):
     out += ['', '/* the HDMI connector: port of the receiver; 1 = blue and red swapped, P and N swapped */',
             '#define BOARD_HDMI_PORT %du' % wiring[0], '#define BOARD_HDMI_SWAP_BR %du' % wiring[1],
             '#define BOARD_HDMI_SWAP_PN %du' % wiring[2],
-            '', '/* the lanes to the panel: P and N swapped or not, the lane of the chip behind each of them */']
+            '', '/* 1 = the board has a second HDMI connector: list of timings on DDC3 (ip/ddc/ddc_second.c), own hot plug */',
+            '#define BOARD_HDMI2 %d' % (second is not None)]
+    if second:
+        out += ['#define BOARD_HDMI2_PORT %du' % second[0], '#define BOARD_HDMI2_SWAP_BR %du' % second[1], '#define BOARD_HDMI2_SWAP_PN %du' % second[2]]
+    out += ['', '/* the lanes to the panel: P and N swapped or not, the lane of the chip behind each of them */']
     out += ['#define %s %s' % (name, '(%s)' % value if '|' in value else value) for name, value in lanes]
     out += _int_lines(root, board) + ['', '#endif /* BOARD_WIRING_H */', '']
     return '\n'.join(out)

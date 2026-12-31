@@ -53,8 +53,15 @@ union work_arena {
 
 /*
  * lib/work_arena.c in the linker's window; kernel/work_arena_abs.s at a fixed address on a chip
- * whose window is too small (spec/build/modules.tsv)
+ * whose window is too small, kernel/work_arena_dp_abs.s in the images with the USB-C input and the
+ * updater, whose window has no room for both (spec/build/modules.tsv). Host builds:
+ * lib/work_arena.c
  */
+#if defined(__SDCC) && defined(SILMA_UPD) && defined(SILMA_DP) && SILMA_DP
+#define WORK_ARENA_DP_ABS 1
+#else
+#define WORK_ARENA_DP_ABS 0
+#endif
 extern union work_arena XDATA work_arena;
 
 /* WORK_ARENA(type): the arena as the user's work struct (constant address, direct XDATA access) */

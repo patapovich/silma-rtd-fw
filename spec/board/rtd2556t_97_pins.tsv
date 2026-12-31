@@ -4,7 +4,7 @@
 # What the firmware does with a pin: hw/boards/rtd2556t_97.conf. Reset state and fixed jobs: spec/chip/<chip>/pins.tsv (spec/board/README.md).
 fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
 0x1000	P1.0	not identified	1	0x01	-	0	leave at reset, no write	-
-0x1001	P1.1	not identified	0	0x02	0	0	leave at reset, no write	the factory firmware holds it low from the start
+0x1001	P1.1	hot plug of the mini HDMI connector, 0 = the source sees a display	0	0x02	0	0	open drain, low, in images with the second connector (lib/hdmi2_image.h); any other leaves it at reset, no write	the factory firmware holds it low from the start; let go, the source's clock stops
 0x1002	P1.2	not identified	1	0x01	-	1	leave at reset, no write	-
 0x1003	P1.3	not identified	1	0x00	-	1	leave at reset, no write	-
 0x1004	P1.4	not identified	1	0x00	-	1	leave at reset, no write	-
@@ -65,8 +65,8 @@ fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
 0x103B	P9.3	EEPROM I2C	1	0x02	-	1	leave at reset, no write	as P9.2
 0x103C	P9.4	not identified	0	0x82	-	0	leave at reset, no write	-
 0x103D	P9.5	not identified	0	0x02	-	0	leave at reset, no write	-
-0x103E	P9.6	not identified	1	0x00	-	1	leave at reset, no write	-
-0x103F	P9.7	not identified	1	-	-	1	leave at reset, no write	-
+0x103E	P9.6	mini HDMI connector DDC SCL / SDA pair (DDC3)	1	0x00	-	1	leave at reset, no write	the reset function is DDC3; a source reads the EDID there
+0x103F	P9.7	mini HDMI connector DDC SCL / SDA pair (DDC3)	1	-	-	1	leave at reset, no write	as P9.6
 0x1040	PA.0	not identified	1	0x02	-	1	leave at reset, no write	-
 0x1045	PA.1	not identified	0	0x02	-	0	leave at reset, no write	-
 0x1046	PA.2	not identified	0	0x02	-	0	leave at reset, no write	-

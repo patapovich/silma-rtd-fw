@@ -98,6 +98,13 @@ check(rc == 1 and fails_of(rep, 'BANK7') and 'outside 0x78000-0x7FDFF (first at 
       'l0: a byte below bank7_start fails BANK7: %r' % rep)
 rc, rep = run([0x88000, 0x8FDFF], layout='l1b')
 check(rc == 0 and 'INFO BANK7    0x78000-0x7FDFF, 2 bytes' in rep, 'l1b: code bank 7 bytes in flash bank 8 pass: %r' % rep)
+# layout l1b: every code bank may begin at 0x7000 and is whole, bank 5 included (UP.R.LOW); layout l0 has neither
+rc, rep = run([0x87000, 0x67000, 0x6FDFF], layout='l1b')
+check(rc == 0 and '0x77000' in rep and '0x5FDFF' in rep, 'l1b: code banks from 0x7000, bank 5 to 0xFDFF: %r' % rep)
+rc, rep = run([0x86FFF], layout='l1b')
+check(rc == 1 and 'outside 0x77000-0x7FDFF' in rep, 'l1b: a byte below 0x7000 fails: %r' % rep)
+rc, rep = run([0x77000])
+check(rc == 1 and 'outside 0x78000-0x7FDFF' in rep, 'l0: code at 0x7000 of a bank fails: %r' % rep)
 rc, rep = run([0x98000], layout='l1b')
 check(rc == 1 and fails_of(rep, 'BANKS') and 'above code bank 7 (first at 0x88000)' in rep,
       'l1b: a byte in flash bank 9 fails BANKS: %r' % rep)
@@ -121,6 +128,10 @@ for xram, size, want in ((None, 0x1500, 0), (None, 0x1501, 1), ('0xE800:0xF6FF',
     check(rc == want and len(fails_of(rep, 'XRAM')) == want, 'XSEG of %d bytes in the window %s: %r' % (size, xram, rep))
 rc, rep = run([], {'XSEG': (0xE800, 0x10, 'REL,CON,XDATA')}, xram='0xE900:0xF6FF')
 check(rc == 1 and 'expected 0xE900' in rep, 'XSEG below the window fails XRAM: %r' % rep)
+# the shared frames (tools/frame_overlay.py) lie right behind XSEG and count
+for at, size, say in ((0xEC00, 0xB00, None), (0xEC00, 0xB01, 'PSEG + XSEG + XFRAME 3841 bytes, limit 3840'), (0xEC10, 0x40, 'expected 0xEC00')):
+    rc, rep = run([], {'XSEG': (0xE800, 0x400, 'REL,CON,XDATA'), 'XFRAME': (at, size, 'REL,OVR,XDATA')}, xram='0xE800:0xF6FF')
+    check(rc == (say is not None) and (say or 'XFRAME 0xEC00 + 2816 bytes') in rep, 'XFRAME of %d bytes at 0x%04X: %r' % (size, at, rep))
 # a chip that starts without a boot marker: address 0 holds a jump and nothing reserves the marker's place
 rc, rep = run([], marker='none', first=0x02)
 check(rc == 0 and 'INFO BOOTMARK none' in rep, 'no marker, a jump at 0 passes: %r' % rep)

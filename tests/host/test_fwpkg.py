@@ -96,6 +96,21 @@ def main():
     stored = fwpkg.pack(meta(), common, banks, lay, lz=False)
     check(fwpkg.unpack(stored, lay) == live and len(stored) > len(p), 'stored records give the same bytes')
 
+    # a code area from 0x7000 (UP.P.LOW): only behind the home bank, and a package that needs loader 2
+    low = banks[1][1]
+    low = [banks[0], (5, area(rng, 33000, len(low) + 0x1000), F['code_low']), banks[2]]
+    q = fwpkg.pack(meta(), common, low, lay)
+    qi = fwpkg.parse(q, lay)
+    check([r['start'] for r in qi['image']['rows']] == [0x8000, 0x7000, 0x8000] and qi['records'][2]['addr'] == 0x7000,
+          'code area from 0x7000: row and record')
+    check((qi['min_loader'], info['min_loader']) == (F['loader_low'], 1), 'only such a package needs the newer loader')
+    qb = fwpkg.unpack(q, lay)[5]
+    check(qb[0x7000:F['code_top']] == low[1][1] and qb[:0x7000] == common and fwpkg.code_from(qb) == 0x7000
+          and fwpkg.code_from(live[5]) == 0x8000, 'unpack of a code area from 0x7000')
+    check(refused(lambda: fwpkg.pack(meta(), common, [(1, low[1][1], 0x7000)], lay)), 'the home bank from 0x7000')
+    check(refused(lambda: fwpkg.pack(meta(), common, [banks[0], (5, low[1][1], 0x6000)], lay)), 'code from 0x6000')
+    check([h[F['ih_off_rows'] + 8 * k + F['row_off_start']] for k in range(3)] == [0xFF] * 3, 'other rows as before')
+
     check(refused(lambda: fwpkg.pack(meta(), common, [(1, banks[0][1]), (9, banks[2][1])], lay)), 'bank 9')
     check(refused(lambda: fwpkg.pack(meta(), common, [(5, banks[1][1]), (1, banks[0][1])], lay)), 'home not first')
     check(refused(lambda: fwpkg.pack(meta(), common, [(1, banks[0][1]), (5, banks[1][1] + b'\xff' * 0x100)], lay)),

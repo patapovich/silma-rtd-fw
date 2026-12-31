@@ -16,8 +16,8 @@ tools/linkcheck.py refuses the image). Per area of the linker map (spec/build/me
   main     the main area (every relocatable code area but HICODE and BANKn: HOME, CSEG, CONST, GSINIT, ...) against
            [areas] main_end (0x6EFF; the data of the panel, then the sector of the boot marker)
   hicode   the area HICODE against [areas] hicode_end (0xFDFF)
-  bank1-7  the areas BANK1-BANK7 against [areas] bank<n>_end
-  xdata    the linker XRAM (XSEG, XISEG, PSEG) against the smaller of [xram] limit_bytes and the chip's window
+  bank1-7  the areas BANK1-BANK7 against [areas] bank<n>_end ([areas_l1b] in layout l1b)
+  xdata    the linker XRAM (XSEG, XISEG, PSEG, the shared frames XFRAME of tools/frame_overlay.py) against the smaller of [xram] limit_bytes and the chip's window
            (--xram FIRST:LAST, default 0xE800:0xFCFF)
 
 For each: the last used byte, the last allowed byte and the free bytes between them. Status: FAIL when an area
@@ -56,7 +56,7 @@ SHORT = {'iram': 'IRAM', 'idata': 'IDATA', 'main': 'main', 'hicode': 'HICODE', '
          'bank4': 'B4', 'bank5': 'B5', 'bank6': 'B6', 'bank7': 'B7', 'xdata': 'XDATA'}
 IRAM_AREAS = ('REG_BANK_0', 'REG_BANK_1', 'REG_BANK_2', 'REG_BANK_3', 'DSEG', 'OSEG', 'BSEG_BYTES', 'BIT_BANK', 'IABS',
               'DABS')
-XRAM_AREAS = ('XSEG', 'XISEG', 'PSEG')
+XRAM_AREAS = ('XSEG', 'XISEG', 'PSEG', 'XFRAME')
 LINE_VARIANTS = ('release', 'debug', 'lab', 'dp', 'release-dp')
 IRAM_SYM_AREAS = ('DSEG', 'OSEG', 'BSEG', 'ISEG', 'IABS', 'DABS')
 CODE_AREA_RE = re.compile(r'^(CSEG|HOME|HICODE|GSINIT|GSFINAL|BANK\d+)$')
@@ -289,7 +289,8 @@ def main():
     budget_p, marg_p = opt('--budget'), opt('--margins')
     if not budget_p or not marg_p:
         sys.exit(__doc__)
-    lim = limits(tomllib.load(open(budget_p, 'rb')), opt('--xram'))
+    budget = tomllib.load(open(budget_p, 'rb'))
+    lims = {y: limits(layout_view.budget_of(budget, y), opt('--xram')) for y in layout_view.LAYOUTS}
     marg = margins(marg_p)
     vals = {'--budget', '--margins', '--json', '--report', '--variant', '--line-variants', '--obj', '--threads', '--layout', '--xram'}
     pos = [x for i, x in enumerate(argv) if not x.startswith('--') and (i == 0 or argv[i - 1] not in vals)]
@@ -306,7 +307,7 @@ def main():
             if m is None:
                 vs[v] = {'dir': os.path.basename(os.path.normpath(d)), 'status': 'nomap', 'areas': {}}
                 continue
-            st = measure(m, lim, marg, layout_of(v, d))
+            st = measure(m, lims[layout_of(v, d)], marg, layout_of(v, d))
             vs[v] = {'dir': os.path.basename(os.path.normpath(d)), 'map': m, 'status': worst(st), 'areas': st}
             try:
                 g = json.load(open(os.path.join(d, 'gates', 'memory.json')))
@@ -332,7 +333,8 @@ def main():
         sys.exit(1 if status == 'FAIL' else 0)
     if len(pos) != 1:
         sys.exit(__doc__)
-    st = measure(pos[0], lim, marg, layout_view.layout_arg(argv))
+    layout = layout_view.layout_arg(argv)
+    st = measure(pos[0], lims[layout], marg, layout)
     status = worst(st)
     lines = report_lines(st)
     variant = opt('--variant') or '?'

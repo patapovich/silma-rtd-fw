@@ -135,6 +135,16 @@ extern struct upd_recinfo XDATA upd_reck;
 uint32_t upd_bank_base(uint8_t bank);
 
 /**
+ * upd_code_at() - first address of the code area of one bank row
+ * @h: an image header
+ * @ro: offset of the row in @h
+ *
+ * Context: any (pure).
+ * Return: the bank address: UPD_CODE_START, or UPD_CODE_LOW (UP.P.LOW).
+ */
+uint16_t upd_code_at(const uint8_t XDATA *h, uint8_t ro);
+
+/**
  * upd_code_len() - bytes of the code area of one bank row
  * @h: an image header
  * @ro: offset of the row in @h

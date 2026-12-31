@@ -22,6 +22,7 @@ SFR.CKCON.T1M	SFR	0x8E			T1M	4	RW	0					Timer1 clock: 0 = /12, 1 = /4			compile
 SFR.CKCON.T0M	SFR	0x8E			T0M	3	RW	0					Timer0 clock: 0 = /12, 1 = /4			compile		
 SFR.CKCON.MD	SFR	0x8E			MD	2:0	RW	1					MOVX stretch: 0 = 2 machine cycles ... 7 = 9 machine cycles			compile		
 SFR.P1	SFR	0x90			P1	7:0	RW	0xFF					port 1 latch			compile		
+SFR.P1.1	SFR	0x90			1	1	RW	1					port 1 bit 1		sfr:P1;sbit:P1_1	compile		a pin of its own on rtd2556t_97
 SFR.EXIF.IE5	SFR	0x91			IE5	7	RW	0					INT5 request flag; set by the hardware on the input edge, cleared only by software; software may set it		sfr:EXIF	compile		
 SFR.EXIF.IE4	SFR	0x91			IE4	6	RW	0					INT4 request flag; set by the hardware on the input edge, cleared only by software; software may set it			compile		
 SFR.EXIF.IE3	SFR	0x91			IE3	5	RW	0					INT3 request flag; set by the hardware on the input edge, cleared only by software; software may set it			compile		
@@ -3168,3 +3169,806 @@ P20.F1.rsv7_4	20	0x20F1		MEM_TURN_WIDTH_HI	Reserved	7:4	RSV	0x00								compile
 P20.F1.width	20	0x20F1		MEM_TURN_WIDTH_HI	width	3:0	RW	0x00								compile		
 P20.F2	20	0x20F2		MEM_TURN_WIDTH		7:0	-	0					the same, bits 7:0			compile		
 P20.F2.width	20	0x20F2		MEM_TURN_WIDTH	width	7:0	RW	0x00								compile		
+P72.A4	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN		7:0	-	0					what the decoder saw since the last clear: data enable per channel, syncs; CRC of the input			compile		P71.A4 of port D2
+P72.A4.b_seen	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	b_seen	7	W1C	0								compile		P71.A4 of port D2
+P72.A4.g_seen	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	g_seen	6	W1C	0								compile		P71.A4 of port D2
+P72.A4.r_seen	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	r_seen	5	W1C	0								compile		P71.A4 of port D2
+P72.A4.h_seen	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	h_seen	4	W1C	0								compile		P71.A4 of port D2
+P72.A4.v_seen	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	v_seen	3	W1C	0								compile		P71.A4 of port D2
+P72.A4.crc_type	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	crc_type	2:1	RW	0								compile		P71.A4 of port D2
+P72.A4.crc_start	72	0x72A4		HDMIRX_PORT3_VIDEO_SEEN	crc_start	0	RW4	0			unknown					compile		P71.A4 of port D2
+P72.A7	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL		7:0	-	0					TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables			compile		P71.A7 of port D2
+P72.A7.de_only	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	de_only	7	RW	0					derive HS/VS from DE			compile		P71.A7 of port D2
+P72.A7.swap_br	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	swap_br	6	RW	0					swap the blue and red channels (board option)			compile		P71.A7 of port D2
+P72.A7.swap_pn	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	swap_pn	5	RW	0					swap P and N (board option)			compile		P71.A7 of port D2
+P72.A7.iccaf	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	iccaf	4	RW	0					lane enables by the automatic mode			compile		P71.A7 of port D2
+P72.A7.lanes	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	lanes	3:0	RW	0	ALL_ON=0xF				manual lane enables: clock, red, green, blue (bit 3..0)			compile		P71.A7 of port D2
+P72.AC	72	0x72AC		HDMIRX_PORT3_DDC_FILTER		7:0	-	0xA0					HDCP DDC debounce, HDMI/DVI function enable, debounce level			compile		P71.AC of port D2
+P72.AC.ddcdbnc	72	0x72AC		HDMIRX_PORT3_DDC_FILTER	ddcdbnc	7	RW	1					HDCP DDC debounce			compile		P71.AC of port D2
+P72.AC.hde	72	0x72AC		HDMIRX_PORT3_DDC_FILTER	hde	6	RW	0					HDMI/DVI receive function enable; without it HDMIRX_INPUT_CTRL keeps no value			compile		P71.AC of port D2
+P72.AC.dbnc_level	72	0x72AC		HDMIRX_PORT3_DDC_FILTER	dbnc_level	5	RW	1					debounce level			compile		P71.AC of port D2
+P72.AC.spare4_0	72	0x72AC		HDMIRX_PORT3_DDC_FILTER	Reserved	4:0	RSV	0								compile		P71.AC of port D2
+P72.AD	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL		7:0	-	0x30					clock measure and DVI/HDMI auto switching, global power-down (bit 1)			compile		P71.AD of port D2
+P72.AD.pll_div2_en	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	pll_div2_en	7	RW	0					output clock divide by 2			compile		P71.AD of port D2
+P72.AD.clkv_meas_sel	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	clkv_meas_sel	6:5	RW	1	RED=0;BLUE=1;GREEN=2;CLOCK=3				which lane the 1024-cycle counter measures			compile		P71.AD of port D2
+P72.AD.clkc_meas_sel	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	clkc_meas_sel	4	RW	1	START=1				lane counter start			compile		P71.AD of port D2
+P72.AD.pkt_clear_dvi	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	pkt_clear_dvi	3	RW	0					clear packet data in DVI mode			compile		P71.AD of port D2
+P72.AD.auto_mode	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	auto_mode	2	RW	0					fall back to DVI when no HDMI packets come in auto mode			compile		P71.AD of port D2
+P72.AD.power_down	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	power_down	1	RW	0					HDMI MAC global power-down			compile		P71.AD of port D2
+P72.AD.clkv_sel	72	0x72AD		HDMIRX_PORT3_CLKMEAS_CTRL	clkv_sel	0	RW	0								compile		P71.AD of port D2
+P72.B0	72	0x72B0		HDMIRX_PORT3_LANE_FIFO		7:0	-	0x80					FIFO that aligns the three lanes			compile		P71.B0 of port D2
+P72.B0.enable	72	0x72B0		HDMIRX_PORT3_LANE_FIFO	enable	7	RW	1								compile		P71.B0 of port D2
+P72.B0.reset	72	0x72B0		HDMIRX_PORT3_LANE_FIFO	reset	6	RW	0								compile		P71.B0 of port D2
+P72.B0.rsv5_0	72	0x72B0		HDMIRX_PORT3_LANE_FIFO	Reserved	5:0	RSV	0								compile		P71.B0 of port D2
+P72.B6	72	0x72B6		HDMIRX_PORT3_CLK_STATUS		7:0	-	0x80					clock presence and per-channel CDR ready flags			compile		P71.B6 of port D2
+P72.B6.no_clk_in	72	0x72B6		HDMIRX_PORT3_CLK_STATUS	no_clk_in	7	RO	1	PRESENT=0x0;ABSENT=0x1				no TMDS clock at the input			compile		P71.B6 of port D2
+P72.B6.cdr_rdy_red	72	0x72B6		HDMIRX_PORT3_CLK_STATUS	cdr_rdy_red	6	RO	0					clock recovery of the red channel ready			compile		P71.B6 of port D2
+P72.B6.cdr_rdy_gm	72	0x72B6		HDMIRX_PORT3_CLK_STATUS	cdr_rdy_gm	5	RO	0					clock recovery of the green channel ready			compile		P71.B6 of port D2
+P72.B6.cdr_rdy_blu	72	0x72B6		HDMIRX_PORT3_CLK_STATUS	cdr_rdy_blu	4	RO	0					clock recovery of the blue channel ready			compile		P71.B6 of port D2
+P72.B6.spare3_0	72	0x72B6		HDMIRX_PORT3_CLK_STATUS	spare3_0	3:0	RW	0								compile		P71.B6 of port D2
+P72.C9	72	0x72C9		HDMIRX_PORT3_PORT_ADDR		7:0	-	0					index of the register behind HDMIRX_PORT_DATA			compile		P71.C9 of port D2
+P72.C9.index	72	0x72C9		HDMIRX_PORT3_PORT_ADDR	index	7:0	RW	0								compile		P71.C9 of port D2
+P72.CA[28]	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL		7:0	-	0					count of the clock of a lane against 1024 of another clock: start, bits 10:8			compile		P71.CA[28] of port D2
+P72.CA[28].rsv7_7	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL	Reserved	7	RSV	0								compile		P71.CA[28] of port D2
+P72.CA[28].rmclk_div	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL	rmclk_div	6	RW	0	BELOW_300M=0;FROM_300M=1							compile		P71.CA[28] of port D2
+P72.CA[28].audio_ncts_en	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL	audio_ncts_en	5	RW4	0			unknown					compile		P71.CA[28] of port D2
+P72.CA[28].s1_code_msb	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL	s1_code_msb	4	RW4	0			unknown					compile		P71.CA[28] of port D2
+P72.CA[28].rm	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL	rm	3	RW	0								compile		P71.CA[28] of port D2
+P72.CA[28].nt	72	0x72CA	0x28	HDMIRX_PORT3_P_CLKMEAS_CTRL	nt	2:0	RO	0								compile		P71.CA[28] of port D2
+P72.CA[29]	72	0x72CA	0x29	HDMIRX_PORT3_P_CLKMEAS_L		7:0	-	0					count of the clock of a lane, bits 7:0			compile		P71.CA[29] of port D2
+P72.CA[29].count	72	0x72CA	0x29	HDMIRX_PORT3_P_CLKMEAS_L	count	7:0	RO	0								compile		P71.CA[29] of port D2
+P72.CB	72	0x72CB		HDMIRX_PORT3_STATUS		7:0	-	0					state of the HDMI decoder			compile		P71.CB of port D2
+P72.CB.avmute_bg	72	0x72CB		HDMIRX_PORT3_STATUS	avmute_bg	7	W1C	0								compile		P71.CB of port D2
+P72.CB.avmute	72	0x72CB		HDMIRX_PORT3_STATUS	avmute	6	RO	0								compile		P71.CB of port D2
+P72.CB.vic	72	0x72CB		HDMIRX_PORT3_STATUS	vic	5	W1C	0								compile		P71.CB of port D2
+P72.CB.spdiftype	72	0x72CB		HDMIRX_PORT3_STATUS	spdiftype	4	RO	0								compile		P71.CB of port D2
+P72.CB.pllsts	72	0x72CB		HDMIRX_PORT3_STATUS	pllsts	3	W1C	0								compile		P71.CB of port D2
+P72.CB.afifoof	72	0x72CB		HDMIRX_PORT3_STATUS	afifoof	2	W1C	0								compile		P71.CB of port D2
+P72.CB.afifouf	72	0x72CB		HDMIRX_PORT3_STATUS	afifouf	1	W1C	0								compile		P71.CB of port D2
+P72.CB.hdmi	72	0x72CB		HDMIRX_PORT3_STATUS	hdmi	0	RO	0								compile		P71.CB of port D2
+P72.E1	72	0x72E1		HDMIRX_PORT3_DET_CLK_CTRL		7:0	-	0x20					clock enable and reference select of the TMDS clock detector			compile		P71.E1 of port D2
+P72.E1.clk_en	72	0x72E1		HDMIRX_PORT3_DET_CLK_CTRL	clk_en	7	RW	0					detector clock on			compile		P71.E1 of port D2
+P72.E1.spare6	72	0x72E1		HDMIRX_PORT3_DET_CLK_CTRL	spare6	6	RW	0								compile		P71.E1 of port D2
+P72.E1.ref_sel	72	0x72E1		HDMIRX_PORT3_DET_CLK_CTRL	ref_sel	5	RW	1					detector reference: 1 the M2PLL clock of CLK_GDI			compile		P71.E1 of port D2
+P72.E1.spare4_0	72	0x72E1		HDMIRX_PORT3_DET_CLK_CTRL	spare4_0	4:0	RW	0								compile		P71.E1 of port D2
+P72.E6	72	0x72E6		HDMIRX_PORT3_DET_CTRL		7:0	-	-					TMDS clock frequency detector control: start, done, measured clock select, unstable flag (W1C) and its IRQ enable			compile		P71.E6 of port D2
+P72.E6.start	72	0x72E6		HDMIRX_PORT3_DET_CTRL	start	7:7	RW	-					run the detector (restart = write 0 then 1)			compile		P71.E6 of port D2
+P72.E6.done	72	0x72E6		HDMIRX_PORT3_DET_CTRL	done	6:6	RO	-					first measurement finished			compile		P71.E6 of port D2
+P72.E6.source	72	0x72E6		HDMIRX_PORT3_DET_CTRL	source	5:4	RW	-	TMDS_CLK=0;CDR_VCO=1				clock measured by the detector: 00 TMDS input clock, 01 CDR VCO (used only for the VCO band fine tune)			compile		P71.E6 of port D2
+P72.E6.ref_alt	72	0x72E6		HDMIRX_PORT3_DET_CTRL	ref_alt	3:3	RW	-					reference clock choice of the detector			compile		P71.E6 of port D2
+P72.E6.unstable_flag	72	0x72E6		HDMIRX_PORT3_DET_CTRL	unstable_flag	2:2	W1C	-					TMDS clock left the tracking window, write 1 to clear			compile		P71.E6 of port D2
+P72.E6.unstable_irq_en	72	0x72E6		HDMIRX_PORT3_DET_CTRL	unstable_irq_en	1:1	RW	-					IRQ enable: frequency left the window			compile		P71.E6 of port D2
+P72.E6.unstable_wdg_en	72	0x72E6		HDMIRX_PORT3_DET_CTRL	unstable_wdg_en	0:0	RW	-					video watchdog trigger on instability			compile		P71.E6 of port D2
+P72.E7	72	0x72E7		HDMIRX_PORT3_DET_TOLERANCE		7:0	-	0x02					detector tolerance and measure clock select			compile		P71.E7 of port D2
+P72.E7.clk_sel	72	0x72E7		HDMIRX_PORT3_DET_TOLERANCE	clk_sel	7	RW	0					measure clock select			compile		P71.E7 of port D2
+P72.E7.clk_div	72	0x72E7		HDMIRX_PORT3_DET_TOLERANCE	clk_div	6	RW	0					divider of the measured clock on			compile		P71.E7 of port D2
+P72.E7.rsv5_3	72	0x72E7		HDMIRX_PORT3_DET_TOLERANCE	Reserved	5:3	RSV	0								compile		P71.E7 of port D2
+P72.E7.tolerance	72	0x72E7		HDMIRX_PORT3_DET_TOLERANCE	tolerance	2:0	RW	2	RX_DEFAULT=2				change of the count that still is stable			compile		P71.E7 of port D2
+P72.E8	72	0x72E8		HDMIRX_PORT3_DET_WINDOW_HI_M		7:0	-	0x2D					upper bound of the detector window, bits 15:8			compile		P71.E8 of port D2
+P72.E8.hi	72	0x72E8		HDMIRX_PORT3_DET_WINDOW_HI_M	hi	7:0	RW	0x2D					upper bound of the detector window, bits 15:8			compile		P71.E8 of port D2
+P72.E9	72	0x72E9		HDMIRX_PORT3_DET_WINDOW_HI_L		7:0	-	0xED					upper bound of the detector window, bits 7:0			compile		P71.E9 of port D2
+P72.E9.hi	72	0x72E9		HDMIRX_PORT3_DET_WINDOW_HI_L	hi	7:0	RW	0xED					upper bound of the detector window, bits 7:0			compile		P71.E9 of port D2
+P72.EA	72	0x72EA		HDMIRX_PORT3_DET_WINDOW_LO_M		7:0	-	0x02					lower bound of the detector window, bits 15:8			compile		P71.EA of port D2
+P72.EA.lo	72	0x72EA		HDMIRX_PORT3_DET_WINDOW_LO_M	lo	7:0	RW	0x02					lower bound of the detector window, bits 15:8			compile		P71.EA of port D2
+P72.EB	72	0x72EB		HDMIRX_PORT3_DET_WINDOW_LO_L		7:0	-	0xF6					lower bound of the detector window, bits 7:0			compile		P71.EB of port D2
+P72.EB.lo	72	0x72EB		HDMIRX_PORT3_DET_WINDOW_LO_L	lo	7:0	RW	0xF6					lower bound of the detector window, bits 7:0			compile		P71.EB of port D2
+P72.EC	72	0x72EC		HDMIRX_PORT3_DET_STABLE		7:0	-	0x0A					stable time of the detector and latch of its count			compile		P71.EC of port D2
+P72.EC.latch	72	0x72EC		HDMIRX_PORT3_DET_STABLE	latch	7	WO	0					copy the count into the result registers			compile		P71.EC of port D2
+P72.EC.time	72	0x72EC		HDMIRX_PORT3_DET_STABLE	time	6:0	RW	0x0A	RX_4MS7=0x3F;VCO_3=0x02				windows the count has to stay inside before it is stable			compile		P71.EC of port D2
+P72.ED	72	0x72ED		HDMIRX_PORT3_DET_COUNT_M		7:0	-	0					latched count of the detector, bits 15:8			compile		P71.ED of port D2
+P72.ED.count	72	0x72ED		HDMIRX_PORT3_DET_COUNT_M	count	7:0	RO	0					count bits 15:8; the second source uses 14:8			compile		P71.ED of port D2
+P72.EE	72	0x72EE		HDMIRX_PORT3_DET_COUNT_L		7:0	-	0					latched count of the detector, bits 7:0			compile		P71.EE of port D2
+P72.EE.count	72	0x72EE		HDMIRX_PORT3_DET_COUNT_L	count	7:0	RO	0					count bits 7:0			compile		P71.EE of port D2
+P72.EF	72	0x72EF		HDMIRX_PORT3_DET_STABLE_IRQ		7:0	-	-					frequency stable IRQ enable, stable flag (W1C), no-clock status, error threshold			compile		P71.EF of port D2
+P72.EF.stable_irq_en	72	0x72EF		HDMIRX_PORT3_DET_STABLE_IRQ	stable_irq_en	7:7	RW	-					IRQ enable: frequency stable inside the window			compile		P71.EF of port D2
+P72.EF.stable_flag	72	0x72EF		HDMIRX_PORT3_DET_STABLE_IRQ	stable_flag	6:6	W1C	-					frequency is stable (write 1 to clear)			compile		P71.EF of port D2
+P72.EF.no_clock	72	0x72EF		HDMIRX_PORT3_DET_STABLE_IRQ	no_clock	5:5	RO	-					no input clock at the detector			compile		P71.EF of port D2
+P72.EF.error_th	72	0x72EF		HDMIRX_PORT3_DET_STABLE_IRQ	error_th	4:0	RW	-					error count limit			compile		P71.EF of port D2
+P72.F6	72	0x72F6		HDMIRX_PORT3_DET_RANGE		7:0	-	0					top bits of the detector window and its reference count			compile		P71.F6 of port D2
+P72.F6.hi_top	72	0x72F6		HDMIRX_PORT3_DET_RANGE	hi_top	7:5	RW	0					upper bound, bits 18:16			compile		P71.F6 of port D2
+P72.F6.lo_top	72	0x72F6		HDMIRX_PORT3_DET_RANGE	lo_top	4:2	RW	0					lower bound, bits 18:16			compile		P71.F6 of port D2
+P72.F6.ref_count	72	0x72F6		HDMIRX_PORT3_DET_RANGE	ref_count	1:0	RW	0	RX_DEFAULT=1				length of the counting window: 1 is twice that of 0; with 1 and the divider of HDMIRX_DET_TOLERANCE on, or with neither, a count is TMDS clock / 26.984 kHz as on the RL6492			compile		P71.F6 of port D2
+P72.00	72	0x7200		HDMIRX_PORT3_H20_CTRL		7:0	-	0x01					HDMI 2.0 receive control: scrambling, unscrambled-control-period checks and the switch for the 2.0 feature set			compile		P71.00 of port D2
+P72.00.scram_scdc_en	72	0x7200		HDMIRX_PORT3_H20_CTRL	scram_scdc_en	7:7	RW	0					scrambling taken from the SCDC TMDS_Config bit (offset 0x20 bit 0)			compile		P71.00 of port D2
+P72.00.scram_en	72	0x7200		HDMIRX_PORT3_H20_CTRL	scram_en	6:6	RW	0					manual descrambler enable			compile		P71.00 of port D2
+P72.00.sscp_det	72	0x7200		HDMIRX_PORT3_H20_CTRL	sscp_det	5:5	RO	0								compile		P71.00 of port D2
+P72.00.sscp_det_ie	72	0x7200		HDMIRX_PORT3_H20_CTRL	sscp_det_ie	4:4	RW	0					IRQ enable: unscrambled control period seen			compile		P71.00 of port D2
+P72.00.sscp_err	72	0x7200		HDMIRX_PORT3_H20_CTRL	sscp_err	3:3	RO	0					status: unscrambled control period error (reads 1 on the bench with the Pi, HDMI 1.4 rate)			compile		P71.00 of port D2
+P72.00.sscp_err_ie	72	0x7200		HDMIRX_PORT3_H20_CTRL	sscp_err_ie	2:2	RW	0					IRQ enable: unscrambled control period error			compile		P71.00 of port D2
+P72.00.sscp_nalign	72	0x7200		HDMIRX_PORT3_H20_CTRL	sscp_nalign	1:1	RO	0					status: unscrambled control period not aligned (reads 1 on the bench)			compile		P71.00 of port D2
+P72.00.h20_en	72	0x7200		HDMIRX_PORT3_H20_CTRL	h20_en	0:0	RW	1					HDMI 2.0 receiver functions on (scrambling detect, SCDC side effects)			compile		P71.00 of port D2
+P72.01	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET		7:0	-	0					HDMI 2.0 scrambling auto detect and format-flag reset			compile		P71.01 of port D2
+P72.01.hdmi_fmt_rst	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET	hdmi_fmt_rst	7:7	RW	0					reset of the HDMI/DVI format flag (pulse 1 then 0)			compile		P71.01 of port D2
+P72.01.Dummy	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET	Dummy	6:6	RW	0								compile		P71.01 of port D2
+P72.01.scram_autodet_en	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET	scram_autodet_en	5:5	RW	0					descrambler follows the detected scrambled control periods			compile		P71.01 of port D2
+P72.01.scram_det_ie	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET	scram_det_ie	4:4	RW	0					IRQ enable: scrambled data detected			compile		P71.01 of port D2
+P72.01.scram_det	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET	scram_det	3:3	RO	0					status: the receiver sees scrambled data			compile		P71.01 of port D2
+P72.01.sscp_num	72	0x7201		HDMIRX_PORT3_SCRAMBLE_DET	sscp_num	2:0	RW	0					number of unscrambled control periods needed for the scrambling decision			compile		P71.01 of port D2
+P72.A6	72	0x72A6		HDMIRX_PORT3_OUT_EN		7:0	-	0					TMDS receiver output enables towards the capture: R/G/B data and output clock			compile		P71.A6 of port D2
+P72.A6.aoe	72	0x72A6		HDMIRX_PORT3_OUT_EN	aoe	7:7	RW	0					automatic output enable state machine			compile		P71.A6 of port D2
+P72.A6.r_out	72	0x72A6		HDMIRX_PORT3_OUT_EN	r_out	6:6	RW	0					red channel output enable			compile		P71.A6 of port D2
+P72.A6.g_out	72	0x72A6		HDMIRX_PORT3_OUT_EN	g_out	5:5	RW	0					green channel output enable			compile		P71.A6 of port D2
+P72.A6.b_out	72	0x72A6		HDMIRX_PORT3_OUT_EN	b_out	4:4	RW	0					blue channel output enable			compile		P71.A6 of port D2
+P72.A6.clk_out	72	0x72A6		HDMIRX_PORT3_OUT_EN	clk_out	3:3	RW	0					output (pixel) clock enable towards capture			compile		P71.A6 of port D2
+P72.A6.ockie	72	0x72A6		HDMIRX_PORT3_OUT_EN	ockie	2:2	RW	0					output clock invert			compile		P71.A6 of port D2
+P72.A6.a6_dummy_bit1	72	0x72A6		HDMIRX_PORT3_OUT_EN	a6_dummy_bit1	1:1	RW	0								compile		P71.A6 of port D2
+P72.A6.clk25xinv	72	0x72A6		HDMIRX_PORT3_OUT_EN	clk25xinv	0:0	RW	0					invert the input 1x clock			compile		P71.A6 of port D2
+P72.AB	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL		7:0	-	0x38					audio/HDCP sync selections of the HDMI audio path			compile		P71.AB of port D2
+P72.AB.hs_width_sel	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	hs_width_sel	7:7	RW	0					which HS width the receiver regenerates for DE-only input			compile		P71.AB of port D2
+P72.AB.hdcp_vs_sel	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	hdcp_vs_sel	6:6	RW	0					which VS the HDCP block uses			compile		P71.AB of port D2
+P72.AB.dp_blank_keep_en	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	dp_blank_keep_en	5:5	RW	1								compile		P71.AB of port D2
+P72.AB.dp_blank_en	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	dp_blank_en	4:4	RW	1								compile		P71.AB of port D2
+P72.AB.dp_blank_pre_en	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	dp_blank_pre_en	3:3	RW	1								compile		P71.AB of port D2
+P72.AB.ab_dummy_bit21	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	ab_dummy_bit21	2:1	RW	0								compile		P71.AB of port D2
+P72.AB.aud_hd_dp_sel	72	0x72AB		HDMIRX_PORT3_AUDIO_SYNC_SEL	aud_hd_dp_sel	0:0	RW	0								compile		P71.AB of port D2
+P72.B4	72	0x72B4		HDMIRX_PORT3_GCP_DEPTH		7:0	-	0					deep colour status from the General Control Packet: pixel packing phase (7:4), colour depth code (3:0)			compile		P71.B4 of port D2
+P72.B4.packing_phase	72	0x72B4		HDMIRX_PORT3_GCP_DEPTH	packing_phase	7:4	RO	0								compile		P71.B4 of port D2
+P72.B4.depth	72	0x72B4		HDMIRX_PORT3_GCP_DEPTH	depth	3:0	RO	0	BPC8=4;BPC10=5;BPC12=6;BPC16=7							compile		P71.B4 of port D2
+P72.B5	72	0x72B5		HDMIRX_PORT3_DEEP_CTRL		7:0	-	0x58					deep colour output select and CP test modes			compile		P71.B5 of port D2
+P72.B5.dpc_bypass_dis	72	0x72B5		HDMIRX_PORT3_DEEP_CTRL	dpc_bypass_dis	7:7	RW	0					deep colour path select (0 = bypass for 24 bpp)			compile		P71.B5 of port D2
+P72.B5.b5_dummy_bit654	72	0x72B5		HDMIRX_PORT3_DEEP_CTRL	b5_dummy_bit654	6:4	RW	5								compile		P71.B5 of port D2
+P72.B5.cp_dpllfdds	72	0x72B5		HDMIRX_PORT3_DEEP_CTRL	cp_dpllfdds	3:3	RW	1								compile		P71.B5 of port D2
+P72.B5.cptest	72	0x72B5		HDMIRX_PORT3_DEEP_CTRL	cptest	2:2	RW	0								compile		P71.B5 of port D2
+P72.B5.hmtm	72	0x72B5		HDMIRX_PORT3_DEEP_CTRL	hmtm	1:0	RW	0								compile		P71.B5 of port D2
+P72.B7	72	0x72B7		HDMIRX_PORT3_ERR_CORR		7:0	-	0x60					error correction select and debug output select			compile		P71.B7 of port D2
+P72.B7.nl	72	0x72B7		HDMIRX_PORT3_ERR_CORR	nl	7:5	RW	3	RAW=0;DEBOUNCE1=1;DEBOUNCE1_8=2;DEBOUNCE_SYNC_MASK=3;DEBOUNCE_SYNC_DE8_MASK=4				error-correction level of the TMDS decoder: RAW = no correction; DEBOUNCE1 = 1-cycle debouncing; DEBOUNCE1_8 = 1+8-cycle debouncing; DEBOUNCE_SYNC_MASK = 1+8-cycle debouncing plus DE masking of the VS / HS transitions; DEBOUNCE_SYNC_DE8_MASK = as 3 plus masking of the first 8 DE lines			compile		P71.B7 of port D2
+P72.B7.nlfw	72	0x72B7		HDMIRX_PORT3_ERR_CORR	nlfw	4:0	RW	0								compile		P71.B7 of port D2
+P72.B8	72	0x72B8		HDMIRX_PORT3_DEEP_PHASE		7:0	-	0x04					deep colour phase control (auto)			compile		P71.B8 of port D2
+P72.B8.b8_dummy_bit7654	72	0x72B8		HDMIRX_PORT3_DEEP_PHASE	b8_dummy_bit7654	7:4	RO	0								compile		P71.B8 of port D2
+P72.B8.dpc_clk_source	72	0x72B8		HDMIRX_PORT3_DEEP_PHASE	dpc_clk_source	3:3	RW	0								compile		P71.B8 of port D2
+P72.B8.dpc_auto	72	0x72B8		HDMIRX_PORT3_DEEP_PHASE	dpc_auto	2:2	RW	1								compile		P71.B8 of port D2
+P72.B8.dpc_default_ph	72	0x72B8		HDMIRX_PORT3_DEEP_PHASE	dpc_default_ph	1:1	RW	0								compile		P71.B8 of port D2
+P72.B8.dpc_pp_valid	72	0x72B8		HDMIRX_PORT3_DEEP_PHASE	dpc_pp_valid	0:0	RW	0								compile		P71.B8 of port D2
+P72.B9	72	0x72B9		HDMIRX_PORT3_PORCH_CTRL		7:0	-	0x80					TMDS bypass and background (porch) colour select			compile		P71.B9 of port D2
+P72.B9.tmds_bypass	72	0x72B9		HDMIRX_PORT3_PORCH_CTRL	tmds_bypass	7:7	RW	1								compile		P71.B9 of port D2
+P72.B9.rgb_yuv_sel_w	72	0x72B9		HDMIRX_PORT3_PORCH_CTRL	rgb_yuv_sel_w	6:6	WO	0								compile		P71.B9 of port D2
+P72.B9.spare	72	0x72B9		HDMIRX_PORT3_PORCH_CTRL	spare	5:1	RO	0								compile		P71.B9 of port D2
+P72.B9.rgb_yuv_sel	72	0x72B9		HDMIRX_PORT3_PORCH_CTRL	rgb_yuv_sel	0:0	RO	0								compile		P71.B9 of port D2
+P72.CC	72	0x72CC		HDMIRX_PORT3_PKT_SEEN		7:0	-	0					packet reception status: GCP / AVI-type packet seen (bits 6:5, W1C), null packets, packet variation			compile		P71.CC of port D2
+P72.CC.nps	72	0x72CC		HDMIRX_PORT3_PKT_SEEN	nps	7:7	RO	0								compile		P71.CC of port D2
+P72.CC.pis	72	0x72CC		HDMIRX_PORT3_PKT_SEEN	pis	6:5	W1C	0	AVI=1;GCP=2							compile		P71.CC of port D2
+P72.CC.pvs	72	0x72CC		HDMIRX_PORT3_PKT_SEEN	pvs	4:0	W1C	0					packet-variation flags (bit 0 = AVI variation with [41] bit 0), write 1 to clear			compile		P71.CC of port D2
+P72.CA[00]	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT		7:0	-	0x30					HDMI/DVI mode detection: packet-input flags (W1C), DVI audio clock mode, detection method, manual mode			compile		P71.CA[00] of port D2
+P72.CA[00].pis2	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	pis2	7:7	W1C	0					packet input status (W1C)			compile		P71.CA[00] of port D2
+P72.CA[00].pis3	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	pis3	6:6	W1C	0								compile		P71.CA[00] of port D2
+P72.CA[00].dvi_aclk_mode	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	dvi_aclk_mode	5:5	RW	1								compile		P71.CA[00] of port D2
+P72.CA[00].packet_ignore	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	packet_ignore	4:4	RW	1					HDMI/DVI detection method			compile		P71.CA[00] of port D2
+P72.CA[00].mode	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	mode	3:3	RW	0					manual (1) or automatic (0) HDMI/DVI decision			compile		P71.CA[00] of port D2
+P72.CA[00].msmode	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	msmode	2:2	RW	0								compile		P71.CA[00] of port D2
+P72.CA[00].cabs	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	cabs	1:1	RW	0					HDMI detection condition select			compile		P71.CA[00] of port D2
+P72.CA[00].fcddip	72	0x72CA	0x00	HDMIRX_PORT3_P_DETECT	fcddip	0:0	RW	0								compile		P71.CA[00] of port D2
+P72.CA[02]	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH		7:0	-	0					BCH error handling of data islands			compile		P71.CA[02] of port D2
+P72.CA[02].bch_irq	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	bch_irq	7:7	RW	0					IRQ enable: 2-bit BCH error			compile		P71.CA[02] of port D2
+P72.CA[02].bch_flag_clr_dvi	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	bch_flag_clr_dvi	6:6	RW	0								compile		P71.CA[02] of port D2
+P72.CA[02].spcss	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	spcss	5:5	RW	0								compile		P71.CA[02] of port D2
+P72.CA[02].enrwe	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	enrwe	4:4	RW	0								compile		P71.CA[02] of port D2
+P72.CA[02].bche	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	bche	3:3	RW	0								compile		P71.CA[02] of port D2
+P72.CA[02].bches	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	bches	2:2	W1C	0								compile		P71.CA[02] of port D2
+P72.CA[02].bches2	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	bches2	1:1	W1C	0								compile		P71.CA[02] of port D2
+P72.CA[02].packet_bch_error	72	0x72CA	0x02	HDMIRX_PORT3_P_BCH	packet_bch_error	0:0	RW	0								compile		P71.CA[02] of port D2
+P72.CA[30]	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL		7:0	-	0					AV mute and output control: video clock output enable (bit 3), audio output/mute			compile		P71.CA[30] of port D2
+P72.CA[30].avmute_win_en	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	avmute_win_en	7:7	RW	0								compile		P71.CA[30] of port D2
+P72.CA[30].auido_output_en	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	auido_output_en	6:6	RW	0								compile		P71.CA[30] of port D2
+P72.CA[30].aomc	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	aomc	5:5	RW	0								compile		P71.CA[30] of port D2
+P72.CA[30].awd	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	awd	4:4	RW	0								compile		P71.CA[30] of port D2
+P72.CA[30].ve	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	ve	3:3	RW	0					video clock output enable (cleared by the video watchdog)			compile		P71.CA[30] of port D2
+P72.CA[30].ampic	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	ampic	2:2	RW	0								compile		P71.CA[30] of port D2
+P72.CA[30].vdpic	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	vdpic	1:1	RW	0								compile		P71.CA[30] of port D2
+P72.CA[30].irq_pin_inverse	72	0x72CA	0x30	HDMIRX_PORT3_P_AVMUTE_CTRL	irq_pin_inverse	0:0	RW	0								compile		P71.CA[30] of port D2
+P72.CA[31]	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0		7:0	-	0x80					watchdog control 0: auto set AV mute (bit 7) and audio watchdogs			compile		P71.CA[31] of port D2
+P72.CA[31].asmfe	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	asmfe	7:7	RW	1								compile		P71.CA[31] of port D2
+P72.CA[31].load_d_code	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	load_d_code	6:6	RW4	0			unknown					compile		P71.CA[31] of port D2
+P72.CA[31].audio_wd_by_vic	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	audio_wd_by_vic	5:5	RW	0								compile		P71.CA[31] of port D2
+P72.CA[31].awdct	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	awdct	4:4	RW	0								compile		P71.CA[31] of port D2
+P72.CA[31].rsv3_3	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	Reserved	3:3	RSV	0								compile		P71.CA[31] of port D2
+P72.CA[31].awdfo	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	awdfo	2:2	RW	0								compile		P71.CA[31] of port D2
+P72.CA[31].awdfu	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	awdfu	1:1	RW	0								compile		P71.CA[31] of port D2
+P72.CA[31].ct	72	0x72CA	0x31	HDMIRX_PORT3_P_WDG0	ct	0:0	RW	0								compile		P71.CA[31] of port D2
+P72.CA[32]	72	0x72CA	0x32	HDMIRX_PORT3_P_WDG1		7:0	-	0					watchdog control 1: video watchdog mode (bit 5), X value			compile		P71.CA[32] of port D2
+P72.CA[32].awdck	72	0x72CA	0x32	HDMIRX_PORT3_P_WDG1	awdck	7:7	RW	0								compile		P71.CA[32] of port D2
+P72.CA[32].awdlf	72	0x72CA	0x32	HDMIRX_PORT3_P_WDG1	awdlf	6:6	RW	0								compile		P71.CA[32] of port D2
+P72.CA[32].vwdmod	72	0x72CA	0x32	HDMIRX_PORT3_P_WDG1	vwdmod	5:5	RW	0								compile		P71.CA[32] of port D2
+P72.CA[32].vwdact	72	0x72CA	0x32	HDMIRX_PORT3_P_WDG1	vwdact	4:4	RW	0								compile		P71.CA[32] of port D2
+P72.CA[32].xv	72	0x72CA	0x32	HDMIRX_PORT3_P_WDG1	xv	3:0	RW	0	PLAY=3				packet check count			compile		P71.CA[32] of port D2
+P72.CA[41]	72	0x72CA	0x41	HDMIRX_PORT3_P_PKT_WDG		7:0	-	0					video watchdog on packet variation (bit 0 = AVI change)			compile		P71.CA[41] of port D2
+P72.CA[41].hdmi_ca41_dummy_msb	72	0x72CA	0x41	HDMIRX_PORT3_P_PKT_WDG	hdmi_ca41_dummy_msb	7:5	RO	0								compile		P71.CA[41] of port D2
+P72.CA[41].vwdpvsb	72	0x72CA	0x41	HDMIRX_PORT3_P_PKT_WDG	vwdpvsb	4:0	RW	0								compile		P71.CA[41] of port D2
+P72.CA[43]	72	0x72CA	0x43	HDMIRX_PORT3_P_SLOT0_TYPE		7:0	-	0					packet type captured in reserved packet slot 0			compile		P71.CA[43] of port D2
+P72.CA[43].pt0	72	0x72CA	0x43	HDMIRX_PORT3_P_SLOT0_TYPE	pt0	7:0	RW	0								compile		P71.CA[43] of port D2
+P72.CA[44]	72	0x72CA	0x44	HDMIRX_PORT3_P_SLOT1_TYPE		7:0	-	0					packet type captured in reserved packet slot 1			compile		P71.CA[44] of port D2
+P72.CA[44].pt1	72	0x72CA	0x44	HDMIRX_PORT3_P_SLOT1_TYPE	pt1	7:0	RW	0								compile		P71.CA[44] of port D2
+P72.CA[45]	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0		7:0	-	0xFF					packet variation status enables, byte 0			compile		P71.CA[45] of port D2
+P72.CA[45].pvsef7	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef7	7:7	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef6	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef6	6:6	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef5	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef5	5:5	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef4	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef4	4:4	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef3	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef3	3:3	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef2	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef2	2:2	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef1	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef1	1:1	RW	1								compile		P71.CA[45] of port D2
+P72.CA[45].pvsef0	72	0x72CA	0x45	HDMIRX_PORT3_P_PKT_VAR0	pvsef0	0:0	RW	1								compile		P71.CA[45] of port D2
+P72.CA[46]	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1		7:0	-	0xFF					packet variation status enables, byte 1			compile		P71.CA[46] of port D2
+P72.CA[46].pvsef18	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef18	7:7	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef17	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef17	6:6	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef16	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef16	5:5	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef15	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef15	4:4	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef14	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef14	3:3	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef13	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef13	2:2	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef12	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef12	1:1	RW	1								compile		P71.CA[46] of port D2
+P72.CA[46].pvsef8	72	0x72CA	0x46	HDMIRX_PORT3_P_PKT_VAR1	pvsef8	0:0	RW	1								compile		P71.CA[46] of port D2
+P72.CA[47]	72	0x72CA	0x47	HDMIRX_PORT3_P_PKT_VAR2		7:0	-	0x0F					packet variation status enables, byte 2 (bits 3:0)			compile		P71.CA[47] of port D2
+P72.CA[47].hdmi_ca47_dummy_msb	72	0x72CA	0x47	HDMIRX_PORT3_P_PKT_VAR2	hdmi_ca47_dummy_msb	7:4	RO	0								compile		P71.CA[47] of port D2
+P72.CA[47].pvsef22	72	0x72CA	0x47	HDMIRX_PORT3_P_PKT_VAR2	pvsef22	3:3	RW	1								compile		P71.CA[47] of port D2
+P72.CA[47].pvsef21	72	0x72CA	0x47	HDMIRX_PORT3_P_PKT_VAR2	pvsef21	2:2	RW	1								compile		P71.CA[47] of port D2
+P72.CA[47].pvsef20	72	0x72CA	0x47	HDMIRX_PORT3_P_PKT_VAR2	pvsef20	1:1	RW	1								compile		P71.CA[47] of port D2
+P72.CA[47].pvsef19	72	0x72CA	0x47	HDMIRX_PORT3_P_PKT_VAR2	pvsef19	0:0	RW	1								compile		P71.CA[47] of port D2
+P72.CA[60]	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL		7:0	-	0					interrupts of the HDMI decoder: its pending flag and the enables of its sources			compile		P71.CA[60] of port D2
+P72.CA[60].pending	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	pending	7:7	W1C	0					comes up when a source stops, with every enable 0 too, and holds INT0; write 1 to clear			compile		P71.CA[60] of port D2
+P72.CA[60].avmute	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	avmute	6:6	RW	0					IRQ enable: AV mute			compile		P71.CA[60] of port D2
+P72.CA[60].fifod	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	fifod	5:5	RW	0					IRQ enable: depth of the audio FIFO			compile		P71.CA[60] of port D2
+P72.CA[60].act	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	act	4:4	RW	0					IRQ enable: audio clock tracking			compile		P71.CA[60] of port D2
+P72.CA[60].apll	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	apll	3:3	RW	0					IRQ enable: audio PLL			compile		P71.CA[60] of port D2
+P72.CA[60].afifoo	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	afifoo	2:2	RW	0					IRQ enable: audio FIFO overflow			compile		P71.CA[60] of port D2
+P72.CA[60].afifou	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	afifou	1:1	RW	0					IRQ enable: audio FIFO underflow			compile		P71.CA[60] of port D2
+P72.CA[60].vc	72	0x72CA	0x60	HDMIRX_PORT3_P_IRQ_CTRL	vc	0:0	RW	0					IRQ enable: video clock changed			compile		P71.CA[60] of port D2
+P72.CA[80]	72	0x72CA	0x80	HDMIRX_PORT3_P_DEEP_SET0		7:0	-	0x80					deep colour PLL mode and phase error counters			compile		P71.CA[80] of port D2
+P72.CA[80].dpc_en	72	0x72CA	0x80	HDMIRX_PORT3_P_DEEP_SET0	dpc_en	7:7	RW	1								compile		P71.CA[80] of port D2
+P72.CA[80].phase_errcnt_in	72	0x72CA	0x80	HDMIRX_PORT3_P_DEEP_SET0	phase_errcnt_in	6:4	RW	0								compile		P71.CA[80] of port D2
+P72.CA[80].phase_clrcnt_in	72	0x72CA	0x80	HDMIRX_PORT3_P_DEEP_SET0	phase_clrcnt_in	3:1	RW	0								compile		P71.CA[80] of port D2
+P72.CA[80].phase_clr_sel	72	0x72CA	0x80	HDMIRX_PORT3_P_DEEP_SET0	phase_clr_sel	0:0	RW	0								compile		P71.CA[80] of port D2
+P72.A3	72	0x72A3		HDMIRX_PORT3_CRC_DONE		7:0	-	0					CRC of the decoded picture: result flag			compile		P71.A3 of port D2
+P72.A3.crc_done	72	0x72A3		HDMIRX_PORT3_CRC_DONE	crc_done	7	RO	0					1: the result can be read			compile		P71.A3 of port D2
+P72.A5	72	0x72A5		HDMIRX_PORT3_CRC_OUT		7:0	-	0					CRC of the decoded picture, 48 bits: six reads, high byte first			compile		P71.A5 of port D2
+P72.A5.crc	72	0x72A5		HDMIRX_PORT3_CRC_OUT	crc	7:0	RO	0								compile		P71.A5 of port D2
+P72.0B	72	0x720B		HDMIRX_PORT3_CED_ENABLE		7:0	-	0					character error detection (CED) enables and per-channel valid flags			compile		P71.0B of port D2
+P72.0B.err_det_en_ch0	72	0x720B		HDMIRX_PORT3_CED_ENABLE	err_det_en_ch0	7	RW	0	OFF=0x0;ON=0x1				character error detection of channel 0 on			compile		P71.0B of port D2
+P72.0B.err_det_en_ch1	72	0x720B		HDMIRX_PORT3_CED_ENABLE	err_det_en_ch1	6	RW	0	OFF=0x0;ON=0x1				character error detection of channel 1 on			compile		P71.0B of port D2
+P72.0B.err_det_en_ch2	72	0x720B		HDMIRX_PORT3_CED_ENABLE	err_det_en_ch2	5	RW	0	OFF=0x0;ON=0x1				character error detection of channel 2 on			compile		P71.0B of port D2
+P72.0B.valid_ch0	72	0x720B		HDMIRX_PORT3_CED_ENABLE	valid_ch0	4	RW	0	OFF=0x0;ON=0x1				channel 0 counted as valid by the error detection			compile		P71.0B of port D2
+P72.0B.valid_ch1	72	0x720B		HDMIRX_PORT3_CED_ENABLE	valid_ch1	3	RW	0	OFF=0x0;ON=0x1				channel 1 counted as valid by the error detection			compile		P71.0B of port D2
+P72.0B.valid_ch2	72	0x720B		HDMIRX_PORT3_CED_ENABLE	valid_ch2	2	RW	0	OFF=0x0;ON=0x1				channel 2 counted as valid by the error detection			compile		P71.0B of port D2
+P72.0B.Dummy	72	0x720B		HDMIRX_PORT3_CED_ENABLE	Dummy	1	RW	0								compile		P71.0B of port D2
+P72.0B.err_cnt_sel	72	0x720B		HDMIRX_PORT3_CED_ENABLE	err_cnt_sel	0	RW	0								compile		P71.0B of port D2
+P72.14	72	0x7214		HDMIRX_PORT3_CED_CH2		7:0	-	0x40					CED 1 kHz divisor high bits and error-count bound high nibble			compile		P71.14 of port D2
+P72.14.err_clk_1k_div	72	0x7214		HDMIRX_PORT3_CED_CH2	err_clk_1k_div	7:6	RW	1	LQ_PROXY=0x1				error-count time base divider; LQ_PROXY = the set-up of the link quality proxy			compile		P71.14 of port D2
+P72.14.ced_update_ie_ch2	72	0x7214		HDMIRX_PORT3_CED_CH2	ced_update_ie_ch2	5	RW	0	OFF=0x0;ON=0x1				interrupt on the channel 2 update flag			compile		P71.14 of port D2
+P72.14.ced_update_ch2	72	0x7214		HDMIRX_PORT3_CED_CH2	ced_update_ch2	4	RO	0								compile		P71.14 of port D2
+P72.14.err_cnt_bound	72	0x7214		HDMIRX_PORT3_CED_CH2	err_cnt_bound	3:0	RW	0					error-count threshold for the lock flag, bits 11:8 = pixel clock in MHz, high part			compile		P71.14 of port D2
+P72.15	72	0x7215		HDMIRX_PORT3_CED_BOUND_L		7:0	-	0					character error detection: lock bound, low byte			compile		P71.15 of port D2
+P72.15.err_cnt_bound	72	0x7215		HDMIRX_PORT3_CED_BOUND_L	err_cnt_bound	7:0	RW	0					error-count threshold for the lock flag, bits 7:0 = pixel clock in MHz			compile		P71.15 of port D2
+P72.16	72	0x7216		HDMIRX_PORT3_CED_CH1		7:0	-	0								compile		P71.16 of port D2
+P72.16.ced_update_ie_ch1	72	0x7216		HDMIRX_PORT3_CED_CH1	ced_update_ie_ch1	7	RW	0	OFF=0x0;ON=0x1				interrupt on the channel 1 update flag			compile		P71.16 of port D2
+P72.16.ced_update_ch1	72	0x7216		HDMIRX_PORT3_CED_CH1	ced_update_ch1	6	RO	0								compile		P71.16 of port D2
+P72.16.err_cnt_bound_pre	72	0x7216		HDMIRX_PORT3_CED_CH1	err_cnt_bound_pre	5:0	RW	0								compile		P71.16 of port D2
+P72.17.	72	0x7217		HDMIRX_PORT3_CED_CH0		7:0	-	0					CED update and lock flags per channel; bits 2:0 lock-transition flags			compile		P71.17. of port D2
+P72.17.ced_update_ie_ch0	72	0x7217		HDMIRX_PORT3_CED_CH0	ced_update_ie_ch0	7	RW	0	OFF=0x0;ON=0x1				IRQ enable: CED update channel 0			compile		P71.17 of port D2
+P72.17.ced_update_ch0	72	0x7217		HDMIRX_PORT3_CED_CH0	ced_update_ch0	6	RO	0								compile		P71.17 of port D2
+P72.17.lock_ch2	72	0x7217		HDMIRX_PORT3_CED_CH0	lock_ch2	5	RO	0					channel 2 locked (character errors below the bound)			compile		P71.17 of port D2
+P72.17.lock_ch1	72	0x7217		HDMIRX_PORT3_CED_CH0	lock_ch1	4	RO	0					channel 1 locked			compile		P71.17 of port D2
+P72.17.lock_ch0	72	0x7217		HDMIRX_PORT3_CED_CH0	lock_ch0	3	RO	0					channel 0 locked			compile		P71.17 of port D2
+P72.17.lock_tra_ch2	72	0x7217		HDMIRX_PORT3_CED_CH0	lock_tra_ch2	2	W1C	0								compile		P71.17 of port D2
+P72.17.lock_tra_ch1	72	0x7217		HDMIRX_PORT3_CED_CH0	lock_tra_ch1	1	W1C	0								compile		P71.17 of port D2
+P72.17.lock_tra_ch0	72	0x7217		HDMIRX_PORT3_CED_CH0	lock_tra_ch0	0	W1C	0								compile		P71.17 of port D2
+P72.18	72	0x7218		HDMIRX_PORT3_CED_CTRL		7:0	-	0x60					CED update threshold and lock-transition IRQ enables			compile		P71.18 of port D2
+P72.18.ced_update_num	72	0x7218		HDMIRX_PORT3_CED_CTRL	ced_update_num	7:5	RW	3	LQ_PROXY=0x3				update count of the character error flags; LQ_PROXY = the set-up of the link quality proxy			compile		P71.18 of port D2
+P72.18.err_update_once	72	0x7218		HDMIRX_PORT3_CED_CTRL	err_update_once	4	RW	0								compile		P71.18 of port D2
+P72.18.err_clk_1s_sel	72	0x7218		HDMIRX_PORT3_CED_CTRL	err_clk_1s_sel	3	RW	0								compile		P71.18 of port D2
+P72.18.lock_ie_ch2	72	0x7218		HDMIRX_PORT3_CED_CTRL	lock_ie_ch2	2	RW	0	OFF=0x0;ON=0x1				IRQ enable: channel 2 lock transition			compile		P71.18 of port D2
+P72.18.lock_ie_ch1	72	0x7218		HDMIRX_PORT3_CED_CTRL	lock_ie_ch1	1	RW	0	OFF=0x0;ON=0x1				IRQ enable: channel 1 lock transition			compile		P71.18 of port D2
+P72.18.lock_ie_ch0	72	0x7218		HDMIRX_PORT3_CED_CTRL	lock_ie_ch0	0	RW	0	OFF=0x0;ON=0x1				IRQ enable: channel 0 lock transition			compile		P71.18 of port D2
+P72.19	72	0x7219		HDMIRX_PORT3_SCDC_SLAVE		7:0	-	0xD4					SCDC slave (HDMI 2.0 status/control channel on the HDMI DDC): enable and 7-bit address			compile		P71.19 of port D2
+P72.19.en	72	0x7219		HDMIRX_PORT3_SCDC_SLAVE	en	7	RW	1					SCDC slave on the HDMI DDC			compile		P71.19 of port D2
+P72.19.scdc_slv_addr	72	0x7219		HDMIRX_PORT3_SCDC_SLAVE	scdc_slv_addr	6:0	RW	0x54					SCDC slave address (7-bit)			compile		P71.19 of port D2
+P72.A7.ecc	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	ecc	3	RW	0					clock channel enable			compile		P71.A7 of port D2
+P72.A7.erip	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	erip	2	RW	0					red data channel enable			compile		P71.A7 of port D2
+P72.A7.egip	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	egip	1	RW	0					green data channel enable			compile		P71.A7 of port D2
+P72.A7.ebip	72	0x72A7		HDMIRX_PORT3_INPUT_CTRL	ebip	0	RW	0					blue data channel enable			compile		P71.A7 of port D2
+P72.A9	72	0x72A9		HDCP_PORT3_RX_FLAGS		7:0	-	0					HDCP 1.x DDC event flags (W1C), key SRAM access mode, slave-hit IRQ enable, TMDS watchdog			compile		P71.A9 of port D2
+P72.A9.wr_aksv_flag	72	0x72A9		HDCP_PORT3_RX_FLAGS	wr_aksv_flag	7	W1C	0	CLEAR=1							compile		P71.A9 of port D2
+P72.A9.rd_ri_flag	72	0x72A9		HDCP_PORT3_RX_FLAGS	rd_ri_flag	6	W1C	0								compile		P71.A9 of port D2
+P72.A9.rd_bksv_flag	72	0x72A9		HDCP_PORT3_RX_FLAGS	rd_bksv_flag	5	W1C	0								compile		P71.A9 of port D2
+P72.A9.hdcp_key_access_mode	72	0x72A9		HDCP_PORT3_RX_FLAGS	hdcp_key_access_mode	4	RW4	0	AUTO=1		unknown					compile		P71.A9 of port D2
+P72.A9.hdcp_key_access_right	72	0x72A9		HDCP_PORT3_RX_FLAGS	hdcp_key_access_right	3	RO	0								compile		P71.A9 of port D2
+P72.A9.hit_i2c_slave_flag	72	0x72A9		HDCP_PORT3_RX_FLAGS	hit_i2c_slave_flag	2	W1C	0								compile		P71.A9 of port D2
+P72.A9.hit_i2c_slave	72	0x72A9		HDCP_PORT3_RX_FLAGS	hit_i2c_slave	1	RW	0					IRQ enable: HDCP slave address hit on the DDC			compile		P71.A9 of port D2
+P72.A9.tmds_wd	72	0x72A9		HDCP_PORT3_RX_FLAGS	tmds_wd	0	RW	0					TMDS watchdog that can stop the display PLL on input errors			compile		P71.A9 of port D2
+P72.AA	72	0x72AA		HDCP_PORT3_RX_IRQ_EN		7:0	-	2					HDCP IRQ enables (AKSV, Ri, BKSV) and HDCP key BIST			compile		P71.AA of port D2
+P72.AA.hdcp_key_bist_clk_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	hdcp_key_bist_clk_en	7	RW	0								compile		P71.AA of port D2
+P72.AA.hdcp_csb_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	hdcp_csb_en	6	RW	0								compile		P71.AA of port D2
+P72.AA.hdcp_enc_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	hdcp_enc_en	5	RO	0								compile		P71.AA of port D2
+P72.AA.irq_aksv_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	irq_aksv_en	4	RW	0	ON=1				IRQ enable: source wrote AKSV			compile		P71.AA of port D2
+P72.AA.irq_ri_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	irq_ri_en	3	RW	0								compile		P71.AA of port D2
+P72.AA.irq_bksv_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	irq_bksv_en	2	RW	0								compile		P71.AA of port D2
+P72.AA.hdcp_cbus_feedback_en	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	hdcp_cbus_feedback_en	1	RW	1								compile		P71.AA of port D2
+P72.AA.hdcp_key_bist_rst_n	72	0x72AA		HDCP_PORT3_RX_IRQ_EN	hdcp_key_bist_rst_n	0	RW	0								compile		P71.AA of port D2
+P72.AE	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL		7:0	-	0					HDCP key memory arbiter / BIST and the key-ready flag of the HDCP 1.4 receiver			compile		P71.AE of port D2
+P72.AE.avmute_flag	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	avmute_flag	7	RW	0					ignore AVMUTE			compile		P71.AE of port D2
+P72.AE.sram_arbiter_mode_sel	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	sram_arbiter_mode_sel	6	RW4	0			unknown		HDMI / DP key memory arbiter mode			compile		P71.AE of port D2
+P72.AE.hdcp_bist_en	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	hdcp_bist_en	5	RW	0					key memory BIST			compile		P71.AE of port D2
+P72.AE.drf_hdcp_bist_en	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	drf_hdcp_bist_en	4	RW	0					key memory data-retention BIST			compile		P71.AE of port D2
+P72.AE.hdcp_drf_test_resume	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	hdcp_drf_test_resume	3	RW	0					data-retention test resume			compile		P71.AE of port D2
+P72.AE.hdcp_drf_start_pause	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	hdcp_drf_start_pause	2	RO	0					data-retention test pause			compile		P71.AE of port D2
+P72.AE.hdcp_key_rdy	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	hdcp_key_rdy	1	RW	0	ON=1				key ready: set after the source wrote Aksv; the hardware computes Km / R0 (H8)			compile		P71.AE of port D2
+P72.AE.authst_mode_sel	72	0x72AE		HDCP_PORT3_RX_KEY_CTRL	authst_mode_sel	0	RW	0	ON=1				authentication mode select: 1 during and after the key load (H7)			compile		P71.AE of port D2
+P72.AF	72	0x72AF		HDMIRX_PORT3_MODE_CTRL		7:0	-	0					DVI encryption mode (OESS) selection			compile		P71.AF of port D2
+P72.AF.af_dummy_bit7	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	af_dummy_bit7	7	RO	0								compile		P71.AF of port D2
+P72.AF.arbiter_state	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	arbiter_state	6:5	RO	0								compile		P71.AF of port D2
+P72.AF.arbiter_priority_sel	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	arbiter_priority_sel	4	RW4	0			unknown					compile		P71.AF of port D2
+P72.AF.vs_inv	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	vs_inv	3	RW	0								compile		P71.AF of port D2
+P72.AF.hs_inv	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	hs_inv	2	RW	0								compile		P71.AF of port D2
+P72.AF.af_dummy_bit1	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	af_dummy_bit1	1	RW	0								compile		P71.AF of port D2
+P72.AF.dvi	72	0x72AF		HDMIRX_PORT3_MODE_CTRL	dvi	0	RW	0								compile		P71.AF of port D2
+P72.BA	72	0x72BA		HDMIRX_PORT3_PORCH_R_H		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P71.BA of port D2
+P72.BA.tmds_rout_h	72	0x72BA		HDMIRX_PORT3_PORCH_R_H	tmds_rout_h	7:0	RW	0	YCC=0x80							compile		P71.BA of port D2
+P72.BB	72	0x72BB		HDMIRX_PORT3_PORCH_R_L		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P71.BB of port D2
+P72.BB.tmds_rout_l	72	0x72BB		HDMIRX_PORT3_PORCH_R_L	tmds_rout_l	7:0	RW	0								compile		P71.BB of port D2
+P72.BC	72	0x72BC		HDMIRX_PORT3_PORCH_G_H		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P71.BC of port D2
+P72.BC.tmds_gout_h	72	0x72BC		HDMIRX_PORT3_PORCH_G_H	tmds_gout_h	7:0	RW	0	YCC=0x10							compile		P71.BC of port D2
+P72.BD	72	0x72BD		HDMIRX_PORT3_PORCH_G_L		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P71.BD of port D2
+P72.BD.tmds_gout_l	72	0x72BD		HDMIRX_PORT3_PORCH_G_L	tmds_gout_l	7:0	RW	0								compile		P71.BD of port D2
+P72.BE	72	0x72BE		HDMIRX_PORT3_PORCH_B_H		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P71.BE of port D2
+P72.BE.tmds_bout_h	72	0x72BE		HDMIRX_PORT3_PORCH_B_H	tmds_bout_h	7:0	RW	0	YCC=0x80							compile		P71.BE of port D2
+P72.BF	72	0x72BF		HDMIRX_PORT3_PORCH_B_L		7:0	-	0					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			compile		P71.BF of port D2
+P72.BF.tmds_bout_l	72	0x72BF		HDMIRX_PORT3_PORCH_B_L	tmds_bout_l	7:0	RW	0								compile		P71.BF of port D2
+P72.C0	72	0x72C0		HDCP_PORT3_RX_CTRL		7:0	-	0x80					HDCP control; bits 6:5 report the input HSYNC/VSYNC polarity			compile		P71.C0 of port D2
+P72.C0.ac_mod	72	0x72C0		HDCP_PORT3_RX_CTRL	ac_mod	7	RW	1	ON=1							compile		P71.C0 of port D2
+P72.C0.ihsp	72	0x72C0		HDCP_PORT3_RX_CTRL	ihsp	6	RO	0					input HSYNC polarity seen by the HDCP block			compile		P71.C0 of port D2
+P72.C0.ivsp	72	0x72C0		HDCP_PORT3_RX_CTRL	ivsp	5	RO	0					input VSYNC polarity seen by the HDCP block			compile		P71.C0 of port D2
+P72.C0.invvs	72	0x72C0		HDCP_PORT3_RX_CTRL	invvs	4	RW	0								compile		P71.C0 of port D2
+P72.C0.ivspm	72	0x72C0		HDCP_PORT3_RX_CTRL	ivspm	3	RW	0								compile		P71.C0 of port D2
+P72.C0.maddf	72	0x72C0		HDCP_PORT3_RX_CTRL	maddf	2	RW	0								compile		P71.C0 of port D2
+P72.C0.dkapde	72	0x72C0		HDCP_PORT3_RX_CTRL	dkapde	1	RW4	0	ON=1		unknown					compile		P71.C0 of port D2
+P72.C0.enable	72	0x72C0		HDCP_PORT3_RX_CTRL	enable	0	RW	0	ON=1				HDCP 1.x decryption enable			compile		P71.C0 of port D2
+P72.C8	72	0x72C8		HDMIRX_PORT3_PORT_AUTOINC		7:0	-	0					HDMI port address auto increment			compile		P71.C8 of port D2
+P72.C8.c8_dummy_msb	72	0x72C8		HDMIRX_PORT3_PORT_AUTOINC	c8_dummy_msb	7:1	RO	0								compile		P71.C8 of port D2
+P72.C8.aaif	72	0x72C8		HDMIRX_PORT3_PORT_AUTOINC	aaif	0	RW	0								compile		P71.C8 of port D2
+P72.CA	72	0x72CA		HDMIRX_PORT3_PORT_DATA		7:0	-	0x30					HDMI port data			compile		P71.CA of port D2
+P72.CA.hdmi_data_port	72	0x72CA		HDMIRX_PORT3_PORT_DATA	hdmi_data_port	7:0	RW	0x30								compile		P71.CA of port D2
+P72.CA[50]	72	0x72CA	0x50	HDMIRX_PORT3_P_VIDEO_CTRL		7:0	-	0					video control: even/odd flags (W1C), info-frame reference, down-sample control			compile		P71.CA[50] of port D2
+P72.CA[50].eoi	72	0x72CA	0x50	HDMIRX_PORT3_P_VIDEO_CTRL	eoi	7	RW	0								compile		P71.CA[50] of port D2
+P72.CA[50].eot	72	0x72CA	0x50	HDMIRX_PORT3_P_VIDEO_CTRL	eot	6	W1C	0								compile		P71.CA[50] of port D2
+P72.CA[50].se	72	0x72CA	0x50	HDMIRX_PORT3_P_VIDEO_CTRL	se	5	W1C	0								compile		P71.CA[50] of port D2
+P72.CA[50].rs	72	0x72CA	0x50	HDMIRX_PORT3_P_VIDEO_CTRL	rs	4	RW	0								compile		P71.CA[50] of port D2
+P72.CA[50].dsc	72	0x72CA	0x50	HDMIRX_PORT3_P_VIDEO_CTRL	dsc	3:0	RW4	0			unknown					compile		P71.CA[50] of port D2
+P72.CA[51]	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO		7:0	-	0x44					colour space / pixel repetition automation and HDMI/DVI change IRQ enable			compile		P71.CA[51] of port D2
+P72.CA[51].hdirq	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO	hdirq	7	RW	0					IRQ enable: HDMI/DVI change			compile		P71.CA[51] of port D2
+P72.CA[51].csam	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO	csam	6	RW	1								compile		P71.CA[51] of port D2
+P72.CA[51].csc	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO	csc	5:3	RW4	0			unknown					compile		P71.CA[51] of port D2
+P72.CA[51].prdsam	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO	prdsam	2	RW	1								compile		P71.CA[51] of port D2
+P72.CA[51].pucnr	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO	pucnr	1	WO	-					1 = take the last complete CTS / N pair into P02.CA[52]-[56]; without it they read 0			compile		P71.CA[51] of port D2
+P72.CA[51].pucsr	72	0x72CA	0x51	HDMIRX_PORT3_P_CSC_AUTO	pucsr	0	WO	-					1 = take the last complete channel status into P02.CA[57]-[5B]			compile		P71.CA[51] of port D2
+P72.CA[8A]	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET		7:0	-	0					HDMI audio path (audio PLL, sample clock tracking, FIFO, outputs)			compile		P71.CA[8A] of port D2
+P72.CA[8A].audio_freq_detect	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	audio_freq_detect	7	RW4	0			unknown					compile		P71.CA[8A] of port D2
+P72.CA[8A].auto_load_scode	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	auto_load_scode	6	RW	0								compile		P71.CA[8A] of port D2
+P72.CA[8A].awd_by_freqchange	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	awd_by_freqchange	5	RW	0								compile		P71.CA[8A] of port D2
+P72.CA[8A].awd_by_noaudio	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	awd_by_noaudio	4	RW	0								compile		P71.CA[8A] of port D2
+P72.CA[8A].irq_by_freqchange	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	irq_by_freqchange	3	RW	0								compile		P71.CA[8A] of port D2
+P72.CA[8A].irq_by_noaudio	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	irq_by_noaudio	2	RW	0								compile		P71.CA[8A] of port D2
+P72.CA[8A].freqchange	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	freqchange	1	W1C	0								compile		P71.CA[8A] of port D2
+P72.CA[8A].noaudio	72	0x72CA	0x8A	HDMIRX_PORT3_P_AUDIO_DET	noaudio	0	W1C	0								compile		P71.CA[8A] of port D2
+P72.CA[A9]	72	0x72CA	0xA9	HDMIRX_PORT3_P_PKT_VAR_FLAGS		7:0	-	0					packet variation status / enables of gamut-metadata and AVI sub-fields			compile		P71.CA[A9] of port D2
+P72.CA[A9].chg_gmt_cgsn	72	0x72CA	0xA9	HDMIRX_PORT3_P_PKT_VAR_FLAGS	chg_gmt_cgsn	7	RO	0								compile		P71.CA[A9] of port D2
+P72.CA[A9].chg_gmt_psc	72	0x72CA	0xA9	HDMIRX_PORT3_P_PKT_VAR_FLAGS	chg_gmt_psc	6	RO	0								compile		P71.CA[A9] of port D2
+P72.CA[A9].chg_gmt_nocmt	72	0x72CA	0xA9	HDMIRX_PORT3_P_PKT_VAR_FLAGS	chg_gmt_nocmt	5	RO	0								compile		P71.CA[A9] of port D2
+P72.CA[A9].hdmi_caa9_dummy_lsb	72	0x72CA	0xA9	HDMIRX_PORT3_P_PKT_VAR_FLAGS	hdmi_caa9_dummy_lsb	4:0	RO	0								compile		P71.CA[A9] of port D2
+P72.CA[AA]	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3		7:0	-	0xFF					packet variation status / enables of gamut-metadata and AVI sub-fields			compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_avi_enc_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_avi_enc_en	7	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_avi_itc_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_avi_itc_en	6	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_avi_q_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_avi_q_en	5	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_vsc_video_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_vsc_video_en	4	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_vsc_vic_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_vsc_vic_en	3	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_gmt_gmt_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_gmt_gmt_en	2	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_gmt_gbd_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_gmt_gbd_en	1	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AA].chg_gmt_nexf_en	72	0x72CA	0xAA	HDMIRX_PORT3_P_PKT_VAR3	chg_gmt_nexf_en	0	RW	1								compile		P71.CA[AA] of port D2
+P72.CA[AB]	72	0x72CA	0xAB	HDMIRX_PORT3_P_PKT_VAR4		7:0	-	0xE0					packet variation status / enables of gamut-metadata and AVI sub-fields			compile		P71.CA[AB] of port D2
+P72.CA[AB].chg_gmt_cgsn_en	72	0x72CA	0xAB	HDMIRX_PORT3_P_PKT_VAR4	chg_gmt_cgsn_en	7	RW	1								compile		P71.CA[AB] of port D2
+P72.CA[AB].chg_gmt_psc_en	72	0x72CA	0xAB	HDMIRX_PORT3_P_PKT_VAR4	chg_gmt_psc_en	6	RW	1								compile		P71.CA[AB] of port D2
+P72.CA[AB].chg_gmt_nocmt_en	72	0x72CA	0xAB	HDMIRX_PORT3_P_PKT_VAR4	chg_gmt_nocmt_en	5	RW	1								compile		P71.CA[AB] of port D2
+P72.CA[AB].hdmi_caab_dummy_lsb	72	0x72CA	0xAB	HDMIRX_PORT3_P_PKT_VAR4	hdmi_caab_dummy_lsb	4:0	RO	0								compile		P71.CA[AB] of port D2
+P72.CA[AF]	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE		7:0	-	0					MAC bit-error detection: enable, result load, period type			compile		P71.CA[AF] of port D2
+P72.CA[AF].rsv7_6	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE	Reserved	7:6	RSV	0								compile		P71.CA[AF] of port D2
+P72.CA[AF].bed_dbuf_rd_en	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE	bed_dbuf_rd_en	5	RW	0	OFF=0x0;ON=0x1				a write of 1 loads the results B1 and B6, which hold their value until the next one; the bit clears itself and reads 0 at once			compile		P71.CA[AF] of port D2
+P72.CA[AF].coef_update_en	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE	coef_update_en	4	RW4	0			unknown					compile		P71.CA[AF] of port D2
+P72.CA[AF].bed_en	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE	bed_en	3	RW4	0	OFF=0x0;ON=0x1		unknown		bit-error detection on; off sets both results to 0			compile		P71.CA[AF] of port D2
+P72.CA[AF].af_dummy_bit2	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE	af_dummy_bit2	2	RW	0								compile		P71.CA[AF] of port D2
+P72.CA[AF].bed_cnt_type	72	0x72CA	0xAF	HDMIRX_PORT3_P_BED_MODE	bed_cnt_type	1:0	RW	0	FRAME=0x0				unit of the counting period: 0 input frames; the databases also list 1 lines, 2 absolute time (not tried)			compile		P71.CA[AF] of port D2
+P72.CA[B1]	72	0x72CA	0xB1	HDMIRX_PORT3_P_BED_LINES		7:0	-	0					MAC bit-error detect: error lines accumulated in one valid period			compile		P71.CA[B1] of port D2
+P72.CA[B1].rsv7_6	72	0x72CA	0xB1	HDMIRX_PORT3_P_BED_LINES	Reserved	7:6	RSV	0								compile		P71.CA[B1] of port D2
+P72.CA[B1].acc_err_cnt	72	0x72CA	0xB1	HDMIRX_PORT3_P_BED_LINES	acc_err_cnt	5:0	RO	0					lines of one counting period over the disparity limit of CA[B0], saturates at 3F			compile		P71.CA[B1] of port D2
+P72.CA[B5]	72	0x72CA	0xB5	HDMIRX_PORT3_P_BED_CTRL		7:0	-	0					bit-error-detect counter period (7:6) and RSV packet IRQ enables (3:0)			compile		P71.CA[B5] of port D2
+P72.CA[B5].bed_cnt_period	72	0x72CA	0xB5	HDMIRX_PORT3_P_BED_CTRL	bed_cnt_period	7:6	RW	0	X1=0x0;X2=0x1;X4=0x2;X8=0x3				length of the counting period: 1, 2, 4 or 8 frames with bed_cnt_type FRAME			compile		P71.CA[B5] of port D2
+P72.CA[B5].b5_dummy_bit54	72	0x72CA	0xB5	HDMIRX_PORT3_P_BED_CTRL	b5_dummy_bit54	5:4	RW	0								compile		P71.CA[B5] of port D2
+P72.CA[B5].hmdi_rsvirq_en	72	0x72CA	0xB5	HDMIRX_PORT3_P_BED_CTRL	hmdi_rsvirq_en	3:0	RW	0								compile		P71.CA[B5] of port D2
+P72.CA[B6]	72	0x72CA	0xB6	HDMIRX_PORT3_P_BED_COUNT		7:0	-	0					MAC bit-error detect: errors counted in video and data-island periods			compile		P71.CA[B6] of port D2
+P72.CA[B6].data_err_cnt	72	0x72CA	0xB6	HDMIRX_PORT3_P_BED_COUNT	data_err_cnt	7:0	RO	0					errors of one counting period in video and data-island periods, saturates at FF; 0 on a clean link			compile		P71.CA[B6] of port D2
+P72.CA[B8]	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ		7:0	-	0					bit-error-detect flags (W1C 7:6), IRQ enables (5:4), watchdog enables (1:0)			compile		P71.CA[B8] of port D2
+P72.CA[B8].data_err_irq_flag	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	data_err_irq_flag	7	W1C	0								compile		P71.CA[B8] of port D2
+P72.CA[B8].acc_err_irq_flag	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	acc_err_irq_flag	6	W1C	0								compile		P71.CA[B8] of port D2
+P72.CA[B8].data_err_irq_en	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	data_err_irq_en	5	RW	0								compile		P71.CA[B8] of port D2
+P72.CA[B8].acc_err_irq_en	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	acc_err_irq_en	4	RW	0								compile		P71.CA[B8] of port D2
+P72.CA[B8].b8_dummy_bit32	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	b8_dummy_bit32	3:2	RW	0								compile		P71.CA[B8] of port D2
+P72.CA[B8].data_err_wd_en	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	data_err_wd_en	1	RW	0								compile		P71.CA[B8] of port D2
+P72.CA[B8].acc_err_wd_en	72	0x72CA	0xB8	HDMIRX_PORT3_P_BED_IRQ	acc_err_wd_en	0	RW	0								compile		P71.CA[B8] of port D2
+P72.CD	72	0x72CD		HDMIRX_PORT3_PKT_ADDR		7:0	-	0					packet storage SRAM address (InfoFrame bytes)			compile		P71.CD of port D2
+P72.CD.apss	72	0x72CD		HDMIRX_PORT3_PKT_ADDR	apss	7:0	RW	0								compile		P71.CD of port D2
+P72.CE	72	0x72CE		HDMIRX_PORT3_PKT_DATA		7:0	-	0					packet storage SRAM data			compile		P71.CE of port D2
+P72.CE.dpss	72	0x72CE		HDMIRX_PORT3_PKT_DATA	dpss	7:0	RO	0								compile		P71.CE of port D2
+P72.CE[04].byte	72	0x72CE	0x04	HDMIRX_PORT3_AVI_BYTE1	byte	7:0	RO	-					AVI InfoFrame data byte 1: colour format Y (bits 6:5: 0 RGB, 1 YCbCr 4:2:2, 2 YCbCr 4:4:4, 3 YCbCr 4:2:0), scan info (bits 1:0)			compile		P71.CE[04] of port D2
+P7C.00	7C	0x7C00		RXPHY_PORT3_LANE_RESET		7:0	-	0					digital part of the PHY per lane, 0 = in reset			compile		P7B.00 of port D2
+P7C.00.rst_n	7C	0x7C00		RXPHY_PORT3_LANE_RESET	rst_n	2:0	RW	0	ALL_ON=7							compile		P7B.00.rst_n of port D2
+P7C.05	7C	0x7C05		RXPHY_PORT3_DIG_MODE		7:0	-	0x40					interface of the digital part			compile		
+P7C.05.hdmi	7C	0x7C05		RXPHY_PORT3_DIG_MODE	hdmi	7	RW	0					1 HDMI, 0 DisplayPort; port D2 has no such bit in use			compile		
+P7C.0E	7C	0x7C0E		RXPHY_PORT3_READY_CLK		7:0	-	0					clock ready of the CMU: flags, and by hand			compile		P7A.0E of port D2
+P7C.0E.spare7	7C	0x7C0E		RXPHY_PORT3_READY_CLK	spare7	7	RW	0								compile		P7A.0E.spare7 of port D2
+P7C.0E.spare6	7C	0x7C0E		RXPHY_PORT3_READY_CLK	spare6	6	RW	0								compile		P7A.0E.spare6 of port D2
+P7C.0E.wdg_rst_flag	7C	0x7C0E		RXPHY_PORT3_READY_CLK	wdg_rst_flag	5	RO	0								compile		P7A.0E.wdg_rst_flag of port D2
+P7C.0E.clk_ready	7C	0x7C0E		RXPHY_PORT3_READY_CLK	clk_ready	4	RO	0								compile		P7A.0E.clk_ready of port D2
+P7C.0E.clk_ready_manual	7C	0x7C0E		RXPHY_PORT3_READY_CLK	clk_ready_manual	1	RW	0								compile		P7A.0E.clk_ready_manual of port D2
+P7C.0E.clk_out_manual	7C	0x7C0E		RXPHY_PORT3_READY_CLK	clk_out_manual	0	RW	0								compile		P7A.0E.clk_out_manual of port D2
+P7C.0F	7C	0x7C0F		RXPHY_PORT3_CMU_WDG		7:0	-	0x17					watchdog of the CMU			compile		P7A.0F of port D2
+P7C.0F.rst_width	7C	0x7C0F		RXPHY_PORT3_CMU_WDG	rst_width	7:6	RW	0								compile		P7A.0F.rst_width of port D2
+P7C.0F.ready_time	7C	0x7C0F		RXPHY_PORT3_CMU_WDG	ready_time	5:4	RW	1								compile		P7A.0F.ready_time of port D2
+P7C.0F.base_time	7C	0x7C0F		RXPHY_PORT3_CMU_WDG	base_time	3:1	RW	3								compile		P7A.0F.base_time of port D2
+P7C.0F.en	7C	0x7C0F		RXPHY_PORT3_CMU_WDG	en	0	RW	1								compile		P7A.0F.en of port D2
+P7C.10	7C	0x7C10		RXPHY_PORT3_READY_EQ		7:0	-	0x40					equaliser ready: time, or by hand			compile		P7A.10 of port D2
+P7C.10.ready_time	7C	0x7C10		RXPHY_PORT3_READY_EQ	ready_time	7:2	RW	16								compile		P7A.10.ready_time of port D2
+P7C.10.manual	7C	0x7C10		RXPHY_PORT3_READY_EQ	manual	1	RW	0								compile		P7A.10.manual of port D2
+P7C.10.manual_en	7C	0x7C10		RXPHY_PORT3_READY_EQ	manual_en	0	RW	0								compile		P7A.10.manual_en of port D2
+P7C.11	7C	0x7C11		RXPHY_PORT3_READY_DATA		7:0	-	0x40					data ready: time, or by hand			compile		P7A.11 of port D2
+P7C.11.ready_time	7C	0x7C11		RXPHY_PORT3_READY_DATA	ready_time	7:2	RW	16								compile		P7A.11.ready_time of port D2
+P7C.11.manual	7C	0x7C11		RXPHY_PORT3_READY_DATA	manual	1	RW	0								compile		P7A.11.manual of port D2
+P7C.11.manual_en	7C	0x7C11		RXPHY_PORT3_READY_DATA	manual_en	0	RW	0								compile		P7A.11.manual_en of port D2
+P7C.12	7C	0x7C12		RXPHY_PORT3_CDR_PATH		7:0	-	0x10					ready signals of lane 0 by hand, watchdog per lane or common			compile		P7A.12 of port D2
+P7C.12.lane_wdg	7C	0x7C12		RXPHY_PORT3_CDR_PATH	lane_wdg	4	RW	1								compile		P7A.12.lane_wdg of port D2
+P7C.12.data_out_l0	7C	0x7C12		RXPHY_PORT3_CDR_PATH	data_out_l0	3	RW	0								compile		P7A.12.data_out_l0 of port D2
+P7C.12.data_manual_l0	7C	0x7C12		RXPHY_PORT3_CDR_PATH	data_manual_l0	2	RW	0								compile		P7A.12.data_manual_l0 of port D2
+P7C.12.eq_out_l0	7C	0x7C12		RXPHY_PORT3_CDR_PATH	eq_out_l0	1	RW	0								compile		P7A.12.eq_out_l0 of port D2
+P7C.12.eq_manual_l0	7C	0x7C12		RXPHY_PORT3_CDR_PATH	eq_manual_l0	0	RW	0								compile		P7A.12.eq_manual_l0 of port D2
+P7C.17	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL		7:0	-	0xE0					receiver bias: input pairs, common mode, clock lane bias, power saving, mode			compile		P7A.17 of port D2
+P7C.17.p_pair_en	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	p_pair_en	7	RW	1					P input pairs on			compile		P7A.17.p_pair_en of port D2
+P7C.17.n_pair_en	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	n_pair_en	6	RW	1					N input pairs on			compile		P7A.17.n_pair_en of port D2
+P7C.17.vcom	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	vcom	5:4	RW	2	HDMI=1				receiver input common-mode voltage			compile		P7A.17.vcom of port D2
+P7C.17.ck_bias_boost	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	ck_bias_boost	3	RW	0					clock lane buffer current boost			compile		P7A.17.ck_bias_boost of port D2
+P7C.17.power_save	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	power_save	2	RW	0					clock recovery gives the reference clock only			compile		P7A.17.power_save of port D2
+P7C.17.mhl_mode	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	mhl_mode	1	RW	0					MHL mode			compile		P7A.17.mhl_mode of port D2
+P7C.17.level_manual	7C	0x7C17		RXPHY_PORT3_BIAS_CTRL	level_manual	0	RW	0					the termination code of RXPHY_TERM counts			compile		P7A.19.level_manual of port D2
+P7C.18	7C	0x7C18		RXPHY_PORT3_TERM		7:0	-	0					termination of the input: enables (7:4) and adjust (3:0)			compile		P7A.18 of port D2
+P7C.18.en	7C	0x7C18		RXPHY_PORT3_TERM	en	7:4	RW	0	OFF=0;ALL_ON=0xF				50 ohm termination per lane, the clock lane included			compile		P7A.18.en of port D2
+P7C.18.level	7C	0x7C18		RXPHY_PORT3_TERM	level	3:0	RW	0	HDMI=9				manual termination code; port D2 takes 8			compile		P7A.18.level of port D2
+P7C.19	7C	0x7C19		RXPHY_PORT3_TERM_CM		7:0	-	0x0C					common mode resistance, manual termination, signal detectors			compile		P7A.19 of port D2
+P7C.19.cm_level	7C	0x7C19		RXPHY_PORT3_TERM_CM	cm_level	2:0	RW	4	HDMI=6				manual code of the common mode resistance			compile		P7A.19.cm_level of port D2
+P7C.1A	7C	0x7C1A		RXPHY_PORT3_LANE_EN		7:0	-	0					per-lane receiver enable (7:4) and CDR enable (3:0)			compile		P7A.1A of port D2
+P7C.1A.rx_en	7C	0x7C1A		RXPHY_PORT3_LANE_EN	rx_en	7:4	RW	0	CLOCK_ONLY=8				lane receivers, bit 7 the clock lane			compile		P7A.1A.rx_en of port D2
+P7C.1A.cdr_en	7C	0x7C1A		RXPHY_PORT3_LANE_EN	cdr_en	3:0	RW	0					clock recovery per lane			compile		P7A.1A.cdr_en of port D2
+P7C.1B	7C	0x7C1B		RXPHY_PORT3_CMU_CTRL		7:0	-	0x10					CMU enable and reference select, amplifier of the MHL mode			compile		P7A.1B of port D2
+P7C.1B.on	7C	0x7C1B		RXPHY_PORT3_CMU_CTRL	on	7	RW	0					CMU on			compile		P7A.1B.on of port D2
+P7C.1B.mhl_amp_en	7C	0x7C1B		RXPHY_PORT3_CMU_CTRL	mhl_amp_en	4	RW	1					amplifier of the MHL mode on			compile		P7A.1B.mhl_amp_en of port D2
+P7C.1B.ok_bypass	7C	0x7C1B		RXPHY_PORT3_CMU_CTRL	ok_bypass	3	RW	0					calibration ready bit bypassed			compile		P7A.1B.ok_bypass of port D2
+P7C.1B.lane2_ref	7C	0x7C1B		RXPHY_PORT3_CMU_CTRL	lane2_ref	0	RW	0					lane 2 as the CMU			compile		P7A.1B.lane2_ref of port D2
+P7C.1C	7C	0x7C1C		RXPHY_PORT3_CMU_TEST		7:0	-	0x93					test output of the CMU, gain at a high rate			compile		P7A.1C of port D2
+P7C.1C.test_sel	7C	0x7C1C		RXPHY_PORT3_CMU_TEST	test_sel	7:5	RW	4								compile		P7A.1C.test_sel of port D2
+P7C.1C.test_hiz	7C	0x7C1C		RXPHY_PORT3_CMU_TEST	test_hiz	4	RW	1								compile		P7A.1C.test_hiz of port D2
+P7C.1C.test_mode	7C	0x7C1C		RXPHY_PORT3_CMU_TEST	test_mode	3	RW	0								compile		P7A.1C.test_mode of port D2
+P7C.1C.d2s_high_rate	7C	0x7C1C		RXPHY_PORT3_CMU_TEST	d2s_high_rate	1	RW	1								compile		P7A.1C.d2s_high_rate of port D2
+P7C.1D	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST		7:0	-	0x01					bias of the analog stages			compile		P7A.1D of port D2
+P7C.1D.ofs_adder	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST	ofs_adder	7	RW	0								compile		P7A.1D.ofs_adder of port D2
+P7C.1D.phase_rot	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST	phase_rot	6	RW	0								compile		P7A.1D.phase_rot of port D2
+P7C.1D.preamp	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST	preamp	5	RW	0								compile		P7A.1D.preamp of port D2
+P7C.1D.sum_high_gain	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST	sum_high_gain	4	RW	0								compile		P7A.1D.sum_high_gain of port D2
+P7C.1D.sum_bias	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST	sum_bias	3:2	RW	0								compile		P7A.1D.sum_bias of port D2
+P7C.1D.ibn	7C	0x7C1D		RXPHY_PORT3_BIAS_BOOST	ibn	1:0	RW	1								compile		P7A.1D.ibn of port D2
+P7C.1E	7C	0x7C1E		RXPHY_PORT3_CMU_CP		7:0	-	0x43					CMU loop: bias, charge pump, loop resistor			compile		P7A.1E of port D2
+P7C.1E.ibx	7C	0x7C1E		RXPHY_PORT3_CMU_CP	ibx	7:6	RW	1								compile		P7A.1E.ibx of port D2
+P7C.1E.cp_sel	7C	0x7C1E		RXPHY_PORT3_CMU_CP	cp_sel	5:4	RW	0								compile		P7A.1E.cp_sel of port D2
+P7C.1E.large_r	7C	0x7C1E		RXPHY_PORT3_CMU_CP	large_r	3	RW	0								compile		P7A.1E.large_r of port D2
+P7C.1E.rs_sel	7C	0x7C1E		RXPHY_PORT3_CMU_CP	rs_sel	2:0	RW	3								compile		P7A.1E.rs_sel of port D2
+P7C.1F	7C	0x7C1F		RXPHY_PORT3_CMU_PREDIV		7:0	-	0x06					dividers before the CMU loop			compile		P7A.1F of port D2
+P7C.1F.in_div4	7C	0x7C1F		RXPHY_PORT3_CMU_PREDIV	in_div4	7	RW	0								compile		P7A.1F.in_div4 of port D2
+P7C.1F.d4_sel	7C	0x7C1F		RXPHY_PORT3_CMU_PREDIV	d4_sel	6	RW	0								compile		P7A.1F.d4_sel of port D2
+P7C.1F.prediv_sel	7C	0x7C1F		RXPHY_PORT3_CMU_PREDIV	prediv_sel	5:4	RW	0								compile		P7A.1F.prediv_sel of port D2
+P7C.1F.prediv	7C	0x7C1F		RXPHY_PORT3_CMU_PREDIV	prediv	3:0	RW	6								compile		P7A.1F.prediv of port D2
+P7C.20	7C	0x7C20		RXPHY_PORT3_CMU_DIVN		7:0	-	0x4C					CMU loop divider			compile		P7A.20 of port D2
+P7C.20.n	7C	0x7C20		RXPHY_PORT3_CMU_DIVN	n	7:0	RW	76								compile		P7A.20.n of port D2
+P7C.21	7C	0x7C21		RXPHY_PORT3_TAP_RATE		7:0	-	0					equaliser taps on, output divider for the bit rate			compile		P7A.21 of port D2
+P7C.21.tap_en	7C	0x7C21		RXPHY_PORT3_TAP_RATE	tap_en	7:3	RW	0								compile		P7A.21.tap_en of port D2
+P7C.21.rate_div	7C	0x7C21		RXPHY_PORT3_TAP_RATE	rate_div	2:0	RW	0								compile		P7A.21.rate_div of port D2
+P7C.22	7C	0x7C22		RXPHY_PORT3_DFE_DELAY		7:0	-	0x61					delays of the feedback equaliser, boost of the first one			compile		P7A.22 of port D2
+P7C.22.dfe_delay	7C	0x7C22		RXPHY_PORT3_DFE_DELAY	dfe_delay	7	RW	0								compile		P7A.22.dfe_delay of port D2
+P7C.22.data_delay_off	7C	0x7C22		RXPHY_PORT3_DFE_DELAY	data_delay_off	6	RW	1								compile		P7A.22.data_delay_off of port D2
+P7C.22.edge_delay_off	7C	0x7C22		RXPHY_PORT3_DFE_DELAY	edge_delay_off	5	RW	1								compile		P7A.22.edge_delay_off of port D2
+P7C.22.tap234_delay	7C	0x7C22		RXPHY_PORT3_DFE_DELAY	tap234_delay	4	RW	0								compile		P7A.22.tap234_delay of port D2
+P7C.22.le_boost	7C	0x7C22		RXPHY_PORT3_DFE_DELAY	le_boost	3:1	RW	0								compile		P7A.22.le_boost of port D2
+P7C.23	7C	0x7C23		RXPHY_PORT3_LE_LOAD		7:0	-	0x0C					load and current of the linear equaliser			compile		P7A.23 of port D2
+P7C.23.le_load	7C	0x7C23		RXPHY_PORT3_LE_LOAD	le_load	7:5	RW	0								compile		P7A.23.le_load of port D2
+P7C.23.le_current	7C	0x7C23		RXPHY_PORT3_LE_LOAD	le_current	4:2	RW	3								compile		P7A.23.le_current of port D2
+P7C.23.bias_gain	7C	0x7C23		RXPHY_PORT3_LE_LOAD	bias_gain	1	RW	0								compile		P7A.23.bias_gain of port D2
+P7C.23.bias_boost	7C	0x7C23		RXPHY_PORT3_LE_LOAD	bias_boost	0	RW	0								compile		P7A.23.bias_boost of port D2
+P7C.24	7C	0x7C24		RXPHY_PORT3_OFSCAL		7:0	-	0xF0					offset calibration: running, once at the start, automatic; lane 0 by hand			compile		P7A.24 of port D2
+P7C.24.back_en	7C	0x7C24		RXPHY_PORT3_OFSCAL	back_en	7	RW	1								compile		P7A.24.back_en of port D2
+P7C.24.en	7C	0x7C24		RXPHY_PORT3_OFSCAL	en	6	RW	1								compile		P7A.24.en of port D2
+P7C.24.auto	7C	0x7C24		RXPHY_PORT3_OFSCAL	auto	5	RW	1								compile		P7A.24.auto of port D2
+P7C.24.adj_l0	7C	0x7C24		RXPHY_PORT3_OFSCAL	adj_l0	4:0	RW	16								compile		P7A.24.adj_l0 of port D2
+P7C.26	7C	0x7C26		RXPHY_PORT3_OFS_RANGE		7:0	-	0x70					range of the offset calibration; lane 2 by hand			compile		P7A.26 of port D2
+P7C.26.range	7C	0x7C26		RXPHY_PORT3_OFS_RANGE	range	7:6	RW	1								compile		P7A.26.range of port D2
+P7C.26.spare5	7C	0x7C26		RXPHY_PORT3_OFS_RANGE	spare5	5	RW	1								compile		P7A.26.spare5 of port D2
+P7C.26.adj_l2	7C	0x7C26		RXPHY_PORT3_OFS_RANGE	adj_l2	4:0	RW	16								compile		P7A.26.adj_l2 of port D2
+P7C.27	7C	0x7C27		RXPHY_PORT3_OFS_L0		7:0	-	0x90					offset found for lane 0; 0 while power group A of the chip has no supply			compile		P7A.28 of port D2
+P7C.27.ref_out_div	7C	0x7C27		RXPHY_PORT3_OFS_L0	ref_out_div	7:6	RW	2								compile		P7A.27.ref_out_div of port D2
+P7C.27.ofs	7C	0x7C27		RXPHY_PORT3_OFS_L0	ofs	5:0	RO	16								compile		P7A.28.ofs of port D2
+P7C.28	7C	0x7C28		RXPHY_PORT3_OFS_L1		7:0	-	0x10					offset found for lane 1			compile		P7A.29 of port D2
+P7C.28.hybrid	7C	0x7C28		RXPHY_PORT3_OFS_L1	hybrid	6	RW	0								compile		P7A.27.hybrid of port D2
+P7C.28.ofs	7C	0x7C28		RXPHY_PORT3_OFS_L1	ofs	5:0	RO	16								compile		P7A.29.ofs of port D2
+P7C.29	7C	0x7C29		RXPHY_PORT3_OFS_L2		7:0	-	0x10					offset found for lane 2; analog clock recovery of lanes 3 and 2			compile		P7A.2A of port D2
+P7C.29.ofs	7C	0x7C29		RXPHY_PORT3_OFS_L2	ofs	5:0	RO	16								compile		P7A.2A.ofs of port D2
+P7C.2A	7C	0x7C2A		RXPHY_PORT3_OFS_L3		7:0	-	0x80					offset found for lane 3; analog clock recovery of lanes 1 and 0			compile		P7A.2B of port D2
+P7C.2A.rst_n	7C	0x7C2A		RXPHY_PORT3_OFS_L3	rst_n	7	RW	1								compile		P7A.2D.rst_n of port D2
+P7C.2A.adapt_l0	7C	0x7C2A		RXPHY_PORT3_OFS_L3	adapt_l0	6	RO	0								compile		P7A.29.adapt_l0 of port D2
+P7C.2A.adapt_l1	7C	0x7C2A		RXPHY_PORT3_OFS_L3	adapt_l1	5	RO	0								compile		P7A.29.adapt_l1 of port D2
+P7C.2A.adapt_l2	7C	0x7C2A		RXPHY_PORT3_OFS_L3	adapt_l2	4	RO	0								compile		P7A.28.adapt_l2 of port D2
+P7C.2A.analog_cdr_l32	7C	0x7C2A		RXPHY_PORT3_OFS_L3	analog_cdr_l32	3:2	RW	0								compile		P7A.2A.analog_cdr_l32 of port D2
+P7C.2A.analog_cdr_l10	7C	0x7C2A		RXPHY_PORT3_OFS_L3	analog_cdr_l10	1:0	RW	0								compile		P7A.2B.analog_cdr_l10 of port D2
+P7C.2B	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0		7:0	-	0x8D					frequency lock detector: automatic, reference, adaptation by hand			compile		P7A.2C of port D2
+P7C.2B.auto	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	auto	7	RW	1								compile		P7A.2C.auto of port D2
+P7C.2B.adapt_manual	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	adapt_manual	6	RW	0								compile		P7A.2C.adapt_manual of port D2
+P7C.2B.cp_manual	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	cp_manual	5	RW	0								compile		P7A.2C.cp_manual of port D2
+P7C.2B.adapt_eq_off	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	adapt_eq_off	4	RW	0								compile		P7A.2C.adapt_eq_off of port D2
+P7C.2B.xtal_en	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	xtal_en	3	RW	1								compile		P7A.2C.xtal_en of port D2
+P7C.2B.xtal_sel	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	xtal_sel	2	RW	1								compile		P7A.2C.xtal_sel of port D2
+P7C.2B.band_rst	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	band_rst	1	RW	0								compile		P7A.2C.band_rst of port D2
+P7C.2B.cp_adj_en	7C	0x7C2B		RXPHY_PORT3_FLD_CTRL0	cp_adj_en	0	RW	1								compile		P7A.2C.cp_adj_en of port D2
+P7C.2C	7C	0x7C2C		RXPHY_PORT3_FLD_VCO		7:0	-	0x05					frequency lock detector: allowed difference; gain and common mode of the VCO			compile		P7A.30 of port D2
+P7C.2C.lpf_en	7C	0x7C2C		RXPHY_PORT3_FLD_VCO	lpf_en	7	RW	0								compile		P7A.32.lpf_en of port D2
+P7C.2C.adapt_time	7C	0x7C2C		RXPHY_PORT3_FLD_VCO	adapt_time	6:4	RW	0								compile		P7A.2D.adapt_time of port D2
+P7C.2C.vcm	7C	0x7C2C		RXPHY_PORT3_FLD_VCO	vcm	3:2	RW	1								compile		P7A.30.vcm of port D2
+P7C.2C.kvco	7C	0x7C2C		RXPHY_PORT3_FLD_VCO	kvco	1:0	RW	1								compile		P7A.30.kvco of port D2
+P7C.2D	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1		7:0	-	0x05					frequency lock detector: adaptation time, reset, top bits of its dividers			compile		P7A.2D of port D2
+P7C.2D.freq_up	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	freq_up	7	RW	0								compile		P7A.34.freq_up of port D2
+P7C.2D.freq_down	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	freq_down	6	RW	0								compile		P7A.33.freq_down of port D2
+P7C.2D.wide_temp	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	wide_temp	5	RW	0								compile		P7A.35.wide_temp of port D2
+P7C.2D.pulse_div3	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	pulse_div3	4	RW	0								compile		P7A.2D.pulse_div3 of port D2
+P7C.2D.div_delta_hi	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	div_delta_hi	3	RW	0								compile		P7A.2D.div_delta_hi of port D2
+P7C.2D.ref_div_hi	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	ref_div_hi	1	RW	0								compile		P7A.2D.ref_div_hi of port D2
+P7C.2D.cdr_div_hi	7C	0x7C2D		RXPHY_PORT3_FLD_CTRL1	cdr_div_hi	0	RW	1								compile		P7A.2D.cdr_div_hi of port D2
+P7C.2E	7C	0x7C2E		RXPHY_PORT3_FLD_REF_DIV		7:0	-	0xFA					frequency lock detector: reference divider			compile		P7A.2E of port D2
+P7C.2E.div	7C	0x7C2E		RXPHY_PORT3_FLD_REF_DIV	div	7:0	RW	250								compile		P7A.2E.div of port D2
+P7C.2F	7C	0x7C2F		RXPHY_PORT3_FLD_CDR_DIV		7:0	-	0xF4					frequency lock detector: divider of the recovered clock			compile		P7A.2F of port D2
+P7C.2F.div	7C	0x7C2F		RXPHY_PORT3_FLD_CDR_DIV	div	7:0	RW	244								compile		P7A.2F.div of port D2
+P7C.30	7C	0x7C30		RXPHY_PORT3_CDR_MODE		7:0	-	0x54					clock recovery: divider step, HDMI or DisplayPort, clock inversion			compile		P7B.30 of port D2
+P7C.30.div_delta	7C	0x7C30		RXPHY_PORT3_CDR_MODE	div_delta	7:4	RW	5					divider step of the clock recovery			compile		P7B.30.div_delta of port D2
+P7C.30.hdmi	7C	0x7C30		RXPHY_PORT3_CDR_MODE	hdmi	3	RW	0					1 HDMI, 0 DisplayPort for the analog part; stays 0 at this port, whose choice is P7C.05.hdmi			compile		P7B.30.hdmi of port D2
+P7C.30.clk_inv	7C	0x7C30		RXPHY_PORT3_CDR_MODE	clk_inv	2	RW	1					clock inversion			compile		P7B.30.clk_inv of port D2
+P7C.31	7C	0x7C31		RXPHY_PORT3_CDR_LOOP		7:0	-	0x48					loop of the clock recovery: charge pump and resistor			compile		P7A.31 of port D2
+P7C.31.cp_small	7C	0x7C31		RXPHY_PORT3_CDR_LOOP	cp_small	7	RW	0								compile		P7A.31.cp_small of port D2
+P7C.31.loop_r	7C	0x7C31		RXPHY_PORT3_CDR_LOOP	loop_r	6:4	RW	4								compile		P7A.31.loop_r of port D2
+P7C.31.cp_current	7C	0x7C31		RXPHY_PORT3_CDR_LOOP	cp_current	3:0	RW	8								compile		P7A.31.cp_current of port D2
+P7C.32	7C	0x7C32		RXPHY_PORT3_VCO_BAND_L0		7:0	-	0					VCO band of lane 0 by hand; low pass of the VCO			compile		P7A.32 of port D2
+P7C.32.band	7C	0x7C32		RXPHY_PORT3_VCO_BAND_L0	band	6:0	RW	0								compile		P7A.32.band of port D2
+P7C.33	7C	0x7C33		RXPHY_PORT3_VCO_BAND_L1		7:0	-	0					VCO band of lane 1 by hand; frequency down			compile		P7A.33 of port D2
+P7C.33.band	7C	0x7C33		RXPHY_PORT3_VCO_BAND_L1	band	6:0	RW	0								compile		P7A.33.band of port D2
+P7C.34	7C	0x7C34		RXPHY_PORT3_VCO_BAND_L2		7:0	-	0					VCO band of lane 2 by hand; frequency up			compile		P7A.34 of port D2
+P7C.34.band	7C	0x7C34		RXPHY_PORT3_VCO_BAND_L2	band	6:0	RW	0								compile		P7A.34.band of port D2
+P7C.35	7C	0x7C35		RXPHY_PORT3_VCO_FOUND_L0		7:0	-	0x28					VCO band found for lane 0			compile		P7A.36 of port D2
+P7C.35.band	7C	0x7C35		RXPHY_PORT3_VCO_FOUND_L0	band	6:0	RO	40								compile		P7A.36.band of port D2
+P7C.36	7C	0x7C36		RXPHY_PORT3_VCO_FOUND_L1		7:0	-	0x28					VCO band found for lane 1			compile		P7A.37 of port D2
+P7C.36.band	7C	0x7C36		RXPHY_PORT3_VCO_FOUND_L1	band	6:0	RO	40								compile		P7A.37.band of port D2
+P7C.37	7C	0x7C37		RXPHY_PORT3_VCO_FOUND_L2		7:0	-	0x28					VCO band found for lane 2			compile		P7A.38 of port D2
+P7C.37.band	7C	0x7C37		RXPHY_PORT3_VCO_FOUND_L2	band	6:0	RO	40								compile		P7A.38.band of port D2
+P7C.38	7C	0x7C38		RXPHY_PORT3_RESET		7:0	-	0					resets per lane, 0 = in reset: digital part (7:4), clock recovery (3:0)			compile		P7A.3A of port D2
+P7C.38.acc2_manual	7C	0x7C38		RXPHY_PORT3_RESET	acc2_manual	7	RW	0					what is added to the gain Kp, by hand			compile		
+P7C.38.rst_n_l0	7C	0x7C38		RXPHY_PORT3_RESET	rst_n_l0	6	RW	0								compile		P7A.3A.rst_n_l0 of port D2
+P7C.38.rst_n_l1	7C	0x7C38		RXPHY_PORT3_RESET	rst_n_l1	5	RW	0								compile		P7A.3A.rst_n_l1 of port D2
+P7C.38.rst_n_l2	7C	0x7C38		RXPHY_PORT3_RESET	rst_n_l2	4	RW	0								compile		P7A.3A.rst_n_l2 of port D2
+P7C.38.wave_tri	7C	0x7C38		RXPHY_PORT3_RESET	wave_tri	3	RW	0					shape of the wave added to the gain Kp			compile		
+P7C.38.cdr_rst_n_l0	7C	0x7C38		RXPHY_PORT3_RESET	cdr_rst_n_l0	2	RW	0								compile		P7A.3A.cdr_rst_n_l0 of port D2
+P7C.38.cdr_rst_n_l1	7C	0x7C38		RXPHY_PORT3_RESET	cdr_rst_n_l1	1	RW	0								compile		P7A.3A.cdr_rst_n_l1 of port D2
+P7C.38.cdr_rst_n_l2	7C	0x7C38		RXPHY_PORT3_RESET	cdr_rst_n_l2	0	RW	0								compile		P7A.3A.cdr_rst_n_l2 of port D2
+P7C.3E	7C	0x7C3E		RXPHY_PORT3_RATE_SEL		7:0	-	0					digital clock recovery: rate			compile		P7A.44 of port D2
+P7C.3E.rate	7C	0x7C3E		RXPHY_PORT3_RATE_SEL	rate	6:4	RW	0								compile		P7A.44.rate of port D2
+P7C.4F	7C	0x7C4F		RXPHY_PORT3_KD_KI_L3		7:0	-	0x04					digital clock recovery: differential gain of the lanes, integral gain of lane 3			compile		P7A.59 of port D2
+P7C.4F.kd_l0	7C	0x7C4F		RXPHY_PORT3_KD_KI_L3	kd_l0	7	RW	0								compile		P7A.59.kd_l0 of port D2
+P7C.4F.kd_l1	7C	0x7C4F		RXPHY_PORT3_KD_KI_L3	kd_l1	6	RW	0								compile		P7A.59.kd_l1 of port D2
+P7C.4F.kd_l2	7C	0x7C4F		RXPHY_PORT3_KD_KI_L3	kd_l2	5	RW	0								compile		P7A.59.kd_l2 of port D2
+P7C.4F.lpf_time	7C	0x7C4F		RXPHY_PORT3_KD_KI_L3	lpf_time	4:0	RW	4								compile		P7A.56.lpf_time of port D2
+P7C.50	7C	0x7C50		RXPHY_PORT3_KI_L0		7:0	-	0x20					digital clock recovery: integral gain of lane 0, a timer			compile		P7A.56 of port D2
+P7C.50.eq_time	7C	0x7C50		RXPHY_PORT3_KI_L0	eq_time	7:3	RW	4								compile		P7A.57.eq_time of port D2
+P7C.50.ki	7C	0x7C50		RXPHY_PORT3_KI_L0	ki	2:0	RW	0								compile		P7A.56.ki of port D2
+P7C.51	7C	0x7C51		RXPHY_PORT3_KI_L1		7:0	-	0x20					digital clock recovery: integral gain of lane 1, a timer			compile		P7A.57 of port D2
+P7C.51.ber_time	7C	0x7C51		RXPHY_PORT3_KI_L1	ber_time	7:3	RW	4								compile		P7A.58.ber_time of port D2
+P7C.51.ki	7C	0x7C51		RXPHY_PORT3_KI_L1	ki	2:0	RW	0								compile		P7A.57.ki of port D2
+P7C.52	7C	0x7C52		RXPHY_PORT3_KI_L2		7:0	-	0					digital clock recovery: integral gain of lane 2, a timer			compile		P7A.58 of port D2
+P7C.52.ki	7C	0x7C52		RXPHY_PORT3_KI_L2	ki	2:0	RW	0								compile		P7A.58.ki of port D2
+P7C.53	7C	0x7C53		RXPHY_PORT3_KP_L0		7:0	-	0x04					digital clock recovery: proportional gain of lane 0, two fraction bits			compile		P7A.5A of port D2
+P7C.53.kp	7C	0x7C53		RXPHY_PORT3_KP_L0	kp	7:0	RW	4								compile		P7A.5A.kp of port D2
+P7C.54	7C	0x7C54		RXPHY_PORT3_KP_L1		7:0	-	0x04					digital clock recovery: proportional gain of lane 1			compile		P7A.5B of port D2
+P7C.54.kp	7C	0x7C54		RXPHY_PORT3_KP_L1	kp	7:0	RW	4								compile		P7A.5B.kp of port D2
+P7C.55	7C	0x7C55		RXPHY_PORT3_KP_L2		7:0	-	0x04					digital clock recovery: proportional gain of lane 2			compile		P7A.5C of port D2
+P7C.55.kp	7C	0x7C55		RXPHY_PORT3_KP_L2	kp	7:0	RW	4								compile		P7A.5C.kp of port D2
+P7C.A0	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL		7:0	-	0x49					lane 0: adaptation of the lane: clock edge, timer, gain step, run length check			compile		P7A.A0 of port D2
+P7C.A0.clk_inv	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL	clk_inv	7	RW	0								compile		P7A.A0.clk_inv of port D2
+P7C.A0.timer_en	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL	timer_en	6	RW	1								compile		P7A.A0.timer_en of port D2
+P7C.A0.gain_step	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL	gain_step	5:4	RW	0								compile		P7A.A0.gain_step of port D2
+P7C.A0.run_en	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL	run_en	3	RW	1								compile		P7A.A0.run_en of port D2
+P7C.A0.run_blank	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL	run_blank	2	RW	0								compile		P7A.A0.run_blank of port D2
+P7C.A0.run_limit	7C	0x7CA0		RXPHY_PORT3_DFE_L0_CTRL	run_limit	1:0	RW	1								compile		P7A.A0.run_limit of port D2
+P7C.A1	7C	0x7CA1		RXPHY_PORT3_DFE_L0_ADAPT		7:0	-	0xFF					lane 0: adaptation loops of the lane switched on, one bit each; bits 6, 1 and 0 while the lock is made			compile		P7A.A1 of port D2
+P7C.A1.en	7C	0x7CA1		RXPHY_PORT3_DFE_L0_ADAPT	en	7:0	RW	255								compile		P7A.A1.en of port D2
+P7C.A2	7C	0x7CA2		RXPHY_PORT3_DFE_L0_LE_INIT		7:0	-	0x82					lane 0: equaliser of the lane: lower limit and start value, low parts			compile		P7A.A2 of port D2
+P7C.A2.le_min	7C	0x7CA2		RXPHY_PORT3_DFE_L0_LE_INIT	le_min	7:4	RW	8								compile		P7A.A2.le_min of port D2
+P7C.A2.le_init	7C	0x7CA2		RXPHY_PORT3_DFE_L0_LE_INIT	le_init	3:0	RW	2								compile		P7A.A2.le_init of port D2
+P7C.A3	7C	0x7CA3		RXPHY_PORT3_DFE_L0_INIT1		7:0	-	0xCF					lane 0: equaliser of the lane: limit and start value, high parts; start of the servo loop			compile		P7A.A3 of port D2
+P7C.A3.le_min_hi	7C	0x7CA3		RXPHY_PORT3_DFE_L0_INIT1	le_min_hi	7	RW	1								compile		P7A.A3.le_min_hi of port D2
+P7C.A3.le_init_hi	7C	0x7CA3		RXPHY_PORT3_DFE_L0_INIT1	le_init_hi	6	RW	1								compile		P7A.A3.le_init_hi of port D2
+P7C.A3.spare5	7C	0x7CA3		RXPHY_PORT3_DFE_L0_INIT1	spare5	5	RW	0								compile		P7A.A3.spare5 of port D2
+P7C.A3.servo_init	7C	0x7CA3		RXPHY_PORT3_DFE_L0_INIT1	servo_init	4:0	RW	15								compile		P7A.A3.servo_init of port D2
+P7C.A4	7C	0x7CA4		RXPHY_PORT3_DFE_L0_INIT2		7:0	-	0x0C					lane 0: start value of tap 0			compile		P7A.A4 of port D2
+P7C.A4.spare7_5	7C	0x7CA4		RXPHY_PORT3_DFE_L0_INIT2	spare7_5	7:5	RW	0								compile		P7A.A4.spare7_5 of port D2
+P7C.A4.tap0_init	7C	0x7CA4		RXPHY_PORT3_DFE_L0_INIT2	tap0_init	4:0	RW	12								compile		P7A.A4.tap0_init of port D2
+P7C.A5	7C	0x7CA5		RXPHY_PORT3_DFE_L0_INIT3		7:0	-	0x08					lane 0: start value of tap 1			compile		P7A.A5 of port D2
+P7C.A5.spare7_6	7C	0x7CA5		RXPHY_PORT3_DFE_L0_INIT3	spare7_6	7:6	RW	0								compile		P7A.A5.spare7_6 of port D2
+P7C.A5.tap1_init	7C	0x7CA5		RXPHY_PORT3_DFE_L0_INIT3	tap1_init	5:0	RW	8								compile		P7A.A5.tap1_init of port D2
+P7C.A6	7C	0x7CA6		RXPHY_PORT3_DFE_L0_INIT4		7:0	-	0					lane 0: start value of tap 2			compile		P7A.A6 of port D2
+P7C.A6.spare7_6	7C	0x7CA6		RXPHY_PORT3_DFE_L0_INIT4	spare7_6	7:6	RW	0								compile		P7A.A6.spare7_6 of port D2
+P7C.A6.tap2_init	7C	0x7CA6		RXPHY_PORT3_DFE_L0_INIT4	tap2_init	5:0	RW	0								compile		P7A.A6.tap2_init of port D2
+P7C.A7	7C	0x7CA7		RXPHY_PORT3_DFE_L0_INIT5		7:0	-	0					lane 0: start value of tap 3			compile		P7A.A7 of port D2
+P7C.A7.spare7_6	7C	0x7CA7		RXPHY_PORT3_DFE_L0_INIT5	spare7_6	7:6	RW	0								compile		P7A.A7.spare7_6 of port D2
+P7C.A7.tap3_init	7C	0x7CA7		RXPHY_PORT3_DFE_L0_INIT5	tap3_init	5:0	RW	0								compile		P7A.A7.tap3_init of port D2
+P7C.A8	7C	0x7CA8		RXPHY_PORT3_DFE_L0_INIT6		7:0	-	0					lane 0: start value of tap 4			compile		P7A.A8 of port D2
+P7C.A8.spare7_6	7C	0x7CA8		RXPHY_PORT3_DFE_L0_INIT6	spare7_6	7:6	RW	0								compile		P7A.A8.spare7_6 of port D2
+P7C.A8.tap4_init	7C	0x7CA8		RXPHY_PORT3_DFE_L0_INIT6	tap4_init	5:0	RW	0								compile		P7A.A8.tap4_init of port D2
+P7C.A9	7C	0x7CA9		RXPHY_PORT3_DFE_L0_INIT7		7:0	-	0x06					lane 0: start value of the threshold loop			compile		P7A.A9 of port D2
+P7C.A9.spare7_4	7C	0x7CA9		RXPHY_PORT3_DFE_L0_INIT7	spare7_4	7:4	RW	0								compile		P7A.A9.spare7_4 of port D2
+P7C.A9.vth_init	7C	0x7CA9		RXPHY_PORT3_DFE_L0_INIT7	vth_init	3:0	RW	6								compile		P7A.A9.vth_init of port D2
+P7C.AA	7C	0x7CAA		RXPHY_PORT3_DFE_L0_LOAD		7:0	-	0					lane 0: takes the start values over while 1, one bit a loop			compile		P7A.AA of port D2
+P7C.AA.load	7C	0x7CAA		RXPHY_PORT3_DFE_L0_LOAD	load	7:0	RW	0								compile		P7A.AA.load of port D2
+P7C.AF	7C	0x7CAF		RXPHY_PORT3_DFE_L0_BLANK		7:0	-	0					lane 0: adaptation held outside the picture			compile		P7A.AF of port D2
+P7C.AF.inverse	7C	0x7CAF		RXPHY_PORT3_DFE_L0_BLANK	inverse	1	RW	0								compile		P7A.AF.inverse of port D2
+P7C.AF.en	7C	0x7CAF		RXPHY_PORT3_DFE_L0_BLANK	en	0	RW	0								compile		P7A.AF.en of port D2
+P7C.B0	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL		7:0	-	0x49					lane 1: adaptation of the lane: clock edge, timer, gain step, run length check			compile		P7A.B0 of port D2
+P7C.B0.clk_inv	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL	clk_inv	7	RW	0								compile		P7A.B0.clk_inv of port D2
+P7C.B0.timer_en	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL	timer_en	6	RW	1								compile		P7A.B0.timer_en of port D2
+P7C.B0.gain_step	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL	gain_step	5:4	RW	0								compile		P7A.B0.gain_step of port D2
+P7C.B0.run_en	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL	run_en	3	RW	1								compile		P7A.B0.run_en of port D2
+P7C.B0.run_blank	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL	run_blank	2	RW	0								compile		P7A.B0.run_blank of port D2
+P7C.B0.run_limit	7C	0x7CB0		RXPHY_PORT3_DFE_L1_CTRL	run_limit	1:0	RW	1								compile		P7A.B0.run_limit of port D2
+P7C.B1	7C	0x7CB1		RXPHY_PORT3_DFE_L1_ADAPT		7:0	-	0xFF					lane 1: adaptation loops of the lane switched on, one bit each; bits 6, 1 and 0 while the lock is made			compile		P7A.B1 of port D2
+P7C.B1.en	7C	0x7CB1		RXPHY_PORT3_DFE_L1_ADAPT	en	7:0	RW	255								compile		P7A.B1.en of port D2
+P7C.B2	7C	0x7CB2		RXPHY_PORT3_DFE_L1_LE_INIT		7:0	-	0x82					lane 1: equaliser of the lane: lower limit and start value, low parts			compile		P7A.B2 of port D2
+P7C.B2.le_min	7C	0x7CB2		RXPHY_PORT3_DFE_L1_LE_INIT	le_min	7:4	RW	8								compile		P7A.B2.le_min of port D2
+P7C.B2.le_init	7C	0x7CB2		RXPHY_PORT3_DFE_L1_LE_INIT	le_init	3:0	RW	2								compile		P7A.B2.le_init of port D2
+P7C.B3	7C	0x7CB3		RXPHY_PORT3_DFE_L1_INIT1		7:0	-	0xCF					lane 1: equaliser of the lane: limit and start value, high parts; start of the servo loop			compile		P7A.B3 of port D2
+P7C.B3.le_min_hi	7C	0x7CB3		RXPHY_PORT3_DFE_L1_INIT1	le_min_hi	7	RW	1								compile		P7A.B3.le_min_hi of port D2
+P7C.B3.le_init_hi	7C	0x7CB3		RXPHY_PORT3_DFE_L1_INIT1	le_init_hi	6	RW	1								compile		P7A.B3.le_init_hi of port D2
+P7C.B3.spare5	7C	0x7CB3		RXPHY_PORT3_DFE_L1_INIT1	spare5	5	RW	0								compile		P7A.B3.spare5 of port D2
+P7C.B3.servo_init	7C	0x7CB3		RXPHY_PORT3_DFE_L1_INIT1	servo_init	4:0	RW	15								compile		P7A.B3.servo_init of port D2
+P7C.B4	7C	0x7CB4		RXPHY_PORT3_DFE_L1_INIT2		7:0	-	0x0C					lane 1: start value of tap 0			compile		P7A.B4 of port D2
+P7C.B4.spare7_5	7C	0x7CB4		RXPHY_PORT3_DFE_L1_INIT2	spare7_5	7:5	RW	0								compile		P7A.B4.spare7_5 of port D2
+P7C.B4.tap0_init	7C	0x7CB4		RXPHY_PORT3_DFE_L1_INIT2	tap0_init	4:0	RW	12								compile		P7A.B4.tap0_init of port D2
+P7C.B5	7C	0x7CB5		RXPHY_PORT3_DFE_L1_INIT3		7:0	-	0x08					lane 1: start value of tap 1			compile		P7A.B5 of port D2
+P7C.B5.spare7_6	7C	0x7CB5		RXPHY_PORT3_DFE_L1_INIT3	spare7_6	7:6	RW	0								compile		P7A.B5.spare7_6 of port D2
+P7C.B5.tap1_init	7C	0x7CB5		RXPHY_PORT3_DFE_L1_INIT3	tap1_init	5:0	RW	8								compile		P7A.B5.tap1_init of port D2
+P7C.B6	7C	0x7CB6		RXPHY_PORT3_DFE_L1_INIT4		7:0	-	0					lane 1: start value of tap 2			compile		P7A.B6 of port D2
+P7C.B6.spare7_6	7C	0x7CB6		RXPHY_PORT3_DFE_L1_INIT4	spare7_6	7:6	RW	0								compile		P7A.B6.spare7_6 of port D2
+P7C.B6.tap2_init	7C	0x7CB6		RXPHY_PORT3_DFE_L1_INIT4	tap2_init	5:0	RW	0								compile		P7A.B6.tap2_init of port D2
+P7C.B7	7C	0x7CB7		RXPHY_PORT3_DFE_L1_INIT5		7:0	-	0					lane 1: start value of tap 3			compile		P7A.B7 of port D2
+P7C.B7.spare7_6	7C	0x7CB7		RXPHY_PORT3_DFE_L1_INIT5	spare7_6	7:6	RW	0								compile		P7A.B7.spare7_6 of port D2
+P7C.B7.tap3_init	7C	0x7CB7		RXPHY_PORT3_DFE_L1_INIT5	tap3_init	5:0	RW	0								compile		P7A.B7.tap3_init of port D2
+P7C.B8	7C	0x7CB8		RXPHY_PORT3_DFE_L1_INIT6		7:0	-	0					lane 1: start value of tap 4			compile		P7A.B8 of port D2
+P7C.B8.spare7_6	7C	0x7CB8		RXPHY_PORT3_DFE_L1_INIT6	spare7_6	7:6	RW	0								compile		P7A.B8.spare7_6 of port D2
+P7C.B8.tap4_init	7C	0x7CB8		RXPHY_PORT3_DFE_L1_INIT6	tap4_init	5:0	RW	0								compile		P7A.B8.tap4_init of port D2
+P7C.B9	7C	0x7CB9		RXPHY_PORT3_DFE_L1_INIT7		7:0	-	0x06					lane 1: start value of the threshold loop			compile		P7A.B9 of port D2
+P7C.B9.spare7_4	7C	0x7CB9		RXPHY_PORT3_DFE_L1_INIT7	spare7_4	7:4	RW	0								compile		P7A.B9.spare7_4 of port D2
+P7C.B9.vth_init	7C	0x7CB9		RXPHY_PORT3_DFE_L1_INIT7	vth_init	3:0	RW	6								compile		P7A.B9.vth_init of port D2
+P7C.BA	7C	0x7CBA		RXPHY_PORT3_DFE_L1_LOAD		7:0	-	0					lane 1: takes the start values over while 1, one bit a loop			compile		P7A.BA of port D2
+P7C.BA.load	7C	0x7CBA		RXPHY_PORT3_DFE_L1_LOAD	load	7:0	RW	0								compile		P7A.BA.load of port D2
+P7C.BF	7C	0x7CBF		RXPHY_PORT3_DFE_L1_BLANK		7:0	-	0					lane 1: adaptation held outside the picture			compile		P7A.BF of port D2
+P7C.BF.inverse	7C	0x7CBF		RXPHY_PORT3_DFE_L1_BLANK	inverse	1	RW	0								compile		P7A.BF.inverse of port D2
+P7C.BF.en	7C	0x7CBF		RXPHY_PORT3_DFE_L1_BLANK	en	0	RW	0								compile		P7A.BF.en of port D2
+P7C.C0	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL		7:0	-	0x49					lane 2: adaptation of the lane: clock edge, timer, gain step, run length check			compile		P7A.C0 of port D2
+P7C.C0.clk_inv	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL	clk_inv	7	RW	0								compile		P7A.C0.clk_inv of port D2
+P7C.C0.timer_en	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL	timer_en	6	RW	1								compile		P7A.C0.timer_en of port D2
+P7C.C0.gain_step	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL	gain_step	5:4	RW	0								compile		P7A.C0.gain_step of port D2
+P7C.C0.run_en	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL	run_en	3	RW	1								compile		P7A.C0.run_en of port D2
+P7C.C0.run_blank	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL	run_blank	2	RW	0								compile		P7A.C0.run_blank of port D2
+P7C.C0.run_limit	7C	0x7CC0		RXPHY_PORT3_DFE_L2_CTRL	run_limit	1:0	RW	1								compile		P7A.C0.run_limit of port D2
+P7C.C1	7C	0x7CC1		RXPHY_PORT3_DFE_L2_ADAPT		7:0	-	0xFF					lane 2: adaptation loops of the lane switched on, one bit each; bits 6, 1 and 0 while the lock is made			compile		P7A.C1 of port D2
+P7C.C1.en	7C	0x7CC1		RXPHY_PORT3_DFE_L2_ADAPT	en	7:0	RW	255								compile		P7A.C1.en of port D2
+P7C.C2	7C	0x7CC2		RXPHY_PORT3_DFE_L2_LE_INIT		7:0	-	0x82					lane 2: equaliser of the lane: lower limit and start value, low parts			compile		P7A.C2 of port D2
+P7C.C2.le_min	7C	0x7CC2		RXPHY_PORT3_DFE_L2_LE_INIT	le_min	7:4	RW	8								compile		P7A.C2.le_min of port D2
+P7C.C2.le_init	7C	0x7CC2		RXPHY_PORT3_DFE_L2_LE_INIT	le_init	3:0	RW	2								compile		P7A.C2.le_init of port D2
+P7C.C3	7C	0x7CC3		RXPHY_PORT3_DFE_L2_INIT1		7:0	-	0xCF					lane 2: equaliser of the lane: limit and start value, high parts; start of the servo loop			compile		P7A.C3 of port D2
+P7C.C3.le_min_hi	7C	0x7CC3		RXPHY_PORT3_DFE_L2_INIT1	le_min_hi	7	RW	1								compile		P7A.C3.le_min_hi of port D2
+P7C.C3.le_init_hi	7C	0x7CC3		RXPHY_PORT3_DFE_L2_INIT1	le_init_hi	6	RW	1								compile		P7A.C3.le_init_hi of port D2
+P7C.C3.spare5	7C	0x7CC3		RXPHY_PORT3_DFE_L2_INIT1	spare5	5	RW	0								compile		P7A.C3.spare5 of port D2
+P7C.C3.servo_init	7C	0x7CC3		RXPHY_PORT3_DFE_L2_INIT1	servo_init	4:0	RW	15								compile		P7A.C3.servo_init of port D2
+P7C.C4	7C	0x7CC4		RXPHY_PORT3_DFE_L2_INIT2		7:0	-	0x0C					lane 2: start value of tap 0			compile		P7A.C4 of port D2
+P7C.C4.spare7_5	7C	0x7CC4		RXPHY_PORT3_DFE_L2_INIT2	spare7_5	7:5	RW	0								compile		P7A.C4.spare7_5 of port D2
+P7C.C4.tap0_init	7C	0x7CC4		RXPHY_PORT3_DFE_L2_INIT2	tap0_init	4:0	RW	12								compile		P7A.C4.tap0_init of port D2
+P7C.C5	7C	0x7CC5		RXPHY_PORT3_DFE_L2_INIT3		7:0	-	0x08					lane 2: start value of tap 1			compile		P7A.C5 of port D2
+P7C.C5.spare7_6	7C	0x7CC5		RXPHY_PORT3_DFE_L2_INIT3	spare7_6	7:6	RW	0								compile		P7A.C5.spare7_6 of port D2
+P7C.C5.tap1_init	7C	0x7CC5		RXPHY_PORT3_DFE_L2_INIT3	tap1_init	5:0	RW	8								compile		P7A.C5.tap1_init of port D2
+P7C.C6	7C	0x7CC6		RXPHY_PORT3_DFE_L2_INIT4		7:0	-	0					lane 2: start value of tap 2			compile		P7A.C6 of port D2
+P7C.C6.spare7_6	7C	0x7CC6		RXPHY_PORT3_DFE_L2_INIT4	spare7_6	7:6	RW	0								compile		P7A.C6.spare7_6 of port D2
+P7C.C6.tap2_init	7C	0x7CC6		RXPHY_PORT3_DFE_L2_INIT4	tap2_init	5:0	RW	0								compile		P7A.C6.tap2_init of port D2
+P7C.C7	7C	0x7CC7		RXPHY_PORT3_DFE_L2_INIT5		7:0	-	0					lane 2: start value of tap 3			compile		P7A.C7 of port D2
+P7C.C7.spare7_6	7C	0x7CC7		RXPHY_PORT3_DFE_L2_INIT5	spare7_6	7:6	RW	0								compile		P7A.C7.spare7_6 of port D2
+P7C.C7.tap3_init	7C	0x7CC7		RXPHY_PORT3_DFE_L2_INIT5	tap3_init	5:0	RW	0								compile		P7A.C7.tap3_init of port D2
+P7C.C8	7C	0x7CC8		RXPHY_PORT3_DFE_L2_INIT6		7:0	-	0					lane 2: start value of tap 4			compile		P7A.C8 of port D2
+P7C.C8.spare7_6	7C	0x7CC8		RXPHY_PORT3_DFE_L2_INIT6	spare7_6	7:6	RW	0								compile		P7A.C8.spare7_6 of port D2
+P7C.C8.tap4_init	7C	0x7CC8		RXPHY_PORT3_DFE_L2_INIT6	tap4_init	5:0	RW	0								compile		P7A.C8.tap4_init of port D2
+P7C.C9	7C	0x7CC9		RXPHY_PORT3_DFE_L2_INIT7		7:0	-	0x06					lane 2: start value of the threshold loop			compile		P7A.C9 of port D2
+P7C.C9.spare7_4	7C	0x7CC9		RXPHY_PORT3_DFE_L2_INIT7	spare7_4	7:4	RW	0								compile		P7A.C9.spare7_4 of port D2
+P7C.C9.vth_init	7C	0x7CC9		RXPHY_PORT3_DFE_L2_INIT7	vth_init	3:0	RW	6								compile		P7A.C9.vth_init of port D2
+P7C.CA	7C	0x7CCA		RXPHY_PORT3_DFE_L2_LOAD		7:0	-	0					lane 2: takes the start values over while 1, one bit a loop			compile		P7A.CA of port D2
+P7C.CA.load	7C	0x7CCA		RXPHY_PORT3_DFE_L2_LOAD	load	7:0	RW	0								compile		P7A.CA.load of port D2
+P7C.CF	7C	0x7CCF		RXPHY_PORT3_DFE_L2_BLANK		7:0	-	0					lane 2: adaptation held outside the picture			compile		P7A.CF of port D2
+P7C.CF.inverse	7C	0x7CCF		RXPHY_PORT3_DFE_L2_BLANK	inverse	1	RW	0								compile		P7A.CF.inverse of port D2
+P7C.CF.en	7C	0x7CCF		RXPHY_PORT3_DFE_L2_BLANK	en	0	RW	0								compile		P7A.CF.en of port D2
+P7C.E0	7C	0x7CE0		RXPHY_PORT3_DFE_MODE		7:0	-	0xA0					adaptation: mode and edge, first delay			compile		P7A.E0 of port D2
+P7C.E0.mode	7C	0x7CE0		RXPHY_PORT3_DFE_MODE	mode	7:6	RW	2								compile		P7A.E0.mode of port D2
+P7C.E0.edge_lag	7C	0x7CE0		RXPHY_PORT3_DFE_MODE	edge_lag	5	RW	1								compile		P7A.E0.edge_lag of port D2
+P7C.E0.trans_only	7C	0x7CE0		RXPHY_PORT3_DFE_MODE	trans_only	4	RW	0								compile		P7A.E0.trans_only of port D2
+P7C.E0.le_reload	7C	0x7CE0		RXPHY_PORT3_DFE_MODE	le_reload	3	RW	0								compile		P7A.E0.le_reload of port D2
+P7C.E0.tap1_delay	7C	0x7CE0		RXPHY_PORT3_DFE_MODE	tap1_delay	2:0	RW	0								compile		P7A.E0.tap1_delay of port D2
+P7C.E1	7C	0x7CE1		RXPHY_PORT3_DFE_DELAYS		7:0	-	0x01					adaptation: when the later loops start			compile		P7A.E1 of port D2
+P7C.E1.tap24_delay	7C	0x7CE1		RXPHY_PORT3_DFE_DELAYS	tap24_delay	7:5	RW	0								compile		P7A.E1.tap24_delay of port D2
+P7C.E1.le_delay	7C	0x7CE1		RXPHY_PORT3_DFE_DELAYS	le_delay	4:2	RW	0								compile		P7A.E1.le_delay of port D2
+P7C.E1.servo_delay	7C	0x7CE1		RXPHY_PORT3_DFE_DELAYS	servo_delay	1:0	RW	1								compile		P7A.E1.servo_delay of port D2
+P7C.E2	7C	0x7CE2		RXPHY_PORT3_DFE_GAIN0		7:0	-	0x50					adaptation: gains of taps 0 and 1			compile		P7A.E2 of port D2
+P7C.E2.tap0	7C	0x7CE2		RXPHY_PORT3_DFE_GAIN0	tap0	7:5	RW	2								compile		P7A.E2.tap0 of port D2
+P7C.E2.tap1	7C	0x7CE2		RXPHY_PORT3_DFE_GAIN0	tap1	4:2	RW	4								compile		P7A.E2.tap1 of port D2
+P7C.E2.servo_trans	7C	0x7CE2		RXPHY_PORT3_DFE_GAIN0	servo_trans	1	RW	0								compile		P7A.E2.servo_trans of port D2
+P7C.E2.last_notrans	7C	0x7CE2		RXPHY_PORT3_DFE_GAIN0	last_notrans	0	RW	0								compile		P7A.E2.last_notrans of port D2
+P7C.E3	7C	0x7CE3		RXPHY_PORT3_DFE_GAIN1		7:0	-	0x6C					adaptation: gains of taps 2 and 3			compile		P7A.E3 of port D2
+P7C.E3.tap2	7C	0x7CE3		RXPHY_PORT3_DFE_GAIN1	tap2	7:5	RW	3								compile		P7A.E3.tap2 of port D2
+P7C.E3.tap3	7C	0x7CE3		RXPHY_PORT3_DFE_GAIN1	tap3	4:2	RW	3								compile		P7A.E3.tap3 of port D2
+P7C.E3.tap1_trans	7C	0x7CE3		RXPHY_PORT3_DFE_GAIN1	tap1_trans	1	RW	0								compile		P7A.E3.tap1_trans of port D2
+P7C.E3.tap0_trans	7C	0x7CE3		RXPHY_PORT3_DFE_GAIN1	tap0_trans	0	RW	0								compile		P7A.E3.tap0_trans of port D2
+P7C.E4	7C	0x7CE4		RXPHY_PORT3_DFE_GAIN2		7:0	-	0x6C					adaptation: gains of tap 4 and the servo loop			compile		P7A.E4 of port D2
+P7C.E4.tap4	7C	0x7CE4		RXPHY_PORT3_DFE_GAIN2	tap4	7:5	RW	3								compile		P7A.E4.tap4 of port D2
+P7C.E4.servo	7C	0x7CE4		RXPHY_PORT3_DFE_GAIN2	servo	4:2	RW	3								compile		P7A.E4.servo of port D2
+P7C.E4.run_sel	7C	0x7CE4		RXPHY_PORT3_DFE_GAIN2	run_sel	1:0	RW	0								compile		P7A.E4.run_sel of port D2
+P7C.E5	7C	0x7CE5		RXPHY_PORT3_DFE_GAIN3		7:0	-	0x84					adaptation: gains of the linear equaliser			compile		P7A.E5 of port D2
+P7C.E5.le1	7C	0x7CE5		RXPHY_PORT3_DFE_GAIN3	le1	7:5	RW	4								compile		P7A.E5.le1 of port D2
+P7C.E5.le2	7C	0x7CE5		RXPHY_PORT3_DFE_GAIN3	le2	4:2	RW	1								compile		P7A.E5.le2 of port D2
+P7C.E5.le2_sign	7C	0x7CE5		RXPHY_PORT3_DFE_GAIN3	le2_sign	1	RW	0								compile		P7A.E5.le2_sign of port D2
+P7C.E5.spare0	7C	0x7CE5		RXPHY_PORT3_DFE_GAIN3	spare0	0	RW	0								compile		P7A.E5.spare0 of port D2
+P7C.E6	7C	0x7CE6		RXPHY_PORT3_DFE_LIMIT0		7:0	-	0xF5					adaptation: limits, threshold and tap 0			compile		P7A.E6 of port D2
+P7C.E6.vth_low	7C	0x7CE6		RXPHY_PORT3_DFE_LIMIT0	vth_low	7:5	RW	7								compile		P7A.E6.vth_low of port D2
+P7C.E6.tap0_max	7C	0x7CE6		RXPHY_PORT3_DFE_LIMIT0	tap0_max	4:0	RW	21								compile		P7A.E6.tap0_max of port D2
+P7C.E7	7C	0x7CE7		RXPHY_PORT3_DFE_LIMIT1		7:0	-	0x2E					adaptation: limits, tap 1			compile		P7A.E7 of port D2
+P7C.E7.spare7_6	7C	0x7CE7		RXPHY_PORT3_DFE_LIMIT1	spare7_6	7:6	RW	0								compile		P7A.E7.spare7_6 of port D2
+P7C.E7.tap1_min	7C	0x7CE7		RXPHY_PORT3_DFE_LIMIT1	tap1_min	5:0	RW	46								compile		P7A.E7.tap1_min of port D2
+P7C.E8	7C	0x7CE8		RXPHY_PORT3_DFE_LIMIT2		7:0	-	0x56					adaptation: limits, tap 2			compile		P7A.E8 of port D2
+P7C.E8.tap2_max	7C	0x7CE8		RXPHY_PORT3_DFE_LIMIT2	tap2_max	7:3	RW	10								compile		P7A.E8.tap2_max of port D2
+P7C.E8.tap2_min_hi	7C	0x7CE8		RXPHY_PORT3_DFE_LIMIT2	tap2_min_hi	2:0	RW	6								compile		P7A.E8.tap2_min_hi of port D2
+P7C.E9	7C	0x7CE9		RXPHY_PORT3_DFE_LIMIT3		7:0	-	0x46					adaptation: limits, taps 2 and 3			compile		P7A.E9 of port D2
+P7C.E9.tap2_min_lo	7C	0x7CE9		RXPHY_PORT3_DFE_LIMIT3	tap2_min_lo	7:6	RW	1								compile		P7A.E9.tap2_min_lo of port D2
+P7C.E9.spare5	7C	0x7CE9		RXPHY_PORT3_DFE_LIMIT3	spare5	5	RW	0								compile		P7A.E9.spare5 of port D2
+P7C.E9.tap3_max	7C	0x7CE9		RXPHY_PORT3_DFE_LIMIT3	tap3_max	4:0	RW	6								compile		P7A.E9.tap3_max of port D2
+P7C.EA	7C	0x7CEA		RXPHY_PORT3_DFE_LIMIT4		7:0	-	0xC9					adaptation: limits, taps 3 and 4			compile		P7A.EA of port D2
+P7C.EA.tap3_min	7C	0x7CEA		RXPHY_PORT3_DFE_LIMIT4	tap3_min	7:3	RW	25								compile		P7A.EA.tap3_min of port D2
+P7C.EA.tap4_max_hi	7C	0x7CEA		RXPHY_PORT3_DFE_LIMIT4	tap4_max_hi	2:0	RW	1								compile		P7A.EA.tap4_max_hi of port D2
+P7C.EB	7C	0x7CEB		RXPHY_PORT3_DFE_LIMIT5		7:0	-	0x99					adaptation: limits, tap 4			compile		P7A.EB of port D2
+P7C.EB.tap4_max_lo	7C	0x7CEB		RXPHY_PORT3_DFE_LIMIT5	tap4_max_lo	7:6	RW	2								compile		P7A.EB.tap4_max_lo of port D2
+P7C.EB.spare5	7C	0x7CEB		RXPHY_PORT3_DFE_LIMIT5	spare5	5	RW	0								compile		P7A.EB.spare5 of port D2
+P7C.EB.tap4_min	7C	0x7CEB		RXPHY_PORT3_DFE_LIMIT5	tap4_min	4:0	RW	25								compile		P7A.EB.tap4_min of port D2
+P7C.EC	7C	0x7CEC		RXPHY_PORT3_DFE_DIV0		7:0	-	0xA1					adaptation: clock dividers, servo loop and threshold			compile		P7A.EC of port D2
+P7C.EC.servo	7C	0x7CEC		RXPHY_PORT3_DFE_DIV0	servo	7:2	RW	40								compile		P7A.EC.servo of port D2
+P7C.EC.vth_hi	7C	0x7CEC		RXPHY_PORT3_DFE_DIV0	vth_hi	1:0	RW	1								compile		P7A.EC.vth_hi of port D2
+P7C.ED	7C	0x7CED		RXPHY_PORT3_DFE_DIV1		7:0	-	0x4A					adaptation: clock dividers, threshold and taps			compile		P7A.ED of port D2
+P7C.ED.vth_lo	7C	0x7CED		RXPHY_PORT3_DFE_DIV1	vth_lo	7:6	RW	1								compile		P7A.ED.vth_lo of port D2
+P7C.ED.tap	7C	0x7CED		RXPHY_PORT3_DFE_DIV1	tap	5:0	RW	10								compile		P7A.ED.tap of port D2
+P7C.EF	7C	0x7CEF		RXPHY_PORT3_DFE_RESET		7:0	-	0xA0					adaptation per lane, 0 = in reset; a limit of tap 0			compile		P7A.EF of port D2
+P7C.EF.tap0_low	7C	0x7CEF		RXPHY_PORT3_DFE_RESET	tap0_low	7:4	RW	10								compile		P7A.EF.tap0_low of port D2
+P7C.EF.rst_n_l3	7C	0x7CEF		RXPHY_PORT3_DFE_RESET	rst_n_l3	3	RW	0								compile		P7A.EF.rst_n_l3 of port D2
+P7C.EF.rst_n_l2	7C	0x7CEF		RXPHY_PORT3_DFE_RESET	rst_n_l2	2	RW	0								compile		P7A.EF.rst_n_l2 of port D2
+P7C.EF.rst_n_l1	7C	0x7CEF		RXPHY_PORT3_DFE_RESET	rst_n_l1	1	RW	0								compile		P7A.EF.rst_n_l1 of port D2
+P7C.EF.rst_n_l0	7C	0x7CEF		RXPHY_PORT3_DFE_RESET	rst_n_l0	0	RW	0								compile		P7A.EF.rst_n_l0 of port D2
+P7C.F8	7C	0x7CF8		RXPHY_PORT3_DFE_TRANS		7:0	-	0					adaptation: bits that count			compile		P7A.F8 of port D2
+P7C.F8.servo_notrans	7C	0x7CF8		RXPHY_PORT3_DFE_TRANS	servo_notrans	5	RW	0								compile		P7A.F8.servo_notrans of port D2
+P7C.F8.tap0_notrans	7C	0x7CF8		RXPHY_PORT3_DFE_TRANS	tap0_notrans	4	RW	0								compile		P7A.F8.tap0_notrans of port D2
+P7C.F9	7C	0x7CF9		RXPHY_PORT3_DFE_VTH_LIMIT		7:0	-	0x80					adaptation: limits of the threshold			compile		P7A.F9 of port D2
+P7C.F9.vth_max	7C	0x7CF9		RXPHY_PORT3_DFE_VTH_LIMIT	vth_max	7:4	RW	8								compile		P7A.F9.vth_max of port D2
+P7C.F9.vth_min	7C	0x7CF9		RXPHY_PORT3_DFE_VTH_LIMIT	vth_min	2:0	RW	0								compile		P7A.F9.vth_min of port D2
+P7C.FA	7C	0x7CFA		RXPHY_PORT3_DFE_LE_PRE		7:0	-	0x08					adaptation: linear equaliser, gain of the bit before			compile		P7A.FA of port D2
+P7C.FA.le_sign	7C	0x7CFA		RXPHY_PORT3_DFE_LE_PRE	le_sign	3	RW	1								compile		P7A.FA.le_sign of port D2
+P7C.FA.le_gain	7C	0x7CFA		RXPHY_PORT3_DFE_LE_PRE	le_gain	2:0	RW	0								compile		P7A.FA.le_gain of port D2

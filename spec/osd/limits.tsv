@@ -29,5 +29,5 @@ window coordinates	0-4095	pixels from the OSD origin (12 bits)
 rounded corner sizes	8, 16, 32	pixels; windows 0, 5 and the 16 windows of the 0x200 / 0x220 groups
 blend level	0-255	global (8 bits); 0 = opaque (reference build)
 palette entries reachable	1-bit 0-15; 2-bit 0-31 (16-31 per row); 4-bit 0-63 (16-entry blocks per level quarter); window, blank cell, 4-bit background, blend colour 0-63	entries
-font scale	none (no scale-up on this chip's software; 0x3A43 bits 5:2 unproven)	-
+font scale	none (0x3A43 bits 5:2 change nothing, with 12 x 18 and with 24 x 36 cells)	-
 rotation	90 / 270 by auto rotation (hardware turns the font library; windows placed by software); 180 by software (the hardware 180 path is not used: chip bug); no double size while auto rotation is on	-

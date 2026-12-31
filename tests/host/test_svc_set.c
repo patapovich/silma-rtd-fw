@@ -13,7 +13,7 @@
  * window, the wait), SL.FLUSH (the save before an update's reset), BLD.FLASH (the piece quiet
  * window), SL.ONLY (no address outside the two sectors), the fail / retry / SET_FAILS_MAX path, the
  * stuck flash (SET_BUSY_MAX_MS), and the calls to the other sides (svc_bl_brightness,
- * svc_led_values, EV_OSD_VALUES), the migration of the retired LED rows (spec/led_menu.md).
+ * svc_led_values, EV_OSD_VALUES), the LED values of older records (spec/led_menu.md).
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -248,8 +248,8 @@ static unsigned int plug_posts; /* EV_REPLUG: a change of variable refresh */
 static unsigned int card_posts; /* EV_OSD_RESET: the settings reset card */
 static uint8_t bl_pct = 0xFFu;
 static unsigned int bl_calls;
-/* the last svc_led_values() arguments: picture, searching, no signal, swap */
-static uint8_t led_v[4] = { 0xFFu, 0xFFu, 0xFFu, 0xFFu };
+/* the last svc_led_values() arguments: picture, no picture */
+static uint8_t led_v[2] = { 0xFFu, 0xFFu };
 static unsigned int led_calls;
 static uint8_t cts_set = 0xFFu; /* Contrast of the last svc_disp_values(); 0xFF = never called */
 static uint8_t shp_set = 0xFFu; /* Sharpness of the same call */
@@ -306,12 +306,10 @@ void svc_bl_brightness(uint8_t pct)
 	bl_calls++;
 }
 
-void svc_led_values(uint8_t pic, uint8_t search, uint8_t nosig, uint8_t swap)
+void svc_led_values(uint8_t pic, uint8_t nosig)
 {
 	led_v[0] = pic;
-	led_v[1] = search;
-	led_v[2] = nosig;
-	led_v[3] = swap;
+	led_v[1] = nosig;
 	led_calls++;
 }
 
@@ -369,12 +367,11 @@ void svc_disp_pic_sync(void)
 	cts_syncs++;
 }
 
-/* the LED service holds the store's four LED values */
+/* the LED service holds the store's LED values */
 static bool led_live(void)
 {
 	return led_v[0] == set_svc.live[SV_LED_PICTURE] &&
-	       led_v[1] == set_svc.live[SV_LED_SEARCH] &&
-	       led_v[2] == set_svc.live[SV_LED_NOSIGNAL] && led_v[3] == set_svc.live[SV_LED_SWAP];
+	       led_v[1] == set_svc.live[SV_LED_NOSIGNAL];
 }
 
 /* ---- drive */
@@ -439,7 +436,6 @@ static void counts_clear(void)
 static void boot_only(void)
 {
 	memset(&set_svc, 0, sizeof(set_svc));
-	memset(&set_led, 0, sizeof(set_led)); /* power-on: no custom LED set */
 	fl_in_piece = false;
 	fl_cut = false;
 	fl_cut_after = 0u;
@@ -715,25 +711,23 @@ static void test_ddc_and_args(void)
 	counts_clear();
 	EXPECT(svc_set_put(SV_CONTRAST, 70u, SV_SRC_DDC) == E_OK && osd_posts == 0u, "%s",
 	       "the same value: no post");
-	EXPECT(svc_set_put(SV_LED_PICTURE, LED_V_MAX, SV_SRC_KEY) == E_OK && led_calls == 1u &&
-		       led_v[0] == LED_V_MAX && led_v[2] == sv_default[SV_LED_NOSIGNAL] &&
-		       bl_calls == 0u,
-	       "%s", "LED change: svc_led_values at once with all values");
+	EXPECT(svc_set_put(SV_LED_PICTURE, LED_V(LED_LV_100, LED_COL_RED), SV_SRC_KEY) == E_OK &&
+		       led_calls == 1u && led_v[0] == LED_V(LED_LV_100, LED_COL_RED) &&
+		       led_v[1] == sv_default[SV_LED_NOSIGNAL] && bl_calls == 0u,
+	       "%s", "LED change: svc_led_values at once with both values");
 	(void)svc_set_put(SV_LED_NOSIGNAL, 0u, SV_SRC_KEY);
-	(void)svc_set_put(SV_LED_SEARCH, LED_V(LED_LV_25, LED_COL_BOTH, LED_STY_BLINK), SV_SRC_KEY);
-	(void)svc_set_put(SV_LED_SWAP, 1u, SV_SRC_KEY);
-	EXPECT(led_calls == 4u && led_live() && led_v[3] == 1u && tmr_due, "%s",
-	       "LED search / no-signal / swap changes: all values again, debounce runs");
-	EXPECT(svc_set_put(SV_LED_PICTURE, (uint8_t)(LED_V_MAX + 1u), SV_SRC_KEY) == E_ARG &&
-		       svc_set_put(SV_LED_SWAP, 2u, SV_SRC_KEY) == E_ARG && led_calls == 4u,
-	       "%s", "LED values above their range: E_ARG, nothing handed over");
+	EXPECT(led_calls == 2u && led_live() && led_v[1] == 0u && tmr_due, "%s",
+	       "no-signal change: both values again, debounce runs");
+	EXPECT(svc_set_put(SV_LED_PICTURE, (uint8_t)(sv_max[SV_LED_PICTURE] + 1u), SV_SRC_KEY) ==
+			       E_ARG &&
+		       led_calls == 2u,
+	       "%s", "an LED value above its range: E_ARG, nothing handed over");
 	(void)timer();
 	boot_armed();
 	EXPECT(svc_set_get(SV_CONTRAST) == sv_default[SV_CONTRAST] &&
 		       svc_set_get(SV_BRIGHTNESS) == sv_default[SV_BRIGHTNESS] &&
-		       svc_set_get(SV_LED_PICTURE) == LED_V_MAX &&
-		       svc_set_get(SV_LED_NOSIGNAL) == 0u && svc_set_get(SV_LED_SWAP) == 1u &&
-		       led_live(),
+		       svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_100, LED_COL_RED) &&
+		       svc_set_get(SV_LED_NOSIGNAL) == 0u && led_live(),
 	       "%s", "next boot: DDC values gone, key values (LED) loaded and handed over");
 }
 
@@ -898,9 +892,7 @@ static void test_old_record(void)
 	EXPECT(svc_set_get(SV_SIGNAL_INFO) == sv_default[SV_SIGNAL_INFO] &&
 		       svc_set_get(SV_SIGNAL_DELAY) == sv_default[SV_SIGNAL_DELAY] &&
 		       svc_set_get(SV_LED_PICTURE) == sv_default[SV_LED_PICTURE] &&
-		       svc_set_get(SV_LED_SEARCH) == sv_default[SV_LED_SEARCH] &&
-		       svc_set_get(SV_LED_NOSIGNAL) == sv_default[SV_LED_NOSIGNAL] &&
-		       svc_set_get(SV_LED_SWAP) == sv_default[SV_LED_SWAP] && led_live(),
+		       svc_set_get(SV_LED_NOSIGNAL) == sv_default[SV_LED_NOSIGNAL] && led_live(),
 	       "%s", "rows 10-22 (0xFF > max, no old LED byte): defaults, LED values handed over");
 	EXPECT(svc_set_get(SV_ASPECT) == sv_default[SV_ASPECT] &&
 		       aspect_set == sv_default[SV_ASPECT],
@@ -909,23 +901,39 @@ static void test_old_record(void)
 	       "a load writes nothing (header-valid sectors)");
 }
 
+/* a record with the four LED bytes @pic, @search, @nosig, @swap loads */
+static void led_record(uint8_t pic, uint8_t search, uint8_t nosig, uint8_t swap)
+{
+	uint8_t p[SLOG_PAYLOAD];
+
+	flash_fresh();
+	memset(p, SLOG_ERASED, sizeof(p));
+	p[SV_VOLUME] = 1u; /* in the range of the oldest LED rows: no LED choice here */
+	p[SV_AUDIO_MUTE] = 1u;
+	p[SV_LED_PICTURE] = pic;
+	p[SV_RETIRED_LED_SEARCH] = search;
+	p[SV_LED_NOSIGNAL] = nosig;
+	p[SV_RETIRED_LED_SWAP] = swap;
+	put_record(0u, 1u, 5u, p);
+	boot_armed();
+}
+
 /*
- * spec/led_menu.md "Migration of the old rows": a record of the old LED rows (led_active 0..2,
- * led_save 0..2, the new bytes 0xFF) loads as the new values; a record of the new form keeps its
- * values. The old bytes are Volume and Audio mute now (spec/settings/README.md "A retired byte used
- * again"): an old record gives their defaults, never the LED choice, a new one what they hold
+ * spec/led_menu.md "Records of older firmware", part 1: a record of the oldest LED rows (led_active
+ * 0..2, led_save 0..2, the later bytes 0xFF). The old bytes are Volume and Audio mute now
+ * (spec/settings/README.md "A retired byte used again"): such a record gives their defaults, never
+ * the LED choice, a later one what they hold
  */
 static void test_led_migrate(void)
 {
-	static const uint8_t pic[3] = { LED_V_FACTORY_PICTURE,
-					LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
-					LED_V(LED_LV_50, LED_COL_GREEN, LED_STY_STEADY) };
-	static const uint8_t nosig[3] = { LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
-					  LED_V(LED_LV_100, LED_COL_RED, LED_STY_BREATH),
-					  LED_V_FACTORY_NOSIGNAL };
+	/* led_active On, Off, Dim, none x led_save Off, Breathing, Steady, none: colour; Dim = 50 %
+	 */
+	static const uint8_t pic[4] = { LED_COL_GREEN, LED_COL_OFF, LED_COL_GREEN, LED_COL_GREEN };
+	static const uint8_t nosig[4] = { LED_COL_OFF, LED_COL_RED, LED_COL_RED, LED_COL_RED };
 	uint8_t p[SLOG_PAYLOAD];
 	uint8_t a;
 	uint8_t v;
+	uint8_t lv;
 
 	for (a = 0u; a <= 3u; a++) {
 		for (v = 0u; v <= 3u; v++) {
@@ -936,14 +944,12 @@ static void test_led_migrate(void)
 			p[SV_RETIRED_LED_SAVE] = v;
 			put_record(0u, 1u, 5u, p);
 			boot_armed();
-			EXPECT(svc_set_get(SV_LED_PICTURE) ==
-					       (a < 3u ? pic[a] : sv_default[SV_LED_PICTURE]) &&
-				       svc_set_get(SV_LED_NOSIGNAL) ==
-					       (v < 3u ? nosig[v] : sv_default[SV_LED_NOSIGNAL]) &&
-				       svc_set_get(SV_LED_SEARCH) == sv_default[SV_LED_SEARCH] &&
-				       svc_set_get(SV_LED_SWAP) == 0u && led_live() &&
-				       svc_set_get(SV_BRIGHTNESS) == 40u,
-			       "old active %u save %u: new LED values, the rest loads", a, v);
+			lv = a == 2u ? LED_LV_50 : LED_LV_100;
+			EXPECT(svc_set_get(SV_LED_PICTURE) == LED_V(lv, pic[a]) &&
+				       svc_set_get(SV_LED_NOSIGNAL) == LED_V(lv, nosig[v]) &&
+				       led_live() && svc_set_get(SV_BRIGHTNESS) == 40u,
+			       "old active %u save %u: %02X %02X", a, v,
+			       svc_set_get(SV_LED_PICTURE), svc_set_get(SV_LED_NOSIGNAL));
 			EXPECT(set_svc.img[SV_VOLUME] == sv_default[SV_VOLUME] &&
 				       set_svc.img[SV_AUDIO_MUTE] == sv_default[SV_AUDIO_MUTE] &&
 				       svc_set_get(SV_VOLUME) == sv_default[SV_VOLUME] &&
@@ -951,44 +957,91 @@ static void test_led_migrate(void)
 			       "old active %u save %u: the image of the next save", a, v);
 		}
 	}
-	/* the new form: the bytes are Volume (0..2 too, the old range) and Audio mute */
-	flash_fresh();
-	memset(p, SLOG_ERASED, sizeof(p));
-	p[SV_RETIRED_LED_ACTIVE] = 1u;
-	p[SV_RETIRED_LED_SAVE] = 1u;
-	p[SV_LED_PICTURE] = LED_V(LED_LV_20, LED_COL_BOTH, LED_STY_BREATH);
-	p[SV_LED_SEARCH] = LED_V_MAX;
-	p[SV_LED_NOSIGNAL] = 0u;
-	p[SV_LED_SWAP] = 1u;
-	put_record(0u, 1u, 5u, p);
-	boot_armed();
-	EXPECT(svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_20, LED_COL_BOTH, LED_STY_BREATH) &&
-		       svc_set_get(SV_LED_SEARCH) == LED_V_MAX &&
-		       svc_set_get(SV_LED_NOSIGNAL) == 0u && svc_set_get(SV_LED_SWAP) == 1u &&
-		       led_live(),
-	       "%s", "new form: its LED values");
+	/* the USER's record of BL-659: green 100 %, no signal red 20 % -> both at 20 % */
+	led_record(0u, 4u, 7u, 0u);
+	EXPECT(svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_20, LED_COL_GREEN) &&
+		       svc_set_get(SV_LED_NOSIGNAL) == LED_V(LED_LV_20, LED_COL_RED) && led_live(),
+	       "%s", "red dimmed for no signal: that brightness, the same colours");
 	EXPECT(svc_set_get(SV_VOLUME) == 1u && svc_set_get(SV_AUDIO_MUTE) == 1u, "%s",
-	       "new form: Volume and Audio mute from the record");
-	/* the next save writes the new form */
+	       "Volume and Audio mute from the record");
+	/* the next save writes the new form, the retired bytes erased */
 	counts_clear();
 	(void)svc_set_put(SV_BRIGHTNESS, 41u, SV_SRC_KEY);
 	(void)timer();
 	timers();
 	EXPECT(fl_progs != 0u && fl_bad == 0u, "%s", "a save after the load");
 	boot_armed();
-	EXPECT(svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_20, LED_COL_BOTH, LED_STY_BREATH) &&
+	EXPECT(svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_20, LED_COL_GREEN) &&
+		       svc_set_get(SV_LED_NOSIGNAL) == LED_V(LED_LV_20, LED_COL_RED) &&
+		       set_svc.img[SV_RETIRED_LED_SEARCH] == SLOG_ERASED &&
+		       set_svc.img[SV_RETIRED_LED_SWAP] == SLOG_ERASED &&
 		       svc_set_get(SV_BRIGHTNESS) == 41u && set_svc.img[SV_VOLUME] == 1u &&
 		       set_svc.img[SV_AUDIO_MUTE] == 1u,
 	       "%s", "the saved record holds them");
-	/* a record of the firmware between the two uses: 0xFF in both bytes */
+	/* 0xFF in both bytes: the defaults of Volume and Audio mute, the LED values stay */
 	flash_fresh();
-	p[SV_VOLUME] = SLOG_ERASED;
-	p[SV_AUDIO_MUTE] = SLOG_ERASED;
+	memset(p, SLOG_ERASED, sizeof(p));
+	p[SV_LED_PICTURE] = LED_V(LED_LV_50, LED_COL_RED);
+	p[SV_LED_NOSIGNAL] = LED_V(LED_LV_50, LED_COL_OFF);
 	put_record(0u, 1u, 5u, p);
 	boot_armed();
 	EXPECT(svc_set_get(SV_VOLUME) == sv_default[SV_VOLUME] &&
-		       svc_set_get(SV_AUDIO_MUTE) == 0u && svc_set_get(SV_LED_SEARCH) == LED_V_MAX,
+		       svc_set_get(SV_AUDIO_MUTE) == 0u &&
+		       svc_set_get(SV_LED_PICTURE) == LED_V(LED_LV_50, LED_COL_RED),
 	       "%s", "0xFF in both: their defaults, the LED values stay");
+}
+
+/*
+ * part 2: every pair of values a record of the pages Look could hold, Swap Off and On, against a
+ * second model of the spec's table: one colour each, one brightness, no light brighter than before,
+ * and a record of today loads as it is
+ */
+static void test_led_unite(void)
+{
+	static const uint8_t pct[4] = { 100u, 50u, 25u, 20u };
+	unsigned int a, b, sw, bad = 0u, brighter = 0u, moved = 0u;
+	uint8_t v[2], g[2], c[2], want, lit, i;
+
+	for (sw = 0u; sw <= 1u; sw++)
+		for (a = 0u; a <= 47u; a++)
+			for (b = 0u; b <= 47u; b++) {
+				v[0] = (uint8_t)a;
+				v[1] = (uint8_t)b;
+				led_record(v[0], 47u, v[1], (uint8_t)sw);
+				g[0] = svc_set_get(SV_LED_PICTURE);
+				g[1] = svc_set_get(SV_LED_NOSIGNAL);
+				want = 100u;
+				lit = 0u;
+				for (i = 0u; i < 2u; i++) {
+					c[i] = v[i] % 16u / 4u;
+					if (c[i] != LED_COL_OFF) {
+						lit = 1u;
+						if (pct[v[i] % 4u] < want)
+							want = pct[v[i] % 4u];
+					}
+					if (c[i] == LED_COL_BOTH)
+						c[i] = i == 0u ? LED_COL_GREEN : LED_COL_RED;
+					else if (sw != 0u && c[i] != LED_COL_OFF)
+						c[i] = c[i] == LED_COL_RED ? LED_COL_GREEN :
+									     LED_COL_RED;
+				}
+				if (want == 25u)
+					want = 20u;
+				if (g[0] / 4u != c[0] || g[1] / 4u != c[1] ||
+				    g[0] % 4u != g[1] % 4u || g[0] % 4u == LED_LV_25 ||
+				    (lit != 0u && pct[g[0] % 4u] != want))
+					bad++;
+				for (i = 0u; i < 2u; i++)
+					if (c[i] != LED_COL_OFF && pct[g[i] % 4u] > pct[v[i] % 4u])
+						brighter++;
+				led_record(g[0], SLOG_ERASED, g[1], SLOG_ERASED);
+				if (svc_set_get(SV_LED_PICTURE) != g[0] ||
+				    svc_set_get(SV_LED_NOSIGNAL) != g[1])
+					moved++;
+			}
+	EXPECT(bad == 0u, "older records against the spec table: %u wrong", bad);
+	EXPECT(brighter == 0u, "older records: %u lights brighter", brighter);
+	EXPECT(moved == 0u, "records of today: %u not as saved", moved);
 }
 
 /*
@@ -1087,7 +1140,6 @@ static void test_replug(void)
 	}
 }
 
-/* the preset of three state values, from the spec table (spec/led_menu.md "Row Lit") */
 /* LED menu row @f through the store's API (svc/svc.h SV_LED_MENU), as svc/svc_menu.c calls it */
 static uint8_t led_menu_get(uint8_t f)
 {
@@ -1099,164 +1151,59 @@ static uint8_t led_menu_put(uint8_t f, uint8_t v)
 	return svc_set_put((uint8_t)(SV_LED_MENU + f), v, SV_SRC_KEY);
 }
 
-static uint8_t model_preset(uint8_t pic, uint8_t search, uint8_t nosig)
-{
-	static const uint8_t col[LED_PRE_CUSTOM][3] = {
-		{ LED_COL_GREEN, LED_COL_RED, LED_COL_RED }, /* Factory */
-		{ LED_COL_OFF, LED_COL_RED, LED_COL_RED },   /* No signal */
-		{ LED_COL_GREEN, LED_COL_OFF, LED_COL_OFF }, /* Picture */
-		{ LED_COL_OFF, LED_COL_OFF, LED_COL_OFF },   /* Off */
-	};
-	const uint8_t v[3] = { pic, search, nosig };
-	uint8_t p;
-	uint8_t st;
-	bool ok;
-
-	for (p = 0u; p < LED_PRE_CUSTOM; p++) {
-		ok = true;
-		for (st = 0u; st < 3u; st++) {
-			if (col[p][st] == LED_COL_OFF)
-				ok = ok && v[st] / 4u % 4u == LED_COL_OFF;
-			else
-				ok = ok && v[st] == col[p][st] * 4u; /* 100 %, Steady */
-		}
-		if (ok)
-			return p;
-	}
-	return LED_PRE_CUSTOM;
-}
-
-/* the three state values are @a, @b, @c and the LED service and the next save have them */
-static bool led_states(uint8_t a, uint8_t b, uint8_t c)
-{
-	return svc_set_get(SV_LED_PICTURE) == a && svc_set_get(SV_LED_SEARCH) == b &&
-	       svc_set_get(SV_LED_NOSIGNAL) == c && led_live() &&
-	       set_svc.img[SV_LED_PICTURE] == a && set_svc.img[SV_LED_SEARCH] == b &&
-	       set_svc.img[SV_LED_NOSIGNAL] == c;
-}
-
 /*
- * the LED fields (spec/led_menu.md "Page and rows", store ids SV_LED_MENU + field): every part
- * of every state and every choice, Swap, the derived Preset of every value triple against the spec
- * table, the presets from a custom set, Custom brings that set back (also a loaded one) and is
- * refused with none
+ * the rows of the page Status lights (spec/led_menu.md "Page and rows", store ids SV_LED_MENU +
+ * field): every choice of every row from every set; a row changes what its name says and nothing
+ * else; the LED service and the next save have it
  */
 static void test_led_menu(void)
 {
-	static const uint8_t field_state[LED_MF_COUNT] = { 2u, 2u, 2u, 0u, 0u, 0u,
-							   9u, 1u, 1u, 1u, 9u };
-	static const uint8_t field_part[LED_MF_COUNT] = {
-		0u, 1u, 2u, 0u, 1u, 2u, 9u, 0u, 1u, 2u, 9u
-	};
-	static const uint8_t nchoice[3] = { 4u, 4u, 3u }; /* colour, level, style */
-	const uint8_t cst[3] = { LED_V(LED_LV_20, LED_COL_BOTH, LED_STY_BLINK),
-				 LED_V(LED_LV_50, LED_COL_OFF, LED_STY_BREATH),
-				 LED_V(LED_LV_25, LED_COL_RED, LED_STY_STEADY) };
-	uint8_t p[SLOG_PAYLOAD];
+	static const uint8_t col[LED_CH_COUNT] = { LED_COL_GREEN, LED_COL_RED, LED_COL_OFF };
+	static const uint8_t lev[LED_BR_COUNT] = { LED_LV_20, LED_LV_50, LED_LV_100 };
+	uint8_t was[LED_MF_COUNT];
+	uint8_t set;
 	uint8_t f;
 	uint8_t c;
-	uint8_t v;
-	uint8_t before;
-	unsigned int a, b, d, bad = 0u;
+	uint8_t i;
 
 	flash_fresh();
 	boot_armed();
-	EXPECT(led_menu_get(LED_MF_PIC_COLOUR) == LED_COL_GREEN &&
-		       led_menu_get(LED_MF_SEARCH_COLOUR) == LED_COL_RED &&
-		       led_menu_get(LED_MF_NOSIG_COLOUR) == LED_COL_RED &&
-		       led_menu_get(LED_MF_PIC_LEVEL) == LED_LV_100 &&
-		       led_menu_get(LED_MF_NOSIG_STYLE) == LED_STY_STEADY &&
-		       led_menu_get(LED_MF_SWAP) == 0u &&
-		       led_menu_get(LED_MF_PRESET) == LED_PRE_FACTORY,
-	       "%s", "defaults: the factory look, Preset Factory");
-	EXPECT(svc_set_put(SV_LED_PICTURE, 0u, SV_SRC_KEY) == E_OK, "%s", "loaded");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_CUSTOM) == E_ARG &&
-		       led_states(LED_V_FACTORY_PICTURE, LED_V_FACTORY_SEARCH,
-				  LED_V_FACTORY_NOSIGNAL),
-	       "%s", "Custom with no custom set yet: refused, nothing changes");
-	/* every part of every state, every choice; the other parts and states stay */
-	for (f = 0u; f < LED_MF_COUNT; f++) {
-		if (f == LED_MF_PRESET || f == LED_MF_SWAP)
-			continue;
-		for (c = 0u; c <= nchoice[field_part[f]]; c++) {
-			before = svc_set_get(SV_LED_PICTURE + field_state[f]);
-			if (c == nchoice[field_part[f]]) {
-				EXPECT(led_menu_put(f, c) == E_ARG &&
-					       svc_set_get(SV_LED_PICTURE + field_state[f]) ==
-						       before,
-				       "field %u choice %u out of range refused", f, c);
-				continue;
+	EXPECT(led_menu_get(LED_MF_PICTURE) == LED_CH_GREEN &&
+		       led_menu_get(LED_MF_NO_PICTURE) == LED_CH_RED &&
+		       led_menu_get(LED_MF_BRIGHTNESS) == LED_BR_100,
+	       "%s", "defaults: the factory look");
+	for (set = 0u; set < 27u; set++)
+		for (f = 0u; f < LED_MF_COUNT; f++)
+			for (c = 0u; c < 3u; c++) {
+				was[LED_MF_PICTURE] = set % 3u;
+				was[LED_MF_NO_PICTURE] = set / 3u % 3u;
+				was[LED_MF_BRIGHTNESS] = set / 9u;
+				for (i = 0u; i < LED_MF_COUNT; i++)
+					EXPECT(led_menu_put(i, was[i]) == E_OK, "set %u", set);
+				EXPECT(led_menu_put(f, c) == E_OK, "row %u choice %u", f, c);
+				was[f] = c;
+				for (i = 0u; i < LED_MF_COUNT; i++)
+					EXPECT(led_menu_get(i) == was[i],
+					       "set %u row %u choice %u: row %u is %u", set, f, c,
+					       i, led_menu_get(i));
+				EXPECT(svc_set_get(SV_LED_PICTURE) ==
+						       LED_V(lev[was[LED_MF_BRIGHTNESS]],
+							     col[was[LED_MF_PICTURE]]) &&
+					       svc_set_get(SV_LED_NOSIGNAL) ==
+						       LED_V(lev[was[LED_MF_BRIGHTNESS]],
+							     col[was[LED_MF_NO_PICTURE]]) &&
+					       led_live() &&
+					       set_svc.img[SV_LED_PICTURE] == led_v[0] &&
+					       set_svc.img[SV_LED_NOSIGNAL] == led_v[1],
+				       "set %u row %u choice %u: the values", set, f, c);
 			}
-			EXPECT(led_menu_put(f, c) == E_OK && led_menu_get(f) == c && led_live(),
-			       "field %u choice %u", f, c);
-			v = svc_set_get(SV_LED_PICTURE + field_state[f]);
-			EXPECT((field_part[f] == 0u || LED_V_COLOUR(v) == LED_V_COLOUR(before)) &&
-				       (field_part[f] == 1u ||
-					LED_V_LEVEL(v) == LED_V_LEVEL(before)) &&
-				       (field_part[f] == 2u ||
-					LED_V_STYLE(v) == LED_V_STYLE(before)),
-			       "field %u choice %u: the other parts stay", f, c);
-		}
+	for (f = 0u; f <= LED_MF_COUNT; f++) {
+		led_calls = 0u;
+		EXPECT(led_menu_put(f, 3u) == E_ARG && led_calls == 0u, "row %u: no fourth choice",
+		       f);
 	}
-	EXPECT(led_menu_put(LED_MF_SWAP, 1u) == E_OK && led_menu_get(LED_MF_SWAP) == 1u &&
-		       led_live() && led_menu_put(LED_MF_SWAP, 2u) == E_ARG &&
-		       led_menu_put(LED_MF_COUNT, 0u) == E_ARG && led_menu_get(LED_MF_COUNT) == 0u,
-	       "%s", "Swap, unknown field");
-	/* the derived Preset of every value triple */
-	for (a = 0u; a <= LED_V_MAX; a++)
-		for (b = 0u; b <= LED_V_MAX; b++)
-			for (d = 0u; d <= LED_V_MAX; d++) {
-				set_svc.live[SV_LED_PICTURE] = (uint8_t)a;
-				set_svc.live[SV_LED_SEARCH] = (uint8_t)b;
-				set_svc.live[SV_LED_NOSIGNAL] = (uint8_t)d;
-				if (led_menu_get(LED_MF_PRESET) !=
-				    model_preset((uint8_t)a, (uint8_t)b, (uint8_t)d))
-					bad++;
-			}
-	EXPECT(bad == 0u, "Preset of every triple against the spec table: %u wrong", bad);
-	/* the presets from a custom set, then Custom brings it back */
-	flash_fresh();
-	boot_armed();
-	for (f = 0u; f < 3u; f++)
-		(void)svc_set_put(SV_LED_PICTURE + f, cst[f], SV_SRC_KEY);
-	EXPECT(led_menu_get(LED_MF_PRESET) == LED_PRE_CUSTOM, "%s", "a custom set");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_FACTORY) == E_OK &&
-		       led_states(LED_V_FACTORY_PICTURE, LED_V_FACTORY_SEARCH,
-				  LED_V_FACTORY_NOSIGNAL) &&
-		       led_menu_get(LED_MF_PRESET) == LED_PRE_FACTORY,
-	       "%s", "Factory");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_OFF) == E_OK &&
-		       led_states(LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
-				  LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
-				  LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY)) &&
-		       led_menu_get(LED_MF_PRESET) == LED_PRE_OFF,
-	       "%s", "Off (each state keeps its style and level)");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_CUSTOM) == E_OK &&
-		       led_states(cst[0], cst[1], cst[2]),
-	       "%s", "Custom: the custom set back, not a set in between");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_PICTURE) == E_OK &&
-		       led_states(LED_V_FACTORY_PICTURE, cst[1],
-				  LED_V(LED_LV_25, LED_COL_OFF, LED_STY_STEADY)) &&
-		       led_menu_get(LED_MF_PRESET) == LED_PRE_PICTURE,
-	       "%s", "Picture: the Off states keep style and level");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_NOSIGNAL) == E_OK &&
-		       led_states(LED_V(LED_LV_100, LED_COL_OFF, LED_STY_STEADY),
-				  LED_V_FACTORY_SEARCH, LED_V_FACTORY_NOSIGNAL) &&
-		       led_menu_get(LED_MF_PRESET) == LED_PRE_NOSIGNAL,
-	       "%s", "No signal");
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_COUNT) == E_ARG, "%s", "unknown preset");
-	/* a loaded custom set is the custom set of this power-on */
-	flash_fresh();
-	memset(p, SLOG_ERASED, sizeof(p));
-	p[SV_LED_PICTURE] = cst[0];
-	p[SV_LED_SEARCH] = cst[1];
-	p[SV_LED_NOSIGNAL] = cst[2];
-	put_record(0u, 1u, 5u, p);
-	boot_armed();
-	EXPECT(led_menu_put(LED_MF_PRESET, LED_PRE_FACTORY) == E_OK &&
-		       led_menu_put(LED_MF_PRESET, LED_PRE_CUSTOM) == E_OK &&
-		       led_states(cst[0], cst[1], cst[2]),
-	       "%s", "Custom brings the loaded set back");
+	EXPECT(led_menu_put(LED_MF_COUNT, 0u) == E_ARG && led_menu_get(LED_MF_COUNT) == 0u, "%s",
+	       "unknown row");
 }
 
 /*
@@ -1294,6 +1241,20 @@ static void test_ext(void)
 	       "loaded and handed over");
 	EXPECT(svc_set_reset() == E_OK && svc_set_get(SV_CEC) == 1u && CEC_GOT(1u), "%s",
 	       "the reset gives On");
+	/* Close after and Position: kept, reset, a value above the range */
+	EXPECT(svc_set_get(SV_MENU_TIME) == 1u && svc_set_get(SV_OSD_POSITION) == 6u, "%s",
+	       "15 s, bottom left");
+	EXPECT(svc_set_put(SV_MENU_TIME, 5u, SV_SRC_KEY) == E_ARG, "%s", "5 refused");
+	EXPECT(svc_set_put(SV_MENU_TIME, 4u, SV_SRC_KEY) == E_OK &&
+		       svc_set_put(SV_OSD_POSITION, 5u, SV_SRC_KEY) == E_OK,
+	       "%s", "Never, right");
+	(void)timer();
+	boot_armed();
+	EXPECT(svc_set_get(SV_MENU_TIME) == 4u && svc_set_get(SV_OSD_POSITION) == 5u, "%s",
+	       "both loaded again");
+	EXPECT(svc_set_reset() == E_OK && svc_set_get(SV_MENU_TIME) == 1u &&
+		       svc_set_get(SV_OSD_POSITION) == 6u,
+	       "%s", "the reset gives 15 s and bottom left");
 	for (k = 0u; k < 5u; k++) {
 		flash_fresh();
 		put_part(0u, 2u, SLOG_KIND_V, 9u, 0u);
@@ -1616,7 +1577,7 @@ static void test_reset(void)
 	boot_armed();
 	(void)svc_set_put(SV_BRIGHTNESS, 40u, SV_SRC_KEY);
 	(void)svc_set_put(SV_ASPECT, 5u, SV_SRC_KEY);
-	(void)svc_set_put(SV_LED_SWAP, 1u, SV_SRC_KEY);
+	(void)svc_set_put(SV_LED_MENU + LED_MF_PICTURE, LED_CH_OFF, SV_SRC_KEY);
 	(void)svc_set_put(SV_ROCKER, 1u - sv_default[SV_ROCKER], SV_SRC_KEY);
 	(void)timer();
 	EXPECT(saved_at(0u, 1u) && !live_defaults(), "%s", "changes saved");
@@ -1983,6 +1944,7 @@ int main(void)
 	test_user_colours();
 	test_old_record();
 	test_led_migrate();
+	test_led_unite();
 	test_audio();
 	test_replug();
 	test_led_menu();

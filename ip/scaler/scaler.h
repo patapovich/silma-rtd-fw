@@ -149,9 +149,12 @@ extern uint8_t XDATA scaler_store_lead;
 #define SCALER_STORE_THERE 2u
 /* scaler_store_in: upright into the memory, whatever scaler_store asks for */
 #define SCALER_STORE_MUST 2u
+/* the same, and the sync delay is the one for the memory already: it stays as it is */
+#define SCALER_STORE_PLACED 3u
 /**
  * scaler_store_in() - from the line buffer into the frame memory, when scaler_store asks for it
- * @early: 1 = the display frame of a turned picture starts before the input's; SCALER_STORE_MUST
+ * @early: 1 = the display frame of a turned picture starts before the input's; SCALER_STORE_MUST,
+ *         SCALER_STORE_PLACED
  *
  * The picture is set up through the line buffer, the display is in step with the input, and the
  * picture is not shown yet: a frame or two are wrong. The display frame starts later from now on.

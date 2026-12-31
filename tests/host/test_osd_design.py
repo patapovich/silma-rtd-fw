@@ -54,7 +54,9 @@ PANEL = 'p97_2048x1536'
 # page tree of BL-602 (STYLE.md "Page tree"): new pages hub and look0-2, new words, no icons; the edit pins show the row
 # Contrast, the first number of the page picture now. Re-pinned on purpose (every pin of a menu page) for the bottom line
 # (STYLE.md "Bottom line", 2026-12-29): the key help at the item size, `Back (or hold)`, the line of the changed row
-# and once more (every pin of a menu page, the quick card unchanged) for the text of the row in the list
+# and once more (every pin of a menu page, the quick card unchanged) for the text of the row in the list. Re-pinned on
+# purpose (led of PINNED; every other pin unchanged) for the one page Status lights (BL-659), look0-2 are gone. Re-pinned on
+# purpose (osd of PINNED; every other pin unchanged) for the rows Close after and Notifications (BL-658, BL-661)
 PINNED = {
     (0, 'menu'): 'a3d0a033b3b6ac11e186ad15dd68cbb9d89597d71090a902e878b430fea09754',
     (90, 'menu'): 'f718468282124112ec9bd8ff068b174bcad62aa802a5055adfd79e5a5961d8a6',
@@ -76,26 +78,14 @@ PINNED = {
     (90, 'colour'): '5d0ce4d410d197f23e0744c44f57b1e5b764e9c405bf10c8fbfc0c6a0c63413b',
     (180, 'colour'): '21b2664955f1a4668dd215e89a6b62fac21c0cd8c571092c2c2770b2942b8c10',
     (270, 'colour'): 'b8c919a4fe99caeda869bcd80c572480513221c2b16bc826e105c502a565e20a',
-    (0, 'osd'): '946fbcc33b80ff2e0630de4d88f0e9d4c0737c55b01672f00153c723c01b853c',
-    (90, 'osd'): '4b668a4f02b7c0b9cab0ef611332ba61c91f2f6fa0ecdd27f8679474b7705734',
-    (180, 'osd'): 'ea8d269a4953cdbca2e28382b3459a5319b79c30ba94875f9f26a3cf908f04d6',
-    (270, 'osd'): '64c55f9c6cf5a9115da2ffc557c786a6e7ec851d7e0ace03cffd7e179b6006ed',
-    (0, 'led'): '16a3f6f1ef22b72369906fe0fd117f428d63205a2246fb1fdad0a6fbf39b95ac',
-    (90, 'led'): '5237623128fa3a40da328b4f3ac1af0396b748f45634e11be02ceaa10336832d',
-    (180, 'led'): 'cfdbf97216e15b9e6b7bbebd4607ebc283e68dc1d97df237fa7d5a75ffcd6601',
-    (270, 'led'): '7398e0e1a845a8721cc526a7e1fa96396aeb83591f636228031be487699415b2',
-    (0, 'look0'): 'a71d47c7add7030f768307ced1df500d19624eee9c7d589666a1ed669acdbab7',
-    (90, 'look0'): '73b896556ff5421e58f795dfa98ca0cee4f46668b2d18ee47daa796ceb552bcf',
-    (180, 'look0'): '52c1ffcf5c6857d624cb6ca28445f1337d2a950658687907d0537ef1362fed9e',
-    (270, 'look0'): '4f693e4c7fa9a6cecad88e922225358ae5334277b46671312f51da7785c0881c',
-    (0, 'look1'): '7136bd6b0f8755de853b80f893fbadfa3bed0c74a02a09db0e990282470e32b2',
-    (90, 'look1'): '30b71594064ed38c75de3183b4afbcfe925f05a2383b869ed75f56cad38638a3',
-    (180, 'look1'): '0a53a7960aa44e35aca0c3a74bf7b5c2ef30805489bcb96b947712097099ecdf',
-    (270, 'look1'): 'd88ed7da2a64af516f22e555900104f75dd3363d3ac7683b5a7722cc845e6118',
-    (0, 'look2'): 'e62347c495f425794a0e678b796ec34de6abe8da1097c90ba07ca031a1f11998',
-    (90, 'look2'): 'f1f41ace9d6b7790b3e6099ae5917b2bd496bab18d629bcee6c4dfff5182c960',
-    (180, 'look2'): '521196a3aae48baaa828e87797270410e067feea2c7728989b3863f91c50d308',
-    (270, 'look2'): 'eebce2393368f927a259869df9e665f1c6c5ac272aba1ccd3cea633648644412',
+    (0, 'osd'): 'f45efa290c4f04173ad4c3211dc8b99ffff134c55f9546f2de0eaa768d1b9c01',
+    (90, 'osd'): '0d08e6c7f1ba71f775adff1ba35006d7ef87e8d392d972862ef8ab06a439b116',
+    (180, 'osd'): '4dab7d1a543d7acb0ffee58f958aa4ed55a906bb440be57177791212f6ed3906',
+    (270, 'osd'): '2745938c535eaed6dda4fef5acc4d1fbd2b6a78a75e6ee83204a6ed091a2e49e',
+    (0, 'led'): 'd4732faaec46e6c0c0041913fbac13f784531125cf445051544ccab540a86237',
+    (90, 'led'): '3c5442766d708b3b7ca31f91e21d6d0a3a4a86b6a7bcacb363770533e4cdb353',
+    (180, 'led'): '6086a4c51e02fc896d84f3e0226dd710852c28aa4fd946fb44b2f3c0faf50971',
+    (270, 'led'): 'b172ed3fe3d9da236b5ff5d1f84028b19b985c7f5146df8c349de7917051842a',
     (0, 'settings'): 'b929629bed8601341bccc6cbad9bc742d64b5d330278b9cde1f4ae3f970c60ec',
     (90, 'settings'): '8f72737e9e7f3e264e22722dbfe88cee0620f153dd49e7e1ad995a09f3d2153c',
     (180, 'settings'): '79dde5f44b6a9b65a1afc0f9f6d1a6f0ecf6721cb08c2e8479b958ac62882205',
@@ -683,7 +673,7 @@ def audio_page(data, prof, inputs):
 def test_places():
     """STYLE.md "Position": every preset x profile x orientation x page fits with the margin; the viewer box of a
     preset survives the turn to the panel frame and back (only the step rounding moves it, inward); defaults: menu
-    pages right / centre, the quick card bottom / centre"""
+    pages bottom left, the quick card bottom / centre"""
     data = D.load_all()
     variant, step, n = data['style']['default_variant'], data['position_step'], 0
     rnd = random.Random(9)
@@ -702,7 +692,7 @@ def test_places():
                 scene = lay['scenes'][page]
                 w, h = scene.w * sc, scene.h * sc
                 pw, ph = (h, w) if orient in (90, 270) else (w, h)
-                assert lay['place'][page] == ('right' if page in D.MENU_PAGES else 'bottom'), (page, lay['place'])
+                assert lay['place'][page] == ('bottom_left' if page in D.MENU_PAGES else 'bottom'), (page, lay['place'])
                 assert lay['origin'][page] == table[lay['place'][page]]
                 for preset in D.PLACES:
                     hx, py = table[preset]
@@ -738,9 +728,9 @@ def test_second_stream():
     assert [D.board_keyset(keys, b) for b in ('pcb800869', 'rtd2556t_97', 'a board without a menu')] == ['rocker3', 'buttons5', 'rocker3']
     assert [D.second_stream(keys, b) for b in ('pcb800869', 'rtd2556t_97', 'a board without a menu')] == [None, 'rtd2556t_97', None]
     assert data['keyset'] == 'rocker3'
-    assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p not in D.LED_PAGES) and set(D.LED_PAGES) < set(D.PAGES)
+    assert D.menu_set(2) == D.PAGES and D.menu_set(0) == tuple(p for p in D.PAGES if p != D.LED_PAGE) and D.LED_PAGE in D.PAGES
     assert keys['hints'][('buttons5', 'list')][0].split() == ['{up}{down}', 'choose', 'MENU', 'open', 'EXIT', 'back']
-    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after the LED pages lower), and the
+    # both boards have two LEDs, so their streams have the same pages (a board without LEDs: every page after the LED page one lower), and the
     # second one has a frame memory: its two pages in the place of Source are the last of the menu set, the live pages after them are two higher
     num = {}
     for tree in ('', os.path.join('variant', 'rtd2556t_97')):
@@ -760,6 +750,36 @@ def test_ofl_letters():
         with open(os.path.join(D.OSD, name), encoding='utf-8') as f:
             text = f.read(1500)
         assert 'third_party/inter/OFL.txt' in text and 'OFL-1.1' in text, name
+
+
+def test_mark_of_an_interlaced_picture():
+    """a unit column `|i` gives the row ten more codes before its text strips, the even digits with the i in their cell; the
+    same number of cells as without it"""
+    data, prof = bench()
+    ctx = D.layout_pages(data, prof, 0, 'A', pages=D.LIVE_PAGES)['scenes']['details'].ctx
+    r = next(q for q in D.load_menu(data['menu_path'], 'details', D.RELEASE_VERSION) if q['label'] == 'Resolution')
+    plain = dict(r, unit='')
+    assert D.row_mark(r) == 'i' and D.row_mark(plain) == '' and D.strip_base(r) == D.strip_base(plain) + 10
+    codes, before = D.span_codes(ctx, r, 33), D.span_codes(ctx, plain, 33)
+    at = D.strip_base(plain)
+    assert codes[:at] == before[:at] and codes[at + 10:] == before[at:]
+    assert [k[1] for k in codes[at:at + 10]] == [c + ('i' if c in D.MARK_DIGITS else '') for c in '0123456789']
+    try:
+        D.span_codes(ctx, dict(r, unit='|ii'), 33)
+    except D.LayoutError:
+        return
+    raise AssertionError('a mark of two characters taken')
+
+
+def test_short_names_before_smaller_text():
+    """a page over the memory gives up one name at a time and keeps the text size of its set (short_steps)"""
+    data, prof = bench()
+    ctx = D.layout_pages(data, prof, 0, 'A', pages=D.LIVE_PAGES)['scenes']['details'].ctx
+    lines = D.load_menu(data['menu_path'], 'details', D.RELEASE_VERSION)
+    steps = D.short_steps(ctx, lines)
+    assert steps[0] == (frozenset(), True) and steps[1] == (frozenset({'Back'}), True) and steps[-1] == (True, False)
+    assert all(a[0] < b[0] for a, b in zip(steps[:-2], steps[1:-1])), steps
+    assert len(D.short_steps(ctx, D.load_menu(data['menu_path'], 'picture', D.RELEASE_VERSION))) == 3
 
 
 if __name__ == '__main__':

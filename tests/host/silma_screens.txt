@@ -36,8 +36,8 @@ All commands: ./silma help
 === list
 $ ./silma list
 Boards   (first column: the name to write in silma.conf)
-  pcb800869    PCB800869                HDMI + USB-C  chip RTD2556VD  works
-  rtd2556t_97  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+  pcb800869    PCB800869                HDMI + USB-C        chip RTD2556VD  works
+  rtd2556t_97  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
 
 Panels
   097l1jy12a  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP  test images only
@@ -65,9 +65,9 @@ Nothing is sent to any device.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer: ?
@@ -150,9 +150,9 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: 2
@@ -174,9 +174,9 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: PCB800869
@@ -211,9 +211,9 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: 1
@@ -403,9 +403,9 @@ hw/boards/rtd2556t_97.conf: no mistakes found. Every line is a value Silma under
 
 Still to do before this board can be used in a new pair:
   line 7: printed = not read yet
-  line 29: connector = not known: the connector, one of the names of hw/connectors.conf
-  line 36: supply = not measured: the supply voltage the board gives a panel
-  line 37: backlight = not known: what the board offers a backlight: none, led strings or supply N V
+  line 36: connector = not known: the connector, one of the names of hw/connectors.conf
+  line 43: supply = not measured: the supply voltage the board gives a panel
+  line 44: backlight = not known: what the board offers a backlight: none, led strings or supply N V
 [exit 0]
 === build
 $ ./silma build
@@ -437,9 +437,9 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: 
@@ -677,8 +677,8 @@ Until the file has no mistakes, ./silma setup and ./silma list leave it out.
 === the lists leave it out
 $ ./silma list
 Boards   (first column: the name to write in silma.conf)
-  pcb800869    PCB800869                HDMI + USB-C  chip RTD2556VD  works
-  rtd2556t_97  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+  pcb800869    PCB800869                HDMI + USB-C        chip RTD2556VD  works
+  rtd2556t_97  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
 
 Panels
   097l1jy12a  9.7 inch panel "097L1JY12A"  9.7 in  2048 x 1536  eDP  test images only
@@ -767,10 +767,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [2]: example_board
@@ -811,10 +811,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [2]: example_board
@@ -1010,10 +1010,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [2]: 
@@ -1146,10 +1146,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: pcb800869
@@ -1262,10 +1262,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: 
@@ -1293,10 +1293,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: 
@@ -1393,10 +1393,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
 1. Which board do you have?
    Look for the text printed on the circuit board.
 
-    1  Example board (made up)  HDMI          chip RTD2556VD  works
-    2  PCB800869                HDMI + USB-C  chip RTD2556VD  works
+    1  Example board (made up)  HDMI                chip RTD2556VD  works
+    2  PCB800869                HDMI + USB-C        chip RTD2556VD  works
    No image for these yet:
-    -  RTD2556T 9.7 inch board  HDMI          chip RTD2556T   test images only
+    -  RTD2556T 9.7 inch board  HDMI + second HDMI  chip RTD2556T   test images only
     0  mine is not in the list
     ?  help me find out
    Your answer [1]: 

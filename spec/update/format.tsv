@@ -24,18 +24,21 @@ ih_off_common_crc	0x14	-	(package.md)	image header offset: CRC-32 of the common 
 ih_off_rows	0x18	-	(package.md)	image header offset: the first bank row
 row_size	8	-	(package.md)	bytes of a bank row
 row_off_bank	0	-	(package.md)	bank row offset: bank number
-row_off_end	1	-	(package.md)	bank row offset: high byte of the last code address (code area 0x8000 to 0xXXFF)
+row_off_end	1	-	(package.md)	bank row offset: high byte of the last code address (the code area ends at 0xXXFF)
+row_off_start	2	-	(package.md UP.P.LOW)	bank row offset: high byte of the first code address, or 0xFF for CODE_START (headers before 2026-12-30)
 row_off_crc	4	-	(package.md)	bank row offset: CRC-32 of the code area, 4 bytes
 max_banks	8	-	(layout.md)	most bank rows an image header holds
 crc_size	4	-	(package.md)	bytes of a CRC-32 field (the header CRC follows the rows)
 common_size	0x7000	-	(package.md; image.md BK5)	bytes of the common area 0x0000-0x6FFF every bank of an image repeats
 hdr_at	0x7000	-	(package.md; image.md BK5)	bank address of the image header in the home bank (the bank sector that holds no code)
 code_start	0x8000	-	(package.md; image.md BK5)	first bank address of a code area
+code_low	0x7000	-	(package.md UP.P.LOW; image.md BK5)	the other first bank address a code area may have, not in the home bank (the sector of the image header there)
 code_top	0xFE00	-	(image.md BK5; the link areas end at 0xFDFF)	first bank address above a full code area (0xFE00-0xFFFF stay erased)
 variant_release	0	-	(package.md)	variant id of a release image (the only one users get)
 variant_debug	1	-	(package.md)	variant id of a DEBUG image
 variant_lab	2	-	(package.md)	variant id of a DEBUG LAB image
 variant_dp	3	-	(package.md)	variant id of a DEBUG DP image
+variant_release_dp	4	-	(package.md)	variant id of a release image with the USB-C input
 pk_magic0	0x53	-	(package.md)	package magic byte 0, ASCII S
 pk_magic1	0x4C	-	(package.md)	package magic byte 1, ASCII L
 pk_magic2	0x4D	-	(package.md)	package magic byte 2, ASCII M
@@ -79,4 +82,5 @@ slot_b	1	-	(layout.md)	staging slot B
 slot_none	0xFF	-	(boot.md)	no slot (CONFIRMED and BAD records)
 tries	3	-	(boot.md UP.B.TRIES; decision D7)	boots of a new image without CONFIRMED before the fallback
 conf_s	10	s	(boot.md UP.B.CONF; decision D7)	main loop time without the crash path before an image confirms
-loader_version	1	-	(boot.md)	version of the loader of this tree (a package names the lowest it needs)
+loader_version	2	-	(boot.md)	version of the loader of this tree (a package names the lowest it needs)
+loader_low	2	-	(package.md UP.P.LOW)	lowest loader that installs a code area from CODE_LOW; every other package needs version 1

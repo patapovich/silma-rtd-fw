@@ -286,8 +286,8 @@ WITHOUT = {'panel_vcc': False, 'bl_en': False, 'flash_protect': True, 'vbus_sw':
 
 
 # pins a firmware may leave as inputs: the write protection but for a flash write, LEDs it does not know (Silma on the
-# RTD2556T board before BL-578)
-LET_GO = ('flash_protect', 'led1', 'led2')
+# RTD2556T board before BL-578), the hot plug of a second connector its image cannot show
+LET_GO = ('flash_protect', 'led1', 'led2', 'hdmi_hpd2')
 
 
 def misfits(rows, picture, off=None):

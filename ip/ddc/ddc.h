@@ -3,6 +3,7 @@
 #ifndef SILMA_IP_DDC_H
 #define SILMA_IP_DDC_H
 
+#include "lib/hdmi2_image.h"
 #include "port/compiler.h"
 
 /**
@@ -37,5 +38,16 @@ void ddc_dp_edid(uint8_t vary) BANKED;
  * Context: main.
  */
 void ddc_vga_edid(void) BANKED;
+
+/*
+ * the EDID of the second HDMI connector (ip/ddc/ddc_second.c), after ddc_isp_edid_init() and again
+ * after ddc_edid_features(), with the hot-plug lines low
+ */
+#if HDMI2_IMAGE
+void ddc_second_edid(void) BANKED;
+#define ddc_second() ddc_second_edid()
+#else
+#define ddc_second() ((void)0)
+#endif
 
 #endif /* SILMA_IP_DDC_H */

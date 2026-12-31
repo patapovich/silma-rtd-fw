@@ -34,62 +34,59 @@ void svc_led_run(uint8_t ev);
 
 /*
  * spec/led_menu.md "Stored values": the look of a user state in one byte = level + 4 x
- * colour + 16 x style (spec/settings/values.tsv led_picture / led_search / led_nosignal); every
- * value 0 .. LED_V_MAX is a valid set, so the decode is a division and a remainder only
+ * colour (spec/settings/values.tsv led_picture / led_nosignal). The menu makes Green, Red and Off
+ * at 100, 50 and 20 % only; the rest of the range are the values of older records, which the load
+ * turns into these (svc/svc_set.c led_unite())
  */
-#define LED_V_LEVELS  4u /* 100, 50, 25, 20 % */
-#define LED_V_COLOURS 4u /* Green, Red, Both, Off */
-#define LED_V_STYLES  3u /* Steady, Breathing, Blink */
-/* the step of one style */
-#define LED_V_STYLE_STEP (LED_V_LEVELS * LED_V_COLOURS)
-/* the largest value (spec/settings/values.tsv max 47) */
-#define LED_V_MAX (LED_V_STYLE_STEP * LED_V_STYLES - 1u)
-#define LED_V(level, colour, style) \
-	((uint8_t)((level) + LED_V_LEVELS * (colour) + LED_V_STYLE_STEP * (style)))
-#define LED_V_LEVEL(v)  ((uint8_t)((v) % LED_V_LEVELS))
-#define LED_V_COLOUR(v) ((uint8_t)((v) / LED_V_LEVELS % LED_V_COLOURS))
-#define LED_V_STYLE(v)  ((uint8_t)((v) / LED_V_STYLE_STEP))
+#define LED_V_LEVELS         4u /* 100, 50, 25, 20 % */
+#define LED_V_COLOURS        4u /* Green, Red, Both, Off */
+#define LED_V(level, colour) ((uint8_t)((level) + LED_V_LEVELS * (colour)))
+#define LED_V_LEVEL(v)       ((uint8_t)((v) % LED_V_LEVELS))
+#define LED_V_COLOUR(v)      ((uint8_t)((v) / LED_V_LEVELS % LED_V_COLOURS))
 
-/* the choices in the menu's (and the store's) order, spec/led_menu.md "Choices per state" */
 enum led_level {
 	LED_LV_100,
 	LED_LV_50,
-	LED_LV_25,
+	LED_LV_25, /* older records only */
 	LED_LV_20
 };
 
-/* Green and Red next to each other: Swap exchanges them by the lowest bit (svc/svc_led.c) */
 enum led_colour {
 	LED_COL_GREEN,
 	LED_COL_RED,
-	LED_COL_BOTH,
+	LED_COL_BOTH, /* the fixed looks (hold-off, reset blink) and older records only */
 	LED_COL_OFF
 };
 
-enum led_style {
-	LED_STY_STEADY,
-	LED_STY_BREATH,
-	LED_STY_BLINK
-};
-
 /* the factory looks (spec/led_menu.md "States the user sets"; the values.tsv defaults) */
-#define LED_V_FACTORY_PICTURE  LED_V(LED_LV_100, LED_COL_GREEN, LED_STY_STEADY)
-#define LED_V_FACTORY_SEARCH   LED_V(LED_LV_100, LED_COL_RED, LED_STY_STEADY)
-#define LED_V_FACTORY_NOSIGNAL LED_V(LED_LV_100, LED_COL_RED, LED_STY_STEADY)
+#define LED_V_FACTORY_PICTURE  LED_V(LED_LV_100, LED_COL_GREEN)
+#define LED_V_FACTORY_NOSIGNAL LED_V(LED_LV_100, LED_COL_RED)
 
 /**
  * svc_led_values() - the LED settings (spec/led_menu.md, spec/settings/values.tsv)
  * @pic: led_picture: the look while the picture is on (LED_V())
- * @search: led_search: the look while searching for a signal
- * @nosig: led_nosignal: the look in power saving
- * @swap: led_swap: 1 = red and green exchanged at the pins
+ * @nosig: led_nosignal: the look without one, searching and in power saving
  *
- * The shown state follows at once (a user state starts its style from the first phase). Called
- * by the settings store (svc_set, code bank 6) at its start, its load and every change. A value
- * above LED_V_MAX is not checked here: the store's range check (SL.LOAD) is the only gate.
+ * The shown state follows at once. Called by the settings store (svc_set, code bank 6) at its
+ * start, its load and every change. The values are not checked here: the store's load is the only
+ * gate.
  * Context: main context (bank 0: safe mode).
  */
-void svc_led_values(uint8_t pic, uint8_t search, uint8_t nosig, uint8_t swap);
+void svc_led_values(uint8_t pic, uint8_t nosig);
+
+/* svc_led_look: the state whose look the LEDs show (index of the looks) */
+#define SVC_LED_PICTURE    0u
+#define SVC_LED_NO_PICTURE 1u
+#define SVC_LED_OWN        0xFFu /* the state the monitor is in */
+
+/**
+ * svc_led_look() - show the look of another state while the menu is on its row
+ * @look: SVC_LED_PICTURE, SVC_LED_NO_PICTURE, or SVC_LED_OWN to end it
+ *
+ * A fixed look (boot, hold-off, SAFE) stays. The same @look again does nothing.
+ * Context: main context.
+ */
+void svc_led_look(uint8_t look);
 
 /**
  * svc_bl_brightness() - the one boundary from a brightness in per cent to the backlight
@@ -462,9 +459,10 @@ uint8_t svc_hdmi_ddcci_state(void) BANKED;
  * @pixel_rep: pixel repetition factor of the AVI infoframe, 1 = none (also without an AVI). The
  *             receiver takes the copies out: @t and @w are of the pixels of the picture, unless
  *             SVC_REP_KEPT is set beside it
- * @field: SVC_FIELD_*: NONE for a progressive input; else the input is interlaced, @t holds one
- *         field (V total = the shorter field, V active = lines per field, design:interlace) and the
- *         value names the latch that saw the field toggle (it sets the sense of the bob
+ * @field: SVC_FIELD_*: NONE for a progressive input; else the input is interlaced (also in an image
+ *         without bob, POLICY_BOB 0: svc_disp takes it for progressive, the OSD says it), @t holds
+ *         one field (V total = the shorter field, V active = lines per field, design:interlace) and
+ *         the value names the latch that saw the field toggle (it sets the sense of the bob
  *         compensation, spec/video/interlace.md D4)
  * @avmute: the source AV mute is on (seq/rx_pkt_watch.tsv): svc_disp keeps the background
  *          forced while it is true, also when a parked picture comes back; kept over a park
@@ -524,6 +522,9 @@ struct svc_in_timing {
 	1u /* interlaced, seen by the MAC's even / odd latch (HS and VS in the stream) */
 #define SVC_FIELD_CAPTURE 2u /* interlaced, seen by the capture's field latch (DE-only stream) */
 #define SVC_FIELD_FLIP    4u /* or'ed in: the other sense of the compensation (interlace.md D5) */
+
+/* the fields that make one picture */
+#define SVC_FIELDS_OF_PICTURE 2u
 
 extern struct svc_in_timing XDATA svc_in;
 
@@ -767,7 +768,7 @@ const struct panel_facts XDATA *svc_panel_facts(void) BANKED;
  *
  * Builds the chosen page on the first show and keeps it in SRAM. Only the DEBUG command posts
  * EV_OSD_SHOW; EV_OSD_SIGNAL (svc_disp, a new lock or mode change) shows the signal card when the
- * setting "Signal card" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
+ * setting "Notifications" is On (at boot OSD_CARD_DEFAULT, spec/osd/driver.tsv card_default_*);
  * EV_OSD_NOSIG (svc_hdmi, spec/power/power.md P2a) the no signal card, with the same setting;
  * EV_OSD_RESET (svc_set_reset()) its settings reset form, whatever the setting; EV_OSD_UNSUPP
  * (svc_disp, the mode policy refused a new lock or mode) the refused card, with the setting. The no
@@ -1034,7 +1035,7 @@ void svc_osd_start(uint8_t p) BANKED;
 void svc_osd_bright(uint8_t v) BANKED;
 
 /**
- * svc_osd_card() - the setting "Signal card" and its choice On + delay (spec/osd/menu.tsv page
+ * svc_osd_card() - the setting "Notifications" and its choice On + delay (spec/osd/menu.tsv page
  * settings)
  * @how: SVC_OSD_CARD_*, the choice index of the row: no cards of the signal, or the signal card
  *       after a new lock or mode change, without or with its scaler delay row
@@ -1585,46 +1586,33 @@ void svc_audio_ev(uint8_t ev) BANKED;
 #endif
 
 /*
- * The LED fields (spec/led_menu.md "Page and rows"): three per state (the menu's rows Colour, Level
- * and Style on the page of that state; svc/svc_menu.c led_field()), the Preset (row Lit) and Swap.
- * A field's value is the menu's choice index: colour Green, Red, Both, Off (enum led_colour), level
- * 100 / 50 / 25 / 20 % (enum led_level), style Steady, Breathing, Blink (enum led_style), Swap
- * Off, On, Preset enum led_preset.
+ * svc_set_get() / svc_set_put() id SV_LED_MENU + enum led_menu_field: a row of the page Status
+ * lights (spec/led_menu.md "Page and rows"; no store value of its own, the store indexes end below
+ * the values of a save, lib/settings_log.h). The value is the row's choice index: brightness 20 /
+ * 50 / 100 % (enum led_bright), colour Green, Red, Off (enum led_choice). Put is a key change
+ * whatever the source; a choice out of range is E_ARG.
  */
 enum led_menu_field {
-	LED_MF_NOSIG_COLOUR,
-	LED_MF_NOSIG_LEVEL,
-	LED_MF_NOSIG_STYLE,
-	LED_MF_PIC_COLOUR,
-	LED_MF_PIC_LEVEL,
-	LED_MF_PIC_STYLE,
-	LED_MF_PRESET,
-	LED_MF_SEARCH_COLOUR,
-	LED_MF_SEARCH_LEVEL,
-	LED_MF_SEARCH_STYLE,
-	LED_MF_SWAP,
+	LED_MF_BRIGHTNESS, /* of both states */
+	LED_MF_NO_PICTURE,
+	LED_MF_PICTURE,
 	LED_MF_COUNT
 };
 
-/* the choices of the row Lit (spec/led_menu.md "Row Lit", menu order) */
-enum led_preset {
-	LED_PRE_FACTORY,
-	LED_PRE_NOSIGNAL,
-	LED_PRE_PICTURE,
-	LED_PRE_OFF,
-	LED_PRE_CUSTOM,
-	LED_PRE_COUNT
+enum led_bright {
+	LED_BR_20,
+	LED_BR_50,
+	LED_BR_100,
+	LED_BR_COUNT
 };
 
-/*
- * svc_set_get() / svc_set_put() id SV_LED_MENU + enum led_menu_field: an LED field (no store
- * value of its own; the store indexes end below the values of a save, lib/settings_log.h). Get: the
- * choice index; for LED_MF_PRESET the preset the three states match (an Off state matches
- * whatever its style and level), else LED_PRE_CUSTOM. Put (a key change, any source): a colour,
- * style or level row changes its part of the state's value; a preset writes the three states (a
- * lit state Steady 100 %, an Off state keeps its style and level); Custom brings back the last
- * custom set of this power-on, E_ARG with none yet; a choice out of range is E_ARG.
- */
+enum led_choice {
+	LED_CH_GREEN,
+	LED_CH_RED,
+	LED_CH_OFF,
+	LED_CH_COUNT
+};
+
 #define SV_LED_MENU SLOG_VALUES
 /*
  * Read-arm steps of the DEBUG hook (spec/settings/README.md DB65, rule SL.ARM; numbering):

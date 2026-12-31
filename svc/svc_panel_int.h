@@ -100,69 +100,70 @@
 /* link configuration failed: no end steps */
 #define S_LC_FAIL 18u
 #define S_T3      19u
-/* is it the panel of this image (id_step, svc/svc_panel_id.c) */
+/* is it the panel of this image, then its eDP version (id_step, svc/svc_panel_id.c) */
 #define S_ID       20u
 #define S_ID_PTR   21u
 #define S_ID_READ  22u
 #define S_ID_GOT   23u
 #define S_ID_AGAIN 24u
+#define S_ID_REV   25u
 /* training set-up (link_train_setup_step) and clock recovery (link_train_cr_step) */
-#define S_LT_BW_SET    25u
-#define S_LT_LANE_SET  26u
-#define S_LT_EDP_CFG   27u
-#define S_LT_TX        28u
-#define S_LT_SPREAD_RD 29u
-#define S_LT_SPREAD_WR 30u
-#define S_LT_TPS1      31u
-#define S_LT_CRREAD    32u
-#define S_LT_CRRD      33u
-#define S_LT_CRCHK     34u
+#define S_LT_BW_SET    26u
+#define S_LT_LANE_SET  27u
+#define S_LT_EDP_CFG   28u
+#define S_LT_TX        29u
+#define S_LT_SPREAD_RD 30u
+#define S_LT_SPREAD_WR 31u
+#define S_LT_TPS1      32u
+#define S_LT_CRREAD    33u
+#define S_LT_CRRD      34u
+#define S_LT_CRCHK     35u
 /* training: equalisation (link_train_eq_step) */
-#define S_LT_TPS2   35u
-#define S_LT_EQREAD 36u
-#define S_LT_EQRD   37u
-#define S_LT_EQCHK  38u
+#define S_LT_TPS2   36u
+#define S_LT_EQREAD 37u
+#define S_LT_EQRD   38u
+#define S_LT_EQCHK  39u
 /* training end (link_train_end_step) */
-#define S_LT_PASS    39u
-#define S_LT_ASSR    40u
-#define S_LT_ASSRR   41u
-#define S_LT_ASSRCHK 42u
-#define S_LT_ENDPASS 43u
+#define S_LT_PASS    40u
+#define S_LT_ASSR    41u
+#define S_LT_ASSRR   42u
+#define S_LT_ASSRCHK 43u
+#define S_LT_ENDPASS 44u
 /* 0x102 = 00 once, then the end steps */
-#define S_LT_FAIL         44u
-#define S_LT_FAIL_TPS_OFF 45u
-#define S_LT_FAILEND      46u
-#define S_ATT_NEXT        47u
+#define S_LT_FAIL         45u
+#define S_LT_FAIL_TPS_OFF 46u
+#define S_LT_FAILEND      47u
+#define S_ATT_NEXT        48u
 /* video on (video_on_step) */
-#define S_VID_SETUP 48u
-#define S_VID_ON    49u
-#define S_BLCHK     50u
-#define S_BLCHK_DVS 51u
+#define S_VID_SETUP 49u
+#define S_VID_ON    50u
+#define S_BLCHK     51u
+#define S_BLCHK_DVS 52u
 /* backlight check (backlight_check_step) */
-#define S_BLCHK_FIFO 52u
-#define S_BLCHK_LINK 53u
+#define S_BLCHK_FIFO 53u
+#define S_BLCHK_LINK 54u
 /* power-off (power_off_step) */
 /* normal off: backlight off, T9 */
-#define S_OFF1 54u
+#define S_OFF1 55u
 /* idle pattern, 40 ms */
-#define S_OFF2 55u
+#define S_OFF2 56u
 /* transmitter off, VCC off */
-#define S_OFF3 56u
+#define S_OFF3 57u
 /* outside the phase ranges (main_step) */
 /* an AUX transaction of the step machine */
-#define S_AUX 57u
+#define S_AUX 58u
 /* GA_DOWN, FAULT, HELD_OFF: nothing to do */
-#define S_REST 58u
+#define S_REST 59u
 /* the display parts of the boot, asked from svc_disp (its EV_STEP runs them): ga_up_step */
-#define S_DISP_TIMING 59u
-#define S_DISP_CLOCK  60u
+#define S_DISP_TIMING 60u
+#define S_DISP_CLOCK  61u
 /* LAB: LAB_PARK(PARK) in TRAINING, the training end steps (0x102 = 00, then idle) */
-#define S_LAB_LTEND  61u
-#define S_LAB_LTEND2 62u
+#define S_LAB_LTEND  62u
+#define S_LAB_LTEND2 63u
 /* a time without the display clock (CHIP_DPLL_STEPS): idle pattern, then until it is back
  */
-#define S_GAP_IDLE 63u
-#define S_GAP_END  64u
+#define S_GAP_IDLE 64u
+#define S_GAP_END  65u
 
 /* ---- side jobs: job numbers, (any distinct values) */
 #define J_NONE        0u

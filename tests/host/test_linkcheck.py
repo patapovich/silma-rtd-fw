@@ -63,6 +63,8 @@ CASES = [
     # the chip's XRAM window (the RL6432's, without 0x in the Makefile's variable or with it)
     ('XSEG to the end of the window', 0, [('XSEG', 0xE800, 0xF00, 'REL,CON,XDATA')], ('--xram', 'E800:F6FF')),
     ('XSEG past the window', 1, [('XSEG', 0xE800, 0xF01, 'REL,CON,XDATA')], ('--xram', '0xE800:0xF6FF')),
+    ('the shared frames past the window', 1, [('XSEG', 0xE800, 0xEC0, 'REL,CON,XDATA'), ('XFRAME', 0xF6C0, 0x41, 'REL,OVR,XDATA')],
+     ('--xram', '0xE800:0xF6FF')),
     ('PSEG below the window', 1, [('PSEG', 0xE700, 0x20, 'REL,CON,PAG,XDATA')], ('--xram', '0xE800:0xF6FF')),
     ('an absolute XDATA area', 0, [('XABS', 0xD700, 0x20, 'ABS,CON,XDATA')], ('--xram', '0xE800:0xF6FF')),
 ]

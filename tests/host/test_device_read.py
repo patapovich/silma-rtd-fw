@@ -143,6 +143,11 @@ check(all(dark[a].fn == held_off[a].fn == D.INPUT and t[a].fn == D.OPEN_DRAIN fo
 for fn, bad in ((D.OPEN_DRAIN, []), (D.PUSH_PULL, ['led1', 'led2'])):
     state = {**lit, **{a: lit[a]._replace(fn=fn) for a in leds}}
     check([x[0] for x in D.boards(plans, 'rl6432', state)[0][1]] == bad, 'LED pins with function %02X' % fn)
+# the hot plug of the second connector: an input under this image, open drain where an EDID is served there
+hot2 = 0x1001
+check(dark[hot2].fn == held_off[hot2].fn == D.INPUT and t[hot2].fn == D.OPEN_DRAIN, 'the second hot plug of the reads')
+for fn, bad in ((D.OPEN_DRAIN, []), (D.PUSH_PULL, ['hdmi_hpd2'])):
+    check([x[0] for x in D.boards(plans, 'rl6432', {**lit, hot2: lit[hot2]._replace(fn=fn)})[0][1]] == bad, 'the second hot plug with function %02X' % fn)
 for reg in (0x1022, 0x1030, 0x1033):
     check(len(D.boards(plans, 'rl6432', {**lit, reg: lit[reg]._replace(fn=D.INPUT)}, held_off)[0][1]) == 1, 'an input at 0x%04X' % reg)
 for board, state in (('pcb800869', t), ('rtd2556t_97', p), ('pcb800869', lit)):

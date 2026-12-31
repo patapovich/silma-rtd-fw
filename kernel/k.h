@@ -105,7 +105,7 @@
 /*
  * SVC_HDMI, posted by SVC_SET (images with SVC_RX_REPLUG, svc/svc.h): variable refresh or
  * Turn picture switched, serve the EDID again with a hot-plug pulse (design:vrr; the next
- * free SVC_HDMI bit)
+ * free SVC_HDMI bit). By SVC_MEM too, once, when no frame memory answers (svc/svc_mem.c)
  */
 #define EV_REPLUG 9u
 /* SVC_DBG: seek the display blank for a colour stage write (BL-255; the next free bit) */

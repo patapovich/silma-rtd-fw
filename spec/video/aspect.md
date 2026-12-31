@@ -40,15 +40,40 @@ The active format (R3:R0, A0) and bar data are not used yet (later: a capture cr
 Frame sync fixes the vertical scale S = window height / captured lines to a narrow band: DV total = V total(in) x S
 must reach the panel's DV floor and stay under its line-rate and V-blank limits (spec/video/panel_limits.tsv).
 Horizontal sizes are free. So:
-- Keep aspect of a 16:9 source with a standard timing (720p, 1080p) cannot letter box: the policy's fallback is the
-  whole panel (grade "reshaped", same window as Full). With the tall-blank 1080p60 timing of the EDID (V total 1500)
-  the 2048 x 1152 letter box is exact.
+- Keep aspect of a 16:9 source with a standard timing (720p, 1080p) cannot letter box out of the line buffer: the policy's
+  fallback is the whole panel (grade "reshaped", same window as Full). With the tall-blank 1080p60 timing of the EDID (V
+  total 1500) the 2048 x 1152 letter box is exact. A board with a working frame memory letter boxes the standard timings
+  too: "Out of the frame memory" below.
 - 1:1 is exact only when the source V total reaches the DV floor (native 2048 x 1536; 1920 x 1080 with V total
   1560). Otherwise the smallest window in the band with the aspect kept is shown (grade "resized"). Of a source larger
   than the panel the middle is shown, 2560 x 1600 cut to the pixel on both boards (on the RTD2556T,
  on the RTD2556VD). A cut picture that is scaled too (3840 x 2160, 1536 x 2048) begins at the right
   line and pixel as well.
 - Integer is exact where N x lines is in the band: 640 x 480 and 720 x 480 (3x), 320 x 240 (6x), 1024 x 768 (2x).
+
+## Out of the frame memory (RTD2556T board)
+Where the line buffer would change the shape of the picture (grade "reshaped" or worse) and the setting asks for the
+shape, an image with a working frame memory shows the asked window with bars above and below:
+`lib/mode_policy.c` `own_lines()`, `POLICY_OWN_BARS`. The picture is written into the memory as it comes in and read in less
+time, so the panel has lines left for the bars. How it is timed: `spec/board/rtd2556t_97.md` "The driver", item 13.
+
+- One display frame for each input frame: nothing is torn, repeated or left out, and one frame is kept, not two.
+- Variable refresh works with it from 60 Hz down to 53.3 Hz.
+- Delay (reckoned): the picture's last line follows its input at once, its first line comes about 4 ms later than out of the
+  line buffer at 60 Hz, 10 ms at 24 Hz. On the average half of that.
+- Keep aspect, 1:1 and Integer gain by it. Full and Zoom stay as they are, for the user asked for the whole panel, and
+  so does every picture the line buffer shows in its shape ("resized" too).
+- The memory's speed is limited, so 1920 x 1080 at 60 Hz is stored with 1664 of its 1920 columns and 1920 x 1200 at 60 Hz
+  with 1592; 1080p50 and slower, 720p, 1366 x 768 and 1680 x 1050 are stored whole. No line is lost.
+- Not covered, these fill the panel as before: a picture turned by 180 degrees, an interlaced input, a source with more
+  lines than the window has (2560 x 1080, 2560 x 1440).
+- A source that is on when the monitor starts is shown over the whole panel until the memory is ready, and then with bars.
+
+| input, Keep aspect | without a frame memory | with one |
+|---|---|---|
+| 1280x720, 1920x1080, 1366x768, 2048x1152 | 0,0 2048x1536 reshaped | 0,192 2048x1152 |
+| 720x480, 720x576, AVI 16:9 | 0,0 2048x1536 reshaped | 0,192 2048x1152 |
+| 1920x1200, 1680x1050 | 0,0 2048x1536 reshaped | 0,128 2048x1280 |
 
 ## Grades (as the policy reports them, lib/mode_policy GRADE_*)
 exact (window as requested), near (within 3 %, silent), resized (aspect kept, other size), reshaped (the fallback
@@ -104,6 +129,7 @@ captured width cropped at the centre):
 | 2560x1080, V total 1560 | 0,206 2048x1124, 2560 wide | same window, 1967 wide |
 
 ## Sources and tall-blank timings (belief until bench)
+This is about the line buffer; a board with a working frame memory does not need such a timing.
 Keep aspect and Zoom show an exact letter box only with a source V total of at least 1553 x active lines / window
 height (1456 for 1080 active lines in the 2048x1152 window, 971 for 720): the bars must fit in the source's own V
 blank, the line buffer holds only a few lines (frame sync). Every CTA timing (any rate) has a standard blank, so only

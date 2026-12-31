@@ -4,7 +4,10 @@ menu_close	1500	ms	a key with a long event still held this long after its press 
 repeat_delay	500	ms	a repeat key held this long after its press gives its event again	lib/key_event
 repeat_period	125	ms	after the first repeat, a held repeat key gives its event again every this many ms	lib/key_event
 accel_after	1000	ms	a number key held this long (counted in repeats after repeat_delay, one per repeat_period) steps the row's accel steps per repeat	lib/osd_menu
-idle_close	15000	ms	the open menu closes (editing ends, values kept) when no key event came for this long	lib/osd_menu
+idle_close	15000	ms	the open menu closes (editing ends, values kept) when no key event came for this long; the default of the menu row Close after (15 s)	svc/svc_menu
+idle_close_short	10000	ms	the same with the choice 10 s	svc/svc_menu
+idle_close_long	30000	ms	the same with the choice 30 s	svc/svc_menu
+idle_close_longest	60000	ms	the same with the choice 60 s	svc/svc_menu
 debounce_period	10	ms	the time between two key samples of the debounce; a key position counts after its equal-window samples in a row (spec/keys/keysets.tsv column samples: side 4, centre 8)	svc/svc_keys.c
 release	40	ms	a release counts after the idle level for this long: debounce_period goes into it a whole number of times (BOARD_KEY_IDLE_SAMPLES, tools/gen_keys.py)	-
 release_rocker3	20	ms	the same for the key set rocker3 (a row release_<key set> stands in place of release)	-

@@ -23,6 +23,9 @@ VBUS.PIN	-	-	not on this board	-	as VBUS	-
 M1A.CRT0.FIRST	-	-	not on this board	-	a reset leaves every pin of this chip an input: the reset entry writes none	-
 HPD.PIN	P10:0x1033	0xFF	0x02	only 0x02 (open drain)	P8.3 is the hot plug of the HDMI input through an inverting transistor: never push-pull	static
 M1B.HPD.SHOWN	MCU:0xFE23	0x01	0x00	the level at which the source sees a display (M1B.HPD)	P8.3 drives the hot plug through an inverting transistor. The other way round no source ever sends a picture	generator
+HPD2.PIN	P10:0x1001	0xFF	0x02	only 0x02 (open drain)	P1.1 is the hot plug of the mini HDMI connector: never push-pull, as P8.3	static
+M1B.HPD2.SHOWN	SFR:P1.1	0x02	0	the level at which the source at the mini HDMI connector sees a display (M1B.HPD2)	as M1B.HPD.SHOWN	generator
+M1B.HPD2	SFR:P1.1	0x02	0 and 1 by board_hdmi_hpd	written by board_hdmi_hpd only	0 = the source sees a display (M1B.HPD2.SHOWN); only an image with the second connector writes it (lib/hdmi2_image.h)	static
 5V.PIN	-	-	not on this board	-	the +5 V detect of the HDMI input is not identified	-
 PIN38	-	-	not on this board	-	a pin of the first board	-
 HOLD1	-	-	not on this board	-	the file of the board has no pin that is only held	-

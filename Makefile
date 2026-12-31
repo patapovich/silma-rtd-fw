@@ -214,7 +214,8 @@ endif
 endif
 # the frame memory in the chip's package (spec/board/rtd2556t_97.md "Frame memory"): in the images of a board whose file says
 # frame memory = used, and in no other unless FRAMEMEM=1 asks for it; FRAMEMEM=0 leaves it out (build folder with -nomem). Only for a
-# board whose table opens its registers. The kinds of image that have no lists of modules with it go without
+# board whose table opens its registers; when no memory answers, its image goes on without. The kinds of image that have no lists of
+# modules with it go without
 MEM_NEVER      := $(filter 1,$(SILMA_VGA) $(SILMA_DP) $(SILMA_LAB))$(filter 0,$(SILMA_CLK_RUN))
 MEM_OWN        := $(if $(MEM_NEVER),0,$(BOARD_MEM))
 FRAMEMEM       ?= $(MEM_OWN)
@@ -248,7 +249,14 @@ ifneq ($(LAYOUT),l1b)
 $(error LOADER_BIN belongs to LAYOUT=l1b (bank 0 is the image in layout l0))
 endif
 endif
-VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter $(MEM_OWN),$(SILMA_FRAMEMEM)),,$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem,-nomem))$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
+# The frames of the functions at shared places (tools/frame_overlay.py, docs/banking.md "Frames at shared places"): a chip
+# fact, row frames_shared of its boot.tsv. FRAMES=0 or 1 the other way than the chip's: an image to compare with, own folder
+FRAMES_OWN := $(if $(filter yes,$(shell $(PYTHON) tools/board_spec.py frames $(CHIP))),1,0)
+FRAMES ?= $(FRAMES_OWN)
+ifneq ($(filter-out 0 1,$(FRAMES))$(words $(FRAMES)),1)
+$(error FRAMES must be 0 or 1)
+endif
+VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter $(MEM_OWN),$(SILMA_FRAMEMEM)),,$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem,-nomem))$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(if $(filter $(FRAMES_OWN),$(FRAMES)),,$(if $(filter 1,$(FRAMES)),-frames,-noframes))$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
 export VARIANT
 # backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
 # the RUN clock; no code of it in LAB and crystal-clock images
@@ -270,7 +278,10 @@ ifneq ($(PAIR_MADE),made)
 $(error the files for $(BOARD) with $(PANEL) could not be made (tools/gen_pair.py says why, above))
 endif
 endif
+# (OBJ: what is linked, and what the gates read. With the frames at shared places the compiler writes into CCO and
+# tools/frame_overlay.py makes the files of OBJ from it)
 OBJ     := $(B)/obj
+CCO     := $(if $(filter 1,$(FRAMES)),$(B)/cc,$(OBJ))
 LNK     := $(B)/link
 AST     := $(B)/ast
 GATES   := $(B)/gates
@@ -340,10 +351,11 @@ REPO_FILES := $(wildcard $(shell ({ test -e .git && git ls-files -co --exclude-s
 	find . -type f ! -path './build/*' ! -path './.git/*' | sed 's|^\./||') | grep -v -e '^build/' -e '__pycache__' -e '\.pyc$$'))
 
 # object names: path with '/' -> '_' (unique), vectors first (link order)
-objname = $(OBJ)/$(subst /,_,$(basename $(1))).rel
+objname = $(CCO)/$(subst /,_,$(basename $(1))).rel
 AOBJS := $(foreach s,$(ASRCS),$(call objname,$(s)))
 COBJS := $(foreach s,$(CSRCS),$(call objname,$(s)))
 OBJS  := $(AOBJS) $(COBJS)
+LOBJS := $(if $(filter 1,$(FRAMES)),$(OBJS:$(CCO)/%=$(OBJ)/%) $(OBJ)/frame_bits.rel,$(OBJS))
 
 # (the rows of another chip and board stand over those of the first ones, tools/gen_never_write.py; the rules of the pins come from
 # the file of the board, read by tools/gen_board.py: NW_PINS, which is not in the build id, a note there changes no image)
@@ -361,7 +373,7 @@ DBG_SPEC := $(DBG_DIR)/debug_peek_allow.tsv $(DBG_DIR)/debug_poke_allow.tsv $(wi
 	$(if $(IR_IMAGE),$(DBG_DIR)/ir/debug_peek_allow_ir.tsv) $(if $(filter 1-1,$(DEBUG)-$(SILMA_VGA)),$(wildcard $(DBG_DIR)/vga/*.tsv))
 # (a first image has an id of its own, FIRST_BUILD_ID)
 BUILD_ID := $(if $(NO_BOARD_FILES)$(filter 1-,$(FIRST_ONLY)-$(filter link trial trial-board,$(MAKECMDGOALS))),0,$(shell $(PYTHON) tools/gen_build_id.py --tag board=$(BOARD) --tag debug=$(DEBUG) \
-	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(if $(VGA_DIR),--tag vga=1) $(if $(MEM_NW),--tag mem=1) \
+	--tag clk_run=$(SILMA_CLK_RUN) $(if $(filter 1,$(SILMA_LAB)),--tag lab=1) $(if $(filter 1,$(SILMA_DP)),--tag dp=1) $(if $(VGA_DIR),--tag vga=1) $(if $(MEM_NW),--tag mem=1) $(if $(filter 1,$(FRAMES)),--tag frames=1) \
 	$(if $(filter 1,$(DARK)),--tag dark=1) $(if $(PANEL_TRY),--tag panel=$(PANEL)) $(if $(ACCEPT_ID),--tag accept=$(ACCEPT_ID)) $(CSRCS) $(ASRCS) $(HDRS) $(NW_SPEC) \
 	$(DBG_SPEC) tools/gen_never_write.py tools/gen_debug_tables.py))
 
@@ -504,6 +516,17 @@ BANK6_LOC   := 0x78000
 BANK6_END   := 0x7FDFF
 BANK7_LOC   := 0x88000
 BANK7_END   := 0x8FDFF
+# The images with the USB-C input have no code bank with room for the updater: their code banks begin at 0x7000, a sector
+# that holds nothing in the other images (the image header is in the home bank's); rule UP.R.LOW, package.md UP.P.LOW
+ifeq ($(SILMA_DP),1)
+BANK1_LOC   := 0x27000
+BANK2_LOC   := 0x37000
+BANK3_LOC   := 0x47000
+BANK4_LOC   := 0x57000
+BANK5_LOC   := 0x67000
+BANK6_LOC   := 0x77000
+BANK7_LOC   := 0x87000
+endif
 endif
 # B1 (spec/image.md BM1): the main area ends at 0x6FFF; a link that places a byte of a relocatable code area
 # (HOME, CSEG, CONST, GSINIT, ...) at 0x7000 or above, outside HICODE, fails (tools/linkcheck.py)
@@ -550,6 +573,7 @@ export SILMA_CFG_BUILD_ID  := $(BUILD_ID_SRCS) $(filter -DSILMA_BUILD_ID=%,$(sub
 export SILMA_CFG_LDFLAGS   := $(LDFLAGS)
 export SILMA_CFG_TOOLS     := $(CC) $(AS)
 export SILMA_CFG_SRCS      := $(CSRCS) : $(ASRCS)
+export SILMA_CFG_FRAMES    := $(FRAMES)
 export SILMA_CFG_LAYOUT    := $(LAYOUT) $(HOME_BANK) : $(HICODE_SRCS) : $(HICODE_LOC) $(HICODE_END) $(MAIN_END) $(BOOT_MARKER) : $(BANK1_SRCS) : \
 	$(BANK1_LOC) $(BANK1_END) : $(BANK2_SRCS) : $(BANK2_LOC) $(BANK2_END) : $(BANK3_SRCS) : $(BANK3_LOC) $(BANK3_END) : $(BANK4_SRCS) : $(BANK4_LOC) $(BANK4_END) \
 	: $(BANK5_SRCS) : $(BANK5_LOC) $(BANK5_END) : $(BANK6_SRCS) : $(BANK6_LOC) $(BANK6_END) \
@@ -1199,8 +1223,8 @@ $(GEN)/dbg_tables.h $(GEN)/dbg_tables.json &: $(DBG_SPEC) tools/gen_debug_tables
 	$(PYTHON) tools/gen_debug_tables.py $(DBG_DIR) $(GEN) $(if $(filter 1,$(SILMA_LAB)),--lab) \
 		$(if $(filter 1-1,$(DEBUG)-$(SILMA_DP)),--dp) $(if $(IR_IMAGE),--ir) $(if $(filter 1-1,$(DEBUG)-$(SILMA_VGA)),--vga)
 
-$(OBJ)/%.rel: | $(GEN)/dbg_tables.h
-	@mkdir -p $(OBJ)
+$(CCO)/%.rel: | $(GEN)/dbg_tables.h
+	@mkdir -p $(CCO)
 
 # one compile per module makes the object and the typed AST the gates read (--dump-ast, into ASTC), through the
 # object cache (tools/build_cache/sdcc_cache.py prints the compile command and 'cache hit' or 'cache miss')
@@ -1208,7 +1232,7 @@ $(OBJ)/%.rel: | $(GEN)/dbg_tables.h
 # asks for the toolchain)
 define CRULE
 $(call objname,$(1)): $(1) $(HDRS) $(GEN)/dbg_tables.h Makefile $(CFG) $(TREE)
-	@mkdir -p $(OBJ) $(ASTC) $(CREC)
+	@mkdir -p $(CCO) $(ASTC) $(CREC)
 	@$(PYTHON) tools/build_cache/sdcc_cache.py --store $(SILMA_CACHE_DIR) --mode $(CACHE_MODE) \
 		--toolchain-id $$(TOOLCHAIN_ID) --ast $(ASTC)/$(call modname,$(1)).ast --record $(CREC)/$(call modname,$(1)).json \
 		-- $(CC) -c $(strip $(call mflags,$(1))) --dump-ast -o $$@ $(1)
@@ -1225,11 +1249,23 @@ $(GEN)/layout.inc: Makefile $(CFG)
 ASM_PINS := $(BDIR)/crt0_pins.s $(BDIR)/bl_pin.s
 define ARULE
 $(call objname,$(1)): $(1) Makefile $(CFG) $(GEN)/layout.inc $(ASM_PINS) tools/asm_flatten.py
-	@mkdir -p $(OBJ)
-	$(PYTHON) tools/asm_flatten.py $(1) $(OBJ)/$(subst /,_,$(basename $(1))).asm $(ASM_PINS)
-	$(AS) -plosgffw -I$(GEN) $$@ $(OBJ)/$(subst /,_,$(basename $(1))).asm
+	@mkdir -p $(CCO)
+	$(PYTHON) tools/asm_flatten.py $(1) $(CCO)/$(subst /,_,$(basename $(1))).asm $(ASM_PINS)
+	$(AS) -plosgffw -I$(GEN) $$@ $(CCO)/$(subst /,_,$(basename $(1))).asm
 endef
 $(foreach s,$(ASRCS),$(eval $(call ARULE,$(s))))
+
+# the frames of the functions at shared places: the files of OBJ from the compiler's. It refuses an image whose call graph is
+# not whole
+ifeq ($(FRAMES),1)
+LINK_DEPS := $(OBJ)/frames.txt
+$(OBJ)/frames.txt: $(OBJS) tools/frame_overlay.py tools/frame_overlay.allow tools/gates/asmscan.py $(CFG)
+	rm -rf $(CURDIR)/$(OBJ)
+	$(PYTHON) tools/frame_overlay.py --in $(CCO) --out $(OBJ) --allow tools/frame_overlay.allow --as $(AS) --inc $(GEN) \
+		--lib $(SDCC_BIN)/../share/sdcc/lib/mcs51-large/libsdcc.lib --jobs $(SILMA_JOBS) $(notdir $(basename $(OBJS)))
+else
+LINK_DEPS := $(OBJS)
+endif
 
 # Banked link (docs/banking.md, link note; M1b gamma): SDCC 4.6.5 sdld's ROM checks (memory summary -M and
 # code size -C, both added by the driver) report 'Insufficient ROM' for any area above 0xFFFF, and the driver then
@@ -1237,14 +1273,14 @@ $(foreach s,$(ASRCS),$(eval $(call ARULE,$(s))))
 # tolerated, -M and -C are removed and sdld links again. Any other link error stops the build; tools/linkcheck.py
 # checks the range of every code area (main area, HICODE, BANK1) after the link instead.
 define BANKED_LINK
-	$(CC) $(LDFLAGS) -o $@ $(OBJS) > $(LNK)/link-driver.log 2>&1 || grep -q 'Insufficient ROM' $(LNK)/link-driver.log || \
+	$(CC) $(LDFLAGS) -o $@ $(LOBJS) > $(LNK)/link-driver.log 2>&1 || grep -q 'Insufficient ROM' $(LNK)/link-driver.log || \
 		{ cat $(LNK)/link-driver.log; exit 1; }
 	sed -i -e '/^-M$$/d' -e '/^-C /d' $(LNK)/silma.lk
 	$(SDCC_BIN)/sdld -nf $(LNK)/silma.lk
 endef
-$(LNK)/silma.ihx: $(OBJS) tools/linkcheck.py $(CFG)
+$(LNK)/silma.ihx: $(LINK_DEPS) tools/linkcheck.py $(CFG)
 	@mkdir -p $(LNK)
-	$(if $(BANK1_SRCS)$(BANK2_SRCS)$(BANK3_SRCS)$(BANK4_SRCS)$(BANK5_SRCS)$(BANK6_SRCS)$(BANK7_SRCS),$(BANKED_LINK),$(CC) $(LDFLAGS) -o $@ $(OBJS))
+	$(if $(BANK1_SRCS)$(BANK2_SRCS)$(BANK3_SRCS)$(BANK4_SRCS)$(BANK5_SRCS)$(BANK6_SRCS)$(BANK7_SRCS),$(BANKED_LINK),$(CC) $(LDFLAGS) -o $@ $(LOBJS))
 	$(PYTHON) tools/linkcheck.py $(LNK)/silma.map --main-end $(CODE_END) --xram $(XRAM_WINDOW) --hicode $(HICODE_LOC):$(HICODE_END) \
 		--bank1 $(BANK1_LOC):$(BANK1_END) --bank2 $(BANK2_LOC):$(BANK2_END) \
 		--bank3 $(BANK3_LOC):$(BANK3_END) --bank4 $(BANK4_LOC):$(BANK4_END) --bank5 $(BANK5_LOC):$(BANK5_END) \
@@ -1490,6 +1526,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_led_soft_t
 	$(HT)/test_edid_feat
 	$(HT)/test_edid_feat_mem
+	$(HT)/test_ddc_second
 	$(HT)/test_edid_caps_mem
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
@@ -1554,6 +1591,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_panel_sizes.py
 	$(PYTHON) tests/host/test_panel_data.py
 	$(PYTHON) tests/host/test_asm_flatten.py
+	$(PYTHON) tests/host/test_frame_overlay.py
 	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_gen_regs.py
 	$(PYTHON) tests/host/test_gen_ir.py
@@ -1809,7 +1847,7 @@ $(HT)/test_phase_window: tests/host/test_phase_window.c lib/phase_window.c lib/p
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_phase_window.c lib/phase_window.c
 $(HT)/test_svc_mem: tests/host/test_svc_mem.c svc/svc_mem.c svc/svc.h ip/mem/frame_mem.h lib/phase_window.c lib/phase_window.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DSVC_RX_REPLUG=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
 $(HT)/test_svc_fields: tests/host/test_svc_fields.c svc/svc_fields.c svc/svc.h svc/svc_disp_int.h svc/svc_vrr.h ip/scaler/scaler.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_fields.c
@@ -2037,12 +2075,13 @@ $(HT)/test_edid_caps: $(ARENA_DEPS) tests/host/test_edid_caps.c lib/edid_gen.c l
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_edid_caps.c lib/edid_gen.c $(PAIR_DIR)/edid_cfg.c \
 		lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c $(PAIR_DIR)/panel_profile.c -lm $(ARENA_ON) $(ARENA_MP)
 
-# the same for the images that use the frame memory: the bytes of the board that has one, the policy with the memory
+# the same for the images that use the frame memory: the bytes of the board that has one, the policy with the memory; then
+# the bytes it serves when no memory answers, the policy without it
 host-test: $(HT)/test_edid_caps_mem
 $(HT)/test_edid_caps_mem: $(HT)/test_edid_caps $(MADE)/rtd2556t_97/edid_bytes.c $(MADE)/rtd2556t_97/panel_profile.c \
-		$(MADE)/rtd2556t_97/board.h $(MADE)/rtd2556t_97/panel_policy.h
+		$(MADE)/rtd2556t_97/edid_feat.c $(MADE)/rtd2556t_97/board.h $(MADE)/rtd2556t_97/panel_policy.h
 	$(HOSTCC) -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL -o $@ tests/host/test_edid_caps.c \
-		$(MADE)/rtd2556t_97/edid_bytes.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
+		$(MADE)/rtd2556t_97/edid_bytes.c $(MADE)/rtd2556t_97/edid_feat.c lib/mode_policy.c lib/xcopy.c lib/work_arena.c lib/long_div.c \
 		$(MADE)/rtd2556t_97/panel_profile.c -lm
 
 # the CDR / EQ learning math against vectors of the reference model (tools/gen_learn_vectors.py)
@@ -2131,11 +2170,15 @@ $(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS)
 	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
-# the receiver of an image that makes the hot-plug pulse of variable refresh itself (SVC_RX_REPLUG, design:vrr)
+# the receiver of an image that makes the hot-plug pulse of variable refresh itself (SVC_RX_REPLUG, design:vrr), on a board with a
+# second HDMI connector (lib/hdmi2_image.h)
 $(HT)/test_svc_hdmi_plug: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
-		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
+	# the frame memory for the receiver alone: the display service here is the one without
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DSILMA_FRAMEMEM=1 -DHDMI2_IMAGE=1 -Wmissing-prototypes -c -o $@.o tests/host/test_svc_hdmi.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DSILMA_FRAMEMEM=1 -DHDMI2_IMAGE=1 -Wmissing-prototypes -c -o $@_rx.o svc/svc_hdmi.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DHDMI2_IMAGE=1 -Wmissing-prototypes -o $@ $@.o $@_rx.o tests/host/fake_ip/fake_ip.c \
+		$(filter-out svc/svc_hdmi.c,$(HOST_CORE_SRCS))
 
 # the receiver with the deep colour path of the DEBUG images (design:hdmi-deep) and its look for the source's word on
 # variable refresh (design:vrr), on a chip that misses the first line of a frame with another V total
@@ -2264,6 +2307,15 @@ $(HT)/test_edid_feat: tests/host/test_edid_feat.c lib/edid_feat.c lib/edid_feat.
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_edid_feat.c lib/edid_feat.c $(PAIR_DIR)/edid_bytes.c \
 		$(PAIR_DIR)/edid_feat.c
+
+# the EDID of a second HDMI connector, with the bytes of the board that has one
+host-test: $(HT)/test_ddc_second
+$(HT)/test_ddc_second: tests/host/test_ddc_second.c ip/ddc/ddc_second.c ip/ddc/ddc.h lib/hdmi2_image.h lib/edid_feat.h hal/reg.h \
+		chip/rl6432/chip_fields.h chip/rl6432/fields.h $(MADE)/rtd2556t_97/edid_bytes.c $(MADE)/rtd2556t_97/board.h \
+		$(MADE)/rtd2556t_97/board_wiring.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_ddc_second.c \
+		$(MADE)/rtd2556t_97/edid_bytes.c
 
 # the images with the frame memory of a board without audio: what the rows VRR and AMD VRR of its menu do to the EDID
 host-test: $(HT)/test_edid_feat_mem

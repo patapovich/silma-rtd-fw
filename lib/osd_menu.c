@@ -362,7 +362,8 @@ static void menu_back(void)
 }
 
 /*
- * one step of the selected row's value; a number stops at its ends, an enum wraps. A number outside
+ * one step of the selected row's value; a number stops at its ends, so does an amount
+ * (MENU_AMOUNT: less light never goes on to the most), another enum wraps. A number outside
  * the row's range (osd_menu_set_value()) is first brought to the nearest end. An enum value above
  * the last choice is a name that is only shown (spec/osd/menu.tsv, a choice in brackets): it stands
  * after the last choice, so a step down goes to that one and a step up to the first.
@@ -387,6 +388,8 @@ static void menu_change_value(const struct menu_row CODE *d, bool up)
 			v = (uint8_t)(d->max - v) < step ? d->max : (uint8_t)(v + step);
 		else if (!up && v > lo)
 			v = (uint8_t)(v - lo) < step ? lo : (uint8_t)(v - step);
+	} else if ((d->flags & MENU_AMOUNT) != 0u && v == (up ? d->max : 0u)) {
+		return;
 	} else if (up) {
 		v = v >= d->max ? 0u : (uint8_t)(v + 1u);
 	} else {
@@ -609,10 +612,11 @@ void osd_menu_stand_in(uint8_t page)
 /**
  * osd_menu_tick() - close the open menu after the idle time, hide the quick card after its time
  * @now_ms: the caller's millisecond clock (16 bits, wraps; differences only)
+ * @idle_ms: the idle time of the open menu, 0 = it does not close by itself
  *
  * Call it at every key sample. The first tick after an event (osd_menu_step(), used or not) takes
- * its time as the last event time; the menu closes when KEY_IDLE_CLOSE_MS pass with no event
- * (spec/keys/timing.tsv idle_close, spec/keys/README.md "Idle close"). Editing ends with it and
+ * its time as the last event time; the menu closes when @idle_ms pass with no event
+ * (spec/keys/README.md "Idle close"). Editing ends with it and
  * keeps the value. The clock is the caller's, so the step stays a pure function of its inputs; a
  * gap between ticks longer than the 16-bit clock range is the caller's fault. The quick card hides
  * the same way after KEY_QUICK_HIDE_MS (timing.tsv quick_hide).
@@ -626,10 +630,8 @@ void osd_menu_stand_in(uint8_t page)
  * Return: MENU_CH_CLOSE when the menu closed now, MENU_CH_QUICK when the quick card hid now
  * (osd_menu_change() then tells it), else 0.
  */
-uint8_t osd_menu_tick(uint16_t now_ms)
+uint8_t osd_menu_tick(uint16_t now_ms, uint16_t idle_ms)
 {
-	uint16_t idle = KEY_IDLE_CLOSE_MS;
-
 	if (mn.state == MENU_ST_CLOSED && (uint16_t)(now_ms - mn.last_ms) >= KEY_RESUME_MS)
 		mn.resume = 0u;
 	if (mn.ev_seen || (mn.state == MENU_ST_CLOSED && mn.resume == 0u)) {
@@ -640,8 +642,8 @@ uint8_t osd_menu_tick(uint16_t now_ms)
 	if (mn.state == MENU_ST_CLOSED)
 		return 0u;
 	if (mn.state == MENU_ST_QUICK)
-		idle = KEY_QUICK_HIDE_MS;
-	if ((uint16_t)(now_ms - mn.last_ms) < idle)
+		idle_ms = KEY_QUICK_HIDE_MS;
+	if (idle_ms == 0u || (uint16_t)(now_ms - mn.last_ms) < idle_ms)
 		return 0u;
 	mn.ch.bits = 0u;
 	mn.ch.old_row = mn.row;

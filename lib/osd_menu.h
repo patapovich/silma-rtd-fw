@@ -17,9 +17,10 @@
 /* row kinds (interface codes) */
 #define MENU_ROW_LINE   0u /* read-only line, never selected */
 #define MENU_ROW_NUMBER 1u /* number from min to max, changed by its step; stops at the ends */
-#define MENU_ROW_ENUM   2u /* choice index 0 .. max (min 0, one choice per event); wraps */
-#define MENU_ROW_PAGE   3u /* opens the page of member page */
-#define MENU_ROW_EXIT   4u /* no value: OK or RIGHT closes the menu */
+#define MENU_ROW_ENUM \
+	2u /* choice index 0 .. max (min 0, one choice per event); wraps but MENU_AMOUNT */
+#define MENU_ROW_PAGE 3u /* opens the page of member page */
+#define MENU_ROW_EXIT 4u /* no value: OK or RIGHT closes the menu */
 /*
  * an action asked twice (spec/keys/README.md "Confirm row"): value 0 = idle, 1 = asked; OK or
  * RIGHT steps it 0 -> 1 (asks) and 1 -> 0 (the action: the consumer acts on the change to 0);
@@ -30,19 +31,19 @@
 #define MENU_ROW_BACK 6u
 
 /*
- * limits of the state. Value slots: one byte each; 34 = the 30 value rows of the menu
- * pages (Silma 3, Picture 6, White balance 8, Source 1, Menu 4, Status lights 2, the three pages of
- * the LED looks 3 together, System 3) and, on a board with a frame memory, Motion start, Turn
- * picture, VRR and AMD VRR (spec/osd/menu_mem.tsv); the DP builds have the input select instead
- * (spec/osd/menu_dp.tsv). 37 = 31 of those, Volume, the rows HDR, VRR and AMD VRR and the two of
- * the page Sound in the images that have them (spec/osd/menu_audio.tsv). Back stack depth: 4 pages
- * (the first page and three levels below it); the host test refuses page links that go deeper
- * (tests/host/osd_menu_check.h). Pages: at most 16 (one bit each in that check).
+ * limits of the state. Value slots: one byte each; 33 = the 29 value rows of the menu
+ * pages (Silma 3, Picture 6, White balance 8, Source 1, Menu 5, Status lights 3, System 3) and, on
+ * a board with a frame memory, Motion start, Turn picture, VRR and AMD VRR (spec/osd/menu_mem.tsv);
+ * the DP builds have the input select instead (spec/osd/menu_dp.tsv). 36 = those 29, the input
+ * select, Volume, the rows HDR, VRR and AMD VRR and the two of the page Sound in the images that
+ * have them (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the first page and three levels
+ * below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages:
+ * at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_OUT
-#define MENU_SLOTS 37u
+#define MENU_SLOTS 36u
 #else
-#define MENU_SLOTS 34u
+#define MENU_SLOTS 33u
 #endif
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
@@ -99,7 +100,8 @@ struct menu_row {
 /* the new value is in force at the OK that ends the change, not at each step (osd_menu_pending())
  */
 #define MENU_AT_PRESS (1u << 1u)
-#define MENU_AMOUNT   (1u << 2u) /* choices of an amount: UP = more, as a number */
+/* choices of an amount: UP = more and a stop at both ends, as a number */
+#define MENU_AMOUNT (1u << 2u)
 
 struct menu_page {
 	const struct menu_row CODE *rows;
@@ -128,7 +130,7 @@ uint8_t osd_menu_page(void);
 uint8_t osd_menu_row(void);
 uint8_t osd_menu_depth(void);
 uint8_t osd_menu_step(uint8_t ev);
-uint8_t osd_menu_tick(uint16_t now_ms);
+uint8_t osd_menu_tick(uint16_t now_ms, uint16_t idle_ms);
 void osd_menu_change(struct menu_change XDATA *out);
 #if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
 void osd_menu_stand_in(uint8_t page);

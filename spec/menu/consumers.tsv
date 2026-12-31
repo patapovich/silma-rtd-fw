@@ -38,18 +38,11 @@ white	Red offset	black_red	black_red	-	as Red gain: the black level, 128 = as th
 white	Green offset	black_green	black_green	-	as Red offset
 white	Blue offset	black_blue	black_blue	-	as Red offset
 white	Reset white balance	white_reset	-	-	the seven user colour values back to their defaults on the second press, and Colour mode from User to its default (svc/svc_menu.c); no store row (an action)
-led	Lit	led_preset	-	-	svc_set_put() / svc_set_get() (code bank 6, the store) with the id SV_LED_MENU + LED_MF_PRESET: the preset the three states match, a choice writes the three states (spec/led_menu.md "Row Lit")
-look0	Colour	led_colour	-	-	svc_set_put(): the colour part of the stored value of the page's state (svc/svc_menu.c led_look()); the store hands every LED value to svc_led_values()
-look1	Colour	led_colour	-	-	svc_set_put(): the colour part of the stored value of the page's state (svc/svc_menu.c led_look()); the store hands every LED value to svc_led_values()
-look2	Colour	led_colour	-	-	svc_set_put(): the colour part of the stored value of the page's state (svc/svc_menu.c led_look()); the store hands every LED value to svc_led_values()
-look0	Style	led_style	-	-	the style part of the same value, like Colour
-look1	Style	led_style	-	-	the style part of the same value, like Colour
-look2	Style	led_style	-	-	the style part of the same value, like Colour
-look0	Level	led_level	-	-	the level part of the same value, like Colour
-look1	Level	led_level	-	-	the level part of the same value, like Colour
-look2	Level	led_level	-	-	the level part of the same value, like Colour
-led	Swap red / green	led_swap	-	-	the store value led_swap, like Colour
-osd	Signal card	signal_card	signal_info	-	svc_osd_card(); On + delay = the store value signal_delay too (svc/svc_menu.c)
+led	Brightness	led_brightness	-	amount	svc_set_put() / svc_set_get() (code bank 6, the store) with the id SV_LED_MENU + LED_MF_BRIGHTNESS: the level part of both stored looks (spec/led_menu.md "Stored values"); the store hands them to svc_led_values()
+led	With picture	led_picture	-	-	the same with LED_MF_PICTURE: the colour part of led_picture
+led	No picture	led_no_picture	-	-	the same with LED_MF_NO_PICTURE: the colour part of led_nosignal
+osd	Close after	menu_time	menu_time	-	svc_menu_tick() takes the time of the choice at every key sample (spec/keys/README.md "Idle close")
+osd	Notifications	signal_card	signal_info	-	svc_osd_card(); On + delay = the store value signal_delay too (svc/svc_menu.c)
 osd	Position	osd_position	osd_position	-	svc_osd_place() with the choice index = the preset number (spec/osd/STYLE.md "Position"): the menu moves at once, the cards that follow it at their next build
 osd	Transparency	osd_blend	osd_blend	-	svc_osd_blend(): the shown page changes at once
 settings	Rocker direction	rocker	rocker	-	the keys service reads the store value rocker at every key event (svc/svc_keys.c)

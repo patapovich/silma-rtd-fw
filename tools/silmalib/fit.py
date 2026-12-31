@@ -453,7 +453,7 @@ def sound_problems(b):
 
 def board_problems(b, hw):
     out = connector_problem(b, 'panel port', hw)
-    for sec, key in (('inputs', 'hdmi'), ('inputs', 'usb-c'), ('inputs', 'vga')):
+    for sec, key in (('inputs', 'hdmi'), ('inputs', 'hdmi 2'), ('inputs', 'usb-c'), ('inputs', 'vga')):
         if b.get(sec, key) == 'works' and b.get('board', 'status') in ('new', 'test images only'):
             out.append((b.line(sec, key), '%s = works: an input can say "works" only on a board whose status is '
                         '"works"; until then write "%s"' % (key, b.get('board', 'status'))))

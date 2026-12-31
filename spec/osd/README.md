@@ -55,13 +55,13 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
   the reference loader feeds them through the MCU triple-byte helper (0xFF03-0xFF07) with only the
   input nibble reorder on, which turns that order into two plain 12-bit rows, and writes the result raw to font
   SRAM.
-  Still OPEN: the byte order of the 24-bit value inside the word, because the loader stores the three helper
-  result reads to bytes 2, 1, 0 and the read sequence of the helper is not documented:
-  H1 (working hypothesis, page hash v1): byte 0 = row 2k pixels 0-7, byte 1 high nibble = row 2k pixels 8-11,
+  The byte order of the 24-bit value inside the word is H1R (closed 2026-12-31: two mirrored 12 x 18 glyphs written over
+  the plain path give the computed CRC of H1R, not that of H1). The two readings were:
+  H1 (page hash v1): byte 0 = row 2k pixels 0-7, byte 1 high nibble = row 2k pixels 8-11,
   byte 1 low nibble = row 2k+1 pixels 0-3, byte 2 = row 2k+1 pixels 4-11 (the helper returns its last byte first).
   H1R: the same 24-bit value with bytes 0 and 2 swapped (byte 2 = row 2k pixels 0-7; the helper returns its first
   byte first). Ruled out: the table order (nibble-interleaved rows), column-major orders, least-significant-bit
-  first. [H1 until the frame-CRC check of open_facts.md decides; H1R would be page hash v2]
+  first. H1R is page hash v2.
 - Decoder path (fact only; Silma uses the plain path first): `OSD_FONT_LOAD` bit 0 = 1 makes data-port bytes a
   compressed stream; the code table is in 0x3A0F-0x3A16 (16 four-bit code lengths); bit 1 = 1 passes raw glyph bytes
   through the decoder. reference build loads its fonts this way (0x3A0B = 0, table, 0x3A17 = 1, burst, 0x3A17 = 0).
@@ -104,7 +104,7 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
   Address: 2-bit glyph g at font_base + 18 x (g + offset2), 4-bit glyph g at font_base + 36 x (g + offset4).
   offset2 = 0x3A21 bit 1 : 0x3A22, offset4 = 0x3A21 bit 0 : 0x3A23 (9 bits each, in units of the glyph size). The
   index in byte 1 has 8 bits, so each multi-bit form reaches 256 glyphs from its offset.
-  [12 x 18 x 2 / 24 = 18, 12 x 18 x 4 / 24 = 36; the glyph sizes at offset 0] reference build sets offset2 = 0x0FF and writes no 2-bit or 4-bit
+  With 24 x 36 cells the units are 72 and 144 words. [every offset bit, both formats, both cell sizes; 12 x 18 x 2 / 24 = 18, 12 x 18 x 4 / 24 = 36] reference build sets offset2 = 0x0FF and writes no 2-bit or 4-bit
   cells (all map words it writes are 1-bit cells or row commands). [scan of the map bursts]
 - Pixel packing of 2-bit glyphs (24 x 36 cells): four 12 x 18 sub-glyphs of 18 words, top-left, top-right,
   bottom-left, bottom-right; in each the bit plane of level bit 0 (9 words), then of level bit 1 (9 words); plane
@@ -125,7 +125,7 @@ Font source (12 x 18 ASCII): `font_12x18.txt`. Register rows: `../chip/rl6492/re
   byte 2 (bits 1:0 for levels 0-3 ... bits 7:6 for 12-15); byte 0 bits 5:0 = a background index 0-63 that the
   background takes when 0x3A07 bit 2 = 1 (bit 2 = 0: the background comes through the byte 2 path, i.e. level 0's
   entry; the index then only says whether level 0 is clear: 0, 16 and 32 clear, 1 and 45 drawn). The background is level 0.
-  [for bit 2 = 0] 0x3A07 bit 2 = 1 is not measured.
+ With bit 2 = 1 level 0 shows the entry of bits 3:0 alone, 0 = clear.
 - Anti-aliased text: possible with both forms by palette ramps, not by a blend unit. 2-bit: per cell choose bg, two
   in-between shades and fg (4 levels, any entries 0-15 with the shared-bit rule) - so the same glyphs work on any
   background, the ramp is chosen per cell. 4-bit: 16 levels; the ramp lives in the palette (entries 16 s + v), so
@@ -220,8 +220,9 @@ over a cell the player draws itself. A section entry is 7 bytes: sink and code b
   hinting) as one bitmap and cuts it into 12-pixel 2-bit / 4-bit tiles; each label costs its own tiles. 1-bit
   proportional strings can be built the same way at run time (glyphs made from a whole string).
 - Scale factors: double width and double height (0x3A0A bits 1:0) repeat each OSD pixel twice, for the whole OSD.
-  No other scale: the chip software has no font scale-up (a sibling chip has 1.5-3.0 in 0x3A43 bits
-  5:2, not combinable with double size or rotation); treat 0x3A43 bits 5:2 as absent (OF-OSD-SCALE).
+  One row alone: row command byte 0 bit 0 = double height, bit 1 = double width.
+ No other scale: 0x3A43 bits 5:2, a font scale-up of 1.5-3.0 in a sibling chip, change nothing here
+  (OF-OSD-SCALE).
 - Glyph heights the hardware can show: 18, 36 (24 x 36 mode), 36 and 72 with double height. Text sizes in between
   come from the font tool drawing a smaller face inside the cell, not from the chip.
 - Portrait (rotation): see "Rotation" below; in short two ways. (a) Hardware: glyph rotation during load (0x3A0B bits 7:6 + bit 2, proven only on
@@ -264,7 +265,7 @@ A generator must count map + all glyphs + label strips and fail the build when t
   "Fields measured one by one".
 - Window colour: 6-bit index (0-63).
 - Priority: characters draw over windows; windows 2, 3, 4, 8, 9 can each be put over the characters (0x3A08 bit 7,
-  0x3A07 bit 0, 0x3A07 bit 1, 0x3A08 bit 5, 0x3A08 bit 6). [for 2, 8, 9] See "Windows over the characters".
+  0x3A07 bit 0, 0x3A07 bit 1, 0x3A08 bit 5, 0x3A08 bit 6). [for 2, 8, 9; for 3, 4] See "Windows over the characters".
 - Blending (mix of OSD and video): one global level of 8 bits (0x006C bits 4:2 = level bits 7:5, 0x008F bits 7:3 =
   bits 4:0), so 256 steps; reference build runs with level 0 and its windows visible, so level 0 = opaque OSD. What blends: 0x3A0A bits 3:2 (0 nothing, 1 windows with record byte 11
   bit 7, 2 everything, 3 windows and character backgrounds). Bench (2026-12-15): the level L
@@ -312,7 +313,23 @@ learned from private material (the tags stay beside this id); this run checks th
   With `button` = 0 but type and sizes written the picture is not the plain window (open): write them as 0.
 - Gradient (solved from single pixels): it acts on windows 0 and 5-9 and does nothing on windows 1-4. Byte 2 = 0x0F with level
   3 takes 12 from R, G and B every 8 pixels to the right and stops at 0. `grad_mode` bit 2 alone changes the picture of
-  window 4 (open). The other bits of the gradient are not measured.
+  window 4 (open).
+- Third run (2026-12-31, a probe image whose DEBUG poke reaches 0x3A07, 0x3A0C-0E, 0x3A17-19, 0x3A21-23, 0x3A33 and
+  0x3A43; 195 scenes):
+  - Gradient of window 5 (81 single pixels solved): byte 2 bits 2, 1, 0 let R, G, B change; every step makes the colour darker
+    by `grad_level` (0 counts as 8) down to 0; a step is 1 pixel with byte 2 bits 4:3 = 0 and 2 pixels with 1, so 0x0F with
+    level 3 takes 12 every 8 pixels. `gradient_dir` = 1 does the same line by line. `grad_mode` bit 0 leaves the colour as it is,
+    bit 2 gives other colours, bits 1, 3 and 4 change nothing.
+  - Map base bits 0-11, font base bits 0-13, both glyph offsets bits 0-8 (computed, each bit alone); 0x3A19 changes nothing with
+    one map.
+  - 12 x 18 cells: 1-bit, 2-bit and 4-bit glyphs are packed as one sub-glyph of a 24 x 36 cell (computed). A 1-bit cell of
+    3, 5, 8 or 11 px leaves out ceil((12 - n) / 2) columns at the left; 13 and 31 px show the background past column 12.
+    Open: widths 16 and 24. In a row of 19 or 24 lines the background follows below the glyph; 36 and 40 lines draw something
+    else (open).
+  - Windows 3 and 4 over the characters: 0x3A07 bit 0 and bit 1 (computed).
+  - Blank cells with 0x3A33 bit 5 = 1 use bits 3:0 of their colour; bits 4:0 of that register change nothing (computed).
+  - 180 degrees by hardware: 0x3A18 bits 7:6 alone change nothing; with 0x3A41 = 0x2F the row of cells is neither
+    turned nor mirrored at its own place, nor 1, 2, 18 or 36 lines lower (other places not tried).
 - Rows and cells: 255 rows, the end word, heights 2-64 (computed); height is 6 bits, the character count 7 bits: 128 cells
   draw none, 129 one, 192 as 64 (solved). Blank cells 6-255 px in all 63 colours (computed).
 - 1-bit cells of 24 x 36 (computed at eleven widths from 4 to 31): the glyph is four 12 x 18 sub-glyphs of 9 words, as a 2-bit plane; index bit
@@ -336,7 +353,7 @@ learned from private material (the tags stay beside this id); this run checks th
   characters, at 0, 90, 180 and 270 (windows are placed by software at every orientation); without it under them.
   Over each other the higher number is on top (9 over 8, 9 over 2). A box is exact to the pixel, one column too: a
   fill drawn by a window gives the same D CRC as the same fill drawn by characters.
-  (closes OF-OSD-WINPRIO for these windows; 3 and 4, 0x3A07, not measured)
+  Windows 3 and 4 do the same with 0x3A07 bit 0 and bit 1. (closes OF-OSD-WINPRIO)
 - Whole-OSD fades (type 2): a window without the record blend bit stays opaque at every level, with it it fades like a
   character: the bar window at level 128 = the character fill at level 128. So `osd_blend`
   sets the bit (record byte 11) of the pill, the shown bars and the handle while the whole OSD fades and clears it at
@@ -509,8 +526,9 @@ the OSD turns. Three hardware mechanisms and one software way exist.
   - Windows are NOT turned by the hardware and are not clipped to the turned map plane [R2]:
     software moves each window box (`turn_window`). Window offset (0x3A32) = 11 at 90 / 270, 10 at 0 / 180 (reference build's
     0x0A is the 0-degree value).
-  - 180: 0x3A18 bits 7:6 = 11, 0x3A0B = 0x00, 0x3A41 = bits 5, 3, 2, 1, 0. Hardware 180 is a known chip bug:
-    the hardware 180 path is not used until proven; 180 is done by software.
+  - 180: 0x3A18 bits 7:6 = 11, 0x3A0B = 0x00, 0x3A41 = bits 5, 3, 2, 1, 0. These writes do not give the
+    turned picture at the page's own place, and the hardware way is a known chip bug: 180 is
+    done by software.
   - Not together: auto rotation, double width / height and font scale-up exclude each other. So a rotated OSD
     has no double size; large text on rotated panels needs 24 x 36 cells.
 - Rotation while loading: 0x3A0B bits 7:6 (11 = 90, 10 = 270, 01 = 180) + bit 2 turn glyphs as they are written;
@@ -740,7 +758,8 @@ shows the plain page.
 VRR and AMD VRR (`design:vrr`) are the rows that the images with the audio output have on their page Source. With either one On the
 display follows the source; AMD VRR also offers the range in the EDID. A change is in force at its OK and makes the source start anew:
 the picture and the menu go away for a moment. An interlaced picture is not followed, so its page does not have them, and neither has
-the plain page: a memory that does not answer is a fault, and the menu shows no more than it must then.
+the plain page: it is the page of a board whose memory does not answer, by a fault or because its chip has none
+(`../board/rtd2556t_97.md` "Without an answer"). Both settings act there too when they were stored earlier.
 
 ## Page stream of another panel
 
@@ -782,6 +801,20 @@ one took 5 KB of the tile pool. Fit (tools/gen_osd_page.py 2026-12-23): the page
 OSD memory free (headroom 216); stream 87277 bytes, bank 2 part 433 bytes below POOL_AT (before the texts became letters, "Text from single letters"); bank 7 has a code reserve
 of its own (budget.toml `bank7_code_reserve_audio_bytes`), for the DEBUG image of layout L1b holds the updater and the
 audio code there.
+
+## Interlaced sources
+
+The timing record of an interlaced source holds one field (`../video/interlace.md` R1: 1080i is 540 lines). The OSD shows the
+picture: the row Resolution of the page Signal, the signal card and the refused card give twice the lines with an `i` behind them
+(`1920 × 1080i`), and the row Scan of the page Signal says `Interlaced`, else `Progressive`, a dash with no measured timing. Both ask
+`svc_in.field` (svc/svc_osd_live.c interlaced()), which the HDMI receiver fills in every image, also where the display takes a field
+for a progressive picture (`design:interlace`). An interlaced DisplayPort stream is refused without `bob`, so its card has dashes.
+
+The `i` has no cell of its own, because a live run is right-aligned and its unit is fixed. `|i` in the unit column of menu.tsv gives
+the row a second set of last digits with the `i` in the same cell (tools/osd_design.py row_mark). An even number of lines is all a
+picture of two fields can have, so the set is `0 2 4 6 8` (MARK_DIGITS). Their value codes are OSD_PG_DIGIT_MARK + the digit, before the
+codes of the unit strips. Scan is an enum record with a dash (tools/gen_osd_page.py SCAN_ROW), the last choice row the live pass
+writes (svc/svc_osd_live.c choice_row).
 
 ## Row VRR of the page Signal
 

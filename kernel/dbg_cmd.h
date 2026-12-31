@@ -46,13 +46,13 @@
 #define DBG_CMD_OSD_ORIENT       0x0Au
 #define DBG_CMD_OSD_ORIENT_NARGS 2u
 /*
- * DEBUG: OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (a board without LEDs: no pages
- * 6-9, the later ones four less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 white
- * (White balance), 3 hub (Settings), 4 colour (Source), 5 osd (Menu), 6 led (Status lights), 7-9
- * look0-2, 10 settings (System), 11 quick card, 12 details (Signal), 13 signal card, 14 system
- * (About), 15 no signal card, 16 refused card; images with the audio output: 12 audio (Sound), the
- * later ones one more; the service refuses a page the image does not hold; a built page is built
- * again
+ * DEBUG: OSD page p = OSD_PG_PAGE_* of the board's own osd_tiles.h (a board without LEDs: no page
+ * 6, the later ones one less); ip/osd/osd_tiles.h: 0 menu (the first page), 1 picture, 2 white
+ * (White balance), 3 hub (Settings), 4 colour (Source), 5 osd (Menu), 6 led (Status lights), 7
+ * settings (System), 8 quick card, 9 details (Signal), 10 signal card, 11 system (About), 12 no
+ * signal card, 13 refused card, 14-16 the cards of the first start; images with the audio output: 9
+ * audio (Sound), the later ones one more; the service refuses a page the image does not hold; a
+ * built page is built again
  */
 #define DBG_CMD_OSD_PAGE       0x0Bu
 #define DBG_CMD_OSD_PAGE_NARGS 2u
@@ -255,10 +255,10 @@
  */
 #define DBG_OSD_EDIT_MAX 0x02u
 /*
- * DEBUG: OSD_PAGE argument: highest page code (the last card of the first start in the images with
- * the audio output)
+ * DEBUG: OSD_PAGE argument: highest page code (the last card of the first start on a board with a
+ * frame memory)
  */
-#define DBG_OSD_PAGE_MAX 0x14u
+#define DBG_OSD_PAGE_MAX 0x12u
 /*
  * DEBUG: OSD_BLEND argument: highest setting code (blend_opacity_low); the INT1 handler refuses a
  * higher one (svc_dbg asserts it is SVC_OSD_BLEND_LOW)
@@ -813,19 +813,19 @@
  */
 #define DBG_AUDIO_LINE_IN 0x02u
 /*
- * DEBUG: LED menu row o takes choice v: o = enum led_menu_field of svc/svc.h (the fields of the LED
- * page, three per state, in name order), v = the field's choice index; main calls svc_set_put() as
- * a key change, so the store, the Preset row and the LED service work as from the menu, and the
- * store refuses a v out of range, Custom without a custom set and any change before the read arm
- * (rule SL.ARM); without the write arm nothing is written to the flash; DEBUG images only (LAB and
- * DP images refuse it: no room); safe mode refused
+ * DEBUG: LED menu row o takes choice v: o = enum led_menu_field of svc/svc.h (0 Brightness, 1 No
+ * picture, 2 With picture), v = the row's choice index (20 / 50 / 100 %; Green, Red, Off); main
+ * calls svc_set_put() as a key change, so the store and the LED service work as from the menu, and
+ * the store refuses a v out of range and any change before the read arm (rule SL.ARM); without the
+ * write arm nothing is written to the flash; DEBUG images only (LAB and DP images refuse it: no
+ * room); safe mode refused
  */
 #define DBG_CMD_LED_SET       0x45u
 #define DBG_CMD_LED_SET_NARGS 3u
 /*
- * DEBUG: LED_SET argument: the highest row o (Swap colours); the INT1 handler refuses a higher one
+ * DEBUG: LED_SET argument: the highest row o (With picture); the INT1 handler refuses a higher one
  */
-#define DBG_LED_SET_MAX 0x0Au
+#define DBG_LED_SET_MAX 0x02u
 /*
  * DEBUG: 8051 core test t a: test t (1 dump, 2 masks, 3 MOVX @Ri page, 4 second data pointer, 5
  * timer rates, 6 MOVX stretch, 7 priorities, 8 idle, 10 red LED PWM0, 11 green LED software PWM)

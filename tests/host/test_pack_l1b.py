@@ -124,6 +124,25 @@ with tempfile.TemporaryDirectory() as d:
             'build_id': bytes.fromhex('12345678'), 'settings': 0}
     check(fwpkg.image_header(meta, common, banks) == bytes(home[0x7000:0x7000 + h['size']]),
           'fwpkg header of the bank files = the packed header')
+    # code from 0x7000 (UP.P.LOW): the row and the package say so, the gate passes; not in the home bank
+    r, low = pack(d, 'low', {**LINK, 0x77F00: made_up(9, 0x100)})
+    lh = fwpkg.parse_header(rd(low, 'low', 1), 0x7000) if r.returncode == 0 else {'rows': [], 'id': 0}
+    check([(x['bank'], x['start']) for x in lh['rows']] == [(1, 0x8000), (2, 0x8000), (7, 0x7000)], 'rows of code from 0x7000: %s %s' % (
+        lh['rows'], r.stderr[-200:]))
+    g = gate(low, 'low')
+    check(g.returncode == 0, 'gate passes code from 0x7000: ' + g.stdout[-400:])
+    lb = os.path.join(low, 'low-bank2.bin')
+    raw = bytearray(open(lb, 'rb').read())
+    raw[0x7123] = 0
+    open(lb, 'wb').write(raw)
+    check('0x7123' in gate(low, 'low').stdout, 'gate: a byte at 0x7123 of a bank whose row begins at 0x8000')
+    raw[0x7123] = 0xFF
+    open(lb, 'wb').write(raw)
+    r = fwpkg_cli('pack', os.path.join(d, 'low.slmp'), '--banks', low)
+    lp = fwpkg.parse(open(os.path.join(d, 'low.slmp'), 'rb').read(), lay) if r.returncode == 0 else {'image': {'id': None}, 'min_loader': 0}
+    check((lp['image']['id'], lp['min_loader']) == (lh['id'], 2), 'package of code from 0x7000: %s' % r.stderr[-200:])
+    r, _ = pack(d, 'lowhome', {**LINK, 0x17F00: made_up(9, 0x100)})
+    check(r.returncode != 0, 'code from 0x7000 in the home bank refused')
     # `fwpkg.py pack` of the l1b out/: meta from the built header, the package carries that header (same image id)
     slmp = os.path.join(d, 'img.slmp')
     r = fwpkg_cli('pack', slmp, '--banks', out)
@@ -211,7 +230,7 @@ with tempfile.TemporaryDirectory() as d:
     faulted('B12 HAND', lambda o: patch(o, 'img-bank0.bin', 0x79, b'\x01') or
             patch(o, 'img-bank0-unmarked.bin', 0x79, b'\x01'), out2)
     common2, banks2 = fwpkg.image_from_build(out2, 'release', lay)
-    check([b for b, _c in banks2] == [1, 2, 7], 'fwpkg leaves the loader bank out of the image')
+    check([b[0] for b in banks2] == [1, 2, 7], 'fwpkg leaves the loader bank out of the image')
     r = fwpkg_cli('pack', os.path.join(d, 'img-ldr.slmp'), '--banks', out2)
     check(r.returncode == 0 and fwpkg.parse(open(os.path.join(d, 'img-ldr.slmp'), 'rb').read(), lay)['image']['id']
           == h['id'], 'fwpkg pack with the loader bank present: same image id: ' + r.stderr[-200:])

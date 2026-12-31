@@ -13,12 +13,16 @@
 #include "lib/panel_facts.h"
 #include "lib/records.h"
 #include "lib/video_timing.h"
+#include "lib/work_arena.h" /* WORK_ARENA_DP_ABS */
 #include "svc/svc.h"
 #include "svc/svc_hdmi_glitch.h" /* svc_hdmi_varies() */
 #include "svc/svc_osd_live.h"
 
-/* DEBUG images without LAB: the state is in the fixed XDATA (kernel/kshared.h); target only */
-#define LV_FIXED (SILMA_TARGET && SILMA_DEBUG && !SILMA_LAB)
+/*
+ * DEBUG images without LAB, and the images with the USB-C input and the updater: the state is in
+ * the fixed XDATA (kernel/kshared.h); target only
+ */
+#define LV_FIXED (SILMA_TARGET && !SILMA_LAB && (SILMA_DEBUG || WORK_ARENA_DP_ABS))
 #if LV_FIXED
 #include "kernel/kshared.h" /* X_OSD_LIVE */
 #endif
@@ -29,6 +33,7 @@
 /* osd_lv.cd: the choice rows composed in the pass so far */
 #define OSD_CD_PAGE  1u /* the page's choice row (polarity, panel id, card delay) */
 #define OSD_CD_INPUT 2u /* and the row after it: the input (DP build), VRR (details page) */
+#define OSD_CD_SCAN  3u /* the last one of the details page: Scan */
 /* the refused card has its range row's digits, then that row's label (refused_row) */
 #define OSD_CD_RANGE 1u
 #define OSD_CD_LABEL 2u
@@ -253,7 +258,7 @@ static struct {
 STATIC_ASSERT(sizeof(osd_lv) <= OSD_LIVE_LEN, "kernel/kshared.h keeps the room");
 #endif
 
-#if SILMA_DEBUG && !SILMA_LAB
+#if (SILMA_DEBUG || WORK_ARENA_DP_ABS) && !SILMA_LAB
 /* nothing at boot clears the fixed XDATA */
 static void live_clear(void)
 {
@@ -380,6 +385,18 @@ static uint16_t fact_value(uint8_t src)
 	return v;
 }
 
+/*
+ * the source sends fields: svc_in.t holds the lines of one, the rows show the picture's and mark
+ * the number [spec/osd/info_fields.tsv resolution, scan]
+ */
+static uint8_t interlaced(void)
+{
+	/* if / return, not a logical return (SDCC: a bit variable of its own, all 128 are taken) */
+	if (!osd_lv.v.known || svc_in.field == SVC_FIELD_NONE)
+		return 0u;
+	return 1u;
+}
+
 /* the value of source @src (enum osd_src); osd_lv.kn tells whether it is shown */
 static uint16_t src_value(uint8_t src)
 {
@@ -395,6 +412,8 @@ static uint16_t src_value(uint8_t src)
 	case OSD_SRC_H_ACTIVE:
 		return svc_in.t.h_active;
 	case OSD_SRC_V_ACTIVE:
+		if (interlaced())
+			return svc_in.t.v_active * SVC_FIELDS_OF_PICTURE;
 		return svc_in.t.v_active;
 	case OSD_SRC_HZ:
 		return osd_lv.v.r / INFO_X100;
@@ -472,6 +491,8 @@ static void run_fill(uint8_t i)
 	run_trim();
 	if (osd_lv.rsrc & OSD_SRC_DOT)
 		osd_lv.out.codes[osd_lv.out.n - 1u] += OSD_PG_DIGIT_DOT;
+	if (osd_lv.rsrc == OSD_SRC_V_ACTIVE && interlaced())
+		osd_lv.out.codes[osd_lv.out.n - 1u] += OSD_PG_DIGIT_MARK;
 	osd_lv.rs = osd_live[i].nstrip;
 	osd_lv.rsrc = osd_live[i].strip;
 	strip_put();
@@ -525,11 +546,21 @@ static uint8_t vrr_value(void)
 	return OSD_PG_VRR_OFF;
 }
 
+/* value of the Signal page's Scan row [spec/osd/info_fields.tsv scan] */
+static uint8_t scan_value(void)
+{
+	if (!osd_lv.v.known)
+		return OSD_PG_SCAN_DASH;
+	if (interlaced())
+		return OSD_PG_SCAN_INTERLACED;
+	return OSD_PG_SCAN_PROGRESSIVE;
+}
+
 /*
  * the choice rows of the live page, after its digit rows: the polarity row (Signal page), the
  * panel id row ("About") or the card's delay row (signal card); NULL once composed. In a
  * DP build the Signal page has a second one, the input row after the polarity row, in the
- * images with the row VRR that row.
+ * images with the row VRR that row; its last one is the row Scan.
  */
 static const struct osd_live_row XDATA *choice_row(void)
 {
@@ -556,6 +587,12 @@ static const struct osd_live_row XDATA *choice_row(void)
 			osd_lv.cd = OSD_CD_INPUT;
 			osd_lv.out.row = OSD_PG_ROW_DETAILS_VRR;
 			osd_lv.out.codes[0] = vrr_value();
+			return &osd_lv.out;
+		}
+		if (osd_lv.cd != OSD_CD_SCAN && osd_lv.page == OSD_PG_PAGE_DETAILS) {
+			osd_lv.cd = OSD_CD_SCAN;
+			osd_lv.out.row = OSD_PG_ROW_DETAILS_SCAN;
+			osd_lv.out.codes[0] = scan_value();
 			return &osd_lv.out;
 		}
 		return NULL;

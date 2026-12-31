@@ -75,6 +75,9 @@ enum plan_val {
 	PV_COUNT
 };
 
+#define PV_MASK 0x1Fu /* the bits of a slot number */
+STATIC_ASSERT((PV_COUNT & ~PV_MASK) == 0u, "the mask keeps every slot");
+
 /* Constant operands of the steps (plan_k[]), index PK_BASE and up. */
 enum plan_const {
 	PK_BASE = PV_COUNT,
@@ -197,10 +200,13 @@ static void plan_load(uint8_t idx)
 	dm.op.val[PV_ACC] = plan_operand(idx);
 }
 
-/* plan_store() - slot @idx = accumulator */
+/*
+ * plan_store() - slot @idx = accumulator. The mask bounds the write for the gate neverwrite, which
+ * does not know @idx: in some images the arena is just below the DDC RAM.
+ */
 static void plan_store(uint8_t idx)
 {
-	dm.op.val[idx] = dm.op.val[PV_ACC];
+	dm.op.val[idx & PV_MASK] = dm.op.val[PV_ACC];
 }
 
 /* plan_mul() - accumulator *= operand @idx (32-bit wrap as a uint32_t product) */
@@ -434,7 +440,8 @@ static bool plan_scaled_ok(void)
 
 /* out of the frame memory with longer lines than the input's: no line buffer, no drift */
 #if SILMA_FRAMEMEM
-#define PLAN_LONG_LINES() (dm.dec.own_rate == POLICY_OWN_LINES)
+#define PLAN_LONG_LINES() \
+	(dm.dec.own_rate == POLICY_OWN_LINES || dm.dec.own_rate == POLICY_OWN_BARS)
 #else
 #define PLAN_LONG_LINES() 0
 #endif

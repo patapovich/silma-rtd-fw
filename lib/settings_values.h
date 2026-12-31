@@ -37,7 +37,7 @@
 #define SV_INPUT 4u
 /* (as M2 today: on) */
 #define SV_POWER_SAVING 5u
-/* (spec/osd/style.tsv osd_position = right) */
+/* (bottom left; spec/osd/style.tsv osd_position) */
 #define SV_OSD_POSITION 6u
 /*
  * (the byte of the old row Quick card, always 0 or 1 in a record: README.md "A retired byte
@@ -95,22 +95,21 @@
  */
 #define SV_ASPECT 18u
 /*
- * (LED menu: every choice per state); default Green, Steady, 100 % = the factory look
- * (spec/led_menu.md "States the user sets")
+ * (simple LED settings); default Green, 100 % = the factory look (spec/led_menu.md "States the
+ * user sets")
  */
 #define SV_LED_PICTURE 19u
+/* (LED menu: every choice per state); retired (simple LED settings) */
+#define SV_RETIRED_LED_SEARCH     20u
+#define SV_RETIRED_LED_SEARCH_MAX 47u
 /*
- * (LED menu: every choice per state); default Red, Steady, 100 % = the factory look
- * (spec/led_menu.md "States the user sets")
- */
-#define SV_LED_SEARCH 20u
-/*
- * (LED menu: every choice per state); default Red, Steady, 100 % = the factory look
- * (spec/led_menu.md "States the user sets")
+ * (simple LED settings); default Red, 100 % = the factory look (spec/led_menu.md "States the
+ * user sets")
  */
 #define SV_LED_NOSIGNAL 21u
-/* (swap red and green); default Off: (spec/led_menu.md "Swap and the pins") */
-#define SV_LED_SWAP 22u
+/* (swap red and green); retired (simple LED settings) */
+#define SV_RETIRED_LED_SWAP     22u
+#define SV_RETIRED_LED_SWAP_MAX 1u
 /*
  * (left the choice to us: Off by default, choices 1.. 4); applied by the display service,
  * spec/colour/sharp.tsv, design:colour "Sharpness"
@@ -147,9 +146,11 @@
 #define SV_HDR 36u
 /* (every input that fits); default Off; spec/board/rtd2556t_97.md "Turned picture" */
 #define SV_PICTURE_TURN 37u
+/* default 15 s as before; spec/keys/README.md "Idle close" */
+#define SV_MENU_TIME 38u
 
 /* values in the store and the record (index 0 .. SV_COUNT - 1) */
-#define SV_COUNT 38u
+#define SV_COUNT 39u
 
 extern const uint8_t CODE sv_min[SV_COUNT];
 extern const uint8_t CODE sv_max[SV_COUNT];

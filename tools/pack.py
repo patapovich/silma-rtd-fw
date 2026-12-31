@@ -221,7 +221,8 @@ def panel_number(a):
 def l1b_variant(a):
     """variant id of the image header (spec/update/format.tsv VARIANT_*) from the --variant k=v pairs"""
     v = dict(x.split('=', 1) for x in a.variant)
-    key = 'variant_dp' if v.get('dp') == '1' else 'variant_lab' if v.get('lab') == '1' else \
+    key = 'variant_dp' if v.get('dp') == '1' and v.get('debug') == '1' else 'variant_release_dp' if v.get('dp') == '1' else \
+        'variant_lab' if v.get('lab') == '1' else \
         'variant_debug' if v.get('debug') == '1' else 'variant_release'
     import fwpkg
     return fwpkg.F[key]
@@ -256,10 +257,11 @@ def pack_l1b(a, bt):
     for n in nbank:
         bn = {x - n * BANK: v for x, v in mem.items() if n * BANK <= x < (n + 1) * BANK}
         blen = board_spec.bank_len(fmap, n, BANK)
-        if bn and (min(bn) < fm['code_start'] or max(bn) >= a.code_limit):
+        first = fm['code_start'] if n == L1B_HOME else fm['code_low']      # UP.P.LOW
+        if bn and (min(bn) < first or max(bn) >= a.code_limit):
             sys.exit('pack: bank %d bytes 0x%04X-0x%04X: a code area lies at 0x%04X-0x%04X (the common area and the '
                      'header sector stay out of it); nothing written' % (
-                         n, min(bn), max(bn), fm['code_start'], a.code_limit - 1))
+                         n, min(bn), max(bn), first, a.code_limit - 1))
         if blen != BANK:
             sys.exit('pack: board %s lets an image hold only %d bytes of bank %d (%s, hw/boards/%s.conf): every '
                      'bank of layout L1b is whole; nothing written' % (a.board, blen, n, ', '.join(
@@ -282,7 +284,10 @@ def pack_l1b(a, bt):
         sys.exit('pack: --image-version %r is not A.B.C.D (bytes)' % a.image_version)
     meta = {'board': lay['board_id'], 'chip': lay['chip_id'], 'variant': l1b_variant(a), 'panel': panel_number(a), 'version': ver,
             'build_id': int(a.build_id.rstrip('uU'), 0).to_bytes(4, 'big'), 'settings': a.settings_layout}
-    rows = [(n, bytes(banks[n][fm['code_start']:fm['code_top']])) for n in sorted(banks, key=lambda k: (k != L1B_HOME, k))]
+    rows = []
+    for n in sorted(banks, key=lambda k: (k != L1B_HOME, k)):
+        start = fm['code_start'] if n == L1B_HOME else fwpkg.code_from(banks[n])
+        rows.append((n, bytes(banks[n][start:fm['code_top']]), start))
     hdr = fwpkg.image_header(meta, bytes(home[:fm['common_size']]), rows)
     if len(hdr) > SECTOR:
         sys.exit('pack: image header %d bytes, more than its sector' % len(hdr))
@@ -329,7 +334,7 @@ def pack_l1b(a, bt):
                  'nothing written' % (', '.join('0x%05X+0x%X %s' % (h[0], h[1], h[2]) for h in hit), a.board, a.board))
 
     if a.trial:
-        pkg = fwpkg.pack(meta, bytes(home[:fm['common_size']]), rows, lay, 0, fm['loader_version'])
+        pkg = fwpkg.pack(meta, bytes(home[:fm['common_size']]), rows, lay)
         if fwpkg.parse(pkg, lay)['image']['id'] != info['id']:
             sys.exit('pack: the package names another image than the header; nothing written')
         more = {'layout': 'l1b', 'home_bank': L1B_HOME, 'slmp_id': '%08X' % info['id'], 'loader_sha256': sha(bytes(loader))}

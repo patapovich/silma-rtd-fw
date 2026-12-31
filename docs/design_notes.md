@@ -486,6 +486,9 @@ See `docs/disp_states.md`.
 - An exact letter box needs the bars inside the source's own V blank (a few lines of line buffer, frame sync): a
   source V total of at least 1553 x lines / window height. Only tall-blank detailed timings in the EDID give it;
   the source classes that read them: `spec/video/aspect.md` "Sources and tall-blank timings".
+- A board with a working frame memory has the letter box for every progressive 16:9 and 16:10 timing:
+  the picture is read faster than it is written, one display frame for each input frame. `spec/video/aspect.md` "Out of the
+  frame memory".
 - Display aspect: AVI picture aspect first, then SD and low-resolution 4:3, else square pixels. Active format and
   bar data come later as a capture crop.
 - Integer: the vertical factor is whole, the width follows the display aspect (Integer) or a whole horizontal
@@ -627,7 +630,7 @@ See `docs/disp_states.md`.
   `Unsupported`, the measured size and refresh, and the range the image takes. It takes the signal
   card's place: the display service posts it where a shown picture would post the signal card, once
   per new timing, never for a re-decision of the same timing. Same rules as the signal card: setting
-  "Signal card" On, at the quick card place for the card time, never over a shown menu page. With
+  "Notifications" On, at the quick card place for the card time, never over a shown menu page. With
   the backlight off nobody would see it, so it waits: the display service looks for the lit
   backlight every 100 ms while the refused input is there. So a refused input at boot
   (after the boot hold, `design:boot-hold`) and one that wakes the panel from power saving, over
@@ -803,7 +806,9 @@ See `docs/disp_states.md`.
   (`design:interlace`, flag `bob` of `spec/video/policy_limits.tsv`); their VICs are listed only in such an image.
 - An image that uses a frame memory shows inputs of 70 to 75 Hz too, so only its EDID names them; the test runs a second
   time with that image's bytes and policy (`test_edid_caps_mem`). While the setting `picture_turn` is at 180 degrees they
-  are left out (`lib/edid_feat.h` EDID_FEAT_NO_FAST): they would be shown upright.
+  are left out (`lib/edid_feat.h` EDID_FEAT_NO_FAST): they would be shown upright. They are left out too once the memory has
+  not answered: the receiver service gives one hot-plug pulse and serves the bytes without them. The same run judges
+  those bytes too, against the policy without a memory.
 - The 225 MHz TMDS limit is a choice (it covers every listed timing), not a measured receiver edge.
 - The manufacturer id is `SMF`, for good. It is not a registered id: new three-letter PNP ids are no
   longer issued (since the end of 2024, VESA FAQ), and the image does not use the reserved id "CID"
@@ -834,13 +839,19 @@ See `docs/disp_states.md`.
   exactly what it wrote before the change (also in a bob image); only a field writes the second
   delay, and the field mode going off clears it, so a progressive input after an interlaced one
   keeps nothing of it.
-- Build flag: `bob` (`spec/video/policy_limits.tsv`, `POLICY_BOB`) switches detection, the bob plan and
+- Build flag: `bob` (`spec/video/policy_limits.tsv`, `POLICY_BOB`) switches the bob plan and
   the six interlaced VICs of the EDID together; default off until a bench run with a real
   interlaced source shows a still picture (no line-step between fields) and Silma >= reference build.
-  Without the flag the receiver does not look at the field latches: an interlaced stream a source
-  sends anyway (it is not in that EDID) is taken as a progressive field and scaled without the
-  offset, as before this change (emu2 run 2026-12-16: 1080i60 published as 1920x540); the
-  policy's interlace refusal bites only for an input marked interlaced.
+  Without the flag an interlaced stream a source sends anyway (it is not in that EDID) is taken as a
+  progressive field and scaled without the offset (emu2 run 2026-12-16: 1080i60 published as
+  1920x540); the policy's interlace refusal bites only for an input marked interlaced.
+- The receiver looks at the field latches in every image, so that the OSD can name what the source sends
+  (`spec/osd/README.md` "Interlaced sources"). Without `bob` only the OSD hears it: every look before the
+  timing is published must say interlaced, a look that does not costs no further measure, and the
+  display service drops the fact from its copy of the timing (`disp_plan_begin()`), so the picture is
+  what it was [a word on a page must not change a picture]. The HDMI MAC's latches are then
+  cleared once, before the measure, and gather until its last look: with a clear between the looks
+  the measure of a progressive source started anew more often, and the light after a wake came later.
 - DisplayPort: the source marks its fields, and the receiver makes the V syncs, so it gives the
   field with the longer blank a V sync a line later and both start at the same line; no field latch
   and no V start rule there. Same flag; without it such a stream is refused by its mark. Fields of
@@ -1504,19 +1515,16 @@ Seventeen rules every receiver or display change keeps. Comments cite one as `de
   erase never shows as a bright flash.
 - Values, levels and the proof: `spec/led.md` "Green LED".
 
-## led-menu: LED colour, style and level per state
+## led-menu: two colours and one brightness
 
-- Three user states (picture, searching, no signal) each take a colour (green, red, both, off), a
-  style (steady, breathing, blink) and a level (100 / 50 / 25 / 20 %); boot, hold-off and safe mode
-  keep fixed looks because they report a phase or a fault.
-- The service works in colours; a board table turns a colour into a pin and its dimming method, so
-  "swap colours" is one exchange in that table and every choice works on either pin.
-- One byte per state holds its three choices in a dense code (every value of the range is valid), so
-  the store's range check stays the whole check; the old two rows migrate once at the load.
-- The preset row is derived from the state values, never stored: a state change shows Custom at once.
-- One OSD page with a row that picks the state, not a row per state and part: every choice of a row is
-  loaded with its page, and eleven rows do not fit the OSD memory. While the page is open the LEDs show
-  the state picked, so a look is never chosen blind. Values and the measurement: `spec/led_menu.md`.
+- The user has two states, with a picture and without, each Green, Red or Off, and one brightness for
+  both. Boot, hold-off and safe mode keep fixed looks because they report a phase or a fault.
+- No choice lights both LEDs and none moves: before, one press beside the wanted row did both.
+- The brightness stops at its ends: less light never goes on to the most.
+- On a colour row the LEDs show that row's choice, so the look without a picture is not chosen blind;
+  everywhere else they show the monitor's own state.
+- The bytes of the store kept their encoding; the load turns a richer older record into one the page
+  can show, never brighter than before. Tables and reasons: `spec/led_menu.md`.
 
 ## pin-park: pins the firmware does not use
 

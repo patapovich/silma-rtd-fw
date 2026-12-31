@@ -1305,11 +1305,6 @@ static bool gate_step(void)
 /* the 70 Hz modes of VGA, 350 and 400 lines, were made for the whole 4:3 screen */
 #define OWN_VGA_LINES 400u
 /*
- * pixels a second the memory takes and gives together, counted by the line rates
- * of both sides (their blanks smooth it). A picture that needs more is stored with fewer columns
- */
-#define OWN_PIXELS_S 258000000ul
-/*
  * display lines from the V sync to the panel's first line with a window lower
  * than the panel (6 and ip/scaler/scaler.h SCALER_STORE_LOWER), less 20 for the start of an input
  * frame
@@ -1355,7 +1350,7 @@ static uint8_t own_rate_lines(void)
 /* nonzero: such a plan, its window and capture in pol.best (own_rate_finish() does the rest) */
 static uint8_t own_rate(void)
 {
-	if (pol.in.store == 0u || pol.in.interlaced)
+	if (pol.in.store == POLICY_STORE_NONE || pol.in.interlaced)
 		return 0u;
 	if (no_plan_reason() != POLICY_REASON_F_MAX || pol.f_mhz > OWN_F_MAX)
 		return 0u;
@@ -1389,17 +1384,38 @@ static uint8_t own_rate(void)
 /* 8 MiB of 3 bytes a pixel */
 #define STORE_PIXELS_MAX 2796202ul
 
+/* the display lines of a frame at the input's rate whose blank lasts calc.band_x us (spent) */
+static uint16_t own_lines_blank(void)
+{
+	/* mHz x us stays below 2^32; what is left of a second is the picture's */
+	calc.band_x = mul32(pol.f_mhz, calc.band_x);
+	calc.band_x = US_PER_S - div32(calc.band_x, MHZ_PER_HZ);
+	return (uint16_t)div32(mul32(pol.ph, US_PER_S), calc.band_x);
+}
+
 /*
  * the display lines of such a plan and their rate. Their blank is half the longest one the panel
- * takes, so the source may go up and down by as much; 0 = not this panel
+ * takes, so the source may go up and down by as much. Bars have the fewest lines: the slower the
+ * panel's lines, the more columns the memory is fast enough for, and the sooner the picture can
+ * start. A source with variable refresh that is slow just now gets as many as leave the fewest at
+ * OWN_RATE_HZ, when the panel takes that blank; 0 = not this panel
  */
 static uint8_t own_lines_totals(void)
 {
 	prof_load(POLICY_TIER_VERIFIED);
-	/* mHz x us stays below 2^32; what is left of a second is the picture's */
-	calc.band_x = mul32(pol.f_mhz, panel.follow_vblank_us / HALVES);
-	calc.band_x = US_PER_S - div32(calc.band_x, MHZ_PER_HZ);
-	pol.dec.dv = (uint16_t)div32(mul32(pol.ph, US_PER_S), calc.band_x);
+	calc.band_x = panel.follow_vblank_us / HALVES;
+	pol.dec.dv = own_lines_blank();
+	if (pol.dec.own_rate == POLICY_OWN_BARS) {
+		calc.band_x = panel.follow_vblank_us;
+		calc.lr16 = own_lines_blank();
+		calc.band_x = panel.dv_min_win;
+		if (pol.in.store == POLICY_STORE_ON)
+			calc.lr16 = calc.band_x + 1u;
+		else if (pol.f_mhz < OWN_RATE_HZ * MHZ_PER_HZ)
+			calc.band_x = muldiv(calc.band_x, OWN_RATE_HZ * MHZ_PER_HZ, pol.f_mhz);
+		if (calc.band_x < calc.lr16)
+			pol.dec.dv = (uint16_t)calc.band_x;
+	}
 	calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
 	if (calc.lr16 > pol.lr_max16) {
 		pol.dec.dv = (uint16_t)muldiv(pol.lr_max16, pol.ivt, pol.ihf16);
@@ -1408,24 +1424,57 @@ static uint8_t own_lines_totals(void)
 	return pol.dec.dv >= panel.dv_min_full && pick_dh(calc.lr16) != 0u ? 1u : 0u;
 }
 
-/* POLICY_OWN_LINES = such a plan, its window and capture in pol.best; zero = none */
+/*
+ * nonzero: the best plan of the line buffer changes the shape of the picture, and the window asked
+ * for has it: a 16:9 picture with a short V blank has no time for the panel's bars above and
+ * below. Out of the memory the picture is read faster than it comes in, so it has
+ */
+static uint8_t shape_lost(void)
+{
+	if (!pol.have_best || pol.full || pol.fb_style != STYLE_SQUEEZE ||
+	    pol.best.grade < GRADE_RESHAPED)
+		return 0u;
+	/* a whole factor or 1:1 that is wider than the panel was cut: not the shape either */
+	calc.dar_w_ph = mul32(calc.dar_w, pol.req_h);
+	calc.dar_h_pw = mul32(calc.dar_h, pol.req_w + STEP_EVEN);
+	return calc.dar_w_ph <= calc.dar_h_pw ? 1u : 0u;
+}
+
+/*
+ * POLICY_OWN_LINES or POLICY_OWN_BARS = such a plan, its window and capture in pol.best;
+ * zero = none
+ */
 static uint8_t own_lines(void)
 {
 	/* a picture with lines taken away before the memory: nobody has looked at that */
-	if (pol.in.store == 0u || pol.in.interlaced || pol.req_ch > pol.req_h)
+	if (pol.in.interlaced || pol.req_ch > pol.req_h)
+		return 0u;
+	if (pol.in.store == POLICY_STORE_NONE) {
+		pol.dec.meas = shape_lost();
+		return 0u;
+	}
+	/* a turned picture is read before the next one comes in: no time to wait for a bar */
+	if (pol.in.store == POLICY_STORE_TURN && pol.req_h < pol.ph)
 		return 0u;
 	prof_load(POLICY_TIER_NOMINAL);
 	pol.band_ch = pol.req_ch;
 	pol.lb_h = pol.req_h;
-	if (!blank_too_long() || pol.f_mhz < pol.p->f_min_mhz)
+	if (pol.f_mhz < pol.p->f_min_mhz)
 		return 0u;
+	pol.dec.own_rate = POLICY_OWN_LINES;
+	if (!blank_too_long()) {
+		if (shape_lost() == 0u)
+			return 0u;
+		pol.dec.own_rate = POLICY_OWN_BARS;
+	}
 	if (own_lines_totals() == 0u)
 		return 0u;
 	/* every pixel or none: the picture of the line buffer is smaller, but not narrowed */
 	if (mul32(pol.req_cw, pol.req_ch) > STORE_PIXELS_MAX)
 		return 0u;
 	calc.band_x = muldiv_lines(calc.lr16, pol.req_ch, pol.req_h) + pol.ihf16;
-	if (mul32(calc.band_x / LR_SCALE, pol.req_cw) > OWN_PIXELS_S)
+	if (pol.dec.own_rate == POLICY_OWN_LINES &&
+	    mul32(calc.band_x / LR_SCALE, pol.req_cw) > POLICY_OWN_PIXELS_S)
 		return 0u;
 	pol.best.w = pol.req_w;
 	pol.best.h = pol.req_h;
@@ -1434,7 +1483,7 @@ static uint8_t own_lines(void)
 	pol.best.tier = POLICY_TIER_VERIFIED;
 	pol.best.loop_tier = POLICY_TIER_VERIFIED;
 	pol.have_best = true;
-	return POLICY_OWN_LINES;
+	return pol.dec.own_rate;
 }
 
 /* behind finish(): the display totals, the clock and the stored columns of the panel's own rate */
@@ -1452,7 +1501,7 @@ static void own_rate_finish(void)
 	(void)own_rate_lines();
 	/* lines a second, written and read */
 	calc.band_x = muldiv_lines(calc.lr16, pol.best.ch, pol.best.h) + pol.ihf16;
-	calc.band_x = div32(OWN_PIXELS_S / POLICY_OWN_COLUMNS * LR_SCALE, calc.band_x);
+	calc.band_x = div32(POLICY_OWN_PIXELS_S / POLICY_OWN_COLUMNS * LR_SCALE, calc.band_x);
 	pol.dec.own_rate = POLICY_OWN_ALL;
 	if (mul32(calc.band_x, POLICY_OWN_COLUMNS) < pol.best.cw && calc.band_x < POLICY_OWN_ALL)
 		pol.dec.own_rate = (uint8_t)calc.band_x;

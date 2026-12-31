@@ -19,6 +19,7 @@
 #include "hal/reg.h"
 #include "board_gen.h"
 #include "bl_pwm_cfg.h"
+#include "lib/hdmi2_image.h"
 
 #ifndef BOARD_LIGHT_DARK
 #define BOARD_LIGHT_DARK 0 /* 1: an image that leaves the light off (make trial DARK=1) */
@@ -67,6 +68,39 @@ inline void gpio_hotplug_hide(void)
 {
 	reg_wr(BOARD_PIN_HDMI_HPD_REG, BOARD_PIN_HDMI_HPD_OFF);
 }
+#endif
+
+#if HDMI2_IMAGE
+#ifdef BOARD_PIN_HDMI_HPD2_BIT
+#include "chip_sfr.h"
+#define HOTPLUG2_LEVEL(v) ((void)(BOARD_PIN_HDMI_HPD2_BIT = (v)))
+#else
+#define HOTPLUG2_LEVEL(v) reg_wr(BOARD_PIN_HDMI_HPD2_REG, (v))
+#endif
+
+/**
+ * gpio_hotplug2_show() - the source at the second HDMI connector sees a display
+ *
+ * As gpio_hotplug_show(). Context: main context, after ddc_second_edid().
+ */
+inline void gpio_hotplug2_show(void)
+{
+	HOTPLUG2_LEVEL(BOARD_PIN_HDMI_HPD2_ON);
+	reg_wr(BOARD_PIN_HDMI_HPD2_FN_REG, BOARD_PIN_HDMI_HPD2_FN);
+}
+
+/**
+ * gpio_hotplug2_hide() - the source at the second HDMI connector sees no display
+ *
+ * Context: main context.
+ */
+inline void gpio_hotplug2_hide(void)
+{
+	HOTPLUG2_LEVEL(BOARD_PIN_HDMI_HPD2_OFF);
+}
+#elif !defined(SILMA_FIRST)
+#define gpio_hotplug2_show() ((void)0)
+#define gpio_hotplug2_hide() ((void)0)
 #endif
 
 #ifdef BOARD_PIN_GA_SUPPLY_REG

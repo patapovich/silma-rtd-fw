@@ -52,7 +52,7 @@ void svc_osd_live_reset(void) BANKED;
 /**
  * svc_osd_live_begin() - start the live rows of a pass
  * @page: OSD_PG_PAGE_* of the shown page
- * @card_dly: non-zero: the signal card's delay row shows its digits (setting "Signal card" With
+ * @card_dly: non-zero: the signal card's delay row shows its digits (setting "Notifications" With
  * delay)
  * @bright: the Backlight value of the "About" page
  */

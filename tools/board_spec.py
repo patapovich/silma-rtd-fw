@@ -16,10 +16,11 @@ boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers 
                         that starts without a boot marker says boot_marker = none: marker_addr None, marker_bytes b''
 xram_link(root, chip)   -> (first, last) of the linker's XRAM window: two rows of the same file, which a chip without a
                         boot marker has too
+frames_shared(root, chip) -> do the frames of the functions share places in images of this chip (row frames_shared, tools/frame_overlay.py)
 image_boards(root)      -> boards named on the 'Boards of this layout:' line of spec/image.md
 protected_hits(fmap, start, size) -> the protect rows the range [start, start + size) touches
 
-CLI: board_spec.py marker CHIP | code-limit CHIP | xram CHIP (first, size, first:last) | protect BOARD | places BOARD
+CLI: board_spec.py marker CHIP | code-limit CHIP | xram CHIP (first, size, first:last) | frames CHIP (yes, no) | protect BOARD | places BOARD
      [--layout l0|l1b] [--root DIR]
 What the flash of a board is and what it keeps is a board fact, which places Silma takes there the project's choice, the boot
 layout a chip fact (design:memory-map, spec/image.md). All are checked here, so every reader gets the same refusals.
@@ -302,6 +303,14 @@ def xram_link(root, chip):
     return first, last
 
 
+def frames_shared(root, chip):
+    p, rows = _boot_rows(root, chip)
+    v = [r['value'] for r in rows if r['key'] == 'frames_shared']
+    if v not in ([], ['yes'], ['no']):
+        raise SystemExit('board_spec: %s: frames_shared is one row, yes or no' % p)
+    return v == ['yes']
+
+
 def boot(root, chip):
     p, rows = _boot_rows(root, chip)
     keys = [r['key'] for r in rows]
@@ -341,8 +350,8 @@ def image_boards(root):
 def cli():
     """Print one fact: the Makefile takes the boot marker from here."""
     parser = argparse.ArgumentParser(prog='board_spec.py')
-    parser.add_argument('what', choices=('marker', 'code-limit', 'xram', 'protect', 'places'))
-    parser.add_argument('name', help='chip (marker, code-limit, xram) or board (protect, places)')
+    parser.add_argument('what', choices=('marker', 'code-limit', 'xram', 'frames', 'protect', 'places'))
+    parser.add_argument('name', help='chip (marker, code-limit, xram, frames) or board (protect, places)')
     parser.add_argument('--root', default=REPO)
     parser.add_argument('--layout', default='l0', choices=sorted(LAYOUTS))
     a = parser.parse_args()
@@ -354,6 +363,8 @@ def cli():
     elif a.what == 'xram':
         first, last = xram_link(a.root, a.name)
         print('0x%04X 0x%X 0x%04X:0x%04X' % (first, last + 1 - first, first, last))
+    elif a.what == 'frames':
+        print('yes' if frames_shared(a.root, a.name) else 'no')
     elif a.what == 'places':
         for name, p in places(a.root, a.name, a.layout).items():
             print('0x%05X\t0x%X\t%s\t%s' % (p.start, p.size, name, p.meaning))

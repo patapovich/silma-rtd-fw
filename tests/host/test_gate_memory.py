@@ -94,6 +94,10 @@ with tempfile.TemporaryDirectory() as d:
     short, wide = ('--xram', '0xE800:0xF6FF'), ('--xram', '0xE800:0xFEFF')
     one(d, 'xram-short', {'XSEG': (0xE800, 0x0F00, 'REL,CON,XDATA')}, 0, [('xdata', 'free', 0)], short)
     one(d, 'xram-short-over', {'XSEG': (0xE800, 0x0F01, 'REL,CON,XDATA')}, 1, [('xdata', 'free', -1)], short)
+    # the shared frames behind XSEG (tools/frame_overlay.py) count too
+    for n, size, want in (('xframe-room', 0x40, 0), ('xframe-over', 0x41, 1)):
+        one(d, n, {'XSEG': (0xE800, 0x0EC0, 'REL,CON,XDATA'), 'XFRAME': (0xF6C0, size, 'REL,OVR,XDATA')}, want,
+            [('xdata', 'free', -want)], short)
     one(d, 'xram-wide-over', {'XSEG': (0xE800, 0x1501, 'REL,CON,XDATA')}, 1, [('xdata', 'free', -1)], wide)
     one(d, 'bank2-zero-margin', {'BANK2': (0x28000, 0x7E00, 'REL,CON,CODE')}, 0,
         [('bank2', 'status', 'OK'), ('bank2', 'free', 0x2FDFF - 0x2FDFF)])
@@ -148,13 +152,17 @@ with tempfile.TemporaryDirectory() as d:
     v = json.load(open(js)).get('variants', {}) if os.path.exists(js) else {}
     check('summary: bare l1b and audio directories are variants of their own', rc == 0 and sorted(v) == [
         'debug-l1b-audio-none', 'dp', 'dp-l1b', 'release', 'release-audio-none', 'release-l1b'], out)
-    check('summary: a bare l1b directory has the free bytes of the same L0 link', len(v) == 6 and all(
-        x['areas'] == v['release']['areas'] for x in v.values()), json.dumps(v))
+    # the same free bytes, but bank 5 is whole there ([areas_l1b] of budget.toml)
+    whole = {k: dict(a) for k, a in v.get('release', {}).get('areas', {}).items()}
+    if whole:
+        whole['bank5'].update(limit='0x5FDFF', **({'free': whole['bank5']['free'] + 0xE00} if 'free' in whole['bank5'] else {}))
+    check('summary: a bare l1b directory has the free bytes of the same L0 link, bank 5 whole', len(v) == 6 and all(
+        x['areas'] == (whole if 'l1b' in k else v['release']['areas']) for k, x in v.items()), json.dumps(v))
     js = os.path.join(d, 'sum_l1b2.json')
     rc, out = gate('--summary', 'mine=' + os.path.join(b, 'pcb800869-l1b'), '--json', js)
     v2 = json.load(open(js)).get('variants', {}) if os.path.exists(js) else {}
     check('summary: NAME=l1b directory is read as l1b', rc == 0 and bool(v) and v2.get('mine', {}).get('areas')
-          == v['release']['areas'], out)
+          == v['release-l1b']['areas'], out)
 
     # the IRAM table: two made-up modules, a thread map with an ISR
     obj = os.path.join(d, 'obj')

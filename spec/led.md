@@ -2,9 +2,8 @@
 
 Requirements and register recipe for dimmed status LEDs (BL-155): what the chip and the board
 allow, the PWM0 recipe for the red LED and the proof plan. Part 1 code: the driver `hal/led_pwm.c` (led_pwm_on,
-led_pwm_off), linked in the core test images, whose test 10 (`core_test.md`) is its bench proof. The LED menu choice
-Dim still equals On (`svc/svc_led.c`) until the LED menu (part 3, design in `led_menu.md`); the green LED's software
-PWM is part 2.
+led_pwm_off), linked in the core test images, whose test 10 (`core_test.md`) is its bench proof. The settings of
+the user are in `led_menu.md`; the green LED's software PWM is part 2.
 
 ## What the board allows (PCB800869)
 
@@ -146,10 +145,9 @@ tick's 0.012 %).
 | Off | - | - | none |
 
 The USER's example level 10 % needs a 0.5 ms on-time at 200 Hz, shorter than a slot: the green LED's lowest level is
-20 %. The red LED's PWM0 makes 20 % exactly as duty 819 (819 / 4096 = 19.995 %); the LED menu (part 3) uses
-the same levels 50 / 25 / 20 % for both LEDs, so a Both colour mixes evenly. Other slot levels at >= 200 Hz
-(33, 40, 60, 67, 75, 80 %) are left for the part 3 Breathing style, which on the green LED can only step through
-them.
+20 %. The red LED's PWM0 makes 20 % exactly as duty 819 (819 / 4096 = 19.995 %); the menu uses
+the same levels 50 / 20 % for both LEDs (25 % is left to older records and the core test). Other slot levels at
+>= 200 Hz (33, 40, 60, 67, 75, 80 %) are not used.
 
 ### What the firmware does
 
@@ -198,8 +196,7 @@ LEDs (`LED_SOFT_RED` in `hal/led_soft.h`):
 
 - One period and one count for both, on the pins `led_soft_pins()` names (`k_led_pins`). The LED service never asks for two different lights at
   once: a state has one level, and the colour says which pins show it.
-- Levels 100 / 50 / 25 / 20 % as on the green LED, exact on both. The breath of the red LED has the steps of the green one (9 at 100 %)
-  in place of 4096 duties: visibly coarser. That is the price of the mod.
+- Levels 100 / 50 / 25 / 20 % as on the green LED, exact on both.
 - An erase darkens both. `gpio_leds()` leaves both pins to the slots while they run.
 - Core test 10 sets the red LED by the slots: levels 0, 2, 3 and 4 (off, 25 %, 50 %, on); the others end refused with E_ARG.
 
@@ -267,7 +264,7 @@ at 50 % (DEBUG backlight duty command), 49152 reads of pin 46 through FE0F per l
   poll of one address flipped one sample in ten (the first emulator leg failed the steady ends, a board-independent
   fault of the emulator, not of the firmware).
 - Not measured in this run: the picture CRC while the LED dims (the lock was LIT after every test); the LED menu
-  stage (part 3) adds the check with the picture on: the CRC does not change (`led_menu.md` "Board result (part 3)").
+  stage (part 3) adds the check with the picture on: the CRC does not change.
 
 ### Open facts (part 2)
 

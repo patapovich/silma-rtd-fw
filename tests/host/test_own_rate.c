@@ -116,7 +116,7 @@ static const struct mode modes[] = {
 	{ "640x480@60", 25175u, 800u, 525u, 640u, 480u, 0u, 0u, 0u, 0u, 0u },
 	{ "1024x768@60", 65000u, 1344u, 806u, 1024u, 768u, 0u, 0u, 0u, 0u, 0u },
 	{ "1280x1024@60", 108000u, 1688u, 1066u, 1280u, 1024u, 0u, 0u, 0u, 0u, 0u },
-	{ "1920x1080@60", 148500u, 2200u, 1125u, 1920u, 1080u, 0u, 0u, 0u, 0u, 0u },
+	{ "1600x1200@60", 162000u, 2160u, 1250u, 1600u, 1200u, 0u, 0u, 0u, 0u, 0u },
 	/* its own rate again, and too large to be stored whole */
 	{ "1600x1200@75", 202500u, 2160u, 1250u, 1600u, 1200u, 1u, 2048u, 1536u, 94u, 94837u },
 	{ "2048x1536@75RB", 252170u, 2128u, 1580u, 2048u, 1536u, 1u, 2048u, 1536u, 119u, 0u },
@@ -140,6 +140,7 @@ static const struct mode refused[] = {
 #define ROOM_LINES 110.0
 
 static struct mode_decision dec;
+static uint8_t pic; /* the picture aspect the source sends, 0: none */
 
 static uint8_t decide(const struct mode *m, uint8_t aspect, uint8_t store)
 {
@@ -153,6 +154,7 @@ static uint8_t decide(const struct mode *m, uint8_t aspect, uint8_t store)
 	in.h_active = m->w;
 	in.v_active = m->h;
 	in.pixel_rep = 1u;
+	in.pic_aspect = pic;
 	in.store = store;
 	memset(&dec, 0xA5, sizeof(dec));
 	return mode_policy_decide(&in, aspect, &p, &dec);
@@ -254,6 +256,7 @@ static void input(const struct mode *m)
 {
 	memset(&svc_in, 0, sizeof(svc_in));
 	svc_in.pixel_rep = POLICY_PIXEL_REP_NONE;
+	svc_in.pic_aspect = pic;
 	svc_in.t.h_total = m->ht;
 	svc_in.t.v_total = m->vt;
 	svc_in.t.h_active = m->w;
@@ -554,7 +557,10 @@ static void test_turned(void)
 			frames();
 			EXPECT(svc_disp_shown() && turns == 1 && in_memory,
 			       "%s aspect %u: %d entries", follows[i].id, a, turns);
-			EXPECT(decide(&follows[i], a, 1u) == E_OK, "%s", follows[i].id);
+			EXPECT(decide(&follows[i], a, POLICY_STORE_TURN) == E_OK, "%s",
+			       follows[i].id);
+			EXPECT(dec.own_rate == 0u && dec.meas == 0u, "%s aspect %u: no bars turned",
+			       follows[i].id, a);
 			check_turned(&follows[i], a, follows[i].vt);
 		}
 	}
@@ -673,7 +679,7 @@ static const struct mode slow[] = {
 	{ "1600x1200@50", 162000u, 2160u, 1500u, 1600u, 1200u, 1u, 2048u, 1536u, 0u, 0u },
 	/* the line buffer shows these as they are asked for */
 	{ "1024x768@58", 65000u, 1344u, 834u, 1024u, 768u, 0u, 0u, 0u, 0u, 0u },
-	{ "1920x1080@50", 148500u, 2200u, 1350u, 1920u, 1080u, 0u, 0u, 0u, 0u, 0u },
+	{ "1920x1080@47", 148500u, 2200u, 1450u, 1920u, 1080u, 0u, 0u, 0u, 0u, 0u },
 	/* it does not fit into the memory */
 	{ "2048x1536@48", 197270u, 2128u, 1931u, 2048u, 1536u, 0u, 0u, 0u, 0u, 0u },
 };
@@ -937,7 +943,7 @@ static void turned_vary(const struct mode *m, uint16_t more, uint16_t least)
 	run(EV_IN_TIMING);
 	svc_stream.err = E_OK;
 	run(EV_PNL_STREAM_OK);
-	(void)decide(&at, POLICY_ASPECT_AUTO, 1u);
+	(void)decide(&at, POLICY_ASPECT_AUTO, POLICY_STORE_TURN);
 	if (dec.own_rate == POLICY_OWN_LINES)
 		slow_frames(0u);
 	else
@@ -995,6 +1001,300 @@ static void test_turned_vary(void)
 	fake_reset();
 }
 
+/*
+ * ---- the panel's bars above and below a picture whose own V blank is too short for them: read out
+ * of the memory in less time than it is written. win_w and win_h: with the setting Auto
+ */
+static const struct mode bars[] = {
+	{ .id = "1280x720@60", 74250u, 1650u, 750u, 1280u, 720u, 1u, 2048u, 1152u },
+	{ .id = "1280x720@50", 74250u, 1980u, 750u, 1280u, 720u, 1u, 2048u, 1152u },
+	{ .id = "1920x1080@60", 148500u, 2200u, 1125u, 1920u, 1080u, 1u, 2048u, 1152u },
+	{ .id = "1920x1080@60RB", 138500u, 2080u, 1111u, 1920u, 1080u, 1u, 2048u, 1152u },
+	{ .id = "1920x1080@50", 148500u, 2640u, 1125u, 1920u, 1080u, 1u, 2048u, 1152u },
+	{ .id = "1920x1080@30", 74250u, 2200u, 1125u, 1920u, 1080u, 1u, 2048u, 1152u },
+	{ .id = "1920x1080@24", 74250u, 2750u, 1125u, 1920u, 1080u, 1u, 2048u, 1152u },
+	{ .id = "1920x1080, 1350 lines", 148500u, 2200u, 1350u, 1920u, 1080u, 1u, 2048u, 1152u },
+	{ .id = "1920x1200@60", 193250u, 2592u, 1245u, 1920u, 1200u, 1u, 2048u, 1280u },
+	{ .id = "1920x1200@60RB", 154000u, 2080u, 1235u, 1920u, 1200u, 1u, 2048u, 1280u },
+	{ .id = "1680x1050@60RB", 119000u, 1840u, 1080u, 1680u, 1050u, 1u, 2048u, 1280u },
+	{ .id = "1366x768@60", 85500u, 1792u, 798u, 1366u, 768u, 1u, 2048u, 1152u },
+	{ .id = "2048x1152@60RB", 156750u, 2208u, 1185u, 2048u, 1152u, 1u, 2048u, 1152u },
+	/* a V blank that is long enough: the line buffer, as before */
+	{ .id = "1920x1080, 1500 lines", 198000u, 2200u, 1500u, 1920u, 1080u, 0u, 2048u, 1152u },
+	/* the panel's own shape */
+	{ .id = "1024x768@60", 65000u, 1344u, 806u, 1024u, 768u, 0u, 2048u, 1536u },
+	{ .id = "1280x1024@60", 108000u, 1688u, 1066u, 1280u, 1024u, 0u, 1920u, 1536u },
+	/* more lines than the window has: nobody has looked at that */
+	{ .id = "2560x1080@60", 185580u, 2640u, 1125u, 2560u, 1080u, 0u, 2048u, 1536u },
+};
+
+/* the least room between writing and reading, input lines */
+#define BARS_ROOM 4.0
+/* pixels the display side may hold ahead of what it shows */
+#define FIFO_PIXELS 8320.0
+
+/* every line is read behind its writing and before the one of the next frame, frames of @v lines */
+static void check_bars_time(const struct mode *m, uint8_t aspect, uint16_t v)
+{
+	const struct fake_call *c = last("scaler_sync_delay", 0);
+	double delay = (c->arg[0] + 65536.0 * c->arg[1]) / m->ht;
+	double line = (double)m->vt / svc_stream.s.v_total; /* a display line, in input lines */
+	double step = line * last("scaler_display_act", 0)->arg[1] / m->h;
+	double first = svc_in.w.v_start + 1.0; /* the measured start is a line early */
+	double read = delay + line * last("scaler_display_act_at", 0)->arg[1];
+	uint16_t columns = last("scaler_scaling", 0)->arg[0];
+	double behind = 1e9, before = 1e9, room;
+	unsigned int i;
+
+	EXPECT(delay < v, "%s aspect %u: the start is lost in a frame of %u lines", m->id, aspect,
+	       v);
+	for (i = 0u; i < m->h; i++) {
+		/* the end of a line that comes in against the start of its reading */
+		room = read + i * step - FIFO_PIXELS / columns * (step < 1.0 ? 1.0 : 0.0) -
+		       (first + i + 1.0);
+		behind = room < behind ? room : behind;
+		room = v + first + i - (read + (i + 1.0) * step);
+		before = room < before ? room : before;
+	}
+	EXPECT(behind >= BARS_ROOM, "%s aspect %u: read %.1f lines behind its writing", m->id,
+	       aspect, behind);
+	EXPECT(before >= BARS_ROOM, "%s aspect %u: read %.1f lines before the next", m->id, aspect,
+	       before);
+	/* what the display side reads at its V sync */
+	EXPECT(delay >= first + AHEAD_PIXELS / columns + 3.0, "%s aspect %u: V sync at %.1f", m->id,
+	       aspect, delay);
+	/* and no later than it takes: the picture's end follows its last line */
+	EXPECT(behind <= 20.0 || delay <= first + AHEAD_PIXELS / columns + 10.0,
+	       "%s aspect %u: %.1f lines late for nothing", m->id, aspect, behind);
+}
+
+static void check_bars(const struct mode *m, uint8_t aspect)
+{
+	double in = m->khz * 1000.0 / m->ht;
+	double out = (double)dec.lr_hz * m->h / dec.win_h;
+	double hz = in / m->vt;
+	uint16_t columns = last("scaler_scaling", 0)->arg[0];
+
+	EXPECT(svc_disp_shown() && in_memory == 1 && upright == 1, "%s aspect %u: %d entries",
+	       m->id, aspect, upright);
+	EXPECT(dec.cap_w == m->w && dec.cap_h == m->h, "%s: the whole picture", m->id);
+	EXPECT(dec.lr_hz <= PANEL_POLICY_VERIFIED_LR_CAP_HZ &&
+		       dec.lr_hz / 1000.0 * dec.dh <= PANEL_POLICY_VERIFIED_DCLK_MAX_KHZ,
+	       "%s: %u Hz, DH %u", m->id, dec.lr_hz, dec.dh);
+	EXPECT(dec.dv >= 1545u && (dec.dv - 1536u) * 1e6 / dec.lr_hz <= 1840.0, "%s: DV %u", m->id,
+	       dec.dv);
+	/* one display frame for each input frame */
+	EXPECT(dec.lr_hz > (hz - 0.05) * dec.dv && dec.lr_hz < (hz + 0.05) * dec.dv,
+	       "%s: %u Hz of %u lines", m->id, dec.lr_hz, dec.dv);
+	EXPECT(svc_stream.s.v_total == dec.dv, "%s: %u lines", m->id, svc_stream.s.v_total);
+	EXPECT(last("scaler_frame_sync", 0)->arg[0] == 1u, "%s: it follows", m->id);
+	EXPECT(columns * (in + out) <= PIXELS_S, "%s aspect %u: %u columns are too many", m->id,
+	       aspect, columns);
+	EXPECT(columns == m->w || (columns < m->w && (columns + 10.0) * (in + out) > PIXELS_S),
+	       "%s aspect %u: %u columns are too few", m->id, aspect, columns);
+}
+
+static void bars_show(const struct mode *m, uint8_t aspect)
+{
+	fake_reset();
+	upright = 0;
+	svc_vrr_publish(); /* variable refresh Off: no window of the test before */
+	(void)svc_disp_aspect_set(aspect);
+	run(EV_START);
+	slow_show(m);
+}
+
+/* does the setting ask for the shape of the source, in a window lower than the panel? */
+static bool bars_asked(const struct mode *m, uint8_t aspect)
+{
+	unsigned int n = 1536u / m->h; /* of a whole factor */
+
+	if (!m->own || aspect == POLICY_ASPECT_FULL || aspect == POLICY_ASPECT_ZOOM)
+		return false;
+	if (aspect == POLICY_ASPECT_AUTO || aspect == POLICY_ASPECT_NATIVE)
+		return true;
+	return n * m->w <= 2048u && n * m->h < 1536u;
+}
+
+static void test_bars(void)
+{
+	struct mode_decision with;
+	unsigned int i;
+	uint8_t a;
+
+	for (i = 0u; i < ARRAY_SIZE(bars); i++) {
+		for (a = 0u; a < POLICY_ASPECT_COUNT; a++) {
+			EXPECT(decide(&bars[i], a, POLICY_STORE_ON) == E_OK, "%s", bars[i].id);
+			with = dec;
+			if (!bars_asked(&bars[i], a)) {
+				/* a long V blank has a way of its own (POLICY_OWN_LINES) */
+				if (dec.own_rate == POLICY_OWN_LINES && bars[i].vt == 1350u)
+					continue;
+				EXPECT(dec.own_rate == 0u && dec.meas == 0u, "%s aspect %u: %u",
+				       bars[i].id, a, dec.own_rate);
+				(void)decide(&bars[i], a, POLICY_STORE_NONE);
+				EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0,
+				       "%s aspect %u: as before", bars[i].id, a);
+				continue;
+			}
+			EXPECT(dec.own_rate == POLICY_OWN_BARS, "%s aspect %u: %u", bars[i].id, a,
+			       dec.own_rate);
+			/* the shape, to a pixel or two; the bars are the panel's */
+			EXPECT((uint32_t)dec.win_w * bars[i].h + 2u * bars[i].h >=
+					       (uint32_t)dec.win_h * bars[i].w &&
+				       (uint32_t)dec.win_w * bars[i].h <=
+					       (uint32_t)dec.win_h * bars[i].w + 2u * bars[i].h,
+			       "%s aspect %u: %ux%u", bars[i].id, a, dec.win_w, dec.win_h);
+			EXPECT(dec.win_x == ((2048u - dec.win_w) / 2u & ~1u) &&
+				       dec.win_y == ((1536u - dec.win_h) / 2u & ~1u),
+			       "%s aspect %u: at %u, %u", bars[i].id, a, dec.win_x, dec.win_y);
+			if (a == POLICY_ASPECT_AUTO)
+				EXPECT(dec.win_w == bars[i].win_w && dec.win_h == bars[i].win_h,
+				       "%s: %ux%u", bars[i].id, dec.win_w, dec.win_h);
+			if (a == POLICY_ASPECT_NATIVE)
+				EXPECT(dec.win_w == bars[i].w && dec.win_h == bars[i].h,
+				       "%s: %ux%u", bars[i].id, dec.win_w, dec.win_h);
+			bars_show(&bars[i], a);
+			check_bars(&bars[i], a);
+			check_bars_time(&bars[i], a, bars[i].vt);
+			/* without the memory, or turned: the panel's width and too high for it */
+			(void)decide(&bars[i], a, POLICY_STORE_NONE);
+			EXPECT(dec.own_rate == 0u && dec.win_h > 1280u && dec.win_w == 2048u &&
+				       dec.meas == 1u,
+			       "%s aspect %u: %ux%u without", bars[i].id, a, dec.win_w, dec.win_h);
+			with = dec;
+			with.meas = 0u;
+			(void)decide(&bars[i], a, POLICY_STORE_TURN);
+			EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: turned",
+			       bars[i].id, a);
+		}
+	}
+	/* the shape is the one the source names: the same 720x480 as 4:3 needs no bars */
+	for (i = 0u; i < 2u; i++) {
+		pic = i == 0u ? POLICY_PIC_4_3 : POLICY_PIC_16_9;
+		bars_show(&follows[1], POLICY_ASPECT_AUTO);
+		(void)decide(&follows[1], POLICY_ASPECT_AUTO, POLICY_STORE_ON);
+		EXPECT(dec.own_rate == (i == 0u ? 0u : POLICY_OWN_BARS) &&
+			       dec.win_h == (i == 0u ? 1536u : 1152u),
+		       "%s, picture aspect %02X: %u, %u lines", follows[1].id, pic, dec.own_rate,
+		       dec.win_h);
+		if (i == 0u)
+			continue;
+		check_bars(&follows[1], POLICY_ASPECT_AUTO);
+		check_bars_time(&follows[1], POLICY_ASPECT_AUTO, follows[1].vt);
+	}
+	pic = 0u;
+	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
+}
+
+/* the ways into and out of it: the start of the memory, a fault that stays, the turn */
+static void test_bars_ways(void)
+{
+	unsigned int i;
+
+	/* there at the start already: it fills the panel, and again when the memory is ready */
+	fake_reset();
+	upright = 0;
+	svc_mem_state = 5u;
+	run(EV_START);
+	show(&bars[0]);
+	frames();
+	EXPECT(svc_disp_shown() && !in_memory && svc_disp_undecided(), "without the memory so far");
+	EXPECT(last("scaler_display_act", 0)->arg[1] == 1536u, "the whole panel");
+	svc_mem_state = MEM_READY;
+	run(EV_DISP_ASPECT);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	slow_frames(0u);
+	EXPECT(svc_disp_shown() && in_memory == 1 && !svc_disp_undecided(), "with bars after all");
+	EXPECT(last("scaler_display_act", 0)->arg[1] == 1152u, "with bars");
+
+	/* never clean there: three entries, then the whole panel out of the line buffer */
+	fake_reset();
+	upright = 0;
+	run(EV_START);
+	input(&bars[2]);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	fake_script("scaler_faults", (const uint16_t[]){ SCALER_FAULT_FIFO }, 1u);
+	for (i = 0u; i < 20u && upright < 3; i++)
+		slow_wait(i);
+	for (; i < 20u && in_memory; i++)
+		slow_wait(i);
+	EXPECT(upright == 3 && !in_memory && !svc_disp_shown(), "%d entries", upright);
+	run(EV_DISP_ASPECT);
+	fake_script("scaler_faults", (const uint16_t[]){ 0u }, 1u);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	frames();
+	EXPECT(svc_disp_shown() && !in_memory && upright == 3, "out of the line buffer");
+	EXPECT(last("scaler_display_act", 0)->arg[1] == 1536u, "the whole panel");
+	/* the next input is tried again */
+	run(EV_IN_LOST);
+	slow_show(&bars[0]);
+	EXPECT(svc_disp_shown() && in_memory == 1 && upright == 4, "the next one has bars");
+
+	/* turned: the whole panel, as before */
+	fake_reset();
+	upright = 0;
+	turns = 0;
+	scaler_store = SCALER_STORE_TURN;
+	run(EV_START);
+	show(&bars[0]);
+	frames();
+	EXPECT(svc_disp_shown() && turns == 1 && upright == 0, "turned");
+	EXPECT(last("scaler_display_act", 0)->arg[1] == 1536u, "turned over the whole panel");
+	scaler_store = 0u;
+}
+
+/* with variable refresh On: every length of a frame inside the window has the same start */
+static void test_bars_vary(void)
+{
+	static const uint8_t of[] = { 0u, 2u, 8u, 9u };
+	struct mode at;
+	unsigned int i;
+	uint16_t more, lo, hi;
+
+	for (i = 0u; i < ARRAY_SIZE(of); i++) {
+		for (more = 0u; more <= bars[of[i]].vt / 3u; more += bars[of[i]].vt / 40u) {
+			at = bars[of[i]];
+			at.vt += more;
+			fake_reset();
+			fake_script("svc_set_get", (const uint16_t[]){ 1u }, 1u);
+			upright = 0;
+			run(EV_START);
+			input(&at);
+			svc_vrr_publish();
+			at.vt = svc_in.t.v_total;
+			(void)decide(&at, POLICY_ASPECT_AUTO, POLICY_STORE_VARY);
+			run(EV_IN_TIMING);
+			svc_stream.err = E_OK;
+			run(EV_PNL_STREAM_OK);
+			slow_frames(0u);
+			if (dec.own_rate == 0u)
+				continue; /* the line buffer has the time for them */
+			EXPECT(svc_disp_shown() && upright == 1, "%s, %u lines: shown", at.id,
+			       at.vt);
+			window(&lo, &hi);
+			EXPECT(lo != 0u && lo + 1u <= at.vt && hi >= at.vt + 1u,
+			       "%s, %u lines: from %u to %u", at.id, at.vt, lo, hi);
+			check_bars_time(&at, POLICY_ASPECT_AUTO, at.vt);
+			check_bars_time(&at, POLICY_ASPECT_AUTO, lo);
+			check_bars_time(&at, POLICY_ASPECT_AUTO, hi);
+			/* 2.3 ms of blank reach from 60 Hz down to 53.3 Hz and no further */
+			if (at.khz * 1000.0 / at.ht / at.vt < 53.3)
+				continue;
+			EXPECT(lo <= bars[of[i]].vt, "%s, %u lines: 60 Hz is below %u", at.id,
+			       at.vt, lo);
+			EXPECT(at.khz * 1000.0 / at.ht / hi <= 53.4, "%s, %u lines: only to %u",
+			       at.id, at.vt, hi);
+		}
+	}
+	fake_reset();
+}
+
 int main(void)
 {
 	unsigned int i;
@@ -1015,5 +1315,8 @@ int main(void)
 	test_slow_show();
 	test_slow_vary();
 	test_turned_vary();
+	test_bars();
+	test_bars_ways();
+	test_bars_vary();
 	return expect_summary("own_rate");
 }

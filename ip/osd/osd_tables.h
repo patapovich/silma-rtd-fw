@@ -34,7 +34,7 @@
 #define OSD_BLEND_LEVEL_LOW 20u
 
 /*
- * boot value of the setting "Signal card" (the signal card after a new lock or mode change), one
+ * boot value of the setting "Notifications" (the signal card after a new lock or mode change), one
  * driver.tsv row per build variant: card_default_debug, card_default_release
  */
 #if SILMA_DEBUG

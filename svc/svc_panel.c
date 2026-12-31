@@ -647,7 +647,7 @@ void pnl_main_step(void)
 		pnl_link_config_d0_step();
 	else if (pnl.step <= S_T3)
 		pnl_link_caps_step();
-	else if (pnl.step <= S_ID_AGAIN)
+	else if (pnl.step <= S_ID_REV)
 		pnl_id_step();
 	else if (pnl.step <= S_LT_SPREAD_WR)
 		pnl_link_train_setup_step();

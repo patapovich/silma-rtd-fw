@@ -648,23 +648,7 @@ def turn_packed(tile, table=None):
     return out
 
 
-def row_split(r, cell_h):
-    """scene row @r takes two map rows (sram_rows): it holds tiles, or held them before a
-    blanking, and is taller than one"""
-    return bool(r.get('fold') or (r['h'] > cell_h and (r.get('tiles') or any(c[0] == 't' for c in r['cells']))))
-
-
-def joined(prev, r, cell_h):
-    """at 90 / 270 the gap row @r and the rest of the text row @prev above it are one map row: the chip draws a row of
-    tiles wrong when the map row it walks right before it is lower than D.REMAP_TEXT_GAP lines. That is the row above
-    it at 90 and the row below it at 270, so of two low rows one is wrong at one of the two in either order"""
-    return prev is not None and row_split(prev, cell_h) and not (r.get('tiles') or r.get('fold') or
-                                                                 any(c[0] == 't' for c in r['cells']))
-
-
-def map_rows(rows, cell_h):
-    """map rows of the scene rows @rows at 90 / 270 (sram_rows)"""
-    return sum(2 if row_split(r, cell_h) else 0 if joined(p, r, cell_h) else 1 for p, r in zip([None] + rows, rows))
+row_split, joined, map_rows = D.row_split, D.joined, D.map_rows
 
 
 def sram_rows(scene, orient, cell_h, row_max):
@@ -1264,7 +1248,7 @@ def digit_rows(data, page, sc, orient, cell_h, index, image):
                  for k in D.span_codes(sc.ctx, r, em)]
         if len(words) != D.span_size(sc.ctx, r, em) or len(codes) > 255 or num > 255 or len(words) > 255:
             raise PageError('digit table of %r does not fit its record' % r['label'])
-        strips, at = [], D.DIGIT_STRIP
+        strips, at = [], D.strip_base(r)
         for runs, i in D.all_strips(r):
             strips.append((at, D.strip_form(sc.ctx, runs, i, em)[1]))
             at += strips[-1][1]
@@ -1656,11 +1640,12 @@ def setting_rows(name):
     """the setting rows of one table of spec/osd/: every enum and confirm row of a menu page"""
     return tuple((r['page'], r['label'].split('|')[0]) for r in D.read_table(os.path.join(ROOT, 'spec', 'osd', name))
                  if r['vkind'] in ('enum', 'confirm') and r['page'] not in ('details', 'system') and
-                 (r['page'] not in D.LED_PAGES or D.LEDS) and (r['label'] != D.LED_SWAP or D.LEDS > 1))
+                 (r['page'] != D.LED_PAGE or D.LEDS))
 
 
 ENUM_SETTINGS = setting_rows('menu.tsv') + (setting_rows(D.MEM_OVER) if D.MEMORY else ())
-ENUM_ROWS = (('details', 'Polarity'), ('system', 'Panel ID')) + ENUM_SETTINGS
+SCAN_ROW = ('details', 'Scan')
+ENUM_ROWS = (('details', 'Polarity'), SCAN_ROW, ('system', 'Panel ID')) + ENUM_SETTINGS
 # rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never
 # a dash, and its menu / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
 # README.md "Input rows in DP builds")
@@ -2006,7 +1991,11 @@ def enum_names(data):
                                                                    ('OSD_PG_POL_DASH', len(choices)))]
             if (page, label) == VRR_ROW and choices != ['Off', 'On']:
                 raise PageError('VRR choices %r: the values need Off|On' % choices)
-    out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_VRR_OFF', 0), ('OSD_PG_VRR_ON', 1), ('OSD_PG_VRR_DASH', 2))]
+            if (page, label) == SCAN_ROW and choices != ['Progressive', 'Interlaced']:
+                raise PageError('Scan choices %r: the values need Progressive|Interlaced' % choices)
+    out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_VRR_OFF', 0), ('OSD_PG_VRR_ON', 1), ('OSD_PG_VRR_DASH', 2),
+                                                       ('OSD_PG_SCAN_PROGRESSIVE', 0), ('OSD_PG_SCAN_INTERLACED', 1),
+                                                       ('OSD_PG_SCAN_DASH', 2))]
     out += ['#define %-33s %du' % ('OSD_PG_RANGE_' + n, i) for i, (_, n) in enumerate(RANGE_FORMS)]
     return '\n'.join(out + input_name_defs(data) + nosig_defs(data))
 
@@ -2506,10 +2495,7 @@ class Pool(list):
     base = {}
 
 
-def text_off(metrics, cw, name):
-    """the column of the pen before the first letter of text @name = (text, em, align) in its strip of cells"""
-    text, em, align = name
-    return int(align[2:]) if align.startswith('at') else -D.text_width(metrics, text, em) % cw if align == 'right' else 0
+text_off = D.strip_off
 
 
 def text_at(metrics, glyphs, cw, name):
@@ -2822,10 +2808,11 @@ def tile_pool(data, panel, tiles, pages):
     return pool, font
 
 
-def spill_secs(progs, room, low):
+def spill_secs(progs, room, low, most=POOL_AT):
     """{packed bytes: (bank, offset inside its part)} of the sections of at least SPILL_MIN bytes that go behind the
     tiles of the pool banks: the largest first, each into the first bank with room (@room = {bank: (bytes used, bytes
-    it holds)}), until LOW_ROOM bytes are free below POOL_AT in bank 2 (@low bytes with none out)"""
+    it holds)}), until LOW_ROOM bytes are free below POOL_AT in bank 2 (@low bytes with none out) and it holds @most
+    bytes at the most"""
     used = {bank: u for bank, (u, _) in room.items()}
     big = set()
     for p in progs:
@@ -2835,7 +2822,7 @@ def spill_secs(progs, room, low):
     out = {}
     for z in sorted((z for z in big if len(z) >= SPILL_MIN), key=lambda z: (-len(z), z)):
         bank = next((b for b, (_, n) in room.items() if used[b] + len(z) <= min(n, PART_END)), None)
-        if low > POOL_AT - LOW_ROOM and bank is not None:
+        if low > min(POOL_AT - LOW_ROOM, most) and bank is not None:
             out[z] = (bank, used[bank])
             used[bank] += len(z)
             low -= len(z)
@@ -2937,7 +2924,8 @@ def program_stream(data, pages=None):
         tile_at.append((bank, len(chunk[bank]), len(t)))
         chunk[bank] += t
     spill = spill_secs(progs, {bank: (len(chunk[bank]), n) for bank, n in zip(data['pool_banks'], rooms)},
-                       sum(len(x) for x in bank2_part(progs, tile_at, {}, store, dir_bytes)))
+                       sum(len(x) for x in bank2_part(progs, tile_at, {}, store, dir_bytes)),
+                       *(most[:1] if most else ()))
     for z, (bank, off) in spill.items():
         assert off == len(chunk[bank])
         chunk[bank] += z
@@ -3238,13 +3226,14 @@ def gen_tile_files(data):
  * digit table at OSD_PG_AT_DIGITS (0 = none): a count byte, then OSD_PG_DIGIT_REC bytes per live row
  * (menu row number, span cell count, offset of the cells' SRAM words, offset of the cells of
  * the row's codes (a byte each, values: OSD_PG_ROLE_VALUE), code count: info_digits codes 0-9, blank, dash, the same with a dot from
- * OSD_PG_DIGIT_DOT, the row's text strip cells from OSD_PG_DIGIT_STRIP); the live refresh writes
- * map words only [digit_rows]
+ * OSD_PG_DIGIT_DOT, in a row with a mark 0-9 with it from OSD_PG_DIGIT_MARK, then the row's text
+ * strip cells, OSD_PG_STRIP_*); the live refresh writes map words only [digit_rows]
  */
 #define OSD_PG_DIGIT_REC     %(dr)du
 #define OSD_PG_DIGIT_CODES   %(dc)du /* most codes of one live row */
 #define OSD_PG_DIGIT_DOT     %(ddot)du
-#define OSD_PG_DIGIT_STRIP   %(dstrip)du
+#define OSD_PG_DIGIT_MARK    %(dstrip)du /* the i of an interlaced picture */
+#define OSD_PG_DIGIT_STRIP   %(dstrip)du /* a row without a mark */
 #define OSD_PG_DIGIT_ROWS    %(dn)du /* most live rows of one page */
 #define OSD_PG_DIGIT_CELLS   %(dcm)du /* most digit cells of one live row */
 /* digit record byte offsets [gen_osd_page.py DIGIT_FIELDS] */

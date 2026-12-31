@@ -820,6 +820,13 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED
 	return (uint8_t)rec(__func__, feat, 0);
 }
 
+#if HDMI2_IMAGE
+void ddc_second_edid(void) BANKED
+{
+	(void)rec(__func__, 0, 0);
+}
+#endif
+
 uint8_t svc_set_put(uint8_t id, uint8_t v, uint8_t src) BANKED
 {
 	(void)src;

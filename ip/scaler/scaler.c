@@ -70,6 +70,8 @@
 #define FIELD_LAST_WORDS  4u
 /* scaler_store_lead of a turned picture, whose way back needs the sync delay set anew */
 #define STORE_TURNED 0xFEu
+/* scaler_store_lead of a picture whose sync delay was right for the memory before it */
+#define STORE_PLACED 0xFDu
 /* lines of the one field format whose other field has the top line (480i) */
 #define FIELD_OTHER_FIRST 240u
 #endif
@@ -1177,14 +1179,14 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 		fields = 1u;
 		store_words(1u);
 	} else {
-		if (scaler_store == 0u && early != SCALER_STORE_MUST)
+		if (scaler_store == 0u && early < SCALER_STORE_MUST)
 			return 0u;
 		store_words(store_pic.h);
 	}
 	/* a frame larger than the memory stays with the line buffer */
 	if (store_pic.words > STORE_WORDS_MAX)
 		return 0u;
-	if (fields == 0u && scaler_store == SCALER_STORE_TURN && early != SCALER_STORE_MUST) {
+	if (fields == 0u && scaler_store == SCALER_STORE_TURN && early < SCALER_STORE_MUST) {
 		turn = 1u;
 		store_words(1u);
 		/* its lines take whole pitches */
@@ -1194,6 +1196,8 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 	scaler_fields.on = fields;
 	if (turn != 0u) {
 		scaler_store_lead = STORE_TURNED;
+	} else if (early == SCALER_STORE_PLACED) {
+		scaler_store_lead = STORE_PLACED;
 	} else {
 		scaler_store_lead = (uint8_t)(STORE_AHEAD_PIXELS / store_pic.w) + STORE_AHEAD_LINES;
 		if (fields != 0u)
@@ -1260,7 +1264,7 @@ uint8_t scaler_store_out(void) BANKED
 		turn_leave();
 		was = SCALER_STORE_TURN;
 		in &= (uint8_t)~MEM_IN_CTRL_ROTATE180_MASK;
-	} else {
+	} else if (scaler_store_lead != STORE_PLACED) {
 		store_delay((uint16_t)0u - scaler_store_lead);
 	}
 	if (scaler_fields.on != 0u) {

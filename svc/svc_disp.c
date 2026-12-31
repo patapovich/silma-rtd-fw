@@ -127,25 +127,41 @@ static void disp_hold_black(void)
  * memory still become ready
  */
 #if SILMA_FRAMEMEM
-#define DISP_OWN()          (disp.dec.own_rate > POLICY_OWN_LINES)
+#define DISP_OWN()          (disp.dec.own_rate > POLICY_OWN_BARS)
 #define DISP_MEM_STARTING() (svc_mem_state < MEM_READY)
 /*
  * or one that follows the input's frames with longer lines than the input's: out of the memory
- * only, the line buffer cannot hold back a picture that is read more slowly than it is written
+ * only, the line buffer cannot hold back a picture that is read more slowly than it is written, nor
+ * wait for one that is read faster (POLICY_OWN_BARS)
  */
-#define DISP_LINES() (disp.dec.own_rate == POLICY_OWN_LINES)
+#define DISP_LINES() (disp.dec.own_rate != 0u && disp.dec.own_rate <= POLICY_OWN_BARS)
+/* such a plan with bars above and below: its display frame starts at a place of its own */
+#define DISP_BARS() (DISP_LINES() && disp.dec.win_h < disp.geom.height)
 /* the display V total and the input's, or the heights that stand for them */
 #define DISP_VARY_CAP() (DISP_LINES() ? disp.in.t.v_total : disp.dec.cap_h)
 #define DISP_VARY_WIN() (DISP_LINES() ? disp.dec.dv : disp.dec.win_h)
 /* a frame in the memory has 8 bits a component (scaler_store_own(), a turned picture) */
 #define DISP_IN_DEEP() \
 	(SVC_IN_DEEP(disp.in) && disp.dec.own_rate == 0u && scaler_store != SCALER_STORE_TURN)
-#define DISP_MEM_LOOK() (disp.pol_in.store = svc_mem_state == MEM_READY ? 1u : 0u)
+#define DISP_MEM_LOOK() (disp.pol_in.store = disp_mem_look())
 static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that were not clean */
 #define DISP_STORE_FRESH() (disp_store_misses = 0u)
+/* a value of disp_store_misses no count reaches: the next plan asks for no bars */
+#define DISP_STORE_NO_BARS 0xFFu
+
+/* what the policy may show out of the memory: POLICY_STORE_* */
+static uint8_t disp_mem_look(void)
+{
+	if (svc_mem_state != MEM_READY)
+		return POLICY_STORE_NONE;
+	if (scaler_store == SCALER_STORE_TURN || disp_store_misses == DISP_STORE_NO_BARS)
+		return POLICY_STORE_TURN;
+	return svc_vrr_open() != 0u ? POLICY_STORE_VARY : POLICY_STORE_ON;
+}
 #else
 #define DISP_OWN()          0
 #define DISP_LINES()        0
+#define DISP_BARS()         0
 #define DISP_VARY_CAP()     (disp.dec.cap_h)
 #define DISP_VARY_WIN()     (disp.dec.win_h)
 #define DISP_MEM_STARTING() 0
@@ -181,7 +197,7 @@ static void disp_geom(void)
 /*
  * the policy facts of svc_in and the panel profile: the pixel repetition the receiver left in the
  * timing, the field check of svc_hdmi (design:interlace): an interlaced input is one field, shown
- * only by bob (POLICY_BOB; else the policy refuses it, POLICY_REASON_INTERLACE)
+ * only by bob (POLICY_BOB; without it disp_plan_begin() took the check's result away)
  */
 static void disp_policy_in(void)
 {
@@ -211,13 +227,15 @@ static void disp_policy_in(void)
 static void disp_plan_begin(void)
 {
 	XDATA_COPY(disp.in, svc_in);
+	if (!POLICY_BOB) /* design:interlace: a field is shown as a progressive picture */
+		disp.in.field = SVC_FIELD_NONE;
 	disp.planned = false;
 	disp.plan_due = false;
 	disp.aspect_due = false; /* this plan takes the setting in use */
-	DISP_STORE_FRESH();
 	disp_go(DS_PLAN, E_OK);
 	disp_geom();
 	disp_policy_in();
+	DISP_STORE_FRESH(); /* behind the look at it */
 	mode_policy_start(&disp.pol_in, svc_disp_aspect(), &disp.pol_panel);
 	k_post(SVC_DISP, EV_DISP_PLAN);
 }
@@ -684,9 +702,37 @@ static void disp_fields_plan(void)
  * panel with variable refresh On: the blank of the panel's own mode is 9 lines, too short for a
  * start of the reading that is right for every frame length. It stays upright
  */
+#define DISP_RATE_PART 8u /* both line rates in units of so many a second, for 16 bits */
+
+/*
+ * so many are fast enough for a picture with bars: it is written and read at the same time. The
+ * sum of both rates stands where the columns go: XDATA is full
+ */
+static void disp_bars_columns(void)
+{
+	LDIV.n = disp.dec.lr_hz / DISP_RATE_PART * disp.plan.height;
+	LDIV.d = disp.plan.win_h;
+	long_div_far();
+	disp.up.size[SCALE_H] = (uint16_t)LDIV.q + 1u;
+	LDIV.n = disp.in.t.pixel_khz * (HZ_PER_KHZ / DISP_RATE_PART);
+	LDIV.d = disp.in.t.h_total;
+	long_div_far();
+	disp.up.size[SCALE_H] += (uint16_t)LDIV.q + 1u;
+	LDIV.n = POLICY_OWN_PIXELS_S / DISP_RATE_PART;
+	LDIV.d = disp.up.size[SCALE_H];
+	long_div_far();
+	/* every width is more than all of them where it does not fit 16 bits */
+	disp.up.size[SCALE_H] = LDIV.q > UINT16_MAX ? 0u : (uint16_t)LDIV.q;
+	disp.up.size[SCALE_H] &= (uint16_t)~(POLICY_OWN_COLUMNS - 1u);
+}
+
 static void disp_store_columns(void)
 {
 	disp.up.size[SCALE_H] = 0u;
+	if (disp.dec.own_rate == POLICY_OWN_BARS) {
+		disp_bars_columns();
+		return;
+	}
 	if (DISP_OWN()) {
 		if (disp.dec.own_rate != POLICY_OWN_ALL)
 			disp.up.size[SCALE_H] = (uint16_t)disp.dec.own_rate * POLICY_OWN_COLUMNS;
@@ -744,6 +790,39 @@ static uint8_t disp_scaling(void)
 	return E_OK;
 }
 
+#if SILMA_FRAMEMEM
+/*
+ * The display V sync of a picture with bars above and below (DISP_BARS()), in whole input lines
+ * behind the input's. The panel's lines go on during a bar, so the picture is read in less time
+ * than it is written: the reading may not reach the last lines before they are there, and what the
+ * display side holds ahead counts to it. Nor may the V sync come before the first lines are
+ * written, the display side reads those there. Both are times from the input's V sync that no
+ * length of the V blank changes (design:vrr)
+ */
+#define DISP_BARS_FIFO  10240u /* pixels the display side holds, and a quarter */
+#define DISP_BARS_LINES 8u     /* input lines on top of that */
+#define DISP_BARS_FIRST 5u     /* 4 on top of DISP_TURN_AHEAD, and one */
+
+static void disp_bars_sync(void)
+{
+	disp.plan.dv_shift = 0u;
+	/* the picture's end at the display, behind its V sync; no locals: XDATA is full */
+	LDIV.n = (uint32_t)disp.in.t.v_total * (disp.plan.disp_v_start + disp.plan.win_h);
+	LDIV.d = disp.plan.dv_total;
+	long_div_far();
+	/* the last line and the first one, the measured start is a line early */
+	LDIV.n = disp.plan.cap_v_start + 1u + disp.plan.height + DISP_BARS_LINES;
+	LDIV.n += DISP_BARS_FIFO / disp.plan.width;
+	LDIV.d = disp.plan.cap_v_start + 1u + DISP_BARS_FIRST;
+	LDIV.d += DISP_TURN_AHEAD / disp.plan.width;
+	if (LDIV.n > LDIV.d + LDIV.q)
+		LDIV.d = LDIV.n - LDIV.q;
+	disp.sync_clocks = LDIV.d * disp.in.t.h_total;
+}
+#else
+#define disp_bars_sync() ((void)0)
+#endif
+
 #if SILMA_VRR
 /*
  * the held plan's sync delay into sync_clocks; disp_sync_delay() moves the capture start of a short
@@ -756,6 +835,10 @@ static void disp_sync_calc(void)
 		disp.sync_clocks = 0u;
 		disp.plan.dv_shift = disp.plan.win_h < panel.v_active ? SCALER_STORE_LOWER :
 									SCALER_STORE_LATER;
+		return;
+	}
+	if (DISP_BARS()) {
+		disp_bars_sync();
 		return;
 	}
 	disp.sync_clocks = disp_sync_delay(&disp.plan, &disp.in.t, &disp.geom);
@@ -938,7 +1021,9 @@ static uint8_t disp_store_in(void)
 	if (disp_store_misses >= DISP_STORE_MISSES)
 		return 0u;
 	/* before the entry: the display side reads ahead there */
-	if (scaler_store == SCALER_STORE_TURN && disp.in.field == SVC_FIELD_NONE)
+	if (DISP_BARS()) /* never turned (POLICY_STORE_TURN) */
+		in = SCALER_STORE_PLACED;
+	else if (scaler_store == SCALER_STORE_TURN && disp.in.field == SVC_FIELD_NONE)
 		in = disp_turn_delay();
 	in = scaler_store_in(in);
 	if (in == 0u && scaler_store == SCALER_STORE_TURN)
@@ -977,6 +1062,12 @@ static uint8_t disp_store_off(void)
 		return 0u;
 	if (++disp_store_misses < DISP_STORE_MISSES)
 		return 1u;
+	/* a picture that had the panel's bars there is planned for the line buffer now, without */
+	if (disp.dec.own_rate == POLICY_OWN_BARS) {
+		disp_store_misses = DISP_STORE_NO_BARS;
+		k_post(SVC_DISP, EV_DISP_ASPECT);
+		return 1u;
+	}
 	if (disp.dec.own_rate != 0u) {
 		disp_store_misses = 0u;
 		return 0u;
@@ -1441,6 +1532,9 @@ bool svc_disp_undecided(void) BANKED
 	 * picture with a border on all four sides may be one that a long V blank made small
 	 */
 	if (disp.dec.win_h < panel.v_active && disp.dec.win_w < panel.h_active)
+		return true;
+	/* and one of another shape than the source's has none, but would out of the memory */
+	if (disp.dec.meas != 0u)
 		return true;
 	return disp.err == E_POLICY || disp.state == DS_PLAN || disp.in.field != SVC_FIELD_NONE;
 }

@@ -7,7 +7,7 @@
  * each), places it, sets the blend of the panel-colour windows, starts the engine and shows the
  * page after OSD_ENGINE_WAIT_MS; later shows and hides only switch the overlay mix. Only the DEBUG
  * command C5 09 posts EV_OSD_SHOW; svc_disp posts EV_OSD_SIGNAL on a new lock or mode change, and
- * the signal card shows when the setting "Signal card" is On (OSD_CARD_DEFAULT at boot,
+ * the signal card shows when the setting "Notifications" is On (OSD_CARD_DEFAULT at boot,
  * spec/osd/driver.tsv card_default_release / card_default_debug). Code bank 1 (BANK1_SRCS), main
  * context.
  */
@@ -38,8 +38,8 @@
 #define OSD_CARD_LOOK_MS OSD_INFO_REFRESH_MS
 
 /* osd_svc.cards */
-#define OSD_CARD_ON      1u /* setting "Signal card": OSD_CARD_DEFAULT at the start */
-#define OSD_CARD_DLY     2u /* setting "Signal card" On + delay: the card's delay row */
+#define OSD_CARD_ON      1u /* setting "Notifications": OSD_CARD_DEFAULT at the start */
+#define OSD_CARD_DLY     2u /* setting "Notifications" On + delay: the card's delay row */
 #define OSD_CARD_NOSIG   4u /* no picture: the no signal card belongs on the screen */
 #define OSD_CARD_REFUSED 8u /* a refused mode: the refused card does */
 #define OSD_CARD_STAYS   (OSD_CARD_NOSIG | OSD_CARD_REFUSED)
@@ -88,7 +88,7 @@ static struct {
 	bool quick;    /* the quick card is up (svc_osd_quick); in READY TMR_OSD is its auto-hide */
 	uint8_t qv;    /* value index of the quick card's range item, OSD_PG_QUICK_MENU at start */
 	bool card;     /* the signal card is up; in READY TMR_OSD is its hide time */
-	uint8_t cards; /* OSD_CARD_*: the setting "Signal card", and the card that stays */
+	uint8_t cards; /* OSD_CARD_*: the setting "Notifications", and the card that stays */
 	uint8_t form;  /* the no signal card's form: choice of its line, OSD_PG_NOSIG_RESET .. */
 	uint8_t lp;    /* enum osd_live_part of the running live pass */
 	bool compact;  /* a picture item's compact card is up (USER Amendment 15) */

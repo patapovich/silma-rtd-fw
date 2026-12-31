@@ -16,11 +16,13 @@
 
 No command writes before the person has typed the word "write". What protects the device: spec/flash/README.md "The flash tool
 of a computer". The commands take everything from the computer through CABLE and the person through UI, so that a test can be both."""
+import contextlib
 import errno
 import glob
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -53,9 +55,14 @@ KNOCK_S, KNOCK_STEP_S = 1.0, 0.003
 START_S, START_TRIES = 1.0, 12
 STARTING_S = 10                                     # a firmware shows its picture by then
 MOVE_S, MOVE_TRIES = 3, 8                           # the move of the keys takes about a second; every look at it starts its tool again
+EDID_SLAVE, EDID_HEAD = 0x50, bytes.fromhex('00FFFFFFFFFFFF00')
+BACK_S, LINK_S = 15, 3                            # FT.USBLINK: the USB-C input is back after a start; then the link is made, and no halt meanwhile
+WRITES = 3                                          # FT.USBCUT: whole writes over USB-C before the tool gives up
 KEEP = ('Keep the two files together. Do not give the copy to anyone: it holds keys that belong to your board alone. The small text '
         'file says what the copy holds.')
 NOTHING = 'Nothing was written.'
+MOVES = 'The keys of the board may have to go to another place in the flash. A small program does that inside the device'
+ONLY_HDMI = 'Use the HDMI cable for this, and unplug USB-C.'
 OUT_OF_REACH = 'The firmware the board came with has the keys of the board where ./silma cannot move them. %s' % NOTHING
 
 
@@ -68,10 +75,16 @@ class Stop(Exception):
 
 
 # ---------------------------------------------------------------- this computer
+OWN_PANEL = r'card\d+-(eDP|LVDS|DSI)-'
+DP_BRANCH = 0x00005                                      # DPCD: bit 0 = an adapter with an output of its own
+
+
 def outputs(drm='/sys/class/drm'):
-    """[(name, connected, I2C bus)] of the display outputs that have a bus, connected ones first"""
+    """[(name, connected, I2C bus)] of the display outputs that have a bus, connected ones first. Never the panel of this computer (FT.OWN)"""
     out = []
     for path in sorted(glob.glob(os.path.join(drm, 'card*-*'))):
+        if re.match(OWN_PANEL, os.path.basename(path)):
+            continue
         found = glob.glob(os.path.join(path, 'ddc', 'i2c-dev', 'i2c-*')) + glob.glob(os.path.join(path, 'i2c-*'))
         bus = [int(m.group(1)) for m in (re.search(r'i2c-(\d+)$', p) for p in found) if m]
         if os.path.exists(os.path.join(path, 'status')) and bus:
@@ -80,11 +93,42 @@ def outputs(drm='/sys/class/drm'):
     return sorted(out, key=lambda x: not x[1])
 
 
+def straight_dp(folder, dev='/dev'):
+    """is a DisplayPort or USB-C receiver itself at the end of this output, not an adapter to HDMI? One that cannot be asked counts as
+    a receiver"""
+    aux = glob.glob(os.path.join(folder, 'drm_dp_aux*'))
+    if not aux:
+        return False
+    try:
+        with open(os.path.join(dev, os.path.basename(aux[0])), 'rb', 0) as fh:
+            fh.seek(DP_BRANCH)
+            return not (fh.read(1) or b'\0')[0] & 1
+    except OSError:
+        return True
+
+
+@contextlib.contextmanager
+def awake(command=('systemd-inhibit', '--what=sleep:shutdown:idle:handle-lid-switch', '--who=silma', '--why=writing the flash of a display', 'cat')):
+    """FT.USBAWAKE: this computer does not go to sleep meanwhile. Gives False when nobody can promise that"""
+    try:                                                # a session of its own: Ctrl-C is not for it
+        p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        yield False
+        return
+    try:
+        time.sleep(0.5)
+        yield p.poll() is None
+    finally:
+        with contextlib.suppress(OSError):
+            p.stdin.close()
+        p.wait()
+
+
 class Cable:
     """the display cable of this computer to one device"""
 
     def __init__(self, bus=None, drm='/sys/class/drm'):
-        self.status_file = None
+        self.status_file, self.usb_c = None, False
         outs = outputs(drm)
         if bus is None:
             hits = [(path, n) for path, _, n in outs if self._answers(n)]
@@ -97,7 +141,7 @@ class Cable:
             bus = hits[0][1]
         for path, _, n in outs:
             if n == bus:
-                self.status_file = os.path.join(path, 'status')
+                self.status_file, self.usb_c = os.path.join(path, 'status'), straight_dp(path)
         self.sleep, self.clock = time.sleep, time.monotonic
         try:
             self.bus = F.LinuxBus(bus)
@@ -121,6 +165,16 @@ class Cable:
             return None
         with open(self.status_file, encoding='utf-8') as fh:
             return fh.read().strip() == 'connected'
+
+    def shows(self):
+        """does this computer send a picture there?"""
+        path = os.path.join(os.path.dirname(self.status_file or ''), 'enabled')
+        if not self.status_file or not os.path.exists(path):
+            return False
+        with open(path, encoding='utf-8') as fh:
+            return fh.read().strip() == 'enabled'
+
+    awake = staticmethod(awake)
 
 
 # ---------------------------------------------------------------- the facts of the tree
@@ -205,6 +259,7 @@ class Image:
         self.chip = m['chip'] if self.learner else (m.get('target') or {}).get('chip')
         self.board = m['board'] if self.learner else (m.get('flash') or {}).get('board')
         self.panel = m.get('panel')                 # an image from before the pairs has the board's own one
+        self.usb_c = {'1': True, '0': False}.get((m.get('variant') or {}).get('dp'))       # has it the USB-C input? None = it does not say
         self.jedec = (m.get('flash') or {}).get('jedec')
         if not self.chip or not self.board:
             raise Stop('The image in %s does not say what it is for: it is too old. Build it again.' % folder)
@@ -298,6 +353,10 @@ class Commands:
         self.cable, self.ui, self.copies, self.root = cable, ui, copies, root
         self.plans = D.plans(root)
         self.f = F.Flash(cable, cable.sleep, cable.clock, self.log) if cable else None      # the list of the copies needs no device
+        self.usb_c = bool(getattr(cable, 'usb_c', False))
+        self.standing = False                       # FT.USBCUT: over USB-C a device whose write was cut is left standing, or it is out of reach
+        if self.f:
+            self.f.leaves = self.usb_c
         self.learnt = ()                            # paths of the board file and the panel file
         self.said, self.lines, self.holding, self.wrote = 0, [], None, False
 
@@ -343,6 +402,7 @@ class Commands:
     def _look(self):
         """halts the device for a moment, reads, and lets it go on"""
         for _ in range(5):
+            self.standing = self.usb_c and self.f.stands()
             self.f.halt()
             try:
                 read = D.Reader(self.f.rd, self.f.wr).device(self.plans)
@@ -350,6 +410,7 @@ class Commands:
                 gate = self.f.read(marker[0] - marker[0] % F.SECTOR, F.SECTOR) if marker else None
                 header = self.f.read(HEADER_AT, len(HEADER_MAGIC))
                 x = Found(self.root, self.plans, read, jedec, gate, header, marker)
+                self.standing = self.standing and x.holds == 'cut'
                 if x.holds in ('silma', 'l1b') and not x.board:             # the tool sets no pin that names a board
                     x.moving = bool(M.records(self.f.read(M.RECORDS_AT, F.SECTOR)))
                 return x
@@ -357,9 +418,29 @@ class Commands:
                 pass
             finally:
                 if self.f.halted:
-                    self.f.go_on()
+                    self.go_on()
             self.cable.sleep(0.5)
         raise Stop('The device is busy all the time and could not be read. Try again.')
+
+    def go_on(self):
+        """the end of a halt that only read"""
+        if self.standing:                           # FT.USBCUT: without a firmware it would be out of reach
+            return
+        self.f.go_on()
+        if self.usb_c:
+            self.back()
+
+    def back(self):
+        """FT.USBLINK: is the firmware up again, with its USB-C input? In the halt nothing gives a good EDID, and without a firmware nothing answers"""
+        end = self.cable.clock() + BACK_S
+        while self.cable.clock() < end:
+            with contextlib.suppress(OSError):
+                edid = self.cable.xfer(EDID_SLAVE, [0], 128)
+                if edid[:8] == EDID_HEAD and not sum(edid) & 0xFF:
+                    self.cable.sleep(LINK_S)
+                    return True
+            self.cable.sleep(0.1)
+        return False
 
     def ask_silma(self):
         """(status block, panel block, panel id record) of a running Silma, or None. The slave belongs to the monitor's own controls until a host knocks:
@@ -389,7 +470,8 @@ class Commands:
         return int.from_bytes(got[0][0x0C:0x10], 'big') if got else None
 
     def held(self, found):
-        n = self.wait_for(tries=4) if found.holds in ('silma', 'l1b') and not found.moving else None        # the look started it again
+        ask = found.holds in ('silma', 'l1b') and not found.moving and not self.usb_c       # only HDMI has the slave that tells the number
+        n = self.wait_for(tries=4) if ask else None         # the look started it again
         return found.firmware() + (' %08X' % n if n is not None else '')
 
     # ---- detect, status
@@ -418,9 +500,10 @@ class Commands:
         return 1
 
     def status(self, panel=None, extra=''):
-        ui, got = self.ui, self.ask_silma()
+        ui, got = self.ui, None if self.usb_c else self.ask_silma()
         if not got:
-            ui.say('No Silma answers on the cable. What is in the device: ./silma detect')
+            ui.say('Silma answers this question on the HDMI cable only, and this is USB-C.' if self.usb_c else
+                   'No Silma answers on the cable. What is in the device: ./silma detect')
             return 1
         st, pl, said = got
         asked = said[2] if said[:2] == b'ID' else 0         # an older image has no record
@@ -510,7 +593,7 @@ class Commands:
         try:
             self.copy_now(x, size)
         finally:
-            self.f.go_on()
+            self.go_on()
         if x.holds not in ('other', None):
             self.ui.say('This is not the way back to the firmware the device came with: that is the copy made before Silma was installed.')
         return 0
@@ -518,6 +601,31 @@ class Commands:
     # ---- writing
     def write_plan(self, x, part, now, new, never):
         return F.Plan(now, new, self.marker(x.chip), never, protect_pin(self.plans, x.chip), part)
+
+    def only_hdmi(self, what):
+        """FT.USBC: what cannot be done over USB-C, before anything is written"""
+        if self.usb_c:
+            raise Stop('This is the USB-C cable of the device. %s, and while that runs the device has no USB-C input. %s %s' % (what, ONLY_HDMI, NOTHING))
+
+    def dark(self):
+        """FT.USBPIC: a computer that sends a picture through the restart loses the device until that screen was off and on"""
+        for _ in range(3):
+            if not self.usb_c or not self.cable.shows():
+                return
+            self.ui.line('This computer shows a picture on the device. Switch that screen off in the display settings of this computer; leave the\n'
+                         'cable in. Then press Enter: ')
+        raise Stop('This computer still shows a picture on the device. %s %s' % (ONLY_HDMI, NOTHING))
+
+    def usb_words(self, stays, what):
+        """what a person has to know before a write over USB-C. STAYS: has the new firmware a USB-C input? None = nobody knows"""
+        if not self.usb_c:
+            return
+        self.ui.say('\nThis is the USB-C cable. A write that is cut off here can be finished over the HDMI cable only: have an HDMI cable at hand, and a '
+                    'computer that takes it. Until the end: leave the cables in, leave the power on, do not close or restart this computer.')
+        if stays is False:
+            self.ui.say('%s has no USB-C input. Afterwards the device answers on its HDMI cable only.' % what)
+        elif stays is None:
+            self.ui.say('Nothing here tells whether %s has the USB-C input. Without it the device answers on its HDMI cable only afterwards.' % what)
 
     def confirm(self, question):
         if self.ui.line('%s\nType  write  to go on (anything else stops here): ' % question).lower() != 'write':
@@ -563,15 +671,38 @@ class Commands:
     def write(self, x, part, now, new, never, again):
         """the MCU stands. A failure says what is in the device now and what to do"""
         self.wrote = True
-        self.ui.say('Writing. Do not switch anything off. If the power fails all the same, run the same command again.')
-        try:
-            n = self.f.write(self.write_plan(x, part, now, new, never), self.progress('Writing'))
-        except F.FlashError as e:
-            if not e.started:
-                self.wrote = False
-                raise Stop('%s. %s' % (e, NOTHING)) from e
-            raise Stop('%s.\nThe device does not start now, and it still answers on the cable. Nothing is lost. Do: %s' % (e, again)) from e
+        self.ui.say('Writing. Do not switch anything off. ' + (
+            'Do not pull the cable, and do not close or restart this computer.' if self.usb_c else
+            'If the power fails all the same, run the same command again.'))
+        with self.cable.awake() if self.usb_c else contextlib.nullcontext(True) as sure:
+            if not sure:
+                self.ui.say('This computer does not promise to stay awake: see to it that it does not go to sleep.', 5)
+            n = self.write_whole(x, part, now, new, never, again)
+        self.standing = False
         self.ui.say('%d pieces written, each one read back and equal. Only after that the device was allowed to start again.' % n, 5)
+
+    def write_whole(self, x, part, now, new, never, again):
+        """FT.USBCUT: over USB-C a write that failed begins again while the device still stands"""
+        for left in range(WRITES - 1 if self.usb_c else 0, -1, -1):
+            try:
+                return self.f.write(self.write_plan(x, part, now, new, never), self.progress('Writing'))
+            except F.FlashError as e:
+                why = e
+            if not why.started and not self.standing:
+                self.wrote = False
+                raise Stop('%s. %s' % (why, NOTHING)) from why
+            self.standing = self.usb_c
+            if left and self.f.stands():
+                self.ui.say('%s. Once more, from what is in the device now.' % why, 5)
+                with contextlib.suppress(F.FlashError):
+                    now = self.f.once(len(now), self.progress('Comparing'))
+        if not self.usb_c:
+            raise Stop('%s.\nThe device does not start now, and it still answers on the cable. Nothing is lost. Do: %s' % (why, again)) from why
+        if self.f.stands():
+            raise Stop('%s.\nNo whole firmware is in the device now. It waits, and answers on this cable as long as it has power and the cable stays in. '
+                       'Unplug nothing. Do now: %s. If that does not end well: the same over the HDMI cable, with USB-C unplugged.' % (why, again)) from why
+        raise Stop('%s.\nNo whole firmware is in the device now, and it does not answer on USB-C any more. Nothing is lost: it answers on its HDMI cable. '
+                   'Do: unplug USB-C, plug in the HDMI cable, and then: %s' % (why, again)) from why
 
     # ---- the keys of the board (spec/update/keys.md KM.PC*)
     def key_look(self, p, size):
@@ -582,7 +713,7 @@ class Commands:
             for at in (M.CODE_AT, p.old, p.new):
                 out[at:at + F.SECTOR] = self.f.read(at, F.SECTOR)
         finally:
-            self.f.go_on()
+            self.go_on()
         return bytes(out)
 
     def known_keys(self, p, board, copy=None):
@@ -708,6 +839,7 @@ class Commands:
         if image.learner:
             raise Stop('%s holds the learner. It goes into a device with: ./silma learn' % folder)
         ui.say('Image    %08X for %s, from %s' % (image.build_id, board_name(self.root, image.board), folder))
+        self.dark()
         ui.say('Asking the device on the cable ...')
         x = self.look()
         self.compare(x, image.chip, image.jedec, image.board, 'image')
@@ -729,6 +861,8 @@ class Commands:
             raise Stop('The image in %s does not say where it has the keys of the board. Build it again. %s' % (folder, NOTHING))
         own = self.known_keys(p, image.board) if p else ()
         move = self.move_for(x, p, self.key_look(p, size), place, own, image.board, whole=False) if p else None
+        if move:
+            self.only_hdmi(MOVES)
         tool = self.move_tool(mover, image.board, p, move) if move and move != LATER else None
         self.holding = self.held(x)
         ui.say('\nThe device holds %s. The steps:' % self.holding)
@@ -739,6 +873,7 @@ class Commands:
         for n, text in enumerate(steps + ['Start the device again and ask it how it is.']):
             ui.say('%d. %s' % (n + 1, text), 2)
         ui.say('The screen is dark during %s.' % ('1, 2 and 3' if move else '1 and 2'))
+        self.usb_words(image.usb_c, 'This image')
         self.confirm('Write to the device now?')
         self.f.halt()
         try:
@@ -759,24 +894,47 @@ class Commands:
             self.write(x, part, now, image.over(now), image.never, again)
         finally:
             self.leave()
-        if self.wait_for(image.build_id) != image.build_id:
+        if self.usb_c:
+            if not self.usb_answer(image.usb_c):
+                return 0 if image.usb_c is False else 1
+        elif self.wait_for(image.build_id) != image.build_id:
             ui.say('Everything is written, and the new Silma does not answer. Take the power of the device away, give it back, and ask: '
                    './silma status')
             return 1
-        ui.say('Silma %08X answers.' % image.build_id, 5)
+        else:
+            ui.say('Silma %08X answers.' % image.build_id, 5)
         back = path if x.holds == 'other' else self.first_copy(image.board)
-        ui.say('\nDone. The picture comes within 10 seconds. A dark screen: ./silma status tells why.')
+        ui.say('\nDone. Switch the screen on again in the display settings of this computer. It stays dark: ./silma status over the HDMI cable tells why.'
+               if self.usb_c else '\nDone. The picture comes within 10 seconds. A dark screen: ./silma status tells why.')
         ui.say('Back to the firmware it had%s:\n./silma restore %s' % (' before Silma' if back else '', back or path))
         return 0
 
     def leave(self):
         """a restart in every case: a flash that is not whole does not start, whatever is done here"""
+        if self.standing:                           # as in go_on()
+            return
         if self.f.halted and not self.f.lost:
             try:
-                self.f.restart()
+                for _ in range(3):
+                    self.f.restart()
+                    if not self.usb_c or not self.f.stands():
+                        break
             except F.FlashError as e:
                 self.log('no restart: %s' % e)
                 self.ui.say('The device did not take the restart: take its power away and give it back.')
+
+    def usb_answer(self, stays):
+        """after a whole write over USB-C: does the new Silma answer there? Its number cannot be asked on this cable"""
+        ui = self.ui
+        if stays is False:
+            ui.say('Everything is written and was read back. The new Silma has no USB-C input: ask it over the HDMI cable, ./silma status')
+            return False
+        if self.back():
+            ui.say('The new Silma runs. Over USB-C it does not tell its number; every piece was read back and is right.', 5)
+            return True
+        ui.say('Everything is written and was read back, and nothing answers on USB-C now. Pull the USB-C cable, plug it in again, and ask: '
+               './silma detect. Or over the HDMI cable: ./silma status')
+        return False
 
     def wait_for(self, build_id=None, tries=START_TRIES):
         """the id of the Silma that answers after a start; None = none"""
@@ -817,6 +975,7 @@ class Commands:
             path = os.path.join(self.copies, path)
         copy, facts = K.load(path)
         ui.say('Copy     %s\n         made %s from "%s". It holds %s.' % (path, facts['made'], facts['board'], facts['firmware']))
+        self.dark()
         ui.say('Asking the device on the cable ...')
         x = self.look()
         known = facts['board'] in self.plans['boards']
@@ -834,6 +993,8 @@ class Commands:
             keys = [(place, F.SECTOR if place in (p.old, p.new) else p.size)]
             own = self.known_keys(p, facts['board'], copy)
             move = self.move_for(x, p, self.key_look(p, size), place, own, facts['board'], whole=False)
+            if move:
+                self.only_hdmi(MOVES)
             tool = self.move_tool(mover, facts['board'], p, move) if move and move != LATER else None
         ui.say('\nThe device holds %s now. After the restore it holds %s, with the settings of %s.' % (
             self.held(x), facts['firmware'], facts['made']))
@@ -843,6 +1004,7 @@ class Commands:
         elif keys:
             ui.say('The keys of the board stay as they are in the device: they are not written.')
         ui.say('This takes up to 8 minutes, and the screen is dark until then.')
+        self.usb_words(None, 'the firmware in the copy')
         self.confirm('Write the copy to the device now?')
         self.f.halt()
         try:
@@ -873,6 +1035,10 @@ class Commands:
         finally:
             self.leave()
         self.cable.sleep(START_S)
+        if self.usb_c and not self.back():
+            ui.say('\nEverything is written and was read back. No firmware answers on USB-C now. Pull the USB-C cable, plug it in again, and ask: '
+                   './silma detect. Or ask over the HDMI cable.')
+            return 1
         after = self.look()
         ui.say('\nDone. The device started again%s. It holds %s.' % (
             '' if after.holds != 'cut' else ', but this copy holds nothing that starts', facts['firmware']))
@@ -913,6 +1079,7 @@ class Commands:
         return 0
 
     def learn(self, folder, learner):
+        self.only_hdmi('./silma learn puts a small program into it')
         walk = W.Walk(Hands(self, learner), self.ui, folder, self.root)
         code = walk.run()
         self.learnt = walk.files

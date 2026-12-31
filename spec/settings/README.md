@@ -89,20 +89,19 @@ for drawing and editing, and the two meet at two points only:
 
 The store row of each menu row is the column `store` of `../menu/consumers.tsv` (`board_menu_store[]`).
 
-Menu value vs store value: Brightness (per cent), Rotation (orientation), Position (osd_position) and Sharpness are the same number (the
+Menu value vs store value: Brightness (per cent), Rotation (orientation), Position (osd_position), Close after (menu_time) and Sharpness are the same number (the
 choice order of `spec/osd/menu.tsv` = the value order of `values.tsv`), and so are the rows of the colour pages but Temperature, which counts from 0 K where
-the store counts from 3000 K (both in 100 K); the LED values (led_picture, led_search,
-led_nosignal: one byte of colour, style and level per state, `../led_menu.md` "Stored values") are split over the rows
-of the status lights: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the field (`svc/svc.h`),
-the store changes that part of the state's byte, works out the row Lit and writes the three bytes of its choice, and the
-menu takes every LED row back from the store. Signal card is one row over two stores: Off = signal_info 0, On = 1, With
+the store counts from 3000 K (both in 100 K); the LED values (led_picture,
+led_nosignal: one byte of colour and level per state, `../led_menu.md` "Stored values") are split over the rows
+of the page Status lights: the menu passes a row's choice to the store as the id `SV_LED_MENU` + the field (`svc/svc.h`),
+and the store changes the colour of one byte or the level of both. Notifications is one row over two stores: Off = signal_info 0, On = 1, With
 delay = signal_info 1 and signal_delay 1 (Off and On store signal_delay 0; a record with the delay and without the card shows
 Off). Transparency (osd_blend): High, Low, Off are 1, 2, 0 in the store, so a
 record from before the choice Low keeps its meaning. Picture size: the store keeps the setting id of `spec/video/aspect.md`
 (`aspect_id` of `svc/svc_menu.c`), Colour mode the preset number (`colour_id`): the menu shows both in another
 order. Power saving: 1 = On, 0 = Off (On is choice 0). Rocker
-direction (rocker) is the same number in both. Rocker direction and Power saving have no call of their own: the keys and the
-receiver service read the live value when they need it, so a value the store refuses (the log not read yet) is not shown
+direction (rocker) is the same number in both. Rocker direction, Power saving and Close after have no call of their own: the keys, the
+receiver service and the menu read the value when they need it, so a value the store refuses (the log not read yet) is not shown
 either. The byte of the row Quick card (quick_with_menu) holds start_cards now, that of the row Picture edit fields_way (Motion start: Fast is 1 in
 the store, Clean 2). A store value without a menu row on this board (input: no
 consumer) is not in the menu slots.
@@ -142,9 +141,9 @@ not in a longer slot, for these reasons:
   from 24 on are back at their defaults after a return to new firmware.
 - The sectors, the header, the slot size and the pieces stay, and with them everything the bench has proven about them.
 
-Room: 24 values, of them `cec` (24) the colour values (25-35) and `hdr` (36) in use. A new value is a new row in `values.tsv` and needs no new version while the bytes
+Room: 24 values, of them `cec` (24) the colour values (25-35), `hdr` (36), `picture_turn` (37) and `menu_time` (38) in use. A new value is a new row in `values.tsv` and needs no new version while the bytes
 of the older records read 0xFF there and 0xFF is above its maximum; a value that uses all of 0-255 needs a different way to
-tell "never saved" (the gains: 255 is their default, so it needs none). The state block has room for 2 more values.
+tell "never saved" (the gains: 255 is their default, so it needs none). The state block has room for 1 more value.
 
 `cec` (24): `../cec/README.md` "The setting". An image without the CEC driver keeps the value and does nothing with it.
 
@@ -246,7 +245,7 @@ DB40 at the main merge 2026-12-15, AUTO m3-1: DB40-DB4F is the LAB TMDS CRC expo
 A hook save pauses 300 ms (DB62 changes it) before each of its ten pieces (five a slot), so the write lasts about 3 s and a plug
 cut (Zigbee latency 0.3-2 s) lands inside it, before or after the commit. The trigger replaces the whole image, so a pending key change (debounce or retry) is dropped. Expected image for trigger k:
 the defaults of `values.tsv` with byte 6 = k and, in the extension (the rest of it the defaults too), `cec` = the lowest bit of k (so a load that mixed two saves would show): rows 0-23 = `64 32 00
-01 00 01 0k 00 01 01 01 00 32 00 00 00 00 00 01 00 04 04 00 00` (images before m3-3f: the first 10 bytes and 14 x `FF`;
+01 00 01 0k 00 01 01 01 00 32 00 00 00 00 00 01 00 FF 04 FF 00` (images before BL-659: `04` and `00` for the two `FF`; before m3-3f: the first 10 bytes and 14 x `FF`;
 m3-3f to m3-4b: the first 14, led_save 01 before the m3-4a merge, then 10 x `FF`; m3-4b to the aspect row: rows 0-17
 with 12 / 13 = `00 02`, then 6 x `FF`; the aspect row to the LED menu store (BL-155 part 3): rows 0-18, then 5 x
 `FF`; the LED menu store to the sharpness row: rows 0-22, then 1 x `FF`; the sharpness row to the audio settings: `FF FF 01`

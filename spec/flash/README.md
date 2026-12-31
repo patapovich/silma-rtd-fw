@@ -153,7 +153,41 @@ install and a restore on the PCB800869 ended whole.
 | FT.GAP | At least 15 ms without traffic between a transfer to the firmware's own slaves (0x35, 0x37) and the halt; the tool waits 20 ms |
 | FT.PORT | The index of the register port (F4) counts up after each access to its data (F5), a read too, so it is set before every access. A register that was written is read back |
 | FT.SHORT | A page goes over in one write. After a sector that reads back wrong the pieces have three bytes: some computers repeat or tear long writes on the display bus |
+| FT.OWN | The tool never sends anything to an output of the computer's own panel (eDP, LVDS, DSI): a panel's own chip may answer at the same address |
+| FT.USBC | Over the USB-C cable the same writer runs (below). Refused there before anything is written: what needs a program that stands alone in bank 0, so an install or a restore that may have to move the keys, and the learner |
+| FT.USBLINK | The end of a halt over USB-C: its answer may be lost and is not asked for again. The device is back when 0x50 gives a good EDID; then 3 s more before the next halt, since the firmware makes the link then. A restart that did not arrive leaves the MCU standing (FF6F bit 7 still answers): it is sent again, three times at most |
+| FT.USBPIC | An install or a restore over USB-C does not start while the computer sends a picture to that output (Linux: `enabled` of the output): the person switches that screen off first |
+| FT.USBCUT | A write over USB-C that fails begins again from what the flash holds then, three whole writes at most, with the MCU standing all the time. After the last one the MCU is left standing: that way 0x4A still answers on this cable and the same command can go on. A look at a device that stands without a boot marker does not let it go either. When nothing answers any more the person is sent to the HDMI cable |
+| FT.USBAWAKE | During a write over USB-C the computer is kept from sleeping (systemd-inhibit); when that is refused the person is told. Before the word `write` the person is told that a cut write can be finished over HDMI only, and whether the new firmware has the USB-C input |
 | FT.CHIP | A chip without a boot marker (RL6432) is refused: the order that protects it is another one |
+
+### Over the USB-C cable
+
+An RTD2556VD board with a Silma that has the DP receiver, a laptop as the source (the reads and the halt, the writes):
+
+| fact | what follows |
+|---|---|
+| 0x4A answers over the AUX channel by the chip itself (FF20 bit 3, `spec/chip/rl6492/never_write.tsv` R1.ISP.DDC0), with a running MCU and in the halt, also with the laptop's picture on. A halt of five minutes held: 475 looks, two a second, all answered, the USB-C contract and DPCD unchanged | the same registers and the same code as over HDMI |
+| 64 KB take 6.3 s (10 KB/s), one access to a register 3 ms, the chip's own check of a sector 25 ms; none of some 10 000 transfers was lost | a copy of the whole flash, read twice, takes about 3.5 minutes |
+| A sector erased, programmed and read back takes 1.8 s; 119 of them in one halt, no page and no erase had to be done again. An install with its copy before took 440 and 460 s, a restore 334 s | "up to 8 minutes" holds here too |
+| The restart takes the link away before its own write is answered: the host sees a time-out, then "no such device". 0x4A and the EDID are back after 0.8 s | no answer to the restart is no fault; the proof is that the EDID is good again |
+| In the halt 0x50 gives one and the same byte for the whole EDID, another one in each halt. Native DPCD reads stay right | nobody reads the EDID in the halt; it tells the halt from a running firmware |
+| 0x35 is served on HDMI only | the build id cannot be asked over USB-C. After a write whose every piece was read back a good EDID is the proof that the new firmware runs: only a running one gives it. 0x37 is no proof, a DEBUG image leaves it silent (`spec/ddcci/README.md`, row "when on") |
+| A laptop that keeps its picture on through the restart does not see the board again (Linux i915: the port stays "disconnected", two of two) until that output is switched off and on; without a picture it is back by itself, three of three | the picture of that computer goes off before the halt. A desktop switches the output off by itself (belief) |
+
+The board has no hot plug line and no port controller on this port: the USB PD messages, the alternate mode and the hot plug message are the
+firmware's work (`spec/board/pcb800869.md` "USB-C DP input"). A chip without a running firmware that does this has no AUX channel at all. So
+(bl-662 for the first line, not tried on a board):
+
+- A write that was cut, by the power, the cable or a restart of the computer, can be finished over HDMI only. One that failed with the cable and the
+  power in place can go on (FT.USBCUT): the halt keeps the channel.
+- The same after a program that stands alone in bank 0: the key move (`spec/update/keys.md`), the learner, the loader while it installs. A first
+  install over the factory firmware moves the keys, so it cannot be done over USB-C with that program.
+- An image without the USB-C input can be installed over USB-C once, and not left again.
+- With USB-C as the only cable the computer is the board's supply: taking the power away means pulling that cable. With a second supply both have to go.
+
+The factory firmware of the PCB800869 keeps the same path open: FF20 = 1C while it runs, and it leaves PB7.D1 bit 0 (I2C over AUX
+answered by the MCU) at 0 as Silma does. So 0x4A should answer over USB-C there too (belief: not tried).
 
 ## Open facts
 

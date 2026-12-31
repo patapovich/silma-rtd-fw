@@ -34,8 +34,8 @@ chip is the RL6432), extras (the images with the bench studies, the infrared and
 single blocks: every image of the first chip but those with the analog input, which needs their room; an image of another
 chip leaves them out, = SILMA_EXTRAS). The layout is not
 part of the KEY: a list that differs in layout L1b follows the layout l0 lists under 'ifeq ($(LAYOUT),l1b)', what the
-layout takes out as a filter-out, what it adds as +=. l1b may only appear as a plain literal of the variants column (no
-!l1b, no l1b in an area override): study is the one condition by which a layout takes a module out or moves one.
+layout takes out as a filter-out, what it adds as +=. l1b may only appear as a plain literal (no !l1b): study is the one
+condition by which a layout takes a module out; an area override may name either.
 
 The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp (DEBUG DP), dp-xtal,
 release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, and debug-dout / debug-linein / debug-none (DEBUG
@@ -132,8 +132,8 @@ def area_parse(text, where):
         if a not in AREAS:
             raise TableError('%s: unknown area %r' % (where, a))
         lits = cond_parse(c, where)
-        if any(n == LAYOUT_LITERAL for n, _ in lits):
-            raise TableError('%s: %s in an area override (name the condition study: what a layout moves)' % (where, LAYOUT_LITERAL))
+        if (LAYOUT_LITERAL, True) in lits:
+            raise TableError('%s: !%s in an area override (the area without it is the default)' % (where, LAYOUT_LITERAL))
         over.append((lits, a))
     return parts[0], over
 

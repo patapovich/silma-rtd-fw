@@ -1,7 +1,7 @@
 # Is it the panel of this image? (`design:panel-id`)
 
 An image is made for one panel (`hw/panels/<panel>.conf`). Another panel can need another supply sequence, link or timing, so
-Silma asks the panel who it is before it lights it. Code: `svc/svc_panel_id.c`, steps `S_ID` .. `S_ID_AGAIN` of the panel
+Silma asks the panel who it is before it lights it. Code: `svc/svc_panel_id.c`, steps `S_ID` .. `S_ID_REV` of the panel
 service (`docs/panel_states.md`).
 
 ## When
@@ -42,6 +42,13 @@ The ids are the rows `id_1` .. `id_4` of `spec/video/panel_limits.tsv`. The imag
 
 A panel that answers nothing at all never gets here: the write of 0x600 fails (E_AUX_D0) and the bring-up ends dark after its
 bounded tries (`safety.md`).
+
+## The eDP version
+
+After the check, and only for a panel that stays on, one native read of DPCD 0x700 (codes 0 to 5 = 1.1, 1.2, 1.3,
+1.4, 1.4a, 1.4b). It is for the row eDP of the info page About and for nothing else: without an answer the row has dashes and the
+bring-up goes on, with no second try. T3 runs meanwhile, as for the EDID. Every panel power-on reads it again. After AUX_STUCK it is
+not asked. The panel of the RL6492 bench board answers 00, version 1.1 or lower.
 
 ## A version of the panel that its file does not know
 

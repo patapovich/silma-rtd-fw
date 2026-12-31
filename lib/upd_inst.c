@@ -204,7 +204,7 @@ static uint8_t upd_bank_write(uint8_t i)
 	if (r == E_OK && upd_base != UPDL_HOME_BANK * UPDL_BANK)
 		r = upd_clear(upd_base + UPD_HDR_AT, UPDL_SECTOR);
 	if (r == E_OK)
-		r = upd_clear(upd_base + UPD_CODE_START,
+		r = upd_clear(upd_base + upd_code_at(upd_pk.hdr, upd_ro),
 			      (uint16_t)((upd_code_len(upd_pk.hdr, upd_ro) + UPDL_SECTOR - 1u) &
 					 ~(UPDL_SECTOR - 1u)));
 	if (r != E_OK)
@@ -219,7 +219,7 @@ static uint8_t upd_bank_write(uint8_t i)
 	if (r != E_OK)
 		return r;
 	upd_rec_find((uint8_t)(row + 1u));
-	return upd_unpack(upd_base + UPD_CODE_START);
+	return upd_unpack(upd_base + upd_code_at(upd_pk.hdr, upd_ro));
 }
 
 uint8_t upd_install(void)

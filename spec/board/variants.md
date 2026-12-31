@@ -21,7 +21,7 @@ Two boards with the same print can carry other parts. Rules:
 | infrared receiver | no: an empty input and a silent receiver look the same | `infrared` of the board file; the remote is the project's (`../ir/remotes.tsv`) | the decoder is off, only a DEBUG image starts it by command |
 | amplifier | no | `audio`, `[sound]` and `amplifier mute` of the board file | no sound code in the image, the pin is not touched |
 | flash | yes, by its id | `flash` of the board file; the parts are in `../flash/parts.tsv` | the tools refuse every other id before a write |
-| chip with or without a frame memory | not by reading (`rtd2556t_97.md`) | `chip` and `frame memory` of the board file | with `frame memory = used`: interlaced inputs whole, 70 to 76 Hz inputs, the turned picture |
+| chip with or without a frame memory | not by reading (`rtd2556t_97.md`) | `chip` and `frame memory` of the board file | with `frame memory = used`: interlaced inputs whole, 70 to 76 Hz inputs, the turned picture; none of it when no memory answers |
 | crystal | only against an input whose clock is known; not built | `crystal` of the board file | - |
 
 ## Where a new difference goes

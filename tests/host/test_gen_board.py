@@ -302,6 +302,23 @@ for what, edit, words in (
     except SystemExit as e:
         check('refused: ' + what, words in str(e) and F2 in str(e), e)
 
+# a second HDMI connector: the file says it in three places, and the images serve its list of timings on one channel only
+check('no second HDMI connector', not edited(A, [], lambda d: G.second_hdmi(d, A)))
+check('a second HDMI connector', edited(B, [], lambda d: G.second_hdmi(d, B)) == (3, 1, 1))
+got = edited(B, [], lambda d: G.render_wiring(d, G.load(d, B), B))
+check('its wiring', all('#define BOARD_HDMI2_%s\n' % x in got for x in ('PORT 3u', 'SWAP_BR 1u', 'SWAP_PN 1u')), got)
+for board, value in ((A, 0), (B, 1)):
+    check('%s: BOARD_HDMI2 %d' % (board, value), '#define BOARD_HDMI2 %d\n' % value in edited(board, [], lambda d, b=board: G.render_wiring(d, G.load(d, b), b)))
+LINE2 = next(ln for ln in open(os.path.join(ROOT, F2)).read().splitlines(True) if ln.startswith('hdmi hot plug 2 '))
+for what, word, old, text in (
+        ('another channel', '[hdmi 2] ddc channel = 2', 'ddc channel     = 3', 'ddc channel     = 2'),
+        ('the port of the first one', '[hdmi 2] receiver port = 2', 'receiver port   = 3', 'receiver port   = 2'),
+        ('no hot plug', 'not there: [pins] hdmi hot plug 2', LINE2, '')):
+    try:
+        edited(B, [(F2, old, text)], lambda d: G.second_hdmi(d, B))
+        check('second HDMI connector: ' + what, False, 'taken')
+    except G.SpecError as e:
+        check('second HDMI connector: ' + what, word in str(e), str(e))
 # an analog input: the file says it, and the generator takes only what the driver can use (spec/vga/README.md "On a board")
 PORT = 'vga   = new\n\n[vga]\nsyncs       = separate\ntiming list = chip\n\n[hdmi]\n'
 check('no analog input: no file for it', not edited(A, [], lambda d: G.vga_port(d, A)))

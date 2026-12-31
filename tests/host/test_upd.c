@@ -71,7 +71,8 @@ static int log_ops;
 static unsigned char op_kind[MAX_OPS + 1];
 
 static struct ref r_old, r_new, r_stored;
-static struct blob p_old, p_new, p_corrupt, p_board2, p_loader2, p_stored;
+static struct blob p_old, p_new, p_corrupt, p_board2, p_newldr, p_stored;
+static struct blob p_lowhome, p_lowodd, p_lowrec;
 #define lg upd_lg
 #define pk upd_pk
 
@@ -645,8 +646,16 @@ static void t_pkg(void)
 	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_PKG, "corrupt package");
 	put_slot(UPD_SLOT_A, &p_board2);
 	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_ID, "package of board 2");
-	put_slot(UPD_SLOT_A, &p_loader2);
-	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_ID, "package for loader 2");
+	put_slot(UPD_SLOT_A, &p_newldr);
+	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_ID, "package for a newer loader");
+	/* code from 0x7000 (UP.P.LOW): p_new has two such banks; not the home bank, no other place
+	 */
+	put_slot(UPD_SLOT_A, &p_lowhome);
+	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_ID, "the home bank's code from 0x7000");
+	put_slot(UPD_SLOT_A, &p_lowodd);
+	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_ID, "code from 0x6000");
+	put_slot(UPD_SLOT_A, &p_lowrec);
+	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_PKG, "a record that is not at its row's start");
 	put_slot(UPD_SLOT_A, &p_new);
 	nor[UPDL_STAGE_A_START + UPD_PK_OFF_LEN + 1u] ^= 0x10; /* length beyond the slot */
 	EXPECT(upd_pkg_check(UPD_SLOT_A) == E_UPD_PKG, "length beyond the slot");
@@ -977,7 +986,7 @@ static void t_flow(void)
 
 	/* refusals at upload time: another board, a newer loader, a corrupt package */
 	EXPECT(upload(UPD_SLOT_B, &p_board2, 1) == E_UPD_ID, "the other board refused at commit");
-	EXPECT(upload(UPD_SLOT_B, &p_loader2, 1) == E_UPD_ID, "loader 2 refused at commit");
+	EXPECT(upload(UPD_SLOT_B, &p_newldr, 1) == E_UPD_ID, "a newer loader refused at commit");
 	EXPECT(upload(UPD_SLOT_B, &p_corrupt, 1) == E_UPD_PKG, "corrupt refused at commit");
 	upd_log_scan();
 	EXPECT(!lg.rec[UPD_LG_INSTALL].kind, "no INSTALL after refusals");
@@ -1080,8 +1089,11 @@ int main(int nargs, char **args)
 	p_new = load(dir, "new.slmp");
 	p_corrupt = load(dir, "corrupt.slmp");
 	p_board2 = load(dir, "board2.slmp");
-	p_loader2 = load(dir, "loader2.slmp");
+	p_newldr = load(dir, "newldr.slmp");
 	p_stored = load(dir, "stored.slmp");
+	p_lowhome = load(dir, "lowhome.slmp");
+	p_lowodd = load(dir, "lowodd.slmp");
+	p_lowrec = load(dir, "lowrec.slmp");
 	load_ref(&r_old, dir, "old.live");
 	load_ref(&r_new, dir, "new.live");
 	load_ref(&r_stored, dir, "stored.live");

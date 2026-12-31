@@ -371,7 +371,7 @@ def sorted_boards(hw):
 
 def board_cols(hw, b):
     chip = hw.chip_of(b)
-    ins = ' + '.join({'hdmi': 'HDMI', 'usb-c': 'USB-C', 'vga': 'VGA', 'displayport': 'DisplayPort'}[k] for k in b.sections.get('inputs', {}))
+    ins = ' + '.join({'hdmi': 'HDMI', 'hdmi 2': 'second HDMI', 'usb-c': 'USB-C', 'vga': 'VGA', 'displayport': 'DisplayPort'}[k] for k in b.sections.get('inputs', {}))
     return [bname(b), ins, 'chip ' + chip.get('chip', 'name'), b.get('board', 'status')]
 
 

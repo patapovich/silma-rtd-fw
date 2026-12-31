@@ -3,6 +3,7 @@
 # Copyright (C) 2026 The Silma authors
 """Host test of tools/silmalib/device.py and copies.py: every command against the made-up device of fake_isp.py, which has the
 recorded registers of the PCB800869 and made-up flash content. The person is a list of answers; the device's flash is what counts."""
+import contextlib
 import hashlib
 import json
 import os
@@ -129,8 +130,58 @@ class Cable(Device):
             self.page_regs = self.late
 
 
+class Usb(Cable):
+    """the same device on its USB-C cable (spec/flash/README.md "Over the USB-C cable"): the firmware makes the link, 0.8 s after its start, so a start
+    takes it away before it is answered, and without a firmware there is none. No 0x35. In the halt 0x50 gives one byte again and again"""
+    usb_c, has_input, link_at, slept = True, True, 0.0, 0
+    picture = False
+    deaf = 0                                        # so many restarts do not arrive
+
+    def reset(self):
+        Cable.reset(self)
+        self.link_at = self.now + 0.8 if self.runs and self.has_input and not self.picture else 1e9
+
+    def unplug(self):
+        self.link_at = 1e9
+
+    def xfer(self, addr, data, n=0):
+        if not self.usb_c:                          # the HDMI cable is in now
+            return Cable.xfer(self, addr, data, n)
+        if self.at.get(self.count + 1) == 'unplug':
+            del self.at[self.count + 1]
+            self.unplug()
+        if self.now < self.link_at or not self.power:
+            self.count, self.now = self.count + 1, self.now + 0.001
+            raise OSError(6, 'No such device or address')
+        if addr == 0x4A:
+            starts, restart = self.starts, self.halted and list(data) == [0xEE, 2]
+            if self.deaf and restart:
+                self.deaf -= 1
+                raise OSError(110, 'Connection timed out')
+            if list(data) == [0x6F, 0x80] and not self.halted and self.now < self.link_at + 2.5:
+                self.wrong.append('a halt while the link is made')
+            out = Device.xfer(self, addr, data, n)
+            if restart or self.starts != starts:
+                raise OSError(110, 'Connection timed out')
+            return out
+        self.now += 0.001
+        if addr == 0x50:
+            head = bytes.fromhex('00FFFFFFFFFFFF004DA6') + bytes(117)
+            return bytes([7]) * n if self.halted else head + bytes([-sum(head) & 0xFF])
+        self.wrong.append('a transfer to %02X' % addr)
+        raise OSError(6, 'No such device or address')
+
+    def shows(self):
+        return self.picture
+
+    @contextlib.contextmanager
+    def awake(self):
+        self.slept += 1
+        yield self.slept != 2
+
+
 class Person:
-    """gives its answers in their order; one that is (word, answer) is left out when the question has not that word"""
+    """gives its answers in their order, a function: what it gives; one that is (word, answer) is left out when the question has not that word"""
     def __init__(self, *answers):
         self.answers, self.text = list(answers), ''
 
@@ -145,10 +196,11 @@ class Person:
             word, answer = self.answers.pop(0)
             if word in prompt:
                 return answer
-        return self.answers.pop(0)
+        a = self.answers.pop(0)
+        return a() if callable(a) else a
 
 
-def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=False, panel=None, code=None, loader=True):
+def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=False, panel=None, code=None, loader=True, dp=None):
     """what tools/pack.py leaves for an image of bank 0. CODE: one with the updater, its home bank (the header) and bank 5 with CODE at the
     old place of the keys"""
     os.makedirs(folder)
@@ -165,6 +217,8 @@ def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=Fals
         m['layout'] = layout
     if panel:
         m['panel'] = panel
+    if dp is not None:
+        m['variant'] = {'dp': dp}
     if code:
         banks = {0: LOADER, 1: b'\xff' * 0x7000 + HOME + b'\xff' * 0x8000, 5: b'\xff' * 0xF000 + code}
         rows = ''.join('0x%05X\t0x1000\t%s\n' % (n << 16 | a, sha(b[a:a + SECTOR])) for n, b in banks.items() for a in range(0, 0x10000, SECTOR)
@@ -193,7 +247,8 @@ def do(dev, name, *args, answers=(), copies='copies', root=ROOT):
     code = C.run(ui.commands, name, args)
     if not dev.power:
         dev.halted = False
-    check(not dev.halted or bool(ui.commands.f.lost), '%s: the device is not left standing' % name)
+    cut = getattr(dev, 'usb_c', False) and dev.flash[MARKER:MARKER + 2] != MARK          # over USB-C it stands and waits, or it is gone
+    check(dev.halted if cut and dev.power else not dev.halted or bool(ui.commands.f.lost), '%s: the device is not left standing' % name)
     check(not dev.wrong, '%s: %s' % (name, dev.wrong))
     return code, ui.text
 
@@ -403,6 +458,95 @@ def cuts():
         check(code == 0 and dev.flash == FACTORY and dev.runs, 'and back again: ' + text)
 
 
+OLDER = content(7, [*range(0, 0x7000, SECTOR), 0x8000, SETTINGS], False)
+OLDER = OLDER[:KEYS] + KEY_BYTES + OLDER[KEYS + SECTOR:]                 # another Silma, with the keys where the image has them
+
+
+def usb(flash=OLDER, **kw):
+    dev = Usb(flash, recorded('picture'))
+    dev.now = 10.0
+    for k, v in kw.items():
+        setattr(dev, k, v)
+    return dev
+
+
+def usb_c():
+    """FT.USBC and the rules after it: what goes over the USB-C cable, and what a person is told when it does not"""
+    want = BANK0 + OLDER[0x10000:]
+    yes = image(os.path.join(TMP, 'dp'), dp='1')
+    dev = usb()
+    code, text = do(dev, 'detect')
+    check(code == 0 and '"PCB800869"' in text, 'detect over USB-C: ' + text)
+    check('HDMI cable only' in do(dev, 'status')[1], 'status over USB-C')
+    code, text = do(dev, 'install', yes, answers=['write'], copies='usb')
+    check(code == 0 and dev.flash == want and dev.runs and 'The new Silma runs' in text and 'HDMI cable only: have' in text, 'install over USB-C: ' + text)
+    check(dev.slept == 1 and 'no USB-C input' not in text and 'Nothing here tells' not in text, 'the computer stays awake: ' + text)
+    copy = K.listed(os.path.join(TMP, 'usb'))[0][0]
+    code, text = do(dev, 'restore', copy, answers=['write'])
+    check(code == 0 and dev.flash == OLDER and dev.runs and 'Done' in text and 'does not promise' in text, 'restore over USB-C: ' + text)
+    # what needs a program that stands alone in the device
+    updater = image(os.path.join(TMP, 'dp-updater'), code=CODE[bytes(5)], dp='1')
+    moved = bytearray(C.Image(updater).over(OLDER))
+    moved[NEW_KEYS:NEW_KEYS + SECTOR] = KEY_BYTES
+    for name, now, args in (('install', OLDER, (updater,)), ('restore', bytes(moved), (copy,)), ('learn', FACTORY, (TMP, None))):
+        dev = usb(now)
+        code, text = do(dev, name, *args, answers=['write'], copies='usb2')
+        check(code == 1 and 'Use the HDMI cable' in text and dev.flash == now and not dev.erased and 'write  to' not in text,
+              '%s that needs HDMI: %s' % (name, text))
+    # an image without the input, and one that does not say
+    dev = usb()
+    dev.reset()
+    dev.sleep(5)
+    dev.has_input = False
+    check(do(dev, 'install', IMAGE, answers=['no'], copies='usb3')[0] == 1 and not dev.erased, 'no word')
+    for folder, status, words in ((image(os.path.join(TMP, 'hdmi'), dp='0'), 0, 'has no USB-C input'), (IMAGE, 1, 'Nothing here tells')):
+        dev = usb()
+        code, text = do(dev, 'install', folder, answers=[lambda dev=dev: setattr(dev, 'has_input', False) or 'write'], copies='usb3')
+        check(code == status and dev.flash == want and words in text and 'runs. Over' not in text, 'an image without USB-C: ' + text)
+    # the picture of this computer
+    dev = usb(picture=True)
+    code, text = do(dev, 'install', yes, answers=['', '', ''], copies='usb3')
+    check(code == 1 and 'still shows' in text and not dev.count, 'a picture that stays: ' + text)
+    dev = usb(picture=True)
+    code, text = do(dev, 'install', yes, answers=[lambda: setattr(dev, 'picture', False) or '', 'write'], copies='usb3')
+    check(code == 0 and dev.flash == want, 'a picture that goes: ' + text)
+    # a restart that does not arrive
+    dev = usb(deaf=2)
+    code, text = do(dev, 'install', yes, answers=['write'], copies='usb3')
+    check(dev.flash == want and dev.runs and not dev.halted, 'a lost restart: ' + text)
+    usb_cuts(yes, want)
+
+
+def usb_cuts(yes, want):
+    whole = usb()
+    do(whole, 'install', yes, answers=['write'], copies='usb4')
+    for n, back in enumerate((400, 1500, 4000)):        # the cable is pulled: only HDMI is left, and the same command ends it there
+        dev, folder = usb(), 'usb-cut%d' % n
+        dev.at[whole.count - back] = 'unplug'
+        code, text = do(dev, 'install', yes, answers=['write'], copies=folder)
+        check(code == 1 and dev.flash[MARKER:MARKER + 2] != MARK and 'does not answer on USB-C any more' in text and 'plug in the HDMI' in text,
+              'the cable pulled %d: %s' % (back, text))
+        dev.usb_c = False
+        code, text = do(dev, 'install', yes, answers=['pcb800869', 'write'], copies=folder)
+        check(code == 0 and dev.flash == want and dev.runs, 'and the end over HDMI: ' + text)
+    dev = usb()                                         # a page that fails for more than one whole write
+    dev.bad_page[0x3000] = 7
+    code, text = do(dev, 'install', yes, answers=['write'], copies='usb5')
+    check(code == 0 and dev.flash == want and 'Once more' in text, 'a write that begins again: ' + text)
+    dev = usb()
+    dev.bad_page[0x3000] = 17
+    code, text = do(dev, 'install', yes, answers=['write'], copies='usb5')
+    check(code == 1 and dev.halted and 'Unplug nothing' in text, 'a write that does not end: ' + text)
+    for name, args, answers in (('detect', (), ()), ('install', (yes,), ['another']), ('install', (yes,), ['pcb800869', 'no'])):
+        code, text = do(dev, name, *args, answers=answers, copies='usb5')
+        check(code == 1 and dev.halted, 'the device stands and waits: ' + text)
+    code, text = do(dev, 'install', yes, answers=['pcb800869', 'write'], copies='usb5')
+    check(code == 0 and dev.flash == want and dev.runs, 'the same command goes on over USB-C: ' + text)
+    dev.xfer(0x4A, [0x6F, 0x80])                        # a tool that died while it was reading
+    code, text = do(dev, 'detect')
+    check(code == 0 and not dev.halted and dev.runs, 'a whole device is let go: ' + text)
+
+
 def learner():
     """what the walk needs of the cable"""
     dev = factory()
@@ -436,12 +580,32 @@ def learner():
 
 def computer():
     drm = os.path.join(TMP, 'drm')
-    for name, status, bus in (('card1-HDMI-A-1', 'disconnected', 20), ('card1-HDMI-A-2', 'connected', 21)):
+    for name, status, bus in (('card1-HDMI-A-1', 'disconnected', 20), ('card1-HDMI-A-2', 'connected', 21), ('card1-DP-1', 'connected', 22),
+                              ('card1-eDP-1', 'connected', 9), ('card1-LVDS-1', 'connected', 8), ('card1-DSI-1', 'connected', 7)):
         os.makedirs(os.path.join(drm, name, 'ddc', 'i2c-dev', 'i2c-%d' % bus))
         with open(os.path.join(drm, name, 'status'), 'w', encoding='utf-8') as fh:
             fh.write(status + '\n')
-    check([(os.path.basename(p), c, n) for p, c, n in C.outputs(drm)] == [('card1-HDMI-A-2', True, 21), ('card1-HDMI-A-1', False, 20)],
-          'the display outputs, connected ones first')
+    for command, holds in ((('cat',), True), (('false',), False), ((os.path.join(TMP, 'none'),), False)):
+        with C.awake(command) as sure:
+            check(sure == holds, 'the promise to stay awake: %s' % (command,))
+    line = C.Cable.__new__(C.Cable)
+    for path, text, shown in ((None, '', False), ('card1-DP-1', None, False), ('card1-DP-1', 'enabled', True), ('card1-DP-1', 'disabled', False)):
+        line.status_file = path and os.path.join(drm, path, 'status')
+        if text:
+            with open(os.path.join(drm, path, 'enabled'), 'w', encoding='utf-8') as fh:
+                fh.write(text + '\n')
+        check(line.shows() == shown, 'a picture on the device: %s %s' % (path, text))
+    check([(os.path.basename(p), c, n) for p, c, n in C.outputs(drm)] == [('card1-DP-1', True, 22), ('card1-HDMI-A-2', True, 21),
+                                                                             ('card1-HDMI-A-1', False, 20)],
+          'the display outputs, connected ones first, without the panel of the computer itself')
+    dp = os.path.join(drm, 'card1-DP-1')
+    check(not C.straight_dp(dp, TMP), 'an output without an AUX channel is HDMI')
+    os.makedirs(os.path.join(dp, 'drm_dp_aux3'))
+    check(C.straight_dp(dp, TMP), 'an AUX channel that cannot be asked counts as the device itself')
+    for port, straight in ((0, True), (1, False)):          # an adapter to HDMI says that it has an output
+        with open(os.path.join(TMP, 'drm_dp_aux3'), 'wb') as fh:
+            fh.write(bytes((0x12, 0x14, 0xC4, 1, 1, port, 1, 0x80)))
+        check(C.straight_dp(dp, TMP) == straight, 'an adapter to HDMI is told from the device: %d' % port)
     size, part = C.part_of(ROOT, '5E6014')
     check(size == SIZE and part.open_clear == (0xFC, 0x41) and part.lock == 0xFC, 'the flash part of the board: %r' % (part,))
     for jedec in ('123456', '1F2500'):
@@ -453,7 +617,7 @@ def computer():
 
 
 if __name__ == '__main__':
-    for part in (look, stopped, round_trip, refusals, cuts, learner, computer):
+    for part in (look, stopped, round_trip, refusals, cuts, usb_c, learner, computer):
         part()
     shutil.rmtree(TMP)
     print('test_device_cmds: %s' % ('%d FAILED' % fails if fails else 'PASS'))

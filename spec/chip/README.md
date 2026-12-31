@@ -46,8 +46,9 @@ What a row of `rl6432/regs.tsv` says and does not say:
 - The layout and the reset values come from the register databases (`own-die-db`, or `same-name-same-address` on pages 9C and
   9D, which the database of the die lacks). A field name shared with the RL6492 table is there only where the bits agree.
 - Named values are those Silma uses on the RL6492, unless the row's evidence names a bench run of this die.
-- The HDMI receiver rows are those of page 71, the receiver of digital port D2; a row that says "not tried on this die" is
-  layout only. Where the two chips differ the row says so (gate byte `CLK_DCLK_GATE1` at 0x01DB, no read select at the OSD
+- The HDMI receiver rows are those of page 71, the receiver of digital port D2, and of page 72, that of port D3, which has the
+  same layout; their PHYs are on pages 7A and 7B and on page 7C. A name of port D3 is that of port D2 with `PORT3` behind the
+  prefix, and the column `notes` has the row of port D2. A row that says "not tried on this die" is layout only. Where the two chips differ the row says so (gate byte `CLK_DCLK_GATE1` at 0x01DB, no read select at the OSD
   port, one input gamma table, an 8-bit lane count).
 - A port pin has no role name, only its port number: the role is a fact of a board. The four exceptions (`SYS_PIN_PANEL_VCC`,
   `SYS_PIN_BL_EN`, `SYS_PIN58_FN`, `SYS_PIN83_FN`) are names that shared headers ask for.

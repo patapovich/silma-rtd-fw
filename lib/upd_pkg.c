@@ -113,10 +113,18 @@ static uint8_t upd_bank_top(uint8_t bank)
 	return (uint8_t)((last << UPD_NIBBLE) | UPD_LOW4);
 }
 
+/* first address of the code area of the bank row at offset @ro of header @h */
+uint16_t upd_code_at(const uint8_t XDATA *h, uint8_t ro)
+{
+	if (h[ro + UPD_ROW_OFF_START] == U8_MAX)
+		return UPD_CODE_START;
+	return U16(h[ro + UPD_ROW_OFF_START], 0u);
+}
+
 /* bytes of the code area of the bank row at offset @ro of header @h */
 uint16_t upd_code_len(const uint8_t XDATA *h, uint8_t ro)
 {
-	return (uint16_t)(U16(h[ro + UPD_ROW_OFF_END], U8_MAX) + 1u - UPD_CODE_START);
+	return (uint16_t)(U16(h[ro + UPD_ROW_OFF_END], U8_MAX) + 1u - upd_code_at(h, ro));
 }
 
 /* does bank row @i of upd_hb repeat the bank of an earlier row */
@@ -157,6 +165,10 @@ static uint8_t upd_hdr_ok(void)
 		top = upd_bank_top(upd_hb[upd_ro + UPD_ROW_OFF_BANK]);
 		if (!top || upd_hb[upd_ro + UPD_ROW_OFF_END] > top ||
 		    upd_hb[upd_ro + UPD_ROW_OFF_END] < HI8(UPD_CODE_START))
+			return E_UPD_ID;
+		/* the code begins at 0x7000 only behind the home bank, whose header is there */
+		top = upd_hb[upd_ro + UPD_ROW_OFF_START];
+		if (top != U8_MAX && (top != HI8(UPD_CODE_LOW) || !i))
 			return E_UPD_ID;
 		if (upd_row_dup(i))
 			return E_UPD_ID;
@@ -214,7 +226,8 @@ static bool8_t upd_rec_ok(uint8_t k)
 	}
 	upd_ro = (uint8_t)(UPD_IH_OFF_ROWS + (k - 1u) * UPD_ROW_SIZE);
 	if (upd_reck.bank != upd_pk.hdr[upd_ro + UPD_ROW_OFF_BANK] ||
-	    upd_reck.addr != UPD_CODE_START || upd_reck.raw > upd_code_len(upd_pk.hdr, upd_ro))
+	    upd_reck.addr != upd_code_at(upd_pk.hdr, upd_ro) ||
+	    upd_reck.raw > upd_code_len(upd_pk.hdr, upd_ro))
 		return 0;
 	return 1;
 }
@@ -302,7 +315,7 @@ bool8_t upd_bank_ok(const uint8_t XDATA *h)
 	if (upd_c32 != upd_v32)
 		return 0;
 	upd_get32(&upd_v32, &hp[upd_ro + UPD_ROW_OFF_CRC]);
-	upd_c32 = upd_crc(upd_base + UPD_CODE_START, upd_code_len(hp, upd_ro));
+	upd_c32 = upd_crc(upd_base + upd_code_at(hp, upd_ro), upd_code_len(hp, upd_ro));
 	if (upd_c32 != upd_v32)
 		return 0;
 	return 1;

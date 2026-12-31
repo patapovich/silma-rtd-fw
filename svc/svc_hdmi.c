@@ -151,7 +151,7 @@ static struct {
 	uint8_t err;        /* last E_* (HR byte 05) */
 	uint8_t tries;      /* power tries in a row; above RX_TRIES: slow retry looks left */
 	uint8_t same_count; /* measures in a row equal to the reference */
-	uint8_t field;      /* SVC_FIELD_* of the reference (POLICY_BOB builds; else NONE) */
+	uint8_t field;      /* SVC_FIELD_* of the reference */
 	uint8_t field_now;  /* SVC_FIELD_* the field check of the newest pop gave */
 #if POLICY_BOB
 	uint8_t looks;    /* results of the active window in this round (rx_field_starts()) */
@@ -494,25 +494,31 @@ static void rx_lost(uint8_t err)
 
 #if SVC_RX_REPLUG
 /*
- * EV_REPLUG (design:vrr): variable refresh or Turn picture switched. The hot-plug line goes low,
- * the EDID gets or loses its AMD VRR block or the timings of 70 to 75 Hz, and the lock is made
- * anew: a source that takes no notice of the line gets the new setting too. The line rises as at
- * the start, in RXS_HPD, or with the next look of a receiver that sleeps (rx_st_sleep()). Before
- * the first rise the new bytes are enough
+ * EV_REPLUG (design:vrr): variable refresh or Turn picture switched, or no frame memory answered
+ * (svc/svc_mem.c). The hot-plug line goes low, the EDID gets or loses its AMD VRR block or the
+ * timings of 70 to 75 Hz, and the lock is made anew: a source that takes no notice of the line gets
+ * the new setting too. The line rises as at the start, in RXS_HPD, or with the next look of a
+ * receiver that sleeps (rx_st_sleep()). Before the first rise the new bytes are enough
  */
 #define REPLUG_VRR() (svc_set_get(SV_FREESYNC) != 0u ? EDID_FEAT_VRR : 0u)
+#if SILMA_FRAMEMEM
+#define REPLUG_NO_MEMORY() (svc_mem_state == MEM_FAILED)
+#else
+#define REPLUG_NO_MEMORY() 0
+#endif
 static void rx_replug(void)
 {
 	board_hdmi_hpd(false);
 	/*
-	 * what only a rate of the panel's own shows cannot be turned. A copy that does not read
-	 * back: not served, ERR_EDID is set (ip/ddc/ddc_feat.c). Two calls: a variable for the
-	 * features costs a byte of XDATA
+	 * what only a rate of the panel's own shows comes out of the memory and cannot be turned. A
+	 * copy that does not read back: not served, ERR_EDID is set (ip/ddc/ddc_feat.c). Two calls:
+	 * a variable for the features costs a byte of XDATA
 	 */
-	if (svc_set_get(SV_PICTURE_TURN) != 0u)
+	if (REPLUG_NO_MEMORY() || svc_set_get(SV_PICTURE_TURN) != 0u)
 		(void)ddc_edid_features(REPLUG_VRR() | EDID_FEAT_NO_FAST);
 	else
 		(void)ddc_edid_features(REPLUG_VRR());
+	ddc_second();
 	if (rx.state <= RXS_HPD)
 		return;
 	if (rx.state == RXS_SLEEP) {
@@ -1125,7 +1131,7 @@ static void rx_field_begin(void)
 
 #define RX_IN_FLIP() (SVC_IN_HDMI.field |= rx.flip)
 #else
-#define rx_field_begin() ((void)0)
+#define rx_field_begin() rx_field_clear()
 #define RX_IN_FLIP()     ((void)0)
 #endif
 
@@ -1134,7 +1140,9 @@ static void rx_field_begin(void)
  * its clears): with HS and VS in the stream the MAC's even / odd
  * latch, else the capture's field latch; both cleared again for the next pop, which comes two
  * input V syncs later (measure_poll()). Every pop of the stable measure repeats it, so one stray
- * latch cannot make a progressive input interlaced.
+ * latch cannot make a progressive input interlaced. Without bob the MAC's latches are cleared once,
+ * before the measure (rx_field_begin()), and gather until it ends: the check may not touch the
+ * stream between two pops, and an error since then says progressive.
  */
 static void rx_field_check(void)
 {
@@ -1145,7 +1153,10 @@ static void rx_field_check(void)
 	} else if (measure_field_toggled()) {
 		rx.field_now = SVC_FIELD_CAPTURE;
 	}
-	rx_field_clear();
+	if (POLICY_BOB)
+		rx_field_clear();
+	else
+		measure_field_clear();
 }
 
 #if SILMA_VRR
@@ -1207,11 +1218,12 @@ static void rx_vary_whole(void)
  */
 static bool rx_measure_same(void)
 {
-	if (rx.field_now != rx.field)
+	/* without bob the field check decides nothing: the exact rule of a progressive input */
+	if (POLICY_BOB && rx.field_now != rx.field)
 		return false;
 	if (video_timing_same(&rx.measured, &rx.reference))
 		return true;
-	if (rx.field_now == SVC_FIELD_NONE) {
+	if (!POLICY_BOB || rx.field_now == SVC_FIELD_NONE) {
 		if (!rx_vary_same())
 			return false;
 	} else if (!video_timing_same_field(&rx.measured, &rx.reference)) {
@@ -1293,9 +1305,10 @@ static void rx_measure_take(void)
 	rx_vary_whole();
 	rx_repeated();
 	rx_pixel_clock();
-	if (POLICY_BOB)
-		rx_field_check(); /* off: field_now stays NONE, the exact rule as before */
+	rx_field_check();
 	if (rx.same_count != 0u && rx_measure_same()) {
+		if (!POLICY_BOB) /* a fact for the OSD alone: only when every look says so */
+			rx.field &= rx.field_now;
 		rx.reference.pixel_khz = rx.measured.pixel_khz; /* not compared: the newest */
 		rx.same_count++;
 	} else {
@@ -1979,6 +1992,7 @@ static void rx_start(void)
 	rx.cdr_tries = 0u;
 	rx.t_storm = k_now16();
 	svc_hdmi_learn_init();
+	ddc_second();
 	rx_go(RXS_OFF, RX_NEXT_TICK_MS); /* the first board check at once (BL-166) */
 }
 

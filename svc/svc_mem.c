@@ -78,12 +78,16 @@ static void delay_found(void)
 	} else if (svc_mem.which == FRAME_MEM_DELAYS) {
 		/*
 		 * a clock that had to move, or read strobes that all came out 0, ask for a second
-		 * search from the delays of the first
+		 * search from the delays of the first. With all seven at 0 it would
+		 * begin where the first one did and find the same: no memory answers, the proof
+		 * says so
 		 */
 		v = svc_mem.delay[FRAME_MEM_DQS0_RISE] | svc_mem.delay[FRAME_MEM_DQS0_FALL] |
 		    svc_mem.delay[FRAME_MEM_DQS1_RISE] | svc_mem.delay[FRAME_MEM_DQS1_FALL];
 		svc_mem.at = 0u;
-		if (svc_mem.twice == 0u && (svc_mem.delay[FRAME_MEM_CLOCK] != 0u || v == 0u)) {
+		if (svc_mem.twice == 0u && (svc_mem.delay[FRAME_MEM_CLOCK] != 0u ||
+					    (v == 0u && (svc_mem.delay[FRAME_MEM_WRITE] |
+							 svc_mem.delay[FRAME_MEM_GATE]) != 0u))) {
 			svc_mem.twice = 1u;
 			svc_mem.which = FRAME_MEM_CLOCK;
 		} else {
@@ -229,8 +233,12 @@ void svc_mem_pass(void) BANKED
 		}
 		break;
 	default: /* MEM_STOP: the clock and the pads off, the supply stays */
-		if (table_done(FRAME_MEM_SEQ_OFF))
+		if (table_done(FRAME_MEM_SEQ_OFF)) {
 			svc_mem_state = MEM_FAILED;
+			/* the EDID stops offering what only the memory shows (rx_replug()) */
+			if (SVC_RX_REPLUG)
+				k_post(SVC_HDMI, EV_REPLUG);
+		}
 		break;
 	}
 	svc_mem.t0 = k_now16();

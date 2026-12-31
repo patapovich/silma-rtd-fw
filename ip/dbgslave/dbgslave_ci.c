@@ -118,7 +118,20 @@ static void channel_hdmi(void)
 	reg_wr(DDC_DBG_CH_SEL_REG, DDC_DBG_CH_SEL_CH_SEL_DDC1);
 }
 
-#define channel_answer() (ch_hold = CH_ANSWER_POLLS)
+/*
+ * a reply goes in: its host has the channel until it reads it. A STOP with no write is the end of a
+ * read before it (the null message, read while a sector CRC was reckoned, svc/svc_upd.c): the next
+ * poll would take it for the read of this one and give the channel back, and the answer would be
+ * lost
+ */
+static void channel_answer(void)
+{
+	ch_hold = CH_ANSWER_POLLS;
+	if ((reg_rd(DDC_DBG_STATUS_REG) &
+	     (DDC_DBG_STATUS_SUB_I_MASK | DDC_DBG_STATUS_STOP_I_MASK)) ==
+	    DDC_DBG_STATUS_STOP_I_MASK)
+		STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
+}
 #else
 #define channel_free()   ((void)0)
 #define channel_both()   ((void)0)

@@ -4,7 +4,7 @@
  * DDC and ISP set-up and the EDID load (seq/ddc_isp_edid.tsv). The values written to the
  * DDC control-2 registers and the ISP address are the only ones never_write.tsv allows
  * (recovery rule R1). This file and, in DEBUG images, ip/ddc/ddc_feat.c are the only writers of DDC
- * RAM (XDATA E000-E7FF), E180-E27F only.
+ * RAM 1 (XDATA E180-E27F, E280-E37F on the RL6432); the other channels have files of their own.
  */
 #include "chip_sfr.h"
 #include "chip_fields.h"

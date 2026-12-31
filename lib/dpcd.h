@@ -29,6 +29,7 @@
 #define DPCD_ADJUST_REQUEST_LANE0_1 0x0206u
 #define DPCD_TRAINING_AUX_RD        0x000Eu
 #define DPCD_SET_POWER              0x0600u
+#define DPCD_EDP_REV                0x0700u /* the panel's eDP version */
 #define DPCD_EXT_REV                0x2200u /* the extended capabilities */
 #define DPCD_EXT_TRAINING_AUX_RD    0x220Eu
 #define DPCD_FEATURES               0x2210u

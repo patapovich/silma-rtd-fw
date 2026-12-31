@@ -6,6 +6,7 @@
  * EDID base block over AUX and compares the id with the ones of the panel file, or the resolution
  * when the file has none. Another panel: supply off, no second try. A block that does not come, or
  * comes broken, is no reason to go dark: the bring-up goes on, "not read" is on record.
+ * Then the panel's eDP version, for the info page alone.
  * Also the end of a power-off, which decides who gets another try (pnl_off_end()), and the facts
  * reader of the info page "About" (svc_panel_facts()).
  *
@@ -14,6 +15,7 @@
 #include "ip/edp/aux.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
+#include "lib/dpcd.h"
 #include "lib/panel_facts.h"
 #include "lib/records.h"
 #include "lib/panel.h"
@@ -144,6 +146,19 @@ static void id_begin(uint8_t other)
 	pnl_go(S_ID_PTR);
 }
 
+/*
+ * the check is over: one read of the eDP version (DPCD 0x700) inside the wait T3. It is a fact for
+ * the page "About": without an answer the row keeps its dashes and the bring-up goes on, and an
+ * engine that is stuck gets no further request
+ */
+static void id_end(void)
+{
+	if (pnl.aux_res == AUX_STUCK)
+		pnl_go(S_T3);
+	else
+		pnl_aux_go(AUX_NATIVE_RD, DPCD_EDP_REV, 1u, 0u, S_ID_REV, S_T3);
+}
+
 /* a good block is in: go on, read once more, or take the supply away */
 static void id_decide(void)
 {
@@ -157,7 +172,7 @@ static void id_decide(void)
 	if (result == PID_OTHER)
 		pnl_fault_off(E_PANEL_ID);
 	else
-		pnl_go(S_T3);
+		id_end();
 }
 
 void pnl_id_step(void) BANKED
@@ -166,6 +181,8 @@ void pnl_id_step(void) BANKED
 
 	switch (pnl.step) {
 	case S_ID:
+		/* another power-on: maybe another panel */
+		pf_state.have &= (uint8_t)~PANEL_HAVE_DPCD;
 		id_begin(0u);
 		break;
 	case S_ID_PTR:
@@ -202,7 +219,11 @@ void pnl_id_step(void) BANKED
 			break;
 		}
 		id_result(PID_NOT_READ);
-		pnl_go(S_T3); /* the panel gives no readable data: the bring-up goes on */
+		id_end(); /* the panel gives no readable data: the bring-up goes on */
+		break;
+	case S_ID_REV:
+		panel_facts_dpcd(&pf_state, aux_rbuf[0]);
+		pnl_go(S_T3);
 		break;
 	default:
 		break;

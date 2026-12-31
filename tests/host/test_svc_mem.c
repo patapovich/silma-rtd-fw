@@ -24,6 +24,8 @@ static uint16_t now;
 static int fields_inits, fields_passes; /* svc/svc_fields.c: once, and only with a proven memory */
 static int supply, resets, posts, clears, pass_max, busy;
 static int dead, wrong_block, forget;
+static int replugs;    /* the EDID without what only the memory shows was asked for */
+static int narrow;     /* 1: the read strobes are right at delay 0 alone */
 static bool undecided; /* an input is refused so far */
 static int start_from; /* first good step of the clock's delay */
 static uint8_t set[FRAME_MEM_DELAYS];
@@ -50,6 +52,11 @@ uint16_t k_now16(void)
 
 void k_post(uint8_t svc, uint8_t ev)
 {
+	if (svc == SVC_HDMI && ev == EV_REPLUG) {
+		EXPECT(svc_mem_state == MEM_FAILED, "a new EDID in state %02X", svc_mem_state);
+		replugs++;
+		return;
+	}
 	EXPECT(svc == SVC_DISP && ev == EV_DISP_ASPECT, "post %u %u", svc, ev);
 	posts++;
 }
@@ -131,6 +138,9 @@ static int works(void)
 {
 	int c = in_force[FRAME_MEM_CLOCK];
 
+	if (narrow && (in_force[FRAME_MEM_DQS0_RISE] | in_force[FRAME_MEM_DQS0_FALL] |
+		       in_force[FRAME_MEM_DQS1_RISE] | in_force[FRAME_MEM_DQS1_FALL]) != 0)
+		return 0;
 	return !dead && resets >= 2 && in_force[FRAME_MEM_WRITE] <= 20 &&
 	       ((c >= start_from && c <= start_from + 12) || c >= start_from + 68);
 }
@@ -165,6 +175,7 @@ static void run(void)
 	resets = 0;
 	waits = 0;
 	posts = 0;
+	replugs = 0;
 	clears = 0;
 	pass_max = 0;
 	scaler_store = 0u;
@@ -200,6 +211,7 @@ static void test_board(void)
 	EXPECT(memcmp(svc_mem.delay, want, sizeof(want)) == 0, "the delays of the board");
 	EXPECT(svc_mem.twice == 0u, "one search is enough");
 	EXPECT(scaler_store == 0u && posts == 0, "the picture stays where it is");
+	EXPECT(replugs == 0, "a board with the memory gets no hot-plug pulse of its start");
 	ask(1u);
 	EXPECT(scaler_store == 1u && posts == 1 && clears == 1, "through the memory");
 	ask(1u);
@@ -224,6 +236,18 @@ static void test_clock_moves(void)
 	EXPECT(fields_passes > 0, "the judge never ran");
 }
 
+/* the read strobes come out 0 and the gate does not: searched again, and it works */
+static void test_reads_at_0(void)
+{
+	narrow = 1;
+	run();
+	EXPECT(svc_mem_state == MEM_READY && svc_mem.twice == 1u,
+	       "reads at 0: state %02X, twice %u", svc_mem_state, svc_mem.twice);
+	EXPECT(svc_mem.delay[FRAME_MEM_DQS0_RISE] == 0u && svc_mem.delay[FRAME_MEM_GATE] == 32u,
+	       "the delays with narrow read strobes");
+	narrow = 0;
+}
+
 /* display group A comes up long after the wait for the supply, or never */
 static void test_late_group(void)
 {
@@ -243,6 +267,7 @@ static void failed(const char *what)
 	EXPECT(svc_mem_state == MEM_FAILED, "%s: state %02X", what, svc_mem_state);
 	ask(1u);
 	EXPECT(scaler_store == 0u && posts == 0, "%s: no picture through it", what);
+	EXPECT(replugs == 1, "%s: the EDID follows once, not %d times", what, replugs);
 }
 
 /* the menu's Turn picture: a choice loaded before the memory is ready waits for it */
@@ -268,8 +293,10 @@ int main(void)
 	test_turn();
 	test_clock_moves();
 	test_late_group();
+	test_reads_at_0();
 	dead = 1;
 	failed("no memory");
+	EXPECT(svc_mem.twice == 0u, "nothing answered: a second search would be the first again");
 	dead = 0;
 	wrong_block = 255;
 	failed("the last block wrong");

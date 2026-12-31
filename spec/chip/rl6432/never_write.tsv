@@ -13,6 +13,7 @@ M1A.LABOPT	P40:0x4006, P40:0x4007, P00:0x000B	0x1F	0x4006: 0x1D by chip_pwr_up_s
 M1A.SYSCLK	P00:0x0022	0x83	bits 1:0 = 11 only, by scaler_scaling	a read-modify-write of bits 1:0 alone, the test bit 7 written 0; the select bits of the internal clock (6:2) stay as the reset leaves them	bits 1:0 = 00 would clock the line buffer from the memory PLL, which no image starts (MEM.PLL)	static
 M1B.HDCP.KEY	P71:0x71C1	0xFF	none (never written)	never written	the key port of the receiver, on page 71 here: this board has no key set of ours (ip/hdcp/hdcp_none.c)	static
 M1B.HDCP.PORT	P71:0x71C3..0x71C4	0xFF	none (never written)	never written	as M1B.HDCP.KEY	static
+M1B.HDCP.PORT3	P72:0x72C0..0x72C4	0xFF	none (never written)	never written	the HDCP control and key port of the receiver of port D3, off after a reset; as M1B.HDCP.KEY	static
 M1B.SCDC.ADDR	P71:0x7119	0x80	0x00 by a read-modify-write of bit 7 alone, only in hdmirx_mac_init	as on the first board	the HDMI 2.0 status channel is off by its enable bit alone	static
 M1B.HDCP.FLAGS	P71:0x71A9	0xFF	0xE4 only in hdmirx_mac_init, 0x90 only in the INT0 handler	whole-byte writes only	event flags cleared by their 1s, watchdog and interrupt off; no key loader on this board, so the interrupt the handler acknowledges is never on	static
 MEM.PLL	P00:0x00F5..0x00FE	0xFF	none (never written)	never written	the clock of the frame memory stays off in an image that does not use it: the same board exists with a chip that has no such memory (spec/board/rtd2556t_97.md "Frame memory")	static

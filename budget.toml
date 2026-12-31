@@ -123,6 +123,28 @@ bank6_end = 0x6FDFF
 bank7_start = 0x78000
 bank7_end = 0x7FDFF
 
+# layout L1b (spec/update/layout.md UP.R.LOW, tools/gates/layout_view.py budget_of()), on the L0 addresses: every code
+# bank is whole, bank 5 included (the key sector is elsewhere), and may begin at 0x7000. The images with the USB-C input
+# do, for the updater beside their own code (BL-663); tools/linkcheck.py holds the others to 0x8000
+[areas_l1b]
+bank1_start = 0x17000
+bank2_start = 0x27000
+bank3_start = 0x37000
+bank4_start = 0x47000
+bank5_start = 0x57000
+bank6_start = 0x67000
+bank7_start = 0x77000
+bank5_end = 0x5FDFF
+
+[code_l1b]
+bank1_limit_bytes = 36352
+bank2_limit_bytes = 36352
+bank3_limit_bytes = 36352
+bank4_limit_bytes = 36352
+bank5_limit_bytes = 36352
+bank6_limit_bytes = 36352
+bank7_limit_bytes = 36352
+
 [xram]
 # SDCC linker XRAM of the RL6492, E800-FCFF; on a chip with a smaller window (xram_link rows of its boot.tsv) that
 # window is the limit

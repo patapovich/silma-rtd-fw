@@ -32,6 +32,7 @@ CSRCS := \
 	hal/bl_pwm.c \
 	kernel/bl_pwm_run.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -275,6 +276,7 @@ BANK6_SRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -340,6 +342,7 @@ CSRCS := \
 	hal/led_pwm.c \
 	hal/led_soft.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -578,6 +581,7 @@ BANK6_SRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -654,6 +658,7 @@ CSRCS := \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -872,7 +877,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -924,7 +930,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -936,6 +941,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -1080,6 +1086,7 @@ CSRCS := \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -1295,7 +1302,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -1346,7 +1354,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -1357,6 +1364,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -2074,6 +2082,7 @@ CSRCS := \
 	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -2357,6 +2366,7 @@ BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -2400,6 +2410,65 @@ BANK7_SRCS := \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK4_SRCS += \
+	lib/bl_duty.c
+BANK5_SRCS += \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	lib/bl_duty.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+endif
 MODULES_BL_PWM := 1
 MODULES_EXTRAS := 1
 endif
@@ -2428,6 +2497,7 @@ CSRCS := \
 	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -2707,6 +2777,7 @@ BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -2749,6 +2820,62 @@ BANK7_SRCS := \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK5_SRCS += \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+endif
 MODULES_BL_PWM := 0
 MODULES_EXTRAS := 1
 endif
@@ -2774,6 +2901,7 @@ CSRCS := \
 	hal/bl_pwm.c \
 	kernel/bl_pwm_run.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -2952,6 +3080,7 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
@@ -2970,6 +3099,7 @@ HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -3034,7 +3164,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_start.c \
 	svc/svc_hdmi_glitch.c \
@@ -3052,9 +3181,11 @@ BANK6_SRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
 	svc/svc_audio.c \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
@@ -3081,7 +3212,6 @@ BANK7_SRCS := \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
-	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
@@ -3090,6 +3220,65 @@ BANK7_SRCS := \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK4_SRCS += \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK5_SRCS += \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+endif
 MODULES_BL_PWM := 1
 MODULES_EXTRAS := 1
 endif
@@ -3112,6 +3301,7 @@ CSRCS := \
 	hal/led_pwm.c \
 	hal/led_soft.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -3287,6 +3477,7 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
@@ -3305,6 +3496,7 @@ HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -3367,7 +3559,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_start.c \
 	svc/svc_hdmi_glitch.c \
@@ -3385,9 +3576,11 @@ BANK6_SRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
 	svc/svc_audio.c \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
@@ -3414,7 +3607,6 @@ BANK7_SRCS := \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
-	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
@@ -3423,6 +3615,65 @@ BANK7_SRCS := \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK4_SRCS += \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK5_SRCS += \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+endif
 MODULES_BL_PWM := 0
 MODULES_EXTRAS := 1
 endif
@@ -3456,6 +3707,7 @@ CSRCS := \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -3673,7 +3925,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -3725,7 +3978,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -3737,6 +3989,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -3883,6 +4136,7 @@ CSRCS := \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -4103,7 +4357,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -4155,7 +4410,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -4167,6 +4421,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -4511,7 +4766,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -4559,7 +4815,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -4968,6 +5223,7 @@ CSRCS := \
 	hal/bl_pwm.c \
 	kernel/bl_pwm_run.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -5182,7 +5438,8 @@ BANK1_SRCS := \
 	lib/disp_plan.c
 BANK2_SRCS := \
 	variant/audio/ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -5230,7 +5487,6 @@ BANK6_SRCS := \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -5242,6 +5498,7 @@ BANK6_SRCS := \
 	lib/vga_clk.c \
 	lib/vga_mode.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -5511,7 +5768,8 @@ BANK1_SRCS := \
 	lib/disp_plan.c
 BANK2_SRCS := \
 	ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -5555,7 +5813,6 @@ BANK6_SRCS := \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
 	ip/colour/sathue.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/bl_duty.c \
 	lib/settings_log.c \
@@ -5835,7 +6092,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -5879,7 +6137,6 @@ BANK6_SRCS := \
 	ip/colour/srgb.c \
 	ip/colour/sathue.c \
 	ip/colour/colour_srgb.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -5955,6 +6212,7 @@ CSRCS := \
 	hal/led_soft.c \
 	hal/bl_hw.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -6195,6 +6453,7 @@ BANK6_SRCS := \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -6269,6 +6528,7 @@ CSRCS := \
 	ip/scaler/scaler_edge_dbg.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -6485,7 +6745,8 @@ BANK1_SRCS := \
 BANK2_SRCS := \
 	lib/rate_window.c \
 	variant/audio/ip/osd/osd_tiles.c \
-	ip/osd/osd_tile_read.c
+	ip/osd/osd_tile_read.c \
+	ip/dpll/dpll_fit.c
 BANK3_SRCS := \
 	variant/audio/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
@@ -6537,7 +6798,6 @@ BANK6_SRCS := \
 	ip/hdmi_rx/clkdet.c \
 	lib/panel_facts.c \
 	svc/svc_panel_id.c \
-	ip/dpll/dpll_fit.c \
 	ip/dbgslave/dbgslave_ci.c \
 	lib/settings_log.c \
 	lib/settings_values.c \
@@ -6548,6 +6808,7 @@ BANK6_SRCS := \
 BANK7_SRCS := \
 	svc/svc_dbg.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -6688,6 +6949,7 @@ CSRCS := \
 	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -6969,6 +7231,7 @@ BANK7_SRCS := \
 	svc/svc_dbg.c \
 	lib/rate_window.c \
 	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
@@ -7011,6 +7274,62 @@ BANK7_SRCS := \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK5_SRCS += \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	svc/svc_audio_dbg.c \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+endif
 MODULES_BL_PWM := 1
 MODULES_EXTRAS := 1
 endif
@@ -7034,6 +7353,7 @@ CSRCS := \
 	hal/led_soft.c \
 	hal/bl_hw.c \
 	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -7210,6 +7530,7 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_lane.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
@@ -7228,6 +7549,7 @@ HICONST_SRCS := \
 	chip/$(CHIP)/seq_tables_dp.c \
 	chip/$(CHIP)/chip_dp.c \
 	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_lane.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
@@ -7291,7 +7613,6 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
-	svc/svc_audio_set.c \
 	svc/svc_osd_live.c \
 	svc/svc_start.c \
 	svc/svc_hdmi_glitch.c \
@@ -7309,9 +7630,11 @@ BANK6_SRCS := \
 	svc/svc_dp.c \
 	svc/svc_input.c
 BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
 	ip/hdmi_rx/mac_audio.c \
 	ip/hdmi_rx/mac_audio_play.c \
 	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
 	svc/svc_audio.c \
 	ip/audio/audio_dvc.c \
 	ip/audio/audio_dac.c \
@@ -7338,7 +7661,6 @@ BANK7_SRCS := \
 	ip/dp_rx/dp_caps.c \
 	ip/typec/dp_lanes_rl6492.c \
 	ip/dp_rx/dp_audio.c \
-	svc/svc_dp_hdr.c \
 	ip/dp_rx/dp_stream.c \
 	lib/dp_clk.c \
 	ip/ddc/ddc_dp.c \
@@ -7347,6 +7669,65 @@ BANK7_SRCS := \
 	ip/typec/typec_trim.c \
 	ip/typec/typec_pd.c \
 	ip/typec/typec.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK4_SRCS += \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK5_SRCS += \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+endif
 MODULES_BL_PWM := 1
 MODULES_EXTRAS := 1
 endif
@@ -8191,6 +8572,7 @@ CSRCS := \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
 	ip/ddc/ddc_feat.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
@@ -8389,6 +8771,7 @@ BANK4_SRCS := \
 	lib/bl_duty.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
@@ -8769,6 +9152,7 @@ CSRCS := \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
 	ip/ddc/ddc_feat.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
@@ -8964,6 +9348,7 @@ BANK4_SRCS := \
 	lib/mode_policy.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \

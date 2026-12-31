@@ -165,22 +165,32 @@ uint8_t upd_erase(uint8_t who, uint32_t a)
 	return E_OK;
 }
 
-uint8_t upd_prog(uint8_t who, uint32_t a, const uint8_t XDATA *p, uint8_t n)
+/* upd_same() - E_OK when the @n bytes at flash address @a are the ones of @p */
+static uint8_t upd_same(uint32_t a, const uint8_t XDATA *p, uint8_t n)
 {
 	uint8_t i;
 
-	if (!n || n > UPD_PROG_MAX || (uint8_t)((LO8(a) & (UPD_PROG_MAX - 1u)) + n) > UPD_PROG_MAX)
-		return E_UPD_ALLOW;
-	if (!upd_allowed(who, a, n))
-		return E_UPD_ALLOW;
-	if (upd_fl_prog(a, p, n) != E_OK)
-		return E_FLASH;
 	upd_fl_read(a, upd_back, n);
 	for (i = 0; i < n; i++) {
 		if (upd_back[i] != p[i])
 			return E_FLASH;
 	}
 	return E_OK;
+}
+
+/*
+ * The write is on the deepest call chain of an image with the updater, and SDCC pushes what stays
+ * live across it: the read back has its own function, so that nothing of it is live here.
+ */
+uint8_t upd_prog(uint8_t who, uint32_t a, const uint8_t XDATA *p, uint8_t n)
+{
+	if (!n || n > UPD_PROG_MAX || (uint8_t)((LO8(a) & (UPD_PROG_MAX - 1u)) + n) > UPD_PROG_MAX)
+		return E_UPD_ALLOW;
+	if (!upd_allowed(who, a, n))
+		return E_UPD_ALLOW;
+	if (upd_fl_prog(a, p, n) != E_OK)
+		return E_FLASH;
+	return upd_same(a, p, n);
 }
 
 /* the next chunk of the walk upd_wa / upd_wn into upd_chunk; its length (0 at the end) */

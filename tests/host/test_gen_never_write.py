@@ -391,6 +391,14 @@ if nw:
     check((rule_at(0x0022)['kind'], rule_at(0x0022)['only_in']) == ('rmw', {'_scaler_scaling': [[0x83, 0x03]]}),
           'the line buffer clock of rtd2556t_97 is never the memory PLL')
     check(rule_at(0xFE23)['only_in'] == {'0x00': ['_board_hdmi_hpd'], '0x01': ['_board_hdmi_hpd']}, 'the hot plug of rtd2556t_97')
+    # the second connector: a bit of the port space, its neighbours stay refused; the key port of its receiver
+    port = [(r['key'], r['first'], r['last'], r['values'], r['only_in']) for r in nw['rules'] if r['kind'] == 'sfrbit' and r['first'] <= 0x97]
+    check(sorted(port, key=lambda r: r[0]) == [('CORE.WRS', 0x8F, 0x8F, [], {}), ('M1B.HPD2', 0x91, 0x91, [], {'0x00': ['_board_hdmi_hpd'], '0x01': ['_board_hdmi_hpd']}),
+                                               ('PORT.BITS', 0x90, 0x97, [], {})], 'the second hot plug of rtd2556t_97, no other bit of P1: %r' % port)
+    check((rule_at(0x1001)['key'], rule_at(0x1001)['kind'], rule_at(0x1001)['values']) == ('HPD2.PIN', 'one_of', [0x02]), 'its pin is never push-pull')
+    for a, key in ((0x1000, 'PIN.UNUSED'), (0x1002, 'PIN.UNUSED'), (0x72C0, 'M1B.HDCP.PORT3'), (0x72C4, 'M1B.HDCP.PORT3')):
+        r = rule_at(a)
+        check(r and r['key'] == key and not r['values'] and not r['only_in'], 'rtd2556t_97 0x%04X: %s, never written, not %r' % (a, key, r))
     check(rule_at(0xFE14)['only_in'] == {'0x00': ['_pnl_bl_on']}, 'one function of rtd2556t_97 switches the backlight on')
     check(rule_at(0x1025)['only_in'] == {'0x03': ['_bl_pwm_ready'], '0x00': ['_bl_pwm_end']}, 'the brightness pin of rtd2556t_97')
     check(rule_at(0xFE12)['only_in'] == {'0x00': ['_pnl_vcc_on']}, 'one function of rtd2556t_97 switches the panel on')
@@ -493,7 +501,11 @@ FAULTS = [
     ('the write protect in the port space', B, 'R1.WP: spec target MCU:0xFE19, rule starts at 0x0092', {'conf': ('P7.1, push-pull, protect low', 'P1.2, push-pull, protect low')}),
     ('a range that runs backwards', B, 'runs backwards', {'table': ('0x01; 0x00 by pnl_bl_on\t', '0x01; 0x07 at 0xFE14..0xFE13; 0x00 by pnl_bl_on\t')}),
     ('the hot plug the other way', A, 'M1B.HPD.SHOWN: ', {'conf': ('show low', 'show high')}),
-    ('the hot plug the other way', B, 'M1B.HPD.SHOWN: ', {'conf': ('show low', 'show high')}),
+    ('the hot plug the other way', B, 'M1B.HPD.SHOWN: ', {'conf': ('P8.3, open drain, show low', 'P8.3, open drain, show high')}),
+    ('the second hot plug the other way', B, 'M1B.HPD2.SHOWN: ', {'conf': ('P1.1, open drain, show low', 'P1.1, open drain, show high')}),
+    ('no second hot plug in the file', B, 'HPD2.PIN', {'conf': ('hdmi hot plug 2     = P1.1, open drain, show low', '# P1.1')}),
+    ('the second hot plug driven', B, 'HPD2.PIN: ', {'conf': ('P1.1, open drain, show low', 'P1.1, push-pull, show low')}),
+    ('the second hot plug on another pin', B, 'HPD2.PIN: ', {'conf': ('P1.1, open drain, show low', 'P1.2, open drain, show low')}),
     ('the held pin low', A, 'HOLD1: ', {'conf': ('pin 38, open drain, released', 'pin 38, open drain, low')}),
     ('the amplifier pin push-pull', A, 'M1A.AMP: 0x1034', {'conf': ('pin 81, open drain', 'pin 81, push-pull')}),
     ('a port register left out', A, 'PORT.UNUSED: ', {'table': ('MCU:0xFE10..0xFE48', 'MCU:0xFE11..0xFE48')}),

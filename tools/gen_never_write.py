@@ -107,7 +107,7 @@ RULES = {
     'R1.T2STOP':         (0xFFF0, 0xFFF0, 'refuse', [], {}),
     'BANK':              (0xFFFF, 0xFFFF, 'one_of', [0x00], {'*': F_BANKCALL}),
     'EDID.NACK':         (0xFFE5, 0xFFE5, 'one_of', [0x20, 0x00], {0x01: ['_dbgslave_edid_read'], 0x04: ['_dbgslave_bus_seen']}),
-    'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check', '_ddc_edid_features', '_ddc_dp_edid', '_ddc_vga_edid']}),
+    'EDID.RAM':          (0xE000, 0xE7FF, 'xram_window', [], {'*': ['_edid_copy_and_check', '_ddc_edid_features', '_ddc_second_edid', '_ddc_dp_edid', '_ddc_vga_edid']}),
     'VBUS':              PINS,
     'CORE.WRS':          (0x8F, 0x8F, 'sfrbit', [], {}),    # SPC_FNC: no value allowed (gate NW-SFR)
     'PANEL':             PINS,
@@ -312,6 +312,7 @@ CHIPS = {
         'M1A.SYSCLK':      (0x0022, 0x0022, 'rmw', [], {'_scaler_scaling': [(0x83, 0x03)]}),
         'M1B.HDCP.KEY':    (0x71C1, 0x71C1, 'refuse', [], {}),
         'M1B.HDCP.PORT':   (0x71C3, 0x71C4, 'refuse', [], {}),
+        'M1B.HDCP.PORT3':  (0x72C0, 0x72C4, 'refuse', [], {}),
         'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),
         'MEM.PLL':         (0x00F5, 0x00FE, 'refuse', [], {}),
         'MEM.CTRL':        (0x0400, 0x04FF, 'refuse', [], {}),
@@ -370,6 +371,7 @@ PWM_BLOCK = {
 
 
 DIM_PIN = 'BL.PWM.PIN'
+HOT_PLUGS = (('HPD', 'hdmi_hpd'), ('HPD2', 'hdmi_hpd2'))      # the lines of the first and of the second HDMI connector
 SEQUENCES = {'M1A.CRT0.FIRST': 0, 'M1A.CRT0.PINS': 1}     # rows about the order of the reset entry: which part of gen_board.early()
 
 
@@ -480,14 +482,17 @@ def pin_rules(b):
     out.update({'M1A.VCC.ON': ('see', 'PANEL'), 'M1A.BL.ON': ('see', 'BL'), 'M1A.PIN79': ('see', 'BL.PIN'), 'M1A.BL.FIRST': ('order', None),
                 'M1A.RST.VCC': ('rstvcc', None), 'M1A.ISR': ('isr', None), 'BLD.ORDER': ('blpwm', None), 'BLD.PIN': ('edges', None) if soft else ABSENT})
     # the hot plug: which level shows the source a display is a fact of the board, both levels come from the one function
-    fn('HPD.PIN', 'hdmi_hpd')
-    hpd = b.by.get('hdmi_hpd')
-    out['M1B.HPD.SHOWN'] = ABSENT if hpd is None else ('shown', None)
-    if hpd is None:
-        out['M1B.HPD'] = ABSENT
-    else:
-        level('M1B.HPD', 'hdmi_hpd', [], {hpd.active: ['_board_hdmi_hpd'],
-                                          hpd.safe: (['_gpio_safe_init'] if hpd.level_step is not None else []) + ['_board_hdmi_hpd']})
+    for key, role in HOT_PLUGS:
+        hpd = b.by.get(role)
+        if hpd is None and role != 'hdmi_hpd':          # a board with one connector has no rows of a second one
+            continue
+        fn(key + '.PIN', role)
+        out['M1B.%s.SHOWN' % key] = ABSENT if hpd is None else ('shown', None)
+        if hpd is None:
+            out['M1B.' + key] = ABSENT
+        else:
+            level('M1B.' + key, role, [], {hpd.active: ['_board_hdmi_hpd'],
+                                           hpd.safe: (['_gpio_safe_init'] if hpd.level_step is not None else []) + ['_board_hdmi_hpd']})
     fn('5V.PIN', 'hdmi_5v')
     # the held pins: the function of the first one has the key of the first board's pin
     holds = sorted((p for p in b.pins if p.use and p.use.startswith('hold ')), key=lambda p: int(p.use.split()[1]))
@@ -707,9 +712,11 @@ def compare_paths(b, at, pins, paths, errs):
         light = b.level('bl_en')
         mine = {f.lstrip('_') for f in F_BL_PWM}
         differences(at['BLD.PIN'], {light: {v: fs & mine for v, fs in let[light].items() if fs & mine}}, errs)
-    if 'M1B.HPD.SHOWN' in at and pins['M1B.HPD.SHOWN'] != ABSENT:
-        hpd = b.by['hdmi_hpd']
-        differences(at['M1B.HPD.SHOWN'], {hpd.level[1] + (hpd.level[2] if hpd.level[0] == 'sfr' else 0): {hpd.active: None}}, errs)
+    for key, role in HOT_PLUGS:
+        shown = 'M1B.%s.SHOWN' % key
+        if shown in at and pins.get(shown, ABSENT) != ABSENT:
+            hpd = b.by[role]
+            differences(at[shown], {hpd.level[1] + (hpd.level[2] if hpd.level[0] == 'sfr' else 0): {hpd.active: None}}, errs)
 
 
 def in_order(row, steps, errs):

@@ -47,5 +47,5 @@ contrast_fill_min	3.0	least contrast of the slider fill against its track (norma
 contrast_track_pill_min	2.0	least contrast of the selected row's empty slider track against the pill
 contrast_off_min	3.0	least contrast of disabled text on the card
 default_variant	A	style variant the generator builds
-osd_position	right	viewer-relative place of the menu pages, one of the nine presets of STYLE.md "Position" (the setting "OSD position" starts here)
+osd_position	bottom_left	viewer-relative place of the menu pages, one of the nine presets of STYLE.md "Position" (the setting "OSD position" starts here)
 quick_position	bottom	place of the quick brightness card and of every other card

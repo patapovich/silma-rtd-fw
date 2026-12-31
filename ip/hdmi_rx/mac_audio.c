@@ -20,23 +20,6 @@ static const uint8_t CODE audio_look[RXAUD_LOOK_LEN - 1u] = {
 	HDMIRX_P_AUD_TRACK_INDEX,   HDMIRX_P_AVMUTE_CTRL_INDEX, HDMIRX_P_WDG0_INDEX,
 };
 
-uint8_t rxaud_port_rd(uint8_t index)
-{
-	reg_wr(HDMIRX_PORT_ADDR_REG, index);
-	return reg_rd(HDMIRX_PORT_DATA_REG);
-}
-
-void rxaud_port_wr(uint8_t index, uint8_t v)
-{
-	reg_wr(HDMIRX_PORT_ADDR_REG, index);
-	reg_wr(HDMIRX_PORT_DATA_REG, v);
-}
-
-void rxaud_port_upd(uint8_t index, uint8_t keep, uint8_t v)
-{
-	rxaud_port_wr(index, (uint8_t)(rxaud_port_rd(index) & keep) | v);
-}
-
 /**
  * hdmirx_audio_det_set() - switch the sample rate detector on or off
  * @on: 0 = off, else on

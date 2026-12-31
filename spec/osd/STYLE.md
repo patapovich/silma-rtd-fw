@@ -110,7 +110,12 @@ board's profile and fails when it is missing. The tile file header records the F
   build error while there is still a margin, not at the last word. Build error when the largest page's tiles + map
   exceed 10240 - 216 words or 256 tiles (2-bit index range). Over the memory, the text first shrinks one pixel at a
   time towards the readable minimum, then the page tries its short forms (`menu.tsv label_short`, short hint); over
-  the viewer, the short forms come first. The host test prints the worst case of every profile.
+  the viewer, the short forms come first. Before smaller text two steps are tried: the last row in its short form (`Back` for
+  `Back (or hold)`), then, on the pages Signal and About, one short name after another, the one that saves the most cells first
+  (`osd_design.short_steps`) [a name in full words is worth more than one word saved in all of them]. The host test
+  prints the worst case of every profile.
+- The words are counted as the generator makes them: equal pieces of two texts share a tile (`osd_design.page_tiles`), and at
+  90 / 270 every map row has a word for each column of the card (`osd_design.map_words`), which is the larger map.
 - Open (menu UX review 2026-12-16, H6): this check counts glyph slots and map words only. The stream generator
   (tools/gen_osd_page.py) also needs room in the bank 2 part of
   the stream and room in the tile pool banks, and refuses on the bench profile three key sets this check accepts
@@ -119,7 +124,8 @@ board's profile and fails when it is missing. The tile file header records the F
   (`tools/gen_osd_page.py --tiles`; to try another key set, set it in the board's file in hw/boards/ in a scratch copy).
 - The bench panel's pages since the page tree (2026-12-23): every page in its long forms at em 33. SRAM words of 10024
   (10240 less the headroom), with `osd_design.layout_pages`: Silma 4650 (DP 5961, audio 5021), Picture 9235, Colour settings 7175 (with the row HDR 7760), White balance 7359, LED
-  9628, Menu 7227, Settings 5420, Audio 4043, Signal 8514 (DP 8875), Panel & system 9281, refused card 5627. One long settings page had
+  9628, Menu 7227, Settings 5420, Audio 4043, Panel & system 9281, refused card 5627. Signal is the fullest page since it has the
+  row Scan (2026-12-30; map at 90 / 270 counted): 9985 (DP 9697, with VRR 9827), with short names. One long settings page had
   needed short forms (`Sharp`, no "hold back" in the hint). The row
   Colour holds the tiles of its shown name only, the others load when they are wanted (README.md "Loaded names"). A choice
   of one digit (Sharpness 1 .. 4) is drawn with the digit cell of the number rows, centred in its cell, so it needs no tile
@@ -292,9 +298,8 @@ one [BL-602; before, the first page was a list of doors only and Brightness took
 | Settings | the doors Source, Sound (images with the audio output), Menu, Status lights (boards with LEDs), System; Back |
 | Source | RGB range; HDR, VRR, AMD VRR (images with the audio output); Motion start (an interlaced picture out of a frame memory: README.md "Page of an interlaced input"); Turn picture (any other input, with a frame memory: README.md "Page Source with a frame memory"); Back |
 | Sound | Output, Mute; Back |
-| Menu | Rotation, Position, Transparency, Signal card; Back |
-| Status lights | Lit, the doors Look: picture, Look: searching, Look: no signal, Swap red / green; Back (`../led_menu.md` "Page and rows") |
-| Look: ... | Colour, Style, Level; Back |
+| Menu | Rotation, Position, Transparency, Close after (10 s, 15 s, 30 s, 60 s, Never), Notifications; Back |
+| Status lights | Brightness, With picture, No picture; Back (`../led_menu.md` "Page and rows") |
 | System | Rocker direction, Power saving, the door About, Reset all settings; Back |
 | Signal, About | read-only lines; Back |
 
@@ -306,7 +311,7 @@ one [BL-602; before, the first page was a list of doors only and Brightness took
 - The last row of every page is the way out: `Exit` on the first page, `Back` on the others, also on the read-only pages,
   which are built with it selected. BACK (the held press) does the same from any row, and a key held `menu_close`
   (`../keys/timing.tsv`) closes the whole menu from any page.
-- A small gap (`style.tsv group_gap_em` 0.35) sets the doors of the first page, the looks of the status lights and the way
+- A small gap (`style.tsv group_gap_em` 0.35) sets the doors of the first page and the way
   out of every page apart from the rows above: the eye finds the last row without a line or a second colour.
 - Every menu page has the width of section "One width", so the card does not jump from page to page.
 - A page is built with the row that has a value-edit state selected (Brightness, Volume, Position), else with its first
@@ -329,8 +334,8 @@ The signal card therefore shows the resolution and the refresh in two rows, `HDM
 The bench board PCB800869 has key set **rocker3** (a 2-way rocker with a centre press; its file in `hw/boards/`
 is the build's source, and `tools/osd_design.py` takes the default key set of a board from it): UP / DOWN move, the
 press opens a page or starts the change of a value (rule 7), held = back one page / close, held on = the whole menu
-closes; an idle menu closes after
-`idle_close` (`../keys/timing.tsv`). The way back stands in the last
+closes; an idle menu closes after the time of the row Close after of the page Menu
+(`../keys/README.md` "Idle close"). The way back stands in the last
 row, `Back (or hold)` ("Bottom line"). The bench pins and mockups use rocker3.
 
 The menu sees only logical events (MENU, UP, DOWN, LEFT, RIGHT, OK, BACK, POWER); each board names its key set in
@@ -470,15 +475,16 @@ and the origin registers hold no negative value. So at 180 those hidden rows are
 (tools/gen_osd_page.py `compact_fold`: row heights only), and at 270, where the remap draws no such low row, the remap
 walks only the rows down to the item and one row of the card's padding (`compact_cut`, spec/osd/README.md "Rotation").
 The card keeps the margin of its preset like the quick card (it sat up to 376 px too high). The signal
-card without its row Scaler delay (Signal card On, not On + delay) has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
+card without its row Scaler delay (Notifications On, not On + delay) has no such fold: at 180 / 270 it may sit up to a quarter of the margin further in
 (5 px on the 13.3" 1920 x 1080 panel, 0 on the bench panel). A hidden row draws nothing, whatever value it shows: every value cell
 of the other rows is blanked, also the cells only a longer value than the built one fills.
 
-Default `style.tsv osd_position` = right, vertically centred (reasons): top-left / top-right cover OS
-menus, window controls and title bars (menu bars, window close buttons); bottom-left / bottom-right cover the start
-button and the taskbar clock; the centre covers the subject of the picture. Right-centre covers the least-used part
-of most desktops and games, matches the common monitor habit (menu near the side keys) and keeps the reading order
-inside the card. The user may switch.
+Default `style.tsv osd_position` = bottom_left (right, vertically centred, before). A board whose settings
+hold a place keeps it: a place the user chose cannot be told from the old default.
+
+The row Notifications ("Signal card" before, a name nobody looked for) switches the three cards that come by
+themselves: the signal card, the No signal card and the refused card. Cards that answer a key come always: the quick card, the
+No signal card after a key wake, the reset card and the cards of the first start.
 
 ## Quick card (rocker +/- with the menu closed)
 
@@ -507,7 +513,8 @@ space; `×` between sizes, `/` between totals, `·` between two values of one ro
 
 | value | format | example | why |
 |---|---|---|---|
-| resolution, panel size | whole numbers | `2048 × 1536` | |
+| resolution, panel size | whole numbers; an interlaced source has an `i` behind the lines of its whole picture | `2048 × 1536`, `1920 × 1080i` | the way such a format is named |
+| scan | word | `Progressive`, `Interlaced` | always there, so the answer does not hang on knowing what the `i` means |
 | refresh | 2 decimals, Hz | `59.94 Hz` | tells 59.94 from 60.00; the HDMI clock carries its count step (about 27 kHz), so the second decimal can be off by one hundredth (info_fields.tsv refresh) |
 | pixel clock | 1 decimal, MHz, rounded half up | `148.5 MHz` | the HDMI count step is about 27 kHz: a second decimal would be false precision; rounded, never cut (148497 kHz = 148.5) |
 | H frequency | 1 decimal, kHz | `67.5 kHz` | |
@@ -533,10 +540,10 @@ space; `×` between sizes, `/` between totals, `·` between two values of one ro
 Scaler delay: the label is "Scaler delay", never "input lag". It is the delay from the input's V sync to the panel's
 V sync that the firmware programs (`lib/info_calc` info_scaler_delay()), recomputed at every new plan. The panel's own
 response time and the source's delay are invisible to the firmware and are not included, so the time a person sees
-is longer than this value. On the signal card the delay is a setting ("Signal card" On + delay, default off).
+is longer than this value. On the signal card the delay is a setting ("Notifications" On + delay, default off).
 
 Signal card: input and resolution, refresh (`HDMI` / `2048 × 1536`, `Refresh` / `59.94 Hz`) for about 3 s after every new lock
-or mode change (not on a glitch or tune return of the same picture), setting "Signal card" On / Off (default On,
+or mode change (not on a glitch or tune return of the same picture), setting "Notifications" On / Off (default On,
 USER Amendment 10; release builds booted it Off until 2026-12-19; spec/osd/driver.tsv card_default_release /
 card_default_debug), at the quick card's place. Vertical placement (USER
 2026-12-14): equal padding above and below; the text row is centred on the card by its optical centre (the middle of

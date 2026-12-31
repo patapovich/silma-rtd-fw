@@ -1603,14 +1603,14 @@ static void test_move(void)
 	EXPECT(last("osd_visible") > last("osd_page_select_put"), "%s", "shown after the move");
 }
 
-/* the setting "Signal card" Off: a new lock shows nothing */
+/* the setting "Notifications" Off: a new lock shows nothing */
 static void test_card_off(void)
 {
 	start();
 	svc_osd_card(SVC_OSD_CARD_OFF);
 	svc_osd_run(EV_OSD_SIGNAL);
-	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no signal card build");
-	EXPECT(last("osd_visible") < 0, "%s", "Signal card Off: the OSD stays off");
+	EXPECT(last("osd_page_open") < 0, "%s", "Notifications Off: no signal card build");
+	EXPECT(last("osd_visible") < 0, "%s", "Notifications Off: the OSD stays off");
 }
 
 /* the signal card hides itself after OSD_CARD_HIDE_MS; the page stays in SRAM */
@@ -1692,7 +1692,7 @@ static void test_nosig(void)
 	start();
 	svc_osd_card(SVC_OSD_CARD_OFF);
 	svc_osd_run(EV_OSD_NOSIG);
-	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no card");
+	EXPECT(last("osd_page_open") < 0, "%s", "Notifications Off: no card");
 	svc_osd_card(SVC_OSD_CARD_ON);
 #if SILMA_BL_PWM
 	bl_lit = false;
@@ -1980,7 +1980,7 @@ static void test_unsupp_card(void)
 	start();
 	svc_osd_card(SVC_OSD_CARD_OFF);
 	svc_osd_run(EV_OSD_UNSUPP);
-	EXPECT(last("osd_page_open") < 0, "%s", "Signal card Off: no card");
+	EXPECT(last("osd_page_open") < 0, "%s", "Notifications Off: no card");
 	svc_osd_card(SVC_OSD_CARD_ON);
 #if SILMA_BL_PWM
 	bl_lit = false;
@@ -2150,6 +2150,7 @@ static struct osd_live_row got[OSD_PG_DIGIT_CODES];
 static uint8_t got_seen[OSD_PG_DIGIT_CODES];
 static struct osd_live_row got_choice;
 static struct osd_live_row got_input;
+static struct osd_live_row got_scan; /* the row Scan of the page Signal */
 
 static void live_pass(uint8_t page, uint8_t card_dly, uint16_t bright)
 {
@@ -2159,11 +2160,17 @@ static void live_pass(uint8_t page, uint8_t card_dly, uint16_t bright)
 	memset(got_seen, 0, sizeof(got_seen));
 	memset(&got_choice, 0, sizeof(got_choice));
 	memset(&got_input, 0, sizeof(got_input));
+	memset(&got_scan, 0, sizeof(got_scan));
 	svc_osd_live_begin(page, card_dly, bright);
 	svc_osd_live_part(OSD_LV_VALUES);
 	svc_osd_live_part(OSD_LV_RATES);
 	svc_osd_live_part(OSD_LV_DELAY);
 	while ((r = svc_osd_live_row()) != NULL && n++ < OSD_PG_DIGIT_CODES) {
+		EXPECT(!got_scan.choice, "%s", "the row Scan is the last one");
+		if (r->choice && page == OSD_PG_PAGE_DETAILS && r->row == OSD_PG_ROW_DETAILS_SCAN) {
+			got_scan = *r;
+			continue;
+		}
 		if (r->choice && got_choice.choice) {
 			EXPECT(!got_input.choice && (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_INPUT) ||
 						     OSD_ROW_HAS(OSD_PG_ROW_SIGNAL_INPUT) ||
@@ -2185,6 +2192,8 @@ static void live_pass(uint8_t page, uint8_t card_dly, uint16_t bright)
 		got_seen[r->row] = 1u;
 	}
 	EXPECT(!r, "%s", "the pass ends");
+	EXPECT((got_scan.choice != 0u) == (page == OSD_PG_PAGE_DETAILS), "%s",
+	       "the row Scan on the page Signal, on no other");
 }
 
 /* row @row of the pass is @n cells @c right-aligned in @span cells (blanks on the left) */
@@ -2390,6 +2399,60 @@ static void test_refused_rows(void)
 	EXPECT_EQ(got_choice.codes[0], OSD_PG_RANGE_TIMING);
 #endif
 	set_refusal(POLICY_REASON_F_MIN, POLICY_UNIT_MHZ, 23000uL, 75000uL);
+}
+
+/*
+ * an interlaced source (spec/osd/README.md "Interlaced sources"): the record holds the lines of a
+ * field, the page Signal, the signal card and the refused card show those of the picture with the
+ * mark on the last digit; the row Scan says it in a word, a dash with no measured timing
+ */
+static void test_interlaced(void)
+{
+	const uint8_t s_res = OSD_PG_STRIP_DETAILS_RESOLUTION_0;
+	const uint8_t i0 = OSD_PG_DIGIT_MARK, i6 = OSD_PG_DIGIT_MARK + 6u;
+	const uint8_t c1080[] = { 1, 9, 2, 0, s_res, s_res + 1u, 1, 0, 8, i0 };
+	const uint8_t c576[] = { 7, 2, 0, s_res, s_res + 1u, 5, 7, i6 };
+	const uint8_t c540[] = { 1, 9, 2, 0, s_res, s_res + 1u, 5, 4, 0 };
+	const uint8_t gone[] = { INFO_DIGIT_DASH, s_res, s_res + 1u, INFO_DIGIT_DASH };
+	const uint8_t field[] = { SVC_FIELD_MAC, SVC_FIELD_CAPTURE,
+				  SVC_FIELD_MAC | SVC_FIELD_FLIP };
+	uint8_t i;
+
+	/* the three pages name the strip of the row alike, so one set of cells serves them */
+	EXPECT_EQ(OSD_PG_STRIP_SIGNAL_HDMI_0, s_res);
+	EXPECT_EQ(OSD_PG_STRIP_REFUSED_RESOLUTION_0, s_res);
+	for (i = 0u; i < ARRAY_LEN(field); i++) {
+		svc_osd_live_reset();
+		set_timing(1920u, 540u, 2200u, 562u, 74250uL, 0u);
+		svc_in.field = field[i];
+		live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+		want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, c1080,
+			 sizeof(c1080));
+		EXPECT_EQ(got_scan.codes[0], OSD_PG_SCAN_INTERLACED);
+		svc_osd_live_reset();
+		live_pass(OSD_PG_PAGE_SIGNAL, 0u, 0u);
+		want_row(OSD_PG_ROW_SIGNAL_HDMI, OSD_PG_SPAN_SIGNAL_HDMI, c1080, sizeof(c1080));
+		svc_osd_live_reset();
+		live_pass(OSD_PG_PAGE_REFUSED, 0u, 0u);
+		want_row(OSD_PG_ROW_REFUSED_RESOLUTION, OSD_PG_SPAN_REFUSED_RESOLUTION, c1080,
+			 sizeof(c1080));
+	}
+	svc_osd_live_reset();
+	set_timing(720u, 288u, 864u, 312u, 13500uL, 0u);
+	svc_in.field = SVC_FIELD_MAC;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, c576, sizeof(c576));
+	/* the same lines from a progressive source: as they are, no mark */
+	set_timing(1920u, 540u, 2200u, 562u, 74250uL, 0u);
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, c540, sizeof(c540));
+	EXPECT_EQ(got_scan.codes[0], OSD_PG_SCAN_PROGRESSIVE);
+	/* the timing is gone, the field fact is an old one: dashes without a mark */
+	svc_in.field = SVC_FIELD_MAC;
+	svc_in.known = false;
+	live_pass(OSD_PG_PAGE_DETAILS, 0u, 0u);
+	want_row(OSD_PG_ROW_DETAILS_RESOLUTION, OSD_PG_SPAN_DETAILS_RESOLUTION, gone, sizeof(gone));
+	EXPECT_EQ(got_scan.codes[0], OSD_PG_SCAN_DASH);
 }
 
 /*
@@ -3673,6 +3736,7 @@ int main(void)
 	test_live();
 	test_inputs();
 	test_vrr_row();
+	test_interlaced();
 	test_fade();
 	test_xfade();
 	test_build_engine();

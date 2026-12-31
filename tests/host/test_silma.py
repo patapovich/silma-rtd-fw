@@ -558,7 +558,7 @@ WALKS = (
 
 # lines of the real files that no table of the firmware holds
 NOT_COMPARED = {
-    'boards': ('board name', 'board printed', 'board status', 'inputs hdmi', 'inputs usb-c', 'panel port kind', 'panel port connector',
+    'boards': ('board name', 'board printed', 'board status', 'inputs hdmi( 2)?', 'inputs usb-c', 'panel port kind', 'panel port connector',
                'sound outputs',                        # words for people
                'button readings idle',                 # with one buttons pin only held against the other lines (test_gen_keys.py)
                'panel port lanes', 'panel port lane speed', 'panel port supply', 'panel port backlight',

@@ -130,6 +130,7 @@ class Flash:
     def __init__(self, bus, sleep=time.sleep, clock=time.monotonic, log=None):
         self.bus, self.sleep, self.clock, self.log = bus, sleep, clock, log or (lambda text: None)
         self.halted, self.lost, self.timeouts, self.piece = False, None, 0, PAGE
+        self.leaves = False                     # FT.USBC: the cable is USB-C, and a start of the MCU takes it away before the answer
 
     # ---- the slave
     def _xfer(self, data, n=0):
@@ -139,7 +140,7 @@ class Flash:
             got = self.bus.xfer(SLAVE, data, n)
         except OSError as e:
             self.timeouts = self.timeouts + 1 if e.errno == errno.ETIMEDOUT else 0
-            if self.timeouts >= HELD:
+            if self.timeouts >= HELD and not self.leaves:       # a USB-C cable has no line that could be held
                 self.lost = 'the cable is blocked: something holds its data line. Take the power of the device away and give it back'
                 raise Lost(self.lost) from e
             raise
@@ -189,15 +190,29 @@ class Flash:
     def go_on(self):
         """after reads only: the firmware goes on, or starts again (the chip decides)"""
         self.rd(R_WREN)                         # FT.HELD: the slave repeats the last byte; this one has bit 7 clear
-        self.wr(R_MODE, 0)
-        self.halted = False
+        self._let_go(R_MODE, 0)
 
     def restart(self):
         """after a write. The firmware's own status writes take their opening command from this register: never the lasting one"""
         self.wr(R_EWSR, OP_EWSR)
-        self.wr(R_CLOCK, CLOCK_RESTART)
-        self.halted = False
+        self._let_go(R_CLOCK, CLOCK_RESTART)
         self.sleep(0.5)
+
+    def _let_go(self, reg, value):
+        """the write that ends the halt. Over USB-C its answer may be lost with the link, which is no fault: stands() tells"""
+        if self.leaves:
+            with contextlib.suppress(OSError):
+                self._xfer([reg, value])
+        else:
+            self.wr(reg, value)
+        self.halted = False
+
+    def stands(self):
+        """does the device answer, with its MCU standing?"""
+        try:
+            return bool(self._xfer([R_MODE], 1)[0] & MODE_HALT)
+        except (OSError, Lost):
+            return False
 
     # ---- the flash: reads
     def _command(self, inst, op, data=()):

@@ -248,8 +248,23 @@ def header_size(n):
     return F['ih_off_rows'] + F['row_size'] * n + F['crc_size']
 
 
+def split_bank(b):
+    """(bank, code bytes, first address) of an entry (bank, code) or (bank, code, first address) of a list of banks:
+    the code area begins at 0x8000 when no address is given (UP.P.LOW)"""
+    bank, code, start = b if len(b) == 3 else (*b, F['code_start'])
+    if start not in (F['code_start'], F['code_low']):
+        raise ValueError('bank %d code area from 0x%04X' % (bank, start))
+    return bank, code, start
+
+
+def code_from(b):
+    """first address of the code area of a whole bank file (64 KB, not the home bank): 0x7000 when that sector holds
+    anything, else 0x8000 (UP.P.LOW)"""
+    return F['code_low'] if strip_ff(b[F['code_low']:F['code_start']]) else F['code_start']
+
+
 def image_header(meta, common, banks):
-    """banks: [(bank, code bytes from 0x8000 up to the code end)], home bank first"""
+    """banks: [(bank, code bytes from 0x8000 up to the code end)], home bank first; split_bank()"""
     n = len(banks)
     if not 1 <= n <= F['max_banks']:
         raise ValueError('%d banks (1..%d)' % (n, F['max_banks']))
@@ -259,11 +274,13 @@ def image_header(meta, common, banks):
                    meta['board'], meta['chip'], variant_byte(meta['variant'], meta.get('panel', 0))])
     h += bytes(meta['version']) + bytes(meta['build_id'])
     h += bytes([banks[0][0], n]) + be(meta.get('settings', 0), 2) + be(crc32(common), 4)
-    for bank, code in banks:
-        end = F['code_start'] + len(code) - 1
+    for k, (bank, code, start) in enumerate(split_bank(b) for b in banks):
+        end = start + len(code) - 1
         if end & 0xFF != 0xFF:
             raise ValueError('bank %d code area ends at 0x%04X, not at 0xXXFF' % (bank, end))
-        h += bytes([bank, end >> 8, 0xFF, 0xFF]) + be(crc32(code), 4)
+        if start != F['code_start'] and not k:
+            raise ValueError('home bank %d code area from 0x%04X, the place of the header' % (bank, start))
+        h += bytes([bank, end >> 8, 0xFF if start == F['code_start'] else start >> 8, 0xFF]) + be(crc32(code), 4)
     h += be(crc32(bytes(h)), 4)
     assert len(h) == header_size(n)
     return bytes(h)
@@ -285,7 +302,11 @@ def parse_header(h, off=0):
     rows = []
     for k in range(n):
         r = off + F['ih_off_rows'] + k * F['row_size']
-        rows.append({'bank': h[r + F['row_off_bank']], 'end': (h[r + F['row_off_end']] << 8) | 0xFF,
+        s = h[r + F['row_off_start']]
+        start = F['code_start'] if s == 0xFF else s << 8
+        if start != F['code_start'] and (start != F['code_low'] or not k):
+            raise ValueError('image header: bank row %d begins at 0x%04X' % (k, start))
+        rows.append({'bank': h[r + F['row_off_bank']], 'start': start, 'end': (h[r + F['row_off_end']] << 8) | 0xFF,
                      'crc': ube(h, r + F['row_off_crc'], 4)})
     return {'board': h[off + F['ih_off_board']], 'chip': h[off + F['ih_off_chip']],
             **split_variant(h[off + F['ih_off_variant']]), 'version': tuple(h[off + 8:off + 12]),
@@ -310,17 +331,21 @@ def record(bank, addr, raw, lz=True):
 
 
 def pack(meta, common, banks, lay, flags=0, min_loader=1, lz=True):
-    """common: 0x7000 bytes; banks: [(bank, code bytes 0x8000..code_end)] home first. The package bytes."""
-    for bank, code in banks:
+    """common: 0x7000 bytes; banks: [(bank, code bytes 0x8000..code_end)] home first; split_bank(). The package bytes;
+    @min_loader or the lowest loader that installs these code areas (UP.P.LOW), whichever is higher"""
+    banks = [split_bank(b) for b in banks]
+    if any(start != F['code_start'] for _, _, start in banks):
+        min_loader = max(min_loader, F['loader_low'])
+    for bank, code, start in banks:
         if not lay['home_bank'] <= bank <= lay['last_bank']:
             raise ValueError('bank %d outside the live slot %d-%d' % (bank, lay['home_bank'], lay['last_bank']))
-        if F['code_start'] + len(code) - 1 > code_end(lay, bank):
+        if start + len(code) - 1 > code_end(lay, bank):
             raise ValueError('bank %d code area reaches 0x%04X (end 0x%04X)' % (
-                bank, F['code_start'] + len(code) - 1, code_end(lay, bank)))
+                bank, start + len(code) - 1, code_end(lay, bank)))
     if banks[0][0] != lay['home_bank']:
         raise ValueError('first bank %d is not the home bank %d' % (banks[0][0], lay['home_bank']))
     hdr = image_header(meta, common, banks)
-    recs = [record(banks[0][0], 0, common, lz)] + [record(b, F['code_start'], c, lz) for b, c in banks]
+    recs = [record(banks[0][0], 0, common, lz)] + [record(b, s, c, lz) for b, c, s in banks]
     body = b''.join(recs)
     total = F['pk_off_image'] + len(hdr) + len(body) + F['crc_size']
     head = bytes([F['pk_magic0'], F['pk_magic1'], F['pk_magic2'], F['pk_magic3'], F['pk_format'], flags,
@@ -360,10 +385,10 @@ def parse(p, lay=None):
         at = r['data'] + r['stored']
         if at > total - 4:
             raise ValueError('record %d data past the end' % k)
-        want = (img['home'], 0) if k == 0 else (img['rows'][k - 1]['bank'], F['code_start'])
+        want = (img['home'], 0) if k == 0 else (img['rows'][k - 1]['bank'], img['rows'][k - 1]['start'])
         if (r['bank'], r['addr']) != want:
             raise ValueError('record %d goes to bank %d 0x%04X, not %d 0x%04X' % (k, r['bank'], r['addr'], *want))
-        limit = F['common_size'] if k == 0 else img['rows'][k - 1]['end'] + 1 - F['code_start']
+        limit = F['common_size'] if k == 0 else img['rows'][k - 1]['end'] + 1 - img['rows'][k - 1]['start']
         if r['raw'] > limit:
             raise ValueError('record %d writes %d bytes (room %d)' % (k, r['raw'], limit))
         if r['method'] not in (F['method_stored'], F['method_lzss']):
@@ -402,12 +427,12 @@ def unpack(p, lay):
         raise ValueError('common area CRC')
     out = {}
     for k, row in enumerate(img['rows']):
-        code = record_bytes(p, info['records'][k + 1]).ljust(row['end'] + 1 - F['code_start'], b'\xff')
+        code = record_bytes(p, info['records'][k + 1]).ljust(row['end'] + 1 - row['start'], b'\xff')
         if crc32(code) != row['crc']:
             raise ValueError('bank %d code CRC' % row['bank'])
         b = bytearray(b'\xff' * lay['bank'])
         b[0:F['common_size']] = common
-        b[F['code_start']:row['end'] + 1] = code
+        b[row['start']:row['end'] + 1] = code
         if row['bank'] == img['home']:
             hs = F['pk_off_image']
             b[F['hdr_at']:F['hdr_at'] + img['size']] = p[hs:hs + img['size']]
@@ -421,7 +446,9 @@ def banks_of(d, variant):
     out = {}
     for f in sorted(glob.glob(os.path.join(d, '*-bank*.bin'))):
         m = BANK_FILE.search(f)
-        if m and (variant == 'release' and '-debug' not in f or variant != 'release' and ('-' + variant) in f):
+        name = os.path.basename(f)
+        if m and ('-debug' not in name and name.count('-dp') >= variant.count('-dp') if variant.startswith('release')
+                  else '-debug-dp' in name if variant == 'dp' else '-' + variant in name):
             out[int(m.group(1))] = open(f, 'rb').read()
     if not out:
         raise SystemExit('fwpkg: no bank files of %s in %s' % (variant, d))
@@ -442,7 +469,7 @@ def built_header(d, variant, lay):
 
 
 def image_from_build(d, variant, lay, bank_moves=None):
-    """(common, [(bank, code)]) of a build, home bank first; bank_moves {built bank: live bank} moves the banks of an
+    """(common, [(bank, code, first address)]) of a build, home bank first; bank_moves {built bank: live bank} moves the banks of an
     old link (a format and size check only: such a package does not run)"""
     raw = banks_of(d, variant)
     magic = bytes([F['ih_magic0'], F['ih_magic1'], F['ih_magic2'], F['ih_magic3']])
@@ -459,14 +486,16 @@ def image_from_build(d, variant, lay, bank_moves=None):
             raise SystemExit('fwpkg: bank %d common area differs from bank %d' % (k, min(raw)))
         bank = bank_moves[k]
         end = code_end(lay, bank)
-        code = b[F['code_start']:end + 1].ljust(end + 1 - F['code_start'], b'\xff')
+        start = code_from(b) if banks else F['code_start']      # the home bank, the first, has the header there
+        code = b[start:end + 1].ljust(end + 1 - start, b'\xff')
         if strip_ff(b[end + 1:]):
             raise SystemExit('fwpkg: built bank %d holds code past 0x%04X of live bank %d' % (k, end, bank))
-        banks.append((bank, code))
+        banks.append((bank, code, start))
     return common, banks
 
 
-VARIANTS = {'release': 'variant_release', 'debug': 'variant_debug', 'lab': 'variant_lab', 'dp': 'variant_dp'}
+VARIANTS = {'release': 'variant_release', 'debug': 'variant_debug', 'lab': 'variant_lab', 'dp': 'variant_dp',
+            'release-dp': 'variant_release_dp'}
 
 
 def main():
@@ -506,13 +535,13 @@ def main():
             if built['variant'] != F[VARIANTS[a.variant]]:
                 raise SystemExit('fwpkg: the built header names variant %d, --variant %s is %d' % (
                     built['variant'], a.variant, F[VARIANTS[a.variant]]))
-        p = pack(meta, common, banks, lay, F['pk_flag_downgrade'] if a.downgrade else 0, F['loader_version'])
+        p = pack(meta, common, banks, lay, F['pk_flag_downgrade'] if a.downgrade else 0)
         if built and p[F['pk_off_image']:F['pk_off_image'] + built['size']] != built['bytes']:
             raise SystemExit('fwpkg: the package image header differs from the built one (image id %08X vs %08X)' % (
                 parse(p)['image']['id'], built['id']))
         with open(a.out, 'wb') as f:
             f.write(p)
-        unique = len(strip_ff(common)) + sum(len(strip_ff(c)) for _b, c in banks)
+        unique = len(strip_ff(common)) + sum(len(strip_ff(c)) for _b, c, _s in banks)
         print('fwpkg: %s: %d banks, %d unique bytes -> %d package bytes (%.1f KB)' % (
             a.out, len(banks), unique, len(p), len(p) / 1024))
         return

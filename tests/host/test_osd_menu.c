@@ -21,6 +21,12 @@
 #include "tests/host/expect.h"
 #include "tests/host/osd_menu_check.h"
 
+/* a tick with the default idle time (the choice 15 s of the row Close after) */
+static uint8_t tick(uint16_t now_ms)
+{
+	return osd_menu_tick(now_ms, KEY_IDLE_CLOSE_MS);
+}
+
 #define EXPECT_EQ(a, b)                                                                      \
 	do {                                                                                 \
 		unsigned long got_ = (unsigned long)(a);                                     \
@@ -328,7 +334,7 @@ static void check_values(uint8_t p)
 			EXPECT_EQ(osd_menu_value(d->slot), v);
 			continue;
 		}
-		if (d->kind == MENU_ROW_NUMBER && v == d->max)
+		if ((d->kind == MENU_ROW_NUMBER || (d->flags & MENU_AMOUNT) != 0u) && v == d->max)
 			v = (uint8_t)(osd_menu_set_value(d->slot, d->min) + d->min);
 		EXPECT_EQ(step_value(d, true) & (MENU_CH_VALUE | MENU_CH_PAGE | MENU_CH_ROW),
 			  MENU_CH_VALUE);
@@ -839,8 +845,8 @@ static void check_confirm(void)
 	EXPECT_EQ(osd_menu_value(1u), 1u);
 	/* the idle time closes an asked row: idle at the next open */
 	conf_at(true);
-	EXPECT_EQ(osd_menu_tick(1000u), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(1000u + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
+	EXPECT_EQ(tick(1000u), 0u);
+	EXPECT_EQ(tick((uint16_t)(1000u + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
 	EXPECT_EQ(osd_menu_value(1u), 0u);
 	/* data: a confirm row has two values and a slot */
 	EXPECT_EQ(osd_menu_check(max_pages, 1u), E_ARG);
@@ -987,7 +993,7 @@ static void check_idle(const struct key_set *set)
 	uint8_t closed = MENU_CH_CLOSE;
 
 	start(set);
-	EXPECT_EQ(osd_menu_tick(now), 0u); /* closed: nothing */
+	EXPECT_EQ(tick(now), 0u); /* closed: nothing */
 	goto_page(MENU_PAGE_PICTURE);
 	if (has(KEV_OK)) {
 		press(KEV_OK); /* the first row of the picture page is a number: its card */
@@ -995,25 +1001,25 @@ static void check_idle(const struct key_set *set)
 		EXPECT_EQ(osd_menu_state(), MENU_ST_EDIT);
 	}
 	t = now;
-	EXPECT_EQ(osd_menu_tick(t), 0u); /* takes the last event time */
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
+	EXPECT_EQ(tick(t), 0u); /* takes the last event time */
+	EXPECT_EQ(tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
 	press(KEV_DOWN); /* an event restarts the time */
 	t = now;
-	EXPECT_EQ(osd_menu_tick(t), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS)), closed);
+	EXPECT_EQ(tick(t), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + KEY_IDLE_CLOSE_MS)), closed);
 	osd_menu_change(&last);
 	EXPECT_EQ(last.bits, closed);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS)), 0u); /* closes once */
+	EXPECT_EQ(tick((uint16_t)(t + 2u * KEY_IDLE_CLOSE_MS)), 0u); /* closes once */
 	/* the clock wraps: differences only */
 	now = (uint16_t)(0u - SAMPLE_MS);
 	press(has(KEV_OK) ? KEV_OK : KEV_MENU); /* where it closed (check_resume) */
 	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
 	t = now;
-	EXPECT_EQ(osd_menu_tick(t), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
+	EXPECT_EQ(tick(t), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + KEY_IDLE_CLOSE_MS)), MENU_CH_CLOSE);
 }
 
 /*
@@ -1051,11 +1057,11 @@ static void check_quick(const struct key_set *set)
 	EXPECT_EQ(osd_menu_state(), MENU_ST_QUICK);
 	/* the card hides after quick_hide with no event (the menu idle time does not apply) */
 	t = now;
-	EXPECT_EQ(osd_menu_tick(t), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_QUICK_HIDE_MS - 1u)), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_QUICK_HIDE_MS)), MENU_CH_QUICK);
+	EXPECT_EQ(tick(t), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + KEY_QUICK_HIDE_MS - 1u)), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + KEY_QUICK_HIDE_MS)), MENU_CH_QUICK);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(t + 2u * KEY_QUICK_HIDE_MS)), 0u);
+	EXPECT_EQ(tick((uint16_t)(t + 2u * KEY_QUICK_HIDE_MS)), 0u);
 	/* the open key while the card shows: the card goes, the menu opens on its first page */
 	press(KEV_DOWN);
 	EXPECT_EQ(press(has(KEV_OK) ? KEV_OK : KEV_MENU),
@@ -1100,8 +1106,8 @@ static void check_rocker3(void)
 	EXPECT_EQ(press(KEV_DOWN), MENU_CH_QUICK | MENU_CH_VALUE);
 	EXPECT_EQ(press(KEV_UP), MENU_CH_QUICK | MENU_CH_VALUE);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_QUICK);
-	EXPECT_EQ(osd_menu_tick(now), 0u);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(now + KEY_QUICK_HIDE_MS)), MENU_CH_QUICK);
+	EXPECT_EQ(tick(now), 0u);
+	EXPECT_EQ(tick((uint16_t)(now + KEY_QUICK_HIDE_MS)), MENU_CH_QUICK);
 	EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
 	r = row_named(MENU_PAGE_MENU, "Picture size");
 	slot = row_def(MENU_PAGE_MENU, r)->slot;
@@ -1203,9 +1209,9 @@ static void check_compact(const struct key_set *set)
 			press(edit_ev()); /* RIGHT steps the value too */
 			v = osd_menu_value(d->slot);
 			t = now;
-			EXPECT_EQ(osd_menu_tick(t), 0u);
-			EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
-			bits = osd_menu_tick((uint16_t)(t + KEY_IDLE_CLOSE_MS));
+			EXPECT_EQ(tick(t), 0u);
+			EXPECT_EQ(tick((uint16_t)(t + KEY_IDLE_CLOSE_MS - 1u)), 0u);
+			bits = tick((uint16_t)(t + KEY_IDLE_CLOSE_MS));
 			EXPECT_EQ(bits, MENU_CH_CLOSE | MENU_CH_COMPACT);
 			EXPECT(!osd_menu_compact(), "[%s] card after the idle time", ks->name);
 			EXPECT_EQ(osd_menu_state(), MENU_ST_CLOSED);
@@ -1350,8 +1356,8 @@ static void check_press(void)
 	}
 	pr_at(0u);
 	osd_menu_step(KEV_DOWN);
-	EXPECT_EQ(osd_menu_tick(100u), 0u);
-	EXPECT_EQ(osd_menu_tick(100u + KEY_IDLE_CLOSE_MS), MENU_CH_CLOSE);
+	EXPECT_EQ(tick(100u), 0u);
+	EXPECT_EQ(tick(100u + KEY_IDLE_CLOSE_MS), MENU_CH_CLOSE);
 	EXPECT_EQ(osd_menu_value(0u), 1u);
 	/* a value set from elsewhere meanwhile is the one in force */
 	pr_at(0u);
@@ -1360,13 +1366,22 @@ static void check_press(void)
 	EXPECT_EQ(osd_menu_value(0u), 2u);
 	osd_menu_step(KEV_BACK);
 	EXPECT_EQ(osd_menu_value(0u), 0u);
-	/* an amount goes as a number, a choice as the list; both wrap */
+	/* an amount goes as a number and stops at its ends, a choice as the list and wraps */
 	pr_at(1u);
 	osd_menu_step(KEV_UP);
 	EXPECT_EQ(osd_menu_value(1u), 1u);
 	osd_menu_step(KEV_DOWN);
-	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_step(KEV_DOWN) & MENU_CH_VALUE, 0u);
+	EXPECT_EQ(osd_menu_value(1u), 0u);
+	for (i = 0u; i < 4u; i++)
+		EXPECT_EQ(osd_menu_step(KEV_UP), MENU_CH_VALUE);
+	EXPECT_EQ(osd_menu_step(KEV_UP) & MENU_CH_VALUE, 0u);
 	EXPECT_EQ(osd_menu_value(1u), 4u);
+	/* the same in the list with LEFT / RIGHT */
+	osd_menu_step(KEV_OK);
+	EXPECT_EQ(osd_menu_step(KEV_RIGHT) & MENU_CH_VALUE, 0u);
+	EXPECT_EQ(osd_menu_step(KEV_LEFT), MENU_CH_VALUE);
+	EXPECT_EQ(osd_menu_value(1u), 3u);
 	pr_at(2u);
 	osd_menu_step(KEV_DOWN);
 	EXPECT_EQ(osd_menu_value(2u), 1u);
@@ -1382,9 +1397,9 @@ static void check_resume(void)
 
 	pr_at(1u);
 	osd_menu_step(KEV_OK);
-	EXPECT_EQ(osd_menu_tick(t), 0u);
-	EXPECT_EQ(osd_menu_tick(c), MENU_CH_CLOSE);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(c + KEY_RESUME_MS - 1u)), 0u);
+	EXPECT_EQ(tick(t), 0u);
+	EXPECT_EQ(tick(c), MENU_CH_CLOSE);
+	EXPECT_EQ(tick((uint16_t)(c + KEY_RESUME_MS - 1u)), 0u);
 	EXPECT_EQ(osd_menu_open_page(), 1u);
 	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_OPEN | MENU_CH_PAGE);
 	EXPECT(osd_menu_page() == 1u && osd_menu_row() == 1u && osd_menu_depth() == 1u, "%s",
@@ -1393,9 +1408,9 @@ static void check_resume(void)
 	EXPECT_EQ(osd_menu_page(), 0u);
 	/* after the time: the first page */
 	EXPECT_EQ(osd_menu_step(KEV_OK), MENU_CH_PAGE);
-	EXPECT_EQ(osd_menu_tick(t), 0u);
-	EXPECT_EQ(osd_menu_tick(c), MENU_CH_CLOSE);
-	EXPECT_EQ(osd_menu_tick((uint16_t)(c + KEY_RESUME_MS)), 0u);
+	EXPECT_EQ(tick(t), 0u);
+	EXPECT_EQ(tick(c), MENU_CH_CLOSE);
+	EXPECT_EQ(tick((uint16_t)(c + KEY_RESUME_MS)), 0u);
 	EXPECT_EQ(osd_menu_open_page(), 0u);
 	osd_menu_step(KEV_OK);
 	EXPECT(osd_menu_page() == 0u && osd_menu_depth() == 0u, "%s", "the first page");
@@ -1405,6 +1420,31 @@ static void check_resume(void)
 	EXPECT_EQ(osd_menu_open_page(), 0u);
 	osd_menu_step(KEV_OK);
 	EXPECT_EQ(osd_menu_page(), 0u);
+}
+
+/* idle time 0 (Never): the menu and its change stay, the quick card has its own time */
+static void check_never(void)
+{
+	uint16_t t = 0xF000u;
+	uint8_t i;
+
+	pr_at(1u);
+	EXPECT_EQ(osd_menu_step(KEV_CLOSE), MENU_CH_CLOSE);
+	osd_menu_step(KEV_OK);
+	for (i = 0u; i < 12u; i++, t = (uint16_t)(t + 20000u))
+		EXPECT_EQ(osd_menu_tick(t, 0u), 0u);
+	EXPECT_EQ(osd_menu_state(), MENU_ST_LIST);
+	/* a time again: from the last event on, which the 16-bit clock has gone past */
+	osd_menu_step(KEV_DOWN);
+	EXPECT_EQ(osd_menu_tick(t, 0u), 0u);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(t + 60000u - 1u), 60000u), 0u);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(t + 60000u), 60000u), MENU_CH_CLOSE);
+	start(&key_sets[0]);
+	EXPECT(osd_menu_step(KEV_DOWN) != 0u && osd_menu_state() == MENU_ST_QUICK, "%s",
+	       "the quick card");
+	EXPECT_EQ(osd_menu_tick(t, 0u), 0u);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_QUICK_HIDE_MS - 1u), 0u), 0u);
+	EXPECT_EQ(osd_menu_tick((uint16_t)(t + KEY_QUICK_HIDE_MS), 0u), MENU_CH_QUICK);
 }
 
 int main(void)
@@ -1436,6 +1476,7 @@ int main(void)
 	check_rocker3();
 	check_press();
 	check_resume();
+	check_never();
 	check_synthetic();
 	check_exit();
 	check_back_row();

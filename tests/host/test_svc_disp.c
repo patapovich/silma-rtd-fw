@@ -102,12 +102,16 @@ static void stream_ok(void)
 		disp_run(EV_TIMER);
 }
 
+#define FAKE_CALLS_CMP 512u
+static uint8_t field_told; /* SVC_FIELD_* of the published timing */
+
 /* svc_hdmi's part: publish the N30 timing */
 
 static void publish(void)
 {
 	memset(&svc_in, 0, sizeof(svc_in));
 	svc_in.pixel_rep = POLICY_PIXEL_REP_NONE;
+	svc_in.field = field_told;
 	svc_in.t.h_total = T_H_TOTAL;
 	svc_in.t.v_total = T_V_TOTAL;
 	svc_in.t.h_active = T_H_ACTIVE;
@@ -211,6 +215,33 @@ static void boot_to_active(void)
 		  (uint32_t)last("scaler_sync_delay", 0)->arg[0] |
 			  (uint32_t)last("scaler_sync_delay", 0)->arg[1] << 16);
 	EXPECT(svc_disp_sync_clocks() != 0u, "a delay for the info page");
+}
+
+/*
+ * an image without bob: the field fact of the receiver is for the OSD alone; the same timing with
+ * and without it gives the same calls with the same arguments
+ */
+static void test_field_not_for_picture(void)
+{
+	static struct fake_call plain[FAKE_CALLS_CMP];
+	uint16_t n, i;
+
+	if (POLICY_BOB)
+		return;
+	boot_to_active();
+	n = fake_calls();
+	EXPECT(n != 0u && n <= FAKE_CALLS_CMP, "%u calls", n);
+	for (i = 0u; i < n && i < FAKE_CALLS_CMP; i++)
+		plain[i] = *fake_call_at(i);
+	field_told = SVC_FIELD_MAC;
+	boot_to_active();
+	field_told = SVC_FIELD_NONE;
+	EXPECT_EQ(fake_calls(), n);
+	for (i = 0u; i < n && i < FAKE_CALLS_CMP; i++)
+		EXPECT(!strcmp(plain[i].verb, fake_call_at(i)->verb) &&
+			       !memcmp(plain[i].arg, fake_call_at(i)->arg, sizeof(plain[i].arg)),
+		       "call %u: %s, without the field %s", i, fake_call_at(i)->verb,
+		       plain[i].verb);
 }
 
 #if SILMA_VRR
@@ -2816,6 +2847,7 @@ int main(void)
 	test_lost_in_stream();
 	test_return_vtotal_new_plan();
 	test_failures();
+	test_field_not_for_picture();
 	test_trip();
 	test_hold_retry();
 	test_fifo_retry();

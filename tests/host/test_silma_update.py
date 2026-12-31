@@ -219,7 +219,7 @@ def differential(so, vec, pk, tmp, seeds=8, steps=3000):
 
 def main():
     so, vec = sys.argv[1], sys.argv[2]
-    pk = {n: open(os.path.join(vec, n + '.slmp'), 'rb').read() for n in ('old', 'new', 'board2', 'loader2', 'corrupt')}
+    pk = {n: open(os.path.join(vec, n + '.slmp'), 'rb').read() for n in ('old', 'new', 'board2', 'newldr', 'corrupt')}
     old_id = fwpkg.parse(pk['old'])['image']['id']
     new_id = fwpkg.parse(pk['new'])['image']['id']
     sim = T.Sim(so)
@@ -413,7 +413,7 @@ def main():
 
         # ---- refusals before any write
         t, c, before = fresh()
-        for name in ('board2', 'loader2', 'corrupt'):
+        for name in ('board2', 'newldr', 'corrupt'):
             n0 = len(t.log)
             check(refused(lambda: S.upload(c, pk[name], previous=pk['old'])), '%s refused' % name)
             check(all(p[0] == P['op_table_read'] for p in t.log[n0:]), '%s: only status reads before the refusal' % name)

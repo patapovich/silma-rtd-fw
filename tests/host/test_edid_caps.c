@@ -18,12 +18,15 @@
  *
  * SILMA_FRAMEMEM 1 (test_edid_caps_mem): the same for the images that use the frame memory. The
  * bytes are those of the board that has one (build/board/rtd2556t_97/edid_bytes.c), and the policy
- * may show an input faster than the panel out of the memory.
+ * may show an input faster than the panel out of the memory. Then once more for such an image on a
+ * board whose memory does not answer: the EDID it serves there (EDID_FEAT_NO_FAST), the policy
+ * without the memory.
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "board.h"
+#include "lib/edid_feat.h"
 #include "lib/mode_policy.h"
 #include "lib/panel.h"
 #include "tests/host/expect.h"
@@ -84,8 +87,9 @@
  * FAST_LISTED: 720x400 to 1280x1024 at 70 to 75 Hz
  */
 #if SILMA_FRAMEMEM
-#define FAST_LISTED     9u
-#define USE_MEMORY(in)  ((in)->store = 1u)
+#define FAST_LISTED 9u
+static uint8_t memory_answers = 1u;
+#define USE_MEMORY(in)  ((in)->store = memory_answers)
 #define BOARD_EDID(out) (memcpy(out, board_edid, EDID_SIZE), true)
 #else
 #define FAST_LISTED     0u
@@ -612,6 +616,43 @@ static void print_shown(void)
 #define OTHER_PANEL 0
 #endif
 
+#if SILMA_FRAMEMEM
+/*
+ * no memory answers: the image serves the base block of EDID_FEAT_NO_FAST (ip/ddc/ddc_feat.c). The
+ * VICs and detailed timings are judged without the memory anyway
+ */
+static void check_without_memory(uint8_t *e)
+{
+	const struct edid_swap *s = board_edid_no_fast;
+	const uint8_t *range;
+	unsigned int i;
+
+	do
+		e[s->at] = s->v;
+	while (s++->at != EDID_BASE_SUM_AT);
+	memory_answers = 0u;
+	n_fast = 0;
+	for (i = 0; i < n_dmts; i++)
+		dmts[i].listed = 0;
+	range = range_limits(e);
+	EXPECT(range, "no range limits descriptor without the memory");
+	if (!range)
+		return;
+	check_established(e, range);
+	check_standard(e, range);
+	if (!OTHER_PANEL)
+		check_dmt_refused(range);
+	check_range_floor(range);
+	EXPECT(n_fast == 0, "%u timings over 65 Hz listed without the memory", n_fast);
+	memory_answers = 1u;
+}
+#else
+static void check_without_memory(uint8_t *e)
+{
+	(void)e; /* an image that does not use the memory has one EDID */
+}
+#endif
+
 int main(void)
 {
 	static uint8_t e[EDID_SIZE];
@@ -663,6 +704,7 @@ int main(void)
 	       "the listed AMD VRR range is not shown at tier 0");
 	check_interlace_refused();
 	EXPECT(n_fast == FAST_LISTED, "%u timings over 65 Hz listed, want %u", n_fast, FAST_LISTED);
+	check_without_memory(e);
 	if (!OTHER_PANEL)
 		check_amd_vrr_bites();
 	else

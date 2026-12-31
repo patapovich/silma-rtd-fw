@@ -21,8 +21,8 @@
 
 /*
  * (bit beside the feature set, no blocks): the timings of 70 to 75 Hz are left out. Only an
- * image that uses a frame memory lists them, and a turned picture cannot have them
- * (spec/board/rtd2556t_97.md "Turned picture")
+ * image that uses a frame memory lists them, and neither a turned picture nor a board whose memory
+ * does not answer can have them (spec/board/rtd2556t_97.md "Turned picture", "Without an answer")
  */
 #define EDID_FEAT_NO_FAST 0x80u
 

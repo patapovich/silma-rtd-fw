@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""Host test of tools/gen_keys.py board data: the pages of the status lights and their page row are in the menu of a board with LEDs
+"""Host test of tools/gen_keys.py board data: the page of the status lights and its page row are in the menu of a board with LEDs
 and not in the menu of a board with 0 LEDs (BOARD_LEDS of board_wiring.h, USER Amendment 10); the other pages and their rows stay the same. The
 firmware menu (build/board/<board>/menu_cfg.[ch], spec/keys/README.md "Menu in the firmware") is the first page and the pages
 its page rows open, each one drawn by the OSD page stream; a row the OSD cannot show selected or without a consumer (spec/menu/consumers.tsv) is disabled; every item needs a consumer row."""
@@ -29,36 +29,27 @@ def test_board_leds():
     leds = K.osd_design.board_leds(K.menu_board())
     assert leds > 0, leds
     with_led = K.menu_pages()
-    led_pages = K.osd_design.LED_PAGES
-    assert led_pages == ('led', 'look0', 'look1', 'look2')
-    assert set(led_pages) < set(names(with_led)) and with_led == K.menu_pages(leds)
-    # a board without LEDs: neither the pages nor the row that opens them
+    assert 'led' in names(with_led) and with_led == K.menu_pages(leds)
+    # a board without LEDs: neither the page nor the row that opens it
     no_led = K.menu_pages(0)
-    assert not set(led_pages) & set(names(no_led))
+    assert 'led' not in names(no_led)
     hub0, hub = (dict((n, r) for n, _t, r in p)['hub'] for p in (no_led, with_led))
     assert [d['label'] for d in hub0] == [d['label'] for d in hub if d.get('page') != 'led'] and len(hub0) == len(hub) - 1
     # the other pages keep their rows; their value slots move down by the LED rows
-    assert strip(p for p in no_led if p[0] != 'hub') == strip(p for p in with_led if p[0] not in ('hub',) + led_pages)
+    assert strip(p for p in no_led if p[0] != 'hub') == strip(p for p in with_led if p[0] not in ('hub', 'led'))
     # its firmware menu: the LED consumers absent, the page numbers no page has
     h, _c = K.menu_cfg_files(K.menu_board(), no_led, K.consumers())
-    assert '#define BOARD_MENU_PAGE_LED 0xFFu' in h and '#define MENU_USE_LED_COLOUR MENU_USE_ABSENT' in h, h
-    assert all('#define BOARD_MENU_PAGE_LOOK%d 0xFFu' % i in h for i in range(3)), h
+    assert '#define BOARD_MENU_PAGE_LED 0xFFu' in h and '#define MENU_USE_LED_PICTURE MENU_USE_ABSENT' in h, h
     # spec/led_menu.md "Page and rows": defaults = the factory look
     pg = dict((n, r) for n, _t, r in with_led)
     values = lambda rows: [(d['label'], d['choices'][d['init']]) for d in rows if 'slot' in d]
-    assert values(pg['led']) == [('Lit', 'Always'), ('Swap red / green', 'Off')] and pg['led'][-1]['kind'] == 'BACK'
-    assert [d['page'] for d in pg['led'] if d['kind'] == 'PAGE'] == list(led_pages[1:])
-    for page, colour in zip(led_pages[1:], ('Green', 'Red', 'Red')):
-        assert values(pg[page]) == [('Colour', colour), ('Style', 'Steady'), ('Level', '100 %')], page
-        # one value slot for the same row of the three pages: only one of them is ever open
-        assert [d.get('slot') for d in pg[page]] == [d.get('slot') for d in pg['look0']], page
-    # the one-LED rule: Colour On | Off (a lit default = On), no Swap row, the other rows unchanged
+    assert values(pg['led']) == [('Brightness', '100 %'), ('With picture', 'Green'), ('No picture', 'Red')] and pg['led'][-1]['kind'] == 'BACK'
+    # the one-LED rule: the colour rows On | Off (a lit default = On), the other rows unchanged
     one = dict((n, r) for n, _t, r in K.menu_pages(1))
-    rest = lambda rows: strip([('s', '', [d for d in rows if d['label'] not in ('Colour', 'Swap red / green')])])
-    assert rest(one['led']) == rest(pg['led']) and len(one['led']) == len(pg['led']) - 1
-    for page in led_pages[1:]:
-        assert values(one[page])[0] == ('Colour', 'On') and one[page][0]['choices'] == ['On', 'Off'], page
-        assert rest(one[page]) == rest(pg[page]), page
+    rows = ('With picture', 'No picture')
+    rest = lambda page: strip([('s', '', [d for d in page if d['label'] not in rows])])
+    assert values(one['led']) == [('Brightness', '100 %'), ('With picture', 'On'), ('No picture', 'On')], one['led']
+    assert all(d['choices'] == ['On', 'Off'] for d in one['led'] if d['label'] in rows) and rest(one['led']) == rest(pg['led'])
 
 
 def own_pages(b):
@@ -93,7 +84,7 @@ def test_second_board_menu():
     and both tables come out the same whichever board the tool works for"""
     board, first = 'rtd2556t_97', K.menu_board()
     assert board != first and K.osd_design.board_leds(board) == 2 and 'led' in K.stream_pages(K.osd_design.board_leds(first))
-    assert K.stream_pages(0) == [p for p in K.stream_pages(2) if p not in K.osd_design.LED_PAGES]
+    assert K.stream_pages(0) == [p for p in K.stream_pages(2) if p != 'led']
     made = {}
     for b in (first, board):
         made[b] = K.menu_cfg_files(b, own_pages(b), K.consumers())
@@ -252,8 +243,7 @@ def test_fw_pages():
     pages, cons = K.menu_pages(), K.consumers()
     # the first page and the pages its page rows open, in the order they are opened
     fw, info = K.fw_pages(pages, cons, K.stream_pages())
-    tree = ['menu', 'picture', 'hub', 'details', 'white', 'colour', 'osd', 'led', 'settings', 'look0', 'look1', 'look2',
-            'system']
+    tree = ['menu', 'picture', 'hub', 'details', 'white', 'colour', 'osd', 'led', 'settings', 'system']
     assert names(fw) == tree and 'no row opens' not in info['note'], (names(fw), info['note'])
     # selectable = every item with a select record (BL-185 item 3: a page with a `selected` row, items not disabled)
     # and a consumer; every page has its way out as its last item: Exit on the first, Back on the others
@@ -277,19 +267,19 @@ def test_fw_pages():
     # the generated files keep every value slot of every page (start value and consumer), also of left-out pages
     board = K.menu_board()
     h, c = K.menu_cfg_files(board, pages, cons)
-    assert '#define BOARD_MENU_PAGES 13u' in h and '#define BOARD_MENU_SLOTS %du' % len(
+    assert '#define BOARD_MENU_PAGES 10u' in h and '#define BOARD_MENU_SLOTS %du' % len(
         {d['slot'] for _n, _t, r in pages for d in r if 'slot' in d}) in h
     for n, _t, r in pages:
         for d in r:
-            if 'slot' in d and n not in ('look1', 'look2'):  # the slots of look0
+            if 'slot' in d:
                 assert '/* %s/%s */' % (n, d['label']) in c, (n, d['label'])
     # an item without a consumer row stops the build
     short = dict(cons)
-    short.pop(('led', 'Lit'))
+    short.pop(('led', 'With picture'))
     try:
         K.menu_cfg_files(board, pages, short)
     except SystemExit as e:
-        assert 'led/Lit' in str(e), e
+        assert 'led/With picture' in str(e), e
     else:
         raise AssertionError('menu_cfg_files accepted an item without a consumer row')
     # a quick card row without a consumer would leave the whole menu off (lib/osd_menu refuses it): refused
@@ -337,7 +327,7 @@ def test_audio_menu():
     assert set(now) - set(was) == new and new <= enabled(fw), (was, now)
     assert [k for k in sorted(now, key=now.get) if k not in new] == sorted(was, key=was.get), (was, now)
     assert sorted(set(now.values())) == list(range(len(set(now.values())))), now
-    assert '#define BOARD_MENU_PAGES 14u' in h and '{ .kind = MENU_ROW_BACK, .disabled = false }' in c
+    assert '#define BOARD_MENU_PAGES 11u' in h and '{ .kind = MENU_ROW_BACK, .disabled = false }' in c
     for name in ('', '_VOLUME', '_MUTE'):
         assert re.search(r'#define MENU_USE_AUDIO%s\s+MENU_USE_ABSENT\n' % name, h0), name
         assert re.search(r'#define MENU_USE_AUDIO%s\s+\d+u\n' % name, h), name

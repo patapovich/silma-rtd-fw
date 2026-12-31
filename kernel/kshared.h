@@ -250,7 +250,8 @@ extern volatile uint8_t DATA k_cur_ev;
  * DEBUG builds (not LAB): the live values of the OSD info pages (svc/svc_osd_live.c), here because
  * the linker area has no room. DP builds DC90-DD7F: these images have neither the core test nor the
  * frame lock log; the others DE00-DEEF. Not cleared at boot: svc_osd_live_reset() clears it with
- * every page it opens
+ * every page it opens. The release image with the USB-C input and the updater (layout L1b) has them
+ * there too
  */
 #if defined(SILMA_DP) && SILMA_DP
 #define X_OSD_LIVE 0xDC90u
@@ -302,6 +303,12 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_FIELDS_UP_LEN 12u     /* struct scaler_fields at DEF0, scaler_store behind it */
 #define X_STORE_PIC_LEN 8u      /* struct scaler_pic at DDEC */
 #define X_VRR_WIN_LEN   8u      /* struct svc_vrr_win at DDF4, behind it */
+/*
+ * Layout L1b images of the RL6492 with the USB-C input: the work arena DE00-DFBF
+ * (kernel/work_arena_dp_abs.s), whose place in the linker's window the updater has. These images
+ * have none of the other users of the two pages. Not cleared at boot
+ */
+#define X_WORK_DP 0xDE00u
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */

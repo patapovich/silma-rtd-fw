@@ -404,7 +404,7 @@ def menu_pages(leds=None, memory=False):
         die('%s: the first page is not %r' % (MENU, FIRST_PAGE))
     titles = [p['title'] for n, p in pages.items() if n not in osd_design.STAND_INS]
     by_title = {p['title']: n for n, p in pages.items() if p['title'] and n not in osd_design.STAND_INS}
-    out_pages, slot, looks, taken = [], 0, {}, {}
+    out_pages, slot, taken = [], 0, {}
     for n, p in pages.items():
         prow = []
         for r in p['rows']:
@@ -430,10 +430,8 @@ def menu_pages(leds=None, memory=False):
                 ch = osd_design.key_choices(r)
                 if r['value'] not in ch:
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
-                # the pages of the LED looks have the same rows and one is open at a time: they share the value slots; so do the rows
-                # that a page has from the one it stands in for
-                at = looks.setdefault(r['label'], slot) if n in osd_design.LED_LOOKS else taken.get(
-                    (osd_design.STAND_INS.get(n), r['label']), slot)
+                # the rows that a page has from the one it stands in for share its value slots
+                at = taken.get((osd_design.STAND_INS.get(n), r['label']), slot)
                 taken[(n, r['label'])] = at
                 d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=at, choices=ch)
                 slot += at == slot
@@ -576,8 +574,8 @@ def menu_cfg_files(board, pages, cons):
     away = other_items(item_names(memory))
     off = {(name, d['label']) for name, _t, prow in pages for d in prow if 'slot' in d and d['disabled']}
     have = {(name, d['label']) for name, _t, prow in pages for d in prow}
-    # so is a consumer of the LED pages on a board with fewer LEDs (osd_design.board_rows)
-    off |= {k for k in cons if k in away or (k[0] in osd_design.LED_PAGES and k not in have)}
+    # so is a consumer of the LED page on a board without LEDs (osd_design.board_rows)
+    off |= {k for k in cons if k in away or (k[0] == osd_design.LED_PAGE and k not in have)}
     absent = sorted({c for c in cons.values() if c != '-'})
     cons = {k: '-' if k in off else u for k, u in cons.items()}
     uses = ['none'] + sorted({c for c in cons.values() if c != '-'})
@@ -593,7 +591,7 @@ def menu_cfg_files(board, pages, cons):
                 if (name, d['label']) not in cons:
                     die('%s: no row for the item %s/%s' % (CONSUMERS, name, d['label']))
                 seen.add((name, d['label']))
-    gone = {k for k in set(cons) - seen if k not in away and k[0] not in osd_design.LED_PAGES}
+    gone = {k for k in set(cons) - seen if k not in away and k[0] != osd_design.LED_PAGE}
     if gone:
         die('%s: rows without a value item: %s' % (CONSUMERS, sorted(gone)))
     quick = menu_card_rows()
@@ -627,8 +625,7 @@ def menu_cfg_files(board, pages, cons):
     hdr = LICENCE + head + ['#ifndef ' + guard, '#define ' + guard, '', '#include "lib/osd_menu.h"', '']
     hdr += ['#define BOARD_MENU_PAGE_%s %du' % (cname(n), i) for i, (n, _t, _p) in enumerate(pages)]
     if osd_design.LED_PAGE not in names_of(pages):
-        hdr += ['/* a board without LEDs has no such pages */']
-        hdr += ['#define BOARD_MENU_PAGE_%s 0xFFu' % cname(n) for n in osd_design.LED_PAGES]
+        hdr += ['/* a board without LEDs has no such page */', '#define BOARD_MENU_PAGE_%s 0xFFu' % cname(osd_design.LED_PAGE)]
     hdr += ['#define BOARD_MENU_PAGES %du' % len(pages), '/* value slots of the number and enum rows */',
             '#define BOARD_MENU_SLOTS %du' % nslot,
             '/* the menu row the quick card shows (spec/keys/README.md "Quick adjust") */',

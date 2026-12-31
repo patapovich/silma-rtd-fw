@@ -11,11 +11,11 @@
 /* spec/board/pcb800869.md "M0 states" */
 #define LED_ST_BOOT             0u /* all dark */
 #define LED_ST_HOLDOFF          1u /* all lit */
-#define LED_ST_RUN              2u /* the same; user state Searching */
+#define LED_ST_RUN              2u /* the same; searching: the look No picture */
 #define LED_ST_SAFE             3u /* the same; one LED toggles */
 #define LED_SAFE_HALF_PERIOD_MS 500u
 /* factory state table, spec/board/pcb800869.md "M2 states" */
-#define LED_ST_SAVE   4u /* power saving; user state No signal */
-#define LED_ST_ACTIVE 5u /* picture active; user state Picture */
+#define LED_ST_SAVE   4u /* power saving; the look No picture */
+#define LED_ST_ACTIVE 5u /* picture active; the look With picture */
 
 #endif /* SILMA_SVC_LED_STATES_H */

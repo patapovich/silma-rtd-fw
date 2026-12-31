@@ -23,6 +23,7 @@ __sfr __at(0x8B) TL1;
 __sfr __at(0x8C) TH0;
 __sfr __at(0x8D) TH1;
 __sfr __at(0x8E) CKCON;
+__sfr __at(0x90) P1;
 __sfr __at(0x91) EXIF;
 __sfr __at(0xA8) IE;
 __sfr __at(0xB0) P3;
@@ -42,6 +43,8 @@ __sbit __at(0x8F) TF1;
 __sbit __at(0x8E) TR1;
 /* SFR.TCON.TR0: Timer0 run */
 __sbit __at(0x8C) TR0;
+/* SFR.P1.1: port 1 bit 1 */
+__sbit __at(0x91) P1_1;
 /* SFR.IE.EA: global interrupt enable */
 __sbit __at(0xAF) EA;
 /* SFR.IE.ET2: Timer2 interrupt enable */
@@ -71,7 +74,6 @@ __sbit __at(0xE8) EX2;
  */
 __sfr __at(0x84) DPL1;
 __sfr __at(0x85) DPH1;
-__sfr __at(0x90) P1;
 __sfr __at(0x92) MPAGE;
 __sfr __at(0x98) SCON0;
 __sfr __at(0x99) SBUF0;
@@ -599,6 +601,13 @@ static void sfr_dump_hi(void)
 #define SFR_P1_WR_OK 1
 #define SFR_P1_KEEP  0x00u
 #define SFR_P1_FIXED 0x00u
+/* SFR.P1.1 (RW bit 1): port 1 bit 1 */
+#define SFR_P1_1_MASK  0x02u
+#define SFR_P1_1_SHIFT 1
+#define SFR_P1_1_WIDTH 1
+#define SFR_P1_1_WR_OK 1
+#define SFR_P1_1_KEEP  0xFDu
+#define SFR_P1_1_FIXED 0x00u
 
 /* ---- SFR_EXIF: SFR 0x91 */
 #define SFR_EXIF_ADDR 0x91u

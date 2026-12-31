@@ -39,8 +39,7 @@
  *       never without V scale-up (design:interlace)
  * @pic_aspect: picture aspect the source sends (POLICY_PIC_*: AVI M1:M0 field; another value =
  *              none)
- * @store: images with the frame memory: 1 = it is proven, an input faster than the panel may be
- *         shown out of it at a rate of the panel's own
+ * @store: images with the frame memory: POLICY_STORE_*, what may be shown out of it
  */
 struct policy_in {
 	uint32_t pixel_khz;
@@ -88,16 +87,19 @@ struct policy_panel {
  * @lr_hz: display line rate, Hz
  * @dt_x256: frame-sync distance Dt, 1/POLICY_DT_UNIT input lines
  * @unit: POLICY_UNIT_* of @meas, @lim_lo and @lim_hi (design:refusal-facts; none with a plan)
- * @meas: the measured input value the refusal is about, in @unit
+ * @meas: the measured input value the refusal is about, in @unit. With a plan 0, but 1 in images
+ *        with the frame memory for a picture that would keep its shape out of a proven memory
  * @lim_lo: lowest value the image takes, in @unit (0 = no lower limit)
  * @lim_hi: highest value the image takes, in @unit (0 = no upper limit)
  * @in_half: images with bob: 1 = the input is a field, on average half a line longer than its V
  *           total (that of the shorter field; spec/video/interlace.md B6), else 0
  * @own_rate: images with the frame memory: 0 = the display follows the input, line by line;
  *            POLICY_OWN_LINES = it follows the input's frames with longer lines, @dv of them, and
- *            the picture comes out of the memory; else @dv, @dclk_khz and @lr_hz are a frame rate
- *            of the panel's own and the picture comes out of the memory, with at most this many
- *            columns / POLICY_OWN_COLUMNS or all of them (POLICY_OWN_ALL)
+ *            the picture comes out of the memory; POLICY_OWN_BARS = the same for a window that is
+ *            read faster than it is written, with as many columns as the memory is fast enough for
+ *            (POLICY_OWN_PIXELS_S); else @dv, @dclk_khz and @lr_hz are a frame rate of the panel's
+ *            own and the picture comes out of the memory, with at most this many columns /
+ *            POLICY_OWN_COLUMNS or all of them (POLICY_OWN_ALL)
  */
 struct mode_decision {
 	uint8_t reason;
@@ -131,6 +133,18 @@ struct mode_decision {
 #define POLICY_OWN_COLUMNS 8u    /* unit of mode_decision.own_rate */
 #define POLICY_OWN_ALL     0xFFu /* every column of the input is stored */
 #define POLICY_OWN_LINES   1u    /* less than any picture's columns */
+#define POLICY_OWN_BARS    2u    /* the same */
+/*
+ * pixels a second the memory takes and gives together, counted by the line rates
+ * of both sides (their blanks smooth it). A picture that needs more is stored with fewer columns
+ */
+#define POLICY_OWN_PIXELS_S 258000000ul
+
+/* policy_in.store */
+#define POLICY_STORE_NONE 0u /* not proven, or no memory: the line buffer alone */
+#define POLICY_STORE_ON   1u /* proven, the input keeps its frame rate */
+#define POLICY_STORE_VARY 2u /* proven, the input may change its V blank (design:vrr) */
+#define POLICY_STORE_TURN 3u /* proven, but no bars above and below: a turned picture */
 
 /* mode_policy_step(): the decision needs another step (no E_* code has this value) */
 #define POLICY_MORE 0xFFu

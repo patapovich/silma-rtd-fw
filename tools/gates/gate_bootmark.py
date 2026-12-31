@@ -373,9 +373,9 @@ def check_l1b(out, name, board, fmap, bt, maddr, mb, cend):
             bk = banks.get(r['bank'])
             if bk is None:
                 continue
-            if r['end'] != fm['code_top'] - 1 or r['crc'] != fwpkg.crc32(bk[fm['code_start']:r['end'] + 1]):
+            if r['end'] != fm['code_top'] - 1 or r['crc'] != fwpkg.crc32(bk[r['start']:r['end'] + 1]):
                 errs.append('B11 HEADER   bank %d row end 0x%04X CRC %08X: the file gives end 0x%04X CRC %08X' % (
-                    r['bank'], r['end'], r['crc'], fm['code_top'] - 1, fwpkg.crc32(bk[fm['code_start']:fm['code_top']])))
+                    r['bank'], r['end'], r['crc'], fm['code_top'] - 1, fwpkg.crc32(bk[r['start']:fm['code_top']])))
         if hdr['common_crc'] != fwpkg.crc32(home[:fm['common_size']]):
             errs.append('B11 HEADER   common area CRC %08X, the home bank gives %08X' % (
                 hdr['common_crc'], fwpkg.crc32(home[:fm['common_size']])))
@@ -395,7 +395,9 @@ def check_l1b(out, name, board, fmap, bt, maddr, mb, cend):
             continue
         diff = [x for x in range(cend + 1) if bk[x] != home[x]]
         hsize = hdr['size'] if hdr is not None and n == home_n else 0
-        free = [x for x in list(range(fm['hdr_at'] + hsize, fm['code_start'])) + list(range(bt['code_limit'], BANK))
+        # 0x7000-0x7FFF is 0xFF past the header, unless the bank's row says that its code begins there (UP.P.LOW)
+        start = next((r['start'] for r in hdr['rows'] if r['bank'] == n), fm['code_start']) if hdr is not None else fm['code_start']
+        free = [x for x in list(range(fm['hdr_at'] + hsize, start)) + list(range(bt['code_limit'], BANK))
                 if bk[x] != 0xFF]
         if diff:
             errs.append('%scommon area differs from the home bank at %d byte(s), first 0x%04X' % (tag, len(diff), diff[0]))
