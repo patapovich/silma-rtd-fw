@@ -1,0 +1,2 @@
+CPPCHECK     tests/host/test_sched.c:224: style:shadowFunction: Local variable 'start' shadows outer function
+# gate_style: 702 C files + 1 generated, 21 asm files: clang-format 0, asmfmt 0, checkpatch 0 (703 files, 0 findings, 1901 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 1 (0 of 2 runs from the cache)
