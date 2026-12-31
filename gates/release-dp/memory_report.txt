@@ -1,0 +1,104 @@
+INFO iram    last byte 0x3C, limit 0x7F: 67 bytes free (margin 16)
+INFO idata   last byte 0xF3, limit 0xFF: 12 bytes free (margin 4)
+INFO bits    32 in use of 128: 96 free (margin 32)
+INFO main    last byte 0x5BF3, limit 0x6EFF: 4876 bytes free (margin 512)
+INFO hicode  last byte 0xE85B, limit 0xFDFF: 5540 bytes free (margin 512)
+WARN bank1   last byte 0x1FDF1, limit 0x1FDFF: 14 bytes free (margin 512)
+INFO bank2   last byte 0x2FD72, limit 0x2FDFF: 141 bytes free (margin 0)
+INFO bank3   last byte 0x3F111, limit 0x3FDFF: 3310 bytes free (margin 0)
+INFO bank4   last byte 0x4F6A7, limit 0x4FDFF: 1880 bytes free (margin 512)
+WARN bank5   last byte 0x5EFE1, limit 0x5EFFF: 30 bytes free (margin 512)
+INFO bank6   last byte 0x6FB13, limit 0x6FDFF: 748 bytes free (margin 512)
+WARN bank7   last byte 0x7FD21, limit 0x7FDFF: 222 bytes free (margin 512)
+INFO xdata   last byte 0xF4BC, limit 0xFCFF: 2115 bytes free (margin 256)
+
+IRAM symbols: DSEG 21 B (21 named, 0 compiler temporaries), OSEG 82 B before overlay, 26 bits, ISEG 12 B; 14 B named by interrupt handlers
+area   size kind symbol                                       module                          refs threads
+DSEG     4B var  _k_tick                                      kernel_xram_abs                   31 isr_int2_wdt,isr_timer2,main
+DSEG     2B var  _hal_loops5                                  hal_delay                         14 ?,isr_int2_wdt,main
+DSEG     2B var  _k_age                                       kernel_xram_abs                   16 isr_int2_wdt,isr_timer2
+DSEG     1B var  _int2_ie                                     kernel_isr_int2_wdt                3 isr_int2_wdt
+DSEG     1B var  _int2_psw                                    kernel_isr_int2_wdt                2 isr_int2_wdt
+DSEG     1B var  _int2_sp                                     kernel_isr_int2_wdt                5 isr_int2_wdt
+DSEG     1B var  _k_cur_ev                                    kernel_xram_abs                    3 isr_int2_wdt,main
+DSEG     1B var  _k_cur_svc                                   kernel_xram_abs                    4 isr_int2_wdt,main
+DSEG     1B var  _k_dbg_arg                                   kernel_xram_abs                    0 -
+DSEG     1B var  _k_dbg_req                                   kernel_xram_abs                    1 main
+DSEG     1B var  _k_pnl_arg1                                  kernel_xram_abs                    1 main
+DSEG     1B var  _k_pnl_arg2                                  kernel_xram_abs                    1 main
+DSEG     1B var  _k_pnl_arg3                                  kernel_xram_abs                    1 main
+DSEG     1B var  _k_pnl_req                                   kernel_xram_abs                    2 main
+DSEG     1B var  _k_pnl_state                                 kernel_xram_abs                    3 main
+DSEG     1B var  _k_raw                                       kernel_xram_abs                    8 isr_exint0,isr_exint1,main
+OSEG     4B temp _band_estimate_sloc0_1_0                     lib_mode_policy                    7 main
+OSEG     4B temp _mccs_vfreq_sloc1_1_0                        lib_mccs                          56 main
+OSEG     4B temp _panel_dclk_khz_sloc0_1_0                    lib_panel                          8 ?
+OSEG     4B temp _phases_set_sloc2_1_0                        hal_bl_pwm                         8 main
+OSEG     2B temp _colour_gamma_cuts_sloc0_1_0                 ip_colour_srgb                     9 main
+OSEG     2B temp _colour_sathue_row_sloc0_1_0                 ip_colour_sathue                   3 main
+OSEG     2B temp _ddc_dp_edid_sloc0_1_0                       ip_ddc_ddc_dp                      6 main
+OSEG     2B temp _disp_scale_plan_sloc0_1_0                   lib_disp_plan                      4 main
+OSEG     2B temp _disp_scale_plan_sloc1_1_0                   lib_disp_plan                      4 main
+OSEG     2B temp _flash_allowed_sloc0_1_0                     ip_flash_flash                     4 main
+OSEG     2B temp _in_dp_timing_sloc0_1_0                      ip_dp_rx_in_dp                     4 main
+OSEG     2B temp _learn_good_sloc0_1_0                        lib_cdr_learn                      6 main
+OSEG     2B temp _mccs_vfreq_sloc0_1_0                        lib_mccs                          10 main
+OSEG     2B temp _mccs_vfreq_sloc2_1_0                        lib_mccs                          20 main
+OSEG     2B temp _msa_decode_sloc0_1_0                        ip_dp_rx_dp_stream                 6 main
+OSEG     2B temp _osd_bars_open_sloc1_1_0                     ip_osd_osd_bar                     3 main
+OSEG     2B temp _osd_row_runs_sloc1_1_0                      ip_osd_osd_tile_read              12 main
+OSEG     2B temp _osd_tile_read_sloc0_1_0                     ip_osd_osd_tile_read               4 main
+OSEG     2B temp _osd_value_cells_sloc0_1_0                   ip_osd_osd_tile_read               4 main
+OSEG     2B temp _osd_value_cells_sloc1_1_0                   ip_osd_osd_tile_read               4 main
+OSEG     2B temp _phases_set_sloc0_1_0                        hal_bl_pwm                         8 main
+OSEG     2B temp _row_put_sloc1_1_0                           ip_osd_osd                         8 main
+OSEG     2B temp _row_put_sloc2_1_0                           ip_osd_osd                         7 main
+OSEG     2B temp _scale_up_axis_sloc0_1_0                     lib_disp_plan                      4 main
+OSEG     2B temp _scaler_capture_window_sloc1_1_0             ip_scaler_scaler                   6 main
+OSEG     2B temp _svc_vcp_user_sloc0_1_0                      svc_svc_vcp                        4 main
+OSEG     2B temp _timers_update_sloc0_1_0                     kernel_sched                      15 main
+OSEG     2B temp _turn_run_sloc0_1_0                          ip_osd_osd                         6 main
+OSEG     1B temp _card_event_sloc0_1_0                        svc_svc_osd                        2 main
+OSEG     1B temp _dp_sink_update_sloc2_1_0                    lib_dp_sink                        2 main
+OSEG     1B temp _dprx_stream_poll_sloc1_1_0                  ip_dp_rx_dp_stream                 6 main
+OSEG     1B temp _hdmirx_clkdet_init_sloc0_1_0                ip_hdmi_rx_clkdet                  3 main
+OSEG     1B temp _key_event_begin_sloc0_1_0                   lib_key_event                      2 main
+OSEG     1B temp _meas_online_time_clk_sloc0_1_0              ip_measure_measure                 1 main
+OSEG     1B temp _meas_vsync_seen_sloc1_1_0                   ip_measure_measure                 3 main
+OSEG     1B temp _menu_change_value_sloc0_1_0                 lib_osd_menu                       7 main
+OSEG     1B temp _menu_change_value_sloc1_1_0                 lib_osd_menu                       3 main
+OSEG     1B temp _menu_change_value_sloc2_1_0                 lib_osd_menu                       6 main
+OSEG     1B temp _osd_bars_open_sloc0_1_0                     ip_osd_osd_bar                     2 main
+OSEG     1B temp _osd_page_edit_sloc0_1_0                     ip_osd_osd                         9 main
+OSEG     1B temp _osd_row_runs_sloc0_1_0                      ip_osd_osd_tile_read               3 main
+OSEG     1B temp _row_put_sloc0_1_0                           ip_osd_osd                         3 main
+OSEG     1B temp _rx_st_phy_sloc0_1_0                         svc_svc_hdmi                       3 main
+OSEG     1B temp _scaler_capture_window_sloc0_1_0             ip_scaler_scaler                   2 main
+OSEG     1B temp _slog_scan_begin_sloc0_1_0                   lib_settings_log                   8 main
+OSEG     1B temp _svc_hdmi_glitch_look_sloc0_1_0              svc_svc_hdmi_glitch                3 main
+BSEG     6b var  __frame_bits                                 frame_bits                       249 ?,isr_exint1,isr_timer1,main
+BSEG     1b var  _k_bl_dark                                   hal_bl_pwm                        11 isr_timer1,main
+BSEG     1b var  _k_bl_full                                   hal_bl_pwm                         7 isr_timer1,main
+BSEG     1b var  _k_bl_in_pulse                               hal_bl_pwm                         9 isr_timer1,main
+BSEG     1b var  _k_bl_new                                    hal_bl_pwm                        10 ?,isr_timer1,main
+BSEG     1b var  _k_bl_next_dark                              hal_bl_pwm                         7 isr_timer1,main
+BSEG     1b var  _k_bl_next_full                              hal_bl_pwm                         8 isr_timer1,main
+BSEG     1b var  _k_bl_run                                    hal_bl_pwm                         5 ?,isr_timer1,main
+BSEG     1b var  _k_bl_slow                                   hal_bl_pwm                         5 ?,isr_timer1,main
+BSEG     1b var  _k_bl_to_off                                 hal_bl_pwm                        10 isr_timer1,main
+BSEG     1b var  _k_checkin                                   kernel_xram_abs                    5 isr_timer2,main
+BSEG     1b var  _k_dbg_hold                                  kernel_xram_abs                    2 main
+BSEG     1b var  _k_dbg_open                                  kernel_isr_exint1                  3 isr_exint1,main
+BSEG     1b var  _k_dclk_up                                   kernel_xram_abs                   10 ?,isr_exint1,main
+BSEG     1b var  _k_ga_up                                     kernel_xram_abs                    5 isr_exint1,main
+BSEG     1b var  _k_pnl_aux_ok                                kernel_xram_abs                    2 isr_exint1,main
+BSEG     1b var  _k_pnl_eclk                                  kernel_xram_abs                    2 main
+BSEG     1b var  _k_pnl_stale                                 kernel_xram_abs                    1 main
+BSEG     1b var  _k_safe                                      kernel_xram_abs                    2 main
+BSEG     1b var  _k_tx_up                                     kernel_xram_abs                    7 isr_exint1,main
+BSEG     1b var  _k_wdt_stop                                  kernel_xram_abs                    2 isr_int2_wdt,isr_timer2
+ISEG     5B var  _gain                                        ip_colour_contrast                25 main
+ISEG     3B var  _blank                                       ip_scaler_scaler                  13 main
+ISEG     2B var  _tmr_base                                    kernel_sched                       5 main
+ISEG     1B var  _k_posted                                    kernel_sched                       6 main
+ISEG     1B var  _tmr_next                                    kernel_sched                       7 main
