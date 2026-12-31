@@ -233,6 +233,9 @@ $(error FRAMEMEM=1 goes with no VGA=1, DP=1, LAB=1 or crystal clock)
 endif
 endif
 VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),$(if $(VGA_OWN),$(BDIR),tests/host/boards/vga_emu))
+# 1: the image can receive a second HDMI connector (lib/hdmi2_image.h HDMI2_IMAGE; its files: the condition `debug mem` of
+# spec/build/modules.tsv)
+HDMI2_ON := $(if $(MEM_NW),$(filter 1,$(DEBUG)))
 
 # flash layout (spec/update/layout.md): l0 = the image's home bank is bank 0 (every bench image so far); l1b = home
 # bank 1 behind the fixed loader of bank 0, the HDCP key sector at 0xBF000 (decision D16). Own folder (-l1b); an
@@ -938,10 +941,10 @@ compile-rl6432 compile-rl6492: compile-%: $(GEN)/dbg_tables.h $(CFG)
 # and .h must equal a fresh generation (--check). The sequencer lib/seq.c is linked (appended after the kernel, HAL
 # and interrupt modules), the tables right after it (linked whole since their first caller, dptx_init)
 SEQ_SPEC := $(wildcard spec/chip/*/seq/*.tsv) $(REGS_SPEC) $(NW_SPEC) $(NW_PINS) chip/$(CHIP)/fields.h $(wildcard kernel/isr_*.c) \
-	kernel/tick.s chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h $(wildcard chip/$(CHIP)/seq_tables_dp.[ch] chip/$(CHIP)/seq_tables_vga.[ch] chip/$(CHIP)/seq_tables_mem.[ch])
+	kernel/tick.s chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h $(wildcard $(foreach s,dp vga mem hdmi2,chip/$(CHIP)/seq_tables_$(s).[ch]))
 $(GEN)/seq_tables.json: $(SEQ_SPEC) tools/gen_seq.py tools/gen_never_write.py tools/gen_regs.py $(CFG)
 	@mkdir -p $(GEN)
-	$(PYTHON) tools/gen_seq.py --check --json $@ $(if $(filter 1,$(SILMA_DP)),--with dp) $(if $(VGA_DIR),--with vga) $(if $(MEM_NW),--with mem)
+	$(PYTHON) tools/gen_seq.py --check --json $@ $(if $(filter 1,$(SILMA_DP)),--with dp) $(if $(VGA_DIR),--with vga) $(if $(MEM_NW),--with mem) $(if $(HDMI2_ON),--with hdmi2)
 
 seq:
 	$(foreach b,$(BOARDS),SILMA_BOARD=$(b) $(PYTHON) tools/gen_seq.py &&) true
@@ -957,7 +960,7 @@ $(GEN)/rxphy_bands.ok: $(RXPHY_SPEC) tools/gen_rxphy.py $(CFG)
 	@touch $@
 
 # the rows of the lock of the RL6432, whose lock is step tables with slots (tools/gen_rxrows.py)
-RXROWS_SPEC := $(wildcard spec/chip/$(CHIP)/rxphy_rows.tsv) $(wildcard chip/$(CHIP)/rxphy_rows.[ch]) $(REGS_SPEC) \
+RXROWS_SPEC := $(wildcard spec/chip/$(CHIP)/rxphy_rows.tsv) $(wildcard chip/$(CHIP)/rxphy_rows.[ch] chip/$(CHIP)/rxphy_port3_rows.[ch]) $(REGS_SPEC) \
 	chip/$(CHIP)/chip_cfg.h chip/$(CHIP)/seq_tables.h
 $(GEN)/rxphy_rows.ok: $(RXROWS_SPEC) tools/gen_rxrows.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1527,6 +1530,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_edid_feat
 	$(HT)/test_edid_feat_mem
 	$(HT)/test_ddc_second
+	$(HT)/test_port3
 	$(HT)/test_edid_caps_mem
 	$(HT)/test_audio
 	$(HT)/test_svc_audio
@@ -1847,7 +1851,7 @@ $(HT)/test_phase_window: tests/host/test_phase_window.c lib/phase_window.c lib/p
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_phase_window.c lib/phase_window.c
 $(HT)/test_svc_mem: tests/host/test_svc_mem.c svc/svc_mem.c svc/svc.h ip/mem/frame_mem.h lib/phase_window.c lib/phase_window.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DSVC_RX_REPLUG=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DSVC_RX_REPLUG=1 -DHDMI2_IMAGE=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
 $(HT)/test_svc_fields: tests/host/test_svc_fields.c svc/svc_fields.c svc/svc.h svc/svc_disp_int.h svc/svc_vrr.h ip/scaler/scaler.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_fields.c
@@ -2170,14 +2174,18 @@ $(HT)/test_svc_hdmi_cec: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS)
 	$(HOSTCC) $(HOSTCFLAGS) -DSVC_CEC_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
+# an image with a second HDMI connector; the chip of the host tests has none, so the source of the measure behind it gets its
+# number of the RL6432 here
+HDMI2_HOST := -DHDMI2_IMAGE=1 -D__bit=uint8_t -DMEAS_OFFLINE_SOURCE_SOURCE_HDMI_D3=3u
+
 # the receiver of an image that makes the hot-plug pulse of variable refresh itself (SVC_RX_REPLUG, design:vrr), on a board with a
 # second HDMI connector (lib/hdmi2_image.h)
-$(HT)/test_svc_hdmi_plug: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
+$(HT)/test_svc_hdmi_plug: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) ip/hdmi_rx/port3.h $(HTHDRS)
 	@mkdir -p $(HT)
 	# the frame memory for the receiver alone: the display service here is the one without
-	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DSILMA_FRAMEMEM=1 -DHDMI2_IMAGE=1 -Wmissing-prototypes -c -o $@.o tests/host/test_svc_hdmi.c
-	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DSILMA_FRAMEMEM=1 -DHDMI2_IMAGE=1 -Wmissing-prototypes -c -o $@_rx.o svc/svc_hdmi.c
-	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DHDMI2_IMAGE=1 -Wmissing-prototypes -o $@ $@.o $@_rx.o tests/host/fake_ip/fake_ip.c \
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DSILMA_FRAMEMEM=1 $(HDMI2_HOST) -Wmissing-prototypes -c -o $@.o tests/host/test_svc_hdmi.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 -DSILMA_FRAMEMEM=1 $(HDMI2_HOST) -Wmissing-prototypes -c -o $@_rx.o svc/svc_hdmi.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_RX_REPLUG=1 $(HDMI2_HOST) -Wmissing-prototypes -o $@ $@.o $@_rx.o tests/host/fake_ip/fake_ip.c \
 		$(filter-out svc/svc_hdmi.c,$(HOST_CORE_SRCS))
 
 # the receiver with the deep colour path of the DEBUG images (design:hdmi-deep) and its look for the source's word on
@@ -2307,6 +2315,19 @@ $(HT)/test_edid_feat: tests/host/test_edid_feat.c lib/edid_feat.c lib/edid_feat.
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_edid_feat.c lib/edid_feat.c $(PAIR_DIR)/edid_bytes.c \
 		$(PAIR_DIR)/edid_feat.c
+
+# the receiver's drivers compiled for the second HDMI connector against the ones of the first, access by access
+PORT3_SRCS := ip/hdmi_rx/mac.c ip/hdmi_rx/clkdet.c ip/hdmi_rx/port3.c lib/seq.c chip/rl6432/seq_tables.c chip/rl6432/seq_tables_hdmi2.c
+PORT3_COPIES := ip/hdmi_rx/mac_port3.c ip/hdmi_rx/clkdet_port3.c
+host-test: $(HT)/test_port3
+$(HT)/test_port3: tests/host/test_port3.c tests/host/port3_host.h $(PORT3_SRCS) $(PORT3_COPIES) ip/hdmi_rx/port3.h ip/hdmi_rx/port3_copy.h \
+		ip/hdmi_rx/mac.h ip/hdmi_rx/mac_port.h ip/hdmi_rx/clkdet.h ip/hdmi_rx/clkdet_irq.h lib/hdmi2_image.h lib/seq.h hal/reg.h \
+		chip/rl6432/chip_fields.h chip/rl6432/fields.h $(MADE)/rtd2556t_97/board.h $(MADE)/rtd2556t_97/board_wiring.h $(HTHDRS)
+	@mkdir -p $@.o
+	set -e; for f in $(PORT3_COPIES); do $(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 \
+		-include tests/host/port3_host.h -DPORT3_COPY_FILE -c -o $@.o/$$(basename $$f .c).o $$f; done
+	$(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 -include tests/host/port3_host.h \
+		-o $@ tests/host/test_port3.c $(PORT3_SRCS) $(foreach f,$(PORT3_COPIES),$@.o/$(notdir $(f:.c=.o)))
 
 # the EDID of a second HDMI connector, with the bytes of the board that has one
 host-test: $(HT)/test_ddc_second

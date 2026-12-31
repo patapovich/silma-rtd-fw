@@ -22,6 +22,7 @@
 #include "lib/mode_policy.h" /* struct mode_decision */
 #include "lib/mccs.h"
 #include "lib/policy_limits.h" /* POLICY_BOB, POLICY_PIC_* */
+#include "ip/hdmi_rx/port3.h"
 #include "lib/tmds_rate.h"
 #include "lib/video_timing.h"
 #include "svc/hr2.h"
@@ -4791,6 +4792,89 @@ static void test_replug(void)
 }
 #endif
 
+#if HDMI2_IMAGE
+/* the first call of @verb at or behind @from has @arg as its first argument */
+static bool called_with(const char *verb, int from, uint16_t arg)
+{
+	int i = fake_find(verb, (uint16_t)from);
+
+	return i >= 0 && fake_call_at((uint16_t)i)->arg[0] == arg;
+}
+
+static void ask_port(uint8_t p)
+{
+	fake_forget();
+	seen = 0u;
+	svc_hdmi_port = p;
+	svc_hdmi_run(EV_RX_PORT);
+}
+
+/*
+ * EV_RX_PORT: from a shown picture, twice the same, asleep, and before the start. The detector of
+ * the port that is left is unwatched before the verbs go to the other one, whose set-up begins with
+ * its clocks; both hot-plug lines stay as they are
+ */
+static void test_port(void)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	uint8_t p;
+	int at;
+
+	hdmirx_on_port3 = 0;
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(called_with("measure_start", 0, MEASURE_SRC_HDMI), "%s",
+	       "the first connector is measured after a start");
+	for (p = 1u; p < 2u; p--) {
+		EXPECT(SVC_IN_HDMI.known, "port %u: test set-up: locked", p);
+		ask_port(p);
+		at = fake_find("hdmirx_port_select", 0u);
+		EXPECT(at >= 0 && fake_call_at((uint16_t)at)->arg[0] == p &&
+			       fake_count("hdmirx_port_select") == 1u && watch_off_before(at),
+		       "port %u: selected with the old detector unwatched", p);
+		EXPECT(!SVC_IN_HDMI.known, "port %u: the old picture is given up", p);
+		EXPECT(before("hdmirx_port_select", "chip_pwr_down"),
+		       "port %u: the clocks from their first step", p);
+		EXPECT(fake_count("hdmirx_mac_init") == 0u && pending_ms() >= 0,
+		       "port %u: the set-up in passes of its own", p);
+		script_source(count_for_rate());
+		pump(EV_TIMER);
+		EXPECT(before("chip_pwr_up_step", "hdmirx_phy_init") &&
+			       before("hdmirx_phy_init", "hdmirx_mac_init"),
+		       "port %u: clocks, PHY, MAC", p);
+		fake_script("k_tmds_take", stable, 2u);
+		pump(EV_IRQ);
+		svc_hdmi_run(EV_DISP_ARMED);
+		EXPECT(SVC_IN_HDMI.known, "port %u: its source is locked", p);
+		EXPECT(called_with("measure_start", 0,
+				   p != 0u ? MEASURE_SRC_HDMI2 : MEASURE_SRC_HDMI),
+		       "port %u: measured at its own input", p);
+		for (at = 0; (at = fake_find("board_hdmi_hpd", (uint16_t)at)) >= 0; at++)
+			EXPECT(fake_call_at((uint16_t)at)->arg[0] != 0u,
+			       "port %u: no line goes low", p);
+	}
+
+	ask_port(0u);
+	EXPECT(fake_count("hdmirx_port_select") == 0u && SVC_IN_HDMI.known, "%s",
+	       "the port that is received already: the picture stays");
+
+	rx_to_sleep();
+	ask_port(1u);
+	EXPECT(fake_count("hdmirx_port_select") == 1u && pending_ms() == T_SLEEP_MS &&
+		       fake_find("chip_pwr_up_step", 0u) == -1,
+	       "%s", "asleep: the next look is at the new port, at its time");
+
+	hdmirx_on_port3 = 0;
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	svc_hdmi_run(EV_START);
+	ask_port(1u);
+	EXPECT(fake_count("hdmirx_port_select") == 1u, "%s", "a start under way: selected");
+	hdmirx_on_port3 = 0;
+}
+#endif
+
 int main(void)
 {
 	set_h_period();
@@ -4799,6 +4883,9 @@ int main(void)
 	test_replug();
 #if SILMA_FRAMEMEM
 	replug_no_memory();
+#endif
+#if HDMI2_IMAGE
+	test_port();
 #endif
 	if (SVC_RX_REPLUG)
 		return expect_summary("test_svc_hdmi (hot-plug pulse)");

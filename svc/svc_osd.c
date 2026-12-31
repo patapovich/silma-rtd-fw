@@ -1342,13 +1342,21 @@ static void build(void)
 	k_post(SVC_OSD, EV_OSD_STEP);
 }
 
+/*
+ * a page load: steps for OSD_PG_LOAD_PASS_MS of a handler call. One step a pass spent half the time
+ * of a load between the steps: the other services, the poll of the USB-C input
+ */
 static void font_step(void)
 {
+	uint8_t t0 = (uint8_t)k_now16();
+
 	if (osd_svc.phase != OSD_PH_FONT)
 		return;
-	if (!osd_page_step()) {
-		k_post(SVC_OSD, EV_OSD_STEP);
-		return;
+	while (!osd_page_step()) {
+		if ((uint8_t)((uint8_t)k_now16() - t0) >= OSD_PG_LOAD_PASS_MS) {
+			k_post(SVC_OSD, EV_OSD_STEP);
+			return;
+		}
 	}
 	/* a section the player refused (corrupt stream): the build goes on, the error stays */
 	if (osd_page_err() != E_OK)

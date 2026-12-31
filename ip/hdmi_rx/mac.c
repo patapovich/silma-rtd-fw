@@ -17,8 +17,13 @@
 #include "ip/hdmi_rx/mac.h"
 #include "lib/colour_image.h" /* SILMA_HDR_IN */
 #include "ip/hdmi_rx/mac_port.h"
+#include "ip/hdmi_rx/port3.h" /* RX_PORT3, RX_BANKED: this file is also compiled for port D3 */
 #include "lib/seq.h"
 #include "lib/video_timing.h"
+
+#ifndef MAC_IRQ_ACK /* mac_port3.c has its own */
+#define MAC_IRQ_ACK() hdmirx_mac_irq_ack()
+#endif
 
 /* one-bit fields (masks cleared or set whole: REG_FIELDS_OFF / REG_FIELDS_ON of hal/reg.h) */
 #define MAC_OFF 0u
@@ -53,9 +58,11 @@
 	       (uint8_t)(reg_rd(HDMIRX_VIDEO_SEEN_REG) & HDMIRX_VIDEO_SEEN_R_SEEN_KEEP) | \
 		       HDMIRX_VIDEO_SEEN_FIXED | (bits))
 
+#ifndef HDMIRX_PORT3_COPY /* port3.c has the one of the tables of port D3 */
 static struct {
 	struct seq_ctx seq;
 } XDATA mac;
+#endif
 
 /**
  * hdmirx_port_rd() - read a register behind the MAC port (ip/hdmi_rx only: PORT_RD())
@@ -177,8 +184,12 @@ static void mac_init_irq_off(void)
  *
  * Context: main.
  */
-void hdmirx_mac_init(uint8_t port)
+void hdmirx_mac_init(uint8_t port) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_init(port);
+		return;
+	}
 	(void)port;
 	(void)REG_CONST_CHECK(reg_fval(HDMIRX_CLKMEAS_CTRL_CLKV_MEAS_SEL, HDMIRX_LANE_CLOCK) !=
 			      HDMIRX_CLKMEAS_CTRL_CLKV_MEAS_SEL_CLOCK);
@@ -237,8 +248,12 @@ void hdmirx_mac_init(uint8_t port)
  *
  * Context: main.
  */
-void hdmirx_mac_input_restart(void)
+void hdmirx_mac_input_restart(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_input_restart();
+		return;
+	}
 	reg_upd(HDMIRX_INPUT_CTRL_REG, HDMIRX_INPUT_CTRL_ICCAF_MASK | INPUT_LANES, REG_FIELDS_OFF);
 	reg_upd(HDMIRX_INPUT_CTRL_REG, INPUT_LANES, REG_FIELDS_ON);
 	reg_fwr(HDMIRX_LANE_FIFO_RESET, MAC_ON);
@@ -260,10 +275,12 @@ void hdmirx_mac_input_restart(void)
  * Context: main.
  * Return: the count, 0 when the counter did not finish.
  */
-uint16_t hdmirx_mac_lane_count(uint8_t lane, uint16_t rate_100khz)
+uint16_t hdmirx_mac_lane_count(uint8_t lane, uint16_t rate_100khz) RX_BANKED
 {
 	uint8_t n;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_lane_count(lane, rate_100khz);
 	/* divider by rate, audio N/CTS, code MSB and restart bits 0 */
 	if (rate_100khz >= CHIP_TMDS_LANE_DIV_100KHZ)
 		PORT_UPD(HDMIRX_P_CLKMEAS_CTRL, LANE_CNT_CTRL,
@@ -302,8 +319,12 @@ uint16_t hdmirx_mac_lane_count(uint8_t lane, uint16_t rate_100khz)
  *
  * Context: main.
  */
-void hdmirx_mac_detect_restart(void)
+void hdmirx_mac_detect_restart(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_detect_restart();
+		return;
+	}
 	if (reg_frd(HDMIRX_MODE_CTRL_DVI))
 		reg_fwr(HDMIRX_MODE_CTRL_DVI, MAC_OFF);
 	SEEN_CLEAR(HDMIRX_VIDEO_SEEN_R_SEEN_CLEAR | HDMIRX_VIDEO_SEEN_G_SEEN_CLEAR |
@@ -315,7 +336,7 @@ void hdmirx_mac_detect_restart(void)
 	reg_wr_byte(HDMIRX_PKT_SEEN, HDMIRX_PKT_SEEN_PIS_AVI);
 	PORT_UPD(HDMIRX_P_DETECT, HDMIRX_P_DETECT_PIS2_MASK | HDMIRX_P_DETECT_PIS3_MASK,
 		 HDMIRX_P_DETECT_PIS2_CLEAR);
-	hdmirx_mac_irq_ack();
+	MAC_IRQ_ACK();
 }
 
 /**
@@ -327,8 +348,12 @@ void hdmirx_mac_detect_restart(void)
  *
  * Context: main (index port), after hdmirx_mac_init().
  */
-void hdmirx_mac_irq_ack(void)
+void hdmirx_mac_irq_ack(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_irq_ack();
+		return;
+	}
 	PORT_UPD(HDMIRX_P_IRQ_CTRL, HDMIRX_P_IRQ_CTRL_PENDING_MASK,
 		 HDMIRX_P_IRQ_CTRL_PENDING_CLEAR);
 }
@@ -347,8 +372,10 @@ void hdmirx_mac_irq_ack(void)
  * Return: HDMIRX_SIGNAL_HDMI, HDMIRX_SIGNAL_DVI (final call only) or HDMIRX_SIGNAL_NONE (no
  * HDMI flag yet, not final).
  */
-uint8_t hdmirx_mac_signal(bool final)
+uint8_t hdmirx_mac_signal(bool final) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_mac_signal(final);
 	if (reg_frd(HDMIRX_STATUS_HDMI)) {
 		reg_fwr(HDMIRX_MODE_CTRL_DVI, MAC_OFF);
 		return HDMIRX_SIGNAL_HDMI;
@@ -369,6 +396,8 @@ uint8_t hdmirx_mac_signal(bool final)
  */
 bool hdmirx_mac_hdmi_flag(void) BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_mac_hdmi_flag_hi();
 	return reg_frd(HDMIRX_STATUS_HDMI) != 0u;
 }
 
@@ -378,8 +407,10 @@ bool hdmirx_mac_hdmi_flag(void) BANKED
  * See seq/rx_mac_verify.tsv. Context: main.
  * Return: HDMIRX_SEEN_* bits (all five = 0xF8 on a good input; no syncs = DE only).
  */
-uint8_t hdmirx_mac_sync_seen(void)
+uint8_t hdmirx_mac_sync_seen(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_mac_sync_seen();
 	return reg_rd(HDMIRX_VIDEO_SEEN_REG) & (HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS);
 }
 
@@ -390,8 +421,12 @@ uint8_t hdmirx_mac_sync_seen(void)
  * spec/video/interlace.md D2-D3, reference build clears both before its field check),
  * the down-sample count and the other bits kept. Context: main.
  */
-void hdmirx_mac_field_clear(void)
+void hdmirx_mac_field_clear(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_field_clear();
+		return;
+	}
 	PORT_UPD(HDMIRX_P_VIDEO_CTRL, HDMIRX_P_VIDEO_CTRL_EOT_MASK | HDMIRX_P_VIDEO_CTRL_SE_MASK,
 		 HDMIRX_P_VIDEO_CTRL_EOT_CLEAR | HDMIRX_P_VIDEO_CTRL_SE_CLEAR);
 }
@@ -405,10 +440,13 @@ void hdmirx_mac_field_clear(void)
  *
  * Return: true when the latches say interlaced.
  */
-bool hdmirx_mac_field_toggled(void)
+bool hdmirx_mac_field_toggled(void) RX_BANKED
 {
-	uint8_t v = PORT_RD(HDMIRX_P_VIDEO_CTRL);
+	uint8_t v;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_field_toggled();
+	v = PORT_RD(HDMIRX_P_VIDEO_CTRL);
 	/* if / return, not a compare return (SDCC IRAM spill temporaries) */
 	if (REG_VTEST(HDMIRX_P_VIDEO_CTRL_EOT, v) == 0u ||
 	    REG_VTEST(HDMIRX_P_VIDEO_CTRL_SE, v) != 0u)
@@ -430,6 +468,8 @@ bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED
 {
 	uint8_t i;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_avi_hi(pb5);
 	if (!(reg_rd(HDMIRX_PKT_SEEN_REG) & HDMIRX_PKT_SEEN_PIS_AVI))
 		return false;
 	PORT_UPD(HDMIRX_P_CSC_AUTO, HDMIRX_P_CSC_AUTO_CSAM_MASK | HDMIRX_P_CSC_AUTO_PRDSAM_MASK,
@@ -455,8 +495,10 @@ bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED
  * Context: main.
  * Return: the byte; HDMIRX_AVI_NO_BYTE when no AVI InfoFrame was received since the last clear.
  */
-uint8_t hdmirx_mac_avi_repeat(void)
+uint8_t hdmirx_mac_avi_repeat(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_mac_avi_repeat();
 	if (!(reg_rd(HDMIRX_PKT_SEEN_REG) & HDMIRX_PKT_SEEN_PIS_AVI))
 		return HDMIRX_AVI_NO_BYTE;
 	reg_wr(HDMIRX_PKT_ADDR_REG, HDMIRX_AVI_BYTE1_INDEX + AVI_REPEAT_AT);
@@ -470,8 +512,10 @@ uint8_t hdmirx_mac_avi_repeat(void)
  * Return: HDMIRX_BPC_8 .. _16 (bits per component); HDMIRX_BPC_UNKNOWN = no packet or a reserved
  * code.
  */
-uint8_t hdmirx_mac_colour_depth(void)
+uint8_t hdmirx_mac_colour_depth(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_mac_colour_depth();
 	switch (reg_rd(HDMIRX_GCP_DEPTH_REG) & HDMIRX_GCP_DEPTH_DEPTH_MASK) {
 	case HDMIRX_GCP_DEPTH_DEPTH_BPC8:
 		return HDMIRX_BPC_8;
@@ -493,8 +537,12 @@ uint8_t hdmirx_mac_colour_depth(void)
  *
  * See seq/rx_mac_verify.tsv. Context: main.
  */
-void hdmirx_mac_video_out(bool on)
+void hdmirx_mac_video_out(bool on) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_video_out(on);
+		return;
+	}
 	if (!on) {
 		reg_upd(HDMIRX_OUT_EN_REG, VIDEO_OUTS, REG_FIELDS_OFF); /* the four outputs off */
 		return;
@@ -515,8 +563,12 @@ void hdmirx_mac_video_out(bool on)
  *
  * Context: main.
  */
-void hdmirx_mac_porch_ycc(void)
+void hdmirx_mac_porch_ycc(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_porch_ycc();
+		return;
+	}
 	reg_wr_byte(HDMIRX_PORCH_R_H, HDMIRX_PORCH_R_H_TMDS_ROUT_H_YCC);
 	reg_wr_byte(HDMIRX_PORCH_G_H, HDMIRX_PORCH_G_H_TMDS_GOUT_H_YCC);
 	reg_wr_byte(HDMIRX_PORCH_B_H, HDMIRX_PORCH_B_H_TMDS_BOUT_H_YCC);
@@ -537,8 +589,12 @@ void hdmirx_mac_porch_ycc(void)
  *
  * Context: main.
  */
-void hdmirx_mac_de_only(uint8_t on)
+void hdmirx_mac_de_only(uint8_t on) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_de_only(on);
+		return;
+	}
 	reg_upd(HDMIRX_INPUT_CTRL_REG, HDMIRX_INPUT_CTRL_DE_ONLY_MASK,
 		reg_fval_rt(HDMIRX_INPUT_CTRL_DE_ONLY, on));
 }
@@ -563,8 +619,12 @@ static void ced_on(void)
  *
  * Context: main, at RX_ACTIVE entry.
  */
-void hdmirx_mac_ced_start(uint16_t rate_mhz)
+void hdmirx_mac_ced_start(uint16_t rate_mhz) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_ced_start(rate_mhz);
+		return;
+	}
 	reg_ack_rb(HDMIRX_CED_CH0);
 	/* run-time bytes: the written fields hold no read-only bit (CH2 bit 4 stays 0) */
 	reg_wr(HDMIRX_CED_CH2_REG,
@@ -586,8 +646,12 @@ void hdmirx_mac_ced_start(uint16_t rate_mhz)
  *
  * Context: main.
  */
-void hdmirx_mac_ced_rearm(void)
+void hdmirx_mac_ced_rearm(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_ced_rearm();
+		return;
+	}
 	hdmirx_mac_ced_stop();
 	reg_ack_rb(HDMIRX_CED_CH0);
 	ced_on();
@@ -598,8 +662,12 @@ void hdmirx_mac_ced_rearm(void)
  *
  * See seq/rx_mac_lq.tsv (reference build input loss step). Context: main, on input loss.
  */
-void hdmirx_mac_ced_stop(void)
+void hdmirx_mac_ced_stop(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_ced_stop();
+		return;
+	}
 	reg_wr_byte(HDMIRX_CED_ENABLE,
 		    HDMIRX_CED_ENABLE_ERR_DET_EN_CH0_OFF | HDMIRX_CED_ENABLE_ERR_DET_EN_CH1_OFF |
 			    HDMIRX_CED_ENABLE_ERR_DET_EN_CH2_OFF | HDMIRX_CED_ENABLE_VALID_CH0_OFF |
@@ -616,10 +684,12 @@ void hdmirx_mac_ced_stop(void)
  * Context: main, once per LQ_POLL_MS.
  * Return: HDMIRX_CED_FLAG_CH0 / _CH1 / _CH2 bits.
  */
-uint8_t hdmirx_mac_ced_flags(void)
+uint8_t hdmirx_mac_ced_flags(void) RX_BANKED
 {
 	uint8_t flags = 0u;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_ced_flags();
 	if (reg_ftest(HDMIRX_CED_CH0_CED_UPDATE_CH0))
 		flags |= HDMIRX_CED_FLAG_CH0;
 	if (reg_ftest(HDMIRX_CED_CH1_CED_UPDATE_CH1))
@@ -638,8 +708,12 @@ uint8_t hdmirx_mac_ced_flags(void)
  *
  * Context: main, at RX_ACTIVE entry.
  */
-void hdmirx_mac_bed_start(void)
+void hdmirx_mac_bed_start(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_bed_start();
+		return;
+	}
 	PORT_UPD(HDMIRX_P_BED_CTRL, HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_MASK,
 		 HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X2);
 	PORT_UPD(HDMIRX_P_BED_MODE,
@@ -656,10 +730,12 @@ void hdmirx_mac_bed_start(void)
  *. Context: main, once per LQ_POLL_MS. Return: the error count of video and
  * data-island periods.
  */
-uint8_t hdmirx_mac_bed_errors(uint8_t XDATA *lines)
+uint8_t hdmirx_mac_bed_errors(uint8_t XDATA *lines) RX_BANKED
 {
 	uint8_t count;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_bed_errors(lines);
 	PORT_UPD(HDMIRX_P_BED_MODE, HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_MASK,
 		 HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_ON);
 	count = PORT_RD(HDMIRX_P_BED_COUNT);
@@ -674,8 +750,10 @@ uint8_t hdmirx_mac_bed_errors(uint8_t XDATA *lines)
  * ABSENT with the source output off; the CDR ready bits stay set without a
  * clock, so only no_clk_in is tested. Context: main. Return: true while the input clock is present.
  */
-bool hdmirx_mac_clock_present(void)
+bool hdmirx_mac_clock_present(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_mac_clock_present();
 	return reg_ftest(HDMIRX_CLK_STATUS_NO_CLK_IN) == HDMIRX_CLK_STATUS_NO_CLK_IN_PRESENT;
 }
 
@@ -690,8 +768,12 @@ bool hdmirx_mac_clock_present(void)
  *), or with the bits that turn the source's own low-going syncs (design:vrr); it
  * is the only writer of the two bits, as reference build writes them only there. Context: main.
  */
-void hdmirx_mac_sync_invert(bool h, bool v)
+void hdmirx_mac_sync_invert(bool h, bool v) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_mac_sync_invert(h, v);
+		return;
+	}
 	/* P02.AF.hs_inv / vs_inv; bit layout belief */
 	reg_upd(HDMIRX_MODE_CTRL_REG, HDMIRX_MODE_CTRL_VS_INV_MASK | HDMIRX_MODE_CTRL_HS_INV_MASK,
 		reg_fval_rt(HDMIRX_MODE_CTRL_HS_INV, h ? MAC_ON : MAC_OFF) |
@@ -709,10 +791,12 @@ void hdmirx_mac_sync_invert(bool h, bool v)
  * Context: main, with the link up.
  * Return: VIDEO_HSYNC_POSITIVE | VIDEO_VSYNC_POSITIVE (lib/video_timing.h).
  */
-uint8_t hdmirx_mac_sync_signs(void)
+uint8_t hdmirx_mac_sync_signs(void) RX_BANKED
 {
 	uint8_t signs = 0u;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_sync_signs();
 	if (reg_frd(HDCP_RX_CTRL_IHSP) == MAC_OFF)
 		signs |= VIDEO_HSYNC_POSITIVE;
 	if (reg_frd(HDCP_RX_CTRL_IVSP) == MAC_OFF)
@@ -731,10 +815,14 @@ uint8_t hdmirx_mac_sync_signs(void)
  */
 uint8_t hdmirx_mac_packet_watch(void) BANKED
 {
-	/* packets seen: P02.CC.pis */
-	uint8_t seen = reg_rd(HDMIRX_PKT_SEEN_REG);
-	uint8_t bits = 0u;
+	uint8_t seen;
+	uint8_t bits;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_packet_watch_hi();
+	/* packets seen: P02.CC.pis */
+	seen = reg_rd(HDMIRX_PKT_SEEN_REG);
+	bits = 0u;
 	if (seen & HDMIRX_PKT_SEEN_PIS_AVI)
 		bits |= HDMIRX_PKT_AVI;
 	if (seen & HDMIRX_PKT_SEEN_PIS_GCP)
@@ -785,6 +873,8 @@ uint8_t hdmirx_mac_hdr(void) BANKED
 {
 	uint8_t eotf;
 
+	if (RX_PORT3)
+		return hdmirx3_mac_hdr_hi();
 	if (PORT_RD(HDMIRX_P_SLOT3_TYPE) != HDMIRX_P_SLOT3_TYPE_PT3_DRM) {
 		PORT_WR(HDMIRX_P_SLOT3_TYPE, HDMIRX_P_SLOT3_TYPE_PT3_DRM);
 		MAC_DRM_CLEAR();

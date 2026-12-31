@@ -12,6 +12,7 @@
 #include "chip_seq.h"
 #include "hal/reg.h"
 #include "ip/measure/measure.h"
+#include "lib/hdmi2_image.h"
 #include "lib/input_image.h"
 #include "lib/long_div.h"
 #include "lib/seq.h"
@@ -152,6 +153,27 @@ static void meas_v_pulse(struct video_timing XDATA *t)
 	t->v_sync = n;
 }
 
+/*
+ * a second HDMI connector (port D3 of the RL6432): the front's table chose the receiver of the
+ * first one. Its width comes out one pixel short (1919 of 1920), so an odd one is
+ * one too few; the first receiver counts right, and an odd width of it is the source's own
+ */
+#if HDMI2_IMAGE
+#define MEAS_ODD         1u
+#define MEAS_IS_SECOND() (reg_frd(MEAS_OFFLINE_SOURCE_SOURCE) == MEAS_OFFLINE_SOURCE_SOURCE_HDMI_D3)
+static void meas_front_second(uint8_t source)
+{
+	if ((source & MEASURE_SRC_PORT) == MEASURE_SRC_HDMI2)
+		reg_fwr_name(SCALER_FMTCONV_IN_SEL_PATH0_INPUT,
+			     SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D3);
+}
+
+#define meas_width_lost(n) (MEAS_IS_SECOND() ? ((n) & MEAS_ODD) : 0u)
+#else
+#define meas_front_second(source) ((void)(source))
+#define meas_width_lost(n)        ((n) & 0u)
+#endif
+
 #if SILMA_DP
 void measure_input_dp(void) BANKED
 {
@@ -180,6 +202,7 @@ void measure_start(uint8_t source)
 	else
 		reg_fwr(MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2, MEAS_OFF);
 	reg_fwr_rt(MEAS_OFFLINE_SOURCE_SOURCE, source & MEASURE_SRC_PORT);
+	meas_front_second(source);
 	(void)seq_play(seq_meas_stop, &meas.seq); /* stop the off-line measure */
 	meas.phase = MEAS_PH_RESET;
 }
@@ -291,6 +314,7 @@ void measure_read(struct video_timing XDATA *t)
 	/* H active, digital path */
 	n = meas_count(reg_frd(MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D),
 		       reg_rd(MEAS_OFFLINE_HACTIVE_D_L_REG));
+	n += meas_width_lost(n);
 	t->h_active = n;
 	t->pixel_khz = 0u;
 	meas_h_pulse(t);

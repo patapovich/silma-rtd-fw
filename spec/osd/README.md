@@ -155,7 +155,9 @@ uploads it, so a new page costs about 1 byte per letter of its texts in place of
   byte. The other tiles (slider ends, digits, clear tiles) stay in the tile pool.
 - Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (a pixel that two letters ink gets the bits of
   both; it happens at some text sizes of a made panel, never in the drawn tiles) and writes the 216 bytes to the port. A text tile is a
-  page step of its own, up to `page_step_tiles` of them in one step (driver.tsv `text_step_us`). A page loads in 0.5-0.9 of the time of the stored tiles (emu2
+  page step of its own (driver.tsv `text_step_us`); a load repeats its steps for `load_pass_ms` of each handler call. Each main loop pass
+  between two calls costs 1 to 2.5 ms more on the board (the poll of the USB-C input, the HDMI look, their code read from the flash again):
+  with one step a pass the front page took 254 ms to load in a USB-C image, 206 ms with the steps of 3 ms. A page loads in 0.5-0.9 of the time of the stored tiles (emu2
   2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180); the
   packed letters take 5 % more (picture page 206 to 218 ms at 0, emu2 2026-12-27). On the board every shown window of the pages info,
   picture, quick and audio at 0 / 90 / 180 / 270 has the display CRC of the image with unpacked letters.

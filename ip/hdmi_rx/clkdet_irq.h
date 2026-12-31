@@ -11,6 +11,7 @@
 #include "chip_fields.h"
 #include "hal/reg.h"
 #include "ip/hdmi_rx/clkdet.h"
+#include "lib/hdmi2_image.h"
 
 /* an interrupt is pending where its enable and its flag are both 1 */
 #define CLKDET_STABLE_PEND \
@@ -59,5 +60,32 @@
 		   (reg_frd(HDMIRX_DET_CTRL_UNSTABLE_IRQ_EN) ? CLKDET_ST_UNSTABLE_EN : 0u) |   \
 		   (reg_frd(HDMIRX_DET_CTRL_START) ? CLKDET_ST_RUN : 0u) |                     \
 		   (reg_frd(HDMIRX_DET_CTRL_DONE) ? CLKDET_ST_DONE : 0u)))
+
+/*
+ * Interrupt-safe (L9): the same two for the detector of a second HDMI connector (port D3 of the
+ * RL6432, lib/hdmi2_image.h). The port that is not received has both enables 0, so its flags never
+ * count, and the handler needs to know nothing of the ports
+ */
+#if HDMI2_IMAGE
+#define hdmirx3_clkdet_irq_pending()                                                \
+	((uint8_t)(((REG8(HDMIRX_PORT3_DET_STABLE_IRQ_REG) & CLKDET_STABLE_PEND) == \
+				    CLKDET_STABLE_PEND ?                            \
+			    CLKDET_IRQ_STABLE :                                     \
+			    0u) |                                                   \
+		   ((REG8(HDMIRX_PORT3_DET_CTRL_REG) & CLKDET_UNSTABLE_PEND) ==     \
+				    CLKDET_UNSTABLE_PEND ?                          \
+			    CLKDET_IRQ_UNSTABLE :                                   \
+			    0u)))
+#define hdmirx3_clkdet_irq_mask_ack(p)                                                            \
+	((((p) & CLKDET_IRQ_STABLE) ? (reg_fwr(HDMIRX_PORT3_DET_STABLE_IRQ_STABLE_IRQ_EN, false), \
+				       reg_clear(HDMIRX_PORT3_DET_STABLE_IRQ_STABLE_FLAG)) :      \
+				      (void)0),                                                   \
+	 (((p) & CLKDET_IRQ_UNSTABLE) ? (reg_fwr(HDMIRX_PORT3_DET_CTRL_UNSTABLE_IRQ_EN, false),   \
+					 reg_clear(HDMIRX_PORT3_DET_CTRL_UNSTABLE_FLAG)) :        \
+					(void)0))
+#else
+#define hdmirx3_clkdet_irq_pending()   0u
+#define hdmirx3_clkdet_irq_mask_ack(p) ((void)(p))
+#endif
 
 #endif /* SILMA_IP_HDMI_RX_CLKDET_IRQ_H */

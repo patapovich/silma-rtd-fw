@@ -23,7 +23,7 @@ fade_keep_ms	700	ms after the last display enable stop seen, while a page is sho
 card_default_release	1	boot value of the setting "Notifications" in a release build (1 = On: the card after a new lock or mode change)
 card_default_debug	1	boot value of the setting "Notifications" in a DEBUG build (1 = On: the card after a new lock or mode change)
 page_step_bytes	64	unpacked bytes per page program step (EV_OSD_STEP handler); a step emits at most 64 - 1 + 128 B (one zero run past the count) and completes at most one 180 tile
-page_step_us	4000	us, upper bound of one EV_OSD_STEP handler of a page load, the last one with osd_page_place, blend and engine on included; under the 5 ms handler limit of kernel/k.h
+page_step_us	4950	us, upper bound of one EV_OSD_STEP handler of a page load: page program steps begun until load_pass_ms, then the last of them; the call that ends the load has osd_page_place, blend and engine on instead of a long step; under the 5 ms handler limit of kernel/k.h
 first_pass_us	450	us, upper bound of the show handler (svc_osd build(): off state, osd_page_open, the first step posted)
 page_value_us	2200	us, upper bound of one osd_page_value (C5 0C, svc_osd_redraw_value, the live choice rows): map cell writes of one value change; the slowest is a number item composed at run time (osd_value_cells, bank 2); fast enough for key repeat
 step_cycles_per_byte	225	cycles per unpacked byte of a page step; holds for the map words stored as changes too (sink SRAM_MAP, README.md "Map words in the stream"): the slowest step without a text tile takes 30153 cycles for 161 bytes = 187 a byte (emu2 2026-12-25, pages picture, colour, white, menu at 0, 90, 180)
@@ -34,12 +34,12 @@ meas_step_lines_max	92	16 B code lines, emu2: the most one page step without osd
 meas_last_lines_max	146	16 B code lines, emu2: the last page step (osd_page_place + step) at 180
 meas_step64_us	1856	us, emu2: worst page step at 64 B per step (picture page at 180, a step that completes a 180 tile, interrupts taken in the step included); under the 3058 us of page_step_bytes
 meas_last64_us	953	us, emu2: last page step at 64 B per step (osd_page_place + step, picture page at 180); under page_step_us
-page_step_tiles	3	tiles of a text put together in one page program step at most (osd_text_tile; EV_OSD_STEP handler)
-text_step_us	3200	us, upper bound of a page step that puts up to page_step_tiles tiles of a text together (osd_text_tile) at 0 / 90 / 270; at 180 the turned tiles make it page_step_us
-meas_text_step_cyc	57422	cycles, emu2: the slowest page step of the pages details, led and white at 90 and 270 (page led; at 0 60266 cycles with 110 lines = 3079 us), interrupts not counted, DEBUG image
-meas_text_step_lines	168	16 B code lines, emu2: what that step touched
-meas_page_step_cyc	77479	cycles, emu2: the slowest page step of the pages details, led and white at 180 (page led, turned text tiles), interrupts not counted, DEBUG image
-meas_page_step_lines	117	16 B code lines, emu2: what that step touched
+load_pass_ms	3	ms after the start of its handler call at which a page load begins no further page program step (EV_OSD_STEP repeats steps until then; at most this + the longest step), so the services, the poll of the USB-C input and the refill of the code cache between two handler calls come fewer times in a load
+text_step_us	1900	us, upper bound of a page step that puts one tile of a text together (osd_text_tile) at 0 / 90 / 270; at 180 the turned tile is meas_page_step_cyc
+meas_text_step_cyc	33253	cycles, emu2: the slowest page step of every page at 0, 90 and 270 (page signal at 90), interrupts not counted, DEBUG DP image
+meas_text_step_lines	109	16 B code lines, emu2: what that step touched
+meas_page_step_cyc	29888	cycles, emu2: the page step of every page at 180 that takes longest with its code lines (page start1), interrupts not counted, DEBUG DP image; the most cycles, 35263, are a step of the page signal with 78 lines, 1842 us
+meas_page_step_lines	183	16 B code lines, emu2: what that step touched
 ready_us	3000	us, upper bound of osd_page_ready (svc_osd page_waits, no edge wait in that call): the page directory, the bars and the pill in their places, off, and what osd_page_unshut writes, read
 unshut_us	800	us, upper bound of osd_page_unshut after osd_page_ready (the new page of a page change, after the edge wait of fade_edge_wait_ms, 4.8 ms together): port writes only
 boot_nonreset_writes	1	off-state writes before the first page (svc_osd build(), osd_setup; not at EV_START, which runs before the group-A ready check: emu2 E1a.3, 2026-12-14) whose value differs from the reset value

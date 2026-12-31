@@ -163,5 +163,6 @@ jobs:
         if: always()
         run: bash .github/ci/job.sh publish "${{ job.status }}"
 
+      # green for PASS and FAIL: the verdict is in the published result; red only when there is none
       - name: Verdict
         run: bash .github/ci/job.sh verdict

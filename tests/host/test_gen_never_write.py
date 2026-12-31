@@ -53,8 +53,14 @@ with tempfile.TemporaryDirectory() as d:
                            capture_output=True, text=True, env=dict(os.environ, SILMA_BOARD='rtd2556t_97'))
         check(r.returncode == 0, 'generator failed for the frame memory: ' + r.stderr)
         sets.append(json.load(open(os.path.join(d, 'nw_rules.json')))['rules'])
-MEM_KEYS = {'MEM.SUPPLY', 'MEM.SUPPLY.PIN', 'MEM.PLL', 'MEM.CTRL', 'MEM.STORE', 'M1A.SYSCLK'}
+MEM_KEYS = {'M1B.SCDC.PORT3', 'M1B.HDCP.FLAGS3', 'MEM.SUPPLY', 'MEM.SUPPLY.PIN', 'MEM.PLL', 'MEM.CTRL', 'MEM.STORE', 'M1A.SYSCLK'}
 check([x for x in sets[1] if x['key'] not in MEM_KEYS] == [x for x in sets[0] if x['key'] not in MEM_KEYS], 'the frame memory changes its own rows only')
+# the receiver of a second HDMI connector is in these images only: one function sets it up, with the values of the first receiver
+PORT3 = [{x['key']: x for x in t if x['key'] in ('M1B.SCDC.PORT3', 'M1B.HDCP.FLAGS3', 'M1B.HDCP.PORT3')} for t in sets]
+check(sorted(PORT3[0]) == ['M1B.HDCP.PORT3'] and PORT3[0]['M1B.HDCP.PORT3'] == PORT3[1]['M1B.HDCP.PORT3'],
+      'the HDCP key port of the second receiver stays refused in every image')
+check(all('_hdmirx3_mac_init' in json.dumps(PORT3[1][k]) and '_hdmirx_mac_init' not in json.dumps(PORT3[1][k])
+          for k in ('M1B.SCDC.PORT3', 'M1B.HDCP.FLAGS3')), 'the set-up of the second receiver alone')
 for a in (0xFE1F, 0x102F):
     check(any(x['first'] <= a <= x['last'] and x['kind'] == 'refuse' for x in sets[0]) and not any(x['first'] == a == x['last'] for x in sets[0]),
           '%04X is refused without the frame memory' % a)

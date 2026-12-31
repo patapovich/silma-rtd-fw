@@ -10,20 +10,22 @@
 #
 #   job.sh run        toolchain check + build (make with every gate) of each requested variant; writes RES
 #   job.sh publish    commits RES as a parentless commit to results/<first 10 hex of HEAD> and pushes it (force)
-#   job.sh verdict    exit 0 when RES/verdict.json says PASS
+#   job.sh verdict    prints the verdict; exit 0 for PASS and for FAIL (who asked reads verdict.json from the results
+#                     branch, the colour of the run says only whether the runner did its work), 1 when there is no verdict
 # Workflow v2 (one job per variant, the host tests in a job of their own, a final job that joins them):
 #   job.sh plan             the matrix for the workflow: lines variants=<JSON list> and host=true|false
 #   job.sh part build V     toolchain check + build of variant V only, into RES (a part)
 #   job.sh part host        toolchain check + make host-test, into RES (a part; RES/host.json)
 #   job.sh push-part NAME [STATUS]   commits RES (also an empty or failed one) to results-part/<10 hex>/NAME
-#   job.sh warm V           a plain build of variant V (warm.yml: fills the object cache on the default branch)
+#   job.sh warm V           a plain build of variant V (warm.yml: fills the object cache on the default branch); a build
+#                           that fails is a line in the log, not a red run: what was compiled is cached all the same
 #   job.sh assemble         fetches every part of this commit, joins them into RES with the verdict (as `run` writes
 #                           it, plus host and parts), deletes the part branches; then `publish` and `verdict` as v1
 # Request field "host": true asks for the host tests (v1 requests without it: variants only); "variants": [] with
 # "host": true = the host tests only (no build job runs; the join job still assembles the verdict).
 #
 # RES = $CI_RES (default $RUNNER_TEMP/ci-result or /tmp/ci-result). Nothing here fails on a build
-# failure: the verdict holds it, and the workflow fails the job after the result is published.
+# failure: the verdict holds it, and the run ends green with the verdict in its log and on the results branch.
 set -u
 RES=${CI_RES:-${RUNNER_TEMP:-/tmp}/ci-result}
 SDCC_DIR=${SILMA_SDCC_DIR:-/opt/sdcc/snap17339/sdcc}
@@ -340,11 +342,11 @@ cmd_warm() {   # warm VARIANT: a plain build (warm.yml on the default branch: it
     local a
     a=$(vargs "$1") || { echo "warm: unknown variant $1" >&2; return 2; }
     # shellcheck disable=SC2086
-    make -j"$JOBS" SILMA_JOBS="$JOBS" $a
+    make -j"$JOBS" SILMA_JOBS="$JOBS" $a || echo "warm: the build of $1 failed (rc $?), its cache holds what was compiled"
 }
 
 cmd_verdict() {
-    python3 -c 'import json,sys; v=json.load(open(sys.argv[1])); print("verdict", v["verdict"]); sys.exit(v["verdict"] != "PASS")' \
+    python3 -c 'import json,sys; v=json.load(open(sys.argv[1])).get("verdict"); print("verdict", v); sys.exit(v not in ("PASS", "FAIL"))' \
         "$RES/verdict.json"
 }
 

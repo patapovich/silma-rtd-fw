@@ -108,6 +108,11 @@
  * free SVC_HDMI bit). By SVC_MEM too, once, when no frame memory answers (svc/svc_mem.c)
  */
 #define EV_REPLUG 9u
+/*
+ * SVC_HDMI, posted by svc_hdmi_port_ask() (svc/svc.h; images with a second HDMI connector): receive
+ * the connector svc_hdmi_port from now on (the next free SVC_HDMI bit)
+ */
+#define EV_RX_PORT 10u
 /* SVC_DBG: seek the display blank for a colour stage write (BL-255; the next free bit) */
 #define EV_COLOUR_SYNC 4u
 /* SVC_DISP event bits (its own space; 0/1 = EV_START/EV_TIMER, so the first free is 2) */

@@ -513,8 +513,8 @@
 #define OSD_PG_STEP_BYTES 64u
 /* the section of a program that starts with the row commands, SRAM word 0 [page_program] */
 #define OSD_PG_SEC_ROWS 2u
-/* tiles of a text put together per upload step [spec/osd/driver.tsv page_step_tiles] */
-#define OSD_PG_STEP_TILES 3u
+/* a load begins no step later in its handler call, ms [spec/osd/driver.tsv load_pass_ms] */
+#define OSD_PG_LOAD_PASS_MS 3u
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 5247u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */

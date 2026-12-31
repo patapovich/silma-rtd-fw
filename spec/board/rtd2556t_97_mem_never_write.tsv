@@ -1,4 +1,6 @@
 key	target	mask	allowed	rule	reason	check
+M1B.SCDC.PORT3	P72:0x7219	0x80	0x00 by a read-modify-write of bit 7 alone, only in hdmirx3_mac_init	as M1B.SCDC.ADDR, the receiver of the second HDMI connector	the HDMI 2.0 status channel is off by its enable bit alone	static
+M1B.HDCP.FLAGS3	P72:0x72A9	0xFF	0xE4 only in hdmirx3_mac_init	whole-byte writes only, as M1B.HDCP.FLAGS, the receiver of the second HDMI connector	event flags cleared by their 1s, watchdog and interrupt off	static
 MEM.SUPPLY	MCU:0xFE1F	0xFF	0x01 by frame_mem_supply only	only the level 1, before the pin drives; never 0	P7.7 is taken for the switch of the memory's supply: with it driven high the memory answers, before that it was silent. Never driven low: what that does to the board is not known	static
 MEM.SUPPLY.PIN	P10:0x102F	0xFF	0x01 by frame_mem_supply only	push-pull, only behind the level 1	as MEM.SUPPLY	static
 MEM.PLL	P00:0x00F5..0x00FF	0xFF	any value by frame_mem_seq	only by the step tables of seq/tables_mem.tsv, only in an image with the frame memory	the clock of the frame memory	static

@@ -8572,6 +8572,12 @@ CSRCS := \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
 	ip/ddc/ddc_feat.c \
+	ip/hdmi_rx/port3.c \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
+	chip/$(CHIP)/rxphy_port3_rows.c \
+	ip/hdmi_rx/clkdet_port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
@@ -8699,6 +8705,8 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	svc/svc_panel_power.c \
 	lib/seq.c \
 	lib/tmds_rate.c \
@@ -8723,6 +8731,8 @@ HICODE_SRCS := \
 	ip/mem/mem_seq.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	svc/svc_panel_power.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -8771,6 +8781,7 @@ BANK4_SRCS := \
 	lib/bl_duty.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
+	ip/hdmi_rx/clkdet_port3.c \
 	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
@@ -8791,6 +8802,8 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c
 BANK6_SRCS := \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
 	svc/svc_osd_live.c \
 	svc/svc_start.c \
 	svc/svc_panel_psave.c \
@@ -9152,6 +9165,12 @@ CSRCS := \
 	kernel/wdt_dbg.c \
 	lib/rate_window.c \
 	ip/ddc/ddc_feat.c \
+	ip/hdmi_rx/port3.c \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
+	chip/$(CHIP)/rxphy_port3_rows.c \
+	ip/hdmi_rx/clkdet_port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
@@ -9277,6 +9296,8 @@ ASRCS := \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	svc/svc_panel_power.c \
 	lib/seq.c \
 	lib/tmds_rate.c \
@@ -9301,6 +9322,8 @@ HICODE_SRCS := \
 	ip/mem/mem_seq.c
 HICONST_SRCS := \
 	svc/svc_panel_dbg.c \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	svc/svc_panel_power.c \
 	chip/$(CHIP)/seq_tables.c \
 	lib/tmds_rate.c \
@@ -9348,6 +9371,7 @@ BANK4_SRCS := \
 	lib/mode_policy.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
+	ip/hdmi_rx/clkdet_port3.c \
 	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
@@ -9368,6 +9392,8 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c
 BANK6_SRCS := \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
 	svc/svc_osd_live.c \
 	svc/svc_start.c \
 	svc/svc_panel_psave.c \

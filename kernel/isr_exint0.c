@@ -25,6 +25,7 @@
 /* sources the handler served besides the clock detector (local bits) */
 #define NAMED_AKSV  0x01u
 #define NAMED_WATCH 0x02u
+#define NAMED_PORT3 0x04u /* the detector of the second HDMI connector */
 
 /**
  * isr_exint0() - INT0 handler: the receiver's clock detector and its on-line timing watch
@@ -63,6 +64,16 @@ void isr_exint0(void) __interrupt(VEC_INT0)
 		chip_watch_irq_mask();
 		named |= NAMED_WATCH;
 		K_RAW_POST(K_RAW_MEAS);
+	}
+	if (HDMI2_IMAGE) { /* the detector of the second HDMI connector, as the first one below */
+		pending = hdmirx3_clkdet_irq_pending();
+		/* cppcheck-suppress knownConditionTrueFalse ; images without that connector */
+		if (pending != 0u) {
+			hdmirx3_clkdet_irq_mask_ack(pending);
+			k_tmds_irq |= pending;
+			named |= NAMED_PORT3;
+			K_RAW_POST(K_RAW_TMDS);
+		}
 	}
 	/* the detector's enable-and-flag pairs (P02.EF bits 7:6, P02.E6 bits 1 / 2) */
 	pending = hdmirx_clkdet_irq_pending();

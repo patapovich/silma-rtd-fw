@@ -481,6 +481,36 @@ static void test_card_place(void)
 }
 
 /* every orientation in release and DEBUG builds alike (spec/osd/README.md "Rotation") */
+#define LOAD_STEPS 6u
+
+/*
+ * a page load: the handler call repeats the steps for OSD_PG_LOAD_PASS_MS, then the next pass goes
+ * on; a long step stays alone; the last step ends the load in the same call
+ */
+static void test_load_pass(void)
+{
+	static const uint16_t steps[LOAD_STEPS] = { 0u, 0u, 0u, 0u, 0u, 1u };
+
+	start();
+	fake_step_ms = 1u;
+	fake_script("osd_page_step", steps, LOAD_STEPS);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	fake_forget();
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(fake_count("osd_page_step"), OSD_PG_LOAD_PASS_MS);
+	EXPECT(last("k_post") > last("osd_page_step") && last("osd_page_place") < 0, "%s",
+	       "the next pass goes on");
+	fake_step_ms = OSD_PG_LOAD_PASS_MS;
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(fake_count("osd_page_step"), OSD_PG_LOAD_PASS_MS + 1u);
+	EXPECT(last("osd_page_place") < 0, "%s", "not whole yet");
+	fake_step_ms = 1u;
+	svc_osd_run(EV_OSD_STEP);
+	EXPECT_EQ(fake_count("osd_page_step"), LOAD_STEPS);
+	EXPECT(last("osd_page_place") > last("osd_page_step"), "%s", "the load ends with its step");
+}
+
 static void test_orient(void)
 {
 	start();
@@ -3711,6 +3741,7 @@ int main(void)
 	test_quick_menu();
 	test_place();
 	test_card_place();
+	test_load_pass();
 	test_orient();
 	test_choice();
 	test_turn();

@@ -33,6 +33,7 @@
 #include "ip/hdmi_rx/mac_deep.h"
 #include "ip/hdmi_rx/mac_vary.h"
 #include "ip/hdmi_rx/phy.h"
+#include "ip/hdmi_rx/port3.h"
 #include "ip/measure/measure.h"
 #include "ip/osd/osd.h"
 #include "ip/osd/osd_line.h"
@@ -85,6 +86,12 @@ extern struct panel_facts XDATA fake_panel_facts;
  * fake_now, which the test advances (not recorded: services read it often)
  */
 extern uint16_t fake_now;
+/*
+ * ms an osd_page_step() that does not end its program moves fake_now; fake_reset(): so long that a
+ * handler call makes one step
+ */
+#define FAKE_STEP_LONG_MS 100u
+extern uint8_t fake_step_ms;
 /*
  * the row the fake OSD player shows selected (osd_page_selected): a page program or a state change
  * list of the real player draws the built row; osd_page_select / _prep set it when taken

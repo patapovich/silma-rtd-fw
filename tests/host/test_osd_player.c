@@ -769,11 +769,12 @@ static void test_programs(void)
 	}
 	/*
 	 * a step writes at most OSD_PG_STEP_BYTES at the price of plain bytes (four for one) and
-	 * one run past them, or OSD_PG_STEP_TILES tiles of a text
+	 * one run past them, or one tile of a text
 	 */
-	EXPECT(worst <= OSD_PG_STEP_TILES * OSD_TILE_BYTES, "%lu data writes in one step", worst);
-	EXPECT(4u * OSD_PG_STEP_BYTES + OSD_TILE_ZR_RUN <= OSD_PG_STEP_TILES * OSD_TILE_BYTES, "%s",
-	       "the plain bytes of a step are fewer than its tiles");
+	EXPECT(worst <= 4u * OSD_PG_STEP_BYTES + OSD_TILE_ZR_RUN, "%lu data writes in one step",
+	       worst);
+	EXPECT(OSD_TILE_BYTES <= 4u * OSD_PG_STEP_BYTES + OSD_TILE_ZR_RUN, "%s",
+	       "a text tile is no more than the plain bytes of a step");
 }
 
 /*

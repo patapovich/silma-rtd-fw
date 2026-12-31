@@ -568,19 +568,12 @@ STATIC_ASSERT(OSD_PG_SINK_WINCTRL_B0 + 1u == OSD_PG_SINK_LUT &&
 		      OSD_PG_SINK_WINCTRL - 1u == OSD_PG_SINK_SRAM,
 	      "the port sinks come first");
 
-/*
- * the next tiles of the text entry, at most OSD_PG_STEP_TILES, put together from their letters in
- * code bank 3
- */
+/* the next tile of the text entry, put together from its letters in code bank 3 */
 static void text_step(void)
 {
-	uint8_t n = OSD_PG_STEP_TILES;
-
-	do {
-		osd_text_tile();
-		osd_rd.piece++;
-		osd_st.left--;
-	} while (--n != 0u && osd_st.left != 0u);
+	osd_text_tile();
+	osd_rd.piece++;
+	osd_st.left--;
 }
 
 /*

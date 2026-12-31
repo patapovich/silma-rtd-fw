@@ -12,6 +12,7 @@
 #include "chip_fields.h"
 #include "chip_seq.h"
 #include "hal/reg.h"
+#include "ip/hdmi_rx/port3.h" /* RX_PORT3 */
 #include "lib/seq.h"
 
 /* the detector's clock on, before the rest is set */
@@ -53,10 +54,17 @@ uint8_t chip_pwr_up_step(uint8_t group)
 		return STEP_FAIL;
 	}
 	if (chip_pwr.phase == PH_CHECK) {
-		reg_fwr(RXPHY_BIAS_CTRL_CK_BIAS_BOOST, true);
-		reg_fwr(RXPHY_BIAS_CTRL_POWER_SAVE, true);  /* 1 = the clock lane comes through */
-		reg_fwr(HDMIRX_DET_CLK_CTRL_REF_SEL, true); /* M2PLL / 13 */
-		reg_fwr(HDMIRX_DET_CLK_CTRL_CLK_EN, true);
+		if (RX_PORT3) { /* the same on the second connector */
+			reg_fwr(RXPHY_PORT3_BIAS_CTRL_CK_BIAS_BOOST, true);
+			reg_fwr(RXPHY_PORT3_BIAS_CTRL_POWER_SAVE, true);
+			reg_fwr(HDMIRX_PORT3_DET_CLK_CTRL_REF_SEL, true);
+			reg_fwr(HDMIRX_PORT3_DET_CLK_CTRL_CLK_EN, true);
+		} else {
+			reg_fwr(RXPHY_BIAS_CTRL_CK_BIAS_BOOST, true);
+			reg_fwr(RXPHY_BIAS_CTRL_POWER_SAVE, true);  /* 1 = clock lane through */
+			reg_fwr(HDMIRX_DET_CLK_CTRL_REF_SEL, true); /* M2PLL / 13 */
+			reg_fwr(HDMIRX_DET_CLK_CTRL_CLK_EN, true);
+		}
 		chip_pwr.phase = PH_CLOCK;
 		return T_REF_MS;
 	}

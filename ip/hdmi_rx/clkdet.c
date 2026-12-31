@@ -14,6 +14,7 @@
 #include "chip_sfr.h"
 #include "hal/reg.h"
 #include "ip/hdmi_rx/clkdet_irq.h"
+#include "ip/hdmi_rx/port3.h" /* RX_PORT3: this file is also compiled for port D3 */
 
 /*
  * widest window of the detector, in counts: about 24 to 353 MHz, the port limits -/+ 4 % (
@@ -40,6 +41,10 @@ void hdmirx_clkdet_window(uint16_t lo, uint16_t hi) BANKED
 	uint8_t hi_m = (uint8_t)(hi >> 8) & HDMIRX_DET_COUNT_M_COUNT_MASK;
 	uint8_t lo_m = (uint8_t)(lo >> 8) & HDMIRX_DET_COUNT_M_COUNT_MASK;
 
+	if (RX_PORT3) {
+		hdmirx3_clkdet_window(lo, hi);
+		return;
+	}
 	reg_fwr_rt(HDMIRX_DET_WINDOW_HI_M_HI, hi_m);
 	reg_fwr_rt(HDMIRX_DET_WINDOW_HI_L_HI, (uint8_t)hi);
 	reg_fwr_rt(HDMIRX_DET_WINDOW_LO_M_LO, lo_m);
@@ -56,6 +61,10 @@ void hdmirx_clkdet_init(void) BANKED
 {
 	bool ex0 = EX0;
 
+	if (RX_PORT3) {
+		hdmirx3_clkdet_init();
+		return;
+	}
 	reg_fwr(HDMIRX_DET_CLK_CTRL_CLK_EN, CLKDET_ON);  /* detector clock on */
 	reg_fwr(HDMIRX_DET_CLK_CTRL_REF_SEL, CLKDET_ON); /* reference = 26.984 MHz */
 	EX0 = 0;
@@ -89,6 +98,10 @@ void hdmirx_clkdet_watch(uint8_t what) BANKED
 {
 	bool ex0 = EX0;
 
+	if (RX_PORT3) {
+		hdmirx3_clkdet_watch(what);
+		return;
+	}
 	EX0 = 0;
 	reg_fwr(HDMIRX_DET_CTRL_UNSTABLE_IRQ_EN, CLKDET_OFF);
 	reg_fwr(HDMIRX_DET_STABLE_IRQ_STABLE_IRQ_EN, CLKDET_OFF);
@@ -118,11 +131,14 @@ uint16_t hdmirx_clkdet_count(void) BANKED
 {
 	uint8_t hi;
 
+	if (RX_PORT3)
+		return hdmirx3_clkdet_count();
 	reg_fwr(HDMIRX_DET_STABLE_LATCH, CLKDET_ON);
 	hi = reg_frd(HDMIRX_DET_COUNT_M_COUNT);
 	return (uint16_t)((uint16_t)hi << 8) | reg_rd(HDMIRX_DET_COUNT_L_REG);
 }
 
+#ifndef HDMIRX_PORT3_COPY /* no lock on the chip with port D3 counts the VCO of the CDR */
 /**
  * hdmirx_clkdet_vco_begin() - count the CDR VCO instead of the TMDS clock
  *
@@ -191,3 +207,4 @@ void hdmirx_clkdet_vco_restore(void) BANKED
 	reg_clear(HDMIRX_DET_CTRL_UNSTABLE_FLAG);
 	EX0 = ex0;
 }
+#endif

@@ -32,6 +32,7 @@ uint32_t fake_region_count[2];
 void (*fake_avi_fill)(uint8_t XDATA *pb5);
 uint16_t (*fake_lane_count_fill)(uint8_t lane);
 uint16_t fake_now;
+uint8_t fake_step_ms;
 uint32_t fake_den_per_us;
 uint32_t fake_den_t0_us;
 uint8_t fake_st[ST_SIZE];
@@ -67,6 +68,7 @@ void fake_reset(void)
 	fake_lane_count_fill = NULL;
 	memset(&fake_panel_facts, 0, sizeof(fake_panel_facts));
 	fake_now = 0;
+	fake_step_ms = FAKE_STEP_LONG_MS;
 	fake_den_per_us = 0u;
 	fake_den_t0_us = 0u;
 	memset(fake_st, 0, sizeof(fake_st));
@@ -698,7 +700,10 @@ uint8_t osd_page_open(uint8_t page, uint8_t orient)
 
 bool osd_page_step(void)
 {
-	return rec(__func__, 0, 0) != 0;
+	if (rec(__func__, 0, 0) != 0)
+		return true;
+	fake_now = (uint16_t)(fake_now + fake_step_ms);
+	return false;
 }
 
 void osd_page_place(void)
@@ -824,6 +829,20 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED
 void ddc_second_edid(void) BANKED
 {
 	(void)rec(__func__, 0, 0);
+}
+
+/* the second connector (ip/hdmi_rx/port3.h): the verbs of the drivers are the same on both */
+__bit hdmirx_on_port3;
+
+void hdmirx_port_select(uint8_t second)
+{
+	hdmirx_on_port3 = second != 0u;
+	(void)rec(__func__, second, 0);
+}
+
+uint8_t hdmirx3_clkdet_flags(void) BANKED
+{
+	return (uint8_t)rec(__func__, 0, 0);
 }
 #endif
 

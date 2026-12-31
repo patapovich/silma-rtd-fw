@@ -216,3 +216,6 @@ FRAME_STORE	cmd	0x4F	2	MEM	mem	path of the picture s = FRAME_STORE_OFF, _ON or _
 FRAME_STORE_OFF	arg	0	-	MEM	-	FRAME_STORE argument: the line buffer (the default)
 FRAME_STORE_ON	arg	1	-	MEM	-	FRAME_STORE argument: the frame memory
 FRAME_STORE_TURN	arg	2	-	MEM	-	FRAME_STORE argument: the frame memory, the picture turned by 180 degrees (highest code; the INT1 handler refuses a higher one)
+RX_PORT	cmd	0x50	2	MEM	mem	the HDMI connector p = RX_PORT_FIRST or RX_PORT_SECOND the picture comes from, until the next one or a restart; on its way through svc/svc_mem.c it waits for the end of the memory's start. Only on a board with two HDMI connectors. Refused while an earlier one waits
+RX_PORT_FIRST	arg	0	-	MEM	-	RX_PORT argument: the first connector (the default)
+RX_PORT_SECOND	arg	1	-	MEM	-	RX_PORT argument: the second connector (highest code; the INT1 handler refuses a higher one)

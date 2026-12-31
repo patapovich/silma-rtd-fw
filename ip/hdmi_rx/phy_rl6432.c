@@ -17,6 +17,7 @@
 #include "chip_seq.h"
 #include "hal/reg.h"
 #include "ip/hdmi_rx/phy.h"
+#include "ip/hdmi_rx/port3.h" /* RX_PORT3, RX_BANKED: this file is also compiled for port D3 */
 #include "lib/seq.h"
 
 /*
@@ -74,8 +75,12 @@ static struct {
  *
  * Context: main.
  */
-void hdmirx_phy_init(void)
+void hdmirx_phy_init(void) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_phy_init();
+		return;
+	}
 	(void)seq_play(seq_rx_phy_init, &rxphy.seq);
 }
 
@@ -85,8 +90,12 @@ void hdmirx_phy_init(void)
  *
  * Context: main.
  */
-void hdmirx_phy_term(bool on)
+void hdmirx_phy_term(bool on) RX_BANKED
 {
+	if (RX_PORT3) {
+		hdmirx3_phy_term(on);
+		return;
+	}
 	reg_upd(RXPHY_TERM_REG, RXPHY_TERM_EN_MASK, on ? RXPHY_TERM_EN_ALL_ON : RXPHY_TERM_EN_OFF);
 }
 
@@ -103,10 +112,14 @@ static const uint16_t CODE rxphy_from[CHIP_TMDS_BANDS] = CHIP_TMDS_BAND_LO_100KH
  *
  * Context: main.
  */
-void hdmirx_phy_lock_begin(uint8_t band, uint16_t tmds_count)
+void hdmirx_phy_lock_begin(uint8_t band, uint16_t tmds_count) RX_BANKED
 {
 	uint8_t i;
 
+	if (RX_PORT3) {
+		hdmirx3_phy_lock_begin(band, tmds_count);
+		return;
+	}
 	(void)tmds_count;
 	rxphy.phase = PH_FAILED;
 	if (band >= CHIP_TMDS_BANDS)
@@ -127,8 +140,10 @@ void hdmirx_phy_lock_begin(uint8_t band, uint16_t tmds_count)
  * Context: main, after hdmirx_phy_lock_begin().
  * Return: true when every data lane has its own VCO.
  */
-bool hdmirx_phy_on_analog(void)
+bool hdmirx_phy_on_analog(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_phy_on_analog();
 	return rxphy.analog;
 }
 
@@ -138,8 +153,10 @@ bool hdmirx_phy_on_analog(void)
  * Context: main, after hdmirx_phy_lock_step() returned STEP_DONE.
  * Return: 0 on the CMU's way, else HDMIRX_PHY_PATH_ANALOG | the VCO band found for lane 0.
  */
-uint8_t hdmirx_phy_cdr_path(void)
+uint8_t hdmirx_phy_cdr_path(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_phy_cdr_path();
 	return rxphy.analog ? (uint8_t)(HDMIRX_PHY_PATH_ANALOG | rxphy.vco) : 0u;
 }
 
@@ -192,8 +209,10 @@ static uint8_t rxphy_next(uint8_t phase, uint8_t ms)
  * Return: ms to wait before the next call, STEP_DONE when the data is out, STEP_FAIL for a row
  * outside the table.
  */
-uint8_t hdmirx_phy_lock_step(void)
+uint8_t hdmirx_phy_lock_step(void) RX_BANKED
 {
+	if (RX_PORT3)
+		return hdmirx3_phy_lock_step();
 	switch (rxphy.phase) {
 	case PH_SETUP:
 		seq_start(&rxphy.seq);

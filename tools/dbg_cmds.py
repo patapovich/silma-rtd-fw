@@ -63,6 +63,7 @@ CMDS = {
     'IR': (0x46, 3, 'DEBUG'),
     'CEC': (0x47, 3, 'DEBUG'),
     'FRAME_STORE': (0x4F, 2, 'MEM'),
+    'RX_PORT': (0x50, 2, 'MEM'),
 }
 
 ARGS = {
@@ -216,4 +217,6 @@ ARGS = {
     'FRAME_STORE_OFF': 0,
     'FRAME_STORE_ON': 1,
     'FRAME_STORE_TURN': 2,
+    'RX_PORT_FIRST': 0,
+    'RX_PORT_SECOND': 1,
 }

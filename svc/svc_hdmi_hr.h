@@ -58,6 +58,7 @@
 #define HR_MEAS_FAILS   0x0Eu
 #define HR_IRQS         0x10u /* EV_IRQ events taken by the service */
 #define HR_MEAS_IRQS    0x12u /* 8-bit: EV_MEAS events (INT0 on-line timing watch) */
+#define HR_PORT         0x13u /* images with a second HDMI connector: 1 = that one is received */
 #define HR_STORM        0x14u /* 8-bit: storm guard trips */
 #define HR_REARMS       0x15u /* 16-bit: INT0 re-arms */
 #define HR_COUNT        0x18u /* detector count */

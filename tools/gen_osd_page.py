@@ -3263,8 +3263,8 @@ def gen_tile_files(data):
 #define OSD_PG_STEP_BYTES    %(so)du
 /* the section of a program that starts with the row commands, SRAM word 0 [page_program] */
 #define OSD_PG_SEC_ROWS      %(srows)du
-/* tiles of a text put together per upload step [spec/osd/driver.tsv page_step_tiles] */
-#define OSD_PG_STEP_TILES    %(st)du
+/* a load begins no step later in its handler call, ms [spec/osd/driver.tsv load_pass_ms] */
+#define OSD_PG_LOAD_PASS_MS  %(st)du
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES   %(least)du
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
@@ -3458,7 +3458,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            gms=int(data['style']['slider_glide_ms']),
            barat='\n'.join('#define OSD_PG_BAR_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(BAR_FIELDS).items()),
            spos='\n'.join('#define OSD_PG_GLYPH_%-6s %du' % (p + '01'[a], GLYPH_DIGITS + i)
-                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, st=G.driver_items()['page_step_tiles'], srows=SEC_ROWS, smax=nsec, lmax=list_max(progs),
+                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, st=G.driver_items()['load_pass_ms'], srows=SEC_ROWS, smax=nsec, lmax=list_max(progs),
            sinkm=(1 << SEC_BANK_SHIFT) - 1, bankat=SEC_BANK_SHIFT,
            secat='\n'.join('#define OSD_PG_SEC_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(SEC_FIELDS).items()),
            valat='\n'.join('#define OSD_PG_VAL_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(VALUE_FIELDS).items()),

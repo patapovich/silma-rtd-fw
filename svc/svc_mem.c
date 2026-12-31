@@ -131,6 +131,11 @@ static void path_ask(void)
 	if (s == 0u)
 		return;
 	k_mem_req = 0u; /* taken: the next one may come */
+	if (HDMI2_IMAGE && s >= K_MEM_REQ_PORT) {
+		svc_hdmi_port_ask(s - K_MEM_REQ_PORT); /* C5 50: not the memory's, only on its way
+							*/
+		return;
+	}
 	s--;
 	if (svc_mem_state != MEM_READY || s == scaler_store)
 		return;

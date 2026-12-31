@@ -24,6 +24,8 @@
  * (measure.c pins MEASURE_SRC_PORT to fields.h); bit 7 is a software flag, never written as such.
  */
 #define MEASURE_SRC_HDMI MEAS_OFFLINE_SOURCE_SOURCE_HDMI_RX
+#define MEASURE_SRC_HDMI2 \
+	MEAS_OFFLINE_SOURCE_SOURCE_HDMI_D3 /* images with a second HDMI connector (HDMI2_IMAGE) */
 #define MEASURE_SRC_VGA  MEAS_OFFLINE_SOURCE_SOURCE_VGA_ADC /* images with the analog input */
 #define MEASURE_SRC_PORT 0x0Fu
 #define MEASURE_SRC_FAST 0x80u

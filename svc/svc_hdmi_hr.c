@@ -12,6 +12,7 @@
 #include "svc/svc_hdmi_learn.h"
 #include "lib/cdr_learn.h"
 #include "ip/hdmi_rx/clkdet_irq.h"
+#include "ip/hdmi_rx/port3.h" /* RX_PORT3 */
 #include "lib/rate_window.h"
 
 #define HR_SAT8  UINT8_MAX
@@ -229,7 +230,10 @@ void hr_put16(uint8_t off, uint16_t v)
 
 void hr_det_state(uint8_t off)
 {
-	hr[off] = hdmirx_clkdet_state();
+	if (RX_PORT3)
+		hr[off] = hdmirx3_clkdet_flags();
+	else
+		hr[off] = hdmirx_clkdet_state();
 	hr[HR_INT0_OTHER] = k_int0_other;
 }
 

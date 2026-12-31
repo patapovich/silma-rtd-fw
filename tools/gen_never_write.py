@@ -759,6 +759,9 @@ F_MEM_LINE = ['_store_geometry', '_lines_geometry']                       # one 
 F_MEM_START = ['_store_geometry', '_turn_geometry']                        # where a picture starts: the first line, and the last one for a turned picture (the same file)
 F_MEM_FIELD = ['_fields_geometry', '_fields_leave']                       # the second block, of the other field (the same file)
 MEM_RULES = {
+    # the receiver of a second HDMI connector (ip/hdmi_rx/mac_port3.c, only in images with the frame memory): as M1B.SCDC.ADDR and M1B.HDCP.FLAGS
+    'M1B.SCDC.PORT3':  (0x7219, 0x7219, 'rmw', [], {'_hdmirx3_mac_init': [(0x80, 0x00)]}),
+    'M1B.HDCP.FLAGS3': (0x72A9, 0x72A9, 'one_of', [], {0xE4: ['_hdmirx3_mac_init']}),
     'MEM.SUPPLY':      (0xFE1F, 0xFE1F, 'one_of', [], {0x01: ['_frame_mem_supply']}),
     'MEM.SUPPLY.PIN':  (0x102F, 0x102F, 'one_of', [], {0x01: ['_frame_mem_supply']}),
     'MEM.PLL':         (0x00F5, 0x00FF, 'funcs', [], {'*': F_MEM_SEQ}),

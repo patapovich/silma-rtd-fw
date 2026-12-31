@@ -10,6 +10,7 @@
 #include "ip/core/core_test.h" /* CORE_TEST_IMAGE, core_test_run(): the svc_dbg_core() hooks */
 #include "lib/colour_image.h"  /* SILMA_HDR_IN */
 #include "lib/extras_image.h"  /* SILMA_EXTRAS */
+#include "lib/hdmi2_image.h"   /* HDMI2_IMAGE */
 #include "lib/input_image.h"   /* SILMA_VGA_IN */
 #include "lib/study_image.h"   /* SILMA_STUDY */
 #include "lib/deep_image.h"    /* SVC_DEEP_IMAGE */
@@ -334,6 +335,20 @@ bool svc_disp_undecided(void) BANKED;
 #define svc_mem_pass() \
 	do {           \
 	} while (0)
+#endif
+/*
+ * svc_hdmi_port_ask() - the picture comes from this HDMI connector from now on
+ * @p: 0: the first one (after every restart), 1: the second one
+ *
+ * Images with a second HDMI connector (lib/hdmi2_image.h). The picture of the connector that is
+ * left ends as at a loss; both keep their hot-plug line.
+ * Context: main.
+ */
+#if HDMI2_IMAGE
+extern uint8_t XDATA svc_hdmi_port; /* the connector asked for, for svc/svc_hdmi.c */
+#define svc_hdmi_port_ask(p) (svc_hdmi_port = (p), k_post(SVC_HDMI, EV_RX_PORT))
+#else
+#define svc_hdmi_port_ask(p) ((void)(p))
 #endif
 /*
  * the 8051 core test C5 41 t a (BL-145, spec/core_test.md) inside svc_dbg_run() and its block setup

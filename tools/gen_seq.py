@@ -578,7 +578,8 @@ HDR = '''/* SPDX-License-Identifier: GPL-2.0-or-later */
 # tables.tsv goes into every image; a set with a switch is linked only by the builds that turn it on (Makefile), so
 # the images without it keep their bytes. Every set is generated and checked in every build.
 SETS = (('tables.tsv', 'seq_tables', None), ('tables_dp.tsv', 'seq_tables_dp', 'dp'),
-        ('tables_vga.tsv', 'seq_tables_vga', 'vga'), ('tables_mem.tsv', 'seq_tables_mem', 'mem'))
+        ('tables_vga.tsv', 'seq_tables_vga', 'vga'), ('tables_mem.tsv', 'seq_tables_mem', 'mem'),
+        ('tables_hdmi2.tsv', 'seq_tables_hdmi2', 'hdmi2'))
 
 
 def render(tables, manifest='tables.tsv', stem='seq_tables'):

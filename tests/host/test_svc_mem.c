@@ -19,6 +19,8 @@
 #include "tests/host/expect.h"
 
 uint8_t XDATA scaler_store;
+uint8_t XDATA svc_hdmi_port; /* C5 50, an image with a second HDMI connector */
+static int ports;            /* the receiver was told of a connector */
 
 static uint16_t now;
 static int fields_inits, fields_passes; /* svc/svc_fields.c: once, and only with a proven memory */
@@ -55,6 +57,10 @@ void k_post(uint8_t svc, uint8_t ev)
 	if (svc == SVC_HDMI && ev == EV_REPLUG) {
 		EXPECT(svc_mem_state == MEM_FAILED, "a new EDID in state %02X", svc_mem_state);
 		replugs++;
+		return;
+	}
+	if (svc == SVC_HDMI && ev == EV_RX_PORT) {
+		ports++;
 		return;
 	}
 	EXPECT(svc == SVC_DISP && ev == EV_DISP_ASPECT, "post %u %u", svc, ev);
@@ -236,6 +242,29 @@ static void test_clock_moves(void)
 	EXPECT(fields_passes > 0, "the judge never ran");
 }
 
+/* C5 50 comes the same way and is no path of the memory, whether one answers or not */
+static void test_port(void)
+{
+	uint8_t p, last;
+
+	for (dead = 0; dead <= 1; dead++) {
+		run();
+		for (p = 0u; p <= 1u; p++) {
+			posts = 0;
+			ports = 0;
+			last = scaler_store;
+			k_mem_req = K_MEM_REQ_PORT + p;
+			svc_mem_pass();
+			EXPECT(k_mem_req == 0u && ports == 1 && svc_hdmi_port == p,
+			       "connector %u asked for, %u taken, %d posts", p, svc_hdmi_port,
+			       ports);
+			EXPECT(posts == 0 && scaler_store == last, "connector %u: %s", p,
+			       "the picture's path stays");
+		}
+	}
+	dead = 0;
+}
+
 /* the read strobes come out 0 and the gate does not: searched again, and it works */
 static void test_reads_at_0(void)
 {
@@ -294,6 +323,7 @@ int main(void)
 	test_clock_moves();
 	test_late_group();
 	test_reads_at_0();
+	test_port();
 	dead = 1;
 	failed("no memory");
 	EXPECT(svc_mem.twice == 0u, "nothing answered: a second search would be the first again");

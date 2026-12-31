@@ -34,6 +34,7 @@
 #include "ip/hdmi_rx/mac.h"
 #include "ip/hdmi_rx/mac_deep.h"
 #include "ip/hdmi_rx/phy.h"
+#include "ip/hdmi_rx/port3.h" /* RX_PORT3 */
 #include "ip/measure/measure.h"
 #include "kernel/k.h"
 #include "lib/deep_clk.h"
@@ -537,6 +538,39 @@ static void rx_replug(void)
 #else
 #define rx_replug()   ((void)0)
 #define rx_hpd_back() ((void)0)
+#endif
+
+#if HDMI2_IMAGE
+#define RX_MEASURE_SRC (RX_PORT3 ? MEASURE_SRC_HDMI2 : MEASURE_SRC_HDMI)
+uint8_t XDATA svc_hdmi_port;
+
+/*
+ * EV_RX_PORT: another HDMI connector. The one that is left ends as at a loss, with its detector
+ * unwatched (kernel/isr_exint0.c counts on its enables being 0); terminations and hot plug stay, so
+ * its source notices nothing and the way back needs no new list of timings. The other one is set up
+ * from its power groups on, in a receiver that sleeps with the next look. Before the first set-up
+ * the choice alone is enough
+ */
+static void rx_port(void)
+{
+	if (svc_hdmi_port == RX_PORT3)
+		return;
+	if (rx.state > RXS_WAIT_CLK && rx.state != RXS_SLEEP)
+		rx_lost(E_OK);
+	if (rx.state >= RXS_HPD)
+		rx_watch_off();
+	hdmirx_port_select(svc_hdmi_port);
+	hr_put8(HR_PORT, svc_hdmi_port);
+	if (rx.state == RXS_SLEEP) {
+		rx_sleep(); /* the whole time again, also from a look that has begun */
+	} else if (rx.state > RXS_OFF) {
+		chip_pwr_down(CHIP_PWR_HDMI_RX); /* its steps from the first one */
+		rx_go(RXS_PWR, RX_NEXT_TICK_MS);
+	}
+}
+#else
+#define RX_MEASURE_SRC MEASURE_SRC_HDMI
+#define rx_port()      ((void)0)
 #endif
 
 /*
@@ -1513,7 +1547,7 @@ static void rx_st_measure(void)
 	}
 	if (rx.step == RXM_START) {
 		/* digital port of the connector; the fast bit above the measure clock limit */
-		src = MEASURE_SRC_HDMI;
+		src = RX_MEASURE_SRC;
 		if (RX_PIXEL(rx.rate_100khz, RX_BPC) >= CHIP_MEAS_DIV2_100KHZ)
 			src |= MEASURE_SRC_FAST;
 		rx_syncs();
@@ -2075,6 +2109,10 @@ static bool rx_on_event(uint8_t ev)
 	}
 	if (SVC_RX_REPLUG && ev == EV_REPLUG) {
 		rx_replug();
+		return true;
+	}
+	if (HDMI2_IMAGE && ev == EV_RX_PORT) {
+		rx_port();
 		return true;
 	}
 	if (ev == EV_KEY) {
