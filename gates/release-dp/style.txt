@@ -1,0 +1,2 @@
+CPPCHECK     kernel/isr_exint0.c:70: style:knownConditionTrueFalse: Condition 'pending!=0u' is always false
+# gate_style: 701 C files + 1 generated, 21 asm files: clang-format 0, asmfmt 0, checkpatch 0 (702 files, 0 findings, 1916 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 1 (0 of 2 runs from the cache)

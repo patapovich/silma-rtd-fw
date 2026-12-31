@@ -1,0 +1,1 @@
+# gate_chipcompile: 65 svc/ and lib/ modules against chip/rl6432, 0 do not compile
