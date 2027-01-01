@@ -65,9 +65,9 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
  * (design:memory-map); a member of this XDATA struct costs no internal RAM byte. No local lives
  * across a 32-bit call and no truth value is kept across one, so this module has no internal RAM
  * area at all (checked in its .rel: DSEG, OSEG, BSEG 0). Every member is written before it is read
- * in one disp_tune_steps() (lib/work_arena.h WORK_OWN).
+ * in one disp_tune_steps().
  */
-WORK_OWN struct tune_work {
+static struct tune_work {
 	const struct disp_tune_in XDATA *in; /* the caller's counts and geometry */
 	uint8_t i;                           /* frac(): digit round */
 	uint32_t quo;                        /* frac(): quotient so far */
@@ -80,8 +80,6 @@ WORK_OWN struct tune_work {
 	int32_t err;                         /* the whole ratio - one */
 	uint32_t mag;                        /* |err|, then the step count */
 } XDATA tn;
-STATIC_ASSERT(WORK_ABS_FITS(struct tune_work, WORK_ABS_TN),
-	      "the work struct fits its place in kernel/work_arena_abs.s");
 
 /*
  * On the RL6432 this file is in another code bank than the long division (spec/build/modules.tsv):

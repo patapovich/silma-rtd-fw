@@ -61,7 +61,8 @@
 /* DP mode (capabilities) VDO */
 #define DPM_UFP_D      0x01u /* bits 1:0 port capability */
 #define DPM_SIG_DP     0x04u /* bits 5:2 signalling: DP (mode and configure VDO) */
-#define DPC_SIG_M      0x3Cul
+#define DPC_SIG_M      0x3Cu
+#define DPC_OLD_PIN_SH 16u /* bits 23:16: the pin assignment, from old sources */
 #define DPM_RECEPTACLE 0x40u
 #define DPM_UFP_PIN_SH 16u /* a receptacle lists its UFP_D pins in bits 23:16 */
 #define SVIDS_SH       16u
@@ -309,6 +310,16 @@ static uint8_t pin_ok(uint8_t pin)
 }
 
 /*
+ * The signalling field of a DP Configure asks for DP: 1, or 0, which Linux sends from 6.7 on where
+ * its kernel runs the port (it gives DP up at a NAK). 2 and up are the
+ * signalling rates of newer standards, which the mode of this sink does not offer.
+ */
+static uint8_t sig_ok(uint8_t vdo)
+{
+	return (vdo & DPC_SIG_M) <= DPM_SIG_DP ? 1u : 0u;
+}
+
+/*
  * The structured VDM header of an answer to pd.vreq: the request's id, position and command; the
  * version is the lower of the request's and the sink's (the minor version bits stay 0).
  */
@@ -372,12 +383,13 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 		uint8_t sel = (uint8_t)(vdo & PD_DPC_SEL_M);
 		uint8_t pin = (uint8_t)(vdo >> PD_DPC_PIN_SH);
 
+		if (pin == 0u)
+			pin = (uint8_t)(vdo >> DPC_OLD_PIN_SH);
 		if (sel == PD_DPC_SEL_USB) {
 			dp_leave(PD_DP_ENTERED);
 			return vdm_answer(PD_VDM_CT_ACK, 1u);
 		}
-		if (sel == PD_DPC_SEL_UFP_D && (vdo & DPC_SIG_M) == DPM_SIG_DP &&
-		    pin_ok(pin) != 0u) {
+		if (sel == PD_DPC_SEL_UFP_D && sig_ok((uint8_t)vdo) != 0u && pin_ok(pin) != 0u) {
 			if (pd.dp != PD_DP_CONFIGURED)
 				pd.hold = HOLD_NEW;
 			pd.dp = PD_DP_CONFIGURED;

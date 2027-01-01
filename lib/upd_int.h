@@ -13,16 +13,6 @@
 #define UPD_SEC_SHIFT  12u
 #define UPD_BANK_SHIFT 16u
 
-/*
- * The image of a board without room for it in the linker's XDATA window takes upd_lg and upd_ci
- * from kernel/upd_state_abs.s; the loader has its own at any address
- */
-#if defined(SILMA_UPD) && SILMA_UPD && defined(UPDL_STATE_AT)
-#define UPD_STATE_ABS 1
-#else
-#define UPD_STATE_ABS 0
-#endif
-
 /* The live image header's flash address */
 #define UPD_LIVE_HDR (UPDL_HOME_BANK * UPDL_BANK + UPD_HDR_AT)
 

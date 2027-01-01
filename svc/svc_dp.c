@@ -137,6 +137,14 @@
  */
 #define DP_TRY_MS 3000u
 
+/*
+ * time after the last training write of a lost link until the source is told. A source that
+ * trained again within one pass read the status bytes of its last link, which said "done": the pass
+ * then finds a link setting without a pattern, and nothing more comes (
+ * spec/dp/README.md "Missed trainings"). A source that goes on sends its pattern 1 within 1 ms.
+ */
+#define DP_MISSED_MS 20u
+
 /**
  * struct svc_dp_state - the DP receiver service
  * @phase: DP_*
@@ -154,7 +162,7 @@
  *       shows, no EV_IN_LOST since)
  * @hold: a refused description or the loss of the fed one waits since @t_hold (DP_HOLD_MS)
  * @t_hold: tick of the first refusal or of the loss
- * @lost: a trained link was lost, its source not told yet (dp_path())
+ * @lost: a trained link was lost, its source not told yet (dp_path()); no training seen since
  * @quiet: no training write for DP_QUIET_MS, or the display asleep for DP_SLEEP_MS
  * @asleep: the last pass saw the display asleep (in_dp_awake()), first at @t_sleep
  * @t_wrote: tick of the last pass with a training write
@@ -341,20 +349,22 @@ static void dp_port(uint8_t st)
  * had a link, it may still send its stream and not know: an HPD interrupt makes it read its link
  * status and train again, not while an HPD low is told (that trains it anyway) and not
  * when it put its display to sleep, which stops the lanes as well. A link that ended by the
- * source's own new training, or because the path is held for HDMI, is told nothing.
+ * source's own new training is told nothing, unless no pass saw that training run
+ * (DP_MISSED_MS); nor is one that ended because the path is held for HDMI.
  */
 static void dp_path(void)
 {
-	uint8_t lost = svc_dp.lost;
 	uint8_t idle = in_dp_path_idle();
 
-	svc_dp.lost = 0u;
 	/* from the first pass that sees it: a late pass inside a short power down is no sleep */
 	if (in_dp_awake()) {
 		svc_dp.asleep = 0u;
-	} else if (svc_dp.asleep == 0u) {
-		svc_dp.asleep = 1u;
-		svc_dp.t_sleep = k_now16();
+	} else {
+		svc_dp.lost = 0u;
+		if (svc_dp.asleep == 0u) {
+			svc_dp.asleep = 1u;
+			svc_dp.t_sleep = k_now16();
+		}
 	}
 	if (svc_dp.quiet != 0u || svc_dp.fed != 0u)
 		svc_dp.t_try = k_now16();
@@ -372,11 +382,16 @@ static void dp_path(void)
 	if (svc_dp.quiet != 0u)
 		svc_input_dp_quiet();
 	if (idle != IN_PATH_IDLE) {
+		if (idle == IN_PATH_QUIET)
+			svc_dp.lost = 0u;
 		svc_dp.t_path = k_now16();
 		return;
 	}
-	if (lost != 0u && svc_dp.hpd_low == 0u && in_dp_awake())
-		pd_sink_hpd(true, true);
+	if (svc_dp.lost != 0u && (uint16_t)(k_now16() - svc_dp.t_wrote) >= DP_MISSED_MS) {
+		svc_dp.lost = 0u;
+		if (svc_dp.hpd_low == 0u)
+			pd_sink_hpd(true, true);
+	}
 	if ((uint16_t)(k_now16() - svc_dp.t_path) >= DP_PATH_MS)
 		in_dp_path_release();
 }
@@ -582,7 +597,9 @@ void svc_dp_pass(void) BANKED
 		 */
 		if (st < IN_ST_LOCKED && svc_dp.status >= IN_ST_LOCKED)
 			svc_dp.lost = 1u;
-		else if (st == IN_ST_NONE && svc_dp.status != IN_ST_NONE)
+		else if (st != IN_ST_NONE)
+			svc_dp.lost = 0u;
+		else if (svc_dp.status != IN_ST_NONE)
 			in_dp_path_release();
 		svc_dp.status = st;
 		dp_path();

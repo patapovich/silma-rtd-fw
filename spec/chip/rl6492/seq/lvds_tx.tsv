@@ -1,7 +1,7 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
 1	NOTE	block: the LVDS output (spec/lvds/README.md); writer ip/lvds/lvds_tx.c	-	-	-	const	-	no board has an LVDS panel: no image links the code, no step has run on a chip; the bytes in the notes are those of a 1920x1080 panel, two ports, VESA, 148.5 MHz	-	-	main	-	-	-
 2	NOTE	verb lvds_pads_on	-	-	-	const	-	the panel has no supply yet	-	-	main	-	-	-
-3	RMW	P55:0x5526	0xC0	by ports	-	derived	weak pull-down of driver group A: 1 with two ports, 0 with one	0x80	-	-	main	P55.26	-	-
+3	RMW	P55:0x5526	0xC0	by ports	-	derived	weak pull-down of driver group A: 1 with two ports, 0 with one	0x80; the factory files with one port have 1 here too	-	-	main	P55.26	-	-
 4	RMW	P55:0x5536	0xC0	0x80	-	const	weak pull-down of driver group B	-	-	-	main	P55.36.pd	-	-
 5	RMW	P55:0x5500	0x80	0x00	-	const	bias of the drivers off	-	-	-	main	P55.00.bias_en	-	-
 6	W	P10:0x1020	-	0x00	-	const	pin 58 high-impedance	-	-	-	main	P10.20	-	-
@@ -19,7 +19,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 18	RMW	P39:0x3900	0x07	0x01	-	const	output type LVDS	the state after reset; an eDP image has 4 here (rule M1A.DISPTYPE)	-	-	main	P39.00.type	-	-
 19	W	P39:0x391D	-	0x00	-	const	the clock pair stands still	-	-	-	main	P39.1D	-	-
 20	W	P39:0x3901	-	by description	-	derived	ports, bits, bit table	0x42; one part, four data pairs a port. A 6 bit panel: input bits 0 and table 2 (JEIDA) always: table 1 would leave the two top bits on the pair it does not have	-	-	main	P39.01	-	-
-21	W	P39:0x3902	-	by description	-	derived	which data port each port sends	0x01; swapped 0x10, one port 0x00	-	-	main	P39.02	-	-
+21	W	P39:0x3902	-	by description	-	derived	which data port each port sends	0x01; swapped 0x10, one port 0x00 (the factory files with one port have 0x01)	-	-	main	P39.02	-	-
 22	W	P39:0x3906	-	by description	-	derived	slot order, clock channel, mirror, plus and minus	0x08; bit 3 always 1; the clock channel of lib/lvds_plan.c	-	-	main	P39.06	-	-
 23	W	P39:0x3907	-	by description	-	derived	sync signs, own colour outside the picture	0x01	-	-	main	P39.07	-	-
 24	W	P39:0x3908	-	0x00	-	const	colour outside the picture: black	-	-	-	main	P39.08	-	-

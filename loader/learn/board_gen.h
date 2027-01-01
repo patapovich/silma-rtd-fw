@@ -14,6 +14,6 @@
  * the one pin that the power-up of the display group holds: pin 38 released, the regulator of the
  * core that is switched off with the group (spec/learn/writes.tsv, FE07)
  */
-#define BOARD_PINS_HELD() reg_wr_byte(MCU_FE07, MCU_FE07_PORT47_PIN_REG_HIGH)
+#define BOARD_PINS_HELD() reg_wr_byte(SYS_PIN_VCCK_OFF, SYS_PIN_VCCK_OFF_PORT47_PIN_REG_HIGH)
 
 #endif /* SILMA_LEARN_BOARD_GEN_H */

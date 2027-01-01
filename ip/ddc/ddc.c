@@ -38,7 +38,7 @@ static uint8_t edid_copy_and_check(void)
 
 void ddc_isp_edid_init(void)
 {
-	reg_wr(MCU_FFEC_REG, MCU_FFEC_ISP_ADDR_ISP); /* ISP slave at 0x4A (reset value) */
+	reg_wr(DDC_ISP_ADDR_REG, DDC_ISP_ADDR_ISP_ADDR_ISP); /* ISP slave at 0x4A (reset value) */
 	/* ISP + DDC/CI path on every channel, no SCL hold */
 	reg_wr(DDC_VGA_CTRL2_REG, DDC_VGA_CTRL2_ISP_EN_ON | DDC_VGA_CTRL2_DDCCI_EN_ON);
 	reg_wr(DDC_CH0_CTRL2_REG, DDC_CH0_CTRL2_ISP_EN_ON | DDC_CH0_CTRL2_DDCCI_EN_ON);

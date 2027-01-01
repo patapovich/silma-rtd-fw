@@ -1102,7 +1102,7 @@ static uint8_t nosig_form(void)
 /* the no signal card's form with no picture: the input select */
 static uint8_t nosig_input(void)
 {
-	uint8_t sel = svc_input_menu();
+	uint8_t sel = svc_input_asked();
 
 	/* cppcheck-suppress knownConditionTrueFalse ; an image with one input asks for no other */
 	return sel == SVC_INPUT_AUTO ? OSD_PG_NOSIG_AUTO : (uint8_t)(sel - SVC_INPUT_HDMI);
@@ -1134,7 +1134,7 @@ static void live_show(void)
 	if (osd_svc.page == OSD_PG_PAGE_NOSIG)
 		return; /* fixed texts (nosig_form) */
 	if (OSD_ROW_HAS(OSD_PG_ROW_REFUSED_HDMI) && osd_svc.page == OSD_PG_PAGE_REFUSED)
-		(void)osd_page_value(OSD_PG_ROW_REFUSED_HDMI, svc_input_osd());
+		(void)osd_page_value(OSD_PG_ROW_REFUSED_HDMI, svc_input_named());
 	svc_osd_live_begin(osd_svc.page, osd_svc.cards & OSD_CARD_DLY,
 			   (uint16_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP));
 	osd_svc.lp = OSD_LP_VALUES;

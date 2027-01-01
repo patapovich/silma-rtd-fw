@@ -93,26 +93,32 @@ def rows_of(lines, exact=True):
     return [dict(zip(cells[0], row)) for row in cells[1:]]
 
 
-def c_name(key):
-    """the name of a register or field in the generated headers of the chip (tools/gen_regs.py)"""
+def c_name(key, name=''):
+    """the name of a register or field in the generated headers of the chip (tools/gen_regs.py); name: the
+    functional name of the register"""
+    if name:
+        key = '.'.join([name] + key.split('.')[2:][-1:])
     return re.sub(r'\W', '_', key).upper()
 
 
 def chip_values(root, chip):
-    """-> ({pin function register: {code: name}}, {level register: name of its level field}) of the chip's register table"""
-    codes, levels = collections.defaultdict(dict), {}
+    """-> ({pin function register: {code: name}}, {level register: name of its level field}, {register: name}) of the
+    chip's register table"""
     with open(os.path.join(root, 'spec', 'chip', chip, 'regs.tsv'), encoding='utf-8') as f:
-        for r in rows_of(f, exact=False):
-            if not re.fullmatch(r'0x[0-9A-F]{4}', r['addr']):
-                continue
-            a = int(r['addr'], 16)
-            if r['page'] == '10' and r['field'] == 'fn':
-                for item in filter(None, r['values'].split(';')):
-                    name, code = item.split('=')
-                    codes[a][int(code, 0)] = name
-            elif r['page'] == 'MCU' and r['values'] == 'LOW=0;HIGH=1':
-                levels[a] = c_name(r['key'])
-    return codes, levels
+        rows = [r for r in rows_of(f, exact=False) if re.fullmatch(r'0x[0-9A-F]{4}', r['addr']) and not r['port'] and
+                r['page'] in ('10', 'MCU')]
+    functional = {r['addr']: r['name'] for r in rows if r['name']}      # it may stand on one row of the register only
+    codes, levels, names = collections.defaultdict(dict), {}, {}
+    for r in rows:
+        a, name = int(r['addr'], 16), functional.get(r['addr'], '')
+        names[a] = c_name('.'.join(r['key'].split('.')[:2]), name)
+        if r['page'] == '10' and r['field'] == 'fn':
+            for item in filter(None, r['values'].split(';')):
+                value, code = item.split('=')
+                codes[a][int(code, 0)] = value
+        elif r['page'] == 'MCU' and r['values'] == 'LOW=0;HIGH=1':
+            levels[a] = c_name(r['key'], name)
+    return codes, levels, names
 
 
 def link_names(root, chip):
@@ -241,7 +247,7 @@ def load(root, board):
         raise SpecError(str(e)) from None
     chip = target.chip_of(root, board)
     pins, setup = chip_pins(root, chip), setup_of(root, chip)
-    codes, levels = chip_values(root, chip)
+    codes, levels = chip_values(root, chip)[:2]
     mine = [_placed(use, v.raw, pins, codes, levels, '%s line %d' % (rel, v.line)) for use, v in c.sections['pins'].items()]
     taken = {}
     for p in mine:
@@ -330,7 +336,7 @@ def _write(step):
 
 
 def render(pins, setup, board, chip_names):
-    codes, levels = chip_names
+    codes, levels, regs = chip_names
     out = ['/* SPDX-License-Identifier: GPL-2.0-or-later */',
            '/* Copyright (C) 2026 The Silma authors */',
            '/*',
@@ -347,7 +353,7 @@ def render(pins, setup, board, chip_names):
             continue
         n = 'BOARD_PIN_%s' % p.role.upper()
         out += ['', '/* pin %s */' % p.pin]
-        fn = 'P10_%02X' % (p.fn_reg & 0xFF)
+        fn = regs[p.fn_reg]
         out += ['#define %s_FN_REG %s_REG' % (n, fn), '#define %s_FN %s_FN_%s' % (n, fn, codes[p.fn_reg][p.fn])]
         # what else the code writes there: an input again, the PWM of a dimmed LED
         more = ['INPUT'] if p.use and p.kind != 'in' else []
@@ -357,12 +363,12 @@ def render(pins, setup, board, chip_names):
             continue
         if p.level[0] == 'reg':
             field = levels[p.level[1]]
-            out += ['#define %s_REG MCU_%04X_REG' % (n, p.level[1]), '#define %s_MASK %s_MASK' % (n, field)]
+            out += ['#define %s_REG %s_REG' % (n, regs[p.level[1]]), '#define %s_MASK %s_MASK' % (n, field)]
             names = [field + x for x in ('_LOW', '_HIGH')]
         else:
             out.append('#define %s_BIT P%d_%d' % (n, (p.level[1] - 0x80) >> 4, p.level[2]))
             if p.level[1] in PORT_READS:         # the XDATA register that gives the levels of the whole port
-                out += ['#define %s_PORT_REG MCU_%04X_REG' % (n, PORT_READS[p.level[1]]), '#define %s_PORT_MASK 0x%02Xu' % (n, 1 << p.level[2])]
+                out += ['#define %s_PORT_REG %s_REG' % (n, regs[PORT_READS[p.level[1]]]), '#define %s_PORT_MASK 0x%02Xu' % (n, 1 << p.level[2])]
             names = ['0', '1']
         if p.active in (0, 1):
             out += ['#define %s_ON %s' % (n, names[p.active]), '#define %s_OFF %s' % (n, names[1 - p.active])]

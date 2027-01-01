@@ -117,6 +117,14 @@ rc, say, files = run(GOOD, {'b': 'void h(void)\n{\n\tstatic uint8_t XDATA v;\n}\
 check('a static local stays where it was', rc == 0 and '_h_v_1_2' not in places(files) and '\t.area XSEG    (XDATA)\n_h_v_1_2:\n' in files['b.asm'], say)
 rc, say, files = run(GOOD, {'b': 'void h(void)\n{\n\tstatic uint16_t w = 0, v;\n}\n'})
 check('the second name of a static declaration too', rc == 0 and '_h_v_1_2' not in places(files), say)
+for what, decl in (('behind a brace on its line', '\t{ static volatile uint8_t XDATA * XDATA v; *v = 1u; }'),
+                   ('behind another word', '\tconst static uint8_t v;'),
+                   ('with brackets before the name', '\tstatic uint8_t (*v)(void);'),
+                   ('behind a list of values', '\tstatic uint8_t w[2] = {1u, 2u}, v;')):
+    rc, say, files = run(GOOD, {'b': 'void h(void)\n{\n%s\n}\n' % decl})
+    check('a static local %s' % what, rc == 0 and '_h_v_1_2' not in places(files), say)
+rc, say, files = run(GOOD, {'b': 'static uint8_t v;\nvoid h(void)\n{\n\tuint8_t v;\n}\n'})
+check('a static of the file with the name of a local: the local is shared', rc == 0 and '_h_v_1_2' in places(files), say)
 SWITCH = 'clr\ta\njmp\t@a+dptr\n00110$:\n.db\t00101$\n.db\t00102$\n00111$:\n.db\t00101$>>8\n.db\t00102$>>8\n00101$:\n' + put('_s_v_1_1') + get('_s_v_1_1') + '00102$:\nret'
 rc, say, files = run({'a': module('a', [fn('main', 'lcall\t_s\nret'), fn('s', SWITCH, [('_s_v_1_1', 1)])])})
 check('the jump of a switch is no pointer', rc == 0, say)

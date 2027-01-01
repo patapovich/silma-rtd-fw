@@ -69,6 +69,8 @@ with tempfile.TemporaryDirectory() as d:
     check('room: all areas OK or none', all(v['status'] in ('OK', 'none') for v in st.values()), json.dumps(st))
     one(d, 'iram-warn', {'DSEG': (0x00, 0x76, 'REL,CON')}, 0, [('iram', 'free', 10), ('iram', 'status', 'WARN')])
     one(d, 'iram-over', {'DSEG': (0x00, 0x82, 'REL,CON')}, 1, [('iram', 'free', -2), ('iram', 'status', 'FAIL')])
+    one(d, 'bits-room', {}, 0, [('bits', 'free', 128 - 88), ('bits', 'status', 'OK')])
+    one(d, 'bits-warn', {'BSEG_BYTES': (0x20, 0x10, 'REL,CON')}, 0, [('bits', 'free', 0), ('bits', 'status', 'WARN')])
     one(d, 'idata-room', {'ISEG': (0xE8, 0x05, 'REL,CON')}, 0,
         [('idata', 'free', 0xFF - 0xEC), ('idata', 'status', 'OK'), ('iram', 'free', 0x7F - 0x5F)])
     one(d, 'idata-empty', {}, 0, [('idata', 'free', 0x100 - 0xE8), ('idata', 'last', None)])

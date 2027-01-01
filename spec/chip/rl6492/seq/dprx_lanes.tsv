@@ -66,7 +66,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 64	W	P1C:0x1C4C	-	0x00	-	const	lane start sequencer: equalizer enable by hand, ready bypass	-	-	-	main	P1C.4C	-	-
 65	W	P1C:0x1C4D	-	0x0F	-	const	lane start sequencer: data of a lane passed on by hand, ready bypass	-	-	-	main	P1C.4D	-	-
 66	W	P1A:0x1A2C	-	0x14	-	const	lane receivers: common mode level	-	-	-	main	P1A.2C	-	-
-67	W	P1A:0x1A25	-	0x17	-	const	lane receivers: analog option byte that follows the link rate	-	-	-	main	P1A.25	-	-
+67	W	P1A:0x1A25	-	0x17	-	const	lane receivers: link rate of lanes 2 and 3, common mode of lane 3	-	-	-	main	P1A.25	-	-
 68	W	P1A:0x1A20	-	0xF0	-	const	lane receivers: input pair on and signal detector on per physical lane	-	-	-	main	P1A.20	-	-
 69	W	P17:0x17ED	-	0xCA	-	const	adaptive equalizer of all lanes: update dividers	-	-	-	main	P17.ED	-	-
 70	W	P17:0x17A1	-	0x00	-	const	adaptive equalizer of physical lane 0: which loops adapt	-	-	-	main	P17.A1	-	-
@@ -115,7 +115,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 113	W	P1A:0x1A12	-	0x11	-	const	linear equalizer: bias options and the extra boost of the lowest rate	differs per link rate	-	-	main	P1A.12	-	-
 114	W	P1A:0x1A14	-	0x11	-	const	linear equalizer: gain against boost	differs per link rate	-	-	main	P1A.14	-	-
 115	W	P1A:0x1A23	-	0xA0	-	const	lane receivers: link rate	differs per link rate	-	-	main	P1A.23	-	-
-116	W	P1A:0x1A25	-	0x16	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.25	-	-
+116	W	P1A:0x1A25	-	0x16	-	const	lane receivers: link rate of lanes 2 and 3, common mode of lane 3	differs per link rate	-	-	main	P1A.25	-	-
 117	W	P1A:0x1A29	-	0x61	-	const	linear equalizer: load and current	differs per link rate	-	-	main	P1A.29	-	-
 118	W	P1A:0x1A26	-	0x63	-	const	linear equalizer, physical lanes 2 and 3: load and current	differs per link rate	-	-	main	P1A.26	-	-
 119	W	P1A:0x1A2A	-	0x05	-	const	clock recovery: oscillator filter per physical lane, loop resistor	differs per link rate	-	-	main	P1A.2A	-	-
@@ -148,7 +148,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 146	W	P1A:0x1A12	-	0x00	-	const	linear equalizer: bias options and the extra boost of the lowest rate	differs per link rate	-	-	main	P1A.12	-	-
 147	W	P1A:0x1A14	-	0x88	-	const	linear equalizer: gain against boost	differs per link rate	-	-	main	P1A.14	-	-
 148	W	P1A:0x1A23	-	0x60	-	const	lane receivers: link rate	differs per link rate	-	-	main	P1A.23	-	-
-149	W	P1A:0x1A25	-	0x15	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.25	-	-
+149	W	P1A:0x1A25	-	0x15	-	const	lane receivers: link rate of lanes 2 and 3, common mode of lane 3	differs per link rate	-	-	main	P1A.25	-	-
 150	W	P1A:0x1A29	-	0x61	-	const	linear equalizer: load and current	differs per link rate	-	-	main	P1A.29	-	-
 151	W	P1A:0x1A26	-	0x63	-	const	linear equalizer, physical lanes 2 and 3: load and current	differs per link rate	-	-	main	P1A.26	-	-
 152	W	P1A:0x1A2A	-	0x06	-	const	clock recovery: oscillator filter per physical lane, loop resistor	differs per link rate	-	-	main	P1A.2A	-	-
@@ -181,7 +181,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 179	W	P1A:0x1A12	-	0x00	-	const	linear equalizer: bias options and the extra boost of the lowest rate	differs per link rate	-	-	main	P1A.12	-	-
 180	W	P1A:0x1A14	-	0xCC	-	const	linear equalizer: gain against boost	differs per link rate	-	-	main	P1A.14	-	-
 181	W	P1A:0x1A23	-	0x20	-	const	lane receivers: link rate	differs per link rate	-	-	main	P1A.23	-	-
-182	W	P1A:0x1A25	-	0x14	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.25	-	-
+182	W	P1A:0x1A25	-	0x14	-	const	lane receivers: link rate of lanes 2 and 3, common mode of lane 3	differs per link rate	-	-	main	P1A.25	-	-
 183	W	P1A:0x1A29	-	0x29	-	const	linear equalizer: load and current	differs per link rate	-	-	main	P1A.29	-	-
 184	W	P1A:0x1A26	-	0x2B	-	const	linear equalizer, physical lanes 2 and 3: load and current	differs per link rate	-	-	main	P1A.26	-	-
 185	W	P1A:0x1A2A	-	0x03	-	const	clock recovery: oscillator filter per physical lane, loop resistor	differs per link rate	-	-	main	P1A.2A	-	-

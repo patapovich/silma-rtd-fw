@@ -143,6 +143,10 @@ static struct {
 bool XDATA scaler_deep;
 #endif
 
+#if CHIP_RX_LOST_LINE
+uint8_t XDATA scaler_loose;
+#endif
+
 /* the format values of the panel from @i up to @end, each to its index */
 static void dport(uint8_t i, uint8_t end)
 {
@@ -812,13 +816,10 @@ static void mem_geometry(uint16_t w, uint16_t h)
 }
 
 #if SILMA_FRAMEMEM
-#if defined(__SDCC) && CHIP_WORK_ABS
-STATIC_ASSERT(sizeof(struct scaler_pic) <= X_STORE_PIC_LEN, "the room in kernel/mem_state_abs.s");
-#else
 struct scaler_pic XDATA store_pic;
+struct scaler_fields XDATA scaler_fields;
 uint8_t XDATA scaler_store;
 uint8_t XDATA scaler_store_lead;
-#endif
 
 /* one side of store_pic.words: LDIV.q whole bursts and LDIV.n words behind them, never none */
 static void store_bursts(uint8_t burst)
@@ -1675,6 +1676,12 @@ void scaler_watchdog_arm(void) BANKED
 	reg_wr(SCALER_FAULT_STATUS_REG, SCALER_FAULT_STATUS_W1C_MASK);
 	reg_wr(MEAS_ONLINE_IRQ_RANGE_REG, MEAS_ONLINE_IRQ_RANGE_W1C_MASK);
 	reg_wr(MEAS_ONLINE_STATUS_REG, MEAS_ONLINE_STATUS_W1C_MASK);
+#if CHIP_RX_LOST_LINE
+	if (scaler_loose != 0u) {
+		scaler.wd_armed = true; /* a trip of before is still told */
+		return;
+	}
+#endif
 	/* a fault forces free run + background in hardware */
 	reg_wr(DTG_WDOG_CTRL_REG, DTG_WDOG_CTRL_INPUT_SYNC_ERR_ON | DTG_WDOG_CTRL_DVS_TIMEOUT_ON |
 					  DTG_WDOG_CTRL_FIFO_ERR_ON | DTG_WDOG_CTRL_FREE_RUN_ON |
@@ -1690,6 +1697,17 @@ void scaler_watchdog_arm(void) BANKED
 	scaler.wd_armed = true;
 }
 
+#if CHIP_RX_LOST_LINE
+void scaler_watchdog_loosen(void) BANKED
+{
+	if (scaler.wd_armed) { /* stays true: scaler_watchdog_tripped() */
+		reg_wr(DTG_WDOG_CTRL_REG, DTG_WDOG_CTRL_DVS_TIMEOUT_FLAG_CLEAR);
+		input_watch_off();
+	}
+	scaler_loose = 1u;
+}
+#endif
+
 bool scaler_watchdog_tripped(void) BANKED
 {
 	/*
@@ -1704,6 +1722,10 @@ bool scaler_watchdog_tripped(void) BANKED
 	if (scaler.wd_armed &&
 	    (reg_rd(DTG_CTRL_REG) & (DTG_CTRL_FRAME_SYNC_EN_MASK | DTG_CTRL_FORCE_EN_MASK)) == 0u)
 		return true;
+#endif
+#if CHIP_RX_LOST_LINE
+	if (scaler_loose != 0u) /* the flags alone take nothing away */
+		return false;
 #endif
 	return scaler.wd_armed && faults_read() != SCALER_FAULT_NONE;
 }

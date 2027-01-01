@@ -95,13 +95,6 @@ struct svc_upd {
 
 static struct svc_upd XDATA su;
 
-#ifdef UPDL_STATE_AT
-STATIC_ASSERT(sizeof(struct upd_log) <= UPD_ST_LEN && sizeof(struct upd_ci_state) <= UPD_ST_LEN,
-	      "the state fits its places in kernel/upd_state_abs.s");
-STATIC_ASSERT(UPD_EQ(UPDL_STATE_AT, X_UPD_LG) && UPD_EQ(X_UPD_LG + UPD_ST_LEN, X_UPD_CI),
-	      "the places of kernel/upd_state_abs.s");
-#endif
-
 /* ---- platform primitives of lib/upd (lib/upd.h) over the flash engine, update scope (FL.UPD) */
 
 void upd_fl_read(uint32_t a, uint8_t XDATA *buf, uint16_t n)

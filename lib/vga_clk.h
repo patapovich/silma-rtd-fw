@@ -14,7 +14,7 @@
 
 /* highest sampling clock, in the unit of line rate (100 Hz) x clocks of a line */
 #define VGA_CLK_MAX 2100000ul
-/* most clocks of a line that were ever tried; the counter has 12 bits */
+/* most clocks of a line that were ever tried; 12 bits count them */
 #define VGA_CLK_LINE_MAX 3200u
 
 /**

@@ -2856,6 +2856,70 @@ static void test_vary_lost_line(void)
 	       "first line missing: no glitch");
 }
 
+static void pops_bad(uint8_t n)
+{
+	look(n, fill_bad);
+	look(1u, fill_vary_short);
+}
+
+/*
+ * such a source brings up the flags of the syncs now and then: no trigger, while a stopped measure,
+ * an overflow and pops that do not count still are. A source whose frames are whole keeps them all
+ */
+static void test_vary_loose(void)
+{
+	static const uint16_t sync[] = { MEASURE_RANGE_H | MEASURE_RANGE_H_PULSE };
+	static const uint16_t over[] = { MEASURE_RANGE_H | MEASURE_RANGE_OVERFLOW };
+	static const uint16_t fault[] = { SCALER_FAULT_INPUT_SYNC };
+	static const uint16_t none[] = { 0u };
+	uint16_t mark;
+
+	vary_hdmi = 1u;
+	vary_set(1600u, 1546u, 1546u, 1580u, 1545u);
+	vary_up();
+	vary_hdmi = 0u;
+	EXPECT(scaler_loose == 1u, "%s", "lines were lost before the lock");
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	fake_script("measure_range_flags", sync, 1u);
+	fake_script("scaler_faults", fault, 1u);
+	look(5u, fill_vary_short);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "%s", "the flags of the syncs do not count");
+	pops_bad(1u);
+	pops_bad(1u);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "%s", "one bad pop alone, twice");
+	pops_bad(2u);
+	EXPECT(posted(EV_IN_GLITCH, mark), "%s", "two bad pops in a row");
+	fake_script("scaler_faults", none, 1u);
+	svc_hdmi_run(EV_DISP_ARMED);
+	look(1u, fill_vary_short);
+	mark = fake_calls();
+	fake_script("measure_range_flags", over, 1u);
+	look(1u, fill_vary_short);
+	EXPECT(posted(EV_IN_GLITCH, mark), "%s", "a counter of the measure ran over");
+
+	/* whole frames: nothing is left out, until the first line is lost */
+	vary_set(1600u, 1546u, 1642u, 1580u, 1545u);
+	vary_up();
+	EXPECT(scaler_loose == 0u, "%s", "a new lock starts anew");
+	svc_hdmi_run(EV_DISP_ARMED);
+	look(5u, fill_vary);
+	EXPECT(scaler_loose == 0u, "%s", "whole frames");
+	mark = fake_calls();
+	fake_script("measure_range_flags", sync, 1u);
+	look(1u, fill_vary);
+	EXPECT(posted(EV_IN_GLITCH, mark), "%s", "whole frames: the flag counts");
+	vary_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	look(2u, fill_vary_short);
+	EXPECT(scaler_loose == 1u, "%s", "lost while it is shown");
+	EXPECT(fake_find("scaler_watchdog_loosen", mark) >= 0, "%s", "the watchdog off at once");
+	vary_set(1545u, 1545u, 1545u, 1545u, 1545u);
+	vary_up();
+	EXPECT(scaler_loose == 0u, "%s", "a fixed rate");
+}
+
 /* steps outside the window: one refusal, no picture until the source rests */
 static void test_vary_storm(void)
 {
@@ -5126,8 +5190,10 @@ int main(void)
 #if HDMIRX_VARY_IMAGE
 	test_varies_measured();
 #endif
-	if (SVC_VRR_LOST_LINE)
+	if (SVC_VRR_LOST_LINE) {
 		test_vary_lost_line();
+		test_vary_loose();
+	}
 	test_vary_storm();
 #endif
 	test_interlace();

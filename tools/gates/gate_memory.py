@@ -13,6 +13,9 @@ tools/linkcheck.py refuses the image). Per area of the linker map (spec/build/me
            budget.toml [data] limit_end (0x80; 0x80-0xFF is the stack, then the IDATA area)
   idata    indirect IRAM for cold variables: the area ISEG from budget.toml [idata] start against 0xFF (FAIL also
            when the linked ISEG does not start there: Makefile IDATA_LOC and the budget disagree)
+  bits     bit variables, those of the functions' shared places included, in whole bytes (the area BSEG_BYTES), against
+           [data] bits (the core has 128, internal RAM 0x20-0x2F); past it the linker stops with 'Could not get ...
+           area BSEG_BYTES'
   main     the main area (every relocatable code area but HICODE and BANKn: HOME, CSEG, CONST, GSINIT, ...) against
            [areas] main_end (0x6EFF; the data of the panel, then the sector of the boot marker)
   hicode   the area HICODE against [areas] hicode_end (0xFDFF)
@@ -51,8 +54,8 @@ except ImportError:          # Python < 3.11
     tomllib = None
 XRAM_DEFAULT = '0xE800:0xFCFF'      # without --xram: the RL6492 window (spec/chip/rl6492/boot.tsv)
 
-AREAS = ('iram', 'idata', 'main', 'hicode', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5', 'bank6', 'bank7', 'xdata')
-SHORT = {'iram': 'IRAM', 'idata': 'IDATA', 'main': 'main', 'hicode': 'HICODE', 'bank1': 'B1', 'bank2': 'B2', 'bank3': 'B3',
+AREAS = ('iram', 'idata', 'bits', 'main', 'hicode', 'bank1', 'bank2', 'bank3', 'bank4', 'bank5', 'bank6', 'bank7', 'xdata')
+SHORT = {'iram': 'IRAM', 'idata': 'IDATA', 'bits': 'bits', 'main': 'main', 'hicode': 'HICODE', 'bank1': 'B1', 'bank2': 'B2', 'bank3': 'B3',
          'bank4': 'B4', 'bank5': 'B5', 'bank6': 'B6', 'bank7': 'B7', 'xdata': 'XDATA'}
 IRAM_AREAS = ('REG_BANK_0', 'REG_BANK_1', 'REG_BANK_2', 'REG_BANK_3', 'DSEG', 'OSEG', 'BSEG_BYTES', 'BIT_BANK', 'IABS',
               'DABS')
@@ -157,7 +160,7 @@ def limits(budget, xram=None):
     the linker XRAM window of the chip"""
     xf, xl = (int(x, 0) for x in (xram or XRAM_DEFAULT).split(':'))
     ar = budget['areas']
-    lim = {'iram': (0, num(budget['data']['limit_end']) - 1), 'main': (0, num(ar['main_end'])),
+    lim = {'iram': (0, num(budget['data']['limit_end']) - 1), 'bits': (0, num(budget['data']['bits']) - 1), 'main': (0, num(ar['main_end'])),
            'hicode': (num(ar['hicode_start']), num(ar['hicode_end'])),
            'xdata': (xf, min(xl, xf + num(budget['xram']['limit_bytes']) - 1))}
     if 'idata' in budget:
@@ -196,6 +199,7 @@ def measure(path, lim, marg, layout='l0'):
 
     ends['iram'] = last(IRAM_AREAS)
     ends['idata'] = last(('ISEG',))
+    ends['bits'] = 8 * ar.get('BSEG_BYTES', (0, 0))[1] - 1
     ends['xdata'] = last(XRAM_AREAS)
     ends['hicode'] = last(('HICODE',))
     for n in range(1, 8):
@@ -240,6 +244,9 @@ def report_lines(stats):
             continue
         word = {'OK': 'INFO', 'WARN': 'WARN', 'FAIL': 'FAIL'}[d['status']]
         last = '-' if d['last'] is None else '0x%X' % d['last']
+        if a == 'bits':
+            out.append('%s %-7s %d in use of %d: %d free (margin %d)' % (word, a, d['last'] + 1, d['limit'] + 1, d['free'], d['margin']))
+            continue
         out.append('%s %-7s last byte %s, limit 0x%X: %d bytes free (margin %d)%s' % (
             word, a, last, d['limit'], d['free'], d['margin'],
             '; linked from 0x%X, budget start 0x%X' % (d['start'], d['want_start']) if 'start' in d else ''))

@@ -19,6 +19,7 @@ With the device on the display cable of this computer:
   ./silma restore FILE     a copy back into the device  (restore: which copies are there)
                            (both move the keys of the board inside it when they have to)
   ./silma update PACKAGE   a newer image through the running Silma; the old one stays as a spare
+                           (first time after an install: --previous PACKAGE, the one it runs now)
   ./silma learn            a device that is in no list: Silma asks it and you, and writes its files
   ./silma share            these files as one text, for others who have the same hardware
 
@@ -904,9 +905,10 @@ def cmd_update(args):
     words, opts = split_args(args)
     if not words:
         stop('Name the package of the newer Silma: ./silma update PACKAGE')
-    if not os.path.isfile(words[0]):
-        stop('There is no file %s.' % words[0])
-    return device_command('update', opts, words[0])[0]
+    for name in words[:1] + [opts[o] for o in ('--previous',) if o in opts]:
+        if not os.path.isfile(name):
+            stop('There is no file %s.' % name)
+    return device_command('update', opts, words[0], opts.get('--previous'))[0]
 
 
 def make_mover(board, block=None, place=None):
@@ -1012,7 +1014,8 @@ def cmd_share(args):
 COMMANDS = {'setup': cmd_setup, 'list': cmd_list, 'show': cmd_show, 'check': cmd_check, 'build': cmd_build,
             'detect': plain_command('detect'), 'status': cmd_status, 'backup': plain_command('backup'),
             'install': cmd_install, 'restore': cmd_restore, 'update': cmd_update, 'learn': cmd_learn, 'share': cmd_share}
-WITH_VALUE = {'--bus': ('a number', r'\d+'), '--copies': ('a folder', r'[^-].*')}        # options with a word after them
+# options with a word after them
+WITH_VALUE = {'--bus': ('a number', r'\d+'), '--copies': ('a folder', r'[^-].*'), '--previous': ('a file', r'[^-].*')}
 # command: (its options, most words after it, how the command reads)
 TAKES = {
     'setup': (('--all',), 0, './silma setup   or   ./silma setup --all'),
@@ -1025,7 +1028,7 @@ TAKES = {
     'backup': (('--bus', '--copies'), 0, './silma backup'),
     'install': (('--bus', '--copies'), 1, './silma install   or   ./silma install FOLDER'),
     'restore': (('--bus', '--copies'), 1, './silma restore   or   ./silma restore FILE'),
-    'update': (('--bus',), 1, './silma update PACKAGE'),
+    'update': (('--bus', '--previous'), 1, './silma update PACKAGE   or   ./silma update PACKAGE --previous OLD_PACKAGE'),
     'learn': (('--bus', '--copies'), 1, './silma learn   or   ./silma learn FOLDER'),
     'share': ((), 2, './silma share   or   ./silma share BOARD PANEL'),
 }

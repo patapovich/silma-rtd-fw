@@ -108,12 +108,12 @@ static void hdcp_stream_block(void)
 	hdcp_flash_at(FLASH_HI(KEYS_START), FLASH_MID(KEYS_START), FLASH_LO(KEYS_START));
 	/* one byte at a time to the same address: the port does not increment (H6) */
 	for (n = 0u; n < HDCP_KEYS_LEN; n++)
-		reg_wr(P02_C1_DKAP_REG, reg_rd(MCU_FLASH_PORT_DATA_REG));
+		reg_wr(HDCP_RX_KEY_PORT_DKAP_REG, reg_rd(MCU_FLASH_PORT_DATA_REG));
 	hdcp_flash_at(FLASH_HI(HDCP_KEY_BLOCK_START), FLASH_MID(HDCP_KEY_BLOCK_START),
 		      FLASH_LO(HDCP_KEY_BLOCK_START));
 	for (i = 0u; i < HDCP_KSV_LEN; i++) {
-		reg_wr(P02_C3_REG, (uint8_t)(HDCP_P_BKSV0_INDEX + i));
-		reg_wr(P02_C4_REG, reg_rd(MCU_FLASH_PORT_DATA_REG));
+		reg_wr(HDCP_PORT_ADDR_REG, (uint8_t)(HDCP_P_BKSV0_INDEX + i));
+		reg_wr(HDCP_PORT_DATA_REG, reg_rd(MCU_FLASH_PORT_DATA_REG));
 	}
 	hdcp_flash_end();
 	EA = 1;
@@ -151,15 +151,17 @@ bool hdcp_rx_load(void) BANKED
 		HDCP_RX_CTRL_AC_MOD_ON | HDCP_RX_CTRL_DKAPDE_ON | HDCP_RX_CTRL_ENABLE_ON);
 	/* key memory and HDCP clock gating selects (H7); the W1C encryption toggle flag written 0
 	 */
-	reg_upd(P02_C2_REG,
-		P02_C2_DKAP_CLK_GATING_MASK | P02_C2_HDCP_CLK_GATING_MASK | P02_C2_ENC_TOG_MASK,
-		P02_C2_DKAP_CLK_GATING_ON | P02_C2_HDCP_CLK_GATING_ON);
+	reg_upd(HDCP_RX_CLK_CTRL_REG,
+		HDCP_RX_CLK_CTRL_DKAP_CLK_GATING_MASK | HDCP_RX_CLK_CTRL_HDCP_CLK_GATING_MASK |
+			HDCP_RX_CLK_CTRL_ENC_TOG_MASK,
+		HDCP_RX_CLK_CTRL_DKAP_CLK_GATING_ON | HDCP_RX_CLK_CTRL_HDCP_CLK_GATING_ON);
 	hdcp_stream_block();
 	reg_clr(HDCP_RX_CTRL_REG, HDCP_RX_CTRL_DKAPDE_MASK);
-	reg_wr(P02_C3_REG, HDCP_P_BCAPS_INDEX);
+	reg_wr(HDCP_PORT_ADDR_REG, HDCP_P_BCAPS_INDEX);
 	/* Bcaps of a plain HDMI receiver: HDMI_RESERVED + FAST_REAUTHENTICATION, no repeater (H3)
 	 */
-	reg_wr(P02_C4_REG, HDCP_P_BCAPS_HDCP_HDMI_RESERVED_ON | HDCP_P_BCAPS_HDCP_FAST_REAUTHEN_ON);
+	reg_wr(HDCP_PORT_DATA_REG,
+	       HDCP_P_BCAPS_HDCP_HDMI_RESERVED_ON | HDCP_P_BCAPS_HDCP_FAST_REAUTHEN_ON);
 	hdcp_flags_ack();
 	reg_set(HDCP_RX_IRQ_EN_REG, HDCP_RX_IRQ_EN_IRQ_AKSV_EN_ON);
 	hdcp_st.state = HDCP_ST_ARMED;
@@ -229,10 +231,10 @@ void hdcp_rx_poll(void) BANKED
 	if (hdcp_st.state != HDCP_ST_ARMED)
 		return;
 	hdcp_aksv_late();
-	reg_wr(P02_C3_REG, HDCP_P_AUTH_ST_INDEX);
-	st = (uint8_t)(reg_rd(P02_C4_REG) & AUTH_BITS);
-	reg_wr(P02_C3_REG, HDCP_P_FRAME_CNT_INDEX);
-	fc = (uint8_t)(reg_rd(P02_C4_REG) & HDCP_P_FRAME_CNT_FC_MASK);
+	reg_wr(HDCP_PORT_ADDR_REG, HDCP_P_AUTH_ST_INDEX);
+	st = (uint8_t)(reg_rd(HDCP_PORT_DATA_REG) & AUTH_BITS);
+	reg_wr(HDCP_PORT_ADDR_REG, HDCP_P_FRAME_CNT_INDEX);
+	fc = (uint8_t)(reg_rd(HDCP_PORT_DATA_REG) & HDCP_P_FRAME_CNT_FC_MASK);
 	/* polls are 2-5 ms apart, a frame up to 42 ms: the bit holds over ENC_HOLD_POLLS polls */
 	if (fc != hdcp_st.fc)
 		hdcp_st.quiet = 0u;

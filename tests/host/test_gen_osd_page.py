@@ -1189,7 +1189,7 @@ def test_fw_enum_rows_have_records():
     import gen_keys as K
     keep = K.MENU_INPUTS
     try:
-        for inputs in (None, 'dp', 'audio'):
+        for inputs in (None, 'dp', 'audio', 'vga'):
             K.MENU_INPUTS = inputs
             fw, _info = K.fw_pages(K.menu_pages(), K.consumers(), K.stream_pages())
             want = {(n, d['label']) for n, _t, r in fw for d in r
@@ -1492,6 +1492,20 @@ def test_layout_counts_the_memory():
                 turned = max(turned, words)
                 assert n <= D.page_tiles(sc) and words <= D.map_words(sc), (inputs, page, o, n, words)
             assert turned == D.map_words(sc), (inputs, page, turned, D.map_words(sc))
+
+
+def test_names_header():
+    # --names (spec/osd/README.md "Rows of the analog input"): every page, row and choice name has the number of the full header
+    data, (_stream, progs, _db, _npool) = stream_of('vga')
+    text = P.names_header(data)
+    have = dict(re.findall(r'^#define (OSD_PG_\w+)\s+(\w+)$', text, re.M))
+    pages = P.stream_pages(data)
+    assert [have['OSD_PG_PAGE_' + p.upper()] for p in pages] == ['%du' % i for i in range(len(pages))], have
+    assert have['OSD_PG_PAGES'] == '%du' % len(pages)
+    full = re.findall(r'^#define (OSD_PG_\w+)\s+(\w+)$', P.enum_names(data), re.M)
+    full += re.findall(r'^#define (OSD_PG_ROW_\w+)\s+(\w+)$', P.live_names(data, progs), re.M)   # not its sizes
+    assert len(full) > 20 and not [(n, v, have.get(n)) for n, v in full if have.get(n) != v], full
+    assert text.count('#endif') == 1 and text.rstrip().endswith('#endif')
 
 
 def main():

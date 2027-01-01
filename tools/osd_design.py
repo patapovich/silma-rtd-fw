@@ -63,6 +63,10 @@ def board_memory(board=None):
 # (README.md "Page of an interlaced input", "Page Source with a frame memory"): page -> the page it stands in for. No row opens it by its title, which is the other one's
 MEM_OVER = 'menu_mem.tsv'
 STAND_INS = {'fields': 'colour', 'turn': 'colour'}
+# the page of the analog input opens in place of another one too, while a picture of that input stands (README.md "Rows of the analog
+# input"): it is in the menu of the input variants with menu_vga.tsv, and its rows are its own
+VGA_PAGE = 'vga'
+OPENS_FOR = dict(STAND_INS, **{VGA_PAGE: 'colour'})
 MEMORY = board_memory()
 # the rows of a board with a second HDMI connector (README.md "Input rows with a second HDMI connector")
 HDMI2_OVER = 'menu_hdmi2.tsv'
@@ -90,7 +94,7 @@ def menu_set(leds, overs=()):
 
 
 PAGES = menu_set(LEDS, OVERS)
-MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd', LED_PAGE, 'settings', 'details', 'system') + tuple(STAND_INS)  # pages placed by the "OSD position" setting
+MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd', LED_PAGE, 'settings', 'details', 'system') + tuple(OPENS_FOR)  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
 # card place
@@ -312,7 +316,7 @@ def read_menu(path, leds=None):
     row replaces the menu.tsv row of the same page, kind and label in place (row order and numbers stay). A row that
     menu.tsv does not have names its place in the overlay's column `before`: the label of the row of its page it goes
     before, `-` = after the last one; rows of a page that menu.tsv does not have follow the last page in file order (spec/osd/README.md "Audio
-    page")"""
+    page"). A new row that two overlays have alike is one row, at the place the first one gives it"""
     leds = LEDS if leds is None else leds
     if isinstance(path, str):
         return board_rows(shown_names(label_forms(read_table(path))), leds)
@@ -327,6 +331,8 @@ def read_menu(path, leds=None):
             at = [i for i, x in enumerate(key) if x[0] == r['page'] and x[2] == before] if before else [len(rows)]
             if before == '-':
                 at = [max(i for i, x in enumerate(key) if x[0] == r['page']) + 1]
+            if k in key and k not in base_key and same_row(rows[key.index(k)], r):
+                continue    # the overlay before this one has it
             if len(at) != 1 or k in key:
                 raise LayoutError('%s: row %r is no new row before one row %r of its page' % (over, k, before))
             rows.insert(at[0], r)
@@ -338,6 +344,11 @@ def read_menu(path, leds=None):
             raise LayoutError('%s: row %r drops the label forms of %s' % (over, k, base))
         rows[key.index(k)] = r
     return board_rows(rows, leds)
+
+
+def same_row(a, b):
+    """two table rows that differ in their note at most"""
+    return {k: v for k, v in a.items() if k != 'note'} == {k: v for k, v in b.items() if k != 'note'}
 
 
 def label_forms(rows):
@@ -402,7 +413,14 @@ def load_menu(path, page, version, panel=None):
 # The third entry: the menu set's pages of the stream (PAGES; the live pages follow). 'audio' = the images with the audio
 # output and one input; the DP menu has the same rows (lib/audio_image.h; README.md "Audio page") but those of menu_hdmi.tsv
 INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv', 'menu_hdmi.tsv'), (3, 4, 7), PAGES + ('audio',)),
-          'dp': (('menu_audio.tsv', 'menu_dp.tsv'), (3, 4, 7), PAGES + ('audio',))}
+          'dp': (('menu_audio.tsv', 'menu_dp.tsv'), (3, 4, 7), PAGES + ('audio',)),
+          # the images with the analog input, without and with the DP receiver; `vga_mute` = without the audio output. Their streams are
+          # made by the build (tools/gen_pair.py), none is committed. Without menu_hdmi.tsv: the page Signal has no OSD memory for its row
+          # beside the names of the inputs (65 words over at 90 degrees)
+          'vga': (('menu_audio.tsv', 'menu_vga.tsv', 'menu_hdmi_vga.tsv'), (3, 4, 7), PAGES + ('audio', VGA_PAGE)),
+          'vga_mute': (('menu_vga.tsv', 'menu_hdmi_vga.tsv'), (3, 4, 7), PAGES + (VGA_PAGE,)),
+          'dp_vga': (('menu_audio.tsv', 'menu_vga.tsv', 'menu_dp_vga.tsv'), (3, 4, 7), PAGES + ('audio', VGA_PAGE))}
+VGA_INPUTS = ('vga', 'vga_mute', 'dp_vga')
 
 
 def load_all(tree=ROOT, inputs=None, own=OVERS):
@@ -418,6 +436,9 @@ def load_all(tree=ROOT, inputs=None, own=OVERS):
     style = load_numbers(os.path.join(osd, 'style.tsv'))
     lim = {r['item']: r['value'] for r in read_table(os.path.join(osd, 'limits.tsv'))}
     style['sram_words'] = int(lim['SRAM size'])  # single source: limits.tsv
+    own_head = style.pop('sram_headroom_dp_vga_words')      # the one input variant with a margin of its own
+    if inputs == 'dp_vga':
+        style['sram_headroom_words'] = own_head
     style['tiles_max'] = int(re.search(r'-(\d+)', lim['2-bit / 4-bit glyph index range']).group(1)) + 1
     keys = load_keys(tree)
     lines = load_lines(tree)
@@ -1162,8 +1183,9 @@ EMPTY_TILE = 'e'
 
 
 # value kinds drawn as fixed choice strips, all loaded, but for LOAD_CHOICES: enum, and confirm (idle | asked, spec/keys/README.md
-# "Confirm row")
-ENUM_KINDS = ('enum', 'confirm')
+# "Confirm row"), and action (none | what became of it, "Action row")
+IDLE_KINDS = ('confirm', 'action')      # their first choice may be empty
+ENUM_KINDS = ('enum',) + IDLE_KINDS
 
 
 def choice_width(ctx, text, em):
@@ -1447,17 +1469,30 @@ def strip_off(metrics, cw, name):
     return int(align[2:]) if align.startswith('at') else -text_width(metrics, text, em) % cw if align == 'right' else 0
 
 
+_DRAWN = {}     # drawn_as(): id of the metrics -> (the metrics, so that the id stays theirs, the answers by tile width and key)
+
+
 def drawn_as(ctx, key):
-    """what a tile of the page shows: keys with equal results are one tile in the memory (gen_osd_page.tile_pool compares the pixels;
-    this one knows the letters only, so it may take two equal tiles for different ones, never the other way round)"""
+    """_drawn_as(), each answer worked out once: the layouts of a page set ask for the same few thousand tiles millions of times"""
     if key[0] != 's':
         return key
+    m = ctx['metrics']
+    known = _DRAWN.setdefault(id(m), (m, {}))[1]
+    at = (ctx['tile_w'], key)
+    if at not in known:
+        known[at] = _drawn_as(ctx, key)
+    return known[at]
+
+
+def _drawn_as(ctx, key):
+    """what a tile of the page shows: keys with equal results are one tile in the memory (gen_osd_page.tile_pool compares the pixels;
+    this one knows the letters only, so it may take two equal tiles for different ones, never the other way round)"""
     text, em, align, i = key[1:]
     m, cw = ctx['metrics'], ctx['tile_w']
-    pen, out = 0, []
+    pen, out, off = 0, [], strip_off(m, cw, key[1:4])
     for c in text:
         adv, x0, x1 = m['glyphs'][ord(c)][:3]
-        x = strip_off(m, cw, key[1:4]) + rnd(pen * em / m['upm']) - i * cw
+        x = off + rnd(pen * em / m['upm']) - i * cw
         # a pixel more on each side for the rounding of the ink
         if c != ' ' and x + math.floor(x0 * em / m['upm']) - 1 < cw and x + math.ceil(x1 * em / m['upm']) + 1 > 0:
             out.append((c, x))
@@ -1469,8 +1504,8 @@ def page_tiles(scene):
     """Tile slots of a page; equal for the list and the value-edit scene of a page. Equal pieces of two texts take one slot, but the
     slots of a name another one is loaded over (LOAD_CHOICES) are its own."""
     own = {drawn_as(scene.ctx, k) for k in scene.own_keys}
-    rest = {drawn_as(scene.ctx, k) for k in scene.keys - scene.own_keys if drawn_as(scene.ctx, k) not in own}
-    return len(own) + len(rest) + sum(drawn_as(scene.ctx, k) in own for k in scene.keys - scene.own_keys)
+    rest = [drawn_as(scene.ctx, k) for k in scene.keys - scene.own_keys]
+    return len(own) + len(set(rest) - own) + sum(d in own for d in rest)
 
 
 def row_split(r, cell_h):

@@ -12,8 +12,9 @@ whose text did not change is not written again, so make compiles nothing twice.
   gen_pair.py why        nothing is kept: exit 1 and one line with the reason when no image can be made for the pair (./silma check)
   gen_pair.py osd NAME   the menu's page stream (tools/gen_osd_page.py) of the input variant NAME (dp, audio; one = the menu
                          without a variant): prints the folder with the stream made for the panel. The committed one shows the name of
-                         the board's own panel, so it serves no other, also not one of its size. That takes about half a minute, so a
-                         stream is kept until a file it could depend on changes"""
+                         the board's own panel, so it serves no other, also not one of its size. The menus with the analog input
+                         (vga, vga_mute, dp_vga) have no committed one, so an image with that input comes here with every panel. That
+                         takes about half a minute, so a stream is kept until a file it could depend on changes"""
 import hashlib
 import os
 import shutil

@@ -44,7 +44,8 @@ static void pin_put(uint8_t pin, uint8_t v)
 		return;
 	if (fn != 0u) {
 		if (pin >= PIN_P4) {
-			reg_wr(MCU_FE00_REG + (uint8_t)(pin - PIN_P4), (v & LT_HIGH) ? 1u : 0u);
+			reg_wr(SYS_PIN_PORT40_REG + (uint8_t)(pin - PIN_P4),
+			       (v & LT_HIGH) ? 1u : 0u);
 		} else {
 			bit = (uint8_t)(1u << (pin & (PORT_PINS - 1u)));
 			/* ORL, ANL: they change the latch, whatever the pins beside it read */
@@ -61,7 +62,7 @@ static void pin_put(uint8_t pin, uint8_t v)
 			}
 		}
 	}
-	reg_wr(P10_00_REG + pin, fn);
+	reg_wr(SYS_PINFN_DP_AUX_P_REG + pin, fn);
 }
 
 static uint16_t table_sum(uint8_t n)
@@ -150,7 +151,7 @@ static bool pin_good(uint8_t i)
 		return false;
 	if (pin > LT_LAST || (PIN_OFF(i) & (uint8_t)~(LT_FN | LT_HIGH)) != 0u ||
 	    (PIN_ON(i) & (uint8_t)~(LT_FN | LT_HIGH)) != 0u || (PIN_OFF(i) & LT_FN) > LT_FN_MAX ||
-	    (PIN_ON(i) & LT_FN) > LT_FN_MAX || reg_rd(P10_00_REG + pin) > LT_FN_MAX)
+	    (PIN_ON(i) & LT_FN) > LT_FN_MAX || reg_rd(SYS_PINFN_DP_AUX_P_REG + pin) > LT_FN_MAX)
 		return false;
 	for (j = 0u; j < i; j++) {
 		if (PIN_NO(j) == pin)

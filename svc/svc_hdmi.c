@@ -1443,8 +1443,10 @@ static void rx_vary_whole(void)
 {
 	if (!svc_vrr_on())
 		return;
-	if (rx.measured.v_active & 1u)
+	if (rx.measured.v_active & 1u) {
 		rx.measured.v_active++;
+		svc_vrr_short = 1u;
+	}
 	if (!((rx.active_win.v_end - rx.active_win.v_start) & 1u))
 		rx.active_win.v_start--;
 }
@@ -1680,10 +1682,10 @@ static void rx_syncs(void)
 #define RX_FIELD_LOOKS 4u
 
 /*
- * An interlaced input has a V start for each field (spec/video/interlace.md D5). One line
- * apart: one field's V sync is delayed by a line, the other's when the starts then still differ.
- * With that, or with equal starts, the sense of the compensation is the other one than by the
- * latch alone. 0 = rx.active_win holds the start of both fields, 1 = one more result is awaited
+ * An interlaced input has a V start for each field (spec/video/interlace.md D5).
+ * One line apart: one field's V sync is delayed by a line, the other's when the starts then still
+ * differ. With that, or with equal starts, the sense of the compensation is the other one than by
+ * the latch alone. 0 = rx.active_win holds the start of both fields, 1 = one more result is awaited
  */
 static uint8_t rx_field_starts(void)
 {

@@ -75,6 +75,8 @@ F_CI = ['_dbgslave_to_ci']
 # BL-155 (spec/led.md): the red LED's PWM0 duty, written only by the start of the LED PWM (hal/led_pwm.c)
 F_LED_PWM = ['_led_pwm_on']
 PINS = ('pins', None)      # what the file of the board decides: pin_rules()
+# the key and cipher registers of an HDCP transmitter, at both places the family has them (M1A.HDCPTX, every chip)
+HDCPTX = [(0x9C30, 0x9C6F, 'refuse', [], {}), (0x9C80, 0x9C92, 'refuse', [], {}), (0xBB30, 0xBB92, 'refuse', [], {})]
 RULES = {
     'R1.ISP.DDC1':       (0xFF2E, 0xFF2E, 'one_of', [0x18], {0x19: ['_isr_exint1']}),
     'R1.ISP.VGA':        (0xFF1D, 0xFF1D, 'one_of', [0x18], {}),
@@ -177,6 +179,7 @@ RULES = {
                                                       for f in F_EFUSE + F_EFUSE_DUMP + F_EFUSE_TYPEC}),  # bit 7 only
                           (0x24A4, 0x24B5, 'refuse', [], {})],
     'M1A.AUXCTL':        (0x9DA3, 0x9DA3, 'funcs', [], {'*': F_AUXCTL}),
+    'M1A.HDCPTX':        HDCPTX,
     'M1A.DPCDW':         ('emulator', None),
     # one driver of PWM0 in an image: the red LED's (BL-155, spec/led.md, hal/led_pwm.c) or, with BACKLIGHT=hw-pwm, the
     # backlight's (BL-170, spec/backlight.md, hal/bl_hw.c), which also has pin 80, open drain only
@@ -314,6 +317,7 @@ CHIPS = {
         'M1B.HDCP.PORT':   (0x71C3, 0x71C4, 'refuse', [], {}),
         'M1B.HDCP.PORT3':  (0x72C0, 0x72C4, 'refuse', [], {}),
         'M1B.SCDC.ADDR':   (0x7119, 0x7119, 'rmw', [], {F_RX_MAC[0]: [(0x80, 0x00)]}),
+        'M1A.HDCPTX':      HDCPTX,
         'MEM.PLL':         (0x00F5, 0x00FE, 'refuse', [], {}),
         'MEM.CTRL':        (0x0400, 0x04FF, 'refuse', [], {}),
         # the gaps are the line buffer's own registers (ip/scaler/scaler.c)

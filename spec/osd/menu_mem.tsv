@@ -1,8 +1,11 @@
-# Silma OSD pages of a board with a frame memory (tools/osd_design.py board_memory()): the page they add to menu.tsv (README.md
-# "Page of an interlaced input"). The columns are menu_audio.tsv's. The pages `fields` and `turn` stand in for the page `colour`
-# (tools/osd_design.py STAND_INS): the same title and the same first rows, opened in its place while an interlaced picture is shown
-# (`fields`) and with any other input once the memory works (`turn`).
+# Silma OSD pages of a board with a frame memory (tools/osd_design.py board_memory()): the rows and pages they add to menu.tsv
+# (README.md "Page of an interlaced input"). The columns are menu_audio.tsv's. The pages `fields` and `turn` stand in for the page
+# `colour` (tools/osd_design.py STAND_INS): the same title and the same first row, opened in its place while an interlaced picture is
+# shown out of the memory (`fields`) and with any other input once the memory works (`turn`). The page `colour` is the one of a memory
+# that does not answer: it has the rows that work without one.
 page	kind	label	label_short	value	vkind	digits	unit	choices	state	picture	before	note
+colour	item	VRR		Off	enum			Off|On	normal		Back	the row of the page turn, the same value
+colour	item	AMD VRR		Off	enum			Off|On	normal		Back	the row of the page turn, the same value
 fields	title	Source										how the input is read, for an interlaced one
 fields	item	RGB range		Auto	enum			Auto|Limited|Full	selected	yes		the row of the page colour, the same value
 fields	item	Motion start		Fast	enum			Fast|Clean	normal			what comes first when a still interlaced picture starts to move (spec/board/rtd2556t_97.md "Two fields in the memory"): Fast = the new field at once, Clean = never lines of two pictures, the motion is seen a field or two later; store fields_way

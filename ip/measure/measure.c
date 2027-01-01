@@ -595,9 +595,9 @@ void measure_active_again(void) BANKED
  * measure_field_delay() - one field's V sync a line later, for the search and the capture
  * @late: MEASURE_LATE_*
  *
- * See seq/rx_measure.tsv steps 53-54 (spec/video/interlace.md D5): with syncs made from
- * DE the two fields of a CTA format start one line apart, as their blanks differ by a line, and
- * the capture window has one start for both. Context: main; the next results of the search are
+ * See seq/rx_measure.tsv steps 53-54 (spec/video/interlace.md D5): with syncs made
+ * from DE the two fields of a CTA format start one line apart, as their blanks differ by a line,
+ * and the capture window has one start for both. Context: main; the next results of the search are
  * valid two V syncs later (measure_active_start()).
  */
 void measure_field_delay(uint8_t late) BANKED

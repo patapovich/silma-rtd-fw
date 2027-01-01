@@ -289,7 +289,7 @@ caser "crt0 without the MPAGE set (NW-MPAGE)" neverwrite kernel/crt0.s "${T}mov$
 expect_lines "  the missing MPAGE set named" "build/pcb800869/gates/neverwrite.txt" "NW-MPAGE .*crt0 must set MPAGE = 0xE8"
 case_ "flash engine written"    neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_H, WDT_THR_H_THR_H_MAX | WDT_THR_H_MASK_H_NONE);" "${T}reg_wr(0xFF6Fu, 0x80u);"
 case_ "soft reset outside reset paths" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFFEEu, 0x46u);"
-case_ "register not in the spec" speccov kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFF5Au, 0x01u);"
+case_ "register not in the spec" speccov kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFFA0u, 0x01u);"
 # the register model (spec/chip/README.md): a generated header that differs from a fresh generation; a register whose
 # specified bits are all RO written; through the field helpers of hal/reg.h an RO field, a W1C field through the
 # generic write and a constant outside its field do not compile
@@ -326,13 +326,13 @@ caser "seq_tables.json missing" neverwrite Makefile '--check --json $@' '--check
 expect_lines "  the file named" "build/pcb800869/gates/neverwrite.txt" "SEQ-MISSING"
 FLD="#include \"chip/rl6492/fields.h\""
 copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
-void silma_selftest_ro(void) { reg_fwr(P9D_A2_FSM, 1u); }"
-expect_stop "RO field written through reg_fwr" "P9D_A2_FSM_WR_OK" gates
+void silma_selftest_ro(void) { reg_fwr(EDPTX_AUX_FSM_FSM, 1u); }"
+expect_stop "RO field written through reg_fwr" "EDPTX_AUX_FSM_FSM_WR_OK" gates
 copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
-void silma_selftest_w1c(void) { reg_fwr(P9D_B1_DONE, 1u); }"
-expect_stop "W1C field through the generic write" "P9D_B1_DONE_WR_OK" gates
+void silma_selftest_w1c(void) { reg_fwr(EDPTX_AUX_EVENT_DONE, 1u); }"
+expect_stop "W1C field through the generic write" "EDPTX_AUX_EVENT_DONE_WR_OK" gates
 copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "$FLD
-void silma_selftest_range(void) { reg_fwr(P9D_F5_INT_EN, 2u); }"
+void silma_selftest_range(void) { reg_fwr(EDPTX_AUX_PHYINT_EN, 2u); }"
 expect_stop "constant outside its field" "incomplete type" gates
 # a failed STATIC_ASSERT (port/compiler.h): for SDCC alone it is only a warning; the bare keyword is refused
 copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "STATIC_ASSERT(sizeof(mode) == 2u, \"planted\");"
@@ -341,30 +341,31 @@ copy_tree; edit kernel/sched.c insert "static uint8_t PDATA mode;" "_Static_asse
 expect_stop "_Static_assert without the macro" "poisoned \"_Static_assert\"" gates
 case_ "main reaches handler code" threads kernel/init.c "${T}k_post(SVC_STATUS, EV_START);" "${T}if (k_cur_ev == 0xEEu) { extern void int2_crash(void); int2_crash(); }"
 case_ "initialised RAM data"    image kernel/sched.c "static uint8_t PDATA mode;" "uint8_t XDATA silma_selftest_init = 5u;"
-# per-variant milestone budget and the TEMPORARY waiver rows of budget.toml: the release image
-# against a lowered release budget fails; a waiver row for it passes under its cap (WARN) and fails above it;
-# the WAIVER checks fail a duplicate row, a missing cap, a cap at the budget and a past expires_on.
-# MB = the release budget line as budget.toml has it now (read, not repeated here: the 46080 -> 51200 raise of
-# 2026-12-10 had left these cases editing nothing, so two of them failed)
-MB=$(grep -m1 '^milestone_bytes = [0-9]*$' "$ROOT/budget.toml")
-caser "image over its own budget" image budget.toml "$MB" "milestone_bytes = 20000"
+# the limit of the whole release image and the TEMPORARY waiver rows of budget.toml (DEC-083): the release
+# image against a lowered limit fails; a waiver row for it passes under its cap (WARN) and fails above it;
+# the WAIVER checks fail a duplicate row, a missing cap, a cap at the limit and a past expires_on.
+# MB = the board's line of [image.limit_bytes] as budget.toml has it now (read, not repeated here: a raised number would
+# leave these cases editing nothing)
+MB=$(grep -m1 '^pcb800869 = [0-9]*$' "$ROOT/budget.toml")
+caser "release image over the limit of its board" image budget.toml "$MB" "pcb800869 = 20000"
+expect_lines "  the whole image named" "build/pcb800869/gates/image.txt" "FAIL CODE .* exceed the whole release image budget of 20000"
 # memory budget (spec/build/memory_margin.tsv): an area past its limit fails the gate memory (the HICODE limit of
 # budget.toml lowered to 0x8100, below the HICODE end of every build: the link itself takes its limit from the
 # Makefile, so only this gate sees the lowered one), with the bytes over in its report
 copy_tree; edit budget.toml replace "hicode_end = 0xFDFF" "hicode_end = 0x8100"
 expect_gate "HICODE past its limit" memory FAIL
 expect_lines "  the area named" "build/pcb800869/gates/memory.txt" "FAIL hicode .*limit 0x8100: -[0-9]* bytes free"
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
-cap = 60000
+cap = 400000
 reason = \"gate self-test\"
 expires_on = \"2099-12-31\"
 
 [areas]"
 expect_gate "waived image under its cap" image PASS
-expect_lines "  the waiver named" "build/pcb800869/gates/image.txt" "WARN CODE .* under the TEMPORARY waiver \\(cap 60000"
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+expect_lines "  the waiver named" "build/pcb800869/gates/image.txt" "WARN CODE .* under the TEMPORARY waiver \\(cap 400000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
 cap = 20001
@@ -373,20 +374,20 @@ expires_on = \"2099-12-31\"
 [areas]"
 expect_gate "waived image above its cap" image FAIL
 # WAIVER (review of the beta-1 size budget): a second row for one variant, a missing cap, a cap at the budget, a past expires_on
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
-cap = 60000
+cap = 400000
 expires_on = \"2099-12-31\"
 [[waiver]]
 variant = \"pcb800869\"
-cap = 60000
+cap = 400000
 expires_on = \"2099-12-31\"
 
 [areas]"
 expect_gate "two waiver rows for one variant" image FAIL
 expect_lines "  the WAIVER line" "build/pcb800869/gates/image.txt" "FAIL WAIVER .* one row per variant"
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
 reason = \"gate self-test\"
@@ -395,7 +396,7 @@ expires_on = \"2099-12-31\"
 [areas]"
 expect_gate "waiver row without a cap" image FAIL
 expect_lines "  the WAIVER line" "build/pcb800869/gates/image.txt" "FAIL WAIVER .* cap None must be an integer above"
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
 cap = 20000
@@ -404,20 +405,20 @@ expires_on = \"2099-12-31\"
 [areas]"
 expect_gate "waiver cap at the budget" image FAIL
 expect_lines "  the WAIVER line" "build/pcb800869/gates/image.txt" "FAIL WAIVER .* cap 20000 must be an integer above"
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
-cap = 60000
+cap = 400000
 expires_on = \"2099-12-31\"
 
 [areas]"
 expect_gate "waiver past its expires_on" image FAIL "SILMA_GATE_TODAY=2100-01-01"
 expect_lines "  the WAIVER line" "build/pcb800869/gates/image.txt" "FAIL WAIVER .* waiver expired on 2099-12-31"
 # WAIVER (code-form review of the beta-1 size budget): a malformed SILMA_GATE_TODAY and a row naming no build variant fail
-copy_tree; edit budget.toml replace "$MB" "milestone_bytes = 20000"
+copy_tree; edit budget.toml replace "$MB" "pcb800869 = 20000"
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869\"
-cap = 60000
+cap = 400000
 expires_on = \"2099-12-31\"
 
 [areas]"
@@ -426,7 +427,7 @@ expect_lines "  the WAIVER line" "build/pcb800869/gates/image.txt" "FAIL WAIVER 
 copy_tree
 edit budget.toml replace "[areas]" "[[waiver]]
 variant = \"pcb800869-debgu-lab\"
-cap = 60000
+cap = 400000
 expires_on = \"2099-12-31\"
 
 [areas]"
@@ -464,10 +465,10 @@ caser "kernel-doc names another parameter" kdoc hal/delay.h " * @period: Timer2 
 # from the second chip itself: its register table grows, and a name it has too would prove nothing
 copy_tree; edit svc/svc_led.c replace '#include "hal/led_soft.h"' '#include "hal/led_soft.h"
 #include "hal/gpio.h"
-extern uint8_t XDATA silma_selftest[P9C_01_PAT_MASK];'
-edit chip/rl6432/fields.h replace "#define P9C_01_PAT_MASK " "#define P9C_01_PAT_GONE_MASK "
+extern uint8_t XDATA silma_selftest[EDPTX_ML_PAT_PAT_MASK];'
+edit chip/rl6432/fields.h replace "#define EDPTX_ML_PAT_PAT_MASK " "#define EDPTX_ML_PAT_PAT_GONE_MASK "
 expect_gate "address name in a service" chipcompile FAIL
-expect_lines "  service and name shown" "build/pcb800869/gates/chipcompile.txt" "svc/svc_led.c.*P9C_01_PAT_MASK"
+expect_lines "  service and name shown" "build/pcb800869/gates/chipcompile.txt" "svc/svc_led.c.*EDPTX_ML_PAT_PAT_MASK"
 # never-write gate: DPTR arithmetic (SDCC writes 'dec dpl' for FF2E right after FF2F), unresolved writes beside
 # never-write registers, the SCL-hold path rules, P3.7 from the carry
 case_ "FF2E reached by dec dpl" neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);" "${T}reg_wr(0xFF2Fu, 0x00u);

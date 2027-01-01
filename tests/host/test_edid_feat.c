@@ -157,6 +157,7 @@ static void test_range(void)
 	const uint8_t *amd = board_edid_feat[2].blk;
 	uint32_t h_total = d[2] + ((d[4] & 0xF0u) << 4) + d[3] + ((d[4] & 0x0Fu) << 8);
 	uint32_t active = d[5] + ((d[7] & 0xF0u) << 4);
+	uint32_t v_total = active + d[6] + ((d[7] & 0x0Fu) << 8);
 	uint32_t line = (d[0] + 256u * d[1]) * 10000u / h_total;
 	uint8_t lo = amd[6];
 	uint8_t hi = amd[7];
@@ -164,8 +165,8 @@ static void test_range(void)
 	EXPECT(board_edid_feat[2].len == 9u && lo < hi, "AMD VRR %u to %u Hz", lo, hi);
 	EXPECT(followed(lo, line, active) && !followed(lo - 1u, line, active), "lowest %u Hz", lo);
 	/* the timing's own rate is the highest a source can reach; the block may say more */
-	EXPECT(followed(60u, line, active) && !followed(61u, line, active), "%s",
-	       "the timing's rate");
+	EXPECT((line + v_total / 2u) / v_total == 60u && !followed(61u, line, active),
+	       "the timing's rate: %u lines a second, %u a frame", line, v_total);
 	EXPECT(hi >= 60u && hi - lo == 11u, "highest %u Hz: more than 10 above the lowest", hi);
 	EXPECT(board_edid_feat[0].len == 0u && board_edid_feat[0].flags == 0u, "%s",
 	       "a silent board offers no audio");

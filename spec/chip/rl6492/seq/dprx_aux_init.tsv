@@ -7,7 +7,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 6	W	PB7:0xB7C6	-	0x00	-	const	hardware-answered link training off	-	-	-	main	PB7.C6	-	-
 7	W	PB7:0xB774	-	0x09	-	const	AUX digital PHY set-up	-	-	-	main	PB7.74	-	-
 8	W	PB7:0xB775	-	0x0D	-	const	AUX digital PHY set-up	-	-	-	main	PB7.75	-	-
-9	W	PB7:0xB7A2	-	0x0A	-	const	native AUX reply timeout	-	-	-	main	PB7.A2	-	-
+9	W	PB7:0xB7A2	-	0x0A	-	const	second AUX timeout of the sister chips, no effect seen	-	-	-	main	PB7.A2	-	-
 10	W	PB7:0xB7D0	-	0x01	-	const	AUX engine on, hardware replies still off (memory not loaded yet)	-	-	-	main	PB7.D0	-	-
 11	W	PB7:0xB7D1	-	0x02	-	const	I2C-over-AUX set-up	-	-	-	main	PB7.D1	-	-
 12	W	PB7:0xB7DA	-	0x08	-	const	AUX FIFO control	-	-	-	main	PB7.DA	-	-

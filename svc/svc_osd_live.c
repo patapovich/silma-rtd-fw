@@ -13,19 +13,9 @@
 #include "lib/panel_facts.h"
 #include "lib/records.h"
 #include "lib/video_timing.h"
-#include "lib/work_arena.h" /* WORK_ARENA_DP_ABS */
 #include "svc/svc.h"
 #include "svc/svc_hdmi_glitch.h" /* svc_hdmi_varies() */
 #include "svc/svc_osd_live.h"
-
-/*
- * DEBUG images without LAB, and the images with the USB-C input and the updater: the state is in
- * the fixed XDATA (kernel/kshared.h); target only
- */
-#define LV_FIXED (SILMA_TARGET && !SILMA_LAB && (SILMA_DEBUG || WORK_ARENA_DP_ABS))
-#if LV_FIXED
-#include "kernel/kshared.h" /* X_OSD_LIVE */
-#endif
 
 /* a last-written code no digit code equals: the next refresh writes every cell */
 #define OSD_CODE_NONE OSD_PG_DIGIT_CODES
@@ -226,13 +216,6 @@ static const struct osd_live_run osd_live[] = {
 
 #define OSD_LIVE_RUNS ((uint8_t)ARRAY_LEN(osd_live))
 
-#if LV_FIXED
-/* no room for the state in the linker area */
-#define LV_AT __at(X_OSD_LIVE)
-#else
-#define LV_AT
-#endif
-
 /* L12: the one state of the live values; delay and v first (E3.2 harness reads them by offset) */
 static struct {
 	struct info_delay delay; /* scaler delay of the refresh */
@@ -258,24 +241,7 @@ static struct {
 	uint8_t rsrc; /* run_fill(): the run's source (enum osd_src), then its strip's next code */
 	struct osd_live_row out;                              /* the composed row */
 	uint8_t last[OSD_PG_DIGIT_ROWS * OSD_PG_DIGIT_CELLS]; /* codes written, per live row */
-} XDATA LV_AT osd_lv;
-#if LV_FIXED
-STATIC_ASSERT(sizeof(osd_lv) <= OSD_LIVE_LEN, "kernel/kshared.h keeps the room");
-#endif
-
-#if (SILMA_DEBUG || WORK_ARENA_DP_ABS) && !SILMA_LAB
-/* nothing at boot clears the fixed XDATA */
-static void live_clear(void)
-{
-	uint8_t XDATA *p = (uint8_t XDATA *)&osd_lv;
-	uint8_t i;
-
-	for (i = 0u; i < (uint8_t)sizeof(osd_lv); i++)
-		p[i] = 0u;
-}
-#else
-#define live_clear() ((void)0)
-#endif
+} XDATA osd_lv;
 
 /*
  * The input values of the refresh into osd_lv.v in three live pass parts, each with its 32-bit
@@ -584,7 +550,7 @@ static const struct osd_live_row XDATA *choice_row(void)
 			osd_lv.out.row = osd_lv.page == OSD_PG_PAGE_DETAILS ?
 						 OSD_PG_ROW_DETAILS_INPUT :
 						 OSD_PG_ROW_SIGNAL_INPUT;
-			osd_lv.out.codes[0] = svc_input_osd();
+			osd_lv.out.codes[0] = svc_input_named();
 			return &osd_lv.out;
 		}
 		if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_VRR) && osd_lv.cd == OSD_CD_PAGE &&
@@ -731,7 +697,6 @@ void svc_osd_live_reset(void) BANKED
 {
 	uint8_t i;
 
-	live_clear();
 	for (i = 0u; i < sizeof(osd_lv.last); i++)
 		osd_lv.last[i] = OSD_CODE_NONE;
 }

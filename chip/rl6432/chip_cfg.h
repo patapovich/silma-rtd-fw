@@ -47,12 +47,6 @@
 #define CHIP_REGS_ANY_STATE 1
 
 /*
- * the linker's XRAM window has no room for the work structs of some modules: they lie at
- * fixed places below it (kernel/work_arena_abs.s, lib/work_arena.h WORK_OWN); 0 on a chip with room
- */
-#define CHIP_WORK_ABS 1
-
-/*
  * A result of the key converter inside the threshold window of its line stops the auto mode, all
  * keys with it. The window of the reset holds the sample 00, which a key of the
  * RTD2556T board gives, so ip/sar_adc/sar_adc.c writes an empty one first; 0 on a chip whose keys

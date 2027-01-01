@@ -11,6 +11,7 @@ cap_arcmin_dense	12	arc minutes; the least size on a panel so dense that the lar
 cap_px_min	11	pixels of capital height; floor for anti-aliased 2-bit glyphs
 tile_bits	2	bits per pixel of text tiles
 sram_headroom_words	216	words of OSD memory left free on every page, worst key set x orientation x edit state (build error below)
+sram_headroom_dp_vga_words	48	words left free in the images with three inputs (tools/osd_design.py INPUTS dp_vga)
 line_pitch_em	1.6	em from one item line to the next
 pad_x_em	1.0	em inside the panel, left and right
 pad_y_em	0.8	em inside the panel, top and bottom

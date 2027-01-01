@@ -23,8 +23,15 @@ turn	RGB range	input_range	input_range	-	the row of the page colour, which this 
 turn	Turn picture	picture_turn	picture_turn	press	the path of the picture through the frame memory (svc/svc_mem.c); the receiver service makes the source start anew, with the EDID that goes with it (svc/svc_hdmi.c, EV_REPLUG); the page is in the menu of a board with a frame memory only (spec/osd/menu_mem.tsv), and it opens only in images with FRAMEMEM=1
 turn	VRR	vrr	vrr	press	the store value vrr: the V totals the display follows (svc/svc_vrr.c, design:vrr); the receiver service makes the source start anew (svc/svc_hdmi.c, EV_REPLUG)
 turn	AMD VRR	freesync	freesync	press	as VRR, the store value freesync: the served EDID has the AMD VRR block too
+vga	Auto adjust	vga_auto	-	-	svc_vga_row_put() (svc/svc_vga.c), as the VCP codes of the analog input: the adjustment begins; the row shows in_vga_auto_result(). The six rows are one block of value slots in the order of the page
+vga	Auto colour	vga_colour	-	-	the same for the levels
+vga	Left / right	vga_h	-	-	the same: the value goes to the input, which keeps it for the mode (lib/vga_store.h), and comes back from it at every key sample while the page is open
+vga	Up / down	vga_v	-	-	as Left / right
+vga	Clock	vga_clock	-	-	as Left / right; a clock the converter cannot make is refused
+vga	Phase	vga_phase	-	-	as Left / right
+vga	RGB range	input_range	input_range	-	the row of the page colour, in whose place this page opens (tools/osd_design.py OPENS_FOR): one value slot for both
 colour	HDR	hdr	hdr	press	the store value hdr: the served EDID (svc_audio_values(), spec/video/hdr.md) and the picture of an HDR signal; the row is in the images with the audio output only (spec/osd/menu_audio.tsv)
-colour	VRR	vrr	vrr	press	the store value vrr: what the served EDID offers (svc/svc_audio_set.c) and the V totals the display follows (svc/svc_vrr.c, design:vrr); the row is in the images with the audio output only (spec/osd/menu_audio.tsv)
+colour	VRR	vrr	vrr	press	the store value vrr: what the served EDID offers (svc/svc_audio_set.c) and the V totals the display follows (svc/svc_vrr.c, design:vrr); the row is in the images with the audio output (spec/osd/menu_audio.tsv) and, as on the page turn, in the menu of a board with a frame memory (spec/osd/menu_mem.tsv)
 colour	AMD VRR	freesync	freesync	press	as VRR, the store value freesync
 picture	Gamma	gamma	gamma	-	as RGB range (spec/colour/README.md); the choice index = the stored code
 picture	Saturation	saturation	saturation	-	as RGB range, 50 = as the picture is

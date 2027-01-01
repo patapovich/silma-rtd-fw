@@ -5,7 +5,7 @@
 The table spec/edid.tsv names the timings that one size of panel shows best (its line `#@ drawn_for WxH`). A
 panel of that resolution that shows every one of them keeps the table as it is. For any other panel fitted() gives the rows
 that change (spec/edid_m0.md "A panel of another size"):
-  - DTD 1, the panel's own resolution: the table's H blank, the shortest V total the panel takes, at 60 Hz or the fastest
+  - DTD 1, the panel's own resolution: 80 pixels of H blank, the shortest V total the panel takes, at 60 Hz or the fastest
     whole rate below it that the panel and the HDMI input carry; the same at 50 Hz;
   - pictures wider than the panel (LETTERBOX): V totals tall enough for bars above and below in place of a stretched picture;
   - of the table's video formats, established and standard timings those the panel shows.
@@ -32,6 +32,7 @@ LETTERBOX = ((1920, 1200, 0, 160, 48, 32, 3, 6, 'dtd_hp_vn'), (1920, 1080, 0, 28
              (1920, 1080, 1, 280, 88, 44, 3, 5, 'dtd_hp_vp'), (1680, 1050, 0, 160, 48, 32, 3, 6, 'dtd_hp_vn'),
              (1600, 900, 0, 160, 48, 32, 3, 5, 'dtd_hp_vn'), (1280, 800, 0, 160, 48, 32, 3, 6, 'dtd_hp_vn'),
              (1280, 720, 0, 160, 48, 32, 3, 5, 'dtd_hp_vn'))
+OWN_BLANK = 80                   # H blank of a native timing made here, and the least one of the table's (design:edid-clocks)
 SPARE = 25                       # a tall blank is 1/25 longer than the shortest one, as those of the first table
 BACK = 1                         # least V back porch of a timing made here
 ASPECTS = {(16, 10): 0, (4, 3): 1, (5, 4): 2, (16, 9): 3}     # 1.3, standard timing byte 2 bits 7:6
@@ -155,13 +156,14 @@ def fitted(root, v, size, panel, limits):
     listed = [v['vics.%d' % i] for i in range(v['n_vics_prog'] + v['n_vics_ilace'])]
     dtds = ['dtd.0', 'dtd.1'] + ['cta_dtd.%d' % i for i in range(v['n_cta_dtd'])]
     bits = [(i, b) for i in range(2) for b in range(8) if v['established.%d' % i] >> b & 1]
-    if size == (w, h) and all(good(dtd_timing(p)) for p in dtds) and all(vic_ok(x) for x in listed) and \
+    if size == (w, h) and min(v['dtd.0.h_blank'], v['cta_dtd.3.h_blank']) >= OWN_BLANK and \
+            all(good(dtd_timing(p)) for p in dtds) and all(vic_ok(x) for x in listed) and \
             all(est(*b) for b in bits):
         return {}
 
     out, kept = {}, []                 # kept: the timings listed, for the fastest line
     # the panel's own resolution
-    hb, blank = v['dtd.0.h_blank'], max(limits['dv_min_full'] - h, limits['fp_min'] + v['dtd.0.v_sync'] + BACK)
+    hb, blank = OWN_BLANK, max(limits['dv_min_full'] - h, limits['fp_min'] + v['dtd.0.v_sync'] + BACK)
 
     def native(hz):
         for b in range(blank, blank + max(h // 10, 8)):

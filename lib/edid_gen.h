@@ -50,6 +50,11 @@
 #define EDID_PCLK_10KHZ(h_total, v_total, hz)                                           \
 	((uint16_t)(((uint32_t)(h_total) * (v_total) * (hz) + EDID_PCLK_UNIT_HZ / 2u) / \
 		    EDID_PCLK_UNIT_HZ))
+/* the other way round (design:edid-clocks): the H total that gives @hz with a clock, rounded */
+#define EDID_H_TOTAL(pclk_10khz, v_total, hz)                     \
+	((uint16_t)(((uint32_t)(pclk_10khz) * EDID_PCLK_UNIT_HZ + \
+		     (uint32_t)(v_total) * (hz) / 2u) /           \
+		    ((uint32_t)(v_total) * (hz))))
 /*
  * Range limits (whole Hz, whole kHz, 10 MHz steps). V: the lowest frame rate and
  * the highest one the display clock and the panel line rate allow at the display totals @dh x

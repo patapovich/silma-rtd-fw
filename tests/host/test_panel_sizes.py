@@ -70,8 +70,9 @@ def test_letters():
             made = P.LetterTiles(data, {lay['em'], lay['em_hint']}).layout(lay)
             for k in lay['keys'] - seen:
                 seen.add(k)
-                if [list(r) for r in drawn[k]] != [list(r) for r in made[k]]:
-                    bad.append(k)
+                if k in drawn or inputs not in D.VGA_INPUTS:     # the words of the analog input have no drawn tiles
+                    if [list(r) for r in drawn[k]] != [list(r) for r in made[k]]:
+                        bad.append(k)
         need = {c for lay in layouts(data, panel) for k in lay['keys'] if k[0] in 'sd' for c in k[1]} | \
             {c for by in data['lines'].values() for t in by.values() for c in t} | {c for c in D.letter_chars() if c != ' '}
         gone = [(em, c) for em in D.letter_sizes(data) for c in need - {' '} if (em, c) not in every]

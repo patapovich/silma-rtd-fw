@@ -37,11 +37,7 @@ STATIC_ASSERT(sizeof(svc_mem.delay) == FRAME_MEM_DELAYS, "a delay of the memory 
 
 uint8_t XDATA svc_mem_state;
 
-#if defined(__SDCC) && CHIP_WORK_ABS
-STATIC_ASSERT(sizeof(struct svc_mem) <= X_MEM_ST_LEN, "the room in kernel/mem_state_abs.s");
-#else
 struct svc_mem XDATA svc_mem;
-#endif
 
 volatile uint8_t XDATA k_mem_req;
 

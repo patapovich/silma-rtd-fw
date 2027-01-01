@@ -5,8 +5,8 @@
 
 /*
  * A pair sends seven bits in a pixel clock of its port. The band limits are those of the source
- *, which compares the bit rate with 16/15 of its value; here the limit is turned into
- * the pixel clock of a port instead: rate / 7 * 15 / 16.
+ *, which compares the bit rate with 16/15 of its value; here the
+ * limit is turned into the pixel clock of a port instead: rate / 7 * 15 / 16.
  */
 #define PORT_KHZ(rate_mhz) ((uint32_t)(rate_mhz) * 1000ul * 15ul / 112ul)
 

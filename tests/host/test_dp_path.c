@@ -753,6 +753,63 @@ static void test_sleep(void)
 	train("trained again after the power down");
 }
 
+/* a link setting and a training that ends in a link, some time ago */
+static void link_made(const char *what)
+{
+	clock_on = true;
+	src_link();
+	run(1u);
+	src_pattern(DPCD_TP_1);
+	run(2u);
+	src_pattern(DPCD_TP_2);
+	run(2u);
+	src_pattern(0u);
+	run(300u);
+	EXPECT(path_dp() && in_dp_status() == IN_ST_LOCKED, "%s: a link", what);
+}
+
+/* a source that trained again between two passes read the old status and believes in a link */
+static void test_missed(void)
+{
+	start(1000u);
+	link_made("first training");
+	n_irq = 0u;
+	src_link();
+	src_pattern(DPCD_TP_1);
+	src_pattern(DPCD_TP_3);
+	src_pattern(0u);
+	run(1u);
+	EXPECT(in_dp_status() == IN_ST_NONE && path_dp() && n_irq == 0u, "%s",
+	       "missed training: no link, not told in the same pass");
+	run(DP_MISSED_MS - 1u);
+	EXPECT(n_irq == 0u, "%s", "missed training: a source may still go on");
+	run(DP_PATH_MS / 2u);
+	EXPECT(n_irq == 1u && path_dp(), "missed training: told once (%u)", n_irq);
+	link_made("trained again after the interrupt");
+	EXPECT(n_irq == 1u, "a link that stands is told nothing (%u)", n_irq);
+
+	/* the same setting, its pattern some passes later: no interrupt, also when it fails */
+	src_link();
+	run(3u);
+	src_pattern(DPCD_TP_1);
+	run(2u);
+	src_pattern(0u);
+	run(100u);
+	EXPECT(in_dp_status() == IN_ST_NONE && n_irq == 1u,
+	       "a training that was seen and failed is told nothing (%u)", n_irq);
+
+	/* put to sleep after a missed training: the source knows */
+	link_made("trained once more");
+	src_link();
+	src_pattern(0u);
+	run(1u);
+	src_power(2u);
+	run(2u);
+	src_power(DPCD_POWER_D0);
+	run(100u);
+	EXPECT(n_irq == 1u, "asleep since: told nothing (%u)", n_irq);
+}
+
 static void test_held(void)
 {
 	start(1000u);
@@ -1910,5 +1967,6 @@ int main(void)
 	test_goes_on();
 	test_held();
 	test_sleep();
+	test_missed();
 	return expect_summary("test_dp_path");
 }

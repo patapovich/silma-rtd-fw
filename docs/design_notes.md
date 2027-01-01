@@ -108,8 +108,7 @@ RTOS, and no work moves into a handler. The plan, the budgets and the stages are
   80-E7 and the IDATA area E8-FF for cold variables (`__idata`, reached through R0/R1; budget.toml
   [idata]). The stack is filled with a pattern at boot so its high-water mark can be read; crt0
   clears the IDATA area. Gate imgcheck G6: the worst-case stack stays below the IDATA area, and
-  stack + IDATA leave 16 bytes of the upper IRAM free. `COLD` (`port/compiler.h`) is IDATA only in
-  images whose XDATA is full (DP, and the backlight on a PWM of the chip), and XDATA in the others.
+  stack + IDATA leave 16 bytes of the upper IRAM free.
 - Most of DATA is not named variables but the compiler's spill temporaries (`<function>_slocN`):
   one set per function, never shared, for a value that outlives a call or a register shortage.
   They need direct addressing, so they cannot move to IDATA; per-module compiler options in the
@@ -735,6 +734,11 @@ See `docs/disp_states.md`.
   earliest; until then every DP Status answer says low, also when the receiver is ready. The factory
   firmware does the same, and no lane carries DP before DP Configure. Going back to USB or leaving
   the mode counts as low, so a new DP Configure brings a new Attention.
+- DP Configure is taken with the signalling field 1 (DP) or 0. Linux from 6.7 on sends 0 where its
+  kernel runs the port itself, and gives DP up after a NAK. The factory firmware takes any value;
+  2 and up ask for signalling rates this input does not have, so they get NAK.
+  The pin assignment is read from bits 15:8, and from bits 23:16 when those are 0: sources of the
+  first DP Alt Mode text put it there (the factory firmware refuses them; no such source was tried).
 - Revision: the board description names the highest one (2.0, as both reference firmwares answer a
   3.0 laptop); the module speaks 3.0 when the row says so. At 2.0 the structured VDM version is 1.0
   and what the sink does not take gets Reject. A 3.0 source has to lower itself.
@@ -795,7 +799,7 @@ See `docs/disp_states.md`.
   rate a detailed timing gives is that timing: DMT has no 2048x1536, and a formula timing of that size
   (CVT: about 267 MHz) is over the EDID's own clock limits, so a source has only the detailed one.
 - What the panel decides is derived, not typed: the image size, the native detailed timings, the range
-  limits (tier 0 of the panel's limits) and every detailed timing's pixel clock are formulas of the
+  limits (tier 0 of the panel's limits) and the detailed timings' pixel clocks (of the two native ones the H total, `design:edid-clocks`) are formulas of the
   board's EDID table (`spec/edid.tsv`) over the panel's profile and limits
   (`design:panel-limits`). `make edid` works them out, writes the byte images and the table the image
   serves; the C generator (`lib/edid_gen.c`) makes the same bytes on the host as a second opinion. A
@@ -815,6 +819,20 @@ See `docs/disp_states.md`.
   with an IEEE number instead.
 - The USB-C input serves the same bytes as EDID 1.4 with ten bits a component (`spec/edid_m0.md`,
   "The copy of the USB-C input") and without the HDMI block of the extension.
+
+## edid-clocks: the native timings have clocks that computers make
+
+- Some computers make only the pixel clocks of a list on their HDMI output and leave every other timing of an EDID out of
+  their mode list without a word (29 clocks with one driver). The shortest timing of the panel,
+  197.27 MHz at 60 Hz and 164.39 at 50 Hz, is not on that list, so such a computer offered no full resolution at all.
+- So the clock is chosen first, the next one of that list above the shortest timing: 198.00 and 167.00 MHz. The H total that gives the
+  rate is worked out from it (`lib/edid_gen.h` EDID_H_TOTAL): 2136 and 2162, 59.998 and 49.996 Hz. The V total stays the panel's
+  shortest, so the picture needs no more of the line buffer than before. 167 and not 198 MHz for 50 Hz, because ten
+  bits then need 208.75 MHz, inside the 225 MHz of the HDMI block.
+- Both inputs serve these timings: a DP source makes any clock. The timings with 197.27 and 164.39 MHz are still shown when a source sends them.
+- The letterbox timings 1920x1200 (189.70 MHz) and 1680x1050 (146.83) are not on the list either. they stay, a source
+  that leaves them out has the native timing.
+- For a panel of another size `tools/edid_fit.py` still works the clock out from the shortest timing.
 
 ## interlace: bob deinterlace on the line buffer
 
@@ -967,7 +985,11 @@ See `docs/disp_states.md`.
   frame is right. In HDMI mode the first line of the picture is missing in the measure of each
   frame that has not the length of the one before, and the scaler's fault flags come with it.
   The receiver and `svc_vrr_fold()` give the size its line back, which is enough for a rate that
-  settles; a rate that moves all the time still parks the picture again and again. A MiSTer sends
+  settles. For a rate that moves all the time `scaler_loose` is set at the first lost line: the
+  sync and fault flags then end no picture and the display watchdog stays off, as each of them
+  parked the picture again and again on the board. What still ends it: a lost clock, an overflow
+  of the measure, two pops in a row that do not count, a new format. A source with whole frames
+  keeps every check. This has run on the host and in an emulator, not on the board. A MiSTer sends
   DVI to a display whose EDID offers no sound, as this board's does. Whether its transmitter or
   the receiver loses the line is not known: no other source was tried, and the runs of the RL6492
  had another one.

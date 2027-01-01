@@ -101,23 +101,25 @@ with tempfile.TemporaryDirectory() as d:
     check(r.returncode == 0, 'made-up table generates: ' + r.stderr)
     h = open(os.path.join(d, 'fields.h')).read() if r.returncode == 0 else ''
     defs = dict(re.findall(r'^#define (\w+)\s+(.+)$', h, re.M))
-    want = {'P12_34_REG': '0x1234u', 'P12_34_NOKEEP_MASK': '0x7Cu', 'P12_34_NOWR_MASK': '0x38u',
-            'P12_34_W1C_MASK': '0x40u', 'P12_34_FIXED': '0x08u', 'P12_34_ACKRB_OK': '1',
-            'P12_34_EN_WR_OK': '1', 'P12_34_EN_KEEP': '0x03u', 'P12_34_EN_FIXED': '0x08u',
-            'P12_34_FLAG_W1C_OK': '1', 'P12_34_FLAG_CLEAR': '0x40u', 'P12_34_FLAG_KEEP': '0x83u',
-            'P12_34_GO_WR_OK': '1', 'P12_34_MODE_WR_OK': '1', 'P12_34_MODE_KEEP': '0x80u',
-            'P12_34_MODE_FAST': '0x03u', 'P12_34_MODE_OFF': '0x00u', 'P12_34_ST_SHIFT': '4', 'P12_34_ST_WIDTH': '2'}
+    want = {'SYS_TEST_CTRL_REG': '0x1234u', 'SYS_TEST_CTRL_NOKEEP_MASK': '0x7Cu', 'SYS_TEST_CTRL_NOWR_MASK': '0x38u',
+            'SYS_TEST_CTRL_W1C_MASK': '0x40u', 'SYS_TEST_CTRL_FIXED': '0x08u', 'SYS_TEST_CTRL_ACKRB_OK': '1',
+            'SYS_TEST_CTRL_EN_WR_OK': '1', 'SYS_TEST_CTRL_EN_KEEP': '0x03u', 'SYS_TEST_CTRL_EN_FIXED': '0x08u',
+            'SYS_TEST_CTRL_FLAG_W1C_OK': '1', 'SYS_TEST_CTRL_FLAG_CLEAR': '0x40u', 'SYS_TEST_CTRL_FLAG_KEEP': '0x83u',
+            'SYS_TEST_CTRL_GO_WR_OK': '1', 'SYS_TEST_CTRL_MODE_WR_OK': '1', 'SYS_TEST_CTRL_MODE_KEEP': '0x80u',
+            'SYS_TEST_CTRL_MODE_FAST': '0x03u', 'SYS_TEST_CTRL_MODE_OFF': '0x00u', 'SYS_TEST_CTRL_ST_SHIFT': '4', 'SYS_TEST_CTRL_ST_WIDTH': '2'}
     for k, v in want.items():
         check(defs.get(k) == v, '%s = %s (got %s)' % (k, v, defs.get(k)))
-    # functional names (column name): the same macros under the name, the same access tokens
+    check('SYS_TEST_CTRL (P12.34)' in h, 'block comment carries the name and the address key')
+    check('P12_34' not in h, 'a register with a functional name has no macro under its address')
+    for k in ('ST_WR_OK', 'RSV_WR_OK', 'FLAG_WR_OK', 'EN_W1C_OK', 'ST_W1C_OK'):
+        check('SYS_TEST_CTRL_' + k not in defs, 'SYS_TEST_CTRL_%s not defined' % k)
+    # without a functional name: the same macros under the address name
+    r = run('--spec', table(d, [dict(x, name='') for x in rows]), '--out', d)
+    h = open(os.path.join(d, 'fields.h')).read() if r.returncode == 0 else ''
+    defs = dict(re.findall(r'^#define (\w+)\s+(.+)$', h, re.M))
     for k, v in want.items():
-        f = 'SYS_TEST_CTRL' + k[len('P12_34'):]
-        check(defs.get(f) == v or defs.get(f) == 'P12_34_REG' and v == '0x1234u', '%s = %s (got %s)' % (f, v, defs.get(f)))
-    check('(P12.34) SYS_TEST_CTRL' in h, 'block comment carries the address key and the name')
-    for k in ('SYS_TEST_CTRL_ST_WR_OK', 'SYS_TEST_CTRL_RSV_WR_OK', 'SYS_TEST_CTRL_FLAG_WR_OK'):
-        check(k not in defs, '%s not defined' % k)
-    for k in ('P12_34_ST_WR_OK', 'P12_34_RSV_WR_OK', 'P12_34_FLAG_WR_OK', 'P12_34_EN_W1C_OK', 'P12_34_ST_W1C_OK'):
-        check(k not in defs, '%s not defined' % k)
+        k = 'P12_34' + k[len('SYS_TEST_CTRL'):]
+        check(defs.get(k) == v, '%s = %s (got %s)' % (k, v, defs.get(k)))
     bad = [('unknown access', [row('P12.34.x', 0x1234, '0', 'R/W')]),
            ('RW4 without apply', [row('P12.34.x', 0x1234, '0', 'RW4')]),
            ('duplicate key', [row('P12.34.x', 0x1234, '0', 'RW'), row('P12.34.x', 0x1234, '1', 'RW')]),

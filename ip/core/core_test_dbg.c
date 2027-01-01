@@ -723,7 +723,7 @@ static uint8_t test_led(uint8_t a)
 	} else {
 		led_pwm_on(led_duty(a));
 	}
-	ct_blk[CORE_TEST_LED_FF3A] = reg_rd(MCU_FF3A_REG);
+	ct_blk[CORE_TEST_LED_FF3A] = reg_rd(MCU_PWM_CLK_SRC_REG);
 	ct_blk[CORE_TEST_LED_FF3B] = reg_rd(MCU_PWM_DIV1_REG);
 	ct_blk[CORE_TEST_LED_FF3D] = reg_rd(MCU_PWM01_DIV2_HI_REG);
 	ct_blk[CORE_TEST_LED_FF3E] = reg_rd(MCU_PWM0_DIV2_LO_REG);
@@ -734,7 +734,7 @@ static uint8_t test_led(uint8_t a)
 	ct_res[CORE_TEST_LED_FF4A] = reg_rd(MCU_PWM0_DUTY_HI_REG);
 	ct_res[CORE_TEST_LED_FF4C] = reg_rd(MCU_PWM01_DUTY_LO_REG);
 	ct_res[CORE_TEST_LED_FF53] = reg_rd(MCU_PWM_DUTY_WIDTH_REG);
-	ct_res[CORE_TEST_LED_FFF2] = reg_rd(MCU_FFF2_REG);
+	ct_res[CORE_TEST_LED_FFF2] = reg_rd(MCU_PWM_CLK_STOP_REG);
 	ct_res[CORE_TEST_LED_PINFN] = reg_rd(BOARD_PIN_LED1_FN_REG);
 	ct_res[CORE_TEST_LED_LEVEL] = reg_rd(BOARD_PIN_LED1_REG);
 	ct_put16(CORE_TEST_LED_DUTY, led_duty(a));

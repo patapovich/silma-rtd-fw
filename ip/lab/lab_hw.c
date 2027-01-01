@@ -63,7 +63,7 @@ void lab_hw_clk_restore(void) BANKED
  */
 void lab_hw_auxps_iosc(void) BANKED
 {
-	reg_upd(P00_0B_REG, P00_0B_AUXPS_MASK, P00_0B_AUXPS_IOSC);
+	reg_upd(CLK_AUX_SCDC_SEL_REG, CLK_AUX_SCDC_SEL_AUXPS_MASK, CLK_AUX_SCDC_SEL_AUXPS_IOSC);
 }
 
 /**
@@ -73,8 +73,8 @@ void lab_hw_auxps_iosc(void) BANKED
  */
 void lab_hw_sbu_input(void) BANKED
 {
-	reg_wr(P10_00_REG, P10_00_FN_INPUT);
-	reg_wr(P10_01_REG, P10_01_FN_INPUT);
+	reg_wr(SYS_PINFN_DP_AUX_P_REG, SYS_PINFN_DP_AUX_P_FN_INPUT);
+	reg_wr(SYS_PINFN_DP_AUX_N_REG, SYS_PINFN_DP_AUX_N_FN_INPUT);
 }
 
 /**

@@ -329,6 +329,10 @@ FLASH_SPEC := hw/boards/$(BOARD).conf hw/schema.conf $(wildcard hw/chips/*.conf 
 # Every board but the first has its stream in
 # variant/<board>/ip/osd/ (spec/osd/README.md "Page stream of a second board")
 OSD_VARIANT    := $(if $(filter 1,$(SILMA_DP)),dp,$(if $(filter 1,$(SILMA_LAB)),,$(if $(filter-out none,$(AUDIO)),audio)))
+# the images with the analog input have a menu of their own, without a committed stream (spec/osd/README.md "Rows of the analog input"):
+# OSD_MENU = its name, for them and for the variants above; the lists of sources keep the names of OSD_VDIR, which the made files replace
+OSD_VGA        := $(if $(filter 1,$(SILMA_VGA)),$(if $(filter 1,$(SILMA_DP)),dp_vga,$(if $(filter-out none,$(AUDIO)),vga,vga_mute)))
+OSD_MENU       := $(or $(OSD_VGA),$(OSD_VARIANT))
 OSD_SECOND     := $(filter-out $(BASE_BOARD),$(BOARDS))
 OSD_BDIR       := $(if $(filter $(BOARD),$(OSD_SECOND)),variant/$(BOARD)/)
 OSD_VDIR       := $(if $(OSD_VARIANT),variant/$(OSD_VARIANT)/,$(OSD_BDIR))
@@ -339,20 +343,29 @@ $(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SR
 endif
 # Another panel than the board's own: its stream is made in the pair's folder (tools/gen_pair.py osd) and
 # takes the place of the committed one, in the source lists and first on the include path (spec/osd/README.md "Page stream of
-# another panel"). OSD_PDIR is empty for the board's own panel
-ifneq ($(PANEL_TRY),)
-OSD_MADE := $(shell $(PYTHON) tools/gen_pair.py osd $(if $(OSD_VARIANT),$(OSD_VARIANT),one))
+# another panel"). So does the stream of an image with the analog input, for every panel. OSD_PDIR is empty for the others
+ifneq ($(PANEL_TRY)$(if $(NO_BOARD_FILES),,$(OSD_VGA)),)
+OSD_MADE := $(shell SILMA_PAIR_DIR=$(if $(PANEL_TRY),$(PAIR_DIR),build/pair/$(BOARD)-$(PANEL)) $(PYTHON) tools/gen_pair.py osd $(or $(OSD_MENU),one))
 ifeq ($(OSD_MADE),)
 $(error the menu for $(BOARD) with $(PANEL) could not be made (tools/gen_pair.py says why, above))
 endif
 OSD_PDIR := $(OSD_MADE)/
+endif
+# and its table of the menu, one of the files made for the board
+ifneq ($(OSD_VGA),)
+OSD_CFG := $(BDIR)/$(if $(OSD_VARIANT),$(OSD_VARIANT)/)menu_cfg.c
+$(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(patsubst $(OSD_CFG),$(BDIR)/$(OSD_VGA)/menu_cfg.c,$$($(l)))))
+# the header comes by the include path, the table by the lists: one without the other links and shows a wrong menu
+ifneq ($(if $(MODULES_MK),$(filter %/menu_cfg.c,$(CSRCS)),$(BDIR)/$(OSD_VGA)/menu_cfg.c),$(BDIR)/$(OSD_VGA)/menu_cfg.c)
+$(error the menu table of this image is $(filter %/menu_cfg.c,$(CSRCS)), not the one of $(OSD_VGA))
+endif
 endif
 ifneq ($(OSD_PDIR),)
 pair_osd = $(foreach s,$(1),$(if $(filter $(OSD_STREAM:%=$(OSD_VDIR)%),$(s)),$(patsubst $(OSD_VDIR)%,$(OSD_PDIR)%,$(s)),$(s)))
 $(foreach l,CSRCS HICODE_SRCS HICONST_SRCS $(foreach n,1 2 3 4 5 6 7,BANK$(n)_SRCS),$(eval $(l) := $$(call pair_osd,$$($(l)))))
 endif
 HDRS  := $(wildcard $(if $(OSD_PDIR),$(OSD_PDIR)ip/osd/*.h) port/*.h chip/*.h chip/$(CHIP)/*.h hal/*.h kernel/*.h lib/*.h svc/*.h ip/*/*.h $(if $(PANEL_TRY),$(PAIR_DIR)/*.h) $(BDIR)/*.h \
-	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h $(BDIR)/$(OSD_VARIANT)/*.h) $(if $(VGA_OWN),,$(addsuffix /*.h,$(VGA_DIR)))) $(STANDIN_HDRS)
+	$(if $(OSD_VDIR),$(OSD_VDIR)ip/osd/*.h) $(if $(OSD_MENU),$(BDIR)/$(OSD_MENU)/*.h) $(if $(VGA_OWN),,$(addsuffix /*.h,$(VGA_DIR)))) $(STANDIN_HDRS)
 # every file of the repository (the clean-room gate reads all of them, the spec gates read spec/): the gate stamp
 # depends on these, so a change anywhere re-runs the gates
 REPO_FILES := $(wildcard $(shell ({ test -e .git && git ls-files -co --exclude-standard 2>/dev/null; } || \
@@ -389,7 +402,7 @@ BUILD_ID := $(if $(NO_BOARD_FILES)$(filter 1-,$(FIRST_ONLY)-$(filter link trial 
 # (gate_memory checks the linked start against it); the C code sees it as SILMA_IDATA_LOC (svc/svc_status.c)
 IDATA_LOC := 0xE8
 CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size --fverbose-asm \
-	$(if $(MEM_NW),-DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL) $(if $(VGA_DIR),-DSILMA_VGA=1 $(if $(VGA_OWN),,-I$(VGA_DIR))) $(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_PDIR),-I$(OSD_PDIR:/=)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=) $(if $(OSD_VARIANT),-I$(BDIR)/$(OSD_VARIANT))) -I. -I$(GEN) -Ichip/$(CHIP) $(if $(PANEL_TRY),-I$(PAIR_DIR)) -I$(BDIR) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
+	$(if $(MEM_NW),-DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL) $(if $(VGA_DIR),-DSILMA_VGA=1 $(if $(VGA_OWN),,-I$(VGA_DIR))) $(if $(AUDIO_TRY),-I$(AUDIO_DIR)) $(if $(OSD_PDIR),-I$(OSD_PDIR:/=)) $(if $(OSD_VDIR),-I$(OSD_VDIR:/=)) $(if $(OSD_MENU),-I$(BDIR)/$(OSD_MENU)) -I. -I$(GEN) -Ichip/$(CHIP) $(if $(PANEL_TRY),-I$(PAIR_DIR)) -I$(BDIR) -DSILMA_DEBUG=$(DEBUG) -DSILMA_LAB=$(SILMA_LAB) -DSILMA_CLK_RUN=$(SILMA_CLK_RUN) \
 	-DSILMA_BL_PWM=$(SILMA_BL_PWM) -DSILMA_DP=$(SILMA_DP) -DSILMA_BUILD_ID=$(BUILD_ID) \
 	-DSILMA_BOARD_$(BOARD)=1 -DSILMA_IDATA_LOC=$(IDATA_LOC)u $(if $(filter l1b,$(LAYOUT)),-DSILMA_LAYOUT_L1B=1) \
 	$(if $(filter svc/svc_upd.c,$(CSRCS)),-DSILMA_UPD=1) \
@@ -1098,9 +1111,10 @@ OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec
 # --python): a pass is kept by the files the generator reads (this rule's inputs, OSD_PAGE_READS, .clang-format for
 # the pinned formatter); every run is traced, and a read outside them fails the build (CHECK-CACHE), so the lists
 # stay complete. The variants and the gate self-test's cases share one run per tree.
+OSD_VGA_SPEC := spec/osd/menu_vga.tsv spec/osd/menu_hdmi_vga.tsv spec/osd/menu_dp_vga.tsv
 OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
-	spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv spec/osd/window_fields.tsv $(wildcard hw/panels/*.conf)
+	spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv $(OSD_VGA_SPEC) spec/osd/window_fields.tsv $(wildcard hw/panels/*.conf)
 # a second board ($(3)): its chip's register table instead of this board's
 OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3) SILMA_PANEL=) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
@@ -1162,7 +1176,7 @@ dbgcmds:
 # outputs, listed so that an edit of one re-runs the check
 KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/osd/menu.tsv \
 	spec/menu/values.tsv spec/menu/consumers.tsv lib/key_event.h lib/key_timing.h tests/host/key_sets.h \
-	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv \
+	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv $(OSD_VGA_SPEC) \
 	$(wildcard spec/board/*_mem_never_write.tsv) hw/schema.conf $(wildcard spec/chip/*/boot.tsv)
 $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/target.py tools/board_spec.py tools/silmalib/conf.py tools/silmalib/values.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1279,14 +1293,15 @@ endif
 # code size -C, both added by the driver) report 'Insufficient ROM' for any area above 0xFFFF, and the driver then
 # writes no image. With banking the driver link is run for its linker script silma.lk; only that message is
 # tolerated, -M and -C are removed and sdld links again. Any other link error stops the build; tools/linkcheck.py
-# checks the range of every code area (main area, HICODE, BANK1) after the link instead.
+# checks the range of every code area (main area, HICODE, BANK1) after the link instead. The linker knows no size of an
+# object at a fixed XDATA address: tools/fixed_map.py refuses an image with two of them on the same bytes.
 define BANKED_LINK
 	$(CC) $(LDFLAGS) -o $@ $(LOBJS) > $(LNK)/link-driver.log 2>&1 || grep -q 'Insufficient ROM' $(LNK)/link-driver.log || \
 		{ cat $(LNK)/link-driver.log; exit 1; }
 	sed -i -e '/^-M$$/d' -e '/^-C /d' $(LNK)/silma.lk
 	$(SDCC_BIN)/sdld -nf $(LNK)/silma.lk
 endef
-$(LNK)/silma.ihx: $(LINK_DEPS) tools/linkcheck.py $(CFG)
+$(LNK)/silma.ihx: $(LINK_DEPS) tools/linkcheck.py tools/fixed_map.py tools/fixed_map.allow $(CFG)
 	@mkdir -p $(LNK)
 	$(if $(BANK1_SRCS)$(BANK2_SRCS)$(BANK3_SRCS)$(BANK4_SRCS)$(BANK5_SRCS)$(BANK6_SRCS)$(BANK7_SRCS),$(BANKED_LINK),$(CC) $(LDFLAGS) -o $@ $(LOBJS))
 	$(PYTHON) tools/linkcheck.py $(LNK)/silma.map --main-end $(CODE_END) --xram $(XRAM_WINDOW) --hicode $(HICODE_LOC):$(HICODE_END) \
@@ -1294,6 +1309,8 @@ $(LNK)/silma.ihx: $(LINK_DEPS) tools/linkcheck.py $(CFG)
 		--bank3 $(BANK3_LOC):$(BANK3_END) --bank4 $(BANK4_LOC):$(BANK4_END) --bank5 $(BANK5_LOC):$(BANK5_END) \
 		--bank6 $(BANK6_LOC):$(BANK6_END) $(if $(BANK7_SRCS),--bank7 $(BANK7_LOC):$(BANK7_END)) || \
 		{ rm -f $@; exit 1; }
+	$(PYTHON) tools/fixed_map.py --asm $(CCO) --records $(CREC) --window $(XRAM_WINDOW) --allow tools/fixed_map.allow \
+		--jobs $(SILMA_JOBS) --out $(LNK)/fixed_xdata.txt $(notdir $(basename $(OBJS))) || { rm -f $@; exit 1; }
 
 # compile and link only: no gate runs and nothing is packed, so no file a board takes comes out of it
 .PHONY: link
@@ -1563,6 +1580,8 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_svc_menu_audio
 	$(HT)/test_svc_menu_second
 	$(HT)/test_svc_menu_mem
+	$(HT)/test_svc_menu_vga
+	$(HT)/test_svc_menu_dp_vga
 	$(HT)/test_bl_pwm
 	$(HT)/test_svc_bl
 	$(HT)/test_svc_bl_sync
@@ -1604,6 +1623,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(PYTHON) tests/host/test_panel_data.py
 	$(PYTHON) tests/host/test_asm_flatten.py
 	$(PYTHON) tests/host/test_frame_overlay.py
+	$(PYTHON) tests/host/test_fixed_map.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_first.py $(SDCC_BIN)
 	$(PYTHON) tests/host/test_gen_regs.py
 	$(PYTHON) tests/host/test_gen_ir.py
@@ -1678,10 +1698,10 @@ host-test: $(HT)/test_svc_ddcci_dp
 $(HT)/test_svc_ddcci_dp: $(HT)/test_svc_ddcci_audio
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_DP=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
-# with the select of a second HDMI connector (lib/hdmi2_image.h)
+# with the select and the host of a second HDMI connector (lib/hdmi2_image.h), and the updater's calls
 host-test: $(HT)/test_svc_ddcci_hdmi2
 $(HT)/test_svc_ddcci_hdmi2: $(HT)/test_svc_ddcci_audio
-	$(HOSTCC) $(HOSTCFLAGS) -DHDMI2_IMAGE=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+	$(HOSTCC) $(HOSTCFLAGS) -DHDMI2_IMAGE=1 -DSILMA_UPD=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # with the DP receiver and the analog input
 host-test: $(HT)/test_svc_ddcci_three
@@ -1882,6 +1902,11 @@ $(HT)/test_vga_mode: tests/host/test_vga_mode.c lib/vga_mode.c lib/vga_mode.h li
 
 # the analog input's step machine and its two services, with fakes for what is below them (spec/vga/README.md)
 HT_VGA := -DSILMA_VGA=1 -Itests/host/boards/vga_emu
+# the names of the menu with that input, without its page stream (tools/gen_osd_page.py --names): its rows and pages
+HT_VGA_OSD := $(foreach n,vga dp_vga,$(HT)/osd_$(n)/ip/osd/osd_tiles.h)
+$(HT_VGA_OSD): $(HT)/osd_%/ip/osd/osd_tiles.h: tools/gen_osd_page.py tools/osd_design.py $(OSD_SPEC) $(OSD_PAGE_READS) \
+		variant/audio/ip/osd/osd_tiles.h variant/dp/ip/osd/osd_tiles.h
+	SILMA_BOARD= SILMA_PANEL= $(PYTHON) tools/gen_osd_page.py --names --inputs $* --out $(@D)
 $(HT)/test_in_vga: tests/host/test_in_vga.c ip/vga/in_vga.c ip/vga/vga.h ip/in/in.h ip/measure/measure.h lib/vga_clk.c lib/vga_mode.c \
 		lib/vga_clk.h lib/vga_mode.h lib/vga_rows.h lib/vga_store.c lib/vga_store.h lib/input_image.h \
 		tests/host/boards/vga_emu/vga_cfg.h $(HTHDRS)
@@ -1904,17 +1929,17 @@ $(HT)/test_vga_auto: tests/host/test_vga_auto.c ip/vga/vga_auto.c ip/vga/vga.h i
 	$(HOSTCC) $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_vga_auto.c lib/vga_adj.c lib/vga_clk.c lib/vga_store.c lib/xcopy.c
 
 $(HT)/test_svc_vga: tests/host/test_svc_vga.c svc/svc_vga.c svc/svc_input.c svc/svc.h ip/in/in.h lib/mode_policy.c lib/mode_policy.h \
-		lib/input_image.h $(PAIR_DIR)/panel_profile.c lib/panel.h $(BDIR)/dp/menu_cfg.h variant/dp/ip/osd/osd_tiles.h $(HTHDRS)
+		lib/input_image.h $(PAIR_DIR)/panel_profile.c lib/panel.h $(BDIR)/vga/menu_cfg.h $(HT)/osd_vga/ip/osd/osd_tiles.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) -I$(BDIR)/dp -Ivariant/dp $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_svc_vga.c lib/mode_policy.c lib/long_div.c lib/work_arena.c \
+	$(HOSTCC) -I$(BDIR)/vga -I$(HT)/osd_vga $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_svc_vga.c lib/mode_policy.c lib/long_div.c lib/work_arena.c \
 		lib/xcopy.c lib/tmds_rate.c $(PAIR_DIR)/panel_profile.c -lm
 
 # the input service of an image with HDMI, the DP receiver and the analog input
 host-test: $(HT)/test_svc_input_three
 $(HT)/test_svc_input_three: tests/host/test_svc_input_three.c svc/svc_input.c lib/xcopy.c lib/tmds_rate.c svc/svc.h kernel/k.h ip/in/in.h \
-		lib/input_image.h $(BDIR)/dp/menu_cfg.h variant/dp/ip/osd/osd_tiles.h $(HTHDRS)
+		lib/input_image.h $(BDIR)/dp_vga/menu_cfg.h $(HT)/osd_dp_vga/ip/osd/osd_tiles.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) -I$(BDIR)/dp -Ivariant/dp $(HOSTCFLAGS) $(HT_VGA) -DSILMA_DP=1 -o $@ tests/host/test_svc_input_three.c lib/xcopy.c \
+	$(HOSTCC) -I$(BDIR)/dp_vga -I$(HT)/osd_dp_vga $(HOSTCFLAGS) $(HT_VGA) -DSILMA_DP=1 -o $@ tests/host/test_svc_input_three.c lib/xcopy.c \
 		lib/tmds_rate.c lib/long_div.c lib/work_arena.c
 
 # the panel's data as a block and their check at start (spec/edp/panel_block.md), for the board of the build and for the RTD2556T's
@@ -2594,6 +2619,13 @@ $(HT)/test_svc_menu_audio: $(HT)/test_svc_menu $(BDIR)/audio/menu_cfg.c \
 	$(HOSTCC) -Ivariant/audio -I$(BDIR)/audio $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_LAB=0 -DSILMA_DP=0 \
 		-Wmissing-prototypes -o $@ tests/host/test_svc_menu.c lib/osd_menu.c \
 		$(BDIR)/audio/menu_cfg.c
+
+# the menu with the page of the analog input, beside HDMI alone and beside HDMI and USB-C
+host-test: $(HT)/test_svc_menu_vga $(HT)/test_svc_menu_dp_vga
+$(HT)/test_svc_menu_vga $(HT)/test_svc_menu_dp_vga: $(HT)/test_svc_menu_%: $(HT)/test_svc_menu $(BDIR)/%/menu_cfg.c $(BDIR)/%/menu_cfg.h \
+		$(HT)/osd_%/ip/osd/osd_tiles.h lib/input_image.h
+	$(HOSTCC) -I$(HT)/osd_$* -I$(BDIR)/$* $(HOSTCFLAGS) $(HT_VGA) $(if $(filter dp_%,$*),-DSILMA_DP=1) -Wmissing-prototypes -o $@ \
+		tests/host/test_svc_menu.c lib/osd_menu.c $(BDIR)/$*/menu_cfg.c
 
 # the menu and the page numbers of a second board (spec/osd/README.md "Page stream of a second board"), which has no LED page
 host-test: $(HT)/test_svc_menu_second

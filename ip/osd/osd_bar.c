@@ -14,7 +14,6 @@
 #include "ip/osd/osd_port.h"
 #include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_tiles.h"
-#include "lib/work_arena.h" /* WORK_OWN */
 
 /* what a bar shows */
 #define SHOW_OFF    0u
@@ -45,11 +44,11 @@ static uint8_t XDATA win_on;
 
 /*
  * the bar worked on (pick): copies of its two stream records, and the window being written; every
- * verb writes them before it reads them (lib/work_arena.h WORK_OWN)
+ * verb writes them before it reads them
  */
-WORK_OWN uint8_t XDATA vr[OSD_PG_VALUE_REC];
-WORK_OWN uint8_t XDATA br[OSD_PG_BAR_REC];
-WORK_OWN struct bar_work {
+static uint8_t XDATA vr[OSD_PG_VALUE_REC];
+static uint8_t XDATA br[OSD_PG_BAR_REC];
+static struct bar_work {
 	uint16_t px;
 	uint16_t to;
 	uint16_t width;
@@ -76,9 +75,6 @@ WORK_OWN struct bar_work {
 	uint8_t row; /* pick_row(): the row looked for and the bar looked at (no registers to */
 	uint8_t i;   /* save round its calls: the key way through them is deep in the stack) */
 } XDATA bw;
-STATIC_ASSERT(sizeof(vr) <= WORK_ABS_VR && sizeof(br) <= WORK_ABS_BR &&
-		      WORK_ABS_FITS(struct bar_work, WORK_ABS_BW),
-	      "the bar's work fits its places in kernel/work_arena_abs.s");
 
 /* the count byte in front of a value table [tools/gen_osd_page.py value table] */
 #define VALUES_COUNT_BYTES 1u

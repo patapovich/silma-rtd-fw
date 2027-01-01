@@ -3,13 +3,13 @@
 The 256 bytes are in `edid_m0.hex`, made by `make edid` from the board's EDID table and the panel's
 file (`design:edid-caps`). This page is about the board's own pair (`hw/tested.conf`); a build for another panel makes its
 bytes in its own folder. M0 copies them to DDC RAM 1 (XDATA E180-E27F); the hardware serves them at
-0x50 on the HDMI DDC. Both checksums are valid (base block byte 0x7F = 0x95, extension byte 0xFF = 0xF7;
-SHA-256 of the 256 bytes `18eb82fbfe4fc8e60361f5b06920b70842c1108eca58f14df8b02eacd147d6a4`).
+0x50 on the HDMI DDC. Both checksums are valid (base block byte 0x7F = 0x44, extension byte 0xFF = 0xCF;
+SHA-256 of the 256 bytes `ee611c61e2a9eede1fdafed48bb27c2a35d5827dc2f9a977afb097ae1ed8e525`).
 2026-12-14: the six interlaced VICs (5, 20, 6, 7, 21, 22) left the video data block: the image's mode policy
 refuses interlace until it has a deinterlacer, and the EDID lists only what the policy shows (`design:edid-caps`).
 2026-12-16: a bob image (`POLICY_BOB` 1, `spec/video/policy_limits.tsv` bob, `design:interlace`) serves
 `spec/edid_bob.hex` instead: these bytes with the six VICs back after VIC 34 (video data block 0x52, CTA DTD offset
-0x1F, extension checksum 0x9A); the generator picks the file by the flag; the host tests check the form of the build (the bob form: test_edid_gen, test_edid_caps 18 VICs and test_mode_policy PASS in a POLICY_BOB 1 tree, 2026-12-16).
+0x1F, extension checksum 0x72); the generator picks the file by the flag; the host tests check the form of the build (the bob form: test_edid_gen, test_edid_caps 18 VICs and test_mode_policy PASS in a POLICY_BOB 1 tree, 2026-12-16).
 2026-12-29: a board with a frame memory has both forms in its `edid_bytes.c` (`tools/first_edid.py --full`): its images with `FRAMEMEM=1` offer the
 six interlaced VICs, which come out of the memory (`board/rtd2556t_97.md` "Two fields in the memory"), the others do not.
 2026-12-30: the images that use the frame memory also name the VESA timings of 70 to 75 Hz, which they show at the panel's own 60 Hz
@@ -17,6 +17,8 @@ six interlaced VICs, which come out of the memory (`board/rtd2556t_97.md` "Two f
 @75, 1024x768@70 and @75, 1280x1024@75 besides), 30-31 = 71 4F (1152x864@75), 60 = 4C (V up to 76 Hz), and the checksum. The larger
 pictures at 75 Hz, stored with fewer columns, are not named. Only with the board's own panel. The preferred timing stays the
 first one, 60 Hz; a source that picks the fastest rate by itself shows 10 to 15 frames a second fewer than it sends.
+2027-01-01: the two native timings have pixel clocks of 198.00 and 167.00 MHz in place of 197.27 and 164.39, with a longer H blank
+(`design:edid-clocks`): computers whose HDMI output makes only the clocks of a list had left them out. The old timings are still taken.
 
 The content follows the mode evaluation of 2026-12-05: list only timings the board shows frame-locked on its line
 buffer (23-65 Hz), the native panel timing first, tall-blank timings so that sources that read detailed timings can
@@ -41,12 +43,12 @@ EDID.
 | 19-22 | EE 91 A3 54 4C 99 26 0F 50 54 | chromaticity | sRGB primaries and D65 white (R 0.640/0.330, G 0.300/0.600, B 0.150/0.060, W 0.3127/0.3290) |
 | 23-25 | 21 08 00 | established timings | 640x480@60, 800x600@60, 1024x768@60 |
 | 26-35 | E1 40 A9 40 90 40 81 40 81 80 01 01 01 01 01 01 | standard timings | 2048x1536@60, 1600x1200@60, 1400x1050@60, 1280x960@60 (all 4:3), 1280x1024@60 (5:4); 3 unused |
-| 36-47 | DTD 1 | preferred timing | 2048x1536@60.00, pixel clock 197.27 MHz, H total 2128 (front porch 16, sync 32, back porch 32), V total 1545 (3, 5, 1), H sync +, V sync -, 197 x 147 mm |
+| 36-47 | DTD 1 | preferred timing | 2048x1536@60.00, pixel clock 198.00 MHz (59.998 Hz), H total 2136 (front porch 16, sync 32, back porch 40), V total 1545 (3, 5, 1), H sync +, V sync -, 197 x 147 mm |
 | 48-59 | DTD 2 | 16:10 letterbox | 1920x1200@60.00, 189.70 MHz, H total 2080 (48, 32, 80), V total 1520 (3, 6, 311), H +, V - |
 | 5A-6B | 00 00 00 FD 00 17 41 0F 66 17 00 0A 20 20 20 20 20 20 | range limits | V 23-65 Hz, H 15-102 kHz, pixel clock up to 230 MHz, no secondary timing formula |
 | 6C-7D | 00 00 00 FC 00 "Silma HDMI" 0A 20 20 | monitor name | Silma HDMI |
 | 7E | 01 | extension blocks | 1 |
-| 7F | 95 | checksum | sum of bytes 0x00-0x7F = 0 mod 256 |
+| 7F | 44 | checksum | sum of bytes 0x00-0x7F = 0 mod 256 |
 
 ## CTA-861 extension (bytes 0x80-0xFF)
 
@@ -61,9 +63,9 @@ EDID.
 | 99-AA | DTD | 16:9 letterbox, 60 Hz | 1920x1080@60.00, 198.00 MHz, H total 2200 (88, 44, 148), V total 1500 (3, 5, 412), H +, V + |
 | AB-BC | DTD | 16:9 letterbox, 50 Hz | 1920x1080@50.00, 165.00 MHz, same totals as the 60 Hz one |
 | BD-CE | DTD | 16:10 letterbox | 1680x1050@60.00, 146.83 MHz, H total 1840 (48, 32, 80), V total 1330 (3, 6, 271), H +, V - |
-| CF-E0 | DTD | native, 50 Hz | 2048x1536@50.00, 164.39 MHz, same totals as DTD 1 |
+| CF-E0 | DTD | native, 50 Hz | 2048x1536@50.00 (49.996 Hz), 167.00 MHz, H total 2162 (16, 32, 66), V as DTD 1 |
 | E1-FE | 00 ... | padding | zero (30 bytes) |
-| FF | F7 | checksum | sum of bytes 0x80-0xFF = 0 mod 256 |
+| FF | CF | checksum | sum of bytes 0x80-0xFF = 0 mod 256 |
 
 ## The copy of the USB-C input (DP images)
 
@@ -78,14 +80,14 @@ change because 1.4 gives their old value another meaning.
 | 18 | 0E | 06 | bits 4:3 are the display's colour type in 1.3 (01 = RGB) and the encodings a digital input takes in 1.4 (01 = RGB and YCbCr 4:4:4, 00 = RGB only); the DP input takes YCbCr too, but no source that sends it has been tried, so it is not offered |
 | 64 | 00 | 01 | range limits only; 1.4 allows 00 (default GTF) only with feature bit 0 (continuous frequency) set |
 | 77-7B | "HDMI" 0A | "DP" 0A 20 20 | name "Silma DP" |
-| 7F | 95 | B4 | checksum |
+| 7F | 44 | 63 | checksum |
 | 83 | 01, with HDR on 31 | 01 | YCbCr is not offered on this input, as in byte 18; for the same reason the colorimetry block, there with HDR on, has the BT.2020 RGB bit only (80 instead of C0) |
 | 82 | 19 | 11 | detailed timings start at 0x80 + 0x11, 8 bytes earlier |
 | 91-98 | HDMI block; the two HDR blocks in front of it stay with HDR on (`video/hdr.md`) | left out | it describes an HDMI link (physical address, TMDS limit) and belongs to EDID 1.3; a laptop takes the same modes and sound without it |
 | 91-D8 | (99-E0) | the four DTDs | the same bytes, moved down by 8; D9-FE are padding |
-| FF | F7 | B2 | checksum |
+| FF | CF | 8A | checksum |
 
-SHA-256 of the 256 bytes: `ee1982d705b400243880b4608ed3d0f759baf1308d2e536b33e7699e136d63e7`.
+SHA-256 of the 256 bytes: `9b295b1a6af36388a0924360b78f742ff0127d8647cb8bc1b233164fbe052bb8`.
 
 With the setting `vrr` or `freesync` On (`design:vrr`) three more bytes and the checksum change, and the source reads the
 EDID again (HPD pulse):

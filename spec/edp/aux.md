@@ -93,15 +93,16 @@ machine of the panel service:
    - P9D_B1 bit 2 = 1 or P9D_A9 bits 5:4 not 00 (NACK or DEFER): this attempt failed; next attempt from step 2
      (flags, FIFO and, for a write, the data written again).
    - Otherwise (ACK): a write succeeded. A read: P9D_AE bits 4:0 = bytes received; take that many bytes from
-     P9D_AA; fewer than n: the next attempt asks for the rest (address + bytes received, length n - received
-     partial-read rule).
+     P9D_AA; fewer than n: the next attempt asks for the rest (address + bytes received, length n - received; partial-read
+     rule).
 7. **Retry limit** (bit 1 = 1, bit 5 = 0): the transaction failed (AUX_REPLY_TIMEOUT), no further attempt.
 8. **Window over** with neither bit: abort. P9D_A0 bit 0 = 0, wait >= 10 us, P9D_A0 bit 0 = 1 (the AUX off/on of
    the initialisation, dptx_init steps 2 and 13), P9D_B1 = 0x3F, FIFO reset; record P9D_A3 and P9D_A2 (status M1a 0x4B,
    abort counter 0x4C). P9D_A3 bit 0 reads 0: AUX_REPLY_TIMEOUT; still 1: AUX_STUCK. Whether the off/on stops a running
    transaction is a belief (open fact OF-AUXABORT); the emulator injects a stuck engine (E1a.4).
 9. **Attempts.** At most 7 attempts (starts) per transaction, counted over steps 6 and 8; then the
-   transaction fails with the last error code.
+   transaction fails with the last error code. The factory firmware gives up after 11 starts that end in a NACK, goes on
+   through 20 DEFERs, and does not count a read answered in part.
 10. **End** (success or failure): P9D_B0 = 0x00, P9D_B1 = 0x3F, FIFO reset.
 11. **Cancel** (power-off only, `seq/panel_off.tsv` step 7 note): a power-off that finds a transaction still
     running (none can today: the step machine and the side jobs end theirs before an off starts) drives it with steps

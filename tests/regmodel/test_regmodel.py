@@ -42,13 +42,13 @@ def func(asm, name):
 
 
 OK = r'''
-void t_whole(void) { reg_fwr(P01_E0_M, 0x2Fu); }
-void t_keep(void) { reg_fwr(P9D_F5_INT_EN, 0u); }
-void t_clear(void) { reg_clear(P9D_F5_INT_TOGGLE); }
-void t_ackrb(void) { reg_ack_rb(P9D_B1); }
-void t_byte(void) { reg_wr_byte(P9D_B1, P9D_B1_ALPM_FAIL_CLEAR | P9D_B1_DONE_CLEAR | P9D_B1_RX_ERR_CLEAR | P9D_B1_SHORT_CLEAR | P9D_B1_NACK_CLEAR | P9D_B1_RETRY_LIMIT_CLEAR | P9D_B1_TIMEOUT_CLEAR); }
-void t_rd(void) { silma_t_v = reg_frd(P9D_A2_FSM); }
-void t_rt(void) { reg_fwr_rt(P01_E0_M, silma_t_v); }
+void t_whole(void) { reg_fwr(CLK_M2PLL_MUL_M, 0x2Fu); }
+void t_keep(void) { reg_fwr(EDPTX_AUX_PHYINT_EN, 0u); }
+void t_clear(void) { reg_clear(EDPTX_AUX_PHYINT_TOGGLE); }
+void t_ackrb(void) { reg_ack_rb(EDPTX_AUX_EVENT); }
+void t_byte(void) { reg_wr_byte(EDPTX_AUX_EVENT, EDPTX_AUX_EVENT_ALPM_FAIL_CLEAR | EDPTX_AUX_EVENT_DONE_CLEAR | EDPTX_AUX_EVENT_RX_ERR_CLEAR | EDPTX_AUX_EVENT_SHORT_CLEAR | EDPTX_AUX_EVENT_NACK_CLEAR | EDPTX_AUX_EVENT_RETRY_LIMIT_CLEAR | EDPTX_AUX_EVENT_TIMEOUT_CLEAR); }
+void t_rd(void) { silma_t_v = reg_frd(EDPTX_AUX_FSM_FSM); }
+void t_rt(void) { reg_fwr_rt(CLK_M2PLL_MUL_M, silma_t_v); }
 '''
 with tempfile.TemporaryDirectory() as d:
     r, asm = compile_(OK, d, 'ok')
@@ -67,14 +67,14 @@ with tempfile.TemporaryDirectory() as d:
         check(rd('t_rd') == 1, 'reg_frd: one read')
         check(rd('t_rt') == 1 and wr('t_rt') == 1, 'run-time value: the variable read, one write, no register read')
     BAD = [
-        ('RO field written', 'void t(void) { reg_fwr(P9D_A2_FSM, 1u); }', 'P9D_A2_FSM_WR_OK'),
-        ('W1C field through reg_fwr', 'void t(void) { reg_fwr(P9D_B1_DONE, 1u); }', 'P9D_B1_DONE_WR_OK'),
-        ('reg_clear of an RW field', 'void t(void) { reg_clear(P01_E0_M); }', 'P01_E0_M_W1C_OK'),
-        ('constant outside its field', 'void t(void) { reg_fwr(P9D_F5_INT_EN, 2u); }', 'incomplete type'),
-        ('RO bit in the byte composer', 'void t(void) { reg_wr_byte(P9D_A2, 0x10u); }', 'incomplete type'),
-        ('run-time value through the constant form', 'void t(void) { reg_fwr(P9D_F5_INT_EN, silma_t_v); }',
+        ('RO field written', 'void t(void) { reg_fwr(EDPTX_AUX_FSM_FSM, 1u); }', 'EDPTX_AUX_FSM_FSM_WR_OK'),
+        ('W1C field through reg_fwr', 'void t(void) { reg_fwr(EDPTX_AUX_EVENT_DONE, 1u); }', 'EDPTX_AUX_EVENT_DONE_WR_OK'),
+        ('reg_clear of an RW field', 'void t(void) { reg_clear(CLK_M2PLL_MUL_M); }', 'CLK_M2PLL_MUL_M_W1C_OK'),
+        ('constant outside its field', 'void t(void) { reg_fwr(EDPTX_AUX_PHYINT_EN, 2u); }', 'incomplete type'),
+        ('RO bit in the byte composer', 'void t(void) { reg_wr_byte(EDPTX_AUX_FSM, 0x10u); }', 'incomplete type'),
+        ('run-time value through the constant form', 'void t(void) { reg_fwr(EDPTX_AUX_PHYINT_EN, silma_t_v); }',
          'not a constant'),
-        ('index-port field through the direct write', 'void t(void) { reg_fwr(P00_25_I00_VSD_INIT, 1u); }', '_REG'),
+        ('index-port field through the direct write', 'void t(void) { reg_fwr(SCALER_SD_V_INIT_VSD_INIT, 1u); }', '_REG'),
     ]
     for k, (what, body, text) in enumerate(BAD):
         r, _ = compile_(body + '\n', d, 'bad%d' % k)

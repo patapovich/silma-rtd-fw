@@ -402,8 +402,8 @@ def menu_pages(leds=None, own=()):
             used.add((n, r['label']))
     if next(iter(pages)) != FIRST_PAGE:
         die('%s: the first page is not %r' % (MENU, FIRST_PAGE))
-    titles = [p['title'] for n, p in pages.items() if n not in osd_design.STAND_INS]
-    by_title = {p['title']: n for n, p in pages.items() if p['title'] and n not in osd_design.STAND_INS}
+    titles = [p['title'] for n, p in pages.items() if n not in osd_design.OPENS_FOR]
+    by_title = {p['title']: n for n, p in pages.items() if p['title'] and n not in osd_design.OPENS_FOR}
     out_pages, slot, taken = [], 0, {}
     for n, p in pages.items():
         prow = []
@@ -431,7 +431,7 @@ def menu_pages(leds=None, own=()):
                 if r['value'] not in ch:
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
                 # the rows that a page has from the one it stands in for share its value slots
-                at = taken.get((osd_design.STAND_INS.get(n), r['label']), slot)
+                at = taken.get((osd_design.OPENS_FOR.get(n), r['label']), slot)
                 taken[(n, r['label'])] = at
                 d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=at, choices=ch)
                 slot += at == slot
@@ -441,6 +441,13 @@ def menu_pages(leds=None, own=()):
                 if len(ch) != 2 or r['value'] != ch[0] or d['picture']:
                     die('%s: %s/%s: confirm row: two choices, value = the first' % (MENU, n, r['label']))
                 d.update(kind='CONFIRM', max=1, init=0, slot=slot, choices=ch)
+                slot += 1
+            elif r['vkind'] == 'action':
+                # an action that says what became of it (spec/keys/README.md "Action row"): choice 0 nothing, 1 it runs
+                ch = r['choices'].split('|')
+                if len(ch) < 3 or ch[0] or r['value'] or d['picture']:
+                    die('%s: %s/%s: action row: nothing, a name while it runs, then its ends' % (MENU, n, r['label']))
+                d.update(kind='ACTION', max=len(ch) - 1, init=0, slot=slot, choices=ch)
                 slot += 1
             elif r['label'] in ('Exit', 'Back') and r['vkind'] == 'none' and not r['value'] and not r['choices']:
                 # an item without a value: closes the menu, or goes one page back (spec/keys/README.md "Exit row",
@@ -542,8 +549,9 @@ def fw_pages(pages, cons, on_osd):
             if d['kind'] == 'PAGE' and not d.get('fw_off') and d['page'] not in names_of(reach):
                 reach += [p for p in out if p[0] == d['page']]
     for name, _t, prow in out:
-        if osd_design.STAND_INS.get(name) in names_of(reach):  # opened in the place of that page (svc/svc_menu.c)
-            stand_in(name, prow, next(p[2] for p in reach if p[0] == osd_design.STAND_INS[name]))
+        if osd_design.OPENS_FOR.get(name) in names_of(reach):  # opened in the place of that page (svc/svc_menu.c)
+            if name in osd_design.STAND_INS:
+                stand_in(name, prow, next(p[2] for p in reach if p[0] == osd_design.STAND_INS[name]))
             reach.append((name, _t, prow))
     left = [n for n in names_of(out) if n not in names_of(reach)]
     info = {'all': out, 'note': 'the first page and the pages it opens' +
@@ -552,12 +560,15 @@ def fw_pages(pages, cons, on_osd):
 
 
 def stand_in(name, prow, other):
-    """the rows @prow of the page @name begin with those of the page it stands in for, @other, but for the last one, Back: the
-    selected row stays the same when one page takes the other's place"""
+    """the rows @prow of the page @name begin with the first one of the page it stands in for, @other, and end with Back as that one
+    does: a page that opens has its first row selected, so it is the same row in both. A row that both have is the same one"""
     same = [(d['kind'], d['label'], d.get('slot')) for d in other]
     mine = [(d['kind'], d['label'], d.get('slot')) for d in prow]
-    if mine[:len(same) - 1] != same[:-1] or mine[-1] != same[-1] or same[-1][0] != 'BACK':
-        die('%s: the page %s stands in for another one and does not have its rows first' % (osd_design.MEM_OVER, name))
+    if mine[0] != same[0] or mine[-1] != same[-1] or same[-1][0] != 'BACK':
+        die('%s: the page %s stands in for another one and does not have its first row first' % (osd_design.MEM_OVER, name))
+    alike = {d['label'] for d in prow} & {d['label'] for d in other}
+    if [r for r in mine if r[1] in alike] != [r for r in same if r[1] in alike]:
+        die('%s: the page %s does not have the rows of the page it stands in for as they are there' % (osd_design.MEM_OVER, name))
 
 
 def names_of(pages):
@@ -647,8 +658,8 @@ def menu_cfg_files(board, pages, cons):
     hdr += ['/* the choice indexes of the enum rows with a consumer (menu.tsv order) */']
     for name, d in slots:
         u = cons[(name, d['label'])]
-        if u != '-' and d['kind'] == 'ENUM':
-            hdr += ['#define MENU_VAL_%s_%s %du' % (cname(u), cname(ch), i) for i, ch in enumerate(d['choices'])]
+        if u != '-' and d['kind'] in ('ENUM', 'ACTION'):
+            hdr += ['#define MENU_VAL_%s_%s %du' % (cname(u), cname(ch) or 'NONE', i) for i, ch in enumerate(d['choices'])]
     hdr += ['',
             'extern const struct menu_page CODE board_menu_pages[];',
             '/* per page: OSD page program (OSD_PG_PAGE_* or BOARD_MENU_NO_OSD), OSD row number of its row 0 */',
@@ -676,7 +687,7 @@ def menu_cfg_files(board, pages, cons):
                 f += ['.min = %du' % d['min'], '.max = %du' % d['max'], '.step = %du' % d['step']]
                 if d['accel'] > 1:  # 0 (left out) = one step per repeat, so rows without it stay as they were
                     f.append('.accel = %du' % d['accel'])
-            if d['kind'] in ('ENUM', 'CONFIRM'):
+            if d['kind'] in ('ENUM', 'CONFIRM', 'ACTION'):
                 f += ['.max = %du' % d['max'], '.step = 1u']
             if d['kind'] == 'PAGE':
                 f.append('.page = BOARD_MENU_PAGE_%s' % cname(d['page']))
@@ -726,7 +737,7 @@ def pages_h(pages):
                 f += ['.min = %du' % d['min'], '.max = %du' % d['max'], '.step = %du' % d['step']]
                 if d['accel'] > 1:  # 0 (left out) = one step per repeat, so rows without it stay as they were
                     f.append('.accel = %du' % d['accel'])
-            if d['kind'] in ('ENUM', 'CONFIRM'):
+            if d['kind'] in ('ENUM', 'CONFIRM', 'ACTION'):
                 f += ['.max = %du' % d['max'], '.step = 1u']
             if d['kind'] == 'PAGE':
                 f.append('.page = MENU_PAGE_%s' % cname(d['page']))

@@ -158,7 +158,19 @@ confirm row draws the page's values; a page that opens draws them anyway). A ref
 presses: the repeat is not used), and the row has no edit state. two presses on the same row, no extra page (a
 confirm page would cost a page of OSD memory) and no hold (holds are BACK on the rocker sets).
 
-The confirm rows: "Reset all settings" on the page System (consumer `settings_reset`: `svc_set_reset()`,
+### Action row
+
+An action that takes a moment and can fail is an `action` row: an `item` with vkind `action`, no value, and the choices nothing (empty), the word while
+it runs, then one word for each end; row kind `MENU_ROW_ACTION`, value 0 = nothing, 1 = it runs, above = how it ended. OK or RIGHT makes the value 1 and the
+consumer begins the action; on a row that shows 1 already a press does nothing. A refusal puts the word before back. The menu never leaves 1 by itself:
+the service that does the action tells the value (`svc/svc_menu.c` `vga_row_in`). LEFT is one page back, and the row has no edit state. The end of an earlier run is gone when the page opens again. one press, not
+two as below, because the action changes only what it finds better, and the four numbers under it can be set by hand.
+
+The action rows: Auto adjust and Auto colour of the analog input (`../osd/README.md` "Rows of the analog input"), only in the images that have it.
+
+### The confirm rows
+
+"Reset all settings" on the page System (consumer `settings_reset`: `svc_set_reset()`,
 design:settings-reset), "Reset picture" on the page Picture (`picture_reset`) and "Reset white balance" on the page of
 that name (`white_reset`). The last two are the menu's own: `svc/svc_menu.c` puts the default of each value into the store
 as a key change. Reset picture: Contrast, Sharpness, Gamma, Saturation, Hue, the seven values of White balance and Colour

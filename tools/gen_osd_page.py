@@ -559,9 +559,15 @@ class NamedTiles:
         return Both()
 
 
+def of_letters(data, panel):
+    """the tiles of the pages are put together from LETTER_FILE: those of a panel without a tile file, and those of the images with
+    the analog input, whose streams the build makes (osd_design.VGA_INPUTS)"""
+    return bool(panel.get('made')) or data['inputs'] in D.VGA_INPUTS
+
+
 def tile_source(data, panel):
-    """(tiles, letters) of the panel's pages: the committed files of its profile, or LETTER_FILE for a panel without them"""
-    if panel.get('made'):
+    """(tiles, letters) of the panel's pages: the committed files of its profile, or LETTER_FILE (of_letters)"""
+    if of_letters(data, panel):
         ems = D.panel_sizes(data, panel)
         src = LetterTiles(data, ems)
         return src, src.glyphs
@@ -1637,9 +1643,9 @@ def hide_rows(data, page, sc, orient, cell_h, index, image):
 # the choice in the same record (spec/keys/README.md "Settings reset at power-on")
 # setting rows (a value the menu changes, never unknown) and the fixed card texts: no dash value
 def setting_rows(name):
-    """the setting rows of one table of spec/osd/: every enum and confirm row of a menu page"""
+    """the setting rows of one table of spec/osd/: every enum, confirm and action row of a menu page"""
     return tuple((r['page'], r['label'].split('|')[0]) for r in D.read_table(os.path.join(ROOT, 'spec', 'osd', name))
-                 if r['vkind'] in ('enum', 'confirm') and r['page'] not in ('details', 'system') and
+                 if r['vkind'] in D.ENUM_KINDS and r['page'] not in ('details', 'system') and
                  (r['page'] != D.LED_PAGE or D.LEDS))
 
 
@@ -1651,9 +1657,14 @@ ENUM_ROWS = (('details', 'Polarity'), SCAN_ROW, ('system', 'Panel ID')) + ENUM_S
 # "Input rows in DP builds", "Input rows with a second HDMI connector")
 AUDIO_ENUM_ROWS = setting_rows('menu_audio.tsv')
 NAMED_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'), ('refused', 'HDMI'))
-INPUT_ENUM_ROWS = {'dp': NAMED_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
+VGA_ENUM_ROWS = setting_rows('menu_vga.tsv')
+INPUT_ENUM_ROWS = {'dp': NAMED_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS,
+                   'vga': NAMED_ENUM_ROWS + AUDIO_ENUM_ROWS + VGA_ENUM_ROWS, 'vga_mute': NAMED_ENUM_ROWS + VGA_ENUM_ROWS,
+                   'dp_vga': NAMED_ENUM_ROWS + AUDIO_ENUM_ROWS + VGA_ENUM_ROWS}
 # the overlay files with those rows: the input names in the order of SVC_NAMED_* (svc/svc.h), each with its C name part
 INPUT_NAMES = {'menu_dp.tsv': (('HDMI', 'HDMI'), ('USB-C', 'USB_C')),
+               'menu_hdmi_vga.tsv': (('HDMI', 'HDMI'), ('VGA', 'VGA')),
+               'menu_dp_vga.tsv': (('HDMI', 'HDMI'), ('USB-C', 'USB_C'), ('VGA', 'VGA')),
                D.HDMI2_OVER: (('HDMI', 'HDMI'), ('Mini HDMI', 'MINI_HDMI'))}
 # rows of an input variant that show a fact, with a dash like ENUM_ROWS (README.md "Row VRR of the page Signal")
 VRR_ROW = ('details', 'VRR')
@@ -1902,7 +1913,7 @@ def enum_rows(data, page, sc, orient, cell_h, index, image, labels=None, load=No
         if r['kind'] == 'title' or (page, r['label']) not in enum_rows_of(data) or \
                 (labels is not None and r['label'] not in labels):
             continue
-        choices = [c for c in r['choices'].split('|') if c or r['vkind'] == 'confirm'] + ([] if (page, r['label']) in enum_settings_of(data)
+        choices = [c for c in r['choices'].split('|') if c or r['vkind'] in D.IDLE_KINDS] + ([] if (page, r['label']) in enum_settings_of(data)
                                                                else [None])
         imgs = []
         mine = load if load is not None and load['row'] == num else None
@@ -2023,6 +2034,11 @@ def live_fit(name, span, runs):
         raise PageError('live row %s: %d digit and strip cells need more than its span of %d' % (name, need, span))
 
 
+def live_row_name(page, label):
+    """the end of the C names of a live row"""
+    return '%s_%s' % (page.upper(), re.sub(r'[^A-Z0-9]+', '_', label.upper()).strip('_'))
+
+
 def live_names(data, progs):
     """C names of the live rows (menu row number, span cells) and of each digit run (cell count, first strip code,
     strip cells), per live page: OSD_PG_ROW_<PAGE>_<LABEL>, OSD_PG_SPAN_<PAGE>_<LABEL>, OSD_PG_SLOTS_/STRIP_/NSTRIP_
@@ -2039,7 +2055,7 @@ def live_names(data, progs):
         for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
             if r['vkind'] != 'live':
                 continue
-            name = '%s_%s' % (page.upper(), re.sub(r'[^A-Z0-9]+', '_', r['label'].upper()).strip('_'))
+            name = live_row_name(page, r['label'])
             out.append('#define OSD_PG_ROW_%-22s %du' % (name, num))
             out.append('#define OSD_PG_SPAN_%-21s %du' % (name, span[r['label']][0]))
             live_fit(name, span[r['label']][0], [(int(n), span[r['label']][1][i][1])
@@ -2927,7 +2943,7 @@ def program_stream(data, pages=None):
     packed = [zr_pack(t) for t in pool[:pool.stored]]
     rooms = D.pool_rooms(banks=data['pool_banks'], inputs=data['inputs'])
     rooms[0] -= store.size()
-    most = committed_sizes(data) if panel.get('made') else None
+    most = committed_sizes(data) if panel.get('made') and data['inputs'] not in D.VGA_INPUTS else None
     if most:                    # bank 7 has other tenants: what is sure to link is what the committed stream takes there
         rooms[-1] = min(rooms[-1], most[1])
     parts, banks = pool_parts([len(t) for t in packed], rooms, data['pool_banks'])
@@ -3456,7 +3472,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
 
 #endif
 """ % dict(pn=board_profile(data)['name'], chip=G.CHIP, page=' / '.join(pages),
-           tf=D.LETTER_FILE if board_profile(data).get('made') else os.path.basename(TILE_FILE) % (
+           tf=D.LETTER_FILE if of_letters(data, board_profile(data)) else os.path.basename(TILE_FILE) % (
                board_profile(data)['name'], data['style']['default_variant']),
            pf=os.path.relpath(G.PANEL, ROOT) if board_profile(data).get('made') else 'spec/osd/panel_profiles.tsv',
            db=dir_bytes, dh=DIR_HEAD, sb=SEC_BYTES, fb=FLAG_BIG, fd=FLAG_DOUBLE, fl=FLAG_LINE_SHIFT, **line_defs(stream.store, progs), cw=cw, ch=ch, np=len(pages),
@@ -3709,6 +3725,22 @@ uint8_t osd_pool%(sx)s_read(void) BANKED;
     return '\n'.join(out)
 
 
+def names_header(data):
+    """osd_tiles.h of an image with the analog input for a host test (seconds; the stream itself takes a minute): the committed header
+    of the variant beside it, with the page numbers, rows and choices of this one. The sizes and tables in it are the other's"""
+    pages = stream_pages(data)
+    mine = ['#define OSD_PG_PAGE_%s %du' % (p.upper(), i) for i, p in enumerate(pages)] + ['#define OSD_PG_PAGES %du' % len(pages)]
+    mine += ['#define OSD_PG_ROW_%s %du' % (live_row_name(p, r['label']), i) for p in D.LIVE_PAGES
+             for i, r in enumerate(D.load_menu(data['menu_path'], p, D.RELEASE_VERSION)) if r['vkind'] == 'live']
+    mine += ['#define OSD_PG_LOAD_ROW %du' % i for p, label in D.LOAD_CHOICES
+             for i, r in enumerate(D.load_menu(data['menu_path'], p, D.RELEASE_VERSION)) if r['label'] == label]
+    new = {ln.split()[1]: ln for ln in mine + enum_names(data).split('\n') if ln.startswith('#define ')}
+    with open(os.path.join(VARIANT_DIR, 'dp' if data['inputs'] == 'dp_vga' else 'audio', 'ip', 'osd', 'osd_tiles.h')) as f:
+        out = [new.pop(ln.split()[1], ln) if ln.startswith('#define ') else ln for ln in f.read().split('\n')]
+    end = max(i for i, ln in enumerate(out) if ln == '#endif')
+    return '\n'.join(out[:end] + sorted(new.values()) + out[end:])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--budget', action='store_true', help='flash / SRAM budget of every profile x orientation')
@@ -3716,17 +3748,27 @@ def main():
     ap.add_argument('--check', action='store_true', help='with --tiles: fail if the committed files are stale')
     ap.add_argument('--inputs', choices=[k for k in D.INPUTS if k],
                     help='with --tiles: the input variant (osd_design.INPUTS), written to VARIANT_DIR/<name>/ip/osd')
+    ap.add_argument('--names', action='store_true', help='with --inputs of an image with the analog input and --out: only a header for host tests')
     ap.add_argument('--out', help="with --tiles: output directory (default ip/osd, or that of the input variant or the second "
                     'board)')
     a = ap.parse_args()
     data = D.load_all(inputs=a.inputs)
     second = D.second_stream(data['keys'])
     if a.out is None:
+        if a.inputs in D.VGA_INPUTS:
+            G.die('--inputs %s: no such stream is committed, name a folder: --out (the build does, tools/gen_pair.py osd)' % a.inputs)
         a.out = committed_dir(data)
+    if a.names:
+        if a.inputs not in D.VGA_INPUTS:
+            G.die('--names: for %s' % ', '.join(D.VGA_INPUTS))
+        os.makedirs(a.out, exist_ok=True)
+        with open(os.path.join(a.out, 'osd_tiles.h'), 'w') as f:
+            f.write(names_header(data))
+        return
     if a.inputs and not a.tiles:
         G.die('--inputs takes --tiles')
-    if a.inputs and second:
-        G.die('--inputs: only the first board has input variants (spec/osd/README.md "Page stream of a second board")')
+    if a.inputs and second and a.inputs not in D.VGA_INPUTS:
+        G.die('--inputs: only the first board has the input variants dp and audio (spec/osd/README.md "Page stream of a second board")')
     if a.tiles:
         files, nb = gen_fitting_files(a.inputs)
         files = cfmt.format_generated(files, 'gen_osd_page')

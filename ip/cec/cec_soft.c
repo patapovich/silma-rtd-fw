@@ -17,6 +17,7 @@ STATIC_ASSERT(CEC_OK == CEC_B_OK && CEC_NACK == CEC_B_NACK && CEC_LINE == CEC_B_
 volatile uint8_t XDATA cec_wire;
 #endif
 
+uint8_t XDATA cec_b_buf[CEC_BUF_SIZE];
 volatile uint8_t XDATA cec_b_rxend[CEC_RX_FRAMES];
 volatile uint8_t PDATA cec_b_on;
 volatile uint8_t PDATA cec_b_own;

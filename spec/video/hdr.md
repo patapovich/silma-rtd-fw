@@ -113,7 +113,8 @@ TMDS clock = pixel clock x 1.25 or x 1.5. The EDID's limit of 225 MHz (`edid_m0.
 | 1280x720 at 60 Hz, 1920x1080 at 30 Hz | 74.25 MHz | 92.8 MHz | 111.4 MHz |
 | 2048x1536 at 30 Hz | 98.6 MHz | 123.3 MHz | 147.9 MHz |
 | 1920x1080 at 60 Hz | 148.5 MHz | 185.6 MHz | 222.8 MHz |
-| 2048x1536 at 60 Hz | 209.25 MHz | 261.6 MHz: above it, inside the receiver's top row (225-340 MHz) | 313.9 MHz: the same |
+| 2048x1536 at 50 Hz | 167.0 MHz | 208.8 MHz | 250.5 MHz: above it, inside the receiver's top row (225-340 MHz) |
+| 2048x1536 at 60 Hz | 198.0 MHz | 247.5 MHz: above it, inside the top row | 297.0 MHz: the same |
 | 2560x1440 at 60 Hz | 241.5 MHz | 301.9 MHz: the same | 362.3 MHz: above the receiver |
  The display path is 12 bits wide and the dither
 carries the extra bits to the 8-bit panel either way.

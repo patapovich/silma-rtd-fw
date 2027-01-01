@@ -68,3 +68,8 @@ AUX_PRECHARGE_EDGES	9	edges	precharge edges before the preamble
 AUX_HALF_BIT_CLK	13	clocks	half bit time by hand, not used while it is measured
 DPCD_SYMBOL_ERRORS	0x00210	addr	DPCD address of the first symbol error count
 PD_RX_BIT_MIN_CLK	IOSC_MHZ * US_PER_MS / PD_RX_FAST_KBPS	clocks	shortest bit time taken
+EQ_VTH_START	28	steps	start value of the slicer level
+EQ_VTH_MAX	63	steps	highest slicer level, the end of the scale
+EQ_VTH_MIN	12	steps	lowest slicer level
+AUX_WAIT_STEP_NS	18150	ns	step of the own AUX answer time, measured
+AUX_WAIT_NS	235950	ns	own AUX answer time by the step, 232 us measured

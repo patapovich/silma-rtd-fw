@@ -99,10 +99,10 @@ struct upd_log {
 };
 
 /*
- * The state of the log and the package being checked or installed: one copy each, at a fixed XDATA
- * address (the loader and the image each link their own; the image's package is a view of the work
- * arena, lib/upd_int.h). No function of lib/upd takes a pointer
- * to them: SDCC keeps a pointer parameter in internal RAM across calls, and the image has none.
+ * The state of the log and the package being checked or installed: one copy each (the
+ * loader and the image each link their own; the image's package is a view of the work arena,
+ * lib/upd_int.h). No function of lib/upd takes a pointer to them: SDCC keeps a pointer parameter in
+ * internal RAM across calls, and the image has none.
  */
 extern struct upd_log XDATA upd_lg;
 #ifndef SILMA_UPD

@@ -25,13 +25,13 @@
 #define SILMA_THREE_IN 0
 #endif
 
-#if (defined(SILMA_DP) && SILMA_DP) || SILMA_VGA_IN
+#if (defined(SILMA_DP) && SILMA_DP) || SILMA_VGA_IN || HDMI2_IMAGE
 #define SILMA_CI_TWO 1
 #else
 #define SILMA_CI_TWO 0
 #endif
 
-#if SILMA_CI_TWO || HDMI2_IMAGE
+#if SILMA_CI_TWO
 #define SILMA_HDMI_ONLY 0
 #else
 #define SILMA_HDMI_ONLY 1

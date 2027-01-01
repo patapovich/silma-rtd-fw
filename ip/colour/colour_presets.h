@@ -69,7 +69,7 @@ enum colour_preset {
 #define COLOUR_PRESET_SRGB_MATRIX                                                             \
 	{ 0xA0u, 0x04u, 0x01u, 0xFAu, 0x60u, 0x01u, 0x60u, 0x04u, 0xC1u, 0xDEu, 0x00u, 0x05u, \
 	  0x00u, 0x02u, 0x40u, 0x04u, 0xE1u, 0x9Fu, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u }
-#define COLOUR_PRESET_SRGB_SCALE P00_68_SRGB_PRECI_S0_011
+#define COLOUR_PRESET_SRGB_SCALE COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011
 
 /*
  * the same for an HDR signal (design:hdr): BT.2020 primaries in linear light, D65 kept: rows
@@ -80,7 +80,7 @@ enum colour_preset {
 #define COLOUR_HDR_MATRIX                                                                     \
 	{ 0x40u, 0xADu, 0xC1u, 0x64u, 0x01u, 0xEEu, 0xC1u, 0xE5u, 0xA0u, 0x0Du, 0xA0u, 0x00u, \
 	  0xA1u, 0xFDu, 0xE1u, 0xECu, 0x81u, 0xE8u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u, 0x00u }
-#define COLOUR_HDR_SCALE P00_68_SRGB_PRECI_S0_11
+#define COLOUR_HDR_SCALE COLOR_MATRIX_SCALE_SRGB_PRECI_S0_11
 
 /*
  * saturation and hue (design:colour "Saturation and hue"): the settings 0 .. COLOUR_SATHUE_MAX, no
@@ -91,7 +91,7 @@ enum colour_preset {
 #define COLOUR_SATHUE_OFF   50u
 #define COLOUR_SATHUE_MAX   100u
 #define COLOUR_SATHUE_ONE   2048u
-#define COLOUR_SATHUE_SCALE P00_68_SRGB_PRECI_S0_11
+#define COLOUR_SATHUE_SCALE COLOR_MATRIX_SCALE_SRGB_PRECI_S0_11
 #define COLOUR_SATHUE_BASE                                                                      \
 	{                                                                                       \
 		{ { { 435, 1465, 148 }, { 435, 1465, 148 }, { 435, 1465, 148 } },               \

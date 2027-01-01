@@ -151,9 +151,9 @@
 /* scale-up initial phase = ((line buffer + window) x this / window) mod 256 */
 #define CHIP_SU_PHASE_UNIT 128u
 /*
- * bob (spec/video/interlace.md B2; reference build the same, desk read 2026-12-16): an interlaced
- * input with V scale-up adds this to the V initial phase, the sum capped at the byte's maximum
- * (belief: the half-line meaning is open, OF-ILACE-SENSE)
+ * bob (spec/video/interlace.md B2; reference build the same, desk read 2026-12-16): an
+ * interlaced input with V scale-up adds this to the V initial phase, the sum capped at the byte's
+ * maximum (belief: the half-line meaning is open, OF-ILACE-SENSE)
  */
 #define CHIP_SU_FIELD_PHASE 0x40u
 /* scale-down initial phase, H and V = (factor >> this) - (one >> this) */
@@ -236,8 +236,6 @@
 #define CHIP_RX_LOST_LINE 0
 /* 0 = a reset leaves the registers of the display side known (ip/scaler/scaler.c) */
 #define CHIP_REGS_ANY_STATE 0
-/* 0 = the linker's XRAM window has room for every work struct (lib/work_arena.h) */
-#define CHIP_WORK_ABS 0
 /*
  * 0 = the thresholds of the key converter stay at their reset, a window of the sample 00
  * alone (ip/sar_adc/sar_adc.c): the lowest key of the PCB800869 gives 08, and the

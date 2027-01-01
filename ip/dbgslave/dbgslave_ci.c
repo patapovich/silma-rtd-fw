@@ -57,7 +57,7 @@ static void flags_clear(void)
  * other host does not take the answer. Only while 0x37 is in force: the debug protocol stays on
  * the HDMI DDC: a laptop's commands to it raise no flag.
  * The images with the analog input do the same for the host on its DDC channel (belief: the chip
- * switches to that one too, OF-VGA-DDCCI)
+ * switches to that one too, OF-VGA-DDCCI), those with a second HDMI connector for the host on DDC3
  */
 #if SILMA_CI_TWO
 #if SILMA_THREE_IN
@@ -65,6 +65,8 @@ static void flags_clear(void)
 #define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) != DDC_DBG_CH_SEL_CH_SEL_DDC1)
 #elif SILMA_VGA_IN
 #define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_ADC)
+#elif HDMI2_IMAGE
+#define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_DDC3)
 #else
 #define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_DDC0)
 #endif
@@ -78,13 +80,73 @@ static void flags_clear(void)
 /* polls left until the channel is free for the next host; 0 = it is free */
 static uint8_t XDATA ch_hold;
 
+#if HDMI2_IMAGE
+/*
+ * polls the second connector may keep the slave with no poll at rest between, 240 to 600
+ * ms: longer than a write and CH_ANSWER_POLLS, so only a write whose STOP does not come, or a host
+ * that makes no pause between its messages, meets it (DDC/CI 1.1 asks for 50 ms). At the first
+ * connector the share's quiet time ends those
+ */
+#define CH_FAR_POLLS 120u
+/* polls it is shut then, 60 ms: several tries of a host at the first connector */
+#define CH_REST_POLLS 12u
+
+bool XDATA dbgslave_ci_far;
+static bool XDATA ch_first;   /* the first connector alone: no switch */
+static uint8_t XDATA ch_left; /* polls left for the request at the second connector */
+static uint8_t XDATA ch_rest; /* polls it stays shut after a request that took too long */
+#define CH_FIRST() (ch_first || ch_rest != 0u)
+/* whose write is it? */
+#define CH_WHO() (dbgslave_ci_far = CH_AWAY())
+#else
+#define CH_FIRST() false
+#define CH_WHO()   ((void)0)
+#endif
+
 /* free: on DDC1, and the chip may switch to the other one */
 static void channel_free(void)
 {
 	ch_hold = 0u;
 	reg_wr(DDC_DBG_CH_SEL_REG, DDC_DBG_CH_SEL_CH_SEL_DDC1);
-	reg_set(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_ON);
+	if (!CH_FIRST())
+		reg_set(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_ON);
 }
+
+#if HDMI2_IMAGE
+bool dbgslave_ci_far_busy(void) BANKED
+{
+	if (ch_rest != 0u) {
+		ch_rest--;
+		if (ch_rest == 0u && ch_hold == 0u)
+			channel_free();
+		return false;
+	}
+	if (!dbgslave_ci_far || (!have && ch_hold == 0u)) {
+		ch_left = CH_FAR_POLLS;
+		return false;
+	}
+	if (ch_left != 0u) {
+		ch_left--;
+		return true;
+	}
+	/* the first connector alone for a while: time for a request or a knock there */
+	have = false;
+	ch_left = CH_FAR_POLLS;
+	ch_rest = CH_REST_POLLS;
+	channel_free();
+	return false;
+}
+
+void dbgslave_ci_first(bool on) BANKED
+{
+	if (on == ch_first)
+		return;
+	ch_first = on;
+	reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK);
+	if (ch_hold == 0u)
+		channel_free();
+}
+#endif
 
 static void channel_both(void)
 {
@@ -98,6 +160,7 @@ static void channel_hold(void)
 {
 	reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK);
 	ch_hold = 1u;
+	CH_WHO();
 }
 
 /* a poll with no write open and no news */

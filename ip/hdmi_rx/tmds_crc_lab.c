@@ -27,7 +27,7 @@
  */
 void hdmirx_tcrc_start(uint8_t crcts) BANKED
 {
-	reg_clear(P02_A2_CRC_NONSTABLE);
+	reg_clear(HDMIRX_CRC_CTRL_CRC_NONSTABLE);
 	reg_wr(HDMIRX_VIDEO_SEEN_REG, TCRC_SEEN(crcts));
 	reg_wr(HDMIRX_VIDEO_SEEN_REG, TCRC_SEEN(crcts) | HDMIRX_VIDEO_SEEN_CRCC_MASK);
 }
@@ -42,7 +42,7 @@ void hdmirx_tcrc_start(uint8_t crcts) BANKED
  */
 uint8_t hdmirx_tcrc_done(void) BANKED
 {
-	return reg_ftest(P02_A3_CRC_DONE);
+	return reg_ftest(HDMIRX_CRC_DONE_CRC_DONE);
 }
 
 /**
@@ -60,8 +60,8 @@ uint8_t hdmirx_tcrc_read(volatile uint8_t XDATA *out) BANKED
 	uint8_t i;
 
 	for (i = 0u; i < HDMIRX_TCRC_LEN; i++)
-		out[i] = reg_rd(P02_A5_REG);
-	return reg_rd(P02_A2_REG);
+		out[i] = reg_rd(HDMIRX_CRC_OUT_REG);
+	return reg_rd(HDMIRX_CRC_CTRL_REG);
 }
 
 /**

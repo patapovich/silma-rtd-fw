@@ -649,7 +649,7 @@ def full_link(tmp, sdcc_bin):
             data = {m[2]: int(m[1], 16) for m in (re.match(r'D:\s+([0-9A-F]{8})\s+(\S+)', ln) for ln in fh) if m}
         arena = data.get('_work_arena', 0)
         inside = [n for n, a in data.items() if n != '_work_arena' and arena <= a < arena + ARENA and n.startswith('_')]
-        check(0 < arena < window[0] and not inside, what + ': the work arena below the window, alone at its place %s' % inside)
+        check(window[0] <= arena and arena + ARENA - 1 <= window[1] and not inside, what + ': the work arena inside the window, alone at its place %s' % inside)
         check('_silma_boot_marker' not in syms, what + ': no boot marker')
         pins = set()
         for path in glob.glob(os.path.join(b, 'obj', '*.lst')):

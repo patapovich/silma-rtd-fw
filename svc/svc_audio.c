@@ -2,12 +2,12 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Audio service (design:audio): DAC start timers, play gate, mute / unmute order. The order is the
- * one of spec/audio/README.md O3 / O4 (from the reference code and the stock binary; no
- * trace holds an unmute): on unmute the volume ramps up first and the amp is released last; on
- * mute the amp is muted first and the volume ramps down after. Power saving mutes the same way and
- * powers the DAC down only after the ramp (O5), so the jack output does not pop either. The amp is
- * released only on a board that allows it (BOARD_AUDIO_AMP_RELEASE); every other path leaves it
- * muted.
+ * one of spec/audio/README.md O3 / O4 (the wait for the end of the ramp before
+ * the amp is released is a, the factory firmware has none): on unmute the volume ramps up
+ * first and the amp is released last; on mute the amp is muted first and the volume ramps down
+ * after. Power saving mutes the same way and powers the DAC down only after the ramp (O5), so the
+ * jack output does not pop either. The amp is released only on a board that allows it
+ * (BOARD_AUDIO_AMP_RELEASE); every other path leaves it muted.
  */
 #include "ip/audio/audio.h"
 #include "kernel/kshared.h"
@@ -52,7 +52,7 @@ static bool aud_gate(void)
 	return !aud_view.user_mute && aud_view.stream_ok && aud_view.picture;
 }
 
-/* mute (O4): the amp first, then the volume target 0; the ramp down ends in RAMP_DOWN */
+/* mute (O4): the amp first, then target 0; the ramp ends in RAMP_DOWN */
 static void aud_mute(void)
 {
 	audio_amp_mute(true);

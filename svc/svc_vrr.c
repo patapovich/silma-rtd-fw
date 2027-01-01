@@ -8,7 +8,8 @@
  */
 #include "svc/svc_vrr.h"
 #include "chip/chip.h"
-#include "ip/dp_rx/dp_rx.h" /* dprx_mode */
+#include "ip/dp_rx/dp_rx.h"   /* dprx_mode */
+#include "ip/scaler/scaler.h" /* scaler_loose */
 #include "kernel/k.h"
 #include "lib/long_div.h"
 #include "lib/policy_limits.h"
@@ -28,13 +29,12 @@
 /* pops in a row on one timing (about 3 s at two frames of 60 Hz a pop) that end it */
 #define VRR_STEADY_POPS 90u
 
-#if SILMA_FRAMEMEM
-#if defined(__SDCC) && CHIP_WORK_ABS
-#include "kernel/kshared.h" /* X_VRR_WIN_LEN */
-STATIC_ASSERT(sizeof(struct svc_vrr_win) <= X_VRR_WIN_LEN, "the room in kernel/mem_state_abs.s");
-#else
-struct svc_vrr_win XDATA svc_vrr_win;
+#if SVC_VRR_LOST_LINE
+uint8_t XDATA svc_vrr_short;
 #endif
+
+#if SILMA_FRAMEMEM
+struct svc_vrr_win XDATA svc_vrr_win;
 #define vrr svc_vrr_win
 #else
 static struct svc_vrr_win XDATA vrr;
@@ -140,6 +140,10 @@ void svc_vrr_publish(void) BANKED
 
 	vrr.hi = 0u;
 	moved_start();
+#if SVC_VRR_LOST_LINE
+	scaler_loose = svc_vrr_short;
+	svc_vrr_short = 0u;
+#endif
 	if (!svc_vrr_on() || !SVC_IN_HDMI.t.h_total)
 		return;
 	LDIV.q = SVC_IN_HDMI.t.v_active;
@@ -203,8 +207,11 @@ void svc_vrr_fold(struct video_timing XDATA *pop) BANKED
 	if (!vrr.hi)
 		return;
 #if SVC_VRR_LOST_LINE
-	if (pop->v_active & 1u) /* its first line is missing, svc_hdmi.c rx_vary_whole() */
+	if (pop->v_active & 1u) { /* its first line is missing, svc_hdmi.c rx_vary_whole() */
 		pop->v_active++;
+		if (scaler_loose == 0u && pop->v_active == SVC_IN_HDMI.t.v_active)
+			scaler_watchdog_loosen();
+	}
 #endif
 	if (vrr_inside(pop->v_total)) {
 		moved_pop(pop->v_total);

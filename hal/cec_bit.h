@@ -54,7 +54,7 @@
  * not volatile: a place belongs to one side at a time (cec_b_req / cec_b_head / cec_b_tail say to
  * which) and main copies it with a call
  */
-extern uint8_t XDATA __at(X_CEC_BUF) cec_b_buf[CEC_BUF_SIZE];
+extern uint8_t XDATA cec_b_buf[CEC_BUF_SIZE];
 
 /* ---- main -> handler */
 extern volatile uint8_t PDATA cec_b_on;  /* 1 = the engine listens */

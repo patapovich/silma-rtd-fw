@@ -50,6 +50,8 @@ static uint8_t mode, bandgaps, ups, downs, edids;
 
 /* its adjustments */
 static uint8_t value[IN_VGA_V + 1u], auto_asked, kept;
+static uint8_t put_err;  /* what in_vga_put() and in_vga_auto() say */
+static uint8_t auto_end; /* how the automatic adjustment ended, 0: by auto_asked */
 static unsigned int saves;
 
 /* the analog input */
@@ -182,18 +184,25 @@ uint8_t in_vga_get(uint8_t what)
 
 uint8_t in_vga_put(uint8_t what, uint8_t v)
 {
+	if (put_err != E_OK)
+		return put_err;
 	value[what] = v;
 	return E_OK;
 }
 
 uint8_t in_vga_auto(uint8_t what)
 {
+	if (put_err != E_OK)
+		return put_err;
 	auto_asked = what;
+	auto_end = 0u;
 	return E_OK;
 }
 
 uint8_t in_vga_auto_result(void)
 {
+	if (auto_end != 0u)
+		return auto_end;
 	return auto_asked != 0u ? IN_VGA_AUTO_RUNS : IN_VGA_AUTO_DONE;
 }
 
@@ -518,8 +527,62 @@ static void test_sleep(void)
 	EXPECT(svc_vga_away == 0u, "syncs: it stays awake");
 }
 
+/* the menu page of the analog input (spec/osd/README.md "Rows of the analog input") */
+static void test_rows(void)
+{
+	static const uint8_t what[] = { IN_VGA_H, IN_VGA_V, IN_VGA_CLOCK, IN_VGA_PHASE };
+	uint8_t i;
+	uint8_t r;
+
+	start();
+	EXPECT(svc_vga_page() == 0u && svc_vga_row(SVC_VGA_ROW_H) == SV_NONE,
+	       "no page without a picture");
+	in.on = true;
+	in.path = 1u;
+	auto_end = IN_VGA_AUTO_DONE; /* an earlier one, over DDC/CI */
+	EXPECT(svc_vga_page() == 1u, "its page");
+	for (i = 0u; i < ARRAY_LEN(what); i++) {
+		r = (uint8_t)(SVC_VGA_ROW_H + i);
+		EXPECT(svc_vga_row_put(r, (uint8_t)(30u + i)) == E_OK &&
+			       value[what[i]] == 30u + i && svc_vga_row(r) == 30u + i,
+		       "row %u", r);
+	}
+	put_err = E_ARG;
+	EXPECT(svc_vga_row_put(SVC_VGA_ROW_CLOCK, 99u) == E_ARG &&
+		       svc_vga_row(SVC_VGA_ROW_CLOCK) == 32u,
+	       "a clock that does not fit: told, the old one stays");
+	EXPECT(svc_vga_row_put(SVC_VGA_ROW_AUTO, 1u) == E_ARG &&
+		       svc_vga_row(SVC_VGA_ROW_AUTO) == IN_VGA_AUTO_NONE,
+	       "not begun: nothing to tell");
+	put_err = E_OK;
+	EXPECT(svc_vga_row(SVC_VGA_ROW_AUTO) == IN_VGA_AUTO_NONE &&
+		       svc_vga_row(SVC_VGA_ROW_COLOUR) == IN_VGA_AUTO_NONE,
+	       "the end of one the page did not ask for is not shown");
+	EXPECT(svc_vga_row_put(SVC_VGA_ROW_COLOUR, 1u) == E_OK && auto_asked == IN_VGA_COLOUR,
+	       "the levels");
+	EXPECT(svc_vga_row(SVC_VGA_ROW_COLOUR) == IN_VGA_AUTO_RUNS &&
+		       svc_vga_row(SVC_VGA_ROW_AUTO) == IN_VGA_AUTO_NONE,
+	       "the row that asked tells");
+	EXPECT(svc_vga_row_put(SVC_VGA_ROW_AUTO, 1u) == E_BUSY && auto_asked == IN_VGA_COLOUR,
+	       "one at a time");
+	EXPECT(svc_vga_page() == 1u && svc_vga_row(SVC_VGA_ROW_COLOUR) == IN_VGA_AUTO_RUNS,
+	       "a page opened again still tells that it runs");
+	auto_end = IN_VGA_AUTO_DARK;
+	EXPECT(svc_vga_row(SVC_VGA_ROW_COLOUR) == IN_VGA_AUTO_DARK, "and how it ended");
+	EXPECT(svc_vga_row_put(SVC_VGA_ROW_AUTO, 1u) == E_OK && auto_asked == IN_VGA_PICTURE &&
+		       svc_vga_row(SVC_VGA_ROW_COLOUR) == IN_VGA_AUTO_NONE,
+	       "the next one takes the word away");
+	auto_end = IN_VGA_AUTO_UNSURE;
+	EXPECT(svc_vga_row(SVC_VGA_ROW_AUTO) == IN_VGA_AUTO_UNSURE, "its own end");
+	(void)svc_vga_page();
+	EXPECT(svc_vga_row(SVC_VGA_ROW_AUTO) == IN_VGA_AUTO_NONE, "gone when the page opens again");
+	auto_end = 0u;
+	auto_asked = 0u;
+}
+
 int main(void)
 {
+	test_rows();
 	test_select();
 	test_select_ends();
 	test_sleep();

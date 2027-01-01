@@ -105,7 +105,7 @@ board's profile and fails when it is missing. The tile file header records the F
   of 10240 words; two pages do not fit). The largest page bounds the memory.
 - A page holds the tiles of every value its items can show (enum choices, digits, the five slider tiles) and tile slots
   for the widest text of its bottom line ("Bottom line"); every text of it is loaded into the same slots.
-- Headroom (`style.tsv sram_headroom_words` 216 = 3 tiles of 24 x 36, 2.1 %): every page of the worst key
+- Headroom (`style.tsv sram_headroom_words` 216 = 3 tiles of 24 x 36, 2.1 %; 48 in the image with three inputs, `sram_headroom_dp_vga_words`): every page of the worst key
   set x orientation x edit state leaves at least 216 words free, so a longer string or one more tile shows up as a
   build error while there is still a margin, not at the last word. Build error when the largest page's tiles + map
   exceed 10240 - 216 words or 256 tiles (2-bit index range). Over the memory, the text first shrinks one pixel at a
@@ -296,7 +296,7 @@ one [BL-602; before, the first page was a list of doors only and Brightness took
 | Picture | Contrast, Sharpness, Gamma, Saturation, Hue, the door White balance, Reset picture; Back |
 | White balance | Temperature, Red / Green / Blue gain, Red / Green / Blue offset, Reset white balance; Back |
 | Settings | the doors Source, Sound (images with the audio output), Menu, Status lights (boards with LEDs), System; Back |
-| Source | RGB range; HDR, VRR, AMD VRR (images with the audio output); Motion start (an interlaced picture out of a frame memory: README.md "Page of an interlaced input"); Turn picture (any other input, with a frame memory: README.md "Page Source with a frame memory"); Back |
+| Source | RGB range; HDR (images with the audio output); VRR, AMD VRR (those and a board with a frame memory); Motion start (an interlaced picture out of a frame memory: README.md "Page of an interlaced input"); Turn picture (any other input, with a frame memory: README.md "Page Source with a frame memory"); Back |
 | Sound | Output, Mute; Back |
 | Menu | Rotation, Position, Transparency, Close after (10 s, 15 s, 30 s, 60 s, Never), Notifications; Back |
 | Status lights | Brightness, With picture, No picture; Back (`../led_menu.md` "Page and rows") |

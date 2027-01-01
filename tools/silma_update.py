@@ -53,6 +53,9 @@ COMMAND_TRIES = 3
 # UP.T.FILL: tries of a sector until the upload stops, and from one erase to the next. A bus that loses 6 % of the
 # messages leaves 30 holes in a sector, then 2, then none: an erase between them would start over each time
 TRIES, FILLS = 8, 4
+# after the COMMIT with install: looks for an answer. One look at a silent board takes some 18 s (40 requests, each sent 40 times), an
+# install with its start about a minute: a board silent for 12 minutes does not come back by itself
+LOOKS = 40
 
 
 class UpdateError(Exception):
@@ -317,7 +320,7 @@ def upload(c, pkg, previous=None, no_fallback=False, stage_only=False, downgrade
             raise UpdateError('commit refused: %s' % U.ERRORS.get(s['err']))
         return running
     # the board resets and installs: no answer for a while, then the new image (or the old one after a fallback)
-    for _ in range(600):
+    for _ in range(LOOKS):
         try:
             c.fence()
             running, _conf = c.ids()

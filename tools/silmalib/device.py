@@ -9,7 +9,8 @@
   restore([file])           a copy back into the device; without FILE: which copies are there
                             both move the keys of the board first when the new firmware reads them at another place; mover(board) makes
                             the tool for it (a folder), without a mover they stop there
-  update(package)           a newer image through the running Silma; the old one stays as a spare
+  update(package, [old])    a newer image through the running Silma; the old one stays as a spare. OLD = the package of the Silma that runs,
+                            which the first update after an install needs for that (spec/update/protocol.md UP.T.FIRST)
   learn(folder, learner)    a board nobody has a file for: what it tells goes into FOLDER; learner(chip) makes the learner for a chip
 
     run(Commands(Cable(), W.Terminal(), copies), 'detect') -> exit status
@@ -1045,7 +1046,7 @@ class Commands:
         return 0
 
     # ---- update, learn
-    def update(self, path):
+    def update(self, path, previous=None):
         import silma_update as S
         ui = self.ui
 
@@ -1057,6 +1058,10 @@ class Commands:
                 return self.cable.xfer(S.P['ci_addr'], [], n)
         with open(path, 'rb') as fh:
             pkg = fh.read()
+        old = None
+        if previous:
+            with open(previous, 'rb') as fh:
+                old = fh.read()
         client = S.Client(Ddc(), wait=0.04, sleep=self.cable.sleep, say=self.log)
         try:
             ident, img = client.identity(), client.image()
@@ -1068,15 +1073,41 @@ class Commands:
         if client.ids()[0] == info['image']['id']:
             ui.say('The device runs this very image. There is nothing to do.')
             return 0
-        ui.say('The picture stays on while the image is sent (some minutes). Then the screen is dark for up to 50 seconds. The old image stays '
-               'in the device as a spare: if the new one does not start, the old one comes back by itself.')
-        self.confirm('Update the device now?')
+        spare = self.spare(S, client, ident, img, old)
+        ui.say('The picture stays on while the image is sent (some minutes). Then the screen is dark for up to 50 seconds.')
+        if spare:
+            ui.say('The old image stays in the device as a spare: if the new one does not start, the old one comes back by itself.')
+            self.confirm('Update the device now?')
+        else:
+            ui.say('The device holds no package of the Silma it runs now, so it has NO SPARE: if the new one does not start, the screen stays '
+                   'dark until ./silma install or ./silma restore over the HDMI cable. With the package of the Silma it runs now there is '
+                   'a spare: ./silma update PACKAGE --previous OLD_PACKAGE')
+            self.confirm('Update the device now, WITHOUT a spare?')
         try:
-            S.upload(client, pkg)
+            S.upload(client, pkg, old, no_fallback=not spare)
         except S.UpdateError as e:
-            raise Stop('The update did not end: %s. The device keeps a Silma that works; the same command goes on where this one stopped.' % e) from e
-        ui.say('The new Silma answers. The old one stays as the spare.')
+            raise Stop('The update did not end: %s. %s the same command goes on where this one stopped.' % (
+                e, 'The device keeps a Silma that works;' if spare else 'If the screen stays dark: ./silma install over the HDMI cable. If not,')) from e
+        ui.say('The new Silma answers.%s' % (' The old one stays as the spare.' if spare else ''))
         return 0
+
+    @staticmethod
+    def spare(S, client, ident, img, old):
+        """is there a package the device can go back to: in the device, or OLD, which is the one of the Silma it runs? (UP.T.FIRST)"""
+        try:
+            confirmed = client.confirmed()[1]
+            if not confirmed:
+                raise Stop('No update: the Silma in the device has not shown yet that it runs well. Take the power away and give it back, wait '
+                           '15 seconds and give the same command again. %s' % NOTHING)
+            if confirmed in client.staged():
+                return True
+            if old is None:
+                return False
+            if S.check_package(old, ident, img, True)['image']['id'] != confirmed:
+                raise Stop('No update: the package after --previous is not the one of the Silma in the device (%08X). %s' % (confirmed, NOTHING))
+        except S.UpdateError as e:
+            raise Stop('No update: %s. %s' % (e, NOTHING)) from e
+        return True
 
     def learn(self, folder, learner):
         self.only_hdmi('./silma learn puts a small program into it')

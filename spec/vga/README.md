@@ -84,7 +84,7 @@ The driver runs in code bank 7, its step tables (`spec/chip/rl6492/seq/tables_vg
 mode table and the numbers of the PLL in bank 6. Its service is `svc/svc_vga.c`, as `svc/svc_dp.c` is the one of the DP receiver; the input service `svc/svc_input.c` serves both.
 
 `DP=1 VGA=1` is the image with three inputs: HDMI, USB-C and the analog one. It exists as a release image of the layout L1b with the frames of the
-functions at shared places, `DP=1 VGA=1 LAYOUT=l1b FRAMES=1` (`docs/banking.md` "Frames at shared places"): without them the variables do not
+functions at shared places, `DP=1 VGA=1 LAYOUT=l1b` (`docs/banking.md` "Frames at shared places", the default of both chips): without them the variables do not
 fit, and a DEBUG image has no room for the code. Some modules lie in other banks there (`spec/build/modules.tsv`, condition `dp vga`). Its package is larger than the
 staging slot of an update holds, so `tools/pack.py` does not make one yet; the emulator starts it from the linked image. It passes in the emulator only.
 
@@ -120,10 +120,8 @@ clamp, gain and offset, the edges and the line count. The power bits of the conv
 ## Which input is shown
 
 The inputs share the frame measure and the scaler's input, so only one can be measured at a time, and `svc/svc_input.c` says which. The select is `auto` after a start and is not stored; VCP 0x60 (`../ddcci/README.md` "Input")
-asks for one input or reads the one in use. The OSD of these images has no words for the analog input: with HDMI alone beside it there are no
-Input rows, with three inputs the menu's row Input has Auto, HDMI and USB-C and stands at Auto while the analog input is selected, and the title of the signal
-card says HDMI for an analog picture. The words come with the menu rows of the
-adjustment; the services give the name already (`svc_input_named()`).
+asks for one input or reads the one in use. So does the menu's row Input: Auto, HDMI, VGA, with three inputs USB-C before VGA. The cards and the page Signal name the
+input too (`../osd/README.md` "Rows of the analog input").
 
 | select | what is shown | who measures |
 |---|---|---|
@@ -202,7 +200,7 @@ While it runs, any of P00.4E bits 7, 6, 5, 3 means that the signal changed or we
 The noise reduction of page 33 (9 bits of the converter to 8) is not set: that page has no layout in the register database
 (OF-VGA-NR).
 
-### Clamp
+### Clamp (for the long porch)
 
 The clamp pulse is counted from the trailing edge of H sync, in pairs of clocks. With a back porch of 19 pairs or more it runs
 from 4 to 16; with 9 to 18 pairs it is 6 long and ends 2 before the picture; with 3 to 8 it runs from 1 to the last pair but
@@ -268,7 +266,8 @@ only a part of its lines is adjusted but not kept. A factory reset forgets all o
 DDC/CI (`spec/ddcci/vcp.tsv`, image `vga`): 0x0E clock, 0x3E phase, 0x20 and 0x30 place, 0x1E starts the adjustment, 0x1F
 the levels. Clock and place are 0 to 100 with 50 for the table's value, a step is one clock or one line; a larger H moves the
 picture to the right, a larger V up. A value set by hand is kept as an adjusted one, and the mode is not adjusted by itself
-any more. While an adjustment runs, a value by hand is not taken. There are no menu rows yet.
+any more. While an adjustment runs, a value by hand is not taken. The menu page Source has the same six while an analog picture
+stands (`../osd/README.md` "Rows of the analog input").
 
 ## Limits
 

@@ -234,8 +234,7 @@ void svc_dbg_run(uint8_t ev) BANKED;
 /* MEM_READY, MEM_FAILED or a step of svc/svc_mem.c; the debug slave peeks it */
 extern uint8_t XDATA svc_mem_state;
 /**
- * struct svc_mem - the values of the memory's start; the debug slave peeks them. They lie below the
- * linker's window (kernel/mem_state_abs.s) and hold junk until the first step has run
+ * struct svc_mem - the values of the memory's start; the debug slave peeks them
  * @which: delay that is searched, FRAME_MEM_* of ip/mem/frame_mem.h
  * @at: step of the sweep, block of the proof
  * @end: steps of the sweep
@@ -293,8 +292,7 @@ void svc_mem_turn(uint8_t on) BANKED;
 #define SVC_FIELDS_WAY(x)     ((x) > SVC_FIELDS_STORE_FAST ? 1u : 0u)
 #if SILMA_FRAMEMEM
 /**
- * struct svc_fields - the judge of a still picture; the debug slave peeks it. It lies below the
- * linker's window (kernel/mem_state_abs.s)
+ * struct svc_fields - the judge of a still picture; the debug slave peeks it
  * @state: FIELDS_*
  * @way: FIELDS_WAY_*
  * @turns: times motion took the whole picture apart, modulo 256
@@ -1258,8 +1256,13 @@ inline void svc_lab_blk_init(void)
 /* input select of svc_input_select (spec/dp/README.md "Input select") */
 #define SVC_INPUT_AUTO 0u /* the input that reached an accepted description last (default) */
 #define SVC_INPUT_HDMI 1u /* the HDMI input only */
-#define SVC_INPUT_DP   2u /* the DP input only */
-#define SVC_INPUT_VGA  3u /* the analog input only (images with VGA=1), also beside HDMI alone */
+#if SILMA_VGA_IN && !SILMA_DP
+#define SVC_INPUT_VGA 2u /* the analog input only, the place of its name in the menu */
+#define SVC_INPUT_DP  3u /* no such input here, never asked for */
+#else
+#define SVC_INPUT_DP  2u /* the DP input only */
+#define SVC_INPUT_VGA 3u /* the analog input only (images with VGA=1), behind the DP input */
+#endif
 /*
  * the input beside HDMI has these two codes whatever it is, the place of its name in the menu's
  * lists: a second HDMI connector in the images that have one
@@ -1340,6 +1343,15 @@ inline void svc_dp_rx_off(void)
 }
 #endif
 
+/* the menu page of the analog input (spec/osd/menu_vga.tsv): its value rows in their order */
+#define SVC_VGA_ROW_AUTO   0u                        /* the action rows first */
+#define SVC_VGA_ROW_COLOUR (SVC_VGA_ROW_AUTO + 1u)   /* the levels */
+#define SVC_VGA_ROW_H      (SVC_VGA_ROW_COLOUR + 1u) /* left and right */
+#define SVC_VGA_ROW_V      (SVC_VGA_ROW_H + 1u)      /* up and down */
+#define SVC_VGA_ROW_CLOCK  (SVC_VGA_ROW_V + 1u)      /* samples of a line */
+#define SVC_VGA_ROW_PHASE  (SVC_VGA_ROW_CLOCK + 1u)  /* when a pixel is sampled */
+#define SVC_VGA_ROWS       (SVC_VGA_ROW_PHASE + 1u)  /* as many */
+
 #if SILMA_VGA_IN
 /*
  * the analog input (spec/vga/README.md, in the emulator only so far), svc/svc_vga.c: its pass, and
@@ -1358,6 +1370,9 @@ void svc_vga_refusal(struct mode_decision XDATA *d) BANKED;
 uint8_t svc_vga_get(uint8_t code) BANKED;
 uint8_t svc_vga_max(uint8_t code) BANKED;
 void svc_vga_put(uint8_t code, uint8_t v) BANKED;
+uint8_t svc_vga_page(void) BANKED;
+uint8_t svc_vga_row(uint8_t row) BANKED;
+uint8_t svc_vga_row_put(uint8_t row, uint8_t v) BANKED;
 void svc_input_vga(uint8_t ev) BANKED;
 void svc_input_vga_refused(void) BANKED;
 void svc_input_vga_pass(void) BANKED;
@@ -1368,18 +1383,6 @@ void svc_input_vga_start(void) BANKED;
 #define svc_vga_rx_up()  ((void)0)
 #define svc_vga_rx_off() ((void)0)
 #define svc_vga_away     1u
-#endif
-
-/*
- * the menu and the OSD have no words for the analog input yet (spec/osd/README.md "Input rows in DP
- * builds"): its select reads as auto there, its name as the first one
- */
-#if SILMA_VGA_IN
-uint8_t svc_input_menu(void) BANKED;
-uint8_t svc_input_osd(void) BANKED;
-#else
-#define svc_input_menu() svc_input_asked()
-#define svc_input_osd()  svc_input_named()
 #endif
 
 /* neither input beside HDMI has a source: the chip may sleep between two looks */

@@ -63,7 +63,7 @@ static uint8_t XDATA look_snap[FL_FNS]; /* a record 36 or 37 */
 /* the panel's hot plug pin: FE0B shows the pin since look_prepare() */
 static uint8_t look_hpd(void)
 {
-	return (uint8_t)(reg_rd(MCU_FE0B_REG) & MCU_FE0B_LEVEL_MASK);
+	return (uint8_t)(reg_rd(SYS_PIN_PORT53_REG) & SYS_PIN_PORT53_LEVEL_MASK);
 }
 
 /* ms until the hot plug pin has the level @want, FL_NONE when it does not get it within @ms */
@@ -97,7 +97,8 @@ static void look_pins(uint8_t a)
 
 	for (i = FL_PINS; i != 0u;) {
 		i--;
-		v = (uint8_t)(v << 1) | (uint8_t)(reg_rd(MCU_FE00_REG + i) & MCU_FE00_LEVEL_MASK);
+		v = (uint8_t)(v << 1) |
+		    (uint8_t)(reg_rd(SYS_PIN_PORT40_REG + i) & SYS_PIN_PORT40_LEVEL_MASK);
 		if ((i & 7u) == 0u)
 			look_snap[i >> 3] = v;
 	}
@@ -110,7 +111,7 @@ static void look_fns(uint8_t a)
 	uint8_t i;
 
 	for (i = 0u; i < FL_FNS; i++)
-		look_snap[i] = reg_rd(P10_19_REG + i);
+		look_snap[i] = reg_rd(SYS_PIN83_FN_REG + i);
 	first_core_rec(FL_T_FN, a, FL_OK, look_snap, FL_FNS);
 }
 
@@ -122,7 +123,7 @@ static void look_prepare(void)
 
 	reg_wr(SYS_PORT_READ_SRC_REG, SYS_PORT_READ_SRC_PORT_READ_CONTROL_PIN_LEVEL_ALL);
 	look_pins(0u);
-	first_look_buf[0] = reg_rd(P00_F0_REG);
+	first_look_buf[0] = reg_rd(PWR_ISO_CTRL0_REG);
 	first_look_buf[1] = reg_rd(CLK_DCLK_GATE2_REG);
 	first_look_buf[2] = reg_rd(CLK_GDI_REG);
 	gpio_group_a_on();
@@ -148,27 +149,28 @@ static void look_prepare(void)
 	first_look_buf[4] = reg_rd(CLK_DCLK_GATE2_REG);
 	first_look_buf[5] = reg_rd(CLK_GDI_REG);
 	/* the AUX PHY as the reset left it */
-	first_look_buf[6] = reg_rd(P9D_60_REG);
-	first_look_buf[7] = reg_rd(P9D_61_REG);
-	first_look_buf[8] = reg_rd(P9D_62_REG);
-	first_look_buf[9] = reg_rd(P9D_64_REG);
-	first_look_buf[10] = reg_rd(P9D_66_REG);
-	first_look_buf[11] = reg_rd(P9D_67_REG);
+	first_look_buf[6] = reg_rd(EDPTX_AUX_SE_CMP_REG);
+	first_look_buf[7] = reg_rd(EDPTX_AUX_SWING_REG);
+	first_look_buf[8] = reg_rd(EDPTX_AUX_RX_MODE_REG);
+	first_look_buf[9] = reg_rd(EDPTX_AUX_BIAS_REG);
+	first_look_buf[10] = reg_rd(EDPTX_AUX_RX_TERM_N_REG);
+	first_look_buf[11] = reg_rd(EDPTX_AUX_TX_TERM_REG);
 	reg_upd(EDPTX_AUX_EN_REG, EDPTX_AUX_EN_EN_MASK, EDPTX_AUX_EN_EN_OFF);
-	reg_wr(P9D_61_REG, AUX_61_V);
-	reg_wr(P9D_62_REG, AUX_62_V);
-	reg_wr(P9D_66_REG, AUX_66_V);
-	reg_wr(P9D_67_REG, AUX_67_V);
-	reg_wr(P9D_A1_REG, AUX_A1_V);
+	reg_wr(EDPTX_AUX_SWING_REG, AUX_61_V);
+	reg_wr(EDPTX_AUX_RX_MODE_REG, AUX_62_V);
+	reg_wr(EDPTX_AUX_RX_TERM_N_REG, AUX_66_V);
+	reg_wr(EDPTX_AUX_TX_TERM_REG, AUX_67_V);
+	reg_wr(EDPTX_AUX_TIMEOUT_REG, AUX_A1_V);
 	reg_upd(EDPTX_AUX_RETRY_N_REG, EDPTX_AUX_RETRY_N_NUM_MASK, AUX_AF_V);
-	reg_upd(P9D_F6_REG, P9D_F6_SYNCEND_MASK, P9D_F6_SYNCEND_MASK);
-	reg_wr(P9D_B2_REG, 0u); /* no AUX interrupt */
+	reg_upd(EDPTX_AUX_RX_ERR_CTRL_REG, EDPTX_AUX_RX_ERR_CTRL_SYNCEND_MASK,
+		EDPTX_AUX_RX_ERR_CTRL_SYNCEND_MASK);
+	reg_wr(EDPTX_AUX_IRQ_REG, 0u); /* no AUX interrupt */
 	reg_upd(EDPTX_AUX_EN_REG, EDPTX_AUX_EN_EN_MASK, EDPTX_AUX_EN_EN_ON);
-	first_look_buf[12] = reg_rd(P9D_61_REG);
+	first_look_buf[12] = reg_rd(EDPTX_AUX_SWING_REG);
 	first_look_buf[13] = reg_rd(EDPTX_AUX_EN_REG);
-	reg_wr(P10_19_REG, P10_19_FN_EDP_AUX_P);
-	reg_wr(P10_1A_REG, P10_1A_FN_EDP_AUX_N);
-	reg_wr(P10_1B_REG, P10_1B_FN_EDP_HPD);
+	reg_wr(SYS_PIN83_FN_REG, SYS_PIN83_FN_FN_EDP_AUX_P);
+	reg_wr(SYS_PINFN_PORT52_REG, SYS_PINFN_PORT52_FN_EDP_AUX_N);
+	reg_wr(SYS_PINFN_PORT53_REG, SYS_PINFN_PORT53_FN_EDP_HPD);
 	first_look_buf[14] = look_hpd();
 	first_look_buf[15] = reg_rd(BOARD_PIN_GA_SUPPLY_REG);
 	first_core_rec(FL_T_READY, 0u, i < FL_PROBES ? FL_OK : FL_SILENT, first_look_buf, 16u);
@@ -221,7 +223,7 @@ bool first_look(void)
 	r = look_hpd();
 	gpio_panel_vcc_on();
 	on = k_now16();
-	rise = look_hpd_wait(MCU_FE0B_LEVEL_HIGH, T_HPD_MS);
+	rise = look_hpd_wait(SYS_PIN_PORT53_LEVEL_HIGH, T_HPD_MS);
 	first_look_buf[0] = r;
 	first_look_buf[1] = look_hpd();
 	look_ms(2u, rise);
@@ -242,7 +244,7 @@ bool first_look(void)
 	/* the time the panel had its supply, then off */
 	look_ms(0u, k_now16() - on);
 	gpio_panel_vcc_off();
-	look_ms(2u, look_hpd_wait(MCU_FE0B_LEVEL_LOW, T_FALL_MS));
+	look_ms(2u, look_hpd_wait(SYS_PIN_PORT53_LEVEL_LOW, T_FALL_MS));
 	first_look_buf[4] = look_hpd();
 	first_look_buf[5] = first_look_reply;
 	first_look_buf[6] = first_look_tries;

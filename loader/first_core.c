@@ -386,7 +386,7 @@ static void fc_fetch(void)
 /* the RUN clock, in the steps of svc/svc_clk.c (seq/clock_run.tsv) */
 static bool fc_run(void)
 {
-	uint8_t was = reg_rd(P01_E5_REG);
+	uint8_t was = reg_rd(CLK_M2PLL_CTRL_REG);
 	uint8_t before;
 	bool ok;
 
@@ -394,7 +394,7 @@ static bool fc_run(void)
 	fc_ticks(FC_PLL_MS);
 	clk_pll_wd_pulse();
 	fc_ticks(FC_PLL_MS);
-	before = reg_rd(P01_E5_REG);
+	before = reg_rd(CLK_M2PLL_CTRL_REG);
 	ok = clk_pll_run();
 	if (ok) {
 		st_blk[ST_CLOCK] = CLK_PROFILE_RUN;
@@ -405,10 +405,10 @@ static bool fc_run(void)
 	fc_own(FC_T_RUN, ok ? 1u : 0u, 13u);
 	FC_RES(0u) = was;
 	FC_RES(1u) = before;
-	FC_RES(2u) = reg_rd(P01_E5_REG);
-	FC_RES(3u) = reg_rd(P01_E0_REG);
-	FC_RES(4u) = reg_rd(P01_E1_REG);
-	FC_RES(5u) = reg_rd(P01_E4_REG);
+	FC_RES(2u) = reg_rd(CLK_M2PLL_CTRL_REG);
+	FC_RES(3u) = reg_rd(CLK_M2PLL_MUL_REG);
+	FC_RES(4u) = reg_rd(CLK_M2PLL_DIV_REG);
+	FC_RES(5u) = reg_rd(CLK_M2PLL_LOOP_REG);
 	FC_RES(6u) = reg_rd(CLK_MCU_SRC_REG);
 	FC_RES(7u) = reg_rd(CLK_FLASH_CFG_REG);
 	FC_RES(8u) = reg_rd(MCU_CLK_CTRL_REG);

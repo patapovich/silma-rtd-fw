@@ -44,6 +44,7 @@ FUNCS = {
     'EDID_MM_TO_CM': lambda mm: (mm + 5) // 10,
     'EDID_UM_TO_MM': lambda um: (um + 500) // 1000,
     'EDID_PCLK_10KHZ': lambda h_total, v_total, hz: (h_total * v_total * hz + 5000) // 10000,
+    'EDID_H_TOTAL': lambda pclk_10khz, v_total, hz: (pclk_10khz * 10000 + v_total * hz // 2) // (v_total * hz),
     'EDID_RANGE_V_LO': lambda mhz: mhz // 1000,
     'EDID_RANGE_V_HI': lambda disp_khz, line_hz, dh, dv: min(disp_khz * 1000 // (dh * dv), line_hz // dv),
     'EDID_RANGE_H_HI': lambda line_hz: (line_hz + 999) // 1000,

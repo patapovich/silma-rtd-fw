@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Numbers of the sampling PLL (lib/vga_clk.h). VCO = crystal x (M + K / 16) / N; the digital loop
- * takes the rest. All rules where no other source is named: read, never tried on this
- * chip.
+ * takes the rest. All rules where no other source is named: never
+ * tried on this chip.
  */
 #include "lib/vga_clk.h"
 #include "chip/chip.h"

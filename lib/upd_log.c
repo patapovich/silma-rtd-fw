@@ -24,9 +24,7 @@ STATIC_ASSERT(UPD_EQ(UPDL_SECTOR % (UPD_LOG_STEP * UPD_BL_REC_SIZE), 0u),
 /* Kinds the state keeps: STAGED A, STAGED B, INSTALL, INSTALLED, CONFIRMED, BAD */
 STATIC_ASSERT(UPD_EQ(UPD_LG_KEPT, 6u), "six kept records");
 
-#if !UPD_STATE_ABS
 struct upd_log XDATA upd_lg;
-#endif
 
 static uint8_t XDATA bl_buf[UPD_BL_REC_SIZE];
 /* the record in bl_buf, decoded, and the entry it belongs to */

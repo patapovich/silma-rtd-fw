@@ -165,7 +165,7 @@ DPB=0; case " $CFLAGS " in *" -DSILMA_DP=1 "*) DPB=1;; esac
 # the write-order stage are checked after the pack (gate_bootmark.py). LAB: a LAB image only as a DEBUG image under its
 # own name, no LAB code in any other image (spec/edp/lab.md, build rules)
 run image       $PY "$G/gate_image.py" "$LNK" $NAME "$ROOT/budget.toml" --marker "${BOOT_MARKER:?}" --xram "$XRAM_WINDOW" \
-                    --debug $DBG --lab $LAB --variant "${VARIANT:-unknown}" --layout "${LAYOUT:-l0}" --report "$OUT/image_report.txt"
+                    --debug $DBG --lab $LAB --variant "${VARIANT:-unknown}" --board "$BOARD" --obj "$OBJ" --layout "${LAYOUT:-l0}" --report "$OUT/image_report.txt"
 # memory budget per area (spec/build/memory_margin.tsv): free bytes of IRAM, the main area, HICODE, banks 1-5 and the
 # linker XRAM; WARN below the area's margin, FAIL only past the limit (where the link itself fails); the IRAM table
 # (every IRAM symbol with size, kind, references, threads) into memory_report.txt / memory.json

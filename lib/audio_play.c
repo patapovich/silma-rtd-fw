@@ -14,7 +14,7 @@ static const uint16_t CODE rate_sum[AUDIO_CODE_TOP + 1u] = {
  */
 #define RATE_TOL_SHIFT 5u
 
-/* a volume ramp has 512 steps (64 dB in 1/8 dB steps) and shall end within 400 ms */
+/* a ramp has 512 steps, 64 dB in 1/8 dB; the wait ends at 400 ms */
 #define WINDOW_MUL   25u /* window = 0.4 s x fs / 512 = (counts in 2 ms) x 25 / 64 */
 #define WINDOW_SHIFT 6u  /* see WINDOW_MUL */
 #define LOOKS_SHIFT  3u  /* log2 of AUDIO_LOOKS */

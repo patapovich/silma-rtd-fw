@@ -2,7 +2,7 @@
 # is for, in the list while the row is selected, and while its value is changed. A choice: what that choice does, while the value is
 # changed and stands on it; a row has a line for every choice or for none. The keys that change the value stand before the text
 # then (spec/keys/hints.tsv state `edit`). Page `*` = every page. One line per row of menu.tsv, menu_dp.tsv,
-# menu_audio.tsv, menu_mem.tsv and menu_hdmi2.tsv the menu can select; no wider than the text of the card, the keys included.
+# menu_audio.tsv, menu_mem.tsv, menu_hdmi2.tsv and menu_vga.tsv the menu can select; no wider than the text of the card, the keys included.
 page	label	choice	text
 *	Back		One page back
 menu	Brightness		Works without the menu too
@@ -12,6 +12,7 @@ menu	Input	Auto	Press = find a live input
 menu	Input	HDMI	Press = use HDMI
 menu	Input	USB-C	Press = use USB-C
 menu	Input	Mini HDMI	Press = use Mini HDMI
+menu	Input	VGA	Press = use VGA
 menu	Picture size		How the picture fills the screen
 menu	Picture size	Fit	Whole picture, right shape
 menu	Picture size	Fill	No black bars, edges are cut
@@ -84,6 +85,16 @@ turn	VRR	On	Press = VRR on
 turn	AMD VRR		Variable refresh, AMD graphics
 turn	AMD VRR	Off	Press = AMD VRR off
 turn	AMD VRR	On	Press = AMD VRR on
+vga	Auto adjust		Place and sharpness by itself
+vga	Auto colour		Show a white picture first
+vga	Left / right		Moves the picture sideways
+vga	Up / down		Moves the picture up or down
+vga	Clock		For wide blurred stripes
+vga	Phase		For soft or shaking text
+vga	RGB range		Try it if black looks grey
+vga	RGB range	Auto	As the source says
+vga	RGB range	Limited	Black is 16, as in video
+vga	RGB range	Full	Black is 0, as from a computer
 osd	Rotation		Turns the menu, not the picture
 osd	Position		Where the menu sits
 osd	Transparency		How see-through the menu is

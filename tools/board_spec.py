@@ -264,8 +264,6 @@ def update_layout(root, board):
     if b.keys:
         out['keys_start'], out['old_keys_start'] = own['keys'].start, b.keys[0]
         out.update((k, v) for k, v in key_block(root).items() if k != 'keys_len')
-    if 'upd_state_at' in bt:
-        out['state_at'] = int(bt['upd_state_at'], 0)
     return out
 
 

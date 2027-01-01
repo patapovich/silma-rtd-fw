@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
 """gate_image.py LINK_DIR NAME BUDGET_TOML [--marker ADDR=HEX] [--xram FIRST:LAST] [--debug 0|1] [--lab 0|1]
-[--variant NAME] [--layout l0|l1b] [--report OUT]
+[--variant NAME] [--board NAME] [--obj DIR] [--layout l0|l1b] [--report OUT]
 
 Linked-image gates of design:memory-map, design:build-gates on the linker outputs (NAME.map, NAME.noi, NAME.ihx):
   DATA      direct IRAM (register bank 0, DATA, bits, overlays) ends at or below budget [data] limit_end
@@ -21,13 +21,15 @@ Linked-image gates of design:memory-map, design:build-gates on the linker output
             second OSD data bank, bank3_start..bank3_end, bank3_limit_bytes); BANK4 the same for bytes at 0x40000 and up
             (the third OSD data bank, bank4_start..bank4_end, bank4_limit_bytes); BANK5 for bytes at 0x50000 and up
             (bank5_start..bank5_end = 0x58000-0x5EFFF, below the HDCP key sector); BANK6 at 0x60000 and up; BANK7 at
-            0x70000 and up (flash bank 8 in layout l1b); bytes above the last code bank fail BANKS; the CODE rules below count bank 0 only (the resident image)
-  CODE      the image ends below budget [code] limit_bytes; the image size is at most its milestone budget
-            (--debug 1: milestone_debug_bytes, else milestone_bytes; a [[waiver]] row naming the --variant lets it pass
-            up to the row's cap as a WARN); warning at 85 % of the budget (the boot marker bytes, if the linker
-            holds them, are not code)
+            0x70000 and up (flash bank 8 in layout l1b); bytes above the last code bank fail BANKS
+  CODE      bank 0 (the resident image) ends below budget [code] limit_bytes. A DEBUG image (--debug 1) holds at most
+            milestone_debug_bytes there, warning at 85 %. A release image has one limit for its code in all banks
+            together, the number of its --board in [image.limit_bytes], warning [image] warn_below_bytes below it; the
+            menu's pictures (PICTURES, sizes from the modules in --obj) are not counted, a board without a number has
+            no such limit. A [[waiver]] row naming the --variant lets an image pass up to the row's cap as a WARN (the
+            boot marker bytes, if the linker holds them, are not code)
   WAIVER    a [[waiver]] row fails when a second row names the same variant, when its cap is missing or at or
-            below the milestone budget, when its expires_on date (YYYY-MM-DD) is past (today = $SILMA_GATE_TODAY,
+            below the limit of its image, when its expires_on date (YYYY-MM-DD) is past (today = $SILMA_GATE_TODAY,
             which must be an ISO date too), and when any row names no build variant (name of a board + -debug, -lab,
             -xtal), so a mistyped row cannot stay unchecked
   BOOTMARK  (--marker; spec/image.md BM1, BM3) the reserve symbol _silma_boot_marker (kernel/bootmark.s) is at ADDR,
@@ -63,6 +65,19 @@ BANNED = re.compile(r'^(__?gptr\w*|_mem\w+|_str\w+|_printf\w*|_sprintf\w*|_puts|
 
 LJMP = 0x02                         # opcode of the reset vector's jump
 XRAM_DEFAULT = '0xE800:0xFCFF'     # without --xram: the RL6492 window (spec/chip/rl6492/boot.tsv)
+# the modules tools/gen_osd_page.py makes: tiles, letters and lines of the menu's pages, no code
+PICTURES = re.compile(r'(^|_)ip_osd_osd_(tiles|pool\d*|letters|linetab)\.rel$')
+CODE_AREA = re.compile(r'^A (HOME|CSEG|CONST|HICODE|HICONST|BANK\d) size ([0-9A-F]+)', re.M)
+
+
+def picture_bytes(obj):
+    """bytes of the menu's pictures in the image whose linked modules are in the folder @obj"""
+    size = 0
+    for f in sorted(os.listdir(obj)):
+        if PICTURES.search(f):
+            with open(os.path.join(obj, f), errors='replace') as fh:
+                size += sum(int(n, 16) for _, n in CODE_AREA.findall(fh.read()))
+    return size
 
 
 def areas(mapf):
@@ -128,7 +143,7 @@ def noi_defs(path):
 
 def waiver_errors(rows, variant, mb):
     """Return the failures of the [[waiver]] rows that name @variant: one row at most, an integer cap above the
-    milestone budget @mb, and an ISO date expires_on that is not past (today = $SILMA_GATE_TODAY or the clock),
+    limit @mb of that image, and an ISO date expires_on that is not past (today = $SILMA_GATE_TODAY or the clock),
     so a TEMPORARY waiver cannot outlive its stage unnoticed."""
     errs = []
     if len(rows) > 1:
@@ -136,7 +151,7 @@ def waiver_errors(rows, variant, mb):
     for w in rows:
         cap = w.get('cap')
         if not isinstance(cap, int) or not mb or cap <= mb:
-            errs.append('WAIVER   %s: cap %r must be an integer above the milestone budget %r' % (variant, cap, mb))
+            errs.append('WAIVER   %s: cap %r must be an integer above the limit %r' % (variant, cap, mb))
         exp = w.get('expires_on')
         try:
             end = datetime.date.fromisoformat(str(exp))
@@ -377,34 +392,43 @@ def main():
     size = len(code)                # bytes held (code areas may sit apart: HICODE above the marker sector)
     if size > budget['code']['limit_bytes']:
         errs.append('CODE     image ends at 0x%04X: %d bytes, limit %d' % (top, size, budget['code']['limit_bytes']))
-    # per-variant milestone budget: DEBUG images (LAB or not) against milestone_debug_bytes,
-    # release images against milestone_bytes; a [[waiver]] row lets its variant pass up to cap with a WARN
-    mb = budget['code'].get('milestone_debug_bytes') if debug else None
-    mb = mb or budget['code'].get('milestone_bytes')
-    mname = '%s %s' % (budget['code'].get('milestone', ''), 'DEBUG' if debug else 'release')
+    # the limit of the kind of image (budget.toml): DEBUG images (LAB or not) their bytes in bank 0, release images the
+    # code of all banks together; a [[waiver]] row lets its variant pass up to cap with a WARN
+    if debug:
+        mb, held, mname = budget['code'].get('milestone_debug_bytes'), size, 'DEBUG bank 0'
+        warn_at = int(0.85 * mb) if mb else 0
+        warn_say = 'above 85 % of'
+    else:
+        pictures = picture_bytes(opt('--obj')) if opt('--obj') else 0
+        mb, held = budget['image']['limit_bytes'].get(opt('--board')), len([x for x in mem if x not in mk]) - pictures
+        mname, warn_at = 'whole release image', (mb or 0) - budget['image']['warn_below_bytes']
+        warn_say = 'less than %d bytes below' % budget['image']['warn_below_bytes']
+        info.append('CODE     whole image %d bytes of code and %d of the menu\'s pictures, %s' % (held, pictures,
+                    '%.1f %% of the limit %d of the board %s (%d free)' % (100.0 * held / mb, mb, opt('--board'), mb - held) if mb else
+                    'no limit: budget.toml [image.limit_bytes] has no row for the board %s' % opt('--board')))
     wv = [w for w in budget.get('waiver', []) if w.get('variant') == variant]
     werrs = waiver_errors(wv, variant, mb)
     werrs += waiver_variant_errors(budget.get('waiver', []), os.path.dirname(os.path.abspath(budget_p)))
     errs += werrs
     w = wv[0] if len(wv) == 1 and not werrs else None
     if mb:
-        if size > mb and w and size <= w['cap']:
+        if held > mb and w and held <= w['cap']:
             warns.append('CODE     %d bytes exceed the %s budget of %d under the TEMPORARY waiver (cap %d, '
-                         'expires %s, %s): %s' % (size, mname, mb, w['cap'], w['expires_on'],
+                         'expires %s, %s): %s' % (held, mname, mb, w['cap'], w['expires_on'],
                                                   w.get('expires', '?'), w.get('reason', '')))
-        elif size > mb and w:
-            errs.append('CODE     %d bytes exceed the %s budget of %d and the waiver cap %d' % (size, mname, mb, w['cap']))
-        elif size > mb:
-            errs.append('CODE     %d bytes exceed the %s budget of %d' % (size, mname, mb))
-        elif size > 0.85 * mb:
-            warns.append('CODE     %d bytes is above 85 %% of the %s budget %d' % (size, mname, mb))
+        elif held > mb and w:
+            errs.append('CODE     %d bytes exceed the %s budget of %d and the waiver cap %d' % (held, mname, mb, w['cap']))
+        elif held > mb:
+            errs.append('CODE     %d bytes exceed the %s budget of %d' % (held, mname, mb))
+        elif held > warn_at:
+            warns.append('CODE     %d bytes is %s the %s budget %d' % (held, warn_say, mname, mb))
     if top >= budget['code']['limit_bytes']:
         errs.append('CODE     image reaches 0x%04X, bank 0 limit 0x%04X' % (top, budget['code']['limit_bytes']))
     if 'HICODE' in ar and ar['HICODE'][1]:
         info.append('CODE     area HICODE 0x%04X-0x%04X (%d bytes, above the marker sector)' % (
             ar['HICODE'][0], ar['HICODE'][0] + ar['HICODE'][1] - 1, ar['HICODE'][1]))
-    info.append('CODE     image 0x0000-0x%04X, %d bytes (%.1f %% of %s budget %d, %.1f %% of bank 0 limit %d)' % (
-        top, size, 100.0 * size / mb if mb else 0, mname, mb or 0,
+    info.append('CODE     bank 0 0x0000-0x%04X, %d bytes (%s%.1f %% of bank 0 limit %d)' % (
+        top, size, '%.1f %% of %s budget %d, ' % (100.0 * size / mb, mname, mb) if debug and mb else '',
         100.0 * size / budget['code']['limit_bytes'], budget['code']['limit_bytes']))
 
     out = ['FAIL ' + e for e in errs] + ['WARN ' + w for w in warns] + ['INFO ' + i for i in info]

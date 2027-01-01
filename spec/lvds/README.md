@@ -31,7 +31,8 @@ under `EDPTX_`, because the two outputs share them. An image has one of the two.
 Port B has **no clock pair**. What follows from it:
 
 - A one-port panel hangs on port A.
-- A two-port panel gets the one clock pair for both its halves (it drives with twice the current then).
+- A two-port panel gets the one clock pair for both its halves. The source of the driver's rows doubles the drive current then;
+  the five factory files for two ports do not (0x5520 = 00), and Silma does not either.
 - With two ports the clock has to come out of the clock pads of port A. A setting that puts it on pair 1 or 2 pushes a data
   pair to clock pads, and port B has none: `lvds_plan()` refuses it (LVDS_E_PADS).
 

@@ -88,6 +88,57 @@ bool dbgslave_edid_read(void)
 	return was;
 }
 
+#if HDMI2_IMAGE
+bool XDATA dbgslave_ci_far;
+static unsigned int far_open;  /* ms the request at the second connector still takes */
+static unsigned int far_reply; /* answers given there */
+static bool first_only;        /* the switch to the second connector is off */
+
+bool dbgslave_ci_far_busy(void)
+{
+	return dbgslave_ci_far && far_open != 0u;
+}
+
+void dbgslave_ci_first(bool on)
+{
+	first_only = on;
+}
+
+#ifdef SILMA_UPD
+static bool session;            /* an update session is armed */
+static bool upd_takes;          /* the message is the updater's */
+static unsigned int upd_serves; /* messages offered to it */
+
+void svc_upd_start(void)
+{
+}
+
+void svc_upd_tick(void)
+{
+}
+
+bool svc_upd_hold(void)
+{
+	return session;
+}
+
+bool svc_upd_serve(uint8_t n)
+{
+	(void)n;
+	upd_serves++;
+	return upd_takes;
+}
+#endif
+
+#define FAR_MS()                    \
+	do {                        \
+		if (far_open != 0u) \
+			far_open--; \
+	} while (0)
+#else
+#define FAR_MS() ((void)0)
+#endif
+
 uint8_t dbgslave_ci_poll(void)
 {
 	uint8_t n = polled;
@@ -101,6 +152,9 @@ void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n)
 {
 	(void)buf;
 	(void)n;
+#if HDMI2_IMAGE
+	far_reply += dbgslave_ci_far;
+#endif
 }
 
 #if SILMA_DEBUG
@@ -202,6 +256,7 @@ void svc_input_select(uint8_t sel)
 static void ms1(bool traffic)
 {
 	now++;
+	FAR_MS();
 	scl |= traffic;
 	if (traffic && !ci)
 		st_blk[ST_INT1 + 1u]++;
@@ -1034,8 +1089,150 @@ static void analog_codes(void)
 }
 #endif
 
+#if HDMI2_IMAGE
+#define FAR_READ_MS 45u /* from the request to the read of its answer (DDC/CI 1.1: 40 and more) */
+#define FAR_LAST_MS 50u /* a request with its answer */
+
+static unsigned int far_at;   /* ms into the request; 0 = none */
+static unsigned int far_nack; /* requests that met no answer at 0x37 */
+static unsigned int far_cut;  /* requests that lost the slave before their answer was read */
+
+/* a computer at the second connector that asks for the brightness every @period ms */
+static void far_ms(unsigned int t, unsigned int period, bool traffic)
+{
+	static const uint8_t get10[] = { 0x82u, 0x01u, 0x10u, 0xACu };
+
+	if (far_at == 0u && t % period == 0u) {
+		if (ci) {
+			far_at = 1u;
+			far_open = FAR_LAST_MS;
+			dbgslave_ci_far = true;
+			polled = DBGSLAVE_CI_AGAIN;
+		} else {
+			far_nack++;
+		}
+	} else if (far_at != 0u) {
+		far_cut += !ci;
+		far_at++;
+		if (far_at == 3u) {
+			dbgslave_ci_sub = MCCS_HOST_SOURCE;
+			memcpy(dbgslave_ci_buf, get10, sizeof(get10));
+			polled = sizeof(get10);
+		} else if (far_at == FAR_READ_MS) {
+			polled = DBGSLAVE_CI_READ;
+			far_open = 0u;
+			far_at = 0u;
+		}
+	}
+	ms1(traffic);
+}
+
+static void far_boot(void)
+{
+	boot(0u);
+	far_at = 0u;
+	far_open = 0u;
+	far_nack = 0u;
+	far_cut = 0u;
+	far_reply = 0u;
+	dbgslave_ci_far = false;
+	polled = 0u;
+}
+
+/*
+ * the host at the second connector (spec/ddcci/README.md "Second connector"): it is answered, and
+ * a 0x35 host at the first one is not kept waiting by it, however often it asks
+ */
+static void far_connector(void)
+{
+	unsigned int i, t, in_ci, max = 0u;
+
+	/* alone: every request is answered */
+	far_boot();
+	run(1000u);
+	for (t = 0u; t < 20000u; t++)
+		far_ms(t, 100u, false);
+	EXPECT(far_reply == 200u && far_nack == 0u && far_cut == 0u,
+	       "alone: %u answers, %u without, %u cut", far_reply, far_nack, far_cut);
+	/* a 0x35 host comes, at every phase: the bench client's second is enough */
+	for (i = 0u; i < 500u; i++) {
+		far_boot();
+		for (t = 0u; t < 1000u + i; t++)
+			far_ms(t, 60u, false);
+		for (in_ci = 0u; in_ci <= 1000u; in_ci++, t++) {
+			if (!ci && in_ci % 10u == 0u)
+				break;
+			far_ms(t, 60u, in_ci % 10u == 0u);
+		}
+		if (in_ci > max)
+			max = in_ci;
+		EXPECT(far_cut == 0u, "%u requests are cut", far_cut);
+	}
+	EXPECT(max <= 200u, "a 0x35 host waits %u ms beside the second connector", max);
+	/* a 0x35 host in sight that asks now and then: the turns stay short */
+	far_boot();
+	boot_bench(0u);
+	in_ci = 0u;
+	for (t = 0u; t < 9000u; t++) {
+		far_ms(t, 60u, false);
+		in_ci += ci ? 1u : 0u;
+	}
+	/* some 45 windows; a request of every 60 ms begins in most of them */
+	EXPECT(in_ci <= 3900u && far_reply >= 30u && far_cut == 0u,
+	       "0x37 has %u of 9000 ms, %u answers, %u cut", in_ci, far_reply, far_cut);
+	/* the quiet time of a host at the first connector stands beside it */
+	far_boot();
+	run(1000u);
+	polled = DBGSLAVE_CI_READ;
+	run(6u);
+	for (t = 1u; t < 480u; t++) {
+		far_ms(t, 60u, t % 10u == 0u);
+		EXPECT(ci, "the quiet time ends after %u ms", t);
+	}
+	dbgslave_ci_far = false;
+}
+
+#ifdef SILMA_UPD
+/* an update message counts at the first connector only, and its session shuts the second one */
+static void far_session(void)
+{
+	static const uint8_t msg[] = { 0x83u, 0xE2u, 0x55u, 0x01u, 0x0Au };
+	unsigned int drops;
+
+	far_boot();
+	run(1000u);
+	EXPECT(!first_only, "%s", "no session: both connectors are served");
+	dbgslave_ci_sub = MCCS_HOST_SOURCE;
+	memcpy(dbgslave_ci_buf, msg, sizeof(msg));
+	drops = ddcci.drops;
+	upd_serves = 0u;
+	upd_takes = true;
+	dbgslave_ci_far = true;
+	polled = sizeof(msg);
+	run(6u);
+	EXPECT(upd_serves == 0u && ddcci.drops == drops + 1u && far_reply == 1u,
+	       "second connector: %u offered, %u null messages", upd_serves, far_reply);
+	dbgslave_ci_far = false;
+	polled = sizeof(msg);
+	run(6u);
+	EXPECT(upd_serves == 1u && ddcci.drops == drops + 1u, "first one: %u offered", upd_serves);
+	session = true;
+	run(6u);
+	EXPECT(first_only && ci, "%s", "a session: the first connector alone");
+	session = false;
+	run(6u);
+	EXPECT(!first_only, "%s", "after it both again");
+}
+#else
+#define far_session() ((void)0)
+#endif
+#endif
+
 int main(void)
 {
+#if HDMI2_IMAGE
+	far_connector();
+#endif
 #if SILMA_VGA_IN
 	analog_codes();
 #endif
@@ -1054,5 +1251,8 @@ int main(void)
 	open_write();
 	counters();
 	calib_messages();
+#if HDMI2_IMAGE
+	far_session();
+#endif
 	return expect_summary("svc_ddcci");
 }

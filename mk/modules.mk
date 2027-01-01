@@ -2419,8 +2419,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK4_SRCS += \
 	lib/bl_duty.c
 BANK5_SRCS += \
@@ -2829,8 +2827,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK5_SRCS += \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
@@ -3229,8 +3225,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK4_SRCS += \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c
@@ -3624,8 +3618,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK4_SRCS += \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c
@@ -6107,7 +6099,6 @@ BANK4_SRCS := \
 	lib/disp_tune.c \
 	lib/long_div.c \
 	lib/mode_policy.c \
-	lib/bl_duty.c \
 	svc/svc_input.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
@@ -6128,7 +6119,8 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
-	svc/svc_clk_sleep.c
+	svc/svc_clk_sleep.c \
+	lib/bl_duty.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
@@ -6402,6 +6394,7 @@ HICODE_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
+	lib/panel_facts.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
@@ -6428,6 +6421,7 @@ HICONST_SRCS := \
 	svc/svc_hdmi.c \
 	svc/svc_hdmi_lq.c \
 	svc/svc_disp_boot.c \
+	lib/panel_facts.c \
 	svc/svc_panel_stream.c \
 	lib/panel.c \
 	chip/$(CHIP)/hdmi.c \
@@ -6444,10 +6438,12 @@ HICONST_SRCS := \
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
+	svc/svc_panel_psave.c \
 	ip/hdcp/hdcp_rx.c \
 	svc/svc_disp.c \
 	lib/disp_plan.c \
 	svc/svc_panel_data.c \
+	svc/svc_clk_sleep.c \
 	svc/svc_calib.c \
 	lib/vga_mode.c
 BANK2_SRCS := \
@@ -6457,19 +6453,15 @@ BANK2_SRCS := \
 	lib/dp_link.c \
 	svc/svc_vrr.c \
 	ip/dpll/dpll_fit.c \
+	lib/mccs_caps.c \
 	ip/dp_rx/dp_sdp.c \
 	lib/vga_clk.c
 BANK3_SRCS := \
-	ip/ddc/ddc_feat.c \
-	lib/edid_feat.c \
-	$(PAIR_DIR)/edid_feat.c \
 	variant/dp/ip/osd/osd_letters.c \
 	ip/osd/osd_text.c \
 	ip/osd/osd_text_run.c \
 	variant/dp/ip/osd/osd_pool.c \
 	ip/osd/osd_pool_read.c \
-	svc/svc_panel_psave.c \
-	svc/svc_clk_sleep.c \
 	lib/pd.c \
 	$(BDIR)/pd_cfg.c \
 	ip/typec/typec_trim.c \
@@ -6482,14 +6474,12 @@ BANK4_SRCS := \
 	lib/osd_menu.c \
 	$(BDIR)/dp/menu_cfg.c \
 	lib/disp_tune.c \
-	lib/panel_facts.c \
 	lib/long_div.c \
-	lib/mode_policy.c \
-	ip/colour/csc.c \
-	lib/bl_duty.c \
-	lib/mccs_caps.c \
-	ip/dp_rx/dp_pwr_rl6492.c
+	lib/mode_policy.c
 BANK5_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
 	svc/svc_panel_lt.c \
@@ -6510,6 +6500,8 @@ BANK5_SRCS := \
 	ip/colour/dither_tables.c \
 	ip/dpll/dpll_nf.c \
 	svc/svc_disp_sleep.c \
+	lib/bl_duty.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
 	lib/dp_sink.c
 BANK6_SRCS := \
 	svc/svc_osd_live.c \
@@ -6576,8 +6568,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK4_SRCS += \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c
@@ -7719,8 +7709,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK5_SRCS += \
 	svc/svc_audio_dbg.c \
 	ip/hdmi_rx/mac_audio.c \
@@ -8114,8 +8102,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/work_arena_dp_abs.s
 BANK4_SRCS += \
 	ip/colour/srgb.c \
 	ip/colour/colour_srgb.c
@@ -8221,6 +8207,7 @@ CSRCS := \
 	ip/edp/aux.c \
 	lib/bootrec_calc.c \
 	lib/dp_link.c \
+	lib/work_arena.c \
 	svc/svc_boot.c \
 	svc/svc_led.c \
 	svc/svc_clk.c \
@@ -8294,7 +8281,6 @@ ASRCS := \
 	kernel/tick.s \
 	kernel/idle.s \
 	kernel/xcopy.s \
-	kernel/work_arena_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	ip/osd/osd_line.c \
@@ -8411,8 +8397,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -8483,6 +8467,7 @@ CSRCS := \
 	ip/edp/aux.c \
 	lib/bootrec_calc.c \
 	lib/dp_link.c \
+	lib/work_arena.c \
 	svc/svc_boot.c \
 	svc/svc_led.c \
 	svc/svc_clk.c \
@@ -8559,7 +8544,6 @@ ASRCS := \
 	kernel/tick.s \
 	kernel/idle.s \
 	kernel/xcopy.s \
-	kernel/work_arena_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
@@ -8687,8 +8671,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -8765,6 +8747,7 @@ CSRCS := \
 	ip/edp/aux.c \
 	lib/bootrec_calc.c \
 	lib/dp_link.c \
+	lib/work_arena.c \
 	svc/svc_boot.c \
 	svc/svc_led.c \
 	svc/svc_clk.c \
@@ -8846,8 +8829,6 @@ ASRCS := \
 	kernel/tick.s \
 	kernel/idle.s \
 	kernel/xcopy.s \
-	kernel/work_arena_abs.s \
-	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	ip/hdmi_rx/port3.c \
@@ -8984,8 +8965,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -9067,6 +9046,7 @@ CSRCS := \
 	ip/edp/aux.c \
 	lib/bootrec_calc.c \
 	lib/dp_link.c \
+	lib/work_arena.c \
 	svc/svc_boot.c \
 	svc/svc_led.c \
 	svc/svc_clk.c \
@@ -9151,8 +9131,6 @@ ASRCS := \
 	kernel/tick.s \
 	kernel/idle.s \
 	kernel/xcopy.s \
-	kernel/work_arena_abs.s \
-	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
@@ -9300,8 +9278,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -9377,6 +9353,7 @@ CSRCS := \
 	ip/edp/aux.c \
 	lib/bootrec_calc.c \
 	lib/dp_link.c \
+	lib/work_arena.c \
 	svc/svc_boot.c \
 	svc/svc_led.c \
 	svc/svc_clk.c \
@@ -9456,8 +9433,6 @@ ASRCS := \
 	kernel/tick.s \
 	kernel/idle.s \
 	kernel/xcopy.s \
-	kernel/work_arena_abs.s \
-	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	ip/hdmi_rx/port3.c \
@@ -9593,8 +9568,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -9675,6 +9648,7 @@ CSRCS := \
 	ip/edp/aux.c \
 	lib/bootrec_calc.c \
 	lib/dp_link.c \
+	lib/work_arena.c \
 	svc/svc_boot.c \
 	svc/svc_led.c \
 	svc/svc_clk.c \
@@ -9757,8 +9731,6 @@ ASRCS := \
 	kernel/tick.s \
 	kernel/idle.s \
 	kernel/xcopy.s \
-	kernel/work_arena_abs.s \
-	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
 	svc/svc_panel_dbg.c \
@@ -9905,8 +9877,6 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
-ASRCS += \
-	kernel/upd_state_abs.s
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \

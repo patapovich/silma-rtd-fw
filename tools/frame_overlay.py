@@ -133,8 +133,9 @@ class Module:
                 self.data_refs += NAME.findall(m.group(1))
 
     def static_names(self, root):
-        """every name a 'static' declaration inside a function gives, in the C files this module was made from. The
-        assembly does not tell a static local from another one"""
+        """every word of a 'static' declaration inside a function, in the C files this module was made from. The assembly
+        does not tell a static local from another one. Inside a function = not in the first column: the word may stand
+        behind a brace or another word. A word too many only keeps a local where it was"""
         names = set()
         for src in sorted({m.group(1) for m in (re.match(r'^;\s+(\S+\.[ch]):\d+:', ln) for ln in self.lines) if m}):
             path = os.path.join(root, src)
@@ -142,8 +143,8 @@ class Module:
                 raise Refused('SOURCE      %s names %s, which is not there: its static locals are not known' % (self.name, src))
             with open(path, errors='replace') as fh:
                 text = re.sub(r'/\*.*?\*/|//[^\n]*', ' ', fh.read(), flags=re.S)
-            for m in re.finditer(r'(?m)^[ \t]+static\b([^;{(]*)', text):
-                names |= set(re.findall(r'\w+', re.sub(r'=[^,;]*', ' ', m.group(1))))
+            for m in re.finditer(r'(?m)(?!^)\bstatic\b([^;]*)', text):
+                names |= set(re.findall(r'\w+', m.group(1)))
         return names
 
     def is_static(self, name, fn):

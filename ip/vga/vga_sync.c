@@ -17,7 +17,7 @@
  */
 #define PULSE_PART 7u
 #define PULSE_MIN  4u
-/* belief: a level longer than a third of the line belongs to V sync (composite syncs) */
+/* belief: a level longer than a third of the line is of V sync (composite) */
 #define LEVEL_PART 3u
 /* belief: 2 clocks of debounce in both places */
 #define DEBOUNCE 2u
@@ -32,9 +32,9 @@
 #define BIT_OFF 0u
 
 /* a register of the block's port by its name: the index, then the data byte */
-#define SYNC_PORT_WR(R, v)                                             \
-	((void)REG_CONST_CHECK(R##_PORT_ADDR != P00_5D_I00_PORT_ADDR), \
-	 reg_fwr(VGA_SYNC_PORT_ADDR_ADDR, R##_INDEX),                  \
+#define SYNC_PORT_WR(R, v)                                                    \
+	((void)REG_CONST_CHECK(R##_PORT_ADDR != VGA_CLAMP_G_START_PORT_ADDR), \
+	 reg_fwr(VGA_SYNC_PORT_ADDR_ADDR, R##_INDEX),                         \
 	 reg_wr(R##_PORT_ADDR, (uint8_t)((v) | R##_FIXED)))
 
 struct vga_sync XDATA vga_sync;

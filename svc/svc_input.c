@@ -70,6 +70,15 @@
 #include "lib/xcopy.h"        /* XDATA_COPY */
 #include "menu_cfg.h"         /* MENU_VAL_INPUT_SEL_*: the DP menu's Input choices */
 
+#if SILMA_VGA_IN
+/* as below, for the analog input: its choice in the menu, its name in the OSD's Input lines */
+STATIC_ASSERT(MENU_VAL_INPUT_SEL_AUTO - SVC_INPUT_AUTO == 0u &&
+		      MENU_VAL_INPUT_SEL_HDMI - SVC_INPUT_HDMI == 0u &&
+		      MENU_VAL_INPUT_SEL_VGA - SVC_INPUT_VGA == 0u,
+	      "the menu's choice VGA is its select code");
+STATIC_ASSERT(SVC_NAMED_HDMI - OSD_PG_INPUT_HDMI == 0u && SVC_NAMED_VGA - OSD_PG_INPUT_VGA == 0u,
+	      "the OSD's name VGA is its named input code");
+#endif
 #if SILMA_DP
 /*
  * the menu's choice index is the select code (svc/svc_menu.c, spec/menu/consumers.tsv input_sel):
@@ -254,7 +263,7 @@ static struct svc_input_state {
 #if SILMA_VGA_IN
 #define SVC_INPUT_LAST SVC_INPUT_VGA
 /* a select this image has an input for */
-#define SEL_KNOWN(s) ((s) <= SVC_INPUT_VGA && (SILMA_THREE_IN || (s) != SVC_INPUT_DP))
+#define SEL_KNOWN(s) ((s) <= SVC_INPUT_VGA)
 
 /* the analog input's picture or its refused card is shown */
 #define VGA_SHOWN (inp.shown == SHOWN_VGA)
@@ -1063,36 +1072,6 @@ uint8_t svc_input_named(void) BANKED
 		return SVC_NAMED_DP;
 	return SVC_NAMED_HDMI;
 }
-
-#if SILMA_VGA_IN
-/**
- * svc_input_menu() - svc_input_asked() for the menu, which has no row for the analog input yet
- *
- * Context: main.
- *
- * Return: SVC_INPUT_*, SVC_INPUT_AUTO for the analog input.
- */
-uint8_t svc_input_menu(void) BANKED
-{
-	uint8_t sel = svc_input_asked();
-
-	return sel == SVC_INPUT_VGA ? SVC_INPUT_AUTO : sel;
-}
-
-/**
- * svc_input_osd() - svc_input_named() for the OSD, which has no name for the analog input yet
- *
- * Context: main.
- *
- * Return: SVC_NAMED_*, SVC_NAMED_HDMI for the analog input.
- */
-uint8_t svc_input_osd(void) BANKED
-{
-	uint8_t named = svc_input_named();
-
-	return named == SVC_NAMED_VGA ? SVC_NAMED_HDMI : named;
-}
-#endif
 
 /**
  * svc_input_armed() - the display path armed the shown picture (EV_DISP_ARMED)

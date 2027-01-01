@@ -102,10 +102,10 @@ static void check_cmu(void)
 
 	EXPECT(n == 90u && fr == 1175u, "CMU N.F at 2.7 Gb/s: N %u F %u", (unsigned int)n,
 	       (unsigned int)fr);
-	EXPECT(panel.cmu[0] == (uint8_t)(fr & 0xFFu), "P38_DF = F[7:0]: %02X", panel.cmu[0]);
-	EXPECT(panel.cmu[1] == (uint8_t)(((n & 0x0Fu) << 4) | (fr >> 8)), "P38_DE: %02X",
+	EXPECT(panel.cmu[0] == (uint8_t)(fr & 0xFFu), "EDPTX_CMU_F = F[7:0]: %02X", panel.cmu[0]);
+	EXPECT(panel.cmu[1] == (uint8_t)(((n & 0x0Fu) << 4) | (fr >> 8)), "EDPTX_CMU_NF: %02X",
 	       panel.cmu[1]);
-	EXPECT(panel.cmu[2] == (uint8_t)(0x80u | (n >> 4)), "P38_DD: %02X", panel.cmu[2]);
+	EXPECT(panel.cmu[2] == (uint8_t)(0x80u | (n >> 4)), "EDPTX_CMU_N: %02X", panel.cmu[2]);
 	EXPECT(panel.cmu[0] == 0x97 && panel.cmu[1] == 0xA4 && panel.cmu[2] == 0x85,
 	       "spec bytes 85 A4 97 (DD DE DF)");
 }

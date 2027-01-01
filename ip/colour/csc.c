@@ -4,10 +4,10 @@
  * Colour space conversion verbs (ip/colour/csc.h, design:range, design:colour "Sharpness"). The
  * display-domain block sits after the scale-up and the sharpness block. With the identity matrix
  * it takes each 12-bit channel, adds the offset (in sixteenths of a step), multiplies by the gain
- * (1024 = 1.0), rounds to a whole step and clamps to 12 bits (register text of a sibling chip and
- *); with the inverse luma matrix the offset and gain come behind the matrix, so the
- * range expansion works in both forms. A YCbCr input runs through the same
- * matrix with the coefficients of its source; its lanes R, G, B carry Cr, Y, Cb, as the first
+ * (1024 = 1.0), rounds to a whole step and clamps to 12 bits
+ *; with the inverse luma matrix the offset and gain come behind the matrix,
+ * so the range expansion works in both forms. A YCbCr input runs through the
+ * same matrix with the coefficients of its source; its lanes R, G, B carry Cr, Y, Cb, as the first
  * conversion hands them on. The codes come from spec/colour/range.tsv, luma.tsv and ycc.tsv.
  */
 #include "chip_fields.h"

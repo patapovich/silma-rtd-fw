@@ -65,8 +65,8 @@ volatile uint8_t *host_reg8(uint16_t a);
 static uint8_t reg_mem[0x10000];
 static uint16_t slot[CHANNELS][COLOUR_GAMMA_SLOTS];
 static uint8_t cb[CB_BYTES];
-static uint8_t data_byte; /* the data port register: the write lands here, taken at the next access
-			   */
+/* the data port register: the write lands here, taken at the next access */
+static uint8_t data_byte;
 static bool data_dirty;
 static unsigned int outside;      /* data writes with the port closed or the stage on */
 static unsigned long gamma_bytes; /* data port writes in data mode */
@@ -305,7 +305,8 @@ static void mx_access(void)
 	if ((c & COLOR_PROC_CTRL_SRGB_WR_READY_MASK) &&
 	    !(mx_ctrl_last & COLOR_PROC_CTRL_SRGB_WR_READY_MASK)) {
 		mx_apply_ptr = (int)mx_ptr;
-		mx_apply_prec = REG_VGET(P00_68_SRGB_PRECI, reg_mem[P00_68_REG]);
+		mx_apply_prec =
+			REG_VGET(COLOR_MATRIX_SCALE_SRGB_PRECI, reg_mem[COLOR_MATRIX_SCALE_REG]);
 	}
 	if ((c & COLOR_PROC_CTRL_SRGB_ENABLE_MASK) &&
 	    !(mx_ctrl_last & COLOR_PROC_CTRL_SRGB_ENABLE_MASK))
@@ -432,8 +433,8 @@ static void test_fill_one_channel_invert(void)
 	CHECK(outside == 0u && gamma_bytes == TABLE_BYTES);
 	for (k = 0u; k < COLOUR_GAMMA_NODES; k++)
 		CHECK(node_at(COLOUR_GREEN, k) == stored(COLOUR_TABLE_INVERT, k));
-	CHECK(slot[COLOUR_RED][0] == UNWRITTEN && slot[COLOUR_BLUE][0] == UNWRITTEN); /* untouched
-										       */
+	/* untouched */
+	CHECK(slot[COLOUR_RED][0] == UNWRITTEN && slot[COLOUR_BLUE][0] == UNWRITTEN);
 }
 
 static void test_refusals(void)
@@ -1338,19 +1339,20 @@ static void test_matrix_split(void)
 	uint8_t t = COLOUR_MATRIX_PRESET;
 
 	model_reset();
-	reg_mem[P00_68_REG] = P00_68_SRGB_PRECI_S0_011;
+	reg_mem[COLOR_MATRIX_SCALE_REG] = COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011;
 	CHECK(colour_matrix_load(t) == 1u);
 	settle();
 	CHECK(mx_resets == 1u && mx_outside == 0u && mx_ptr == MX_BYTES);
 	CHECK(mx_apply_ptr < 0);
 	CHECK(!(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK));
-	CHECK(reg_mem[P00_68_REG] == P00_68_SRGB_PRECI_S0_011);
+	CHECK(reg_mem[COLOR_MATRIX_SCALE_REG] == COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011);
 	/* the clock with the load */
 	CHECK(REG_VGET(CLK_DCLK_GATE1_SRGB_CLKEN, reg_mem[CLK_DCLK_GATE1_REG]) == 1u);
 	colour_matrix_commit(t);
 	settle();
 	CHECK(mx_apply_ptr == (int)MX_BYTES && mx_outside == 0u);
-	CHECK(mx_apply_prec == (uint8_t)(colour_matrix_scale(t) >> P00_68_SRGB_PRECI_SHIFT));
+	CHECK(mx_apply_prec ==
+	      (uint8_t)(colour_matrix_scale(t) >> COLOR_MATRIX_SCALE_SRGB_PRECI_SHIFT));
 	CHECK(colour_matrix_is_on() == 0u);
 	colour_matrix_on();
 	CHECK(colour_matrix_is_on() == 1u);
@@ -1382,7 +1384,8 @@ static void test_matrix(void)
 		/* the gain and offset stage bits are kept */
 		reg_mem[COLOR_PROC_CTRL_REG] = COLOR_PROC_CTRL_CTS_ENABLE_ON |
 					       COLOR_PROC_CTRL_BRI_ENABLE_ON;
-		reg_mem[P00_68_REG] = P00_68_SRGB_PRECI_S0_011 | REG_VPUT(P00_68_DUMMY, 5u);
+		reg_mem[COLOR_MATRIX_SCALE_REG] = COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011 |
+						  REG_VPUT(COLOR_MATRIX_SCALE_DUMMY, 5u);
 		CHECK(colour_matrix_fill(t) == 1u);
 		settle();
 		EXPECT(mx_resets == 1u && mx_outside == 0u,
@@ -1392,7 +1395,8 @@ static void test_matrix(void)
 		EXPECT(memcmp(mx_mem, mx_vec[t].b, MX_BYTES) == 0, "matrix table %u: stream", t);
 		EXPECT(mx_apply_prec == mx_vec[t].prec,
 		       "matrix table %u: scale %u at the apply flag", t, mx_apply_prec);
-		CHECK(REG_VGET(P00_68_DUMMY, reg_mem[P00_68_REG]) == 5u); /* kept */
+		CHECK(REG_VGET(COLOR_MATRIX_SCALE_DUMMY, reg_mem[COLOR_MATRIX_SCALE_REG]) ==
+		      5u); /* kept */
 		CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
 		CHECK((reg_mem[COLOR_PROC_CTRL_REG] &
 		       (COLOR_PROC_CTRL_CTS_ENABLE_MASK | COLOR_PROC_CTRL_BRI_ENABLE_MASK)) ==
@@ -1485,7 +1489,8 @@ static void test_matrix_presets(void)
 		EXPECT(mx_resets == 1u && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES,
 		       "preset %u: one reset, every byte before the apply flag", k);
 		EXPECT(memcmp(mx_mem, mtx_vec_bytes[k], MX_BYTES) == 0, "preset %u: stream", k);
-		prec = (uint8_t)(colour_matrix_preset_scale[k] >> P00_68_SRGB_PRECI_SHIFT);
+		prec = (uint8_t)(colour_matrix_preset_scale[k] >>
+				 COLOR_MATRIX_SCALE_SRGB_PRECI_SHIFT);
 		EXPECT(mx_apply_prec == prec, "preset %u: scale %u", k, mx_apply_prec);
 		CHECK(colour_matrix_scale(t) == colour_matrix_preset_scale[k]);
 		CHECK(reg_mem[COLOR_PROC_CTRL_REG] & COLOR_PROC_CTRL_SRGB_ENABLE_MASK);
@@ -1959,8 +1964,8 @@ static void test_calibrated_matrix(void)
 			colour_sathue_set();
 			settle();
 			CHECK(colour_matrix_is_on() && mx_ptr == MX_BYTES);
-			CHECK(mx_apply_prec ==
-			      REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_11));
+			CHECK(mx_apply_prec == REG_VGET(COLOR_MATRIX_SCALE_SRGB_PRECI,
+							COLOR_MATRIX_SCALE_SRGB_PRECI_S0_11));
 			for (i = 18u; i < MX_BYTES; i++)
 				CHECK(mx_mem[i] == 0u);
 			s = set[n][0] <= 50u ? set[n][0] / 50.0 : 1.0 + (set[n][0] - 50) / 100.0;
@@ -2055,7 +2060,8 @@ static void test_srgb(void)
 	CHECK(mx_ptr == 0u && matrix_prepare(COLOUR_TABLES_CHAIN, 0u) == COLOUR_MATRIX_READY);
 	CHECK(!colour_matrix_is_on());
 	CHECK(mx_ptr == MX_BYTES && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES);
-	CHECK(mx_apply_prec == REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_011));
+	CHECK(mx_apply_prec ==
+	      REG_VGET(COLOR_MATRIX_SCALE_SRGB_PRECI, COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011));
 	for (i = 0u; i < 9u; i++) {
 		w = (unsigned int)srgb_want[i] & 0xFFFu;
 		CHECK(mx_mem[2u * i] == (((w & 7u) << 5) | (w >> 11)) &&
@@ -2149,8 +2155,8 @@ static void test_hdr_chain(void)
 				CHECK(mx_mem[2u * i] == (((w & 7u) << 5) | (w >> 11)) &&
 				      mx_mem[2u * i + 1u] == ((w >> 3) & 0xFFu));
 			}
-			CHECK(mx_apply_prec ==
-			      REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_11));
+			CHECK(mx_apply_prec == REG_VGET(COLOR_MATRIX_SCALE_SRGB_PRECI,
+							COLOR_MATRIX_SCALE_SRGB_PRECI_S0_11));
 			colour_srgb_set(f);
 			colour_sathue_set();
 			settle();
@@ -2186,7 +2192,8 @@ static void one_turn(uint8_t n, uint8_t poison)
 	colour_sathue_set();
 	settle();
 	CHECK(colour_matrix_is_on() && mx_outside == 0u && mx_apply_ptr == (int)MX_BYTES);
-	CHECK(mx_apply_prec == REG_VGET(P00_68_SRGB_PRECI, P00_68_SRGB_PRECI_S0_11));
+	CHECK(mx_apply_prec ==
+	      REG_VGET(COLOR_MATRIX_SCALE_SRGB_PRECI, COLOR_MATRIX_SCALE_SRGB_PRECI_S0_11));
 	for (i = 0u; i < MX_BYTES; i++)
 		EXPECT(mx_mem[i] == mtx_vec_turn[n].bytes[i], "turn %u byte %u: %02X, want %02X", n,
 		       i, mx_mem[i], mtx_vec_turn[n].bytes[i]);

@@ -18,7 +18,7 @@
 #include "lib/records.h"
 #include "svc/svc_audio.h"
 
-/* belief: ms of tracking before its slower code and before the stream counts */
+/* (a restart): ms of tracking before its slower code; the stream counts then */
 #define AUD_TRACK_MS 100u
 
 /* aud_on (software codes) */

@@ -26,8 +26,8 @@
 /**
  * colour_gamma_off() - output gamma stage off (the table is not used)
  *
- * The table may be written only while the stage is off: it has no second buffer (
- *).
+ * The table may be written only while the stage is off: it has no second buffer
+ *.
  *
  * Context: main.
  */
@@ -256,7 +256,7 @@ bool8_t colour_gamma_curve(uint8_t channel, uint8_t curve)
 	return 1u;
 }
 
-/* the output gamma port opened on the latch of all three channels, the stage off */
+/* the output gamma port opened on the latch of all channels, stage off */
 static void latch_open(void)
 {
 	reg_wr(COLOR_GAMMA_CTRL_REG,
@@ -319,9 +319,9 @@ bool8_t colour_gamma_lin(uint8_t curve)
  * @g: green gain code
  * @b: blue gain code
  *
- * High bytes (bits 11:4) at their indices, then the low nibbles. While the stage is on
- * (colour_stages) every byte acts at the next pixel: with a picture
- * shown, call it in the vertical blank.
+ * High bytes (bits 11:4) at their indices, then the low nibbles. While the
+ * stage is on (colour_stages) every byte acts at the next pixel: with a
+ * picture shown, call it in the vertical blank.
  *
  * Context: main.
  */
@@ -336,8 +336,8 @@ void colour_set_gain(uint16_t r, uint16_t g, uint16_t b)
 	(void)(CB_PORT_CHECK(COLOR_GAIN_R) + CB_PORT_CHECK(COLOR_GAIN_LO_RG));
 	/* one write per byte (no helper with eight computed arguments: those take IRAM temporaries)
 	 */
-	reg_wr(COLOR_CB_IDX_REG, COLOR_GAIN_R_INDEX); /* the index steps up per data byte
-						       */
+	/* the index steps up per data byte */
+	reg_wr(COLOR_CB_IDX_REG, COLOR_GAIN_R_INDEX);
 	reg_wr(COLOR_CB_DATA_REG, REG_VFROM(r, COLOUR_GAIN_HI_SHIFT));
 	reg_wr(COLOR_CB_DATA_REG, REG_VFROM(g, COLOUR_GAIN_HI_SHIFT));
 	reg_wr(COLOR_CB_DATA_REG, REG_VFROM(b, COLOUR_GAIN_HI_SHIFT));
@@ -353,8 +353,8 @@ void colour_set_gain(uint16_t r, uint16_t g, uint16_t b)
  * @g: green offset code
  * @b: blue offset code
  *
- * High bytes (bits 9:2) at their indices, then the packed low bits. Every byte acts at
- * once, as in colour_set_gain().
+ * High bytes (bits 9:2) at their indices, then the packed low bits. Every byte
+ * acts at once, as in colour_set_gain().
  *
  * Context: main.
  */
@@ -456,7 +456,7 @@ bool8_t colour_ig_is_on(void)
 /**
  * colour_ig_on() - input gamma stage on with the table written last
  *
- * The stage's clock gate opens first, then the stage turns on.
+ * The stage's clock gate opens first, then the stage turns on (as run in).
  *
  * Context: main, after colour_ig_fill().
  */
@@ -571,8 +571,8 @@ uint16_t colour_ig_node(uint8_t table, uint8_t i)
 }
 
 /*
- * the start of an input gamma load: the stage off, the port opened in the one-table
- * mode (the red channel and threshold ports, PCM mode bit kept)
+ * the start of an input gamma load: the stage off, the port opened in the
+ * one-table mode (the red channel and threshold ports, PCM mode bit kept)
  */
 static void ig_open(void)
 {
@@ -715,10 +715,10 @@ uint16_t colour_latch_node(uint8_t table, uint8_t j)
  * @table: COLOUR_LATCH_ZERO or COLOUR_LATCH_RAMP
  *
  * The latch of the PCM form of the output gamma (it serves the output gamma
- * inputs below COLOUR_PCM_LATCH_END while the input gamma is on). The vendor form: the
- * port opened with the latch selected, COLOUR_PCM_LATCH_NODES words of two bytes, high byte
- * first; no address bytes and no pad word (the vendor load has none; whether the last word lands
- * is part of OF-PCM-LATCH). The port closes with the table SRAM selected again (its reset value).
+ * inputs below COLOUR_PCM_LATCH_END while the input gamma is on). The form:
+ * the port opened with the latch selected, COLOUR_PCM_LATCH_NODES words of two bytes, high byte
+ * first; no address bytes and no pad word (the last word lands without one,
+ *). The port closes with the table SRAM selected again (its reset value).
  * Turns the stage off first and leaves it off (the latch shares the table port, which is written
  * only while the stage is off).
  *
@@ -826,28 +826,28 @@ uint16_t colour_matrix_ofs(uint8_t table, uint8_t ch)
  * @table: enum colour_matrix
  *
  * Context: any.
- * Return: the srgb_preci field value (P00_68_SRGB_PRECI_*), s0.11 for the tables without a
- * scale of their own.
+ * Return: the srgb_preci field value (COLOR_MATRIX_SCALE_SRGB_PRECI_*), s0.11 for the tables
+ * without a scale of their own.
  */
 uint8_t colour_matrix_scale(uint8_t table)
 {
 	if (table >= COLOUR_MATRIX_PRESET && table < COLOUR_MATRIXES)
 		return colour_matrix_preset_scale[table - COLOUR_MATRIX_PRESET];
 	if (table == COLOUR_MATRIX_SWAP_RB)
-		return P00_68_SRGB_PRECI_S1_10;
+		return COLOR_MATRIX_SCALE_SRGB_PRECI_S1_10;
 	if (table == COLOUR_MATRIX_DOUBLE)
-		return P00_68_SRGB_PRECI_S2_9;
+		return COLOR_MATRIX_SCALE_SRGB_PRECI_S2_9;
 	if (table == COLOUR_MATRIX_SHIFT0)
-		return P00_68_SRGB_PRECI_S0_011;
-	return P00_68_SRGB_PRECI_S0_11;
+		return COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011;
+	return COLOR_MATRIX_SCALE_SRGB_PRECI_S0_11;
 }
 
 /**
  * colour_matrix_load() - write a computed matrix proof table or preset to the port, apply later
  * @table: enum colour_matrix
  *
- * The first part of the load apply flag cleared, the port pointer reset (a
- * self-clearing bit, read back up to COLOUR_MATRIX_RESET_READS times), auto increment, the nine
+ * The first part of the load apply flag cleared, the port pointer reset
+ * (a self-clearing bit, read back up to COLOUR_MATRIX_RESET_READS times), auto increment, the nine
  * coefficients (sign bit in bit 0 of the high byte with bits 2:0 in its bits 7:5, bits 10:3 in
  * the low byte) and the three offset words, high byte first, then the stage clock. The stage on
  * or off, its scale and the values it uses stay as they are until colour_matrix_commit(): the
@@ -910,7 +910,8 @@ bool8_t colour_matrix_load(uint8_t table)
  */
 void colour_matrix_commit(uint8_t table)
 {
-	reg_upd(P00_68_SRGB_PRECI_REG, P00_68_SRGB_PRECI_MASK, colour_matrix_scale(table));
+	reg_upd(COLOR_MATRIX_SCALE_SRGB_PRECI_REG, COLOR_MATRIX_SCALE_SRGB_PRECI_MASK,
+		colour_matrix_scale(table));
 	reg_upd(COLOR_PROC_CTRL_REG, COLOR_PROC_CTRL_SRGB_WR_READY_MASK,
 		COLOR_PROC_CTRL_SRGB_WR_READY_APPLY);
 }
@@ -1124,8 +1125,8 @@ static uint8_t pg_ctrl(uint8_t pat, uint8_t ch)
  * colour_pg_fill() - load a computed pattern into the display pattern generator and turn it on
  * @pat: enum colour_pg
  *
- * The form the generator held off while the three control registers, the start
- * values (bits 11:4 in each channel's register, bits 3:2 and 1:0 in the two shared ones), the
+ * The form the generator held off while the three control registers, the
+ * start values (bits 11:4 in each channel's register, bits 3:2 and 1:0 in the two shared ones), the
  * pixel and line deltas (bits 9:2, 11:10, 1:0) and steps (eighths of a pixel or line: bits 10:3,
  * 2:1, 0, 11) and the restart count (every frame: a still picture) are written; then the enable
  * bit. Every pattern but COLOUR_PG_FINE10 in the 12-bit form; the pseudo-random generator off.

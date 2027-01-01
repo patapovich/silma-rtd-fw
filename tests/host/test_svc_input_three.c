@@ -292,8 +292,7 @@ static void test_turns(void)
 	EXPECT(inp.shown == SHOWN_VGA && posted(SVC_DISP, EV_IN_TIMING) &&
 		       posted(SVC_HDMI, EV_IN_PWR),
 	       "VGA is shown");
-	EXPECT(svc_input_named() == SVC_NAMED_VGA && svc_input_osd() == SVC_NAMED_HDMI,
-	       "and named");
+	EXPECT(svc_input_named() == SVC_NAMED_VGA, "and named");
 	EXPECT(hdmi_comes() == SVC_PATH_DP && inp.shown == SHOWN_VGA,
 	       "an HDMI source waits before its measure");
 	EXPECT(svc_input_hdmi_counts() == 0u, "and does not count");
@@ -449,8 +448,8 @@ static void test_select(void)
 	run(1u);
 	EXPECT(inp.shown == SHOWN_NONE && dp.held == 1u && svc_input_dp_retrain() == 0u,
 	       "VGA: the DP link ends, its source is not asked");
-	EXPECT(svc_input_named() == SVC_NAMED_VGA && svc_input_menu() == SVC_INPUT_AUTO,
-	       "named; the menu has no row for it");
+	EXPECT(svc_input_named() == SVC_NAMED_VGA && svc_input_asked() == SVC_INPUT_VGA,
+	       "named, and the choice of the menu");
 	EXPECT(vga.held == 1u, "the old picture is black first");
 	run(PARK_MS + 1u);
 	EXPECT(vga.held == 0u, "then it may measure");

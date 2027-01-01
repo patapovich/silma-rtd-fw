@@ -77,13 +77,16 @@ def test_second_hdmi():
 
 def test_memory_page():
     """the page Source of an interlaced input (spec/osd/README.md "Page of an interlaced input"): only in the menu of a board with a
-    frame memory, opened by no row, with the rows of the page it stands in for first and their value slots"""
+    frame memory, opened by no row, with the first row of the page it stands in for and one value slot for a row of both. That page has
+    the rows that work without the memory"""
     D, board, first = K.osd_design, 'rtd2556t_97', K.menu_board()
     assert D.board_memory(board) and not D.board_memory(first) and D.STAND_INS == {'fields': 'colour', 'turn': 'colour'}
     own = (D.MEM_OVER,)
     plain, mem = K.menu_pages(2), K.menu_pages(2, own)
-    assert mem[:-2] == plain and [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, own).index('fields') == len(D.menu_set(2))
     pg = {n: r for n, _t, r in mem}
+    assert strip([p for p in mem[:-2] if p[0] != 'colour']) == strip([p for p in plain if p[0] != 'colour'])
+    assert [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, own).index('fields') == len(D.menu_set(2))
+    assert [d['label'] for d in pg['colour']] == ['RGB range', 'VRR', 'AMD VRR', 'Back'] and pg['colour'][1:3] == pg['turn'][2:4]
     assert [d['label'] for d in pg['fields']] == ['RGB range', 'Motion start', 'Back'] and pg['fields'][1]['choices'] == ['Fast', 'Clean']
     assert [d['label'] for d in pg['turn']] == ['RGB range', 'Turn picture', 'VRR', 'AMD VRR', 'Back'] and pg['turn'][1]['choices'] == ['Off', '180°']
     assert all(d['choices'] == ['Off', 'On'] for d in pg['turn'][2:4])
@@ -93,9 +96,11 @@ def test_memory_page():
     assert re.search(r'#define BOARD_MENU_SLOT_FIELDS_WAY\s+\d+u', h) and 'mr_fields' in c and c.count('SV_FIELDS_WAY,') == 1
     h, c = K.menu_cfg_files(first, plain, K.consumers())
     assert '#define MENU_USE_FIELDS_WAY MENU_USE_ABSENT' in h and 'fields' not in c.lower().replace('fields_way', '')
-    # its own row before the other page's
+    # its own row before the other page's, and a shared row with a value of its own
     other = [(n, t, r if n != 'fields' else [r[1], r[0], r[2]]) for n, t, r in mem]
-    refused('other rows first', 'does not have its rows first', lambda: K.menu_cfg_files(board, other, K.consumers()))
+    refused('other row first', 'does not have its first row first', lambda: K.menu_cfg_files(board, other, K.consumers()))
+    other = [(n, t, r if n != 'turn' else r[:2] + [dict(r[2], slot=r[1]['slot'])] + r[3:]) for n, t, r in mem]
+    refused('two values of one row', 'as they are there', lambda: K.menu_cfg_files(board, other, K.consumers()))
 
 
 def test_second_board_menu():
@@ -355,6 +360,30 @@ def test_audio_menu():
         assert re.search(r'#define MENU_USE_%s\s+\d+u\n' % name, h), name
 
 
+def test_vga_menu():
+    # the menus of the images with the analog input (spec/osd/README.md "Rows of the analog input"): the page vga has two
+    # action rows, four numbers and a range row with the slot of the page Source; no row opens it, and the row Input
+    # names the input last, so its choice is the select code
+    board, cons, keep = K.menu_board(), K.consumers(), K.MENU_INPUTS
+    try:
+        for inputs, last in (('vga', 2), ('vga_mute', 2), ('dp_vga', 3)):
+            K.MENU_INPUTS = inputs
+            pages = K.menu_pages()
+            by = dict((n, r) for n, _t, r in pages)
+            assert [(d['label'], d['kind']) for d in by['vga']] == [
+                ('Auto adjust', 'ACTION'), ('Auto colour', 'ACTION'), ('Left / right', 'NUMBER'), ('Up / down', 'NUMBER'),
+                ('Clock', 'NUMBER'), ('Phase', 'NUMBER'), ('RGB range', 'ENUM'), ('Back', 'BACK')], (inputs, by['vga'])
+            slots = [d['slot'] for d in by['vga'][:6]]
+            assert slots == list(range(slots[0], slots[0] + 6)), (inputs, slots)
+            assert by['vga'][6]['slot'] == [d for d in by['colour'] if d['label'] == 'RGB range'][0]['slot'], inputs
+            assert not [d for r in by.values() for d in r if d.get('page') == 'vga'], inputs
+            assert [d['max'] for d in by['menu'] if d['label'] == 'Input'] == [last], (inputs, by['menu'])
+            h, c = K.menu_cfg_files(board, pages, cons)
+            assert 'MENU_ROW_ACTION' in c and 'BOARD_MENU_SLOT_VGA_AUTO' in h, inputs
+    finally:
+        K.MENU_INPUTS = keep
+
+
 def test_confirm_row():
     # vkind confirm (spec/keys/README.md "Confirm row"): row kind CONFIRM, values 0 (idle) .. 1 (asked), start idle,
     # its own value slot; any other form stops the build
@@ -392,6 +421,7 @@ def main():
     test_ladder_parts()
     test_reset_mask()
     test_audio_menu()
+    test_vga_menu()
     test_confirm_row()
     print('test_gen_keys: ok')
 

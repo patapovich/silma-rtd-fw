@@ -72,7 +72,7 @@ static void clock_pll(void)
 static void clock_xtal(void)
 {
 	clk_xtal_init();
-	reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_DOWN);
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_PWDN_MASK, CLK_M2PLL_CTRL_PWDN_DOWN);
 }
 
 /*

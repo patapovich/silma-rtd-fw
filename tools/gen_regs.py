@@ -15,6 +15,9 @@ Register model generator (spec/chip/README.md). Reads spec/chip/<chip>/regs.tsv 
                         field or a W1C field through the generic write does not compile.
   chip/<chip>/sfr.h     the DW8051 core SFRs: __sfr / __sbit declarations of the rows with a 'sfr:' / 'sbit:'
                         name in the column decl, and the field macros of every SFR field
+
+<R> is the functional name of the register (column name). A register without one keeps its address name (P38_D8); no
+register has both. The address stands in the block's comment and in names.tsv, which has both names for the tools.
   OUT.json              (--json) every row with its parsed mask, for gates, the emulator and the register book
 
 --check compares the committed headers with a fresh generation (gate 'gen' of tools/gates/run_gates.sh);
@@ -238,10 +241,16 @@ def hx(v):
     return '0x%02Xu' % v
 
 
-def field_defs(r, g, defined, base=None):
-    """field macros under the address name (P38_D5_CTL) or, with base, under the functional name (the same
-    values and access tokens: EDPTX_CMU_CTRL_CTL)"""
-    n = base or cname(r['key'])
+def macro_name(g):
+    """the one name of a register's macros: the functional name, or the address name (P38_D5) while it has none"""
+    return g['fname'] or g['name']
+
+
+def field_defs(r, g, defined):
+    """field macros: <register>_<last part of the key> under the functional name (EDPTX_CMU_CTRL_CTL), the whole key
+    under the address name (P38_D6_CTL)"""
+    n = g['fname'] + '_' + cname(r['key'].split('.')[-1]) if g['fname'] else cname(r['key'])
+    reg = macro_name(g)
     d = []
     def add(name, val):
         if name in defined:
@@ -251,10 +260,10 @@ def field_defs(r, g, defined, base=None):
         defined[name] = val
         d.append((name, val))
     if g['port']:
-        add(n + '_PORT_ADDR', '%s_PORT_ADDR' % g['name'])
-        add(n + '_INDEX', '%s_INDEX' % g['name'])
+        add(n + '_PORT_ADDR', '%s_PORT_ADDR' % reg)
+        add(n + '_INDEX', '%s_INDEX' % reg)
     elif g['page'] != 'SFR':
-        add(n + '_REG', '%s_REG' % g['name'])
+        add(n + '_REG', '%s_REG' % reg)
     add(n + '_MASK', hx(r['_mask']))
     c = contiguous(r['_mask'])
     if c:
@@ -303,33 +312,30 @@ def gen_fields(chip, rows, regs):
             continue
         out.append('')
         # the register database's name stays out of the generated files (tools/rules_check.md rule 6): address key only
-        title = '---- %s (%s)%s: %s%s' % (g['name'], g['akey'], ' ' + g['fname'] if g['fname'] else '', 'MCU 0x%04X' % g['addr'] if g['page'] == 'MCU' else
-                                       'page %s 0x%04X' % (g['page'], g['addr']),
-                                       (' index 0x%02X' % int(g['port'], 16)) if g['port'] else '')
+        n = macro_name(g)
+        title = '---- %s (%s): %s%s' % (n, g['akey'], 'MCU 0x%04X' % g['addr'] if g['page'] == 'MCU' else
+                                        'page %s 0x%04X' % (g['page'], g['addr']),
+                                        (' index 0x%02X' % int(g['port'], 16)) if g['port'] else '')
         out += wrap_comment(title)
         rd = []
         if g['port']:
-            rd.append((g['name'] + '_PORT_ADDR', '0x%04Xu' % g['addr']))
-            rd.append((g['name'] + '_INDEX', hx(int(g['port'], 16))))
+            rd.append((n + '_PORT_ADDR', '0x%04Xu' % g['addr']))
+            rd.append((n + '_INDEX', hx(int(g['port'], 16))))
         else:
-            rd.append((g['name'] + '_REG', '0x%04Xu' % g['addr']))
-        rd += [(g['name'] + '_NOKEEP_MASK', hx(g['nokeep'])), (g['name'] + '_NOWR_MASK', hx(g['nowr'])),
-               (g['name'] + '_W1C_MASK', hx(g['w1c'])), (g['name'] + '_FIXED', hx(g['fixed']))]
+            rd.append((n + '_REG', '0x%04Xu' % g['addr']))
+        rd += [(n + '_NOKEEP_MASK', hx(g['nokeep'])), (n + '_NOWR_MASK', hx(g['nowr'])),
+               (n + '_W1C_MASK', hx(g['w1c'])), (n + '_FIXED', hx(g['fixed']))]
         if g['w1c']:
-            rd.append((g['name'] + '_ACKRB_OK', '1'))
-        if g['fname']:
-            rd += [(g['fname'] + n[len(g['name']):], v) for n, v in rd]
-        for n, v in rd:
-            if n in defined:
-                die('register macro %s twice' % n)
-            defined[n] = v
+            rd.append((n + '_ACKRB_OK', '1'))
+        for m, v in rd:
+            if m in defined:
+                die('register macro %s twice' % m)
+            defined[m] = v
         out += block(rd)
         for r in g['rows']:
             if not r['_field']:
                 continue
             d = field_defs(r, g, defined)
-            if g['fname'] and r['field']:
-                d += field_defs(r, g, defined, g['fname'] + '_' + cname(r['key'].split('.')[-1]))
             if d:
                 out += comment_of(r)
                 out += block(d)

@@ -18,6 +18,7 @@
 #include "ip/colour/colour_sharp.h"   /* SHARP_* settings */
 #include "ip/colour/colour_srgb.h"    /* COLOUR_GAMMA_* */
 #include "ip/colour/srgb.h"           /* COLOUR_SRGB_IMAGE */
+#include "ip/in/in.h"                 /* IN_VGA_AUTO_* */
 #include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_tiles.h"
 #include "kernel/k.h"
@@ -139,6 +140,36 @@ STATIC_ASSERT(MENU_VAL_FIELDS_WAY_CLEAN == FIELDS_WAY_CLEAN, "Clean is the way o
 #define MEM_ROWS_SET(use, v) ((void)(use), (void)(v))
 #endif
 
+/*
+ * the page Source of the analog input (spec/osd/README.md "Rows of the analog input"): its six
+ * value rows are one block of slots, in the order SVC_VGA_ROW_*
+ */
+#if SILMA_VGA_IN
+#if SILMA_FRAMEMEM
+#error "one page can open in place of Source: no image has the analog input and a frame memory"
+#endif
+#define VGA_SLOT      BOARD_MENU_SLOT_VGA_AUTO
+#define VGA_PUT(s, v) svc_vga_row_put((uint8_t)((s) - VGA_SLOT), v)
+STATIC_ASSERT(BOARD_MENU_SLOT_VGA_COLOUR - (VGA_SLOT + SVC_VGA_ROW_COLOUR) == 0u &&
+		      BOARD_MENU_SLOT_VGA_H - (VGA_SLOT + SVC_VGA_ROW_H) == 0u &&
+		      BOARD_MENU_SLOT_VGA_V - (VGA_SLOT + SVC_VGA_ROW_V) == 0u &&
+		      BOARD_MENU_SLOT_VGA_CLOCK - (VGA_SLOT + SVC_VGA_ROW_CLOCK) == 0u &&
+		      BOARD_MENU_SLOT_VGA_PHASE - (VGA_SLOT + SVC_VGA_ROW_PHASE) == 0u,
+	      "the rows of the analog input stand in the order of svc_vga_row()");
+STATIC_ASSERT(MENU_VAL_VGA_AUTO_NONE - IN_VGA_AUTO_NONE == 0u &&
+		      MENU_VAL_VGA_AUTO_ADJUSTING - IN_VGA_AUTO_RUNS == 0u &&
+		      MENU_VAL_VGA_AUTO_DONE - IN_VGA_AUTO_DONE == 0u &&
+		      MENU_VAL_VGA_AUTO_TOO_DARK - IN_VGA_AUTO_DARK == 0u &&
+		      MENU_VAL_VGA_AUTO_NO_CHANGE - IN_VGA_AUTO_UNSURE == 0u &&
+		      MENU_ACTION_RUNS - IN_VGA_AUTO_RUNS == 0u,
+	      "the words of Auto adjust are the results in their order");
+#else
+#define VGA_SLOT      0u
+#define VGA_PUT(s, v) ((void)(s), (void)(v), E_ARG) /* never reached: IS_VGA_S() */
+#endif
+#define IS_VGA_S(s)  (SILMA_VGA_IN && (uint8_t)((s) - VGA_SLOT) < SVC_VGA_ROWS)
+#define IS_ACTION(k) (SILMA_VGA_IN && (k) == MENU_ROW_ACTION)
+
 /* L12: the one state of the service; the bench reads it by symbol (DEBUG images) */
 static struct {
 	uint8_t err;    /* E_* of the start (a refused page table) */
@@ -157,6 +188,9 @@ static struct {
 	 */
 	uint8_t slot;
 	uint8_t old;
+#if SILMA_VGA_IN
+	uint8_t vrow; /* SVC_VGA_ROW_* the next key sample looks at */
+#endif
 } XDATA menu_svc;
 
 /* the time of each choice of the row Close after (spec/keys/timing.tsv idle_close*), 0 = none */
@@ -298,6 +332,8 @@ static uint8_t values_apply(uint8_t s)
 	uint8_t use = board_menu_use[s];
 	uint8_t v = osd_menu_value(s);
 
+	if (IS_VGA_S(s))
+		return VGA_PUT(s, v);
 	if (use == MENU_USE_BRIGHTNESS) {
 		/* the quick card shows it, the backlight takes it */
 		svc_osd_bright(v);
@@ -592,7 +628,8 @@ static void draw_flush(void)
 	d = pg->rows;
 	for (r = 0u; r < pg->count; r++, d++) {
 		k = d->kind;
-		if (k != MENU_ROW_NUMBER && k != MENU_ROW_ENUM && k != MENU_ROW_CONFIRM)
+		if (k != MENU_ROW_NUMBER && k != MENU_ROW_ENUM && k != MENU_ROW_CONFIRM &&
+		    !IS_ACTION(k))
 			continue;
 		/*
 		 * the compact card hides the other rows' cells: their values wait for its end. Its
@@ -689,8 +726,62 @@ static void source_page(struct menu_change XDATA *c)
 	osd_menu_stand_in(p);
 	osd_menu_change(c);
 }
+#elif SILMA_VGA_IN
+/* the value of row @n of the analog input's page as it is now */
+static void vga_row_in(uint8_t n)
+{
+	uint8_t v = svc_vga_row(n);
+
+	/* SV_NONE: the picture went, the page keeps what it shows and takes no key */
+	if (v == SV_NONE || v == osd_menu_value((uint8_t)(VGA_SLOT + n)))
+		return;
+	(void)osd_menu_set_value((uint8_t)(VGA_SLOT + n), v);
+	menu_svc.draw |= MENU_DRAW_VALUES;
+}
+
+/*
+ * a page Source that opens is the analog input's while its picture stands, with the values of
+ * now; @c is then of that page
+ */
+static void source_page(struct menu_change XDATA *c)
+{
+	uint8_t p = osd_menu_page();
+	uint8_t n;
+
+	if ((c->bits & (MENU_CH_OPEN | MENU_CH_PAGE)) == 0u)
+		return;
+	if (p != BOARD_MENU_PAGE_COLOUR && p != BOARD_MENU_PAGE_VGA)
+		return;
+	p = BOARD_MENU_PAGE_COLOUR;
+	if (svc_vga_page() != 0u) {
+		p = BOARD_MENU_PAGE_VGA;
+		for (n = 0u; n < SVC_VGA_ROWS; n++)
+			vga_row_in(n);
+	}
+	osd_menu_stand_in(p);
+	osd_menu_change(c);
+}
+
+/*
+ * the shown page follows the input: an automatic adjustment ends and moves the numbers, DDC/CI
+ * sets them. One row at each key sample: the whole page in 6 of them
+ */
+static void vga_page_tick(void)
+{
+	if (osd_menu_page() != BOARD_MENU_PAGE_VGA || osd_menu_state() == MENU_ST_CLOSED ||
+	    osd_menu_state() == MENU_ST_QUICK)
+		return;
+	vga_row_in(menu_svc.vrow);
+	menu_svc.vrow++;
+	if (menu_svc.vrow >= SVC_VGA_ROWS)
+		menu_svc.vrow = 0u;
+}
 #else
 #define source_page(c) ((void)(c))
+#endif
+
+#if !SILMA_VGA_IN
+#define vga_page_tick() ((void)0)
 #endif
 
 /* one change record of lib/osd_menu to the consumers and the OSD */
@@ -850,10 +941,11 @@ void svc_menu_tick(uint16_t now_ms) BANKED
 	 * (spec/osd/README.md "Input rows in DP builds")
 	 */
 	if (MENU_HAS(MENU_USE_INPUT_SEL) && osd_menu_pending() == 0u &&
-	    osd_menu_value(BOARD_MENU_SLOT_INPUT_SEL) != svc_input_menu()) {
-		(void)osd_menu_set_value(BOARD_MENU_SLOT_INPUT_SEL, svc_input_menu());
+	    osd_menu_value(BOARD_MENU_SLOT_INPUT_SEL) != svc_input_asked()) {
+		(void)osd_menu_set_value(BOARD_MENU_SLOT_INPUT_SEL, svc_input_asked());
 		menu_svc.draw |= MENU_DRAW_VALUES;
 	}
+	vga_page_tick();
 	if (osd_menu_tick(now_ms, idle_now()) != 0u)
 		react();
 	else if (menu_svc.draw != 0u)

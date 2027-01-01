@@ -248,11 +248,57 @@ static void replay(void)
 		       pd_sink_dp(0) == PD_DP_CONFIGURED,
 	       "configure without VDO -> NAK, mode kept");
 	sent();
-	/* DP Configure as UFP_D without DP signalling */
-	EXPECT(rx(VDM2(6u), CONFIG_REQ, 0x00000402ul) == PD_ACT_SEND &&
+	/* signalling 2 and up: the faster rates, which the mode of this sink does not offer */
+	EXPECT(rx(VDM2(6u), CONFIG_REQ, 0x0000040Aul) == PD_ACT_SEND &&
 		       out()->obj[0] == 0xFF018191ul,
-	       "configure without DP signalling -> NAK");
+	       "configure with signalling 2 -> NAK");
 	sent();
+	EXPECT(rx(VDM2(7u), CONFIG_REQ, 0x00000422ul) == PD_ACT_SEND &&
+		       out()->obj[0] == 0xFF018191ul && pd_sink_dp(0) == PD_DP_CONFIGURED,
+	       "configure with signalling 8 -> NAK, mode kept");
+	sent();
+}
+
+/* one DP Configure of an entered mode: the answer and the pin assignment taken (0 = refused) */
+static void config_case(uint32_t vdo, uint8_t want)
+{
+	unsigned int id;
+	uint8_t pin = 0xFFu;
+	uint8_t dp;
+
+	start();
+	id = enter_dp(contract(CAPS_HDR(0u)));
+	/* back to USB: entered, not configured */
+	EXPECT(rx(VDM2(id), CONFIG_REQ, 0ul) == PD_ACT_SEND, "back to USB");
+	sent();
+	EXPECT(rx(VDM2((id + 1u) & PD_HDR_ID_M), CONFIG_REQ, vdo) == PD_ACT_SEND, "answered");
+	EXPECT(out()->obj[0] == (want != 0u ? 0xFF018151ul : 0xFF018191ul), "%08lX: answer %08lX",
+	       (unsigned long)vdo, (unsigned long)out()->obj[0]);
+	sent();
+	dp = pd_sink_dp(&pin);
+	EXPECT(dp == (want != 0u ? PD_DP_CONFIGURED : PD_DP_ENTERED) && pin == want,
+	       "%08lX: state %u, pin %02X", (unsigned long)vdo, dp, pin);
+}
+
+/*
+ * The forms of DP Configure in the field: signalling 1, or 0 as Linux from 6.7 on sends it when its
+ * kernel runs the port; the pin assignment in bits 15:8, or in bits 23:16 as old sources send it.
+ */
+static void configure_forms(void)
+{
+	config_case(0x00000406ul, PD_PIN_C);
+	config_case(0x00000402ul, PD_PIN_C);
+	config_case(0x00000802ul, PD_PIN_D);
+	config_case(0x0000040Aul, 0u);
+	config_case(0x00000412ul, 0u);
+	config_case(0x0000043Eul, 0u);
+	config_case(0x00040006ul, PD_PIN_C);
+	config_case(0x00040002ul, PD_PIN_C);
+	config_case(0x00100406ul, PD_PIN_C); /* bits 15:8 count when they are set */
+	config_case(0x00040106ul, 0u);       /* a pin assignment the board does not offer */
+	config_case(0x000C0006ul, 0u);       /* two at once */
+	config_case(0x00000006ul, 0u);
+	config_case(0x00000405ul, 0u); /* this port as DFP_D */
 }
 
 /*
@@ -687,6 +733,7 @@ int main(void)
 	timers();
 	tx_fail();
 	detach();
+	configure_forms();
 	hpd_told();
 	attention_lost();
 	return expect_summary("pd");

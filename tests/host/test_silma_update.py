@@ -17,6 +17,8 @@ every reply and the flash (spec/update/protocol.md UP.T.MODEL).
   * refusals before any write: another board, a newer loader, a broken package, a downgrade
   * a slot written over since its STAGED record: reported empty, --previous asked again, the slot free for it,
     the fallback works afterwards (UP.T.HOLD)
+  * ./silma update (tools/silmalib/device.py): without a spare in the device it says so before the person is asked; with --previous
+    both packages go in; a wrong one, or an image that has not confirmed itself, stops before anything is armed
   * protocol refusals of the target: ARM on the confirmed image's slot, a data write with a bad CRC-16, a data
     write over programmed bytes (UP.T.IDEM), COMMIT with the wrong CRC
 
@@ -26,6 +28,7 @@ import ctypes
 import os
 import random
 import sys
+import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'tools'))
@@ -33,6 +36,7 @@ import fwpkg  # noqa: E402
 import fwupd_proto as U  # noqa: E402
 import fwupd_target as T  # noqa: E402
 import silma_update as S  # noqa: E402
+from silmalib import device as D  # noqa: E402
 
 P, F = U.P, fwpkg.F
 fails = 0
@@ -70,6 +74,37 @@ def board(sim, vec, name='old'):
         img[bank * lay['bank']:(bank + 1) * lay['bank']] = live[at + 1:at + 1 + lay['bank']]
     sim.load(img)
     return bytes(img)
+
+
+def silma_update(t, packages, answer='write'):
+    """./silma update PACKAGE [--previous OLD_PACKAGE] on the fake board @t, packages = their bytes -> (exit status, what it said)"""
+    said = []
+
+    class Cable:
+        usb_c = False
+        sleep = staticmethod(t.sleep)
+        clock = staticmethod(lambda: t.clock)
+
+        def xfer(self, addr, data, n=0):
+            check(addr == P['ci_addr'], './silma update talks to 0x%02X' % addr)
+            return t.read(n) if n else t.write(bytes(data))
+
+    class Person:
+        @staticmethod
+        def say(text='', indent=0):
+            said.append(text)
+
+        @staticmethod
+        def line(prompt, idle=None):
+            said.append(prompt)
+            return answer
+    with tempfile.TemporaryDirectory() as d:
+        names = []
+        for i, pkg in enumerate(packages):
+            names.append(os.path.join(d, '%d.slmp' % i))
+            with open(names[-1], 'wb') as fh:
+                fh.write(pkg)
+        return D.run(D.Commands(Cable(), Person(), os.path.join(d, 'copies'), ROOT), 'update', names), '\n'.join(said)
 
 
 def outside_same(before, after):
@@ -410,6 +445,42 @@ def main():
         for _ in range(F['tries'] + 1):
             t.boot_up()
         check(t.running == old_id and sim.scan()['bad'] == new_id, 'hold: fallback to old (%s)' % t.boots)
+
+        # ---- the same through ./silma update
+        def armed(t):
+            return any(len(p) > 1 and p[1] == P['vcp_ctrl'] for p in t.log)
+        t, c, before = fresh()
+        rc, said = silma_update(t, [pk['new']], 'no')
+        check(rc == 1 and 'NO SPARE' in said and '--previous' in said and not armed(t), './silma update, no spare, no: %s' % said)
+        rc, said = silma_update(t, [pk['new'], pk['new']])
+        check(rc == 1 and 'not the one of the Silma' in said and not armed(t), './silma update, a wrong old package: %s' % said)
+        rc, said = silma_update(t, [pk['new'], pk['old']])
+        check(rc == 0 and 'NO SPARE' not in said and 'stays as the spare' in said and t.running == new_id, './silma update --previous: %s' % said)
+        check(c.staged() == [old_id, new_id] and outside_same(before, sim.dump()), './silma update --previous: both packages in')
+        rc, said = silma_update(t, [pk['new']])
+        check(rc == 0 and 'nothing to do' in said, './silma update, the same image again: %s' % said)
+        t, c, before = fresh()
+        rc, said = silma_update(t, [pk['new']])
+        check(rc == 0 and 'NO SPARE' in said and 'stays as the spare' not in said and t.running == new_id, './silma update without a spare: %s' % said)
+        t, c, before = fresh()
+        S.upload(c, pk['old'], stage_only=True, no_fallback=True)
+        rc, said = silma_update(t, [pk['new']])
+        check(rc == 0 and 'NO SPARE' not in said and t.running == new_id, './silma update, the spare is in the device: %s' % said)
+        t, c, before = fresh(crash_ids=(old_id,))
+        rc, said = silma_update(t, [pk['new'], pk['old']])
+        check(rc == 1 and 'runs well' in said and not armed(t), './silma update, never confirmed: %s' % said)
+
+        # a board that never answers again: an end, and words that fit a device without a spare
+        for pkgs, want in (([pk['new']], 'If the screen stays dark'), ([pk['new'], pk['old']], 'keeps a Silma that works')):
+            t, c, before = fresh()
+            boot_up = t.boot_up
+
+            def gone(*a, boot_up=boot_up, t=t, **kw):
+                boot_up(*a, **kw)
+                t.dead = True
+            t.boot_up = gone
+            rc, said = silma_update(t, pkgs)
+            check(rc == 1 and 'does not answer after the commit' in said and want in said, './silma update, silent after the commit: %s' % said)
 
         # ---- refusals before any write
         t, c, before = fresh()

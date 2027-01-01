@@ -741,7 +741,7 @@ and 51769 before its LED page), the first board 13 pages and 56669 bytes (2026-1
 
 A board with a frame memory (`spec/board/<board>_mem_never_write.tsv` is there: tools/osd_design.py `board_memory()`) has one page more,
 `fields`, from the overlay `menu_mem.tsv` over `menu.tsv`. It stands in for the page Source (`colour`; `STAND_INS`): the same title, the
-same first rows with the same value slots, then
+same first row (a row that two of these pages have is one value slot), then
 
 | row | values | setting (`../settings/values.tsv`) |
 |---|---|---|
@@ -749,10 +749,45 @@ same first rows with the same value slots, then
 
 What the two do: `../board/rtd2556t_97.md` "Two fields in the memory". No row names the page. The firmware (svc/svc_menu.c `source_page()`)
 puts it in the place of Source when one of the two opens while an interlaced picture is shown out of the memory, and Source in its
-place when none is; a page that is open stays until it is left [a row that did nothing would mislead, and a page that changes under the cursor too]. The selected row stays the same; where the other page is shorter it is Back. Only images with `FRAMEMEM=1` have
+place when none is; a page that is open stays until it is left [a row that did nothing would mislead, and a page that changes under the cursor too]. The row number that is selected stays the same; where the other page is shorter it is Back. Only images with `FRAMEMEM=1` have
 that picture: every image of the board has the page in its stream, the others never open it.
 
 The page is one of the two last ones of the menu set, so the pages after them (`details` and on) are two higher than on the first board.
+
+## Rows of the analog input
+
+The images with `VGA=1` (`../vga/README.md` "Builds") have menus of their own: `tools/osd_design.py` INPUTS `vga` (beside HDMI), `vga_mute` (the
+same without the audio output) and `dp_vga` (beside HDMI and USB-C). Two overlays make them.
+
+**Names** (`menu_hdmi_vga.tsv`, `menu_dp_vga.tsv`): the rows of "Input rows in DP builds" with VGA as the last name: menu / Input
+`Auto | HDMI | VGA` or `Auto | HDMI | USB-C | VGA`, details / Input, and the labels of the signal, no signal and refused cards. The choice index is
+the select code in every image: `SVC_INPUT_VGA` is 2 beside HDMI alone and 3 with USB-C (checked in svc/svc_input.c). With Auto the no
+signal card says `HDMI/VGA`, with three inputs `All inputs` [three names do not fit the card].
+
+**The page** (`menu_vga.tsv`): `vga` stands in for the page Source (`colour`; `OPENS_FOR`) as `fields` does below, under the same title, but its
+rows are its own:
+
+| row | values | what it does |
+|---|---|---|
+| Source / Auto adjust | nothing, Adjusting, Done, Too dark, No change | `in_vga_auto()`: clock, phase and place from the picture |
+| Source / Auto colour | the same | the levels, with a white in the picture |
+| Source / Left / right, Up / down | 0 ... 100 | the place of the picture, 50 = the timing's own |
+| Source / Clock | 0 ... 100 | samples of a line, 50 = the timing's own number |
+| Source / Phase | 0 ... 63 | when a pixel is sampled |
+| Source / RGB range | Auto, Limited, Full | the row of the page Source, one value slot for both: the setting acts on every input |
+
+They are the VCP codes of `../ddcci/README.md` "Analog input", with the same ranges. The input keeps the numbers for each timing, not the settings store
+under its own rows, so `../menu/consumers.tsv` names no store row. svc/svc_menu.c `source_page()` puts the page in the place of Source when one of the
+two opens while an analog picture stands (`svc_vga_page()`), with the cursor on its first row; a page that is open stays until it is left. While it is open
+one row is read back at each key sample, so the numbers an adjustment finds, or DDC/CI sets, come by themselves. When the picture goes, the page keeps what
+it shows and takes no change. The two action rows: `../keys/README.md` "Action row".
+
+HDR, VRR and AMD VRR are not on this page: an analog source has none. The page Signal of the image beside HDMI has no row VRR (`menu_hdmi.tsv`),
+as the names of the inputs take its OSD memory: 65 words over at 90 degrees (`osd_design.layout_pages`). With three inputs the first page has 68 words
+left, so the margin of that image is 48 (`style.tsv sram_headroom_dp_vga_words`): with more the menu would get smaller text than the cards.
+
+Their page streams are not in the repository. The build makes one when it is needed (`tools/gen_pair.py osd NAME`, `build/pair/`), as for
+another panel below, from the letters of `letters_inter.txt` and not from the tile files, so a change of a page needs no new files for them [three more copies of 50 KB for images that no board has yet]. The host tests take the names of the rows alone (`tools/gen_osd_page.py --names`). They pass in the emulator only.
 
 ## Page Source with a frame memory
 
@@ -772,9 +807,13 @@ shows the plain page.
 
 VRR and AMD VRR (`design:vrr`) are the rows that the images with the audio output have on their page Source. With either one On the
 display follows the source; AMD VRR also offers the range in the EDID. A change is in force at its OK and makes the source start anew:
-the picture and the menu go away for a moment. An interlaced picture is not followed, so its page does not have them, and neither has
-the plain page: it is the page of a board whose memory does not answer, by a fault or because its chip has none
-(`../board/rtd2556t_97.md` "Without an answer"). Both settings act there too when they were stored earlier.
+the picture and the menu go away for a moment. An interlaced picture is not followed, so its page does not have them.
+
+The plain page is the one of a board whose memory does not answer, by a fault or because its chip has none
+(`../board/rtd2556t_97.md` "Without an answer"), and of any board until its memory has been tried. `menu_mem.tsv` gives it the rows VRR and
+AMD VRR, which need no memory, with the same two value slots: RGB range, VRR, AMD VRR, Back. An interlaced input has this page too
+then, as on the first board. An image of such a board that leaves the memory out (`FRAMEMEM=0`, for trials only) has the rows, but no
+service makes its source start anew: VRR is in force from the next lock on, and the EDID does not change.
 
 ## Page stream of another panel
 

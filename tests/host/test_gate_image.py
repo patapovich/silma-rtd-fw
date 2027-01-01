@@ -6,9 +6,10 @@ made-up linker outputs and the real budget.toml: code bank 5 bytes inside [areas
 a byte in the board's HDCP key sector 0x5F000 (hw/boards/pcb800869.conf, never written), a byte below
 bank5_start, a bank 6 byte outside bank6_start..bank6_end and a byte at 0x80000 and up (above code bank 7,
 "Bank 7") fail; a bank 5 that holds more bytes than its budget fails; an image
-without bank 5 bytes says so and passes. Rule DATA: IDATA (ISEG) inside budget [idata] start..0xFF passes, ISEG
+without bank 5 bytes says so and passes. Rule CODE: a release image is measured whole, all banks together and without the
+menu's pictures, against the number of its board; a DEBUG image by its bytes in bank 0. Rule DATA: IDATA (ISEG) inside budget [idata] start..0xFF passes, ISEG
 in the stack (from 0x80) or past 0xFF fails."""
-import binascii, os, subprocess, sys, tempfile
+import binascii, os, subprocess, sys, tempfile, tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 GATE = os.path.join(ROOT, 'tools', 'gates', 'gate_image.py')
@@ -39,9 +40,9 @@ def area_map(areas):
     return '\n'.join(out)
 
 
-def run(addrs, areas=None, layout=None, xram=None, marker=None, first=0x00, noi=''):
+def run(addrs, areas=None, layout=None, xram=None, marker=None, first=0x00, noi='', debug='0', board='pcb800869', rels=None):
     """gate_image over a map of @areas (default empty) and an image that holds a byte at each of @addrs plus a small
-    bank 0, whose first byte is @first"""
+    bank 0, whose first byte is @first; @rels = the linked modules {name: text of its .rel}"""
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, 'img.map'), 'w').write(area_map(areas or {}))
         with open(os.path.join(d, 'img.noi'), 'w') as fh:
@@ -49,7 +50,12 @@ def run(addrs, areas=None, layout=None, xram=None, marker=None, first=0x00, noi=
         rec = bytes([1, 0, 0, 0, first])
         with open(os.path.join(d, 'img.ihx'), 'w') as fh:
             fh.write(':%s%02X\n' % (rec.hex().upper(), -sum(rec) & 0xFF) + ihx({**dict.fromkeys(range(0x0001, 0x0100), 0), **(addrs if isinstance(addrs, dict) else dict.fromkeys(addrs, 0))}))
-        p = subprocess.run([sys.executable, GATE, d, 'img', BUDGET, '--debug', '0', '--lab', '0',
+        obj = os.path.join(d, 'obj')
+        os.mkdir(obj)
+        for name, text in (rels or {}).items():
+            with open(os.path.join(obj, name + '.rel'), 'w') as fh:
+                fh.write(text)
+        p = subprocess.run([sys.executable, GATE, d, 'img', BUDGET, '--debug', debug, '--lab', '0', '--board', board, '--obj', obj,
                             '--report', os.path.join(d, 'r.txt')] + (['--layout', layout] if layout else []) +
                            (['--xram', xram] if xram else []) + (['--marker', marker] if marker else []),
                            capture_output=True, text=True)
@@ -114,6 +120,25 @@ check(rc == 0 and 'WARN BANK5' in rep and 'above 85 % of the bank 5 budget 28672
 rc, rep = run(range(0x58000, 0x5F001))
 check(rc == 1 and 'exceed the bank 5 budget of 28672' in rep and 'first at 0x5F000' in rep,
       'one byte past a full bank 5 fails the budget and the area: %r' % rep)
+# CODE: the whole release image against the number of its board; 256 bytes of every image here are the small bank 0
+with open(BUDGET, 'rb') as fh:
+    BUD = tomllib.load(fh)
+LIMIT, BELOW = BUD['image']['limit_bytes']['pcb800869'], BUD['image']['warn_below_bytes']
+BANKS = [a for n in (1, 2, 3, 4, 6, 7) for a in range(n * 0x10000 + 0x8000, n * 0x10000 + 0xFE00)] + list(range(0x58000, 0x5F000)) + \
+    list(range(0x8000, 0xFE00))
+TILES = {'ip_osd_osd_tiles': 'A CSEG size 0 flags 0 addr 0\nA BANK2 size 3E8 flags 0 addr 0\n', 'ip_osd_osd_bar': 'A BANK5 size 7D0 flags 0 addr 0\n'}
+for what, n, kw, want, say in (
+        ('one byte under the warning', LIMIT - BELOW, {}, 0, None), ('in the last bytes', LIMIT - BELOW + 1, {}, 0, 'WARN CODE     %d bytes is less than' % (LIMIT - BELOW + 1)),
+        ('at the limit', LIMIT, {}, 0, 'WARN CODE'), ('past it', LIMIT + 1, {}, 1, 'FAIL CODE     %d bytes exceed the whole release image' % (LIMIT + 1)),
+        ('the pictures are not code', LIMIT + 1, {'rels': TILES}, 0, '%d bytes of code and 1000 of the menu' % (LIMIT - 999)),
+        ('a board without a number', LIMIT + 1, {'board': 'other'}, 0, 'has no row for the board other'),
+        ('a DEBUG image', LIMIT + 1, {'debug': '1'}, 0, 'of DEBUG bank 0 budget')):
+    # (a DEBUG image fills the banks and leaves bank 0 small)
+    rc, rep = run([a for a in BANKS if a > 0xFFFF][:n - 256] if 'debug' in kw else BANKS[:n - 256], **kw)
+    code = [ln for ln in rep.splitlines() if ln[5:9] == 'CODE' and ln[:4] in ('WARN', 'FAIL')]
+    check(rc == want and (say in rep if say else not code), 'whole image, %s: rc %d %r' % (what, rc, [ln for ln in rep.splitlines() if 'CODE' in ln]))
+rc, rep = run(range(0x100, BUD['code']['milestone_debug_bytes'] + 1), debug='1')
+check(rc == 1 and 'exceed the DEBUG bank 0 budget' in rep, 'a DEBUG image past its number in bank 0: %r' % rep)
 # DATA: IDATA above the stack
 rc, rep = run([], {'DSEG': (0x08, 0x40, 'REL,CON'), 'ISEG': (0xE8, 0x07, 'REL,CON')})
 check(rc == 0 and not fails_of(rep, 'DATA') and 'IDATA 7 bytes' in rep, 'ISEG at 0xE8 passes: %r' % rep)

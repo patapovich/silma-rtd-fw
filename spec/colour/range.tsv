@@ -1,7 +1,7 @@
 # RGB quantization range of the input and its expansion in the display path (design:range). ip/colour/colour_range.h
 # is generated from it (tools/gen_consts.py). The expansion runs in the YCbCr-to-RGB block of the display domain
 # (spec/chip/rl6492/regs.tsv CSC_*) with the identity matrix (behind the inverse luma matrix with a Sharpness step, spec/colour/luma.tsv): X = Round(gain x ((in12 x 16 + offset) / 4), 12) per
-# channel, 12-bit in and out (a sibling register text). The values below are computed, not taken from another firmware:
+# channel, 12-bit in and out. The values below are computed, not taken from another firmware:
 # (`table 0xF06E 1192` lists all 256 levels).
 name	value	unit	meaning
 auto	0	-	setting: limited when the source says so (AVI Q1:Q0), else by the video format (CTA-861 VIC: VIC 0 and 1 full, every other VIC limited), on a DP input by the range bit of its stream attributes; DVI inputs full

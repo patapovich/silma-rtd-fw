@@ -25,14 +25,18 @@
  */
 void clk_pll_on(void)
 {
-	reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_DOWN); /* power down */
-	reg_wr(P01_E0_REG, P01_E0_M_M49);                        /* M = 49 */
+	/* power down */
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_PWDN_MASK, CLK_M2PLL_CTRL_PWDN_DOWN);
+	reg_wr(CLK_M2PLL_MUL_REG, CLK_M2PLL_MUL_M_M49); /* M = 49 */
 	/* N = 2, output divider 1; applies M and N */
-	reg_wr(P01_E1_REG, P01_E1_O_DIV1 | P01_E1_N_N2);
+	reg_wr(CLK_M2PLL_DIV_REG, CLK_M2PLL_DIV_O_DIV1 | CLK_M2PLL_DIV_N_N2);
 	/* loop filter R and C, charge pump current */
-	reg_wr(P01_E4_REG, P01_E4_LPF_R_RUN | P01_E4_LPF_C_RUN | P01_E4_CP_I_RUN);
-	reg_upd(P01_E5_REG, P01_E5_VCORSTB_MASK, P01_E5_VCORSTB_RUN); /* VCO reset off */
-	reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_UP);        /* power on */
+	reg_wr(CLK_M2PLL_LOOP_REG,
+	       CLK_M2PLL_LOOP_LPF_R_RUN | CLK_M2PLL_LOOP_LPF_C_RUN | CLK_M2PLL_LOOP_CP_I_RUN);
+	/* VCO reset off */
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_VCORSTB_MASK, CLK_M2PLL_CTRL_VCORSTB_RUN);
+	/* power on */
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_PWDN_MASK, CLK_M2PLL_CTRL_PWDN_UP);
 }
 
 /**
@@ -42,9 +46,10 @@ void clk_pll_on(void)
  */
 void clk_pll_wd_pulse(void)
 {
-	reg_upd(P01_E5_REG, P01_E5_WDSET_MASK, P01_E5_WDSET_SET); /* watchdog set pulse */
-	hal_delay_us(WDSET_PULSE_US);                             /* >= 5 us */
-	reg_upd(P01_E5_REG, P01_E5_WDSET_MASK, P01_E5_WDSET_IDLE);
+	/* watchdog set pulse */
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_WDSET_MASK, CLK_M2PLL_CTRL_WDSET_SET);
+	hal_delay_us(WDSET_PULSE_US); /* >= 5 us */
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_WDSET_MASK, CLK_M2PLL_CTRL_WDSET_IDLE);
 }
 
 /**
@@ -59,8 +64,8 @@ void clk_pll_wd_pulse(void)
  */
 bool clk_pll_run(void)
 {
-	if (reg_ftest(P01_E5_WDO) != 0u) {
-		reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_DOWN);
+	if (reg_ftest(CLK_M2PLL_CTRL_WDO) != 0u) {
+		reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_PWDN_MASK, CLK_M2PLL_CTRL_PWDN_DOWN);
 		return false;
 	}
 	EA = 0;                                              /* a few microseconds */
@@ -102,7 +107,7 @@ void clk_pll_stop(void)
 	TL2 = LO8(T2_RELOAD_XTAL);
 	TH2 = HI8(T2_RELOAD_XTAL);
 	EA = 1;
-	reg_upd(P01_E5_REG, P01_E5_PWDN_MASK, P01_E5_PWDN_DOWN);
+	reg_upd(CLK_M2PLL_CTRL_REG, CLK_M2PLL_CTRL_PWDN_MASK, CLK_M2PLL_CTRL_PWDN_DOWN);
 }
 
 /**

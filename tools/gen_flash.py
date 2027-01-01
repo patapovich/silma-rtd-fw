@@ -131,8 +131,7 @@ def update_h(root, board):
         'board_id': 'the number of the board in image headers (%s)' % board_spec.IDS,
         'chip_id': 'the number of the chip in image headers (%s)' % board_spec.IDS,
         'home_bank': 'home bank of every image of the live slot', 'last_bank': 'last code bank of the live slot',
-        'old_keys_start': '%s of %s, a sector of the live slot: erased only after the key guard (UP.L1B.GUARD)' % (board_spec.KEYS, b.path),
-        'state_at': 'XDATA address of the state of the image\'s updater (kernel/upd_state_abs.s, UP.L.TSTATE)'}
+        'old_keys_start': '%s of %s, a sector of the live slot: erased only after the key guard (UP.L1B.GUARD)' % (board_spec.KEYS, b.path)}
     what.update((n, r['meaning']) for n, r in block.items())
     for n, p in own.items():
         what.setdefault(n + '_start', p.meaning)

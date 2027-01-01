@@ -35,6 +35,10 @@
 uint8_t svc_vrr_open(void) BANKED;
 uint16_t svc_vrr_plan(uint16_t cap_h, uint16_t win_h) BANKED;
 #if SILMA_VRR
+#if SVC_VRR_LOST_LINE
+/* 1: the measure of the coming timing gave a frame its first line back (svc/svc_hdmi.c) */
+extern uint8_t XDATA svc_vrr_short;
+#endif
 uint8_t svc_vrr_on(void) BANKED;
 void svc_vrr_publish(void) BANKED;
 void svc_vrr_fold(struct video_timing XDATA *pop) BANKED;
@@ -53,9 +57,8 @@ uint8_t svc_vrr_moved(void) BANKED;
  * @out: pops outside since @u.t_out
  * @steady: pops in a row that agree
  *
- * In an image with the frame memory it lies below the linker's window (kernel/mem_state_abs.s), and
- * the first pass of the main loop clears @hi and @out (svc/svc_fields.c); the others are written
- * before they are read.
+ * In an image with the frame memory the first pass of the main loop clears @hi and @out
+ * (svc/svc_fields.c); the others are written before they are read.
  */
 struct svc_vrr_win {
 	uint16_t lo;

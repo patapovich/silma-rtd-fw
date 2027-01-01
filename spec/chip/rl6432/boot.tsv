@@ -13,7 +13,6 @@ xram_last	0xF6FF	last byte of XRAM (8 KB in all): one byte in each page F4 to F6
 xram_link_first	0xE800	first byte of the linker's XRAM window, above the DDC RAMs
 xram_link_last	0xF6FF	last byte of the linker's XRAM window = xram_last
 frames_shared	yes	parameters, locals and temporaries of functions that are never active together share places (tools/frame_overlay.py, docs/banking.md "Frames at shared places"): the window is 1536 bytes smaller than on the RL6492. No row = no
-upd_state_at	0xDF00	XDATA address of the state of the image's updater (UP.L.TSTATE): the linker's window has no room for it
 ddcram_first	0xE000	DDC RAMs lie inside the XRAM: VGA E000, DDC0 E080, DDC1 E280, DDC2 E480, DDC3 E680, 256 bytes each (VGA 128). A served channel sends these bytes to the host, so no variable of the firmware may lie there
 ddcram_last	0xE77F	last byte of the DDC3 RAM
 movx_ri_page	MPAGE	MOVX @Ri takes its high address byte from MPAGE (SFR 0x92), as on the RL6492, not from P2 (read and write, P2 = 00)

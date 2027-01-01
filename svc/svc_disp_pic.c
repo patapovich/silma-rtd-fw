@@ -60,7 +60,7 @@ static struct {
 	uint8_t seek;   /* passes left that look for the blank of a change */
 	uint8_t todo;   /* PIC_TODO_*: settings changed, not written yet */
 	uint8_t form;   /* the conversions as written last, COLOUR_CSC_* */
-} COLD pic;
+} XDATA pic;
 
 STATIC_ASSERT(SVC_FMT_LIMITED - COLOUR_CSC_EXPAND == 0u && SVC_FMT_YCC - COLOUR_CSC_YCC == 0u &&
 		      SVC_FMT_YCC_601 - COLOUR_CSC_YCC_601 == 0u &&

@@ -40,6 +40,8 @@
  * @verdict: E_OK shown by the policy, E_POLICY refused with @dec, E_VIDEO nothing
  * @fed: the input service has a description of this input
  * @kept: in_vga_kept() that the settings service knows
+ * @asked: the action row of the menu page that asked for the last automatic adjustment,
+ * SVC_VGA_ROWS once its end was seen
  * @hold: a loss or a refusal waits since @t_hold
  * @t_hold: its start
  * @in: the description for the policy
@@ -55,6 +57,7 @@ static struct svc_vga_state {
 	uint8_t fed;
 	uint8_t hold;
 	uint8_t kept;
+	uint8_t asked;
 	uint16_t t_hold;
 	struct policy_in in;
 	struct policy_panel pan;
@@ -215,6 +218,67 @@ void svc_vga_put(uint8_t code, uint8_t v) BANKED
 		(void)in_vga_put(vga_vcp[i].what, v);
 	else if (v != 0u)
 		(void)in_vga_auto(vga_vcp[i].what);
+}
+
+/* what each value row of the menu page adjusts, in the order SVC_VGA_ROW_* */
+static const uint8_t CODE vga_rows[SVC_VGA_ROWS] = {
+	IN_VGA_PICTURE, IN_VGA_COLOUR, IN_VGA_H, IN_VGA_V, IN_VGA_CLOCK, IN_VGA_PHASE,
+};
+
+/**
+ * svc_vga_page() - a page Source opens: is it the analog input's
+ *
+ * The end of an earlier automatic adjustment is not shown again.
+ * Context: main (the menu service).
+ * Return: 1 while an analog picture stands, else 0.
+ */
+uint8_t svc_vga_page(void) BANKED
+{
+	if (in_vga_auto_result() != IN_VGA_AUTO_RUNS)
+		svc_vga.asked = SVC_VGA_ROWS;
+	return in_vga_adjustable();
+}
+
+/**
+ * svc_vga_row() - the value of a row of the menu page
+ * @row: SVC_VGA_ROW_*
+ *
+ * Context: main (the menu service).
+ * Return: the adjustment; for an action row what became of it (IN_VGA_AUTO_*), IN_VGA_AUTO_NONE
+ * when the page did not ask for it; SV_NONE without an analog picture.
+ */
+uint8_t svc_vga_row(uint8_t row) BANKED
+{
+	if (row >= SVC_VGA_ROWS || in_vga_adjustable() == 0u)
+		return SV_NONE;
+	if (row > SVC_VGA_ROW_COLOUR)
+		return in_vga_get(vga_rows[row]);
+	return row == svc_vga.asked ? in_vga_auto_result() : IN_VGA_AUTO_NONE;
+}
+
+/**
+ * svc_vga_row_put() - a key changed a row of the menu page
+ * @row: SVC_VGA_ROW_*
+ * @v: the new value; an action row begins its adjustment, whatever it is
+ *
+ * Context: main (the menu service).
+ * Return: E_OK, or why nothing changed: E_BUSY (an automatic adjustment runs), E_ARG (a clock the
+ * converter cannot make), E_VIDEO (no analog picture).
+ */
+uint8_t svc_vga_row_put(uint8_t row, uint8_t v) BANKED
+{
+	uint8_t err;
+
+	if (row >= SVC_VGA_ROWS)
+		return E_ARG;
+	if (row > SVC_VGA_ROW_COLOUR)
+		return in_vga_put(vga_rows[row], v);
+	if (in_vga_auto_result() == IN_VGA_AUTO_RUNS)
+		return E_BUSY;
+	err = in_vga_auto(vga_rows[row]);
+	if (err == E_OK)
+		svc_vga.asked = row;
+	return err;
 }
 
 /**

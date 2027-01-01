@@ -156,6 +156,16 @@ placed one address later. Differences and why:
   revision = major and minor number of the release version (`RELEASE_VERSION` in `tools/osd_design.py`; the host test
   compares them, so a new version also changes these two rows). The source's own OUI area 0x300-0x30B has no row: the
   source writes it.
+- Cells without a row: sources of DP 1.4 and later also read cells this receiver has no function for: stream compression 0x060,
+  self refresh 0x070, error correction 0x090 and 0x120, converters 0x092, panel replay 0x0B0, CEC 0x3000, tunneling 0xE0000, repeaters
+  0xF0000. They need no row: these ranges read 00 after every kind of start and keep no byte that is written to them
+  (tested at the first cell of each range), so they always say no. 0x2002-0x2005 and 0x200C-0x200F must
+  get no row either: 0x2002 follows 0x200 (one sink), and a 0 there could tell a source that no sink is present. 0x2211-0x2218 hold
+  bytes and start as 00.
+- 0x00E = 0, the shortest read interval, stays. A longer one does not keep a source from the status of its last link ("Missed
+  trainings" below), it only moves the moment: with 4 ms and with 8 ms such trainings were still missed when the extended capabilities
+  counted, since a source of revision 1.4 then waits 0.1 ms in the clock recovery whatever the byte says. Every training
+  would last 5 or 15 ms longer. A retimer in the source can change the byte on its way: a laptop's log has 04 there now and then.
 - 0x00E bit 7 = 0 (no extended capability field); 0x2200-0x220F are a plain copy of 0x000-0x00F (both others claim
   revision 1.4 at 0x2200 without the field bit, so a source does not read it).
 - The reference build offers 1.2 / HBR2 from a built-in value: the stored setting that picks the factory pair
@@ -210,6 +220,14 @@ link setting, pattern and five status reads fit into one step (without that hold
 that has no link, a plan takes up to 1 ms more per step.
 Fast source, one wake per ms of the 55 ms: 48 of 59 trained at the first try before, 59 with it. It costs
 no interrupt: the write interrupt of the AUX block would do no more (`docs/event_path.md` section 16).
+
+**Missed trainings.** With a trained link no pass holds the replies, and a pass that plans the picture of an HDMI input lasts up to some
+12 ms. A source that trains again by itself, without a power down before, can go through its whole training within that pass: 1.7 ms with
+0x00E = 0. It reads the status bytes of its last link, which say "done". The next pass then finds a link setting without a pattern, on
+lanes nobody set up, and the status goes to 0. The source does not look again and shows no picture (second training 283 to
+401 ms after the first). So when nothing more comes for 20 ms (`DP_MISSED_MS`) the source gets one HPD interrupt, as after a
+lost link: it reads its status and trains. A training that a pass saw run, also a failed one, is told nothing
+(host test `tests/host/test_dp_path.c`; not seen on the board).
 
 ## Input select (DP builds, `svc/svc_input.c`)
 

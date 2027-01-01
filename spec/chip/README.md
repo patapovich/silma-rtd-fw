@@ -30,8 +30,8 @@ Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, trial image
 section 5). Its table serves two things.
 
 - **The layer rule has a compiler behind it.** Gate `chipcompile` (`tools/gates/gate_chipcompile.sh`, alone: `make
-  compile-rl6432`) compiles every `svc/` and `lib/` module of a build against `chip/rl6432/`. An address-named macro
-  (`P9C_01_...`) or a register this table does not have stops the build. When a new inline verb fails the gate, either the
+  compile-rl6432`) compiles every `svc/` and `lib/` module of a build against `chip/rl6432/`. A register
+  this table does not have stops the build. When a new inline verb fails the gate, either the
   verb moves into a block's C file or the register gets its row here.
 - **It is the start of a port.** `rl6432/regs.tsv` holds, at that chip's addresses, the registers of the first level: core,
   watchdog, clocks, DDC channels with channel 3, debug slave, flash port, power groups, port pins, key ADC, and the eDP
@@ -86,11 +86,11 @@ generator stops with the name of the pin when one is missing.
 
 | column | content |
 |---|---|
-| `key` | unique row id: `SFR.<reg>.<field>`, `MCU.<addr>.<field>`, `P<page>.<reg>.<field>`; an index-port entry `P<page>.<port>[<index>].<field>`; a row without a field part describes the whole register (its reset and use; no field macros). Generated C names: the key in capitals, `.` -> `_`, `[nn]` -> `_Inn` (`P9D.63.psm` -> `P9D_63_PSM`) |
+| `key` | unique row id: `SFR.<reg>.<field>`, `MCU.<addr>.<field>`, `P<page>.<reg>.<field>`; an index-port entry `P<page>.<port>[<index>].<field>`; a row without a field part describes the whole register (its reset and use; no field macros). Generated C names: the key in capitals, `.` -> `_`, `[nn]` -> `_Inn` (`P9D.63.psm` -> `P9D_63_PSM`); with a functional name: the name and the last part of the key (`P38.D5.ctl` -> `EDPTX_CMU_CTRL_CTL`) |
 | `page` | `SFR`, `MCU` (XDATA FD00-FFFF), `XDATA` (RAM windows) or the scaler page (hex) |
 | `addr` | SFR direct address, or XDATA address (scaler register = page << 8 \| register); for an index-port entry the data-port address |
 | `port` | index of an index-port entry (empty for a directly addressed register) |
-| `name` | functional name of the register (section "Functional names"; on any row of the register, the same on all of them; empty = none yet): `tools/gen_regs.py` generates every register and field macro under it as well (`EDPTX_CMU_CTRL_CTL_MASK` beside `P38_D5_CTL_MASK`, the same access tokens); gate `gen` checks the prefix, the form (no page, address or die), one name per register and one register per name |
+| `name` | functional name of the register (section "Functional names"; on any row of the register, the same on all of them; empty = none yet): `tools/gen_regs.py` generates every register and field macro under it (`EDPTX_CMU_CTRL_CTL_MASK`) and none under the address; gate `gen` checks the prefix, the form (no page, address or die), one name per register and one register per name |
 | `field` | field name (empty: the whole-register row) |
 | `bits` | field bits in one byte: `hi:lo`, a single bit, or a comma list of parts with one access (`7:5,3`) |
 | `access` | `RW`, `RO`, `WO` (strobe or write-only), `W1C` (write 1 to clear), `RW4` (double-buffered: takes effect at its apply strobe), `RSV` (reserved), `-` (whole-register row). Spellings of the old tables: see the access table below |
@@ -114,8 +114,10 @@ draft's use and notes were merged into that row.
 ## Functional names (fixed prefix list)
 
 Code names register fields by function, not by address (`docs/DECISIONS.md`, 2026-12-07); the functional name of a
-row goes into a `name` column of `regs.tsv` (added in M1b) and the generator keeps the `P<pg>_<reg>_*` address
-names as aliases. Every functional name starts with one prefix of this fixed list, one per hardware block of the
+row goes into the `name` column of `regs.tsv`. A register with a name has no macros under its address; a register
+without one keeps the address name (`P9D_63_PSM_MASK`) and no code may use it (finding ADDRNAME of the gates): give it a
+name first, or, while its function is not known, leave it alone.
+Every functional name starts with one prefix of this fixed list, one per hardware block of the
 chip's register map:
 
 | prefix | block |
@@ -170,7 +172,8 @@ the name a register database gives and never a factory name.
 
 ## Generated names (`chip/<chip>/fields.h`, `sfr.h`)
 
-Per register `R` (scaler `P<pg>_<reg>`, MCU `MCU_<addr>`, SFR `SFR_<name>`, index-port entry `..._I<nn>`):
+Per register `R` (its functional name; SFR `SFR_<name>`; a register without a functional name: scaler `P<pg>_<reg>`, MCU
+`MCU_<addr>`, index-port entry `..._I<nn>`):
 `R_REG` (or `R_PORT_ADDR` + `R_INDEX`), `R_NOKEEP_MASK` (RO, RSV, W1C and WO bits: a field write does not read them
 back), `R_NOWR_MASK` (RO and RSV bits), `R_W1C_MASK`, `R_FIXED` (write values of the no-keep bits), `R_ACKRB_OK`
 (registers with W1C bits). Per field `F`: `F_REG`, `F_MASK`, `F_SHIFT` and `F_WIDTH` (contiguous fields), the access

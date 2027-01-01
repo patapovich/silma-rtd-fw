@@ -32,7 +32,7 @@
 
 /* the profile's bytes lie in register order, cmu from the last register down */
 #define WR_CMU(r) reg_wr(r##_REG, panel.cmu[(uint8_t)(EDPTX_CMU_F_REG - r##_REG)])
-#define WR_SSC(r) reg_wr(r##_REG, panel.ssc_set[(uint8_t)(r##_REG - P38_E1_REG)])
+#define WR_SSC(r) reg_wr(r##_REG, panel.ssc_set[(uint8_t)(r##_REG - EDPTX_SSC_PERIOD_HI_REG)])
 
 struct seq_ctx XDATA edptx_seq_ctx;
 
@@ -74,9 +74,9 @@ void edp_adc_bandgap(void)
 
 void edptx_pins_init(void)
 {
-	reg_wr(P10_19_REG, P10_19_FN_EDP_AUX_P);
-	reg_wr(P10_1A_REG, P10_1A_FN_EDP_AUX_N);
-	reg_wr(P10_1B_REG, P10_1B_FN_EDP_HPD);
+	reg_wr(SYS_PIN83_FN_REG, SYS_PIN83_FN_FN_EDP_AUX_P);
+	reg_wr(SYS_PINFN_PORT52_REG, SYS_PINFN_PORT52_FN_EDP_AUX_N);
+	reg_wr(SYS_PINFN_PORT53_REG, SYS_PINFN_PORT53_FN_EDP_HPD);
 }
 
 /* ---- off */
@@ -142,13 +142,14 @@ void edptx_aux_hpd_init(void)
 	reg_upd(EDPTX_OUT_TYPE_REG, EDPTX_OUT_TYPE_TYPE_MASK, EDPTX_OUT_TYPE_TYPE_EDP);
 	reg_upd(EDPTX_AUX_EN_REG, EDPTX_AUX_EN_EN_MASK, EDPTX_AUX_EN_EN_OFF);
 	/* the AUX PHY of this board: differential, no large termination */
-	reg_wr(P9D_61_REG, P9D_61_BYTE_BOARD);
-	reg_wr(P9D_62_REG, P9D_62_BYTE_BOARD);
-	reg_wr(P9D_66_REG, P9D_66_BYTE_BOARD);
-	reg_wr(P9D_67_REG, P9D_67_BYTE_BOARD);
-	reg_wr(P9D_A1_REG, P9D_A1_TO_REPLY);
+	reg_wr(EDPTX_AUX_SWING_REG, EDPTX_AUX_SWING_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_RX_MODE_REG, EDPTX_AUX_RX_MODE_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_RX_TERM_N_REG, EDPTX_AUX_RX_TERM_N_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_TX_TERM_REG, EDPTX_AUX_TX_TERM_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_TIMEOUT_REG, EDPTX_AUX_TIMEOUT_TO_REPLY);
 	reg_upd(EDPTX_AUX_RETRY_N_REG, EDPTX_AUX_RETRY_N_NUM_MASK, EDPTX_AUX_RETRY_N_NUM_RETRY_10);
-	reg_upd(P9D_F6_REG, P9D_F6_SYNCEND_MASK, P9D_F6_SYNCEND_MASK);
+	reg_upd(EDPTX_AUX_RX_ERR_CTRL_REG, EDPTX_AUX_RX_ERR_CTRL_SYNCEND_MASK,
+		EDPTX_AUX_RX_ERR_CTRL_SYNCEND_MASK);
 	/* the firmware makes each request; the start bit stays as it is */
 	reg_upd(EDPTX_AUX_TRAN_REG,
 		EDPTX_AUX_TRAN_ADDRONLY_MASK | EDPTX_AUX_TRAN_ALPM_MASK |
@@ -209,8 +210,8 @@ void edptx_phy_on(void)
 	reg_upd(EDPTX_SCR_REG,
 		EDPTX_SCR_SCR_MODE_MASK | EDPTX_SCR_EDP_MODE_MASK | EDPTX_SCR_CLK_INV_MASK,
 		EDPTX_SCR_SCR_MODE_DP | EDPTX_SCR_EDP_MODE_ON | EDPTX_SCR_CLK_INV_OFF);
-	reg_upd(P55_01_REG, P55_01_VCM_MASK, P55_01_VCM_V_1V0);
-	reg_upd(P55_02_REG, P55_02_ISEL_MASK, P55_02_ISEL_BOARD);
+	reg_upd(EDPTX_VCM_REG, EDPTX_VCM_VCM_MASK, EDPTX_VCM_VCM_V_1V0);
+	reg_upd(EDPTX_BIAS_REG, EDPTX_BIAS_ISEL_MASK, EDPTX_BIAS_ISEL_BOARD);
 	reg_upd(EDPTX_PAD_PDA_REG, EDPTX_PAD_PDA_PD_WEAK_MASK, EDPTX_PAD_PDA_PD_WEAK_OFF);
 	reg_upd(EDPTX_PAD_PDB_REG, EDPTX_PAD_PDB_PD_MASK, EDPTX_PAD_PDB_PD_OFF);
 	/* the CMU is on already */
@@ -222,13 +223,13 @@ void edptx_phy_on(void)
 	edptx_clk_on();
 	reg_upd(EDPTX_PHYRST_REG, EDPTX_PHYRST_RSTN_MASK, EDPTX_PHYRST_RSTN_RUN);
 	reg_wr(EDPTX_LANES_REG, EDPTX_LANES_LANES_ALL);
-	reg_upd(P55_61_REG, P55_61_Z0_MASK, P55_61_Z0_ALL);
+	reg_upd(EDPTX_Z0_TOP_REG, EDPTX_Z0_TOP_Z0_MASK, EDPTX_Z0_TOP_Z0_ALL);
 	reg_wr(EDPTX_Z0A_REG, EDPTX_Z0A_Z0_TERM_NOMINAL);
 	reg_wr(EDPTX_Z0B_REG, EDPTX_Z0B_Z0_TERM_NOMINAL);
 	reg_wr(EDPTX_DBLCUR_REG, EDPTX_DBLCUR_BYTE_ALL_2X);
 	reg_upd(EDPTX_BIST0_REG, EDPTX_BIST0_LANE0_SKEW_MASK | EDPTX_BIST0_LANE1_SKEW_MASK,
 		EDPTX_BIST0_LANE0_SKEW_NONE | EDPTX_BIST0_LANE1_SKEW_BOARD);
-	reg_upd(P38_86_REG, P38_86_SKEW_MASK, P38_86_SKEW_BOARD);
+	reg_upd(EDPTX_SKEW32_REG, EDPTX_SKEW32_SKEW_MASK, EDPTX_SKEW32_SKEW_BOARD);
 }
 
 uint8_t edptx_phy_check(void)
@@ -277,8 +278,8 @@ void edptx_set_drive(uint8_t drive, uint8_t preemph)
 	reg_upd(EDPTX_PRE_L2_REG, EDPTX_PRE_L2_PRE_MASK, preemph);
 	reg_upd(EDPTX_PRE_L1_REG, EDPTX_PRE_L1_PRE_MASK, preemph);
 	reg_upd(EDPTX_PRE_L0_REG, EDPTX_PRE_L0_PRE_MASK, preemph);
-	reg_wr(P55_57_REG, drive);
-	reg_wr(P55_58_REG, drive);
+	reg_wr(EDPTX_LANE_CUR0_REG, drive);
+	reg_wr(EDPTX_LANE_CUR1_REG, drive);
 }
 
 void edptx_training_begin(void) BANKED
@@ -298,10 +299,10 @@ void edptx_send_tps1(bool ssc)
 		reg_upd(EDPTX_CMU_CTRL_REG, EDPTX_CMU_CTRL_SSC_EN_MASK, EDPTX_CMU_CTRL_SSC_EN_OFF);
 	} else if ((reg_rd(EDPTX_CMU_CTRL_REG) & EDPTX_CMU_CTRL_SSC_EN_MASK) == 0u) {
 		/* period and step while the spread is off; a retraining keeps the spread */
-		WR_SSC(P38_E1);
-		WR_SSC(P38_E2);
-		WR_SSC(P38_E3);
-		WR_SSC(P38_E4);
+		WR_SSC(EDPTX_SSC_PERIOD_HI);
+		WR_SSC(EDPTX_SSC_PERIOD_LO);
+		WR_SSC(EDPTX_SSC_STEP_HI);
+		WR_SSC(EDPTX_SSC_STEP_LO);
 		reg_upd(EDPTX_CMU_CTRL_REG, EDPTX_CMU_CTRL_SPREAD_MASK | EDPTX_CMU_CTRL_SSC_EN_MASK,
 			EDPTX_CMU_CTRL_SPREAD_DOWN | EDPTX_CMU_CTRL_SSC_EN_ON);
 	}

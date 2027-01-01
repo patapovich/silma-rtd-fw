@@ -14,6 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "port/compiler.h"
+#include "lib/hdmi2_image.h"
 
 /* data buffer bytes: of the debug slave (OF-DDCCI-BUF) */
 #define DBGSLAVE_CI_DEPTH 16u
@@ -38,7 +39,8 @@
  * address 0x37 last; the buffer is kept (a 0x35 reply not read yet survives a turn without DDC/CI
  * traffic; phase 05's auto reset empties it at the first DDC/CI host write). The channel (FF22)
  * stays DDC1; in the images with the DP receiver the chip switches it to DDC0 when a host writes
- * there (over the AUX channel of the USB-C input), and it is back on DDC1 after each request.
+ * there (over the AUX channel of the USB-C input), in those with a second HDMI connector to DDC3,
+ * and it is back on DDC1 after each request.
  * Return: E_OK when CI is in force, E_BUSY when a 0x35 command is open and the debug protocol
  * stays (try again at a later tick).
  * Context: main context, not inside a C5 05 pause; BANKED: code bank 6.
@@ -105,5 +107,31 @@ uint8_t dbgslave_ci_poll(void) BANKED;
  * Context: main context, mode CI; BANKED: code bank 6.
  */
 void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n) BANKED;
+
+#if HDMI2_IMAGE
+/* the last host write came over the second HDMI connector (DDC3), and so did the read after it */
+extern bool XDATA dbgslave_ci_far;
+
+/**
+ * dbgslave_ci_far_busy() - is a request of the host at the second connector being served?
+ *
+ * Ends a request that takes too long (a write without its STOP, writes without a pause): the slave
+ * is back on DDC1 then, and stays there for 60 ms.
+ * Return: true from its first byte until its answer was read, or given up, or it needed none.
+ * Context: main context, mode CI, once after each poll; BANKED: code bank 6.
+ */
+bool dbgslave_ci_far_busy(void) BANKED;
+
+/**
+ * dbgslave_ci_first() - serve the first connector alone, or both again
+ * @on: true = the first connector alone, from the end of the request being served
+ *
+ * Context: main context, mode CI, every tick; BANKED: code bank 6.
+ */
+void dbgslave_ci_first(bool on) BANKED;
+#else
+#define dbgslave_ci_far        false
+#define dbgslave_ci_far_busy() false
+#endif
 
 #endif /* SILMA_IP_DBGSLAVE_CI_H */

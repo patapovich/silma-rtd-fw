@@ -23,10 +23,18 @@ first. A held key sends a repeat code (burst 9 ms, space 2.25 ms, burst) every 1
 | the factory firmware decodes NEC | windows of the page 23 writes fit the NEC times and nothing else |
 | sample period | (0x011D + 1) / 14.318 MHz = 19.97 us; the same divider before and after the MCU clock switch, so the decoder runs on the crystal |
 | `IR_DATA1` = command, `IR_DATA0` = its inverse | the factory firmware compares the two bytes as an inverse pair and its key table holds small numbers in `IR_DATA1` |
-| `IR_DATA3` = address, `IR_DATA2` = its inverse | by symmetry; the factory firmware does not check them |
+| `IR_DATA3` = address, `IR_DATA2` = its inverse | by symmetry; the factory firmware does not check them; the public driver of the same block takes the address from the lowest byte of its word, which fits |
 | the reference build decodes RC6 | `IR_VARIANT` rc6_en = 1, windows of RC6 |
 
 The extended NEC form (16-bit address, no inverse) is counted as a foreign remote.
+
+What a published driver of the same block adds (`PUB:bpi-w2/rtk_irda.c@6e6aefc3`; same registers, other chip, none of it tried here):
+
+- `IR_SAMPLE_*` hold the crystal clocks of a sample minus 1, 20 us there too. The time in which the block still looks for the
+  next part of a code is 50 ms there (2500 samples; the factory firmware here: 2560).
+- The six window registers that the maker sets are lower limits, 70 to 80 % of the nominal time; it leaves the upper limits open.
+- Raw store: a read gives one-bit samples, the oldest in the highest bit.
+- Its repeat window is 250 ms, the time chosen below.
 
 ## Windows
 

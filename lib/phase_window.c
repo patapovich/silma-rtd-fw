@@ -1,11 +1,8 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
-#include "chip/chip.h" /* CHIP_WORK_ABS */
 #include "lib/phase_window.h"
 
-#if !(defined(__SDCC) && CHIP_WORK_ABS) /* else kernel/mem_state_abs.s has it */
 struct phase_window XDATA phase_window;
-#endif
 
 /**
  * phase_window_start() - before the first step of a sweep

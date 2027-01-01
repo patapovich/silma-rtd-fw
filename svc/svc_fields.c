@@ -31,12 +31,7 @@
 /* the capture stops so long after another block is written, behind the end of a field */
 #define STOP_MS 1u
 
-#if defined(__SDCC) && CHIP_WORK_ABS
-STATIC_ASSERT(sizeof(struct svc_fields) <= X_FIELDS_ST_LEN, "the room in kernel/mem_state_abs.s");
-STATIC_ASSERT(sizeof(struct scaler_fields) <= X_FIELDS_UP_LEN, "the room in mem_state_abs.s");
-#else
 struct svc_fields XDATA svc_fields;
-#endif
 
 /* which of the two known values the CRC has now, or NEITHER */
 static uint8_t known(void)

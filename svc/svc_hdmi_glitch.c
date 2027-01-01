@@ -69,6 +69,19 @@ STATIC_ASSERT((HR2_TRIG_FORMAT & PKT_HELD) == 0u, "the held bit is free");
 #define TRIG_GET()  0u
 #endif
 
+/*
+ * a source that varies its frame rate and loses the first line of its frames (scaler_loose): the
+ * flags of the syncs are no trigger, and one pop alone that does not count is none either
+ */
+#define GLITCH_MAY_LOOSE (SILMA_VRR && SVC_VRR_LOST_LINE)
+#if GLITCH_MAY_LOOSE
+#define GLITCH_LOOSE()   (scaler_loose != 0u)
+#define RANGE_COUNTED(r) (GLITCH_LOOSE() ? (uint8_t)((r) & MEASURE_RANGE_OVERFLOW) : (uint8_t)(r))
+#else
+#define GLITCH_LOOSE()   false
+#define RANGE_COUNTED(r) (r)
+#endif
+
 static struct {
 	struct pop_vote vote; /* debounce of the watch pops (RXS_LOCKED) */
 	uint16_t t_pop;       /* tick of the newest watch pop, good or bad */
@@ -89,6 +102,9 @@ static struct {
 	uint8_t avi_now[HDMIRX_AVI_BYTES]; /* AVI bytes of the newest look */
 #if HDMIRX_VARY_IMAGE
 	uint8_t vary; /* HR2_VARY_*: what the source says about variable refresh */
+#endif
+#if GLITCH_MAY_LOOSE
+	bool odd_pop; /* scaler_loose: the last pop did not count */
 #endif
 } XDATA gl;
 
@@ -505,6 +521,14 @@ uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_
 	counting = result == MEASURE_WATCH_POP &&
 		   video_timing_counting(pop, count, POP_CLK_TOL_SHIFT);
 	svc_vrr_fold(pop); /* design:vrr: V totals the display follows are the held timing */
+#if GLITCH_MAY_LOOSE
+	if (counting || result == MEASURE_WATCH_IDLE || !gl.shown || !GLITCH_LOOSE()) {
+		gl.odd_pop = false;
+	} else if (!gl.odd_pop) {
+		gl.odd_pop = true;
+		return RX_LOOK_NONE;
+	}
+#endif
 	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE,
 			      gl.shown ? POP_STEP_SHOWN : POP_AGREE);
 	if (result == MEASURE_WATCH_ERROR)
@@ -537,7 +561,7 @@ bool svc_hdmi_glitch_faults(void) BANKED
 {
 	/* LAB C5 3A (test L15): the ride-through leaves the VS over-range out; else all count */
 	uint8_t range = (uint8_t)(measure_range_flags() & (uint8_t)~SVC_HDMI_LAB_RANGE_DROP);
-	bool fresh = (range & (uint8_t)~gl.range_seen) != 0u;
+	bool fresh = RANGE_COUNTED(range & (uint8_t)~gl.range_seen) != 0u;
 
 	gl.range_seen = range;
 	hr2_put8(HR2_RANGE_FLAGS, range);
@@ -547,7 +571,7 @@ bool svc_hdmi_glitch_faults(void) BANKED
 		TRIG_SET(HR2_TRIG_RANGE);
 		return true;
 	}
-	if (scaler_faults() != SCALER_FAULT_NONE) {
+	if (!GLITCH_LOOSE() && scaler_faults() != SCALER_FAULT_NONE) {
 		TRIG_SET(HR2_TRIG_SCALER_FAULT);
 		return true;
 	}

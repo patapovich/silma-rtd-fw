@@ -157,8 +157,7 @@ check(all(poke_ok(a, v) for a in (0xD700, 0xD71F, 0xD800, 0xD8F8, 0xD8FF, 0xDB40
       'RAM D700-D8FF and DB40-DFFF, any value')
 check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xD900, 0xDA00)), 'M3 state block D900-D9FF refused (PO.NO.M3)')
 check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xDD81, 0xDE00)), 'cell search state refused (PO.NO.LEARN)')
-check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xDD28, 0xDD78)), 'CEC frames refused (PO.NO.CECBUF)')
-check(all(poke_ok(a, 0x5A) for a in (0xDC90, 0xDD27, 0xDD80, 0xDE00, 0xDFFF)), 'the bytes around them stay poke scratch')
+check(all(poke_ok(a, 0x5A) for a in (0xDC90, 0xDD28, 0xDD80, 0xDE00, 0xDFFF)), 'the bytes around it stay poke scratch')
 check(not any(poke_ok(a, 0x5A, ALL) for a in range(0xDA00, 0xDB40)), 'HR / HR2 blocks DA00-DB3F refused (PO.NO.HR)')
 check(poke_ok(0xFE0E, 0x00) and poke_ok(0xFE0E, 0x01) and poke_ok(0xFE0F, 0x01), 'LED pins 0x00/0x01')
 check(not poke_ok(0xFE0E, 0x02) and not poke_ok(0xFE0F, 0x80), 'LED pins: other values refused')
@@ -172,6 +171,9 @@ for a in (0x0000, 0x00FF, 0x0200, 0x05FF, 0x0700, 0x0FFF, 0x1100, 0x3600, 0x3900
           0xE7FF, 0xFDC9, 0xFE68, 0xFF24, 0xFF25, 0xFF26, 0xFF30, 0xFF32, 0xFF34, 0xFF67, 0xFF68, 0xFF69, 0xFF70,
           0xFF7B, 0xFF81, 0xFF82, 0xFFF5, 0xFFF6, 0xFFFB, 0x3800, 0x5500, 0x9C01, 0x9D00, 0x2400):
     check(not read_ok(a), 'gates closed: peek 0x%04X refused' % a)
+for lo, hi in ((0x9C30, 0x9C6F), (0x9C80, 0x9C92), (0xBB30, 0xBB92)):
+    check(not any(read_ok(a, g=ALL) for a in range(lo, hi + 1)), 'keys of an HDCP transmitter 0x%04X-0x%04X are never read' % (lo, hi))
+check(all(read_ok(a, g=ALL) for a in (0x9C2F, 0x9C70, 0x9C7F, 0x9C93)), 'their neighbours on page 9C are')
 # M1a gates (spec/chip/rl6492/debug/edp/debug_peek_allow_panel.tsv)
 for a in (0x0009, 0x00F0, 0x00F1):
     check(read_ok(a), 'power-group control 0x%04X readable without a gate' % a)

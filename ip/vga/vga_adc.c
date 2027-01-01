@@ -11,9 +11,10 @@
 #include "ip/vga/vga.h"
 
 /*
- * belief: the pulse in pairs of clocks behind the trailing edge of H, by the back porch
- * of the mode in pairs: a long porch takes a fixed place, a short one ends before the picture. The
- * unit is not certain (OF-VGA-CLAMP): in single clocks the pulse ends earlier, never in the picture
+ * belief: the pulse in pairs of clocks behind the trailing edge of H,
+ * by the back porch of the mode in pairs: a long porch takes a fixed place, a short one ends before
+ * the picture. The unit is not certain (OF-VGA-CLAMP): in single clocks the pulse ends earlier,
+ * never in the picture
  */
 #define CLOCKS_A_PAIR 2u
 #define PORCH_LONG    18u
@@ -26,8 +27,8 @@
 #define CLAMP_LEN     6u
 #define CLAMP_NONE    0x0Au /* the end without a back porch */
 
-#define CLAMP_WR(R, v)                                                 \
-	((void)REG_CONST_CHECK(R##_PORT_ADDR != P00_5D_I00_PORT_ADDR), \
+#define CLAMP_WR(R, v)                                                        \
+	((void)REG_CONST_CHECK(R##_PORT_ADDR != VGA_CLAMP_G_START_PORT_ADDR), \
 	 reg_fwr(VGA_SYNC_PORT_ADDR_ADDR, R##_INDEX), reg_wr(R##_PORT_ADDR, v))
 
 static uint8_t XDATA clamp_end;

@@ -248,20 +248,6 @@ extern volatile uint8_t DATA k_cur_ev;
 #define X_BL_SYNC   0xDC90u
 #define BL_SYNC_LEN 149u /* bytes of struct bl_sync_log */
 /*
- * DEBUG builds (not LAB): the live values of the OSD info pages (svc/svc_osd_live.c), here because
- * the linker area has no room. DP builds DC90-DD7F: these images have neither the core test nor the
- * frame lock log; the others DE00-DEEF. Not cleared at boot: svc_osd_live_reset() clears it with
- * every page it opens. The release image with the USB-C input and the updater (layout L1b) has them
- * there too
- */
-#if defined(SILMA_DP) && SILMA_DP
-#define X_OSD_LIVE 0xDC90u
-#else
-#define X_OSD_LIVE 0xDE00u
-#endif
-#define OSD_LIVE_LEN 240u /* the room up to the cell search (DP) */
-
-/*
  * DEBUG builds (not LAB): the state of the cell search DD81-DDFF (svc/svc_hdmi_learn.c), behind the
  * marker byte DD80 of core test 3, here because the linker area has no room beside the audio output
  * (DEBUG DP) and the image updater (L1b); svc_hdmi_learn_init() clears it
@@ -272,44 +258,12 @@ extern volatile uint8_t DATA k_cur_ev;
 /* LAB builds: receiver event ring DE00-DEFF (svc/lab_ring.h, spec/video/lab_ring.tsv) */
 #define X_LAB_RING 0xDE00u
 /*
- * DEBUG builds (not LAB, not DP): the frames of the CEC bit engine DD28-DD77 (hal/cec_bit.h),
- * between the frame lock log and the marker byte DD80 of core test 3; not cleared at boot, read
- * only after a frame was written
- */
-#define X_CEC_BUF 0xDD28u
-/*
  * DEBUG builds (not LAB, not DP): the window of the spread spectrum sampler DF00-DF83 (C5 4E,
  * ip/edp/edp_ssc_dbg.c), at a page start: a one-byte index never leaves the page. Not cleared at
  * boot, valid after a sample. In layout L1b the linker area has no room for it beside the updater
  */
 #define X_SSC_WIN   0xDF00u
 #define SSC_WIN_LEN 132u /* 64 pairs and 4 status bytes (ip/edp/edp.h) */
-/*
- * RL6432, whose linker window has no room for it: the work arena (lib/work_arena.h) DBC0-DD7F,
- * kernel/work_arena_abs.s, and behind it the work structs of the fine tune and the slider bars
- * DD80-DDEB (lib/work_arena.h WORK_OWN). They lie over the audio output, the core test, the frame
- * lock log, the CEC frames and the cell search above, which no image of that chip has. Its layout
- * L1b images have the state of the updater (kernel/upd_state_abs.s) at DF00-DFBF, over the sampler
- * window; its images with the frame memory have the values of the memory's start and of interlaced
- * pictures at DFC0-DFFF, DEF0-DEFF and DDEC-DDF3 and the window of variable refresh at DDF4-DDFB
- * (kernel/mem_state_abs.s). Free there: DDFC-DDFF, in the other images those places too. Not
- * cleared at boot
- */
-#define X_UPD_LG        0xDF00u /* struct upd_log */
-#define X_UPD_CI        0xDF60u /* struct upd_ci_state */
-#define UPD_ST_LEN      96u     /* the room of each */
-#define X_MEM_ST        0xDFC0u /* struct svc_mem */
-#define X_MEM_ST_LEN    24u     /* its room; struct phase_window behind it */
-#define X_FIELDS_ST_LEN 32u     /* struct svc_fields at DFE0, behind both */
-#define X_FIELDS_UP_LEN 12u     /* struct scaler_fields at DEF0, scaler_store behind it */
-#define X_STORE_PIC_LEN 8u      /* struct scaler_pic at DDEC */
-#define X_VRR_WIN_LEN   8u      /* struct svc_vrr_win at DDF4, behind it */
-/*
- * Layout L1b images of the RL6492 with the USB-C input: the work arena DE00-DFBF
- * (kernel/work_arena_dp_abs.s), whose place in the linker's window the updater has. These images
- * have none of the other users of the two pages. Not cleared at boot
- */
-#define X_WORK_DP 0xDE00u
 /* LAB builds: options record D753-D755 (no-init; spec/edp/lab.md) */
 #define X_LAB_REC 0xD753u
 /* LAB builds: LAB block D8C0-D8FF (cleared at boot; spec/edp/lab.md) */

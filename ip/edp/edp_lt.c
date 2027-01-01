@@ -25,7 +25,7 @@
 		EDPTX_BIST0_BIST_REPEAT_ON | EDPTX_BIST0_TRAIN_PAT_TRAIN)
 
 /* one SSC period / step register from the profile bytes (panel.ssc_set: P38_E1 first) */
-#define WR_SSC(r) reg_wr(r##_REG, panel.ssc_set[(uint8_t)(r##_REG - P38_E1_REG)])
+#define WR_SSC(r) reg_wr(r##_REG, panel.ssc_set[(uint8_t)(r##_REG - EDPTX_SSC_PERIOD_HI_REG)])
 
 /* ---- link training */
 /**
@@ -117,10 +117,10 @@ void edptx_send_tps1(bool ssc)
 		reg_upd(EDPTX_CMU_CTRL_REG, EDPTX_CMU_CTRL_SSC_EN_MASK, EDPTX_CMU_CTRL_SSC_EN_OFF);
 	} else if ((reg_rd(EDPTX_CMU_CTRL_REG) & EDPTX_CMU_CTRL_SSC_EN_MASK) == 0u) {
 		/* period and step, written while SSC is off */
-		WR_SSC(P38_E1); /* tbase[11:8] */
-		WR_SSC(P38_E2); /* tbase[7:0] */
-		WR_SSC(P38_E3); /* step[15:8] */
-		WR_SSC(P38_E4); /* step[7:0] */
+		WR_SSC(EDPTX_SSC_PERIOD_HI); /* tbase[11:8] */
+		WR_SSC(EDPTX_SSC_PERIOD_LO); /* tbase[7:0] */
+		WR_SSC(EDPTX_SSC_STEP_HI);   /* step[15:8] */
+		WR_SSC(EDPTX_SSC_STEP_LO);   /* step[7:0] */
 		/*
 		 * down-spread, SSC on; bits 4:3 (modulator order, wave) keep their reset 0 =
 		 * first order, triangle: Silma never writes them, the bench depth was measured so

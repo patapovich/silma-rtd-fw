@@ -346,8 +346,8 @@ STATIC_ASSERT(SAME(MENU_VAL_LED_BRIGHTNESS_20, LED_BR_20) &&
  * the menu has the row Input; and the image can take what it asks for: one of a board with a second
  * HDMI connector without the frame memory cannot (lib/hdmi2_image.h), its row goes back to Auto
  */
-#define INPUT_ROW   (SILMA_DP || BOARD_HDMI2)
-#define INPUT_TAKEN (SILMA_DP || HDMI2_IMAGE)
+#define INPUT_ROW   (SILMA_DP || BOARD_HDMI2 || SILMA_VGA_IN)
+#define INPUT_TAKEN (SILMA_DP || HDMI2_IMAGE || SILMA_VGA_IN)
 
 /* the last svc_input_select() */
 #if HDMI2_IMAGE
@@ -358,8 +358,8 @@ uint8_t XDATA svc_hdmi_named;
 static uint8_t input_asked = 0xFFu;
 #endif
 
-#if SILMA_DP
-/* the DP build's input select (svc/svc_input.c): the request only */
+#if SILMA_DP || SILMA_VGA_IN
+/* the input select of an image with svc/svc_input.c: the request only */
 void svc_input_select(uint8_t sel)
 {
 	input_asked = sel;
@@ -368,7 +368,38 @@ void svc_input_select(uint8_t sel)
 /* the select asked or in force: the last request (never taken here), Auto before any */
 uint8_t svc_input_asked(void)
 {
-	return input_asked <= SVC_INPUT_DP ? input_asked : SVC_INPUT_AUTO;
+	return input_asked != 0xFFu ? input_asked : SVC_INPUT_AUTO;
+}
+#endif
+
+#if SILMA_VGA_IN
+/* the analog input (svc/svc_vga.c): a picture stands, its rows, what the next put says */
+static struct {
+	bool on;
+	uint8_t row[SVC_VGA_ROWS];
+	uint8_t err;
+	uint8_t opened;
+	uint8_t puts;
+} an;
+
+uint8_t svc_vga_page(void)
+{
+	an.opened++;
+	return an.on ? 1u : 0u;
+}
+
+uint8_t svc_vga_row(uint8_t row)
+{
+	return an.on ? an.row[row] : SV_NONE;
+}
+
+uint8_t svc_vga_row_put(uint8_t row, uint8_t v)
+{
+	if (!an.on || an.err != E_OK)
+		return an.on ? an.err : E_VIDEO;
+	an.puts++;
+	an.row[row] = v;
+	return E_OK;
 }
 #endif
 
@@ -419,10 +450,12 @@ static uint8_t opener(uint8_t p)
 static unsigned int pages_walked; /* bit p: walk_page() went over page p */
 /*
  * bit p: page p opens in another one's place and no row names it (test_fields_page(),
- * test_turn_page())
+ * test_turn_page(), test_vga_page())
  */
 #ifdef BOARD_MENU_PAGE_FIELDS
 #define STAND_IN_PAGES (1u << BOARD_MENU_PAGE_FIELDS | 1u << BOARD_MENU_PAGE_TURN)
+#elif SILMA_VGA_IN
+#define STAND_IN_PAGES (1u << BOARD_MENU_PAGE_VGA)
 #else
 #define STAND_IN_PAGES 0u
 #endif
@@ -764,6 +797,9 @@ static void test_consumers(void)
 	unsigned int n_resets = resets;
 	uint8_t s;
 
+#if SILMA_VGA_IN
+	an.on = true; /* its rows refuse without a picture: test_vga_page() */
+#endif
 	for (s = 0u; s < BOARD_MENU_SLOTS; s++) {
 		(void)osd_menu_set_value(s, 1u);
 		EXPECT(values_put(s) == (colour_dead(store_row(s)) ? E_ARG : E_OK), "slot %u", s);
@@ -801,6 +837,11 @@ static void test_consumers(void)
 			break;
 		}
 	}
+#if SILMA_VGA_IN
+	EXPECT(an.puts == SVC_VGA_ROWS, "%s", "each row of the analog input reaches it");
+	an.on = false;
+	an.puts = 0u;
+#endif
 	/* a menu for two inputs has the input select, another one has none (MENU_USE_ABSENT) */
 	s = slot_of(MENU_USE_INPUT_SEL);
 	EXPECT((s < BOARD_MENU_SLOTS) == (INPUT_ROW != 0), "input select slot %u", s);
@@ -1336,42 +1377,52 @@ static void open_turn_page(void)
 }
 #endif
 
-/* the page Source that has the rows VRR and AMD VRR, and the way to it */
-#ifdef BOARD_MENU_PAGE_AUDIO
-#define SOURCE_ROWS_PAGE BOARD_MENU_PAGE_COLOUR
-#define open_source()    open_page(BOARD_MENU_PAGE_COLOUR)
-#elif SILMA_FRAMEMEM
-#define SOURCE_ROWS_PAGE BOARD_MENU_PAGE_TURN
-#define open_source()    open_turn_page()
+/* the page Source of an image that has the rows VRR and AMD VRR, and the way to it */
+#if defined(BOARD_MENU_PAGE_AUDIO) || SILMA_FRAMEMEM
+#define SOURCE_ROWS 1
+
+static void open_source(uint8_t page)
+{
+#if SILMA_FRAMEMEM
+	if (page == BOARD_MENU_PAGE_TURN) {
+		open_turn_page();
+		return;
+	}
+	svc_fields.state = FIELDS_OFF;
+	svc_mem_state = MEM_FAILED;
+#endif
+	open_page(page);
+}
 #endif
 
 /*
  * the rows HDR (spec/video/hdr.md), VRR and AMD VRR (design:vrr) of the page Source: the images
- * with the page Sound have them, those with a frame memory the last two; a change is in force at
- * its OK, the choice index is the stored value; the store is the only consumer, so a refusal keeps
- * the old value. A DEBUG DP image has no HDR picture and refuses that change
+ * with the page Sound have them, a board with a frame memory the last two, on the page of a memory
+ * that works and on the one of a memory that does not answer; a change is in force at its OK, the
+ * choice index is the stored value; the store is the only consumer, so a refusal keeps the old
+ * value. A DEBUG DP image has no HDR picture and refuses that change
  */
-static void source_row(uint8_t use, uint8_t id, bool takes)
+static void source_row(uint8_t page, uint8_t use, uint8_t id, bool takes)
 {
 	uint8_t s = slot_of(use);
-#ifdef SOURCE_ROWS_PAGE
-	const struct menu_page CODE *pg = &board_menu_pages[SOURCE_ROWS_PAGE];
+#ifdef SOURCE_ROWS
+	const struct menu_page CODE *pg = &board_menu_pages[page];
 	uint8_t r = 0u;
 	uint8_t v;
 
 	if (use == MENU_USE_ABSENT) {
-		EXPECT(SILMA_FRAMEMEM && id == SV_HDR && s == BOARD_MENU_SLOTS, "value %u: no row",
-		       id);
+		EXPECT(STAND_IN_PAGES != 0u && id == SV_HDR && s == BOARD_MENU_SLOTS,
+		       "value %u: no row", id);
 		return;
 	}
 	EXPECT(s < BOARD_MENU_SLOTS && board_menu_init[s] == sv_default[id] && sv_max[id] == 1u,
 	       "slot %u: the store's default and range", s);
-	open_source();
+	open_source(page);
 	while (r < pg->count && (pg->rows[r].kind != MENU_ROW_ENUM || pg->rows[r].slot != s))
 		r++;
 	while (r < pg->count && osd_menu_row() != r)
 		sample(KEV_DOWN);
-	EXPECT(osd_menu_page() == SOURCE_ROWS_PAGE && osd_menu_row() == r, "row %u of %u", r,
+	EXPECT(osd_menu_page() == page && osd_menu_row() == r, "page %u row %u of %u", page, r,
 	       pg->count);
 	for (v = 1u; v <= 3u; v++) {
 		store_puts = 0u;
@@ -1416,19 +1467,28 @@ static void source_row(uint8_t use, uint8_t id, bool takes)
 	svc_mem_state = 0u;
 #endif
 #else
+	(void)page;
 	(void)id;
 	(void)takes;
-	/* the menu of a board with a frame memory has them on a page this image never opens */
+	/* the menu of a board with a frame memory has them in an image that leaves it out too */
 	EXPECT((s != BOARD_MENU_SLOTS) == (STAND_IN_PAGES != 0u && use != MENU_USE_ABSENT), "%s",
 	       "no such row");
 #endif
 }
 
+static void source_rows(uint8_t page)
+{
+	source_row(page, MENU_USE_HDR, SV_HDR, SILMA_HDR_IN != 0);
+	source_row(page, MENU_USE_VRR, SV_VRR, true);
+	source_row(page, MENU_USE_FREESYNC, SV_FREESYNC, true);
+}
+
 static void test_source_rows(void)
 {
-	source_row(MENU_USE_HDR, SV_HDR, SILMA_HDR_IN != 0);
-	source_row(MENU_USE_VRR, SV_VRR, true);
-	source_row(MENU_USE_FREESYNC, SV_FREESYNC, true);
+	source_rows(BOARD_MENU_PAGE_COLOUR);
+#if SILMA_FRAMEMEM
+	source_rows(BOARD_MENU_PAGE_TURN);
+#endif
 }
 
 /*
@@ -1482,9 +1542,19 @@ static void test_fields_page(void)
 	sample(KEV_OK);
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR && osd_menu_row() == 1u &&
-		       page_asked == OSD_PG_PAGE_COLOUR &&
-		       board_menu_pages[BOARD_MENU_PAGE_COLOUR].rows[1].kind == MENU_ROW_BACK,
+		       page_asked == OSD_PG_PAGE_COLOUR,
+	       "page %u row %u: the row stays", osd_menu_page(), osd_menu_row());
+	/* closed on the last row of a longer page: Back of the shorter one */
+	sample(KEV_DOWN);
+	sample(KEV_DOWN);
+	idle(KEY_IDLE_CLOSE_MS + KEY_DEBOUNCE_PERIOD_MS);
+	svc_fields.state = FIELDS_KEPT;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_FIELDS && osd_menu_row() == 2u &&
+		       board_menu_pages[BOARD_MENU_PAGE_FIELDS].rows[2].kind == MENU_ROW_BACK,
 	       "page %u row %u: Back is the last row", osd_menu_page(), osd_menu_row());
+	svc_fields.state = FIELDS_OFF;
 	/* from its Back row to the page it was opened from */
 	sample(KEV_OK);
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
@@ -1551,6 +1621,115 @@ static void test_fields_page(void)
 #ifdef BOARD_MENU_PAGE_FIELDS
 	EXPECT((pages_walked & STAND_IN_PAGES) == 0u, "%s", "a page nobody opens");
 #endif
+}
+#endif
+
+#if SILMA_VGA_IN
+/* the cursor of the open page on row @r */
+static void to_row(uint8_t r)
+{
+	uint8_t n;
+
+	for (n = 0u; n < 16u && osd_menu_row() != r; n++)
+		sample(KEV_DOWN);
+	EXPECT(osd_menu_row() == r, "row %u, not %u", osd_menu_row(), r);
+}
+
+/* the OSD shows value @v on row @r of the page of the analog input, and the menu has it */
+static void row_is(uint8_t r, uint8_t v)
+{
+	EXPECT(osd_menu_value((uint8_t)(BOARD_MENU_SLOT_VGA_AUTO + r)) == v &&
+		       osd_val[osd_row(r)] == v,
+	       "row %u: %u, shown %u, not %u", r,
+	       osd_menu_value((uint8_t)(BOARD_MENU_SLOT_VGA_AUTO + r)), osd_val[osd_row(r)], v);
+}
+
+/*
+ * the page of the analog input (spec/osd/README.md "Rows of the analog input"): it opens in place
+ * of the page Source while a picture of it stands
+ */
+static void test_vga_page(void)
+{
+	static const uint8_t now_at[SVC_VGA_ROWS] = { 0u, 0u, 47u, 52u, 50u, 31u };
+	uint8_t r;
+
+	an.on = false;
+	open_page(BOARD_MENU_PAGE_COLOUR);
+	EXPECT(an.opened != 0u && (pages_walked & STAND_IN_PAGES) == 0u, "asked, the plain page");
+	sample(KEV_DOWN);
+	sample(KEV_BACK);
+	an.on = true;
+	for (r = 0u; r < SVC_VGA_ROWS; r++)
+		an.row[r] = now_at[r];
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_VGA && osd_menu_row() == 0u &&
+		       page_asked == OSD_PG_PAGE_VGA,
+	       "page %u row %u, OSD page %u", osd_menu_page(), osd_menu_row(), page_asked);
+	for (r = 0u; r < SVC_VGA_ROWS; r++)
+		row_is(r, now_at[r]);
+	EXPECT(an.puts == 0u, "opening the page changes nothing");
+
+	/* a press begins the adjustment; LEFT is one page back, no change */
+	sample(KEV_OK);
+	EXPECT(an.puts == 1u && an.row[SVC_VGA_ROW_AUTO] == MENU_ACTION_RUNS, "it begins");
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	row_is(SVC_VGA_ROW_AUTO, MENU_VAL_VGA_AUTO_ADJUSTING);
+	EXPECT(osd_menu_state() == MENU_ST_LIST, "the list stays");
+	sample(KEV_OK);
+	sample(KEV_RIGHT);
+	EXPECT(an.puts == 1u, "one at a time");
+	/* it ends: the word and the numbers it found come by themselves */
+	an.row[SVC_VGA_ROW_AUTO] = IN_VGA_AUTO_DONE;
+	an.row[SVC_VGA_ROW_H] = 50u;
+	an.row[SVC_VGA_ROW_PHASE] = 12u;
+	idle((SVC_VGA_ROWS + 2u) * KEY_DEBOUNCE_PERIOD_MS);
+	row_is(SVC_VGA_ROW_AUTO, MENU_VAL_VGA_AUTO_DONE);
+	row_is(SVC_VGA_ROW_H, 50u);
+	row_is(SVC_VGA_ROW_PHASE, 12u);
+	EXPECT(an.puts == 1u, "nothing goes back to the input");
+	/* the next one is refused: the word of the last end stays */
+	to_row(SVC_VGA_ROW_AUTO);
+	an.err = E_BUSY;
+	change_key(KEV_OK);
+	row_is(SVC_VGA_ROW_AUTO, MENU_VAL_VGA_AUTO_DONE);
+	/* so is a number */
+	to_row(SVC_VGA_ROW_CLOCK);
+	change_key(KEV_OK);
+	EXPECT(osd_menu_compact(), "a number is changed on the small card");
+	change_key(KEV_UP);
+	an.err = E_OK;
+	row_is(SVC_VGA_ROW_CLOCK, 50u);
+	change_key(KEV_UP);
+	EXPECT(an.row[SVC_VGA_ROW_CLOCK] == 51u && an.puts == 2u, "clock %u",
+	       an.row[SVC_VGA_ROW_CLOCK]);
+	change_key(KEV_OK);
+	row_is(SVC_VGA_ROW_CLOCK, 51u);
+	to_row(SVC_VGA_ROW_COLOUR);
+	change_key(KEV_RIGHT);
+	EXPECT(an.row[SVC_VGA_ROW_COLOUR] == MENU_ACTION_RUNS, "the levels, by RIGHT");
+	/* RGB range acts on this input too: one value for both pages */
+	EXPECT(board_menu_pages[BOARD_MENU_PAGE_VGA].rows[SVC_VGA_ROWS].slot ==
+		       board_menu_pages[BOARD_MENU_PAGE_COLOUR].rows[0].slot,
+	       "one value for the RGB range of both pages");
+	/* the picture goes: the page keeps its numbers and takes no key */
+	an.on = false;
+	idle((SVC_VGA_ROWS + 2u) * KEY_DEBOUNCE_PERIOD_MS);
+	row_is(SVC_VGA_ROW_H, 50u);
+	to_row(SVC_VGA_ROW_H);
+	change_key(KEV_LEFT);
+	row_is(SVC_VGA_ROW_H, 50u);
+	sample(KEV_MENU);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+	/* and Source is the plain page again */
+	open_page(BOARD_MENU_PAGE_COLOUR);
+	EXPECT(osd_menu_row() == 0u, "at the top: %u", osd_menu_row());
+	sample(KEV_MENU);
+	idle(3u * KEY_DEBOUNCE_PERIOD_MS);
+}
+#else
+static void test_vga_page(void)
+{
 }
 #endif
 
@@ -2450,6 +2629,7 @@ int main(void)
 	test_source_rows();
 	test_fields_page();
 	test_turn_page();
+	test_vga_page();
 	test_audio();
 	test_store_values();
 	test_store_before_start();

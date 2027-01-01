@@ -156,9 +156,10 @@ static uint16_t XDATA acc;
 static uint16_t XDATA run;
 
 /*
- * the next part of the output gamma, all channels: its table with the pad word, then for
- * the chain the latch below its first node, each a running value from 0. The port stays
- * open from part to part: the stage is off and nothing else writes it.
+ * the next part of the output gamma, all channels: its table with the pad word
+ *, then for the chain the latch below its first node,
+ * each a running value from 0. The port stays open from part to part: the stage is off and nothing
+ * else writes it.
  */
 static void srgb_og_part(void)
 {

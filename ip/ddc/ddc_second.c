@@ -23,8 +23,8 @@
  *
  * EDID reads are answered with a NACK while the bytes change. The NACK stays on when the first
  * connector serves nothing, or when a block read back does not sum to 0, with the EDID error bit
- * set. The programming slave of the channel is on from the reset; the debug slave and DDC/CI stay
- * on the first connector.
+ * set. The programming slave of the channel is on from the reset; the debug slave stays on the
+ * first connector, DDC/CI answers on both (ip/dbgslave/dbgslave_ci.c).
  *
  * Context: main, with the hot-plug lines low.
  */

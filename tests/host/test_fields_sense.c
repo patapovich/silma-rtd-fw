@@ -235,6 +235,39 @@ static void test_tripped(void)
 	EXPECT(!scaler_watchdog_tripped(), "disarmed");
 }
 
+/* a source whose frames lose their first line: the watchdog stays off, the flags are cleared */
+static void test_loose(void)
+{
+	scaler_watchdog_arm();
+	EXPECT_EQ(cells[DTG_WDOG_CTRL_REG], 0xAEu);
+	EXPECT(cells[MEAS_ONLINE_WDOG_RANGE_REG] != 0u, "the range watch on");
+	scaler_loose = 1u;
+	scaler_watchdog_arm();
+	EXPECT_EQ(cells[DTG_WDOG_CTRL_REG], 0x01u);
+	EXPECT_EQ(cells[MEAS_ONLINE_WDOG_RANGE_REG], 0u);
+	EXPECT_EQ(cells[MEAS_VS_TIMEOUT_CTRL_REG], 0u);
+	cells[DTG_CTRL_REG] = 0x0Bu;
+	cells[SCALER_FAULT_STATUS_REG] = 0x20u;
+	EXPECT(!scaler_watchdog_tripped(), "a fault flag takes nothing away");
+	cells[SCALER_FAULT_STATUS_REG] = 0u;
+	scaler_loose = 0u;
+	scaler_watchdog_arm();
+	EXPECT_EQ(cells[DTG_WDOG_CTRL_REG], 0xAEu);
+
+	/* the first lost line under a shown picture: off at once, but a trip of before is told */
+	scaler_watchdog_loosen();
+	EXPECT(scaler_loose == 1u && cells[DTG_WDOG_CTRL_REG] == 0x01u, "off at once");
+	EXPECT(!scaler_watchdog_tripped(), "the picture stands");
+	cells[DTG_CTRL_REG] = 0x23u;
+	EXPECT(scaler_watchdog_tripped(), "the chip was faster");
+	scaler_watchdog_disarm();
+	cells[DTG_WDOG_CTRL_REG] = 0x55u;
+	scaler_watchdog_loosen();
+	EXPECT(cells[DTG_WDOG_CTRL_REG] == 0x55u, "not armed: nothing written");
+	EXPECT(!scaler_watchdog_tripped(), "not armed, nothing trips");
+	scaler_loose = 0u;
+}
+
 int main(void)
 {
 	static const uint8_t senses[] = { 0x83u, 0xC3u }; /* without and with the inversion */
@@ -247,5 +280,6 @@ int main(void)
 	}
 	test_turned();
 	test_tripped();
+	test_loose();
 	return expect_summary("test_fields_sense");
 }

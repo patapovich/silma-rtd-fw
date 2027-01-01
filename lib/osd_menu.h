@@ -13,6 +13,7 @@
 #include "port/compiler.h"
 #include "board_wiring.h"    /* BOARD_HDMI2 */
 #include "lib/audio_image.h" /* SILMA_AUDIO_OUT */
+#include "lib/input_image.h" /* SILMA_VGA_IN */
 #include "lib/records.h"     /* bool, E_* */
 
 /* row kinds (interface codes) */
@@ -30,6 +31,13 @@
 #define MENU_ROW_CONFIRM 5u
 /* no value: OK or RIGHT goes one page back, as KEV_BACK (on the first page: closes the menu) */
 #define MENU_ROW_BACK 6u
+/*
+ * an action that says what became of it (spec/keys/README.md "Action row"), in the images with the
+ * analog input: value 0 = nothing, 1 = it runs, above = how it ended, set by the caller. OK or
+ * RIGHT makes the value 1 unless it is, the consumer begins it; no key takes it back
+ */
+#define MENU_ROW_ACTION  7u
+#define MENU_ACTION_RUNS 1u
 
 /*
  * limits of the state. Value slots: one byte each; 33 = the 29 value rows of the menu
@@ -40,12 +48,18 @@
  * have them (spec/osd/menu_audio.tsv). 34 = the 33 and the input select, on a board with a second
  * HDMI connector (spec/osd/menu_hdmi2.tsv). Back stack depth: 4 pages (the first page and three
  * levels below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h).
- * Pages: at most 16 (one bit each in that check).
+ * Pages: at most 16 (one bit each in that check). The images with the analog input have six more
+ * for its page (spec/osd/menu_vga.tsv).
  */
+#if SILMA_VGA_IN
+#define MENU_SLOTS_VGA 6u
+#else
+#define MENU_SLOTS_VGA 0u
+#endif
 #if SILMA_AUDIO_OUT
-#define MENU_SLOTS 36u
-#elif BOARD_HDMI2
-#define MENU_SLOTS 34u
+#define MENU_SLOTS (36u + MENU_SLOTS_VGA)
+#elif BOARD_HDMI2 || SILMA_VGA_IN
+#define MENU_SLOTS (34u + MENU_SLOTS_VGA)
 #else
 #define MENU_SLOTS 33u
 #endif
@@ -136,7 +150,7 @@ uint8_t osd_menu_depth(void);
 uint8_t osd_menu_step(uint8_t ev);
 uint8_t osd_menu_tick(uint16_t now_ms, uint16_t idle_ms);
 void osd_menu_change(struct menu_change XDATA *out);
-#if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+#if (defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM) || SILMA_VGA_IN
 void osd_menu_stand_in(uint8_t page);
 #endif
 

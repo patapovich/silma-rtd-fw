@@ -355,9 +355,9 @@ def slider_mockups(outdir):
 
 def tile_layouts(profile, variant):
     """the layout of every page set of the profile at orientation 0 and 90, for every key set, both menu states and
-    every input variant (osd_design.INPUTS, the one-input menu first), then the menu of a board with a frame memory and a second
+    every input variant with a committed stream (osd_design.INPUTS, the one-input menu first), then the menu of a board with a frame memory and a second
     HDMI connector"""
-    for inputs, own in [(i, ()) for i in D.INPUTS] + [(None, D.BOARD_OVERS)]:
+    for inputs, own in [(i, ()) for i in D.INPUTS if i not in D.VGA_INPUTS] + [(None, D.BOARD_OVERS)]:
         data = D.load_all(inputs=inputs, own=own)
         prof = next(p for p in data['panels'] if p['name'] == profile)
         sets = [(o, k, e, p) for p in (data['pages'], D.LIVE_PAGES) for o in (0, 90) for k in data['keys']['sets']

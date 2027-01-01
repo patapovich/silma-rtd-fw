@@ -24,6 +24,8 @@ img_h_mm	expr:EDID_UM_TO_MM(panel.active_h_um)	panel image width in mm, rounded
 img_v_mm	expr:EDID_UM_TO_MM(panel.active_v_um)	panel image height in mm, rounded
 refresh_hz	60	frame rate of the 60 Hz detailed timings
 refresh_low_hz	50	frame rate of the 50 Hz detailed timings
+native_clk_10khz	19800	pixel clock of the native 60 Hz timing, 198.00 MHz: some computers make only the clocks of a list on HDMI and leave every other timing out (design:edid-clocks)
+native_low_clk_10khz	16700	pixel clock of the native 50 Hz timing, 167.00 MHz: on the same list; with 10 bits a colour 208.75 MHz, inside the 225 MHz of the HDMI block
 sync_digital_separate	0x18	DTD byte 17 bits 4:3 = 11: digital separate sync
 sync_v_pos	0x04	DTD byte 17 bit 2 (digital separate sync): V sync positive
 sync_h_pos	0x02	DTD byte 17 bit 1 (digital separate sync): H sync positive
@@ -76,9 +78,9 @@ std_fast_w	1152	width of the standard timing 6: 1152x864@75
 std.5.h_active	expr:std_fast_w * EDID_FAST_ON	standard timing 6: in images that use a frame memory; 0 = unused in the others
 std.5.aspect	1	standard timing 6: 4:3
 std.5.refresh	75	standard timing 6: 75 Hz
-dtd.0.pclk_10khz	expr:EDID_PCLK_10KHZ(dtd.0.h_active + dtd.0.h_blank, dtd.0.v_active + dtd.0.v_blank, refresh_hz)	DTD 1 (preferred): 2048x1536@60.00, pixel clock 197.27 MHz
+dtd.0.pclk_10khz	=native_clk_10khz	DTD 1 (preferred): 2048x1536@60.00 (59.998 Hz), pixel clock 198.00 MHz (design:edid-clocks)
 dtd.0.h_active	expr:panel.h_active	DTD 1: H active = the panel
-dtd.0.h_blank	80	DTD 1: H blank (H total 2128)
+dtd.0.h_blank	expr:EDID_H_TOTAL(native_clk_10khz, dtd.0.v_active + dtd.0.v_blank, refresh_hz) - panel.h_active	DTD 1: H blank 88 (H total 2136): what gives 60 Hz with the clock and the V total
 dtd.0.h_front	16	DTD 1: H front porch
 dtd.0.h_sync	32	DTD 1: H sync
 dtd.0.v_active	expr:panel.v_active	DTD 1: V active = the panel
@@ -176,9 +178,9 @@ cta_dtd.2.v_sync	6	CTA DTD 3: V sync
 cta_dtd.2.h_mm	=img_h_mm	CTA DTD 3: image width
 cta_dtd.2.v_mm	=img_v_mm	CTA DTD 3: image height
 cta_dtd.2.flags	=dtd_hp_vn	CTA DTD 3: H +, V -
-cta_dtd.3.pclk_10khz	expr:EDID_PCLK_10KHZ(cta_dtd.3.h_active + cta_dtd.3.h_blank, cta_dtd.3.v_active + cta_dtd.3.v_blank, refresh_low_hz)	CTA DTD 4: 2048x1536@50.00 (native, 50 Hz), totals of DTD 1
+cta_dtd.3.pclk_10khz	=native_low_clk_10khz	CTA DTD 4: 2048x1536@50.00 (native, 49.996 Hz), 167.00 MHz (design:edid-clocks)
 cta_dtd.3.h_active	=dtd.0.h_active	CTA DTD 4: H active, as DTD 1
-cta_dtd.3.h_blank	=dtd.0.h_blank	CTA DTD 4: H blank, as DTD 1
+cta_dtd.3.h_blank	expr:EDID_H_TOTAL(native_low_clk_10khz, cta_dtd.3.v_active + cta_dtd.3.v_blank, refresh_low_hz) - panel.h_active	CTA DTD 4: H blank 114 (H total 2162): what gives 50 Hz with the clock and the V total
 cta_dtd.3.h_front	=dtd.0.h_front	CTA DTD 4: H front porch, as DTD 1
 cta_dtd.3.h_sync	=dtd.0.h_sync	CTA DTD 4: H sync, as DTD 1
 cta_dtd.3.v_active	=dtd.0.v_active	CTA DTD 4: V active, as DTD 1

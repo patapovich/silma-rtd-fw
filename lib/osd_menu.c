@@ -62,6 +62,9 @@ static bool menu_has_value(const struct menu_row CODE *d)
 	return false;
 }
 
+/* an action row (MENU_ROW_ACTION): only the images with the analog input have one */
+#define IS_ACTION(k) (SILMA_VGA_IN && (k) == MENU_ROW_ACTION)
+
 static bool menu_selectable(const struct menu_row CODE *d)
 {
 	if (d->kind == MENU_ROW_LINE || d->disabled)
@@ -83,6 +86,8 @@ bool osd_menu_row_ok(const struct menu_row CODE *d, uint8_t count)
 	if (menu_has_value(d) && d->slot >= MENU_SLOTS)
 		return false;
 	if (d->kind == MENU_ROW_CONFIRM && (d->slot >= MENU_SLOTS || d->max != 1u))
+		return false;
+	if (IS_ACTION(d->kind) && (d->slot >= MENU_SLOTS || d->max <= MENU_ACTION_RUNS))
 		return false;
 	if (d->kind == MENU_ROW_NUMBER && (d->step == 0u || d->min > d->max))
 		return false;
@@ -438,6 +443,12 @@ static void menu_list_event(uint8_t ev)
 		 */
 		menu_change_value(d, true);
 		mn.held_steps = false;
+	} else if (IS_ACTION(kind) && (ev == KEV_OK || ev == KEV_RIGHT)) {
+		mn.ch.old_val = menu_val[d->slot];
+		if (mn.ch.old_val != MENU_ACTION_RUNS) {
+			menu_val[d->slot] = MENU_ACTION_RUNS;
+			mn.ch.bits |= MENU_CH_VALUE;
+		}
 	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) && ev == KEV_OK) {
 		menu_edit_begin(d);
 	} else if ((kind == MENU_ROW_NUMBER || kind == MENU_ROW_ENUM) &&
@@ -589,18 +600,22 @@ void osd_menu_change(struct menu_change XDATA *out)
 	out->old_val = mn.ch.old_val;
 }
 
-#if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
+#if (defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM) || SILMA_VGA_IN
 /**
  * osd_menu_stand_in() - the page that the last osd_menu_step() opened is this one instead
- * @page: a page of the set that has the rows of the other one first, or is that other one
- *        (tools/osd_design.py STAND_INS); the last row of both is Back
+ * @page: a page of the set that has the first row of the other one first, or is that other one
+ *        (tools/osd_design.py STAND_INS); the last row of both is Back. In an image with the
+ *        analog input a page with rows of its own (OPENS_FOR)
  *
- * The selected row stays; a row the page does not have becomes its last one.
+ * The selected row stays; a row the page does not have becomes its last one. On a page with rows of
+ * its own it is the first one.
  *
  * Context: main.
  */
 void osd_menu_stand_in(uint8_t page)
 {
+	if (SILMA_VGA_IN && mn.page != page)
+		menu_show(page, MENU_NO_ROW);
 	mn.page = page;
 	if (mn.row >= mn.pages[page].count)
 		mn.row = (uint8_t)(mn.pages[page].count - 1u);

@@ -29,9 +29,9 @@
 #define PWR_ON 1u
 
 /* the group register's parts of the power-up bytes */
-#define GRP_RESET  reg_fval(P6F_27_UFP_TPC_PWRCUT_SOFT_RST, PWR_ON)
-#define GRP_WEAK   reg_fval(P6F_27_UFP_TPC_PWRCUT_W_EN, PWR_ON)
-#define GRP_STRONG reg_fval(P6F_27_UFP_TPC_PWRCUT_S_EN, PWR_ON)
+#define GRP_RESET  reg_fval(PWR_TYPEC_GROUP_UFP_TPC_PWRCUT_SOFT_RST, PWR_ON)
+#define GRP_WEAK   reg_fval(PWR_TYPEC_GROUP_UFP_TPC_PWRCUT_W_EN, PWR_ON)
+#define GRP_STRONG reg_fval(PWR_TYPEC_GROUP_UFP_TPC_PWRCUT_S_EN, PWR_ON)
 
 /*
  * wait for one switch flag of the USB-C group register; true = it rose. Polls until more than
@@ -43,11 +43,11 @@ static bool dp_flag_wait(uint8_t flag)
 	uint16_t t0 = k_now16();
 
 	while ((uint16_t)(k_now16() - t0) <= DP_FLAG_MAX_MS) {
-		if ((reg_rd(P6F_27_REG) & flag) != 0u)
+		if ((reg_rd(PWR_TYPEC_GROUP_REG) & flag) != 0u)
 			return true;
 		hal_delay_us(DP_FLAG_POLL_US);
 	}
-	return (reg_rd(P6F_27_REG) & flag) != 0u;
+	return (reg_rd(PWR_TYPEC_GROUP_REG) & flag) != 0u;
 }
 
 /**
@@ -62,14 +62,14 @@ static bool dp_flag_wait(uint8_t flag)
 uint8_t chip_dp_pwr_up(void) BANKED
 {
 	/* block reset on, both switches off */
-	reg_wr_byte(P6F_27, GRP_RESET);
+	reg_wr_byte(PWR_TYPEC_GROUP, GRP_RESET);
 	/* weak switch on, then its power-good flag */
-	reg_wr_byte(P6F_27, GRP_RESET | GRP_WEAK);
-	if (!dp_flag_wait(P6F_27_UFP_TPC_PWRCUT_W_FLAG_MASK))
+	reg_wr_byte(PWR_TYPEC_GROUP, GRP_RESET | GRP_WEAK);
+	if (!dp_flag_wait(PWR_TYPEC_GROUP_UFP_TPC_PWRCUT_W_FLAG_MASK))
 		return E_PWR_FLAG;
 	/* strong switch on, then its power-good flag */
-	reg_wr_byte(P6F_27, GRP_RESET | GRP_WEAK | GRP_STRONG);
-	if (!dp_flag_wait(P6F_27_UFP_TPC_PWRCUT_S_FLAG_MASK))
+	reg_wr_byte(PWR_TYPEC_GROUP, GRP_RESET | GRP_WEAK | GRP_STRONG);
+	if (!dp_flag_wait(PWR_TYPEC_GROUP_UFP_TPC_PWRCUT_S_FLAG_MASK))
 		return E_PWR_FLAG;
 	/*
 	 * analog isolation of the Type-C group released; the USB3 retimer group stays isolated (the
@@ -78,6 +78,6 @@ uint8_t chip_dp_pwr_up(void) BANKED
 	 */
 	reg_fwr_name(PWR_ISO_CTRL0_OTHERS, PWR_ISO_CTRL0_OTHERS_TYPEC);
 	/* block reset released, both switches stay on */
-	reg_wr_byte(P6F_27, GRP_WEAK | GRP_STRONG);
+	reg_wr_byte(PWR_TYPEC_GROUP, GRP_WEAK | GRP_STRONG);
 	return E_OK;
 }

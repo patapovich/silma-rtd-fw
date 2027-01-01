@@ -171,9 +171,12 @@ with tempfile.TemporaryDirectory() as d:
         e = refused(r, lambda x: board_spec.xram_link(x, 'rl6492'))
         check(e is not None and word in e, 'boot.tsv mutation %s refused with %r: %s' % (what, word, e))
     # frames at shared places: a row of the chip, no row = no
-    check(board_spec.frames_shared(ROOT, 'rl6432') and not board_spec.frames_shared(ROOT, 'rl6492'), 'frames_shared of the two chips')
+    check(board_spec.frames_shared(ROOT, 'rl6432') and board_spec.frames_shared(ROOT, 'rl6492'), 'frames_shared of the two chips')
+    r = spec_copy(d, 'noframes')
+    replace(r, BOOT, 'frames_shared\t', 'marker_addr_2\t')
+    check(not board_spec.frames_shared(r, 'rl6492'), 'no row frames_shared = no')
     r = spec_copy(d, 'frames')
-    replace(r, BOOT, 'code_limit\t0xFE00', 'frames_shared\tmaybe')
+    replace(r, BOOT, 'frames_shared\tyes', 'frames_shared\tmaybe')
     e = refused(r, lambda x: board_spec.frames_shared(x, 'rl6492'))
     check(e is not None and 'yes or no' in e, 'frames_shared maybe refused: %s' % e)
     # the window of a chip whose table has no boot marker is still read

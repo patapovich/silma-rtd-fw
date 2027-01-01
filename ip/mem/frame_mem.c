@@ -48,8 +48,8 @@ static struct {
  */
 void frame_mem_supply(void)
 {
-	reg_wr_byte(MCU_FE1F, MCU_FE1F_LEVEL_HIGH);
-	reg_wr_byte(P10_2F, P10_2F_FN_PUSH_PULL);
+	reg_wr_byte(SYS_PIN_PORT77, SYS_PIN_PORT77_LEVEL_HIGH);
+	reg_wr_byte(SYS_PINFN_PORT77, SYS_PINFN_PORT77_FN_PUSH_PULL);
 }
 
 /**

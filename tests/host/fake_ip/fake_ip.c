@@ -29,6 +29,7 @@ void (*fake_measure_read_fill)(struct video_timing XDATA *t);
 void (*fake_measure_active_fill)(struct video_window XDATA *w);
 void (*fake_measure_watch_fill)(struct video_timing XDATA *t);
 uint32_t fake_region_count[2];
+uint8_t XDATA scaler_loose; /* ip/scaler/scaler.c */
 void (*fake_avi_fill)(uint8_t XDATA *pb5);
 uint16_t (*fake_lane_count_fill)(uint8_t lane);
 uint16_t fake_now;
@@ -1128,6 +1129,12 @@ void colour_dither(bool on) BANKED
 void scaler_watchdog_arm(void)
 {
 	rec(__func__, 0, 0);
+}
+
+void scaler_watchdog_loosen(void)
+{
+	rec(__func__, 0, 0);
+	scaler_loose = 1u;
 }
 
 void scaler_watchdog_disarm(void)

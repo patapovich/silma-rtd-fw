@@ -16,7 +16,7 @@
 #define BIT_ON  1u
 #define BIT_OFF 0u
 
-/* belief: the M register counts from 3; N = 1 is a bypass, else N counts from 2 */
+/* belief: M counts from 3; N = 1 is a bypass, else N counts from 2 */
 #define PLL_M_LESS 3u
 #define PLL_N_LESS 2u
 /* belief: the phase table and the way of phase 0 on, for every rate */

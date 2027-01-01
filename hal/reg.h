@@ -58,14 +58,14 @@ uint16_t reg_rd16be(uint16_t a);
 
 /*
  * Field access through the generated register model (chip/<chip>/fields.h, spec/chip/README.md). F
- * is a field name of fields.h (P9D_63_PSM, MCU_FFEA_CLR_WDT, ...), R a register name (P9D_63,
- * MCU_FFEA, ...). Access is enforced by token pasting: fields.h defines F_WR_OK only for writable
- * fields (RW, WO, RW4) and F_W1C_OK only for write-1-to-clear fields, so writing an RO field, or a
- * W1C field through reg_fwr(), does not compile. A constant value outside the field does not
- * compile either (reg_fval: the array size of the check is not a constant then, which SDCC 4.6.5
- * rejects; a negative array size it accepts silently). Run-time values: reg_fval_rt() masks. All
- * are expression macros (no do/while: the AST gates see no loop) and macros, never functions (they
- * are used in handlers; the threads gate forbids functions shared by main and handlers).
+ * is a field name of fields.h (WDT_CTRL_CLR_WDT, ...), R a register name (WDT_CTRL, ...). Access
+ * is enforced by token pasting: fields.h defines F_WR_OK only for writable fields (RW, WO, RW4)
+ * and F_W1C_OK only for write-1-to-clear fields, so writing an RO field, or a W1C field through
+ * reg_fwr(), does not compile. A constant value outside the field does not compile either
+ * (reg_fval: the array size of the check is not a constant then, which SDCC 4.6.5 rejects; a
+ * negative array size it accepts silently). Run-time values: reg_fval_rt() masks. All are
+ * expression macros (no do/while: the AST gates see no loop) and macros, never functions (they are
+ * used in handlers; the threads gate forbids functions shared by main and handlers).
  */
 extern uint8_t silma_field_value_out_of_range; /* never defined: named only inside sizeof() */
 #define REG_CONST_CHECK(e) (0u * sizeof(char[(e) ? silma_field_value_out_of_range : 1u]))

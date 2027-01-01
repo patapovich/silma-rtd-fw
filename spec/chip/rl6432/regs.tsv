@@ -86,54 +86,54 @@ MCU.FDA1.size_div	MCU	0xFDA1		MCU_CACHE_CFG	size_div	7:5	RW	0					cache size div
 MCU.FDA1.mcu_low_speed	MCU	0xFDA1		MCU_CACHE_CFG	mcu_low_speed	2	RW	0					1 = MCU clock slower than flash clock			compile		
 MCU.FDA1.common_page_en	MCU	0xFDA1		MCU_CACHE_CFG	common_page_en	1	RW	0					common page mode			compile		
 MCU.FDA1.cache_reset	MCU	0xFDA1		MCU_CACHE_CFG	cache_reset	0	RW	0	ON=1				cache reset (write 1 then 0)			compile		named values as in the RL6492 table, not tried on this die
-MCU.FE00.level	MCU	0xFE00			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE01.level	MCU	0xFE01			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE02.level	MCU	0xFE02			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE03.level	MCU	0xFE03			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE04.level	MCU	0xFE04			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE05.level	MCU	0xFE05			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE06.level	MCU	0xFE06			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE07.level	MCU	0xFE07			level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE08.level	MCU	0xFE08			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE09.level	MCU	0xFE09			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE0A.level	MCU	0xFE0A			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE0B.level	MCU	0xFE0B			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE0C.level	MCU	0xFE0C			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE0D.level	MCU	0xFE0D			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE0E.level	MCU	0xFE0E			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE0F.level	MCU	0xFE0F			level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE10.level	MCU	0xFE10			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE11.level	MCU	0xFE11			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE12.level	MCU	0xFE12			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE13.level	MCU	0xFE13			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE14.level	MCU	0xFE14			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE15.level	MCU	0xFE15			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE16.level	MCU	0xFE16			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE17.level	MCU	0xFE17			level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE18.level	MCU	0xFE18			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE19.level	MCU	0xFE19			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE1A.level	MCU	0xFE1A			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE1B.level	MCU	0xFE1B			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE1C.level	MCU	0xFE1C			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE1D.level	MCU	0xFE1D			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE1E.level	MCU	0xFE1E			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE1F.level	MCU	0xFE1F			level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE20.level	MCU	0xFE20			level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE00.level	MCU	0xFE00		SYS_PIN_PORT40	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE01.level	MCU	0xFE01		SYS_PIN_PORT41	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE02.level	MCU	0xFE02		SYS_PIN_PORT42	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE03.level	MCU	0xFE03		SYS_PIN_PORT43	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE04.level	MCU	0xFE04		SYS_PIN_PORT44	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE05.level	MCU	0xFE05		SYS_PIN_PORT45	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE06.level	MCU	0xFE06		SYS_PIN_PORT46	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE07.level	MCU	0xFE07		SYS_PIN_PORT47	level	0	RW	1	LOW=0;HIGH=1				level of port pin P4.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE08.level	MCU	0xFE08		SYS_PIN_PORT50	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE09.level	MCU	0xFE09		SYS_PIN_PORT51	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE0A.level	MCU	0xFE0A		SYS_PIN_PORT52	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE0B.level	MCU	0xFE0B		SYS_PIN_PORT53	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE0C.level	MCU	0xFE0C		SYS_PIN_PORT54	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE0D.level	MCU	0xFE0D		SYS_PIN_PORT55	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE0E.level	MCU	0xFE0E		SYS_PIN_PORT56	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE0F.level	MCU	0xFE0F		SYS_PIN_PORT57	level	0	RW	1	LOW=0;HIGH=1				level of port pin P5.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE10.level	MCU	0xFE10		SYS_PIN_PORT60	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE11.level	MCU	0xFE11		SYS_PIN_PORT61	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE12.level	MCU	0xFE12		SYS_PIN_PORT62	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE13.level	MCU	0xFE13		SYS_PIN_PORT63	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE14.level	MCU	0xFE14		SYS_PIN_PORT64	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE15.level	MCU	0xFE15		SYS_PIN_PORT65	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE16.level	MCU	0xFE16		SYS_PIN_PORT66	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE17.level	MCU	0xFE17		SYS_PIN_PORT67	level	0	RW	1	LOW=0;HIGH=1				level of port pin P6.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE18.level	MCU	0xFE18		SYS_PIN_PORT70	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE19.level	MCU	0xFE19		SYS_PIN_PORT71	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE1A.level	MCU	0xFE1A		SYS_PIN_PORT72	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE1B.level	MCU	0xFE1B		SYS_PIN_PORT73	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE1C.level	MCU	0xFE1C		SYS_PIN_PORT74	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE1D.level	MCU	0xFE1D		SYS_PIN_PORT75	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE1E.level	MCU	0xFE1E		SYS_PIN_PORT76	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE1F.level	MCU	0xFE1F		SYS_PIN_PORT77	level	0	RW	1	LOW=0;HIGH=1				level of port pin P7.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE20.level	MCU	0xFE20		SYS_PIN_PORT80	level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
 MCU.FE21.PORT81_PIN_REG	MCU	0xFE21		SYS_PIN_PANEL_VCC	PORT81_PIN_REG	0	RW	1	LOW=0;HIGH=1				level of port pin P8.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it; the role name is that of the compile check's board (panel VCC enable), it says nothing about an RL6432 board			compile		
-MCU.FE22.level	MCU	0xFE22			level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE22.level	MCU	0xFE22		SYS_PIN_PORT82	level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
 MCU.FE23.PORT83_PIN_REG	MCU	0xFE23		SYS_PIN_BL_EN	PORT83_PIN_REG	0	RW	1	LOW=0;HIGH=1				level of port pin P8.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it; the role name is that of the compile check's board (backlight enable), it says nothing about an RL6432 board			compile		
-MCU.FE24.level	MCU	0xFE24			level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE25.level	MCU	0xFE25			level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE26.level	MCU	0xFE26			level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE27.level	MCU	0xFE27			level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE28.level	MCU	0xFE28			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE29.level	MCU	0xFE29			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE2A.level	MCU	0xFE2A			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE2B.level	MCU	0xFE2B			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE2C.level	MCU	0xFE2C			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE2D.level	MCU	0xFE2D			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE2E.level	MCU	0xFE2E			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
-MCU.FE2F.level	MCU	0xFE2F			level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE24.level	MCU	0xFE24		SYS_PIN_PORT84	level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE25.level	MCU	0xFE25		SYS_PIN_PORT85	level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE26.level	MCU	0xFE26		SYS_PIN_PORT86	level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE27.level	MCU	0xFE27		SYS_PIN_PORT87	level	0	RW	1	LOW=0;HIGH=1				level of port pin P8.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE28.level	MCU	0xFE28		SYS_PIN_PORT90	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE29.level	MCU	0xFE29		SYS_PIN_PORT91	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE2A.level	MCU	0xFE2A		SYS_PIN_PORT92	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE2B.level	MCU	0xFE2B		SYS_PIN_PORT93	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.3; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE2C.level	MCU	0xFE2C		SYS_PIN_PORT94	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.4; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE2D.level	MCU	0xFE2D		SYS_PIN_PORT95	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.5; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE2E.level	MCU	0xFE2E		SYS_PIN_PORT96	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.6; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
+MCU.FE2F.level	MCU	0xFE2F		SYS_PIN_PORT97	level	0	RW	1	LOW=0;HIGH=1				level of port pin P9.7; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
 MCU.FE30.level	MCU	0xFE30			level	0	RW	1	LOW=0;HIGH=1				level of port pin PA.0; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
 MCU.FE31.level	MCU	0xFE31			level	0	RW	1	LOW=0;HIGH=1				level of port pin PA.1; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
 MCU.FE32.level	MCU	0xFE32			level	0	RW	1	LOW=0;HIGH=1				level of port pin PA.2; reads the pin or the latch as SYS_PORT_READ_SRC selects, so never read-modify-write it			compile		
@@ -344,7 +344,7 @@ MCU.FF2E.DDC1.seg_en	MCU	0xFF2E		DDC_CH1_CTRL2	DDC1.seg_en	2	RW	0					E-DDC segm
 MCU.FF2E.DDC1.seg_wr	MCU	0xFF2E		DDC_CH1_CTRL2	DDC1.seg_wr	1	RW	0					segment write status; cleared by a write			compile		
 MCU.FF2E.DDC1.force_scl_l	MCU	0xFF2E		DDC_CH1_CTRL2	DDC1.force_scl_l	0	RW	0	ON=1				hold the external SCL low (after the next SCL low) while 1			compile		named values as in the RL6492 table, not tried on this die
 MCU.FF2E	MCU	0xFF2E				7:0	-	-					DDC1 control 2: ISP enable (3), DDC/CI path (4), segment (2), write-stop IRQ (5), SCL hold (0)			compile		
-MCU.FF3A.wdt_en_2	MCU	0xFF3A			wdt_en_2	6	RW	1	OFF=0;ON=1				watchdog enable 2 of 3; on at power-up			compile		
+MCU.FF3A.wdt_en_2	MCU	0xFF3A		MCU_PWM_CLK_SRC	wdt_en_2	6	RW	1	OFF=0;ON=1				watchdog enable 2 of 3; on at power-up			compile		
 MCU.FF3B.pwm0_div1	MCU	0xFF3B		MCU_PWM_DIV1	pwm0_div1	1:0	RW	0					PWM0 first divider: the source clock divided by 2 to the power of the value (1, 2, 4 or 8)			compile		
 MCU.FF3C.pwm5_div1	MCU	0xFF3C		MCU_PWM45_DIV1	pwm5_div1	3:2	RW	0					PWM5 first divider: the source clock divided by 2 to the power of the value (1, 2, 4 or 8)			compile		written by hal/bl_hw.c (spec/backlight.md)
 MCU.FF3D.pwm0_div2_hi	MCU	0xFF3D		MCU_PWM01_DIV2_HI	pwm0_div2_hi	3:0	RW	0					PWM0 second divider, bits 11:8: the clock after the first divider is divided by value + 1			compile		
@@ -450,10 +450,10 @@ MCU.FFEB.timer_mode	MCU	0xFFEB		WDT_TIMER_CFG	timer_mode	4	RW	-	ON=1				timer mo
 MCU.FFEB.latch	MCU	0xFFEB		WDT_TIMER_CFG	latch	3	WO	-	STROBE=1				latch the running counters into FFAA-FFAD (strobe); does NOT clear them			compile		
 MCU.FFEB.irq_en	MCU	0xFFEB		WDT_TIMER_CFG	irq_en	2	RW	-	ON=1				interrupt on threshold match			compile		
 MCU.FFEB.bypass	MCU	0xFFEB		WDT_TIMER_CFG	bypass	1:0	RW	-					bypass counter 2 (bit 1) / counter 3 (bit 0)			compile		
-MCU.FFEC.isp_addr	MCU	0xFFEC			isp_addr	7:2	RW	0x25	ISP=0x25				ISP slave address: byte 0x94 = 7-bit 0x4A			compile		named values as in the RL6492 table, not tried on this die
-MCU.FFEC	MCU	0xFFEC				7:0	-	-					ISP slave address (0x94 = 7-bit 0x4A)			compile		
-MCU.FFEC.isp_addr_inc_a	MCU	0xFFEC			isp_addr_inc_a	1:1	RO	-								compile		
-MCU.FFEC.isp_addr_inc_ddc0	MCU	0xFFEC			isp_addr_inc_ddc0	0:0	RO	-								compile		
+MCU.FFEC.isp_addr	MCU	0xFFEC		DDC_ISP_ADDR	isp_addr	7:2	RW	0x25	ISP=0x25				ISP slave address: byte 0x94 = 7-bit 0x4A			compile		named values as in the RL6492 table, not tried on this die
+MCU.FFEC	MCU	0xFFEC		DDC_ISP_ADDR		7:0	-	-					ISP slave address (0x94 = 7-bit 0x4A)			compile		
+MCU.FFEC.isp_addr_inc_a	MCU	0xFFEC		DDC_ISP_ADDR	isp_addr_inc_a	1:1	RO	-								compile		
+MCU.FFEC.isp_addr_inc_ddc0	MCU	0xFFEC		DDC_ISP_ADDR	isp_addr_inc_ddc0	0:0	RO	-								compile		
 MCU.FFED.port_pin_reg	MCU	0xFFED		CLK_MCU_SRC	port_pin_reg	7	RW	1	ON=1				port pin read-back function enable			compile		named values as in the RL6492 table, not tried on this die
 MCU.FFED.flash_clk_div	MCU	0xFFED		CLK_MCU_SRC	flash_clk_div	5:2	RW	2	BY1=1;BY4=4				first-stage divider of the MCU and flash clock (MCU clock = source / this / MCU_CLK_DIV)			compile		named values as in the RL6492 table, not tried on this die
 MCU.FFED.mcu_clk_sel	MCU	0xFFED		CLK_MCU_SRC	mcu_clk_sel	1	RW	0	XTAL=0;M2PLL=1				MCU clock source: 0 = crystal, 1 = PLL (M2PLL); switch PLL to PLL only through the crystal			compile		named values as in the RL6492 table, not tried on this die
@@ -563,20 +563,20 @@ P01.DB.byte	01	0x01DB		CLK_DCLK_GATE1	byte	7:0	RW	0xFF					display clock gates, 
 P01.DC.edpclk	01	0x01DC		CLK_DCLK_GATE2	edpclk	1	RW	-	OFF=0;ON=1				eDP transmitter clock enable			compile		P01.C8 on RL6492
 P01.DC.edpclk2	01	0x01DC		CLK_DCLK_GATE2	edpclk2	0	RW	-	OFF=0;ON=1				a second clock enable of the eDP transmitter; the factory firmware sets it with bit 1			compile		
 P01.DC	01	0x01DC		CLK_DCLK_GATE2		7:0	-						D-domain clock gates, second byte			compile		P01.C8 on RL6492
-P01.E0.m	01	0x01E0			m	7:0	RW	0x2F	M49=0x2F				M2PLL feedback divider M - 2			compile		named values as in the RL6492 table, not tried on this die
-P01.E1.o	01	0x01E1			o	5:4	RW	0	DIV1=0x0				M2PLL output divider: 00 /1, 01 /2, 10 /4, 11 /8			compile		named values as in the RL6492 table, not tried on this die
-P01.E1.n	01	0x01E1			n	3:0	RW	0	N2=0x0				M2PLL input divider N - 2; writing it applies M and N			compile		named values as in the RL6492 table, not tried on this die
-P01.E4.lpf_r	01	0x01E4			lpf_r	7:5	RW	3	RUN=0x3				loop filter resistor (split from crnt 7:0: R 7:5, C 4:3, charge pump 2:0)			compile		named values as in the RL6492 table, not tried on this die
-P01.E4.lpf_c	01	0x01E4			lpf_c	4:3	RW	2	RUN=0x2				loop filter capacitor (split from crnt 7:0: R 7:5, C 4:3, charge pump 2:0)			compile		named values as in the RL6492 table, not tried on this die
-P01.E4.cp_i	01	0x01E4			cp_i	2:0	RW	6	RUN=0x3				charge pump current (split from crnt 7:0: R 7:5, C 4:3, charge pump 2:0)			compile		named values as in the RL6492 table, not tried on this die
-P01.E5.wdo	01	0x01E5			wdo	7	RO	0					M2PLL watchdog: 1 = abnormal			compile		
-P01.E5.wdset	01	0x01E5			wdset	5	RW	0	IDLE=0x0;SET=0x1				M2PLL watchdog set (pulsed 1 then 0 after power-up)			compile		named values as in the RL6492 table, not tried on this die
-P01.E5.vcomd	01	0x01E5			vcomd	4:3	RW	3					VCO default mode			compile		
-P01.E5.vcorstb	01	0x01E5			vcorstb	1	RW	0	RUN=0x0				VCO reset			compile		named values as in the RL6492 table, not tried on this die
-P01.E5.pwdn	01	0x01E5			pwdn	0	RW	0	UP=0x0;DOWN=0x1				M2PLL power down			compile		named values as in the RL6492 table, not tried on this die
-P01.E5	01	0x01E5				7:0	-	-					M2PLL watchdog and power			compile		
-P01.E5.reg_m2pll_wdrst	01	0x01E5			reg_m2pll_wdrst	6:6	RW	0								compile		
-P01.E5.reg_m2pll_freeze	01	0x01E5			reg_m2pll_freeze	2:2	RW	0								compile		
+P01.E0.m	01	0x01E0		CLK_M2PLL_MUL	m	7:0	RW	0x2F	M49=0x2F				M2PLL feedback divider M - 2			compile		named values as in the RL6492 table, not tried on this die
+P01.E1.o	01	0x01E1		CLK_M2PLL_DIV	o	5:4	RW	0	DIV1=0x0				M2PLL output divider: 00 /1, 01 /2, 10 /4, 11 /8			compile		named values as in the RL6492 table, not tried on this die
+P01.E1.n	01	0x01E1		CLK_M2PLL_DIV	n	3:0	RW	0	N2=0x0				M2PLL input divider N - 2; writing it applies M and N			compile		named values as in the RL6492 table, not tried on this die
+P01.E4.lpf_r	01	0x01E4		CLK_M2PLL_LOOP	lpf_r	7:5	RW	3	RUN=0x3				loop filter resistor (split from crnt 7:0: R 7:5, C 4:3, charge pump 2:0)			compile		named values as in the RL6492 table, not tried on this die
+P01.E4.lpf_c	01	0x01E4		CLK_M2PLL_LOOP	lpf_c	4:3	RW	2	RUN=0x2				loop filter capacitor (split from crnt 7:0: R 7:5, C 4:3, charge pump 2:0)			compile		named values as in the RL6492 table, not tried on this die
+P01.E4.cp_i	01	0x01E4		CLK_M2PLL_LOOP	cp_i	2:0	RW	6	RUN=0x3				charge pump current (split from crnt 7:0: R 7:5, C 4:3, charge pump 2:0)			compile		named values as in the RL6492 table, not tried on this die
+P01.E5.wdo	01	0x01E5		CLK_M2PLL_CTRL	wdo	7	RO	0					M2PLL watchdog: 1 = abnormal			compile		
+P01.E5.wdset	01	0x01E5		CLK_M2PLL_CTRL	wdset	5	RW	0	IDLE=0x0;SET=0x1				M2PLL watchdog set (pulsed 1 then 0 after power-up)			compile		named values as in the RL6492 table, not tried on this die
+P01.E5.vcomd	01	0x01E5		CLK_M2PLL_CTRL	vcomd	4:3	RW	3					VCO default mode			compile		
+P01.E5.vcorstb	01	0x01E5		CLK_M2PLL_CTRL	vcorstb	1	RW	0	RUN=0x0				VCO reset			compile		named values as in the RL6492 table, not tried on this die
+P01.E5.pwdn	01	0x01E5		CLK_M2PLL_CTRL	pwdn	0	RW	0	UP=0x0;DOWN=0x1				M2PLL power down			compile		named values as in the RL6492 table, not tried on this die
+P01.E5	01	0x01E5		CLK_M2PLL_CTRL		7:0	-	-					M2PLL watchdog and power			compile		
+P01.E5.reg_m2pll_wdrst	01	0x01E5		CLK_M2PLL_CTRL	reg_m2pll_wdrst	6:6	RW	0					M2PLL watchdog reset (1 = held in reset)			compile		
+P01.E5.reg_m2pll_freeze	01	0x01E5		CLK_M2PLL_CTRL	reg_m2pll_freeze	2:2	RW	0					M2PLL output held (1 = no clock out)			compile		
 P06.A0.trim_en	06	0x06A0		CLK_IOSC_TRIM_CTRL0	trim_en	7	RW	0	OFF=0;START=1				trim enable (start: 0 -> 1)			compile		
 P06.A0.trim_done	06	0x06A0		CLK_IOSC_TRIM_CTRL0	trim_done	6	RO	1					trim done			compile		
 P06.A0.trim_res	06	0x06A0		CLK_IOSC_TRIM_CTRL0	trim_res	5	RW	0	WIN_1000=0				count window: 0 = 1000 reference cycles, 1 = 2000			compile		
@@ -596,79 +596,79 @@ P06.A5.cnt_h	06	0x06A5		CLK_IOSC_CNT_H	cnt_h	7:4	RO	0					measured count bits 11
 P06.A5.target_h	06	0x06A5		CLK_IOSC_CNT_H	target_h	3:0	RW	3	T28M=0x7				trim target bits 11:8			compile		named values as in the RL6492 table, not tried on this die
 P06.A6.en_28m	06	0x06A6		CLK_IOSC_BGRES	en_28m	7	RW	0	ON=0x1				internal oscillator 28 MHz output (0 = 14.318 MHz)			compile		named values as in the RL6492 table, not tried on this die
 P06.A6.bgres	06	0x06A6		CLK_IOSC_BGRES	bgres	1:0	RW	1	FACTOR3=0x3				temperature factor			compile		named values as in the RL6492 table, not tried on this die
-P10.00.fn	10	0x1000			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.0; codes without a value here select other functions or are reserved			compile		
-P10.01.fn	10	0x1001			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.1; codes without a value here select other functions or are reserved			compile		
-P10.02.fn	10	0x1002			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.2; codes without a value here select other functions or are reserved			compile		
-P10.03.fn	10	0x1003			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.3; codes without a value here select other functions or are reserved			compile		
-P10.04.fn	10	0x1004			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.4; codes without a value here select other functions or are reserved			compile		
-P10.05.ddc_off	10	0x1005			ddc_off	7	RW	0	DDC=0;PORT=1				the VGA DDC pair: 0 = DDC, 1 = the function selects of the two pins			compile		
-P10.05.fn	10	0x1005			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.5; codes without a value here select other functions or are reserved			compile		
-P10.06.fn	10	0x1006			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.6; codes without a value here select other functions or are reserved			compile		
-P10.07.fn	10	0x1007			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM0=3;PWM0_OD=4				function of port pin P1.7; codes without a value here select other functions or are reserved			compile		
-P10.08.fn	10	0x1008			fn	2:0	RW	3	INPUT=0;OPEN_DRAIN=2;DP_AUXP=3				function of port pin P3.0; codes without a value here select other functions or are reserved			compile		
-P10.09.fn	10	0x1009			fn	2:0	RW	3	INPUT=0;OPEN_DRAIN=2;DP_AUXN=3				function of port pin P3.1; codes without a value here select other functions or are reserved			compile		
-P10.0A.ddc_off	10	0x100A			ddc_off	7	RW	0	DDC=0;PORT=1				the DDC1 pair: 0 = DDC, 1 = the function selects of the two pins			compile		
-P10.0A.fn	10	0x100A			fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2;DP_AUXP=3				function of port pin P3.2; codes without a value here select other functions or are reserved			compile		
-P10.0B.fn	10	0x100B			fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2;DP_AUXN=3				function of port pin P3.3; codes without a value here select other functions or are reserved			compile		
-P10.0C.fn	10	0x100C			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.4; codes without a value here select other functions or are reserved			compile		
-P10.0D.fn	10	0x100D			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.5; codes without a value here select other functions or are reserved			compile		
-P10.0E.fn	10	0x100E			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.6; codes without a value here select other functions or are reserved			compile		
-P10.0F.fn	10	0x100F			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.7; codes without a value here select other functions or are reserved			compile		
-P10.10.fn	10	0x1010			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_AUX_P=3				function of port pin P4.0; codes without a value here select other functions or are reserved			compile		
-P10.11.fn	10	0x1011			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_AUX_N=3				function of port pin P4.1; codes without a value here select other functions or are reserved			compile		
-P10.12.fn	10	0x1012			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.2; codes without a value here select other functions or are reserved			compile		
-P10.13.fn	10	0x1013			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.3; codes without a value here select other functions or are reserved			compile		
-P10.14.fn	10	0x1014			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.4; codes without a value here select other functions or are reserved			compile		
-P10.15.fn	10	0x1015			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.5; codes without a value here select other functions or are reserved			compile		
-P10.16.fn	10	0x1016			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.6; codes without a value here select other functions or are reserved			compile		
-P10.17.fn	10	0x1017			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.7; codes without a value here select other functions or are reserved			compile		
-P10.18.fn	10	0x1018			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.0; codes without a value here select other functions or are reserved			compile		
+P10.00.fn	10	0x1000		SYS_PINFN_PORT10	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.0; codes without a value here select other functions or are reserved			compile		
+P10.01.fn	10	0x1001		SYS_PINFN_PORT11	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.1; codes without a value here select other functions or are reserved			compile		
+P10.02.fn	10	0x1002		SYS_PINFN_PORT12	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.2; codes without a value here select other functions or are reserved			compile		
+P10.03.fn	10	0x1003		SYS_PINFN_PORT13	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.3; codes without a value here select other functions or are reserved			compile		
+P10.04.fn	10	0x1004		SYS_PINFN_PORT14	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.4; codes without a value here select other functions or are reserved			compile		
+P10.05.ddc_off	10	0x1005		SYS_PINFN_PORT15	ddc_off	7	RW	0	DDC=0;PORT=1				the VGA DDC pair: 0 = DDC, 1 = the function selects of the two pins			compile		
+P10.05.fn	10	0x1005		SYS_PINFN_PORT15	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.5; codes without a value here select other functions or are reserved			compile		
+P10.06.fn	10	0x1006		SYS_PINFN_PORT16	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P1.6; codes without a value here select other functions or are reserved			compile		
+P10.07.fn	10	0x1007		SYS_PINFN_PORT17	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM0=3;PWM0_OD=4				function of port pin P1.7; codes without a value here select other functions or are reserved			compile		
+P10.08.fn	10	0x1008		SYS_PINFN_PORT30	fn	2:0	RW	3	INPUT=0;OPEN_DRAIN=2;DP_AUXP=3				function of port pin P3.0; codes without a value here select other functions or are reserved			compile		
+P10.09.fn	10	0x1009		SYS_PINFN_PORT31	fn	2:0	RW	3	INPUT=0;OPEN_DRAIN=2;DP_AUXN=3				function of port pin P3.1; codes without a value here select other functions or are reserved			compile		
+P10.0A.ddc_off	10	0x100A		SYS_PINFN_PORT32	ddc_off	7	RW	0	DDC=0;PORT=1				the DDC1 pair: 0 = DDC, 1 = the function selects of the two pins			compile		
+P10.0A.fn	10	0x100A		SYS_PINFN_PORT32	fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2;DP_AUXP=3				function of port pin P3.2; codes without a value here select other functions or are reserved			compile		
+P10.0B.fn	10	0x100B		SYS_PINFN_PORT33	fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2;DP_AUXN=3				function of port pin P3.3; codes without a value here select other functions or are reserved			compile		
+P10.0C.fn	10	0x100C		SYS_PINFN_PORT34	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.4; codes without a value here select other functions or are reserved			compile		
+P10.0D.fn	10	0x100D		SYS_PINFN_PORT35	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.5; codes without a value here select other functions or are reserved			compile		
+P10.0E.fn	10	0x100E		SYS_PINFN_PORT36	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.6; codes without a value here select other functions or are reserved			compile		
+P10.0F.fn	10	0x100F		SYS_PINFN_PORT37	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;KEY_ADC=3				function of port pin P3.7; codes without a value here select other functions or are reserved			compile		
+P10.10.fn	10	0x1010		SYS_PINFN_PORT40	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_AUX_P=3				function of port pin P4.0; codes without a value here select other functions or are reserved			compile		
+P10.11.fn	10	0x1011		SYS_PINFN_PORT41	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_AUX_N=3				function of port pin P4.1; codes without a value here select other functions or are reserved			compile		
+P10.12.fn	10	0x1012		SYS_PINFN_PORT42	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.2; codes without a value here select other functions or are reserved			compile		
+P10.13.fn	10	0x1013		SYS_PINFN_PORT43	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.3; codes without a value here select other functions or are reserved			compile		
+P10.14.fn	10	0x1014		SYS_PINFN_PORT44	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.4; codes without a value here select other functions or are reserved			compile		
+P10.15.fn	10	0x1015		SYS_PINFN_PORT45	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.5; codes without a value here select other functions or are reserved			compile		
+P10.16.fn	10	0x1016		SYS_PINFN_PORT46	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.6; codes without a value here select other functions or are reserved			compile		
+P10.17.fn	10	0x1017		SYS_PINFN_PORT47	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P4.7; codes without a value here select other functions or are reserved			compile		
+P10.18.fn	10	0x1018		SYS_PINFN_PORT50	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.0; codes without a value here select other functions or are reserved			compile		
 P10.19.fn	10	0x1019		SYS_PIN83_FN	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM3=3;PWM3_OD=4;EDP_AUX_P=6				function of port pin P5.1; codes without a value here select other functions or are reserved; the register name is the one the shared eDP header asks for			compile		
-P10.1A.fn	10	0x101A			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM1=3;PWM1_OD=4;EDP_AUX_N=6				function of port pin P5.2; codes without a value here select other functions or are reserved			compile		
-P10.1B.fn	10	0x101B			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_HPD=3				function of port pin P5.3; codes without a value here select other functions or are reserved			compile		
-P10.1C.fn	10	0x101C			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.4; codes without a value here select other functions or are reserved			compile		
-P10.1D.fn	10	0x101D			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.5; codes without a value here select other functions or are reserved			compile		
-P10.1E.fn	10	0x101E			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.6; codes without a value here select other functions or are reserved			compile		
-P10.1F.fn	10	0x101F			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.7; codes without a value here select other functions or are reserved			compile		
-P10.20.spi_on	10	0x1020			spi_on	7	RW	0	PORT=0;SPI=1				second SPI on this pin and the next three			compile		
-P10.20.fn	10	0x1020			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.0; codes without a value here select other functions or are reserved			compile		
-P10.21.fn	10	0x1021			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.1; codes without a value here select other functions or are reserved			compile		
-P10.22.fn	10	0x1022			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.2; codes without a value here select other functions or are reserved			compile		
-P10.23.fn	10	0x1023			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.3; codes without a value here select other functions or are reserved			compile		
-P10.24.fn	10	0x1024			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.4; codes without a value here select other functions or are reserved			compile		
-P10.25.fn	10	0x1025			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM5=3;PWM5_OD=4				function of port pin P6.5; codes without a value here select other functions or are reserved			compile		
-P10.26.i2c_on	10	0x1026			i2c_on	7	RW	0	PORT=0;I2C=1				I2C master 1 on this pin and the next			compile		
-P10.26.fn	10	0x1026			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.6; codes without a value here select other functions or are reserved			compile		
-P10.27.fn	10	0x1027			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.7; codes without a value here select other functions or are reserved			compile		
-P10.28.fn	10	0x1028			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.0; codes without a value here select other functions or are reserved			compile		
-P10.29.fn	10	0x1029			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.1; codes without a value here select other functions or are reserved			compile		
-P10.2A.fn	10	0x102A			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM2=3;PWM2_OD=4				function of port pin P7.2; codes without a value here select other functions or are reserved			compile		
-P10.2B.fn	10	0x102B			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM4=3;PWM4_OD=4				function of port pin P7.3; codes without a value here select other functions or are reserved			compile		
-P10.2C.fn	10	0x102C			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.4; codes without a value here select other functions or are reserved			compile		
-P10.2D.fn	10	0x102D			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.5; codes without a value here select other functions or are reserved			compile		
-P10.2E.fn	10	0x102E			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_HPD=3				function of port pin P7.6; codes without a value here select other functions or are reserved			compile		
-P10.2F.fn	10	0x102F			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM5=3;PWM5_OD=4				function of port pin P7.7; codes without a value here select other functions or are reserved			compile		
-P10.30.i2c_on	10	0x1030			i2c_on	7	RW	0	PORT=0;I2C=1				I2C master 2 on this pin and the next			compile		
-P10.30.fn	10	0x1030			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM4=3;PWM4_OD=4				function of port pin P8.0; codes without a value here select other functions or are reserved			compile		
-P10.31.fn	10	0x1031			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM3=3;PWM3_OD=4				function of port pin P8.1; codes without a value here select other functions or are reserved			compile		
-P10.32.uart_on	10	0x1032			uart_on	7	RW	0	PORT=0;UART=1				serial port on this pin and the next			compile		
-P10.32.fn	10	0x1032			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.2; codes without a value here select other functions or are reserved			compile		
-P10.33.fn	10	0x1033			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.3; codes without a value here select other functions or are reserved			compile		
-P10.34.fn	10	0x1034			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.4; codes without a value here select other functions or are reserved			compile		
-P10.35.fn	10	0x1035			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.5; codes without a value here select other functions or are reserved			compile		
-P10.36.fn	10	0x1036			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.6; codes without a value here select other functions or are reserved			compile		
-P10.37.fn	10	0x1037			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.7; codes without a value here select other functions or are reserved			compile		
-P10.38.fn	10	0x1038			fn	2:0	RW	0	INPUT=0				function of port pin P9.0; codes without a value here select other functions or are reserved			compile		
-P10.39.fn	10	0x1039			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM2=3;PWM2_OD=4				function of port pin P9.1; codes without a value here select other functions or are reserved			compile		
-P10.3A.i2c_on	10	0x103A			i2c_on	7	RW	0	PORT=0;I2C=1				EEPROM I2C on this pin and the next			compile		
-P10.3A.fn	10	0x103A			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM0=3;PWM0_OD=4				function of port pin P9.2; codes without a value here select other functions or are reserved			compile		
-P10.3B.fn	10	0x103B			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM1=3;PWM1_OD=4				function of port pin P9.3; codes without a value here select other functions or are reserved			compile		
-P10.3C.ddc_off	10	0x103C			ddc_off	7	RW	0	DDC=0;PORT=1				the DDC2 pair: 0 = DDC, 1 = the function selects of the two pins			compile		
-P10.3C.fn	10	0x103C			fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.4; codes without a value here select other functions or are reserved			compile		
-P10.3D.fn	10	0x103D			fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.5; codes without a value here select other functions or are reserved			compile		
-P10.3E.ddc_off	10	0x103E			ddc_off	7	RW	0	DDC=0;PORT=1				the DDC3 pair: 0 = DDC, 1 = the function selects of the two pins			compile		
-P10.3E.fn	10	0x103E			fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.6; codes without a value here select other functions or are reserved			compile		
-P10.3F.fn	10	0x103F			fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.7; codes without a value here select other functions or are reserved			compile		
+P10.1A.fn	10	0x101A		SYS_PINFN_PORT52	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM1=3;PWM1_OD=4;EDP_AUX_N=6				function of port pin P5.2; codes without a value here select other functions or are reserved			compile		
+P10.1B.fn	10	0x101B		SYS_PINFN_PORT53	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_HPD=3				function of port pin P5.3; codes without a value here select other functions or are reserved			compile		
+P10.1C.fn	10	0x101C		SYS_PINFN_PORT54	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.4; codes without a value here select other functions or are reserved			compile		
+P10.1D.fn	10	0x101D		SYS_PINFN_PORT55	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.5; codes without a value here select other functions or are reserved			compile		
+P10.1E.fn	10	0x101E		SYS_PINFN_PORT56	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.6; codes without a value here select other functions or are reserved			compile		
+P10.1F.fn	10	0x101F		SYS_PINFN_PORT57	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P5.7; codes without a value here select other functions or are reserved			compile		
+P10.20.spi_on	10	0x1020		SYS_PINFN_PORT60	spi_on	7	RW	0	PORT=0;SPI=1				second SPI on this pin and the next three			compile		
+P10.20.fn	10	0x1020		SYS_PINFN_PORT60	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.0; codes without a value here select other functions or are reserved			compile		
+P10.21.fn	10	0x1021		SYS_PINFN_PORT61	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.1; codes without a value here select other functions or are reserved			compile		
+P10.22.fn	10	0x1022		SYS_PINFN_PORT62	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.2; codes without a value here select other functions or are reserved			compile		
+P10.23.fn	10	0x1023		SYS_PINFN_PORT63	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.3; codes without a value here select other functions or are reserved			compile		
+P10.24.fn	10	0x1024		SYS_PINFN_PORT64	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.4; codes without a value here select other functions or are reserved			compile		
+P10.25.fn	10	0x1025		SYS_PINFN_PORT65	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM5=3;PWM5_OD=4				function of port pin P6.5; codes without a value here select other functions or are reserved			compile		
+P10.26.i2c_on	10	0x1026		SYS_PINFN_PORT66	i2c_on	7	RW	0	PORT=0;I2C=1				I2C master 1 on this pin and the next			compile		
+P10.26.fn	10	0x1026		SYS_PINFN_PORT66	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.6; codes without a value here select other functions or are reserved			compile		
+P10.27.fn	10	0x1027		SYS_PINFN_PORT67	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P6.7; codes without a value here select other functions or are reserved			compile		
+P10.28.fn	10	0x1028		SYS_PINFN_PORT70	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.0; codes without a value here select other functions or are reserved			compile		
+P10.29.fn	10	0x1029		SYS_PINFN_PORT71	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.1; codes without a value here select other functions or are reserved			compile		
+P10.2A.fn	10	0x102A		SYS_PINFN_PORT72	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM2=3;PWM2_OD=4				function of port pin P7.2; codes without a value here select other functions or are reserved			compile		
+P10.2B.fn	10	0x102B		SYS_PINFN_PORT73	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM4=3;PWM4_OD=4				function of port pin P7.3; codes without a value here select other functions or are reserved			compile		
+P10.2C.fn	10	0x102C		SYS_PINFN_PORT74	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.4; codes without a value here select other functions or are reserved			compile		
+P10.2D.fn	10	0x102D		SYS_PINFN_PORT75	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P7.5; codes without a value here select other functions or are reserved			compile		
+P10.2E.fn	10	0x102E		SYS_PINFN_PORT76	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;EDP_HPD=3				function of port pin P7.6; codes without a value here select other functions or are reserved			compile		
+P10.2F.fn	10	0x102F		SYS_PINFN_PORT77	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM5=3;PWM5_OD=4				function of port pin P7.7; codes without a value here select other functions or are reserved			compile		
+P10.30.i2c_on	10	0x1030		SYS_PINFN_PORT80	i2c_on	7	RW	0	PORT=0;I2C=1				I2C master 2 on this pin and the next			compile		
+P10.30.fn	10	0x1030		SYS_PINFN_PORT80	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM4=3;PWM4_OD=4				function of port pin P8.0; codes without a value here select other functions or are reserved			compile		
+P10.31.fn	10	0x1031		SYS_PINFN_PORT81	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM3=3;PWM3_OD=4				function of port pin P8.1; codes without a value here select other functions or are reserved			compile		
+P10.32.uart_on	10	0x1032		SYS_PINFN_PORT82	uart_on	7	RW	0	PORT=0;UART=1				serial port on this pin and the next			compile		
+P10.32.fn	10	0x1032		SYS_PINFN_PORT82	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.2; codes without a value here select other functions or are reserved			compile		
+P10.33.fn	10	0x1033		SYS_PINFN_PORT83	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.3; codes without a value here select other functions or are reserved			compile		
+P10.34.fn	10	0x1034		SYS_PINFN_PORT84	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.4; codes without a value here select other functions or are reserved			compile		
+P10.35.fn	10	0x1035		SYS_PINFN_PORT85	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.5; codes without a value here select other functions or are reserved			compile		
+P10.36.fn	10	0x1036		SYS_PINFN_PORT86	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.6; codes without a value here select other functions or are reserved			compile		
+P10.37.fn	10	0x1037		SYS_PINFN_PORT87	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin P8.7; codes without a value here select other functions or are reserved			compile		
+P10.38.fn	10	0x1038		SYS_PINFN_PORT90	fn	2:0	RW	0	INPUT=0				function of port pin P9.0; codes without a value here select other functions or are reserved			compile		
+P10.39.fn	10	0x1039		SYS_PINFN_PORT91	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM2=3;PWM2_OD=4				function of port pin P9.1; codes without a value here select other functions or are reserved			compile		
+P10.3A.i2c_on	10	0x103A		SYS_PINFN_PORT92	i2c_on	7	RW	0	PORT=0;I2C=1				EEPROM I2C on this pin and the next			compile		
+P10.3A.fn	10	0x103A		SYS_PINFN_PORT92	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM0=3;PWM0_OD=4				function of port pin P9.2; codes without a value here select other functions or are reserved			compile		
+P10.3B.fn	10	0x103B		SYS_PINFN_PORT93	fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2;PWM1=3;PWM1_OD=4				function of port pin P9.3; codes without a value here select other functions or are reserved			compile		
+P10.3C.ddc_off	10	0x103C		SYS_PINFN_PORT94	ddc_off	7	RW	0	DDC=0;PORT=1				the DDC2 pair: 0 = DDC, 1 = the function selects of the two pins			compile		
+P10.3C.fn	10	0x103C		SYS_PINFN_PORT94	fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.4; codes without a value here select other functions or are reserved			compile		
+P10.3D.fn	10	0x103D		SYS_PINFN_PORT95	fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.5; codes without a value here select other functions or are reserved			compile		
+P10.3E.ddc_off	10	0x103E		SYS_PINFN_PORT96	ddc_off	7	RW	0	DDC=0;PORT=1				the DDC3 pair: 0 = DDC, 1 = the function selects of the two pins			compile		
+P10.3E.fn	10	0x103E		SYS_PINFN_PORT96	fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.6; codes without a value here select other functions or are reserved			compile		
+P10.3F.fn	10	0x103F		SYS_PINFN_PORT97	fn	2:0	RW	0	INPUT=0;OPEN_DRAIN=2				function of port pin P9.7; codes without a value here select other functions or are reserved			compile		
 P10.40.fn	10	0x1040			fn	2:0	RW	0	INPUT=0;PUSH_PULL=1;OPEN_DRAIN=2				function of port pin PA.0; codes without a value here select other functions or are reserved			compile		
 P10.45.fn	10	0x1045		SYS_PIN58_FN	fn	2:0	RW	0	HIZ=0;INPUT=1;PUSH_PULL=2;OPEN_DRAIN=3;EDP_LANE=4				function of port pin PA.1; codes without a value here select other functions or are reserved; the register name is the one the shared eDP header asks for			compile		
 P10.46.fn	10	0x1046			fn	2:0	RW	0	HIZ=0;INPUT=1;PUSH_PULL=2;OPEN_DRAIN=3;EDP_LANE=4				function of port pin PA.2; codes without a value here select other functions or are reserved			compile		
@@ -712,7 +712,7 @@ P38.85.bist_repeat	38	0x3885		EDPTX_BIST0	bist_repeat	7	RW	0	OFF=0;ON=1				repea
 P38.85.train_pat	38	0x3885		EDPTX_BIST0	train_pat	6	RW	0	PRBS=0;TRAIN=1				send a training pattern (0: PRBS)			compile		named values as in the RL6492 table, not tried on this die
 P38.85.lane0_skew	38	0x3885		EDPTX_BIST0	lane0_skew	5:3	RW	0	NONE=0				lane 0 delay			compile		
 P38.85.lane1_skew	38	0x3885		EDPTX_BIST0	lane1_skew	2:0	RW	0	BOARD=2				lane 1 delay			compile		
-P38.86.skew	38	0x3886			skew	7:2	RW	0	BOARD=0x26				lane 2 and lane 3 delay			compile		
+P38.86.skew	38	0x3886		EDPTX_SKEW32	skew	7:2	RW	0	BOARD=0x26				lane 2 and lane 3 delay			compile		
 P38.88.tp_sel	38	0x3888		EDPTX_BIST1	tp_sel	5	RW	0	TP2=0;TP1=1				training pattern 1 (1) or 2 (0)			compile		named values as in the RL6492 table, not tried on this die
 P38.88.seed	38	0x3888		EDPTX_BIST1	seed	4	RW	1	SEED_FFFE=0;SEED_FFFF=1				scrambler seed 0xFFFF (1) or 0xFFFE (0)			compile		named values as in the RL6492 table, not tried on this die
 P38.88.bist_mode	38	0x3888		EDPTX_BIST1	bist_mode	3:2	RW	0	OFF=0				BIST mode			compile		named values as in the RL6492 table, not tried on this die
@@ -736,18 +736,18 @@ P38.D6.man	38	0x38D6		EDPTX_CMU_MAN	man	5	RW	0					N.F set by firmware (debug)		
 P38.DD.n	38	0x38DD		EDPTX_CMU_N	n	7:0	RW	3					0x80 | N[8:4] (bit 7 reads 0)			compile		
 P38.DE.nf	38	0x38DE		EDPTX_CMU_NF	nf	7:0	RW	0					N[3:0] << 4 | F[11:8]			compile		
 P38.DF.f	38	0x38DF		EDPTX_CMU_F	f	7:0	RW	0					F[7:0]			compile		
-P38.E1.tbase_hi	38	0x38E1			tbase_hi	3:0	RW	3					transmitter SSC period bits 11:8			compile		
-P38.E1.rsv7_4	38	0x38E1			rsv7_4	7:4	RSV	0					reserved			compile		
-P38.E2.tbase_lo	38	0x38E2			tbase_lo	7:0	RW	0x84					transmitter SSC period bits 7:0			compile		
-P38.E3.step_hi	38	0x38E3			step_hi	7:0	RW	0					transmitter SSC step per period tick, bits 15:8			compile		
-P38.E4.step_lo	38	0x38E4			step_lo	7:0	RW	0x12					transmitter SSC step, bits 7:0			compile		
+P38.E1.tbase_hi	38	0x38E1		EDPTX_SSC_PERIOD_HI	tbase_hi	3:0	RW	3					transmitter SSC period bits 11:8			compile		
+P38.E1.rsv7_4	38	0x38E1		EDPTX_SSC_PERIOD_HI	rsv7_4	7:4	RSV	0					reserved			compile		
+P38.E2.tbase_lo	38	0x38E2		EDPTX_SSC_PERIOD_LO	tbase_lo	7:0	RW	0x84					transmitter SSC period bits 7:0			compile		
+P38.E3.step_hi	38	0x38E3		EDPTX_SSC_STEP_HI	step_hi	7:0	RW	0					transmitter SSC step per period tick, bits 15:8			compile		
+P38.E4.step_lo	38	0x38E4		EDPTX_SSC_STEP_LO	step_lo	7:0	RW	0x12					transmitter SSC step, bits 7:0			compile		
 P39.00.type	39	0x3900		EDPTX_OUT_TYPE	type	2:0	RW	1	LVDS=1;HIZ=2;EDP=4				output type: 001 LVDS, 010 Hi-Z, 100 eDP; also the VCCK_OFF ready probe			compile		named values as in the RL6492 table, not tried on this die
 P55.00.bias_en	55	0x5500		EDPTX_PAD_PWR	bias_en	7	RW	0	OFF=0;ON=1				bias generator on			compile		named values as in the RL6492 table, not tried on this die
 P55.00.porta_pwr	55	0x5500		EDPTX_PAD_PWR	porta_pwr	6	RW	0	OFF=0;ON=1				port A power			compile		named values as in the RL6492 table, not tried on this die
 P55.00.portb_pwr	55	0x5500		EDPTX_PAD_PWR	portb_pwr	5	RW	0	OFF=0;ON=1				port B power			compile		named values as in the RL6492 table, not tried on this die
 P55.00.cmu_pwr	55	0x5500		EDPTX_PAD_PWR	cmu_pwr	3	RW	0	OFF=0;ON=1				CMU power			compile		named values as in the RL6492 table, not tried on this die
 P55.01.vcm	55	0x5501		EDPTX_VCM	vcm	4:0	RW	0xC	V_1V0=2				transmitter common-mode voltage select			compile		
-P55.02.isel	55	0x5502			isel	3:0	RW	5	BOARD=0xF				transmitter bias current select of both ports			compile		0x5502 read 97 before any write, so bits 3:0 come up as 7 on this die, not 5
+P55.02.isel	55	0x5502		EDPTX_BIAS	isel	3:0	RW	5	BOARD=0xF				transmitter bias current select of both ports			compile		0x5502 read 97 before any write, so bits 3:0 come up as 7 on this die, not 5
 P55.03.kvco	55	0x5503		EDPTX_CMU_VCO	kvco	2:1	RW	3					bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			compile		
 P55.0D.lpf_r	55	0x550D		EDPTX_CMU_LPF	lpf_r	7:5	RW	7					loop filter resistor			compile		
 P55.0D.lpf_c	55	0x550D		EDPTX_CMU_LPF	lpf_c	4	RW	0					loop filter capacitor			compile		
@@ -762,8 +762,8 @@ P55.51.pre	55	0x5551		EDPTX_PRE_L3	pre	4:0	RW	0					pre-emphasis of logical lane
 P55.52.pre	55	0x5552		EDPTX_PRE_L0	pre	4:0	RW	0					pre-emphasis of logical lane 0			compile		
 P55.53.pre	55	0x5553		EDPTX_PRE_L1	pre	4:0	RW	0					pre-emphasis of logical lane 1			compile		
 P55.56.byte	55	0x5556		EDPTX_DBLCUR	byte	7:0	RW	0xF0	ALL_2X=0xFF				pre-driver double current, lane current 2x			compile		named values as in the RL6492 table, not tried on this die
-P55.57.byte	55	0x5557			byte	7:0	RW	0xAA					lane current selects A0, A1			compile		
-P55.58.byte	55	0x5558			byte	7:0	RW	0xAA					lane current selects B3, B4			compile		
+P55.57.byte	55	0x5557		EDPTX_LANE_CUR0	byte	7:0	RW	0xAA					lane current selects A0, A1			compile		
+P55.58.byte	55	0x5558		EDPTX_LANE_CUR1	byte	7:0	RW	0xAA					lane current selects B3, B4			compile		
 P55.5D.duty	55	0x555D		EDPTX_CMU_DUTY	duty	7:3	RW	0x1F					clock duty selects			compile		
 P55.5D.out_range	55	0x555D		EDPTX_CMU_DUTY	out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			compile		named values as in the RL6492 table, not tried on this die
 P55.61.z0	55	0x5561		EDPTX_Z0_TOP	z0	3:0	RW	0	ALL=0xF				lane termination select bits			compile		
@@ -1336,29 +1336,29 @@ P80.06.sel	80	0x8006		CLK_GDI	sel	4	RW	-	XTAL=0;M2PLL=1				GDI clock select: 0 c
 P80.06.div	80	0x8006		CLK_GDI	div	3:0	RW	-	DIV_13=13				GDI clock divider of the M2PLL output, used while bit 4 = 1			compile		
 P80.06	80	0x8006		CLK_GDI		7:0	-	-								compile		
 P80.06.rsv7_5	80	0x8006		CLK_GDI	Reserved	7:5	RSV	-								compile		
-P9C.00.lanes	9C	0x9C00			lanes	7:4	RW	0xF					digital PHY lane set (1111 = 4 lanes)			compile		
+P9C.00.lanes	9C	0x9C00		EDPTX_DPHY	lanes	7:4	RW	0xF					digital PHY lane set (1111 = 4 lanes)			compile		
 P9C.01.pat	9C	0x9C01		EDPTX_ML_PAT	pat	7:4	RW	0	IDLE=0;VIDEO=4				main link pattern (0000 idle, 0100 video)			compile		named values as in the RL6492 table, not tried on this die
 P9C.01.chg	9C	0x9C01		EDPTX_ML_PAT	chg	1:0	RW	0	VSYNC=2				pattern change point (10: at V sync)			compile		named values as in the RL6492 table, not tried on this die
 P9C.0D.srbs	9C	0x9C0D		EDPTX_PHYCTL	srbs	4	RW	0	OFF=0;ON=1				blank start replaced by scrambler reset			compile		named values as in the RL6492 table, not tried on this die
-P9C.10.run	9C	0x9C10			run	7	RW	0					small FIFO run (pulsed 0/1 to reset)			compile		
+P9C.10.run	9C	0x9C10		EDPTX_SFIFO_CTRL	run	7	RW	0					small FIFO of the lanes: write counter and output on (pulsed 0 / 1 to reset). Bit 1 write overflow and bit 0 read underflow, read only (sister chips; not read here)			compile		
 P9C.13.order	9C	0x9C13		EDPTX_SFIFO_ORDER	order	7:0	RW	0x1B	BOARD=0x1B				MAC lane order			compile		named values as in the RL6492 table, not tried on this die
 P9C.70.hpd.en	9C	0x9C70		EDPTX_HPD_CTRL	hpd.en	7	RW	0					HPD detection enable			compile		
 P9C.70.hpd.level	9C	0x9C70		EDPTX_HPD_CTRL	hpd.level	2	RO	0					debounced HPD level (read only)			compile		
 P9C.70.div	9C	0x9C70		EDPTX_HPD_CTRL	div	6:3	RW	5					bits 6:5 HPD clock divider of the internal clock (01 = /16), bits 4:3 HPD debounce level			compile		
 P9C.71.irq	9C	0x9C71		EDPTX_HPD_EVENT	irq	7:1	W1C	0	CLEAR_ALL=0x7F				HPD event flags, write 1 to clear: bit 7 plug seen at once, bit 6 short low pulse (between the 0.5 ms and the 1 ms timer), bit 5 long low pulse (2-10 ms), bit 4 unplug (low > 10 ms), bit 3 low pulse 1-2 ms, bit 2 replug, bit 1 first 0 -> 1 after HPD_EN (also cleared by HPD_EN = 0)			compile		named values as in the RL6492 table, not tried on this die
-P9C.72.en	9C	0x9C72			en	7:1	RW	0x30					HPD interrupt enables, one per event flag of the byte before			compile		
-P9C.72.rsv0	9C	0x9C72			rsv0	0	RSV	0					reserved			compile		
-P9C.73.t1	9C	0x9C73			t1	7:4,3:0	RW	0x36					bits 7:4 = 0.5 ms target timer bits 11:8, bits 3:0 = 1 ms target timer bits 11:8 (counts of the internal clock / 16)			compile		
-P9C.74.byte	9C	0x9C74			byte	7:0	RW	0x4B					0.5 ms target timer bits 7:0 (counts of the internal clock / 16)			compile		
-P9C.75.byte	9C	0x9C75			byte	7:0	RW	0x96					1 ms target timer bits 7:0 (counts of the internal clock / 16)			compile		
-P9C.78.byte	9C	0x9C78			byte	7:0	RW	0x41					10 ms target timer, high byte (counts of the internal clock / 16; reset 0x41DC = 10.0 ms at 26.98 MHz / 16)			compile		
-P9C.79.byte	9C	0x9C79			byte	7:0	RW	0xDC					10 ms target timer, low byte			compile		
+P9C.72.en	9C	0x9C72		EDPTX_HPD_IRQ	en	7:1	RW	0x30					HPD interrupt enables, one per event flag of the byte before			compile		
+P9C.72.rsv0	9C	0x9C72		EDPTX_HPD_IRQ	rsv0	0	RSV	0					reserved			compile		
+P9C.73.t1	9C	0x9C73		EDPTX_HPD_MS_HI	t1	7:4,3:0	RW	0x36					bits 7:4 = 0.5 ms target timer bits 11:8, bits 3:0 = 1 ms target timer bits 11:8 (counts of the internal clock / 16)			compile		
+P9C.74.byte	9C	0x9C74		EDPTX_HPD_500US_LO	byte	7:0	RW	0x4B					0.5 ms target timer bits 7:0 (counts of the internal clock / 16)			compile		
+P9C.75.byte	9C	0x9C75		EDPTX_HPD_1MS_LO	byte	7:0	RW	0x96					1 ms target timer bits 7:0 (counts of the internal clock / 16)			compile		
+P9C.78.byte	9C	0x9C78		EDPTX_HPD_10MS_HI	byte	7:0	RW	0x41					10 ms target timer, high byte (counts of the internal clock / 16; reset 0x41DC = 10.0 ms at 26.98 MHz / 16)			compile		
+P9C.79.byte	9C	0x9C79		EDPTX_HPD_10MS_LO	byte	7:0	RW	0xDC					10 ms target timer, low byte			compile		
 P9C.7A.long	9C	0x9C7A		EDPTX_HPD_LONG_HI	long	7:0	RO	0					low time of the last HPD pulse, high byte (HPD timer counts)			compile		
 P9C.7B.long	9C	0x9C7B		EDPTX_HPD_LONG_LO	long	7:0	RO	0					low time of the last HPD pulse, low byte			compile		
 P9C.A0.enh_frame	9C	0x9CA0		EDPTX_MAC_CTRL	enh_frame	2	RW	1	OFF=0;ON=1				enhanced framing			compile		named values as in the RL6492 table, not tried on this die
 P9C.A0.lanes	9C	0x9CA0		EDPTX_MAC_CTRL	lanes	1:0	RW	3	LANES_4=3				lane count (3: four lanes)			compile		named values as in the RL6492 table, not tried on this die
-P9C.A1.pixgen_rst	9C	0x9CA1			pixgen_rst	7	RW	0					pixel generator reset			compile		
-P9C.A1.msa_rst	9C	0x9CA1			msa_rst	6	RW	0					MSA and secondary block reset			compile		
+P9C.A1.pixgen_rst	9C	0x9CA1		EDPTX_MAC_RST	pixgen_rst	7	RW	0					pixel generator reset			compile		
+P9C.A1.msa_rst	9C	0x9CA1		EDPTX_MAC_RST	msa_rst	6	RW	0					MSA and secondary block reset			compile		
 P9C.A4.err	9C	0x9CA4		EDPTX_PG_FIFO	err	7:2	W1C	0	CLEAR_ALL=0x3F				FIFO error flags, write 1 to clear: bit 7 long FIFO full, bit 6 long FIFO underflow, bit 5 underflow before overflow, bit 4 small FIFO full, bit 3 small FIFO overflow, bit 2 overflow before underflow			compile		read 9C with the framing off, 00 with it on
 P9C.A4.wl	9C	0x9CA4		EDPTX_PG_FIFO	wl	1	W1C	0	CLEAR=1				max water level clear (write 1)			compile		named values as in the RL6492 table, not tried on this die
 P9C.A4.rsv0	9C	0x9CA4		EDPTX_PG_FIFO	rsv0	0	RSV	-					reserved			compile		
@@ -1383,10 +1383,10 @@ P9C.B4.db.when	9C	0x9CB4		EDPTX_MSA_CTRL	db.when	6	RW	0	AT_TRIGGER=0;TRIGGER_AND
 P9C.B4.rsv5_0	9C	0x9CB4		EDPTX_MSA_CTRL	Reserved	5:0	RSV	-					reserved; write 0			compile		
 P9C.B4	9C	0x9CB4				7:0	-	-								compile		
 P9C.B5.misc0	9C	0x9CB5		EDPTX_MSA_MISC0	misc0	7:5,2:1	RW	-					colour depth, colour space			compile		
-P9C.B6.y_only	9C	0x9CB6			y_only	7	RW	0					MSA MISC1: luma only			compile		
-P9C.B6.stereo	9C	0x9CB6			stereo	2:1	RW	0					MSA MISC1: stereo picture attribute			compile		
-P9C.B6.vtotal_even	9C	0x9CB6			vtotal_even	0	RW	0					MSA MISC1: interlaced picture with an even V total			compile		
-P9C.B6.rsv6_3	9C	0x9CB6			rsv6_3	6:3	RSV	0					reserved			compile		
+P9C.B6.y_only	9C	0x9CB6		EDPTX_MSA_MISC1	y_only	7	RW	0					MSA MISC1: luma only			compile		
+P9C.B6.stereo	9C	0x9CB6		EDPTX_MSA_MISC1	stereo	2:1	RW	0					MSA MISC1: stereo picture attribute			compile		
+P9C.B6.vtotal_even	9C	0x9CB6		EDPTX_MSA_MISC1	vtotal_even	0	RW	0					MSA MISC1: interlaced picture with an even V total			compile		
+P9C.B6.rsv6_3	9C	0x9CB6		EDPTX_MSA_MISC1	rsv6_3	6:3	RSV	0					reserved			compile		
 P9C.B7.msa	9C	0x9CB7		EDPTX_MSA_HTOTAL_H	msa	7:0	RW4	0			P9C.B4.db.msa		MSA: P9C_B7..C6 = H total, H start, H width, H sync, V total, V start, V height, V sync (high, low)			compile		
 P9C.B7	9C	0x9CB7		EDPTX_MSA_HTOTAL_H		7:0	-	-					MSA H total, high byte (double-buffered, P9C_B4)			compile		
 P9C.B8.msa	9C	0x9CB8		EDPTX_MSA_HTOTAL_L	msa	7:0	RW4	0			P9C.B4.db.msa		MSA H total low (double-buffered, P9C_B4)			compile		
@@ -1408,7 +1408,7 @@ P9C.C3.msa	9C	0x9CC3		EDPTX_MSA_VHEIGHT_H	msa	7:0	RW	0					MSA V height high (do
 P9C.C4.msa	9C	0x9CC4		EDPTX_MSA_VHEIGHT_L	msa	7:0	RW	0					MSA V height low (double-buffered, P9C_B4)			compile		
 P9C.C5.msa	9C	0x9CC5		EDPTX_MSA_VSYNC_H	msa	7:0	RW	0					MSA V sync width high (bit 7 sync polarity in the DP MSA format) (double-buffered, P9C_B4)			compile		
 P9C.C6.msa	9C	0x9CC6		EDPTX_MSA_VSYNC_L	msa	7:0	RW	0					MSA V sync width low (double-buffered, P9C_B4)			compile		
-P9C.C9.arb	9C	0x9CC9			arb	0	RW	0					arbiter stuffing and framing			compile		comes up 02 on this die, bit 0 off; without it the panel is not in sync and the FIFO flags read 9C
+P9C.C9.arb	9C	0x9CC9		EDPTX_ARB_CTRL	arb	0	RW	0					arbiter stuffing and framing			compile		comes up 02 on this die, bit 0 off; without it the panel is not in sync and the FIFO flags read 9C
 P9C.CA.vdl	9C	0x9CCA		EDPTX_VDATA_H	vdl	6:0	RW	0					video data per line, high (P9C_CB low)			compile		
 P9C.CA.rsv7	9C	0x9CCA		EDPTX_VDATA_H	rsv7	7	RSV	0					reserved			compile		
 P9C.CB.vdl	9C	0x9CCB		EDPTX_VDATA_L	vdl	7:0	RW	0xFF					video data symbols per line per lane, bits 7:0			compile		
@@ -1423,18 +1423,18 @@ P9C.D3.hdly	9C	0x9CD3		EDPTX_LFIFO_WL	hdly	7	RW	0	OFF=0;ON=1				hardware H delay
 P9C.D4.sec	9C	0x9CD4		EDPTX_ARB_SEC_H	sec	6:0	RW	0x7F	END_16=0				arbiter secondary end count, bits 14:8 (secondary packets only below it; must be smaller than the H blank in link clocks)			compile		named values as in the RL6492 table, not tried on this die
 P9C.D5.sec	9C	0x9CD5		EDPTX_ARB_SEC_L	sec	7:0	RW	0xFF	END_16=0x10				arbiter secondary end count low (P9C_D4 high)			compile		named values as in the RL6492 table, not tried on this die
 P9C.D7.cts	9C	0x9CD7		EDPTX_CTSFIFO	cts	2	RW	1	RESET=0;RUN=1				CTS FIFO run (pulsed to reset)			compile		named values as in the RL6492 table, not tried on this die
-P9C.D9.fb	9C	0x9CD9		EDPTX_TOP	fb	3:2	RW	0	SINGLE=0				front-back mode, swap			compile		named values as in the RL6492 table, not tried on this die
-P9C.F3.mnauto	9C	0x9CF3			mnauto	0	RW	0					M/N code generation: 0 firmware value, 1 hardware count (independent of the MSA path)			compile		
-P9D.60.se_r	9D	0x9D60			se_r	4:2	RW	3					AUX single-ended resistor select			compile		
-P9D.60.cmp_win	9D	0x9D60			cmp_win	1:0	RW	1					AUX comparator window			compile		
-P9D.60.rsv7_5	9D	0x9D60			rsv7_5	7:5	RSV	0					reserved			compile		
-P9D.61.byte	9D	0x9D61			byte	7:0	RW	0x88	BOARD=0xC8				bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			compile		
-P9D.62.byte	9D	0x9D62			byte	7:0	RW	0xC8	BOARD=0xC8				bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			compile		
-P9D.64.byte	9D	0x9D64			byte	7:0	RW	0xAA					bits 7:6 common-mode buffer bias current select; bit 1 single-ended bias switch; bit 0 DDA select			compile		
-P9D.66.byte	9D	0x9D66			byte	4:0	RW	8	BOARD=8				bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			compile		
-P9D.67.byte	9D	0x9D67			byte	7:0	RW	0x88	BOARD=0x88				transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			compile		
+P9C.D9.fb	9C	0x9CD9		EDPTX_TOP	fb	3:2	RW	0	SINGLE=0				bit 2 front-back mode (0 = one transmitter sends the whole line, 1 = two send a half each), bit 3 changes the two halves over			compile		named values as in the RL6492 table, not tried on this die
+P9C.F3.mnauto	9C	0x9CF3		EDPTX_MN_SRC	mnauto	0	RW	0					M/N code generation: 0 firmware value, 1 hardware count (independent of the MSA path)			compile		
+P9D.60.se_r	9D	0x9D60		EDPTX_AUX_SE_CMP	se_r	4:2	RW	3					AUX single-ended resistor select			compile		
+P9D.60.cmp_win	9D	0x9D60		EDPTX_AUX_SE_CMP	cmp_win	1:0	RW	1					AUX comparator window			compile		
+P9D.60.rsv7_5	9D	0x9D60		EDPTX_AUX_SE_CMP	rsv7_5	7:5	RSV	0					reserved			compile		
+P9D.61.byte	9D	0x9D61		EDPTX_AUX_SWING	byte	7:0	RW	0x88	BOARD=0xC8				bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			compile		
+P9D.62.byte	9D	0x9D62		EDPTX_AUX_RX_MODE	byte	7:0	RW	0xC8	BOARD=0xC8				bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			compile		
+P9D.64.byte	9D	0x9D64		EDPTX_AUX_BIAS	byte	7:0	RW	0xAA					bits 7:6 common-mode buffer bias current select; bit 1 single-ended bias switch; bit 0 DDA select			compile		
+P9D.66.byte	9D	0x9D66		EDPTX_AUX_RX_TERM_N	byte	4:0	RW	8	BOARD=8				bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			compile		
+P9D.67.byte	9D	0x9D67		EDPTX_AUX_TX_TERM	byte	7:0	RW	0x88	BOARD=0x88				transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			compile		
 P9D.A0.en	9D	0x9DA0		EDPTX_AUX_EN	en	0	RW	1	OFF=0;ON=1				AUX channel enable			compile		named values as in the RL6492 table, not tried on this die
-P9D.A1.to	9D	0x9DA1			to	7:0	RW	0x94	REPLY=0x95				bit 7 timeout enable, bits 6:0 timeout count			compile		
+P9D.A1.to	9D	0x9DA1		EDPTX_AUX_TIMEOUT	to	7:0	RW	0x94	REPLY=0x95				bit 7 timeout enable, bits 6:0 timeout count: (count + 1) * 512 crystal periods, so 21 is 417 us at 27 MHz (sister chip; not measured here)			compile		
 P9D.A2.fsm	9D	0x9DA2		EDPTX_AUX_FSM	fsm	4,3:0	RO	-					bit 4 AUX state machine busy, bits 3:0 its state			compile		
 P9D.A3.ctl.addronly	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.addronly	7	RW	0	OFF=0				address-only transaction (I2C-over-AUX)			compile		named values as in the RL6492 table, not tried on this die
 P9D.A3.ctl.alpm	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.alpm	6	RW	0	OFF=0				ALPM wake (eDP 1.4)			compile		named values as in the RL6492 table, not tried on this die
@@ -1467,10 +1467,10 @@ P9D.B1.short	9D	0x9DB1		EDPTX_AUX_EVENT	short	3	W1C	0	CLEAR=1				read short; W1C
 P9D.B1.nack	9D	0x9DB1		EDPTX_AUX_EVENT	nack	2	W1C	0	CLEAR=1				NACK; W1C			compile		named values as in the RL6492 table, not tried on this die
 P9D.B1.retry_limit	9D	0x9DB1		EDPTX_AUX_EVENT	retry_limit	1	W1C	0	CLEAR=1				retry limit reached; W1C			compile		named values as in the RL6492 table, not tried on this die
 P9D.B1.timeout	9D	0x9DB1		EDPTX_AUX_EVENT	timeout	0	W1C	0	CLEAR=1				reply timeout; W1C			compile		named values as in the RL6492 table, not tried on this die
-P9D.B2.en	9D	0x9DB2			en	6:0	RW	0					interrupt enables of the P9D_B1 flags			compile		
+P9D.B2.en	9D	0x9DB2		EDPTX_AUX_IRQ	en	6:0	RW	0					interrupt enables of the P9D_B1 flags			compile		
 P9D.F5.int.en	9D	0x9DF5		EDPTX_AUX_PHYINT	int.en	7	RW	0	OFF=0				AUX PHY interrupt enable (keep 0)			compile		named values as in the RL6492 table, not tried on this die
 P9D.F5.int.toggle	9D	0x9DF5		EDPTX_AUX_PHYINT	int.toggle	6	W1C	0	CLEAR=1				AUX PHY saw the AUX signal toggle (write 1 to clear)			compile		named values as in the RL6492 table, not tried on this die
-P9D.F6.syncend	9D	0x9DF6			syncend	1	RW	0					sync-end pattern error handling disable			compile		
+P9D.F6.syncend	9D	0x9DF6		EDPTX_AUX_RX_ERR_CTRL	syncend	1	RW	0					sync-end pattern error handling disable			compile		
 P9D.F7.err.se	9D	0x9DF7		EDPTX_AUX_RXERR	err.se	7	RW	0	OFF=0				single-ended receive mode (keep 0)			compile		named values as in the RL6492 table, not tried on this die
 P9D.F7.err.flags	9D	0x9DF7		EDPTX_AUX_RXERR	err.flags	3:0	W1C	0	CLEAR_ALL=0xF				Manchester, stop pattern, sync-end pattern and not-8x data errors (write 1 to clear)			compile		named values as in the RL6492 table, not tried on this die
 PC0.0A	C0	0xC00A		PWR_GB_GROUP		7:0	-	0xF0					power control of group B (memory side); on at power-up			compile		
@@ -2180,11 +2180,11 @@ P00.67.gamma_channel_ctrl	00	0x0067		COLOR_GAMMA_CTRL	gamma_channel_ctrl	5:4	RW	
 P00.67.gamma_port_add_enable	00	0x0067		COLOR_GAMMA_CTRL	gamma_port_add_enable	3	RW	0	DATA=0;ADDRESS=1				1: the data port takes the start address (high byte, low byte) instead of table data			compile		as on RL6492, named values too, not tried on this die
 P00.67.gamma_sram_latch_sel	00	0x0067		COLOR_GAMMA_CTRL	gamma_sram_latch_sel	2	RW	0	SRAM=0;LATCH=1				table port target: 0 the table SRAM, 1 the latch of the PCM form			compile		as on RL6492, named values too, not tried on this die
 P00.67.rsv1_0	00	0x0067		COLOR_GAMMA_CTRL	Reserved	1:0	RSV	0								compile		as on RL6492, not tried on this die
-P00.68	00	0x0068				7:0	-	0x60					gamma BIST / D-dither control			compile		as on RL6492, not tried on this die
-P00.68.rsv7_7	00	0x0068			Reserved	7	RSV	0								compile		as on RL6492, not tried on this die
-P00.68.srgb_preci	00	0x0068			srgb_preci	6:5	RW	3	S0_11=0;S1_10=1;S2_9=2;S0_011=3				colour matrix coefficient scale: the 12-bit code shifted left by 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)			compile		as on RL6492, named values too, not tried on this die
-P00.68.rsv4_3	00	0x0068			Reserved	4:3	RSV	0								compile		as on RL6492, not tried on this die
-P00.68.Dummy	00	0x0068			Dummy	2:0	RW	0								compile		as on RL6492, not tried on this die
+P00.68	00	0x0068		COLOR_MATRIX_SCALE		7:0	-	0x60					gamma BIST / D-dither control			compile		as on RL6492, not tried on this die
+P00.68.rsv7_7	00	0x0068		COLOR_MATRIX_SCALE	Reserved	7	RSV	0								compile		as on RL6492, not tried on this die
+P00.68.srgb_preci	00	0x0068		COLOR_MATRIX_SCALE	srgb_preci	6:5	RW	3	S0_11=0;S1_10=1;S2_9=2;S0_011=3				colour matrix coefficient scale: the 12-bit code shifted left by 1, 2, 3 or 0 bits (register text: s0.11, s1.10, s2.9, s0.011)			compile		as on RL6492, named values too, not tried on this die
+P00.68.rsv4_3	00	0x0068		COLOR_MATRIX_SCALE	Reserved	4:3	RSV	0								compile		as on RL6492, not tried on this die
+P00.68.Dummy	00	0x0068		COLOR_MATRIX_SCALE	Dummy	2:0	RW	0								compile		as on RL6492, not tried on this die
 P00.69	00	0x0069		COLOR_DDITHER_DATA		7:0	-	0					D-dither data port: the next byte of the table that P00.6A bits 7:6 select, or the port register that P00.6B indexes (access 00); a table pointer steps on with every write			compile		as on RL6492, not tried on this die
 P00.69.data	00	0x0069		COLOR_DDITHER_DATA	data	7:0	RW	0					D-dither data port: the next byte of the table that P00.6A bits 7:6 select, or the port register that P00.6B indexes (access 00); a table pointer steps on with every write			compile		as on RL6492, not tried on this die
 P00.69[00]	00	0x0069	0x00	COLOR_DDITHER_SET0		7:0	-	0					D-dither port register 00: bit 7 test mode (the ten low bits of the sum go out instead of the ten high ones), bits 6:4 frames a sequence step is kept (0..4 = 1, 2, 4, 8, 16), bits 2:0 super pixel size, columns x rows (0..6 = 2x2, 2x4, 4x2, 4x4, 4x8, 8x4, 8x8)			compile		as on RL6492, not tried on this die
@@ -3972,3 +3972,34 @@ P7C.F9.vth_min	7C	0x7CF9		RXPHY_PORT3_DFE_VTH_LIMIT	vth_min	2:0	RW	0								comp
 P7C.FA	7C	0x7CFA		RXPHY_PORT3_DFE_LE_PRE		7:0	-	0x08					adaptation: linear equaliser, gain of the bit before			compile		P7A.FA of port D2
 P7C.FA.le_sign	7C	0x7CFA		RXPHY_PORT3_DFE_LE_PRE	le_sign	3	RW	1								compile		P7A.FA.le_sign of port D2
 P7C.FA.le_gain	7C	0x7CFA		RXPHY_PORT3_DFE_LE_PRE	le_gain	2:0	RW	0								compile		P7A.FA.le_gain of port D2
+MCU.FF55.rstn	MCU	0xFF55		MCU_I2CM_CTRL	rstn	7	RW	0					0 = the master in reset, 1 = it runs					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF55.start	MCU	0xFF55		MCU_I2CM_CTRL	start	6	RW	0					1 starts the transfer, goes back to 0 at its end					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF55.len	MCU	0xFF55		MCU_I2CM_CTRL	len	5:1	RW	0					data bytes of the transfer, without the address byte					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF55.timeout_en	MCU	0xFF55		MCU_I2CM_CTRL	timeout_en	0	RW	1					time limit of a bit on					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF56.count	MCU	0xFF56		MCU_I2CM_TIMEOUT	count	7:0	RW	0x3A					time limit of a bit: count * 2 periods of the divided clock					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF57.burst	MCU	0xFF57		MCU_I2CM_BURST	burst	6	RW	0					transfers over 24 bytes: the bus waits while the MCU fills the store					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF57.ack2	MCU	0xFF57		MCU_I2CM_BURST	ack2	5	RW	0					check the acknowledge of the second byte					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF57.ack1	MCU	0xFF57		MCU_I2CM_BURST	ack1	4	RW	0					check the acknowledge of the first byte					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF57.part2	MCU	0xFF57		MCU_I2CM_BURST	part2	3:2	RW	0					bytes sent after the first repeated start					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF57.part1	MCU	0xFF57		MCU_I2CM_BURST	part1	1:0	RW	0					bytes sent before the first repeated start					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF58.restarts	MCU	0xFF58		MCU_I2CM_IRQ_EN	restarts	4:3	RW	0					repeated starts in the transfer, 0 to 2					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF58.error_en	MCU	0xFF58		MCU_I2CM_IRQ_EN	error_en	2	RW	0					interrupt enable: transfer error					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF58.rx_en	MCU	0xFF58		MCU_I2CM_IRQ_EN	rx_en	1	RW	0					interrupt enable: receive done					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF58.tx_en	MCU	0xFF58		MCU_I2CM_IRQ_EN	tx_en	0	RW	0					interrupt enable: transmit done					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF59.filter	MCU	0xFF59		MCU_I2CM_FALL	filter	6:4	RW	0					input filter: sampled every 1 to 8 periods of the divided clock					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF59.fall	MCU	0xFF59		MCU_I2CM_FALL	fall	3:0	RW	0x03					time left for the fall of the clock line					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5A.count	MCU	0xFF5A		MCU_I2CM_SETUP	count	7:0	RW	0x09					set-up time of a repeated start					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5B.count	MCU	0xFF5B		MCU_I2CM_SCL_HIGH	count	7:0	RW	0x09					clock high time in 100 ns, the rise time with it					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5C.count	MCU	0xFF5C		MCU_I2CM_SCL_LOW	count	7:0	RW	0x10					clock low time in 100 ns, the fall time with it					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5D.again	MCU	0xFF5D		MCU_I2CM_STATUS	again	4	W1C	0					burst: go on with the bytes filled in					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5D.pending	MCU	0xFF5D		MCU_I2CM_STATUS	pending	3	W1C	0					burst: the store waits for the MCU					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5D.error	MCU	0xFF5D		MCU_I2CM_STATUS	error	2	W1C	0					transfer error or time over					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5D.rx_done	MCU	0xFF5D		MCU_I2CM_STATUS	rx_done	1	W1C	0					receive done					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5D.tx_done	MCU	0xFF5D		MCU_I2CM_STATUS	tx_done	0	W1C	0					transmit done					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5E.data	MCU	0xFF5E		MCU_I2CM_DATA	data	7:0	RW	0					data store, one byte an access					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+MCU.FF5F.div	MCU	0xFF5F		MCU_I2CM_CLK_DIV	div	5:0	RW	0x01					input clock / (div + 1) gives the divided clock, meant to be 10 MHz; 0 is not allowed					belongs to the I2C master, which no image uses: bits as in the databases of nine chips of the family, not tried here
+P9C.7C.state	9C	0x9C7C		EDPTX_HPD_STATE	state	3:0	RO	0					state of the hot plug detector: 0 idle, 1 watching, 2 level low, 3 to 6 low for 0.5, 1, 2 and 10 ms					read only, for a look at a running link; not read here yet
+P9C.A5.level	9C	0x9CA5		EDPTX_PG_FIFO_MAX	level	7:0	RO	0					highest level of the long FIFO since EDPTX_PG_FIFO bit 1 was written					read only, for a look at a running link; not read here yet
+P9C.A6.level	9C	0x9CA6		EDPTX_PG_FIFO_LEVEL	level	7:0	RO	0					level of the long FIFO now					read only, for a look at a running link; not read here yet
+P9C.C7.no_video	9C	0x9CC7		EDPTX_VBID	no_video	1	RW						VB-ID bit: no picture in the stream					read only, for a look at a running link; not read here yet
+P9D.F8.tx_state	9D	0x9DF8		EDPTX_AUX_TX_STATE	tx_state	2:0	RO	0					AUX transmitter: 0 idle, 1 precharge, 2 and 3 sync, 4 data, 5 end					read only, for a look at a running link; not read here yet

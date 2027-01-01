@@ -150,10 +150,10 @@ uint8_t vga_auto_get(uint8_t what);
 uint8_t vga_auto_put(uint8_t what, uint8_t v);
 
 /*
- * belief: the stage hands the picture on with its first pixel this many clocks behind H;
- * the rest of the way is a delay. As the capture's H start that is 2 less
+ * belief: the stage hands the picture on with its first pixel this many clocks
+ * behind H; the rest of the way is a delay. As the capture's H start that is 2 less
  */
 #define VGA_CAP_H_START 12u
-#define VGA_CAP_H_REG   2u /* belief: the register is that much smaller */
+#define VGA_CAP_H_REG   2u /* belief: that much smaller */
 
 #endif /* SILMA_IP_VGA_VGA_H */

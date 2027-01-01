@@ -386,9 +386,11 @@ static void serve(void)
 		}
 	}
 	if (ddcci.st != E_OK) {
-		/* layout L1b: a well-formed request of no lib/mccs opcode may be an update message
+		/*
+		 * layout L1b: a well-formed request of no lib/mccs opcode may be an update message;
+		 * those are taken at the first connector only
 		 */
-		if (svc_upd_serve(ddcci.n))
+		if (!dbgslave_ci_far && svc_upd_serve(ddcci.n))
 			return;
 		ddcci.drops++;
 		/* the software null message (spec/ddcci/README.md "SCL", the factory way) */
@@ -470,7 +472,8 @@ static void dbg_turn(void)
 /*
  * does a host knock that gets no answer at 0x37? The tries of a 0x35 host move SCL again and again
  * (rule "No 0x35 host"); a transfer at 0x37 or an EDID read starts the count anew: the poll may
- * have seen its first clocks before its flag
+ * have seen its first clocks before its flag. The SCL is that of the first connector, so a transfer
+ * at the second one says nothing about it
  */
 static void knock_poll(void)
 {
@@ -480,11 +483,37 @@ static void knock_poll(void)
 		ddcci.still++;
 	else
 		return;
-	if (ddcci.n != 0u || ddcci.still > DDCCI_KNOCK_GAP)
+	if ((ddcci.n != 0u && !dbgslave_ci_far) || ddcci.still > DDCCI_KNOCK_GAP)
 		ddcci.knock = 0u;
 	else if (ddcci.knock < DDCCI_KNOCK_TICKS)
 		ddcci.knock++;
 }
+
+#if HDMI2_IMAGE
+/*
+ * the host at the second connector: served like the other one, but the turn is not held for it,
+ * so a computer there that asks all the time does not keep a 0x35 host at the first one waiting
+ * (spec/ddcci/README.md "Second connector")
+ */
+static void far_host(void)
+{
+	if (ddcci.n == 0u || !dbgslave_ci_far)
+		return;
+	if (ddcci.n == DBGSLAVE_CI_AGAIN)
+		k_timer_start(TMR_DDCCI, DBGSLAVE_CI_AGAIN_MS);
+	else if (ddcci.n != DBGSLAVE_CI_READ)
+		serve();
+}
+
+/* the updater's host is at the first connector: during a session nobody else is served */
+static void far_shut(void)
+{
+	dbgslave_ci_first(svc_upd_hold());
+}
+#else
+#define far_host() ((void)0)
+#define far_shut() ((void)0)
+#endif
 
 /*
  * CI turn: serve the host. With a 0x35 host in sight back to DBG at the window's end when no host
@@ -494,8 +523,12 @@ static void knock_poll(void)
  */
 static void ci_turn(void)
 {
+	far_shut();
 	ddcci.n = dbgslave_ci_poll();
-	if (ddcci.n == DBGSLAVE_CI_AGAIN) {
+	far_host();
+	if (dbgslave_ci_far) {
+		/* served above; the turn's times are those of the first connector */
+	} else if (ddcci.n == DBGSLAVE_CI_AGAIN) {
 		/* the quiet time counts from the first traffic, not from the turn's start */
 		if (ddcci.held == 0u)
 			clock_zero();
@@ -515,6 +548,9 @@ static void ci_turn(void)
 		return;
 	}
 	knock_poll();
+	/* a request at the second connector is served to its end (the driver limits its time) */
+	if (dbgslave_ci_far_busy())
+		return;
 	if (ddcci.held != 0u) {
 		if (ddcci.ms < DDCCI_QUIET_MS)
 			return;

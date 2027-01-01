@@ -551,10 +551,28 @@ void scaler_double_buffer_ready(bool ready) BANKED;
  * scaler_watchdog_arm() - clear every latched fault, then arm the display watchdog
  *
  * See seq/disp_fsync.tsv steps 24-34: a fault then forces free run + background in
- * hardware; the on-line measure range, overflow and V sync timeout watch on.
+ * hardware; the on-line measure range, overflow and V sync timeout watch on. With scaler_loose
+ * it only clears: the watchdog stays off.
  * Context: main context, picture shown.
  */
 void scaler_watchdog_arm(void) BANKED;
+
+/*
+ * CHIP_RX_LOST_LINE chips only. 1: the shown source varies its frame rate and its frames lack their
+ * first line now and then (svc/svc_vrr.c). The flags of the input syncs and of the line buffer then
+ * come up at such a frame while the rest of the picture is right, so they must
+ * not take it away. The loss of the clock and the off-line measure still end the picture. Main
+ * context
+ */
+extern uint8_t XDATA scaler_loose;
+
+/**
+ * scaler_watchdog_loosen() - set scaler_loose and take an armed watchdog off at once
+ *
+ * A trip of just before is not lost: scaler_watchdog_tripped() still tells it by the frame sync
+ * that the chip took off. CHIP_RX_LOST_LINE chips only. Context: main context.
+ */
+void scaler_watchdog_loosen(void) BANKED;
 
 /**
  * scaler_watchdog_disarm() - display watchdog and input watch off

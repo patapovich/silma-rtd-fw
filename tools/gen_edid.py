@@ -429,7 +429,8 @@ def followed(v, limits):
     line_hz = v['dtd.0.pclk_10khz'] * 10000 // (v['dtd.0.h_active'] + v['dtd.0.h_blank'])
     v_active = v['dtd.0.v_active']
     longest = v_active + limits['follow_vblank_max'] * line_hz // 1000000
-    lo, hi = line_hz // (longest + 1) + 1, line_hz // (v_active + v['dtd.0.v_blank'])
+    v_total = v_active + v['dtd.0.v_blank']
+    lo, hi = line_hz // (longest + 1) + 1, (line_hz + v_total // 2) // v_total      # the timing's own in whole Hz: 59.998 is 60
     return (lo, max(hi, lo + VRR_SPAN)) if lo < hi else None
 
 

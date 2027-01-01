@@ -384,6 +384,9 @@ if nw:
         r = rule_at(a)
         check(r and (r['key'], r['kind'], r['values']) == (key, kind, vals), 'rtd2556t_97 0x%04X: %s %s %s, not %r' % (
             a, key, kind, vals, r))
+    for a in (0x9C30, 0x9C32, 0x9C33, 0x9C6F, 0x9C80, 0x9C8F, 0x9C92, 0xBB30, 0xBB33, 0xBB92):
+        r = rule_at(a)
+        check(r and (r['key'], r['kind']) == ('M1A.HDCPTX', 'refuse'), 'rtd2556t_97 0x%04X: key registers of an HDCP transmitter, never written, not %r' % (a, r))
     # no image starts or assumes the frame memory: its clock, its controller and the frames in it are refused, the line buffer's
     # registers on the same page are not
     for a, key in ((0x00F5, 'MEM.PLL'), (0x00FE, 'MEM.PLL'), (0x0400, 'MEM.CTRL'), (0x04B5, 'MEM.CTRL'), (0x04FF, 'MEM.CTRL'),

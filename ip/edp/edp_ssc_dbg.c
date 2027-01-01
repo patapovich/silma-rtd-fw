@@ -49,9 +49,9 @@ void edptx_ssc_sample(uint8_t src) BANKED
 	if (k_dclk_up) {
 		__critical {
 			if (src == DBG_SSC_TX)
-				SSC_FILL(P38_D8_REG);
+				SSC_FILL(EDPTX_CMU_LIVE_REG);
 			else
-				SSC_FILL(P01_DC_REG);
+				SSC_FILL(DTG_DPLL_LIVE_NF_REG);
 		}
 		edptx_ssc_win[EDPTX_SSC_WIN_ST] = E_OK;
 	}

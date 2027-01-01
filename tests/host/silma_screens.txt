@@ -19,6 +19,7 @@ With the device on the display cable of this computer:
   ./silma restore FILE     a copy back into the device  (restore: which copies are there)
                            (both move the keys of the board inside it when they have to)
   ./silma update PACKAGE   a newer image through the running Silma; the old one stays as a spare
+                           (first time after an install: --previous PACKAGE, the one it runs now)
   ./silma learn            a device that is in no list: Silma asks it and you, and writes its files
   ./silma share            these files as one text, for others who have the same hardware
 
@@ -591,6 +592,23 @@ there. What it said: build/silma-build.log
 $ ./silma setup --al
 ./silma setup has no option "--al". Did you mean --all?
 The command reads: ./silma setup   or   ./silma setup --all
+[exit 1]
+=== update without a package
+$ ./silma update
+Name the package of the newer Silma: ./silma update PACKAGE
+[exit 1]
+=== update, a package that is not there
+$ ./silma update new.slmp
+There is no file new.slmp.
+[exit 1]
+=== update, an old package that is not there
+$ ./silma update new.slmp --previous old.slmp
+There is no file old.slmp.
+[exit 1]
+=== update, no old package named
+$ ./silma update new.slmp --previous
+--previous takes a file after it.
+The command reads: ./silma update PACKAGE   or   ./silma update PACKAGE --previous OLD_PACKAGE
 [exit 1]
 === a wrong name
 $ ./silma check
