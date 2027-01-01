@@ -1,0 +1,1 @@
+# gate_stepref: comments without step shorthand, 0 findings

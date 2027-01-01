@@ -1,0 +1,2 @@
+CPPCHECK     tests/host/test_phy_feed.c:103: warning:uninitvar: Uninitialized variable: got
+# gate_style: 707 C files + 1 generated, 17 asm files: clang-format 0, asmfmt 0, checkpatch 0 (708 files, 0 findings, 2055 dropped (inline assembler, tools/style/checkpatch.filter)), cppcheck 1 (0 of 2 runs from the cache)

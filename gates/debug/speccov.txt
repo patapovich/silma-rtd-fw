@@ -1,0 +1,1 @@
+# gate_speccov: 177 SFR names, 591 register addresses in the code, 0 outside the spec
