@@ -22,7 +22,7 @@
 #define MCCS_ENTRY
 #endif
 
-/* bus bytes (DDC/CI 1.1) */
+/* bus bytes */
 #define MCCS_DISPLAY_ADDR  0x6Eu /* the display's 7-bit address 0x37 with the write bit */
 #define MCCS_HOST_SOURCE   0x51u /* source address byte of a host write */
 #define MCCS_REPLY_CS_SEED 0x50u /* the host's virtual address, first term of a reply checksum */
@@ -30,7 +30,7 @@
 #define MCCS_LEN_MASK      0x7Fu /* payload byte count in the length byte */
 #define MCCS_LEN_EXTRA     2u    /* bytes beside that count: the length byte and the checksum */
 
-/* opcodes (DDC/CI 1.1, MCCS 2.2) */
+/* opcodes */
 #define MCCS_OP_GET_VCP       0x01u
 #define MCCS_OP_GET_VCP_REPLY 0x02u
 #define MCCS_OP_SET_VCP       0x03u
@@ -40,7 +40,7 @@
 #define MCCS_OP_CAPS_REPLY    0xE3u
 #define MCCS_OP_CAPS          0xF3u
 
-/* request payload bytes, opcode included (DDC/CI 1.1) */
+/* request payload bytes, opcode included */
 #define MCCS_GET_VCP_LEN 2u /* 01 vc */
 #define MCCS_SET_VCP_LEN 4u /* 03 vc vh vl */
 #define MCCS_TIMING_LEN  1u /* 07 */
@@ -53,12 +53,15 @@
 #define MCCS_TYPE_SET       0x00u /* VCP type: set parameter */
 #define MCCS_TYPE_MOMENTARY 0x01u /* VCP type: momentary */
 
-/* timing report status bits (DDC/CI 1.1) */
+/* timing report status bits */
 #define MCCS_TIMING_OUT_OF_RANGE 0x80u /* sync frequency out of range */
 #define MCCS_TIMING_UNSTABLE     0x40u /* unstable count */
 #define MCCS_TIMING_HSYNC_POS    0x02u /* horizontal sync polarity positive */
 #define MCCS_TIMING_VSYNC_POS    0x01u /* vertical sync polarity positive */
-/* timing report units: line rate in 10 Hz, frame rate in 0.01 Hz (from a pixel rate in kHz) */
+/*
+ * timing report units: line rate in 10 Hz, frame rate in 0.01 Hz (from a pixel rate in
+ * kHz)
+ */
 #define MCCS_HZ10_PER_KHZ 100UL
 #define MCCS_HZ_PER_KHZ   1000UL
 #define MCCS_CENTI        100UL
@@ -66,17 +69,17 @@
 #define MCCS_D6_ON      0x01u
 #define MCCS_VERSION_22 0x0202u
 
-/* DDC/CI 1.1: string bytes of one capabilities reply fragment at most */
+/* string bytes of one capabilities reply fragment at most */
 #define MCCS_CAPS_FRAGMENT_MAX 32u
-/* DDC/CI 1.1: bytes of a capabilities reply beside its string bytes: 6E len E3 oh ol .. cs */
+/* bytes of a capabilities reply beside its string bytes: 6E len E3 oh ol.. cs */
 #define MCCS_CAPS_OVERHEAD 6u
 /* caps-chunk: string bytes of a capabilities reply that fits a slave buffer of buf bytes */
 #define MCCS_CAPS_CHUNK_FOR(buf) ((uint8_t)((buf) - MCCS_CAPS_OVERHEAD))
 
-/* DDC/CI 1.1: bytes of a reply its length byte does not count: 6E, the length byte, the checksum */
+/* bytes of a reply its length byte does not count: 6E, the length byte, the checksum */
 #define MCCS_REPLY_EXTRA 3u
 
-/* reply sizes in bytes, the leading 6E included (DDC/CI 1.1) */
+/* reply sizes in bytes, the leading 6E included */
 #define MCCS_VCP_REPLY_SIZE    11u /* 6E 88 02 rc vc tp mh ml ch cl cs */
 #define MCCS_TIMING_REPLY_SIZE 9u  /* 6E 06 4E ss hh hl vh vl cs */
 #define MCCS_NULL_REPLY_SIZE   3u  /* 6E 80 BE */

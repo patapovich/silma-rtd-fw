@@ -9,3 +9,4 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 8	W	P10:0x10A1	-	0x00	-	const	AUX pair pin pulls off, first byte (no DP Alt Mode, nothing on the SBU contacts)	the value of the reference build before DP Alt Mode (00 at every port check); written at DP Configure by chip_dp_lanes, OF-DP-14	-	-	main	P10.A1	-	-
 9	W	P10:0x10A2	-	0x00	-	const	AUX pair pin pulls off, second byte	as step 8	-	-	main	P10.A2	-	-
 10	RMW	PB7:0xB766	0x80	0x00	-	const	AUX P and N in their places again	the factory firmware clears it at every port check before DP Alt Mode; set at DP Configure by chip_dp_lanes, OF-M4-19	-	-	main	PB7.66.pn_swap	-	-
+11	NOTE	-	-	-	-	const	the converter's comparators of channel 0 (7F42 / 43 on, 7F48 / 49 off) go back to the present level, 161 or the chip's own code for 3.8 V (typec_trim step 35), after the table; C, vbus_compare() of ip/typec/typec.c	-	-	-	main	-	-	-

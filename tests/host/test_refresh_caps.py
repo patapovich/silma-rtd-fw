@@ -177,7 +177,7 @@ def chain_errors(root, show=False):
 
 def mutated(rel, key, value):
     """a temporary root holding a copy of the panel file and the spec tables (and of what names the panel) with one value
-    changed: a row of a table, or 'part/line' of the panel file"""
+    changed: a row of a table ('row/column' of the boards' own values), or 'part/line' of the panel file"""
     d = tempfile.mkdtemp(prefix='refresh_caps_')
     for r in (PANEL, UNITS, EDID, edid_values.MONITORS, VICS) + PAIR:
         os.makedirs(os.path.dirname(os.path.join(d, r)), exist_ok=True)
@@ -185,13 +185,19 @@ def mutated(rel, key, value):
     p = os.path.join(d, rel)
     with open(p) as fh:
         lines = fh.readlines()
-    hit, part = 0, ''
+    hit, part, head = 0, '', []
     for i, ln in enumerate(lines):
         f = ln.split('\t')
         part = ln.strip()[1:-1] if ln.startswith('[') else part
         if rel == PANEL and '%s/%s' % (part, ln.split('=')[0].strip()) == key:
             lines[i] = '%s = %s\n' % (key.split('/')[1], value)
             hit += 1
+        elif rel == edid_values.MONITORS and not ln.startswith('#'):
+            head = head or ln.rstrip('\n').split('\t')
+            if f[0] == key.split('/')[0]:
+                f[head.index(key.split('/')[1])] = value
+                lines[i] = '\t'.join(f)
+                hit += 1
         elif f[0] == key and not ln.startswith('#'):
             f[1] = value
             lines[i] = '\t'.join(f)
@@ -214,9 +220,9 @@ MUTATIONS = (
     (EDID, 'range_v_max', '66', {'R2'}, 'range_v_max', 'EDID range 66 Hz above the tier 0 top'),
     (PANEL, 'limits experimental/pixel clock', '30 .. 380 MHz', {'R0'}, 'more than the firmware can count', 'experimental cap no image can count with'),
     (PANEL, 'connection/use lane speed', '1.62 Gb/s', {'R1'}, 'verified_dclk_max', 'link at the advertised 1.62 Gb/s under the tier caps'),
-    (EDID, 'dtd.0.pclk_10khz', '23500', {'R3'}, 'dtd 1 2048x1536: pixel clock', 'DTD 1 at 235 MHz above the range'),
-    (EDID, 'hdmi_max_tmds_5mhz', '39', {'R3'}, 'max TMDS 195 MHz', 'max TMDS 195 MHz under the 197.27 MHz DTD 1'),
-    (EDID, 'range_pclk_10mhz', '25', {'R4'}, 'range pixel clock 250 MHz', 'range pixel clock two steps over the TMDS'),
+    (EDID, 'dtd.0.pclk_10khz', '25500', {'R3'}, 'dtd 1 2048x1536: pixel clock', 'DTD 1 at 255 MHz above the range'),
+    (edid_values.MONITORS, 'pcb800869/max_tmds_5mhz', '39', {'R3'}, 'max TMDS 195 MHz', 'max TMDS 195 MHz under the 198.00 MHz DTD 1'),
+    (EDID, 'range_pclk_10mhz', '27', {'R4'}, 'range pixel clock 270 MHz', 'range pixel clock two steps over the TMDS'),
     (EDID, 'std.0.refresh', '75', {'R3'}, 'standard timing 1: 75 Hz', 'standard timing 75 Hz above the range'),
     (EDID, 'cta_dtd.0.pclk_10khz', '0', set(), '', 'a CTA DTD left out is still consistent (control)'),
 )

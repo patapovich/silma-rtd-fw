@@ -24,7 +24,7 @@ static uint8_t XDATA ln_sum;
 inline bool int1_dbg_cmd(uint8_t g)
 {
 	(void)g;
-	if (d_cmd != LN_CMD || learn_rq_n != 0u || d_n < 2u || d_n > LN_ARGS_MAX)
+	if (d_cmd != LN_CMD || learn_rq_n != 0u || d_n < LN_ARGS_MIN || d_n > LN_ARGS_MAX)
 		return false;
 	ln_n = (uint8_t)(d_n - 1u);
 	ln_sum = 0u;

@@ -67,8 +67,10 @@ void hdmirx_audio_detect(uint8_t on) BANKED
  * @out: RXAUD_LOOK_LEN bytes out
  *
  * See seq/rx_audio.tsv. Takes the detector's last count, the last complete N / CTS pair and
- * the last complete channel status into the port registers (they read 0 without it), then reads
- * them; no flag is cleared.
+ * the last complete channel status into the port registers, then reads them at once: the strobes
+ * are write-only, the new values stand at the first read. N / CTS and the
+ * channel status stay after the audio has ended, so they count only with a rate code. No flag is
+ * cleared.
  *
  * Context: main.
  */
@@ -83,8 +85,6 @@ void hdmirx_audio_read(uint8_t XDATA *out) BANKED
 	*out++ = reg_rd(HDMIRX_STATUS_REG);
 	for (i = 0u; i < sizeof(audio_look); i++)
 		*out++ = rxaud_port_rd(audio_look[i]);
-	PORT_UPD(HDMIRX_P_CSC_AUTO, HDMIRX_P_CSC_AUTO_PUCNR_MASK | HDMIRX_P_CSC_AUTO_PUCSR_MASK,
-		 REG_FIELDS_OFF);
 }
 
 /**

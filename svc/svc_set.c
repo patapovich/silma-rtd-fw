@@ -33,7 +33,7 @@
 #define SET_DEBOUNCE_MS 2000u
 /* a waiting save (no dark window) or a failed step tries again after this */
 #define SET_RETRY_MS 1000u
-/* twice the longest erase (FLASH_ERASE_MAX_MS): past it the flash is stuck */
+/* 2xFLASH_ERASE_MAX_MS: past twice the longest erase the flash is stuck */
 #define SET_BUSY_MAX_MS (2u * FLASH_ERASE_MAX_MS)
 /* the spare sector is checked for its tidy erase this often while the PWM runs */
 #define SET_TIDY_MS 10000u

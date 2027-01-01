@@ -72,6 +72,9 @@ fields	RGB range	Full	Black is 0, as from a computer
 fields	Motion start		When a still picture starts to move
 fields	Motion start	Fast	At once, briefly jagged edges
 fields	Motion start	Clean	A moment later, no jagged edges
+fields	Turn picture		For a panel hung upside down
+fields	Turn picture	Off	The picture as it comes
+fields	Turn picture	180°	The picture upside down
 turn	RGB range		Try it if black looks grey
 turn	RGB range	Auto	As the source says
 turn	RGB range	Limited	Black is 16, as in video

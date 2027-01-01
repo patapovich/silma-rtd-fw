@@ -199,6 +199,17 @@ static void test_offline_read(void)
 	       t.v_sync);
 	EXPECT(t.polarity == 0u && t.pixel_khz == 0u, "off-line read: polarity %u, %lu kHz",
 	       t.polarity, (unsigned long)t.pixel_khz);
+
+	/* the halved path above 330 MHz: pairs of pixels, the line period as it is */
+	reg_mem[MEAS_OFFLINE_SOURCE_REG] = MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_MASK;
+	put_count(MEAS_OFFLINE_HPERIOD_M_REG, MEAS_OFFLINE_HPERIOD_L_REG, 549u);
+	put_count(MEAS_OFFLINE_HSWIDTH_M_REG, MEAS_OFFLINE_HSWIDTH_L_REG, 541u);
+	put_count(MEAS_OFFLINE_HTOTAL_D_M_REG, MEAS_OFFLINE_HTOTAL_D_L_REG, 1064u);
+	put_count(MEAS_OFFLINE_HACTIVE_D_M_REG, MEAS_OFFLINE_HACTIVE_D_L_REG, 1024u);
+	measure_read(&t);
+	EXPECT(t.h_total == 2128u && t.h_active == 2048u && t.h_period == 549u && t.h_sync == 31u,
+	       "halved path: %u of %u px, period %u, pulse %u", t.h_active, t.h_total, t.h_period,
+	       t.h_sync);
 }
 
 int main(void)

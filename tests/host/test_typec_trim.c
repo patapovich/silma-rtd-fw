@@ -29,6 +29,8 @@ static void fake_wr(uint16_t a, uint8_t v);
 
 #include "ip/typec/typec_trim.c"
 
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
+
 #define A_ADDR SYS_EFUSE_ADDR_REG
 #define A_TYPE SYS_EFUSE_TYPE_REG
 #define A_CTRL SYS_EFUSE_CTRL_REG
@@ -210,6 +212,65 @@ static void test_trimmed(void)
 	spec_rows();
 }
 
+/* the VBUS level: the factory firmware's own results for made-up bytes (emulator runs)
+ */
+static void test_vbus_level(void)
+{
+	static const struct {
+		uint16_t slope;
+		uint8_t offset, on;
+	} t[] = {
+		{ 1953u, 0x00u, 161u }, /* the nominal scale */
+		{ 2100u, 0x14u, 140u },
+		{ 1800u, 0x94u, 186u },
+		{ 1953u, 0x85u, 164u },
+		/* not believed: no slope, and levels too far from the nominal one */
+		{ 0u, 0x00u, 161u },
+		{ 3u, 0x77u, 161u },
+		{ 1200u, 0x00u, 161u },
+		{ 3000u, 0x00u, 161u },
+		{ 1953u, 0xFFu, 161u },
+		{ 1953u, 0x7Fu, 161u },
+		{ 0xFFFFu, 0xFFu, 161u },
+	};
+	unsigned int i, slope, off, far = 0u;
+
+	for (i = 0u; i < ARRAY_SIZE(t); i++) {
+		start(0xB3u, 0);
+		efuse[0xBA] = (uint8_t)(t[i].slope >> 8);
+		efuse[0xBB] = (uint8_t)t[i].slope;
+		efuse[0xBC] = t[i].offset;
+		typec_trim();
+		EXPECT(typec_vbus_on == t[i].on, "slope %u offset %02X: level %u (%u)", t[i].slope,
+		       t[i].offset, t[i].on, typec_vbus_on);
+	}
+	/* every plausible chip: at most one code from the exact formula */
+	for (slope = 1700u; slope <= 2200u; slope++)
+		for (off = 0u; off < 256u; off += 15u) {
+			int o = (off & 0x80u) != 0u ? -(int)(off & 0x7Fu) : (int)off;
+			int x = (316 - o) * 1000 / (int)slope;
+
+			start(0xB3u, 0);
+			efuse[0xBA] = (uint8_t)(slope >> 8);
+			efuse[0xBB] = (uint8_t)slope;
+			efuse[0xBC] = (uint8_t)off;
+			typec_trim();
+			if (x >= 130 && x <= 192 && abs(x - (int)typec_vbus_on) > 1)
+				far++;
+		}
+	EXPECT(far == 0u, "the 16-bit result is within one code (%u are not)", far);
+	start(0x1Fu, 0);
+	efuse[0xBA] = 2100u >> 8;
+	efuse[0xBB] = 2100u & 0xFFu;
+	typec_trim();
+	EXPECT(typec_vbus_on == 161u, "no trims: the nominal level");
+	start(0xB3u, 2);
+	efuse[0xBA] = 2100u >> 8;
+	efuse[0xBB] = 2100u & 0xFFu;
+	typec_trim();
+	EXPECT(typec_vbus_on == 161u, "second read never ends: the nominal level");
+}
+
 static void test_fallback(void)
 {
 	start(0x1Fu, 0); /* bits 7:5 = 0: the trim beside them alone does not count */
@@ -234,5 +295,6 @@ int main(void)
 {
 	test_trimmed();
 	test_fallback();
+	test_vbus_level();
 	return expect_summary("test_typec_trim");
 }

@@ -9,9 +9,9 @@
 
 #include "port/compiler.h"
 
-/* Start value and final XOR of the CRC register (IEEE 802.3) */
+/* start value and final XOR of the CRC register */
 #define CRC32_INIT     0xFFFFFFFFUL
-#define CRC32_FINAL(c) ((c) ^ 0xFFFFFFFFUL)
+#define CRC32_FINAL(c) ((c) ^ CRC32_INIT)
 
 /**
  * crc32_buf() - run bytes through the CRC register

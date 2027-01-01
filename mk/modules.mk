@@ -272,7 +272,7 @@ MODULES_ROWS = \
 	$(if $(call mod_is,twoin,),svc/svc_input.c:$(if $(call mod_is,vga,dp),bank4,bank6)) \
 	$(if $(call mod_is,dp,),lib/pd.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,dp,),$(BDIR)/pd_cfg.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
-	$(if $(call mod_is,dp,),ip/typec/typec_trim.c:$(if $(call mod_is,dp vga,),main,bank7)) \
+	$(if $(call mod_is,dp,),ip/typec/typec_trim.c:main) \
 	$(if $(call mod_is,dp,),ip/typec/typec_pd.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,dp,),ip/typec/typec.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,lab,),svc/svc_lab.c:main) \
@@ -313,6 +313,7 @@ MODULES_ROWS = \
 	$(if $(call mod_is,framemem,),lib/phase_window.c:bank7) \
 	$(if $(call mod_is,framemem,),svc/svc_fields.c:bank7) \
 	$(if $(call mod_is,framemem,),svc/svc_mem.c:bank7) \
+	$(if $(call mod_is,framemem,),svc/svc_disp_mem.c:bank6) \
 	kernel/crt0.s:main \
 	hal/spin.s:main \
 	kernel/tick.s:main \

@@ -32,7 +32,7 @@ and planned as Keep aspect (the host tests then compare the integer vectors to t
    00 (no data) and 11 (reserved) count as not sent. A DP input has none.
 2. SD formats (480 / 486 / 576 active lines with 704 / 720 captured pixels): 4:3.
 3. Low-resolution sources (at most 300 active lines): 4:3.
-4. Otherwise square pixels: captured width : active lines.
+4. Otherwise square pixels: captured width : active lines, of an interlaced input those of both fields.
 
 The active format (R3:R0, A0) and bar data are not used yet (later: a capture crop before the request).
 
@@ -65,8 +65,13 @@ time, so the panel has lines left for the bars. How it is timed: `spec/board/rtd
   so does every picture the line buffer shows in its shape ("resized" too).
 - The memory's speed is limited, so 1920 x 1080 at 60 Hz is stored with 1664 of its 1920 columns and 1920 x 1200 at 60 Hz
   with 1592; 1080p50 and slower, 720p, 1366 x 768 and 1680 x 1050 are stored whole. No line is lost.
-- Not covered, these fill the panel as before: a picture turned by 180 degrees, an interlaced input, a source with more
-  lines than the window has (2560 x 1080, 2560 x 1440).
+- A source with more lines than the window has (2560 x 1440, 2560 x 1080, 3840 x 2160) gets them too: the scaler takes the lines
+  away before the memory, which then holds the window's. Columns stored: 2560 x 1440 at 60 Hz 1416 of the 2048 shown, 3840 x 2160
+  at 24 Hz all. Both were whole on the board, still and moving; 2560 x 1080 by host test and emulator only.
+- An interlaced input (480i, 576i, 1080i) gets them too, still or moving. 1080i without a picture aspect in its InfoFrame counts as 16:9.
+  Both fields put together have to scale up, so 1:1 and Integer show 1080i as Keep aspect does, 2048 x 1152. All columns are stored.
+  1080i and 480i were whole on the board, still and moving.
+- Not covered, this fills the panel as before: a picture turned by 180 degrees.
 - A source that is on when the monitor starts is shown over the whole panel until the memory is ready, and then with bars.
 
 | input, Keep aspect | without a frame memory | with one |
@@ -74,6 +79,9 @@ time, so the panel has lines left for the bars. How it is timed: `spec/board/rtd
 | 1280x720, 1920x1080, 1366x768, 2048x1152 | 0,0 2048x1536 reshaped | 0,192 2048x1152 |
 | 720x480, 720x576, AVI 16:9 | 0,0 2048x1536 reshaped | 0,192 2048x1152 |
 | 1920x1200, 1680x1050 | 0,0 2048x1536 reshaped | 0,128 2048x1280 |
+| 2560x1440, 3840x2160 | 0,0 2048x1536 reshaped | 0,192 2048x1152 |
+| 2560x1080 | 0,0 2048x1536 reshaped | 0,336 2048x864 |
+| 1080i; 480i and 576i with AVI 16:9 | 0,0 2048x1536 reshaped | 0,192 2048x1152 |
 
 ## Grades (as the policy reports them, lib/mode_policy GRADE_*)
 exact (window as requested), near (within 3 %, silent), resized (aspect kept, other size), reshaped (the fallback

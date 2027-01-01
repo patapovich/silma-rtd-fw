@@ -42,6 +42,7 @@ from silmalib import values as V  # noqa: E402
 
 ROOT = target.ROOT
 CHIP = {'rl6492': 'RTD2556VD', 'rl6432': 'RTD2556T'}
+TELL_PART = 'Please tell the makers of Silma this id.'
 LATER = 'later'                                          # move_for(): the whole flash has to tell
 CHIP_WITH_MARKER = 'rl6492'                          # the one whose flash ./silma writes (spec/flash/README.md FT.CHIP)
 DEBUG_SLAVE = 0x35
@@ -206,31 +207,20 @@ def board_name(root, board):
 
 
 def part_of(root, jedec):
-    """what the writer has to know of the flash part (spec/flash/parts.tsv)"""
-    rows, head = [], None
-    with open(os.path.join(root, 'spec', 'flash', 'parts.tsv'), encoding='utf-8') as fh:
-        for line in fh:
-            cells = line.rstrip('\n').split('\t')
-            if line[0] == '#':
-                continue
-            if head is None:
-                head = cells
-            elif len(cells) == len(head):
-                rows.append(dict(zip(head, cells)))
-    fit = [r for r in rows if r['id_op'] == '9F' and r['id'] == jedec]
-    good = [r for r in fit if '20:4K' in r['erase'].split() and r['page'] == '256' and '01x2' in r['sr_write'].split() and
-            'SR_VOLATILE_50' in r['features'].split() and r['size_kb'].isdigit()]
-    if not good or len({r['size_kb'] for r in good}) != 1:
-        raise Stop('The flash chip in the device (id %s) is %s. %s' % (
-            jedec, 'one Silma cannot write safely yet' if fit else 'not known to Silma', NOTHING))
-    clear = [0, 0]
-    for field in good[0]['sr_bits'].split():
-        name, _, bits = field.partition('=')
-        for reg, _, bit in (b.partition('.') for b in bits.split(',')):
-            if name in ('bp', 'tb', 'sec', 'srp', 'srl', 'cmp') and reg in '12' and bit.isdigit():
-                clear[int(reg) - 1] |= 1 << int(bit)
-    lock = {r['sr1_lock'] for r in good if re.fullmatch('[0-9A-F]{2}', r['sr1_lock'])}
-    return int(good[0]['size_kb']) * 1024, F.Part(tuple(clear), int(lock.pop(), 16) if len(lock) == 1 else None)
+    """what the writer has to know of the flash part (spec/flash/README.md FL.PARTS) -> its bytes, F.Part, the row of spec/flash/protect.tsv"""
+    size, row = board_spec.part_size(root, jedec), board_spec.protect_row(root, jedec)
+    if row is None:
+        raise Stop('The flash chip in the device (id %s) is %s. %s %s' % (
+            jedec, 'not known to Silma' if size is None else 'one Silma does not write: nobody has read its data sheet for that yet', TELL_PART, NOTHING))
+    why = board_spec.not_written(row) or (None if size else 'nobody has written down its size')
+    if why:
+        raise Stop('Silma does not write the flash chip in the device (id %s, %s): %s. %s' % (jedec, part_names(row), why, NOTHING))
+    way = board_spec.MAPS[row['map']]
+    return size, F.Part(way.clear, way.lock, int(board_spec.write_rows(root, jedec)['unlock_sr1']['value'], 0)), row
+
+
+def part_names(row):
+    return ' or '.join(row['parts'].split())
 
 
 def protect_pin(plans, chip):
@@ -262,6 +252,7 @@ class Image:
         self.panel = m.get('panel')                 # an image from before the pairs has the board's own one
         self.usb_c = {'1': True, '0': False}.get((m.get('variant') or {}).get('dp'))       # has it the USB-C input? None = it does not say
         self.jedec = (m.get('flash') or {}).get('jedec')
+        self.parts = (m.get('flash') or {}).get('parts') or [self.jedec]                  # an older image writes the part of its board alone
         if not self.chip or not self.board:
             raise Stop('The image in %s does not say what it is for: it is too old. Build it again.' % folder)
         self.never = [(int(p['start'], 0), int(p['size'], 0), {'hdcp_key': 'the keys of the board'}.get(p['reason'], 'the settings of the device'))
@@ -584,10 +575,16 @@ class Commands:
             raise Stop('The flash of the device does not answer. %s' % NOTHING)
         return part_of(self.root, x.jedec)
 
+    def tell_untried(self, row):
+        if row['tried'] == 'no':
+            self.ui.say('note  flash   Silma knows this part (%s) from its data sheet only: nobody has tried it on a board yet. Before anything is '
+                        'erased the part has to show that it takes the change of its write protection, and every piece is read back. Please tell '
+                        'the makers of Silma how it went' % part_names(row), 2)
+
     def backup(self):
         self.ui.say('Asking the device on the cable ...')
         x = self.look()
-        size, _ = self.known_part(x)
+        size = self.known_part(x)[0]
         self.holding = self.held(x)
         self.ui.say('It holds %s. Copying its flash takes about 5 minutes; the screen is dark until then.' % self.holding)
         self.f.halt()
@@ -640,15 +637,17 @@ class Commands:
         if re.sub('[^a-z0-9]', '', got.lower()) != re.sub('[^a-z0-9]', '', want.lower()):
             raise Stop('That is not the text of %s ("%s"), which the %s is for. %s' % (board_name(self.root, board), want, what, NOTHING))
 
-    def compare(self, x, chip, jedec, board, what):
-        """chip, flash and board of the device against those of an image or a copy"""
+    def compare(self, x, chip, parts, board, what):
+        """chip, flash and board of the device against those of an image or a copy. PARTS: the ids of the flash it fits"""
         ui, name = self.ui, CHIP.get
         if x.chip != chip:
             raise Stop('The chip of the device is %s. The %s is for %s. %s' % (name(x.chip, 'unknown'), what, name(chip, chip), NOTHING))
         ui.say('ok    chip    %s' % name(chip, chip), 2)
-        if x.jedec != jedec:
-            raise Stop('The flash of the device answers %s. The %s is for one that answers %s. %s' % (x.jedec, what, jedec, NOTHING))
-        ui.say('ok    flash   id %s' % jedec, 2)
+        row = self.known_part(x)[2]
+        if x.jedec not in parts:
+            raise Stop('The flash of the device answers %s. The %s is for one that answers %s. %s' % (x.jedec, what, ' or '.join(parts), NOTHING))
+        ui.say('ok    flash   id %s' % x.jedec, 2)
+        self.tell_untried(row)
         if self.marker(chip) is None:
             raise Stop('./silma cannot write a device with this chip yet. %s' % NOTHING)
         if not board:
@@ -843,7 +842,7 @@ class Commands:
         self.dark()
         ui.say('Asking the device on the cable ...')
         x = self.look()
-        self.compare(x, image.chip, image.jedec, image.board, 'image')
+        self.compare(x, image.chip, image.parts, image.board, 'image')
         if self.starts(image.over(b'\xff' * M.BANK)) == 'cut':
             raise Stop('The image in %s has nothing the chip starts (an image with the updater needs its loader). Build it again. %s' % (folder, NOTHING))
         panel = image.panel or target.own_panel(self.root, image.board)
@@ -854,7 +853,7 @@ class Commands:
             ui.say('%s panel   it shows a picture of %s now' % ('ok   ' if want else 'note ', size_text(x.size)), 2)
         else:
             ui.say('note  panel   it shows no picture, so its panel was not compared', 2)
-        size, part = self.known_part(x)
+        size, part, _ = self.known_part(x)
         again = again or './silma install %s' % folder
         p = M.places(self.root, image.board)
         place = p and (p.old if image.layout == 'l0' else p.new)
@@ -980,8 +979,8 @@ class Commands:
         ui.say('Asking the device on the cable ...')
         x = self.look()
         known = facts['board'] in self.plans['boards']
-        self.compare(x, facts['chip'], facts['flash'], facts['board'] if known else None, 'copy')
-        size, part = self.known_part(x)
+        self.compare(x, facts['chip'], [facts['flash']], facts['board'] if known else None, 'copy')
+        size, part, _ = self.known_part(x)
         if len(copy) != size:
             raise Stop('The copy is not as large as the flash of the device. %s' % NOTHING)
         again = './silma restore %s' % path
@@ -1157,12 +1156,13 @@ class Hands(W.Hands):
 
     def flash(self):
         self.found = self.c.look()
-        size, self.part = self.c.known_part(self.found)
+        size, self.part, row = self.c.known_part(self.found)
+        self.c.tell_untried(row)
         return size >> 20, bytes.fromhex(self.found.jedec)
 
     def copy_flash(self, say):
         c = self.c
-        size, _ = c.known_part(self.found)
+        size = c.known_part(self.found)[0]
         c.holding = c.held(self.found)
         c.f.halt()
         try:

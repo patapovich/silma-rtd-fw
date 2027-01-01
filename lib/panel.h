@@ -42,8 +42,8 @@
 #define PANEL_SUM_LEN 2u
 
 /*
- * display format port values before P0_28 (seq/display_freerun.tsv steps 4-21); their indexes are
- * code: ip/scaler/dport_idx.h
+ * display format port values before P0_28 (seq/display_freerun.tsv steps 4-21); their
+ * indexes are code: ip/scaler/dport_idx.h
  */
 #define PANEL_DPORT_A_LEN 18u
 /*
@@ -55,14 +55,16 @@
 #define PANEL_DPLL_NF4_IDX 2u /* DTG_DPLL_NF4: F[7:0] */
 #define PANEL_DPLL_NF1_IDX 3u /* DTG_DPLL_NF1_APPLY_MASK | DTG_DPLL_NF1_NHI_MASK */
 #define PANEL_DPLL_NF_LEN  4u
-/* gen_panel keys freerun_khz.0-2 (spec/edp/panel_profile.tsv): 24 bits hold the DCLK in kHz */
+/*
+ * gen_panel keys freerun_khz.0-2 (spec/edp/panel_profile.tsv): 24 bits hold the DCLK in kHz
+ */
 #define PANEL_DCLK_BYTES  3u
 #define PANEL_DPORT_B_LEN 9u /* after P0_28 (seq/display_freerun.tsv steps 24-32) */
 #define PANEL_DPORT_LEN   (PANEL_DPORT_A_LEN + PANEL_DPORT_B_LEN)
 #define PANEL_MSA_LEN     16u /* P9C_B7..P9C_C6 (seq/video_on.tsv steps 16-31) */
 #define PANEL_TIERS       2u  /* the tiers a plan may use: 0 verified, 1 nominal */
 #define PANEL_IDS         4u  /* the rows id_1.. id_4 of spec/video/panel_limits.tsv */
-#define PANEL_ID_LEN      4u  /* EDID bytes 8-11, maker id and product code */
+#define PANEL_ID_LEN      4u  /* bytes 8-11, maker id and product code */
 
 /* the window of one confidence tier (lib/mode_policy.c) */
 struct panel_tier {

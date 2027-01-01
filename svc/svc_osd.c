@@ -883,9 +883,11 @@ static void ramp_tick(void)
 		osd_svc.tap &= (uint8_t)~OSD_TAP_DUE;
 		osd_page_press(osd_svc.tap & OSD_TAP_DOWN);
 	}
+	/* not both after one wait, too long: the glide follows the time at the next edge */
 	if ((osd_svc.tap & OSD_TAP_LINE) != 0u && (edge != 0u || !svc_panel_bl_lit()))
 		line_put();
-	glide_frame(edge);
+	else
+		glide_frame(edge);
 	if (edge_wanted() == 0u)
 		edge_keep();
 	else if (edge != 0u)

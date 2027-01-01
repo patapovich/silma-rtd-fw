@@ -329,7 +329,7 @@ endif
 # spec/build/modules.tsv) compile those of variant/audio/ in the same way: the menu with the page Audio
 # (spec/osd/menu_audio.tsv, spec/osd/README.md "Audio page").
 # what the tools read that ask tools/board_spec.py about the flash of a board: its file, the places and the parts Silma knows, the numbers
-FLASH_SPEC := hw/boards/$(BOARD).conf hw/schema.conf $(wildcard hw/chips/*.conf spec/flash/places_*.tsv) spec/flash/write.tsv spec/flash/parts.tsv \
+FLASH_SPEC := hw/boards/$(BOARD).conf hw/schema.conf $(wildcard hw/chips/*.conf spec/flash/places_*.tsv) spec/flash/write.tsv spec/flash/parts.tsv spec/flash/protect.tsv \
 	spec/hdcp/block.tsv spec/update/ids.tsv tools/board_spec.py tools/target.py tools/silmalib/conf.py tools/silmalib/values.py
 # Every board but the first has its stream in
 # variant/<board>/ip/osd/ (spec/osd/README.md "Page stream of a second board")
@@ -1574,6 +1574,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_lvds
 	$(HT)/test_dp_audio
 	$(HT)/test_mac_vary
+	$(HT)/test_mac_audio
 	$(HT)/test_svc_keys
 	$(HT)/test_svc_keys_lines
 	$(HT)/test_sar_adc
@@ -2187,7 +2188,7 @@ $(HT)/test_seq_dp: tests/host/test_seq.c lib/seq.c lib/seq.h chip/$(CHIP)/seq_ta
 # service joins HOST_CORE_SVC once it uses only verbs; test_svc_hdmi scripts the receiver's normal path. The update
 # core lib/upd_*.c takes its flash primitives from the loader or the image that links it, and is tested by test_upd
 # and test_silma_update with a fake NOR part instead.
-HOST_CORE_SVC := svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_vrr.c svc/svc_disp.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c svc/svc_start.c
+HOST_CORE_SVC := svc/svc_hdmi.c svc/svc_hdmi_glitch.c svc/svc_hdmi_learn.c svc/svc_hdmi_lq.c svc/svc_hdmi_pwr.c svc/svc_vrr.c svc/svc_disp.c svc/svc_disp_mem.c svc/svc_disp_pic.c svc/svc_osd.c svc/svc_osd_live.c svc/svc_start.c
 HOST_CORE_SRCS := $(filter-out lib/seq.c lib/panel.c lib/upd_%.c,$(sort $(wildcard lib/*.c))) $(BDIR)/ir_cfg.c $(PAIR_DIR)/edid_feat.c $(HOST_CORE_SVC)
 FAKE_IP := tests/host/fake_ip/fake_ip.c tests/host/fake_ip/fake_ip.h
 
@@ -2470,6 +2471,13 @@ $(HT)/test_mac_vary: tests/host/test_mac_vary.c ip/hdmi_rx/mac_vary.c ip/hdmi_rx
 		ip/hdmi_rx/mac_port.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mac_vary.c
+
+# the audio look of the HDMI receiver on a model of its result strobes (spec/chip/rl6492/seq/rx_audio.tsv)
+host-test: $(HT)/test_mac_audio
+$(HT)/test_mac_audio: tests/host/test_mac_audio.c ip/hdmi_rx/mac_audio.c ip/hdmi_rx/mac_audio.h ip/hdmi_rx/mac_audio_port.h \
+		ip/hdmi_rx/mac_port.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mac_audio.c
 
 # the audio side of the DP receiver on a register model (spec/chip/rl6492/seq/dprx_audio.tsv)
 $(HT)/test_dp_audio: tests/host/test_dp_audio.c ip/dp_rx/dp_audio.c ip/dp_rx/dp_audio.h ip/hdmi_rx/mac_audio.h hal/reg.h \

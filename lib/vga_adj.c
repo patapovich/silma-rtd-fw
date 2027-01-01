@@ -81,7 +81,7 @@ uint8_t vga_adj_phase(const uint8_t XDATA *sums) BANKED
 	adj.run = 0u;
 	adj.from = 0u;
 	/* twice round: a run over the end is found whole */
-	for (adj.i = 0u; adj.i < VGA_ADJ_PHASES * 2u; adj.i++) {
+	for (adj.i = 0u; adj.i < VGA_ADJ_PHASES << 1; adj.i++) {
 		if (sums[adj.i % VGA_ADJ_PHASES] < adj.limit) {
 			adj.run = 0u;
 			continue;
@@ -111,7 +111,7 @@ uint8_t vga_adj_gain(uint8_t code, uint8_t white) BANKED
 {
 	uint16_t n = (uint16_t)code + GAIN_BASE;
 
-	adj.l = (uint32_t)n * white + VGA_ADJ_WHITE / 2u;
+	adj.l = (uint32_t)n * white + (VGA_ADJ_WHITE >> 1);
 	adj.l /= VGA_ADJ_WHITE;
 	n = (uint16_t)adj.l;
 	if (n > GAIN_LAST)

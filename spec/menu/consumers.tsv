@@ -19,6 +19,7 @@ picture	Sharpness	sharpness	sharpness	amount	the settings store hands the value 
 colour	RGB range	input_range	input_range	-	the settings store hands the choice to the display service (svc_disp_values(), spec/colour/range.tsv); the choice index = the stored code
 fields	RGB range	input_range	input_range	-	the row of the page colour, which this page stands in for (tools/osd_design.py STAND_INS): one value slot for both
 fields	Motion start	fields_way	fields_way	-	svc_fields.way (svc/svc_fields.c); the page is in the menu of a board with a frame memory only (spec/osd/menu_mem.tsv), and it opens only in images that use the memory
+fields	Turn picture	picture_turn	picture_turn	press	the row of the page turn: one value slot for both
 turn	RGB range	input_range	input_range	-	the row of the page colour, which this page stands in for (tools/osd_design.py STAND_INS): one value slot for both
 turn	Turn picture	picture_turn	picture_turn	press	the path of the picture through the frame memory (svc/svc_mem.c); the receiver service makes the source start anew, with the EDID that goes with it (svc/svc_hdmi.c, EV_REPLUG); the page is in the menu of a board with a frame memory only (spec/osd/menu_mem.tsv), and it opens only in images that use the memory
 turn	VRR	vrr	vrr	press	the store value vrr: the V totals the display follows (svc/svc_vrr.c, design:vrr); the receiver service makes the source start anew (svc/svc_hdmi.c, EV_REPLUG)

@@ -128,6 +128,19 @@ static uint16_t meas_count(uint8_t hi, uint8_t lo)
 	return meas_word(hi, lo) + 1u;
 }
 
+/* does the receiver reach clocks that need the halved path */
+#define MEAS_HAS_FAST (CHIP_TMDS_RATE_MAX_100KHZ > CHIP_MEAS_DIV2_100KHZ)
+
+/*
+ * a width in pixels: the halved path counts two pixels a clock, the line period stays
+ */
+static uint16_t meas_pixels(uint16_t n)
+{
+	if (MEAS_HAS_FAST && reg_frd(MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2) != MEAS_OFF)
+		n <<= 1;
+	return n;
+}
+
 /*
  * The sync widths of @t are one phase as measured, H in measure clock counts. A negative sync
  * measures its long phase (keys P30.0A-P30.0D: H 1863 of 1892 counts, V
@@ -306,6 +319,7 @@ void measure_read(struct video_timing XDATA *t)
 	/* H total, digital path */
 	n = meas_count(reg_frd(MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D),
 		       reg_rd(MEAS_OFFLINE_HTOTAL_D_L_REG));
+	n = meas_pixels(n);
 	t->h_total = n;
 	/* V active, digital path */
 	n = meas_count(reg_frd(MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D),
@@ -315,6 +329,7 @@ void measure_read(struct video_timing XDATA *t)
 	n = meas_count(reg_frd(MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D),
 		       reg_rd(MEAS_OFFLINE_HACTIVE_D_L_REG));
 	n += meas_width_lost(n);
+	n = meas_pixels(n);
 	t->h_active = n;
 	t->pixel_khz = 0u;
 	meas_h_pulse(t);

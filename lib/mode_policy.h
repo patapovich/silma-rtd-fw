@@ -146,7 +146,7 @@ struct mode_decision {
 #define POLICY_STORE_VARY 2u /* proven, the input may change its V blank (design:vrr) */
 #define POLICY_STORE_TURN 3u /* proven, but no bars above and below: a turned picture */
 
-/* mode_policy_step(): the decision needs another step (no E_* code has this value) */
+/* mode_policy_step: the decision needs another step (no E_* code has this value) */
 #define POLICY_MORE 0xFFu
 
 void mode_policy_start(const struct policy_in XDATA *in, uint8_t aspect,

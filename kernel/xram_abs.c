@@ -24,7 +24,7 @@ volatile uint8_t XDATA __at(X_REC_BOOT) rec_boot[REC_SIZE];
 volatile uint8_t XDATA __at(X_REC_CRASH) rec_crash[REC_SIZE];
 volatile uint8_t XDATA __at(X_REC_BC_IDX) rec_bc_idx;
 volatile uint8_t XDATA __at(X_SNAPSHOT_SCRATCH) rec_snap[CRT0_SNAP_LEN];
-volatile uint8_t XDATA __at(X_REC_BC) rec_bc[BC_ENTRIES * 4u];
+volatile uint8_t XDATA __at(X_REC_BC) rec_bc[BC_ENTRIES * BC_ENTRY_LEN];
 volatile uint8_t XDATA __at(X_STATUS) st_blk[ST_SIZE];
 volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];

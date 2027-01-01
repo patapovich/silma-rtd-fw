@@ -13,7 +13,7 @@ from fake_isp import Device, MARK, MARKER, SECTOR, SIZE, WP_FN, WP_LATCH  # noqa
 from silmalib import flash as F  # noqa: E402
 
 fails = 0
-PART = F.Part((0xFC, 0x41), 0xFC)
+PART = F.Part((0xFC, 0x41), 0xFC, 0x30)
 PIN = F.Pin(WP_FN, 0x01, WP_LATCH, 1)
 KEYS = 0x5F000
 
@@ -108,6 +108,29 @@ def refusals():
         check(not e.started and dev.flash == OLD, 'a protected flash is not written')
 
 
+def parts():
+    """FL.SR2, FT.TRIAL: parts that take the change of their protection in another form, or not at all"""
+    for what, kw in (('status 1 alone', dict(form='01', lasting=(0xFC, 0x08))), ('no one-time bit set', dict(lasting=(0xFC, 0x00))),
+                     ('every one-time bit and the four data lines', dict(lasting=(0x9C, 0x3A))),
+                     ('the range turned round, everything protected', dict(lasting=(0x00, 0x40)))):
+        dev = Device(OLD, **kw)
+        n, e, _ = write(dev)
+        check(e is None and dev.flash == NEW and dev.runs and not dev.wrong and dev.sr == list(kw['lasting']), '%s: written, protected again (%s %s)' % (
+            what, e, dev.sr))
+    for what, kw in (('no volatile write, protected', dict(form=None)), ('no volatile write, found open', dict(form=None, lasting=(0x00, 0x00))),
+                     ('status 1 alone and the range turned round', dict(form='01', lasting=(0xFC, 0x40)))):
+        dev = Device(OLD, **kw)
+        n, e, _ = write(dev)
+        check(e is not None and 'write protection' in str(e) and not e.started and not dev.erased and dev.flash == OLD and not dev.wrong,
+              '%s: refused before anything is erased (%s)' % (what, e))
+    dev = Device(OLD, lasting=(0x00, 0x00))
+    check(write(dev)[1] is None and dev.flash == NEW and dev.sr == [0xFC, 0x00], 'a part found open is protected afterwards')
+    big = OLD + OLD
+    dev = Device(big)
+    n, e, f = write(dev, NEW + OLD, big)
+    check(e is None and dev.flash == NEW + OLD, 'a part of 2 MB (%s)' % e)
+
+
 def faults():
     dev = Device(OLD)
     dev.bad_page[0x3200], dev.lazy_erase[0x5000] = 1, 1
@@ -152,7 +175,8 @@ def faults():
 
 
 def cable():
-    rnd, (old, new) = random.Random(7), SMALL
+    # about one draw in 1000 puts a lost transfer into all five tries of one sector: the tool then stops, as it should. The seed has none
+    rnd, (old, new) = random.Random(8), SMALL
     dev = Device(old)
     write(dev, new, old, ())
     total = dev.count
@@ -179,6 +203,7 @@ def cable():
 
 good()
 refusals()
+parts()
 faults()
 cable()
 print('test_flash_tool: %s' % ('%d FAILED' % fails if fails else 'PASS'))

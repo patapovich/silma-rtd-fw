@@ -91,11 +91,22 @@ static void fake_wr(uint16_t a, uint8_t v)
 		return;
 	}
 	mem[a] = v;
+	if (a >= TYPEC_ADC_CH0_ON_HI_REG && a <= TYPEC_ADC_CH0_OFF_LO_REG)
+		return; /* the converter's comparators: compare_is(), not in the write log */
 	if (log_n < LOG_MAX) {
 		log_a[log_n] = a;
 		log_v[log_n] = v;
 	}
 	log_n++;
+}
+
+/* both levels of the converter's comparators of channel 0 stand at this code */
+static bool compare_is(unsigned int code)
+{
+	return mem[TYPEC_ADC_CH0_ON_HI_REG] == code >> 2 &&
+	       mem[TYPEC_ADC_CH0_ON_LO_REG] == (code & 3u) &&
+	       mem[TYPEC_ADC_CH0_OFF_HI_REG] == code >> 2 &&
+	       mem[TYPEC_ADC_CH0_OFF_LO_REG] == (code & 3u);
 }
 
 /* the recorders */
@@ -128,8 +139,11 @@ void chip_typec_setup(void) BANKED
 	f.setup++;
 }
 
+uint8_t XDATA typec_vbus_on;
+
 void typec_trim(void)
 {
+	typec_vbus_on = 161u;
 	EXPECT(f.setup == f.trim + 1 && log_n == 0,
 	       "trims: after the step table, before the flag clears and the arm");
 	f.trim++;
@@ -299,16 +313,29 @@ static uint8_t arm_v[ARM_N];
 
 static uint16_t now;
 
+/* the code of the converter from now on; the next pass() counts it twice (two results in a row) */
+static bool vbus_new;
 static void vbus(unsigned int code)
 {
+	vbus_new = adc.live != code;
 	adc.live = code;
 }
 
 /* a pass of the main loop, milliseconds after the one before: a conversion fits in between */
-static void pass(void)
+static void pass_one(void)
 {
 	adc_convert();
 	typec_pass(now);
+}
+
+/* the same; after a change of VBUS two of them, so the change counts */
+static void pass(void)
+{
+	if (vbus_new) {
+		vbus_new = false;
+		pass_one();
+	}
+	pass_one();
 }
 
 /* the spec rows: a step range list "2-88,93-95,100" holds step s */
@@ -362,6 +389,7 @@ static void test_setup(void)
 	EXPECT(f.setup == 1 && f.trim == 1 && f.init == 1,
 	       "set-up: the table, the trims and the policy's set-up once");
 	EXPECT(typec_state() == TYPEC_DETACHED, "set-up: detached");
+	EXPECT(compare_is(161u), "set-up: the comparators at the present level");
 	table_steps("typec_setup", steps, sizeof(steps));
 	EXPECT(steps[0] != '\0', "set-up: table typec_setup in seq/tables_dp.tsv");
 	fp = fopen("spec/chip/rl6492/seq/typec_setup.tsv", "r");
@@ -588,10 +616,14 @@ static void test_attach(void)
 	       "attach: flags cleared with interrupts off, VBUS detection kept, 2 retries");
 	EXPECT(f.ids_reset == ids + 1 && f.p_attach == 1 && typec_state() == TYPEC_ATTACHED,
 	       "attach: id counters restarted, the policy attached");
-	vbus(161u);
+	vbus(157u);
+	pass();
+	pass();
+	EXPECT(f.detach == 0, "VBUS down to the gone level exactly: still attached");
+	vbus(156u);
 	pass();
 	EXPECT(f.detach == 1 && f.p_detach == 1 && typec_state() == TYPEC_DETACHED,
-	       "VBUS down to the present level: detached");
+	       "VBUS below the gone level: detached");
 	mem[A_FSM] = ST_SNK | CC1_BIT;
 	vbus(213u);
 	pass();
@@ -970,8 +1002,64 @@ static void test_adc_hold(void)
 	adc.stopped = false;
 	vbus(0u);
 	pass();
-	EXPECT(adc.clears == n + 1 && f.detach == d + 1 && typec_state() == TYPEC_DETACHED,
+	EXPECT(adc.clears == n + 2 && f.detach == d + 1 && typec_state() == TYPEC_DETACHED,
 	       "VBUS gone with the state machine still attached: detached");
+}
+
+/* two levels, two results in a row, the chip's own levels */
+static void test_vbus_levels(void)
+{
+	int i, d;
+
+	mem[A_FSM] = ST_NONE;
+	vbus(0u);
+	pass();
+	mem[A_FSM] = ST_SNK;
+	for (i = 0; i < 6; i++) { /* every second result only: never two in a row */
+		adc.live = (i & 1) != 0 ? 0u : 213u;
+		pass_one();
+		EXPECT(typec_state() == TYPEC_DETACHED, "one result of VBUS alone: no attach");
+	}
+	adc.live = 1023u; /* above a byte: still present */
+	pass_one();
+	EXPECT(typec_state() == TYPEC_DETACHED, "the first result above the level: no attach");
+	adc.stopped = true;
+	pass_one();
+	pass_one();
+	EXPECT(typec_state() == TYPEC_DETACHED, "the same result seen again does not count");
+	adc.stopped = false;
+	pass_one();
+	EXPECT(typec_state() == TYPEC_ATTACHED, "the second result in a row: attached");
+	d = f.detach;
+	for (i = 0; i < 6; i++) {
+		adc.live = (i & 1) != 0 ? 213u : 0u;
+		pass_one();
+	}
+	EXPECT(f.detach == d, "single results below the level: no detach");
+	for (i = 0; i < 20; i++) { /* between the levels */
+		adc.live = 157u + (unsigned int)(i % 5);
+		pass_one();
+	}
+	EXPECT(f.detach == d, "VBUS between the two levels: no detach");
+	adc.live = 0u;
+	pass_one();
+	EXPECT(f.detach == d, "the first result of no VBUS: no detach");
+	pass_one();
+	EXPECT(f.detach == d + 1, "the second one: detached");
+	/* the levels are the ones typec_trim() left */
+	typec_vbus_on = 180u;
+	vbus(180u);
+	pass();
+	EXPECT(typec_state() == TYPEC_DETACHED, "another chip's level exactly: no attach");
+	vbus(181u);
+	pass();
+	EXPECT(typec_state() == TYPEC_ATTACHED, "another chip's level passed: attached");
+	EXPECT(compare_is(176u), "attached: the comparators at the gone level");
+	vbus(175u);
+	pass();
+	EXPECT(typec_state() == TYPEC_DETACHED, "below another chip's gone level: detached");
+	EXPECT(compare_is(180u), "detached: the comparators at the present level again");
+	typec_vbus_on = 161u;
 }
 
 int main(void)
@@ -987,5 +1075,6 @@ int main(void)
 	test_lanes();
 	test_adc_hold();
 	test_talks();
+	test_vbus_levels();
 	return expect_summary("test_typec");
 }

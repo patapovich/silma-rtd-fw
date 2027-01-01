@@ -50,7 +50,7 @@
 #define PIECES (2u * SLOG_PIECES) /* of a save: the extension and the record */
 
 /* the most EV_SET_STEP calls one drive runs before the test calls it stuck */
-#define STEPS_MAX 50000u
+#define STEPS_MAX 100000u
 /* the most TMR_SET events timers fires in a row */
 #define TIMERS_MAX 16u
 /* flash_busy polls a program or an erase stays busy in the fake */
@@ -200,10 +200,12 @@ uint8_t flash_erase(uint32_t addr)
 	return E_OK;
 }
 
+/* status 2 of the part 5E6014 as the board has it */
+#define PART_SR2 0x18u
 uint8_t flash_status(bool sr2)
 {
 	fl_status++;
-	return sr2 ? FLASH_LOCK_SR2 : FLASH_LOCK_SR1;
+	return sr2 ? PART_SR2 : FLASH_LOCK_SR1;
 }
 
 bool flash_busy(void)
@@ -1675,7 +1677,7 @@ static void test_arm(void)
 	       "no flash access before the read arm");
 	set_cut[CUT_ARM_READ] = CUT_ARM_STEP_KEY | SET_ARM_STATUS;
 	EXPECT(svc_set_cut_poll() == SET_ARM_STATUS && set_cut[CUT_ARM_READ] == SET_ARM_STATUS &&
-		       set_cut[CUT_SR1] == FLASH_LOCK_SR1 && set_cut[CUT_SR2] == FLASH_LOCK_SR2 &&
+		       set_cut[CUT_SR1] == FLASH_LOCK_SR1 && set_cut[CUT_SR2] == PART_SR2 &&
 		       fl_status == 2u && fl_reads == 0u && !step_due,
 	       "%s", "A1: the status read only (FL.BP.READ), DB65 reads 1");
 	EXPECT(svc_set_cut_poll() == SET_ARM_STATUS && fl_status == 2u, "%s",

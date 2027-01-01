@@ -22,6 +22,20 @@
 		reg_fwr_rt(OSD_PORT_ADDR_LO_ADDR_LO, LO8(addr));                    \
 	} while (0)
 
+/*
+ * OSD_PORT_HOLD() - wait after a byte of a map cell on a built page: @rounds of 3 cycles and 2 more
+ *
+ * From byte to byte at least 135 display clocks, as the factory firmware keeps them: 39 cycles at
+ * the slowest display clock a plan can have (spec/osd/README.md "Lost writes"). @h: a local
+ * uint8_t.
+ */
+#define OSD_PORT_HOLD(h, rounds) \
+	do {                     \
+		(h) = (rounds);  \
+		do {             \
+		} while (--(h)); \
+	} while (0)
+
 /* osd_rd.shut: no window record is written / they are written, but off (osd_page_ready) */
 #define OSD_SHUT_ALL   1u
 #define OSD_SHUT_READY 2u

@@ -23,7 +23,10 @@
 /* tables live in code memory */
 #define SEQ_CODE CODE
 
-/* opcodes of the step stream; tools/gen_seq.py uses the same numbers (checked in seq_tables.c) */
+/*
+ * opcodes of the step stream; tools/gen_seq.py uses the same numbers (checked in
+ * seq_tables.c)
+ */
 #define SEQ_OP_END      0u /* end of the table */
 #define SEQ_OP_W        1u /* addr_hi addr_lo value: write the byte */
 #define SEQ_OP_WP       2u /* addr_hi addr_lo slot: write params[slot] */
@@ -43,7 +46,7 @@
  * of hal/reg.h); POLL and WAIT steps keep their time in real units (us, ms).
  */
 #define SEQ_ADDR_HI(R)    ((uint8_t)(R##_REG >> 8))
-#define SEQ_ADDR_LO(R)    ((uint8_t)(R##_REG & 0xFFu))
+#define SEQ_ADDR_LO(R)    ((uint8_t)(R##_REG & U8_MAX))
 #define SEQ_IN_MASK(m, v) ((uint8_t)((uint8_t)(v) + (uint8_t)REG_CONST_CHECK(((v) & ~(m)) != 0u)))
 /* a written field value: field writable, value inside the field */
 #define SEQ_FV(F, v) ((uint8_t)(reg_fval(F, v) + (uint8_t)REG_CONST_CHECK(!F##_WR_OK)))
@@ -61,12 +64,12 @@
 	SEQ_OP_RMWP, SEQ_ADDR_HI(R), SEQ_ADDR_LO(R), (uint8_t)(m), (uint8_t)(slot)
 #define SEQ_POLL(R, m, v, us, err)                                                    \
 	SEQ_OP_POLL, SEQ_ADDR_HI(R), SEQ_ADDR_LO(R), (uint8_t)(m), SEQ_IN_MASK(m, v), \
-		(uint8_t)((us) & 0xFFu), (uint8_t)((uint16_t)(us) >> 8), (uint8_t)(err)
+		(uint8_t)((us) & U8_MAX), (uint8_t)((uint16_t)(us) >> 8), (uint8_t)(err)
 #define SEQ_WAIT_US(us)    SEQ_OP_WAIT_US, (uint8_t)(us)
-#define SEQ_WAIT_MS(ms)    SEQ_OP_WAIT_MS, (uint8_t)((ms) & 0xFFu), (uint8_t)((uint16_t)(ms) >> 8)
+#define SEQ_WAIT_MS(ms)    SEQ_OP_WAIT_MS, (uint8_t)((ms) & U8_MAX), (uint8_t)((uint16_t)(ms) >> 8)
 #define SEQ_WAIT_MSP(slot) SEQ_OP_WAIT_MSP, (uint8_t)(slot)
 
-/* results of seq_run() */
+/* results of seq_run */
 #define SEQ_DONE 0u /* END reached */
 #define SEQ_WAIT 1u /* arm a timer for ctx->wait_ms, then call seq_run() again */
 #define SEQ_ERR  2u /* a POLL timed out or an unknown opcode (ctx->err); the run stops */

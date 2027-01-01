@@ -1122,9 +1122,13 @@ void osd_dbg_poke(uint8_t op, uint8_t a, uint8_t b)
 }
 #endif
 
+#define HOLD_CELL 5u /* 46 cycles from byte to byte in osd_cells_write */
+#define HOLD_RUN  9u /* 52 cycles or more in row_put */
+
 void osd_cells_write(uint16_t map_word, const uint8_t XDATA *cells, uint8_t n)
 {
 	uint16_t k = (uint16_t)n * OSD_WORD_BYTES;
+	uint8_t h;
 
 	/* map cells are plain SRAM words [spec/osd/char_cmd.tsv; spec/osd/driver.tsv
 	 * page_value_us]
@@ -1132,6 +1136,7 @@ void osd_cells_write(uint16_t map_word, const uint8_t XDATA *cells, uint8_t n)
 	port_at(OSD_PORT_WOPT_BYTESEL_ALL | OSD_PORT_WOPT_TARGET_SRAM, map_word);
 	while (k != 0u) {
 		reg_fwr_rt(OSD_PORT_DATA_DATA, *cells);
+		OSD_PORT_HOLD(h, HOLD_CELL);
 		cells++;
 		k--;
 	}
@@ -1532,16 +1537,21 @@ static void row_put(uint8_t at)
 	const uint8_t XDATA *p = &r[MV_ROW_AT_RUNS];
 	uint8_t n;
 	uint8_t k;
+	uint8_t h;
 
 	for (n = r[MV_ROW_AT_NRUNS]; n != 0u; n--) {
 		port_at(OSD_PORT_WOPT_BYTESEL_B0 | OSD_PORT_WOPT_TARGET_SRAM,
 			U16(p[RUN_AT_WORD], p[RUN_AT_WORD + 1u]));
-		for (k = p[RUN_AT_COUNT]; k != 0u; k--)
+		for (k = p[RUN_AT_COUNT]; k != 0u; k--) {
 			reg_fwr_rt(OSD_PORT_DATA_DATA, p[RUN_AT_INK]);
+			OSD_PORT_HOLD(h, HOLD_RUN);
+		}
 		port_at(OSD_PORT_WOPT_BYTESEL_B2 | OSD_PORT_WOPT_TARGET_SRAM,
 			U16(p[RUN_AT_WORD], p[RUN_AT_WORD + 1u]));
-		for (k = p[RUN_AT_COUNT]; k != 0u; k--)
+		for (k = p[RUN_AT_COUNT]; k != 0u; k--) {
 			reg_fwr_rt(OSD_PORT_DATA_DATA, p[RUN_AT_INK2]);
+			OSD_PORT_HOLD(h, HOLD_RUN);
+		}
 		p += OSD_RUN_OUT;
 	}
 	n = r[MV_ROW_AT_N];

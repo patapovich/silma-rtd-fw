@@ -23,9 +23,9 @@ port register 0x8B of the HDMI audio port (index P02.C9, data P02.CA).
 | A3 | The HDMI audio registers are a port: an index write to P02.C9, then data at P02.CA. Reading a port register needs the index write, so no port register can be read through the reference build's debug slave without a write |
 | A4 | Sample-rate detect: P02.CA[8A] holds the detector controls (enable, automatic load of the clock codes, rate-changed and no-audio flags); P02.CA[8B] bits 3:0 give a rate code: 0 none, 1 = 32 kHz, 2 = 44.1 kHz, 3 = 48 kHz, 4 = 64 kHz, 5 = 88.2 kHz, 6 = 96 kHz, 7 = 128 kHz, 8 = 176.4 kHz, 9 = 192 kHz, 10-15 = eight and sixteen times the base rates. The detector is off after reset and needs its set-up first (`spec/chip/rl6492/seq/rx_audio.tsv`): internal sine generator off, 44.1 and 48 kHz reported apart (the reset value merges them), a 2 ms window, the count limits for that window |
 | A5 | P02.CA[8C] / [8D] give a 12-bit count of the audio packets in the window of [8C] bits 6:5 (0-3 = 1-4 ms); writing [8C] bit 4 takes the last count into the count bits. In the 2 ms window fs = count x 500 Hz: the limits 0x28 / 0x4C / 0x5C / 0x70 stand for 20 / 38 / 46 / 56 kHz |
-| A6 | Audio clock regeneration: CTS at P02.CA[52], [53] and [54] bits 7:4, N at P02.CA[54] bits 3:0, [55] and [56] (20 bits each). The standard ties them to the TMDS clock: 128 x fs = f_TMDS x N / CTS; the recommended N is 4096 / 6272 / 6144 for 32 / 44.1 / 48 kHz at the common TMDS clocks. The CTS follows the source's real audio clock, not the nominal rate: a source seen on the bench runs 860 ppm slow (CTS 98717 for a nominal 98632), and sends about 34.2 kHz with the N of 48 kHz in the first 2-3 s after some starts |
+| A6 | Audio clock regeneration: CTS at P02.CA[52], [53] and [54] bits 7:4, N at P02.CA[54] bits 3:0, [55] and [56] (20 bits each). The standard ties them to the TMDS clock: 128 x fs = f_TMDS x N / CTS; the recommended N is 4096 / 6272 / 6144 for 32 / 44.1 / 48 kHz at the common TMDS clocks. The registers hold the pair of the last strobe (P02.CA[51] bit 1), also after the audio has ended: they count only while the rate code is not 0. The CTS follows the source's real audio clock, not the nominal rate: a source seen on the bench runs 860 ppm slow (CTS 98717 for a nominal 98632), and sends about 34.2 kHz with the N of 48 kHz in the first 2-3 s after some starts |
 | A7 | IEC 60958 channel status of the stream at P02.CA[57]-[5B]; the audio infoframe sits in the packet store (P02.CD index, P02.CE data), its coding-type nibble at store offset 0x15 |
-| A8 | Stream status, direct (readable through any debug slave): P02.CB bit 6 = AVMUTE from the source, bit 4 = the stream is not LPCM, bit 2 = FIFO overflow, bit 1 = FIFO underflow |
+| A8 | Stream status, direct (readable through any debug slave): P02.CB bit 6 = AVMUTE from the source, bit 4 = the stream is not LPCM, bit 2 = FIFO overflow, bit 1 = FIFO underflow. Bit 3, a lock flag of the audio PLL on older chips, is always 0 |
 | A9 | A hardware watchdog (P02.CA[31] bits 2:1) mutes the output by itself when the FIFO fails; it is armed only while audio plays (its flags are cleared first, then both bits are set) |
 | A10 | Mute paths of the receiver: output enables at P02.CA[30] (bit 5 = the output gate the reference code closes for a non-LPCM stream), the AVMUTE enable P02.C2 bit 3, and a gain ramp with a zero-cross window at P02.CA[05]-[0E]. In older parts of the family the hardware sets the two output bits (6, 5) back to 0 while the audio PLL has no lock (not seen on this chip) |
 | A11 | Audio PLL: VCO 378 MHz from the 27 MHz reference (M = 28, K = 2); P02.CA[11] = 0x1A, then P02.CA[38] is powered one bit at a time (00, 01, 03, 07) with about 2 ms between the writes; it lives in the HDMI port page but serves both inputs (DP gives only its own clock codes and tracking) |
@@ -66,6 +66,32 @@ port register 0x8B of the HDMI audio port (index P02.C9, data P02.CA).
 | O5 | The DAC stays powered across a mute; power saving mutes, turns the watchdog off, sends the DAC back through depop with the drivers off, then common mode, DAC clock and all DAC power off (P06.D4 = 0x02, P06.C0 = 0x00, P06.C1 = 0x01); a wake runs the whole boot order again |
 | O6 | No trace holds an unmute (no source sent audio in the traces). On the bench the reference build plays a 48 kHz LPCM stream: volume target and live gain 0x1FFF, pin 81 = 0, no FIFO flag; when the samples end it goes back to 0x0000 and pin 81 = 1. The order and the times inside both changes (O2-O4) were seen in the emulator with the factory firmware only |
 | O7 | The audio path has no HDCP gate; with an encrypting source audio follows HDCP only because the packets are encrypted with the picture (belief) |
+
+## Beside the maker's public driver
+
+The Linux driver of another chip of the maker drives the same receiver block (`PUB:bpi-w2/hdmiHdmi.c@6e6aefc3`, registers
+`PUB:bpi-w2/HDMI_fw.h@6e6aefc3`). Silma follows the factory firmware of this chip; the table says where the two ways part and
+why Silma's stays. Nothing of the driver is copied.
+
+| key | topic | the public driver | Silma | why |
+|---|---|---|---|---|
+| D1 | sample rate | computed by software from N, CTS and the TMDS clock, taken after two equal readings; the rate detector is never used and the hardware's own steps (P02.CA[9F] bits 7:4) are off | the rate detector gives the code and the count (A4, A5), 8 counts in a row must fit; the hardware loads the clock codes | the factory's way; it needs neither N / CTS nor the TMDS clock, and a source that sends a wrong rate under the N of 48 kHz (A6) is seen at once |
+| D2 | reading N / CTS and the channel status | sets the strobes P02.CA[51] bits 1:0 and waits up to 150 ms until both read 0 | sets the strobes and reads at once | the bits are write-only on this chip and read 0 from the first look on, so a wait for 0 measures nothing; the new pair stands at the first read, a pair comes every 1 ms at 48 kHz, and a strobe takes only complete ones. Old values have another cause: the last pair stays when the audio ends, so N / CTS and the channel status count only while the rate code is not 0 |
+| D3 | clock lock | tracking by N / CTS first, then P02.CB bit 3 must stay 0 for 20 ms (up to 25 tries); looked at again while audio plays, 1 = start again | the count beside the code (S4) and the FIFO flags P02.CB bits 2:1; the tracking by N / CTS (P02.CA[15] bit 4) is never on | this chip has neither: the flag stays 0 even with the audio PLL off, and the tracking bit, the phase error P02.CA[2B] and its limit P02.CA[2C] take no value |
+| D4 | tracking gate P02.CA[31] bit 5 | set 20 ms after the tracking is switched on, cleared first when audio ends | set once in the set-up, before the tracking (`rx_audio_play.tsv` step 20) | the gate does nothing while P02.CA[15] bits 3:2 are 0, so the order does not matter; the value is the factory's |
+| D5 | tracking codes P02.CA[20]-[27] | trend and boundary I 0x0005 (boundary also 0x0001), P 0x02FF | I 0x0002, P 0x7FFF, boundary I 0x0040 for the first 100 ms (A12) | the factory's values for the audio PLL of this chip; the public chip has another PLL |
+| D6 | FIFO levels P02.CA[1B] | target 14 samples, distance of the boundary 4, later 7 | target 14 (reset value), distance 6 | the factory's value |
+| D7 | hardware mute on a fault | five watchdogs armed at the unmute: FIFO underflow and overflow, audio PLL without lock (P02.CA[31] bit 3), change between linear PCM and coded audio (bit 4), TMDS clock gone (P02.CA[32] bit 7) | the two of the FIFO (A9) | D8 |
+
+D8, the three other watchdogs: not used, and not tried with audio.
+
+- Audio PLL without lock: the bit takes no value on this chip, like the flag it would watch.
+- TMDS clock gone: the bit exists, but without the clock no samples arrive and the FIFO, about 14 samples deep (0.3 ms at 48 kHz,
+  ), runs empty: the underflow watchdog that is armed while audio plays (A9) mutes then.
+- Change between linear PCM and coded audio: the bit exists and would mute without software. Silma reads the same status
+  (P02.CB bit 4) in every step and closes the output gate within 10 ms (S9); the hardware takes that status from the channel
+  status too, whose block lasts 4 ms at 48 kHz, so little is left to gain. No HDMI source on the bench
+  sends coded audio, so a try could show no effect. To be taken up again with a source that does, if the change can be heard.
 
 ## Controls
 

@@ -27,9 +27,8 @@
 #define AUDIO_MS_PER_S        1000ul
 /* fs = count / window */
 #define AUDIO_HZ_PER_COUNT (AUDIO_MS_PER_S / AUDIO_COUNT_WINDOW_MS)
-#define AUDIO_COUNT_TOL                                 \
-	3u /* over the +-2 seen, under half of 88 to 96 \
-	    */
+/* over the +-2 seen, under half of 88 to 96 */
+#define AUDIO_COUNT_TOL 3u
 
 /* HDMI-1.4b audio clock regeneration: 128 x fs = f_TMDS x N / CTS */
 #define AUDIO_ACR_FS_MUL 128ul

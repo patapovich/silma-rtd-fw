@@ -53,11 +53,9 @@ static const uint8_t CODE tmr_event[TMR_COUNT] = {
  * build/<variant>/gates/threads.txt). Read in the asm listing of the SDCC 4.6.5 build
  * (docs/proofs/b-budget-size.md, section pending mask).
  */
-#define EV_BIT(ev) ((uint16_t)(1u << (ev)))
 static const uint16_t CODE bitmask[] = {
-	EV_BIT(0u),  EV_BIT(1u),  EV_BIT(2u),  EV_BIT(3u),  EV_BIT(4u),  EV_BIT(5u),
-	EV_BIT(6u),  EV_BIT(7u),  EV_BIT(8u),  EV_BIT(9u),  EV_BIT(10u), EV_BIT(11u),
-	EV_BIT(12u), EV_BIT(13u), EV_BIT(14u), EV_BIT(15u),
+	1u << 0, 1u << 1, 1u << 2,  1u << 3,  1u << 4,  1u << 5,  1u << 6,  1u << 7,
+	1u << 8, 1u << 9, 1u << 10, 1u << 11, 1u << 12, 1u << 13, 1u << 14, 1u << 15,
 };
 
 STATIC_ASSERT(sizeof(bitmask) == EV_BITS * sizeof(uint16_t), "one table entry per event bit");
@@ -82,10 +80,11 @@ static uint8_t XDATA clock;
 
 /*
  * the longest time between two walks of the timers. k_timer_start adds the time since the
- * last walk to a 16-bit time, so this is what the longest timer gives up of its 65534 ms
+ * last walk to a 16-bit time, so this is what the longest timer gives up of its TMR_MS_MAX
  */
 #define TMR_WALK_MS 250u
-STATIC_ASSERT(TMR_WALK_MS <= 0xFFu, "tmr_next is one byte");
+#define TMR_MS_MAX  (U16_MAX - 1u)
+STATIC_ASSERT(TMR_WALK_MS <= U8_MAX, "tmr_next is one byte");
 
 /* k_now16 and k_now32: kernel/tick.s (tick reads without masking Timer2, spec/watchdog.md) */
 
@@ -149,7 +148,7 @@ void k_init(void)
 	tmr_next = TMR_WALK_MS;
 	max_handler = 0u;
 	max_pass = 0u;
-	for (i = 0u; i < 4u; i++)
+	for (i = 0u; i < BE32_LEN; i++)
 		st_blk[ST_PASSES + i] = 0u;
 	k_cur_svc = SVC_KERNEL;
 	k_cur_ev = 0u;
@@ -171,8 +170,8 @@ void k_timer_start(uint8_t id, uint16_t ms)
 	 */
 	uint16_t used = (uint16_t)(k_now16() - tmr_base);
 
-	if (ms > (uint16_t)(0xFFFEu - used))
-		ms = (uint16_t)(0xFFFEu - used);
+	if (ms > (uint16_t)(TMR_MS_MAX - used))
+		ms = (uint16_t)(TMR_MS_MAX - used);
 	ms = (uint16_t)(ms + used + 1u);
 	tmr_left[id] = ms;
 	if (ms < tmr_next)
@@ -268,8 +267,8 @@ static void breadcrumb(uint16_t t, uint8_t svc, uint8_t ev)
 
 	rec_bc[i] = HI8(t);
 	rec_bc[(uint8_t)(i + 1u)] = LO8(t);
-	rec_bc[(uint8_t)(i + 2u)] = svc;
-	rec_bc[(uint8_t)(i + 3u)] = ev;
+	rec_bc[(uint8_t)(i + BC_SVC)] = svc;
+	rec_bc[(uint8_t)(i + BC_EVENT)] = ev;
 	rec_bc_idx = (uint8_t)((rec_bc_idx + 1u) & (uint8_t)(BC_ENTRIES - 1u));
 }
 
@@ -361,8 +360,8 @@ static void run_services(void)
 static void count_pass(void)
 {
 	/* 32 bits, high byte first, counted in the status block itself */
-	if (++st_blk[ST_PASSES + 3u] == 0u) {
-		if (++st_blk[ST_PASSES + 2u] == 0u) {
+	if (++st_blk[ST_PASSES + BE32_7_0] == 0u) {
+		if (++st_blk[ST_PASSES + BE32_15_8] == 0u) {
 			if (++st_blk[ST_PASSES + 1u] == 0u)
 				++st_blk[ST_PASSES];
 		}

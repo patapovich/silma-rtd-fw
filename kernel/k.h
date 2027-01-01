@@ -56,7 +56,7 @@
 #define SVC_COUNT  13u
 #define SVC_KERNEL 0xFFu /* k_cur_svc while no service runs */
 
-/* ---- events: bit numbers 0..7 per service */
+/* ---- events: bit numbers 0..15, each service its own */
 #define EV_START   0u /* every service: begin */
 #define EV_TIMER   1u /* the service's soft timer expired */
 #define EV_RUN     2u /* SVC_BOOT, SVC_LED: the board reached RUN */
@@ -240,8 +240,8 @@ STATIC_ASSERT(EV_DISP_GAP < EV_BITS, "an event bit number is above the pending m
 STATIC_ASSERT(EV_OSD_UNSUPP < EV_BITS, "an event bit number is above the pending mask width");
 
 /*
- * ---- soft timers: owner and event fixed at build time (kernel/sched.c); the panel service owns
- * three
+ * ---- soft timers: owner and event fixed at build time (kernel/sched.c); the panel
+ * service owns three
  */
 #define TMR_BOOT        0u  /* SVC_BOOT: 1 s uptime update */
 #define TMR_BOOT_STABLE 1u  /* SVC_BOOT: 30 s stable -> boot_count = 0 */

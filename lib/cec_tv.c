@@ -26,7 +26,7 @@ static const char CODE language[] = "eng";
 #define PHYS_LEN (AT_OPER + 2u)
 /* the header: sender in the high half, receiver in the low half */
 #define ADDR_BITS 4u
-#define ADDR_MASK 0x0Fu /* ADDR_BITS ones */
+#define ADDR_MASK ((1u << ADDR_BITS) - 1u)
 
 STATIC_ASSERT(sizeof(name) - 1u <= CEC_FRAME_MAX - AT_OPER, "the name fits one frame");
 

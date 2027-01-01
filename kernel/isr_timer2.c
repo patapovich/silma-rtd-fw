@@ -36,7 +36,7 @@ void isr_timer2(void) __interrupt(VEC_TIMER2)
 	if (k_checkin) {
 		k_checkin = 0;
 		k_age = 0u;
-	} else if (k_age != 0xFFFFu) {
+	} else if (k_age != U16_MAX) {
 		k_age++;
 	}
 	if (!k_wdt_stop && k_age < WDT_CHECKIN_MAX_MS)
@@ -45,8 +45,8 @@ void isr_timer2(void) __interrupt(VEC_TIMER2)
 		++st_blk[ST_WITHHELD];
 	st_blk[ST_TICK] = k_tick[0];
 	st_blk[ST_TICK + 1u] = k_tick[1];
-	st_blk[ST_TICK + 2u] = k_tick[2];
-	st_blk[ST_TICK + 3u] = k_tick[3];
+	st_blk[ST_TICK + BE32_15_8] = k_tick[2];
+	st_blk[ST_TICK + BE32_7_0] = k_tick[3];
 	st_blk[ST_AGE] = HI8(k_age);
 	st_blk[ST_AGE + 1u] = LO8(k_age);
 	/*

@@ -9,6 +9,7 @@ colour	item	AMD VRR		Off	enum			Off|On	normal		Back	the row of the page turn, th
 fields	title	Source										how the input is read, for an interlaced one
 fields	item	RGB range		Auto	enum			Auto|Limited|Full	selected	yes		the row of the page colour, the same value
 fields	item	Motion start		Fast	enum			Fast|Clean	normal			what comes first when a still interlaced picture starts to move (spec/board/rtd2556t_97.md "Two fields in the memory"): Fast = the new field at once, Clean = never lines of two pictures, the motion is seen a field or two later; store fields_way
+fields	item	Turn picture		Off	enum			Off|180°	normal			the row of the page turn, the same value; with it each field is shown by itself and Motion start has nothing to choose
 fields	item	Back			none				normal			one page back, as a held press (spec/keys/README.md "Back row")
 fields	hint	{keys}			short							key help
 turn	title	Source										how the input is read, in an image that has the frame memory (README.md "Page Source with a frame memory")

@@ -9,6 +9,7 @@
 #ifndef SILMA_LIB_KEY_EVENT_H
 #define SILMA_LIB_KEY_EVENT_H
 
+#include <stddef.h> /* offsetof */
 #include "port/compiler.h"
 #include "lib/records.h" /* bool, E_* */
 
@@ -41,8 +42,9 @@ struct key_def {
 	bool repeat;      /* the event comes at the press and again while held (no long event) */
 };
 
-/* the tables are in CODE: 3 bytes per key (SDCC keeps a bool in one byte) */
-STATIC_ASSERT(sizeof(struct key_def) == 3u, "struct key_def is 3 bytes");
+/* the tables are in CODE: no padding (SDCC keeps a bool in one byte) */
+STATIC_ASSERT(offsetof(struct key_def, repeat) + sizeof(bool) == sizeof(struct key_def),
+	      "struct key_def is 3 bytes");
 
 uint8_t key_event_begin(const struct key_def CODE *set, uint8_t count);
 uint8_t key_event_step(uint8_t pressed, uint16_t now_ms);

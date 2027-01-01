@@ -13,7 +13,9 @@
 #include "port/compiler.h"
 #include "lib/policy_limits.h" /* POLICY_BOB */
 
-#define EDID_SIZE        256u
+/* two blocks; detailed timings, name and the formulas' rounding */
+#define EDID_SIZE        256u /* read by tools/gen_edid.py */
+#define EDID_BLOCK_SIZE  (EDID_SIZE >> 1)
 #define EDID_MAX_CTA_DTD 4u
 #define EDID_MAX_VICS    24u /* must stay below 32 (5-bit block length) */
 #define EDID_NAME_LEN    13u
@@ -43,8 +45,8 @@
  * tools/edid_values.py (FUNCS), tests/host/test_edid_gen.c compares the bytes of the two.
  */
 #define EDID_PICK(on, a, b) ((uint8_t)((on) ? (a) : (b)))
-#define EDID_UM_PER_MM      1000UL
-#define EDID_UM_TO_MM(um)   ((uint16_t)(((um) + EDID_UM_PER_MM / 2u) / EDID_UM_PER_MM))
+#define EDID_UM_PER_MM      1000UL /* (unit conversion) */
+#define EDID_UM_TO_MM(um)   ((uint16_t)(((um) + (EDID_UM_PER_MM >> 1)) / EDID_UM_PER_MM))
 /* DTD pixel clock in units of 10 kHz of a timing at @hz, rounded */
 #define EDID_PCLK_UNIT_HZ 10000UL
 #define EDID_PCLK_10KHZ(h_total, v_total, hz)                                           \
@@ -53,7 +55,7 @@
 /* the other way round (design:edid-clocks): the H total that gives @hz with a clock, rounded */
 #define EDID_H_TOTAL(pclk_10khz, v_total, hz)                     \
 	((uint16_t)(((uint32_t)(pclk_10khz) * EDID_PCLK_UNIT_HZ + \
-		     (uint32_t)(v_total) * (hz) / 2u) /           \
+		     ((uint32_t)(v_total) * (hz) >> 1)) /         \
 		    ((uint32_t)(v_total) * (hz))))
 /*
  * Range limits (whole Hz, whole kHz, 10 MHz steps). V: the lowest frame rate and
@@ -136,7 +138,8 @@ struct edid_cfg {
 	uint8_t vics[EDID_MAX_VICS];
 	uint8_t hdmi_phys_a; /* physical address A.B.C.D as two bytes */
 	uint8_t hdmi_phys_b;
-	uint8_t hdmi_max_tmds_5mhz; /* 0 = field omitted */
+	uint8_t hdmi_options;       /* byte 6 of the block, 0x10 = 30 bits a pixel */
+	uint8_t hdmi_max_tmds_5mhz; /* 0 = field omitted, the options too */
 	/* AMD VRR data block (design:vrr): refresh range in Hz; max 0 = block omitted */
 	uint8_t amd_vrr_min_hz;
 	uint8_t amd_vrr_max_hz;

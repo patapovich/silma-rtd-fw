@@ -18,6 +18,9 @@
 #include "kernel/kshared.h"
 #include "kernel/wdt.h"
 
+/* an interrupt puts two bytes on the stack, the return address */
+#define FRAME_LEN 2u
+
 uint8_t DATA int2_sp;
 uint8_t DATA int2_psw;
 uint8_t DATA int2_ie;
@@ -53,7 +56,7 @@ void int2_crash(void)
 	 */
 	DBGSLAVE_FREE_OTHERS(); /* nothing in an image with one channel */
 	reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
-	EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */
+	EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */
 	/*
 	 * M1a (seq/fault_paths.tsv, the crash path): the backlight off with the next
 	 * XDATA write. MCU pin register only: no scaler page (group A may be why the main loop
@@ -81,17 +84,17 @@ void int2_crash(void)
 	rec_crash[CR_EVENT] = k_cur_ev;
 	rec_crash[CR_TICK] = k_tick[0];
 	rec_crash[CR_TICK + 1u] = k_tick[1];
-	rec_crash[CR_TICK + 2u] = k_tick[2];
-	rec_crash[CR_TICK + 3u] = k_tick[3];
+	rec_crash[CR_TICK + BE32_15_8] = k_tick[2];
+	rec_crash[CR_TICK + BE32_7_0] = k_tick[3];
 	rec_crash[CR_AGE] = HI8(k_age);
 	rec_crash[CR_AGE + 1u] = LO8(k_age);
 	rec_crash[CR_IE] = int2_ie;
 	for (i = 0u; i < CR_IRAM_LEN; i++)
-		rec_crash[(uint8_t)(CR_IRAM + i)] = IRAM(int2_sp - 2u - i);
+		rec_crash[(uint8_t)(CR_IRAM + i)] = IRAM(int2_sp - FRAME_LEN - i);
 	for (i = (uint8_t)(CR_IRAM + CR_IRAM_LEN); i < CR_VALID; i++)
 		rec_crash[i] = 0u;
 	rec_crash[CR_VALID] = 0x01u;
-	c = 0xA5u;
+	c = REC_CHECK_SEED;
 	for (i = 0u; i < REC_SIZE - 1u; i++)
 		c ^= rec_crash[i];
 	rec_crash[CR_CHECK] = c;
@@ -111,9 +114,9 @@ void int2_crash(void)
 		rec_boot[BR_FLAGS] |= BRF_CRASH_HALT;
 	rec_boot[BR_UPTIME_NOW] = k_tick[0];
 	rec_boot[BR_UPTIME_NOW + 1u] = k_tick[1];
-	rec_boot[BR_UPTIME_NOW + 2u] = k_tick[2];
-	rec_boot[BR_UPTIME_NOW + 3u] = k_tick[3];
-	c = 0xA5u;
+	rec_boot[BR_UPTIME_NOW + BE32_15_8] = k_tick[2];
+	rec_boot[BR_UPTIME_NOW + BE32_7_0] = k_tick[3];
+	c = REC_CHECK_SEED;
 	for (i = 0u; i < REC_SIZE - 1u; i++)
 		c ^= rec_boot[i];
 	rec_boot[BR_CHECK] = c;

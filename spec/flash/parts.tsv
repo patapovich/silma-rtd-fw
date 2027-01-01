@@ -549,4 +549,6 @@ silma	-	-	9F	9D6014	90:9D13	-	-	-	-	-	-	-	-	02	A0
 silma	-	-	9F	B36014	90:B313	-	-	-	-	-	-	-	-	02	FC
 silma	-	-	9F	C84112	90:C811	-	-	-	-	-	-	-	-	02	FC
 silma	-	-	9F	C84113	90:C812	-	-	-	-	-	-	-	-	02	FC
+silma	Giantec	GT25Q80C	9F	C46014	-	1024	256	20:4K 52:32K D8:64K 60:chip C7:chip	06/50	01 01x2 31	srp=1.7 srl=2.0 bp=1.2,1.3,1.4 tb=1.5 sec=1.6 cmp=2.6	1650-3600	OTP SR_VOLATILE_50	-	-
 silma	Zbit	ZB25VQ80(B)	9F	5E6014	90:5E13	1024	256	20:4K 52:32K D8:64K 60:chip C7:chip	06/50	01 01x2 31	srp=1.7 srl=2.0 bp=1.2,1.3,1.4 tb=1.5 sec=1.6 cmp=2.6	2300-3600	OTP SR_VOLATILE_50	02	FC
+silma	Zetta	ZD25WQ80C	9F	BA4014	-	1024	256	81:256B 20:4K 52:32K D8:64K 60:chip C7:chip	06/50	01 01x2 31	srp=1.7 srl=2.0 bp=1.2,1.3,1.4 tb=1.5 sec=1.6 cmp=2.6	1650-3600	OTP SR_VOLATILE_50	-	-

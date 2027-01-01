@@ -11,6 +11,8 @@
 
 #include "kernel/dbg_cmd.h"
 
+#define ARGS_POKE 3u /* arguments of CMD_POKE: lo hi v (spec/debug_slave.md) */
+
 /**
  * int1_dbg_cmd() - serve a DEBUG command (3B poke, 80 hold, C5 test) in the INT1 handler
  * @g: the allowlist gates in force (GATE_* bits), read once per command by the caller
@@ -30,7 +32,7 @@ inline bool int1_dbg_cmd(uint8_t g)
 	const uint8_t CODE *p;
 	uint8_t ok = 0u;
 
-	if (d_cmd == CMD_POKE && d_n == 3u && !k_safe) {
+	if (d_cmd == CMD_POKE && d_n == ARGS_POKE && !k_safe) {
 		/*
 		 * 3B lo hi v: only an address and value of the poke allowlist
 		 * (generated poke_tab, debug_poke_allow.tsv); everything else

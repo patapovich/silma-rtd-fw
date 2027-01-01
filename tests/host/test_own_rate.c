@@ -33,8 +33,9 @@ static uint8_t fields_plans; /* bit SCALER_SHOW_*: that way was planned */
 
 static int turns, too_large; /* entries of a turned picture; 1: it does not fit */
 static uint8_t turned_early;
-static int turner;  /* the block that turns the lines runs */
-static int upright; /* entries that had to go in as they are */
+static uint8_t fields_early; /* bit 0: a field turned behind the V sync, bit 1: before it */
+static int turner;           /* the block that turns the lines runs */
+static int upright;          /* entries that had to go in as they are */
 uint8_t XDATA scaler_store_lead;
 
 uint8_t scaler_store_in(uint8_t early)
@@ -46,7 +47,7 @@ uint8_t scaler_store_in(uint8_t early)
 		scaler_store_lead = 9u;
 		return 1u;
 	}
-	if (scaler_store != SCALER_STORE_TURN || svc_in.field != SVC_FIELD_NONE || too_large)
+	if (scaler_store != SCALER_STORE_TURN || too_large)
 		return 0u; /* the plain path is another test's (C5 4F) */
 	if (in_memory)
 		return SCALER_STORE_THERE;
@@ -60,8 +61,8 @@ uint8_t scaler_store_in(uint8_t early)
 
 void scaler_fields_plan(uint8_t show, const struct scale_pass *up)
 {
-	(void)up;
 	EXPECT(svc_in.field != SVC_FIELD_NONE, "no interlaced input here: %u", show);
+	EXPECT(up->on[SCALE_V], "way %u has no scale-up: it would stay in the line buffer", show);
 	fields_plans |= (uint8_t)(1u << show);
 }
 
@@ -141,8 +142,9 @@ static const struct mode refused[] = {
 
 static struct mode_decision dec;
 static uint8_t pic; /* the picture aspect the source sends, 0: none */
+static uint8_t il;  /* 1: decide() and input() take the mode as one field of an interlaced input */
 
-static uint8_t decide(const struct mode *m, uint8_t aspect, uint8_t store)
+static uint8_t decide_as(const struct mode *m, uint8_t aspect, uint8_t store, uint8_t interlaced)
 {
 	struct policy_in in;
 	struct policy_panel p = { 2048u, 1536u, 6u };
@@ -156,8 +158,15 @@ static uint8_t decide(const struct mode *m, uint8_t aspect, uint8_t store)
 	in.pixel_rep = 1u;
 	in.pic_aspect = pic;
 	in.store = store;
+	in.interlaced = interlaced != 0u;
+	in.bob = true;
 	memset(&dec, 0xA5, sizeof(dec));
 	return mode_policy_decide(&in, aspect, &p, &dec);
+}
+
+static uint8_t decide(const struct mode *m, uint8_t aspect, uint8_t store)
+{
+	return decide_as(m, aspect, store, il);
 }
 
 static void check_own(const struct mode *m, uint8_t aspect)
@@ -257,6 +266,7 @@ static void input(const struct mode *m)
 	memset(&svc_in, 0, sizeof(svc_in));
 	svc_in.pixel_rep = POLICY_PIXEL_REP_NONE;
 	svc_in.pic_aspect = pic;
+	svc_in.field = il != 0u ? SVC_FIELD_MAC : SVC_FIELD_NONE;
 	svc_in.t.h_total = m->ht;
 	svc_in.t.v_total = m->vt;
 	svc_in.t.h_active = m->w;
@@ -423,6 +433,7 @@ static void test_late_fields(void)
 	fake_reset();
 	svc_mem_state = 5u;
 	fields_plans = 0u;
+	pic = POLICY_PIC_4_3; /* no bars: the whole panel both times */
 	run(EV_START);
 	show(&modes[9]);
 	EXPECT(svc_disp_shown() && !svc_disp_undecided(), "a whole frame stays where it is");
@@ -441,6 +452,7 @@ static void test_late_fields(void)
 	run(EV_PNL_STREAM_OK);
 	frames();
 	EXPECT(svc_disp_shown() && fields_plans == 3u, "%s: shown, planned %u", m.id, fields_plans);
+	pic = 0u;
 }
 
 /* ---- a picture turned by 180 degrees */
@@ -612,6 +624,93 @@ static void test_turned(void)
 	run(EV_IN_LOST);
 	EXPECT(turner == 0, "off behind a loss");
 	scaler_store = 0u;
+}
+
+/*
+ * an interlaced input turned: each field by the rule of a whole picture, never two of them put
+ * together. V total is the shorter field's, as the receiver tells it. The delay has to be one that
+ * the two delays of a bob can be made of: half a line at least (lib/disp_plan.c disp_sync_bob())
+ */
+static const struct mode fields[] = {
+	{ .id = "480i", 27000u, 1716u, 262u, 1440u, 240u },
+	{ .id = "480i 720", 13500u, 858u, 262u, 720u, 240u },
+	{ .id = "576i", 27000u, 1728u, 312u, 1440u, 288u },
+	{ .id = "576i 720", 13500u, 864u, 312u, 720u, 288u },
+	{ .id = "1080i60", 74250u, 2200u, 562u, 1920u, 540u },
+	{ .id = "1080i50", 74250u, 2640u, 562u, 1920u, 540u },
+};
+
+#define FIELD_ROOM                                                                               \
+	4.0            /* input lines: the least on either side, 2 of TURN_ROOM go to the V sync \
+			*/
+#define FIELD_AWAY 2.0 /* and so far from the V sync the display's frame starts at least */
+
+/* @start: input lines from the V sync to the picture; sources and the receiver put it anywhere */
+static void turned_field(const struct mode *m, uint8_t aspect, uint16_t start)
+{
+	const struct fake_call *c;
+	struct sync_bob two;
+	uint32_t delay;
+	double at;
+
+	fake_reset();
+	(void)svc_disp_aspect_set(aspect);
+	turns = 0;
+	fields_plans = 0u;
+	run(EV_START);
+	input(m);
+	svc_in.field = SVC_FIELD_MAC;
+	svc_in.w.v_start = start;
+	svc_in.w.v_end = (uint16_t)(start + m->h - 1u);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	frames();
+	EXPECT(svc_disp_shown() && turns == 1 && in_memory, "%s aspect %u at %u: %d entries", m->id,
+	       aspect, start, turns);
+	EXPECT(fields_plans == 0u && scaler_fields.ready == 0u, "%s aspect %u: one field at a time",
+	       m->id, aspect);
+	EXPECT(decide_as(m, aspect, POLICY_STORE_TURN, 1u) == E_OK, "%s", m->id);
+	turn_room = FIELD_ROOM;
+	check_turned(m, aspect, m->vt);
+	turn_room = TURN_ROOM;
+	c = last("scaler_sync_delay", 0);
+	delay = c->arg[0] | (uint32_t)c->arg[1] << 16;
+	at = (double)delay / m->ht;
+	EXPECT(at >= FIELD_AWAY && at <= m->vt - FIELD_AWAY, "%s aspect %u at %u: %.1f lines",
+	       m->id, aspect, start, at);
+	EXPECT(disp_sync_bob((uint16_t)(delay / m->ht), (uint16_t)(delay % m->ht), m->ht, &two) ==
+		       E_OK,
+	       "%s aspect %u at %u: no two delays of %u", m->id, aspect, start, delay);
+	fields_early |= (uint8_t)(1u << turned_early);
+}
+
+static void slow_frames(unsigned int i);
+
+static void test_turned_fields(void)
+{
+	unsigned int i;
+	uint16_t start;
+	uint8_t a;
+
+	scaler_store = SCALER_STORE_TURN;
+	for (i = 0u; i < ARRAY_SIZE(fields); i++) {
+		for (a = 0u; a < POLICY_ASPECT_COUNT; a++) {
+			for (start = 4u; start <= fields[i].vt - fields[i].h - 1u; start++)
+				turned_field(&fields[i], a, start);
+		}
+	}
+	EXPECT(fields_early == 3u, "both sides of the V sync were there: %u", fields_early);
+	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
+	/* back to Off: put together out of the memory again, with its bars */
+	scaler_store = 0u;
+	run(EV_DISP_ASPECT);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	slow_frames(0u);
+	EXPECT(svc_disp_shown() && in_memory == 1, "Off: shown");
+	EXPECT(fields_plans == 3u, "Off: both ways are planned, %u", fields_plans);
 }
 
 /* fewer columns between the passes than the input and the window have */
@@ -1024,22 +1123,43 @@ static const struct mode bars[] = {
 	/* the panel's own shape */
 	{ .id = "1024x768@60", 65000u, 1344u, 806u, 1024u, 768u, 0u, 2048u, 1536u },
 	{ .id = "1280x1024@60", 108000u, 1688u, 1066u, 1280u, 1024u, 0u, 1920u, 1536u },
-	/* more lines than the window has: nobody has looked at that */
-	{ .id = "2560x1080@60", 185580u, 2640u, 1125u, 2560u, 1080u, 0u, 2048u, 1536u },
+	/* more lines than the window has: some are taken away before the memory */
+	{ .id = "2560x1080@60", 198000u, 3000u, 1100u, 2560u, 1080u, 1u, 2048u, 864u },
+	{ .id = "2560x1440@60RB", 241500u, 2720u, 1481u, 2560u, 1440u, 1u, 2048u, 1152u },
+	{ .id = "2560x1440@30", 118375u, 2720u, 1451u, 2560u, 1440u, 1u, 2048u, 1152u },
+	{ .id = "3840x2160@30", 297000u, 4400u, 2250u, 3840u, 2160u, 1u, 2048u, 1152u },
+	{ .id = "3840x2160@24", 297000u, 5500u, 2250u, 3840u, 2160u, 1u, 2048u, 1152u },
+	/* a whole panel full of lines, more than it has */
+	{ .id = "2048x1600@50", 193000u, 2208u, 1748u, 2048u, 1600u, 0u, 1966u, 1536u },
 };
+
+/* the lines and columns of it in the memory */
+static unsigned int kept(unsigned int in, unsigned int out)
+{
+	return in < out ? in : out;
+}
 
 /* the least room between writing and reading, input lines */
 #define BARS_ROOM 4.0
 /* pixels the display side may hold ahead of what it shows */
 #define FIFO_PIXELS 8320.0
 
-/* every line is read behind its writing and before the one of the next frame, frames of @v lines */
+/*
+ * every line is read behind its writing and before the one of the next frame, frames of @v lines.
+ * Of an interlaced input it is the lines of a field: a field is half a line longer than its V
+ * total, and the second one comes in and is shown half a line from where the first one is. Both
+ * fields put together are read no sooner than one of them
+ */
 static void check_bars_time(const struct mode *m, uint8_t aspect, uint16_t v)
 {
 	const struct fake_call *c = last("scaler_sync_delay", 0);
 	double delay = (c->arg[0] + 65536.0 * c->arg[1]) / m->ht;
-	double line = (double)m->vt / svc_stream.s.v_total; /* a display line, in input lines */
-	double step = line * last("scaler_display_act", 0)->arg[1] / m->h;
+	double half = il != 0u ? 0.5 : 0.0;
+	/* a display line, in input lines */
+	double line = (m->vt + half) / svc_stream.s.v_total;
+	unsigned int lines = kept(m->h, last("scaler_display_act", 0)->arg[1]);
+	double each = (double)m->h / lines; /* input lines for one in the memory */
+	double step = line * last("scaler_display_act", 0)->arg[1] / lines;
 	double first = svc_in.w.v_start + 1.0; /* the measured start is a line early */
 	double read = delay + line * last("scaler_display_act_at", 0)->arg[1];
 	uint16_t columns = last("scaler_scaling", 0)->arg[0];
@@ -1048,12 +1168,12 @@ static void check_bars_time(const struct mode *m, uint8_t aspect, uint16_t v)
 
 	EXPECT(delay < v, "%s aspect %u: the start is lost in a frame of %u lines", m->id, aspect,
 	       v);
-	for (i = 0u; i < m->h; i++) {
+	for (i = 0u; i < lines; i++) {
 		/* the end of a line that comes in against the start of its reading */
-		room = read + i * step - FIFO_PIXELS / columns * (step < 1.0 ? 1.0 : 0.0) -
-		       (first + i + 1.0);
+		room = read + i * step - FIFO_PIXELS / columns * (step < each ? each : 0.0) -
+		       (first + (i + 1.0) * each) - 2.0 * half;
 		behind = room < behind ? room : behind;
-		room = v + first + i - (read + (i + 1.0) * step);
+		room = v + first + i * each - (read + (i + 1.0) * step) - half;
 		before = room < before ? room : before;
 	}
 	EXPECT(behind >= BARS_ROOM, "%s aspect %u: read %.1f lines behind its writing", m->id,
@@ -1061,18 +1181,20 @@ static void check_bars_time(const struct mode *m, uint8_t aspect, uint16_t v)
 	EXPECT(before >= BARS_ROOM, "%s aspect %u: read %.1f lines before the next", m->id, aspect,
 	       before);
 	/* what the display side reads at its V sync */
-	EXPECT(delay >= first + AHEAD_PIXELS / columns + 3.0, "%s aspect %u: V sync at %.1f", m->id,
-	       aspect, delay);
+	EXPECT(delay >= first + AHEAD_PIXELS / columns * each + 3.0, "%s aspect %u: V sync at %.1f",
+	       m->id, aspect, delay);
 	/* and no later than it takes: the picture's end follows its last line */
-	EXPECT(behind <= 20.0 || delay <= first + AHEAD_PIXELS / columns + 10.0,
+	EXPECT(behind <= 20.0 || delay <= first + AHEAD_PIXELS / columns * each + 10.0,
 	       "%s aspect %u: %.1f lines late for nothing", m->id, aspect, behind);
 }
 
 static void check_bars(const struct mode *m, uint8_t aspect)
 {
 	double in = m->khz * 1000.0 / m->ht;
-	double out = (double)dec.lr_hz * m->h / dec.win_h;
-	double hz = in / m->vt;
+	/* both fields at the most */
+	double out = (double)dec.lr_hz * kept(m->h << il, dec.win_h) / dec.win_h;
+	double hz = in / (il != 0u ? m->vt + 0.5 : m->vt);
+	unsigned int all = kept(m->w, dec.win_w);
 	uint16_t columns = last("scaler_scaling", 0)->arg[0];
 
 	EXPECT(svc_disp_shown() && in_memory == 1 && upright == 1, "%s aspect %u: %d entries",
@@ -1090,7 +1212,7 @@ static void check_bars(const struct mode *m, uint8_t aspect)
 	EXPECT(last("scaler_frame_sync", 0)->arg[0] == 1u, "%s: it follows", m->id);
 	EXPECT(columns * (in + out) <= PIXELS_S, "%s aspect %u: %u columns are too many", m->id,
 	       aspect, columns);
-	EXPECT(columns == m->w || (columns < m->w && (columns + 10.0) * (in + out) > PIXELS_S),
+	EXPECT(columns == all || (columns < all && (columns + 10.0) * (in + out) > PIXELS_S),
 	       "%s aspect %u: %u columns are too few", m->id, aspect, columns);
 }
 
@@ -1111,8 +1233,12 @@ static bool bars_asked(const struct mode *m, uint8_t aspect)
 
 	if (!m->own || aspect == POLICY_ASPECT_FULL || aspect == POLICY_ASPECT_ZOOM)
 		return false;
-	if (aspect == POLICY_ASPECT_AUTO || aspect == POLICY_ASPECT_NATIVE)
+	if (aspect == POLICY_ASPECT_AUTO)
 		return true;
+	/* 1:1 cuts what is larger than the panel */
+	if (aspect == POLICY_ASPECT_NATIVE)
+		return m->w <= 2048u && m->h <= 1536u;
+	/* no whole factor for more lines than the panel has: as Auto */
 	return n * m->w <= 2048u && n * m->h < 1536u;
 }
 
@@ -1187,6 +1313,94 @@ static void test_bars(void)
 	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
 }
 
+static const struct mode wide_field = { .id = "2048x1080i65", 80438u, 2200u, 562u, 2048u, 540u };
+
+/*
+ * an interlaced input (the table fields[]) with the panel's bars: one plan for the field that is
+ * shown alone and for both put together, wherever in the blank the picture starts
+ */
+static void test_bars_fields(void)
+{
+	struct mode_decision with;
+	const struct mode *m;
+	unsigned int i;
+	uint16_t start;
+	uint8_t a;
+	bool asked;
+
+	il = 1u;
+	for (i = 0u; i < 2u * ARRAY_SIZE(fields) * POLICY_ASPECT_COUNT; i++) {
+		m = &fields[i / 2u / POLICY_ASPECT_COUNT];
+		a = (uint8_t)(i / 2u % POLICY_ASPECT_COUNT);
+		pic = (i & 1u) != 0u ? POLICY_PIC_16_9 : 0u;
+		/*
+		 * 1080i is 16:9 without being told, the others are 4:3 then. A whole factor of
+		 * 480i and 576i is wider than the panel: cut, as before
+		 */
+		asked = a != POLICY_ASPECT_FULL && a != POLICY_ASPECT_ZOOM &&
+			(m->h == 540u || (pic != 0u && a <= POLICY_ASPECT_NATIVE));
+		EXPECT(decide(m, a, POLICY_STORE_ON) == E_OK, "%s", m->id);
+		with = dec;
+		if (!asked) {
+			EXPECT(dec.own_rate == 0u && dec.meas == 0u, "%s aspect %u, %02X: %u",
+			       m->id, a, pic, dec.own_rate);
+			(void)decide(m, a, POLICY_STORE_NONE);
+			EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: as before",
+			       m->id, a);
+			continue;
+		}
+		EXPECT(dec.own_rate == POLICY_OWN_BARS && dec.in_half == 1u, "%s aspect %u: %u",
+		       m->id, a, dec.own_rate);
+		/* never lower than both fields: 1:1 and Integer are the window of Auto */
+		EXPECT(dec.win_w == 2048u && dec.win_h == 1152u && dec.win_x == 0u &&
+			       dec.win_y == 192u,
+		       "%s aspect %u: %u,%u %ux%u", m->id, a, dec.win_x, dec.win_y, dec.win_w,
+		       dec.win_h);
+		for (start = 4u; start <= m->vt - m->h - 1u; start++) {
+			fake_reset();
+			upright = 0;
+			fields_plans = 0u;
+			svc_vrr_publish(); /* variable refresh Off */
+			(void)svc_disp_aspect_set(a);
+			run(EV_START);
+			input(m);
+			svc_in.w.v_start = start;
+			svc_in.w.v_end = (uint16_t)(start + m->h - 1u);
+			run(EV_IN_TIMING);
+			svc_stream.err = E_OK;
+			run(EV_PNL_STREAM_OK);
+			slow_frames(0u);
+			EXPECT(fields_plans == 3u, "%s: both ways are planned, %u", m->id,
+			       fields_plans);
+			check_bars(m, a);
+			check_bars_time(m, a, m->vt);
+		}
+		/* without the memory, or turned: the panel's width and too high for it */
+		(void)decide(m, a, POLICY_STORE_NONE);
+		EXPECT(dec.own_rate == 0u && dec.win_h > 1280u && dec.meas == 1u,
+		       "%s aspect %u: %ux%u without", m->id, a, dec.win_w, dec.win_h);
+		with = dec;
+		with.meas = 0u;
+		(void)decide(m, a, POLICY_STORE_TURN);
+		EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: turned", m->id, a);
+	}
+	/* no standard has one that the memory is too slow for: this one is made up */
+	pic = POLICY_PIC_16_9;
+	bars_show(&wide_field, POLICY_ASPECT_AUTO);
+	(void)decide(&wide_field, POLICY_ASPECT_AUTO, POLICY_STORE_ON);
+	EXPECT(last("scaler_scaling", 0)->arg[0] < wide_field.w, "%s: stored narrower",
+	       wide_field.id);
+	check_bars(&wide_field, POLICY_ASPECT_AUTO);
+	check_bars_time(&wide_field, POLICY_ASPECT_AUTO, wide_field.vt);
+	/* its own shape is as low as both fields: as before */
+	pic = 0u;
+	(void)decide(&wide_field, POLICY_ASPECT_AUTO, POLICY_STORE_ON);
+	EXPECT(dec.own_rate == 0u && dec.win_h > 1280u, "%s: %u lines", wide_field.id, dec.win_h);
+	il = 0u;
+	pic = 0u;
+	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
+}
+
 /* the ways into and out of it: the start of the memory, a fault that stays, the turn */
 static void test_bars_ways(void)
 {
@@ -1252,7 +1466,7 @@ static void test_bars_ways(void)
 /* with variable refresh On: every length of a frame inside the window has the same start */
 static void test_bars_vary(void)
 {
-	static const uint8_t of[] = { 0u, 2u, 8u, 9u };
+	static const uint8_t of[] = { 0u, 2u, 8u, 9u, 16u, 17u };
 	struct mode at;
 	unsigned int i;
 	uint16_t more, lo, hi;
@@ -1295,6 +1509,52 @@ static void test_bars_vary(void)
 	fake_reset();
 }
 
+/*
+ * with variable refresh On the V total a plan with bars was made for is inside its window, by the
+ * line the measure may be off. A source outside it is refused. Few lines are the hard case: the
+ * display's shortest blank is 9 of its own lines, 3 of 480p's and of a field's
+ */
+static void bars_window(const struct mode *m)
+{
+	uint16_t lo, hi;
+
+	fake_reset();
+	fake_script("svc_set_get", (const uint16_t[]){ 1u }, 1u);
+	upright = 0;
+	run(EV_START);
+	input(m);
+	svc_vrr_publish();
+	(void)decide(m, POLICY_ASPECT_AUTO, POLICY_STORE_VARY);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	slow_frames(0u);
+	EXPECT(dec.own_rate == POLICY_OWN_BARS && svc_disp_shown() && upright == 1,
+	       "%s, VRR On: shown with bars, %u", m->id, dec.own_rate);
+	window(&lo, &hi);
+	EXPECT(lo != 0u && lo + 1u <= m->vt && hi >= m->vt + 1u, "%s, VRR On: %u of %u to %u",
+	       m->id, m->vt, lo, hi);
+}
+
+static void test_bars_windows(void)
+{
+	static const struct mode wide[] = {
+		{ .id = "720x480@60", 27000u, 858u, 525u, 720u, 480u },
+		{ .id = "720x576@50", 27000u, 864u, 625u, 720u, 576u },
+	};
+	unsigned int i;
+
+	pic = POLICY_PIC_16_9;
+	for (i = 0u; i < ARRAY_SIZE(wide); i++)
+		bars_window(&wide[i]);
+	il = 1u;
+	for (i = 0u; i < ARRAY_SIZE(fields); i++)
+		bars_window(&fields[i]);
+	il = 0u;
+	pic = 0u;
+	fake_reset();
+}
+
 int main(void)
 {
 	unsigned int i;
@@ -1312,11 +1572,14 @@ int main(void)
 	test_late();
 	test_late_fields();
 	test_turned();
+	test_turned_fields();
 	test_slow_show();
 	test_slow_vary();
 	test_turned_vary();
 	test_bars();
+	test_bars_fields();
 	test_bars_ways();
 	test_bars_vary();
+	test_bars_windows();
 	return expect_summary("own_rate");
 }

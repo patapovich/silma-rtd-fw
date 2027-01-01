@@ -11998,7 +11998,7 @@
 #define HDMIRX_P_AUD_TRACK_FDINT_WR_OK     1
 #define HDMIRX_P_AUD_TRACK_FDINT_KEEP      0x1Fu
 #define HDMIRX_P_AUD_TRACK_FDINT_FIXED     0x00u
-/* P02.CA[15].etcn (RW4 bits 4:4): tracking by N / CTS on */
+/* P02.CA[15].etcn (RW4 bits 4:4): tracking by N / CTS on older chips; takes no value here */
 #define HDMIRX_P_AUD_TRACK_ETCN_PORT_ADDR HDMIRX_P_AUD_TRACK_PORT_ADDR
 #define HDMIRX_P_AUD_TRACK_ETCN_INDEX     HDMIRX_P_AUD_TRACK_INDEX
 #define HDMIRX_P_AUD_TRACK_ETCN_MASK      0x10u
@@ -12505,7 +12505,10 @@
 #define HDMIRX_P_WDG0_AWDCT_WR_OK     1
 #define HDMIRX_P_WDG0_AWDCT_KEEP      0xE7u
 #define HDMIRX_P_WDG0_AWDCT_FIXED     0x00u
-/* P02.CA[31].rsv3_3 (RSV bits 3:3): Reserved */
+/*
+ * P02.CA[31].rsv3_3 (RSV bits 3:3): an audio watchdog for the lock of the audio PLL on older chips;
+ * takes no value here
+ */
 #define HDMIRX_P_WDG0_RSV3_3_PORT_ADDR HDMIRX_P_WDG0_PORT_ADDR
 #define HDMIRX_P_WDG0_RSV3_3_INDEX     HDMIRX_P_WDG0_INDEX
 #define HDMIRX_P_WDG0_RSV3_3_MASK      0x08u
@@ -13171,7 +13174,7 @@
 #define HDMIRX_P_CSC_AUTO_PRDSAM_FIXED     0x00u
 /*
  * P02.CA[51].pucnr (WO bits 1:1): 1 = take the last complete CTS / N pair into P02.CA[52]-[56];
- * without it they read 0
+ * reads 0 at once, the pair stands at the next read and stays until the next strobe
  */
 #define HDMIRX_P_CSC_AUTO_PUCNR_PORT_ADDR HDMIRX_P_CSC_AUTO_PORT_ADDR
 #define HDMIRX_P_CSC_AUTO_PUCNR_INDEX     HDMIRX_P_CSC_AUTO_INDEX
@@ -13181,7 +13184,10 @@
 #define HDMIRX_P_CSC_AUTO_PUCNR_WR_OK     1
 #define HDMIRX_P_CSC_AUTO_PUCNR_KEEP      0xFCu
 #define HDMIRX_P_CSC_AUTO_PUCNR_FIXED     0x00u
-/* P02.CA[51].pucsr (WO bits 0:0): 1 = take the last complete channel status into P02.CA[57]-[5B] */
+/*
+ * P02.CA[51].pucsr (WO bits 0:0): 1 = take the last complete channel status into P02.CA[57]-[5B];
+ * reads 0 at once
+ */
 #define HDMIRX_P_CSC_AUTO_PUCSR_PORT_ADDR HDMIRX_P_CSC_AUTO_PORT_ADDR
 #define HDMIRX_P_CSC_AUTO_PUCSR_INDEX     HDMIRX_P_CSC_AUTO_INDEX
 #define HDMIRX_P_CSC_AUTO_PUCSR_MASK      0x01u
@@ -14651,8 +14657,8 @@
 #define HDMIRX_STATUS_SPDIFTYPE_SHIFT 4
 #define HDMIRX_STATUS_SPDIFTYPE_WIDTH 1
 /*
- * P02.CB.pllsts (W1C bits 3:3): the audio PLL was without lock; write 1 to clear. One sister chip
- * has the bit reserved; not tried on the board
+ * P02.CB.pllsts (W1C bits 3:3): the audio PLL was without lock on older chips; always 0 here, also
+ * with the PLL off
  */
 #define HDMIRX_STATUS_PLLSTS_REG    HDMIRX_STATUS_REG
 #define HDMIRX_STATUS_PLLSTS_MASK   0x08u
@@ -42058,7 +42064,8 @@
 #define EDPTX_SFIFO_CTRL_FIXED       0x00u
 /*
  * P9C.10.run (RW bit 7): small FIFO of the lanes: write counter and output on (pulsed 0 / 1 to
- * reset). Bit 1 write overflow and bit 0 read underflow, read only (sister chips; not read here)
+ * reset). Bit 1 write overflow and bit 0 read underflow, read only (sister chips; read 0 here in
+ * every fault tried, never seen set)
  */
 #define EDPTX_SFIFO_CTRL_RUN_REG   EDPTX_SFIFO_CTRL_REG
 #define EDPTX_SFIFO_CTRL_RUN_MASK  0x80u
@@ -42067,6 +42074,26 @@
 #define EDPTX_SFIFO_CTRL_RUN_WR_OK 1
 #define EDPTX_SFIFO_CTRL_RUN_KEEP  0x7Fu
 #define EDPTX_SFIFO_CTRL_RUN_FIXED 0x00u
+
+/* ---- EDPTX_SFIFO_LEVEL (P9C.11): page 9C 0x9C11 */
+#define EDPTX_SFIFO_LEVEL_REG         0x9C11u
+#define EDPTX_SFIFO_LEVEL_NOKEEP_MASK 0xE0u
+#define EDPTX_SFIFO_LEVEL_NOWR_MASK   0xE0u
+#define EDPTX_SFIFO_LEVEL_W1C_MASK    0x00u
+#define EDPTX_SFIFO_LEVEL_FIXED       0x00u
+/* P9C.11.level (RO bits 7:5): level of the small FIFO of the lanes now (depth 8) */
+#define EDPTX_SFIFO_LEVEL_LEVEL_REG   EDPTX_SFIFO_LEVEL_REG
+#define EDPTX_SFIFO_LEVEL_LEVEL_MASK  0xE0u
+#define EDPTX_SFIFO_LEVEL_LEVEL_SHIFT 5
+#define EDPTX_SFIFO_LEVEL_LEVEL_WIDTH 3
+/* P9C.11.rd_start (RW bits 2:0): level at which the small FIFO starts to be read */
+#define EDPTX_SFIFO_LEVEL_RD_START_REG   EDPTX_SFIFO_LEVEL_REG
+#define EDPTX_SFIFO_LEVEL_RD_START_MASK  0x07u
+#define EDPTX_SFIFO_LEVEL_RD_START_SHIFT 0
+#define EDPTX_SFIFO_LEVEL_RD_START_WIDTH 3
+#define EDPTX_SFIFO_LEVEL_RD_START_WR_OK 1
+#define EDPTX_SFIFO_LEVEL_RD_START_KEEP  0x18u
+#define EDPTX_SFIFO_LEVEL_RD_START_FIXED 0x00u
 
 /* ---- EDPTX_SFIFO_ORDER (P9C.13): page 9C 0x9C13 */
 #define EDPTX_SFIFO_ORDER_REG         0x9C13u
@@ -42376,7 +42403,8 @@
 /*
  * P9C.A4.err (W1C bits 7:2): FIFO error flags, write 1 to clear: bit 7 long FIFO full, bit 6 long
  * FIFO underflow, bit 5 underflow before overflow, bit 4 small FIFO full, bit 3 small FIFO
- * overflow, bit 2 overflow before underflow
+ * overflow, bit 2 overflow before underflow. Bit 7 goes at the write, the others up to some tens of
+ * ms later
  */
 #define EDPTX_PG_FIFO_ERR_REG       EDPTX_PG_FIFO_REG
 #define EDPTX_PG_FIFO_ERR_MASK      0xFCu
@@ -42427,6 +42455,23 @@
 #define EDPTX_PG_FIFO_LEVEL_LEVEL_MASK  0xFFu
 #define EDPTX_PG_FIFO_LEVEL_LEVEL_SHIFT 0
 #define EDPTX_PG_FIFO_LEVEL_LEVEL_WIDTH 8
+
+/* ---- EDPTX_PG_FIFO_IRQ (P9C.A7): page 9C 0x9CA7 */
+#define EDPTX_PG_FIFO_IRQ_REG         0x9CA7u
+#define EDPTX_PG_FIFO_IRQ_NOKEEP_MASK 0x00u
+#define EDPTX_PG_FIFO_IRQ_NOWR_MASK   0x00u
+#define EDPTX_PG_FIFO_IRQ_W1C_MASK    0x00u
+#define EDPTX_PG_FIFO_IRQ_FIXED       0x00u
+/*
+ * P9C.A7.en (RW bits 1:0): interrupt enables: bit 1 long FIFO underflow, bit 0 small FIFO overflow
+ */
+#define EDPTX_PG_FIFO_IRQ_EN_REG   EDPTX_PG_FIFO_IRQ_REG
+#define EDPTX_PG_FIFO_IRQ_EN_MASK  0x03u
+#define EDPTX_PG_FIFO_IRQ_EN_SHIFT 0
+#define EDPTX_PG_FIFO_IRQ_EN_WIDTH 2
+#define EDPTX_PG_FIFO_IRQ_EN_WR_OK 1
+#define EDPTX_PG_FIFO_IRQ_EN_KEEP  0xFCu
+#define EDPTX_PG_FIFO_IRQ_EN_FIXED 0x00u
 
 /* ---- EDPTX_MN_CTRL (P9C.A8): page 9C 0x9CA8 */
 #define EDPTX_MN_CTRL_REG         0x9CA8u
@@ -42965,6 +43010,24 @@
 #define EDPTX_VBID_NO_VIDEO_KEEP  0xFDu
 #define EDPTX_VBID_NO_VIDEO_FIXED 0x00u
 
+/* ---- EDPTX_VBID_SRC (P9C.C8): page 9C 0x9CC8 */
+#define EDPTX_VBID_SRC_REG         0x9CC8u
+#define EDPTX_VBID_SRC_NOKEEP_MASK 0x00u
+#define EDPTX_VBID_SRC_NOWR_MASK   0x00u
+#define EDPTX_VBID_SRC_W1C_MASK    0x00u
+#define EDPTX_VBID_SRC_FIXED       0x00u
+/*
+ * P9C.C8.fw (RW bit 0): blanking and no-video bits of the VB-ID: 0 made by the hardware, 1 from
+ * EDPTX_VBID
+ */
+#define EDPTX_VBID_SRC_FW_REG   EDPTX_VBID_SRC_REG
+#define EDPTX_VBID_SRC_FW_MASK  0x01u
+#define EDPTX_VBID_SRC_FW_SHIFT 0
+#define EDPTX_VBID_SRC_FW_WIDTH 1
+#define EDPTX_VBID_SRC_FW_WR_OK 1
+#define EDPTX_VBID_SRC_FW_KEEP  0xFEu
+#define EDPTX_VBID_SRC_FW_FIXED 0x00u
+
 /* ---- EDPTX_ARB_CTRL (P9C.C9): page 9C 0x9CC9 */
 #define EDPTX_ARB_CTRL_REG         0x9CC9u
 #define EDPTX_ARB_CTRL_NOKEEP_MASK 0x00u
@@ -43060,6 +43123,36 @@
 #define EDPTX_TU_FRAC_RSV7_3_SHIFT 3
 #define EDPTX_TU_FRAC_RSV7_3_WIDTH 5
 
+/* ---- EDPTX_HDELAY_MEAS_H (P9C.D1): page 9C 0x9CD1 */
+#define EDPTX_HDELAY_MEAS_H_REG         0x9CD1u
+#define EDPTX_HDELAY_MEAS_H_NOKEEP_MASK 0x7Fu
+#define EDPTX_HDELAY_MEAS_H_NOWR_MASK   0x7Fu
+#define EDPTX_HDELAY_MEAS_H_W1C_MASK    0x00u
+#define EDPTX_HDELAY_MEAS_H_FIXED       0x00u
+/*
+ * P9C.D1.delay (RO bits 6:0): delay from H sync to blanking end that the hardware measured, bits
+ * 14:8; one frame to settle
+ */
+#define EDPTX_HDELAY_MEAS_H_DELAY_REG   EDPTX_HDELAY_MEAS_H_REG
+#define EDPTX_HDELAY_MEAS_H_DELAY_MASK  0x7Fu
+#define EDPTX_HDELAY_MEAS_H_DELAY_SHIFT 0
+#define EDPTX_HDELAY_MEAS_H_DELAY_WIDTH 7
+
+/* ---- EDPTX_HDELAY_MEAS_L (P9C.D2): page 9C 0x9CD2 */
+#define EDPTX_HDELAY_MEAS_L_REG         0x9CD2u
+#define EDPTX_HDELAY_MEAS_L_NOKEEP_MASK 0xFFu
+#define EDPTX_HDELAY_MEAS_L_NOWR_MASK   0xFFu
+#define EDPTX_HDELAY_MEAS_L_W1C_MASK    0x00u
+#define EDPTX_HDELAY_MEAS_L_FIXED       0x00u
+/*
+ * P9C.D2.delay (RO bits 7:0): delay from H sync to blanking end that the hardware measured, bits
+ * 7:0
+ */
+#define EDPTX_HDELAY_MEAS_L_DELAY_REG   EDPTX_HDELAY_MEAS_L_REG
+#define EDPTX_HDELAY_MEAS_L_DELAY_MASK  0xFFu
+#define EDPTX_HDELAY_MEAS_L_DELAY_SHIFT 0
+#define EDPTX_HDELAY_MEAS_L_DELAY_WIDTH 8
+
 /* ---- EDPTX_LFIFO_WL (P9C.D3): page 9C 0x9CD3 */
 #define EDPTX_LFIFO_WL_REG         0x9CD3u
 #define EDPTX_LFIFO_WL_NOKEEP_MASK 0x00u
@@ -43112,6 +43205,22 @@
 #define EDPTX_ARB_SEC_L_SEC_FIXED  0x00u
 #define EDPTX_ARB_SEC_L_SEC_END_16 0x10u
 
+/* ---- EDPTX_ARB_STATE (P9C.D6): page 9C 0x9CD6 */
+#define EDPTX_ARB_STATE_REG         0x9CD6u
+#define EDPTX_ARB_STATE_NOKEEP_MASK 0x1Fu
+#define EDPTX_ARB_STATE_NOWR_MASK   0x1Fu
+#define EDPTX_ARB_STATE_W1C_MASK    0x00u
+#define EDPTX_ARB_STATE_FIXED       0x00u
+/*
+ * P9C.D6.flags (RO bits 4:0): arbiter flags: bit 4 a line ended inside the data enable, bit 3
+ * active lines seen, bits 2 and 1 the secondary end count missed in the blank and in the active
+ * lines, bit 0 V sync
+ */
+#define EDPTX_ARB_STATE_FLAGS_REG   EDPTX_ARB_STATE_REG
+#define EDPTX_ARB_STATE_FLAGS_MASK  0x1Fu
+#define EDPTX_ARB_STATE_FLAGS_SHIFT 0
+#define EDPTX_ARB_STATE_FLAGS_WIDTH 5
+
 /* ---- EDPTX_CTSFIFO (P9C.D7): page 9C 0x9CD7 */
 #define EDPTX_CTSFIFO_REG         0x9CD7u
 #define EDPTX_CTSFIFO_NOKEEP_MASK 0x00u
@@ -43147,6 +43256,36 @@
 #define EDPTX_TOP_FB_KEEP   0xF3u
 #define EDPTX_TOP_FB_FIXED  0x00u
 #define EDPTX_TOP_FB_SINGLE 0x00u
+
+/* ---- EDPTX_HBLANK_MIN_H (P9C.DC): page 9C 0x9CDC */
+#define EDPTX_HBLANK_MIN_H_REG         0x9CDCu
+#define EDPTX_HBLANK_MIN_H_NOKEEP_MASK 0x7Fu
+#define EDPTX_HBLANK_MIN_H_NOWR_MASK   0x7Fu
+#define EDPTX_HBLANK_MIN_H_W1C_MASK    0x00u
+#define EDPTX_HBLANK_MIN_H_FIXED       0x00u
+/*
+ * P9C.DC.width (RO bits 6:0): shortest H blank seen when the secondary end count was missed, bits
+ * 14:8
+ */
+#define EDPTX_HBLANK_MIN_H_WIDTH_REG   EDPTX_HBLANK_MIN_H_REG
+#define EDPTX_HBLANK_MIN_H_WIDTH_MASK  0x7Fu
+#define EDPTX_HBLANK_MIN_H_WIDTH_SHIFT 0
+#define EDPTX_HBLANK_MIN_H_WIDTH_WIDTH 7
+
+/* ---- EDPTX_HBLANK_MIN_L (P9C.DD): page 9C 0x9CDD */
+#define EDPTX_HBLANK_MIN_L_REG         0x9CDDu
+#define EDPTX_HBLANK_MIN_L_NOKEEP_MASK 0xFFu
+#define EDPTX_HBLANK_MIN_L_NOWR_MASK   0xFFu
+#define EDPTX_HBLANK_MIN_L_W1C_MASK    0x00u
+#define EDPTX_HBLANK_MIN_L_FIXED       0x00u
+/*
+ * P9C.DD.width (RO bits 7:0): shortest H blank seen when the secondary end count was missed, bits
+ * 7:0
+ */
+#define EDPTX_HBLANK_MIN_L_WIDTH_REG   EDPTX_HBLANK_MIN_L_REG
+#define EDPTX_HBLANK_MIN_L_WIDTH_MASK  0xFFu
+#define EDPTX_HBLANK_MIN_L_WIDTH_SHIFT 0
+#define EDPTX_HBLANK_MIN_L_WIDTH_WIDTH 8
 
 /* ---- EDPTX_MN_SRC (P9C.F3): page 9C 0x9CF3 */
 #define EDPTX_MN_SRC_REG         0x9CF3u
@@ -43716,6 +43855,31 @@
 #define EDPTX_AUX_FIFO_OPT_WR_OK 1
 #define EDPTX_AUX_FIFO_OPT_KEEP  0xE0u
 #define EDPTX_AUX_FIFO_OPT_FIXED 0x00u
+
+/* ---- EDPTX_AUX_FIFO_STATE (P9D.AC): page 9D 0x9DAC */
+#define EDPTX_AUX_FIFO_STATE_REG         0x9DACu
+#define EDPTX_AUX_FIFO_STATE_NOKEEP_MASK 0xCFu
+#define EDPTX_AUX_FIFO_STATE_NOWR_MASK   0xCFu
+#define EDPTX_AUX_FIFO_STATE_W1C_MASK    0x00u
+#define EDPTX_AUX_FIFO_STATE_FIXED       0x00u
+/*
+ * P9D.AC.flags (RO bits 7:6,3:0): AUX FIFO: bit 7 full, bit 6 empty, bits 3 and 2 native overflow
+ * and underflow, bits 1 and 0 I2C overflow and underflow
+ */
+#define EDPTX_AUX_FIFO_STATE_FLAGS_REG  EDPTX_AUX_FIFO_STATE_REG
+#define EDPTX_AUX_FIFO_STATE_FLAGS_MASK 0xCFu
+
+/* ---- EDPTX_AUX_RD_COUNT (P9D.AD): page 9D 0x9DAD */
+#define EDPTX_AUX_RD_COUNT_REG         0x9DADu
+#define EDPTX_AUX_RD_COUNT_NOKEEP_MASK 0x1Fu
+#define EDPTX_AUX_RD_COUNT_NOWR_MASK   0x1Fu
+#define EDPTX_AUX_RD_COUNT_W1C_MASK    0x00u
+#define EDPTX_AUX_RD_COUNT_FIXED       0x00u
+/* P9D.AD.ptr (RO bits 4:0): read pointer of the AUX FIFO */
+#define EDPTX_AUX_RD_COUNT_PTR_REG   EDPTX_AUX_RD_COUNT_REG
+#define EDPTX_AUX_RD_COUNT_PTR_MASK  0x1Fu
+#define EDPTX_AUX_RD_COUNT_PTR_SHIFT 0
+#define EDPTX_AUX_RD_COUNT_PTR_WIDTH 5
 
 /* ---- EDPTX_AUX_RX_COUNT (P9D.AE): page 9D 0x9DAE */
 #define EDPTX_AUX_RX_COUNT_REG         0x9DAEu

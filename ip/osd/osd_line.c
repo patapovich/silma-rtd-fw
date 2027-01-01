@@ -241,15 +241,20 @@ uint8_t osd_line_step(void) BANKED
 	return 1u;
 }
 
+#define HOLD_INK  11u /* 44 cycles or more from byte to byte in put_ink */
+#define HOLD_SLOT 7u  /* the same in put_slots */
+
 /* the colour byte LN.work of the cells, LN.i = which one: the port's byte select */
 static void put_ink(void)
 {
 	uint8_t v = LN.work;
 	uint8_t n = LN.tiles;
+	uint8_t h;
 
 	OSD_PORT_AT(LN.i, LN.word);
 	do {
 		reg_fwr_rt(OSD_PORT_DATA_DATA, v);
+		OSD_PORT_HOLD(h, HOLD_INK);
 	} while (--n != 0u);
 }
 
@@ -257,6 +262,7 @@ static void put_ink(void)
 static void put_slots(void)
 {
 	uint8_t n = LN.tiles;
+	uint8_t h;
 
 	OSD_PORT_AT(OSD_PORT_WOPT_BYTESEL_B1 | OSD_PORT_WOPT_TARGET_SRAM, LN.word);
 	do {
@@ -267,6 +273,7 @@ static void put_slots(void)
 			reg_fwr_rt(OSD_PORT_DATA_DATA, n);
 		else /* tiles - 1 - n */
 			reg_fwr_rt(OSD_PORT_DATA_DATA, (uint8_t)(LN.tiles + (uint8_t)~n));
+		OSD_PORT_HOLD(h, HOLD_SLOT);
 	} while (n != 0u);
 }
 

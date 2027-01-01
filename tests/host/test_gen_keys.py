@@ -87,17 +87,17 @@ def test_memory_page():
     assert strip([p for p in mem[:-2] if p[0] != 'colour']) == strip([p for p in plain if p[0] != 'colour'])
     assert [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, own).index('fields') == len(D.menu_set(2))
     assert [d['label'] for d in pg['colour']] == ['RGB range', 'VRR', 'AMD VRR', 'Back'] and pg['colour'][1:3] == pg['turn'][2:4]
-    assert [d['label'] for d in pg['fields']] == ['RGB range', 'Motion start', 'Back'] and pg['fields'][1]['choices'] == ['Fast', 'Clean']
+    assert [d['label'] for d in pg['fields']] == ['RGB range', 'Motion start', 'Turn picture', 'Back'] and pg['fields'][1]['choices'] == ['Fast', 'Clean']
     assert [d['label'] for d in pg['turn']] == ['RGB range', 'Turn picture', 'VRR', 'AMD VRR', 'Back'] and pg['turn'][1]['choices'] == ['Off', '180°']
     assert all(d['choices'] == ['Off', 'On'] for d in pg['turn'][2:4])
-    assert pg['fields'][0] == pg['turn'][0] == pg['colour'][0] and pg['turn'][1]['slot'] == pg['fields'][1]['slot'] + 1
+    assert pg['fields'][0] == pg['turn'][0] == pg['colour'][0] and pg['turn'][1]['slot'] == pg['fields'][2]['slot'] == pg['fields'][1]['slot'] + 1
     assert not any(d.get('page') in D.STAND_INS for r in pg.values() for d in r)
     h, c = K.menu_cfg_files(board, own_pages(board), K.consumers())
     assert re.search(r'#define BOARD_MENU_SLOT_FIELDS_WAY\s+\d+u', h) and 'mr_fields' in c and c.count('SV_FIELDS_WAY,') == 1
     h, c = K.menu_cfg_files(first, plain, K.consumers())
     assert '#define MENU_USE_FIELDS_WAY MENU_USE_ABSENT' in h and 'fields' not in c.lower().replace('fields_way', '')
     # its own row before the other page's, and a shared row with a value of its own
-    other = [(n, t, r if n != 'fields' else [r[1], r[0], r[2]]) for n, t, r in mem]
+    other = [(n, t, r if n != 'fields' else [r[1], r[0]] + r[2:]) for n, t, r in mem]
     refused('other row first', 'does not have its first row first', lambda: K.menu_cfg_files(board, other, K.consumers()))
     other = [(n, t, r if n != 'turn' else r[:2] + [dict(r[2], slot=r[1]['slot'])] + r[3:]) for n, t, r in mem]
     refused('two values of one row', 'as they are there', lambda: K.menu_cfg_files(board, other, K.consumers()))

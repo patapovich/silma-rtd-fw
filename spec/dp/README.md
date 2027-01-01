@@ -86,7 +86,7 @@ lacked reset bits for the same reason.
 | `typec_detach.tsv` | VBUS gone or state machine left the attached state: BMC off, PD block's state machines in reset (6503 = 18, its global resets stay released), message id resets held (65E4 = 00, 6532 = 07), both CC pins detected again; then the arm of `typec_setup.tsv` again |
 
 The driver reads the state machine (TYPEC_CC_FSM_STATE: state 3 = attached sink, bit 7 = CC1, DIS of the reference
-build, OF-M4-03), VBUS as channel 0 (TYPEC_ADC_CH0_HI / _LO, the safe 5 V window 187-243 in the scale of OF-M4-A0; the
+build, OF-M4-03), VBUS as channel 0 (TYPEC_ADC_CH0_HI / _LO, its scale: OF-M4-A0; the
 converter keeps a result until its flag in TYPEC_ADC_VALID is written 1, a pass takes the result only
 when the flag is set and then clears it; a result takes about 60 us, so the VBUS of a pass is normally the one of just
 after the pass before; without a new result the last one stays) and
@@ -94,9 +94,8 @@ the source's Rp level (TYPEC_CC_LEVEL: 3 A advertised = the sink may start a mes
 3.0, OF-TC-2). Named values in `regs.tsv`: state ATTACHED_SNK = 3, pin
 CC_PIN1 = 1 (both), Rp RP_DEFAULT / RP_MEDIUM / RP_HIGH = 1 / 7 / 15, role SINK = 1 / DUAL = 3 (Silma arms DUAL with try-sink as the factory, only the attached-sink state counts; codes 1 and 2 were only armed with the CC block in reset), retries TWO / THREE.
 
-Driver rules (unless tagged): attach = attached-sink state with VBUS above 161 (the factory VBUS-on threshold;
-the safe 5 V window is not checked while the converter scale is a belief); detach = the state left or VBUS at or
-below 161, outside a hard reset; one transmit at a time, a result handed to lib/pd before the next received message;
+Driver rules (unless tagged): attach = attached-sink state with VBUS present; detach = the state left or VBUS gone,
+outside a hard reset; one transmit at a time, a result handed to lib/pd before the next received message;
 a transmit without a result after 25 ms counts as not acknowledged; a sent or received Soft_Reset restarts both
 message id counters; three retries at revision 2.0, two at 3.0; after a hard reset (sent or received) the
 port waits for VBUS to go and come back with the state machine attached (the attach writes again when the state
@@ -106,6 +105,32 @@ receive FIFOs are emptied at attach and when VBUS is back (messages of before be
 without a result after 25 ms counts as sent. The factory boot's write of the PD PHY
 state register (read-only and reserved bits) and its 01 into the self test error count (cleared whole here) are not
 taken.
+
+VBUS counts as present above 3.8 V and, once present, as gone below 3.7 V, each time by two converter results in a row
+on the other side (levels and count are the factory firmware's). The level codes are the chip's own
+(seq/typec_trim.tsv step 35): 153 and 149 on the bench board, where a laptop's VBUS reads 208-209.
+One wrong result, or a voltage that stands between the levels, changes nothing. A limit above 5 V is not checked: Silma
+takes no supply current from the port, so there is nothing to switch off.
+
+The arm has no waits: the state machine starts some 10 us after the detection of both pins is switched on, in
+the factory firmware 0.17 ms after it. The public driver of an older CC block waits 1 ms before the
+first pin, 2 ms before the second and 1 ms after it, against a false event of CC2 with no level. On the board the pin
+without the plug showed no level in any of 42 arms and every attach was on the right pin. Such an event exists here too:
+at a whole start both change flags (TYPEC_CC_LEVEL_IRQ) go up once with no level on either pin, more than 10 ms after the
+detection, so waits of that length would not hide it. Silma keeps those interrupts off and reads no flag: the state
+machine decides by itself after its 110 ms of tCCDebounce (plug on CC2). Whoever uses the flags one day
+has to read the level with them.
+
+The port is armed again in the pass that sees a detach, with no dead time (the factory firmware arms again within
+some 20 ms too). A contact that opens CC while VBUS stays up therefore gives one new attach for each
+opening longer than the 10 ms of tPDDebounce, after the 110 ms of tCCDebounce; openings closer together than that give one
+in all, a shorter one none. In the emulator every such case ended in a picture, with the opening at the plug-in, in the
+middle of the first messages or under a picture. A source that noticed the gap sends its capabilities again (picture 0.8 s
+after a gap of 20 ms). A source that did not notice it still holds its contract and sends none: lib/pd's hard reset
+after 465 ms starts it over (picture after 2 s). A dead time would not save that hard reset, only add to it. An opening
+that falls whole into a settings sector erase is not seen by the firmware; if the source noticed it and gets no Request, it
+sends a hard reset itself (picture after 1.7 s). While USB PD talks, and so at a plug-in, no erase starts. (emu2 only,
+the contact is made up; laptops `ccdrop`, `ccdropkept` of its lapcheck.)
 
 The set-up runs once per start, and that is enough: the power group of the USB-C block (P6F.27) is written only by
 `chip_dp_pwr_up()`, right before the set-up, and nothing switches it off while the firmware runs. Power saving (P9, P10
@@ -167,8 +192,9 @@ placed one address later. Differences and why:
   self refresh 0x070, error correction 0x090 and 0x120, converters 0x092, panel replay 0x0B0, CEC 0x3000, tunneling 0xE0000, repeaters
   0xF0000. They need no row: these ranges read 00 after every kind of start and keep no byte that is written to them
   (tested at the first cell of each range), so they always say no. 0x2002-0x2005 and 0x200C-0x200F must
-  get no row either: 0x2002 follows 0x200 (one sink), and a 0 there could tell a source that no sink is present. 0x2211-0x2218 hold
-  bytes and start as 00.
+  get no row either: 0x2002 follows 0x200 (one sink), and a 0 there could tell a source that no sink is present. 0x200C-0x200F show the
+  link status 0x202-0x205, so a source of DP 1.3 and later finds the same answer at both places with no work of the firmware; its read of
+  0x200E clears the "updated" bit of 0x204 as a read of 0x204 does. 0x2211-0x2218 hold bytes and start as 00.
 - 0x00E = 0, the shortest read interval, stays. A longer one does not keep a source from the status of its last link ("Missed
   trainings" below), it only moves the moment: with 4 ms and with 8 ms such trainings were still missed when the extended capabilities
   counted, since a source of revision 1.4 then waits 0.1 ms in the clock recovery whatever the byte says. Every training

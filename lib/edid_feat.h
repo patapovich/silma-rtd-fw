@@ -8,7 +8,6 @@
 #ifndef SILMA_LIB_EDID_FEAT_H
 #define SILMA_LIB_EDID_FEAT_H
 
-#include "lib/deep_image.h" /* HDMIRX_DEEP_IMAGE */
 #include "port/compiler.h"
 
 #define EDID_FEAT_AUDIO                                                   \
@@ -33,22 +32,6 @@
 #define EDID_CTA_FLAGS_AT 0x83u /* feature flags and the native timing count */
 #define EDID_CTA_SUM_AT   0xFFu /* checksum: the block's bytes sum to 0 */
 #define EDID_CTA_AT       0x80u /* first byte of the extension */
-
-/*
- * the byte of the HDMI vendor block with its options, from the block's start. The
- * block stands right behind the features' place (tools/gen_edid.py checks it)
- */
-#define EDID_HDMI_OPT 6u
-/*
- * 10 bits per component, offered with HDR On by an image that takes them (design:hdmi-deep). The
- * 12 bits it takes as well are not offered: the line buffer keeps ten, and the higher TMDS clock
- * only asks more of the cable
- */
-#if HDMIRX_DEEP_IMAGE
-#define EDID_HDMI_OPT_HDR 0x10u /* 30 bits a pixel */
-#else
-#define EDID_HDMI_OPT_HDR 0u
-#endif
 
 /**
  * struct edid_feat - one optional feature (generated: tools/gen_edid.py)
@@ -78,9 +61,6 @@ struct edid_swap {
 
 /* only images that use a frame memory have it */
 extern const struct edid_swap CODE board_edid_no_fast[];
-
-/* the place of the options byte of the HDMI block in the table (generated: tools/gen_edid.py) */
-extern const uint8_t CODE board_edid_hdmi_opt;
 
 uint8_t edid_feat_byte(const uint8_t CODE *edid, const struct edid_feat CODE *f, uint8_t feat,
 		       uint8_t i);

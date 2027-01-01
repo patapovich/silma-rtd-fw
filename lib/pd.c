@@ -35,7 +35,7 @@
  */
 #include "lib/pd.h"
 
-#define ID_NONE 0xFFu /* no message id seen since the last reset */
+#define ID_NONE U8_MAX /* no message id seen since the last reset */
 
 /* timers (USB-PD table "Time values"), ms */
 #define T_SINK_WAIT_CAP   465u
@@ -57,6 +57,10 @@
 #define RDO_MISMATCH      0x04000000ul
 #define RDO_NO_SUSPEND    0x01000000ul
 #define RDO_OP_SH         10u
+
+/* objects of an answer: its header with one more, and the identity (6.4.4.3) */
+#define VDM_N_ONE   2u
+#define VDM_N_IDENT 5u
 
 /* identity answer (6.4.4.3.1) */
 #define IDH_MODAL    0x04000000ul /* bit 26 modal operation */
@@ -370,12 +374,12 @@ static uint8_t on_vdm_std(uint8_t cmd)
 		pd.out.obj[2] = 0u; /* no USB-IF test id */
 		pd.out.obj[3] = halves(pd.cfg.pid, pd.cfg.bcd);
 		pd.out.obj[4] = pd.cfg.ama;
-		return vdm_answer(PD_VDM_CT_ACK, 5u);
+		return vdm_answer(PD_VDM_CT_ACK, VDM_N_IDENT);
 	}
 	if (cmd == PD_VDM_DISC_SVIDS) {
 		pd.out.obj[1] = (uint32_t)PD_SID_DP << SVIDS_SH; /* the second slot 0 ends the list
 								  */
-		return vdm_answer(PD_VDM_CT_ACK, 2u);
+		return vdm_answer(PD_VDM_CT_ACK, VDM_N_ONE);
 	}
 	return vdm_answer(PD_VDM_CT_NAK, 1u);
 }
@@ -385,7 +389,7 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 	if (cmd == PD_VDM_DISC_MODES) {
 		pd.out.obj[1] = DPM_UFP_D | DPM_SIG_DP | DPM_RECEPTACLE |
 				((uint32_t)pd.cfg.pins << DPM_UFP_PIN_SH);
-		return vdm_answer(PD_VDM_CT_ACK, 2u);
+		return vdm_answer(PD_VDM_CT_ACK, VDM_N_ONE);
 	}
 	if (cmd == PD_VDM_ENTER && pos == MODE_FIRST) {
 		if (pd.dp == PD_DP_OFF)
@@ -399,7 +403,7 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 	}
 	if (cmd == PD_VDM_DP_STATUS && pd.dp != PD_DP_OFF) {
 		pd.out.obj[1] = dp_status();
-		(void)vdm_answer(PD_VDM_CT_ACK, 2u);
+		(void)vdm_answer(PD_VDM_CT_ACK, VDM_N_ONE);
 		pd.att = true;
 		return PD_ACT_SEND;
 	}
@@ -675,7 +679,7 @@ uint8_t pd_sink_poll(uint16_t now, bool may_start)
 			((uint32_t)(pd.rev == PD_REV_30 ? VDM_VER_20 : 0u) << PD_VDM_VER_SH) |
 			((uint32_t)MODE_FIRST << PD_VDM_POS_SH) | PD_VDM_ATTENTION;
 		pd.out.obj[1] = dp_status();
-		(void)send(PD_DATA_VDM, 2u);
+		(void)send(PD_DATA_VDM, VDM_N_ONE);
 		/* a lost Attention is told again after the soft reset, a displaced one at once */
 		pd.att = true;
 		return PD_ACT_SEND;

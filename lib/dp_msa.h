@@ -16,7 +16,9 @@
 #include "lib/video_timing.h" /* struct video_timing */
 #include "lib/mode_policy.h"  /* struct mode_decision, POLICY_REASON_*, POLICY_UNIT_* */
 
-/* dp_msa_check() results: the first check a stream failed (DP_MSA_OK = every check passed) */
+/*
+ * dp_msa_check results: the first check a stream failed (DP_MSA_OK = every check passed)
+ */
 #define DP_MSA_OK   0u /* one consistent frame the link carries */
 #define DP_MSA_ZERO 1u /* a total, an active size, a sync width, M or N is 0 */
 #define DP_MSA_H    2u /* start + active width above the total, or the sync wider than the start */
@@ -24,7 +26,10 @@
 #define DP_MSA_FMT  4u /* colour depth or component format code is reserved */
 #define DP_MSA_LINK 5u /* rate code not one of DisplayPort 1.2, lane count not 1, 2 or 4 */
 #define DP_MSA_BW   6u /* the stream needs more bits than the link carries */
-/* not a result of dp_msa_check(): dp_clk_plan() makes no timing for the stream (lib/dp_clk.h) */
+/*
+ * not a result of dp_msa_check: dp_clk_plan makes no timing for the stream
+ * (lib/dp_clk.h)
+ */
 #define DP_MSA_MADE 7u
 
 /* the component format bits of MISC0, 0 = RGB, and the place of its depth code (bits 7:5) */

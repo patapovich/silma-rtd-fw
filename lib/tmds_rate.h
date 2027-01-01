@@ -12,8 +12,8 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
-#define TMDS_BAND_NONE    0xFFu /* tmds_band(): rate below the lowest band row */
-#define TMDS_VCO_NO_COUNT 0u    /* tmds_vco_next() / _pick(): the detector had no VCO count ready */
+#define TMDS_BAND_NONE    U8_MAX /* tmds_band(): rate below the lowest band row */
+#define TMDS_VCO_NO_COUNT 0u /* tmds_vco_next() / _pick(): the detector had no VCO count ready */
 
 uint16_t tmds_rate_100khz(uint16_t count) BANKED;
 uint32_t tmds_rate_khz(uint16_t count, uint8_t bpc) BANKED;

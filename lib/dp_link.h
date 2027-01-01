@@ -14,7 +14,7 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
-/* dp_lt_next(): what the caller does next */
+/* dp_lt_next: what the caller does next */
 #define DP_LT_SET_DRIVE 0u /* write dp_lt_lane_set() to the sink, wait, read the status again */
 #define DP_LT_SEND_TPS2 1u /* clock recovery done: channel equalisation with pattern 2 */
 #define DP_LT_DONE      2u /* channel equalisation done: training passed */

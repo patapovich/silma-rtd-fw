@@ -435,7 +435,7 @@ def pack_l1b(a, bt):
                     'size': SECTOR, 'banks': ([0] if loader is not None else []) + sorted(banks)},
         'writeplan': os.path.basename(p['-writeplan.txt']),
         'flash': {
-            'board': a.board, 'jedec': fmap['jedec'], 'size': '0x%X' % fmap['size'], 'layout': 'l1b',
+            'board': a.board, 'jedec': fmap['jedec'], 'parts': fmap['parts'], 'size': '0x%X' % fmap['size'], 'layout': 'l1b',
             'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
                         for s, n, r, w in fmap['protect']]},
         'boot_layout': {'chip': a.chip, 'code_limit': '0x%04X' % a.code_limit},
@@ -722,7 +722,7 @@ def main():
                     'count': len(wsec), 'size': SECTOR,
                     'banks': [0] + sorted(banks)},
         'flash': {
-            'board': a.board, 'jedec': fmap['jedec'], 'size': '0x%X' % fmap['size'],
+            'board': a.board, 'jedec': fmap['jedec'], 'parts': fmap['parts'], 'size': '0x%X' % fmap['size'],
             'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
                         for s, n, r, w in fmap['protect']]},
         'boot_layout': {'chip': a.chip, 'code_limit': '0x%04X' % a.code_limit},

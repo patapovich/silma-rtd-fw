@@ -18,7 +18,7 @@
 #include "lib/upd.h"
 #include "lib/upd_int.h"
 
-/* RFC 1951 3.2.7: bits of the longest code, codes of each alphabet */
+/* 3.2.7: bits of the longest code, codes of each alphabet */
 #define INF_BITS   15u
 #define INF_LITS   288u /* with the two of the fixed code that no stream uses */
 #define INF_DISTS  32u  /* likewise */
@@ -27,21 +27,55 @@
 #define INF_LIT_HI 286u /* most of them */
 #define INF_DIS_HI 30u
 
-/* RFC 1951 3.2.3: block types */
+/* 3.2.3: block types */
 #define INF_RAW   0u
 #define INF_FIXED 1u
 #define INF_DYN   2u
 
-/* RFC 1951 3.2.5: symbols of the literal / length alphabet */
+/* 3.2.5: symbols of the literal / length alphabet */
 #define INF_END      256u
 #define INF_LEN_MIN  3u
 #define INF_LEN_LAST 28u /* length symbol 285: 258 bytes, no extra bits */
 #define INF_LEN_MAX  258u
+#define INF_LEN_4    8u /* from this length symbol on four share a number of extra bits */
+#define INF_DIST_2   4u /* from this distance symbol on two share one */
+#define INF_LEN_TOP  4u /* the first of the four, and */
+#define INF_DIST_TOP 2u /* the first of the two, before the extra bits */
+#define INF_LOW2     3u /* which of the four */
 
-/* RFC 1951 3.2.7: the code length alphabet above the lengths themselves */
-#define INF_REP_LAST 16u /* the length before, 3 to 6 times, 2 bits */
-#define INF_REP_Z3   17u /* zero, 3 to 10 times, 3 bits */
-#define INF_REP_Z11  18u /* zero, 11 to 138 times, 7 bits */
+/* 3.2.7: the code length alphabet above the lengths themselves */
+#define INF_REP_LAST  16u /* the length before, 3 to 6 times, 2 bits */
+#define INF_REP_Z3    17u /* zero, 3 to 10 times, 3 bits */
+#define INF_REP_Z11   18u /* zero, 11 to 138 times, 7 bits */
+#define INF_REP_MIN   3u  /* of the first two */
+#define INF_LAST_BITS 2u
+#define INF_Z3_BITS   3u
+#define INF_Z11_MIN   11u
+#define INF_Z11_BITS  7u
+
+/* 3.2.3, 3.2.7: bits of the block type, and the head of a dynamic block: three counts */
+#define INF_KIND_BITS  2u
+#define INF_LITS_BITS  5u
+#define INF_DISTS_BITS 5u
+#define INF_LENS_BITS  4u
+#define INF_LEN_N      4u  /* fewest lengths of the code length code */
+#define INF_LEN_BITS   3u  /* bits of each */
+#define INF_RAW_BITS   16u /* bits of a stored block's length */
+
+/* 3.2.6: the fixed code: how many symbols in a row have which length */
+#define FIX_1_N   144u
+#define FIX_1_LEN 8u
+#define FIX_2_N   112u
+#define FIX_2_LEN 9u
+#define FIX_3_N   24u
+#define FIX_3_LEN 7u
+#define FIX_4_N   8u
+#define FIX_4_LEN 8u
+#define FIX_D_LEN 5u
+/* 3.2.7: the order in which a block gives the lengths of the code length codes */
+#define INF_ORDER { 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 }
+/* (C type): bits of a byte */
+#define BYTE_BITS 8u
 
 /* The two code tables: codes of each length, and where the symbols of that length begin */
 #define T_LIT  0u
@@ -52,9 +86,9 @@ static uint16_t XDATA inf_sym[INF_LITS + INF_DISTS];
 /* code lengths of the block's symbols: literal / length, then distance */
 static uint8_t XDATA inf_len[INF_LITS + INF_DISTS];
 /*
- * The same tables for codes of up to INF_Q bits, by the next INF_Q bits of the stream: the bits of
- * the code with Q_HIGH for a symbol from 256 on, and the symbol's low byte; for a longer code 0 and
- * how many codes the bits are behind the last one of INF_Q bits
+ * the same tables for codes of up to INF_Q bits, by the next INF_Q bits of the stream: the
+ * bits of the code with Q_HIGH for a symbol from 256 on, and the symbol's low byte; for a longer
+ * code 0 and how many codes the bits are behind the last one of INF_Q bits
  */
 #define INF_Q  8u
 #define Q_HIGH 0x80u
@@ -71,13 +105,11 @@ static uint8_t DATA inf_left;
 static uint8_t DATA inf_after;
 static bool8_t XDATA inf_end;
 
-/* RFC 1951 3.2.7: the order in which a block gives the lengths of the code length codes */
-static const uint8_t CODE inf_order[INF_LENS] = { 16, 17, 18, 0, 8,  7, 9,  6, 10, 5,
-						  11, 4,  12, 3, 13, 2, 14, 1, 15 };
+static const uint8_t CODE inf_order[INF_LENS] = INF_ORDER;
 
 /* 2^n, and 0 for 8: a product with it is a shift, which the MCU does in one step */
-static const uint8_t
-	CODE inf_pow[INF_Q + 1u] = { 0x01, 0x02, 0x04, 0x08, 0x10, 0x20, 0x40, 0x80, 0x00 };
+static const uint8_t CODE inf_pow[INF_Q + 1u] = { 1u << 0, 1u << 1, 1u << 2, 1u << 3, 1u << 4,
+						  1u << 5, 1u << 6, 1u << 7, 0 };
 
 /* go on to the next byte of the stream; upd_bad when there is none */
 static void inf_step(void)
@@ -85,7 +117,7 @@ static void inf_step(void)
 	if (inf_end)
 		upd_bad = 1;
 	inf_byte = inf_after;
-	inf_left = 8;
+	inf_left = BYTE_BITS;
 	inf_after = 0;
 	if (!upd_in_more())
 		inf_end = 1;
@@ -110,7 +142,7 @@ static void inf_skip(uint8_t n)
 		inf_step();
 	}
 	inf_left -= k;
-	inf_byte = HI8((uint16_t)inf_byte * inf_pow[8u - k]);
+	inf_byte = HI8((uint16_t)inf_byte * inf_pow[BYTE_BITS - k]);
 }
 
 /* a number of @n bits, at most 8, least significant bit first (RFC 1951 3.1.1) */
@@ -130,10 +162,10 @@ static uint16_t inf_wide(uint8_t n)
 {
 	static uint8_t XDATA lo;
 
-	if (n <= 8u)
+	if (n <= BYTE_BITS)
 		return inf_bits(n);
-	lo = inf_bits(8);
-	return U16(inf_bits(n - 8u), lo);
+	lo = inf_bits(BYTE_BITS);
+	return U16(inf_bits(n - BYTE_BITS), lo);
 }
 
 /* the low INF_Q bits of a code of @k bits as they come: its first bit is the lowest */
@@ -276,13 +308,13 @@ static uint16_t inf_match_len(uint8_t s)
 	static uint8_t XDATA e;
 	static uint16_t XDATA base;
 
-	if (s < 8u)
+	if (s < INF_LEN_4)
 		return s + INF_LEN_MIN;
 	if (s == INF_LEN_LAST)
 		return INF_LEN_MAX;
 	/* from symbol 8 on four symbols share a number of extra bits */
 	e = (uint8_t)((s >> 2) - 1u);
-	base = (uint16_t)(4u + (s & 3u)) << e;
+	base = (uint16_t)(INF_LEN_TOP + (s & INF_LOW2)) << e;
 	return base + INF_LEN_MIN + inf_bits(e);
 }
 
@@ -292,11 +324,11 @@ static uint16_t inf_match_dist(uint8_t s)
 	static uint8_t XDATA e;
 	static uint16_t XDATA base;
 
-	if (s < 4u)
+	if (s < INF_DIST_2)
 		return s + 1u;
 	/* from symbol 4 on two symbols share a number of extra bits */
 	e = (uint8_t)((s >> 1) - 1u);
-	base = (uint16_t)(2u + (s & 1u)) << e;
+	base = (uint16_t)(INF_DIST_TOP + (s & 1u)) << e;
 	return base + 1u + inf_wide(e);
 }
 
@@ -335,13 +367,13 @@ static void inf_raw(void)
 
 	if (inf_left)
 		inf_skip(inf_left); /* the rest of the byte is not used */
-	n = inf_wide(16);
-	if (inf_wide(16) != (uint16_t)~n || n > upd_reck.raw - upd_out_n) {
+	n = inf_wide(INF_RAW_BITS);
+	if (inf_wide(INF_RAW_BITS) != (uint16_t)~n || n > upd_reck.raw - upd_out_n) {
 		upd_bad = 1;
 		return;
 	}
 	while (n && !upd_bad) {
-		upd_out_put(inf_bits(8));
+		upd_out_put(inf_bits(BYTE_BITS));
 		n--;
 	}
 }
@@ -356,11 +388,11 @@ static void inf_fill(uint16_t at, uint16_t n, uint8_t v)
 /* the tables of the fixed code (RFC 1951 3.2.6) */
 static bool8_t inf_fixed(void)
 {
-	inf_fill(0, 144, 8);
-	inf_fill(144, 112, 9);
-	inf_fill(256, 24, 7);
-	inf_fill(280, 8, 8);
-	inf_fill(INF_LITS, INF_DISTS, 5);
+	inf_fill(0, FIX_1_N, FIX_1_LEN);
+	inf_fill(FIX_1_N, FIX_2_N, FIX_2_LEN);
+	inf_fill(FIX_1_N + FIX_2_N, FIX_3_N, FIX_3_LEN);
+	inf_fill(FIX_1_N + FIX_2_N + FIX_3_N, FIX_4_N, FIX_4_LEN);
+	inf_fill(INF_LITS, INF_DISTS, FIX_D_LEN);
 	if (!inf_table(T_LIT, 0, INF_LITS))
 		return 0;
 	return inf_table(T_DIST, INF_LITS, INF_DISTS);
@@ -377,15 +409,15 @@ static bool8_t inf_dynamic(void)
 	static uint8_t XDATA s;
 	static uint8_t XDATA last;
 
-	lits = inf_bits(5) + INF_LIT_N;
-	all = inf_bits(5) + 1u;
-	n = inf_bits(4) + 4u;
+	lits = inf_bits(INF_LITS_BITS) + INF_LIT_N;
+	all = inf_bits(INF_DISTS_BITS) + 1u;
+	n = inf_bits(INF_LENS_BITS) + INF_LEN_N;
 	if (lits > INF_LIT_HI || all > INF_DIS_HI)
 		return 0;
 	all += lits;
 	inf_fill(0, INF_LENS, 0);
 	for (i = 0; i < LO8(n); i++)
-		inf_len[inf_order[i]] = inf_bits(3);
+		inf_len[inf_order[i]] = inf_bits(INF_LEN_BITS);
 	if (!inf_table(T_LIT, 0, INF_LENS))
 		return 0;
 	last = 0;
@@ -399,10 +431,11 @@ static bool8_t inf_dynamic(void)
 		} else if (s == INF_REP_LAST) {
 			if (!at)
 				return 0;
-			n = inf_bits(2) + 3u;
+			n = inf_bits(INF_LAST_BITS) + INF_REP_MIN;
 		} else {
 			last = 0;
-			n = s == INF_REP_Z3 ? inf_bits(3) + 3u : inf_bits(7) + 11u;
+			n = s == INF_REP_Z3 ? inf_bits(INF_Z3_BITS) + INF_REP_MIN :
+					      inf_bits(INF_Z11_BITS) + INF_Z11_MIN;
 		}
 		if (n > all - at)
 			return 0;
@@ -426,7 +459,7 @@ void upd_inflate(void)
 	inf_left = 0;
 	do {
 		final = inf_bits(1);
-		kind = inf_bits(2);
+		kind = inf_bits(INF_KIND_BITS);
 		if (kind == INF_RAW) {
 			inf_raw();
 			continue;

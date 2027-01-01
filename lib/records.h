@@ -10,9 +10,20 @@
 /* bool, true, false: verbs return bool or an E_* code (below) */
 #include <stdbool.h>
 
-#define REC_SIZE 32u
+/*
+ * bytes of the boot and crash record, the last one is the XOR of the others and this seed
+ */
+#define REC_SIZE       32u
+#define REC_CHECK_SEED 0xA5u
+/*
+ * a time or an id in a record has four bytes, most significant first; places of the lower
+ * two
+ */
+#define BE32_LEN  4u
+#define BE32_15_8 2u
+#define BE32_7_0  3u
 
-/* ---- boot record (XDATA D700-D71F, no-init) */
+/* ---- boot record (spec/debug_slave.md; XDATA D700-D71F, no-init) */
 #define BR_MAGIC0   0x00u /* 'S' */
 #define BR_MAGIC1   0x01u /* 'B' */
 #define BR_VERSION  0x02u
@@ -50,7 +61,7 @@
 #define BOOT_SAFE_COUNT 4u     /* boot_count >= 4: safe mode */
 #define BOOT_STABLE_MS  30000u /* boot_count = 0 after this long in RUN */
 
-/* ---- crash record (XDATA D720-D73F, no-init) */
+/* ---- crash record (spec/debug_slave.md; XDATA D720-D73F, no-init) */
 #define CR_MAGIC0    0x00u /* 'C' */
 #define CR_MAGIC1    0x01u /* 'R' */
 #define CR_VERSION   0x02u
@@ -72,10 +83,13 @@
 #define CR_MAGIC1_V  0x52u
 #define CR_VERSION_V 0x01u
 
-/* ---- breadcrumbs: D740 index of the next entry (0-31), ring D780-D7FF, 4 bytes per entry */
-#define BC_ENTRIES 32u
+/* ---- breadcrumbs: D740 index of the next entry (0-31), ring D780-D7FF */
+#define BC_ENTRIES   32u
+#define BC_ENTRY_LEN 4u /* the time (2), service, event */
+#define BC_SVC       2u
+#define BC_EVENT     3u
 
-/* ---- status block v1 (XDATA D800-D83F, cleared at boot) */
+/* ---- status block v1 (spec/debug_slave.md; XDATA D800-D83F, cleared at boot) */
 #define ST_MAGIC       0x00u /* 'S' 'T' */
 #define ST_VERSION     0x02u
 #define ST_MODE        0x03u
@@ -117,6 +131,9 @@
 #define ST_BL_OFF_MIN  0x3Fu /* us */
 #define ST_SIZE        0x40u
 #define ST_VERSION_V   0x01u
+#define ST_MAGIC0_V    0x53u /* 'S' */
+#define ST_MAGIC1_V    0x54u /* 'T' */
+#define ST_STACK_NONE  0x7Fu /* ST_STACK_HW: the stack area is unused */
 /* ST_BL_STATE values, (spec/debug_slave.md) */
 #define BL_STATE_STEADY 1u /* on, no PWM (100 %) */
 #define BL_STATE_PWM    2u
@@ -139,8 +156,8 @@
 #define ERR_STACK 0x08u
 
 /*
- * ---- M1a status block (XDATA D840-D89F, cleared by crt0; spec/edp/debug_panel.md). Export only:
- * the firmware never takes a decision from it (it lies in the DEBUG poke range).
+ * ---- M1a status block (spec/edp/debug_panel.md; XDATA D840-D89F, cleared by crt0). Export
+ * only: the firmware never takes a decision from it (it lies in the DEBUG poke range).
  */
 #define PL_MAGIC    0x00u /* 'P' 'L' */
 #define PL_VERSION  0x02u
@@ -213,6 +230,9 @@
 #define PL_REPLY_MS  0x5Eu
 #define PL_SIZE      0x60u
 #define PL_VERSION_V 0x03u
+#define PL_MAGIC0_V  0x50u /* 'P' */
+#define PL_MAGIC1_V  0x4Cu /* 'L' */
+#define PL_AUXT_NONE 0xFFu /* PL_AUXT_*: not measured */
 
 /* PL_FLAGS bits */
 #define PLF_GA_UP      0x01u
@@ -239,7 +259,7 @@
 /* the end of the group A power-up found P80_06 bit 4 = 1 and cleared it before phase 08 */
 #define PLF2_GDI_KEPT 0x40u
 
-/* panel states (spec/edp/README.md) */
+/* ---- panel states (spec/edp/README.md) */
 #define PS_OFF          0u
 #define PS_GA_DOWN      1u
 #define PS_OFF_WAIT     2u
@@ -254,7 +274,7 @@
 #define PS_HELD_OFF     11u
 #define PS_LAB_PARK     12u /* LAB builds only (spec/edp/lab.md) */
 
-/* error codes: 0 = no error, new codes appended */
+/* ---- error codes: 0 = no error, new codes appended */
 #define E_OK 0x00u
 
 /* M1a error codes (spec/edp/debug_panel.md) */
@@ -330,9 +350,9 @@
 #define E_UPD_KEYS  0x33u /* the key guard: keys not at the layout L1b place (UP.L1B.GUARD) */
 
 /*
- * Return values of a step function (INTERFACES L6): STEP_DONE = finished; 1..STEP_WAIT_MAX = not
- * done, call again after that many ms (1 = next tick); STEP_FAIL = failed, the reason is the E_*
- * code from the block's <block>_error().
+ * ---- return values of a step function (INTERFACES L6): STEP_DONE =
+ * finished; 1..STEP_WAIT_MAX = not done, call again after that many ms (1 = next tick); STEP_FAIL =
+ * failed, the reason is the E_* code from the block's <block>_error().
  */
 #define STEP_DONE      0x00u
 #define STEP_WAIT_MAX  200u
@@ -340,8 +360,9 @@
 #define STEP_FAIL      0xFFu
 
 /*
- * ---- panel id record (XDATA D8D0-D8DE, cleared by crt0; spec/edp/panel_id.md): what the panel
- * says about itself; no magic = it was not asked since the start. LAB builds have their block there
+ * ---- panel id record (spec/edp/panel_id.md; XDATA D8D0-D8DE, cleared by crt0): what the
+ * panel says about itself; no magic = it was not asked since the start. LAB builds have their block
+ * there
  */
 #define PID_MAGIC    0x00u /* 'I' 'D' */
 #define PID_RESULT   0x02u /* PID_* below */
@@ -378,8 +399,8 @@
 #define ARS_BAD     6u
 
 /*
- * ---- LAB builds (spec/edp/lab.md): options record D753-D755 (no-init) and LAB block D8C0-D8FF
- * (cleared at boot)
+ * ---- LAB builds (spec/edp/lab.md): options record D753-D755 (no-init) and LAB block
+ * D8C0-D8FF (cleared at boot)
  */
 #define LAB_REC_MAGIC      0x4Cu /* 'L' */
 #define LAB_REC_KEY        0xA5u
@@ -443,13 +464,13 @@
 #define LABS_NA            5u
 #define LABS_REFUSED       6u
 
-/* ---- group A power-up breadcrumb (XDATA D750-D752, no-init; spec/edp/power_domain.md) */
+/* ---- group A power-up breadcrumb (spec/edp/power_domain.md; XDATA D750-D752, no-init) */
 #define GA_BC_MAGIC 0x47u
 #define GA_BC_KEY   0xA5u
 
 /*
- * ---- crt0 snapshot of the panel pins (XDATA D76A-D76C, no-init scratch after the M0 snapshot):
- * FE21, P10_31, P10_33 as the reset left them (open facts OF-VCCGLITCH, OF-SCALER-RESET)
+ * ---- crt0 snapshot of the panel pins (XDATA D76A-D76C, no-init scratch after the M0
+ * snapshot): FE21, P10_31, P10_33 as the reset left them (open facts OF-VCCGLITCH, OF-SCALER-RESET)
  */
 #define CRT0_PANEL_SNAP_LEN 3u
 

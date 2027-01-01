@@ -11,7 +11,7 @@
 #include "port/compiler.h"
 #include "lib/lq_limits.h"
 
-/* unit conversion (a unit, not a hardware value): milliseconds in one second */
+/* (unit conversion: a unit, not a hardware value): milliseconds in one second */
 #define RW_MS_PER_S 1000UL
 
 /* lq_limits.rate_window: ms of the whole window */

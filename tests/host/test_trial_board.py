@@ -160,11 +160,11 @@ check(vics(MEM) == vics(OWN) + [5, 20, 6, 7, 21, 22] and not {5, 6, 7, 20, 21, 2
       'the frame memory adds the six interlaced formats to the video data block: %s, %s' % (vics(OWN), vics(MEM)))
 
 
-def table_of(monitors, rows='product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nweek\t0\tCHOICE\t-\n'):
+def table_of(monitors, rows='product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nhdmi_options\tmonitor\tCHOICE\t-\nhdmi_max_tmds_5mhz\tmonitor\tCHOICE\t-\nweek\t0\tCHOICE\t-\n'):
     """what tools/edid_values.py says to a list and the product codes of the boards: the rows of the board `own` or the refusal"""
     with tempfile.TemporaryDirectory() as d:
         os.makedirs(os.path.join(d, 'spec'))
-        for path, text in ((edid_values.SPEC, 'path\tvalue\tsource\tmeaning\n' + rows), (edid_values.MONITORS, 'board\tproduct\tname\twhy\n' + monitors)):
+        for path, text in ((edid_values.SPEC, 'path\tvalue\tsource\tmeaning\n' + rows), (edid_values.MONITORS, 'board\tproduct\tname\tmax_tmds_5mhz\thdmi_options\twhy\n' + monitors)):
             with open(os.path.join(d, path), 'w', encoding='utf-8') as f:
                 f.write(text)
         try:
@@ -173,14 +173,18 @@ def table_of(monitors, rows='product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\
             return str(e)
 
 
-OWN_ROW, OTHER = 'own\t2\tMine\t-\n', 'other\t1\tTheirs\t-\n'
-check(table_of(OTHER + OWN_ROW) == {'product': '2', 'name': 'str:Mine', 'week': '0'}, 'its own product code and name in the list')
+OWN_ROW, OTHER = 'own\t2\tMine\t50\t0x10\t-\n', 'other\t1\tTheirs\t45\t0x00\t-\n'
+check(table_of(OTHER + OWN_ROW) == {'product': '2', 'name': 'str:Mine', 'hdmi_options': '0x10', 'hdmi_max_tmds_5mhz': '50', 'week': '0'}, 'its own product code, name and TMDS limit in the list')
+for b, own in edid_values.monitors(ROOT).items():      # a depth the receiver refuses must not be offered (design:hdmi-deep)
+    with open(os.path.join(ROOT, 'chip', target.chip_of(ROOT, b), 'chip_cfg.h'), encoding='utf-8') as fh:
+        deep = '#define CHIP_RX_DEEP 1\n' in fh.read()
+    check(int(own['hdmi_options'], 0) == (0x10 if deep else 0), '%s offers 30 bits a pixel exactly when its chip takes them' % b)
 for what, word, args in (
         ('a board without a row', 'no row for the board own', (OTHER,)),
         ('a product code twice', 'twice', (OWN_ROW + OTHER.replace('\t1\t', '\t0x2\t'),)),
         ('a board twice', 'twice', (OWN_ROW + OWN_ROW.replace('\t2\t', '\t3\t'),)),
-        ('a list with a product code of its own', 'say monitor', (OWN_ROW, 'product\t1\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\n')),
-        ('another row that says monitor', 'say monitor', (OWN_ROW, 'product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nweek\tmonitor\tCHOICE\t-\n')),
+        ('a list with a product code of its own', 'say monitor', (OWN_ROW, 'product\t1\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nhdmi_options\tmonitor\tCHOICE\t-\nhdmi_max_tmds_5mhz\tmonitor\tCHOICE\t-\n')),
+        ('another row that says monitor', 'say monitor', (OWN_ROW, 'product\tmonitor\tCHOICE\t-\nname\tmonitor\tCHOICE\t-\nhdmi_options\tmonitor\tCHOICE\t-\nhdmi_max_tmds_5mhz\tmonitor\tCHOICE\t-\nweek\tmonitor\tCHOICE\t-\n')),
         ('a row twice', 'duplicate', (OWN_ROW, 'product\tmonitor\tCHOICE\t-\n' * 2))):
     got = table_of(*args)
     check(isinstance(got, str) and word in got, 'EDID table, %s: refused with %r: %s' % (what, word, got))

@@ -84,7 +84,7 @@ static bool lanes_ok(uint8_t lanes)
 {
 	if (lanes == 0u || lanes > sk.max_lanes)
 		return false;
-	return lanes == 1u || lanes == 2u || lanes == DPCD_LANES_MAX;
+	return lanes == 1u || lanes == DPCD_LANES_MAX >> 1 || lanes == DPCD_LANES_MAX;
 }
 
 /*

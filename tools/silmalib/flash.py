@@ -38,7 +38,7 @@ PAGE_SELECT = 0x9F
 MODE_HALT, MODE_PROGRAM, MODE_READY, MODE_CRC, MODE_CRC_DONE = 0x80, 0x20, 0x10, 0x04, 0x02
 CLOCK_RESTART = 0x02
 GO = 0x01
-INST_PLAIN, INST_READ1, INST_READ3, INST_STATUS, INST_ERASE = 0x20, 0x42, 0x46, 0x90, 0xB8
+INST_PLAIN, INST_READ1, INST_READ3, INST_STATUS, INST_STATUS1, INST_ERASE = 0x20, 0x42, 0x46, 0x90, 0x88, 0xB8
 OP_WREN, OP_WRDI, OP_EWSR, OP_PROGRAM, OP_READ, OP_ERASE = 0x06, 0x04, 0x50, 0x02, 0x03, 0x20
 OP_ID, OP_SR1, OP_SR2, OP_SR_WRITE = 0x9F, 0x05, 0x35, 0x01
 SR1_BUSY, SR1_WEL = 0x01, 0x02
@@ -84,8 +84,9 @@ class LinuxBus:
 # never: [(start, size, what)] no write may touch. protect: Pin of the chip's write protect. part: Part
 Plan = collections.namedtuple('Plan', 'now new marker never protect part')
 Pin = collections.namedtuple('Pin', 'function value latch writable')
-# open_clear: the bits of SR1 and SR2 that protect something; lock: SR1 of a protected device, for one that was found open, or None
-Part = collections.namedtuple('Part', 'open_clear lock')
+# open_clear: the bits of SR1 and SR2 that protect something; lock: SR1 of a protected device, for one that was found open, or None; trial: SR1 of
+# the image's own write window (FT.TRIAL)
+Part = collections.namedtuple('Part', 'open_clear lock trial')
 
 
 def differing(now, new):
@@ -345,29 +346,37 @@ class Flash:
         return found
 
     def _status_write(self, sr1, sr2):
-        """FT.SR: only the copy that a power cut forgets, never the lasting one"""
-        self.wr(R_EWSR, OP_EWSR)
-        self._command(INST_STATUS, OP_SR_WRITE, (sr1, sr2))
-        self._idle(1.0)
+        """FT.SR: only the copy that a power cut forgets, never the lasting one -> does the part hold it now? One that did not take the two bytes
+        gets SR1 alone (FL.SR2)"""
+        keep = ~(SR1_BUSY | SR1_WEL) & 0xFF
+        for inst, data in ((INST_STATUS, (sr1, sr2)), (INST_STATUS1, (sr1,))):
+            self.wr(R_EWSR, OP_EWSR)
+            self._command(inst, OP_SR_WRITE, data)
+            self._idle(1.0)
+            if (self.status(OP_SR1) ^ sr1) & keep == 0:
+                break
+        else:
+            return False
+        return self.status(OP_SR2) == sr2
 
     def _open(self, plan):
         found = (self.status(OP_SR1), self.status(OP_SR2), self._reg(plan.protect.function), self._reg(plan.protect.latch))
         self._reg(plan.protect.function, plan.protect.value)    # first: only then the latch drives the pin, and its level can be read back
         self._reg(plan.protect.latch, plan.protect.writable)
         clear = plan.part.open_clear
-        self._status_write(found[0] & ~clear[0] & ~(SR1_BUSY | SR1_WEL) & 0xFF, found[1] & ~clear[1] & 0xFF)
-        if self.status(OP_SR1) & clear[0] or self.status(OP_SR2) & clear[1]:
+        rest = found[0] & ~clear[0] & ~(SR1_BUSY | SR1_WEL) & 0xFF, found[1] & ~clear[1] & 0xFF
+        if not self._status_write(rest[0] | plan.part.trial, rest[1]) or not self._status_write(*rest):
             self._close(plan, found)
-            raise FlashError('the flash stays protected against writes')
+            raise FlashError('the flash does not take a change of its write protection')
         return found
 
     def _close(self, plan, found):
         """protected again. Not certain is no harm: the flash loads its lasting protection at the next power-up"""
-        want = (found[0] if found[0] & plan.part.open_clear[0] or plan.part.lock is None else plan.part.lock, found[1])
+        clear, lock = plan.part.open_clear, plan.part.lock
+        want = (found[0] if found[0] & clear[0] or found[1] & clear[1] or lock is None else lock, found[1])
         try:
             for _ in range(TRIES):
-                self._status_write(*want)
-                if (self.status(OP_SR1) & ~(SR1_BUSY | SR1_WEL), self.status(OP_SR2)) == (want[0] & ~(SR1_BUSY | SR1_WEL), want[1]):
+                if self._status_write(*want):
                     break
             else:
                 self.log('the protection was not confirmed; the next power-up brings it back')

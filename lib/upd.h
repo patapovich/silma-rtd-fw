@@ -15,7 +15,7 @@
 #include "lib/upd_fmt.h"
 #include "upd_layout.h"
 
-/* Writers of the allow lists (UP.L.ALLOW) */
+/* writers of the allow lists (UP.L.ALLOW) */
 #define UPD_W_INSTALLER 1u /* the loader: live slot and boot record log */
 #define UPD_W_UPDATER   2u /* the image's updater: staging slots A and B and boot record log */
 
@@ -28,13 +28,13 @@
 /* the ranges of @n1 bytes at @s1 and @n2 bytes at @s2 share no byte */
 #define UPD_APART(s1, n1, s2, n2) ((s1) + (n1) <= (s2) || (s2) + (n2) <= (s1))
 
-/* Longest program of one call: 16 bytes, aligned, so a program never crosses a page */
+/* longest program of one call: 16 bytes, aligned, so a program never crosses a page */
 #define UPD_PROG_MAX 16u
 
 /* Bytes of the largest image header (UPD_MAX_BANKS rows) */
 #define UPD_HDR_MAX (UPD_IH_OFF_ROWS + UPD_ROW_SIZE * UPD_MAX_BANKS + UPD_CRC_SIZE)
 
-/* Actions of the loader's boot decision */
+/* actions of the loader's boot decision */
 #define UPD_ACT_START   1u /* hand over to the live slot's home bank */
 #define UPD_ACT_RECOVER 2u /* nothing startable: wait in recovery (the ISP slave answers) */
 
@@ -74,7 +74,9 @@ struct upd_rec {
 	uint32_t at;
 };
 
-/* Entries of struct upd_log rec[]: STAGED A and B (slot number), INSTALL, INSTALLED, CONFIRMED, BAD
+/*
+ * entries of struct upd_log rec: STAGED A and B (slot number), INSTALL, INSTALLED,
+ * CONFIRMED, BAD
  */
 #define UPD_LG_INSTALL   2u
 #define UPD_LG_INSTALLED 3u

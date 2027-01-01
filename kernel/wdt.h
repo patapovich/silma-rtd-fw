@@ -9,7 +9,7 @@
 #include "hal/reg.h"
 
 /*
- * The Timer2 handler kicks only while the main-loop check-in is younger than this
+ * the Timer2 handler kicks only while the main-loop check-in is younger than this
  * (spec/watchdog.md).
  */
 #define WDT_CHECKIN_MAX_MS 500u

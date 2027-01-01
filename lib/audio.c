@@ -3,6 +3,11 @@
 /* Audio math (design:audio, spec/audio/README.md A4-A6, A12, C1); pure, see lib/audio.h. */
 #include "lib/audio.h"
 
+/* (C type): bits of a uint32_t, and the highest one; a product has twice as many */
+#define U32_BITS  32u
+#define U32_TOP   0x80000000ul
+#define PROD_BITS (U32_BITS << 1)
+
 /**
  * audio_fs_hz() - sample rate of a receiver rate code (spec/audio/README.md A4)
  * @code: rate code, 1 .. AUDIO_CODE_MAX
@@ -84,10 +89,10 @@ uint32_t audio_muldiv(uint32_t a, uint32_t b, uint32_t c)
 	if (c == 0ul)
 		return 0ul;
 	/* product: hi:lo = a x b, by bits of b */
-	for (i = 0u; i < 32u; i++) {
+	for (i = 0u; i < U32_BITS; i++) {
 		hi = (hi << 1) | (lo >> 31);
 		lo <<= 1;
-		if (b & 0x80000000ul) {
+		if (b & U32_TOP) {
 			lo += a;
 			if (lo < a)
 				hi++;
@@ -95,7 +100,7 @@ uint32_t audio_muldiv(uint32_t a, uint32_t b, uint32_t c)
 		b <<= 1;
 	}
 	/* quotient: one bit of hi:lo per step, remainder below c */
-	for (i = 0u; i < 64u; i++) {
+	for (i = 0u; i < PROD_BITS; i++) {
 		uint8_t top = (uint8_t)(r >> 31);
 
 		r = (r << 1) | (hi >> 31);

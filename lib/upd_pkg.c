@@ -20,12 +20,12 @@
 STATIC_ASSERT(UPD_LE(UPD_PK_OFF_NREC + 1u, UPD_REC_HDR_SIZE), "package head fits the head buffer");
 STATIC_ASSERT(UPD_LE(UPD_HDR_MAX, U8_MAX), "an image header is indexed with one byte");
 
-/* The high nibble of a bank's last code address byte */
+/* the high nibble of a bank's last code address byte */
 #define UPD_NIBBLE 4u
 #define UPD_LOW4   0x0Fu
 
 /* Sector numbers (one byte each: 4 KB sectors of a 1 MB part) of the live slot */
-#define UPD_BANK_SECS 16u
+#define UPD_BANK_SECS (1u << (UPD_BANK_SHIFT - UPD_SEC_SHIFT))
 #define UPD_SEC(a)    ((uint8_t)((a) >> UPD_SEC_SHIFT))
 #define UPD_LIVE_S1   UPD_SEC(UPDL_LIVE_START + UPDL_LIVE_SIZE - 1u)
 STATIC_ASSERT(UPD_EQ(UPDL_SECTOR, 1UL << UPD_SEC_SHIFT), "sector shift");

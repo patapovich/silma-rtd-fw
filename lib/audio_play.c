@@ -2,10 +2,22 @@
 /* Copyright (C) 2026 The Silma authors */
 /* Audio math of a playing image (spec/audio/README.md A4, A5, A12, C1); pure, lib/audio_play.h. */
 #include "lib/audio_play.h"
+#include "lib/audio.h"
 
-/* the sum of AUDIO_LOOKS counts of 2 ms at each rate code: fs x 2 ms x 8 (A4, A5) */
+/* the sum of AUDIO_LOOKS counts of 2 ms at each rate code, rounded (A4, A5) */
+#define RATE_SUM(fs) \
+	((uint16_t)(((fs) * AUDIO_LOOKS + (AUDIO_HZ_PER_COUNT >> 1)) / AUDIO_HZ_PER_COUNT))
 static const uint16_t CODE rate_sum[AUDIO_CODE_TOP + 1u] = {
-	0u, 512u, 706u, 768u, 1024u, 1411u, 1536u, 2048u, 2822u, 3072u,
+	0u,
+	RATE_SUM(AUDIO_FS_32K),
+	RATE_SUM(AUDIO_FS_44K1),
+	RATE_SUM(AUDIO_FS_48K),
+	RATE_SUM(AUDIO_FS_32K << 1),
+	RATE_SUM(AUDIO_FS_44K1 << 1),
+	RATE_SUM(AUDIO_FS_48K << 1),
+	RATE_SUM(AUDIO_FS_32K << 2),
+	RATE_SUM(AUDIO_FS_44K1 << 2),
+	RATE_SUM(AUDIO_FS_48K << 2),
 };
 
 /*

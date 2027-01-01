@@ -5,13 +5,14 @@
 flash(root, board)      -> (size in bytes, JEDEC id as upper-case hex) of the board's flash part (hw/boards/<board>.conf, flash)
 board_flash(root, board) -> Board: what the file of the board says about its flash
 places(root, board, layout) -> {name: Place} of what Silma uses in a flash of that size (spec/flash/places_<size>mb.tsv) on this board
-flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, size, reason, writer)] = the board's [protected flash]
+flash_map(root, board, layout='l0') -> dict: size, jedec, parts = every ID an image of the board fits, protect = [(start, size, reason, writer)] = the board's [protected flash]
                         and the places no image file ever fills (settings, calibration table); layout l1b: the keys are where the key
                         move of spec/update/keys.md puts them; nokey = the board says that it keeps no keys
 update_layout(root, board) -> {name: number} of the firmware update: slots, log, keys, the numbers of the board and of its chip
 update_boards(root)     -> {number: board} of spec/update/ids.tsv; board_loader(root, board) -> the oldest loader version of its boards
 key_block(root)         -> {name: number} of spec/hdcp/block.tsv
 part(root, jedec)       -> the row of spec/flash/parts.tsv; write_rows(root, jedec) -> {name: row} of spec/flash/write.tsv
+protect_row(root, jedec) -> the row of spec/flash/protect.tsv
 boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes); a chip
                         that starts without a boot marker says boot_marker = none: marker_addr None, marker_bytes b''
 xram_link(root, chip)   -> (first, last) of the linker's XRAM window: two rows of the same file, which a chip without a
@@ -35,6 +36,13 @@ from silmalib import conf, values
 
 PLACES = 'spec/flash/places_%dmb.tsv'
 PARTS, WRITE, IDS, BLOCK = 'spec/flash/parts.tsv', 'spec/flash/write.tsv', 'spec/update/ids.tsv', 'spec/hdcp/block.tsv'
+PROTECT = 'spec/flash/protect.tsv'
+ERASE_LIMIT_MS = 500                          # the watchdog warns after 586 ms (spec/watchdog.md, FL.DOG), and the processor stands still in an erase
+# one kind of block protection (PROTECT, map). clear: the bits of status 1 and 2 that protect something; lock: status 1 that protects
+# everything and lets the protect pin guard the status itself
+Map = collections.namedtuple('Map', 'clear lock')
+MAPS = {'low64k': Map((0xFC, 0x41), 0xFC)}
+SR_WRITES = ('01x2', '01')                    # the forms of the status write that the firmware and ./silma know
 KEYS = 'keys of the board'                    # the line of [protected flash] about the keys
 LAYOUTS = ('l0', 'l1b')                       # spec/update/layout.md: the key place differs, and who has bank 0
 OWN = {'settings_': 'settings', 'calib_': 'calibration'}      # places of the table that a board may name too, by the same sector
@@ -175,7 +183,7 @@ def flash_map(root, board, layout='l0'):
     protect = [(s, n, 'hdcp_key', 'refuse') for s, n in keys] + mine
     taken = {p[:2] for p in mine}
     protect += [(s, n, 'factory_other', 'allow') for s, n, _ in b.places if (s, n) not in taken]
-    return {'size': b.size, 'jedec': b.jedec, 'protect': sorted(protect), 'nokey': b.keys is None}
+    return {'size': b.size, 'jedec': b.jedec, 'parts': parts_for(root, b.jedec, b.size), 'protect': sorted(protect), 'nokey': b.keys is None}
 
 
 def table(root, path):
@@ -214,12 +222,47 @@ def part(root, jedec):
     return rows[0]
 
 
+def part_size(root, jedec):
+    """bytes of the part with this ID; None: not known, or parts of several sizes have it"""
+    sizes = {r['size_kb'] for r in table(root, PARTS) if r['id_op'] == '9F' and r['id'] == jedec}
+    return int(min(sizes)) * 1024 if len(sizes) == 1 and min(sizes).isdigit() else None
+
+
+def protect_row(root, jedec):
+    """the row of PROTECT for this ID; None = nobody read the data sheet"""
+    rows = [r for r in table(root, PROTECT) if r['id'] == jedec]
+    if len(rows) > 1 or any(r['map'] not in (*MAPS, '-') or r['sr_write'] not in (*SR_WRITES, '-') for r in rows):
+        raise SystemExit('board_spec: %s: %s: one row, with a map and a status write this tool knows' % (PROTECT, jedec))
+    return rows[0] if rows else None
+
+
+def not_written(row):
+    """why Silma does not write a part of PROTECT (the end of a sentence), or None"""
+    if row['sr_write'] == '-':
+        return 'its write protection can only be changed for good, and a cut in that moment could leave it locked'
+    if row['map'] == '-':
+        return 'its write protection divides the flash in another way'
+    if not row['erase_max_ms'].isdigit() or int(row['erase_max_ms']) > ERASE_LIMIT_MS:
+        return 'one erase may take it longer than Silma can wait'
+    return None
+
+
+def parts_for(root, jedec, size):
+    """FL.PARTS: the IDs of the parts that an image made for the part JEDEC writes as well: the same map, at least as large"""
+    own = protect_row(root, jedec)
+    if own is None or not_written(own):
+        return [jedec]                                          # no image writes it: write_rows() says why
+    return sorted(r['id'] for r in table(root, PROTECT)
+                  if r['map'] == own['map'] and not not_written(r) and (part_size(root, r['id']) or 0) >= size)
+
+
 def write_rows(root, jedec):
-    rows = [r for r in table(root, WRITE) if r['id'] == jedec]
-    if not rows:
-        raise SystemExit('board_spec: %s: nobody has tried yet how to write a flash with the ID %s: no image that saves anything' % (
-            WRITE, jedec))
-    return {r['name']: r for r in rows}
+    """the numbers an image writes this part with: those of its map"""
+    own = protect_row(root, jedec)
+    why = 'nobody has read its data sheet yet' if own is None else not_written(own)
+    if why:
+        raise SystemExit('board_spec: %s: no image that saves anything for a flash with the ID %s: %s' % (PROTECT, jedec, why))
+    return {r['name']: r for r in table(root, WRITE) if r['map'] == own['map']}
 
 
 def _ids(root, kind):

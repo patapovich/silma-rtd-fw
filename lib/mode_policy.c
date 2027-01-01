@@ -59,7 +59,7 @@
  * (below the divisor) times GERR_ONE stays under bit 31 of a uint32_t
  */
 #define FX_DEN_MAX (1UL << (U32_BITS - 1u - GERR_BITS))
-STATIC_ASSERT((FX_DEN_MAX - 1UL) * GERR_ONE <= UINT32_MAX / 2UL,
+STATIC_ASSERT((FX_DEN_MAX - 1UL) * GERR_ONE <= UINT32_MAX >> 1,
 	      "fx_div: remainder x GERR_ONE fits");
 /*
  * (design:mode-policy fixed point): grade error units within which a zoom of the same
@@ -78,8 +78,8 @@ STATIC_ASSERT((FX_DEN_MAX - 1UL) * GERR_ONE <= UINT32_MAX / 2UL,
 #define LR_KHZ_SCALE (HZ_PER_KHZ * LR_SCALE)
 
 /*
- * Steps of one decision (design:mode-policy cost): a step does at most one unit of the search
- * (the input gate and request, one band estimate, one line-buffer check of a band edge, the
+ * steps of one decision (design:mode-policy cost): a step does at most one unit of the
+ * search (the input gate and request, one band estimate, one line-buffer check of a band edge, the
  * candidates of one height, the plan), so one main-loop pass stays inside the kernel budget
  */
 #define MP_ST_GATE  0u /* input gate, requested geometry, the Dt crop */
@@ -92,11 +92,16 @@ STATIC_ASSERT((FX_DEN_MAX - 1UL) * GERR_ONE <= UINT32_MAX / 2UL,
 #define MP_ST_CAND  7u /* the candidates of one height */
 #define MP_ST_END   8u /* the best candidate into the plan, or the refusal */
 #define MP_ST_DONE  9u /* the decision ended */
-/* crops of one tier: the request, its DV-floor crop, its integer crop, then those of the Dt crop */
+/*
+ * crops of one tier: the request, its DV-floor crop, its integer crop, then those of the Dt
+ * crop
+ */
 #define MP_CROPS_REQ 3u
 #define MP_CROPS     (MP_CROPS_REQ + MP_CROPS_REQ)
 
-/* candidate heights of one band: requested, two neighbours, band top, the integer factors */
+/*
+ * candidate heights of one band: requested, two neighbours, band top, the integer factors
+ */
 #define HS_REQUESTED  1u /* the requested height */
 #define HS_NEIGHBOURS 2u /* one even step below and above it */
 #define HS_BAND_TOP   1u /* the band top */
@@ -969,6 +974,8 @@ static void source_dar(void)
 {
 	calc.dar_w = pol.hc;
 	calc.dar_h = pol.vc;
+	if (POLICY_BOB && pol.in.interlaced)
+		calc.dar_h *= HALVES; /* a field has every other line of the picture */
 	if (pol.in.pic_aspect == POLICY_PIC_16_9) {
 		calc.dar_w = POLICY_PIC_16_9_W;
 		calc.dar_h = POLICY_PIC_16_9_H;
@@ -1312,11 +1319,12 @@ static bool gate_step(void)
 #define OWN_ROOM_LINES 110u
 
 /*
- * can the window that is asked for be read without meeting the writing? Reading that takes longer
- * than the input always can, the write guard sees to that. A lower window is read faster: the
- * input has to be ahead by the difference when the reading starts, and the guard knows of a display
- * frame only from its V sync on, so there have to be that many display lines above the window.
- * 0: no, OWN_TIME_SLOW: it takes longer than the input, OWN_TIME_FAST: faster, with room enough
+ * can the window that is asked for be read without meeting the writing? Reading that takes
+ * longer than the input always can, the write guard sees to that. A lower window is read faster:
+ * the input has to be ahead by the difference when the reading starts, and the guard knows of a
+ * display frame only from its V sync on, so there have to be that many display lines above the
+ * window. 0: no, OWN_TIME_SLOW: it takes longer than the input, OWN_TIME_FAST: faster, with room
+ * enough
  */
 #define OWN_TIME_SLOW 1u
 #define OWN_TIME_FAST 2u
@@ -1393,6 +1401,15 @@ static uint16_t own_lines_blank(void)
 	return (uint16_t)div32(mul32(pol.ph, US_PER_S), calc.band_x);
 }
 
+/* calc.lr16 = their rate: a field is half a line longer than its V total (finish_field()) */
+static void own_lines_rate(void)
+{
+	if (POLICY_BOB && pol.in.interlaced)
+		calc.lr16 = muldiv_lines(pol.ihf16, HALVES * pol.dec.dv, HALVES * pol.ivt + 1u);
+	else
+		calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
+}
+
 /*
  * the display lines of such a plan and their rate. Their blank is half the longest one the panel
  * takes, so the source may go up and down by as much. Bars have the fewest lines: the slower the
@@ -1416,10 +1433,10 @@ static uint8_t own_lines_totals(void)
 		if (calc.band_x < calc.lr16)
 			pol.dec.dv = (uint16_t)calc.band_x;
 	}
-	calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
+	own_lines_rate();
 	if (calc.lr16 > pol.lr_max16) {
 		pol.dec.dv = (uint16_t)muldiv(pol.lr_max16, pol.ivt, pol.ihf16);
-		calc.lr16 = muldiv_lines(pol.ihf16, pol.dec.dv, pol.ivt);
+		own_lines_rate();
 	}
 	return pol.dec.dv >= panel.dv_min_full && pick_dh(calc.lr16) != 0u ? 1u : 0u;
 }
@@ -1441,14 +1458,25 @@ static uint8_t shape_lost(void)
 }
 
 /*
+ * The memory shows two fields put together as well, and both ways have to scale up: a window with
+ * no more lines than both fields (1:1, Integer) becomes the largest one, as Auto has it. True: that
+ * one is too low too
+ */
+static bool fields_too_low(void)
+{
+	if (!POLICY_BOB || !pol.in.interlaced)
+		return false;
+	if (pol.req_h <= HALVES * pol.req_ch)
+		request(POLICY_ASPECT_AUTO);
+	return pol.req_h <= HALVES * pol.req_ch;
+}
+
+/*
  * POLICY_OWN_LINES or POLICY_OWN_BARS = such a plan, its window and capture in pol.best;
  * zero = none
  */
 static uint8_t own_lines(void)
 {
-	/* a picture with lines taken away before the memory: nobody has looked at that */
-	if (pol.in.interlaced || pol.req_ch > pol.req_h)
-		return 0u;
 	if (pol.in.store == POLICY_STORE_NONE) {
 		pol.dec.meas = shape_lost();
 		return 0u;
@@ -1466,11 +1494,20 @@ static uint8_t own_lines(void)
 		if (shape_lost() == 0u)
 			return 0u;
 		pol.dec.own_rate = POLICY_OWN_BARS;
+		if (fields_too_low())
+			return 0u;
+	} else if (pol.in.interlaced || pol.req_ch > pol.req_h) {
+		return 0u; /* lines are taken away, and fields come here, for bars only */
 	}
 	if (own_lines_totals() == 0u)
 		return 0u;
-	/* every pixel or none: the picture of the line buffer is smaller, but not narrowed */
-	if (mul32(pol.req_cw, pol.req_ch) > STORE_PIXELS_MAX)
+	/*
+	 * every pixel or none: the picture of the line buffer is smaller, but not narrowed. What
+	 * the window has no room for is taken away before the memory
+	 */
+	calc.band_x = mul32(pol.req_cw < pol.req_w ? pol.req_cw : pol.req_w,
+			    pol.req_ch < pol.req_h ? pol.req_ch : pol.req_h);
+	if (calc.band_x > STORE_PIXELS_MAX)
 		return 0u;
 	calc.band_x = muldiv_lines(calc.lr16, pol.req_ch, pol.req_h) + pol.ihf16;
 	if (pol.dec.own_rate == POLICY_OWN_LINES &&

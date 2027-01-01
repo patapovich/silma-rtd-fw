@@ -37,9 +37,9 @@ SHORT=${HEAD_SHA:0:10}
 
 vargs() {
     case "$1" in
-    release) echo "" ;; debug) echo "DEBUG=1" ;; lab) echo "DEBUG=1 LAB=1" ;; dp) echo "DEBUG=1 DP=1" ;;
-    xtal) echo "SILMA_CLK_RUN=0" ;; debug-xtal) echo "DEBUG=1 SILMA_CLK_RUN=0" ;;
-    lab-xtal) echo "DEBUG=1 LAB=1 SILMA_CLK_RUN=0" ;; release-dp) echo "DP=1" ;; *) return 1 ;;
+    release) echo "DP=0 LAYOUT=l0" ;; debug) echo "DEBUG=1 DP=0 LAYOUT=l0" ;; lab) echo "DEBUG=1 LAB=1 DP=0 LAYOUT=l0" ;; dp) echo "DEBUG=1 DP=1 LAYOUT=l0" ;;
+    xtal) echo "SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;; debug-xtal) echo "DEBUG=1 SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;;
+    lab-xtal) echo "DEBUG=1 LAB=1 SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;; release-dp) echo "DP=1 LAYOUT=l0" ;; *) return 1 ;;
     esac
 }
 vdir() {

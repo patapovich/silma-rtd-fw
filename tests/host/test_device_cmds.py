@@ -211,7 +211,7 @@ def image(folder, board=BOARD, chip=CHIP, layout=None, damage=None, learner=Fals
     if learner:
         m.update(learn=True, chip=chip, board=board)
     else:
-        m.update(target=target_id.expected(ROOT, chip, board, fmap), flash={'board': board, 'jedec': fmap['jedec'], 'protect': [
+        m.update(target=target_id.expected(ROOT, chip, board, fmap), flash={'board': board, 'jedec': fmap['jedec'], 'parts': fmap['parts'], 'protect': [
             {'start': hex(s), 'size': hex(n), 'reason': r} for s, n, r, _ in fmap['protect']]})
     if layout:
         m['layout'] = layout
@@ -380,7 +380,7 @@ def refusals():
         ('no word', factory(), IMAGE, ['yes'], 'Nothing was written'),
         ('no answer', factory(), IMAGE, [], 'Nothing was written'),
         ('another flash', factory(jedec='C22014'), IMAGE, ['write'], 'C22014'),
-        ('no flash', factory(jedec='FFFFFF'), IMAGE, ['write'], 'None'),
+        ('no flash', factory(jedec='FFFFFF'), IMAGE, ['write'], 'does not answer'),
         ('a damaged image', factory(), image(os.path.join(TMP, 'bad'), damage=True), ['write'], 'damaged'),
         ('an image that does not say where its keys are', factory(), image(os.path.join(TMP, 'l1b'), layout='l1b'), ['write'], 'does not say where'),
         ('an image with the updater and no tool', factory(), image(os.path.join(TMP, 'updater'), code=CODE[bytes(5)]), ['write'], 'no tool here'),
@@ -425,7 +425,7 @@ def refusals():
     code, text = do(dev, 'install', image(os.path.join(TMP, 'pair'), panel='097l1jy12a'), answers=['no'], copies='none', root=root)
     check(code == 1 and 'ok    panel' in text and '1920' not in text and not dev.erased, 'install, the panel of the pair: ' + text)
     copy = K.listed(os.path.join(TMP, 'copies'))[0][0]
-    for what, dev in (('another flash', factory(jedec='C22014')), ('pins of another board', Cable(FACTORY, other))):
+    for what, dev in (('another flash', factory(jedec='EF4014')), ('pins of another board', Cable(FACTORY, other))):
         code, text = do(dev, 'restore', copy, answers=['PCB800869', 'write'])
         check(code == 1 and dev.flash == FACTORY and not dev.erased, 'restore, %s: %s' % (what, text))
     bad = os.path.join(TMP, 'silma-backup-x.bin')
@@ -435,6 +435,46 @@ def refusals():
     with open(bad, 'r+b') as fh:
         fh.write(b'\x00\x01')
     check('damaged' in do(factory(), 'restore', bad, answers=['write'])[1], 'restore: a damaged copy')
+
+
+def parts():
+    """FL.PARTS: another flash part than the one of the board"""
+    size, part, row = C.part_of(ROOT, '5E6014')
+    check(size == SIZE and part == ((0xFC, 0x41), 0xFC, 0x30) and row['tried'] != 'no', 'the flash part of the board: %r' % (part,))
+    for jedec, words in (('123456', 'not known to Silma. Please tell'), ('1F2500', 'nobody has read its data sheet'), ('373014', 'nobody has read'),
+                         ('C22014', '): its write protection can only be changed for good'), ('1C3014', 'only be changed for good'), ('0B4014', 'longer than')):
+        dev = factory(jedec=jedec)
+        code, text = do(dev, 'install', IMAGE, answers=['write'], copies='none')
+        text = ' '.join(text.split())
+        row = board_spec.protect_row(ROOT, jedec)
+        check(code == 1 and jedec in text and words in text and (row is None or C.part_names(row) in text) and 'Nothing was written' in text and dev.flash == FACTORY and not dev.erased,
+              'install, flash %s: %s' % (jedec, text))
+    old = image(os.path.join(TMP, 'before-parts'))      # an image from before the list fits the part of its board alone
+    with open(os.path.join(old, 'manifest.json'), encoding='utf-8') as fh:
+        m = json.load(fh)
+    del m['flash']['parts']
+    with open(os.path.join(old, 'manifest.json'), 'w', encoding='utf-8') as fh:
+        json.dump(m, fh)
+    dev = factory(jedec='EF4014')
+    code, text = do(dev, 'install', old, answers=['write'], copies='none')
+    check(code == 1 and 'answers EF4014' in text and not dev.erased, 'an older image: ' + text)
+    for jedec, kw in (('EF4014', dict(lasting=(0xFC, 0x02))), ('1F8501', dict(form='01', lasting=(0xFC, 0x00)))):
+        dev = factory(jedec=jedec, **kw)
+        code, text = do(dev, 'install', IMAGE, answers=['write'], copies=jedec)
+        check(code == 0 and dev.flash == BANK0 + FACTORY[0x10000:] and 'nobody has tried it' in text and not dev.wrong, 'install, flash %s: %s' % (jedec, text))
+        code, text = do(dev, 'restore', K.listed(os.path.join(TMP, jedec))[0][0], answers=['write'], copies=jedec)
+        check(code == 0 and dev.flash == FACTORY and 'nobody has tried it' in text, 'restore, flash %s: %s' % (jedec, text))
+    dev = factory(jedec='BA4014', form=None)            # the right id and no such status write (204014 has two parts): found before the first erase
+    code, text = do(dev, 'install', IMAGE, answers=['write'], copies='trial')
+    check(code == 1 and 'does not take a change' in text and 'Nothing was written' in text and dev.flash == FACTORY and not dev.erased and dev.runs, 'trial: ' + text)
+    dev = factory(jedec='EF4015')
+    dev.flash += bytes(range(256)) * 0x1000
+    was = bytes(dev.flash)
+    code, text = do(dev, 'install', IMAGE, answers=['write'], copies='big')
+    copy = K.listed(os.path.join(TMP, 'big'))[0][0]
+    check(code == 0 and dev.flash == BANK0 + was[0x10000:] and K.load(copy)[0] == was, 'a part of 2 MB, the copy is whole: ' + text)
+    code, text = do(dev, 'restore', copy, answers=['write'], copies='big')
+    check(code == 0 and dev.flash == was, 'and back: ' + text)
 
 
 def cuts():
@@ -606,18 +646,10 @@ def computer():
         with open(os.path.join(TMP, 'drm_dp_aux3'), 'wb') as fh:
             fh.write(bytes((0x12, 0x14, 0xC4, 1, 1, port, 1, 0x80)))
         check(C.straight_dp(dp, TMP) == straight, 'an adapter to HDMI is told from the device: %d' % port)
-    size, part = C.part_of(ROOT, '5E6014')
-    check(size == SIZE and part.open_clear == (0xFC, 0x41) and part.lock == 0xFC, 'the flash part of the board: %r' % (part,))
-    for jedec in ('123456', '1F2500'):
-        try:
-            C.part_of(ROOT, jedec)
-            check(False, 'flash %s is refused' % jedec)
-        except C.Stop as e:
-            check(re.search('not known|cannot write', str(e)), str(e))
 
 
 if __name__ == '__main__':
-    for part in (look, stopped, round_trip, refusals, cuts, usb_c, learner, computer):
+    for part in (look, stopped, round_trip, refusals, parts, cuts, usb_c, learner, computer):
         part()
     shutil.rmtree(TMP)
     print('test_device_cmds: %s' % ('%d FAILED' % fails if fails else 'PASS'))

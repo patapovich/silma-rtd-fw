@@ -1535,26 +1535,49 @@ static void test_fields_page(void)
 		       "store %u: way %u", v, svc_fields.way);
 	}
 	store[SV_FIELDS_WAY] = sv_default[SV_FIELDS_WAY];
+	/* below it the row of the other page: the OK asks for the path, on and off again */
+	EXPECT(board_menu_pages[BOARD_MENU_PAGE_FIELDS].rows[2].slot ==
+		       slot_of(MENU_USE_PICTURE_TURN),
+	       "%s", "one value for Turn picture of both pages");
+	sample(KEV_DOWN);
+	for (v = 1u; v <= 2u; v++) {
+		turn_asked = -1;
+		change_key(KEV_OK);
+		change_key(KEV_DOWN);
+		EXPECT(turn_asked == -1, "step %u: asked %d", v, turn_asked);
+		change_key(KEV_OK);
+		EXPECT(turn_asked == (int)(v & 1u) && store[SV_PICTURE_TURN] == (v & 1u) &&
+			       osd_menu_page() == BOARD_MENU_PAGE_FIELDS,
+		       "change %u: asked %d, store %u, page %u", v, turn_asked,
+		       store[SV_PICTURE_TURN], osd_menu_page());
+	}
 	/* the menu closes by itself, the picture is another one: opened again on the other page */
 	idle(KEY_IDLE_CLOSE_MS + KEY_DEBOUNCE_PERIOD_MS);
 	EXPECT(osd_menu_state() == MENU_ST_CLOSED, "%s", "closed by the idle time");
 	svc_fields.state = FIELDS_OFF;
 	sample(KEV_OK);
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR && osd_menu_row() == 1u &&
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_COLOUR && osd_menu_row() == 2u &&
 		       page_asked == OSD_PG_PAGE_COLOUR,
 	       "page %u row %u: the row stays", osd_menu_page(), osd_menu_row());
 	/* closed on the last row of a longer page: Back of the shorter one */
+	idle(KEY_IDLE_CLOSE_MS + KEY_DEBOUNCE_PERIOD_MS);
+	svc_mem_state = MEM_READY;
+	sample(KEV_OK);
+	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
 	sample(KEV_DOWN);
 	sample(KEV_DOWN);
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_TURN && osd_menu_row() == 4u,
+	       "page %u row %u: the last of the longer page", osd_menu_page(), osd_menu_row());
 	idle(KEY_IDLE_CLOSE_MS + KEY_DEBOUNCE_PERIOD_MS);
 	svc_fields.state = FIELDS_KEPT;
 	sample(KEV_OK);
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);
-	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_FIELDS && osd_menu_row() == 2u &&
-		       board_menu_pages[BOARD_MENU_PAGE_FIELDS].rows[2].kind == MENU_ROW_BACK,
+	EXPECT(osd_menu_page() == BOARD_MENU_PAGE_FIELDS && osd_menu_row() == 3u &&
+		       board_menu_pages[BOARD_MENU_PAGE_FIELDS].rows[3].kind == MENU_ROW_BACK,
 	       "page %u row %u: Back is the last row", osd_menu_page(), osd_menu_row());
 	svc_fields.state = FIELDS_OFF;
+	svc_mem_state = 0u;
 	/* from its Back row to the page it was opened from */
 	sample(KEV_OK);
 	idle(5u * KEY_DEBOUNCE_PERIOD_MS);

@@ -33,6 +33,9 @@
 #define VCO_MIN_10 1875u /* 100 kHz */
 #define VCO_MIN_12 2250u /* 100 kHz */
 
+/* the clock that leaves the PLL is the VCO over this and S */
+#define OUT_DIV 2u
+
 struct deep_clk XDATA deep_clk;
 
 /* the numbers are made in deep_clk itself: release DP images have no XDATA to spare */
@@ -53,10 +56,10 @@ uint8_t deep_clk_plan(uint16_t rate_100khz, uint8_t bpc) BANKED
 	}
 	deep_clk.pll.m = (uint8_t)(deep_clk.n * deep_clk.pll.div_s);
 	if (bpc == DEEP_BPC_10) {
-		deep_clk.pll.m *= 2u * UP_10;
+		deep_clk.pll.m *= OUT_DIV * UP_10;
 		deep_clk.n *= DOWN_10;
 	} else {
-		deep_clk.pll.m *= 2u * UP_12;
+		deep_clk.pll.m *= OUT_DIV * UP_12;
 		deep_clk.n *= DOWN_12;
 	}
 	deep_clk.pll.m -= SCLK_CODE_LESS;

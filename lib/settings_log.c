@@ -11,7 +11,9 @@
 #define SLOG_CRC_INIT 0xFFu /* both bytes */
 #define SLOG_BITS     8u    /* bits per byte */
 
-/* serial-number arithmetic (SL.NEWEST): a is newer than b when a - b is in 1..SLOG_HALF - 1 */
+/*
+ * serial-number arithmetic (SL.NEWEST): a is newer than b when a - b is in 1..SLOG_HALF - 1
+ */
 #define SLOG_HALF 0x8000u
 
 /* the first record of a board gets this number */

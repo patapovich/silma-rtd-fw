@@ -4,14 +4,14 @@
 #include "lib/info_calc.h"
 
 /*
- * unit steps of the fixed-point results (spec/osd/STYLE.md "Info values"), unit facts with no
- * source tag; HUNDREDTHS and TENTHS are also the steps of the 8-bit limits of those results
+ * unit steps of the fixed-point results (spec/osd/STYLE.md "Info values"), unit facts;
+ * HUNDREDTHS and TENTHS are also the steps of the 8-bit limits of those results
  */
 #define HZ_PER_KHZ 1000UL
 #define HUNDREDTHS 100UL
 #define TENTHS     10UL
-#define U16_LIMIT  0xFFFFUL
-#define U32_LIMIT  0xFFFFFFFFUL
+#define U16_LIMIT  ((uint32_t)U16_MAX)
+#define U32_LIMIT  (~0UL)
 
 /*
  * Scratch of the 32-bit steps, one operation per statement on these fields: an expression that

@@ -14,6 +14,7 @@
 #ifndef SILMA_LIB_KEY_SCAN_H
 #define SILMA_LIB_KEY_SCAN_H
 
+#include <stddef.h> /* offsetof */
 #include "port/compiler.h"
 #include "lib/records.h" /* bool, E_* */
 
@@ -32,7 +33,8 @@ struct key_win {
 	uint8_t samples; /* equal samples in a row before the window counts */
 };
 
-STATIC_ASSERT(sizeof(struct key_win) == 4u, "struct key_win is 4 bytes");
+STATIC_ASSERT(offsetof(struct key_win, samples) + sizeof(uint8_t) == sizeof(struct key_win),
+	      "struct key_win is 4 bytes");
 
 uint8_t key_scan_begin(const struct key_win CODE *wins, uint8_t count, uint8_t idle_samples);
 uint8_t key_scan_step(uint8_t sample);

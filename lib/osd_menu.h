@@ -24,17 +24,20 @@
 #define MENU_ROW_PAGE 3u /* opens the page of member page */
 #define MENU_ROW_EXIT 4u /* no value: OK or RIGHT closes the menu */
 /*
- * an action asked twice (spec/keys/README.md "Confirm row"): value 0 = idle, 1 = asked; OK or
- * RIGHT steps it 0 -> 1 (asks) and 1 -> 0 (the action: the consumer acts on the change to 0);
+ * an action asked twice (spec/keys/README.md "Confirm row"): value 0 = idle, 1 = asked; OK
+ * or RIGHT steps it 0 -> 1 (asks) and 1 -> 0 (the action: the consumer acts on the change to 0);
  * any other key on it, leaving it and every close put it back to 0 without a change record
  */
 #define MENU_ROW_CONFIRM 5u
-/* no value: OK or RIGHT goes one page back, as KEV_BACK (on the first page: closes the menu) */
+/*
+ * no value: OK or RIGHT goes one page back, as KEV_BACK (on the first page: closes the
+ * menu)
+ */
 #define MENU_ROW_BACK 6u
 /*
- * an action that says what became of it (spec/keys/README.md "Action row"), in the images with the
- * analog input: value 0 = nothing, 1 = it runs, above = how it ended, set by the caller. OK or
- * RIGHT makes the value 1 unless it is, the consumer begins it; no key takes it back
+ * an action that says what became of it (spec/keys/README.md "Action row"), in the images
+ * with the analog input: value 0 = nothing, 1 = it runs, above = how it ended, set by the caller.
+ * OK or RIGHT makes the value 1 unless it is, the consumer begins it; no key takes it back
  */
 #define MENU_ROW_ACTION  7u
 #define MENU_ACTION_RUNS 1u
@@ -63,6 +66,7 @@
 #else
 #define MENU_SLOTS 33u
 #endif
+/* see above */
 #define MENU_DEPTH_MAX 4u
 #define MENU_PAGES_MAX 16u
 /* no row selected (a page without selectable rows); a page has fewer rows than this */

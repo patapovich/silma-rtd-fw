@@ -3711,6 +3711,9 @@ static void line_shown(void)
  */
 static void test_line(void)
 {
+	uint8_t both;
+	uint8_t i;
+
 	start();
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_PICTURE), E_OK);
 	EXPECT(timer_ms(TMR_OSD) == NO_CALL, "%s", "hidden: nobody reads a row");
@@ -3727,6 +3730,24 @@ static void test_line(void)
 	EXPECT(fake_count("osd_page_line") == 1u && last("osd_line_step") < 0 &&
 		       timer_ms(TMR_OSD) == NO_CALL,
 	       "%s", "no text");
+
+	/* the line goes while a slider glides: never both in the handler call of one edge */
+	line_shown();
+	fake_script("osd_page_bars", (const uint16_t[]){ 1u }, 1u);
+	EXPECT_EQ(osd_value(1u, 40u), E_OK);
+	EXPECT_EQ(svc_osd_select(2u), E_OK);
+	both = 0u;
+	for (i = 0u; i < 8u; i++) {
+		forget_calls();
+		fade_steps(1u);
+		if (last("osd_line_put") >= 0)
+			both |= last("osd_page_bars") >= 0 ? 2u : 1u;
+		else if (last("osd_page_bars") >= 0 && both == 1u)
+			both |= 4u;
+	}
+	EXPECT(both == 5u, "line, then glide: %u", both);
+	fake_script("osd_page_bars", (const uint16_t[]){ 0u }, 1u);
+	fade_all();
 
 	/* the cursor goes on while the tiles are made: no more of them, the new row's in its time
 	 */

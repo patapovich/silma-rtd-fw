@@ -262,8 +262,9 @@ extern struct svc_mem XDATA svc_mem;
  * svc_mem_turn() - the menu's Turn picture: how pictures go to the panel from now on
  * @on: 1: turned by 180 degrees, out of the memory; 0: as they come
  *
- * Kept until the memory is ready; a picture that is there is planned again then. A picture that is
- * too large, interlaced or has a rate of the panel's own is shown as it comes.
+ * Kept until the memory is ready; a picture that is there is planned again then. An interlaced one
+ * is turned field by field. A picture that is too large or has a rate of the panel's own is shown
+ * as it comes.
  * Context: main (svc/svc_menu.c, main bank)
  */
 void svc_mem_turn(uint8_t on) BANKED;

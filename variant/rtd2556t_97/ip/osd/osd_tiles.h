@@ -462,6 +462,7 @@
 #define OSD_PG_ROW_COLOUR_AMD_VRR              3u
 #define OSD_PG_ROW_FIELDS_RGB_RANGE            1u
 #define OSD_PG_ROW_FIELDS_MOTION_START         2u
+#define OSD_PG_ROW_FIELDS_TURN_PICTURE         3u
 #define OSD_PG_ROW_TURN_RGB_RANGE              1u
 #define OSD_PG_ROW_TURN_TURN_PICTURE           2u
 #define OSD_PG_ROW_TURN_VRR                    3u
@@ -526,7 +527,7 @@
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 3081u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 28611u
+#define OSD_TILE_PACKED_BYTES 28633u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -537,8 +538,8 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  19823u
-#define OSD_TILE_POOL_SIZE   19823u
+#define OSD_TILE_POOL_BYTES  19830u
+#define OSD_TILE_POOL_SIZE   19830u
 #define OSD_TILE_POOL4_BANK  4u
 #define OSD_TILE_POOL4_BYTES 0u
 #define OSD_TILE_POOL4_SIZE  1u
@@ -686,7 +687,7 @@ extern const uint8_t CODE osd_text[OSD_TEXT_BYTES];
  * a value, before the text then, in OSD_LINE_KEYS cells [gen_osd_page.py line_table]
  */
 #define OSD_LINE_SETS          10u
-#define OSD_LINE_BYTES         184u
+#define OSD_LINE_BYTES         186u
 #define OSD_LINE_PAIRS         106u
 #define OSD_LINE_PAIR_FIRST    76 /* = OSD_GLYPH_COUNT; without u: an assembler line has it */
 #define OSD_LINE_CARDS         29u
@@ -698,7 +699,7 @@ extern const uint8_t CODE osd_text[OSD_TEXT_BYTES];
 #define OSD_LINE_ROW_BY        0x80u
 #define OSD_LINE_CARD_BYTES    3u
 #define OSD_LINE_CARD_QUARTER  2u
-#define OSD_LINE_QUARTER_FIRST 153u
+#define OSD_LINE_QUARTER_FIRST 155u
 #define OSD_LINE_QUARTER_STEP  2u
 #define OSD_LINE_AT_TILES      0u
 #define OSD_LINE_AT_NROWS      1u

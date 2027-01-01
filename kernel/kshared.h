@@ -57,7 +57,10 @@ extern volatile uint8_t XDATA k_led_s; /* the slot of the next tick, 0 .. p - 1 
 /* the pins of the slots, LED_SOFT_PIN_*; defined in the images of LED_SOFT_RED only */
 extern volatile uint8_t XDATA k_led_pins;
 
-/* ---- raw events: handlers set bits (ORL direct, atomic), the kernel takes them with EA masked */
+/*
+ * ---- raw events: handlers set bits (ORL direct, atomic), the kernel takes them with EA
+ * masked
+ */
 extern volatile uint8_t DATA k_raw;
 #define K_RAW_DBG  0x01u /* INT1 posted a debug command for the main loop */
 #define K_RAW_PNL  0x02u /* INT1 posted a panel command (C5 10/11/12) */
@@ -185,7 +188,7 @@ extern volatile uint8_t XDATA k_bl_moved;
 extern volatile uint8_t DATA k_cur_svc;
 extern volatile uint8_t DATA k_cur_ev;
 
-/* ---- XDATA records (no-init D700-D7FF) and the status block (D800) */
+/* ---- places in XDATA (design:memory-map): no-init records D700-D7FF, blocks from D800 */
 #define X_REC_BOOT         0xD700u
 #define X_REC_CRASH        0xD720u
 #define X_REC_BC_IDX       0xD740u
@@ -275,7 +278,7 @@ extern volatile uint8_t XDATA __at(X_REC_BOOT) rec_boot[REC_SIZE];
 extern volatile uint8_t XDATA __at(X_REC_CRASH) rec_crash[REC_SIZE];
 extern volatile uint8_t XDATA __at(X_REC_BC_IDX) rec_bc_idx;
 extern volatile uint8_t XDATA __at(X_SNAPSHOT_SCRATCH) rec_snap[CRT0_SNAP_LEN];
-extern volatile uint8_t XDATA __at(X_REC_BC) rec_bc[BC_ENTRIES * 4u];
+extern volatile uint8_t XDATA __at(X_REC_BC) rec_bc[BC_ENTRIES * BC_ENTRY_LEN];
 extern volatile uint8_t XDATA __at(X_STATUS) st_blk[ST_SIZE];
 extern volatile uint8_t XDATA __at(X_STATUS_M1A) st_m1a[PL_SIZE];
 extern volatile uint8_t XDATA __at(X_AUX_REQ) aux_req[AR_SIZE];
@@ -324,7 +327,7 @@ extern volatile uint8_t XDATA k_mem_req;
 #define K_MEM_REQ_PORT 4u
 #endif
 
-/* Interrupt vectors (irq.tsv) */
+/* ---- interrupt numbers (irq.tsv): vector = 8 x number + 3 */
 #define VEC_INT0   0 /* 0x03 */
 #define VEC_TIMER0 1 /* 0x0B */
 #define VEC_INT1   2 /* 0x13 */

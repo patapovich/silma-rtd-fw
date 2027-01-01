@@ -89,7 +89,8 @@
 /*
  * B4AL inputs (band_cols.tsv): band edges 225.0-340.0 MHz in kHz (MHz x 1000) and the FLD reference
  * count; f_hi = 340.0 MHz, the HDMI 1.4 maximum TMDS clock; lower edge (equaliser start 0x0C):
- * reference build at 224.5 / 225.5 MHz; no bench lock above 267.25 MHz
+ * reference build at 224.5 / 225.5 MHz; without a bit error seen to 320 MHz and at 335 to 350 MHz
+ * with one short cable, rare ones at 330 MHz, many from 360 MHz
  */
 #define RXPHY_B4AL_F_LO_KHZ      175000ul
 #define RXPHY_B4AL_F_HI_KHZ      340000ul

@@ -73,24 +73,27 @@
 #define DPCD_MAX_PREEMPH_REACHED      0x20u /* lane set bit 5 */
 #define DPCD_ADJ_LANE_M               0x0Fu /* one lane's adjust request nibble */
 #define DPCD_SPREAD_AMP               0x10u /* 0x107 bit 4 */
-#define DPCD_SPREAD_AMP_CLR           0xEFu /* every bit but SPREAD_AMP */
+#define DPCD_SPREAD_AMP_CLR           ((uint8_t)~DPCD_SPREAD_AMP)
 #define DPCD_MSA_TIMING_PAR_IGNORE_EN 0x80u /* 0x107 bit 7 */
-#define DPCD_MSA_IGNORE_CLR           0x7Fu /* every bit but MSA_TIMING_PAR_IGNORE_EN */
+#define DPCD_MSA_IGNORE_CLR           ((uint8_t)~DPCD_MSA_TIMING_PAR_IGNORE_EN)
 #define DPCD_EDP_ASSR_EN              0x01u /* 0x10A bit 0 */
 #define DPCD_EDP_FRAMING_CHANGE_EN    0x02u /* 0x10A bit 1 */
 #define DPCD_EDP_ASSR_FRAMING         (DPCD_EDP_ASSR_EN | DPCD_EDP_FRAMING_CHANGE_EN)
 #define DPCD_POWER_D0                 0x01u /* 0x600: D0, normal operation */
 #define DPCD_POWER_M                  0x03u /* 0x600: the power state bits */
 
-/* ---- field positions in the lane-set (0x103-0x106) and adjust request (0x206, 0x207) bytes */
+/*
+ * ---- field positions in the lane-set (0x103-0x106) and adjust request (0x206, 0x207)
+ * bytes
+ */
 #define DPCD_ADJ_BYTE_SHIFT      1u /* two lanes per adjust byte: lane >> 1 = its byte */
 #define DPCD_ADJ_HI_NIBBLE_SHIFT 4u /* the odd lane of an adjust byte: bits 7:4 */
 #define DPCD_ADJ_PRE_SHIFT       2u /* adjust request nibble: pre-emphasis bits 3:2 */
 #define DPCD_LANE_SET_PRE_SHIFT  3u /* lane set: pre-emphasis level bits 4:3 */
 
 /*
- * ---- lane status (0x202 lanes 0-1): clock recovery done bits 0 / 4; CR, EQ, symbol lock bits
- * 2:0 / 6:4
+ * ---- lane status (0x202 lanes 0-1): clock recovery done bits 0 / 4; CR, EQ, symbol
+ * lock bits 2:0 / 6:4
  */
 #define DPCD_LANE01_CLK_OK       0x11u
 #define DPCD_LANE23_CLK_OK       0x11u /* 0x203: lanes 2 and 3, the bits of 0x202 */
@@ -101,9 +104,9 @@
 #define DPCD_SINK_IN_SYNC        0x01u /* 0x205 bit 0: receive port 0 in synchronization */
 
 /*
- * ---- receiver side (the DP input, lib/dp_sink.c): link rate codes of 0x001 / 0x100, the lane
- * count field of 0x101, the pattern field of 0x102 and the per-lane status bits of 0x202 / 0x203
- * (VESA DisplayPort 1.2 section 2.9.3.1, DPCD 0x100-0x207)
+ * ---- receiver side (the DP input, lib/dp_sink.c): link rate codes of 0x001 / 0x100,
+ * the lane count field of 0x101, the pattern field of 0x102 and the per-lane status bits of 0x202 /
+ * 0x203 (VESA DisplayPort 1.2 section 2.9.3.1, DPCD 0x100-0x207)
  */
 #define DPCD_LINK_BW_1_62    0x06u /* RBR, 1.62 Gbit/s per lane */
 #define DPCD_LINK_BW_2_7     0x0Au /* HBR, 2.7 Gbit/s per lane */

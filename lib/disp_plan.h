@@ -15,7 +15,7 @@
 #include "lib/scale.h"
 #include "lib/video_timing.h"
 
-/* unit conversion (a unit, not a hardware value): hertz in one kilohertz */
+/* (unit conversion: a unit, not a hardware value): hertz in one kilohertz */
 #define HZ_PER_KHZ 1000UL
 
 /**

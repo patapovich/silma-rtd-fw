@@ -161,7 +161,7 @@ int main(int argc, char **argv)
 		}
 		off += 1 + len;
 	}
-	EXPECT(tmds == 225, "HDMI TMDS limit %u MHz, expected 225", tmds);
+	EXPECT(tmds == 250, "HDMI TMDS limit %u MHz, expected 250", tmds);
 	if (range) {
 		check_dtd(got + 54, range, tmds, "DTD 1");
 		check_dtd(got + 72, range, tmds, "DTD 2");

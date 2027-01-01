@@ -679,10 +679,10 @@ See `docs/disp_states.md`.
 - Everything that took the TMDS clock for the pixel clock asks `RX_PIXEL()`: the published pixel clock, the
   measure clock's range and the glitch votes. The band row, the lane counters and the tracking window stay on the TMDS clock.
 - The line buffer keeps ten bits a component, as for a deeper DP stream; the dither takes them to the panel.
-- The path is in every image of the RL6492 but LAB (`lib/deep_image.h`). The EDID declares 30 bits, with HDR On only:
-  10 bits are what the line buffer keeps, and 36 would only raise the TMDS clock; a source that sends 12
+- The path is in every image of the RL6492 but LAB (`lib/deep_image.h`). The EDID of the PCB800869 declares 30 bits, with HDR On
+  and Off (`spec/monitors.tsv`): the dither shows them on the 8-bit panel either way. 10 bits are what the line buffer keeps, and 36 would only raise the TMDS clock; a source that sends 12
   bits all the same is shown. A DEBUG image has shown both depths on a board (OF-HDR-DEPTH); the release images and the
-  EDID bit are proven in the emulator.
+  EDID bit are proven in the emulator. A LAB image serves the same EDID and refuses the depth: it is for the bench only.
 - A DP image shares the generator between its two inputs, and the HDMI receiver verifies a source while a DP picture
   runs. So the input that has the receive path has the generator: the deep clock starts only on a path of the HDMI
   input's and waits at the packets until then, a stream is not set up on it. The generator's input (TMDS or link clock)
@@ -763,9 +763,18 @@ See `docs/disp_states.md`.
   itself: the wait ends with them and they get their Request. Left without it, such a source sent
   two more hard resets and gave power delivery up, and the picture never came back (emulator; no
   such source was on the bench). The factory firmware stays silent there.
-- Open: one laptop shows no picture after a hard reset of its own, although the contract, DP Alt
-  Mode and HPD high are all told again and acknowledged. New HPD pulses do
-  not help; the cause is not known.
+- After a hard reset by the laptop itself the picture comes back by itself when the laptop's output
+  goes off at the detach, as a desktop should do it (imitated on the bench, no desktop was run). A
+  program that keeps its output on through the detach keeps the laptop's USB-C port out of DP Alt
+  Mode: the laptop's display driver looks at the connector for about 7 s more and then lists no
+  monitor, though the board tells it everything again (the messages:
+  ). A restart of the board under such a program ends the same way.
+  Once the output is off, one new HPD pulse brings the monitor back: select
+  HDMI and then USB-C. The board sends no such pulse by itself: it does nothing while the
+  output is on, and the board cannot see when it goes off. A laptop that sleeps needs none: told HPD
+  high by a restarted board, it slept on and listed the monitor when it woke.
+  A pulse did not wake it either, unless its own USB-C controller may wake it; then it wakes by
+  itself within 15 s and the effect of a pulse cannot be told.
 - At a hard reset the block's two state machines start over, so that a retry of a message from
   before does not reach a source that has started again. No fault came from such a retry in the
   emulator; the factory firmware stops the transmitter there too.
@@ -840,7 +849,9 @@ See `docs/disp_states.md`.
   are left out (`lib/edid_feat.h` EDID_FEAT_NO_FAST): they would be shown upright. They are left out too once the memory has
   not answered: the receiver service gives one hot-plug pulse and serves the bytes without them. The same run judges
   those bytes too, against the policy without a memory.
-- The 225 MHz TMDS limit is a choice (it covers every listed timing), not a measured receiver edge.
+- The TMDS limit is the board's own (`spec/monitors.tsv`), a choice and not a measured receiver edge: 250 MHz for the PCB800869, the
+  first step above the 247.5 MHz of 2048x1536 at 60 Hz with ten bits a colour (shown at 241.5 and 262.75 MHz); 225 MHz for the RTD2556T board,
+  whose receiver has shown nothing above it with ten bits.
 - The manufacturer id is `SMF`, for good. It is not a registered id: new three-letter PNP ids are no
   longer issued (since the end of 2024, VESA FAQ), and the image does not use the reserved id "CID"
   with an IEEE number instead.
@@ -855,8 +866,8 @@ See `docs/disp_states.md`.
 - So the clock is chosen first, the next one of that list above the shortest timing: 198.00 and 167.00 MHz. The H total that gives the
   rate is worked out from it (`lib/edid_gen.h` EDID_H_TOTAL): 2136 and 2162, 59.998 and 49.996 Hz. The V total stays the panel's
   shortest, so the picture needs no more of the line buffer than before. 167 and not 198 MHz for 50 Hz, because ten
-  bits then need 208.75 MHz, inside the 225 MHz of the HDMI block.
-- Both inputs serve these timings: a DP source makes any clock. The timings with 197.27 and 164.39 MHz are still shown when a source sends them.
+  bits then need 208.75 MHz, inside the TMDS limit of every board.
+- Both are shown right on the PCB800869. Both inputs serve these timings: a DP source makes any clock. The timings with 197.27 and 164.39 MHz are still shown when a source sends them.
 - The letterbox timings 1920x1200 (189.70 MHz) and 1680x1050 (146.83) are not on the list either. they stay, a source
   that leaves them out has the native timing.
 - For a panel of another size `tools/edid_fit.py` still works the clock out from the shortest timing.
@@ -1016,7 +1027,8 @@ See `docs/disp_states.md`.
   sync and fault flags then end no picture and the display watchdog stays off, as each of them
   parked the picture again and again on the board. What still ends it: a lost clock, an overflow
   of the measure, two pops in a row that do not count, a new format. A source with whole frames
-  keeps every check. This has run on the host and in an emulator, not on the board. A MiSTer sends
+  keeps every check. On the board, 50 s each: lengths by chance in every
+  frame never parked the picture, steps and a ramp did once each, for 0.15 s. A MiSTer sends
   DVI to a display whose EDID offers no sound, as this board's does. Whether its transmitter or
   the receiver loses the line is not known: no other source was tried, and the runs of the RL6492
  had another one.

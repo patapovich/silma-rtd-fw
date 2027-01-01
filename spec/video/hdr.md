@@ -102,19 +102,20 @@ sending is seen as stopped; a source that ends HDR sends EOTF 0. The deep colour
 ## Bit depth (OF-HDR-DEPTH)
 
 Most HDR sources send 10 bits per component (HDMI deep colour). Silma's receiver accepts 8, 10 and 12 bits (`design:hdmi-deep`; every
-image of the RL6492 but LAB; 10 and 12 shown right on the board by a DEBUG image). With HDR On the
-HDMI vendor block of the EDID declares 30-bit colour (byte 6 of the block, bit 4); with HDR Off no deep colour. 36 bits are
+image of the RL6492 but LAB; 10 and 12 shown right on the board by a DEBUG image). The
+HDMI vendor block of the PCB800869's EDID declares 30-bit colour (byte 6 of the block, bit 4; `spec/monitors.tsv`), with HDR On and
+with HDR Off: the dither shows ten bits of an SDR picture as well. The RTD2556T board declares none: its receiver refuses them. 36 bits are
 not declared: the line buffer keeps ten. The USER took 8 bits as the first stage.
 
-TMDS clock = pixel clock x 1.25 or x 1.5. The EDID's limit of 225 MHz (`edid_m0.md`) leaves:
+TMDS clock = pixel clock x 1.25 or x 1.5. The EDID's limit is 250 MHz for the PCB800869 and 225 MHz for the RTD2556T board (`spec/monitors.tsv`). It leaves:
 
 | mode | pixel clock | 10 bits | 12 bits |
 |---|---|---|---|
 | 1280x720 at 60 Hz, 1920x1080 at 30 Hz | 74.25 MHz | 92.8 MHz | 111.4 MHz |
 | 2048x1536 at 30 Hz | 98.6 MHz | 123.3 MHz | 147.9 MHz |
 | 1920x1080 at 60 Hz | 148.5 MHz | 185.6 MHz | 222.8 MHz |
-| 2048x1536 at 50 Hz | 167.0 MHz | 208.8 MHz | 250.5 MHz: above it, inside the receiver's top row (225-340 MHz) |
-| 2048x1536 at 60 Hz | 198.0 MHz | 247.5 MHz: above it, inside the top row | 297.0 MHz: the same |
+| 2048x1536 at 50 Hz | 167.0 MHz | 208.8 MHz | 250.5 MHz: above both, inside the receiver's top row (225-340 MHz) |
+| 2048x1536 at 60 Hz | 198.0 MHz | 247.5 MHz: on the PCB800869 only, inside the top row | 297.0 MHz: the same |
 | 2560x1440 at 60 Hz | 241.5 MHz | 301.9 MHz: the same | 362.3 MHz: above the receiver |
  The display path is 12 bits wide and the dither
 carries the extra bits to the 8-bit panel either way.

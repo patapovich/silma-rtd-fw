@@ -15,7 +15,7 @@ void wdt_init(void)
 	/* watchdog -> INT2 (already written in phase 05) */
 	reg_wr_byte(MCU_IRQ_ROUTE, MCU_IRQ_ROUTE_WDT_IRQ_PRI_INT2 | MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1);
 	/* no stale INT2 request before the enable (Q8) */
-	EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);
+	EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK);
 	/* INT2 enable */
 	EIE = 0x01u;
 	/* threshold bits 11:8 = 0xF, no mask */
@@ -33,5 +33,5 @@ void wdt_init(void)
 					   WDT_TIMER_CFG_LATCH_STROBE);
 	wdt_irq_on();
 	/* clear a stale INT2 request */
-	EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);
+	EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK);
 }

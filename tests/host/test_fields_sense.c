@@ -143,6 +143,12 @@ static const struct turned turned[] = {
 	{ 1920u, 1080u, 0x16u, 0x80u, 0x60F080uL, 0x307880uL },
 };
 
+/* one field each: 720 x 3 = 2160 bytes take 2304, the last line starts at 239 x 2304 = 0x86700 */
+static const struct turned turned_fields[] = {
+	{ 1920u, 540u, 0x16u, 0x80u, 0x306C80uL, 0x183680uL },
+	{ 720u, 240u, 0x08u, 0x80u, 0x086680uL, 0x043380uL },
+};
+
 static void turn_mode(const struct turned *m, uint8_t early)
 {
 	uint8_t in = MEM_IN_CTRL_CAPTURE_ON | MEM_IN_CTRL_VS_RESET_ON;
@@ -158,8 +164,15 @@ static void turn_mode(const struct turned *m, uint8_t early)
 	cells[MEM_MAIN_LINES_HI_REG] = MEM_MAIN_LINES_HI_FRAME_MODE_FRAME;
 	store_pic.w = m->w;
 	store_pic.h = m->h;
+	cells[SCALER_SU_CTRL_REG] = BOTH;
 	scaler_store = SCALER_STORE_TURN;
 	EXPECT(scaler_store_in(early) == 1u, "%u x %u goes in", m->w, m->h);
+	/* a field turned round lies where the other one does, on both sides of the V sync */
+	EXPECT_EQ(cells[SCALER_SU_CTRL_REG],
+		  scaler.field != SCALER_FIELD_OFF ? BOTH ^ SENSE : BOTH);
+	EXPECT_EQ(cells[MEM_MAIN_CTRL_REG], MEM_MAIN_CTRL_DISPLAY_ON);
+	EXPECT((cells[MEM_IN_LINES_HI_REG] & MEM_IN_LINES_HI_FIELD_INV_MASK) == 0u, "as it comes");
+	EXPECT(scaler_fields.on == 0u, "nothing to put together");
 	EXPECT(scaler_store_in(early) == SCALER_STORE_THERE, "it is there");
 	EXPECT_EQ(cells[MEM_IN_CTRL_REG], in | MEM_IN_CTRL_ROTATE180_ON);
 	EXPECT_EQ(cells[MEM_IN_TEST_REG], MEM_IN_TEST_ROTATE_DBUF_ON);
@@ -182,6 +195,7 @@ static void turn_mode(const struct turned *m, uint8_t early)
 	EXPECT(scaler_store_out() == SCALER_STORE_TURN, "it was turned");
 	EXPECT_EQ(cells[MEM_IN_CTRL_REG], in);
 	EXPECT_EQ(cells[MEM_MAIN_CTRL_REG], out);
+	EXPECT_EQ(cells[SCALER_SU_CTRL_REG], BOTH);
 	EXPECT_EQ(cells[MEM_IN_TEST_REG], 0u);
 	EXPECT_EQ(cells[MEM_MAIN_TEST_REG], 0u);
 	EXPECT_EQ(cells[MEM_TURN_CTRL_REG], MEM_TURN_CTRL_CLK_ON);
@@ -205,6 +219,13 @@ static void test_turned(void)
 		turn_mode(&turned[i], 0u);
 		turn_mode(&turned[i], 1u);
 	}
+	/* an interlaced input: each field alone, whatever is planned for two of them */
+	scaler.field = SCALER_FIELD_MAC | SCALER_FIELD_FLIP;
+	for (i = 0u; i < ARRAY_SIZE(turned_fields); i++) {
+		turn_mode(&turned_fields[i], 0u);
+		turn_mode(&turned_fields[i], 1u);
+	}
+	scaler.field = SCALER_FIELD_OFF;
 	/* the native picture: 24 pitches of 256 bytes x 1536 lines are more than the memory has */
 	store_pic.w = 2048u;
 	store_pic.h = 1536u;

@@ -12,7 +12,7 @@
 #include "lib/upd_int.h"
 #include "lib/crc32.h"
 
-/* request bytes (payload, opcode first) */
+/* spec/update/protocol.md: request bytes (payload, opcode first) */
 #define CI_OP     0u /* E7 table write or E2 table read */
 #define CI_VCP    1u /* F0 data, F1 command, F2 status */
 #define CI_OFF    2u /* the table offset (2) */
@@ -28,21 +28,36 @@
 #define CI_ARM_N    8u
 #define CI_COMMIT_N 5u
 #define CI_ERASE_N  1u
+#define CI_ARM_SLOT 4u         /* the slot, behind the magic */
+#define CI_ARM_LENM 0xFFFFFFUL /* the length is the low three bytes of slot and length */
 /* status reply data bytes of the fixed offsets and of a sector CRC */
-#define CI_ST_N  8u
-#define CI_SEC_N 4u
-/* image header bytes of the identity and image offsets: board, chip, variant; version and build */
+#define CI_ST_N   8u
+#define CI_SEC_N  4u
+#define CI_ST_2ND 4u /* the second of two ids */
+#define CI_ST_LEN 3u /* session: the free slot, then the armed length (3) */
+/*
+ * image header bytes of the identity and image offsets: board, chip, variant; version and
+ * build
+ */
 #define CI_IH_IDS  3u
 #define CI_IH_VERB 8u
+
+/* bytes of a message before its payload: address and length */
+#define CI_FRAME_HEAD 2u
+/* CRC-16/CCITT-FALSE (spec/update/protocol.md) */
+#define CI_CRC_INIT 0xFFFFu
+#define CI_CRC_TOP  0x8000u
+#define CI_CRC_POLY 0x1021u
+#define CI_CRC_BITS 8u /* of a byte */
 
 STATIC_ASSERT(UPD_EQ(UPD_CI_REQ_MAX, CI_DATA_AT + UPP_DATA_MAX + CI_CRC_N),
 	      "a full data write fills the slave buffer");
 STATIC_ASSERT(UPD_LE(CI_ARGS + CI_ARM_N, UPD_CI_REQ_MAX), "ARM fits the slave buffer");
 STATIC_ASSERT(UPD_LE(CI_ST_N, UPP_REPLY_MAX), "a status reply fits the slave buffer");
 STATIC_ASSERT(UPD_LE(UPD_CI_OUT_MAX, UPP_CI_BUF), "the reply fits the slave buffer");
-STATIC_ASSERT(UPD_EQ(UPD_IH_OFF_BUILD, UPD_IH_OFF_VERSION + 4u), "version and build adjoin");
+STATIC_ASSERT(UPD_EQ(UPD_IH_OFF_BUILD, UPD_IH_OFF_VERSION + BE32_LEN), "version and build adjoin");
 STATIC_ASSERT(UPD_EQ(UPD_IH_OFF_CHIP, UPD_IH_OFF_BOARD + 1u) &&
-		      UPD_EQ(UPD_IH_OFF_VARIANT, UPD_IH_OFF_BOARD + 2u),
+		      UPD_EQ(UPD_IH_OFF_VARIANT, UPD_IH_OFF_CHIP + 1u),
 	      "board, chip and variant adjoin");
 STATIC_ASSERT(UPD_EQ(UPDL_PAGE % UPP_DATA_UNIT, 0u), "a data unit crosses no page");
 
@@ -95,7 +110,7 @@ static void ci_frame(uint8_t n)
 
 	upd_ci.out[0] = UPP_CI_DEST;
 	upd_ci.out[1] = (uint8_t)(UPP_CI_LEN | n);
-	upd_ci.out_n = (uint8_t)(n + 2u);
+	upd_ci.out_n = (uint8_t)(n + CI_FRAME_HEAD);
 	for (upd_ci.i = 0u; upd_ci.i < upd_ci.out_n; upd_ci.i++)
 		cs ^= upd_ci.out[upd_ci.i];
 	upd_ci.out[upd_ci.out_n] = cs;
@@ -103,7 +118,7 @@ static void ci_frame(uint8_t n)
 }
 
 /* where the status data goes */
-#define CI_SD (upd_ci.out + 2u + UPD_CI_REPLY_HEAD)
+#define CI_SD (upd_ci.out + CI_FRAME_HEAD + UPD_CI_REPLY_HEAD)
 
 static void ci_put_id(uint8_t at, uint8_t kind)
 {
@@ -130,7 +145,7 @@ static void ci_put_held(uint8_t at, uint8_t slot)
 /* the status data of offset upd_ci.v; returns its bytes, 0 for an offset without data */
 static uint8_t ci_status_data(void)
 {
-	upd_fill(CI_SD, 0xFFu, CI_ST_N);
+	upd_fill(CI_SD, U8_MAX, CI_ST_N);
 	/* if-chain, not a switch: a switch table is an indirect jump, which banked code may not
 	 * hold (gate_xbank X4)
 	 */
@@ -148,21 +163,20 @@ static uint8_t ci_status_data(void)
 	}
 	if ((uint16_t)upd_ci.v == UPP_ST_IDS) {
 		upd_put32(CI_SD, &upd_ci.id);
-		ci_put_id(4u, UPD_LG_CONFIRMED);
+		ci_put_id(CI_ST_2ND, UPD_LG_CONFIRMED);
 		return CI_ST_N;
 	}
 	if ((uint16_t)upd_ci.v == UPP_ST_SESSION) {
 		CI_SD[0] = upd_ci.state;
 		CI_SD[1] = upd_ci.slot;
 		CI_SD[2] = upd_ci.err;
-		upd_put32(CI_SD + 3u, &upd_ci.len); /* the length's 3 low bytes after the free slot
-						     */
+		upd_put32(CI_SD + CI_ST_LEN, &upd_ci.len); /* its 3 low bytes */
 		CI_SD[3] = upd_free_slot();
 		return CI_ST_N;
 	}
 	if ((uint16_t)upd_ci.v == UPP_ST_STAGED) {
 		ci_put_held(0u, UPD_SLOT_A);
-		ci_put_held(4u, UPD_SLOT_B);
+		ci_put_held(CI_ST_2ND, UPD_SLOT_B);
 		return CI_ST_N;
 	}
 	/* a sector CRC: armed, and the sector starts inside the armed length */
@@ -199,12 +213,12 @@ static uint16_t ci_crc16(void)
 	static uint16_t XDATA c;
 	static uint8_t XDATA b;
 
-	c = 0xFFFFu;
+	c = CI_CRC_INIT;
 	for (upd_ci.i = CI_OFF; upd_ci.i < upd_ci.n - CI_CRC_N; upd_ci.i++) {
 		c ^= (uint16_t)upd_ci.req[upd_ci.i] << 8;
-		for (b = 0u; b < 8u; b++) {
-			if (c & 0x8000u)
-				c = (uint16_t)((c << 1) ^ 0x1021u);
+		for (b = 0u; b < CI_CRC_BITS; b++) {
+			if (c & CI_CRC_TOP)
+				c = (uint16_t)((c << 1) ^ CI_CRC_POLY);
 			else
 				c = (uint16_t)(c << 1);
 		}
@@ -221,7 +235,7 @@ static void ci_data(void)
 	/* data bytes: whole units, at least one */
 	upd_ci.k = (uint8_t)(upd_ci.n - CI_DATA_AT - CI_CRC_N);
 	if (upd_ci.n < CI_DATA_AT + CI_CRC_N + UPP_DATA_UNIT || upd_ci.k % UPP_DATA_UNIT != 0u ||
-	    ci_crc16() != U16(upd_ci.req[upd_ci.n - 2u], upd_ci.req[upd_ci.n - 1u])) {
+	    ci_crc16() != U16(upd_ci.req[upd_ci.n - CI_CRC_N], upd_ci.req[upd_ci.n - 1u])) {
 		upd_ci.err = UPP_ERR_CRC;
 		return;
 	}
@@ -240,7 +254,7 @@ static void ci_data(void)
 	upd_ci.a += upd_ci.v;
 	upd_fl_read(upd_ci.a, upd_ci.buf, upd_ci.k);
 	for (upd_ci.i = 0u; upd_ci.i < upd_ci.k; upd_ci.i++)
-		if (upd_ci.buf[upd_ci.i] != 0xFFu &&
+		if (upd_ci.buf[upd_ci.i] != U8_MAX &&
 		    upd_ci.buf[upd_ci.i] != upd_ci.req[CI_DATA_AT + upd_ci.i]) {
 			upd_ci.err = UPP_ERR_NOT_ERASED; /* nothing written */
 			return;
@@ -271,15 +285,15 @@ static void ci_arm(void)
 {
 	if (upd_ci.n != CI_ARGS + CI_ARM_N || upd_ci.req[CI_ARGS] != UPP_ARM_MAGIC0 ||
 	    upd_ci.req[CI_ARGS + 1u] != UPP_ARM_MAGIC1 ||
-	    upd_ci.req[CI_ARGS + 2u] != UPP_ARM_MAGIC2 ||
-	    upd_ci.req[CI_ARGS + 3u] != UPP_ARM_MAGIC3) {
+	    upd_ci.req[CI_ARGS + BE32_15_8] != UPP_ARM_MAGIC2 ||
+	    upd_ci.req[CI_ARGS + BE32_7_0] != UPP_ARM_MAGIC3) {
 		upd_ci.err = UPP_ERR_MAGIC;
 		return;
 	}
 	upd_ci.v = 0u;
-	upd_get32(&upd_ci.v, upd_ci.req + CI_ARGS + 4u);
-	upd_ci.v &= 0xFFFFFFUL; /* the slot byte above the 3 length bytes */
-	upd_ci.k = upd_ci.req[CI_ARGS + 4u];
+	upd_get32(&upd_ci.v, upd_ci.req + CI_ARGS + CI_ARM_SLOT);
+	upd_ci.v &= CI_ARM_LENM; /* the slot byte above the 3 length bytes */
+	upd_ci.k = upd_ci.req[CI_ARGS + CI_ARM_SLOT];
 	/* the same ARM again: a resent message */
 	if (upd_ci.state == UPP_SS_ARMED && upd_ci.k == upd_ci.slot && upd_ci.v == upd_ci.len)
 		return;

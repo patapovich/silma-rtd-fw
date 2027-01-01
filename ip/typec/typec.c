@@ -27,14 +27,18 @@
 #define FIELD_ON  1u
 
 /*
- * VBUS present: channel 0 above the factory boot's VBUS-on threshold (the threshold pair of
- * the set-up, 161 = 3.8 V in the converter scale of the open fact on that scale, the USB-C
- * sink's VBUS-present level). The 10-bit result is split over two registers: bits 9:2 and 1:0.
+ * VBUS: channel 0 against two levels, present above 3.8 V (typec_vbus_on, in the chip's own
+ * converter scale) and then gone below 3.7 V, the factory firmware's levels, and two results in a
+ * row on the other side of the level in use: one bad result and a voltage that crawls over a level
+ * change nothing. The 10-bit result is split over two registers: bits 9:2 and 1:0; every level fits
+ * 8 bits, a code above them counts as FF.
  */
-#define VBUS_ON      161u
+#define VBUS_SAMPLES 2u
+#define VBUS_GAP_MV  100ul
+#define VBUS_GAP     VBUS_NOM_CODE(VBUS_GAP_MV) /* 0.1 V in codes */
 #define VBUS_LO_BITS TYPEC_ADC_CH0_LO_ADC_A0_DATA_WIDTH
-#define VBUS_ON_HI   (VBUS_ON >> VBUS_LO_BITS)                     /* vbus-split */
-#define VBUS_ON_LO   (VBUS_ON & TYPEC_ADC_CH0_LO_ADC_A0_DATA_MASK) /* vbus-split */
+#define VBUS_CODE_M  0xFFu                         /* the top of a byte */
+#define VBUS_HI_MAX  (VBUS_CODE_M >> VBUS_LO_BITS) /* vbus-split */
 
 /*
  * Timeouts: a transmit with its retries ends within a few ms (about 1 ms per
@@ -80,7 +84,7 @@
  * struct typec_port - the port driver
  * @st: TYPEC_*
  * @tx: TX_* in flight
- * @vbus_gone: in TYPEC_HARD_RESET: VBUS went below the present level
+ * @vbus_gone: in TYPEC_HARD_RESET: VBUS was gone since its start
  * @fsm_left: in TYPEC_HARD_RESET: the state machine left the attached state
  * @rev: the revision the retry count was set for (PD_REV_*)
  * @fsm: the state machine register of this pass
@@ -92,6 +96,8 @@
  *      @wait names
  * @talk: USB PD talks: an attach, a message or a hard reset since @t_talk (TALK_MS)
  * @wait: detached: WAIT_* or ARMED_SINK
+ * @vbus_up: VBUS counts as present
+ * @vbus_n: results in a row that say the other
  * @rx: the message being handed in
  * @lanes: the pin assignment the combo PHY's lanes are set for (PD_PIN_*), 0 = not set
  *
@@ -115,6 +121,8 @@ static struct typec_port {
 	uint8_t lanes;
 	uint8_t pin; /* the configured pin assignment (PD_PIN_*) */
 	uint8_t wait;
+	uint8_t vbus_up;
+	uint8_t vbus_n;
 } XDATA tc;
 
 /*
@@ -163,6 +171,8 @@ static void flags_clear(void)
  * then connecting. Dual role with try-sink, the factory boot's value (the reference
  * build toggles 01 / 04 with it on an empty port); Silma never sources VBUS: only
  * the attached-sink state counts as attached. The done and detach interrupts are off (polled).
+ * No wait between the writes: no false level came on the board. The level change
+ * flags do go up once at a start with no level there: nothing may act on them alone.
  * None of this runs unless the set-up table's first write took the CC block out of reset
  *. With ARMED_SINK set the role is sink only: the port shows its Rd all the
  * time (detached_pass()).
@@ -203,6 +213,22 @@ static void fsm_arm(void)
 			    TYPEC_CC_FSM_CTRL_W1C_MASK);
 }
 
+/*
+ * The converter's own comparators of channel 0, on and off level (bits 9:2, then 1:0), which the
+ * attach state machine may look at (its VBUS detection is on): as the factory firmware keeps them,
+ * both at the level in use.
+ */
+static void vbus_compare(uint8_t code)
+{
+	uint8_t hi = code >> VBUS_LO_BITS;
+	uint8_t lo = code & TYPEC_ADC_CH0_LO_ADC_A0_DATA_MASK;
+
+	reg_wr(TYPEC_ADC_CH0_ON_HI_REG, hi);
+	reg_wr(TYPEC_ADC_CH0_ON_LO_REG, lo);
+	reg_wr(TYPEC_ADC_CH0_OFF_HI_REG, hi);
+	reg_wr(TYPEC_ADC_CH0_OFF_LO_REG, lo);
+}
+
 void typec_setup(void) BANKED
 {
 	/*
@@ -211,8 +237,11 @@ void typec_setup(void) BANKED
 	 */
 	chip_typec_setup();
 	typec_trim();
+	vbus_compare(typec_vbus_on);
 	flags_clear();
 	tc.wait = WAIT_NONE;
+	tc.vbus_up = 0u;
+	tc.vbus_n = 0u;
 	fsm_arm();
 	pd_sink_init(&board_pd_cfg);
 	tc.tx = TX_IDLE;
@@ -267,16 +296,6 @@ static uint8_t pin_cc1(void)
 {
 	if ((uint8_t)(tc.fsm & TYPEC_CC_FSM_STATE_HW_CC_PORT_SEL_MASK) ==
 	    TYPEC_CC_FSM_STATE_HW_CC_PORT_SEL_CC_PIN1)
-		return 1u;
-	return 0u;
-}
-
-/* VBUS above the present level */
-static uint8_t vbus_present(void)
-{
-	if (tc.vbus_hi > VBUS_ON_HI)
-		return 1u;
-	if (tc.vbus_hi == VBUS_ON_HI && tc.vbus_lo > VBUS_ON_LO)
 		return 1u;
 	return 0u;
 }
@@ -350,6 +369,7 @@ static void talk_start(void)
 
 static void attach(void)
 {
+	vbus_compare(typec_vbus_on - VBUS_GAP);
 	attach_blocks();
 	talk_start();
 	pd_sink_attach(tc.now);
@@ -364,6 +384,7 @@ static void attach(void)
 static void detach(void)
 {
 	chip_typec_detach();
+	vbus_compare(typec_vbus_on);
 	pd_sink_detach();
 	tc.tx = TX_IDLE;
 	tc.st = TYPEC_DETACHED;
@@ -460,7 +481,7 @@ static void tx_check(void)
 /* attached: results, received messages, timers */
 static void attached_pass(void)
 {
-	if (!fsm_attached() || !vbus_present()) {
+	if (!fsm_attached() || tc.vbus_up == 0u) {
 		detach();
 		return;
 	}
@@ -502,11 +523,11 @@ static void hard_reset_pass(void)
 
 	if (typec_pd_rx(&tc.rx) && msg_kind(&tc.rx) == (KIND_DATA | PD_DATA_SRC_CAP))
 		caps = 1u;
-	if (!vbus_present())
+	if (tc.vbus_up == 0u)
 		tc.vbus_gone = 1u;
 	if (!fsm_attached())
 		tc.fsm_left = 1u;
-	if (fsm_attached() && vbus_present() &&
+	if (fsm_attached() && tc.vbus_up != 0u &&
 	    (caps != 0u || tc.vbus_gone != 0u || (uint16_t)(tc.now - tc.t0) >= HR_VBUS_MS)) {
 		if (tc.fsm_left != 0u) {
 			attach_blocks();
@@ -557,15 +578,35 @@ static void lanes_pass(void)
 /*
  * VBUS of this pass. The converter keeps a channel's result until its valid flag is written 1
  * (P7F.02): the pair is read while the flag holds it still, then the flag is
- * cleared for the next conversion. Without a new result the last one stays.
+ * cleared for the next conversion. Without a new result everything stays.
  */
 static void vbus_read(void)
 {
+	uint8_t code = VBUS_CODE_M;
+	uint8_t up = 0u;
+
 	if (reg_ftest(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0) == 0u)
 		return;
 	tc.vbus_hi = reg_frd(TYPEC_ADC_CH0_HI_ADC_A0_DATA);
 	tc.vbus_lo = reg_frd(TYPEC_ADC_CH0_LO_ADC_A0_DATA);
 	reg_clear(TYPEC_ADC_VALID_ADC_OUTPUT_VALID_0);
+	if (tc.vbus_hi <= VBUS_HI_MAX)
+		code = (uint8_t)(tc.vbus_hi << VBUS_LO_BITS) | tc.vbus_lo;
+	if (tc.vbus_up != 0u) {
+		if (code >= (uint8_t)(typec_vbus_on - VBUS_GAP))
+			up = 1u;
+	} else if (code > typec_vbus_on) {
+		up = 1u;
+	}
+	if (up == tc.vbus_up) {
+		tc.vbus_n = 0u;
+		return;
+	}
+	tc.vbus_n++;
+	if (tc.vbus_n >= VBUS_SAMPLES) {
+		tc.vbus_up = up;
+		tc.vbus_n = 0u;
+	}
 }
 
 /*
@@ -598,7 +639,7 @@ static void detached_pass(void)
 		}
 		return;
 	}
-	if (vbus_present() == 0u) {
+	if (tc.vbus_up == 0u) {
 		if (tc.wait == ARMED_SINK) {
 			tc.wait = WAIT_NONE;
 			fsm_arm();
@@ -625,7 +666,7 @@ void typec_pass(uint16_t now) BANKED
 	tc.fsm = reg_rd(TYPEC_CC_FSM_STATE_REG);
 	vbus_read();
 	if (tc.st == TYPEC_DETACHED) {
-		if (fsm_attached() && vbus_present())
+		if (fsm_attached() && tc.vbus_up != 0u)
 			attach();
 		else
 			detached_pass();

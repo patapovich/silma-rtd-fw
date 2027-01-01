@@ -15,14 +15,18 @@
 #include "lib/upd.h"
 #include "lib/upd_proto.h"
 
-/* DDC/CI 1.1 reply: 6E, length, payload, checksum; the status reply payload is E4, offset (2), data
+/*
+ * reply: 6E, length, payload, checksum; the status reply payload is E4, offset (2), data
  */
 #define UPD_CI_REPLY_HEAD 3u /* E4 and the offset */
 #define UPD_CI_OUT_MAX    (2u + UPD_CI_REPLY_HEAD + UPP_REPLY_MAX + 1u)
-/* the longest request payload that fits the slave buffer: length byte and checksum beside it */
+/*
+ * the longest request payload that fits the slave buffer: length byte and checksum beside
+ * it
+ */
 #define UPD_CI_REQ_MAX (UPP_CI_BUF - 2u)
 
-/* upd_ci_serve() results */
+/* upd_ci_serve results */
 #define UPD_CI_NOT_MINE 0u /* not an update message: the caller treats it as before */
 #define UPD_CI_TAKEN    1u /* taken; no reply (a host read sees the null message) */
 #define UPD_CI_REPLY    2u /* taken; the reply is upd_ci.out[0..upd_ci.out_n - 1] */

@@ -85,8 +85,8 @@ uint16_t info_clock_mhz_x10(uint32_t pixel_khz) BANKED;
 uint8_t info_scaler_delay(struct info_delay XDATA *d) BANKED;
 
 /*
- * Digit cell codes of info_digits() / info_dash(): 0..9 = that digit; the page generator gives
- * every live digit cell of a page a cell for each code (spec/osd/menu.tsv vkind live)
+ * digit cell codes of info_digits / info_dash: 0..9 = that digit; the page generator
+ * gives every live digit cell of a page a cell for each code (spec/osd/menu.tsv vkind live)
  */
 #define INFO_X100            100u /* a value in hundredths: whole part / 100, fraction % 100 */
 #define INFO_X10             10u  /* a value in tenths: whole part / 10, fraction % 10 */

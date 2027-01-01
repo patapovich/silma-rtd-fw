@@ -63,7 +63,7 @@ struct vga_row {
 /* the formulas are not asked below 15 kHz, where the blank of GTF has no end */
 #define HF_MIN 150u
 
-/* a rate of 100 Hz steps over the lines of a frame, in 0.1 Hz */
+/* (unit conversion): a rate of 100 Hz steps over the lines of a frame, in 0.1 Hz */
 #define VF_PER_HF 1000ul
 
 /*
@@ -82,6 +82,7 @@ struct vga_row {
 #define CELL_MASK     0xFFF8u /* whole characters */
 #define BACK_US       550u    /* V sync and back porch */
 #define US_PER_HF     10000u  /* line time in us = this / rate in 100 Hz */
+#define HALF          2u      /* half a step is added to round */
 #define CVT_FRONT     3u
 #define GTF_FRONT     1u
 #define GTF_SYNC      3u
@@ -93,14 +94,15 @@ struct vga_row {
  * V sync width in lines and the aspect it stands for. 7 lines are 15:9, but 5:4 with
  * 1024 lines: that row follows and is reached by its height only
  */
+#define ASPECTS \
+	{ { 4u, 4u, 3u }, { 5u, 16u, 9u }, { 6u, 16u, 10u }, { 7u, 15u, 9u }, { 7u, 5u, 4u } }
 static const struct {
 	uint8_t v_sync;
 	uint8_t w;
 	uint8_t h;
-} CODE aspects[] = {
-	{ 4u, 4u, 3u }, { 5u, 16u, 9u }, { 6u, 16u, 10u }, { 7u, 15u, 9u }, { 7u, 5u, 4u },
-};
+} CODE aspects[] = ASPECTS;
 
+/* the row of 15:9 in it, and the lines that make it 5:4 */
 #define ASPECT_15_9 3u
 #define LINES_5_4   1024u
 
@@ -110,14 +112,17 @@ static const struct {
  * measured to 0.3 % can be off
  */
 #define HEIGHT_SLACK 3u
+#define SIZES                                                                           \
+	{                                                                               \
+		{ 480u, 640u },   { 600u, 800u },   { 720u, 1280u },  { 768u, 1024u },  \
+		{ 800u, 1280u },  { 864u, 1152u },  { 900u, 1440u },  { 960u, 1280u },  \
+		{ 1024u, 1280u }, { 1050u, 1400u }, { 1080u, 1920u }, { 1200u, 1600u }, \
+		{ 1440u, 1920u }, { 1536u, 2048u },                                     \
+	}
 static const struct {
 	uint16_t height;
 	uint16_t width;
-} CODE sizes[] = {
-	{ 480u, 640u },   { 600u, 800u },   { 720u, 1280u },  { 768u, 1024u },  { 800u, 1280u },
-	{ 864u, 1152u },  { 900u, 1440u },  { 960u, 1280u },  { 1024u, 1280u }, { 1050u, 1400u },
-	{ 1080u, 1920u }, { 1200u, 1600u }, { 1440u, 1920u }, { 1536u, 2048u },
-};
+} CODE sizes[] = SIZES;
 
 /* the search's scratch: XDATA members cost no internal RAM */
 static struct {
@@ -221,13 +226,13 @@ static void long_blank(void)
 		vm.blank = DUTY_MIN;
 	vm.l = (uint32_t)vm.o.width * vm.blank / (DUTY_ONE - vm.blank);
 	if (vm.gtf)
-		vm.l += BLANK_CELL / 2u;
+		vm.l += BLANK_CELL / HALF;
 	vm.blank = (uint16_t)vm.l & BLANK_MASK;
 	vm.o.h_total = vm.o.width + vm.blank;
 	vm.h_sync = (uint16_t)((uint32_t)vm.o.h_total * SYNC_PER_LINE / PERCENT);
 	if (vm.gtf)
-		vm.h_sync += CELL / 2u;
-	vm.o.h_start = vm.blank / 2u + (vm.h_sync & CELL_MASK);
+		vm.h_sync += CELL / HALF;
+	vm.o.h_start = vm.blank / HALF + (vm.h_sync & CELL_MASK);
 }
 
 /*
@@ -246,7 +251,7 @@ static uint8_t from_formula(void)
 		vm.blank = lines_of(RB_BLANK_US) + 1u;
 	} else if (vm.gtf) {
 		front = GTF_FRONT;
-		vm.l = (uint32_t)vm.m.hf * BACK_US + US_PER_HF / 2u;
+		vm.l = (uint32_t)vm.m.hf * BACK_US + US_PER_HF / HALF;
 		vm.blank = (uint16_t)(vm.l / US_PER_HF) + front;
 	} else {
 		vm.blank = lines_of(BACK_US) + 1u + front;

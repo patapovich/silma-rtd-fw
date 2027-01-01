@@ -8,12 +8,14 @@
 #include "lib/vga_clk.h"
 #include "chip/chip.h"
 
-/* line rate in 100 Hz x clocks of a line over this = kHz */
+/* (unit conversion): line rate in 100 Hz x clocks of a line over this = kHz */
 #define HF_PER_KHZ 10u
 /* below this sampling clock the VCO runs at four times it, else at twice */
-#define SLOW_KHZ 100000ul
+#define SLOW_KHZ       100000ul
+#define VCO_SHIFT_SLOW 2u
 /* the input is divided by 2 below this VCO clock */
 #define N_ONE_KHZ 120000ul
+#define N_TWO     2u
 /* K has 4 bits behind the point of M: x is M in 1/1024 */
 #define X_BITS 10u
 #define X_MASK 0x3FFu
@@ -22,8 +24,8 @@
 #define K_MASK 0x0Fu
 
 /*
- * charge pump: current = M x this / divider in 0.1 uA; a larger resistor of the loop filter takes
- * less current. Its code counts 2.5 uA steps from 2.5 uA, bit 4 doubles
+ * charge pump: current = M x this / divider in 0.1 uA; a larger resistor of the
+ * loop filter takes less current. Its code counts 2.5 uA steps from 2.5 uA, bit 4 doubles
  */
 #define ICP_PER_M    31400ul
 #define ICP_STEP     25u
@@ -61,14 +63,17 @@
 #define HF_ROUND   5u /* half of HF_PER_KHZ */
 #define P_BYTE     0xFFu
 
-/* the proportional code has 8 bits; multiplier code 1 + the bits over 8, each with its shift */
+/*
+ * the proportional code has 8 bits; multiplier code 1 + the bits over 8, each
+ * with its shift
+ */
 #define P_BITS   8u
 #define P_TIMES4 3u /* codes 2 to 4: x 4 each, the later ones x 2: shifts 0 2 4 6 7 8 9 */
 #define P_LAST   6u
 
 /*
- * the edge that latches H sync: it must keep away from the edge of H by this many phase steps of
- * 64; H arrives CHIP_VGA_PATH_NS64 / 64 ns behind the clock's zero phase
+ * the edge that latches H sync: it must keep away from the edge of H by this many
+ * phase steps of 64; H arrives CHIP_VGA_PATH_NS64 / 64 ns behind the clock's zero phase
  */
 #define PHASES      64u
 #define PHASE_MASK  0x3Fu
@@ -80,8 +85,8 @@
 #define EDGE_FALL_1 3u
 
 /*
- * a move of the running clock: M in the bits from 24 on, K in the four below, then the loop's sum
- * without its last two bits: 2^22 of the sum are one step of K
+ * a move of the running clock: M in the bits from 24 on, K in the four below,
+ * then the loop's sum without its last two bits: 2^22 of the sum are one step of K
  */
 #define V_M_SHIFT   24u
 #define V_K_SHIFT   20u
@@ -165,8 +170,8 @@ void vga_clk_div(struct vga_clk XDATA *c) BANKED
 
 	vc.f = (uint32_t)c->hf * c->h_total / HF_PER_KHZ;
 	c->slow = vc.f < SLOW_KHZ;
-	vc.f <<= c->slow ? 2u : 1u; /* the VCO's clock from here on */
-	c->n = vc.f >= N_ONE_KHZ ? 1u : 2u;
+	vc.f <<= c->slow ? VCO_SHIFT_SLOW : 1u; /* the VCO's clock from here on */
+	c->n = vc.f >= N_ONE_KHZ ? 1u : N_TWO;
 	vc.a = (vc.f * c->n << X_BITS) / CHIP_XTAL_KHZ;
 	x = (uint16_t)vc.a;
 	c->m = (uint8_t)(x >> X_BITS);

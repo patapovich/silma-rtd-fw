@@ -254,7 +254,7 @@ def main():
                 '0x%05X %s' % (h[0], h[2]) for h in fmap['protect'])))
     if man is not None:
         mf = json.loads(man).get('flash')
-        want = {'board': board, 'jedec': fmap['jedec'], 'size': '0x%X' % fmap['size'],
+        want = {'board': board, 'jedec': fmap['jedec'], 'parts': fmap['parts'], 'size': '0x%X' % fmap['size'],
                 'protect': [{'start': '0x%05X' % s, 'size': '0x%X' % n, 'reason': r, 'writer': w}
                             for s, n, r, w in fmap['protect']]}
         if mf != want:
@@ -481,7 +481,7 @@ def check_l1b(out, name, board, fmap, bt, maddr, mb, cend):
         else:
             info.append('B10 PROTECT  sectors off %s (L1b map)' % ', '.join('0x%05X %s' % (h[0], h[2]) for h in fmap['protect']))
     if man is not None:
-        want = {'board': board, 'jedec': fmap['jedec'], 'size': '0x%X' % fmap['size'], 'layout': 'l1b',
+        want = {'board': board, 'jedec': fmap['jedec'], 'parts': fmap['parts'], 'size': '0x%X' % fmap['size'], 'layout': 'l1b',
                 'protect': [{'start': '0x%05X' % s0, 'size': '0x%X' % n0, 'reason': r, 'writer': w}
                             for s0, n0, r, w in fmap['protect']]}
         if m.get('flash') != want:

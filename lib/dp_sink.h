@@ -20,6 +20,7 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
 
+/* where a training is */
 #define DP_SINK_IDLE 0u
 #define DP_SINK_CR   1u
 #define DP_SINK_EQ   2u

@@ -3,10 +3,10 @@
 /*
  * Video timing comparisons (lib/video_timing.h). Pure: no register, no state. Build-time chip
  * constants, as in lib/tmds_rate.c: video_timing_counting() takes the measure clock
- * (CHIP_MEAS_CLK_KHZ) and its halving edge (CHIP_MEAS_DIV2_100KHZ) from chip/chip.h, the chip of
- * the build; no other chip value and no register is used here. Preconditions (enforced by
- * svc_hdmi: YCbCr -> E_FMT_CS, deep colour -> E_FMT_DEPTH): 8-bit colour, TMDS clock = pixel clock
- * (design:hdmi-deep: the caller hands in the pixel clock's count).
+ * (CHIP_MEAS_CLK_KHZ) from chip/chip.h, the chip of the build; no other chip value and no register
+ * is used here. Preconditions (enforced by svc_hdmi: YCbCr -> E_FMT_CS, deep colour ->
+ * E_FMT_DEPTH): 8-bit colour, TMDS clock = pixel clock (design:hdmi-deep: the caller hands in the
+ * pixel clock's count).
  */
 #include "chip/chip.h"
 #include "lib/long_div.h"
@@ -164,7 +164,7 @@ bool video_window_fits(const struct video_window XDATA *w,
  * design:measure (reference build run-time monitor step): a counting pop has an H period above 0, a
  * V period longer than its active height, an H total longer than its active width, and H total x
  * line rate equal to the detector's clock within the tolerance. Line rate = CHIP_MEAS_CLK_KHZ / H
- * period, the measure clock halved above CHIP_MEAS_DIV2_100KHZ (seq/rx_measure.tsv step 15).
+ * period, at every clock: the halved path changes the pixel counts alone (measure_read()).
  * Precondition (enforced by svc_hdmi): 8-bit colour, TMDS clock = pixel clock. Context: main
  * (writes the long division's operands, lib/long_div.h).
  *
@@ -181,10 +181,7 @@ bool video_timing_counting(const struct video_timing XDATA *t, uint16_t count,
 	 * the long division (lib/long_div.h); its operands also hold the 32-bit steps after it, so
 	 * the compiler needs no temporaries in internal RAM for them
 	 */
-	if (rate_100khz >= CHIP_MEAS_DIV2_100KHZ)
-		LDIV.n = t->h_total * (CHIP_MEAS_CLK_KHZ >> 1);
-	else
-		LDIV.n = t->h_total * CHIP_MEAS_CLK_KHZ;
+	LDIV.n = t->h_total * CHIP_MEAS_CLK_KHZ;
 	LDIV.d = t->h_period;
 	long_div_far(); /* LDIV.q: H total x line rate, kHz */
 	LDIV.d = rate_100khz * KHZ_PER_100KHZ;

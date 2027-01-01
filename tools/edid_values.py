@@ -3,7 +3,7 @@
 """edid_values.py - the numbers of a board's EDID description and the EDID bytes they make (design:edid-caps).
 
 values() resolves every row of spec/edid.tsv to an integer (str: rows stay text). The list is the same for every board; the
-product code and the name (value `monitor`) are the board's own, from spec/monitors.tsv. An expr: row is a formula over
+product code, the name, the options of the HDMI block and its fastest TMDS clock (value `monitor`) are the board's own, from spec/monitors.tsv. An expr: row is a formula over
   - other rows of the same file (dtd.0.h_active) and macros of lib/edid_gen.h,
   - panel.NAME: a number that the panel's file hw/panels/<panel>.conf gives (PANEL of tools/silmalib/values.py),
   - limit.NAME: a row of the panel's mode policy limits spec/video/panel_limits.tsv, with the number of the same file,
@@ -28,7 +28,8 @@ import target  # noqa: E402
 from silmalib import conf, values as panel_values  # noqa: E402
 
 SPEC = 'spec/edid.tsv'        # the list, for every board
-MONITORS = 'spec/monitors.tsv'  # product code and name of each board
+MONITORS = 'spec/monitors.tsv'  # product code, name and HDMI limits of each board
+OWN = {'product': 'product', 'name': 'name', 'hdmi_options': 'hdmi_options', 'hdmi_max_tmds_5mhz': 'max_tmds_5mhz'}     # row of the list: column of MONITORS
 BLOCK = 128                   # bytes of one EDID block
 DESC = 18                     # bytes of one descriptor
 NAME = re.compile(r'[A-Za-z_]\w*(?:\.\w+)*')
@@ -66,21 +67,21 @@ def value_column(path):
 
 
 def monitors(root):
-    """{board: {'product': value text, 'name': value text}} of spec/monitors.tsv"""
+    """{board: {row of the list: value text}} of spec/monitors.tsv"""
     with open(os.path.join(root, MONITORS), encoding='utf-8') as f:
         rows = list(csv.DictReader((ln for ln in f if not ln.startswith('#')), delimiter='\t'))
-    out = {r['board']: {'product': r['product'], 'name': 'str:' + r['name']} for r in rows}
+    out = {r['board']: {p: ('str:' if p == 'name' else '') + r[c] for p, c in OWN.items()} for r in rows}
     if len(out) != len(rows) or len({int(v['product'], 0) for v in out.values()}) != len(rows):
         die('%s: a board or a product code twice' % MONITORS)
     return out
 
 
 def own_words(root, board, rows):
-    """@rows {path: value text} with the board's own product code and name where they say `monitor`"""
+    """@rows {path: value text} with the board's own values where they say `monitor`"""
     own = monitors(root).get(board)
     marked = {p for p, v in rows.items() if v == 'monitor'}
-    if marked != {'product', 'name'}:
-        die('%s: the rows product and name say monitor, and no other: %s' % (SPEC, ', '.join(sorted(marked))))
+    if marked != set(OWN):
+        die('%s: the rows %s say monitor, and no other: %s' % (SPEC, ', '.join(OWN), ', '.join(sorted(marked))))
     return dict(rows, **own) if own else die('%s has no row for the board %s: a product code no other board has, and a name' % (MONITORS, board))
 
 
@@ -294,7 +295,7 @@ def cta_block(v):
     data = [2 * 32 + field('n_vics', v['n_vics'], 5)] + [b('vics.%d' % i) for i in range(v['n_vics'])]
     tmds = b('hdmi_max_tmds_5mhz')
     data += [3 * 32 + (7 if tmds else 5), 0x03, 0x0C, 0x00, b('hdmi_phys_a'), b('hdmi_phys_b')]
-    data += [0, tmds] if tmds else []
+    data += [b('hdmi_options'), tmds] if tmds else []
     if v['amd_vrr_max_hz']:
         data += [3 * 32 + 8, 0x1A, 0x00, 0x00, 1, 1, b('amd_vrr_min_hz'), b('amd_vrr_max_hz'), 0]
     if v['hf_vrr_min_hz'] > HF_VRR_MIN_TOP or 0 < v['hf_vrr_max_hz'] < HF_VRR_MAX_LOW:

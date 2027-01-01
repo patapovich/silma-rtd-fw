@@ -7,7 +7,7 @@
  */
 #include "lib/upd.h"
 
-/* Rounds of the decision per boot: install, fall back, install the fallback, start */
+/* rounds of the decision per boot: install, fall back, install the fallback, start */
 #define UPD_BOOT_STEPS 4u
 
 /* The log entries the decision reads */

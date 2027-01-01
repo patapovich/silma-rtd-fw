@@ -24,7 +24,7 @@ static const uint8_t CODE gain[] = {
 #define PUMP_MUL   4u
 #define PUMP_SUB   5u
 #define PUMP_DIV   10u
-#define PUMP_MAX   7u /* three bits */
+#define PUMP_MAX   ((1u << 3) - 1u) /* three bits */
 
 uint8_t sclk_pump(uint8_t m, uint8_t at) BANKED
 {

@@ -6,14 +6,14 @@
  */
 #include "lib/mccs.h"
 
-/* DDC/CI 1.1 host write after the source byte: length byte, payload, checksum */
+/* host write after the source byte: length byte, payload, checksum */
 #define REQ_LEN_AT  0u /* length byte */
 #define REQ_OP_AT   1u /* opcode, the first payload byte */
 #define REQ_ARG_AT  2u /* first byte after the opcode: VCP code or offset high byte */
 #define REQ_VAL_AT  3u /* Set VCP: value high byte (low byte after it) */
 #define REQ_OFFL_AT 3u /* capabilities: offset low byte */
 
-/* DDC/CI 1.1 reply: 6E, length byte, payload, checksum */
+/* reply: 6E, length byte, payload, checksum */
 #define REPLY_LEN_AT 1u /* length byte */
 #define REPLY_HEAD   2u /* bytes before the payload: 6E and the length byte */
 

@@ -51,6 +51,7 @@
 /* reply start: reset the data buffer, the MCU writes it */
 #define IIC_BUF_REPLY (DDC_DBG_BUF_CTRL_RST_DATA_BUF_ON | DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MCU)
 
+/* command codes and the gate bits of the allowlists (spec/debug_slave.md) */
 #define CMD_PEEK    0x3Au
 #define CMD_POKE    0x3Bu
 #define CMD_BURST   0xBBu
@@ -108,8 +109,8 @@ volatile __bit k_dbg_open;
 #define ARGS_PEEK    2u /* spec/debug_slave.md 3A: lo hi */
 #define ARGS_BURST   5u /* spec/debug_slave.md BB: hi lo n inc sum */
 #define ARGS_AUXREAD 5u /* spec/debug_slave.md A0: ah am al n sum */
-/* DisplayPort AUX addresses are 20 bits: the high argument byte holds bits 19:16 */
-#define AUX_ADDR_BITS   20u /* DisplayPort AUX address width (DP standard) */
+/* AUX addresses are 20 bits: the high argument byte holds bits 19:16 */
+#define AUX_ADDR_BITS   20u
 #define AUX_ADDR_HI_MAX ((1u << (AUX_ADDR_BITS - 16u)) - 1u) /* bits 19:16 */
 /* bytes of one deferred AUX read: the AR_DATA field of the request block (lib/records.h) */
 #define AUX_READ_MAX AR_DATA_LEN
@@ -284,8 +285,8 @@ inline void int1_auxread(void)
 			aux_req[AR_STATE] = ARS_BAD;
 		} else {
 			aux_req[AR_ADDR] = d_arg[0];
-			aux_req[AR_ADDR + 1u] = d_arg[1];
-			aux_req[AR_ADDR + 2u] = d_arg[2];
+			aux_req[AR_ADDR_MID] = d_arg[1];
+			aux_req[AR_ADDR_LO] = d_arg[2];
 			aux_req[AR_N] = d_arg[3];
 			aux_req[AR_EVENT] = 0u;
 			aux_req[AR_REPLY] = 0u;

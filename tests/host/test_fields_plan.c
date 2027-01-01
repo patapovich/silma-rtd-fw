@@ -90,6 +90,9 @@ static const struct mode modes[] = {
 
 static const struct mode plain = { "1080p60", 148500u, 2200u, 1125u, 1920u, 1080u, 1u, 0u };
 
+/* the picture aspect the source sends: 4:3 fills the panel, 16:9 has the panel's bars */
+static uint8_t pic = POLICY_PIC_4_3;
+
 static void run(uint8_t ev)
 {
 	fake_plan_due = false;
@@ -105,6 +108,7 @@ static void run(uint8_t ev)
 static void input(const struct mode *m)
 {
 	memset(&svc_in, 0, sizeof(svc_in));
+	svc_in.pic_aspect = pic;
 	svc_in.pixel_rep = m->rep;
 	svc_in.field = m->field;
 	svc_in.t.h_total = m->ht;
@@ -207,8 +211,10 @@ int main(void)
 {
 	unsigned int i;
 
-	for (i = 0u; i < ARRAY_SIZE(modes); i++)
-		through(&modes[i]);
+	for (i = 0u; i < 2u * ARRAY_SIZE(modes); i++) {
+		pic = i % 2u == 0u ? POLICY_PIC_16_9 : POLICY_PIC_4_3;
+		through(&modes[i / 2u]);
+	}
 	not_clean();
 	without();
 	return expect_summary("test_fields_plan");

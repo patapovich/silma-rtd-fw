@@ -27,8 +27,8 @@
  * Off-line measure clock, the unit of the H period count (formula key meas_clk): the MCU RUN
  * clock, M2PLL / 4 = 87697 kHz (the measured H period of mode
  * N30 is 1892 counts at 98.6328 MHz / 2128 = 46.350 kHz line rate = 87.69 MHz; mode N60 gives
- * 946 counts at 92.70 kHz, the same). Halved above CHIP_MEAS_DIV2_100KHZ
- * (seq/rx_measure.tsv).
+ * 946 counts at 92.70 kHz, the same). The same above
+ * CHIP_MEAS_DIV2_100KHZ.
  */
 #define CHIP_MEAS_CLK_KHZ CHIP_MCU_RUN_KHZ
 /* hw/chips, this chip's [display]: highest clock the panel's data may ask for */
@@ -91,7 +91,8 @@
 
 /*
  * Off-line measure clock path (seq/rx_measure.tsv): above this TMDS rate the off-line
- * measure takes its clock path halved (not at 329 MHz, halved at 331 MHz).
+ * measure takes its clock path halved (not at 329 MHz, halved at 331 MHz) and
+ * counts H total and H active in pairs of pixels.
  */
 #define CHIP_MEAS_DIV2_100KHZ 3300u
 

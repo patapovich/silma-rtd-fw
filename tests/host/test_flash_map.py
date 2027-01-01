@@ -27,13 +27,14 @@ CONF = os.path.join('hw', 'boards', 'pcb800869.conf')
 CONF_T = os.path.join('hw', 'boards', 'rtd2556t_97.conf')
 PLACES = os.path.join('spec', 'flash', 'places_1mb.tsv')
 WRITE = os.path.join('spec', 'flash', 'write.tsv')
+PROTECT = os.path.join('spec', 'flash', 'protect.tsv')
 IDS = os.path.join('spec', 'update', 'ids.tsv')
 BLOCK = os.path.join('spec', 'hdcp', 'block.tsv')
 BOARD_MD = os.path.join('spec', 'board', 'pcb800869.md')
 BOOT = os.path.join('spec', 'chip', 'rl6492', 'boot.tsv')
 BOOT_T = os.path.join('spec', 'chip', 'rl6432', 'boot.tsv')
 TARGET = os.path.join('spec', 'flash', 'target.tsv')
-SPEC = (CONF, CONF_T, PLACES, WRITE, IDS, BLOCK, BOARD_MD, BOOT, BOOT_T, TARGET, os.path.join('spec', 'flash', 'parts.tsv'),
+SPEC = (CONF, CONF_T, PLACES, WRITE, IDS, BLOCK, BOARD_MD, BOOT, BOOT_T, TARGET, os.path.join('spec', 'flash', 'parts.tsv'), PROTECT,
         os.path.join('spec', 'image.md'), os.path.join('hw', 'schema.conf'))
 fails = 0
 
@@ -263,8 +264,10 @@ with tempfile.TemporaryDirectory() as d:
             ('a window that leaves bank 4 up open', WRITE, 'unlock_sr1\t0x30', 'unlock_sr1\t0x2C', 'not the image'),
             ('a window from the top', WRITE, 'unlock_sr1\t0x30', 'unlock_sr1\t0x10', 'no lower part'),
             ('a loader window over two banks', WRITE, 'loader_unlock_sr1\t0x24', 'loader_unlock_sr1\t0x28', 'loader alone'),
-            ('a part without rows', CONF, 'id 5E 60 14', 'id EF 40 14', 'EF4014'),
-            ('no longest erase', WRITE, 'erase_max_ms', 'erase_ms', 'erase_max_ms'),
+            ('a part nobody has read about', CONF, 'id 5E 60 14', 'id 37 30 14', 'data sheet'),
+            ('a part that keeps every status write', CONF, 'id 5E 60 14', 'id C2 20 14', 'for good'),
+            ('a part that erases too slowly', PROTECT, 'low64k\t01x2\t300\tpcb', 'low64k\t01x2\t501\tpcb', 'longer than'),
+            ('an unknown map', PROTECT, 'ZB25VQ80\tlow64k', 'ZB25VQ80\tlow32k', 'a map'),
             ('a key block over the end of its sector', BLOCK, 'ksv_at\t0xBD8', 'ksv_at\t0xFD8', 'one sector'))):
         r = spec_copy(d, 'head%d' % i)
         replace(r, rel, old, new)

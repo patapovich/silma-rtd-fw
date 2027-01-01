@@ -21,9 +21,9 @@
 #define SLOG_SLOTS        (SLOG_SECTOR_BYTES / SLOG_SLOT_BYTES) /* slots per sector */
 #define SLOG_PAYLOAD      24u                                   /* value bytes of one slot */
 /* values of a save: the record slot 0-23, the extension slot before it 24-47 */
-#define SLOG_VALUES      48u
-#define SLOG_NO_SLOT     0xFFu
-#define SLOG_SECTOR_NONE 0xFFu
+#define SLOG_VALUES      48u /* read by tools/gen_settings.py */
+#define SLOG_NO_SLOT     U8_MAX
+#define SLOG_SECTOR_NONE U8_MAX
 
 /* record and extension bytes (spec/settings/README.md "Layout") */
 #define SLOG_R_KIND     0u
@@ -36,17 +36,19 @@
 #define SLOG_KIND_V     0x52u /* 'R': the record, values 0-23 */
 #define SLOG_KIND_EXT_V 0x58u /* 'X': the extension, values 24-47 */
 /*
- * what the analog input keeps (rule SL.VGA), in the slots before the extension: only the images
- * with that input write and read them, for another one they are used slots without a meaning
+ * what the analog input keeps (rule SL.VGA), in the slots before the extension: only the
+ * images with that input write and read them, for another one they are used slots without a meaning
  */
 #define SLOG_KIND_VGA_V 0x41u /* 'A', the next slots 'B' and 'C' */
 #define SLOG_VGA_SLOTS  (3u * SILMA_VGA_IN)
-/* slots of a save */
+/* slots of a save: the record and its extension before the ones of the analog input */
 #define SLOG_SAVE_SLOTS (2u + SLOG_VGA_SLOTS)
-/* payload version: 1 = a record alone, 2 = its extension is in the slot before it (SL.EXT) */
+/*
+ * payload version: 1 = a record alone, 2 = its extension is in the slot before it (SL.EXT)
+ */
 #define SLOG_VERSION_V 2u
 #define SLOG_COMMIT_V  0x00u
-#define SLOG_ERASED    0xFFu
+#define SLOG_ERASED    0xFFu /* read by tools/gen_settings.py; NOR flash after an erase */
 
 /* header bytes (slot 0) */
 #define SLOG_H_MAGIC0 0u
@@ -58,20 +60,20 @@
 #define SLOG_MAGIC1_V 0x48u /* 'H' */
 #define SLOG_FORMAT_V 1u
 
-/* what a slot holds (slog_slot_kind()) */
+/* what a slot holds (slog_slot_kind) */
 #define SLOG_SLOT_FREE   0u /* all 0xFF */
 #define SLOG_SLOT_RECORD 1u /* a committed record (SL.COMMIT) */
 #define SLOG_SLOT_HEADER 2u /* a valid sector header (slot 0 only) */
 #define SLOG_SLOT_USED   3u /* anything else: torn, old or foreign data; never programmed again */
 #define SLOG_SLOT_EXT    4u /* a complete extension: counts only through its record (SL.EXT) */
 
-/* the plan of one save or tidy step (slog_plan()) */
+/* the plan of one save or tidy step (slog_plan) */
 #define SLOG_OP_NONE  0u /* nothing to do */
 #define SLOG_OP_WRITE 1u /* write the save from (sector, slot) on, its record last */
 #define SLOG_OP_ERASE 2u /* erase the sector, check it all 0xFF, then write its header */
 #define SLOG_OP_WAIT  3u /* a save needs an erase first, and this is not a dark window */
 
-/* @want of slog_plan() */
+/* @want of slog_plan */
 #define SLOG_WANT_SAVE 0x01u /* a record waits to be saved */
 #define SLOG_WANT_DARK 0x02u /* a dark window: an erase may run (SL.ERASE) */
 

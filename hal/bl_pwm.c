@@ -17,8 +17,6 @@
 #define PERCENT 100u /* a duty is in percent */
 /* half a divisor is added first: rounded to the nearest */
 #define HALF 2u
-/* a difference of 16-bit times from here on is one below 0 */
-#define T_BELOW 0x8000u
 /* duty: the value is the level of bl_pwm_level, not a per cent (no per cent is 255) */
 #define BY_LEVEL 0xFFu
 
@@ -308,7 +306,7 @@ uint16_t bl_pwm_phase(uint16_t at)
 	if (k_bl_dark)
 		t += k_bl_t.pulse;
 	t = (uint16_t)(at - t);
-	while (t >= T_BELOW)
+	while (t >= BL_PWM_T_BELOW)
 		t += k_bl_t.period;
 	while (t >= k_bl_t.period)
 		t -= k_bl_t.period;

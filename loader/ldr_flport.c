@@ -59,20 +59,38 @@ static void fl_addr(uint32_t a)
 	reg_wr(MCU_FLASH_ADDR_LO_REG, LO8(a));
 }
 
-/* volatile status write SR1 SR2 (EWSR pre-opcode, never a WREN: FL.WINDOW), polled to idle */
-static uint8_t fl_wrsr(uint8_t sr1, uint8_t sr2)
+/*
+ * Volatile status write (EWSR pre-opcode, never a WREN: FL.WINDOW), polled to idle and read back.
+ * FL.SR2: status 2 goes back as the part has it, only CMP = 0; a part that did not take the two
+ * bytes gets status 1 alone
+ */
+static uint8_t fl_wrsr(uint8_t sr1)
 {
 	uint8_t i;
+	uint8_t ctl = FL_C_WRSR_V;
+	uint8_t sr2 = fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR2);
 
-	reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR);
-	reg_wr(MCU_FLASH_ADDR_HI_REG, sr1);
-	reg_wr(MCU_FLASH_ADDR_MID_REG, sr2);
-	if (fl_cmd(FL_C_WRSR_V, MCU_FLASH_OPCODE_OP_WRSR, true) != E_OK)
+	if (sr2 == REG_FIELDS_ON) /* not read: what would go back into it is not known */
 		return E_FLASH;
-	for (i = 0u; i < FL_OPEN_POLLS; i++)
-		if ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) & FL_SR1_WIP) == 0u)
-			return E_OK;
-	return E_FLASH;
+	sr2 &= (uint8_t)~FL_SR2_CMP;
+	for (;;) {
+		reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR);
+		reg_wr(MCU_FLASH_ADDR_HI_REG, sr1);
+		reg_wr(MCU_FLASH_ADDR_MID_REG, sr2);
+		if (fl_cmd(ctl, MCU_FLASH_OPCODE_OP_WRSR, true) != E_OK)
+			return E_FLASH;
+		for (i = 0u; i < FL_OPEN_POLLS; i++)
+			if ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) & FL_SR1_WIP) == 0u)
+				break;
+		if (((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ sr1) & (FL_SR1_CHECK | FL_SR1_WIP)) == 0u)
+			break;
+		if (ctl == FL_C_WRSR_1)
+			return E_FLASH;
+		ctl = FL_C_WRSR_1;
+	}
+	if (((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR2) ^ sr2) & FL_SR2_CHECK) != 0u)
+		return E_FLASH;
+	return E_OK;
 }
 
 uint8_t ldr_fl_idle(void)
@@ -97,9 +115,7 @@ static uint8_t fl_open(void)
 		return E_OK;
 	flash_wp_open();
 	win_open = true;
-	if (fl_wrsr(LDR_FL_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
-	    ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ LDR_FL_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
-	    ((fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR2) ^ FLASH_UNLOCK_SR2) & FL_SR2_CHECK) != 0u) {
+	if (fl_wrsr(LDR_FL_UNLOCK_SR1) != E_OK) {
 		ldr_fl_close();
 		return E_FLASH;
 	}
@@ -123,7 +139,7 @@ void ldr_fl_close(void)
 	if (!win_open)
 		return;
 	(void)ldr_fl_idle();
-	(void)fl_wrsr(FLASH_LOCK_SR1, FLASH_LOCK_SR2);
+	(void)fl_wrsr(FLASH_LOCK_SR1);
 	(void)fl_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WRDI, true);
 	(void)fl_rdsr(MCU_FLASH_OPCODE_OP_RDSR); /* the type back to a read */
 	flash_wp_close();

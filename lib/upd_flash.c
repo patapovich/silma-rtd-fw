@@ -40,11 +40,11 @@ STATIC_ASSERT(UPD_LE(UPDL_KSV_AT + UPDL_KSV_LEN, UPDL_SECTOR), "KSV inside the k
 STATIC_ASSERT(((UPDL_KEYS_START | UPDL_OLD_KEYS_START) & (UPDL_SECTOR - 1u)) == 0u,
 	      "the key places are whole sectors");
 #endif
-STATIC_ASSERT(UPD_EQ(UPDL_LOG_SIZE, 2u * UPDL_SECTOR), "the log is two sectors");
+STATIC_ASSERT(UPD_EQ(UPDL_LOG_SIZE, UPDL_SECTOR << 1), "the log is two sectors");
 STATIC_ASSERT(UPD_EQ(UPDL_PAGE % UPD_PROG_MAX, 0u), "an aligned program crosses no page");
 
 /* Valid sequence span: a record newer than another is ahead by 1..UPD_SEQ_SPAN */
-#define UPD_SEQ_SPAN 0x7FFFu
+#define UPD_SEQ_SPAN (U16_MAX >> 1)
 
 #ifdef SILMA_UPD
 /* the image keeps its per-call values in the work arena (lib/upd_int.h struct upd_work) */
@@ -100,13 +100,16 @@ void upd_fill(uint8_t XDATA *p, uint8_t v, uint8_t n)
 		p[i] = v;
 }
 
+/* (C type): a bit of a byte by the low bits of its number */
+#define BIT_M 7u
+
 uint8_t upd_bit8(uint8_t k)
 {
-	return (uint8_t)(1u << (k & 7u));
+	return (uint8_t)(1u << (k & BIT_M));
 }
 
 /* Every range of the lists is whole sectors: the checks compare sector numbers (one byte each) */
-#define UPD_PART_SIZE 0x100000UL
+#define UPD_PART_SIZE (1UL << 20)
 STATIC_ASSERT(UPD_EQ(UPDL_SECTOR, 1UL << UPD_SEC_SHIFT), "sector shift");
 STATIC_ASSERT(((UPDL_LIVE_START | UPDL_LIVE_SIZE | UPDL_STAGE_A_START | UPDL_STAGE_A_SIZE |
 		UPDL_STAGE_B_START | UPDL_STAGE_B_SIZE | UPDL_LOG_START | UPDL_LOG_SIZE) &

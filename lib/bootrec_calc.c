@@ -5,7 +5,7 @@
 
 uint8_t rec_check(const uint8_t XDATA *r)
 {
-	uint8_t c = 0xA5u;
+	uint8_t c = REC_CHECK_SEED;
 	uint8_t i;
 
 	for (i = 0u; i < REC_SIZE - 1u; i++)
@@ -22,7 +22,7 @@ void rec_set_uptime(uint8_t XDATA *r, const uint8_t XDATA *t)
 {
 	uint8_t i;
 
-	for (i = 0u; i < 4u; i++)
+	for (i = 0u; i < BE32_LEN; i++)
 		r[BR_UPTIME_NOW + i] = t[i];
 	rec_seal(r);
 }
@@ -37,7 +37,7 @@ static bool record_ok(const uint8_t XDATA *r, const uint8_t CODE *build_id)
 	}
 	if (r[BR_CHECK] != rec_check(r))
 		return false;
-	for (i = 0u; i < 4u; i++) {
+	for (i = 0u; i < BE32_LEN; i++) {
 		if (r[BR_BUILD_ID + i] != build_id[i]) {
 			/* rule 2: another image wrote it: a reflashed image starts at 0 */
 			return false;
@@ -61,7 +61,7 @@ uint8_t bootrec_decide(uint8_t XDATA *r, const uint8_t CODE *build_id,
 		r[BR_MAGIC1] = BR_MAGIC1_V;
 		r[BR_VERSION] = BR_VERSION_V;
 		r[BR_CAUSE] = CAUSE_COLD;
-		for (i = 0u; i < 4u; i++)
+		for (i = 0u; i < BE32_LEN; i++)
 			r[BR_BUILD_ID + i] = build_id[i];
 		flags = 0u;
 	} else {
@@ -80,11 +80,11 @@ uint8_t bootrec_decide(uint8_t XDATA *r, const uint8_t CODE *build_id,
 			r[BR_CAUSE] = CAUSE_WARM;
 		}
 		if ((r[BR_CAUSE] == CAUSE_DELIBERATE || r[BR_CAUSE] == CAUSE_WDT_CRASH) &&
-		    r[BR_COUNT] != 0xFFu) {
+		    r[BR_COUNT] != U8_MAX) {
 			r[BR_COUNT]++;
 		}
-		flags &= (uint8_t)(0xFFu ^ (BRF_DELIBERATE | BRF_CRASHED | BRF_CRASH_HALT));
-		for (i = 0u; i < 4u; i++) {
+		flags &= (uint8_t)(U8_MAX ^ (BRF_DELIBERATE | BRF_CRASHED | BRF_CRASH_HALT));
+		for (i = 0u; i < BE32_LEN; i++) {
 			r[BR_PREV_UPTIME + i] = r[BR_UPTIME_NOW + i];
 			r[BR_UPTIME_NOW + i] = 0u;
 		}
@@ -93,11 +93,11 @@ uint8_t bootrec_decide(uint8_t XDATA *r, const uint8_t CODE *build_id,
 	safe = 0u;
 	if (r[BR_COUNT] >= BOOT_SAFE_COUNT || (flags & BRF_NEXT_SAFE) != 0u)
 		safe = 1u;
-	flags &= (uint8_t)(0xFFu ^ BRF_NEXT_SAFE);
+	flags &= (uint8_t)(U8_MAX ^ BRF_NEXT_SAFE);
 	if (safe)
 		flags |= BRF_SAFE_NOW;
 	else
-		flags &= (uint8_t)(0xFFu ^ BRF_SAFE_NOW);
+		flags &= (uint8_t)(U8_MAX ^ BRF_SAFE_NOW);
 	r[BR_FLAGS] = flags;
 	for (i = 0u; i < BR_SNAPSHOT_LEN; i++)
 		r[BR_SNAPSHOT + i] = snapshot[i];

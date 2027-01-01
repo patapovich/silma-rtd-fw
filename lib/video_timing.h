@@ -55,7 +55,9 @@ struct video_window {
 	uint16_t v_end;
 };
 
-/* the active size of the search may differ from the measure by this many pixels or lines (design)
+/*
+ * the active size of the search may differ from the measure by this many pixels or lines
+ * (design)
  */
 #define VIDEO_ACTIVE_SLACK 2u
 

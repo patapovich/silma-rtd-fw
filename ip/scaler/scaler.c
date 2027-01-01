@@ -1024,7 +1024,9 @@ static void turn_geometry(void)
  * both sides run: the turning goes on last. Every frame is written and read the other way round
  * than the one before. A display frame that starts behind the input's V sync reads its first one
  * from the end, with @early one that starts before it from the start; the other way both meet in
- * the middle of the picture
+ * the middle of the picture.
+ * A field turned round takes the place of the other one of its frame, so the half line of its bob
+ * has the other sense than in the line buffer
  */
 static void store_turn_on(uint8_t early)
 {
@@ -1035,11 +1037,15 @@ static void store_turn_on(uint8_t early)
 	reg_wr(MEM_MAIN_TEST_REG, first);
 	reg_wr(MEM_IN_TEST_REG, MEM_IN_TEST_ROTATE_DBUF_ON);
 	reg_wr(MEM_IN_CTRL_REG, reg_rd(MEM_IN_CTRL_REG) | MEM_IN_CTRL_ROTATE180_ON);
+	scaler_fields.su_ctrl = reg_rd(SCALER_SU_CTRL_REG);
+	if (scaler.field != SCALER_FIELD_OFF)
+		reg_wr(SCALER_SU_CTRL_REG, scaler_fields.su_ctrl ^ SCALER_SU_CTRL_ODD_V_INV_MASK);
 }
 
 /* the line buffer's own values again, both sides stopped */
 static void turn_leave(void)
 {
+	reg_wr(SCALER_SU_CTRL_REG, scaler_fields.su_ctrl);
 	reg_wr(MEM_IN_TEST_REG, REG_FIELDS_OFF);
 	reg_wr(MEM_MAIN_TEST_REG, REG_FIELDS_OFF);
 	reg_wr(MEM_TURN_CTRL_REG, MEM_TURN_CTRL_CLK_ON);
@@ -1174,7 +1180,10 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 		return SCALER_STORE_THERE;
 	if (SCALER_DEEP)
 		return 0u;
-	if (scaler.field != SCALER_FIELD_OFF) {
+	if (scaler_store == SCALER_STORE_TURN && early < SCALER_STORE_MUST)
+		turn = 1u;
+	/* turned, a field is a picture of its own: nothing puts two of them together then */
+	if (scaler.field != SCALER_FIELD_OFF && turn == 0u) {
 		if (scaler_fields.ready == 0u)
 			return 0u;
 		fields = 1u;
@@ -1187,8 +1196,7 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 	/* a frame larger than the memory stays with the line buffer */
 	if (store_pic.words > STORE_WORDS_MAX)
 		return 0u;
-	if (fields == 0u && scaler_store == SCALER_STORE_TURN && early < SCALER_STORE_MUST) {
-		turn = 1u;
+	if (turn != 0u) {
 		store_words(1u);
 		/* its lines take whole pitches */
 		if ((uint16_t)((LINE_BYTES() / FIELD_PITCH) * store_pic.h) > STORE_PITCHES_MAX)
@@ -1711,8 +1719,8 @@ void scaler_watchdog_loosen(void) BANKED
 bool scaler_watchdog_tripped(void) BANKED
 {
 	/*
-	 * belief: an armed watchdog forces the background on any latched fault
-	 * (seq/disp_fsync.tsv step 31)
+	 * an armed watchdog takes the frame sync off and forces the background, and a fault flag is
+	 * up at once or within 3 ms (seq/disp_fsync.tsv step 31)
 	 */
 #if SILMA_FRAMEMEM
 	/*

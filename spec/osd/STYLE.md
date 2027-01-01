@@ -296,7 +296,7 @@ one [BL-602; before, the first page was a list of doors only and Brightness took
 | Picture | Contrast, Sharpness, Gamma, Saturation, Hue, the door White balance, Reset picture; Back |
 | White balance | Temperature, Red / Green / Blue gain, Red / Green / Blue offset, Reset white balance; Back |
 | Settings | the doors Source, Sound (images with the audio output), Menu, Status lights (boards with LEDs), System; Back |
-| Source | RGB range; HDR (images with the audio output); VRR, AMD VRR (those and a board with a frame memory); Motion start (an interlaced picture out of a frame memory: README.md "Page of an interlaced input"); Turn picture (any other input, with a frame memory: README.md "Page Source with a frame memory"); Back |
+| Source | RGB range; HDR (images with the audio output); VRR, AMD VRR (those and a board with a frame memory); Motion start (an interlaced picture out of a frame memory: README.md "Page of an interlaced input"); Turn picture (any input, with a frame memory: README.md "Page Source with a frame memory"); Back |
 | Sound | Output, Mute; Back |
 | Menu | Rotation, Position, Transparency, Close after (10 s, 15 s, 30 s, 60 s, Never), Notifications; Back |
 | Status lights | Brightness, With picture, No picture; Back (`../led_menu.md` "Page and rows") |

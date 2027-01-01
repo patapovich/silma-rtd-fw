@@ -13,6 +13,13 @@ static const uint16_t CODE band_lo_100khz[CHIP_TMDS_BANDS] = CHIP_TMDS_BAND_LO_1
 /* the tracking window is count -/+ count / 64 (seq/rx_clkdet.tsv: c -/+ (c >> 6)) */
 #define TMDS_WINDOW_SHIFT 6u
 
+/* twice the middle of a count's interval, (count + 1.5) x 2, in units of the detector */
+#define COUNT_X2(count) (2UL * (count) + 3UL)
+/* (unit conversion): Hz in the steps of the two results; each sum is over twice the step */
+#define HZ_100K 100000UL
+#define HZ_KHZ  1000UL
+#define BPC_8   8u
+
 /* count + count / 64, at most U16_MAX (tmds_window_hi()); called directly inside this bank */
 static uint16_t window_hi(uint16_t count)
 {
@@ -35,8 +42,8 @@ static uint16_t window_hi(uint16_t count)
 uint16_t tmds_rate_100khz(uint16_t count) BANKED
 {
 	/* the long division: few quotient bits (lib/long_div.h) */
-	LDIV.n = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ + 100000UL;
-	LDIV.d = 200000UL;
+	LDIV.n = COUNT_X2(count) * CHIP_TMDS_COUNT_HZ + HZ_100K;
+	LDIV.d = HZ_100K << 1;
 	long_div_far();
 	return (uint16_t)LDIV.q;
 }
@@ -55,8 +62,8 @@ uint16_t tmds_rate_100khz(uint16_t count) BANKED
  */
 uint32_t tmds_rate_khz(uint16_t count, uint8_t bpc) BANKED
 {
-	LDIV.n = (2UL * count + 3UL) * CHIP_TMDS_COUNT_HZ + 1000UL; /* lib/long_div.h */
-	LDIV.d = (uint16_t)((uint16_t)bpc * 250u);                  /* 2000 at 8 bits */
+	LDIV.n = COUNT_X2(count) * CHIP_TMDS_COUNT_HZ + HZ_KHZ;                 /* lib/long_div.h */
+	LDIV.d = (uint16_t)((uint16_t)bpc * (uint16_t)((HZ_KHZ << 1) / BPC_8)); /* 2000 at 8 bits */
 	long_div_far();
 	return LDIV.q;
 }

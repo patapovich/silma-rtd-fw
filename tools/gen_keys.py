@@ -430,9 +430,8 @@ def menu_pages(leds=None, own=()):
                 ch = osd_design.key_choices(r)
                 if r['value'] not in ch:
                     die('%s: %s/%s: value not among the choices' % (MENU, n, r['label']))
-                # the rows that a page has from the one it stands in for share its value slots
-                at = taken.get((osd_design.OPENS_FOR.get(n), r['label']), slot)
-                taken[(n, r['label'])] = at
+                # a row of the same name on a page and on those that stand in for it has one value slot
+                at = taken.setdefault((osd_design.OPENS_FOR.get(n, n), r['label']), slot)
                 d.update(kind='ENUM', max=len(ch) - 1, init=ch.index(r['value']), slot=at, choices=ch)
                 slot += at == slot
             elif r['vkind'] == 'confirm':

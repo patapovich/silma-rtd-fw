@@ -38,9 +38,10 @@ def crc(data):
 
 
 class Device:
-    def __init__(self, image, read=None, jedec='5E6014', lasting=(0xFC, 0x18), marker=True):
+    def __init__(self, image, read=None, jedec='5E6014', lasting=(0xFC, 0x18), marker=True, form='01x2'):
         self.flash, self.jedec, self.lasting, self.needs_marker = bytearray(image), bytes.fromhex(jedec), lasting, marker
         self.read_of = read or {'regs': {}, 'latches': {}}
+        self.form = form                # the status write after 50h: '01x2', '01' (two bytes are not taken) or None (50h is no command)
         self.at, self.bad_page, self.lazy_erase, self.stuck = {}, {}, {}, {}
         self.stray, self.long_tears, self.crc, self.no_slave = None, False, 'good', False
         self.count, self.now, self.power, self.wrong, self.starts, self.erased, self.programmed = 0, 0.0, True, [], 0, [], []
@@ -199,10 +200,10 @@ class Device:
             pin = self.page_regs.get(WP_FN) == 1 and self.page_regs.get(WP_LATCH) == 1
             if self.regs[0x63] != 0x50 or op != 1:
                 self.wrong.append('a lasting status write')
-            elif pin or not self.sr[0] & 0x80:
-                if data[1] & 0x38 != self.lasting[1] & 0x38:
+            elif (pin or not self.sr[0] & 0x80) and self.form and len(data) in ((1, 2) if self.form == '01x2' else (1,)):
+                if len(data) == 2 and data[1] & 0x38 != self.lasting[1] & 0x38:
                     self.wrong.append('one-time bits of the status changed')
-                self.sr = data
+                self.sr = (data + [0 if self.form == '01x2' else self.sr[1]])[:2]
         elif kind == 5:
             addr = self.address()
             if op != 0x20 or addr % SECTOR:

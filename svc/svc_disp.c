@@ -32,6 +32,7 @@
 #include "lib/mode_policy.h" /* mode_policy_decide, POLICY_* */
 #include "svc/svc_disp_dbg.h"
 #include "svc/svc_disp_int.h"
+#include "svc/svc_disp_state.h"
 #include "svc/svc_hdmi_lab.h" /* svc_hdmi_ring_ev: LAB event ring, empty macro elsewhere */
 #include "svc/disp_timing.h"  /* DISP_STREAM_MS, DISP_BOOT_BG: spec/video/disp_timing.tsv */
 #include "svc/rx_timing.h"    /* GLITCH_CLEAN_TRIES: spec/video/rx_timing.tsv glitch_clean_tries */
@@ -62,39 +63,7 @@ STATIC_ASSERT(DISP_FINE_FRAMES == DISP_CLEAN_FRAMES, "one frame count serves bot
 
 STATIC_ASSERT(LAB_RING_EV_DISP + DS_QUIET < LAB_RING_SAT8, "every display state is a ring kind");
 
-static struct {
-	uint8_t state; /* DS_* */
-	uint8_t err;   /* last E_* of the display path */
-	bool planned;  /* plan and held timing belong together */
-	bool plan_due; /* DS_PLAN: the decision ended (E_OK); its plan, then its sync delay are due
-			*/
-	uint8_t aspect_set; /* aspect setting + 1 (design:aspect); 0 = POLICY_ASPECT_DEFAULT */
-	bool aspect_due;    /* the setting changed after the held plan: plan again before a show */
-	uint8_t tries;      /* fault clears left of a glitch return (DS_TUNE) */
-	bool setup_stale;   /* EV_IN_LOST or a FIFO hold since the set-up: write it again */
-	bool fine_due;      /* a new DPLL code of the plan waits for its fine tune */
-	int16_t fine_steps; /* N.F code steps of the fine tune */
-	struct disp_tune_in fine; /* counts and geometry of the fine tune */
-	/* frame-sync delay written, input clocks, 0 = none (info page); DS_PLAN: still to write */
-	uint32_t sync_clocks;
-	/* a new lock or mode (EV_IN_TIMING): the next show, or its refusal, posts the card */
-	bool card_due;
-	uint16_t frame_ms;             /* one input frame, ms, rounded up */
-	uint8_t starts;                /* DS_TUNE: display frame starts still to come */
-	uint16_t t_wait;               /* DS_TUNE: tick at the start of the frame wait */
-	struct svc_in_timing in;       /* timing of the plan */
-	struct policy_in pol_in;       /* svc_in as the policy sees it */
-	struct policy_panel pol_panel; /* panel geometry of the policy */
-	struct mode_decision dec;      /* decision of the plan */
-	struct disp_plan plan;
-	struct scale_sizes sz;  /* captured size and window size of a scaled plan */
-	struct scale_pass down; /* scale-down pass of a scaled plan */
-	struct scale_pass up;   /* scale-up pass of a scaled plan */
-	struct disp_panel_geom geom;
-	struct scaler_capture cap;
-	struct scaler_timing tm;
-	struct dp_link link;
-} XDATA disp;
+struct disp_state XDATA disp;
 
 struct svc_disp_stream XDATA svc_stream;
 
@@ -122,17 +91,13 @@ static void disp_hold_black(void)
 	k_post(SVC_OSD, EV_OSD_PARK);
 }
 
-/*
- * images with the frame memory: is the plan one with a frame rate of the panel's own, and may the
- * memory still become ready
- */
+/* images with the frame memory: may it still become ready */
 #if SILMA_FRAMEMEM
-#define DISP_OWN()          (disp.dec.own_rate > POLICY_OWN_BARS)
 #define DISP_MEM_STARTING() (svc_mem_state < MEM_READY)
 /*
- * or one that follows the input's frames with longer lines than the input's: out of the memory
- * only, the line buffer cannot hold back a picture that is read more slowly than it is written, nor
- * wait for one that is read faster (POLICY_OWN_BARS)
+ * is the plan one that follows the input's frames with longer lines than the input's: out of the
+ * memory only, the line buffer cannot hold back a picture that is read more slowly than it is
+ * written, nor wait for one that is read faster (POLICY_OWN_BARS)
  */
 #define DISP_LINES() (disp.dec.own_rate != 0u && disp.dec.own_rate <= POLICY_OWN_BARS)
 /* such a plan with bars above and below: its display frame starts at a place of its own */
@@ -277,9 +242,6 @@ static void disp_vary_totals(void)
 	disp.plan.fr_dv_active = dv;
 	disp.plan.wd_dv_total = dv + CHIP_DISP_FR_DV_SETUP_LINES + CHIP_DISP_WDOG_DV_MARGIN;
 }
-
-/* 1 = the plan follows such a source: elsewhere the free run is longer than the watchdog */
-#define DISP_FOLLOWS() (disp.plan.fr_dv_active < disp.plan.wd_dv_total)
 
 #if SILMA_VRR
 #define disp_vary_top()  ((void)0)
@@ -469,51 +431,6 @@ static uint8_t disp_store_out(void)
 	return was;
 }
 
-/*
- * A turned picture begins with the input's last line, so the display reads the frame before while
- * the new one is written right behind it, over the same lines. The reading has to be ahead from the
- * first line to the last, and may begin only behind the end of the frame it reads: the middle of
- * both bounds, less what the display side reads ahead. In input lines, from where the line buffer
- * has the display: that is dt lines behind the writing. 1 = its frame starts before the input's.
- * With variable refresh On the input may be caught in a long frame, and shorter ones follow: the
- * reading starts as soon as the frame is whole, a time from its own V sync that no length changes
- * and that ends before the next V sync of the shortest frame
- */
-#define DISP_TURN_AHEAD 5120u /* pixels the display side reads ahead */
-#define DISP_TURN_ROOM  4u    /* input lines from the end of a frame to its reading */
-
-static uint8_t disp_turn_delay(void)
-{
-	uint16_t n = disp.in.t.v_total - disp.plan.height;
-
-	/* the stored columns (disp_store_columns()) */
-	if (n > DISP_TURN_AHEAD / disp.up.size[SCALE_H])
-		n -= DISP_TURN_AHEAD / disp.up.size[SCALE_H];
-	LDIV.n = (uint32_t)disp.in.t.v_total * disp.plan.win_h;
-	LDIV.d = disp.plan.dv_total;
-	long_div_far();
-	/* lines written while the picture is read: more than it has when the reading is slower */
-	if ((uint16_t)LDIV.q > disp.plan.height)
-		LDIV.q -= disp.plan.height;
-	else
-		LDIV.q = 0u;
-	/* from q to n lines before: the last one but the room, or the middle */
-	if (DISP_FOLLOWS() && n > (uint16_t)LDIV.q + DISP_TURN_ROOM + DISP_TURN_ROOM)
-		n -= DISP_TURN_ROOM;
-	else
-		n = (uint16_t)(n + (uint16_t)LDIV.q) >> 1;
-	n += disp.dec.dt_x256 / POLICY_DT_UNIT;
-	LDIV.n = (uint32_t)n * disp.in.t.h_total;
-	n = 0u;
-	/* before the input's V sync is late in the frame before */
-	if (LDIV.n > disp.sync_clocks) {
-		LDIV.n -= (uint32_t)disp.in.t.v_total * disp.in.t.h_total;
-		n = 1u;
-	}
-	(void)scaler_sync_delay(disp.sync_clocks - LDIV.n);
-	return (uint8_t)n;
-}
-
 /* so many entries into the memory in a row have to fail before its path goes off */
 #define DISP_STORE_MISSES 3u
 
@@ -665,98 +582,10 @@ static uint8_t disp_field_mode(void)
 	return SCALER_FIELD_OFF;
 }
 
-#if SILMA_FRAMEMEM
-/*
- * the scale-up of both ways to show an interlaced picture out of the frame memory: the field as
- * planned, and the whole picture (svc/svc_fields.c changes between them). Without a height that
- * scales up in both it stays in the line buffer
- */
-static void disp_fields_plan(void)
-{
-	scaler_fields.ready = 0u;
-	if (disp.in.field == SVC_FIELD_NONE || svc_mem_state != MEM_READY)
-		return;
-	scaler_fields_plan(SCALER_SHOW_FIELD, &disp.up);
-	disp.sz.in[SCALE_V] <<= 1;
-	if (disp_scale_plan(&disp.sz, &disp.down, &disp.up) != E_OK)
-		disp.up.on[SCALE_V] = 0u;
-	scaler_fields_plan(SCALER_SHOW_BOTH, &disp.up);
-}
-
-/*
- * pixels a millisecond that a turned picture may write; it reads as many. right
- * at six inputs with it; 136000 went, 139000 did not
- */
-#define DISP_TURN_PIXELS_MS 131000ul
-/*
- * a line starts at a multiple of 256 bytes. so many of these are in
- * 8 MiB, and so many whole pixels of 3 bytes are in one
- */
-#define DISP_TURN_PITCHES      32768ul
-#define DISP_TURN_PITCH_PIXELS 85u
-
-/*
- * so many columns may the scaler leave for the memory (disp_scale_plan()), 0: all of them. A rate
- * of the panel's own has them in its decision. A picture that is to be turned and is too large for
- * the memory, or too fast, is stored narrower and made wide again behind it. Not one as high as the
- * panel with variable refresh On: the blank of the panel's own mode is 9 lines, too short for a
- * start of the reading that is right for every frame length. It stays upright
- */
-#define DISP_RATE_PART 8u /* both line rates in units of so many a second, for 16 bits */
-
-/*
- * so many are fast enough for a picture with bars: it is written and read at the same time. The
- * sum of both rates stands where the columns go: XDATA is full
- */
-static void disp_bars_columns(void)
-{
-	LDIV.n = disp.dec.lr_hz / DISP_RATE_PART * disp.plan.height;
-	LDIV.d = disp.plan.win_h;
-	long_div_far();
-	disp.up.size[SCALE_H] = (uint16_t)LDIV.q + 1u;
-	LDIV.n = disp.in.t.pixel_khz * (HZ_PER_KHZ / DISP_RATE_PART);
-	LDIV.d = disp.in.t.h_total;
-	long_div_far();
-	disp.up.size[SCALE_H] += (uint16_t)LDIV.q + 1u;
-	LDIV.n = POLICY_OWN_PIXELS_S / DISP_RATE_PART;
-	LDIV.d = disp.up.size[SCALE_H];
-	long_div_far();
-	/* every width is more than all of them where it does not fit 16 bits */
-	disp.up.size[SCALE_H] = LDIV.q > UINT16_MAX ? 0u : (uint16_t)LDIV.q;
-	disp.up.size[SCALE_H] &= (uint16_t)~(POLICY_OWN_COLUMNS - 1u);
-}
-
-static void disp_store_columns(void)
-{
-	disp.up.size[SCALE_H] = 0u;
-	if (disp.dec.own_rate == POLICY_OWN_BARS) {
-		disp_bars_columns();
-		return;
-	}
-	if (DISP_OWN()) {
-		if (disp.dec.own_rate != POLICY_OWN_ALL)
-			disp.up.size[SCALE_H] = (uint16_t)disp.dec.own_rate * POLICY_OWN_COLUMNS;
-		return;
-	}
-	if (scaler_store != SCALER_STORE_TURN || disp.in.field != SVC_FIELD_NONE)
-		return;
-	if (DISP_FOLLOWS() && disp.plan.height >= disp.geom.height)
-		return;
-	LDIV.n = DISP_TURN_PITCHES;
-	LDIV.d = disp.plan.height;
-	long_div_far();
-	disp.up.size[SCALE_H] = (uint16_t)LDIV.q * DISP_TURN_PITCH_PIXELS;
-	LDIV.n = DISP_TURN_PIXELS_MS * disp.in.t.h_total;
-	LDIV.d = disp.in.t.pixel_khz;
-	long_div_far();
-	if (LDIV.q < disp.up.size[SCALE_H])
-		disp.up.size[SCALE_H] = (uint16_t)LDIV.q;
-	/* as the columns of a rate of the panel's own: every width that was measured */
-	disp.up.size[SCALE_H] &= (uint16_t)~(POLICY_OWN_COLUMNS - 1u);
-}
-#else
+#if !SILMA_FRAMEMEM
 #define disp_fields_plan()   ((void)0)
 #define disp_store_columns() ((void)0)
+#define disp_bars_sync()     ((void)0)
 #endif
 
 /*
@@ -789,39 +618,6 @@ static uint8_t disp_scaling(void)
 	disp_fields_plan();
 	return E_OK;
 }
-
-#if SILMA_FRAMEMEM
-/*
- * The display V sync of a picture with bars above and below (DISP_BARS()), in whole input lines
- * behind the input's. The panel's lines go on during a bar, so the picture is read in less time
- * than it is written: the reading may not reach the last lines before they are there, and what the
- * display side holds ahead counts to it. Nor may the V sync come before the first lines are
- * written, the display side reads those there. Both are times from the input's V sync that no
- * length of the V blank changes (design:vrr)
- */
-#define DISP_BARS_FIFO  10240u /* pixels the display side holds, and a quarter */
-#define DISP_BARS_LINES 8u     /* input lines on top of that */
-#define DISP_BARS_FIRST 5u     /* 4 on top of DISP_TURN_AHEAD, and one */
-
-static void disp_bars_sync(void)
-{
-	disp.plan.dv_shift = 0u;
-	/* the picture's end at the display, behind its V sync; no locals: XDATA is full */
-	LDIV.n = (uint32_t)disp.in.t.v_total * (disp.plan.disp_v_start + disp.plan.win_h);
-	LDIV.d = disp.plan.dv_total;
-	long_div_far();
-	/* the last line and the first one, the measured start is a line early */
-	LDIV.n = disp.plan.cap_v_start + 1u + disp.plan.height + DISP_BARS_LINES;
-	LDIV.n += DISP_BARS_FIFO / disp.plan.width;
-	LDIV.d = disp.plan.cap_v_start + 1u + DISP_BARS_FIRST;
-	LDIV.d += DISP_TURN_AHEAD / disp.plan.width;
-	if (LDIV.n > LDIV.d + LDIV.q)
-		LDIV.d = LDIV.n - LDIV.q;
-	disp.sync_clocks = LDIV.d * disp.in.t.h_total;
-}
-#else
-#define disp_bars_sync() ((void)0)
-#endif
 
 #if SILMA_VRR
 /*
@@ -1023,7 +819,7 @@ static uint8_t disp_store_in(void)
 	/* before the entry: the display side reads ahead there */
 	if (DISP_BARS()) /* never turned (POLICY_STORE_TURN) */
 		in = SCALER_STORE_PLACED;
-	else if (scaler_store == SCALER_STORE_TURN && disp.in.field == SVC_FIELD_NONE)
+	else if (scaler_store == SCALER_STORE_TURN)
 		in = disp_turn_delay();
 	in = scaler_store_in(in);
 	if (in == 0u && scaler_store == SCALER_STORE_TURN)

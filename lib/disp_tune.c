@@ -11,6 +11,8 @@
 #include "lib/long_div.h"
 #include "lib/work_arena.h"
 
+/* (C type): bits of a uint32_t */
+#define U32_BITS 32u
 /* fraction bits of a ratio near one (one step = 0.06 ppm) */
 #define TUNE_FRAC_BITS 24u
 #define TUNE_ONE       (1UL << TUNE_FRAC_BITS)
@@ -24,7 +26,7 @@
  * stays below it (checked below)
  */
 #define TUNE_TOTAL_MAX 4095u
-STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u - DIGIT_BITS),
+STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (U32_BITS - DIGIT_BITS),
 	      "a line count fits the digit division");
 /* counts above 3 bytes are refused (the width of the counters, design:display-path) */
 #define TUNE_COUNT_BITS 24u
@@ -35,7 +37,7 @@ STATIC_ASSERT(((uint32_t)TUNE_TOTAL_MAX + 1u) << LINE_FRAC_BITS <= 1UL << (32u -
  */
 #define TUNE_NF_BITS  (17u + CHIP_DPLL_NF_CUT)
 #define TUNE_CODE_MAX ((1UL << TUNE_NF_BITS) - CHIP_DPLL_NF_BASE - 1u)
-/* parts per million */
+/* (unit conversion): parts per million */
 #define PPM_DIV 1000000UL
 /* DISP_TUNE_MAX_PPM in 1/TUNE_ONE, split so no product leaves 32 bits */
 #define TUNE_E_MAX \

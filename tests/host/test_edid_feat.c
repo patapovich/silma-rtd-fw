@@ -100,19 +100,10 @@ static void test_blocks(uint8_t feat)
 		} else if (vrr->len != 0u && len == vrr->len &&
 			   memcmp(new + n, vrr->blk, len) == 0) {
 			amd++;
-		} else if (hon != 0u && EDID_HDMI_OPT_HDR != 0u && CTA_TAG(old[o]) == 3u &&
-			   old[o + 1] == 0x03u) {
-			/* 30 bits a pixel with HDR, nothing else of the HDMI block changes */
-			deep++;
-			EXPECT(new[n + EDID_HDMI_OPT] == (old[o + EDID_HDMI_OPT] | 0x10u) &&
-				       old[o + EDID_HDMI_OPT] == 0u &&
-				       memcmp(new + n, old + o, EDID_HDMI_OPT) == 0 &&
-				       memcmp(new + n + EDID_HDMI_OPT + 1u,
-					      old + o + EDID_HDMI_OPT + 1u,
-					      len - EDID_HDMI_OPT - 1u) == 0,
-			       "HDMI block, options %02X", new[n + EDID_HDMI_OPT]);
-			o += len;
 		} else {
+			/* byte 6 of the HDMI block, bit 4 = 30 bits a pixel */
+			if (CTA_TAG(new[n]) == 3u && new[n + 1] == 0x03u && len > 6u)
+				deep += new[n + 6] == 0x10u ? 1u : 0x100u;
 			EXPECT(o < old[2] && memcmp(new + n, old + o, len) == 0,
 			       "block at %u is the old one at %u", n, o);
 			o += len;
@@ -125,8 +116,8 @@ static void test_blocks(uint8_t feat)
 	EXPECT(audio == on && speaker == on && hdr == hon && colour == hon,
 	       "set %u: %u audio, %u speaker, %u HDR, %u colorimetry blocks", feat, audio, speaker,
 	       hdr, colour);
-	EXPECT(deep == (EDID_HDMI_OPT_HDR != 0u ? hon : 0u), "set %u: %u HDMI blocks with 30 bits",
-	       feat, deep);
+	/* with every set, but not on the silent board: its receiver refuses them */
+	EXPECT(deep == (SILENT ? 0x100u : 1u), "set %u: HDMI block with 30 bits: %X", feat, deep);
 	/* YCbCr 4:4:4 and 4:2:2 come with HDR alone (design:ycc) */
 	EXPECT(new[3] == (old[3] | (on != 0u ? 0x40u : 0u) | (hon != 0u ? 0x30u : 0u)) &&
 		       (old[3] & 0x70u) == 0u,

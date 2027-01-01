@@ -34,11 +34,11 @@ static void status_init(uint8_t safe)
 {
 	uint8_t i;
 
-	st_blk[ST_MAGIC] = 0x53u;      /* 'S' */
-	st_blk[ST_MAGIC + 1u] = 0x54u; /* 'T' */
+	st_blk[ST_MAGIC] = ST_MAGIC0_V;
+	st_blk[ST_MAGIC + 1u] = ST_MAGIC1_V;
 	st_blk[ST_VERSION] = ST_VERSION_V;
 	st_blk[ST_MODE] = MODE_BOOT;
-	for (i = 0u; i < 4u; i++)
+	for (i = 0u; i < BE32_LEN; i++)
 		st_blk[(uint8_t)(ST_BUILD_ID + i)] = silma_build_id[i];
 	st_blk[ST_BUILD_FLAGS] =
 		(uint8_t)((SILMA_DEBUG ? STF_DEBUG : 0u) | (SILMA_CLK_RUN ? STF_CLK_RUN : 0u) |
@@ -47,7 +47,7 @@ static void status_init(uint8_t safe)
 	st_blk[ST_BOOT_COUNT] = bootrec_count();
 	st_blk[ST_RESET_CAUSE] = bootrec_cause();
 	st_blk[ST_LED] = 0u;
-	st_blk[ST_STACK_HW] = 0x7Fu;
+	st_blk[ST_STACK_HW] = ST_STACK_NONE;
 	st_put16(ST_RELOAD, T2_RELOAD_XTAL);
 	/*
 	 * M1a status block (spec/edp/debug_panel.md): until the group-A power-up has passed the
@@ -55,12 +55,12 @@ static void status_init(uint8_t safe)
 	 * off keeps the gates closed). The AUX timing fields read 0xFF until a DEBUG build measures
 	 * them.
 	 */
-	st_m1a[PL_MAGIC] = 0x50u;      /* 'P' */
-	st_m1a[PL_MAGIC + 1u] = 0x4Cu; /* 'L' */
+	st_m1a[PL_MAGIC] = PL_MAGIC0_V;
+	st_m1a[PL_MAGIC + 1u] = PL_MAGIC1_V;
 	st_m1a[PL_VERSION] = PL_VERSION_V;
 	st_m1a[PL_STATE] = PS_GA_DOWN;
-	st_m1a[PL_AUXT_1] = 0xFFu;
-	st_m1a[PL_AUXT_16] = 0xFFu;
+	st_m1a[PL_AUXT_1] = PL_AUXT_NONE;
+	st_m1a[PL_AUXT_16] = PL_AUXT_NONE;
 	k_pnl_state = PS_GA_DOWN; /* read by INT1 for the C5 11/12 refusals */
 	svc_lab_blk_init();       /* LAB builds: the LAB block, before phase 05 */
 	(void)safe;

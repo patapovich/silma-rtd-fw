@@ -9,7 +9,7 @@
 
 #include "lib/upd.h"
 
-/* Sector and bank shifts of the 1 MB part (4 KB sectors, 64 KB banks) */
+/* sector and bank shifts of the 1 MB part (4 KB sectors, 64 KB banks) */
 #define UPD_SEC_SHIFT  12u
 #define UPD_BANK_SHIFT 16u
 
@@ -47,7 +47,7 @@ struct upd_recinfo {
 #define UPD_KEYS_STOP() false
 #endif
 
-/* Bytes read per call when the updater or loader walks a flash range */
+/* bytes read per call when the updater or loader walks a flash range */
 #define UPD_CHUNK 32u
 
 #ifdef SILMA_UPD

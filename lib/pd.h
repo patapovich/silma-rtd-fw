@@ -137,17 +137,16 @@ struct pd_cfg {
 };
 
 /* actions of a call */
-#define PD_ACT_NONE 0u /* nothing to do */
-#define PD_ACT_SEND 1u /* send pd_sink_out(); report the result with pd_sink_tx_done() */
-#define PD_ACT_HARD_RESET \
-	2u /* send hard reset signalling, then wait for VBUS: pd_sink_vbus_back() */
+#define PD_ACT_NONE       0u /* nothing to do */
+#define PD_ACT_SEND       1u /* send pd_sink_out(); report the result with pd_sink_tx_done() */
+#define PD_ACT_HARD_RESET 2u /* send hard reset signalling, then wait: pd_sink_vbus_back() */
 
-/* results of a PD_ACT_SEND, pd_sink_tx_done() */
+/* results of a PD_ACT_SEND, pd_sink_tx_done */
 #define PD_TX_LOST      0u /* no CRC acknowledgment after the retries */
 #define PD_TX_OK        1u /* acknowledged */
 #define PD_TX_DISPLACED 2u /* not sent: a message of the source came first */
 
-/* policy states, pd_sink_state() */
+/* policy states, pd_sink_state */
 #define PD_ST_DETACHED   0u /* no attach, or no power delivery */
 #define PD_ST_WAIT_CAPS  1u /* attached, waiting for Source_Capabilities */
 #define PD_ST_WAIT_ACC   2u /* Request sent, waiting for Accept */
@@ -157,7 +156,7 @@ struct pd_cfg {
 #define PD_ST_GIVEN_UP   6u /* no answer after the hard resets: USB-C current, caps still taken */
 #define PD_ST_SOFT_RESET 7u /* Soft_Reset sent, waiting for Accept */
 
-/* DP Alt Mode states, pd_sink_dp() */
+/* DP Alt Mode states, pd_sink_dp */
 #define PD_DP_OFF        0u /* not entered */
 #define PD_DP_ENTERED    1u /* Enter Mode accepted */
 #define PD_DP_CONFIGURED 2u /* DP Configure as UFP_D accepted: the DP lanes carry video */

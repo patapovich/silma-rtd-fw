@@ -17,10 +17,10 @@
 #include "lib/bootrec_calc.h"
 
 const uint8_t CODE silma_build_id[4] = {
-	(uint8_t)((SILMA_BUILD_ID >> 24) & 0xFFu),
-	(uint8_t)((SILMA_BUILD_ID >> 16) & 0xFFu),
-	(uint8_t)((SILMA_BUILD_ID >> 8) & 0xFFu),
-	(uint8_t)(SILMA_BUILD_ID & 0xFFu),
+	(uint8_t)((SILMA_BUILD_ID >> 24) & U8_MAX),
+	(uint8_t)((SILMA_BUILD_ID >> 16) & U8_MAX),
+	(uint8_t)((SILMA_BUILD_ID >> 8) & U8_MAX),
+	LO8(SILMA_BUILD_ID),
 };
 
 static uint8_t XDATA work[REC_SIZE];
@@ -130,7 +130,7 @@ void crashrec_clear(void)
 
 	__critical {
 		rec_crash[CR_VALID] = 0u;
-		c = 0xA5u;
+		c = REC_CHECK_SEED;
 		for (i = 0u; i < REC_SIZE - 1u; i++)
 			c ^= rec_crash[i];
 		rec_crash[CR_CHECK] = c;

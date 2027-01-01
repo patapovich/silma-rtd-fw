@@ -22,6 +22,8 @@
 /* the values after every boot */
 /* spec/backlight.md: free-running, so away from every multiple of the frame rates */
 #define BL_PWM_FREQ_HZ 1815u
+/* a difference of 16-bit times from here on is one below 0 */
+#define BL_PWM_T_BELOW 0x8000u
 /* shortest ON and OFF time that gave steady light */
 #define BL_PWM_ON_MIN_US  75u
 #define BL_PWM_OFF_MIN_US 41u

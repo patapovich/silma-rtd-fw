@@ -9,17 +9,29 @@
 #include "lib/long_div.h"
 #include "lib/work_arena.h"
 
-/* the PLL's reference: the link clock over the rate code, 13.5 MHz at every link rate */
+/*
+ * the PLL's reference: the link clock over the rate code, 13.5 MHz at every
+ * link rate
+ */
 #define REF_KHZ 13500u
-/* the VCO runs from 270 to 600 MHz; a slower pixel clock is divided down from it */
+/*
+ * the VCO runs from 270 to 600 MHz; a slower pixel clock is divided down from
+ * it
+ */
 #define VCO_MIN_KHZ 270000ul
 #define VCO_MAX_KHZ 600000ul
 /* the smallest M whose VCO, 10 % up, still reaches the wanted one */
 #define REF_UP_KHZ 14850u
-/* the largest second divider, and the lowest pixel clock it reaches (VCO_MIN_KHZ / 32) */
+/*
+ * the largest second divider, and the lowest pixel clock it reaches
+ * (VCO_MIN_KHZ / 32)
+ */
 #define DIV_S_MAX     16u
 #define PIXEL_MIN_KHZ 8500ul
-/* the offset's unit is 1 / 2^21 of the clock, taken in two divisions of 16 and 5 bits */
+/*
+ * the offset's unit is 1 / 2^21 of the clock, taken in two divisions of 16 and
+ * 5 bits
+ */
 #define OFFS_BITS_HI 16u
 #define OFFS_BITS_LO 5u
 /* proportional code of the settled tracking: 2 x offset / 31 - 2 */
@@ -33,18 +45,24 @@
 /* below this pixel clock the wide phase error limit */
 #define SLOW_KHZ 50000ul
 /*
- * The made V sync comes DP_CLK_V_LESS() lines, 8 pixels and the video FIFO's fill after the
- * source's blank mark; the fill is 6144 bits of the stream in whole pixels: 256 pixels of three
- * components of 8 bits, 384 of a 4:2:2 stream's two
+ * the made V sync comes DP_CLK_V_LESS lines, 8 pixels and the video FIFO's
+ * fill after the source's blank mark; the fill is 6144 bits of the stream in whole pixels: 256
+ * pixels of three components of 8 bits, 384 of a 4:2:2 stream's two
  */
 #define FILL(bits) (6144u / (bits))
-static const uint16_t CODE fill[] = {
-	FILL(18u), FILL(24u), FILL(30u), FILL(36u), FILL(48u), /* three components */
-	FILL(12u), FILL(16u), FILL(20u), FILL(24u), FILL(32u), /* DP_CLK_HALF */
-};
+/* components in a pixel: RGB and 4:4:4; 4:2:2, on average */
+#define FILL_THREE 3u
+#define FILL_TWO   2u
+/* the depths of a component, 6 to 16 bits, and behind them the same for DP_CLK_HALF */
+#define FILLS                                                                     \
+	{ FILL(FILL_THREE * 6u),  FILL(FILL_THREE * 8u),  FILL(FILL_THREE * 10u), \
+	  FILL(FILL_THREE * 12u), FILL(FILL_THREE * 16u), FILL(FILL_TWO * 6u),    \
+	  FILL(FILL_TWO * 8u),    FILL(FILL_TWO * 10u),   FILL(FILL_TWO * 12u),   \
+	  FILL(FILL_TWO * 16u) }
+static const uint16_t CODE fill[] = FILLS;
 
 /* half link clocks in a pixel: rate code x 13.5 MHz / pixel clock, halved to fit 32 bits */
-#define HALF_REF_KHZ (REF_KHZ / 2u)
+#define HALF_REF_KHZ (REF_KHZ >> 1)
 
 /*
  * The working values live in the shared work arena (lib/work_arena.h), each written before it is
@@ -68,7 +86,8 @@ WORK_ARENA_FITS(struct clk_work);
 #define w (*WORK_ARENA(struct clk_work))
 
 /* pixel clock limits in steps of w.khz, one compare in 16 bits */
-#define KHZ16(khz) ((uint16_t)((khz) >> 4u))
+#define KHZ16_SHIFT 4u
+#define KHZ16(khz)  ((uint16_t)((khz) >> KHZ16_SHIFT))
 
 /* the output dividers for the pixel clock in w.vco, which becomes the VCO's clock */
 static void dividers(struct dp_clk XDATA *c)
@@ -190,7 +209,7 @@ bool dp_clk_plan(const struct video_timing XDATA *t, uint8_t link_bw, uint8_t de
 	w.h_total = t->h_total;
 	w.vco = w.pixel_khz;
 	w.a = w.vco;
-	w.a >>= 4u;
+	w.a >>= KHZ16_SHIFT;
 	w.khz = (uint16_t)w.a;
 	if (w.khz < KHZ16(PIXEL_MIN_KHZ))
 		return false;

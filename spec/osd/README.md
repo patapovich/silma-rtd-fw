@@ -747,8 +747,9 @@ same first row (a row that two of these pages have is one value slot), then
 | row | values | setting (`../settings/values.tsv`) |
 |---|---|---|
 | Source / Motion start | Fast, Clean | fields_way: Fast = 1 (and 0), Clean = 2 |
+| Source / Turn picture | Off, 180° | picture_turn, the row and the value slot of the page `turn` below |
 
-What the two do: `../board/rtd2556t_97.md` "Two fields in the memory". No row names the page. The firmware (svc/svc_menu.c `source_page()`)
+What the two of Motion start do: `../board/rtd2556t_97.md` "Two fields in the memory". No row names the page. The firmware (svc/svc_menu.c `source_page()`)
 puts it in the place of Source when one of the two opens while an interlaced picture is shown out of the memory, and Source in its
 place when none is; a page that is open stays until it is left [a row that did nothing would mislead, and a page that changes under the cursor too]. The row number that is selected stays the same; where the other page is shorter it is Back. Only images that use the memory have
 that picture: every image of the board has the page in its stream, the others never open it.
@@ -792,8 +793,8 @@ another panel below, from the letters of `letters_inter.txt` and not from the ti
 
 ## Page Source with a frame memory
 
-The second page of that overlay, `turn`, stands in for Source in the same way, for every input that is not interlaced, once the
-memory works (`svc_mem_state` is MEM_READY):
+The second page of that overlay, `turn`, stands in for Source in the same way, for every input that is not interlaced and for an interlaced
+one that is turned, once the memory works (`svc_mem_state` is MEM_READY):
 
 | row | values | setting (`../settings/values.tsv`) |
 |---|---|---|
@@ -802,8 +803,8 @@ memory works (`svc_mem_state` is MEM_READY):
 | Source / AMD VRR | Off, On | freesync |
 
 What Turn picture does and which inputs it turns: `../board/rtd2556t_97.md` "Turned picture". Menu / Rotation turns the menu alone, this row the picture
-alone [the menu of a panel hung upside down is turned already, by the question of the first start]. An interlaced picture is not
-turned, so its page does not have the row. Off is the only value a board without a memory, or with one that does not answer, can have: it
+alone [the menu of a panel hung upside down is turned already, by the question of the first start]. An interlaced picture is
+turned one field at a time, so Motion start has nothing to choose then and the page is this one. Off is the only value a board without a memory, or with one that does not answer, can have: it
 shows the plain page.
 
 VRR and AMD VRR (`design:vrr`) are the rows that the images with the audio output have on their page Source. With either one On the
@@ -1007,17 +1008,29 @@ the display holds (the shortest frame at the lock) [a number that changes twice 
   address goes on, the next bytes are right. It hits a tile that is being scanned at that moment, so it shows as a few wrong
   pixels in one letter, and they stay until the tile is written again. The overlay does not matter: the engine reads with
   0x006C bit 0 = 0 too.
-- A byte is lost when the next one follows too soon. Cards drawn wrong by the time from one byte to the next (8051
-  clocks, of 24): 12: 19, 17: 13, 20: 8, 23: 10, 29: 1, 38: 0. The limit belongs to the display timing of that run, so it is
-  no number to build on. [N30]
+- In that run a byte was lost when the next one followed too soon. Cards drawn wrong by the time from one byte to the next
+  (of 24): 12: 19, 17: 13, 20: 8, 23: 10, 29: 1, 38: 0. The unit is processor cycles (4 clocks each, 21.925 a us), not clocks as
+  this line said until BL-749: the same pause loops in today's code give 7, 17, 29 and 41 cycles in the emulator as the shortest
+  time at the first, third, fifth and last pause of that row. [N30]
+- The time alone is not the cause. With the engine on, 0 wrong at every time tried: 25 tiles that every row of the shown page
+  holds at 5 to 80 cycles from byte to byte (USB-C at 30 and 23 Hz, HDMI at 30 Hz), the page's map cells at 8 to 80 cycles
+  (USB-C at 60, 30, 24 and 23 Hz); one byte written wrong on purpose changes the D CRC. So the losses needed one more
+  condition, and it is NOT KNOWN: the rules below stay.
 - So the engine is off (0x3A02 bit 0 = 0) while a state change plays (svc_osd change_step) and while a page is built with the
   overlay off (build): 0 of 48 cards wrong, every frame between the two states one of the five of the fades, and no
   longer time at 0 and 180. At 90 and 270 the font library turn after it waits for a frame edge ("Rotation"). An origin below the frame (V = 2047) does not help: 25 of 48 wrong.
 - Behind the empty card of a page change the engine runs on: the first row command is 0, no row is read.
-- Not covered: map cells written on a shown page (a value, the cursor), at 33 clocks from byte to byte and a few words at
-  a time; no wrong one was seen.
-- A tile written on a shown page (the bottom line) leaves 52 clocks or more from byte to byte (ip/osd/osd_text_run.c). 20 tiles
-  of a shown line written once at the slower pace of the debug pokes: 0 of 10 lines wrong at 0 and at 90 degrees.
+- Map cells written on a shown page (a value, the cursor, the bottom line) leave 44 cycles or more from byte to byte
+  (`OSD_PORT_HOLD()`, ip/osd/osd_port.h). The factory firmware keeps about 135 display clocks between two writes to this memory,
+  so its time in cycles grows as the display clock falls. At the slowest clock a plan can have, 76.8 MHz, they are 39 cycles,
+  so one fixed time serves every mode. It is a margin, no mend of a fault seen: 100 value steps and 104 cursor moves at
+  83.5 MHz (23 Hz) gave 0 wrong before BL-749, with 33, 23 and 9 cycles, and 0 wrong after it.
+- The letters of the bottom line go out at 13 cycles or more (ip/osd/osd_text_run.c), under the limit. What
+  guards them: the cells of the line are blanks until all its letters are written, so no row holds these tiles meanwhile.
+  Compact cards with the engine on and 7 cycles: 0 of 24 wrong. 20 tiles of a shown line written
+  once at the slower pace of the debug pokes: 0 of 10 lines wrong at 0 and at 90 degrees.
+- The RTD2556T board has the same menu code, the same processor clock and the same rule in its factory firmware; its own count was
+  not made.
 - The emulator loses no byte: only the board shows this (D CRC of the card against the drawing).
 
 ## Pressed row (BL-623)

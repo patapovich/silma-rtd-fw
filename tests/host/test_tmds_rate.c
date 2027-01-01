@@ -184,7 +184,7 @@ static void test_counting(void)
 	EXPECT_EQ(video_timing_counting(&t, 7309u, 6u), false);
 }
 
-/* the rule of design:measure in 64 bits: both ends of the tolerance, clocks below and above DIV2 */
+/* the rule of design:measure in 64 bits: both ends of the tolerance, one line clock */
 static bool ref_counting(const struct video_timing *t, uint16_t count, uint8_t tol_shift)
 {
 	uint64_t clock = (uint64_t)tmds_rate_100khz(count) * 100u;
@@ -192,8 +192,6 @@ static bool ref_counting(const struct video_timing *t, uint16_t count, uint8_t t
 	uint64_t line;
 	uint64_t tol = clock >> tol_shift;
 
-	if (tmds_rate_100khz(count) >= CHIP_MEAS_DIV2_100KHZ)
-		meas >>= 1;
 	line = t->h_total * meas / t->h_period;
 	return line + tol >= clock && line <= clock + tol;
 }
@@ -222,8 +220,6 @@ static void test_counting_edges(void)
 			uint32_t mid;
 			uint32_t p;
 
-			if (clock >= CHIP_MEAS_DIV2_100KHZ * 100u)
-				meas >>= 1;
 			mid = t.h_total * meas / clock; /* the period the clock asks for */
 			for (p = mid - mid / 32u; p <= mid + mid / 32u + 2u; p++) {
 				bool ref;

@@ -15,3 +15,4 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 14	W	P66:0x6634	-	0x00	-	const	the state machine keeps VBUS detection	-	-	-	main	P66.34	-	-
 15	W	P65:0x65EC	-	0x10	-	const	two retries without acknowledgment (the retry count 3.0)	the reference build writes 18 (three retries, the revision 2.0 count); the driver writes 18 when the contract runs at revision 2.0	-	-	main	P65.EC	-	-
 16	NOTE	-	-	-	-	const	then the message layer restarts both message id counters (ip/typec typec_pd_ids_reset) and the sink policy starts (lib/pd pd_sink_attach)	-	-	-	main	-	-	-
+17	NOTE	-	-	-	-	const	the converter's comparators of channel 0 (7F42 / 43 on, 7F48 / 49 off) go to the gone level, 4 codes (0.1 V) under the chip's code for 3.8 V (typec_trim step 35), nominal 157, before the table; C, vbus_compare() of ip/typec/typec.c	-	-	-	main	-	-	-

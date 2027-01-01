@@ -13,13 +13,15 @@
 #include "lib/upd_int.h"
 #include "lib/xcopy.h"
 
-/* Bytes read per call from a staging slot */
+/* bytes read per call from a staging slot */
 #define UPD_IN_CHUNK 32u
 
 /* First flag bit of an LZSS group (least significant bit first) */
 #define LZ_FIRST_BIT 0x01u
 
-/* LZSS match: the second byte's low nibble is the length, its high nibble the distance's low bits
+/*
+ * LZSS match: the second byte's low nibble is the length, its high nibble the distance's
+ * low bits
  */
 #define LZ_NIBBLE 4u
 #define LZ_LOW4   0x0Fu

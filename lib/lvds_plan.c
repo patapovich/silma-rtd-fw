@@ -10,9 +10,20 @@
  */
 #define PORT_KHZ(rate_mhz) ((uint32_t)(rate_mhz) * 1000ul * 15ul / 112ul)
 
-#define PORT_KHZ_HALF(rate_mhz) (PORT_KHZ(rate_mhz) / 2ul)
+#define PORT_KHZ_HALF(rate_mhz) (PORT_KHZ(rate_mhz) >> 1)
 
-/* divider codes behind a VCO of 1.5 to 3 GHz; faster than DIV_4 is above LVDS_PORT_KHZ_MAX */
+/*
+ * MHz of the bit rate where a band of the phase interpolators or a divider ends
+ */
+#define PI_MHZ_1  250u
+#define PI_MHZ_2  400u
+#define PI_MHZ_3  600u
+#define DIV_8_MHZ 375u
+
+/*
+ * divider codes behind a VCO of 1.5 to 3 GHz; faster than DIV_4 is above
+ * LVDS_PORT_KHZ_MAX
+ */
 #define DIV_4  2u
 #define DIV_8  3u
 #define DIV_16 4u
@@ -66,16 +77,16 @@ uint8_t lvds_plan(const struct lvds_cfg XDATA *cfg, uint32_t khz, struct lvds_pl
 	}
 	p->clk_ch = clk_channel(cfg->clk, (f & LVDS_F_MIRROR) != 0u);
 	p->pi_band = 0u;
-	if (khz >= PORT_KHZ(250))
+	if (khz >= PORT_KHZ(PI_MHZ_1))
 		p->pi_band++;
-	if (khz >= PORT_KHZ(400))
+	if (khz >= PORT_KHZ(PI_MHZ_2))
 		p->pi_band++;
-	if (khz >= PORT_KHZ(600))
+	if (khz >= PORT_KHZ(PI_MHZ_3))
 		p->pi_band++;
 	p->div = DIV_16;
-	if (khz > PORT_KHZ_HALF(375))
+	if (khz > PORT_KHZ_HALF(DIV_8_MHZ))
 		p->div = DIV_8;
-	if (khz > PORT_KHZ(375))
+	if (khz > PORT_KHZ(DIV_8_MHZ))
 		p->div = DIV_4;
 	return LVDS_OK;
 }

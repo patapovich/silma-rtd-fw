@@ -10,6 +10,7 @@
 /* two measures of one line rate differ by less than this, in 100 Hz */
 #define HF_NEAR 2u
 
+/* bits and bytes of an entry (spec/vga/README.md) */
 #define NIBBLE       4u
 #define NIBBLE_LOW   0x0Fu
 #define NIBBLE_HIGH  0xF0u

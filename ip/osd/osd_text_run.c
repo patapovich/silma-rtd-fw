@@ -36,8 +36,8 @@
 #define LO_HALF     0x0f /* the lower ones */
 #define PORT_DATA   0x92 /* = OSD_PORT_DATA_REG, asserted here */
 /*
- * 13 cycles or more from one byte at the port to the next, 52 clocks: with 38 the running
- * engine lost none
+ * 13 cycles or more from one byte at the port to the next. No row shows these tiles yet
+ * (spec/osd/README.md "Lost writes")
  */
 #define PORT_PAUSE 3
 #define SUB_COLS   12 /* pixel columns of a sub-glyph */

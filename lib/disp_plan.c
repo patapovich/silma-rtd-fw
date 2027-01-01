@@ -535,7 +535,10 @@ static void scale_up_axis(uint8_t a)
 	dm.up.init[a] = (uint8_t)dm.op.val[PV_ACC];
 }
 
-/* half an input line (bob: the second field's delay, seq/disp_sync_delay.tsv 19) */
+/*
+ * (design:interlace): half an input line (bob: the second field's delay,
+ * seq/disp_sync_delay.tsv 19)
+ */
 #define SYNC_HALF_DIV 2u
 
 uint8_t disp_sync_bob(uint16_t lines, uint16_t rest, uint16_t ih_total,

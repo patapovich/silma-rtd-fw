@@ -105,10 +105,10 @@ void bl_duty_level(void) BANKED
 	/* and the part of the way up from it */
 	big = (uint16_t)(D.high * SHARE_PARTS - share);
 	big *= D.level;
-	big += BL_LEVEL_FULL / 2u;
+	big += (BL_LEVEL_FULL >> 1);
 	big /= BL_LEVEL_FULL;
 	share += (uint16_t)big;
-	D.on = (uint16_t)(share + SHARE_PARTS / 2u) / SHARE_PARTS;
+	D.on = (uint16_t)(share + (SHARE_PARTS >> 1)) / SHARE_PARTS;
 	if (D.on < D.low)
 		glide();
 }

@@ -13,6 +13,7 @@
  * the sum of the bytes between LN_CMD and it
  */
 #define LN_CMD      0x4Cu /* 'L' */
+#define LN_ARGS_MIN 2u    /* a request without arguments, and the sum */
 #define LN_ARGS_MAX 16u   /* request, arguments and sum: the depth of the slave's buffer */
 
 /* the requests; times are in LN_TIME_MS */

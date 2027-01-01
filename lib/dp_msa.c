@@ -37,7 +37,10 @@
 #define DEPTH_STEP    2u
 #define DEPTH_CODE_16 4u
 #define DEPTH_BITS_16 16u
-/* components a pixel carries: RGB / 4:4:4 three, 4:2:2 two on average, one component one */
+/*
+ * components a pixel carries: RGB / 4:4:4 three, 4:2:2 two on average, one component
+ * one
+ */
 #define COMP_THREE 3u
 #define COMP_TWO   2u
 
@@ -231,7 +234,7 @@ uint8_t dp_msa_check(const struct dp_msa XDATA *m, uint8_t link_bw, uint8_t lane
 	if (link_bw != DPCD_LINK_BW_1_62 && link_bw != DPCD_LINK_BW_2_7 &&
 	    link_bw != DPCD_LINK_BW_5_4)
 		return DP_MSA_LINK;
-	if (lanes != 1u && lanes != 2u && lanes != DPCD_LANES_MAX)
+	if (lanes != 1u && lanes != DPCD_LANES_MAX >> 1 && lanes != DPCD_LANES_MAX)
 		return DP_MSA_LINK;
 	/* one copy: the fields at fixed addresses, no pointer temporaries */
 	XDATA_COPY(sc.m, *m);

@@ -487,17 +487,17 @@ edit kernel/sched.c insert "${T}max_pass = 0u;" "${T}{ static volatile uint8_t X
 expect_gate "static array over never-write registers" neverwrite FAIL
 expect_lines "  the range named" "build/pcb800869/gates/neverwrite.txt" "NW-RANGE .*_k_init.*R1.FLASH"
 caser "crash path without the SCL release" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
-${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
+${T}EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
 caser "crash path writes before the release" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
-${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}reg_wr(0xFFEBu, 0x90u);
+${T}EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}reg_wr(0xFFEBu, 0x90u);
 ${T}reg_wr(0xFF2Eu, 0x18u);
-${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
+${T}EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
 caser "deliberate reset parks before the release" neverwrite kernel/bootrec.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
 ${T}/* debug slave interrupts off (rule R4) */" "${T}/* debug slave interrupts off (rule R4) */"
 # the park address 0xFE (OF-PARK) only in the park paths; the crash path parks only after the SCL release
 case_ "park address outside the park paths" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_L, WDT_THR_L_WATCHDOG_TIMER_THRESHOLD_MAX);" "${T}reg_wr(0xFF23u, 0xFEu);"
 caser "crash path parks the address before the release" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
-${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}reg_wr(0xFF23u, 0xFEu);
+${T}EXIF &= (uint8_t)(U8_MAX ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}reg_wr(0xFF23u, 0xFEu);
 ${T}reg_wr(0xFF2Eu, 0x18u);
 ${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"
 caser "INT1 returns with SCL held" neverwrite kernel/isr_exint1.c "${T}reg_wr(MCU_SCA_IND_ADDR_REG, s_sca_ind_addr_save);

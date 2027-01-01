@@ -14,9 +14,23 @@
 #define FAST_W 0u
 #endif
 
+/* operand bytes of the longer steps (lib/seq.h) */
+#define SEQ_WP_OPERANDS   3u
+#define SEQ_RMW_OPERANDS  4u /* RMWP too */
+#define SEQ_POLL_OPERANDS 7u
+#define SEQ_MS_OPERANDS   2u
+
 /* operand bytes after each opcode, END to WAIT_MSP (lib/seq.h) */
 static const uint8_t SEQ_CODE seq_nops[SEQ_OP_WAIT_MSP + 1u] = {
-	0u, SEQ_W_OPERANDS, 3u, 4u, 4u, 7u, 1u, 2u, 1u
+	0u,
+	SEQ_W_OPERANDS,
+	SEQ_WP_OPERANDS,
+	SEQ_RMW_OPERANDS,
+	SEQ_RMW_OPERANDS,
+	SEQ_POLL_OPERANDS,
+	1u,
+	SEQ_MS_OPERANDS,
+	1u,
 };
 
 /*
@@ -56,7 +70,7 @@ uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 		struct seq_ctx XDATA *ctx)
 {
 	const uint8_t SEQ_CODE *p;
-	uint8_t o[7];
+	uint8_t o[SEQ_POLL_OPERANDS];
 	uint16_t a, n;
 	uint8_t op, i, v;
 
@@ -91,10 +105,10 @@ uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 			v = params[o[2]];
 			break;
 		case SEQ_OP_RMW:
-			v = (uint8_t)((uint8_t)(XBYTE(a) & (uint8_t)(0xFFu ^ o[2])) | o[3]);
+			v = (uint8_t)((uint8_t)(XBYTE(a) & (uint8_t)(U8_MAX ^ o[2])) | o[3]);
 			break;
 		case SEQ_OP_RMWP:
-			v = (uint8_t)((uint8_t)(XBYTE(a) & (uint8_t)(0xFFu ^ o[2])) |
+			v = (uint8_t)((uint8_t)(XBYTE(a) & (uint8_t)(U8_MAX ^ o[2])) |
 				      (uint8_t)(params[o[3]] & o[2]));
 			break;
 		case SEQ_OP_POLL:

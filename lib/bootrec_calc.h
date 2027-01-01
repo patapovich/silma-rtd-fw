@@ -45,13 +45,13 @@ void rec_set_uptime(uint8_t XDATA *r, const uint8_t XDATA *t);
  * call with two pointers would make that window several times longer.
  * Context: any; the kernel masks interrupts around it.
  */
-#define REC_UPTIME_STORE(dst, src)                                     \
-	do {                                                           \
-		(dst)[BR_UPTIME_NOW] = (src)[BR_UPTIME_NOW];           \
-		(dst)[BR_UPTIME_NOW + 1u] = (src)[BR_UPTIME_NOW + 1u]; \
-		(dst)[BR_UPTIME_NOW + 2u] = (src)[BR_UPTIME_NOW + 2u]; \
-		(dst)[BR_UPTIME_NOW + 3u] = (src)[BR_UPTIME_NOW + 3u]; \
-		(dst)[BR_CHECK] = (src)[BR_CHECK];                     \
+#define REC_UPTIME_STORE(dst, src)                                                   \
+	do {                                                                         \
+		(dst)[BR_UPTIME_NOW] = (src)[BR_UPTIME_NOW];                         \
+		(dst)[BR_UPTIME_NOW + 1u] = (src)[BR_UPTIME_NOW + 1u];               \
+		(dst)[BR_UPTIME_NOW + BE32_15_8] = (src)[BR_UPTIME_NOW + BE32_15_8]; \
+		(dst)[BR_UPTIME_NOW + BE32_7_0] = (src)[BR_UPTIME_NOW + BE32_7_0];   \
+		(dst)[BR_CHECK] = (src)[BR_CHECK];                                   \
 	} while (0)
 
 /**

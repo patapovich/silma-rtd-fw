@@ -119,6 +119,27 @@ static void vrr_open(void)
 	vrr.hi = vrr.lo + (uint16_t)LDIV.q + panel.v_active - VRR_HI_SUB;
 }
 
+#if SILMA_FRAMEMEM
+/*
+ * The shortest frame of the panel in input lines: vrr_open() took each line of its blank for one of
+ * the input. With bars the display has up to 5.9 lines for one of the input, and 480p and the
+ * fields of 1080i, with few lines of blank to spare, were outside of their own window. LDIV.q is
+ * kept
+ */
+static void vrr_low(uint16_t cap_h, uint16_t win_h)
+{
+	uint16_t q = (uint16_t)LDIV.q;
+
+	LDIV.n = (uint32_t)panel.dv_min_full * cap_h + win_h - 1u; /* rounded up */
+	LDIV.d = win_h;
+	long_div_far();
+	vrr.lo = (uint16_t)LDIV.q - VIDEO_VTOTAL_SLACK;
+	LDIV.q = q;
+}
+#else
+#define vrr_low(cap_h, win_h) ((void)(cap_h), (void)(win_h))
+#endif
+
 /* 1 = the display follows a frame of @v lines */
 static uint8_t vrr_inside(uint16_t v)
 {
@@ -188,6 +209,7 @@ uint16_t svc_vrr_plan(uint16_t cap_h, uint16_t win_h) BANKED
 	LDIV.d = win_h;
 	long_div_far();
 	vrr_open();
+	vrr_low(cap_h, win_h);
 	LDIV.n = LDIV.q;
 	LDIV.n *= win_h;
 	LDIV.d = cap_h;

@@ -25,7 +25,7 @@ img_v_mm	expr:EDID_UM_TO_MM(panel.active_v_um)	panel image height in mm, rounded
 refresh_hz	60	frame rate of the 60 Hz detailed timings
 refresh_low_hz	50	frame rate of the 50 Hz detailed timings
 native_clk_10khz	19800	pixel clock of the native 60 Hz timing, 198.00 MHz: some computers make only the clocks of a list on HDMI and leave every other timing out (design:edid-clocks)
-native_low_clk_10khz	16700	pixel clock of the native 50 Hz timing, 167.00 MHz: on the same list; with 10 bits a colour 208.75 MHz, inside the 225 MHz of the HDMI block
+native_low_clk_10khz	16700	pixel clock of the native 50 Hz timing, 167.00 MHz: on the same list; with 10 bits a colour 208.75 MHz, inside the TMDS limit of every board
 sync_digital_separate	0x18	DTD byte 17 bits 4:3 = 11: digital separate sync
 sync_v_pos	0x04	DTD byte 17 bit 2 (digital separate sync): V sync positive
 sync_h_pos	0x02	DTD byte 17 bit 1 (digital separate sync): H sync positive
@@ -107,7 +107,7 @@ range_v_fast	76	highest input rate shown out of a frame memory, whole Hz (lib/mo
 range_v_max	expr:EDID_PICK(EDID_FAST_ON, range_v_fast, EDID_RANGE_V_HI(limit.verified_dclk_max, limit.verified_lr_cap, limit.dh_min, limit.dv_min_full))	range limits: V 65 Hz, the highest frame rate of tier 0 at full panel height (display clock and line rate), rounded down; 76 Hz in images that use a frame memory
 range_h_min	15	range limits: H 15 kHz, under the 15.6 kHz of 576i, the slowest video line; above the measure floor of the chip (test_edid_caps)
 range_h_max	expr:EDID_RANGE_H_HI(limit.verified_lr_cap)	range limits: H 102 kHz, the highest panel line rate of tier 0 (a native-size input runs at the panel line rate), rounded up
-range_pclk_10mhz	expr:EDID_RANGE_PCLK(hdmi_max_tmds_5mhz)	range limits: pixel clock up to 230 MHz, the max TMDS of the HDMI block rounded up
+range_pclk_10mhz	expr:EDID_RANGE_PCLK(hdmi_max_tmds_5mhz)	range limits: pixel clock up to the max TMDS of the HDMI block rounded up
 range_timing	0x00	range descriptor byte 10: no secondary timing formula
 name	monitor	monitor name (padded by the generator: 0x0A, then spaces, to 13 characters)
 cta_revision	3	CTA extension revision
@@ -136,7 +136,8 @@ vics.16	21	VIC 21 576i 4:3 (bob images only: n_vics)
 vics.17	22	VIC 22 576i 16:9 (bob images only: n_vics)
 hdmi_phys_a	0x10	physical address A.B = 1.0
 hdmi_phys_b	0x00	physical address C.D = 0.0
-hdmi_max_tmds_5mhz	45	max TMDS 225 MHz (covers every listed timing)
+hdmi_options	monitor	options byte of the HDMI block: 30 bits a pixel where the board's receiver takes them, with HDR On and Off (the dither shows them)
+hdmi_max_tmds_5mhz	monitor	max TMDS clock of the board's receiver (covers every listed timing)
 amd_vrr_min_hz	0	AMD VRR block off in the table (design:vrr)
 amd_vrr_max_hz	0	AMD VRR block off in the table; the setting's block is the row edid_amd_vrr of spec/audio/offer.tsv (design:vrr)
 hf_vrr_min_hz	0	HDMI Forum VRR block off: it cannot say this panel's range, its lowest rate is at most 48 Hz (design:vrr)

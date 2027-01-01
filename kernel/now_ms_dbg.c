@@ -4,11 +4,9 @@
  * The kernel tick as a 32-bit ms number for the debug views (HR2 black time, glitch-rate
  * window), DEBUG builds only.
  */
-#include <limits.h>
-
 #include "kernel/k.h"
 
-/* unit conversion (a unit, not a hardware value): microseconds in one millisecond */
+/* (unit conversion: a unit, not a hardware value): microseconds in one millisecond */
 #define US_PER_MS 1000u
 
 STATIC_ASSERT(K_TICK_US == US_PER_MS, "k_now_ms() counts ticks as ms: the tick must be 1 ms");
@@ -20,6 +18,5 @@ uint32_t k_now_ms(void)
 
 	k_now32(now); /* big-endian: the high byte first */
 	/* two 16-bit halves: a byte loop held the sum in 4 IRAM spill bytes (LAB link) */
-	return ((uint32_t)U16(now[0], now[1]) << ((K_NOW32_BYTES / 2u) * CHAR_BIT)) |
-	       U16(now[2], now[3]);
+	return ((uint32_t)U16(now[0], now[1]) << 16) | U16(now[2], now[3]);
 }

@@ -147,7 +147,7 @@ static bool XDATA fl_upd; /* FL.UPD: the update scope is on (flash_scope()) */
 static uint8_t flash_cmd(uint8_t ctl, uint8_t op, bool wait);
 static uint8_t flash_rdsr(uint8_t op);
 static void flash_addr_set(uint32_t a);
-static uint8_t flash_wrsr(uint8_t sr1, uint8_t sr2);
+static uint8_t flash_wrsr(uint8_t sr1);
 static bool flash_allowed(uint32_t a, uint16_t n);
 static void flash_port_at(uint32_t a);
 static void flash_port_end(void);
@@ -198,9 +198,7 @@ uint8_t flash_open(void) BANKED
 	/* /WP high: the status register takes a write (SRP0 = 1 on this board) */
 	flash_wp_open();
 	win_open = true;
-	if (flash_wrsr(FLASH_UNLOCK_SR1, FLASH_UNLOCK_SR2) != E_OK ||
-	    ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ FLASH_UNLOCK_SR1) & FL_SR1_CHECK) != 0u ||
-	    ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR2) ^ FLASH_UNLOCK_SR2) & FL_SR2_CHECK) != 0u) {
+	if (flash_wrsr(FLASH_UNLOCK_SR1) != E_OK) {
 		flash_close();
 		return E_FLASH;
 	}
@@ -210,7 +208,7 @@ uint8_t flash_open(void) BANKED
 void flash_close(void) BANKED
 {
 	/* every step even after a failed one: the lock value, no write enable, /WP low */
-	(void)flash_wrsr(FLASH_LOCK_SR1, FLASH_LOCK_SR2);
+	(void)flash_wrsr(FLASH_LOCK_SR1);
 	(void)flash_cmd(FL_C_WRITE, MCU_FLASH_OPCODE_OP_WRDI, true);
 	(void)flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR); /* FF60 back to a read type */
 	flash_wp_close();
@@ -315,23 +313,40 @@ static void flash_addr_set(uint32_t a)
 	reg_wr(MCU_FLASH_ADDR_LO_REG, LO8(a));
 }
 
-/* volatile status write SR1 SR2 (EWSR pre-opcode 50h, never a WREN: FL.WINDOW), then the status
- * polled back to a read type (the page program takes its pre-opcode from FF63 while the type is
- * 100)
+/*
+ * Volatile status write (EWSR pre-opcode 50h, never a WREN: FL.WINDOW), read back. FL.SR2: status 2
+ * goes back as the part has it, its one-time bits with it, only CMP = 0; a part that did not take
+ * the two bytes gets status 1 alone. Ends on a read type (the port program takes its pre-opcode
+ * from FF63 while the type is 100)
  */
-static uint8_t flash_wrsr(uint8_t sr1, uint8_t sr2)
+static uint8_t flash_wrsr(uint8_t sr1)
 {
 	uint8_t i;
+	uint8_t ctl = FL_C_WRSR_V;
+	uint8_t sr2 = flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR2);
 
-	reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR);
-	reg_wr(MCU_FLASH_ADDR_HI_REG, sr1);
-	reg_wr(MCU_FLASH_ADDR_MID_REG, sr2);
-	if (flash_cmd(FL_C_WRSR_V, MCU_FLASH_OPCODE_OP_WRSR, true) != E_OK)
+	if (sr2 == REG_FIELDS_ON) /* not read: what would go back into it is not known */
 		return E_FLASH;
-	for (i = 0u; i < FL_OPEN_POLLS; i++)
-		if ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) & FL_SR1_WIP) == 0u)
-			return E_OK;
-	return E_FLASH;
+	sr2 &= (uint8_t)~FL_SR2_CMP;
+	for (;;) {
+		reg_wr_byte(MCU_FLASH_EWSR_OP, MCU_FLASH_EWSR_OP_OP_EWSR);
+		reg_wr(MCU_FLASH_ADDR_HI_REG, sr1);
+		reg_wr(MCU_FLASH_ADDR_MID_REG, sr2);
+		if (flash_cmd(ctl, MCU_FLASH_OPCODE_OP_WRSR, true) != E_OK)
+			return E_FLASH;
+		for (i = 0u; i < FL_OPEN_POLLS; i++)
+			if ((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) & FL_SR1_WIP) == 0u)
+				break;
+		if (((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR) ^ sr1) & (FL_SR1_CHECK | FL_SR1_WIP)) ==
+		    0u)
+			break;
+		if (ctl == FL_C_WRSR_1)
+			return E_FLASH;
+		ctl = FL_C_WRSR_1;
+	}
+	if (((flash_rdsr(MCU_FLASH_OPCODE_OP_RDSR2) ^ sr2) & FL_SR2_CHECK) != 0u)
+		return E_FLASH;
+	return E_OK;
 }
 
 /* [a, a + n) lies inside one allowed sector (FL.ALLOW) */

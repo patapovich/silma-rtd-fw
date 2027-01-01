@@ -21,8 +21,11 @@ STATIC_ASSERT(UPD_EQ(UPDL_SECTOR % (UPD_LOG_STEP * UPD_BL_REC_SIZE), 0u),
 	      "a sector holds whole steps");
 #endif
 
+/* slots of the log one record may take: a spoiled one and the next */
+#define APPEND_TRIES 2u
+
 /* Kinds the state keeps: STAGED A, STAGED B, INSTALL, INSTALLED, CONFIRMED, BAD */
-STATIC_ASSERT(UPD_EQ(UPD_LG_KEPT, 6u), "six kept records");
+STATIC_ASSERT(UPD_EQ(UPD_LG_KEPT, UPD_LG_BAD + 1u), "six kept records");
 
 struct upd_log XDATA upd_lg;
 
@@ -153,7 +156,7 @@ static bool8_t bl_second(void)
 	if (!bl_has0 || upd_newer(bl_top, bl_top0))
 		return 1;
 	/* a tie: a finished copy; the one with room */
-	if (bl_top == bl_top0 && bl_used < UPDL_LOG_START + 2u * UPDL_SECTOR)
+	if (bl_top == bl_top0 && bl_used < UPDL_LOG_START + (UPDL_SECTOR << 1))
 		return 1;
 	return 0;
 }
@@ -355,7 +358,7 @@ uint8_t upd_log_append(uint8_t who, uint8_t kind, uint8_t slot, uint32_t id)
 	if (bl_index(rec.kind, rec.slot) == UPD_LG_KEPT)
 		return E_UPD_ALLOW;
 	/* a spoiled slot (no commit) is skipped: one more slot before giving up */
-	for (tries = 0; tries < 2u && res == E_FLASH; tries++) {
+	for (tries = 0; tries < APPEND_TRIES && res == E_FLASH; tries++) {
 		if (!upd_lg.free) {
 			res = bl_switch(bl_who);
 			if (res != E_OK)

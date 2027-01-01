@@ -33,14 +33,14 @@
 #include "port/compiler.h"
 
 /*
- * Bytes of the arena: the largest user's work struct in the SDCC build (lib/mode_policy.c 448 B,
- * lib/disp_plan.c 258 B, the updater 246 B). Host builds have wider pointers and padding, hence
- * their own size. Each user checks its struct with WORK_ARENA_FITS().
+ * bytes of the arena: the largest user's work struct in the SDCC build (lib/mode_policy.c
+ * 448 B, lib/disp_plan.c 258 B, the updater 246 B). Host builds have wider pointers and padding,
+ * hence their own size. Each user checks its struct with WORK_ARENA_FITS().
  */
 #ifdef __SDCC
-#define WORK_ARENA_BYTES 448u
+#define WORK_ARENA_BYTES 448u /* see above */
 #else
-#define WORK_ARENA_BYTES 1024u
+#define WORK_ARENA_BYTES 1024u /* see above */
 #endif
 
 /* the arena; the members other than the bytes give host builds the alignment of any work struct */
