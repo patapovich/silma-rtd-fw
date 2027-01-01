@@ -91,8 +91,8 @@ A formula may use `+ - * / >> << &`, the quantities, the byte masks and numbers 
 formula itself. Column `right` says why the value is the right one: `factory` (equal to the factory firmware in the same state),
 `standard` (inside the limits of a public standard), `measured`, `differs` (a source says something else: `basis` tells which one and why the
 value stays) or `unproven`. `gen_seq.py` stops at a row whose formula does not give the value, at a row no table uses, at a name that is not
-the one of `regs.tsv`, and, for the manifests in its list `DONE` (now `tables_dp.tsv` of the RL6492), at a value above 1 without a row
-(`SEQ-VALUES`). The other manifests follow.
+the one of `regs.tsv`, and at a value above 1 without a row (`SEQ-VALUES`), on both chips. The number of `open` rows of a chip may only
+shrink: a new value comes with its meaning.
 
 Another chip: `tables.tsv` in its folder (same columns) names the tables its images use. A file that is not in its folder is
 taken from the first board's chip, and the generator carries every step over by the functional name of its register
@@ -127,7 +127,7 @@ split around it):
 | `SEQ-ISR` | a register an interrupt handler also writes (`kernel/isr_*.c`, `kernel/tick.s`) |
 | `SEQ-WAIT` | a wait or poll timeout that is not a number of us or ms, a wait above 50 us that is not whole ms, a `POLL` without `err` |
 | `SEQ-VALUE` | a mask, value or error code that is not one byte |
-| `SEQ-VALUES` | a field value above 1 without its row in `field_values.tsv` (manifests in `DONE`), or a row that disagrees with `regs.tsv` |
+| `SEQ-VALUES` | a field value above 1 without its row in `field_values.tsv`, or a row that disagrees with `regs.tsv` |
 | `SEQ-CARRY` | on another chip: no row for the register there, or other fields under the mask |
 
 `tests/host/test_gen_seq.py` plants one step per rule and checks the refusal, and some steps for the second chip.

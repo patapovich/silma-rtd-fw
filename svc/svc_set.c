@@ -22,6 +22,12 @@
 #include "svc/svc.h"
 #include "svc/svc_cec.h"
 #include "svc/svc_vcp.h"
+#if SILMA_DP
+#include "ip/typec/typec.h" /* typec_talks() */
+#define PD_TALKS() (typec_talks() != 0u)
+#else
+#define PD_TALKS() false
+#endif
 
 /* SL.DEBOUNCE: key changes saved once the value stays still for 2 s (hand-off) */
 #define SET_DEBOUNCE_MS 2000u
@@ -613,8 +619,8 @@ static void plan_next(void)
 		/* cppcheck-suppress knownConditionTrueFalse ; false without SILMA_DEBUG */
 		if (cut_hold())
 			break;
-		if (!svc_cec_quiet()) { /* the core stands still in an erase: not with a CEC frame
-					 */
+		/* the core stands still in an erase: not with a CEC frame or a USB PD answer due */
+		if (!svc_cec_quiet() || PD_TALKS()) {
 			k_timer_start(TMR_SET, SET_RETRY_MS);
 			set_svc.phase = SET_PH_IDLE;
 			break;

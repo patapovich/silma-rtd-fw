@@ -475,10 +475,16 @@ case_ "FF2E reached by dec dpl" neverwrite kernel/wdt.c "${T}reg_wr_byte(MCU_IRQ
 ${T}reg_wr(0xFF2Eu, 0x10u);"
 case_ "unresolved write beside never-write registers" neverwrite kernel/wdt.c "${T}reg_wr_byte(WDT_THR_H, WDT_THR_H_THR_H_MAX | WDT_THR_H_MASK_H_NONE);" "${T}{ static volatile uint8_t XDATA * XDATA selftest_p; *selftest_p = 0x10u; }"
 # a static object at a fixed address: its name is only an equate of its module. In a function without another never-write
-# register, where an address the gate cannot follow is no finding
-case_ "static object at a never-write register" neverwrite kernel/sched.c "${T}max_pass = 0u;" "${T}{ static volatile uint8_t XDATA __at(0xFF6Fu) selftest_reg; selftest_reg = 0x80u; }"
+# register, where an address the gate cannot follow is no finding. The link refuses such an object too (tools/fixed_map.py,
+# tests/host/test_fixed_map.py): here it only reports it, so that the gate has an image to judge
+map_reports() { copy_tree; edit tools/fixed_map.py replace "return 1 if bad else 0" "return 0"; }
+map_reports
+edit kernel/sched.c insert "${T}max_pass = 0u;" "${T}{ static volatile uint8_t XDATA __at(0xFF6Fu) selftest_reg; selftest_reg = 0x80u; }"
+expect_gate "static object at a never-write register" neverwrite FAIL
 expect_lines "  the register named" "build/pcb800869/gates/neverwrite.txt" "NW-REFUSE .*_k_init.*0xFF6F"
-case_ "static array over never-write registers" neverwrite kernel/sched.c "${T}max_pass = 0u;" "${T}{ static volatile uint8_t XDATA __at(0xFF60u) selftest_regs[16]; selftest_regs[TL0 & 15u] = 0u; }"
+map_reports
+edit kernel/sched.c insert "${T}max_pass = 0u;" "${T}{ static volatile uint8_t XDATA __at(0xFF60u) selftest_regs[16]; selftest_regs[TL0 & 15u] = 0u; }"
+expect_gate "static array over never-write registers" neverwrite FAIL
 expect_lines "  the range named" "build/pcb800869/gates/neverwrite.txt" "NW-RANGE .*_k_init.*R1.FLASH"
 caser "crash path without the SCL release" neverwrite kernel/isr_int2_wdt.c "${T}reg_wr(DDC_CH1_CTRL2_REG, DDC_CH1_CTRL2_ISP_EN_ON | DDC_CH1_CTRL2_DDCCI_EN_ON);
 ${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK); /* clear the INT2 request */" "${T}EXIF &= (uint8_t)(0xFFu ^ SFR_EXIF_IE2_MASK);        /* clear the INT2 request */"

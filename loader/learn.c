@@ -32,6 +32,11 @@ void learn_start(void)
 	learn_blk[LB_MAGIC] = LB_MAGIC0_V; /* last: from here on requests are served */
 }
 
+/* bytes of a request: with an argument, and with one or two bytes behind it */
+#define RQ_ARG  2u
+#define RQ_BYTE 3u
+#define RQ_WORD 4u
+
 static uint8_t serve(uint8_t n)
 {
 	uint8_t a = learn_rq[1];
@@ -39,23 +44,23 @@ static uint8_t serve(uint8_t n)
 
 	switch (learn_rq[0]) {
 	case LO_PUT:
-		return n < 3u ? LE_ARG : learn_put(a, (uint8_t)(n - 2u));
+		return n < RQ_BYTE ? LE_ARG : learn_put(a, (uint8_t)(n - LN_RQ_DATA));
 	case LO_TAKE:
-		return n != 4u ? LE_ARG : learn_take(a, U16(learn_rq[2], learn_rq[3]));
+		return n != RQ_WORD ? LE_ARG : learn_take(a, U16(learn_rq[2], learn_rq[3]));
 	case LO_HOLD:
 		return n != 1u ? LE_ARG : learn_hold();
 	case LO_LET:
-		if (n != 3u || learn_rq[2] == 0u || learn_rq[2] > LN_LET_MAX)
+		if (n != RQ_BYTE || learn_rq[2] == 0u || learn_rq[2] > LN_LET_MAX)
 			return LE_ARG;
 		return learn_let(a, ms);
 	case LO_SHOW:
-		if (n != 3u || learn_rq[2] == 0u || learn_rq[2] > LN_SHOW_MAX)
+		if (n != RQ_BYTE || learn_rq[2] == 0u || learn_rq[2] > LN_SHOW_MAX)
 			return LE_ARG;
 		return learn_show(a, ms);
 	case LO_ON:
-		return n != 2u ? LE_ARG : learn_on(a);
+		return n != RQ_ARG ? LE_ARG : learn_on(a);
 	case LO_OFF:
-		if (n != 2u)
+		if (n != RQ_ARG)
 			return LE_ARG;
 		if (learn_blk[LB_LINK] == LK_ON && a == learn_blk[LB_LINKPIN])
 			return LE_STATE; /* LO_DARK takes the link down first */
@@ -65,22 +70,22 @@ static uint8_t serve(uint8_t n)
 	case LO_ALIVE:
 		return n != 1u ? LE_ARG : LE_OK;
 	case LO_ASK:
-		return n != 2u ? LE_ARG : learn_ask(a);
+		return n != RQ_ARG ? LE_ARG : learn_ask(a);
 	case LO_DATA:
-		return n < 3u ? LE_ARG : learn_data(a, (uint8_t)(n - 2u));
+		return n < RQ_BYTE ? LE_ARG : learn_data(a, (uint8_t)(n - LN_RQ_DATA));
 	case LO_SETUP:
-		return n != 4u ? LE_ARG : learn_setup(a, U16(learn_rq[2], learn_rq[3]));
+		return n != RQ_WORD ? LE_ARG : learn_setup(a, U16(learn_rq[2], learn_rq[3]));
 	case LO_LINK:
-		return n != 2u ? LE_ARG : learn_link(a);
+		return n != RQ_ARG ? LE_ARG : learn_link(a);
 	case LO_COLOUR:
-		return n != 4u ? LE_ARG : learn_colour(a, learn_rq[2], learn_rq[3]);
+		return n != RQ_WORD ? LE_ARG : learn_colour(a, learn_rq[2], learn_rq[3]);
 	case LO_DARK:
 		if (n != 1u)
 			return LE_ARG;
 		learn_all_off();
 		return LE_OK;
 	case LO_KEYS:
-		return n != 2u ? LE_ARG : learn_keys(a);
+		return n != RQ_ARG ? LE_ARG : learn_keys(a);
 	default:
 		return LE_ARG;
 	}

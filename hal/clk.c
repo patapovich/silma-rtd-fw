@@ -40,19 +40,22 @@ void clk_xtal_init(void)
 	CKCON = 0x00u; /* timers /12, MOVX 2 cycles */
 }
 
+/* Timer0 and Timer1 in mode 1, 16 bits */
+#define TMOD_16BIT 0x11u
+
 /* Start the 1 ms tick on the crystal clock, see seq/timer2.tsv */
 void timer2_start(void)
 {
 	T2CON = 0x00u;             /* stop, flags clear */
 	TCON = 0x00u;              /* Timer0/1 stopped, INT0/INT1 level triggered */
-	TMOD = 0x11u;              /* Timer0/1 16-bit mode, not started */
-	IP = 0x20u;                /* Timer2 high priority */
+	TMOD = TMOD_16BIT;         /* Timer0/1 16-bit mode, not started */
+	IP = SFR_IP_PT2_MASK;      /* Timer2 high priority */
 	EIP = 0x01u;               /* INT2 (watchdog warning) high priority */
 	TL2 = LO8(T2_RELOAD_XTAL); /* first period */
 	TH2 = HI8(T2_RELOAD_XTAL);
 	RCAP2L = LO8(T2_RELOAD_XTAL); /* reload */
 	RCAP2H = HI8(T2_RELOAD_XTAL);
-	T2CON = 0x04u;                         /* run, auto-reload */
+	T2CON = SFR_T2CON_TR2_MASK;            /* run, auto-reload */
 	IE = SFR_IE_EA_MASK | SFR_IE_ET2_MASK; /* EA + Timer2 */
 }
 

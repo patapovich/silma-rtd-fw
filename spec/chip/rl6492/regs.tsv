@@ -59,7 +59,7 @@ SFR.IP.PT0	SFR	0xB8			PT0	1	RW	0					Timer0 priority (1 = high level)			m0,m1b	I
 SFR.IP.PX0	SFR	0xB8			PX0	0	RW	0					INT0 priority (1 = high level)			m0,m1b	IP byte W 0x20: only Timer2 high	M1b: keep 0 (low); Timer2 stays high | value: 0
 SFR.SCON1	SFR	0xC0			SCON1	7:0	RSV	0x00					serial port 1 control on the DS80C320; this core has no second serial port: the address reads 00 and ignores writes				never used (no serial port on the board)	BL-145: read by the core test C5 41 (spec/core_test.md T1 / T2)
 SFR.SBUF1	SFR	0xC1			SBUF1	7:0	RSV	0x00					serial port 1 data buffer on the DS80C320; this core has no second serial port: the address reads 00 and ignores writes				never used (no serial port on the board)	BL-145: read by the core test C5 41 (spec/core_test.md T1 / T2)
-SFR.TA	SFR	0xC7			TA	7:0	RSV	-					timed access register on the DS80C320; this core has no timed access				never written	expected unimplemented; reads 00; BL-145: read by the core test C5 41 (spec/core_test.md T1)
+SFR.TA	SFR	0xC7			TA	7:0	RSV	-					timed access register on the DS80C320; this core has no timed access (a core with the same registers)				never written	expected unimplemented; reads 00; BL-145: read by the core test C5 41 (spec/core_test.md T1)
 SFR.T2CON.TF2	SFR	0xC8			TF2	7	RW	0					Timer2 overflow flag; not cleared by hardware		sfr:T2CON;sbit:TF2	m0	T2CON byte: W 0x00 (stop, clear flags) then 0x04 (run, auto-reload); TF2 cleared by the Timer2 handler	
 SFR.T2CON.EXF2	SFR	0xC8			EXF2	6	RW	0					Timer2 external flag (only with EXEN2)		sbit:EXF2	m0	T2CON byte: W 0x00 (stop, clear flags) then 0x04 (run, auto-reload); TF2 cleared by the Timer2 handler	
 SFR.T2CON.RCLK	SFR	0xC8			RCLK	5	RW	0					serial receive clock from Timer2			m0	T2CON byte: W 0x00 (stop, clear flags) then 0x04 (run, auto-reload); TF2 cleared by the Timer2 handler	
@@ -768,12 +768,13 @@ P38.84.sel	38	0x3884		EDPTX_LANESEL10	sel	5:4	RW	-	LANE1=1				source lane of lan
 P38.84.sel_l0	38	0x3884		EDPTX_LANESEL10	sel_l0	1:0	RW	-	LANE0=0				source lane of lane 0			m1a	W 0x10	split from P38.84.sel 5:4,1:0 (source lane of lanes 1 and 0)
 P38.85.bist_repeat	38	0x3885		EDPTX_BIST0	bist_repeat	7	RW	0	OFF=0;ON=1				repeat the BIST pattern			m1a	skew 0x02; bits 7:6 during training	
 P38.85.train_pat	38	0x3885		EDPTX_BIST0	train_pat	6	RW	0	PRBS=0;TRAIN=1				send a training pattern (0: PRBS)			m1a	skew 0x02; bits 7:6 during training	
-P38.85.lane0_skew	38	0x3885		EDPTX_BIST0	lane0_skew	5:3	RW	0					lane 0 delay			m1a	skew 0x02; bits 7:6 during training	
-P38.85.lane1_skew	38	0x3885		EDPTX_BIST0	lane1_skew	2:0	RW	0					lane 1 delay			m1a	skew 0x02; bits 7:6 during training	
-P38.86.skew	38	0x3886		EDPTX_SKEW32	skew	7:2	RW	0	BOARD=0x26				lane 2 and lane 3 delay			m1a	0x98	
+P38.85.lane0_skew	38	0x3885		EDPTX_BIST0	lane0_skew	5:3	RW	0	NONE=0				lane 0 delay, in stages			m1a	skew 0x02; bits 7:6 during training	
+P38.85.lane1_skew	38	0x3885		EDPTX_BIST0	lane1_skew	2:0	RW	0	NONE=0;STAGES2=2				lane 1 delay, in stages			m1a	skew 0x02; bits 7:6 during training	
+P38.86.lane2_skew	38	0x3886		EDPTX_SKEW32	lane2_skew	7:5	RW	0x0	NONE=0;STAGES4=4				lane 2 delay, in stages			m1a		
+P38.86.lane3_skew	38	0x3886		EDPTX_SKEW32	lane3_skew	4:2	RW	0x0	NONE=0;STAGES6=6				lane 3 delay, in stages			m1a		
 P38.88.tp_sel	38	0x3888		EDPTX_BIST1	tp_sel	5	RW	0	TP2=0;TP1=1				training pattern 1 (1) or 2 (0)			m1a	link_training.md	
 P38.88.seed	38	0x3888		EDPTX_BIST1	seed	4	RW	1	SEED_FFFE=0;SEED_FFFF=1				scrambler seed 0xFFFF (1) or 0xFFFE (0)			m1a	link_training.md	
-P38.88.bist_mode	38	0x3888		EDPTX_BIST1	bist_mode	3:2	RW	0	OFF=0				BIST mode			m1a	link_training.md	
+P38.88.bist_mode	38	0x3888		EDPTX_BIST1	bist_mode	3:2	RW	0	OFF=0;TRAIN=1				BIST mode			m1a	link_training.md	
 P38.88.prbs_sel	38	0x3888		EDPTX_BIST1	prbs_sel	1	RW	1					PRBS select			m1a	link_training.md	
 P38.88.if8	38	0x3888		EDPTX_BIST1	if8	0	RW	1					8-bit interface			m1a	link_training.md	
 P38.89.enh_mode	38	0x3889		EDPTX_SCR	enh_mode	3	RW	0	OFF=0;ON=1				enhancement mode			m1a	training: 1; after: 0	
@@ -888,7 +889,7 @@ P55.00.portb_pwr	55	0x5500		EDPTX_PAD_PWR	portb_pwr	5	RW	0	OFF=0;ON=1				port B 
 P55.00.cmu_pwr	55	0x5500		EDPTX_PAD_PWR	cmu_pwr	3	RW	0	OFF=0;ON=1				CMU power			m1a	pads 0x60 (display_power), PHY on 0xE8, off 0x20	value names from the meaning of this row and the M1a write bytes of seq/display_power.tsv, access as the row states
 P55.00.lvds_ck	55	0x5500		EDPTX_PAD_PWR	lvds_ck	4	RW	0x00					belief: serial clock to the LVDS drivers (reserved in the layout; on with the PLL in LVDS mode)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.00.lvds_idle	55	0x5500		EDPTX_PAD_PWR	lvds_idle	2	RW	0x00					belief: rest state of the LVDS drivers with the PLL off (reserved in the layout)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
-P55.01.vcm	55	0x5501		EDPTX_VCM	vcm	4:0	RW	0x0C	MV950=0;MV1200=0xA;MV1725=0x1F				transmitter common-mode voltage select			m1a	0x02 (1.000 V)	
+P55.01.vcm	55	0x5501		EDPTX_VCM	vcm	4:0	RW	0x0C	MV950=0;MV1000=2;MV1200=0xA;MV1725=0x1F				transmitter common-mode voltage: 950 mV + 25 mV a step			m1a	0x02 (1.000 V)	
 P55.01.fb_a	55	0x5501		EDPTX_VCM	fb_a	6	RW	0x00					common-mode feedback of the port A drivers					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.01.fb_b	55	0x5501		EDPTX_VCM	fb_b	5	RW	0x00					common-mode feedback of the port B drivers					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.03.kvco	55	0x5503		EDPTX_CMU_VCO	kvco	2:1	RW	1,1	LARGE_CCO=2				bit 2 large Kvco, bit 1 VCO (1) / CCO (0)			m1a	RMW 10	
@@ -914,10 +915,11 @@ P55.0A.band	55	0x550A		LVDS_PI3_H	band	6:5	RW	0x03	M250=0;M400=1;M600=2;M1000=3	
 P55.0A.ph	55	0x550A		LVDS_PI3_H	ph	3:0	RW	0x00					phase interpolator 3: phase select, bits 11:8					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.0B.ph	55	0x550B		LVDS_PI3_L	ph	7:0	RW	0x30	PH0=0x30				phase interpolator 3: phase select, bits 7:0 (0x030 = phase 0)					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.0C.drv	55	0x550C		EDPTX_DRIVE	drv	7:0	RW	-					transmitter drive current (all lanes)			m1a	drive from the efuse (0xC0 nominal)	
-P55.0D.lpf_r	55	0x550D		EDPTX_CMU_LPF	lpf_r	7:5	RW	0x7					loop filter resistor			m1a	RMW to 0xFE	
+P55.0D.lpf_r	55	0x550D		EDPTX_CMU_LPF	lpf_r	7:5	RW	0x7	KOHM3=0;KOHM5=1;KOHM7=2;KOHM9=3;KOHM11=4;KOHM13=5;KOHM15=6;KOHM17=7				loop filter resistor			m1a	RMW to 0xFE	
 P55.0D.lpf_c	55	0x550D		EDPTX_CMU_LPF	lpf_c	4	RW	0					loop filter capacitor			m1a	RMW to 0xFE	
-P55.0D.cp	55	0x550D		EDPTX_CMU_LPF	cp	3:0	RW	0xE	UA19=0xE				charge pump current			m1a	RMW to 0xFE	
-P55.0E.ldo	55	0x550E		EDPTX_CMU_LDO	ldo	7:2	RW	0x3F					LDO voltages of charge pump/VCO and PFD			m1a	RMW 111111	
+P55.0D.cp	55	0x550D		EDPTX_CMU_LPF	cp	3:0	RW	0xE	UA19=0xE				charge pump current: 1.25 uA + 1.25 uA a step			m1a	RMW to 0xFE	
+P55.0E.ldo_vco	55	0x550E		EDPTX_CMU_LDO	ldo_vco	7:5	RW	0x7	MV1650=0;MV1700=1;MV1750=2;MV1800=3;MV1850=4;MV1900=5;MV1950=6;MV2000=7				supply of the charge pump and the oscillator			m1a		
+P55.0E.ldo_pfd	55	0x550E		EDPTX_CMU_LDO	ldo_pfd	4:2	RW	0x7	MV1650=0;MV1700=1;MV1750=2;MV1800=3;MV1850=4;MV1900=5;MV1950=6;MV2000=7				supply of the phase detector			m1a		
 P55.0F.r2	55	0x550F		EDPTX_CMU_BAND	r2	0	RW	1					loop filter R2 bypass (2nd order)			m1a	1	
 P55.0F.test_en	55	0x550F		EDPTX_CMU_BAND	test_en	7	RW	0x00					PLL test output					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
 P55.0F.test_sel	55	0x550F		EDPTX_CMU_BAND	test_sel	6:5	RW	0x00					what the PLL test output shows					LVDS output, draft (spec/lvds/README.md); layout only, not tried on this die
@@ -964,20 +966,22 @@ P55.50.pre	55	0x5550		EDPTX_PRE_L2	pre	4:0	RW	0					pre-emphasis of logical lane
 P55.51.pre	55	0x5551		EDPTX_PRE_L3	pre	4:0	RW	0					pre-emphasis of logical lane 3			m1a	0x04	
 P55.52.pre	55	0x5552		EDPTX_PRE_L0	pre	4:0	RW	0					pre-emphasis of logical lane 0			m1a	0x04	
 P55.53.pre	55	0x5553		EDPTX_PRE_L1	pre	4:0	RW	0					pre-emphasis of logical lane 1			m1a	0x04	
-P55.56.byte	55	0x5556		EDPTX_DBLCUR	byte	7:0	RW	0xF0	ALL_2X=0xFF				pre-driver double current, lane current 2x			m1a	W 0xFF	
-P55.57.byte	55	0x5557		EDPTX_LANE_CUR0	byte	7:0	RW	0xAA					lane current selects A0, A1			m1a	W 0x44	
-P55.58.byte	55	0x5558		EDPTX_LANE_CUR1	byte	7:0	RW	0xAA					lane current selects B3, B4			m1a	W 0x44	
-P55.5D.duty	55	0x555D		EDPTX_CMU_DUTY	duty	7:3	RW	0x1F					clock duty selects			m1a	RMW F8 / 00	
+P55.56.byte	55	0x5556		EDPTX_DBLCUR	byte	7:0	RW	0xF0	ALL_2X=0xFF				bits 7-4 pre-driver current x 2 of pairs A0, A1, B3, B4; bits 3-0 lane current x 2 of the same			m1a	W 0xFF	
+P55.57.a0	55	0x5557		EDPTX_LANE_CUR0	a0	7:4	RW	0xA					drive current code of pair A0; the milliamperes of a code are not known			m1a		
+P55.57.a1	55	0x5557		EDPTX_LANE_CUR0	a1	3:0	RW	0xA					drive current code of pair A1; the milliamperes of a code are not known			m1a		
+P55.58.b3	55	0x5558		EDPTX_LANE_CUR1	b3	7:4	RW	0xA					drive current code of pair B3; the milliamperes of a code are not known			m1a		
+P55.58.b4	55	0x5558		EDPTX_LANE_CUR1	b4	3:0	RW	0xA					drive current code of pair B4; the milliamperes of a code are not known			m1a		
+P55.5D.duty	55	0x555D		EDPTX_CMU_DUTY	duty	7:3	RW	0x1F	ALL_HL_4_6=0x1F				duty of the parallel clock, one bit each: 7 pair A0, 6 A1, 5 B3, 4 B4, 3 PLL; 1 = high to low 4:6, 0 = 6:4			m1a	RMW F8 / 00	
 P55.5D.out_range	55	0x555D		EDPTX_CMU_DUTY	out_range	1:0	RW	0	RANGE_1G5_3G=0				output range (0: 1.5-3 GHz)			m1a	RMW F8 / 00	
-P55.61.z0	55	0x5561		EDPTX_Z0_TOP	z0	3:0	RW	0	ALL=0xF				lane termination select bits			m1a	0xF	
-P55.62.z0	55	0x5562		EDPTX_Z0A	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination A0/A1			m1a	0x88	
-P55.63.z0	55	0x5563		EDPTX_Z0B	z0	7:0	RW	0	TERM_NOMINAL=0x88				lane termination B3/B4			m1a	0x88	
-P55.70.pi	55	0x5570		EDPTX_CMU_PI	pi	3:0	RW	0xB	UA12=3				bit 3 bypass PI, bits 2:0 PI current			m1a	RMW 0x3	
+P55.61.z0	55	0x5561		EDPTX_Z0_TOP	z0	3:0	RW	0	ALL=0xF				highest bit of the termination code of pairs A0, A1, B3, B4 (55:62, 55:63)			m1a	0xF	
+P55.62.z0	55	0x5562		EDPTX_Z0A	z0	7:0	RW	0	TERM_NOMINAL=0x88				termination of pairs A0 (7:4) and A1 (3:0), low four bits of the code: 2400 Ohm / code, 0 = off			m1a	0x88	
+P55.63.z0	55	0x5563		EDPTX_Z0B	z0	7:0	RW	0	TERM_NOMINAL=0x88				termination of pairs B3 (7:4) and B4 (3:0), low four bits of the code: 2400 Ohm / code, 0 = off			m1a	0x88	
+P55.70.pi	55	0x5570		EDPTX_CMU_PI	pi	3:0	RW	0xB	UA12=3				bit 3 phase interpolator bypassed, bits 2:0 its current: 3.125 uA + 3.125 uA a step			m1a	RMW 0x3	
 P55.72.div	55	0x5572		EDPTX_CMU_DIV	div	3:0	RW	0					CMU feedback and pre-divider			m1a	0	
 P55.73.ref_sel	55	0x5573		EDPTX_CMU_MODE	ref_sel	7	RW	1	XTAL=0;DCLK=1				CMU reference (0: crystal)			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
-P55.73.ldo_en	55	0x5573		EDPTX_CMU_MODE	ldo_en	6	RW	0	ON=1				transmitter LDO on			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
+P55.73.ldo_en	55	0x5573		EDPTX_CMU_MODE	ldo_en	6	RW	0	OFF=0;ON=1				transmitter LDO on			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
 P55.73.dp_mode	55	0x5573		EDPTX_CMU_MODE	dp_mode	0	RW	0	ON=1				CMU in DP mode			m1a	0x31 after dptx_cmu, 0x71 at PHY on	
-P9C.00.lanes	9C	0x9C00		EDPTX_DPHY	lanes	7:4	RW	-					digital PHY lane set (1111 = 4 lanes)			m1a	1111	
+P9C.00.lanes	9C	0x9C00		EDPTX_DPHY	lanes	7:4	RW	-	ONE=1;TWO=3;FOUR=0xF				lanes the digital part sends on, one bit each			m1a	1111	
 P9C.01.pat	9C	0x9C01		EDPTX_ML_PAT	pat	7:4	RW	-	IDLE=0;VIDEO=4				main link pattern (0000 idle, 0100 video)			m1a	0x02 idle, 0x42 video	split from P9C.01.pat 7:4,1:0 (bits 7:4 main link pattern (0000 idle, 0100 video); bit 1 change at V sync)
 P9C.01.chg	9C	0x9C01		EDPTX_ML_PAT	chg	1:0	RW	-	VSYNC=2				pattern change point (10: at V sync)			m1a	0x02 idle, 0x42 video	split from P9C.01.pat 7:4,1:0 (bits 7:4 main link pattern (0000 idle, 0100 video); bit 1 change at V sync)
 P9C.0D.srbs	9C	0x9C0D		EDPTX_PHYCTL	srbs	4	RW	-	OFF=0;ON=1				blank start replaced by scrambler reset			m1a	1 after training	
@@ -987,7 +991,8 @@ P9C.70.hpd.en	9C	0x9C70		EDPTX_HPD_CTRL	hpd.en	7	RW	-					HPD detection enable		
 P9C.70.hpd.level	9C	0x9C70		EDPTX_HPD_CTRL	hpd.level	2	RO	-					debounced HPD level (read only)			m1a	bit 7 0 then 1 in dptx_init; bit 2 polled	split from P9C.70.hpd (bits 7,2, access RW/R): bit 7 HPD detection enable; bit 2 debounced HPD level (read only)
 P9C.71.irq	9C	0x9C71		EDPTX_HPD_EVENT	irq	7:1	W1C	0	CLEAR_ALL=0x7F				HPD event flags, write 1 to clear: bit 7 plug seen at once, bit 6 short low pulse (between the 0.5 ms and the 1 ms timer), bit 5 long low pulse (2-10 ms), bit 4 unplug (low > 10 ms), bit 3 low pulse 1-2 ms, bit 2 replug, bit 1 first 0 -> 1 after HPD_EN (also cleared by HPD_EN = 0)			m1a	W 0xFE in dptx_init step 21 and panel_on step 2c; read into status 0x59 (link_training step 2a)	
 P9C.72.en	9C	0x9C72		EDPTX_HPD_IRQ	en	7:0	RW	-					HPD interrupt enables			m1a	W 0x00	
-P9C.73.t1	9C	0x9C73		EDPTX_HPD_MS_HI	t1	7:4,3:0	RW	-					bits 7:4 = 0.5 ms target timer bits 11:8, bits 3:0 = 1 ms target timer bits 11:8 (counts of the internal clock / 16)			m1a	W 0x1D in dptx_init (0.5 ms timer 0x1A5 = 0.25 ms, 1 ms timer 0xD2C = 2.0 ms)	
+P9C.73.half_ms_hi	9C	0x9C73		EDPTX_HPD_MS_HI	half_ms_hi	7:4	RW	-					0.5 ms target timer bits 11:8 (counts of the HPD clock)			m1a		
+P9C.73.ms_hi	9C	0x9C73		EDPTX_HPD_MS_HI	ms_hi	3:0	RW	-					1 ms target timer bits 11:8 (counts of the HPD clock)			m1a		
 P9C.A0.enh_frame	9C	0x9CA0		EDPTX_MAC_CTRL	enh_frame	2	RW	-	OFF=0;ON=1				enhanced framing			m1a	0x07	
 P9C.A0.lanes	9C	0x9CA0		EDPTX_MAC_CTRL	lanes	1:0	RW	-	LANES_4=3				lane count (3: four lanes)			m1a	0x07	
 P9C.A1.pixgen_rst	9C	0x9CA1		EDPTX_MAC_RST	pixgen_rst	7	RW	-					pixel generator reset			m1a	pulses in video_on	
@@ -1014,7 +1019,8 @@ P9C.D5.sec	9C	0x9CD5		EDPTX_ARB_SEC_L	sec	7:0	RW	-	END_16=0x10				arbiter second
 P9C.D7.cts	9C	0x9CD7		EDPTX_CTSFIFO	cts	2	RW	-	RESET=0;RUN=1				CTS FIFO run (pulsed to reset)			m1a	0 then 1	
 P9C.D9.fb	9C	0x9CD9		EDPTX_TOP	fb	3:2	RW	-	SINGLE=0				bit 2 front-back mode (0 = one transmitter sends the whole line, 1 = two send a half each), bit 3 changes the two halves over			m1a	00	
 P9D.A0.en	9D	0x9DA0		EDPTX_AUX_EN	en	0	RW	1	OFF=0;ON=1				AUX channel enable			m1a	0 during set-up, then 1	
-P9D.A1.to	9D	0x9DA1		EDPTX_AUX_TIMEOUT	to	7:0	RW	0x94	REPLY=0x95				bit 7 timeout enable, bits 6:0 timeout count: (count + 1) * 512 crystal periods, so 21 is 417 us at 27 MHz (sister chip; not measured here)			m1a	W 0x95	
+P9D.A1.en	9D	0x9DA1		EDPTX_AUX_TIMEOUT	en	7:7	RW	0x1	OFF=0;ON=1				reply timeout on			m1a		
+P9D.A1.num	9D	0x9DA1		EDPTX_AUX_TIMEOUT	num	6:0	RW	0x14					reply timeout: (code + 1) x 512 clocks, 19 us a step at 27 MHz			m1a		
 P9D.A3.ctl.addronly	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.addronly	7	RW	-	OFF=0				address-only transaction (I2C-over-AUX)	M1A.AUXCTL		m1a	bits 7:6 = 0 and bit 5 = 1 (RMW mask 0xE0 value 0x20) in dptx_init and at every transaction start; bit 0 0->1 per transaction (rule M1A.AUXCTL). 0x21 is never written: the 0x21 of the factory firmware trace is the emulator keeping the start bit	split from P9D.A3.ctl (bits 7,6,5,0, access RW): bit 7 address-only transaction (I2C-over-AUX), bit 6 ALPM wake (eDP 1.4), bit 5 firmware handle mode, bit 0 start: write 0 then 1; the hardware clears it when the transaction ends
 P9D.A3.ctl.alpm	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.alpm	6	RW	-	OFF=0				ALPM wake (eDP 1.4)	M1A.AUXCTL		m1a	bits 7:6 = 0 and bit 5 = 1 (RMW mask 0xE0 value 0x20) in dptx_init and at every transaction start; bit 0 0->1 per transaction (rule M1A.AUXCTL). 0x21 is never written: the 0x21 of the factory firmware trace is the emulator keeping the start bit	split from P9D.A3.ctl (bits 7,6,5,0, access RW): bit 7 address-only transaction (I2C-over-AUX), bit 6 ALPM wake (eDP 1.4), bit 5 firmware handle mode, bit 0 start: write 0 then 1; the hardware clears it when the transaction ends
 P9D.A3.ctl.fwmode	9D	0x9DA3		EDPTX_AUX_TRAN	ctl.fwmode	5	RW	-	ON=1				firmware handle mode	M1A.AUXCTL		m1a	bits 7:6 = 0 and bit 5 = 1 (RMW mask 0xE0 value 0x20) in dptx_init and at every transaction start; bit 0 0->1 per transaction (rule M1A.AUXCTL). 0x21 is never written: the 0x21 of the factory firmware trace is the emulator keeping the start bit	split from P9D.A3.ctl (bits 7,6,5,0, access RW): bit 7 address-only transaction (I2C-over-AUX), bit 6 ALPM wake (eDP 1.4), bit 5 firmware handle mode, bit 0 start: write 0 then 1; the hardware clears it when the transaction ends
@@ -1072,12 +1078,26 @@ P9C.CE.tud	9C	0x9CCE		EDPTX_TU_FRAC	tud	2:0	RW	0					valid symbols per TU, eight
 P9C.CE.rsv7_3	9C	0x9CCE			Reserved	7:3	RSV	0x00					reserved; write 0			m1a	written 0: the whole-byte write carries the eighths (bits 2:0) only	access audit 2026-12-09 (review point 7): the 4 register databases with the same name, address and bit layout mark these bits reserved; the bench read-back and every reference run write carry 0 in them
 P9C.D4.sec	9C	0x9CD4		EDPTX_ARB_SEC_H	sec	6:0	RW	0x7F	END_16=0				arbiter secondary end count, bits 14:8 (secondary packets only below it; must be smaller than the H blank in link clocks)			m1a	W 0x00	
 P9C.F3.mnauto	9C	0x9CF3		EDPTX_MN_SRC	mnauto	0	RW	0					M/N code generation: 0 firmware value, 1 hardware count (independent of the MSA path)			m1a	W 0x00 (firmware Mvid)	
-P9D.60.byte	9D	0x9D60		EDPTX_AUX_SE_CMP	byte	7:0	RW	0x0D					AUX transmitter setting; field layout on RL6492 not known (RTD2797UPM: bits 4:2 single-ended R select, bits 1:0 comparator window, bit 5 reserved)			m1a	W 0x20 in dptx_init (trace value)	
-P9D.61.byte	9D	0x9D61		EDPTX_AUX_SWING	byte	7:0	RW	0x88	BOARD=0xE3				bits 7:4 AUX swing (LDO) level, bits 3:0 receive P-side 50 Ohm trim			m1a	W 0xE3 in dptx_init	
-P9D.62.byte	9D	0x9D62		EDPTX_AUX_RX_MODE	byte	7:0	RW	0xC8	BOARD=9				bit 5 single-ended mode, bits 4:3 receive threshold (01 = 50 mV), bit 1 AUX power saving mode, bit 0 receive P-side large termination			m1a	W 0x09 in dptx_init	
-P9D.64.byte	9D	0x9D64		EDPTX_AUX_BIAS	byte	7:0	RW	0xAA					bits 7:6 common-mode buffer bias current select; bit 1 single-ended bias switch; bit 0 DDA select			m1a	W 0xC0 in dptx_init	
-P9D.66.byte	9D	0x9D66		EDPTX_AUX_RX_TERM_N	byte	4:0	RW	0x08	BOARD=0x13				bit 4 receive N-side large termination, bits 3:0 receive N-side 50 Ohm trim			m1a	W 0x13 in dptx_init	
-P9D.67.byte	9D	0x9D67		EDPTX_AUX_TX_TERM	byte	7:0	RW	0x88	BOARD=0x88				transmit P-side (7:4) and N-side (3:0) 50 Ohm trim			m1a	W 0x88 in dptx_init	
+P9D.60.rsv7_6	9D	0x9D60		EDPTX_AUX_SE_CMP	rsv7_6	7:6	RSV	0x0					reserved			m1a		
+P9D.60.cm_vdd	9D	0x9D60		EDPTX_AUX_SE_CMP	cm_vdd	5:5	RW	0x0					belief: receive common mode from a divider of the 3.3 V supply (0 = from a current), as B760; the swing field of 9D61 has the cut of B761 too			m1a		
+P9D.60.se_r	9D	0x9D60		EDPTX_AUX_SE_CMP	se_r	4:2	RW	0x3					series resistor of the single-ended input: 28 kOhm + 28 kOhm a step			m1a		
+P9D.60.cmp_win	9D	0x9D60		EDPTX_AUX_SE_CMP	cmp_win	1:0	RW	0x1					window of the single-ended comparator: code 0-3 = 25, 50, 75, 100 mV			m1a		
+P9D.61.ldo	9D	0x9D61		EDPTX_AUX_SWING	ldo	7:4	RW	0x8	MV250=0;MV270=1;MV290=2;MV310=3;MV330=4;MV350=5;MV370=6;MV390=7;MV410=8;MV430=9;MV450=10;MV500=11;MV700=12;MV900=13;MV1100=14;MV1300=15				supply of the AUX driver, sets the swing			m1a		
+P9D.61.rx_adj_p	9D	0x9D61		EDPTX_AUX_SWING	rx_adj_p	3:0	RW	0x8					hand code of the 50 Ohm receive termination, P side; scale not known			m1a		
+P9D.62.spare7_6	9D	0x9D62		EDPTX_AUX_RX_MODE	spare7_6	7:6	RW	0x3					use not known			m1a		
+P9D.62.single_end	9D	0x9D62		EDPTX_AUX_RX_MODE	single_end	5:5	RW	0x0					single-ended input on			m1a		
+P9D.62.threshold	9D	0x9D62		EDPTX_AUX_RX_MODE	threshold	4:3	RW	0x1	MV25=0;MV50=1;MV75=2;MV100=3				threshold of the input amplifier			m1a		
+P9D.62.spare2	9D	0x9D62		EDPTX_AUX_RX_MODE	spare2	2:2	RW	0x0					use not known			m1a		
+P9D.62.psm	9D	0x9D62		EDPTX_AUX_RX_MODE	psm	1:1	RW	0x0					power saving on			m1a		
+P9D.62.big_term_p	9D	0x9D62		EDPTX_AUX_RX_MODE	big_term_p	0:0	RW	0x0					large receive termination, P side			m1a		
+P9D.64.cm_bias	9D	0x9D64		EDPTX_AUX_BIAS	cm_bias	7:6	RW	0x2	LOWEST=0;HIGH=1;LOW=2;HIGHEST=3				bias current of the common mode buffer, as B764; the milliamperes are not known			m1a		
+P9D.64.spare5_2	9D	0x9D64		EDPTX_AUX_BIAS	spare5_2	5:2	RW	0xA					use not known, as B764			m1a		
+P9D.64.se_bias	9D	0x9D64		EDPTX_AUX_BIAS	se_bias	1:1	RW	0x1					bias current kept on in single-ended mode			m1a		
+P9D.64.one_stage	9D	0x9D64		EDPTX_AUX_BIAS	one_stage	0:0	RW	0x0					1: one input amplifier stage, 0: two			m1a		
+P9D.66.big_term_n	9D	0x9D66		EDPTX_AUX_RX_TERM_N	big_term_n	4:4	RW	0x0					large receive termination, N side			m1a		
+P9D.66.rx_adj_n	9D	0x9D66		EDPTX_AUX_RX_TERM_N	rx_adj_n	3:0	RW	0x8					hand code of the 50 Ohm receive termination, N side; scale not known			m1a		
+P9D.67.tx_adj_p	9D	0x9D67		EDPTX_AUX_TX_TERM	tx_adj_p	7:4	RW	0x8					hand code of the 50 Ohm transmit termination, P side; scale not known			m1a		
+P9D.67.tx_adj_n	9D	0x9D67		EDPTX_AUX_TX_TERM	tx_adj_n	3:0	RW	0x8					hand code of the 50 Ohm transmit termination, N side; scale not known			m1a		
 P9D.A5.addr	9D	0x9DA5		EDPTX_AUX_ADDR_M	addr	7:0	RW	0x00					AUX request address bits 15:8 (RTD2797UPM marks it read only; the factory firmware and the reference build write it)			m1a	W per transaction (aux.md)	
 P9D.A6.addr	9D	0x9DA6		EDPTX_AUX_ADDR_L	addr	7:0	RW	0x00					AUX request address bits 7:0 (as P9D_A5)			m1a	W per transaction (aux.md)	
 P36.2E.crc	36	0x362E		SCALER_DCRC_1	crc	7:0	RO	0x00					D CRC bits 39:32			m1a	read by the bench only (0x35 burst)	
@@ -1110,7 +1130,8 @@ P10.29.fn	10	0x1029		SYS_PIN67_FN	fn	7:0	RW	-	HIZ=0;EDP_LANE=4				pin 67 functio
 P10.36.fn	10	0x1036		SYS_PIN83_FN	fn	7:0	RW	-	EDP_AUX_P=3				pin 83 function: 0x03 eDP AUX P, 0x00 input; on region	M1A.EDPPINS		m1a	W 0x03 in sysclk_txoff (rule M1A.EDPPINS)	
 P10.37.fn	10	0x1037		SYS_PIN84_FN	fn	7:0	RW	-	EDP_AUX_N=3				pin 84 function: 0x03 eDP AUX N, 0x00 input; on region	M1A.EDPPINS		m1a	W 0x03 in sysclk_txoff (rule M1A.EDPPINS)	
 P10.38.fn	10	0x1038		SYS_PIN85_FN	fn	7:0	RW	-	EDP_HPD=3				pin 85 function: 0x03 eDP HPD input, 0x00 input; on region	M1A.EDPPINS		m1a	W 0x03 in sysclk_txoff (rule M1A.EDPPINS)	
-P9C.70.div	9C	0x9C70		EDPTX_HPD_CTRL	div	6:3	RW	01,01					bits 6:5 HPD clock divider of the internal clock (01 = /16), bits 4:3 HPD debounce level			m1a	RMW 0101 in dptx_init (the reset values, written)	
+P9C.70.clk_div	9C	0x9C70		EDPTX_HPD_CTRL	clk_div	6:5	RW	0x1	DIV8=0;DIV16=1;DIV32=2;DIV64=3				clock of the HPD timers: the internal clock divided by this			m1a		
+P9C.70.debounce	9C	0x9C70		EDPTX_HPD_CTRL	debounce	4:3	RW	0x1					HPD debounce level; unit not known			m1a		
 P80.06.sel	80	0x8006		CLK_GDI	sel	4	RW	0	XTAL=0;M2PLL=1				GDI clock select: 0 crystal, 1 M2PLL / divider (bits 3:0). The register databases name the DP transmitter AUX, the DP receiver, the HDMI measurement, CBUS, the audio DAC and the GDI transmit and receive blocks among the users of this clock; no DDC, IIC or ISP block	M1A.GDICLK		m1a,m1b	RMW 1 in sysclk_txoff step 14a (LAB option bit 0 skips it); RMW 0 in display_power step 30, once per boot before M0 phase 08 (a no-op unless a warm restart kept it: rule M1A.GDICLK, OF-GDIKEEP)	M1b: as spec (scaler_m1a.tsv)
 P80.06.div	80	0x8006		CLK_GDI	div	3:0	RW	0xD	DIV_13=13				GDI clock divider of the M2PLL output, used while bit 4 = 1 (1101 = 13: 26.98 MHz with M0's M2PLL)	M1A.GDICLK		m1a,m1b	RMW 1101 in sysclk_txoff step 14a (the reset value, written)	M1b: as spec (scaler_m1a.tsv)
 P80.0E.byte	80	0x800E			byte	7:0	RW	0x80					crystal control: bit 7 crystal enable (never 0: rule R1.XTAL.EN), bits 3:0 crystal spread controls	R1.XTAL.EN		m1a	not written; peek only (row PK.P80.CLK)	
@@ -1202,7 +1223,7 @@ P00.10.random_en	00	0x0010		SCALER_CAP_INPUT_CTRL	random_en	7:7	RW	0x00								m
 P00.10.vgiptst_en	00	0x0010		SCALER_CAP_INPUT_CTRL	vgiptst_en	6:6	RW	0x00								m1b		block VGIP, prio M1b
 P00.10.double_ready	00	0x0010		SCALER_CAP_INPUT_CTRL	double_ready	5:5	RW	0x00								m1b		block VGIP, prio M1b
 P00.10.double_enable	00	0x0010		SCALER_CAP_INPUT_CTRL	double_enable	4:4	RW	0x00					double-buffered capture registers			m1b	keep 0 in M1b | value: 0	block VGIP, prio M1b
-P00.10.in_sel	00	0x0010		SCALER_CAP_INPUT_CTRL	in_sel	3:2	RW	0x03					capture input select (3 = the TMDS/format-conversion path on RL6492)			m1b	W 3 (= reset) | value: 3	block VGIP, prio M1b
+P00.10.in_sel	00	0x0010		SCALER_CAP_INPUT_CTRL	in_sel	3:2	RW	0x03	FORMAT_CONV=3				capture input select: 3 = the output of the format conversion, for every input; 0-2 are not used on this family			m1b	W 3 (= reset) | value: 3	block VGIP, prio M1b
 P00.10.digital_mode	00	0x0010		SCALER_CAP_INPUT_CTRL	digital_mode	1:1	RW	0x00					capture follows DE (digital capture) instead of the H/V start/size window			m1b	W 0 (reference build) ; 1 optional for DE-based capture | value: 0	block VGIP, prio M1b
 P00.10.ivrun_en	00	0x0010		SCALER_CAP_INPUT_CTRL	ivrun_en	0:0	RW	0x00					capture running			m1b	W 1 last | value: 1	block VGIP, prio M1b
 P00.11	00	0x0011		SCALER_CAP_SYNC_INV		7:0	-	0x00					capture signal polarity inversions (HS, VS, ENA, clock, odd) and safe mode			m1b	W 0x00 (TMDS input delivers active-high syncs after the MAC) | value: 0x00	block VGIP, prio M1b; polarity handling for negative-sync modes: factory re-checks with 0x02C0 bits 6:5; verify with a negative-sync Pi mode
@@ -1557,19 +1578,19 @@ P00.68.srgb_preci	00	0x0068		COLOR_MATRIX_SCALE	srgb_preci	6:5	RW	0x03	S0_11=0;S
 P00.68.rsv4_3	00	0x0068		COLOR_MATRIX_SCALE	Reserved	4:3	RSV	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P00.68.Dummy	00	0x0068		COLOR_MATRIX_SCALE	Dummy	2:0	RW	0x00								m1b	keep (reserved/dummy)	block COLOR-BYPASS, prio M1b-safe
 P00.70	00	0x0070		MEAS_AUTO_HWIN_H		7:0	-	0x00					boundary search H window high bits (start/end)			m1b	W 0x0F (search the whole line) | value: 0x0F	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
-P00.70.hb_sta	00	0x0070		MEAS_AUTO_HWIN_H	hb_sta	7:4	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
-P00.70.hb_end	00	0x0070		MEAS_AUTO_HWIN_H	hb_end	3:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.70.hb_sta	00	0x0070		MEAS_AUTO_HWIN_H	hb_sta	7:4	RW	0x00					boundary search window: H start bits 11:8, pixels			m1b		block AUTO-BOUND, prio M1b-gen
+P00.70.hb_end	00	0x0070		MEAS_AUTO_HWIN_H	hb_end	3:0	RW	0x00					boundary search window: H end bits 11:8, pixels			m1b		block AUTO-BOUND, prio M1b-gen
 P00.71	00	0x0071		MEAS_AUTO_HWIN_START_L		7:0	-	0x00					boundary search H start bits 7:0			m1b	W 0x02 | value: 0x02	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
-P00.71.hb_sta	00	0x0071		MEAS_AUTO_HWIN_START_L	hb_sta	7:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.71.hb_sta	00	0x0071		MEAS_AUTO_HWIN_START_L	hb_sta	7:0	RW	0x00					boundary search window: H start bits 7:0			m1b		block AUTO-BOUND, prio M1b-gen
 P00.72	00	0x0072		MEAS_AUTO_HWIN_END_L		7:0	-	0x00					boundary search H end bits 7:0			m1b	W 0xFF | value: 0xFF	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
-P00.72.hb_end	00	0x0072		MEAS_AUTO_HWIN_END_L	hb_end	7:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.72.hb_end	00	0x0072		MEAS_AUTO_HWIN_END_L	hb_end	7:0	RW	0x00					boundary search window: H end bits 7:0			m1b		block AUTO-BOUND, prio M1b-gen
 P00.73	00	0x0073		MEAS_AUTO_VWIN_H		7:0	-	0x00					boundary search V window high bits			m1b	W 0x0F | value: 0x0F	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
-P00.73.vb_sta	00	0x0073		MEAS_AUTO_VWIN_H	vb_sta	7:4	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
-P00.73.vb_end	00	0x0073		MEAS_AUTO_VWIN_H	vb_end	3:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.73.vb_sta	00	0x0073		MEAS_AUTO_VWIN_H	vb_sta	7:4	RW	0x00					boundary search window: V start bits 11:8, lines			m1b		block AUTO-BOUND, prio M1b-gen
+P00.73.vb_end	00	0x0073		MEAS_AUTO_VWIN_H	vb_end	3:0	RW	0x00					boundary search window: V end bits 11:8, lines			m1b		block AUTO-BOUND, prio M1b-gen
 P00.74	00	0x0074		MEAS_AUTO_VWIN_START_L		7:0	-	0x00					boundary search V start bits 7:0			m1b	W 0x00 | value: 0x00	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
-P00.74.vb_sta	00	0x0074		MEAS_AUTO_VWIN_START_L	vb_sta	7:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.74.vb_sta	00	0x0074		MEAS_AUTO_VWIN_START_L	vb_sta	7:0	RW	0x00					boundary search window: V start bits 7:0			m1b		block AUTO-BOUND, prio M1b-gen
 P00.75	00	0x0075		MEAS_AUTO_VWIN_END_L		7:0	-	0x00					boundary search V end bits 7:0			m1b	W 0xFF | value: 0xFF	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: agree
-P00.75.vb_end	00	0x0075		MEAS_AUTO_VWIN_END_L	vb_end	7:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.75.vb_end	00	0x0075		MEAS_AUTO_VWIN_END_L	vb_end	7:0	RW	0x00					boundary search window: V end bits 7:0			m1b		block AUTO-BOUND, prio M1b-gen
 P00.77	00	0x0077		MEAS_AUTO_NOISE_G		7:0	-	0x00					green noise margin of the boundary search			m1b	W 0x00 then 0x01 | value: 0x01	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: differs
 P00.77.grn_nm	00	0x0077		MEAS_AUTO_NOISE_G	grn_nm	7:2	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
 P00.77.hb_sta	00	0x0077		MEAS_AUTO_NOISE_G	hb_sta	1:1	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
@@ -1586,7 +1607,7 @@ P00.7A.rgb_in_one_en	00	0x007A		MEAS_AUTO_CTRL0	rgb_in_one_en	4:4	RW	0x00							
 P00.7A.vb_th	00	0x007A		MEAS_AUTO_CTRL0	vb_th	3:2	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
 P00.7A.color_sel	00	0x007A		MEAS_AUTO_CTRL0	color_sel	1:0	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
 P00.7B	00	0x007B		MEAS_AUTO_PHASE_CTRL		7:0	-	0x00					hardware auto-phase control (VGA) left at 0xF8			m1b	W 0xF8 (factory) | value: 0xF8	block AUTO-BOUND, prio M1b-gen; layout vs RTD2525AR: differs
-P00.7B.autosod_step_num	00	0x007B		MEAS_AUTO_PHASE_CTRL	autosod_step_num	7:3	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
+P00.7B.autosod_step_num	00	0x007B		MEAS_AUTO_PHASE_CTRL	autosod_step_num	7:3	RW	0x00					phase steps of the hardware auto phase run, minus 1			m1b		block AUTO-BOUND, prio M1b-gen
 P00.7B.rsv2_0	00	0x007B		MEAS_AUTO_PHASE_CTRL	Reserved	2:0	RSV	0x00								m1b	keep (reserved/dummy)	block AUTO-BOUND, prio M1b-gen
 P00.7D	00	0x007D		MEAS_AUTO_CTRL1		7:0	-	0x00					auto-function control 1: start (bit 0), done (bit 6/7 read)			m1b	W 0xC1 to start; poll done; R results 0x007E-0x0083 | value: start 0xC1	block AUTO-BOUND, prio M1b-gen; r2 reads C0 after completion
 P00.7D.m_vgen_en	00	0x007D		MEAS_AUTO_CTRL1	m_vgen_en	7:7	RW	0x00								m1b		block AUTO-BOUND, prio M1b-gen
@@ -1870,11 +1891,11 @@ P02.3A[40].ch0_det	02	0x023A	0x40		ch0_det	1:1	RW	0x00								m1b		block HDMI-SC
 P02.3A[40].clk_det	02	0x023A	0x40		clk_det	0:0	RW	0x00								m1b		block HDMI-SCDC, prio M1b-gen
 P02.A2	02	0x02A2		HDMIRX_CRC_CTRL		7:0	-	0x00					TMDS input CRC control: DE inversion off, CRC unstable flag			m1b	R/W only in DEBUG/LAB (input-side picture CRC)	block HDMI-MAC, prio M1b-gen; candidate automated picture check on the input side (TMDS CRC-48 0x02A4 bit 0, 0x02A3 bit 7, 0x02A5 read 6 times); never used by reference build
 P02.A2.rsv7_3	02	0x02A2		HDMIRX_CRC_CTRL	Reserved	7:3	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b-gen
-P02.A2.de_inv_disable	02	0x02A2		HDMIRX_CRC_CTRL	de_inv_disable	2:2	RW	0x00								m1b		block HDMI-MAC, prio M1b-gen
-P02.A2.crc_nonstable	02	0x02A2		HDMIRX_CRC_CTRL	crc_nonstable	1:1	W1C	0x00								m1b		block HDMI-MAC, prio M1b-gen
+P02.A2.de_inv_disable	02	0x02A2		HDMIRX_CRC_CTRL	de_inv_disable	2:2	RW	0x00					1 = the data enable of the three colour channels keeps its polarity; 0 = inverted			m1b		block HDMI-MAC, prio M1b-gen
+P02.A2.crc_nonstable	02	0x02A2		HDMIRX_CRC_CTRL	crc_nonstable	1:1	W1C	0x00					1 = the picture CRC changed between frames; write 1 to clear			m1b		block HDMI-MAC, prio M1b-gen
 P02.A2.rsv0_0	02	0x02A2		HDMIRX_CRC_CTRL	Reserved	0:0	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b-gen
 P02.A3	02	0x02A3		HDMIRX_CRC_DONE		7:0	-	0x00					TMDS CRC done flag			m1b	R (DEBUG/LAB)	block HDMI-MAC, prio M1b-gen; layout vs RTD2537T: differs
-P02.A3.crc_done	02	0x02A3		HDMIRX_CRC_DONE	crc_done	7:7	RO	0x00								m1b		block HDMI-MAC, prio M1b-gen
+P02.A3.crc_done	02	0x02A3		HDMIRX_CRC_DONE	crc_done	7:7	RO	0x00					1 = the CRC asked for with 02A4 bit 0 is ready			m1b		block HDMI-MAC, prio M1b-gen
 P02.A3.rsv6_0	02	0x02A3		HDMIRX_CRC_DONE	Reserved	6:0	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b-gen
 P02.A4	02	0x02A4		HDMIRX_VIDEO_SEEN		7:0	-	0x00					video detect: per-channel DE seen (bits 7:5), HS/VS seen (bits 4:3), all write-1-clear; CRC type/enable bits 2:0			m1b	W 0xF8 to clear, wait >= 45 ms, R; mask 0xE0 = DE on all three channels, 0x18 = HS and VS present (RGBHV) else DE-only | value: clear 0xF8	block HDMI-MAC, prio M1b; T2 reads F8 in ACTIVE; reference build polls bit 3 (VS) for up to 45 ms after a clear
 P02.A4.b_seen	02	0x02A4		HDMIRX_VIDEO_SEEN	b_seen	7:7	W1C	0x00					blue channel carried DE for 128 clocks since the last clear (W1C)			m1b	R after clear	block HDMI-MAC, prio M1b
@@ -1882,7 +1903,7 @@ P02.A4.g_seen	02	0x02A4		HDMIRX_VIDEO_SEEN	g_seen	6:6	W1C	0x00					green channel
 P02.A4.r_seen	02	0x02A4		HDMIRX_VIDEO_SEEN	r_seen	5:5	W1C	0x00					red channel DE seen (W1C)			m1b	R after clear	block HDMI-MAC, prio M1b
 P02.A4.h_seen	02	0x02A4		HDMIRX_VIDEO_SEEN	h_seen	4:4	W1C	0x00					HSYNC seen in the decoded stream (W1C)			m1b	R after clear	block HDMI-MAC, prio M1b
 P02.A4.v_seen	02	0x02A4		HDMIRX_VIDEO_SEEN	v_seen	3:3	W1C	0x00					VSYNC seen in the decoded stream (W1C); the frame-period wait			m1b	poll after clear (bounded 45 ms)	block HDMI-MAC, prio M1b
-P02.A4.crcts	02	0x02A4		HDMIRX_VIDEO_SEEN	crcts	2:1	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.A4.crcts	02	0x02A4		HDMIRX_VIDEO_SEEN	crcts	2:1	RW	0x00					what the CRC covers: 0 active picture, 1 data islands, 2 both			m1b		block HDMI-MAC, prio M1b
 P02.A4.crcc	02	0x02A4		HDMIRX_VIDEO_SEEN	crcc	0:0	RW4	0x00			unknown		start TMDS CRC-48 calculation (double-buffered)			m1b	DEBUG/LAB only | value: 0	block HDMI-MAC, prio M1b-gen
 P02.A5	02	0x02A5		HDMIRX_CRC_OUT		7:0	-	0x00					TMDS CRC-48 output, read six times MSB first			m1b	R (DEBUG/LAB)	block HDMI-MAC, prio M1b-gen; sequential read side effect: the 0x35 peek allowlist must refuse it outside DEBUG
 P02.A5.crcob2	02	0x02A5		HDMIRX_CRC_OUT	crcob2	7:0	RO	0x00								m1b		block HDMI-MAC, prio M1b-gen
@@ -1905,9 +1926,9 @@ P02.A7.erip	02	0x02A7		HDMIRX_INPUT_CTRL	erip	2:2	RW	0x00					red data channel e
 P02.A7.egip	02	0x02A7		HDMIRX_INPUT_CTRL	egip	1:1	RW	0x00					green data channel enable			m1b	W 0 then 1 | value: 1	block HDMI-MAC, prio M1b
 P02.A7.ebip	02	0x02A7		HDMIRX_INPUT_CTRL	ebip	0:0	RW	0x00					blue data channel enable			m1b	W 0 then 1 | value: 1	block HDMI-MAC, prio M1b
 P02.A9	02	0x02A9		HDCP_RX_FLAGS		7:0	-	0x00					HDCP 1.x DDC event flags (W1C), key SRAM access mode, slave-hit IRQ enable, TMDS watchdog			m1b	one whole-byte write 0xE4 in RX_INIT (reference build interrupt-enable zeroing step): W1C flags cleared, key access mode 0, slave-hit IRQ off, TMDS watchdog off; not read in M1b | value: 0xE4; M5a: whole-byte 0x00 / 0x90 by the HDCP loader and the Aksv answer, bit 7 read by hdcp_aksv_pending (design:hdcp)	block HDMI-MAC, prio M1b-safe; no read-modify-write: an RMW would read and write bit 4 (hdcp_key_access_mode); reference build runs with bit 4 = 1 (90 -> 70). Not in any probe list (PR2, PR4, cold lists)
-P02.A9.wr_aksv_flag	02	0x02A9		HDCP_RX_FLAGS	wr_aksv_flag	7:7	W1C	0x00	CLEAR=1							m1b		block HDMI-MAC, prio M1b-safe
-P02.A9.rd_ri_flag	02	0x02A9		HDCP_RX_FLAGS	rd_ri_flag	6:6	W1C	0x00								m1b		block HDMI-MAC, prio M1b-safe
-P02.A9.rd_bksv_flag	02	0x02A9		HDCP_RX_FLAGS	rd_bksv_flag	5:5	W1C	0x00								m1b		block HDMI-MAC, prio M1b-safe
+P02.A9.wr_aksv_flag	02	0x02A9		HDCP_RX_FLAGS	wr_aksv_flag	7:7	W1C	0x00	CLEAR=1				the source has written its AKSV; write 1 to clear			m1b		block HDMI-MAC, prio M1b-safe
+P02.A9.rd_ri_flag	02	0x02A9		HDCP_RX_FLAGS	rd_ri_flag	6:6	W1C	0x00					the source has read Ri; write 1 to clear			m1b		block HDMI-MAC, prio M1b-safe
+P02.A9.rd_bksv_flag	02	0x02A9		HDCP_RX_FLAGS	rd_bksv_flag	5:5	W1C	0x00					the source has read the BKSV; write 1 to clear			m1b		block HDMI-MAC, prio M1b-safe
 P02.A9.hdcp_key_access_mode	02	0x02A9		HDCP_RX_FLAGS	hdcp_key_access_mode	4:4	RW4	0x00	AUTO=1		unknown					m1b		block HDMI-MAC, prio M1b-safe
 P02.A9.hdcp_key_access_right	02	0x02A9		HDCP_RX_FLAGS	hdcp_key_access_right	3:3	RO	0x00								m1b	written 0 inside the whole-byte write of the reference build interrupt-enable zeroing step: no effect on a read-only bit	block HDMI-MAC, prio M1b-safe
 P02.A9.hit_i2c_slave_flag	02	0x02A9		HDCP_RX_FLAGS	hit_i2c_slave_flag	2:2	W1C	0x00								m1b		block HDMI-MAC, prio M1b-safe
@@ -1918,8 +1939,8 @@ P02.AA.hdcp_key_bist_clk_en	02	0x02AA		HDCP_RX_IRQ_EN	hdcp_key_bist_clk_en	7:7	R
 P02.AA.hdcp_csb_en	02	0x02AA		HDCP_RX_IRQ_EN	hdcp_csb_en	6:6	RW	0x00								m1b		block HDMI-MAC, prio M1b-safe
 P02.AA.hdcp_enc_en	02	0x02AA		HDCP_RX_IRQ_EN	hdcp_enc_en	5:5	RO	0x00								m1b	written 0 inside the whole-byte write of the reference build interrupt-enable zeroing step: no effect on a read-only bit	block HDMI-MAC, prio M1b-safe
 P02.AA.irq_aksv_en	02	0x02AA		HDCP_RX_IRQ_EN	irq_aksv_en	4:4	RW	0x00	ON=1				IRQ enable: source wrote AKSV			m1b	write 0 | value: 0	block HDMI-MAC, prio M1b-safe; reference build writes 1
-P02.AA.irq_ri_en	02	0x02AA		HDCP_RX_IRQ_EN	irq_ri_en	3:3	RW	0x00								m1b		block HDMI-MAC, prio M1b-safe
-P02.AA.irq_bksv_en	02	0x02AA		HDCP_RX_IRQ_EN	irq_bksv_en	2:2	RW	0x00								m1b		block HDMI-MAC, prio M1b-safe
+P02.AA.irq_ri_en	02	0x02AA		HDCP_RX_IRQ_EN	irq_ri_en	3:3	RW	0x00					interrupt when the source reads Ri			m1b		block HDMI-MAC, prio M1b-safe
+P02.AA.irq_bksv_en	02	0x02AA		HDCP_RX_IRQ_EN	irq_bksv_en	2:2	RW	0x00					interrupt when the source reads the BKSV			m1b		block HDMI-MAC, prio M1b-safe
 P02.AA.hdcp_cbus_feedback_en	02	0x02AA		HDCP_RX_IRQ_EN	hdcp_cbus_feedback_en	1:1	RW	0x01								m1b		block HDMI-MAC, prio M1b-safe; final layout differs (RTD2537T: dummy pair 1:0 (5 of 6)); the board reads bit 1 = 1 (T2 12) after reference build wrote 0x10: not a plain RW bit, or written again outside; M1b writes 1 = the board state (reference build interrupt-enable zeroing step 0x02)
 P02.AA.hdcp_key_bist_rst_n	02	0x02AA		HDCP_RX_IRQ_EN	hdcp_key_bist_rst_n	0:0	RW	0x00								m1b		block HDMI-MAC, prio M1b-safe; final layout differs (RTD2537T: dummy pair 1:0); M1b writes 0 (= reset)
 P02.AB	02	0x02AB		HDMIRX_AUDIO_SYNC_SEL		7:0	-	0x38					audio/HDCP sync selections of the HDMI audio path			m1b	RMW bits 7:6 = 00 in MAC init (reference build MAC init step; explicit init design:rx-rules; reset value 00) | value: bits 7:6 = 00	block HDMI-MAC, prio M1b; the first draft said "not touched" while the seq wrote it
@@ -1931,13 +1952,13 @@ P02.AB.dp_blank_pre_en	02	0x02AB		HDMIRX_AUDIO_SYNC_SEL	dp_blank_pre_en	3:3	RW	0
 P02.AB.ab_dummy_bit21	02	0x02AB		HDMIRX_AUDIO_SYNC_SEL	ab_dummy_bit21	2:1	RW	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b; final layout differs (RTD2537T: one dummy 2:0); not written by M1b (reference build MAC init step masks 0xC0)
 P02.AB.aud_hd_dp_sel	02	0x02AB		HDMIRX_AUDIO_SYNC_SEL	aud_hd_dp_sel	0:0	RW	0x00								m1b		block HDMI-MAC, prio M1b; final layout differs (RTD2537T: part of a dummy 2:0); reference build sets it (T2 39); M1b leaves it (reference build MAC init step masks 0xC0)
 P02.AC	02	0x02AC		HDMIRX_DDC_FILTER		7:0	-	0xA0					HDCP DDC debounce, HDMI/DVI function enable, debounce level			m1b	W 0xE0 in MAC init | value: 0xE0	block HDMI-MAC, prio M1b; layout vs RTD2537T: agree
-P02.AC.ddcdbnc	02	0x02AC		HDMIRX_DDC_FILTER	ddcdbnc	7:7	RW	0x01								m1b		block HDMI-MAC, prio M1b
+P02.AC.ddcdbnc	02	0x02AC		HDMIRX_DDC_FILTER	ddcdbnc	7:7	RW	0x01					glitch filter of the HDCP DDC lines on			m1b		block HDMI-MAC, prio M1b
 P02.AC.hde	02	0x02AC		HDMIRX_DDC_FILTER	hde	6:6	RW	0x00					HDMI/DVI receive function enable			m1b	W 1 | value: 1	block HDMI-MAC, prio M1b; without it the MAC does not decode HDMI
 P02.AC.dbnc_level	02	0x02AC		HDMIRX_DDC_FILTER	dbnc_level	5:5	RW	0x01								m1b		block HDMI-MAC, prio M1b
-P02.AC.km_clk_sel	02	0x02AC		HDMIRX_DDC_FILTER	km_clk_sel	4:4	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.AC.hdcp_bist_done	02	0x02AC		HDMIRX_DDC_FILTER	hdcp_bist_done	3:3	RO	0x00								m1b		block HDMI-MAC, prio M1b
+P02.AC.km_clk_sel	02	0x02AC		HDMIRX_DDC_FILTER	km_clk_sel	4:4	RW	0x00					clock of the Km calculation: 0 = the MCU clock that never stops; 1 has no use			m1b		block HDMI-MAC, prio M1b
+P02.AC.hdcp_bist_done	02	0x02AC		HDMIRX_DDC_FILTER	hdcp_bist_done	3:3	RO	0x00					self test of the HDCP key memory finished			m1b		block HDMI-MAC, prio M1b
 P02.AC.drf_hdcp_bist_done	02	0x02AC		HDMIRX_DDC_FILTER	drf_hdcp_bist_done	2:2	RO	0x00								m1b		block HDMI-MAC, prio M1b
-P02.AC.hdcp_bist_fail	02	0x02AC		HDMIRX_DDC_FILTER	hdcp_bist_fail	1:1	RO	0x00								m1b		block HDMI-MAC, prio M1b
+P02.AC.hdcp_bist_fail	02	0x02AC		HDMIRX_DDC_FILTER	hdcp_bist_fail	1:1	RO	0x00					self test of the HDCP key memory failed; counts once the done bit is 1			m1b		block HDMI-MAC, prio M1b
 P02.AE	02	0x02AE		HDCP_RX_KEY_CTRL		7:0	-	0x00					HDCP key memory arbiter / BIST and the key-ready flag of the HDCP 1.4 receiver			m5	whole byte 0x01 before a key load (key ready 0, authentication mode 1), 0x03 from the Aksv interrupt (key ready 1), 0x01 on input loss (spec/hdcp/README.md H7-H9)	block HDMI-MAC; new for M5a (2026-12-16)
 P02.AE.avmute_flag	02	0x02AE		HDCP_RX_KEY_CTRL	avmute_flag	7:7	RW	0x00					ignore AVMUTE					block HDMI-MAC
 P02.AE.sram_arbiter_mode_sel	02	0x02AE		HDCP_RX_KEY_CTRL	sram_arbiter_mode_sel	6:6	RW4	0x00			unknown		HDMI / DP key memory arbiter mode					block HDMI-MAC
@@ -1966,7 +1987,7 @@ P02.AF.af_dummy_bit1	02	0x02AF		HDMIRX_MODE_CTRL	af_dummy_bit1	1:1	RW	0x00						
 P02.AF.dvi	02	0x02AF		HDMIRX_MODE_CTRL	dvi	0:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.B0	02	0x02B0		HDMIRX_LANE_FIFO		7:0	-	0x95					3-channel deskew FIFO enable and reset			m1b	W 0x55 then 0x95 after the PHY set (reset pulse, then enable) | value: 0x55 -> 0x95	block HDMI-MAC, prio M1b; bits 5:0 carry 0x15 on the board; their meaning is not in the DB (reserved), read the reset value
 P02.B0.enable	02	0x02B0		HDMIRX_LANE_FIFO	enable	7:7	RW	0x01								m1b		block HDMI-MAC, prio M1b
-P02.B0.reset	02	0x02B0		HDMIRX_LANE_FIFO	reset	6:6	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.B0.reset	02	0x02B0		HDMIRX_LANE_FIFO	reset	6:6	RW	0x00					reset of the three lane FIFOs together			m1b		block HDMI-MAC, prio M1b
 P02.B0.rsv5_0	02	0x02B0		HDMIRX_LANE_FIFO	Reserved	5:0	RO	0x15								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b; BL-149 part B (silma2 bl-149c / bl-149d): the byte reads 0x80 at power-on on both builds = the whole-register reset of four databases (5:0 read-only reserved, reset 0), 0x95 in every later leg (also with no signal): 5:0 = 0x15 is a read-only state the receiver set leaves, the 0x15 reset of this row is the running value and the chip reset is 0; no writer, no code depends on it; the reset cell stays (a later code stage with the generated-mask and emu2 check); no A/B (read only)
 P02.B4	02	0x02B4		HDMIRX_GCP_DEPTH		7:0	-	0x00					deep colour status from the General Control Packet: pixel packing phase (7:4), colour depth code (3:0)			m1b	R; M1b accepts CD = 0 (not indicated) or 4 (24 bpp) only	block HDMI-MAC, prio M1b; r2 reads 04 at 98.6 MHz; colour depth 5/6/7 = 10/12/16 bpc (CTA/HDMI CD codes); comes later than the AVI InfoFrame of a deep colour source
 P02.B4.packing_phase	02	0x02B4		HDMIRX_GCP_DEPTH	packing_phase	7:4	RO	0x00								m1b		block HDMI-MAC, prio M1b
@@ -1975,8 +1996,8 @@ P02.B5	02	0x02B5		HDMIRX_DEEP_CTRL		7:0	-	0x58					deep colour output select and
 P02.B5.dpc_bypass_dis	02	0x02B5		HDMIRX_DEEP_CTRL	dpc_bypass_dis	7:7	RW	0x00					deep colour path select (0 = bypass for 24 bpp)			m1b	W 0 | value: 0	block HDMI-MAC, prio M1b
 P02.B5.b5_dummy_bit654	02	0x02B5		HDMIRX_DEEP_CTRL	b5_dummy_bit654	6:4	RW	0x05								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b
 P02.B5.cp_dpllfdds	02	0x02B5		HDMIRX_DEEP_CTRL	cp_dpllfdds	3:3	RW	0x01								m1b		block HDMI-MAC, prio M1b
-P02.B5.cptest	02	0x02B5		HDMIRX_DEEP_CTRL	cptest	2:2	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.B5.hmtm	02	0x02B5		HDMIRX_DEEP_CTRL	hmtm	1:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.B5.cptest	02	0x02B5		HDMIRX_DEEP_CTRL	cptest	2:2	RW	0x00					1 = clock and data from test inputs instead of the analog part			m1b		block HDMI-MAC, prio M1b
+P02.B5.hmtm	02	0x02B5		HDMIRX_DEEP_CTRL	hmtm	1:0	RW	0x00					production test of HDCP, forces the control bits CTL3-CTL0: 0 off, 1 = 1001, 2 = 1000, 3 = 0000			m1b		block HDMI-MAC, prio M1b
 P02.B6	02	0x02B6		HDMIRX_CLK_STATUS		7:0	-	0x80					clock presence and per-channel CDR ready flags			m1b	R in RX_ACTIVE: clock-still-present check of the glitch class (clock stable gate)	block HDMI-MAC, prio M1b-gen; never read by reference build and not in T2; no_clk_in reset 1; Silma at N30: 70 in ACTIVE and after the relock, F0 with the Pi output off: no_clk_in follows the clock, the CDR ready bits 6:4 stay 1 without a clock
 P02.B6.no_clk_in	02	0x02B6		HDMIRX_CLK_STATUS	no_clk_in	7:7	RO	0x01	PRESENT=0x0;ABSENT=0x1				no TMDS clock at the input			m1b	R	block HDMI-MAC, prio M1b-gen; read 0 in ACTIVE and after the relock, 1 with the Pi output off
 P02.B6.cdr_rdy_red	02	0x02B6		HDMIRX_CLK_STATUS	cdr_rdy_red	6:6	RO	0x00					clock recovery of the red channel ready			m1b		block HDMI-MAC, prio M1b-gen; stays 1 with the Pi output off (no TMDS clock): not a live clock test
@@ -1989,43 +2010,43 @@ P02.B7.nlfw	02	0x02B7		HDMIRX_ERR_CORR	nlfw	4:0	RW	0x00								m1b		block HDMI-M
 P02.B8	02	0x02B8		HDMIRX_DEEP_PHASE		7:0	-	0x04					deep colour phase control (auto)			m1b	W 0x04 (auto, = reset) | value: 0x04	block HDMI-MAC, prio M1b; layout vs RTD2537T: agree
 P02.B8.b8_dummy_bit7654	02	0x02B8		HDMIRX_DEEP_PHASE	b8_dummy_bit7654	7:4	RO	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b
 P02.B8.dpc_clk_source	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_clk_source	3:3	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.B8.dpc_auto	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_auto	2:2	RW	0x01								m1b		block HDMI-MAC, prio M1b
-P02.B8.dpc_default_ph	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_default_ph	1:1	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.B8.dpc_pp_valid	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_pp_valid	0:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.B8.dpc_auto	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_auto	2:2	RW	0x01					1 = depth, phase and default phase of deep colour come from the general control packet; 0 = from the firmware			m1b		block HDMI-MAC, prio M1b
+P02.B8.dpc_default_ph	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_default_ph	1:1	RW	0x00					default phase flag of deep colour; read only while dpc_auto = 1			m1b		block HDMI-MAC, prio M1b
+P02.B8.dpc_pp_valid	02	0x02B8		HDMIRX_DEEP_PHASE	dpc_pp_valid	0:0	RW	0x00					the pixel packing phase is valid; read only while dpc_auto = 1			m1b		block HDMI-MAC, prio M1b
 P02.B9	02	0x02B9		HDMIRX_PORCH_CTRL		7:0	-	0x80					TMDS bypass and background (porch) colour select			m1b	W 0x00 (bypass off, RGB) | value: 0x00	block HDMI-MAC, prio M1b; reset 0x80 per DB
-P02.B9.tmds_bypass	02	0x02B9		HDMIRX_PORCH_CTRL	tmds_bypass	7:7	RW	0x01								m1b		block HDMI-MAC, prio M1b
+P02.B9.tmds_bypass	02	0x02B9		HDMIRX_PORCH_CTRL	tmds_bypass	7:7	RW	0x01					0 = pixels outside the active picture get the values of 02BA-02BF; 1 = they do not: sister chips say they become 0, a published driver says they pass as received			m1b		block HDMI-MAC, prio M1b
 P02.B9.rgb_yuv_sel_w	02	0x02B9		HDMIRX_PORCH_CTRL	rgb_yuv_sel_w	6:6	WO	0x00								m1b		block HDMI-MAC, prio M1b; final layout differs (RTD2537T: one dummy 6:0 (6 of 7)); M1b writes 0x00 whole (reference build format scan step): 0 in both layouts
 P02.B9.spare	02	0x02B9		HDMIRX_PORCH_CTRL	spare	5:1	RO	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b; final layout differs (RTD2537T: one dummy 6:0 (6 of 7)); M1b writes 0x00 whole (reference build format scan step): 0 in both layouts
 P02.B9.rgb_yuv_sel	02	0x02B9		HDMIRX_PORCH_CTRL	rgb_yuv_sel	0:0	RO	0x00								m1b	written 0 inside the whole-byte write of the reference build format scan step: no effect on a read-only bit	block HDMI-MAC, prio M1b; final layout differs (RTD2537T: one dummy 6:0 (6 of 7)); M1b writes 0x00 whole (reference build format scan step): 0 in both layouts
 P02.BA	02	0x02BA		HDMIRX_PORCH_R_H		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BA.tmds_rout_h	02	0x02BA		HDMIRX_PORCH_R_H	tmds_rout_h	7:0	RW	0x00	YCC=0x80							m1b		block HDMI-MAC, prio M1b
+P02.BA.tmds_rout_h	02	0x02BA		HDMIRX_PORCH_R_H	tmds_rout_h	7:0	RW	0x00	RGB=0;YCC=0x80				red or Cr outside the active picture, bits 15:8			m1b		block HDMI-MAC, prio M1b
 P02.BB	02	0x02BB		HDMIRX_PORCH_R_L		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BB.tmds_rout_l	02	0x02BB		HDMIRX_PORCH_R_L	tmds_rout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.BB.tmds_rout_l	02	0x02BB		HDMIRX_PORCH_R_L	tmds_rout_l	7:0	RW	0x00					red or Cr outside the active picture, bits 7:0			m1b		block HDMI-MAC, prio M1b
 P02.BC	02	0x02BC		HDMIRX_PORCH_G_H		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BC.tmds_gout_h	02	0x02BC		HDMIRX_PORCH_G_H	tmds_gout_h	7:0	RW	0x00	YCC=0x10							m1b		block HDMI-MAC, prio M1b
+P02.BC.tmds_gout_h	02	0x02BC		HDMIRX_PORCH_G_H	tmds_gout_h	7:0	RW	0x00	RGB=0;YCC=0x10				green or Y outside the active picture, bits 15:8			m1b		block HDMI-MAC, prio M1b
 P02.BD	02	0x02BD		HDMIRX_PORCH_G_L		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BD.tmds_gout_l	02	0x02BD		HDMIRX_PORCH_G_L	tmds_gout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.BD.tmds_gout_l	02	0x02BD		HDMIRX_PORCH_G_L	tmds_gout_l	7:0	RW	0x00					green or Y outside the active picture, bits 7:0			m1b		block HDMI-MAC, prio M1b
 P02.BE	02	0x02BE		HDMIRX_PORCH_B_H		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BE.tmds_bout_h	02	0x02BE		HDMIRX_PORCH_B_H	tmds_bout_h	7:0	RW	0x00	YCC=0x80							m1b		block HDMI-MAC, prio M1b
+P02.BE.tmds_bout_h	02	0x02BE		HDMIRX_PORCH_B_H	tmds_bout_h	7:0	RW	0x00	RGB=0;YCC=0x80				blue or Cb outside the active picture, bits 15:8			m1b		block HDMI-MAC, prio M1b
 P02.BF	02	0x02BF		HDMIRX_PORCH_B_L		7:0	-	0x00					porch (blanking) colour value for the RGB/YCbCr output, 16-bit per channel			m1b	W 0x00 for RGB (YCbCr: Cb/Cr = 0x8000) | value: 0x00	block HDMI-MAC, prio M1b; layout vs RTD2776B: agree
-P02.BF.tmds_bout_l	02	0x02BF		HDMIRX_PORCH_B_L	tmds_bout_l	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
+P02.BF.tmds_bout_l	02	0x02BF		HDMIRX_PORCH_B_L	tmds_bout_l	7:0	RW	0x00					blue or Cb outside the active picture, bits 7:0			m1b		block HDMI-MAC, prio M1b
 P02.C0	02	0x02C0		HDCP_RX_CTRL		7:0	-	0x80					HDCP control; bits 6:5 report the input HSYNC/VSYNC polarity			m1b	RMW bit 0 = 0 in RX_INIT (reference build interrupt-enable zeroing step); M5a: hdcp_rx_load sets bits 7, 1, 0 and clears bit 1 after the key download, both RMW (design:hdcp; 02C0 holds no key data); left out of every probe list and log comparison (emu2 HDCP guard P2_C0-C4) | value: enable = 0	block HDMI-MAC, prio M1b; M1B.HDCP; a LAB build may copy bits 6:5 into the HR block; no bench sweep reads 02C0
 P02.C0.ac_mod	02	0x02C0		HDCP_RX_CTRL	ac_mod	7:7	RW	0x01	ON=1							m1b		block HDMI-MAC, prio M1b
 P02.C0.ihsp	02	0x02C0		HDCP_RX_CTRL	ihsp	6:6	RO	0x00					input HSYNC polarity seen by the HDCP block			m1b	R by hdmirx_mac_sync_signs at the HDMI publish (M4 OSD polarity row; the off-line measure P30_04 sees the DE-made syncs, both positive): 1 = low-going sync, 0 = high-going, every pair read	block HDMI-MAC, prio M1b; readable by a LAB build (masked into the HR block); never in a sweep (HDCP guard)
 P02.C0.ivsp	02	0x02C0		HDCP_RX_CTRL	ivsp	5:5	RO	0x00					input VSYNC polarity seen by the HDCP block			m1b	R by hdmirx_mac_sync_signs at the HDMI publish (M4 OSD polarity row; the off-line measure P30_04 sees the DE-made syncs, both positive): 1 = low-going sync, 0 = high-going, every pair read	block HDMI-MAC, prio M1b; readable by a LAB build (masked into the HR block); never in a sweep (HDCP guard)
-P02.C0.invvs	02	0x02C0		HDCP_RX_CTRL	invvs	4:4	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.C0.ivspm	02	0x02C0		HDCP_RX_CTRL	ivspm	3:3	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.C0.maddf	02	0x02C0		HDCP_RX_CTRL	maddf	2:2	RW	0x00								m1b		block HDMI-MAC, prio M1b
-P02.C0.dkapde	02	0x02C0		HDCP_RX_CTRL	dkapde	1:1	RW4	0x00	ON=1		unknown					m1b		block HDMI-MAC, prio M1b
-P02.C0.enable	02	0x02C0		HDCP_RX_CTRL	enable	0:0	RW	0x00	ON=1				HDCP 1.x decryption enable			m1b	RMW bit 0 = 0 in RX_INIT (reference build interrupt-enable zeroing step, design:rx-rules HDCP closed) | value: 0	block HDMI-MAC, prio M1b-safe; HDCP is M5
+P02.C0.invvs	02	0x02C0		HDCP_RX_CTRL	invvs	4:4	RW	0x00					V sync inverted for the HDCP block; used while ivspm = 1			m1b		block HDMI-MAC, prio M1b
+P02.C0.ivspm	02	0x02C0		HDCP_RX_CTRL	ivspm	3:3	RW	0x00					V sync polarity for the HDCP block: 1 by invvs, 0 found by the hardware			m1b		block HDMI-MAC, prio M1b
+P02.C0.maddf	02	0x02C0		HDCP_RX_CTRL	maddf	2:2	RW	0x00					1 = only the MCU gets at the HDCP port, the DDC side is shut (for loading keys); 0 = the MCU waits for a free DDC			m1b		block HDMI-MAC, prio M1b
+P02.C0.dkapde	02	0x02C0		HDCP_RX_CTRL	dkapde	1:1	RW4	0x00	ON=1		unknown		loading of the device keys by the MCU through 02C1 on; 0 also sets the key address back to 0			m1b		block HDMI-MAC, prio M1b
+P02.C0.enable	02	0x02C0		HDCP_RX_CTRL	enable	0:0	RW	0x00	OFF=0;ON=1				HDCP 1.x decryption enable			m1b	RMW bit 0 = 0 in RX_INIT (reference build interrupt-enable zeroing step, design:rx-rules HDCP closed) | value: 0	block HDMI-MAC, prio M1b-safe; HDCP is M5
 P02.C1	02	0x02C1		HDCP_RX_KEY_PORT		7:0	-	0x00					HDCP device-key download port			m1b	NEVER read or written (never-write candidate R1.HDCP.KEY): the factory firmware key stream goes through here	block HDMI-MAC, prio M1b-safe; STATE rule: never copy HDCP key stream values (P2_C1); the reference run normaliser masks it
-P02.C1.dkap	02	0x02C1		HDCP_RX_KEY_PORT	dkap	7:0	WO	0x00								m1b		block HDMI-MAC, prio M1b-safe
+P02.C1.dkap	02	0x02C1		HDCP_RX_KEY_PORT	dkap	7:0	WO	0x00					device key port: 40 keys of 56 bits, each written as 8 bytes			m1b		block HDMI-MAC, prio M1b-safe
 P02.C2	02	0x02C2		HDCP_RX_CLK_CTRL		7:0	-	0x08					HDCP clock gating, encryption toggle flag, AVMUTE encryption disable, DDC channel of the HDCP slave			m1b	M5a: one RMW by hdcp_rx_load sets the clock gating bits 7:6 and writes the W1C toggle flag 0, ddcsel kept (design:hdcp); no other access; reset 00 = DDC1; left out of every sweep (HDCP guard) | value: ddcsel = 00 (reset)	block HDMI-MAC, prio M1b-safe; the HDCP slave (0x3A) listens on the DDC selected here: 00 = DDC1 = the HDMI DDC on PCB800869; PR6 shows where it answers
 P02.C2.dkap_clk_gating	02	0x02C2		HDCP_RX_CLK_CTRL	dkap_clk_gating	7:7	RW	0x00	ON=1							m1b		block HDMI-MAC, prio M1b-safe
 P02.C2.hdcp_clk_gating	02	0x02C2		HDCP_RX_CLK_CTRL	hdcp_clk_gating	6:6	RW	0x00	ON=1							m1b		block HDMI-MAC, prio M1b-safe
 P02.C2.c2_dummy_bit5	02	0x02C2		HDCP_RX_CLK_CTRL	c2_dummy_bit5	5:5	RW	0x00								m1b	keep (reserved/dummy)	block HDMI-MAC, prio M1b-safe
-P02.C2.enc_tog	02	0x02C2		HDCP_RX_CLK_CTRL	enc_tog	4:4	W1C	0x00								m1b		block HDMI-MAC, prio M1b-safe
-P02.C2.avmute_dis	02	0x02C2		HDCP_RX_CLK_CTRL	avmute_dis	3:3	RW	0x01								m1b		block HDMI-MAC, prio M1b-safe
+P02.C2.enc_tog	02	0x02C2		HDCP_RX_CLK_CTRL	enc_tog	4:4	W1C	0x00					an encryption start from the source was seen; write 1 to clear			m1b		block HDMI-MAC, prio M1b-safe
+P02.C2.avmute_dis	02	0x02C2		HDCP_RX_CLK_CTRL	avmute_dis	3:3	RW	0x01					1 = decryption stops while AV mute is set			m1b		block HDMI-MAC, prio M1b-safe
 P02.C2.ddcsel	02	0x02C2		HDCP_RX_CLK_CTRL	ddcsel	2:1	RW	0x00					DDC channel of the HDCP slave (00 DDC1, 01 DDC2)			m1b	keep 00 | value: 00	block HDMI-MAC, prio M1b-safe
 P02.C2.apai	02	0x02C2		HDCP_RX_CLK_CTRL	apai	0:0	RW	0x00					port index of the HDCP port steps by itself after an access when 0, stays when 1			m1b		block HDMI-MAC, prio M1b-safe
 P02.C3	02	0x02C3		HDCP_PORT_ADDR		7:0	-	0xFF					HDCP port index			m1b	W before 0x02C4 accesses (M1b: none)	block HDMI-MAC, prio M1b-safe; layout vs RTD2537T: agree
@@ -2075,20 +2096,20 @@ P02.CA.hdmi_data_port	02	0x02CA		HDMIRX_PORT_DATA	hdmi_data_port	7:0	RW	x							
 P02.CA[00]	02	0x02CA	0x00	HDMIRX_P_DETECT		7:0	-	0x30					HDMI/DVI mode detection: packet-input flags (W1C), DVI audio clock mode, detection method, manual mode			m1b	W: bit 5 = 1, bits 4 = 0 and 1 = 1, bit 3 = 0 (auto HDMI/DVI) | value: 0x22 then flags	block HDMI-PORT, prio M1b; reference build ends in manual HDMI (0xAE) because its HDMI 2.0 path forces it; Silma M1b keeps auto detection
 P02.CA[00].pis2	02	0x02CA	0x00	HDMIRX_P_DETECT	pis2	7:7	W1C	0x00					packet input status (W1C)			m1b	W 1 to clear before a packet check	block HDMI-PORT, prio M1b-gen; polled by the packet detect (SPD path)
 P02.CA[00].pis3	02	0x02CA	0x00	HDMIRX_P_DETECT	pis3	6:6	W1C	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[00].dvi_aclk_mode	02	0x02CA	0x00	HDMIRX_P_DETECT	dvi_aclk_mode	5:5	RW	0x01								m1b		block HDMI-PORT, prio M1b
+P02.CA[00].dvi_aclk_mode	02	0x02CA	0x00	HDMIRX_P_DETECT	dvi_aclk_mode	5:5	RW	0x01					audio clock while the input is DVI: 1 = the audio PLL clock goes on, only FIFO and data stop; 0 = the clock stops too. A published driver of a later chip has another name here (video state reset in DVI mode)			m1b		block HDMI-PORT, prio M1b
 P02.CA[00].packet_ignore	02	0x02CA	0x00	HDMIRX_P_DETECT	packet_ignore	4:4	RW	0x01					HDMI/DVI detection method			m1b	W 0 | value: 0	block HDMI-PORT, prio M1b
 P02.CA[00].mode	02	0x02CA	0x00	HDMIRX_P_DETECT	mode	3:3	RW	0x00					manual (1) or automatic (0) HDMI/DVI decision			m1b	W 0 | value: 0	block HDMI-PORT, prio M1b
-P02.CA[00].msmode	02	0x02CA	0x00	HDMIRX_P_DETECT	msmode	2:2	RW	0x00								m1b		block HDMI-PORT, prio M1b
+P02.CA[00].msmode	02	0x02CA	0x00	HDMIRX_P_DETECT	msmode	2:2	RW	0x00					1 HDMI, 0 DVI; used while mode = 1			m1b		block HDMI-PORT, prio M1b
 P02.CA[00].cabs	02	0x02CA	0x00	HDMIRX_P_DETECT	cabs	1:1	RW	0x00					HDMI detection condition select			m1b	W 1 | value: 1	block HDMI-PORT, prio M1b
-P02.CA[00].fcddip	02	0x02CA	0x00	HDMIRX_P_DETECT	fcddip	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b
+P02.CA[00].fcddip	02	0x02CA	0x00	HDMIRX_P_DETECT	fcddip	0:0	RW	0x00					frames in a row that must have a data island before the input counts as HDMI: 0 = 2, 1 = 30			m1b		block HDMI-PORT, prio M1b
 P02.CA[02]	02	0x02CA	0x02	HDMIRX_P_BCH		7:0	-	0x00					BCH error handling of data islands			m1b	W 0x4E (BCH on, clear in DVI, IRQ off) | value: 0x4E	block HDMI-PORT, prio M1b; layout vs RTD2537T: agree
 P02.CA[02].bch_irq	02	0x02CA	0x02	HDMIRX_P_BCH	bch_irq	7:7	RW	0x00					IRQ enable: 2-bit BCH error			m1b	W 0 | value: 0	block HDMI-PORT, prio M1b-safe
 P02.CA[02].bch_flag_clr_dvi	02	0x02CA	0x02	HDMIRX_P_BCH	bch_flag_clr_dvi	6:6	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[02].spcss	02	0x02CA	0x02	HDMIRX_P_BCH	spcss	5:5	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[02].enrwe	02	0x02CA	0x02	HDMIRX_P_BCH	enrwe	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[02].bche	02	0x02CA	0x02	HDMIRX_P_BCH	bche	3:3	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[02].bches	02	0x02CA	0x02	HDMIRX_P_BCH	bches	2:2	W1C	0x00								m1b	written 1 by the RMW 0x4E (reference build MAC init step, reference build value): write-1-to-clear of a BCH error status assumed	block HDMI-PORT, prio M1b; RTD2525AR marks it read only; reference build writes 1 (00 -> 4E): W1C is the reading that fits
-P02.CA[02].bches2	02	0x02CA	0x02	HDMIRX_P_BCH	bches2	1:1	W1C	0x00								m1b	written 1 by the RMW 0x4E (reference build MAC init step, reference build value): write-1-to-clear of a BCH error status assumed	block HDMI-PORT, prio M1b; RTD2525AR marks it read only; reference build writes 1 (00 -> 4E): W1C is the reading that fits
+P02.CA[02].spcss	02	0x02CA	0x02	HDMIRX_P_BCH	spcss	5:5	RW	0x00					channel status of the SPDIF output: 0 from the received audio, 1 made by the chip (for a PLL without lock)			m1b		block HDMI-PORT, prio M1b
+P02.CA[02].enrwe	02	0x02CA	0x02	HDMIRX_P_BCH	enrwe	4:4	RW	0x00					noise reduction of the audio when a packet has more than one bit error			m1b		block HDMI-PORT, prio M1b
+P02.CA[02].bche	02	0x02CA	0x02	HDMIRX_P_BCH	bche	3:3	RW	0x00					error correction of the data islands on			m1b		block HDMI-PORT, prio M1b
+P02.CA[02].bches	02	0x02CA	0x02	HDMIRX_P_BCH	bches	2:2	W1C	0x00					one bit error was corrected; write 1 to clear (sister chips: cleared by 0)			m1b	written 1 by the RMW 0x4E (reference build MAC init step, reference build value): write-1-to-clear of a BCH error status assumed	block HDMI-PORT, prio M1b; RTD2525AR marks it read only; reference build writes 1 (00 -> 4E): W1C is the reading that fits
+P02.CA[02].bches2	02	0x02CA	0x02	HDMIRX_P_BCH	bches2	1:1	W1C	0x00					two bit errors seen, not corrected; write 1 to clear (sister chips: cleared by 0)			m1b	written 1 by the RMW 0x4E (reference build MAC init step, reference build value): write-1-to-clear of a BCH error status assumed	block HDMI-PORT, prio M1b; RTD2525AR marks it read only; reference build writes 1 (00 -> 4E): W1C is the reading that fits
 P02.CA[02].packet_bch_error	02	0x02CA	0x02	HDMIRX_P_BCH	packet_bch_error	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b
 P02.CA[03]	02	0x02CA	0x03	HDMIRX_P_AUD_FIFO_CTRL		7:0	-	0x5B					audio FIFO and output control, internal sine generator			m1b		block HDMI-AUDIO, milestone MA
 P02.CA[03].tst_i2s_sw	02	0x02CA	0x03	HDMIRX_P_AUD_FIFO_CTRL	tst_i2s_sw	7:7	RW	0x00					which counter form the sine generator uses			m1b		block HDMI-AUDIO, milestone MA
@@ -2159,49 +2180,49 @@ P02.CA[28]	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL		7:0	-	0x00					1024-cycle lane 
 P02.CA[28].rsv7_7	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	Reserved	7:7	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b
 P02.CA[28].rmclk_div	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	rmclk_div	6:6	RW	0x00	BELOW_300M=0;FROM_300M=1				divide the measured clock by 2 (above 300 MHz)			m1b	W 1 when pclk > 300 MHz | value: 0 at 98.6 MHz	block HDMI-PORT, prio M1b-gen; never observed set on RL6492 (the Pi 3 stops at 230 MHz); layout disputed 3 / 6 (the RL6193 sources lack the bit); 0 fits both
 P02.CA[28].audio_ncts_en	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	audio_ncts_en	5:5	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b
-P02.CA[28].s1_code_msb	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	s1_code_msb	4:4	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b
+P02.CA[28].s1_code_msb	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	s1_code_msb	4:4	RW4	0x00			unknown		post divider S1 of the audio clock: 1 = divide by 4, 0 = as the low bit says; taken over with CA[10] bit 4			m1b		block HDMI-PORT, prio M1b
 P02.CA[28].rm	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	rm	3:3	RW	0x00					restart the 1024-cycle measurement; reads 1 while busy			m1b	W 1, poll 0 | value: 1	block HDMI-PORT, prio M1b
 P02.CA[28].nt	02	0x02CA	0x28	HDMIRX_P_CLKMEAS_CTRL	nt	2:0	RO	0x00					count bits 10:8			m1b	R	block HDMI-PORT, prio M1b
 P02.CA[29]	02	0x02CA	0x29	HDMIRX_P_CLKMEAS_L		7:0	-	0x00					1024-cycle lane clock count bits 7:0			m1b	R	block HDMI-PORT, prio M1b; offline clock [0.1 MHz] = 27000 x 1024 / 100 / count (x2 with rmclk_div)
 P02.CA[29].nt	02	0x02CA	0x29	HDMIRX_P_CLKMEAS_L	nt	7:0	RO	0x00								m1b		block HDMI-PORT, prio M1b
 P02.CA[2D]	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM		7:0	-	0x00					audio clock: fractional modulator and test bits			m5		block HDMI-AUDIO, milestone MA
-P02.CA[2D].cmvtc	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	cmvtc	7:7	RW	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[2D].cmvbc	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	cmvbc	6:6	RW	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[2D].ssdmou	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	ssdmou	5:5	RO	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[2D].tef	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	tef	4:4	RW	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[2D].w1c5	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	w1c5	3:3	WO	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[2D].pem	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	pem	2:2	RW	0x00								m5		block HDMI-AUDIO, milestone MA
+P02.CA[2D].cmvtc	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	cmvtc	7:7	RW	0x00					1 = a trend correction also clears the largest phase error kept			m5		block HDMI-AUDIO, milestone MA
+P02.CA[2D].cmvbc	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	cmvbc	6:6	RW	0x00					1 = a boundary correction also clears the largest phase error kept			m5		block HDMI-AUDIO, milestone MA
+P02.CA[2D].ssdmou	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	ssdmou	5:5	RO	0x00					the sum of the clock modulator ran over or under			m5		block HDMI-AUDIO, milestone MA
+P02.CA[2D].tef	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	tef	4:4	RW	0x00					up and down trend at the same time; cleared by switching the modulator off			m5		block HDMI-AUDIO, milestone MA
+P02.CA[2D].w1c5	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	w1c5	3:3	WO	0x00					write 1 to clear ssdmou			m5		block HDMI-AUDIO, milestone MA
+P02.CA[2D].pem	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	pem	2:2	RW	0x00					phase error measured in 1 = delay steps of 0.1 ns, 0 = clocks			m5		block HDMI-AUDIO, milestone MA
 P02.CA[2D].esdm	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	esdm	1:1	RW4	0x00			unknown		fractional modulator on			m5	W 1	block HDMI-AUDIO, milestone MA
 P02.CA[2D].hdmi_ca2d_dummy_bit0	02	0x02CA	0x2D	HDMIRX_P_AUD_SDM	hdmi_ca2d_dummy_bit0	0:0	RW	0x00								m5		block HDMI-AUDIO, milestone MA
 P02.CA[30]	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL		7:0	-	0x00					AV mute and output control: video clock output enable (bit 3), audio output/mute			m1b	W bit 3 = 1 when the input is accepted; audio bits stay reset in M1b | value: bit 3 = 1	block HDMI-PORT, prio M1b; reference build writes 0x68 (audio on): Silma M1b only sets bit 3
-P02.CA[30].avmute_win_en	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	avmute_win_en	7:7	RW	0x00								m1b		block HDMI-PORT, prio M1b
+P02.CA[30].avmute_win_en	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	avmute_win_en	7:7	RW	0x00					AV mute packets count only inside the window set with 02A8			m1b		block HDMI-PORT, prio M1b
 P02.CA[30].auido_output_en	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	auido_output_en	6:6	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[30].aomc	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	aomc	5:5	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[30].awd	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	awd	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b
+P02.CA[30].aomc	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	aomc	5:5	RW	0x00					audio output: 1 on, 0 muted; the hardware clears it when the audio PLL loses lock			m1b		block HDMI-PORT, prio M1b
+P02.CA[30].awd	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	awd	4:4	RW	0x00					what an audio watchdog does: 0 mute, 1 switch the output off			m1b		block HDMI-PORT, prio M1b
 P02.CA[30].ve	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	ve	3:3	RW	0x00					video clock output enable (cleared by the video watchdog)			m1b	W 1 | value: 1	block HDMI-PORT, prio M1b
-P02.CA[30].ampic	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	ampic	2:2	RW	0x00								m1b		block HDMI-PORT, prio M1b
-P02.CA[30].vdpic	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	vdpic	1:1	RW	0x00								m1b		block HDMI-PORT, prio M1b
+P02.CA[30].ampic	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	ampic	2:2	RW	0x00					level of the audio mute pin while muted: 0 low, 1 high			m1b		block HDMI-PORT, prio M1b
+P02.CA[30].vdpic	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	vdpic	1:1	RW	0x00					level of the video off pin while the video is off: 0 low, 1 high			m1b		block HDMI-PORT, prio M1b
 P02.CA[30].irq_pin_inverse	02	0x02CA	0x30	HDMIRX_P_AVMUTE_CTRL	irq_pin_inverse	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b
 P02.CA[31]	02	0x02CA	0x31	HDMIRX_P_WDG0		7:0	-	0x80					watchdog control 0: auto set AV mute (bit 7) and audio watchdogs			m1b	W bit 7 = 1 around the AV mute handling | value: 0xA0 (reference build)	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: differs
-P02.CA[31].asmfe	02	0x02CA	0x31	HDMIRX_P_WDG0	asmfe	7:7	RW	0x01								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[31].asmfe	02	0x02CA	0x31	HDMIRX_P_WDG0	asmfe	7:7	RW	0x01					1 = the hardware mutes audio and switches the video off by itself when the source sets AV mute			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[31].load_d_code	02	0x02CA	0x31	HDMIRX_P_WDG0	load_d_code	6:6	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[31].audio_wd_by_vic	02	0x02CA	0x31	HDMIRX_P_WDG0	audio_wd_by_vic	5:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[31].awdct	02	0x02CA	0x31	HDMIRX_P_WDG0	awdct	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[31].track_en	02	0x02CA	0x31	HDMIRX_P_WDG0	track_en	5:5	RW	0x00					gate of the trend and boundary tracking of the audio clock: 1 = the corrections of CA[20]-[27] count, 0 = they are taken as 0; the same use in a published driver			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[31].awdct	02	0x02CA	0x31	HDMIRX_P_WDG0	awdct	4:4	RW	0x00					audio watchdog: change between linear PCM and coded audio			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[31].rsv3_3	02	0x02CA	0x31	HDMIRX_P_WDG0	Reserved	3:3	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b-gen; final layout differs (RTD2537T: a named RW bit (audio watchdog related) where RTD2525AR has reserved); M1b keeps it at reset (reference build MAC init step masks 0x80); read in PR5
-P02.CA[31].awdfo	02	0x02CA	0x31	HDMIRX_P_WDG0	awdfo	2:2	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[31].awdfu	02	0x02CA	0x31	HDMIRX_P_WDG0	awdfu	1:1	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[31].ct	02	0x02CA	0x31	HDMIRX_P_WDG0	ct	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[31].awdfo	02	0x02CA	0x31	HDMIRX_P_WDG0	awdfo	2:2	RW	0x00					audio watchdog: FIFO overflow			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[31].awdfu	02	0x02CA	0x31	HDMIRX_P_WDG0	awdfu	1:1	RW	0x00					audio watchdog: FIFO underflow			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[31].ct	02	0x02CA	0x31	HDMIRX_P_WDG0	ct	0:0	RW	0x00					how coded audio is told from linear PCM: 0 channel status bit 1, 1 the valid bit			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[32]	02	0x02CA	0x32	HDMIRX_P_WDG1		7:0	-	0x00					watchdog control 1: video watchdog mode (bit 5), X value			m1b	W bit 5 = 1 in init | value: 0x23 (reference build)	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
-P02.CA[32].awdck	02	0x02CA	0x32	HDMIRX_P_WDG1	awdck	7:7	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[32].awdlf	02	0x02CA	0x32	HDMIRX_P_WDG1	awdlf	6:6	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[32].awdck	02	0x02CA	0x32	HDMIRX_P_WDG1	awdck	7:7	RW	0x00					audio watchdog: TMDS clock gone			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[32].awdlf	02	0x02CA	0x32	HDMIRX_P_WDG1	awdlf	6:6	RW	0x00					audio watchdog: change of the audio packet layout			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[32].vwdmod	02	0x02CA	0x32	HDMIRX_P_WDG1	vwdmod	5:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[32].vwdact	02	0x02CA	0x32	HDMIRX_P_WDG1	vwdact	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[32].vwdact	02	0x02CA	0x32	HDMIRX_P_WDG1	vwdact	4:4	RW	0x00					video watchdog: change between linear PCM and coded audio			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[32].xv	02	0x02CA	0x32	HDMIRX_P_WDG1	xv	3:0	RW	0x00	PLAY=3				packet check count			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[33]	02	0x02CA	0x33	HDMIRX_P_WDG2		7:0	-	0x00					watchdog control 2: video watchdog sources, Y value of the packet checks			m5		block HDMI-AUDIO, milestone MA
-P02.CA[33].vwdap	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdap	7:7	RW	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[33].vwdlf	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdlf	6:6	RW	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[33].vwdafo	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdafo	5:5	RW	0x00								m5		block HDMI-AUDIO, milestone MA
-P02.CA[33].vwdafu	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdafu	4:4	RW	0x00								m5		block HDMI-AUDIO, milestone MA
+P02.CA[33].vwdap	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdap	7:7	RW	0x00					video watchdog: audio PLL without lock			m5		block HDMI-AUDIO, milestone MA
+P02.CA[33].vwdlf	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdlf	6:6	RW	0x00					video watchdog: change of the audio packet layout			m5		block HDMI-AUDIO, milestone MA
+P02.CA[33].vwdafo	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdafo	5:5	RW	0x00					video watchdog: audio FIFO overflow			m5		block HDMI-AUDIO, milestone MA
+P02.CA[33].vwdafu	02	0x02CA	0x33	HDMIRX_P_WDG2	vwdafu	4:4	RW	0x00					video watchdog: audio FIFO underflow			m5		block HDMI-AUDIO, milestone MA
 P02.CA[33].yv	02	0x02CA	0x33	HDMIRX_P_WDG2	yv	3:0	RW	0x00	PLAY=3				packet check count			m5	W PLAY	block HDMI-AUDIO, milestone MA
 P02.CA[38]	02	0x02CA	0x38	HDMIRX_P_AUD_PLL_PWR		7:0	-	0x90					audio PLL: power, output divider, start-up calibration			m5		block HDMI-AUDIO, milestone MA
 P02.CA[38].reg_dpll_pwdn	02	0x02CA	0x38	HDMIRX_P_AUD_PLL_PWR	reg_dpll_pwdn	7:7	RW	0x01					1 = PLL off (the reset state)			m5	W 0 to start, 1 with the DAC off	block HDMI-AUDIO, milestone MA
@@ -2225,7 +2246,7 @@ P02.CA[41].vwdpvsb	02	0x02CA	0x41	HDMIRX_P_PKT_WDG	vwdpvsb	4:0	RW	0x00								m1
 P02.CA[43]	02	0x02CA	0x43	HDMIRX_P_SLOT0_TYPE		7:0	-	0x00					packet type captured in reserved packet slot 0			m1b	W 0x82 (AVI InfoFrame type) | value: 0x82	block HDMI-PORT, prio M1b; 0x82 = CTA-861 AVI InfoFrame type code
 P02.CA[43].pt0	02	0x02CA	0x43	HDMIRX_P_SLOT0_TYPE	pt0	7:0	RW	0x00								m1b		block HDMI-PORT, prio M1b
 P02.CA[44]	02	0x02CA	0x44	HDMIRX_P_SLOT1_TYPE		7:0	-	0x00					packet type captured in reserved packet slot 1			m1b	W 0x03 (General Control Packet type) | value: 0x03	block HDMI-PORT, prio M1b; 0x03 = HDMI General Control Packet
-P02.CA[44].pt1	02	0x02CA	0x44	HDMIRX_P_SLOT1_TYPE	pt1	7:0	RW	0x00								m1b		block HDMI-PORT, prio M1b
+P02.CA[44].pt1	02	0x02CA	0x44	HDMIRX_P_SLOT1_TYPE	pt1	7:0	RW	0x00					packet type kept in reserved packet slot 1			m1b		block HDMI-PORT, prio M1b
 P02.CA[45]	02	0x02CA	0x45	HDMIRX_P_PKT_VAR0		7:0	-	0xFF					packet variation status enables, byte 0			m1b	W 0x00 then 0x09 after the format is known | value: 0x09	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
 P02.CA[45].pvsef7	02	0x02CA	0x45	HDMIRX_P_PKT_VAR0	pvsef7	7:7	RW	0x01								m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[45].pvsef6	02	0x02CA	0x45	HDMIRX_P_PKT_VAR0	pvsef6	6:6	RW	0x01								m1b		block HDMI-PORT, prio M1b-gen
@@ -2251,16 +2272,16 @@ P02.CA[47].pvsef21	02	0x02CA	0x47	HDMIRX_P_PKT_VAR2	pvsef21	2:2	RW	0x01								m
 P02.CA[47].pvsef20	02	0x02CA	0x47	HDMIRX_P_PKT_VAR2	pvsef20	1:1	RW	0x01								m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[47].pvsef19	02	0x02CA	0x47	HDMIRX_P_PKT_VAR2	pvsef19	0:0	RW	0x01								m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[50]	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL		7:0	-	0x00					video control: even/odd flags (W1C), info-frame reference, down-sample control			m1b	W 0x60 to clear the flags; 0x40 when re-checked | value: 0x60	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
-P02.CA[50].eoi	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	eoi	7:7	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[50].eot	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	eot	6:6	W1C	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[50].se	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	se	5:5	W1C	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[50].rs	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	rs	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[50].dsc	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	dsc	3:0	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[50].eoi	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	eoi	7:7	RW	0x00					odd and even field change places			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[50].eot	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	eot	6:6	W1C	0x00					the field signal toggles: 1 interlaced, 0 progressive; write 1 to clear, then look again after two V syncs			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[50].se	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	se	5:5	W1C	0x00					error of the field signal; write 1 to clear			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[50].rs	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	rs	4:4	RW	0x00					when InfoFrame values take effect by themselves: 1 at V sync, 0 at a V sync the chip makes (an older sister chip: at data enable)			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[50].dsc	02	0x02CA	0x50	HDMIRX_P_VIDEO_CTRL	dsc	3:0	RW4	0x00			unknown		pixel repetition taken out by hand: every (code + 1)th pixel is kept; used while prdsam = 0			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[51]	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO		7:0	-	0x44					colour space / pixel repetition automation and HDMI/DVI change IRQ enable			m1b	W 0x44 (auto colour space from AVI, auto pixel-repetition down-sampling, IRQ off) | value: 0x44	block HDMI-PORT, prio M1b; keep 0x44 (OpenBezel note: ACRCR 0x44 vs 0x00 untested)
 P02.CA[51].hdirq	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	hdirq	7:7	RW	0x00					IRQ enable: HDMI/DVI change			m1b	W 0 | value: 0	block HDMI-PORT, prio M1b-safe
-P02.CA[51].csam	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	csam	6:6	RW	0x01								m1b		block HDMI-PORT, prio M1b
+P02.CA[51].csam	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	csam	6:6	RW	0x01					colour space from the AVI InfoFrame (1) or by hand (0)			m1b		block HDMI-PORT, prio M1b
 P02.CA[51].csc	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	csc	5:3	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b
-P02.CA[51].prdsam	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	prdsam	2:2	RW	0x01								m1b		block HDMI-PORT, prio M1b
+P02.CA[51].prdsam	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	prdsam	2:2	RW	0x01					pixel repetition from the AVI InfoFrame, from the next frame on (1), or by hand with dsc (0)			m1b		block HDMI-PORT, prio M1b
 P02.CA[51].pucnr	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	pucnr	1:1	WO	0x00					1 = take the last complete CTS / N pair into P02.CA[52]-[56]; without it they read 0			m1b		block HDMI-PORT, prio M1b
 P02.CA[51].pucsr	02	0x02CA	0x51	HDMIRX_P_CSC_AUTO	pucsr	0:0	WO	0x00					1 = take the last complete channel status into P02.CA[57]-[5B]			m1b		block HDMI-PORT, prio M1b
 P02.CA[52]	02	0x02CA	0x52	HDMIRX_P_ACR_CTS_H		7:0	-	0x00					audio clock regeneration: CTS bits 19:12 of the stream			m1b	R	block HDMI-AUDIO, milestone MA
@@ -2285,14 +2306,14 @@ P02.CA[5A].cs_ca5a	02	0x02CA	0x5A	HDMIRX_P_AUD_CS3	cs_ca5a	7:0	RO	0x00					chann
 P02.CA[5B]	02	0x02CA	0x5B	HDMIRX_P_AUD_CS4		7:0	-	0x00					IEC 60958 channel status byte 4 of the stream			m1b	R	block HDMI-AUDIO, milestone MA
 P02.CA[5B].cs_ca5b	02	0x02CA	0x5B	HDMIRX_P_AUD_CS4	cs_ca5b	7:0	RO	0x00					channel status byte 4			m1b		block HDMI-AUDIO, milestone MA
 P02.CA[60]	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL		7:0	-	0x00					HDMI MAC interrupt control: pending flag (W1C) and audio/AV-mute/video-clock IRQ sources			m1b	W 0x80 (clear pending, every source off) | value: 0x80	block HDMI-PORT, prio M1b-safe; bits 6:0 are IRQ source enables: all 0 in M1b
-P02.CA[60].pending	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	pending	7:7	W1C	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[60].avmute	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	avmute	6:6	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[60].fifod	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	fifod	5:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[60].act	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	act	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].pending	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	pending	7:7	W1C	0x00					an interrupt of this register is waiting; write 1 to clear			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].avmute	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	avmute	6:6	RW	0x00					interrupt: the AV mute flags changed			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].fifod	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	fifod	5:5	RW	0x00					interrupt: the audio FIFO reached its target depth (audio set by hand)			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].act	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	act	4:4	RW	0x00					interrupt: change between linear PCM and coded audio			m1b		block HDMI-PORT, prio M1b-safe
 P02.CA[60].rsv3_3	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	Reserved	3:3	RSV	0x00								m1b	keep (reserved/dummy)	block HDMI-PORT, prio M1b-safe; final layout differs (RTD2537T: a named RW bit (audio PLL related) where RTD2525AR has reserved); reference build interrupt-enable zeroing step writes 0x80 whole: 0 in both layouts, so a possible IRQ enable there is off too
-P02.CA[60].afifoo	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	afifoo	2:2	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[60].afifou	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	afifou	1:1	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[60].vc	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	vc	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].afifoo	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	afifoo	2:2	RW	0x00					interrupt: audio FIFO overflow			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].afifou	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	afifou	1:1	RW	0x00					interrupt: audio FIFO underflow			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[60].vc	02	0x02CA	0x60	HDMIRX_P_IRQ_CTRL	vc	0:0	RW	0x00					interrupt: pixel clock above 165 MHz or below 25 MHz (an older sister chip has the sense the other way)			m1b		block HDMI-PORT, prio M1b-safe
 P02.CA[62]	02	0x02CA	0x62	HDMIRX_P_AUDIO_OUT		7:0	-	0x00					receiver audio outputs: a switch per line; the volume block gets no samples and no clock while they are off			m5		block HDMI-AUDIO, milestone MA
 P02.CA[62].spdifo1	02	0x02CA	0x62	HDMIRX_P_AUDIO_OUT	spdifo1	7:7	RW	0x00					SPDIF line 1 on			m5	W 1	block HDMI-AUDIO, milestone MA
 P02.CA[62].spdifo2	02	0x02CA	0x62	HDMIRX_P_AUDIO_OUT	spdifo2	6:6	RW	0x00					SPDIF line 2 on			m5	W 1	block HDMI-AUDIO, milestone MA
@@ -2303,26 +2324,26 @@ P02.CA[62].i2so2	02	0x02CA	0x62	HDMIRX_P_AUDIO_OUT	i2so2	2:2	RW	0x00					I2S lin
 P02.CA[62].i2so3	02	0x02CA	0x62	HDMIRX_P_AUDIO_OUT	i2so3	1:1	RW	0x00					I2S line 3 on			m5	W 1	block HDMI-AUDIO, milestone MA
 P02.CA[62].i2so4	02	0x02CA	0x62	HDMIRX_P_AUDIO_OUT	i2so4	0:0	RW	0x00					I2S line 4 on			m5	W 1	block HDMI-AUDIO, milestone MA
 P02.CA[80]	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0		7:0	-	0x80					deep colour PLL mode and phase error counters			m1b	W bit 7 = 1 (as reference build) | value: 0x80	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
-P02.CA[80].dpc_en	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	dpc_en	7:7	RW	0x01								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[80].phase_errcnt_in	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_errcnt_in	6:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[80].phase_clrcnt_in	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_clrcnt_in	3:1	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[80].phase_clr_sel	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_clr_sel	0:0	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[80].dpc_en	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	dpc_en	7:7	RW	0x01					deep colour unpacker on; 0 = its output is 0			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[80].phase_errcnt_in	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_errcnt_in	6:4	RW	0x00					phase errors until the error flag: 1-7, 0 = 8			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[80].phase_clrcnt_in	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_clrcnt_in	3:1	RW	0x00					syncs until the phase error counter starts again: 1-7, 0 = 8			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[80].phase_clr_sel	02	0x02CA	0x80	HDMIRX_P_DEEP_SET0	phase_clr_sel	0:0	RW	0x00					which sync that is: 0 V, 1 H			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[82]	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS		7:0	-	0x00					deep colour FIFO/phase error flags			m1b	design:hdmi-deep	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
-P02.CA[82].fifo_errcnt_in	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	fifo_errcnt_in	7:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].clr_phase_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	clr_phase_flag	4:4	WO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].clr_fifo_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	clr_fifo_flag	3:3	WO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].dpc_phase_ok	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_phase_ok	2:2	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].dpc_phase_err_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_phase_err_flag	1:1	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
-P02.CA[82].dpc_fifo_err_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_fifo_err_flag	0:0	RO	0x00								m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].fifo_errcnt_in	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	fifo_errcnt_in	7:5	RW	0x00					FIFO errors until the error flag: 1-7, 0 = 8			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].clr_phase_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	clr_phase_flag	4:4	WO	0x00					write 1 to clear the phase error flag			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].clr_fifo_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	clr_fifo_flag	3:3	WO	0x00					write 1 to clear the FIFO error flag			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].dpc_phase_ok	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_phase_ok	2:2	RO	0x00					deep colour phase locked			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].dpc_phase_err_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_phase_err_flag	1:1	RO	0x00					more phase errors than phase_errcnt_in			m1b		block HDMI-PORT, prio M1b-gen
+P02.CA[82].dpc_fifo_err_flag	02	0x02CA	0x82	HDMIRX_P_DEEP_FLAGS	dpc_fifo_err_flag	0:0	RO	0x00					more FIFO errors than fifo_errcnt_in			m1b		block HDMI-PORT, prio M1b-gen
 P02.CA[8A]	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET		7:0	-	0x00					HDMI audio path (audio PLL, sample clock tracking, FIFO, outputs)			m1b	RMW bits 3:2 = 0 in RX_INIT (reference build interrupt-enable zeroing step): audio IRQ sources off | value: bits 3:2 = 0	block HDMI-PORT, prio M1b-safe; explicit zero of an unused INT0-class enable in RX_INIT (reference build interrupt-enable zeroing phase; design:interrupts)
-P02.CA[8A].audio_freq_detect	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	audio_freq_detect	7:7	RW4	0x00			unknown					m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[8A].auto_load_scode	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	auto_load_scode	6:6	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[8A].awd_by_freqchange	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	awd_by_freqchange	5:5	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[8A].awd_by_noaudio	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	awd_by_noaudio	4:4	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[8A].irq_by_freqchange	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	irq_by_freqchange	3:3	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[8A].irq_by_noaudio	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	irq_by_noaudio	2:2	RW	0x00								m1b		block HDMI-PORT, prio M1b-safe
-P02.CA[8A].freqchange	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	freqchange	1:1	W1C	0x00								m1b		block HDMI-PORT, prio M1b-safe; the DB field description says write-1-clear (missed by the W1C pass); the reference build interrupt-enable zeroing step read-modify-write writes the flags back: keep-mask must exclude bits 1:0
-P02.CA[8A].noaudio	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	noaudio	0:0	W1C	0x00								m1b		block HDMI-PORT, prio M1b-safe; the DB field description says write-1-clear (missed by the W1C pass); the reference build interrupt-enable zeroing step read-modify-write writes the flags back: keep-mask must exclude bits 1:0
+P02.CA[8A].audio_freq_detect	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	audio_freq_detect	7:7	RW4	0x00			unknown		detector of the audio sample rate on			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[8A].auto_load_scode	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	auto_load_scode	6:6	RW	0x00					the detector loads the clock codes S and D of the rate by itself; taken over with CA[10] bit 4			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[8A].awd_by_freqchange	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	awd_by_freqchange	5:5	RW	0x00					audio watchdog: the sample rate changed			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[8A].awd_by_noaudio	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	awd_by_noaudio	4:4	RW	0x00					audio watchdog: no audio			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[8A].irq_by_freqchange	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	irq_by_freqchange	3:3	RW	0x00					interrupt: the sample rate changed			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[8A].irq_by_noaudio	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	irq_by_noaudio	2:2	RW	0x00					interrupt: no audio			m1b		block HDMI-PORT, prio M1b-safe
+P02.CA[8A].freqchange	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	freqchange	1:1	W1C	0x00					the sample rate changed, also to no audio; write 1 to clear			m1b		block HDMI-PORT, prio M1b-safe; the DB field description says write-1-clear (missed by the W1C pass); the reference build interrupt-enable zeroing step read-modify-write writes the flags back: keep-mask must exclude bits 1:0
+P02.CA[8A].noaudio	02	0x02CA	0x8A	HDMIRX_P_AUDIO_DET	noaudio	0:0	W1C	0x00					no audio packet for 2 ms; write 1 to clear			m1b		block HDMI-PORT, prio M1b-safe; the DB field description says write-1-clear (missed by the W1C pass); the reference build interrupt-enable zeroing step read-modify-write writes the flags back: keep-mask must exclude bits 1:0
 P02.CA[8B]	02	0x02CA	0x8B	HDMIRX_P_AUD_RATE		7:0	-	0x40					sample rate detector: result code and rate groups			m1b		block HDMI-AUDIO, milestone MA
 P02.CA[8B].dbuf_gate	02	0x02CA	0x8B	HDMIRX_P_AUD_RATE	dbuf_gate	7:7	RW	0x00					no function known			m1b		block HDMI-AUDIO, milestone MA
 P02.CA[8B].aud_441_48_same_en	02	0x02CA	0x8B	HDMIRX_P_AUD_RATE	aud_441_48_same_en	6:6	RW	0x01					1 = 44.1 kHz is reported as 48 kHz			m1b	W 0	block HDMI-AUDIO, milestone MA
@@ -2381,7 +2402,7 @@ P02.CA[A0].low_a0	02	0x02CA	0xA0	HDMIRX_P_AUD_TRACK_DIST_H	low_a0	7:7	RW	0x00			
 P02.CA[A0].bad_msb	02	0x02CA	0xA0	HDMIRX_P_AUD_TRACK_DIST_H	bad_msb	6:6	RW	0x00					boundary distance bit 3			m5	W 0	block HDMI-AUDIO, milestone MA
 P02.CA[A0].rest_a0	02	0x02CA	0xA0	HDMIRX_P_AUD_TRACK_DIST_H	rest_a0	5:0	RW	0x00								m5		block HDMI-AUDIO, milestone MA
 P02.CA[A4]	02	0x02CA	0xA4	HDMIRX_P_SLOT2_TYPE		7:0	-	0x00					packet type captured in reserved packet slot 2: any first header byte, one type at a time; the arrival flag is [00] bit 7			vrr	images with HDMIRX_VARY_IMAGE, with the setting vrr or freesync On: 0x83 and 0x7F in turn	block HDMI-PORT, design:vrr
-P02.CA[A4].pt2	02	0x02CA	0xA4	HDMIRX_P_SLOT2_TYPE	pt2	7:0	RW	0x00	SPD=0x83;EMP=0x7F							vrr	images with HDMIRX_VARY_IMAGE, with the setting vrr or freesync On: 0x83 and 0x7F in turn	block HDMI-PORT, design:vrr
+P02.CA[A4].pt2	02	0x02CA	0xA4	HDMIRX_P_SLOT2_TYPE	pt2	7:0	RW	0x00	SPD=0x83;EMP=0x7F				packet type kept in reserved packet slot 2			vrr	images with HDMIRX_VARY_IMAGE, with the setting vrr or freesync On: 0x83 and 0x7F in turn	block HDMI-PORT, design:vrr
 P02.CA[A5]	02	0x02CA	0xA5	HDMIRX_P_SLOT3_TYPE		7:0	-	0x00					packet type captured in reserved packet slot 3			hdr	with the setting HDR On: 0x87, the DRM InfoFrame; else not written	block HDMI-PORT, design:hdr
 P02.CA[A5].pt3	02	0x02CA	0xA5	HDMIRX_P_SLOT3_TYPE	pt3	7:0	RW	0x00	DRM=0x87							hdr		block HDMI-PORT, design:hdr
 P02.CA[A9]	02	0x02CA	0xA9	HDMIRX_P_PKT_VAR_FLAGS		7:0	-	0x00					packet variation status / enables of gamut-metadata and AVI sub-fields			m1b	W 0 in init (as reference build) | value: 0x00	block HDMI-PORT, prio M1b-gen; layout vs RTD2537T: agree
@@ -2430,20 +2451,20 @@ P02.CA[B8].acc_err_wd_en	02	0x02CA	0xB8	HDMIRX_P_BED_IRQ	acc_err_wd_en	0:0	RW	0x
 P02.CB	02	0x02CB		HDMIRX_STATUS		7:0	-	0x00					HDMI status: HDMI/DVI mode, AV mute, VIC change, audio FIFO flags			m1b	R bit 0 (HDMI / DVI) and bit 6 (AV mute); W1C of bit 7 every 130 ms (reference build run-time monitor step, read-modify-write with the other W1C bits 0)	block HDMI-MAC, prio M1b; not in T2 (W1C bits); r2 reads 01
 P02.CB.avmute_bg	02	0x02CB		HDMIRX_STATUS	avmute_bg	7:7	W1C	0x00					AV mute background flag (W1C)			m1b	W 1 to clear	block HDMI-MAC, prio M1b-gen
 P02.CB.avmute	02	0x02CB		HDMIRX_STATUS	avmute	6:6	RO	0x00					AV mute set by the source General Control Packet			m1b	R	block HDMI-MAC, prio M1b-gen; M1b: show black while set (no unmute handling in M1b beyond that)
-P02.CB.vic	02	0x02CB		HDMIRX_STATUS	vic	5:5	W1C	0x00								m1b		block HDMI-MAC, prio M1b
-P02.CB.spdiftype	02	0x02CB		HDMIRX_STATUS	spdiftype	4:4	RO	0x00								m1b		block HDMI-MAC, prio M1b
-P02.CB.pllsts	02	0x02CB		HDMIRX_STATUS	pllsts	3:3	W1C	0x00								m1b	not used; written 0 by every W1C clear of 02CB (reference build run-time monitor and receiver clock check steps 0xAE)	block HDMI-MAC, prio M1b; 6 / 6 same-name sources (RTD2537T, RTD2776B) say pllsts W1C, RTD2525AR reserved; the register row and the reference build receiver clock check step already treat it as W1C
-P02.CB.afifoof	02	0x02CB		HDMIRX_STATUS	afifoof	2:2	W1C	0x00								m1b		block HDMI-MAC, prio M1b
-P02.CB.afifouf	02	0x02CB		HDMIRX_STATUS	afifouf	1:1	W1C	0x00								m1b		block HDMI-MAC, prio M1b
+P02.CB.vic	02	0x02CB		HDMIRX_STATUS	vic	5:5	W1C	0x00					the video code of the AVI InfoFrame changed; write 1 to clear			m1b		block HDMI-MAC, prio M1b
+P02.CB.spdiftype	02	0x02CB		HDMIRX_STATUS	spdiftype	4:4	RO	0x00					coded audio (1) or linear PCM (0)			m1b		block HDMI-MAC, prio M1b
+P02.CB.pllsts	02	0x02CB		HDMIRX_STATUS	pllsts	3:3	W1C	0x00					the audio PLL was without lock; write 1 to clear. One sister chip has the bit reserved; not tried on the board			m1b	not used; written 0 by every W1C clear of 02CB (reference build run-time monitor and receiver clock check steps 0xAE)	block HDMI-MAC, prio M1b; 6 / 6 same-name sources (RTD2537T, RTD2776B) say pllsts W1C, RTD2525AR reserved; the register row and the reference build receiver clock check step already treat it as W1C
+P02.CB.afifoof	02	0x02CB		HDMIRX_STATUS	afifoof	2:2	W1C	0x00					the audio FIFO ran over; stays until 1 is written			m1b		block HDMI-MAC, prio M1b
+P02.CB.afifouf	02	0x02CB		HDMIRX_STATUS	afifouf	1:1	W1C	0x00					the audio FIFO ran empty; stays until 1 is written			m1b		block HDMI-MAC, prio M1b
 P02.CB.hdmi	02	0x02CB		HDMIRX_STATUS	hdmi	0:0	RO	0x00					1 = HDMI (data islands seen), 0 = DVI			m1b	R (poll up to 130 ms in the format check)	block HDMI-MAC, prio M1b
 P02.CC	02	0x02CC		HDMIRX_PKT_SEEN		7:0	-	0x00					packet reception status: GCP / AVI-type packet seen (bits 6:5, W1C), null packets, packet variation			m1b	W 0x60 to clear, poll bits 6:5 (130 ms, then 180 ms for the second)	block HDMI-MAC, prio M1b; which bit is AVI vs GCP follows the packet-type selectors 0x02CA[43]/[44]
-P02.CC.nps	02	0x02CC		HDMIRX_PKT_SEEN	nps	7:7	RO	0x00								m1b		block HDMI-MAC, prio M1b
+P02.CC.nps	02	0x02CC		HDMIRX_PKT_SEEN	nps	7:7	RO	0x00					a null packet came			m1b		block HDMI-MAC, prio M1b
 P02.CC.pis	02	0x02CC		HDMIRX_PKT_SEEN	pis	6:5	W1C	0x00	AVI=1;GCP=2							m1b		block HDMI-MAC, prio M1b
 P02.CC.pvs	02	0x02CC		HDMIRX_PKT_SEEN	pvs	4:0	W1C	0x00					packet-variation flags (bit 0 = AVI variation with [41] bit 0), write 1 to clear			m1b		block HDMI-MAC, prio M1b; the DB field description says write-1-clear (the W1C pass missed it: misspelt keyword in the DB text); access set R/W1C. W1C-safe writes of 02CC keep bits 4:0 = 0 unless clearing them (reference build format scan steps W1C rule)
 P02.CD	02	0x02CD		HDMIRX_PKT_ADDR		7:0	-	0x00					packet storage SRAM address (InfoFrame bytes)			m1b	W the byte index before each 0x02CE read | value: index	block HDMI-MAC, prio M1b; T2 reads 09/16: reference build audio checks move it in the steady state
 P02.CD.apss	02	0x02CD		HDMIRX_PKT_ADDR	apss	7:0	RW	0x00								m1b		block HDMI-MAC, prio M1b
 P02.CE	02	0x02CE		HDMIRX_PKT_DATA		7:0	-	0x00					packet storage SRAM data			m1b	R	block HDMI-MAC, prio M1b; layout vs RTD2537T: agree
-P02.CE.dpss	02	0x02CE		HDMIRX_PKT_DATA	dpss	7:0	RO	0x00								m1b		block HDMI-MAC, prio M1b
+P02.CE.dpss	02	0x02CE		HDMIRX_PKT_DATA	dpss	7:0	RO	0x00					data port of the packet memory, at the index of 02CD			m1b		block HDMI-MAC, prio M1b
 P02.CE[00].sram_00	02	0x02CE	0x00		sram_00	7:0	RO	-					packet SRAM byte 0x00 (header of the first stored packet)			m1b	not used	block HDMI-PKT, prio M1b-gen; byte layout = CTA-861 AVI InfoFrame data bytes 1-5 at SRAM 0x04-0x08 (factory index use, + standard)
 P02.CE[01].sram_01	02	0x02CE	0x01		sram_01	7:0	RO	-					packet SRAM byte 0x01			m1b	not used	block HDMI-PKT, prio M1b-gen; byte layout = CTA-861 AVI InfoFrame data bytes 1-5 at SRAM 0x04-0x08 (factory index use, + standard)
 P02.CE[02].sram_02	02	0x02CE	0x02		sram_02	7:0	RO	-					packet SRAM byte 0x02			m1b	not used	block HDMI-PKT, prio M1b-gen; byte layout = CTA-861 AVI InfoFrame data bytes 1-5 at SRAM 0x04-0x08 (factory index use, + standard)
@@ -3012,9 +3033,9 @@ P16.13.hs_pulse_d	16	0x1613			hs_pulse_d	4:0	RO	0x00								m1b		block MEAS-ONLI
 P16.14	16	0x1614				7:0	-	0x00					online measure results (H/V period and pulse width, analog and digital paths)			m1b	R (timing-change check)	block MEAS-ONLINE, prio M1b-gen; not read by reference build (it compares through the watchdog flags); units = measure clock (M2PLL/4 per 0x4007)
 P16.14.hs_pulse_d	16	0x1614			hs_pulse_d	7:0	RO	0x00								m1b		block MEAS-ONLINE, prio M1b-gen
 P16.15	16	0x1615		MEAS_ONLINE_DELTA		7:0	-	0x00					online measure change tolerances (H delta, V delta, HS pulse delta)			m1b	W 0xBD at the on-line measure start (reference build M-domain set-up step) | value: 0xBD	block MEAS-ONLINE, prio M1b; layout vs RTD2537T: agree
-P16.15.hs_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_delta	7:5	RW	0x00	WATCH=0x5				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			m1b		block MEAS-ONLINE, prio M1b
-P16.15.vs_delta	16	0x1615		MEAS_ONLINE_DELTA	vs_delta	4:3	RW	0x00	OFF=0x0;WATCH=0x3				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			m1b		block MEAS-ONLINE, prio M1b
-P16.15.hs_pulse_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_pulse_delta	2:0	RW	0x00	WATCH=0x5				change tolerance of the on-line watch; WATCH = the setting of the reference and the 60 Hz bench			m1b		block MEAS-ONLINE, prio M1b
+P16.15.hs_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_delta	7:5	RW	0x00	OFF=0;CLK1=1;CLK2=2;CLK4=3;CLK8=4;CLK16=5				H period may move this much before the on-line watch reports it: pixel clocks with a digital input, crystal clocks with an analog one			m1b		block MEAS-ONLINE, prio M1b
+P16.15.vs_delta	16	0x1615		MEAS_ONLINE_DELTA	vs_delta	4:3	RW	0x00	OFF=0;LINES1=1;LINES2=2;LINES4=3				V period may move this much before the on-line watch reports it, lines			m1b		block MEAS-ONLINE, prio M1b
+P16.15.hs_pulse_delta	16	0x1615		MEAS_ONLINE_DELTA	hs_pulse_delta	2:0	RW	0x00	OFF=0;CLK1=1;CLK2=2;CLK4=3;CLK8=4;CLK16=5				the same for the width of the H sync pulse			m1b		block MEAS-ONLINE, prio M1b
 P16.16	16	0x1616		MEAS_ONLINE_IRQ_RANGE		7:0	-	0x00					online measure over-range flags (6:4) and their IRQ enables (2:0)			m1b	W 0x70 (W1C flags 6:4, IRQ enables 0) in RX_INIT (reference build interrupt-enable zeroing step), at the on-line measure restart (reference build M-domain set-up step) and in every arm block (reference build eDP stream start and glitch ride-through steps); read by the glitch class (reference build glitch ride-through step): bits 6:4 = HS / VS / HS-pulse over-range (20 = one short frame, 70 = garbled sync at 197.27 MHz); clean-frame check reference build glitch ride-through step | value: 0x70; reads 0x00 after the clear (W1C flags, enables 0): never a read-back check of 0x70	block MEAS-ONLINE, prio M1b; IRQ enables bits 2:0 = 0 (polled through the display watchdog)
 P16.16.rsv7_7	16	0x1616		MEAS_ONLINE_IRQ_RANGE	Reserved	7:7	RSV	0x00								m1b	keep (reserved/dummy)	block MEAS-ONLINE, prio M1b
 P16.16.hs_over_range	16	0x1616		MEAS_ONLINE_IRQ_RANGE	hs_over_range	6:6	W1C	0x00	CLEAR=0x1				on-line HS period over range flag, write 1 to clear			m1b	W1C by the whole-byte 0x70 (reference build interrupt-enable zeroing step, reference build value)	block MEAS-ONLINE, prio M1b; 60 Hz bench: 20 / 70 around the reference build re-syncs at 197 MHz, 00 in steady ACTIVE after reference build wrote 0x70
@@ -3050,9 +3071,9 @@ P16.1C.vs_time_out_irq_en	16	0x161C		MEAS_VS_TIMEOUT_CTRL	vs_time_out_irq_en	3:3
 P16.1C.Dummy_b2_0	16	0x161C		MEAS_VS_TIMEOUT_CTRL	Dummy	2:0	RW	0x00								m1b	keep (reserved/dummy)	block MEAS-ONLINE, prio M1b
 P1D.00	1D	0x1D00		RXPHY_LANE_RESET		7:0	-	0x00					digital PHY per-lane reset (bits 3:0, active low)			m1b	W 0x0F in the PHY power-up (lanes out of reset) | value: 0x0F	block PHY-1D, prio M1b; shared with the DP receiver of D1/D2 (DP-Rx MAC lane block, BSP corroboration)
 P1D.00.rsv7_4	1D	0x1D00		RXPHY_LANE_RESET	Reserved	7:4	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
-P1D.00.lane_rst_n	1D	0x1D00		RXPHY_LANE_RESET	lane_rst_n	3:0	RW	0x00								m1b		block PHY-1D, prio M1b
+P1D.00.lane_rst_n	1D	0x1D00		RXPHY_LANE_RESET	lane_rst_n	3:0	RW	0x00	RESET=0;ALL_RUN=0xF				bit n = 1: the digital part of lane n is out of reset			m1b		block PHY-1D, prio M1b
 P1D.01	1D	0x1D01		RXPHY_LANE_MUX		7:0	-	0xE4					lane mux: which physical lane feeds each MAC lane (2 bits per lane)			m1b	W 0xE4 (identity, = reset) | value: 0xE4	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BA1; layout vs RTD2537T: agree
-P1D.01.sel	1D	0x1D01		RXPHY_LANE_MUX	sel	7:0	RW	0xE4								m1b		block PHY-1D, prio M1b
+P1D.01.sel	1D	0x1D01		RXPHY_LANE_MUX	sel	7:0	RW	0xE4	STRAIGHT=0xE4				physical lane of MAC lane 0 (bits 1:0) to 3 (7:6)			m1b		block PHY-1D, prio M1b
 P1D.03	1D	0x1D03		RXPHY_PN_SWAP		7:0	-	0x00					per-lane P/N swap (7:4) and sample-edge select (3:0)			m1b	W 0x00 (PCB800869: no P/N swap on D1) | value: 0x00	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BA3; layout vs RTD2537T: agree
 P1D.03.pn_swap	1D	0x1D03		RXPHY_PN_SWAP	pn_swap	7:4	RW	0x00								m1b		block PHY-1D, prio M1b
 P1D.03.sample_edge	1D	0x1D03		RXPHY_PN_SWAP	sample_edge	3:0	RW	0x00								m1b		block PHY-1D, prio M1b
@@ -3070,9 +3091,9 @@ P1D.0E.rsv3_2	1D	0x1D0E		RXPHY_READY_CLK	Reserved	3:2	RSV	0x00								m1b	keep (
 P1D.0E.clk_ready_manual	1D	0x1D0E		RXPHY_READY_CLK	clk_ready_manual	1:1	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.0E.clk_out_manual	1D	0x1D0E		RXPHY_READY_CLK	clk_out_manual	0:0	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.0F	1D	0x1D0F		RXPHY_CMU_WDG		7:0	-	0x16					CMU PLL watchdog timing and enable			m1b	W 0x16 (PLL watchdog off) in the PHY set | value: 0x16	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BAF; layout vs RTD2537T: agree
-P1D.0F.rst_width	1D	0x1D0F		RXPHY_CMU_WDG	rst_width	7:6	RW	0x00								m1b		block PHY-1D, prio M1b
-P1D.0F.ready_time	1D	0x1D0F		RXPHY_CMU_WDG	ready_time	5:4	RW	0x01								m1b		block PHY-1D, prio M1b
-P1D.0F.base_time	1D	0x1D0F		RXPHY_CMU_WDG	base_time	3:1	RW	0x03								m1b		block PHY-1D, prio M1b
+P1D.0F.rst_width	1D	0x1D0F		RXPHY_CMU_WDG	rst_width	7:6	RW	0x00	CLK2=0;CLK4=1;CLK8=2;CLK20=3				length of the reset the watchdog gives, in reference clocks			m1b		block PHY-1D, prio M1b
+P1D.0F.ready_time	1D	0x1D0F		RXPHY_CMU_WDG	ready_time	5:4	RW	0x01	CLK3=0;CLK100=1;CLK200=2;CLK600=3				time until the PLL counts as ready, in reference clocks			m1b		block PHY-1D, prio M1b
+P1D.0F.base_time	1D	0x1D0F		RXPHY_CMU_WDG	base_time	3:1	RW	0x03	CLK2=0;CLK200=1;CLK600=2;CLK1200=3;CLK3000=4;CLK6400=5;CLK12800=6;CLK16000=7				how often the watchdog looks, in reference clocks			m1b		block PHY-1D, prio M1b
 P1D.0F.en	1D	0x1D0F		RXPHY_CMU_WDG	en	0:0	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b; candidate RTD2797UPM (RL6410 page 1D, the shifted PHY revision) says reset 1; RL6492 page 1D = RL6463 0BA0 block (RTD2525AR, reset 0): database-side wrong-die candidate; M1b writes 0 anyway
 P1D.10	1D	0x1D10		RXPHY_READY_EQ		7:0	-	0x70					equaliser-enable ready timer and manual override (RE-SOURCED from RTD2525AR 0x0BB0)			m1b	W 0x72 in the PHY set; adaptation window 0x73 -> 0x72 at the end; LAB write row LW.1D.10 (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW); level 1: 0x73 for 290 us then 0x72 (reference build re-adaptation steps) | value: 0x72 (pulse 0x73)	block PHY-1D, prio M1b; RL6432 same-address layout (6-bit time) does not apply; RTD2525AR 4-bit time [7:4] matches every RL6492 write (0x70 base, bits 3:2 reserved never set)
 P1D.10.ready_time	1D	0x1D10		RXPHY_READY_EQ	ready_time	7:4	RW	0x07					time until the equaliser enable is ready (auto mode)			m1b	keep 7 | value: 7	block PHY-1D, prio M1b
@@ -3080,7 +3101,7 @@ P1D.10.rsv3_2	1D	0x1D10		RXPHY_READY_EQ	Reserved	3:2	RSV	0x00								m1b	keep (r
 P1D.10.manual	1D	0x1D10		RXPHY_READY_EQ	manual	1:1	RW	0x00	OFF=0;ON=1				1 = manual equaliser enable			m1b	W 1 | value: 1	block PHY-1D, prio M1b
 P1D.10.manual_en	1D	0x1D10		RXPHY_READY_EQ	manual_en	0:0	RW	0x00	OFF=0;ON=1				manual equaliser enable (pulse)			m1b	W 1 then 0 | value: pulse	block PHY-1D, prio M1b
 P1D.11	1D	0x1D11		RXPHY_READY_DATA		7:0	-	0x70					data-ready timer, FLD-calibrated flag, manual data ready (RE-SOURCED from RTD2525AR 0x0BB1)			m1b	W 0x72 in the PHY set, 0x73 at the end (bit 2 read-only data-ready) | value: 0x72 -> 0x73 (reads 77 / 73)	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BB1; layout vs RTD2537T: differs; re-sourced from RTD2525AR (RL6432 same-address layout does not apply)
-P1D.11.ready_time	1D	0x1D11		RXPHY_READY_DATA	ready_time	7:4	RW	0x07								m1b		block PHY-1D, prio M1b
+P1D.11.ready_time	1D	0x1D11		RXPHY_READY_DATA	ready_time	7:4	RW	0x07					time until the data counts as ready (auto mode)			m1b		block PHY-1D, prio M1b
 P1D.11.rsv3_3	1D	0x1D11		RXPHY_READY_DATA	Reserved	3:3	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
 P1D.11.ready	1D	0x1D11		RXPHY_READY_DATA	ready	2:2	RO	0x00					frequency lock detector calibration done			m1b	R (optional lock check)	block PHY-1D, prio M1b-gen; RL6432 layout has no such bit; T2 reads 77 so bit 2 = 1 in ACTIVE (consistent)
 P1D.11.manual	1D	0x1D11		RXPHY_READY_DATA	manual	1:1	RW	0x00	OFF=0;ON=1				1 = manual data ready			m1b	W 1 | value: 1	block PHY-1D, prio M1b
@@ -3123,7 +3144,7 @@ P1D.18.spare	1D	0x1D18		RXPHY_TERM_200	spare	7:4	RW	0x00								m1b		block PHY-1
 P1D.18.rsv3_1	1D	0x1D18		RXPHY_TERM_200	Reserved	3:1	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
 P1D.18.term_200	1D	0x1D18		RXPHY_TERM_200	term_200	0:0	RW	0x00								m1b		block PHY-1D, prio M1b
 P1D.19	1D	0x1D19		RXPHY_TERM_P1		7:0	-	0x80					termination of port 1 (D2, not used on PCB800869)			m1b	W 0x60 (adjust 6, all lanes off) | value: 0x60	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BB9; layout vs RTD2537T: differs
-P1D.19.level	1D	0x1D19		RXPHY_TERM_P1	level	7:4	RW	0x08								m1b		block PHY-1D, prio M1b
+P1D.19.level	1D	0x1D19		RXPHY_TERM_P1	level	7:4	RW	0x08	RX_DEFAULT=6				termination resistance adjust code, as 1D17 for port 0			m1b		block PHY-1D, prio M1b
 P1D.19.en	1D	0x1D19		RXPHY_TERM_P1	en	3:0	RW	0x00								m1b		block PHY-1D, prio M1b
 P1D.1E	1D	0x1D1E		RXPHY_CMU_DIVN		7:0	-	0x24					CMU loop divider (M code)			m1b	W per band row: B1 4C, B2 24, B3 10, B4 10 | value: 0x10 at 98.6 MHz	block PHY-1D, prio M1b; bands by pixel clock (pclk): B1 22.0-43.5, B2 43.5-87.5, B3 87.5-175.0, B4 >= 175.0 MHz; below 22.0 MHz nothing is set; values = RTD1295/RTD2851 M-code set (BSP); VCO = ref x (M + 4) (BSP formula, not proven on RL6492)
 P1D.1E.n	1D	0x1D1E		RXPHY_CMU_DIVN	n	7:0	RW	0x24								m1b		block PHY-1D, prio M1b
@@ -3132,8 +3153,8 @@ P1D.1F.spare_hi	1D	0x1D1F		RXPHY_CMU_SPARE	spare_hi	7:6	RW	0x00								m1b		bloc
 P1D.1F.spare_mid	1D	0x1D1F		RXPHY_CMU_SPARE	spare_mid	5:4	RW	0x00								m1b		block PHY-1D, prio M1b
 P1D.1F.spare_lo	1D	0x1D1F		RXPHY_CMU_SPARE	spare_lo	3:0	RW	0x0F								m1b		block PHY-1D, prio M1b; BL-149 (silma2 bl-149): a reset carry-over in the reference build (its RMW clears bit 4 only; 0F twice); Silma writes 0x0F = the same bits; reserved, reset F; no database names these bits; RW (all 16 values read back), every value 0-15 clean at N30 = BENCH-null at N30 (limit); keep the reset F
 P1D.20	1D	0x1D20		RXPHY_LANE_EN		7:0	-	0x00					per-lane receiver enable (7:4) and CDR enable (3:0)			m1b	W 0x80 at power-up; in the PHY set whole bytes F0, F0, F1, F3, F7, FF; 0xFF before every lane-clock measurement; W 0xFF in procedure M (reference build stable-clock event step; = the band-row value) | value: 0xFF	block PHY-1D, prio M1b; lane order: bit 0 first
-P1D.20.rx_en	1D	0x1D20		RXPHY_LANE_EN	rx_en	7:4	RW	0x00	ALL_ON=0xF							m1b		block PHY-1D, prio M1b
-P1D.20.cdr_en	1D	0x1D20		RXPHY_LANE_EN	cdr_en	3:0	RW	0x00	ALL_ON=0xF							m1b		block PHY-1D, prio M1b
+P1D.20.rx_en	1D	0x1D20		RXPHY_LANE_EN	rx_en	7:4	RW	0x00	ALL_ON=0xF				receiver of each lane on, one bit each			m1b		block PHY-1D, prio M1b
+P1D.20.cdr_en	1D	0x1D20		RXPHY_LANE_EN	cdr_en	3:0	RW	0x00	NONE=0;LANE0=1;LANES0_1=3;LANES0_2=7;ALL_ON=0xF				bit n = 1: clock recovery of lane n on; switched on lane after lane			m1b		block PHY-1D, prio M1b
 P1D.21	1D	0x1D21		RXPHY_CMU_CTRL		7:0	-	0x00					CMU enable, CMU reference select, large loop resistor, bypass ok			m1b	W whole bytes 0x01 (CMU off, bypass_ok held) -> 0x00 (bypass_ok cleared before the K-offset) -> 0x08 -> 0x88 (CMU path) / 0x08 (analog path); bit 0 = 0 at the end of every PHY set (checked, reference build PHY set step) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW) | value: 0x88 / 0x08	block PHY-1D, prio M1b; analog-CDR path leaves bit 7 = 0
 P1D.21.on	1D	0x1D21		RXPHY_CMU_CTRL	on	7:7	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.21.ref_sel	1D	0x1D21		RXPHY_CMU_CTRL	ref_sel	6:5	RW	0x00	RX_DEFAULT=0							m1b		block PHY-1D, prio M1b
@@ -3142,7 +3163,7 @@ P1D.21.large_r	1D	0x1D21		RXPHY_CMU_CTRL	large_r	3:3	RW	0x00	OFF=0;ON=1							m1
 P1D.21.rsv2_1	1D	0x1D21		RXPHY_CMU_CTRL	Reserved	2:1	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
 P1D.21.ok_bypass	1D	0x1D21		RXPHY_CMU_CTRL	ok_bypass	0:0	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.23	1D	0x1D23		RXPHY_CMU_CP		7:0	-	0xC0					CMU charge pump select			m1b	W 0x80 (CMU path) / 0x00 (analog path) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW) | value: 0x80 / 0x00	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BC3; layout vs RTD2537T: differs
-P1D.23.cp_sel	1D	0x1D23		RXPHY_CMU_CP	cp_sel	7:6	RW	0x03	ANALOG=0;RX_DEFAULT=2							m1b		block PHY-1D, prio M1b
+P1D.23.cp_sel	1D	0x1D23		RXPHY_CMU_CP	cp_sel	7:6	RW	0x03	PF0=0;PF2=2				second capacitor of the PLL loop filter			m1b		block PHY-1D, prio M1b
 P1D.23.rsv5_2	1D	0x1D23		RXPHY_CMU_CP	Reserved	5:2	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
 P1D.23.bias_boost	1D	0x1D23		RXPHY_CMU_CP	bias_boost	1:1	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.23.rsv0_0	1D	0x1D23		RXPHY_CMU_CP	Reserved	0:0	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
@@ -3168,21 +3189,21 @@ P1D.2A	1D	0x1D2A		RXPHY_OFSCAL		7:0	-	0xD0					foreground offset calibration: en
 P1D.2A.en	1D	0x1D2A		RXPHY_OFSCAL	en	7:7	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.2A.auto	1D	0x1D2A		RXPHY_OFSCAL	auto	6:6	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.2A.rsv5_5	1D	0x1D2A		RXPHY_OFSCAL	Reserved	5:5	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
-P1D.2A.adj_l0	1D	0x1D2A		RXPHY_OFSCAL	adj_l0	4:0	RW	0x10								m1b		block PHY-1D, prio M1b
+P1D.2A.adj_l0	1D	0x1D2A		RXPHY_OFSCAL	adj_l0	4:0	RW	0x10	MID=0x10				offset of the slicers of lane 0 set by hand; used while the calibration is not in auto mode			m1b		block PHY-1D, prio M1b
 P1D.2B	1D	0x1D2B		RXPHY_LE_GAIN		7:0	-	0x10					LE low-gain high-boost (7:5), lane-1 offset adjust			m1b	W 0x10 (high boost 0); LAB write row LW.1D.2B (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x10	block PHY-1D, prio M1b; OpenBezel high boost 7 differs (RL6432 board)
 P1D.2B.le_boost	1D	0x1D2B		RXPHY_LE_GAIN	le_boost	7:5	RW	0x00								m1b		block PHY-1D, prio M1b
-P1D.2B.ofs_adj_l1	1D	0x1D2B		RXPHY_LE_GAIN	ofs_adj_l1	4:0	RW	0x10								m1b		block PHY-1D, prio M1b
+P1D.2B.ofs_adj_l1	1D	0x1D2B		RXPHY_LE_GAIN	ofs_adj_l1	4:0	RW	0x10	MID=0x10				offset of the slicers of lane 1 set by hand; used while the calibration is not in auto mode			m1b		block PHY-1D, prio M1b
 P1D.2C	1D	0x1D2C		RXPHY_LE_CURRENT		7:0	-	0x70					LE current select (7:5), lane-2 offset adjust			m1b	W 0x10 (CMU path) / 0x50 (analog path) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW); LAB write row LW.1D.2C (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x10 / 0x50	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BCC; layout vs RTD2537T: agree
 P1D.2C.le_current	1D	0x1D2C		RXPHY_LE_CURRENT	le_current	7:5	RW	0x03								m1b		block PHY-1D, prio M1b
-P1D.2C.ofs_adj_l2	1D	0x1D2C		RXPHY_LE_CURRENT	ofs_adj_l2	4:0	RW	0x10								m1b		block PHY-1D, prio M1b
+P1D.2C.ofs_adj_l2	1D	0x1D2C		RXPHY_LE_CURRENT	ofs_adj_l2	4:0	RW	0x10	MID=0x10				offset of the slicers of lane 2 set by hand; used while the calibration is not in auto mode			m1b		block PHY-1D, prio M1b
 P1D.2D	1D	0x1D2D		RXPHY_LE_LOAD		7:0	-	0x10					LE RL select (7:5), lane-3 offset adjust			m1b	W 0x70 (CMU path) / 0x30 (analog path) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW); LAB write row LW.1D.2D (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x70 / 0x30	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BCD; layout vs RTD2537T: agree
-P1D.2D.le_load	1D	0x1D2D		RXPHY_LE_LOAD	le_load	7:5	RW	0x00								m1b		block PHY-1D, prio M1b
-P1D.2D.ofs_adj_l3	1D	0x1D2D		RXPHY_LE_LOAD	ofs_adj_l3	4:0	RW	0x10								m1b		block PHY-1D, prio M1b
+P1D.2D.le_load	1D	0x1D2D		RXPHY_LE_LOAD	le_load	7:5	RW	0x00	ABOVE_2G=1;BELOW_2G=3				load of the linear equalizer, sets the frequency of its peak: 3 (about 900 Mb/s) below 2 Gb/s, 1 (about 1.7 Gb/s) above			m1b		block PHY-1D, prio M1b
+P1D.2D.ofs_adj_l3	1D	0x1D2D		RXPHY_LE_LOAD	ofs_adj_l3	4:0	RW	0x10	MID=0x10				offset of the slicers of lane 3 set by hand; used while the calibration is not in auto mode			m1b		block PHY-1D, prio M1b
 P1D.2E	1D	0x1D2E		RXPHY_FLD_CTRL0		7:0	-	0x90					CDR auto mode (7), calibration (6:3), DFE tap enables (2:0)			m1b	W whole bytes 10 -> 17 -> 97 (CMU path) / 17 after procedure F (analog path) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW); LAB write row LW.1D.2E (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x97 / 0x17	block PHY-1D, prio M1b; adaptation on on RL6492 = tap_en 7 with auto mode (no OpenBezel-style DFE engine)
 P1D.2E.auto	1D	0x1D2E		RXPHY_FLD_CTRL0	auto	7:7	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.2E.manual	1D	0x1D2E		RXPHY_FLD_CTRL0	manual	6:6	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
-P1D.2E.time	1D	0x1D2E		RXPHY_FLD_CTRL0	time	5:3	RW	0x02								m1b		block PHY-1D, prio M1b
-P1D.2E.tap_en	1D	0x1D2E		RXPHY_FLD_CTRL0	tap_en	2:0	RW	0x00	ALL_ON=7							m1b		block PHY-1D, prio M1b
+P1D.2E.time	1D	0x1D2E		RXPHY_FLD_CTRL0	time	5:3	RW	0x02					wait of the frequency lock sequence after the calibration (auto mode); unit not known			m1b		block PHY-1D, prio M1b
+P1D.2E.tap_en	1D	0x1D2E		RXPHY_FLD_CTRL0	tap_en	2:0	RW	0x00	NONE=0;ALL_ON=7				feedback taps on, one bit each			m1b		block PHY-1D, prio M1b
 P1D.2F	1D	0x1D2F		RXPHY_ADAPT_CTRL		7:0	-	0x00					VCO LPF enable (7), adaptation time, adaptation EQ off, CP/adaptation manual, band reset			m1b	W 0x80; analog path 0x82 (procedure F) -> 0x86 (loop closed) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW); LAB write row LW.1D.2F (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x80 / 0x86	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BCF; layout vs RTD2537T: differs
 P1D.2F.vco_lpf_en	1D	0x1D2F		RXPHY_ADAPT_CTRL	vco_lpf_en	7:7	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.2F.adapt_time	1D	0x1D2F		RXPHY_ADAPT_CTRL	adapt_time	6:4	RW	0x00								m1b		block PHY-1D, prio M1b
@@ -3196,22 +3217,22 @@ P1D.30.xtal_en	1D	0x1D30		RXPHY_ADAPT_CLK	xtal_en	6:6	RW	0x01	OFF=0;ON=1							m
 P1D.30.xtal_sel	1D	0x1D30		RXPHY_ADAPT_CLK	xtal_sel	5:5	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.30.dfe_fast	1D	0x1D30		RXPHY_ADAPT_CLK	dfe_fast	4:4	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.30.pd_sel	1D	0x1D30		RXPHY_ADAPT_CLK	pd_sel	3:2	RW	0x03	RX_DEFAULT=0							m1b		block PHY-1D, prio M1b
-P1D.30.kvco	1D	0x1D30		RXPHY_ADAPT_CLK	kvco	1:0	RW	0x01	RX_DEFAULT=1							m1b		block PHY-1D, prio M1b
+P1D.30.kvco	1D	0x1D30		RXPHY_ADAPT_CLK	kvco	1:0	RW	0x01	LOWEST=0;RX_DEFAULT=1				gain of the oscillator			m1b		block PHY-1D, prio M1b
 P1D.31	1D	0x1D31		RXPHY_CDR_LOOP		7:0	-	0xC8					CP adjust enable (7), CDR loop resistor (6:4), CDR charge pump current (3:0)			m1b	W 4C -> CC (CMU path) / 46 -> C6 -> CC -> C6 (analog path: Icp doubled while the loop closes) (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW); LAB write row LW.1D.31 (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0xCC / 0xC6	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BD1; layout vs RTD2537T: agree
 P1D.31.cp_adj_en	1D	0x1D31		RXPHY_CDR_LOOP	cp_adj_en	7:7	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
-P1D.31.loop_r	1D	0x1D31		RXPHY_CDR_LOOP	loop_r	6:4	RW	0x04								m1b		block PHY-1D, prio M1b
-P1D.31.cp_current	1D	0x1D31		RXPHY_CDR_LOOP	cp_current	3:0	RW	0x08								m1b		block PHY-1D, prio M1b
+P1D.31.loop_r	1D	0x1D31		RXPHY_CDR_LOOP	loop_r	6:4	RW	0x04	KOHM4=4				resistor of the loop filter			m1b		block PHY-1D, prio M1b
+P1D.31.cp_current	1D	0x1D31		RXPHY_CDR_LOOP	cp_current	3:0	RW	0x08	UA1_5=0;UA4_5=1;UA7_5=2;UA10_5=3;UA13_5=4;UA16_5=5;UA19_5=6;UA22_5=7;UA25_5=8;UA28_5=9;UA31_5=10;UA34_5=11;UA37_5=12;UA40_5=13;UA43_5=14;UA46_5=15				pump current of the clock recovery: 1.5 uA + 3 uA a step			m1b		block PHY-1D, prio M1b
 P1D.32	1D	0x1D32		RXPHY_FLD_CTRL4		7:0	-	0xC8					FLD and FSM resets (7:6, write together), bias boosts, VCM tune (3:2), frequency add/sub			m1b	W whole bytes 0C -> 0C -> CC (FLD reset, both bits together); LAB write row LW.1D.32 (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x0C -> 0xCC	block PHY-1D, prio M1b; order of rstb_fld vs rstb_fsm unknown: always write both bits together (OpenBezel note)
 P1D.32.fld_rst_n	1D	0x1D32		RXPHY_FLD_CTRL4	fld_rst_n	7:7	RW	0x01	RESET=0;RUN=1							m1b		block PHY-1D, prio M1b
 P1D.32.fsm_rst_n	1D	0x1D32		RXPHY_FLD_CTRL4	fsm_rst_n	6:6	RW	0x01	RESET=0;RUN=1							m1b		block PHY-1D, prio M1b
 P1D.32.bias_boost	1D	0x1D32		RXPHY_FLD_CTRL4	bias_boost	5:5	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.32.bias_gain	1D	0x1D32		RXPHY_FLD_CTRL4	bias_gain	4:4	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
-P1D.32.vcm	1D	0x1D32		RXPHY_FLD_CTRL4	vcm	3:2	RW	0x02								m1b		block PHY-1D, prio M1b
+P1D.32.vcm	1D	0x1D32		RXPHY_FLD_CTRL4	vcm	3:2	RW	0x02	MV500=0;MV550=1;MV600=2;HALF_VDD=3				control voltage of the oscillator while the band is searched			m1b		block PHY-1D, prio M1b
 P1D.32.freq_up	1D	0x1D32		RXPHY_FLD_CTRL4	freq_up	1:1	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.32.freq_down	1D	0x1D32		RXPHY_FLD_CTRL4	freq_down	0:0	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.33	1D	0x1D33		RXPHY_VCO_BAND		7:0	-	0x40					wide-temperature mode (7) and VCO band written (6:0)			m1b	W 0xC0 at every PHY set (CMU path keeps it: never the last analog band); analog path 0x80 | band from procedure F (design:rx-rules whole band rows: first write of each PHY set is a whole byte, band_rows_m1b.tsv, M1B.BANDROW); LAB write row LW.1D.33 (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0xC0 / 0x80 | band (0xB3 at 209.32 MHz)	block PHY-1D, prio M1b; 6:0 stays at reset 0x40 on the CMU path
 P1D.33.wide_temp	1D	0x1D33		RXPHY_VCO_BAND	wide_temp	7:7	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
-P1D.33.band	1D	0x1D33		RXPHY_VCO_BAND	band	6:0	RW	0x40								m1b		block PHY-1D, prio M1b
+P1D.33.band	1D	0x1D33		RXPHY_VCO_BAND	band	6:0	RW	0x40	MID=0x40				band of the oscillator; the search starts from here			m1b		block PHY-1D, prio M1b
 P1D.34	1D	0x1D34		RXPHY_VCO_BAND_RD		7:0	-	0xA8					continuous mode select (7) and VCO band read back (6:0)			m1b	W 0x80 (bits 6:0 read-only VCO band); LAB write row LW.1D.34 (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x80 (reads AC / AD / B2)	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BD4; layout vs RTD2537T: differs
 P1D.34.cont3_sel	1D	0x1D34		RXPHY_VCO_BAND_RD	cont3_sel	7:7	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.34.band	1D	0x1D34		RXPHY_VCO_BAND_RD	band	6:0	RO	0x28								m1b		block PHY-1D, prio M1b
@@ -3219,7 +3240,7 @@ P1D.35	1D	0x1D35		RXPHY_FLD_DIV_CTRL		7:0	-	0x45					FLD divider MSBs: reference
 P1D.35.ref_div_hi	1D	0x1D35		RXPHY_FLD_DIV_CTRL	ref_div_hi	7:7	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.35.cdr_div_hi	1D	0x1D35		RXPHY_FLD_DIV_CTRL	cdr_div_hi	6:6	RW	0x01	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
 P1D.35.rsv5_5	1D	0x1D35		RXPHY_FLD_DIV_CTRL	Reserved	5:5	RSV	0x00								m1b	keep (reserved/dummy)	block PHY-1D, prio M1b
-P1D.35.cdr_div_delta	1D	0x1D35		RXPHY_FLD_DIV_CTRL	cdr_div_delta	4:0	RW	0x05								m1b		block PHY-1D, prio M1b
+P1D.35.cdr_div_delta	1D	0x1D35		RXPHY_FLD_DIV_CTRL	cdr_div_delta	4:0	RW	0x05					how far the count of the oscillator clock / 5 may be from its target			m1b		block PHY-1D, prio M1b
 P1D.36	1D	0x1D36		RXPHY_FLD_REF_DIV		7:0	-	0xFA					FLD reference divider bits 7:0			m1b	W per band row: B1 1D, B2 31, B3 7C, B4 F9 | value: 0x7C / 0xF9	block PHY-1D, prio M1b; bands by pixel clock (pclk): B1 22.0-43.5, B2 43.5-87.5, B3 87.5-175.0, B4 >= 175.0 MHz; below 22.0 MHz nothing is set
 P1D.36.div	1D	0x1D36		RXPHY_FLD_REF_DIV	div	7:0	RW	0xFA								m1b		block PHY-1D, prio M1b
 P1D.37	1D	0x1D37		RXPHY_FLD_CDR_DIV		7:0	-	0xF4					FLD CDR divider bits 7:0			m1b	W per band row: B1 DF, B2 8F, B3 F3, B4 F3 | value: 0xF3	block PHY-1D, prio M1b; bands by pixel clock (pclk): B1 22.0-43.5, B2 43.5-87.5, B3 87.5-175.0, B4 >= 175.0 MHz; below 22.0 MHz nothing is set
@@ -3269,11 +3290,11 @@ P1D.58	1D	0x1D58		RXPHY_KP_L2		7:0	-	0x04					digital CDR KP, lane 2			m1b	W as 
 P1D.58.kp	1D	0x1D58		RXPHY_KP_L2	kp	7:0	RW	0x04								m1b		block PHY-1D, prio M1b
 P1D.5C	1D	0x1D5C		RXPHY_DCDR_TIMER0		7:0	-	0x10					digital CDR LPF / EQ timers			m1b	W 0x10 at every PHY set (reference build PHY set step; explicit init, restores a LAB change); R into HR2 | value: 0x10	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BFC; layout vs RTD2537T: agree; PR1 ran (10 / 84 at all three modes = the RTD2525AR reset; gap SAME-LAYOUT-RELOCATED high): register layout settled; the meaning of the notify patterns stays open (P7)
 P1D.5C.acc2_test	1D	0x1D5C		RXPHY_DCDR_TIMER0	acc2_test	7:7	RW	0x00	OFF=0;ON=1							m1b		block PHY-1D, prio M1b
-P1D.5C.lpf_time	1D	0x1D5C		RXPHY_DCDR_TIMER0	lpf_time	6:2	RW	0x04								m1b		block PHY-1D, prio M1b
-P1D.5C.eq_time	1D	0x1D5C		RXPHY_DCDR_TIMER0	eq_time	1:0	RW	0x00								m1b		block PHY-1D, prio M1b
+P1D.5C.lpf_time	1D	0x1D5C		RXPHY_DCDR_TIMER0	lpf_time	6:2	RW	0x04					timer of error check pattern 1; unit not known			m1b		block PHY-1D, prio M1b
+P1D.5C.eq_time	1D	0x1D5C		RXPHY_DCDR_TIMER0	eq_time	1:0	RW	0x00					timer of error check pattern 2, bits 4:3; unit not known			m1b		block PHY-1D, prio M1b
 P1D.5D	1D	0x1D5D		RXPHY_DCDR_TIMER1		7:0	-	0x84					digital CDR EQ / BER timers			m1b	W 0x84 at every PHY set (reference build PHY set step); R into HR2; a LAB poke of timer_ber 4:0 is undone by the next PHY set; LAB write row LW.1D.5D (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x84	block PHY-1D, prio M1b; RL6463 block relocated from 0x0BFD; layout vs RTD2537T: agree; PR1 ran (10 / 84 at all three modes = the RTD2525AR reset; gap SAME-LAYOUT-RELOCATED high): register layout settled; the meaning of the notify patterns stays open (P7)
-P1D.5D.eq_time	1D	0x1D5D		RXPHY_DCDR_TIMER1	eq_time	7:5	RW	0x04								m1b		block PHY-1D, prio M1b
-P1D.5D.ber_time	1D	0x1D5D		RXPHY_DCDR_TIMER1	ber_time	4:0	RW	0x04								m1b		block PHY-1D, prio M1b
+P1D.5D.eq_time	1D	0x1D5D		RXPHY_DCDR_TIMER1	eq_time	7:5	RW	0x04					timer of error check pattern 2, bits 2:0; unit not known			m1b		block PHY-1D, prio M1b
+P1D.5D.ber_time	1D	0x1D5D		RXPHY_DCDR_TIMER1	ber_time	4:0	RW	0x04					timer of error check pattern 3; unit not known			m1b		block PHY-1D, prio M1b
 P1D.A2	1D	0x1DA2		RXPHY_DFE_L0_LE_INIT		7:0	-	0x12					lane 0 LE (equaliser) initial value, bits 4:0 (RE-SOURCED from RTD2525AR)			m1b	W per pclk: 4 below 43.5, 6 below 87.5, 9 below 225.0, 12 above (MHz); LAB write row LW.1D.A2 (debug_lab_write_allow_m1b_cdr.tsv, C5 35, gate ARMED, LAB builds only; M1B.LAB1D); restored by the next PHY set (M1B.BANDROW) | value: 0x09 at 98.6-209.3 MHz	block DFE-1D, prio M1b; edges differ from OpenBezel (RL6432: 37.6/70.1/100); RL6432 same-address fields do not apply
 P1D.A2.rsv7_5	1D	0x1DA2		RXPHY_DFE_L0_LE_INIT	Reserved	7:5	RSV	0x00								m1b	keep (reserved/dummy)	block DFE-1D, prio M1b
 P1D.A2.le_init_lane0	1D	0x1DA2		RXPHY_DFE_L0_LE_INIT	le_init_lane0	4:0	RW	0x12								m1b		block DFE-1D, prio M1b
@@ -3283,7 +3304,7 @@ P1D.A3.init_rev1_lane0	1D	0x1DA3		RXPHY_DFE_L0_INIT1	init_rev1_lane0	5:5	RW	0x00
 P1D.A3.rsv4_0	1D	0x1DA3		RXPHY_DFE_L0_INIT1	Reserved	4:0	RSV	0x00								m1b	keep (reserved/dummy)	block DFE-1D, prio M1b
 P1D.A4	1D	0x1DA4		RXPHY_DFE_L0_INIT2		7:0	-	0x0C					lane 0 tap 0 initial (4:0)			m1b	W 0x0F | value: 0x0F	block DFE-1D, prio M1b; RTD2525AR reset 0x0C
 P1D.A4.init_rev2_lane0	1D	0x1DA4		RXPHY_DFE_L0_INIT2	init_rev2_lane0	7:5	RW	0x00								m1b		block DFE-1D, prio M1b
-P1D.A4.tap0_init_lane0	1D	0x1DA4		RXPHY_DFE_L0_INIT2	tap0_init_lane0	4:0	RW	0x0C								m1b		block DFE-1D, prio M1b
+P1D.A4.tap0_init_lane0	1D	0x1DA4		RXPHY_DFE_L0_INIT2	tap0_init_lane0	4:0	RW	0x0C					start value of feedback tap 0 of lane 0			m1b		block DFE-1D, prio M1b
 P1D.A5	1D	0x1DA5		RXPHY_DFE_L0_INIT3		7:0	-	0x08					lane 0 tap 1 initial (5:0)			m1b	W 0x00 at every rate | value: 0x00	block DFE-1D, prio M1b; OpenBezel tap1 12 above 100 MHz is RL6432
 P1D.A5.init_rev3_lane0	1D	0x1DA5		RXPHY_DFE_L0_INIT3	init_rev3_lane0	7:6	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.A5.tap1_init_lane0	1D	0x1DA5		RXPHY_DFE_L0_INIT3	tap1_init_lane0	5:0	RW	0x08								m1b		block DFE-1D, prio M1b
@@ -3291,7 +3312,7 @@ P1D.A6	1D	0x1DA6		RXPHY_DFE_L0_INIT4		7:0	-	0x00					lane 0 tap 2 initial (5:0)	
 P1D.A6.init_rev4_lane0	1D	0x1DA6		RXPHY_DFE_L0_INIT4	init_rev4_lane0	7:6	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.A6.tap2_init_lane0	1D	0x1DA6		RXPHY_DFE_L0_INIT4	tap2_init_lane0	5:0	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.AA	1D	0x1DAA		RXPHY_DFE_L0_LOAD		7:0	-	0x00					lane 0 load of the initial values (strobe mask)			m1b	W 0x17 then 0x00 (DFE load) in every PHY set (reference build PHY set steps), in the level-1 re-adaptation (reference build re-adaptation steps) and in the re-trigger RETRIG of the learning / C5 34 (reference build CDR learning step) | value: 0x17 -> 0x00	block DFE-1D, prio M1b; bits 4, 2:0 = LE and taps 0-2 (0x17)
-P1D.AA.load_in_init_lane0	1D	0x1DAA		RXPHY_DFE_L0_LOAD	load_in_init_lane0	7:0	RW	0x00								m1b		block DFE-1D, prio M1b
+P1D.AA.load_in_init_lane0	1D	0x1DAA		RXPHY_DFE_L0_LOAD	load_in_init_lane0	7:0	RW	0x00	NONE=0;TAPS0_1_2_4=0x17				start values taken over, one bit per loop: 7 linear equalizer, 6 slicer level, 5 servo, 4-0 feedback taps 4-0			m1b		block DFE-1D, prio M1b
 P1D.AB	1D	0x1DAB				7:0	-	0x00					lane 0 adaptation-fail flag (4, R)			m1b	R (optional lock diagnostic)	block DFE-1D, prio M1b-gen; layout vs RTD2537T: agree
 P1D.AB.flag_rev1_lane0	1D	0x1DAB			flag_rev1_lane0	7:5	RW	0x00								m1b		block DFE-1D, prio M1b-gen
 P1D.AB.adapt_fail_flag_lane0	1D	0x1DAB			adapt_fail_flag_lane0	4:4	RO	0x00								m1b		block DFE-1D, prio M1b-gen
@@ -3305,7 +3326,7 @@ P1D.B3.init_rev1_lane1	1D	0x1DB3		RXPHY_DFE_L1_INIT1	init_rev1_lane1	5:5	RW	0x00
 P1D.B3.rsv4_0	1D	0x1DB3		RXPHY_DFE_L1_INIT1	Reserved	4:0	RSV	0x00								m1b	keep (reserved/dummy)	block DFE-1D, prio M1b
 P1D.B4	1D	0x1DB4		RXPHY_DFE_L1_INIT2		7:0	-	0x0C					lane 1 tap 0 initial (4:0)			m1b	W 0x0F | value: 0x0F	block DFE-1D, prio M1b; RTD2525AR reset 0x0C
 P1D.B4.init_rev2_lane1	1D	0x1DB4		RXPHY_DFE_L1_INIT2	init_rev2_lane1	7:5	RW	0x00								m1b		block DFE-1D, prio M1b
-P1D.B4.tap0_init_lane1	1D	0x1DB4		RXPHY_DFE_L1_INIT2	tap0_init_lane1	4:0	RW	0x0C								m1b		block DFE-1D, prio M1b
+P1D.B4.tap0_init_lane1	1D	0x1DB4		RXPHY_DFE_L1_INIT2	tap0_init_lane1	4:0	RW	0x0C					start value of feedback tap 0 of lane 1			m1b		block DFE-1D, prio M1b
 P1D.B5	1D	0x1DB5		RXPHY_DFE_L1_INIT3		7:0	-	0x08					lane 1 tap 1 initial (5:0)			m1b	W 0x00 at every rate | value: 0x00	block DFE-1D, prio M1b; OpenBezel tap1 12 above 100 MHz is RL6432
 P1D.B5.init_rev3_lane1	1D	0x1DB5		RXPHY_DFE_L1_INIT3	init_rev3_lane1	7:6	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.B5.tap1_init_lane1	1D	0x1DB5		RXPHY_DFE_L1_INIT3	tap1_init_lane1	5:0	RW	0x08								m1b		block DFE-1D, prio M1b
@@ -3313,7 +3334,7 @@ P1D.B6	1D	0x1DB6		RXPHY_DFE_L1_INIT4		7:0	-	0x00					lane 1 tap 2 initial (5:0)	
 P1D.B6.init_rev4_lane1	1D	0x1DB6		RXPHY_DFE_L1_INIT4	init_rev4_lane1	7:6	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.B6.tap2_init_lane1	1D	0x1DB6		RXPHY_DFE_L1_INIT4	tap2_init_lane1	5:0	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.BA	1D	0x1DBA		RXPHY_DFE_L1_LOAD		7:0	-	0x00					lane 1 load of the initial values (strobe mask)			m1b	W 0x17 then 0x00 (DFE load) in every PHY set (reference build PHY set steps), in the level-1 re-adaptation (reference build re-adaptation steps) and in the re-trigger RETRIG of the learning / C5 34 (reference build CDR learning step) | value: 0x17 -> 0x00	block DFE-1D, prio M1b; bits 4, 2:0 = LE and taps 0-2 (0x17)
-P1D.BA.load_in_init_lane1	1D	0x1DBA		RXPHY_DFE_L1_LOAD	load_in_init_lane1	7:0	RW	0x00								m1b		block DFE-1D, prio M1b
+P1D.BA.load_in_init_lane1	1D	0x1DBA		RXPHY_DFE_L1_LOAD	load_in_init_lane1	7:0	RW	0x00	NONE=0;TAPS0_1_2_4=0x17				start values taken over, one bit per loop: 7 linear equalizer, 6 slicer level, 5 servo, 4-0 feedback taps 4-0			m1b		block DFE-1D, prio M1b
 P1D.BB	1D	0x1DBB				7:0	-	0x00					lane 1 adaptation-fail flag (4, R)			m1b	R (optional lock diagnostic)	block DFE-1D, prio M1b-gen; layout vs RTD2537T: agree
 P1D.BB.flag_rev1_lane1	1D	0x1DBB			flag_rev1_lane1	7:5	RW	0x00								m1b		block DFE-1D, prio M1b-gen
 P1D.BB.adapt_fail_flag_lane1	1D	0x1DBB			adapt_fail_flag_lane1	4:4	RO	0x00								m1b		block DFE-1D, prio M1b-gen
@@ -3327,7 +3348,7 @@ P1D.C3.init_rev1_lane2	1D	0x1DC3		RXPHY_DFE_L2_INIT1	init_rev1_lane2	5:5	RW	0x00
 P1D.C3.rsv4_0	1D	0x1DC3		RXPHY_DFE_L2_INIT1	Reserved	4:0	RSV	0x00								m1b	keep (reserved/dummy)	block DFE-1D, prio M1b
 P1D.C4	1D	0x1DC4		RXPHY_DFE_L2_INIT2		7:0	-	0x0C					lane 2 tap 0 initial (4:0)			m1b	W 0x0F | value: 0x0F	block DFE-1D, prio M1b; RTD2525AR reset 0x0C
 P1D.C4.init_rev2_lane2	1D	0x1DC4		RXPHY_DFE_L2_INIT2	init_rev2_lane2	7:5	RW	0x00								m1b		block DFE-1D, prio M1b
-P1D.C4.tap0_init_lane2	1D	0x1DC4		RXPHY_DFE_L2_INIT2	tap0_init_lane2	4:0	RW	0x0C								m1b		block DFE-1D, prio M1b
+P1D.C4.tap0_init_lane2	1D	0x1DC4		RXPHY_DFE_L2_INIT2	tap0_init_lane2	4:0	RW	0x0C					start value of feedback tap 0 of lane 2			m1b		block DFE-1D, prio M1b
 P1D.C5	1D	0x1DC5		RXPHY_DFE_L2_INIT3		7:0	-	0x08					lane 2 tap 1 initial (5:0)			m1b	W 0x00 at every rate | value: 0x00	block DFE-1D, prio M1b; OpenBezel tap1 12 above 100 MHz is RL6432
 P1D.C5.init_rev3_lane2	1D	0x1DC5		RXPHY_DFE_L2_INIT3	init_rev3_lane2	7:6	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.C5.tap1_init_lane2	1D	0x1DC5		RXPHY_DFE_L2_INIT3	tap1_init_lane2	5:0	RW	0x08								m1b		block DFE-1D, prio M1b
@@ -3335,7 +3356,7 @@ P1D.C6	1D	0x1DC6		RXPHY_DFE_L2_INIT4		7:0	-	0x00					lane 2 tap 2 initial (5:0)	
 P1D.C6.init_rev4_lane2	1D	0x1DC6		RXPHY_DFE_L2_INIT4	init_rev4_lane2	7:6	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.C6.tap2_init_lane2	1D	0x1DC6		RXPHY_DFE_L2_INIT4	tap2_init_lane2	5:0	RW	0x00								m1b		block DFE-1D, prio M1b
 P1D.CA	1D	0x1DCA		RXPHY_DFE_L2_LOAD		7:0	-	0x00					lane 2 load of the initial values (strobe mask)			m1b	W 0x17 then 0x00 (DFE load) in every PHY set (reference build PHY set steps), in the level-1 re-adaptation (reference build re-adaptation steps) and in the re-trigger RETRIG of the learning / C5 34 (reference build CDR learning step) | value: 0x17 -> 0x00	block DFE-1D, prio M1b; bits 4, 2:0 = LE and taps 0-2 (0x17)
-P1D.CA.load_in_init_lane2	1D	0x1DCA		RXPHY_DFE_L2_LOAD	load_in_init_lane2	7:0	RW	0x00								m1b		block DFE-1D, prio M1b
+P1D.CA.load_in_init_lane2	1D	0x1DCA		RXPHY_DFE_L2_LOAD	load_in_init_lane2	7:0	RW	0x00	NONE=0;TAPS0_1_2_4=0x17				start values taken over, one bit per loop: 7 linear equalizer, 6 slicer level, 5 servo, 4-0 feedback taps 4-0			m1b		block DFE-1D, prio M1b
 P1D.CB	1D	0x1DCB				7:0	-	0x00					lane 2 adaptation-fail flag (4, R)			m1b	R (optional lock diagnostic)	block DFE-1D, prio M1b-gen; layout vs RTD2537T: agree
 P1D.CB.flag_rev1_lane2	1D	0x1DCB			flag_rev1_lane2	7:5	RW	0x00								m1b		block DFE-1D, prio M1b-gen
 P1D.CB.adapt_fail_flag_lane2	1D	0x1DCB			adapt_fail_flag_lane2	4:4	RO	0x00								m1b		block DFE-1D, prio M1b-gen
@@ -3369,7 +3390,7 @@ P23.A2.len	23	0x23A2		IR_SPACE0_MIN	len	7:0	RW	0x00					unit: 1 sample period			
 P23.A3	23	0x23A3		IR_SPACE1_MIN		7:0	-	0x00					space of a 1 bit: shortest time taken			m3		block IR
 P23.A3.len	23	0x23A3		IR_SPACE1_MIN	len	7:0	RW	0x00					unit: 1 sample period			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
 P23.A5	23	0x23A5		IR_DEBOUNCE		7:0	-	0x00					input filter: a level shorter than this many samples is ignored			m3		block IR
-P23.A5.len	23	0x23A5		IR_DEBOUNCE	len	7:0	RW	0x00					unit: 1 sample period			m3	the factory value 6	block IR
+P23.A5.len	23	0x23A5		IR_DEBOUNCE	len	7:0	RW	0x00					unit: 1 sample period			m3	the factory value 6; all eight bits hold a written 1 and 0, while the published driver of the same block describes six	block IR
 P23.A6	23	0x23A6		IR_REPEAT_MIN		7:0	-	0x00					space after the leading burst of a repeat code: shortest time taken			m3		block IR
 P23.A6.len	23	0x23A6		IR_REPEAT_MIN	len	7:0	RW	0x00					unit: 4 sample periods			m3	the window of the remote protocol (spec/ir/README.md "Windows")	block IR
 P23.A7	23	0x23A7		IR_LEADER_MIN		7:0	-	0x00					space after the leading burst of a command: shortest time taken			m3		block IR
@@ -3418,22 +3439,22 @@ P23.B7.data	23	0x23B7		IR_DATA3	data	7:0	RO	0x00					address of an NEC code at b
 P23.BB	23	0x23BB		IR_STATUS		7:0	-	0x00					decoder flags, each cleared by writing 1			m3		block IR
 P23.BB.rsv7_7	23	0x23BB		IR_STATUS	Reserved	7	RSV	0x00								m3		block IR
 P23.BB.rc6_leader_bad	23	0x23BB		IR_STATUS	rc6_leader_bad	6	W1C	0x00					the leader is not an RC6 one			m3		block IR
-P23.BB.toggle_after	23	0x23BB		IR_STATUS	toggle_after	5	W1C	0x00					the input went on after the last bit			m3		block IR
-P23.BB.too_long	23	0x23BB		IR_STATUS	too_long	4	W1C	0x00					a time over the longest the protocol takes			m3		block IR
+P23.BB.toggle_after	23	0x23BB		IR_STATUS	toggle_after	5	W1C	0x00					the input went on after the last bit			m3		block IR; the published driver of the same block names the same bit for a space over its longest time (PUB:bpi-w2/rtk_irda.c@6e6aefc3); never seen set
+P23.BB.too_long	23	0x23BB		IR_STATUS	too_long	4	W1C	0x00					a time over the longest the protocol takes			m3		block IR; the published driver names the same bit for a burst over its longest time (PUB:bpi-w2/rtk_irda.c@6e6aefc3); never seen set
 P23.BB.raw_ov	23	0x23BB		IR_STATUS	raw_ov	3	W1C	0x00					sample store overflow			m3		block IR
 P23.BB.raw_valid	23	0x23BB		IR_STATUS	raw_valid	2	W1C	0x00					sample store at its threshold			m3		block IR
 P23.BB.repeat	23	0x23BB		IR_STATUS	repeat	1	W1C	0x00					an NEC repeat code; the last code is in the store again			m3	W 1 with data_valid	block IR
 P23.BB.data_valid	23	0x23BB		IR_STATUS	data_valid	0	W1C	0x00					a code is in the store			m3	polled at every key sample	block IR
 P23.BC	23	0x23BC		IR_RAW_CTRL		7:0	-	0x00					sample store control					block IR
 P23.BC.rsv7_2	23	0x23BC		IR_RAW_CTRL	Reserved	7:2	RSV	0x00										block IR
-P23.BC.spare	23	0x23BC		IR_RAW_CTRL	spare	1	RW	0x00					no function					block IR
-P23.BC.stop	23	0x23BC		IR_RAW_CTRL	stop	0	RW	0x00				self-clearing	write 1 = stop storing and empty the store; cleared at the next start					block IR
+P23.BC.spare	23	0x23BC		IR_RAW_CTRL	spare	1	RW	0x00					no function					block IR; holds a written 1 and 0; no write enable of bit 0 as in the published driver: a write of 00 cleared bit 0
+P23.BC.stop	23	0x23BC		IR_RAW_CTRL	stop	0	RW	0x00				self-clearing	write 1 = stop storing and empty the store; cleared at the next start					block IR; with the unit off a written 1 reads 1 until 0 is written
 P23.BD	23	0x23BD		IR_RAW_STOP_H		7:0	-	0x00					sample store: time after which it stops, high byte					block IR
 P23.BD.len	23	0x23BD		IR_RAW_STOP_H	len	7:0	RW	0x00					unit: 1 sample period					block IR
 P23.BE	23	0x23BE		IR_RAW_STOP_L		7:0	-	0x00					sample store: time after which it stops, low byte					block IR
 P23.BE.len	23	0x23BE		IR_RAW_STOP_L	len	7:0	RW	0x00										block IR
 P23.BF	23	0x23BF		IR_RAW_LEVEL		7:0	-	0x20					sample store: threshold of the valid flag					block IR
-P23.BF.bytes	23	0x23BF		IR_RAW_LEVEL	bytes	7:0	RW	0x20					unit: 8 samples					block IR
+P23.BF.bytes	23	0x23BF		IR_RAW_LEVEL	bytes	7:0	RW	0x20					unit: 8 samples					block IR; all eight bits hold a written 1 and 0; bit 6 is no write enable of the threshold as in the published driver: a write of 00 took effect
 P23.C0	23	0x23C0		IR_RAW_DATA		7:0	-	0x00					sample store: next 8 samples					block IR
 P23.C0.data	23	0x23C0		IR_RAW_DATA	data	7:0	RO	0x00				fifo	the store holds 128 bytes					block IR
 P23.C6	23	0x23C6		IR_RAW_TIME_H		7:0	-	0x00					sample store: sample counter, high byte					block IR
@@ -3441,7 +3462,7 @@ P23.C6.cnt	23	0x23C6		IR_RAW_TIME_H	cnt	7:0	RO	0x00										block IR
 P23.C7	23	0x23C7		IR_RAW_TIME_L		7:0	-	0x00					sample store: sample counter, low byte					block IR
 P23.C7.cnt	23	0x23C7		IR_RAW_TIME_L	cnt	7:0	RO	0x00										block IR
 P23.CB	23	0x23CB		IR_RAW_FILL		7:0	-	0x00					sample store: bytes in it					block IR
-P23.CB.bytes	23	0x23CB		IR_RAW_FILL	bytes	7:0	RO	0x00										block IR
+P23.CB.bytes	23	0x23CB		IR_RAW_FILL	bytes	7:0	RO	0x00										block IR; reads 00 with the store off; the published driver describes six bits
 P23.CD	23	0x23CD		IR_RAW_DEBOUNCE		7:0	-	0x03					sample store: input filter length					block IR
 P23.CD.len	23	0x23CD		IR_RAW_DEBOUNCE	len	7:0	RW	0x03										block IR
 P23.CE	23	0x23CE		IR_RAW_DEBDIV_H		7:0	-	0x00					sample store: input filter clock divider minus 1, high byte					block IR
@@ -3486,7 +3507,7 @@ P30.00.clk_path_div2	30	0x3000		MEAS_OFFLINE_SOURCE	clk_path_div2	7:7	RW	0x01			
 P30.00.rsv6_4	30	0x3000		MEAS_OFFLINE_SOURCE	Reserved	6:4	RSV	0x00								m1b	keep (reserved/dummy)	block MEAS-OFFLINE, prio M1b
 P30.00.source	30	0x3000		MEAS_OFFLINE_SOURCE	source	3:0	RW	0x00	HDMI_RX=0;VGA_ADC=0x0B							m1b		block MEAS-OFFLINE, prio M1b
 P30.01	30	0x3001		MEAS_OFFLINE_CTRL0		7:0	-	0x00					off-line measure control 0: time clock select (7:6), power (0)			m1b	W 0xC0 | value: 0xC0	block MEAS-OFFLINE, prio M1b; layout vs RTD2525AR: agree
-P30.01.time_clk_sel	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_sel	7:6	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
+P30.01.time_clk_sel	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_sel	7:6	RW	0x00	CLK2048=0;CLK4096=1;CLK8192=2;CLK16384=3				longest measured time before the timeout, in crystal clocks			m1b		block MEAS-OFFLINE, prio M1b
 P30.01.time_clk_tst_mode	30	0x3001		MEAS_OFFLINE_CTRL0	time_clk_tst_mode	5:5	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
 P30.01.meas_hs_den_swap	30	0x3001		MEAS_OFFLINE_CTRL0	meas_hs_den_swap	4:4	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
 P30.01.vsms_inv	30	0x3001		MEAS_OFFLINE_CTRL0	vsms_inv	3:3	RW	0x00								m1b		block MEAS-OFFLINE, prio M1b
@@ -3644,7 +3665,7 @@ P31.B0.d_db_event_sel	31	0x31B0			d_db_event_sel	5:5	RW	0x00								m1b		block F
 P31.B0.rsv_31b0_b40	31	0x31B0			rsv_31b0_b40	4:0	RW	0x00								m1b		block FMT-CONV, prio M1b
 P31.C0	31	0x31C0		SCALER_DBUF_CTRL		7:0	-	0x00					I/D double-buffer trigger points and block select			m1b	W 0x00 for every set-up pass (reference build timing measure step: double buffers off before the first RW4 write; reference build M-domain set-up steps events off); W 0x80 at every D_ACTIVE entry (reference build eDP stream start step, reference build value) | value: 0x00 -> 0x80	block FMT-CONV, prio M1b; PR1 of the 60 Hz run reads 80 at every mode under reference build
 P31.C0.imd_db_en	31	0x31C0		SCALER_DBUF_CTRL	imd_db_en	7:7	RW	0x00	OFF=0;ON=1							m1b		block FMT-CONV, prio M1b
-P31.C0.imd_db_ready	31	0x31C0		SCALER_DBUF_CTRL	imd_db_ready	6:6	RW	0x00	SET=0x1				apply request of the double buffer: 1 = the waiting double-buffered writes are taken at the next trigger (belief: the bit clears then)			m1b		block FMT-CONV, prio M1b
+P31.C0.imd_db_ready	31	0x31C0		SCALER_DBUF_CTRL	imd_db_ready	6:6	RW	0x00	IDLE=0;SET=0x1				apply request of the double buffer: 1 = the waiting double-buffered writes are taken at the next trigger (belief: the bit clears then)			m1b		block FMT-CONV, prio M1b
 P31.C0.i_db_trig_pnt	31	0x31C0		SCALER_DBUF_CTRL	i_db_trig_pnt	5:5	RW	0x00								m1b		block FMT-CONV, prio M1b
 P31.C0.d_db_trig_pnt	31	0x31C0		SCALER_DBUF_CTRL	d_db_trig_pnt	4:4	RW	0x00								m1b		block FMT-CONV, prio M1b
 P31.C0.p31c0_b3_rsv	31	0x31C0		SCALER_DBUF_CTRL	p31c0_b3_rsv	3:3	RW	0x00								m1b		block FMT-CONV, prio M1b
@@ -4571,10 +4592,10 @@ P65.77	65	0x6577		TYPEC_PD_RX1_HDR_LO		7:0	-	0x00					USB PD receive FIFO 1: mes
 P65.77.rx_fifo1_spec_ver	65	0x6577		TYPEC_PD_RX1_HDR_LO	rx_fifo1_spec_ver	7:6	RO	0x00										block TYPEC-PD, prio M4
 P65.77.rx_fifo1_dr	65	0x6577		TYPEC_PD_RX1_HDR_LO	rx_fifo1_dr	5	RO	0x00										block TYPEC-PD, prio M4
 P65.77.rx_fifo1_cmd	65	0x6577		TYPEC_PD_RX1_HDR_LO	rx_fifo1_cmd	4:0	RO	0x00										block TYPEC-PD, prio M4
-P65.79	65	0x6579		TYPEC_PD_RX1_ADDR		7:0	-	0x00					USB PD receive FIFO 1: byte address of the data port (says read-only; the reference build writes the start address before it reads)			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
+P65.79	65	0x6579		TYPEC_PD_RX1_ADDR		7:0	-	0x00					USB PD receive FIFO 1: byte address of the data port (says read-only; belief: as the data port of the FIFO in use, whose start address is written before the reads)			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
 P65.79.rsv7_6	65	0x6579		TYPEC_PD_RX1_ADDR	Dummy	7:6	RSV	0x00										block TYPEC-PD, prio M4
 P65.79.rx_fifo1_do_buf_addr	65	0x6579		TYPEC_PD_RX1_ADDR	rx_fifo1_do_buf_addr	5:0	RW	0x00										block TYPEC-PD, prio M4
-P65.7A	65	0x657A		TYPEC_PD_RX1_DATA		7:0	-	0x00					USB PD receive FIFO 1: data object byte port, the address increments with each read; an object sits most significant byte first			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
+P65.7A	65	0x657A		TYPEC_PD_RX1_DATA		7:0	-	0x00					USB PD receive FIFO 1: data object byte port, the address increments with each read; an object sits most significant byte first (belief: as in the FIFO in use)			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
 P65.7A.rx_fifo1_do_buf_data	65	0x657A		TYPEC_PD_RX1_DATA	rx_fifo1_do_buf_data	7:0	RO	0x00										block TYPEC-PD, prio M4
 P65.7B	65	0x657B		TYPEC_PD_RX1_LEN		7:0	-	0x00					USB PD receive FIFO 1: data length in bytes			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
 P65.7B.rsv7_6	65	0x657B		TYPEC_PD_RX1_LEN	Dummy	7:6	RSV	0x00										block TYPEC-PD, prio M4
@@ -4641,9 +4662,9 @@ P65.97	65	0x6597		TYPEC_PD_RX2_HDR_LO		7:0	-	0x00					USB PD receive FIFO 2: mes
 P65.97.rx_fifo2_spec_ver	65	0x6597		TYPEC_PD_RX2_HDR_LO	rx_fifo2_spec_ver	7:6	RO	0x00										block TYPEC-PD, prio M4
 P65.97.rx_fifo2_dr	65	0x6597		TYPEC_PD_RX2_HDR_LO	rx_fifo2_dr	5	RO	0x00										block TYPEC-PD, prio M4
 P65.97.rx_fifo2_cmd	65	0x6597		TYPEC_PD_RX2_HDR_LO	rx_fifo2_cmd	4:0	RO	0x00										block TYPEC-PD, prio M4
-P65.99	65	0x6599		TYPEC_PD_RX2_ADDR		7:0	-	0x00					USB PD receive FIFO 2: byte address of the data port (says read-only; the reference build writes the start address before it reads)			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
+P65.99	65	0x6599		TYPEC_PD_RX2_ADDR		7:0	-	0x00					USB PD receive FIFO 2: byte address of the data port (says read-only; belief: as the data port of the FIFO in use, whose start address is written before the reads)			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
 P65.99.rx_fifo2_do_buf_addr	65	0x6599		TYPEC_PD_RX2_ADDR	rx_fifo2_do_buf_addr	7:0	RW	0x00										block TYPEC-PD, prio M4
-P65.9A	65	0x659A		TYPEC_PD_RX2_DATA		7:0	-	0x00					USB PD receive FIFO 2: data object byte port, the address increments with each read; an object sits most significant byte first			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
+P65.9A	65	0x659A		TYPEC_PD_RX2_DATA		7:0	-	0x00					USB PD receive FIFO 2: data object byte port, the address increments with each read; an object sits most significant byte first (belief: as in the FIFO in use)			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
 P65.9A.rx_fifo2_do_buf_data	65	0x659A		TYPEC_PD_RX2_DATA	rx_fifo2_do_buf_data	7:0	RO	0x00										block TYPEC-PD, prio M4
 P65.9B	65	0x659B		TYPEC_PD_RX2_LEN		7:0	-	0x00					USB PD receive FIFO 2: data length in bytes			m4		block TYPEC-PD, prio M4 (m4-8c); field layout of RTD2172, agreement 1/1
 P65.9B.rsv7_6	65	0x659B		TYPEC_PD_RX2_LEN	Dummy	7:6	RSV	0x00										block TYPEC-PD, prio M4
@@ -4950,13 +4971,13 @@ P66.3F.unit	66	0x663F		TYPEC_CC_HOLD_TIME	unit	7:6	RW	0x00	US1=0;US10=1;US100=2;
 P66.3F.count	66	0x663F		TYPEC_CC_HOLD_TIME	count	5:0	RW	0x03					time a CC level has to hold for a change of state: number of units, 0 = off			m4		block TYPEC-CC, prio M4 draft (m4-8d)
 P66.5A	66	0x665A		TYPEC_CC_PIN1_HAND		7:0	-	0x00					CC1 terminations switched by hand: Rd, the dead-battery Rd off, the three Rp, Ra			m4		block TYPEC-CC, M4 (stock-usbc), OF-TC-3
 P66.5A.rd_on	66	0x665A		TYPEC_CC_PIN1_HAND	rd_on	7:7	RW	0x00					pull-down Rd on CC1 by hand			m4		block TYPEC-CC, M4 (stock-usbc)
-P66.5A.db_rd_off	66	0x665A		TYPEC_CC_PIN1_HAND	db_rd_off	6:6	RW	0x00					dead battery pull-down of CC1 by hand (sources differ on which level turns it off)			m4		block TYPEC-CC, M4 (stock-usbc)
+P66.5A.db_rd_off	66	0x665A		TYPEC_CC_PIN1_HAND	db_rd_off	6:6	RW	0x00					dead battery pull-down of CC1 by hand (sources differ on which level turns it off; measured on CC2 only, see TYPEC_CC_PIN2_HAND)			m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5A.rp_on	66	0x665A		TYPEC_CC_PIN1_HAND	rp_on	5:3	RW	0x00					one bit per pull-up: 12 kOhm, 36 kOhm, 4.7 kOhm; Silma keeps them 0 (a sink)			m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5A.ra_on	66	0x665A		TYPEC_CC_PIN1_HAND	ra_on	2:2	RW	0x00					pull-down Ra on CC1 by hand			m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5A.rsv1_0	66	0x665A		TYPEC_CC_PIN1_HAND	Dummy	1:0	RSV	0x00								m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5B	66	0x665B		TYPEC_CC_PIN2_HAND		7:0	-	0x00					CC2 terminations switched by hand: layout as TYPEC_CC_PIN1_HAND			m4		block TYPEC-CC, M4 (stock-usbc), OF-TC-3
 P66.5B.rd_on	66	0x665B		TYPEC_CC_PIN2_HAND	rd_on	7:7	RW	0x00					pull-down Rd on CC2 by hand			m4		block TYPEC-CC, M4 (stock-usbc)
-P66.5B.db_rd_off	66	0x665B		TYPEC_CC_PIN2_HAND	db_rd_off	6:6	RW	0x00					dead battery pull-down of CC2 by hand (sources differ on which level turns it off)			m4		block TYPEC-CC, M4 (stock-usbc)
+P66.5B.db_rd_off	66	0x665B		TYPEC_CC_PIN2_HAND	db_rd_off	6:6	RW	0x00					dead battery pull-down of CC2 by hand (sources differ on which level turns it off; on the board no second 5.1 kOhm beside Rd at either value)			m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5B.rp_on	66	0x665B		TYPEC_CC_PIN2_HAND	rp_on	5:3	RW	0x00					one bit per pull-up: 12 kOhm, 36 kOhm, 4.7 kOhm; Silma keeps them 0 (a sink)			m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5B.ra_on	66	0x665B		TYPEC_CC_PIN2_HAND	ra_on	2:2	RW	0x00					pull-down Ra on CC2 by hand			m4		block TYPEC-CC, M4 (stock-usbc)
 P66.5B.rsv1_0	66	0x665B		TYPEC_CC_PIN2_HAND	Dummy	1:0	RSV	0x00								m4		block TYPEC-CC, M4 (stock-usbc)
@@ -5702,6 +5723,13 @@ P1A.10.rsv7_7	1A	0x1A10		DPRX_CDR_PULSE	Reserved	7:7	RSV	0x00					reserved			m4	
 P1A.10.ln23	1A	0x1A10		DPRX_CDR_PULSE	ln23	6:4	RW	0x03	HALF_RAW=0;HALF_SYNC1=1;HALF_SYNC=2;HALF_3P=3;FULL=4;FULL_3P=5;FULL_2I=6;FULL_3P_2I=7				pulses of the phase detector, lanes 23: half rate or full rate, compressed (3P) or not, 2I = with both halves of the pump			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1A.10.rsv3_3	1A	0x1A10		DPRX_CDR_PULSE	Reserved	3:3	RSV	0x00					reserved			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1A.10.ln01	1A	0x1A10		DPRX_CDR_PULSE	ln01	2:0	RW	0x03	HALF_RAW=0;HALF_SYNC1=1;HALF_SYNC=2;HALF_3P=3;FULL=4;FULL_3P=5;FULL_2I=6;FULL_3P_2I=7				pulses of the phase detector, lanes 01: half rate or full rate, compressed (3P) or not, 2I = with both halves of the pump			m4		block DP-PHY, M4 (stock-train); physical lanes
+P1A.11	1A	0x1A11		DPRX_OFFSET_RANGE_SEL		7:0	-	0x55					receive offset calibration, analog part: current range, on per lane pair			m4		
+P1A.11.back_ln23	1A	0x1A11		DPRX_OFFSET_RANGE_SEL	back_ln23	7:7	RW	0x00					background calibration of lanes 2 and 3			m4		
+P1A.11.fore_ln23	1A	0x1A11		DPRX_OFFSET_RANGE_SEL	fore_ln23	6:6	RW	0x01					calibration at the start, lanes 2 and 3			m4		
+P1A.11.range_ln23	1A	0x1A11		DPRX_OFFSET_RANGE_SEL	range_ln23	5:4	RW	0x01	UA30=0;UA45=1;UA60=2;UA75=3				current range of the calibration of lanes 2 and 3: 30, 45, 60, 75 uA to each side by a sister chip, not measured here; a larger code brings the result of the linear equalizer nearer to the middle and moves those of the slicers by half a step at most			m4		
+P1A.11.back_ln01	1A	0x1A11		DPRX_OFFSET_RANGE_SEL	back_ln01	3:3	RW	0x00					background calibration of lanes 0 and 1			m4		
+P1A.11.fore_ln01	1A	0x1A11		DPRX_OFFSET_RANGE_SEL	fore_ln01	2:2	RW	0x01					calibration at the start, lanes 0 and 1			m4		
+P1A.11.range_ln01	1A	0x1A11		DPRX_OFFSET_RANGE_SEL	range_ln01	1:0	RW	0x01	UA30=0;UA45=1;UA60=2;UA75=3				current range of the calibration of lanes 0 and 1: 30, 45, 60, 75 uA to each side by a sister chip, not measured here; a larger code brings the result of the linear equalizer nearer to the middle and moves those of the slicers by half a step at most			m4		
 P1A.12	1A	0x1A12		DPRX_EQ_BOOST		7:0	-	0x00					linear equalizer: bias options and the extra boost of the lowest rate			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1A.12.bias_ln23	1A	0x1A12		DPRX_EQ_BOOST	bias_ln23	7:5	RW	0x00					debug options of lanes 23: high gain of the summing stage, more boost bias, more gain bias			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1A.12.rbr_ln23	1A	0x1A12		DPRX_EQ_BOOST	rbr_ln23	4:4	RW	0x00					extra boost for the lowest link rate, lanes 23			m4		block DP-PHY, M4 (stock-train); physical lanes
@@ -5818,16 +5846,16 @@ P1C.46.rsv7_7	1C	0x1C46		DPRX_OFFSET_RANGE_LN3	Reserved	7:7	RSV	0x00					reserve
 P1C.46.range	1C	0x1C46		DPRX_OFFSET_RANGE_LN3	range	6:0	RW	0x7F	ALL=0x7F				one bit per slicer the calibration of lane 3 covers			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.47	1C	0x1C47		DPRX_OFFSET_STATE_LN0		7:0	-	0x00					receive offset calibration of physical lane 0: its state			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.47.done	1C	0x1C47		DPRX_OFFSET_STATE_LN0	done	7:7	RO	0x00					calibration finished			m4		block DP-PHY, M4 (stock-train); physical lanes
-P1C.47.state	1C	0x1C47		DPRX_OFFSET_STATE_LN0	state	6:0	RO	0x00								m4		block DP-PHY, M4 (stock-train); physical lanes
+P1C.47.state	1C	0x1C47		DPRX_OFFSET_STATE_LN0	state	6:0	RO	0x00					result of the slicer chosen by 1C28 bits 7:5: 5 bits (data, edge, equalizer) or 7 bits (offset); there is no flag for a result at its end, 0 or 31 is the sign			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.48	1C	0x1C48		DPRX_OFFSET_STATE_LN1		7:0	-	0x00					receive offset calibration of physical lane 1: its state			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.48.done	1C	0x1C48		DPRX_OFFSET_STATE_LN1	done	7:7	RO	0x00					calibration finished			m4		block DP-PHY, M4 (stock-train); physical lanes
-P1C.48.state	1C	0x1C48		DPRX_OFFSET_STATE_LN1	state	6:0	RO	0x00								m4		block DP-PHY, M4 (stock-train); physical lanes
+P1C.48.state	1C	0x1C48		DPRX_OFFSET_STATE_LN1	state	6:0	RO	0x00					result of the slicer chosen by 1C30 bits 7:5: 5 bits (data, edge, equalizer) or 7 bits (offset); there is no flag for a result at its end, 0 or 31 is the sign			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.49	1C	0x1C49		DPRX_OFFSET_STATE_LN2		7:0	-	0x00					receive offset calibration of physical lane 2: its state			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.49.done	1C	0x1C49		DPRX_OFFSET_STATE_LN2	done	7:7	RO	0x00					calibration finished			m4		block DP-PHY, M4 (stock-train); physical lanes
-P1C.49.state	1C	0x1C49		DPRX_OFFSET_STATE_LN2	state	6:0	RO	0x00								m4		block DP-PHY, M4 (stock-train); physical lanes
+P1C.49.state	1C	0x1C49		DPRX_OFFSET_STATE_LN2	state	6:0	RO	0x00					result of the slicer chosen by 1C38 bits 7:5: 5 bits (data, edge, equalizer) or 7 bits (offset); there is no flag for a result at its end, 0 or 31 is the sign			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.4A	1C	0x1C4A		DPRX_OFFSET_STATE_LN3		7:0	-	0x00					receive offset calibration of physical lane 3: its state			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.4A.done	1C	0x1C4A		DPRX_OFFSET_STATE_LN3	done	7:7	RO	0x00					calibration finished			m4		block DP-PHY, M4 (stock-train); physical lanes
-P1C.4A.state	1C	0x1C4A		DPRX_OFFSET_STATE_LN3	state	6:0	RO	0x00								m4		block DP-PHY, M4 (stock-train); physical lanes
+P1C.4A.state	1C	0x1C4A		DPRX_OFFSET_STATE_LN3	state	6:0	RO	0x00					result of the slicer chosen by 1C40 bits 7:5: 5 bits (data, edge, equalizer) or 7 bits (offset); there is no flag for a result at its end, 0 or 31 is the sign			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.4B	1C	0x1C4B		DPRX_READY_TIMER		7:0	-	0x00					lane start sequencer: timer between equalizer ready and data ready			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.4B.rsv7_7	1C	0x1C4B		DPRX_READY_TIMER	Reserved	7:7	RSV	0x00					reserved			m4		block DP-PHY, M4 (stock-train); physical lanes
 P1C.4B.data_time	1C	0x1C4B		DPRX_READY_TIMER	data_time	6:1	RW	0x00					time from equalizer ready to data ready, unit not known			m4		block DP-PHY, M4 (stock-train); physical lanes
@@ -6024,7 +6052,7 @@ P00.5D[19].vs	00	0x005D	0x19	VGA_SYNC_DETECT	vs	4	RW	0x00					edge detector of t
 P00.5D[19].debounce	00	0x005D	0x19	VGA_SYNC_DETECT	debounce	3:0	RW	0x00					shortest pulse the detectors take, clocks			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BB.diff	00	0x00BB		VGA_ADC_CLK_IN	diff	7	RW	0x01					sampling clock taken as a pair from the sampling PLL			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.BB.duty	00	0x00BB		VGA_ADC_CLK_IN	duty	6:5	RW	0x01					duty cycle of the sampling clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.BB.sample	00	0x00BB		VGA_ADC_CLK_IN	sample	4:2	RW	0x04					length of the sample time			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.BB.sample	00	0x00BB		VGA_ADC_CLK_IN	sample	4:2	RW	0x04	PS0=0;PS100=1;PS200=2;PS300=3;PS400=4;PS500=5;PS600=6;PS700=7				sample time of the converter shortened by this much, 100 ps a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.BC.data_inv	00	0x00BC		VGA_ADC_CLK_OUT	data_inv	7	RW	0x00					edge of the converter's data			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.BC.pol	00	0x00BC		VGA_ADC_CLK_OUT	pol	6	RW	0x01					polarity of the converter's output clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.BC.div_pol	00	0x00BC		VGA_ADC_CLK_OUT	div_pol	5	RW	0x00					polarity of the divided output clock			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
@@ -6036,12 +6064,12 @@ P00.BE.blue	00	0x00BE		VGA_GAIN_LOW	blue	1:0	RW	0x00					gain of blue, bits 1:0	
 P00.BF.red	00	0x00BF		VGA_OFFSET_LOW	red	5:4	RW	0x00					offset of red, bits 2:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BF.green	00	0x00BF		VGA_OFFSET_LOW	green	3:2	RW	0x00					offset of green, bits 2:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.BF.blue	00	0x00BF		VGA_OFFSET_LOW	blue	1:0	RW	0x00					offset of blue, bits 2:1					analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P00.C0.gain	00	0x00C0		VGA_GAIN_RED	gain	7:0	RW	0x80					gain of red, bits 9:2; a larger code makes the picture darker			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C1.gain	00	0x00C1		VGA_GAIN_GREEN	gain	7:0	RW	0x80					gain of green, bits 9:2			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C2.gain	00	0x00C2		VGA_GAIN_BLUE	gain	7:0	RW	0x80					gain of blue, bits 9:2			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C3.offset	00	0x00C3		VGA_OFFSET_RED	offset	7:0	RW	0x80					offset of red, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C4.offset	00	0x00C4		VGA_OFFSET_GREEN	offset	7:0	RW	0x80					offset of green, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C5.offset	00	0x00C5		VGA_OFFSET_BLUE	offset	7:0	RW	0x80					offset of blue, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C0.gain	00	0x00C0		VGA_GAIN_RED	gain	7:0	RW	0x80	MID=0x80				gain of red, bits 9:2; a larger code makes the picture darker			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C1.gain	00	0x00C1		VGA_GAIN_GREEN	gain	7:0	RW	0x80	MID=0x80				gain of green, bits 9:2			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C2.gain	00	0x00C2		VGA_GAIN_BLUE	gain	7:0	RW	0x80	MID=0x80				gain of blue, bits 9:2			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C3.offset	00	0x00C3		VGA_OFFSET_RED	offset	7:0	RW	0x80	MID=0x80				offset of red, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C4.offset	00	0x00C4		VGA_OFFSET_GREEN	offset	7:0	RW	0x80	MID=0x80				offset of green, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C5.offset	00	0x00C5		VGA_OFFSET_BLUE	offset	7:0	RW	0x80	MID=0x80				offset of blue, bits 10:3			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C6.ldo	00	0x00C6		VGA_ADC_POWER	ldo	7	RW	0x00					regulator of the converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.C6.clk	00	0x00C6		VGA_ADC_POWER	clk	6	RW	0x00					clock input of the converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.C6.green_sync	00	0x00C6		VGA_ADC_POWER	green_sync	5	RW	0x00					sync-on-green comparator on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
@@ -6049,7 +6077,7 @@ P00.C6.red	00	0x00C6		VGA_ADC_POWER	red	2	RW	0x00					red converter on	M1A.ADCBG
 P00.C6.green	00	0x00C6		VGA_ADC_POWER	green	1	RW	0x00					green converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.C6.blue	00	0x00C6		VGA_ADC_POWER	blue	0	RW	0x00					blue converter on	M1A.ADCBG		vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P00.C7.bg	00	0x00C7		VGA_ADC_VOLT	bg	7:6	RW	0x01					voltage of the bandgap			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.C7.ldo	00	0x00C7		VGA_ADC_VOLT	ldo	5:3	RW	0x02					voltage of the converter's regulator			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.C7.ldo	00	0x00C7		VGA_ADC_VOLT	ldo	5:3	RW	0x02	MV1040=0;MV1090=1;MV1145=2;MV1170=3;MV1195=4;MV1220=5;MV1245=6;MV1270=7				voltage of the converter's regulator, with the bandgap at its 1.217 V setting			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C7.save	00	0x00C7		VGA_ADC_VOLT	save	2	RW	0x01	ON=0;SAVING=1				power saving of the converter, 1 after reset			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C8.bias	00	0x00C8		VGA_ADC_BUFFER	bias	7:6	RW	0x01					bias current of the input buffer			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C8.lowpass	00	0x00C8		VGA_ADC_BUFFER	lowpass	5	RW	0x00					low-pass filter of the input on			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
@@ -6061,15 +6089,15 @@ P00.C9.neg_red	00	0x00C9		VGA_ADC_INPUT	neg_red	5	RW	0x00					red clamps to a ne
 P00.C9.neg_green	00	0x00C9		VGA_ADC_INPUT	neg_green	4	RW	0x00					green clamps to a negative level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.C9.neg_blue	00	0x00C9		VGA_ADC_INPUT	neg_blue	3	RW	0x00					blue clamps to a negative level					analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.CF.mid	00	0x00CF		VGA_CLAMP_RED	mid	7	RW	0x00					red clamps to the middle (colour difference signals) instead of black			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.CF.level	00	0x00CF		VGA_CLAMP_RED	level	6:4	RW	0x04					clamp voltage of red, 100 mV a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.CF.level	00	0x00CF		VGA_CLAMP_RED	level	6:4	RW	0x04	MV0=0;MV100=1;MV200=2;MV300=3;MV400=4;MV500=5;MV600=6;MV700=7				clamp voltage of red			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.CF.free	00	0x00CF		VGA_CLAMP_RED	free	3	RW	0x00					the offset of red does not follow the gain			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.CF.delay	00	0x00CF		VGA_CLAMP_RED	delay	2:0	RW	0x00					fine delay of the red converter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D0.mid	00	0x00D0		VGA_CLAMP_GREEN	mid	7	RW	0x00					green clamps to the middle instead of black			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D0.level	00	0x00D0		VGA_CLAMP_GREEN	level	6:4	RW	0x04					clamp voltage of green, 100 mV a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D0.level	00	0x00D0		VGA_CLAMP_GREEN	level	6:4	RW	0x04	MV0=0;MV100=1;MV200=2;MV300=3;MV400=4;MV500=5;MV600=6;MV700=7				clamp voltage of green			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D0.free	00	0x00D0		VGA_CLAMP_GREEN	free	3	RW	0x00					the offset of green does not follow the gain			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D0.delay	00	0x00D0		VGA_CLAMP_GREEN	delay	2:0	RW	0x00					fine delay of the green converter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D1.mid	00	0x00D1		VGA_CLAMP_BLUE	mid	7	RW	0x00					blue clamps to the middle instead of black			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.D1.level	00	0x00D1		VGA_CLAMP_BLUE	level	6:4	RW	0x04					clamp voltage of blue, 100 mV a step			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.D1.level	00	0x00D1		VGA_CLAMP_BLUE	level	6:4	RW	0x04	MV0=0;MV100=1;MV200=2;MV300=3;MV400=4;MV500=5;MV600=6;MV700=7				clamp voltage of blue			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D1.free	00	0x00D1		VGA_CLAMP_BLUE	free	3	RW	0x00					the offset of blue does not follow the gain			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D1.delay	00	0x00D1		VGA_CLAMP_BLUE	delay	2:0	RW	0x00					fine delay of the blue converter			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.D2.source	00	0x00D2		VGA_ADC_CAL	source	7:6	RW	0x00					where the calibration voltage comes from					analog input, draft (spec/vga/README.md); layout only, not tried on this die
@@ -6134,12 +6162,12 @@ P00.F4.on	00	0x00F4		VGA_HS_TRIG	on	7	RW	0x00	OFF=0;ON=1				input trigger of the
 P00.F4.positive	00	0x00F4		VGA_HS_TRIG	positive	6	RW	0x01					polarity the levels are meant for			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.F4.new_levels	00	0x00F4		VGA_HS_TRIG	new_levels	5	RW	0x00					second set of levels			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.F4.lower	00	0x00F4		VGA_HS_TRIG	lower	4	RW	0x00					both levels 0.1 V lower			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
-P00.F4.rise	00	0x00F4		VGA_HS_TRIG	rise	3:2	RW	0x00					rising level			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
+P00.F4.rise	00	0x00F4		VGA_HS_TRIG	rise	3:2	RW	0x00	MV1600=0;MV1800=1;MV2000=2;MV2200=3				rising level with positive = 1 and lower = 0; 0.4 V higher with positive = 0			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P00.F4.fall	00	0x00F4		VGA_HS_TRIG	fall	1:0	RW	0x01					falling level			vga		analog input, draft (spec/vga/README.md); layout and reset value read, function not tried on this die
 P01.A0.edge	01	0x01A0		VGA_PLL_TRACK	edge	7	RW	0x00					edge the phase loop follows			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A0.inv	01	0x01A0		VGA_PLL_TRACK	inv	6	RW	0x00					direction of the phase loop			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A0.wait	01	0x01A0		VGA_PLL_TRACK	wait	5:4	RW	0x00					H lines before a fast change counts			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.A0.comp	01	0x01A0		VGA_PLL_TRACK	comp	3:2	RW	0x02					delay compensation			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.A0.comp	01	0x01A0		VGA_PLL_TRACK	comp	3:2	RW	0x02	NS0=0;NS4_2=1;NS4_6=2;NS5=3				delay compensation; the times are those of a sister chip, another one gives other times			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A0.apply_at	01	0x01A0		VGA_PLL_TRACK	apply_at	0	RW	0x00					when a new set of values acts: 0 = after the active lines, 1 = after the coast window			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A1.i	01	0x01A1		VGA_PLL_I_H	i	6:0	RW4	0x01			P01.AA.apply		integral code of the phase loop, bits 14:8			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.A2.i	01	0x01A2		VGA_PLL_I_L	i	7:0	RW4	0x04			P01.AA.apply		integral code of the phase loop, bits 7:0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
@@ -6193,12 +6221,12 @@ P01.B8.state	01	0x01B8		VGA_PLL_LOCK	state	7:6	RO	0x00					state of the phase lo
 P01.B8.rst_late	01	0x01B8		VGA_PLL_LOCK	rst_late	4	RW	0x00					later reset of the delay chain					analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.B8.limit	01	0x01B8		VGA_PLL_LOCK	limit	3:1	RW	0x03					phase error that still counts as locked			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.B8.locked	01	0x01B8		VGA_PLL_LOCK	locked	0	RO	0x00					the error stayed under the limit for 32 lines			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.B9.pmax	01	0x01B9		VGA_PLL_PMAX_H	pmax	7:0	RW4	0x00			P01.AA.apply		largest proportional code, bits 16:9			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BA.pmax	01	0x01BA		VGA_PLL_PMAX_M	pmax	7:0	RW4	0x00			P01.AA.apply		largest proportional code, bits 8:1			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.B9.pmax	01	0x01B9		VGA_PLL_PMAX_H	pmax	7:0	RW4	0x00	NO_LIMIT=0xFF		P01.AA.apply		largest proportional code, bits 16:9; all ones = no limit			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BA.pmax	01	0x01BA		VGA_PLL_PMAX_M	pmax	7:0	RW4	0x00	NO_LIMIT=0xFF		P01.AA.apply		largest proportional code, bits 8:1; all ones = no limit			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.BB.pmax	01	0x01BB		VGA_PLL_PMAX_L	pmax	7	RW4	0x00			P01.AA.apply		largest proportional code, bit 0			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.BB.track_new	01	0x01BB		VGA_PLL_PMAX_L	track_new	6	RW	0x00					second form of the phase loop			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BB.track_in	01	0x01BB		VGA_PLL_PMAX_L	track_in	5:3	RW	0x03					error that starts it			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
-P01.BB.track_out	01	0x01BB		VGA_PLL_PMAX_L	track_out	2:0	RW	0x03					error that ends it			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BB.track_in	01	0x01BB		VGA_PLL_PMAX_L	track_in	5:3	RW	0x03	CLK8=0;CLK20=1;CLK60=2;CLK120=3;CLK200=4;CLK450=5;CLK800=6;CLK1200=7				phase error that starts the tracking mode; an older sister chip gives other numbers			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
+P01.BB.track_out	01	0x01BB		VGA_PLL_PMAX_L	track_out	2:0	RW	0x03	CLK2=0;CLK4=1;CLK6=2;CLK8=3;CLK16=4;CLK32=5;CLK64=6;CLK120=7				phase error, held for 32 lines, that ends it; an older sister chip gives other numbers			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F2.off	01	0x01F2		VGA_PLL_COMMON	off	7	RW	0x01	ON=0;OFF=1				power of the PLL group off, 1 after reset			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F2.test	01	0x01F2		VGA_PLL_COMMON	test	6:2	RW	0x00					test outputs			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die
 P01.F2.ext_clk	01	0x01F2		VGA_PLL_COMMON	ext_clk	1	RW	0x00					clock from outside			vga		analog input, draft (spec/vga/README.md); layout only, not tried on this die

@@ -12,8 +12,8 @@
 #include "ip/vga/vga.h"
 
 /*
- * belief: an H sync is shorter than a seventh of the line and 4 clocks or longer; else
- * the other sign is tried
+ * belief: an H sync is shorter than a seventh of the line and 4
+ * clocks or longer; else the other sign is tried
  */
 #define PULSE_PART 7u
 #define PULSE_MIN  4u

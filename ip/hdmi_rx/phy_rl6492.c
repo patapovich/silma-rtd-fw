@@ -38,6 +38,9 @@
 #define T_ICP_DOUBLE_US 25u /* doubled charge pump before the loop close */
 #define T_LOOP_CLOSE_US 80u /* loop closed before the charge pump goes back */
 
+/* charge pump code of the analog CDR: column "analog" of band_rows.tsv */
+#define CP_CODE_ANALOG (RXPHY_CDR_LOOP_CP_CURRENT_UA19_5 >> RXPHY_CDR_LOOP_CP_CURRENT_SHIFT)
+
 /* phases of hdmirx_phy_lock_step (numbering) */
 #define PH_ROWS   0u /* band row, equaliser start values, offset calibration */
 #define PH_FLD    1u /* frequency lock */
@@ -341,7 +344,7 @@ static void rxphy_analog_fld(void)
 		       RXPHY_RESET_RST_N_L3_RUN | RXPHY_RESET_CDR_RST_N_L0_RESET |
 		       RXPHY_RESET_CDR_RST_N_L1_RUN | RXPHY_RESET_CDR_RST_N_L2_RUN |
 		       RXPHY_RESET_CDR_RST_N_L3_RESET);
-	reg_fwr_rt(RXPHY_CDR_LOOP_CP_CURRENT, RXPHY_CDR_LOOP_CP_CURRENT_AT_B4A);
+	reg_fwr_rt(RXPHY_CDR_LOOP_CP_CURRENT, CP_CODE_ANALOG);
 	reg_upd(RXPHY_FLD_CTRL4_REG,
 		RXPHY_FLD_CTRL4_FLD_RST_N_MASK | RXPHY_FLD_CTRL4_FSM_RST_N_MASK,
 		RXPHY_FLD_CTRL4_FLD_RST_N_RESET | RXPHY_FLD_CTRL4_FSM_RST_N_RESET);
@@ -403,7 +406,7 @@ static bool rxphy_fine_count(void)
 /* charge pump doubled for the locking range, at most the field maximum */
 static void rxphy_icp_double(void)
 {
-	uint8_t icp = (uint8_t)(RXPHY_CDR_LOOP_CP_CURRENT_AT_B4A << 1);
+	uint8_t icp = (uint8_t)(CP_CODE_ANALOG << 1);
 
 	if (icp > (RXPHY_CDR_LOOP_CP_CURRENT_MASK >> RXPHY_CDR_LOOP_CP_CURRENT_SHIFT))
 		icp = RXPHY_CDR_LOOP_CP_CURRENT_MASK >> RXPHY_CDR_LOOP_CP_CURRENT_SHIFT;
@@ -436,7 +439,7 @@ static uint8_t rxphy_fine_step(void)
 		hal_delay_us(T_ICP_DOUBLE_US);
 		reg_fwr_name(RXPHY_ADAPT_CTRL_CP_MANUAL, RXPHY_ADAPT_CTRL_CP_MANUAL_ON);
 		hal_delay_us(T_LOOP_CLOSE_US);
-		reg_fwr_rt(RXPHY_CDR_LOOP_CP_CURRENT, RXPHY_CDR_LOOP_CP_CURRENT_AT_B4A);
+		reg_fwr_rt(RXPHY_CDR_LOOP_CP_CURRENT, CP_CODE_ANALOG);
 		rxphy.phase = PH_ADAPT;
 		return T_TICK_MS; /* 80 us after the charge pump goes back (111), one tick */
 	default: /* unreachable: hdmirx_phy_lock_step() sends only PH_FINE .. PH_LOOP here */

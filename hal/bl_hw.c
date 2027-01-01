@@ -15,11 +15,11 @@
 #include "hal/pwm.h"
 #include "kernel/kshared.h"
 
-#define PERCENT 100u
+#define PERCENT 100u /* the duty of ST_BL_DUTY is in percent */
 /* the light above the shortest one, in counts for BL_LEVEL_FULL */
 #define ON_SPAN (PWM_PERIOD - BOARD_BL_PWM_ON_MIN)
 /* rounded to the nearest count */
-#define LEVEL_ROUND ((uint32_t)BL_LEVEL_FULL / 2u)
+#define LEVEL_ROUND ((uint32_t)BL_LEVEL_FULL >> 1)
 
 STATIC_ASSERT(BOARD_BL_PWM_DIV2 <= PWM_DIV2_MAX, "the second divider has 12 bits");
 STATIC_ASSERT(BOARD_BL_PWM_ON_MIN > 0u && BOARD_BL_PWM_ON_MIN < PWM_PERIOD, "0 % is not off");
@@ -43,7 +43,7 @@ static void bl_hw_state(bool lit)
 	if (lit)
 		state = (on == PWM_PERIOD) ? BL_STATE_STEADY : BL_STATE_PWM;
 	st_put8(ST_BL_STATE, state);
-	st_put8(ST_BL_DUTY, (uint8_t)(((uint32_t)on * PERCENT + PWM_PERIOD / 2u) / PWM_PERIOD));
+	st_put8(ST_BL_DUTY, (uint8_t)(((uint32_t)on * PERCENT + (PWM_PERIOD >> 1)) / PWM_PERIOD));
 	st_put16(ST_BL_FREQ, PWM_FREQ_HZ(BOARD_BL_PWM_DIV2));
 	st_put16(ST_BL_ON, on);
 }
@@ -58,7 +58,7 @@ static void bl_hw_take(uint16_t counts, bool lit)
 
 void bl_pwm_set(uint8_t percent, bool lit)
 {
-	uint16_t counts = (uint16_t)(((uint32_t)percent * PWM_PERIOD + PERCENT / 2u) / PERCENT);
+	uint16_t counts = (uint16_t)(((uint32_t)percent * PWM_PERIOD + (PERCENT >> 1)) / PERCENT);
 
 	if (counts < BOARD_BL_PWM_ON_MIN)
 		counts = BOARD_BL_PWM_ON_MIN;

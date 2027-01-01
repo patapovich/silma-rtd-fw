@@ -19,6 +19,27 @@ STATIC_ASSERT(SEQ_OP_WAIT_US == 6u, "opcode WAIT_US of tools/gen_seq.py");
 STATIC_ASSERT(SEQ_OP_WAIT_MS == 7u, "opcode WAIT_MS of tools/gen_seq.py");
 STATIC_ASSERT(SEQ_OP_WAIT_MSP == 8u, "opcode WAIT_MSP of tools/gen_seq.py");
 
+/* the quantities the field values below are computed from (spec/chip/rl6432/field_inputs.tsv) */
+
+/* frame memory: multiplier of its PLL */
+#define MEM_PLL_TIMES 66ul
+/* frame memory: part the clock is lowered by, 236.25 to 220.0 MHz (1/32768) */
+#define MEM_PLL_LOWER 2253ul
+/* frame memory: time of a refresh (clocks) */
+#define MEM_REFRESH_CLK 13ul
+/* frame memory: refresh interval, 15.1 us at 220 MHz, 15.6 us at most (256 clocks) */
+#define MEM_REFRESH_UNITS 13ul
+/* frame memory: time to close a row (clocks) */
+#define MEM_CLOSE_CLK 3ul
+/* frame memory: one command of the test port (bytes) */
+#define MEM_PORT_BYTES 32ul
+/* frame memory: a burst of 8 on 16 data lines (bytes) */
+#define MEM_BURST_BYTES 16ul
+/* frame memory: clock stopped while its delay changes (clocks) */
+#define MEM_STOP_CLK 2ul
+/* frame memory: wait behind that (clocks) */
+#define MEM_STOP_WAIT_CLK 2ul
+
 /*
  * Generated table, seq/mem_start.tsv steps 3-25:
  * one step macro of lib/seq.h per step, its meaning and the source of its value above it
@@ -36,7 +57,8 @@ SEQ_CODE const uint8_t seq_mem_clock[] = {
 	/* spare bits 0 */
 	SEQ_W(MEM_PLL_SPARE, SEQ_FV(MEM_PLL_SPARE_SPARE, 0u)),
 	/* supply code 2 of the oscillator */
-	SEQ_W(MEM_PLL_VCO, SEQ_FV(MEM_PLL_VCO_SWALLOW_OFF, 0u) | SEQ_FV(MEM_PLL_VCO_VOLT, 2u)),
+	SEQ_W(MEM_PLL_VCO, SEQ_FV(MEM_PLL_VCO_SWALLOW_OFF, 0u) |
+				   SEQ_FN(MEM_PLL_VCO_VOLT, MEM_PLL_VCO_VOLT_MV1200)),
 	/* no offset yet */
 	SEQ_W(MEM_PLL_OFFSET_H,
 	      SEQ_FV(MEM_PLL_OFFSET_H_SPARE, 0u) | SEQ_FV(MEM_PLL_OFFSET_H_OFFSET, 0u)),
@@ -48,18 +70,19 @@ SEQ_CODE const uint8_t seq_mem_clock[] = {
 				      SEQ_FV(MEM_PLL_SPREAD_TEST, 0u) |
 				      SEQ_FV(MEM_PLL_SPREAD_ON, 1u)),
 	/* no calibration, band 2 */
-	SEQ_W(MEM_PLL_CAL, SEQ_FV(MEM_PLL_CAL_BAND, 2u) | SEQ_FV(MEM_PLL_CAL_BYPASS, 1u) |
-				   SEQ_FV(MEM_PLL_CAL_VALID, 0u) | SEQ_FV(MEM_PLL_CAL_LATCH, 0u) |
-				   SEQ_FV(MEM_PLL_CAL_COMPARE, 0u) | SEQ_FV(MEM_PLL_CAL_CP, 0u) |
-				   SEQ_FV(MEM_PLL_CAL_SWALLOW, 1u)),
+	SEQ_W(MEM_PLL_CAL, SEQ_FN(MEM_PLL_CAL_BAND, MEM_PLL_CAL_BAND_BAND2) |
+				   SEQ_FV(MEM_PLL_CAL_BYPASS, 1u) | SEQ_FV(MEM_PLL_CAL_VALID, 0u) |
+				   SEQ_FV(MEM_PLL_CAL_LATCH, 0u) | SEQ_FV(MEM_PLL_CAL_COMPARE, 0u) |
+				   SEQ_FV(MEM_PLL_CAL_CP, 0u) | SEQ_FV(MEM_PLL_CAL_SWALLOW, 1u)),
 	/* multiplier 66: crystal x 66 / 2 / 2 = 236.25 MHz */
-	SEQ_W(MEM_PLL_MULT, SEQ_FV(MEM_PLL_MULT_M, 0x40u)),
+	SEQ_W(MEM_PLL_MULT, SEQ_FV(MEM_PLL_MULT_M, MEM_PLL_TIMES - 2)),
 	/* input divider 2, output not divided */
 	SEQ_W(MEM_PLL_DIV, SEQ_FV(MEM_PLL_DIV_SPARE, 0u) | SEQ_FV(MEM_PLL_DIV_N_OFF, 0u) |
 				   SEQ_FV(MEM_PLL_DIV_OUT_DIV, 0u) | SEQ_FV(MEM_PLL_DIV_N, 0u)),
 	/* loop filter */
-	SEQ_W(MEM_PLL_LOOP, SEQ_FV(MEM_PLL_LOOP_R, 3u) | SEQ_FV(MEM_PLL_LOOP_C, 3u) |
-				    SEQ_FV(MEM_PLL_LOOP_PUMP, 4u)),
+	SEQ_W(MEM_PLL_LOOP, SEQ_FN(MEM_PLL_LOOP_R, MEM_PLL_LOOP_R_KOHM13) |
+				    SEQ_FN(MEM_PLL_LOOP_C, MEM_PLL_LOOP_C_PF66) |
+				    SEQ_FN(MEM_PLL_LOOP_PUMP, MEM_PLL_LOOP_PUMP_UA12_5)),
 	/* PLL on */
 	SEQ_W(MEM_PLL_CTRL,
 	      SEQ_FV(MEM_PLL_CTRL_WD_RESET, 0u) | SEQ_FV(MEM_PLL_CTRL_WD_SET, 0u) |
@@ -83,10 +106,10 @@ SEQ_CODE const uint8_t seq_mem_clock[] = {
 		      SEQ_FV(MEM_PLL_CTRL_FREEZE, 0u) | SEQ_FV(MEM_PLL_CTRL_VCO_RESET, 0u) |
 		      SEQ_FN(MEM_PLL_CTRL_OFF, MEM_PLL_CTRL_OFF_RUN)),
 	/* offset 2253 / 32768: 220 MHz */
-	SEQ_W(MEM_PLL_OFFSET_H,
-	      SEQ_FV(MEM_PLL_OFFSET_H_SPARE, 0u) | SEQ_FV(MEM_PLL_OFFSET_H_OFFSET, 8u)),
+	SEQ_W(MEM_PLL_OFFSET_H, SEQ_FV(MEM_PLL_OFFSET_H_SPARE, 0u) |
+					SEQ_FV(MEM_PLL_OFFSET_H_OFFSET, MEM_PLL_LOWER >> 8)),
 	/* offset, low byte */
-	SEQ_W(MEM_PLL_OFFSET_L, SEQ_FV(MEM_PLL_OFFSET_L_OFFSET, 0xCDu)),
+	SEQ_W(MEM_PLL_OFFSET_L, SEQ_FV(MEM_PLL_OFFSET_L_OFFSET, MEM_PLL_LOWER & 0xFF)),
 	/* take the offset */
 	SEQ_W(MEM_PLL_SPREAD, SEQ_FV(MEM_PLL_SPREAD_RANGE, 0u) | SEQ_FV(MEM_PLL_SPREAD_RATE, 0u) |
 				      SEQ_FV(MEM_PLL_SPREAD_LOAD, 1u) |
@@ -149,7 +172,8 @@ SEQ_CODE const uint8_t seq_mem_ctrl[] = {
 				    SEQ_FV(MEM_DRAM_CKE_AUTO_OFF, 0u) |
 				    SEQ_FV(MEM_DRAM_CKE_LOW, 0u) | SEQ_FV(MEM_DRAM_CKE_HIGH, 0u)),
 	/* no power saving */
-	SEQ_W(MEM_DRAM_POWER, SEQ_FV(MEM_DRAM_POWER_SLEEP, 0u) | SEQ_FV(MEM_DRAM_POWER_KIND, 0u) |
+	SEQ_W(MEM_DRAM_POWER, SEQ_FV(MEM_DRAM_POWER_SLEEP, 0u) |
+				      SEQ_FN(MEM_DRAM_POWER_KIND, MEM_DRAM_POWER_KIND_PRECHARGE) |
 				      SEQ_FV(MEM_DRAM_POWER_CKE_HIGH, 0u)),
 	/* the memory wakes up */
 	SEQ_WAIT_MS(1u),
@@ -210,40 +234,46 @@ SEQ_CODE const uint8_t seq_mem_ctrl[] = {
 	/* clocks from a row to its access: 3 and 3 */
 	SEQ_W(MEM_DRAM_ROW_DELAY,
 	      SEQ_FV(MEM_DRAM_ROW_DELAY_DLL, 0u) | SEQ_FV(MEM_DRAM_ROW_DELAY_SPARE, 0u) |
-		      SEQ_FV(MEM_DRAM_ROW_DELAY_READ, 3u) | SEQ_FV(MEM_DRAM_ROW_DELAY_WRITE, 3u)),
-	/* read latency 2.5, bursts of 8 in the memory */
-	SEQ_W(MEM_DRAM_MODE, SEQ_FV(MEM_DRAM_MODE_CAS, 3u) | SEQ_FV(MEM_DRAM_MODE_INTERLEAVE, 0u) |
-				     SEQ_FV(MEM_DRAM_MODE_BURST, 3u) |
+		      SEQ_FN(MEM_DRAM_ROW_DELAY_READ, MEM_DRAM_ROW_DELAY_READ_CLK3) |
+		      SEQ_FN(MEM_DRAM_ROW_DELAY_WRITE, MEM_DRAM_ROW_DELAY_WRITE_CLK3)),
+	/* read latency 3, bursts of 8 in the memory */
+	SEQ_W(MEM_DRAM_MODE, SEQ_FN(MEM_DRAM_MODE_CAS, MEM_DRAM_MODE_CAS_CLK3) |
+				     SEQ_FV(MEM_DRAM_MODE_INTERLEAVE, 0u) |
+				     SEQ_FN(MEM_DRAM_MODE_BURST, MEM_DRAM_MODE_BURST_BURST8) |
 				     SEQ_FV(MEM_DRAM_MODE_SEND, 0u)),
 	/* clocks of a refresh */
-	SEQ_W(MEM_DRAM_REFRESH_TIME, SEQ_FV(MEM_DRAM_REFRESH_TIME_TIME, 0xDu)),
+	SEQ_W(MEM_DRAM_REFRESH_TIME, SEQ_FV(MEM_DRAM_REFRESH_TIME_TIME, MEM_REFRESH_CLK)),
 	/* close all rows, 3 clocks */
 	SEQ_W(MEM_DRAM_CTRL, SEQ_FV(MEM_DRAM_CTRL_CLOSE_ALL, 1u) |
 				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_NOW, 0u) |
 				     SEQ_FV(MEM_DRAM_CTRL_COLUMNS, 0u) |
 				     SEQ_FN(MEM_DRAM_CTRL_RESET, MEM_DRAM_CTRL_RESET_RUN) |
-				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_TIME, 3u)),
+				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_TIME, MEM_CLOSE_CLK)),
 	/* size, 4 banks, read latency of the controller */
 	SEQ_W(MEM_DRAM_TYPE, SEQ_FV(MEM_DRAM_TYPE_SIZE, 1u) | SEQ_FV(MEM_DRAM_TYPE_BANKS, 0u) |
 				     SEQ_FV(MEM_DRAM_TYPE_HUNG_EN, 0u) |
-				     SEQ_FV(MEM_DRAM_TYPE_CAS, 2u)),
+				     SEQ_FN(MEM_DRAM_TYPE_CAS, MEM_DRAM_TYPE_CAS_CLK1_5)),
 	/* length of a read by the test port */
 	SEQ_W(MEM_DRAM_PORT_LEN,
-	      SEQ_FV(MEM_DRAM_PORT_LEN_ONLINE, 0u) | SEQ_FV(MEM_DRAM_PORT_LEN_LEN, 2u)),
+	      SEQ_FV(MEM_DRAM_PORT_LEN_ONLINE, 0u) |
+		      SEQ_FV(MEM_DRAM_PORT_LEN_LEN, MEM_PORT_BYTES / MEM_BURST_BYTES)),
 	/* as above */
 	SEQ_W(MEM_DRAM_CKE, SEQ_FV(MEM_DRAM_CKE_SDR, 0u) | SEQ_FV(MEM_DRAM_CKE_SPARE, 0u) |
 				    SEQ_FV(MEM_DRAM_CKE_AUTO_OFF, 0u) |
 				    SEQ_FV(MEM_DRAM_CKE_LOW, 0u) | SEQ_FV(MEM_DRAM_CKE_HIGH, 0u)),
 	/* interval between two refreshes */
-	SEQ_W(MEM_DRAM_REFRESH_EVERY, SEQ_FV(MEM_DRAM_REFRESH_EVERY_EVERY, 0xDu)),
+	SEQ_W(MEM_DRAM_REFRESH_EVERY, SEQ_FV(MEM_DRAM_REFRESH_EVERY_EVERY, MEM_REFRESH_UNITS)),
 	/* slots: refresh in every one */
-	SEQ_W(MEM_DRAM_SLOTS_REFRESH, SEQ_FV(MEM_DRAM_SLOTS_REFRESH_SLOTS, 0xFFu)),
+	SEQ_W(MEM_DRAM_SLOTS_REFRESH,
+	      SEQ_FN(MEM_DRAM_SLOTS_REFRESH_SLOTS, MEM_DRAM_SLOTS_REFRESH_SLOTS_ALL)),
 	/* slots: test port one of eight */
-	SEQ_W(MEM_DRAM_SLOTS_MCU, SEQ_FV(MEM_DRAM_SLOTS_MCU_SLOTS, 0x20u)),
+	SEQ_W(MEM_DRAM_SLOTS_MCU, SEQ_FN(MEM_DRAM_SLOTS_MCU_SLOTS, MEM_DRAM_SLOTS_MCU_SLOTS_SLOT5)),
 	/* slots: captured picture two of eight */
-	SEQ_W(MEM_DRAM_SLOTS_WRITE, SEQ_FV(MEM_DRAM_SLOTS_WRITE_SLOTS, 0x44u)),
+	SEQ_W(MEM_DRAM_SLOTS_WRITE,
+	      SEQ_FN(MEM_DRAM_SLOTS_WRITE_SLOTS, MEM_DRAM_SLOTS_WRITE_SLOTS_SLOTS2_6)),
 	/* slots: shown picture two of eight */
-	SEQ_W(MEM_DRAM_SLOTS_READ, SEQ_FV(MEM_DRAM_SLOTS_READ_SLOTS, 0x88u)),
+	SEQ_W(MEM_DRAM_SLOTS_READ,
+	      SEQ_FN(MEM_DRAM_SLOTS_READ_SLOTS, MEM_DRAM_SLOTS_READ_SLOTS_SLOTS3_7)),
 	/* slots: no overdrive */
 	SEQ_W(MEM_DRAM_SLOTS_OD_READ, SEQ_FV(MEM_DRAM_SLOTS_OD_READ_SLOTS, 0u)),
 	/* slots: no overdrive */
@@ -278,9 +308,9 @@ SEQ_CODE const uint8_t seq_mem_ctrl[] = {
 	/* clock delay 0 */
 	SEQ_W(MEM_DRAM_CK_DELAY, SEQ_FV(MEM_DRAM_CK_DELAY_DELAY, 0u)),
 	/* clock stands still for 2 clocks when its delay changes */
-	SEQ_W(MEM_DRAM_STOP_TIME, SEQ_FV(MEM_DRAM_STOP_TIME_TIME, 2u)),
+	SEQ_W(MEM_DRAM_STOP_TIME, SEQ_FV(MEM_DRAM_STOP_TIME_TIME, MEM_STOP_CLK)),
 	/* and 2 behind it */
-	SEQ_W(MEM_DRAM_STOP_WAIT, SEQ_FV(MEM_DRAM_STOP_WAIT_TIME, 2u)),
+	SEQ_W(MEM_DRAM_STOP_WAIT, SEQ_FV(MEM_DRAM_STOP_WAIT_TIME, MEM_STOP_WAIT_CLK)),
 	/* strobe delay 0 */
 	SEQ_W(MEM_DRAM_WR_DQS0, SEQ_FV(MEM_DRAM_WR_DQS0_DELAY, 0u)),
 	/* strobe delay 0 */
@@ -308,13 +338,13 @@ SEQ_CODE const uint8_t seq_mem_reset[] = {
 				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_NOW, 0u) |
 				     SEQ_FV(MEM_DRAM_CTRL_COLUMNS, 0u) |
 				     SEQ_FN(MEM_DRAM_CTRL_RESET, MEM_DRAM_CTRL_RESET_RESET) |
-				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_TIME, 3u)),
+				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_TIME, MEM_CLOSE_CLK)),
 	/* and out */
 	SEQ_W(MEM_DRAM_CTRL, SEQ_FV(MEM_DRAM_CTRL_CLOSE_ALL, 1u) |
 				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_NOW, 0u) |
 				     SEQ_FV(MEM_DRAM_CTRL_COLUMNS, 0u) |
 				     SEQ_FN(MEM_DRAM_CTRL_RESET, MEM_DRAM_CTRL_RESET_RUN) |
-				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_TIME, 3u)),
+				     SEQ_FV(MEM_DRAM_CTRL_CLOSE_TIME, MEM_CLOSE_CLK)),
 	/* it sets the memory up */
 	SEQ_WAIT_MS(1u),
 	/* dividers in reset */
@@ -339,13 +369,15 @@ SEQ_CODE const uint8_t seq_mem_off[] = {
 		      SEQ_FV(MEM_DRAM_PAD_IN_EN, 1u) | SEQ_FV(MEM_DRAM_PAD_VREF, 0u) |
 		      SEQ_FV(MEM_DRAM_PAD_AMP1_OFF, 0u) | SEQ_FV(MEM_DRAM_PAD_AMP0_OFF, 0u) |
 		      SEQ_FV(MEM_DRAM_PAD_REF_OFF, 1u) | SEQ_FV(MEM_DRAM_PAD_SDR, 0u)),
-	/* power saving: self refresh */
-	SEQ_W(MEM_DRAM_POWER, SEQ_FV(MEM_DRAM_POWER_SLEEP, 0u) | SEQ_FV(MEM_DRAM_POWER_KIND, 2u) |
+	/* power saving: deep power down, the content is lost */
+	SEQ_W(MEM_DRAM_POWER, SEQ_FV(MEM_DRAM_POWER_SLEEP, 0u) |
+				      SEQ_FN(MEM_DRAM_POWER_KIND, MEM_DRAM_POWER_KIND_DEEP) |
 				      SEQ_FV(MEM_DRAM_POWER_CKE_HIGH, 0u)),
 	/* the last access ends */
 	SEQ_WAIT_MS(1u),
 	/* to sleep */
-	SEQ_W(MEM_DRAM_POWER, SEQ_FV(MEM_DRAM_POWER_SLEEP, 1u) | SEQ_FV(MEM_DRAM_POWER_KIND, 2u) |
+	SEQ_W(MEM_DRAM_POWER, SEQ_FV(MEM_DRAM_POWER_SLEEP, 1u) |
+				      SEQ_FN(MEM_DRAM_POWER_KIND, MEM_DRAM_POWER_KIND_DEEP) |
 				      SEQ_FV(MEM_DRAM_POWER_CKE_HIGH, 0u)),
 	/* clock enable low */
 	SEQ_W(MEM_DRAM_CKE, SEQ_FV(MEM_DRAM_CKE_SDR, 0u) | SEQ_FV(MEM_DRAM_CKE_SPARE, 0u) |

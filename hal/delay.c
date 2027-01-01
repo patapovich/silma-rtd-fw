@@ -57,14 +57,17 @@ void hal_delay_cal(uint16_t period)
 	}
 	if (delta == 0u)
 		delta = 1u;
-	/* Timer2 counts per 5 us = period / 200; loops per count = CAL_LOOPS / delta; round up */
+	/*
+	 * Timer2 counts per 5 us = period (1 ms) / HAL_SPIN5_PER_MS; loops per count = CAL_LOOPS /
+	 * delta; round up
+	 */
 	num = (uint32_t)CAL_LOOPS * (uint32_t)period;
-	den = (uint32_t)200u * (uint32_t)delta;
+	den = (uint32_t)HAL_SPIN5_PER_MS * (uint32_t)delta;
 	loops = (num + den - 1u) / den;
 	if (loops == 0u)
 		loops = 1u;
-	if (loops > 0xFFFFu)
-		loops = 0xFFFFu;
+	if (loops > U16_MAX)
+		loops = U16_MAX;
 	__critical {
 		hal_loops5 = (uint16_t)loops;
 	}

@@ -40,7 +40,10 @@ struct vga_row {
 
 #include "lib/vga_rows.h"
 
-/* a row matches within these (1.0 kHz, 1.0 Hz, 2 lines) */
+/*
+ * a row matches within these: 1.0 kHz (the factory files take 1.0 to 1.3), 1.0
+ * Hz and 2 lines (the factory files take more lines too)
+ */
 #define HF_SLACK    10u
 #define VF_SLACK    10u
 #define LINES_SLACK 2u

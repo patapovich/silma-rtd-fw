@@ -40,7 +40,8 @@ void vga_cap_on(void)
  * @v_positive: 1: the V sync of the pin is positive
  *
  * H is taken as the sync processor hands it on (vga_sync_level()), not as the pin has it: its type
- * detection turns a negative H by itself.
+ * detection turns a negative H by itself (the factory files write the
+ * same here for either sign of H).
  * Context: main.
  */
 void vga_cap_signs(uint8_t v_positive)

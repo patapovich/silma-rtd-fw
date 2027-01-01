@@ -19,6 +19,11 @@
  * - A failed transmission (no CRC acknowledgment after the retries) starts a soft reset; a
  *   failed soft reset a hard reset. A message out of place during a power transition: hard
  *   reset; elsewhere in a contract: soft reset.
+ * - A message that the source's own message displaced is no failure: the source's message is
+ *   served and no reset starts. An Attention, a VDM answer and a Request go out again after it
+ * (the factory firmware repeats its Attention but not its answer, and a Linux
+ *   source gives DP up when an answer does not come within 30 ms); other answers are dropped, the
+ *   source asks again when it needs them. Displaced more than three times in a row: a failure.
  * - Identity: product type Alternate Mode Adapter with modal operation, no USB device; one
  *   standard id (DisplayPort) with one mode: UFP_D on a receptacle, DP signalling, the board's pin
  *   assignments. A Soft_Reset keeps the entered mode; a hard reset and a detach leave it.
@@ -38,6 +43,7 @@
 #define T_PS_TRANSITION   500u
 #define T_SINK_REQUEST    100u
 #define HARD_RESETS_MAX   2u /* nHardResetCount: hard resets after the first */
+#define DISPLACED_MAX     3u /* messages displaced in a row before it counts as a failure */
 
 /* fixed supply object fields (source and sink capabilities, request) */
 #define PDO_TYPE_SH       30u
@@ -62,7 +68,8 @@
 #define DPM_UFP_D      0x01u /* bits 1:0 port capability */
 #define DPM_SIG_DP     0x04u /* bits 5:2 signalling: DP (mode and configure VDO) */
 #define DPC_SIG_M      0x3Cu
-#define DPC_OLD_PIN_SH 16u /* bits 23:16: the pin assignment, from old sources */
+#define DPC_OLD_PIN_SH 16u          /* bits 23:16: the pin assignment, from old sources */
+#define DPC_NO_VDO     0xFFFFFFFFul /* a configure request without its object: gets NAK */
 #define DPM_RECEPTACLE 0x40u
 #define DPM_UFP_PIN_SH 16u /* a receptacle lists its UFP_D pins in bits 23:16 */
 #define SVIDS_SH       16u
@@ -83,14 +90,18 @@ static struct {
 	uint8_t tx_id; /* the id of the next message sent */
 	uint8_t rx_id; /* the id of the last message taken, ID_NONE */
 	uint8_t hard_resets;
-	uint32_t src0;  /* the first object of the last Source_Capabilities */
-	uint32_t vreq;  /* the VDM header being answered (kept here, not in internal RAM) */
-	bool contract;  /* an explicit contract was made since the attach / hard reset */
-	bool tx_wait;   /* a PD_ACT_SEND waits for pd_sink_tx_done() */
-	bool sr_answer; /* the message in flight is the Accept of a received Soft_Reset */
-	bool att;       /* the message in flight is an Attention */
-	bool att_irq;   /* that Attention carried an HPD interrupt */
-	bool att_told;  /* the level the source knew before that Attention */
+	uint8_t displaced; /* messages displaced in a row */
+	uint32_t src0;     /* the first object of the last Source_Capabilities */
+	uint32_t vreq;     /* the VDM header being answered (kept here, not in internal RAM) */
+	uint32_t vobj;     /* the object after it */
+	bool vdm;          /* the message in flight is a VDM answer */
+	bool vdm_again;    /* that answer was displaced: once more at the next poll */
+	bool contract;     /* an explicit contract was made since the attach / hard reset */
+	bool tx_wait;      /* a PD_ACT_SEND waits for pd_sink_tx_done() */
+	bool sr_answer;    /* the message in flight is the Accept of a received Soft_Reset */
+	bool att;      /* the message in flight carries the DP status: an Attention, an answer */
+	bool att_irq;  /* that status carried an HPD interrupt */
+	bool att_told; /* the level the source knew before that status */
 	bool timer_on;
 	bool request_again; /* the timer is the wait after a Wait answer */
 	uint16_t t0;
@@ -132,11 +143,13 @@ static void protocol_reset(void)
 	pd.att = false;
 	pd.timer_on = false;
 	pd.request_again = false;
+	pd.vdm_again = false;
 	pd.dp = PD_DP_OFF;
 	pd.pin = 0u;
 	pd.hpd_told = false;
 	pd.irq = false;
 	pd.hold = HOLD_OFF;
+	pd.displaced = 0u;
 }
 
 void pd_sink_init(const struct pd_cfg CODE *cfg)
@@ -212,6 +225,7 @@ static uint8_t send(uint8_t type, uint8_t nobj)
 	pd.tx_wait = true;
 	pd.sr_answer = false;
 	pd.att = false;
+	pd.vdm = false;
 	return PD_ACT_SEND;
 }
 
@@ -222,6 +236,7 @@ static uint8_t send_soft_reset(void)
 	pd.st = PD_ST_SOFT_RESET;
 	pd.timer_on = false;
 	pd.request_again = false;
+	pd.vdm_again = false;
 	return send(PD_CTRL_SOFT_RESET, 0u);
 }
 
@@ -279,13 +294,18 @@ static uint32_t dp_status(void)
 {
 	uint32_t st = PD_DPS_UFP_D;
 
+	/* what it takes back when the message does not get there */
+	pd.att_told = pd.hpd_told;
+	pd.att_irq = false;
 	pd.hpd_told = false;
 	if (pd.dp != PD_DP_OFF)
 		st |= PD_DPS_ENABLED;
 	if (pd.dp == PD_DP_CONFIGURED && pd.hold == HOLD_OFF && pd.hpd) {
 		st |= PD_DPS_HPD;
-		if (pd.irq)
+		if (pd.irq) {
 			st |= PD_DPS_IRQ;
+			pd.att_irq = true;
+		}
 		pd.irq = false;
 		pd.hpd_told = true;
 	}
@@ -332,7 +352,9 @@ static uint8_t vdm_answer(uint8_t ct, uint8_t nobj)
 		ver = own;
 	pd.out.obj[0] = (pd.vreq & ~(((uint32_t)PD_VDM_CT_M << PD_VDM_CT_SH) | VDM_VER_ALL_M)) |
 			((uint32_t)ct << PD_VDM_CT_SH) | ((uint32_t)ver << PD_VDM_VER_SH);
-	return send(PD_DATA_VDM, nobj);
+	(void)send(PD_DATA_VDM, nobj);
+	pd.vdm = true;
+	return PD_ACT_SEND;
 }
 
 /* one object from two 16-bit halves (own function: no 32-bit temporary in internal RAM) */
@@ -377,7 +399,9 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 	}
 	if (cmd == PD_VDM_DP_STATUS && pd.dp != PD_DP_OFF) {
 		pd.out.obj[1] = dp_status();
-		return vdm_answer(PD_VDM_CT_ACK, 2u);
+		(void)vdm_answer(PD_VDM_CT_ACK, 2u);
+		pd.att = true;
+		return PD_ACT_SEND;
 	}
 	if (cmd == PD_VDM_DP_CONFIG && pd.dp != PD_DP_OFF) {
 		uint8_t sel = (uint8_t)(vdo & PD_DPC_SEL_M);
@@ -400,16 +424,34 @@ static uint8_t on_vdm_dp(uint8_t cmd, uint8_t pos, uint32_t vdo)
 	return vdm_answer(PD_VDM_CT_NAK, 1u);
 }
 
+/*
+ * the answer to the request in pd.vreq and pd.vobj; the same one again when it was displaced (only
+ * a repeated Exit Mode gets NAK, the mode is left by then)
+ */
+static uint8_t vdm_serve(void)
+{
+	uint8_t cmd = (uint8_t)(pd.vreq & PD_VDM_CMD_M);
+	uint16_t sid = (uint16_t)(pd.vreq >> SVIDS_SH);
+
+	if (sid == PD_SID_STD)
+		return on_vdm_std(cmd);
+	if (sid == PD_SID_DP)
+		return on_vdm_dp(cmd, (uint8_t)((pd.vreq >> PD_VDM_POS_SH) & PD_VDM_POS_M),
+				 pd.vobj);
+	return vdm_answer(PD_VDM_CT_NAK, 1u);
+}
+
 /* a VDM in a contract: requests of the standard ids are answered, the rest NAK / ignored */
 static uint8_t on_vdm(const struct pd_msg XDATA *m)
 {
 	uint8_t nobj = msg_nobj(m->hdr);
-	uint16_t sid;
 	uint8_t cmd;
 
 	if (nobj == 0u)
 		return PD_ACT_NONE;
+	pd.vdm_again = false; /* the source went on */
 	pd.vreq = m->obj[0];
+	pd.vobj = nobj > 1u ? m->obj[1] : DPC_NO_VDO;
 	if (((uint16_t)pd.vreq & PD_VDM_STRUCTURED) == 0u)
 		return pd.rev == PD_REV_30 ? send_refusal() : PD_ACT_NONE;
 	/* answers and Attention from the source: the sink asked nothing, nothing to do */
@@ -417,13 +459,7 @@ static uint8_t on_vdm(const struct pd_msg XDATA *m)
 	if ((uint8_t)((pd.vreq >> PD_VDM_CT_SH) & PD_VDM_CT_M) != PD_VDM_CT_REQ ||
 	    cmd == PD_VDM_ATTENTION)
 		return PD_ACT_NONE;
-	sid = (uint16_t)(pd.vreq >> SVIDS_SH);
-	if (sid == PD_SID_STD)
-		return on_vdm_std(cmd);
-	if (sid == PD_SID_DP && (cmd != PD_VDM_DP_CONFIG || nobj > 1u))
-		return on_vdm_dp(cmd, (uint8_t)((pd.vreq >> PD_VDM_POS_SH) & PD_VDM_POS_M),
-				 m->obj[1]);
-	return vdm_answer(PD_VDM_CT_NAK, 1u);
+	return vdm_serve();
 }
 
 /* messages in a contract */
@@ -476,6 +512,7 @@ uint8_t pd_sink_rx(const struct pd_msg XDATA *m, uint16_t now)
 		pd.rx_id = ID_NONE;
 		pd.timer_on = false;
 		pd.request_again = false;
+		pd.vdm_again = false;
 		pd.st = PD_ST_WAIT_CAPS;
 		send(PD_CTRL_ACCEPT, 0u);
 		pd.sr_answer = true;
@@ -532,13 +569,29 @@ uint8_t pd_sink_rx(const struct pd_msg XDATA *m, uint16_t now)
 	}
 }
 
-uint8_t pd_sink_tx_done(bool ok, uint16_t now)
+/* the source's message came before ours (the policy at the head of this file) */
+static void displaced(void)
+{
+	if (pd.vdm)
+		pd.vdm_again = true;
+	if (pd.st == PD_ST_WAIT_ACC) {
+		pd.st = pd.contract ? PD_ST_READY : PD_ST_WAIT_CAPS;
+		pd.request_again = true; /* at the next poll: no timer runs */
+	}
+}
+
+uint8_t pd_sink_tx_done(uint8_t res, uint16_t now)
 {
 	if (!pd.tx_wait)
 		return PD_ACT_NONE;
 	pd.tx_wait = false;
+	/*
+	 * also for a displaced message, which the block may not count: this count only says
+	 * when the block's starts at 0 again, and too early is harmless, too late would repeat an
+	 * id
+	 */
 	pd.tx_id = (uint8_t)((pd.tx_id + 1u) & PD_HDR_ID_M);
-	if (!ok) {
+	if (res != PD_TX_OK) {
 		/* a lost Soft_Reset or a lost Accept of the source's Soft_Reset: hard reset */
 		if (pd.st == PD_ST_SOFT_RESET || pd.sr_answer)
 			return hard_reset();
@@ -547,8 +600,15 @@ uint8_t pd_sink_tx_done(bool ok, uint16_t now)
 			if (pd.att_irq && pd.hpd)
 				pd.irq = true;
 		}
+		if (res == PD_TX_DISPLACED && pd.displaced < DISPLACED_MAX) {
+			pd.displaced++;
+			displaced();
+			return PD_ACT_NONE;
+		}
+		pd.displaced = 0u;
 		return send_soft_reset();
 	}
+	pd.displaced = 0u;
 	if (pd.st == PD_ST_WAIT_ACC || pd.st == PD_ST_SOFT_RESET)
 		timer_start(now, T_SENDER_RESPONSE);
 	else if (pd.st == PD_ST_WAIT_CAPS && pd.sr_answer)
@@ -586,7 +646,12 @@ uint8_t pd_sink_poll(uint16_t now, bool may_start)
 			break;
 		}
 	}
-	if (pd.st != PD_ST_READY || pd.tx_wait)
+	if (pd.tx_wait)
+		return PD_ACT_NONE;
+	/* the source still waits for the first Request (26 ms at least) */
+	if (pd.st == PD_ST_WAIT_CAPS && pd.request_again)
+		return send_request(pd.src0);
+	if (pd.st != PD_ST_READY)
 		return PD_ACT_NONE;
 	if (pd.hold == HOLD_NEW) {
 		pd.hold = HOLD_RUN;
@@ -594,6 +659,10 @@ uint8_t pd_sink_poll(uint16_t now, bool may_start)
 	}
 	if (pd.hold == HOLD_RUN && (uint16_t)(now - pd.t_hold) >= pd.cfg.hpd_ms)
 		pd.hold = HOLD_OFF;
+	if (pd.vdm_again) { /* part of the source's own exchange: may always go */
+		pd.vdm_again = false;
+		return vdm_serve();
+	}
 	if (!may_start)
 		return PD_ACT_NONE;
 	if (pd.request_again && !pd.timer_on) {
@@ -601,18 +670,14 @@ uint8_t pd_sink_poll(uint16_t now, bool may_start)
 		return send_request(pd.src0);
 	}
 	if (pd.dp == PD_DP_CONFIGURED && pd.hold == HOLD_OFF && (pd.hpd != pd.hpd_told || pd.irq)) {
-		uint8_t told = pd.hpd_told;
-
-		pd.att_irq = pd.hpd ? pd.irq : false;
 		pd.out.obj[0] =
 			((uint32_t)PD_SID_DP << SVIDS_SH) | PD_VDM_STRUCTURED |
 			((uint32_t)(pd.rev == PD_REV_30 ? VDM_VER_20 : 0u) << PD_VDM_VER_SH) |
 			((uint32_t)MODE_FIRST << PD_VDM_POS_SH) | PD_VDM_ATTENTION;
 		pd.out.obj[1] = dp_status();
 		(void)send(PD_DATA_VDM, 2u);
-		/* a lost Attention is told again after the soft reset */
+		/* a lost Attention is told again after the soft reset, a displaced one at once */
 		pd.att = true;
-		pd.att_told = told;
 		return PD_ACT_SEND;
 	}
 	return PD_ACT_NONE;

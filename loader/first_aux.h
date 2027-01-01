@@ -21,7 +21,7 @@
 #define RQ_EDID_MORE 3u /* the next 16 bytes of the EDID, more to come */
 #define RQ_EDID_LAST 4u /* the last 16 bytes of the block */
 
-/* results of first_look_aux(), the detail of a record */
+/* results of first_look_aux, the detail of a record */
 #define FL_OK     0u
 #define FL_NACK   1u
 #define FL_DEFER  2u /* still after the last try */
@@ -29,6 +29,10 @@
 #define FL_SHORT  4u /* fewer bytes than asked for */
 
 #define FIRST_LOOK_LEN 16u /* most bytes of one AUX transaction */
+/* what the length register of the AUX engine wants for @n bytes (0 = one byte) */
+#define FL_AUX_LEN(n) ((uint8_t)((n) - 1u))
+#define DPCD_ERRORS   0x0210u /* symbol error counts, two bytes a lane */
+#define DPCD_ERRORS_N 8u      /* 210-217, four lanes */
 
 /* the panel's answer or the bytes of a record, their number, EDPTX_AUX_REPLY of the last one */
 extern uint8_t XDATA first_look_buf[FIRST_LOOK_LEN];

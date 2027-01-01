@@ -25,6 +25,7 @@
 #define PX_PER_BYTE 8u /* pixels of one plane byte */
 #define PX_SHIFT    3u /* PX_PER_BYTE = 1 << PX_SHIFT */
 #define NIBBLE      4u /* bits of half a byte */
+#define WORD_ROWS   2u /* rows of a sub-glyph in one word */
 #define HALVES      2u /* sub-glyphs beside and below each other, byte pairs of a turn */
 #define TILE_COLS   (OSD_TEXT_TILE_W / PX_PER_BYTE)
 #define PLANE_BYTES (TILE_COLS * OSD_TEXT_TILE_H)
@@ -117,11 +118,29 @@ static void turn_tile(void)
 	osd_text_turn();
 }
 
+/* the same of the tile turned by 180 degrees, osd_tr.to = the first of the row's last two rows */
+static void put_cells_back(void)
+{
+	osd_tr.to += OSD_TEXT_TILE_H;
+	osd_text_right_back(osd_tr.to);
+	osd_tr.to += PLANE_BYTES;
+	osd_text_right_back(osd_tr.to);
+	osd_tr.to -= PLANE_BYTES + OSD_TEXT_TILE_H;
+	osd_text_left_back(osd_tr.to);
+	osd_tr.to += PLANE_BYTES;
+	osd_text_left_back(osd_tr.to);
+}
+
 /* the tile in osd_rd.tile to the data port, on a page at 180 degrees turned by as much */
 static void put_tile(void)
 {
-	if (osd_rd.orient == OSD_ORIENT_180)
-		turn_tile();
+	if (osd_rd.orient == OSD_ORIENT_180) {
+		osd_tr.to = osd_rd.tile + (OSD_TEXT_TILE_H - WORD_ROWS);
+		put_cells_back();
+		osd_tr.to = osd_rd.tile + (HALF_ROWS - WORD_ROWS);
+		put_cells_back();
+		return;
+	}
 	osd_tr.to = osd_rd.tile;
 	put_cells();
 	osd_tr.to = osd_rd.tile + HALF_ROWS;

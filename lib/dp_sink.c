@@ -7,12 +7,12 @@
  * receiver driver's code (docs/DECISIONS.md, row "M4: rtk_dprx not ported, own link-training
  * FSM").
  *
- * Adjust requests (the levels as the factory firmware asks them): a lane
- * without clock recovery asks for swing level 2, or for level 3 once it has 2 or more; a lane that
- * has its clock but fails the pattern 2 / 3 check asks for one pre-emphasis level more; every other
- * lane asks for the drive it has. A request never sums swing + pre-emphasis above level 3
- * (no drive level pair above that sum): the pre-emphasis is lowered to fit. The source
- * decides when to give up and lower the rate or the lane count.
+ * Adjust requests (the levels as the factory firmware asks them):
+ * a lane without clock recovery asks for swing level 2, or for level 3 once it has 2 or more; a
+ * lane that has its clock but fails the pattern 2 / 3 check asks for one pre-emphasis level
+ * more; every other lane asks for the drive it has. A request never sums swing + pre-emphasis
+ * above level 3 (no drive level pair above that sum): the pre-emphasis is lowered to
+ * fit. The source decides when to give up and lower the rate or the lane count.
  *
  * A lane lost after the training asks for level 2 whatever drive it had: nobody trains then, and
  * the first reads of the source's next training may still find these bytes, before the main loop

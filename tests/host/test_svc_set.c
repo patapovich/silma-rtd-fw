@@ -341,6 +341,15 @@ void svc_audio_values(const uint8_t *live)
 }
 #endif
 
+#if SILMA_DP
+static uint8_t pd_talk; /* typec_talks() */
+
+uint8_t typec_talks(void)
+{
+	return pd_talk;
+}
+#endif
+
 #if SVC_CEC_IMAGE
 static uint8_t cec_set = 0xFFu; /* the last svc_cec_setting(); 0xFF = never called */
 static bool cec_calm = true;    /* svc_cec_quiet() */
@@ -1280,6 +1289,17 @@ static void test_ext(void)
 	cec_calm = true;
 	timers();
 	EXPECT(fl_erases == 2u && kind(1u, 0u) == SLOG_SLOT_HEADER, "%s", "the line quiet: erased");
+#endif
+#if SILMA_DP
+	/* and while USB PD messages go (BL-696) */
+	flash_factory();
+	pd_talk = 1u;
+	boot_armed();
+	EXPECT(fl_erases == 0u && fl_opens == 0u && tmr_due && tmr_ms == SET_RETRY_MS, "%s",
+	       "USB PD talks: no erase, asked again");
+	pd_talk = 0u;
+	timers();
+	EXPECT(fl_erases == 2u && kind(1u, 0u) == SLOG_SLOT_HEADER, "%s", "USB PD quiet: erased");
 #endif
 }
 

@@ -29,6 +29,41 @@
 #define FC_T_FETCH 0x23u /* the fast read of the code fetch */
 #define FC_T_RUN   0x24u /* the RUN clock */
 
+/* bytes of the results in the records of FC_T_BANK, FC_T_FETCH and FC_T_RUN */
+enum {
+	BK_MARK_H,
+	BK_MARK_L,
+	BK_PBANK,
+	BK_ERRS,
+	BK_SUM_H,
+	BK_SUM_L,
+	FC_BANK_N
+};
+
+enum {
+	FT_WAS,
+	FT_NOW,
+	FT_ERRS,
+	FC_FETCH_N
+};
+
+enum {
+	RN_WAS,
+	RN_BEFORE,
+	RN_CTRL,
+	RN_MUL,
+	RN_DIV,
+	RN_LOOP,
+	RN_SRC,
+	RN_FLASH,
+	RN_MCU,
+	RN_ERRS,
+	RN_LOOPS_H,
+	RN_LOOPS_L,
+	RN_CLOCK,
+	FC_RUN_N
+};
+
 /* the groups, bits of FI_CORE_DEAD */
 #define FC_G_CORE  0x01u /* tests 1 to 8 on the crystal clock */
 #define FC_G_XRAM  0x02u
@@ -39,8 +74,8 @@
 #define FC_G_LOOK  0x40u /* the panel look (loader/first_look.c) */
 
 /*
- * the group under way and the dead ones, in RAM that neither crt0 nor the linker touches. Valid
- * when the build id is this build's and the check byte fits, so a new image starts afresh
+ * the group under way and the dead ones, in RAM that neither crt0 nor the linker touches.
+ * Valid when the build id is this build's and the check byte fits, so a new image starts afresh
  */
 #define FC_CRUMB_AT   0xD8F0u
 #define FC_CR_NOW     4u /* after the build id */
@@ -72,13 +107,13 @@ static volatile uint8_t XDATA __at(X_CORE_TEST) fc_blk[CORE_TEST_SIZE];
 uint8_t XDATA first_core_log[FC_LOG_SIZE]; /* named in the manifest of the image */
 static uint16_t XDATA fc_log_n;
 
-/* the code pages every bank holds (tools/first_pack.py copy_end()) and their sums in bank 0 */
+/* the code pages every bank holds (tools/first_pack.py copy_end), their sums in bank 0 */
 #if FIRST_SHOW_IMAGE
-#define FC_CODE_PAGES 0xA0u
+#define FC_CODE_PAGES 0xA0u /* as far as the code goes */
 #elif FIRST_INPUT_IMAGE
-#define FC_CODE_PAGES 0x70u
+#define FC_CODE_PAGES 0x70u /* as far as the code goes */
 #else
-#define FC_CODE_PAGES 0x60u
+#define FC_CODE_PAGES 0x60u /* as far as the code goes */
 #endif
 #define FC_BANKS 8u /* 512 KB of code, as the RL6492 images */
 static uint16_t XDATA fc_ref[FC_CODE_PAGES];
@@ -356,13 +391,13 @@ static void fc_banks(void)
 	for (b = 0u; b < FC_BANKS; b++) {
 		m = first_bank_sum(FIRST_BANK_STAY, b);
 		fc_bank_pages(b);
-		fc_own(FC_T_BANK, b, 6u);
-		FC_RES(0u) = HI8(m); /* the mark */
-		FC_RES(1u) = LO8(m); /* the shadow while the bank was mapped */
-		FC_RES(2u) = k_pbank;
-		FC_RES(3u) = fc_errs;
-		FC_RES(4u) = HI8(fc_sum);
-		FC_RES(5u) = LO8(fc_sum);
+		fc_own(FC_T_BANK, b, FC_BANK_N);
+		FC_RES(BK_MARK_H) = HI8(m); /* the mark */
+		FC_RES(BK_MARK_L) = LO8(m); /* the shadow while the bank was mapped */
+		FC_RES(BK_PBANK) = k_pbank;
+		FC_RES(BK_ERRS) = fc_errs;
+		FC_RES(BK_SUM_H) = HI8(fc_sum);
+		FC_RES(BK_SUM_L) = LO8(fc_sum);
 		fc_keep();
 	}
 }
@@ -376,10 +411,10 @@ static void fc_fetch(void)
 	reg_wr_byte(MCU_FLASH_READ,
 		    MCU_FLASH_READ_READ_MODE_FAST | MCU_FLASH_READ_LATCH_SO_FALLING);
 	fc_bank_pages(0u);
-	fc_own(FC_T_FETCH, 0u, 3u);
-	FC_RES(0u) = was;
-	FC_RES(1u) = reg_rd(MCU_FLASH_READ_REG);
-	FC_RES(2u) = fc_errs;
+	fc_own(FC_T_FETCH, 0u, FC_FETCH_N);
+	FC_RES(FT_WAS) = was;
+	FC_RES(FT_NOW) = reg_rd(MCU_FLASH_READ_REG);
+	FC_RES(FT_ERRS) = fc_errs;
 	fc_keep();
 }
 
@@ -402,20 +437,20 @@ static bool fc_run(void)
 		hal_delay_cal(T2_PERIOD(T2_RELOAD_RUN));
 	}
 	fc_bank_pages(0u);
-	fc_own(FC_T_RUN, ok ? 1u : 0u, 13u);
-	FC_RES(0u) = was;
-	FC_RES(1u) = before;
-	FC_RES(2u) = reg_rd(CLK_M2PLL_CTRL_REG);
-	FC_RES(3u) = reg_rd(CLK_M2PLL_MUL_REG);
-	FC_RES(4u) = reg_rd(CLK_M2PLL_DIV_REG);
-	FC_RES(5u) = reg_rd(CLK_M2PLL_LOOP_REG);
-	FC_RES(6u) = reg_rd(CLK_MCU_SRC_REG);
-	FC_RES(7u) = reg_rd(CLK_FLASH_CFG_REG);
-	FC_RES(8u) = reg_rd(MCU_CLK_CTRL_REG);
-	FC_RES(9u) = fc_errs;
-	FC_RES(10u) = st_blk[ST_LOOPS5];
-	FC_RES(11u) = st_blk[ST_LOOPS5 + 1u];
-	FC_RES(12u) = st_blk[ST_CLOCK];
+	fc_own(FC_T_RUN, ok ? 1u : 0u, FC_RUN_N);
+	FC_RES(RN_WAS) = was;
+	FC_RES(RN_BEFORE) = before;
+	FC_RES(RN_CTRL) = reg_rd(CLK_M2PLL_CTRL_REG);
+	FC_RES(RN_MUL) = reg_rd(CLK_M2PLL_MUL_REG);
+	FC_RES(RN_DIV) = reg_rd(CLK_M2PLL_DIV_REG);
+	FC_RES(RN_LOOP) = reg_rd(CLK_M2PLL_LOOP_REG);
+	FC_RES(RN_SRC) = reg_rd(CLK_MCU_SRC_REG);
+	FC_RES(RN_FLASH) = reg_rd(CLK_FLASH_CFG_REG);
+	FC_RES(RN_MCU) = reg_rd(MCU_CLK_CTRL_REG);
+	FC_RES(RN_ERRS) = fc_errs;
+	FC_RES(RN_LOOPS_H) = st_blk[ST_LOOPS5];
+	FC_RES(RN_LOOPS_L) = st_blk[ST_LOOPS5 + 1u];
+	FC_RES(RN_CLOCK) = st_blk[ST_CLOCK];
 	fc_keep();
 	return ok;
 }
@@ -507,7 +542,7 @@ void first_core_pass(uint16_t now)
 		if (++fc_soak_page >= FC_CODE_PAGES)
 			fc_soak_page = 0u;
 	}
-	i = FI_CORE_SOAK + 4u;
+	i = FI_CORE_SOAK + sizeof(uint32_t);
 	do {
 		i--;
 	} while (++st_m1a[i] == 0u && i != FI_CORE_SOAK);

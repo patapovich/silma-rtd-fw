@@ -19,10 +19,6 @@
 
 #if DBGSLAVE_ROUND
 
-/* w0c of the flag "address matched", as IIC_STATUS_W0C of kernel/isr_exint1.c */
-#define SLV_I_W0C                                                            \
-	((uint8_t)(DDC_DBG_STATUS_FIXED | DDC_DBG_STATUS_DDC_128VS0_I_MASK | \
-		   DDC_DBG_STATUS_STOP_I_MASK | DDC_DBG_STATUS_SUB_I_MASK))
 /* passes in a row that this flag may hold the slave, should it never clear */
 #define CALLED_MAX 3u
 
@@ -106,7 +102,10 @@ bool first_ddc_next(void)
 		 * be served with the slave on the next channel, which then stays the wrong one
 		 */
 		called++;
-		reg_wr(DDC_DBG_STATUS_REG, SLV_I_W0C);
+		/* w0c of the flag "address matched", as IIC_STATUS_W0C of kernel/isr_exint1.c */
+		reg_wr(DDC_DBG_STATUS_REG, DDC_DBG_STATUS_FIXED | DDC_DBG_STATUS_DDC_128VS0_I_MASK |
+						   DDC_DBG_STATUS_STOP_I_MASK |
+						   DDC_DBG_STATUS_SUB_I_MASK);
 	} else {
 		called = 0u;
 		/* rule R4: the address parked while the channel changes, the address last */

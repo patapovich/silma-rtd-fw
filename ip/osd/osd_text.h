@@ -88,6 +88,22 @@ void osd_text_left(const uint8_t XDATA *q);
 void osd_text_right(const uint8_t XDATA *q);
 
 /**
+ * osd_text_right_back() - the plane of a right sub-glyph as the left one of the tile turned by 180
+ * degrees
+ * @q: the first of its last two rows, else as osd_text_right()
+ *
+ * Its words from the last to the first, each with its bits reversed (osd_font_rev): a turned tile
+ * goes to the port without a turn in its buffer. The pause between two bytes is osd_text_left()'s.
+ */
+void osd_text_right_back(const uint8_t XDATA *q);
+
+/**
+ * osd_text_left_back() - the plane of a left sub-glyph as the right one of the turned tile
+ * @q: the first of its last two rows, else as osd_text_left()
+ */
+void osd_text_left_back(const uint8_t XDATA *q);
+
+/**
  * osd_text_quarter() - one plane of a sub-glyph to the data port, turned to 90 degrees
  *
  * In: osd_tr.to = the byte column of its last pixel column, at its first row; osd_tr.mul = the bit

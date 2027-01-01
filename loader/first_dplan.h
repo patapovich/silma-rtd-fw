@@ -21,8 +21,10 @@
 #define DPLAN_V_SYNC  2u
 #define DPLAN_V_START 6u
 
-#define DPLAN_OFFSET_ONE 32768u /* the offset counts in 1 / 32768 */
-#define DPLAN_OFFSET_MAX 4095u  /* its 12 bits */
+/* the offset counts in 1 / 32768, 2^15; it has 12 bits */
+#define DPLAN_OFFSET_BITS 15u
+#define DPLAN_OFFSET_ONE  32768u
+#define DPLAN_OFFSET_MAX  4095u
 
 /**
  * struct first_dplan_in - the picture as measured and searched

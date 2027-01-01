@@ -48,8 +48,8 @@
 #define FRAME_MS     60u /* no display V sync for this long = none at all */
 #define FRAME_LOCK_N 3u  /* frames before a new setting counts */
 #define FRAME_N      10u /* the frames that are timed */
-#define CRC_MS       2u  /* seq/display_freerun.tsv: the result is there after the V sync */
-#define CRC_LEN      6u  /* P36.2D-32 */
+#define CRC_MS       2u  /* the result is there after the V sync */
+#define CRC_LEN      (SCALER_DCRC_5_REG - SCALER_DCRC_0_REG + 1u)
 
 /* places in first_look_buf after a read from DPCD 200 or 210 */
 #define SINK_LEN  8u
@@ -75,33 +75,35 @@ void first_link_request(uint8_t rq)
 
 	if (rq < FIRST_LINK_RQ_WRITE) {
 		reg_wr(EDPTX_AUX_CMD_REG, EDPTX_AUX_CMD_CMD_NATIVE_RD);
-		reg_wr(EDPTX_AUX_ADDR_M_REG, 0x02u); /* 0x210 */
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x10u);
-		reg_wr(EDPTX_AUX_LEN_REG, FIRST_LOOK_LEN - 1u);
+		reg_wr(EDPTX_AUX_ADDR_M_REG, DPCD_ADDR_MID(DPCD_ERRORS));
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_ERRORS));
+		reg_wr(EDPTX_AUX_LEN_REG, FL_AUX_LEN(FIRST_LOOK_LEN));
 		return;
 	}
 	reg_wr(EDPTX_AUX_CMD_REG, EDPTX_AUX_CMD_CMD_NATIVE_WR);
 	if (rq == RQ_POWER)
-		reg_wr(EDPTX_AUX_ADDR_M_REG, 0x06u);
+		reg_wr(EDPTX_AUX_ADDR_M_REG, DPCD_ADDR_MID(DPCD_SET_POWER));
 	else
-		reg_wr(EDPTX_AUX_ADDR_M_REG, 0x01u);
+		/* of all the others */
+		reg_wr(EDPTX_AUX_ADDR_M_REG, DPCD_ADDR_MID(DPCD_LINK_BW_SET));
 	if (rq == RQ_POWER || rq == RQ_RATE) {
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x00u);
+		/* of DPCD_SET_POWER too */
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_LINK_BW_SET));
 	} else if (rq == RQ_LANES) {
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x01u);
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_LANE_COUNT_SET));
 	} else if (rq == RQ_EDP) {
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x0Au);
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_EDP_CONFIGURATION_SET));
 	} else if (rq == RQ_SPREAD) {
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x07u);
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_DOWNSPREAD_CTRL));
 	} else if (rq == RQ_LEVELS) {
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x03u);
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_TRAINING_LANE0_SET));
 		n = DPCD_LANES_MAX;
 	} else {
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x02u);
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_TRAINING_PATTERN_SET));
 		if (rq == RQ_PATTERN)
 			n = DPCD_LANES_MAX + 1u;
 	}
-	reg_wr(EDPTX_AUX_LEN_REG, (uint8_t)(n - 1u));
+	reg_wr(EDPTX_AUX_LEN_REG, FL_AUX_LEN(n));
 	for (i = 0u; i < n; i++)
 		reg_wr(EDPTX_AUX_WDATA_REG, lk_out[i]);
 }
@@ -141,7 +143,7 @@ uint8_t learn_data(uint8_t at, uint8_t n)
 		return LE_ARG;
 	learn_blk[LB_LINK] = LK_NONE;
 	for (i = 0u; i < n; i++)
-		ld[(uint8_t)(at + i)] = learn_rq[(uint8_t)(i + 2u)];
+		ld[(uint8_t)(at + i)] = learn_rq[(uint8_t)(i + LN_RQ_DATA)];
 	return LE_OK;
 }
 

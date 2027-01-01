@@ -1255,7 +1255,7 @@ static void disp_on_timing(void)
  * and the set-up, each in a pass of its own (design:mode-policy cost: one long service event each;
  * the delay's long divisions took 1.4 of the set-up's 4.6 ms, emu2 release N30). After a loss
  * (state) nothing; a new timing has started a new decision. E_ORDER (another decision or another
- * work arena user changed its values: svc_dp in DP builds, the updater) starts it again. A
+ * work arena user changed its values: the numbers of a DP stream, the updater) starts it again. A
  * refusal holds at once.
  */
 static void disp_on_plan(void)

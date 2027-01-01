@@ -16,11 +16,11 @@
 #include "lib/panel.h"
 
 /* the values are those of svc/svc_panel_int.h */
-#define SIDE_PROBES    30u /* seq/display_power.tsv steps 15-19 */
-#define SIDE_SETTLE_MS 10u /* seq/display_power.tsv step 20 */
-#define SIDE_HPD_MS    60u /* seq/panel_on.tsv step 2c: the hot plug detector settles */
+#define SIDE_PROBES    30u /* more than seq/display_power.tsv steps 15-18 */
+#define SIDE_SETTLE_MS 10u /* seq/display_power.tsv step 19 */
+#define SIDE_HPD_MS    60u /* seq/panel_on.tsv step 2b: the hot plug detector settles */
 
-#define ASK_SETTLE_MS 10u     /* seq/panel_on.tsv step 4: a supply has risen */
+#define ASK_SETTLE_MS 10u     /* as seq/panel_on.tsv step 4: a supply has risen */
 #define ASK_ANSWER_MS 700u    /* a panel is ready 200 ms after its supply; over three times that */
 #define ASK_AGAIN_MS  5u      /* spec/edp/aux.md "HPD and panel readiness" */
 #define ASK_NONE      0xFFFFu /* it did not come */
@@ -168,7 +168,7 @@ uint8_t learn_ask(uint8_t i)
 	first_look_wait(ASK_SETTLE_MS);
 	r = ask(from);
 	if (edptx_hpd() != 0u)
-		learn_blk[LB_HPD] |= 2u;
+		learn_blk[LB_HPD] |= LB_HPD_END;
 	if (i != LN_NO_PIN) {
 		(void)learn_off(i);
 		put_ms(LB_MS, k_now16() - from);

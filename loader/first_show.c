@@ -12,6 +12,7 @@
 #include "hal/reg.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
+#include "lib/dpcd.h"
 #include "loader/first_core.h"
 #include "loader/first_input.h"
 #include "loader/first_light.h"
@@ -41,13 +42,15 @@
 #define SH_BAD     23u /* 2: the first look with one of them, 0 = none */
 #define SH_LAST    25u /* 2: the last one */
 #if FIRST_LIGHT_IMAGE
+/* the same with a backlight */
 #define SH_LIGHTS 27u /* times the backlight was switched on */
 #define SH_LIT    28u /* 2: looks since the last time, one a second */
 #define SH_N      30u
 #else
-#define SH_N 27u
+#define SH_N 27u /* of them */
 #endif
 
+/* bits of SH_STATE */
 #define SH_TRIED 0x01u /* the panel was started, or its start was left out */
 #define SH_LINK  0x02u /* supply on, link trained */
 #define SH_VIDEO 0x04u /* the frames are on the link */
@@ -56,9 +59,8 @@
 #define SH_DEAD  0x20u /* left out: an earlier start of this build died there */
 #define SH_LIGHT 0x40u /* the backlight is on */
 
-#define SH_LANES_OK 0x77u /* two lanes with clock, equalisation and symbol lock */
 #define SH_VALID    0x80u /* the symbol error count is valid, high byte 0 */
-#define SH_LANE_N   4u
+#define SH_LANE_N   DPCD_LANES_MAX
 #define SH_LOOK_MS  1000u
 #define SH_FIFO_ERR EDPTX_PG_FIFO_ERR_MASK
 
@@ -179,8 +181,8 @@ static bool sh_link_right(void)
 		return false;
 	}
 	for (i = 0u; i < SH_LANE_N; i++)
-		sh_rec[SH_DPCD + i] = first_link_seen[2u + i]; /* 202 to 205 */
-	if (first_link_seen[2] != SH_LANES_OK || first_link_seen[3] != SH_LANES_OK ||
+		sh_rec[SH_DPCD + i] = first_link_seen[FIRST_SEEN_LANES + i];
+	if (first_link_seen[2] != DPCD_LANE01_DONE || first_link_seen[3] != DPCD_LANE23_DONE ||
 	    (first_link_seen[4] & 1u) == 0u) {
 		sh_count(SH_LANES);
 		ok = false;
@@ -191,8 +193,8 @@ static bool sh_link_right(void)
 	}
 	for (i = 0u; i < SH_LANE_N; i++) {
 		/* a count without its valid bit counts as well */
-		if (first_link_seen[8u + 2u * i] != 0u ||
-		    first_link_seen[9u + 2u * i] != SH_VALID) {
+		if (first_link_seen[FIRST_SEEN_ERR_LO(i)] != 0u ||
+		    first_link_seen[FIRST_SEEN_ERR_HI(i)] != SH_VALID) {
 			sh_count(SH_ERRORS + i);
 			ok = false;
 		}

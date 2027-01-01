@@ -28,6 +28,8 @@ extern uint8_t XDATA __at(LR_BASE) learn_res[LR_LEN];
  * the request: INT1 fills it and sets the length last (kernel/int1_learn.h), the main loop sets the
  * length to 0 when the request has ended
  */
+/* the operation, a place or an argument, then bytes from LN_RQ_DATA on */
+#define LN_RQ_DATA 2u
 extern volatile uint8_t XDATA learn_rq[LN_ARGS_MAX];
 extern volatile uint8_t XDATA learn_rq_n;
 

@@ -1579,6 +1579,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_sar_adc
 	$(HT)/test_sar_adc_t
 	$(HT)/test_ir
+	$(HT)/test_ir_poll
 	$(HT)/test_cec
 	$(HT)/test_cec_tv
 	$(HT)/test_svc_menu
@@ -1601,6 +1602,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_svc_set
 	$(HT)/test_svc_set_dbg
 	$(HT)/test_svc_set_mem
+	$(HT)/test_svc_set_dp
 	$(PYTHON) tests/host/test_gen_never_write.py
 	$(PYTHON) tests/host/test_gate_neverwrite.py
 	$(PYTHON) tests/host/test_gen_debug_tables.py
@@ -2541,6 +2543,12 @@ $(HT)/test_svc_set_mem: $(SVC_SET_DEPS)
 	@mkdir -p $(HT)
 	$(HOSTCC) -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -Wmissing-prototypes -o $@ $(SVC_SET_SRCS)
 
+# with the USB-C input: an erase waits while USB PD messages go
+host-test: $(HT)/test_svc_set_dp
+$(HT)/test_svc_set_dp: $(SVC_SET_DEPS) ip/typec/typec.h
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -Wmissing-prototypes -o $@ $(SVC_SET_SRCS)
+
 # with the analog input: what it keeps is saved and loaded with the values (SL.VGA)
 $(HT)/test_svc_set_vga: $(SVC_SET_DEPS) lib/vga_store.c lib/vga_store.h
 	@mkdir -p $(HT)
@@ -2593,6 +2601,12 @@ $(HT)/test_ir: tests/host/test_ir.c svc/svc_ir.c svc/svc_ir.h lib/ir_key.c lib/i
 		$(BDIR)/ir_cfg.c $(BDIR)/ir_cfg.h kernel/dbg_cmd.h svc/svc.h kernel/k.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_ir.c svc/svc_ir.c lib/ir_key.c $(BDIR)/ir_cfg.c
+
+# the decoder's store of two codes (spec/ir/README.md)
+host-test: $(HT)/test_ir_poll
+$(HT)/test_ir_poll: tests/host/test_ir_poll.c ip/ir/ir.c ip/ir/ir.h ip/ir/ir_nec.h lib/ir_key.h hal/reg.h $(BDIR)/board.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_ir_poll.c
 
 # the CEC driver on a simulated line (spec/cec/README.md)
 host-test: $(HT)/test_cec

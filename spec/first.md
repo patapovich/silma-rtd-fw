@@ -284,7 +284,7 @@ recovery page 7B. The steps run after the core tests, only on the RUN clock:
 |---|---|---|---|
 | 1 | records of the power groups and the receiver as found | | |
 | 1b | supply of power group A on (P8.0 = 1), ready probe (spec/chip/rl6432/power.md), then panel supply and backlight driven off | 10 ms |  |
-| 2 | detector reference M2PLL / 13 (P80.06), clock lane bias, power saving mode of the clock recovery: it gives the reference clock out, and without it there is none; detector clock on | 8 ms | @f578296 |
+| 2 | detector reference M2PLL / 13 (P80.06), clock lane bias, power saving mode of the clock recovery: it gives the reference clock out, and without it there is none; detector clock on | 8 ms | (a count of 2750 for 74.25 MHz)@f578296 |
 | 3 | HDMI, not DisplayPort (P7A.17 bit 0 = 0, **P7B.30 bit 3 = 1**), common mode, termination code, clock lane receiver on | |  |
 | 4 | receive function on (**P71.AC bit 6**), then the lane inputs (P71.A7) | |  |
 | 5 | detector: widest window, 4.7 ms to stable, both interrupts off, start | | spec/chip/rl6492/seq/rx_clkdet.tsv; divider and counting window (P71.E7 bit 6, P71.F6) from the second source |
@@ -364,7 +364,7 @@ Steps a, c and d are those of the table above with the values of the band; what 
 - **Power group A feeds the analog part**: without P8.0 = 1 the clock is counted all the same, but the offsets P7A.28-2A read 00 (10 with
   it) and no lane ever gets a clock.
 
-**The MAC and the measure**, one step a look (the registers are those of the RL6492's page 02, here on page 71; has the same order):
+**The MAC and the measure**, one step a look (the registers are those of the RL6492's page 02, here on page 71):
 
 | look | what | from |
 |---|---|---|

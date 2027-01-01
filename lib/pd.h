@@ -142,6 +142,11 @@ struct pd_cfg {
 #define PD_ACT_HARD_RESET \
 	2u /* send hard reset signalling, then wait for VBUS: pd_sink_vbus_back() */
 
+/* results of a PD_ACT_SEND, pd_sink_tx_done() */
+#define PD_TX_LOST      0u /* no CRC acknowledgment after the retries */
+#define PD_TX_OK        1u /* acknowledged */
+#define PD_TX_DISPLACED 2u /* not sent: a message of the source came first */
+
 /* policy states, pd_sink_state() */
 #define PD_ST_DETACHED   0u /* no attach, or no power delivery */
 #define PD_ST_WAIT_CAPS  1u /* attached, waiting for Source_Capabilities */
@@ -193,16 +198,17 @@ uint8_t pd_sink_rx(const struct pd_msg XDATA *m, uint16_t now);
 
 /**
  * pd_sink_tx_done() - the result of the last PD_ACT_SEND
- * @ok: CRC acknowledgment came back (false: the retries ran out)
+ * @res: PD_TX_*
  * @now: the millisecond clock
  *
- * The driver reports it before it hands in the next received message.
+ * The driver reports it before it hands in the next received message: after PD_TX_DISPLACED the
+ * source's message that took the line comes next and is served as any other.
  *
  * Context: any (pure).
  *
  * Return: PD_ACT_*.
  */
-uint8_t pd_sink_tx_done(bool ok, uint16_t now);
+uint8_t pd_sink_tx_done(uint8_t res, uint16_t now);
 
 /**
  * pd_sink_hard_reset_rx() - the source sent hard reset signalling

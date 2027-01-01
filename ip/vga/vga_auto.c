@@ -85,7 +85,10 @@
 
 /* rounds from the width to the clock */
 #define ROUGH_TRIES 4u
-/* belief: the window ends this long before H sync: 100 ns, in 1e-5 of rate x clocks */
+/*
+ * belief (80 to 110 ns): the window ends this long before H sync: 100
+ * ns, in 1e-5 of rate x clocks
+ */
 #define BEFORE_SYNC 100000ul
 #define LINE_FIRST  4u /* the first line the search for edges can start at */
 #define MARGIN      2u /* clocks and lines kept away from an edge */

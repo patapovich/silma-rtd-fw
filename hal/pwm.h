@@ -23,15 +23,15 @@
 #include "port/compiler.h"
 
 /* a 12-bit duty (FF53 bit of the channel = BITS12): a period of 4096 counts */
-#define PWM_PERIOD 4096u
+#define PWM_PERIOD (1u << 12)
 /* the largest second divider value, 12 bits */
-#define PWM_DIV2_MAX 4095u
+#define PWM_DIV2_MAX ((1u << 12) - 1u)
 /* the source of a channel at reset is the crystal */
 #define PWM_SRC_HZ (CHIP_XTAL_KHZ * 1000UL)
 /* source counts of a period with the second divider value n (it divides by n + 1) */
 #define PWM_SRC_COUNTS(n) (((uint32_t)(n) + 1u) * PWM_PERIOD)
 /* the frequency behind it, rounded */
-#define PWM_FREQ_HZ(n) ((uint16_t)((PWM_SRC_HZ + PWM_SRC_COUNTS(n) / 2u) / PWM_SRC_COUNTS(n)))
+#define PWM_FREQ_HZ(n) ((uint16_t)((PWM_SRC_HZ + (PWM_SRC_COUNTS(n) >> 1)) / PWM_SRC_COUNTS(n)))
 
 /* the names, the arguments expanded first: a register of a channel or pair, a field of one */
 #define PWM_REG_(c, name)              MCU_##c##name

@@ -14,7 +14,11 @@
 #include "kernel/kshared.h"
 #include "lib/bl_duty.h"
 
-#define PERCENT 100u
+#define PERCENT 100u /* a duty is in percent */
+/* half a divisor is added first: rounded to the nearest */
+#define HALF 2u
+/* a difference of 16-bit times from here on is one below 0 */
+#define T_BELOW 0x8000u
 /* duty: the value is the level of bl_pwm_level, not a per cent (no per cent is 255) */
 #define BY_LEVEL 0xFFu
 
@@ -54,7 +58,7 @@ static void defaults(void)
 /* counts of one period, rounded */
 static uint16_t period_counts(uint16_t freq_hz)
 {
-	return (uint16_t)((BL_PWM_CYCLE_HZ + freq_hz / 2u) / freq_hz);
+	return (uint16_t)((BL_PWM_CYCLE_HZ + freq_hz / HALF) / freq_hz);
 }
 
 /* counts of a limit: no pulse is shorter than the limit itself */
@@ -100,7 +104,7 @@ static void phases_set(void)
 		on = bl_duty.on;
 		st_put16(ST_BL_FREQ, bl_duty.hz);
 	} else {
-		on = (uint16_t)(((uint32_t)period * duty + PERCENT / 2u) / PERCENT);
+		on = (uint16_t)(((uint32_t)period * duty + PERCENT / HALF) / PERCENT);
 		k_bl_next_full = (duty == PERCENT);
 		if (on < low)
 			on = low;
@@ -114,7 +118,7 @@ static void phases_set(void)
 	st_put8(ST_BL_DUTY,
 		duty != BY_LEVEL ? duty :
 		k_bl_next_full   ? (uint8_t)PERCENT :
-				   (uint8_t)(((uint32_t)on * PERCENT + period / 2u) / period));
+				   (uint8_t)(((uint32_t)on * PERCENT + period / HALF) / period));
 	st_put16(ST_BL_ON, k_bl_next_full ? period : on);
 	st_put8(ST_BL_ON_MIN, on_min);
 	st_put8(ST_BL_OFF_MIN, off_min);
@@ -304,7 +308,7 @@ uint16_t bl_pwm_phase(uint16_t at)
 	if (k_bl_dark)
 		t += k_bl_t.pulse;
 	t = (uint16_t)(at - t);
-	while (t >= 0x8000u)
+	while (t >= T_BELOW)
 		t += k_bl_t.period;
 	while (t >= k_bl_t.period)
 		t -= k_bl_t.period;

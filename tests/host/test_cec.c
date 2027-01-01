@@ -599,6 +599,124 @@ static void test_bad(void)
 	EXPECT(cec_svc.got == was && !pulled, "%s", "a frame of 18 bytes is dropped");
 }
 
+/*
+ * bits shorter than the standard allows: 1.9 ms is dropped and not one block acknowledged, 2.05 ms
+ * is taken, both with the longest wait of a step seen on the board (90 us)
+ */
+static void test_short_bits(void)
+{
+	static const int LATE[] = { 0, 60, 90 };
+	struct times t = NOMINAL;
+	uint8_t d[4];
+	unsigned int l, k, acks = 0, in = 0, good = 0;
+
+	t.zero = 1300;
+	for (l = 0; l < 3u; l++) {
+		late_max = LATE[l];
+		setup(4u);
+		rx.quiet = true;
+		for (k = 0; k < 60u; k++) {
+			random_frame(d, 4u);
+			d[0] = 0x04u;
+			t.bit = (k & 1u) != 0u ? 1900 : 2050;
+			cec_svc.rx_len = 0;
+			other_sends(d, 4u, &t);
+			run_ms(110);
+			if (t.bit == 1900) {
+				acks += tx.f.acks;
+				in += cec_svc.rx_len != 0u;
+			} else {
+				good += tx.f.acks == 4u && cec_svc.rx_len == 4u &&
+					!memcmp(cec_svc.rx, d, 4u);
+			}
+		}
+	}
+	EXPECT(acks == 0u && in == 0u, "bits of 1.9 ms: %u acknowledged, %u frames in", acks, in);
+	EXPECT(good == 90u, "bits of 2.05 ms: %u of 90", good);
+}
+
+/* a start bit: never up to 2.0 ms, always from 3.3 ms on, by the phase of the look between them */
+static void test_start_low(void)
+{
+	static const uint8_t d[] = { 0x04u, 0x83u };
+	struct times t = NOMINAL;
+	unsigned int k, got[3] = { 0, 0, 0 };
+
+	late_max = 60;
+	setup(4u);
+	rx.quiet = true;
+	for (k = 0; k < 300u; k++) {
+		t.start_low = k % 3u == 0u ? 2000 : k % 3u == 1u ? 2500 : 3300;
+		t.start_bit = t.start_low + 800;
+		other_sends(d, 2u, &t);
+		run_ms(75);
+		got[k % 3u] += tx.f.acks == 2u;
+	}
+	printf("a start bit 2.5 ms low: taken %u of 100\n", got[1]);
+	EXPECT(got[0] == 0u && got[1] != 0u && got[1] < 60u && got[2] == 100u,
+	       "start bits of 2.0 / 2.5 / 3.3 ms: %u / %u / %u of 100", got[0], got[1], got[2]);
+}
+
+/* the rest of a dropped frame goes by: no part of it is a start bit, the next frame is taken */
+static void test_rest(void)
+{
+	static const int ZERO[] = { 1300, 1500, 1700 }, BIT[] = { 2050, 2400, 2650 };
+	struct times t = NOMINAL;
+	uint8_t d[4];
+	unsigned int k, more = 0, acks = 0, after = 0;
+	uint8_t bad, a;
+
+	late_max = 60;
+	setup(4u);
+	rx.quiet = true;
+	for (k = 0; k < 270u; k++) {
+		t.zero = ZERO[k % 3u];
+		t.bit = BIT[k / 3u % 3u];
+		random_frame(d, 4u);
+		if ((k & 1u) != 0u)
+			memset(d, 0, sizeof(d));
+		d[0] = 0x04u;
+		other_sends(d, 4u, &t);
+		run_ms(6 + rand() % 40);
+		cec_b_slip = 1u; /* as a long handler does */
+		run_ms(0.3);
+		bad = cec_b_bad;
+		a = tx.f.acks;
+		while (tx.busy)
+			run_ms(1);
+		more += (uint8_t)(cec_b_bad - bad);
+		acks += tx.f.acks - a;
+		run_ms(7.2); /* the shortest free time before another frame */
+		other_sends(d, 2u, &NOMINAL);
+		run_ms(75);
+		after += tx.f.acks == 2u;
+	}
+	EXPECT(more == 0u && acks == 0u && after == 270u,
+	       "the rest of 270 dropped frames: %u starts, %u acknowledged; next one taken %u",
+	       more, acks, after);
+	/* switched on in the middle of a frame: the looks alone */
+	memset(d, 0, sizeof(d));
+	d[0] = 0x04u;
+	more = 0u;
+	acks = 0u;
+	for (k = 0; k < 30u; k++) {
+		setup(4u);
+		svc_cec_dbg(DBG_CEC_POWER, 0u);
+		other_sends(d, 4u, &NOMINAL);
+		run_ms(20 + rand() % 200 / 100.0);
+		svc_cec_dbg(DBG_CEC_POWER, DBG_CEC_ON);
+		svc_cec_dbg(DBG_CEC_ADDRESS, 4u);
+		run_ms(100);
+		more += cec_b_bad;
+		acks += tx.f.acks;
+	}
+	EXPECT(more == 0u && acks == 0u,
+	       "switched on in a frame: it goes by (%u starts, %u acknowledged)", more, acks);
+	other_sends(d, 4u, &NOMINAL);
+	run_ms(130);
+	EXPECT(tx.f.acks == 4u, "%s", "and the next one is taken");
+}
+
 static void test_held(void)
 {
 	static const uint8_t d[] = { 0x40u, 0x04u };
@@ -949,6 +1067,10 @@ int main(void)
 	test_arbitration();
 	test_ring();
 	test_bad();
+	test_short_bits();
+	test_start_low();
+	test_rest();
+	late_max = 60;
 	test_held();
 	test_kernel_tick();
 	test_crystal();

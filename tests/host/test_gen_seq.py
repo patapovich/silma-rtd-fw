@@ -90,6 +90,16 @@ def carried(tmp):
             for s, op, target, mask, value, key, _ in cases:
                 f.write(row((s, op, target, mask, value, '-', 'const', '-', '-', 'main', key, '-', '-')) + '\n')
     man = os.path.join(tmp, 'spec', 'chip', chip, 'seq', 'tables.tsv')
+    # its own tables are out of this copy, so of the value rows only the one these steps need stays
+    for n in os.listdir(os.path.dirname(man)):
+        if n.startswith('tables_'):
+            os.remove(os.path.join(os.path.dirname(man), n))
+    vals = os.path.join(tmp, 'spec', 'chip', chip, 'field_values.tsv')
+    with open(vals) as f:
+        cols = f.readline().rstrip('\n').split('\t')
+    need = {'key': 'P71.BA.tmds_rout_h', 'value': '0x05', 'tables': '*', 'class': 'open', 'expr': '-', 'right': 'factory'}
+    with open(vals, 'w') as f:
+        f.write('\t'.join(cols) + '\n' + '\t'.join(need.get(c, 'case') for c in cols) + '\n')
     env = dict(os.environ, SILMA_BOARD=board)
     js = os.path.join(tmp, 'carry.json')
     cmd = [sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--spec', os.path.join(tmp, 'spec'), '--out',
@@ -137,6 +147,7 @@ def values(tmp, cmd):
         ('a formula that gives another value', vals, comp, '\t'.join(c[:4] + [c[4] + ' + 1'] + c[5:]), ' is '),
         ('a formula with a hidden number', vals, comp, '\t'.join(c[:4] + [str(int(c[1], 0) + 100) + ' - 100'] + c[5:]), 'formula'),
         ('a division with a rest', inputs, div, div.replace(' / ', ' / 7 / '), 'formula'),
+        ('a quantity named like a register', inputs, div, '\t'.join(['WDT_THR_L'] + div.split('\t')[1:]) + div, 'name of a register'),
         ('a name regs.tsv does not have', vals, named, named.replace('\tnamed\t', '\tnamed\tNO_'), 'SEQ-VALUES'),
         ('an open value called named', vals, opened, opened.replace('\topen\t-', '\tnamed\tSOME'), 'SEQ-VALUES'),
         ('a row no table uses', vals, opened, opened + opened.replace(opened.split('\t')[1], '0x01', 1), 'no table writes'),
@@ -171,7 +182,9 @@ def main():
             shutil.copytree(os.path.join(ROOT, d), os.path.join(tmp, d))
         with open(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'zz_test.tsv'), 'w') as f:
             f.write('\t'.join(HDR) + '\n' + ''.join(row(c) + '\n' for c in CASES + GOOD))
-        with open(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'tables.tsv'), 'w') as f:
+        man = os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'tables.tsv')
+        real = open(man).read().split('\n', 1)     # its tables stay: field_values.tsv has a row for each of their values
+        with open(man, 'w') as f:
             f.write('table\tfile\tsteps\tnote\n')
             f.write(''.join('t%s\tzz_test\t%s\tcase\n' % (c[0], c[0]) for c in CASES))
         cmd = [sys.executable, os.path.join(ROOT, 'tools', 'gen_seq.py'), '--spec', os.path.join(tmp, 'spec'),
@@ -187,8 +200,8 @@ def main():
                 bad.append('case %s: want %s, got %s' % (c[0], c[-1], got))
             else:
                 print('ok refused step %-3s %s' % (c[0], got[0].split('REFUSED ')[1][:70]))
-        with open(os.path.join(tmp, 'spec', 'chip', 'rl6492', 'seq', 'tables.tsv'), 'w') as f:
-            f.write('table\tfile\tsteps\tnote\ngood\tzz_test\t30-35\taccepted steps\n')
+        with open(man, 'w') as f:
+            f.write(real[0] + '\ngood\tzz_test\t30-35\taccepted steps\n' + real[1])
         js = os.path.join(tmp, 'seq_tables.json')
         p = subprocess.run(cmd + ['--json', js], capture_output=True, text=True)
         if p.returncode:

@@ -97,9 +97,14 @@ uint8_t ir_poll(struct ir_code XDATA *code, uint8_t XDATA *flags)
 	*flags = st;
 	if (st == 0u)
 		return IR_GOT_NONE;
+	/*
+	 * the flags go before the code is read: the store holds two codes, and a read that brings
+	 * the second one up may raise its flag, which a clear after the read would drop
+	 */
+	reg_wr_byte(IR_STATUS, IR_FLAGS_CLEAR);
 	if (REG_VTEST(IR_STATUS_DATA_VALID, st) != 0u) {
-		/* the order of the factory firmware; which read frees the store is
-		 * not known, so all eight
+		/* the factory firmware's order of the bytes; which read frees the
+		 * store is not known, so all eight
 		 */
 		code->cmd_n = reg_rd(IR_DATA0_REG);
 		code->cmd = reg_rd(IR_DATA1_REG);
@@ -110,7 +115,6 @@ uint8_t ir_poll(struct ir_code XDATA *code, uint8_t XDATA *flags)
 		(void)reg_rd(IR_DATA_EXT2_REG);
 		(void)reg_rd(IR_DATA_EXT3_REG);
 	}
-	reg_wr_byte(IR_STATUS, IR_FLAGS_CLEAR);
 	if (REG_VTEST(IR_STATUS_DATA_VALID, st) == 0u)
 		return IR_GOT_NONE;
 	return REG_VTEST(IR_STATUS_REPEAT, st) != 0u ? IR_GOT_REPEAT : IR_GOT_CODE;

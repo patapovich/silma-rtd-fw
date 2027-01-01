@@ -17,9 +17,12 @@
 #define CP_T_LIST    0x50u /* the last different pictures, oldest first */
 
 /* bytes of the record 4F, high byte first; counters of one byte stop at 255 */
-#define CP_STATE    0u  /* CP_* bits */
-#define CP_FLAGS    1u  /* SYS_STATUS1 at this look: input V sync, input active area */
-#define CP_WINDOW   2u  /* 8: H start, V start, width, height the search found */
+#define CP_STATE    0u /* CP_* bits */
+#define CP_FLAGS    1u /* SYS_STATUS1 at this look: input V sync, input active area */
+#define CP_WINDOW   2u /* 8: H start, V start, width, height the search found */
+#define CP_V_START  4u
+#define CP_WIDTH    6u
+#define CP_HEIGHT   8u
 #define CP_INPUT    10u /* 6: CRC behind the capture window */
 #define CP_DECODER  16u /* 6: CRC of the decoder */
 #define CP_SAME     22u /* 2: still pictures with both the same, wraps */
@@ -31,11 +34,13 @@
 #define CP_N        29u
 #define CP_CRC_N    6u
 
+/* bits of CP_STATE */
 #define CP_RUNNING 0x01u /* the window is set and the capture runs */
 #define CP_EQUAL   0x02u /* the last still picture had the same CRC twice */
 #define CP_EVER    0x04u /* one of them had */
 
-/* one row of the record 50, all 0 = none; the low half of a CRC is 0 with 8 bits a colour */
+/* one row of the record 50, all 0 = none; the low half of a CRC is 0 with 8 bits a colour
+ */
 #define CL_CRC   0u /* 3: bytes 0 to 2 of the CRC */
 #define CL_TIMES 3u /* how often in a row, stops at 255 */
 #define CL_CLOCK 4u /* 2: count of the TMDS clock */
@@ -62,7 +67,7 @@
 #define CP_GIVE_UP 16u /* looks in one phase, 1 s */
 #define CP_ASTRAY  4u  /* differences in a row until the area is searched anew */
 
-/* seq/disp_capture.tsv step 3: smallest start, longest H sync delay before it, register */
+/* seq/disp_capture.tsv step 3: smallest start, longest H sync delay before it */
 #define CP_H_START_MIN 10u
 #define CP_H_DELAY_MAX 973u
 #define CP_H_START_OFS 2u
@@ -72,9 +77,7 @@
 #define CP_FLAGS_ALL \
 	(SYS_STATUS1_IVS_START_MASK | SYS_STATUS1_IENA_START_MASK | SYS_STATUS1_IENA_STOP_MASK)
 
-#define CP_LO    8u  /* bits of the low byte */
-#define CP_TOP   12u /* place of the top bit of a width */
-#define CP_DLY_9 9u  /* place of the top bit of the H sync delay */
+#define CP_SEARCH_FROM 2u /* seq/rx_measure.tsv step 40: H start of the search */
 
 static uint8_t XDATA cp_rec[CP_N];
 static uint8_t XDATA cp_list[CL_N];
@@ -104,7 +107,7 @@ static void cp_stop(void)
 {
 	reg_fwr(SCALER_CAP_INPUT_CTRL_IVRUN_EN, 0u);
 	reg_wr_byte(SCALER_ICRC_CTRL, SCALER_ICRC_CTRL_START_STOP);
-	reg_wr(HDMIRX_VIDEO_SEEN_REG, 0u);
+	reg_wr(HDMIRX_VIDEO_SEEN_REG, REG_FIELDS_OFF);
 	cp_rec[CP_STATE] &= CP_EVER;
 	cp_phase_to(CP_PH_IDLE);
 }
@@ -115,33 +118,35 @@ static void cp_stop(void)
  */
 static void cp_search(void)
 {
-	reg_wr(SCALER_DBUF_CTRL_REG, 0u); /* every write applies at once */
+	reg_wr(SCALER_DBUF_CTRL_REG, REG_FIELDS_OFF); /* every write applies at once */
 	reg_fwr_name(SCALER_FMTCONV_IN_SEL_PATH0_INPUT, SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D2);
-	reg_wr(SCALER_CAP_SYNC_INV_REG, 0u);
-	reg_wr(SCALER_CAP_DELAY_CTRL_REG, 0u);
-	reg_wr(SCALER_CAP_ODD_CTRL_REG, 0u); /* no fields; it can come up set */
-	reg_wr(SCALER_CAP_HS_DELAY_REG, 0u);
-	reg_wr(SCALER_CAP_VS_DELAY_REG, 0u);
+	reg_wr(SCALER_CAP_SYNC_INV_REG, REG_FIELDS_OFF);
+	reg_wr(SCALER_CAP_DELAY_CTRL_REG, REG_FIELDS_OFF);
+	/* no fields; it can come up set */
+	reg_wr(SCALER_CAP_ODD_CTRL_REG, REG_FIELDS_OFF);
+	reg_wr(SCALER_CAP_HS_DELAY_REG, REG_FIELDS_OFF);
+	reg_wr(SCALER_CAP_VS_DELAY_REG, REG_FIELDS_OFF);
 	reg_fwr(MEAS_AUTO_CTRL1_NOW_AF, 0u);
-	reg_wr(SCALER_CAP_HV_DELAY_REG, 0u);
+	reg_wr(SCALER_CAP_HV_DELAY_REG, REG_FIELDS_OFF);
 	reg_wr(SCALER_CAP_INPUT_CTRL_REG,
 	       SCALER_CAP_INPUT_CTRL_IN_SEL_MASK | SCALER_CAP_INPUT_CTRL_IVRUN_EN_MASK);
-	reg_wr(MEAS_AUTO_CTRL0_REG, 0u);
+	reg_wr(MEAS_AUTO_CTRL0_REG, REG_FIELDS_OFF);
 	reg_wr(MEAS_AUTO_PHASE_CTRL_REG, MEAS_AUTO_PHASE_CTRL_AUTOSOD_STEP_NUM_MASK);
 	reg_wr(MEAS_AUTO_HWIN_H_REG, MEAS_AUTO_HWIN_H_HB_END_MASK);
-	reg_wr(MEAS_AUTO_HWIN_START_L_REG, 2u);
+	reg_wr(MEAS_AUTO_HWIN_START_L_REG, LO8(CP_SEARCH_FROM));
 	reg_wr(MEAS_AUTO_HWIN_END_L_REG, MEAS_AUTO_HWIN_END_L_HB_END_MASK);
-	reg_wr(MEAS_AUTO_NOISE_G_REG, 0u);
+	reg_wr(MEAS_AUTO_NOISE_G_REG, REG_FIELDS_OFF);
 	reg_wr(MEAS_AUTO_NOISE_G_REG, MEAS_AUTO_NOISE_G_HB_END_MASK);
 	reg_wr(MEAS_AUTO_VWIN_H_REG, MEAS_AUTO_VWIN_H_VB_END_MASK);
-	reg_wr(MEAS_AUTO_VWIN_START_L_REG, 0u);
+	reg_wr(MEAS_AUTO_VWIN_START_L_REG, REG_FIELDS_OFF);
 	reg_wr(MEAS_AUTO_VWIN_END_L_REG, MEAS_AUTO_VWIN_END_L_VB_END_MASK);
 	reg_upd(MEAS_AUTO_CTRL1_REG,
 		MEAS_AUTO_CTRL1_M_VGEN_EN_MASK | MEAS_AUTO_CTRL1_AUTOPHASE_EN_MASK |
 			MEAS_AUTO_CTRL1_DIFF_EN_MASK | MEAS_AUTO_CTRL1_NOW_AF_MASK,
 		MEAS_AUTO_CTRL1_M_VGEN_EN_MASK | MEAS_AUTO_CTRL1_AUTOPHASE_EN_MASK |
 			MEAS_AUTO_CTRL1_NOW_AF_MASK);
-	reg_wr(SYS_STATUS1_REG, CP_FLAGS_ALL);
+	reg_wr(SYS_STATUS1_REG, SYS_STATUS1_IVS_START_CLEAR | SYS_STATUS1_IENA_START_CLEAR |
+					SYS_STATUS1_IENA_STOP_CLEAR);
 	cp_count(CP_SEARCHES);
 	cp_phase_to(CP_PH_SEARCH);
 }
@@ -165,13 +170,13 @@ static bool cp_found(const uint8_t XDATA *size)
 	uint8_t i;
 
 	cp_put(CP_WINDOW, h + CP_H_AUTO_OFS);
-	cp_put(CP_WINDOW + 2u, v);
+	cp_put(CP_V_START, v);
 	h = U16(reg_frd(MEAS_AUTO_H_RESULT_H_HX_END), reg_rd(MEAS_AUTO_H_END_L_REG)) - h + 1u;
 	v = U16(reg_frd(MEAS_AUTO_V_RESULT_H_VX_END), reg_rd(MEAS_AUTO_V_END_L_REG)) - v + 1u;
-	cp_put(CP_WINDOW + 4u, h);
-	cp_put(CP_WINDOW + 6u, v);
+	cp_put(CP_WIDTH, h);
+	cp_put(CP_HEIGHT, v);
 	for (i = 0u; i < FIRST_SIZE_N; i++)
-		if (cp_rec[CP_WINDOW + 4u + i] != size[i])
+		if (cp_rec[CP_WIDTH + i] != size[i])
 			return false;
 	return true;
 }
@@ -181,7 +186,7 @@ static void cp_window(void)
 {
 	uint16_t start = cp_get(CP_WINDOW);
 	uint16_t delay = 0u;
-	uint16_t size = cp_get(CP_WINDOW + 4u);
+	uint16_t size = cp_get(CP_WIDTH);
 
 	if (start > CP_H_DELAY_MAX + CP_H_START_MIN) {
 		delay = CP_H_DELAY_MAX;
@@ -191,22 +196,21 @@ static void cp_window(void)
 		start = CP_H_START_MIN;
 	}
 	start -= CP_H_START_OFS;
-	reg_wr(SCALER_CAP_H_HI_REG, REG_VPUT(SCALER_CAP_H_HI_WIDTH_HI, size >> CP_LO) |
-					    REG_VPUT(SCALER_CAP_H_HI_START_HI, start >> CP_LO));
-	reg_wr(SCALER_CAP_H_WIDTH_TOP_REG,
-	       REG_VPUT(SCALER_CAP_H_WIDTH_TOP_WIDTH_TOP, size >> CP_TOP));
+	reg_wr(SCALER_CAP_H_HI_REG, REG_VPUT(SCALER_CAP_H_HI_WIDTH_HI, size >> 8) |
+					    REG_VPUT(SCALER_CAP_H_HI_START_HI, start >> 8));
+	reg_wr(SCALER_CAP_H_WIDTH_TOP_REG, REG_VPUT(SCALER_CAP_H_WIDTH_TOP_WIDTH_TOP, size >> 12));
 	reg_wr(SCALER_CAP_H_WIDTH_REG, LO8(size));
-	size = cp_get(CP_WINDOW + 6u);
+	size = cp_get(CP_HEIGHT);
 	reg_wr(SCALER_CAP_V_HI_REG,
-	       REG_VPUT(SCALER_CAP_V_HI_HEIGHT_HI, size >> CP_LO) |
-		       REG_VPUT(SCALER_CAP_V_HI_START_HI, cp_get(CP_WINDOW + 2u) >> CP_LO));
+	       REG_VPUT(SCALER_CAP_V_HI_HEIGHT_HI, size >> 8) |
+		       REG_VPUT(SCALER_CAP_V_HI_START_HI, cp_get(CP_V_START) >> 8));
 	reg_wr(SCALER_CAP_V_HEIGHT_REG, LO8(size));
 	reg_wr(SCALER_CAP_H_START_REG, LO8(start));
 	reg_wr(SCALER_CAP_HS_DELAY_REG, LO8(delay));
-	reg_wr(SCALER_CAP_V_START_REG, cp_rec[CP_WINDOW + 3u]);
+	reg_wr(SCALER_CAP_V_START_REG, cp_rec[CP_V_START + 1u]);
 	reg_wr(SCALER_CAP_HV_DELAY_REG,
-	       REG_VPUT(SCALER_CAP_HV_DELAY_IHS_DLY_B9, delay >> CP_DLY_9) |
-		       REG_VPUT(SCALER_CAP_HV_DELAY_IHS_DLY_B8, delay >> CP_LO));
+	       REG_VPUT(SCALER_CAP_HV_DELAY_IHS_DLY_B9, delay >> 9) |
+		       REG_VPUT(SCALER_CAP_HV_DELAY_IHS_DLY_B8, delay >> 8));
 	reg_wr_byte(SCALER_ICRC_CTRL,
 		    SCALER_ICRC_CTRL_POINT_AFTER_CAPTURE | SCALER_ICRC_CTRL_START_STOP);
 	reg_wr_byte(SCALER_ICRC_CTRL,
@@ -234,7 +238,7 @@ static void cp_list_add(uint16_t clock)
 		;
 	if (i == CL_CRC_N && cp_list[CL_LAST + CL_TIMES] != 0u &&
 	    (uint16_t)(U16(cp_list[CL_LAST + CL_CLOCK], cp_list[CL_LAST + CL_CLOCK + 1u]) +
-		       CL_CLK_N - clock) <= 2u * CL_CLK_N) {
+		       CL_CLK_N - clock) <= CL_CLK_N + CL_CLK_N) {
 		if (cp_list[CL_LAST + CL_TIMES] != U8_MAX)
 			cp_list[CL_LAST + CL_TIMES]++;
 	} else {
@@ -289,7 +293,8 @@ static void cp_look(const uint8_t XDATA *size, uint16_t clock)
 	uint8_t i;
 
 	cp_rec[CP_FLAGS] = reg_rd(SYS_STATUS1_REG) & CP_FLAGS_ALL;
-	reg_wr(SYS_STATUS1_REG, CP_FLAGS_ALL);
+	reg_wr(SYS_STATUS1_REG, SYS_STATUS1_IVS_START_CLEAR | SYS_STATUS1_IENA_START_CLEAR |
+					SYS_STATUS1_IENA_STOP_CLEAR);
 	if ((cp_rec[CP_FLAGS] & SYS_STATUS1_IVS_START_MASK) != 0u)
 		cp_looks++;
 	if (++cp_waited == CP_GIVE_UP) {
@@ -317,7 +322,7 @@ static void cp_look(const uint8_t XDATA *size, uint16_t clock)
 	case CP_PH_FIRST:
 		cp_input_crc(cp_first);
 		/* the start is the edge of its bit; the flags above it are cleared by a 1 only */
-		reg_wr(HDMIRX_VIDEO_SEEN_REG, 0u);
+		reg_wr(HDMIRX_VIDEO_SEEN_REG, REG_FIELDS_OFF);
 		reg_wr(HDMIRX_VIDEO_SEEN_REG, HDMIRX_VIDEO_SEEN_CRC_START_MASK);
 		cp_phase_to(CP_PH_DECODE);
 		break;

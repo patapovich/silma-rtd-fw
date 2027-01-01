@@ -46,7 +46,7 @@ typedef uint8_t bool8_t;
  * 4).
  */
 #define HI8(x) ((uint8_t)((uint16_t)(x) >> 8))
-#define LO8(x) ((uint8_t)((uint16_t)(x) & 0xFFu))
+#define LO8(x) ((uint8_t)((uint16_t)(x) & U8_MAX))
 /* bits 23:16 of a 32-bit value (a 24-bit flash address: its high byte) */
 #define HI8_24(x) ((uint8_t)((uint32_t)(x) >> 16))
 

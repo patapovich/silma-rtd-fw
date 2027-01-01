@@ -4,7 +4,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 3	RMW	P38:0x38D6	0x20	0x00	-	const	N.F from the hardware path (manual N off)	chip value 0x01	-	-	main	P38.D6.man	-	-
 4	RMW	P38:0x38D5	0x60	0x00	-	const	down-spread mode, SSC off	-	-	-	main	P38.D5	-	-
 5	RMW	P55:0x5572	0x0F	0x00	-	const	CMU feedback and pre-divider /1	-	-	-	main	P55.72.div	-	-
-6	RMW	P55:0x550E	0xFC	0xFC	-	const	CMU LDO voltages 2.0 V	-	-	-	main	P55.0E.ldo	-	-
+6	RMW	P55:0x550E	0xFC	0xFC	-	const	CMU LDO voltages 2.0 V	-	-	-	main	P55.0E	-	-
 7	RMW	P55:0x555D	0xF8	0xF8	-	const	clock read duty 4/6 (lanes and CMU)	chip value 0xFC (bit 2 reads 1)	-	-	main	P55.5D	-	-
 8	RMW	P55:0x5503	0x06	0x04	-	const	large Kvco, CCO	chip value 0x44	-	-	main	P55.03.kvco	-	-
 9	RMW	P55:0x550D	0x10	0x10	-	const	loop filter capacitor 4 pF	-	-	-	main	P55.0D	-	-

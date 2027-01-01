@@ -40,23 +40,22 @@
 #define FL_EDID_PART 8u  /* 128 bytes, one block */
 #define FL_PROBES    30u /* tries of the ready probe, 1 ms each; 21 */
 
-/*
- * the AUX PHY as the factory firmware sets it for this panel: differential, no
- * large termination; the retry count and the reply timeout of spec/edp/aux.md
- */
-#define AUX_61_V 0xC8u
-#define AUX_62_V 0xC8u
-#define AUX_66_V 0x08u
-#define AUX_67_V 0x88u
-#define AUX_A1_V 0x95u /* seq/dptx_init.tsv step 9 */
-#define AUX_AF_V 0x0Au /* seq/dptx_init.tsv step 10 */
-
 /* the pins a record 36 or 37 holds: FE00-FE2F one bit each, 1019-1028 */
 #define FL_PINS  48u
 #define FL_PIN_B 6u
 #define FL_FNS   16u
+/* a level a bit: place of the byte in the number of a pin, and of its bit */
+#define FL_BYTE_SHIFT 3u
+#define FL_BIT_M      7u
 
 #define FL_NONE 0xFFFFu /* the pin did not change in time */
+
+/* the places of two times in the records 32 and 35, the bytes of both, a part a of 36 */
+#define FL_ON_RISE  2u /* ms until the hot plug rose */
+#define FL_ON_N     6u
+#define FL_OFF_FALL 2u /* ms until it fell */
+#define FL_OFF_N    8u
+#define FL_PINS_ON  2u /* the levels with the supply on */
 
 static uint8_t XDATA look_snap[FL_FNS]; /* a record 36 or 37 */
 
@@ -99,8 +98,8 @@ static void look_pins(uint8_t a)
 		i--;
 		v = (uint8_t)(v << 1) |
 		    (uint8_t)(reg_rd(SYS_PIN_PORT40_REG + i) & SYS_PIN_PORT40_LEVEL_MASK);
-		if ((i & 7u) == 0u)
-			look_snap[i >> 3] = v;
+		if ((i & FL_BIT_M) == 0u)
+			look_snap[i >> FL_BYTE_SHIFT] = v;
 	}
 	first_core_rec(FL_T_PINS, a, FL_OK, look_snap, FL_PIN_B);
 }
@@ -156,15 +155,20 @@ static void look_prepare(void)
 	first_look_buf[10] = reg_rd(EDPTX_AUX_RX_TERM_N_REG);
 	first_look_buf[11] = reg_rd(EDPTX_AUX_TX_TERM_REG);
 	reg_upd(EDPTX_AUX_EN_REG, EDPTX_AUX_EN_EN_MASK, EDPTX_AUX_EN_EN_OFF);
-	reg_wr(EDPTX_AUX_SWING_REG, AUX_61_V);
-	reg_wr(EDPTX_AUX_RX_MODE_REG, AUX_62_V);
-	reg_wr(EDPTX_AUX_RX_TERM_N_REG, AUX_66_V);
-	reg_wr(EDPTX_AUX_TX_TERM_REG, AUX_67_V);
-	reg_wr(EDPTX_AUX_TIMEOUT_REG, AUX_A1_V);
-	reg_upd(EDPTX_AUX_RETRY_N_REG, EDPTX_AUX_RETRY_N_NUM_MASK, AUX_AF_V);
+	/*
+	 * the AUX PHY as the factory firmware sets it for this panel:
+	 * differential, no large termination; the retry count and the reply timeout of
+	 * spec/edp/aux.md
+	 */
+	reg_wr(EDPTX_AUX_SWING_REG, EDPTX_AUX_SWING_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_RX_MODE_REG, EDPTX_AUX_RX_MODE_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_RX_TERM_N_REG, EDPTX_AUX_RX_TERM_N_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_TX_TERM_REG, EDPTX_AUX_TX_TERM_BYTE_BOARD);
+	reg_wr(EDPTX_AUX_TIMEOUT_REG, EDPTX_AUX_TIMEOUT_TO_REPLY);
+	reg_upd(EDPTX_AUX_RETRY_N_REG, EDPTX_AUX_RETRY_N_NUM_MASK, EDPTX_AUX_RETRY_N_NUM_RETRY_10);
 	reg_upd(EDPTX_AUX_RX_ERR_CTRL_REG, EDPTX_AUX_RX_ERR_CTRL_SYNCEND_MASK,
 		EDPTX_AUX_RX_ERR_CTRL_SYNCEND_MASK);
-	reg_wr(EDPTX_AUX_IRQ_REG, 0u); /* no AUX interrupt */
+	reg_wr(EDPTX_AUX_IRQ_REG, REG_FIELDS_OFF); /* no AUX interrupt */
 	reg_upd(EDPTX_AUX_EN_REG, EDPTX_AUX_EN_EN_MASK, EDPTX_AUX_EN_EN_ON);
 	first_look_buf[12] = reg_rd(EDPTX_AUX_SWING_REG);
 	first_look_buf[13] = reg_rd(EDPTX_AUX_EN_REG);
@@ -173,7 +177,8 @@ static void look_prepare(void)
 	reg_wr(SYS_PINFN_PORT53_REG, SYS_PINFN_PORT53_FN_EDP_HPD);
 	first_look_buf[14] = look_hpd();
 	first_look_buf[15] = reg_rd(BOARD_PIN_GA_SUPPLY_REG);
-	first_core_rec(FL_T_READY, 0u, i < FL_PROBES ? FL_OK : FL_SILENT, first_look_buf, 16u);
+	first_core_rec(FL_T_READY, 0u, i < FL_PROBES ? FL_OK : FL_SILENT, first_look_buf,
+		       FIRST_LOOK_LEN);
 }
 
 static void look_ms(uint8_t at, uint16_t ms)
@@ -226,12 +231,12 @@ bool first_look(void)
 	rise = look_hpd_wait(SYS_PIN_PORT53_LEVEL_HIGH, T_HPD_MS);
 	first_look_buf[0] = r;
 	first_look_buf[1] = look_hpd();
-	look_ms(2u, rise);
+	look_ms(FL_ON_RISE, rise);
 	/* the levels at the pins, not the latches (SYS_PORT_READ_SRC) */
 	first_look_buf[4] = reg_rd(BOARD_PIN_PANEL_VCC_REG);
 	first_look_buf[5] = reg_rd(BOARD_PIN_BL_EN_REG);
-	first_core_rec(FL_T_ON, 0u, FL_OK, first_look_buf, 6u);
-	look_pins(2u);
+	first_core_rec(FL_T_ON, 0u, FL_OK, first_look_buf, FL_ON_N);
+	look_pins(FL_PINS_ON);
 	look_fns(1u);
 	first_look_wait(T_SETTLE_MS);
 	r = look_ask(on);
@@ -244,11 +249,11 @@ bool first_look(void)
 	/* the time the panel had its supply, then off */
 	look_ms(0u, k_now16() - on);
 	gpio_panel_vcc_off();
-	look_ms(2u, look_hpd_wait(SYS_PIN_PORT53_LEVEL_LOW, T_FALL_MS));
+	look_ms(FL_OFF_FALL, look_hpd_wait(SYS_PIN_PORT53_LEVEL_LOW, T_FALL_MS));
 	first_look_buf[4] = look_hpd();
 	first_look_buf[5] = first_look_reply;
 	first_look_buf[6] = first_look_tries;
 	first_look_buf[7] = reg_rd(EDPTX_AUX_RETRY_N_REG);
-	first_core_rec(FL_T_OFF, 0u, r, first_look_buf, 8u);
+	first_core_rec(FL_T_OFF, 0u, r, first_look_buf, FL_OFF_N);
 	return false;
 }

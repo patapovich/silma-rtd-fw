@@ -61,8 +61,8 @@ fn_reg	pin	board_net	level	factory_fn	factory_set	factory_pic	silma	note
 0x1037	P8.7	not identified	1	0x02	-	1	leave at reset, no write	-
 0x1038	P9.0	not identified	1	0x01	-	1	leave at reset, no write	-
 0x1039	P9.1	write protection of an EEPROM	1	0x02	1	1	leave at reset, no write	the factory code pulls it low round each EEPROM write
-0x103A	P9.2	EEPROM I2C	1	0x02	-	1	leave at reset, no write	driven bit by bit by the factory code
-0x103B	P9.3	EEPROM I2C	1	0x02	-	1	leave at reset, no write	as P9.2
+0x103A	P9.2	I2C clock, made bit by bit: a part at address byte 28, EEPROM code	1	0x02	-	1	leave at reset, no write	the factory firmware does not start without the part at 28
+0x103B	P9.3	I2C data, as P9.2	1	0x02	-	1	leave at reset, no write	as P9.2
 0x103C	P9.4	not identified	0	0x82	-	0	leave at reset, no write	-
 0x103D	P9.5	not identified	0	0x02	-	0	leave at reset, no write	-
 0x103E	P9.6	mini HDMI connector DDC SCL / SDA pair (DDC3)	1	0x00	-	1	leave at reset, no write	the reset function is DDC3; a source reads the EDID there

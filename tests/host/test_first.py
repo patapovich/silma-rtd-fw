@@ -49,6 +49,12 @@ PINS = os.path.join('..', '..', 'build', 'board', 'rtd2556t_97', 'first_writes.t
 fails = 0
 
 
+def defines(rel):
+    """{name: value} of the #defines of one plain number in a file"""
+    with open(os.path.join(ROOT, rel)) as f:
+        return {n: int(v, 0) for n, v in re.findall(r'^#define\s+(\w+)\s+(0x[0-9A-Fa-f]+|\d+)[uUlL]*(?:\s|$)', f.read(), re.M)}
+
+
 def check(ok, what):
     global fails
     print('%s %s' % ('PASS' if ok else 'FAIL', what))
@@ -236,11 +242,14 @@ def link_look(tmp, sdcc_bin):
     text = open(os.path.join(ROOT, 'loader', 'first_link.c')).read()
     body = text.split('void first_link_request(uint8_t rq)')[1].split('\n}\n')[0].split('EDPTX_AUX_CMD_CMD_NATIVE_WR')[1]
     at, high = set(), None
-    for reg, v in re.findall(r'EDPTX_AUX_ADDR_([ML])_REG, (0x[0-9A-F]+)u', body):
+    dpcd = defines(os.path.join('lib', 'dpcd.h'))
+    writes = re.findall(r'EDPTX_AUX_ADDR_([ML])_REG, DPCD_ADDR_(MID|LO)\((\w+)\)\)', body)
+    for reg, _, name in writes:
         if reg == 'M':
-            high = int(v, 16)
+            high = dpcd[name] >> 8
         else:
-            at.add((high, int(v, 16)))
+            at.add((high, dpcd[name] & 0xFF))
+    check(len(writes) == body.count('reg_wr(EDPTX_AUX_ADDR_') and all((reg == 'M') == (half == 'MID') for reg, half, _ in writes), 'link: every address of a DPCD write is a name of lib/dpcd.h, each half in its register')
     check(at == DPCD_WRITES and text.count('CMD_NATIVE_WR') == 1, 'link: DPCD writes go to 100-107, 10A and 600 only')
     check('PAT_VIDEO' not in text and 'gpio_panel_bl' not in text, 'link: no picture, no backlight in its code')
     for f, addr, old, new in (('link', '0xfe14', None, None), ('look', '0xfe14', '0x01', '0x00'), ('link', '0x3883', '0x23', '0x32'),
@@ -470,8 +479,8 @@ def input_look(tmp, sdcc_bin):
           "input: the line buffer's self-test is held in reset, its clock on, and over before the settings")
     check(part('sc_scale').index('#0x0032') < part('sc_scale').index('_sc_up') < part('sc_scale').index('_sc_axis'), 'input: every entry of the scale-up port is cleared, the scale-up off, before the factors')
     c_of = lambda f: open(os.path.join(ROOT, 'loader', f)).read()                                                       # noqa: E731
-    check('reg_wr(SCALER_SU_CTRL_REG, 0u);' in c_of('first_scale.c').split('static void sc_scale(')[1].split('sc_up(')[0]
-          and 'reg_wr(SCALER_CAP_ODD_CTRL_REG, 0u);' in c_of('first_rxcap.c').split('static void cp_search(')[1].split('SCALER_CAP_INPUT_CTRL_REG')[0],
+    check('reg_wr(SCALER_SU_CTRL_REG, REG_FIELDS_OFF);' in c_of('first_scale.c').split('static void sc_scale(')[1].split('sc_up(')[0]
+          and 'reg_wr(SCALER_CAP_ODD_CTRL_REG, REG_FIELDS_OFF);' in c_of('first_rxcap.c').split('static void cp_search(')[1].split('SCALER_CAP_INPUT_CTRL_REG')[0],
           'input: the field bits of the scale-up and of the capture are cleared, not kept as they come up')
     check([f for f in re.findall(r'\n_(\w+):\n', scale) if '#0x0028' in part(f)] == ['first_scale_show'] and '_first_scale_show' in body('di_judge')
           and all('_first_scale_show' not in body(f) for f in ('di_step', 'di_round', 'di_timing', 'di_sync')), 'input: the picture only after a round that was right')
@@ -505,9 +514,10 @@ def input_look(tmp, sdcc_bin):
     on = {(f, n) for f, t in text.items() for n in re.findall(r'(\w+_IRQ_EN), 1u', t)}
     check(on == {('rxirq', 'HDMIRX_DET_STABLE_IRQ_STABLE_IRQ_EN'), ('rxirq', 'HDMIRX_DET_CTRL_UNSTABLE_IRQ_EN')}, 'input: the two interrupts of the clock detector, no other (%s)' % sorted(on))
     check([f for f, t in text.items() if 'EX0 = 1' in t] == ['rxirq'], 'input: INT0 opened in one place')
-    rows = re.findall(r'^\t\{ (\w+), ([^}]+) \},$', text['rxphy'], re.M)
     spec = re.findall(r'^\| up to ([0-9.]+) MHz \| (\d+) \| ([0-9A-F ]+) \|$', open(os.path.join(ROOT, 'spec', 'first.md')).read(), re.M)
-    code = [(top.rstrip('u') if top[0].isdigit() else {'RP_CMU_TOP': '7409', 'FIRST_RXPHY_TOP': '10742'}[top], ' '.join('%02X' % int(v.strip().rstrip('u'), 0) for v in vals.split(','))) for top, vals in rows]
+    val = dict(defines(os.path.join('loader', 'first_input.h')), **dict(defines(os.path.join('loader', 'first_rxphy.c')), **defines(os.path.join('chip', 'rl6432', 'rxphy_rows.h'))))
+    order = re.findall(r'RXPHY_##row##_(\w+)', text['rxphy'].split('#define RP_BAND(top, row)')[1].split('}')[0])
+    code = [(str(val[top]), ' '.join('%02X' % val['RXPHY_%s_%s' % (row, n)] for n in order)) for top, row in re.findall(r'\bRP_BAND\((\w+), (FROM\d+)\)', text['rxphy'])]
     check(len(code) == 8 and code == [(top, vals) for _, top, vals in spec], 'input: the bands are the rows of spec/first.md')
     check(all(abs(float(mhz) / 0.027 - int(top)) < 2 for mhz, top, _ in spec), 'input: the edge of a band is the count of its clock')
     irq = irq.split('\n_isr_exint0:')[1].split(';	genEndFunction')[0]

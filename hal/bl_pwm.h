@@ -44,7 +44,7 @@
 #define BL_PWM_LONG_RUN 800u
 /* bl_pulse_short waits for a longer one in parts, the last of this length */
 #define BL_PWM_PART 180u
-/* limit of bl_pulse_short() for the parts before the last one */
+/* limit of bl_pulse_short for the parts before the last one */
 #define BL_PWM_PART_MAX 200u
 /*
  * on the long way bl_pulse_short makes every pulse up to this many counts
@@ -57,7 +57,7 @@
 
 /* Timer0 and Timer1 count machine cycles of the RUN clock, as Timer2 does (t2_reload) */
 #define BL_PWM_CYCLE_HZ (CHIP_MCU_RUN_KHZ * 1000UL / T2_CLKS_PER_CYCLE)
-/* counts of a time, rounded up (a minimum stays a minimum) */
+/* counts of a time in us, rounded up (a minimum stays a minimum) */
 #define BL_PWM_US(us) ((uint16_t)(((us) * BL_PWM_CYCLE_HZ + 999999UL) / 1000000UL))
 
 /**
@@ -178,7 +178,7 @@ void bl_pwm_end(void);
 #endif
 
 /* bl_pwm_quiet() without a running PWM: no edge to keep away from */
-#define BL_PWM_QUIET_ALL 0xFFFFu
+#define BL_PWM_QUIET_ALL U16_MAX
 
 #if SILMA_BL_PWM && !(defined(SILMA_BL_HW) && SILMA_BL_HW)
 /**

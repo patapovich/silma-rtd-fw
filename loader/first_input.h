@@ -85,7 +85,7 @@ void first_rxmac_pass(bool locked, uint16_t clock);
  */
 bool first_rxmac_picture(void);
 
-#define FIRST_SIZE_N 4u /* bytes of first_rxmac_size() */
+#define FIRST_SIZE_N 4u /* bytes of first_rxmac_size */
 
 /**
  * first_rxmac_size() - active width and height of the picture, once two results gave the same

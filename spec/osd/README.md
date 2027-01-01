@@ -156,7 +156,8 @@ uploads it, so a new page costs about 1 byte per letter of its texts in place of
 - Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (a pixel that two letters ink gets the bits of
   both; it happens at some text sizes of a made panel, never in the drawn tiles) and writes the 216 bytes to the port. A text tile is a
   page step of its own (driver.tsv `text_step_us`); a load repeats its steps for `load_pass_ms` of each handler call,
-  less when the services before it took more than `load_late_ms` of the pass. Each main loop pass
+  less when the services before it took more than `load_late_ms` of the pass.
+  emu2's m1check pl loads every page at the four orientations and holds each pass to 5 ms. Each main loop pass
   between two calls costs 1 to 2.5 ms more on the board (the poll of the USB-C input, the HDMI look, their code read from the flash again):
   with one step a pass the front page took 254 ms to load in a USB-C image, 206 ms with the steps of 3 ms. A page loads in 0.5-0.9 of the time of the stored tiles (emu2
   2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180); the
@@ -991,6 +992,10 @@ the display holds (the shortest frame at the lock) [a number that changes twice 
 - Load of a page [emu2 profile 2026-12-28, picture page at 0 / 180]: 110 / 156 ms, before BL-623 about 200 / 260 ms.
   The byte loops of the text (clear, letter columns, plane turn, port) were three quarters of it and are in assembler now
   (ip/osd/osd_text_run.c).
+- At 180 degrees a tile goes to the port turned, straight from the buffer it was put together in (`osd_text_right_back`,
+  `osd_text_left_back`, `osd_tile_turn`), since 2027-01-01 (BL-726); before, it was turned in the buffer first. All 18 pages of
+  the USB-C image: 83.9 ms a load in the mean, 100.6 before, the longest step 1330 us, 1608 before, the same pictures
+  [emu2, cycles without interrupts].
 - Time from the finger to the whole page = debounce of the key (`../keys/README.md` "Press kinds") + the press itself
   (to the release, but for Back, Exit and the closed menu) + one frame edge + the load + one frame edge.
 - Proof: tests/host/test_osd_player.c test_shut (all menu page programs: nothing but the card while shut, no window on after

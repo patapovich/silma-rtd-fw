@@ -45,7 +45,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 44	W	P66:0x661D	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1D	-	-
 45	W	P66:0x661E	-	0x0F	-	const	CC2 termination trim	-	-	-	main	P66.1E	-	-
 46	W	P66:0x661F	-	0x0F	-	const	CC2 termination trim	fixed values for a chip without trims; the chip's own trims follow from its efuse (typec_trim)	-	-	main	P66.1F	-	-
-46a	W	P66:0x665A	-	0x80	-	const	CC1 pull-down Rd on by hand as well	the factory boot and the reference build leave both pins so after their cable check, before they arm the state machine; whether it matters while the state machine drives the pins is open (OF-TC-3)	-	-	main	P66.5A	-	-
+46a	W	P66:0x665A	-	0x80	-	const	CC1 pull-down Rd on by hand as well	the factory boot and the reference build leave both pins so after their cable check, before they arm the state machine; the state machine drives the pins itself: the CC level is the same with bit 7 clear. Bit 6 (dead battery pull-down) stays at the factory 0: the level and the attach are the same with 1	-	-	main	P66.5A	-	-
 46b	W	P66:0x665B	-	0x80	-	const	CC2 pull-down Rd on by hand as well	-	-	-	main	P66.5B	-	-
 46c	W	P66:0x6628	-	0x00	-	const	CC comparator thresholds 2 and 3 for a pin with Rd	the chip resets to 11; the factory boot and the reference build write 00 with Rd on the pins and FF with Rp	-	-	main	P66.28	-	-
 47	W	P66:0x6620	-	0x37	-	const	BMC receiver thresholds as a sink	-	-	-	main	P66.20	-	-

@@ -15,18 +15,18 @@
 #include "hal/led_soft.h" /* LED_SOFT_RED */
 
 /* spec/led.md: a 12-bit duty (FF53 at reset: BITS12), a period of 4096 counts */
-#define LED_PWM_PERIOD 4096u
+#define LED_PWM_PERIOD (1u << 12)
 /*
  * spec/led.md: the second divider value N = 2 (divide by 3): the oscillator clock / 3 /
  * 4096 = 1165 Hz from the crystal or 2197 Hz from the internal oscillator (OF-LED-PWMCLK), both
  * well above the 200 Hz floor of BL-155
  */
 #define LED_PWM_DIV2 2u
-/* a level in percent of the period */
+/* a level is in percent of the period */
 #define LED_PWM_PCT 100u
 /* spec/led.md: the duty of a level in percent, rounded to the nearest count */
 #define LED_PWM_DUTY(pct) \
-	((uint16_t)(((uint32_t)(pct) * LED_PWM_PERIOD + LED_PWM_PCT / 2u) / LED_PWM_PCT))
+	((uint16_t)(((uint32_t)(pct) * LED_PWM_PERIOD + (LED_PWM_PCT >> 1)) / LED_PWM_PCT))
 /* spec/led.md: the dim levels in percent (100 % and 0 % are the steady pin, no PWM) */
 #define LED_PWM_DIM10 10u
 #define LED_PWM_DIM25 25u

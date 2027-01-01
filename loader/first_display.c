@@ -43,6 +43,7 @@
 #define DI_LATE   36u /* rounds without a display V sync or without a length */
 #define DI_N      37u
 
+/* bits of DI_STATE */
 #define DI_FREE    0x01u /* the display timing runs */
 #define DI_SYNC    0x02u /* started by the input's V sync */
 #define DI_RIGHT   0x04u /* the last round was right */
@@ -61,39 +62,24 @@
 #define DI_WAIT_LOOKS   2u /* seq/meas_region.tsv step 7: two frames, of 24 Hz as well */
 #define DI_LOCK_MS      8u
 #define DI_WDSET_MS     2u
-#define DI_CAL_V        0xA0u /* VCO default mode 2, calibration bypassed */
-#define DI_WDOG_LINES   65u   /* seq/disp_timing.tsv: watchdog V total above the frame */
-#define DI_H_REG_LESS   4u    /* seq/display_freerun.tsv steps 4-32 */
-#define DI_NEAR_SHIFT   15u   /* DPLAN_OFFSET_ONE, a length is right within one step */
-#define DI_FINE_STEP    16u   /* seq/disp_sync_delay.tsv: input clocks of the coarse part */
-#define DI_BYTE         8u    /* bits */
-
-/* index of the display format port (seq/display_freerun.tsv) */
-#define DI_X_HTOTAL   0x00u /* its low byte loads the timing */
-#define DI_X_HSYNC    0x02u
-#define DI_X_BG_H     0x03u
-#define DI_X_ACT_H    0x05u
-#define DI_X_ACT_HEND 0x07u
-#define DI_X_BG_HEND  0x09u
-#define DI_X_WDOG     0x0Bu
-#define DI_X_VSYNC    0x0Du
-#define DI_X_BG_V     0x0Eu
-#define DI_X_ACT_V    0x10u
-#define DI_X_ACT_VEND 0x12u
-#define DI_X_BG_VEND  0x14u
-#define DI_X_FRC      0x25u
-#define DI_X_FREE     0x30u
-#define DI_X_LAST     0x32u
+/* seq/disp_timing.tsv: watchdog V total above the frame */
+#define DI_WDOG_LINES 65u
+#define DI_H_REG_LESS 4u                /* seq/display_freerun.tsv steps 25-28 */
+#define DI_NEAR_SHIFT DPLAN_OFFSET_BITS /* a length is right within one step */
+#define DI_FINE_STEP  16u /* seq/disp_sync_delay.tsv: input clocks of the coarse part */
 
 /* the primaries in turn, so that the CRC shows new frames, and their CRC */
-#define DI_COLOURS 3u
-#define DI_PICTURE DI_COLOURS /* the picture is shown, no colour: its CRC is not known here */
-#define DI_BEFORE  8u         /* rounds right in a row, every colour twice, then the picture */
-#define DI_CRC_N   3u
+#define DI_COLOURS   3u
+#define DI_PICTURE   DI_COLOURS /* the picture is shown, no colour: its CRC is not known here */
+#define DI_BEFORE    8u         /* rounds right in a row, every colour twice, then the picture */
+#define DI_CRC_N     3u
+#define DI_CRC_RED   { 0x0Du, 0x6Bu, 0xB3u }
+#define DI_CRC_GREEN { 0x51u, 0x0Du, 0x6Bu }
+#define DI_CRC_BLUE  { 0x99u, 0xC8u, 0xC5u }
 static const uint8_t CODE di_colour[DI_COLOURS][DI_CRC_N] = {
-	{ 0x0Du, 0x6Bu, 0xB3u },
-	{ 0x51u, 0x0Du, 0x6Bu },
-	{ 0x99u, 0xC8u, 0xC5u },
+	DI_CRC_RED,
+	DI_CRC_GREEN,
+	DI_CRC_BLUE,
 };
 
 static uint8_t XDATA di_rec[DI_N];
@@ -171,7 +157,7 @@ static void di_pll_begin(void)
 {
 	reg_upd(DTG_DPLL_REF_REG, DTG_DPLL_REF_REF_SEL_MASK, DTG_DPLL_REF_REF_SEL_XTAL);
 	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_DOWN);
-	reg_upd(DTG_DPLL_CAL_REG, DTG_DPLL_CAL_CAL_MASK, DI_CAL_V);
+	reg_upd(DTG_DPLL_CAL_REG, DTG_DPLL_CAL_CAL_MASK, DTG_DPLL_CAL_CAL_MODE2_BYPASS);
 	reg_wr(DTG_DPLL_M_REG, first_dplan.m);
 	reg_wr(DTG_DPLL_MN_HI_REG, DTG_DPLL_MN_HI_MN_HI_APPLY_BY_N);
 }
@@ -221,21 +207,22 @@ static void di_timing(void)
 
 	reg_upd(DTG_FMT_DB_REG, DTG_FMT_DB_DB_MASK, DTG_FMT_DB_DB_OFF);
 	reg_wr(COLOR_DDITHER_REG, COLOR_DDITHER_BYTE_OFF);
-	di_byte(DI_X_HSYNC, DPLAN_H_SYNC);
-	di_word(DI_X_BG_H, DPLAN_H_START);
-	di_word(DI_X_BG_HEND, DPLAN_H_START + DPLAN_WIDTH);
-	di_word(DI_X_ACT_H, DPLAN_H_START);
-	di_word(DI_X_ACT_HEND, DPLAN_H_START + DPLAN_WIDTH);
-	di_byte(DI_X_VSYNC, DPLAN_V_SYNC);
-	di_word(DI_X_BG_V, top);
-	di_word(DI_X_BG_VEND, end);
-	di_word(DI_X_ACT_V, top);
-	di_word(DI_X_ACT_VEND, end);
-	di_byte(DI_X_FRC, 0u);
-	di_word(DI_X_LAST, first_dplan.dh - DI_H_REG_LESS);
-	di_word(DI_X_WDOG, first_dplan.dv + DI_WDOG_LINES);
-	di_word(DI_X_FREE, first_dplan.dv + 1u);
-	di_word(DI_X_HTOTAL, first_dplan.dh - DI_H_REG_LESS);
+	di_byte(DTG_DH_SYNC_END_INDEX, DPLAN_H_SYNC);
+	di_word(DTG_DH_BG_START_HI_INDEX, DPLAN_H_START);
+	di_word(DTG_DH_BG_END_HI_INDEX, DPLAN_H_START + DPLAN_WIDTH);
+	di_word(DTG_DH_ACT_START_HI_INDEX, DPLAN_H_START);
+	di_word(DTG_DH_ACT_END_HI_INDEX, DPLAN_H_START + DPLAN_WIDTH);
+	di_byte(DTG_DV_SYNC_END_INDEX, DPLAN_V_SYNC);
+	di_word(DTG_DV_BG_START_HI_INDEX, top);
+	di_word(DTG_DV_BG_END_HI_INDEX, end);
+	di_word(DTG_DV_ACT_START_HI_INDEX, top);
+	di_word(DTG_DV_ACT_END_HI_INDEX, end);
+	di_byte(DTG_FRAME_RATE_CTRL_INDEX, 0u);
+	di_word(DTG_FIXED_LAST_LINE_HI_INDEX, first_dplan.dh - DI_H_REG_LESS);
+	di_word(DTG_DV_TOTAL_HI_INDEX, first_dplan.dv + DI_WDOG_LINES);
+	di_word(DTG_FREE_RUN_DV_TOTAL_HI_INDEX, first_dplan.dv + 1u);
+	/* its low byte loads the timing */
+	di_word(DTG_DH_TOTAL_HI_INDEX, first_dplan.dh - DI_H_REG_LESS);
 	reg_fwr(DTG_LAST_LINE_H_SEL, 0u); /* its clocks, not the lines of a frame */
 	reg_wr(DTG_CTRL_REG, DTG_CTRL_FORCE_EN_ON | DTG_CTRL_FORCE_BG_EN_ON | DTG_CTRL_DOUT_EN_ON |
 				     DTG_CTRL_DTIME_EN_ON);
@@ -260,10 +247,10 @@ static void di_sync(void)
 	reg_wr(DTG_SYNC_DELAY_16CLK_HI_REG,
 	       REG_VPUT(DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI, HI8(coarse)));
 	reg_wr(DTG_SYNC_DELAY_16CLK_REG, LO8(coarse));
-	reg_wr(DTG_SYNC_DELAY_16CLK_2_REG, 0u);
+	reg_wr(DTG_SYNC_DELAY_16CLK_2_REG, REG_FIELDS_OFF);
 	reg_wr(DTG_SYNC_DELAY_FINE_REG,
 	       REG_VPUT(DTG_SYNC_DELAY_FINE_CLK1, LO8(first_dplan.rest) & (DI_FINE_STEP - 1u)));
-	reg_wr(DTG_WDOG_CTRL_REG, 0u);
+	reg_wr(DTG_WDOG_CTRL_REG, REG_FIELDS_OFF);
 	reg_wr(DTG_CTRL_REG, DTG_CTRL_FORCE_BG_EN_ON | DTG_CTRL_FRAME_SYNC_EN_ON |
 				     DTG_CTRL_DOUT_EN_ON | DTG_CTRL_DTIME_EN_ON);
 	di_rec[DI_STATE] |= DI_SYNC;
@@ -354,13 +341,13 @@ static bool di_result(void)
 	di_rec[DI_COLOUR] = first_scale_on() ? DI_PICTURE : di_shown;
 	di_rec[DI_CRC] = reg_rd(SCALER_DCRC_0_REG);
 	di_rec[DI_CRC + 1u] = reg_rd(SCALER_DCRC_1_REG);
-	di_rec[DI_CRC + 2u] = reg_rd(SCALER_DCRC_2_REG);
+	di_rec[DI_CRC + DI_CRC_N - 1u] = reg_rd(SCALER_DCRC_2_REG);
 	if (reg_ftest(MEAS_REGION_IN_STATUS_OVERFLOW) != 0u ||
 	    reg_ftest(MEAS_REGION_DISP_STATUS_OVERFLOW) != 0u)
 		return false;
-	in = (uint32_t)reg_rd(MEAS_REGION_IN_COUNT_H_REG) << (2u * DI_BYTE) |
+	in = (uint32_t)reg_rd(MEAS_REGION_IN_COUNT_H_REG) << 16 |
 	     U16(reg_rd(MEAS_REGION_IN_COUNT_M_REG), reg_rd(MEAS_REGION_IN_COUNT_L_REG));
-	out = (uint32_t)reg_rd(MEAS_REGION_DISP_COUNT_H_REG) << (2u * DI_BYTE) |
+	out = (uint32_t)reg_rd(MEAS_REGION_DISP_COUNT_H_REG) << 16 |
 	      U16(reg_rd(MEAS_REGION_DISP_COUNT_M_REG), reg_rd(MEAS_REGION_DISP_COUNT_L_REG));
 	di_put3(DI_IN, in);
 	di_put3(DI_OUT, out);
@@ -405,10 +392,10 @@ static void di_judge(void)
 		di_count(DI_LATE);
 		return;
 	}
-	out = (uint32_t)di_rec[DI_IN] << (2u * DI_BYTE) | di_get(DI_IN + 1u);
+	out = (uint32_t)di_rec[DI_IN] << 16 | di_get(DI_IN + 1u);
 	want = first_dplan_want(out);
 	di_put3(DI_WANT, want);
-	out = (uint32_t)di_rec[DI_OUT] << (2u * DI_BYTE) | di_get(DI_OUT + 1u);
+	out = (uint32_t)di_rec[DI_OUT] << 16 | di_get(DI_OUT + 1u);
 	if ((di_rec[DI_STATE] & DI_SYNC) == 0u) {
 		/* free running until the offset is the nearest one */
 		if (!di_trim(out, want))

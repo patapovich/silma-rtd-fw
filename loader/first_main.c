@@ -65,19 +65,24 @@ void isr_exint0(void) __interrupt(VEC_INT0)
 }
 #endif
 
+/* 'S', 'T' (kernel/kshared.h) */
+#define ST_MAGIC0_V 0x53u
+#define ST_MAGIC1_V 0x54u
+#define STACK_START 0x7Fu /* loader/first_crt0.s: the stack begins above it */
+
 static void status_init(uint8_t safe)
 {
 	uint8_t i;
 
-	st_blk[ST_MAGIC] = 0x53u;      /* 'S' */
-	st_blk[ST_MAGIC + 1u] = 0x54u; /* 'T' */
+	st_blk[ST_MAGIC] = ST_MAGIC0_V;
+	st_blk[ST_MAGIC + 1u] = ST_MAGIC1_V;
 	st_blk[ST_VERSION] = ST_VERSION_V;
-	for (i = 0u; i < 4u; i++)
+	for (i = 0u; i < sizeof(uint32_t); i++)
 		st_blk[(uint8_t)(ST_BUILD_ID + i)] = silma_build_id[i];
 	st_blk[ST_CLOCK] = CLK_PROFILE_XTAL;
 	st_blk[ST_BOOT_COUNT] = bootrec_count();
 	st_blk[ST_RESET_CAUSE] = bootrec_cause();
-	st_blk[ST_STACK_HW] = 0x7Fu;
+	st_blk[ST_STACK_HW] = STACK_START;
 	st_put16(ST_RELOAD, T2_RELOAD_XTAL);
 	st_blk[ST_MODE] = safe != 0u ? MODE_SAFE : MODE_RUN;
 	st_m1a[FI_MAGIC0] = FI_MAGIC0_V;
@@ -113,7 +118,7 @@ static void ch_turn(uint16_t now)
 
 static void passes_count(void)
 {
-	uint8_t i = ST_PASSES + 4u;
+	uint8_t i = ST_PASSES + sizeof(uint32_t);
 
 	do {
 		i--;

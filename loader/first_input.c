@@ -31,17 +31,17 @@
 
 #define IN_GROUP_MS 10u /* supply of power group A on, until it can be used */
 #define IN_PROBES   30u /* tries of the ready probe; has 21 */
-#define IN_FOUND_N  12u
+#define IN_FOUND_N  12u /* bytes of the records 45 and 46 */
 
 #define IN_CLOCK_MS 8u /* detector clock on, before the rest */
 /*
- * seq/rx_clkdet.tsv steps 7 to 10: the widest window in counts, 24 to 353 MHz. A count
- * outside it is no clock of a source
+ * seq/rx_clkdet.tsv steps 7 to 10: the widest window in counts, 24 to 353 MHz. A
+ * count outside it is no clock of a source
  */
 #define IN_WIN_LO  888u
 #define IN_WIN_HI  13096u
 #define IN_LOOK_MS 64u /* ticks between two looks, many counts of 74 us apart */
-#define IN_REC_N   16u
+#define IN_REC_N   16u /* bytes of the records 47 and 48 */
 /* a clock that runs gives the same count or the next one; a source that starts does not */
 #define IN_SETTLED 2u
 
@@ -58,18 +58,24 @@
 #define CK_MOVED  13u /* looks that found the unstable flag set, a clock before and now */
 #define CK_LOOKS  14u /* 2: looks, wraps */
 
+/* bits of CK_SEEN */
 #define CK_SEEN_NOW  0x01u
 #define CK_SEEN_EVER 0x02u
 
 /* bytes of the record 48, high byte first */
-#define LK_STATE  0u  /* LK_* bits */
-#define LK_TRIES  1u  /* locks tried */
-#define LK_SEEN   2u  /* HDMIRX_VIDEO_SEEN, what came since the look before */
-#define LK_STATUS 3u  /* HDMIRX_STATUS at this look */
-#define LK_CLOCK  4u  /* 2: count of the clock lane, then red, blue and green */
+#define LK_STATE  0u /* LK_* bits */
+#define LK_TRIES  1u /* locks tried */
+#define LK_SEEN   2u /* HDMIRX_VIDEO_SEEN, what came since the look before */
+#define LK_STATUS 3u /* HDMIRX_STATUS at this look */
+#define LK_CLOCK  4u /* 2: count of the clock lane, then red, blue and green */
+#define LK_RED    6u
+#define LK_BLUE   8u
+#define LK_GREEN  10u
 #define LK_OFS    12u /* 3: offsets the calibration found for the lanes 0 to 2 */
+#define LK_OFS_L2 14u
 #define LK_LOST   15u /* looks without a lock right after one with it */
 
+/* bits of LK_STATE */
 #define LK_NOW  0x01u /* locked at this look */
 #define LK_EVER 0x02u
 #define LK_BAND 0x04u /* a clock came that is outside the band */
@@ -289,9 +295,9 @@ static bool lk_look(void)
 	uint16_t clock = first_rxphy_count(FIRST_LANE_CLOCK);
 	bool ok = lk_lane(LK_CLOCK, FIRST_LANE_CLOCK, clock);
 
-	ok = lk_lane(LK_CLOCK + 2u, FIRST_LANE_RED, clock) && ok;
-	ok = lk_lane(LK_CLOCK + 4u, FIRST_LANE_BLUE, clock) && ok;
-	ok = lk_lane(LK_CLOCK + 6u, FIRST_LANE_GREEN, clock) && ok;
+	ok = lk_lane(LK_RED, FIRST_LANE_RED, clock) && ok;
+	ok = lk_lane(LK_BLUE, FIRST_LANE_BLUE, clock) && ok;
+	ok = lk_lane(LK_GREEN, FIRST_LANE_GREEN, clock) && ok;
 	lk_buf[LK_SEEN] = reg_rd(HDMIRX_VIDEO_SEEN_REG);
 	/* the bits below the flags are the decoder's CRC, which may be under way */
 	reg_wr(HDMIRX_VIDEO_SEEN_REG, lk_buf[LK_SEEN] | LK_SEEN_ALL);
@@ -299,7 +305,7 @@ static bool lk_look(void)
 	lk_buf[LK_STATUS] = reg_rd(HDMIRX_STATUS_REG);
 	lk_buf[LK_OFS] = reg_rd(RXPHY_OFS_L0_REG);
 	lk_buf[LK_OFS + 1u] = reg_rd(RXPHY_OFS_L1_REG);
-	lk_buf[LK_OFS + 2u] = reg_rd(RXPHY_OFS_L2_REG);
+	lk_buf[LK_OFS_L2] = reg_rd(RXPHY_OFS_L2_REG);
 	lk_buf[LK_STATE] &= LK_EVER | LK_BAND;
 	if (!ok)
 		return false;
@@ -370,7 +376,7 @@ static void in_look_all(uint16_t now)
 	if ((in_buf[CK_IRQ] & HDMIRX_DET_STABLE_IRQ_NO_CLOCK_MASK) != 0u || n < IN_WIN_LO ||
 	    n > IN_WIN_HI)
 		n = 0u;
-	settled = n != 0u && (uint16_t)(n + IN_SETTLED - in_last) <= 2u * IN_SETTLED;
+	settled = n != 0u && (uint16_t)(n + IN_SETTLED - in_last) <= IN_SETTLED + IN_SETTLED;
 	in_last = n;
 	if (settled) {
 		in_clock(now, n, was);

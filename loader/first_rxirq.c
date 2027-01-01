@@ -28,6 +28,7 @@
 #define RI_MAC      6u /* times the decoder's own flag was cleared */
 #define RI_N        7u
 
+/* bits of RI_STATE */
 #define RI_ARMED 0x01u /* at the end of this look INT0 was open */
 #define RI_EVER  0x02u /* it told of the detector at least once */
 #define RI_OFF   0x04u /* given up: too many without a source */

@@ -58,6 +58,10 @@ void first_link_request(uint8_t rq);
 
 /* DPCD 200-207, then 210-217 after first_link_state() */
 extern uint8_t XDATA first_link_seen[FIRST_LOOK_LEN];
+/* in it the status, DPCD 200-207, then the symbol errors of a lane, low byte first */
+#define FIRST_SEEN_LANES      2u /* 202: where the lanes' own status begins */
+#define FIRST_SEEN_ERR_LO(ln) ((uint8_t)(8u + ((ln) << 1)))
+#define FIRST_SEEN_ERR_HI(ln) ((uint8_t)(FIRST_SEEN_ERR_LO(ln) + 1u))
 
 /**
  * first_link_state() - the panel's link status and its symbol error counts since the last call

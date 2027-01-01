@@ -12,6 +12,7 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "loader/first_core.h"
+#include "lib/dpcd.h"
 #include "loader/first_look.h"
 #include "loader/first_link.h"
 #include "loader/first_colour.h"
@@ -24,9 +25,7 @@
 #define CO_T_CRC    0x40u /* a colour and its display CRC, read twice; a = place in co_colour */
 #define CO_T_SINK   0x41u /* DPCD 200-207, 210-217, a = 0: at the start, 1: at the end */
 #define CO_T_OFF    0x42u /* idle pattern again, display side off */
-#define CO_T_HOLD                                                        \
-	0x43u /* HOLD=1: white held, a = 0: a first count, 1: at the end \
-	       */
+#define CO_T_HOLD   0x43u /* HOLD=1: white held, a = 0: a first count, 1: at the end */
 
 /* with the backlight on (LIGHT=1, loader/first_light.c) */
 #define LI_STEP_S  3u /* seconds a colour */
@@ -52,40 +51,41 @@
  * display clock: crystal x (M + 2) / 4 x (1 - offset / 32768) = 205.343 MHz, for
  * 2208 x 1550 at 60 Hz
  */
-#define DPLL_M_V    0x3Bu /* M + 2 = 61, 218.350 MHz */
-#define DPLL_OFFS_H 0x07u /* 1952 of 32768 down */
-#define DPLL_OFFS_L 0xA0u /* 1952 of 32768 down */
-#define DPLL_LOOP_V 0x7Bu
-#define DPLL_CAL_V  0xA0u /* VCO default mode 2, calibration bypassed */
+#define CO_PLL_MUL    61u   /* 218.350 MHz */
+#define CO_PLL_M_LESS 2u    /* the register has the factor less 2 */
+#define DPLL_OFFSET   1952u /* of 32768, down */
+
 /* the waits of the second source (openbezel-fw display.c), longer than the first one's */
 #define DPLL_APPLY_MS  30u
 #define DPLL_LOCK_MS   8u
 #define DPLL_WDSET_MS  2u
 #define DPLL_SETTLE_MS 75u
 
-/* the stream at 2.7 Gb/s on four lanes (seq/video_on.tsv steps 5-42) */
+/*
+ * the stream at 2.7 Gb/s on four lanes (seq/video_on.tsv steps 5-42). worked out by hand,
+ * the transmitter counts the same
+ */
 #define CO_MVID 24921u /* 205.343 MHz / 270 MHz x 32768 */
-#define CO_TU   146u   /* seq/video_on.tsv steps 39, 40: 18 and 2 / 8 */
+#define CO_TU   146u   /* symbols of a transfer unit in 1 / 8: 18 and 2 / 8 */
 
 #define CO_FRAME_MS 50u /* no display V sync for this long = none at all */
 #define CO_LOCK_N   3u  /* frames before a new setting counts */
 #define CO_FRAMES   30u /* half a second, so 1 ms of the tick is 0.2 percent */
-#define CO_CRC_MS   2u  /* seq/display_freerun.tsv: the result is there after the V sync */
-#define CO_CRC_LEN  6u  /* P36.2D-32 */
-#define CO_COLOURS  6u
-#define CO_RGB      3u
-#define CO_LANES    4u
+#define CO_CRC_MS   2u  /* the result is there after the V sync */
+#define CO_CRC_LEN  (SCALER_DCRC_5_REG - SCALER_DCRC_0_REG + 1u)
+#define CO_COLOURS  6u /* as co_colour */
+#define CO_RGB      3u /* bytes of a colour */
+#define CO_LANES    DPCD_LANES_MAX
 #define CO_WHITE    4u /* place in co_colour */
 #if FIRST_LIGHT_IMAGE
 #define SILMA_FIRST_HOLD SILMA_FIRST_LIGHT
 #endif
 #define CO_HOLD_S     (SILMA_FIRST_HOLD + 0u) /* make WHITE_SECONDS: 900 = 15 minutes */
 #define CO_HOLD_EARLY (CO_HOLD_S / 15u)       /* a first count, should the rest not come */
-#define CO_SECOND     1000u                   /* ms */
+#define CO_SECOND     1000u                   /* ms, a look a second */
 /* bytes of the record of CO_T_HOLD, the counts stop at 255 */
 #define HO_S_H   0u /* seconds */
 #define HO_S_L   1u
-#define HO_LANES 0x77u /* two lanes with clock, equalisation and symbol lock */
 #define HO_VALID 0x80u /* the symbol error count is valid */
 #define HO_LINK  2u    /* reads with a lane or the alignment lost */
 #define HO_SYNC  3u    /* reads with the panel not in sync */
@@ -100,47 +100,50 @@
 #define HO_205   15u
 
 /* index and data of the display format port; the low byte of the H total loads the timing */
-#define DTG_HI(v) ((uint8_t)((v) >> 8))
-#define DTG_LO(v) ((uint8_t)((v) & 0xFFu))
-#define CO_DTG_N  27u
-static const uint8_t CODE co_dtg[CO_DTG_N][2] = {
-	{ 0x02u, CO_H_SYNC },          /* H sync end */
-	{ 0x03u, DTG_HI(CO_H_START) }, /* H background start */
-	{ 0x04u, DTG_LO(CO_H_START) }, /* H background start */
-	{ 0x09u, DTG_HI(CO_H_END) },   /* H background end */
-	{ 0x0Au, DTG_LO(CO_H_END) },   /* H background end */
-	{ 0x05u, DTG_HI(CO_H_START) }, /* H active start */
-	{ 0x06u, DTG_LO(CO_H_START) }, /* H active start */
-	{ 0x07u, DTG_HI(CO_H_END) },   /* H active end */
-	{ 0x08u, DTG_LO(CO_H_END) },   /* H active end */
-	{ 0x0Du, CO_V_SYNC },          /* V sync end */
-	{ 0x0Eu, DTG_HI(CO_V_START) }, /* V background start */
-	{ 0x0Fu, DTG_LO(CO_V_START) }, /* V background start */
-	{ 0x14u, DTG_HI(CO_V_END) },   /* V background end */
-	{ 0x15u, DTG_LO(CO_V_END) },   /* V background end */
-	{ 0x10u, DTG_HI(CO_V_START) }, /* V active start */
-	{ 0x11u, DTG_LO(CO_V_START) }, /* V active start */
-	{ 0x12u, DTG_HI(CO_V_END) },   /* V active end */
-	{ 0x13u, DTG_LO(CO_V_END) },   /* V active end */
-	{ 0x25u, 0u },                 /* no frame rate conversion */
-	{ 0x32u, DTG_HI(CO_H_REG) },   /* fixed last line */
-	{ 0x33u, DTG_LO(CO_H_REG) },   /* fixed last line */
-	{ 0x0Bu, DTG_HI(CO_V_WDOG) },  /* watchdog V total */
-	{ 0x0Cu, DTG_LO(CO_V_WDOG) },  /* watchdog V total */
-	{ 0x30u, DTG_HI(CO_V_FREE) },  /* free-run V total */
-	{ 0x31u, DTG_LO(CO_V_FREE) },  /* free-run V total */
-	{ 0x00u, DTG_HI(CO_H_REG) },   /* H total */
-	{ 0x01u, DTG_LO(CO_H_REG) },   /* and the timing is loaded */
+static const uint8_t CODE co_dtg[][2] = {
+	{ DTG_DH_SYNC_END_INDEX, CO_H_SYNC },
+	{ DTG_DH_BG_START_HI_INDEX, HI8(CO_H_START) },
+	{ DTG_DH_BG_START_INDEX, LO8(CO_H_START) },
+	{ DTG_DH_BG_END_HI_INDEX, HI8(CO_H_END) },
+	{ DTG_DH_BG_END_INDEX, LO8(CO_H_END) },
+	{ DTG_DH_ACT_START_HI_INDEX, HI8(CO_H_START) },
+	{ DTG_DH_ACT_START_INDEX, LO8(CO_H_START) },
+	{ DTG_DH_ACT_END_HI_INDEX, HI8(CO_H_END) },
+	{ DTG_DH_ACT_END_INDEX, LO8(CO_H_END) },
+	{ DTG_DV_SYNC_END_INDEX, CO_V_SYNC },
+	{ DTG_DV_BG_START_HI_INDEX, HI8(CO_V_START) },
+	{ DTG_DV_BG_START_INDEX, LO8(CO_V_START) },
+	{ DTG_DV_BG_END_HI_INDEX, HI8(CO_V_END) },
+	{ DTG_DV_BG_END_INDEX, LO8(CO_V_END) },
+	{ DTG_DV_ACT_START_HI_INDEX, HI8(CO_V_START) },
+	{ DTG_DV_ACT_START_INDEX, LO8(CO_V_START) },
+	{ DTG_DV_ACT_END_HI_INDEX, HI8(CO_V_END) },
+	{ DTG_DV_ACT_END_INDEX, LO8(CO_V_END) },
+	{ DTG_FRAME_RATE_CTRL_INDEX, 0u }, /* no frame rate conversion */
+	{ DTG_FIXED_LAST_LINE_HI_INDEX, HI8(CO_H_REG) },
+	{ DTG_FIXED_LAST_LINE_INDEX, LO8(CO_H_REG) },
+	{ DTG_DV_TOTAL_HI_INDEX, HI8(CO_V_WDOG) },
+	{ DTG_DV_TOTAL_INDEX, LO8(CO_V_WDOG) },
+	{ DTG_FREE_RUN_DV_TOTAL_HI_INDEX, HI8(CO_V_FREE) },
+	{ DTG_FREE_RUN_DV_TOTAL_INDEX, LO8(CO_V_FREE) },
+	{ DTG_DH_TOTAL_HI_INDEX, HI8(CO_H_REG) },
+	{ DTG_DH_TOTAL_INDEX, LO8(CO_H_REG) },
 };
+
+#define CO_DTG_N ARRAY_LEN(co_dtg)
 
 /*
  * black gives a CRC of zeros, the CRC is linear, so that white has to be red ^ green ^
  * blue. Black last: what the panel has when the video ends
  */
 static const uint8_t CODE co_colour[CO_COLOURS][CO_RGB] = {
-	{ 0x00u, 0x00u, 0x00u }, { 0xFFu, 0x00u, 0x00u }, { 0x00u, 0xFFu, 0x00u },
-	{ 0x00u, 0x00u, 0xFFu }, { 0xFFu, 0xFFu, 0xFFu }, { 0x00u, 0x00u, 0x00u },
+	{ 0u, 0u, 0u },     { U8_MAX, 0u, 0u },         { 0u, U8_MAX, 0u },
+	{ 0u, 0u, U8_MAX }, { U8_MAX, U8_MAX, U8_MAX }, { 0u, 0u, 0u },
 };
+
+/* bytes of co_rec_pll, of a record 42 as well, and of a record 3F */
+#define CO_PLL_N    12u
+#define CO_FRAMES_N 8u
 
 static uint8_t XDATA co_rec[FIRST_LOOK_LEN];
 
@@ -185,7 +188,7 @@ static void co_found(void)
 	co_rec[13] = reg_rd(CLK_DCLK_GATE1_REG);
 	co_rec[14] = reg_rd(SCALER_CAP_INPUT_CTRL_REG);
 	co_rec[15] = reg_rd(SCALER_DBUF_CTRL_REG);
-	first_core_rec(CO_T_CLOCK, 0u, FL_OK, co_rec, 16u);
+	first_core_rec(CO_T_CLOCK, 0u, FL_OK, co_rec, FIRST_LOOK_LEN);
 }
 
 /* the display PLL from off */
@@ -193,20 +196,21 @@ static void co_clock(void)
 {
 	reg_upd(DTG_DPLL_REF_REG, DTG_DPLL_REF_REF_SEL_MASK, DTG_DPLL_REF_REF_SEL_XTAL);
 	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_DOWN);
-	reg_upd(DTG_DPLL_CAL_REG, DTG_DPLL_CAL_CAL_MASK, DPLL_CAL_V);
-	reg_wr(DTG_DPLL_M_REG, DPLL_M_V);
+	reg_upd(DTG_DPLL_CAL_REG, DTG_DPLL_CAL_CAL_MASK, DTG_DPLL_CAL_CAL_MODE2_BYPASS);
+	reg_wr(DTG_DPLL_M_REG, CO_PLL_MUL - CO_PLL_M_LESS);
 	reg_wr(DTG_DPLL_MN_HI_REG, DTG_DPLL_MN_HI_MN_HI_APPLY_BY_N);
 	first_look_wait(DPLL_APPLY_MS);
 	reg_wr(DTG_DPLL_N_REG, DTG_DPLL_N_O_DIV1 | DTG_DPLL_N_N_N2);
 	reg_upd(DTG_DPLL_DIV_REG, DTG_DPLL_DIV_DIV_MASK, DTG_DPLL_DIV_DIV_DIV1);
-	reg_wr(DTG_DPLL_LOOP_REG, DPLL_LOOP_V);
+	/* the charge pump a step higher */
+	reg_wr(DTG_DPLL_LOOP_REG, DTG_DPLL_LOOP_LOOP_PUMP_2 + 1u);
 	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_UP);
 	first_look_wait(DPLL_LOCK_MS);
 	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_WDSET_MASK, DTG_DPLL_PWR_WDSET_SET);
 	first_look_wait(DPLL_WDSET_MS);
 	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_WDSET_MASK, DTG_DPLL_PWR_WDSET_IDLE);
-	reg_wr(DTG_DPLL_OFFSET_H_REG, DTG_DPLL_OFFSET_H_UP_DOWN_DOWN | DPLL_OFFS_H);
-	reg_wr(DTG_DPLL_OFFSET_L_REG, DPLL_OFFS_L);
+	reg_wr(DTG_DPLL_OFFSET_H_REG, DTG_DPLL_OFFSET_H_UP_DOWN_DOWN | HI8(DPLL_OFFSET));
+	reg_wr(DTG_DPLL_OFFSET_L_REG, LO8(DPLL_OFFSET));
 	reg_upd(DTG_DPLL_DDS_REG, DTG_DPLL_DDS_DDS_MASK, DTG_DPLL_DDS_DDS_ON);
 	reg_upd(DTG_DPLL_APPLY_REG, DTG_DPLL_APPLY_SPREAD_MASK | DTG_DPLL_APPLY_READY_MASK,
 		DTG_DPLL_APPLY_SPREAD_OFF | DTG_DPLL_APPLY_READY_OFF);
@@ -261,7 +265,7 @@ static void co_stream(void)
 	first_stream.tu = CO_TU;
 	first_stream_set();
 	for (i = 0u; i < sizeof(first_stream_seen); i++)
-		co_rec[12u + i] = first_stream_seen[i];
+		co_rec[CO_PLL_N + i] = first_stream_seen[i];
 }
 
 /* the refresh rate by the tick, from one V sync to another */
@@ -282,7 +286,7 @@ static void co_measure(void)
 	co_rec[5] = reg_rd(DTG_CTRL_REG);
 	co_rec[6] = reg_rd(EDPTX_ML_PAT_REG);
 	co_rec[7] = reg_rd(EDPTX_PG_FIFO_REG);
-	first_core_rec(CO_T_FRAMES, 0u, n == CO_FRAMES ? FL_OK : FL_SILENT, co_rec, 8u);
+	first_core_rec(CO_T_FRAMES, 0u, n == CO_FRAMES ? FL_OK : FL_SILENT, co_rec, CO_FRAMES_N);
 }
 
 static void co_crc(uint8_t i)
@@ -294,7 +298,7 @@ static void co_crc(uint8_t i)
 	co_set_colour(i);
 	for (k = 0u; k < CO_RGB; k++)
 		co_rec[k] = co_colour[i][k];
-	for (at = CO_RGB; at < CO_RGB + 2u * CO_CRC_LEN; at += CO_CRC_LEN) {
+	for (at = CO_RGB; at < CO_RGB + CO_CRC_LEN + CO_CRC_LEN; at += CO_CRC_LEN) {
 		if (co_frames(CO_LOCK_N) != CO_LOCK_N)
 			r = FL_SILENT;
 		first_look_wait(CO_CRC_MS);
@@ -302,14 +306,14 @@ static void co_crc(uint8_t i)
 			co_rec[at + k] = reg_rd(SCALER_DCRC_0_REG + k);
 	}
 	co_rec[15] = reg_rd(EDPTX_PG_FIFO_REG);
-	first_core_rec(CO_T_CRC, i, r, co_rec, 16u);
+	first_core_rec(CO_T_CRC, i, r, co_rec, FIRST_LOOK_LEN);
 }
 
 static void co_sink(uint8_t a)
 {
 	uint8_t r = first_link_state();
 
-	first_core_rec(CO_T_SINK, a, r, first_link_seen, 16u);
+	first_core_rec(CO_T_SINK, a, r, first_link_seen, FIRST_LOOK_LEN);
 }
 
 #if FIRST_LIGHT_IMAGE
@@ -348,8 +352,12 @@ static void co_light_off(void)
 #endif
 
 #if FIRST_HOLD_IMAGE || FIRST_LIGHT_IMAGE
-/* red ^ green ^ blue, as co_colour says */
-static const uint8_t CODE co_white_crc[CO_CRC_LEN] = { 0xC5u, 0xAEu, 0x1Du, 0u, 0u, 0u };
+/* a byte of the CRC of red, green and blue; white has all three in one */
+#define CO_WHITE_CRC0 (0x0Du ^ 0x51u ^ 0x99u)
+#define CO_WHITE_CRC1 (0x6Bu ^ 0x0Du ^ 0xC8u)
+#define CO_WHITE_CRC2 (0xB3u ^ 0x6Bu ^ 0xC5u)
+static const uint8_t
+	CODE co_white_crc[CO_CRC_LEN] = { CO_WHITE_CRC0, CO_WHITE_CRC1, CO_WHITE_CRC2, 0u, 0u, 0u };
 
 /* its own function: the write gate has to see where a write goes */
 static void co_put(uint8_t at, uint8_t v)
@@ -377,14 +385,14 @@ static void co_hold_look(void)
 	if (first_link_state() != FL_OK) {
 		co_count(HO_AUX);
 	} else {
-		if (first_link_seen[2] != HO_LANES || first_link_seen[3] != HO_LANES ||
-		    (first_link_seen[4] & 1u) == 0u)
+		if (first_link_seen[2] != DPCD_LANE01_DONE ||
+		    first_link_seen[3] != DPCD_LANE23_DONE || (first_link_seen[4] & 1u) == 0u)
 			co_count(HO_LINK);
 		if ((first_link_seen[5] & 1u) == 0u)
 			co_count(HO_SYNC);
 		for (i = 0u; i < CO_LANES; i++) /* a count without its valid bit counts as well */
-			if (first_link_seen[8u + 2u * i] != 0u ||
-			    first_link_seen[9u + 2u * i] != HO_VALID)
+			if (first_link_seen[FIRST_SEEN_ERR_LO(i)] != 0u ||
+			    first_link_seen[FIRST_SEEN_ERR_HI(i)] != HO_VALID)
 				co_count(HO_ERR + i);
 		co_rec[HO_204] = first_link_seen[4];
 		co_rec[HO_205] = first_link_seen[5];
@@ -422,9 +430,9 @@ static void co_hold(void)
 		co_hold_look();
 		co_next();
 		if (FIRST_HOLD_IMAGE && s == CO_HOLD_EARLY) /* no room in the log with LIGHT=1 */
-			first_core_rec(CO_T_HOLD, 0u, FL_OK, co_rec, 16u);
+			first_core_rec(CO_T_HOLD, 0u, FL_OK, co_rec, FIRST_LOOK_LEN);
 	}
-	first_core_rec(CO_T_HOLD, 1u, FL_OK, co_rec, 16u);
+	first_core_rec(CO_T_HOLD, 1u, FL_OK, co_rec, FIRST_LOOK_LEN);
 	co_light_off();
 }
 #else
@@ -439,7 +447,7 @@ static void co_off(void)
 
 	first_stream_idle();
 	r = first_link_state();
-	for (i = 0u; i < 8u; i++) /* 200-207 */
+	for (i = 0u; i < DPCD_STATUS_LEN; i++)
 		co_rec[i] = first_link_seen[i];
 	reg_wr(SCALER_DCRC_CTRL_REG,
 	       SCALER_DCRC_CTRL_POINT_AFTER_DDITHER | SCALER_DCRC_CTRL_START_STOP);
@@ -450,7 +458,7 @@ static void co_off(void)
 	co_rec[9] = reg_rd(DTG_CTRL_REG);
 	co_rec[10] = reg_rd(DTG_DPLL_PWR_REG);
 	co_rec[11] = reg_rd(DTG_DPLL_DDS_REG);
-	first_core_rec(CO_T_OFF, 0u, r, co_rec, 12u);
+	first_core_rec(CO_T_OFF, 0u, r, co_rec, CO_PLL_N);
 }
 
 void first_colour(void)
@@ -463,7 +471,7 @@ void first_colour(void)
 	if (co_frames(CO_LOCK_N) == CO_LOCK_N) {
 		co_stream();
 		co_rec_pll();
-		first_core_rec(CO_T_CLOCK, 1u, FL_OK, co_rec, 16u);
+		first_core_rec(CO_T_CLOCK, 1u, FL_OK, co_rec, FIRST_LOOK_LEN);
 		first_stream_video();
 		(void)co_frames(CO_LOCK_N);
 		co_sink(0u);
@@ -474,7 +482,7 @@ void first_colour(void)
 		co_sink(1u);
 	} else { /* the display clock or its timing does not run: no video */
 		co_rec_pll();
-		first_core_rec(CO_T_CLOCK, 1u, FL_SILENT, co_rec, 12u);
+		first_core_rec(CO_T_CLOCK, 1u, FL_SILENT, co_rec, CO_PLL_N);
 	}
 	co_off();
 }

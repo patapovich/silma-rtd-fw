@@ -46,10 +46,11 @@
  * (the two differ in lane map and polarity only). The lanes lock with
  * them in both orientations, pin assignment C (E was not run).
  *
- * Pin assignment D is C with logical lanes 0 and 1 only, on the same pins (physical lanes
- * 3 and 2 on CC1, 1 and 0 on CC2); the source's USB 3 is on the other two pairs. The board has
- * no USB 3 behind the port, so the PHY stays in its four lane mode and those two pairs
- * receive without a termination: the source finds no USB 3 device there and nothing drives them.
+ * Pin assignment D is C with logical lanes 0 and 1 only, on the same pins (physical lanes 3 and 2
+ * on CC1; 1 and 0 on CC2); the source's USB 3 is on the other two pairs.
+ * The board has no USB 3 behind the port, so the PHY stays in its four lane mode and those
+ * two pairs receive without a termination: the source finds no USB 3 device there and nothing
+ * drives them.
  *
  * At the same moment the AUX pair on the SBU contacts follows the plug: AUX+ and AUX- change
  * contacts when it is turned over, and pin assignment E has them the other way round than C. The

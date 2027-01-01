@@ -14,11 +14,11 @@
 #include "loader/first_light.h"
 
 #define LI_T_LIGHT 0x44u /* record number after those of loader/first_colour.c */
-#define LI_REC_N   8u
+#define LI_REC_N   8u    /* its bytes */
 
-#define LI_PWM_N  0xE8u /* 14.318 MHz / 233 / 256 = 240 Hz, four times the frame rate */
-#define LI_DUTY   0x7Fu /* half, what the factory firmware starts with */
-#define LI_PWM_MS 20u   /* T14, T15 >= 10 ms: PWM around the enable */
+#define LI_PWM_DIV 233u /* 14.318 MHz / 233 / 256 = 240 Hz, four times the frame rate */
+#define LI_DUTY    127u /* half, what the factory firmware starts with */
+#define LI_PWM_MS  20u  /* T14, T15 >= 10 ms: PWM around the enable */
 
 static uint8_t XDATA li_rec[LI_REC_N];
 
@@ -39,12 +39,12 @@ void first_light_rec(uint8_t a)
 void first_light_on(void)
 {
 	reg_upd(MCU_PWM45_DIV2_HI_REG, MCU_PWM45_DIV2_HI_PWM5_DIV2_HI_MASK, REG_FIELDS_OFF);
-	reg_wr(MCU_PWM5_DIV2_LO_REG, LI_PWM_N);
+	reg_wr(MCU_PWM5_DIV2_LO_REG, LI_PWM_DIV - 1u);
 	reg_upd(MCU_PWM_CLK_STAGE_REG, MCU_PWM_CLK_STAGE_PWM5_STAGE2_MASK,
 		MCU_PWM_CLK_STAGE_PWM5_STAGE2_DIV2);
 	reg_upd(MCU_PWM_DUTY_WIDTH_REG, MCU_PWM_DUTY_WIDTH_PWM5_DUTY_8BIT_MASK,
 		MCU_PWM_DUTY_WIDTH_PWM5_DUTY_8BIT_BITS8);
-	reg_wr(MCU_PWM5_DUTY_HI_REG, LI_DUTY);
+	reg_wr(MCU_PWM5_DUTY_HI_REG, LO8(LI_DUTY));
 	reg_upd(MCU_PWM_ENABLE_REG, MCU_PWM_ENABLE_PWM5_EN_MASK, MCU_PWM_ENABLE_PWM5_EN_ON);
 	reg_wr(BOARD_PIN_BL_PWM_FN_REG, BOARD_PIN_BL_PWM_FN);
 	first_look_wait(LI_PWM_MS);

@@ -39,8 +39,8 @@ load_late_ms	1	ms of the main loop pass before a page load's handler call that d
 text_step_us	1900	us, upper bound of a page step that puts one tile of a text together (osd_text_tile) at 0 / 90 / 270; at 180 the turned tile is meas_page_step_cyc
 meas_text_step_cyc	33253	cycles, emu2: the slowest page step of every page at 0, 90 and 270 (page signal at 90), interrupts not counted, DEBUG DP image
 meas_text_step_lines	109	16 B code lines, emu2: what that step touched
-meas_page_step_cyc	29888	cycles, emu2: the page step of every page at 180 that takes longest with its code lines (page start1), interrupts not counted, DEBUG DP image; the most cycles, 35263, are a step of the page signal with 78 lines, 1842 us
-meas_page_step_lines	183	16 B code lines, emu2: what that step touched
+meas_page_step_cyc	25515	cycles, emu2: the page step of every page at 180 that takes longest with its code lines (page start1), interrupts not counted, DEBUG DP image; the most cycles, 29163, are a step of the page system with 76 lines, 1558 us; until 2027-01-01 a tile was turned in its buffer first: 29888 and 35263
+meas_page_step_lines	184	16 B code lines, emu2: what that step touched
 ready_us	3000	us, upper bound of osd_page_ready (svc_osd page_waits, no edge wait in that call): the page directory, the bars and the pill in their places, off, and what osd_page_unshut writes, read
 unshut_us	800	us, upper bound of osd_page_unshut after osd_page_ready (the new page of a page change, after the edge wait of fade_edge_wait_ms, 4.8 ms together): port writes only
 boot_nonreset_writes	1	off-state writes before the first page (svc_osd build(), osd_setup; not at EV_START, which runs before the group-A ready check: emu2 E1a.3, 2026-12-14) whose value differs from the reset value

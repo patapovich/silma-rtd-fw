@@ -301,7 +301,8 @@ what can be measured. Timings of the VESA list that the panel shows and that sha
 
 The table is `spec/vga/modes.tsv` (`make vgamodes` writes `lib/vga_rows.h`), the search `lib/vga_mode.c`. Its column `standard`
 says where a timing comes from; the one row without a standard was measured. A row is a candidate
-within 1.0 kHz, 1.0 Hz and 2 lines; the candidate with the nearest polarity and sync widths wins.
+within 1.0 kHz, 1.0 Hz and 2 lines (two factory files take a row up to 1.0 to 1.3 kHz away, and have no such
+limit for the lines: theirs stays the same mode with 14 lines more, ours asks the formulas then); the candidate with the nearest polarity and sync widths wins.
 
 A timing in no row is not guessed at full size: the generalized formulas (CVT, GTF) give clocks in a line from line rate,
 lines and polarity, and the adjustment checks the width. CVT names the aspect by its V width; GTF does not, there the

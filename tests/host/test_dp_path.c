@@ -313,7 +313,6 @@ void measure_watch_dp_go(void)
 
 /* ---- the rest of the image */
 struct svc_in_timing XDATA svc_in_dp;
-const struct panel_profile CODE panel;
 /* a capability stream: the count, address 0x00000, revision 1.2, HBR2, 4 lanes; its end */
 const uint8_t CODE board_dpcd_caps[] = { 3u, 0u, 0u, 0u, 0x12u, 0x14u, 0xC4u, 0u };
 const uint8_t SEQ_CODE seq_dp_aux_setup[1];
@@ -357,16 +356,6 @@ uint8_t seq_run(const uint8_t SEQ_CODE *table, const uint8_t XDATA *params,
 	(void)params;
 	(void)ctx;
 	return SEQ_DONE;
-}
-
-uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
-			   const struct policy_panel XDATA *pan, struct mode_decision XDATA *out)
-{
-	(void)in;
-	(void)aspect;
-	(void)pan;
-	(void)out;
-	return E_OK;
 }
 
 void typec_setup(void)

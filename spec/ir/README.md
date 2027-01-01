@@ -28,6 +28,8 @@ first. A held key sends a repeat code (burst 9 ms, space 2.25 ms, burst) every 1
 
 The extended NEC form (16-bit address, no inverse) is counted as a foreign remote.
 
+### From the published driver
+
 What a published driver of the same block adds (`PUB:bpi-w2/rtk_irda.c@6e6aefc3`; same registers, other chip, none of it tried here):
 
 - `IR_SAMPLE_*` hold the crystal clocks of a sample minus 1, 20 us there too. The time in which the block still looks for the
@@ -35,6 +37,32 @@ What a published driver of the same block adds (`PUB:bpi-w2/rtk_irda.c@6e6aefc3`
 - The six window registers that the maker sets are lower limits, 70 to 80 % of the nominal time; it leaves the upper limits open.
 - Raw store: a read gives one-bit samples, the oldest in the highest bit.
 - Its repeat window is 250 ms, the time chosen below.
+- It clears the flag first and reads the code after it ("Two codes in the store").
+- It cuts four registers of the filter and the sample store in another way: fewer bits in `IR_DEBOUNCE`, `IR_RAW_LEVEL` and `IR_RAW_FILL`, and a
+  write enable beside the threshold and the stop bit. On this chip every bit of the first two holds what is written, and both values change
+  without such an enable, so the rows here stay as they are.
+
+Kept for later, nothing here needs it today (`PUB:bpi-w2/rtk_irda.c@6e6aefc3`; the windows marked B from the boot loader,
+`PUB:bpi-w2/ir.c@6e6aefc3`):
+
+- **Start**: the reset of the decoder (`IR_RESET`) is the first write, before any window. Here the unit is switched off first, as
+  in the factory firmware.
+- **Before power saving** the store is emptied: as long as the flag is up, clear it and read a code; then the interrupt goes off. Needed
+  once the decoder stays on while the display sleeps: an old code would count as a key press at the wake.
+- **Other protocols**, shortest times in samples of 20 us (leading burst and leader space in 4 samples):
+
+| protocol | leading burst | burst | space 0 | space 1 | leader space | filter | more |
+|---|---|---|---|---|---|---|---|
+| RC6, B | 26 | 14 | 14 | 14 | 8 | 2 | no repeat code |
+| RC6, the reference build | 30 | 16 | 16 | 16 | 9 | 1 | longest times open; trailer 40, gap 79 ms |
+| RC5, B | 0 | 35 | 35 | 35 | 0 | 0 | phase coded, no leading burst |
+| Sony, B | 24 | 24 | 24 | 48 | 6 | 1 | the burst carries the bit (`IR_CTRL` mark_adjust), 12 bits |
+
+  The two RC6 rows are the same protocol at 90 % and 78 % of its leading burst of 2.67 ms. The boot loader's RC6 set-up was
+  made for another clock than its NEC one, so its unit is less sure.
+- **Recording an unknown remote**: samples of 40 us, the filter's clock 20 us, stop after 5000 samples (0.2 s) without a change, flag at 16 reads
+  in the store, unit on together with the sample store, both of its interrupts and the bit order bit. A decoder in software then
+  counts runs of equal samples. It is the one set-up of the sample store known to have worked.
 
 ## Windows
 
@@ -48,8 +76,17 @@ of the two spaces and of the two leader spaces never overlap (checked by the gen
 ## No interrupt
 
 The key sample (every 10 ms, `spec/keys/timing.tsv` debounce_period) polls `IR_STATUS` data_valid. A code takes at least
-67 ms, a repeat code comes every 108 ms and the decoder stores two codes, so no code is lost, and the interrupt handlers
-stay as they are.
+67 ms, a repeat code comes every 108 ms and the decoder stores two codes, so no code is lost while the main loop runs, and the
+interrupt handlers stay as they are.
+
+### Two codes in the store
+
+When the main loop is away longer than that (a flash erase stops the core for up to 0.3 s), two codes wait. The poll takes one,
+the next poll the other. The registers B4 to B7 are the read port of the store, so a read frees a place;
+when the flag comes up for the second code is not known. The factory firmware reads and then clears, which
+loses the second code if the read itself raises the flag again. The published driver clears and then reads, also in a loop
+until the flag stays down. Silma does the same: right for one code and for two in every form of the store that lets both firmwares
+of the maker work (`tests/host/test_ir_poll.c`; emu2 `models/ir_dec.py` pop and flag). A third code is lost in the chip.
 
 The factory firmware drops a code when too_long is set. The poll reads the flags up to 10 ms after the code, when the
 silence after it may have set too_long already, so the flag alone drops nothing here: the two inverse pairs
@@ -64,7 +101,7 @@ decide. After a code whose pairs do not fit, the decoder is reset like in the fa
 | start 3 | pin 22 function 0x05 (rule PIN.IR) |
 | start 4 | unit on, last (register database) |
 | stop | unit off; pin 22 keeps 0x05, an input like its reset function |
-| code | read `IR_DATA0` to `IR_DATA3`, then `IR_DATA_EXT0` to `IR_DATA_EXT3` as the factory firmware does (which read frees the store is not known), then clear every flag |
+| code | clear every flag, then read `IR_DATA0` to `IR_DATA3` and `IR_DATA_EXT0` to `IR_DATA_EXT3`, the bytes in the order of the factory firmware (which read frees the store is not known) |
 
 The clock gate `IR_CLK_GATE` stays at its reset value: neither firmware writes it.
 

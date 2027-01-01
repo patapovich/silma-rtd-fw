@@ -1,0 +1,103 @@
+key	value	tables	class	expr	right	basis
+P7[AC].1A.cdr_en	0x03	*	named	LANES0_1	factory	the factory firmware of this board writes it in the same step
+P7[AC].1A.cdr_en	0x07	*	named	LANES0_2	factory	the factory firmware of this board writes it in the same step
+P7[AC].1A.rx_en	0x0F	*	named	ALL_ON	factory	the factory firmware of this board writes it in the same step
+P7[AC].1E.cp_sel	0x02	*	named	PF2	factory	the factory firmware of this board writes it in the same step
+P7[AC].1E.rs_sel	0x06	*	named	KOHM16	factory	the factory firmware of this board writes it in the same step, with 8 kOhm more
+P7[AC].1E.rs_sel	0x03	*	named	KOHM12	factory	the factory firmware of this board writes it in the same step above 200 MHz, also the reset value; without effect there, lane 2 is not the reference path
+P7[AC].21.tap_en	0x1F	*	named	ALL_ON	factory	the factory firmware of this board writes it in the same step
+P7[AC].26.range	0x03	*	named	UA75	factory	the factory firmware of this board writes it in the same step
+P7A.2B.analog_cdr_l10	0x03	*	named	LANES0_1	factory	the factory firmware of this board writes it in the same step
+P7C.2A.analog_cdr_l10	0x03	*	named	LANES0_1	factory	the factory firmware of this board writes it in the same step
+P7A.2D.adapt_time	0x02	*	open	-	factory	the factory firmware of this board writes it in the same step; no source of this chip gives the unit, a later sister chip has (code + 1) x 0.64 us in a wider field. Would settle it: the time from the closed loop to the first change of a tap, read back at two codes
+P7C.2C.adapt_time	0x02	*	open	-	factory	the factory firmware of this board writes it in the same step; no source of this chip gives the unit, a later sister chip has (code + 1) x 0.64 us in a wider field. Would settle it: the time from the closed loop to the first change of a tap, read back at two codes
+P7A.30.vcm	0x03	*	named	HALF_VDD	factory	the factory firmware of this board writes it in the same step
+P7C.2C.vcm	0x03	*	named	HALF_VDD	factory	the factory firmware of this board writes it in the same step
+P7[AC].31.cp_current	0x0C	*	named	UA37_5	factory	the factory firmware of this board writes it in the same step up to 200 MHz
+P7[AC].31.cp_current	0x05	*	named	UA16_5	factory	the factory firmware of this board writes it in the same step above 200 MHz
+P7[AC].31.cp_current	0x0A	*	named	UA31_5	factory	the factory firmware of this board doubles the code of 16.5 uA while the loop locks
+P7[AC].31.loop_r	0x04	*	named	KOHM4	factory	the factory firmware of this board writes it in the same step up to 200 MHz, also the reset value
+P7[AC].31.loop_r	0x05	*	named	KOHM6	factory	the factory firmware of this board writes it in the same step above 200 MHz
+P7[AC].[ABC]0.gain_step	0x02	*	named	QUARTER	factory	the factory firmware of this board writes it in the same step
+P7[AC].[ABC]3.servo_init	0x10	*	computed	RX_SERVO_START	factory	the factory firmware of this board writes it in the same step
+P7[AC].[ABC]4.tap0_init	0x0F	*	computed	RX_TAP0_START	factory	the factory firmware of this board writes it in the same step
+P7[AC].[ABC]9.vth_init	0x04	*	computed	RX_VTH_START	factory	the factory firmware of this board writes it in the same step
+P7[AC].[ABC]A.load	0xFF	*	named	ALL	factory	the factory firmware of this board writes it in the same step
+P7[AC].[ABC]A.load	0x20	*	named	SERVO	factory	the factory firmware of this board writes it in the same step above 200 MHz
+P7[AC].E2.tap0	0x02	*	named	DIV256	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[AC].E4.servo	0x02	*	named	DIV256	factory	the factory firmware of this board writes it in the same step
+P7[AC].E5.le1	0x02	*	named	DIV256	factory	the factory firmware of this board writes it in the same step
+P7[AC].E5.le2	0x06	*	named	OFF	factory	the factory firmware of this board writes it in the same step
+P7[AC].FA.le_gain	0x06	*	named	OFF	factory	the factory firmware of this board writes it in the same step
+P7[AC].E6.tap0_max	0x15	*	computed	RX_TAP0_MAX	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[AC].E8.tap2_max	0x0A	*	computed	RX_TAP2_MAX	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[AC].E8.tap2_min_hi	0x01	*	computed	RX_TAP2_MIN >> 2	factory	the factory firmware of this board writes it in the same step
+P7[AC].E9.tap2_min_lo	0x02	*	computed	RX_TAP2_MIN & 3	factory	the factory firmware of this board writes it in the same step
+P7[AC].EA.tap3_min	0x03	*	computed	RX_TAP3_MIN	factory	the factory firmware of this board writes it in the same step
+P7[AC].EB.tap4_min	0x03	*	computed	RX_TAP4_MIN	factory	the factory firmware of this board writes it in the same step
+P7[AC].EC.servo	0x28	*	computed	RX_SERVO_DIV	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[AC].EC.vth_hi	0x03	*	computed	RX_VTH_DIV >> 2	factory	the factory firmware of this board writes it in the same step
+P7[AC].ED.vth_lo	0x03	*	computed	RX_VTH_DIV & 3	factory	the factory firmware of this board writes it in the same step
+P7[AC].ED.tap	0x0A	*	computed	RX_TAP_DIV	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[AC].EF.tap0_low	0x0A	*	computed	RX_TAP0_LOW	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[AC].F9.vth_max	0x06	*	computed	RX_VTH_MAX	factory	the factory firmware of this board writes it in the same step
+P00.70.hb_end	0x0F	*	computed	MEAS_WIN_END >> 8	unproven	as on the RL6492; that this board's factory firmware writes it too was not seen in its image: the whole scale, minus the first two columns
+P00.71.hb_sta	0x02	*	computed	MEAS_WIN_H_START	unproven	as on the RL6492; that this board's factory firmware writes it too was not seen in its image: the whole scale, minus the first two columns
+P00.72.hb_end	0xFF	*	computed	MEAS_WIN_END & 0xFF	unproven	as on the RL6492; that this board's factory firmware writes it too was not seen in its image: the whole scale, minus the first two columns
+P00.73.vb_end	0x0F	*	computed	MEAS_WIN_END >> 8	unproven	as on the RL6492; that this board's factory firmware writes it too was not seen in its image: the whole scale, minus the first two columns
+P00.75.vb_end	0xFF	*	computed	MEAS_WIN_END & 0xFF	unproven	as on the RL6492; that this board's factory firmware writes it too was not seen in its image: the whole scale, minus the first two columns
+P00.7B.autosod_step_num	0x1F	*	computed	AUTO_PHASE_STEPS - 1	factory	the factory firmware of this board writes it in the same step
+P00.10.in_sel	0x03	*	named	FORMAT_CONV	measured	the reset value; the only code the chip uses; pictures on this board with it
+P30.01.time_clk_sel	0x03	*	named	CLK16384	factory	the factory firmware of this board writes it in the same step
+P55.03.kvco	0x02	*	named	LARGE_CCO	factory	the factory firmware of this board writes it in the same step
+P55.0D.lpf_r	0x07	*	named	KOHM17	factory	the factory firmware of this board writes it in the same step, also the reset value
+P55.0D.cp	0x0E	*	named	UA19	factory	the factory firmware of this board writes it in the same step, also the reset value; 18.75 uA
+P55.36.pd	0x02	*	named	WEAK	factory	the factory firmware of this board writes it in the same step, also the reset value
+P55.5D.duty	0x1F	*	named	ALL_HL_4_6	factory	the factory firmware of this board writes it in the same step, also the reset value
+P55.70.pi	0x03	*	named	UA12	factory	the factory firmware of this board writes it in the same step; 12.5 uA
+P9C.00.lanes	0x0F	*	named	FOUR	factory	the factory firmware of this board writes it in the same step, also the reset value
+P9C.73.half_ms_hi	0x01	*	computed	HPD_HALF_MS_CLK >> 8	differs	from the factory firmware of the RL6492 board; this board's factory firmware leaves the 0.5 ms timer at its reset value, 0x34B. The panel is found with it on this board; the two were not compared there
+P9C.74.byte	0xA5	*	computed	HPD_HALF_MS_CLK & 0xFF	differs	from the factory firmware of the RL6492 board; this board's factory firmware leaves the 0.5 ms timer at its reset value, 0x34B. The panel is found with it on this board; the two were not compared there
+P9C.73.ms_hi	0x0D	*	computed	HPD_MS_CLK >> 8	factory	the factory firmware of this board writes it in the same step
+P9C.75.byte	0x2C	*	computed	HPD_MS_CLK & 0xFF	factory	the factory firmware of this board writes it in the same step
+P9C.78.byte	0xC5	*	computed	HPD_10MS_CLK >> 8	differs	from the factory firmware of the RL6492 board; this board's factory firmware puts the 2 ms of the 1 ms timer, 0xD2C, here too. The panel is found with it on this board; the two were not compared there
+P9C.79.byte	0xBD	*	computed	HPD_10MS_CLK & 0xFF	differs	from the factory firmware of the RL6492 board; this board's factory firmware puts the 2 ms of the 1 ms timer, 0xD2C, here too. The panel is found with it on this board; the two were not compared there
+P00.F5.m	0x40	*	computed	MEM_PLL_TIMES - 2	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared
+P00.F7.r	0x03	*	named	KOHM13	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared; the reset value
+P00.F7.c	0x03	*	named	PF66	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared; the reset value
+P00.F7.pump	0x04	*	named	UA12_5	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared
+P00.F9.band	0x02	*	named	BAND2	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared
+P00.FA.offset	0x08	*	computed	MEM_PLL_LOWER >> 8	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared
+P00.FB.offset	0xCD	*	computed	MEM_PLL_LOWER & 0xFF	measured	the memory answers without a fault on the board; the factory firmware of this board reckons its memory clock at run time, so its value was not compared
+P00.FD.volt	0x02	*	named	MV1200	measured	the memory answers without a fault on the board; the reset value
+P04.A1.read	0x03	*	named	CLK3	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.A1.write	0x03	*	named	CLK3	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.A2.cas	0x03	*	named	CLK3	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.A2.burst	0x03	*	named	BURST8	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step
+P04.A3.time	0x0D	*	computed	MEM_REFRESH_CLK	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.A4.close_time	0x03	*	computed	MEM_CLOSE_CLK	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.A5.cas	0x02	*	named	CLK1_5	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step
+P04.A7.every	0x0D	*	computed	MEM_REFRESH_UNITS	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step
+P04.AA.slots	0xFF	*	named	ALL	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.AB.slots	0x20	*	named	SLOT5	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.AC.slots	0x44	*	named	SLOTS2_6	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step
+P04.AE.slots	0x88	*	named	SLOTS3_7	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step
+P04.B7.kind	0x02	*	named	DEEP	factory	the factory firmware of this board writes it in the same step
+P04.BD.len	0x02	*	computed	MEM_PORT_BYTES / MEM_BURST_BYTES	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value. That the unit is one burst of each data chip is a belief: the vendor code has 1 for two chips and 4 for bursts of 4, 32 bytes each time
+P04.C9.time	0x02	*	computed	MEM_STOP_CLK	differs	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value; the register database asks for more than 2
+P04.CA.time	0x02	*	computed	MEM_STOP_WAIT_CLK	factory	the memory answers without a fault on the board; the factory firmware of this board writes it in the same step, also the reset value
+P04.D9.hold	0x02	*	open	-	measured	the reset value of the chip, the factory firmware leaves it; the delay search of the board ran with it. The scale is not known. Would settle it: the measured half clock (P04.DA, DC, F7) at two codes
+P04.DB.hold	0x02	*	open	-	measured	the reset value of the chip, the factory firmware leaves it; the delay search of the board ran with it. The scale is not known. Would settle it: the measured half clock (P04.DA, DC, F7) at two codes
+P04.F6.hold	0x02	*	open	-	measured	the reset value of the chip, the factory firmware leaves it; the delay search of the board ran with it. The scale is not known. Would settle it: the measured half clock (P04.DA, DC, F7) at two codes
+P16.15.hs_delta	0x05	*	named	CLK16	factory	the factory firmware of this board writes it in the same step
+P16.15.hs_pulse_delta	0x05	*	named	CLK16	factory	the factory firmware of this board writes it in the same step
+P16.15.vs_delta	0x03	*	named	LINES4	factory	the factory firmware of this board writes it in the same step
+P31.00.path0_input	0x05	*	named	HDMI_D2	factory	the factory firmware of this board writes it in the same step
+P55.0E.ldo_*	0x07	*	named	MV2000	factory	the factory firmware of this board writes it in the same step, also the reset value
+P7[12].A7.lanes	0x0F	*	named	ALL_ON	factory	the factory firmware of this board writes it in the same step
+P7A.18.level	0x08	*	named	HDMI	factory	the factory firmware of this board writes it in the same step for a 100 Ohm pair; 5 for a 90 Ohm pair; the ohms of a code are not known
+P7C.18.level	0x09	*	named	HDMI	factory	the factory firmware of this board writes it in the same step for a 100 Ohm pair; 6 for a 90 Ohm pair; the ohms of a code are not known
+P7[AC].19.cm_level	0x06	*	named	HDMI	factory	the factory firmware of this board writes it in the same step; the ohms of a code are not known
+P7[AC].1A.rx_en	0x08	*	named	CLOCK_ONLY	factory	the factory firmware of this board writes it in the same step
+P7[BC].00.rst_n	0x07	*	named	ALL_ON	factory	the factory firmware of this board writes it in the same step
+P9C.A0.lanes	0x03	*	named	LANES_4	factory	the factory firmware of this board writes it in the same step, also the reset value

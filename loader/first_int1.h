@@ -7,8 +7,8 @@
 #include "port/compiler.h"
 
 /*
- * first_int1_look: 1 = the core saw INT1 asserted at this step, with no host on the slave and none
- * of its interrupts on
+ * first_int1_look: 1 = the core saw INT1 asserted at this step, with no host on the slave
+ * and none of its interrupts on
  */
 #define I1_AS_SET   0x01u /* as dbgslave_init() leaves it */
 #define I1_NO_DDC   0x02u /* the DDC class routed away: only the line itself is left */

@@ -54,7 +54,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 53	RMW	P7A:0x7A1F	0x30	-	-	derived	predivider of the CMU	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.1F.prediv_sel	prediv	-
 54	W	P7A:0x7A20	-	-	-	derived	divider N of the CMU	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.20	divn	-
 55	RMW	P7A:0x7A21	0x07	-	-	derived	output divider	row of the clock (spec/chip/rl6432/rxphy_rows.tsv)	-	-	main	P7A.21.rate_div	rate_div	-
-56	RMW	P7A:0x7A44	0xE0	-	-	derived	rate of the digital clock recovery	row of the clock (spec/chip/rl6432/rxphy_rows.tsv); the same number as rate_div	-	-	main	P7A.44.rate	rate_sel	-
+56	RMW	P7A:0x7A44	0xE0	-	-	derived	rate of the digital clock recovery	row of the clock (spec/chip/rl6432/rxphy_rows.tsv); the same number as rate_div	-	-	main	P7A.44.rate	cdr_rate	-
 57	RMW	P7A:0x7A0E	0x01	0x00	-	const	clock out low	-	-	-	main	P7A.0E.clk_out_manual	-	-
 58	RMW	P7A:0x7A10	0x01	0x00	-	const	equaliser ready low	-	-	-	main	P7A.10.manual_en	-	-
 59	RMW	P7A:0x7A11	0x01	0x00	-	const	data ready low	-	-	-	main	P7A.11.manual_en	-	-

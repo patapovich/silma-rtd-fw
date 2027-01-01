@@ -9,6 +9,7 @@
  */
 #include "board.h"
 #include "chip_fields.h"
+#include "chip_rxphy.h"
 #include "hal/delay.h"
 #include "hal/reg.h"
 #include "loader/first_input.h"
@@ -35,45 +36,68 @@ struct rp_band {
 #define RP_CMU_TOP     7409u
 #define RP_IS_ANALOG() (rp_b->top > RP_CMU_TOP)
 
+/* the other bands, the highest count (26.984 kHz each) of a row */
+#define RP_TOP_37M5 1390u
+#define RP_TOP_70M  2594u
+#define RP_TOP_75M  2779u
+#define RP_TOP_100M 3705u
+#define RP_TOP_150M 5555u
+#define RP_TOP_250M 9261u
+
+/* a row: its highest count, then the values of spec/chip/rl6432/rxphy_rows.tsv by their names */
+#define RP_BAND(top, row)           \
+	{ top,                      \
+	  RXPHY_##row##_REF_DIV,    \
+	  RXPHY_##row##_CDR_DIV,    \
+	  RXPHY_##row##_PREDIV,     \
+	  RXPHY_##row##_DIVN,       \
+	  RXPHY_##row##_RATE_DIV,   \
+	  RXPHY_##row##_KP,         \
+	  RXPHY_##row##_ADAPT,      \
+	  RXPHY_##row##_LE_INIT,    \
+	  RXPHY_##row##_TAP1_INIT,  \
+	  RXPHY_##row##_MODE,       \
+	  RXPHY_##row##_TAP1_LIMIT, \
+	  RXPHY_##row##_DELAY,      \
+	  RXPHY_##row##_LOAD }
+
 /* spec/first.md "The bands", to 37.5, 70, 75, 100, 150, 200, 250 and 290 MHz */
 static const struct rp_band CODE rp_bands[] = {
-	{ 1390u, 0x1Du, 0xDFu, 0u, 0x4Cu, 4u, 0x20u, 0x00u, 0x84u, 0x00u, 0xB2u, 0x1Fu, 0xEEu,
-	  0x60u },
-	{ 2594u, 0x31u, 0x8Fu, 0u, 0x24u, 3u, 0x20u, 0x43u, 0x86u, 0x00u, 0xB2u, 0x1Fu, 0xEEu,
-	  0x60u },
-	{ 2779u, 0x31u, 0x8Fu, 0u, 0x24u, 3u, 0x20u, 0x43u, 0x8Au, 0x00u, 0xB2u, 0x1Fu, 0xEEu,
-	  0x60u },
-	{ 3705u, 0x7Cu, 0xF3u, 0u, 0x10u, 2u, 0x20u, 0x43u, 0x8Au, 0x00u, 0xB2u, 0x1Fu, 0xEEu,
-	  0x60u },
-	{ 5555u, 0x7Cu, 0xF3u, 0u, 0x10u, 2u, 0x20u, 0xC3u, 0x8Cu, 0x0Cu, 0xF2u, 0x37u, 0xEEu,
-	  0x60u },
-	{ RP_CMU_TOP, 0xF9u, 0xF3u, 1u, 0x10u, 1u, 0x0Fu, 0xC3u, 0x8Cu, 0x0Cu, 0xF2u, 0x37u, 0xEEu,
-	  0x60u },
-	{ 9261u, 0xF9u, 0xF3u, 1u, 0x10u, 1u, 0x0Fu, 0xDFu, 0x5Cu, 0x0Fu, 0xF2u, 0x37u, 0x6Eu,
-	  0x60u },
-	{ FIRST_RXPHY_TOP, 0xF9u, 0xF3u, 1u, 0x10u, 1u, 0x0Fu, 0xDFu, 0x5Cu, 0x0Fu, 0xF2u, 0x37u,
-	  0x68u, 0x28u },
+	RP_BAND(RP_TOP_37M5, FROM240),  RP_BAND(RP_TOP_70M, FROM376),
+	RP_BAND(RP_TOP_75M, FROM701),   RP_BAND(RP_TOP_100M, FROM751),
+	RP_BAND(RP_TOP_150M, FROM1001), RP_BAND(RP_CMU_TOP, FROM1500),
+	RP_BAND(RP_TOP_250M, FROM2000), RP_BAND(FIRST_RXPHY_TOP, FROM2500),
 };
 
 static const struct rp_band CODE *XDATA rp_b; /* the row of the lock under way */
 
-/* of rp_band.adapt: what goes on after the lock */
+/* of rp_band.adapt, what goes on after the lock: not the slicer threshold */
 #define RP_ADAPT_RUN_M 0xBFu
 
 /* lane control: timer and gain step on, run length check off; clock edge and limit as found */
-#define RP_CTRL_M (0xFFu ^ (RXPHY_DFE_L0_CTRL_CLK_INV_MASK | RXPHY_DFE_L0_CTRL_RUN_LIMIT_MASK))
-#define RP_CTRL_V 0x60u
-
-#define RP_LOAD_ALL   0xFFu
-#define RP_LOAD_SERVO 0x20u /* the start value of the servo alone */
+#define RP_CTRL_M                                                             \
+	(RXPHY_DFE_L0_CTRL_TIMER_EN_MASK | RXPHY_DFE_L0_CTRL_GAIN_STEP_MASK | \
+	 RXPHY_DFE_L0_CTRL_RUN_EN_MASK | RXPHY_DFE_L0_CTRL_RUN_BLANK_MASK)
 
 /*
- * charge pump and resistor of the clock recovery: the CMU's way, the analog one,
- * the same with twice the current for the locking range
+ * start values and limits of the adaptation, in steps of each quantity, and the
+ * symbol clocks of a step of its loops: those of spec/chip/rl6432/field_inputs.tsv
  */
-#define RP_LOOP_CMU  0x4Cu
-#define RP_LOOP      0x55u
-#define RP_LOOP_WIDE 0x5Au
+#define RP_TAP0_START 15u
+#define RP_VTH_START  4u
+#define RP_TAP0_MAX   21u
+#define RP_TAP0_LOW   10u /* tap 0 below this lets the threshold go up */
+#define RP_TAP2_MAX   10u
+#define RP_TAP2_MIN   6u /* the negative side, as the next two */
+#define RP_TAP3_MIN   3u
+#define RP_TAP4_MIN   3u
+#define RP_VTH_MAX    6u
+#define RP_SERVO_DIV  40u
+#define RP_TAP_DIV    10u
+#define RP_VTH_DIV    15u /* tap steps for a step of the threshold */
+#define RP_SPLIT_BITS 2u  /* bits of a value that a second register holds */
+#define RP_SPLIT_M    3u
+#define RP_ADAPT_TIME 2u /* until the equaliser adapts, unit not known */
 
 /* start value of the servo; another one for an offset far from the middle */
 #define RP_SERVO      0x90u
@@ -100,11 +124,11 @@ static const struct rp_band CODE *XDATA rp_b; /* the row of the lock under way *
  */
 #define RP_COUNT_US    5u
 #define RP_COUNT_TRIES 13u
-#define RP_COUNT_BAD   0xFFFFu
+#define RP_COUNT_BAD   0xFFFFu /* no result: more than a count can be */
 /* a free-running lane is hundreds of counts off */
 #define RP_COUNT_SLACK 2u
 
-/* one register of each of the three data lanes */
+/* one register of each of the three data lanes, which have the same fields */
 #define RP_LANES(R, v)                       \
 	do {                                 \
 		reg_wr(RXPHY_DFE_L0_##R, v); \
@@ -116,9 +140,9 @@ static const struct rp_band CODE *XDATA rp_b; /* the row of the lock under way *
 static void rp_common(void)
 {
 	reg_fwr(RXPHY_CMU_TEST_TEST_HIZ, 0u);
-	reg_fwr(RXPHY_OFS_RANGE_RANGE, 3u);
+	reg_fwr_name(RXPHY_OFS_RANGE_RANGE, RXPHY_OFS_RANGE_RANGE_UA75);
 	reg_fwr(RXPHY_CMU_WDG_EN, 0u);
-	reg_fwr(RXPHY_FLD_CTRL1_ADAPT_TIME, 2u);
+	reg_fwr(RXPHY_FLD_CTRL1_ADAPT_TIME, RP_ADAPT_TIME);
 	reg_fwr(RXPHY_OFS_L3_ADJ_HYBRID, 0u);
 	reg_fwr(RXPHY_CMU_CTRL_CK_BUF_SEL, 0u);
 	reg_upd(RXPHY_OFSCAL_REG,
@@ -135,35 +159,40 @@ static void rp_way(void)
 {
 	if (RP_IS_ANALOG()) {
 		reg_fwr(RXPHY_OFS_L2_ANALOG_CDR_L32, 1u); /* lane 2, not the clock lane */
-		reg_fwr(RXPHY_OFS_L3_ANALOG_CDR_L10, 3u);
+		reg_fwr_name(RXPHY_OFS_L3_ANALOG_CDR_L10, RXPHY_OFS_L3_ANALOG_CDR_L10_LANES0_1);
 		reg_upd(RXPHY_CMU_CTRL_REG,
 			RXPHY_CMU_CTRL_ON_MASK | RXPHY_CMU_CTRL_SPARE6_MASK |
 				RXPHY_CMU_CTRL_REF_SEL_MASK | RXPHY_CMU_CTRL_LANE2_REF_MASK,
 			RXPHY_CMU_CTRL_REF_SEL_MASK);
 	} else {
 		reg_fwr(RXPHY_OFS_L2_ANALOG_CDR_L32, 0u);
-		reg_fwr(RXPHY_OFS_L3_ANALOG_CDR_L10, 0u);
+		reg_fwr_name(RXPHY_OFS_L3_ANALOG_CDR_L10, RXPHY_OFS_L3_ANALOG_CDR_L10_NONE);
 		reg_fwr(RXPHY_CMU_CTRL_LANE2_REF, 1u);
 		reg_upd(RXPHY_CMU_CTRL_REG,
-			RXPHY_CMU_CTRL_SPARE6_MASK | RXPHY_CMU_CTRL_REF_SEL_MASK, 0u);
+			RXPHY_CMU_CTRL_SPARE6_MASK | RXPHY_CMU_CTRL_REF_SEL_MASK, REG_FIELDS_OFF);
 		reg_fwr(RXPHY_CMU_CTRL_ON, 0u);
 	}
 }
 
-/* charge pump and resistor of the CMU, loop of the clock recovery */
+/*
+ * charge pump and resistor of the CMU, and those of the clock recovery: the
+ * CMU's way, the analog one, the same with twice the current for the locking range
+ */
 #define RP_CP_M (RXPHY_CMU_CP_CP_SEL_MASK | RXPHY_CMU_CP_LARGE_R_MASK | RXPHY_CMU_CP_RS_SEL_MASK)
-#define RP_CP_CMU                                                                 \
-	(reg_fval(RXPHY_CMU_CP_CP_SEL, 2u) | reg_fval(RXPHY_CMU_CP_LARGE_R, 1u) | \
-	 reg_fval(RXPHY_CMU_CP_RS_SEL, 6u))
 
 static void rp_loop(void)
 {
 	if (RP_IS_ANALOG()) {
-		reg_upd(RXPHY_CMU_CP_REG, RP_CP_M, reg_fval(RXPHY_CMU_CP_RS_SEL, 3u));
-		reg_wr(RXPHY_CDR_LOOP_REG, RP_LOOP);
+		reg_upd(RXPHY_CMU_CP_REG, RP_CP_M,
+			RXPHY_CMU_CP_CP_SEL_PF0 | RXPHY_CMU_CP_RS_SEL_KOHM12);
+		reg_wr(RXPHY_CDR_LOOP_REG,
+		       RXPHY_CDR_LOOP_LOOP_R_KOHM6 | RXPHY_CDR_LOOP_CP_CURRENT_UA16_5);
 	} else {
-		reg_upd(RXPHY_CMU_CP_REG, RP_CP_M, RP_CP_CMU);
-		reg_wr(RXPHY_CDR_LOOP_REG, RP_LOOP_CMU);
+		reg_upd(RXPHY_CMU_CP_REG, RP_CP_M,
+			RXPHY_CMU_CP_CP_SEL_PF2 | RXPHY_CMU_CP_LARGE_R_MASK |
+				RXPHY_CMU_CP_RS_SEL_KOHM16);
+		reg_wr(RXPHY_CDR_LOOP_REG,
+		       RXPHY_CDR_LOOP_LOOP_R_KOHM4 | RXPHY_CDR_LOOP_CP_CURRENT_UA37_5);
 	}
 }
 
@@ -171,10 +200,10 @@ static void rp_loop(void)
 static void rp_rate(void)
 {
 	rp_way();
-	reg_wr(RXPHY_LANE_EN_REG, 0xF0u);
-	reg_wr(RXPHY_LANE_EN_REG, 0xF1u);
-	reg_wr(RXPHY_LANE_EN_REG, 0xF3u);
-	reg_wr(RXPHY_LANE_EN_REG, 0xF7u);
+	reg_wr(RXPHY_LANE_EN_REG, RXPHY_LANE_EN_RX_EN_ALL_ON | RXPHY_LANE_EN_CDR_EN_NONE);
+	reg_wr(RXPHY_LANE_EN_REG, RXPHY_LANE_EN_RX_EN_ALL_ON | RXPHY_LANE_EN_CDR_EN_LANE0);
+	reg_wr(RXPHY_LANE_EN_REG, RXPHY_LANE_EN_RX_EN_ALL_ON | RXPHY_LANE_EN_CDR_EN_LANES0_1);
+	reg_wr(RXPHY_LANE_EN_REG, RXPHY_LANE_EN_RX_EN_ALL_ON | RXPHY_LANE_EN_CDR_EN_LANES0_2);
 	reg_fwr(RXPHY_FLD_VCO_KVCO, 1u);
 	reg_fwr(RXPHY_FLD_CTRL1_PULSE_DIV3, 1u);
 	reg_fwr(RXPHY_ANALOG_SPARE_FLD_REF_ALT, 0u);
@@ -183,7 +212,7 @@ static void rp_rate(void)
 	reg_upd(RXPHY_KD_KI_L3_REG,
 		RXPHY_KD_KI_L3_KD_L0_MASK | RXPHY_KD_KI_L3_KD_L1_MASK | RXPHY_KD_KI_L3_KD_L2_MASK |
 			RXPHY_KD_KI_L3_KD_L3_MASK,
-		0u);
+		REG_FIELDS_OFF);
 	reg_fwr(RXPHY_KI_L0_KI, 0u);
 	reg_fwr(RXPHY_KI_L1_KI, 0u);
 	reg_fwr(RXPHY_KI_L2_KI, 0u);
@@ -209,49 +238,69 @@ static void rp_rate(void)
 	reg_fwr(RXPHY_READY_DATA_MANUAL_EN, 0u);
 	reg_wr_byte(RXPHY_CDR_PATH,
 		    RXPHY_CDR_PATH_DATA_MANUAL_L0_MASK | RXPHY_CDR_PATH_EQ_MANUAL_L0_MASK);
-	reg_wr(RXPHY_RESET_REG, 0u);
-	reg_wr(RXPHY_RESET_REG, 0xF0u);
+	reg_wr(RXPHY_RESET_REG, REG_FIELDS_OFF);
+	reg_wr(RXPHY_RESET_REG, RXPHY_RESET_RST_N_L0_MASK | RXPHY_RESET_RST_N_L1_MASK |
+					RXPHY_RESET_RST_N_L2_MASK | RXPHY_RESET_RST_N_L3_MASK);
 }
+
+#define RP_DFE_RST_N                                                     \
+	(RXPHY_DFE_RESET_RST_N_L0_MASK | RXPHY_DFE_RESET_RST_N_L1_MASK | \
+	 RXPHY_DFE_RESET_RST_N_L2_MASK | RXPHY_DFE_RESET_RST_N_L3_MASK)
 
 /* the adaptation of the equaliser: modes, gains, limits, start values */
 static void rp_adapt(void)
 {
-	reg_upd(RXPHY_DFE_L0_CTRL_REG, RP_CTRL_M, RP_CTRL_V);
-	reg_upd(RXPHY_DFE_L1_CTRL_REG, RP_CTRL_M, RP_CTRL_V);
-	reg_upd(RXPHY_DFE_L2_CTRL_REG, RP_CTRL_M, RP_CTRL_V);
+	reg_upd(RXPHY_DFE_L0_CTRL_REG, RP_CTRL_M,
+		RXPHY_DFE_L0_CTRL_TIMER_EN_MASK | RXPHY_DFE_L0_CTRL_GAIN_STEP_QUARTER);
+	reg_upd(RXPHY_DFE_L1_CTRL_REG, RP_CTRL_M,
+		RXPHY_DFE_L0_CTRL_TIMER_EN_MASK | RXPHY_DFE_L0_CTRL_GAIN_STEP_QUARTER);
+	reg_upd(RXPHY_DFE_L2_CTRL_REG, RP_CTRL_M,
+		RXPHY_DFE_L0_CTRL_TIMER_EN_MASK | RXPHY_DFE_L0_CTRL_GAIN_STEP_QUARTER);
 	reg_wr(RXPHY_DFE_MODE_REG, rp_b->mode);
-	reg_wr(RXPHY_DFE_DELAYS_REG, 0x01u);
-	reg_wr(RXPHY_DFE_GAIN0_REG, 0x44u);
-	reg_wr(RXPHY_DFE_GAIN1_REG, 0x26u);
-	reg_wr(RXPHY_DFE_GAIN2_REG, 0x28u);
-	reg_wr(RXPHY_DFE_GAIN3_REG, 0x58u);
-	reg_wr_byte(RXPHY_DFE_LE_PRE, 0x06u);
-	reg_wr(RXPHY_DFE_LIMIT0_REG, 0x35u);
+	reg_wr(RXPHY_DFE_DELAYS_REG, reg_fval(RXPHY_DFE_DELAYS_SERVO_DELAY, 1u));
+	reg_wr(RXPHY_DFE_GAIN0_REG,
+	       RXPHY_DFE_GAIN0_TAP0_DIV256 | reg_fval(RXPHY_DFE_GAIN0_TAP1, 1u));
+	reg_wr(RXPHY_DFE_GAIN1_REG, reg_fval(RXPHY_DFE_GAIN1_TAP2, 1u) |
+					    reg_fval(RXPHY_DFE_GAIN1_TAP3, 1u) |
+					    reg_fval(RXPHY_DFE_GAIN1_TAP1_TRANS, 1u));
+	reg_wr(RXPHY_DFE_GAIN2_REG,
+	       reg_fval(RXPHY_DFE_GAIN2_TAP4, 1u) | RXPHY_DFE_GAIN2_SERVO_DIV256);
+	reg_wr(RXPHY_DFE_GAIN3_REG, RXPHY_DFE_GAIN3_LE1_DIV256 | RXPHY_DFE_GAIN3_LE2_OFF);
+	reg_wr_byte(RXPHY_DFE_LE_PRE, RXPHY_DFE_LE_PRE_LE_GAIN_OFF);
+	reg_wr(RXPHY_DFE_LIMIT0_REG, reg_fval(RXPHY_DFE_LIMIT0_VTH_LOW, 1u) |
+					     reg_fval(RXPHY_DFE_LIMIT0_TAP0_MAX, RP_TAP0_MAX));
 	reg_wr(RXPHY_DFE_LIMIT1_REG, rp_b->tap1_limit);
-	reg_wr(RXPHY_DFE_LIMIT2_REG, 0x51u);
-	reg_wr(RXPHY_DFE_LIMIT3_REG, 0x80u);
-	reg_wr(RXPHY_DFE_LIMIT4_REG, 0x18u);
-	reg_wr(RXPHY_DFE_LIMIT5_REG, 0x03u);
-	reg_fwr(RXPHY_DFE_RESET_TAP0_LOW, 0x0Au);
-	reg_wr_byte(RXPHY_DFE_VTH_LIMIT, 0x60u);
-	reg_wr(RXPHY_DFE_DIV0_REG, 0xA3u);
-	reg_wr(RXPHY_DFE_DIV1_REG, 0xCAu);
-	reg_wr_byte(RXPHY_DFE_TRANS, 0x30u);
-	reg_wr_byte(RXPHY_DFE_L0_BLANK, 0u);
-	reg_wr_byte(RXPHY_DFE_L1_BLANK, 0u);
-	reg_wr_byte(RXPHY_DFE_L2_BLANK, 0u);
+	reg_wr(RXPHY_DFE_LIMIT2_REG,
+	       reg_fval(RXPHY_DFE_LIMIT2_TAP2_MAX, RP_TAP2_MAX) |
+		       reg_fval(RXPHY_DFE_LIMIT2_TAP2_MIN_HI, RP_TAP2_MIN >> RP_SPLIT_BITS));
+	reg_wr(RXPHY_DFE_LIMIT3_REG,
+	       reg_fval(RXPHY_DFE_LIMIT3_TAP2_MIN_LO, RP_TAP2_MIN & RP_SPLIT_M));
+	reg_wr(RXPHY_DFE_LIMIT4_REG, reg_fval(RXPHY_DFE_LIMIT4_TAP3_MIN, RP_TAP3_MIN));
+	reg_wr(RXPHY_DFE_LIMIT5_REG, reg_fval(RXPHY_DFE_LIMIT5_TAP4_MIN, RP_TAP4_MIN));
+	reg_fwr(RXPHY_DFE_RESET_TAP0_LOW, RP_TAP0_LOW);
+	reg_wr_byte(RXPHY_DFE_VTH_LIMIT, reg_fval(RXPHY_DFE_VTH_LIMIT_VTH_MAX, RP_VTH_MAX));
+	reg_wr(RXPHY_DFE_DIV0_REG,
+	       reg_fval(RXPHY_DFE_DIV0_SERVO, RP_SERVO_DIV) |
+		       reg_fval(RXPHY_DFE_DIV0_VTH_HI, RP_VTH_DIV >> RP_SPLIT_BITS));
+	reg_wr(RXPHY_DFE_DIV1_REG, reg_fval(RXPHY_DFE_DIV1_VTH_LO, RP_VTH_DIV & RP_SPLIT_M) |
+					   reg_fval(RXPHY_DFE_DIV1_TAP, RP_TAP_DIV));
+	reg_wr_byte(RXPHY_DFE_TRANS,
+		    RXPHY_DFE_TRANS_SERVO_NOTRANS_MASK | RXPHY_DFE_TRANS_TAP0_NOTRANS_MASK);
+	reg_wr_byte(RXPHY_DFE_L0_BLANK, REG_FIELDS_OFF);
+	reg_wr_byte(RXPHY_DFE_L1_BLANK, REG_FIELDS_OFF);
+	reg_wr_byte(RXPHY_DFE_L2_BLANK, REG_FIELDS_OFF);
 	RP_LANES(LE_INIT_REG, rp_b->le_init);
 	RP_LANES(INIT3_REG, rp_b->tap1_init);
 	RP_LANES(INIT1_REG, RP_SERVO);
-	RP_LANES(INIT2_REG, 0x0Fu);
+	RP_LANES(INIT2_REG, reg_fval(RXPHY_DFE_L0_INIT2_TAP0_INIT, RP_TAP0_START));
 	RP_LANES(INIT4_REG, 0u);
 	RP_LANES(INIT5_REG, 0u);
 	RP_LANES(INIT6_REG, 0u);
-	RP_LANES(INIT7_REG, 0x04u);
-	RP_LANES(LOAD_REG, RP_LOAD_ALL);
-	RP_LANES(LOAD_REG, 0u);
-	reg_upd(RXPHY_DFE_RESET_REG, 0x0Fu, 0u);
-	reg_upd(RXPHY_DFE_RESET_REG, 0x0Fu, 0x0Fu);
+	RP_LANES(INIT7_REG, reg_fval(RXPHY_DFE_L0_INIT7_VTH_INIT, RP_VTH_START));
+	RP_LANES(LOAD_REG, RXPHY_DFE_L0_LOAD_LOAD_ALL);
+	RP_LANES(LOAD_REG, RXPHY_DFE_L0_LOAD_LOAD_NONE);
+	reg_upd(RXPHY_DFE_RESET_REG, RP_DFE_RST_N, REG_FIELDS_OFF);
+	reg_upd(RXPHY_DFE_RESET_REG, RP_DFE_RST_N, REG_FIELDS_ON);
 	RP_LANES(ADAPT_REG, 0u);
 }
 
@@ -268,7 +317,7 @@ static void rp_ofscal(void)
 /* linear equaliser of the band, then its offsets */
 static void rp_offset(void)
 {
-	reg_fwr(RXPHY_TAP_RATE_TAP_EN, 0x1Fu);
+	reg_fwr_name(RXPHY_TAP_RATE_TAP_EN, RXPHY_TAP_RATE_TAP_EN_ALL_ON);
 	reg_wr(RXPHY_DFE_DELAY_REG, rp_b->delay);
 	reg_wr(RXPHY_LE_LOAD_REG, rp_b->load);
 	reg_fwr(RXPHY_BIAS_BOOST_SUM_HIGH_GAIN, 0u);
@@ -279,10 +328,12 @@ static void rp_offset(void)
 static void rp_fld(void)
 {
 	reg_upd(RXPHY_FLD_CTRL0_REG,
-		0xFFu ^ (RXPHY_FLD_CTRL0_XTAL_SEL_MASK | RXPHY_FLD_CTRL0_BAND_RST_MASK),
+		RXPHY_FLD_CTRL0_AUTO_MASK | RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK |
+			RXPHY_FLD_CTRL0_CP_MANUAL_MASK | RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_MASK |
+			RXPHY_FLD_CTRL0_XTAL_EN_MASK | RXPHY_FLD_CTRL0_CP_ADJ_EN_MASK,
 		RXPHY_FLD_CTRL0_AUTO_MASK | RXPHY_FLD_CTRL0_CP_ADJ_EN_MASK);
 	reg_fwr(RXPHY_VCO_BAND_L3_WIDE_TEMP, 1u);
-	reg_fwr(RXPHY_FLD_VCO_VCM, 3u);
+	reg_fwr_name(RXPHY_FLD_VCO_VCM, RXPHY_FLD_VCO_VCM_HALF_VDD);
 }
 
 /* frequency lock detector, CMU, clock out, equaliser, data */
@@ -293,7 +344,7 @@ static void rp_run(void)
 	reg_fwr(RXPHY_FLD_CTRL1_RST_N, 1u);
 	first_input_wait(RP_VCO_MS);
 	reg_fwr(RXPHY_CMU_CTRL_ON, 1u);
-	reg_wr(RXPHY_RESET_REG, 0xFFu);
+	reg_wr(RXPHY_RESET_REG, REG_FIELDS_ON);
 	first_input_wait(RP_CMU_MS);
 	reg_fwr(RXPHY_READY_CLK_CLK_OUT_MANUAL, 1u);
 	reg_fwr(RXPHY_READY_EQ_MANUAL_EN, 1u);
@@ -314,9 +365,9 @@ static uint8_t rp_servo(uint8_t ofs)
 }
 
 /* the VCO band a data lane was found, now by hand */
-#define RP_TAKE_BAND(n)                                                     \
-	reg_upd(RXPHY_VCO_BAND_L##n##_REG, RXPHY_VCO_BAND_L##n##_BAND_MASK, \
-		reg_rd(RXPHY_VCO_FOUND_L##n##_REG) & RXPHY_VCO_FOUND_L##n##_BAND_MASK)
+#define RP_TAKE_BAND(lane)                                                      \
+	reg_upd(RXPHY_VCO_BAND_##lane##_REG, RXPHY_VCO_BAND_##lane##_BAND_MASK, \
+		reg_rd(RXPHY_VCO_FOUND_##lane##_REG) & RXPHY_VCO_FOUND_##lane##_BAND_MASK)
 
 /*
  * the analog way: equaliser adapted while the frequency lock detector runs, its
@@ -339,20 +390,20 @@ static void rp_run_analog(void)
 	reg_wr(RXPHY_DFE_L0_INIT1_REG, rp_servo(reg_rd(RXPHY_OFS_L0_REG)));
 	reg_wr(RXPHY_DFE_L1_INIT1_REG, rp_servo(reg_rd(RXPHY_OFS_L1_REG)));
 	reg_wr(RXPHY_DFE_L2_INIT1_REG, rp_servo(reg_rd(RXPHY_OFS_L2_REG)));
-	RP_LANES(LOAD_REG, RP_LOAD_SERVO);
-	RP_LANES(LOAD_REG, 0u);
+	RP_LANES(LOAD_REG, RXPHY_DFE_L0_LOAD_LOAD_SERVO);
+	RP_LANES(LOAD_REG, RXPHY_DFE_L0_LOAD_LOAD_NONE);
 	rp_ofscal();
-	RP_TAKE_BAND(0);
-	RP_TAKE_BAND(1);
-	RP_TAKE_BAND(2);
+	RP_TAKE_BAND(L0);
+	RP_TAKE_BAND(L1);
+	RP_TAKE_BAND(L2);
 	reg_fwr(RXPHY_FLD_CTRL0_AUTO, 0u);
-	reg_wr(RXPHY_CDR_LOOP_REG, RP_LOOP_WIDE);
+	reg_wr(RXPHY_CDR_LOOP_REG, RXPHY_CDR_LOOP_LOOP_R_KOHM6 | RXPHY_CDR_LOOP_CP_CURRENT_UA31_5);
 	first_input_wait(RP_LOOP_MS);
 	reg_upd(RXPHY_FLD_CTRL0_REG,
 		RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK | RXPHY_FLD_CTRL0_CP_MANUAL_MASK,
 		RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK | RXPHY_FLD_CTRL0_CP_MANUAL_MASK);
 	first_input_wait(RP_LOOP_MS);
-	reg_wr(RXPHY_CDR_LOOP_REG, RP_LOOP);
+	reg_wr(RXPHY_CDR_LOOP_REG, RXPHY_CDR_LOOP_LOOP_R_KOHM6 | RXPHY_CDR_LOOP_CP_CURRENT_UA16_5);
 	first_input_wait(RP_LOOP_MS);
 	reg_fwr(RXPHY_CDR_PATH_DATA_OUT_L0, 1u);
 	reg_fwr(RXPHY_READY_DATA_MANUAL_EN, 1u);
@@ -406,5 +457,5 @@ uint16_t first_rxphy_count(uint8_t lane)
 bool first_rxphy_same(uint16_t clock, uint16_t lane)
 {
 	return clock != 0u && clock != RP_COUNT_BAD && lane != RP_COUNT_BAD &&
-	       (uint16_t)(lane + RP_COUNT_SLACK - clock) <= 2u * RP_COUNT_SLACK;
+	       (uint16_t)(lane + RP_COUNT_SLACK - clock) <= RP_COUNT_SLACK + RP_COUNT_SLACK;
 }

@@ -18,16 +18,20 @@
 #define RM_T_LIST 0x4Du /* and 4E: the different pictures since the start, oldest first */
 
 /* bytes of the record 49, high byte first; counters of one byte stop at 255 */
-#define SZ_STATE    0u  /* RM_* bits */
-#define SZ_ERRORS   1u  /* MEAS_OFFLINE_ERRORS at this look */
-#define SZ_POLARITY 2u  /* MEAS_OFFLINE_POLARITY of the last result */
-#define SZ_MOVED    3u  /* results with another size than the one before */
-#define SZ_SIZE     4u  /* 8: H total, V total, H active, V active */
+#define SZ_STATE    0u /* RM_* bits */
+#define SZ_ERRORS   1u /* MEAS_OFFLINE_ERRORS at this look */
+#define SZ_POLARITY 2u /* MEAS_OFFLINE_POLARITY of the last result */
+#define SZ_MOVED    3u /* results with another size than the one before */
+#define SZ_SIZE     4u /* 8: H total, V total, H active, V active */
+#define SZ_V_TOTAL  6u
+#define SZ_H_ACTIVE 8u
+#define SZ_V_ACTIVE 10u
 #define SZ_H_CLOCKS 12u /* 2: measure clocks of a line */
 #define SZ_RESULTS  14u /* 2: results read, wraps */
 #define SZ_N        16u
 #define SZ_SIZE_N   8u
 
+/* bits of SZ_STATE */
 #define RM_NOW     0x01u /* the last result is of this look or the one before */
 #define RM_EVER    0x02u
 #define RM_RUNNING 0x04u /* the measure runs */
@@ -126,10 +130,10 @@ static void rm_count(uint8_t at)
 /* the decoder: error handling, packet slots, HDMI or DVI by what comes, no watchdog on video */
 static void rm_mac_init(void)
 {
-	reg_upd(HDMIRX_OUT_EN_REG, HDMIRX_OUT_EN_AOE_MASK | RM_OUT_ALL, 0u);
+	reg_upd(HDMIRX_OUT_EN_REG, HDMIRX_OUT_EN_AOE_MASK | RM_OUT_ALL, REG_FIELDS_OFF);
 	reg_upd(HDMIRX_AUDIO_SYNC_SEL_REG,
 		HDMIRX_AUDIO_SYNC_SEL_HS_WIDTH_SEL_MASK | HDMIRX_AUDIO_SYNC_SEL_HDCP_VS_SEL_MASK,
-		0u);
+		REG_FIELDS_OFF);
 	RM_PORT(HDMIRX_P_PKT_WDG, HDMIRX_P_PKT_WDG_VWDPVSB_MASK, 0u);
 	RM_PORT(HDMIRX_P_WDG0, HDMIRX_P_WDG0_ASMFE_MASK, 0u);
 	reg_upd(HDMIRX_DEEP_PHASE_REG,
@@ -153,8 +157,8 @@ static void rm_mac_init(void)
 	reg_upd(HDMIRX_SCRAMBLE_DET_REG,
 		HDMIRX_SCRAMBLE_DET_HDMI_FMT_RST_MASK | HDMIRX_SCRAMBLE_DET_SCRAM_AUTODET_EN_MASK |
 			HDMIRX_SCRAMBLE_DET_SCRAM_DET_IE_MASK,
-		0u);
-	reg_wr(HDMIRX_H20_CTRL_REG, 0u);
+		REG_FIELDS_OFF);
+	reg_wr(HDMIRX_H20_CTRL_REG, REG_FIELDS_OFF);
 	reg_fwr(HDMIRX_DDC_FILTER_DDCDBNC, 1u);
 	reg_fwr(HDMIRX_DDC_FILTER_DBNC_LEVEL, 1u);
 	reg_fwr(HDMIRX_CLKMEAS_CTRL_AUTO_MODE, 1u);
@@ -170,11 +174,11 @@ static void rm_mac_init(void)
 /* data, syncs and clock out of the decoder (seq/rx_mac_verify.tsv, verb video out) */
 static void rm_out_on(void)
 {
-	reg_wr(HDMIRX_PORCH_CTRL_REG, 0u);
+	reg_wr(HDMIRX_PORCH_CTRL_REG, REG_FIELDS_OFF);
 	reg_fwr(HDMIRX_DEEP_CTRL_DPC_BYPASS_DIS, 0u);
 	RM_PORT(HDMIRX_P_AVMUTE_CTRL, HDMIRX_P_AVMUTE_CTRL_VE_MASK, HDMIRX_P_AVMUTE_CTRL_VE_MASK);
 	RM_PORT(HDMIRX_P_DEEP_SET0, HDMIRX_P_DEEP_SET0_DPC_EN_MASK, HDMIRX_P_DEEP_SET0_DPC_EN_MASK);
-	reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, RM_OUT_ALL);
+	reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, REG_FIELDS_ON);
 }
 
 /*
@@ -190,7 +194,7 @@ static void rm_measure_set(void)
 			MEAS_OFFLINE_CTRL0_VSMS_INV_MASK | MEAS_OFFLINE_CTRL0_POWER_MASK,
 		MEAS_OFFLINE_CTRL0_TIME_CLK_SEL_MASK);
 	reg_upd(MEAS_OFFLINE_CTRL1_REG,
-		MEAS_OFFLINE_CTRL1_CONTINUOUS_MASK | MEAS_OFFLINE_CTRL1_START_MASK, 0u);
+		MEAS_OFFLINE_CTRL1_CONTINUOUS_MASK | MEAS_OFFLINE_CTRL1_START_MASK, REG_FIELDS_OFF);
 }
 
 /* the measure from its set-up again for the @row-th time in a row, now and then with more */
@@ -201,7 +205,7 @@ static void rm_again(uint8_t row)
 	rm_phase = RM_PH_STOP;
 	if ((row & (RM_ANEW - 1u)) == 0u) {
 		rm_count(SY_ANEW);
-		reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, 0u);
+		reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, REG_FIELDS_OFF);
 		rm_equal = 0u;
 		rm_phase = RM_PH_IDLE;
 	}
@@ -238,11 +242,11 @@ static void rm_read(void)
 		rm_equal = 0u;
 	rm_put(&rm_size[SZ_SIZE], reg_frd(MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D),
 	       reg_rd(MEAS_OFFLINE_HTOTAL_D_L_REG));
-	rm_put(&rm_size[SZ_SIZE + 2u], reg_frd(MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A),
+	rm_put(&rm_size[SZ_V_TOTAL], reg_frd(MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A),
 	       reg_rd(MEAS_OFFLINE_VPERIOD_L_REG));
-	rm_put(&rm_size[SZ_SIZE + 4u], reg_frd(MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D),
+	rm_put(&rm_size[SZ_H_ACTIVE], reg_frd(MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D),
 	       reg_rd(MEAS_OFFLINE_HACTIVE_D_L_REG));
-	rm_put(&rm_size[SZ_SIZE + 6u], reg_frd(MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D),
+	rm_put(&rm_size[SZ_V_ACTIVE], reg_frd(MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D),
 	       reg_rd(MEAS_OFFLINE_VACTIVE_D_L_REG));
 	rm_put(&rm_size[SZ_H_CLOCKS], reg_frd(MEAS_OFFLINE_HPERIOD_M_HS_PERIOD_A),
 	       reg_rd(MEAS_OFFLINE_HPERIOD_L_REG));
@@ -294,7 +298,7 @@ static void rm_list_add(uint16_t clock)
 		     i++)
 			;
 		if (i == SZ_SIZE_N && (uint16_t)(U16(rm_list[at], rm_list[at + 1u]) + LS_SAME -
-						 clock) <= 2u * LS_SAME)
+						 clock) <= LS_SAME + LS_SAME)
 			return;
 	}
 	if (n < LS_ROOM)
@@ -361,7 +365,7 @@ const uint8_t XDATA *first_rxmac_size(void)
 {
 	if ((rm_size[SZ_STATE] & RM_NOW) == 0u || rm_equal != LS_TWICE)
 		return 0;
-	return &rm_size[SZ_SIZE + 4u];
+	return &rm_size[SZ_H_ACTIVE];
 }
 
 void first_rxmac_misfit(uint8_t row)
@@ -387,10 +391,10 @@ void first_rxmac_pass(bool locked, uint16_t clock)
 
 	if (!locked) {
 		if (rm_phase != RM_PH_IDLE) {
-			reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, 0u);
+			reg_upd(HDMIRX_OUT_EN_REG, RM_OUT_ALL, REG_FIELDS_OFF);
 			reg_upd(MEAS_OFFLINE_CTRL1_REG,
 				MEAS_OFFLINE_CTRL1_CONTINUOUS_MASK | MEAS_OFFLINE_CTRL1_START_MASK,
-				0u);
+				REG_FIELDS_OFF);
 		}
 		rm_phase = RM_PH_IDLE;
 		rm_equal = 0u;

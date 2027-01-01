@@ -626,16 +626,9 @@ static void port_zeros(uint8_t n)
 /* the tile in osd_rd.tile, when it is whole, turned and to the port; its price in plain bytes */
 static uint8_t turn_put(void)
 {
-	const uint8_t XDATA *p = osd_rd.tile;
-	uint8_t n = OSD_TILE_BYTES;
-
 	if (osd_st.ti != OSD_TILE_BYTES)
 		return 0u;
 	osd_tile_turn();
-	do {
-		reg_fwr_rt(OSD_PORT_DATA_DATA, *p);
-		p++;
-	} while (--n != 0u);
 	osd_st.ti = 0u;
 	return OSD_TURN_COST;
 }

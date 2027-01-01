@@ -354,7 +354,7 @@ static void layout(void)
 	EXPECT(st[4] == 0x65u, "EQ requests after a lower drive %02X", st[4]);
 	dp_sink_drive(set);
 	st = dp_sink_update(0x03u, 0x03u, 0x03u, true);
-	/* the factory's bytes at EQ done: 0x204 = 81, 0x205 still 00 (fac-read) */
+	/* the factory's bytes at EQ done: 0x204 = 81, 0x205 still 00 */
 	EXPECT(st[0] == 0x77u && st[1] == 0u && st[2] == 0x81u && st[3] == 0u,
 	       "done %02X %02X %02X", st[0], st[2], st[3]);
 	st = dp_sink_update(0x03u, 0x03u, 0x03u, false);

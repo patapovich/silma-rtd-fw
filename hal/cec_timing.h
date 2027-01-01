@@ -60,8 +60,23 @@
  * (spec/cec/timing.tsv high_again)
  */
 #define CEC_HIGH_AGAIN_TICKS 18u
+/*
+ * a data bit seen to end at this step; two in a row end the frame (spec/cec/timing.tsv
+ * bit_short)
+ */
+#define CEC_BIT_SHORT_TICKS 19u
 /* no next falling edge until here: the frame is cut short (spec/cec/timing.tsv bit_max) */
 #define CEC_BIT_MAX_TICKS 31u
+/*
+ * after a frame that was dropped the line must be high this long before a low can be a start
+ * bit (spec/cec/timing.tsv free_rest)
+ */
+#define CEC_FREE_REST_TICKS 50u
+/*
+ * the same in looks of the kernel tick, for a line that was held or an engine that was just
+ * switched on (spec/cec/timing.tsv free_start)
+ */
+#define CEC_FREE_START_MS 4u
 /* line high this long before the same frame goes again (spec/cec/timing.tsv free_retry) */
 #define CEC_FREE_RETRY_MS 8u
 /* line high this long after another device won the line (spec/cec/timing.tsv free_lost) */

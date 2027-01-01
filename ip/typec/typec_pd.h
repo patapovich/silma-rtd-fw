@@ -17,8 +17,9 @@
 /* results of typec_pd_tx_result (this module's codes) */
 #define TYPEC_TX_BUSY       0u /* the transmit has not ended yet */
 #define TYPEC_TX_OK         1u /* the far end acknowledged the message */
-#define TYPEC_TX_FAIL       2u /* no acknowledgment after the retries, discarded or a conflict */
+#define TYPEC_TX_FAIL       2u /* no acknowledgment after the retries */
 #define TYPEC_TX_HARD_RESET 3u /* the hard reset signalling went out */
+#define TYPEC_TX_DISPLACED  4u /* not sent: the far end's own message came first */
 
 /**
  * typec_pd_rx() - take the oldest message the block stored
@@ -43,6 +44,17 @@ bool typec_pd_rx(struct pd_msg XDATA *m);
  * Return: true once per hard reset received.
  */
 bool typec_pd_rx_hard_reset(void);
+
+/**
+ * typec_pd_restart() - put the block's protocol back to its start, after a hard reset
+ *
+ * Its PHY and protocol state machines go through their reset, so a transmit or a retry still
+ * running ends there without a result, and both message id counters restart. The set-up of the
+ * attach stays.
+ *
+ * Context: main.
+ */
+void typec_pd_restart(void);
 
 /**
  * typec_pd_tx() - start sending a message

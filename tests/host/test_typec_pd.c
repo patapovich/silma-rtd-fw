@@ -47,6 +47,7 @@ static void fake_wr(uint16_t a, uint8_t v);
 #include "ip/typec/typec_pd.c"
 
 /* the fake block: addresses of the emu2 PD model (models/typec_pd.py) */
+#define A_RESETS  0x6503u
 #define A_RX_ID   0x6532u
 #define A_SEL     0x6540u
 #define A_USED    0x6542u
@@ -87,6 +88,9 @@ static uint8_t used_wr[LOG_MAX]; /* values written to P65.42 */
 static int used_n;
 static uint8_t id_log[LOG_MAX]; /* writes to P65.E4 (tx) and P65.32 (rx): value | 0x80 for rx */
 static int id_n;
+static uint8_t rst_log[LOG_MAX]; /* writes to P65.03 */
+static int rst_n;
+static int rst_ids; /* id writes seen when the state machines were let go */
 static int sends;
 static uint8_t sent_cfg, sent_h0, sent_h1, sent_len, sent_fctl;
 static uint8_t sent_data[32];
@@ -95,6 +99,7 @@ static void fake_reset(void)
 {
 	memset(r65, 0, sizeof(r65));
 	memset(fifo, 0, sizeof(fifo));
+	r65[A_RESETS & 0xFFu] = 0x3Fu;
 	r65[A_TX_ID & 0xFFu] = 0x0Fu; /* reset values of the id resets (P65.E4, P65.32) */
 	r65[A_RX_ID & 0xFFu] = 0x0Fu;
 	last_fifo = 0;
@@ -186,6 +191,12 @@ static void fake_wr(uint16_t a, uint8_t v)
 		if (tx_len < sizeof(tx_buf))
 			tx_buf[tx_len++] = v;
 		return;
+	}
+	if (a == A_RESETS) {
+		if (rst_n < LOG_MAX)
+			rst_log[rst_n++] = v;
+		if (v == 0x3Fu)
+			rst_ids = id_n;
 	}
 	if (a == A_TX_ID || a == A_RX_ID) {
 		if (id_n < LOG_MAX)
@@ -323,6 +334,14 @@ static void test_tx(void)
 	EXPECT(id_n == 4 && id_log[0] == 0x0Bu && id_log[1] == 0x0Fu && id_log[2] == 0x8Bu &&
 		       id_log[3] == 0x8Fu,
 	       "ids reset: both sides");
+	/* a start over: the two state machines through reset, the ids inside it, the rest untouched
+	 */
+	id_n = 0;
+	rst_n = 0;
+	typec_pd_restart();
+	EXPECT(rst_n == 2 && rst_log[0] == 0x1Eu && rst_log[1] == 0x3Fu,
+	       "start over: state machines held, then let go");
+	EXPECT(id_n == 4 && rst_ids == 4, "start over: ids reset while they are held");
 
 	/* every header bit in its field: extended, 7 objects, source, revision 2.0, DFP */
 	m.hdr = (uint16_t)(PD_HDR_EXTENDED | (7u << PD_HDR_NOBJ_SH) | PD_HDR_PROLE |
@@ -349,9 +368,9 @@ static void test_tx(void)
 	tx_res = 0x24u;
 	EXPECT(typec_pd_tx_result() == TYPEC_TX_FAIL, "retries ran out");
 	tx_res = 0x22u;
-	EXPECT(typec_pd_tx_result() == TYPEC_TX_FAIL, "discarded");
+	EXPECT(typec_pd_tx_result() == TYPEC_TX_DISPLACED, "discarded");
 	tx_res = 0x30u;
-	EXPECT(typec_pd_tx_result() == TYPEC_TX_FAIL, "conflict");
+	EXPECT(typec_pd_tx_result() == TYPEC_TX_DISPLACED, "conflict");
 
 	typec_pd_tx_hard_reset();
 	EXPECT(sends == 5 && sent_cfg == 0x58u, "hard reset: signalling, hard reset kind");

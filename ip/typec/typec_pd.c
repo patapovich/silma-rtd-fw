@@ -205,6 +205,23 @@ void typec_pd_ids_reset(void)
 	reg_fwr(TYPEC_PD_RX_ID_RST_RX_SOP_MID_RST_N, FIELD_ON);
 }
 
+/* the block's resets but the two state machines' released, as in the attach before its last step */
+#define RESETS_REST                                          \
+	(reg_fval(TYPEC_PD_RESETS_PD_HW_G_RST_N, FIELD_ON) | \
+	 reg_fval(TYPEC_PD_RESETS_PD_G_RST_N, FIELD_ON) |    \
+	 reg_fval(TYPEC_PD_RESETS_PD_TMR_RST_N, FIELD_ON) |  \
+	 reg_fval(TYPEC_PD_RESETS_PD_CNTR_RST_N, FIELD_ON))
+
+void typec_pd_restart(void)
+{
+	/* the values of the attach */
+	reg_wr_byte(TYPEC_PD_RESETS, RESETS_REST);
+	typec_pd_ids_reset();
+	reg_wr_byte(TYPEC_PD_RESETS,
+		    RESETS_REST | reg_fval(TYPEC_PD_RESETS_PD_PHY_STATE_RST_N, FIELD_ON) |
+			    reg_fval(TYPEC_PD_RESETS_PD_FSM_RST_N, FIELD_ON));
+}
+
 /*
  * start the transmit set up in the packet register (P65.DA: start bit); every result flag
  * of the transmit before is cleared first, so a stale result bit cannot stand for this one
@@ -291,8 +308,12 @@ uint8_t typec_pd_tx_result(void)
 	if (REG_VTEST(TYPEC_PD_TX_RESULT_TX_HARDRST_SENT_IRQ, r) != 0u)
 		return TYPEC_TX_HARD_RESET;
 	/*
-	 * retries out, discarded or a conflict with the source's own message: lost for lib/pd,
-	 * which decides what follows (the source's message comes in and is answered)
+	 * the source's own message came first: the set-up has the block give a transmit up when a
+	 * message comes in (tx_discard_op). It ends as discarded or as a conflict, both seen with
+	 * a laptop.
 	 */
+	if (REG_VTEST(TYPEC_PD_TX_RESULT_TX_MSG_DISCARDED_IRQ, r) != 0u ||
+	    REG_VTEST(TYPEC_PD_TX_RESULT_TX_MSG_CONFLICT_IRQ, r) != 0u)
+		return TYPEC_TX_DISPLACED;
 	return TYPEC_TX_FAIL;
 }

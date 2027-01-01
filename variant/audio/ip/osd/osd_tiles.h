@@ -716,8 +716,8 @@ extern const uint8_t CODE osd_line_text[OSD_LINE_TEXT_BYTES];
 extern const uint8_t CODE osd_font_rev[256];
 
 /**
- * osd_tile_turn() - turn the packed tile in osd_rd.tile by 180 degrees in place (pack_tile_2bit
- * order: 4 sub-glyphs x 2 bit planes)
+ * osd_tile_turn() - the packed tile in osd_rd.tile (pack_tile_2bit order: 4 sub-glyphs x 2 bit
+ * planes) to the data port, turned by 180 degrees; osd_rd.tile stays as it is
  *
  * Each plane's bit string reversed = its bytes in reverse order, each byte bit-reversed by the
  * generated table (tools/gen_osd_page.py turn_packed is the host model). Code bank 2, like

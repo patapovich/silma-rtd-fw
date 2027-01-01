@@ -71,7 +71,7 @@ static unsigned int nobj(void)
 /* the CRC acknowledgment of the last message came back */
 static void sent(void)
 {
-	EXPECT(pd_sink_tx_done(true, now) == PD_ACT_NONE, "tx ok: no further action");
+	EXPECT(pd_sink_tx_done(PD_TX_OK, now) == PD_ACT_NONE, "tx ok: no further action");
 }
 
 /* the source's messages of the scripted laptop (PD 3.0, source, DFP), by id */
@@ -318,7 +318,7 @@ static void hpd_told(void)
 	pd_sink_hpd(false, false);
 	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && pd_sink_hpd_told() == 1u, "%s",
 	       "low in flight: the source still knows high");
-	EXPECT(pd_sink_tx_done(false, now) == PD_ACT_SEND && pd_sink_hpd_told() == 1u, "%s",
+	EXPECT(pd_sink_tx_done(PD_TX_LOST, now) == PD_ACT_SEND && pd_sink_hpd_told() == 1u, "%s",
 	       "low lost (Soft_Reset sent): high again");
 
 	start();
@@ -342,7 +342,7 @@ static void attention_lost(void)
 	pd_sink_hpd(true, true);
 	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->obj[1] == 0x0000018Aul,
 	       "Attention with IRQ");
-	EXPECT(pd_sink_tx_done(false, now) == PD_ACT_SEND && out()->hdr == 0x008Du,
+	EXPECT(pd_sink_tx_done(PD_TX_LOST, now) == PD_ACT_SEND && out()->hdr == 0x008Du,
 	       "lost: Soft_Reset");
 	sent();
 	EXPECT(rx(ACCEPT(0u), 0u, 0u) == PD_ACT_NONE && pd_sink_state() == PD_ST_WAIT_CAPS,
@@ -359,7 +359,7 @@ static void attention_lost(void)
 
 	/* a lost Accept of the source's Soft_Reset: hard reset */
 	EXPECT(rx(CTRL(PD_CTRL_SOFT_RESET, 0u), 0u, 0u) == PD_ACT_SEND, "Soft_Reset");
-	EXPECT(pd_sink_tx_done(false, now) == PD_ACT_HARD_RESET, "Accept lost: hard reset");
+	EXPECT(pd_sink_tx_done(PD_TX_LOST, now) == PD_ACT_HARD_RESET, "Accept lost: hard reset");
 
 	/* a Soft_Reset while the sink waits for Accept; an extended message outside a contract */
 	pd_sink_vbus_back(now);
@@ -680,22 +680,128 @@ static void timers(void)
 	       "Reject without contract");
 }
 
+/* the source's message displaced ours: served, no reset, what has to be said is said again */
+static void tx_displaced(void)
+{
+	unsigned int id;
+	int i;
+
+	start();
+	id = enter_dp(contract(CAPS_HDR(0u)));
+	pd_sink_hpd(true, true);
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->obj[1] == 0x0000018Aul,
+	       "Attention with IRQ");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE &&
+		       pd_sink_state() == PD_ST_READY && pd_sink_hpd_told() == 0u,
+	       "Attention displaced: still in the contract, nothing told");
+	EXPECT(rx(CTRL(PD_CTRL_GET_SNK_CAP, id), 0u, 0u) == PD_ACT_SEND &&
+		       (out()->hdr & PD_HDR_TYPE_M) == PD_DATA_SNK_CAP,
+	       "the source's message is answered");
+	sent();
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && out()->obj[1] == 0x0000018Aul,
+	       "then the Attention again %08lX", (unsigned long)out()->obj[1]);
+	sent();
+	EXPECT(pd_sink_hpd_told() == 1u && pd_sink_poll(now, true) == PD_ACT_NONE, "told once");
+
+	/* a VDM answer: after the source's message once more, the interrupt in it too */
+	pd_sink_hpd(true, true);
+	EXPECT(rx(VDM2((id + 1u) & PD_HDR_ID_M), STATUS_REQ, DFP_D_CONN) == PD_ACT_SEND &&
+		       out()->obj[1] == 0x0000018Aul,
+	       "status answer");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE, "displaced");
+	EXPECT(rx(CTRL(PD_CTRL_GET_SNK_CAP, (id + 2u) & PD_HDR_ID_M), 0u, 0u) == PD_ACT_SEND,
+	       "the source's message is answered");
+	sent();
+	EXPECT(pd_sink_poll(now, false) == PD_ACT_SEND && out()->obj[0] == 0xFF018150ul &&
+		       out()->obj[1] == 0x0000018Aul,
+	       "the status answer again %08lX %08lX", (unsigned long)out()->obj[0],
+	       (unsigned long)out()->obj[1]);
+	sent();
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_NONE, "answered once");
+	/* the source asks something else meanwhile: the old answer is dropped */
+	EXPECT(rx(VDM1((id + 3u) & PD_HDR_ID_M), DISC_ID_REQ, 0u) == PD_ACT_SEND, "answer");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE, "displaced");
+	EXPECT(rx(VDM1((id + 4u) & PD_HDR_ID_M), SVIDS_REQ, 0u) == PD_ACT_SEND &&
+		       out()->obj[0] == 0xFF008042ul,
+	       "a new request: its answer");
+	sent();
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_NONE, "the old answer dropped");
+	/* any other answer is not repeated */
+	EXPECT(rx(CTRL(PD_CTRL_GET_SNK_CAP, (id + 5u) & PD_HDR_ID_M), 0u, 0u) == PD_ACT_SEND,
+	       "capabilities");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE &&
+		       pd_sink_poll(now, true) == PD_ACT_NONE && pd_sink_state() == PD_ST_READY,
+	       "displaced: dropped");
+
+	/* the Request of new capabilities in a contract: sent again at the next poll */
+	EXPECT(rx(CAPS_HDR((id + 6u) & PD_HDR_ID_M), PDO_5V_3A, 0u) == PD_ACT_SEND, "Request");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE &&
+		       pd_sink_state() == PD_ST_READY,
+	       "Request displaced in a contract: the old one stands");
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND && pd_sink_state() == PD_ST_WAIT_ACC &&
+		       (out()->hdr & PD_HDR_TYPE_M) == PD_DATA_REQUEST,
+	       "Request again");
+
+	/* without a contract the source waits for its first Request: the same, or an answer to new
+	 * capabilities, or the source's Soft_Reset
+	 */
+	start();
+	EXPECT(rx(CAPS_HDR(0u), PDO_5V_3A, 0u) == PD_ACT_SEND, "Request");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE, "first Request displaced");
+	EXPECT(rx(CTRL(PD_CTRL_GET_SNK_CAP, 1u), 0u, 0u) == PD_ACT_NONE, "not served without one");
+	EXPECT(pd_sink_poll(now, false) == PD_ACT_SEND && pd_sink_state() == PD_ST_WAIT_ACC &&
+		       (out()->hdr & PD_HDR_TYPE_M) == PD_DATA_REQUEST,
+	       "Request again");
+	start();
+	EXPECT(rx(CAPS_HDR(0u), PDO_5V_3A, 0u) == PD_ACT_SEND, "Request");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE, "displaced");
+	(void)contract(CAPS_HDR(1u));
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_NONE, "new capabilities: one Request");
+	start();
+	EXPECT(rx(CAPS_HDR(0u), PDO_5V_3A, 0u) == PD_ACT_SEND, "Request");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE, "displaced");
+	EXPECT(rx(CTRL(PD_CTRL_SOFT_RESET, 0u), 0u, 0u) == PD_ACT_SEND, "Soft_Reset");
+	sent();
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_NONE, "the old Request dropped");
+
+	/* again and again: the fourth time in a row is a failure */
+	start();
+	(void)enter_dp(contract(CAPS_HDR(0u)));
+	pd_sink_hpd(true, false);
+	for (i = 0; i < 3; i++) {
+		EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND, "Attention %d", i);
+		EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_NONE, "displaced %d", i);
+	}
+	EXPECT(pd_sink_poll(now, true) == PD_ACT_SEND, "Attention");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_SEND && out()->hdr == 0x008Du,
+	       "the fourth time: Soft_Reset");
+	/* a displaced Soft_Reset, and a displaced Accept of the source's one */
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_HARD_RESET,
+	       "Soft_Reset displaced: hard reset");
+	start();
+	(void)contract(CAPS_HDR(0u));
+	EXPECT(rx(CTRL(PD_CTRL_SOFT_RESET, 0u), 0u, 0u) == PD_ACT_SEND, "Soft_Reset");
+	EXPECT(pd_sink_tx_done(PD_TX_DISPLACED, now) == PD_ACT_HARD_RESET,
+	       "its Accept displaced: hard reset");
+}
+
 /* failed transmissions: soft reset, then hard reset */
 static void tx_fail(void)
 {
 	start();
 	EXPECT(rx(CAPS_HDR(0u), PDO_5V_3A, 0u) == PD_ACT_SEND, "Request");
-	EXPECT(pd_sink_tx_done(false, now) == PD_ACT_SEND && out()->hdr == 0x008Du,
+	EXPECT(pd_sink_tx_done(PD_TX_LOST, now) == PD_ACT_SEND && out()->hdr == 0x008Du,
 	       "no CRC acknowledgment: Soft_Reset with id 0");
-	EXPECT(pd_sink_tx_done(true, now) == PD_ACT_NONE, "Soft_Reset sent");
+	EXPECT(pd_sink_tx_done(PD_TX_OK, now) == PD_ACT_NONE, "Soft_Reset sent");
 	now += 27u;
 	EXPECT(pd_sink_poll(now, true) == PD_ACT_HARD_RESET, "no Accept of the soft reset");
 
 	pd_sink_vbus_back(now);
 	EXPECT(rx(CAPS_HDR(0u), PDO_5V_3A, 0u) == PD_ACT_SEND, "Request");
-	EXPECT(pd_sink_tx_done(false, now) == PD_ACT_SEND, "Soft_Reset");
-	EXPECT(pd_sink_tx_done(false, now) == PD_ACT_HARD_RESET, "Soft_Reset failed: hard reset");
-	EXPECT(pd_sink_tx_done(true, now) == PD_ACT_NONE, "no send waits");
+	EXPECT(pd_sink_tx_done(PD_TX_LOST, now) == PD_ACT_SEND, "Soft_Reset");
+	EXPECT(pd_sink_tx_done(PD_TX_LOST, now) == PD_ACT_HARD_RESET,
+	       "Soft_Reset failed: hard reset");
+	EXPECT(pd_sink_tx_done(PD_TX_OK, now) == PD_ACT_NONE, "no send waits");
 
 	/* a smaller offer: capability mismatch, the offered current */
 	pd_sink_vbus_back(now);
@@ -732,6 +838,7 @@ int main(void)
 	refusals();
 	timers();
 	tx_fail();
+	tx_displaced();
 	detach();
 	configure_forms();
 	hpd_told();

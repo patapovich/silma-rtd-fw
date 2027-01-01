@@ -45,6 +45,7 @@
 #define BYTE_BITS  8
 #define WORD_BYTES 3    /* = OSD_WORD_BYTES, asserted here */
 #define TO_CARRY   0xFF /* added to a byte it leaves the carry set, if that is not 0 */
+#define WORD_BACK  0xFE /* added to an address: two rows back */
 STATIC_ASSERT(WORD_BYTES == OSD_WORD_BYTES, "the bytes of an OSD word");
 STATIC_ASSERT(SUB_COLS + SUB_COLS == OSD_TEXT_TILE_W && SUB_ROWS + SUB_ROWS == OSD_TEXT_TILE_H,
 	      "a sub-glyph is a quarter of a tile");
@@ -368,6 +369,145 @@ void osd_text_right(const uint8_t XDATA *q) __naked
 	__endasm;
 }
 
+/*
+ * osd_text_right() from its last word to the first, each word with its bits reversed: R7:R6 = q,
+ * R3 = words left; per word R0 = q[0] and R2 = q[36] with their halves changed over, R1 = q[1],
+ * R4 = q[37]
+ */
+void osd_text_right_back(const uint8_t XDATA *q) __naked
+{
+	(void)q; /* in DPTR */
+	__asm
+		mov	r3,#PLANE_WORDS
+		mov	r6,dpl
+		mov	r7,dph
+	00080$:
+		movx	a,@dptr
+		inc	dptr
+		swap	a
+		mov	r0,a
+		movx	a,@dptr
+		xch	a,r1
+		mov	a,dpl
+		add	a,#PLANE_REST
+		mov	dpl,a
+		jnc	00081$
+		inc	dph
+	00081$:
+		movx	a,@dptr
+		inc	dptr
+		swap	a
+		mov	r2,a
+		movx	a,@dptr
+		xch	a,r4
+		mov	a,r2
+		anl	a,#LO_HALF
+		mov	r5,a
+		mov	a,r0
+		anl	a,#HI_HALF
+		orl	a,r5
+		mov	dptr,#_osd_font_rev
+		movc	a,@a+dptr
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		mov	dptr,#_osd_font_rev
+		mov	a,r2
+		anl	a,#HI_HALF
+		mov	r5,a
+		mov	a,r1
+		anl	a,#LO_HALF
+		orl	a,r5
+		movc	a,@a+dptr
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		mov	dptr,#_osd_font_rev
+		nop
+		nop
+		mov	a,r4
+		movc	a,@a+dptr
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		mov	a,r6
+		add	a,#WORD_BACK
+		mov	r6,a
+		jc	00082$
+		dec	r7
+	00082$:
+		mov	dpl,r6
+		mov	dph,r7
+		djnz	r3,00080$
+		ret
+	__endasm;
+}
+
+/*
+ * osd_text_left() the same way: per word R0 = q[0], R1 = q[1] and R4 = q[37] with their halves
+ * changed over, R2 = q[36]
+ */
+void osd_text_left_back(const uint8_t XDATA *q) __naked
+{
+	(void)q; /* in DPTR */
+	__asm
+		mov	r3,#PLANE_WORDS
+		mov	r6,dpl
+		mov	r7,dph
+	00090$:
+		movx	a,@dptr
+		inc	dptr
+		mov	r0,a
+		movx	a,@dptr
+		swap	a
+		mov	r1,a
+		mov	a,dpl
+		add	a,#PLANE_REST
+		mov	dpl,a
+		jnc	00091$
+		inc	dph
+	00091$:
+		movx	a,@dptr
+		inc	dptr
+		mov	r2,a
+		movx	a,@dptr
+		swap	a
+		mov	r4,a
+		mov	a,r0
+		mov	dptr,#_osd_font_rev
+		movc	a,@a+dptr
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		mov	dptr,#_osd_font_rev
+		mov	a,r2
+		anl	a,#HI_HALF
+		mov	r5,a
+		mov	a,r1
+		anl	a,#LO_HALF
+		orl	a,r5
+		movc	a,@a+dptr
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		mov	dptr,#_osd_font_rev
+		mov	a,r4
+		anl	a,#LO_HALF
+		mov	r5,a
+		mov	a,r1
+		anl	a,#HI_HALF
+		orl	a,r5
+		movc	a,@a+dptr
+		mov	dptr,#PORT_DATA
+		movx	@dptr,a
+		mov	a,r6
+		add	a,#WORD_BACK
+		mov	r6,a
+		jc	00092$
+		dec	r7
+	00092$:
+		mov	dpl,r6
+		mov	dph,r7
+		djnz	r3,00090$
+		ret
+	__endasm;
+}
+
 /* R5:R4 = the first byte, R7:R6 = the last one, R3 = pairs left */
 void osd_text_turn(void) __naked
 {
@@ -509,10 +649,10 @@ void osd_text_quarter(void) __naked
 #define HI_NIBBLE 0xF0u /* NIBBLE bits each */
 #define LO_NIBBLE 0x0Fu
 #define PLANES    2u /* bit planes of a tile */
+#define ROWS_STEP 2u /* rows of a sub-glyph in one word */
 #define BYTE_LAST 7u /* bits of a byte less one */
-#define WORD_ROWS 2u /* rows of a sub-glyph in one word */
 /* words of one plane of a sub-glyph */
-#define WORDS     (OSD_TEXT_TILE_H / WORD_ROWS / WORD_ROWS)
+#define WORDS     (OSD_TEXT_TILE_H / PLANES / ROWS_STEP)
 
 void osd_text_clear(uint8_t XDATA *tile)
 {
@@ -572,7 +712,7 @@ void osd_text_left(const uint8_t XDATA *q)
 		w = (q[OSD_TEXT_TILE_H] & HI_NIBBLE) | (uint8_t)(v >> NIBBLE);
 		reg_fwr_rt(OSD_PORT_DATA_DATA, w);
 		reg_fwr_rt(OSD_PORT_DATA_DATA, *q);
-		q += WORD_ROWS;
+		q += ROWS_STEP;
 	} while (--n != 0u);
 }
 
@@ -591,7 +731,42 @@ void osd_text_right(const uint8_t XDATA *q)
 		w = *q;
 		w = (uint8_t)(w << NIBBLE) | (uint8_t)(v >> NIBBLE);
 		reg_fwr_rt(OSD_PORT_DATA_DATA, w);
-		q += WORD_ROWS;
+		q += ROWS_STEP;
+	} while (--n != 0u);
+}
+
+/* a word with its bits reversed, @hi to @lo = its bytes as they are in the tile that is not turned
+ */
+static void put_back(uint8_t hi, uint8_t mid, uint8_t lo)
+{
+	reg_fwr_rt(OSD_PORT_DATA_DATA, osd_font_rev[hi]);
+	reg_fwr_rt(OSD_PORT_DATA_DATA, osd_font_rev[mid]);
+	reg_fwr_rt(OSD_PORT_DATA_DATA, osd_font_rev[lo]);
+}
+
+void osd_text_right_back(const uint8_t XDATA *q)
+{
+	uint8_t n = WORDS;
+	uint8_t v;
+
+	do {
+		v = q[OSD_TEXT_TILE_H];
+		put_back((uint8_t)(*q << NIBBLE) | (uint8_t)(v >> NIBBLE),
+			 (uint8_t)(v << NIBBLE) | (q[1] & LO_NIBBLE), q[OSD_TEXT_TILE_H + 1u]);
+		q -= ROWS_STEP;
+	} while (--n != 0u);
+}
+
+void osd_text_left_back(const uint8_t XDATA *q)
+{
+	uint8_t n = WORDS;
+	uint8_t v;
+
+	do {
+		v = q[1];
+		put_back(*q, (q[OSD_TEXT_TILE_H] & HI_NIBBLE) | (uint8_t)(v >> NIBBLE),
+			 (uint8_t)(v << NIBBLE) | (uint8_t)(q[OSD_TEXT_TILE_H + 1u] >> NIBBLE));
+		q -= ROWS_STEP;
 	} while (--n != 0u);
 }
 

@@ -885,7 +885,10 @@ static void sfr_dump_hi(void)
 
 /* ---- SFR_TA: SFR 0xC7 */
 #define SFR_TA_ADDR 0xC7u
-/* SFR.TA (RSV bits 7:0): timed access register on the DS80C320; this core has no timed access */
+/*
+ * SFR.TA (RSV bits 7:0): timed access register on the DS80C320; this core has no timed access (a
+ * core with the same registers)
+ */
 #define SFR_TA_MASK  0xFFu
 #define SFR_TA_SHIFT 0
 #define SFR_TA_WIDTH 8

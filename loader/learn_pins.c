@@ -17,9 +17,9 @@
  * spec/flash/device_read.tsv, part pins: ports 1 and 3 have a bit a pin in their port register, the
  * ports from 4 on a register a pin
  */
-#define PORT_PINS 8u  /* the bits of a port register */
-#define PIN_P3    8u  /* spec/flash/device_read.tsv: function register 1008 */
-#define PIN_P4    16u /* spec/flash/device_read.tsv: function register 1010 */
+#define PORT_PINS 8u  /* a bit of the port register each */
+#define PIN_P3    8u  /* function register 1008 */
+#define PIN_P4    16u /* function register 1010 */
 
 volatile uint8_t XDATA __at(LB_BASE) learn_blk[LB_LEN];
 uint8_t XDATA __at(LR_BASE) learn_res[LR_LEN];
@@ -31,7 +31,7 @@ static uint8_t XDATA rested;     /* 1: that is long ago, whatever the tick says 
 #define PIN_AT(i, o) lt[(uint8_t)(LT_PINS + (uint8_t)((i) * LT_SIZE) + (o))]
 #define PIN_NO(i)    PIN_AT(i, 0u)
 #define PIN_OFF(i)   PIN_AT(i, 1u)
-#define PIN_ON(i)    PIN_AT(i, 2u)
+#define PIN_ON(i)    PIN_AT(i, 2u) /* after number and off state */
 #define PIN_NOW(i)   learn_blk[(uint8_t)(LB_PINS + (i))]
 
 /* one pin: the level before the function, so that an output starts at it */
@@ -135,7 +135,7 @@ uint8_t learn_put(uint8_t at, uint8_t n)
 	learn_blk[LB_N] = 0u;
 	at += LT_PINS;
 	for (i = 0u; i < n; i++)
-		lt[(uint8_t)(at + i)] = learn_rq[(uint8_t)(i + 2u)];
+		lt[(uint8_t)(at + i)] = learn_rq[(uint8_t)(i + LN_RQ_DATA)];
 	return LE_OK;
 }
 

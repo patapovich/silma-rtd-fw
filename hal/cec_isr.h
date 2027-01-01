@@ -18,11 +18,11 @@
 #if CEC_SOFT_IMAGE
 /* CEC_TICK_US at the RUN clock in counts of Timer2; the crystal clock is too slow for it
  */
-#define CEC_T2_STEP   ((uint16_t)((T2_PERIOD(T2_RELOAD_RUN) + CEC_TICK_DIV / 2u) / CEC_TICK_DIV))
+#define CEC_T2_STEP   ((uint16_t)((T2_PERIOD(T2_RELOAD_RUN) + (CEC_TICK_DIV >> 1)) / CEC_TICK_DIV))
 #define CEC_T2_RELOAD ((uint16_t)(0u - CEC_T2_STEP))
 /* cec_b_late in units of 4 counts (0.55 us): a whole step fits the byte */
 #define CEC_LATE(hi, lo) ((uint8_t)((uint8_t)((hi) << 6) | ((lo) >> 2)))
-STATIC_ASSERT(CEC_T2_STEP / (4u * 255u) == 0u, "a step fits cec_b_late");
+STATIC_ASSERT((CEC_T2_STEP >> 2) < U8_MAX, "a step fits cec_b_late");
 STATIC_ASSERT((CEC_RX_FRAMES & (CEC_RX_FRAMES - 1u)) == 0u, "the ring counters wrap at 256");
 STATIC_ASSERT(CEC_FRAME_MAX - CEC_AT_MASK == 1u, "a place in cec_b_buf holds one frame");
 
@@ -50,8 +50,9 @@ inline void cec_b_tick(void)
 			cec_b_free++;
 		if (cec_b_req == 0u || cec_b_free < cec_b_need)
 			return;
-	} else if (cec_b_free == 0u) {
-		return; /* low since the last frame: held, or its last bit */
+	} else if (cec_b_free < CEC_FREE_START_MS) {
+		cec_b_free = 0u;
+		return; /* held, or the middle of a frame */
 	}
 	cec_b_t = 0u;
 	if (cec_b_fast == 0u) {
@@ -64,6 +65,7 @@ inline void cec_b_tick(void)
 	cec_b_lo = 0u;
 	cec_b_slip = 0u;
 	cec_b_one = 0u;
+	cec_b_short = 0u;
 	cec_b_hdr = 1u;
 	cec_b_st = CEC_ST_LOW;
 	cec_b_bit = CEC_BIT_START;
@@ -92,13 +94,29 @@ inline void cec_b_step(void)
 	if (cec_b_st == CEC_ST_IDLE)
 		return; /* the last of these steps runs with the reload of the kernel tick */
 	v = (uint8_t)(CEC_LATE(TH2, TL2) - CEC_LATE(HI8(CEC_T2_RELOAD), LO8(CEC_T2_RELOAD)));
-	if (v > cec_b_late && v <= CEC_T2_STEP / 4u) /* else TL2 wrapped between the two reads */
+	if (v > cec_b_late && v <= (CEC_T2_STEP >> 2)) /* else TL2 wrapped between the two reads */
 		cec_b_late = v;
 	v = BOARD_CEC_HIGH() ? 1u : 0u;
 	t = cec_b_t + 1u;
 	cec_b_t = t;
 	if (t == cec_b_lo)
 		BOARD_CEC_FREE();
+	if (cec_b_st == CEC_ST_REST) {
+		/* two bits of it could look like a start bit, so it is watched step by step */
+		if (v == 0u) {
+			cec_b_t = 0u;
+			cec_b_bit++;
+			if (cec_b_bit != CEC_LOW_MAX_TICKS)
+				return; /* else held: the looks go on */
+		} else {
+			cec_b_bit = 0u;
+			if (t != CEC_FREE_REST_TICKS && cec_b_on != 0u)
+				return;
+			cec_b_free = CEC_FREE_START_MS;
+		}
+		cec_b_st = CEC_ST_IDLE;
+		return;
+	}
 	if (cec_b_slip != 0u)
 		goto cut;
 	if (cec_b_st == CEC_ST_LOW) {
@@ -180,7 +198,15 @@ inline void cec_b_step(void)
 		goto cut;
 	if (v != 0u && (t != CEC_BIT_TICKS || cec_b_sending == 0u))
 		return;
-	/* the falling edge of the next bit: pull for an own bit or an acknowledge */
+	/* the falling edge of the next bit */
+	v = 0u;
+	if (t == CEC_BIT_SHORT_TICKS) { /* no legal start bit ends here */
+		if (cec_b_short != 0u)
+			goto cut; /* two in a row: the bits are shorter than the standard allows */
+		v = 1u;
+	}
+	cec_b_short = v;
+	/* pull for an own bit or an acknowledge */
 	cec_b_t = 0u;
 	cec_b_one = 0u;
 	cec_b_lo = 0u;
@@ -211,13 +237,17 @@ inline void cec_b_step(void)
 cut:
 	cec_b_bad++;
 	v = CEC_B_LINE;
+	cec_b_t = 0u;
+	cec_b_bit = 0u;
+	cec_b_st = CEC_ST_REST;
 end:
 	BOARD_CEC_FREE();
 	if (cec_b_sending != 0u) {
 		cec_b_res = v; /* before cec_b_sending goes: main reads them the other way */
 		cec_b_sending = 0u;
 	}
-	cec_b_st = CEC_ST_IDLE;
+	if (cec_b_st != CEC_ST_REST)
+		cec_b_st = CEC_ST_IDLE;
 }
 
 /*

@@ -4,7 +4,7 @@
  * Analog input service (make trial VGA=1, for the emulator: spec/vga/README.md "Builds"): what
  * svc/svc_dp.c is to the DP receiver. It starts the input once the HDMI receiver's init has run
  * (its power group holds the analog blocks too), looks at it once per main loop pass, and gives
- * each new description the verdict of the receiver policy (design:refusal-facts). An accepted
+ * each new description the input's own verdict (design:refusal-facts). An accepted
  * timing goes to the input service (svc/svc_input.c) as svc_in_vga with EV_IN_TIMING; a loss
  * parks a shown picture at once and is told after VGA_HOLD_MS, so a source that changes its mode
  * leaves no card in between.
@@ -17,12 +17,11 @@
 #include "ip/edp/edp.h" /* edp_adc_bandgap() */
 #include "ip/in/in.h"
 #include "kernel/k.h"            /* k_get_mode(), k_now16() */
-#include "lib/mode_policy.h"     /* mode_policy_decide() */
-#include "lib/policy_limits.h"   /* POLICY_PIC_NONE, POLICY_ASPECT_DEFAULT */
+#include "lib/mode_policy.h"     /* struct policy_in, struct mode_decision */
+#include "lib/policy_limits.h"   /* POLICY_PIC_NONE */
 #include "lib/records.h"         /* MODE_RUN, E_* */
 #include "lib/settings_values.h" /* VCP_* */
 #include "lib/xcopy.h"           /* XDATA_COPY */
-#include "lib/panel.h"           /* panel: the geometry of the policy */
 
 /* service phases */
 #define VP_WAIT 0u /* not in run mode yet, or the HDMI receiver's init has not run */
@@ -37,7 +36,7 @@
  * @rx_up: the HDMI receiver's init has run
  * @edid: the EDID is served, or could not be
  * @gen: in_vga_gen() of the last verdict
- * @verdict: E_OK shown by the policy, E_POLICY refused with @dec, E_VIDEO nothing
+ * @verdict: E_OK taken, E_POLICY refused with @dec, E_VIDEO nothing
  * @fed: the input service has a description of this input
  * @kept: in_vga_kept() that the settings service knows
  * @asked: the action row of the menu page that asked for the last automatic adjustment,
@@ -45,8 +44,7 @@
  * @hold: a loss or a refusal waits since @t_hold
  * @t_hold: its start
  * @in: the description for the policy
- * @pan: the panel for the policy
- * @dec: its decision, or the input's own refusal
+ * @dec: why the input refused it
  */
 static struct svc_vga_state {
 	uint8_t phase;
@@ -60,7 +58,6 @@ static struct svc_vga_state {
 	uint8_t asked;
 	uint16_t t_hold;
 	struct policy_in in;
-	struct policy_panel pan;
 	struct mode_decision dec;
 } XDATA svc_vga;
 
@@ -117,12 +114,8 @@ static void vga_verdict(void)
 		vga_hold_start();
 		return;
 	}
-	svc_vga.pan.width = panel.h_active;
-	svc_vga.pan.height = panel.v_active;
-	svc_vga.pan.dv_start = panel.v_start;
-	svc_vga.verdict =
-		mode_policy_decide(&svc_vga.in, POLICY_ASPECT_DEFAULT, &svc_vga.pan, &svc_vga.dec);
-	/* the display path makes the same decision and shows a refusal of it by itself */
+	/* the display path asks the receiver policy, in steps, and shows a refusal of it by itself
+	 */
 	if (!in_vga_timing(&svc_in_vga.t, &svc_in_vga.w))
 		return; /* not reached: E_OK has a timing */
 	svc_in_vga.known = true;

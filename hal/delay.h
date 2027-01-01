@@ -46,13 +46,15 @@ void hal_delay_cal(uint16_t period);
  */
 void hal_delay_5us(uint8_t n);
 
-#define HAL_DELAY_STEP_US 5u /* resolution of hal_delay_5us() */
+#define HAL_DELAY_STEP_US 5u /* resolution of hal_delay_5us */
 /* hal_spin(hal_loops5) passes in one millisecond: 1000 us / HAL_DELAY_STEP_US */
 #define HAL_SPIN5_PER_MS (1000u / HAL_DELAY_STEP_US)
 /* compile-time check: us a multiple of 5 in 5..1275 */
-#define HAL_DELAY_US_CHECK(us) \
-	(0u *                  \
-	 sizeof(char[((us) % HAL_DELAY_STEP_US == 0u && (us) >= 5u && (us) <= 1275u) ? 1 : -1]))
+#define HAL_DELAY_US_CHECK(us)                                                            \
+	(0u * sizeof(char[((us) % HAL_DELAY_STEP_US == 0u && (us) >= HAL_DELAY_STEP_US && \
+			   (us) <= U8_MAX * HAL_DELAY_STEP_US) ?                          \
+				  1 :                                                     \
+				  -1]))
 /*
  * hal_delay_us() - busy wait of at least us microseconds (constant; same code as
  * hal_delay_5us(us / 5)). Context: any.

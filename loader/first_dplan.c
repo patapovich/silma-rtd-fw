@@ -7,19 +7,24 @@
  */
 #include "loader/first_dplan.h"
 
-#define DP_COUNT_HZ 26984UL /* spec/first.md: one count of the clock detector */
+/* spec/first.md: one count of the clock detector */
+#define DP_COUNT_HZ 26984UL
 
-/* the panel's range (spec/panel/lp097qx1.md, the limits the bench proved) */
+/*
+ * the panel's range (spec/panel/lp097qx1.md): data sheet, line rate
+ * the rest
+ */
 #define DP_DCLK_AIM  205210000UL /* 2208 x 1549 x 60 Hz, the panel's own clock */
-#define DP_DH_MIN    2160u       /* spec/video/disp_plan.tsv */
-#define DP_DH_MAX    2348u       /* spec/video/disp_plan.tsv */
-#define DP_LINE_MAX  101200UL    /* spec/video/disp_plan.tsv: Hz */
-#define DP_LINE_MIN  32000UL     /* 1080p at 24 Hz gives 38400 */
-#define DP_IN_MAX    200000UL    /* Hz, above it the 32 bits would not do */
-#define DP_DH_STEP   4u          /* seq/display_freerun.tsv */
-#define DP_LAST_LESS 150u        /* spec/video/disp_plan.tsv: the last line is so much shorter */
+#define DP_DH_MIN    2160u
+#define DP_DH_MAX    2348u
+#define DP_LINE_MAX  101200UL /* Hz */
+#define DP_LINE_MIN  32000UL  /* 1080p at 24 Hz gives 38400 */
+#define DP_IN_MAX    200000UL /* Hz, above it the 32 bits would not do */
+#define DP_DH_STEP   4u       /* as seq/display_freerun.tsv */
+#define DP_LAST_LESS 150u     /* spec/video/disp_plan.tsv: the last line is so much shorter */
 
 /* the display PLL */
+#define DP_M_LESS   2u          /* the register has the factor less 2 */
 #define DP_PLL_LOW  142000000UL /* the lowest PLL clock; the factory's: 140.75 */
 #define DP_PLL_STEP 3579545UL   /* crystal 14.31818 MHz / 4 */
 #define DP_PLL_WANT 3355823UL   /* the step x 15 / 16, so that the offset has room */
@@ -33,11 +38,13 @@
 #define DP_H_START_MIN 10u
 #define DP_H_DELAY_MAX 973u
 
+#define DP_BUF_LINES   2u /* whole lines in the buffer, and half a one more */
 #define DP_V_START_MIN 4u /* with 2.5 lines more it is past the display's start of 6 */
 
+#define DP_HALF   2u     /* half a divisor is added first: rounded to the nearest */
 #define DP_BITS   20u    /* of a fraction, a millionth */
 #define DP_FAR    16384u /* counts an error of the clock may have, at most 1 percent */
-#define DP_FAR_OF 100u
+#define DP_FAR_OF 100u   /* that 1 percent */
 
 struct first_dplan_in XDATA first_dplan_in;
 struct first_dplan XDATA first_dplan;
@@ -69,10 +76,10 @@ static void dp_pll(uint32_t hz)
 		hz <<= 1;
 		first_dplan.div++;
 	}
-	n = (uint8_t)((hz + DP_PLL_WANT / 2u) / DP_PLL_WANT);
+	n = (uint8_t)((hz + DP_PLL_WANT / DP_HALF) / DP_PLL_WANT);
 	top = n * DP_PLL_STEP;
-	first_dplan.offset = (uint16_t)dp_frac(top - hz, top, 15u);
-	first_dplan.m = n - 2u;
+	first_dplan.offset = (uint16_t)dp_frac(top - hz, top, DPLAN_OFFSET_BITS);
+	first_dplan.m = n - DP_M_LESS;
 	first_dplan.loop = DP_LOOP;
 	if (first_dplan.m >= DP_M_LOOP1)
 		first_dplan.loop++;
@@ -99,8 +106,8 @@ static void dp_delay(void)
 	uint16_t h = first_dplan_in.h_start;
 
 	/* 2.5 lines, 3 when lines are made between them */
-	d = (uint32_t)first_dplan_in.h_total * (first_dplan_in.v_start + 2u);
-	d += first_dplan_in.height == DPLAN_HEIGHT ? first_dplan_in.h_total / 2u :
+	d = (uint32_t)first_dplan_in.h_total * (first_dplan_in.v_start + DP_BUF_LINES);
+	d += first_dplan_in.height == DPLAN_HEIGHT ? first_dplan_in.h_total / DP_HALF :
 						     first_dplan_in.h_total;
 	d += h > DP_H_DELAY_MAX + DP_H_START_MIN ? h - DP_H_DELAY_MAX : DP_H_START_MIN;
 	before = (uint32_t)first_dplan.dh * DPLAN_V_START + DPLAN_H_START;
@@ -140,7 +147,7 @@ bool first_dplan_make(void)
 	hz = hz * DPLAN_HEIGHT / first_dplan_in.height;
 	if (hz > DP_LINE_MAX || hz < DP_LINE_MIN)
 		return false;
-	first_dplan.dh = (uint16_t)(DP_DCLK_AIM / hz + DP_DH_STEP / 2u) &
+	first_dplan.dh = (uint16_t)(DP_DCLK_AIM / hz + DP_DH_STEP / DP_HALF) &
 			 (uint16_t)~(DP_DH_STEP - 1u);
 	if (first_dplan.dh < DP_DH_MIN)
 		first_dplan.dh = DP_DH_MIN;
@@ -151,7 +158,7 @@ bool first_dplan_make(void)
 	n = (uint16_t)(t / first_dplan_in.height);
 	t -= (uint32_t)n * first_dplan_in.height;
 	if (t * first_dplan.dh + (uint32_t)DP_LAST_LESS * first_dplan_in.height <
-	    (uint32_t)first_dplan_in.height * (first_dplan.dh / 2u))
+	    (uint32_t)first_dplan_in.height * (first_dplan.dh / DP_HALF))
 		n--;
 	first_dplan.dv = n + 1u;
 	if (n <= DPLAN_HEIGHT + DPLAN_V_START)
@@ -183,7 +190,7 @@ bool first_dplan_trim(uint32_t count, uint32_t want)
 	if (count == 0u || by >= DP_FAR || by > want / DP_FAR_OF)
 		return false;
 	/* the clock is DPLAN_OFFSET_ONE - offset parts of the PLL */
-	by = (by * (DPLAN_OFFSET_ONE - first_dplan.offset) + count / 2u) / count;
+	by = (by * (DPLAN_OFFSET_ONE - first_dplan.offset) + count / DP_HALF) / count;
 	if (slow) {
 		if (by > first_dplan.offset)
 			return false;

@@ -40,6 +40,7 @@ uint8_t PDATA cec_b_lo;
 uint8_t PDATA cec_b_bit;
 uint8_t PDATA cec_b_sh;
 uint8_t PDATA cec_b_one;
+uint8_t PDATA cec_b_short;
 uint8_t PDATA cec_b_hdr;
 uint8_t PDATA cec_b_all;
 uint8_t PDATA cec_b_keep;
@@ -70,6 +71,7 @@ void cec_start(uint8_t own)
 	cec_b_bad = 0u;
 	cec_b_full = 0u;
 	cec_b_late = 0u;
+	cec_b_free = 0u; /* the handler writes it only while cec_b_on != 0 */
 	if (cec_b_st == CEC_ST_IDLE)
 		BOARD_CEC_FREE();
 	cec_b_on = 1u;

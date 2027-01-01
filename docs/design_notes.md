@@ -621,7 +621,8 @@ See `docs/disp_states.md`.
   needs more than the trained link carries: the pixel clock from M / N in kHz and, as the upper
   limit, the highest clock that link carries at the stream's bits per pixel (always below the
   value; when M / N gives no clock at all, unit none and both 0). An accepted description goes
-  through `mode_policy_decide()` like an HDMI input's measure, with its own refusal facts.
+  to the display service, which asks the mode policy in steps as for an HDMI input's measure,
+  with its own refusal facts.
 
 ## refusal-card: the card a refused input shows
 
@@ -742,6 +743,32 @@ See `docs/disp_states.md`.
 - Revision: the board description names the highest one (2.0, as both reference firmwares answer a
   3.0 laptop); the module speaks 3.0 when the row says so. At 2.0 the structured VDM version is 1.0
   and what the sink does not take gets Reject. A 3.0 source has to lower itself.
+- A message of the source that comes first displaces ours: the block reports it as discarded or as
+  a conflict (both seen with a laptop). That is no failure: the source's message is served and no reset starts. An
+  Attention, a structured VDM answer and a Request go out again after it, other answers are
+  dropped (the source asks again when it needs them). The factory firmware repeats its Attention
+  but not its answer; Silma repeats both, because Linux gives DP up when an
+  answer takes longer than 30 ms and does not ask again. Displaced four times in a row counts as
+  a failure (Soft_Reset). Before, every displaced message cost a Soft_Reset, and the source's
+  message stayed without an answer.
+- An answer leaves about 10 ms after the question at the latest (emulator: longest 8.9 ms in the
+  DEBUG image, 10.3 ms in the release image, through boot, attach, link training, a new picture,
+  input changes and a walk through the menu). Two rules keep it
+  there: the receiver policy runs in the display path only, in steps, and no settings sector is
+  erased while USB PD messages go (`typec_talks()`, `spec/settings/README.md` SL.ERASE), because
+  the core stands still for the erase. An erase that began in a quiet port can still hold up the
+  first message after it, once in 63 saves at most.
+- After a hard reset the port waits for VBUS to go and come back, 3 s at most, as before. A source
+  that keeps VBUS on sends its capabilities again after that, and the block acknowledges them by
+  itself: the wait ends with them and they get their Request. Left without it, such a source sent
+  two more hard resets and gave power delivery up, and the picture never came back (emulator; no
+  such source was on the bench). The factory firmware stays silent there.
+- Open: one laptop shows no picture after a hard reset of its own, although the contract, DP Alt
+  Mode and HPD high are all told again and acknowledged. New HPD pulses do
+  not help; the cause is not known.
+- At a hard reset the block's two state machines start over, so that a retry of a message from
+  before does not reach a source that has started again. No fault came from such a retry in the
+  emulator; the factory firmware stops the transmitter there too.
 - The protocol module is pure (messages as numbers, the caller's millisecond clock); the USB-C
   driver owns the wire byte order, the PHY FIFOs, CRC acknowledgment and the hard reset signalling.
 - Identity: product type Alternate Mode Adapter with modal operation, no USB device, the vendor id

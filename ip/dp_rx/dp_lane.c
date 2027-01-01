@@ -2,8 +2,8 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Lane receivers of the DP input in a link training: seq/dprx_lanes.tsv (the factory
- * firmware's writes). The values are step tables of the chip; here are the loops over
- * the active lanes, the long waits, the copies of the band each lane found and the band
+ * firmware's writes). The values are step tables of the chip; here are the
+ * loops over the active lanes, the long waits, the copies of the band each lane found and the band
  * correction. Registers and bits of the lane PHY count physical lanes; the lane map DPRX_LANE_MUX
  * (chip_dp_lanes()) gives the physical lane of each logical one.
  */
@@ -29,16 +29,16 @@
 #define EQ_HALF_US     1095u /* before and after the first tap's change */
 #define AGAIN_HALF_US  105u  /* the second adaptation's */
 #define SETTLE_US      30u   /* 28 there */
-#define CRC_US         140u  /* pattern CRC before its first read: 137 there */
+#define CRC_US         140u  /* before the first CRC read: 27 there */
 #define DESKEW_US      1000u /* with DESKEW_N the 3 ms of the wider deskew */
 #define DESKEW_N       3u    /* see DESKEW_US */
 /* reads of the pattern CRC that must all be good */
-#define CRC_N_HBR2 30u /* as there */
-#define CRC_N      6u  /* as there */
+#define CRC_N_HBR2 30u /* 32 there */
+#define CRC_N      6u  /* 7 there */
 /* polls in steps of 5 us */
 #define POLL_US 5u
-#define CAL_N   20u /* offset calibration: 100 us; about 70 us there */
-#define COUNT_N 60u /* clock count: 300 us; about 200 us there */
+#define CAL_N   20u /* offset calibration: 100 us; 84 us there */
+#define COUNT_N 60u /* clock count: 300 us; 220 us there */
 
 /* clock count windows: pattern 1, and pattern 2 / 3 with the other clock */
 #define CYCLE_CR 1u

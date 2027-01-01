@@ -229,7 +229,8 @@ static void link_take(uint8_t lanes)
 /*
  * Pattern 1 or pattern 2 / 3 with the drive the source sends now: the lanes set up for it. In
  * pattern 1 only from swing level 1 up: at level 0 the factory firmware leaves the lanes alone,
- * reports no clock and asks for level 2. A path held for HDMI: no set-up, no lane done.
+ * reports no clock and asks for level 2. A path held for HDMI: no set-up, no
+ * lane done.
  */
 static void lanes_tune(uint8_t phase)
 {

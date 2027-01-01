@@ -12,37 +12,184 @@
 #include "chip/chip.h"
 #include "port/compiler.h"
 
-/* proportional gain of the digital clock recovery, two fraction bits (P7A.5A) */
+/*
+ * proportional gain of the digital clock recovery, in quarters: 8.0 up to 150 MHz, 3.75 above
+ * (P7A.5A)
+ */
 #define RXPHY_ROW_KP 0u
-/* reference divider of the frequency lock detector (P7A.2E) */
+/* reference clocks the frequency lock detector counts, minus 1 (P7A.2E) */
 #define RXPHY_ROW_REF_DIV 1u
-/* its divider of the recovered clock (P7A.2F) */
+/*
+ * clocks of oscillator / 5 expected in that time, minus 1 and minus 256 (bit 8 is 1 from the
+ * reset) (P7A.2F)
+ */
 #define RXPHY_ROW_CDR_DIV 2u
-/* predivider of the CMU (P7A.1F.prediv_sel) */
+/* divider of the reference before the PLL: 0 = 1, 1 = 2 (P7A.1F.prediv_sel) */
 #define RXPHY_ROW_PREDIV 3u
-/* divider N of the CMU (P7A.20) */
+/* loop divider of the PLL minus 4 (P7A.20) */
 #define RXPHY_ROW_DIVN 4u
-/* output divider (P7A.21.rate_div) */
+/* output divider: 1 = 1, 2 = 2, 3 = 4, 4 = 8 (P7A.21.rate_div) */
 #define RXPHY_ROW_RATE_DIV 5u
-/* rate of the digital clock recovery (P7A.44.rate) */
-#define RXPHY_ROW_RATE_SEL 6u
-/* mode of the adaptation (P7A.E0) */
+/* rate of the digital clock recovery, the code of the output divider (P7A.44.rate) */
+#define RXPHY_ROW_CDR_RATE 6u
+/*
+ * mode of the adaptation: bits 7:6 by levels, 2 with and 3 without a loop of its own for the
+ * linear equalizer; bit 5 edge behind the data, bit 4 taps 2-4 at changes of the bit alone; bits
+ * 2:0 tap 1 starts 2 us after tap 0 (P7A.E0)
+ */
 #define RXPHY_ROW_MODE 7u
-/* limit of tap 1 (P7A.E7) */
+/* largest feedback tap 1, negative side (P7A.E7) */
 #define RXPHY_ROW_TAP1_LIMIT 8u
-/* start value of the linear equaliser, all data lanes (P7A.A2) */
+/*
+ * linear equalizer, all data lanes: bits 7:4 low part of its largest step, bits 3:0 of its start
+ * step (P7A.A2)
+ */
 #define RXPHY_ROW_LE_INIT 9u
-/* start value of tap 1, all data lanes (P7A.A5) */
+/* start value of feedback tap 1, all data lanes (P7A.A5) */
 #define RXPHY_ROW_TAP1_INIT 10u
-/* delay and boost of the linear equaliser (P7A.22) */
+/*
+ * bit 7 longer feedback delay, bits 6 and 5 no extra delay of data and edge path, bits 3:1 high
+ * boost of the linear equalizer (only bit 3 counts) (P7A.22)
+ */
 #define RXPHY_ROW_DELAY 11u
-/* load and current of the linear equaliser (P7A.23) */
+/*
+ * bits 7:5 load of the linear equalizer, 3 for low and 1 for high rates, sets the frequency of its
+ * peak; bits 4:2 its current, 0 and 2 (P7A.23)
+ */
 #define RXPHY_ROW_LOAD 12u
-/* loops of a lane that adapt while the lock is made (P7A.A1) */
+/*
+ * loops of a lane that adapt while the lock is made, one bit each: 7 linear equalizer, 6 slicer
+ * threshold, 5 servo, 4-0 feedback taps 4-0 (P7A.A1)
+ */
 #define RXPHY_ROW_ADAPT 13u
 
 /* bytes of a row */
 #define RXPHY_ROW_BYTES 14u
+
+/*
+ * the same values by name, each as its field has it, for code with rows of its own
+ * (loader/first_rxphy.c); FROM<lowest clock in 0.1 MHz>
+ */
+/* from 24.0 MHz:  */
+#define RXPHY_FROM240_KP         0x20u
+#define RXPHY_FROM240_REF_DIV    0x1Du
+#define RXPHY_FROM240_CDR_DIV    0xDFu
+#define RXPHY_FROM240_PREDIV     0x00u
+#define RXPHY_FROM240_DIVN       0x4Cu
+#define RXPHY_FROM240_RATE_DIV   0x04u
+#define RXPHY_FROM240_CDR_RATE   0x04u
+#define RXPHY_FROM240_MODE       0xB2u
+#define RXPHY_FROM240_TAP1_LIMIT 0x1Fu
+#define RXPHY_FROM240_LE_INIT    0x84u
+#define RXPHY_FROM240_TAP1_INIT  0x00u
+#define RXPHY_FROM240_DELAY      0xEEu
+#define RXPHY_FROM240_LOAD       0x60u
+#define RXPHY_FROM240_ADAPT      0x00u
+/* from 37.6 MHz:  */
+#define RXPHY_FROM376_KP         0x20u
+#define RXPHY_FROM376_REF_DIV    0x31u
+#define RXPHY_FROM376_CDR_DIV    0x8Fu
+#define RXPHY_FROM376_PREDIV     0x00u
+#define RXPHY_FROM376_DIVN       0x24u
+#define RXPHY_FROM376_RATE_DIV   0x03u
+#define RXPHY_FROM376_CDR_RATE   0x03u
+#define RXPHY_FROM376_MODE       0xB2u
+#define RXPHY_FROM376_TAP1_LIMIT 0x1Fu
+#define RXPHY_FROM376_LE_INIT    0x86u
+#define RXPHY_FROM376_TAP1_INIT  0x00u
+#define RXPHY_FROM376_DELAY      0xEEu
+#define RXPHY_FROM376_LOAD       0x60u
+#define RXPHY_FROM376_ADAPT      0x43u
+/* from 70.1 MHz:  */
+#define RXPHY_FROM701_KP         0x20u
+#define RXPHY_FROM701_REF_DIV    0x31u
+#define RXPHY_FROM701_CDR_DIV    0x8Fu
+#define RXPHY_FROM701_PREDIV     0x00u
+#define RXPHY_FROM701_DIVN       0x24u
+#define RXPHY_FROM701_RATE_DIV   0x03u
+#define RXPHY_FROM701_CDR_RATE   0x03u
+#define RXPHY_FROM701_MODE       0xB2u
+#define RXPHY_FROM701_TAP1_LIMIT 0x1Fu
+#define RXPHY_FROM701_LE_INIT    0x8Au
+#define RXPHY_FROM701_TAP1_INIT  0x00u
+#define RXPHY_FROM701_DELAY      0xEEu
+#define RXPHY_FROM701_LOAD       0x60u
+#define RXPHY_FROM701_ADAPT      0x43u
+/* from 75.1 MHz:  */
+#define RXPHY_FROM751_KP         0x20u
+#define RXPHY_FROM751_REF_DIV    0x7Cu
+#define RXPHY_FROM751_CDR_DIV    0xF3u
+#define RXPHY_FROM751_PREDIV     0x00u
+#define RXPHY_FROM751_DIVN       0x10u
+#define RXPHY_FROM751_RATE_DIV   0x02u
+#define RXPHY_FROM751_CDR_RATE   0x02u
+#define RXPHY_FROM751_MODE       0xB2u
+#define RXPHY_FROM751_TAP1_LIMIT 0x1Fu
+#define RXPHY_FROM751_LE_INIT    0x8Au
+#define RXPHY_FROM751_TAP1_INIT  0x00u
+#define RXPHY_FROM751_DELAY      0xEEu
+#define RXPHY_FROM751_LOAD       0x60u
+#define RXPHY_FROM751_ADAPT      0x43u
+/* from 100.1 MHz:  */
+#define RXPHY_FROM1001_KP         0x20u
+#define RXPHY_FROM1001_REF_DIV    0x7Cu
+#define RXPHY_FROM1001_CDR_DIV    0xF3u
+#define RXPHY_FROM1001_PREDIV     0x00u
+#define RXPHY_FROM1001_DIVN       0x10u
+#define RXPHY_FROM1001_RATE_DIV   0x02u
+#define RXPHY_FROM1001_CDR_RATE   0x02u
+#define RXPHY_FROM1001_MODE       0xF2u
+#define RXPHY_FROM1001_TAP1_LIMIT 0x37u
+#define RXPHY_FROM1001_LE_INIT    0x8Cu
+#define RXPHY_FROM1001_TAP1_INIT  0x0Cu
+#define RXPHY_FROM1001_DELAY      0xEEu
+#define RXPHY_FROM1001_LOAD       0x60u
+#define RXPHY_FROM1001_ADAPT      0xC3u
+/* from 150.0 MHz:  */
+#define RXPHY_FROM1500_KP         0x0Fu
+#define RXPHY_FROM1500_REF_DIV    0xF9u
+#define RXPHY_FROM1500_CDR_DIV    0xF3u
+#define RXPHY_FROM1500_PREDIV     0x01u
+#define RXPHY_FROM1500_DIVN       0x10u
+#define RXPHY_FROM1500_RATE_DIV   0x01u
+#define RXPHY_FROM1500_CDR_RATE   0x01u
+#define RXPHY_FROM1500_MODE       0xF2u
+#define RXPHY_FROM1500_TAP1_LIMIT 0x37u
+#define RXPHY_FROM1500_LE_INIT    0x8Cu
+#define RXPHY_FROM1500_TAP1_INIT  0x0Cu
+#define RXPHY_FROM1500_DELAY      0xEEu
+#define RXPHY_FROM1500_LOAD       0x60u
+#define RXPHY_FROM1500_ADAPT      0xC3u
+/* from 200.0 MHz:  */
+#define RXPHY_FROM2000_KP         0x0Fu
+#define RXPHY_FROM2000_REF_DIV    0xF9u
+#define RXPHY_FROM2000_CDR_DIV    0xF3u
+#define RXPHY_FROM2000_PREDIV     0x01u
+#define RXPHY_FROM2000_DIVN       0x10u
+#define RXPHY_FROM2000_RATE_DIV   0x01u
+#define RXPHY_FROM2000_CDR_RATE   0x01u
+#define RXPHY_FROM2000_MODE       0xF2u
+#define RXPHY_FROM2000_TAP1_LIMIT 0x37u
+#define RXPHY_FROM2000_LE_INIT    0x5Cu
+#define RXPHY_FROM2000_TAP1_INIT  0x0Fu
+#define RXPHY_FROM2000_DELAY      0x6Eu
+#define RXPHY_FROM2000_LOAD       0x60u
+#define RXPHY_FROM2000_ADAPT      0xDFu
+/* from 250.0 MHz:  */
+#define RXPHY_FROM2500_KP         0x0Fu
+#define RXPHY_FROM2500_REF_DIV    0xF9u
+#define RXPHY_FROM2500_CDR_DIV    0xF3u
+#define RXPHY_FROM2500_PREDIV     0x01u
+#define RXPHY_FROM2500_DIVN       0x10u
+#define RXPHY_FROM2500_RATE_DIV   0x01u
+#define RXPHY_FROM2500_CDR_RATE   0x01u
+#define RXPHY_FROM2500_MODE       0xF2u
+#define RXPHY_FROM2500_TAP1_LIMIT 0x37u
+#define RXPHY_FROM2500_LE_INIT    0x5Cu
+#define RXPHY_FROM2500_TAP1_INIT  0x0Fu
+#define RXPHY_FROM2500_DELAY      0x68u
+#define RXPHY_FROM2500_LOAD       0x28u
+#define RXPHY_FROM2500_ADAPT      0xDFu
 
 extern const uint8_t CODE rxphy_rows[CHIP_TMDS_BANDS][RXPHY_ROW_BYTES];
 

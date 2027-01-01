@@ -7,6 +7,7 @@
 #ifndef SILMA_FIRST_BLOCK_H
 #define SILMA_FIRST_BLOCK_H
 
+/* places in the block */
 #define FI_MAGIC0  0x00u /* 'F' */
 #define FI_MAGIC1  0x01u /* '1' */
 #define FI_VERSION 0x02u

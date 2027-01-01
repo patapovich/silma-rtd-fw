@@ -12,15 +12,16 @@
 #include "loader/first_look.h"
 #include "loader/first_stream.h"
 
-#define ST_NVID_M  0x80u /* seq/video_on.tsv step 9 */
-#define ST_MISC0   0x20u /* RGB, 8 bits a colour */
-#define ST_TU_SIZE 0x20u /* seq/video_on.tsv step 38 */
-#define ST_TU_BITS 3u    /* seq/video_on.tsv steps 39, 40: eighths below the whole symbols */
-#define ST_TU_REST 7u    /* seq/video_on.tsv step 40 */
-#define ST_VDATA   1536u /* seq/video_on.tsv step 41 */
-#define ST_MVID_MS 5u    /* many times the 121 us of 32768 link clocks */
-#define ST_HDLY_MS 45u   /* seq/video_on.tsv step 44 */
-#define ST_IDLE_MS 45u   /* spec/panel/lp097qx1.md t_vcc_after_idle >= 40 ms */
+#define ST_NVID    32768u /* seq/video_on.tsv steps 8-10 */
+#define ST_DEPTH_8 1u     /* bits 7:5 of MISC0, 8 bits a colour; RGB = 0 below */
+#define ST_TU      32u    /* seq/video_on.tsv step 38: symbols of a transfer unit */
+#define ST_TU_BITS 3u     /* seq/video_on.tsv steps 39, 40: eighths of a symbol */
+#define ST_TU_REST 7u     /* seq/video_on.tsv step 40 */
+/* 3 bytes a pixel on 4 lanes: bytes of a line on each (seq/video_on.tsv step 41) */
+#define ST_VDATA   (STREAM_H_ACTIVE / 4u * 3u)
+#define ST_MVID_MS 5u  /* many times the 121 us of 32768 link clocks */
+#define ST_HDLY_MS 45u /* seq/video_on.tsv step 44 */
+#define ST_IDLE_MS 45u /* spec/panel/lp097qx1.md t_vcc_after_idle, 40 ms, and more */
 
 struct first_stream XDATA first_stream;
 uint8_t XDATA first_stream_seen[4];
@@ -43,21 +44,21 @@ static void st_msa(void)
 	reg_upd(EDPTX_MAC_RST_REG, EDPTX_MAC_RST_MSA_RST_MASK, REG_FIELDS_OFF);
 	reg_wr(EDPTX_MSA_HTOTAL_H_REG, HI8(first_stream.h_total));
 	reg_wr(EDPTX_MSA_HTOTAL_L_REG, LO8(first_stream.h_total));
-	reg_wr(EDPTX_MSA_HSTART_H_REG, STREAM_H_START >> 8);
-	reg_wr(EDPTX_MSA_HSTART_L_REG, STREAM_H_START & 0xFFu);
-	reg_wr(EDPTX_MSA_HWIDTH_H_REG, STREAM_H_ACTIVE >> 8);
-	reg_wr(EDPTX_MSA_HWIDTH_L_REG, STREAM_H_ACTIVE & 0xFFu);
-	reg_wr(EDPTX_MSA_HSYNC_H_REG, STREAM_H_SYNC >> 8);
-	reg_wr(EDPTX_MSA_HSYNC_L_REG, STREAM_H_SYNC & 0xFFu);
+	reg_wr(EDPTX_MSA_HSTART_H_REG, HI8(STREAM_H_START));
+	reg_wr(EDPTX_MSA_HSTART_L_REG, LO8(STREAM_H_START));
+	reg_wr(EDPTX_MSA_HWIDTH_H_REG, HI8(STREAM_H_ACTIVE));
+	reg_wr(EDPTX_MSA_HWIDTH_L_REG, LO8(STREAM_H_ACTIVE));
+	reg_wr(EDPTX_MSA_HSYNC_H_REG, HI8(STREAM_H_SYNC));
+	reg_wr(EDPTX_MSA_HSYNC_L_REG, LO8(STREAM_H_SYNC));
 	reg_wr(EDPTX_MSA_VTOTAL_H_REG, HI8(first_stream.v_total));
 	reg_wr(EDPTX_MSA_VTOTAL_L_REG, LO8(first_stream.v_total));
 	reg_wr(EDPTX_MSA_VSTART_H_REG, HI8(first_stream.v_start));
 	reg_wr(EDPTX_MSA_VSTART_L_REG, LO8(first_stream.v_start));
-	reg_wr(EDPTX_MSA_VHEIGHT_H_REG, STREAM_V_ACTIVE >> 8);
-	reg_wr(EDPTX_MSA_VHEIGHT_L_REG, STREAM_V_ACTIVE & 0xFFu);
-	reg_wr(EDPTX_MSA_VSYNC_H_REG, STREAM_V_SYNC >> 8);
-	reg_wr(EDPTX_MSA_VSYNC_L_REG, STREAM_V_SYNC & 0xFFu);
-	reg_upd(EDPTX_MSA_MISC0_REG, EDPTX_MSA_MISC0_MISC0_MASK, ST_MISC0);
+	reg_wr(EDPTX_MSA_VHEIGHT_H_REG, HI8(STREAM_V_ACTIVE));
+	reg_wr(EDPTX_MSA_VHEIGHT_L_REG, LO8(STREAM_V_ACTIVE));
+	reg_wr(EDPTX_MSA_VSYNC_H_REG, HI8(STREAM_V_SYNC));
+	reg_wr(EDPTX_MSA_VSYNC_L_REG, LO8(STREAM_V_SYNC));
+	reg_upd(EDPTX_MSA_MISC0_REG, EDPTX_MSA_MISC0_MISC0_MASK, ST_DEPTH_8 << 5);
 	reg_upd(EDPTX_MSA_MISC1_REG,
 		EDPTX_MSA_MISC1_Y_ONLY_MASK | EDPTX_MSA_MISC1_STEREO_MASK |
 			EDPTX_MSA_MISC1_VTOTAL_EVEN_MASK,
@@ -77,11 +78,11 @@ void first_stream_set(void)
 	reg_upd(EDPTX_TOP_REG, EDPTX_TOP_FB_MASK, EDPTX_TOP_FB_SINGLE);
 	reg_upd(EDPTX_CTSFIFO_REG, EDPTX_CTSFIFO_CTS_MASK, EDPTX_CTSFIFO_CTS_RESET);
 	reg_upd(EDPTX_CTSFIFO_REG, EDPTX_CTSFIFO_CTS_MASK, EDPTX_CTSFIFO_CTS_RUN);
-	reg_wr(EDPTX_NVID_H_REG, 0u);
-	reg_wr(EDPTX_NVID_M_REG, ST_NVID_M);
-	reg_wr(EDPTX_NVID_L_REG, 0u);
+	reg_wr(EDPTX_NVID_H_REG, HI8_24(ST_NVID));
+	reg_wr(EDPTX_NVID_M_REG, HI8(ST_NVID));
+	reg_wr(EDPTX_NVID_L_REG, LO8(ST_NVID));
 	st_count();
-	reg_wr(EDPTX_MVID_H_REG, 0u);
+	reg_wr(EDPTX_MVID_H_REG, REG_FIELDS_OFF); /* Mvid < Nvid: 16 bits */
 	reg_wr(EDPTX_MVID_M_REG, HI8(first_stream.mvid));
 	reg_wr(EDPTX_MVID_L_REG, LO8(first_stream.mvid));
 	reg_upd(EDPTX_MSA_CTRL_REG, EDPTX_MSA_CTRL_WHEN_MASK, EDPTX_MSA_CTRL_WHEN_AT_TRIGGER);
@@ -92,11 +93,11 @@ void first_stream_set(void)
 	reg_upd(EDPTX_LFIFO_WL_REG, EDPTX_LFIFO_WL_HDLY_MASK, EDPTX_LFIFO_WL_HDLY_OFF);
 	reg_upd(EDPTX_MAC_RST_REG, EDPTX_MAC_RST_PIXGEN_RST_MASK, REG_FIELDS_ON);
 	reg_upd(EDPTX_MAC_RST_REG, EDPTX_MAC_RST_PIXGEN_RST_MASK, REG_FIELDS_OFF);
-	reg_wr(EDPTX_TU_SIZE_REG, ST_TU_SIZE);
+	reg_wr(EDPTX_TU_SIZE_REG, LO8(ST_TU));
 	reg_wr(EDPTX_TU_INT_REG, LO8(first_stream.tu >> ST_TU_BITS));
 	reg_wr(EDPTX_TU_FRAC_REG, LO8(first_stream.tu) & ST_TU_REST);
-	reg_wr(EDPTX_VDATA_H_REG, ST_VDATA >> 8);
-	reg_wr(EDPTX_VDATA_L_REG, ST_VDATA & 0xFFu);
+	reg_wr(EDPTX_VDATA_H_REG, HI8(ST_VDATA));
+	reg_wr(EDPTX_VDATA_L_REG, LO8(ST_VDATA));
 	reg_upd(EDPTX_LFIFO_WL_REG, EDPTX_LFIFO_WL_HDLY_MASK, EDPTX_LFIFO_WL_HDLY_ON);
 	first_look_wait(ST_HDLY_MS);
 }

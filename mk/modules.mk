@@ -107,7 +107,7 @@ MODULES_ROWS = \
 	$(if $(call mod_is,study,),ip/colour/shp_dbg.c:bank7) \
 	$(if $(call mod_is,aout,rl6432),ip/hdmi_rx/mac_deep.c:bank7) \
 	$(if $(call mod_is,aout,dp rl6432),ip/hdmi_rx/mac_vary.c:bank7) \
-	$(if $(call mod_is,aout,rl6432),lib/deep_clk.c:$(if $(call mod_is,debug,lab dp),bank1,bank7)) \
+	$(if $(call mod_is,aout,rl6432),lib/deep_clk.c:$(if $(call mod_is,dp,debug vga),bank3,$(if $(call mod_is,debug,lab dp),bank1,bank7))) \
 	$(if $(call mod_is,aout,rl6432),ip/dp_rx/sclk_pll.c:bank7) \
 	$(if $(call mod_is,aout,rl6432),lib/sclk_pll.c:$(if $(call mod_is,dp,debug),bank2,bank7)) \
 	$(if $(call mod_is,debug extras,lab dp),ip/edp/edp_efuse_dbg.c:bank5) \
@@ -272,7 +272,7 @@ MODULES_ROWS = \
 	$(if $(call mod_is,twoin,),svc/svc_input.c:$(if $(call mod_is,vga,dp),bank4,bank6)) \
 	$(if $(call mod_is,dp,),lib/pd.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,dp,),$(BDIR)/pd_cfg.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
-	$(if $(call mod_is,dp,),ip/typec/typec_trim.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
+	$(if $(call mod_is,dp,),ip/typec/typec_trim.c:$(if $(call mod_is,dp vga,),main,bank7)) \
 	$(if $(call mod_is,dp,),ip/typec/typec_pd.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,dp,),ip/typec/typec.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,lab,),svc/svc_lab.c:main) \

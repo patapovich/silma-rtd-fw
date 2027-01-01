@@ -21,7 +21,10 @@ low_max	43	ticks	(the longest start bit is 3.9 ms low; two steps for the edge an
 low_own_max	41	ticks	(own release at 37; a bus with a slow rising edge is high within 0.25 ms)	own start bit still low here: another device holds a later one, it goes first
 rise	17	ticks	(own start bit: the rise is seen 38 steps after the edge, so the first bit begins 7 steps later, at 45; another device's first bit then counts 0.2 to 1.3 ms after the rise, legal is 0.4 to 1.2 ms)	the high part of a start bit counts on from here as if it were a bit
 high_again	18	ticks	(after the longest legal low of 1.7 ms and one step)	the line must be high again; the bit ends no earlier than the next step
+bit_short	19	ticks	(CEC data bit: at least 2.05 ms); (an edge is seen less than two steps late, the delay of the handler counted, so two of the shortest legal bits show at least 40 steps together: one may show 19, never two in a row)	a data bit seen to end at this step; two in a row end the frame
 bit_max	31	ticks	(longest legal bit 2.75 ms, plus two steps; also the high part of a start bit)	no next falling edge until here: the frame is cut short
+free_rest	50	ticks	(CEC: inside a frame the line is high for at most 2.35 ms, the longest bit less the shortest low; before every frame for at least 3 bit times = 7.2 ms); (between the two, and with the looks after it still 7.2 ms before an own frame)	after a frame that was dropped the line must be high this long before a low can be a start bit
+free_start	4	ms	(as free_rest); (at most three looks in a row see the high part of one bit)	the same in looks of the kernel tick, for a line that was held or an engine that was just switched on
 free_retry	8	ms	(CEC signal free time: 3 bit times = 7.2 ms before a retry)	line high this long before the same frame goes again
 free_lost	13	ms	(CEC signal free time: 5 bit times = 12 ms, a new initiator)	line high this long after another device won the line
 free_new	18	ms	(CEC signal free time: 7 bit times = 16.8 ms, the last initiator again); (used before every new frame: right for both cases)	line high this long before a new frame

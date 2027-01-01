@@ -24,7 +24,7 @@
  */
 #define T0_PER_MS  ((uint16_t)(CHIP_XTAL_KHZ / 12u))
 #define T0_PER_5US ((uint16_t)((T0_PER_MS * 5u + 999u) / 1000u))
-/* seq/clock_run.tsv: PLL power-up >= 150 us (step 8), settle >= 1 ms (step 12) */
+/* more than seq/clock_run.tsv: PLL power-up >= 150 us (step 8), settle >= 1 ms (step 12) */
 #define PLL_UP_5US     40u  /* 200 us */
 #define PLL_SETTLE_5US 250u /* 1.25 ms */
 /* Timer0 mode 1 (16 bit), Timer1 bits kept */
@@ -35,7 +35,7 @@
 static void t0_wait(uint16_t counts)
 {
 	TR0 = 0;
-	TCON &= (uint8_t)(0xFFu ^ SFR_TCON_TF0_MASK);
+	TCON &= (uint8_t)(U8_MAX ^ SFR_TCON_TF0_MASK);
 	TMOD = (uint8_t)((TMOD & TMOD_T1_BITS) | TMOD_T0_16BIT);
 	counts = (uint16_t)(0u - counts);
 	TH0 = HI8(counts);
@@ -44,7 +44,7 @@ static void t0_wait(uint16_t counts)
 	while ((TCON & SFR_TCON_TF0_MASK) == 0u)
 		;
 	TR0 = 0;
-	TCON &= (uint8_t)(0xFFu ^ SFR_TCON_TF0_MASK);
+	TCON &= (uint8_t)(U8_MAX ^ SFR_TCON_TF0_MASK);
 }
 
 /* hal/delay.h for hal/clk_pll.c: the loader runs these waits on the crystal (no calibration) */

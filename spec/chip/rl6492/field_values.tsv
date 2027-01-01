@@ -251,3 +251,85 @@ PB7.A2.timeout_2	0x0A	*	open	-	factory	the factory firmware writes it in the sam
 PB7.BE.dpcd_addr3	0x02	*	computed	DPCD_SYMBOL_ERRORS >> 8	standard	DisplayPort: symbol error count of lane 0 at 00210h, and the factory value
 PB7.BF.dpcd_addr3	0x10	*	computed	DPCD_SYMBOL_ERRORS & 0xFF	standard	DisplayPort: symbol error count of lane 0 at 00210h, and the factory value
 PB7.F1.timeout_target	0x0D	*	computed	AUX_WAIT_NS / AUX_WAIT_STEP_NS	standard	DisplayPort: a reply within 300 us, code 16; measured 232 us at this code; the factory value and the reset value of the chip
+P00.10.in_sel	0x03	*	named	FORMAT_CONV	factory	the factory firmware writes it in the same step
+P30.01.time_clk_sel	0x03	*	named	CLK16384	factory	the factory firmware writes it in the same step
+P00.70.hb_end	0x0F	*	computed	MEAS_WIN_END >> 8	factory	the factory firmware writes it in the same step: the whole scale, minus the first two columns
+P00.71.hb_sta	0x02	*	computed	MEAS_WIN_H_START	factory	the factory firmware writes it in the same step: the whole scale, minus the first two columns
+P00.72.hb_end	0xFF	*	computed	MEAS_WIN_END & 0xFF	factory	the factory firmware writes it in the same step: the whole scale, minus the first two columns
+P00.73.vb_end	0x0F	*	computed	MEAS_WIN_END >> 8	factory	the factory firmware writes it in the same step: the whole scale, minus the first two columns
+P00.75.vb_end	0xFF	*	computed	MEAS_WIN_END & 0xFF	factory	the factory firmware writes it in the same step: the whole scale, minus the first two columns
+P00.7B.autosod_step_num	0x1F	*	computed	AUTO_PHASE_STEPS - 1	factory	the factory firmware writes it in the same step
+P00.BB.sample	0x04	*	named	PS400	factory	the factory firmware writes it in the same step, also the reset value; not tried on the board
+P00.C[012].gain	0x80	*	named	MID	factory	the factory firmware writes it in the same step, also the reset value; the stored setting of the input replaces it
+P00.C[345].offset	0x80	*	named	MID	factory	the factory firmware writes it in the same step, also the reset value; the stored setting of the input replaces it
+P00.C7.ldo	0x02	*	named	MV1145	factory	the factory firmware writes it in the same step, also the reset value; not tried on the board
+P00.CF.level	0x04	*	named	MV400	factory	the factory firmware writes it in the same step; not tried on the board
+P00.D[01].level	0x04	*	named	MV400	factory	the factory firmware writes it in the same step; not tried on the board
+P00.F4.rise	0x02	*	named	MV2000	factory	the factory firmware writes it in the same step; the levels are those of the sister chips; not tried on the board
+P01.A0.comp	0x02	*	named	NS4_6	factory	the factory firmware writes it in the same step, also the reset value; the time differs between the sister chips; not tried on the board
+P01.B9.pmax	0xFF	*	named	NO_LIMIT	factory	the factory firmware writes it in the same step
+P01.BA.pmax	0xFF	*	named	NO_LIMIT	factory	the factory firmware writes it in the same step
+P01.BB.track_in	0x03	*	named	CLK120	factory	the factory firmware writes it in the same step, also the reset value; an older sister chip has another scale
+P01.BB.track_out	0x03	*	named	CLK8	factory	the factory firmware writes it in the same step, also the reset value; an older sister chip has another scale
+P1D.00.lane_rst_n	0x0F	*	named	ALL_RUN	factory	the factory firmware writes it in the same step
+P1D.01.sel	0xE4	*	named	STRAIGHT	factory	the factory firmware writes it in the same step, also the reset value
+P1D.0F.base_time	0x03	*	named	CLK1200	factory	the factory firmware writes it in the same step, also the reset value; without effect while the watchdog is off
+P1D.10.ready_time	0x07	*	open	-	factory	the factory firmware writes it in the same step, also the reset value; the equalizer enable is set by hand here, so the time has no effect; a later sister chip has units of 64 reference clocks. Would settle it: a measurement in the auto mode
+P1D.11.ready_time	0x07	*	open	-	factory	the factory firmware writes it in the same step, also the reset value; the data ready is set by hand here, so the time has no effect; a later sister chip has units of 64 reference clocks. Would settle it: a measurement in the auto mode
+P1D.19.level	0x06	*	named	RX_DEFAULT	factory	the factory firmware writes it in the same step for a 100 Ohm pair; 3 or 4 for a 90 Ohm pair; the ohms of a code are not known
+P1D.20.cdr_en	0x03	*	named	LANES0_1	factory	the factory firmware writes it in the same step
+P1D.20.cdr_en	0x07	*	named	LANES0_2	factory	the factory firmware writes it in the same step
+P1D.2[ABC].*adj_l[012]	0x10	*	named	MID	factory	the factory firmware writes it in the same step, also the reset value; replaced by the calibration
+P1D.2D.ofs_adj_l3	0x10	*	named	MID	factory	the factory firmware writes it in the same step, also the reset value; replaced by the calibration
+P1D.2D.le_load	0x03	*	named	BELOW_2G	factory	the factory firmware writes it in the same step below 2 Gb/s
+P1D.2E.time	0x02	*	open	-	factory	the factory firmware writes it in the same step, also the reset value; the auto mode is off here; a later sister chip has (code + 1) x 0.64 us, this one names no unit. Would settle it: a measurement in the auto mode
+P1D.31.cp_current	0x0C	*	named	UA37_5	factory	the factory firmware writes it in the same step
+P1D.31.loop_r	0x04	*	named	KOHM4	factory	the factory firmware writes it in the same step, also the reset value; one sister chip says 5 kOhm
+P1D.32.vcm	0x03	*	named	HALF_VDD	factory	the factory firmware writes it in the same step
+P1D.33.band	0x40	*	named	MID	factory	the factory firmware writes it in the same step, also the reset value
+P1D.35.cdr_div_delta	0x05	*	computed	RX_FLD_DELTA	factory	the factory firmware writes it in the same step, also the reset value
+P1D.5C.lpf_time	0x04	*	open	-	factory	the reset value of the chip, the factory firmware leaves it; a timer of the error check, no source names its unit. Would settle it: a measurement with a link that makes errors
+P1D.5D.eq_time	0x04	*	open	-	factory	the reset value of the chip, the factory firmware leaves it; a timer of the error check, no source names its unit. Would settle it: a measurement with a link that makes errors
+P1D.5D.ber_time	0x04	*	open	-	factory	the reset value of the chip, the factory firmware leaves it; a timer of the error check, no source names its unit. Would settle it: a measurement with a link that makes errors
+P1D.[ABC]4.tap0_init_lane[012]	0x0F	*	computed	RX_TAP0_START	factory	the factory firmware writes it in the same step
+P1D.[ABC]A.load_in_init_lane[012]	0x17	*	named	TAPS0_1_2_4	factory	the factory firmware writes it in the same step
+P38.85.lane1_skew	0x02	*	named	STAGES2	factory	the factory firmware writes it in the same step
+P55.01.vcm	0x02	*	named	MV1000	factory	the factory firmware writes it in the same step
+P55.0D.lpf_r	0x07	*	named	KOHM17	factory	the factory firmware writes it in the same step, also the reset value
+P55.0E.ldo_*	0x07	*	named	MV2000	factory	the factory firmware writes it in the same step, also the reset value
+P55.57.a?	0x04	*	open	-	factory	the factory firmware writes it in the same step; no source gives the current of a code. Would settle it: the swing at the panel connector at two codes
+P55.58.b?	0x04	*	open	-	factory	the factory firmware writes it in the same step; no source gives the current of a code. Would settle it: the swing at the panel connector at two codes
+P9C.00.lanes	0x0F	*	named	FOUR	factory	the factory firmware writes it in the same step
+P9C.73.half_ms_hi	0x01	*	computed	HPD_HALF_MS_CLK >> 8	factory	the factory firmware writes it in the same step
+P9C.73.ms_hi	0x0D	*	computed	HPD_MS_CLK >> 8	factory	the factory firmware writes it in the same step
+P9C.74.byte	0xA5	*	computed	HPD_HALF_MS_CLK & 0xFF	factory	the factory firmware writes it in the same step
+P9C.75.byte	0x2C	*	computed	HPD_MS_CLK & 0xFF	factory	the factory firmware writes it in the same step
+P9C.78.byte	0xC5	*	computed	HPD_10MS_CLK >> 8	factory	the factory firmware writes it in the same step
+P9C.79.byte	0xBD	*	computed	HPD_10MS_CLK & 0xFF	factory	the factory firmware writes it in the same step
+P38.86.lane2_skew	0x04	*	named	STAGES4	factory	the factory firmware writes it in the same step
+P38.86.lane3_skew	0x06	*	named	STAGES6	factory	the factory firmware writes it in the same step
+P38.8E.lanes	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step
+P55.03.kvco	0x02	*	named	LARGE_CCO	factory	the factory firmware writes it in the same step
+P55.0D.cp	0x0E	*	named	UA19	factory	the factory firmware writes it in the same step; 18.75 uA
+P55.70.pi	0x03	*	named	UA12	factory	the factory firmware writes it in the same step; 12.5 uA
+P55.5D.duty	0x1F	*	named	ALL_HL_4_6	factory	the factory firmware writes it in the same step, also the reset value
+P55.56.byte	0xFF	*	named	ALL_2X	factory	the factory firmware writes it in the same step
+P55.61.z0	0x0F	*	named	ALL	factory	the factory firmware writes it in the same step; with 55:62 and 55:63 code 24 = 100 Ohm
+P55.6[23].z0	0x88	*	named	TERM_NOMINAL	factory	the factory firmware writes it in the same step; code 24 = 100 Ohm, 50 Ohm seen by the panel in parallel
+P9C.A0.lanes	0x03	*	named	LANES_4	factory	the factory firmware writes it in the same step
+P9D.61.ldo	0x0E	*	named	MV1100	factory	the factory firmware writes it in the same step
+P9D.A1.num	0x15	*	computed	AUX_TX_WAIT_CLK / AUX_TX_TICK_CLK - 1	factory	the factory firmware writes it in the same step; DisplayPort: a reply within 300 us, this gives 417 us
+P9D.61.rx_adj_p	0x03	*	open	-	factory	the factory firmware writes it in the same step (the chip resets to 8); the ohms of a code are not known. Would settle it: the AUX level at the panel connector at two codes
+P9D.66.rx_adj_n	0x03	*	open	-	factory	the factory firmware writes it in the same step (the chip resets to 8); the ohms of a code are not known. Would settle it: the AUX level at the panel connector at two codes
+P9D.67.tx_adj_[pn]	0x08	*	open	-	factory	the factory firmware writes it in the same step, also the reset value; the ohms of a code are not known. Would settle it: the AUX level at the panel connector at two codes
+P1D.17.level	0x06	*	named	RX_DEFAULT	factory	the factory firmware writes it in the same step for a 100 Ohm pair; 3 or 4 for a 90 Ohm pair; the ohms of a code are not known
+P1D.20.rx_en	0x0F	*	named	ALL_ON	factory	the factory firmware writes it in the same step
+P1D.23.cp_sel	0x02	*	named	PF2	factory	the factory firmware writes it in the same step
+P1D.2E.tap_en	0x07	*	named	ALL_ON	factory	the factory firmware writes it in the same step
+P1D.20.cdr_en	0x0F	*	named	ALL_ON	factory	the factory firmware writes it in the same step
+P31.00.path0_input	0x03	*	named	HDMI_D1	factory	the factory firmware writes it in the same step
+P16.15.hs_delta	0x05	*	named	CLK16	factory	the factory firmware writes it in the same step
+P16.15.vs_delta	0x03	*	named	LINES4	factory	the factory firmware writes it in the same step
+P16.15.hs_pulse_delta	0x05	*	named	CLK16	factory	the factory firmware writes it in the same step
+P9D.64.cm_bias	0x03	*	named	HIGHEST	factory	the factory firmware writes it in the same step
+P9D.AF.num	0x0A	*	computed	AUX_TX_RETRIES	factory	the factory firmware writes it in the same step; the chip resets to 7

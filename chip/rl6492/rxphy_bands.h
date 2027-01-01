@@ -295,48 +295,20 @@
  * band that copies it (=B3) uses the same name. Unit of the time fields: not known yet (codes as
  * written)
  */
-/* P1D.0F.rst_width in B3 */
-#define RXPHY_CMU_WDG_RST_WIDTH_AT_B3 0u
-/* P1D.0F.ready_time in B3 */
-#define RXPHY_CMU_WDG_READY_TIME_AT_B3 1u
-/* P1D.0F.base_time in B3 */
-#define RXPHY_CMU_WDG_BASE_TIME_AT_B3 3u
 /* P1D.10.ready_time in B3 */
 #define RXPHY_READY_EQ_READY_TIME_AT_B3 7u
 /* P1D.11.ready_time in B3 */
 #define RXPHY_READY_DATA_READY_TIME_AT_B3 7u
-/* P1D.2A.adj_l0 in B3 */
-#define RXPHY_OFSCAL_ADJ_L0_AT_B3 0x10u
 /* P1D.2B.le_boost in B3 */
 #define RXPHY_LE_GAIN_LE_BOOST_AT_B3 0u
-/* P1D.2B.ofs_adj_l1 in B3 */
-#define RXPHY_LE_GAIN_OFS_ADJ_L1_AT_B3 0x10u
 /* P1D.2C.le_current in B3 */
 #define RXPHY_LE_CURRENT_LE_CURRENT_AT_B3 0u
 /* P1D.2C.le_current in B4A */
 #define RXPHY_LE_CURRENT_LE_CURRENT_AT_B4A 2u
-/* P1D.2C.ofs_adj_l2 in B3 */
-#define RXPHY_LE_CURRENT_OFS_ADJ_L2_AT_B3 0x10u
-/* P1D.2D.le_load in B3 */
-#define RXPHY_LE_LOAD_LE_LOAD_AT_B3 3u
-/* P1D.2D.le_load in B4A */
-#define RXPHY_LE_LOAD_LE_LOAD_AT_B4A 1u
-/* P1D.2D.ofs_adj_l3 in B3 */
-#define RXPHY_LE_LOAD_OFS_ADJ_L3_AT_B3 0x10u
 /* P1D.2E.time in B3 */
 #define RXPHY_FLD_CTRL0_TIME_AT_B3 2u
 /* P1D.2F.adapt_time in B3 */
 #define RXPHY_ADAPT_CTRL_ADAPT_TIME_AT_B3 0u
-/* P1D.31.loop_r in B3 */
-#define RXPHY_CDR_LOOP_LOOP_R_AT_B3 4u
-/* P1D.31.cp_current in B3 */
-#define RXPHY_CDR_LOOP_CP_CURRENT_AT_B3 0x0Cu
-/* P1D.31.cp_current in B4A */
-#define RXPHY_CDR_LOOP_CP_CURRENT_AT_B4A 6u
-/* P1D.32.vcm in B3 */
-#define RXPHY_FLD_CTRL4_VCM_AT_B3 3u
-/* P1D.33.band in B3 */
-#define RXPHY_VCO_BAND_BAND_AT_B3 0x40u
 /* P1D.35.cdr_div_delta in B3 */
 #define RXPHY_FLD_DIV_CTRL_CDR_DIV_DELTA_AT_B3 5u
 /* P1D.56.kp in B1 */

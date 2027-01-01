@@ -36,13 +36,13 @@ uint8_t learn_keys(uint8_t lines)
 		}
 	}
 	if (lines & (1u << SAR_ADC_LINE0))
-		reg_wr(LINE_FN_REG(0u), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
+		reg_wr(LINE_FN_REG(SAR_ADC_LINE0), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
 	if (lines & (1u << SAR_ADC_LINE1))
-		reg_wr(LINE_FN_REG(1u), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
+		reg_wr(LINE_FN_REG(SAR_ADC_LINE1), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
 	if (lines & (1u << SAR_ADC_LINE2))
-		reg_wr(LINE_FN_REG(2u), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
+		reg_wr(LINE_FN_REG(SAR_ADC_LINE2), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
 	if (lines & (1u << SAR_ADC_LINE3))
-		reg_wr(LINE_FN_REG(3u), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
+		reg_wr(LINE_FN_REG(SAR_ADC_LINE3), SYS_PINFN_KEY_ADC_FN_SAR_ADC);
 	sar_adc_start();
 	learn_blk[LB_KEYS] = lines;
 	return LE_OK;

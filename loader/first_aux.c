@@ -10,15 +10,17 @@
 #include "hal/delay.h"
 #include "kernel/k.h"
 #include "kernel/kshared.h"
+#include "lib/dpcd.h"
 #include "loader/first_aux.h"
 #include "loader/first_int1.h"
 #include "loader/first_link.h"
 #include "loader/learn.h"
 
-#define FL_EDID_ADDR 0x50u /* the EDID's I2C address */
-#define FL_TRIES     7u    /* spec/edp/aux.md step 9 */
-#define FL_WINDOW_MS 13u   /* spec/edp/aux.md step 5: 12 ms and the tick it began in */
-#define FL_AUX_US    10u   /* spec/edp/aux.md step 8 */
+#define FL_EDID_ADDR  0x50u /* the EDID's I2C address */
+#define FL_EDID_START 0x00u /* read from its first byte on */
+#define FL_TRIES      7u    /* spec/edp/aux.md step 9 */
+#define FL_WINDOW_MS  13u   /* spec/edp/aux.md step 5: 12 ms and the tick it began in */
+#define FL_AUX_US     10u   /* spec/edp/aux.md step 8 */
 
 uint8_t XDATA first_look_buf[FIRST_LOOK_LEN];
 uint8_t XDATA first_look_n;
@@ -82,10 +84,10 @@ static void look_request(uint8_t rq)
 	if (rq == RQ_CAPS || rq == RQ_STATUS) {
 		reg_wr(EDPTX_AUX_CMD_REG, EDPTX_AUX_CMD_CMD_NATIVE_RD);
 		if (rq == RQ_CAPS)
-			reg_wr(EDPTX_AUX_ADDR_M_REG, 0x00u); /* 0x000 capabilities */
+			reg_wr(EDPTX_AUX_ADDR_M_REG, DPCD_ADDR_MID(DPCD_RX_CAP_BASE));
 		else
-			reg_wr(EDPTX_AUX_ADDR_M_REG, 0x02u); /* 0x200 link status */
-		reg_wr(EDPTX_AUX_ADDR_L_REG, 0x00u);
+			reg_wr(EDPTX_AUX_ADDR_M_REG, DPCD_ADDR_MID(DPCD_SINK_COUNT));
+		reg_wr(EDPTX_AUX_ADDR_L_REG, DPCD_ADDR_LO(DPCD_SINK_COUNT)); /* 00 as well */
 	} else {
 		if (rq == RQ_EDID_PTR)
 			reg_wr(EDPTX_AUX_CMD_REG, EDPTX_AUX_CMD_CMD_I2C_WR_MOT);
@@ -93,14 +95,15 @@ static void look_request(uint8_t rq)
 			reg_wr(EDPTX_AUX_CMD_REG, EDPTX_AUX_CMD_CMD_I2C_RD_MOT);
 		else
 			reg_wr(EDPTX_AUX_CMD_REG, EDPTX_AUX_CMD_CMD_I2C_RD);
-		reg_wr(EDPTX_AUX_ADDR_M_REG, 0x00u);
-		reg_wr(EDPTX_AUX_ADDR_L_REG, FL_EDID_ADDR);
+		reg_wr(EDPTX_AUX_ADDR_M_REG, HI8(FL_EDID_ADDR));
+		reg_wr(EDPTX_AUX_ADDR_L_REG, LO8(FL_EDID_ADDR));
 	}
 	if (rq == RQ_EDID_PTR) {
-		reg_wr(EDPTX_AUX_LEN_REG, 0u);   /* one byte */
-		reg_wr(EDPTX_AUX_WDATA_REG, 0u); /* the only byte ever written: EDID address 00 */
+		reg_wr(EDPTX_AUX_LEN_REG, FL_AUX_LEN(1u));
+		/* the only byte ever written here */
+		reg_wr(EDPTX_AUX_WDATA_REG, LO8(FL_EDID_START));
 	} else {
-		reg_wr(EDPTX_AUX_LEN_REG, FIRST_LOOK_LEN - 1u);
+		reg_wr(EDPTX_AUX_LEN_REG, FL_AUX_LEN(FIRST_LOOK_LEN));
 	}
 }
 

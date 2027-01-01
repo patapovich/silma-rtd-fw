@@ -37,6 +37,14 @@ The emulator puts its bus model on the byte (emu2 `models/cec_line.py`: other de
   finds no room in the ring (4 frames) is not acknowledged, so its sender sends it again; a broadcast is then lost.
 - **Out of the limits**: the frame is dropped and nothing is acknowledged from there on. The engine sends no error
   notification (a low of 1.4 to 1.6 bit times that a follower may send, the missing acknowledge says the same).
+  The rest of a dropped frame is watched step by step until the line was high for 5 ms: two 0 bits could look like a start
+  bit to the 1 ms look.
+- **Short bits**: the shortest legal bit is 2.05 ms. Bits of up to 1.9 ms end the frame before its first acknowledge,
+  bits of 2.05 ms are always taken (`test_cec`, a step up to 0.09 ms late). Between the two the steps cannot tell them
+  apart: bits of 1.95 ms are taken now and then, of 2.0 ms always.
+- **Start bit**: a low of 2.0 ms or less is none, one of 3.3 ms or more always is (legal: 3.5 to 3.9 ms). Between them it
+  depends on when the look comes: a low of 2.5 ms is taken in about 4 of 10 cases. No device sends one on purpose, and the
+  bits after it still have to fit.
 
 Between tries the line must be high for 3 bit times (retry), 5 (after a lost line) or 7 (every new frame, right
 whoever sent last). A frame not acknowledged is sent again up to five times, a lost arbitration is no try, and after 1 s
@@ -56,8 +64,8 @@ never a wrong byte.** `cec_b_late` keeps the longest wait of a step in units of 
 
 `ip/cec/cec.h` names no pin, no timer and no register: start with an own logical address, stop, change the address, send
 a frame with a number of tries, poll the result, take a received frame. `ip/cec/cec_soft.c` fills it with the engine. A
-chip with a CEC block (the RL6432 of the RTD2556T has one) gets another file behind the same functions, and nothing above
-them changes. That file is not written, and its registers are not checked here. The service `svc/svc_cec.c` runs at the
+chip with a CEC block (the RL6432 of the RTD2556T has one, "The block of the RL6432") gets another file behind the same
+functions, and nothing above them changes. That file is not written. The service `svc/svc_cec.c` runs at the
 10 ms key sample.
 
 ## The display as a TV
@@ -101,6 +109,79 @@ the ring and the next one is not acknowledged, so its sender tries again.
 | User Control Pressed is refused | a remote passed on by a source would work the menu; that is a question for the menu, and keys change nothing on a dark display anyway |
 | the setting is On by default | a display that does not wake for its source is the surprise |
 | off after every start in spite of it | no board has the line, and only DEBUG images have the code: the bench gives the display its line with CEC_POWER 2 |
+
+### Asleep, against a published driver
+
+The maker's published driver for a media player hands a list for its standby to a small processor
+(`PUB:bpi-w2/rtk_cec.c@6e6aefc3`). Compared with what the display does while it is dark:
+
+| message | there | here |
+|---|---|---|
+| a poll of the own address | acknowledged | acknowledged |
+| Give Device Power Status | standby | standby |
+| Give Physical Address | the address and the device type | the same |
+| Get CEC Version | can be switched on | 1.4 |
+| Give Device Vendor ID | can be switched on | Feature Abort: no number of its own ("Choices") |
+| Standby | nothing | nothing |
+| another question to it | Feature Abort with the reason "not in the correct mode" | the same answer as when lit |
+| wakes it | each can be switched on: Image View On, Set Stream Path, Routing Change, Routing Information, a request for the audio system, a key press | from the ordinary power saving Active Source; always the two View On messages (text and image) |
+
+Nothing that a sleeping TV needs is missing. Set Stream Path and the two routing messages are for sources and switches, the
+audio request is for an amplifier. Two differences stay as they are: a question is answered in the dark too, because the
+display can answer it, and a key press does not wake. A power key passed on by another device's remote is the one case to
+look at again when a board has the line.
+
+Other numbers there: 2 tries more by default (here up to 5), a frame given up after 4 s (here 1 s), both engines reset
+before every set-up. All are inside the standard.
+
+## The block of the RL6432
+
+The RL6432 has a CEC block on the register pages 18 and 19; the RL6492 has nothing there. It is **the
+same block, in a newer form, as the one in the published driver**: of the 133 fields described there 131 are here (one of
+them with another width), only an analog switch and a pending flag are not. The 32-bit words are cut into bytes, in
+another order for the send and retry words, and the chip has more fields (acknowledge by firmware, error flags, the wait
+times of an acknowledge).
+
+| address | what |
+|---|---|
+| 18A0 | mode (7:6: 0 off, 1 on, 2 and 3 tests; the published driver calls 2 standby and does not use it), own logical address (3:0) |
+| 18A5 | with the address 15: a broadcast is not pulled low (7) |
+| 18A3, 18A4 | the two clock dividers, 20 and 18 after a reset |
+| 18A8 | the line as it is now (7), clear all interrupts (5), this device sent last (4), how often a frame goes again (3:0) |
+| 18B0, 18B1 | receiver: on (7), reset (6), interrupt enable (4), sender of the frame (3:0); end of message (7), interrupt (6), FIFO overrun (5), bytes in the FIFO (4:0) |
+| 18A9 | the received frame was a broadcast (6) |
+| 18B4, 18B5 | sender: own address from here (7) and the address (6:3), on (2), reset (1), more than a header (0); interrupt enable (7), receiver's address (6:3), end of message (2), interrupt (1) |
+| 18B9 | count of a FIFO: add to the sender's (6) or take from the receiver's (5) the number in 4:0 |
+| 18C0-18CF, 18D3-18E2 | 16 bytes to send, 16 bytes received; the header is in neither |
+| 18E5-18E8 | receiver's limits: start bit low at least, start bit at most, sample, bit at least |
+| 18EF, 18F1-18F4 | sender's times: start low, start high, low of a 1, added low of a 0, high after it |
+| 18EA | error flags: bit out of the limits (6), own frame disturbed (4), start bit out of the limits (0) |
+| 19A0-19CA | four messages with an answer made by the block itself, and eleven more that only wake |
+| 19E0 | power saving: on (7), interrupt (6) |
+
+**Unit of the times**: 14.318 MHz / (18 x 20) = one count of 25.1 us. With it every reset value lands on the standard: start low
+3.72 ms, sample 1.06 ms, 1 = 0.60 ms, 0 = 1.51 ms, bit 2.41 ms, shortest start low 3.52 ms, longest start bit 4.73 ms, shortest
+bit 2.06 ms. The published driver has nearly the same bytes.
+
+**Steps of the published driver** (`PUB:bpi-w2/rtk_cec.c@6e6aefc3`, in our words, not tried on this chip):
+
+1. Reset the receiver and the sender, each with its interrupt flag, then write 0 to both.
+2. Times, then mode, own address and dividers, then the number of tries, then the receiver on with its interrupt.
+3. Received: the receiver switches itself off at the end of a frame. Read the count, the bytes, the sender's address and the
+   broadcast flag, give the count back (18B9), reset the receiver and switch it on again. An interrupt with the receiver
+   still on is a long frame: read what is there and go on.
+4. Send: reset the sender, bytes without the header into the FIFO, add their number (18B9), then the address of the
+   receiver and on; the third bit says that bytes follow the header. The sender switches itself off: end of message set = acknowledged,
+   not set = failed. Write the flags back to clear them.
+
+**A trap**: with the mode on and the receiver off the block goes on acknowledging frames for its own address, by the database.
+So a frame that comes between two frames that the firmware fetches is acknowledged and lost; the receiver has to be on again
+before the next start bit is over, or the acknowledge decided by the firmware (18A6).
+
+What it would change on a board with the line: no work in Timer2, frames beside the backlight PWM and the debug slave, and a
+display that hears the bus while its clocks are off. Not known: whether the package of the RTD2556T brings the line of the block
+out, and at which pin: the databases name no pin function for it. The bit "the line as it is now" (18A8) is the first thing
+to read, with a source that moves the line.
 
 ## The setting
 
@@ -149,7 +230,7 @@ address, what the last frame asked for and the answer to it.
 ## Tests
 
 - `tests/host/test_cec.c`: the engine and its main side on a simulated wire in 5 us steps: every corner of the timing
-  limits, frames of 1 to 16 bytes, tries, arbitration, held and cut lines, a full ring, the kernel tick, and interrupt
+  limits, bits and start bits outside them, the rest of dropped frames at nine bit forms, frames of 1 to 16 bytes, tries, arbitration, held and cut lines, a full ring, the kernel tick, and interrupt
   loads up to 0.6 ms. Then the service as a TV on the same line: its address free, taken and both taken, questions,
   power states, wishes, four questions in a row, fed frames.
 - `tests/host/test_cec_tv.c`: every message with its answer, all 256 opcodes to one, to all and without an address, the

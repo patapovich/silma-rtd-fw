@@ -67,6 +67,7 @@
 #define LB_SIDE    0x10u /* the display side: LB_SIDE_*; LB_SIDE_BAD comes with its error */
 #define LB_PROBES  0x11u /* tries until it was ready */
 #define LB_HPD     0x12u /* the panel's hot plug, bit 0 before the pin moved, bit 1 at the end */
+#define LB_HPD_END 0x02u /* that bit 1 */
 #define LB_RISE    0x13u /* 2: ms from the move until the hot plug rose, FFFF = it did not */
 #define LB_ANSWER  0x15u /* 2: ms from the move until the panel answered, FFFF = it did not */
 #define LB_CAPS    0x17u /* FL_* of the DPCD reads: 000 */
@@ -146,6 +147,7 @@
 #define LT_FN_MAX 0x02u
 #define LT_HIGH   0x10u
 
+/* what the first bytes of a table have: 'L', 'T'; a table that holds its pins */
 #define LT_MAGIC0_V 0x4Cu
 #define LT_MAGIC1_V 0x54u
 #define LT_HELD_V   0xA5u
@@ -163,7 +165,7 @@
 #define LD_USED  115u
 #define LD_LEN   160u
 
-/* ip/sar_adc/sar_adc.h SAR_ADC_LINES; a host reads the results itself */
+/* as SAR_ADC_LINES of ip/sar_adc/sar_adc.h; the host reads the results itself */
 #define LN_LINES 4u
 
 /*

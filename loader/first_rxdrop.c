@@ -17,12 +17,14 @@
 #define DR_COUNT 1u /* times the hot plug was let go */
 #define DR_ROWS  2u /* one row of four times each, FFFF = it did not happen */
 
+/* bytes of a row, two each */
 #define DR_ROW_N   8u
 #define DR_GONE    0u /* ms from the hot plug let go until the clock was missed */
 #define DR_CLOCK   2u /* ms from the hot plug shown again to a settled clock */
 #define DR_LOCK    4u /* the same to the lock of the PHY */
 #define DR_PICTURE 6u /* the same to the first result of the measure */
 
+/* bits of DR_STATE */
 #define DR_RUNNING 0x01u
 #define DR_DONE    0x02u
 
@@ -34,6 +36,7 @@
 
 #define DR_N (DR_ROWS + DR_TIMES * DR_ROW_N)
 
+/* phases */
 #define DR_PH_WAIT 0u
 #define DR_PH_OFF  1u
 #define DR_PH_ON   2u

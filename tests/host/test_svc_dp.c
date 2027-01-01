@@ -48,7 +48,7 @@ static void k_int1_on(void)
 
 #include "svc/svc_dp.c"
 
-/* the DP receiver's published timing (svc/svc_input.c in the image) and the image's panel */
+/* the DP receiver's published timing (svc/svc_input.c in the image) */
 #if SILMA_HDR_IN
 /* the HDR step of the run phase has its own test (test_dp_path.c) */
 void svc_dp_hdr(uint8_t st)
@@ -58,7 +58,6 @@ void svc_dp_hdr(uint8_t st)
 #endif
 
 struct svc_in_timing XDATA svc_in_dp;
-const struct panel_profile CODE panel;
 
 /* ---- stub state */
 static uint16_t now = 1000u;
@@ -208,16 +207,6 @@ uint8_t in_dp_field(void)
 bool in_dp_deep(void)
 {
 	return deep;
-}
-
-uint8_t mode_policy_decide(const struct policy_in XDATA *in, uint8_t aspect,
-			   const struct policy_panel XDATA *pan, struct mode_decision XDATA *out)
-{
-	(void)in;
-	(void)aspect;
-	(void)pan;
-	memset(out, 0, sizeof(*out));
-	return E_OK;
 }
 
 void typec_setup(void)

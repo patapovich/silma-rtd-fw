@@ -16,9 +16,8 @@
  * chip not measured, belief).
  *
  * The service talks to the input through its verbs (ip/in/in.h, in_dp_*). Each new video
- * description of the input gets the receiver policy's verdict (design:refusal-facts): the
- * input's own refusal with its facts, or mode_policy_decide() with the image's panel, the same
- * decision the HDMI input's picture gets. The verdict is kept for the debug port. The display path
+ * description of the input gets the input's own verdict, a refusal with its facts
+ * (design:refusal-facts). The display path
  * takes the DP input as it takes the HDMI input's (M4 beta-1 plan, decision 4): a description the
  * input itself accepts is published in svc_in_dp with EV_IN_TIMING to the input service
  * (svc/svc_input.c, the one owner of the display feed), which shows it; the display path makes
@@ -50,12 +49,11 @@
 #include "ip/in/in.h"
 #include "ip/typec/typec.h"    /* the USB-C port as a sink */
 #include "kernel/k.h"          /* k_get_mode() */
-#include "lib/mode_policy.h"   /* mode_policy_decide() */
-#include "lib/policy_limits.h" /* POLICY_PIC_NONE, POLICY_ASPECT_DEFAULT */
+#include "lib/mode_policy.h"   /* struct policy_in, struct mode_decision */
+#include "lib/policy_limits.h" /* POLICY_PIC_NONE */
 #include "lib/pd.h"            /* pd_sink_hpd(): the HPD level told to the source */
 #include "lib/records.h"       /* MODE_RUN, E_OK */
 #include "lib/xcopy.h"         /* XDATA_COPY */
-#include "lib/panel.h"         /* panel: the geometry of the policy */
 #if SILMA_DEBUG
 #include "kernel/kirq.h"    /* k_int1_off(): every gate bit write with INT1 masked */
 #include "kernel/kshared.h" /* k_tc_up: the debug slave's peek gate TC */
@@ -168,12 +166,11 @@
  * @err: the power-up result (DP_FAIL), else E_OK
  * @status: IN_ST_* of the last pass
  * @gen: in_dp_gen() of the description @verdict belongs to
- * @verdict: E_OK (a plan in @dec), E_POLICY (@dec.reason and its facts), E_VIDEO (no stream),
+ * @verdict: E_OK (the input takes it), E_POLICY (@dec says why not), E_VIDEO (no stream),
  *           E_FMT_CS (pixel format the capture path does not take)
  * @info: the pixel facts of the description (valid at IN_ST_VIDEO)
  * @in: the policy's input of the description (valid when the input gave it)
- * @pan: the panel geometry the decision used
- * @dec: the policy's decision (the plan fields only with @verdict E_OK)
+ * @dec: why the input refused it (@verdict E_POLICY: the reason and its facts)
  * @fed: the input service has the DP input's timing (svc_in_dp, EV_IN_TIMING or a refused one it
  *       shows, no EV_IN_LOST since)
  * @hold: a refused description or the loss of the fed one waits since @t_hold (DP_HOLD_MS)
@@ -199,7 +196,6 @@ static struct svc_dp_state {
 	uint8_t verdict;
 	struct in_info info;
 	struct policy_in in;
-	struct policy_panel pan;
 	struct mode_decision dec;
 	uint8_t fed;
 	uint8_t hpd_low;
@@ -451,11 +447,11 @@ static void dp_verdict(void)
 		dp_hold_start();
 		return;
 	}
-	svc_dp.pan.width = panel.h_active;
-	svc_dp.pan.height = panel.v_active;
-	svc_dp.pan.dv_start = panel.v_start;
-	svc_dp.verdict =
-		mode_policy_decide(&svc_dp.in, POLICY_ASPECT_DEFAULT, &svc_dp.pan, &svc_dp.dec);
+	/*
+	 * the receiver policy decides in the display path, in steps: all of it here took one pass
+	 * of 31 ms, longer than a Linux source waits for a USB PD answer (
+	 * spec/dp/README.md "Answer time")
+	 */
 	dp_feed();
 }
 

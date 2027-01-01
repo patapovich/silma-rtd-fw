@@ -40,7 +40,8 @@
  * Timeouts: a transmit with its retries ends within a few ms (about 1 ms per
  * try and the acknowledgment wait); the guard ends a transmit whose result never shows as failed.
  * After a hard reset the source removes VBUS and brings it back within about 2 s (
- * safe 0 V, recovery and turn-on times); after the wait the port counts as detached.
+ * safe 0 V, recovery and turn-on times), so 3 s leave a margin; after the wait the port counts as
+ * detached.
  */
 #define TX_GUARD_MS 25u
 #define HR_VBUS_MS  3000u
@@ -56,6 +57,13 @@
  * then: the source switches VBUS on after it has seen the sink, and the attach debounce is 110 ms.
  */
 #define VBUS_SINK_MS 500u
+
+/*
+ * USB PD counts as talking this long after an attach or a message: the steps of a source up to its
+ * DP Configure follow each other within some 10 ms, its first capabilities the attach within about
+ * 200 ms
+ */
+#define TALK_MS 1000u
 
 /* detached: what the port waits for, or how it is armed (this module's codes) */
 #define WAIT_NONE  0u /* dual role, nothing seen */
@@ -82,6 +90,7 @@
  * @now: the millisecond clock of this pass
  * @t0: start of the running transmit (TX_MSG), of the hard reset wait, or (detached) of what
  *      @wait names
+ * @talk: USB PD talks: an attach, a message or a hard reset since @t_talk (TALK_MS)
  * @wait: detached: WAIT_* or ARMED_SINK
  * @rx: the message being handed in
  * @lanes: the pin assignment the combo PHY's lanes are set for (PD_PIN_*), 0 = not set
@@ -100,6 +109,8 @@ static struct typec_port {
 	uint8_t lvl;
 	uint16_t now;
 	uint16_t t0;
+	uint16_t t_talk;
+	uint8_t talk;
 	struct pd_msg rx;
 	uint8_t lanes;
 	uint8_t pin; /* the configured pin assignment (PD_PIN_*) */
@@ -211,6 +222,11 @@ void typec_setup(void) BANKED
 uint8_t typec_state(void) BANKED
 {
 	return tc.st;
+}
+
+uint8_t typec_talks(void) BANKED
+{
+	return tc.talk;
 }
 
 /* the retry count without acknowledgment for the revision in use: 3 at 2.0, 2 at 3.0 */
@@ -325,9 +341,17 @@ static void attach_blocks(void)
 	tc.lanes = 0u; /* a new attach (maybe flipped) sets the lanes again at its configuration */
 }
 
+/* USB PD talks from now on for TALK_MS */
+static void talk_start(void)
+{
+	tc.talk = 1u;
+	tc.t_talk = tc.now;
+}
+
 static void attach(void)
 {
 	attach_blocks();
+	talk_start();
 	pd_sink_attach(tc.now);
 	tc.st = TYPEC_ATTACHED;
 }
@@ -344,29 +368,39 @@ static void detach(void)
 	tc.tx = TX_IDLE;
 	tc.st = TYPEC_DETACHED;
 	tc.wait = WAIT_NONE;
+	tc.talk = 0u;
 	fsm_arm();
 }
 
-/* a hard reset was sent or received: wait for VBUS to go and come back */
+/*
+ * a hard reset was sent or received: wait for VBUS to go and come back. The PD block starts over
+ * (a retry may still run in it) and what it holds from before is dropped. The factory firmware
+ * switches its transmitter and receiver off here until the next attach; Silma
+ * leaves the receiver on and looks for the source's capabilities (hard_reset_pass()).
+ */
 static void hard_reset_wait(void)
 {
-	typec_pd_ids_reset();
+	typec_pd_restart();
+	rx_drain();
 	tc.vbus_gone = 0u;
 	tc.fsm_left = 0u;
 	tc.t0 = tc.now;
 	tc.st = TYPEC_HARD_RESET;
 }
 
-/* a Soft_Reset message: control message (not extended, no data object) of that type */
-static uint8_t is_soft_reset(const struct pd_msg XDATA *m)
+/* the kind of a message: its type, KIND_DATA with data objects, KIND_EXT when extended */
+#define KIND_DATA 0x80u
+#define KIND_EXT  0xFFu
+
+static uint8_t msg_kind(const struct pd_msg XDATA *m)
 {
+	uint8_t k = (uint8_t)((uint8_t)m->hdr & PD_HDR_TYPE_M);
+
 	if ((m->hdr & PD_HDR_EXTENDED) != 0u)
-		return 0u;
+		return KIND_EXT;
 	if ((uint8_t)((uint8_t)(m->hdr >> PD_HDR_NOBJ_SH) & PD_HDR_NOBJ_M) != 0u)
-		return 0u;
-	if ((uint8_t)((uint8_t)m->hdr & PD_HDR_TYPE_M) == PD_CTRL_SOFT_RESET)
-		return 1u;
-	return 0u;
+		k |= KIND_DATA;
+	return k;
 }
 
 /*
@@ -381,7 +415,7 @@ static void act(uint8_t a)
 	if (a == PD_ACT_SEND) {
 		m = pd_sink_out();
 		/* a Soft_Reset restarts both id counters; it goes out with id 0 */
-		if (is_soft_reset(m))
+		if (msg_kind(m) == PD_CTRL_SOFT_RESET)
 			typec_pd_ids_reset();
 		typec_pd_tx(m);
 		tc.tx = TX_MSG;
@@ -416,9 +450,11 @@ static void tx_check(void)
 	}
 	tc.tx = TX_IDLE;
 	if (r == TYPEC_TX_OK)
-		act(pd_sink_tx_done(true, tc.now));
+		act(pd_sink_tx_done(PD_TX_OK, tc.now));
+	else if (r == TYPEC_TX_DISPLACED)
+		act(pd_sink_tx_done(PD_TX_DISPLACED, tc.now));
 	else
-		act(pd_sink_tx_done(false, tc.now));
+		act(pd_sink_tx_done(PD_TX_LOST, tc.now));
 }
 
 /* attached: results, received messages, timers */
@@ -435,7 +471,8 @@ static void attached_pass(void)
 	}
 	/* a result is handed in before the next received message (lib/pd) */
 	if (typec_pd_rx(&tc.rx)) {
-		if (is_soft_reset(&tc.rx))
+		talk_start();
+		if (msg_kind(&tc.rx) == PD_CTRL_SOFT_RESET)
 			typec_pd_ids_reset();
 		act(pd_sink_rx(&tc.rx, tc.now));
 		if (tc.tx != TX_IDLE)
@@ -454,21 +491,31 @@ static void attached_pass(void)
  * (the blocks set up again when the state machine counted the gap as a detach). At the
  * end of the wait: VBUS that never went (a source without power delivery ignores the signalling)
  * counts as back, so lib/pd counts its hard resets up to giving up; no VBUS: detached.
+ * A source that sends its capabilities with VBUS up has started over, whether the gap was seen or
+ * not: the wait ends and they get their Request. The block acknowledges them by itself, so a source
+ * left without the Request for 30 ms would send hard resets until it gives power delivery up
+ * (shown in the emulator only, no such source was on the bench).
  */
 static void hard_reset_pass(void)
 {
+	uint8_t caps = 0u;
+
+	if (typec_pd_rx(&tc.rx) && msg_kind(&tc.rx) == (KIND_DATA | PD_DATA_SRC_CAP))
+		caps = 1u;
 	if (!vbus_present())
 		tc.vbus_gone = 1u;
 	if (!fsm_attached())
 		tc.fsm_left = 1u;
 	if (fsm_attached() && vbus_present() &&
-	    (tc.vbus_gone != 0u || (uint16_t)(tc.now - tc.t0) >= HR_VBUS_MS)) {
-		if (tc.fsm_left != 0u)
+	    (caps != 0u || tc.vbus_gone != 0u || (uint16_t)(tc.now - tc.t0) >= HR_VBUS_MS)) {
+		if (tc.fsm_left != 0u) {
 			attach_blocks();
-		else
-			rx_drain();
+			caps = 0u;
+		}
 		pd_sink_vbus_back(tc.now);
 		tc.st = TYPEC_ATTACHED;
+		if (caps != 0u)
+			act(pd_sink_rx(&tc.rx, tc.now));
 		return;
 	}
 	if ((uint16_t)(tc.now - tc.t0) >= HR_VBUS_MS)
@@ -593,9 +640,12 @@ void typec_pass(uint16_t now) BANKED
 	}
 	/* no transmit runs while the port waits (the hard reset was the last one) */
 	if (tc.st == TYPEC_HARD_RESET) {
+		talk_start();
 		hard_reset_pass();
 		return;
 	}
+	if ((uint16_t)(tc.now - tc.t_talk) >= TALK_MS)
+		tc.talk = 0u;
 	attached_pass();
 	if (tc.st == TYPEC_ATTACHED)
 		lanes_pass();

@@ -30,12 +30,13 @@
 #define CEC_ST_IDLE 0u /* one look per kernel tick */
 #define CEC_ST_LOW  1u /* start bit, low part */
 #define CEC_ST_CELL 2u /* the high part, then the bits */
+#define CEC_ST_REST 3u /* the rest of a dropped frame goes by */
 
 /* the bits of a block: data 0-7, then */
 #define CEC_BIT_EOM   8u /* end of message */
 #define CEC_BIT_ACK   9u
 #define CEC_BIT_START 10u /* the start bit before the first block */
-/* an initiator address is the high half of the header: bits 0-3 decide the arbitration */
+/* the initiator, the high half of the header: bits 0-3 decide the arbitration */
 #define CEC_BITS_INITIATOR 4u
 #define CEC_ADDR_MASK      0x0Fu
 #define CEC_BIT_TOP        0x80u /* data bits go highest first */
@@ -79,15 +80,16 @@ extern volatile uint8_t XDATA cec_b_slip; /* 1 = the frame on the line is given 
 /* ---- handler only (main looks at the first two) */
 extern volatile uint8_t XDATA cec_b_fast; /* steps left in this kernel tick, 0 = 1 ms ticks */
 extern volatile uint8_t PDATA cec_b_st;
-extern uint8_t PDATA cec_b_free; /* ms the line has been high; 0 = not seen high yet */
-extern uint8_t PDATA cec_b_t;    /* steps since the falling edge */
-extern uint8_t PDATA cec_b_lo;   /* step that lets the line go, 0 = this device does not pull */
-extern uint8_t PDATA cec_b_bit;  /* bit of the block */
-extern uint8_t PDATA cec_b_sh;   /* bits seen enter below, bits to send leave above */
-extern uint8_t PDATA cec_b_one;  /* not 0 = this bit is an own 1 */
-extern uint8_t PDATA cec_b_hdr;  /* 1 = the first byte */
-extern uint8_t PDATA cec_b_all;  /* CEC_SEEN_ACK = to everybody, else 0 */
-extern uint8_t PDATA cec_b_keep; /* 1 = the bytes go to cec_b_at */
+extern uint8_t PDATA cec_b_free;  /* ms the line has been high (main: 0 at the start) */
+extern uint8_t PDATA cec_b_t;     /* steps since the falling edge */
+extern uint8_t PDATA cec_b_lo;    /* step that lets the line go, 0 = this device does not pull */
+extern uint8_t PDATA cec_b_bit;   /* bit of the block */
+extern uint8_t PDATA cec_b_sh;    /* bits seen enter below, bits to send leave above */
+extern uint8_t PDATA cec_b_one;   /* not 0 = this bit is an own 1 */
+extern uint8_t PDATA cec_b_short; /* 1 = the bit before was seen too short */
+extern uint8_t PDATA cec_b_hdr;   /* 1 = the first byte */
+extern uint8_t PDATA cec_b_all;   /* CEC_SEEN_ACK = to everybody, else 0 */
+extern uint8_t PDATA cec_b_keep;  /* 1 = the bytes go to cec_b_at */
 extern uint8_t PDATA cec_b_at;
 extern uint8_t PDATA cec_b_ack; /* cec_b_lo of the acknowledge bit */
 

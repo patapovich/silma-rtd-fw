@@ -31,6 +31,7 @@
 #define SC_SHOWN 15u /* times the background was taken away */
 #define SC_N     16u
 
+/* bits of SC_STATE */
 #define SC_SET   0x01u /* scaler and line buffer are set for the picture */
 #define SC_ON    0x02u /* the picture is on the display side, not the background */
 #define SC_RIGHT 0x04u /* the last round was still, as the one before, and without a flag */
@@ -48,27 +49,24 @@
 #define SL_LAST  (SL_N - SL_ROW_N)
 #define SC_CRC_N 3u /* the other three bytes of a CRC are 0 with 8 bits a colour */
 
-/* index of the scale-up port (seq/disp_scale.tsv steps 18 to 25) */
-#define SC_X_H_FACTOR 0x00u
-#define SC_X_V_FACTOR 0x03u
-#define SC_X_H_INIT   0x10u
-#define SC_X_V_INIT   0x11u
-#define SC_ONE_BITS   20u          /* seq/disp_scale.tsv: a factor of 1 is 2 to the power of it */
-#define SC_NONE       0x000FFFFFUL /* seq/disp_bypass.tsv: factor without scaling */
-#define SC_INIT_ONE   128u         /* seq/disp_scale.tsv steps 21 and 25 */
+/*
+ * a factor of 1 is 2 to the power of SC_ONE_BITS, all its bits set = no scaling; a
+ * filter begins at SC_INIT_ONE and the same again for a whole ratio (seq/disp_scale.tsv steps 18 to
+ * 25, seq/disp_bypass.tsv)
+ */
+#define SC_HALF     2u /* rounded to the nearest */
+#define SC_ONE_BITS 20u
+#define SC_NONE     0x000FFFFFUL
+#define SC_INIT_ONE 128u
+#define SC_X_LOW    2u /* the index of the low byte of a factor, from its first */
 
-/* index of the line buffer's window port (seq/disp_bypass.tsv steps 30 to 33) */
-#define SC_X_WIN_HI     0x00u
+/* index of the line buffer's window port (seq/disp_bypass.tsv steps 31 and 32) */
 #define SC_X_WIN_WIDTH  0x01u
 #define SC_X_WIN_HEIGHT 0x02u
-#define SC_X_WIN_TOP    0x03u
 
-#define SC_SOURCE_CAPTURE 2u /* seq/disp_bypass.tsv step 47: shown is what is captured */
+/* seq/disp_bypass.tsv step 47: shown is the capture */
+#define SC_SOURCE_CAPTURE 2u
 
-#define SC_LO 8u /* bits of the low byte */
-
-#define SC_FIFO_FLAGS \
-	(SCALER_FAULT_STATUS_FIFO_OVERFLOW_MASK | SCALER_FAULT_STATUS_FIFO_UNDERFLOW_MASK)
 #define SC_FIFO2_FLAGS (SYS_STATUS1_BUFFER_OVF2_MASK | SYS_STATUS1_BUFFER_UDF2_MASK)
 
 static uint8_t XDATA sc_rec[SC_N];
@@ -95,12 +93,12 @@ static void sc_axis(uint8_t factor, uint8_t init, uint16_t in, uint16_t out)
 	uint8_t first = U8_MAX;
 
 	if (in != out) {
-		f = (((uint32_t)in << SC_ONE_BITS) + out / 2u) / out;
+		f = (((uint32_t)in << SC_ONE_BITS) + out / SC_HALF) / out;
 		first = (uint8_t)(SC_INIT_ONE + (uint32_t)in * SC_INIT_ONE / out);
 	}
 	sc_up(factor, HI8_24(f));
 	sc_up(factor + 1u, HI8((uint16_t)f));
-	sc_up(factor + 2u, LO8((uint16_t)f));
+	sc_up(factor + SC_X_LOW, LO8((uint16_t)f));
 	sc_up(init, first);
 }
 
@@ -119,12 +117,13 @@ static void sc_scale(uint16_t w, uint16_t h)
 	uint8_t fixed = 0u;
 	uint8_t i;
 
-	reg_wr(SCALER_SU_CTRL_REG, 0u); /* no fields either: bits 7:6 come up in any state */
+	/* no fields either: bits 7:6 come up in any state */
+	reg_wr(SCALER_SU_CTRL_REG, REG_FIELDS_OFF);
 	/* the entries without a use here come up with any value */
 	for (i = 0u; i <= SCALER_SU_IDX_IDX_MASK; i++)
 		sc_up(i, 0u);
-	sc_axis(SC_X_V_FACTOR, SC_X_V_INIT, h, DPLAN_HEIGHT);
-	sc_axis(SC_X_H_FACTOR, SC_X_H_INIT, w, DPLAN_WIDTH);
+	sc_axis(SCALER_SU_V_FACTOR_H_INDEX, SCALER_SU_V_COEF_INIT_INDEX, h, DPLAN_HEIGHT);
+	sc_axis(SCALER_SU_H_FACTOR_H_INDEX, SCALER_SU_H_COEF_INIT_INDEX, w, DPLAN_WIDTH);
 	if (w == DPLAN_WIDTH)
 		fixed = SCALER_SU_FIXED_COEF_H_FIXED_MASK;
 	if (h == DPLAN_HEIGHT)
@@ -152,22 +151,22 @@ static void sc_buffer(uint16_t w, uint16_t h)
 	reg_fwr_name(CLK_SYS_SEL_FIFO, CLK_SYS_SEL_FIFO_MASK); /* 3: M2PLL */
 	/* its self-test comes up in any state and can hold the picture black */
 	reg_wr(MEM_IN_TEST_REG, MEM_IN_TEST_BIST_RESET_ON);
-	sc_window(SC_X_WIN_HI, REG_VPUT(MEM_FIFO_WIN_HI_READ_WIDTH_HI, w >> SC_LO) |
-				       REG_VPUT(MEM_FIFO_WIN_HI_WRITE_LEN_HI, h >> SC_LO));
+	sc_window(MEM_FIFO_WIN_HI_INDEX, REG_VPUT(MEM_FIFO_WIN_HI_READ_WIDTH_HI, w >> 8) |
+						 REG_VPUT(MEM_FIFO_WIN_HI_WRITE_LEN_HI, h >> 8));
 	sc_window(SC_X_WIN_WIDTH, LO8(w));
 	sc_window(SC_X_WIN_HEIGHT, LO8(h));
-	sc_window(SC_X_WIN_TOP, 0u); /* no picture here has 4096 pixels or lines */
-	reg_wr(MEM_IN_TEST_REG, 0u); /* it comes up on: no picture */
-	reg_wr(MEM_MAIN_READ_VSTART_HI_REG, 0u);
-	reg_wr(MEM_MAIN_READ_VSTART_REG, 0u);
-	reg_wr(MEM_MAIN_PIXELS_HI_REG, REG_VPUT(MEM_MAIN_PIXELS_HI_PIXELS_HI, w >> SC_LO));
+	sc_window(MEM_FIFO_WIN_TOP_INDEX, 0u);   /* no picture here has 4096 pixels or lines */
+	reg_wr(MEM_IN_TEST_REG, REG_FIELDS_OFF); /* it comes up on: no picture */
+	reg_wr(MEM_MAIN_READ_VSTART_HI_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_READ_VSTART_REG, REG_FIELDS_OFF);
+	reg_wr(MEM_MAIN_PIXELS_HI_REG, REG_VPUT(MEM_MAIN_PIXELS_HI_PIXELS_HI, w >> 8));
 	reg_wr(MEM_MAIN_PIXELS_REG, LO8(w));
 	reg_wr(MEM_IN_LINES_HI_REG, MEM_IN_LINES_HI_BANK_START_SEL_ON |
 					    MEM_IN_LINES_HI_FRAME_MODE_FRAME |
-					    REG_VPUT(MEM_IN_LINES_HI_LINES_HI, h >> SC_LO));
+					    REG_VPUT(MEM_IN_LINES_HI_LINES_HI, h >> 8));
 	reg_wr(MEM_IN_LINES_REG, LO8(h));
-	reg_wr(MEM_MAIN_LINES_HI_REG, MEM_MAIN_LINES_HI_FRAME_MODE_FRAME |
-					      REG_VPUT(MEM_MAIN_LINES_HI_LINES_HI, h >> SC_LO));
+	reg_wr(MEM_MAIN_LINES_HI_REG,
+	       MEM_MAIN_LINES_HI_FRAME_MODE_FRAME | REG_VPUT(MEM_MAIN_LINES_HI_LINES_HI, h >> 8));
 	reg_wr(MEM_MAIN_LINES_REG, LO8(h));
 	reg_wr(MEM_IN_CTRL_REG, MEM_IN_CTRL_CAPTURE_ON | MEM_IN_CTRL_VS_RESET_ON);
 	reg_wr(MEM_MAIN_CTRL_REG,
@@ -211,8 +210,9 @@ static void sc_input_crc(uint8_t XDATA *to)
 void first_scale_round(void)
 {
 	sc_input_crc(&sc_rec[SC_IN]);
-	reg_wr(SCALER_FAULT_STATUS_REG, SC_FIFO_FLAGS);
-	reg_wr(SYS_STATUS1_REG, SC_FIFO2_FLAGS);
+	reg_wr(SCALER_FAULT_STATUS_REG,
+	       SCALER_FAULT_STATUS_FIFO_OVERFLOW_CLEAR | SCALER_FAULT_STATUS_FIFO_UNDERFLOW_CLEAR);
+	reg_wr(SYS_STATUS1_REG, SYS_STATUS1_BUFFER_OVF2_CLEAR | SYS_STATUS1_BUFFER_UDF2_CLEAR);
 }
 
 /* a still picture into the list; true when it is the one of the round before, display and all */
@@ -290,7 +290,9 @@ void first_scale_judge(const uint8_t XDATA *crc)
 		sc_rec[SC_SAME]++;
 	if (sc_bent())
 		sc_rec[SC_STATE] |= SC_BENT;
-	else if ((sc_rec[SC_FIFO] & SC_FIFO_FLAGS) == 0u && sc_rec[SC_FIFO2] == 0u)
+	else if ((sc_rec[SC_FIFO] & (SCALER_FAULT_STATUS_FIFO_OVERFLOW_MASK |
+				     SCALER_FAULT_STATUS_FIFO_UNDERFLOW_MASK)) == 0u &&
+		 sc_rec[SC_FIFO2] == 0u)
 		sc_rec[SC_STATE] |= SC_RIGHT | SC_EVER;
 }
 

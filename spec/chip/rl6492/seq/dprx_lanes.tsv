@@ -208,7 +208,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 206	W	P1C:0x1C46	-	0x7F	-	const	receive offset calibration of physical lane 3: which slicers it covers	-	-	-	main	P1C.46	-	-
 207	W	P1C:0x1C26	-	0x10	-	const	receive offset calibration: stopped	-	-	-	main	P1C.26	-	-
 208	W	P1C:0x1C26	-	0x1F	-	const	receive offset calibration: started on every lane	-	-	-	main	P1C.26	-	-
-209	POLL	P1C:0x1C47	0x80	0x80	100us	const	receive offset calibration of lane 0 done (lanes 1-3: 1C48-1C4A)	active lanes only; the factory looks at most 11 times about 6 us apart and goes on without it, Silma 20 times 5 us	-	-	main	P1C.47.done	-	-
+209	POLL	P1C:0x1C47	0x80	0x80	100us	const	receive offset calibration of lane 0 done (lanes 1-3: 1C48-1C4A)	active lanes only; the factory looks at most 11 times 8 us apart and goes on without it, Silma 20 times 5 us	-	-	main	P1C.47.done	-	-
 210	W	P1C:0x1C50	-	0xFF	-	const	lock search: band restart and automatic mode per physical lane	-	-	-	main	P1C.50	-	-
 211	W	P1C:0x1C50	-	0x0F	-	const	lock search: band restart and automatic mode per physical lane	-	-	-	main	P1C.50	-	-
 212	W	P1C:0x1C4E	-	0x10	-	const	lock search of the clock recovery: run, on per physical lane	-	-	-	main	P1C.4E	-	-
@@ -253,7 +253,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 251	RMW	P0B:0x0B50	0x80	0x80	-	const	count started (first 0)	-	-	-	main	P0B.50.dp_sig_det_en	-	-
 252	POLL	P0B:0x0B50	0x40	0x40	300us	const	count done	the factory looks 31 times about 7 us apart; timeout: no count (0)	-	-	main	P0B.50.dp_sig_det_done	-	-
 253	R	P0B:0x0B53	-	-	-	const	count, bits 15:8 (bits 7:0: 0B54)	-	-	-	main	P0B.53.lane_count	-	-
-254	NOTE	-	-	-	-	const	pattern 1 answer: a lane has its clock when its pattern 1 flag is up (0B14, by physical lane). The factory also asks its count to lie in a window of the link rate; Silma does not (the window is not measured). It never reads the clock flags 0B04	-	-	-	main	-	-	-
+254	NOTE	-	-	-	-	const	pattern 1 answer: a lane has its clock when its pattern 1 flag is up (0B14, by physical lane). The factory also asks its count to lie within 10 % of the nominal one of the link rate; Silma does not. It never reads the clock flags 0B04	-	-	-	main	-	-	-
 255	NOTE	-	-	-	-	const	pattern 2 / 3 set-up: on every write of 0x102 = pattern 2 or 3 or of 0x103-0x106 in that phase, the same at every swing level	-	-	-	main	-	-	-
 256	RMW	P0B:0x0B05	0x10	0x00	-	const	comma alignment on	-	-	-	main	P0B.05.comma_dis	-	-
 257	RMW	P0B:0x0B07	0x20	-	-	derived	descrambler off as the source says (DPCD 0x102 bit 5)	-	-	-	main	P0B.07.scramb_dis	-	-
@@ -290,7 +290,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 288	W	P1A:0x1A20	-	0xFF	-	const	signal detectors on	-	-	-	main	P1A.20	-	-
 289	CAL	-	-	-	-	calibrated	band correction of each active lane: count c1; band + 4, 30 us, count c2, band back; one band step is (c2 - c1) / 4 counts; the aim is four times the count of pattern 1; below the aim: band + (aim - c1) / step + 1, else band - (c1 - aim) / step; a step of 0 or no count keeps the band	Silma keeps the band too when the result leaves 0-255 or pattern 1 left no count	-	-	main	-	-	-
 290	CALL	-	-	-	-	const	loops closed at full pump current as after pattern 1 (table dp_lane_pump), then the pump current of the link rate and the lane data on (steps 234-245)	without the current of the rate (0x88 at every rate, the reference build) a link at HBR was lost about 60 ms after each training	-	-	main	-	-	-
-299	NOTE	-	-	-	-	const	pattern 2 / 3 answer: the pattern CRC with the select 1, then with the select 0, each the AND of 30 reads at HBR2 (6 at the lower rates) after 140 us; the flags are cleared (write 1) before and after each; a lane is good when either says so (0B12 bits 3:0, by physical lane)	-	-	-	main	-	-	-
+299	NOTE	-	-	-	-	const	pattern 2 / 3 answer: the pattern CRC with the select 1, then with the select 0, each the AND of 30 reads at HBR2 (6 at the lower rates) after 140 us (the factory firmware: 32 or 7 with the select 1 and 7 with the select 0, after 27 us); the flags are cleared (write 1) before and after each; a lane is good when either says so (0B12 bits 3:0, by physical lane)	-	-	-	main	-	-	-
 300	RMW	P0B:0x0B12	0xC0	0xC0	-	const	pattern CRC check on, select 1	-	-	-	main	P0B.12	-	-
 301	RMW	P0B:0x0B12	0xC0	0x80	-	const	pattern CRC check on, select 0	-	-	-	main	P0B.12	-	-
 302	RMW	P0B:0x0B12	0x80	0x00	-	const	pattern CRC check off	-	-	-	main	P0B.12.eq_crc_en	-	-

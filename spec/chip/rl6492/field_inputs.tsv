@@ -73,3 +73,14 @@ EQ_VTH_MAX	63	steps	highest slicer level, the end of the scale
 EQ_VTH_MIN	12	steps	lowest slicer level
 AUX_WAIT_STEP_NS	18150	ns	step of the own AUX answer time, measured
 AUX_WAIT_NS	235950	ns	own AUX answer time by the step, 232 us measured
+MEAS_WIN_H_START	2	pixels	boundary search window: first column
+MEAS_WIN_END	4095	-	boundary search window: last column and last line, the end of the 12-bit scale
+AUTO_PHASE_STEPS	32	steps	phase steps of a hardware auto phase run
+RX_TAP0_START	15	steps	HDMI receiver: start value of feedback tap 0
+RX_FLD_DELTA	5	counts	HDMI receiver: tolerance of the oscillator count in the frequency lock
+HPD_HALF_MS_CLK	421	clocks	eDP HPD: 0.5 ms timer, set to 0.25 ms, clocks of 1.69 MHz
+HPD_MS_CLK	3372	clocks	eDP HPD: 1 ms timer, set to 2 ms
+HPD_10MS_CLK	50621	clocks	eDP HPD: 10 ms timer, set to 30 ms
+AUX_TX_WAIT_CLK	11264	clocks	eDP AUX: wait for a reply, 417 us at 27 MHz
+AUX_TX_TICK_CLK	512	clocks	eDP AUX: step of that wait
+AUX_TX_RETRIES	10	requests	eDP AUX: repeats of a request without a reply, 5.7 ms

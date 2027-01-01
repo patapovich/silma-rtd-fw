@@ -50,4 +50,16 @@ void typec_pass(uint16_t now) BANKED;
  */
 uint8_t typec_state(void) BANKED;
 
+/**
+ * typec_talks() - USB PD messages are being exchanged
+ *
+ * A source waits 30 ms at most for some of the answers, and a Linux source gives DP up
+ * when one of its discovery does not come: no hold of the core longer than that while this is set.
+ *
+ * Context: main.
+ *
+ * Return: 1 from an attach, a received message or a hard reset until a second went by without one.
+ */
+uint8_t typec_talks(void) BANKED;
+
 #endif /* SILMA_IP_TYPEC_H */

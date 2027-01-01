@@ -35,7 +35,7 @@ REFUSED: the generator stops with an error that names the file, the step and the
   SEQ-ISR      an interrupt handler also writes the register
   SEQ-WAIT     a wait or poll timeout that is not a number of us or ms, or a poll without an error code
   SEQ-VALUE    a mask or value that is not one byte
-  SEQ-VALUES   a set of DONE writes a field value above 1 that is neither named in regs.tsv nor in field_values.tsv
+  SEQ-VALUES   a step writes a field value above 1 that has no row in field_values.tsv, or one that regs.tsv contradicts
   SEQ-CARRY    another chip: the register has no row there, or its bits under the mask are other fields
 
 What the field values mean stands in two more files of the chip: field_inputs.tsv has named quantities with their unit
@@ -425,7 +425,7 @@ def generate(spec, manifest='tables.tsv', switch=None, values=None):
                        'params': slots})
         for s in steps:   # the step macro of lib/seq.h and the bare bits it still holds
             try:
-                s['macro'], s['bare'] = step_macro(s, tables[-1], regs, values, (CHIP, manifest) in DONE)
+                s['macro'], s['bare'] = step_macro(s, tables[-1], regs, values)
             except Refused as e:
                 errs.append('seq/%s.tsv step %s (table %s): REFUSED %s' % (t['file'], s['step'], t['table'], e))
     if errs:
@@ -472,8 +472,6 @@ def reg_names(s, regs):
     return fname or None, gen_regs.cname(akey), [x for x in rows if x['_field']]
 
 
-# manifests whose every field value above 1 has its row in field_values.tsv; a value without one stops the build
-DONE = {('rl6492', 'tables_dp.tsv')}
 # the columns of the two files; one more column behind them may name the source of the row
 VALUE_COLS = ('key', 'value', 'tables', 'class', 'expr', 'right', 'basis')
 INPUT_COLS = ('name', 'value', 'unit', 'meaning')
@@ -490,6 +488,10 @@ class Values:
         d = os.path.join(spec, 'chip', chip)
         self.path = os.path.join(d, 'field_values.tsv')
         self.inputs = {r['name']: r for r in self.read(os.path.join(d, 'field_inputs.tsv'), INPUT_COLS)}
+        with open(os.path.join(d, 'regs.tsv'), newline='') as f:
+            regs = {r['name'] for r in csv.DictReader(f, delimiter='\t')}
+        for n in regs & set(self.inputs):     # its #define would replace the register's name in the step macros
+            die('%s: quantity %s has the name of a register' % (d, n))
         self.rows = self.read(self.path, VALUE_COLS)
         self.used = set()       # the input names the current set's formulas took
         for n, r in enumerate(self.rows, 2):
@@ -533,12 +535,12 @@ class Values:
                 return r
         return None
 
-    def term(self, f, v, name, table, strict):
+    def term(self, f, v, name, table):
         """the formula of a written value or None; Refused when the row and regs.tsv disagree or a row is missing"""
         r = self.find(f['key'], v, table)
         what = 'value %d of %s' % (v, f['key'])
         if r is None:
-            if strict and v > 1:
+            if v > 1:
                 raise Refused('SEQ-VALUES %s: no row in field_values.tsv' % what)
             return None
         if (r['class'] == 'named') != (name is not None) or name is not None and r['expr'] != name:
@@ -571,7 +573,7 @@ class Values:
         return ['%s value %s (%s)' % (r['key'], r['value'], r['tables']) for r in self.rows if not r['hit']]
 
 
-def field_terms(fn, fields, mask, value, how, values=None, table='', strict=False):
+def field_terms(fn, fields, mask, value, how, values=None, table=''):
     """value bits under mask -> (terms, mask terms, leftover bits): one term per field that lies wholly inside the
     mask, by name where regs.tsv names the value; how 'w' (written: SEQ_FN / SEQ_FV, writable fields; RO and RSV
     fields only with their write value != 0) or 'r' (compared: SEQ_FN_RD / reg_fval)"""
@@ -594,15 +596,15 @@ def field_terms(fn, fields, mask, value, how, values=None, table='', strict=Fals
             nv = '%s_%s' % (fm, gen_regs.cname(nm))
             terms.append('%s(%s, %s)' % ('SEQ_FN' if how == 'w' and wr else 'SEQ_FN_RD', fm, nv))
             if values and how == 'w':
-                values.term(f, v, nm, table, strict)
-        elif values and how == 'w' and (ex := values.term(f, v, None, table, strict)):
+                values.term(f, v, nm, table)
+        elif values and how == 'w' and (ex := values.term(f, v, None, table)):
             terms.append('SEQ_FV(%s, %s)' % (fm, ex))
         else:
             terms.append('%s(%s, %s)' % ('SEQ_FV' if how == 'w' and wr else 'reg_fval', fm, num(v)))
     return terms, mterms, mask & ~done
 
 
-def step_macro(s, t, regs, values=None, strict=False):
+def step_macro(s, t, regs, values=None):
     """one step -> its lib/seq.h step macro (the same bytes as encode()) and the count of bare bits it still holds"""
     op = s['op']
     if op in ('WAIT_US', 'WAIT_MS'):
@@ -616,7 +618,7 @@ def step_macro(s, t, regs, values=None, strict=False):
     if op == 'WP':
         return 'SEQ_WP(%s, %s)' % (base, slot), 0
     terms, mterms, left = field_terms(fn, fields, mask, s.get('value', 0), 'r' if op == 'POLL' else 'w',
-                                      values, t['table'], strict)
+                                      values, t['table'])
     bare = bin(left).count('1')
     if left:
         mterms.append('0x%02Xu' % left)

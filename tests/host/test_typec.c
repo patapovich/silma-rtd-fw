@@ -101,8 +101,10 @@ static void fake_wr(uint16_t a, uint8_t v)
 /* the recorders */
 static struct {
 	int setup, trim, attach, detach, attach_cc1;
-	int ids_reset, tx, tx_hard, init, p_attach, p_detach, p_rx, p_hr_rx, p_vbus_back, p_poll;
+	int ids_reset, restart, tx, tx_hard, init, p_attach, p_detach, p_rx, p_hr_rx, p_vbus_back,
+		p_poll;
 	int p_tx_done, p_tx_ok;
+	uint8_t tx_last;   /* the last result handed in */
 	int ids_before_rx; /* the id reset count when the last message was handed in */
 	bool may;          /* may_start of the last poll */
 	uint8_t tx_res;    /* the next typec_pd_tx_result() */
@@ -186,6 +188,11 @@ void typec_pd_ids_reset(void)
 	f.ids_reset++;
 }
 
+void typec_pd_restart(void)
+{
+	f.restart++;
+}
+
 void pd_sink_init(const struct pd_cfg CODE *cfg)
 {
 	(void)cfg;
@@ -212,11 +219,12 @@ uint8_t pd_sink_rx(const struct pd_msg XDATA *m, uint16_t now)
 	return f.act_rx;
 }
 
-uint8_t pd_sink_tx_done(bool ok, uint16_t now)
+uint8_t pd_sink_tx_done(uint8_t res, uint16_t now)
 {
 	(void)now;
 	f.p_tx_done++;
-	f.p_tx_ok += ok ? 1 : 0;
+	f.p_tx_ok += res == PD_TX_OK ? 1 : 0;
+	f.tx_last = res;
 	return f.act_done;
 }
 
@@ -627,7 +635,18 @@ static void test_transmit(void)
 	EXPECT(f.p_tx_done == 1, "no result before the guard: still waiting");
 	now += 1u;
 	pass();
-	EXPECT(f.p_tx_done == 2 && f.p_tx_ok == 1, "guard ran out: reported as not acknowledged");
+	EXPECT(f.p_tx_done == 2 && f.p_tx_ok == 1 && f.tx_last == PD_TX_LOST,
+	       "guard ran out: reported as not acknowledged");
+	/* displaced by the source's message: reported, and the same pass hands the message in */
+	f.act_poll = PD_ACT_SEND;
+	pass();
+	f.act_poll = PD_ACT_NONE;
+	f.tx_res = TYPEC_TX_DISPLACED;
+	f.rx_ready = true;
+	rx = f.p_rx;
+	pass();
+	EXPECT(f.p_tx_done == 3 && f.tx_last == PD_TX_DISPLACED && f.p_rx == rx + 1,
+	       "displaced: told apart from lost, the source's message follows");
 	/* a received Soft_Reset */
 	f.rx_ready = true;
 	f.rx_hdr = PD_CTRL_SOFT_RESET;
@@ -643,6 +662,48 @@ static void test_transmit(void)
 	EXPECT(f.ids_reset == rx + 1, "Soft_Reset sent: id counters restarted");
 	f.out.hdr = 0u;
 	f.tx_res = TYPEC_TX_OK;
+	pass();
+}
+
+/* typec_talks(): an attach, a message, a hard reset, and a second after the last of them */
+static void test_talks(void)
+{
+	mem[A_FSM] = ST_NONE;
+	pass();
+	EXPECT(typec_talks() == 0u, "nothing attached: quiet");
+	attach_cc2();
+	EXPECT(typec_talks() == 1u, "attached: the source's first message is due");
+	now += TALK_MS - 1u;
+	pass();
+	EXPECT(typec_talks() == 1u, "a second not over");
+	f.rx_ready = true;
+	f.rx_hdr = 0x1161u;
+	pass();
+	now += TALK_MS - 1u;
+	pass();
+	EXPECT(typec_talks() == 1u, "a message: a second from there");
+	now += 1u;
+	pass();
+	EXPECT(typec_talks() == 0u, "then quiet");
+	f.rx_ready = true;
+	pass();
+	EXPECT(typec_talks() == 1u, "the next message");
+	mem[A_FSM] = ST_NONE;
+	pass();
+	EXPECT(typec_talks() == 0u, "detached: quiet at once");
+	attach_cc2();
+	now += TALK_MS;
+	pass();
+	f.hr_rx = true;
+	pass();
+	now += 2u * TALK_MS;
+	pass();
+	EXPECT(typec_state() == TYPEC_HARD_RESET && typec_talks() == 1u,
+	       "the whole wait after a hard reset counts");
+	mem[A_FSM] = ST_NONE;
+	vbus(0u);
+	now += HR_VBUS_MS;
+	pass();
 	pass();
 }
 
@@ -694,11 +755,13 @@ static void test_hard_reset(void)
 {
 	int a;
 	int d;
+	int rx;
 
 	attach_cc2();
 	f.hr_rx = true;
 	pass();
 	EXPECT(f.p_hr_rx == 1 && typec_state() == TYPEC_HARD_RESET, "hard reset seen: waiting");
+	EXPECT(f.restart == 1, "the PD block starts over");
 	pass();
 	EXPECT(f.p_vbus_back == 0, "VBUS still up: not back yet");
 	vbus(0u);
@@ -760,6 +823,32 @@ static void test_hard_reset(void)
 	EXPECT(typec_state() == TYPEC_ATTACHED && f.p_vbus_back == 3 && f.detach == d,
 	       "VBUS steady to the end of the wait: counted as back, not detached");
 	EXPECT(!f.rx_ready && f.p_rx == a, "the message from before the hard reset dropped");
+	/* the source keeps VBUS and starts over: its capabilities end the wait, nothing else does
+	 */
+	f.hr_rx = true;
+	f.rx_ready = true; /* from before the hard reset */
+	f.rx_hdr = 0x11A1u;
+	a = f.p_rx;
+	pass();
+	EXPECT(typec_state() == TYPEC_HARD_RESET && !f.rx_ready && f.p_rx == a,
+	       "capabilities from before the hard reset dropped");
+	now += 700u;
+	f.rx_ready = true;
+	f.rx_hdr = 0x116Fu; /* not capabilities */
+	pass();
+	EXPECT(typec_state() == TYPEC_HARD_RESET && !f.rx_ready && f.p_rx == a,
+	       "another message: still waiting");
+	f.rx_ready = true;
+	f.rx_hdr = 0x11A1u;
+	f.act_rx = PD_ACT_SEND;
+	rx = f.tx;
+	pass();
+	f.act_rx = PD_ACT_NONE;
+	EXPECT(typec_state() == TYPEC_ATTACHED && f.p_vbus_back == 4 && f.p_rx == a + 1 &&
+		       f.tx == rx + 1,
+	       "capabilities with VBUS up: back, handed in, the Request goes out in that pass");
+	f.tx_res = TYPEC_TX_OK;
+	pass();
 	/* a hard reset whose result never shows */
 	f.act_poll = PD_ACT_HARD_RESET;
 	pass();
@@ -897,5 +986,6 @@ int main(void)
 	test_hard_reset();
 	test_lanes();
 	test_adc_hold();
+	test_talks();
 	return expect_summary("test_typec");
 }

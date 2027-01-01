@@ -84,19 +84,24 @@
 
 /* (keys.md KM.ALLOW): the progress sector P, the last sector of bank 0 */
 #define KM_P 0x0F000UL
+/* the vectors and the code of the tool end here; the common area; a bank of code */
+#define KM_CODE_END   0x02000UL
+#define KM_COMMON_END 0x08000UL
+#define KM_BANK       0x10000UL
 
 /* the three address bytes of offset @i of the sector at @base (one sector, no 32-bit sum) */
 #define KM_HI(base)      HI8_24(base)
 #define KM_MID(base, i)  ((uint8_t)(HI8((uint16_t)(base)) | HI8(i)))
 #define KM_PORT(base, i) LDR_FL_PORT_AT3(KM_HI(base), KM_MID(base, i), LO8(i))
 
-STATIC_ASSERT(UPDL_SECTOR == 0x1000UL, "one sector is 4 KB: offsets are 12 bits");
+STATIC_ASSERT(UPDL_SECTOR == 1UL << 12, "one sector is 4 KB: offsets are 12 bits");
 #ifdef KM_BLOCK_ONLY
 STATIC_ASSERT(KM_PLACE == UPDL_KEYS_START || KM_PLACE == UPDL_OLD_KEYS_START, "a key place");
-STATIC_ASSERT(KM_BLOCK >= 0x02000UL, "the vectors and the code of the tool are its first sectors");
+STATIC_ASSERT(KM_BLOCK >= KM_CODE_END,
+	      "the vectors and the code of the tool are its first sectors");
 STATIC_ASSERT(KM_BLOCK + KM_BLOCK_LEN <= KM_P || KM_BLOCK >= KM_P + UPDL_SECTOR,
 	      "the block is not in the progress sector");
-STATIC_ASSERT(KM_BLOCK / 0x10000UL == (KM_BLOCK + KM_BLOCK_LEN - 1u) / 0x10000UL,
+STATIC_ASSERT(KM_BLOCK / KM_BANK == (KM_BLOCK + KM_BLOCK_LEN - 1u) / KM_BANK,
 	      "the block is in one bank");
 STATIC_ASSERT(KM_BLOCK + KM_BLOCK_LEN <= UPDL_OLD_KEYS_START ||
 		      UPDL_OLD_KEYS_START + UPDL_SECTOR <= KM_BLOCK,
@@ -108,22 +113,31 @@ STATIC_ASSERT(KM_BLOCK + KM_BLOCK_LEN <= UPDL_KEYS_START ||
 STATIC_ASSERT((KM_S | KM_D | KM_P) % UPDL_SECTOR == 0u, "S, D and P are sector starts");
 STATIC_ASSERT(KM_S != KM_D && KM_P != KM_S && KM_P != KM_D, "S, D and P are three sectors");
 #endif
-STATIC_ASSERT(KM_P >= 0x8000UL && KM_P < 0x10000UL,
+STATIC_ASSERT(KM_P >= KM_COMMON_END && KM_P < KM_BANK,
 	      "P is in bank 0 above the tool's code, the marker sector and the common area");
 STATIC_ASSERT(UPDL_KSV_AT + UPDL_KSV_LEN <= UPDL_SECTOR, "the KSV lies in the sector");
 
-/* KM.REC: a progress record of P, 16 bytes; the check is CRC-32 of bytes 0-10, high byte first */
-#define KM_REC_SIZE   16u
-#define KM_OFF_KIND   0u
-#define KM_OFF_DIR    1u
-#define KM_OFF_STEP   2u
-#define KM_OFF_FORMAT 3u
-#define KM_CHECKED    11u /* bytes 0-10 under the check */
-#define KM_OFF_CHECK  11u
-#define KM_OFF_COMMIT 15u
-#define KM_COMMIT     0x00u
-#define KM_FORMAT     1u
-#define KM_P_FULL     0x1000u /* no free record left */
+/*
+ * (keys.md KM.REC): a progress record of P, 16 bytes; the check is CRC-32 of bytes 0-10,
+ * high byte first
+ */
+#define KM_REC_SIZE     16u
+#define KM_OFF_KIND     0u
+#define KM_OFF_DIR      1u
+#define KM_OFF_STEP     2u
+#define KM_OFF_FORMAT   3u
+#define KM_CHECKED      11u /* bytes 0-10 under the check */
+#define KM_OFF_CHECK    11u
+#define KM_OFF_CHECK_ML 13u /* its two low bytes */
+#define KM_OFF_CHECK_L  14u
+#define KM_OFF_COMMIT   15u
+#define KM_COMMIT       0x00u
+#define KM_FORMAT       1u
+#define KM_P_FULL       0x1000u /* no free record left */
+
+/* ones are counted by half bytes: how many 0 to 15 have */
+#define KM_NIB_M    0x0Fu
+#define KM_NIB_ONES { 0u, 1u, 1u, 2u, 1u, 2u, 2u, 3u, 1u, 2u, 2u, 3u, 2u, 3u, 3u, 4u }
 
 /* record kinds (keys.md KM.REC, KM.REPORT) */
 #define KM_K_NONE     0x00u
@@ -156,8 +170,7 @@ static bool8_t XDATA km_s_ok;             /* S holds a key sector (KM.VALID) */
 static bool8_t XDATA km_d_ok;             /* D holds a key sector (KM.VALID) */
 
 /* the ones of a nibble */
-static const uint8_t
-	CODE km_nib[16] = { 0u, 1u, 1u, 2u, 1u, 2u, 2u, 3u, 1u, 2u, 2u, 3u, 2u, 3u, 3u, 4u };
+static const uint8_t CODE km_nib[16] = KM_NIB_ONES;
 
 /*
  * the ones of the KSV at the place @hi @mid (sector start bytes) (KM.VALID); each byte only in a
@@ -179,7 +192,7 @@ static uint8_t km_ksv_ones(uint8_t hi, uint8_t mid)
 #endif
 	for (km_k = 0u; km_k < (uint8_t)UPDL_KSV_LEN; km_k++) {
 		v = LDR_FL_PORT_RD();
-		km_ones = (uint8_t)(km_ones + km_nib[v & 0x0Fu] + km_nib[v >> 4]);
+		km_ones = (uint8_t)(km_ones + km_nib[v & KM_NIB_M] + km_nib[v >> 4]);
 	}
 	LDR_FL_PORT_END();
 	return km_ones;
@@ -291,7 +304,7 @@ static bool8_t km_rec_valid(void)
 		return 0;
 	c = CRC32_FINAL(crc32_buf(CRC32_INIT, km_rec, KM_CHECKED));
 	if (km_rec[KM_OFF_CHECK] != HI8_24(c >> 8) || km_rec[KM_OFF_CHECK + 1u] != HI8_24(c) ||
-	    km_rec[KM_OFF_CHECK + 2u] != HI8((uint16_t)c) || km_rec[KM_OFF_CHECK + 3u] != LO8(c))
+	    km_rec[KM_OFF_CHECK_ML] != HI8((uint16_t)c) || km_rec[KM_OFF_CHECK_L] != LO8(c))
 		return 0;
 	return 1;
 }
@@ -367,8 +380,8 @@ static uint8_t km_put(uint8_t kind, uint8_t step)
 	c = CRC32_FINAL(crc32_buf(CRC32_INIT, km_rec, KM_CHECKED));
 	km_rec[KM_OFF_CHECK] = HI8_24(c >> 8);
 	km_rec[KM_OFF_CHECK + 1u] = HI8_24(c);
-	km_rec[KM_OFF_CHECK + 2u] = HI8((uint16_t)c);
-	km_rec[KM_OFF_CHECK + 3u] = LO8(c);
+	km_rec[KM_OFF_CHECK_ML] = HI8((uint16_t)c);
+	km_rec[KM_OFF_CHECK_L] = LO8(c);
 	r = km_rec_prog(0u, KM_OFF_COMMIT);
 	km_rec[KM_OFF_COMMIT] = KM_COMMIT;
 	if (r == E_OK)

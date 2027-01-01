@@ -46,7 +46,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 45	W	P04:0x040A	0xFF	0x00	-	const	data pads: terminator off, no extra drive	-	-	-	main	P04.0A	-	-
 46	W	P04:0x040B	0xFF	0x55	-	const	data pads: drive	-	-	-	main	P04.0B	-	-
 47	W	P04:0x04A1	0xFF	0x1B	-	const	clocks from a row to its access: 3 and 3	-	-	-	main	P04.A1	-	-
-48	W	P04:0x04A2	0xFF	0x66	-	const	read latency 2.5, bursts of 8 in the memory	-	-	-	main	P04.A2	-	-
+48	W	P04:0x04A2	0xFF	0x66	-	const	read latency 3, bursts of 8 in the memory	-	-	-	main	P04.A2	-	-
 49	W	P04:0x04A3	0xFF	0x0D	-	const	clocks of a refresh	-	-	-	main	P04.A3	-	-
 50	W	P04:0x04A4	0xFF	0x83	-	const	close all rows, 3 clocks; no reset	-	-	-	main	P04.A4	-	-
 51	W	P04:0x04A5	0xFF	0x42	-	const	size, 4 banks, read latency of the controller	-	-	-	main	P04.A5	-	-
@@ -84,7 +84,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 83	WAIT	-	-	-	1 ms	const	they run in step	-	-	-	main	-	-	-
 84	NOTE	-	-	-	-	const	table mem_off: frame memory: controller and pads to sleep, PLL off	-	-	-	main	-	-	-
 85	W	P04:0x0400	0xFF	0x22	-	const	reference amplifier off	-	-	-	main	P04.00	-	-
-86	W	P04:0x04B7	0xFF	0x20	-	const	power saving: self refresh	-	-	-	main	P04.B7	-	-
+86	W	P04:0x04B7	0xFF	0x20	-	const	power saving: deep power down, the content is lost	-	-	-	main	P04.B7	-	-
 87	WAIT	-	-	-	1 ms	const	the last access ends	-	-	-	main	-	-	-
 88	W	P04:0x04B7	0xFF	0xA0	-	const	to sleep	-	-	-	main	P04.B7	-	-
 89	W	P04:0x04A6	0xFF	0x02	-	const	clock enable low	-	-	-	main	P04.A6	-	-

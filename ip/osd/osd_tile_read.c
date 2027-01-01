@@ -14,6 +14,8 @@
 #include "ip/osd/osd_bar.h"
 #include "ip/osd/osd_tables.h"
 #include "ip/osd/osd_tiles.h"
+#include "hal/reg.h"
+#include "chip_fields.h"
 
 uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED
 {
@@ -28,34 +30,104 @@ uint8_t osd_tile_read(uint16_t off, uint8_t XDATA *dst, uint8_t n) BANKED
 	return n;
 }
 
-void osd_tile_turn(void) BANKED
+/*
+ * 180 degrees: plane chunk c (sub-glyph q, plane k) and chunk c ^ OSD_TILE_TURN_XOR (sub-glyph
+ * 3 - q, plane k) trade places, each with its bytes in reverse order and each byte bit-reversed
+ * (the chunk's pixel string reversed) [from pack_tile_2bit order
+ * 2026-12-14]. So the chunks go to the port in the order 6 7 4 5 2 3 0 1, each from its last byte
+ * on.
+ */
+#ifdef __SDCC
+/*
+ * In assembler, as the loops of ip/osd/osd_text_run.c and under their rules (one data pointer, no
+ * call, no static byte): the compiler's turn in place and its copy to the port were half of the
+ * longest step of a page load [spec/osd/driver.tsv meas_page_step_cyc]
+ */
+#define PUT_CHUNKS 8    /* = OSD_TILE_CHUNKS, asserted here */
+#define PUT_BYTES  27   /* = OSD_TILE_CHUNK_BYTES, asserted here */
+#define PUT_LAST   188  /* the last byte of chunk 6 */
+#define PUT_UP     54   /* from behind an even chunk to the last byte of the odd one after */
+#define PUT_DOWN   0xCA /* -54, from behind an odd one to the even one before */
+#define PUT_PORT   0x92 /* = OSD_PORT_DATA_REG, asserted here */
+STATIC_ASSERT(PUT_CHUNKS == OSD_TILE_CHUNKS && PUT_BYTES == OSD_TILE_CHUNK_BYTES &&
+		      PUT_LAST + PUT_BYTES + 1u == OSD_TILE_BYTES &&
+		      PUT_LAST + 1u == PUT_BYTES * (OSD_TILE_TURN_XOR + 1u) &&
+		      PUT_UP == PUT_BYTES + PUT_BYTES && PUT_UP + PUT_DOWN == UINT8_MAX + 1u,
+	      "the assembler loop knows the tile");
+STATIC_ASSERT(PUT_PORT == OSD_PORT_DATA_REG, "the assembler loop knows the port");
+/* inline assembler: clang-format would join these lines */
+/* clang-format off */
+/* R7:R6 = the byte, R3 = bytes left of the chunk, R2 = chunks left */
+static void tile_put(const uint8_t XDATA *tile) __naked
 {
-	uint8_t XDATA *lo;
-	uint8_t XDATA *hi;
+	(void)tile; /* in DPTR */
+	__asm
+		mov	a,dpl
+		add	a,#PUT_LAST
+		mov	r6,a
+		clr	a
+		addc	a,dph
+		mov	r7,a
+		mov	r2,#PUT_CHUNKS
+	00001$:
+		mov	r3,#PUT_BYTES
+	00002$:
+		mov	dpl,r6
+		mov	dph,r7
+		movx	a,@dptr
+		mov	dptr,#_osd_bit_rev
+		movc	a,@a+dptr
+		mov	dptr,#PUT_PORT
+		movx	@dptr,a
+		mov	a,r6
+		jnz	00003$
+		dec	r7
+	00003$:
+		dec	r6
+		djnz	r3,00002$
+		mov	a,r2
+		jb	acc.0,00004$
+		mov	a,r6
+		add	a,#PUT_UP
+		mov	r6,a
+		jnc	00005$
+		inc	r7
+		sjmp	00005$
+	00004$:
+		mov	a,r6
+		add	a,#PUT_DOWN
+		mov	r6,a
+		jc	00005$
+		dec	r7
+	00005$:
+		djnz	r2,00001$
+		ret
+	__endasm;
+}
+
+/* clang-format on */
+
+#else
+
+static void tile_put(const uint8_t XDATA *tile)
+{
+	const uint8_t XDATA *p;
 	uint8_t c;
 	uint8_t n;
-	uint8_t b;
 
-	/*
-	 * 180 degrees: plane chunk c (sub-glyph q, plane k) and chunk c ^ OSD_TILE_TURN_XOR
-	 * (sub-glyph 3 - q, plane k) trade places, each with its bytes in reverse order and each
-	 * byte bit-reversed (the chunk's pixel string reversed) [from pack_tile_2bit order,
-	 *]
-	 */
 	for (c = 0u; c < OSD_TILE_CHUNKS; c++) {
-		if ((uint8_t)(c ^ OSD_TILE_TURN_XOR) < c)
-			continue;
-		lo = osd_rd.tile + (uint16_t)c * OSD_TILE_CHUNK_BYTES;
-		hi = osd_rd.tile + (uint16_t)(c ^ OSD_TILE_TURN_XOR) * OSD_TILE_CHUNK_BYTES +
-		     OSD_TILE_CHUNK_BYTES - 1u;
+		p = tile + ((uint16_t)(c ^ OSD_TILE_TURN_XOR) + 1u) * OSD_TILE_CHUNK_BYTES;
 		for (n = 0u; n < OSD_TILE_CHUNK_BYTES; n++) {
-			b = osd_bit_rev[*lo];
-			*lo = osd_bit_rev[*hi];
-			*hi = b;
-			lo++;
-			hi--;
+			p--;
+			reg_fwr_rt(OSD_PORT_DATA_DATA, osd_bit_rev[*p]);
 		}
 	}
+}
+#endif
+
+void osd_tile_turn(void) BANKED
+{
+	tile_put(osd_rd.tile);
 }
 
 /*

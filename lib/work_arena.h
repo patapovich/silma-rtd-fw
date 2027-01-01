@@ -11,11 +11,11 @@
  * of one matrix, one call; its test poisons the arena itself) and in layout L1b images the updater
  * (lib/upd_int.h struct upd_work, the entries
  * svc/svc_upd.c calls); svc/svc_disp.c runs the policy decision in steps (mode_policy_start() /
- * mode_policy_step()) and then the disp_plan verbs, svc/svc_dp.c calls mode_policy_decide() alone,
- * all in main context. The first bytes are the operands of the long division (lib/long_div.h): the
- * users that divide put them first in their work struct, and callers outside the arena (the fine
- * tune lib/disp_tune.c, the DPLL fit, the receiver's frame wait, sync width and clock rates) write
- * only them, within one call; nothing is kept in them from one division to the next.
+ * mode_policy_step()) and then the disp_plan verbs, all in main context. The first bytes are the
+ * operands of the long division (lib/long_div.h): the users that divide put them first in their
+ * work struct, and callers outside the arena (the fine tune lib/disp_tune.c, the DPLL fit, the
+ * receiver's frame wait, sync width and clock rates) write only them, within one call; nothing is
+ * kept in them from one division to the next.
  *
  * Rule for a user: write every value before reading it within one call of a public verb (the
  * policy: within one decision, from mode_policy_start() to the step that ends it); keep nothing

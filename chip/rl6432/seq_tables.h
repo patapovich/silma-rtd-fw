@@ -61,7 +61,7 @@ extern SEQ_CODE const uint8_t seq_rx_way_ana[];
 #define SEQ_RX_LOCK_P_PREDIV     3u
 #define SEQ_RX_LOCK_P_DIVN       4u
 #define SEQ_RX_LOCK_P_RATE_DIV   5u
-#define SEQ_RX_LOCK_P_RATE_SEL   6u
+#define SEQ_RX_LOCK_P_CDR_RATE   6u
 #define SEQ_RX_LOCK_P_MODE       7u
 #define SEQ_RX_LOCK_P_TAP1_LIMIT 8u
 #define SEQ_RX_LOCK_P_LE_INIT    9u

@@ -21,12 +21,12 @@ part itself is proven with laptops on the DEBUG image with the USB-C input.
 
 - Input D0 = a DisplayPort receiver behind the "USB-C video" receptacle (DP Alt Mode), EDID in DDC RAM 0: `ip/ddc/ddc_dp.c` copies the HDMI input's there with the name "Silma DP" as EDID 1.4 with ten bits a component
   (`spec/edid_m0.md`, "The copy of the USB-C input"), and the AUX block serves it as the I2C device 0x50. DDC/CI at 0x37 is `spec/ddcci/README.md`, row "Channel". Before that a source's EDID requests got a NACK.
-- Up to 4 lanes; the chip's limit on this input is 5.4 Gbit/s per lane (HBR2).
+- Up to 4 lanes; the chip's limit on this input is 5.4 Gbit/s per lane (HBR2) (4 lanes stand at it).
 - No HPD pin: hot-plug and IRQ_HPD go to the source as USB-C attention messages (M4 USB-C stage).
 - AUX on the SBU pins 7 / 8 (pin function 0x03 at reset).
 - Lane map by plug orientation in DPRX_LANE_MUX (pin assignment C: unflipped 0x4B, flipped 0xE1; E: 0xB4 / 0x1E), a
   P/N swap of physical lanes 0 and 2 (C) or 1 and 3 (E) in DPRX_LANE_POL and the lane of the link clock: values of the
-  factory board configuration, written by `chip_dp_lanes` at DP Configure; right for
+  factory firmware, written by `chip_dp_lanes` at DP Configure; right for
   pin assignment C in both plug orientations, E not run (OF-M4-09). Pin assignment D takes the map of C
   and terminates logical lanes 0 and 1 only: DPRX_COMBO_LANES = 0xFC on CC1, 0xF3 on CC2 (the picture on CC1:
   ).
@@ -106,6 +106,13 @@ receive FIFOs are emptied at attach and when VBUS is back (messages of before be
 without a result after 25 ms counts as sent. The factory boot's write of the PD PHY
 state register (read-only and reserved bits) and its 01 into the self test error count (cleared whole here) are not
 taken.
+
+The set-up runs once per start, and that is enough: the power group of the USB-C block (P6F.27) is written only by
+`chip_dp_pwr_up()`, right before the set-up, and nothing switches it off while the firmware runs. Power saving (P9, P10
+of `spec/power/power.md`) takes the HDMI receiver's groups, the DP / USB3 PHY group among them, and the M2PLL, only with no source
+attached; the CC and PD blocks keep their power and run from the internal oscillator, so the port stays armed. A chip
+reset loses the registers and runs the whole boot, set-up included. A later step that cuts P6F.27 has to run
+`typec_setup()` again after it. (Read from the code, no run.)
 
 ## Interlaced streams
 
@@ -201,6 +208,10 @@ that reported clock recovery in pattern 1 therefore keeps it while its clock hol
 already sees pattern 2 / 3 (emu2 m4-17: one training in a 20-switch run read "clock recovery lost" at its first
 equalisation read and fell back to HBR).
 
+Difference from the factory firmware, code not changed: at HBR2 it reports a lane that passes the pattern 2 / 3 check as
+done only when the source drives swing level 3 or says that its highest level is reached, and asks for one level more
+until then. Silma reports the lane done at the drive that passes; HBR2 stands on the board so.
+
 A source that reads faster than the poll comes reads the bytes that stood before its training. After a lost link these
 ask for swing level 2, the first request of a lane without a clock, not for level 3 as the drive of the last
 training would give: a source asked for the top level twice gives up after its second read. On the emulator that was
@@ -220,6 +231,14 @@ link setting, pattern and five status reads fit into one step (without that hold
 that has no link, a plan takes up to 1 ms more per step.
 Fast source, one wake per ms of the 55 ms: 48 of 59 trained at the first try before, 59 with it. It costs
 no interrupt: the write interrupt of the AUX block would do no more (`docs/event_path.md` section 16).
+
+**Answer time.** A laptop that asks Discover Identity every 7.4 ms from its contract on got each answer within 8.9 ms
+of the end of its question (BL-696: about 1000 questions through the attach, the training, the first
+picture, an HDMI source that comes, goes and changes its mode, and a walk through the menu; median 1.5 ms; the release image 10.3 ms at most over 395 questions). Before, one
+answer at the start of every DP picture took 30.3 ms: `svc/svc_dp.c` ran the whole receiver policy in one main loop pass
+of 31 ms, only for the debug port, and the display path then made the same decision in steps. That call is gone
+(`svc/svc_vga.c` had the same one). The longest passes left with the USB-C port up are 11.8 ms and 10.7 ms, both waits
+of the receiver's own set-up during the training.
 
 **Missed trainings.** With a trained link no pass holds the replies, and a pass that plans the picture of an HDMI input lasts up to some
 12 ms. A source that trains again by itself, without a power down before, can go through its whole training within that pass: 1.7 ms with
