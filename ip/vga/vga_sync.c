@@ -21,7 +21,9 @@
 #define LEVEL_PART 3u
 /* belief: 2 clocks of debounce in both places */
 #define DEBOUNCE 2u
-/* belief: the clamp is counted from the trailing edge of H; lines around V without one
+/*
+ * belief: the clamp is counted from the trailing edge of H; lines around V
+ * without one
  */
 #define MASK_FRONT  2u
 #define MASK_BACK   1u

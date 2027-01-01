@@ -10,6 +10,7 @@
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "svc/svc.h"
+#include "ip/dbgslave/dbgslave_ci.h"
 
 /* timer owner and event, fixed at build time */
 /* The #if inside these initializers would make clang-format put one value per line. */
@@ -379,10 +380,11 @@ void k_run(void)
 		t0 = k_now16();
 		timers_update();
 		raw_events();
+		svc_ddcci_pass(); /* a DDC/CI message waits (svc/svc.h) */
 		run_services();
 		svc_dp_pass();  /* the DP receiver's poll (DP build only, svc/svc.h) */
 		svc_vga_pass(); /* the analog input's (VGA=1 only, svc/svc.h) */
-		svc_mem_pass(); /* the frame memory's start (FRAMEMEM=1 only, svc/svc.h) */
+		svc_mem_pass(); /* the frame memory's start (SILMA_FRAMEMEM, svc/svc.h) */
 		count_pass();
 		k_checkin = 1;    /* the main loop is alive */
 		if (k_dbg_hold) { /* 80 01: hold at the end of the pass, still checking in */

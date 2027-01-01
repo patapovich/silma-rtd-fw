@@ -10,7 +10,6 @@
 #define REQ_LEN_AT  0u /* length byte */
 #define REQ_OP_AT   1u /* opcode, the first payload byte */
 #define REQ_ARG_AT  2u /* first byte after the opcode: VCP code or offset high byte */
-#define REQ_EXTRA   2u /* bytes beside the payload: length byte and checksum */
 #define REQ_VAL_AT  3u /* Set VCP: value high byte (low byte after it) */
 #define REQ_OFFL_AT 3u /* capabilities: offset low byte */
 
@@ -72,12 +71,12 @@ uint8_t mccs_parse(uint8_t sub, const uint8_t XDATA *buf, uint8_t n,
 	m_req->vcp = 0u;
 	m_req->value = 0u;
 	m_req->offset = 0u;
-	if (sub != MCCS_HOST_SOURCE || n < REQ_EXTRA + 1u)
+	if (sub != MCCS_HOST_SOURCE || n < MCCS_LEN_EXTRA + 1u)
 		return E_ARG;
 	if (!(m_buf[REQ_LEN_AT] & MCCS_LEN_FLAG))
 		return E_ARG;
 	len = m_buf[REQ_LEN_AT] & MCCS_LEN_MASK;
-	if (!len || n != len + REQ_EXTRA)
+	if (!len || n != len + MCCS_LEN_EXTRA)
 		return E_ARG;
 	cs = MCCS_DISPLAY_ADDR ^ MCCS_HOST_SOURCE;
 	for (i = REQ_LEN_AT; i <= len; i++)

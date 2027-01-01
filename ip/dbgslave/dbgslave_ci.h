@@ -13,6 +13,8 @@
 
 #include <stdbool.h>
 #include <stdint.h>
+#include "chip_fields.h"
+#include "hal/reg.h"
 #include "port/compiler.h"
 #include "lib/hdmi2_image.h"
 
@@ -20,7 +22,7 @@
 #define DBGSLAVE_CI_DEPTH 16u
 /*
  * dbgslave_ci_poll results above the byte counts and DBGSLAVE_CI_DEPTH + 1 (too long):
- * "a write began, its STOP is not certain yet; poll again after DBGSLAVE_CI_AGAIN_MS" and "a host
+ * "a write began, its end is not certain yet; poll again after DBGSLAVE_CI_AGAIN_MS" and "a host
  * read ended" (the share counts both as traffic at 0x37)
  */
 #define DBGSLAVE_CI_AGAIN (DBGSLAVE_CI_DEPTH + 2u)
@@ -30,6 +32,14 @@
  * 162 clocks) at 81 kHz or more (spec/ddcci/README.md "stale STOP")
  */
 #define DBGSLAVE_CI_AGAIN_MS 2u
+
+/*
+ * a transfer at 0x37 ended and no poll has seen it. At 0x35 the INT1 handler takes the flag, so
+ * the address is read only when it is set
+ */
+#define DBGSLAVE_CI_NEWS()                                                  \
+	((reg_rd(DDC_DBG_STATUS_REG) & DDC_DBG_STATUS_STOP_I_MASK) != 0u && \
+	 reg_rd(DDC_DBG_ADDR_REG) == DDC_DBG_ADDR_IIC_ADDR_DDCCI)
 
 /**
  * dbgslave_to_ci() - switch slave 0 from the debug protocol (0x35) to DDC/CI (0x37)
@@ -92,7 +102,8 @@ bool dbgslave_bus_seen(void) BANKED;
  *
  * Return: the bytes in dbgslave_ci_buf, 0 when nothing happened since the last poll,
  * DBGSLAVE_CI_DEPTH + 1 when the write did not fit (the buffer is reset), DBGSLAVE_CI_AGAIN when
- * a write began and its STOP may still come (call again after DBGSLAVE_CI_AGAIN_MS),
+ * a write began and its STOP may still come (call again after DBGSLAVE_CI_AGAIN_MS; its bytes may
+ * be in dbgslave_ci_buf already: the caller leaves that alone until the write is returned),
  * DBGSLAVE_CI_READ when the host's read after a write of this CI turn ended (a read with no
  * write before it, e.g. a 0x35 reply read on the bus at the switch, gives 0). Context: main
  * context, mode CI; BANKED: code bank 6.
@@ -103,6 +114,8 @@ uint8_t dbgslave_ci_poll(void) BANKED;
  * dbgslave_ci_reply() - load the reply the host reads next
  * @buf: the reply bytes
  * @n: at most DBGSLAVE_CI_DEPTH (more are dropped by the full buffer)
+ *
+ * Nothing is loaded when the host writes again already: the buffer holds that write.
  *
  * Context: main context, mode CI; BANKED: code bank 6.
  */
@@ -115,10 +128,12 @@ extern bool XDATA dbgslave_ci_far;
 /**
  * dbgslave_ci_far_busy() - is a request of the host at the second connector being served?
  *
+ * Once in a tick of the service, not after a poll that a message called for: it counts them.
+ *
  * Ends a request that takes too long (a write without its STOP, writes without a pause): the slave
  * is back on DDC1 then, and stays there for 60 ms.
  * Return: true from its first byte until its answer was read, or given up, or it needed none.
- * Context: main context, mode CI, once after each poll; BANKED: code bank 6.
+ * Context: main context, mode CI, after the poll of a tick; BANKED: code bank 6.
  */
 bool dbgslave_ci_far_busy(void) BANKED;
 

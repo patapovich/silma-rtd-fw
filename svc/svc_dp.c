@@ -33,12 +33,12 @@
  * HDMI source can be measured; so it does when a source that took the path writes nothing of a
  * training for DP_PATH_MS (a link setting alone, or a source gone in the middle of a training:
  * neither changes the input's status; or a trained link that was lost, whose source is asked to
- * look at its link by an HPD interrupt). A trained link that brings no stream for DP_STREAM_MS is
- * told to the input service as a lost input: in auto an HDMI source then takes the path, without
- * one the link stays. When the input service gives the path to the DP input while its link is not
- * up (a select, the HDMI input lost), the source is told HPD low for DP_HPD_LOW_MS and high again,
- * so it trains again (a low longer than 2 ms is an unplug); a new USB-C partner ends the
- * input service's bar on the DP input (svc_input_dp_plug()).
+ * look at its link by an HPD interrupt, and by an HPD low when it does not). A trained link that
+ * brings no stream for DP_STREAM_MS is told to the input service as a lost input: in auto an HDMI
+ * source then takes the path, without one the link stays. When the input service gives the path to
+ * the DP input while its link is not up (a select, the HDMI input lost), the source is told HPD low
+ * for DP_HPD_LOW_MS and high again, so it trains again (a low longer than 2 ms is an
+ * unplug); a new USB-C partner ends the input service's bar on the DP input (svc_input_dp_plug()).
  *
  * Receiver order (M4 beta-1 plan): the HDMI receiver owns the receive PHY group. Run mode
  * begins only after the display group A and the switch to the run clock (svc/svc_clk.c), and the
@@ -145,6 +145,22 @@
  */
 #define DP_MISSED_MS 20u
 
+/*
+ * time from that HPD interrupt, or from the source's last training write after it, until a
+ * source that has not trained is told HPD low and high. The interrupt does not reach every source:
+ * the generic USB-C driver of Linux 6.12 passes on the level alone. Longer than DP_HOLD_MS, so an
+ * HDMI input that takes the lost one's place has done so
+ */
+#define DP_DEAF_MS 1200u
+#if DP_DEAF_MS <= DP_HOLD_MS
+#error "DP_DEAF_MS: the HDMI input takes the lost one's place after it"
+#endif
+
+/* svc_dp.lost */
+#define LOST_NO   0u
+#define LOST_LINK 1u /* a trained link was lost, its source not told yet */
+#define LOST_TOLD 2u /* told by an HPD interrupt */
+
 /**
  * struct svc_dp_state - the DP receiver service
  * @phase: DP_*
@@ -162,13 +178,13 @@
  *       shows, no EV_IN_LOST since)
  * @hold: a refused description or the loss of the fed one waits since @t_hold (DP_HOLD_MS)
  * @t_hold: tick of the first refusal or of the loss
- * @lost: a trained link was lost, its source not told yet (dp_path()); no training seen since
+ * @lost: LOST_*, not LOST_NO: no training seen since the link was lost (dp_path())
  * @quiet: no training write for DP_QUIET_MS, or the display asleep for DP_SLEEP_MS
  * @asleep: the last pass saw the display asleep (in_dp_awake()), first at @t_sleep
  * @t_wrote: tick of the last pass with a training write
  * @t_try: tick of the last pass with a quiet source or an accepted description (DP_TRY_MS)
- * @hpd_low: the source is told HPD low for a new training since @t_low
- * @t_low: tick of that HPD low
+ * @hpd_low: the source is told HPD low for a new training since @t_hpd
+ * @t_hpd: tick of that HPD low; with LOST_TOLD of the interrupt, or of a training write after it
  * @t_path: tick of the last pass that did not see the receive path held by a silent source
  * @idle: the link is trained and has brought no stream for DP_STREAM_MS (svc_dp_idle())
  * @t_stream: tick of the last pass without a trained link or with a stream on it, or of the last
@@ -187,7 +203,7 @@ static struct svc_dp_state {
 	struct mode_decision dec;
 	uint8_t fed;
 	uint8_t hpd_low;
-	uint16_t t_low;
+	uint16_t t_hpd;
 	uint16_t t_path;
 	uint8_t idle;
 	uint16_t t_stream;
@@ -329,9 +345,9 @@ static void dp_port(uint8_t st)
 	if (svc_input_dp_retrain() != 0u && st < IN_ST_LOCKED && svc_dp.hpd_low == 0u) {
 		pd_sink_hpd(false, false);
 		svc_dp.hpd_low = 1u;
-		svc_dp.t_low = k_now16();
+		svc_dp.t_hpd = k_now16();
 	}
-	if (svc_dp.hpd_low == 0u || (uint16_t)(k_now16() - svc_dp.t_low) < DP_HPD_LOW_MS)
+	if (svc_dp.hpd_low == 0u || (uint16_t)(k_now16() - svc_dp.t_hpd) < DP_HPD_LOW_MS)
 		return;
 	/*
 	 * the levels go out as Attentions (level based): a high set before the low
@@ -350,17 +366,21 @@ static void dp_port(uint8_t st)
  * status and train again, not while an HPD low is told (that trains it anyway) and not
  * when it put its display to sleep, which stops the lanes as well. A link that ended by the
  * source's own new training is told nothing, unless no pass saw that training run
- * (DP_MISSED_MS); nor is one that ended because the path is held for HDMI.
+ * (DP_MISSED_MS); nor is one that ended because the path is held for HDMI. A source that has not
+ * trained DP_DEAF_MS after the interrupt trains at an HPD low and high, once per lost link.
  */
 static void dp_path(void)
 {
 	uint8_t idle = in_dp_path_idle();
 
+	/* a source told HPD low trains at the high, a new partner at its first one */
+	if (svc_dp.hpd_low != 0u || svc_dp_away != 0u)
+		svc_dp.lost = LOST_NO;
 	/* from the first pass that sees it: a late pass inside a short power down is no sleep */
 	if (in_dp_awake()) {
 		svc_dp.asleep = 0u;
 	} else {
-		svc_dp.lost = 0u;
+		svc_dp.lost = LOST_NO;
 		if (svc_dp.asleep == 0u) {
 			svc_dp.asleep = 1u;
 			svc_dp.t_sleep = k_now16();
@@ -371,6 +391,8 @@ static void dp_path(void)
 	if (idle == IN_PATH_WROTE) {
 		svc_dp.t_wrote = k_now16();
 		svc_dp.quiet = 0u;
+		if (svc_dp.lost == LOST_TOLD)
+			svc_dp.t_hpd = svc_dp.t_wrote;
 		if ((uint16_t)(svc_dp.t_wrote - svc_dp.t_try) >= DP_TRY_MS) {
 			svc_dp.t_try = svc_dp.t_wrote;
 			svc_input_dp(EV_IN_LOST);
@@ -381,16 +403,20 @@ static void dp_path(void)
 	}
 	if (svc_dp.quiet != 0u)
 		svc_input_dp_quiet();
+	if (svc_dp.lost == LOST_TOLD && (uint16_t)(k_now16() - svc_dp.t_hpd) >= DP_DEAF_MS) {
+		svc_dp.lost = LOST_NO;
+		svc_input_dp_deaf();
+	}
 	if (idle != IN_PATH_IDLE) {
-		if (idle == IN_PATH_QUIET)
-			svc_dp.lost = 0u;
+		if (idle == IN_PATH_QUIET && svc_dp.lost == LOST_LINK)
+			svc_dp.lost = LOST_NO;
 		svc_dp.t_path = k_now16();
 		return;
 	}
-	if (svc_dp.lost != 0u && (uint16_t)(k_now16() - svc_dp.t_wrote) >= DP_MISSED_MS) {
-		svc_dp.lost = 0u;
-		if (svc_dp.hpd_low == 0u)
-			pd_sink_hpd(true, true);
+	if (svc_dp.lost == LOST_LINK && (uint16_t)(k_now16() - svc_dp.t_wrote) >= DP_MISSED_MS) {
+		svc_dp.lost = LOST_TOLD;
+		svc_dp.t_hpd = k_now16();
+		pd_sink_hpd(true, true);
 	}
 	if ((uint16_t)(k_now16() - svc_dp.t_path) >= DP_PATH_MS)
 		in_dp_path_release();
@@ -480,7 +506,7 @@ void svc_dp_replug(void) BANKED
 	in_dp_link_end();
 	pd_sink_hpd(false, false);
 	svc_dp.hpd_low = 1u;
-	svc_dp.t_low = k_now16();
+	svc_dp.t_hpd = k_now16();
 }
 #endif
 
@@ -596,9 +622,9 @@ void svc_dp_pass(void) BANKED
 		 * lost link keeps it for DP_PATH_MS (dp_path())
 		 */
 		if (st < IN_ST_LOCKED && svc_dp.status >= IN_ST_LOCKED)
-			svc_dp.lost = 1u;
+			svc_dp.lost = LOST_LINK;
 		else if (st != IN_ST_NONE)
-			svc_dp.lost = 0u;
+			svc_dp.lost = LOST_NO;
 		else if (svc_dp.status != IN_ST_NONE)
 			in_dp_path_release();
 		svc_dp.status = st;

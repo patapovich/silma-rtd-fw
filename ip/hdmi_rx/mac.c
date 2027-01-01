@@ -434,9 +434,9 @@ void hdmirx_mac_field_clear(void) RX_BANKED
 /**
  * hdmirx_mac_field_toggled() - did the stream's field parity toggle since the clear
  *
- * spec/video/interlace.md D3: interlaced = the toggle latch set and the error latch
- * clear, read two input V syncs or more after hdmirx_mac_field_clear(); valid for a stream with
- * HS and VS (hdmirx_mac_sync_seen()). Context: main.
+ * spec/video/interlace.md D3: interlaced = the toggle latch set and the error
+ * latch clear, read two input V syncs or more after hdmirx_mac_field_clear(); valid for a stream
+ * with HS and VS (hdmirx_mac_sync_seen()). Context: main.
  *
  * Return: true when the latches say interlaced.
  */

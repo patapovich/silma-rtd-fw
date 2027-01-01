@@ -7778,7 +7778,10 @@
 #define DTG_DPLL_NF1_NOWR_MASK   0x00u
 #define DTG_DPLL_NF1_W1C_MASK    0x00u
 #define DTG_DPLL_NF1_FIXED       0x00u
-/* P01.C0.apply (WO bit 7): apply the N.F code (self-clearing) */
+/*
+ * P01.C0.apply (WO bit 7): apply the N.F code (self-clearing): the live code is the new one at
+ * once, whatever the step
+ */
 #define DTG_DPLL_NF1_APPLY_REG   DTG_DPLL_NF1_REG
 #define DTG_DPLL_NF1_APPLY_MASK  0x80u
 #define DTG_DPLL_NF1_APPLY_SHIFT 7
@@ -7802,7 +7805,10 @@
 #define DTG_DPLL_NF1_RSV_C0_B65_WR_OK 1
 #define DTG_DPLL_NF1_RSV_C0_B65_KEEP  0x1Fu
 #define DTG_DPLL_NF1_RSV_C0_B65_FIXED 0x00u
-/* P01.C0.reg_ckrdy (RW bits 4:4): reg_ckrdy */
+/*
+ * P01.C0.reg_ckrdy (RW bits 4:4): no ready flag of the N.F code: read 0 in every look from 6 us to
+ * 40 ms after an apply
+ */
 #define DTG_DPLL_NF1_REG_CKRDY_REG   DTG_DPLL_NF1_REG
 #define DTG_DPLL_NF1_REG_CKRDY_MASK  0x10u
 #define DTG_DPLL_NF1_REG_CKRDY_SHIFT 4

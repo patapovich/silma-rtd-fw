@@ -28,6 +28,7 @@
 #define MCCS_REPLY_CS_SEED 0x50u /* the host's virtual address, first term of a reply checksum */
 #define MCCS_LEN_FLAG      0x80u /* bit 7 of the length byte of a host write and a reply */
 #define MCCS_LEN_MASK      0x7Fu /* payload byte count in the length byte */
+#define MCCS_LEN_EXTRA     2u    /* bytes beside that count: the length byte and the checksum */
 
 /* opcodes (DDC/CI 1.1, MCCS 2.2) */
 #define MCCS_OP_GET_VCP       0x01u

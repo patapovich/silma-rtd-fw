@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of a display with a frame rate of its own (images with FRAMEMEM=1,
+ * Host test of a display with a frame rate of its own (images with SILMA_FRAMEMEM=1,
  * spec/board/rtd2556t_97.md "Frame memory"): which inputs get such a plan and which keep the one
  * they had, its numbers, and the way of svc/svc_disp.c into and out of it on the fake verbs.
  */

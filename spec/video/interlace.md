@@ -6,7 +6,7 @@ stream of fields and shows every field scaled to the full window height, the sec
 line (bob). On a board without a frame memory there is no weave and no motion-adaptive deinterlace (B4). The
 display part is off unless the build sets `bob` (`spec/video/policy_limits.tsv`, `POLICY_BOB`); the check D3 runs in every image
 and without `bob` tells the OSD alone (`../osd/README.md` "Interlaced sources"). The interlaced VICs come
-back to the EDID with the same flag (`spec/edid.tsv`). Images that use a frame memory (`FRAMEMEM=1`, the normal ones of the
+back to the EDID with the same flag (`spec/edid.tsv`). Images that use a frame memory (the normal ones of the
 RTD2556T board) always have it, and show a still picture whole: `../board/rtd2556t_97.md` "Two fields in the memory".
 The first board has it off: its bench has had no interlaced sender so far (the Pi's boot mode is fixed); the bench plan is.
 

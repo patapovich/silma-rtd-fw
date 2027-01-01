@@ -65,7 +65,7 @@ Leaving the input: PLL off, then the converter bits off, bandgap as it was.
 - `M1A.ADCBG` lets P00.C6 and P00.D4 change in four bits only. An image with the driver has a row of its own,
   `spec/chip/rl6492/never_write_vga.tsv`: the converter's bits of P00.C6 open for two functions of `ip/vga/vga_adc.c`, with the
   values all on and all off. The bandgap stays on in every write (bits 4:3 are not theirs), sync on green (bit 5) stays
-  off, and P00.D4 keeps the old row. No normal step of the input needs the bandgap off.
+  off, and P00.D4 keeps the old row. No normal step of the input needs the bandgap off (two factory files leave it on, the input in use or not).
 - `R1.ISP.VGA` stays: the programming slave on the VGA DDC channel stays enabled.
 - Images without the port keep today's rules, byte for byte.
 
@@ -147,7 +147,7 @@ are.
 ## DDC and EDID
 
 The port has its own DDC channel (channel 0: pins 10 and 11). The hardware answers at 0x50 from 128 bytes of its own RAM,
-XDATA E000-E07F (two factory images with a VGA driver load that place when they run in the emulator).
+XDATA E000-E07F (two factory files load that place).
 `ip/ddc/ddc_vga.c` copies the table there once, reads it back and lets the channel serve it; until then, and after a copy that
 does not read back, the source gets no acknowledge (`../chip/rl6492/seq/ddc_isp_edid.tsv` steps 6, 10, 14). It needs no clock of the image, so it is
 served in power saving too (belief, as on HDMI).

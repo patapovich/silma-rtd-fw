@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""gen_modules.py [--check] [--spec spec/build/modules.tsv] [--out mk/modules.mk] [--print KEY [--layout l1b]]
+"""gen_modules.py [--check] [--spec spec/build/modules.tsv] [--out mk/modules.mk] [--print "WORD WORD ..."]
 
 The module table (spec/build/modules.tsv, docs/banking.md "Module table") -> mk/modules.mk, which the Makefile
-includes: per build configuration the ordered C and assembler source lists (CSRCS, ASRCS: link order = row order)
+includes: the ordered C and assembler source lists of the image that make builds (CSRCS, ASRCS: link order = row order)
 and the area lists (HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK7_SRCS). One row per source file, so two branches
 that add modules add different rows.
 
@@ -17,88 +17,54 @@ Columns of the table:
             'DEFAULT | COND: AREA | COND: AREA', the last matching COND wins
   variants  the builds that compile it: 'all' or COND
   why       the reason or key (spec, decision, the old Makefile list), free text
-COND is a conjunction of space-separated literals, each optionally negated with '!': debug (DEBUG=1: debug, LAB and
-DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), vga (VGA=1), twoin (dp or vga: an input beside HDMI), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
-RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), hwpwm (blpwm by a PWM of the
-chip, BLD.METHOD: hal/bl_hw.c; the board's BACKLIGHT is hw-pwm), softpwm (blpwm by the Timer1 handler: hal/bl_pwm.c), coretest (the 8051 core test,
-spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMAGE; '!coretest' names the other
-builds, which a conjunction of the other literals cannot), idle (the main loop sleeps between its passes,
-design:idle: every build but DEBUG DP, = kernel/k.h K_IDLE_IMAGE), audio (aout
-without dp: the images whose page stream is variant/audio/; the DP stream has the page Audio too), aout (the images with the audio output, =
-lib/audio_image.h SILMA_AUDIO_OUT: all but LAB, on a board that has one), efeat (the images whose menu can change the served EDID: those
-of aout, and those with the frame memory), dac / dout (the kind of the board's
-audio outputs, AUDIO = the line audio of the board's file: the chip's DAC or digital lines), linein (a board with the DAC and a line-in), l1b (LAYOUT=l1b, the flash layout with the update loader
-in bank 0, spec/update/layout.md), study (the images with the bench studies, = lib/study_image.h SILMA_STUDY: those of
-coretest, but in layout L1b none, where the image updater has their room; coretest follows it there), rl6432 (the board's
-chip is the RL6432), extras (the images with the bench studies, the infrared and CEC decoders and the DEBUG verbs of
-single blocks: every image of the first chip but those with the analog input, which needs their room; an image of another
-chip leaves them out, = SILMA_EXTRAS). The layout is not
-part of the KEY: a list that differs in layout L1b follows the layout l0 lists under 'ifeq ($(LAYOUT),l1b)', what the
-layout takes out as a filter-out, what it adds as +=. l1b may only appear as a plain literal (no !l1b): study is the one
-condition by which a layout takes a module out; an area override may name either.
+COND is a conjunction of space-separated words, each optionally negated with '!'. An image is a set of words, and nothing lists
+the sets there are: a board with other parts needs a file of its own and no line here (DEC-083). The words:
 
-The build configurations (KEY): release, xtal, debug, debug-xtal, lab, lab-xtal, dp (DEBUG DP), dp-xtal,
-release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, and debug-dout / debug-linein / debug-none (DEBUG
-of a board whose AUDIO is dout, linein or none, compile checks: make audio-configs); release-hwpwm, debug-hwpwm, dp-hwpwm
-and release-dp-hwpwm (BACKLIGHT = hw-pwm, the backlight by a PWM of the chip; LAB and crystal images have no backlight
-PWM, so the choice changes nothing there), rl6432-release-hwpwm / rl6432-debug-none-hwpwm (a board with the RL6432, no
-audio), release-none (a board without audio), and release-vga / release-none-vga / debug-none-vga (VGA=1, the analog input: spec/vga/README.md "Builds"), release-dp-vga (it beside the DP receiver); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_VGA, SILMA_CLK_RUN,
-AUDIO, CHIP and BACKLIGHT. --check: the committed
-mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
-with the l1b rows).
+  of the board (MODULES_BASE of the Makefile, from hw/boards/<board>.conf by tools/target.py): the family of its chip (rl6492, rl6432, a name in
+    hw/chips/), framemem (the image uses the frame memory in the chip's package), hdmi2 (it receives a second HDMI connector: a board with one,
+    in an image with the frame memory, lib/hdmi2_image.h), dac / dout (how the sound leaves the chip: its DAC or digital lines; none of both =
+    no sound), linein (a board with the DAC and a line-in), hwdim (the backlight is dimmed by an output of the chip)
+  of the build: debug (DEBUG=1: debug, LAB and DEBUG DP images), lab (LAB=1), dp (DP=1), vga (VGA=1), xtal (SILMA_CLK_RUN=0), l1b
+    (LAYOUT=l1b, the flash layout with the update loader in bank 0, spec/update/layout.md)
+  and those that follow from them, the table FOLLOWS below. Python and make work them out from that one table.
+
+What layout l1b adds to a list stands at its end, behind what the layout l0 has too. l1b may only appear as a plain word (no !l1b) in
+a row: study is the one condition by which a layout takes a module out; an area override may name either.
+--check: the committed mk/modules.mk equals a fresh generation (exit 1 otherwise). --print: the lists of the image with these words of
+the board and the build, as in --print "rl6492 dac debug dp l1b".
 """
-import argparse, os, re, sys
+import argparse, glob, os, re, sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))   # the tree: tools/..
-KEYS = {   # key -> flags
-    'release': dict(debug=0, lab=0, dp=0, xtal=0), 'xtal': dict(debug=0, lab=0, dp=0, xtal=1),
-    'debug': dict(debug=1, lab=0, dp=0, xtal=0), 'debug-xtal': dict(debug=1, lab=0, dp=0, xtal=1),
-    'lab': dict(debug=1, lab=1, dp=0, xtal=0), 'lab-xtal': dict(debug=1, lab=1, dp=0, xtal=1),
-    'dp': dict(debug=1, lab=0, dp=1, xtal=0), 'dp-xtal': dict(debug=1, lab=0, dp=1, xtal=1),
-    'release-dp': dict(debug=0, lab=0, dp=1, xtal=0), 'release-dp-xtal': dict(debug=0, lab=0, dp=1, xtal=1),
-    'debug-dout': dict(debug=1, lab=0, dp=0, xtal=0, kind='dout'),
-    'debug-linein': dict(debug=1, lab=0, dp=0, xtal=0, kind='linein'),
-    'debug-none': dict(debug=1, lab=0, dp=0, xtal=0, kind='none'),
-    'release-none': dict(debug=0, lab=0, dp=0, xtal=0, kind='none'),
-    'release-vga': dict(debug=0, lab=0, dp=0, xtal=0, vga=1),
-    'release-none-vga': dict(debug=0, lab=0, dp=0, xtal=0, kind='none', vga=1),
-    'debug-none-vga': dict(debug=1, lab=0, dp=0, xtal=0, kind='none', vga=1),
-    'release-dp-vga': dict(debug=0, lab=0, dp=1, xtal=0, vga=1)}
-CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
-HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (the board's file or the command line; spec/backlight.md BLD.METHOD)
-for _k in ('release', 'debug', 'dp', 'release-dp'):   # the images with the backlight PWM of a board that has the choice
-    KEYS[_k + HW] = dict(KEYS[_k])
-for _c in CHIPS:
-    KEYS[_c + '-release' + HW] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c)
-    KEYS[_c + '-debug-none' + HW] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c)
-    for _h in ('', HW):   # FRAMEMEM=1: the frame memory in the package of the RTD2556T
-        KEYS[_c + '-release-mem' + _h] = dict(debug=0, lab=0, dp=0, xtal=0, kind='none', chip=_c, mem=1)
-        KEYS[_c + '-debug-none-mem' + _h] = dict(debug=1, lab=0, dp=0, xtal=0, kind='none', chip=_c, mem=1)
-for _key, _f in KEYS.items():
-    _chip = _f.pop('chip', None)
-    _f.setdefault('vga', 0)   # = SILMA_VGA
-    _f.setdefault('mem', 0)   # = SILMA_FRAMEMEM
-    _f['extras'] = int(_chip is None and not _f['vga'])   # = SILMA_EXTRAS, which the Makefile passes from MODULES_EXTRAS
-    _f.update((_c, int(_c == _chip)) for _c in CHIPS)
-    _f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)   # = the Makefile's SILMA_BL_PWM, checked by mk/modules.mk
-    _f['hwpwm'] = int(_f['blpwm'] == 1 and _key.endswith(HW))   # = SILMA_BL_HW, which the Makefile passes from hal/bl_hw.c
-    _f['softpwm'] = int(_f['blpwm'] == 1 and _f['hwpwm'] == 0)
-    _f['coretest'] = int((_f['debug'], _f['lab'], _f['dp'], _f['extras']) == (1, 0, 0, 1))   # = CORE_TEST_IMAGE of layout L0
-    _f['idle'] = int(not (_f['debug'] == 1 and _f['dp'] == 1))   # = K_IDLE_IMAGE
-    _k = _f.pop('kind', 'dac')   # the Makefile's AUDIO
-    _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
-    _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
-    _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/
-    _f['twoin'] = int(_f['dp'] == 1 or _f['vga'] == 1)   # an input beside HDMI (lib/input_image.h SILMA_CI_TWO)
-    _f['efeat'] = int(_f['aout'] == 1 or _f['mem'] == 1)   # SILMA_AUDIO_OUT, or svc/svc.h SVC_RX_REPLUG
-LITERALS = ('debug', 'lab', 'dp', 'vga', 'twoin', 'mem', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'efeat', 'dac', 'dout', 'linein',
-            'l1b', 'extras') + CHIPS
-LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
-STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)
+BOARD_WORDS = ('framemem', 'hdmi2', 'dac', 'dout', 'linein', 'hwdim')     # and the family of the chip
+BUILD_WORDS = ('debug', 'lab', 'dp', 'vga', 'xtal', 'l1b')
+LAYOUT_WORD = 'l1b'
+FOLLOWS = (   # word, the conditions of which one has to hold (words above it may stand in them), what it is
+    ('blpwm', ('!lab !xtal',), 'the backlight PWM, spec/backlight.md: the RUN clock, no LAB; = SILMA_BL_PWM'),
+    ('hwpwm', ('blpwm hwdim',), 'it is a PWM of the chip (BLD.METHOD): hal/bl_hw.c'),
+    ('softpwm', ('blpwm !hwdim',), 'it is the Timer1 handler: hal/bl_pwm.c'),
+    ('extras', ('!rl6432 !vga',), 'the parts only the bench uses, the infrared and CEC decoders and the DEBUG verbs of single blocks: not on '
+     'the RL6432, nor beside the analog input, which needs their room; = MODULES_EXTRAS, lib/extras_image.h'),
+    ('study', ('debug !lab !dp extras !l1b',), 'the bench studies, = lib/study_image.h SILMA_STUDY: in layout L1b the image updater has their room'),
+    ('coretest', ('study',), 'the 8051 core test, = ip/core/core_test.h CORE_TEST_IMAGE, spec/core_test.md'),
+    ('idle', ('!debug', '!dp'), 'the main loop sleeps between its passes (design:idle), = kernel/k.h K_IDLE_IMAGE'),
+    ('aout', ('dac !lab', 'dout !lab'), 'the audio output, = lib/audio_image.h SILMA_AUDIO_OUT'),
+    ('audio', ('aout !dp',), 'the page stream variant/audio/ (the DP stream has the page Audio too)'),
+    ('twoin', ('dp', 'vga'), 'an input beside HDMI, = lib/input_image.h SILMA_CI_TWO'),
+    ('efeat', ('aout', 'framemem'), 'the menu can change the served EDID, = SILMA_AUDIO_OUT or svc/svc.h SVC_RX_REPLUG'))
+
+
+def chips():
+    """the families of the chips of hw/chips/"""
+    found = (re.search(r'^family\s*=\s*([a-z0-9_]+)', open(p, encoding='utf-8').read(), re.M)
+             for p in sorted(glob.glob(os.path.join(ROOT, 'hw', 'chips', '*.conf'))))
+    return tuple(sorted({m.group(1) for m in found if m}))
+
+
+WORDS = BOARD_WORDS + BUILD_WORDS + tuple(w for w, _, _ in FOLLOWS) + chips()
 CODE_BANKS = range(1, 8)   # code banks 1 ... 7 (docs/banking.md; bank 6 = the M3 bank, 7 = the growth bank)
 AREAS = ('main', 'hicode', 'hicode-code', 'hiconst') + tuple('bank%d' % n for n in CODE_BANKS)
 COLUMNS = ['path', 'area', 'variants', 'why']
-AREA_VARS = ('HICODE_SRCS', 'HICONST_SRCS') + tuple('BANK%d_SRCS' % n for n in CODE_BANKS)
 
 
 class TableError(Exception):
@@ -110,16 +76,28 @@ def cond_parse(text, where):
     for w in text.split():
         neg = w.startswith('!')
         name = w[1:] if neg else w
-        if name not in LITERALS + (STUDY_LITERAL,):
-            raise TableError('%s: unknown condition %r (known: %s)' % (where, w, ', '.join(LITERALS + (STUDY_LITERAL,))))
+        if name not in WORDS:
+            raise TableError('%s: unknown condition %r (known: %s)' % (where, w, ', '.join(WORDS)))
         lits.append((name, neg))
     if not lits:
         raise TableError('%s: empty condition' % where)
     return lits
 
 
-def cond_true(lits, flags):
-    return all(bool(flags[n]) != neg for n, neg in lits)
+def cond_true(lits, words):
+    return all((n in words) != neg for n, neg in lits)
+
+
+def words_of(base):
+    """the words of an image, from those of its board and its build"""
+    words = set(base)
+    wrong = words - set(BOARD_WORDS + BUILD_WORDS + chips())
+    if wrong:
+        raise TableError('no word of a board or a build: %s' % ', '.join(sorted(wrong)))
+    for name, conds, _ in FOLLOWS:
+        if any(cond_true(cond_parse(c, 'FOLLOWS'), words) for c in conds):
+            words.add(name)
+    return words
 
 
 def area_parse(text, where):
@@ -134,8 +112,8 @@ def area_parse(text, where):
         if a not in AREAS:
             raise TableError('%s: unknown area %r' % (where, a))
         lits = cond_parse(c, where)
-        if (LAYOUT_LITERAL, True) in lits:
-            raise TableError('%s: !%s in an area override (the area without it is the default)' % (where, LAYOUT_LITERAL))
+        if (LAYOUT_WORD, True) in lits:
+            raise TableError('%s: !%s in an area override (the area without it is the default)' % (where, LAYOUT_WORD))
         over.append((lits, a))
     return parts[0], over
 
@@ -165,95 +143,77 @@ def read_table(path):
         if p.endswith('.s') and (default != 'main' or over):
             raise TableError('%s: an assembler file links in the main area only' % where)
         cond = None if var.strip() == 'all' else cond_parse(var, where)
-        if cond and (LAYOUT_LITERAL, True) in cond:
-            raise TableError('%s: !%s (name the condition study: what a layout removes)' % (where, LAYOUT_LITERAL))
+        if cond and (LAYOUT_WORD, True) in cond:
+            raise TableError('%s: !%s (name the condition study: what a layout removes)' % (where, LAYOUT_WORD))
         rows.append({'path': p, 'default': default, 'over': over, 'cond': cond, 'why': why})
     return rows
 
 
-def lists(rows, key, l1b=False):
-    """KEY -> {var: [paths]} (CSRCS / ASRCS in row order, the area lists); @l1b: those of layout l1b"""
-    fl = dict(KEYS[key], **{LAYOUT_LITERAL: int(bool(l1b))})
-    fl[STUDY_LITERAL] = fl['coretest'] = int(fl['coretest'] and not l1b)
-    out = {v: [] for v in ('CSRCS', 'ASRCS') + AREA_VARS}
+def placed(rows, words):
+    """[(path, area)] of the rows that an image with these words has, in row order"""
+    out = []
     for r in rows:
-        if r['cond'] is not None and not cond_true(r['cond'], fl):
-            continue
-        p = r['path']
-        if p.endswith('.s'):
-            out['ASRCS'].append(p)
-            continue
-        out['CSRCS'].append(p)
-        a = r['default']
-        for c, oa in r['over']:
-            if cond_true(c, fl):
-                a = oa
-        if a in ('hicode', 'hicode-code'):
-            out['HICODE_SRCS'].append(p)
-        if a in ('hicode', 'hiconst'):
-            out['HICONST_SRCS'].append(p)
-        if a.startswith('bank'):
-            out['BANK%s_SRCS' % a[4:]].append(p)
+        if r['cond'] is None or cond_true(r['cond'], words):
+            out.append((r['path'], ([r['default']] + [a for c, a in r['over'] if cond_true(c, words)])[-1]))
     return out
 
 
-def layout_changes(rows, key):
-    """{var: ([taken out], [added])}: what layout l1b changes in KEY's lists (empty when nothing)"""
-    base, lay = lists(rows, key), lists(rows, key, True)
-    return {v: ([p for p in base[v] if p not in lay[v]], [p for p in lay[v] if p not in base[v]])
-            for v in base if set(base[v]) != set(lay[v])}
+LISTS = (   # variable, its files, their areas ('' = every one)
+    ('CSRCS', '.c', ''), ('ASRCS', '.s', ''), ('HICODE_SRCS', '.c', ('hicode', 'hicode-code')), ('HICONST_SRCS', '.c', ('hicode', 'hiconst')),
+) + tuple(('BANK%d_SRCS' % n, '.c', ('bank%d' % n,)) for n in CODE_BANKS)
+
+
+def lists(rows, base):
+    """{variable: [paths]} of the image with the words @base of its board and its build"""
+    low, now = (placed(rows, words_of(b)) for b in (set(base) - {LAYOUT_WORD}, set(base)))
+    out = {}
+    for var, end, areas in LISTS:
+        a, b = ([p for p, area in at if p.endswith(end) and (not areas or area in areas)] for at in (low, now))
+        out[var] = [p for p in a if p in b] + [p for p in b if p not in a]
+    return out
 
 
 def mkpath(p):
     return p.replace('{CHIP}', '$(CHIP)').replace('{MADE}', '$(BDIR)').replace('{PAIR}', '$(PAIR_DIR)')
 
 
+def mk_is(lits):
+    """make's words for: does the condition hold for $(MODULES_OF)"""
+    return '$(call mod_is,%s)' % ','.join(' '.join(n for n, neg in lits if neg == want) for want in (False, True))
+
+
+def mk_if(lits, then, other=''):
+    return '$(if %s,%s%s)' % (mk_is(lits), then, ',' + other if other else '')
+
+
 def render(rows, spec_rel):
     o = ['# SPDX-License-Identifier: GPL-2.0-or-later', '# Copyright (C) 2026 The Silma authors', '#',
          '# Generated by tools/gen_modules.py from %s: do not edit (make modules).' % spec_rel,
-         '# The source lists of each build configuration (docs/banking.md "Module table"): CSRCS and ASRCS in link',
+         '# The source lists of the image that is built (docs/banking.md "Module table"): CSRCS and ASRCS in link',
          '# order, the area lists HICODE_SRCS (code in HICODE), HICONST_SRCS (constants in HICODE), BANK1_SRCS ...',
-         '# BANK7_SRCS (code and constants in that code bank).', '',
-         'MODULES_KEY := $(if $(filter 1,$(DEBUG)),$(if $(filter 1,$(SILMA_LAB)),lab,$(if $(filter 1,$(SILMA_DP)),dp,'
-         'debug)),$(if $(filter 1,$(SILMA_DP)),release-dp,release))',
-         'MODULES_KEY := $(if $(filter 0,$(SILMA_CLK_RUN)),$(if $(filter release,$(MODULES_KEY)),xtal,'
-         '$(MODULES_KEY)-xtal),$(MODULES_KEY))',
-         'MODULES_KEY := $(MODULES_KEY)$(if $(filter 1-0,$(DEBUG)-$(SILMA_LAB)),$(addprefix -,$(filter-out dac,$(AUDIO))),'
-         '$(if $(filter release-none,$(MODULES_KEY)-$(AUDIO)),$(if $(filter %s,$(CHIP)),,-none)))' % ' '.join(CHIPS) +
-         '$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem)',
-         'MODULES_KEY := $(addsuffix -,$(filter %s,$(CHIP)))$(MODULES_KEY)$(if $(filter 1-hw-pwm,$(SILMA_BL_PWM)-$(BACKLIGHT)),%s)'
-         % (' '.join(CHIPS), HW)]
-    for key in KEYS:
-        ls = lists(rows, key)
-        o += ['', 'ifeq ($(MODULES_KEY),%s)' % key]
-        for v in ('CSRCS', 'ASRCS') + AREA_VARS:
-            items = [mkpath(p) for p in ls[v]]
-            if not items:
-                o.append('%s :=' % v)
-                continue
-            o.append('%s := \\' % v)
-            o += ['\t%s%s' % (p, ' \\' if i + 1 < len(items) else '') for i, p in enumerate(items)]
-        diff = layout_changes(rows, key)
-        if diff:
-            o.append('ifeq ($(LAYOUT),%s)' % LAYOUT_LITERAL)
-            for v in ('CSRCS', 'ASRCS') + AREA_VARS:
-                out, new = ([mkpath(p) for p in ps] for ps in diff.get(v, ([], [])))
-                if out:
-                    o.append('%s := $(filter-out \\' % v)
-                    o += ['\t%s%s' % (p, ' \\' if i + 1 < len(out) else ',$(%s))' % v) for i, p in enumerate(out)]
-                if new:
-                    o.append('%s += \\' % v)
-                    o += ['\t%s%s' % (p, ' \\' if i + 1 < len(new) else '') for i, p in enumerate(new)]
-            o.append('endif')
-        o.append('MODULES_BL_PWM := %d' % KEYS[key]['blpwm'])
-        o.append('MODULES_EXTRAS := %d' % KEYS[key]['extras'])
-        o.append('endif')
-    o += ['', 'ifeq ($(filter $(MODULES_KEY),%s),)' % ' '.join(KEYS),
-          '$(error mk/modules.mk: no module lists for the build configuration $(MODULES_KEY))', 'endif',
-          'ifneq ($(SILMA_BL_PWM),$(MODULES_BL_PWM))',
-          '$(error mk/modules.mk: SILMA_BL_PWM=$(SILMA_BL_PWM) but the module table\'s blpwm is $(MODULES_BL_PWM) in '
-          '$(MODULES_KEY): change tools/gen_modules.py KEYS with the Makefile rule)', 'endif', '']
-    return '\n'.join(o)
+         '# BANK7_SRCS (code and constants in that code bank). MODULES_BASE = the words of the board and the build (Makefile),',
+         '# MODULES_HAS = with those that follow from them, MODULES_LOW = the same in layout l0, MODULES_OF = the one a row is asked for.', '',
+         '# $(call mod_is,WORDS,WORDS): 1 when the image has all of the first and none of the second',
+         'mod_is = $(if $(filter-out $(MODULES_OF),$(1))$(filter $(MODULES_OF),$(2)),,1)', '',
+         'MODULES_LOW := $(filter-out %s,$(MODULES_BASE))' % LAYOUT_WORD, 'MODULES_HAS := $(MODULES_BASE)']
+    for var in ('MODULES_LOW', 'MODULES_HAS'):
+        o.append('MODULES_OF = $(%s)' % var)
+        for name, conds, _ in FOLLOWS:
+            o.append('%s += $(if %s,%s)' % (var, ''.join(mk_is(cond_parse(c, 'FOLLOWS')) for c in conds), name))
+    o += ['', '# FILE:AREA of every row that the image has', 'MODULES_ROWS = \\']
+    for i, r in enumerate(rows):
+        area = r['default']
+        for c, a in r['over']:
+            area = mk_if(c, a, area)
+        text = '%s:%s' % (mkpath(r['path']), area)
+        o.append('\t%s%s' % (text if r['cond'] is None else mk_if(r['cond'], text), ' \\' if i + 1 < len(rows) else ''))
+    o += ['', 'MODULES_OF = $(MODULES_LOW)', 'MODULES_AT_LOW := $(MODULES_ROWS)', 'MODULES_OF = $(MODULES_HAS)', 'MODULES_AT := $(MODULES_ROWS)',
+          '# $(call mod_list,END,AREA ...), no area = every one: what the layout l0 has too comes first, in the order of the rows',
+          'mod_in = $(filter $(1),$(foreach w,$(if $(2),$(filter $(addprefix %:,$(2)),$(3)),$(3)),$(firstword $(subst :, ,$(w)))))',
+          'mod_join = $(strip $(filter $(2),$(1)) $(filter-out $(1),$(2)))',
+          'mod_list = $(call mod_join,$(call mod_in,$(1),$(2),$(MODULES_AT_LOW)),$(call mod_in,$(1),$(2),$(MODULES_AT)))']
+    o += ['%s := $(call mod_list,%%%s,%s)' % (var, end, ' '.join(areas)) for var, end, areas in LISTS]
+    return '\n'.join(o + ['MODULES_EXTRAS := $(if $(filter extras,$(MODULES_HAS)),1,0)', ''])
 
 
 def main():
@@ -261,17 +221,16 @@ def main():
     ap.add_argument('--spec', default=os.path.join(ROOT, 'spec', 'build', 'modules.tsv'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'mk', 'modules.mk'))
     ap.add_argument('--check', action='store_true')
-    ap.add_argument('--print', metavar='KEY', choices=list(KEYS))
-    ap.add_argument('--layout', choices=('l0', 'l1b'), default='l0')
+    ap.add_argument('--print', metavar='WORDS')
     a = ap.parse_args()
     try:
         rows = read_table(a.spec)
+        if a.print is not None:
+            for v, items in lists(rows, a.print.split()).items():
+                print('%s=%s' % (v, ' '.join(items)))
+            return 0
     except TableError as e:
         sys.exit('gen_modules: %s' % e)
-    if a.print:
-        for v, items in lists(rows, a.print, a.layout == 'l1b').items():
-            print('%s=%s' % (v, ' '.join(items)))
-        return 0
     spec_rel = os.path.relpath(a.spec, ROOT)
     text = render(rows, spec_rel)
     if a.check:

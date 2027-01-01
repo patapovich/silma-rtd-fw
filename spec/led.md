@@ -33,8 +33,8 @@ the user are in `led_menu.md`; the green LED's software PWM is part 2.
 | pin | `P10.1E.fn` | PWM0 (0x05) while dimmed; PUSH_PULL (0x01) for steady on and off | the pin is switched last when the dimming starts and first when it ends; FE0E holds the steady level before the switch back |
 
 Frequency: f = f_src / (2^M x (N + 1) x P), with M the first divider, N the second divider and P the period in counts
-(4096, or 256 in 8-bit mode). The power-of-two first divider and the source meanings come from sibling reference code;
-the databases name the two divider stages only. With the oscillator source, M = 0, N = 2, P = 4096:
+(4096, or 256 in 8-bit mode). The power-of-two first divider and the source meanings come from sibling reference code
+(with M = 0 and N = 2 the pin gave 1.15 to 1.16 changes a millisecond); the databases name the two divider stages only. With the oscillator source, M = 0, N = 2, P = 4096:
 14.318 MHz / 12288 = 1165 Hz if the source is the crystal, 27 MHz / 12288 = 2197 Hz if it is the trimmed internal
 oscillator (OF-LED-PWMCLK). Both are well above the 200 Hz floor of BL-155 and need no change between them.
 

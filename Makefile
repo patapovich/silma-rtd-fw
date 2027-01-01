@@ -109,7 +109,7 @@ endif
 # gets the pair from here: the C files by the folder PAIR_DIR of the files made for the pair (below), the tools by SILMA_BOARD and
 # SILMA_PANEL (tools/target.py), the second one set for another pair than the board's own
 TARGET := $(shell $(PYTHON) tools/target.py make '$(BOARD)' '$(PANEL)')
-ifneq ($(words $(TARGET)),10)
+ifeq ($(word 9,$(TARGET)),)
 $(error no build for the board [$(BOARD)] with the panel [$(PANEL)] (tools/target.py says why, above))
 endif
 override BOARD := $(word 1,$(TARGET))
@@ -123,8 +123,9 @@ PANEL_TRY := $(if $(filter other,$(word 7,$(TARGET))),$(PANEL))
 # the board and chip whose never-write tables lie under those of every other one (tools/gen_never_write.py)
 BASE_BOARD := $(word 8,$(TARGET))
 BASE_CHIP  := $(word 9,$(TARGET))
-# the images of the board use the frame memory in the chip's package (the line frame memory of the board's file)
-BOARD_MEM  := $(if $(filter mem,$(word 10,$(TARGET))),1,0)
+# the parts that the board's file names (tools/target.py has(): hdmi, hdmi2, usb-c, vga, displayport, framemem): an image has
+# the code of what its board has, and of nothing else (DEC-083)
+BOARD_HAS  := $(wordlist 10,$(words $(TARGET)),$(TARGET))
 export SILMA_PANEL := $(PANEL_TRY)
 # The files made for the boards, in build/board/<board>/ (tools/board_files.py: pins, wiring, keys, menu, flash places, EDID, panel
 # profile), before make looks at its sources; BOARDS = the boards of the firmware. The goals named here need none of them, and make
@@ -184,6 +185,9 @@ ifeq ($(SILMA_LAB),1)
 ifneq ($(DEBUG),1)
 $(error LAB=1 (SILMA_LAB=1) needs DEBUG=1: a LAB image is never a release image (spec/edp/lab.md))
 endif
+ifeq ($(wildcard spec/chip/$(CHIP)/debug/edp/debug_poke_allow_lab.tsv),)
+$(error LAB=1: the chip $(CHIP) has no table of what a LAB image may write (spec/edp/lab.md))
+endif
 endif
 
 # the DP receiver (milestone M4) has its own variant, release (DP=1) or DEBUG (DEBUG=1 DP=1), never with LAB
@@ -193,6 +197,9 @@ $(error DP (SILMA_DP) must be 0 or 1)
 endif
 ifeq ($(SILMA_DP)-$(SILMA_LAB),1-1)
 $(error DP=1 (SILMA_DP=1) is never a LAB image: no LAB=1 with it (spec/dp/README.md))
+endif
+ifeq ($(SILMA_DP)$(filter usb-c,$(BOARD_HAS)),1)
+$(error the file of the board $(BOARD) names no USB-C input, so there is no image with DP=1 for it)
 endif
 
 # the analog input (spec/vga/README.md "Builds"): VGA=1 with a board whose file names the port (hw/boards/<board>.conf: vga_cfg.h
@@ -213,29 +220,22 @@ endif
 endif
 endif
 # the frame memory in the chip's package (spec/board/rtd2556t_97.md "Frame memory"): in the images of a board whose file says
-# frame memory = used, and in no other unless FRAMEMEM=1 asks for it; FRAMEMEM=0 leaves it out (build folder with -nomem). Only for a
-# board whose table opens its registers; when no memory answers, its image goes on without. The kinds of image that have no lists of
-# modules with it go without
-MEM_NEVER      := $(filter 1,$(SILMA_VGA) $(SILMA_DP) $(SILMA_LAB))$(filter 0,$(SILMA_CLK_RUN))
-MEM_OWN        := $(if $(MEM_NEVER),0,$(BOARD_MEM))
-FRAMEMEM       ?= $(MEM_OWN)
-SILMA_FRAMEMEM ?= $(FRAMEMEM)
-MEM_NW := $(if $(filter 1,$(SILMA_FRAMEMEM)),$(wildcard spec/board/$(BOARD)_mem_never_write.tsv))
-ifneq ($(filter-out 0 1,$(SILMA_FRAMEMEM))$(words $(SILMA_FRAMEMEM)),1)
-$(error FRAMEMEM (SILMA_FRAMEMEM) must be 0 or 1)
+# frame memory = used, and in no other; a board of which that is not known has a file without the line. Its registers open by a second table of
+# the board, on purpose: a wrong line in the file alone opens nothing. When no memory answers, the image goes on without. The parts of
+# an image that it was never made to work with go without it
+ifneq ($(origin FRAMEMEM)$(origin SILMA_FRAMEMEM),undefinedundefined)
+$(error FRAMEMEM= is no choice of the build: the line frame memory of hw/boards/$(BOARD).conf says it)
 endif
-ifeq ($(SILMA_FRAMEMEM),1)
-ifeq ($(MEM_NW),)
-$(error FRAMEMEM=1: the board $(BOARD) has no table spec/board/$(BOARD)_mem_never_write.tsv)
-endif
-ifneq ($(MEM_NEVER),)
-$(error FRAMEMEM=1 goes with no VGA=1, DP=1, LAB=1 or crystal clock)
-endif
+MEM_NEVER := $(filter 1,$(SILMA_VGA) $(SILMA_DP) $(SILMA_LAB))$(filter 0,$(SILMA_CLK_RUN))
+MEM_ON    := $(if $(MEM_NEVER),,$(filter framemem,$(BOARD_HAS)))
+MEM_NW    := $(if $(MEM_ON),$(wildcard spec/board/$(BOARD)_mem_never_write.tsv))
+ifneq ($(if $(MEM_ON),$(or $(MEM_NW),none)),$(MEM_NW))
+$(error hw/boards/$(BOARD).conf says frame memory = used, and there is no table spec/board/$(BOARD)_mem_never_write.tsv)
 endif
 VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),$(if $(VGA_OWN),$(BDIR),tests/host/boards/vga_emu))
-# 1: the image can receive a second HDMI connector (lib/hdmi2_image.h HDMI2_IMAGE; its files: the condition `mem` of
+# 1: the image can receive the second HDMI connector of its board (lib/hdmi2_image.h HDMI2_IMAGE; its files: the condition `hdmi2` of
 # spec/build/modules.tsv)
-HDMI2_ON := $(if $(MEM_NW),1)
+HDMI2_ON := $(if $(MEM_NW),$(if $(filter hdmi2,$(BOARD_HAS)),1))
 
 # flash layout (spec/update/layout.md): l0 = the image's home bank is bank 0 (every bench image so far); l1b = home
 # bank 1 behind the fixed loader of bank 0, the HDCP key sector at 0xBF000 (decision D16). Own folder (-l1b); an
@@ -264,11 +264,8 @@ ifneq ($(DEBUG)$(LAYOUT)$(FRAMES),0l1b1)
 $(error DP=1 VGA=1, three inputs in one image, is a release image of the layout L1b with FRAMES=1: no other has the room (spec/vga/README.md "Builds"))
 endif
 endif
-VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter $(MEM_OWN),$(SILMA_FRAMEMEM)),,$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem,-nomem))$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(if $(filter $(FRAMES_OWN),$(FRAMES)),,$(if $(filter 1,$(FRAMES)),-frames,-noframes))$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
+VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(if $(filter $(FRAMES_OWN),$(FRAMES)),,$(if $(filter 1,$(FRAMES)),-frames,-noframes))$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
 export VARIANT
-# backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
-# the RUN clock; no code of it in LAB and crystal-clock images
-SILMA_BL_PWM := $(if $(filter 0-1,$(SILMA_LAB)-$(SILMA_CLK_RUN)),1,0)
 B       := build/$(VARIANT)
 GEN     := $(B)/gen
 # the files made for the pair (panel_profile.c, panel_policy.h, edid_*.c): with the others of the board for its own panel; for another
@@ -300,13 +297,21 @@ CREC    := $(B)/cache
 CC      := $(SDCC_BIN)/sdcc
 AS      := $(SDCC_BIN)/sdas8051
 
-# module lists (CSRCS, ASRCS, HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK7_SRCS) of this build configuration:
-# generated from the module table spec/build/modules.tsv (one row per source file; docs/banking.md "Module table").
+# module lists (CSRCS, ASRCS, HICODE_SRCS, HICONST_SRCS, BANK1_SRCS ... BANK7_SRCS) of this image: made from the module
+# table spec/build/modules.tsv (one row per source file; docs/banking.md "Module table"), whose conditions are words of the
+# board and of the build. MODULES_BASE names them (tools/gen_modules.py): no list of the kinds of image there are, so a
+# board with other parts needs its file alone.
 # A missing mk/modules.mk (a check that deletes the generated files, a fresh export) is made first (rule below), and
 # make starts again with it; a present one is never rewritten by a build, only by `make modules` (the gates check it
 # equals a fresh generation)
 MODULES_MK := $(wildcard mk/modules.mk)
+MODULES_BASE := $(CHIP) $(if $(MEM_NW),framemem) $(if $(HDMI2_ON),hdmi2) $(patsubst linein,dac linein,$(filter-out none,$(AUDIO))) \
+	$(if $(filter hw-pwm,$(BACKLIGHT)),hwdim) $(if $(filter 1,$(DEBUG)),debug) $(if $(filter 1,$(SILMA_LAB)),lab) $(if $(filter 1,$(SILMA_DP)),dp) \
+	$(if $(filter 1,$(SILMA_VGA)),vga) $(if $(filter 0,$(SILMA_CLK_RUN)),xtal) $(filter l1b,$(LAYOUT))
 include mk/modules.mk
+# backlight PWM (spec/backlight.md "Release slice"): release and DEBUG images without LAB and with
+# the RUN clock; no code of it in LAB and crystal-clock images
+SILMA_BL_PWM := $(if $(filter blpwm,$(MODULES_HAS)),1,0)
 # goals link and trial of a FIRST_ONLY board with STANDIN=<another board>: the sources and headers of the board that do not
 # exist yet are those of that one
 ifneq ($(and $(filter 1,$(FIRST_ONLY)),$(STANDIN)),)
@@ -1118,7 +1123,7 @@ OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) $(BOARDS:%=hw/boards/%
 # a second board ($(3)): its chip's register table instead of this board's
 OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3) SILMA_PANEL=) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
-	$(OSD_PAGE_READS) $(if $(3),$(REGS_CHIPS:%=spec/chip/%/regs.tsv)) hw/chips hw/boards .clang-format' --exists '.git $(BOARDS:%=spec/board/%_mem_never_write.tsv)' --env 'SILMA_BOARD SILMA_PANEL SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
+	$(OSD_PAGE_READS) $(if $(3),$(REGS_CHIPS:%=spec/chip/%/regs.tsv)) hw/chips hw/boards .clang-format' --exists '.git' --env 'SILMA_BOARD SILMA_PANEL SILMA_CLANG_FORMAT SILMA_FORMAT_HOST SILMA_FORMAT_SCRATCH' \
 	--allow-exec 'clang-format clang-format-19 git ssh' -- $(PYTHON) tools/gen_osd_page.py --tiles $(2) --check
 $(GEN)/osd_tables.ok: $(OSD_SPEC) tools/gen_osd.py tools/gen_osd_page.py tools/osd_design.py tools/osd_layout.py \
 		tools/osd_preview.py tools/style/cfmt.py $(CFG)
@@ -1177,7 +1182,7 @@ dbgcmds:
 KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/osd/menu.tsv \
 	spec/menu/values.tsv spec/menu/consumers.tsv lib/key_event.h lib/key_timing.h tests/host/key_sets.h \
 	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv $(OSD_VGA_SPEC) \
-	$(wildcard spec/board/*_mem_never_write.tsv) hw/schema.conf $(wildcard spec/chip/*/boot.tsv)
+	hw/schema.conf $(wildcard hw/chips/*.conf spec/chip/*/boot.tsv)
 $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/target.py tools/board_spec.py tools/silmalib/conf.py tools/silmalib/values.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
 	$(PYTHON) tools/gen_keys.py --check
@@ -1555,6 +1560,8 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_edid_feat
 	$(HT)/test_edid_feat_mem
 	$(HT)/test_ddc_second
+	$(HT)/test_dbgslave_ci
+	$(HT)/test_dbgslave_ci_hdmi2
 	$(HT)/test_port3
 	$(HT)/test_edid_caps_mem
 	$(HT)/test_audio
@@ -2379,6 +2386,17 @@ $(HT)/test_port3: tests/host/test_port3.c tests/host/port3_host.h $(PORT3_SRCS) 
 		-include tests/host/port3_host.h -DPORT3_COPY_FILE -c -o $@.o/$$(basename $$f .c).o $$f; done
 	$(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 -include tests/host/port3_host.h \
 		-o $@ tests/host/test_port3.c $(PORT3_SRCS) $(foreach f,$(PORT3_COPIES),$@.o/$(notdir $(f:.c=.o)))
+
+# the DDC/CI driver against a slave in bus time, messages as fast as a host can send them; also with the host of a second
+# HDMI connector
+host-test: $(HT)/test_dbgslave_ci $(HT)/test_dbgslave_ci_hdmi2
+$(HT)/test_dbgslave_ci: tests/host/test_dbgslave_ci.c ip/dbgslave/dbgslave_ci.c ip/dbgslave/dbgslave_ci.h hal/reg.h lib/hdmi2_image.h \
+		lib/input_image.h lib/mccs.h lib/records.h chip/$(CHIP)/chip_fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_dbgslave_ci.c
+
+$(HT)/test_dbgslave_ci_hdmi2: $(HT)/test_dbgslave_ci
+	$(HOSTCC) $(HOSTCFLAGS) -DHDMI2_IMAGE=1 -o $@ tests/host/test_dbgslave_ci.c
 
 # the EDID of a second HDMI connector, with the bytes of the board that has one
 host-test: $(HT)/test_ddc_second

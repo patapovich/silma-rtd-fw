@@ -643,9 +643,8 @@ expect_lines "  the handler rule and the pin rule named" "build/pcb800869-debug/
 case_ "backlight PWM handler writes panel VCC" neverwrite kernel/bl_pwm_run.c "${T}k_bl_in_pulse = 0;" "${T}reg_wr(0xFE21u, 0x00u);" DEBUG=1
 expect_lines "  the handler rule named for Timer1" "build/pcb800869-debug/gates/neverwrite.txt" "NW-ISR .*_pulse_count.*0xFE21"
 # (a LAB image with the PWM does not link at all: IRAM overlay space, so the crystal-clock image carries the case)
-# (the Makefile rule and the module table's blpwm flag together: mk/modules.mk stops a build where the two differ)
-copy_tree; edit Makefile replace "SILMA_BL_PWM := \$(if \$(filter 0-1,\$(SILMA_LAB)-\$(SILMA_CLK_RUN)),1,0)" "SILMA_BL_PWM := 1"
-edit tools/gen_modules.py replace "_f['blpwm'] = int(_f['lab'] == 0 and _f['xtal'] == 0)" "_f['blpwm'] = 1"
+# (the word blpwm of the module table, from which the Makefile takes SILMA_BL_PWM too)
+copy_tree; edit tools/gen_modules.py replace "('blpwm', ('!lab !xtal',)," "('blpwm', ('!lab',),"
 regen_modules; expect_gate "backlight PWM linked into a crystal-clock image" image FAIL "DEBUG=1 SILMA_CLK_RUN=0"
 expect_lines "  the image rule named" "build/pcb800869-debug-xtal/gates/image.txt" "BLPWM .*LAB or crystal-clock"
 # OF-VCCGLITCH (hardware review 2026-12-06): the reset paths never write panel VCC (M1A.RST.VCC); crt0 writes the panel

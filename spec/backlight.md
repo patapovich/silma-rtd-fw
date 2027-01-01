@@ -265,7 +265,7 @@ others): the channel and the pair it shares registers with, the second divider, 
 
 | choice on `rtd2556t_97` | value | reason |
 |---|---|---|
-| frequency | 3495.6 Hz: crystal / 4096 | the highest the crystal gives with 12 bits (BL-541): 15 times the 233 Hz of the first images; the factory firmware has 240 Hz. Free-running (BLD.SYNC), so away from the frames (BLD.DARK): 4.4 Hz from the nearest multiple of 24, 25 or 30 |
+| frequency | 3495.6 Hz: crystal / 4096 | the highest the crystal gives with 12 bits (BL-541): 15 times the 233 Hz of the first images; the factory firmware runs it at 184.0 Hz, second divider 12F, after 122.7 Hz for its first 0.23 s, and starts the period anew at every display V sync (240 Hz). Free-running (BLD.SYNC), so away from the frames (BLD.DARK): 4.4 Hz from the nearest multiple of 24, 25 or 30 |
 | resolution | 4096 counts a period | BLD.RES |
 | level | the pin high = dark; the duty is the dark part | the factory's duty runs against its brightness value, and seen by eye. Full light is a duty of 0, a pin that never moves |
 | 0 % | 165 counts, 4.0 % of the period = 11.5 us | the pulse at which the eye sees the light begin; the user chose it for both supplies (2026-12-28). It was 98 counts, the share of the first board (BLD.DARK), black to the eye |

@@ -285,6 +285,11 @@ void svc_input_dp_quiet(void)
 	n_quiet++;
 }
 
+void svc_input_dp_deaf(void)
+{
+	retrain = 1u;
+}
+
 uint8_t svc_input_dp_retrain(void)
 {
 	uint8_t r = retrain;

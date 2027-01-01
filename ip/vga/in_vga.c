@@ -37,7 +37,9 @@ STATIC_ASSERT(BOARD_VGA_PORT != 0u, "the board has the port");
 #define VS_RUN    10u
 #define VS_BAD    11u /* a signal this input does not take */
 
-/* belief: an H sync gives edges in five looks of 300 us in a row; here one a millisecond
+/*
+ * belief: an H sync gives edges in five looks of 300 us in a row; here one a
+ * millisecond
  */
 #define LOOKS   5u
 #define LOOK_MS 2u /* two ticks: 1 ms or more */

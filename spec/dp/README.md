@@ -15,7 +15,7 @@ chosen in the menu, picture / Input), the same release pre-check. On HDMI it beh
 select is `auto` at boot, so with nothing on the USB-C port (or a partner that does not train a DP link) the HDMI
 input is shown as before, and only a DP source that reaches an accepted description takes the screen (section
 "Input select"). Its HDMI parity proof is the release suite of the bench on the release DP image (m4-29); the DP
-part itself is proven in the emulator only until the cable batch.
+part itself is proven with laptops on the DEBUG image with the USB-C input.
 
 ## Board (spec/board/pcb800869.md, section "USB-C DP input")
 
@@ -41,7 +41,7 @@ part itself is proven in the emulator only until the cable batch.
 | B6 | DPRX_MSA_*, DPRX_VBID, DPRX_SEC_* | 31 registers | MSA as received, VB-ID, change flags, interrupt enables; audio and packets later |
 | B7 | DPRX_AUX_*, DPRX_DPCD_*, DPRX_FAKE_LT, DPRX_LT_STAGE | 61 registers | AUX engine, the access port of the on-chip DPCD memory, write interrupts per DPCD range, four programmable address matches |
 | 17, 1A, 1C | D0 PHY (DFE engine, analog, digital) | the registers a link training writes or reads, with fields; the other rows are whole registers the factory firmware writes | register layout of the register databases, values per link rate from the two reference firmwares (`seq/dprx_lanes.tsv`); lock with a real source open (OF-M4-13) |
-| 65 | TYPEC_PD_RX_*, TYPEC_PD_RX0-2_*, TYPEC_PD_TX_* | 27 registers | the USB PD block's message layer: receive FIFOs 0-2 (header, length, address, counting data port), the FIFO in use and freed flags, received / hard reset flags, transmit packet, header, FIFO, start bit and result, message id counter resets; field layout of the register database, use by the reference build (FIFO freeing, data byte order, start bit, result bits) until the cable batch; 8 of them written by the factory boot. Read and written by ip/typec/typec_pd.c (DP build only) |
+| 65 | TYPEC_PD_RX_*, TYPEC_PD_RX0-2_*, TYPEC_PD_TX_* | 27 registers | the USB PD block's message layer: receive FIFOs 0-2 (header, length, address, counting data port), the FIFO in use and freed flags, received / hard reset flags, transmit packet, header, FIFO, start bit and result, message id counter resets; field layout of the register database, use by the reference build (FIFO freeing, data byte order, start bit, result bits), and a laptop comes to its contract with it; 8 of them written by the factory boot. Read and written by ip/typec/typec_pd.c (DP build only) |
 | 65 | TYPEC_PD_* set-up (clocks, BMC transmitter / receiver timing, resets, receive kinds, acknowledgment, retries, flag registers of the three FIFOs) | 59 registers | the PD block's set-up as the factory boot writes it, the attach-time writes of the reference build (BMC enable, resets, receive kinds, retries); rows of the draft sequences `seq/typec_*.tsv`, empty `use` until the port driver reads them |
 | 64, 66, 7F | TYPEC_BB_*, TYPEC_CC_*, TYPEC_BMC_*, TYPEC_ADC_*, TYPEC_VBUS_* | 9 + 60 registers | the CC state machine and ADC registers the factory boot touches first, then (m4-8d) the CC block's clocks, deglitch, debounce, comparator trims, BMC analog, the state machine's state / VBUS / level registers, the VBUS ADC's set-up, channel 0 result and VBUS thresholds; field layout of the register database |
 | 6F | PWR_RXPORT_FIRST_GROUP (D0), PWR_RXPORT_SECOND_GROUP (D1) | 2 registers | never written by the factory boot, nor by Silma: the DP picture needs no write (OF-DP-2) |
@@ -91,8 +91,8 @@ converter keeps a result until its flag in TYPEC_ADC_VALID is written 1, a pass 
 when the flag is set and then clears it; a result takes about 60 us, so the VBUS of a pass is normally the one of just
 after the pass before; without a new result the last one stays) and
 the source's Rp level (TYPEC_CC_LEVEL: 3 A advertised = the sink may start a message, the collision avoidance of
-3.0, OF-TC-2). Named values in `regs.tsv` (belief until the cable batch): state ATTACHED_SNK = 3, pin
-CC_PIN1 = 1, Rp RP_DEFAULT / RP_MEDIUM / RP_HIGH = 1 / 7 / 15, role SINK = 1 / DUAL = 3 (Silma arms DUAL with try-sink as the factory, only the attached-sink state counts; codes 1 and 2 were only armed with the CC block in reset), retries TWO / THREE.
+3.0, OF-TC-2). Named values in `regs.tsv`: state ATTACHED_SNK = 3, pin
+CC_PIN1 = 1 (both), Rp RP_DEFAULT / RP_MEDIUM / RP_HIGH = 1 / 7 / 15, role SINK = 1 / DUAL = 3 (Silma arms DUAL with try-sink as the factory, only the attached-sink state counts; codes 1 and 2 were only armed with the CC block in reset), retries TWO / THREE.
 
 Driver rules (unless tagged): attach = attached-sink state with VBUS above 161 (the factory VBUS-on threshold;
 the safe 5 V window is not checked while the converter scale is a belief); detach = the state left or VBUS at or
@@ -328,6 +328,14 @@ some more rules, `../vga/README.md` "Which input is shown"; the bar below holds 
   (not when it wrote power down to DPCD 0x600: a display put to sleep loses its lanes too); before,
   the path went to HDMI at once, which cut off a source that still sent its stream and did not know. Whether short
   alignment drops exist on the board is not known (OF-DP-16).
+- The interrupt does not reach every source: the generic USB-C driver of Linux 6.12 passes on the HPD level alone. When no training is
+  seen for 1.2 s after it (`DP_DEAF_MS`, counted again from every training write), the source is told HPD low for 100 ms and high
+  again, once per lost link, so it trains as after a new plug. Not when it wrote power down since or when the cable went. In `auto` an
+  HDMI picture has taken its place by then: the bar on the DP input is lifted as for a new plug, once per plug-in or select, so a link
+  that is lost soon after each training does not take turns with the HDMI picture (5 s after the last training write the bar is off by
+  itself, `DP_QUIET_MS`). A source that trains at the interrupt, also one whose training fails, gets no HPD low (host tests
+  `test_dp_path.c`, `test_svc_input.c`). On the board a laptop trains 0.2 s after the interrupt; with the interrupt kept
+  back its link is up 2.2 s after the HPD low and its picture back 3.8 s after the loss.
 - A source that writes power down to DPCD 0x600 ends its link in that pass and the lane status bytes (0x202-0x204) are
   cleared. A source that trains again reads them 100 us after its pattern write; when no pass came between, it read
   the "done" of the link before, ended its training on it and stood without a picture until its next mode set.

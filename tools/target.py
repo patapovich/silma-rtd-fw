@@ -19,6 +19,8 @@ runs the generators on a tree whose board, chip and panel have other names, and 
 
 board()         -> name of the board
 facts(root, b)  -> Facts(chip, sound, dimming, first_only, memory) of the board's file
+has(root, b)    -> what the board has beside that, as words of PARTS: its inputs and the frame memory. An image holds the parts its board has
+                   (DEC-083), so a new board says it in its file and nowhere else
 boards(root)    -> the boards of the firmware: those with a file and a line in hw/tested.conf
 made_dir(b)     -> the folder of the files made for a board
 load(root)      -> Target(board, chip, panel); load(root, b) -> that of board b with its own panel
@@ -28,9 +30,9 @@ panels(root)    -> {panel: number} of the table
 number(root, p) -> the number of a panel, OWN_FILE without a row
 pair_dir(root, t) -> the folder of the files made for the pair t
 
-  target.py make BOARD [PANEL]    the Makefile's question, either one may be empty. Prints ten words: board, chip, sound (dac, dout, none),
+  target.py make BOARD [PANEL]    the Makefile's question, either one may be empty. Prints nine words: board, chip, sound (dac, dout, none),
                                   dimming (hw-pwm, soft-pwm), first or all (the images there are), panel, own (the board's own pair) or
-                                  other, first board and its chip, mem (the images use the frame memory) or nomem
+                                  other, first board and its chip; then the words of has()
   target.py accept PANEL XMP0133  the same for make ACCEPT_ID=: prints the id as the number the firmware compares
 """
 import collections
@@ -59,6 +61,10 @@ Target = collections.namedtuple('Target', 'board chip panel')
 # package, only where the board's file says so: no register tells a chip that has one from its twin without (spec/board/rtd2556t_97.md)
 Facts = collections.namedtuple('Facts', 'chip sound dimming first_only memory')
 SOUND = ('dac', 'dout', 'none')
+# word of has() -> the line of [inputs] that says it; and the frame memory in the chip's package, a line of [board]
+INPUTS = {'hdmi': 'hdmi', 'hdmi2': 'hdmi 2', 'usb-c': 'usb-c', 'vga': 'vga', 'displayport': 'displayport'}
+MEMORY = 'framemem'
+PARTS = tuple(INPUTS) + (MEMORY,)
 
 
 def stop(text):
@@ -187,6 +193,15 @@ def facts(root, b):
     return Facts(chip.get('chip', 'family'), sound, 'hw-pwm' if own else 'soft-pwm', c.get('board', 'status') != 'works', memory)
 
 
+def has(root, b):
+    """the parts of the board b that its images have code for, in the order of PARTS"""
+    try:
+        c = values.read(root, 'board', b)
+    except conf.ConfError as e:
+        stop(str(e))
+    return tuple(w for w in PARTS if (facts(root, b).memory if w == MEMORY else c.get('inputs', INPUTS[w]) is not None))
+
+
 def chip_of(root, b):
     return facts(root, b).chip
 
@@ -241,7 +256,7 @@ def main(argv):
         stop('BOARD=%s is no board name (small letters, digits, _)' % b)
     t, f = load(ROOT, b, ''.join(argv[3:]) or None), facts(ROOT, b)
     print(*t[:2], f.sound, f.dimming, 'first' if f.first_only else 'all', t.panel, 'own' if t.panel == own_panel(ROOT, b) else 'other', *first(),
-          'mem' if f.memory else 'nomem')
+          *has(ROOT, b))
     return 0
 
 

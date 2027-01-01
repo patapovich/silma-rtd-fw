@@ -564,7 +564,8 @@ void measure_field_clear(void)
 /**
  * measure_field_toggled() - did the capture see the field toggle since the clear
  *
- * The field check of a stream without HS / VS (DE only; spec/video/interlace.md D3).
+ * The field check of a stream without HS / VS (DE only; spec/video/interlace.md D3,
+ *).
  * Read without a clear the latch says nothing: it read 1 on a progressive 30 Hz input
  * (D1). Context: main, two input V syncs or more after measure_field_clear.
  *

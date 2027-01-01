@@ -753,7 +753,7 @@ VGA_RULES = {
                           (0x00D4, 0x00D4, 'rmw', [], {'_edp_adc_bandgap': [(0x0A, 0x08)]})]}
 
 
-# an image with the frame memory (FRAMEMEM=1, spec/board/rtd2556t_97.md "Frame memory"): the switch of its supply, its clock, its
+# an image with the frame memory (spec/board/rtd2556t_97.md "Frame memory"): the switch of its supply, its clock, its
 # controller and the frame store of page 05 open for its driver, each address only for the functions that need it
 MEM_TABLE = 'board/%s_mem_never_write.tsv' % target.board()
 F_MEM_SEQ = ['_frame_mem_seq']      # plays seq/tables_mem.tsv (ip/mem/mem_seq.c)

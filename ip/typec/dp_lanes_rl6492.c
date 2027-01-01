@@ -41,8 +41,8 @@
  * connected pin: the last two are what the reference build writes when the source configures
  * DP Alt Mode, pin assignment C (emu2 run of the reference build with a DP Alt
  * partner; the boot default is). The mode byte is changed bit by bit, as the
- * factory firmware does: its receive sample setting, bits 3:0, keeps the chip's reset
- * value 0F. Pin assignment E takes the same bytes
+ * factory firmware does: its receive sample setting, bits 3:0, keeps the
+ * chip's reset value 0F. Pin assignment E takes the same bytes
  * (the two differ in lane map and polarity only). The lanes lock with
  * them in both orientations, pin assignment C (E was not run).
  *

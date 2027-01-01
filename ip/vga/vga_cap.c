@@ -18,8 +18,8 @@
 /* the three parts of the 10-bit H delay */
 #define H_DELAY_BIT9 (VGA_CAP_H_DELAY_L_DELAY_WIDTH + VGA_CAP_DELAY_H_H8_WIDTH)
 /*
- * belief: the level of H around V sync that asks for the other edge: 4, 6 or 7, or no
- * answer
+ * belief: the level of H around V sync that asks for the other edge: 4, 6 or
+ * 7, or no answer
  */
 #define LOOK_TURN 4u
 #define LOOK_NOT  5u

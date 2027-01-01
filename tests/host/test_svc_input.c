@@ -440,6 +440,26 @@ static void test_auto_bar(void)
 	hdmi_timing(1920u);
 	hdmi_gone();
 	EXPECT(svc_input_dp_retrain() == 0u, "%s", "HDMI lost without a bar before: nothing asked");
+	/* a source that lost its link and trains at no interrupt */
+	svc_input_dp_deaf();
+	EXPECT(svc_input_dp_retrain() == 1u, "%s", "path not held: a training asked");
+	hdmi_timing(1920u);
+	svc_input_dp(EV_IN_LOST);
+	EXPECT(hold_arg == 1u, "%s", "lost beside an HDMI picture: barred");
+	svc_input_dp_deaf();
+	EXPECT(hold_arg == 0u && inp.shown == SHOWN_HDMI && svc_input_dp_retrain() == 1u, "%s",
+	       "the bar lifted for the deaf source: a training asked, the HDMI picture stays");
+	svc_input_dp(EV_IN_LOST);
+	svc_input_dp_deaf();
+	EXPECT(hold_arg == 1u && svc_input_dp_retrain() == 0u, "%s",
+	       "lost again: held for the HDMI picture, nothing asked");
+	svc_input_dp_plug();
+	svc_input_dp(EV_IN_LOST);
+	svc_input_dp_deaf();
+	EXPECT(hold_arg == 0u && svc_input_dp_retrain() == 1u, "%s", "a new plug-in: once more");
+	svc_input_dp(EV_IN_LOST);
+	hdmi_gone();
+	EXPECT(svc_input_dp_retrain() == 1u, "%s", "asked when HDMI leaves");
 	/* the quiet source trains again and is refused: barred as at first */
 	hdmi_timing(1920u);
 	svc_input_dp(EV_IN_LOST);

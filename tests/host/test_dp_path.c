@@ -478,6 +478,16 @@ uint8_t svc_input_dp_retrain(void)
 	return r;
 }
 
+static bool barred; /* the path is held for HDMI at that call (svc/svc_input.c) */
+static unsigned int n_deaf;
+
+void svc_input_dp_deaf(void)
+{
+	n_deaf++;
+	if (!barred)
+		retrain = 1u;
+}
+
 /* ---- the scripted source */
 static bool path_dp(void)
 {
@@ -808,6 +818,114 @@ static void test_missed(void)
 	src_power(DPCD_POWER_D0);
 	run(100u);
 	EXPECT(n_irq == 1u, "asleep since: told nothing (%u)", n_irq);
+}
+
+/* a link of some time ago whose lanes go: lost and told in the same pass */
+static void link_lost(const char *what)
+{
+	link_made(what);
+	n_irq = 0u;
+	n_low = 0u;
+	n_deaf = 0u;
+	clock_on = false;
+	run(LOST_PASSES);
+	EXPECT(in_dp_status() == IN_ST_NONE && n_irq == 1u && n_low == 0u, "%s: lost, told", what);
+}
+
+/* a source that does not hear the interrupt trains at an HPD low; one that trains gets none */
+static void test_deaf(void)
+{
+	unsigned int i;
+
+	start(1000u);
+	link_lost("deaf source");
+	run(DP_DEAF_MS - 1u);
+	EXPECT(n_irq == 1u && n_low == 0u && hpd_high, "deaf: only the interrupt so far (%u %u)",
+	       n_irq, n_low);
+	run(1u);
+	EXPECT(n_low == 1u && !hpd_high, "deaf: HPD low (%u)", n_low);
+	run(DP_HPD_LOW_MS + 10u);
+	EXPECT(hpd_high, "%s", "deaf: and high again");
+	run(10000u);
+	EXPECT(n_irq == 1u && n_low == 1u, "deaf: once per lost link (%u %u)", n_irq, n_low);
+	link_lost("deaf source, its next loss");
+	run(DP_DEAF_MS);
+	EXPECT(n_irq == 1u && n_low == 1u, "deaf: the next loss counts anew (%u %u)", n_irq, n_low);
+
+	/* trained at the interrupt, some ms before the time ends */
+	start(1000u);
+	link_lost("late answer");
+	run(DP_DEAF_MS - 100u);
+	link_made("late answer");
+	run(10000u);
+	EXPECT(n_irq == 1u && n_low == 0u, "late answer: no HPD low (%u %u)", n_irq, n_low);
+
+	/* a training that was seen and failed: the source has heard */
+	start(1000u);
+	link_lost("failed training");
+	run(100u);
+	src_link();
+	run(1u);
+	src_pattern(DPCD_TP_1);
+	run(2u);
+	src_pattern(0u);
+	run(10000u);
+	EXPECT(n_low == 0u, "failed training: no HPD low (%u)", n_low);
+
+	/* link settings alone: the time counts from the last one */
+	start(1000u);
+	link_lost("settings alone");
+	for (i = 0u; i < 5u; i++) {
+		run(DP_DEAF_MS - 100u);
+		dpcd[DPCD_LINK_BW_SET] = 0x1Eu; /* a rate the receiver did not offer */
+		wr_flags |= DPRX_DPCD_WR_FLAG_WR100_101_INT_MASK;
+	}
+	EXPECT(n_low == 0u, "settings alone: the source still writes (%u)", n_low);
+	run(DP_DEAF_MS + 1u);
+	EXPECT(n_low == 1u, "settings alone: HPD low after the last (%u)", n_low);
+
+	/* the display put to sleep, the cable out, a new training asked meanwhile: none more */
+	start(1000u);
+	link_lost("asleep");
+	run(300u);
+	src_power(2u);
+	run(5u);
+	src_power(DPCD_POWER_D0);
+	run(10000u);
+	EXPECT(n_irq == 1u && n_low == 0u, "asleep: no HPD low (%u %u)", n_irq, n_low);
+
+	start(1000u);
+	link_lost("cable out");
+	run(300u);
+	tc_st = TYPEC_DETACHED;
+	run(50u);
+	tc_st = TYPEC_ATTACHED;
+	run(10000u);
+	EXPECT(n_irq == 1u && n_low == 0u, "cable out: no HPD low (%u %u)", n_irq, n_low);
+
+	start(1000u);
+	link_lost("a pulse of another cause");
+	run(300u);
+	retrain = 1u;
+	run(10000u);
+	EXPECT(n_low == 1u, "a pulse of another cause: no second one (%u)", n_low);
+
+	/* the HDMI input took the place: the input service says no */
+	start(1000u);
+	link_lost("barred");
+	barred = true;
+	run(10000u);
+	barred = false;
+	EXPECT(n_deaf == 1u && n_low == 0u, "barred: asked once, no HPD low (%u %u)", n_deaf,
+	       n_low);
+
+	/* over the tick's wrap */
+	start((uint16_t)(0xFFFFu - 700u));
+	link_lost("wrap");
+	run(DP_DEAF_MS - 1u);
+	EXPECT(n_low == 0u, "wrap: not early (%u)", n_low);
+	run(1u);
+	EXPECT(n_low == 1u, "wrap: HPD low (%u)", n_low);
 }
 
 static void test_held(void)
@@ -1968,5 +2086,6 @@ int main(void)
 	test_held();
 	test_sleep();
 	test_missed();
+	test_deaf();
 	return expect_summary("test_dp_path");
 }

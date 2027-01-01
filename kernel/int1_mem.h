@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Part of the INT1 handler in DEBUG images with the frame memory (make FRAMEMEM=1): the path of the
+ * Part of the INT1 handler in DEBUG images with the frame memory (SILMA_FRAMEMEM): the path of the
  * picture C5 4F s and the HDMI connector C5 50 p (spec/debug_cmds.tsv FRAME_STORE, RX_PORT).
  * Included through kernel/int1.h only, in the place of the input select, which these images have
  * not. Plain C99 inline as kernel/int1_dp.h.

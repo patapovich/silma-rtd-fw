@@ -2,7 +2,7 @@
 # handler accepts (nargs; the code byte counts). This table is the ONE source: tools/gen_dbg_cmds.py writes the
 # firmware header kernel/dbg_cmd.h and the host module tools/dbg_cmds.py (bench tools import the names from there).
 # kind cmd = a command (DBG_CMD_<name>, DBG_CMD_<name>_NARGS); kind arg = a named argument value or limit
-# (DBG_<name>; nargs '-'). build: the lowest build that serves it (DEBUG, LAB, or DP = the DP receiver variant make DEBUG=1 DP=1, MEM = make DEBUG=1 FRAMEMEM=1).
+# (DBG_<name>; nargs '-'). build: the lowest build that serves it (DEBUG, LAB, or DP = the DP receiver variant make DEBUG=1 DP=1, MEM = a DEBUG image with the frame memory).
 # svc: the service INT1 posts the command to (debug = k_dbg_req, panel = k_pnl_req, hdmi = k_lab_req, input = k_in_req, mem = k_mem_req;
 # DBG_CMD_TO_<SVC>(c) is generated from it; '-' for arg). The meaning of each command:
 # spec/debug_slave.md command table, spec/edp/debug_panel.md, spec/edp/lab.md, lab_write_cdr.tsv.

@@ -12,7 +12,7 @@ bytes for the emulator's check.
 --full makes that file (tools/board_files.py) for every board of the firmware but the first one of hw/tested.conf, whose
 table tools/gen_edid.py makes: the list spec/edid.tsv with this board's own product code and name (spec/monitors.tsv), worked out
 with this board's panel. The product code tells two boards with one kind of panel apart. For a board with a frame memory the file has
-two tables: the images that use the memory (make FRAMEMEM=1) offer the interlaced formats and, with the board's own panel, the timings
+two tables: the images that use the memory offer the interlaced formats and, with the board's own panel, the timings
 of 70 to 75 Hz too, and edid_feat.c beside it holds what their menu does to it: the AMD VRR block added (design:vrr), those of 70 to 75 Hz left out.
 --check: fail when a file is another one. With SILMA_PAIR_DIR (make PANEL=, tools/target.py) the file is that of the
 board SILMA_BOARD with the panel SILMA_PANEL, in that folder.
@@ -124,8 +124,8 @@ def features(t):
 
 
 def has_memory(board):
-    """has the board a frame memory? Its images that use it have never-write rules of their own"""
-    return os.path.exists(os.path.join(ROOT, 'spec', 'board', '%s_mem_never_write.tsv' % board))
+    """has the board a frame memory that its images use?"""
+    return target.MEMORY in target.has(ROOT, board)
 
 
 def full(check):

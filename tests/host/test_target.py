@@ -10,7 +10,10 @@ name target.py refuses: the first board is a line of hw/tested.conf and no name 
 
 Then a second panel with other numbers comes into that tree: one file in hw/panels/ and nothing else. make builds its files in
 the folder of that build and takes them from there, the committed files of the board's own panel stay as they are, and a
-generator called for the pair without such a folder refuses."""
+generator called for the pair without such a folder refuses.
+
+Last the parts of a board: with lines of hw/boards/<board>.conf changed and nothing else, make takes other modules for the image, and refuses a
+choice that the board has no part for."""
 import concurrent.futures
 import os
 import re
@@ -194,6 +197,35 @@ def second_panel(d):
     put(d, target.PAIRS, text)
 
 
+def parts(d):
+    """the second board of hw/tested.conf gets other parts, by its own file alone: what make links follows from it"""
+    b = next(x for x, _ in target.pairs(ROOT) if x != T.board)
+    rel, ask = 'hw/boards/%s.conf' % b, '--eval=ask: ; @echo "$(MODULES_HAS) $(CSRCS) $(filter -DSILMA_FRAMEMEM=%,$(CFLAGS)) $(VARIANT)"'
+    memory, second = ('svc/svc_mem.c', 'ip/mem/frame_mem.c'), ('ip/hdmi_rx/port3.c', 'ip/ddc/ddc_second.c')
+    lines = {'memory': 'frame memory    = used ', 'second': 'hdmi 2 = test images only '}
+    with open(os.path.join(d, rel), encoding='utf-8') as f:
+        text = f.read()
+    hpd = re.search(r'(?m)^hdmi hot plug 2 .*\n', text).group(0)
+    part = re.search(r'(?ms)^\[hdmi 2\]\n.*?(?=^\[)', text).group(0)
+    one = text.replace(lines['second'], '# ').replace(hpd, '').replace(part, '')
+    for name, new, has, not_ in (('as it is', text, memory + second + ('-DSILMA_FRAMEMEM=1',), ()),
+                                 ('without the second connector', one, memory + ('-DSILMA_FRAMEMEM=1',), second),
+                                 ('without the frame memory', text.replace(lines['memory'], '# '), (), memory + second + ('-DSILMA_FRAMEMEM=1',))):
+        put(d, rel, new)
+        rc, out = run(d, ['-s', 'BOARD=' + b, 'MAKECMDGOALS=link', ask, 'ask'], board=b, make=True)
+        words = out.split()
+        check('a board %s: its file alone says what is linked' % name, rc == 0 and set(has) <= set(words) and not set(not_) & set(words) and words[-1:] == [b], out)
+    put(d, rel, text)
+    for given, want in (('DP=1', 'names no USB-C input'), ('FRAMEMEM=0', 'the line frame memory of hw/boards/%s.conf says it' % b), ('SILMA_FRAMEMEM=1', 'is no choice of the build')):
+        rc, out = run(d, ['-s', 'BOARD=' + b, 'MAKECMDGOALS=link', given, ask, 'ask'], board=b, make=True)
+        check('make %s for it: refused' % given, rc != 0 and want in out, out)
+    rules = os.path.join(d, 'spec', 'board', b + '_mem_never_write.tsv')
+    os.rename(rules, rules + '.away')
+    rc, out = run(d, ['-s', 'BOARD=' + b, 'MAKECMDGOALS=link', ask, 'ask'], board=b, make=True)
+    check('the line frame memory without the board\'s table of never-write rules for it: refused', rc != 0 and 'there is no table spec/board/' in out, out)
+    os.rename(rules + '.away', rules)
+
+
 def run(d, args, board=NEW[T.board], panel=None, make=False):
     env = {k: v for k, v in os.environ.items() if k not in ('MAKEFLAGS', 'MFLAGS', 'MAKELEVEL', 'SILMA_BOARD', 'SILMA_PANEL', 'PANEL', 'SILMA_PAIR_DIR')}
     env['PYTHONDONTWRITEBYTECODE'] = '1'
@@ -227,6 +259,7 @@ with tempfile.TemporaryDirectory() as d:
     rc, out = run(d, show, '../x')
     check('a name with a path: refused', rc != 0 and 'no board name' in out, out)
     second_panel(d)
+    parts(d)
     pairs = 'hw/tested.conf'
     with open(os.path.join(d, pairs), encoding='utf-8') as f:
         text = f.read()

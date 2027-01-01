@@ -6,7 +6,7 @@
  * something does. The judge is the CRC of the input: as long as nothing moves it goes back and
  * forth between two values, one for each field, so a third value is motion. A field the main loop
  * was too late for is no harm: a picture that has changed keeps giving new values. Images with
- * FRAMEMEM=1 only; main context only.
+ * SILMA_FRAMEMEM only; main context only.
  */
 #include "ip/scaler/scaler.h"
 #include "kernel/k.h"

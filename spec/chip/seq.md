@@ -75,7 +75,7 @@ value or parameter slot, mask) for the gates and the spec player.
 keeps its bytes. Both sets are generated and checked in every build; the JSON carries the DP tables only in the DP
 build (`gen_seq.py --with dp`). `tables_vga.tsv` does the same for the driver of the analog input (`spec/vga/README.md`,
 `seq_tables_vga.c` and `.h`, `--with vga`), for the emulator only, and
-`tables_mem.tsv` for the frame memory of the RTD2556T (images with `FRAMEMEM=1`, `seq_tables_mem.c` and `.h`, `--with mem`): its steps
+`tables_mem.tsv` for the frame memory of the RTD2556T (`seq_tables_mem.c` and `.h`, `--with mem`): its steps
 write registers that only the rules of that switch open. A table name is unique over all of them.
 
 **What a value means.** Every number a step gives a field is one of three things, and `spec/chip/<chip>/field_values.tsv` says

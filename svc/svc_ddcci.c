@@ -141,6 +141,8 @@ struct ddcci_svc {
 
 /* fixed XDATA X_DDCCI_SVC (spec/settings/README.md "State block"): EV_START clears it first */
 static struct ddcci_svc XDATA __at(X_DDCCI_SVC) ddcci;
+/* the low byte of the kernel's ms at the last tick; the block above is full */
+static uint8_t XDATA last_tick;
 STATIC_ASSERT(sizeof(struct ddcci_svc) <= X_CALIB_SVC - X_DDCCI_SVC, "DDC/CI state fits its block");
 
 /* crt0 does not clear the state block: every boot starts from zero */
@@ -521,7 +523,7 @@ static void far_shut(void)
  * not inside the quiet time. A write still open does not reset the clock, so a host that never
  * sends its STOP cannot keep 0x35 silent
  */
-static void ci_turn(void)
+static void ci_turn(bool tick)
 {
 	far_shut();
 	ddcci.n = dbgslave_ci_poll();
@@ -547,6 +549,9 @@ static void ci_turn(void)
 		clock_zero();
 		return;
 	}
+	/* a turn ends at a tick: the first ticks of the next one tell a 0x35 host from a cut */
+	if (!tick)
+		return;
 	knock_poll();
 	/* a request at the second connector is served to its end (the driver limits its time) */
 	if (dbgslave_ci_far_busy())
@@ -578,6 +583,16 @@ static void ci_turn(void)
 	clock_zero();
 }
 
+/* ms since the start of this mode */
+static void clock_read(void)
+{
+	ddcci.ms = (uint16_t)(k_now16() - ddcci.t0);
+	if (ddcci.ms > DDCCI_MS_CAP) {
+		ddcci.ms = DDCCI_MS_CAP;
+		ddcci.t0 = (uint16_t)(k_now16() - DDCCI_MS_CAP);
+	}
+}
+
 void svc_ddcci_run(uint8_t ev) BANKED
 {
 	if (ev == EV_START) {
@@ -592,13 +607,23 @@ void svc_ddcci_run(uint8_t ev) BANKED
 		k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
 		return;
 	}
-	if (ev != EV_TIMER)
+	if (ev == EV_HOST) {
+		if (ddcci.mode != SHARE_CI)
+			return;
+		/*
+		 * between two ticks; the counts of ticks do not see it. A host that makes no pause
+		 * puts the timer off with each message: the tick that is due is this one then
+		 */
+		if ((uint8_t)((uint8_t)k_now16() - last_tick) < DDCCI_POLL_MS) {
+			clock_read();
+			ci_turn(false);
+			return;
+		}
+	} else if (ev != EV_TIMER) {
 		return;
-	ddcci.ms = (uint16_t)(k_now16() - ddcci.t0);
-	if (ddcci.ms > DDCCI_MS_CAP) {
-		ddcci.ms = DDCCI_MS_CAP;
-		ddcci.t0 = (uint16_t)(k_now16() - DDCCI_MS_CAP);
 	}
+	last_tick = (uint8_t)k_now16();
+	clock_read();
 	k_timer_start(TMR_DDCCI, DDCCI_POLL_MS);
 	/*
 	 * DEBUG: the arms and the B3.2 hook ride on this tick; the share starts with the read arm's
@@ -612,7 +637,7 @@ void svc_ddcci_run(uint8_t ev) BANKED
 	if (dbgslave_edid_read())
 		ddcci.edid = 1u;
 	if (ddcci.mode == SHARE_CI)
-		ci_turn();
+		ci_turn(true);
 	else
 		dbg_turn();
 }

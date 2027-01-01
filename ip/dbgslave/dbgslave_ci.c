@@ -12,6 +12,7 @@
 #include "hal/reg.h"
 #include "kernel/kshared.h"
 #include "lib/input_image.h"
+#include "lib/mccs.h"
 #include "lib/records.h"
 #include "ip/dbgslave/dbgslave_ci.h"
 
@@ -33,6 +34,7 @@ static bool XDATA rd;   /* a write was taken; the STOP of the host read after it
 static bool XDATA late; /* the last poll cleared a STOP that may be this write's own */
 static bool XDATA used; /* a DDC/CI host wrote or read in this CI turn: the buffer holds its bytes
 			 */
+static uint8_t XDATA got; /* its bytes in dbgslave_ci_buf so far */
 uint8_t XDATA dbgslave_ci_sub;
 uint8_t XDATA dbgslave_ci_buf[DBGSLAVE_CI_DEPTH];
 
@@ -82,22 +84,23 @@ static uint8_t XDATA ch_hold;
 
 #if HDMI2_IMAGE
 /*
- * polls the second connector may keep the slave with no poll at rest between, 240 to 600
- * ms: longer than a write and CH_ANSWER_POLLS, so only a write whose STOP does not come, or a host
- * that makes no pause between its messages, meets it (DDC/CI 1.1 asks for 50 ms). At the first
- * connector the share's quiet time ends those
+ * ticks the second connector may keep the slave with none at rest between, 120 to 300 ms
+ * (a tick is 2 ms while a write is open, else 5): longer than CH_ANSWER_POLLS, so only a write
+ * whose STOP does not come, or a host that makes no pause between its messages, meets it (DDC/CI
+ * 1.1 asks for 50 ms). At the first connector the share's quiet time ends those
  */
-#define CH_FAR_POLLS 120u
-/* polls it is shut then, 60 ms: several tries of a host at the first connector */
+#define CH_FAR_POLLS 60u
+/* ticks it is shut then, 60 ms: several tries of a host at the first connector */
 #define CH_REST_POLLS 12u
 
 bool XDATA dbgslave_ci_far;
 static bool XDATA ch_first;   /* the first connector alone: no switch */
-static uint8_t XDATA ch_left; /* polls left for the request at the second connector */
-static uint8_t XDATA ch_rest; /* polls it stays shut after a request that took too long */
+static uint8_t XDATA ch_left; /* ticks left for the request at the second connector */
+static uint8_t XDATA ch_rest; /* ticks it stays shut after a request that took too long */
+static bool XDATA ch_wrote;   /* the host there wrote since the last tick */
 #define CH_FIRST() (ch_first || ch_rest != 0u)
 /* whose write is it? */
-#define CH_WHO() (dbgslave_ci_far = CH_AWAY())
+#define CH_WHO() (dbgslave_ci_far = ch_wrote = CH_AWAY())
 #else
 #define CH_FIRST() false
 #define CH_WHO()   ((void)0)
@@ -115,19 +118,23 @@ static void channel_free(void)
 #if HDMI2_IMAGE
 bool dbgslave_ci_far_busy(void) BANKED
 {
+	bool busy = dbgslave_ci_far && (have || ch_hold != 0u);
+
 	if (ch_rest != 0u) {
 		ch_rest--;
 		if (ch_rest == 0u && ch_hold == 0u)
 			channel_free();
 		return false;
 	}
-	if (!dbgslave_ci_far || (!have && ch_hold == 0u)) {
+	/* served at once, a message may leave no trace at the tick but this */
+	if (!busy && !ch_wrote) {
 		ch_left = CH_FAR_POLLS;
 		return false;
 	}
+	ch_wrote = false;
 	if (ch_left != 0u) {
 		ch_left--;
-		return true;
+		return busy;
 	}
 	/* the first connector alone for a while: time for a request or a knock there */
 	have = false;
@@ -284,40 +291,91 @@ bool dbgslave_bus_seen(void) BANKED
 	return true;
 }
 
+/* the write in dbgslave_ci_buf is as long as its own length byte says (DDC/CI 1.1) */
+static bool whole(void)
+{
+	return got >= MCCS_LEN_EXTRA &&
+	       dbgslave_ci_buf[0] == (uint8_t)(MCCS_LEN_FLAG | (uint8_t)(got - MCCS_LEN_EXTRA));
+}
+
+/* a write began: its first byte, and the host writes the buffer */
+static void write_open(void)
+{
+	channel_hold();
+	dbgslave_ci_sub = reg_rd(DDC_DBG_SUB_IN_REG);
+	have = true;
+	used = true;
+	got = 0u;
+	STATUS_W0C(DDC_DBG_STATUS_SUB_I_MASK);
+	reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MASK);
+}
+
+/*
+ * the bytes of the write that are there. false: the host began the next write meanwhile, which
+ * emptied the buffer, and the byte read last may be one of that
+ */
+static bool bytes_take(void)
+{
+	while (got < DBGSLAVE_CI_DEPTH) {
+		if ((reg_rd(DDC_DBG_STATUS2_REG) & DDC_DBG_STATUS2_IIC_BUF_EMPTY_MASK) != 0u)
+			break;
+		dbgslave_ci_buf[got] = reg_rd(DDC_DBG_DATA_IN_REG);
+		if ((reg_rd(DDC_DBG_STATUS_REG) & DDC_DBG_STATUS_SUB_I_MASK) != 0u)
+			return false;
+		got++;
+	}
+	return true;
+}
+
+/* the write is handed over: what came after its last byte is too much */
+static uint8_t write_close(void)
+{
+	have = false;
+	late = false;
+	rd = true;
+	if (got < DBGSLAVE_CI_DEPTH ||
+	    (reg_rd(DDC_DBG_STATUS2_REG) & DDC_DBG_STATUS2_IIC_BUF_EMPTY_MASK) != 0u)
+		return got;
+	reg_set(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_RST_DATA_BUF_ON);
+	return DBGSLAVE_CI_DEPTH + 1u;
+}
+
 uint8_t dbgslave_ci_poll(void) BANKED
 {
 	uint8_t st;
-	uint8_t n;
 
 	/*
 	 * overflow and underflow are cleared each pass and not used: a host that reads more than
 	 * the reply (common for DDC/CI hosts) raises the underflow; a write longer than the
-	 * buffer is caught by its length byte (mccs_parse) or by the read loop below
+	 * buffer is caught by its length byte (mccs_parse) or by write_close()
 	 */
 	reg_wr(DDC_DBG_STATUS2_REG, reg_rd(DDC_DBG_STATUS2_REG) & ST2_KEEP);
 	st = reg_rd(DDC_DBG_STATUS_REG);
 	if ((st & DDC_DBG_STATUS_SUB_I_MASK) != 0u) {
-		channel_hold();
-		dbgslave_ci_sub = reg_rd(DDC_DBG_SUB_IN_REG);
-		have = true;
-		used = true;
-		STATUS_W0C(DDC_DBG_STATUS_SUB_I_MASK);
-		reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DATA_BUF_WEN_MASK);
-		if (late) {
-			/* a new write after the cleared STOP: a STOP set from now on is its own */
-			late = false;
-		} else if ((st & DDC_DBG_STATUS_STOP_I_MASK) != 0u) {
-			/*
-			 * one STOP flag for every transfer: this STOP may be that of a read or a
-			 * write before this one, with the write still coming (spec/ddcci/README.md
-			 * "stale STOP"; E3.3 2026-12-15 and 2026-12-20); the next poll
-			 * takes the write
-			 */
-			STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
-			rd = false;
-			late = true;
+		/* the write before is whole, its STOP was not certain; the next poll has this one
+		 */
+		if (have && whole())
+			return write_close();
+		write_open();
+		/*
+		 * one STOP flag for every transfer: this STOP may be that of a read or a write
+		 * before this one, with the write still coming (spec/ddcci/README.md "stale STOP";
+		 * E3.3 2026-12-15 and 2026-12-20). The bytes that are there are taken
+		 * at once, before a further write can empty the buffer; the next poll ends the
+		 * write
+		 */
+		late = (st & DDC_DBG_STATUS_STOP_I_MASK) != 0u;
+		if (!late)
 			return DBGSLAVE_CI_AGAIN;
-		}
+		STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
+		rd = false;
+		if (!bytes_take() || !whole() || dbgslave_ci_buf[1] != MCCS_OP_SET_VCP)
+			return DBGSLAVE_CI_AGAIN;
+		/*
+		 * a Set has no answer: its own STOP, if that is still to come, ends no read that
+		 * anything waits for, so the next Set may be on the wire while this one is served
+		 */
+		return write_close();
 	}
 	if ((st & DDC_DBG_STATUS_STOP_I_MASK) != 0u) {
 		STATUS_W0C(DDC_DBG_STATUS_STOP_I_MASK);
@@ -340,24 +398,29 @@ uint8_t dbgslave_ci_poll(void) BANKED
 		channel_free();
 		return DBGSLAVE_CI_READ;
 	}
-	have = false;
-	rd = true;
-	for (n = 0u; n < DBGSLAVE_CI_DEPTH; n++) {
-		if ((reg_rd(DDC_DBG_STATUS2_REG) & DDC_DBG_STATUS2_IIC_BUF_EMPTY_MASK) != 0u)
-			return n;
-		dbgslave_ci_buf[n] = reg_rd(DDC_DBG_DATA_IN_REG);
+	if (!bytes_take())
+		return DBGSLAVE_CI_AGAIN;
+	/*
+	 * too short: no message, or the next write has emptied the buffer and its first byte is
+	 * still on the bus. The next poll knows which
+	 */
+	if ((st & DDC_DBG_STATUS_STOP_I_MASK) != 0u && !whole()) {
+		late = true;
+		return DBGSLAVE_CI_AGAIN;
 	}
-	if ((reg_rd(DDC_DBG_STATUS2_REG) & DDC_DBG_STATUS2_IIC_BUF_EMPTY_MASK) == 0u) {
-		reg_set(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_RST_DATA_BUF_ON);
-		return DBGSLAVE_CI_DEPTH + 1u;
-	}
-	return n;
+	return write_close();
 }
 
 void dbgslave_ci_reply(const uint8_t XDATA *buf, uint8_t n) BANKED
 {
 	uint8_t i;
 
+	/*
+	 * the host writes again already: that write is in the buffer, and nobody will read this
+	 * answer
+	 */
+	if ((reg_rd(DDC_DBG_STATUS_REG) & DDC_DBG_STATUS_SUB_I_MASK) != 0u)
+		return;
 	channel_answer();
 	/* reset the buffer, the MCU writes it, then the host may read it (kernel/isr_exint1.c) */
 	reg_set(DDC_DBG_BUF_CTRL_REG,

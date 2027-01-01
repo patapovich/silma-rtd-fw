@@ -24,6 +24,8 @@ static uint8_t EX0;
  * The kernel waits out the debug hold in a loop that calls nothing. Each look at the flag comes
  * here, so the hold ends on the test's own clock and never before the kernel waits in it.
  */
+uint8_t slave[2]; /* the two bytes of the DDC/CI slave the kernel looks at */
+#define REG8(a) (*((a) == DDC_DBG_STATUS_REG ? &slave[0] : &slave[1]))
 #include "kernel/kshared.h"
 static uint8_t hold_look(void);
 #define k_dbg_hold hold_look()
@@ -39,7 +41,7 @@ static volatile unsigned long long tick_ms;        /* the tick, not wrapped */
 static volatile unsigned long long due[TMR_COUNT]; /* model: NEVER = stopped */
 static uint16_t model[SVC_COUNT];                  /* model: pending bits */
 static uint8_t cursor;                             /* model: the next service of the pass */
-static unsigned long dispatched, expired, idles, holds, releases;
+static unsigned long dispatched, expired, idles, holds, releases, messages;
 static jmp_buf pass_end;
 
 /* what sched.c takes from the rest of the firmware */
@@ -206,11 +208,28 @@ static uint8_t hold_look(void)
 	return k_dbg_hold;
 }
 
+/* a transfer at the slave's address ended: news for SVC_DDCCI at 0x37, INT1's at 0x35 */
+static void host_talks(void)
+{
+	bool ended = rnd(8u) == 0u;
+	bool at_37 = rnd(2u) == 0u;
+
+	slave[0] = (uint8_t)(rnd(256u) & (uint8_t)~DDC_DBG_STATUS_STOP_I_MASK);
+	if (ended)
+		slave[0] |= DDC_DBG_STATUS_STOP_I_MASK;
+	slave[1] = at_37 ? DDC_DBG_ADDR_IIC_ADDR_DDCCI : DDC_DBG_ADDR_IIC_ADDR_DEBUG;
+	if (ended && at_37) {
+		model[SVC_DDCCI] |= (uint16_t)(1u << EV_HOST);
+		messages++;
+	}
+}
+
 static void pass(void)
 {
 	uint8_t i;
 
 	model_timers();
+	host_talks();
 	if (setjmp(pass_end) == 0)
 		k_run();
 	/* each service that had an event has run once: what waits came in behind the cursor */
@@ -267,7 +286,8 @@ int main(void)
 		EXPECT(k_dbg_hold == 0u && k_get_mode() == MODE_RUN, "the hold outlived its pass");
 	}
 	EXPECT(releases == holds, "%lu holds, %lu ended in the kernel's wait", holds, releases);
-	EXPECT(expired > 5000u && idles > 1000u && holds > 10u, "the run tests too little");
+	EXPECT(expired > 5000u && idles > 1000u && holds > 10u && messages > 1000u,
+	       "the run tests too little");
 	printf("%lu passes, %lu events, %lu timers, %lu idle ends, %lu holds\n", PASSES, dispatched,
 	       expired, idles, holds);
 	return expect_summary("test_sched");

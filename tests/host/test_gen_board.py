@@ -291,6 +291,15 @@ for what, board, edits, want in (
         ('the first board, the wire on every copy', A, [(F1, ', with option dimming-wire', '')], ('rl6492', 'dac', 'hw-pwm', False, False))):
     got = edited(board, edits, lambda d: G.target.facts(d, board))
     check('the facts of ' + what, tuple(got) == want, got)
+# the parts of the board, as words (tools/target.py has()): the build takes its modules by them, and a line of the file is all it needs
+SECOND = 'hdmi 2 = test images only '
+for what, board, edits, want in (
+        ('the first board', A, [], ('hdmi', 'usb-c')), ('the second board', B, [], ('hdmi', 'hdmi2', 'framemem')),
+        ('without its frame memory', B, [(F2, MEMORY, '# ')], ('hdmi', 'hdmi2')),
+        ('without its second connector', B, [(F2, SECOND, '# ')], ('hdmi', 'framemem')),
+        ('with USB-C and an analog input too', B, [(F2, SECOND, 'usb-c = new\nvga = new\n# ')], ('hdmi', 'usb-c', 'vga', 'framemem'))):
+    got = edited(board, edits, lambda d: G.target.has(d, board))
+    check('the parts of ' + what, got == want, got)
 for what, edit, words in (
         ('a chip without a file', (F2, 'chip    = RTD2556T\n', 'chip    = RTD2556X\n'), 'no file of hw/chips/ has this name'),
         ('a sound nobody knows', (F2, 'audio   = none', 'audio   = not known'), 'an image needs one of dac, dout, none'),

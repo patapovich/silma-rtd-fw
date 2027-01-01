@@ -1252,7 +1252,7 @@ registers: `COLOR_*` rows of `spec/chip/rl6492/regs.tsv`; open points: `spec/ope
   need the setting at Off.
 - **Contrast** (`spec/colour/contrast.tsv`, `svc_disp_values()`): the stored setting `contrast` (0 .. 100, VCP
   0x12) in the gain stage, the same code on the three channels so greys stay grey (then the colour preset, below). 50 = with the
-  preset Native the stage off, an exact picture; one per cent = 16 codes, 1/128 of unity, so 0 = 0.61 and 100 = 1.39, the law of the factory menu.
+  preset Native the stage off, an exact picture; one per cent = 16 codes, 1/128 of unity, so 0 = 0.61 and 100 = 1.39, the law of the factory firmware.
   Above 50 the gain clips: input levels from 237 (setting 60), 207 (80) or 184 (100) up all become white. That
   is what the setting asks for, no soft knee: a table would cost the output gamma stage the presets need. Below 50 white gets
   darker and the backlight stays as it is. `svc/svc_disp_pic.c` writes the setting at every show and, while the picture shows, in

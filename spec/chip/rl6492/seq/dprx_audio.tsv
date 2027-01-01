@@ -43,13 +43,13 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 42	RMW	PB6:0xB6B8	0x0F	0x0F	-	const	DPRX_AUD_I2S: lines to the audio unit on	-	-	-	main	PB6.B8	-	-
 43	RMW	PB6:0xB6A9	0x0F	0x0F	-	const	DPRX_AUD_SPDIF: lines to the audio unit on	-	-	-	main	PB6.A9	-	-
 44	W	PB6:0xB670	-	0x03	-	const	DPRX_AUD_BUF: overflow and underflow flags cleared (W1C)	-	-	-	main	PB6.70	-	-
-45	RMW	PB6:0xB674	0x80	0x80	-	const	DPRX_AUD_FSM.aud_en = 1: samples go through the buffer	-	-	-	main	PB6.74.aud_en	-	-
+45	RMW	PB6:0xB674	0x80	0x80	-	const	DPRX_AUD_FSM.aud_en = 1: samples go through the buffer	at 0 no sample comes through	-	-	main	PB6.74.aud_en	-	-
 46	NOTE	verb dprx_audio_poll: every 10 ms	-	-	-	const	-	reads B6.01 bit 4 (mute by the source; the state changes after 5 polls in a row that say so, as a lane with bit errors shows wrong VB-ID bits), B6.B0 bits 4:0 (0 = LPCM), B6.70 bits 1:0, B6.61, B6.62; answers 0 when bit 7 of B6.74 or of B6.B0 is gone: the whole set-up again	-	-	main	-	-	-
 47	NOTE	verb dprx_audio_track(1): a rate that fits its count	-	-	-	const	-	flags cleared first; flags still up: B6.74 bit 7 off, clear, on	-	-	main	-	-	-
 48	W	PB6:0xB684	-	0x40	-	const	boundary I code, start value	-	-	-	main	PB6.84	-	-
 49	RMW	PB6:0xB681	0x80	0x80	-	const	DPRX_AUD_BDRY.tr_bdry_en = 1	-	-	-	main	PB6.81.tr_bdry_en	-	-
 50	RMW	PB6:0xB692	0x80	0x80	-	const	DPRX_AUD_TRND.tr_trnd_en = 1	-	-	-	main	PB6.92.tr_trnd_en	-	-
-51	WAIT	-	-	-	100 ms	const	-	then verb dprx_audio_steady	-	-	main	-	-	-
+51	WAIT	-	-	-	100 ms	const	-	then verb dprx_audio_steady; the factory firmware waits 1.25 s	-	-	main	-	-	-
 52	W	PB6:0xB684	-	0x02	-	const	boundary I code of a steady stream	-	-	-	main	PB6.84	-	-
 53	NOTE	verb dprx_audio_track(0): a rate change, a rate that does not fit, no samples	-	-	-	const	-	-	-	-	main	-	-	-
 54	W	PB6:0xB684	-	0x40	-	const	boundary I code, start value	-	-	-	main	PB6.84	-	-

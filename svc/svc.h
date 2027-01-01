@@ -223,7 +223,7 @@ void svc_dbg_run(uint8_t ev) BANKED;
 #endif
 /*
  * the frame memory in the package of the RTD2556T (svc/svc_mem.c, spec/board/rtd2556t_97.md "Frame
- * memory"): only images with FRAMEMEM=1 start it
+ * memory"): only images with SILMA_FRAMEMEM start it
  */
 #ifndef SILMA_FRAMEMEM
 #define SILMA_FRAMEMEM 0
@@ -1299,6 +1299,7 @@ uint8_t svc_input_dp_refused(void) BANKED;
 void svc_input_dp_plug(void) BANKED;
 void svc_input_dp_quiet(void) BANKED;
 uint8_t svc_input_dp_retrain(void) BANKED;
+void svc_input_dp_deaf(void) BANKED;
 #else
 /*
  * svc_dp_away - build without the DP receiver: never a DP source that waits (a constant, so the
@@ -1688,10 +1689,22 @@ uint8_t svc_set_cut_poll(void) BANKED;
 /**
  * svc_ddcci_run() - DDC/CI service: shares slave 0 between 0x35 and 0x37 by turns, polls it in
  * the DDC/CI turn and answers MCCS requests
- * @ev: the kernel event (EV_START, EV_TIMER)
+ * @ev: the kernel event (EV_START, EV_TIMER, EV_HOST)
  *
  * Context: main context, kernel event loop; BANKED: code bank 6.
  */
 void svc_ddcci_run(uint8_t ev) BANKED;
+
+/*
+ * svc_ddcci_pass() - a message at 0x37 is served in the pass that finds it, not at the next poll
+ *
+ * The slave has one buffer: the next write empties it (spec/ddcci/README.md "Fast messages").
+ * Context: main context, the kernel's pass; the caller includes ip/dbgslave/dbgslave_ci.h.
+ */
+#define svc_ddcci_pass()                            \
+	do {                                        \
+		if (DBGSLAVE_CI_NEWS())             \
+			k_post(SVC_DDCCI, EV_HOST); \
+	} while (0)
 
 #endif /* SILMA_SVC_H */

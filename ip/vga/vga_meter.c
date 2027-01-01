@@ -14,14 +14,15 @@
 #define BYTE_BITS 8u /* (C type): bits of a byte (a shift made with moves) */
 
 /*
- * belief: for the edges the block sees V sync 3 lines late, so its lines count from
- * there: 3 less
+ * belief: for the edges the block sees V sync 3 lines late, so its lines
+ * count from there: 3 less
  */
 #define V_LESS      3u
 #define V_LESS_CODE 1u
 #define V_ALL_CODE  0u
 
-/* belief: brighter than this counts as picture, a quarter of white; bits 7:2 */
+/* belief: brighter than this counts as picture, a quarter of white; bits 7:2
+ */
 #define NOISE_LEVEL 0x10u
 
 struct vga_box XDATA vga_meter_area;

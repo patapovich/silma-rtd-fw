@@ -4,7 +4,7 @@
  * The start of the frame memory (spec/board/rtd2556t_97.md "Frame memory"): supply, clock,
  * controller, the search of its seven delays and a proof over the whole memory, one short step a
  * pass of the main loop. Until the proof has passed, and for ever when it fails, the picture goes
- * through the line buffer. Images with FRAMEMEM=1 only; main context only.
+ * through the line buffer. Images with SILMA_FRAMEMEM only; main context only.
  */
 #include "ip/mem/frame_mem.h"
 #include "ip/scaler/scaler.h"

@@ -9,8 +9,8 @@
 #define SILMA_LIB_HDMI2_IMAGE_H
 
 /*
- * the images with the frame memory, the normal ones of the board that has the connector. In
- * the others (FRAMEMEM=0, for the bench) it stays dead, and the menu's row Input falls back to Auto
+ * the images with the frame memory, all normal ones of the board that has the connector. In
+ * any other it stays dead, and the menu's row Input falls back to Auto
  */
 #ifndef HDMI2_IMAGE /* the host tests set it */
 #if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM

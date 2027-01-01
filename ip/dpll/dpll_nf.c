@@ -53,7 +53,8 @@ static struct {
 /*
  * nf_write() - write dpll.code: three low bytes, then the top bits with apply
  * (seq/display_freerun.tsv steps 43-46, seq/dpll_plan.tsv steps 9-12 and
- * 16-19; the apply takes the four bytes at once, bits 6:5 kept).
+ * 16-19; the apply takes the four bytes at once, bits 6:5 kept). No wait for the code after it: the
+ * live code is the new one at the first look, for one code step and for 5 %.
  */
 static void nf_write(void)
 {

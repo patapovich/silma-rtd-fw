@@ -55,8 +55,8 @@ SHOWN_PANEL = target.load(ROOT).panel    # the name of the panel's file, which t
 
 
 def board_memory(board=None):
-    """a board with a frame memory: the one whose never-write table for it is there (make FRAMEMEM=1 asks for the same file)"""
-    return os.path.exists(os.path.join(ROOT, 'spec', 'board', '%s_mem_never_write.tsv' % (board or target.board())))
+    """a board with a frame memory: its file says frame memory = used"""
+    return target.MEMORY in target.has(ROOT, board or target.board())
 
 
 # the pages of such a board that open in place of another one, while an interlaced picture is shown and with any other input
@@ -74,8 +74,8 @@ BOARD_OVERS = (MEM_OVER, HDMI2_OVER)
 
 
 def board_second_hdmi(board=None):
-    """a board with a second HDMI connector: its file has the section [hdmi 2]"""
-    return 'hdmi 2' in values.read(ROOT, 'board', board or target.board()).sections
+    """a board with a second HDMI connector: its file has the input hdmi 2"""
+    return 'hdmi2' in target.has(ROOT, board or target.board())
 
 
 def board_overs(board=None):

@@ -44,7 +44,7 @@ check(adc_vga[0xD4] == adc[0xD4] and adc_vga[0xC6].pop('_edp_adc_bandgap', None)
 check(sorted(adc_vga[0xC6]) == ['_vga_adc_off', '_vga_adc_on'] and
       all(m & 0x18 == 0 for v in adc_vga[0xC6].values() for m, _v in v), 'two functions of the driver, never the bandgap bits')
 
-# an image with the frame memory (FRAMEMEM=1, spec/board/rtd2556t_97.md): its rows open the memory for its driver alone, the switch of the supply
+# an image with the frame memory (spec/board/rtd2556t_97.md): its rows open the memory for its driver alone, the switch of the supply
 # for one value of one function; every other rule the same, and without the switch both registers of the pin stay refused
 with tempfile.TemporaryDirectory() as d:
     sets = []

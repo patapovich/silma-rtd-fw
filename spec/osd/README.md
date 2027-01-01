@@ -280,8 +280,8 @@ A generator must count map + all glyphs + label strips and fail the build when t
   shows, in windows without the blend bit and in cells, at every transparency type, type 0 too; what the type blends
   goes on blending. With type 0 it gives a dark semi-transparent panel (its colour) with fully opaque text and accents
   in other entries. 0x3A08 bit 4 is not an enable but the colour match width: 0 = a cell colour matches on bits 3:0
-  only, 1 = on bits 5:4 too; at entries 0-15 it changes nothing. The private tree
-  sets it together with bit 7. Not used by Silma (reference build keeps it off): a blend-bit window mixed the same
+  only, 1 = on bits 5:4 too; at entries 0-15 it changes nothing.
+  Not used by Silma (reference build keeps it off): a blend-bit window mixed the same
   with 0x3A09 bit 7 on or off.
 - Window 6 region can switch blending off or on for foreground / background inside it (0x3A21 bit 6, bits 3:2);
   window 7 can mask a region (0x3A21 bits 5:4, 0x3A07 bit 3). Window 7's special function is 0x3A09
@@ -739,7 +739,7 @@ and 51769 before its LED page), the first board 13 pages and 56669 bytes (2026-1
 
 ## Page of an interlaced input
 
-A board with a frame memory (`spec/board/<board>_mem_never_write.tsv` is there: tools/osd_design.py `board_memory()`) has one page more,
+A board with a frame memory (its file says `frame memory = used`: tools/osd_design.py `board_memory()`) has one page more,
 `fields`, from the overlay `menu_mem.tsv` over `menu.tsv`. It stands in for the page Source (`colour`; `STAND_INS`): the same title, the
 same first row (a row that two of these pages have is one value slot), then
 
@@ -749,7 +749,7 @@ same first row (a row that two of these pages have is one value slot), then
 
 What the two do: `../board/rtd2556t_97.md` "Two fields in the memory". No row names the page. The firmware (svc/svc_menu.c `source_page()`)
 puts it in the place of Source when one of the two opens while an interlaced picture is shown out of the memory, and Source in its
-place when none is; a page that is open stays until it is left [a row that did nothing would mislead, and a page that changes under the cursor too]. The row number that is selected stays the same; where the other page is shorter it is Back. Only images with `FRAMEMEM=1` have
+place when none is; a page that is open stays until it is left [a row that did nothing would mislead, and a page that changes under the cursor too]. The row number that is selected stays the same; where the other page is shorter it is Back. Only images that use the memory have
 that picture: every image of the board has the page in its stream, the others never open it.
 
 The page is one of the two last ones of the menu set, so the pages after them (`details` and on) are two higher than on the first board.
@@ -812,8 +812,7 @@ the picture and the menu go away for a moment. An interlaced picture is not foll
 The plain page is the one of a board whose memory does not answer, by a fault or because its chip has none
 (`../board/rtd2556t_97.md` "Without an answer"), and of any board until its memory has been tried. `menu_mem.tsv` gives it the rows VRR and
 AMD VRR, which need no memory, with the same two value slots: RGB range, VRR, AMD VRR, Back. An interlaced input has this page too
-then, as on the first board. An image of such a board that leaves the memory out (`FRAMEMEM=0`, for trials only) has the rows, but no
-service makes its source start anew: VRR is in force from the next lock on, and the EDID does not change.
+then, as on the first board. A board whose file does not say that the memory is used has neither page.
 
 ## Page stream of another panel
 

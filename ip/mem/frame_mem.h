@@ -3,7 +3,7 @@
 /*
  * The frame memory in the package of the RTD2556T (spec/board/rtd2556t_97.md "Frame memory"): its
  * supply, the step tables that start and stop it, its delay lines and its test port. Only images
- * with FRAMEMEM=1 have it. svc/svc_mem.c calls it: the verbs share its code bank, but for
+ * with SILMA_FRAMEMEM have it. svc/svc_mem.c calls it: the verbs share its code bank, but for
  * frame_mem_seq(); ip/scaler/scaler.c calls frame_mem_restart(). Yes and no are bytes. Main context
  * only.
  */

@@ -18,7 +18,7 @@
 #include "lib/policy_limits.h"
 
 /*
- * images with the frame memory (FRAMEMEM=1): a display rate other than the input's
+ * images with the frame memory (SILMA_FRAMEMEM): a display rate other than the input's
  * (policy_in.store)
  */
 #ifndef SILMA_FRAMEMEM

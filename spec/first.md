@@ -255,7 +255,7 @@ It trains the last setting of the link look alone (a = 2: 2.7 Gb/s, no spread) a
 
 `LIGHT=1` is the only switch that lights the backlight (loader/first_light.c): with plain colours, here, or with the picture of the input ("The show look with
 the backlight"). `make first BOARD=<board> LIGHT=1` builds `build/first-light-<board>/`. After step 7 of the colour look, with
-white on: 200 ms of video, brightness PWM on P6.5 (PWM5, 240 Hz from the crystal, half duty as the factory firmware starts), 20 ms, enable
+white on: 200 ms of video, brightness PWM on P6.5 (PWM5, 240 Hz from the crystal; half duty as the factory firmware starts), 20 ms, enable
 P6.4 = 0. Then red, green, blue, white and black in turn, three seconds each, for ten minutes (`WHITE_SECONDS`), with the look of `HOLD=1` once a second but
 without the CRC. Then P6.4 = 1, 20 ms, PWM off, 200 ms, and the rest as above (T8, T9 >= 200 ms, T14, T15 >= 10 ms). The crash and watchdog paths
 release P6.4 too. The level of P6.4 does not tell whether the light is on: somebody has to look. Its writes: spec/first/writes_light.tsv, the only

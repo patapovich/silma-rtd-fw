@@ -1749,7 +1749,8 @@ void svc_osd_run(uint8_t ev) BANKED
 			k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
 		}
 	} else if (ev == EV_TIMER && osd_svc.phase == OSD_PH_TURN && osd_font_turn_busy()) {
-		/* up to OSD_FONT_TURN_POLLS frames; then the page stays hidden */
+		/* one read is enough; after the last the page stays hidden
+		 */
 		if (++osd_svc.polls < OSD_FONT_TURN_POLLS) {
 			k_timer_start(TMR_OSD, OSD_FONT_TURN_POLL_MS);
 		} else {

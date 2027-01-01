@@ -318,7 +318,7 @@ extern volatile uint8_t XDATA k_lab_st; /* K_LAB_* bits */
 extern volatile uint8_t XDATA k_in_req;
 #endif
 #if defined(SILMA_FRAMEMEM) && SILMA_FRAMEMEM
-/* the same for the picture's path C5 4F s, taken by svc/svc_mem.c. Images with FRAMEMEM=1 only */
+/* the same for the picture's path C5 4F s, taken by svc/svc_mem.c. SILMA_FRAMEMEM only */
 extern volatile uint8_t XDATA k_mem_req;
 /* from this value on it is the connector of C5 50 p, K_MEM_REQ_PORT + p */
 #define K_MEM_REQ_PORT 4u

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Host test of an interlaced input in an image with the frame memory (FRAMEMEM=1, POLICY_BOB=1,
+ * Host test of an interlaced input in an image with the frame memory (SILMA_FRAMEMEM, POLICY_BOB,
  * spec/board/rtd2556t_97.md "Two fields in the memory"): the display service plans the scale-up of
  * the field and of the whole picture, takes the picture through the memory, and leaves it in the
  * line buffer when it is not clean there.

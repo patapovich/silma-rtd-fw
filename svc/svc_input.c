@@ -211,6 +211,8 @@ struct svc_in_timing XDATA svc_in_vga;
  * @sel: SVC_INPUT_* in force (a request waits in k_in_req until svc_input_pass() takes it)
  * @dp_has: the DP receiver has a published timing (shown or held)
  * @dp_bar: auto only: the DP input was lost or refused since its last accepted description (BAR_*)
+ * @dp_deaf: the bar was lifted once for a source that hears no interrupt (svc_input_dp_deaf()),
+ *           since its plug-in or the last select
  * @dp_held: the receive path is held for HDMI (as last told to the DP input)
  * @retrain: the path became the DP input's: its source should train again
  * @moved: the display feed moved (a new plan or another shown input) since the HDMI receiver's
@@ -241,6 +243,7 @@ static struct svc_input_state {
 	uint8_t sel;
 	uint8_t dp_has;
 	uint8_t dp_bar;
+	uint8_t dp_deaf;
 	uint8_t dp_held;
 	uint8_t retrain;
 	uint8_t moved;
@@ -957,6 +960,7 @@ void svc_input_pass(void) BANKED
 	 * HDMI source (svc_input_dp_refused()). An analog picture is kept as an HDMI one
 	 */
 	inp.dp_bar = 0u;
+	inp.dp_deaf = 0u;
 	if (inp.sel == SVC_INPUT_AUTO &&
 	    (inp.shown == SHOWN_HDMI || inp.dp_ref != 0u ||
 	     (inp.shown == SHOWN_NONE && inp.hdmi_src != 0u) || vga_there() != 0u))
@@ -1011,6 +1015,7 @@ static void bar_end(uint8_t bar)
  */
 void svc_input_dp_plug(void) BANKED
 {
+	inp.dp_deaf = 0u;
 	bar_end(0u);
 }
 
@@ -1046,6 +1051,28 @@ uint8_t svc_input_dp_retrain(void) BANKED
 
 	inp.retrain = 0u;
 	return r;
+}
+
+/**
+ * svc_input_dp_deaf() - the DP source lost its link and did not train at an HPD interrupt
+ *
+ * It trains again as after a path decision (svc_input_dp_retrain()), so that its picture comes
+ * back. In auto an HDMI picture has taken its place by then and the bar is on. A source that hears
+ * the interrupt trains before that, so the bar is lifted for this one as for a new plug-in, but
+ * once: a link that is lost again and again would take turns with the HDMI picture. After that,
+ * and with HDMI selected, it is asked when the path is the DP input's again.
+ *
+ * Context: main (the DP receiver service).
+ */
+void svc_input_dp_deaf(void) BANKED
+{
+	if (inp.dp_held != 0u && inp.dp_deaf == 0u && inp.sel == SVC_INPUT_AUTO) {
+		inp.dp_deaf = 1u;
+		in_dp_path_release();
+		bar_end(0u);
+	}
+	if (inp.dp_held == 0u)
+		inp.retrain = 1u;
 }
 #endif
 

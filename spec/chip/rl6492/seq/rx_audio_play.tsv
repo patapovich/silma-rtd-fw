@@ -74,12 +74,12 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 73	PORT	P02:0x02C9/0x02CA[30]	0x60	0x60	-	const	HDMIRX_P_AVMUTE_CTRL: gate open; written only when the bits read differ (the hardware may close it, A10)	-	-	-	main	P02.CA[30]	-	-
 74	PORT	P02:0x02C9/0x02CA[30]	0x60	0x40	-	const	HDMIRX_P_AVMUTE_CTRL: gate closed (else)	-	-	-	main	P02.CA[30]	-	-
 75	NOTE	verb hdmirx_audio_gen: internal sine generator (DEBUG, C5 48 05 01)	-	-	-	const	-	after the four PLL steps; no source needed	-	-	main	-	-	-
-76	PORT	P02:0x02C9/0x02CA[03]	0x5F	0x10	-	const	HDMIRX_P_AUD_FIFO_CTRL: generator on, FIFO outputs off, automatic gain	-	-	-	main	P02.CA[03]	-	-
-77	PORT	P02:0x02C9/0x02CA[3A]	0x02	0x00	-	const	HDMIRX_P_AUD_PLL_VCO.reg_dpll_stop = 0: no tuning by the tracking	-	-	-	main	P02.CA[3A].reg_dpll_stop	-	-
+76	PORT	P02:0x02C9/0x02CA[03]	0x5F	0x10	-	const	HDMIRX_P_AUD_FIFO_CTRL: generator on, FIFO outputs off, automatic gain	the generator runs with it	-	-	main	P02.CA[03]	-	-
+77	PORT	P02:0x02C9/0x02CA[3A]	0x02	0x00	-	const	HDMIRX_P_AUD_PLL_VCO.reg_dpll_stop = 0: no tuning by the tracking	the generator runs with it	-	-	main	P02.CA[3A].reg_dpll_stop	-	-
 78	PORT	P02:0x02C9/0x02CA[12]	0xFF	0xA0	-	const	HDMIRX_P_AUD_S_CODE: 48 kHz	-	-	-	main	P02.CA[12]	-	-
 79	PORT	P02:0x02C9/0x02CA[13]	0xFF	0xD8	-	const	HDMIRX_P_AUD_D_CODE_H: 48 kHz	-	-	-	main	P02.CA[13]	-	-
 80	PORT	P02:0x02C9/0x02CA[14]	0xFF	0x47	-	const	HDMIRX_P_AUD_D_CODE_L: 48 kHz	-	-	-	main	P02.CA[14]	-	-
-81	PORT	P02:0x02C9/0x02CA[8A]	0xC0	0x00	-	const	HDMIRX_P_AUDIO_DET: detector and automatic load off	-	-	-	main	P02.CA[8A]	-	-
+81	PORT	P02:0x02C9/0x02CA[8A]	0xC0	0x00	-	const	HDMIRX_P_AUDIO_DET: detector and automatic load off	the generator runs with it	-	-	main	P02.CA[8A]	-	-
 82	PORT	P02:0x02C9/0x02CA[10]	0x10	0x10	-	const	take-over	-	-	-	main	P02.CA[10].dbdcb	-	-
 83	NOTE	then the gate closed as in hdmirx_audio_play_init	-	-	-	const	-	-	-	-	main	-	-	-
 84	NOTE	verb hdmirx_audio_stop: after the DAC is off, also in power saving	-	-	-	const	-	tracking off as above	-	-	main	-	-	-

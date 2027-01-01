@@ -74,6 +74,7 @@
 #define EV_RUNCLK 5u /* SVC_PANEL: phase 08 has its result (k_get_clock) */
 #define EV_A0     6u /* SVC_PANEL: a deferred AUX read was posted by INT1 */
 #define EV_JOB    7u /* SVC_PANEL: side job step (its timer or the next pass) */
+#define EV_HOST   2u /* SVC_DDCCI: a transfer at 0x37 ended (svc_ddcci_pass) */
 #define EV_IRQ    2u /* SVC_HDMI: INT0 acknowledged a clock detector interrupt (k_tmds_take) */
 /* SVC_HDMI, posted by SVC_DISP: the picture is on, its latched faults cleared and armed */
 #define EV_DISP_ARMED 3u

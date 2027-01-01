@@ -1228,6 +1228,48 @@ static void far_session(void)
 #endif
 #endif
 
+/*
+ * a message between two ticks (EV_HOST, spec/ddcci/README.md "Fast messages"): served at once, the
+ * tick stays where it was, and what counts ticks does not see it
+ */
+static void between_ticks(void)
+{
+	static const uint8_t set10[] = { 0x84u, 0x03u, 0x10u, 0x00u, 0x2Au, 0x82u };
+	unsigned int i;
+	int left;
+
+	boot(0u);
+	run(1000u);
+	EXPECT(ci, "%s", "no 0x35 host: the slave is at 0x37");
+	store[SV_BRIGHTNESS] = 100u;
+	left = timer;
+	dbgslave_ci_sub = MCCS_HOST_SOURCE;
+	memcpy(dbgslave_ci_buf, set10, sizeof(set10));
+	polled = sizeof(set10);
+	svc_ddcci_run(EV_HOST);
+	EXPECT(store[SV_BRIGHTNESS] == 42u && ddcci.reqs == 1u && timer == left,
+	       "brightness %u, %u requests, %d ms to the tick", store[SV_BRIGHTNESS], ddcci.reqs,
+	       timer);
+	ddcci.held = 0u;
+	for (i = 0u; i < 3u * DDCCI_KNOCK_TICKS; i++) {
+		scl = true;
+		svc_ddcci_run(EV_HOST);
+	}
+	EXPECT(ci && ddcci.knock == 0u, "a knock of %u without a tick", ddcci.knock);
+	/* the turn ends at a tick, not with a message */
+	ddcci.knock = DDCCI_KNOCK_TICKS;
+	ddcci.still = 0u;
+	ddcci.unused = 0u;
+	ddcci.ms = DDCCI_ALONE_MS;
+	svc_ddcci_run(EV_HOST);
+	EXPECT(ci, "%s", "a message ended the turn");
+	/* at 0x35 it is nobody's: the slave is not polled */
+	boot_bench(0u);
+	EXPECT(!ci, "%s", "a 0x35 host in sight");
+	svc_ddcci_run(EV_HOST);
+	EXPECT(!ci && ddcci.mode == SHARE_DBG, "%s", "the turn stays");
+}
+
 int main(void)
 {
 #if HDMI2_IMAGE
@@ -1249,6 +1291,7 @@ int main(void)
 	request_after();
 	dbg_first();
 	open_write();
+	between_ticks();
 	counters();
 	calib_messages();
 #if HDMI2_IMAGE
