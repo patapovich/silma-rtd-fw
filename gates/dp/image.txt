@@ -1,0 +1,25 @@
+WARN BANK1    29076 bytes is above 85 % of the bank 1 budget 32768
+WARN BANK2    30844 bytes is above 85 % of the bank 2 budget 32768
+WARN BANK3    28534 bytes is above 85 % of the bank 3 budget 32768
+WARN BANK4    28284 bytes is above 85 % of the bank 4 budget 32768
+WARN BANK5    28010 bytes is above 85 % of the bank 5 budget 28672
+WARN BANK6    30157 bytes is above 85 % of the bank 6 budget 32768
+WARN BANK7    30352 bytes is above 85 % of the bank 7 budget 32768
+WARN CODE     59043 bytes is above 85 % of the DEBUG bank 0 budget 60928
+INFO DATA     IRAM used up to 0x3F (limit 0x80); IDATA 19 bytes
+INFO XRAM     PSEG 0xE800 + 195 bytes, XSEG 0xE8C3 + 2728 bytes, XFRAME 0xF36B + 58 bytes (limit 5376)
+INFO XABS     14 absolute XDATA objects, all in D700-DFFF
+INFO BLPWM    backlight PWM linked
+INFO LAB      no LAB symbol in this image
+INFO BOOTMARK 0x7000-0x7001 reserved for 55 AA (written by the packer); relocatable code below it ends at 0x696B
+INFO PANEL    0x6F00-0x6FBB, the data of the panel, sum A3F9
+INFO BANK1    0x18000-0x1F193, 29076 bytes (88.7 % of the bank 1 budget 32768, )
+INFO BANK2    0x28000-0x2F87B, 30844 bytes (94.1 % of the bank 2 budget 32768, AUTO osd tile data bank 2026-12-14)
+INFO BANK3    0x38000-0x3EF75, 28534 bytes (87.1 % of the bank 3 budget 32768, auto-decisions.log 2026-12-14 08:57:36 AUTO osd bank 3)
+INFO BANK4    0x48000-0x4EE7B, 28284 bytes (86.3 % of the bank 4 budget 32768, AUTO osd bank 4 2026-12-14)
+INFO BANK5    0x58000-0x5ED69, 28010 bytes (97.7 % of the bank 5 budget 28672, )
+INFO BANK6    0x68000-0x6F5CC, 30157 bytes (92.0 % of the bank 6 budget 32768, )
+INFO BANK7    0x78000-0x7F68F, 30352 bytes (92.6 % of the bank 7 budget 32768, 2026-12-20 (layout L1b growth bank, UP.L1B.MAP); layout L0 2026-12-22 (BL-277, audio))
+INFO CODE     area HICODE 0x8000-0xFCE1 (31970 bytes, above the marker sector)
+INFO CODE     bank 0 0x0000-0xFCE1, 59043 bytes (96.9 % of DEBUG bank 0 budget 60928, 90.8 % of bank 0 limit 65024)
+# gate_image: 0 failures, 8 warnings
