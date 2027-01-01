@@ -3,10 +3,10 @@
 /*
  * Host test of the display PLL verbs of ip/dpll/dpll_mn.c (RL6432) on a fake register space.
  *
- * Absolute checks: the registers the factory firmware writes for four display clocks (
- *), the waits and the order of the steps, and for every clock from 36 to 360 MHz the clock
- * those registers give, in doubles, within one step of the offset. The plan of the first image
- * (loader/first_dplan.c), which drove the panel, has to come out the same.
+ * Absolute checks: the registers the factory firmware writes for four display clocks
+ *, the waits and the order of the steps, and for every clock from 36 to 360 MHz
+ * the clock those registers give, in doubles, within one step of the offset. The plan of the first
+ * image (loader/first_dplan.c), which drove the panel, has to come out the same.
  *
  * ip/dpll/dpll_mn.c is included here with REG8() redirected to reg_mem[].
  */

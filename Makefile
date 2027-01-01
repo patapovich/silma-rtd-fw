@@ -203,8 +203,8 @@ ifneq ($(filter-out 0 1,$(SILMA_VGA))$(words $(SILMA_VGA)),1)
 $(error VGA (SILMA_VGA) must be 0 or 1)
 endif
 ifeq ($(SILMA_VGA),1)
-ifneq ($(filter 1,$(SILMA_DP) $(SILMA_LAB) $(FIRST_ONLY))$(filter 0,$(SILMA_CLK_RUN)),)
-$(error VGA=1 goes with no DP=1, LAB=1 or crystal clock, and with no board that has a first image only (spec/vga/README.md))
+ifneq ($(filter 1,$(SILMA_LAB) $(FIRST_ONLY))$(filter 0,$(SILMA_CLK_RUN)),)
+$(error VGA=1 goes with no LAB=1 or crystal clock, and with no board that has a first image only (spec/vga/README.md))
 endif
 ifeq ($(VGA_OWN),)
 ifneq ($(filter-out link gates trial stand-ins,$(if $(MAKECMDGOALS),$(MAKECMDGOALS),all)),)
@@ -233,9 +233,9 @@ $(error FRAMEMEM=1 goes with no VGA=1, DP=1, LAB=1 or crystal clock)
 endif
 endif
 VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),$(if $(VGA_OWN),$(BDIR),tests/host/boards/vga_emu))
-# 1: the image can receive a second HDMI connector (lib/hdmi2_image.h HDMI2_IMAGE; its files: the condition `debug mem` of
+# 1: the image can receive a second HDMI connector (lib/hdmi2_image.h HDMI2_IMAGE; its files: the condition `mem` of
 # spec/build/modules.tsv)
-HDMI2_ON := $(if $(MEM_NW),$(filter 1,$(DEBUG)))
+HDMI2_ON := $(if $(MEM_NW),1)
 
 # flash layout (spec/update/layout.md): l0 = the image's home bank is bank 0 (every bench image so far); l1b = home
 # bank 1 behind the fixed loader of bank 0, the HDCP key sector at 0xBF000 (decision D16). Own folder (-l1b); an
@@ -258,6 +258,11 @@ FRAMES_OWN := $(if $(filter yes,$(shell $(PYTHON) tools/board_spec.py frames $(C
 FRAMES ?= $(FRAMES_OWN)
 ifneq ($(filter-out 0 1,$(FRAMES))$(words $(FRAMES)),1)
 $(error FRAMES must be 0 or 1)
+endif
+ifeq ($(SILMA_DP)-$(SILMA_VGA),1-1)
+ifneq ($(DEBUG)$(LAYOUT)$(FRAMES),0l1b1)
+$(error DP=1 VGA=1, three inputs in one image, is a release image of the layout L1b with FRAMES=1: no other has the room (spec/vga/README.md "Builds"))
+endif
 endif
 VARIANT := $(BOARD)$(if $(filter 1,$(DEBUG)),-debug)$(if $(filter 1,$(SILMA_LAB)),-lab)$(if $(filter 1,$(SILMA_DP)),-dp)$(if $(filter 1,$(SILMA_VGA)),-vga)$(if $(filter $(MEM_OWN),$(SILMA_FRAMEMEM)),,$(if $(filter 1,$(SILMA_FRAMEMEM)),-mem,-nomem))$(if $(filter 0,$(SILMA_CLK_RUN)),-xtal)$(if $(filter l1b,$(LAYOUT)),-l1b)$(if $(filter $(FRAMES_OWN),$(FRAMES)),,$(if $(filter 1,$(FRAMES)),-frames,-noframes))$(addprefix -audio-,$(AUDIO_TRY))$(addprefix -,$(BL_TRY))$(addprefix -,$(PANEL_TRY))$(addprefix -id-,$(ACCEPT_ID))
 export VARIANT
@@ -663,7 +668,7 @@ regs:
 # (tests/host/test_loader.py builds in its own; two builds at once need one each).
 LDR_B     ?= build/loader-$(BOARD)
 LDR_CSRCS := loader/ldr_main.c loader/ldr_flash.c loader/ldr_flport.c lib/upd_boot.c lib/upd_rec.c lib/upd_log.c \
-	lib/upd_pkg.c lib/upd_inst.c lib/upd_flash.c lib/upd_keys.c lib/crc32.c lib/xcopy.c hal/clk.c hal/clk_pll.c
+	lib/upd_pkg.c lib/upd_inst.c lib/upd_inflate.c lib/upd_flash.c lib/upd_keys.c lib/crc32.c lib/xcopy.c hal/clk.c hal/clk_pll.c
 LDR_ASRCS := loader/ldr_vectors.s loader/ldr_crt0.s
 LDR_CFLAGS := -mmcs51 --model-large --std-c11 --opt-code-size -I. -Ichip/$(CHIP) -I$(BDIR) \
 	-DSILMA_DEBUG=0 -DSILMA_LAB=0 -DSILMA_CLK_RUN=1 -DSILMA_BL_PWM=0 -DSILMA_DP=0 -DSILMA_BOARD_$(BOARD)=1 -DSILMA_LAYOUT_L1B=1
@@ -940,7 +945,7 @@ compile-rl6432 compile-rl6492: compile-%: $(GEN)/dbg_tables.h $(CFG)
 # without a table form stops the build (gen_seq.py names the row and the rule); the committed chip/$(CHIP)/seq_tables.c
 # and .h must equal a fresh generation (--check). The sequencer lib/seq.c is linked (appended after the kernel, HAL
 # and interrupt modules), the tables right after it (linked whole since their first caller, dptx_init)
-SEQ_SPEC := $(wildcard spec/chip/*/seq/*.tsv) $(REGS_SPEC) $(NW_SPEC) $(NW_PINS) chip/$(CHIP)/fields.h $(wildcard kernel/isr_*.c) \
+SEQ_SPEC := $(wildcard spec/chip/*/seq/*.tsv spec/chip/*/field_*.tsv) $(REGS_SPEC) $(NW_SPEC) $(NW_PINS) chip/$(CHIP)/fields.h $(wildcard kernel/isr_*.c) \
 	kernel/tick.s chip/$(CHIP)/seq_tables.c chip/$(CHIP)/seq_tables.h $(wildcard $(foreach s,dp vga mem hdmi2,chip/$(CHIP)/seq_tables_$(s).[ch]))
 $(GEN)/seq_tables.json: $(SEQ_SPEC) tools/gen_seq.py tools/gen_never_write.py tools/gen_regs.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1095,7 +1100,7 @@ OSD_SPEC := spec/osd/font_12x18.txt spec/osd/palette.tsv spec/osd/pages.tsv spec
 # stay complete. The variants and the gate self-test's cases share one run per tree.
 OSD_PAGE_READS := budget.toml toolchain.lock $(REGS_SPEC) $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/keys/hints.tsv \
 	spec/menu/values.tsv spec/osd/char_cmd.tsv spec/osd/font_inter_metrics.tsv spec/osd/row_cmd.tsv \
-	spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/window_fields.tsv $(wildcard hw/panels/*.conf)
+	spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv spec/osd/window_fields.tsv $(wildcard hw/panels/*.conf)
 # a second board ($(3)): its chip's register table instead of this board's
 OSD_PAGE_CHECK = $(if $(3),SILMA_BOARD=$(3) SILMA_PANEL=) SILMA_CACHE_MODE=$(CACHE_MODE) SILMA_CACHE_DIR=$(SILMA_CACHE_DIR) $(PYTHON) \
 	tools/build_cache/check_cache.py --python --name osd-page$(1) --input '$(filter-out $(CFG),$^) \
@@ -1157,7 +1162,7 @@ dbgcmds:
 # outputs, listed so that an edit of one re-runs the check
 KEYS_SPEC := spec/keys/keysets.tsv spec/keys/timing.tsv spec/keys/hints.tsv $(BOARDS:%=hw/boards/%.conf) hw/tested.conf spec/osd/menu.tsv \
 	spec/menu/values.tsv spec/menu/consumers.tsv lib/key_event.h lib/key_timing.h tests/host/key_sets.h \
-	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv \
+	tests/host/menu_pages.h spec/osd/menu_dp.tsv spec/osd/menu_audio.tsv spec/osd/menu_hdmi.tsv spec/osd/menu_mem.tsv spec/osd/menu_hdmi2.tsv \
 	$(wildcard spec/board/*_mem_never_write.tsv) hw/schema.conf $(wildcard spec/chip/*/boot.tsv)
 $(GEN)/keys.ok: $(KEYS_SPEC) tools/gen_keys.py tools/target.py tools/board_spec.py tools/silmalib/conf.py tools/silmalib/values.py tools/osd_design.py tools/style/cfmt.py $(CFG)
 	@mkdir -p $(GEN)
@@ -1516,6 +1521,9 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_svc_ddcci
 	$(HT)/test_svc_ddcci_audio
 	$(HT)/test_svc_ddcci_dp
+	$(HT)/test_svc_ddcci_hdmi2
+	$(HT)/test_svc_ddcci_three
+	$(HT)/test_svc_input_three
 	$(HT)/test_svc_calib
 	$(HT)/test_svc_start
 	$(HT)/test_svc_start_second
@@ -1670,6 +1678,16 @@ host-test: $(HT)/test_svc_ddcci_dp
 $(HT)/test_svc_ddcci_dp: $(HT)/test_svc_ddcci_audio
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_DP=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
+# with the select of a second HDMI connector (lib/hdmi2_image.h)
+host-test: $(HT)/test_svc_ddcci_hdmi2
+$(HT)/test_svc_ddcci_hdmi2: $(HT)/test_svc_ddcci_audio
+	$(HOSTCC) $(HOSTCFLAGS) -DHDMI2_IMAGE=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+
+# with the DP receiver and the analog input
+host-test: $(HT)/test_svc_ddcci_three
+$(HT)/test_svc_ddcci_three: $(HT)/test_svc_ddcci_audio
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -DSILMA_VGA=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
+
 # with the codes of the analog input
 $(HT)/test_svc_ddcci_vga: $(HT)/test_svc_ddcci_audio
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_VGA=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
@@ -1730,7 +1748,7 @@ $(HT)/test_bootrec: tests/host/test_bootrec.c lib/bootrec_calc.c lib/bootrec_cal
 
 # the firmware update core (spec/update/) on a fake NOR part with power cuts, against packages and live slot bytes of
 # tools/fwpkg.py (UPD_FULL=1 cuts every program and erase instead of a sample)
-UPD_SRCS := lib/upd_flash.c lib/upd_keys.c lib/upd_pkg.c lib/upd_inst.c lib/upd_log.c lib/upd_boot.c lib/upd_rec.c \
+UPD_SRCS := lib/upd_flash.c lib/upd_keys.c lib/upd_pkg.c lib/upd_inst.c lib/upd_inflate.c lib/upd_log.c lib/upd_boot.c lib/upd_rec.c \
 	lib/crc32.c lib/xcopy.c
 $(HT)/upd/new.slmp: tests/host/gen_upd_vectors.py tools/fwpkg.py spec/update/format.tsv $(FLASH_SPEC)
 	@mkdir -p $(HT)/upd
@@ -1851,7 +1869,7 @@ $(HT)/test_phase_window: tests/host/test_phase_window.c lib/phase_window.c lib/p
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_phase_window.c lib/phase_window.c
 $(HT)/test_svc_mem: tests/host/test_svc_mem.c svc/svc_mem.c svc/svc.h ip/mem/frame_mem.h lib/phase_window.c lib/phase_window.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DSVC_RX_REPLUG=1 -DHDMI2_IMAGE=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 -DSVC_RX_REPLUG=1 -DHDMI2_IMAGE=1 -o $@ tests/host/test_svc_mem.c lib/phase_window.c
 $(HT)/test_svc_fields: tests/host/test_svc_fields.c svc/svc_fields.c svc/svc.h svc/svc_disp_int.h svc/svc_vrr.h ip/scaler/scaler.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_svc_fields.c
@@ -1885,11 +1903,19 @@ $(HT)/test_vga_auto: tests/host/test_vga_auto.c ip/vga/vga_auto.c ip/vga/vga.h i
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_vga_auto.c lib/vga_adj.c lib/vga_clk.c lib/vga_store.c lib/xcopy.c
 
-$(HT)/test_svc_vga: tests/host/test_svc_vga.c svc/svc_vga.c svc/svc_input_vga.c svc/svc.h ip/in/in.h lib/mode_policy.c lib/mode_policy.h \
-		lib/input_image.h $(PAIR_DIR)/panel_profile.c lib/panel.h $(HTHDRS)
+$(HT)/test_svc_vga: tests/host/test_svc_vga.c svc/svc_vga.c svc/svc_input.c svc/svc.h ip/in/in.h lib/mode_policy.c lib/mode_policy.h \
+		lib/input_image.h $(PAIR_DIR)/panel_profile.c lib/panel.h $(BDIR)/dp/menu_cfg.h variant/dp/ip/osd/osd_tiles.h $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_svc_vga.c lib/mode_policy.c lib/long_div.c lib/work_arena.c lib/xcopy.c \
-		$(PAIR_DIR)/panel_profile.c -lm
+	$(HOSTCC) -I$(BDIR)/dp -Ivariant/dp $(HOSTCFLAGS) $(HT_VGA) -o $@ tests/host/test_svc_vga.c lib/mode_policy.c lib/long_div.c lib/work_arena.c \
+		lib/xcopy.c lib/tmds_rate.c $(PAIR_DIR)/panel_profile.c -lm
+
+# the input service of an image with HDMI, the DP receiver and the analog input
+host-test: $(HT)/test_svc_input_three
+$(HT)/test_svc_input_three: tests/host/test_svc_input_three.c svc/svc_input.c lib/xcopy.c lib/tmds_rate.c svc/svc.h kernel/k.h ip/in/in.h \
+		lib/input_image.h $(BDIR)/dp/menu_cfg.h variant/dp/ip/osd/osd_tiles.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -I$(BDIR)/dp -Ivariant/dp $(HOSTCFLAGS) $(HT_VGA) -DSILMA_DP=1 -o $@ tests/host/test_svc_input_three.c lib/xcopy.c \
+		lib/tmds_rate.c lib/long_div.c lib/work_arena.c
 
 # the panel's data as a block and their check at start (spec/edp/panel_block.md), for the board of the build and for the RTD2556T's
 PANEL_BLOCK_TEST = tests/host/test_panel_block.c svc/svc_panel_data.c svc/svc_panel_int.h lib/work_arena.c lib/long_div.h lib/panel.h lib/records.h \
@@ -1998,7 +2024,7 @@ $(HT)/test_disp_sleep: tests/host/test_disp_sleep.c svc/svc_disp_sleep.c svc/svc
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_disp_sleep.c
 # the clock part of the power saving: block clocks, M2PLL and delay loops, in order
-$(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h svc/svc_cec.h ip/cec/cec.h hal/clk.h hal/delay.h ip/edp/edp.h kernel/k.h $(HTHDRS)
+$(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h svc/svc_cec.h svc/svc_upd.h ip/cec/cec.h hal/clk.h hal/delay.h ip/edp/edp.h kernel/k.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_clk_sleep.c
 # the display colour stage verbs on a register model of the gamma table port and the gain / offset port

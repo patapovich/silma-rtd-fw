@@ -18,6 +18,7 @@ Chips: `rl6492/` (RTD2556VD, the PCB800869) and `rl6432/` (RTD2556T, trial image
 |---|---|
 | `<chip>/seq/` | the init sequences and the manifest of their step tables (`seq.md`) |
 | `<chip>/never_write.tsv` | registers and values no image writes: the ISP recovery path (`R1.*`), the panel side (`M1A.*`), the receiver (`M1B.*`). The rules of pins are a board's, `spec/board/<board>_never_write.tsv` |
+| `rl6492/field_values.tsv`, `rl6492/field_inputs.tsv` | what each field value of a step table means and why it is right, and the quantities the computed ones come from (`seq.md`, "What a value means") |
 | `rl6492/audio.tsv` | times of the audio output (`tools/gen_audio_cfg.py`) |
 | `<chip>/debug/` | what the debug slave may read, and what a DEBUG image may poke; lists for the panel, LAB, DP and infrared images in folders below it |
 | `rl6492/irq.tsv` | every interrupt source: vector, enables, flag, clear path, priority, M0 state |

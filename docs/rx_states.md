@@ -38,7 +38,12 @@ stateDiagram-v2
     RXS_LOST --> RXS_SLEEP: the same in power saving with the display clock stopped
     RXS_WAIT_CLK --> RXS_SLEEP: no clock, power saving with the display clock stopped
     RXS_SLEEP --> RXS_PHY: a look every 500 ms or at a key wake: groups up, receiver init, a stable clock
+    RXS_WAIT_CLK --> RXS_PWR: the other HDMI connector's turn (images with two)
 ```
+
+An image with a second HDMI connector runs the same machine for the connector in use. The turn passes to the other one in `RXS_WAIT_CLK`, or in any
+state after a select of the menu; the set-up then starts from `RXS_PWR`, without a new low time of the hot plug
+(`rx_port_*` in `svc/svc_hdmi.c`, spec/board/rtd2556t_97.md "Which connector is shown"). A sleeping receiver changes the connector at each look.
 
 The check `tests/host/test_state_docs.py` (make host-test) fails when a state of the header is missing here or a
 state the code enters (`rx_go(RXS_...)`) has no arrow into it.

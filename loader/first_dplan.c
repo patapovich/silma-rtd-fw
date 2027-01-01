@@ -20,10 +20,9 @@
 #define DP_LAST_LESS 150u        /* spec/video/disp_plan.tsv: the last line is so much shorter */
 
 /* the display PLL */
-#define DP_PLL_LOW \
-	142000000UL           /* the lowest PLL clock; between two clocks the factory tells apart */
-#define DP_PLL_STEP 3579545UL /* crystal 14.31818 MHz / 4 */
-#define DP_PLL_WANT 3355823UL /* the step x 15 / 16, so that the offset has room */
+#define DP_PLL_LOW  142000000UL /* the lowest PLL clock; the factory's: 140.75 */
+#define DP_PLL_STEP 3579545UL   /* crystal 14.31818 MHz / 4 */
+#define DP_PLL_WANT 3355823UL   /* the step x 15 / 16, so that the offset has room */
 #define DP_DIV_MAX  2u
 #define DP_LOOP     0x7Au
 #define DP_M_LOOP1  0x2Fu /* the loop's charge pump goes up by one from here on */

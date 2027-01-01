@@ -3,8 +3,8 @@
 /*
  * Host test: the display plan of the input look (loader/first_dplan.c) gives line length, frame
  * and sync delay of the plan the other board proved (lib/mode_policy.c, lib/disp_plan.c), the PLL
- * registers of the factory firmware's rule, and a length and a correction that hold
- * against the same sums in floating point. The file is taken in whole, for its static parts.
+ * registers of the factory firmware's rule, and a length and a correction that
+ * hold against the same sums in floating point. The file is taken in whole, for its static parts.
  */
 #include <math.h>
 #include <string.h>
@@ -44,7 +44,7 @@ static const struct {
 	{ "640x480", 800, 525, 640, 480, 143, 34, 25175 },
 };
 
-/* what the factory firmware writes for a display clock (emulated) */
+/* what the factory firmware writes for a display clock */
 static const struct {
 	uint32_t khz;
 	uint8_t m, loop, div;

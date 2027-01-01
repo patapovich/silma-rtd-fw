@@ -20,7 +20,7 @@
 /* highest rate code that is judged, 192 kHz (spec/audio/README.md A4) */
 #define AUDIO_CODE_TOP 9u
 
-/* audio_play_range answers: the field values of the DAC clock register (A12) */
+/* audio_play_range() answers: the field values of the DAC clock register (A12) */
 #define AUDIO_RANGE_LOW  0u /* up to 64 kHz */
 #define AUDIO_RANGE_MID  1u /* up to 128 kHz */
 #define AUDIO_RANGE_HIGH 2u /* above 128 kHz */

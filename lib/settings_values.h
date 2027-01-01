@@ -232,10 +232,17 @@ extern const uint8_t CODE sv_saved[SV_COUNT];
 #define SV_CAPS_VGA ""
 #endif
 
-/* the code of the input beside HDMI: the analog one, or the DP receiver */
-#if SILMA_VGA_IN
+/* the codes of the inputs beside HDMI: the DP receiver, the analog one, a second connector */
+#if SILMA_THREE_IN
+#define SV_INPUT2_CODE 0x0Fu
+#define SV_INPUT3_CODE 0x01u
+#define SV_CAPS_INPUT2 "0F 01"
+#elif SILMA_VGA_IN
 #define SV_INPUT2_CODE 0x01u
 #define SV_CAPS_INPUT2 "01"
+#elif HDMI2_IMAGE
+#define SV_INPUT2_CODE 0x12u
+#define SV_CAPS_INPUT2 "12"
 #else
 #define SV_INPUT2_CODE 0x0Fu
 #define SV_CAPS_INPUT2 "0F"
@@ -319,7 +326,7 @@ extern const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER + SILMA_C
 extern const uint8_t CODE sv_input_source_code[1u];
 #endif
 #if !SILMA_HDMI_ONLY
-extern const uint8_t CODE sv_input_source_code[2u];
+extern const uint8_t CODE sv_input_source_code[2u + SILMA_THREE_IN];
 #endif
 #if SILMA_AUDIO_OUT
 extern const uint8_t CODE sv_audio_mute_code[2u];

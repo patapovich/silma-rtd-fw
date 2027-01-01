@@ -30,10 +30,10 @@
 
 /*
  * power.md P9: the receiver may switch its power groups off. A DP build shares the PHY group with
- * its own receiver, so there only while no source is attached to the USB-C port (a constant 1 in
- * the other builds)
+ * its own receiver, so there only while no source is attached to the USB-C port, and an image with
+ * the analog input only without its syncs (a constant 1 in the other builds)
  */
-#define RX_MAY_SLEEP ((rxp.st & RXPW_DARK) != 0u && svc_dp_away != 0u)
+#define RX_MAY_SLEEP ((rxp.st & RXPW_DARK) != 0u && SVC_INPUTS_AWAY)
 
 struct rx_pwr {
 	uint16_t t_nosig; /* HPD on or the loss of a published timing: the no-signal origin */

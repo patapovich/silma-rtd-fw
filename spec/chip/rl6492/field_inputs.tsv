@@ -1,0 +1,70 @@
+name	value	unit	meaning
+DP_REF_MHZ	27	MHz	reference clock of the lock search, not the crystal
+IOSC_MHZ	28	MHz	internal oscillator, the clock of the CC and PD blocks
+US_PER_MS	1000	us	microseconds in a millisecond
+DP_RBR_MBPS	1620	Mb/s	lane rate RBR
+DP_HBR_MBPS	2700	Mb/s	lane rate HBR
+DP_HBR2_MBPS	5400	Mb/s	lane rate HBR2
+LOCK_BITS_PER_CLK	20	bits	line bits per recovered clock
+LOCK_WINDOW_RBR	50	clocks	count window of the lock search at RBR, in reference clocks
+LOCK_WINDOW_HBR	100	clocks	the same at HBR
+LOCK_WINDOW_HBR2	50	clocks	the same at HBR2
+LOCK_COUNT_RBR	DP_RBR_MBPS * LOCK_WINDOW_RBR / (LOCK_BITS_PER_CLK * DP_REF_MHZ)	clocks	recovered clocks in that window at RBR
+LOCK_COUNT_HBR	DP_HBR_MBPS * LOCK_WINDOW_HBR / (LOCK_BITS_PER_CLK * DP_REF_MHZ)	clocks	recovered clocks in that window at HBR
+LOCK_COUNT_HBR2	DP_HBR2_MBPS * LOCK_WINDOW_HBR2 / (LOCK_BITS_PER_CLK * DP_REF_MHZ)	clocks	recovered clocks in that window at HBR2
+LOCK_BAND_RBR	112	band	oscillator band the lock search starts from at RBR
+LOCK_BAND_HBR	80	band	the same at HBR and HBR2
+ADAPT_WAIT_NS	4480	ns	adaptation starts this long after the oscillator
+ADAPT_TICK_NS	640	ns	tick of that wait
+EQ_LE_MIN	24	steps	lowest step of the linear equalizer
+EQ_LE_START	16	steps	start step of the linear equalizer
+EQ_SERVO_START	16	steps	start value of the servo
+EQ_TAP0_START	21	steps	start value of feedback tap 0
+EQ_TAP0_MAX	27	steps	highest feedback tap 0
+EQ_TAP1_MIN	10	steps	lowest feedback tap 1, negative side
+EQ_TAP2_MAX	6	steps	highest feedback tap 2
+EQ_TAP2_MIN	6	steps	lowest feedback tap 2, negative side
+EQ_TAP3_MAX	3	steps	highest feedback tap 3
+EQ_TAP3_MIN	3	steps	lowest feedback tap 3, negative side
+EQ_TAP4_MAX	3	steps	highest feedback tap 4
+EQ_TAP4_MIN	3	steps	lowest feedback tap 4, negative side
+EQ_TAP0_LEVEL	10	steps	tap 0 below this lets the slicer level rise
+EQ_SERVO_DIV	40	clocks	symbol clocks per update of the servo
+EQ_VTH_DIV	15	updates	tap updates per update of the slicer level
+EQ_TAP_DIV	10	clocks	symbol clocks per update of the taps
+PD_EDGES_BUSY	3	edges	edges in the idle window that make the line busy
+PD_IDLE_US	20	us	idle window
+PD_IDLE_CLK	PD_IDLE_US * IOSC_MHZ	clocks	idle window in block clocks
+PD_IDLE_BITS_RESET	5	bits	idle bits before a hard reset counts
+PD_TX_GAP_US	63	us	gap before a transmit
+PD_RX_GAP_US	6	us	gap after a message
+PD_RX_PULSE_CLK	3	clocks	shortest pulse the receiver takes
+PD_RX_BIT_MAX_CLK	114	clocks	longest bit time taken, 246 kb/s
+PD_RX_FAST_KBPS	500	kb/s	bit rate of the shortest bit time taken
+PD_RX_BIT_CLK	96	clocks	fixed bit time of the receiver, 292 kb/s
+PD_RX_HALF_WIN_CLK	24	clocks	half-bit window on each side
+PD_TX_BIT_CLK	94	clocks	bit time of the transmitter, 298 kb/s
+PD_PREAMBLE_BITS	64	bits	preamble
+PD_TX_HOLD_US	8	us	line held low after the last bit
+PD_TX_START_CLK	100	clocks	first low of the preamble, 3.6 us
+PD_TICK_US	10	us	unit of the PD timeouts
+PD_RX_TIMEOUT_US	2000	us	longest reception
+PD_ACK_TIMEOUT_US	1000	us	wait for the acknowledgment
+CC_GLITCH_UNITS	3	units	CC deglitch: 3 us, then 300 us
+CC_ATTACH_MS	110	ms	attach debounce
+CC_DETACH_MS	10	ms	detach debounce
+CC_SINK_MS	64	ms	a dual role port offers itself as a sink
+CC_FSM_GLITCH_MS	10	ms	deglitch of the attach state machine
+CC_HOLD_100US	10	100 us	hold time before a change of state
+VADC_CLK_DIV	5	-	ADC clock divider: 5.6 MHz
+VADC_SETTLE_CLK	96	clocks	settle time after a channel change
+VADC_RESULTS	2	results	results before a level counts
+VBUS_ON_CODE	161	codes	VBUS threshold in ADC codes, 3.8 V
+VCMP_LEVEL_MV	360	mV	VBUS comparator threshold at its input
+VCMP_BASE_MV	250	mV	threshold of code 0
+VCMP_STEP_MV	5	mV	threshold step
+AUX_AVE_START	24	cycles	place in the preamble where the average starts
+AUX_PRECHARGE_EDGES	9	edges	precharge edges before the preamble
+AUX_HALF_BIT_CLK	13	clocks	half bit time by hand, not used while it is measured
+DPCD_SYMBOL_ERRORS	0x00210	addr	DPCD address of the first symbol error count
+PD_RX_BIT_MIN_CLK	IOSC_MHZ * US_PER_MS / PD_RX_FAST_KBPS	clocks	shortest bit time taken

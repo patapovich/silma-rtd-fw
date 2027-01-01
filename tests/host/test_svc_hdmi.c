@@ -1305,6 +1305,20 @@ static void rx_to_sleep(void)
 	fake_script("hdmirx_clkdet_count", gone, 1u);
 	fake_script("k_tmds_take", unstable, 2u);
 	pump(EV_IRQ);
+#if HDMI2_IMAGE
+	/* the turns of two connectors come between: the end alone (test_port_auto()) */
+	fake_script("svc_disp_sleep", dark, 1u);
+	seen = 0u;
+	for (i = 0u; i < T_MAX_EVENTS / 2u && fake_find("svc_clk_sleep", 0u) < 0; i++) {
+		fake_now = (uint16_t)(fake_now + pending_ms());
+		fake_forget();
+		seen = 0u;
+		svc_hdmi_run(EV_TIMER);
+	}
+	EXPECT(before("chip_pwr_down", "svc_clk_sleep") && pending_ms() == T_SLEEP_MS, "%s",
+	       "P9, P10: asleep, with the next look");
+	return;
+#endif
 	fake_now = (uint16_t)(fake_now + T_NOSIG_MS);
 	fake_forget();
 	seen = 0u;
@@ -4801,12 +4815,195 @@ static bool called_with(const char *verb, int from, uint16_t arg)
 	return i >= 0 && fake_call_at((uint16_t)i)->arg[0] == arg;
 }
 
-static void ask_port(uint8_t p)
+static void ask_select(uint8_t sel)
 {
 	fake_forget();
 	seen = 0u;
-	svc_hdmi_port = p;
+	svc_input_select(sel);
 	svc_hdmi_run(EV_RX_PORT);
+}
+
+static void ask_port(uint8_t p)
+{
+	ask_select((uint8_t)(p + SVC_INPUT_HDMI));
+}
+
+#define T_STAY_MS 1500 /* RX_PORT_STAY_MS and RX_PORT_LOOK_MS of svc/svc_hdmi.c */
+#define T_TURN_MS 250
+#define T_NOBODY  2u /* no connector has a source */
+
+static unsigned int swaps; /* what run_ports() has seen: turns, */
+static int swap_at;        /* the time of the first one, */
+static bool saves;         /* power saving, */
+static bool cards;         /* the no signal card, */
+static bool lows;          /* a hot-plug line pulled low */
+static bool sleeps;        /* and the receiver put to sleep with the panel */
+
+/*
+ * the timers of up to @ms with a source at connector @src only, until a picture is published. The
+ * clock is there without its interrupt: found at the end of a turn at the latest. Return: the time
+ */
+static int run_ports(int ms, uint8_t src)
+{
+	static const uint16_t none[] = { 0u };
+	const uint16_t clock[] = { count_for_rate() };
+	int spent = 0;
+	int t;
+	int at;
+
+	swaps = 0u;
+	saves = false;
+	cards = false;
+	lows = false;
+	sleeps = false;
+	seen = 0u; /* the wait that runs, also one a test has looked at */
+	while (spent < ms && !SVC_IN_HDMI.known) {
+		t = pending_ms();
+		EXPECT(t > 0, "%s", "the receiver has a timer at every step");
+		if (t <= 0)
+			break;
+		spent += t;
+		fake_now = (uint16_t)(fake_now + t);
+		fake_forget();
+		seen = 0u;
+		fake_script("hdmirx_clkdet_count", RX_PORT3 == src ? clock : none, 1u);
+		svc_hdmi_run(EV_TIMER);
+		if (swaps == 0u)
+			swap_at = spent;
+		swaps += fake_count("hdmirx_port_select");
+		saves |= posted_to(SVC_PANEL, EV_PNL_SAVE, 0u);
+		cards |= posted_to(SVC_OSD, EV_OSD_NOSIG, 0u);
+		sleeps |= fake_find("svc_clk_sleep", 0u) >= 0;
+		for (at = 0; (at = fake_find("board_hdmi_hpd", (uint16_t)at)) >= 0; at++)
+			lows |= fake_call_at((uint16_t)at)->arg[0] == 0u;
+	}
+	return spent;
+}
+
+/* a start with a source at connector @src, up to its picture or for @ms */
+static int start_ports(int ms, uint8_t src)
+{
+	hdmirx_on_port3 = 0;
+	svc_hdmi_sel = SVC_INPUT_AUTO;
+	svc_hdmi_named = SVC_NAMED_HDMI;
+	SVC_IN_HDMI.known = false;
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	svc_hdmi_run(EV_START);
+	return run_ports(ms, src);
+}
+
+/* the source of the connector in use goes */
+static void source_goes(void)
+{
+	static const uint16_t unstable[] = { CLKDET_IRQ_UNSTABLE, 0u };
+	static const uint16_t gone[] = { 0u };
+
+	fake_forget();
+	seen = 0u;
+	fake_script("hdmirx_clkdet_count", gone, 1u);
+	fake_script("k_tmds_take", unstable, 2u);
+	pump(EV_IRQ);
+}
+
+/* the select on auto: the receiver goes to the connector that has a source, and stays there */
+static void test_port_auto(void)
+{
+	static const uint16_t dark[] = { 1u };
+	int t;
+
+	(void)start_ports(4000, SVC_NAMED_HDMI);
+	EXPECT(SVC_IN_HDMI.known && swaps == 0u && !RX_PORT3 && svc_hdmi_named == SVC_NAMED_HDMI,
+	       "auto, a source at the first connector: %u turns", swaps);
+
+	t = start_ports(4000, SVC_NAMED_HDMI2);
+	EXPECT(SVC_IN_HDMI.known && RX_PORT3 && swaps == 1u && !saves && !lows,
+	       "auto, a source at the second one: known %u, %u turns", SVC_IN_HDMI.known, swaps);
+	EXPECT(t > T_STAY_MS && svc_hdmi_named == SVC_NAMED_HDMI2 && svc_hdmi_sel == SVC_INPUT_AUTO,
+	       "the second one after %d ms: named, the select stays auto", t);
+
+	/* from a picture: the source is waited for, then the other connector is looked at */
+	source_goes();
+	EXPECT(!SVC_IN_HDMI.known && RX_PORT3, "%s", "its source goes: no turn at once");
+	t = run_ports(4000, SVC_NAMED_HDMI);
+	EXPECT(SVC_IN_HDMI.known && !RX_PORT3 && swaps == 1u && t > T_STAY_MS && !saves && !lows &&
+		       svc_hdmi_named == SVC_NAMED_HDMI,
+	       "then the first one: after %d ms, %u turns", t, swaps);
+	source_goes();
+	(void)run_ports(4000, SVC_NAMED_HDMI);
+	EXPECT(SVC_IN_HDMI.known && !RX_PORT3 && swaps == 0u, "%s",
+	       "a source that comes back at once: no turn");
+
+	/* nobody: the card, the saving at their times over the turns; asleep each look is a turn */
+	fake_script("svc_disp_sleep", dark, 1u);
+	source_goes();
+	t = run_ports(T_NOSIG_MS - 200, T_NOBODY);
+	EXPECT(cards && !saves && swaps >= 1u, "nobody: the card, no saving in %d ms, %u turns", t,
+	       swaps);
+	(void)run_ports(1000, T_NOBODY);
+	EXPECT(saves && sleeps, "%s", "nobody: the panel saves, the receiver sleeps");
+	t = run_ports(10 * T_SLEEP_MS, T_NOBODY);
+	EXPECT(swaps >= (unsigned int)t / (T_SLEEP_MS + 2u * T_SLEEP_LOOK_MS) && !lows,
+	       "asleep: %u turns in %d ms", swaps, t);
+	(void)run_ports(4000, RX_PORT3 ? SVC_NAMED_HDMI : SVC_NAMED_HDMI2);
+	EXPECT(SVC_IN_HDMI.known, "%s", "asleep: a source at the other connector wakes it");
+
+	/* a hot-plug pulse in the middle of a set-up: its low time, whatever the set-up was for */
+	(void)start_ports(T_STAY_MS, T_NOBODY);
+	while (swaps == 0u)
+		(void)run_ports(1, T_NOBODY);
+	replug(1u);
+	EXPECT(fake_count("hdmirx_phy_init") == 0u, "%s", "a pulse in a set-up: no step of it");
+	svc_hdmi_run(EV_TIMER);
+	while ((t = pending_ms()) >= 0 && t < (int)T_HPD_LOW_MS) {
+		fake_now = (uint16_t)(fake_now + t);
+		svc_hdmi_run(EV_TIMER);
+	}
+	EXPECT(t == (int)T_HPD_LOW_MS, "a pulse in a set-up: low for %d ms", t);
+}
+
+/*
+ * one connector selected: the other one gets a turn only when the no-signal time is over, and a
+ * picture there puts the select back to auto (spec/power/power.md D4)
+ */
+static void test_port_selected(void)
+{
+	(void)start_ports(4000, SVC_NAMED_HDMI);
+	ask_select(SVC_INPUT_HDMI2);
+	EXPECT(!SVC_IN_HDMI.known && RX_PORT3 && svc_hdmi_named == SVC_NAMED_HDMI2, "%s",
+	       "the second one selected: at once, with its name");
+	(void)run_ports(4000, SVC_NAMED_HDMI);
+	EXPECT(swaps == 1u && swap_at >= T_STAY_MS && swap_at <= T_STAY_MS + T_WAIT_CLK_MS,
+	       "a selected connector is waited for: %u turns, the first after %d ms", swaps,
+	       swap_at);
+	EXPECT(cards && !saves, "its no signal card %u, the panel stays lit %u", cards, !saves);
+	EXPECT(SVC_IN_HDMI.known && !RX_PORT3 && svc_hdmi_sel == SVC_INPUT_AUTO &&
+		       svc_hdmi_named == SVC_NAMED_HDMI,
+	       "then the picture of the other one: select %u", svc_hdmi_sel);
+
+	ask_select(SVC_INPUT_HDMI);
+	EXPECT(SVC_IN_HDMI.known && fake_count("hdmirx_port_select") == 0u, "%s",
+	       "the connector that is shown selected: the picture stays");
+	ask_select(SVC_INPUT_AUTO);
+	EXPECT(SVC_IN_HDMI.known && fake_count("hdmirx_port_select") == 0u, "%s",
+	       "auto again: the picture stays");
+
+	/* auto with nothing shown: the other connector's turn is near */
+	ask_select(SVC_INPUT_HDMI2);
+	svc_input_select(SVC_INPUT_AUTO); /* the timer of the set-up under way stays */
+	svc_hdmi_run(EV_RX_PORT);
+	(void)run_ports(4 * T_TURN_MS, SVC_NAMED_HDMI);
+	EXPECT(!RX_PORT3 && swaps == 1u, "%s", "auto after a selected one without a source");
+
+	/* the one whose short turn runs is selected: from now on it is waited for */
+	(void)start_ports(T_STAY_MS + T_TURN_MS / 2, T_NOBODY);
+	EXPECT(RX_PORT3, "%s", "a turn of the second one");
+	svc_input_select(SVC_INPUT_HDMI2); /* the timer of its turn stays */
+	svc_hdmi_run(EV_RX_PORT);
+	(void)run_ports(2 * T_STAY_MS, SVC_NAMED_HDMI);
+	EXPECT(swap_at >= T_STAY_MS && !saves, "selected in its turn: the first turn after %d ms",
+	       swap_at);
 }
 
 /*
@@ -4859,19 +5056,25 @@ static void test_port(void)
 	       "the port that is received already: the picture stays");
 
 	rx_to_sleep();
-	ask_port(1u);
-	EXPECT(fake_count("hdmirx_port_select") == 1u && pending_ms() == T_SLEEP_MS &&
-		       fake_find("chip_pwr_up_step", 0u) == -1,
-	       "%s", "asleep: the next look is at the new port, at its time");
+	ask_port(RX_PORT3 ^ 1u);
+	EXPECT(pending_ms() == T_SLEEP_MS && fake_find("chip_pwr_up_step", 0u) == -1, "%s",
+	       "asleep: the next look at its time, no groups before it");
+	p = RX_PORT3;
+	(void)run_ports(T_SLEEP_MS, T_NOBODY);
+	at = RX_PORT3;
+	EXPECT(at != p, "%s", "asleep: the next look is at the new port");
 
-	hdmirx_on_port3 = 0;
-	fake_reset();
-	seen = 0u;
-	script_source(count_for_rate());
-	svc_hdmi_run(EV_START);
-	ask_port(1u);
+	(void)start_ports(0, T_NOBODY);
+	svc_input_select(SVC_INPUT_HDMI2);
+	svc_hdmi_run(EV_RX_PORT); /* the timer of the start stays */
 	EXPECT(fake_count("hdmirx_port_select") == 1u, "%s", "a start under way: selected");
-	hdmirx_on_port3 = 0;
+	(void)run_ports(4000, SVC_NAMED_HDMI2);
+	EXPECT(SVC_IN_HDMI.known && RX_PORT3 && swaps == 0u, "%s",
+	       "a start under way: the picture of the selected one");
+
+	test_port_auto();
+	test_port_selected();
+	(void)start_ports(0, T_NOBODY);
 }
 #endif
 

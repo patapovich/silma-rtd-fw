@@ -1643,34 +1643,51 @@ def setting_rows(name):
                  (r['page'] != D.LED_PAGE or D.LEDS))
 
 
-ENUM_SETTINGS = setting_rows('menu.tsv') + (setting_rows(D.MEM_OVER) if D.MEMORY else ())
+ENUM_SETTINGS = setting_rows('menu.tsv') + (setting_rows(D.MEM_OVER) if D.MEM_OVER in D.OVERS else ())
 SCAN_ROW = ('details', 'Scan')
 ENUM_ROWS = (('details', 'Polarity'), SCAN_ROW, ('system', 'Panel ID')) + ENUM_SETTINGS
-# rows an input variant (osd_design.INPUTS) adds to both: the DP build's details Input names the shown input, never
-# a dash, and its menu / Input is the input select (Auto | HDMI | USB-C, a setting the menu changes; spec/osd/
-# README.md "Input rows in DP builds")
+# rows an input variant (osd_design.INPUTS) or a board with a second HDMI connector adds to both: details Input names the shown
+# input, never a dash, and menu / Input is the input select (Auto and the inputs, a setting the menu changes; spec/osd/README.md
+# "Input rows in DP builds", "Input rows with a second HDMI connector")
 AUDIO_ENUM_ROWS = setting_rows('menu_audio.tsv')
-DP_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'), ('refused', 'HDMI'))
-INPUT_ENUM_ROWS = {'dp': DP_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
+NAMED_ENUM_ROWS = (('menu', 'Input'), ('details', 'Input'), ('refused', 'HDMI'))
+INPUT_ENUM_ROWS = {'dp': NAMED_ENUM_ROWS + AUDIO_ENUM_ROWS, 'audio': AUDIO_ENUM_ROWS}
+# the overlay files with those rows: the input names in the order of SVC_NAMED_* (svc/svc.h), each with its C name part
+INPUT_NAMES = {'menu_dp.tsv': (('HDMI', 'HDMI'), ('USB-C', 'USB_C')),
+               D.HDMI2_OVER: (('HDMI', 'HDMI'), ('Mini HDMI', 'MINI_HDMI'))}
 # rows of an input variant that show a fact, with a dash like ENUM_ROWS (README.md "Row VRR of the page Signal")
 VRR_ROW = ('details', 'VRR')
 INPUT_FACT_ROWS = {'audio': (VRR_ROW,)}
 
 
+def input_names(data):
+    """the INPUT_NAMES of the data's menu, () with one input"""
+    path = data['menu_path']
+    mine = [n for f, n in INPUT_NAMES.items() if not isinstance(path, str) and f in {os.path.basename(x) for x in path}]
+    if len(mine) > 1:
+        raise PageError('two overlay files name the inputs: %r' % (path,))
+    return mine[0] if mine else ()
+
+
+def input_enum_rows(data):
+    """the enum rows that the inputs of the data's menu add"""
+    return INPUT_ENUM_ROWS.get(data.get('inputs'), NAMED_ENUM_ROWS if input_names(data) else ())
+
+
 def enum_rows_of(data):
     """ENUM_ROWS of the data's input variant"""
-    return ENUM_ROWS + INPUT_ENUM_ROWS.get(data.get('inputs'), ()) + INPUT_FACT_ROWS.get(data.get('inputs'), ())
+    return ENUM_ROWS + input_enum_rows(data) + INPUT_FACT_ROWS.get(data.get('inputs'), ())
 
 
 def enum_settings_of(data):
     """ENUM_SETTINGS of the data's input variant"""
-    return ENUM_SETTINGS + INPUT_ENUM_ROWS.get(data.get('inputs'), ())
+    return ENUM_SETTINGS + input_enum_rows(data)
 
 
-# rows whose label is a choice (osd_design.label_choices: a live line's choices column), per input variant, with the C
-# name part of the row's value record: the DP signal card's label names the shown input, HDMI | USB-C in the order of
-# OSD_PG_INPUT_* (spec/osd/README.md "Input rows in DP builds"); the one-input header names it OSD_PG_ROW_ABSENT
-INPUT_LABEL_ROWS = {'dp': {('signal', 'HDMI'): 'SIGNAL_INPUT'}}
+# rows whose label is a choice (osd_design.label_choices: a live line's choices column) in a menu with input names, with the C
+# name part of the row's value record: the signal card's label names the shown input, in the order of OSD_PG_INPUT_*
+# (spec/osd/README.md "Input rows in DP builds"); the one-input header names it OSD_PG_ROW_ABSENT
+INPUT_LABEL_ROWS = {('signal', 'HDMI'): 'SIGNAL_INPUT'}
 # label choice rows of every variant: the refused card's range row (design:refusal-card), its label the refused fact in
 # the order of OSD_PG_RANGE_* (range_names; svc/svc_osd_live.c picks it)
 REFUSED_RANGE = ('refused', 'Accepts')
@@ -1680,7 +1697,8 @@ RANGE_FORMS = (('Timing', 'TIMING'), ('Accepts', 'LINE'), ('Accepts', 'REFRESH')
 
 def label_rows_of(data, page):
     """[(row number, row, C name part)] of the label choice rows of @page; the spec and INPUT_LABEL_ROWS must agree"""
-    mine = INPUT_LABEL_ROWS.get(data.get('inputs'), {})
+    names = [n for n, _ in input_names(data)]
+    mine = INPUT_LABEL_ROWS if names else {}
     out = []
     for num, r in enumerate(D.load_menu(data['menu_path'], page, D.RELEASE_VERSION)):
         if not D.label_choices(r) or 'label_forms' in r:
@@ -1693,9 +1711,9 @@ def label_rows_of(data, page):
             continue
         if (page, r['label']) not in mine:
             raise PageError('%s / %r: label choices without an INPUT_LABEL_ROWS name' % (page, r['label']))
-        if D.label_choices(r) != ['HDMI', 'USB-C']:
-            raise PageError('%s / %r label choices %r: the input names need HDMI|USB-C' % (page, r['label'],
-                                                                                         D.label_choices(r)))
+        if D.label_choices(r) != names:
+            raise PageError('%s / %r label choices %r: the input names need %s' % (page, r['label'], D.label_choices(r),
+                                                                                   '|'.join(names)))
         out.append((num, r, mine[(page, r['label'])]))
     return out
 
@@ -1929,7 +1947,8 @@ def nosig_defs(data):
     rows = D.load_menu(data['menu_path'], 'nosig', D.RELEASE_VERSION)
     forms = rows[0]['label_forms']
     hint = [n for n, r in enumerate(rows) if ('nosig', r['label']) in HIDE_ROWS]
-    if forms not in (['HDMI', 'Settings'], ['HDMI', 'USB-C', 'HDMI/USB-C', 'Settings']) or bool(hint) != (len(forms) > 2):
+    names = [n for n, _ in input_names(data)]  # an input chosen: its name; Auto: a text for all; the reset card
+    if forms[-1] != 'Settings' or (forms[:-2] != names if names else forms[:-1] != ['HDMI']) or bool(hint) != bool(names):
         raise PageError('no signal card: forms %r, last line %r' % (forms, hint))
     return ['#define %-33s %du' % ('OSD_PG_NOSIG_AUTO', len(forms) - 2),
             '#define %-33s %du' % ('OSD_PG_NOSIG_RESET', len(forms) - 1),
@@ -1939,38 +1958,34 @@ def nosig_defs(data):
 def input_name_defs(data):
     """the input rows of the other input variants as OSD_PG_ROW_ABSENT (code tests them as constants: svc/
     svc_osd_live.c, svc/svc_osd.c), and in a variant with the details Input row the choice index of each
-    input name (choices HDMI | USB-C; svc/svc_input.c checks them against SVC_INPUT_*)"""
+    input name (INPUT_NAMES; svc/svc_input.c and svc/svc_hdmi.c check them against SVC_NAMED_*)"""
     mine = enum_rows_of(data)
     out = ['#define %-33s 0xFFu /* a row of another input variant only */' % 'OSD_PG_ROW_ABSENT']
     seen = []
-    for rows in (DP_ENUM_ROWS, (VRR_ROW,)):  # the rows code tests; no code asks for the rows of the page Audio
+    for rows in (NAMED_ENUM_ROWS, (VRR_ROW,)):  # the rows code tests; no code asks for the rows of the page Audio
         for page, label in rows:
             name = enum_row_name(page, label)
             if (page, label) not in mine and name not in seen:
                 seen.append(name)
                 out.append('#define OSD_PG_ROW_%-22s OSD_PG_ROW_ABSENT' % name)
-    mine_labels = INPUT_LABEL_ROWS.get(data.get('inputs'), {})
-    for rows in INPUT_LABEL_ROWS.values():
-        for (page, label), name in rows.items():
-            if name in seen:
-                continue
-            seen.append(name)
-            if (page, label) in mine_labels:
-                num = [n for n, r, _ in label_rows_of(data, page) if r['label'] == label]
-                if len(num) != 1:
-                    raise PageError('%s / %r: no label choice row in the menu' % (page, label))
-                out.append('#define OSD_PG_ROW_%-22s %du' % (name, num[0]))
-            else:
-                out.append('#define OSD_PG_ROW_%-22s OSD_PG_ROW_ABSENT' % name)
+    inputs = input_names(data)
+    for (page, label), name in INPUT_LABEL_ROWS.items():
+        if inputs:
+            num = [n for n, r, _ in label_rows_of(data, page) if r['label'] == label]
+            if len(num) != 1:
+                raise PageError('%s / %r: no label choice row in the menu' % (page, label))
+            out.append('#define OSD_PG_ROW_%-22s %du' % (name, num[0]))
+        else:
+            out.append('#define OSD_PG_ROW_%-22s OSD_PG_ROW_ABSENT' % name)
     names = [(p, lb) for p, lb in mine if lb == 'Input' and p == 'details']
     if names:
         sets = set()
         for page, label in names:
             r = [x for x in D.load_menu(data['menu_path'], page, D.RELEASE_VERSION) if x['label'] == label]
             sets.add(tuple(c for c in r[0]['choices'].split('|') if c))
-        if sets != {('HDMI', 'USB-C')}:
-            raise PageError('details Input choices %r: the input names need HDMI|USB-C' % sorted(sets))
-        out += ['#define %-33s %du' % (n, v) for n, v in (('OSD_PG_INPUT_HDMI', 0), ('OSD_PG_INPUT_USB_C', 1))]
+        if sets != {tuple(n for n, _ in inputs)}:
+            raise PageError('details Input choices %r: the input names need %s' % (sorted(sets), '|'.join(n for n, _ in inputs)))
+        out += ['#define %-33s %du' % ('OSD_PG_INPUT_' + c, v) for v, (_n, c) in enumerate(inputs)]
     return out
 
 
@@ -3265,6 +3280,8 @@ def gen_tile_files(data):
 #define OSD_PG_SEC_ROWS      %(srows)du
 /* a load begins no step later in its handler call, ms [spec/osd/driver.tsv load_pass_ms] */
 #define OSD_PG_LOAD_PASS_MS  %(st)du
+/* ms of its pass before that call that are free [spec/osd/driver.tsv load_late_ms] */
+#define OSD_PG_LOAD_LATE_MS  %(sl)du
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES   %(least)du
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
@@ -3458,7 +3475,7 @@ void osd_row_runs(uint8_t XDATA *dst, uint16_t at, uint8_t n, uint8_t look) BANK
            gms=int(data['style']['slider_glide_ms']),
            barat='\n'.join('#define OSD_PG_BAR_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(BAR_FIELDS).items()),
            spos='\n'.join('#define OSD_PG_GLYPH_%-6s %du' % (p + '01'[a], GLYPH_DIGITS + i)
-                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, st=G.driver_items()['load_pass_ms'], srows=SEC_ROWS, smax=nsec, lmax=list_max(progs),
+                          for i, (p, a) in enumerate(D.SLIDER_TILES)), n=npool, so=step_out, st=G.driver_items()['load_pass_ms'], sl=G.driver_items()['load_late_ms'], srows=SEC_ROWS, smax=nsec, lmax=list_max(progs),
            sinkm=(1 << SEC_BANK_SHIFT) - 1, bankat=SEC_BANK_SHIFT,
            secat='\n'.join('#define OSD_PG_SEC_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(SEC_FIELDS).items()),
            valat='\n'.join('#define OSD_PG_VAL_AT_%-8s %du' % (k.upper(), v) for k, v in field_at(VALUE_FIELDS).items()),

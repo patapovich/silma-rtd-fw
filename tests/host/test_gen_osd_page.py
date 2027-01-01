@@ -638,7 +638,9 @@ def test_line_table():
             # the first glyph slots of the page are the line's alone, and its cells draw nothing in the program
             assert min(p['index'].values()) >= sc.line.n
             assert all(c[2] == D.CLEAR_RAMP for r in sc.rows for c in r['cells'] if c[0] == 't' and c[1][0] == D.LINE_TILE)
-    spec = {(r['page'], r['label']) for i in D.INPUTS for r in D.read_menu(D.load_all(inputs=i, memory=True)['menu_path'], 2)}
+    # every menu of an input variant or a board; the row Input comes from one overlay at a time
+    menus = [(i, (D.MEM_OVER,)) for i in D.INPUTS] + [(None, D.BOARD_OVERS)]
+    spec = {(r['page'], r['label']) for i, own in menus for r in D.read_menu(D.load_all(inputs=i, own=own)['menu_path'], 2)}
     lone = {k for k in data['lines'] if k[0] != D.LINE_ANY} - spec
     assert not lone and {k[1] for k in data['lines'] if k[0] == D.LINE_ANY} <= {l for _p, l in spec}, lone
 

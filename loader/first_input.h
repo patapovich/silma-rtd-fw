@@ -279,7 +279,7 @@ void first_rxdrop_pass(uint16_t now, uint8_t seen);
 #define FIRST_LANE_GREEN 2u
 #define FIRST_LANE_CLOCK 3u
 
-/* 290 MHz, the highest count (26.984 kHz each) first_rxphy_lock has values for */
+/* 290 MHz, the highest count (26.984 kHz each) of first_rxphy_lock */
 #define FIRST_RXPHY_TOP 10742u
 
 /**

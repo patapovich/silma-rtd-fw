@@ -5,12 +5,12 @@
  * svc/svc_dp.c is to the DP receiver. It starts the input once the HDMI receiver's init has run
  * (its power group holds the analog blocks too), looks at it once per main loop pass, and gives
  * each new description the verdict of the receiver policy (design:refusal-facts). An accepted
- * timing goes to the input service (svc/svc_input_vga.c) as svc_in_vga with EV_IN_TIMING; a loss
+ * timing goes to the input service (svc/svc_input.c) as svc_in_vga with EV_IN_TIMING; a loss
  * parks a shown picture at once and is told after VGA_HOLD_MS, so a source that changes its mode
  * leaves no card in between.
  *
- * No event and no timer: the kernel calls svc_dp_pass(), the pass of the input beside HDMI, in
- * each of its passes; an image has one such input.
+ * No event and no timer: the kernel calls svc_vga_pass() in each of its passes, after the DP
+ * receiver's in an image that has both.
  */
 #include "svc/svc.h"
 #include "ip/ddc/ddc.h" /* ddc_vga_edid() */
@@ -61,7 +61,7 @@ static struct svc_vga_state {
 	struct mode_decision dec;
 } XDATA svc_vga;
 
-uint8_t XDATA svc_dp_away;
+uint8_t XDATA svc_vga_away;
 
 /* the facts of svc_in_vga an analog signal leaves open */
 static void vga_facts(void)
@@ -218,23 +218,23 @@ void svc_vga_put(uint8_t code, uint8_t v) BANKED
 }
 
 /**
- * svc_dp_rx_up() - the HDMI receiver's init has run: the input group has its power
+ * svc_vga_rx_up() - the HDMI receiver's init has run: the input group has its power
  *
  * Context: main.
  */
-void svc_dp_rx_up(void) BANKED
+void svc_vga_rx_up(void) BANKED
 {
 	svc_vga.rx_up = 1u;
 }
 
 /**
- * svc_dp_rx_off() - the HDMI receiver switches the input group off now (power.md P9)
+ * svc_vga_rx_off() - the HDMI receiver switches the input group off now (power.md P9)
  *
  * The analog blocks lie in it: they go first. The next look of the receiver brings both back
- * (svc_dp_rx_up()). Also asked when the group is off already.
+ * (svc_vga_rx_up()). Also asked when the group is off already.
  * Context: main.
  */
-void svc_dp_rx_off(void) BANKED
+void svc_vga_rx_off(void) BANKED
 {
 	svc_vga.rx_up = 0u;
 	if (svc_vga.phase != VP_RUN)
@@ -244,11 +244,11 @@ void svc_dp_rx_off(void) BANKED
 }
 
 /**
- * svc_dp_pass() - one main loop pass of the analog input
+ * svc_vga_pass() - one main loop pass of the analog input
  *
  * Context: main (the kernel's pass, after the services).
  */
-void svc_dp_pass(void) BANKED
+void svc_vga_pass(void) BANKED
 {
 	if (svc_vga.edid == 0u) {
 		svc_vga.edid = 1u;
@@ -272,7 +272,7 @@ void svc_dp_pass(void) BANKED
 	}
 	svc_input_vga_pass();
 	(void)in_vga_lock_step();
-	svc_dp_away = in_vga_away();
+	svc_vga_away = in_vga_away();
 	if (in_vga_kept() != svc_vga.kept) {
 		svc_vga.kept = in_vga_kept();
 		svc_set_vga();

@@ -39,6 +39,7 @@ def check(cond, msg):
 
 def header_values(board, lay):
     """the generated header names the layout's values, no more and no fewer"""
+    lay = {k: v for k, v in lay.items() if k != 'board_loader'}      # for the packer alone (package.md UP.P.CODER)
     hdr = open(os.path.join(ROOT, 'build', 'board', board, 'upd_layout.h')).read()
     got = {m.group(1).lower(): int(m.group(2), 0) for m in re.finditer(r'#define UPDL_(\w+) (0x[0-9A-Fa-f]+|\d+)UL', hdr)}
     check(got == lay, '%s: upd_layout.h values differ from the layout: %s' % (board, sorted(

@@ -6,6 +6,8 @@
   * LZSS round trip: empty, one byte, a run (overlapping matches), random bytes, code-like bytes, a match of exactly
     the longest length, a match at the window's far end; the decoder refuses a distance before the record start and
     a match past the raw length
+  * deflate round trip of the same bytes, a match 32 KB back; the decoder refuses a stream cut short, one with a byte behind it and
+    another raw length; the coder of a board follows its oldest loader (UP.P.DEFLATE)
   * pack / parse / unpack round trip; every refusal: a bank outside the live slot, the home bank not first, code past
     a bank's code end (0xFDFF in layout L1b, bank 5 whole; lower in a bank a live slot ends inside), more than the
     largest number of banks, a package larger than the smaller staging slot, a broken magic, CRC, length, record
@@ -70,6 +72,18 @@ def main():
     check(refused(lambda: fwpkg.lzss_decode(bytes([0x01, 0x41, 0x00, 0x0F]), 4)),
           'match past the raw length')
 
+    cases['far32'] = bytes(rng.randrange(256) for _ in range(32000)) * 2
+    for name, data in cases.items():
+        enc = fwpkg.deflate_encode(data)
+        check(fwpkg.deflate_decode(enc, len(data)) == (data, len(enc)), 'deflate round trip %s' % name)
+        check(refused(lambda: fwpkg.deflate_decode(enc[:-1], len(data))), 'deflate %s: a stream cut short' % name)
+        check(fwpkg.deflate_decode(enc + b'\0', len(data))[1] == len(enc), 'deflate %s: a byte behind the stream' % name)
+        check(refused(lambda: fwpkg.deflate_decode(enc, len(data) + 1)), 'deflate %s: raw length too high' % name)
+        check(not data or refused(lambda: fwpkg.deflate_decode(enc, len(data) - 1)), 'deflate %s: raw length too low' % name)
+    check(len(fwpkg.deflate_encode(cases['far32'])) < 33000, 'a match 32000 bytes back is found')
+    check([fwpkg.coder_of(dict(lay, board_loader=v)) for v in (1, 2, 3, 4)] == ['lzss', 'lzss', 'deflate', 'deflate'], 'coder of a board')
+    check(fwpkg.coder_of(fwpkg.layout('rtd2556t_97')) == 'lzss', 'the boards with a loader 1 get packages it can unpack')
+
     # the variant byte: the panel's number above the variant; an image of panel 0 has the byte it always had
     check([fwpkg.variant_byte(v, 0) for v in range(4)] == [0, 1, 2, 3] and fwpkg.variant_byte(3, 1) == 0x13, 'variant byte')
     check(all(fwpkg.split_variant(fwpkg.variant_byte(v, p)) == {'variant': v, 'panel': p} for v in range(16) for p in range(16)),
@@ -80,7 +94,7 @@ def main():
     banks = [(1, area(rng, 5000, fwpkg.code_end(lay, 1) + 1 - F['code_start'])),
              (5, area(rng, 3000, fwpkg.code_end(lay, 5) + 1 - F['code_start'])),
              (6, area(rng, 100, fwpkg.code_end(lay, 6) + 1 - F['code_start']))]
-    p = fwpkg.pack(meta(), common, banks, lay)
+    p = fwpkg.pack(meta(), common, banks, lay, coder='lzss')
     info = fwpkg.parse(p, lay)
     img = info['image']
     check(img['n'] == 3 and [r['bank'] for r in img['rows']] == [1, 5, 6], 'bank rows')
@@ -93,13 +107,21 @@ def main():
           'unpack bank 5')
     check(live[1][F['hdr_at']:F['hdr_at'] + img['size']] == h and live[5][F['hdr_at']:0x8000] == b'\xff' * 0x1000,
           'header in the home bank only')
-    stored = fwpkg.pack(meta(), common, banks, lay, lz=False)
+    stored = fwpkg.pack(meta(), common, banks, lay, coder='stored')
     check(fwpkg.unpack(stored, lay) == live and len(stored) > len(p), 'stored records give the same bytes')
+
+    z = fwpkg.pack(meta(), common, banks, lay, coder='deflate')
+    zi = fwpkg.parse(z, lay)
+    check(fwpkg.unpack(z, lay) == live and len(z) < len(p), 'deflate records give the same bytes in fewer (%d, %d)' % (len(z), len(p)))
+    check(zi['min_loader'] == F['loader_deflate'] and fwpkg.parse(stored, lay)['min_loader'] == 1, 'only deflate records need loader 3')
+    check(zi['image']['id'] == img['id'], 'the coder does not change the image id')
+    check({r['method'] for r in zi['records']} <= {F['method_deflate'], F['method_stored']}, 'record methods')
+    check(fwpkg.pack(meta(), common, banks, lay) == (z if fwpkg.coder_of(lay) == 'deflate' else p), 'the coder is the board\'s when none is named')
 
     # a code area from 0x7000 (UP.P.LOW): only behind the home bank, and a package that needs loader 2
     low = banks[1][1]
     low = [banks[0], (5, area(rng, 33000, len(low) + 0x1000), F['code_low']), banks[2]]
-    q = fwpkg.pack(meta(), common, low, lay)
+    q = fwpkg.pack(meta(), common, low, lay, coder='lzss')
     qi = fwpkg.parse(q, lay)
     check([r['start'] for r in qi['image']['rows']] == [0x8000, 0x7000, 0x8000] and qi['records'][2]['addr'] == 0x7000,
           'code area from 0x7000: row and record')

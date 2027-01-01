@@ -1,5 +1,5 @@
 # Firmware update formats (spec/update/package.md, boot.md): the image header of the live slot, the update package
-# of a staging slot, the LZSS coding of its records and the boot record log. One source for the loader and updater
+# of a staging slot, the coding of its records and the boot record log. One source for the loader and updater
 # (tools/gen_consts.py -> lib/upd_fmt.h) and for the packer and host tool (tools/fwpkg.py reads this file). No
 # hardware value: every row is a Silma format choice. Byte order: most significant byte first, as every
 # multi-byte field in Silma (coding rule 3). CRC: CRC-32 of IEEE 802.3 (reflected polynomial 0xEDB88320, init and
@@ -59,6 +59,7 @@ rec_off_stored	5	-	(package.md)	record offset: bytes of record data that follow 
 rec_off_method	7	-	(package.md)	record offset: coding of the data (METHOD_*)
 method_stored	0	-	(package.md)	record data are the bytes themselves
 method_lzss	1	-	(package.md UP.P.LZSS)	record data are LZSS coded
+method_deflate	2	-	(package.md UP.P.DEFLATE)	record data are a raw deflate stream (RFC 1951)
 lz_window	4096	-	(package.md UP.P.LZSS)	bytes back a match may reach (12-bit distance - 1)
 lz_min	3	-	(package.md UP.P.LZSS)	shortest match (4-bit length field + LZ_MIN)
 lz_max	18	-	(package.md UP.P.LZSS)	longest match
@@ -82,5 +83,6 @@ slot_b	1	-	(layout.md)	staging slot B
 slot_none	0xFF	-	(boot.md)	no slot (CONFIRMED and BAD records)
 tries	3	-	(boot.md UP.B.TRIES; decision D7)	boots of a new image without CONFIRMED before the fallback
 conf_s	10	s	(boot.md UP.B.CONF; decision D7)	main loop time without the crash path before an image confirms
-loader_version	2	-	(boot.md)	version of the loader of this tree (a package names the lowest it needs)
-loader_low	2	-	(package.md UP.P.LOW)	lowest loader that installs a code area from CODE_LOW; every other package needs version 1
+loader_version	3	-	(boot.md)	version of the loader of this tree (a package names the lowest it needs)
+loader_low	2	-	(package.md UP.P.LOW)	lowest loader that installs a code area from CODE_LOW; every other package without a deflate record needs version 1
+loader_deflate	3	-	(package.md UP.P.DEFLATE)	lowest loader that unpacks METHOD_DEFLATE

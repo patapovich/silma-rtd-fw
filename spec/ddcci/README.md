@@ -167,6 +167,13 @@ MCCS has no code for the plug).
   above). Each can take the picture and give it back.
 - Seen on the board both ways, from HDMI with ddcutil too and from a laptop on USB-C.
 
+An image with the DP receiver and the analog input lists three codes: 11, 0F and 01 (analog video 1), each a select of that input alone, with the
+rules above; the menu's row stands at Auto while 01 is selected (`../vga/README.md` "Which input is shown").
+
+An image with a second HDMI connector (`lib/hdmi2_image.h`) lists 11 = HDMI and 12 = Mini HDMI (MCCS: HDMI 1 and HDMI 2), with the same two rules
+for Get and Set; the select falls back to `auto` by the rule of spec/board/rtd2556t_97.md "Which connector is shown". Messages come over the first
+connector only, so the source at the mini connector cannot ask.
+
 On the RTD2556T board, whose chip is another one with the same slave block, the messages, the values and the share work as written here.
 
 ## Analog input (images with VGA=1)
@@ -181,6 +188,8 @@ These images have two hosts as those with the DP receiver do (row "Channel"), wi
 the place of DDC0. belief: the chip's own switch goes to that channel too when a host writes there (OF-VGA-DDCCI). VCP 0x60 is a
 select there (row "Input") with 01, analog video 1, in the place of 0F: a Get names the input in use, a Set of 11 or 01 asks for
 that input, every other value does nothing. The select is not stored.
+With the DP receiver in the image too there are three hosts, on DDC1, DDC0 and channel 0: the firmware brings the slave back to DDC1 from either of the
+two others, and holds it for a request on any of them. Passed in the emulator with all three asking and setting in turn, each beside every shown input.
 
 ## Desktop hosts
 

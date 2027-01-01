@@ -508,6 +508,8 @@
 #define OSD_PG_SEC_ROWS 2u
 /* a load begins no step later in its handler call, ms [spec/osd/driver.tsv load_pass_ms] */
 #define OSD_PG_LOAD_PASS_MS 3u
+/* ms of its pass before that call that are free [spec/osd/driver.tsv load_late_ms] */
+#define OSD_PG_LOAD_LATE_MS 1u
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 5247u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */

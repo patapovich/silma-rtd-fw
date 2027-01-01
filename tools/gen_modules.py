@@ -18,7 +18,7 @@ Columns of the table:
   variants  the builds that compile it: 'all' or COND
   why       the reason or key (spec, decision, the old Makefile list), free text
 COND is a conjunction of space-separated literals, each optionally negated with '!': debug (DEBUG=1: debug, LAB and
-DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
+DEBUG DP images), lab (LAB=1), dp (DP=1: DEBUG DP and release DP images), vga (VGA=1), twoin (dp or vga: an input beside HDMI), xtal (SILMA_CLK_RUN=0), blpwm (the backlight PWM, spec/backlight.md: no LAB,
 RUN clock; mk/modules.mk stops the build if the Makefile's SILMA_BL_PWM says otherwise), hwpwm (blpwm by a PWM of the
 chip, BLD.METHOD: hal/bl_hw.c; the board's BACKLIGHT is hw-pwm), softpwm (blpwm by the Timer1 handler: hal/bl_pwm.c), coretest (the 8051 core test,
 spec/core_test.md: debug without LAB and DP, = ip/core/core_test.h CORE_TEST_IMAGE; '!coretest' names the other
@@ -42,7 +42,7 @@ release-dp (DP=1 without DEBUG, spec/dp/README.md "Builds"), release-dp-xtal, an
 of a board whose AUDIO is dout, linein or none, compile checks: make audio-configs); release-hwpwm, debug-hwpwm, dp-hwpwm
 and release-dp-hwpwm (BACKLIGHT = hw-pwm, the backlight by a PWM of the chip; LAB and crystal images have no backlight
 PWM, so the choice changes nothing there), rl6432-release-hwpwm / rl6432-debug-none-hwpwm (a board with the RL6432, no
-audio), release-none (a board without audio), and release-vga / release-none-vga / debug-none-vga (VGA=1, the analog input: spec/vga/README.md "Builds"); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_VGA, SILMA_CLK_RUN,
+audio), release-none (a board without audio), and release-vga / release-none-vga / debug-none-vga (VGA=1, the analog input: spec/vga/README.md "Builds"), release-dp-vga (it beside the DP receiver); mk/modules.mk selects its block by MODULES_KEY, which it derives from DEBUG, SILMA_LAB, SILMA_DP, SILMA_VGA, SILMA_CLK_RUN,
 AUDIO, CHIP and BACKLIGHT. --check: the committed
 mk/modules.mk equals a fresh generation (exit 1 otherwise). --print KEY: the lists of one configuration (--layout l1b:
 with the l1b rows).
@@ -62,7 +62,8 @@ KEYS = {   # key -> flags
     'release-none': dict(debug=0, lab=0, dp=0, xtal=0, kind='none'),
     'release-vga': dict(debug=0, lab=0, dp=0, xtal=0, vga=1),
     'release-none-vga': dict(debug=0, lab=0, dp=0, xtal=0, kind='none', vga=1),
-    'debug-none-vga': dict(debug=1, lab=0, dp=0, xtal=0, kind='none', vga=1)}
+    'debug-none-vga': dict(debug=1, lab=0, dp=0, xtal=0, kind='none', vga=1),
+    'release-dp-vga': dict(debug=0, lab=0, dp=1, xtal=0, vga=1)}
 CHIPS = ('rl6432',)   # chips with other modules than the first one: a literal and two configurations each, without audio
 HW = '-hwpwm'   # end of the KEY with BACKLIGHT = hw-pwm (the board's file or the command line; spec/backlight.md BLD.METHOD)
 for _k in ('release', 'debug', 'dp', 'release-dp'):   # the images with the backlight PWM of a board that has the choice
@@ -88,8 +89,9 @@ for _key, _f in KEYS.items():
     _f['dac'], _f['dout'], _f['linein'] = int(_k in ('dac', 'linein')), int(_k == 'dout'), int(_k == 'linein')
     _f['aout'] = int(_f['lab'] == 0 and _k != 'none')   # = SILMA_AUDIO_OUT
     _f['audio'] = int(_f['aout'] == 1 and _f['dp'] == 0)   # the page stream variant/audio/
+    _f['twoin'] = int(_f['dp'] == 1 or _f['vga'] == 1)   # an input beside HDMI (lib/input_image.h SILMA_CI_TWO)
     _f['efeat'] = int(_f['aout'] == 1 or _f['mem'] == 1)   # SILMA_AUDIO_OUT, or svc/svc.h SVC_RX_REPLUG
-LITERALS = ('debug', 'lab', 'dp', 'vga', 'mem', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'efeat', 'dac', 'dout', 'linein',
+LITERALS = ('debug', 'lab', 'dp', 'vga', 'twoin', 'mem', 'xtal', 'blpwm', 'softpwm', 'hwpwm', 'coretest', 'idle', 'audio', 'aout', 'efeat', 'dac', 'dout', 'linein',
             'l1b', 'extras') + CHIPS
 LAYOUT_LITERAL = 'l1b'   # not a KEY flag: lists() takes it as an argument
 STUDY_LITERAL = 'study'   # not a KEY flag: lists() sets it, coretest without layout l1b (= SILMA_STUDY)

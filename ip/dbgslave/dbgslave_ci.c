@@ -59,11 +59,14 @@ static void flags_clear(void)
  * The images with the analog input do the same for the host on its DDC channel (belief: the chip
  * switches to that one too, OF-VGA-DDCCI)
  */
-#if !SILMA_HDMI_ONLY
-#if SILMA_VGA_IN
-#define CH_OTHER DDC_DBG_CH_SEL_CH_SEL_ADC
+#if SILMA_CI_TWO
+#if SILMA_THREE_IN
+/* the slave has left DDC1 for one of the two others */
+#define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) != DDC_DBG_CH_SEL_CH_SEL_DDC1)
+#elif SILMA_VGA_IN
+#define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_ADC)
 #else
-#define CH_OTHER DDC_DBG_CH_SEL_CH_SEL_DDC0
+#define CH_AWAY() (reg_rd(DDC_DBG_CH_SEL_REG) == DDC_DBG_CH_SEL_CH_SEL_DDC0)
 #endif
 
 /*
@@ -102,7 +105,7 @@ static void channel_idle(void)
 {
 	if (ch_hold == 0u) {
 		/* a switch for an address with no byte behind it: no request will end it */
-		if (reg_rd(DDC_DBG_CH_SEL_REG) == CH_OTHER)
+		if (CH_AWAY())
 			ch_hold = CH_ANSWER_POLLS;
 		return;
 	}

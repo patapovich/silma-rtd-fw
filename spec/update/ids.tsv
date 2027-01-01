@@ -1,7 +1,10 @@
 # What an image header and an update package call a board and a chip (spec/update/package.md). The project gives the numbers, as it gives
 # a panel its number (spec/panel/panels.tsv): never given to another one later. The firmware update needs the row of its board.
-name	kind	id	why
-pcb800869	board	1	the first board
-rtd2556t_97	board	2	the next one
-rl6492	chip	1	the chip of the first board
-rl6432	chip	2	the chip of the next one
+# loader: the oldest loader version (format.tsv loader_version) a board of this kind holds in its bank 0. The packer uses no coding a board
+# could not unpack (package.md UP.P.DEFLATE). It goes up only when every such board has got a newer loader over ISP; a new board takes the
+# version of the day.
+name	kind	id	loader	why
+pcb800869	board	1	3	the first board; none holds a loader yet (layout L0), the first it gets is version 3
+rtd2556t_97	board	2	1	the next one; it holds loader 1 since 2026-12-27
+rl6492	chip	1	-	the chip of the first board
+rl6432	chip	2	-	the chip of the next one

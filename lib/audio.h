@@ -43,7 +43,7 @@
 #define AUDIO_DAC_CLK_LOW  0u /* fs up to 64 kHz */
 #define AUDIO_DAC_CLK_MID  1u /* fs up to 128 kHz */
 #define AUDIO_DAC_CLK_HIGH 2u /* fs above 128 kHz */
-/* belief: the range edges of A12 */
+/* the range edges of A12 */
 #define AUDIO_DAC_CLK_LOW_MAX 64000ul
 #define AUDIO_DAC_CLK_MID_MAX 128000ul
 

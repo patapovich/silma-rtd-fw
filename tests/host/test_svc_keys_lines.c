@@ -3,10 +3,10 @@
 /*
  * Host test of svc/svc_keys.c on a board with its keys on two ADC lines (spec/keys/README.md "Keys
  * on two lines"): the board rtd2556t_97, five buttons. Every pair of samples of the two lines gives
- * the key that the factory firmware's windows give (written here a second time) or none;
- * every key gives its events; POWER switches the display off, closes the menu and never reaches it,
- * and wakes a dark display as every key; a second key on the other line gives nothing while the
- * first is held; the reset hold is MENU's.
+ * the key that the factory firmware's windows give (written here a second time)
+ * or none; every key gives its events; POWER switches the display off, closes the menu and never
+ * reaches it, and wakes a dark display as every key; a second key on the other line gives nothing
+ * while the first is held; the reset hold is MENU's.
  */
 #include <stdio.h>
 

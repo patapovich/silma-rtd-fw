@@ -35,6 +35,7 @@ meas_last_lines_max	146	16 B code lines, emu2: the last page step (osd_page_plac
 meas_step64_us	1856	us, emu2: worst page step at 64 B per step (picture page at 180, a step that completes a 180 tile, interrupts taken in the step included); under the 3058 us of page_step_bytes
 meas_last64_us	953	us, emu2: last page step at 64 B per step (osd_page_place + step, picture page at 180); under page_step_us
 load_pass_ms	3	ms after the start of its handler call at which a page load begins no further page program step (EV_OSD_STEP repeats steps until then; at most this + the longest step), so the services, the poll of the USB-C input and the refill of the code cache between two handler calls come fewer times in a load
+load_late_ms	1	ms of the main loop pass before a page load's handler call that do not shorten load_pass_ms; what the services before it took past them does, so no page program step but the first begins load_pass_ms + load_late_ms after the start of the pass: a pass with a panel step (1.35 ms) and an HDMI event (1.11 ms) before the load took 5.2 ms, over the 5 ms of emu2's m1check pb
 text_step_us	1900	us, upper bound of a page step that puts one tile of a text together (osd_text_tile) at 0 / 90 / 270; at 180 the turned tile is meas_page_step_cyc
 meas_text_step_cyc	33253	cycles, emu2: the slowest page step of every page at 0, 90 and 270 (page signal at 90), interrupts not counted, DEBUG DP image
 meas_text_step_lines	109	16 B code lines, emu2: what that step touched

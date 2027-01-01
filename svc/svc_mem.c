@@ -8,6 +8,7 @@
  */
 #include "ip/mem/frame_mem.h"
 #include "ip/scaler/scaler.h"
+#include "kernel/dbg_cmd.h" /* DBG_RX_PORT_* */
 #include "kernel/k.h"
 #include "kernel/kshared.h"
 #include "lib/phase_window.h"
@@ -131,9 +132,11 @@ static void path_ask(void)
 	if (s == 0u)
 		return;
 	k_mem_req = 0u; /* taken: the next one may come */
-	if (HDMI2_IMAGE && s >= K_MEM_REQ_PORT) {
-		svc_hdmi_port_ask(s - K_MEM_REQ_PORT); /* C5 50: not the memory's, only on its way
-							*/
+	if (SILMA_DEBUG && HDMI2_IMAGE && s >= K_MEM_REQ_PORT) {
+		/* C5 50: not the memory's, only on its way: the menu's row Input */
+		s -= K_MEM_REQ_PORT;
+		svc_input_select(s == DBG_RX_PORT_AUTO ? SVC_INPUT_AUTO :
+							 (uint8_t)(s + SVC_INPUT_HDMI));
 		return;
 	}
 	s--;

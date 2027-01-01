@@ -6,7 +6,8 @@
  * receiver service stops the PLL after its power groups went off and starts it before they come up;
  * a key wake starts it before the display clock. In a DP build only while no source is attached to
  * the USB-C port, whose CC and PD block runs from the internal oscillator: an attach is seen
- * without the PLL.
+ * without the PLL. Not while an update session is open (svc/svc_upd.h): a sector CRC takes six
+ * times as long on the crystal, longer than the host waits for it.
  */
 #include "hal/clk.h"
 #include "hal/delay.h"
@@ -15,6 +16,7 @@
 #include "kernel/kshared.h"
 #include "svc/svc.h"
 #include "svc/svc_cec.h"
+#include "svc/svc_upd.h"
 
 /*
  * the crystal profile's delay loops from the RUN profile's: 87698 / 14318 kHz = 6.1,
@@ -28,6 +30,8 @@ static uint16_t XDATA loops_run;
 void svc_clk_sleep(void) BANKED
 {
 	if (k_get_clock() != CLK_PROFILE_RUN || svc_cec_listens())
+		return;
+	if (svc_upd_hold())
 		return;
 	edp_sysclk_xtal();
 	(void)edp_gdiclk_xtal();

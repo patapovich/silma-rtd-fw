@@ -190,6 +190,8 @@
 #define UPD_METHOD_STORED 0u
 /* record data are LZSS coded (spec/update/format.tsv method_lzss) */
 #define UPD_METHOD_LZSS 1u
+/* record data are a raw deflate stream (RFC 1951) (spec/update/format.tsv method_deflate) */
+#define UPD_METHOD_DEFLATE 2u
 /* bytes back a match may reach (12-bit distance - 1) (spec/update/format.tsv lz_window) */
 #define UPD_LZ_WINDOW 4096u
 /* shortest match (4-bit length field + LZ_MIN) (spec/update/format.tsv lz_min) */
@@ -267,11 +269,13 @@
  * version of the loader of this tree (a package names the lowest it needs)
  * (spec/update/format.tsv loader_version)
  */
-#define UPD_LOADER_VERSION 2u
+#define UPD_LOADER_VERSION 3u
 /*
- * lowest loader that installs a code area from CODE_LOW; every other package needs version 1
- * (spec/update/format.tsv loader_low)
+ * lowest loader that installs a code area from CODE_LOW; every other package without a
+ * deflate record needs version 1 (spec/update/format.tsv loader_low)
  */
 #define UPD_LOADER_LOW 2u
+/* lowest loader that unpacks METHOD_DEFLATE (spec/update/format.tsv loader_deflate) */
+#define UPD_LOADER_DEFLATE 3u
 
 #endif

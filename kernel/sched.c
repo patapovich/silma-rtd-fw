@@ -88,6 +88,14 @@ STATIC_ASSERT(TMR_WALK_MS <= 0xFFu, "tmr_next is one byte");
 
 /* k_now16 and k_now32: kernel/tick.s (tick reads without masking Timer2, spec/watchdog.md) */
 
+uint8_t k_pass_from(uint8_t late)
+{
+	uint8_t from = (uint8_t)k_pass_tick;
+	uint8_t took = (uint8_t)((uint8_t)k_now16() - from);
+
+	return (uint8_t)(from + (took > late ? late : took));
+}
+
 void st_put8(uint8_t off, uint8_t v)
 {
 	st_blk[off] = v;
@@ -373,6 +381,7 @@ void k_run(void)
 		raw_events();
 		run_services();
 		svc_dp_pass();  /* the DP receiver's poll (DP build only, svc/svc.h) */
+		svc_vga_pass(); /* the analog input's (VGA=1 only, svc/svc.h) */
 		svc_mem_pass(); /* the frame memory's start (FRAMEMEM=1 only, svc/svc.h) */
 		count_pass();
 		k_checkin = 1;    /* the main loop is alive */
@@ -401,7 +410,7 @@ void k_run(void)
 		 * hold-off runs the loop it always had; and only while no DP source is attached,
 		 * because the pass itself answers the DP link training (svc/svc_dp.c)
 		 */
-		if (K_IDLE_IMAGE && mode == MODE_RUN && svc_dp_away != 0u)
+		if (K_IDLE_IMAGE && mode == MODE_RUN && SVC_INPUTS_AWAY)
 			k_idle();
 	}
 }

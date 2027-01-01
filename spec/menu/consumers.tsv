@@ -11,7 +11,7 @@
 page	label	consumer	store	acts	note
 menu	Brightness	brightness	brightness	-	quick card value; the backlight takes it through svc_bl_brightness() (spec/backlight.md "Release slice")
 picture	Contrast	contrast	contrast	-	the settings store hands the value to the display service (svc_disp_values(), design:colour "Contrast"), written at the next frame change
-menu	Input	input_sel	-	press	DP builds (the row is in menu_dp.tsv alone): svc_input_select() with the choice index, the C5 40 request (spec/osd/README.md "Input rows in DP builds"); no such row in the other builds: the consumer is absent there (tools/gen_keys.py MENU_USE_ABSENT)
+menu	Input	input_sel	-	press	DP builds (the row is in menu_dp.tsv) and a board with a second HDMI connector (menu_hdmi2.tsv): svc_input_select() with the choice index, the request of C5 40 or C5 50 (spec/osd/README.md "Input rows in DP builds", "Input rows with a second HDMI connector"); no such row in the other builds: the consumer is absent there (tools/gen_keys.py MENU_USE_ABSENT)
 menu	Colour mode	colour	colour	-	the settings store hands the choice to the display service (svc_disp_values(), design:colour "Colour presets"; DDC/CI changes it too, VCP 0x14); svc_osd_choice() has the OSD load the name (spec/osd/README.md "Loaded names"); svc/svc_menu.c colour_id[] has the preset id of each choice
 menu	Picture size	aspect	aspect	-	svc_disp_aspect_set() with the id of the choice (spec/video/aspect.md "Values"): a shown picture is planned again, black for the set-up, no new lock
 osd	Rotation	orientation	orientation	-	svc_osd_orient(): only the OSD turns (Amendment 3); all four in every build (spec/osd/README.md "Rotation")

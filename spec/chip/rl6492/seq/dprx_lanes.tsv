@@ -2,51 +2,51 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 1	NOTE	-	-	-	-	const	block: lane receivers of input D0 (DPRX_ pages 17, 1A, 1C); writer ip/dp_rx/dp_lane.c and chip_dp_lanes() of the DP builds. The writes of the factory firmware, run alone in the emulator from the chip's reset values, three link rates and 1, 2 and 4 lanes; the reference build makes the same writes in the same order. Lane bits and lane registers count physical lanes; the lane map (step group "lane map") says which logical lane each carries	-	-	-	main	-	-	-
 2	NOTE	-	-	-	-	const	PHY set-up, once per DP Configure, before the source hears HPD high (the factory firmware makes it on every D0 turn of its source search)	-	-	-	main	-	-	-
 3	W	P1A:0x1A20	-	0xFF	-	const	lane receivers: input pair on and signal detector on per physical lane	-	-	-	main	P1A.20	-	-
-4	W	P1A:0x1A01	-	0x75	-	const	lane receivers: bias, set once at the PHY set-up	-	-	-	main	P1A.01	-	-
-5	W	P1A:0x1A02	-	0x75	-	const	lane receivers: bias, set once at the PHY set-up	-	-	-	main	P1A.02	-	-
-6	W	P1A:0x1A28	-	0x0F	-	const	lane receivers: control, set once at the PHY set-up	-	-	-	main	P1A.28	-	-
-7	W	P17:0x17A0	-	0x60	-	const	adaptive equalizer of physical lane 0: mode, set once at the PHY set-up	-	-	-	main	P17.A0	-	-
-8	W	P17:0x17B0	-	0x60	-	const	adaptive equalizer of physical lane 1: mode, set once at the PHY set-up	-	-	-	main	P17.B0	-	-
-9	W	P17:0x17C0	-	0x60	-	const	adaptive equalizer of physical lane 2: mode, set once at the PHY set-up	-	-	-	main	P17.C0	-	-
-10	W	P17:0x17D0	-	0x60	-	const	adaptive equalizer of physical lane 3: mode, set once at the PHY set-up	-	-	-	main	P17.D0	-	-
-11	W	P17:0x17E0	-	0xB2	-	const	adaptive equalizer of all lanes: loop gains and limits 1 of 13, set once at the PHY set-up	-	-	-	main	P17.E0	-	-
-12	W	P17:0x17E1	-	0x01	-	const	adaptive equalizer of all lanes: loop gains and limits 2 of 13, set once at the PHY set-up	-	-	-	main	P17.E1	-	-
-13	W	P17:0x17E2	-	0x24	-	const	adaptive equalizer of all lanes: loop gains and limits 3 of 13, set once at the PHY set-up	-	-	-	main	P17.E2	-	-
-14	W	P17:0x17E3	-	0x26	-	const	adaptive equalizer of all lanes: loop gains and limits 4 of 13, set once at the PHY set-up	-	-	-	main	P17.E3	-	-
-15	W	P17:0x17E4	-	0x28	-	const	adaptive equalizer of all lanes: loop gains and limits 5 of 13, set once at the PHY set-up	-	-	-	main	P17.E4	-	-
-16	W	P17:0x17E5	-	0x58	-	const	adaptive equalizer of all lanes: loop gains and limits 6 of 13, set once at the PHY set-up	-	-	-	main	P17.E5	-	-
-17	W	P17:0x17FA	-	0x06	-	const	adaptive equalizer of all lanes: loop control, set once at the PHY set-up	-	-	-	main	P17.FA	-	-
-18	W	P17:0x17E6	-	0x3B	-	const	adaptive equalizer of all lanes: loop gains and limits 7 of 13, set once at the PHY set-up	-	-	-	main	P17.E6	-	-
-19	W	P17:0x17E7	-	0x0A	-	const	adaptive equalizer of all lanes: loop gains and limits 8 of 13, set once at the PHY set-up	-	-	-	main	P17.E7	-	-
-20	W	P17:0x17E8	-	0x31	-	const	adaptive equalizer of all lanes: loop gains and limits 9 of 13, set once at the PHY set-up	-	-	-	main	P17.E8	-	-
-21	W	P17:0x17E9	-	0x83	-	const	adaptive equalizer of all lanes: loop gains and limits 10 of 13, set once at the PHY set-up	-	-	-	main	P17.E9	-	-
-22	W	P17:0x17EA	-	0x18	-	const	adaptive equalizer of all lanes: loop gains and limits 11 of 13, set once at the PHY set-up	-	-	-	main	P17.EA	-	-
-23	W	P17:0x17EB	-	0xC3	-	const	adaptive equalizer of all lanes: loop gains and limits 12 of 13, set once at the PHY set-up	-	-	-	main	P17.EB	-	-
+4	W	P1A:0x1A01	-	0x75	-	const	termination codes of physical lanes 0 and 1	-	-	-	main	P1A.01	-	-
+5	W	P1A:0x1A02	-	0x75	-	const	termination codes of physical lanes 2 and 3	-	-	-	main	P1A.02	-	-
+6	W	P1A:0x1A28	-	0x0F	-	const	phase rotators and eye monitor off	-	-	-	main	P1A.28	-	-
+7	W	P17:0x17A0	-	0x60	-	const	equalizer of physical lane 0: loop timer, settled gain	-	-	-	main	P17.A0	-	-
+8	W	P17:0x17B0	-	0x60	-	const	equalizer of physical lane 1: loop timer, settled gain	-	-	-	main	P17.B0	-	-
+9	W	P17:0x17C0	-	0x60	-	const	equalizer of physical lane 2: loop timer, settled gain	-	-	-	main	P17.C0	-	-
+10	W	P17:0x17D0	-	0x60	-	const	equalizer of physical lane 3: loop timer, settled gain	-	-	-	main	P17.D0	-	-
+11	W	P17:0x17E0	-	0xB2	-	const	equalizer, all lanes: what it adapts on, first delays	-	-	-	main	P17.E0	-	-
+12	W	P17:0x17E1	-	0x01	-	const	equalizer, all lanes: delays of the later loops	-	-	-	main	P17.E1	-	-
+13	W	P17:0x17E2	-	0x24	-	const	equalizer, all lanes: loop gains of taps 0 and 1	-	-	-	main	P17.E2	-	-
+14	W	P17:0x17E3	-	0x26	-	const	equalizer, all lanes: loop gains of taps 2 and 3	-	-	-	main	P17.E3	-	-
+15	W	P17:0x17E4	-	0x28	-	const	equalizer, all lanes: loop gains of tap 4 and the servo	-	-	-	main	P17.E4	-	-
+16	W	P17:0x17E5	-	0x58	-	const	equalizer, all lanes: loop gains of the linear part	-	-	-	main	P17.E5	-	-
+17	W	P17:0x17FA	-	0x06	-	const	equalizer, all lanes: precursor gain, offset pace	-	-	-	main	P17.FA	-	-
+18	W	P17:0x17E6	-	0x3B	-	const	equalizer, all lanes: highest tap 0, slicer threshold	-	-	-	main	P17.E6	-	-
+19	W	P17:0x17E7	-	0x0A	-	const	equalizer, all lanes: lowest tap 1	-	-	-	main	P17.E7	-	-
+20	W	P17:0x17E8	-	0x31	-	const	equalizer, all lanes: range of tap 2	-	-	-	main	P17.E8	-	-
+21	W	P17:0x17E9	-	0x83	-	const	equalizer, all lanes: lowest tap 2, highest tap 3	-	-	-	main	P17.E9	-	-
+22	W	P17:0x17EA	-	0x18	-	const	equalizer, all lanes: lowest tap 3, highest tap 4	-	-	-	main	P17.EA	-	-
+23	W	P17:0x17EB	-	0xC3	-	const	equalizer, all lanes: range of tap 4	-	-	-	main	P17.EB	-	-
 24	W	P17:0x17EF	-	0xA0	-	const	adaptive equalizer of all lanes: first tap threshold, run bit per physical lane	-	-	-	main	P17.EF	-	-
-25	W	P17:0x17EC	-	0xA3	-	const	adaptive equalizer of all lanes: loop gains and limits 13 of 13, set once at the PHY set-up	-	-	-	main	P17.EC	-	-
+25	W	P17:0x17EC	-	0xA3	-	const	equalizer, all lanes: dividers of servo and slicer level	-	-	-	main	P17.EC	-	-
 26	W	P17:0x17F8	-	0x00	-	const	adaptive equalizer of all lanes: transition filter of the servo and of the first tap	-	-	-	main	P17.F8	-	-
-27	W	P17:0x17F9	-	0xF3	-	const	adaptive equalizer of all lanes: loop control, set once at the PHY set-up	-	-	-	main	P17.F9	-	-
-28	W	P1A:0x1A16	-	0x1F	-	const	lane receivers: trim, set once at the PHY set-up	-	-	-	main	P1A.16	-	-
-29	W	P1A:0x1A17	-	0x1F	-	const	lane receivers: trim, set once at the PHY set-up	-	-	-	main	P1A.17	-	-
+27	W	P17:0x17F9	-	0xF3	-	const	equalizer, all lanes: range of the slicer level	-	-	-	main	P17.F9	-	-
+28	W	P1A:0x1A16	-	0x1F	-	const	feedback taps of physical lanes 0 and 1 on	-	-	-	main	P1A.16	-	-
+29	W	P1A:0x1A17	-	0x1F	-	const	feedback taps of physical lanes 2 and 3 on	-	-	-	main	P1A.17	-	-
 30	W	P1C:0x1C57	-	0x60	-	const	lock search: adaptation time, adaptation on by hand per physical lane	-	-	-	main	P1C.57	-	-
 31	W	P1A:0x1A04	-	0xFF	-	const	clock recovery: half-rate phase detector and wide temperature range per physical lane	-	-	-	main	P1A.04	-	-
 32	W	P1A:0x1A2A	-	0x04	-	const	clock recovery: oscillator filter per physical lane, loop resistor	-	-	-	main	P1A.2A	-	-
 33	W	P1A:0x1A2C	-	0x00	-	const	lane receivers: common mode level	-	-	-	main	P1A.2C	-	-
-34	W	P1C:0x1C4B	-	0x01	-	const	lane start sequencer: option, set once at the PHY set-up	-	-	-	main	P1C.4B	-	-
-35	W	P1C:0x1C55	-	0xF0	-	const	lock search: option, set once at the PHY set-up	-	-	-	main	P1C.55	-	-
-36	W	P1C:0x1C6D	-	0x01	-	const	lock search of physical lane 0: timing, set once at the PHY set-up	-	-	-	main	P1C.6D	-	-
-37	W	P1C:0x1C6E	-	0x01	-	const	lock search of physical lane 1: timing, set once at the PHY set-up	-	-	-	main	P1C.6E	-	-
-38	W	P1C:0x1C6F	-	0x01	-	const	lock search of physical lane 2: timing, set once at the PHY set-up	-	-	-	main	P1C.6F	-	-
-39	W	P1C:0x1C70	-	0x01	-	const	lock search of physical lane 3: timing, set once at the PHY set-up	-	-	-	main	P1C.70	-	-
+34	W	P1C:0x1C4B	-	0x01	-	const	lane start sequencer: ready timer on	-	-	-	main	P1C.4B	-	-
+35	W	P1C:0x1C55	-	0xF0	-	const	lock search: automatic mode sets the pump current	-	-	-	main	P1C.55	-	-
+36	W	P1C:0x1C6D	-	0x01	-	const	lock search of physical lane 0: count tolerance	-	-	-	main	P1C.6D	-	-
+37	W	P1C:0x1C6E	-	0x01	-	const	lock search of physical lane 1: count tolerance	-	-	-	main	P1C.6E	-	-
+38	W	P1C:0x1C6F	-	0x01	-	const	lock search of physical lane 2: count tolerance	-	-	-	main	P1C.6F	-	-
+39	W	P1C:0x1C70	-	0x01	-	const	lock search of physical lane 3: count tolerance	-	-	-	main	P1C.70	-	-
 40	W	P1C:0x1C4E	-	0x10	-	const	lock search of the clock recovery: run, on per physical lane	-	-	-	main	P1C.4E	-	-
-41	W	P1C:0x1C27	-	0x30	-	const	receive offset calibration of physical lane 0: timing, set once at the PHY set-up	-	-	-	main	P1C.27	-	-
-42	W	P1C:0x1C2F	-	0x30	-	const	receive offset calibration of physical lane 1: timing, set once at the PHY set-up	-	-	-	main	P1C.2F	-	-
-43	W	P1C:0x1C37	-	0x30	-	const	receive offset calibration of physical lane 2: timing, set once at the PHY set-up	-	-	-	main	P1C.37	-	-
-44	W	P1C:0x1C3F	-	0x30	-	const	receive offset calibration of physical lane 3: timing, set once at the PHY set-up	-	-	-	main	P1C.3F	-	-
-45	W	P1C:0x1C28	-	0xEF	-	const	receive offset calibration of physical lane 0: step control, set once at the PHY set-up	-	-	-	main	P1C.28	-	-
-46	W	P1C:0x1C30	-	0xEF	-	const	receive offset calibration of physical lane 1: step control, set once at the PHY set-up	-	-	-	main	P1C.30	-	-
-47	W	P1C:0x1C38	-	0xEF	-	const	receive offset calibration of physical lane 2: step control, set once at the PHY set-up	-	-	-	main	P1C.38	-	-
-48	W	P1C:0x1C40	-	0xEF	-	const	receive offset calibration of physical lane 3: step control, set once at the PHY set-up	-	-	-	main	P1C.40	-	-
+41	W	P1C:0x1C27	-	0x30	-	const	offset calibration, lane 0: delay, linear equalizer code	-	-	-	main	P1C.27	-	-
+42	W	P1C:0x1C2F	-	0x30	-	const	offset calibration, lane 1: delay, linear equalizer code	-	-	-	main	P1C.2F	-	-
+43	W	P1C:0x1C37	-	0x30	-	const	offset calibration, lane 2: delay, linear equalizer code	-	-	-	main	P1C.37	-	-
+44	W	P1C:0x1C3F	-	0x30	-	const	offset calibration, lane 3: delay, linear equalizer code	-	-	-	main	P1C.3F	-	-
+45	W	P1C:0x1C28	-	0xEF	-	const	offset calibration, lane 0: selection, even slicer code	-	-	-	main	P1C.28	-	-
+46	W	P1C:0x1C30	-	0xEF	-	const	offset calibration, lane 1: selection, even slicer code	-	-	-	main	P1C.30	-	-
+47	W	P1C:0x1C38	-	0xEF	-	const	offset calibration, lane 2: selection, even slicer code	-	-	-	main	P1C.38	-	-
+48	W	P1C:0x1C40	-	0xEF	-	const	offset calibration, lane 3: selection, even slicer code	-	-	-	main	P1C.40	-	-
 48a	W	P1A:0x1A30	-	0x47	-	const	lane receivers: supply regulators of the two lane pairs, first stage	the factory writes it with its port set-up, before the training	-	-	main	P1A.30	-	-
 49	W	P1C:0x1C26	-	0x10	-	const	receive offset calibration: by hand or by itself, run per physical lane	-	-	-	main	P1C.26	-	-
 50	NOTE	-	-	-	-	const	lane map, at DP Configure: plug orientation and pin assignment (the factory firmware writes it with every pattern 1 set-up)	-	-	-	main	-	-	-
@@ -117,7 +117,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 115	W	P1A:0x1A23	-	0xA0	-	const	lane receivers: link rate	differs per link rate	-	-	main	P1A.23	-	-
 116	W	P1A:0x1A25	-	0x16	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.25	-	-
 117	W	P1A:0x1A29	-	0x61	-	const	linear equalizer: load and current	differs per link rate	-	-	main	P1A.29	-	-
-118	W	P1A:0x1A26	-	0x63	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.26	-	-
+118	W	P1A:0x1A26	-	0x63	-	const	linear equalizer, physical lanes 2 and 3: load and current	differs per link rate	-	-	main	P1A.26	-	-
 119	W	P1A:0x1A2A	-	0x05	-	const	clock recovery: oscillator filter per physical lane, loop resistor	differs per link rate	-	-	main	P1A.2A	-	-
 120	W	P1C:0x1C51	-	0x70	-	const	clock recovery of physical lane 0: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.51	-	-
 121	W	P1C:0x1C52	-	0x70	-	const	clock recovery of physical lane 1: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.52	-	-
@@ -125,7 +125,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 123	W	P1C:0x1C54	-	0x70	-	const	clock recovery of physical lane 3: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.54	-	-
 124	W	P1C:0x1C5D	-	0xEE	-	const	clock recovery: charge pump current of physical lanes 0 and 1	differs per link rate	-	-	main	P1C.5D	-	-
 125	W	P1C:0x1C5E	-	0xEE	-	const	clock recovery: charge pump current of physical lanes 2 and 3	differs per link rate	-	-	main	P1C.5E	-	-
-126	W	P1C:0x1C4F	-	0xFF	-	const	lock search: crystal as the reference per physical lane	-	-	-	main	P1C.4F	-	-
+126	W	P1C:0x1C4F	-	0xFF	-	const	lock search: fixed reference clock per physical lane	-	-	-	main	P1C.4F	-	-
 127	W	P1C:0x1C67	-	0x00	-	const	lock search: reference count, top bit per physical lane	-	-	-	main	P1C.67	-	-
 128	W	P1C:0x1C63	-	0x31	-	const	lock search of physical lane 0: reference count, low byte	differs per link rate	-	-	main	P1C.63	-	-
 129	W	P1C:0x1C64	-	0x31	-	const	lock search of physical lane 1: reference count, low byte	differs per link rate	-	-	main	P1C.64	-	-
@@ -150,7 +150,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 148	W	P1A:0x1A23	-	0x60	-	const	lane receivers: link rate	differs per link rate	-	-	main	P1A.23	-	-
 149	W	P1A:0x1A25	-	0x15	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.25	-	-
 150	W	P1A:0x1A29	-	0x61	-	const	linear equalizer: load and current	differs per link rate	-	-	main	P1A.29	-	-
-151	W	P1A:0x1A26	-	0x63	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.26	-	-
+151	W	P1A:0x1A26	-	0x63	-	const	linear equalizer, physical lanes 2 and 3: load and current	differs per link rate	-	-	main	P1A.26	-	-
 152	W	P1A:0x1A2A	-	0x06	-	const	clock recovery: oscillator filter per physical lane, loop resistor	differs per link rate	-	-	main	P1A.2A	-	-
 153	W	P1C:0x1C51	-	0x50	-	const	clock recovery of physical lane 0: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.51	-	-
 154	W	P1C:0x1C52	-	0x50	-	const	clock recovery of physical lane 1: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.52	-	-
@@ -158,7 +158,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 156	W	P1C:0x1C54	-	0x50	-	const	clock recovery of physical lane 3: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.54	-	-
 157	W	P1C:0x1C5D	-	0xDD	-	const	clock recovery: charge pump current of physical lanes 0 and 1	differs per link rate	-	-	main	P1C.5D	-	-
 158	W	P1C:0x1C5E	-	0xDD	-	const	clock recovery: charge pump current of physical lanes 2 and 3	differs per link rate	-	-	main	P1C.5E	-	-
-159	W	P1C:0x1C4F	-	0xFF	-	const	lock search: crystal as the reference per physical lane	-	-	-	main	P1C.4F	-	-
+159	W	P1C:0x1C4F	-	0xFF	-	const	lock search: fixed reference clock per physical lane	-	-	-	main	P1C.4F	-	-
 160	W	P1C:0x1C67	-	0x00	-	const	lock search: reference count, top bit per physical lane	-	-	-	main	P1C.67	-	-
 161	W	P1C:0x1C63	-	0x63	-	const	lock search of physical lane 0: reference count, low byte	differs per link rate	-	-	main	P1C.63	-	-
 162	W	P1C:0x1C64	-	0x63	-	const	lock search of physical lane 1: reference count, low byte	differs per link rate	-	-	main	P1C.64	-	-
@@ -183,7 +183,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 181	W	P1A:0x1A23	-	0x20	-	const	lane receivers: link rate	differs per link rate	-	-	main	P1A.23	-	-
 182	W	P1A:0x1A25	-	0x14	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.25	-	-
 183	W	P1A:0x1A29	-	0x29	-	const	linear equalizer: load and current	differs per link rate	-	-	main	P1A.29	-	-
-184	W	P1A:0x1A26	-	0x2B	-	const	lane receivers: analog option byte that follows the link rate	differs per link rate	-	-	main	P1A.26	-	-
+184	W	P1A:0x1A26	-	0x2B	-	const	linear equalizer, physical lanes 2 and 3: load and current	differs per link rate	-	-	main	P1A.26	-	-
 185	W	P1A:0x1A2A	-	0x03	-	const	clock recovery: oscillator filter per physical lane, loop resistor	differs per link rate	-	-	main	P1A.2A	-	-
 186	W	P1C:0x1C51	-	0x50	-	const	clock recovery of physical lane 0: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.51	-	-
 187	W	P1C:0x1C52	-	0x50	-	const	clock recovery of physical lane 1: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.52	-	-
@@ -191,7 +191,7 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 189	W	P1C:0x1C54	-	0x50	-	const	clock recovery of physical lane 3: oscillator band the lock search starts from	differs per link rate	-	-	main	P1C.54	-	-
 190	W	P1C:0x1C5D	-	0xCC	-	const	clock recovery: charge pump current of physical lanes 0 and 1	differs per link rate	-	-	main	P1C.5D	-	-
 191	W	P1C:0x1C5E	-	0xCC	-	const	clock recovery: charge pump current of physical lanes 2 and 3	differs per link rate	-	-	main	P1C.5E	-	-
-192	W	P1C:0x1C4F	-	0xFF	-	const	lock search: crystal as the reference per physical lane	-	-	-	main	P1C.4F	-	-
+192	W	P1C:0x1C4F	-	0xFF	-	const	lock search: fixed reference clock per physical lane	-	-	-	main	P1C.4F	-	-
 193	W	P1C:0x1C67	-	0x00	-	const	lock search: reference count, top bit per physical lane	-	-	-	main	P1C.67	-	-
 194	W	P1C:0x1C63	-	0x31	-	const	lock search of physical lane 0: reference count, low byte	differs per link rate	-	-	main	P1C.63	-	-
 195	W	P1C:0x1C64	-	0x31	-	const	lock search of physical lane 1: reference count, low byte	differs per link rate	-	-	main	P1C.64	-	-

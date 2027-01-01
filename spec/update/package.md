@@ -47,7 +47,7 @@ and not below 0x80; its start byte is 0xFF, or 0x70 in a bank that is not the ho
 | 0x00 | 4 | magic | 53 4C 4D 50 ("SLMP") |
 | 0x04 | 1 | format | 1 |
 | 0x05 | 1 | flags | bit 0: downgrade allowed (UP.P.HOST) |
-| 0x06 | 1 | loader | lowest loader version that can install it: 1, or 2 when a bank has code from 0x7000 (UP.P.LOW) |
+| 0x06 | 1 | loader | lowest loader version that can install it: 1, 2 when a bank has code from 0x7000 (UP.P.LOW), 3 when a record is deflate coded (UP.P.DEFLATE) |
 | 0x07 | 1 | nrec | number of records = n + 1 |
 | 0x08 | 4 | total | package length in bytes, trailing CRC included |
 | 0x0C | 0x1C + 8n | image header | the header the package installs, whole |
@@ -55,9 +55,9 @@ and not below 0x80; its start byte is 0xFF, or 0x70 in a bank that is not the ho
 | total - 4 | 4 | package CRC | CRC-32 of every byte before it |
 
 A record is an 8-byte header followed by its data. The header is destination bank (1), destination address (2), raw
-length (2), stored length (2), method (1: 0 stored, 1 LZSS). The raw length leaves out the trailing 0xFF bytes of the
+length (2), stored length (2), method (1: 0 stored, 1 LZSS, 2 deflate). The raw length leaves out the trailing 0xFF bytes of the
 area, because the installer erases the area first, so those bytes are already there. The packer stores a record
-uncompressed (method 0, stored = raw) when LZSS does not make it smaller.
+uncompressed (method 0, stored = raw) when its coder does not make it smaller. Which coder the packer takes: UP.P.CODER.
 
 LZSS (method 1) uses a 4 KB window and a stream of groups. A group is one flag byte and then up to eight items; the
 flag bits are taken least significant first:
@@ -67,7 +67,10 @@ flag bits are taken least significant first:
 | 1 | one byte | a literal |
 | 0 | two bytes b0 b1 | a match: distance d = (b0 << 4 \| b1 >> 4) + 1 (1..4096), length (b1 & 0x0F) + 3 (3..18): copy from d bytes back in the output |
 
-The decoder reads its back-references from the flash it has just programmed (read port), so it needs no window
+Deflate (method 2) is a raw stream of RFC 1951: no zlib or gzip header, no checksum of its own, any mix of its block
+types, a match up to 32768 bytes back.
+
+Both decoders read their back-references from the flash they have just programmed (read port), so they need no window
 buffer. Only the bytes not yet programmed (at most 16) sit in XDATA. The stream must end exactly at the stored
 length with the raw length written. A match that reaches before the start of the record or past its raw length makes
 the package bad.
@@ -77,9 +80,12 @@ Rules:
 | key | rule | reason |
 |---|---|---|
 | UP.P.ONE | The common area is stored once. The installer writes it into 0x0000-0x6FFF of every bank of the image: from the package for the first bank, and as a copy of the bank checked just before for each later one | each bank repeats the 28 KB common area: 7 x 28 KB of the 444 KB an image writes today |
-| UP.P.LOW | A bank row may begin at 0x7000 (start byte 0x70). The byte was reserved, 0xFF, so every header and package made before means the same as it did. The loader knows the byte from version 2 on; the packer writes 2 as the lowest loader into a package with such a bank and 1 into every other, so a board with a version 1 loader still takes all packages of its images | UP.R.LOW (`layout.md`). A version 1 loader would unpack that bank's code 4 KB too high: it refuses the package by its loader field |
-| UP.P.LDRVER | The loader version an image reports (`protocol.md` identity) and checks a package against is that of the source the image was built from, not read from bank 0. An image of a tree with loader 2 on a board with loader 1 therefore lets a package for loader 2 through, and the loader refuses it: the image is marked bad and the running one stays | no such package exists for a board that has a version 1 loader: only the images with the USB-C input need 2, and their board gets its first loader with them |
+| UP.P.LOW | A bank row may begin at 0x7000 (start byte 0x70). The byte was reserved, 0xFF, so every header and package made before means the same as it did. The loader knows the byte from version 2 on; the packer writes at least 2 as the lowest loader into a package with such a bank and 1 into every other (but for UP.P.DEFLATE), so a board with a version 1 loader still takes all packages of its images | UP.R.LOW (`layout.md`). A version 1 loader would unpack that bank's code 4 KB too high: it refuses the package by its loader field |
+| UP.P.LDRVER | The loader version an image reports (`protocol.md` identity) and checks a package against is that of the source the image was built from, not read from bank 0. An image of a tree with loader 3 on a board with loader 1 therefore lets a package for loader 2 or 3 through, and the loader refuses it: the image is marked bad and the running one stays | no such package is made for a board that has a version 1 loader: only the images with the USB-C input need 2, and their board gets its first loader with them; no package asks for more by its coding than the oldest loader of its board (UP.P.CODER) |
 | UP.P.LZSS | LZSS as above, a greedy encoder with hash chains (`fwpkg.lzss_encode`); the host test decodes every record of every vector both in Python and in C | release 99078 B, DEBUG 105824 B, LAB 110725 B for main 3357d3b (dry pack 2026-12-17) |
+| UP.P.DEFLATE | Deflate as above, from loader version 3 on (`lib/upd_inflate.c`, written from RFC 1951). The packer takes the shortest of a few settings of Python's zlib (`fwpkg.deflate_encode`); another build of zlib may give other bytes of the same meaning, and the image id does not depend on them. The window is the format's whole 32 KB, as it costs no RAM; the code tables take 2.2 KB of the loader's XDATA (3.1 of 5.3 KB used). The packer writes 3 as the lowest loader into a package with such a record | PCB800869 with the USB-C, HDMI and VGA inputs (a study link of 2026-12-30): LZSS 182271 B, 6143 over UP.L.SIZE; deflate 156816 B, 19312 free. The image with the USB-C input of 2026-12-31: 144417 B |
+| UP.P.CODER | The packer takes deflate for a board whose oldest loader is version 3 or later (`ids.tsv`, column loader) and LZSS for every other. The loader takes both, and stored records, in one package | the packages of the RTD2556T board go in with its loader 1; a board that gets its first loader now has version 3 |
+| UP.P.DRY | Before its first erase the installer decodes every coded record once and writes nothing: each stream must be whole, stay inside its record and end with it. A package that fails is refused as a bad package, and the live slot is as it was | the package CRC finds damage on the way, not a packer that wrote a wrong stream: without this the fault shows when half the live slot is gone, and an update without a fallback package would end there. What the bytes mean is checked after they are written, by the CRC of each bank |
 | UP.P.CHECK | Before using a slot, the loader and the updater check the package (`upd_pkg_check`): magic, format, total length within the slot, loader version, the image header (checks above; this head part alone is `upd_pkg_head`, UP.T.HOLD), the package CRC, nrec = n + 1, and every record header: method, stored = raw when stored, bank and address of its row, raw length within the area, and the records ending exactly at the package CRC | a staging slot may hold old or foreign bytes (UP.L.FREE) |
 | UP.P.ID | The package's image id (its header's CRC) must equal the id of the STAGED or INSTALL record that names the slot; the loader refuses an INSTALL whose package has another id | a slot overwritten after its record was written is never installed under the old name |
 | UP.P.NOHDCP | The packer refuses an image whose bank rows or code reach the key sector or the settings sectors (both outside the live slot in layout L1b), a bank outside the live slot, a home bank that is not the first row, and code past 0xFDFF | UP.HDCP |

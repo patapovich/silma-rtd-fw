@@ -738,7 +738,8 @@ def test_second_stream():
             num[tree] = {n: int(v) for n, v in re.findall(r'^#define OSD_PG_PAGE_(\w+)\s+(\d+)u', f.read(), re.M)}
     assert D.board_leds('rtd2556t_97') == D.board_leds('pcb800869') == 2 and 'LED' in num['']
     at = len(D.PAGES)
-    assert D.menu_set(2, True) == D.PAGES + ('fields', 'turn') and D.board_memory('rtd2556t_97') and not D.board_memory('pcb800869')
+    assert D.menu_set(2, (D.MEM_OVER,)) == D.PAGES + ('fields', 'turn') and D.menu_set(2, (D.HDMI2_OVER,)) == D.PAGES
+    assert D.board_overs('rtd2556t_97') == D.BOARD_OVERS == (D.MEM_OVER, D.HDMI2_OVER) and D.board_overs('pcb800869') == D.OVERS == ()
     assert num[os.path.join('variant', 'rtd2556t_97')] == dict({n: v + 2 * (v >= at) for n, v in num[''].items()}, FIELDS=at, TURN=at + 1), num
 
 

@@ -3,6 +3,7 @@
 # Copyright (C) 2026 The Silma authors
 """Refusals of tools/gen_seq.py: a scratch copy of spec/ gets one sequence file of planted steps and one table per
 step; every planted step must be refused with its rule id and step named, the accepted ones must encode as written."""
+import concurrent.futures
 import json
 import os
 import shutil
@@ -120,6 +121,48 @@ def carried(tmp):
     return bad
 
 
+def values(tmp, cmd):
+    """field_values.tsv: each planted fault stops the run with its own words -> list of what is wrong"""
+    d = os.path.join(tmp, 'spec', 'chip', 'rl6492')
+    vals, inputs, regs = (os.path.join(d, n) for n in ('field_values.tsv', 'field_inputs.tsv', 'regs.tsv'))
+    keep = {p: open(p, newline='').read() for p in (vals, inputs, regs)}
+    lines = keep[vals].splitlines(True)
+    comp = next(ln for ln in lines if '\tcomputed\t' in ln)
+    named = next(ln for ln in lines if '\tnamed\t' in ln)
+    opened = next(ln for ln in lines if '\topen\t' in ln)
+    c = comp.split('\t')
+    div = next(ln for ln in keep[inputs].splitlines(True) if ' / ' in ln)
+    cases = [
+        ('a value without a row', vals, opened, '', 'SEQ-VALUES'),
+        ('a formula that gives another value', vals, comp, '\t'.join(c[:4] + [c[4] + ' + 1'] + c[5:]), ' is '),
+        ('a formula with a hidden number', vals, comp, '\t'.join(c[:4] + [str(int(c[1], 0) + 100) + ' - 100'] + c[5:]), 'formula'),
+        ('a division with a rest', inputs, div, div.replace(' / ', ' / 7 / '), 'formula'),
+        ('a name regs.tsv does not have', vals, named, named.replace('\tnamed\t', '\tnamed\tNO_'), 'SEQ-VALUES'),
+        ('an open value called named', vals, opened, opened.replace('\topen\t-', '\tnamed\tSOME'), 'SEQ-VALUES'),
+        ('a row no table uses', vals, opened, opened + opened.replace(opened.split('\t')[1], '0x01', 1), 'no table writes'),
+        ('an unknown reason', vals, opened, opened.replace('\tfactory\t', '\tsurely\t'), 'right one of'),
+    ]
+    def one(k):
+        """case k on its own view of spec/: links to the shared copy, one file of its own"""
+        what, path, old, new, want = cases[k]
+        spec, top = os.path.join(tmp, 'case%d' % k), os.path.join(tmp, 'spec')
+        for sub, own in (('', 'chip'), ('chip', 'rl6492'), (os.path.join('chip', 'rl6492'), os.path.basename(path))):
+            os.mkdir(os.path.join(spec, sub))
+            for n in os.listdir(os.path.join(top, sub)):
+                if n != own:
+                    os.symlink(os.path.join(top, sub, n), os.path.join(spec, sub, n))
+        with open(os.path.join(spec, 'chip', 'rl6492', os.path.basename(path)), 'w', newline='') as f:
+            f.write(keep[path].replace(old, new, 1))
+        p = subprocess.run([spec if x == top else x for x in cmd], capture_output=True, text=True)
+        if old == new or p.returncode == 0 or want not in p.stderr:
+            return '%s: want %r, got rc %d %s' % (what, want, p.returncode, p.stderr[-300:])
+        print('ok refused %s' % what)
+        return None
+
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        return [x for x in pool.map(one, range(len(cases))) if x]
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix='test_gen_seq_')
     try:
@@ -157,6 +200,7 @@ def main():
                 bad.append('accepted run: ops %s params %s' % (ops, t['params']))
             subprocess.run(cmd + ['--check'], check=True, capture_output=True)
             print('ok accepted steps %s' % ' '.join(ops))
+        bad += values(tmp, cmd)
         wrong = carried(tmp)
         if not wrong:
             print('ok %d steps on the other chip, its own tables fresh' % len(CARRY + OWN))

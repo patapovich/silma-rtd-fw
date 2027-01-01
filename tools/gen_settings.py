@@ -143,12 +143,14 @@ def vcps(vals):
                             audio=audio, hdmi=hdmi, dp=dp, colour=colour, calib=False, row=True, live=live))
         elif dp:
             # a list the service reads and sets itself (svc/svc_ddcci.c): the input select, no stored value
-            # A/B: A in the images with the DP receiver, B in those with the analog input
+            # A/B/C: A in the images with the DP receiver, B in those with the analog input (after A where both are), C in those with
+            # a second HDMI connector
             words = [c.split('/') for c in r['codes'].split()] if r['codes'] != '-' else []
             codes = [int(c[0], 16) for c in words]
-            other = {n: int(c[1], 16) for n, c in enumerate(words) if len(c) == 2}
-            if len(other) != 1 or max(len(c) for c in words) > 2 or set(other.values()) & set(codes):
-                die('%s: 0x%02X: image dp needs one code A/B, B another code' % (VCP, code))
+            other = {n: [int(x, 16) for x in c[1:]] for n, c in enumerate(words) if len(c) == 3}
+            also = [x for c in other.values() for x in c]
+            if len(other) != 1 or {len(c) for c in words} != {1, 3} or set(also) & set(codes) or len(set(also)) != len(also):
+                die('%s: 0x%02X: image dp needs one code A/B/C, B and C other codes' % (VCP, code))
             if r['access'] != 'rw' or len(codes) != num(r['max']) + 1 or len(set(codes)) != len(codes):
                 die('%s: 0x%02X: a code of image dp is rw, with one own code for each value 0..max' % (VCP, code))
             out.append(dict(code=code, rw=True, index=None, mx=num(r['max']), name=r['name'], codes=codes,
@@ -201,7 +203,14 @@ def codes_name(v):
 
 def codes_len(v, n):
     """a count or maximum of a code, one more in the images of a kind for a value only they have"""
-    return '%du' % n + ''.join(' + ' + k for k, _ in zip(('SILMA_COLOUR_USER', 'SILMA_CALIB'), v['live'] if v else []))
+    return '%du' % n + ''.join(' + ' + k for k, _ in more(v))
+
+
+def more(v):
+    """(kind of image, value) of the values at the end of a list that only the images of that kind have"""
+    if v and v.get('other'):
+        return [('SILMA_THREE_IN', 'SV_INPUT3_CODE')]
+    return [(k, '0x%02Xu' % c) for k, c in zip(('SILMA_COLOUR_USER', 'SILMA_CALIB'), v['live'] if v else [])]
 
 
 def code_macros(vcp):
@@ -276,10 +285,12 @@ def values_h(vals, retired, vcp):
             '#define SV_CAPS_VGA "%s "' % ' '.join('%02X' % v['code'] for v in vga), '#else', '#define SV_CAPS_VGA ""', '#endif']
     second = [(v['codes'][n], b) for v in vcp for n, b in v.get('other', {}).items()]
     if len(second) != 1:
-        die('%s: one code A/B for the input beside HDMI' % VCP)
-    out += ['', '/* the code of the input beside HDMI: the analog one, or the DP receiver */']
-    for test, c in (('#if SILMA_VGA_IN', second[0][1]), ('#else', second[0][0])):
-        out += [test, '#define SV_INPUT2_CODE 0x%02Xu' % c, '#define SV_CAPS_INPUT2 "%02X"' % c]
+        die('%s: one code A/B/C for the input beside HDMI' % VCP)
+    dp, (vga_code, hdmi2) = second[0]
+    out += ['', '/* the codes of the inputs beside HDMI: the DP receiver, the analog one, a second connector */']
+    for test, codes in (('#if SILMA_THREE_IN', (dp, vga_code)), ('#elif SILMA_VGA_IN', (vga_code,)), ('#elif HDMI2_IMAGE', (hdmi2,)), ('#else', (dp,))):
+        out += [test, '#define SV_INPUT2_CODE 0x%02Xu' % codes[0]] + ['#define SV_INPUT3_CODE 0x%02Xu' % c for c in codes[1:]]
+        out += ['#define SV_CAPS_INPUT2 "%s"' % ' '.join('%02X' % c for c in codes)]
     out += ['#endif']
     out += ['', '/* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */']
     out += by_image(('SILMA_AUDIO_OUT', 'SILMA_HDMI_ONLY', 'SILMA_COLOUR_USER', 'SILMA_CALIB'),
@@ -314,10 +325,9 @@ def values_c(vals, retired, vcp):
         if v['codes']:
             cells = ', '.join('SV_INPUT2_CODE' if n in v.get('other', ()) else '0x%02Xu' % c for n, c in enumerate(v['codes']))
             row = ['const uint8_t CODE %s[%s] = { %s };' % (codes_name(v), codes_len(v, len(v['codes'])), cells)]
-            if v['live']:
+            if more(v):
                 row = ['const uint8_t CODE %s[%s] = {' % (codes_name(v), codes_len(v, len(v['codes']))), '\t%s,' % cells,
-                       ] + [ln for k, c in zip(('SILMA_COLOUR_USER', 'SILMA_CALIB'), v['live'])
-                            for ln in ('#if ' + k, '\t0x%02Xu,' % c, '#endif')] + ['};', '']
+                       ] + [ln for k, c in more(v) for ln in ('#if ' + k, '\t%s,' % c, '#endif')] + ['};', '']
             out += guard(v, row)
     out += ['', 'const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {']
     for v in (x for x in vcp if x['row']):

@@ -249,7 +249,16 @@ static void fade_steps(uint8_t n)
  */
 #define FADE_PASSES_MAX 40u
 /* a display frame with no input, in ms */
-#define FREERUN_MS (OSD_FADE_FREERUN_US / 1000u + 1u)
+#define FREERUN_MS    (OSD_FADE_FREERUN_US / 1000u + 1u)
+#define SLOW_FRAME_MS 34u /* (test): a display frame at 30 Hz */
+/* the timer's last start is for the edge a frame after a missed one */
+static void next_frame(void)
+{
+	uint16_t ms = timer_ms(TMR_OSD_FADE);
+
+	EXPECT(ms != NO_CALL && ms > 0u && ms <= SLOW_FRAME_MS, "the next frame's edge, %u ms", ms);
+}
+
 /* the timer's last start is a look at an edge on a shown page at rest (OSD_FADE_KEEP_MS) */
 static bool at_rest(void)
 {
@@ -483,6 +492,36 @@ static void test_card_place(void)
 /* every orientation in release and DEBUG builds alike (spec/osd/README.md "Rotation") */
 #define LOAD_STEPS 6u
 
+/* the steps of one handler call that starts @late ms after the start of its pass */
+static unsigned int steps_late(uint16_t late)
+{
+	unsigned int n = fake_count("osd_page_step");
+
+	k_pass_tick = (uint16_t)(k_now16() - late);
+	svc_osd_run(EV_OSD_STEP);
+	return fake_count("osd_page_step") - n;
+}
+
+/*
+ * what the services before it took of the pass past OSD_PG_LOAD_LATE_MS comes off the time of a
+ * page load's handler call; one step is always made
+ */
+static void test_load_late(void)
+{
+	static const uint16_t steps[LOAD_STEPS * 2u]; /* the load is not whole in this test */
+
+	start();
+	fake_step_ms = 1u;
+	fake_script("osd_page_step", steps, LOAD_STEPS * 2u);
+	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
+	svc_osd_run(EV_OSD_SHOW);
+	EXPECT_EQ(steps_late(0u), OSD_PG_LOAD_PASS_MS);
+	EXPECT_EQ(steps_late(OSD_PG_LOAD_LATE_MS), OSD_PG_LOAD_PASS_MS);
+	EXPECT_EQ(steps_late(OSD_PG_LOAD_LATE_MS + 1u), OSD_PG_LOAD_PASS_MS - 1u);
+	EXPECT_EQ(steps_late(OSD_PG_LOAD_LATE_MS + OSD_PG_LOAD_PASS_MS), 1u);
+	EXPECT_EQ(steps_late(100u), 1u);
+}
+
 /*
  * a page load: the handler call repeats the steps for OSD_PG_LOAD_PASS_MS, then the next pass goes
  * on; a long step stays alone; the last step ends the load in the same call
@@ -497,15 +536,18 @@ static void test_load_pass(void)
 	EXPECT_EQ(svc_osd_page(OSD_PG_PAGE_MENU), E_OK);
 	svc_osd_run(EV_OSD_SHOW);
 	fake_forget();
+	k_pass_tick = k_now16();
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(fake_count("osd_page_step"), OSD_PG_LOAD_PASS_MS);
 	EXPECT(last("k_post") > last("osd_page_step") && last("osd_page_place") < 0, "%s",
 	       "the next pass goes on");
 	fake_step_ms = OSD_PG_LOAD_PASS_MS;
+	k_pass_tick = k_now16();
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(fake_count("osd_page_step"), OSD_PG_LOAD_PASS_MS + 1u);
 	EXPECT(last("osd_page_place") < 0, "%s", "not whole yet");
 	fake_step_ms = 1u;
+	k_pass_tick = k_now16();
 	svc_osd_run(EV_OSD_STEP);
 	EXPECT_EQ(fake_count("osd_page_step"), LOAD_STEPS);
 	EXPECT(last("osd_page_place") > last("osd_page_step"), "%s", "the load ends with its step");
@@ -1497,8 +1539,8 @@ static void test_select(void)
 }
 
 /*
- * the cursor move's edge and its neighbours (osd3 p4b): no edge in a wait = the next pass waits
- * again; a row selected during a move follows when it ends; a fade has the timer and its end
+ * the cursor move's edge and its neighbours (osd3 p4b): no edge in a wait = the next frame's is
+ * waited for; a row selected during a move follows when it ends; a fade has the timer and its end
  * seeks the edge; hidden = written in the next step; no edge for 2 x OSD_FADE_SEEK_MAX_MS =
  * written at once; lists refused = no write; a rebuild drops the move; the engine wait's end waits
  * for a move not written yet
@@ -1520,7 +1562,7 @@ static void test_move(void)
 	svc_osd_run(EV_OSD_STEP);
 	fade_steps(1u);
 	EXPECT(last("osd_page_select_put") < 0, "%s", "no edge seen: not written");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
+	next_frame();
 	/* a row selected meanwhile: kept, no second move now */
 	EXPECT_EQ(svc_osd_select(4u), E_OK);
 	EXPECT_EQ(fake_count("osd_page_select_prep"), 1u);
@@ -2653,6 +2695,7 @@ static void test_blend(void)
 
 static const uint16_t zero[] = { 0u };
 static const uint16_t miss_once[] = { 1u, 0u };
+static const uint16_t miss_twice[] = { 1u, 1u, 0u };
 
 /*
  * the whole-OSD levels of the kept log: @in = falling (fade-in) or rising (fade-out), and every
@@ -2761,7 +2804,7 @@ static void test_fade(void)
 	fade_all();
 	memset(&svc_in, 0, sizeof(svc_in));
 
-	/* a missed edge (the wait ran out): no write in that pass, the edge search again */
+	/* a missed edge (the wait ran out): no write in that pass, the next frame's edge serves */
 	fake_forget();
 	svc_osd_run(EV_OSD_SHOW);
 	fade_steps(2u); /* the first level */
@@ -2769,9 +2812,17 @@ static void test_fade(void)
 	fake_forget();
 	fade_steps(1u);
 	EXPECT(last("osd_blend") < 0, "%s", "no level without the edge");
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u); /* the search: a window in the next pass */
+	next_frame();
 	fade_steps(1u);
 	EXPECT(timer_ms(TMR_OSD_FADE) > 1u, "%s", "the found edge gives the phase again");
+	/* two in a row: the search, a window in the next pass */
+	fake_script("scaler_den_stop_wait", miss_twice, 3u);
+	fade_steps(1u);
+	next_frame();
+	fade_steps(1u);
+	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
+	fade_steps(1u);
+	EXPECT(timer_ms(TMR_OSD_FADE) > 1u, "%s", "the search found it");
 	fade_all();
 	EXPECT_EQ(last_arg("osd_blend", 1), OSD_BLEND_CARD);
 	EXPECT(fade_writes(&prev, true) > 0u, "%s", "the fade goes on after the miss");
@@ -2824,6 +2875,7 @@ static void test_fade(void)
 #define N30_PHASE_US 7100u /* (test): the first fake edge, any phase */
 #define XF_PLAY_MS   563u  /* (test): a state change as long as the bench's (osd3 p5b) */
 #define PASS_LATE_US 1250u /* (test): the guard leaves 1.5 ms, less some drift */
+#define N30_PHASES   8u    /* (test): places of a fake edge in its ms */
 #define XF_NEAR_MS   1u    /* (test): an edge too near for a wait before it */
 #define XF_EDGE_MS   20u   /* (test): the next edge this long after the change's end */
 
@@ -2946,6 +2998,9 @@ static void test_xfade_edge(void)
 	svc_osd_run(EV_OSD_STEP);
 	fade_steps(1u);
 	EXPECT(last("osd_visible") < 0, "%s", "the predicted wait sees no edge");
+	EXPECT(timer_ms(TMR_OSD_FADE) > 0u, "%s", "one more frame predicted");
+	fade_steps(1u);
+	EXPECT(last("osd_visible") < 0, "%s", "nor does that one");
 	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
 	fade_all();
 	EXPECT_EQ(last_arg("osd_visible", 0), 1u);
@@ -2969,7 +3024,7 @@ static void test_xfade_edge(void)
 	before_edge(XF_PLAY_MS, OSD_FADE_EDGE_GUARD_MS);
 	fake_forget();
 	svc_osd_run(EV_OSD_STEP);
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 1u);
+	EXPECT(timer_ms(TMR_OSD_FADE) <= 1u, "%s", "the next pass or the one after it");
 	edge_found();
 	fade_all();
 
@@ -3097,6 +3152,19 @@ static void test_move_edge(void)
 		before_edge(OSD_FADE_PREDICT_MS / 2u, i);
 		(void)move_at_edge(5u, 1u);
 		EXPECT_EQ(last_arg("scaler_den_stop_wait", 0), OSD_FADE_EDGE_WAIT_MS);
+	}
+	/*
+	 * so does the one for an edge just the guard away, wherever in its ms that is
+	 * (9 of 16 missed edges were such ones, their wait a ms late)
+	 */
+	for (i = 0u; i < N30_PHASES; i++) {
+		pass_late_us = 0u;
+		fake_den_t0_us += 1000u / N30_PHASES;
+		before_edge(OSD_FADE_PREDICT_MS / 2u, XF_EDGE_MS);
+		(void)move_at_edge(4u, FADE_PASSES_MAX);
+		pass_late_us = PASS_LATE_US;
+		before_edge(OSD_FADE_PREDICT_MS / 2u, OSD_FADE_EDGE_GUARD_MS);
+		(void)move_at_edge(5u, 1u);
 	}
 	pass_late_us = 0u;
 	(void)move_at_edge(4u, FADE_PASSES_MAX);
@@ -3362,7 +3430,7 @@ static void test_ramp(void)
 	EXPECT_EQ(ramp_steps, 1u);
 	bl_lit = true;
 
-	/* a wait that ends before the edge: no step, the next window has the edge and the step */
+	/* a wait that ends before the edge: no step, the next frame's has it */
 	start();
 	ramp_post(4u);
 	fade_steps(1u);
@@ -3370,7 +3438,7 @@ static void test_ramp(void)
 	fake_script("scaler_den_stop_wait", no_edge, 1u);
 	fade_steps(1u);
 	EXPECT_EQ(ramp_steps, 1u);
-	EXPECT_EQ(timer_ms(TMR_OSD_FADE), 0u);
+	next_frame();
 	fake_script("scaler_den_stop_wait", edge, 1u);
 	fade_steps(1u);
 	EXPECT_EQ(ramp_steps, 2u);
@@ -3741,6 +3809,7 @@ int main(void)
 	test_quick_menu();
 	test_place();
 	test_card_place();
+	test_load_late();
 	test_load_pass();
 	test_orient();
 	test_choice();

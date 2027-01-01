@@ -337,18 +337,14 @@ bool svc_disp_undecided(void) BANKED;
 	} while (0)
 #endif
 /*
- * svc_hdmi_port_ask() - the picture comes from this HDMI connector from now on
- * @p: 0: the first one (after every restart), 1: the second one
- *
- * Images with a second HDMI connector (lib/hdmi2_image.h). The picture of the connector that is
- * left ends as at a loss; both keep their hot-plug line.
- * Context: main.
+ * Images with a second HDMI connector (lib/hdmi2_image.h): the select in force (SVC_INPUT_AUTO,
+ * SVC_INPUT_HDMI or SVC_INPUT_HDMI2; auto after every restart) and the connector whose picture is
+ * shown, or was last (SVC_NAMED_HDMI or SVC_NAMED_HDMI2). Written by svc/svc_hdmi.c (rx_port()) and
+ * by svc_input_select() below. Main context
  */
 #if HDMI2_IMAGE
-extern uint8_t XDATA svc_hdmi_port; /* the connector asked for, for svc/svc_hdmi.c */
-#define svc_hdmi_port_ask(p) (svc_hdmi_port = (p), k_post(SVC_HDMI, EV_RX_PORT))
-#else
-#define svc_hdmi_port_ask(p) ((void)(p))
+extern uint8_t XDATA svc_hdmi_sel;
+extern uint8_t XDATA svc_hdmi_named;
 #endif
 /*
  * the 8051 core test C5 41 t a (BL-145, spec/core_test.md) inside svc_dbg_run() and its block setup
@@ -543,16 +539,16 @@ struct svc_in_timing {
 
 extern struct svc_in_timing XDATA svc_in;
 
-#if SILMA_DP
+#if SILMA_DP || SILMA_VGA_IN
 /* the receivers' own copies; svc/svc_input.c shows one of them in svc_in */
 extern struct svc_in_timing XDATA svc_in_hdmi;
+#if SILMA_DP
 extern struct svc_in_timing XDATA svc_in_dp;
-/* the HDMI receiver's published timing (svc_hdmi, svc_hdmi_glitch) */
-#define SVC_IN_HDMI svc_in_hdmi
-#elif SILMA_VGA_IN
-/* the same with the analog input beside HDMI: svc/svc_input_vga.c shows one of them */
-extern struct svc_in_timing XDATA svc_in_hdmi;
+#endif
+#if SILMA_VGA_IN
 extern struct svc_in_timing XDATA svc_in_vga;
+#endif
+/* the HDMI receiver's published timing (svc_hdmi, svc_hdmi_glitch) */
 #define SVC_IN_HDMI svc_in_hdmi
 #else
 #define SVC_IN_HDMI svc_in
@@ -1228,9 +1224,10 @@ inline void svc_lab_blk_init(void)
 }
 #endif
 /*
- * the DP receiver (spec/dp/README.md) and the input service that shares the display path between
- * the two inputs (svc/svc_input.c): DP builds (make DP=1) link svc/svc_dp.c and svc/svc_input.c;
- * other builds keep svc_hdmi -> svc_disp direct (the macros below fold to the same code)
+ * the inputs beside HDMI and the input service that shares the display path between them
+ * (svc/svc_input.c): DP builds (make DP=1) link svc/svc_dp.c (spec/dp/README.md), images with the
+ * analog input (VGA=1) svc/svc_vga.c, both with svc/svc_input.c; other builds keep svc_hdmi ->
+ * svc_disp direct (the macros below fold to the same code)
  */
 /*
  * svc_input_hdmi_path results (spec/dp/README.md "Input select"): HDMI = the receive path
@@ -1238,12 +1235,13 @@ inline void svc_lab_blk_init(void)
  * watch would see the DP stream); BACK = the HDMI receiver's again after it was the DP input's,
  * and the display feed moved meanwhile (a new plan, or the HDMI input not shown): look again;
  * KEEP = the same, but the HDMI input stayed shown without a new plan (a parked picture returns
- * by the glitch class)
+ * by the glitch class); ANEW = the analog input had the capture input meanwhile: measure anew
  */
 #define SVC_PATH_HDMI 0u
 #define SVC_PATH_DP   1u
 #define SVC_PATH_BACK 2u
 #define SVC_PATH_KEEP 3u
+#define SVC_PATH_ANEW 4u
 /*
  * results of svc_input_named(): the input the OSD's Input lines name, as the
  * choice index of the DP stream's input names (svc/svc_input.c checks them against
@@ -1251,10 +1249,23 @@ inline void svc_lab_blk_init(void)
  */
 #define SVC_NAMED_HDMI 0u
 #define SVC_NAMED_DP   1u
+/* the analog input's place in sv_input_source_code, behind every other input */
+#if SILMA_DP
+#define SVC_NAMED_VGA 2u
+#else
+#define SVC_NAMED_VGA 1u
+#endif
 /* input select of svc_input_select (spec/dp/README.md "Input select") */
 #define SVC_INPUT_AUTO 0u /* the input that reached an accepted description last (default) */
 #define SVC_INPUT_HDMI 1u /* the HDMI input only */
 #define SVC_INPUT_DP   2u /* the DP input only */
+#define SVC_INPUT_VGA  3u /* the analog input only (images with VGA=1), also beside HDMI alone */
+/*
+ * the input beside HDMI has these two codes whatever it is, the place of its name in the menu's
+ * lists: a second HDMI connector in the images that have one
+ */
+#define SVC_NAMED_HDMI2 SVC_NAMED_DP
+#define SVC_INPUT_HDMI2 SVC_INPUT_DP
 #if SILMA_DP
 void svc_dp_pass(void) BANKED;
 void svc_dp_rx_up(void) BANKED;
@@ -1280,12 +1291,106 @@ void svc_dp_refusal(struct mode_decision XDATA *d) BANKED;
  * svc/svc_dp.c only; main context
  */
 extern uint8_t XDATA svc_dp_away;
+void svc_input_dp(uint8_t ev) BANKED;
+uint8_t svc_input_dp_refused(void) BANKED;
+void svc_input_dp_plug(void) BANKED;
+void svc_input_dp_quiet(void) BANKED;
+uint8_t svc_input_dp_retrain(void) BANKED;
+#else
+/*
+ * svc_dp_away - build without the DP receiver: never a DP source that waits (a constant, so the
+ * kernel's test of it compiles to nothing)
+ */
+#define svc_dp_away 1u
+
+/**
+ * svc_dp_pass() - build without the DP receiver: nothing to do
+ *
+ * Context: main (the kernel's pass).
+ */
+inline void svc_dp_pass(void)
+{
+}
+
+/**
+ * svc_dp_long() - build without the DP receiver: no source to hold
+ *
+ * Context: main.
+ */
+inline void svc_dp_long(void)
+{
+}
+
+/**
+ * svc_dp_rx_up() - build without the DP receiver: nobody waits for the HDMI receiver's init
+ *
+ * Context: main.
+ */
+inline void svc_dp_rx_up(void)
+{
+}
+
+/**
+ * svc_dp_rx_off() - build without the DP receiver: no peek gate to close
+ *
+ * Context: main.
+ */
+inline void svc_dp_rx_off(void)
+{
+}
+#endif
+
+#if SILMA_VGA_IN
+/*
+ * the analog input (spec/vga/README.md, in the emulator only so far), svc/svc_vga.c: its pass, and
+ * the power of the input group, which it shares with the HDMI receiver
+ */
+void svc_vga_pass(void) BANKED;
+void svc_vga_rx_up(void) BANKED;
+void svc_vga_rx_off(void) BANKED;
+/*
+ * 1 while no source sends syncs: the HDMI receiver may sleep with the input group (power.md P9)
+ * and the kernel idles. Written by svc/svc_vga.c only; main context
+ */
+extern uint8_t XDATA svc_vga_away;
+struct mode_decision;
+void svc_vga_refusal(struct mode_decision XDATA *d) BANKED;
+uint8_t svc_vga_get(uint8_t code) BANKED;
+uint8_t svc_vga_max(uint8_t code) BANKED;
+void svc_vga_put(uint8_t code, uint8_t v) BANKED;
+void svc_input_vga(uint8_t ev) BANKED;
+void svc_input_vga_refused(void) BANKED;
+void svc_input_vga_pass(void) BANKED;
+void svc_input_vga_start(void) BANKED;
+#else
+/* build without the analog input: nothing to do, and no source that waits */
+#define svc_vga_pass()   ((void)0)
+#define svc_vga_rx_up()  ((void)0)
+#define svc_vga_rx_off() ((void)0)
+#define svc_vga_away     1u
+#endif
+
+/*
+ * the menu and the OSD have no words for the analog input yet (spec/osd/README.md "Input rows in DP
+ * builds"): its select reads as auto there, its name as the first one
+ */
+#if SILMA_VGA_IN
+uint8_t svc_input_menu(void) BANKED;
+uint8_t svc_input_osd(void) BANKED;
+#else
+#define svc_input_menu() svc_input_asked()
+#define svc_input_osd()  svc_input_named()
+#endif
+
+/* neither input beside HDMI has a source: the chip may sleep between two looks */
+#define SVC_INPUTS_AWAY (svc_dp_away != 0u && svc_vga_away != 0u)
+
+#if SILMA_DP || SILMA_VGA_IN
+/* the input service, svc/svc_input.c */
 void svc_input_hdmi(uint8_t ev) BANKED;
 void svc_input_hdmi_idle(uint8_t err) BANKED;
 uint8_t svc_input_hdmi_free(void) BANKED;
 uint8_t svc_input_hdmi_still(uint16_t held) BANKED;
-void svc_input_dp(uint8_t ev) BANKED;
-uint8_t svc_input_dp_refused(void) BANKED;
 uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED;
 uint8_t svc_input_glitch_old(void) BANKED;
 void svc_input_armed(void) BANKED;
@@ -1298,52 +1403,8 @@ void svc_input_select(uint8_t sel) BANKED;
 uint8_t svc_input_asked(void) BANKED;
 uint8_t svc_input_named(void) BANKED;
 void svc_input_pass(void) BANKED;
-void svc_input_dp_plug(void) BANKED;
-void svc_input_dp_quiet(void) BANKED;
-uint8_t svc_input_dp_retrain(void) BANKED;
 /* the HDMI receiver's power look asked by the input service (EV_IN_PWR) */
 #define svc_input_pwr_look(ev) ((ev) == EV_IN_PWR)
-#elif SILMA_VGA_IN
-/*
- * the analog input beside HDMI (spec/vga/README.md, in the emulator only so far): svc/svc_vga.c is
- * the pass of the second input, svc/svc_input_vga.c the input service with the hooks of the DP
- * build. SVC_INPUT_DP and SVC_NAMED_DP are the analog input here: the input beside HDMI
- */
-void svc_dp_pass(void) BANKED;
-void svc_dp_rx_up(void) BANKED;
-void svc_dp_rx_off(void) BANKED;
-/*
- * 1 while no source sends syncs: the HDMI receiver may sleep with the input group (power.md P9)
- * and the kernel idles. Written by svc/svc_vga.c only; main context
- */
-extern uint8_t XDATA svc_dp_away;
-struct mode_decision;
-void svc_vga_refusal(struct mode_decision XDATA *d) BANKED;
-uint8_t svc_vga_get(uint8_t code) BANKED;
-uint8_t svc_vga_max(uint8_t code) BANKED;
-void svc_vga_put(uint8_t code, uint8_t v) BANKED;
-void svc_input_hdmi(uint8_t ev) BANKED;
-void svc_input_hdmi_idle(uint8_t err) BANKED;
-uint8_t svc_input_hdmi_path(void) BANKED;
-uint8_t svc_input_hdmi_counts(void) BANKED;
-void svc_input_vga(uint8_t ev) BANKED;
-void svc_input_vga_refused(void) BANKED;
-void svc_input_vga_pass(void) BANKED;
-void svc_input_vga_start(void) BANKED;
-void svc_input_select(uint8_t sel) BANKED;
-uint8_t svc_input_asked(void) BANKED;
-uint8_t svc_input_named(void) BANKED;
-uint8_t svc_input_nopic(void) BANKED;
-uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED;
-uint8_t svc_input_glitch_old(void) BANKED;
-void svc_input_armed(void) BANKED;
-uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
-#define svc_input_pwr_look(ev)     ((ev) == EV_IN_PWR)
-/* the capture input is not taken from a shown HDMI picture, so none has to park for it */
-#define svc_input_hdmi_park()      1u
-#define svc_input_hdmi_free()      0u
-#define svc_input_hdmi_still(held) ((void)(held), 0u)
-#define svc_dp_long()              ((void)0)
 #else
 /*
  * svc_input_hdmi() - build without the DP receiver: the HDMI receiver's event goes to the display
@@ -1402,65 +1463,33 @@ uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED;
 /* svc_input_pwr_look() - build without the DP receiver: never asked (compiles to nothing) */
 #define svc_input_pwr_look(ev)     ((void)(ev), 0u)
 
+#if HDMI2_IMAGE
+/*
+ * two HDMI connectors on one receiver service: the select, taken by svc/svc_hdmi.c at its next
+ * event (EV_RX_PORT), and the name of the connector in use
+ */
+#define svc_input_select(sel) (svc_hdmi_sel = (sel), k_post(SVC_HDMI, EV_RX_PORT))
+#define svc_input_asked()     svc_hdmi_sel
+#define svc_input_named()     svc_hdmi_named
+#else
 /*
  * svc_input_select() - build without the DP receiver: one input, nothing to select (the menu's
  * call is a constant-false branch there: MENU_USE_INPUT_SEL = MENU_USE_ABSENT)
  */
-#define svc_input_select(sel)      ((void)(sel))
+#define svc_input_select(sel) ((void)(sel))
 
 /*
  * svc_input_asked() - build without the DP receiver: auto, the one input (the menu's sync is a
  * constant-false branch there: MENU_USE_INPUT_SEL = MENU_USE_ABSENT)
  */
-#define svc_input_asked()          SVC_INPUT_AUTO
+#define svc_input_asked()     SVC_INPUT_AUTO
 
 /*
  * svc_input_named() - build without the DP receiver: the one input (the OSD's input lines are
  * constant-false branches there: OSD_PG_ROW_*_INPUT = OSD_PG_ROW_ABSENT)
  */
-#define svc_input_named()          SVC_NAMED_HDMI
-
-/*
- * svc_dp_away - build without the DP receiver: never a DP source that waits (a constant, so the
- * kernel's test of it compiles to nothing)
- */
-#define svc_dp_away                1u
-
-/**
- * svc_dp_pass() - build without the DP receiver: nothing to do
- *
- * Context: main (the kernel's pass).
- */
-inline void svc_dp_pass(void)
-{
-}
-
-/**
- * svc_dp_long() - build without the DP receiver: no source to hold
- *
- * Context: main.
- */
-inline void svc_dp_long(void)
-{
-}
-
-/**
- * svc_dp_rx_up() - build without the DP receiver: nobody waits for the HDMI receiver's init
- *
- * Context: main.
- */
-inline void svc_dp_rx_up(void)
-{
-}
-
-/**
- * svc_dp_rx_off() - build without the DP receiver: no peek gate to close
- *
- * Context: main.
- */
-inline void svc_dp_rx_off(void)
-{
-}
+#define svc_input_named()     SVC_NAMED_HDMI
+#endif
 #endif
 
 /* ---- M3 settings store, settings log and DDC/CI (spec/settings/README.md, spec/ddcci/README.md)

@@ -275,6 +275,10 @@ STATIC_ASSERT(OSD_FADE_EDGE_WAIT_MS - (OSD_FADE_EDGE_GUARD_MS - 1u) >= OSD_EDGE_
 #define OSD_FADE_T_PER_MS (1u << OSD_FADE_T_SHIFT)
 /* bit of osd_svc.fper above every period: the next wait searches, no edge is predicted */
 #define OSD_FPER_SEEK 0x8000u
+/*
+ * the bit below it: the predicted edge that is waited for now is the one after a missed one
+ */
+#define OSD_FPER_AGAIN 0x4000u
 /* (unit conversion): one second in that unit, times INFO_X100 (rates in 1/100 Hz) */
 #define OSD_T_X100_PER_S ((uint32_t)OSD_FADE_T_PER_MS * OSD_US_PER_MS * INFO_X100)
 /* the lowest rate taken, a period in us that fits 16 bits (15.26 Hz); lower = free run */
@@ -493,6 +497,22 @@ static void fade_seek(void)
 	k_timer_start(TMR_OSD_FADE, 0u);
 }
 
+/*
+ * a wait saw no edge. A predicted one is most often missed by a ms (other work of the main loop
+ * came before its wait), so the next frame's edge is predicted from the same last one: a frame
+ * later, where a search took two or three. A second one missed in
+ * a row, or no edge in a window of the search: the search
+ */
+static void edge_missed(void)
+{
+	if ((osd_svc.fper & (OSD_FPER_SEEK | OSD_FPER_AGAIN)) != 0u) {
+		fade_seek();
+		return;
+	}
+	edge_first();
+	osd_svc.fper |= OSD_FPER_AGAIN;
+}
+
 /* the level of step s of the running fade, whole OSD, written now */
 static void fade_level(uint8_t s)
 {
@@ -507,10 +527,10 @@ static void fade_level(uint8_t s)
 
 /*
  * TMR_OSD_FADE for the first display enable stop at least @need ms after the one at osd_svc.fte,
- * set OSD_FADE_EDGE_GUARD_MS before it (at least 1 ms from now; a soft timer fires one tick after
- * its ms, kernel/k.h, so the wait begins a tick later): whole frames summed in the unit of
- * osd_svc.fper, a 16-bit sum (SDCC keeps the temporaries of 32-bit arithmetic in IRAM, which is
- * full), rounded to the nearest ms; that edge is after now (@need at least the ms since
+ * set OSD_FADE_EDGE_GUARD_MS before it (a soft timer fires one tick after its ms, kernel/k.h, so
+ * the wait begins a tick later, also for an edge just the guard away): whole frames summed in the
+ * unit of osd_svc.fper, a 16-bit sum (SDCC keeps the temporaries of 32-bit arithmetic in IRAM,
+ * which is full), rounded to the nearest ms; that edge is after now (@need at least the ms since
  * osd_svc.fte)
  */
 static void edge_timer(uint16_t need)
@@ -518,13 +538,13 @@ static void edge_timer(uint16_t need)
 	uint16_t at = OSD_FADE_T_PER_MS / OSD_ROUND_HALF; /* the frames summed, and the rounding */
 	uint16_t ms; /* that sum in whole ms, then the ms from now to its edge */
 
-	osd_svc.fper &= (uint16_t)~OSD_FPER_SEEK;
+	osd_svc.fper &= (uint16_t)~(OSD_FPER_SEEK | OSD_FPER_AGAIN);
 	do {
 		at += osd_svc.fper;
 		ms = at >> OSD_FADE_T_SHIFT;
 	} while (ms < need);
 	ms = (uint16_t)(osd_svc.fte + ms - k_now16());
-	k_timer_start(TMR_OSD_FADE, ms > OSD_FADE_EDGE_GUARD_MS ? ms - OSD_FADE_EDGE_GUARD_MS : 1u);
+	k_timer_start(TMR_OSD_FADE, ms > OSD_FADE_EDGE_GUARD_MS ? ms - OSD_FADE_EDGE_GUARD_MS : 0u);
 }
 
 /*
@@ -569,7 +589,7 @@ static void edge_first(void)
 	uint16_t since = (uint16_t)(k_now16() - osd_svc.fte); /* ms since the last edge seen */
 
 	if (since < OSD_FADE_PREDICT_MS)
-		/* an edge just the guard away serves: 1 ms and the timer's tick */
+		/* an edge just the guard away serves: the timer's tick is a part of it */
 		edge_timer((uint16_t)(since + OSD_FADE_EDGE_GUARD_MS));
 	else
 		fade_seek();
@@ -787,7 +807,7 @@ static void move_tick(void)
 		if (!scaler_den_stop_wait((osd_svc.fper & OSD_FPER_SEEK) != 0u ?
 						  OSD_MOVE_SEEK_WAIT_MS :
 						  OSD_FADE_EDGE_WAIT_MS)) {
-			fade_seek(); /* no edge in this window: the next window */
+			edge_missed(); /* no edge in this window: the next one */
 			return;
 		}
 		osd_svc.fte = k_now16();
@@ -871,7 +891,7 @@ static void ramp_tick(void)
 	else if (edge != 0u)
 		edge_timer(1u); /* the next frame's edge */
 	else
-		fade_seek();
+		edge_missed();
 	if (edge != 0u || !svc_panel_bl_lit() ||
 	    (uint16_t)(k_now16() - osd_svc.rst) >= OSD_RAMP_HOLD_MS)
 		ramp_frame();
@@ -980,7 +1000,7 @@ static void fade_tick(void)
 		return;
 	/* the new page is written in the same handler call (spec/osd/driver.tsv unshut_us) */
 	if (!scaler_den_stop_wait(OSD_FADE_EDGE_WAIT_MS)) {
-		fade_seek(); /* no edge in this window: the level stays, the next window */
+		edge_missed(); /* no edge in this window: the level stays, the next one */
 		return;
 	}
 	osd_svc.fte = k_now16();
@@ -1082,7 +1102,7 @@ static uint8_t nosig_form(void)
 /* the no signal card's form with no picture: the input select */
 static uint8_t nosig_input(void)
 {
-	uint8_t sel = svc_input_asked();
+	uint8_t sel = svc_input_menu();
 
 	/* cppcheck-suppress knownConditionTrueFalse ; an image with one input asks for no other */
 	return sel == SVC_INPUT_AUTO ? OSD_PG_NOSIG_AUTO : (uint8_t)(sel - SVC_INPUT_HDMI);
@@ -1114,7 +1134,7 @@ static void live_show(void)
 	if (osd_svc.page == OSD_PG_PAGE_NOSIG)
 		return; /* fixed texts (nosig_form) */
 	if (OSD_ROW_HAS(OSD_PG_ROW_REFUSED_HDMI) && osd_svc.page == OSD_PG_PAGE_REFUSED)
-		(void)osd_page_value(OSD_PG_ROW_REFUSED_HDMI, svc_input_named());
+		(void)osd_page_value(OSD_PG_ROW_REFUSED_HDMI, svc_input_osd());
 	svc_osd_live_begin(osd_svc.page, osd_svc.cards & OSD_CARD_DLY,
 			   (uint16_t)(OSD_PG_QUICK_FIRST + osd_svc.qv * OSD_PG_QUICK_STEP));
 	osd_svc.lp = OSD_LP_VALUES;
@@ -1342,13 +1362,24 @@ static void build(void)
 	k_post(SVC_OSD, EV_OSD_STEP);
 }
 
+/* a section the player refused (corrupt stream): the build or list goes on, the error stays */
+static void page_err(void)
+{
+	uint8_t err = osd_page_err();
+
+	if (err != E_OK)
+		osd_svc.err = err;
+}
+
 /*
  * a page load: steps for OSD_PG_LOAD_PASS_MS of a handler call. One step a pass spent half the time
  * of a load between the steps: the other services, the poll of the USB-C input
+ *. What the services before it took of the pass past
+ * OSD_PG_LOAD_LATE_MS comes off that time: no step but the first begins after the sum of the two
  */
 static void font_step(void)
 {
-	uint8_t t0 = (uint8_t)k_now16();
+	uint8_t t0 = k_pass_from(OSD_PG_LOAD_LATE_MS);
 
 	if (osd_svc.phase != OSD_PH_FONT)
 		return;
@@ -1358,9 +1389,7 @@ static void font_step(void)
 			return;
 		}
 	}
-	/* a section the player refused (corrupt stream): the build goes on, the error stays */
-	if (osd_page_err() != E_OK)
-		osd_svc.err = osd_page_err();
+	page_err();
 	osd_page_place();
 	if (osd_page_move(page_place()) != E_OK)
 		osd_svc.err = E_ARG;
@@ -1472,8 +1501,7 @@ static void change_step(void)
 		return;
 	}
 	osd_engine(true);
-	if (osd_page_err() != E_OK)
-		osd_svc.err = osd_page_err();
+	page_err();
 	/* the list played upright: the page turns again; its end comes back here (no more step) */
 	if (osd_svc.tb == OSD_TB_LIST) {
 		osd_orientation(osd_svc.orient);

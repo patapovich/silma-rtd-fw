@@ -25,7 +25,7 @@
 #define LK_T_OFF   0x3Du /* the transmitter off, and what the panel says then */
 
 /* the settings, tried in this order */
-#define LK_RBR_SSC 0u /* 1.62 Gb/s with down-spread, as the factory firmware */
+#define LK_RBR_SSC 0u /* 1.62 Gb/s with down-spread, as the factory */
 #define LK_RBR     1u /* 1.62 Gb/s, no spread */
 #define LK_HBR     2u /* 2.7 Gb/s, no spread, as the other board drives such a panel */
 #define LK_N       3u
@@ -70,7 +70,7 @@
 #define LK_SETTLE_MS 5u   /* spec/edp/link_training.md step 7 */
 #define LK_HOLD_MS   200u /* idle pattern, errors counted over 1.3e8 symbols */
 
-/* the link clock: N.F of 1.62 and 2.7 Gb/s from the crystal (spec/edp/edp_phy.md) */
+/* link clock: N.F of 1.62 and 2.7 Gb/s from the crystal (spec/edp/edp_phy.md) */
 #define CMU_RBR_F  0x27u
 #define CMU_RBR_NF 0x49u
 #define CMU_RBR_N  0x83u
@@ -95,7 +95,8 @@
 #define KVCO_V       0x04u /* seq/dptx_cmu.tsv step 8 */
 #define PI_V         0x03u /* seq/dptx_cmu.tsv step 11 */
 #define LOOP_V       0xFEu /* seq/dptx_cmu.tsv steps 9, 13 */
-/* the wiring of this board: lanes 3 / 2 from 2 / 3, 1 / 0 from 0 / 1, no P / N swap */
+/* wiring of this board: lanes 3 / 2 from 2 / 3, 1 / 0 from 0 / 1, P / N as is
+ */
 #define LANES32_V 0x23u
 #define LANES10_V 0x01u
 

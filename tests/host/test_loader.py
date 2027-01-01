@@ -26,7 +26,7 @@ MARKER_AT = 0x7000
 HAND_AT = 0x0078
 HAND = bytes([0xF0] + [0x00] * 7)       # MOVX @DPTR,A + 7 x NOP (UP.B.HAND)
 TOP_FREE = 0xFE00
-DATA_MAX = 16                           # DSEG of the loader link (11 B today: register bank 0 and spills; core 0)
+DATA_MAX = 16                           # DSEG of the loader link (15 B today: register bank 0 and spills; core 0)
 # board: marker, status of the open (bank 0 alone protected) and closed window (as the board came), key guard
 BOARDS = {'pcb800869': (b'\x55\xAA', ['24', 'fc'], True), 'rtd2556t_97': (b'\xff\xff', ['24', 'bc'], False)}
 KEY_SYMS = ('_upd_fl_key_byte', '_upd_keys_guard')

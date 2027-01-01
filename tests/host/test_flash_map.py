@@ -247,6 +247,11 @@ with tempfile.TemporaryDirectory() as d:
     replace(r, IDS, 'pcb800869\tboard', 'another\tboard')
     e = refused(r, lambda x: board_spec.update_layout(x, 'pcb800869'))
     check(e is not None and 'ids.tsv' in e, 'a board without a number has no update: %s' % e)
+    r = spec_copy(d, 'noloader')
+    replace(r, IDS, 'pcb800869\tboard\t1\t3', 'pcb800869\tboard\t1\t-')
+    e = refused(r, lambda x: board_spec.board_loader(x, 'pcb800869'))
+    check(e is not None and 'no loader version' in e, 'a board without its oldest loader has no package: %s' % e)
+    check([board_spec.board_loader(board_spec.REPO, b) for b in ('pcb800869', 'rtd2556t_97')] == [3, 1], 'the oldest loader of both boards')
 
     # 2c. the headers: every one of these leaves a part of the flash open, or a value nobody gave
     for i, (what, rel, old, new, word) in enumerate((

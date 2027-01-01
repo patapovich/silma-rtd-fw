@@ -38,11 +38,11 @@
 #define T_ASK_AGAIN_MS 5u    /* spec/edp/aux.md "HPD and panel readiness" */
 
 #define FL_EDID_PART 8u  /* 128 bytes, one block */
-#define FL_PROBES    30u /* tries of the ready probe, 1 ms apart */
+#define FL_PROBES    30u /* tries of the ready probe, 1 ms each; 21 */
 
 /*
- * the AUX PHY as the factory firmware sets it for this panel: differential, no large
- * termination; the retry count and the reply timeout of spec/edp/aux.md
+ * the AUX PHY as the factory firmware sets it for this panel: differential, no
+ * large termination; the retry count and the reply timeout of spec/edp/aux.md
  */
 #define AUX_61_V 0xC8u
 #define AUX_62_V 0xC8u

@@ -90,6 +90,11 @@ enum osd_sys_slot {
 
 STATIC_ASSERT(OSD_LIVE_DELAY < OSD_PG_DIGIT_ROWS, "every live row has a block of last codes");
 STATIC_ASSERT(OSD_LIVE_BACKLIGHT < OSD_PG_DIGIT_ROWS, "every live row has a block of last codes");
+/* svc/svc_input.c has the same for the images with the DP receiver */
+#if HDMI2_IMAGE && BOARD_HDMI2 /* not in a host test with the pages of another board */
+STATIC_ASSERT(OSD_PG_INPUT_HDMI == SVC_NAMED_HDMI && OSD_PG_INPUT_MINI_HDMI == SVC_NAMED_HDMI2,
+	      "the input names of the OSD are the codes of svc_input_named()");
+#endif
 
 /* the value source of a digit run; OSD_SRC_PAD: the run keeps its leading zeros (a fraction) */
 enum osd_src {
@@ -579,7 +584,7 @@ static const struct osd_live_row XDATA *choice_row(void)
 			osd_lv.out.row = osd_lv.page == OSD_PG_PAGE_DETAILS ?
 						 OSD_PG_ROW_DETAILS_INPUT :
 						 OSD_PG_ROW_SIGNAL_INPUT;
-			osd_lv.out.codes[0] = svc_input_named();
+			osd_lv.out.codes[0] = svc_input_osd();
 			return &osd_lv.out;
 		}
 		if (OSD_ROW_HAS(OSD_PG_ROW_DETAILS_VRR) && osd_lv.cd == OSD_CD_PAGE &&

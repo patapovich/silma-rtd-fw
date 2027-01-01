@@ -31,11 +31,11 @@ struct rp_band {
 	uint8_t load;  /* its load and current */
 };
 
-/* 200 MHz, the highest count of the CMU's way; the rows above it are the analog one's */
+/* 200 MHz, the highest count of the CMU's way; above it the analog one */
 #define RP_CMU_TOP     7409u
 #define RP_IS_ANALOG() (rp_b->top > RP_CMU_TOP)
 
-/* spec/first.md "The bands", up to 37.5, 70, 75, 100, 150, 200, 250 and 290 MHz */
+/* spec/first.md "The bands", to 37.5, 70, 75, 100, 150, 200, 250 and 290 MHz */
 static const struct rp_band CODE rp_bands[] = {
 	{ 1390u, 0x1Du, 0xDFu, 0u, 0x4Cu, 4u, 0x20u, 0x00u, 0x84u, 0x00u, 0xB2u, 0x1Fu, 0xEEu,
 	  0x60u },
@@ -68,14 +68,14 @@ static const struct rp_band CODE *XDATA rp_b; /* the row of the lock under way *
 #define RP_LOAD_SERVO 0x20u /* the start value of the servo alone */
 
 /*
- * charge pump and resistor of the clock recovery: the CMU's way, the analog one, the
- * same with twice the current for the locking range
+ * charge pump and resistor of the clock recovery: the CMU's way, the analog one,
+ * the same with twice the current for the locking range
  */
 #define RP_LOOP_CMU  0x4Cu
 #define RP_LOOP      0x55u
 #define RP_LOOP_WIDE 0x5Au
 
-/* start value of the servo; another one for a lane whose offset is far from the middle */
+/* start value of the servo; another one for an offset far from the middle */
 #define RP_SERVO      0x90u
 #define RP_SERVO_LOW  0x88u
 #define RP_SERVO_HIGH 0x98u
@@ -319,8 +319,8 @@ static uint8_t rp_servo(uint8_t ofs)
 		reg_rd(RXPHY_VCO_FOUND_L##n##_REG) & RXPHY_VCO_FOUND_L##n##_BAND_MASK)
 
 /*
- * the analog way: equaliser adapted while the frequency lock detector runs, its loops
- * off again, offsets calibrated anew, then the loop of every VCO closed on the data by hand
+ * the analog way: equaliser adapted while the frequency lock detector runs, its
+ * loops off again, offsets calibrated anew, then the loop of every VCO closed on the data by hand
  */
 static void rp_run_analog(void)
 {

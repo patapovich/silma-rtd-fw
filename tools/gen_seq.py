@@ -35,14 +35,22 @@ REFUSED: the generator stops with an error that names the file, the step and the
   SEQ-ISR      an interrupt handler also writes the register
   SEQ-WAIT     a wait or poll timeout that is not a number of us or ms, or a poll without an error code
   SEQ-VALUE    a mask or value that is not one byte
+  SEQ-VALUES   a set of DONE writes a field value above 1 that is neither named in regs.tsv nor in field_values.tsv
   SEQ-CARRY    another chip: the register has no row there, or its bits under the mask are other fields
+
+What the field values mean stands in two more files of the chip: field_inputs.tsv has named quantities with their unit
+and source, field_values.tsv one row per value a table writes: named (column values of regs.tsv), computed (a formula
+of the quantities, which goes into the generated C in place of the number) or open (meaning not known: the number
+stays), and what makes the value right (class Values below).
 
 Outputs: chip/<chip>/seq_tables.c and .h (committed, D-R4; --check compares them with a fresh generation and
 fails when they are stale) and, with --json, every table row for the gates (S2.1c) and the spec player.
 """
 import argparse
+import ast
 import collections
 import csv
+import fnmatch
 import glob
 import hashlib
 import json
@@ -377,7 +385,7 @@ def seq_file(spec, name, home):
     return (own, False) if os.path.exists(own) else (first, True)
 
 
-def generate(spec, manifest='tables.tsv', switch=None):
+def generate(spec, manifest='tables.tsv', switch=None, values=None):
     here = load_chip(spec, CHIP, switch if switch in OPENED else None)
     first = target.first(ROOT)[1]
     home = load_chip(spec, first) if CHIP != first else None
@@ -416,7 +424,10 @@ def generate(spec, manifest='tables.tsv', switch=None):
         tables.append({'table': t['table'], 'file': t['file'], 'range': t['steps'], 'steps': steps,
                        'params': slots})
         for s in steps:   # the step macro of lib/seq.h and the bare bits it still holds
-            s['macro'], s['bare'] = step_macro(s, tables[-1], regs)
+            try:
+                s['macro'], s['bare'] = step_macro(s, tables[-1], regs, values, (CHIP, manifest) in DONE)
+            except Refused as e:
+                errs.append('seq/%s.tsv step %s (table %s): REFUSED %s' % (t['file'], s['step'], t['table'], e))
     if errs:
         die('%d step(s) refused (spec/chip/seq.md, "Step tables"; the step stays C or leaves the table):\n  %s'
             % (len(errs), '\n  '.join(errs)))
@@ -461,7 +472,106 @@ def reg_names(s, regs):
     return fname or None, gen_regs.cname(akey), [x for x in rows if x['_field']]
 
 
-def field_terms(fn, fields, mask, value, how):
+# manifests whose every field value above 1 has its row in field_values.tsv; a value without one stops the build
+DONE = {('rl6492', 'tables_dp.tsv')}
+# the columns of the two files; one more column behind them may name the source of the row
+VALUE_COLS = ('key', 'value', 'tables', 'class', 'expr', 'right', 'basis')
+INPUT_COLS = ('name', 'value', 'unit', 'meaning')
+RIGHT = ('factory', 'standard', 'measured', 'differs', 'unproven')
+MAX_BARE = 8     # largest plain number in a formula (a shift, a low mask); 0xF and 0xFF are the byte masks
+
+
+class Values:
+    """field_values.tsv and field_inputs.tsv of a chip: what each field value of its step tables means"""
+    BIN = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
+           ast.RShift: lambda a, b: a >> b, ast.LShift: lambda a, b: a << b, ast.BitAnd: lambda a, b: a & b}
+
+    def __init__(self, spec, chip):
+        d = os.path.join(spec, 'chip', chip)
+        self.path = os.path.join(d, 'field_values.tsv')
+        self.inputs = {r['name']: r for r in self.read(os.path.join(d, 'field_inputs.tsv'), INPUT_COLS)}
+        self.rows = self.read(self.path, VALUE_COLS)
+        self.used = set()       # the input names the current set's formulas took
+        for n, r in enumerate(self.rows, 2):
+            r['hit'] = False
+            if r['class'] not in ('named', 'computed', 'open') or r['right'] not in RIGHT or not r['basis'].strip():
+                die('%s:%d: class named, computed or open; right one of %s; a basis' % (self.path, n, ' '.join(RIGHT)))
+            if r['class'] == 'computed' and self.calc(r['expr']) != int(r['value'], 0):
+                die('%s:%d: %s is %s, not %s' % (self.path, n, r['expr'], self.calc(r['expr']), r['value']))
+
+    @staticmethod
+    def read(path, cols):
+        if not os.path.exists(path):
+            return []
+        rows = list(csv.DictReader(open(path, newline=''), delimiter='\t'))
+        if rows and (tuple(rows[0])[:len(cols)] != cols or len(rows[0]) > len(cols) + 1):
+            die('%s: columns must be %s' % (path, ' '.join(cols)))
+        return rows
+
+    def calc(self, expr):
+        """the value of a formula: names of field_inputs.tsv, + - * / >> << & and small numbers; a division leaves no rest"""
+        def ev(n):
+            if isinstance(n, ast.Name) and n.id in self.inputs:
+                v = self.inputs[n.id]['value']
+                return int(v, 0) if v[:1].isdigit() else self.calc(v)
+            if isinstance(n, ast.Constant) and type(n.value) is int and (n.value <= MAX_BARE or n.value in (0xF, 0xFF)):
+                return n.value
+            if isinstance(n, ast.BinOp) and type(n.op) in self.BIN:
+                return self.BIN[type(n.op)](ev(n.left), ev(n.right))
+            if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div):
+                q, rest = divmod(ev(n.left), ev(n.right))
+                if not rest:
+                    return q
+            die('%s: formula %r: %s' % (self.path, expr, ast.unparse(n)))
+        return ev(ast.parse(expr, mode='eval').body)
+
+    def find(self, key, v, table):
+        for r in self.rows:
+            if int(r['value'], 0) == v and fnmatch.fnmatchcase(key, r['key']) and \
+               (r['tables'] == '*' or table in r['tables'].split(',')):
+                r['hit'] = True
+                return r
+        return None
+
+    def term(self, f, v, name, table, strict):
+        """the formula of a written value or None; Refused when the row and regs.tsv disagree or a row is missing"""
+        r = self.find(f['key'], v, table)
+        what = 'value %d of %s' % (v, f['key'])
+        if r is None:
+            if strict and v > 1:
+                raise Refused('SEQ-VALUES %s: no row in field_values.tsv' % what)
+            return None
+        if (r['class'] == 'named') != (name is not None) or name is not None and r['expr'] != name:
+            raise Refused('SEQ-VALUES %s: %s %s in field_values.tsv, %s in regs.tsv' % (what, r['class'], r['expr'], name))
+        if r['class'] != 'computed':
+            return None
+        self.take(r['expr'])
+        return r['expr']
+
+    def take(self, expr):
+        """the inputs of a formula, and those of a quantity that is a formula itself"""
+        for n in re.findall(r'\b[A-Z][A-Z0-9_]*', expr):
+            if n not in self.used:
+                self.used.add(n)
+                self.take(self.inputs[n]['value'])
+
+    def defines(self):
+        """the #define lines of the inputs the set used, each with its meaning, unit and source"""
+        out = []
+        for n, r in self.inputs.items():
+            if n in self.used:
+                unit = ' (%s)' % r['unit'] if r['unit'] != '-' else ''
+                v = r['value'] + 'ul' if r['value'][:1].isdigit() else '(%s)' % r['value']
+                src = ''.join(': ' + x.split(';')[0] for x in list(r.values())[len(INPUT_COLS):])
+                out += ['/* %s%s%s */' % (r['meaning'], unit, src), '#define %s %s' % (n, v)]
+        self.used = set()
+        return out
+
+    def stale(self):
+        return ['%s value %s (%s)' % (r['key'], r['value'], r['tables']) for r in self.rows if not r['hit']]
+
+
+def field_terms(fn, fields, mask, value, how, values=None, table='', strict=False):
     """value bits under mask -> (terms, mask terms, leftover bits): one term per field that lies wholly inside the
     mask, by name where regs.tsv names the value; how 'w' (written: SEQ_FN / SEQ_FV, writable fields; RO and RSV
     fields only with their write value != 0) or 'r' (compared: SEQ_FN_RD / reg_fval)"""
@@ -483,12 +593,16 @@ def field_terms(fn, fields, mask, value, how):
         if not re.fullmatch(r'\d+|0x[0-9A-F]+', nm):
             nv = '%s_%s' % (fm, gen_regs.cname(nm))
             terms.append('%s(%s, %s)' % ('SEQ_FN' if how == 'w' and wr else 'SEQ_FN_RD', fm, nv))
+            if values and how == 'w':
+                values.term(f, v, nm, table, strict)
+        elif values and how == 'w' and (ex := values.term(f, v, None, table, strict)):
+            terms.append('SEQ_FV(%s, %s)' % (fm, ex))
         else:
             terms.append('%s(%s, %s)' % ('SEQ_FV' if how == 'w' and wr else 'reg_fval', fm, num(v)))
     return terms, mterms, mask & ~done
 
 
-def step_macro(s, t, regs):
+def step_macro(s, t, regs, values=None, strict=False):
     """one step -> its lib/seq.h step macro (the same bytes as encode()) and the count of bare bits it still holds"""
     op = s['op']
     if op in ('WAIT_US', 'WAIT_MS'):
@@ -501,7 +615,8 @@ def step_macro(s, t, regs):
     mask = s.get('mask', 0xFF)
     if op == 'WP':
         return 'SEQ_WP(%s, %s)' % (base, slot), 0
-    terms, mterms, left = field_terms(fn, fields, mask, s.get('value', 0), 'r' if op == 'POLL' else 'w')
+    terms, mterms, left = field_terms(fn, fields, mask, s.get('value', 0), 'r' if op == 'POLL' else 'w',
+                                      values, t['table'], strict)
     bare = bin(left).count('1')
     if left:
         mterms.append('0x%02Xu' % left)
@@ -582,7 +697,7 @@ SETS = (('tables.tsv', 'seq_tables', None), ('tables_dp.tsv', 'seq_tables_dp', '
         ('tables_hdmi2.tsv', 'seq_tables_hdmi2', 'hdmi2'))
 
 
-def render(tables, manifest='tables.tsv', stem='seq_tables'):
+def render(tables, manifest='tables.tsv', stem='seq_tables', defines=()):
     # the opcode numbers come from the sequencer's header (lib/seq.h); the .c checks that they are OPS
     guard = 'CHIP_%s_%s_H' % (CHIP.upper(), stem.upper())
     hdr = HDR % (CHIP, manifest)
@@ -592,6 +707,9 @@ def render(tables, manifest='tables.tsv', stem='seq_tables'):
          '/* the opcode numbers of tools/gen_seq.py must be the sequencer\'s (lib/seq.h) */']
     c += ['STATIC_ASSERT(SEQ_OP_%s == %du, "opcode %s of tools/gen_seq.py");' % (n, v, n) for n, v, _ in OPS]
     c.append('')
+    if defines:
+        c += ['/* the quantities the field values below are computed from (spec/chip/%s/field_inputs.tsv) */' % CHIP, '']
+        c += list(defines) + ['']
     for t in tables:
         up = t['table'].upper()
         h.append('/* seq/%s.tsv %s */' % (t['file'], step_range(t)))
@@ -630,17 +748,20 @@ def main():
                     help='the JSON also carries the tables of this switched set (the build links them)')
     a = ap.parse_args()
     files, tables, seen, linked = {}, [], set(), []
+    values = Values(a.spec, CHIP)
     for manifest, stem, switch in table_sets(a.spec):
-        ts = generate(a.spec, manifest, switch)
+        ts = generate(a.spec, manifest, switch, values)
         dup = sorted({t['table'] for t in ts} & seen)
         if dup:
             die('%s: table name(s) %s already in an earlier set (one name per table)' % (manifest, dup))
         seen.update(t['table'] for t in ts)
-        hdr, src = render(ts, manifest, stem)
+        hdr, src = render(ts, manifest, stem, values.defines())
         files.update({stem + '.h': hdr, stem + '.c': src})
         if switch is None or switch in a.switches:
             tables += ts
             linked += [stem + '.h', stem + '.c']
+    if values.stale():
+        die('%s: no table writes %s' % (values.path, '; '.join(values.stale())))
     # generated C goes through the pinned formatter (tools/style/cfmt.py): in the layout by construction
     files = cfmt.format_generated(files, 'gen_seq')
     if a.check:
@@ -657,6 +778,7 @@ def main():
         with open(a.json, 'w') as fh:
             # inputs: the gates (tools/gates/seqsites.py) refuse the rows when one of these files changed later
             ins = sorted(glob.glob(os.path.join(a.spec, 'chip', '*', 'seq', '*.tsv'))) + [os.path.join(a.out, x) for x in linked]
+            ins += sorted(glob.glob(os.path.join(a.spec, 'chip', '*', 'field_*.tsv')))
             ins.append(os.path.abspath(__file__))
             hs = {os.path.relpath(p, ROOT): hashlib.sha256(open(p, 'rb').read()).hexdigest() for p in ins}
             json.dump({'chip': CHIP, 'ops': {n: v for n, v, _ in OPS}, 'inputs': hs, 'tables': tables}, fh,

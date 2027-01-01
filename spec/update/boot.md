@@ -2,7 +2,7 @@
 
 Code: `lib/upd_log.c` (boot record log), `lib/upd_boot.c` (the loader's decision), `lib/upd_rec.c` (the image's
 records: confirmation, commit, what a slot holds, free slot), `lib/upd_pkg.c` (package and live header check), `lib/upd_inst.c`
-(installer and LZSS decoder), `lib/upd_flash.c` (allow lists, checked writes), `lib/upd_keys.c` (the installer's key
+(installer and LZSS decoder), `lib/upd_inflate.c` (deflate decoder), `lib/upd_flash.c` (allow lists, checked writes), `lib/upd_keys.c` (the installer's key
 guard). The loader links all of them; the image's updater (L1b builds, `svc/svc_upd.c`) links the log, the records,
 the check and the allow lists, with a key guard that always refuses. None of them uses internal RAM (the image has about one byte of it left): every
 value that lives across a call is an XDATA object of fixed address, the log state (`upd_lg`) and the package
@@ -62,10 +62,10 @@ record and package have that image's id and append INSTALL for it. The next roun
 
 | rule | text | reason |
 |---|---|---|
-| UP.B.INST | First the live header sector is erased, unless it already holds the package's header. Then for each bank row: if the bank's common area and code area CRCs already equal the header, skip it; else erase its sectors that do not read erased (common area, the empty 0x7000 sector except in the home bank, the code area rounded up to whole sectors), write the common area (from the package for the first row, else a copy of the bank of the row before, already checked), decompress and write the code area, and check both CRCs again. Every program is read back. The image header is programmed last, after every bank is checked | resumable without progress records: a power cut repeats the check and goes on where the flash differs; a live slot without a valid header is never started |
+| UP.B.INST | Before anything is erased every coded record is decoded once without a write (`package.md` UP.P.DRY). Then the live header sector is erased, unless it already holds the package's header. Then for each bank row: if the bank's common area and code area CRCs already equal the header, skip it; else erase its sectors that do not read erased (common area, the empty 0x7000 sector except in the home bank, the code area rounded up to whole sectors), write the common area (from the package for the first row, else a copy of the bank of the row before, already checked), decompress and write the code area, and check both CRCs again. Every program is read back. The image header is programmed last, after every bank is checked | resumable without progress records: a power cut repeats the check and goes on where the flash differs; a live slot without a valid header is never started |
 | UP.B.DEC | The decision keeps no state in RAM between its steps: each round reads the log again, and no step relies on one before it having finished | a power cut anywhere resumes from the flash alone |
 | UP.B.DARK | The installer runs with the panel off (backlight off first, the panel power order of the image's spec), LED pattern "updating", interrupts off, watchdog kicked before each erase | an erase stalls the MCU up to 300 ms (M3 flash engine FL.STALL / FL.DOG) |
-| UP.B.TIME | Install time: about 95-111 erases (45-300 ms) and 400 KB of port programs (about 30 us each, belief): 20-50 s of flash time. The MCU work comes on top: about 860 DW8051 cycles per byte of live slot (decode, program in 16-byte pieces, read back, two CRC passes), about 12 s for 300 KB at the PLL clock. At the reset clock (7.16 MHz) that is 145 s | from the M3 flash engine times; emu2 cycle count of the SDCC build 2026-12-17 (code fetch not modelled: a lower bound) |
+| UP.B.TIME | Install time: about 95-111 erases (45-300 ms) and 400 KB of port programs (about 30 us each, belief): 20-50 s of flash time. The MCU work comes on top: about 860 DW8051 cycles per byte of live slot (decode, program in 16-byte pieces, read back, two CRC passes), about 12 s for 300 KB at the PLL clock. At the reset clock (7.16 MHz) that is 145 s. A whole image of 281 KB in emu2, power on to the start of the new image: 48.6 s with loader 2 and LZSS, 47.9 s with loader 3 and LZSS, 54.2 s with loader 3 and deflate (both with the walk of UP.P.DRY); the shorter upload saves more | from the M3 flash engine times; emu2 cycle count of the SDCC build 2026-12-17 (code fetch not modelled: a lower bound) |
 | UP.B.CLOCK | The loader sets the MCU clock the image uses (PLL) before it checks or installs anything | at the reset clock a full check of 400 KB takes about 41 s and an install several minutes; at the PLL clock 3.4 s and about 12 s |
 
 ## Confirmation and fallback
@@ -80,6 +80,22 @@ record and package have that image's id and append INSTALL for it. The next roun
 | UP.B.REC | Recovery (phase 2, decision list): the loader runs a small DDC/CI receiver that accepts a package into a staging slot (`protocol.md`), LED pattern "recovery"; until it exists the loader starts the live slot anyway if its header is good, else it waits with the LED pattern and path B brings the board back | the ISP slave answers in every case |
 | UP.B.CRC | A full CRC of the live slot runs only on unconfirmed boots (decision D10); its time is in the README table OF-UP-CRC (emu2 cycle count). A plain boot checks the image header alone. The CRC is computed by the MCU (`lib/crc32.c`): the flash controller's own read-CRC engine is not used | the engine (FF64-FF75, CRC-8) runs only with the MCU held in ISP mode, and Silma leaves FF6F alone (`never_write.tsv` R1.ISPMODE; `open_facts.md` OF-ATLAS-FLASHCRC, closed); an 8-bit result would also miss one damaged bank in 256 |
 | UP.B.HAND | The hand-over routine sits at a fixed address of the common area (proposal 0x0078-0x007F, before crt0 at 0x0080); the loader and every image hold the same bytes there: write FFFF, then four NOPs, then crt0 of the image follows | when an FFFF write takes effect is not known (BK4); the stock family pads four NOPs |
+
+## Putting a loader on a board
+
+The loader goes in over the chip's ISP slave with a whole image, never alone and never by an update (UP.LOADER).
+
+| step | what |
+|---|---|
+| 1 | `make loader`, then the image with it: `make LAYOUT=l1b LOADER_BIN=build/loader-pcb800869/loader.bin` (with `DP=1` for the USB-C input). The image is in `build/pcb800869-l1b/out` (`-dp-l1b`), bank 0 of it is the loader |
+| 2 | HDMI cable in, `sudo ./silma detect`: the board and its flash, nothing written |
+| 3 | `sudo ./silma install FOLDER` with that folder. It saves a copy of the whole flash first, moves the board's keys to their place of this layout (`keys.md` KM.PCORDER), then writes loader and image and compares every sector |
+| 4 | `sudo ./silma status`; then one update over the cable, `tools/silma_update.py upload PACKAGE.slmp`, with the package of the same image (`tools/fwpkg.py pack`) |
+| way back | `sudo ./silma restore COPY`: the copy of step 3 with the keys where that firmware looks for them. A write that was cut: the same command again; the ISP slave answers without a firmware |
+
+A board that has an older loader gets the newer one the same way. Afterwards its row in `ids.tsv` may name the higher version, once every
+board of the kind has it: the packer then uses what that loader knows (`package.md` UP.P.CODER). The loader version an image reports is that
+of its source, not of bank 0 (UP.P.LDRVER), so note which loader was written.
 
 ## What a power cut does
 

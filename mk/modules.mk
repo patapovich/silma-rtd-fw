@@ -5350,6 +5350,7 @@ CSRCS := \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
+	svc/svc_input.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
 	lib/vga_clk.c \
@@ -5364,8 +5365,7 @@ CSRCS := \
 	ip/vga/vga_meter.c \
 	ip/vga/vga_auto.c \
 	ip/vga/in_vga.c \
-	svc/svc_vga.c \
-	svc/svc_input_vga.c
+	svc/svc_vga.c
 ASRCS := \
 	kernel/vectors.s \
 	kernel/vec_timer1.s \
@@ -5401,8 +5401,7 @@ HICODE_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c \
-	svc/svc_input_vga.c
+	ip/vga/vga_seq.c
 HICONST_SRCS := \
 	svc/svc_audio_ev.c \
 	ip/osd/osd_line.c \
@@ -5427,8 +5426,7 @@ HICONST_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c \
-	svc/svc_input_vga.c
+	ip/vga/vga_seq.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -5454,7 +5452,8 @@ BANK4_SRCS := \
 	$(BDIR)/audio/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
-	lib/mode_policy.c
+	lib/mode_policy.c \
+	svc/svc_input.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
 	lib/edid_feat.c \
@@ -5682,6 +5681,7 @@ CSRCS := \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
+	svc/svc_input.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
 	lib/vga_clk.c \
@@ -5696,8 +5696,7 @@ CSRCS := \
 	ip/vga/vga_meter.c \
 	ip/vga/vga_auto.c \
 	ip/vga/in_vga.c \
-	svc/svc_vga.c \
-	svc/svc_input_vga.c
+	svc/svc_vga.c
 ASRCS := \
 	kernel/vectors.s \
 	kernel/vec_timer1.s \
@@ -5732,8 +5731,7 @@ HICODE_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c \
-	svc/svc_input_vga.c
+	ip/vga/vga_seq.c
 HICONST_SRCS := \
 	ip/osd/osd_line.c \
 	ip/osd/osd_linetab.c \
@@ -5757,8 +5755,7 @@ HICONST_SRCS := \
 	ip/ddc/ddc_vga.c \
 	lib/vga_adj.c \
 	lib/vga_store.c \
-	ip/vga/vga_seq.c \
-	svc/svc_input_vga.c
+	ip/vga/vga_seq.c
 BANK1_SRCS := \
 	ip/osd/osd.c \
 	svc/svc_osd.c \
@@ -5784,7 +5781,8 @@ BANK4_SRCS := \
 	$(BDIR)/menu_cfg.c \
 	lib/disp_tune.c \
 	lib/long_div.c \
-	lib/mode_policy.c
+	lib/mode_policy.c \
+	svc/svc_input.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -6001,6 +5999,7 @@ CSRCS := \
 	lib/mccs_caps.c \
 	svc/svc_ddcci.c \
 	ip/flash/flash.c \
+	svc/svc_input.c \
 	chip/$(CHIP)/seq_tables_vga.c \
 	ip/ddc/ddc_vga.c \
 	lib/vga_clk.c \
@@ -6015,8 +6014,7 @@ CSRCS := \
 	ip/vga/vga_meter.c \
 	ip/vga/vga_auto.c \
 	ip/vga/in_vga.c \
-	svc/svc_vga.c \
-	svc/svc_input_vga.c
+	svc/svc_vga.c
 ASRCS := \
 	kernel/vectors.s \
 	kernel/vec_timer1.s \
@@ -6110,7 +6108,7 @@ BANK4_SRCS := \
 	lib/long_div.c \
 	lib/mode_policy.c \
 	lib/bl_duty.c \
-	svc/svc_input_vga.c
+	svc/svc_input.c
 BANK5_SRCS := \
 	ip/osd/osd_bar.c \
 	svc/svc_bl.c \
@@ -6181,6 +6179,444 @@ CSRCS += \
 	lib/upd_rec.c \
 	lib/upd_flash.c \
 	lib/crc32.c
+BANK7_SRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c
+endif
+MODULES_BL_PWM := 1
+MODULES_EXTRAS := 0
+endif
+
+ifeq ($(MODULES_KEY),release-dp-vga)
+CSRCS := \
+	kernel/init.c \
+	kernel/sched.c \
+	kernel/bootrec.c \
+	kernel/wdt.c \
+	kernel/xram_abs.c \
+	kernel/isr_timer2.c \
+	kernel/isr_exint0.c \
+	kernel/isr_exint1.c \
+	kernel/isr_int2_wdt.c \
+	hal/reg.c \
+	chip/$(CHIP)/gpio.c \
+	hal/clk.c \
+	hal/delay.c \
+	hal/clk_pll.c \
+	hal/led_pwm.c \
+	hal/led_soft.c \
+	hal/bl_pwm.c \
+	kernel/bl_pwm_run.c \
+	svc/svc_audio_ev.c \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	lib/sclk_pll.c \
+	ip/ddc/ddc.c \
+	ip/dbgslave/dbgslave.c \
+	ip/pwr/pwr_group.c \
+	ip/osd/osd.c \
+	variant/dp/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	ip/osd/osd_bar.c \
+	variant/dp/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
+	variant/dp/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c \
+	variant/dp/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	variant/dp/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	svc/svc_osd.c \
+	svc/svc_osd_live.c \
+	svc/svc_start.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	$(BDIR)/dp/menu_cfg.c \
+	svc/svc_bl.c \
+	ip/edp/edp_clk.c \
+	ip/edp/edp_phy.c \
+	ip/edp/edp_lt.c \
+	ip/edp/edp_video.c \
+	ip/edp/aux.c \
+	lib/bootrec_calc.c \
+	lib/dp_link.c \
+	lib/work_arena.c \
+	svc/svc_boot.c \
+	svc/svc_led.c \
+	svc/svc_clk.c \
+	svc/svc_status.c \
+	svc/svc_panel.c \
+	svc/svc_panel_lt.c \
+	svc/svc_panel_power.c \
+	svc/svc_panel_jobs.c \
+	svc/svc_panel_psave.c \
+	$(PAIR_DIR)/edid_bytes.c \
+	$(PAIR_DIR)/panel_profile.c \
+	lib/seq.c \
+	chip/$(CHIP)/seq_tables.c \
+	lib/tmds_rate.c \
+	lib/disp_tune.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/clkdet.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/hdcp/hdcp_rx.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	chip/$(CHIP)/scaler_coef.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_glitch.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_vrr.c \
+	svc/svc_hdmi_pwr.c \
+	svc/svc_disp.c \
+	svc/svc_disp_boot.c \
+	lib/disp_plan.c \
+	lib/info_calc.c \
+	svc/svc_panel_data.c \
+	lib/panel_facts.c \
+	svc/svc_panel_id.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/edp/edp_stream.c \
+	svc/svc_panel_stream.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/csc.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/srgb.c \
+	ip/colour/sathue.c \
+	ip/colour/colour_srgb.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	ip/dpll/dpll_fit.c \
+	lib/panel.c \
+	svc/svc_disp_sleep.c \
+	svc/svc_clk_sleep.c \
+	chip/$(CHIP)/hdmi.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/bl_duty.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_vcp.c \
+	svc/svc_calib.c \
+	lib/mccs_caps.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	$(BDIR)/dpcd_caps.c \
+	ip/dp_rx/dp_caps.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_pwr_rl6492.c \
+	ip/typec/dp_lanes_rl6492.c \
+	ip/dp_rx/dp_rx.c \
+	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_sdp.c \
+	svc/svc_dp_hdr.c \
+	ip/dp_rx/dp_stream.c \
+	ip/dp_rx/dp_lane.c \
+	ip/dp_rx/in_dp.c \
+	lib/dp_sink.c \
+	lib/dp_msa.c \
+	lib/dp_clk.c \
+	ip/ddc/ddc_dp.c \
+	svc/svc_dp.c \
+	svc/svc_input.c \
+	lib/pd.c \
+	$(BDIR)/pd_cfg.c \
+	ip/typec/typec_trim.c \
+	ip/typec/typec_pd.c \
+	ip/typec/typec.c \
+	chip/$(CHIP)/seq_tables_vga.c \
+	ip/ddc/ddc_vga.c \
+	lib/vga_clk.c \
+	lib/vga_mode.c \
+	lib/vga_adj.c \
+	lib/vga_store.c \
+	ip/vga/vga_seq.c \
+	ip/vga/vga_sync.c \
+	ip/vga/vga_adc.c \
+	ip/vga/vga_pll.c \
+	ip/vga/vga_cap.c \
+	ip/vga/vga_meter.c \
+	ip/vga/vga_auto.c \
+	ip/vga/in_vga.c \
+	svc/svc_vga.c
+ASRCS := \
+	kernel/vectors.s \
+	kernel/vec_timer1.s \
+	kernel/isr_timer1.s \
+	kernel/vec_core_off.s \
+	kernel/crt0.s \
+	hal/spin.s \
+	kernel/tick.s \
+	kernel/idle.s \
+	kernel/xcopy.s \
+	kernel/bootmark.s \
+	kernel/bankcall.s
+HICODE_SRCS := \
+	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
+	lib/seq.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_disp_boot.c \
+	svc/svc_panel_stream.c \
+	lib/panel.c \
+	chip/$(CHIP)/hdmi.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
+	ip/dp_rx/dp_lane.c \
+	chip/$(CHIP)/seq_tables_vga.c \
+	ip/ddc/ddc_vga.c \
+	lib/vga_adj.c \
+	lib/vga_store.c \
+	ip/vga/vga_seq.c
+HICONST_SRCS := \
+	svc/svc_audio_ev.c \
+	ip/osd/osd_line.c \
+	variant/dp/ip/osd/osd_linetab.c \
+	chip/$(CHIP)/seq_tables.c \
+	chip/$(CHIP)/chip.c \
+	ip/hdmi_rx/phy_$(CHIP).c \
+	ip/hdmi_rx/mac.c \
+	ip/measure/measure.c \
+	chip/$(CHIP)/rxphy_bands.c \
+	svc/svc_hdmi.c \
+	svc/svc_hdmi_lq.c \
+	svc/svc_disp_boot.c \
+	svc/svc_panel_stream.c \
+	lib/panel.c \
+	chip/$(CHIP)/hdmi.c \
+	chip/$(CHIP)/seq_tables_dp.c \
+	chip/$(CHIP)/chip_dp.c \
+	ip/dp_rx/dp_rx.c \
+	svc/svc_dp_hdr.c \
+	ip/dp_rx/dp_lane.c \
+	chip/$(CHIP)/seq_tables_vga.c \
+	ip/ddc/ddc_vga.c \
+	lib/vga_adj.c \
+	lib/vga_store.c \
+	ip/vga/vga_seq.c
+BANK1_SRCS := \
+	ip/osd/osd.c \
+	svc/svc_osd.c \
+	ip/hdcp/hdcp_rx.c \
+	svc/svc_disp.c \
+	lib/disp_plan.c \
+	svc/svc_panel_data.c \
+	svc/svc_calib.c \
+	lib/vga_mode.c
+BANK2_SRCS := \
+	lib/sclk_pll.c \
+	variant/dp/ip/osd/osd_tiles.c \
+	ip/osd/osd_tile_read.c \
+	lib/dp_link.c \
+	svc/svc_vrr.c \
+	ip/dpll/dpll_fit.c \
+	ip/dp_rx/dp_sdp.c \
+	lib/vga_clk.c
+BANK3_SRCS := \
+	ip/ddc/ddc_feat.c \
+	lib/edid_feat.c \
+	$(PAIR_DIR)/edid_feat.c \
+	variant/dp/ip/osd/osd_letters.c \
+	ip/osd/osd_text.c \
+	ip/osd/osd_text_run.c \
+	variant/dp/ip/osd/osd_pool.c \
+	ip/osd/osd_pool_read.c \
+	svc/svc_panel_psave.c \
+	svc/svc_clk_sleep.c \
+	lib/pd.c \
+	$(BDIR)/pd_cfg.c \
+	ip/typec/typec_trim.c \
+	ip/typec/typec_pd.c \
+	ip/typec/typec.c
+BANK4_SRCS := \
+	variant/dp/ip/osd/osd_pool4.c \
+	ip/osd/osd_pool4_read.c \
+	svc/svc_menu.c \
+	lib/osd_menu.c \
+	$(BDIR)/dp/menu_cfg.c \
+	lib/disp_tune.c \
+	lib/panel_facts.c \
+	lib/long_div.c \
+	lib/mode_policy.c \
+	ip/colour/csc.c \
+	lib/bl_duty.c \
+	lib/mccs_caps.c \
+	ip/dp_rx/dp_pwr_rl6492.c
+BANK5_SRCS := \
+	ip/osd/osd_bar.c \
+	svc/svc_bl.c \
+	svc/svc_panel_lt.c \
+	lib/tmds_rate.c \
+	lib/video_timing.c \
+	lib/link_quality.c \
+	ip/hdmi_rx/clkdet.c \
+	svc/svc_hdmi_learn.c \
+	lib/cdr_learn.c \
+	svc/svc_hdmi_pwr.c \
+	lib/info_calc.c \
+	ip/edp/edp_stream.c \
+	ip/scaler/scaler.c \
+	svc/svc_disp_pic.c \
+	ip/colour/sharp.c \
+	ip/colour/contrast.c \
+	ip/colour/dither.c \
+	ip/colour/dither_tables.c \
+	ip/dpll/dpll_nf.c \
+	svc/svc_disp_sleep.c \
+	lib/dp_sink.c
+BANK6_SRCS := \
+	svc/svc_osd_live.c \
+	svc/svc_start.c \
+	svc/svc_hdmi_glitch.c \
+	ip/colour/sathue.c \
+	ip/dbgslave/dbgslave_ci.c \
+	lib/settings_log.c \
+	lib/settings_values.c \
+	lib/mccs.c \
+	svc/svc_set.c \
+	svc/svc_ddcci.c \
+	ip/flash/flash.c \
+	ip/dp_rx/in_dp.c \
+	lib/dp_msa.c \
+	svc/svc_dp.c \
+	svc/svc_input.c
+BANK7_SRCS := \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio_set.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/hdmi_rx/mac_deep.c \
+	lib/deep_clk.c \
+	ip/dp_rx/sclk_pll.c \
+	variant/dp/ip/osd/osd_pool7.c \
+	ip/osd/osd_pool7_read.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	svc/svc_panel_id.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c \
+	svc/svc_vcp.c \
+	$(BDIR)/dpcd_caps.c \
+	ip/dp_rx/dp_caps.c \
+	ip/typec/dp_lanes_rl6492.c \
+	ip/dp_rx/dp_audio.c \
+	ip/dp_rx/dp_stream.c \
+	ip/ddc/ddc_dp.c \
+	ip/vga/vga_sync.c \
+	ip/vga/vga_adc.c \
+	ip/vga/vga_pll.c \
+	ip/vga/vga_cap.c \
+	ip/vga/vga_meter.c \
+	ip/vga/vga_auto.c \
+	ip/vga/in_vga.c \
+	svc/svc_vga.c
+ifeq ($(LAYOUT),l1b)
+CSRCS += \
+	svc/svc_upd.c \
+	lib/upd_ci.c \
+	lib/upd_pkg.c \
+	lib/upd_log.c \
+	lib/upd_rec.c \
+	lib/upd_flash.c \
+	lib/crc32.c
+ASRCS += \
+	kernel/work_arena_dp_abs.s
+BANK4_SRCS += \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c
+BANK5_SRCS += \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/dp_rx/dp_audio.c
+BANK6_SRCS += \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c
+BANK7_SRCS := $(filter-out \
+	ip/hdmi_rx/mac_audio_port.c \
+	ip/hdmi_rx/mac_audio.c \
+	ip/hdmi_rx/mac_audio_play.c \
+	svc/svc_audio_run.c \
+	svc/svc_audio.c \
+	ip/audio/audio_dvc.c \
+	ip/audio/audio_dac.c \
+	lib/audio_play.c \
+	ip/audio/audio_pins.c \
+	ip/audio/amp_mute.c \
+	ip/sar_adc/sar_adc.c \
+	lib/key_scan.c \
+	lib/key_event.c \
+	$(BDIR)/keys_cfg.c \
+	svc/svc_keys.c \
+	ip/colour/srgb.c \
+	ip/colour/colour_srgb.c \
+	ip/dp_rx/dp_audio.c,$(BANK7_SRCS))
 BANK7_SRCS += \
 	svc/svc_upd.c \
 	lib/upd_ci.c \
@@ -8285,6 +8721,13 @@ CSRCS := \
 	hal/bl_pwm.c \
 	kernel/bl_pwm_run.c \
 	ip/ddc/ddc_feat.c \
+	ip/hdmi_rx/port3.c \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
+	chip/$(CHIP)/rxphy_port3_rows.c \
+	ip/hdmi_rx/clkdet_port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
@@ -8407,6 +8850,8 @@ ASRCS := \
 	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
@@ -8427,6 +8872,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
 HICONST_SRCS := \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	ip/osd/osd_line.c \
 	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -8472,6 +8919,7 @@ BANK4_SRCS := \
 	lib/mode_policy.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
@@ -8492,6 +8940,9 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c
 BANK6_SRCS := \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
+	ip/hdmi_rx/clkdet_port3.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -8882,6 +9333,13 @@ CSRCS := \
 	hal/led_soft.c \
 	hal/bl_hw.c \
 	ip/ddc/ddc_feat.c \
+	ip/hdmi_rx/port3.c \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
+	chip/$(CHIP)/rxphy_port3_rows.c \
+	ip/hdmi_rx/clkdet_port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/ddc/ddc.c \
@@ -9002,6 +9460,8 @@ ASRCS := \
 	kernel/mem_state_abs.s \
 	kernel/bankcall.s
 HICODE_SRCS := \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	ip/osd/osd_line.c \
 	lib/seq.c \
 	chip/$(CHIP)/chip.c \
@@ -9022,6 +9482,8 @@ HICODE_SRCS := \
 	chip/$(CHIP)/seq_tables_mem.c \
 	ip/mem/mem_seq.c
 HICONST_SRCS := \
+	ip/hdmi_rx/port3.c \
+	chip/$(CHIP)/seq_tables_hdmi2.c \
 	ip/osd/osd_line.c \
 	ip/osd/osd_linetab.c \
 	chip/$(CHIP)/seq_tables.c \
@@ -9067,6 +9529,7 @@ BANK4_SRCS := \
 	lib/mode_policy.c
 BANK5_SRCS := \
 	ip/ddc/ddc_feat.c \
+	ip/ddc/ddc_second.c \
 	lib/edid_feat.c \
 	$(PAIR_DIR)/edid_feat.c \
 	ip/osd/osd_bar.c \
@@ -9087,6 +9550,9 @@ BANK5_SRCS := \
 	svc/svc_disp_sleep.c \
 	svc/svc_clk_sleep.c
 BANK6_SRCS := \
+	ip/hdmi_rx/mac_port3.c \
+	ip/hdmi_rx/phy_port3.c \
+	ip/hdmi_rx/clkdet_port3.c \
 	svc/svc_osd_live.c \
 	svc/svc_panel_psave.c \
 	ip/hdmi_rx/clkdet.c \
@@ -9453,7 +9919,7 @@ MODULES_BL_PWM := 1
 MODULES_EXTRAS := 0
 endif
 
-ifeq ($(filter $(MODULES_KEY),release xtal debug debug-xtal lab lab-xtal dp dp-xtal release-dp release-dp-xtal debug-dout debug-linein debug-none release-none release-vga release-none-vga debug-none-vga release-hwpwm debug-hwpwm dp-hwpwm release-dp-hwpwm rl6432-release-hwpwm rl6432-debug-none-hwpwm rl6432-release-mem rl6432-debug-none-mem rl6432-release-mem-hwpwm rl6432-debug-none-mem-hwpwm),)
+ifeq ($(filter $(MODULES_KEY),release xtal debug debug-xtal lab lab-xtal dp dp-xtal release-dp release-dp-xtal debug-dout debug-linein debug-none release-none release-vga release-none-vga debug-none-vga release-dp-vga release-hwpwm debug-hwpwm dp-hwpwm release-dp-hwpwm rl6432-release-hwpwm rl6432-debug-none-hwpwm rl6432-release-mem rl6432-debug-none-mem rl6432-release-mem-hwpwm rl6432-debug-none-mem-hwpwm),)
 $(error mk/modules.mk: no module lists for the build configuration $(MODULES_KEY))
 endif
 ifneq ($(SILMA_BL_PWM),$(MODULES_BL_PWM))

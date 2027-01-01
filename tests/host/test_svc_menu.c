@@ -342,7 +342,21 @@ STATIC_ASSERT(SAME(MENU_VAL_LED_BRIGHTNESS_20, LED_BR_20) &&
 	      "brightness choices");
 #endif
 
-static uint8_t input_asked = 0xFFu; /* the last svc_input_select() (DP build) */
+/*
+ * the menu has the row Input; and the image can take what it asks for: one of a board with a second
+ * HDMI connector without the frame memory cannot (lib/hdmi2_image.h), its row goes back to Auto
+ */
+#define INPUT_ROW   (SILMA_DP || BOARD_HDMI2)
+#define INPUT_TAKEN (SILMA_DP || HDMI2_IMAGE)
+
+/* the last svc_input_select() */
+#if HDMI2_IMAGE
+uint8_t XDATA svc_hdmi_sel; /* svc/svc_hdmi.c: the select in force, and the connector in use */
+uint8_t XDATA svc_hdmi_named;
+#define input_asked svc_hdmi_sel
+#else
+static uint8_t input_asked = 0xFFu;
+#endif
 
 #if SILMA_DP
 /* the DP build's input select (svc/svc_input.c): the request only */
@@ -781,22 +795,22 @@ static void test_consumers(void)
 			break;
 		case MENU_USE_INPUT_SEL:
 			/* choice 1 = HDMI: the select code itself */
-			EXPECT(input_asked == 1u, "%s", "input select");
+			EXPECT(!INPUT_TAKEN || input_asked == 1u, "%s", "input select");
 			break;
 		default:
 			break;
 		}
 	}
-	/* the DP menu has the input select, the one-input menu has none (MENU_USE_ABSENT) */
+	/* a menu for two inputs has the input select, another one has none (MENU_USE_ABSENT) */
 	s = slot_of(MENU_USE_INPUT_SEL);
-	EXPECT((s < BOARD_MENU_SLOTS) == (SILMA_DP != 0), "input select slot %u", s);
+	EXPECT((s < BOARD_MENU_SLOTS) == (INPUT_ROW != 0), "input select slot %u", s);
 	if (s < BOARD_MENU_SLOTS) {
-		/* choices Auto | HDMI | USB-C (the MENU_VAL_INPUT_SEL_* of the DP header only) */
+		/* choices Auto | HDMI | USB-C or Mini HDMI (MENU_VAL_INPUT_SEL_*) */
 		EXPECT(board_menu_init[s] == 0u, "%s", "the select starts at Auto");
 		input_asked = 0xFFu;
 		(void)osd_menu_set_value(s, 2u);
-		EXPECT(values_put(s) == E_OK && input_asked == 2u, "input select DP %u",
-		       input_asked);
+		EXPECT(values_put(s) == E_OK && input_asked == (INPUT_TAKEN ? 2u : 0xFFu),
+		       "input select, the second input: %u", input_asked);
 	} else {
 		EXPECT(input_asked == 0xFFu, "%s", "no input select without the DP menu");
 	}
@@ -918,7 +932,7 @@ static void test_group_resets(void)
 }
 
 /*
- * DP: a select asked from outside the menu (C5 40) moves the menu's picture / Input value at the
+ * a select asked from outside the menu (C5 40, C5 50, DDC/CI) moves the menu's Input value at the
  * next sample; the one-input menu has no such slot
  */
 static void test_input_sync(void)
@@ -926,7 +940,15 @@ static void test_input_sync(void)
 	uint8_t s = slot_of(MENU_USE_INPUT_SEL);
 
 	if (s >= BOARD_MENU_SLOTS) {
-		EXPECT(SILMA_DP == 0, "%s", "the DP menu has the input select");
+		EXPECT(INPUT_ROW == 0, "%s", "a menu for two inputs has the input select");
+		return;
+	}
+	if (!INPUT_TAKEN) {
+		(void)osd_menu_set_value(s, SVC_INPUT_HDMI2);
+		(void)values_put(s);
+		sample(KEV_NONE);
+		EXPECT(osd_menu_value(s) == SVC_INPUT_AUTO, "a select nobody takes: %u",
+		       osd_menu_value(s));
 		return;
 	}
 	input_asked = SVC_INPUT_DP; /* C5 40 02 waiting for the input service's pass */
@@ -1881,7 +1903,7 @@ static void choice_there(uint8_t r, const struct menu_row CODE *d, uint8_t v)
 		EXPECT(aspect_set == aspect_id[v], "row %u: aspect %u at the display", r,
 		       aspect_set);
 	else if (use == MENU_USE_INPUT_SEL)
-		EXPECT(input_asked == v, "row %u: input %u asked", r, input_asked);
+		EXPECT(!INPUT_TAKEN || input_asked == v, "row %u: input %u asked", r, input_asked);
 }
 
 /* Orientation with 90 and 270 refused, and with every other choice refused */
@@ -1921,8 +1943,9 @@ static void walk_orientation(uint8_t r, const struct menu_row CODE *d)
 static void walk_choices(uint8_t r, const struct menu_row CODE *d)
 {
 	bool press = (d->flags & MENU_AT_PRESS) != 0u;
-	/* a DEBUG DP image has no picture for HDR: the row refuses it */
-	bool dead = colour_dead(board_menu_store[d->slot]);
+	/* a DEBUG DP image has no picture for HDR: the row refuses it; an Input nobody takes */
+	bool dead = colour_dead(board_menu_store[d->slot]) ||
+		    (!INPUT_TAKEN && board_menu_use[d->slot] == MENU_USE_INPUT_SEL);
 	uint8_t old = osd_menu_value(d->slot);
 	bool amount = (d->flags & MENU_AMOUNT) != 0u;
 	uint8_t key = KEV_DOWN;

@@ -32,7 +32,7 @@ leaves a board that needs the ISP tool, and a new image that does not come up is
 | `boot.md` | the loader: boot flow, install from a staging slot, try counter, confirmation, fallback, and what a power cut does at every point |
 | `protocol.md` | the update protocol on DDC/CI (manufacturer VCP table write / read), rate, resume after a power cut, arming |
 | `hosts.md` | raw DDC/CI on Linux, Windows and macOS: which call of which library, what was run and what was not |
-| `format.tsv` | every offset and constant of the image header, the package, LZSS and the boot record log (`lib/upd_fmt.h`, `tools/fwpkg.py`) |
+| `format.tsv` | every offset and constant of the image header, the package, the coding of its records and the boot record log (`lib/upd_fmt.h`, `tools/fwpkg.py`) |
 | `protocol.tsv` | the DDC/CI framing, VCP codes, commands, status offsets and errors of the protocol (`lib/upd_proto.h`, `tools/fwupd_proto.py`) |
 
 ## Paths to the flash (all kept)

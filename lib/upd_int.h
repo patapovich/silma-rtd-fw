@@ -123,6 +123,54 @@ extern uint8_t XDATA upd_ro;
 extern uint32_t XDATA upd_base;
 /* the record upd_rec_find() read */
 extern struct upd_recinfo XDATA upd_reck;
+/* the record being unpacked: a fault in its stream or a failed write; bytes written so far */
+extern bool8_t XDATA upd_bad;
+extern uint16_t XDATA upd_out_n;
+
+/**
+ * upd_in_get() - next byte of the record's data; upd_bad when there is none
+ *
+ * Context: loader, a decoder inside the installer.
+ * Return: the byte, 0 past the end.
+ */
+uint8_t upd_in_get(void);
+
+/**
+ * upd_in_more() - does upd_in_get() have another byte
+ *
+ * Context: loader, a decoder inside the installer.
+ * Return: nonzero when it has.
+ */
+bool8_t upd_in_more(void);
+
+/**
+ * upd_out_put() - write the record's next byte; the decoder has checked that the record has room
+ * @b: the byte
+ *
+ * Context: loader, a decoder inside the installer.
+ */
+void upd_out_put(uint8_t b);
+
+/**
+ * upd_out_copy() - repeat bytes the record has written before
+ * @dist: how many bytes back they begin, at least 1
+ * @len: bytes, which may run into the ones this call writes
+ *
+ * upd_bad when they begin before the record or end past its raw length: nothing is written then.
+ *
+ * Context: loader, a decoder inside the installer.
+ */
+void upd_out_copy(uint16_t dist, uint16_t len);
+
+/**
+ * upd_inflate() - unpack the deflate stream of the record upd_reck (package.md UP.P.DEFLATE)
+ *
+ * upd_bad after a stream that is not RFC 1951, ends early or writes past the raw length. The caller
+ * checks that the stream and the record end together.
+ *
+ * Context: loader, inside the installer.
+ */
+void upd_inflate(void);
 #endif
 
 /**

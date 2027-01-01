@@ -218,6 +218,27 @@ static void pass(void)
 		EXPECT(model[i] == 0u, "service %u did not run at %llu ms", i, tick_ms);
 }
 
+/* k_pass_from(): now, or the start of the pass + the ms that are free when more went by */
+static void pass_from(void)
+{
+	uint16_t n;
+
+	k_pass_tick = k_now16();
+	for (n = 0u; n < 300u; n++) { /* over the wrap of the low byte */
+		EXPECT(k_pass_from(1u) == (uint8_t)k_now16(), "at the start, tick %u", k_now16());
+		tick_ms++;
+		EXPECT(k_pass_from(1u) == (uint8_t)k_now16(), "1 ms late, tick %u", k_now16());
+		tick_ms++;
+		EXPECT(k_pass_from(1u) == (uint8_t)(k_pass_tick + 1u), "2 ms late, tick %u",
+		       k_now16());
+		EXPECT(k_pass_from(2u) == (uint8_t)k_now16(), "2 ms free, tick %u", k_now16());
+		tick_ms += 100u;
+		EXPECT(k_pass_from(2u) == (uint8_t)(k_pass_tick + 2u), "102 ms late, tick %u",
+		       k_now16());
+		k_pass_tick = k_now16();
+	}
+}
+
 int main(void)
 {
 	unsigned long n;
@@ -229,6 +250,7 @@ int main(void)
 		due[i] = NEVER;
 	k_init();
 	k_set_mode(MODE_RUN);
+	pass_from();
 	for (n = 0u; n < PASSES; n++) {
 		tick_ms += rnd(4u) != 0u ? rnd(3u) : rnd(400u);
 		if (rnd(4u) == 0u)

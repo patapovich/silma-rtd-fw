@@ -155,7 +155,8 @@ uploads it, so a new page costs about 1 byte per letter of its texts in place of
   byte. The other tiles (slider ends, digits, clear tiles) stay in the tile pool.
 - Player: ip/osd/osd_text.c `osd_text_tile` ORs the letters of one tile into the player's tile buffer (a pixel that two letters ink gets the bits of
   both; it happens at some text sizes of a made panel, never in the drawn tiles) and writes the 216 bytes to the port. A text tile is a
-  page step of its own (driver.tsv `text_step_us`); a load repeats its steps for `load_pass_ms` of each handler call. Each main loop pass
+  page step of its own (driver.tsv `text_step_us`); a load repeats its steps for `load_pass_ms` of each handler call,
+  less when the services before it took more than `load_late_ms` of the pass. Each main loop pass
   between two calls costs 1 to 2.5 ms more on the board (the poll of the USB-C input, the HDMI look, their code read from the flash again):
   with one step a pass the front page took 254 ms to load in a USB-C image, 206 ms with the steps of 3 ms. A page loads in 0.5-0.9 of the time of the stored tiles (emu2
   2026-12-23, all pages at 0 / 90 / 180 / 270: picture page 362 to 213 ms at 0, 466 to 264 ms at 180); the
@@ -394,12 +395,15 @@ learned from private material (the tags stay beside this id); this run checks th
   such a wait in each pass until one sees an edge (the search; most of the time is waited, so the first edge
   comes in one or two frames); that edge takes the first level at once and gives the phase. From
   then on the timer is set fade_edge_guard_ms before the next predicted edge for the next wait; it fires one tick after
-  its ms (kernel/k.h), so the pass begins fade_edge_guard_ms - 1 = 2 ms before that edge (1 ms for a first edge just
-  the guard away). Other services run first
+  its ms (kernel/k.h), so the pass begins fade_edge_guard_ms - 1 = 2 ms before that edge, also for a first edge just
+  the guard away: with the timer a ms later there, 9 of 16 missed edges were such ones, a USB-C pass or an HDMI event
+  of 1 ms before the wait was enough. Other services run first
   in that pass: with a guard of 2 ms, 106 of 638 waits at N30 began in the ms of the edge itself, and 23 of those missed
   it, so about one page change in 20 came 33 ms or more late; none of the 532 waits that began a ms earlier did.
   A wait that sees
-  no edge leaves the level as it is (a held frame, never a torn one) and the search starts again. A polled
+  no edge leaves the level as it is (a held frame, never a torn one). After one missed predicted edge the next
+  frame's edge is predicted from the same last one, so it costs one frame; the search, which took five windows and more
+  there (a page up to 105 ms after it was ready, now 69), starts after a second one missed in a row (the frames moved). A polled
   flag alone does not give the phase: it is up to a pass old (the timer of a 1 ms poll fires 1-2 ms late, plus
   the other services of the pass), and a phase that late put the predicted window after the edge
   [with 1 ms polls 8 of 30 fades found no usable edge in fade_seek_max_ms and jumped to their end state; about one step in five waited a frame longer]. A fade that finds no edge (no
@@ -407,8 +411,8 @@ learned from private material (the tags stay beside this id); this run checks th
   show the end state without a fade). The period is kept in 1/32 ms, rounded (60 Hz: 533 = 16656 us, 30 Hz:
   1067 = 33344 us); the error, under 16 us a frame, stays inside the guard over the 60 frames of the longest sum
   below. A fade that begins less than fade_predict_ms after the last edge a fade saw (the display frames run on
-  meanwhile) predicts its first edge from that one as it does its later edges, and searches only when that wait
-  misses or the edge is older. So that it is never older on a shown page, the service looks at one edge every
+  meanwhile) predicts its first edge from that one as it does its later edges, and searches only when two waits
+  in a row miss or the edge is older. So that it is never older on a shown page, the service looks at one edge every
   fade_keep_ms while nothing moves there (one wait of about 3 ms, no write); a missed one is tried again in the next
   frame until fade_predict_ms. Without display frames the looks end and the next key searches. Before this a key after
   more than 1 s of rest (a viewer who reads the page) searched, and 28 of 280 page changes came a frame or more late,
@@ -615,6 +619,15 @@ the choice (tools/osd_design.py LOAD_CHOICES, tools/gen_osd_page.py load_row).
   never. A stored Calibrated shows its name also without a table, as DDC/CI answers it [a boot reads the store before the table is checked; the name of another preset for that time would be wrong].
   On the board the page and the card with Neutral, Calibrated and User are the computed ones at 0 / 90 / 180 / 270, and the choice by keys gives the
   picture and the stored value of the same choice over DDC/CI, also after a supply cut.
+
+## Input rows with a second HDMI connector
+
+A board whose file has a section `[hdmi 2]` (tools/osd_design.py `board_second_hdmi()`) has two inputs in its one HDMI image, so its page stream and
+its menu take the rows of spec/osd/menu_hdmi2.tsv: menu / Input `Auto | HDMI | Mini HDMI` before Picture size, details / Input, and the label
+of the signal, no signal and refused cards. The rows, their value records and the consumer `input_sel` are those of the DP builds (next section);
+the choice index is the select code there too (`SVC_INPUT_HDMI2` has the number of `SVC_INPUT_DP`, checked in svc/svc_osd_live.c). What the
+select does is in spec/board/rtd2556t_97.md "Which connector is shown". A further input (DP, VGA) is a further choice at the end of each list.
+With Auto the no signal card has the label HDMI, for both connectors [the port's kind is right for either].
 
 ## Input rows in DP builds (M4)
 

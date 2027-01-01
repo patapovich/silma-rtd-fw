@@ -64,16 +64,32 @@ def board_memory(board=None):
 MEM_OVER = 'menu_mem.tsv'
 STAND_INS = {'fields': 'colour', 'turn': 'colour'}
 MEMORY = board_memory()
+# the rows of a board with a second HDMI connector (README.md "Input rows with a second HDMI connector")
+HDMI2_OVER = 'menu_hdmi2.tsv'
+BOARD_OVERS = (MEM_OVER, HDMI2_OVER)
 
 
-def menu_set(leds, memory=False):
-    """the menu set of a board with @leds LEDs, with or without a frame memory; quick = the brightness card of the closed menu (STYLE.md
-    "Quick card")"""
+def board_second_hdmi(board=None):
+    """a board with a second HDMI connector: its file has the section [hdmi 2]"""
+    return 'hdmi 2' in values.read(ROOT, 'board', board or target.board()).sections
+
+
+def board_overs(board=None):
+    """the overlay files of BOARD_OVERS that the menu of @board has (default: the board the tool works for)"""
+    return tuple(f for f, on in zip(BOARD_OVERS, (board_memory(board), board_second_hdmi(board))) if on)
+
+
+OVERS = board_overs()
+
+
+def menu_set(leds, overs=()):
+    """the menu set of a board with @leds LEDs and the overlay files @overs (board_overs()); quick = the brightness card of the closed menu
+    (STYLE.md "Quick card")"""
     return (('menu', 'picture', 'white', 'hub', 'colour', 'osd') + ((LED_PAGE,) if leds else ()) + ('settings', 'quick') +
-            (tuple(STAND_INS) if memory else ()))
+            (tuple(STAND_INS) if MEM_OVER in overs else ()))
 
 
-PAGES = menu_set(LEDS, MEMORY)
+PAGES = menu_set(LEDS, OVERS)
 MENU_PAGES = ('menu', 'picture', 'white', 'hub', 'colour', 'audio', 'osd', LED_PAGE, 'settings', 'details', 'system') + tuple(STAND_INS)  # pages placed by the "OSD position" setting
 # pages with live digit runs refreshed while shown (STYLE.md "Info values"): laid out as their own set, so the set
 # above (its cell mode, text size and pinned hashes) stays as it is; signal = the card of EV_OSD_SIGNAL at the quick
@@ -389,15 +405,15 @@ INPUTS = {None: ((), (3, 4, 7), PAGES), 'audio': (('menu_audio.tsv', 'menu_hdmi.
           'dp': (('menu_audio.tsv', 'menu_dp.tsv'), (3, 4, 7), PAGES + ('audio',))}
 
 
-def load_all(tree=ROOT, inputs=None, memory=MEMORY):
-    """the OSD spec data; @inputs = an INPUTS name (data['inputs'], data['pool_banks'], data['menu_path']); @memory: with the
-    pages of a board with a frame memory (default: the board the tool works for)"""
+def load_all(tree=ROOT, inputs=None, own=OVERS):
+    """the OSD spec data; @inputs = an INPUTS name (data['inputs'], data['pool_banks'], data['menu_path']); @own: the overlay files
+    of the board (board_overs(); default: the board the tool works for), data['own']"""
     if inputs not in INPUTS:
         raise LayoutError('input variant %r: only %s' % (inputs, ', '.join(str(k) for k in INPUTS)))
     osd = os.path.join(tree, 'spec', 'osd')
     overs, banks, pages = INPUTS[inputs]
-    if memory:
-        overs = (MEM_OVER,) + overs
+    overs = own + overs
+    if MEM_OVER in own:
         pages += tuple(p for p in STAND_INS if p not in pages)
     style = load_numbers(os.path.join(osd, 'style.tsv'))
     lim = {r['item']: r['value'] for r in read_table(os.path.join(osd, 'limits.tsv'))}
@@ -415,6 +431,7 @@ def load_all(tree=ROOT, inputs=None, memory=MEMORY):
         'menu_path': os.path.join(osd, 'menu.tsv') if not overs else tuple(
             os.path.join(osd, f) for f in ('menu.tsv',) + overs),
         'inputs': inputs,
+        'own': own,
         'pool_banks': banks,
         'pages': pages,
         'keys': keys,
@@ -2070,7 +2087,7 @@ def letter_chars(tree=ROOT):
     for by in load_lines(tree).values():
         for t in by.values():
             chars.update(t)
-    for overs in [v[0] for v in INPUTS.values()] + [(MEM_OVER,)]:
+    for overs in [v[0] for v in INPUTS.values()] + [BOARD_OVERS]:
         path = tuple(os.path.join(osd, f) for f in ('menu.tsv',) + overs)
         for leds in (0, 1, 2):
             rows = read_menu(path if overs else path[0], leds)

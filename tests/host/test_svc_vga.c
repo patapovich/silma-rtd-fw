@@ -2,10 +2,10 @@
 /* Copyright (C) 2026 The Silma authors */
 /*
  * Host test of the two services of an image with HDMI and the analog input (svc/svc_vga.c and
- * svc/svc_input_vga.c, with the real mode policy): which input is shown and who may measure. The
- * shown input stays until it is lost, then the other one comes; the analog input waits for 3 s
- * without an HDMI source; a loss is told after a second, a refusal shows its card and gives the
- * capture input to an HDMI source.
+ * svc/svc_input.c without the DP receiver, with the real mode policy): which input is shown and who
+ * may measure. The shown input stays until it is lost, then the other one comes; the analog input
+ * waits for 3 s without an HDMI source; a loss is told after a second, a refusal shows its card and
+ * gives the capture input to an HDMI source.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -20,8 +20,23 @@
 /* the build with the analog input (also for the style gate's cppcheck, which has no -D) */
 #define SILMA_VGA 1
 
-#include "svc/svc_input_vga.c"
+/* the request byte of the input select (kernel/xram_abs.c in the image) */
+volatile uint8_t XDATA k_in_req;
+
+#include "svc/svc_input.c"
 #include "svc/svc_vga.c"
+
+/* the HDMI receiver's clock detector: only a DP input asks for it */
+static uint16_t det_count; /* hdmirx_clkdet_count() answer */
+
+uint16_t hdmirx_clkdet_count(void)
+{
+	return det_count;
+}
+
+void hdmirx_clkdet_init(void)
+{
+}
 
 /* the HDMI receiver's published timing (svc/svc_hdmi.c in the image) */
 struct svc_in_timing XDATA svc_in_hdmi;
@@ -213,7 +228,7 @@ static void run(unsigned int ms)
 {
 	while (ms-- > 0u) {
 		now++;
-		svc_dp_pass();
+		svc_vga_pass();
 	}
 }
 
@@ -230,6 +245,7 @@ static void vga_signal(bool on, uint8_t err)
 static void start(void)
 {
 	memset(&inp, 0, sizeof(inp));
+	k_in_req = 0u;
 	memset(&svc_vga, 0, sizeof(svc_vga));
 	memset(&svc_in, 0, sizeof(svc_in));
 	memset(&in, 0, sizeof(in));
@@ -245,7 +261,7 @@ static void start(void)
 	mode = MODE_RUN;
 	run(5u);
 	EXPECT(ups == 0u, "it waits for the HDMI receiver's init");
-	svc_dp_rx_up();
+	svc_vga_rx_up();
 	run(2u);
 	EXPECT(ups == 1u && edids == 1u, "started once, its EDID is served");
 	EXPECT(in.held == 1u, "the HDMI receiver looks first");
@@ -331,7 +347,7 @@ static void test_vga_first(void)
 	run(1u);
 	vga_signal(false, E_VIDEO);
 	run(VGA_HOLD_MS);
-	EXPECT(svc_input_hdmi_path() == SVC_PATH_BACK, "it is measured when the analog one goes");
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_ANEW, "it is measured when the analog one goes");
 	hdmi_on();
 	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_in.t.v_total == 1580u, "and shown");
 }
@@ -348,7 +364,7 @@ static void test_refused(void)
 	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_input_refused(&d) == 1u &&
 		       d.reason == (uint8_t)POLICY_REASON_STREAM,
 	       "its card");
-	EXPECT(svc_input_hdmi_path() == SVC_PATH_HDMI && in.path == 0u &&
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_ANEW && in.path == 0u &&
 		       svc_input_hdmi_counts() == 1u,
 	       "an HDMI source gets the capture input");
 	hdmi_on();
@@ -418,13 +434,14 @@ static void test_select(void)
 	run(1u);
 	EXPECT(svc_input_named() == SVC_NAMED_HDMI && in.held == 1u, "HDMI is shown");
 	posts = 0u;
-	svc_input_select(SVC_INPUT_DP + 1u);
-	EXPECT(svc_input_asked() == SVC_INPUT_AUTO, "no such select");
+	svc_input_select(SVC_INPUT_VGA + 1u);
 	svc_input_select(SVC_INPUT_DP);
-	EXPECT(svc_input_asked() == SVC_INPUT_DP && posts == 0u, "asked for, not taken yet");
+	EXPECT(svc_input_asked() == SVC_INPUT_AUTO, "no such select, no such input");
+	svc_input_select(SVC_INPUT_VGA);
+	EXPECT(svc_input_asked() == SVC_INPUT_VGA && posts == 0u, "asked for, not taken yet");
 	run(1u);
 	EXPECT(posted(SVC_DISP, EV_IN_LOST) && in.held == 1u, "the HDMI picture goes black first");
-	EXPECT(svc_input_named() == SVC_NAMED_DP, "the selected input is named");
+	EXPECT(svc_input_named() == SVC_NAMED_VGA, "the selected input is named");
 	EXPECT(svc_input_nosig(&t) == 0u && t == now, "the no-signal time starts at the select");
 	EXPECT(svc_input_hdmi_path() == SVC_PATH_DP && svc_input_hdmi_counts() == 0u,
 	       "the HDMI receiver waits");
@@ -442,7 +459,7 @@ static void test_select(void)
 	svc_input_select(SVC_INPUT_HDMI);
 	run(1u);
 	EXPECT(posted(SVC_DISP, EV_IN_LOST) && in.path == 0u && in.held == 1u, "back");
-	EXPECT(svc_input_hdmi_path() == SVC_PATH_BACK && svc_input_hdmi_path() == SVC_PATH_HDMI,
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_ANEW && svc_input_hdmi_path() == SVC_PATH_HDMI,
 	       "it measures anew, once");
 	hdmi_on();
 	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_in.t.v_total == 1580u, "HDMI is shown");
@@ -468,14 +485,14 @@ static void test_select_ends(void)
 	run(1u);
 	EXPECT(svc_input_asked() == SVC_INPUT_AUTO && in.held == 0u, "auto, and it may measure");
 
-	svc_input_select(SVC_INPUT_DP);
+	svc_input_select(SVC_INPUT_VGA);
 	run(1u);
 	in.status = IN_ST_NONE;
 	EXPECT(svc_input_nopic() == 0u, "no HDMI source");
 	(void)svc_input_hdmi_path();
 	EXPECT(svc_input_nopic() == 1u, "one that waits");
 	run(1u);
-	EXPECT(svc_input_hdmi_path() == SVC_PATH_BACK, "is measured");
+	EXPECT(svc_input_hdmi_path() == SVC_PATH_ANEW, "is measured");
 	hdmi_on();
 	EXPECT(posted(SVC_DISP, EV_IN_TIMING) && svc_input_nopic() == 0u, "and shown");
 }
@@ -486,19 +503,19 @@ static void test_sleep(void)
 	start();
 	in.away = true;
 	run(1u);
-	EXPECT(svc_dp_away == 1u, "no syncs: the receiver may sleep");
-	svc_dp_rx_off();
+	EXPECT(svc_vga_away == 1u, "no syncs: the receiver may sleep");
+	svc_vga_rx_off();
 	EXPECT(downs == 1u, "the analog blocks go first");
-	svc_dp_rx_off();
+	svc_vga_rx_off();
 	run(500u);
-	EXPECT(downs == 1u && ups == 1u && svc_dp_away == 1u, "off, once");
+	EXPECT(downs == 1u && ups == 1u && svc_vga_away == 1u, "off, once");
 	bandgaps = 0u;
-	svc_dp_rx_up();
+	svc_vga_rx_up();
 	run(1u);
 	EXPECT(ups == 2u && edids == 1u, "up for a look, the EDID was there all the time");
 	in.away = false;
 	run(1u);
-	EXPECT(svc_dp_away == 0u, "syncs: it stays awake");
+	EXPECT(svc_vga_away == 0u, "syncs: it stays awake");
 }
 
 int main(void)

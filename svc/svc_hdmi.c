@@ -188,6 +188,12 @@ static struct {
 	uint8_t bpc;      /* bits per component of the source, 8 without a depth code */
 	uint8_t deep_bad; /* no pixel clock for its deep colour: refused until the link is lost */
 #endif
+#if HDMI2_IMAGE
+	uint8_t port_found; /* what the connector in use has shown in its turn, RX_PORT_* */
+	uint8_t port_came;  /* set-up for a connector just come to; its hot plug is high already */
+	uint16_t t_port;    /* tick when the turn of the connector in use began */
+	uint16_t port_ms;   /* and how long it lasts without a source, RX_PORT_*_MS */
+#endif
 } XDATA rx;
 
 /*
@@ -327,15 +333,181 @@ static void rx_watch_off(void)
 	(void)k_tmds_take();
 }
 
+#if HDMI2_IMAGE
 /*
- * ms until the next no-signal step (svc/svc_hdmi_pwr.c), at least one tick; RX_NOSIGNAL_MS with a
- * published timing
+ * Two HDMI connectors, one receiver (spec/board/rtd2556t_97.md "Which connector is shown"). A
+ * connector without a source gives its turn to the other one: with the select on auto, and with a
+ * connector selected too, before the panel goes dark (power.md D4: no dark panel beside a source).
+ * One that sends keeps the receiver, whatever comes to the other. Asleep each look is a turn
+ */
+
+/*
+ * so long the connector whose picture went, the selected one or the first one after a start
+ * is waited for: a source that changes its mode is away for up to a second. The no-signal time ends
+ * later: with both at once the light went off for 1.5 s beside a source
+ */
+#define RX_PORT_STAY_MS 1500u
+/* the turn of a connector where nothing has been seen: each is looked at twice a second */
+#define RX_PORT_LOOK_MS 250u
+
+STATIC_ASSERT(RX_PORT_STAY_MS + RX_PORT_LOOK_MS + RX_PORT_LOOK_MS < PWR_NOSIGNAL_MS,
+	      "the other connector has its turn before the panel goes dark");
+STATIC_ASSERT(RX_PORT_LOOK_MS > RX_LOOK_MS, "a turn is longer than a look of a sleeping receiver");
+
+uint8_t XDATA svc_hdmi_sel;
+uint8_t XDATA svc_hdmi_named;
+
+/* rx.port_found (software codes) */
+#define RX_PORT_NOTHING 0u
+#define RX_PORT_VIDEO   1u /* video on its lanes, not measured yet */
+#define RX_PORT_SHOWN   2u /* a picture or a refusal */
+
+/* the connector in use as SVC_NAMED_*, and the one the select names: RX_PORT_SEL not with auto */
+#define RX_PORT_NOW ((uint8_t)(RX_PORT3 ? SVC_NAMED_HDMI2 : SVC_NAMED_HDMI))
+#define RX_PORT_SEL ((uint8_t)(svc_hdmi_sel - SVC_INPUT_HDMI))
+
+static void rx_port_begin(uint16_t ms)
+{
+	rx.t_port = k_now16();
+	rx.port_ms = ms;
+}
+
+/* the connector in use may give its turn away; not in a Standby, whose source is waited for */
+#define rx_port_may() (RX_STANDBY ? 0u : 1u)
+
+/* its turn is over */
+static uint8_t rx_port_over(void)
+{
+	if (rx_port_may() == 0u || rx_since(rx.t_port) < rx.port_ms)
+		return 0u;
+	return 1u;
+}
+
+/* the verbs of the receiver to the other connector; its detector is unwatched (rx_port()) */
+static void rx_port_swap(void)
+{
+	hdmirx_port_select(RX_PORT_NOW ^ 1u);
+	hr_put8(HR_PORT, RX_PORT_NOW);
+	rx.port_found = RX_PORT_NOTHING;
+	rx.port_ms = RX_PORT_LOOK_MS;
+}
+
+/*
+ * the other connector's turn: its set-up from the power groups on. The hot plug of both is high
+ * once RXS_HPD is over, so its low time is not waited for again
+ */
+static void rx_port_next(void)
+{
+	rx_watch_off();
+	rx_port_swap();
+	if (rx.state > RXS_HPD)
+		rx.port_came = 1u;
+	chip_pwr_down(CHIP_PWR_HDMI_RX); /* its steps from the first one */
+	rx_go(RXS_PWR, RX_NEXT_TICK_MS);
+}
+
+/*
+ * a picture or a refusal: this connector has the name now. Found beside the selected one, the
+ * select is auto from now on (power.md D4)
+ */
+static void rx_port_found(void)
+{
+	rx.port_found = RX_PORT_SHOWN;
+	svc_hdmi_named = RX_PORT_NOW;
+	if (svc_hdmi_sel != SVC_INPUT_AUTO && RX_PORT_SEL != RX_PORT_NOW)
+		svc_hdmi_sel = SVC_INPUT_AUTO;
+}
+
+/*
+ * its source went: it is waited for, from the no-signal origin on, which is up to a second old
+ * (rx_input_gone()); without one that was seen the turn goes on
+ */
+static void rx_port_lost(void)
+{
+	if (rx.port_found != RX_PORT_SHOWN)
+		return;
+	rx.port_found = RX_PORT_NOTHING;
+	rx_port_begin(RX_PORT_STAY_MS);
+	rx.t_port = rxp.t_nosig;
+}
+
+/*
+ * the first video of a turn: the measure has the time it needs, with a failed one or two, before
+ * the turn ends or the panel goes dark. Once in a turn: a source that is never measured is no
+ * picture
+ */
+static void rx_port_video(void)
+{
+	if (rx.port_found != RX_PORT_NOTHING)
+		return;
+	rx.port_found = RX_PORT_VIDEO;
+	rxp.t_nosig = k_now16();
+	rx_port_begin(RX_PORT_STAY_MS);
+}
+
+/* the set-up is over, the turn begins; true: a connector just come to (rx_st_hpd()) */
+static bool rx_port_up(void)
+{
+	rx.t_port = k_now16();
+	if (rx.port_came != 0u) {
+		rx.port_came = 0u;
+		return true;
+	}
+	rx.port_ms = RX_PORT_STAY_MS;
+	return false;
+}
+
+/*
+ * the hot plug goes low now (rx_replug()): a set-up under way waits for its low time. Return: true
+ * when there is one, which raises the line at its end
+ */
+static bool rx_port_low(void)
+{
+	if (rx.port_came == 0u)
+		return false;
+	rx.port_came = 0u;
+	if (rx.state == RXS_HPD)
+		rx_wait(RX_HPD_LOW_MS);
+	return true;
+}
+
+/* at most the time that is left of a turn */
+static uint16_t rx_port_left(uint16_t ms)
+{
+	uint16_t gone = rx_since(rx.t_port);
+
+	if (rx_port_may() == 0u)
+		return ms;
+	if (gone >= rx.port_ms)
+		return RX_NEXT_TICK_MS;
+	gone = rx.port_ms - gone;
+	return gone < ms ? gone : ms;
+}
+
+#define RX_PORT_CAME (rx.port_came != 0u)
+#else
+#define rx_port_may()    0u
+#define rx_port_over()   0u
+#define rx_port_swap()   ((void)0)
+#define rx_port_next()   ((void)0)
+#define rx_port_found()  ((void)0)
+#define rx_port_lost()   ((void)0)
+#define rx_port_video()  ((void)0)
+#define rx_port_up()     false
+#define rx_port_low()    false
+#define rx_port_left(ms) (ms)
+#define RX_PORT_CAME     false
+#endif
+
+/*
+ * ms until the next no-signal step (svc/svc_hdmi_pwr.c) or the other connector's turn, at least one
+ * tick; RX_NOSIGNAL_MS with a published timing
  */
 static uint16_t rx_nosig_left(void)
 {
 	if (rx.have_input)
 		return RX_NOSIGNAL_MS;
-	return svc_hdmi_pwr_left();
+	return rx_port_left(svc_hdmi_pwr_left());
 }
 
 /*
@@ -346,6 +518,7 @@ static void rx_sleep(void)
 {
 	rx_watch_off();
 	svc_dp_rx_off();
+	svc_vga_rx_off();
 	chip_pwr_down(CHIP_PWR_HDMI_RX);
 	/* not after a key wake (the panel needs the RUN clock), not with a USB-C source attached */
 	if (RX_MAY_SLEEP)
@@ -379,6 +552,10 @@ static void rx_wait_clock(void)
 		rxp.st &= (uint8_t)~RXPW_STANDBY;
 	if (RX_MAY_SLEEP) {
 		rx_sleep();
+		return;
+	}
+	if (rx_port_over() != 0u) { /* also after a lock that failed again and again */
+		rx_port_next();
 		return;
 	}
 	(void)k_tmds_take();
@@ -489,6 +666,7 @@ static void rx_lost(uint8_t err)
 	svc_input_hdmi_idle(err); /* DP build: a barred DP input may have the receive path again */
 	svc_input_hdmi(EV_IN_LOST);
 	rx_input_gone();
+	rx_port_lost();
 	hdmirx_clkdet_init(); /* also the loss restart (INTERFACES section 5) */
 	rx_wait_clock();
 }
@@ -520,7 +698,7 @@ static void rx_replug(void)
 	else
 		(void)ddc_edid_features(REPLUG_VRR());
 	ddc_second();
-	if (rx.state <= RXS_HPD)
+	if (rx_port_low() || rx.state <= RXS_HPD)
 		return;
 	if (rx.state == RXS_SLEEP) {
 		rx_sleep(); /* the whole time again, also from a look that has begun */
@@ -528,7 +706,7 @@ static void rx_replug(void)
 	}
 	if (rx.state > RXS_WAIT_CLK)
 		rx_lost(E_OK);
-	if (rx.state == RXS_SLEEP)
+	if (rx.state == RXS_SLEEP || rx_port_low())
 		return;
 	rx_watch_off();
 	rx_go(RXS_HPD, RX_HPD_LOW_MS);
@@ -542,31 +720,45 @@ static void rx_replug(void)
 
 #if HDMI2_IMAGE
 #define RX_MEASURE_SRC (RX_PORT3 ? MEASURE_SRC_HDMI2 : MEASURE_SRC_HDMI)
-uint8_t XDATA svc_hdmi_port;
 
 /*
- * EV_RX_PORT: another HDMI connector. The one that is left ends as at a loss, with its detector
- * unwatched (kernel/isr_exint0.c counts on its enables being 0); terminations and hot plug stay, so
- * its source notices nothing and the way back needs no new list of timings. The other one is set up
- * from its power groups on, in a receiver that sleeps with the next look. Before the first set-up
- * the choice alone is enough
+ * EV_RX_PORT: another select. Auto keeps the connector in use, and one without a picture has only a
+ * short turn left. A selected one that is not in use takes the receiver at once: the other one ends
+ * as at a loss, with its detector unwatched (kernel/isr_exint0.c counts on its enables being 0);
+ * terminations and hot plug stay, so its source notices nothing and the way back needs no new list
+ * of timings. The selected one is set up from its power groups on, in a receiver that sleeps with
+ * the next look. Before the first set-up the choice alone is enough
  */
 static void rx_port(void)
 {
-	if (svc_hdmi_port == RX_PORT3)
+	if (svc_hdmi_sel == SVC_INPUT_AUTO) {
+		if (rx.port_found == RX_PORT_NOTHING)
+			rx.port_ms = RX_PORT_LOOK_MS;
+		if (rx.state == RXS_WAIT_CLK)
+			rx_wait(RX_NEXT_TICK_MS);
 		return;
+	}
+	svc_hdmi_named = RX_PORT_SEL;
+	if ((rxp.st & RXPW_SAVING) == 0u && !rx.have_input)
+		rxp.t_nosig = k_now16(); /* the selected one has the whole no-signal time */
+	if (RX_PORT_SEL == RX_PORT_NOW) {
+		if (rx.port_found == RX_PORT_NOTHING)
+			rx_port_begin(RX_PORT_STAY_MS);
+		return;
+	}
 	if (rx.state > RXS_WAIT_CLK && rx.state != RXS_SLEEP)
 		rx_lost(E_OK);
-	if (rx.state >= RXS_HPD)
+	if (RX_PORT_SEL == RX_PORT_NOW) {
+		; /* the loss has ended the turn already (rx_wait_clock()) */
+	} else if (rx.state == RXS_SLEEP) {
 		rx_watch_off();
-	hdmirx_port_select(svc_hdmi_port);
-	hr_put8(HR_PORT, svc_hdmi_port);
-	if (rx.state == RXS_SLEEP) {
-		rx_sleep(); /* the whole time again, also from a look that has begun */
+		rx_sleep(); /* the whole time again; its look is the other one's (rx_st_sleep()) */
 	} else if (rx.state > RXS_OFF) {
-		chip_pwr_down(CHIP_PWR_HDMI_RX); /* its steps from the first one */
-		rx_go(RXS_PWR, RX_NEXT_TICK_MS);
+		rx_port_next();
+	} else {
+		rx_port_swap();
 	}
+	rx_port_begin(RX_PORT_STAY_MS);
 }
 #else
 #define RX_MEASURE_SRC MEASURE_SRC_HDMI
@@ -593,6 +785,7 @@ static void rx_oor(uint8_t err)
 	svc_hdmi_tcrc_drop();
 	svc_hdmi_lab_settled();
 	rx_input_gone();
+	rx_port_found();
 	if (svc_input_hdmi_counts())
 		rx_wake_early();
 	hdmirx_mac_video_out(false);
@@ -667,8 +860,9 @@ static void rx_st_init(void)
 	(void)k_tmds_take();
 	hr_flags(HRF_INIT, 0u);
 	svc_dp_rx_up(); /* the shared receive path is set: a DP build may answer its source now */
+	svc_vga_rx_up();
 	/* HPD has been low since crt0; the low time still counts from here (design) */
-	rx_go(RXS_HPD, RX_HPD_LOW_MS);
+	rx_go(RXS_HPD, RX_PORT_CAME ? RX_NEXT_TICK_MS : RX_HPD_LOW_MS);
 }
 
 static void rx_st_hpd(void)
@@ -677,7 +871,8 @@ static void rx_st_hpd(void)
 	board_hdmi_hpd(true);
 	hr_flags(HRF_HPD, 0u);
 	hr_time(HR_T_HPD);
-	rxp.t_nosig = k_now16();
+	if (!rx_port_up()) /* the no-signal time goes on over the turns of two connectors */
+		rxp.t_nosig = k_now16();
 	rx_wait_clock();
 }
 
@@ -723,6 +918,16 @@ static void rx_st_wait_clk(void)
 	}
 	if (rx.poll && rx_clock_live(hdmirx_clkdet_count())) {
 		rx_clock_stable();
+		return;
+	}
+	/* the end of a turn; a clock whose interrupt is missing, as below, is tried first */
+	if (rx_port_over() != 0u) {
+		if (rx_clock_in_band(hdmirx_clkdet_count())) {
+			hdmirx_clkdet_watch(CLKDET_WATCH_NONE);
+			rx_clock_stable();
+		} else {
+			rx_port_next();
+		}
 		return;
 	}
 	rx_power_save();
@@ -781,7 +986,9 @@ static void rx_st_sleep(void)
 			rx_sleep();
 			return;
 		}
-		if (HR_ON) { /* the detector without the groups, for the record */
+		if (rx_port_may() != 0u)
+			rx_port_swap(); /* each look is the other connector's */
+		if (HR_ON) {            /* the detector without the groups, for the record */
 			hr_put16(HR_COUNT_NOW, hdmirx_clkdet_count());
 			hr_det_state(HR_DET_STATE);
 		}
@@ -1422,6 +1629,7 @@ static void rx_publish(void)
 	SVC_IN_HDMI.known = true;
 	svc_input_hdmi(rx.link_up ? EV_IN_TIMING : EV_IN_SHOW);
 	rx.have_input = true;
+	rx_port_found();
 	if (svc_input_hdmi_counts()) /* DP build: a held timing wakes nothing (D3) */
 		svc_hdmi_pwr_wake(); /* P4, KW7 */
 	rx.quiet = false;
@@ -1558,6 +1766,7 @@ static void rx_st_measure(void)
 		 */
 		if ((rxp.st & RXPW_SAVING) != 0u && svc_input_hdmi_counts())
 			rx_wake_early();
+		rx_port_video();
 		rx.field_now = SVC_FIELD_NONE;
 		rx_field_begin();
 		rx.step = RXM_POLL;
@@ -1892,7 +2101,7 @@ static void rx_st_locked(void)
 			rx_wait(rx_watch_ms());
 		return;
 	}
-	if (SILMA_VGA_IN && vote != SVC_PATH_HDMI) {
+	if (SILMA_VGA_IN && vote == SVC_PATH_ANEW) {
 		/* the analog input had the capture input; the no-signal time is not the park's */
 		rx.t_park = k_now16();
 		rx_remeasure(RXS_MEASURE);

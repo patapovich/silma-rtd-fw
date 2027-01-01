@@ -329,10 +329,10 @@ static uint8_t values_apply(uint8_t s)
 		}
 	} else if (MENU_HAS(MENU_USE_INPUT_SEL) && use == MENU_USE_INPUT_SEL) {
 		/*
-		 * DP builds: the choice index is the select code (svc/svc_input.c checks it), the
-		 * request of C5 40 taken at the receiver's next pass; a one-input menu has no such
-		 * row, so this branch is constant false there (spec/osd/README.md "Input rows in
-		 * DP builds")
+		 * two inputs: the choice index is the select code (svc/svc_input.c checks it), the
+		 * request of C5 40 (C5 50 with a second HDMI connector) taken at the receiver's
+		 * next pass; a one-input menu has no such row, so this branch is constant false
+		 * there (spec/osd/README.md "Input rows in DP builds")
 		 */
 		svc_input_select(v);
 	}
@@ -844,14 +844,14 @@ void svc_menu_tick(uint16_t now_ms) BANKED
 		return;
 	svc_start_tick();
 	/*
-	 * DP builds: the Input value follows the select asked or in force, also one asked
-	 * from outside the menu (C5 40); the shown page draws it with the next flush. A one-input
-	 * menu has no such slot, so this branch is constant false there (spec/osd/README.md "Input
-	 * rows in DP builds")
+	 * two inputs: the Input value follows the select asked or in force, also one asked
+	 * from outside the menu (C5 40, C5 50); the shown page draws it with the next flush. A
+	 * one-input menu has no such slot, so this branch is constant false there
+	 * (spec/osd/README.md "Input rows in DP builds")
 	 */
 	if (MENU_HAS(MENU_USE_INPUT_SEL) && osd_menu_pending() == 0u &&
-	    osd_menu_value(BOARD_MENU_SLOT_INPUT_SEL) != svc_input_asked()) {
-		(void)osd_menu_set_value(BOARD_MENU_SLOT_INPUT_SEL, svc_input_asked());
+	    osd_menu_value(BOARD_MENU_SLOT_INPUT_SEL) != svc_input_menu()) {
+		(void)osd_menu_set_value(BOARD_MENU_SLOT_INPUT_SEL, svc_input_menu());
 		menu_svc.draw |= MENU_DRAW_VALUES;
 	}
 	if (osd_menu_tick(now_ms, idle_now()) != 0u)

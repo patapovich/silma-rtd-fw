@@ -78,6 +78,22 @@ build (`gen_seq.py --with dp`). `tables_vga.tsv` does the same for the driver of
 `tables_mem.tsv` for the frame memory of the RTD2556T (images with `FRAMEMEM=1`, `seq_tables_mem.c` and `.h`, `--with mem`): its steps
 write registers that only the rules of that switch open. A table name is unique over all of them.
 
+**What a value means.** Every number a step gives a field is one of three things, and `spec/chip/<chip>/field_values.tsv` says
+which, one row per field, value and (column `tables`) table:
+
+| class | meaning | in the generated C |
+|---|---|---|
+| `named` | the value picks one of several settings; its name is in the column `values` of `regs.tsv` | `SEQ_FN(field, field_NAME)` |
+| `computed` | an amount: a formula (column `expr`) of the quantities of `field_inputs.tsv`, each with its unit and source | `SEQ_FV(field, formula)`, the quantities as `#define` lines above the tables |
+| `open` | nobody knows what the number means: it gets no name; `basis` tells what is known and what would settle it | the number |
+
+A formula may use `+ - * / >> << &`, the quantities, the byte masks and numbers up to 8; a division has to leave no rest. A quantity may be a
+formula itself. Column `right` says why the value is the right one: `factory` (equal to the factory firmware in the same state),
+`standard` (inside the limits of a public standard), `measured`, `differs` (a source says something else: `basis` tells which one and why the
+value stays) or `unproven`. `gen_seq.py` stops at a row whose formula does not give the value, at a row no table uses, at a name that is not
+the one of `regs.tsv`, and, for the manifests in its list `DONE` (now `tables_dp.tsv` of the RL6492), at a value above 1 without a row
+(`SEQ-VALUES`). The other manifests follow.
+
 Another chip: `tables.tsv` in its folder (same columns) names the tables its images use. A file that is not in its folder is
 taken from the first board's chip, and the generator carries every step over by the functional name of its register
 (without a name: by its key). Name, place and access of each field under the mask have to be the same in both
@@ -111,6 +127,7 @@ split around it):
 | `SEQ-ISR` | a register an interrupt handler also writes (`kernel/isr_*.c`, `kernel/tick.s`) |
 | `SEQ-WAIT` | a wait or poll timeout that is not a number of us or ms, a wait above 50 us that is not whole ms, a `POLL` without `err` |
 | `SEQ-VALUE` | a mask, value or error code that is not one byte |
+| `SEQ-VALUES` | a field value above 1 without its row in `field_values.tsv` (manifests in `DONE`), or a row that disagrees with `regs.tsv` |
 | `SEQ-CARRY` | on another chip: no row for the register there, or other fields under the mask |
 
 `tests/host/test_gen_seq.py` plants one step per rule and checks the refusal, and some steps for the second chip.

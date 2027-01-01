@@ -9,7 +9,7 @@ flash_map(root, board, layout='l0') -> dict: size, jedec, protect = [(start, siz
                         and the places no image file ever fills (settings, calibration table); layout l1b: the keys are where the key
                         move of spec/update/keys.md puts them; nokey = the board says that it keeps no keys
 update_layout(root, board) -> {name: number} of the firmware update: slots, log, keys, the numbers of the board and of its chip
-update_boards(root)     -> {number: board} of spec/update/ids.tsv
+update_boards(root)     -> {number: board} of spec/update/ids.tsv; board_loader(root, board) -> the oldest loader version of its boards
 key_block(root)         -> {name: number} of spec/hdcp/block.tsv
 part(root, jedec)       -> the row of spec/flash/parts.tsv; write_rows(root, jedec) -> {name: row} of spec/flash/write.tsv
 boot(root, chip)        -> dict: the rows of spec/chip/<chip>/boot.tsv (numbers as int, marker_bytes as bytes); a chip
@@ -236,6 +236,14 @@ def _ids(root, kind):
 
 def update_boards(root):
     return _ids(root, 'board')
+
+
+def board_loader(root, board):
+    """the oldest loader version a board of this kind holds (spec/update/ids.tsv): what a package for it may ask for"""
+    row = next((r for r in table(root, IDS) if (r['kind'], r['name']) == ('board', board)), None)
+    if row is None or not row['loader'].isdigit() or int(row['loader']) < 1:
+        raise SystemExit('board_spec: %s: %s: no loader version' % (IDS, board))
+    return int(row['loader'])
 
 
 def update_layout(root, board):

@@ -11,6 +11,7 @@
 #define SILMA_LIB_OSD_MENU_H
 
 #include "port/compiler.h"
+#include "board_wiring.h"    /* BOARD_HDMI2 */
 #include "lib/audio_image.h" /* SILMA_AUDIO_OUT */
 #include "lib/records.h"     /* bool, E_* */
 
@@ -36,12 +37,15 @@
  * a board with a frame memory, Motion start, Turn picture, VRR and AMD VRR (spec/osd/menu_mem.tsv);
  * the DP builds have the input select instead (spec/osd/menu_dp.tsv). 36 = those 29, the input
  * select, Volume, the rows HDR, VRR and AMD VRR and the two of the page Sound in the images that
- * have them (spec/osd/menu_audio.tsv). Back stack depth: 4 pages (the first page and three levels
- * below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h). Pages:
- * at most 16 (one bit each in that check).
+ * have them (spec/osd/menu_audio.tsv). 34 = the 33 and the input select, on a board with a second
+ * HDMI connector (spec/osd/menu_hdmi2.tsv). Back stack depth: 4 pages (the first page and three
+ * levels below it); the host test refuses page links that go deeper (tests/host/osd_menu_check.h).
+ * Pages: at most 16 (one bit each in that check).
  */
 #if SILMA_AUDIO_OUT
 #define MENU_SLOTS 36u
+#elif BOARD_HDMI2
+#define MENU_SLOTS 34u
 #else
 #define MENU_SLOTS 33u
 #endif

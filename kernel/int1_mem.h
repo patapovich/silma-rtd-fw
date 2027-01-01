@@ -29,7 +29,7 @@ inline bool int1_mem_test(uint8_t b)
 	if (k_mem_req != 0u)
 		return false;
 	if (HDMI2_IMAGE && b == DBG_CMD_RX_PORT)
-		return d_n == DBG_CMD_RX_PORT_NARGS && d_arg[1] <= DBG_RX_PORT_SECOND;
+		return d_n == DBG_CMD_RX_PORT_NARGS && d_arg[1] <= DBG_RX_PORT_AUTO;
 	return b == DBG_CMD_FRAME_STORE && d_n == DBG_CMD_FRAME_STORE_NARGS &&
 	       d_arg[1] <= DBG_FRAME_STORE_TURN;
 }

@@ -16,9 +16,9 @@
 uint8_t pwr_group_up(void)
 {
 	/*
-	 * 10 ms until the group can be used. The panel service begins with the ready
-	 * probe at once and tries for 21 ms: a group without its supply keeps nothing, so an early
-	 * probe only fails
+	 * 10 ms until the group can be used. The panel service begins with the
+	 * ready probe at once and tries for 21 ms: a group without its supply keeps nothing, so an
+	 * early probe only fails
 	 */
 	gpio_group_a_on();
 	/* digital isolation off, then the analog one: here 0 is normal, not 1 as on the RL6492 */

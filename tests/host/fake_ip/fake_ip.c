@@ -934,9 +934,20 @@ void k_int0_arm(void)
 	rec(__func__, 0, 0);
 }
 
+/* the start of the main loop pass: 0 unless a test sets it */
+uint16_t k_pass_tick;
+
 uint16_t k_now16(void)
 {
 	return fake_now;
+}
+
+/* as kernel/sched.c (tests/host/test_sched.c) */
+uint8_t k_pass_from(uint8_t late)
+{
+	uint8_t took = (uint8_t)(k_now16() - k_pass_tick);
+
+	return (uint8_t)(k_pass_tick + (took > late ? late : took));
 }
 
 /* fake display path verbs (ip/scaler, ip/dpll) and the M1a boot part of svc_disp */

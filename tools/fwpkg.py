@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
-"""fwpkg.py - the firmware update package of spec/update/package.md: packer, reader and LZSS coder.
+"""fwpkg.py - the firmware update package of spec/update/package.md: packer, reader, LZSS and deflate coder.
 
 The formats come from spec/update/format.tsv and the board's update layout from tools/board_spec.py update_layout() (the
 same numbers lib/upd_fmt.h and build/board/<board>/upd_layout.h are generated from), so this module and the loader can not
@@ -60,10 +60,11 @@ _LAYOUTS = {}
 
 
 def layout(board=target.board(), root=ROOT):
-    """{name: int} of the board's update layout (read once per board and tree; a copy)"""
+    """{name: int} of the board's update layout, and board_loader, the oldest loader its boards hold (UP.P.DEFLATE); read once per
+    board and tree, a copy"""
     key = (board, root)
     if key not in _LAYOUTS:
-        _LAYOUTS[key] = board_spec.update_layout(root, board)
+        _LAYOUTS[key] = {**board_spec.update_layout(root, board), 'board_loader': board_spec.board_loader(root, board)}
     return dict(_LAYOUTS[key])
 
 
@@ -220,6 +221,40 @@ def lzss_decode(data, raw):
     return bytes(out), i
 
 
+# ------------------------------------------------------------------ deflate (package.md UP.P.DEFLATE)
+# A raw stream of RFC 1951, no zlib header or checksum around it. The distance may reach the format's whole 32 KB: the loader
+# reads what it has written before from the flash.
+
+def deflate_encode(data):
+    """the shortest of a few settings of the encoder"""
+    out = []
+    for mem in (8, 9):
+        for strategy in (zlib.Z_DEFAULT_STRATEGY, zlib.Z_FILTERED):
+            c = zlib.compressobj(9, zlib.DEFLATED, -zlib.MAX_WBITS, mem, strategy)
+            out.append(c.compress(bytes(data)) + c.flush())
+    return min(out, key=len)
+
+
+def deflate_decode(data, raw):
+    """(the bytes, how many of @data the stream took), ValueError on any fault"""
+    d = zlib.decompressobj(-zlib.MAX_WBITS)
+    try:
+        out = d.decompress(bytes(data), raw + 1)
+    except zlib.error as e:
+        raise ValueError('deflate: %s' % e)
+    if len(out) != raw or not d.eof:
+        raise ValueError('deflate: the stream does not end with the raw length %d' % raw)
+    return out, len(data) - len(d.unused_data)
+
+
+CODERS = {'lzss': ('method_lzss', lzss_encode), 'deflate': ('method_deflate', deflate_encode)}
+
+
+def coder_of(lay):
+    """the coder of the packages of this board: deflate when every board of the kind has a loader that knows it"""
+    return 'deflate' if lay['board_loader'] >= F['loader_deflate'] else 'lzss'
+
+
 # ------------------------------------------------------------------ image header
 def code_end(lay, bank):
     """last bank address (0xXXFF) a code area of bank `bank` may use: 0xFDFF, or lower where the live slot ends
@@ -320,19 +355,24 @@ def strip_ff(b):
     return bytes(b).rstrip(b'\xff')
 
 
-def record(bank, addr, raw, lz=True):
+def record(bank, addr, raw, coder='lzss'):
+    """@coder: a name of CODERS, or 'stored'"""
     raw = strip_ff(raw)
-    data, method = (lzss_encode(raw), F['method_lzss']) if lz else (raw, F['method_stored'])
-    if lz and len(data) >= len(raw):
-        data, method = raw, F['method_stored']
+    data, method = raw, F['method_stored']
+    if coder != 'stored':
+        name, encode = CODERS[coder]
+        coded = encode(raw)
+        if len(coded) < len(raw):
+            data, method = coded, F[name]
     if len(raw) > 0xFFFF or len(data) > 0xFFFF:
         raise ValueError('record of bank %d too long' % bank)
     return bytes([bank]) + be(addr, 2) + be(len(raw), 2) + be(len(data), 2) + bytes([method]) + data
 
 
-def pack(meta, common, banks, lay, flags=0, min_loader=1, lz=True):
+def pack(meta, common, banks, lay, flags=0, min_loader=1, coder=None):
     """common: 0x7000 bytes; banks: [(bank, code bytes 0x8000..code_end)] home first; split_bank(). The package bytes;
-    @min_loader or the lowest loader that installs these code areas (UP.P.LOW), whichever is higher"""
+    @min_loader or the lowest loader that installs these code areas (UP.P.LOW) and records (UP.P.DEFLATE), whichever is higher;
+    @coder of the records, None: the board's"""
     banks = [split_bank(b) for b in banks]
     if any(start != F['code_start'] for _, _, start in banks):
         min_loader = max(min_loader, F['loader_low'])
@@ -345,7 +385,10 @@ def pack(meta, common, banks, lay, flags=0, min_loader=1, lz=True):
     if banks[0][0] != lay['home_bank']:
         raise ValueError('first bank %d is not the home bank %d' % (banks[0][0], lay['home_bank']))
     hdr = image_header(meta, common, banks)
-    recs = [record(banks[0][0], 0, common, lz)] + [record(b, s, c, lz) for b, c, s in banks]
+    coder = coder or coder_of(lay)
+    recs = [record(banks[0][0], 0, common, coder)] + [record(b, s, c, coder) for b, c, s in banks]
+    if any(r[F['rec_off_method']] == F['method_deflate'] for r in recs):
+        min_loader = max(min_loader, F['loader_deflate'])
     body = b''.join(recs)
     total = F['pk_off_image'] + len(hdr) + len(body) + F['crc_size']
     head = bytes([F['pk_magic0'], F['pk_magic1'], F['pk_magic2'], F['pk_magic3'], F['pk_format'], flags,
@@ -391,7 +434,7 @@ def parse(p, lay=None):
         limit = F['common_size'] if k == 0 else img['rows'][k - 1]['end'] + 1 - img['rows'][k - 1]['start']
         if r['raw'] > limit:
             raise ValueError('record %d writes %d bytes (room %d)' % (k, r['raw'], limit))
-        if r['method'] not in (F['method_stored'], F['method_lzss']):
+        if r['method'] not in (F['method_stored'], F['method_lzss'], F['method_deflate']):
             raise ValueError('record %d method %d' % (k, r['method']))
         recs.append(r)
     if at != total - 4:
@@ -412,9 +455,9 @@ def record_bytes(p, r):
         if len(d) != r['raw']:
             raise ValueError('stored record %d != %d bytes' % (len(d), r['raw']))
         return d
-    out, used = lzss_decode(d, r['raw'])
+    out, used = (deflate_decode if r['method'] == F['method_deflate'] else lzss_decode)(d, r['raw'])
     if used != len(d):
-        raise ValueError('LZSS record: %d of %d stored bytes used' % (used, len(d)))
+        raise ValueError('record: %d of %d stored bytes used' % (used, len(d)))
     return out
 
 

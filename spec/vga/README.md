@@ -77,11 +77,16 @@ No board of this repository has the port today.
 
 For any other board the image is **for the emulator only**: `make trial VGA=1` (release) and `make trial VGA=1 DEBUG=1 AUDIO=none`. Its port
 comes from a test description, `tests/host/boards/vga_emu/vga_cfg.h`. That file is marked as a stand-in: `tools/pack.py` packs such an image as a trial and
-refuses the files that a flash tool takes. There `VGA=1` works for `link`, `gates` and `trial`. No image has it together with DP or LAB. The DEBUG image leaves out the parts that only the bench uses (condition `extras` of `spec/build/modules.tsv`): the
+refuses the files that a flash tool takes. There `VGA=1` works for `link`, `gates` and `trial`. No LAB image has it. The DEBUG image leaves out the parts that only the bench uses (condition `extras` of `spec/build/modules.tsv`): the
 adjustment needs their room. Every other image links nothing of `ip/vga/` and is byte for byte the one without this directory.
 
 The driver runs in code bank 7, its step tables (`spec/chip/rl6492/seq/tables_vga.tsv`) and the sums of the adjustment in HICODE, the
-mode table and the numbers of the PLL in bank 6. Its service `svc/svc_vga.c` takes the place of `svc/svc_dp.c`, the input service `svc/svc_input_vga.c` that of `svc/svc_input.c`.
+mode table and the numbers of the PLL in bank 6. Its service is `svc/svc_vga.c`, as `svc/svc_dp.c` is the one of the DP receiver; the input service `svc/svc_input.c` serves both.
+
+`DP=1 VGA=1` is the image with three inputs: HDMI, USB-C and the analog one. It exists as a release image of the layout L1b with the frames of the
+functions at shared places, `DP=1 VGA=1 LAYOUT=l1b FRAMES=1` (`docs/banking.md` "Frames at shared places"): without them the variables do not
+fit, and a DEBUG image has no room for the code. Some modules lie in other banks there (`spec/build/modules.tsv`, condition `dp vga`). Its package is larger than the
+staging slot of an update holds, so `tools/pack.py` does not make one yet; the emulator starts it from the linked image. It passes in the emulator only.
 
 ## On a board
 
@@ -114,17 +119,27 @@ clamp, gain and offset, the edges and the line count. The power bits of the conv
 
 ## Which input is shown
 
-HDMI and the analog input share the frame measure and the scaler's input, so only one can be measured at a time, and
-`svc/svc_input_vga.c` says which. The select is `auto` after a start and is not stored; VCP 0x60 (`../ddcci/README.md` "Input")
-asks for one input or reads the one in use. The OSD of these images is still the one of an image with HDMI alone: it has no
-Input rows, and the title of the signal card says HDMI for an analog picture too. Those rows come with the menu rows of the
+The inputs share the frame measure and the scaler's input, so only one can be measured at a time, and `svc/svc_input.c` says which. The select is `auto` after a start and is not stored; VCP 0x60 (`../ddcci/README.md` "Input")
+asks for one input or reads the one in use. The OSD of these images has no words for the analog input: with HDMI alone beside it there are no
+Input rows, with three inputs the menu's row Input has Auto, HDMI and USB-C and stands at Auto while the analog input is selected, and the title of the signal
+card says HDMI for an analog picture. The words come with the menu rows of the
 adjustment; the services give the name already (`svc_input_named()`).
 
 | select | what is shown | who measures |
 |---|---|---|
 | `auto` | the input that is shown stays until its signal is lost, then the other one is shown. A refused analog signal gives way to an HDMI picture | the analog input when the HDMI receiver has had no source for 3 s; at a start HDMI goes first, for 1.5 s. It keeps the measure until its signal is lost or refused |
 | HDMI | HDMI alone | the HDMI receiver |
-| analog | the analog input alone. A shown HDMI picture goes black first, 84 ms before the capture input changes | the analog input. The HDMI receiver waits, and measures anew when it gets the measure back |
+| analog | the analog input alone. A shown digital picture goes black first, 84 ms before the capture input changes | the analog input. The HDMI receiver waits, and measures anew when it gets the measure back. A DP source has no receive path |
+
+With the DP receiver in the image too, `auto` goes by these rules (AUTO, BL-682):
+
+- A DP source trains beside an analog picture: the link needs the receive path and the AUX channel, and the analog input uses neither. Once the link is trained the
+  analog picture parks black and gives the capture input up, and the stream is shown when its description is accepted. So a DP source takes
+  the place of an analog picture as it does of an HDMI one (`../dp/README.md` "Input select").
+- A link that brings no stream for 5 s, a refused description and a lost link give the capture input back, and the analog picture is set up again (about 0.2 s).
+  After the first two the DP input is barred as beside an HDMI picture: its next training gets no receive path until its source has been quiet for 5 s.
+- While a DP picture is shown the analog input waits; when it goes, a held HDMI timing is shown first, then a waiting HDMI source is measured, then the analog one.
+- An HDMI source does not take an analog picture's place: it cannot be measured beside it. It is shown when the analog signal goes, or when it is selected.
 
 An input that may not measure still looks for its source: the analog one finds syncs, locks its PLL to the trial line and
 waits, the HDMI receiver waits before its measure. So a select does not keep the panel dark: when the no-signal time is over

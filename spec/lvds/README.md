@@ -15,7 +15,7 @@ second driver group and up to four ports: it needs a driver of its own.
 | pads, highest clock, 8 bits, two ports | certain |
 | register layout and reset values | good. The PLL and driver registers it shares with the eDP output are used by every image; page 39 beyond its first register was never read here (OF-LVDS-LAYOUT) |
 | bit tables, clock channel, mirror | good |
-| values, order and waits | probable: from the same chip, never measured |
+| values, order and waits | probable: factory files write the same, never measured |
 | levels on the pairs, delay between clock and data | a start value, must be measured |
 
 The rows are in `spec/chip/rl6492/regs.tsv` under the prefix `LVDS_`; the PLL, the driver supply and the pads stay
@@ -103,7 +103,7 @@ pairs turned.
 
 The PLL of the eDP output runs in its LVDS mode: reference = the display clock, feedback divider 7, so its output is the bit
 rate of a pair = 7 x pixel clock / ports (OF-LVDS-REF: how the divider for two ports gets in). Two bands follow from the rate
-(the source compares the rate x 16/15):
+(the source compares the rate x 16/15; the factory files show the rows above 370 MHz only):
 
 | rate x 16/15 | clock of a port | divider behind the VCO |
 |---|---|---|

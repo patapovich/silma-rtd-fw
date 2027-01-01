@@ -19,17 +19,17 @@
 #include "ip/dpll/dpll.h"
 
 /*
- * The factory firmware's rules for this PLL, each proven on the panel only at
- * the clocks belief elsewhere
+ * The factory firmware's rules for this PLL. That the clock is right is proven
+ * on the panel only at the clocks belief elsewhere
  */
 #define PLL_XTAL_HZ 14318180UL  /* belief: the crystal, CHIP_XTAL_KHZ to the last Hz */
-#define PLL_LOW     142000000UL /* belief: lowest PLL clock, between two the factory tells apart */
+#define PLL_LOW     142000000UL /* lowest PLL clock; the factory's is 140.5 to 140.75 */
 #define PLL_DIV_MAX 2u          /* the PLL divided by 4 at most */
-#define PLL_M_LESS  2u          /* belief: the register holds the multiplier - 2 */
-#define PLL_M_LOOP1 0x2Fu       /* belief: from here on the loop's charge pump is one up */
-#define PLL_M_LOOP2 0x3Du       /* belief: and here again */
-#define PLL_M_LOOP3 0x4Bu       /* belief: and here again */
-#define PLL_BITS    15u         /* belief: of the offset's fraction */
+#define PLL_M_LESS  2u          /* the register holds the multiplier - 2 */
+#define PLL_M_LOOP1 0x2Fu       /* from here on the loop byte is one up */
+#define PLL_M_LOOP2 0x3Du       /* and here again */
+#define PLL_M_LOOP3 0x4Bu       /* and here again */
+#define PLL_BITS    15u         /* of the offset's fraction */
 #define PLL_HZ_KHZ  1000UL      /* unit */
 #define PLL_KHZ_MAX 360000UL    /* what four lanes of 2.7 Gb/s carry at 24 bits a pixel */
 #define PLL_KHZ_MIN ((PLL_LOW >> PLL_DIV_MAX) / PLL_HZ_KHZ)

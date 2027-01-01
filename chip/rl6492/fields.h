@@ -37922,30 +37922,75 @@
 
 /* ---- P17_A0 (P17.A0) DPRX_EQA_MODE_LN0: page 17 0x17A0 */
 #define P17_A0_REG                    0x17A0u
-#define P17_A0_NOKEEP_MASK            0x00u
-#define P17_A0_NOWR_MASK              0x00u
+#define P17_A0_NOKEEP_MASK            0x0Fu
+#define P17_A0_NOWR_MASK              0x0Fu
 #define P17_A0_W1C_MASK               0x00u
 #define P17_A0_FIXED                  0x00u
 #define DPRX_EQA_MODE_LN0_REG         0x17A0u
-#define DPRX_EQA_MODE_LN0_NOKEEP_MASK 0x00u
-#define DPRX_EQA_MODE_LN0_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN0_NOKEEP_MASK 0x0Fu
+#define DPRX_EQA_MODE_LN0_NOWR_MASK   0x0Fu
 #define DPRX_EQA_MODE_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_MODE_LN0_FIXED       0x00u
-/* P17.A0.mode (RW bits 7:0): mode */
-#define P17_A0_MODE_REG              P17_A0_REG
-#define P17_A0_MODE_MASK             0xFFu
-#define P17_A0_MODE_SHIFT            0
-#define P17_A0_MODE_WIDTH            8
-#define P17_A0_MODE_WR_OK            1
-#define P17_A0_MODE_KEEP             0x00u
-#define P17_A0_MODE_FIXED            0x00u
-#define DPRX_EQA_MODE_LN0_MODE_REG   P17_A0_REG
-#define DPRX_EQA_MODE_LN0_MODE_MASK  0xFFu
-#define DPRX_EQA_MODE_LN0_MODE_SHIFT 0
-#define DPRX_EQA_MODE_LN0_MODE_WIDTH 8
-#define DPRX_EQA_MODE_LN0_MODE_WR_OK 1
-#define DPRX_EQA_MODE_LN0_MODE_KEEP  0x00u
-#define DPRX_EQA_MODE_LN0_MODE_FIXED 0x00u
+/* P17.A0.clk_inv (RW bits 7:7): update clock of the adaptation inverted */
+#define P17_A0_CLK_INV_REG              P17_A0_REG
+#define P17_A0_CLK_INV_MASK             0x80u
+#define P17_A0_CLK_INV_SHIFT            7
+#define P17_A0_CLK_INV_WIDTH            1
+#define P17_A0_CLK_INV_WR_OK            1
+#define P17_A0_CLK_INV_KEEP             0x70u
+#define P17_A0_CLK_INV_FIXED            0x00u
+#define DPRX_EQA_MODE_LN0_CLK_INV_REG   P17_A0_REG
+#define DPRX_EQA_MODE_LN0_CLK_INV_MASK  0x80u
+#define DPRX_EQA_MODE_LN0_CLK_INV_SHIFT 7
+#define DPRX_EQA_MODE_LN0_CLK_INV_WIDTH 1
+#define DPRX_EQA_MODE_LN0_CLK_INV_WR_OK 1
+#define DPRX_EQA_MODE_LN0_CLK_INV_KEEP  0x70u
+#define DPRX_EQA_MODE_LN0_CLK_INV_FIXED 0x00u
+/* P17.A0.timer_on (RW bits 6:6): timer starts the loops one after the other */
+#define P17_A0_TIMER_ON_REG              P17_A0_REG
+#define P17_A0_TIMER_ON_MASK             0x40u
+#define P17_A0_TIMER_ON_SHIFT            6
+#define P17_A0_TIMER_ON_WIDTH            1
+#define P17_A0_TIMER_ON_WR_OK            1
+#define P17_A0_TIMER_ON_KEEP             0xB0u
+#define P17_A0_TIMER_ON_FIXED            0x00u
+#define DPRX_EQA_MODE_LN0_TIMER_ON_REG   P17_A0_REG
+#define DPRX_EQA_MODE_LN0_TIMER_ON_MASK  0x40u
+#define DPRX_EQA_MODE_LN0_TIMER_ON_SHIFT 6
+#define DPRX_EQA_MODE_LN0_TIMER_ON_WIDTH 1
+#define DPRX_EQA_MODE_LN0_TIMER_ON_WR_OK 1
+#define DPRX_EQA_MODE_LN0_TIMER_ON_KEEP  0xB0u
+#define DPRX_EQA_MODE_LN0_TIMER_ON_FIXED 0x00u
+/* P17.A0.settle_gain (RW bits 5:4): gain of every loop once it has settled */
+#define P17_A0_SETTLE_GAIN_REG                P17_A0_REG
+#define P17_A0_SETTLE_GAIN_MASK               0x30u
+#define P17_A0_SETTLE_GAIN_SHIFT              4
+#define P17_A0_SETTLE_GAIN_WIDTH              2
+#define P17_A0_SETTLE_GAIN_WR_OK              1
+#define P17_A0_SETTLE_GAIN_KEEP               0xC0u
+#define P17_A0_SETTLE_GAIN_FIXED              0x00u
+#define P17_A0_SETTLE_GAIN_FULL               0x00u
+#define P17_A0_SETTLE_GAIN_HALF               0x10u
+#define P17_A0_SETTLE_GAIN_QUARTER            0x20u
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_REG     P17_A0_REG
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_MASK    0x30u
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_SHIFT   4
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_WIDTH   2
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_WR_OK   1
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_KEEP    0xC0u
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_FIXED   0x00u
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_FULL    0x00u
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_HALF    0x10u
+#define DPRX_EQA_MODE_LN0_SETTLE_GAIN_QUARTER 0x20u
+/* P17.A0.rsv3_0 (RSV bits 3:0): reserved */
+#define P17_A0_RSV3_0_REG              P17_A0_REG
+#define P17_A0_RSV3_0_MASK             0x0Fu
+#define P17_A0_RSV3_0_SHIFT            0
+#define P17_A0_RSV3_0_WIDTH            4
+#define DPRX_EQA_MODE_LN0_RSV3_0_REG   P17_A0_REG
+#define DPRX_EQA_MODE_LN0_RSV3_0_MASK  0x0Fu
+#define DPRX_EQA_MODE_LN0_RSV3_0_SHIFT 0
+#define DPRX_EQA_MODE_LN0_RSV3_0_WIDTH 4
 
 /* ---- P17_A1 (P17.A1) DPRX_EQA_EN_LN0: page 17 0x17A1 */
 #define P17_A1_REG                  0x17A1u
@@ -37959,23 +38004,31 @@
 #define DPRX_EQA_EN_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_EN_LN0_FIXED       0x00u
 /*
- * P17.A1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
- * = values held
+ * P17.A1.loops (RW bits 7:0): one bit per loop that adapts: 7 linear equalizer, 6 slicer level, 5
+ * servo, 4-0 feedback taps 4-0; the held values stay with 0
  */
-#define P17_A1_LOOPS_REG            P17_A1_REG
-#define P17_A1_LOOPS_MASK           0xFFu
-#define P17_A1_LOOPS_SHIFT          0
-#define P17_A1_LOOPS_WIDTH          8
-#define P17_A1_LOOPS_WR_OK          1
-#define P17_A1_LOOPS_KEEP           0x00u
-#define P17_A1_LOOPS_FIXED          0x00u
-#define DPRX_EQA_EN_LN0_LOOPS_REG   P17_A1_REG
-#define DPRX_EQA_EN_LN0_LOOPS_MASK  0xFFu
-#define DPRX_EQA_EN_LN0_LOOPS_SHIFT 0
-#define DPRX_EQA_EN_LN0_LOOPS_WIDTH 8
-#define DPRX_EQA_EN_LN0_LOOPS_WR_OK 1
-#define DPRX_EQA_EN_LN0_LOOPS_KEEP  0x00u
-#define DPRX_EQA_EN_LN0_LOOPS_FIXED 0x00u
+#define P17_A1_LOOPS_REG                    P17_A1_REG
+#define P17_A1_LOOPS_MASK                   0xFFu
+#define P17_A1_LOOPS_SHIFT                  0
+#define P17_A1_LOOPS_WIDTH                  8
+#define P17_A1_LOOPS_WR_OK                  1
+#define P17_A1_LOOPS_KEEP                   0x00u
+#define P17_A1_LOOPS_FIXED                  0x00u
+#define P17_A1_LOOPS_NONE                   0x00u
+#define P17_A1_LOOPS_VTH_TAP0               0x41u
+#define P17_A1_LOOPS_LE_VTH_TAP0_2          0xC7u
+#define P17_A1_LOOPS_ALL_BUT_SERVO          0xDFu
+#define DPRX_EQA_EN_LN0_LOOPS_REG           P17_A1_REG
+#define DPRX_EQA_EN_LN0_LOOPS_MASK          0xFFu
+#define DPRX_EQA_EN_LN0_LOOPS_SHIFT         0
+#define DPRX_EQA_EN_LN0_LOOPS_WIDTH         8
+#define DPRX_EQA_EN_LN0_LOOPS_WR_OK         1
+#define DPRX_EQA_EN_LN0_LOOPS_KEEP          0x00u
+#define DPRX_EQA_EN_LN0_LOOPS_FIXED         0x00u
+#define DPRX_EQA_EN_LN0_LOOPS_NONE          0x00u
+#define DPRX_EQA_EN_LN0_LOOPS_VTH_TAP0      0x41u
+#define DPRX_EQA_EN_LN0_LOOPS_LE_VTH_TAP0_2 0xC7u
+#define DPRX_EQA_EN_LN0_LOOPS_ALL_BUT_SERVO 0xDFu
 
 /* ---- P17_A2 (P17.A2) DPRX_EQA_LIMIT_LN0: page 17 0x17A2 */
 #define P17_A2_REG                     0x17A2u
@@ -37988,7 +38041,7 @@
 #define DPRX_EQA_LIMIT_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_LIMIT_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_LIMIT_LN0_FIXED       0x00u
-/* P17.A2.le_min (RW bits 7:4): le_min */
+/* P17.A2.le_min (RW bits 7:4): lowest linear equalizer step, bits 3:0 */
 #define P17_A2_LE_MIN_REG               P17_A2_REG
 #define P17_A2_LE_MIN_MASK              0xF0u
 #define P17_A2_LE_MIN_SHIFT             4
@@ -38003,7 +38056,7 @@
 #define DPRX_EQA_LIMIT_LN0_LE_MIN_WR_OK 1
 #define DPRX_EQA_LIMIT_LN0_LE_MIN_KEEP  0x0Fu
 #define DPRX_EQA_LIMIT_LN0_LE_MIN_FIXED 0x00u
-/* P17.A2.le_start (RW bits 3:0): le_start */
+/* P17.A2.le_start (RW bits 3:0): start step of the linear equalizer, bits 3:0 */
 #define P17_A2_LE_START_REG               P17_A2_REG
 #define P17_A2_LE_START_MASK              0x0Fu
 #define P17_A2_LE_START_SHIFT             0
@@ -38030,7 +38083,7 @@
 #define DPRX_EQA_START1_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_START1_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_START1_LN0_FIXED       0x00u
-/* P17.A3.le_min_hi (RW bits 7:7): le_min_hi */
+/* P17.A3.le_min_hi (RW bits 7:7): lowest linear equalizer step, bit 4 */
 #define P17_A3_LE_MIN_HI_REG                P17_A3_REG
 #define P17_A3_LE_MIN_HI_MASK               0x80u
 #define P17_A3_LE_MIN_HI_SHIFT              7
@@ -38045,7 +38098,7 @@
 #define DPRX_EQA_START1_LN0_LE_MIN_HI_WR_OK 1
 #define DPRX_EQA_START1_LN0_LE_MIN_HI_KEEP  0x7Fu
 #define DPRX_EQA_START1_LN0_LE_MIN_HI_FIXED 0x00u
-/* P17.A3.le_start_hi (RW bits 6:6): le_start_hi */
+/* P17.A3.le_start_hi (RW bits 6:6): start step of the linear equalizer, bit 4 */
 #define P17_A3_LE_START_HI_REG                P17_A3_REG
 #define P17_A3_LE_START_HI_MASK               0x40u
 #define P17_A3_LE_START_HI_SHIFT              6
@@ -38060,7 +38113,7 @@
 #define DPRX_EQA_START1_LN0_LE_START_HI_WR_OK 1
 #define DPRX_EQA_START1_LN0_LE_START_HI_KEEP  0xBFu
 #define DPRX_EQA_START1_LN0_LE_START_HI_FIXED 0x00u
-/* P17.A3.spare5 (RW bits 5:5): spare5 */
+/* P17.A3.spare5 (RW bits 5:5): spare bit */
 #define P17_A3_SPARE5_REG                P17_A3_REG
 #define P17_A3_SPARE5_MASK               0x20u
 #define P17_A3_SPARE5_SHIFT              5
@@ -38075,7 +38128,7 @@
 #define DPRX_EQA_START1_LN0_SPARE5_WR_OK 1
 #define DPRX_EQA_START1_LN0_SPARE5_KEEP  0xDFu
 #define DPRX_EQA_START1_LN0_SPARE5_FIXED 0x00u
-/* P17.A3.servo (RW bits 4:0): servo */
+/* P17.A3.servo (RW bits 4:0): start value of the servo, 0 to 31 */
 #define P17_A3_SERVO_REG                P17_A3_REG
 #define P17_A3_SERVO_MASK               0x1Fu
 #define P17_A3_SERVO_SHIFT              0
@@ -38102,7 +38155,7 @@
 #define DPRX_EQA_TAP0_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP0_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_TAP0_LN0_FIXED       0x00u
-/* P17.A4.spare (RW bits 7:5): spare */
+/* P17.A4.spare (RW bits 7:5): spare bits */
 #define P17_A4_SPARE_REG              P17_A4_REG
 #define P17_A4_SPARE_MASK             0xE0u
 #define P17_A4_SPARE_SHIFT            5
@@ -38117,7 +38170,7 @@
 #define DPRX_EQA_TAP0_LN0_SPARE_WR_OK 1
 #define DPRX_EQA_TAP0_LN0_SPARE_KEEP  0x1Fu
 #define DPRX_EQA_TAP0_LN0_SPARE_FIXED 0x00u
-/* P17.A4.start (RW bits 4:0): start */
+/* P17.A4.start (RW bits 4:0): start value of tap 0, 0 to 31 steps */
 #define P17_A4_START_REG              P17_A4_REG
 #define P17_A4_START_MASK             0x1Fu
 #define P17_A4_START_SHIFT            0
@@ -38144,7 +38197,7 @@
 #define DPRX_EQA_TAP1_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP1_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_TAP1_LN0_FIXED       0x00u
-/* P17.A5.spare (RW bits 7:6): spare */
+/* P17.A5.spare (RW bits 7:6): spare bits */
 #define P17_A5_SPARE_REG              P17_A5_REG
 #define P17_A5_SPARE_MASK             0xC0u
 #define P17_A5_SPARE_SHIFT            6
@@ -38159,7 +38212,7 @@
 #define DPRX_EQA_TAP1_LN0_SPARE_WR_OK 1
 #define DPRX_EQA_TAP1_LN0_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP1_LN0_SPARE_FIXED 0x00u
-/* P17.A5.start (RW bits 5:0): start */
+/* P17.A5.start (RW bits 5:0): start value of tap 1 */
 #define P17_A5_START_REG              P17_A5_REG
 #define P17_A5_START_MASK             0x3Fu
 #define P17_A5_START_SHIFT            0
@@ -38186,7 +38239,7 @@
 #define DPRX_EQA_TAP2_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP2_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_TAP2_LN0_FIXED       0x00u
-/* P17.A6.spare (RW bits 7:6): spare */
+/* P17.A6.spare (RW bits 7:6): spare bits */
 #define P17_A6_SPARE_REG              P17_A6_REG
 #define P17_A6_SPARE_MASK             0xC0u
 #define P17_A6_SPARE_SHIFT            6
@@ -38201,7 +38254,7 @@
 #define DPRX_EQA_TAP2_LN0_SPARE_WR_OK 1
 #define DPRX_EQA_TAP2_LN0_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP2_LN0_SPARE_FIXED 0x00u
-/* P17.A6.start (RW bits 5:0): start */
+/* P17.A6.start (RW bits 5:0): start value of tap 2 */
 #define P17_A6_START_REG              P17_A6_REG
 #define P17_A6_START_MASK             0x3Fu
 #define P17_A6_START_SHIFT            0
@@ -38228,7 +38281,7 @@
 #define DPRX_EQA_VTH_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_VTH_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_VTH_LN0_FIXED       0x00u
-/* P17.A9.spare (RW bits 7:7): spare */
+/* P17.A9.spare (RW bits 7:7): spare bit */
 #define P17_A9_SPARE_REG             P17_A9_REG
 #define P17_A9_SPARE_MASK            0x80u
 #define P17_A9_SPARE_SHIFT           7
@@ -38243,7 +38296,10 @@
 #define DPRX_EQA_VTH_LN0_SPARE_WR_OK 1
 #define DPRX_EQA_VTH_LN0_SPARE_KEEP  0x7Fu
 #define DPRX_EQA_VTH_LN0_SPARE_FIXED 0x00u
-/* P17.A9.start (RW bits 6:0): start */
+/*
+ * P17.A9.start (RW bits 6:0): start value of the slicer level; its scale against the range in 17F9
+ * is not known
+ */
 #define P17_A9_START_REG             P17_A9_REG
 #define P17_A9_START_MASK            0x7Fu
 #define P17_A9_START_SHIFT           0
@@ -38270,7 +38326,7 @@
 #define DPRX_EQA_LOAD_LN0_NOWR_MASK   0x00u
 #define DPRX_EQA_LOAD_LN0_W1C_MASK    0x00u
 #define DPRX_EQA_LOAD_LN0_FIXED       0x00u
-/* P17.AA.load (RW bits 7:0): load */
+/* P17.AA.load (RW bits 7:0): one bit per loop as in 17A1: take the start value */
 #define P17_AA_LOAD_REG              P17_AA_REG
 #define P17_AA_LOAD_MASK             0xFFu
 #define P17_AA_LOAD_SHIFT            0
@@ -38278,6 +38334,8 @@
 #define P17_AA_LOAD_WR_OK            1
 #define P17_AA_LOAD_KEEP             0x00u
 #define P17_AA_LOAD_FIXED            0x00u
+#define P17_AA_LOAD_NONE             0x00u
+#define P17_AA_LOAD_ALL              0xFFu
 #define DPRX_EQA_LOAD_LN0_LOAD_REG   P17_AA_REG
 #define DPRX_EQA_LOAD_LN0_LOAD_MASK  0xFFu
 #define DPRX_EQA_LOAD_LN0_LOAD_SHIFT 0
@@ -38285,33 +38343,80 @@
 #define DPRX_EQA_LOAD_LN0_LOAD_WR_OK 1
 #define DPRX_EQA_LOAD_LN0_LOAD_KEEP  0x00u
 #define DPRX_EQA_LOAD_LN0_LOAD_FIXED 0x00u
+#define DPRX_EQA_LOAD_LN0_LOAD_NONE  0x00u
+#define DPRX_EQA_LOAD_LN0_LOAD_ALL   0xFFu
 
 /* ---- P17_B0 (P17.B0) DPRX_EQA_MODE_LN1: page 17 0x17B0 */
 #define P17_B0_REG                    0x17B0u
-#define P17_B0_NOKEEP_MASK            0x00u
-#define P17_B0_NOWR_MASK              0x00u
+#define P17_B0_NOKEEP_MASK            0x0Fu
+#define P17_B0_NOWR_MASK              0x0Fu
 #define P17_B0_W1C_MASK               0x00u
 #define P17_B0_FIXED                  0x00u
 #define DPRX_EQA_MODE_LN1_REG         0x17B0u
-#define DPRX_EQA_MODE_LN1_NOKEEP_MASK 0x00u
-#define DPRX_EQA_MODE_LN1_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN1_NOKEEP_MASK 0x0Fu
+#define DPRX_EQA_MODE_LN1_NOWR_MASK   0x0Fu
 #define DPRX_EQA_MODE_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_MODE_LN1_FIXED       0x00u
-/* P17.B0.mode (RW bits 7:0): mode */
-#define P17_B0_MODE_REG              P17_B0_REG
-#define P17_B0_MODE_MASK             0xFFu
-#define P17_B0_MODE_SHIFT            0
-#define P17_B0_MODE_WIDTH            8
-#define P17_B0_MODE_WR_OK            1
-#define P17_B0_MODE_KEEP             0x00u
-#define P17_B0_MODE_FIXED            0x00u
-#define DPRX_EQA_MODE_LN1_MODE_REG   P17_B0_REG
-#define DPRX_EQA_MODE_LN1_MODE_MASK  0xFFu
-#define DPRX_EQA_MODE_LN1_MODE_SHIFT 0
-#define DPRX_EQA_MODE_LN1_MODE_WIDTH 8
-#define DPRX_EQA_MODE_LN1_MODE_WR_OK 1
-#define DPRX_EQA_MODE_LN1_MODE_KEEP  0x00u
-#define DPRX_EQA_MODE_LN1_MODE_FIXED 0x00u
+/* P17.B0.clk_inv (RW bits 7:7): update clock of the adaptation inverted */
+#define P17_B0_CLK_INV_REG              P17_B0_REG
+#define P17_B0_CLK_INV_MASK             0x80u
+#define P17_B0_CLK_INV_SHIFT            7
+#define P17_B0_CLK_INV_WIDTH            1
+#define P17_B0_CLK_INV_WR_OK            1
+#define P17_B0_CLK_INV_KEEP             0x70u
+#define P17_B0_CLK_INV_FIXED            0x00u
+#define DPRX_EQA_MODE_LN1_CLK_INV_REG   P17_B0_REG
+#define DPRX_EQA_MODE_LN1_CLK_INV_MASK  0x80u
+#define DPRX_EQA_MODE_LN1_CLK_INV_SHIFT 7
+#define DPRX_EQA_MODE_LN1_CLK_INV_WIDTH 1
+#define DPRX_EQA_MODE_LN1_CLK_INV_WR_OK 1
+#define DPRX_EQA_MODE_LN1_CLK_INV_KEEP  0x70u
+#define DPRX_EQA_MODE_LN1_CLK_INV_FIXED 0x00u
+/* P17.B0.timer_on (RW bits 6:6): timer starts the loops one after the other */
+#define P17_B0_TIMER_ON_REG              P17_B0_REG
+#define P17_B0_TIMER_ON_MASK             0x40u
+#define P17_B0_TIMER_ON_SHIFT            6
+#define P17_B0_TIMER_ON_WIDTH            1
+#define P17_B0_TIMER_ON_WR_OK            1
+#define P17_B0_TIMER_ON_KEEP             0xB0u
+#define P17_B0_TIMER_ON_FIXED            0x00u
+#define DPRX_EQA_MODE_LN1_TIMER_ON_REG   P17_B0_REG
+#define DPRX_EQA_MODE_LN1_TIMER_ON_MASK  0x40u
+#define DPRX_EQA_MODE_LN1_TIMER_ON_SHIFT 6
+#define DPRX_EQA_MODE_LN1_TIMER_ON_WIDTH 1
+#define DPRX_EQA_MODE_LN1_TIMER_ON_WR_OK 1
+#define DPRX_EQA_MODE_LN1_TIMER_ON_KEEP  0xB0u
+#define DPRX_EQA_MODE_LN1_TIMER_ON_FIXED 0x00u
+/* P17.B0.settle_gain (RW bits 5:4): gain of every loop once it has settled */
+#define P17_B0_SETTLE_GAIN_REG                P17_B0_REG
+#define P17_B0_SETTLE_GAIN_MASK               0x30u
+#define P17_B0_SETTLE_GAIN_SHIFT              4
+#define P17_B0_SETTLE_GAIN_WIDTH              2
+#define P17_B0_SETTLE_GAIN_WR_OK              1
+#define P17_B0_SETTLE_GAIN_KEEP               0xC0u
+#define P17_B0_SETTLE_GAIN_FIXED              0x00u
+#define P17_B0_SETTLE_GAIN_FULL               0x00u
+#define P17_B0_SETTLE_GAIN_HALF               0x10u
+#define P17_B0_SETTLE_GAIN_QUARTER            0x20u
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_REG     P17_B0_REG
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_MASK    0x30u
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_SHIFT   4
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_WIDTH   2
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_WR_OK   1
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_KEEP    0xC0u
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_FIXED   0x00u
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_FULL    0x00u
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_HALF    0x10u
+#define DPRX_EQA_MODE_LN1_SETTLE_GAIN_QUARTER 0x20u
+/* P17.B0.rsv3_0 (RSV bits 3:0): reserved */
+#define P17_B0_RSV3_0_REG              P17_B0_REG
+#define P17_B0_RSV3_0_MASK             0x0Fu
+#define P17_B0_RSV3_0_SHIFT            0
+#define P17_B0_RSV3_0_WIDTH            4
+#define DPRX_EQA_MODE_LN1_RSV3_0_REG   P17_B0_REG
+#define DPRX_EQA_MODE_LN1_RSV3_0_MASK  0x0Fu
+#define DPRX_EQA_MODE_LN1_RSV3_0_SHIFT 0
+#define DPRX_EQA_MODE_LN1_RSV3_0_WIDTH 4
 
 /* ---- P17_B1 (P17.B1) DPRX_EQA_EN_LN1: page 17 0x17B1 */
 #define P17_B1_REG                  0x17B1u
@@ -38325,23 +38430,31 @@
 #define DPRX_EQA_EN_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_EN_LN1_FIXED       0x00u
 /*
- * P17.B1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
- * = values held
+ * P17.B1.loops (RW bits 7:0): one bit per loop that adapts: 7 linear equalizer, 6 slicer level, 5
+ * servo, 4-0 feedback taps 4-0; the held values stay with 0
  */
-#define P17_B1_LOOPS_REG            P17_B1_REG
-#define P17_B1_LOOPS_MASK           0xFFu
-#define P17_B1_LOOPS_SHIFT          0
-#define P17_B1_LOOPS_WIDTH          8
-#define P17_B1_LOOPS_WR_OK          1
-#define P17_B1_LOOPS_KEEP           0x00u
-#define P17_B1_LOOPS_FIXED          0x00u
-#define DPRX_EQA_EN_LN1_LOOPS_REG   P17_B1_REG
-#define DPRX_EQA_EN_LN1_LOOPS_MASK  0xFFu
-#define DPRX_EQA_EN_LN1_LOOPS_SHIFT 0
-#define DPRX_EQA_EN_LN1_LOOPS_WIDTH 8
-#define DPRX_EQA_EN_LN1_LOOPS_WR_OK 1
-#define DPRX_EQA_EN_LN1_LOOPS_KEEP  0x00u
-#define DPRX_EQA_EN_LN1_LOOPS_FIXED 0x00u
+#define P17_B1_LOOPS_REG                    P17_B1_REG
+#define P17_B1_LOOPS_MASK                   0xFFu
+#define P17_B1_LOOPS_SHIFT                  0
+#define P17_B1_LOOPS_WIDTH                  8
+#define P17_B1_LOOPS_WR_OK                  1
+#define P17_B1_LOOPS_KEEP                   0x00u
+#define P17_B1_LOOPS_FIXED                  0x00u
+#define P17_B1_LOOPS_NONE                   0x00u
+#define P17_B1_LOOPS_VTH_TAP0               0x41u
+#define P17_B1_LOOPS_LE_VTH_TAP0_2          0xC7u
+#define P17_B1_LOOPS_ALL_BUT_SERVO          0xDFu
+#define DPRX_EQA_EN_LN1_LOOPS_REG           P17_B1_REG
+#define DPRX_EQA_EN_LN1_LOOPS_MASK          0xFFu
+#define DPRX_EQA_EN_LN1_LOOPS_SHIFT         0
+#define DPRX_EQA_EN_LN1_LOOPS_WIDTH         8
+#define DPRX_EQA_EN_LN1_LOOPS_WR_OK         1
+#define DPRX_EQA_EN_LN1_LOOPS_KEEP          0x00u
+#define DPRX_EQA_EN_LN1_LOOPS_FIXED         0x00u
+#define DPRX_EQA_EN_LN1_LOOPS_NONE          0x00u
+#define DPRX_EQA_EN_LN1_LOOPS_VTH_TAP0      0x41u
+#define DPRX_EQA_EN_LN1_LOOPS_LE_VTH_TAP0_2 0xC7u
+#define DPRX_EQA_EN_LN1_LOOPS_ALL_BUT_SERVO 0xDFu
 
 /* ---- P17_B2 (P17.B2) DPRX_EQA_LIMIT_LN1: page 17 0x17B2 */
 #define P17_B2_REG                     0x17B2u
@@ -38354,7 +38467,7 @@
 #define DPRX_EQA_LIMIT_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_LIMIT_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_LIMIT_LN1_FIXED       0x00u
-/* P17.B2.le_min (RW bits 7:4): le_min */
+/* P17.B2.le_min (RW bits 7:4): lowest linear equalizer step, bits 3:0 */
 #define P17_B2_LE_MIN_REG               P17_B2_REG
 #define P17_B2_LE_MIN_MASK              0xF0u
 #define P17_B2_LE_MIN_SHIFT             4
@@ -38369,7 +38482,7 @@
 #define DPRX_EQA_LIMIT_LN1_LE_MIN_WR_OK 1
 #define DPRX_EQA_LIMIT_LN1_LE_MIN_KEEP  0x0Fu
 #define DPRX_EQA_LIMIT_LN1_LE_MIN_FIXED 0x00u
-/* P17.B2.le_start (RW bits 3:0): le_start */
+/* P17.B2.le_start (RW bits 3:0): start step of the linear equalizer, bits 3:0 */
 #define P17_B2_LE_START_REG               P17_B2_REG
 #define P17_B2_LE_START_MASK              0x0Fu
 #define P17_B2_LE_START_SHIFT             0
@@ -38396,7 +38509,7 @@
 #define DPRX_EQA_START1_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_START1_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_START1_LN1_FIXED       0x00u
-/* P17.B3.le_min_hi (RW bits 7:7): le_min_hi */
+/* P17.B3.le_min_hi (RW bits 7:7): lowest linear equalizer step, bit 4 */
 #define P17_B3_LE_MIN_HI_REG                P17_B3_REG
 #define P17_B3_LE_MIN_HI_MASK               0x80u
 #define P17_B3_LE_MIN_HI_SHIFT              7
@@ -38411,7 +38524,7 @@
 #define DPRX_EQA_START1_LN1_LE_MIN_HI_WR_OK 1
 #define DPRX_EQA_START1_LN1_LE_MIN_HI_KEEP  0x7Fu
 #define DPRX_EQA_START1_LN1_LE_MIN_HI_FIXED 0x00u
-/* P17.B3.le_start_hi (RW bits 6:6): le_start_hi */
+/* P17.B3.le_start_hi (RW bits 6:6): start step of the linear equalizer, bit 4 */
 #define P17_B3_LE_START_HI_REG                P17_B3_REG
 #define P17_B3_LE_START_HI_MASK               0x40u
 #define P17_B3_LE_START_HI_SHIFT              6
@@ -38426,7 +38539,7 @@
 #define DPRX_EQA_START1_LN1_LE_START_HI_WR_OK 1
 #define DPRX_EQA_START1_LN1_LE_START_HI_KEEP  0xBFu
 #define DPRX_EQA_START1_LN1_LE_START_HI_FIXED 0x00u
-/* P17.B3.spare5 (RW bits 5:5): spare5 */
+/* P17.B3.spare5 (RW bits 5:5): spare bit */
 #define P17_B3_SPARE5_REG                P17_B3_REG
 #define P17_B3_SPARE5_MASK               0x20u
 #define P17_B3_SPARE5_SHIFT              5
@@ -38441,7 +38554,7 @@
 #define DPRX_EQA_START1_LN1_SPARE5_WR_OK 1
 #define DPRX_EQA_START1_LN1_SPARE5_KEEP  0xDFu
 #define DPRX_EQA_START1_LN1_SPARE5_FIXED 0x00u
-/* P17.B3.servo (RW bits 4:0): servo */
+/* P17.B3.servo (RW bits 4:0): start value of the servo, 0 to 31 */
 #define P17_B3_SERVO_REG                P17_B3_REG
 #define P17_B3_SERVO_MASK               0x1Fu
 #define P17_B3_SERVO_SHIFT              0
@@ -38468,7 +38581,7 @@
 #define DPRX_EQA_TAP0_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP0_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_TAP0_LN1_FIXED       0x00u
-/* P17.B4.spare (RW bits 7:5): spare */
+/* P17.B4.spare (RW bits 7:5): spare bits */
 #define P17_B4_SPARE_REG              P17_B4_REG
 #define P17_B4_SPARE_MASK             0xE0u
 #define P17_B4_SPARE_SHIFT            5
@@ -38483,7 +38596,7 @@
 #define DPRX_EQA_TAP0_LN1_SPARE_WR_OK 1
 #define DPRX_EQA_TAP0_LN1_SPARE_KEEP  0x1Fu
 #define DPRX_EQA_TAP0_LN1_SPARE_FIXED 0x00u
-/* P17.B4.start (RW bits 4:0): start */
+/* P17.B4.start (RW bits 4:0): start value of tap 0, 0 to 31 steps */
 #define P17_B4_START_REG              P17_B4_REG
 #define P17_B4_START_MASK             0x1Fu
 #define P17_B4_START_SHIFT            0
@@ -38510,7 +38623,7 @@
 #define DPRX_EQA_TAP1_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP1_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_TAP1_LN1_FIXED       0x00u
-/* P17.B5.spare (RW bits 7:6): spare */
+/* P17.B5.spare (RW bits 7:6): spare bits */
 #define P17_B5_SPARE_REG              P17_B5_REG
 #define P17_B5_SPARE_MASK             0xC0u
 #define P17_B5_SPARE_SHIFT            6
@@ -38525,7 +38638,7 @@
 #define DPRX_EQA_TAP1_LN1_SPARE_WR_OK 1
 #define DPRX_EQA_TAP1_LN1_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP1_LN1_SPARE_FIXED 0x00u
-/* P17.B5.start (RW bits 5:0): start */
+/* P17.B5.start (RW bits 5:0): start value of tap 1 */
 #define P17_B5_START_REG              P17_B5_REG
 #define P17_B5_START_MASK             0x3Fu
 #define P17_B5_START_SHIFT            0
@@ -38552,7 +38665,7 @@
 #define DPRX_EQA_TAP2_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP2_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_TAP2_LN1_FIXED       0x00u
-/* P17.B6.spare (RW bits 7:6): spare */
+/* P17.B6.spare (RW bits 7:6): spare bits */
 #define P17_B6_SPARE_REG              P17_B6_REG
 #define P17_B6_SPARE_MASK             0xC0u
 #define P17_B6_SPARE_SHIFT            6
@@ -38567,7 +38680,7 @@
 #define DPRX_EQA_TAP2_LN1_SPARE_WR_OK 1
 #define DPRX_EQA_TAP2_LN1_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP2_LN1_SPARE_FIXED 0x00u
-/* P17.B6.start (RW bits 5:0): start */
+/* P17.B6.start (RW bits 5:0): start value of tap 2 */
 #define P17_B6_START_REG              P17_B6_REG
 #define P17_B6_START_MASK             0x3Fu
 #define P17_B6_START_SHIFT            0
@@ -38594,7 +38707,7 @@
 #define DPRX_EQA_VTH_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_VTH_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_VTH_LN1_FIXED       0x00u
-/* P17.B9.spare (RW bits 7:7): spare */
+/* P17.B9.spare (RW bits 7:7): spare bit */
 #define P17_B9_SPARE_REG             P17_B9_REG
 #define P17_B9_SPARE_MASK            0x80u
 #define P17_B9_SPARE_SHIFT           7
@@ -38609,7 +38722,10 @@
 #define DPRX_EQA_VTH_LN1_SPARE_WR_OK 1
 #define DPRX_EQA_VTH_LN1_SPARE_KEEP  0x7Fu
 #define DPRX_EQA_VTH_LN1_SPARE_FIXED 0x00u
-/* P17.B9.start (RW bits 6:0): start */
+/*
+ * P17.B9.start (RW bits 6:0): start value of the slicer level; its scale against the range in 17F9
+ * is not known
+ */
 #define P17_B9_START_REG             P17_B9_REG
 #define P17_B9_START_MASK            0x7Fu
 #define P17_B9_START_SHIFT           0
@@ -38636,7 +38752,7 @@
 #define DPRX_EQA_LOAD_LN1_NOWR_MASK   0x00u
 #define DPRX_EQA_LOAD_LN1_W1C_MASK    0x00u
 #define DPRX_EQA_LOAD_LN1_FIXED       0x00u
-/* P17.BA.load (RW bits 7:0): load */
+/* P17.BA.load (RW bits 7:0): one bit per loop as in 17B1: take the start value */
 #define P17_BA_LOAD_REG              P17_BA_REG
 #define P17_BA_LOAD_MASK             0xFFu
 #define P17_BA_LOAD_SHIFT            0
@@ -38644,6 +38760,8 @@
 #define P17_BA_LOAD_WR_OK            1
 #define P17_BA_LOAD_KEEP             0x00u
 #define P17_BA_LOAD_FIXED            0x00u
+#define P17_BA_LOAD_NONE             0x00u
+#define P17_BA_LOAD_ALL              0xFFu
 #define DPRX_EQA_LOAD_LN1_LOAD_REG   P17_BA_REG
 #define DPRX_EQA_LOAD_LN1_LOAD_MASK  0xFFu
 #define DPRX_EQA_LOAD_LN1_LOAD_SHIFT 0
@@ -38651,33 +38769,80 @@
 #define DPRX_EQA_LOAD_LN1_LOAD_WR_OK 1
 #define DPRX_EQA_LOAD_LN1_LOAD_KEEP  0x00u
 #define DPRX_EQA_LOAD_LN1_LOAD_FIXED 0x00u
+#define DPRX_EQA_LOAD_LN1_LOAD_NONE  0x00u
+#define DPRX_EQA_LOAD_LN1_LOAD_ALL   0xFFu
 
 /* ---- P17_C0 (P17.C0) DPRX_EQA_MODE_LN2: page 17 0x17C0 */
 #define P17_C0_REG                    0x17C0u
-#define P17_C0_NOKEEP_MASK            0x00u
-#define P17_C0_NOWR_MASK              0x00u
+#define P17_C0_NOKEEP_MASK            0x0Fu
+#define P17_C0_NOWR_MASK              0x0Fu
 #define P17_C0_W1C_MASK               0x00u
 #define P17_C0_FIXED                  0x00u
 #define DPRX_EQA_MODE_LN2_REG         0x17C0u
-#define DPRX_EQA_MODE_LN2_NOKEEP_MASK 0x00u
-#define DPRX_EQA_MODE_LN2_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN2_NOKEEP_MASK 0x0Fu
+#define DPRX_EQA_MODE_LN2_NOWR_MASK   0x0Fu
 #define DPRX_EQA_MODE_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_MODE_LN2_FIXED       0x00u
-/* P17.C0.mode (RW bits 7:0): mode */
-#define P17_C0_MODE_REG              P17_C0_REG
-#define P17_C0_MODE_MASK             0xFFu
-#define P17_C0_MODE_SHIFT            0
-#define P17_C0_MODE_WIDTH            8
-#define P17_C0_MODE_WR_OK            1
-#define P17_C0_MODE_KEEP             0x00u
-#define P17_C0_MODE_FIXED            0x00u
-#define DPRX_EQA_MODE_LN2_MODE_REG   P17_C0_REG
-#define DPRX_EQA_MODE_LN2_MODE_MASK  0xFFu
-#define DPRX_EQA_MODE_LN2_MODE_SHIFT 0
-#define DPRX_EQA_MODE_LN2_MODE_WIDTH 8
-#define DPRX_EQA_MODE_LN2_MODE_WR_OK 1
-#define DPRX_EQA_MODE_LN2_MODE_KEEP  0x00u
-#define DPRX_EQA_MODE_LN2_MODE_FIXED 0x00u
+/* P17.C0.clk_inv (RW bits 7:7): update clock of the adaptation inverted */
+#define P17_C0_CLK_INV_REG              P17_C0_REG
+#define P17_C0_CLK_INV_MASK             0x80u
+#define P17_C0_CLK_INV_SHIFT            7
+#define P17_C0_CLK_INV_WIDTH            1
+#define P17_C0_CLK_INV_WR_OK            1
+#define P17_C0_CLK_INV_KEEP             0x70u
+#define P17_C0_CLK_INV_FIXED            0x00u
+#define DPRX_EQA_MODE_LN2_CLK_INV_REG   P17_C0_REG
+#define DPRX_EQA_MODE_LN2_CLK_INV_MASK  0x80u
+#define DPRX_EQA_MODE_LN2_CLK_INV_SHIFT 7
+#define DPRX_EQA_MODE_LN2_CLK_INV_WIDTH 1
+#define DPRX_EQA_MODE_LN2_CLK_INV_WR_OK 1
+#define DPRX_EQA_MODE_LN2_CLK_INV_KEEP  0x70u
+#define DPRX_EQA_MODE_LN2_CLK_INV_FIXED 0x00u
+/* P17.C0.timer_on (RW bits 6:6): timer starts the loops one after the other */
+#define P17_C0_TIMER_ON_REG              P17_C0_REG
+#define P17_C0_TIMER_ON_MASK             0x40u
+#define P17_C0_TIMER_ON_SHIFT            6
+#define P17_C0_TIMER_ON_WIDTH            1
+#define P17_C0_TIMER_ON_WR_OK            1
+#define P17_C0_TIMER_ON_KEEP             0xB0u
+#define P17_C0_TIMER_ON_FIXED            0x00u
+#define DPRX_EQA_MODE_LN2_TIMER_ON_REG   P17_C0_REG
+#define DPRX_EQA_MODE_LN2_TIMER_ON_MASK  0x40u
+#define DPRX_EQA_MODE_LN2_TIMER_ON_SHIFT 6
+#define DPRX_EQA_MODE_LN2_TIMER_ON_WIDTH 1
+#define DPRX_EQA_MODE_LN2_TIMER_ON_WR_OK 1
+#define DPRX_EQA_MODE_LN2_TIMER_ON_KEEP  0xB0u
+#define DPRX_EQA_MODE_LN2_TIMER_ON_FIXED 0x00u
+/* P17.C0.settle_gain (RW bits 5:4): gain of every loop once it has settled */
+#define P17_C0_SETTLE_GAIN_REG                P17_C0_REG
+#define P17_C0_SETTLE_GAIN_MASK               0x30u
+#define P17_C0_SETTLE_GAIN_SHIFT              4
+#define P17_C0_SETTLE_GAIN_WIDTH              2
+#define P17_C0_SETTLE_GAIN_WR_OK              1
+#define P17_C0_SETTLE_GAIN_KEEP               0xC0u
+#define P17_C0_SETTLE_GAIN_FIXED              0x00u
+#define P17_C0_SETTLE_GAIN_FULL               0x00u
+#define P17_C0_SETTLE_GAIN_HALF               0x10u
+#define P17_C0_SETTLE_GAIN_QUARTER            0x20u
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_REG     P17_C0_REG
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_MASK    0x30u
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_SHIFT   4
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_WIDTH   2
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_WR_OK   1
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_KEEP    0xC0u
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_FIXED   0x00u
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_FULL    0x00u
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_HALF    0x10u
+#define DPRX_EQA_MODE_LN2_SETTLE_GAIN_QUARTER 0x20u
+/* P17.C0.rsv3_0 (RSV bits 3:0): reserved */
+#define P17_C0_RSV3_0_REG              P17_C0_REG
+#define P17_C0_RSV3_0_MASK             0x0Fu
+#define P17_C0_RSV3_0_SHIFT            0
+#define P17_C0_RSV3_0_WIDTH            4
+#define DPRX_EQA_MODE_LN2_RSV3_0_REG   P17_C0_REG
+#define DPRX_EQA_MODE_LN2_RSV3_0_MASK  0x0Fu
+#define DPRX_EQA_MODE_LN2_RSV3_0_SHIFT 0
+#define DPRX_EQA_MODE_LN2_RSV3_0_WIDTH 4
 
 /* ---- P17_C1 (P17.C1) DPRX_EQA_EN_LN2: page 17 0x17C1 */
 #define P17_C1_REG                  0x17C1u
@@ -38691,23 +38856,31 @@
 #define DPRX_EQA_EN_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_EN_LN2_FIXED       0x00u
 /*
- * P17.C1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
- * = values held
+ * P17.C1.loops (RW bits 7:0): one bit per loop that adapts: 7 linear equalizer, 6 slicer level, 5
+ * servo, 4-0 feedback taps 4-0; the held values stay with 0
  */
-#define P17_C1_LOOPS_REG            P17_C1_REG
-#define P17_C1_LOOPS_MASK           0xFFu
-#define P17_C1_LOOPS_SHIFT          0
-#define P17_C1_LOOPS_WIDTH          8
-#define P17_C1_LOOPS_WR_OK          1
-#define P17_C1_LOOPS_KEEP           0x00u
-#define P17_C1_LOOPS_FIXED          0x00u
-#define DPRX_EQA_EN_LN2_LOOPS_REG   P17_C1_REG
-#define DPRX_EQA_EN_LN2_LOOPS_MASK  0xFFu
-#define DPRX_EQA_EN_LN2_LOOPS_SHIFT 0
-#define DPRX_EQA_EN_LN2_LOOPS_WIDTH 8
-#define DPRX_EQA_EN_LN2_LOOPS_WR_OK 1
-#define DPRX_EQA_EN_LN2_LOOPS_KEEP  0x00u
-#define DPRX_EQA_EN_LN2_LOOPS_FIXED 0x00u
+#define P17_C1_LOOPS_REG                    P17_C1_REG
+#define P17_C1_LOOPS_MASK                   0xFFu
+#define P17_C1_LOOPS_SHIFT                  0
+#define P17_C1_LOOPS_WIDTH                  8
+#define P17_C1_LOOPS_WR_OK                  1
+#define P17_C1_LOOPS_KEEP                   0x00u
+#define P17_C1_LOOPS_FIXED                  0x00u
+#define P17_C1_LOOPS_NONE                   0x00u
+#define P17_C1_LOOPS_VTH_TAP0               0x41u
+#define P17_C1_LOOPS_LE_VTH_TAP0_2          0xC7u
+#define P17_C1_LOOPS_ALL_BUT_SERVO          0xDFu
+#define DPRX_EQA_EN_LN2_LOOPS_REG           P17_C1_REG
+#define DPRX_EQA_EN_LN2_LOOPS_MASK          0xFFu
+#define DPRX_EQA_EN_LN2_LOOPS_SHIFT         0
+#define DPRX_EQA_EN_LN2_LOOPS_WIDTH         8
+#define DPRX_EQA_EN_LN2_LOOPS_WR_OK         1
+#define DPRX_EQA_EN_LN2_LOOPS_KEEP          0x00u
+#define DPRX_EQA_EN_LN2_LOOPS_FIXED         0x00u
+#define DPRX_EQA_EN_LN2_LOOPS_NONE          0x00u
+#define DPRX_EQA_EN_LN2_LOOPS_VTH_TAP0      0x41u
+#define DPRX_EQA_EN_LN2_LOOPS_LE_VTH_TAP0_2 0xC7u
+#define DPRX_EQA_EN_LN2_LOOPS_ALL_BUT_SERVO 0xDFu
 
 /* ---- P17_C2 (P17.C2) DPRX_EQA_LIMIT_LN2: page 17 0x17C2 */
 #define P17_C2_REG                     0x17C2u
@@ -38720,7 +38893,7 @@
 #define DPRX_EQA_LIMIT_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_LIMIT_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_LIMIT_LN2_FIXED       0x00u
-/* P17.C2.le_min (RW bits 7:4): le_min */
+/* P17.C2.le_min (RW bits 7:4): lowest linear equalizer step, bits 3:0 */
 #define P17_C2_LE_MIN_REG               P17_C2_REG
 #define P17_C2_LE_MIN_MASK              0xF0u
 #define P17_C2_LE_MIN_SHIFT             4
@@ -38735,7 +38908,7 @@
 #define DPRX_EQA_LIMIT_LN2_LE_MIN_WR_OK 1
 #define DPRX_EQA_LIMIT_LN2_LE_MIN_KEEP  0x0Fu
 #define DPRX_EQA_LIMIT_LN2_LE_MIN_FIXED 0x00u
-/* P17.C2.le_start (RW bits 3:0): le_start */
+/* P17.C2.le_start (RW bits 3:0): start step of the linear equalizer, bits 3:0 */
 #define P17_C2_LE_START_REG               P17_C2_REG
 #define P17_C2_LE_START_MASK              0x0Fu
 #define P17_C2_LE_START_SHIFT             0
@@ -38762,7 +38935,7 @@
 #define DPRX_EQA_START1_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_START1_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_START1_LN2_FIXED       0x00u
-/* P17.C3.le_min_hi (RW bits 7:7): le_min_hi */
+/* P17.C3.le_min_hi (RW bits 7:7): lowest linear equalizer step, bit 4 */
 #define P17_C3_LE_MIN_HI_REG                P17_C3_REG
 #define P17_C3_LE_MIN_HI_MASK               0x80u
 #define P17_C3_LE_MIN_HI_SHIFT              7
@@ -38777,7 +38950,7 @@
 #define DPRX_EQA_START1_LN2_LE_MIN_HI_WR_OK 1
 #define DPRX_EQA_START1_LN2_LE_MIN_HI_KEEP  0x7Fu
 #define DPRX_EQA_START1_LN2_LE_MIN_HI_FIXED 0x00u
-/* P17.C3.le_start_hi (RW bits 6:6): le_start_hi */
+/* P17.C3.le_start_hi (RW bits 6:6): start step of the linear equalizer, bit 4 */
 #define P17_C3_LE_START_HI_REG                P17_C3_REG
 #define P17_C3_LE_START_HI_MASK               0x40u
 #define P17_C3_LE_START_HI_SHIFT              6
@@ -38792,7 +38965,7 @@
 #define DPRX_EQA_START1_LN2_LE_START_HI_WR_OK 1
 #define DPRX_EQA_START1_LN2_LE_START_HI_KEEP  0xBFu
 #define DPRX_EQA_START1_LN2_LE_START_HI_FIXED 0x00u
-/* P17.C3.spare5 (RW bits 5:5): spare5 */
+/* P17.C3.spare5 (RW bits 5:5): spare bit */
 #define P17_C3_SPARE5_REG                P17_C3_REG
 #define P17_C3_SPARE5_MASK               0x20u
 #define P17_C3_SPARE5_SHIFT              5
@@ -38807,7 +38980,7 @@
 #define DPRX_EQA_START1_LN2_SPARE5_WR_OK 1
 #define DPRX_EQA_START1_LN2_SPARE5_KEEP  0xDFu
 #define DPRX_EQA_START1_LN2_SPARE5_FIXED 0x00u
-/* P17.C3.servo (RW bits 4:0): servo */
+/* P17.C3.servo (RW bits 4:0): start value of the servo, 0 to 31 */
 #define P17_C3_SERVO_REG                P17_C3_REG
 #define P17_C3_SERVO_MASK               0x1Fu
 #define P17_C3_SERVO_SHIFT              0
@@ -38834,7 +39007,7 @@
 #define DPRX_EQA_TAP0_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP0_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_TAP0_LN2_FIXED       0x00u
-/* P17.C4.spare (RW bits 7:5): spare */
+/* P17.C4.spare (RW bits 7:5): spare bits */
 #define P17_C4_SPARE_REG              P17_C4_REG
 #define P17_C4_SPARE_MASK             0xE0u
 #define P17_C4_SPARE_SHIFT            5
@@ -38849,7 +39022,7 @@
 #define DPRX_EQA_TAP0_LN2_SPARE_WR_OK 1
 #define DPRX_EQA_TAP0_LN2_SPARE_KEEP  0x1Fu
 #define DPRX_EQA_TAP0_LN2_SPARE_FIXED 0x00u
-/* P17.C4.start (RW bits 4:0): start */
+/* P17.C4.start (RW bits 4:0): start value of tap 0, 0 to 31 steps */
 #define P17_C4_START_REG              P17_C4_REG
 #define P17_C4_START_MASK             0x1Fu
 #define P17_C4_START_SHIFT            0
@@ -38876,7 +39049,7 @@
 #define DPRX_EQA_TAP1_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP1_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_TAP1_LN2_FIXED       0x00u
-/* P17.C5.spare (RW bits 7:6): spare */
+/* P17.C5.spare (RW bits 7:6): spare bits */
 #define P17_C5_SPARE_REG              P17_C5_REG
 #define P17_C5_SPARE_MASK             0xC0u
 #define P17_C5_SPARE_SHIFT            6
@@ -38891,7 +39064,7 @@
 #define DPRX_EQA_TAP1_LN2_SPARE_WR_OK 1
 #define DPRX_EQA_TAP1_LN2_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP1_LN2_SPARE_FIXED 0x00u
-/* P17.C5.start (RW bits 5:0): start */
+/* P17.C5.start (RW bits 5:0): start value of tap 1 */
 #define P17_C5_START_REG              P17_C5_REG
 #define P17_C5_START_MASK             0x3Fu
 #define P17_C5_START_SHIFT            0
@@ -38918,7 +39091,7 @@
 #define DPRX_EQA_TAP2_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP2_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_TAP2_LN2_FIXED       0x00u
-/* P17.C6.spare (RW bits 7:6): spare */
+/* P17.C6.spare (RW bits 7:6): spare bits */
 #define P17_C6_SPARE_REG              P17_C6_REG
 #define P17_C6_SPARE_MASK             0xC0u
 #define P17_C6_SPARE_SHIFT            6
@@ -38933,7 +39106,7 @@
 #define DPRX_EQA_TAP2_LN2_SPARE_WR_OK 1
 #define DPRX_EQA_TAP2_LN2_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP2_LN2_SPARE_FIXED 0x00u
-/* P17.C6.start (RW bits 5:0): start */
+/* P17.C6.start (RW bits 5:0): start value of tap 2 */
 #define P17_C6_START_REG              P17_C6_REG
 #define P17_C6_START_MASK             0x3Fu
 #define P17_C6_START_SHIFT            0
@@ -38960,7 +39133,7 @@
 #define DPRX_EQA_VTH_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_VTH_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_VTH_LN2_FIXED       0x00u
-/* P17.C9.spare (RW bits 7:7): spare */
+/* P17.C9.spare (RW bits 7:7): spare bit */
 #define P17_C9_SPARE_REG             P17_C9_REG
 #define P17_C9_SPARE_MASK            0x80u
 #define P17_C9_SPARE_SHIFT           7
@@ -38975,7 +39148,10 @@
 #define DPRX_EQA_VTH_LN2_SPARE_WR_OK 1
 #define DPRX_EQA_VTH_LN2_SPARE_KEEP  0x7Fu
 #define DPRX_EQA_VTH_LN2_SPARE_FIXED 0x00u
-/* P17.C9.start (RW bits 6:0): start */
+/*
+ * P17.C9.start (RW bits 6:0): start value of the slicer level; its scale against the range in 17F9
+ * is not known
+ */
 #define P17_C9_START_REG             P17_C9_REG
 #define P17_C9_START_MASK            0x7Fu
 #define P17_C9_START_SHIFT           0
@@ -39002,7 +39178,7 @@
 #define DPRX_EQA_LOAD_LN2_NOWR_MASK   0x00u
 #define DPRX_EQA_LOAD_LN2_W1C_MASK    0x00u
 #define DPRX_EQA_LOAD_LN2_FIXED       0x00u
-/* P17.CA.load (RW bits 7:0): load */
+/* P17.CA.load (RW bits 7:0): one bit per loop as in 17C1: take the start value */
 #define P17_CA_LOAD_REG              P17_CA_REG
 #define P17_CA_LOAD_MASK             0xFFu
 #define P17_CA_LOAD_SHIFT            0
@@ -39010,6 +39186,8 @@
 #define P17_CA_LOAD_WR_OK            1
 #define P17_CA_LOAD_KEEP             0x00u
 #define P17_CA_LOAD_FIXED            0x00u
+#define P17_CA_LOAD_NONE             0x00u
+#define P17_CA_LOAD_ALL              0xFFu
 #define DPRX_EQA_LOAD_LN2_LOAD_REG   P17_CA_REG
 #define DPRX_EQA_LOAD_LN2_LOAD_MASK  0xFFu
 #define DPRX_EQA_LOAD_LN2_LOAD_SHIFT 0
@@ -39017,33 +39195,80 @@
 #define DPRX_EQA_LOAD_LN2_LOAD_WR_OK 1
 #define DPRX_EQA_LOAD_LN2_LOAD_KEEP  0x00u
 #define DPRX_EQA_LOAD_LN2_LOAD_FIXED 0x00u
+#define DPRX_EQA_LOAD_LN2_LOAD_NONE  0x00u
+#define DPRX_EQA_LOAD_LN2_LOAD_ALL   0xFFu
 
 /* ---- P17_D0 (P17.D0) DPRX_EQA_MODE_LN3: page 17 0x17D0 */
 #define P17_D0_REG                    0x17D0u
-#define P17_D0_NOKEEP_MASK            0x00u
-#define P17_D0_NOWR_MASK              0x00u
+#define P17_D0_NOKEEP_MASK            0x0Fu
+#define P17_D0_NOWR_MASK              0x0Fu
 #define P17_D0_W1C_MASK               0x00u
 #define P17_D0_FIXED                  0x00u
 #define DPRX_EQA_MODE_LN3_REG         0x17D0u
-#define DPRX_EQA_MODE_LN3_NOKEEP_MASK 0x00u
-#define DPRX_EQA_MODE_LN3_NOWR_MASK   0x00u
+#define DPRX_EQA_MODE_LN3_NOKEEP_MASK 0x0Fu
+#define DPRX_EQA_MODE_LN3_NOWR_MASK   0x0Fu
 #define DPRX_EQA_MODE_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_MODE_LN3_FIXED       0x00u
-/* P17.D0.mode (RW bits 7:0): mode */
-#define P17_D0_MODE_REG              P17_D0_REG
-#define P17_D0_MODE_MASK             0xFFu
-#define P17_D0_MODE_SHIFT            0
-#define P17_D0_MODE_WIDTH            8
-#define P17_D0_MODE_WR_OK            1
-#define P17_D0_MODE_KEEP             0x00u
-#define P17_D0_MODE_FIXED            0x00u
-#define DPRX_EQA_MODE_LN3_MODE_REG   P17_D0_REG
-#define DPRX_EQA_MODE_LN3_MODE_MASK  0xFFu
-#define DPRX_EQA_MODE_LN3_MODE_SHIFT 0
-#define DPRX_EQA_MODE_LN3_MODE_WIDTH 8
-#define DPRX_EQA_MODE_LN3_MODE_WR_OK 1
-#define DPRX_EQA_MODE_LN3_MODE_KEEP  0x00u
-#define DPRX_EQA_MODE_LN3_MODE_FIXED 0x00u
+/* P17.D0.clk_inv (RW bits 7:7): update clock of the adaptation inverted */
+#define P17_D0_CLK_INV_REG              P17_D0_REG
+#define P17_D0_CLK_INV_MASK             0x80u
+#define P17_D0_CLK_INV_SHIFT            7
+#define P17_D0_CLK_INV_WIDTH            1
+#define P17_D0_CLK_INV_WR_OK            1
+#define P17_D0_CLK_INV_KEEP             0x70u
+#define P17_D0_CLK_INV_FIXED            0x00u
+#define DPRX_EQA_MODE_LN3_CLK_INV_REG   P17_D0_REG
+#define DPRX_EQA_MODE_LN3_CLK_INV_MASK  0x80u
+#define DPRX_EQA_MODE_LN3_CLK_INV_SHIFT 7
+#define DPRX_EQA_MODE_LN3_CLK_INV_WIDTH 1
+#define DPRX_EQA_MODE_LN3_CLK_INV_WR_OK 1
+#define DPRX_EQA_MODE_LN3_CLK_INV_KEEP  0x70u
+#define DPRX_EQA_MODE_LN3_CLK_INV_FIXED 0x00u
+/* P17.D0.timer_on (RW bits 6:6): timer starts the loops one after the other */
+#define P17_D0_TIMER_ON_REG              P17_D0_REG
+#define P17_D0_TIMER_ON_MASK             0x40u
+#define P17_D0_TIMER_ON_SHIFT            6
+#define P17_D0_TIMER_ON_WIDTH            1
+#define P17_D0_TIMER_ON_WR_OK            1
+#define P17_D0_TIMER_ON_KEEP             0xB0u
+#define P17_D0_TIMER_ON_FIXED            0x00u
+#define DPRX_EQA_MODE_LN3_TIMER_ON_REG   P17_D0_REG
+#define DPRX_EQA_MODE_LN3_TIMER_ON_MASK  0x40u
+#define DPRX_EQA_MODE_LN3_TIMER_ON_SHIFT 6
+#define DPRX_EQA_MODE_LN3_TIMER_ON_WIDTH 1
+#define DPRX_EQA_MODE_LN3_TIMER_ON_WR_OK 1
+#define DPRX_EQA_MODE_LN3_TIMER_ON_KEEP  0xB0u
+#define DPRX_EQA_MODE_LN3_TIMER_ON_FIXED 0x00u
+/* P17.D0.settle_gain (RW bits 5:4): gain of every loop once it has settled */
+#define P17_D0_SETTLE_GAIN_REG                P17_D0_REG
+#define P17_D0_SETTLE_GAIN_MASK               0x30u
+#define P17_D0_SETTLE_GAIN_SHIFT              4
+#define P17_D0_SETTLE_GAIN_WIDTH              2
+#define P17_D0_SETTLE_GAIN_WR_OK              1
+#define P17_D0_SETTLE_GAIN_KEEP               0xC0u
+#define P17_D0_SETTLE_GAIN_FIXED              0x00u
+#define P17_D0_SETTLE_GAIN_FULL               0x00u
+#define P17_D0_SETTLE_GAIN_HALF               0x10u
+#define P17_D0_SETTLE_GAIN_QUARTER            0x20u
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_REG     P17_D0_REG
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_MASK    0x30u
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_SHIFT   4
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_WIDTH   2
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_WR_OK   1
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_KEEP    0xC0u
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_FIXED   0x00u
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_FULL    0x00u
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_HALF    0x10u
+#define DPRX_EQA_MODE_LN3_SETTLE_GAIN_QUARTER 0x20u
+/* P17.D0.rsv3_0 (RSV bits 3:0): reserved */
+#define P17_D0_RSV3_0_REG              P17_D0_REG
+#define P17_D0_RSV3_0_MASK             0x0Fu
+#define P17_D0_RSV3_0_SHIFT            0
+#define P17_D0_RSV3_0_WIDTH            4
+#define DPRX_EQA_MODE_LN3_RSV3_0_REG   P17_D0_REG
+#define DPRX_EQA_MODE_LN3_RSV3_0_MASK  0x0Fu
+#define DPRX_EQA_MODE_LN3_RSV3_0_SHIFT 0
+#define DPRX_EQA_MODE_LN3_RSV3_0_WIDTH 4
 
 /* ---- P17_D1 (P17.D1) DPRX_EQA_EN_LN3: page 17 0x17D1 */
 #define P17_D1_REG                  0x17D1u
@@ -39057,23 +39282,31 @@
 #define DPRX_EQA_EN_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_EN_LN3_FIXED       0x00u
 /*
- * P17.D1.loops (RW bits 7:0): one bit per loop; 41 in pattern 1, C7 (HBR2: DF) in pattern 2 / 3, 00
- * = values held
+ * P17.D1.loops (RW bits 7:0): one bit per loop that adapts: 7 linear equalizer, 6 slicer level, 5
+ * servo, 4-0 feedback taps 4-0; the held values stay with 0
  */
-#define P17_D1_LOOPS_REG            P17_D1_REG
-#define P17_D1_LOOPS_MASK           0xFFu
-#define P17_D1_LOOPS_SHIFT          0
-#define P17_D1_LOOPS_WIDTH          8
-#define P17_D1_LOOPS_WR_OK          1
-#define P17_D1_LOOPS_KEEP           0x00u
-#define P17_D1_LOOPS_FIXED          0x00u
-#define DPRX_EQA_EN_LN3_LOOPS_REG   P17_D1_REG
-#define DPRX_EQA_EN_LN3_LOOPS_MASK  0xFFu
-#define DPRX_EQA_EN_LN3_LOOPS_SHIFT 0
-#define DPRX_EQA_EN_LN3_LOOPS_WIDTH 8
-#define DPRX_EQA_EN_LN3_LOOPS_WR_OK 1
-#define DPRX_EQA_EN_LN3_LOOPS_KEEP  0x00u
-#define DPRX_EQA_EN_LN3_LOOPS_FIXED 0x00u
+#define P17_D1_LOOPS_REG                    P17_D1_REG
+#define P17_D1_LOOPS_MASK                   0xFFu
+#define P17_D1_LOOPS_SHIFT                  0
+#define P17_D1_LOOPS_WIDTH                  8
+#define P17_D1_LOOPS_WR_OK                  1
+#define P17_D1_LOOPS_KEEP                   0x00u
+#define P17_D1_LOOPS_FIXED                  0x00u
+#define P17_D1_LOOPS_NONE                   0x00u
+#define P17_D1_LOOPS_VTH_TAP0               0x41u
+#define P17_D1_LOOPS_LE_VTH_TAP0_2          0xC7u
+#define P17_D1_LOOPS_ALL_BUT_SERVO          0xDFu
+#define DPRX_EQA_EN_LN3_LOOPS_REG           P17_D1_REG
+#define DPRX_EQA_EN_LN3_LOOPS_MASK          0xFFu
+#define DPRX_EQA_EN_LN3_LOOPS_SHIFT         0
+#define DPRX_EQA_EN_LN3_LOOPS_WIDTH         8
+#define DPRX_EQA_EN_LN3_LOOPS_WR_OK         1
+#define DPRX_EQA_EN_LN3_LOOPS_KEEP          0x00u
+#define DPRX_EQA_EN_LN3_LOOPS_FIXED         0x00u
+#define DPRX_EQA_EN_LN3_LOOPS_NONE          0x00u
+#define DPRX_EQA_EN_LN3_LOOPS_VTH_TAP0      0x41u
+#define DPRX_EQA_EN_LN3_LOOPS_LE_VTH_TAP0_2 0xC7u
+#define DPRX_EQA_EN_LN3_LOOPS_ALL_BUT_SERVO 0xDFu
 
 /* ---- P17_D2 (P17.D2) DPRX_EQA_LIMIT_LN3: page 17 0x17D2 */
 #define P17_D2_REG                     0x17D2u
@@ -39086,7 +39319,7 @@
 #define DPRX_EQA_LIMIT_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_LIMIT_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_LIMIT_LN3_FIXED       0x00u
-/* P17.D2.le_min (RW bits 7:4): le_min */
+/* P17.D2.le_min (RW bits 7:4): lowest linear equalizer step, bits 3:0 */
 #define P17_D2_LE_MIN_REG               P17_D2_REG
 #define P17_D2_LE_MIN_MASK              0xF0u
 #define P17_D2_LE_MIN_SHIFT             4
@@ -39101,7 +39334,7 @@
 #define DPRX_EQA_LIMIT_LN3_LE_MIN_WR_OK 1
 #define DPRX_EQA_LIMIT_LN3_LE_MIN_KEEP  0x0Fu
 #define DPRX_EQA_LIMIT_LN3_LE_MIN_FIXED 0x00u
-/* P17.D2.le_start (RW bits 3:0): le_start */
+/* P17.D2.le_start (RW bits 3:0): start step of the linear equalizer, bits 3:0 */
 #define P17_D2_LE_START_REG               P17_D2_REG
 #define P17_D2_LE_START_MASK              0x0Fu
 #define P17_D2_LE_START_SHIFT             0
@@ -39128,7 +39361,7 @@
 #define DPRX_EQA_START1_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_START1_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_START1_LN3_FIXED       0x00u
-/* P17.D3.le_min_hi (RW bits 7:7): le_min_hi */
+/* P17.D3.le_min_hi (RW bits 7:7): lowest linear equalizer step, bit 4 */
 #define P17_D3_LE_MIN_HI_REG                P17_D3_REG
 #define P17_D3_LE_MIN_HI_MASK               0x80u
 #define P17_D3_LE_MIN_HI_SHIFT              7
@@ -39143,7 +39376,7 @@
 #define DPRX_EQA_START1_LN3_LE_MIN_HI_WR_OK 1
 #define DPRX_EQA_START1_LN3_LE_MIN_HI_KEEP  0x7Fu
 #define DPRX_EQA_START1_LN3_LE_MIN_HI_FIXED 0x00u
-/* P17.D3.le_start_hi (RW bits 6:6): le_start_hi */
+/* P17.D3.le_start_hi (RW bits 6:6): start step of the linear equalizer, bit 4 */
 #define P17_D3_LE_START_HI_REG                P17_D3_REG
 #define P17_D3_LE_START_HI_MASK               0x40u
 #define P17_D3_LE_START_HI_SHIFT              6
@@ -39158,7 +39391,7 @@
 #define DPRX_EQA_START1_LN3_LE_START_HI_WR_OK 1
 #define DPRX_EQA_START1_LN3_LE_START_HI_KEEP  0xBFu
 #define DPRX_EQA_START1_LN3_LE_START_HI_FIXED 0x00u
-/* P17.D3.spare5 (RW bits 5:5): spare5 */
+/* P17.D3.spare5 (RW bits 5:5): spare bit */
 #define P17_D3_SPARE5_REG                P17_D3_REG
 #define P17_D3_SPARE5_MASK               0x20u
 #define P17_D3_SPARE5_SHIFT              5
@@ -39173,7 +39406,7 @@
 #define DPRX_EQA_START1_LN3_SPARE5_WR_OK 1
 #define DPRX_EQA_START1_LN3_SPARE5_KEEP  0xDFu
 #define DPRX_EQA_START1_LN3_SPARE5_FIXED 0x00u
-/* P17.D3.servo (RW bits 4:0): servo */
+/* P17.D3.servo (RW bits 4:0): start value of the servo, 0 to 31 */
 #define P17_D3_SERVO_REG                P17_D3_REG
 #define P17_D3_SERVO_MASK               0x1Fu
 #define P17_D3_SERVO_SHIFT              0
@@ -39200,7 +39433,7 @@
 #define DPRX_EQA_TAP0_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP0_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_TAP0_LN3_FIXED       0x00u
-/* P17.D4.spare (RW bits 7:5): spare */
+/* P17.D4.spare (RW bits 7:5): spare bits */
 #define P17_D4_SPARE_REG              P17_D4_REG
 #define P17_D4_SPARE_MASK             0xE0u
 #define P17_D4_SPARE_SHIFT            5
@@ -39215,7 +39448,7 @@
 #define DPRX_EQA_TAP0_LN3_SPARE_WR_OK 1
 #define DPRX_EQA_TAP0_LN3_SPARE_KEEP  0x1Fu
 #define DPRX_EQA_TAP0_LN3_SPARE_FIXED 0x00u
-/* P17.D4.start (RW bits 4:0): start */
+/* P17.D4.start (RW bits 4:0): start value of tap 0, 0 to 31 steps */
 #define P17_D4_START_REG              P17_D4_REG
 #define P17_D4_START_MASK             0x1Fu
 #define P17_D4_START_SHIFT            0
@@ -39242,7 +39475,7 @@
 #define DPRX_EQA_TAP1_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP1_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_TAP1_LN3_FIXED       0x00u
-/* P17.D5.spare (RW bits 7:6): spare */
+/* P17.D5.spare (RW bits 7:6): spare bits */
 #define P17_D5_SPARE_REG              P17_D5_REG
 #define P17_D5_SPARE_MASK             0xC0u
 #define P17_D5_SPARE_SHIFT            6
@@ -39257,7 +39490,7 @@
 #define DPRX_EQA_TAP1_LN3_SPARE_WR_OK 1
 #define DPRX_EQA_TAP1_LN3_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP1_LN3_SPARE_FIXED 0x00u
-/* P17.D5.start (RW bits 5:0): start */
+/* P17.D5.start (RW bits 5:0): start value of tap 1 */
 #define P17_D5_START_REG              P17_D5_REG
 #define P17_D5_START_MASK             0x3Fu
 #define P17_D5_START_SHIFT            0
@@ -39284,7 +39517,7 @@
 #define DPRX_EQA_TAP2_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_TAP2_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_TAP2_LN3_FIXED       0x00u
-/* P17.D6.spare (RW bits 7:6): spare */
+/* P17.D6.spare (RW bits 7:6): spare bits */
 #define P17_D6_SPARE_REG              P17_D6_REG
 #define P17_D6_SPARE_MASK             0xC0u
 #define P17_D6_SPARE_SHIFT            6
@@ -39299,7 +39532,7 @@
 #define DPRX_EQA_TAP2_LN3_SPARE_WR_OK 1
 #define DPRX_EQA_TAP2_LN3_SPARE_KEEP  0x3Fu
 #define DPRX_EQA_TAP2_LN3_SPARE_FIXED 0x00u
-/* P17.D6.start (RW bits 5:0): start */
+/* P17.D6.start (RW bits 5:0): start value of tap 2 */
 #define P17_D6_START_REG              P17_D6_REG
 #define P17_D6_START_MASK             0x3Fu
 #define P17_D6_START_SHIFT            0
@@ -39326,7 +39559,7 @@
 #define DPRX_EQA_VTH_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_VTH_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_VTH_LN3_FIXED       0x00u
-/* P17.D9.spare (RW bits 7:7): spare */
+/* P17.D9.spare (RW bits 7:7): spare bit */
 #define P17_D9_SPARE_REG             P17_D9_REG
 #define P17_D9_SPARE_MASK            0x80u
 #define P17_D9_SPARE_SHIFT           7
@@ -39341,7 +39574,10 @@
 #define DPRX_EQA_VTH_LN3_SPARE_WR_OK 1
 #define DPRX_EQA_VTH_LN3_SPARE_KEEP  0x7Fu
 #define DPRX_EQA_VTH_LN3_SPARE_FIXED 0x00u
-/* P17.D9.start (RW bits 6:0): start */
+/*
+ * P17.D9.start (RW bits 6:0): start value of the slicer level; its scale against the range in 17F9
+ * is not known
+ */
 #define P17_D9_START_REG             P17_D9_REG
 #define P17_D9_START_MASK            0x7Fu
 #define P17_D9_START_SHIFT           0
@@ -39368,7 +39604,7 @@
 #define DPRX_EQA_LOAD_LN3_NOWR_MASK   0x00u
 #define DPRX_EQA_LOAD_LN3_W1C_MASK    0x00u
 #define DPRX_EQA_LOAD_LN3_FIXED       0x00u
-/* P17.DA.load (RW bits 7:0): load */
+/* P17.DA.load (RW bits 7:0): one bit per loop as in 17D1: take the start value */
 #define P17_DA_LOAD_REG              P17_DA_REG
 #define P17_DA_LOAD_MASK             0xFFu
 #define P17_DA_LOAD_SHIFT            0
@@ -39376,6 +39612,8 @@
 #define P17_DA_LOAD_WR_OK            1
 #define P17_DA_LOAD_KEEP             0x00u
 #define P17_DA_LOAD_FIXED            0x00u
+#define P17_DA_LOAD_NONE             0x00u
+#define P17_DA_LOAD_ALL              0xFFu
 #define DPRX_EQA_LOAD_LN3_LOAD_REG   P17_DA_REG
 #define DPRX_EQA_LOAD_LN3_LOAD_MASK  0xFFu
 #define DPRX_EQA_LOAD_LN3_LOAD_SHIFT 0
@@ -39383,357 +39621,897 @@
 #define DPRX_EQA_LOAD_LN3_LOAD_WR_OK 1
 #define DPRX_EQA_LOAD_LN3_LOAD_KEEP  0x00u
 #define DPRX_EQA_LOAD_LN3_LOAD_FIXED 0x00u
+#define DPRX_EQA_LOAD_LN3_LOAD_NONE  0x00u
+#define DPRX_EQA_LOAD_LN3_LOAD_ALL   0xFFu
 
-/* ---- P17_E0 (P17.E0) DPRX_EQA_GAIN_0: page 17 0x17E0 */
-#define P17_E0_REG                  0x17E0u
-#define P17_E0_NOKEEP_MASK          0x00u
-#define P17_E0_NOWR_MASK            0x00u
-#define P17_E0_W1C_MASK             0x00u
-#define P17_E0_FIXED                0x00u
-#define DPRX_EQA_GAIN_0_REG         0x17E0u
-#define DPRX_EQA_GAIN_0_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_0_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_0_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_0_FIXED       0x00u
-/* P17.E0.gain (RW bits 7:0): gain */
-#define P17_E0_GAIN_REG            P17_E0_REG
-#define P17_E0_GAIN_MASK           0xFFu
-#define P17_E0_GAIN_SHIFT          0
-#define P17_E0_GAIN_WIDTH          8
-#define P17_E0_GAIN_WR_OK          1
-#define P17_E0_GAIN_KEEP           0x00u
-#define P17_E0_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_0_GAIN_REG   P17_E0_REG
-#define DPRX_EQA_GAIN_0_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_0_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_0_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_0_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_0_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_0_GAIN_FIXED 0x00u
+/* ---- P17_E0 (P17.E0) DPRX_EQA_ADAPT: page 17 0x17E0 */
+#define P17_E0_REG                 0x17E0u
+#define P17_E0_NOKEEP_MASK         0x00u
+#define P17_E0_NOWR_MASK           0x00u
+#define P17_E0_W1C_MASK            0x00u
+#define P17_E0_FIXED               0x00u
+#define DPRX_EQA_ADAPT_REG         0x17E0u
+#define DPRX_EQA_ADAPT_NOKEEP_MASK 0x00u
+#define DPRX_EQA_ADAPT_NOWR_MASK   0x00u
+#define DPRX_EQA_ADAPT_W1C_MASK    0x00u
+#define DPRX_EQA_ADAPT_FIXED       0x00u
+/*
+ * P17.E0.mode (RW bits 7:6): what the adaptation looks at: edges with the linear equalizer alone,
+ * or levels with the linear equalizer on transition bits only, in a loop of its own, or in the loop
+ * of tap 1
+ */
+#define P17_E0_MODE_REG                         P17_E0_REG
+#define P17_E0_MODE_MASK                        0xC0u
+#define P17_E0_MODE_SHIFT                       6
+#define P17_E0_MODE_WIDTH                       2
+#define P17_E0_MODE_WR_OK                       1
+#define P17_E0_MODE_KEEP                        0x3Fu
+#define P17_E0_MODE_FIXED                       0x00u
+#define P17_E0_MODE_EDGE                        0x00u
+#define P17_E0_MODE_LEVEL_LE_TRANSITION         0x40u
+#define P17_E0_MODE_LEVEL_LE_OWN                0x80u
+#define P17_E0_MODE_LEVEL_LE_SHARED             0xC0u
+#define DPRX_EQA_ADAPT_MODE_REG                 P17_E0_REG
+#define DPRX_EQA_ADAPT_MODE_MASK                0xC0u
+#define DPRX_EQA_ADAPT_MODE_SHIFT               6
+#define DPRX_EQA_ADAPT_MODE_WIDTH               2
+#define DPRX_EQA_ADAPT_MODE_WR_OK               1
+#define DPRX_EQA_ADAPT_MODE_KEEP                0x3Fu
+#define DPRX_EQA_ADAPT_MODE_FIXED               0x00u
+#define DPRX_EQA_ADAPT_MODE_EDGE                0x00u
+#define DPRX_EQA_ADAPT_MODE_LEVEL_LE_TRANSITION 0x40u
+#define DPRX_EQA_ADAPT_MODE_LEVEL_LE_OWN        0x80u
+#define DPRX_EQA_ADAPT_MODE_LEVEL_LE_SHARED     0xC0u
+/* P17.E0.edge_lag (RW bits 5:5): 1: the edge sample comes after its data sample, 0: before it */
+#define P17_E0_EDGE_LAG_REG           P17_E0_REG
+#define P17_E0_EDGE_LAG_MASK          0x20u
+#define P17_E0_EDGE_LAG_SHIFT         5
+#define P17_E0_EDGE_LAG_WIDTH         1
+#define P17_E0_EDGE_LAG_WR_OK         1
+#define P17_E0_EDGE_LAG_KEEP          0xDFu
+#define P17_E0_EDGE_LAG_FIXED         0x00u
+#define DPRX_EQA_ADAPT_EDGE_LAG_REG   P17_E0_REG
+#define DPRX_EQA_ADAPT_EDGE_LAG_MASK  0x20u
+#define DPRX_EQA_ADAPT_EDGE_LAG_SHIFT 5
+#define DPRX_EQA_ADAPT_EDGE_LAG_WIDTH 1
+#define DPRX_EQA_ADAPT_EDGE_LAG_WR_OK 1
+#define DPRX_EQA_ADAPT_EDGE_LAG_KEEP  0xDFu
+#define DPRX_EQA_ADAPT_EDGE_LAG_FIXED 0x00u
+/* P17.E0.late_taps_trans (RW bits 4:4): 1: taps 2-4 adapt on transition bits only */
+#define P17_E0_LATE_TAPS_TRANS_REG           P17_E0_REG
+#define P17_E0_LATE_TAPS_TRANS_MASK          0x10u
+#define P17_E0_LATE_TAPS_TRANS_SHIFT         4
+#define P17_E0_LATE_TAPS_TRANS_WIDTH         1
+#define P17_E0_LATE_TAPS_TRANS_WR_OK         1
+#define P17_E0_LATE_TAPS_TRANS_KEEP          0xEFu
+#define P17_E0_LATE_TAPS_TRANS_FIXED         0x00u
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_REG   P17_E0_REG
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_MASK  0x10u
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_SHIFT 4
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_WIDTH 1
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_WR_OK 1
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_KEEP  0xEFu
+#define DPRX_EQA_ADAPT_LATE_TAPS_TRANS_FIXED 0x00u
+/*
+ * P17.E0.le_reload (RW bits 3:3): the linear equalizer takes its start value again when it and tap
+ * 0 are at their limits
+ */
+#define P17_E0_LE_RELOAD_REG           P17_E0_REG
+#define P17_E0_LE_RELOAD_MASK          0x08u
+#define P17_E0_LE_RELOAD_SHIFT         3
+#define P17_E0_LE_RELOAD_WIDTH         1
+#define P17_E0_LE_RELOAD_WR_OK         1
+#define P17_E0_LE_RELOAD_KEEP          0xF7u
+#define P17_E0_LE_RELOAD_FIXED         0x00u
+#define DPRX_EQA_ADAPT_LE_RELOAD_REG   P17_E0_REG
+#define DPRX_EQA_ADAPT_LE_RELOAD_MASK  0x08u
+#define DPRX_EQA_ADAPT_LE_RELOAD_SHIFT 3
+#define DPRX_EQA_ADAPT_LE_RELOAD_WIDTH 1
+#define DPRX_EQA_ADAPT_LE_RELOAD_WR_OK 1
+#define DPRX_EQA_ADAPT_LE_RELOAD_KEEP  0xF7u
+#define DPRX_EQA_ADAPT_LE_RELOAD_FIXED 0x00u
+/* P17.E0.tap1_delay (RW bits 2:0): tap 1 and the linear equalizer start this long after tap 0 */
+#define P17_E0_TAP1_DELAY_REG           P17_E0_REG
+#define P17_E0_TAP1_DELAY_MASK          0x07u
+#define P17_E0_TAP1_DELAY_SHIFT         0
+#define P17_E0_TAP1_DELAY_WIDTH         3
+#define P17_E0_TAP1_DELAY_WR_OK         1
+#define P17_E0_TAP1_DELAY_KEEP          0xF8u
+#define P17_E0_TAP1_DELAY_FIXED         0x00u
+#define P17_E0_TAP1_DELAY_US0           0x00u
+#define P17_E0_TAP1_DELAY_US1           0x01u
+#define P17_E0_TAP1_DELAY_US2           0x02u
+#define P17_E0_TAP1_DELAY_US3           0x03u
+#define P17_E0_TAP1_DELAY_US4           0x04u
+#define P17_E0_TAP1_DELAY_US6           0x05u
+#define P17_E0_TAP1_DELAY_US8           0x06u
+#define P17_E0_TAP1_DELAY_US12          0x07u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_REG   P17_E0_REG
+#define DPRX_EQA_ADAPT_TAP1_DELAY_MASK  0x07u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_SHIFT 0
+#define DPRX_EQA_ADAPT_TAP1_DELAY_WIDTH 3
+#define DPRX_EQA_ADAPT_TAP1_DELAY_WR_OK 1
+#define DPRX_EQA_ADAPT_TAP1_DELAY_KEEP  0xF8u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_FIXED 0x00u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US0   0x00u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US1   0x01u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US2   0x02u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US3   0x03u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US4   0x04u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US6   0x05u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US8   0x06u
+#define DPRX_EQA_ADAPT_TAP1_DELAY_US12  0x07u
 
-/* ---- P17_E1 (P17.E1) DPRX_EQA_GAIN_1: page 17 0x17E1 */
-#define P17_E1_REG                  0x17E1u
-#define P17_E1_NOKEEP_MASK          0x00u
-#define P17_E1_NOWR_MASK            0x00u
-#define P17_E1_W1C_MASK             0x00u
-#define P17_E1_FIXED                0x00u
-#define DPRX_EQA_GAIN_1_REG         0x17E1u
-#define DPRX_EQA_GAIN_1_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_1_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_1_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_1_FIXED       0x00u
-/* P17.E1.gain (RW bits 7:0): gain */
-#define P17_E1_GAIN_REG            P17_E1_REG
-#define P17_E1_GAIN_MASK           0xFFu
-#define P17_E1_GAIN_SHIFT          0
-#define P17_E1_GAIN_WIDTH          8
-#define P17_E1_GAIN_WR_OK          1
-#define P17_E1_GAIN_KEEP           0x00u
-#define P17_E1_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_1_GAIN_REG   P17_E1_REG
-#define DPRX_EQA_GAIN_1_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_1_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_1_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_1_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_1_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_1_GAIN_FIXED 0x00u
+/* ---- P17_E1 (P17.E1) DPRX_EQA_DELAY: page 17 0x17E1 */
+#define P17_E1_REG                 0x17E1u
+#define P17_E1_NOKEEP_MASK         0x00u
+#define P17_E1_NOWR_MASK           0x00u
+#define P17_E1_W1C_MASK            0x00u
+#define P17_E1_FIXED               0x00u
+#define DPRX_EQA_DELAY_REG         0x17E1u
+#define DPRX_EQA_DELAY_NOKEEP_MASK 0x00u
+#define DPRX_EQA_DELAY_NOWR_MASK   0x00u
+#define DPRX_EQA_DELAY_W1C_MASK    0x00u
+#define DPRX_EQA_DELAY_FIXED       0x00u
+/*
+ * P17.E1.late_taps_delay (RW bits 7:5): taps 2-4 start this long after tap 1: code 0-7 = 0, 1, 2,
+ * 4, 6, 8, 12, 16 us
+ */
+#define P17_E1_LATE_TAPS_DELAY_REG           P17_E1_REG
+#define P17_E1_LATE_TAPS_DELAY_MASK          0xE0u
+#define P17_E1_LATE_TAPS_DELAY_SHIFT         5
+#define P17_E1_LATE_TAPS_DELAY_WIDTH         3
+#define P17_E1_LATE_TAPS_DELAY_WR_OK         1
+#define P17_E1_LATE_TAPS_DELAY_KEEP          0x1Fu
+#define P17_E1_LATE_TAPS_DELAY_FIXED         0x00u
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_REG   P17_E1_REG
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_MASK  0xE0u
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_SHIFT 5
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_WIDTH 3
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_WR_OK 1
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_KEEP  0x1Fu
+#define DPRX_EQA_DELAY_LATE_TAPS_DELAY_FIXED 0x00u
+/*
+ * P17.E1.le_delay (RW bits 4:2): own loop of the linear equalizer starts this long after tap 0:
+ * code 0-7 = 0, 1, 2, 3, 4, 6, 8, 12 us
+ */
+#define P17_E1_LE_DELAY_REG           P17_E1_REG
+#define P17_E1_LE_DELAY_MASK          0x1Cu
+#define P17_E1_LE_DELAY_SHIFT         2
+#define P17_E1_LE_DELAY_WIDTH         3
+#define P17_E1_LE_DELAY_WR_OK         1
+#define P17_E1_LE_DELAY_KEEP          0xE3u
+#define P17_E1_LE_DELAY_FIXED         0x00u
+#define DPRX_EQA_DELAY_LE_DELAY_REG   P17_E1_REG
+#define DPRX_EQA_DELAY_LE_DELAY_MASK  0x1Cu
+#define DPRX_EQA_DELAY_LE_DELAY_SHIFT 2
+#define DPRX_EQA_DELAY_LE_DELAY_WIDTH 3
+#define DPRX_EQA_DELAY_LE_DELAY_WR_OK 1
+#define DPRX_EQA_DELAY_LE_DELAY_KEEP  0xE3u
+#define DPRX_EQA_DELAY_LE_DELAY_FIXED 0x00u
+/* P17.E1.servo_delay (RW bits 1:0): servo starts this long after tap 0 */
+#define P17_E1_SERVO_DELAY_REG           P17_E1_REG
+#define P17_E1_SERVO_DELAY_MASK          0x03u
+#define P17_E1_SERVO_DELAY_SHIFT         0
+#define P17_E1_SERVO_DELAY_WIDTH         2
+#define P17_E1_SERVO_DELAY_WR_OK         1
+#define P17_E1_SERVO_DELAY_KEEP          0xFCu
+#define P17_E1_SERVO_DELAY_FIXED         0x00u
+#define P17_E1_SERVO_DELAY_US0           0x00u
+#define P17_E1_SERVO_DELAY_US2           0x01u
+#define P17_E1_SERVO_DELAY_US4           0x02u
+#define P17_E1_SERVO_DELAY_US8           0x03u
+#define DPRX_EQA_DELAY_SERVO_DELAY_REG   P17_E1_REG
+#define DPRX_EQA_DELAY_SERVO_DELAY_MASK  0x03u
+#define DPRX_EQA_DELAY_SERVO_DELAY_SHIFT 0
+#define DPRX_EQA_DELAY_SERVO_DELAY_WIDTH 2
+#define DPRX_EQA_DELAY_SERVO_DELAY_WR_OK 1
+#define DPRX_EQA_DELAY_SERVO_DELAY_KEEP  0xFCu
+#define DPRX_EQA_DELAY_SERVO_DELAY_FIXED 0x00u
+#define DPRX_EQA_DELAY_SERVO_DELAY_US0   0x00u
+#define DPRX_EQA_DELAY_SERVO_DELAY_US2   0x01u
+#define DPRX_EQA_DELAY_SERVO_DELAY_US4   0x02u
+#define DPRX_EQA_DELAY_SERVO_DELAY_US8   0x03u
 
-/* ---- P17_E2 (P17.E2) DPRX_EQA_GAIN_2: page 17 0x17E2 */
-#define P17_E2_REG                  0x17E2u
-#define P17_E2_NOKEEP_MASK          0x00u
-#define P17_E2_NOWR_MASK            0x00u
-#define P17_E2_W1C_MASK             0x00u
-#define P17_E2_FIXED                0x00u
-#define DPRX_EQA_GAIN_2_REG         0x17E2u
-#define DPRX_EQA_GAIN_2_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_2_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_2_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_2_FIXED       0x00u
-/* P17.E2.gain (RW bits 7:0): gain */
-#define P17_E2_GAIN_REG            P17_E2_REG
-#define P17_E2_GAIN_MASK           0xFFu
-#define P17_E2_GAIN_SHIFT          0
-#define P17_E2_GAIN_WIDTH          8
-#define P17_E2_GAIN_WR_OK          1
-#define P17_E2_GAIN_KEEP           0x00u
-#define P17_E2_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_2_GAIN_REG   P17_E2_REG
-#define DPRX_EQA_GAIN_2_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_2_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_2_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_2_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_2_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_2_GAIN_FIXED 0x00u
+/* ---- P17_E2 (P17.E2) DPRX_EQA_GAIN_TAP01: page 17 0x17E2 */
+#define P17_E2_REG                      0x17E2u
+#define P17_E2_NOKEEP_MASK              0x00u
+#define P17_E2_NOWR_MASK                0x00u
+#define P17_E2_W1C_MASK                 0x00u
+#define P17_E2_FIXED                    0x00u
+#define DPRX_EQA_GAIN_TAP01_REG         0x17E2u
+#define DPRX_EQA_GAIN_TAP01_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_TAP01_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_TAP01_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_TAP01_FIXED       0x00u
+/* P17.E2.tap0 (RW bits 7:5): loop gain of feedback tap 0 */
+#define P17_E2_TAP0_REG                  P17_E2_REG
+#define P17_E2_TAP0_MASK                 0xE0u
+#define P17_E2_TAP0_SHIFT                5
+#define P17_E2_TAP0_WIDTH                3
+#define P17_E2_TAP0_WR_OK                1
+#define P17_E2_TAP0_KEEP                 0x1Fu
+#define P17_E2_TAP0_FIXED                0x00u
+#define P17_E2_TAP0_DIV1024              0x00u
+#define P17_E2_TAP0_DIV512               0x20u
+#define P17_E2_TAP0_DIV256               0x40u
+#define P17_E2_TAP0_DIV128               0x60u
+#define P17_E2_TAP0_DIV64                0x80u
+#define P17_E2_TAP0_DIV32                0xA0u
+#define DPRX_EQA_GAIN_TAP01_TAP0_REG     P17_E2_REG
+#define DPRX_EQA_GAIN_TAP01_TAP0_MASK    0xE0u
+#define DPRX_EQA_GAIN_TAP01_TAP0_SHIFT   5
+#define DPRX_EQA_GAIN_TAP01_TAP0_WIDTH   3
+#define DPRX_EQA_GAIN_TAP01_TAP0_WR_OK   1
+#define DPRX_EQA_GAIN_TAP01_TAP0_KEEP    0x1Fu
+#define DPRX_EQA_GAIN_TAP01_TAP0_FIXED   0x00u
+#define DPRX_EQA_GAIN_TAP01_TAP0_DIV1024 0x00u
+#define DPRX_EQA_GAIN_TAP01_TAP0_DIV512  0x20u
+#define DPRX_EQA_GAIN_TAP01_TAP0_DIV256  0x40u
+#define DPRX_EQA_GAIN_TAP01_TAP0_DIV128  0x60u
+#define DPRX_EQA_GAIN_TAP01_TAP0_DIV64   0x80u
+#define DPRX_EQA_GAIN_TAP01_TAP0_DIV32   0xA0u
+/* P17.E2.tap1 (RW bits 4:2): loop gain of feedback tap 1 */
+#define P17_E2_TAP1_REG                  P17_E2_REG
+#define P17_E2_TAP1_MASK                 0x1Cu
+#define P17_E2_TAP1_SHIFT                2
+#define P17_E2_TAP1_WIDTH                3
+#define P17_E2_TAP1_WR_OK                1
+#define P17_E2_TAP1_KEEP                 0xE3u
+#define P17_E2_TAP1_FIXED                0x00u
+#define P17_E2_TAP1_DIV1024              0x00u
+#define P17_E2_TAP1_DIV512               0x04u
+#define P17_E2_TAP1_DIV256               0x08u
+#define P17_E2_TAP1_DIV128               0x0Cu
+#define P17_E2_TAP1_DIV64                0x10u
+#define P17_E2_TAP1_DIV32                0x14u
+#define DPRX_EQA_GAIN_TAP01_TAP1_REG     P17_E2_REG
+#define DPRX_EQA_GAIN_TAP01_TAP1_MASK    0x1Cu
+#define DPRX_EQA_GAIN_TAP01_TAP1_SHIFT   2
+#define DPRX_EQA_GAIN_TAP01_TAP1_WIDTH   3
+#define DPRX_EQA_GAIN_TAP01_TAP1_WR_OK   1
+#define DPRX_EQA_GAIN_TAP01_TAP1_KEEP    0xE3u
+#define DPRX_EQA_GAIN_TAP01_TAP1_FIXED   0x00u
+#define DPRX_EQA_GAIN_TAP01_TAP1_DIV1024 0x00u
+#define DPRX_EQA_GAIN_TAP01_TAP1_DIV512  0x04u
+#define DPRX_EQA_GAIN_TAP01_TAP1_DIV256  0x08u
+#define DPRX_EQA_GAIN_TAP01_TAP1_DIV128  0x0Cu
+#define DPRX_EQA_GAIN_TAP01_TAP1_DIV64   0x10u
+#define DPRX_EQA_GAIN_TAP01_TAP1_DIV32   0x14u
+/* P17.E2.servo_trans (RW bits 1:1): servo adapts on transition bits only */
+#define P17_E2_SERVO_TRANS_REG                P17_E2_REG
+#define P17_E2_SERVO_TRANS_MASK               0x02u
+#define P17_E2_SERVO_TRANS_SHIFT              1
+#define P17_E2_SERVO_TRANS_WIDTH              1
+#define P17_E2_SERVO_TRANS_WR_OK              1
+#define P17_E2_SERVO_TRANS_KEEP               0xFDu
+#define P17_E2_SERVO_TRANS_FIXED              0x00u
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_REG   P17_E2_REG
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_MASK  0x02u
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_SHIFT 1
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_WIDTH 1
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_WR_OK 1
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_KEEP  0xFDu
+#define DPRX_EQA_GAIN_TAP01_SERVO_TRANS_FIXED 0x00u
+/* P17.E2.pre_steady (RW bits 0:0): precursor adapts on bits without a transition only */
+#define P17_E2_PRE_STEADY_REG                P17_E2_REG
+#define P17_E2_PRE_STEADY_MASK               0x01u
+#define P17_E2_PRE_STEADY_SHIFT              0
+#define P17_E2_PRE_STEADY_WIDTH              1
+#define P17_E2_PRE_STEADY_WR_OK              1
+#define P17_E2_PRE_STEADY_KEEP               0xFEu
+#define P17_E2_PRE_STEADY_FIXED              0x00u
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_REG   P17_E2_REG
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_MASK  0x01u
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_SHIFT 0
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_WIDTH 1
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_WR_OK 1
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_KEEP  0xFEu
+#define DPRX_EQA_GAIN_TAP01_PRE_STEADY_FIXED 0x00u
 
-/* ---- P17_E3 (P17.E3) DPRX_EQA_GAIN_3: page 17 0x17E3 */
-#define P17_E3_REG                  0x17E3u
-#define P17_E3_NOKEEP_MASK          0x00u
-#define P17_E3_NOWR_MASK            0x00u
-#define P17_E3_W1C_MASK             0x00u
-#define P17_E3_FIXED                0x00u
-#define DPRX_EQA_GAIN_3_REG         0x17E3u
-#define DPRX_EQA_GAIN_3_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_3_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_3_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_3_FIXED       0x00u
-/* P17.E3.gain (RW bits 7:0): gain */
-#define P17_E3_GAIN_REG            P17_E3_REG
-#define P17_E3_GAIN_MASK           0xFFu
-#define P17_E3_GAIN_SHIFT          0
-#define P17_E3_GAIN_WIDTH          8
-#define P17_E3_GAIN_WR_OK          1
-#define P17_E3_GAIN_KEEP           0x00u
-#define P17_E3_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_3_GAIN_REG   P17_E3_REG
-#define DPRX_EQA_GAIN_3_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_3_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_3_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_3_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_3_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_3_GAIN_FIXED 0x00u
+/* ---- P17_E3 (P17.E3) DPRX_EQA_GAIN_TAP23: page 17 0x17E3 */
+#define P17_E3_REG                      0x17E3u
+#define P17_E3_NOKEEP_MASK              0x00u
+#define P17_E3_NOWR_MASK                0x00u
+#define P17_E3_W1C_MASK                 0x00u
+#define P17_E3_FIXED                    0x00u
+#define DPRX_EQA_GAIN_TAP23_REG         0x17E3u
+#define DPRX_EQA_GAIN_TAP23_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_TAP23_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_TAP23_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_TAP23_FIXED       0x00u
+/* P17.E3.tap2 (RW bits 7:5): loop gain of feedback tap 2 */
+#define P17_E3_TAP2_REG                  P17_E3_REG
+#define P17_E3_TAP2_MASK                 0xE0u
+#define P17_E3_TAP2_SHIFT                5
+#define P17_E3_TAP2_WIDTH                3
+#define P17_E3_TAP2_WR_OK                1
+#define P17_E3_TAP2_KEEP                 0x1Fu
+#define P17_E3_TAP2_FIXED                0x00u
+#define P17_E3_TAP2_DIV1024              0x00u
+#define P17_E3_TAP2_DIV512               0x20u
+#define P17_E3_TAP2_DIV256               0x40u
+#define P17_E3_TAP2_DIV128               0x60u
+#define P17_E3_TAP2_DIV64                0x80u
+#define P17_E3_TAP2_DIV32                0xA0u
+#define DPRX_EQA_GAIN_TAP23_TAP2_REG     P17_E3_REG
+#define DPRX_EQA_GAIN_TAP23_TAP2_MASK    0xE0u
+#define DPRX_EQA_GAIN_TAP23_TAP2_SHIFT   5
+#define DPRX_EQA_GAIN_TAP23_TAP2_WIDTH   3
+#define DPRX_EQA_GAIN_TAP23_TAP2_WR_OK   1
+#define DPRX_EQA_GAIN_TAP23_TAP2_KEEP    0x1Fu
+#define DPRX_EQA_GAIN_TAP23_TAP2_FIXED   0x00u
+#define DPRX_EQA_GAIN_TAP23_TAP2_DIV1024 0x00u
+#define DPRX_EQA_GAIN_TAP23_TAP2_DIV512  0x20u
+#define DPRX_EQA_GAIN_TAP23_TAP2_DIV256  0x40u
+#define DPRX_EQA_GAIN_TAP23_TAP2_DIV128  0x60u
+#define DPRX_EQA_GAIN_TAP23_TAP2_DIV64   0x80u
+#define DPRX_EQA_GAIN_TAP23_TAP2_DIV32   0xA0u
+/* P17.E3.tap3 (RW bits 4:2): loop gain of feedback tap 3 */
+#define P17_E3_TAP3_REG                  P17_E3_REG
+#define P17_E3_TAP3_MASK                 0x1Cu
+#define P17_E3_TAP3_SHIFT                2
+#define P17_E3_TAP3_WIDTH                3
+#define P17_E3_TAP3_WR_OK                1
+#define P17_E3_TAP3_KEEP                 0xE3u
+#define P17_E3_TAP3_FIXED                0x00u
+#define P17_E3_TAP3_DIV1024              0x00u
+#define P17_E3_TAP3_DIV512               0x04u
+#define P17_E3_TAP3_DIV256               0x08u
+#define P17_E3_TAP3_DIV128               0x0Cu
+#define P17_E3_TAP3_DIV64                0x10u
+#define P17_E3_TAP3_DIV32                0x14u
+#define DPRX_EQA_GAIN_TAP23_TAP3_REG     P17_E3_REG
+#define DPRX_EQA_GAIN_TAP23_TAP3_MASK    0x1Cu
+#define DPRX_EQA_GAIN_TAP23_TAP3_SHIFT   2
+#define DPRX_EQA_GAIN_TAP23_TAP3_WIDTH   3
+#define DPRX_EQA_GAIN_TAP23_TAP3_WR_OK   1
+#define DPRX_EQA_GAIN_TAP23_TAP3_KEEP    0xE3u
+#define DPRX_EQA_GAIN_TAP23_TAP3_FIXED   0x00u
+#define DPRX_EQA_GAIN_TAP23_TAP3_DIV1024 0x00u
+#define DPRX_EQA_GAIN_TAP23_TAP3_DIV512  0x04u
+#define DPRX_EQA_GAIN_TAP23_TAP3_DIV256  0x08u
+#define DPRX_EQA_GAIN_TAP23_TAP3_DIV128  0x0Cu
+#define DPRX_EQA_GAIN_TAP23_TAP3_DIV64   0x10u
+#define DPRX_EQA_GAIN_TAP23_TAP3_DIV32   0x14u
+/* P17.E3.tap1_trans (RW bits 1:1): tap 1 adapts on transition bits only */
+#define P17_E3_TAP1_TRANS_REG                P17_E3_REG
+#define P17_E3_TAP1_TRANS_MASK               0x02u
+#define P17_E3_TAP1_TRANS_SHIFT              1
+#define P17_E3_TAP1_TRANS_WIDTH              1
+#define P17_E3_TAP1_TRANS_WR_OK              1
+#define P17_E3_TAP1_TRANS_KEEP               0xFDu
+#define P17_E3_TAP1_TRANS_FIXED              0x00u
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_REG   P17_E3_REG
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_MASK  0x02u
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_SHIFT 1
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_WIDTH 1
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_WR_OK 1
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_KEEP  0xFDu
+#define DPRX_EQA_GAIN_TAP23_TAP1_TRANS_FIXED 0x00u
+/* P17.E3.tap0_trans (RW bits 0:0): tap 0 adapts on transition bits only */
+#define P17_E3_TAP0_TRANS_REG                P17_E3_REG
+#define P17_E3_TAP0_TRANS_MASK               0x01u
+#define P17_E3_TAP0_TRANS_SHIFT              0
+#define P17_E3_TAP0_TRANS_WIDTH              1
+#define P17_E3_TAP0_TRANS_WR_OK              1
+#define P17_E3_TAP0_TRANS_KEEP               0xFEu
+#define P17_E3_TAP0_TRANS_FIXED              0x00u
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_REG   P17_E3_REG
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_MASK  0x01u
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_SHIFT 0
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_WIDTH 1
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_WR_OK 1
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_KEEP  0xFEu
+#define DPRX_EQA_GAIN_TAP23_TAP0_TRANS_FIXED 0x00u
 
-/* ---- P17_E4 (P17.E4) DPRX_EQA_GAIN_4: page 17 0x17E4 */
-#define P17_E4_REG                  0x17E4u
-#define P17_E4_NOKEEP_MASK          0x00u
-#define P17_E4_NOWR_MASK            0x00u
-#define P17_E4_W1C_MASK             0x00u
-#define P17_E4_FIXED                0x00u
-#define DPRX_EQA_GAIN_4_REG         0x17E4u
-#define DPRX_EQA_GAIN_4_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_4_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_4_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_4_FIXED       0x00u
-/* P17.E4.gain (RW bits 7:0): gain */
-#define P17_E4_GAIN_REG            P17_E4_REG
-#define P17_E4_GAIN_MASK           0xFFu
-#define P17_E4_GAIN_SHIFT          0
-#define P17_E4_GAIN_WIDTH          8
-#define P17_E4_GAIN_WR_OK          1
-#define P17_E4_GAIN_KEEP           0x00u
-#define P17_E4_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_4_GAIN_REG   P17_E4_REG
-#define DPRX_EQA_GAIN_4_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_4_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_4_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_4_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_4_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_4_GAIN_FIXED 0x00u
+/* ---- P17_E4 (P17.E4) DPRX_EQA_GAIN_TAP4: page 17 0x17E4 */
+#define P17_E4_REG                     0x17E4u
+#define P17_E4_NOKEEP_MASK             0x00u
+#define P17_E4_NOWR_MASK               0x00u
+#define P17_E4_W1C_MASK                0x00u
+#define P17_E4_FIXED                   0x00u
+#define DPRX_EQA_GAIN_TAP4_REG         0x17E4u
+#define DPRX_EQA_GAIN_TAP4_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_TAP4_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_TAP4_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_TAP4_FIXED       0x00u
+/* P17.E4.tap4 (RW bits 7:5): loop gain of feedback tap 4 */
+#define P17_E4_TAP4_REG                 P17_E4_REG
+#define P17_E4_TAP4_MASK                0xE0u
+#define P17_E4_TAP4_SHIFT               5
+#define P17_E4_TAP4_WIDTH               3
+#define P17_E4_TAP4_WR_OK               1
+#define P17_E4_TAP4_KEEP                0x1Fu
+#define P17_E4_TAP4_FIXED               0x00u
+#define P17_E4_TAP4_DIV1024             0x00u
+#define P17_E4_TAP4_DIV512              0x20u
+#define P17_E4_TAP4_DIV256              0x40u
+#define P17_E4_TAP4_DIV128              0x60u
+#define P17_E4_TAP4_DIV64               0x80u
+#define P17_E4_TAP4_DIV32               0xA0u
+#define DPRX_EQA_GAIN_TAP4_TAP4_REG     P17_E4_REG
+#define DPRX_EQA_GAIN_TAP4_TAP4_MASK    0xE0u
+#define DPRX_EQA_GAIN_TAP4_TAP4_SHIFT   5
+#define DPRX_EQA_GAIN_TAP4_TAP4_WIDTH   3
+#define DPRX_EQA_GAIN_TAP4_TAP4_WR_OK   1
+#define DPRX_EQA_GAIN_TAP4_TAP4_KEEP    0x1Fu
+#define DPRX_EQA_GAIN_TAP4_TAP4_FIXED   0x00u
+#define DPRX_EQA_GAIN_TAP4_TAP4_DIV1024 0x00u
+#define DPRX_EQA_GAIN_TAP4_TAP4_DIV512  0x20u
+#define DPRX_EQA_GAIN_TAP4_TAP4_DIV256  0x40u
+#define DPRX_EQA_GAIN_TAP4_TAP4_DIV128  0x60u
+#define DPRX_EQA_GAIN_TAP4_TAP4_DIV64   0x80u
+#define DPRX_EQA_GAIN_TAP4_TAP4_DIV32   0xA0u
+/* P17.E4.servo (RW bits 4:2): loop gain of the servo */
+#define P17_E4_SERVO_REG                 P17_E4_REG
+#define P17_E4_SERVO_MASK                0x1Cu
+#define P17_E4_SERVO_SHIFT               2
+#define P17_E4_SERVO_WIDTH               3
+#define P17_E4_SERVO_WR_OK               1
+#define P17_E4_SERVO_KEEP                0xE3u
+#define P17_E4_SERVO_FIXED               0x00u
+#define P17_E4_SERVO_DIV1024             0x00u
+#define P17_E4_SERVO_DIV512              0x04u
+#define P17_E4_SERVO_DIV256              0x08u
+#define P17_E4_SERVO_DIV128              0x0Cu
+#define P17_E4_SERVO_DIV64               0x10u
+#define P17_E4_SERVO_DIV32               0x14u
+#define DPRX_EQA_GAIN_TAP4_SERVO_REG     P17_E4_REG
+#define DPRX_EQA_GAIN_TAP4_SERVO_MASK    0x1Cu
+#define DPRX_EQA_GAIN_TAP4_SERVO_SHIFT   2
+#define DPRX_EQA_GAIN_TAP4_SERVO_WIDTH   3
+#define DPRX_EQA_GAIN_TAP4_SERVO_WR_OK   1
+#define DPRX_EQA_GAIN_TAP4_SERVO_KEEP    0xE3u
+#define DPRX_EQA_GAIN_TAP4_SERVO_FIXED   0x00u
+#define DPRX_EQA_GAIN_TAP4_SERVO_DIV1024 0x00u
+#define DPRX_EQA_GAIN_TAP4_SERVO_DIV512  0x04u
+#define DPRX_EQA_GAIN_TAP4_SERVO_DIV256  0x08u
+#define DPRX_EQA_GAIN_TAP4_SERVO_DIV128  0x0Cu
+#define DPRX_EQA_GAIN_TAP4_SERVO_DIV64   0x10u
+#define DPRX_EQA_GAIN_TAP4_SERVO_DIV32   0x14u
+/*
+ * P17.E4.run_length (RW bits 1:0): length of the bit run tap 0 and the servo look at: code + 2 bits
+ */
+#define P17_E4_RUN_LENGTH_REG               P17_E4_REG
+#define P17_E4_RUN_LENGTH_MASK              0x03u
+#define P17_E4_RUN_LENGTH_SHIFT             0
+#define P17_E4_RUN_LENGTH_WIDTH             2
+#define P17_E4_RUN_LENGTH_WR_OK             1
+#define P17_E4_RUN_LENGTH_KEEP              0xFCu
+#define P17_E4_RUN_LENGTH_FIXED             0x00u
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_REG   P17_E4_REG
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_MASK  0x03u
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_SHIFT 0
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_WIDTH 2
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_WR_OK 1
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_KEEP  0xFCu
+#define DPRX_EQA_GAIN_TAP4_RUN_LENGTH_FIXED 0x00u
 
-/* ---- P17_E5 (P17.E5) DPRX_EQA_GAIN_5: page 17 0x17E5 */
-#define P17_E5_REG                  0x17E5u
-#define P17_E5_NOKEEP_MASK          0x00u
-#define P17_E5_NOWR_MASK            0x00u
-#define P17_E5_W1C_MASK             0x00u
-#define P17_E5_FIXED                0x00u
-#define DPRX_EQA_GAIN_5_REG         0x17E5u
-#define DPRX_EQA_GAIN_5_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_5_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_5_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_5_FIXED       0x00u
-/* P17.E5.gain (RW bits 7:0): gain */
-#define P17_E5_GAIN_REG            P17_E5_REG
-#define P17_E5_GAIN_MASK           0xFFu
-#define P17_E5_GAIN_SHIFT          0
-#define P17_E5_GAIN_WIDTH          8
-#define P17_E5_GAIN_WR_OK          1
-#define P17_E5_GAIN_KEEP           0x00u
-#define P17_E5_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_5_GAIN_REG   P17_E5_REG
-#define DPRX_EQA_GAIN_5_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_5_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_5_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_5_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_5_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_5_GAIN_FIXED 0x00u
+/* ---- P17_E5 (P17.E5) DPRX_EQA_GAIN_LE: page 17 0x17E5 */
+#define P17_E5_REG                   0x17E5u
+#define P17_E5_NOKEEP_MASK           0x00u
+#define P17_E5_NOWR_MASK             0x00u
+#define P17_E5_W1C_MASK              0x00u
+#define P17_E5_FIXED                 0x00u
+#define DPRX_EQA_GAIN_LE_REG         0x17E5u
+#define DPRX_EQA_GAIN_LE_NOKEEP_MASK 0x00u
+#define DPRX_EQA_GAIN_LE_NOWR_MASK   0x00u
+#define DPRX_EQA_GAIN_LE_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_LE_FIXED       0x00u
+/* P17.E5.le (RW bits 7:5): loop gain of the linear equalizer */
+#define P17_E5_LE_REG               P17_E5_REG
+#define P17_E5_LE_MASK              0xE0u
+#define P17_E5_LE_SHIFT             5
+#define P17_E5_LE_WIDTH             3
+#define P17_E5_LE_WR_OK             1
+#define P17_E5_LE_KEEP              0x1Fu
+#define P17_E5_LE_FIXED             0x00u
+#define P17_E5_LE_DIV1024           0x00u
+#define P17_E5_LE_DIV512            0x20u
+#define P17_E5_LE_DIV256            0x40u
+#define P17_E5_LE_DIV128            0x60u
+#define P17_E5_LE_DIV64             0x80u
+#define P17_E5_LE_DIV32             0xA0u
+#define DPRX_EQA_GAIN_LE_LE_REG     P17_E5_REG
+#define DPRX_EQA_GAIN_LE_LE_MASK    0xE0u
+#define DPRX_EQA_GAIN_LE_LE_SHIFT   5
+#define DPRX_EQA_GAIN_LE_LE_WIDTH   3
+#define DPRX_EQA_GAIN_LE_LE_WR_OK   1
+#define DPRX_EQA_GAIN_LE_LE_KEEP    0x1Fu
+#define DPRX_EQA_GAIN_LE_LE_FIXED   0x00u
+#define DPRX_EQA_GAIN_LE_LE_DIV1024 0x00u
+#define DPRX_EQA_GAIN_LE_LE_DIV512  0x20u
+#define DPRX_EQA_GAIN_LE_LE_DIV256  0x40u
+#define DPRX_EQA_GAIN_LE_LE_DIV128  0x60u
+#define DPRX_EQA_GAIN_LE_LE_DIV64   0x80u
+#define DPRX_EQA_GAIN_LE_LE_DIV32   0xA0u
+/* P17.E5.le2 (RW bits 4:2): second loop gain of the linear equalizer */
+#define P17_E5_LE2_REG               P17_E5_REG
+#define P17_E5_LE2_MASK              0x1Cu
+#define P17_E5_LE2_SHIFT             2
+#define P17_E5_LE2_WIDTH             3
+#define P17_E5_LE2_WR_OK             1
+#define P17_E5_LE2_KEEP              0xE3u
+#define P17_E5_LE2_FIXED             0x00u
+#define P17_E5_LE2_DIV1024           0x00u
+#define P17_E5_LE2_DIV512            0x04u
+#define P17_E5_LE2_DIV256            0x08u
+#define P17_E5_LE2_DIV128            0x0Cu
+#define P17_E5_LE2_DIV64             0x10u
+#define P17_E5_LE2_DIV32             0x14u
+#define P17_E5_LE2_OFF               0x18u
+#define DPRX_EQA_GAIN_LE_LE2_REG     P17_E5_REG
+#define DPRX_EQA_GAIN_LE_LE2_MASK    0x1Cu
+#define DPRX_EQA_GAIN_LE_LE2_SHIFT   2
+#define DPRX_EQA_GAIN_LE_LE2_WIDTH   3
+#define DPRX_EQA_GAIN_LE_LE2_WR_OK   1
+#define DPRX_EQA_GAIN_LE_LE2_KEEP    0xE3u
+#define DPRX_EQA_GAIN_LE_LE2_FIXED   0x00u
+#define DPRX_EQA_GAIN_LE_LE2_DIV1024 0x00u
+#define DPRX_EQA_GAIN_LE_LE2_DIV512  0x04u
+#define DPRX_EQA_GAIN_LE_LE2_DIV256  0x08u
+#define DPRX_EQA_GAIN_LE_LE2_DIV128  0x0Cu
+#define DPRX_EQA_GAIN_LE_LE2_DIV64   0x10u
+#define DPRX_EQA_GAIN_LE_LE2_DIV32   0x14u
+#define DPRX_EQA_GAIN_LE_LE2_OFF     0x18u
+/* P17.E5.le2_neg (RW bits 1:1): sign of the second gain */
+#define P17_E5_LE2_NEG_REG             P17_E5_REG
+#define P17_E5_LE2_NEG_MASK            0x02u
+#define P17_E5_LE2_NEG_SHIFT           1
+#define P17_E5_LE2_NEG_WIDTH           1
+#define P17_E5_LE2_NEG_WR_OK           1
+#define P17_E5_LE2_NEG_KEEP            0xFDu
+#define P17_E5_LE2_NEG_FIXED           0x00u
+#define DPRX_EQA_GAIN_LE_LE2_NEG_REG   P17_E5_REG
+#define DPRX_EQA_GAIN_LE_LE2_NEG_MASK  0x02u
+#define DPRX_EQA_GAIN_LE_LE2_NEG_SHIFT 1
+#define DPRX_EQA_GAIN_LE_LE2_NEG_WIDTH 1
+#define DPRX_EQA_GAIN_LE_LE2_NEG_WR_OK 1
+#define DPRX_EQA_GAIN_LE_LE2_NEG_KEEP  0xFDu
+#define DPRX_EQA_GAIN_LE_LE2_NEG_FIXED 0x00u
+/* P17.E5.spare0 (RW bits 0:0): spare bit */
+#define P17_E5_SPARE0_REG             P17_E5_REG
+#define P17_E5_SPARE0_MASK            0x01u
+#define P17_E5_SPARE0_SHIFT           0
+#define P17_E5_SPARE0_WIDTH           1
+#define P17_E5_SPARE0_WR_OK           1
+#define P17_E5_SPARE0_KEEP            0xFEu
+#define P17_E5_SPARE0_FIXED           0x00u
+#define DPRX_EQA_GAIN_LE_SPARE0_REG   P17_E5_REG
+#define DPRX_EQA_GAIN_LE_SPARE0_MASK  0x01u
+#define DPRX_EQA_GAIN_LE_SPARE0_SHIFT 0
+#define DPRX_EQA_GAIN_LE_SPARE0_WIDTH 1
+#define DPRX_EQA_GAIN_LE_SPARE0_WR_OK 1
+#define DPRX_EQA_GAIN_LE_SPARE0_KEEP  0xFEu
+#define DPRX_EQA_GAIN_LE_SPARE0_FIXED 0x00u
 
-/* ---- P17_E6 (P17.E6) DPRX_EQA_GAIN_6: page 17 0x17E6 */
-#define P17_E6_REG                  0x17E6u
-#define P17_E6_NOKEEP_MASK          0x00u
-#define P17_E6_NOWR_MASK            0x00u
-#define P17_E6_W1C_MASK             0x00u
-#define P17_E6_FIXED                0x00u
-#define DPRX_EQA_GAIN_6_REG         0x17E6u
-#define DPRX_EQA_GAIN_6_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_6_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_6_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_6_FIXED       0x00u
-/* P17.E6.gain (RW bits 7:0): gain */
-#define P17_E6_GAIN_REG            P17_E6_REG
-#define P17_E6_GAIN_MASK           0xFFu
-#define P17_E6_GAIN_SHIFT          0
-#define P17_E6_GAIN_WIDTH          8
-#define P17_E6_GAIN_WR_OK          1
-#define P17_E6_GAIN_KEEP           0x00u
-#define P17_E6_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_6_GAIN_REG   P17_E6_REG
-#define DPRX_EQA_GAIN_6_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_6_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_6_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_6_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_6_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_6_GAIN_FIXED 0x00u
+/* ---- P17_E6 (P17.E6) DPRX_EQA_LIMIT_TAP0: page 17 0x17E6 */
+#define P17_E6_REG                      0x17E6u
+#define P17_E6_NOKEEP_MASK              0x00u
+#define P17_E6_NOWR_MASK                0x00u
+#define P17_E6_W1C_MASK                 0x00u
+#define P17_E6_FIXED                    0x00u
+#define DPRX_EQA_LIMIT_TAP0_REG         0x17E6u
+#define DPRX_EQA_LIMIT_TAP0_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_TAP0_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_TAP0_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_TAP0_FIXED       0x00u
+/*
+ * P17.E6.vth_level (RW bits 7:5): the slicer level rises while it is below this and tap 0 is below
+ * the level of 17EF
+ */
+#define P17_E6_VTH_LEVEL_REG                P17_E6_REG
+#define P17_E6_VTH_LEVEL_MASK               0xE0u
+#define P17_E6_VTH_LEVEL_SHIFT              5
+#define P17_E6_VTH_LEVEL_WIDTH              3
+#define P17_E6_VTH_LEVEL_WR_OK              1
+#define P17_E6_VTH_LEVEL_KEEP               0x1Fu
+#define P17_E6_VTH_LEVEL_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_REG   P17_E6_REG
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_MASK  0xE0u
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_SHIFT 5
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_WIDTH 3
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_KEEP  0x1Fu
+#define DPRX_EQA_LIMIT_TAP0_VTH_LEVEL_FIXED 0x00u
+/* P17.E6.max (RW bits 4:0): highest tap 0, in tap steps */
+#define P17_E6_MAX_REG                P17_E6_REG
+#define P17_E6_MAX_MASK               0x1Fu
+#define P17_E6_MAX_SHIFT              0
+#define P17_E6_MAX_WIDTH              5
+#define P17_E6_MAX_WR_OK              1
+#define P17_E6_MAX_KEEP               0xE0u
+#define P17_E6_MAX_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP0_MAX_REG   P17_E6_REG
+#define DPRX_EQA_LIMIT_TAP0_MAX_MASK  0x1Fu
+#define DPRX_EQA_LIMIT_TAP0_MAX_SHIFT 0
+#define DPRX_EQA_LIMIT_TAP0_MAX_WIDTH 5
+#define DPRX_EQA_LIMIT_TAP0_MAX_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP0_MAX_KEEP  0xE0u
+#define DPRX_EQA_LIMIT_TAP0_MAX_FIXED 0x00u
 
-/* ---- P17_E7 (P17.E7) DPRX_EQA_GAIN_7: page 17 0x17E7 */
-#define P17_E7_REG                  0x17E7u
-#define P17_E7_NOKEEP_MASK          0x00u
-#define P17_E7_NOWR_MASK            0x00u
-#define P17_E7_W1C_MASK             0x00u
-#define P17_E7_FIXED                0x00u
-#define DPRX_EQA_GAIN_7_REG         0x17E7u
-#define DPRX_EQA_GAIN_7_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_7_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_7_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_7_FIXED       0x00u
-/* P17.E7.gain (RW bits 7:0): gain */
-#define P17_E7_GAIN_REG            P17_E7_REG
-#define P17_E7_GAIN_MASK           0xFFu
-#define P17_E7_GAIN_SHIFT          0
-#define P17_E7_GAIN_WIDTH          8
-#define P17_E7_GAIN_WR_OK          1
-#define P17_E7_GAIN_KEEP           0x00u
-#define P17_E7_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_7_GAIN_REG   P17_E7_REG
-#define DPRX_EQA_GAIN_7_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_7_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_7_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_7_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_7_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_7_GAIN_FIXED 0x00u
+/* ---- P17_E7 (P17.E7) DPRX_EQA_LIMIT_TAP1: page 17 0x17E7 */
+#define P17_E7_REG                      0x17E7u
+#define P17_E7_NOKEEP_MASK              0x00u
+#define P17_E7_NOWR_MASK                0x00u
+#define P17_E7_W1C_MASK                 0x00u
+#define P17_E7_FIXED                    0x00u
+#define DPRX_EQA_LIMIT_TAP1_REG         0x17E7u
+#define DPRX_EQA_LIMIT_TAP1_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_TAP1_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_TAP1_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_TAP1_FIXED       0x00u
+/* P17.E7.spare7_6 (RW bits 7:6): spare bits */
+#define P17_E7_SPARE7_6_REG                P17_E7_REG
+#define P17_E7_SPARE7_6_MASK               0xC0u
+#define P17_E7_SPARE7_6_SHIFT              6
+#define P17_E7_SPARE7_6_WIDTH              2
+#define P17_E7_SPARE7_6_WR_OK              1
+#define P17_E7_SPARE7_6_KEEP               0x3Fu
+#define P17_E7_SPARE7_6_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_REG   P17_E7_REG
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_MASK  0xC0u
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_SHIFT 6
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_WIDTH 2
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_KEEP  0x3Fu
+#define DPRX_EQA_LIMIT_TAP1_SPARE7_6_FIXED 0x00u
+/* P17.E7.min (RW bits 5:0): lowest tap 1 (negative side), in tap steps */
+#define P17_E7_MIN_REG                P17_E7_REG
+#define P17_E7_MIN_MASK               0x3Fu
+#define P17_E7_MIN_SHIFT              0
+#define P17_E7_MIN_WIDTH              6
+#define P17_E7_MIN_WR_OK              1
+#define P17_E7_MIN_KEEP               0xC0u
+#define P17_E7_MIN_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP1_MIN_REG   P17_E7_REG
+#define DPRX_EQA_LIMIT_TAP1_MIN_MASK  0x3Fu
+#define DPRX_EQA_LIMIT_TAP1_MIN_SHIFT 0
+#define DPRX_EQA_LIMIT_TAP1_MIN_WIDTH 6
+#define DPRX_EQA_LIMIT_TAP1_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP1_MIN_KEEP  0xC0u
+#define DPRX_EQA_LIMIT_TAP1_MIN_FIXED 0x00u
 
-/* ---- P17_E8 (P17.E8) DPRX_EQA_GAIN_8: page 17 0x17E8 */
-#define P17_E8_REG                  0x17E8u
-#define P17_E8_NOKEEP_MASK          0x00u
-#define P17_E8_NOWR_MASK            0x00u
-#define P17_E8_W1C_MASK             0x00u
-#define P17_E8_FIXED                0x00u
-#define DPRX_EQA_GAIN_8_REG         0x17E8u
-#define DPRX_EQA_GAIN_8_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_8_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_8_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_8_FIXED       0x00u
-/* P17.E8.gain (RW bits 7:0): gain */
-#define P17_E8_GAIN_REG            P17_E8_REG
-#define P17_E8_GAIN_MASK           0xFFu
-#define P17_E8_GAIN_SHIFT          0
-#define P17_E8_GAIN_WIDTH          8
-#define P17_E8_GAIN_WR_OK          1
-#define P17_E8_GAIN_KEEP           0x00u
-#define P17_E8_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_8_GAIN_REG   P17_E8_REG
-#define DPRX_EQA_GAIN_8_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_8_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_8_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_8_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_8_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_8_GAIN_FIXED 0x00u
+/* ---- P17_E8 (P17.E8) DPRX_EQA_LIMIT_TAP2: page 17 0x17E8 */
+#define P17_E8_REG                      0x17E8u
+#define P17_E8_NOKEEP_MASK              0x00u
+#define P17_E8_NOWR_MASK                0x00u
+#define P17_E8_W1C_MASK                 0x00u
+#define P17_E8_FIXED                    0x00u
+#define DPRX_EQA_LIMIT_TAP2_REG         0x17E8u
+#define DPRX_EQA_LIMIT_TAP2_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_TAP2_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_TAP2_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_TAP2_FIXED       0x00u
+/* P17.E8.max (RW bits 7:3): highest tap 2, in tap steps */
+#define P17_E8_MAX_REG                P17_E8_REG
+#define P17_E8_MAX_MASK               0xF8u
+#define P17_E8_MAX_SHIFT              3
+#define P17_E8_MAX_WIDTH              5
+#define P17_E8_MAX_WR_OK              1
+#define P17_E8_MAX_KEEP               0x07u
+#define P17_E8_MAX_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP2_MAX_REG   P17_E8_REG
+#define DPRX_EQA_LIMIT_TAP2_MAX_MASK  0xF8u
+#define DPRX_EQA_LIMIT_TAP2_MAX_SHIFT 3
+#define DPRX_EQA_LIMIT_TAP2_MAX_WIDTH 5
+#define DPRX_EQA_LIMIT_TAP2_MAX_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP2_MAX_KEEP  0x07u
+#define DPRX_EQA_LIMIT_TAP2_MAX_FIXED 0x00u
+/* P17.E8.min_hi (RW bits 2:0): lowest tap 2 (negative side), bits 4:2 */
+#define P17_E8_MIN_HI_REG                P17_E8_REG
+#define P17_E8_MIN_HI_MASK               0x07u
+#define P17_E8_MIN_HI_SHIFT              0
+#define P17_E8_MIN_HI_WIDTH              3
+#define P17_E8_MIN_HI_WR_OK              1
+#define P17_E8_MIN_HI_KEEP               0xF8u
+#define P17_E8_MIN_HI_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_REG   P17_E8_REG
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_MASK  0x07u
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_SHIFT 0
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_WIDTH 3
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_KEEP  0xF8u
+#define DPRX_EQA_LIMIT_TAP2_MIN_HI_FIXED 0x00u
 
-/* ---- P17_E9 (P17.E9) DPRX_EQA_GAIN_9: page 17 0x17E9 */
-#define P17_E9_REG                  0x17E9u
-#define P17_E9_NOKEEP_MASK          0x00u
-#define P17_E9_NOWR_MASK            0x00u
-#define P17_E9_W1C_MASK             0x00u
-#define P17_E9_FIXED                0x00u
-#define DPRX_EQA_GAIN_9_REG         0x17E9u
-#define DPRX_EQA_GAIN_9_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_9_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_9_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_9_FIXED       0x00u
-/* P17.E9.gain (RW bits 7:0): gain */
-#define P17_E9_GAIN_REG            P17_E9_REG
-#define P17_E9_GAIN_MASK           0xFFu
-#define P17_E9_GAIN_SHIFT          0
-#define P17_E9_GAIN_WIDTH          8
-#define P17_E9_GAIN_WR_OK          1
-#define P17_E9_GAIN_KEEP           0x00u
-#define P17_E9_GAIN_FIXED          0x00u
-#define DPRX_EQA_GAIN_9_GAIN_REG   P17_E9_REG
-#define DPRX_EQA_GAIN_9_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_9_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_9_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_9_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_9_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_9_GAIN_FIXED 0x00u
+/* ---- P17_E9 (P17.E9) DPRX_EQA_LIMIT_TAP23: page 17 0x17E9 */
+#define P17_E9_REG                       0x17E9u
+#define P17_E9_NOKEEP_MASK               0x00u
+#define P17_E9_NOWR_MASK                 0x00u
+#define P17_E9_W1C_MASK                  0x00u
+#define P17_E9_FIXED                     0x00u
+#define DPRX_EQA_LIMIT_TAP23_REG         0x17E9u
+#define DPRX_EQA_LIMIT_TAP23_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_TAP23_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_TAP23_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_TAP23_FIXED       0x00u
+/* P17.E9.tap2_min_lo (RW bits 7:6): lowest tap 2 (negative side), bits 1:0 */
+#define P17_E9_TAP2_MIN_LO_REG                 P17_E9_REG
+#define P17_E9_TAP2_MIN_LO_MASK                0xC0u
+#define P17_E9_TAP2_MIN_LO_SHIFT               6
+#define P17_E9_TAP2_MIN_LO_WIDTH               2
+#define P17_E9_TAP2_MIN_LO_WR_OK               1
+#define P17_E9_TAP2_MIN_LO_KEEP                0x3Fu
+#define P17_E9_TAP2_MIN_LO_FIXED               0x00u
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_REG   P17_E9_REG
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_MASK  0xC0u
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_SHIFT 6
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_WIDTH 2
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_KEEP  0x3Fu
+#define DPRX_EQA_LIMIT_TAP23_TAP2_MIN_LO_FIXED 0x00u
+/* P17.E9.spare5 (RW bits 5:5): spare bit */
+#define P17_E9_SPARE5_REG                 P17_E9_REG
+#define P17_E9_SPARE5_MASK                0x20u
+#define P17_E9_SPARE5_SHIFT               5
+#define P17_E9_SPARE5_WIDTH               1
+#define P17_E9_SPARE5_WR_OK               1
+#define P17_E9_SPARE5_KEEP                0xDFu
+#define P17_E9_SPARE5_FIXED               0x00u
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_REG   P17_E9_REG
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_MASK  0x20u
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_SHIFT 5
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_WIDTH 1
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_KEEP  0xDFu
+#define DPRX_EQA_LIMIT_TAP23_SPARE5_FIXED 0x00u
+/* P17.E9.tap3_max (RW bits 4:0): highest tap 3, in tap steps */
+#define P17_E9_TAP3_MAX_REG                 P17_E9_REG
+#define P17_E9_TAP3_MAX_MASK                0x1Fu
+#define P17_E9_TAP3_MAX_SHIFT               0
+#define P17_E9_TAP3_MAX_WIDTH               5
+#define P17_E9_TAP3_MAX_WR_OK               1
+#define P17_E9_TAP3_MAX_KEEP                0xE0u
+#define P17_E9_TAP3_MAX_FIXED               0x00u
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_REG   P17_E9_REG
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_MASK  0x1Fu
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_SHIFT 0
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_WIDTH 5
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_KEEP  0xE0u
+#define DPRX_EQA_LIMIT_TAP23_TAP3_MAX_FIXED 0x00u
 
-/* ---- P17_EA (P17.EA) DPRX_EQA_GAIN_10: page 17 0x17EA */
-#define P17_EA_REG                   0x17EAu
-#define P17_EA_NOKEEP_MASK           0x00u
-#define P17_EA_NOWR_MASK             0x00u
-#define P17_EA_W1C_MASK              0x00u
-#define P17_EA_FIXED                 0x00u
-#define DPRX_EQA_GAIN_10_REG         0x17EAu
-#define DPRX_EQA_GAIN_10_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_10_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_10_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_10_FIXED       0x00u
-/* P17.EA.gain (RW bits 7:0): gain */
-#define P17_EA_GAIN_REG             P17_EA_REG
-#define P17_EA_GAIN_MASK            0xFFu
-#define P17_EA_GAIN_SHIFT           0
-#define P17_EA_GAIN_WIDTH           8
-#define P17_EA_GAIN_WR_OK           1
-#define P17_EA_GAIN_KEEP            0x00u
-#define P17_EA_GAIN_FIXED           0x00u
-#define DPRX_EQA_GAIN_10_GAIN_REG   P17_EA_REG
-#define DPRX_EQA_GAIN_10_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_10_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_10_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_10_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_10_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_10_GAIN_FIXED 0x00u
+/* ---- P17_EA (P17.EA) DPRX_EQA_LIMIT_TAP34: page 17 0x17EA */
+#define P17_EA_REG                       0x17EAu
+#define P17_EA_NOKEEP_MASK               0x00u
+#define P17_EA_NOWR_MASK                 0x00u
+#define P17_EA_W1C_MASK                  0x00u
+#define P17_EA_FIXED                     0x00u
+#define DPRX_EQA_LIMIT_TAP34_REG         0x17EAu
+#define DPRX_EQA_LIMIT_TAP34_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_TAP34_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_TAP34_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_TAP34_FIXED       0x00u
+/* P17.EA.tap3_min (RW bits 7:3): lowest tap 3 (negative side), in tap steps */
+#define P17_EA_TAP3_MIN_REG                 P17_EA_REG
+#define P17_EA_TAP3_MIN_MASK                0xF8u
+#define P17_EA_TAP3_MIN_SHIFT               3
+#define P17_EA_TAP3_MIN_WIDTH               5
+#define P17_EA_TAP3_MIN_WR_OK               1
+#define P17_EA_TAP3_MIN_KEEP                0x07u
+#define P17_EA_TAP3_MIN_FIXED               0x00u
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_REG   P17_EA_REG
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_MASK  0xF8u
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_SHIFT 3
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_WIDTH 5
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_KEEP  0x07u
+#define DPRX_EQA_LIMIT_TAP34_TAP3_MIN_FIXED 0x00u
+/* P17.EA.tap4_max_hi (RW bits 2:0): highest tap 4, bits 4:2 */
+#define P17_EA_TAP4_MAX_HI_REG                 P17_EA_REG
+#define P17_EA_TAP4_MAX_HI_MASK                0x07u
+#define P17_EA_TAP4_MAX_HI_SHIFT               0
+#define P17_EA_TAP4_MAX_HI_WIDTH               3
+#define P17_EA_TAP4_MAX_HI_WR_OK               1
+#define P17_EA_TAP4_MAX_HI_KEEP                0xF8u
+#define P17_EA_TAP4_MAX_HI_FIXED               0x00u
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_REG   P17_EA_REG
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_MASK  0x07u
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_SHIFT 0
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_WIDTH 3
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_KEEP  0xF8u
+#define DPRX_EQA_LIMIT_TAP34_TAP4_MAX_HI_FIXED 0x00u
 
-/* ---- P17_EB (P17.EB) DPRX_EQA_GAIN_11: page 17 0x17EB */
-#define P17_EB_REG                   0x17EBu
-#define P17_EB_NOKEEP_MASK           0x00u
-#define P17_EB_NOWR_MASK             0x00u
-#define P17_EB_W1C_MASK              0x00u
-#define P17_EB_FIXED                 0x00u
-#define DPRX_EQA_GAIN_11_REG         0x17EBu
-#define DPRX_EQA_GAIN_11_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_11_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_11_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_11_FIXED       0x00u
-/* P17.EB.gain (RW bits 7:0): gain */
-#define P17_EB_GAIN_REG             P17_EB_REG
-#define P17_EB_GAIN_MASK            0xFFu
-#define P17_EB_GAIN_SHIFT           0
-#define P17_EB_GAIN_WIDTH           8
-#define P17_EB_GAIN_WR_OK           1
-#define P17_EB_GAIN_KEEP            0x00u
-#define P17_EB_GAIN_FIXED           0x00u
-#define DPRX_EQA_GAIN_11_GAIN_REG   P17_EB_REG
-#define DPRX_EQA_GAIN_11_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_11_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_11_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_11_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_11_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_11_GAIN_FIXED 0x00u
+/* ---- P17_EB (P17.EB) DPRX_EQA_LIMIT_TAP4: page 17 0x17EB */
+#define P17_EB_REG                      0x17EBu
+#define P17_EB_NOKEEP_MASK              0x00u
+#define P17_EB_NOWR_MASK                0x00u
+#define P17_EB_W1C_MASK                 0x00u
+#define P17_EB_FIXED                    0x00u
+#define DPRX_EQA_LIMIT_TAP4_REG         0x17EBu
+#define DPRX_EQA_LIMIT_TAP4_NOKEEP_MASK 0x00u
+#define DPRX_EQA_LIMIT_TAP4_NOWR_MASK   0x00u
+#define DPRX_EQA_LIMIT_TAP4_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_TAP4_FIXED       0x00u
+/* P17.EB.max_lo (RW bits 7:6): highest tap 4, bits 1:0 */
+#define P17_EB_MAX_LO_REG                P17_EB_REG
+#define P17_EB_MAX_LO_MASK               0xC0u
+#define P17_EB_MAX_LO_SHIFT              6
+#define P17_EB_MAX_LO_WIDTH              2
+#define P17_EB_MAX_LO_WR_OK              1
+#define P17_EB_MAX_LO_KEEP               0x3Fu
+#define P17_EB_MAX_LO_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_REG   P17_EB_REG
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_MASK  0xC0u
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_SHIFT 6
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_WIDTH 2
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_KEEP  0x3Fu
+#define DPRX_EQA_LIMIT_TAP4_MAX_LO_FIXED 0x00u
+/* P17.EB.spare5 (RW bits 5:5): spare bit */
+#define P17_EB_SPARE5_REG                P17_EB_REG
+#define P17_EB_SPARE5_MASK               0x20u
+#define P17_EB_SPARE5_SHIFT              5
+#define P17_EB_SPARE5_WIDTH              1
+#define P17_EB_SPARE5_WR_OK              1
+#define P17_EB_SPARE5_KEEP               0xDFu
+#define P17_EB_SPARE5_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_REG   P17_EB_REG
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_MASK  0x20u
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_SHIFT 5
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_WIDTH 1
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_KEEP  0xDFu
+#define DPRX_EQA_LIMIT_TAP4_SPARE5_FIXED 0x00u
+/* P17.EB.min (RW bits 4:0): lowest tap 4 (negative side), in tap steps */
+#define P17_EB_MIN_REG                P17_EB_REG
+#define P17_EB_MIN_MASK               0x1Fu
+#define P17_EB_MIN_SHIFT              0
+#define P17_EB_MIN_WIDTH              5
+#define P17_EB_MIN_WR_OK              1
+#define P17_EB_MIN_KEEP               0xE0u
+#define P17_EB_MIN_FIXED              0x00u
+#define DPRX_EQA_LIMIT_TAP4_MIN_REG   P17_EB_REG
+#define DPRX_EQA_LIMIT_TAP4_MIN_MASK  0x1Fu
+#define DPRX_EQA_LIMIT_TAP4_MIN_SHIFT 0
+#define DPRX_EQA_LIMIT_TAP4_MIN_WIDTH 5
+#define DPRX_EQA_LIMIT_TAP4_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_TAP4_MIN_KEEP  0xE0u
+#define DPRX_EQA_LIMIT_TAP4_MIN_FIXED 0x00u
 
-/* ---- P17_EC (P17.EC) DPRX_EQA_GAIN_12: page 17 0x17EC */
-#define P17_EC_REG                   0x17ECu
-#define P17_EC_NOKEEP_MASK           0x00u
-#define P17_EC_NOWR_MASK             0x00u
-#define P17_EC_W1C_MASK              0x00u
-#define P17_EC_FIXED                 0x00u
-#define DPRX_EQA_GAIN_12_REG         0x17ECu
-#define DPRX_EQA_GAIN_12_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_12_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_12_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_12_FIXED       0x00u
-/* P17.EC.gain (RW bits 7:0): gain */
-#define P17_EC_GAIN_REG             P17_EC_REG
-#define P17_EC_GAIN_MASK            0xFFu
-#define P17_EC_GAIN_SHIFT           0
-#define P17_EC_GAIN_WIDTH           8
-#define P17_EC_GAIN_WR_OK           1
-#define P17_EC_GAIN_KEEP            0x00u
-#define P17_EC_GAIN_FIXED           0x00u
-#define DPRX_EQA_GAIN_12_GAIN_REG   P17_EC_REG
-#define DPRX_EQA_GAIN_12_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_12_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_12_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_12_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_12_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_12_GAIN_FIXED 0x00u
+/* ---- P17_EC (P17.EC) DPRX_EQA_DIV_SERVO: page 17 0x17EC */
+#define P17_EC_REG                     0x17ECu
+#define P17_EC_NOKEEP_MASK             0x00u
+#define P17_EC_NOWR_MASK               0x00u
+#define P17_EC_W1C_MASK                0x00u
+#define P17_EC_FIXED                   0x00u
+#define DPRX_EQA_DIV_SERVO_REG         0x17ECu
+#define DPRX_EQA_DIV_SERVO_NOKEEP_MASK 0x00u
+#define DPRX_EQA_DIV_SERVO_NOWR_MASK   0x00u
+#define DPRX_EQA_DIV_SERVO_W1C_MASK    0x00u
+#define DPRX_EQA_DIV_SERVO_FIXED       0x00u
+/* P17.EC.servo (RW bits 7:2): symbol clocks per update of the servo */
+#define P17_EC_SERVO_REG               P17_EC_REG
+#define P17_EC_SERVO_MASK              0xFCu
+#define P17_EC_SERVO_SHIFT             2
+#define P17_EC_SERVO_WIDTH             6
+#define P17_EC_SERVO_WR_OK             1
+#define P17_EC_SERVO_KEEP              0x03u
+#define P17_EC_SERVO_FIXED             0x00u
+#define DPRX_EQA_DIV_SERVO_SERVO_REG   P17_EC_REG
+#define DPRX_EQA_DIV_SERVO_SERVO_MASK  0xFCu
+#define DPRX_EQA_DIV_SERVO_SERVO_SHIFT 2
+#define DPRX_EQA_DIV_SERVO_SERVO_WIDTH 6
+#define DPRX_EQA_DIV_SERVO_SERVO_WR_OK 1
+#define DPRX_EQA_DIV_SERVO_SERVO_KEEP  0x03u
+#define DPRX_EQA_DIV_SERVO_SERVO_FIXED 0x00u
+/* P17.EC.vth_hi (RW bits 1:0): tap updates per update of the slicer level, bits 3:2 */
+#define P17_EC_VTH_HI_REG               P17_EC_REG
+#define P17_EC_VTH_HI_MASK              0x03u
+#define P17_EC_VTH_HI_SHIFT             0
+#define P17_EC_VTH_HI_WIDTH             2
+#define P17_EC_VTH_HI_WR_OK             1
+#define P17_EC_VTH_HI_KEEP              0xFCu
+#define P17_EC_VTH_HI_FIXED             0x00u
+#define DPRX_EQA_DIV_SERVO_VTH_HI_REG   P17_EC_REG
+#define DPRX_EQA_DIV_SERVO_VTH_HI_MASK  0x03u
+#define DPRX_EQA_DIV_SERVO_VTH_HI_SHIFT 0
+#define DPRX_EQA_DIV_SERVO_VTH_HI_WIDTH 2
+#define DPRX_EQA_DIV_SERVO_VTH_HI_WR_OK 1
+#define DPRX_EQA_DIV_SERVO_VTH_HI_KEEP  0xFCu
+#define DPRX_EQA_DIV_SERVO_VTH_HI_FIXED 0x00u
 
 /* ---- P17_ED (P17.ED) DPRX_EQA_DIV: page 17 0x17ED */
 #define P17_ED_REG               0x17EDu
@@ -39746,7 +40524,7 @@
 #define DPRX_EQA_DIV_NOWR_MASK   0x00u
 #define DPRX_EQA_DIV_W1C_MASK    0x00u
 #define DPRX_EQA_DIV_FIXED       0x00u
-/* P17.ED.vth_div (RW bits 7:6): vth_div */
+/* P17.ED.vth_div (RW bits 7:6): tap updates per update of the slicer level, bits 1:0 */
 #define P17_ED_VTH_DIV_REG         P17_ED_REG
 #define P17_ED_VTH_DIV_MASK        0xC0u
 #define P17_ED_VTH_DIV_SHIFT       6
@@ -39761,7 +40539,7 @@
 #define DPRX_EQA_DIV_VTH_DIV_WR_OK 1
 #define DPRX_EQA_DIV_VTH_DIV_KEEP  0x3Fu
 #define DPRX_EQA_DIV_VTH_DIV_FIXED 0x00u
-/* P17.ED.tap_div (RW bits 5:0): tap_div */
+/* P17.ED.tap_div (RW bits 5:0): symbol clocks per update of the taps */
 #define P17_ED_TAP_DIV_REG         P17_ED_REG
 #define P17_ED_TAP_DIV_MASK        0x3Fu
 #define P17_ED_TAP_DIV_SHIFT       0
@@ -39788,7 +40566,10 @@
 #define DPRX_EQA_RUN_NOWR_MASK   0x00u
 #define DPRX_EQA_RUN_W1C_MASK    0x00u
 #define DPRX_EQA_RUN_FIXED       0x00u
-/* P17.EF.tap0_level (RW bits 7:4): tap0_level */
+/*
+ * P17.EF.tap0_level (RW bits 7:4): the slicer level rises while tap 0 is below this and the level
+ * below the threshold of 17E6
+ */
 #define P17_EF_TAP0_LEVEL_REG         P17_EF_REG
 #define P17_EF_TAP0_LEVEL_MASK        0xF0u
 #define P17_EF_TAP0_LEVEL_SHIFT       4
@@ -39811,6 +40592,8 @@
 #define P17_EF_RUN_WR_OK       1
 #define P17_EF_RUN_KEEP        0xF0u
 #define P17_EF_RUN_FIXED       0x00u
+#define P17_EF_RUN_NONE        0x00u
+#define P17_EF_RUN_ALL         0x0Fu
 #define DPRX_EQA_RUN_RUN_REG   P17_EF_REG
 #define DPRX_EQA_RUN_RUN_MASK  0x0Fu
 #define DPRX_EQA_RUN_RUN_SHIFT 0
@@ -39818,6 +40601,8 @@
 #define DPRX_EQA_RUN_RUN_WR_OK 1
 #define DPRX_EQA_RUN_RUN_KEEP  0xF0u
 #define DPRX_EQA_RUN_RUN_FIXED 0x00u
+#define DPRX_EQA_RUN_RUN_NONE  0x00u
+#define DPRX_EQA_RUN_RUN_ALL   0x0Fu
 
 /* ---- P17_F8 (P17.F8) DPRX_EQA_HOLD: page 17 0x17F8 */
 #define P17_F8_REG                0x17F8u
@@ -39839,7 +40624,7 @@
 #define DPRX_EQA_HOLD_RSV7_6_MASK  0xC0u
 #define DPRX_EQA_HOLD_RSV7_6_SHIFT 6
 #define DPRX_EQA_HOLD_RSV7_6_WIDTH 2
-/* P17.F8.servo_all (RW bits 5:5): servo_all */
+/* P17.F8.servo_all (RW bits 5:5): 1: the servo leaves transition bits out */
 #define P17_F8_SERVO_ALL_REG          P17_F8_REG
 #define P17_F8_SERVO_ALL_MASK         0x20u
 #define P17_F8_SERVO_ALL_SHIFT        5
@@ -39854,7 +40639,10 @@
 #define DPRX_EQA_HOLD_SERVO_ALL_WR_OK 1
 #define DPRX_EQA_HOLD_SERVO_ALL_KEEP  0x10u
 #define DPRX_EQA_HOLD_SERVO_ALL_FIXED 0x00u
-/* P17.F8.tap0_all (RW bits 4:4): second half of the pattern 2 / 3 adaptation */
+/*
+ * P17.F8.tap0_all (RW bits 4:4): 1: tap 0 leaves transition bits out; set for the second half of
+ * the pattern 2 / 3 adaptation
+ */
 #define P17_F8_TAP0_ALL_REG          P17_F8_REG
 #define P17_F8_TAP0_ALL_MASK         0x10u
 #define P17_F8_TAP0_ALL_SHIFT        4
@@ -39879,59 +40667,138 @@
 #define DPRX_EQA_HOLD_RSV3_0_SHIFT 0
 #define DPRX_EQA_HOLD_RSV3_0_WIDTH 4
 
-/* ---- P17_F9 (P17.F9) DPRX_EQA_GAIN_13: page 17 0x17F9 */
-#define P17_F9_REG                   0x17F9u
-#define P17_F9_NOKEEP_MASK           0x00u
-#define P17_F9_NOWR_MASK             0x00u
-#define P17_F9_W1C_MASK              0x00u
-#define P17_F9_FIXED                 0x00u
-#define DPRX_EQA_GAIN_13_REG         0x17F9u
-#define DPRX_EQA_GAIN_13_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_13_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_13_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_13_FIXED       0x00u
-/* P17.F9.gain (RW bits 7:0): gain */
-#define P17_F9_GAIN_REG             P17_F9_REG
-#define P17_F9_GAIN_MASK            0xFFu
-#define P17_F9_GAIN_SHIFT           0
-#define P17_F9_GAIN_WIDTH           8
-#define P17_F9_GAIN_WR_OK           1
-#define P17_F9_GAIN_KEEP            0x00u
-#define P17_F9_GAIN_FIXED           0x00u
-#define DPRX_EQA_GAIN_13_GAIN_REG   P17_F9_REG
-#define DPRX_EQA_GAIN_13_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_13_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_13_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_13_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_13_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_13_GAIN_FIXED 0x00u
+/* ---- P17_F9 (P17.F9) DPRX_EQA_LIMIT_VTH: page 17 0x17F9 */
+#define P17_F9_REG                     0x17F9u
+#define P17_F9_NOKEEP_MASK             0x08u
+#define P17_F9_NOWR_MASK               0x08u
+#define P17_F9_W1C_MASK                0x00u
+#define P17_F9_FIXED                   0x00u
+#define DPRX_EQA_LIMIT_VTH_REG         0x17F9u
+#define DPRX_EQA_LIMIT_VTH_NOKEEP_MASK 0x08u
+#define DPRX_EQA_LIMIT_VTH_NOWR_MASK   0x08u
+#define DPRX_EQA_LIMIT_VTH_W1C_MASK    0x00u
+#define DPRX_EQA_LIMIT_VTH_FIXED       0x00u
+/* P17.F9.max (RW bits 7:4): highest slicer level */
+#define P17_F9_MAX_REG               P17_F9_REG
+#define P17_F9_MAX_MASK              0xF0u
+#define P17_F9_MAX_SHIFT             4
+#define P17_F9_MAX_WIDTH             4
+#define P17_F9_MAX_WR_OK             1
+#define P17_F9_MAX_KEEP              0x07u
+#define P17_F9_MAX_FIXED             0x00u
+#define DPRX_EQA_LIMIT_VTH_MAX_REG   P17_F9_REG
+#define DPRX_EQA_LIMIT_VTH_MAX_MASK  0xF0u
+#define DPRX_EQA_LIMIT_VTH_MAX_SHIFT 4
+#define DPRX_EQA_LIMIT_VTH_MAX_WIDTH 4
+#define DPRX_EQA_LIMIT_VTH_MAX_WR_OK 1
+#define DPRX_EQA_LIMIT_VTH_MAX_KEEP  0x07u
+#define DPRX_EQA_LIMIT_VTH_MAX_FIXED 0x00u
+/* P17.F9.rsv3_3 (RSV bits 3:3): reserved */
+#define P17_F9_RSV3_3_REG               P17_F9_REG
+#define P17_F9_RSV3_3_MASK              0x08u
+#define P17_F9_RSV3_3_SHIFT             3
+#define P17_F9_RSV3_3_WIDTH             1
+#define DPRX_EQA_LIMIT_VTH_RSV3_3_REG   P17_F9_REG
+#define DPRX_EQA_LIMIT_VTH_RSV3_3_MASK  0x08u
+#define DPRX_EQA_LIMIT_VTH_RSV3_3_SHIFT 3
+#define DPRX_EQA_LIMIT_VTH_RSV3_3_WIDTH 1
+/* P17.F9.min (RW bits 2:0): lowest slicer level */
+#define P17_F9_MIN_REG               P17_F9_REG
+#define P17_F9_MIN_MASK              0x07u
+#define P17_F9_MIN_SHIFT             0
+#define P17_F9_MIN_WIDTH             3
+#define P17_F9_MIN_WR_OK             1
+#define P17_F9_MIN_KEEP              0xF0u
+#define P17_F9_MIN_FIXED             0x00u
+#define DPRX_EQA_LIMIT_VTH_MIN_REG   P17_F9_REG
+#define DPRX_EQA_LIMIT_VTH_MIN_MASK  0x07u
+#define DPRX_EQA_LIMIT_VTH_MIN_SHIFT 0
+#define DPRX_EQA_LIMIT_VTH_MIN_WIDTH 3
+#define DPRX_EQA_LIMIT_VTH_MIN_WR_OK 1
+#define DPRX_EQA_LIMIT_VTH_MIN_KEEP  0xF0u
+#define DPRX_EQA_LIMIT_VTH_MIN_FIXED 0x00u
 
-/* ---- P17_FA (P17.FA) DPRX_EQA_GAIN_14: page 17 0x17FA */
-#define P17_FA_REG                   0x17FAu
-#define P17_FA_NOKEEP_MASK           0x00u
-#define P17_FA_NOWR_MASK             0x00u
-#define P17_FA_W1C_MASK              0x00u
-#define P17_FA_FIXED                 0x00u
-#define DPRX_EQA_GAIN_14_REG         0x17FAu
-#define DPRX_EQA_GAIN_14_NOKEEP_MASK 0x00u
-#define DPRX_EQA_GAIN_14_NOWR_MASK   0x00u
-#define DPRX_EQA_GAIN_14_W1C_MASK    0x00u
-#define DPRX_EQA_GAIN_14_FIXED       0x00u
-/* P17.FA.gain (RW bits 7:0): gain */
-#define P17_FA_GAIN_REG             P17_FA_REG
-#define P17_FA_GAIN_MASK            0xFFu
-#define P17_FA_GAIN_SHIFT           0
-#define P17_FA_GAIN_WIDTH           8
-#define P17_FA_GAIN_WR_OK           1
-#define P17_FA_GAIN_KEEP            0x00u
-#define P17_FA_GAIN_FIXED           0x00u
-#define DPRX_EQA_GAIN_14_GAIN_REG   P17_FA_REG
-#define DPRX_EQA_GAIN_14_GAIN_MASK  0xFFu
-#define DPRX_EQA_GAIN_14_GAIN_SHIFT 0
-#define DPRX_EQA_GAIN_14_GAIN_WIDTH 8
-#define DPRX_EQA_GAIN_14_GAIN_WR_OK 1
-#define DPRX_EQA_GAIN_14_GAIN_KEEP  0x00u
-#define DPRX_EQA_GAIN_14_GAIN_FIXED 0x00u
+/* ---- P17_FA (P17.FA) DPRX_EQA_GAIN_PRE: page 17 0x17FA */
+#define P17_FA_REG                    0x17FAu
+#define P17_FA_NOKEEP_MASK            0x80u
+#define P17_FA_NOWR_MASK              0x80u
+#define P17_FA_W1C_MASK               0x00u
+#define P17_FA_FIXED                  0x00u
+#define DPRX_EQA_GAIN_PRE_REG         0x17FAu
+#define DPRX_EQA_GAIN_PRE_NOKEEP_MASK 0x80u
+#define DPRX_EQA_GAIN_PRE_NOWR_MASK   0x80u
+#define DPRX_EQA_GAIN_PRE_W1C_MASK    0x00u
+#define DPRX_EQA_GAIN_PRE_FIXED       0x00u
+/* P17.FA.rsv7_7 (RSV bits 7:7): reserved */
+#define P17_FA_RSV7_7_REG              P17_FA_REG
+#define P17_FA_RSV7_7_MASK             0x80u
+#define P17_FA_RSV7_7_SHIFT            7
+#define P17_FA_RSV7_7_WIDTH            1
+#define DPRX_EQA_GAIN_PRE_RSV7_7_REG   P17_FA_REG
+#define DPRX_EQA_GAIN_PRE_RSV7_7_MASK  0x80u
+#define DPRX_EQA_GAIN_PRE_RSV7_7_SHIFT 7
+#define DPRX_EQA_GAIN_PRE_RSV7_7_WIDTH 1
+/*
+ * P17.FA.offset_pace (RW bits 6:4): time between the two offset slicers: code 0-3 = 1, 2, 4, 8 us
+ */
+#define P17_FA_OFFSET_PACE_REG              P17_FA_REG
+#define P17_FA_OFFSET_PACE_MASK             0x70u
+#define P17_FA_OFFSET_PACE_SHIFT            4
+#define P17_FA_OFFSET_PACE_WIDTH            3
+#define P17_FA_OFFSET_PACE_WR_OK            1
+#define P17_FA_OFFSET_PACE_KEEP             0x0Fu
+#define P17_FA_OFFSET_PACE_FIXED            0x00u
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_REG   P17_FA_REG
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_MASK  0x70u
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_SHIFT 4
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_WIDTH 3
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_WR_OK 1
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_KEEP  0x0Fu
+#define DPRX_EQA_GAIN_PRE_OFFSET_PACE_FIXED 0x00u
+/* P17.FA.pre_neg (RW bits 3:3): sign of the precursor gain */
+#define P17_FA_PRE_NEG_REG              P17_FA_REG
+#define P17_FA_PRE_NEG_MASK             0x08u
+#define P17_FA_PRE_NEG_SHIFT            3
+#define P17_FA_PRE_NEG_WIDTH            1
+#define P17_FA_PRE_NEG_WR_OK            1
+#define P17_FA_PRE_NEG_KEEP             0x77u
+#define P17_FA_PRE_NEG_FIXED            0x00u
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_REG   P17_FA_REG
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_MASK  0x08u
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_SHIFT 3
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_WIDTH 1
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_WR_OK 1
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_KEEP  0x77u
+#define DPRX_EQA_GAIN_PRE_PRE_NEG_FIXED 0x00u
+/* P17.FA.pre (RW bits 2:0): precursor gain of the linear equalizer */
+#define P17_FA_PRE_REG                P17_FA_REG
+#define P17_FA_PRE_MASK               0x07u
+#define P17_FA_PRE_SHIFT              0
+#define P17_FA_PRE_WIDTH              3
+#define P17_FA_PRE_WR_OK              1
+#define P17_FA_PRE_KEEP               0x78u
+#define P17_FA_PRE_FIXED              0x00u
+#define P17_FA_PRE_DIV1024            0x00u
+#define P17_FA_PRE_DIV512             0x01u
+#define P17_FA_PRE_DIV256             0x02u
+#define P17_FA_PRE_DIV128             0x03u
+#define P17_FA_PRE_DIV64              0x04u
+#define P17_FA_PRE_DIV32              0x05u
+#define P17_FA_PRE_OFF                0x06u
+#define DPRX_EQA_GAIN_PRE_PRE_REG     P17_FA_REG
+#define DPRX_EQA_GAIN_PRE_PRE_MASK    0x07u
+#define DPRX_EQA_GAIN_PRE_PRE_SHIFT   0
+#define DPRX_EQA_GAIN_PRE_PRE_WIDTH   3
+#define DPRX_EQA_GAIN_PRE_PRE_WR_OK   1
+#define DPRX_EQA_GAIN_PRE_PRE_KEEP    0x78u
+#define DPRX_EQA_GAIN_PRE_PRE_FIXED   0x00u
+#define DPRX_EQA_GAIN_PRE_PRE_DIV1024 0x00u
+#define DPRX_EQA_GAIN_PRE_PRE_DIV512  0x01u
+#define DPRX_EQA_GAIN_PRE_PRE_DIV256  0x02u
+#define DPRX_EQA_GAIN_PRE_PRE_DIV128  0x03u
+#define DPRX_EQA_GAIN_PRE_PRE_DIV64   0x04u
+#define DPRX_EQA_GAIN_PRE_PRE_DIV32   0x05u
+#define DPRX_EQA_GAIN_PRE_PRE_OFF     0x06u
 
 /* ---- P1A_00 (P1A.00) DPRX_COMBO_LANES: page 1A 0x1A00 */
 #define P1A_00_REG                   0x1A00u
@@ -40081,59 +40948,97 @@
 #define DPRX_COMBO_LANES_LANE0_Z0_EN_KEEP  0xFEu
 #define DPRX_COMBO_LANES_LANE0_Z0_EN_FIXED 0x00u
 
-/* ---- P1A_01 (P1A.01) DPRX_ANA_BIAS_1: page 1A 0x1A01 */
-#define P1A_01_REG                  0x1A01u
-#define P1A_01_NOKEEP_MASK          0x00u
-#define P1A_01_NOWR_MASK            0x00u
-#define P1A_01_W1C_MASK             0x00u
-#define P1A_01_FIXED                0x00u
-#define DPRX_ANA_BIAS_1_REG         0x1A01u
-#define DPRX_ANA_BIAS_1_NOKEEP_MASK 0x00u
-#define DPRX_ANA_BIAS_1_NOWR_MASK   0x00u
-#define DPRX_ANA_BIAS_1_W1C_MASK    0x00u
-#define DPRX_ANA_BIAS_1_FIXED       0x00u
-/* P1A.01.bias (RW bits 7:0): bias */
-#define P1A_01_BIAS_REG            P1A_01_REG
-#define P1A_01_BIAS_MASK           0xFFu
-#define P1A_01_BIAS_SHIFT          0
-#define P1A_01_BIAS_WIDTH          8
-#define P1A_01_BIAS_WR_OK          1
-#define P1A_01_BIAS_KEEP           0x00u
-#define P1A_01_BIAS_FIXED          0x00u
-#define DPRX_ANA_BIAS_1_BIAS_REG   P1A_01_REG
-#define DPRX_ANA_BIAS_1_BIAS_MASK  0xFFu
-#define DPRX_ANA_BIAS_1_BIAS_SHIFT 0
-#define DPRX_ANA_BIAS_1_BIAS_WIDTH 8
-#define DPRX_ANA_BIAS_1_BIAS_WR_OK 1
-#define DPRX_ANA_BIAS_1_BIAS_KEEP  0x00u
-#define DPRX_ANA_BIAS_1_BIAS_FIXED 0x00u
+/* ---- P1A_01 (P1A.01) DPRX_Z0_LN01: page 1A 0x1A01 */
+#define P1A_01_REG               0x1A01u
+#define P1A_01_NOKEEP_MASK       0x00u
+#define P1A_01_NOWR_MASK         0x00u
+#define P1A_01_W1C_MASK          0x00u
+#define P1A_01_FIXED             0x00u
+#define DPRX_Z0_LN01_REG         0x1A01u
+#define DPRX_Z0_LN01_NOKEEP_MASK 0x00u
+#define DPRX_Z0_LN01_NOWR_MASK   0x00u
+#define DPRX_Z0_LN01_W1C_MASK    0x00u
+#define DPRX_Z0_LN01_FIXED       0x00u
+/*
+ * P1A.01.ln1 (RW bits 7:4): termination code of physical lane 1, set by hand (the chip resets to 8)
+ */
+#define P1A_01_LN1_REG         P1A_01_REG
+#define P1A_01_LN1_MASK        0xF0u
+#define P1A_01_LN1_SHIFT       4
+#define P1A_01_LN1_WIDTH       4
+#define P1A_01_LN1_WR_OK       1
+#define P1A_01_LN1_KEEP        0x0Fu
+#define P1A_01_LN1_FIXED       0x00u
+#define DPRX_Z0_LN01_LN1_REG   P1A_01_REG
+#define DPRX_Z0_LN01_LN1_MASK  0xF0u
+#define DPRX_Z0_LN01_LN1_SHIFT 4
+#define DPRX_Z0_LN01_LN1_WIDTH 4
+#define DPRX_Z0_LN01_LN1_WR_OK 1
+#define DPRX_Z0_LN01_LN1_KEEP  0x0Fu
+#define DPRX_Z0_LN01_LN1_FIXED 0x00u
+/*
+ * P1A.01.ln0 (RW bits 3:0): termination code of physical lane 0, set by hand (the chip resets to 8)
+ */
+#define P1A_01_LN0_REG         P1A_01_REG
+#define P1A_01_LN0_MASK        0x0Fu
+#define P1A_01_LN0_SHIFT       0
+#define P1A_01_LN0_WIDTH       4
+#define P1A_01_LN0_WR_OK       1
+#define P1A_01_LN0_KEEP        0xF0u
+#define P1A_01_LN0_FIXED       0x00u
+#define DPRX_Z0_LN01_LN0_REG   P1A_01_REG
+#define DPRX_Z0_LN01_LN0_MASK  0x0Fu
+#define DPRX_Z0_LN01_LN0_SHIFT 0
+#define DPRX_Z0_LN01_LN0_WIDTH 4
+#define DPRX_Z0_LN01_LN0_WR_OK 1
+#define DPRX_Z0_LN01_LN0_KEEP  0xF0u
+#define DPRX_Z0_LN01_LN0_FIXED 0x00u
 
-/* ---- P1A_02 (P1A.02) DPRX_ANA_BIAS_2: page 1A 0x1A02 */
-#define P1A_02_REG                  0x1A02u
-#define P1A_02_NOKEEP_MASK          0x00u
-#define P1A_02_NOWR_MASK            0x00u
-#define P1A_02_W1C_MASK             0x00u
-#define P1A_02_FIXED                0x00u
-#define DPRX_ANA_BIAS_2_REG         0x1A02u
-#define DPRX_ANA_BIAS_2_NOKEEP_MASK 0x00u
-#define DPRX_ANA_BIAS_2_NOWR_MASK   0x00u
-#define DPRX_ANA_BIAS_2_W1C_MASK    0x00u
-#define DPRX_ANA_BIAS_2_FIXED       0x00u
-/* P1A.02.bias (RW bits 7:0): bias */
-#define P1A_02_BIAS_REG            P1A_02_REG
-#define P1A_02_BIAS_MASK           0xFFu
-#define P1A_02_BIAS_SHIFT          0
-#define P1A_02_BIAS_WIDTH          8
-#define P1A_02_BIAS_WR_OK          1
-#define P1A_02_BIAS_KEEP           0x00u
-#define P1A_02_BIAS_FIXED          0x00u
-#define DPRX_ANA_BIAS_2_BIAS_REG   P1A_02_REG
-#define DPRX_ANA_BIAS_2_BIAS_MASK  0xFFu
-#define DPRX_ANA_BIAS_2_BIAS_SHIFT 0
-#define DPRX_ANA_BIAS_2_BIAS_WIDTH 8
-#define DPRX_ANA_BIAS_2_BIAS_WR_OK 1
-#define DPRX_ANA_BIAS_2_BIAS_KEEP  0x00u
-#define DPRX_ANA_BIAS_2_BIAS_FIXED 0x00u
+/* ---- P1A_02 (P1A.02) DPRX_Z0_LN23: page 1A 0x1A02 */
+#define P1A_02_REG               0x1A02u
+#define P1A_02_NOKEEP_MASK       0x00u
+#define P1A_02_NOWR_MASK         0x00u
+#define P1A_02_W1C_MASK          0x00u
+#define P1A_02_FIXED             0x00u
+#define DPRX_Z0_LN23_REG         0x1A02u
+#define DPRX_Z0_LN23_NOKEEP_MASK 0x00u
+#define DPRX_Z0_LN23_NOWR_MASK   0x00u
+#define DPRX_Z0_LN23_W1C_MASK    0x00u
+#define DPRX_Z0_LN23_FIXED       0x00u
+/*
+ * P1A.02.ln3 (RW bits 7:4): termination code of physical lane 3, set by hand (the chip resets to 8)
+ */
+#define P1A_02_LN3_REG         P1A_02_REG
+#define P1A_02_LN3_MASK        0xF0u
+#define P1A_02_LN3_SHIFT       4
+#define P1A_02_LN3_WIDTH       4
+#define P1A_02_LN3_WR_OK       1
+#define P1A_02_LN3_KEEP        0x0Fu
+#define P1A_02_LN3_FIXED       0x00u
+#define DPRX_Z0_LN23_LN3_REG   P1A_02_REG
+#define DPRX_Z0_LN23_LN3_MASK  0xF0u
+#define DPRX_Z0_LN23_LN3_SHIFT 4
+#define DPRX_Z0_LN23_LN3_WIDTH 4
+#define DPRX_Z0_LN23_LN3_WR_OK 1
+#define DPRX_Z0_LN23_LN3_KEEP  0x0Fu
+#define DPRX_Z0_LN23_LN3_FIXED 0x00u
+/*
+ * P1A.02.ln2 (RW bits 3:0): termination code of physical lane 2, set by hand (the chip resets to 8)
+ */
+#define P1A_02_LN2_REG         P1A_02_REG
+#define P1A_02_LN2_MASK        0x0Fu
+#define P1A_02_LN2_SHIFT       0
+#define P1A_02_LN2_WIDTH       4
+#define P1A_02_LN2_WR_OK       1
+#define P1A_02_LN2_KEEP        0xF0u
+#define P1A_02_LN2_FIXED       0x00u
+#define DPRX_Z0_LN23_LN2_REG   P1A_02_REG
+#define DPRX_Z0_LN23_LN2_MASK  0x0Fu
+#define DPRX_Z0_LN23_LN2_SHIFT 0
+#define DPRX_Z0_LN23_LN2_WIDTH 4
+#define DPRX_Z0_LN23_LN2_WR_OK 1
+#define DPRX_Z0_LN23_LN2_KEEP  0xF0u
+#define DPRX_Z0_LN23_LN2_FIXED 0x00u
 
 /* ---- P1A_03 (P1A.03) DPRX_CDR_GAIN: page 1A 0x1A03 */
 #define P1A_03_REG                0x1A03u
@@ -40146,7 +41051,10 @@
 #define DPRX_CDR_GAIN_NOWR_MASK   0x00u
 #define DPRX_CDR_GAIN_W1C_MASK    0x00u
 #define DPRX_CDR_GAIN_FIXED       0x00u
-/* P1A.03.kvco_ln3 (RW bits 7:6): kvco_ln3 */
+/*
+ * P1A.03.kvco_ln3 (RW bits 7:6): oscillator gain of physical lane 3: code 0-3 = 500, 700, 900, 1100
+ * MHz/V
+ */
 #define P1A_03_KVCO_LN3_REG          P1A_03_REG
 #define P1A_03_KVCO_LN3_MASK         0xC0u
 #define P1A_03_KVCO_LN3_SHIFT        6
@@ -40161,7 +41069,10 @@
 #define DPRX_CDR_GAIN_KVCO_LN3_WR_OK 1
 #define DPRX_CDR_GAIN_KVCO_LN3_KEEP  0x3Fu
 #define DPRX_CDR_GAIN_KVCO_LN3_FIXED 0x00u
-/* P1A.03.kvco_ln2 (RW bits 5:4): kvco_ln2 */
+/*
+ * P1A.03.kvco_ln2 (RW bits 5:4): oscillator gain of physical lane 2: code 0-3 = 500, 700, 900, 1100
+ * MHz/V
+ */
 #define P1A_03_KVCO_LN2_REG          P1A_03_REG
 #define P1A_03_KVCO_LN2_MASK         0x30u
 #define P1A_03_KVCO_LN2_SHIFT        4
@@ -40176,7 +41087,10 @@
 #define DPRX_CDR_GAIN_KVCO_LN2_WR_OK 1
 #define DPRX_CDR_GAIN_KVCO_LN2_KEEP  0xCFu
 #define DPRX_CDR_GAIN_KVCO_LN2_FIXED 0x00u
-/* P1A.03.kvco_ln1 (RW bits 3:2): kvco_ln1 */
+/*
+ * P1A.03.kvco_ln1 (RW bits 3:2): oscillator gain of physical lane 1: code 0-3 = 500, 700, 900, 1100
+ * MHz/V
+ */
 #define P1A_03_KVCO_LN1_REG          P1A_03_REG
 #define P1A_03_KVCO_LN1_MASK         0x0Cu
 #define P1A_03_KVCO_LN1_SHIFT        2
@@ -40191,7 +41105,10 @@
 #define DPRX_CDR_GAIN_KVCO_LN1_WR_OK 1
 #define DPRX_CDR_GAIN_KVCO_LN1_KEEP  0xF3u
 #define DPRX_CDR_GAIN_KVCO_LN1_FIXED 0x00u
-/* P1A.03.kvco_ln0 (RW bits 1:0): two bits per lane */
+/*
+ * P1A.03.kvco_ln0 (RW bits 1:0): oscillator gain of physical lane 0: code 0-3 = 500, 700, 900, 1100
+ * MHz/V
+ */
 #define P1A_03_KVCO_LN0_REG          P1A_03_REG
 #define P1A_03_KVCO_LN0_MASK         0x03u
 #define P1A_03_KVCO_LN0_SHIFT        0
@@ -40226,6 +41143,8 @@
 #define P1A_04_HALF_RATE_WR_OK        1
 #define P1A_04_HALF_RATE_KEEP         0x0Fu
 #define P1A_04_HALF_RATE_FIXED        0x00u
+#define P1A_04_HALF_RATE_NONE         0x00u
+#define P1A_04_HALF_RATE_ALL          0xF0u
 #define DPRX_CDR_RATE_HALF_RATE_REG   P1A_04_REG
 #define DPRX_CDR_RATE_HALF_RATE_MASK  0xF0u
 #define DPRX_CDR_RATE_HALF_RATE_SHIFT 4
@@ -40233,7 +41152,12 @@
 #define DPRX_CDR_RATE_HALF_RATE_WR_OK 1
 #define DPRX_CDR_RATE_HALF_RATE_KEEP  0x0Fu
 #define DPRX_CDR_RATE_HALF_RATE_FIXED 0x00u
-/* P1A.04.wide_temp (RW bits 3:0): bit n: lane n */
+#define DPRX_CDR_RATE_HALF_RATE_NONE  0x00u
+#define DPRX_CDR_RATE_HALF_RATE_ALL   0xF0u
+/*
+ * P1A.04.wide_temp (RW bits 3:0): bit n: the lock search of lane n holds the oscillator 0.1 V off
+ * its centre, for a wide temperature range
+ */
 #define P1A_04_WIDE_TEMP_REG          P1A_04_REG
 #define P1A_04_WIDE_TEMP_MASK         0x0Fu
 #define P1A_04_WIDE_TEMP_SHIFT        0
@@ -40241,6 +41165,8 @@
 #define P1A_04_WIDE_TEMP_WR_OK        1
 #define P1A_04_WIDE_TEMP_KEEP         0xF0u
 #define P1A_04_WIDE_TEMP_FIXED        0x00u
+#define P1A_04_WIDE_TEMP_NONE         0x00u
+#define P1A_04_WIDE_TEMP_ALL          0x0Fu
 #define DPRX_CDR_RATE_WIDE_TEMP_REG   P1A_04_REG
 #define DPRX_CDR_RATE_WIDE_TEMP_MASK  0x0Fu
 #define DPRX_CDR_RATE_WIDE_TEMP_SHIFT 0
@@ -40248,6 +41174,8 @@
 #define DPRX_CDR_RATE_WIDE_TEMP_WR_OK 1
 #define DPRX_CDR_RATE_WIDE_TEMP_KEEP  0xF0u
 #define DPRX_CDR_RATE_WIDE_TEMP_FIXED 0x00u
+#define DPRX_CDR_RATE_WIDE_TEMP_NONE  0x00u
+#define DPRX_CDR_RATE_WIDE_TEMP_ALL   0x0Fu
 
 /* ---- P1A_10 (P1A.10) DPRX_CDR_PULSE: page 1A 0x1A10 */
 #define P1A_10_REG                 0x1A10u
@@ -40269,21 +41197,40 @@
 #define DPRX_CDR_PULSE_RSV7_7_MASK  0x80u
 #define DPRX_CDR_PULSE_RSV7_7_SHIFT 7
 #define DPRX_CDR_PULSE_RSV7_7_WIDTH 1
-/* P1A.10.ln23 (RW bits 6:4): ln23 */
-#define P1A_10_LN23_REG           P1A_10_REG
-#define P1A_10_LN23_MASK          0x70u
-#define P1A_10_LN23_SHIFT         4
-#define P1A_10_LN23_WIDTH         3
-#define P1A_10_LN23_WR_OK         1
-#define P1A_10_LN23_KEEP          0x07u
-#define P1A_10_LN23_FIXED         0x00u
-#define DPRX_CDR_PULSE_LN23_REG   P1A_10_REG
-#define DPRX_CDR_PULSE_LN23_MASK  0x70u
-#define DPRX_CDR_PULSE_LN23_SHIFT 4
-#define DPRX_CDR_PULSE_LN23_WIDTH 3
-#define DPRX_CDR_PULSE_LN23_WR_OK 1
-#define DPRX_CDR_PULSE_LN23_KEEP  0x07u
-#define DPRX_CDR_PULSE_LN23_FIXED 0x00u
+/*
+ * P1A.10.ln23 (RW bits 6:4): pulses of the phase detector, lanes 23: half rate or full rate,
+ * compressed (3P) or not, 2I = with both halves of the pump
+ */
+#define P1A_10_LN23_REG                P1A_10_REG
+#define P1A_10_LN23_MASK               0x70u
+#define P1A_10_LN23_SHIFT              4
+#define P1A_10_LN23_WIDTH              3
+#define P1A_10_LN23_WR_OK              1
+#define P1A_10_LN23_KEEP               0x07u
+#define P1A_10_LN23_FIXED              0x00u
+#define P1A_10_LN23_HALF_RAW           0x00u
+#define P1A_10_LN23_HALF_SYNC1         0x10u
+#define P1A_10_LN23_HALF_SYNC          0x20u
+#define P1A_10_LN23_HALF_3P            0x30u
+#define P1A_10_LN23_FULL               0x40u
+#define P1A_10_LN23_FULL_3P            0x50u
+#define P1A_10_LN23_FULL_2I            0x60u
+#define P1A_10_LN23_FULL_3P_2I         0x70u
+#define DPRX_CDR_PULSE_LN23_REG        P1A_10_REG
+#define DPRX_CDR_PULSE_LN23_MASK       0x70u
+#define DPRX_CDR_PULSE_LN23_SHIFT      4
+#define DPRX_CDR_PULSE_LN23_WIDTH      3
+#define DPRX_CDR_PULSE_LN23_WR_OK      1
+#define DPRX_CDR_PULSE_LN23_KEEP       0x07u
+#define DPRX_CDR_PULSE_LN23_FIXED      0x00u
+#define DPRX_CDR_PULSE_LN23_HALF_RAW   0x00u
+#define DPRX_CDR_PULSE_LN23_HALF_SYNC1 0x10u
+#define DPRX_CDR_PULSE_LN23_HALF_SYNC  0x20u
+#define DPRX_CDR_PULSE_LN23_HALF_3P    0x30u
+#define DPRX_CDR_PULSE_LN23_FULL       0x40u
+#define DPRX_CDR_PULSE_LN23_FULL_3P    0x50u
+#define DPRX_CDR_PULSE_LN23_FULL_2I    0x60u
+#define DPRX_CDR_PULSE_LN23_FULL_3P_2I 0x70u
 /* P1A.10.rsv3_3 (RSV bits 3:3): reserved */
 #define P1A_10_RSV3_3_REG           P1A_10_REG
 #define P1A_10_RSV3_3_MASK          0x08u
@@ -40293,21 +41240,40 @@
 #define DPRX_CDR_PULSE_RSV3_3_MASK  0x08u
 #define DPRX_CDR_PULSE_RSV3_3_SHIFT 3
 #define DPRX_CDR_PULSE_RSV3_3_WIDTH 1
-/* P1A.10.ln01 (RW bits 2:0): ln01 */
-#define P1A_10_LN01_REG           P1A_10_REG
-#define P1A_10_LN01_MASK          0x07u
-#define P1A_10_LN01_SHIFT         0
-#define P1A_10_LN01_WIDTH         3
-#define P1A_10_LN01_WR_OK         1
-#define P1A_10_LN01_KEEP          0x70u
-#define P1A_10_LN01_FIXED         0x00u
-#define DPRX_CDR_PULSE_LN01_REG   P1A_10_REG
-#define DPRX_CDR_PULSE_LN01_MASK  0x07u
-#define DPRX_CDR_PULSE_LN01_SHIFT 0
-#define DPRX_CDR_PULSE_LN01_WIDTH 3
-#define DPRX_CDR_PULSE_LN01_WR_OK 1
-#define DPRX_CDR_PULSE_LN01_KEEP  0x70u
-#define DPRX_CDR_PULSE_LN01_FIXED 0x00u
+/*
+ * P1A.10.ln01 (RW bits 2:0): pulses of the phase detector, lanes 01: half rate or full rate,
+ * compressed (3P) or not, 2I = with both halves of the pump
+ */
+#define P1A_10_LN01_REG                P1A_10_REG
+#define P1A_10_LN01_MASK               0x07u
+#define P1A_10_LN01_SHIFT              0
+#define P1A_10_LN01_WIDTH              3
+#define P1A_10_LN01_WR_OK              1
+#define P1A_10_LN01_KEEP               0x70u
+#define P1A_10_LN01_FIXED              0x00u
+#define P1A_10_LN01_HALF_RAW           0x00u
+#define P1A_10_LN01_HALF_SYNC1         0x01u
+#define P1A_10_LN01_HALF_SYNC          0x02u
+#define P1A_10_LN01_HALF_3P            0x03u
+#define P1A_10_LN01_FULL               0x04u
+#define P1A_10_LN01_FULL_3P            0x05u
+#define P1A_10_LN01_FULL_2I            0x06u
+#define P1A_10_LN01_FULL_3P_2I         0x07u
+#define DPRX_CDR_PULSE_LN01_REG        P1A_10_REG
+#define DPRX_CDR_PULSE_LN01_MASK       0x07u
+#define DPRX_CDR_PULSE_LN01_SHIFT      0
+#define DPRX_CDR_PULSE_LN01_WIDTH      3
+#define DPRX_CDR_PULSE_LN01_WR_OK      1
+#define DPRX_CDR_PULSE_LN01_KEEP       0x70u
+#define DPRX_CDR_PULSE_LN01_FIXED      0x00u
+#define DPRX_CDR_PULSE_LN01_HALF_RAW   0x00u
+#define DPRX_CDR_PULSE_LN01_HALF_SYNC1 0x01u
+#define DPRX_CDR_PULSE_LN01_HALF_SYNC  0x02u
+#define DPRX_CDR_PULSE_LN01_HALF_3P    0x03u
+#define DPRX_CDR_PULSE_LN01_FULL       0x04u
+#define DPRX_CDR_PULSE_LN01_FULL_3P    0x05u
+#define DPRX_CDR_PULSE_LN01_FULL_2I    0x06u
+#define DPRX_CDR_PULSE_LN01_FULL_3P_2I 0x07u
 
 /* ---- P1A_12 (P1A.12) DPRX_EQ_BOOST: page 1A 0x1A12 */
 #define P1A_12_REG                0x1A12u
@@ -40320,7 +41286,10 @@
 #define DPRX_EQ_BOOST_NOWR_MASK   0x00u
 #define DPRX_EQ_BOOST_W1C_MASK    0x00u
 #define DPRX_EQ_BOOST_FIXED       0x00u
-/* P1A.12.bias_ln23 (RW bits 7:5): bias_ln23 */
+/*
+ * P1A.12.bias_ln23 (RW bits 7:5): debug options of lanes 23: high gain of the summing stage, more
+ * boost bias, more gain bias
+ */
 #define P1A_12_BIAS_LN23_REG          P1A_12_REG
 #define P1A_12_BIAS_LN23_MASK         0xE0u
 #define P1A_12_BIAS_LN23_SHIFT        5
@@ -40335,7 +41304,7 @@
 #define DPRX_EQ_BOOST_BIAS_LN23_WR_OK 1
 #define DPRX_EQ_BOOST_BIAS_LN23_KEEP  0x1Fu
 #define DPRX_EQ_BOOST_BIAS_LN23_FIXED 0x00u
-/* P1A.12.rbr_ln23 (RW bits 4:4): rbr_ln23 */
+/* P1A.12.rbr_ln23 (RW bits 4:4): extra boost for the lowest link rate, lanes 23 */
 #define P1A_12_RBR_LN23_REG          P1A_12_REG
 #define P1A_12_RBR_LN23_MASK         0x10u
 #define P1A_12_RBR_LN23_SHIFT        4
@@ -40350,7 +41319,10 @@
 #define DPRX_EQ_BOOST_RBR_LN23_WR_OK 1
 #define DPRX_EQ_BOOST_RBR_LN23_KEEP  0xEFu
 #define DPRX_EQ_BOOST_RBR_LN23_FIXED 0x00u
-/* P1A.12.bias_ln01 (RW bits 3:1): bias_ln01 */
+/*
+ * P1A.12.bias_ln01 (RW bits 3:1): debug options of lanes 01: high gain of the summing stage, more
+ * boost bias, more gain bias
+ */
 #define P1A_12_BIAS_LN01_REG          P1A_12_REG
 #define P1A_12_BIAS_LN01_MASK         0x0Eu
 #define P1A_12_BIAS_LN01_SHIFT        1
@@ -40365,7 +41337,7 @@
 #define DPRX_EQ_BOOST_BIAS_LN01_WR_OK 1
 #define DPRX_EQ_BOOST_BIAS_LN01_KEEP  0xF1u
 #define DPRX_EQ_BOOST_BIAS_LN01_FIXED 0x00u
-/* P1A.12.rbr_ln01 (RW bits 0:0): rbr_ln01 */
+/* P1A.12.rbr_ln01 (RW bits 0:0): extra boost for the lowest link rate, lanes 01 */
 #define P1A_12_RBR_LN01_REG          P1A_12_REG
 #define P1A_12_RBR_LN01_MASK         0x01u
 #define P1A_12_RBR_LN01_SHIFT        0
@@ -40392,22 +41364,36 @@
 #define DPRX_EQ_GAIN_NOWR_MASK   0x00u
 #define DPRX_EQ_GAIN_W1C_MASK    0x00u
 #define DPRX_EQ_GAIN_FIXED       0x00u
-/* P1A.14.boost_ln23 (RW bits 7:5): boost_ln23 */
-#define P1A_14_BOOST_LN23_REG         P1A_14_REG
-#define P1A_14_BOOST_LN23_MASK        0xE0u
-#define P1A_14_BOOST_LN23_SHIFT       5
-#define P1A_14_BOOST_LN23_WIDTH       3
-#define P1A_14_BOOST_LN23_WR_OK       1
-#define P1A_14_BOOST_LN23_KEEP        0x1Fu
-#define P1A_14_BOOST_LN23_FIXED       0x00u
-#define DPRX_EQ_GAIN_BOOST_LN23_REG   P1A_14_REG
-#define DPRX_EQ_GAIN_BOOST_LN23_MASK  0xE0u
-#define DPRX_EQ_GAIN_BOOST_LN23_SHIFT 5
-#define DPRX_EQ_GAIN_BOOST_LN23_WIDTH 3
-#define DPRX_EQ_GAIN_BOOST_LN23_WR_OK 1
-#define DPRX_EQ_GAIN_BOOST_LN23_KEEP  0x1Fu
-#define DPRX_EQ_GAIN_BOOST_LN23_FIXED 0x00u
-/* P1A.14.std_ln23 (RW bits 4:4): std_ln23 */
+/*
+ * P1A.14.boost_ln23 (RW bits 7:5): high boost per equalizer stage 3-1, lanes 23; for lanes above 2
+ * Gb/s
+ */
+#define P1A_14_BOOST_LN23_REG            P1A_14_REG
+#define P1A_14_BOOST_LN23_MASK           0xE0u
+#define P1A_14_BOOST_LN23_SHIFT          5
+#define P1A_14_BOOST_LN23_WIDTH          3
+#define P1A_14_BOOST_LN23_WR_OK          1
+#define P1A_14_BOOST_LN23_KEEP           0x1Fu
+#define P1A_14_BOOST_LN23_FIXED          0x00u
+#define P1A_14_BOOST_LN23_NONE           0x00u
+#define P1A_14_BOOST_LN23_STAGE3         0x80u
+#define P1A_14_BOOST_LN23_STAGE3_2       0xC0u
+#define P1A_14_BOOST_LN23_ALL            0xE0u
+#define DPRX_EQ_GAIN_BOOST_LN23_REG      P1A_14_REG
+#define DPRX_EQ_GAIN_BOOST_LN23_MASK     0xE0u
+#define DPRX_EQ_GAIN_BOOST_LN23_SHIFT    5
+#define DPRX_EQ_GAIN_BOOST_LN23_WIDTH    3
+#define DPRX_EQ_GAIN_BOOST_LN23_WR_OK    1
+#define DPRX_EQ_GAIN_BOOST_LN23_KEEP     0x1Fu
+#define DPRX_EQ_GAIN_BOOST_LN23_FIXED    0x00u
+#define DPRX_EQ_GAIN_BOOST_LN23_NONE     0x00u
+#define DPRX_EQ_GAIN_BOOST_LN23_STAGE3   0x80u
+#define DPRX_EQ_GAIN_BOOST_LN23_STAGE3_2 0xC0u
+#define DPRX_EQ_GAIN_BOOST_LN23_ALL      0xE0u
+/*
+ * P1A.14.std_ln23 (RW bits 4:4): slicer type of lanes 23: 1 = static, for the lowest link rate, 0 =
+ * dynamic
+ */
 #define P1A_14_STD_LN23_REG         P1A_14_REG
 #define P1A_14_STD_LN23_MASK        0x10u
 #define P1A_14_STD_LN23_SHIFT       4
@@ -40422,22 +41408,36 @@
 #define DPRX_EQ_GAIN_STD_LN23_WR_OK 1
 #define DPRX_EQ_GAIN_STD_LN23_KEEP  0xEFu
 #define DPRX_EQ_GAIN_STD_LN23_FIXED 0x00u
-/* P1A.14.boost_ln01 (RW bits 3:1): boost_ln01 */
-#define P1A_14_BOOST_LN01_REG         P1A_14_REG
-#define P1A_14_BOOST_LN01_MASK        0x0Eu
-#define P1A_14_BOOST_LN01_SHIFT       1
-#define P1A_14_BOOST_LN01_WIDTH       3
-#define P1A_14_BOOST_LN01_WR_OK       1
-#define P1A_14_BOOST_LN01_KEEP        0xF1u
-#define P1A_14_BOOST_LN01_FIXED       0x00u
-#define DPRX_EQ_GAIN_BOOST_LN01_REG   P1A_14_REG
-#define DPRX_EQ_GAIN_BOOST_LN01_MASK  0x0Eu
-#define DPRX_EQ_GAIN_BOOST_LN01_SHIFT 1
-#define DPRX_EQ_GAIN_BOOST_LN01_WIDTH 3
-#define DPRX_EQ_GAIN_BOOST_LN01_WR_OK 1
-#define DPRX_EQ_GAIN_BOOST_LN01_KEEP  0xF1u
-#define DPRX_EQ_GAIN_BOOST_LN01_FIXED 0x00u
-/* P1A.14.std_ln01 (RW bits 0:0): std_ln01 */
+/*
+ * P1A.14.boost_ln01 (RW bits 3:1): high boost per equalizer stage 3-1, lanes 01; for lanes above 2
+ * Gb/s
+ */
+#define P1A_14_BOOST_LN01_REG            P1A_14_REG
+#define P1A_14_BOOST_LN01_MASK           0x0Eu
+#define P1A_14_BOOST_LN01_SHIFT          1
+#define P1A_14_BOOST_LN01_WIDTH          3
+#define P1A_14_BOOST_LN01_WR_OK          1
+#define P1A_14_BOOST_LN01_KEEP           0xF1u
+#define P1A_14_BOOST_LN01_FIXED          0x00u
+#define P1A_14_BOOST_LN01_NONE           0x00u
+#define P1A_14_BOOST_LN01_STAGE3         0x08u
+#define P1A_14_BOOST_LN01_STAGE3_2       0x0Cu
+#define P1A_14_BOOST_LN01_ALL            0x0Eu
+#define DPRX_EQ_GAIN_BOOST_LN01_REG      P1A_14_REG
+#define DPRX_EQ_GAIN_BOOST_LN01_MASK     0x0Eu
+#define DPRX_EQ_GAIN_BOOST_LN01_SHIFT    1
+#define DPRX_EQ_GAIN_BOOST_LN01_WIDTH    3
+#define DPRX_EQ_GAIN_BOOST_LN01_WR_OK    1
+#define DPRX_EQ_GAIN_BOOST_LN01_KEEP     0xF1u
+#define DPRX_EQ_GAIN_BOOST_LN01_FIXED    0x00u
+#define DPRX_EQ_GAIN_BOOST_LN01_NONE     0x00u
+#define DPRX_EQ_GAIN_BOOST_LN01_STAGE3   0x08u
+#define DPRX_EQ_GAIN_BOOST_LN01_STAGE3_2 0x0Cu
+#define DPRX_EQ_GAIN_BOOST_LN01_ALL      0x0Eu
+/*
+ * P1A.14.std_ln01 (RW bits 0:0): slicer type of lanes 01: 1 = static, for the lowest link rate, 0 =
+ * dynamic
+ */
 #define P1A_14_STD_LN01_REG         P1A_14_REG
 #define P1A_14_STD_LN01_MASK        0x01u
 #define P1A_14_STD_LN01_SHIFT       0
@@ -40453,59 +41453,81 @@
 #define DPRX_EQ_GAIN_STD_LN01_KEEP  0xFEu
 #define DPRX_EQ_GAIN_STD_LN01_FIXED 0x00u
 
-/* ---- P1A_16 (P1A.16) DPRX_ANA_TRIM_1: page 1A 0x1A16 */
-#define P1A_16_REG                  0x1A16u
-#define P1A_16_NOKEEP_MASK          0x00u
-#define P1A_16_NOWR_MASK            0x00u
-#define P1A_16_W1C_MASK             0x00u
-#define P1A_16_FIXED                0x00u
-#define DPRX_ANA_TRIM_1_REG         0x1A16u
-#define DPRX_ANA_TRIM_1_NOKEEP_MASK 0x00u
-#define DPRX_ANA_TRIM_1_NOWR_MASK   0x00u
-#define DPRX_ANA_TRIM_1_W1C_MASK    0x00u
-#define DPRX_ANA_TRIM_1_FIXED       0x00u
-/* P1A.16.trim (RW bits 7:0): trim */
-#define P1A_16_TRIM_REG            P1A_16_REG
-#define P1A_16_TRIM_MASK           0xFFu
-#define P1A_16_TRIM_SHIFT          0
-#define P1A_16_TRIM_WIDTH          8
-#define P1A_16_TRIM_WR_OK          1
-#define P1A_16_TRIM_KEEP           0x00u
-#define P1A_16_TRIM_FIXED          0x00u
-#define DPRX_ANA_TRIM_1_TRIM_REG   P1A_16_REG
-#define DPRX_ANA_TRIM_1_TRIM_MASK  0xFFu
-#define DPRX_ANA_TRIM_1_TRIM_SHIFT 0
-#define DPRX_ANA_TRIM_1_TRIM_WIDTH 8
-#define DPRX_ANA_TRIM_1_TRIM_WR_OK 1
-#define DPRX_ANA_TRIM_1_TRIM_KEEP  0x00u
-#define DPRX_ANA_TRIM_1_TRIM_FIXED 0x00u
+/* ---- P1A_16 (P1A.16) DPRX_TAPS_LN01: page 1A 0x1A16 */
+#define P1A_16_REG                 0x1A16u
+#define P1A_16_NOKEEP_MASK         0xE0u
+#define P1A_16_NOWR_MASK           0xE0u
+#define P1A_16_W1C_MASK            0x00u
+#define P1A_16_FIXED               0x00u
+#define DPRX_TAPS_LN01_REG         0x1A16u
+#define DPRX_TAPS_LN01_NOKEEP_MASK 0xE0u
+#define DPRX_TAPS_LN01_NOWR_MASK   0xE0u
+#define DPRX_TAPS_LN01_W1C_MASK    0x00u
+#define DPRX_TAPS_LN01_FIXED       0x00u
+/* P1A.16.rsv7_5 (RSV bits 7:5): reserved */
+#define P1A_16_RSV7_5_REG           P1A_16_REG
+#define P1A_16_RSV7_5_MASK          0xE0u
+#define P1A_16_RSV7_5_SHIFT         5
+#define P1A_16_RSV7_5_WIDTH         3
+#define DPRX_TAPS_LN01_RSV7_5_REG   P1A_16_REG
+#define DPRX_TAPS_LN01_RSV7_5_MASK  0xE0u
+#define DPRX_TAPS_LN01_RSV7_5_SHIFT 5
+#define DPRX_TAPS_LN01_RSV7_5_WIDTH 3
+/* P1A.16.on (RW bits 4:0): bit n: feedback tap n on */
+#define P1A_16_ON_REG           P1A_16_REG
+#define P1A_16_ON_MASK          0x1Fu
+#define P1A_16_ON_SHIFT         0
+#define P1A_16_ON_WIDTH         5
+#define P1A_16_ON_WR_OK         1
+#define P1A_16_ON_KEEP          0x00u
+#define P1A_16_ON_FIXED         0x00u
+#define P1A_16_ON_ALL           0x1Fu
+#define DPRX_TAPS_LN01_ON_REG   P1A_16_REG
+#define DPRX_TAPS_LN01_ON_MASK  0x1Fu
+#define DPRX_TAPS_LN01_ON_SHIFT 0
+#define DPRX_TAPS_LN01_ON_WIDTH 5
+#define DPRX_TAPS_LN01_ON_WR_OK 1
+#define DPRX_TAPS_LN01_ON_KEEP  0x00u
+#define DPRX_TAPS_LN01_ON_FIXED 0x00u
+#define DPRX_TAPS_LN01_ON_ALL   0x1Fu
 
-/* ---- P1A_17 (P1A.17) DPRX_ANA_TRIM_2: page 1A 0x1A17 */
-#define P1A_17_REG                  0x1A17u
-#define P1A_17_NOKEEP_MASK          0x00u
-#define P1A_17_NOWR_MASK            0x00u
-#define P1A_17_W1C_MASK             0x00u
-#define P1A_17_FIXED                0x00u
-#define DPRX_ANA_TRIM_2_REG         0x1A17u
-#define DPRX_ANA_TRIM_2_NOKEEP_MASK 0x00u
-#define DPRX_ANA_TRIM_2_NOWR_MASK   0x00u
-#define DPRX_ANA_TRIM_2_W1C_MASK    0x00u
-#define DPRX_ANA_TRIM_2_FIXED       0x00u
-/* P1A.17.trim (RW bits 7:0): trim */
-#define P1A_17_TRIM_REG            P1A_17_REG
-#define P1A_17_TRIM_MASK           0xFFu
-#define P1A_17_TRIM_SHIFT          0
-#define P1A_17_TRIM_WIDTH          8
-#define P1A_17_TRIM_WR_OK          1
-#define P1A_17_TRIM_KEEP           0x00u
-#define P1A_17_TRIM_FIXED          0x00u
-#define DPRX_ANA_TRIM_2_TRIM_REG   P1A_17_REG
-#define DPRX_ANA_TRIM_2_TRIM_MASK  0xFFu
-#define DPRX_ANA_TRIM_2_TRIM_SHIFT 0
-#define DPRX_ANA_TRIM_2_TRIM_WIDTH 8
-#define DPRX_ANA_TRIM_2_TRIM_WR_OK 1
-#define DPRX_ANA_TRIM_2_TRIM_KEEP  0x00u
-#define DPRX_ANA_TRIM_2_TRIM_FIXED 0x00u
+/* ---- P1A_17 (P1A.17) DPRX_TAPS_LN23: page 1A 0x1A17 */
+#define P1A_17_REG                 0x1A17u
+#define P1A_17_NOKEEP_MASK         0xE0u
+#define P1A_17_NOWR_MASK           0xE0u
+#define P1A_17_W1C_MASK            0x00u
+#define P1A_17_FIXED               0x00u
+#define DPRX_TAPS_LN23_REG         0x1A17u
+#define DPRX_TAPS_LN23_NOKEEP_MASK 0xE0u
+#define DPRX_TAPS_LN23_NOWR_MASK   0xE0u
+#define DPRX_TAPS_LN23_W1C_MASK    0x00u
+#define DPRX_TAPS_LN23_FIXED       0x00u
+/* P1A.17.rsv7_5 (RSV bits 7:5): reserved */
+#define P1A_17_RSV7_5_REG           P1A_17_REG
+#define P1A_17_RSV7_5_MASK          0xE0u
+#define P1A_17_RSV7_5_SHIFT         5
+#define P1A_17_RSV7_5_WIDTH         3
+#define DPRX_TAPS_LN23_RSV7_5_REG   P1A_17_REG
+#define DPRX_TAPS_LN23_RSV7_5_MASK  0xE0u
+#define DPRX_TAPS_LN23_RSV7_5_SHIFT 5
+#define DPRX_TAPS_LN23_RSV7_5_WIDTH 3
+/* P1A.17.on (RW bits 4:0): bit n: feedback tap n on */
+#define P1A_17_ON_REG           P1A_17_REG
+#define P1A_17_ON_MASK          0x1Fu
+#define P1A_17_ON_SHIFT         0
+#define P1A_17_ON_WIDTH         5
+#define P1A_17_ON_WR_OK         1
+#define P1A_17_ON_KEEP          0x00u
+#define P1A_17_ON_FIXED         0x00u
+#define P1A_17_ON_ALL           0x1Fu
+#define DPRX_TAPS_LN23_ON_REG   P1A_17_REG
+#define DPRX_TAPS_LN23_ON_MASK  0x1Fu
+#define DPRX_TAPS_LN23_ON_SHIFT 0
+#define DPRX_TAPS_LN23_ON_WIDTH 5
+#define DPRX_TAPS_LN23_ON_WR_OK 1
+#define DPRX_TAPS_LN23_ON_KEEP  0x00u
+#define DPRX_TAPS_LN23_ON_FIXED 0x00u
+#define DPRX_TAPS_LN23_ON_ALL   0x1Fu
 
 /* ---- P1A_20 (P1A.20) DPRX_LANE_INPUT: page 1A 0x1A20 */
 #define P1A_20_REG                  0x1A20u
@@ -40526,6 +41548,8 @@
 #define P1A_20_INPUT_ON_WR_OK          1
 #define P1A_20_INPUT_ON_KEEP           0x0Fu
 #define P1A_20_INPUT_ON_FIXED          0x00u
+#define P1A_20_INPUT_ON_NONE           0x00u
+#define P1A_20_INPUT_ON_ALL            0xF0u
 #define DPRX_LANE_INPUT_INPUT_ON_REG   P1A_20_REG
 #define DPRX_LANE_INPUT_INPUT_ON_MASK  0xF0u
 #define DPRX_LANE_INPUT_INPUT_ON_SHIFT 4
@@ -40533,6 +41557,8 @@
 #define DPRX_LANE_INPUT_INPUT_ON_WR_OK 1
 #define DPRX_LANE_INPUT_INPUT_ON_KEEP  0x0Fu
 #define DPRX_LANE_INPUT_INPUT_ON_FIXED 0x00u
+#define DPRX_LANE_INPUT_INPUT_ON_NONE  0x00u
+#define DPRX_LANE_INPUT_INPUT_ON_ALL   0xF0u
 /* P1A.20.sigdet_on (RW bits 3:0): bit n: lane n */
 #define P1A_20_SIGDET_ON_REG            P1A_20_REG
 #define P1A_20_SIGDET_ON_MASK           0x0Fu
@@ -40541,6 +41567,8 @@
 #define P1A_20_SIGDET_ON_WR_OK          1
 #define P1A_20_SIGDET_ON_KEEP           0xF0u
 #define P1A_20_SIGDET_ON_FIXED          0x00u
+#define P1A_20_SIGDET_ON_NONE           0x00u
+#define P1A_20_SIGDET_ON_ALL            0x0Fu
 #define DPRX_LANE_INPUT_SIGDET_ON_REG   P1A_20_REG
 #define DPRX_LANE_INPUT_SIGDET_ON_MASK  0x0Fu
 #define DPRX_LANE_INPUT_SIGDET_ON_SHIFT 0
@@ -40548,6 +41576,8 @@
 #define DPRX_LANE_INPUT_SIGDET_ON_WR_OK 1
 #define DPRX_LANE_INPUT_SIGDET_ON_KEEP  0xF0u
 #define DPRX_LANE_INPUT_SIGDET_ON_FIXED 0x00u
+#define DPRX_LANE_INPUT_SIGDET_ON_NONE  0x00u
+#define DPRX_LANE_INPUT_SIGDET_ON_ALL   0x0Fu
 
 /* ---- P1A_22 (P1A.22) DPRX_LANE_ON: page 1A 0x1A22 */
 #define P1A_22_REG               0x1A22u
@@ -40625,7 +41655,7 @@
 #define DPRX_RATE_SEL_RATE_HBR2  0x00u
 #define DPRX_RATE_SEL_RATE_HBR   0x40u
 #define DPRX_RATE_SEL_RATE_RBR   0x80u
-/* P1A.23.sync (RW bits 5:5): sync */
+/* P1A.23.sync (RW bits 5:5): clock edge at the edge of the parallel data (0 = at its middle) */
 #define P1A_23_SYNC_REG          P1A_23_REG
 #define P1A_23_SYNC_MASK         0x20u
 #define P1A_23_SYNC_SHIFT        5
@@ -40649,7 +41679,7 @@
 #define DPRX_RATE_SEL_RSV4_2_MASK  0x1Cu
 #define DPRX_RATE_SEL_RSV4_2_SHIFT 2
 #define DPRX_RATE_SEL_RSV4_2_WIDTH 3
-/* P1A.23.bias (RW bits 1:1): bias */
+/* P1A.23.bias (RW bits 1:1): more bias current */
 #define P1A_23_BIAS_REG          P1A_23_REG
 #define P1A_23_BIAS_MASK         0x02u
 #define P1A_23_BIAS_SHIFT        1
@@ -40685,7 +41715,11 @@
 #define DPRX_ANA_RATE_1_NOWR_MASK   0x00u
 #define DPRX_ANA_RATE_1_W1C_MASK    0x00u
 #define DPRX_ANA_RATE_1_FIXED       0x00u
-/* P1A.25.opt (RW bits 7:0): opt */
+/*
+ * P1A.25.opt (RW bits 7:0): spare analog bits; bits 1:0 follow the link rate (3 before it, 2 RBR, 1
+ * HBR, 0 HBR2; belief: the rate select of lanes 2 and 3), bit 4 belief: the offset calibration is
+ * not waited for
+ */
 #define P1A_25_OPT_REG            P1A_25_REG
 #define P1A_25_OPT_MASK           0xFFu
 #define P1A_25_OPT_SHIFT          0
@@ -40701,59 +41735,168 @@
 #define DPRX_ANA_RATE_1_OPT_KEEP  0x00u
 #define DPRX_ANA_RATE_1_OPT_FIXED 0x00u
 
-/* ---- P1A_26 (P1A.26) DPRX_ANA_RATE_2: page 1A 0x1A26 */
-#define P1A_26_REG                  0x1A26u
-#define P1A_26_NOKEEP_MASK          0x00u
-#define P1A_26_NOWR_MASK            0x00u
-#define P1A_26_W1C_MASK             0x00u
-#define P1A_26_FIXED                0x00u
-#define DPRX_ANA_RATE_2_REG         0x1A26u
-#define DPRX_ANA_RATE_2_NOKEEP_MASK 0x00u
-#define DPRX_ANA_RATE_2_NOWR_MASK   0x00u
-#define DPRX_ANA_RATE_2_W1C_MASK    0x00u
-#define DPRX_ANA_RATE_2_FIXED       0x00u
-/* P1A.26.opt (RW bits 7:0): opt */
-#define P1A_26_OPT_REG            P1A_26_REG
-#define P1A_26_OPT_MASK           0xFFu
-#define P1A_26_OPT_SHIFT          0
-#define P1A_26_OPT_WIDTH          8
-#define P1A_26_OPT_WR_OK          1
-#define P1A_26_OPT_KEEP           0x00u
-#define P1A_26_OPT_FIXED          0x00u
-#define DPRX_ANA_RATE_2_OPT_REG   P1A_26_REG
-#define DPRX_ANA_RATE_2_OPT_MASK  0xFFu
-#define DPRX_ANA_RATE_2_OPT_SHIFT 0
-#define DPRX_ANA_RATE_2_OPT_WIDTH 8
-#define DPRX_ANA_RATE_2_OPT_WR_OK 1
-#define DPRX_ANA_RATE_2_OPT_KEEP  0x00u
-#define DPRX_ANA_RATE_2_OPT_FIXED 0x00u
+/* ---- P1A_26 (P1A.26) DPRX_EQ_LOAD_LN23: page 1A 0x1A26 */
+#define P1A_26_REG                    0x1A26u
+#define P1A_26_NOKEEP_MASK            0x00u
+#define P1A_26_NOWR_MASK              0x00u
+#define P1A_26_W1C_MASK               0x00u
+#define P1A_26_FIXED                  0x00u
+#define DPRX_EQ_LOAD_LN23_REG         0x1A26u
+#define DPRX_EQ_LOAD_LN23_NOKEEP_MASK 0x00u
+#define DPRX_EQ_LOAD_LN23_NOWR_MASK   0x00u
+#define DPRX_EQ_LOAD_LN23_W1C_MASK    0x00u
+#define DPRX_EQ_LOAD_LN23_FIXED       0x00u
+/*
+ * P1A.26.load (RW bits 7:5): load of the linear equalizer of physical lanes 2 and 3, by lane rate
+ */
+#define P1A_26_LOAD_REG                P1A_26_REG
+#define P1A_26_LOAD_MASK               0xE0u
+#define P1A_26_LOAD_SHIFT              5
+#define P1A_26_LOAD_WIDTH              3
+#define P1A_26_LOAD_WR_OK              1
+#define P1A_26_LOAD_KEEP               0x1Fu
+#define P1A_26_LOAD_FIXED              0x00u
+#define P1A_26_LOAD_GBPS8              0x00u
+#define P1A_26_LOAD_GBPS5              0x20u
+#define P1A_26_LOAD_GBPS2_7            0x60u
+#define DPRX_EQ_LOAD_LN23_LOAD_REG     P1A_26_REG
+#define DPRX_EQ_LOAD_LN23_LOAD_MASK    0xE0u
+#define DPRX_EQ_LOAD_LN23_LOAD_SHIFT   5
+#define DPRX_EQ_LOAD_LN23_LOAD_WIDTH   3
+#define DPRX_EQ_LOAD_LN23_LOAD_WR_OK   1
+#define DPRX_EQ_LOAD_LN23_LOAD_KEEP    0x1Fu
+#define DPRX_EQ_LOAD_LN23_LOAD_FIXED   0x00u
+#define DPRX_EQ_LOAD_LN23_LOAD_GBPS8   0x00u
+#define DPRX_EQ_LOAD_LN23_LOAD_GBPS5   0x20u
+#define DPRX_EQ_LOAD_LN23_LOAD_GBPS2_7 0x60u
+/*
+ * P1A.26.current (RW bits 4:2): current of the linear equalizer of physical lanes 2 and 3, by lane
+ * rate
+ */
+#define P1A_26_CURRENT_REG                P1A_26_REG
+#define P1A_26_CURRENT_MASK               0x1Cu
+#define P1A_26_CURRENT_SHIFT              2
+#define P1A_26_CURRENT_WIDTH              3
+#define P1A_26_CURRENT_WR_OK              1
+#define P1A_26_CURRENT_KEEP               0xE3u
+#define P1A_26_CURRENT_FIXED              0x00u
+#define P1A_26_CURRENT_GBPS2_7            0x00u
+#define P1A_26_CURRENT_GBPS5              0x08u
+#define P1A_26_CURRENT_GBPS8              0x0Cu
+#define DPRX_EQ_LOAD_LN23_CURRENT_REG     P1A_26_REG
+#define DPRX_EQ_LOAD_LN23_CURRENT_MASK    0x1Cu
+#define DPRX_EQ_LOAD_LN23_CURRENT_SHIFT   2
+#define DPRX_EQ_LOAD_LN23_CURRENT_WIDTH   3
+#define DPRX_EQ_LOAD_LN23_CURRENT_WR_OK   1
+#define DPRX_EQ_LOAD_LN23_CURRENT_KEEP    0xE3u
+#define DPRX_EQ_LOAD_LN23_CURRENT_FIXED   0x00u
+#define DPRX_EQ_LOAD_LN23_CURRENT_GBPS2_7 0x00u
+#define DPRX_EQ_LOAD_LN23_CURRENT_GBPS5   0x08u
+#define DPRX_EQ_LOAD_LN23_CURRENT_GBPS8   0x0Cu
+/*
+ * P1A.26.bias (RW bits 1:0): bias options; bit 0 belief: constant-gain bias of the linear equalizer
+ */
+#define P1A_26_BIAS_REG              P1A_26_REG
+#define P1A_26_BIAS_MASK             0x03u
+#define P1A_26_BIAS_SHIFT            0
+#define P1A_26_BIAS_WIDTH            2
+#define P1A_26_BIAS_WR_OK            1
+#define P1A_26_BIAS_KEEP             0xFCu
+#define P1A_26_BIAS_FIXED            0x00u
+#define DPRX_EQ_LOAD_LN23_BIAS_REG   P1A_26_REG
+#define DPRX_EQ_LOAD_LN23_BIAS_MASK  0x03u
+#define DPRX_EQ_LOAD_LN23_BIAS_SHIFT 0
+#define DPRX_EQ_LOAD_LN23_BIAS_WIDTH 2
+#define DPRX_EQ_LOAD_LN23_BIAS_WR_OK 1
+#define DPRX_EQ_LOAD_LN23_BIAS_KEEP  0xFCu
+#define DPRX_EQ_LOAD_LN23_BIAS_FIXED 0x00u
 
-/* ---- P1A_28 (P1A.28) DPRX_ANA_CTRL: page 1A 0x1A28 */
-#define P1A_28_REG                0x1A28u
-#define P1A_28_NOKEEP_MASK        0x00u
-#define P1A_28_NOWR_MASK          0x00u
-#define P1A_28_W1C_MASK           0x00u
-#define P1A_28_FIXED              0x00u
-#define DPRX_ANA_CTRL_REG         0x1A28u
-#define DPRX_ANA_CTRL_NOKEEP_MASK 0x00u
-#define DPRX_ANA_CTRL_NOWR_MASK   0x00u
-#define DPRX_ANA_CTRL_W1C_MASK    0x00u
-#define DPRX_ANA_CTRL_FIXED       0x00u
-/* P1A.28.ctrl (RW bits 7:0): ctrl */
-#define P1A_28_CTRL_REG          P1A_28_REG
-#define P1A_28_CTRL_MASK         0xFFu
-#define P1A_28_CTRL_SHIFT        0
-#define P1A_28_CTRL_WIDTH        8
-#define P1A_28_CTRL_WR_OK        1
-#define P1A_28_CTRL_KEEP         0x00u
-#define P1A_28_CTRL_FIXED        0x00u
-#define DPRX_ANA_CTRL_CTRL_REG   P1A_28_REG
-#define DPRX_ANA_CTRL_CTRL_MASK  0xFFu
-#define DPRX_ANA_CTRL_CTRL_SHIFT 0
-#define DPRX_ANA_CTRL_CTRL_WIDTH 8
-#define DPRX_ANA_CTRL_CTRL_WR_OK 1
-#define DPRX_ANA_CTRL_CTRL_KEEP  0x00u
-#define DPRX_ANA_CTRL_CTRL_FIXED 0x00u
+/* ---- P1A_28 (P1A.28) DPRX_PHASE_ROT: page 1A 0x1A28 */
+#define P1A_28_REG                 0x1A28u
+#define P1A_28_NOKEEP_MASK         0x00u
+#define P1A_28_NOWR_MASK           0x00u
+#define P1A_28_W1C_MASK            0x00u
+#define P1A_28_FIXED               0x00u
+#define DPRX_PHASE_ROT_REG         0x1A28u
+#define DPRX_PHASE_ROT_NOKEEP_MASK 0x00u
+#define DPRX_PHASE_ROT_NOWR_MASK   0x00u
+#define DPRX_PHASE_ROT_W1C_MASK    0x00u
+#define DPRX_PHASE_ROT_FIXED       0x00u
+/* P1A.28.eye_on (RW bits 7:7): eye monitor on */
+#define P1A_28_EYE_ON_REG           P1A_28_REG
+#define P1A_28_EYE_ON_MASK          0x80u
+#define P1A_28_EYE_ON_SHIFT         7
+#define P1A_28_EYE_ON_WIDTH         1
+#define P1A_28_EYE_ON_WR_OK         1
+#define P1A_28_EYE_ON_KEEP          0x7Fu
+#define P1A_28_EYE_ON_FIXED         0x00u
+#define DPRX_PHASE_ROT_EYE_ON_REG   P1A_28_REG
+#define DPRX_PHASE_ROT_EYE_ON_MASK  0x80u
+#define DPRX_PHASE_ROT_EYE_ON_SHIFT 7
+#define DPRX_PHASE_ROT_EYE_ON_WIDTH 1
+#define DPRX_PHASE_ROT_EYE_ON_WR_OK 1
+#define DPRX_PHASE_ROT_EYE_ON_KEEP  0x7Fu
+#define DPRX_PHASE_ROT_EYE_ON_FIXED 0x00u
+/* P1A.28.rot_i_on (RW bits 6:6): phase rotator of the data clock on */
+#define P1A_28_ROT_I_ON_REG           P1A_28_REG
+#define P1A_28_ROT_I_ON_MASK          0x40u
+#define P1A_28_ROT_I_ON_SHIFT         6
+#define P1A_28_ROT_I_ON_WIDTH         1
+#define P1A_28_ROT_I_ON_WR_OK         1
+#define P1A_28_ROT_I_ON_KEEP          0xBFu
+#define P1A_28_ROT_I_ON_FIXED         0x00u
+#define DPRX_PHASE_ROT_ROT_I_ON_REG   P1A_28_REG
+#define DPRX_PHASE_ROT_ROT_I_ON_MASK  0x40u
+#define DPRX_PHASE_ROT_ROT_I_ON_SHIFT 6
+#define DPRX_PHASE_ROT_ROT_I_ON_WIDTH 1
+#define DPRX_PHASE_ROT_ROT_I_ON_WR_OK 1
+#define DPRX_PHASE_ROT_ROT_I_ON_KEEP  0xBFu
+#define DPRX_PHASE_ROT_ROT_I_ON_FIXED 0x00u
+/* P1A.28.rot_offset (RW bits 5:5): offset slicers run on the rotated clock */
+#define P1A_28_ROT_OFFSET_REG           P1A_28_REG
+#define P1A_28_ROT_OFFSET_MASK          0x20u
+#define P1A_28_ROT_OFFSET_SHIFT         5
+#define P1A_28_ROT_OFFSET_WIDTH         1
+#define P1A_28_ROT_OFFSET_WR_OK         1
+#define P1A_28_ROT_OFFSET_KEEP          0xDFu
+#define P1A_28_ROT_OFFSET_FIXED         0x00u
+#define DPRX_PHASE_ROT_ROT_OFFSET_REG   P1A_28_REG
+#define DPRX_PHASE_ROT_ROT_OFFSET_MASK  0x20u
+#define DPRX_PHASE_ROT_ROT_OFFSET_SHIFT 5
+#define DPRX_PHASE_ROT_ROT_OFFSET_WIDTH 1
+#define DPRX_PHASE_ROT_ROT_OFFSET_WR_OK 1
+#define DPRX_PHASE_ROT_ROT_OFFSET_KEEP  0xDFu
+#define DPRX_PHASE_ROT_ROT_OFFSET_FIXED 0x00u
+/* P1A.28.rot_q_on (RW bits 4:4): phase rotator of the edge clock on */
+#define P1A_28_ROT_Q_ON_REG           P1A_28_REG
+#define P1A_28_ROT_Q_ON_MASK          0x10u
+#define P1A_28_ROT_Q_ON_SHIFT         4
+#define P1A_28_ROT_Q_ON_WIDTH         1
+#define P1A_28_ROT_Q_ON_WR_OK         1
+#define P1A_28_ROT_Q_ON_KEEP          0xEFu
+#define P1A_28_ROT_Q_ON_FIXED         0x00u
+#define DPRX_PHASE_ROT_ROT_Q_ON_REG   P1A_28_REG
+#define DPRX_PHASE_ROT_ROT_Q_ON_MASK  0x10u
+#define DPRX_PHASE_ROT_ROT_Q_ON_SHIFT 4
+#define DPRX_PHASE_ROT_ROT_Q_ON_WIDTH 1
+#define DPRX_PHASE_ROT_ROT_Q_ON_WR_OK 1
+#define DPRX_PHASE_ROT_ROT_Q_ON_KEEP  0xEFu
+#define DPRX_PHASE_ROT_ROT_Q_ON_FIXED 0x00u
+/* P1A.28.phase (RW bits 3:0): phase select of the rotators; used with a rotator on */
+#define P1A_28_PHASE_REG           P1A_28_REG
+#define P1A_28_PHASE_MASK          0x0Fu
+#define P1A_28_PHASE_SHIFT         0
+#define P1A_28_PHASE_WIDTH         4
+#define P1A_28_PHASE_WR_OK         1
+#define P1A_28_PHASE_KEEP          0xF0u
+#define P1A_28_PHASE_FIXED         0x00u
+#define DPRX_PHASE_ROT_PHASE_REG   P1A_28_REG
+#define DPRX_PHASE_ROT_PHASE_MASK  0x0Fu
+#define DPRX_PHASE_ROT_PHASE_SHIFT 0
+#define DPRX_PHASE_ROT_PHASE_WIDTH 4
+#define DPRX_PHASE_ROT_PHASE_WR_OK 1
+#define DPRX_PHASE_ROT_PHASE_KEEP  0xF0u
+#define DPRX_PHASE_ROT_PHASE_FIXED 0x00u
 
 /* ---- P1A_29 (P1A.29) DPRX_EQ_LOAD: page 1A 0x1A29 */
 #define P1A_29_REG               0x1A29u
@@ -40766,36 +41909,48 @@
 #define DPRX_EQ_LOAD_NOWR_MASK   0x02u
 #define DPRX_EQ_LOAD_W1C_MASK    0x00u
 #define DPRX_EQ_LOAD_FIXED       0x00u
-/* P1A.29.load (RW bits 7:5): load */
-#define P1A_29_LOAD_REG         P1A_29_REG
-#define P1A_29_LOAD_MASK        0xE0u
-#define P1A_29_LOAD_SHIFT       5
-#define P1A_29_LOAD_WIDTH       3
-#define P1A_29_LOAD_WR_OK       1
-#define P1A_29_LOAD_KEEP        0x1Du
-#define P1A_29_LOAD_FIXED       0x00u
-#define DPRX_EQ_LOAD_LOAD_REG   P1A_29_REG
-#define DPRX_EQ_LOAD_LOAD_MASK  0xE0u
-#define DPRX_EQ_LOAD_LOAD_SHIFT 5
-#define DPRX_EQ_LOAD_LOAD_WIDTH 3
-#define DPRX_EQ_LOAD_LOAD_WR_OK 1
-#define DPRX_EQ_LOAD_LOAD_KEEP  0x1Du
-#define DPRX_EQ_LOAD_LOAD_FIXED 0x00u
-/* P1A.29.current (RW bits 4:2): current */
-#define P1A_29_CURRENT_REG         P1A_29_REG
-#define P1A_29_CURRENT_MASK        0x1Cu
-#define P1A_29_CURRENT_SHIFT       2
-#define P1A_29_CURRENT_WIDTH       3
-#define P1A_29_CURRENT_WR_OK       1
-#define P1A_29_CURRENT_KEEP        0xE1u
-#define P1A_29_CURRENT_FIXED       0x00u
-#define DPRX_EQ_LOAD_CURRENT_REG   P1A_29_REG
-#define DPRX_EQ_LOAD_CURRENT_MASK  0x1Cu
-#define DPRX_EQ_LOAD_CURRENT_SHIFT 2
-#define DPRX_EQ_LOAD_CURRENT_WIDTH 3
-#define DPRX_EQ_LOAD_CURRENT_WR_OK 1
-#define DPRX_EQ_LOAD_CURRENT_KEEP  0xE1u
-#define DPRX_EQ_LOAD_CURRENT_FIXED 0x00u
+/* P1A.29.load (RW bits 7:5): load of the linear equalizer, by lane rate */
+#define P1A_29_LOAD_REG           P1A_29_REG
+#define P1A_29_LOAD_MASK          0xE0u
+#define P1A_29_LOAD_SHIFT         5
+#define P1A_29_LOAD_WIDTH         3
+#define P1A_29_LOAD_WR_OK         1
+#define P1A_29_LOAD_KEEP          0x1Du
+#define P1A_29_LOAD_FIXED         0x00u
+#define P1A_29_LOAD_GBPS8         0x00u
+#define P1A_29_LOAD_GBPS5         0x20u
+#define P1A_29_LOAD_GBPS2_7       0x60u
+#define DPRX_EQ_LOAD_LOAD_REG     P1A_29_REG
+#define DPRX_EQ_LOAD_LOAD_MASK    0xE0u
+#define DPRX_EQ_LOAD_LOAD_SHIFT   5
+#define DPRX_EQ_LOAD_LOAD_WIDTH   3
+#define DPRX_EQ_LOAD_LOAD_WR_OK   1
+#define DPRX_EQ_LOAD_LOAD_KEEP    0x1Du
+#define DPRX_EQ_LOAD_LOAD_FIXED   0x00u
+#define DPRX_EQ_LOAD_LOAD_GBPS8   0x00u
+#define DPRX_EQ_LOAD_LOAD_GBPS5   0x20u
+#define DPRX_EQ_LOAD_LOAD_GBPS2_7 0x60u
+/* P1A.29.current (RW bits 4:2): current of the linear equalizer, by lane rate */
+#define P1A_29_CURRENT_REG           P1A_29_REG
+#define P1A_29_CURRENT_MASK          0x1Cu
+#define P1A_29_CURRENT_SHIFT         2
+#define P1A_29_CURRENT_WIDTH         3
+#define P1A_29_CURRENT_WR_OK         1
+#define P1A_29_CURRENT_KEEP          0xE1u
+#define P1A_29_CURRENT_FIXED         0x00u
+#define P1A_29_CURRENT_GBPS2_7       0x00u
+#define P1A_29_CURRENT_GBPS5         0x08u
+#define P1A_29_CURRENT_GBPS8         0x0Cu
+#define DPRX_EQ_LOAD_CURRENT_REG     P1A_29_REG
+#define DPRX_EQ_LOAD_CURRENT_MASK    0x1Cu
+#define DPRX_EQ_LOAD_CURRENT_SHIFT   2
+#define DPRX_EQ_LOAD_CURRENT_WIDTH   3
+#define DPRX_EQ_LOAD_CURRENT_WR_OK   1
+#define DPRX_EQ_LOAD_CURRENT_KEEP    0xE1u
+#define DPRX_EQ_LOAD_CURRENT_FIXED   0x00u
+#define DPRX_EQ_LOAD_CURRENT_GBPS2_7 0x00u
+#define DPRX_EQ_LOAD_CURRENT_GBPS5   0x08u
+#define DPRX_EQ_LOAD_CURRENT_GBPS8   0x0Cu
 /* P1A.29.rsv1_1 (RSV bits 1:1): reserved */
 #define P1A_29_RSV1_1_REG         P1A_29_REG
 #define P1A_29_RSV1_1_MASK        0x02u
@@ -40805,7 +41960,7 @@
 #define DPRX_EQ_LOAD_RSV1_1_MASK  0x02u
 #define DPRX_EQ_LOAD_RSV1_1_SHIFT 1
 #define DPRX_EQ_LOAD_RSV1_1_WIDTH 1
-/* P1A.29.lpf_bias (RW bits 0:0): lpf_bias */
+/* P1A.29.lpf_bias (RW bits 0:0): filter in the local bias on */
 #define P1A_29_LPF_BIAS_REG         P1A_29_REG
 #define P1A_29_LPF_BIAS_MASK        0x01u
 #define P1A_29_LPF_BIAS_SHIFT       0
@@ -40856,21 +42011,37 @@
 #define DPRX_CDR_LOOP_RSV3_3_MASK  0x08u
 #define DPRX_CDR_LOOP_RSV3_3_SHIFT 3
 #define DPRX_CDR_LOOP_RSV3_3_WIDTH 1
-/* P1A.2A.res (RW bits 2:0): res */
-#define P1A_2A_RES_REG          P1A_2A_REG
-#define P1A_2A_RES_MASK         0x07u
-#define P1A_2A_RES_SHIFT        0
-#define P1A_2A_RES_WIDTH        3
-#define P1A_2A_RES_WR_OK        1
-#define P1A_2A_RES_KEEP         0xF0u
-#define P1A_2A_RES_FIXED        0x00u
-#define DPRX_CDR_LOOP_RES_REG   P1A_2A_REG
-#define DPRX_CDR_LOOP_RES_MASK  0x07u
-#define DPRX_CDR_LOOP_RES_SHIFT 0
-#define DPRX_CDR_LOOP_RES_WIDTH 3
-#define DPRX_CDR_LOOP_RES_WR_OK 1
-#define DPRX_CDR_LOOP_RES_KEEP  0xF0u
-#define DPRX_CDR_LOOP_RES_FIXED 0x00u
+/* P1A.2A.res (RW bits 2:0): loop resistor of the clock recovery */
+#define P1A_2A_RES_REG           P1A_2A_REG
+#define P1A_2A_RES_MASK          0x07u
+#define P1A_2A_RES_SHIFT         0
+#define P1A_2A_RES_WIDTH         3
+#define P1A_2A_RES_WR_OK         1
+#define P1A_2A_RES_KEEP          0xF0u
+#define P1A_2A_RES_FIXED         0x00u
+#define P1A_2A_RES_OHM500        0x00u
+#define P1A_2A_RES_KOHM1         0x01u
+#define P1A_2A_RES_KOHM2         0x02u
+#define P1A_2A_RES_KOHM4         0x03u
+#define P1A_2A_RES_KOHM5         0x04u
+#define P1A_2A_RES_KOHM6         0x05u
+#define P1A_2A_RES_KOHM8         0x06u
+#define P1A_2A_RES_KOHM10        0x07u
+#define DPRX_CDR_LOOP_RES_REG    P1A_2A_REG
+#define DPRX_CDR_LOOP_RES_MASK   0x07u
+#define DPRX_CDR_LOOP_RES_SHIFT  0
+#define DPRX_CDR_LOOP_RES_WIDTH  3
+#define DPRX_CDR_LOOP_RES_WR_OK  1
+#define DPRX_CDR_LOOP_RES_KEEP   0xF0u
+#define DPRX_CDR_LOOP_RES_FIXED  0x00u
+#define DPRX_CDR_LOOP_RES_OHM500 0x00u
+#define DPRX_CDR_LOOP_RES_KOHM1  0x01u
+#define DPRX_CDR_LOOP_RES_KOHM2  0x02u
+#define DPRX_CDR_LOOP_RES_KOHM4  0x03u
+#define DPRX_CDR_LOOP_RES_KOHM5  0x04u
+#define DPRX_CDR_LOOP_RES_KOHM6  0x05u
+#define DPRX_CDR_LOOP_RES_KOHM8  0x06u
+#define DPRX_CDR_LOOP_RES_KOHM10 0x07u
 
 /* ---- P1A_2C (P1A.2C) DPRX_COMMON_MODE: page 1A 0x1A2C */
 #define P1A_2C_REG                   0x1A2Cu
@@ -40892,7 +42063,7 @@
 #define DPRX_COMMON_MODE_RSV7_5_MASK  0xE0u
 #define DPRX_COMMON_MODE_RSV7_5_SHIFT 5
 #define DPRX_COMMON_MODE_RSV7_5_WIDTH 3
-/* P1A.2C.ln13 (RW bits 4:2): ln13 */
+/* P1A.2C.ln13 (RW bits 4:2): common mode voltage of physical lanes 1 and 3 */
 #define P1A_2C_LN13_REG             P1A_2C_REG
 #define P1A_2C_LN13_MASK            0x1Cu
 #define P1A_2C_LN13_SHIFT           2
@@ -40900,6 +42071,14 @@
 #define P1A_2C_LN13_WR_OK           1
 #define P1A_2C_LN13_KEEP            0x03u
 #define P1A_2C_LN13_FIXED           0x00u
+#define P1A_2C_LN13_MV850           0x00u
+#define P1A_2C_LN13_MV800           0x04u
+#define P1A_2C_LN13_MV750           0x08u
+#define P1A_2C_LN13_MV700           0x0Cu
+#define P1A_2C_LN13_MV650           0x10u
+#define P1A_2C_LN13_MV600           0x14u
+#define P1A_2C_LN13_MV550           0x18u
+#define P1A_2C_LN13_MV500           0x1Cu
 #define DPRX_COMMON_MODE_LN13_REG   P1A_2C_REG
 #define DPRX_COMMON_MODE_LN13_MASK  0x1Cu
 #define DPRX_COMMON_MODE_LN13_SHIFT 2
@@ -40907,7 +42086,18 @@
 #define DPRX_COMMON_MODE_LN13_WR_OK 1
 #define DPRX_COMMON_MODE_LN13_KEEP  0x03u
 #define DPRX_COMMON_MODE_LN13_FIXED 0x00u
-/* P1A.2C.ln02 (RW bits 1:0): ln02 */
+#define DPRX_COMMON_MODE_LN13_MV850 0x00u
+#define DPRX_COMMON_MODE_LN13_MV800 0x04u
+#define DPRX_COMMON_MODE_LN13_MV750 0x08u
+#define DPRX_COMMON_MODE_LN13_MV700 0x0Cu
+#define DPRX_COMMON_MODE_LN13_MV650 0x10u
+#define DPRX_COMMON_MODE_LN13_MV600 0x14u
+#define DPRX_COMMON_MODE_LN13_MV550 0x18u
+#define DPRX_COMMON_MODE_LN13_MV500 0x1Cu
+/*
+ * P1A.2C.ln02 (RW bits 1:0): common mode voltage of physical lanes 0 and 2: code 0-3 = 200, 250,
+ * 300, 350 mV below the supply
+ */
 #define P1A_2C_LN02_REG             P1A_2C_REG
 #define P1A_2C_LN02_MASK            0x03u
 #define P1A_2C_LN02_SHIFT           0
@@ -40934,7 +42124,10 @@
 #define DPRX_LANE_LDO_NOWR_MASK   0x00u
 #define DPRX_LANE_LDO_W1C_MASK    0x00u
 #define DPRX_LANE_LDO_FIXED       0x00u
-/* P1A.30.pump_b (RW bits 7:6): pump_b */
+/*
+ * P1A.30.pump_b (RW bits 7:6): charge pump of the second pair: bit 1 half current, bit 0 both
+ * halves on
+ */
 #define P1A_30_PUMP_B_REG          P1A_30_REG
 #define P1A_30_PUMP_B_MASK         0xC0u
 #define P1A_30_PUMP_B_SHIFT        6
@@ -40949,7 +42142,7 @@
 #define DPRX_LANE_LDO_PUMP_B_WR_OK 1
 #define DPRX_LANE_LDO_PUMP_B_KEEP  0x3Fu
 #define DPRX_LANE_LDO_PUMP_B_FIXED 0x00u
-/* P1A.30.on_b (RW bits 5:5): on_b */
+/* P1A.30.on_b (RW bits 5:5): supply regulator of the second pair on */
 #define P1A_30_ON_B_REG          P1A_30_REG
 #define P1A_30_ON_B_MASK         0x20u
 #define P1A_30_ON_B_SHIFT        5
@@ -40964,7 +42157,7 @@
 #define DPRX_LANE_LDO_ON_B_WR_OK 1
 #define DPRX_LANE_LDO_ON_B_KEEP  0xDFu
 #define DPRX_LANE_LDO_ON_B_FIXED 0x00u
-/* P1A.30.ref_b (RW bits 4:4): ref_b */
+/* P1A.30.ref_b (RW bits 4:4): reference of the second regulator follows the analog one */
 #define P1A_30_REF_B_REG          P1A_30_REG
 #define P1A_30_REF_B_MASK         0x10u
 #define P1A_30_REF_B_SHIFT        4
@@ -40979,7 +42172,10 @@
 #define DPRX_LANE_LDO_REF_B_WR_OK 1
 #define DPRX_LANE_LDO_REF_B_KEEP  0xEFu
 #define DPRX_LANE_LDO_REF_B_FIXED 0x00u
-/* P1A.30.pump_a (RW bits 3:2): pump_a */
+/*
+ * P1A.30.pump_a (RW bits 3:2): charge pump of the first pair: bit 1 half current, bit 0 both halves
+ * on
+ */
 #define P1A_30_PUMP_A_REG          P1A_30_REG
 #define P1A_30_PUMP_A_MASK         0x0Cu
 #define P1A_30_PUMP_A_SHIFT        2
@@ -40994,7 +42190,7 @@
 #define DPRX_LANE_LDO_PUMP_A_WR_OK 1
 #define DPRX_LANE_LDO_PUMP_A_KEEP  0xF3u
 #define DPRX_LANE_LDO_PUMP_A_FIXED 0x00u
-/* P1A.30.on_a (RW bits 1:1): on_a */
+/* P1A.30.on_a (RW bits 1:1): supply regulator of the first pair on */
 #define P1A_30_ON_A_REG          P1A_30_REG
 #define P1A_30_ON_A_MASK         0x02u
 #define P1A_30_ON_A_SHIFT        1
@@ -41009,7 +42205,7 @@
 #define DPRX_LANE_LDO_ON_A_WR_OK 1
 #define DPRX_LANE_LDO_ON_A_KEEP  0xFDu
 #define DPRX_LANE_LDO_ON_A_FIXED 0x00u
-/* P1A.30.ref_a (RW bits 0:0): ref_a */
+/* P1A.30.ref_a (RW bits 0:0): reference of the first regulator follows the analog one */
 #define P1A_30_REF_A_REG          P1A_30_REG
 #define P1A_30_REF_A_MASK         0x01u
 #define P1A_30_REF_A_SHIFT        0
@@ -41137,7 +42333,10 @@
 #define DPRX_OFFSET_CAL_RSV7_7_MASK  0x80u
 #define DPRX_OFFSET_CAL_RSV7_7_SHIFT 7
 #define DPRX_OFFSET_CAL_RSV7_7_WIDTH 1
-/* P1C.26.hand_ln2 (RW bits 6:6): hand_ln2 */
+/*
+ * P1C.26.hand_ln2 (RW bits 6:6): calibration of lane 2 started by this register, not by the analog
+ * part
+ */
 #define P1C_26_HAND_LN2_REG            P1C_26_REG
 #define P1C_26_HAND_LN2_MASK           0x40u
 #define P1C_26_HAND_LN2_SHIFT          6
@@ -41152,7 +42351,10 @@
 #define DPRX_OFFSET_CAL_HAND_LN2_WR_OK 1
 #define DPRX_OFFSET_CAL_HAND_LN2_KEEP  0x3Fu
 #define DPRX_OFFSET_CAL_HAND_LN2_FIXED 0x00u
-/* P1C.26.hand_ln0 (RW bits 5:5): hand_ln0 */
+/*
+ * P1C.26.hand_ln0 (RW bits 5:5): calibration of lane 0 started by this register, not by the analog
+ * part
+ */
 #define P1C_26_HAND_LN0_REG            P1C_26_REG
 #define P1C_26_HAND_LN0_MASK           0x20u
 #define P1C_26_HAND_LN0_SHIFT          5
@@ -41190,6 +42392,8 @@
 #define P1C_26_ON_WR_OK          1
 #define P1C_26_ON_KEEP           0x70u
 #define P1C_26_ON_FIXED          0x00u
+#define P1C_26_ON_NONE           0x00u
+#define P1C_26_ON_ALL            0x0Fu
 #define DPRX_OFFSET_CAL_ON_REG   P1C_26_REG
 #define DPRX_OFFSET_CAL_ON_MASK  0x0Fu
 #define DPRX_OFFSET_CAL_ON_SHIFT 0
@@ -41197,60 +42401,111 @@
 #define DPRX_OFFSET_CAL_ON_WR_OK 1
 #define DPRX_OFFSET_CAL_ON_KEEP  0x70u
 #define DPRX_OFFSET_CAL_ON_FIXED 0x00u
+#define DPRX_OFFSET_CAL_ON_NONE  0x00u
+#define DPRX_OFFSET_CAL_ON_ALL   0x0Fu
 
-/* ---- P1C_27 (P1C.27) DPRX_OFFSET_TIME_LN0: page 1C 0x1C27 */
-#define P1C_27_REG                       0x1C27u
-#define P1C_27_NOKEEP_MASK               0x00u
-#define P1C_27_NOWR_MASK                 0x00u
-#define P1C_27_W1C_MASK                  0x00u
-#define P1C_27_FIXED                     0x00u
-#define DPRX_OFFSET_TIME_LN0_REG         0x1C27u
-#define DPRX_OFFSET_TIME_LN0_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_TIME_LN0_NOWR_MASK   0x00u
-#define DPRX_OFFSET_TIME_LN0_W1C_MASK    0x00u
-#define DPRX_OFFSET_TIME_LN0_FIXED       0x00u
-/* P1C.27.time (RW bits 7:0): time */
-#define P1C_27_TIME_REG                 P1C_27_REG
-#define P1C_27_TIME_MASK                0xFFu
-#define P1C_27_TIME_SHIFT               0
-#define P1C_27_TIME_WIDTH               8
-#define P1C_27_TIME_WR_OK               1
-#define P1C_27_TIME_KEEP                0x00u
-#define P1C_27_TIME_FIXED               0x00u
-#define DPRX_OFFSET_TIME_LN0_TIME_REG   P1C_27_REG
-#define DPRX_OFFSET_TIME_LN0_TIME_MASK  0xFFu
-#define DPRX_OFFSET_TIME_LN0_TIME_SHIFT 0
-#define DPRX_OFFSET_TIME_LN0_TIME_WIDTH 8
-#define DPRX_OFFSET_TIME_LN0_TIME_WR_OK 1
-#define DPRX_OFFSET_TIME_LN0_TIME_KEEP  0x00u
-#define DPRX_OFFSET_TIME_LN0_TIME_FIXED 0x00u
+/* ---- P1C_27 (P1C.27) DPRX_OFFSET_LE_LN0: page 1C 0x1C27 */
+#define P1C_27_REG                     0x1C27u
+#define P1C_27_NOKEEP_MASK             0x80u
+#define P1C_27_NOWR_MASK               0x80u
+#define P1C_27_W1C_MASK                0x00u
+#define P1C_27_FIXED                   0x00u
+#define DPRX_OFFSET_LE_LN0_REG         0x1C27u
+#define DPRX_OFFSET_LE_LN0_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_LE_LN0_NOWR_MASK   0x80u
+#define DPRX_OFFSET_LE_LN0_W1C_MASK    0x00u
+#define DPRX_OFFSET_LE_LN0_FIXED       0x00u
+/* P1C.27.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_27_RSV7_7_REG               P1C_27_REG
+#define P1C_27_RSV7_7_MASK              0x80u
+#define P1C_27_RSV7_7_SHIFT             7
+#define P1C_27_RSV7_7_WIDTH             1
+#define DPRX_OFFSET_LE_LN0_RSV7_7_REG   P1C_27_REG
+#define DPRX_OFFSET_LE_LN0_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_LE_LN0_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_LE_LN0_RSV7_7_WIDTH 1
+/* P1C.27.delay (RW bits 6:5): delay of the calibration, unit not known */
+#define P1C_27_DELAY_REG               P1C_27_REG
+#define P1C_27_DELAY_MASK              0x60u
+#define P1C_27_DELAY_SHIFT             5
+#define P1C_27_DELAY_WIDTH             2
+#define P1C_27_DELAY_WR_OK             1
+#define P1C_27_DELAY_KEEP              0x1Fu
+#define P1C_27_DELAY_FIXED             0x00u
+#define DPRX_OFFSET_LE_LN0_DELAY_REG   P1C_27_REG
+#define DPRX_OFFSET_LE_LN0_DELAY_MASK  0x60u
+#define DPRX_OFFSET_LE_LN0_DELAY_SHIFT 5
+#define DPRX_OFFSET_LE_LN0_DELAY_WIDTH 2
+#define DPRX_OFFSET_LE_LN0_DELAY_WR_OK 1
+#define DPRX_OFFSET_LE_LN0_DELAY_KEEP  0x1Fu
+#define DPRX_OFFSET_LE_LN0_DELAY_FIXED 0x00u
+/*
+ * P1C.27.code (RW bits 4:0): offset code of the linear equalizer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_27_CODE_REG               P1C_27_REG
+#define P1C_27_CODE_MASK              0x1Fu
+#define P1C_27_CODE_SHIFT             0
+#define P1C_27_CODE_WIDTH             5
+#define P1C_27_CODE_WR_OK             1
+#define P1C_27_CODE_KEEP              0x60u
+#define P1C_27_CODE_FIXED             0x00u
+#define P1C_27_CODE_MID               0x10u
+#define DPRX_OFFSET_LE_LN0_CODE_REG   P1C_27_REG
+#define DPRX_OFFSET_LE_LN0_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_LE_LN0_CODE_SHIFT 0
+#define DPRX_OFFSET_LE_LN0_CODE_WIDTH 5
+#define DPRX_OFFSET_LE_LN0_CODE_WR_OK 1
+#define DPRX_OFFSET_LE_LN0_CODE_KEEP  0x60u
+#define DPRX_OFFSET_LE_LN0_CODE_FIXED 0x00u
+#define DPRX_OFFSET_LE_LN0_CODE_MID   0x10u
 
-/* ---- P1C_28 (P1C.28) DPRX_OFFSET_STEP_LN0: page 1C 0x1C28 */
+/* ---- P1C_28 (P1C.28) DPRX_OFFSET_EVEN_LN0: page 1C 0x1C28 */
 #define P1C_28_REG                       0x1C28u
 #define P1C_28_NOKEEP_MASK               0x00u
 #define P1C_28_NOWR_MASK                 0x00u
 #define P1C_28_W1C_MASK                  0x00u
 #define P1C_28_FIXED                     0x00u
-#define DPRX_OFFSET_STEP_LN0_REG         0x1C28u
-#define DPRX_OFFSET_STEP_LN0_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_STEP_LN0_NOWR_MASK   0x00u
-#define DPRX_OFFSET_STEP_LN0_W1C_MASK    0x00u
-#define DPRX_OFFSET_STEP_LN0_FIXED       0x00u
-/* P1C.28.step (RW bits 7:0): step */
-#define P1C_28_STEP_REG                 P1C_28_REG
-#define P1C_28_STEP_MASK                0xFFu
-#define P1C_28_STEP_SHIFT               0
-#define P1C_28_STEP_WIDTH               8
-#define P1C_28_STEP_WR_OK               1
-#define P1C_28_STEP_KEEP                0x00u
-#define P1C_28_STEP_FIXED               0x00u
-#define DPRX_OFFSET_STEP_LN0_STEP_REG   P1C_28_REG
-#define DPRX_OFFSET_STEP_LN0_STEP_MASK  0xFFu
-#define DPRX_OFFSET_STEP_LN0_STEP_SHIFT 0
-#define DPRX_OFFSET_STEP_LN0_STEP_WIDTH 8
-#define DPRX_OFFSET_STEP_LN0_STEP_WR_OK 1
-#define DPRX_OFFSET_STEP_LN0_STEP_KEEP  0x00u
-#define DPRX_OFFSET_STEP_LN0_STEP_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN0_REG         0x1C28u
+#define DPRX_OFFSET_EVEN_LN0_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_EVEN_LN0_NOWR_MASK   0x00u
+#define DPRX_OFFSET_EVEN_LN0_W1C_MASK    0x00u
+#define DPRX_OFFSET_EVEN_LN0_FIXED       0x00u
+/* P1C.28.sel (RW bits 7:5): selection of the calibration, codes not known */
+#define P1C_28_SEL_REG                 P1C_28_REG
+#define P1C_28_SEL_MASK                0xE0u
+#define P1C_28_SEL_SHIFT               5
+#define P1C_28_SEL_WIDTH               3
+#define P1C_28_SEL_WR_OK               1
+#define P1C_28_SEL_KEEP                0x1Fu
+#define P1C_28_SEL_FIXED               0x00u
+#define DPRX_OFFSET_EVEN_LN0_SEL_REG   P1C_28_REG
+#define DPRX_OFFSET_EVEN_LN0_SEL_MASK  0xE0u
+#define DPRX_OFFSET_EVEN_LN0_SEL_SHIFT 5
+#define DPRX_OFFSET_EVEN_LN0_SEL_WIDTH 3
+#define DPRX_OFFSET_EVEN_LN0_SEL_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN0_SEL_KEEP  0x1Fu
+#define DPRX_OFFSET_EVEN_LN0_SEL_FIXED 0x00u
+/*
+ * P1C.28.code (RW bits 4:0): offset code of the even data slicer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_28_CODE_REG                 P1C_28_REG
+#define P1C_28_CODE_MASK                0x1Fu
+#define P1C_28_CODE_SHIFT               0
+#define P1C_28_CODE_WIDTH               5
+#define P1C_28_CODE_WR_OK               1
+#define P1C_28_CODE_KEEP                0xE0u
+#define P1C_28_CODE_FIXED               0x00u
+#define P1C_28_CODE_MID                 0x0Fu
+#define DPRX_OFFSET_EVEN_LN0_CODE_REG   P1C_28_REG
+#define DPRX_OFFSET_EVEN_LN0_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_EVEN_LN0_CODE_SHIFT 0
+#define DPRX_OFFSET_EVEN_LN0_CODE_WIDTH 5
+#define DPRX_OFFSET_EVEN_LN0_CODE_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN0_CODE_KEEP  0xE0u
+#define DPRX_OFFSET_EVEN_LN0_CODE_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN0_CODE_MID   0x0Fu
 
 /* ---- P1C_2E (P1C.2E) DPRX_OFFSET_RANGE_LN0: page 1C 0x1C2E */
 #define P1C_2E_REG                        0x1C2Eu
@@ -41272,7 +42527,7 @@
 #define DPRX_OFFSET_RANGE_LN0_RSV7_7_MASK  0x80u
 #define DPRX_OFFSET_RANGE_LN0_RSV7_7_SHIFT 7
 #define DPRX_OFFSET_RANGE_LN0_RSV7_7_WIDTH 1
-/* P1C.2E.range (RW bits 6:0): range */
+/* P1C.2E.range (RW bits 6:0): one bit per slicer the calibration of lane 0 covers */
 #define P1C_2E_RANGE_REG                  P1C_2E_REG
 #define P1C_2E_RANGE_MASK                 0x7Fu
 #define P1C_2E_RANGE_SHIFT                0
@@ -41280,6 +42535,7 @@
 #define P1C_2E_RANGE_WR_OK                1
 #define P1C_2E_RANGE_KEEP                 0x00u
 #define P1C_2E_RANGE_FIXED                0x00u
+#define P1C_2E_RANGE_ALL                  0x7Fu
 #define DPRX_OFFSET_RANGE_LN0_RANGE_REG   P1C_2E_REG
 #define DPRX_OFFSET_RANGE_LN0_RANGE_MASK  0x7Fu
 #define DPRX_OFFSET_RANGE_LN0_RANGE_SHIFT 0
@@ -41287,60 +42543,110 @@
 #define DPRX_OFFSET_RANGE_LN0_RANGE_WR_OK 1
 #define DPRX_OFFSET_RANGE_LN0_RANGE_KEEP  0x00u
 #define DPRX_OFFSET_RANGE_LN0_RANGE_FIXED 0x00u
+#define DPRX_OFFSET_RANGE_LN0_RANGE_ALL   0x7Fu
 
-/* ---- P1C_2F (P1C.2F) DPRX_OFFSET_TIME_LN1: page 1C 0x1C2F */
-#define P1C_2F_REG                       0x1C2Fu
-#define P1C_2F_NOKEEP_MASK               0x00u
-#define P1C_2F_NOWR_MASK                 0x00u
-#define P1C_2F_W1C_MASK                  0x00u
-#define P1C_2F_FIXED                     0x00u
-#define DPRX_OFFSET_TIME_LN1_REG         0x1C2Fu
-#define DPRX_OFFSET_TIME_LN1_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_TIME_LN1_NOWR_MASK   0x00u
-#define DPRX_OFFSET_TIME_LN1_W1C_MASK    0x00u
-#define DPRX_OFFSET_TIME_LN1_FIXED       0x00u
-/* P1C.2F.time (RW bits 7:0): time */
-#define P1C_2F_TIME_REG                 P1C_2F_REG
-#define P1C_2F_TIME_MASK                0xFFu
-#define P1C_2F_TIME_SHIFT               0
-#define P1C_2F_TIME_WIDTH               8
-#define P1C_2F_TIME_WR_OK               1
-#define P1C_2F_TIME_KEEP                0x00u
-#define P1C_2F_TIME_FIXED               0x00u
-#define DPRX_OFFSET_TIME_LN1_TIME_REG   P1C_2F_REG
-#define DPRX_OFFSET_TIME_LN1_TIME_MASK  0xFFu
-#define DPRX_OFFSET_TIME_LN1_TIME_SHIFT 0
-#define DPRX_OFFSET_TIME_LN1_TIME_WIDTH 8
-#define DPRX_OFFSET_TIME_LN1_TIME_WR_OK 1
-#define DPRX_OFFSET_TIME_LN1_TIME_KEEP  0x00u
-#define DPRX_OFFSET_TIME_LN1_TIME_FIXED 0x00u
+/* ---- P1C_2F (P1C.2F) DPRX_OFFSET_LE_LN1: page 1C 0x1C2F */
+#define P1C_2F_REG                     0x1C2Fu
+#define P1C_2F_NOKEEP_MASK             0x80u
+#define P1C_2F_NOWR_MASK               0x80u
+#define P1C_2F_W1C_MASK                0x00u
+#define P1C_2F_FIXED                   0x00u
+#define DPRX_OFFSET_LE_LN1_REG         0x1C2Fu
+#define DPRX_OFFSET_LE_LN1_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_LE_LN1_NOWR_MASK   0x80u
+#define DPRX_OFFSET_LE_LN1_W1C_MASK    0x00u
+#define DPRX_OFFSET_LE_LN1_FIXED       0x00u
+/* P1C.2F.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_2F_RSV7_7_REG               P1C_2F_REG
+#define P1C_2F_RSV7_7_MASK              0x80u
+#define P1C_2F_RSV7_7_SHIFT             7
+#define P1C_2F_RSV7_7_WIDTH             1
+#define DPRX_OFFSET_LE_LN1_RSV7_7_REG   P1C_2F_REG
+#define DPRX_OFFSET_LE_LN1_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_LE_LN1_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_LE_LN1_RSV7_7_WIDTH 1
+/* P1C.2F.delay (RW bits 6:5): delay of the calibration, unit not known */
+#define P1C_2F_DELAY_REG               P1C_2F_REG
+#define P1C_2F_DELAY_MASK              0x60u
+#define P1C_2F_DELAY_SHIFT             5
+#define P1C_2F_DELAY_WIDTH             2
+#define P1C_2F_DELAY_WR_OK             1
+#define P1C_2F_DELAY_KEEP              0x1Fu
+#define P1C_2F_DELAY_FIXED             0x00u
+#define DPRX_OFFSET_LE_LN1_DELAY_REG   P1C_2F_REG
+#define DPRX_OFFSET_LE_LN1_DELAY_MASK  0x60u
+#define DPRX_OFFSET_LE_LN1_DELAY_SHIFT 5
+#define DPRX_OFFSET_LE_LN1_DELAY_WIDTH 2
+#define DPRX_OFFSET_LE_LN1_DELAY_WR_OK 1
+#define DPRX_OFFSET_LE_LN1_DELAY_KEEP  0x1Fu
+#define DPRX_OFFSET_LE_LN1_DELAY_FIXED 0x00u
+/*
+ * P1C.2F.code (RW bits 4:0): offset code of the linear equalizer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_2F_CODE_REG               P1C_2F_REG
+#define P1C_2F_CODE_MASK              0x1Fu
+#define P1C_2F_CODE_SHIFT             0
+#define P1C_2F_CODE_WIDTH             5
+#define P1C_2F_CODE_WR_OK             1
+#define P1C_2F_CODE_KEEP              0x60u
+#define P1C_2F_CODE_FIXED             0x00u
+#define P1C_2F_CODE_MID               0x10u
+#define DPRX_OFFSET_LE_LN1_CODE_REG   P1C_2F_REG
+#define DPRX_OFFSET_LE_LN1_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_LE_LN1_CODE_SHIFT 0
+#define DPRX_OFFSET_LE_LN1_CODE_WIDTH 5
+#define DPRX_OFFSET_LE_LN1_CODE_WR_OK 1
+#define DPRX_OFFSET_LE_LN1_CODE_KEEP  0x60u
+#define DPRX_OFFSET_LE_LN1_CODE_FIXED 0x00u
+#define DPRX_OFFSET_LE_LN1_CODE_MID   0x10u
 
-/* ---- P1C_30 (P1C.30) DPRX_OFFSET_STEP_LN1: page 1C 0x1C30 */
+/* ---- P1C_30 (P1C.30) DPRX_OFFSET_EVEN_LN1: page 1C 0x1C30 */
 #define P1C_30_REG                       0x1C30u
 #define P1C_30_NOKEEP_MASK               0x00u
 #define P1C_30_NOWR_MASK                 0x00u
 #define P1C_30_W1C_MASK                  0x00u
 #define P1C_30_FIXED                     0x00u
-#define DPRX_OFFSET_STEP_LN1_REG         0x1C30u
-#define DPRX_OFFSET_STEP_LN1_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_STEP_LN1_NOWR_MASK   0x00u
-#define DPRX_OFFSET_STEP_LN1_W1C_MASK    0x00u
-#define DPRX_OFFSET_STEP_LN1_FIXED       0x00u
-/* P1C.30.step (RW bits 7:0): step */
-#define P1C_30_STEP_REG                 P1C_30_REG
-#define P1C_30_STEP_MASK                0xFFu
-#define P1C_30_STEP_SHIFT               0
-#define P1C_30_STEP_WIDTH               8
-#define P1C_30_STEP_WR_OK               1
-#define P1C_30_STEP_KEEP                0x00u
-#define P1C_30_STEP_FIXED               0x00u
-#define DPRX_OFFSET_STEP_LN1_STEP_REG   P1C_30_REG
-#define DPRX_OFFSET_STEP_LN1_STEP_MASK  0xFFu
-#define DPRX_OFFSET_STEP_LN1_STEP_SHIFT 0
-#define DPRX_OFFSET_STEP_LN1_STEP_WIDTH 8
-#define DPRX_OFFSET_STEP_LN1_STEP_WR_OK 1
-#define DPRX_OFFSET_STEP_LN1_STEP_KEEP  0x00u
-#define DPRX_OFFSET_STEP_LN1_STEP_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN1_REG         0x1C30u
+#define DPRX_OFFSET_EVEN_LN1_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_EVEN_LN1_NOWR_MASK   0x00u
+#define DPRX_OFFSET_EVEN_LN1_W1C_MASK    0x00u
+#define DPRX_OFFSET_EVEN_LN1_FIXED       0x00u
+/* P1C.30.sel (RW bits 7:5): selection of the calibration, codes not known */
+#define P1C_30_SEL_REG                 P1C_30_REG
+#define P1C_30_SEL_MASK                0xE0u
+#define P1C_30_SEL_SHIFT               5
+#define P1C_30_SEL_WIDTH               3
+#define P1C_30_SEL_WR_OK               1
+#define P1C_30_SEL_KEEP                0x1Fu
+#define P1C_30_SEL_FIXED               0x00u
+#define DPRX_OFFSET_EVEN_LN1_SEL_REG   P1C_30_REG
+#define DPRX_OFFSET_EVEN_LN1_SEL_MASK  0xE0u
+#define DPRX_OFFSET_EVEN_LN1_SEL_SHIFT 5
+#define DPRX_OFFSET_EVEN_LN1_SEL_WIDTH 3
+#define DPRX_OFFSET_EVEN_LN1_SEL_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN1_SEL_KEEP  0x1Fu
+#define DPRX_OFFSET_EVEN_LN1_SEL_FIXED 0x00u
+/*
+ * P1C.30.code (RW bits 4:0): offset code of the even data slicer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_30_CODE_REG                 P1C_30_REG
+#define P1C_30_CODE_MASK                0x1Fu
+#define P1C_30_CODE_SHIFT               0
+#define P1C_30_CODE_WIDTH               5
+#define P1C_30_CODE_WR_OK               1
+#define P1C_30_CODE_KEEP                0xE0u
+#define P1C_30_CODE_FIXED               0x00u
+#define P1C_30_CODE_MID                 0x0Fu
+#define DPRX_OFFSET_EVEN_LN1_CODE_REG   P1C_30_REG
+#define DPRX_OFFSET_EVEN_LN1_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_EVEN_LN1_CODE_SHIFT 0
+#define DPRX_OFFSET_EVEN_LN1_CODE_WIDTH 5
+#define DPRX_OFFSET_EVEN_LN1_CODE_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN1_CODE_KEEP  0xE0u
+#define DPRX_OFFSET_EVEN_LN1_CODE_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN1_CODE_MID   0x0Fu
 
 /* ---- P1C_36 (P1C.36) DPRX_OFFSET_RANGE_LN1: page 1C 0x1C36 */
 #define P1C_36_REG                        0x1C36u
@@ -41362,7 +42668,7 @@
 #define DPRX_OFFSET_RANGE_LN1_RSV7_7_MASK  0x80u
 #define DPRX_OFFSET_RANGE_LN1_RSV7_7_SHIFT 7
 #define DPRX_OFFSET_RANGE_LN1_RSV7_7_WIDTH 1
-/* P1C.36.range (RW bits 6:0): range */
+/* P1C.36.range (RW bits 6:0): one bit per slicer the calibration of lane 1 covers */
 #define P1C_36_RANGE_REG                  P1C_36_REG
 #define P1C_36_RANGE_MASK                 0x7Fu
 #define P1C_36_RANGE_SHIFT                0
@@ -41370,6 +42676,7 @@
 #define P1C_36_RANGE_WR_OK                1
 #define P1C_36_RANGE_KEEP                 0x00u
 #define P1C_36_RANGE_FIXED                0x00u
+#define P1C_36_RANGE_ALL                  0x7Fu
 #define DPRX_OFFSET_RANGE_LN1_RANGE_REG   P1C_36_REG
 #define DPRX_OFFSET_RANGE_LN1_RANGE_MASK  0x7Fu
 #define DPRX_OFFSET_RANGE_LN1_RANGE_SHIFT 0
@@ -41377,60 +42684,110 @@
 #define DPRX_OFFSET_RANGE_LN1_RANGE_WR_OK 1
 #define DPRX_OFFSET_RANGE_LN1_RANGE_KEEP  0x00u
 #define DPRX_OFFSET_RANGE_LN1_RANGE_FIXED 0x00u
+#define DPRX_OFFSET_RANGE_LN1_RANGE_ALL   0x7Fu
 
-/* ---- P1C_37 (P1C.37) DPRX_OFFSET_TIME_LN2: page 1C 0x1C37 */
-#define P1C_37_REG                       0x1C37u
-#define P1C_37_NOKEEP_MASK               0x00u
-#define P1C_37_NOWR_MASK                 0x00u
-#define P1C_37_W1C_MASK                  0x00u
-#define P1C_37_FIXED                     0x00u
-#define DPRX_OFFSET_TIME_LN2_REG         0x1C37u
-#define DPRX_OFFSET_TIME_LN2_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_TIME_LN2_NOWR_MASK   0x00u
-#define DPRX_OFFSET_TIME_LN2_W1C_MASK    0x00u
-#define DPRX_OFFSET_TIME_LN2_FIXED       0x00u
-/* P1C.37.time (RW bits 7:0): time */
-#define P1C_37_TIME_REG                 P1C_37_REG
-#define P1C_37_TIME_MASK                0xFFu
-#define P1C_37_TIME_SHIFT               0
-#define P1C_37_TIME_WIDTH               8
-#define P1C_37_TIME_WR_OK               1
-#define P1C_37_TIME_KEEP                0x00u
-#define P1C_37_TIME_FIXED               0x00u
-#define DPRX_OFFSET_TIME_LN2_TIME_REG   P1C_37_REG
-#define DPRX_OFFSET_TIME_LN2_TIME_MASK  0xFFu
-#define DPRX_OFFSET_TIME_LN2_TIME_SHIFT 0
-#define DPRX_OFFSET_TIME_LN2_TIME_WIDTH 8
-#define DPRX_OFFSET_TIME_LN2_TIME_WR_OK 1
-#define DPRX_OFFSET_TIME_LN2_TIME_KEEP  0x00u
-#define DPRX_OFFSET_TIME_LN2_TIME_FIXED 0x00u
+/* ---- P1C_37 (P1C.37) DPRX_OFFSET_LE_LN2: page 1C 0x1C37 */
+#define P1C_37_REG                     0x1C37u
+#define P1C_37_NOKEEP_MASK             0x80u
+#define P1C_37_NOWR_MASK               0x80u
+#define P1C_37_W1C_MASK                0x00u
+#define P1C_37_FIXED                   0x00u
+#define DPRX_OFFSET_LE_LN2_REG         0x1C37u
+#define DPRX_OFFSET_LE_LN2_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_LE_LN2_NOWR_MASK   0x80u
+#define DPRX_OFFSET_LE_LN2_W1C_MASK    0x00u
+#define DPRX_OFFSET_LE_LN2_FIXED       0x00u
+/* P1C.37.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_37_RSV7_7_REG               P1C_37_REG
+#define P1C_37_RSV7_7_MASK              0x80u
+#define P1C_37_RSV7_7_SHIFT             7
+#define P1C_37_RSV7_7_WIDTH             1
+#define DPRX_OFFSET_LE_LN2_RSV7_7_REG   P1C_37_REG
+#define DPRX_OFFSET_LE_LN2_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_LE_LN2_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_LE_LN2_RSV7_7_WIDTH 1
+/* P1C.37.delay (RW bits 6:5): delay of the calibration, unit not known */
+#define P1C_37_DELAY_REG               P1C_37_REG
+#define P1C_37_DELAY_MASK              0x60u
+#define P1C_37_DELAY_SHIFT             5
+#define P1C_37_DELAY_WIDTH             2
+#define P1C_37_DELAY_WR_OK             1
+#define P1C_37_DELAY_KEEP              0x1Fu
+#define P1C_37_DELAY_FIXED             0x00u
+#define DPRX_OFFSET_LE_LN2_DELAY_REG   P1C_37_REG
+#define DPRX_OFFSET_LE_LN2_DELAY_MASK  0x60u
+#define DPRX_OFFSET_LE_LN2_DELAY_SHIFT 5
+#define DPRX_OFFSET_LE_LN2_DELAY_WIDTH 2
+#define DPRX_OFFSET_LE_LN2_DELAY_WR_OK 1
+#define DPRX_OFFSET_LE_LN2_DELAY_KEEP  0x1Fu
+#define DPRX_OFFSET_LE_LN2_DELAY_FIXED 0x00u
+/*
+ * P1C.37.code (RW bits 4:0): offset code of the linear equalizer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_37_CODE_REG               P1C_37_REG
+#define P1C_37_CODE_MASK              0x1Fu
+#define P1C_37_CODE_SHIFT             0
+#define P1C_37_CODE_WIDTH             5
+#define P1C_37_CODE_WR_OK             1
+#define P1C_37_CODE_KEEP              0x60u
+#define P1C_37_CODE_FIXED             0x00u
+#define P1C_37_CODE_MID               0x10u
+#define DPRX_OFFSET_LE_LN2_CODE_REG   P1C_37_REG
+#define DPRX_OFFSET_LE_LN2_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_LE_LN2_CODE_SHIFT 0
+#define DPRX_OFFSET_LE_LN2_CODE_WIDTH 5
+#define DPRX_OFFSET_LE_LN2_CODE_WR_OK 1
+#define DPRX_OFFSET_LE_LN2_CODE_KEEP  0x60u
+#define DPRX_OFFSET_LE_LN2_CODE_FIXED 0x00u
+#define DPRX_OFFSET_LE_LN2_CODE_MID   0x10u
 
-/* ---- P1C_38 (P1C.38) DPRX_OFFSET_STEP_LN2: page 1C 0x1C38 */
+/* ---- P1C_38 (P1C.38) DPRX_OFFSET_EVEN_LN2: page 1C 0x1C38 */
 #define P1C_38_REG                       0x1C38u
 #define P1C_38_NOKEEP_MASK               0x00u
 #define P1C_38_NOWR_MASK                 0x00u
 #define P1C_38_W1C_MASK                  0x00u
 #define P1C_38_FIXED                     0x00u
-#define DPRX_OFFSET_STEP_LN2_REG         0x1C38u
-#define DPRX_OFFSET_STEP_LN2_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_STEP_LN2_NOWR_MASK   0x00u
-#define DPRX_OFFSET_STEP_LN2_W1C_MASK    0x00u
-#define DPRX_OFFSET_STEP_LN2_FIXED       0x00u
-/* P1C.38.step (RW bits 7:0): step */
-#define P1C_38_STEP_REG                 P1C_38_REG
-#define P1C_38_STEP_MASK                0xFFu
-#define P1C_38_STEP_SHIFT               0
-#define P1C_38_STEP_WIDTH               8
-#define P1C_38_STEP_WR_OK               1
-#define P1C_38_STEP_KEEP                0x00u
-#define P1C_38_STEP_FIXED               0x00u
-#define DPRX_OFFSET_STEP_LN2_STEP_REG   P1C_38_REG
-#define DPRX_OFFSET_STEP_LN2_STEP_MASK  0xFFu
-#define DPRX_OFFSET_STEP_LN2_STEP_SHIFT 0
-#define DPRX_OFFSET_STEP_LN2_STEP_WIDTH 8
-#define DPRX_OFFSET_STEP_LN2_STEP_WR_OK 1
-#define DPRX_OFFSET_STEP_LN2_STEP_KEEP  0x00u
-#define DPRX_OFFSET_STEP_LN2_STEP_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN2_REG         0x1C38u
+#define DPRX_OFFSET_EVEN_LN2_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_EVEN_LN2_NOWR_MASK   0x00u
+#define DPRX_OFFSET_EVEN_LN2_W1C_MASK    0x00u
+#define DPRX_OFFSET_EVEN_LN2_FIXED       0x00u
+/* P1C.38.sel (RW bits 7:5): selection of the calibration, codes not known */
+#define P1C_38_SEL_REG                 P1C_38_REG
+#define P1C_38_SEL_MASK                0xE0u
+#define P1C_38_SEL_SHIFT               5
+#define P1C_38_SEL_WIDTH               3
+#define P1C_38_SEL_WR_OK               1
+#define P1C_38_SEL_KEEP                0x1Fu
+#define P1C_38_SEL_FIXED               0x00u
+#define DPRX_OFFSET_EVEN_LN2_SEL_REG   P1C_38_REG
+#define DPRX_OFFSET_EVEN_LN2_SEL_MASK  0xE0u
+#define DPRX_OFFSET_EVEN_LN2_SEL_SHIFT 5
+#define DPRX_OFFSET_EVEN_LN2_SEL_WIDTH 3
+#define DPRX_OFFSET_EVEN_LN2_SEL_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN2_SEL_KEEP  0x1Fu
+#define DPRX_OFFSET_EVEN_LN2_SEL_FIXED 0x00u
+/*
+ * P1C.38.code (RW bits 4:0): offset code of the even data slicer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_38_CODE_REG                 P1C_38_REG
+#define P1C_38_CODE_MASK                0x1Fu
+#define P1C_38_CODE_SHIFT               0
+#define P1C_38_CODE_WIDTH               5
+#define P1C_38_CODE_WR_OK               1
+#define P1C_38_CODE_KEEP                0xE0u
+#define P1C_38_CODE_FIXED               0x00u
+#define P1C_38_CODE_MID                 0x0Fu
+#define DPRX_OFFSET_EVEN_LN2_CODE_REG   P1C_38_REG
+#define DPRX_OFFSET_EVEN_LN2_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_EVEN_LN2_CODE_SHIFT 0
+#define DPRX_OFFSET_EVEN_LN2_CODE_WIDTH 5
+#define DPRX_OFFSET_EVEN_LN2_CODE_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN2_CODE_KEEP  0xE0u
+#define DPRX_OFFSET_EVEN_LN2_CODE_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN2_CODE_MID   0x0Fu
 
 /* ---- P1C_3E (P1C.3E) DPRX_OFFSET_RANGE_LN2: page 1C 0x1C3E */
 #define P1C_3E_REG                        0x1C3Eu
@@ -41452,7 +42809,7 @@
 #define DPRX_OFFSET_RANGE_LN2_RSV7_7_MASK  0x80u
 #define DPRX_OFFSET_RANGE_LN2_RSV7_7_SHIFT 7
 #define DPRX_OFFSET_RANGE_LN2_RSV7_7_WIDTH 1
-/* P1C.3E.range (RW bits 6:0): range */
+/* P1C.3E.range (RW bits 6:0): one bit per slicer the calibration of lane 2 covers */
 #define P1C_3E_RANGE_REG                  P1C_3E_REG
 #define P1C_3E_RANGE_MASK                 0x7Fu
 #define P1C_3E_RANGE_SHIFT                0
@@ -41460,6 +42817,7 @@
 #define P1C_3E_RANGE_WR_OK                1
 #define P1C_3E_RANGE_KEEP                 0x00u
 #define P1C_3E_RANGE_FIXED                0x00u
+#define P1C_3E_RANGE_ALL                  0x7Fu
 #define DPRX_OFFSET_RANGE_LN2_RANGE_REG   P1C_3E_REG
 #define DPRX_OFFSET_RANGE_LN2_RANGE_MASK  0x7Fu
 #define DPRX_OFFSET_RANGE_LN2_RANGE_SHIFT 0
@@ -41467,60 +42825,110 @@
 #define DPRX_OFFSET_RANGE_LN2_RANGE_WR_OK 1
 #define DPRX_OFFSET_RANGE_LN2_RANGE_KEEP  0x00u
 #define DPRX_OFFSET_RANGE_LN2_RANGE_FIXED 0x00u
+#define DPRX_OFFSET_RANGE_LN2_RANGE_ALL   0x7Fu
 
-/* ---- P1C_3F (P1C.3F) DPRX_OFFSET_TIME_LN3: page 1C 0x1C3F */
-#define P1C_3F_REG                       0x1C3Fu
-#define P1C_3F_NOKEEP_MASK               0x00u
-#define P1C_3F_NOWR_MASK                 0x00u
-#define P1C_3F_W1C_MASK                  0x00u
-#define P1C_3F_FIXED                     0x00u
-#define DPRX_OFFSET_TIME_LN3_REG         0x1C3Fu
-#define DPRX_OFFSET_TIME_LN3_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_TIME_LN3_NOWR_MASK   0x00u
-#define DPRX_OFFSET_TIME_LN3_W1C_MASK    0x00u
-#define DPRX_OFFSET_TIME_LN3_FIXED       0x00u
-/* P1C.3F.time (RW bits 7:0): time */
-#define P1C_3F_TIME_REG                 P1C_3F_REG
-#define P1C_3F_TIME_MASK                0xFFu
-#define P1C_3F_TIME_SHIFT               0
-#define P1C_3F_TIME_WIDTH               8
-#define P1C_3F_TIME_WR_OK               1
-#define P1C_3F_TIME_KEEP                0x00u
-#define P1C_3F_TIME_FIXED               0x00u
-#define DPRX_OFFSET_TIME_LN3_TIME_REG   P1C_3F_REG
-#define DPRX_OFFSET_TIME_LN3_TIME_MASK  0xFFu
-#define DPRX_OFFSET_TIME_LN3_TIME_SHIFT 0
-#define DPRX_OFFSET_TIME_LN3_TIME_WIDTH 8
-#define DPRX_OFFSET_TIME_LN3_TIME_WR_OK 1
-#define DPRX_OFFSET_TIME_LN3_TIME_KEEP  0x00u
-#define DPRX_OFFSET_TIME_LN3_TIME_FIXED 0x00u
+/* ---- P1C_3F (P1C.3F) DPRX_OFFSET_LE_LN3: page 1C 0x1C3F */
+#define P1C_3F_REG                     0x1C3Fu
+#define P1C_3F_NOKEEP_MASK             0x80u
+#define P1C_3F_NOWR_MASK               0x80u
+#define P1C_3F_W1C_MASK                0x00u
+#define P1C_3F_FIXED                   0x00u
+#define DPRX_OFFSET_LE_LN3_REG         0x1C3Fu
+#define DPRX_OFFSET_LE_LN3_NOKEEP_MASK 0x80u
+#define DPRX_OFFSET_LE_LN3_NOWR_MASK   0x80u
+#define DPRX_OFFSET_LE_LN3_W1C_MASK    0x00u
+#define DPRX_OFFSET_LE_LN3_FIXED       0x00u
+/* P1C.3F.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_3F_RSV7_7_REG               P1C_3F_REG
+#define P1C_3F_RSV7_7_MASK              0x80u
+#define P1C_3F_RSV7_7_SHIFT             7
+#define P1C_3F_RSV7_7_WIDTH             1
+#define DPRX_OFFSET_LE_LN3_RSV7_7_REG   P1C_3F_REG
+#define DPRX_OFFSET_LE_LN3_RSV7_7_MASK  0x80u
+#define DPRX_OFFSET_LE_LN3_RSV7_7_SHIFT 7
+#define DPRX_OFFSET_LE_LN3_RSV7_7_WIDTH 1
+/* P1C.3F.delay (RW bits 6:5): delay of the calibration, unit not known */
+#define P1C_3F_DELAY_REG               P1C_3F_REG
+#define P1C_3F_DELAY_MASK              0x60u
+#define P1C_3F_DELAY_SHIFT             5
+#define P1C_3F_DELAY_WIDTH             2
+#define P1C_3F_DELAY_WR_OK             1
+#define P1C_3F_DELAY_KEEP              0x1Fu
+#define P1C_3F_DELAY_FIXED             0x00u
+#define DPRX_OFFSET_LE_LN3_DELAY_REG   P1C_3F_REG
+#define DPRX_OFFSET_LE_LN3_DELAY_MASK  0x60u
+#define DPRX_OFFSET_LE_LN3_DELAY_SHIFT 5
+#define DPRX_OFFSET_LE_LN3_DELAY_WIDTH 2
+#define DPRX_OFFSET_LE_LN3_DELAY_WR_OK 1
+#define DPRX_OFFSET_LE_LN3_DELAY_KEEP  0x1Fu
+#define DPRX_OFFSET_LE_LN3_DELAY_FIXED 0x00u
+/*
+ * P1C.3F.code (RW bits 4:0): offset code of the linear equalizer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_3F_CODE_REG               P1C_3F_REG
+#define P1C_3F_CODE_MASK              0x1Fu
+#define P1C_3F_CODE_SHIFT             0
+#define P1C_3F_CODE_WIDTH             5
+#define P1C_3F_CODE_WR_OK             1
+#define P1C_3F_CODE_KEEP              0x60u
+#define P1C_3F_CODE_FIXED             0x00u
+#define P1C_3F_CODE_MID               0x10u
+#define DPRX_OFFSET_LE_LN3_CODE_REG   P1C_3F_REG
+#define DPRX_OFFSET_LE_LN3_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_LE_LN3_CODE_SHIFT 0
+#define DPRX_OFFSET_LE_LN3_CODE_WIDTH 5
+#define DPRX_OFFSET_LE_LN3_CODE_WR_OK 1
+#define DPRX_OFFSET_LE_LN3_CODE_KEEP  0x60u
+#define DPRX_OFFSET_LE_LN3_CODE_FIXED 0x00u
+#define DPRX_OFFSET_LE_LN3_CODE_MID   0x10u
 
-/* ---- P1C_40 (P1C.40) DPRX_OFFSET_STEP_LN3: page 1C 0x1C40 */
+/* ---- P1C_40 (P1C.40) DPRX_OFFSET_EVEN_LN3: page 1C 0x1C40 */
 #define P1C_40_REG                       0x1C40u
 #define P1C_40_NOKEEP_MASK               0x00u
 #define P1C_40_NOWR_MASK                 0x00u
 #define P1C_40_W1C_MASK                  0x00u
 #define P1C_40_FIXED                     0x00u
-#define DPRX_OFFSET_STEP_LN3_REG         0x1C40u
-#define DPRX_OFFSET_STEP_LN3_NOKEEP_MASK 0x00u
-#define DPRX_OFFSET_STEP_LN3_NOWR_MASK   0x00u
-#define DPRX_OFFSET_STEP_LN3_W1C_MASK    0x00u
-#define DPRX_OFFSET_STEP_LN3_FIXED       0x00u
-/* P1C.40.step (RW bits 7:0): step */
-#define P1C_40_STEP_REG                 P1C_40_REG
-#define P1C_40_STEP_MASK                0xFFu
-#define P1C_40_STEP_SHIFT               0
-#define P1C_40_STEP_WIDTH               8
-#define P1C_40_STEP_WR_OK               1
-#define P1C_40_STEP_KEEP                0x00u
-#define P1C_40_STEP_FIXED               0x00u
-#define DPRX_OFFSET_STEP_LN3_STEP_REG   P1C_40_REG
-#define DPRX_OFFSET_STEP_LN3_STEP_MASK  0xFFu
-#define DPRX_OFFSET_STEP_LN3_STEP_SHIFT 0
-#define DPRX_OFFSET_STEP_LN3_STEP_WIDTH 8
-#define DPRX_OFFSET_STEP_LN3_STEP_WR_OK 1
-#define DPRX_OFFSET_STEP_LN3_STEP_KEEP  0x00u
-#define DPRX_OFFSET_STEP_LN3_STEP_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN3_REG         0x1C40u
+#define DPRX_OFFSET_EVEN_LN3_NOKEEP_MASK 0x00u
+#define DPRX_OFFSET_EVEN_LN3_NOWR_MASK   0x00u
+#define DPRX_OFFSET_EVEN_LN3_W1C_MASK    0x00u
+#define DPRX_OFFSET_EVEN_LN3_FIXED       0x00u
+/* P1C.40.sel (RW bits 7:5): selection of the calibration, codes not known */
+#define P1C_40_SEL_REG                 P1C_40_REG
+#define P1C_40_SEL_MASK                0xE0u
+#define P1C_40_SEL_SHIFT               5
+#define P1C_40_SEL_WIDTH               3
+#define P1C_40_SEL_WR_OK               1
+#define P1C_40_SEL_KEEP                0x1Fu
+#define P1C_40_SEL_FIXED               0x00u
+#define DPRX_OFFSET_EVEN_LN3_SEL_REG   P1C_40_REG
+#define DPRX_OFFSET_EVEN_LN3_SEL_MASK  0xE0u
+#define DPRX_OFFSET_EVEN_LN3_SEL_SHIFT 5
+#define DPRX_OFFSET_EVEN_LN3_SEL_WIDTH 3
+#define DPRX_OFFSET_EVEN_LN3_SEL_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN3_SEL_KEEP  0x1Fu
+#define DPRX_OFFSET_EVEN_LN3_SEL_FIXED 0x00u
+/*
+ * P1C.40.code (RW bits 4:0): offset code of the even data slicer when set by hand; the reset value
+ * is the middle
+ */
+#define P1C_40_CODE_REG                 P1C_40_REG
+#define P1C_40_CODE_MASK                0x1Fu
+#define P1C_40_CODE_SHIFT               0
+#define P1C_40_CODE_WIDTH               5
+#define P1C_40_CODE_WR_OK               1
+#define P1C_40_CODE_KEEP                0xE0u
+#define P1C_40_CODE_FIXED               0x00u
+#define P1C_40_CODE_MID                 0x0Fu
+#define DPRX_OFFSET_EVEN_LN3_CODE_REG   P1C_40_REG
+#define DPRX_OFFSET_EVEN_LN3_CODE_MASK  0x1Fu
+#define DPRX_OFFSET_EVEN_LN3_CODE_SHIFT 0
+#define DPRX_OFFSET_EVEN_LN3_CODE_WIDTH 5
+#define DPRX_OFFSET_EVEN_LN3_CODE_WR_OK 1
+#define DPRX_OFFSET_EVEN_LN3_CODE_KEEP  0xE0u
+#define DPRX_OFFSET_EVEN_LN3_CODE_FIXED 0x00u
+#define DPRX_OFFSET_EVEN_LN3_CODE_MID   0x0Fu
 
 /* ---- P1C_46 (P1C.46) DPRX_OFFSET_RANGE_LN3: page 1C 0x1C46 */
 #define P1C_46_REG                        0x1C46u
@@ -41542,7 +42950,7 @@
 #define DPRX_OFFSET_RANGE_LN3_RSV7_7_MASK  0x80u
 #define DPRX_OFFSET_RANGE_LN3_RSV7_7_SHIFT 7
 #define DPRX_OFFSET_RANGE_LN3_RSV7_7_WIDTH 1
-/* P1C.46.range (RW bits 6:0): range */
+/* P1C.46.range (RW bits 6:0): one bit per slicer the calibration of lane 3 covers */
 #define P1C_46_RANGE_REG                  P1C_46_REG
 #define P1C_46_RANGE_MASK                 0x7Fu
 #define P1C_46_RANGE_SHIFT                0
@@ -41550,6 +42958,7 @@
 #define P1C_46_RANGE_WR_OK                1
 #define P1C_46_RANGE_KEEP                 0x00u
 #define P1C_46_RANGE_FIXED                0x00u
+#define P1C_46_RANGE_ALL                  0x7Fu
 #define DPRX_OFFSET_RANGE_LN3_RANGE_REG   P1C_46_REG
 #define DPRX_OFFSET_RANGE_LN3_RANGE_MASK  0x7Fu
 #define DPRX_OFFSET_RANGE_LN3_RANGE_SHIFT 0
@@ -41557,6 +42966,7 @@
 #define DPRX_OFFSET_RANGE_LN3_RANGE_WR_OK 1
 #define DPRX_OFFSET_RANGE_LN3_RANGE_KEEP  0x00u
 #define DPRX_OFFSET_RANGE_LN3_RANGE_FIXED 0x00u
+#define DPRX_OFFSET_RANGE_LN3_RANGE_ALL   0x7Fu
 
 /* ---- P1C_47 (P1C.47) DPRX_OFFSET_STATE_LN0: page 1C 0x1C47 */
 #define P1C_47_REG                        0x1C47u
@@ -41678,32 +43088,56 @@
 #define DPRX_OFFSET_STATE_LN3_STATE_SHIFT 0
 #define DPRX_OFFSET_STATE_LN3_STATE_WIDTH 7
 
-/* ---- P1C_4B (P1C.4B) DPRX_SEQ_OPT: page 1C 0x1C4B */
-#define P1C_4B_REG               0x1C4Bu
-#define P1C_4B_NOKEEP_MASK       0x00u
-#define P1C_4B_NOWR_MASK         0x00u
-#define P1C_4B_W1C_MASK          0x00u
-#define P1C_4B_FIXED             0x00u
-#define DPRX_SEQ_OPT_REG         0x1C4Bu
-#define DPRX_SEQ_OPT_NOKEEP_MASK 0x00u
-#define DPRX_SEQ_OPT_NOWR_MASK   0x00u
-#define DPRX_SEQ_OPT_W1C_MASK    0x00u
-#define DPRX_SEQ_OPT_FIXED       0x00u
-/* P1C.4B.opt (RW bits 7:0): opt */
-#define P1C_4B_OPT_REG         P1C_4B_REG
-#define P1C_4B_OPT_MASK        0xFFu
-#define P1C_4B_OPT_SHIFT       0
-#define P1C_4B_OPT_WIDTH       8
-#define P1C_4B_OPT_WR_OK       1
-#define P1C_4B_OPT_KEEP        0x00u
-#define P1C_4B_OPT_FIXED       0x00u
-#define DPRX_SEQ_OPT_OPT_REG   P1C_4B_REG
-#define DPRX_SEQ_OPT_OPT_MASK  0xFFu
-#define DPRX_SEQ_OPT_OPT_SHIFT 0
-#define DPRX_SEQ_OPT_OPT_WIDTH 8
-#define DPRX_SEQ_OPT_OPT_WR_OK 1
-#define DPRX_SEQ_OPT_OPT_KEEP  0x00u
-#define DPRX_SEQ_OPT_OPT_FIXED 0x00u
+/* ---- P1C_4B (P1C.4B) DPRX_READY_TIMER: page 1C 0x1C4B */
+#define P1C_4B_REG                   0x1C4Bu
+#define P1C_4B_NOKEEP_MASK           0x80u
+#define P1C_4B_NOWR_MASK             0x80u
+#define P1C_4B_W1C_MASK              0x00u
+#define P1C_4B_FIXED                 0x00u
+#define DPRX_READY_TIMER_REG         0x1C4Bu
+#define DPRX_READY_TIMER_NOKEEP_MASK 0x80u
+#define DPRX_READY_TIMER_NOWR_MASK   0x80u
+#define DPRX_READY_TIMER_W1C_MASK    0x00u
+#define DPRX_READY_TIMER_FIXED       0x00u
+/* P1C.4B.rsv7_7 (RSV bits 7:7): reserved */
+#define P1C_4B_RSV7_7_REG             P1C_4B_REG
+#define P1C_4B_RSV7_7_MASK            0x80u
+#define P1C_4B_RSV7_7_SHIFT           7
+#define P1C_4B_RSV7_7_WIDTH           1
+#define DPRX_READY_TIMER_RSV7_7_REG   P1C_4B_REG
+#define DPRX_READY_TIMER_RSV7_7_MASK  0x80u
+#define DPRX_READY_TIMER_RSV7_7_SHIFT 7
+#define DPRX_READY_TIMER_RSV7_7_WIDTH 1
+/* P1C.4B.data_time (RW bits 6:1): time from equalizer ready to data ready, unit not known */
+#define P1C_4B_DATA_TIME_REG             P1C_4B_REG
+#define P1C_4B_DATA_TIME_MASK            0x7Eu
+#define P1C_4B_DATA_TIME_SHIFT           1
+#define P1C_4B_DATA_TIME_WIDTH           6
+#define P1C_4B_DATA_TIME_WR_OK           1
+#define P1C_4B_DATA_TIME_KEEP            0x01u
+#define P1C_4B_DATA_TIME_FIXED           0x00u
+#define DPRX_READY_TIMER_DATA_TIME_REG   P1C_4B_REG
+#define DPRX_READY_TIMER_DATA_TIME_MASK  0x7Eu
+#define DPRX_READY_TIMER_DATA_TIME_SHIFT 1
+#define DPRX_READY_TIMER_DATA_TIME_WIDTH 6
+#define DPRX_READY_TIMER_DATA_TIME_WR_OK 1
+#define DPRX_READY_TIMER_DATA_TIME_KEEP  0x01u
+#define DPRX_READY_TIMER_DATA_TIME_FIXED 0x00u
+/* P1C.4B.on (RW bits 0:0): ready timer on */
+#define P1C_4B_ON_REG             P1C_4B_REG
+#define P1C_4B_ON_MASK            0x01u
+#define P1C_4B_ON_SHIFT           0
+#define P1C_4B_ON_WIDTH           1
+#define P1C_4B_ON_WR_OK           1
+#define P1C_4B_ON_KEEP            0x7Eu
+#define P1C_4B_ON_FIXED           0x00u
+#define DPRX_READY_TIMER_ON_REG   P1C_4B_REG
+#define DPRX_READY_TIMER_ON_MASK  0x01u
+#define DPRX_READY_TIMER_ON_SHIFT 0
+#define DPRX_READY_TIMER_ON_WIDTH 1
+#define DPRX_READY_TIMER_ON_WR_OK 1
+#define DPRX_READY_TIMER_ON_KEEP  0x7Eu
+#define DPRX_READY_TIMER_ON_FIXED 0x00u
 
 /* ---- P1C_4C (P1C.4C) DPRX_EQ_READY: page 1C 0x1C4C */
 #define P1C_4C_REG                0x1C4Cu
@@ -41716,7 +43150,7 @@
 #define DPRX_EQ_READY_NOWR_MASK   0x00u
 #define DPRX_EQ_READY_W1C_MASK    0x00u
 #define DPRX_EQ_READY_FIXED       0x00u
-/* P1C.4C.hand (RW bits 7:4): hand */
+/* P1C.4C.hand (RW bits 7:4): bit 4 + n: equalizer ready of lane n, set by hand */
 #define P1C_4C_HAND_REG          P1C_4C_REG
 #define P1C_4C_HAND_MASK         0xF0u
 #define P1C_4C_HAND_SHIFT        4
@@ -41731,7 +43165,7 @@
 #define DPRX_EQ_READY_HAND_WR_OK 1
 #define DPRX_EQ_READY_HAND_KEEP  0x0Fu
 #define DPRX_EQ_READY_HAND_FIXED 0x00u
-/* P1C.4C.bypass (RW bits 3:0): bypass */
+/* P1C.4C.bypass (RW bits 3:0): bit n: lane n takes equalizer ready from the hand bit */
 #define P1C_4C_BYPASS_REG          P1C_4C_REG
 #define P1C_4C_BYPASS_MASK         0x0Fu
 #define P1C_4C_BYPASS_SHIFT        0
@@ -41766,6 +43200,8 @@
 #define P1C_4D_HAND_WR_OK          1
 #define P1C_4D_HAND_KEEP           0x0Fu
 #define P1C_4D_HAND_FIXED          0x00u
+#define P1C_4D_HAND_NONE           0x00u
+#define P1C_4D_HAND_ALL            0xF0u
 #define DPRX_DATA_READY_HAND_REG   P1C_4D_REG
 #define DPRX_DATA_READY_HAND_MASK  0xF0u
 #define DPRX_DATA_READY_HAND_SHIFT 4
@@ -41773,7 +43209,9 @@
 #define DPRX_DATA_READY_HAND_WR_OK 1
 #define DPRX_DATA_READY_HAND_KEEP  0x0Fu
 #define DPRX_DATA_READY_HAND_FIXED 0x00u
-/* P1C.4D.bypass (RW bits 3:0): bypass */
+#define DPRX_DATA_READY_HAND_NONE  0x00u
+#define DPRX_DATA_READY_HAND_ALL   0xF0u
+/* P1C.4D.bypass (RW bits 3:0): bit n: lane n takes data ready from the hand bit */
 #define P1C_4D_BYPASS_REG            P1C_4D_REG
 #define P1C_4D_BYPASS_MASK           0x0Fu
 #define P1C_4D_BYPASS_SHIFT          0
@@ -41781,6 +43219,8 @@
 #define P1C_4D_BYPASS_WR_OK          1
 #define P1C_4D_BYPASS_KEEP           0xF0u
 #define P1C_4D_BYPASS_FIXED          0x00u
+#define P1C_4D_BYPASS_NONE           0x00u
+#define P1C_4D_BYPASS_ALL            0x0Fu
 #define DPRX_DATA_READY_BYPASS_REG   P1C_4D_REG
 #define DPRX_DATA_READY_BYPASS_MASK  0x0Fu
 #define DPRX_DATA_READY_BYPASS_SHIFT 0
@@ -41788,6 +43228,8 @@
 #define DPRX_DATA_READY_BYPASS_WR_OK 1
 #define DPRX_DATA_READY_BYPASS_KEEP  0xF0u
 #define DPRX_DATA_READY_BYPASS_FIXED 0x00u
+#define DPRX_DATA_READY_BYPASS_NONE  0x00u
+#define DPRX_DATA_READY_BYPASS_ALL   0x0Fu
 
 /* ---- P1C_4E (P1C.4E) DPRX_FLD_CTRL: page 1C 0x1C4E */
 #define P1C_4E_REG                0x1C4Eu
@@ -41832,6 +43274,8 @@
 #define P1C_4E_ON_WR_OK        1
 #define P1C_4E_ON_KEEP         0x10u
 #define P1C_4E_ON_FIXED        0x00u
+#define P1C_4E_ON_NONE         0x00u
+#define P1C_4E_ON_ALL          0x0Fu
 #define DPRX_FLD_CTRL_ON_REG   P1C_4E_REG
 #define DPRX_FLD_CTRL_ON_MASK  0x0Fu
 #define DPRX_FLD_CTRL_ON_SHIFT 0
@@ -41839,6 +43283,8 @@
 #define DPRX_FLD_CTRL_ON_WR_OK 1
 #define DPRX_FLD_CTRL_ON_KEEP  0x10u
 #define DPRX_FLD_CTRL_ON_FIXED 0x00u
+#define DPRX_FLD_CTRL_ON_NONE  0x00u
+#define DPRX_FLD_CTRL_ON_ALL   0x0Fu
 
 /* ---- P1C_4F (P1C.4F) DPRX_FLD_XTAL: page 1C 0x1C4F */
 #define P1C_4F_REG                0x1C4Fu
@@ -41851,22 +43297,33 @@
 #define DPRX_FLD_XTAL_NOWR_MASK   0x00u
 #define DPRX_FLD_XTAL_W1C_MASK    0x00u
 #define DPRX_FLD_XTAL_FIXED       0x00u
-/* P1C.4F.sel (RW bits 7:4): sel */
-#define P1C_4F_SEL_REG          P1C_4F_REG
-#define P1C_4F_SEL_MASK         0xF0u
-#define P1C_4F_SEL_SHIFT        4
-#define P1C_4F_SEL_WIDTH        4
-#define P1C_4F_SEL_WR_OK        1
-#define P1C_4F_SEL_KEEP         0x0Fu
-#define P1C_4F_SEL_FIXED        0x00u
-#define DPRX_FLD_XTAL_SEL_REG   P1C_4F_REG
-#define DPRX_FLD_XTAL_SEL_MASK  0xF0u
-#define DPRX_FLD_XTAL_SEL_SHIFT 4
-#define DPRX_FLD_XTAL_SEL_WIDTH 4
-#define DPRX_FLD_XTAL_SEL_WR_OK 1
-#define DPRX_FLD_XTAL_SEL_KEEP  0x0Fu
-#define DPRX_FLD_XTAL_SEL_FIXED 0x00u
-/* P1C.4F.on (RW bits 3:0): on */
+/*
+ * P1C.4F.sel (RW bits 7:4): bit 4 + n: reference clock of the lock search of lane n divided by 8
+ * (belief)
+ */
+#define P1C_4F_SEL_REG             P1C_4F_REG
+#define P1C_4F_SEL_MASK            0xF0u
+#define P1C_4F_SEL_SHIFT           4
+#define P1C_4F_SEL_WIDTH           4
+#define P1C_4F_SEL_WR_OK           1
+#define P1C_4F_SEL_KEEP            0x0Fu
+#define P1C_4F_SEL_FIXED           0x00u
+#define P1C_4F_SEL_NONE            0x00u
+#define P1C_4F_SEL_ALL_DIV8        0xF0u
+#define DPRX_FLD_XTAL_SEL_REG      P1C_4F_REG
+#define DPRX_FLD_XTAL_SEL_MASK     0xF0u
+#define DPRX_FLD_XTAL_SEL_SHIFT    4
+#define DPRX_FLD_XTAL_SEL_WIDTH    4
+#define DPRX_FLD_XTAL_SEL_WR_OK    1
+#define DPRX_FLD_XTAL_SEL_KEEP     0x0Fu
+#define DPRX_FLD_XTAL_SEL_FIXED    0x00u
+#define DPRX_FLD_XTAL_SEL_NONE     0x00u
+#define DPRX_FLD_XTAL_SEL_ALL_DIV8 0xF0u
+/*
+ * P1C.4F.on (RW bits 3:0): bit n: lock search of lane n counts against the fixed reference clock,
+ * not against the analog part; the counts of the three link rates fit 27 MHz, the crystal is 14.318
+ * MHz
+ */
 #define P1C_4F_ON_REG          P1C_4F_REG
 #define P1C_4F_ON_MASK         0x0Fu
 #define P1C_4F_ON_SHIFT        0
@@ -41874,6 +43331,8 @@
 #define P1C_4F_ON_WR_OK        1
 #define P1C_4F_ON_KEEP         0xF0u
 #define P1C_4F_ON_FIXED        0x00u
+#define P1C_4F_ON_NONE         0x00u
+#define P1C_4F_ON_ALL          0x0Fu
 #define DPRX_FLD_XTAL_ON_REG   P1C_4F_REG
 #define DPRX_FLD_XTAL_ON_MASK  0x0Fu
 #define DPRX_FLD_XTAL_ON_SHIFT 0
@@ -41881,6 +43340,8 @@
 #define DPRX_FLD_XTAL_ON_WR_OK 1
 #define DPRX_FLD_XTAL_ON_KEEP  0xF0u
 #define DPRX_FLD_XTAL_ON_FIXED 0x00u
+#define DPRX_FLD_XTAL_ON_NONE  0x00u
+#define DPRX_FLD_XTAL_ON_ALL   0x0Fu
 
 /* ---- P1C_50 (P1C.50) DPRX_FLD_MODE: page 1C 0x1C50 */
 #define P1C_50_REG                0x1C50u
@@ -41893,7 +43354,7 @@
 #define DPRX_FLD_MODE_NOWR_MASK   0x00u
 #define DPRX_FLD_MODE_W1C_MASK    0x00u
 #define DPRX_FLD_MODE_FIXED       0x00u
-/* P1C.50.restart (RW bits 7:4): restart */
+/* P1C.50.restart (RW bits 7:4): bit 4 + n: band of lane n back to its start value */
 #define P1C_50_RESTART_REG          P1C_50_REG
 #define P1C_50_RESTART_MASK         0xF0u
 #define P1C_50_RESTART_SHIFT        4
@@ -41901,6 +43362,8 @@
 #define P1C_50_RESTART_WR_OK        1
 #define P1C_50_RESTART_KEEP         0x0Fu
 #define P1C_50_RESTART_FIXED        0x00u
+#define P1C_50_RESTART_NONE         0x00u
+#define P1C_50_RESTART_ALL          0xF0u
 #define DPRX_FLD_MODE_RESTART_REG   P1C_50_REG
 #define DPRX_FLD_MODE_RESTART_MASK  0xF0u
 #define DPRX_FLD_MODE_RESTART_SHIFT 4
@@ -41908,7 +43371,9 @@
 #define DPRX_FLD_MODE_RESTART_WR_OK 1
 #define DPRX_FLD_MODE_RESTART_KEEP  0x0Fu
 #define DPRX_FLD_MODE_RESTART_FIXED 0x00u
-/* P1C.50.auto (RW bits 3:0): auto */
+#define DPRX_FLD_MODE_RESTART_NONE  0x00u
+#define DPRX_FLD_MODE_RESTART_ALL   0xF0u
+/* P1C.50.auto (RW bits 3:0): bit n: the search picks the band of lane n itself */
 #define P1C_50_AUTO_REG          P1C_50_REG
 #define P1C_50_AUTO_MASK         0x0Fu
 #define P1C_50_AUTO_SHIFT        0
@@ -41916,6 +43381,8 @@
 #define P1C_50_AUTO_WR_OK        1
 #define P1C_50_AUTO_KEEP         0xF0u
 #define P1C_50_AUTO_FIXED        0x00u
+#define P1C_50_AUTO_NONE         0x00u
+#define P1C_50_AUTO_ALL          0x0Fu
 #define DPRX_FLD_MODE_AUTO_REG   P1C_50_REG
 #define DPRX_FLD_MODE_AUTO_MASK  0x0Fu
 #define DPRX_FLD_MODE_AUTO_SHIFT 0
@@ -41923,6 +43390,8 @@
 #define DPRX_FLD_MODE_AUTO_WR_OK 1
 #define DPRX_FLD_MODE_AUTO_KEEP  0xF0u
 #define DPRX_FLD_MODE_AUTO_FIXED 0x00u
+#define DPRX_FLD_MODE_AUTO_NONE  0x00u
+#define DPRX_FLD_MODE_AUTO_ALL   0x0Fu
 
 /* ---- P1C_51 (P1C.51) DPRX_VCO_START_LN0: page 1C 0x1C51 */
 #define P1C_51_REG                     0x1C51u
@@ -41935,7 +43404,7 @@
 #define DPRX_VCO_START_LN0_NOWR_MASK   0x00u
 #define DPRX_VCO_START_LN0_W1C_MASK    0x00u
 #define DPRX_VCO_START_LN0_FIXED       0x00u
-/* P1C.51.band (RW bits 7:0): band */
+/* P1C.51.band (RW bits 7:0): oscillator band the lock search of lane 0 starts from, 0 to 255 */
 #define P1C_51_BAND_REG               P1C_51_REG
 #define P1C_51_BAND_MASK              0xFFu
 #define P1C_51_BAND_SHIFT             0
@@ -41962,7 +43431,7 @@
 #define DPRX_VCO_START_LN1_NOWR_MASK   0x00u
 #define DPRX_VCO_START_LN1_W1C_MASK    0x00u
 #define DPRX_VCO_START_LN1_FIXED       0x00u
-/* P1C.52.band (RW bits 7:0): band */
+/* P1C.52.band (RW bits 7:0): oscillator band the lock search of lane 1 starts from, 0 to 255 */
 #define P1C_52_BAND_REG               P1C_52_REG
 #define P1C_52_BAND_MASK              0xFFu
 #define P1C_52_BAND_SHIFT             0
@@ -41989,7 +43458,7 @@
 #define DPRX_VCO_START_LN2_NOWR_MASK   0x00u
 #define DPRX_VCO_START_LN2_W1C_MASK    0x00u
 #define DPRX_VCO_START_LN2_FIXED       0x00u
-/* P1C.53.band (RW bits 7:0): band */
+/* P1C.53.band (RW bits 7:0): oscillator band the lock search of lane 2 starts from, 0 to 255 */
 #define P1C_53_BAND_REG               P1C_53_REG
 #define P1C_53_BAND_MASK              0xFFu
 #define P1C_53_BAND_SHIFT             0
@@ -42016,7 +43485,7 @@
 #define DPRX_VCO_START_LN3_NOWR_MASK   0x00u
 #define DPRX_VCO_START_LN3_W1C_MASK    0x00u
 #define DPRX_VCO_START_LN3_FIXED       0x00u
-/* P1C.54.band (RW bits 7:0): band */
+/* P1C.54.band (RW bits 7:0): oscillator band the lock search of lane 3 starts from, 0 to 255 */
 #define P1C_54_BAND_REG               P1C_54_REG
 #define P1C_54_BAND_MASK              0xFFu
 #define P1C_54_BAND_SHIFT             0
@@ -42032,32 +43501,51 @@
 #define DPRX_VCO_START_LN3_BAND_KEEP  0x00u
 #define DPRX_VCO_START_LN3_BAND_FIXED 0x00u
 
-/* ---- P1C_55 (P1C.55) DPRX_FLD_OPT: page 1C 0x1C55 */
-#define P1C_55_REG               0x1C55u
-#define P1C_55_NOKEEP_MASK       0x00u
-#define P1C_55_NOWR_MASK         0x00u
-#define P1C_55_W1C_MASK          0x00u
-#define P1C_55_FIXED             0x00u
-#define DPRX_FLD_OPT_REG         0x1C55u
-#define DPRX_FLD_OPT_NOKEEP_MASK 0x00u
-#define DPRX_FLD_OPT_NOWR_MASK   0x00u
-#define DPRX_FLD_OPT_W1C_MASK    0x00u
-#define DPRX_FLD_OPT_FIXED       0x00u
-/* P1C.55.opt (RW bits 7:0): opt */
-#define P1C_55_OPT_REG         P1C_55_REG
-#define P1C_55_OPT_MASK        0xFFu
-#define P1C_55_OPT_SHIFT       0
-#define P1C_55_OPT_WIDTH       8
-#define P1C_55_OPT_WR_OK       1
-#define P1C_55_OPT_KEEP        0x00u
-#define P1C_55_OPT_FIXED       0x00u
-#define DPRX_FLD_OPT_OPT_REG   P1C_55_REG
-#define DPRX_FLD_OPT_OPT_MASK  0xFFu
-#define DPRX_FLD_OPT_OPT_SHIFT 0
-#define DPRX_FLD_OPT_OPT_WIDTH 8
-#define DPRX_FLD_OPT_OPT_WR_OK 1
-#define DPRX_FLD_OPT_OPT_KEEP  0x00u
-#define DPRX_FLD_OPT_OPT_FIXED 0x00u
+/* ---- P1C_55 (P1C.55) DPRX_FLD_AUTO: page 1C 0x1C55 */
+#define P1C_55_REG                0x1C55u
+#define P1C_55_NOKEEP_MASK        0x00u
+#define P1C_55_NOWR_MASK          0x00u
+#define P1C_55_W1C_MASK           0x00u
+#define P1C_55_FIXED              0x00u
+#define DPRX_FLD_AUTO_REG         0x1C55u
+#define DPRX_FLD_AUTO_NOKEEP_MASK 0x00u
+#define DPRX_FLD_AUTO_NOWR_MASK   0x00u
+#define DPRX_FLD_AUTO_W1C_MASK    0x00u
+#define DPRX_FLD_AUTO_FIXED       0x00u
+/* P1C.55.pump_on (RW bits 7:4): bit 4 + n: automatic mode sets the pump current of lane n */
+#define P1C_55_PUMP_ON_REG          P1C_55_REG
+#define P1C_55_PUMP_ON_MASK         0xF0u
+#define P1C_55_PUMP_ON_SHIFT        4
+#define P1C_55_PUMP_ON_WIDTH        4
+#define P1C_55_PUMP_ON_WR_OK        1
+#define P1C_55_PUMP_ON_KEEP         0x0Fu
+#define P1C_55_PUMP_ON_FIXED        0x00u
+#define P1C_55_PUMP_ON_NONE         0x00u
+#define P1C_55_PUMP_ON_ALL          0xF0u
+#define DPRX_FLD_AUTO_PUMP_ON_REG   P1C_55_REG
+#define DPRX_FLD_AUTO_PUMP_ON_MASK  0xF0u
+#define DPRX_FLD_AUTO_PUMP_ON_SHIFT 4
+#define DPRX_FLD_AUTO_PUMP_ON_WIDTH 4
+#define DPRX_FLD_AUTO_PUMP_ON_WR_OK 1
+#define DPRX_FLD_AUTO_PUMP_ON_KEEP  0x0Fu
+#define DPRX_FLD_AUTO_PUMP_ON_FIXED 0x00u
+#define DPRX_FLD_AUTO_PUMP_ON_NONE  0x00u
+#define DPRX_FLD_AUTO_PUMP_ON_ALL   0xF0u
+/* P1C.55.eq_off (RW bits 3:0): bit n: automatic mode leaves the adaptation of lane n off */
+#define P1C_55_EQ_OFF_REG          P1C_55_REG
+#define P1C_55_EQ_OFF_MASK         0x0Fu
+#define P1C_55_EQ_OFF_SHIFT        0
+#define P1C_55_EQ_OFF_WIDTH        4
+#define P1C_55_EQ_OFF_WR_OK        1
+#define P1C_55_EQ_OFF_KEEP         0xF0u
+#define P1C_55_EQ_OFF_FIXED        0x00u
+#define DPRX_FLD_AUTO_EQ_OFF_REG   P1C_55_REG
+#define DPRX_FLD_AUTO_EQ_OFF_MASK  0x0Fu
+#define DPRX_FLD_AUTO_EQ_OFF_SHIFT 0
+#define DPRX_FLD_AUTO_EQ_OFF_WIDTH 4
+#define DPRX_FLD_AUTO_EQ_OFF_WR_OK 1
+#define DPRX_FLD_AUTO_EQ_OFF_KEEP  0xF0u
+#define DPRX_FLD_AUTO_EQ_OFF_FIXED 0x00u
 
 /* ---- P1C_57 (P1C.57) DPRX_FLD_ADAPT: page 1C 0x1C57 */
 #define P1C_57_REG                 0x1C57u
@@ -42079,7 +43567,7 @@
 #define DPRX_FLD_ADAPT_RSV7_7_MASK  0x80u
 #define DPRX_FLD_ADAPT_RSV7_7_SHIFT 7
 #define DPRX_FLD_ADAPT_RSV7_7_WIDTH 1
-/* P1C.57.time (RW bits 6:4): time */
+/* P1C.57.time (RW bits 6:4): adaptation starts (value + 1) x 0.64 us after the oscillator */
 #define P1C_57_TIME_REG           P1C_57_REG
 #define P1C_57_TIME_MASK          0x70u
 #define P1C_57_TIME_SHIFT         4
@@ -42094,7 +43582,7 @@
 #define DPRX_FLD_ADAPT_TIME_WR_OK 1
 #define DPRX_FLD_ADAPT_TIME_KEEP  0x0Fu
 #define DPRX_FLD_ADAPT_TIME_FIXED 0x00u
-/* P1C.57.on (RW bits 3:0): on */
+/* P1C.57.on (RW bits 3:0): bit n: adaptation of lane n on by hand */
 #define P1C_57_ON_REG           P1C_57_REG
 #define P1C_57_ON_MASK          0x0Fu
 #define P1C_57_ON_SHIFT         0
@@ -42102,6 +43590,8 @@
 #define P1C_57_ON_WR_OK         1
 #define P1C_57_ON_KEEP          0x70u
 #define P1C_57_ON_FIXED         0x00u
+#define P1C_57_ON_NONE          0x00u
+#define P1C_57_ON_ALL           0x0Fu
 #define DPRX_FLD_ADAPT_ON_REG   P1C_57_REG
 #define DPRX_FLD_ADAPT_ON_MASK  0x0Fu
 #define DPRX_FLD_ADAPT_ON_SHIFT 0
@@ -42109,6 +43599,8 @@
 #define DPRX_FLD_ADAPT_ON_WR_OK 1
 #define DPRX_FLD_ADAPT_ON_KEEP  0x70u
 #define DPRX_FLD_ADAPT_ON_FIXED 0x00u
+#define DPRX_FLD_ADAPT_ON_NONE  0x00u
+#define DPRX_FLD_ADAPT_ON_ALL   0x0Fu
 
 /* ---- P1C_58 (P1C.58) DPRX_FLD_PUMP: page 1C 0x1C58 */
 #define P1C_58_REG                0x1C58u
@@ -42138,6 +43630,8 @@
 #define P1C_58_ON_WR_OK        1
 #define P1C_58_ON_KEEP         0x00u
 #define P1C_58_ON_FIXED        0x00u
+#define P1C_58_ON_NONE         0x00u
+#define P1C_58_ON_ALL          0x0Fu
 #define DPRX_FLD_PUMP_ON_REG   P1C_58_REG
 #define DPRX_FLD_PUMP_ON_MASK  0x0Fu
 #define DPRX_FLD_PUMP_ON_SHIFT 0
@@ -42145,6 +43639,8 @@
 #define DPRX_FLD_PUMP_ON_WR_OK 1
 #define DPRX_FLD_PUMP_ON_KEEP  0x00u
 #define DPRX_FLD_PUMP_ON_FIXED 0x00u
+#define DPRX_FLD_PUMP_ON_NONE  0x00u
+#define DPRX_FLD_PUMP_ON_ALL   0x0Fu
 
 /* ---- P1C_59 (P1C.59) DPRX_VCO_BAND_LN0: page 1C 0x1C59 */
 #define P1C_59_REG                    0x1C59u
@@ -42265,7 +43761,10 @@
 #define DPRX_PUMP_LN01_NOWR_MASK   0x00u
 #define DPRX_PUMP_LN01_W1C_MASK    0x00u
 #define DPRX_PUMP_LN01_FIXED       0x00u
-/* P1C.5D.ln1 (RW bits 7:4): ln1 */
+/*
+ * P1C.5D.ln1 (RW bits 7:4): pump current of lane 1, 0 to 15: sets the bandwidth of the clock
+ * recovery
+ */
 #define P1C_5D_LN1_REG           P1C_5D_REG
 #define P1C_5D_LN1_MASK          0xF0u
 #define P1C_5D_LN1_SHIFT         4
@@ -42280,7 +43779,10 @@
 #define DPRX_PUMP_LN01_LN1_WR_OK 1
 #define DPRX_PUMP_LN01_LN1_KEEP  0x0Fu
 #define DPRX_PUMP_LN01_LN1_FIXED 0x00u
-/* P1C.5D.ln0 (RW bits 3:0): ln0 */
+/*
+ * P1C.5D.ln0 (RW bits 3:0): pump current of lane 0, 0 to 15: sets the bandwidth of the clock
+ * recovery
+ */
 #define P1C_5D_LN0_REG           P1C_5D_REG
 #define P1C_5D_LN0_MASK          0x0Fu
 #define P1C_5D_LN0_SHIFT         0
@@ -42307,7 +43809,10 @@
 #define DPRX_PUMP_LN23_NOWR_MASK   0x00u
 #define DPRX_PUMP_LN23_W1C_MASK    0x00u
 #define DPRX_PUMP_LN23_FIXED       0x00u
-/* P1C.5E.ln3 (RW bits 7:4): ln3 */
+/*
+ * P1C.5E.ln3 (RW bits 7:4): pump current of lane 3, 0 to 15: sets the bandwidth of the clock
+ * recovery
+ */
 #define P1C_5E_LN3_REG           P1C_5E_REG
 #define P1C_5E_LN3_MASK          0xF0u
 #define P1C_5E_LN3_SHIFT         4
@@ -42322,7 +43827,10 @@
 #define DPRX_PUMP_LN23_LN3_WR_OK 1
 #define DPRX_PUMP_LN23_LN3_KEEP  0x0Fu
 #define DPRX_PUMP_LN23_LN3_FIXED 0x00u
-/* P1C.5E.ln2 (RW bits 3:0): ln2 */
+/*
+ * P1C.5E.ln2 (RW bits 3:0): pump current of lane 2, 0 to 15: sets the bandwidth of the clock
+ * recovery
+ */
 #define P1C_5E_LN2_REG           P1C_5E_REG
 #define P1C_5E_LN2_MASK          0x0Fu
 #define P1C_5E_LN2_SHIFT         0
@@ -42349,7 +43857,10 @@
 #define DPRX_REF_DIV_LN0_NOWR_MASK   0x00u
 #define DPRX_REF_DIV_LN0_W1C_MASK    0x00u
 #define DPRX_REF_DIV_LN0_FIXED       0x00u
-/* P1C.63.div (RW bits 7:0): div */
+/*
+ * P1C.63.div (RW bits 7:0): length of the count window of lane 0 in reference clocks, less one,
+ * bits 7:0
+ */
 #define P1C_63_DIV_REG             P1C_63_REG
 #define P1C_63_DIV_MASK            0xFFu
 #define P1C_63_DIV_SHIFT           0
@@ -42376,7 +43887,10 @@
 #define DPRX_REF_DIV_LN1_NOWR_MASK   0x00u
 #define DPRX_REF_DIV_LN1_W1C_MASK    0x00u
 #define DPRX_REF_DIV_LN1_FIXED       0x00u
-/* P1C.64.div (RW bits 7:0): div */
+/*
+ * P1C.64.div (RW bits 7:0): length of the count window of lane 1 in reference clocks, less one,
+ * bits 7:0
+ */
 #define P1C_64_DIV_REG             P1C_64_REG
 #define P1C_64_DIV_MASK            0xFFu
 #define P1C_64_DIV_SHIFT           0
@@ -42403,7 +43917,10 @@
 #define DPRX_REF_DIV_LN2_NOWR_MASK   0x00u
 #define DPRX_REF_DIV_LN2_W1C_MASK    0x00u
 #define DPRX_REF_DIV_LN2_FIXED       0x00u
-/* P1C.65.div (RW bits 7:0): div */
+/*
+ * P1C.65.div (RW bits 7:0): length of the count window of lane 2 in reference clocks, less one,
+ * bits 7:0
+ */
 #define P1C_65_DIV_REG             P1C_65_REG
 #define P1C_65_DIV_MASK            0xFFu
 #define P1C_65_DIV_SHIFT           0
@@ -42430,7 +43947,10 @@
 #define DPRX_REF_DIV_LN3_NOWR_MASK   0x00u
 #define DPRX_REF_DIV_LN3_W1C_MASK    0x00u
 #define DPRX_REF_DIV_LN3_FIXED       0x00u
-/* P1C.66.div (RW bits 7:0): div */
+/*
+ * P1C.66.div (RW bits 7:0): length of the count window of lane 3 in reference clocks, less one,
+ * bits 7:0
+ */
 #define P1C_66_DIV_REG             P1C_66_REG
 #define P1C_66_DIV_MASK            0xFFu
 #define P1C_66_DIV_SHIFT           0
@@ -42466,7 +43986,7 @@
 #define DPRX_REF_DIV_HI_RSV7_4_MASK  0xF0u
 #define DPRX_REF_DIV_HI_RSV7_4_SHIFT 4
 #define DPRX_REF_DIV_HI_RSV7_4_WIDTH 4
-/* P1C.67.hi (RW bits 3:0): hi */
+/* P1C.67.hi (RW bits 3:0): bit n: bit 8 of the count window of lane n */
 #define P1C_67_HI_REG            P1C_67_REG
 #define P1C_67_HI_MASK           0x0Fu
 #define P1C_67_HI_SHIFT          0
@@ -42493,7 +44013,10 @@
 #define DPRX_CDR_DIV_LN0_NOWR_MASK   0x00u
 #define DPRX_CDR_DIV_LN0_W1C_MASK    0x00u
 #define DPRX_CDR_DIV_LN0_FIXED       0x00u
-/* P1C.68.div (RW bits 7:0): div */
+/*
+ * P1C.68.div (RW bits 7:0): clocks of the recovered clock of lane 0 expected in the count window,
+ * bits 7:0
+ */
 #define P1C_68_DIV_REG             P1C_68_REG
 #define P1C_68_DIV_MASK            0xFFu
 #define P1C_68_DIV_SHIFT           0
@@ -42520,7 +44043,10 @@
 #define DPRX_CDR_DIV_LN1_NOWR_MASK   0x00u
 #define DPRX_CDR_DIV_LN1_W1C_MASK    0x00u
 #define DPRX_CDR_DIV_LN1_FIXED       0x00u
-/* P1C.69.div (RW bits 7:0): div */
+/*
+ * P1C.69.div (RW bits 7:0): clocks of the recovered clock of lane 1 expected in the count window,
+ * bits 7:0
+ */
 #define P1C_69_DIV_REG             P1C_69_REG
 #define P1C_69_DIV_MASK            0xFFu
 #define P1C_69_DIV_SHIFT           0
@@ -42547,7 +44073,10 @@
 #define DPRX_CDR_DIV_LN2_NOWR_MASK   0x00u
 #define DPRX_CDR_DIV_LN2_W1C_MASK    0x00u
 #define DPRX_CDR_DIV_LN2_FIXED       0x00u
-/* P1C.6A.div (RW bits 7:0): div */
+/*
+ * P1C.6A.div (RW bits 7:0): clocks of the recovered clock of lane 2 expected in the count window,
+ * bits 7:0
+ */
 #define P1C_6A_DIV_REG             P1C_6A_REG
 #define P1C_6A_DIV_MASK            0xFFu
 #define P1C_6A_DIV_SHIFT           0
@@ -42574,7 +44103,10 @@
 #define DPRX_CDR_DIV_LN3_NOWR_MASK   0x00u
 #define DPRX_CDR_DIV_LN3_W1C_MASK    0x00u
 #define DPRX_CDR_DIV_LN3_FIXED       0x00u
-/* P1C.6B.div (RW bits 7:0): div */
+/*
+ * P1C.6B.div (RW bits 7:0): clocks of the recovered clock of lane 3 expected in the count window,
+ * bits 7:0
+ */
 #define P1C_6B_DIV_REG             P1C_6B_REG
 #define P1C_6B_DIV_MASK            0xFFu
 #define P1C_6B_DIV_SHIFT           0
@@ -42610,7 +44142,7 @@
 #define DPRX_CDR_DIV_HI_RSV7_4_MASK  0xF0u
 #define DPRX_CDR_DIV_HI_RSV7_4_SHIFT 4
 #define DPRX_CDR_DIV_HI_RSV7_4_WIDTH 4
-/* P1C.6C.hi (RW bits 3:0): hi */
+/* P1C.6C.hi (RW bits 3:0): bit n: bit 8 of the expected count of lane n */
 #define P1C_6C_HI_REG            P1C_6C_REG
 #define P1C_6C_HI_MASK           0x0Fu
 #define P1C_6C_HI_SHIFT          0
@@ -42618,6 +44150,8 @@
 #define P1C_6C_HI_WR_OK          1
 #define P1C_6C_HI_KEEP           0x00u
 #define P1C_6C_HI_FIXED          0x00u
+#define P1C_6C_HI_NONE           0x00u
+#define P1C_6C_HI_ALL            0x0Fu
 #define DPRX_CDR_DIV_HI_HI_REG   P1C_6C_REG
 #define DPRX_CDR_DIV_HI_HI_MASK  0x0Fu
 #define DPRX_CDR_DIV_HI_HI_SHIFT 0
@@ -42625,114 +44159,152 @@
 #define DPRX_CDR_DIV_HI_HI_WR_OK 1
 #define DPRX_CDR_DIV_HI_HI_KEEP  0x00u
 #define DPRX_CDR_DIV_HI_HI_FIXED 0x00u
+#define DPRX_CDR_DIV_HI_HI_NONE  0x00u
+#define DPRX_CDR_DIV_HI_HI_ALL   0x0Fu
 
-/* ---- P1C_6D (P1C.6D) DPRX_FLD_TIME_LN0: page 1C 0x1C6D */
-#define P1C_6D_REG                    0x1C6Du
-#define P1C_6D_NOKEEP_MASK            0x00u
-#define P1C_6D_NOWR_MASK              0x00u
-#define P1C_6D_W1C_MASK               0x00u
-#define P1C_6D_FIXED                  0x00u
-#define DPRX_FLD_TIME_LN0_REG         0x1C6Du
-#define DPRX_FLD_TIME_LN0_NOKEEP_MASK 0x00u
-#define DPRX_FLD_TIME_LN0_NOWR_MASK   0x00u
-#define DPRX_FLD_TIME_LN0_W1C_MASK    0x00u
-#define DPRX_FLD_TIME_LN0_FIXED       0x00u
-/* P1C.6D.time (RW bits 7:0): time */
-#define P1C_6D_TIME_REG              P1C_6D_REG
-#define P1C_6D_TIME_MASK             0xFFu
-#define P1C_6D_TIME_SHIFT            0
-#define P1C_6D_TIME_WIDTH            8
-#define P1C_6D_TIME_WR_OK            1
-#define P1C_6D_TIME_KEEP             0x00u
-#define P1C_6D_TIME_FIXED            0x00u
-#define DPRX_FLD_TIME_LN0_TIME_REG   P1C_6D_REG
-#define DPRX_FLD_TIME_LN0_TIME_MASK  0xFFu
-#define DPRX_FLD_TIME_LN0_TIME_SHIFT 0
-#define DPRX_FLD_TIME_LN0_TIME_WIDTH 8
-#define DPRX_FLD_TIME_LN0_TIME_WR_OK 1
-#define DPRX_FLD_TIME_LN0_TIME_KEEP  0x00u
-#define DPRX_FLD_TIME_LN0_TIME_FIXED 0x00u
+/* ---- P1C_6D (P1C.6D) DPRX_FLD_DELTA_LN0: page 1C 0x1C6D */
+#define P1C_6D_REG                     0x1C6Du
+#define P1C_6D_NOKEEP_MASK             0xE0u
+#define P1C_6D_NOWR_MASK               0xE0u
+#define P1C_6D_W1C_MASK                0x00u
+#define P1C_6D_FIXED                   0x00u
+#define DPRX_FLD_DELTA_LN0_REG         0x1C6Du
+#define DPRX_FLD_DELTA_LN0_NOKEEP_MASK 0xE0u
+#define DPRX_FLD_DELTA_LN0_NOWR_MASK   0xE0u
+#define DPRX_FLD_DELTA_LN0_W1C_MASK    0x00u
+#define DPRX_FLD_DELTA_LN0_FIXED       0x00u
+/* P1C.6D.rsv7_5 (RSV bits 7:5): reserved */
+#define P1C_6D_RSV7_5_REG               P1C_6D_REG
+#define P1C_6D_RSV7_5_MASK              0xE0u
+#define P1C_6D_RSV7_5_SHIFT             5
+#define P1C_6D_RSV7_5_WIDTH             3
+#define DPRX_FLD_DELTA_LN0_RSV7_5_REG   P1C_6D_REG
+#define DPRX_FLD_DELTA_LN0_RSV7_5_MASK  0xE0u
+#define DPRX_FLD_DELTA_LN0_RSV7_5_SHIFT 5
+#define DPRX_FLD_DELTA_LN0_RSV7_5_WIDTH 3
+/* P1C.6D.delta (RW bits 4:0): count difference that still passes as locked */
+#define P1C_6D_DELTA_REG               P1C_6D_REG
+#define P1C_6D_DELTA_MASK              0x1Fu
+#define P1C_6D_DELTA_SHIFT             0
+#define P1C_6D_DELTA_WIDTH             5
+#define P1C_6D_DELTA_WR_OK             1
+#define P1C_6D_DELTA_KEEP              0x00u
+#define P1C_6D_DELTA_FIXED             0x00u
+#define DPRX_FLD_DELTA_LN0_DELTA_REG   P1C_6D_REG
+#define DPRX_FLD_DELTA_LN0_DELTA_MASK  0x1Fu
+#define DPRX_FLD_DELTA_LN0_DELTA_SHIFT 0
+#define DPRX_FLD_DELTA_LN0_DELTA_WIDTH 5
+#define DPRX_FLD_DELTA_LN0_DELTA_WR_OK 1
+#define DPRX_FLD_DELTA_LN0_DELTA_KEEP  0x00u
+#define DPRX_FLD_DELTA_LN0_DELTA_FIXED 0x00u
 
-/* ---- P1C_6E (P1C.6E) DPRX_FLD_TIME_LN1: page 1C 0x1C6E */
-#define P1C_6E_REG                    0x1C6Eu
-#define P1C_6E_NOKEEP_MASK            0x00u
-#define P1C_6E_NOWR_MASK              0x00u
-#define P1C_6E_W1C_MASK               0x00u
-#define P1C_6E_FIXED                  0x00u
-#define DPRX_FLD_TIME_LN1_REG         0x1C6Eu
-#define DPRX_FLD_TIME_LN1_NOKEEP_MASK 0x00u
-#define DPRX_FLD_TIME_LN1_NOWR_MASK   0x00u
-#define DPRX_FLD_TIME_LN1_W1C_MASK    0x00u
-#define DPRX_FLD_TIME_LN1_FIXED       0x00u
-/* P1C.6E.time (RW bits 7:0): time */
-#define P1C_6E_TIME_REG              P1C_6E_REG
-#define P1C_6E_TIME_MASK             0xFFu
-#define P1C_6E_TIME_SHIFT            0
-#define P1C_6E_TIME_WIDTH            8
-#define P1C_6E_TIME_WR_OK            1
-#define P1C_6E_TIME_KEEP             0x00u
-#define P1C_6E_TIME_FIXED            0x00u
-#define DPRX_FLD_TIME_LN1_TIME_REG   P1C_6E_REG
-#define DPRX_FLD_TIME_LN1_TIME_MASK  0xFFu
-#define DPRX_FLD_TIME_LN1_TIME_SHIFT 0
-#define DPRX_FLD_TIME_LN1_TIME_WIDTH 8
-#define DPRX_FLD_TIME_LN1_TIME_WR_OK 1
-#define DPRX_FLD_TIME_LN1_TIME_KEEP  0x00u
-#define DPRX_FLD_TIME_LN1_TIME_FIXED 0x00u
+/* ---- P1C_6E (P1C.6E) DPRX_FLD_DELTA_LN1: page 1C 0x1C6E */
+#define P1C_6E_REG                     0x1C6Eu
+#define P1C_6E_NOKEEP_MASK             0xE0u
+#define P1C_6E_NOWR_MASK               0xE0u
+#define P1C_6E_W1C_MASK                0x00u
+#define P1C_6E_FIXED                   0x00u
+#define DPRX_FLD_DELTA_LN1_REG         0x1C6Eu
+#define DPRX_FLD_DELTA_LN1_NOKEEP_MASK 0xE0u
+#define DPRX_FLD_DELTA_LN1_NOWR_MASK   0xE0u
+#define DPRX_FLD_DELTA_LN1_W1C_MASK    0x00u
+#define DPRX_FLD_DELTA_LN1_FIXED       0x00u
+/* P1C.6E.rsv7_5 (RSV bits 7:5): reserved */
+#define P1C_6E_RSV7_5_REG               P1C_6E_REG
+#define P1C_6E_RSV7_5_MASK              0xE0u
+#define P1C_6E_RSV7_5_SHIFT             5
+#define P1C_6E_RSV7_5_WIDTH             3
+#define DPRX_FLD_DELTA_LN1_RSV7_5_REG   P1C_6E_REG
+#define DPRX_FLD_DELTA_LN1_RSV7_5_MASK  0xE0u
+#define DPRX_FLD_DELTA_LN1_RSV7_5_SHIFT 5
+#define DPRX_FLD_DELTA_LN1_RSV7_5_WIDTH 3
+/* P1C.6E.delta (RW bits 4:0): count difference that still passes as locked */
+#define P1C_6E_DELTA_REG               P1C_6E_REG
+#define P1C_6E_DELTA_MASK              0x1Fu
+#define P1C_6E_DELTA_SHIFT             0
+#define P1C_6E_DELTA_WIDTH             5
+#define P1C_6E_DELTA_WR_OK             1
+#define P1C_6E_DELTA_KEEP              0x00u
+#define P1C_6E_DELTA_FIXED             0x00u
+#define DPRX_FLD_DELTA_LN1_DELTA_REG   P1C_6E_REG
+#define DPRX_FLD_DELTA_LN1_DELTA_MASK  0x1Fu
+#define DPRX_FLD_DELTA_LN1_DELTA_SHIFT 0
+#define DPRX_FLD_DELTA_LN1_DELTA_WIDTH 5
+#define DPRX_FLD_DELTA_LN1_DELTA_WR_OK 1
+#define DPRX_FLD_DELTA_LN1_DELTA_KEEP  0x00u
+#define DPRX_FLD_DELTA_LN1_DELTA_FIXED 0x00u
 
-/* ---- P1C_6F (P1C.6F) DPRX_FLD_TIME_LN2: page 1C 0x1C6F */
-#define P1C_6F_REG                    0x1C6Fu
-#define P1C_6F_NOKEEP_MASK            0x00u
-#define P1C_6F_NOWR_MASK              0x00u
-#define P1C_6F_W1C_MASK               0x00u
-#define P1C_6F_FIXED                  0x00u
-#define DPRX_FLD_TIME_LN2_REG         0x1C6Fu
-#define DPRX_FLD_TIME_LN2_NOKEEP_MASK 0x00u
-#define DPRX_FLD_TIME_LN2_NOWR_MASK   0x00u
-#define DPRX_FLD_TIME_LN2_W1C_MASK    0x00u
-#define DPRX_FLD_TIME_LN2_FIXED       0x00u
-/* P1C.6F.time (RW bits 7:0): time */
-#define P1C_6F_TIME_REG              P1C_6F_REG
-#define P1C_6F_TIME_MASK             0xFFu
-#define P1C_6F_TIME_SHIFT            0
-#define P1C_6F_TIME_WIDTH            8
-#define P1C_6F_TIME_WR_OK            1
-#define P1C_6F_TIME_KEEP             0x00u
-#define P1C_6F_TIME_FIXED            0x00u
-#define DPRX_FLD_TIME_LN2_TIME_REG   P1C_6F_REG
-#define DPRX_FLD_TIME_LN2_TIME_MASK  0xFFu
-#define DPRX_FLD_TIME_LN2_TIME_SHIFT 0
-#define DPRX_FLD_TIME_LN2_TIME_WIDTH 8
-#define DPRX_FLD_TIME_LN2_TIME_WR_OK 1
-#define DPRX_FLD_TIME_LN2_TIME_KEEP  0x00u
-#define DPRX_FLD_TIME_LN2_TIME_FIXED 0x00u
+/* ---- P1C_6F (P1C.6F) DPRX_FLD_DELTA_LN2: page 1C 0x1C6F */
+#define P1C_6F_REG                     0x1C6Fu
+#define P1C_6F_NOKEEP_MASK             0xE0u
+#define P1C_6F_NOWR_MASK               0xE0u
+#define P1C_6F_W1C_MASK                0x00u
+#define P1C_6F_FIXED                   0x00u
+#define DPRX_FLD_DELTA_LN2_REG         0x1C6Fu
+#define DPRX_FLD_DELTA_LN2_NOKEEP_MASK 0xE0u
+#define DPRX_FLD_DELTA_LN2_NOWR_MASK   0xE0u
+#define DPRX_FLD_DELTA_LN2_W1C_MASK    0x00u
+#define DPRX_FLD_DELTA_LN2_FIXED       0x00u
+/* P1C.6F.rsv7_5 (RSV bits 7:5): reserved */
+#define P1C_6F_RSV7_5_REG               P1C_6F_REG
+#define P1C_6F_RSV7_5_MASK              0xE0u
+#define P1C_6F_RSV7_5_SHIFT             5
+#define P1C_6F_RSV7_5_WIDTH             3
+#define DPRX_FLD_DELTA_LN2_RSV7_5_REG   P1C_6F_REG
+#define DPRX_FLD_DELTA_LN2_RSV7_5_MASK  0xE0u
+#define DPRX_FLD_DELTA_LN2_RSV7_5_SHIFT 5
+#define DPRX_FLD_DELTA_LN2_RSV7_5_WIDTH 3
+/* P1C.6F.delta (RW bits 4:0): count difference that still passes as locked */
+#define P1C_6F_DELTA_REG               P1C_6F_REG
+#define P1C_6F_DELTA_MASK              0x1Fu
+#define P1C_6F_DELTA_SHIFT             0
+#define P1C_6F_DELTA_WIDTH             5
+#define P1C_6F_DELTA_WR_OK             1
+#define P1C_6F_DELTA_KEEP              0x00u
+#define P1C_6F_DELTA_FIXED             0x00u
+#define DPRX_FLD_DELTA_LN2_DELTA_REG   P1C_6F_REG
+#define DPRX_FLD_DELTA_LN2_DELTA_MASK  0x1Fu
+#define DPRX_FLD_DELTA_LN2_DELTA_SHIFT 0
+#define DPRX_FLD_DELTA_LN2_DELTA_WIDTH 5
+#define DPRX_FLD_DELTA_LN2_DELTA_WR_OK 1
+#define DPRX_FLD_DELTA_LN2_DELTA_KEEP  0x00u
+#define DPRX_FLD_DELTA_LN2_DELTA_FIXED 0x00u
 
-/* ---- P1C_70 (P1C.70) DPRX_FLD_TIME_LN3: page 1C 0x1C70 */
-#define P1C_70_REG                    0x1C70u
-#define P1C_70_NOKEEP_MASK            0x00u
-#define P1C_70_NOWR_MASK              0x00u
-#define P1C_70_W1C_MASK               0x00u
-#define P1C_70_FIXED                  0x00u
-#define DPRX_FLD_TIME_LN3_REG         0x1C70u
-#define DPRX_FLD_TIME_LN3_NOKEEP_MASK 0x00u
-#define DPRX_FLD_TIME_LN3_NOWR_MASK   0x00u
-#define DPRX_FLD_TIME_LN3_W1C_MASK    0x00u
-#define DPRX_FLD_TIME_LN3_FIXED       0x00u
-/* P1C.70.time (RW bits 7:0): time */
-#define P1C_70_TIME_REG              P1C_70_REG
-#define P1C_70_TIME_MASK             0xFFu
-#define P1C_70_TIME_SHIFT            0
-#define P1C_70_TIME_WIDTH            8
-#define P1C_70_TIME_WR_OK            1
-#define P1C_70_TIME_KEEP             0x00u
-#define P1C_70_TIME_FIXED            0x00u
-#define DPRX_FLD_TIME_LN3_TIME_REG   P1C_70_REG
-#define DPRX_FLD_TIME_LN3_TIME_MASK  0xFFu
-#define DPRX_FLD_TIME_LN3_TIME_SHIFT 0
-#define DPRX_FLD_TIME_LN3_TIME_WIDTH 8
-#define DPRX_FLD_TIME_LN3_TIME_WR_OK 1
-#define DPRX_FLD_TIME_LN3_TIME_KEEP  0x00u
-#define DPRX_FLD_TIME_LN3_TIME_FIXED 0x00u
+/* ---- P1C_70 (P1C.70) DPRX_FLD_DELTA_LN3: page 1C 0x1C70 */
+#define P1C_70_REG                     0x1C70u
+#define P1C_70_NOKEEP_MASK             0xE0u
+#define P1C_70_NOWR_MASK               0xE0u
+#define P1C_70_W1C_MASK                0x00u
+#define P1C_70_FIXED                   0x00u
+#define DPRX_FLD_DELTA_LN3_REG         0x1C70u
+#define DPRX_FLD_DELTA_LN3_NOKEEP_MASK 0xE0u
+#define DPRX_FLD_DELTA_LN3_NOWR_MASK   0xE0u
+#define DPRX_FLD_DELTA_LN3_W1C_MASK    0x00u
+#define DPRX_FLD_DELTA_LN3_FIXED       0x00u
+/* P1C.70.rsv7_5 (RSV bits 7:5): reserved */
+#define P1C_70_RSV7_5_REG               P1C_70_REG
+#define P1C_70_RSV7_5_MASK              0xE0u
+#define P1C_70_RSV7_5_SHIFT             5
+#define P1C_70_RSV7_5_WIDTH             3
+#define DPRX_FLD_DELTA_LN3_RSV7_5_REG   P1C_70_REG
+#define DPRX_FLD_DELTA_LN3_RSV7_5_MASK  0xE0u
+#define DPRX_FLD_DELTA_LN3_RSV7_5_SHIFT 5
+#define DPRX_FLD_DELTA_LN3_RSV7_5_WIDTH 3
+/* P1C.70.delta (RW bits 4:0): count difference that still passes as locked */
+#define P1C_70_DELTA_REG               P1C_70_REG
+#define P1C_70_DELTA_MASK              0x1Fu
+#define P1C_70_DELTA_SHIFT             0
+#define P1C_70_DELTA_WIDTH             5
+#define P1C_70_DELTA_WR_OK             1
+#define P1C_70_DELTA_KEEP              0x00u
+#define P1C_70_DELTA_FIXED             0x00u
+#define DPRX_FLD_DELTA_LN3_DELTA_REG   P1C_70_REG
+#define DPRX_FLD_DELTA_LN3_DELTA_MASK  0x1Fu
+#define DPRX_FLD_DELTA_LN3_DELTA_SHIFT 0
+#define DPRX_FLD_DELTA_LN3_DELTA_WIDTH 5
+#define DPRX_FLD_DELTA_LN3_DELTA_WR_OK 1
+#define DPRX_FLD_DELTA_LN3_DELTA_KEEP  0x00u
+#define DPRX_FLD_DELTA_LN3_DELTA_FIXED 0x00u
 
 /* ---- P1C_75 (P1C.75) DPRX_BAND_FOUND_LN0: page 1C 0x1C75 */
 #define P1C_75_REG                      0x1C75u
@@ -59529,7 +61101,7 @@
 #define TYPEC_PD_BMC_EN_RSV7_3_MASK  0xF8u
 #define TYPEC_PD_BMC_EN_RSV7_3_SHIFT 3
 #define TYPEC_PD_BMC_EN_RSV7_3_WIDTH 5
-/* P65.02.bmc_tx_en (RW bits 2:2): bmc_tx_en */
+/* P65.02.bmc_tx_en (RW bits 2:2): BMC transmitter of the PD block on */
 #define P65_02_BMC_TX_EN_REG            P65_02_REG
 #define P65_02_BMC_TX_EN_MASK           0x04u
 #define P65_02_BMC_TX_EN_SHIFT          2
@@ -59544,7 +61116,7 @@
 #define TYPEC_PD_BMC_EN_BMC_TX_EN_WR_OK 1
 #define TYPEC_PD_BMC_EN_BMC_TX_EN_KEEP  0x02u
 #define TYPEC_PD_BMC_EN_BMC_TX_EN_FIXED 0x00u
-/* P65.02.bmc_rx_en (RW bits 1:1): bmc_rx_en */
+/* P65.02.bmc_rx_en (RW bits 1:1): BMC receiver of the PD block on */
 #define P65_02_BMC_RX_EN_REG            P65_02_REG
 #define P65_02_BMC_RX_EN_MASK           0x02u
 #define P65_02_BMC_RX_EN_SHIFT          1
@@ -59589,7 +61161,7 @@
 #define TYPEC_PD_RESETS_RSV7_6_MASK  0xC0u
 #define TYPEC_PD_RESETS_RSV7_6_SHIFT 6
 #define TYPEC_PD_RESETS_RSV7_6_WIDTH 2
-/* P65.03.pd_phy_state_rst_n (RW bits 5:5): pd_phy_state_rst_n */
+/* P65.03.pd_phy_state_rst_n (RW bits 5:5): 0: PHY state machine held in reset */
 #define P65_03_PD_PHY_STATE_RST_N_REG            P65_03_REG
 #define P65_03_PD_PHY_STATE_RST_N_MASK           0x20u
 #define P65_03_PD_PHY_STATE_RST_N_SHIFT          5
@@ -59604,7 +61176,7 @@
 #define TYPEC_PD_RESETS_PD_PHY_STATE_RST_N_WR_OK 1
 #define TYPEC_PD_RESETS_PD_PHY_STATE_RST_N_KEEP  0x1Fu
 #define TYPEC_PD_RESETS_PD_PHY_STATE_RST_N_FIXED 0x00u
-/* P65.03.pd_hw_g_rst_n (RW bits 4:4): pd_hw_g_rst_n */
+/* P65.03.pd_hw_g_rst_n (RW bits 4:4): 0: the whole block held at its reset values */
 #define P65_03_PD_HW_G_RST_N_REG            P65_03_REG
 #define P65_03_PD_HW_G_RST_N_MASK           0x10u
 #define P65_03_PD_HW_G_RST_N_SHIFT          4
@@ -59619,7 +61191,7 @@
 #define TYPEC_PD_RESETS_PD_HW_G_RST_N_WR_OK 1
 #define TYPEC_PD_RESETS_PD_HW_G_RST_N_KEEP  0x2Fu
 #define TYPEC_PD_RESETS_PD_HW_G_RST_N_FIXED 0x00u
-/* P65.03.pd_g_rst_n (RW bits 3:3): pd_g_rst_n */
+/* P65.03.pd_g_rst_n (RW bits 3:3): 0: timers, counters and state machines held in reset together */
 #define P65_03_PD_G_RST_N_REG            P65_03_REG
 #define P65_03_PD_G_RST_N_MASK           0x08u
 #define P65_03_PD_G_RST_N_SHIFT          3
@@ -59634,7 +61206,7 @@
 #define TYPEC_PD_RESETS_PD_G_RST_N_WR_OK 1
 #define TYPEC_PD_RESETS_PD_G_RST_N_KEEP  0x37u
 #define TYPEC_PD_RESETS_PD_G_RST_N_FIXED 0x00u
-/* P65.03.pd_tmr_rst_n (RW bits 2:2): pd_tmr_rst_n */
+/* P65.03.pd_tmr_rst_n (RW bits 2:2): 0: timers held in reset */
 #define P65_03_PD_TMR_RST_N_REG            P65_03_REG
 #define P65_03_PD_TMR_RST_N_MASK           0x04u
 #define P65_03_PD_TMR_RST_N_SHIFT          2
@@ -59649,7 +61221,7 @@
 #define TYPEC_PD_RESETS_PD_TMR_RST_N_WR_OK 1
 #define TYPEC_PD_RESETS_PD_TMR_RST_N_KEEP  0x3Bu
 #define TYPEC_PD_RESETS_PD_TMR_RST_N_FIXED 0x00u
-/* P65.03.pd_cntr_rst_n (RW bits 1:1): pd_cntr_rst_n */
+/* P65.03.pd_cntr_rst_n (RW bits 1:1): 0: message id and retry counters held in reset */
 #define P65_03_PD_CNTR_RST_N_REG            P65_03_REG
 #define P65_03_PD_CNTR_RST_N_MASK           0x02u
 #define P65_03_PD_CNTR_RST_N_SHIFT          1
@@ -59664,7 +61236,9 @@
 #define TYPEC_PD_RESETS_PD_CNTR_RST_N_WR_OK 1
 #define TYPEC_PD_RESETS_PD_CNTR_RST_N_KEEP  0x3Du
 #define TYPEC_PD_RESETS_PD_CNTR_RST_N_FIXED 0x00u
-/* P65.03.pd_fsm_rst_n (RW bits 0:0): pd_fsm_rst_n */
+/*
+ * P65.03.pd_fsm_rst_n (RW bits 0:0): 0: transmit and receive protocol state machines held in reset
+ */
 #define P65_03_PD_FSM_RST_N_REG            P65_03_REG
 #define P65_03_PD_FSM_RST_N_MASK           0x01u
 #define P65_03_PD_FSM_RST_N_SHIFT          0
@@ -59691,7 +61265,10 @@
 #define TYPEC_PD_PHY_IDLE_NOWR_MASK   0x06u
 #define TYPEC_PD_PHY_IDLE_W1C_MASK    0x00u
 #define TYPEC_PD_PHY_IDLE_FIXED       0x00u
-/* P65.05.phy_idle_md_opt (RW bits 7:7): phy_idle_md_opt */
+/*
+ * P65.05.phy_idle_md_opt (RW bits 7:7): back to the inter-frame state when the line is idle (0 =
+ * when the preamble is steady)
+ */
 #define P65_05_PHY_IDLE_MD_OPT_REG              P65_05_REG
 #define P65_05_PHY_IDLE_MD_OPT_MASK             0x80u
 #define P65_05_PHY_IDLE_MD_OPT_SHIFT            7
@@ -59706,7 +61283,10 @@
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_MD_OPT_WR_OK 1
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_MD_OPT_KEEP  0x79u
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_MD_OPT_FIXED 0x00u
-/* P65.05.phy_hardrst_det_opt (RW bits 6:4): phy_hardrst_det_opt */
+/*
+ * P65.05.phy_hardrst_det_opt (RW bits 6:4): bit times the line has to be idle before a hard or
+ * cable reset counts
+ */
 #define P65_05_PHY_HARDRST_DET_OPT_REG              P65_05_REG
 #define P65_05_PHY_HARDRST_DET_OPT_MASK             0x70u
 #define P65_05_PHY_HARDRST_DET_OPT_SHIFT            4
@@ -59721,7 +61301,7 @@
 #define TYPEC_PD_PHY_IDLE_PHY_HARDRST_DET_OPT_WR_OK 1
 #define TYPEC_PD_PHY_IDLE_PHY_HARDRST_DET_OPT_KEEP  0x89u
 #define TYPEC_PD_PHY_IDLE_PHY_HARDRST_DET_OPT_FIXED 0x00u
-/* P65.05.phy_idle_det_opt (RW bits 3:3): phy_idle_det_opt */
+/* P65.05.phy_idle_det_opt (RW bits 3:3): idle detection counts a fall from the released line too */
 #define P65_05_PHY_IDLE_DET_OPT_REG              P65_05_REG
 #define P65_05_PHY_IDLE_DET_OPT_MASK             0x08u
 #define P65_05_PHY_IDLE_DET_OPT_SHIFT            3
@@ -59736,7 +61316,7 @@
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_DET_OPT_WR_OK 1
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_DET_OPT_KEEP  0xF1u
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_DET_OPT_FIXED 0x00u
-/* P65.05.phy_idle_flag (RO bits 2:2): phy_idle_flag */
+/* P65.05.phy_idle_flag (RO bits 2:2): line idle now */
 #define P65_05_PHY_IDLE_FLAG_REG              P65_05_REG
 #define P65_05_PHY_IDLE_FLAG_MASK             0x04u
 #define P65_05_PHY_IDLE_FLAG_SHIFT            2
@@ -59745,7 +61325,7 @@
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_FLAG_MASK  0x04u
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_FLAG_SHIFT 2
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_FLAG_WIDTH 1
-/* P65.05.phy_idle_irq (RO bits 1:1): phy_idle_irq */
+/* P65.05.phy_idle_irq (RO bits 1:1): line went idle */
 #define P65_05_PHY_IDLE_IRQ_REG              P65_05_REG
 #define P65_05_PHY_IDLE_IRQ_MASK             0x02u
 #define P65_05_PHY_IDLE_IRQ_SHIFT            1
@@ -59754,7 +61334,7 @@
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_IRQ_MASK  0x02u
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_IRQ_SHIFT 1
 #define TYPEC_PD_PHY_IDLE_PHY_IDLE_IRQ_WIDTH 1
-/* P65.05.phy_idle_irq_en (RW bits 0:0): phy_idle_irq_en */
+/* P65.05.phy_idle_irq_en (RW bits 0:0): interrupt when the line goes idle */
 #define P65_05_PHY_IDLE_IRQ_EN_REG              P65_05_REG
 #define P65_05_PHY_IDLE_IRQ_EN_MASK             0x01u
 #define P65_05_PHY_IDLE_IRQ_EN_SHIFT            0
@@ -59781,7 +61361,7 @@
 #define TYPEC_PD_IDLE_CFG0_NOWR_MASK   0x00u
 #define TYPEC_PD_IDLE_CFG0_W1C_MASK    0x00u
 #define TYPEC_PD_IDLE_CFG0_FIXED       0x00u
-/* P65.06.phy_trans_cnt (RW bits 7:5): phy_trans_cnt */
+/* P65.06.phy_trans_cnt (RW bits 7:5): edges in the idle window that make the line busy */
 #define P65_06_PHY_TRANS_CNT_REG               P65_06_REG
 #define P65_06_PHY_TRANS_CNT_MASK              0xE0u
 #define P65_06_PHY_TRANS_CNT_SHIFT             5
@@ -59796,7 +61376,7 @@
 #define TYPEC_PD_IDLE_CFG0_PHY_TRANS_CNT_WR_OK 1
 #define TYPEC_PD_IDLE_CFG0_PHY_TRANS_CNT_KEEP  0x1Fu
 #define TYPEC_PD_IDLE_CFG0_PHY_TRANS_CNT_FIXED 0x00u
-/* P65.06.phy_trans_wnd (RW bits 4:0): phy_trans_wnd */
+/* P65.06.phy_trans_wnd (RW bits 4:0): idle window in block clocks, bits 12:8 */
 #define P65_06_PHY_TRANS_WND_REG               P65_06_REG
 #define P65_06_PHY_TRANS_WND_MASK              0x1Fu
 #define P65_06_PHY_TRANS_WND_SHIFT             0
@@ -59823,7 +61403,7 @@
 #define TYPEC_PD_IDLE_CFG1_NOWR_MASK   0x00u
 #define TYPEC_PD_IDLE_CFG1_W1C_MASK    0x00u
 #define TYPEC_PD_IDLE_CFG1_FIXED       0x00u
-/* P65.07.phy_trans_wnd (RW bits 7:0): phy_trans_wnd */
+/* P65.07.phy_trans_wnd (RW bits 7:0): idle window in block clocks, bits 7:0 */
 #define P65_07_PHY_TRANS_WND_REG               P65_07_REG
 #define P65_07_PHY_TRANS_WND_MASK              0xFFu
 #define P65_07_PHY_TRANS_WND_SHIFT             0
@@ -59859,7 +61439,9 @@
 #define TYPEC_PD_TX_GAP_RSV7_7_MASK  0x80u
 #define TYPEC_PD_TX_GAP_RSV7_7_SHIFT 7
 #define TYPEC_PD_TX_GAP_RSV7_7_WIDTH 1
-/* P65.08.phy_tx_itfm_rst_opt (RW bits 6:6): phy_tx_itfm_rst_opt */
+/*
+ * P65.08.phy_tx_itfm_rst_opt (RW bits 6:6): gap timer restarts on a fall from the released line too
+ */
 #define P65_08_PHY_TX_ITFM_RST_OPT_REG            P65_08_REG
 #define P65_08_PHY_TX_ITFM_RST_OPT_MASK           0x40u
 #define P65_08_PHY_TX_ITFM_RST_OPT_SHIFT          6
@@ -59874,7 +61456,7 @@
 #define TYPEC_PD_TX_GAP_PHY_TX_ITFM_RST_OPT_WR_OK 1
 #define TYPEC_PD_TX_GAP_PHY_TX_ITFM_RST_OPT_KEEP  0x3Fu
 #define TYPEC_PD_TX_GAP_PHY_TX_ITFM_RST_OPT_FIXED 0x00u
-/* P65.08.phy_tx_itfm_cnt (RW bits 5:0): phy_tx_itfm_cnt */
+/* P65.08.phy_tx_itfm_cnt (RW bits 5:0): gap before a transmit in us */
 #define P65_08_PHY_TX_ITFM_CNT_REG            P65_08_REG
 #define P65_08_PHY_TX_ITFM_CNT_MASK           0x3Fu
 #define P65_08_PHY_TX_ITFM_CNT_SHIFT          0
@@ -59910,7 +61492,9 @@
 #define TYPEC_PD_RX_GAP_RSV7_7_MASK  0x80u
 #define TYPEC_PD_RX_GAP_RSV7_7_SHIFT 7
 #define TYPEC_PD_RX_GAP_RSV7_7_WIDTH 1
-/* P65.09.phy_rx_itfm_rst_opt (RW bits 6:6): phy_rx_itfm_rst_opt */
+/*
+ * P65.09.phy_rx_itfm_rst_opt (RW bits 6:6): gap timer restarts on a fall from the released line too
+ */
 #define P65_09_PHY_RX_ITFM_RST_OPT_REG            P65_09_REG
 #define P65_09_PHY_RX_ITFM_RST_OPT_MASK           0x40u
 #define P65_09_PHY_RX_ITFM_RST_OPT_SHIFT          6
@@ -59925,7 +61509,7 @@
 #define TYPEC_PD_RX_GAP_PHY_RX_ITFM_RST_OPT_WR_OK 1
 #define TYPEC_PD_RX_GAP_PHY_RX_ITFM_RST_OPT_KEEP  0x3Fu
 #define TYPEC_PD_RX_GAP_PHY_RX_ITFM_RST_OPT_FIXED 0x00u
-/* P65.09.phy_rx_itfm_cnt (RW bits 5:0): phy_rx_itfm_cnt */
+/* P65.09.phy_rx_itfm_cnt (RW bits 5:0): gap after a message before the next reception in us */
 #define P65_09_PHY_RX_ITFM_CNT_REG            P65_09_REG
 #define P65_09_PHY_RX_ITFM_CNT_MASK           0x3Fu
 #define P65_09_PHY_RX_ITFM_CNT_SHIFT          0
@@ -59952,7 +61536,7 @@
 #define TYPEC_PD_KCODE_CFG_NOWR_MASK   0x3Cu
 #define TYPEC_PD_KCODE_CFG_W1C_MASK    0x00u
 #define TYPEC_PD_KCODE_CFG_FIXED       0x00u
-/* P65.0A.pd_kcode_br_sel (RW bits 7:6): pd_kcode_br_sel */
+/* P65.0A.pd_kcode_br_sel (RW bits 7:6): wrong bits allowed in the fourth start code: value + 1 */
 #define P65_0A_PD_KCODE_BR_SEL_REG               P65_0A_REG
 #define P65_0A_PD_KCODE_BR_SEL_MASK              0xC0u
 #define P65_0A_PD_KCODE_BR_SEL_SHIFT             6
@@ -59976,7 +61560,7 @@
 #define TYPEC_PD_KCODE_CFG_RSV5_2_MASK  0x3Cu
 #define TYPEC_PD_KCODE_CFG_RSV5_2_SHIFT 2
 #define TYPEC_PD_KCODE_CFG_RSV5_2_WIDTH 4
-/* P65.0A.phy_trans_mode (RW bits 1:1): phy_trans_mode */
+/* P65.0A.phy_trans_mode (RW bits 1:1): the gap before a transmit does not wait for an idle line */
 #define P65_0A_PHY_TRANS_MODE_REG               P65_0A_REG
 #define P65_0A_PHY_TRANS_MODE_MASK              0x02u
 #define P65_0A_PHY_TRANS_MODE_SHIFT             1
@@ -59991,7 +61575,10 @@
 #define TYPEC_PD_KCODE_CFG_PHY_TRANS_MODE_WR_OK 1
 #define TYPEC_PD_KCODE_CFG_PHY_TRANS_MODE_KEEP  0xC1u
 #define TYPEC_PD_KCODE_CFG_PHY_TRANS_MODE_FIXED 0x00u
-/* P65.0A.pd_kcode_cfg (RW bits 0:0): pd_kcode_cfg */
+/*
+ * P65.0A.pd_kcode_cfg (RW bits 0:0): three good start codes are enough and the wrong bits of the
+ * fourth are limited
+ */
 #define P65_0A_PD_KCODE_CFG_REG               P65_0A_REG
 #define P65_0A_PD_KCODE_CFG_MASK              0x01u
 #define P65_0A_PD_KCODE_CFG_SHIFT             0
@@ -60018,7 +61605,7 @@
 #define TYPEC_PD_CLK_DIV_NOWR_MASK   0x30u
 #define TYPEC_PD_CLK_DIV_W1C_MASK    0x00u
 #define TYPEC_PD_CLK_DIV_FIXED       0x00u
-/* P65.0B.sys_clk_sel (RW bits 7:6): sys_clk_sel */
+/* P65.0B.sys_clk_sel (RW bits 7:6): clock source of the PD block */
 #define P65_0B_SYS_CLK_SEL_REG             P65_0B_REG
 #define P65_0B_SYS_CLK_SEL_MASK            0xC0u
 #define P65_0B_SYS_CLK_SEL_SHIFT           6
@@ -60026,6 +61613,10 @@
 #define P65_0B_SYS_CLK_SEL_WR_OK           1
 #define P65_0B_SYS_CLK_SEL_KEEP            0x0Fu
 #define P65_0B_SYS_CLK_SEL_FIXED           0x00u
+#define P65_0B_SYS_CLK_SEL_XTAL            0x00u
+#define P65_0B_SYS_CLK_SEL_M2PLL           0x40u
+#define P65_0B_SYS_CLK_SEL_IOSC            0x80u
+#define P65_0B_SYS_CLK_SEL_LC              0xC0u
 #define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_REG   P65_0B_REG
 #define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_MASK  0xC0u
 #define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_SHIFT 6
@@ -60033,6 +61624,10 @@
 #define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_WR_OK 1
 #define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_KEEP  0x0Fu
 #define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_FIXED 0x00u
+#define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_XTAL  0x00u
+#define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_M2PLL 0x40u
+#define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_IOSC  0x80u
+#define TYPEC_PD_CLK_DIV_SYS_CLK_SEL_LC    0xC0u
 /* P65.0B.rsv5_4 (RSV bits 5:4): Dummy */
 #define P65_0B_RSV5_4_REG             P65_0B_REG
 #define P65_0B_RSV5_4_MASK            0x30u
@@ -60042,7 +61637,7 @@
 #define TYPEC_PD_CLK_DIV_RSV5_4_MASK  0x30u
 #define TYPEC_PD_CLK_DIV_RSV5_4_SHIFT 4
 #define TYPEC_PD_CLK_DIV_RSV5_4_WIDTH 2
-/* P65.0B.sys_clk_div (RW bits 3:0): sys_clk_div */
+/* P65.0B.sys_clk_div (RW bits 3:0): divider of the block clock, 0 and 1 = none */
 #define P65_0B_SYS_CLK_DIV_REG             P65_0B_REG
 #define P65_0B_SYS_CLK_DIV_MASK            0x0Fu
 #define P65_0B_SYS_CLK_DIV_SHIFT           0
@@ -60069,7 +61664,7 @@
 #define TYPEC_PD_US_DIV_NOWR_MASK   0x00u
 #define TYPEC_PD_US_DIV_W1C_MASK    0x00u
 #define TYPEC_PD_US_DIV_FIXED       0x00u
-/* P65.0C.clk_1m_div (RW bits 7:0): clk_1m_div */
+/* P65.0C.clk_1m_div (RW bits 7:0): block clocks per us */
 #define P65_0C_CLK_1M_DIV_REG            P65_0C_REG
 #define P65_0C_CLK_1M_DIV_MASK           0xFFu
 #define P65_0C_CLK_1M_DIV_SHIFT          0
@@ -60105,7 +61700,7 @@
 #define TYPEC_PD_MS_DIV_HI_RSV7_2_MASK  0xFCu
 #define TYPEC_PD_MS_DIV_HI_RSV7_2_SHIFT 2
 #define TYPEC_PD_MS_DIV_HI_RSV7_2_WIDTH 6
-/* P65.0D.clk_1k_div (RW bits 1:0): clk_1k_div */
+/* P65.0D.clk_1k_div (RW bits 1:0): us per ms, bits 9:8 */
 #define P65_0D_CLK_1K_DIV_REG               P65_0D_REG
 #define P65_0D_CLK_1K_DIV_MASK              0x03u
 #define P65_0D_CLK_1K_DIV_SHIFT             0
@@ -60132,7 +61727,7 @@
 #define TYPEC_PD_MS_DIV_LO_NOWR_MASK   0x00u
 #define TYPEC_PD_MS_DIV_LO_W1C_MASK    0x00u
 #define TYPEC_PD_MS_DIV_LO_FIXED       0x00u
-/* P65.0E.clk_1k_div (RW bits 7:0): clk_1k_div */
+/* P65.0E.clk_1k_div (RW bits 7:0): us per ms, bits 7:0 */
 #define P65_0E_CLK_1K_DIV_REG               P65_0E_REG
 #define P65_0E_CLK_1K_DIV_MASK              0xFFu
 #define P65_0E_CLK_1K_DIV_SHIFT             0
@@ -60159,7 +61754,7 @@
 #define TYPEC_PD_BMC_RX_CFG_NOWR_MASK   0xE0u
 #define TYPEC_PD_BMC_RX_CFG_W1C_MASK    0x00u
 #define TYPEC_PD_BMC_RX_CFG_FIXED       0x00u
-/* P65.22.bmc_signal_in (RO bits 7:7): bmc_signal_in */
+/* P65.22.bmc_signal_in (RO bits 7:7): level of the BMC input now */
 #define P65_22_BMC_SIGNAL_IN_REG                P65_22_REG
 #define P65_22_BMC_SIGNAL_IN_MASK               0x80u
 #define P65_22_BMC_SIGNAL_IN_SHIFT              7
@@ -60177,7 +61772,7 @@
 #define TYPEC_PD_BMC_RX_CFG_RSV6_5_MASK  0x60u
 #define TYPEC_PD_BMC_RX_CFG_RSV6_5_SHIFT 5
 #define TYPEC_PD_BMC_RX_CFG_RSV6_5_WIDTH 2
-/* P65.22.bmc_rx_tbit_dbc (RW bits 4:1): bmc_rx_tbit_dbc */
+/* P65.22.bmc_rx_tbit_dbc (RW bits 4:1): shortest pulse the BMC receiver takes, in block clocks */
 #define P65_22_BMC_RX_TBIT_DBC_REG                P65_22_REG
 #define P65_22_BMC_RX_TBIT_DBC_MASK               0x1Eu
 #define P65_22_BMC_RX_TBIT_DBC_SHIFT              1
@@ -60192,7 +61787,9 @@
 #define TYPEC_PD_BMC_RX_CFG_BMC_RX_TBIT_DBC_WR_OK 1
 #define TYPEC_PD_BMC_RX_CFG_BMC_RX_TBIT_DBC_KEEP  0x01u
 #define TYPEC_PD_BMC_RX_CFG_BMC_RX_TBIT_DBC_FIXED 0x00u
-/* P65.22.bmc_rx_tbit_sel (RW bits 0:0): bmc_rx_tbit_sel */
+/*
+ * P65.22.bmc_rx_tbit_sel (RW bits 0:0): bit time from the fixed value (0 = tracked on the preamble)
+ */
 #define P65_22_BMC_RX_TBIT_SEL_REG                P65_22_REG
 #define P65_22_BMC_RX_TBIT_SEL_MASK               0x01u
 #define P65_22_BMC_RX_TBIT_SEL_SHIFT              0
@@ -60228,7 +61825,7 @@
 #define TYPEC_PD_TBIT_MIN_HI_RSV7_2_MASK  0xFCu
 #define TYPEC_PD_TBIT_MIN_HI_RSV7_2_SHIFT 2
 #define TYPEC_PD_TBIT_MIN_HI_RSV7_2_WIDTH 6
-/* P65.23.tbit_lower (RW bits 1:0): tbit_lower */
+/* P65.23.tbit_lower (RW bits 1:0): longest bit time taken, in block clocks, bits 9:8 */
 #define P65_23_TBIT_LOWER_REG                 P65_23_REG
 #define P65_23_TBIT_LOWER_MASK                0x03u
 #define P65_23_TBIT_LOWER_SHIFT               0
@@ -60255,7 +61852,7 @@
 #define TYPEC_PD_TBIT_MIN_LO_NOWR_MASK   0x00u
 #define TYPEC_PD_TBIT_MIN_LO_W1C_MASK    0x00u
 #define TYPEC_PD_TBIT_MIN_LO_FIXED       0x00u
-/* P65.24.tbit_lower (RW bits 7:0): tbit_lower */
+/* P65.24.tbit_lower (RW bits 7:0): longest bit time taken, in block clocks, bits 7:0 */
 #define P65_24_TBIT_LOWER_REG                 P65_24_REG
 #define P65_24_TBIT_LOWER_MASK                0xFFu
 #define P65_24_TBIT_LOWER_SHIFT               0
@@ -60291,7 +61888,7 @@
 #define TYPEC_PD_TBIT_MAX_HI_RSV7_2_MASK  0xFCu
 #define TYPEC_PD_TBIT_MAX_HI_RSV7_2_SHIFT 2
 #define TYPEC_PD_TBIT_MAX_HI_RSV7_2_WIDTH 6
-/* P65.25.tbit_upper (RW bits 1:0): tbit_upper */
+/* P65.25.tbit_upper (RW bits 1:0): shortest bit time taken, in block clocks, bits 9:8 */
 #define P65_25_TBIT_UPPER_REG                 P65_25_REG
 #define P65_25_TBIT_UPPER_MASK                0x03u
 #define P65_25_TBIT_UPPER_SHIFT               0
@@ -60318,7 +61915,7 @@
 #define TYPEC_PD_TBIT_MAX_LO_NOWR_MASK   0x00u
 #define TYPEC_PD_TBIT_MAX_LO_W1C_MASK    0x00u
 #define TYPEC_PD_TBIT_MAX_LO_FIXED       0x00u
-/* P65.26.tbit_upper (RW bits 7:0): tbit_upper */
+/* P65.26.tbit_upper (RW bits 7:0): shortest bit time taken, in block clocks, bits 7:0 */
 #define P65_26_TBIT_UPPER_REG                 P65_26_REG
 #define P65_26_TBIT_UPPER_MASK                0xFFu
 #define P65_26_TBIT_UPPER_SHIFT               0
@@ -60345,7 +61942,10 @@
 #define TYPEC_PD_BMC_RX_TRACK_NOWR_MASK   0x30u
 #define TYPEC_PD_BMC_RX_TRACK_W1C_MASK    0x00u
 #define TYPEC_PD_BMC_RX_TRACK_FIXED       0x00u
-/* P65.27.bmc_rx_ht_cfg (RW bits 7:6): bmc_rx_ht_cfg */
+/*
+ * P65.27.bmc_rx_ht_cfg (RW bits 7:6): window for the edge in the middle of a bit: code 0-3 = 25,
+ * 12.5, 6.3, 3.1 % of the bit time
+ */
 #define P65_27_BMC_RX_HT_CFG_REG                  P65_27_REG
 #define P65_27_BMC_RX_HT_CFG_MASK                 0xC0u
 #define P65_27_BMC_RX_HT_CFG_SHIFT                6
@@ -60369,7 +61969,7 @@
 #define TYPEC_PD_BMC_RX_TRACK_RSV5_4_MASK  0x30u
 #define TYPEC_PD_BMC_RX_TRACK_RSV5_4_SHIFT 4
 #define TYPEC_PD_BMC_RX_TRACK_RSV5_4_WIDTH 2
-/* P65.27.bmc_rx_hw_ign_pre (RW bits 3:2): bmc_rx_hw_ign_pre */
+/* P65.27.bmc_rx_hw_ign_pre (RW bits 3:2): first edges of a preamble that are left out */
 #define P65_27_BMC_RX_HW_IGN_PRE_REG                  P65_27_REG
 #define P65_27_BMC_RX_HW_IGN_PRE_MASK                 0x0Cu
 #define P65_27_BMC_RX_HW_IGN_PRE_SHIFT                2
@@ -60377,6 +61977,10 @@
 #define P65_27_BMC_RX_HW_IGN_PRE_WR_OK                1
 #define P65_27_BMC_RX_HW_IGN_PRE_KEEP                 0xC3u
 #define P65_27_BMC_RX_HW_IGN_PRE_FIXED                0x00u
+#define P65_27_BMC_RX_HW_IGN_PRE_N4                   0x00u
+#define P65_27_BMC_RX_HW_IGN_PRE_N8                   0x04u
+#define P65_27_BMC_RX_HW_IGN_PRE_N16                  0x08u
+#define P65_27_BMC_RX_HW_IGN_PRE_N32                  0x0Cu
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_REG   P65_27_REG
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_MASK  0x0Cu
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_SHIFT 2
@@ -60384,7 +61988,11 @@
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_WR_OK 1
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_KEEP  0xC3u
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_FIXED 0x00u
-/* P65.27.bmc_rx_hw_track_len (RW bits 1:0): bmc_rx_hw_track_len */
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_N4    0x00u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_N8    0x04u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_N16   0x08u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_IGN_PRE_N32   0x0Cu
+/* P65.27.bmc_rx_hw_track_len (RW bits 1:0): steady preamble bits the tracking needs */
 #define P65_27_BMC_RX_HW_TRACK_LEN_REG                  P65_27_REG
 #define P65_27_BMC_RX_HW_TRACK_LEN_MASK                 0x03u
 #define P65_27_BMC_RX_HW_TRACK_LEN_SHIFT                0
@@ -60392,6 +62000,10 @@
 #define P65_27_BMC_RX_HW_TRACK_LEN_WR_OK                1
 #define P65_27_BMC_RX_HW_TRACK_LEN_KEEP                 0xCCu
 #define P65_27_BMC_RX_HW_TRACK_LEN_FIXED                0x00u
+#define P65_27_BMC_RX_HW_TRACK_LEN_N4                   0x00u
+#define P65_27_BMC_RX_HW_TRACK_LEN_N8                   0x01u
+#define P65_27_BMC_RX_HW_TRACK_LEN_N16                  0x02u
+#define P65_27_BMC_RX_HW_TRACK_LEN_N32                  0x03u
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_REG   P65_27_REG
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_MASK  0x03u
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_SHIFT 0
@@ -60399,6 +62011,10 @@
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_WR_OK 1
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_KEEP  0xCCu
 #define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_FIXED 0x00u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_N4    0x00u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_N8    0x01u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_N16   0x02u
+#define TYPEC_PD_BMC_RX_TRACK_BMC_RX_HW_TRACK_LEN_N32   0x03u
 
 /* ---- P65_2C (P65.2C) TYPEC_PD_BMC_RX_TBIT: page 65 0x652C */
 #define P65_2C_REG                       0x652Cu
@@ -60411,7 +62027,7 @@
 #define TYPEC_PD_BMC_RX_TBIT_NOWR_MASK   0x00u
 #define TYPEC_PD_BMC_RX_TBIT_W1C_MASK    0x00u
 #define TYPEC_PD_BMC_RX_TBIT_FIXED       0x00u
-/* P65.2C.bmc_rx_fw_t_set (RW bits 7:0): bmc_rx_fw_t_set */
+/* P65.2C.bmc_rx_fw_t_set (RW bits 7:0): fixed bit time of the receiver in block clocks */
 #define P65_2C_BMC_RX_FW_T_SET_REG                 P65_2C_REG
 #define P65_2C_BMC_RX_FW_T_SET_MASK                0xFFu
 #define P65_2C_BMC_RX_FW_T_SET_SHIFT               0
@@ -60570,7 +62186,7 @@
 #define TYPEC_PD_RX_TIMEOUT_NOWR_MASK   0x00u
 #define TYPEC_PD_RX_TIMEOUT_W1C_MASK    0x00u
 #define TYPEC_PD_RX_TIMEOUT_FIXED       0x00u
-/* P65.2F.rx_rcv_timeout_cnt (RW bits 7:0): rx_rcv_timeout_cnt */
+/* P65.2F.rx_rcv_timeout_cnt (RW bits 7:0): longest reception in units of 10 us */
 #define P65_2F_RX_RCV_TIMEOUT_CNT_REG                P65_2F_REG
 #define P65_2F_RX_RCV_TIMEOUT_CNT_MASK               0xFFu
 #define P65_2F_RX_RCV_TIMEOUT_CNT_SHIFT              0
@@ -60606,7 +62222,7 @@
 #define TYPEC_PD_RX_ID_RST_RSV7_4_MASK  0xF0u
 #define TYPEC_PD_RX_ID_RST_RSV7_4_SHIFT 4
 #define TYPEC_PD_RX_ID_RST_RSV7_4_WIDTH 4
-/* P65.32.rx_mid_global_rst_n (RW bit 3): rx_mid_global_rst_n */
+/* P65.32.rx_mid_global_rst_n (RW bit 3): 0: every receive message id held in reset */
 #define P65_32_RX_MID_GLOBAL_RST_N_REG               P65_32_REG
 #define P65_32_RX_MID_GLOBAL_RST_N_MASK              0x08u
 #define P65_32_RX_MID_GLOBAL_RST_N_SHIFT             3
@@ -60621,7 +62237,7 @@
 #define TYPEC_PD_RX_ID_RST_RX_MID_GLOBAL_RST_N_WR_OK 1
 #define TYPEC_PD_RX_ID_RST_RX_MID_GLOBAL_RST_N_KEEP  0x07u
 #define TYPEC_PD_RX_ID_RST_RX_MID_GLOBAL_RST_N_FIXED 0x00u
-/* P65.32.rx_sop_mid_rst_n (RW bit 2): rx_sop_mid_rst_n */
+/* P65.32.rx_sop_mid_rst_n (RW bit 2): 0: receive message id of SOP held in reset */
 #define P65_32_RX_SOP_MID_RST_N_REG               P65_32_REG
 #define P65_32_RX_SOP_MID_RST_N_MASK              0x04u
 #define P65_32_RX_SOP_MID_RST_N_SHIFT             2
@@ -60636,7 +62252,7 @@
 #define TYPEC_PD_RX_ID_RST_RX_SOP_MID_RST_N_WR_OK 1
 #define TYPEC_PD_RX_ID_RST_RX_SOP_MID_RST_N_KEEP  0x0Bu
 #define TYPEC_PD_RX_ID_RST_RX_SOP_MID_RST_N_FIXED 0x00u
-/* P65.32.rx_sop_p_mid_rst_n (RW bit 1): rx_sop_p_mid_rst_n */
+/* P65.32.rx_sop_p_mid_rst_n (RW bit 1): 0: receive message id of SOP' held in reset */
 #define P65_32_RX_SOP_P_MID_RST_N_REG               P65_32_REG
 #define P65_32_RX_SOP_P_MID_RST_N_MASK              0x02u
 #define P65_32_RX_SOP_P_MID_RST_N_SHIFT             1
@@ -60651,7 +62267,7 @@
 #define TYPEC_PD_RX_ID_RST_RX_SOP_P_MID_RST_N_WR_OK 1
 #define TYPEC_PD_RX_ID_RST_RX_SOP_P_MID_RST_N_KEEP  0x0Du
 #define TYPEC_PD_RX_ID_RST_RX_SOP_P_MID_RST_N_FIXED 0x00u
-/* P65.32.rx_sop_pp_mid_rst_n (RW bit 0): rx_sop_pp_mid_rst_n */
+/* P65.32.rx_sop_pp_mid_rst_n (RW bit 0): 0: receive message id of SOP'' held in reset */
 #define P65_32_RX_SOP_PP_MID_RST_N_REG               P65_32_REG
 #define P65_32_RX_SOP_PP_MID_RST_N_MASK              0x01u
 #define P65_32_RX_SOP_PP_MID_RST_N_SHIFT             0
@@ -60678,21 +62294,26 @@
 #define TYPEC_PD_RX_KINDS_NOWR_MASK   0x00u
 #define TYPEC_PD_RX_KINDS_W1C_MASK    0x00u
 #define TYPEC_PD_RX_KINDS_FIXED       0x00u
-/* P65.34.rx_valid_pkt_type (RW bits 7:0): rx_valid_pkt_type */
-#define P65_34_RX_VALID_PKT_TYPE_REG              P65_34_REG
-#define P65_34_RX_VALID_PKT_TYPE_MASK             0xFFu
-#define P65_34_RX_VALID_PKT_TYPE_SHIFT            0
-#define P65_34_RX_VALID_PKT_TYPE_WIDTH            8
-#define P65_34_RX_VALID_PKT_TYPE_WR_OK            1
-#define P65_34_RX_VALID_PKT_TYPE_KEEP             0x00u
-#define P65_34_RX_VALID_PKT_TYPE_FIXED            0x00u
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_REG   P65_34_REG
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_MASK  0xFFu
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_SHIFT 0
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_WIDTH 8
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_WR_OK 1
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_KEEP  0x00u
-#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_FIXED 0x00u
+/*
+ * P65.34.rx_valid_pkt_type (RW bits 7:0): one bit per packet kind the receiver takes: 0 SOP, 1
+ * SOP', 2 SOP'', 3 hard reset, 4 cable reset
+ */
+#define P65_34_RX_VALID_PKT_TYPE_REG                       P65_34_REG
+#define P65_34_RX_VALID_PKT_TYPE_MASK                      0xFFu
+#define P65_34_RX_VALID_PKT_TYPE_SHIFT                     0
+#define P65_34_RX_VALID_PKT_TYPE_WIDTH                     8
+#define P65_34_RX_VALID_PKT_TYPE_WR_OK                     1
+#define P65_34_RX_VALID_PKT_TYPE_KEEP                      0x00u
+#define P65_34_RX_VALID_PKT_TYPE_FIXED                     0x00u
+#define P65_34_RX_VALID_PKT_TYPE_SOP_HARD_RESET            0x09u
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_REG            P65_34_REG
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_MASK           0xFFu
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_SHIFT          0
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_WIDTH          8
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_WR_OK          1
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_KEEP           0x00u
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_FIXED          0x00u
+#define TYPEC_PD_RX_KINDS_RX_VALID_PKT_TYPE_SOP_HARD_RESET 0x09u
 
 /* ---- P65_35 (P65.35) TYPEC_PD_RX_HDR_ROLE: page 65 0x6535 */
 #define P65_35_REG                       0x6535u
@@ -60714,7 +62335,7 @@
 #define TYPEC_PD_RX_HDR_ROLE_RSV7_6_MASK  0xC0u
 #define TYPEC_PD_RX_HDR_ROLE_RSV7_6_SHIFT 6
 #define TYPEC_PD_RX_HDR_ROLE_RSV7_6_WIDTH 2
-/* P65.35.rx_msg_header_pr (RW bits 5:4): rx_msg_header_pr */
+/* P65.35.rx_msg_header_pr (RW bits 5:4): power role expected in the header */
 #define P65_35_RX_MSG_HEADER_PR_REG                 P65_35_REG
 #define P65_35_RX_MSG_HEADER_PR_MASK                0x30u
 #define P65_35_RX_MSG_HEADER_PR_SHIFT               4
@@ -60729,7 +62350,7 @@
 #define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_WR_OK 1
 #define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_KEEP  0x0Fu
 #define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_PR_FIXED 0x00u
-/* P65.35.rx_msg_header_cp (RW bits 3:2): rx_msg_header_cp */
+/* P65.35.rx_msg_header_cp (RW bits 3:2): cable plug bit expected in the header */
 #define P65_35_RX_MSG_HEADER_CP_REG                 P65_35_REG
 #define P65_35_RX_MSG_HEADER_CP_MASK                0x0Cu
 #define P65_35_RX_MSG_HEADER_CP_SHIFT               2
@@ -60744,7 +62365,7 @@
 #define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_WR_OK 1
 #define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_KEEP  0x33u
 #define TYPEC_PD_RX_HDR_ROLE_RX_MSG_HEADER_CP_FIXED 0x00u
-/* P65.35.rx_msg_header_dr (RW bits 1:0): rx_msg_header_dr */
+/* P65.35.rx_msg_header_dr (RW bits 1:0): data role expected in the header */
 #define P65_35_RX_MSG_HEADER_DR_REG                 P65_35_REG
 #define P65_35_RX_MSG_HEADER_DR_MASK                0x03u
 #define P65_35_RX_MSG_HEADER_DR_SHIFT               0
@@ -60780,7 +62401,7 @@
 #define TYPEC_PD_RX_HDR_REV_RSV7_3_MASK  0xF8u
 #define TYPEC_PD_RX_HDR_REV_RSV7_3_SHIFT 3
 #define TYPEC_PD_RX_HDR_REV_RSV7_3_WIDTH 5
-/* P65.36.rx_msg_header_spec (RW bits 2:0): rx_msg_header_spec */
+/* P65.36.rx_msg_header_spec (RW bits 2:0): revision expected in the header; bit 2 = any */
 #define P65_36_RX_MSG_HEADER_SPEC_REG                P65_36_REG
 #define P65_36_RX_MSG_HEADER_SPEC_MASK               0x07u
 #define P65_36_RX_MSG_HEADER_SPEC_SHIFT              0
@@ -60788,6 +62409,10 @@
 #define P65_36_RX_MSG_HEADER_SPEC_WR_OK              1
 #define P65_36_RX_MSG_HEADER_SPEC_KEEP               0x00u
 #define P65_36_RX_MSG_HEADER_SPEC_FIXED              0x00u
+#define P65_36_RX_MSG_HEADER_SPEC_REV1               0x00u
+#define P65_36_RX_MSG_HEADER_SPEC_REV2               0x01u
+#define P65_36_RX_MSG_HEADER_SPEC_REV3               0x02u
+#define P65_36_RX_MSG_HEADER_SPEC_ANY                0x07u
 #define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_REG   P65_36_REG
 #define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_MASK  0x07u
 #define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_SHIFT 0
@@ -60795,6 +62420,10 @@
 #define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_WR_OK 1
 #define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_KEEP  0x00u
 #define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_FIXED 0x00u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_REV1  0x00u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_REV2  0x01u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_REV3  0x02u
+#define TYPEC_PD_RX_HDR_REV_RX_MSG_HEADER_SPEC_ANY   0x07u
 
 /* ---- P65_38 (P65.38) TYPEC_PD_RX_ID_CHECK: page 65 0x6538 */
 #define P65_38_REG                       0x6538u
@@ -60816,21 +62445,27 @@
 #define TYPEC_PD_RX_ID_CHECK_RSV7_6_MASK  0xC0u
 #define TYPEC_PD_RX_ID_CHECK_RSV7_6_SHIFT 6
 #define TYPEC_PD_RX_ID_CHECK_RSV7_6_WIDTH 2
-/* P65.38.rx_msg_id_check_opt (RW bits 5:4): rx_msg_id_check_opt */
-#define P65_38_RX_MSG_ID_CHECK_OPT_REG                 P65_38_REG
-#define P65_38_RX_MSG_ID_CHECK_OPT_MASK                0x30u
-#define P65_38_RX_MSG_ID_CHECK_OPT_SHIFT               4
-#define P65_38_RX_MSG_ID_CHECK_OPT_WIDTH               2
-#define P65_38_RX_MSG_ID_CHECK_OPT_WR_OK               1
-#define P65_38_RX_MSG_ID_CHECK_OPT_KEEP                0x01u
-#define P65_38_RX_MSG_ID_CHECK_OPT_FIXED               0x00u
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_REG   P65_38_REG
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_MASK  0x30u
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_SHIFT 4
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_WIDTH 2
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_WR_OK 1
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_KEEP  0x01u
-#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_FIXED 0x00u
+/* P65.38.rx_msg_id_check_opt (RW bits 5:4): when a message id is good */
+#define P65_38_RX_MSG_ID_CHECK_OPT_REG                    P65_38_REG
+#define P65_38_RX_MSG_ID_CHECK_OPT_MASK                   0x30u
+#define P65_38_RX_MSG_ID_CHECK_OPT_SHIFT                  4
+#define P65_38_RX_MSG_ID_CHECK_OPT_WIDTH                  2
+#define P65_38_RX_MSG_ID_CHECK_OPT_WR_OK                  1
+#define P65_38_RX_MSG_ID_CHECK_OPT_KEEP                   0x01u
+#define P65_38_RX_MSG_ID_CHECK_OPT_FIXED                  0x00u
+#define P65_38_RX_MSG_ID_CHECK_OPT_ANY                    0x00u
+#define P65_38_RX_MSG_ID_CHECK_OPT_PLUS_ONE               0x10u
+#define P65_38_RX_MSG_ID_CHECK_OPT_NOT_SAME               0x20u
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_REG      P65_38_REG
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_MASK     0x30u
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_SHIFT    4
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_WIDTH    2
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_WR_OK    1
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_KEEP     0x01u
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_FIXED    0x00u
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_ANY      0x00u
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_PLUS_ONE 0x10u
+#define TYPEC_PD_RX_ID_CHECK_RX_MSG_ID_CHECK_OPT_NOT_SAME 0x20u
 /* P65.38.rsv3_1 (RSV bits 3:1): Dummy */
 #define P65_38_RSV3_1_REG                 P65_38_REG
 #define P65_38_RSV3_1_MASK                0x0Eu
@@ -60840,7 +62475,7 @@
 #define TYPEC_PD_RX_ID_CHECK_RSV3_1_MASK  0x0Eu
 #define TYPEC_PD_RX_ID_CHECK_RSV3_1_SHIFT 1
 #define TYPEC_PD_RX_ID_CHECK_RSV3_1_WIDTH 3
-/* P65.38.rx_update_id_opt (RW bits 0:0): rx_update_id_opt */
+/* P65.38.rx_update_id_opt (RW bits 0:0): the id is kept only after its acknowledgment went out */
 #define P65_38_RX_UPDATE_ID_OPT_REG                 P65_38_REG
 #define P65_38_RX_UPDATE_ID_OPT_MASK                0x01u
 #define P65_38_RX_UPDATE_ID_OPT_SHIFT               0
@@ -60876,7 +62511,7 @@
 #define TYPEC_PD_RX_ERR_CLR_RSV7_7_MASK  0x80u
 #define TYPEC_PD_RX_ERR_CLR_RSV7_7_SHIFT 7
 #define TYPEC_PD_RX_ERR_CLR_RSV7_7_WIDTH 1
-/* P65.39.rx_crc_resp_fifo_clr (RW bits 6:6): rx_crc_resp_fifo_clr */
+/* P65.39.rx_crc_resp_fifo_clr (RW bits 6:6): a received acknowledgment leaves the FIFO by itself */
 #define P65_39_RX_CRC_RESP_FIFO_CLR_REG                P65_39_REG
 #define P65_39_RX_CRC_RESP_FIFO_CLR_MASK               0x40u
 #define P65_39_RX_CRC_RESP_FIFO_CLR_SHIFT              6
@@ -60891,21 +62526,26 @@
 #define TYPEC_PD_RX_ERR_CLR_RX_CRC_RESP_FIFO_CLR_WR_OK 1
 #define TYPEC_PD_RX_ERR_CLR_RX_CRC_RESP_FIFO_CLR_KEEP  0x3Fu
 #define TYPEC_PD_RX_ERR_CLR_RX_CRC_RESP_FIFO_CLR_FIXED 0x00u
-/* P65.39.rx_error_fifo_clr_ctrl (RW bits 5:0): rx_error_fifo_clr_ctrl */
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_REG                P65_39_REG
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_MASK               0x3Fu
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_SHIFT              0
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_WIDTH              6
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_WR_OK              1
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_KEEP               0x40u
-#define P65_39_RX_ERROR_FIFO_CLR_CTRL_FIXED              0x00u
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_REG   P65_39_REG
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_MASK  0x3Fu
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_SHIFT 0
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_WIDTH 6
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_WR_OK 1
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_KEEP  0x40u
-#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_FIXED 0x00u
+/*
+ * P65.39.rx_error_fifo_clr_ctrl (RW bits 5:0): errors that empty the FIFO by themselves: 5 bad SOP,
+ * 4 CRC, 3 bad end, 2 message id, 1 header, 0 acknowledgment not sent
+ */
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_REG                      P65_39_REG
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_MASK                     0x3Fu
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_SHIFT                    0
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_WIDTH                    6
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_WR_OK                    1
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_KEEP                     0x40u
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_FIXED                    0x00u
+#define P65_39_RX_ERROR_FIFO_CLR_CTRL_SOP_CRC_END              0x38u
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_REG         P65_39_REG
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_MASK        0x3Fu
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_SHIFT       0
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_WIDTH       6
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_WR_OK       1
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_KEEP        0x40u
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_FIXED       0x00u
+#define TYPEC_PD_RX_ERR_CLR_RX_ERROR_FIFO_CLR_CTRL_SOP_CRC_END 0x38u
 
 /* ---- P65_3A (P65.3A) TYPEC_PD_RX_ACK_CFG: page 65 0x653A */
 #define P65_3A_REG                      0x653Au
@@ -60918,7 +62558,7 @@
 #define TYPEC_PD_RX_ACK_CFG_NOWR_MASK   0x40u
 #define TYPEC_PD_RX_ACK_CFG_W1C_MASK    0x00u
 #define TYPEC_PD_RX_ACK_CFG_FIXED       0x00u
-/* P65.3A.rx_crc_response_en (RW bits 7:7): rx_crc_response_en */
+/* P65.3A.rx_crc_response_en (RW bits 7:7): the block sends the acknowledgment by itself */
 #define P65_3A_RX_CRC_RESPONSE_EN_REG                P65_3A_REG
 #define P65_3A_RX_CRC_RESPONSE_EN_MASK               0x80u
 #define P65_3A_RX_CRC_RESPONSE_EN_SHIFT              7
@@ -60942,7 +62582,10 @@
 #define TYPEC_PD_RX_ACK_CFG_RSV6_6_MASK  0x40u
 #define TYPEC_PD_RX_ACK_CFG_RSV6_6_SHIFT 6
 #define TYPEC_PD_RX_ACK_CFG_RSV6_6_WIDTH 1
-/* P65.3A.goodcrc_resp_spec_ver (RW bits 5:5): goodcrc_resp_spec_ver */
+/*
+ * P65.3A.goodcrc_resp_spec_ver (RW bits 5:5): revision in the acknowledgment: 1 = from the received
+ * message, 0 = from the transmit FIFO
+ */
 #define P65_3A_GOODCRC_RESP_SPEC_VER_REG                P65_3A_REG
 #define P65_3A_GOODCRC_RESP_SPEC_VER_MASK               0x20u
 #define P65_3A_GOODCRC_RESP_SPEC_VER_SHIFT              5
@@ -60957,7 +62600,10 @@
 #define TYPEC_PD_RX_ACK_CFG_GOODCRC_RESP_SPEC_VER_WR_OK 1
 #define TYPEC_PD_RX_ACK_CFG_GOODCRC_RESP_SPEC_VER_KEEP  0x9Fu
 #define TYPEC_PD_RX_ACK_CFG_GOODCRC_RESP_SPEC_VER_FIXED 0x00u
-/* P65.3A.goodcrc_resp_role (RW bits 4:4): goodcrc_resp_role */
+/*
+ * P65.3A.goodcrc_resp_role (RW bits 4:4): roles in the acknowledgment: 1 = the opposite of the
+ * received ones, 0 = from the transmit FIFO
+ */
 #define P65_3A_GOODCRC_RESP_ROLE_REG                P65_3A_REG
 #define P65_3A_GOODCRC_RESP_ROLE_MASK               0x10u
 #define P65_3A_GOODCRC_RESP_ROLE_SHIFT              4
@@ -60972,21 +62618,30 @@
 #define TYPEC_PD_RX_ACK_CFG_GOODCRC_RESP_ROLE_WR_OK 1
 #define TYPEC_PD_RX_ACK_CFG_GOODCRC_RESP_ROLE_KEEP  0xAFu
 #define TYPEC_PD_RX_ACK_CFG_GOODCRC_RESP_ROLE_FIXED 0x00u
-/* P65.3A.rx_crc_response_ctrl (RW bits 3:0): rx_crc_response_ctrl */
-#define P65_3A_RX_CRC_RESPONSE_CTRL_REG                P65_3A_REG
-#define P65_3A_RX_CRC_RESPONSE_CTRL_MASK               0x0Fu
-#define P65_3A_RX_CRC_RESPONSE_CTRL_SHIFT              0
-#define P65_3A_RX_CRC_RESPONSE_CTRL_WIDTH              4
-#define P65_3A_RX_CRC_RESPONSE_CTRL_WR_OK              1
-#define P65_3A_RX_CRC_RESPONSE_CTRL_KEEP               0xB0u
-#define P65_3A_RX_CRC_RESPONSE_CTRL_FIXED              0x00u
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_REG   P65_3A_REG
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_MASK  0x0Fu
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_SHIFT 0
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_WIDTH 4
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_WR_OK 1
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_KEEP  0xB0u
-#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_FIXED 0x00u
+/*
+ * P65.3A.rx_crc_response_ctrl (RW bits 3:0): what must be good before an acknowledgment goes out: 3
+ * CRC, 2 end, 1 message id, 0 header
+ */
+#define P65_3A_RX_CRC_RESPONSE_CTRL_REG                 P65_3A_REG
+#define P65_3A_RX_CRC_RESPONSE_CTRL_MASK                0x0Fu
+#define P65_3A_RX_CRC_RESPONSE_CTRL_SHIFT               0
+#define P65_3A_RX_CRC_RESPONSE_CTRL_WIDTH               4
+#define P65_3A_RX_CRC_RESPONSE_CTRL_WR_OK               1
+#define P65_3A_RX_CRC_RESPONSE_CTRL_KEEP                0xB0u
+#define P65_3A_RX_CRC_RESPONSE_CTRL_FIXED               0x00u
+#define P65_3A_RX_CRC_RESPONSE_CTRL_ALWAYS              0x00u
+#define P65_3A_RX_CRC_RESPONSE_CTRL_CRC                 0x08u
+#define P65_3A_RX_CRC_RESPONSE_CTRL_ALL                 0x0Fu
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_REG    P65_3A_REG
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_MASK   0x0Fu
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_SHIFT  0
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_WIDTH  4
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_WR_OK  1
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_KEEP   0xB0u
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_FIXED  0x00u
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_ALWAYS 0x00u
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_CRC    0x08u
+#define TYPEC_PD_RX_ACK_CFG_RX_CRC_RESPONSE_CTRL_ALL    0x0Fu
 
 /* ---- P65_40 (P65.40) TYPEC_PD_RX_FIFO_SEL: page 65 0x6540 */
 #define P65_40_REG                       0x6540u
@@ -61652,7 +63307,9 @@
 #define TYPEC_PD_RX0_ERR_EN_RSV7_7_MASK  0x80u
 #define TYPEC_PD_RX0_ERR_EN_RSV7_7_SHIFT 7
 #define TYPEC_PD_RX0_ERR_EN_RSV7_7_WIDTH 1
-/* P65.52.rx_fifo0_invalid_pkt_irq_en (RW bits 6:6): rx_fifo0_invalid_pkt_irq_en */
+/*
+ * P65.52.rx_fifo0_invalid_pkt_irq_en (RW bits 6:6): interrupt on a bad start code, receive FIFO 0
+ */
 #define P65_52_RX_FIFO0_INVALID_PKT_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_INVALID_PKT_IRQ_EN_MASK               0x40u
 #define P65_52_RX_FIFO0_INVALID_PKT_IRQ_EN_SHIFT              6
@@ -61667,7 +63324,7 @@
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_INVALID_PKT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_INVALID_PKT_IRQ_EN_KEEP  0x3Fu
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_INVALID_PKT_IRQ_EN_FIXED 0x00u
-/* P65.52.rx_fifo0_crc_incorrect_irq_en (RW bits 5:5): rx_fifo0_crc_incorrect_irq_en */
+/* P65.52.rx_fifo0_crc_incorrect_irq_en (RW bits 5:5): interrupt on a wrong CRC, receive FIFO 0 */
 #define P65_52_RX_FIFO0_CRC_INCORRECT_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_CRC_INCORRECT_IRQ_EN_MASK               0x20u
 #define P65_52_RX_FIFO0_CRC_INCORRECT_IRQ_EN_SHIFT              5
@@ -61682,7 +63339,10 @@
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_CRC_INCORRECT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_CRC_INCORRECT_IRQ_EN_KEEP  0x5Fu
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_CRC_INCORRECT_IRQ_EN_FIXED 0x00u
-/* P65.52.rx_fifo0_abn_msg_irq_en (RW bits 4:4): rx_fifo0_abn_msg_irq_en */
+/*
+ * P65.52.rx_fifo0_abn_msg_irq_en (RW bits 4:4): interrupt on a message that ends wrong, receive
+ * FIFO 0
+ */
 #define P65_52_RX_FIFO0_ABN_MSG_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_ABN_MSG_IRQ_EN_MASK               0x10u
 #define P65_52_RX_FIFO0_ABN_MSG_IRQ_EN_SHIFT              4
@@ -61697,7 +63357,10 @@
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ABN_MSG_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ABN_MSG_IRQ_EN_KEEP  0x6Fu
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ABN_MSG_IRQ_EN_FIXED 0x00u
-/* P65.52.rx_fifo0_id_not_inc_irq_en (RW bits 3:3): rx_fifo0_id_not_inc_irq_en */
+/*
+ * P65.52.rx_fifo0_id_not_inc_irq_en (RW bits 3:3): interrupt on a message id that is not one more,
+ * receive FIFO 0
+ */
 #define P65_52_RX_FIFO0_ID_NOT_INC_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_ID_NOT_INC_IRQ_EN_MASK               0x08u
 #define P65_52_RX_FIFO0_ID_NOT_INC_IRQ_EN_SHIFT              3
@@ -61712,7 +63375,9 @@
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ID_NOT_INC_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ID_NOT_INC_IRQ_EN_KEEP  0x77u
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ID_NOT_INC_IRQ_EN_FIXED 0x00u
-/* P65.52.rx_fifo0_id_eq_irq_en (RW bits 2:2): rx_fifo0_id_eq_irq_en */
+/*
+ * P65.52.rx_fifo0_id_eq_irq_en (RW bits 2:2): interrupt on a message id seen before, receive FIFO 0
+ */
 #define P65_52_RX_FIFO0_ID_EQ_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_ID_EQ_IRQ_EN_MASK               0x04u
 #define P65_52_RX_FIFO0_ID_EQ_IRQ_EN_SHIFT              2
@@ -61727,7 +63392,10 @@
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ID_EQ_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ID_EQ_IRQ_EN_KEEP  0x7Bu
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_ID_EQ_IRQ_EN_FIXED 0x00u
-/* P65.52.rx_fifo0_header_mis_irq_en (RW bits 1:1): rx_fifo0_header_mis_irq_en */
+/*
+ * P65.52.rx_fifo0_header_mis_irq_en (RW bits 1:1): interrupt on a header that does not match,
+ * receive FIFO 0
+ */
 #define P65_52_RX_FIFO0_HEADER_MIS_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_HEADER_MIS_IRQ_EN_MASK               0x02u
 #define P65_52_RX_FIFO0_HEADER_MIS_IRQ_EN_SHIFT              1
@@ -61742,7 +63410,10 @@
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_HEADER_MIS_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_HEADER_MIS_IRQ_EN_KEEP  0x7Du
 #define TYPEC_PD_RX0_ERR_EN_RX_FIFO0_HEADER_MIS_IRQ_EN_FIXED 0x00u
-/* P65.52.rx_fifo0_goodcrc_fail_irq_en (RW bits 0:0): rx_fifo0_goodcrc_fail_irq_en */
+/*
+ * P65.52.rx_fifo0_goodcrc_fail_irq_en (RW bits 0:0): interrupt on an acknowledgment that did not go
+ * out, receive FIFO 0
+ */
 #define P65_52_RX_FIFO0_GOODCRC_FAIL_IRQ_EN_REG                P65_52_REG
 #define P65_52_RX_FIFO0_GOODCRC_FAIL_IRQ_EN_MASK               0x01u
 #define P65_52_RX_FIFO0_GOODCRC_FAIL_IRQ_EN_SHIFT              0
@@ -61973,7 +63644,10 @@
 #define TYPEC_PD_RX_HT_ADJ_NOWR_MASK   0x00u
 #define TYPEC_PD_RX_HT_ADJ_W1C_MASK    0x00u
 #define TYPEC_PD_RX_HT_ADJ_FIXED       0x00u
-/* P65.58.reg_rx_ht_cfg_adj (RW bits 7:0): reg_rx_ht_cfg_adj */
+/*
+ * P65.58.reg_rx_ht_cfg_adj (RW bits 7:0): width of the half-bit window on each side of the middle,
+ * in block clocks
+ */
 #define P65_58_REG_RX_HT_CFG_ADJ_REG               P65_58_REG
 #define P65_58_REG_RX_HT_CFG_ADJ_MASK              0xFFu
 #define P65_58_REG_RX_HT_CFG_ADJ_SHIFT             0
@@ -62664,7 +64338,9 @@
 #define TYPEC_PD_RX1_ERR_EN_RSV7_7_MASK  0x80u
 #define TYPEC_PD_RX1_ERR_EN_RSV7_7_SHIFT 7
 #define TYPEC_PD_RX1_ERR_EN_RSV7_7_WIDTH 1
-/* P65.72.rx_fifo1_invalid_pkt_irq_en (RW bits 6:6): rx_fifo1_invalid_pkt_irq_en */
+/*
+ * P65.72.rx_fifo1_invalid_pkt_irq_en (RW bits 6:6): interrupt on a bad start code, receive FIFO 1
+ */
 #define P65_72_RX_FIFO1_INVALID_PKT_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_INVALID_PKT_IRQ_EN_MASK               0x40u
 #define P65_72_RX_FIFO1_INVALID_PKT_IRQ_EN_SHIFT              6
@@ -62679,7 +64355,7 @@
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_INVALID_PKT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_INVALID_PKT_IRQ_EN_KEEP  0x3Fu
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_INVALID_PKT_IRQ_EN_FIXED 0x00u
-/* P65.72.rx_fifo1_crc_incorrect_irq_en (RW bits 5:5): rx_fifo1_crc_incorrect_irq_en */
+/* P65.72.rx_fifo1_crc_incorrect_irq_en (RW bits 5:5): interrupt on a wrong CRC, receive FIFO 1 */
 #define P65_72_RX_FIFO1_CRC_INCORRECT_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_CRC_INCORRECT_IRQ_EN_MASK               0x20u
 #define P65_72_RX_FIFO1_CRC_INCORRECT_IRQ_EN_SHIFT              5
@@ -62694,7 +64370,10 @@
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_CRC_INCORRECT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_CRC_INCORRECT_IRQ_EN_KEEP  0x5Fu
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_CRC_INCORRECT_IRQ_EN_FIXED 0x00u
-/* P65.72.rx_fifo1_abn_msg_irq_en (RW bits 4:4): rx_fifo1_abn_msg_irq_en */
+/*
+ * P65.72.rx_fifo1_abn_msg_irq_en (RW bits 4:4): interrupt on a message that ends wrong, receive
+ * FIFO 1
+ */
 #define P65_72_RX_FIFO1_ABN_MSG_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_ABN_MSG_IRQ_EN_MASK               0x10u
 #define P65_72_RX_FIFO1_ABN_MSG_IRQ_EN_SHIFT              4
@@ -62709,7 +64388,10 @@
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ABN_MSG_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ABN_MSG_IRQ_EN_KEEP  0x6Fu
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ABN_MSG_IRQ_EN_FIXED 0x00u
-/* P65.72.rx_fifo1_id_not_inc_irq_en (RW bits 3:3): rx_fifo1_id_not_inc_irq_en */
+/*
+ * P65.72.rx_fifo1_id_not_inc_irq_en (RW bits 3:3): interrupt on a message id that is not one more,
+ * receive FIFO 1
+ */
 #define P65_72_RX_FIFO1_ID_NOT_INC_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_ID_NOT_INC_IRQ_EN_MASK               0x08u
 #define P65_72_RX_FIFO1_ID_NOT_INC_IRQ_EN_SHIFT              3
@@ -62724,7 +64406,9 @@
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ID_NOT_INC_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ID_NOT_INC_IRQ_EN_KEEP  0x77u
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ID_NOT_INC_IRQ_EN_FIXED 0x00u
-/* P65.72.rx_fifo1_id_eq_irq_en (RW bits 2:2): rx_fifo1_id_eq_irq_en */
+/*
+ * P65.72.rx_fifo1_id_eq_irq_en (RW bits 2:2): interrupt on a message id seen before, receive FIFO 1
+ */
 #define P65_72_RX_FIFO1_ID_EQ_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_ID_EQ_IRQ_EN_MASK               0x04u
 #define P65_72_RX_FIFO1_ID_EQ_IRQ_EN_SHIFT              2
@@ -62739,7 +64423,10 @@
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ID_EQ_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ID_EQ_IRQ_EN_KEEP  0x7Bu
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_ID_EQ_IRQ_EN_FIXED 0x00u
-/* P65.72.rx_fifo1_header_mis_irq_en (RW bits 1:1): rx_fifo1_header_mis_irq_en */
+/*
+ * P65.72.rx_fifo1_header_mis_irq_en (RW bits 1:1): interrupt on a header that does not match,
+ * receive FIFO 1
+ */
 #define P65_72_RX_FIFO1_HEADER_MIS_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_HEADER_MIS_IRQ_EN_MASK               0x02u
 #define P65_72_RX_FIFO1_HEADER_MIS_IRQ_EN_SHIFT              1
@@ -62754,7 +64441,10 @@
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_HEADER_MIS_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_HEADER_MIS_IRQ_EN_KEEP  0x7Du
 #define TYPEC_PD_RX1_ERR_EN_RX_FIFO1_HEADER_MIS_IRQ_EN_FIXED 0x00u
-/* P65.72.rx_fifo1_goodcrc_fail_irq_en (RW bits 0:0): rx_fifo1_goodcrc_fail_irq_en */
+/*
+ * P65.72.rx_fifo1_goodcrc_fail_irq_en (RW bits 0:0): interrupt on an acknowledgment that did not go
+ * out, receive FIFO 1
+ */
 #define P65_72_RX_FIFO1_GOODCRC_FAIL_IRQ_EN_REG                P65_72_REG
 #define P65_72_RX_FIFO1_GOODCRC_FAIL_IRQ_EN_MASK               0x01u
 #define P65_72_RX_FIFO1_GOODCRC_FAIL_IRQ_EN_SHIFT              0
@@ -63649,7 +65339,9 @@
 #define TYPEC_PD_RX2_ERR_EN_RSV7_7_MASK  0x80u
 #define TYPEC_PD_RX2_ERR_EN_RSV7_7_SHIFT 7
 #define TYPEC_PD_RX2_ERR_EN_RSV7_7_WIDTH 1
-/* P65.92.rx_fifo2_invalid_pkt_irq_en (RW bits 6:6): rx_fifo2_invalid_pkt_irq_en */
+/*
+ * P65.92.rx_fifo2_invalid_pkt_irq_en (RW bits 6:6): interrupt on a bad start code, receive FIFO 2
+ */
 #define P65_92_RX_FIFO2_INVALID_PKT_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_INVALID_PKT_IRQ_EN_MASK               0x40u
 #define P65_92_RX_FIFO2_INVALID_PKT_IRQ_EN_SHIFT              6
@@ -63664,7 +65356,7 @@
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_INVALID_PKT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_INVALID_PKT_IRQ_EN_KEEP  0x3Fu
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_INVALID_PKT_IRQ_EN_FIXED 0x00u
-/* P65.92.rx_fifo2_crc_incorrect_irq_en (RW bits 5:5): rx_fifo2_crc_incorrect_irq_en */
+/* P65.92.rx_fifo2_crc_incorrect_irq_en (RW bits 5:5): interrupt on a wrong CRC, receive FIFO 2 */
 #define P65_92_RX_FIFO2_CRC_INCORRECT_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_CRC_INCORRECT_IRQ_EN_MASK               0x20u
 #define P65_92_RX_FIFO2_CRC_INCORRECT_IRQ_EN_SHIFT              5
@@ -63679,7 +65371,10 @@
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_CRC_INCORRECT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_CRC_INCORRECT_IRQ_EN_KEEP  0x5Fu
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_CRC_INCORRECT_IRQ_EN_FIXED 0x00u
-/* P65.92.rx_fifo2_abn_msg_irq_en (RW bits 4:4): rx_fifo2_abn_msg_irq_en */
+/*
+ * P65.92.rx_fifo2_abn_msg_irq_en (RW bits 4:4): interrupt on a message that ends wrong, receive
+ * FIFO 2
+ */
 #define P65_92_RX_FIFO2_ABN_MSG_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_ABN_MSG_IRQ_EN_MASK               0x10u
 #define P65_92_RX_FIFO2_ABN_MSG_IRQ_EN_SHIFT              4
@@ -63694,7 +65389,10 @@
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ABN_MSG_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ABN_MSG_IRQ_EN_KEEP  0x6Fu
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ABN_MSG_IRQ_EN_FIXED 0x00u
-/* P65.92.rx_fifo2_id_not_inc_irq_en (RW bits 3:3): rx_fifo2_id_not_inc_irq_en */
+/*
+ * P65.92.rx_fifo2_id_not_inc_irq_en (RW bits 3:3): interrupt on a message id that is not one more,
+ * receive FIFO 2
+ */
 #define P65_92_RX_FIFO2_ID_NOT_INC_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_ID_NOT_INC_IRQ_EN_MASK               0x08u
 #define P65_92_RX_FIFO2_ID_NOT_INC_IRQ_EN_SHIFT              3
@@ -63709,7 +65407,9 @@
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ID_NOT_INC_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ID_NOT_INC_IRQ_EN_KEEP  0x77u
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ID_NOT_INC_IRQ_EN_FIXED 0x00u
-/* P65.92.rx_fifo2_id_eq_irq_en (RW bits 2:2): rx_fifo2_id_eq_irq_en */
+/*
+ * P65.92.rx_fifo2_id_eq_irq_en (RW bits 2:2): interrupt on a message id seen before, receive FIFO 2
+ */
 #define P65_92_RX_FIFO2_ID_EQ_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_ID_EQ_IRQ_EN_MASK               0x04u
 #define P65_92_RX_FIFO2_ID_EQ_IRQ_EN_SHIFT              2
@@ -63724,7 +65424,10 @@
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ID_EQ_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ID_EQ_IRQ_EN_KEEP  0x7Bu
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_ID_EQ_IRQ_EN_FIXED 0x00u
-/* P65.92.rx_fifo2_header_mis_irq_en (RW bits 1:1): rx_fifo2_header_mis_irq_en */
+/*
+ * P65.92.rx_fifo2_header_mis_irq_en (RW bits 1:1): interrupt on a header that does not match,
+ * receive FIFO 2
+ */
 #define P65_92_RX_FIFO2_HEADER_MIS_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_HEADER_MIS_IRQ_EN_MASK               0x02u
 #define P65_92_RX_FIFO2_HEADER_MIS_IRQ_EN_SHIFT              1
@@ -63739,7 +65442,10 @@
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_HEADER_MIS_IRQ_EN_WR_OK 1
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_HEADER_MIS_IRQ_EN_KEEP  0x7Du
 #define TYPEC_PD_RX2_ERR_EN_RX_FIFO2_HEADER_MIS_IRQ_EN_FIXED 0x00u
-/* P65.92.rx_fifo2_goodcrc_fail_irq_en (RW bits 0:0): rx_fifo2_goodcrc_fail_irq_en */
+/*
+ * P65.92.rx_fifo2_goodcrc_fail_irq_en (RW bits 0:0): interrupt on an acknowledgment that did not go
+ * out, receive FIFO 2
+ */
 #define P65_92_RX_FIFO2_GOODCRC_FAIL_IRQ_EN_REG                P65_92_REG
 #define P65_92_RX_FIFO2_GOODCRC_FAIL_IRQ_EN_MASK               0x01u
 #define P65_92_RX_FIFO2_GOODCRC_FAIL_IRQ_EN_SHIFT              0
@@ -64341,7 +66047,10 @@
 #define TYPEC_PD_BMC_TX_TBIT_RSV7_2_MASK  0xFCu
 #define TYPEC_PD_BMC_TX_TBIT_RSV7_2_SHIFT 2
 #define TYPEC_PD_BMC_TX_TBIT_RSV7_2_WIDTH 6
-/* P65.D3.bmc_tx_tbit_sel (RW bits 1:1): bmc_tx_tbit_sel */
+/*
+ * P65.D3.bmc_tx_tbit_sel (RW bits 1:1): transmit bit time from the received one (0 = the fixed
+ * value)
+ */
 #define P65_D3_BMC_TX_TBIT_SEL_REG                 P65_D3_REG
 #define P65_D3_BMC_TX_TBIT_SEL_MASK                0x02u
 #define P65_D3_BMC_TX_TBIT_SEL_SHIFT               1
@@ -64356,7 +66065,7 @@
 #define TYPEC_PD_BMC_TX_TBIT_BMC_TX_TBIT_SEL_WR_OK 1
 #define TYPEC_PD_BMC_TX_TBIT_BMC_TX_TBIT_SEL_KEEP  0x01u
 #define TYPEC_PD_BMC_TX_TBIT_BMC_TX_TBIT_SEL_FIXED 0x00u
-/* P65.D3.bmc_tx_tbit_adj (RW bits 0:0): bmc_tx_tbit_adj */
+/* P65.D3.bmc_tx_tbit_adj (RW bits 0:0): an odd transmit bit time is made even */
 #define P65_D3_BMC_TX_TBIT_ADJ_REG                 P65_D3_REG
 #define P65_D3_BMC_TX_TBIT_ADJ_MASK                0x01u
 #define P65_D3_BMC_TX_TBIT_ADJ_SHIFT               0
@@ -64383,7 +66092,7 @@
 #define TYPEC_PD_BMC_TX_HALF_NOWR_MASK   0x00u
 #define TYPEC_PD_BMC_TX_HALF_W1C_MASK    0x00u
 #define TYPEC_PD_BMC_TX_HALF_FIXED       0x00u
-/* P65.D4.bmc_tx_fw_ht_set (RW bits 7:0): bmc_tx_fw_ht_set */
+/* P65.D4.bmc_tx_fw_ht_set (RW bits 7:0): first half of a transmitted 1 in block clocks */
 #define P65_D4_BMC_TX_FW_HT_SET_REG                 P65_D4_REG
 #define P65_D4_BMC_TX_FW_HT_SET_MASK                0xFFu
 #define P65_D4_BMC_TX_FW_HT_SET_SHIFT               0
@@ -64419,7 +66128,7 @@
 #define TYPEC_PD_BMC_TX_T_HI_RSV7_2_MASK  0xFCu
 #define TYPEC_PD_BMC_TX_T_HI_RSV7_2_SHIFT 2
 #define TYPEC_PD_BMC_TX_T_HI_RSV7_2_WIDTH 6
-/* P65.D5.bmc_tx_fw_t_set (RW bits 1:0): bmc_tx_fw_t_set */
+/* P65.D5.bmc_tx_fw_t_set (RW bits 1:0): transmit bit time in block clocks, bits 9:8 */
 #define P65_D5_BMC_TX_FW_T_SET_REG                 P65_D5_REG
 #define P65_D5_BMC_TX_FW_T_SET_MASK                0x03u
 #define P65_D5_BMC_TX_FW_T_SET_SHIFT               0
@@ -64446,7 +66155,7 @@
 #define TYPEC_PD_BMC_TX_T_LO_NOWR_MASK   0x00u
 #define TYPEC_PD_BMC_TX_T_LO_W1C_MASK    0x00u
 #define TYPEC_PD_BMC_TX_T_LO_FIXED       0x00u
-/* P65.D6.bmc_tx_fw_t_set (RW bits 7:0): bmc_tx_fw_t_set */
+/* P65.D6.bmc_tx_fw_t_set (RW bits 7:0): transmit bit time in block clocks, bits 7:0 */
 #define P65_D6_BMC_TX_FW_T_SET_REG                 P65_D6_REG
 #define P65_D6_BMC_TX_FW_T_SET_MASK                0xFFu
 #define P65_D6_BMC_TX_FW_T_SET_SHIFT               0
@@ -64473,7 +66182,7 @@
 #define TYPEC_PD_TX_PREAMBLE_NOWR_MASK   0x00u
 #define TYPEC_PD_TX_PREAMBLE_W1C_MASK    0x00u
 #define TYPEC_PD_TX_PREAMBLE_FIXED       0x00u
-/* P65.D7.bmc_tx_pre_len (RW bits 7:0): bmc_tx_pre_len */
+/* P65.D7.bmc_tx_pre_len (RW bits 7:0): bits in the transmitted preamble */
 #define P65_D7_BMC_TX_PRE_LEN_REG                 P65_D7_REG
 #define P65_D7_BMC_TX_PRE_LEN_MASK                0xFFu
 #define P65_D7_BMC_TX_PRE_LEN_SHIFT               0
@@ -64500,7 +66209,7 @@
 #define TYPEC_PD_TX_HOLD_LOW_NOWR_MASK   0x00u
 #define TYPEC_PD_TX_HOLD_LOW_W1C_MASK    0x00u
 #define TYPEC_PD_TX_HOLD_LOW_FIXED       0x00u
-/* P65.D8.tx_ana_on_cfg (RW bits 7:5): tx_ana_on_cfg */
+/* P65.D8.tx_ana_on_cfg (RW bits 7:5): line driver on this many block clocks before a transmit */
 #define P65_D8_TX_ANA_ON_CFG_REG                 P65_D8_REG
 #define P65_D8_TX_ANA_ON_CFG_MASK                0xE0u
 #define P65_D8_TX_ANA_ON_CFG_SHIFT               5
@@ -64508,6 +66217,14 @@
 #define P65_D8_TX_ANA_ON_CFG_WR_OK               1
 #define P65_D8_TX_ANA_ON_CFG_KEEP                0x1Fu
 #define P65_D8_TX_ANA_ON_CFG_FIXED               0x00u
+#define P65_D8_TX_ANA_ON_CFG_N4                  0x00u
+#define P65_D8_TX_ANA_ON_CFG_N8                  0x20u
+#define P65_D8_TX_ANA_ON_CFG_N16                 0x40u
+#define P65_D8_TX_ANA_ON_CFG_N32                 0x60u
+#define P65_D8_TX_ANA_ON_CFG_N64                 0x80u
+#define P65_D8_TX_ANA_ON_CFG_N128                0xA0u
+#define P65_D8_TX_ANA_ON_CFG_N256                0xC0u
+#define P65_D8_TX_ANA_ON_CFG_N512                0xE0u
 #define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_REG   P65_D8_REG
 #define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_MASK  0xE0u
 #define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_SHIFT 5
@@ -64515,7 +66232,15 @@
 #define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_WR_OK 1
 #define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_KEEP  0x1Fu
 #define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_FIXED 0x00u
-/* P65.D8.tx_bmc_hold_low_cnt (RW bits 4:0): tx_bmc_hold_low_cnt */
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N4    0x00u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N8    0x20u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N16   0x40u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N32   0x60u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N64   0x80u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N128  0xA0u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N256  0xC0u
+#define TYPEC_PD_TX_HOLD_LOW_TX_ANA_ON_CFG_N512  0xE0u
+/* P65.D8.tx_bmc_hold_low_cnt (RW bits 4:0): line held low after the last bit, in us */
 #define P65_D8_TX_BMC_HOLD_LOW_CNT_REG                 P65_D8_REG
 #define P65_D8_TX_BMC_HOLD_LOW_CNT_MASK                0x1Fu
 #define P65_D8_TX_BMC_HOLD_LOW_CNT_SHIFT               0
@@ -64542,7 +66267,7 @@
 #define TYPEC_PD_TX_DRIVE_START_NOWR_MASK   0x00u
 #define TYPEC_PD_TX_DRIVE_START_W1C_MASK    0x00u
 #define TYPEC_PD_TX_DRIVE_START_FIXED       0x00u
-/* P65.D9.tx_start_drv_cnt (RW bits 7:0): tx_start_drv_cnt */
+/* P65.D9.tx_start_drv_cnt (RW bits 7:0): first low of the preamble in block clocks */
 #define P65_D9_TX_START_DRV_CNT_REG                    P65_D9_REG
 #define P65_D9_TX_START_DRV_CNT_MASK                   0xFFu
 #define P65_D9_TX_START_DRV_CNT_SHIFT                  0
@@ -64569,7 +66294,7 @@
 #define TYPEC_PD_TX_CTRL_NOWR_MASK   0x78u
 #define TYPEC_PD_TX_CTRL_W1C_MASK    0x00u
 #define TYPEC_PD_TX_CTRL_FIXED       0x00u
-/* P65.DA.tx_prl_transmit_en (RW bit 7): tx_prl_transmit_en */
+/* P65.DA.tx_prl_transmit_en (RW bit 7): start of a transmit by the protocol layer */
 #define P65_DA_TX_PRL_TRANSMIT_EN_REG             P65_DA_REG
 #define P65_DA_TX_PRL_TRANSMIT_EN_MASK            0x80u
 #define P65_DA_TX_PRL_TRANSMIT_EN_SHIFT           7
@@ -64584,7 +66309,7 @@
 #define TYPEC_PD_TX_CTRL_TX_PRL_TRANSMIT_EN_WR_OK 1
 #define TYPEC_PD_TX_CTRL_TX_PRL_TRANSMIT_EN_KEEP  0x07u
 #define TYPEC_PD_TX_CTRL_TX_PRL_TRANSMIT_EN_FIXED 0x00u
-/* P65.DA.tx_phy_transmit_en (RO bit 6): tx_phy_transmit_en */
+/* P65.DA.tx_phy_transmit_en (RO bit 6): start of a transmit by the PHY */
 #define P65_DA_TX_PHY_TRANSMIT_EN_REG             P65_DA_REG
 #define P65_DA_TX_PHY_TRANSMIT_EN_MASK            0x40u
 #define P65_DA_TX_PHY_TRANSMIT_EN_SHIFT           6
@@ -64593,7 +66318,7 @@
 #define TYPEC_PD_TX_CTRL_TX_PHY_TRANSMIT_EN_MASK  0x40u
 #define TYPEC_PD_TX_CTRL_TX_PHY_TRANSMIT_EN_SHIFT 6
 #define TYPEC_PD_TX_CTRL_TX_PHY_TRANSMIT_EN_WIDTH 1
-/* P65.DA.tx_phy_transmit_done (RO bit 5): tx_phy_transmit_done */
+/* P65.DA.tx_phy_transmit_done (RO bit 5): transmit done */
 #define P65_DA_TX_PHY_TRANSMIT_DONE_REG             P65_DA_REG
 #define P65_DA_TX_PHY_TRANSMIT_DONE_MASK            0x20u
 #define P65_DA_TX_PHY_TRANSMIT_DONE_SHIFT           5
@@ -64611,7 +66336,7 @@
 #define TYPEC_PD_TX_CTRL_RSV4_3_MASK  0x18u
 #define TYPEC_PD_TX_CTRL_RSV4_3_SHIFT 3
 #define TYPEC_PD_TX_CTRL_RSV4_3_WIDTH 2
-/* P65.DA.tx_phy_arb_en (RW bit 2): tx_phy_arb_en */
+/* P65.DA.tx_phy_arb_en (RW bit 2): a transmit gives way when the line is driven by the other end */
 #define P65_DA_TX_PHY_ARB_EN_REG             P65_DA_REG
 #define P65_DA_TX_PHY_ARB_EN_MASK            0x04u
 #define P65_DA_TX_PHY_ARB_EN_SHIFT           2
@@ -64626,7 +66351,10 @@
 #define TYPEC_PD_TX_CTRL_TX_PHY_ARB_EN_WR_OK 1
 #define TYPEC_PD_TX_CTRL_TX_PHY_ARB_EN_KEEP  0x83u
 #define TYPEC_PD_TX_CTRL_TX_PHY_ARB_EN_FIXED 0x00u
-/* P65.DA.tx_trans_done_op (RW bit 1): tx_trans_done_op */
+/*
+ * P65.DA.tx_trans_done_op (RW bit 1): no wait for an acknowledgment after a transmit (for hard and
+ * cable reset)
+ */
 #define P65_DA_TX_TRANS_DONE_OP_REG             P65_DA_REG
 #define P65_DA_TX_TRANS_DONE_OP_MASK            0x02u
 #define P65_DA_TX_TRANS_DONE_OP_SHIFT           1
@@ -64641,7 +66369,7 @@
 #define TYPEC_PD_TX_CTRL_TX_TRANS_DONE_OP_WR_OK 1
 #define TYPEC_PD_TX_CTRL_TX_TRANS_DONE_OP_KEEP  0x85u
 #define TYPEC_PD_TX_CTRL_TX_TRANS_DONE_OP_FIXED 0x00u
-/* P65.DA.tx_discard_op (RW bit 0): tx_discard_op */
+/* P65.DA.tx_discard_op (RW bit 0): any received message discards the one waiting to go out */
 #define P65_DA_TX_DISCARD_OP_REG             P65_DA_REG
 #define P65_DA_TX_DISCARD_OP_MASK            0x01u
 #define P65_DA_TX_DISCARD_OP_SHIFT           0
@@ -64889,7 +66617,7 @@
 #define TYPEC_PD_TX_RESULT_EN_RSV7_6_MASK  0xC0u
 #define TYPEC_PD_TX_RESULT_EN_RSV7_6_SHIFT 6
 #define TYPEC_PD_TX_RESULT_EN_RSV7_6_WIDTH 2
-/* P65.DD.tx_prl_trans_done_irq_en (RW bits 5:5): tx_prl_trans_done_irq_en */
+/* P65.DD.tx_prl_trans_done_irq_en (RW bits 5:5): interrupt on a finished transmit */
 #define P65_DD_TX_PRL_TRANS_DONE_IRQ_EN_REG                  P65_DD_REG
 #define P65_DD_TX_PRL_TRANS_DONE_IRQ_EN_MASK                 0x20u
 #define P65_DD_TX_PRL_TRANS_DONE_IRQ_EN_SHIFT                5
@@ -64904,7 +66632,7 @@
 #define TYPEC_PD_TX_RESULT_EN_TX_PRL_TRANS_DONE_IRQ_EN_WR_OK 1
 #define TYPEC_PD_TX_RESULT_EN_TX_PRL_TRANS_DONE_IRQ_EN_KEEP  0x1Fu
 #define TYPEC_PD_TX_RESULT_EN_TX_PRL_TRANS_DONE_IRQ_EN_FIXED 0x00u
-/* P65.DD.tx_msg_conflict_irq_en (RW bits 4:4): tx_msg_conflict_irq_en */
+/* P65.DD.tx_msg_conflict_irq_en (RW bits 4:4): interrupt on a clash of messages */
 #define P65_DD_TX_MSG_CONFLICT_IRQ_EN_REG                  P65_DD_REG
 #define P65_DD_TX_MSG_CONFLICT_IRQ_EN_MASK                 0x10u
 #define P65_DD_TX_MSG_CONFLICT_IRQ_EN_SHIFT                4
@@ -64919,7 +66647,7 @@
 #define TYPEC_PD_TX_RESULT_EN_TX_MSG_CONFLICT_IRQ_EN_WR_OK 1
 #define TYPEC_PD_TX_RESULT_EN_TX_MSG_CONFLICT_IRQ_EN_KEEP  0x2Fu
 #define TYPEC_PD_TX_RESULT_EN_TX_MSG_CONFLICT_IRQ_EN_FIXED 0x00u
-/* P65.DD.tx_crc_success_irq_en (RW bits 3:3): tx_crc_success_irq_en */
+/* P65.DD.tx_crc_success_irq_en (RW bits 3:3): interrupt on a received acknowledgment */
 #define P65_DD_TX_CRC_SUCCESS_IRQ_EN_REG                  P65_DD_REG
 #define P65_DD_TX_CRC_SUCCESS_IRQ_EN_MASK                 0x08u
 #define P65_DD_TX_CRC_SUCCESS_IRQ_EN_SHIFT                3
@@ -64934,7 +66662,10 @@
 #define TYPEC_PD_TX_RESULT_EN_TX_CRC_SUCCESS_IRQ_EN_WR_OK 1
 #define TYPEC_PD_TX_RESULT_EN_TX_CRC_SUCCESS_IRQ_EN_KEEP  0x37u
 #define TYPEC_PD_TX_RESULT_EN_TX_CRC_SUCCESS_IRQ_EN_FIXED 0x00u
-/* P65.DD.tx_crc_retry_fail_irq_en (RW bits 2:2): tx_crc_retry_fail_irq_en */
+/*
+ * P65.DD.tx_crc_retry_fail_irq_en (RW bits 2:2): interrupt on the last retry without an
+ * acknowledgment
+ */
 #define P65_DD_TX_CRC_RETRY_FAIL_IRQ_EN_REG                  P65_DD_REG
 #define P65_DD_TX_CRC_RETRY_FAIL_IRQ_EN_MASK                 0x04u
 #define P65_DD_TX_CRC_RETRY_FAIL_IRQ_EN_SHIFT                2
@@ -64949,7 +66680,7 @@
 #define TYPEC_PD_TX_RESULT_EN_TX_CRC_RETRY_FAIL_IRQ_EN_WR_OK 1
 #define TYPEC_PD_TX_RESULT_EN_TX_CRC_RETRY_FAIL_IRQ_EN_KEEP  0x3Bu
 #define TYPEC_PD_TX_RESULT_EN_TX_CRC_RETRY_FAIL_IRQ_EN_FIXED 0x00u
-/* P65.DD.tx_msg_discarded_irq_en (RW bits 1:1): tx_msg_discarded_irq_en */
+/* P65.DD.tx_msg_discarded_irq_en (RW bits 1:1): interrupt on a discarded message */
 #define P65_DD_TX_MSG_DISCARDED_IRQ_EN_REG                  P65_DD_REG
 #define P65_DD_TX_MSG_DISCARDED_IRQ_EN_MASK                 0x02u
 #define P65_DD_TX_MSG_DISCARDED_IRQ_EN_SHIFT                1
@@ -64964,7 +66695,7 @@
 #define TYPEC_PD_TX_RESULT_EN_TX_MSG_DISCARDED_IRQ_EN_WR_OK 1
 #define TYPEC_PD_TX_RESULT_EN_TX_MSG_DISCARDED_IRQ_EN_KEEP  0x3Du
 #define TYPEC_PD_TX_RESULT_EN_TX_MSG_DISCARDED_IRQ_EN_FIXED 0x00u
-/* P65.DD.tx_hardrst_sent_irq_en (RW bits 0:0): tx_hardrst_sent_irq_en */
+/* P65.DD.tx_hardrst_sent_irq_en (RW bits 0:0): interrupt on a sent hard reset */
 #define P65_DD_TX_HARDRST_SENT_IRQ_EN_REG                  P65_DD_REG
 #define P65_DD_TX_HARDRST_SENT_IRQ_EN_MASK                 0x01u
 #define P65_DD_TX_HARDRST_SENT_IRQ_EN_SHIFT                0
@@ -64991,7 +66722,7 @@
 #define TYPEC_PD_TX_CFG_NOWR_MASK   0x07u
 #define TYPEC_PD_TX_CFG_W1C_MASK    0x00u
 #define TYPEC_PD_TX_CFG_FIXED       0x00u
-/* P65.E0.tx_trans_mode (RW bits 7:6): tx_trans_mode */
+/* P65.E0.tx_trans_mode (RW bits 7:6): whole message, or only preamble and start codes */
 #define P65_E0_TX_TRANS_MODE_REG              P65_E0_REG
 #define P65_E0_TX_TRANS_MODE_MASK             0xC0u
 #define P65_E0_TX_TRANS_MODE_SHIFT            6
@@ -65010,7 +66741,7 @@
 #define TYPEC_PD_TX_CFG_TX_TRANS_MODE_FIXED   0x00u
 #define TYPEC_PD_TX_CFG_TX_TRANS_MODE_MESSAGE 0x00u
 #define TYPEC_PD_TX_CFG_TX_TRANS_MODE_SIGNAL  0x40u
-/* P65.E0.tx_fifo_sop_sel (RW bits 5:3): tx_fifo_sop_sel */
+/* P65.E0.tx_fifo_sop_sel (RW bits 5:3): kind of the transmitted packet */
 #define P65_E0_TX_FIFO_SOP_SEL_REG                 P65_E0_REG
 #define P65_E0_TX_FIFO_SOP_SEL_MASK                0x38u
 #define P65_E0_TX_FIFO_SOP_SEL_SHIFT               3
@@ -65059,7 +66790,7 @@
 #define TYPEC_PD_TX_ID_RST_RSV7_4_MASK  0xF0u
 #define TYPEC_PD_TX_ID_RST_RSV7_4_SHIFT 4
 #define TYPEC_PD_TX_ID_RST_RSV7_4_WIDTH 4
-/* P65.E4.tx_mid_global_rst_n (RW bit 3): tx_mid_global_rst_n */
+/* P65.E4.tx_mid_global_rst_n (RW bit 3): 0: every transmit message id held in reset */
 #define P65_E4_TX_MID_GLOBAL_RST_N_REG               P65_E4_REG
 #define P65_E4_TX_MID_GLOBAL_RST_N_MASK              0x08u
 #define P65_E4_TX_MID_GLOBAL_RST_N_SHIFT             3
@@ -65074,7 +66805,7 @@
 #define TYPEC_PD_TX_ID_RST_TX_MID_GLOBAL_RST_N_WR_OK 1
 #define TYPEC_PD_TX_ID_RST_TX_MID_GLOBAL_RST_N_KEEP  0x07u
 #define TYPEC_PD_TX_ID_RST_TX_MID_GLOBAL_RST_N_FIXED 0x00u
-/* P65.E4.tx_sop_mid_rst_n (RW bit 2): tx_sop_mid_rst_n */
+/* P65.E4.tx_sop_mid_rst_n (RW bit 2): 0: transmit message id of SOP held in reset */
 #define P65_E4_TX_SOP_MID_RST_N_REG               P65_E4_REG
 #define P65_E4_TX_SOP_MID_RST_N_MASK              0x04u
 #define P65_E4_TX_SOP_MID_RST_N_SHIFT             2
@@ -65089,7 +66820,7 @@
 #define TYPEC_PD_TX_ID_RST_TX_SOP_MID_RST_N_WR_OK 1
 #define TYPEC_PD_TX_ID_RST_TX_SOP_MID_RST_N_KEEP  0x0Bu
 #define TYPEC_PD_TX_ID_RST_TX_SOP_MID_RST_N_FIXED 0x00u
-/* P65.E4.tx_sop_p_mid_rst_n (RW bit 1): tx_sop_p_mid_rst_n */
+/* P65.E4.tx_sop_p_mid_rst_n (RW bit 1): 0: transmit message id of SOP' held in reset */
 #define P65_E4_TX_SOP_P_MID_RST_N_REG               P65_E4_REG
 #define P65_E4_TX_SOP_P_MID_RST_N_MASK              0x02u
 #define P65_E4_TX_SOP_P_MID_RST_N_SHIFT             1
@@ -65104,7 +66835,7 @@
 #define TYPEC_PD_TX_ID_RST_TX_SOP_P_MID_RST_N_WR_OK 1
 #define TYPEC_PD_TX_ID_RST_TX_SOP_P_MID_RST_N_KEEP  0x0Du
 #define TYPEC_PD_TX_ID_RST_TX_SOP_P_MID_RST_N_FIXED 0x00u
-/* P65.E4.tx_sop_pp_mid_rst_n (RW bit 0): tx_sop_pp_mid_rst_n */
+/* P65.E4.tx_sop_pp_mid_rst_n (RW bit 0): 0: transmit message id of SOP'' held in reset */
 #define P65_E4_TX_SOP_PP_MID_RST_N_REG               P65_E4_REG
 #define P65_E4_TX_SOP_PP_MID_RST_N_MASK              0x01u
 #define P65_E4_TX_SOP_PP_MID_RST_N_SHIFT             0
@@ -65263,7 +66994,7 @@
 #define TYPEC_PD_TX_FIFO_CTRL_RSV7_7_MASK  0x80u
 #define TYPEC_PD_TX_FIFO_CTRL_RSV7_7_SHIFT 7
 #define TYPEC_PD_TX_FIFO_CTRL_RSV7_7_WIDTH 1
-/* P65.E8.tx_fifo_empty (RO bit 6): tx_fifo_empty */
+/* P65.E8.tx_fifo_empty (RO bit 6): transmit FIFO empty */
 #define P65_E8_TX_FIFO_EMPTY_REG                  P65_E8_REG
 #define P65_E8_TX_FIFO_EMPTY_MASK                 0x40u
 #define P65_E8_TX_FIFO_EMPTY_SHIFT                6
@@ -65272,7 +67003,7 @@
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_EMPTY_MASK  0x40u
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_EMPTY_SHIFT 6
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_EMPTY_WIDTH 1
-/* P65.E8.tx_fifo_full (RO bit 5): tx_fifo_full */
+/* P65.E8.tx_fifo_full (RO bit 5): transmit FIFO full */
 #define P65_E8_TX_FIFO_FULL_REG                  P65_E8_REG
 #define P65_E8_TX_FIFO_FULL_MASK                 0x20u
 #define P65_E8_TX_FIFO_FULL_SHIFT                5
@@ -65281,7 +67012,7 @@
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_FULL_MASK  0x20u
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_FULL_SHIFT 5
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_FULL_WIDTH 1
-/* P65.E8.tx_fifo_clr (WO bit 4): tx_fifo_clr */
+/* P65.E8.tx_fifo_clr (WO bit 4): transmit FIFO emptied */
 #define P65_E8_TX_FIFO_CLR_REG                  P65_E8_REG
 #define P65_E8_TX_FIFO_CLR_MASK                 0x10u
 #define P65_E8_TX_FIFO_CLR_SHIFT                4
@@ -65305,7 +67036,10 @@
 #define TYPEC_PD_TX_FIFO_CTRL_RSV3_3_MASK  0x08u
 #define TYPEC_PD_TX_FIFO_CTRL_RSV3_3_SHIFT 3
 #define TYPEC_PD_TX_FIFO_CTRL_RSV3_3_WIDTH 1
-/* P65.E8.tx_fifo_mode_sel (RW bits 2:1): tx_fifo_mode_sel */
+/*
+ * P65.E8.tx_fifo_mode_sel (RW bits 2:1): use of the transmit FIFO: 0 messages, 1 / 2 pattern of the
+ * self test
+ */
 #define P65_E8_TX_FIFO_MODE_SEL_REG                  P65_E8_REG
 #define P65_E8_TX_FIFO_MODE_SEL_MASK                 0x06u
 #define P65_E8_TX_FIFO_MODE_SEL_SHIFT                1
@@ -65320,7 +67054,7 @@
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_MODE_SEL_WR_OK 1
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_MODE_SEL_KEEP  0x01u
 #define TYPEC_PD_TX_FIFO_CTRL_TX_FIFO_MODE_SEL_FIXED 0x00u
-/* P65.E8.tx_fifo_auto_inc (RW bit 0): tx_fifo_auto_inc */
+/* P65.E8.tx_fifo_auto_inc (RW bit 0): FIFO address counts up after each byte */
 #define P65_E8_TX_FIFO_AUTO_INC_REG                  P65_E8_REG
 #define P65_E8_TX_FIFO_AUTO_INC_MASK                 0x01u
 #define P65_E8_TX_FIFO_AUTO_INC_SHIFT                0
@@ -65438,7 +67172,7 @@
 #define TYPEC_PD_TX_ACK_TIMEOUT_NOWR_MASK   0x00u
 #define TYPEC_PD_TX_ACK_TIMEOUT_W1C_MASK    0x00u
 #define TYPEC_PD_TX_ACK_TIMEOUT_FIXED       0x00u
-/* P65.EE.tx_crc_timeout_cnt (RW bits 7:0): tx_crc_timeout_cnt */
+/* P65.EE.tx_crc_timeout_cnt (RW bits 7:0): wait for the acknowledgment in units of 10 us */
 #define P65_EE_TX_CRC_TIMEOUT_CNT_REG                    P65_EE_REG
 #define P65_EE_TX_CRC_TIMEOUT_CNT_MASK                   0xFFu
 #define P65_EE_TX_CRC_TIMEOUT_CNT_SHIFT                  0
@@ -65474,7 +67208,7 @@
 #define TYPEC_PD_BIST_RSV7_6_MASK  0xC0u
 #define TYPEC_PD_BIST_RSV7_6_SHIFT 6
 #define TYPEC_PD_BIST_RSV7_6_WIDTH 2
-/* P65.F0.pd_bist_mode_en (RW bits 5:5): pd_bist_mode_en */
+/* P65.F0.pd_bist_mode_en (RW bits 5:5): self test on */
 #define P65_F0_PD_BIST_MODE_EN_REG          P65_F0_REG
 #define P65_F0_PD_BIST_MODE_EN_MASK         0x20u
 #define P65_F0_PD_BIST_MODE_EN_SHIFT        5
@@ -65489,7 +67223,7 @@
 #define TYPEC_PD_BIST_PD_BIST_MODE_EN_WR_OK 1
 #define TYPEC_PD_BIST_PD_BIST_MODE_EN_KEEP  0x1Cu
 #define TYPEC_PD_BIST_PD_BIST_MODE_EN_FIXED 0x00u
-/* P65.F0.pd_bist_role_sel (RW bits 4:4): pd_bist_role_sel */
+/* P65.F0.pd_bist_role_sel (RW bits 4:4): self test as the tested end */
 #define P65_F0_PD_BIST_ROLE_SEL_REG          P65_F0_REG
 #define P65_F0_PD_BIST_ROLE_SEL_MASK         0x10u
 #define P65_F0_PD_BIST_ROLE_SEL_SHIFT        4
@@ -65504,7 +67238,7 @@
 #define TYPEC_PD_BIST_PD_BIST_ROLE_SEL_WR_OK 1
 #define TYPEC_PD_BIST_PD_BIST_ROLE_SEL_KEEP  0x2Cu
 #define TYPEC_PD_BIST_PD_BIST_ROLE_SEL_FIXED 0x00u
-/* P65.F0.pd_bist_mode_sel (RW bits 3:3): pd_bist_mode_sel */
+/* P65.F0.pd_bist_mode_sel (RW bits 3:3): kind of self test */
 #define P65_F0_PD_BIST_MODE_SEL_REG          P65_F0_REG
 #define P65_F0_PD_BIST_MODE_SEL_MASK         0x08u
 #define P65_F0_PD_BIST_MODE_SEL_SHIFT        3
@@ -65519,7 +67253,7 @@
 #define TYPEC_PD_BIST_PD_BIST_MODE_SEL_WR_OK 1
 #define TYPEC_PD_BIST_PD_BIST_MODE_SEL_KEEP  0x34u
 #define TYPEC_PD_BIST_PD_BIST_MODE_SEL_FIXED 0x00u
-/* P65.F0.pd_bist_mode_start (RW bits 2:2): pd_bist_mode_start */
+/* P65.F0.pd_bist_mode_start (RW bits 2:2): self test starts */
 #define P65_F0_PD_BIST_MODE_START_REG          P65_F0_REG
 #define P65_F0_PD_BIST_MODE_START_MASK         0x04u
 #define P65_F0_PD_BIST_MODE_START_SHIFT        2
@@ -65617,7 +67351,7 @@
 #define TYPEC_CC_GLOBAL_NOWR_MASK   0x07u
 #define TYPEC_CC_GLOBAL_W1C_MASK    0x00u
 #define TYPEC_CC_GLOBAL_FIXED       0x00u
-/* P66.00.global_cc_en (RW bits 7:7): global_cc_en */
+/* P66.00.global_cc_en (RW bits 7:7): CC block on */
 #define P66_00_GLOBAL_CC_EN_REG            P66_00_REG
 #define P66_00_GLOBAL_CC_EN_MASK           0x80u
 #define P66_00_GLOBAL_CC_EN_SHIFT          7
@@ -65632,7 +67366,7 @@
 #define TYPEC_CC_GLOBAL_GLOBAL_CC_EN_WR_OK 1
 #define TYPEC_CC_GLOBAL_GLOBAL_CC_EN_KEEP  0x78u
 #define TYPEC_CC_GLOBAL_GLOBAL_CC_EN_FIXED 0x00u
-/* P66.00.global_cc_rst_n (RW bits 6:6): global_cc_rst_n */
+/* P66.00.global_cc_rst_n (RW bits 6:6): 0: CC block held in reset */
 #define P66_00_GLOBAL_CC_RST_N_REG            P66_00_REG
 #define P66_00_GLOBAL_CC_RST_N_MASK           0x40u
 #define P66_00_GLOBAL_CC_RST_N_SHIFT          6
@@ -65647,7 +67381,7 @@
 #define TYPEC_CC_GLOBAL_GLOBAL_CC_RST_N_WR_OK 1
 #define TYPEC_CC_GLOBAL_GLOBAL_CC_RST_N_KEEP  0xB8u
 #define TYPEC_CC_GLOBAL_GLOBAL_CC_RST_N_FIXED 0x00u
-/* P66.00.sys_clk_sel (RW bits 5:4): sys_clk_sel */
+/* P66.00.sys_clk_sel (RW bits 5:4): clock source of the CC block */
 #define P66_00_SYS_CLK_SEL_REG            P66_00_REG
 #define P66_00_SYS_CLK_SEL_MASK           0x30u
 #define P66_00_SYS_CLK_SEL_SHIFT          4
@@ -65655,6 +67389,10 @@
 #define P66_00_SYS_CLK_SEL_WR_OK          1
 #define P66_00_SYS_CLK_SEL_KEEP           0xC8u
 #define P66_00_SYS_CLK_SEL_FIXED          0x00u
+#define P66_00_SYS_CLK_SEL_XTAL           0x00u
+#define P66_00_SYS_CLK_SEL_M2PLL          0x10u
+#define P66_00_SYS_CLK_SEL_IOSC           0x20u
+#define P66_00_SYS_CLK_SEL_LC             0x30u
 #define TYPEC_CC_GLOBAL_SYS_CLK_SEL_REG   P66_00_REG
 #define TYPEC_CC_GLOBAL_SYS_CLK_SEL_MASK  0x30u
 #define TYPEC_CC_GLOBAL_SYS_CLK_SEL_SHIFT 4
@@ -65662,7 +67400,11 @@
 #define TYPEC_CC_GLOBAL_SYS_CLK_SEL_WR_OK 1
 #define TYPEC_CC_GLOBAL_SYS_CLK_SEL_KEEP  0xC8u
 #define TYPEC_CC_GLOBAL_SYS_CLK_SEL_FIXED 0x00u
-/* P66.00.dgh_ign_vth1 (RW bits 3:3): dgh_ign_vth1 */
+#define TYPEC_CC_GLOBAL_SYS_CLK_SEL_XTAL  0x00u
+#define TYPEC_CC_GLOBAL_SYS_CLK_SEL_M2PLL 0x10u
+#define TYPEC_CC_GLOBAL_SYS_CLK_SEL_IOSC  0x20u
+#define TYPEC_CC_GLOBAL_SYS_CLK_SEL_LC    0x30u
+/* P66.00.dgh_ign_vth1 (RW bits 3:3): the deglitch filter leaves the 490 mV threshold out */
 #define P66_00_DGH_IGN_VTH1_REG            P66_00_REG
 #define P66_00_DGH_IGN_VTH1_MASK           0x08u
 #define P66_00_DGH_IGN_VTH1_SHIFT          3
@@ -65707,7 +67449,7 @@
 #define TYPEC_CC_CLK_DIV_RSV7_4_MASK  0xF0u
 #define TYPEC_CC_CLK_DIV_RSV7_4_SHIFT 4
 #define TYPEC_CC_CLK_DIV_RSV7_4_WIDTH 4
-/* P66.01.sys_clk_div (RW bits 3:0): sys_clk_div */
+/* P66.01.sys_clk_div (RW bits 3:0): divider of the block clock, 0 and 1 = none */
 #define P66_01_SYS_CLK_DIV_REG             P66_01_REG
 #define P66_01_SYS_CLK_DIV_MASK            0x0Fu
 #define P66_01_SYS_CLK_DIV_SHIFT           0
@@ -65734,7 +67476,7 @@
 #define TYPEC_CC_US_DIV_NOWR_MASK   0x00u
 #define TYPEC_CC_US_DIV_W1C_MASK    0x00u
 #define TYPEC_CC_US_DIV_FIXED       0x00u
-/* P66.02.clk_1m_div (RW bits 7:0): clk_1m_div */
+/* P66.02.clk_1m_div (RW bits 7:0): block clocks per us */
 #define P66_02_CLK_1M_DIV_REG            P66_02_REG
 #define P66_02_CLK_1M_DIV_MASK           0xFFu
 #define P66_02_CLK_1M_DIV_SHIFT          0
@@ -65770,7 +67512,7 @@
 #define TYPEC_CC_MS_DIV_HI_RSV7_2_MASK  0xFCu
 #define TYPEC_CC_MS_DIV_HI_RSV7_2_SHIFT 2
 #define TYPEC_CC_MS_DIV_HI_RSV7_2_WIDTH 6
-/* P66.03.clk_1k_div (RW bits 1:0): clk_1k_div */
+/* P66.03.clk_1k_div (RW bits 1:0): us per ms, bits 9:8 */
 #define P66_03_CLK_1K_DIV_REG               P66_03_REG
 #define P66_03_CLK_1K_DIV_MASK              0x03u
 #define P66_03_CLK_1K_DIV_SHIFT             0
@@ -65797,7 +67539,7 @@
 #define TYPEC_CC_MS_DIV_LO_NOWR_MASK   0x00u
 #define TYPEC_CC_MS_DIV_LO_W1C_MASK    0x00u
 #define TYPEC_CC_MS_DIV_LO_FIXED       0x00u
-/* P66.04.clk_1k_div (RW bits 7:0): clk_1k_div */
+/* P66.04.clk_1k_div (RW bits 7:0): us per ms, bits 7:0 */
 #define P66_04_CLK_1K_DIV_REG               P66_04_REG
 #define P66_04_CLK_1K_DIV_MASK              0xFFu
 #define P66_04_CLK_1K_DIV_SHIFT             0
@@ -65824,21 +67566,44 @@
 #define TYPEC_CC_PIN1_GLITCH_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN1_GLITCH_W1C_MASK    0x00u
 #define TYPEC_CC_PIN1_GLITCH_FIXED       0x00u
-/* P66.05.tpc_cc1_dgh_lv (RW bits 7:0): tpc_cc1_dgh_lv */
-#define P66_05_TPC_CC1_DGH_LV_REG                 P66_05_REG
-#define P66_05_TPC_CC1_DGH_LV_MASK                0xFFu
-#define P66_05_TPC_CC1_DGH_LV_SHIFT               0
-#define P66_05_TPC_CC1_DGH_LV_WIDTH               8
-#define P66_05_TPC_CC1_DGH_LV_WR_OK               1
-#define P66_05_TPC_CC1_DGH_LV_KEEP                0x00u
-#define P66_05_TPC_CC1_DGH_LV_FIXED               0x00u
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_REG   P66_05_REG
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_MASK  0xFFu
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_SHIFT 0
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_WIDTH 8
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_WR_OK 1
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_KEEP  0x00u
-#define TYPEC_CC_PIN1_GLITCH_TPC_CC1_DGH_LV_FIXED 0x00u
+/* P66.05.unit (RW bits 7:6): CC1 deglitch time: unit */
+#define P66_05_UNIT_REG                 P66_05_REG
+#define P66_05_UNIT_MASK                0xC0u
+#define P66_05_UNIT_SHIFT               6
+#define P66_05_UNIT_WIDTH               2
+#define P66_05_UNIT_WR_OK               1
+#define P66_05_UNIT_KEEP                0x3Fu
+#define P66_05_UNIT_FIXED               0x00u
+#define P66_05_UNIT_US1                 0x00u
+#define P66_05_UNIT_US10                0x40u
+#define P66_05_UNIT_US100               0x80u
+#define P66_05_UNIT_MS1                 0xC0u
+#define TYPEC_CC_PIN1_GLITCH_UNIT_REG   P66_05_REG
+#define TYPEC_CC_PIN1_GLITCH_UNIT_MASK  0xC0u
+#define TYPEC_CC_PIN1_GLITCH_UNIT_SHIFT 6
+#define TYPEC_CC_PIN1_GLITCH_UNIT_WIDTH 2
+#define TYPEC_CC_PIN1_GLITCH_UNIT_WR_OK 1
+#define TYPEC_CC_PIN1_GLITCH_UNIT_KEEP  0x3Fu
+#define TYPEC_CC_PIN1_GLITCH_UNIT_FIXED 0x00u
+#define TYPEC_CC_PIN1_GLITCH_UNIT_US1   0x00u
+#define TYPEC_CC_PIN1_GLITCH_UNIT_US10  0x40u
+#define TYPEC_CC_PIN1_GLITCH_UNIT_US100 0x80u
+#define TYPEC_CC_PIN1_GLITCH_UNIT_MS1   0xC0u
+/* P66.05.count (RW bits 5:0): CC1 deglitch time: number of units, 0 = off */
+#define P66_05_COUNT_REG                 P66_05_REG
+#define P66_05_COUNT_MASK                0x3Fu
+#define P66_05_COUNT_SHIFT               0
+#define P66_05_COUNT_WIDTH               6
+#define P66_05_COUNT_WR_OK               1
+#define P66_05_COUNT_KEEP                0xC0u
+#define P66_05_COUNT_FIXED               0x00u
+#define TYPEC_CC_PIN1_GLITCH_COUNT_REG   P66_05_REG
+#define TYPEC_CC_PIN1_GLITCH_COUNT_MASK  0x3Fu
+#define TYPEC_CC_PIN1_GLITCH_COUNT_SHIFT 0
+#define TYPEC_CC_PIN1_GLITCH_COUNT_WIDTH 6
+#define TYPEC_CC_PIN1_GLITCH_COUNT_WR_OK 1
+#define TYPEC_CC_PIN1_GLITCH_COUNT_KEEP  0xC0u
+#define TYPEC_CC_PIN1_GLITCH_COUNT_FIXED 0x00u
 
 /* ---- P66_06 (P66.06) TYPEC_CC_PIN2_GLITCH: page 66 0x6606 */
 #define P66_06_REG                       0x6606u
@@ -65851,21 +67616,44 @@
 #define TYPEC_CC_PIN2_GLITCH_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN2_GLITCH_W1C_MASK    0x00u
 #define TYPEC_CC_PIN2_GLITCH_FIXED       0x00u
-/* P66.06.tpc_cc2_dgh_lv (RW bits 7:0): tpc_cc2_dgh_lv */
-#define P66_06_TPC_CC2_DGH_LV_REG                 P66_06_REG
-#define P66_06_TPC_CC2_DGH_LV_MASK                0xFFu
-#define P66_06_TPC_CC2_DGH_LV_SHIFT               0
-#define P66_06_TPC_CC2_DGH_LV_WIDTH               8
-#define P66_06_TPC_CC2_DGH_LV_WR_OK               1
-#define P66_06_TPC_CC2_DGH_LV_KEEP                0x00u
-#define P66_06_TPC_CC2_DGH_LV_FIXED               0x00u
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_REG   P66_06_REG
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_MASK  0xFFu
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_SHIFT 0
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_WIDTH 8
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_WR_OK 1
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_KEEP  0x00u
-#define TYPEC_CC_PIN2_GLITCH_TPC_CC2_DGH_LV_FIXED 0x00u
+/* P66.06.unit (RW bits 7:6): CC2 deglitch time: unit */
+#define P66_06_UNIT_REG                 P66_06_REG
+#define P66_06_UNIT_MASK                0xC0u
+#define P66_06_UNIT_SHIFT               6
+#define P66_06_UNIT_WIDTH               2
+#define P66_06_UNIT_WR_OK               1
+#define P66_06_UNIT_KEEP                0x3Fu
+#define P66_06_UNIT_FIXED               0x00u
+#define P66_06_UNIT_US1                 0x00u
+#define P66_06_UNIT_US10                0x40u
+#define P66_06_UNIT_US100               0x80u
+#define P66_06_UNIT_MS1                 0xC0u
+#define TYPEC_CC_PIN2_GLITCH_UNIT_REG   P66_06_REG
+#define TYPEC_CC_PIN2_GLITCH_UNIT_MASK  0xC0u
+#define TYPEC_CC_PIN2_GLITCH_UNIT_SHIFT 6
+#define TYPEC_CC_PIN2_GLITCH_UNIT_WIDTH 2
+#define TYPEC_CC_PIN2_GLITCH_UNIT_WR_OK 1
+#define TYPEC_CC_PIN2_GLITCH_UNIT_KEEP  0x3Fu
+#define TYPEC_CC_PIN2_GLITCH_UNIT_FIXED 0x00u
+#define TYPEC_CC_PIN2_GLITCH_UNIT_US1   0x00u
+#define TYPEC_CC_PIN2_GLITCH_UNIT_US10  0x40u
+#define TYPEC_CC_PIN2_GLITCH_UNIT_US100 0x80u
+#define TYPEC_CC_PIN2_GLITCH_UNIT_MS1   0xC0u
+/* P66.06.count (RW bits 5:0): CC2 deglitch time: number of units, 0 = off */
+#define P66_06_COUNT_REG                 P66_06_REG
+#define P66_06_COUNT_MASK                0x3Fu
+#define P66_06_COUNT_SHIFT               0
+#define P66_06_COUNT_WIDTH               6
+#define P66_06_COUNT_WR_OK               1
+#define P66_06_COUNT_KEEP                0xC0u
+#define P66_06_COUNT_FIXED               0x00u
+#define TYPEC_CC_PIN2_GLITCH_COUNT_REG   P66_06_REG
+#define TYPEC_CC_PIN2_GLITCH_COUNT_MASK  0x3Fu
+#define TYPEC_CC_PIN2_GLITCH_COUNT_SHIFT 0
+#define TYPEC_CC_PIN2_GLITCH_COUNT_WIDTH 6
+#define TYPEC_CC_PIN2_GLITCH_COUNT_WR_OK 1
+#define TYPEC_CC_PIN2_GLITCH_COUNT_KEEP  0xC0u
+#define TYPEC_CC_PIN2_GLITCH_COUNT_FIXED 0x00u
 
 /* ---- P66_07 (P66.07) TYPEC_CC_ATTACH_DEBOUNCE: page 66 0x6607 */
 #define P66_07_REG                           0x6607u
@@ -65878,7 +67666,7 @@
 #define TYPEC_CC_ATTACH_DEBOUNCE_NOWR_MASK   0x00u
 #define TYPEC_CC_ATTACH_DEBOUNCE_W1C_MASK    0x00u
 #define TYPEC_CC_ATTACH_DEBOUNCE_FIXED       0x00u
-/* P66.07.tpc_db_time_tcc (RW bits 7:0): tpc_db_time_tcc */
+/* P66.07.tpc_db_time_tcc (RW bits 7:0): attach debounce in ms */
 #define P66_07_TPC_DB_TIME_TCC_REG                     P66_07_REG
 #define P66_07_TPC_DB_TIME_TCC_MASK                    0xFFu
 #define P66_07_TPC_DB_TIME_TCC_SHIFT                   0
@@ -65905,7 +67693,7 @@
 #define TYPEC_CC_DETACH_DEBOUNCE_NOWR_MASK   0x00u
 #define TYPEC_CC_DETACH_DEBOUNCE_W1C_MASK    0x00u
 #define TYPEC_CC_DETACH_DEBOUNCE_FIXED       0x00u
-/* P66.08.tpc_db_time_tpd (RW bits 7:0): tpc_db_time_tpd */
+/* P66.08.tpc_db_time_tpd (RW bits 7:0): detach debounce in ms */
 #define P66_08_TPC_DB_TIME_TPD_REG                     P66_08_REG
 #define P66_08_TPC_DB_TIME_TPD_MASK                    0xFFu
 #define P66_08_TPC_DB_TIME_TPD_SHIFT                   0
@@ -65932,7 +67720,7 @@
 #define TYPEC_CC_DET_NOWR_MASK   0x03u
 #define TYPEC_CC_DET_W1C_MASK    0x00u
 #define TYPEC_CC_DET_FIXED       0x00u
-/* P66.0C.tpc_cc1_det_en (RW bits 7:7): tpc_cc1_det_en */
+/* P66.0C.tpc_cc1_det_en (RW bits 7:7): level detection of CC1 on */
 #define P66_0C_TPC_CC1_DET_EN_REG         P66_0C_REG
 #define P66_0C_TPC_CC1_DET_EN_MASK        0x80u
 #define P66_0C_TPC_CC1_DET_EN_SHIFT       7
@@ -65947,7 +67735,7 @@
 #define TYPEC_CC_DET_TPC_CC1_DET_EN_WR_OK 1
 #define TYPEC_CC_DET_TPC_CC1_DET_EN_KEEP  0x7Cu
 #define TYPEC_CC_DET_TPC_CC1_DET_EN_FIXED 0x00u
-/* P66.0C.tpc_cc2_det_en (RW bits 6:6): tpc_cc2_det_en */
+/* P66.0C.tpc_cc2_det_en (RW bits 6:6): level detection of CC2 on */
 #define P66_0C_TPC_CC2_DET_EN_REG         P66_0C_REG
 #define P66_0C_TPC_CC2_DET_EN_MASK        0x40u
 #define P66_0C_TPC_CC2_DET_EN_SHIFT       6
@@ -65962,7 +67750,7 @@
 #define TYPEC_CC_DET_TPC_CC2_DET_EN_WR_OK 1
 #define TYPEC_CC_DET_TPC_CC2_DET_EN_KEEP  0xBCu
 #define TYPEC_CC_DET_TPC_CC2_DET_EN_FIXED 0x00u
-/* P66.0C.tpc_cc1_channel_en (RW bits 5:5): tpc_cc1_channel_en */
+/* P66.0C.tpc_cc1_channel_en (RW bits 5:5): CC1 switched to the detector */
 #define P66_0C_TPC_CC1_CHANNEL_EN_REG         P66_0C_REG
 #define P66_0C_TPC_CC1_CHANNEL_EN_MASK        0x20u
 #define P66_0C_TPC_CC1_CHANNEL_EN_SHIFT       5
@@ -65977,7 +67765,7 @@
 #define TYPEC_CC_DET_TPC_CC1_CHANNEL_EN_WR_OK 1
 #define TYPEC_CC_DET_TPC_CC1_CHANNEL_EN_KEEP  0xDCu
 #define TYPEC_CC_DET_TPC_CC1_CHANNEL_EN_FIXED 0x00u
-/* P66.0C.tpc_cc2_channel_en (RW bits 4:4): tpc_cc2_channel_en */
+/* P66.0C.tpc_cc2_channel_en (RW bits 4:4): CC2 switched to the detector */
 #define P66_0C_TPC_CC2_CHANNEL_EN_REG         P66_0C_REG
 #define P66_0C_TPC_CC2_CHANNEL_EN_MASK        0x10u
 #define P66_0C_TPC_CC2_CHANNEL_EN_SHIFT       4
@@ -65992,7 +67780,7 @@
 #define TYPEC_CC_DET_TPC_CC2_CHANNEL_EN_WR_OK 1
 #define TYPEC_CC_DET_TPC_CC2_CHANNEL_EN_KEEP  0xECu
 #define TYPEC_CC_DET_TPC_CC2_CHANNEL_EN_FIXED 0x00u
-/* P66.0C.tpc_cc1_en (RW bits 3:3): tpc_cc1_en */
+/* P66.0C.tpc_cc1_en (RW bits 3:3): BMC line on CC1 */
 #define P66_0C_TPC_CC1_EN_REG         P66_0C_REG
 #define P66_0C_TPC_CC1_EN_MASK        0x08u
 #define P66_0C_TPC_CC1_EN_SHIFT       3
@@ -66007,7 +67795,7 @@
 #define TYPEC_CC_DET_TPC_CC1_EN_WR_OK 1
 #define TYPEC_CC_DET_TPC_CC1_EN_KEEP  0xF4u
 #define TYPEC_CC_DET_TPC_CC1_EN_FIXED 0x00u
-/* P66.0C.tpc_cc2_en (RW bits 2:2): tpc_cc2_en */
+/* P66.0C.tpc_cc2_en (RW bits 2:2): BMC line on CC2 */
 #define P66_0C_TPC_CC2_EN_REG         P66_0C_REG
 #define P66_0C_TPC_CC2_EN_MASK        0x04u
 #define P66_0C_TPC_CC2_EN_SHIFT       2
@@ -66052,7 +67840,7 @@
 #define TYPEC_CC_VCONN_CTRL_RSV7_7_MASK  0x80u
 #define TYPEC_CC_VCONN_CTRL_RSV7_7_SHIFT 7
 #define TYPEC_CC_VCONN_CTRL_RSV7_7_WIDTH 1
-/* P66.0D.ocp_manual_mode (RW bits 6:6): ocp_manual_mode */
+/* P66.0D.ocp_manual_mode (RW bits 6:6): overcurrent protection of VCONN by the firmware */
 #define P66_0D_OCP_MANUAL_MODE_REG                P66_0D_REG
 #define P66_0D_OCP_MANUAL_MODE_MASK               0x40u
 #define P66_0D_OCP_MANUAL_MODE_SHIFT              6
@@ -66067,7 +67855,7 @@
 #define TYPEC_CC_VCONN_CTRL_OCP_MANUAL_MODE_WR_OK 1
 #define TYPEC_CC_VCONN_CTRL_OCP_MANUAL_MODE_KEEP  0x3Fu
 #define TYPEC_CC_VCONN_CTRL_OCP_MANUAL_MODE_FIXED 0x00u
-/* P66.0D.tpc_cc1_ocp_rb (RW bits 5:5): tpc_cc1_ocp_rb */
+/* P66.0D.tpc_cc1_ocp_rb (RW bits 5:5): 0: overcurrent detection of CC1 held in reset */
 #define P66_0D_TPC_CC1_OCP_RB_REG                P66_0D_REG
 #define P66_0D_TPC_CC1_OCP_RB_MASK               0x20u
 #define P66_0D_TPC_CC1_OCP_RB_SHIFT              5
@@ -66082,7 +67870,7 @@
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_OCP_RB_WR_OK 1
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_OCP_RB_KEEP  0x5Fu
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_OCP_RB_FIXED 0x00u
-/* P66.0D.tpc_cc2_ocp_rb (RW bits 4:4): tpc_cc2_ocp_rb */
+/* P66.0D.tpc_cc2_ocp_rb (RW bits 4:4): 0: overcurrent detection of CC2 held in reset */
 #define P66_0D_TPC_CC2_OCP_RB_REG                P66_0D_REG
 #define P66_0D_TPC_CC2_OCP_RB_MASK               0x10u
 #define P66_0D_TPC_CC2_OCP_RB_SHIFT              4
@@ -66097,7 +67885,7 @@
 #define TYPEC_CC_VCONN_CTRL_TPC_CC2_OCP_RB_WR_OK 1
 #define TYPEC_CC_VCONN_CTRL_TPC_CC2_OCP_RB_KEEP  0x6Fu
 #define TYPEC_CC_VCONN_CTRL_TPC_CC2_OCP_RB_FIXED 0x00u
-/* P66.0D.tpc_cc1_vconn_en (RW bits 3:3): tpc_cc1_vconn_en */
+/* P66.0D.tpc_cc1_vconn_en (RW bits 3:3): VCONN switched to CC1 */
 #define P66_0D_TPC_CC1_VCONN_EN_REG                P66_0D_REG
 #define P66_0D_TPC_CC1_VCONN_EN_MASK               0x08u
 #define P66_0D_TPC_CC1_VCONN_EN_SHIFT              3
@@ -66112,7 +67900,7 @@
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_VCONN_EN_WR_OK 1
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_VCONN_EN_KEEP  0x77u
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_VCONN_EN_FIXED 0x00u
-/* P66.0D.tpc_cc2_vconn_en (RW bits 2:2): tpc_cc2_vconn_en */
+/* P66.0D.tpc_cc2_vconn_en (RW bits 2:2): VCONN switched to CC2 */
 #define P66_0D_TPC_CC2_VCONN_EN_REG                P66_0D_REG
 #define P66_0D_TPC_CC2_VCONN_EN_MASK               0x04u
 #define P66_0D_TPC_CC2_VCONN_EN_SHIFT              2
@@ -66127,7 +67915,7 @@
 #define TYPEC_CC_VCONN_CTRL_TPC_CC2_VCONN_EN_WR_OK 1
 #define TYPEC_CC_VCONN_CTRL_TPC_CC2_VCONN_EN_KEEP  0x7Bu
 #define TYPEC_CC_VCONN_CTRL_TPC_CC2_VCONN_EN_FIXED 0x00u
-/* P66.0D.tpc_cc1_vconn_lim_i_en (RW bits 1:1): tpc_cc1_vconn_lim_i_en */
+/* P66.0D.tpc_cc1_vconn_lim_i_en (RW bits 1:1): current limit of VCONN on CC1 */
 #define P66_0D_TPC_CC1_VCONN_LIM_I_EN_REG                P66_0D_REG
 #define P66_0D_TPC_CC1_VCONN_LIM_I_EN_MASK               0x02u
 #define P66_0D_TPC_CC1_VCONN_LIM_I_EN_SHIFT              1
@@ -66142,7 +67930,7 @@
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_VCONN_LIM_I_EN_WR_OK 1
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_VCONN_LIM_I_EN_KEEP  0x7Du
 #define TYPEC_CC_VCONN_CTRL_TPC_CC1_VCONN_LIM_I_EN_FIXED 0x00u
-/* P66.0D.tpc_cc2_vconn_lim_i_en (RW bits 0:0): tpc_cc2_vconn_lim_i_en */
+/* P66.0D.tpc_cc2_vconn_lim_i_en (RW bits 0:0): current limit of VCONN on CC2 */
 #define P66_0D_TPC_CC2_VCONN_LIM_I_EN_REG                P66_0D_REG
 #define P66_0D_TPC_CC2_VCONN_LIM_I_EN_MASK               0x01u
 #define P66_0D_TPC_CC2_VCONN_LIM_I_EN_SHIFT              0
@@ -66169,7 +67957,7 @@
 #define TYPEC_CC_PIN1_VREF0_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN1_VREF0_W1C_MASK    0x00u
 #define TYPEC_CC_PIN1_VREF0_FIXED       0x00u
-/* P66.10.vref_0p2v_cc1 (RW bits 7:4): vref_0p2v_cc1 */
+/* P66.10.vref_0p2v_cc1 (RW bits 7:4): trim of the 200 mV comparator of CC1 */
 #define P66_10_VREF_0P2V_CC1_REG                P66_10_REG
 #define P66_10_VREF_0P2V_CC1_MASK               0xF0u
 #define P66_10_VREF_0P2V_CC1_SHIFT              4
@@ -66177,6 +67965,7 @@
 #define P66_10_VREF_0P2V_CC1_WR_OK              1
 #define P66_10_VREF_0P2V_CC1_KEEP               0x0Fu
 #define P66_10_VREF_0P2V_CC1_FIXED              0x00u
+#define P66_10_VREF_0P2V_CC1_MV205              0x80u
 #define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_REG   P66_10_REG
 #define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_MASK  0xF0u
 #define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_SHIFT 4
@@ -66184,7 +67973,8 @@
 #define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_WR_OK 1
 #define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_KEEP  0x0Fu
 #define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_FIXED 0x00u
-/* P66.10.vref_0p4v_cc1 (RW bits 3:0): vref_0p4v_cc1 */
+#define TYPEC_CC_PIN1_VREF0_VREF_0P2V_CC1_MV205 0x80u
+/* P66.10.vref_0p4v_cc1 (RW bits 3:0): trim of the 400 mV comparator of CC1 */
 #define P66_10_VREF_0P4V_CC1_REG                P66_10_REG
 #define P66_10_VREF_0P4V_CC1_MASK               0x0Fu
 #define P66_10_VREF_0P4V_CC1_SHIFT              0
@@ -66192,6 +67982,7 @@
 #define P66_10_VREF_0P4V_CC1_WR_OK              1
 #define P66_10_VREF_0P4V_CC1_KEEP               0xF0u
 #define P66_10_VREF_0P4V_CC1_FIXED              0x00u
+#define P66_10_VREF_0P4V_CC1_MV405              0x08u
 #define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_REG   P66_10_REG
 #define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_MASK  0x0Fu
 #define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_SHIFT 0
@@ -66199,6 +67990,7 @@
 #define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_WR_OK 1
 #define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_KEEP  0xF0u
 #define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_FIXED 0x00u
+#define TYPEC_CC_PIN1_VREF0_VREF_0P4V_CC1_MV405 0x08u
 
 /* ---- P66_11 (P66.11) TYPEC_CC_PIN1_VREF1: page 66 0x6611 */
 #define P66_11_REG                      0x6611u
@@ -66211,7 +68003,7 @@
 #define TYPEC_CC_PIN1_VREF1_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN1_VREF1_W1C_MASK    0x00u
 #define TYPEC_CC_PIN1_VREF1_FIXED       0x00u
-/* P66.11.vref_0p66v_cc1 (RW bits 7:4): vref_0p66v_cc1 */
+/* P66.11.vref_0p66v_cc1 (RW bits 7:4): trim of the 660 mV comparator of CC1 */
 #define P66_11_VREF_0P66V_CC1_REG                P66_11_REG
 #define P66_11_VREF_0P66V_CC1_MASK               0xF0u
 #define P66_11_VREF_0P66V_CC1_SHIFT              4
@@ -66219,6 +68011,7 @@
 #define P66_11_VREF_0P66V_CC1_WR_OK              1
 #define P66_11_VREF_0P66V_CC1_KEEP               0x0Fu
 #define P66_11_VREF_0P66V_CC1_FIXED              0x00u
+#define P66_11_VREF_0P66V_CC1_MV660              0x70u
 #define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_REG   P66_11_REG
 #define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_MASK  0xF0u
 #define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_SHIFT 4
@@ -66226,7 +68019,8 @@
 #define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_WR_OK 1
 #define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_KEEP  0x0Fu
 #define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_FIXED 0x00u
-/* P66.11.vref_0p8v_cc1 (RW bits 3:0): vref_0p8v_cc1 */
+#define TYPEC_CC_PIN1_VREF1_VREF_0P66V_CC1_MV660 0x70u
+/* P66.11.vref_0p8v_cc1 (RW bits 3:0): trim of the 800 mV comparator of CC1 */
 #define P66_11_VREF_0P8V_CC1_REG                P66_11_REG
 #define P66_11_VREF_0P8V_CC1_MASK               0x0Fu
 #define P66_11_VREF_0P8V_CC1_SHIFT              0
@@ -66234,6 +68028,7 @@
 #define P66_11_VREF_0P8V_CC1_WR_OK              1
 #define P66_11_VREF_0P8V_CC1_KEEP               0xF0u
 #define P66_11_VREF_0P8V_CC1_FIXED              0x00u
+#define P66_11_VREF_0P8V_CC1_MV800              0x07u
 #define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_REG   P66_11_REG
 #define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_MASK  0x0Fu
 #define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_SHIFT 0
@@ -66241,6 +68036,7 @@
 #define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_WR_OK 1
 #define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_KEEP  0xF0u
 #define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_FIXED 0x00u
+#define TYPEC_CC_PIN1_VREF1_VREF_0P8V_CC1_MV800 0x07u
 
 /* ---- P66_12 (P66.12) TYPEC_CC_PIN1_VREF2: page 66 0x6612 */
 #define P66_12_REG                      0x6612u
@@ -66253,36 +68049,40 @@
 #define TYPEC_CC_PIN1_VREF2_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN1_VREF2_W1C_MASK    0x00u
 #define TYPEC_CC_PIN1_VREF2_FIXED       0x00u
-/* P66.12.vref_1p23v_cc1 (RW bits 7:4): vref_1p23v_cc1 */
-#define P66_12_VREF_1P23V_CC1_REG                P66_12_REG
-#define P66_12_VREF_1P23V_CC1_MASK               0xF0u
-#define P66_12_VREF_1P23V_CC1_SHIFT              4
-#define P66_12_VREF_1P23V_CC1_WIDTH              4
-#define P66_12_VREF_1P23V_CC1_WR_OK              1
-#define P66_12_VREF_1P23V_CC1_KEEP               0x0Fu
-#define P66_12_VREF_1P23V_CC1_FIXED              0x00u
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_REG   P66_12_REG
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_MASK  0xF0u
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_SHIFT 4
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_WIDTH 4
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_KEEP  0x0Fu
-#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_FIXED 0x00u
-/* P66.12.vref_1p6v_cc1 (RW bits 3:0): vref_1p6v_cc1 */
-#define P66_12_VREF_1P6V_CC1_REG                P66_12_REG
-#define P66_12_VREF_1P6V_CC1_MASK               0x0Fu
-#define P66_12_VREF_1P6V_CC1_SHIFT              0
-#define P66_12_VREF_1P6V_CC1_WIDTH              4
-#define P66_12_VREF_1P6V_CC1_WR_OK              1
-#define P66_12_VREF_1P6V_CC1_KEEP               0xF0u
-#define P66_12_VREF_1P6V_CC1_FIXED              0x00u
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_REG   P66_12_REG
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_MASK  0x0Fu
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_SHIFT 0
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_WIDTH 4
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_KEEP  0xF0u
-#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_FIXED 0x00u
+/* P66.12.vref_1p23v_cc1 (RW bits 7:4): trim of the 1230 mV comparator of CC1 */
+#define P66_12_VREF_1P23V_CC1_REG                 P66_12_REG
+#define P66_12_VREF_1P23V_CC1_MASK                0xF0u
+#define P66_12_VREF_1P23V_CC1_SHIFT               4
+#define P66_12_VREF_1P23V_CC1_WIDTH               4
+#define P66_12_VREF_1P23V_CC1_WR_OK               1
+#define P66_12_VREF_1P23V_CC1_KEEP                0x0Fu
+#define P66_12_VREF_1P23V_CC1_FIXED               0x00u
+#define P66_12_VREF_1P23V_CC1_MV1225              0x60u
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_REG    P66_12_REG
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_MASK   0xF0u
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_SHIFT  4
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_WIDTH  4
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_WR_OK  1
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_KEEP   0x0Fu
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_FIXED  0x00u
+#define TYPEC_CC_PIN1_VREF2_VREF_1P23V_CC1_MV1225 0x60u
+/* P66.12.vref_1p6v_cc1 (RW bits 3:0): trim of the 1600 mV comparator of CC1 */
+#define P66_12_VREF_1P6V_CC1_REG                 P66_12_REG
+#define P66_12_VREF_1P6V_CC1_MASK                0x0Fu
+#define P66_12_VREF_1P6V_CC1_SHIFT               0
+#define P66_12_VREF_1P6V_CC1_WIDTH               4
+#define P66_12_VREF_1P6V_CC1_WR_OK               1
+#define P66_12_VREF_1P6V_CC1_KEEP                0xF0u
+#define P66_12_VREF_1P6V_CC1_FIXED               0x00u
+#define P66_12_VREF_1P6V_CC1_MV1610              0x07u
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_REG    P66_12_REG
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_MASK   0x0Fu
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_SHIFT  0
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_WIDTH  4
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_WR_OK  1
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_KEEP   0xF0u
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_FIXED  0x00u
+#define TYPEC_CC_PIN1_VREF2_VREF_1P6V_CC1_MV1610 0x07u
 
 /* ---- P66_13 (P66.13) TYPEC_CC_PIN1_VREF3: page 66 0x6613 */
 #define P66_13_REG                      0x6613u
@@ -66295,22 +68095,24 @@
 #define TYPEC_CC_PIN1_VREF3_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN1_VREF3_W1C_MASK    0x00u
 #define TYPEC_CC_PIN1_VREF3_FIXED       0x00u
-/* P66.13.vref_2p6v_cc1 (RW bits 7:4): vref_2p6v_cc1 */
-#define P66_13_VREF_2P6V_CC1_REG                P66_13_REG
-#define P66_13_VREF_2P6V_CC1_MASK               0xF0u
-#define P66_13_VREF_2P6V_CC1_SHIFT              4
-#define P66_13_VREF_2P6V_CC1_WIDTH              4
-#define P66_13_VREF_2P6V_CC1_WR_OK              1
-#define P66_13_VREF_2P6V_CC1_KEEP               0x0Fu
-#define P66_13_VREF_2P6V_CC1_FIXED              0x00u
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_REG   P66_13_REG
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_MASK  0xF0u
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_SHIFT 4
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_WIDTH 4
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_KEEP  0x0Fu
-#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_FIXED 0x00u
-/* P66.13.vref_0p49v_cc1 (RW bits 3:0): vref_0p49v_cc1 */
+/* P66.13.vref_2p6v_cc1 (RW bits 7:4): trim of the 2600 mV comparator of CC1 */
+#define P66_13_VREF_2P6V_CC1_REG                 P66_13_REG
+#define P66_13_VREF_2P6V_CC1_MASK                0xF0u
+#define P66_13_VREF_2P6V_CC1_SHIFT               4
+#define P66_13_VREF_2P6V_CC1_WIDTH               4
+#define P66_13_VREF_2P6V_CC1_WR_OK               1
+#define P66_13_VREF_2P6V_CC1_KEEP                0x0Fu
+#define P66_13_VREF_2P6V_CC1_FIXED               0x00u
+#define P66_13_VREF_2P6V_CC1_MV2600              0x50u
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_REG    P66_13_REG
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_MASK   0xF0u
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_SHIFT  4
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_WIDTH  4
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_WR_OK  1
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_KEEP   0x0Fu
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_FIXED  0x00u
+#define TYPEC_CC_PIN1_VREF3_VREF_2P6V_CC1_MV2600 0x50u
+/* P66.13.vref_0p49v_cc1 (RW bits 3:0): trim of the 490 mV comparator of CC1 */
 #define P66_13_VREF_0P49V_CC1_REG                P66_13_REG
 #define P66_13_VREF_0P49V_CC1_MASK               0x0Fu
 #define P66_13_VREF_0P49V_CC1_SHIFT              0
@@ -66318,6 +68120,7 @@
 #define P66_13_VREF_0P49V_CC1_WR_OK              1
 #define P66_13_VREF_0P49V_CC1_KEEP               0xF0u
 #define P66_13_VREF_0P49V_CC1_FIXED              0x00u
+#define P66_13_VREF_0P49V_CC1_MV495              0x05u
 #define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_REG   P66_13_REG
 #define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_MASK  0x0Fu
 #define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_SHIFT 0
@@ -66325,6 +68128,7 @@
 #define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_WR_OK 1
 #define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_KEEP  0xF0u
 #define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_FIXED 0x00u
+#define TYPEC_CC_PIN1_VREF3_VREF_0P49V_CC1_MV495 0x05u
 
 /* ---- P66_14 (P66.14) TYPEC_CC_PIN2_VREF0: page 66 0x6614 */
 #define P66_14_REG                      0x6614u
@@ -66337,7 +68141,7 @@
 #define TYPEC_CC_PIN2_VREF0_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN2_VREF0_W1C_MASK    0x00u
 #define TYPEC_CC_PIN2_VREF0_FIXED       0x00u
-/* P66.14.vref_0p2v_cc2 (RW bits 7:4): vref_0p2v_cc2 */
+/* P66.14.vref_0p2v_cc2 (RW bits 7:4): trim of the 200 mV comparator of CC2 */
 #define P66_14_VREF_0P2V_CC2_REG                P66_14_REG
 #define P66_14_VREF_0P2V_CC2_MASK               0xF0u
 #define P66_14_VREF_0P2V_CC2_SHIFT              4
@@ -66345,6 +68149,7 @@
 #define P66_14_VREF_0P2V_CC2_WR_OK              1
 #define P66_14_VREF_0P2V_CC2_KEEP               0x0Fu
 #define P66_14_VREF_0P2V_CC2_FIXED              0x00u
+#define P66_14_VREF_0P2V_CC2_MV205              0x80u
 #define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_REG   P66_14_REG
 #define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_MASK  0xF0u
 #define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_SHIFT 4
@@ -66352,7 +68157,8 @@
 #define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_WR_OK 1
 #define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_KEEP  0x0Fu
 #define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_FIXED 0x00u
-/* P66.14.vref_0p4v_cc2 (RW bits 3:0): vref_0p4v_cc2 */
+#define TYPEC_CC_PIN2_VREF0_VREF_0P2V_CC2_MV205 0x80u
+/* P66.14.vref_0p4v_cc2 (RW bits 3:0): trim of the 400 mV comparator of CC2 */
 #define P66_14_VREF_0P4V_CC2_REG                P66_14_REG
 #define P66_14_VREF_0P4V_CC2_MASK               0x0Fu
 #define P66_14_VREF_0P4V_CC2_SHIFT              0
@@ -66360,6 +68166,7 @@
 #define P66_14_VREF_0P4V_CC2_WR_OK              1
 #define P66_14_VREF_0P4V_CC2_KEEP               0xF0u
 #define P66_14_VREF_0P4V_CC2_FIXED              0x00u
+#define P66_14_VREF_0P4V_CC2_MV405              0x08u
 #define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_REG   P66_14_REG
 #define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_MASK  0x0Fu
 #define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_SHIFT 0
@@ -66367,6 +68174,7 @@
 #define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_WR_OK 1
 #define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_KEEP  0xF0u
 #define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_FIXED 0x00u
+#define TYPEC_CC_PIN2_VREF0_VREF_0P4V_CC2_MV405 0x08u
 
 /* ---- P66_15 (P66.15) TYPEC_CC_PIN2_VREF1: page 66 0x6615 */
 #define P66_15_REG                      0x6615u
@@ -66379,7 +68187,7 @@
 #define TYPEC_CC_PIN2_VREF1_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN2_VREF1_W1C_MASK    0x00u
 #define TYPEC_CC_PIN2_VREF1_FIXED       0x00u
-/* P66.15.vref_0p66v_cc2 (RW bits 7:4): vref_0p66v_cc2 */
+/* P66.15.vref_0p66v_cc2 (RW bits 7:4): trim of the 660 mV comparator of CC2 */
 #define P66_15_VREF_0P66V_CC2_REG                P66_15_REG
 #define P66_15_VREF_0P66V_CC2_MASK               0xF0u
 #define P66_15_VREF_0P66V_CC2_SHIFT              4
@@ -66387,6 +68195,7 @@
 #define P66_15_VREF_0P66V_CC2_WR_OK              1
 #define P66_15_VREF_0P66V_CC2_KEEP               0x0Fu
 #define P66_15_VREF_0P66V_CC2_FIXED              0x00u
+#define P66_15_VREF_0P66V_CC2_MV660              0x70u
 #define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_REG   P66_15_REG
 #define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_MASK  0xF0u
 #define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_SHIFT 4
@@ -66394,7 +68203,8 @@
 #define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_WR_OK 1
 #define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_KEEP  0x0Fu
 #define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_FIXED 0x00u
-/* P66.15.vref_0p8v_cc2 (RW bits 3:0): vref_0p8v_cc2 */
+#define TYPEC_CC_PIN2_VREF1_VREF_0P66V_CC2_MV660 0x70u
+/* P66.15.vref_0p8v_cc2 (RW bits 3:0): trim of the 800 mV comparator of CC2 */
 #define P66_15_VREF_0P8V_CC2_REG                P66_15_REG
 #define P66_15_VREF_0P8V_CC2_MASK               0x0Fu
 #define P66_15_VREF_0P8V_CC2_SHIFT              0
@@ -66402,6 +68212,7 @@
 #define P66_15_VREF_0P8V_CC2_WR_OK              1
 #define P66_15_VREF_0P8V_CC2_KEEP               0xF0u
 #define P66_15_VREF_0P8V_CC2_FIXED              0x00u
+#define P66_15_VREF_0P8V_CC2_MV800              0x07u
 #define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_REG   P66_15_REG
 #define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_MASK  0x0Fu
 #define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_SHIFT 0
@@ -66409,6 +68220,7 @@
 #define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_WR_OK 1
 #define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_KEEP  0xF0u
 #define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_FIXED 0x00u
+#define TYPEC_CC_PIN2_VREF1_VREF_0P8V_CC2_MV800 0x07u
 
 /* ---- P66_16 (P66.16) TYPEC_CC_PIN2_VREF2: page 66 0x6616 */
 #define P66_16_REG                      0x6616u
@@ -66421,36 +68233,40 @@
 #define TYPEC_CC_PIN2_VREF2_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN2_VREF2_W1C_MASK    0x00u
 #define TYPEC_CC_PIN2_VREF2_FIXED       0x00u
-/* P66.16.vref_1p23v_cc2 (RW bits 7:4): vref_1p23v_cc2 */
-#define P66_16_VREF_1P23V_CC2_REG                P66_16_REG
-#define P66_16_VREF_1P23V_CC2_MASK               0xF0u
-#define P66_16_VREF_1P23V_CC2_SHIFT              4
-#define P66_16_VREF_1P23V_CC2_WIDTH              4
-#define P66_16_VREF_1P23V_CC2_WR_OK              1
-#define P66_16_VREF_1P23V_CC2_KEEP               0x0Fu
-#define P66_16_VREF_1P23V_CC2_FIXED              0x00u
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_REG   P66_16_REG
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_MASK  0xF0u
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_SHIFT 4
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_WIDTH 4
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_KEEP  0x0Fu
-#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_FIXED 0x00u
-/* P66.16.vref_1p6v_cc2 (RW bits 3:0): vref_1p6v_cc2 */
-#define P66_16_VREF_1P6V_CC2_REG                P66_16_REG
-#define P66_16_VREF_1P6V_CC2_MASK               0x0Fu
-#define P66_16_VREF_1P6V_CC2_SHIFT              0
-#define P66_16_VREF_1P6V_CC2_WIDTH              4
-#define P66_16_VREF_1P6V_CC2_WR_OK              1
-#define P66_16_VREF_1P6V_CC2_KEEP               0xF0u
-#define P66_16_VREF_1P6V_CC2_FIXED              0x00u
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_REG   P66_16_REG
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_MASK  0x0Fu
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_SHIFT 0
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_WIDTH 4
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_KEEP  0xF0u
-#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_FIXED 0x00u
+/* P66.16.vref_1p23v_cc2 (RW bits 7:4): trim of the 1230 mV comparator of CC2 */
+#define P66_16_VREF_1P23V_CC2_REG                 P66_16_REG
+#define P66_16_VREF_1P23V_CC2_MASK                0xF0u
+#define P66_16_VREF_1P23V_CC2_SHIFT               4
+#define P66_16_VREF_1P23V_CC2_WIDTH               4
+#define P66_16_VREF_1P23V_CC2_WR_OK               1
+#define P66_16_VREF_1P23V_CC2_KEEP                0x0Fu
+#define P66_16_VREF_1P23V_CC2_FIXED               0x00u
+#define P66_16_VREF_1P23V_CC2_MV1225              0x60u
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_REG    P66_16_REG
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_MASK   0xF0u
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_SHIFT  4
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_WIDTH  4
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_WR_OK  1
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_KEEP   0x0Fu
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_FIXED  0x00u
+#define TYPEC_CC_PIN2_VREF2_VREF_1P23V_CC2_MV1225 0x60u
+/* P66.16.vref_1p6v_cc2 (RW bits 3:0): trim of the 1600 mV comparator of CC2 */
+#define P66_16_VREF_1P6V_CC2_REG                 P66_16_REG
+#define P66_16_VREF_1P6V_CC2_MASK                0x0Fu
+#define P66_16_VREF_1P6V_CC2_SHIFT               0
+#define P66_16_VREF_1P6V_CC2_WIDTH               4
+#define P66_16_VREF_1P6V_CC2_WR_OK               1
+#define P66_16_VREF_1P6V_CC2_KEEP                0xF0u
+#define P66_16_VREF_1P6V_CC2_FIXED               0x00u
+#define P66_16_VREF_1P6V_CC2_MV1610              0x07u
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_REG    P66_16_REG
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_MASK   0x0Fu
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_SHIFT  0
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_WIDTH  4
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_WR_OK  1
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_KEEP   0xF0u
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_FIXED  0x00u
+#define TYPEC_CC_PIN2_VREF2_VREF_1P6V_CC2_MV1610 0x07u
 
 /* ---- P66_17 (P66.17) TYPEC_CC_PIN2_VREF3: page 66 0x6617 */
 #define P66_17_REG                      0x6617u
@@ -66463,22 +68279,24 @@
 #define TYPEC_CC_PIN2_VREF3_NOWR_MASK   0x00u
 #define TYPEC_CC_PIN2_VREF3_W1C_MASK    0x00u
 #define TYPEC_CC_PIN2_VREF3_FIXED       0x00u
-/* P66.17.vref_2p6v_cc2 (RW bits 7:4): vref_2p6v_cc2 */
-#define P66_17_VREF_2P6V_CC2_REG                P66_17_REG
-#define P66_17_VREF_2P6V_CC2_MASK               0xF0u
-#define P66_17_VREF_2P6V_CC2_SHIFT              4
-#define P66_17_VREF_2P6V_CC2_WIDTH              4
-#define P66_17_VREF_2P6V_CC2_WR_OK              1
-#define P66_17_VREF_2P6V_CC2_KEEP               0x0Fu
-#define P66_17_VREF_2P6V_CC2_FIXED              0x00u
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_REG   P66_17_REG
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_MASK  0xF0u
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_SHIFT 4
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_WIDTH 4
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_KEEP  0x0Fu
-#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_FIXED 0x00u
-/* P66.17.vref_0p49v_cc2 (RW bits 3:0): vref_0p49v_cc2 */
+/* P66.17.vref_2p6v_cc2 (RW bits 7:4): trim of the 2600 mV comparator of CC2 */
+#define P66_17_VREF_2P6V_CC2_REG                 P66_17_REG
+#define P66_17_VREF_2P6V_CC2_MASK                0xF0u
+#define P66_17_VREF_2P6V_CC2_SHIFT               4
+#define P66_17_VREF_2P6V_CC2_WIDTH               4
+#define P66_17_VREF_2P6V_CC2_WR_OK               1
+#define P66_17_VREF_2P6V_CC2_KEEP                0x0Fu
+#define P66_17_VREF_2P6V_CC2_FIXED               0x00u
+#define P66_17_VREF_2P6V_CC2_MV2600              0x50u
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_REG    P66_17_REG
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_MASK   0xF0u
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_SHIFT  4
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_WIDTH  4
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_WR_OK  1
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_KEEP   0x0Fu
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_FIXED  0x00u
+#define TYPEC_CC_PIN2_VREF3_VREF_2P6V_CC2_MV2600 0x50u
+/* P66.17.vref_0p49v_cc2 (RW bits 3:0): trim of the 490 mV comparator of CC2 */
 #define P66_17_VREF_0P49V_CC2_REG                P66_17_REG
 #define P66_17_VREF_0P49V_CC2_MASK               0x0Fu
 #define P66_17_VREF_0P49V_CC2_SHIFT              0
@@ -66486,6 +68304,7 @@
 #define P66_17_VREF_0P49V_CC2_WR_OK              1
 #define P66_17_VREF_0P49V_CC2_KEEP               0xF0u
 #define P66_17_VREF_0P49V_CC2_FIXED              0x00u
+#define P66_17_VREF_0P49V_CC2_MV495              0x05u
 #define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_REG   P66_17_REG
 #define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_MASK  0x0Fu
 #define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_SHIFT 0
@@ -66493,6 +68312,7 @@
 #define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_WR_OK 1
 #define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_KEEP  0xF0u
 #define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_FIXED 0x00u
+#define TYPEC_CC_PIN2_VREF3_VREF_0P49V_CC2_MV495 0x05u
 
 /* ---- P66_18 (P66.18) TYPEC_CC_PIN1_RD_TRIM: page 66 0x6618 */
 #define P66_18_REG                        0x6618u
@@ -66514,21 +68334,23 @@
 #define TYPEC_CC_PIN1_RD_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN1_RD_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN1_RD_TRIM_RSV7_5_WIDTH 3
-/* P66.18.rd_code_cc1 (RW bits 4:0): rd_code_cc1 */
-#define P66_18_RD_CODE_CC1_REG                  P66_18_REG
-#define P66_18_RD_CODE_CC1_MASK                 0x1Fu
-#define P66_18_RD_CODE_CC1_SHIFT                0
-#define P66_18_RD_CODE_CC1_WIDTH                5
-#define P66_18_RD_CODE_CC1_WR_OK                1
-#define P66_18_RD_CODE_CC1_KEEP                 0x00u
-#define P66_18_RD_CODE_CC1_FIXED                0x00u
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_REG   P66_18_REG
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_MASK  0x1Fu
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_SHIFT 0
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_WIDTH 5
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_KEEP  0x00u
-#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_FIXED 0x00u
+/* P66.18.rd_code_cc1 (RW bits 4:0): trim of the 5.1 kOhm pull-down of CC1 */
+#define P66_18_RD_CODE_CC1_REG                    P66_18_REG
+#define P66_18_RD_CODE_CC1_MASK                   0x1Fu
+#define P66_18_RD_CODE_CC1_SHIFT                  0
+#define P66_18_RD_CODE_CC1_WIDTH                  5
+#define P66_18_RD_CODE_CC1_WR_OK                  1
+#define P66_18_RD_CODE_CC1_KEEP                   0x00u
+#define P66_18_RD_CODE_CC1_FIXED                  0x00u
+#define P66_18_RD_CODE_CC1_OHM5250                0x0Fu
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_REG     P66_18_REG
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_MASK    0x1Fu
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_SHIFT   0
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_WIDTH   5
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_WR_OK   1
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_KEEP    0x00u
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_FIXED   0x00u
+#define TYPEC_CC_PIN1_RD_TRIM_RD_CODE_CC1_OHM5250 0x0Fu
 
 /* ---- P66_19 (P66.19) TYPEC_CC_PIN1_RP_4K7_TRIM: page 66 0x6619 */
 #define P66_19_REG                            0x6619u
@@ -66550,21 +68372,23 @@
 #define TYPEC_CC_PIN1_RP_4K7_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN1_RP_4K7_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN1_RP_4K7_TRIM_RSV7_5_WIDTH 3
-/* P66.19.rp4p7k_code_cc1 (RW bits 4:0): rp4p7k_code_cc1 */
-#define P66_19_RP4P7K_CODE_CC1_REG                      P66_19_REG
-#define P66_19_RP4P7K_CODE_CC1_MASK                     0x1Fu
-#define P66_19_RP4P7K_CODE_CC1_SHIFT                    0
-#define P66_19_RP4P7K_CODE_CC1_WIDTH                    5
-#define P66_19_RP4P7K_CODE_CC1_WR_OK                    1
-#define P66_19_RP4P7K_CODE_CC1_KEEP                     0x00u
-#define P66_19_RP4P7K_CODE_CC1_FIXED                    0x00u
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_REG   P66_19_REG
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_MASK  0x1Fu
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_SHIFT 0
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_WIDTH 5
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_KEEP  0x00u
-#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_FIXED 0x00u
+/* P66.19.rp4p7k_code_cc1 (RW bits 4:0): trim of the 4.7 kOhm pull-up of CC1 */
+#define P66_19_RP4P7K_CODE_CC1_REG                        P66_19_REG
+#define P66_19_RP4P7K_CODE_CC1_MASK                       0x1Fu
+#define P66_19_RP4P7K_CODE_CC1_SHIFT                      0
+#define P66_19_RP4P7K_CODE_CC1_WIDTH                      5
+#define P66_19_RP4P7K_CODE_CC1_WR_OK                      1
+#define P66_19_RP4P7K_CODE_CC1_KEEP                       0x00u
+#define P66_19_RP4P7K_CODE_CC1_FIXED                      0x00u
+#define P66_19_RP4P7K_CODE_CC1_OHM4750                    0x0Fu
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_REG     P66_19_REG
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_MASK    0x1Fu
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_SHIFT   0
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_WIDTH   5
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_WR_OK   1
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_KEEP    0x00u
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_FIXED   0x00u
+#define TYPEC_CC_PIN1_RP_4K7_TRIM_RP4P7K_CODE_CC1_OHM4750 0x0Fu
 
 /* ---- P66_1A (P66.1A) TYPEC_CC_PIN1_RP_12K_TRIM: page 66 0x661A */
 #define P66_1A_REG                            0x661Au
@@ -66586,21 +68410,23 @@
 #define TYPEC_CC_PIN1_RP_12K_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN1_RP_12K_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN1_RP_12K_TRIM_RSV7_5_WIDTH 3
-/* P66.1A.rp12k_code_cc1 (RW bits 4:0): rp12k_code_cc1 */
-#define P66_1A_RP12K_CODE_CC1_REG                      P66_1A_REG
-#define P66_1A_RP12K_CODE_CC1_MASK                     0x1Fu
-#define P66_1A_RP12K_CODE_CC1_SHIFT                    0
-#define P66_1A_RP12K_CODE_CC1_WIDTH                    5
-#define P66_1A_RP12K_CODE_CC1_WR_OK                    1
-#define P66_1A_RP12K_CODE_CC1_KEEP                     0x00u
-#define P66_1A_RP12K_CODE_CC1_FIXED                    0x00u
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_REG   P66_1A_REG
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_MASK  0x1Fu
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_SHIFT 0
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_WIDTH 5
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_KEEP  0x00u
-#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_FIXED 0x00u
+/* P66.1A.rp12k_code_cc1 (RW bits 4:0): trim of the 12 kOhm pull-up of CC1 */
+#define P66_1A_RP12K_CODE_CC1_REG                         P66_1A_REG
+#define P66_1A_RP12K_CODE_CC1_MASK                        0x1Fu
+#define P66_1A_RP12K_CODE_CC1_SHIFT                       0
+#define P66_1A_RP12K_CODE_CC1_WIDTH                       5
+#define P66_1A_RP12K_CODE_CC1_WR_OK                       1
+#define P66_1A_RP12K_CODE_CC1_KEEP                        0x00u
+#define P66_1A_RP12K_CODE_CC1_FIXED                       0x00u
+#define P66_1A_RP12K_CODE_CC1_OHM12000                    0x0Fu
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_REG      P66_1A_REG
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_MASK     0x1Fu
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_SHIFT    0
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_WIDTH    5
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_WR_OK    1
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_KEEP     0x00u
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_FIXED    0x00u
+#define TYPEC_CC_PIN1_RP_12K_TRIM_RP12K_CODE_CC1_OHM12000 0x0Fu
 
 /* ---- P66_1B (P66.1B) TYPEC_CC_PIN1_RP_36K_TRIM: page 66 0x661B */
 #define P66_1B_REG                            0x661Bu
@@ -66622,21 +68448,23 @@
 #define TYPEC_CC_PIN1_RP_36K_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN1_RP_36K_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN1_RP_36K_TRIM_RSV7_5_WIDTH 3
-/* P66.1B.rp36k_code_cc1 (RW bits 4:0): rp36k_code_cc1 */
-#define P66_1B_RP36K_CODE_CC1_REG                      P66_1B_REG
-#define P66_1B_RP36K_CODE_CC1_MASK                     0x1Fu
-#define P66_1B_RP36K_CODE_CC1_SHIFT                    0
-#define P66_1B_RP36K_CODE_CC1_WIDTH                    5
-#define P66_1B_RP36K_CODE_CC1_WR_OK                    1
-#define P66_1B_RP36K_CODE_CC1_KEEP                     0x00u
-#define P66_1B_RP36K_CODE_CC1_FIXED                    0x00u
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_REG   P66_1B_REG
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_MASK  0x1Fu
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_SHIFT 0
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_WIDTH 5
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_WR_OK 1
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_KEEP  0x00u
-#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_FIXED 0x00u
+/* P66.1B.rp36k_code_cc1 (RW bits 4:0): trim of the 36 kOhm pull-up of CC1 */
+#define P66_1B_RP36K_CODE_CC1_REG                         P66_1B_REG
+#define P66_1B_RP36K_CODE_CC1_MASK                        0x1Fu
+#define P66_1B_RP36K_CODE_CC1_SHIFT                       0
+#define P66_1B_RP36K_CODE_CC1_WIDTH                       5
+#define P66_1B_RP36K_CODE_CC1_WR_OK                       1
+#define P66_1B_RP36K_CODE_CC1_KEEP                        0x00u
+#define P66_1B_RP36K_CODE_CC1_FIXED                       0x00u
+#define P66_1B_RP36K_CODE_CC1_OHM36000                    0x0Fu
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_REG      P66_1B_REG
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_MASK     0x1Fu
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_SHIFT    0
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_WIDTH    5
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_WR_OK    1
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_KEEP     0x00u
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_FIXED    0x00u
+#define TYPEC_CC_PIN1_RP_36K_TRIM_RP36K_CODE_CC1_OHM36000 0x0Fu
 
 /* ---- P66_1C (P66.1C) TYPEC_CC_PIN2_RD_TRIM: page 66 0x661C */
 #define P66_1C_REG                        0x661Cu
@@ -66658,21 +68486,23 @@
 #define TYPEC_CC_PIN2_RD_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN2_RD_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN2_RD_TRIM_RSV7_5_WIDTH 3
-/* P66.1C.rd_code_cc2 (RW bits 4:0): rd_code_cc2 */
-#define P66_1C_RD_CODE_CC2_REG                  P66_1C_REG
-#define P66_1C_RD_CODE_CC2_MASK                 0x1Fu
-#define P66_1C_RD_CODE_CC2_SHIFT                0
-#define P66_1C_RD_CODE_CC2_WIDTH                5
-#define P66_1C_RD_CODE_CC2_WR_OK                1
-#define P66_1C_RD_CODE_CC2_KEEP                 0x00u
-#define P66_1C_RD_CODE_CC2_FIXED                0x00u
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_REG   P66_1C_REG
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_MASK  0x1Fu
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_SHIFT 0
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_WIDTH 5
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_KEEP  0x00u
-#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_FIXED 0x00u
+/* P66.1C.rd_code_cc2 (RW bits 4:0): trim of the 5.1 kOhm pull-down of CC2 */
+#define P66_1C_RD_CODE_CC2_REG                    P66_1C_REG
+#define P66_1C_RD_CODE_CC2_MASK                   0x1Fu
+#define P66_1C_RD_CODE_CC2_SHIFT                  0
+#define P66_1C_RD_CODE_CC2_WIDTH                  5
+#define P66_1C_RD_CODE_CC2_WR_OK                  1
+#define P66_1C_RD_CODE_CC2_KEEP                   0x00u
+#define P66_1C_RD_CODE_CC2_FIXED                  0x00u
+#define P66_1C_RD_CODE_CC2_OHM5250                0x0Fu
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_REG     P66_1C_REG
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_MASK    0x1Fu
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_SHIFT   0
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_WIDTH   5
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_WR_OK   1
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_KEEP    0x00u
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_FIXED   0x00u
+#define TYPEC_CC_PIN2_RD_TRIM_RD_CODE_CC2_OHM5250 0x0Fu
 
 /* ---- P66_1D (P66.1D) TYPEC_CC_PIN2_RP_4K7_TRIM: page 66 0x661D */
 #define P66_1D_REG                            0x661Du
@@ -66694,21 +68524,23 @@
 #define TYPEC_CC_PIN2_RP_4K7_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN2_RP_4K7_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN2_RP_4K7_TRIM_RSV7_5_WIDTH 3
-/* P66.1D.rp4p7k_code_cc2 (RW bits 4:0): rp4p7k_code_cc2 */
-#define P66_1D_RP4P7K_CODE_CC2_REG                      P66_1D_REG
-#define P66_1D_RP4P7K_CODE_CC2_MASK                     0x1Fu
-#define P66_1D_RP4P7K_CODE_CC2_SHIFT                    0
-#define P66_1D_RP4P7K_CODE_CC2_WIDTH                    5
-#define P66_1D_RP4P7K_CODE_CC2_WR_OK                    1
-#define P66_1D_RP4P7K_CODE_CC2_KEEP                     0x00u
-#define P66_1D_RP4P7K_CODE_CC2_FIXED                    0x00u
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_REG   P66_1D_REG
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_MASK  0x1Fu
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_SHIFT 0
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_WIDTH 5
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_KEEP  0x00u
-#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_FIXED 0x00u
+/* P66.1D.rp4p7k_code_cc2 (RW bits 4:0): trim of the 4.7 kOhm pull-up of CC2 */
+#define P66_1D_RP4P7K_CODE_CC2_REG                        P66_1D_REG
+#define P66_1D_RP4P7K_CODE_CC2_MASK                       0x1Fu
+#define P66_1D_RP4P7K_CODE_CC2_SHIFT                      0
+#define P66_1D_RP4P7K_CODE_CC2_WIDTH                      5
+#define P66_1D_RP4P7K_CODE_CC2_WR_OK                      1
+#define P66_1D_RP4P7K_CODE_CC2_KEEP                       0x00u
+#define P66_1D_RP4P7K_CODE_CC2_FIXED                      0x00u
+#define P66_1D_RP4P7K_CODE_CC2_OHM4750                    0x0Fu
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_REG     P66_1D_REG
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_MASK    0x1Fu
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_SHIFT   0
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_WIDTH   5
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_WR_OK   1
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_KEEP    0x00u
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_FIXED   0x00u
+#define TYPEC_CC_PIN2_RP_4K7_TRIM_RP4P7K_CODE_CC2_OHM4750 0x0Fu
 
 /* ---- P66_1E (P66.1E) TYPEC_CC_PIN2_RP_12K_TRIM: page 66 0x661E */
 #define P66_1E_REG                            0x661Eu
@@ -66730,21 +68562,23 @@
 #define TYPEC_CC_PIN2_RP_12K_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN2_RP_12K_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN2_RP_12K_TRIM_RSV7_5_WIDTH 3
-/* P66.1E.rp12k_code_cc2 (RW bits 4:0): rp12k_code_cc2 */
-#define P66_1E_RP12K_CODE_CC2_REG                      P66_1E_REG
-#define P66_1E_RP12K_CODE_CC2_MASK                     0x1Fu
-#define P66_1E_RP12K_CODE_CC2_SHIFT                    0
-#define P66_1E_RP12K_CODE_CC2_WIDTH                    5
-#define P66_1E_RP12K_CODE_CC2_WR_OK                    1
-#define P66_1E_RP12K_CODE_CC2_KEEP                     0x00u
-#define P66_1E_RP12K_CODE_CC2_FIXED                    0x00u
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_REG   P66_1E_REG
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_MASK  0x1Fu
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_SHIFT 0
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_WIDTH 5
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_KEEP  0x00u
-#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_FIXED 0x00u
+/* P66.1E.rp12k_code_cc2 (RW bits 4:0): trim of the 12 kOhm pull-up of CC2 */
+#define P66_1E_RP12K_CODE_CC2_REG                         P66_1E_REG
+#define P66_1E_RP12K_CODE_CC2_MASK                        0x1Fu
+#define P66_1E_RP12K_CODE_CC2_SHIFT                       0
+#define P66_1E_RP12K_CODE_CC2_WIDTH                       5
+#define P66_1E_RP12K_CODE_CC2_WR_OK                       1
+#define P66_1E_RP12K_CODE_CC2_KEEP                        0x00u
+#define P66_1E_RP12K_CODE_CC2_FIXED                       0x00u
+#define P66_1E_RP12K_CODE_CC2_OHM12000                    0x0Fu
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_REG      P66_1E_REG
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_MASK     0x1Fu
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_SHIFT    0
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_WIDTH    5
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_WR_OK    1
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_KEEP     0x00u
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_FIXED    0x00u
+#define TYPEC_CC_PIN2_RP_12K_TRIM_RP12K_CODE_CC2_OHM12000 0x0Fu
 
 /* ---- P66_1F (P66.1F) TYPEC_CC_PIN2_RP_36K_TRIM: page 66 0x661F */
 #define P66_1F_REG                            0x661Fu
@@ -66766,21 +68600,23 @@
 #define TYPEC_CC_PIN2_RP_36K_TRIM_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_PIN2_RP_36K_TRIM_RSV7_5_SHIFT 5
 #define TYPEC_CC_PIN2_RP_36K_TRIM_RSV7_5_WIDTH 3
-/* P66.1F.rp36k_code_cc2 (RW bits 4:0): rp36k_code_cc2 */
-#define P66_1F_RP36K_CODE_CC2_REG                      P66_1F_REG
-#define P66_1F_RP36K_CODE_CC2_MASK                     0x1Fu
-#define P66_1F_RP36K_CODE_CC2_SHIFT                    0
-#define P66_1F_RP36K_CODE_CC2_WIDTH                    5
-#define P66_1F_RP36K_CODE_CC2_WR_OK                    1
-#define P66_1F_RP36K_CODE_CC2_KEEP                     0x00u
-#define P66_1F_RP36K_CODE_CC2_FIXED                    0x00u
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_REG   P66_1F_REG
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_MASK  0x1Fu
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_SHIFT 0
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_WIDTH 5
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_WR_OK 1
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_KEEP  0x00u
-#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_FIXED 0x00u
+/* P66.1F.rp36k_code_cc2 (RW bits 4:0): trim of the 36 kOhm pull-up of CC2 */
+#define P66_1F_RP36K_CODE_CC2_REG                         P66_1F_REG
+#define P66_1F_RP36K_CODE_CC2_MASK                        0x1Fu
+#define P66_1F_RP36K_CODE_CC2_SHIFT                       0
+#define P66_1F_RP36K_CODE_CC2_WIDTH                       5
+#define P66_1F_RP36K_CODE_CC2_WR_OK                       1
+#define P66_1F_RP36K_CODE_CC2_KEEP                        0x00u
+#define P66_1F_RP36K_CODE_CC2_FIXED                       0x00u
+#define P66_1F_RP36K_CODE_CC2_OHM36000                    0x0Fu
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_REG      P66_1F_REG
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_MASK     0x1Fu
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_SHIFT    0
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_WIDTH    5
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_WR_OK    1
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_KEEP     0x00u
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_FIXED    0x00u
+#define TYPEC_CC_PIN2_RP_36K_TRIM_RP36K_CODE_CC2_OHM36000 0x0Fu
 
 /* ---- P66_20 (P66.20) TYPEC_BMC_RX_SNK_LEVEL: page 66 0x6620 */
 #define P66_20_REG                         0x6620u
@@ -66793,7 +68629,7 @@
 #define TYPEC_BMC_RX_SNK_LEVEL_NOWR_MASK   0x00u
 #define TYPEC_BMC_RX_SNK_LEVEL_W1C_MASK    0x00u
 #define TYPEC_BMC_RX_SNK_LEVEL_FIXED       0x00u
-/* P66.20.reg_vh_sink (RW bits 7:4): reg_vh_sink */
+/* P66.20.reg_vh_sink (RW bits 7:4): high threshold of the BMC receiver as a sink */
 #define P66_20_REG_VH_SINK_REG                   P66_20_REG
 #define P66_20_REG_VH_SINK_MASK                  0xF0u
 #define P66_20_REG_VH_SINK_SHIFT                 4
@@ -66801,6 +68637,8 @@
 #define P66_20_REG_VH_SINK_WR_OK                 1
 #define P66_20_REG_VH_SINK_KEEP                  0x0Fu
 #define P66_20_REG_VH_SINK_FIXED                 0x00u
+#define P66_20_REG_VH_SINK_MV518                 0x30u
+#define P66_20_REG_VH_SINK_MV618                 0x80u
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_REG   P66_20_REG
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_MASK  0xF0u
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_SHIFT 4
@@ -66808,7 +68646,9 @@
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_WR_OK 1
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_KEEP  0x0Fu
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_FIXED 0x00u
-/* P66.20.reg_vl_sink (RW bits 3:0): reg_vl_sink */
+#define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_MV518 0x30u
+#define TYPEC_BMC_RX_SNK_LEVEL_REG_VH_SINK_MV618 0x80u
+/* P66.20.reg_vl_sink (RW bits 3:0): low threshold of the BMC receiver as a sink */
 #define P66_20_REG_VL_SINK_REG                   P66_20_REG
 #define P66_20_REG_VL_SINK_MASK                  0x0Fu
 #define P66_20_REG_VL_SINK_SHIFT                 0
@@ -66816,6 +68656,8 @@
 #define P66_20_REG_VL_SINK_WR_OK                 1
 #define P66_20_REG_VL_SINK_KEEP                  0xF0u
 #define P66_20_REG_VL_SINK_FIXED                 0x00u
+#define P66_20_REG_VL_SINK_MV258                 0x07u
+#define P66_20_REG_VL_SINK_MV263                 0x08u
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_REG   P66_20_REG
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_MASK  0x0Fu
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_SHIFT 0
@@ -66823,6 +68665,8 @@
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_WR_OK 1
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_KEEP  0xF0u
 #define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_FIXED 0x00u
+#define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_MV258 0x07u
+#define TYPEC_BMC_RX_SNK_LEVEL_REG_VL_SINK_MV263 0x08u
 
 /* ---- P66_21 (P66.21) TYPEC_BMC_RX_SRC_LEVEL: page 66 0x6621 */
 #define P66_21_REG                         0x6621u
@@ -66835,7 +68679,7 @@
 #define TYPEC_BMC_RX_SRC_LEVEL_NOWR_MASK   0x00u
 #define TYPEC_BMC_RX_SRC_LEVEL_W1C_MASK    0x00u
 #define TYPEC_BMC_RX_SRC_LEVEL_FIXED       0x00u
-/* P66.21.reg_vh_source (RW bits 7:4): reg_vh_source */
+/* P66.21.reg_vh_source (RW bits 7:4): high threshold of the BMC receiver as a source */
 #define P66_21_REG_VH_SOURCE_REG                   P66_21_REG
 #define P66_21_REG_VH_SOURCE_MASK                  0xF0u
 #define P66_21_REG_VH_SOURCE_SHIFT                 4
@@ -66843,6 +68687,8 @@
 #define P66_21_REG_VH_SOURCE_WR_OK                 1
 #define P66_21_REG_VH_SOURCE_KEEP                  0x0Fu
 #define P66_21_REG_VH_SOURCE_FIXED                 0x00u
+#define P66_21_REG_VH_SOURCE_MV808                 0x50u
+#define P66_21_REG_VH_SOURCE_MV868                 0x80u
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_REG   P66_21_REG
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_MASK  0xF0u
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_SHIFT 4
@@ -66850,7 +68696,9 @@
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_WR_OK 1
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_KEEP  0x0Fu
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_FIXED 0x00u
-/* P66.21.reg_vl_source (RW bits 3:0): reg_vl_source */
+#define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_MV808 0x50u
+#define TYPEC_BMC_RX_SRC_LEVEL_REG_VH_SOURCE_MV868 0x80u
+/* P66.21.reg_vl_source (RW bits 3:0): low threshold of the BMC receiver as a source */
 #define P66_21_REG_VL_SOURCE_REG                   P66_21_REG
 #define P66_21_REG_VL_SOURCE_MASK                  0x0Fu
 #define P66_21_REG_VL_SOURCE_SHIFT                 0
@@ -66858,6 +68706,8 @@
 #define P66_21_REG_VL_SOURCE_WR_OK                 1
 #define P66_21_REG_VL_SOURCE_KEEP                  0xF0u
 #define P66_21_REG_VL_SOURCE_FIXED                 0x00u
+#define P66_21_REG_VL_SOURCE_MV503                 0x07u
+#define P66_21_REG_VL_SOURCE_MV513                 0x08u
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_REG   P66_21_REG
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_MASK  0x0Fu
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_SHIFT 0
@@ -66865,6 +68715,8 @@
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_WR_OK 1
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_KEEP  0xF0u
 #define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_FIXED 0x00u
+#define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_MV503 0x07u
+#define TYPEC_BMC_RX_SRC_LEVEL_REG_VL_SOURCE_MV513 0x08u
 
 /* ---- P66_22 (P66.22) TYPEC_BMC_TX_DRIVE: page 66 0x6622 */
 #define P66_22_REG                     0x6622u
@@ -66877,21 +68729,43 @@
 #define TYPEC_BMC_TX_DRIVE_NOWR_MASK   0x08u
 #define TYPEC_BMC_TX_DRIVE_W1C_MASK    0x00u
 #define TYPEC_BMC_TX_DRIVE_FIXED       0x00u
-/* P66.22.tx_term (RW bits 7:4): tx_term */
-#define P66_22_TX_TERM_REG               P66_22_REG
-#define P66_22_TX_TERM_MASK              0xF0u
-#define P66_22_TX_TERM_SHIFT             4
-#define P66_22_TX_TERM_WIDTH             4
-#define P66_22_TX_TERM_WR_OK             1
-#define P66_22_TX_TERM_KEEP              0x07u
-#define P66_22_TX_TERM_FIXED             0x00u
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_REG   P66_22_REG
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_MASK  0xF0u
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_SHIFT 4
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_WIDTH 4
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_WR_OK 1
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_KEEP  0x07u
-#define TYPEC_BMC_TX_DRIVE_TX_TERM_FIXED 0x00u
+/* P66.22.tx_term (RW bits 7:4): output resistance of the BMC driver */
+#define P66_22_TX_TERM_REG                P66_22_REG
+#define P66_22_TX_TERM_MASK               0xF0u
+#define P66_22_TX_TERM_SHIFT              4
+#define P66_22_TX_TERM_WIDTH              4
+#define P66_22_TX_TERM_WR_OK              1
+#define P66_22_TX_TERM_KEEP               0x07u
+#define P66_22_TX_TERM_FIXED              0x00u
+#define P66_22_TX_TERM_OHM250             0x00u
+#define P66_22_TX_TERM_OHM166             0x10u
+#define P66_22_TX_TERM_OHM125             0x20u
+#define P66_22_TX_TERM_OHM100             0x30u
+#define P66_22_TX_TERM_OHM83              0x40u
+#define P66_22_TX_TERM_OHM71              0x50u
+#define P66_22_TX_TERM_OHM62              0x60u
+#define P66_22_TX_TERM_OHM55              0x70u
+#define P66_22_TX_TERM_OHM50              0x80u
+#define P66_22_TX_TERM_OHM45              0x90u
+#define P66_22_TX_TERM_OHM42              0xA0u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_REG    P66_22_REG
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_MASK   0xF0u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_SHIFT  4
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_WIDTH  4
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_WR_OK  1
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_KEEP   0x07u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_FIXED  0x00u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM250 0x00u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM166 0x10u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM125 0x20u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM100 0x30u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM83  0x40u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM71  0x50u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM62  0x60u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM55  0x70u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM50  0x80u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM45  0x90u
+#define TYPEC_BMC_TX_DRIVE_TX_TERM_OHM42  0xA0u
 /* P66.22.rsv3_3 (RSV bits 3:3): Dummy */
 #define P66_22_RSV3_3_REG               P66_22_REG
 #define P66_22_RSV3_3_MASK              0x08u
@@ -66901,21 +68775,37 @@
 #define TYPEC_BMC_TX_DRIVE_RSV3_3_MASK  0x08u
 #define TYPEC_BMC_TX_DRIVE_RSV3_3_SHIFT 3
 #define TYPEC_BMC_TX_DRIVE_RSV3_3_WIDTH 1
-/* P66.22.vswing (RW bits 2:0): vswing */
-#define P66_22_VSWING_REG               P66_22_REG
-#define P66_22_VSWING_MASK              0x07u
-#define P66_22_VSWING_SHIFT             0
-#define P66_22_VSWING_WIDTH             3
-#define P66_22_VSWING_WR_OK             1
-#define P66_22_VSWING_KEEP              0xF0u
-#define P66_22_VSWING_FIXED             0x00u
-#define TYPEC_BMC_TX_DRIVE_VSWING_REG   P66_22_REG
-#define TYPEC_BMC_TX_DRIVE_VSWING_MASK  0x07u
-#define TYPEC_BMC_TX_DRIVE_VSWING_SHIFT 0
-#define TYPEC_BMC_TX_DRIVE_VSWING_WIDTH 3
-#define TYPEC_BMC_TX_DRIVE_VSWING_WR_OK 1
-#define TYPEC_BMC_TX_DRIVE_VSWING_KEEP  0xF0u
-#define TYPEC_BMC_TX_DRIVE_VSWING_FIXED 0x00u
+/* P66.22.vswing (RW bits 2:0): high level of the BMC driver */
+#define P66_22_VSWING_REG                P66_22_REG
+#define P66_22_VSWING_MASK               0x07u
+#define P66_22_VSWING_SHIFT              0
+#define P66_22_VSWING_WIDTH              3
+#define P66_22_VSWING_WR_OK              1
+#define P66_22_VSWING_KEEP               0xF0u
+#define P66_22_VSWING_FIXED              0x00u
+#define P66_22_VSWING_MV900              0x00u
+#define P66_22_VSWING_MV950              0x01u
+#define P66_22_VSWING_MV1000             0x02u
+#define P66_22_VSWING_MV1050             0x03u
+#define P66_22_VSWING_MV1100             0x04u
+#define P66_22_VSWING_MV1150             0x05u
+#define P66_22_VSWING_MV1200             0x06u
+#define P66_22_VSWING_MV1250             0x07u
+#define TYPEC_BMC_TX_DRIVE_VSWING_REG    P66_22_REG
+#define TYPEC_BMC_TX_DRIVE_VSWING_MASK   0x07u
+#define TYPEC_BMC_TX_DRIVE_VSWING_SHIFT  0
+#define TYPEC_BMC_TX_DRIVE_VSWING_WIDTH  3
+#define TYPEC_BMC_TX_DRIVE_VSWING_WR_OK  1
+#define TYPEC_BMC_TX_DRIVE_VSWING_KEEP   0xF0u
+#define TYPEC_BMC_TX_DRIVE_VSWING_FIXED  0x00u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV900  0x00u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV950  0x01u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV1000 0x02u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV1050 0x03u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV1100 0x04u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV1150 0x05u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV1200 0x06u
+#define TYPEC_BMC_TX_DRIVE_VSWING_MV1250 0x07u
 
 /* ---- P66_23 (P66.23) TYPEC_BMC_TX_SLEW: page 66 0x6623 */
 #define P66_23_REG                    0x6623u
@@ -66928,7 +68818,7 @@
 #define TYPEC_BMC_TX_SLEW_NOWR_MASK   0x00u
 #define TYPEC_BMC_TX_SLEW_W1C_MASK    0x00u
 #define TYPEC_BMC_TX_SLEW_FIXED       0x00u
-/* P66.23.sr_ctrl_p (RW bits 7:4): sr_ctrl_p */
+/* P66.23.sr_ctrl_p (RW bits 7:4): rise time code of the BMC driver, scale not known */
 #define P66_23_SR_CTRL_P_REG              P66_23_REG
 #define P66_23_SR_CTRL_P_MASK             0xF0u
 #define P66_23_SR_CTRL_P_SHIFT            4
@@ -66943,7 +68833,7 @@
 #define TYPEC_BMC_TX_SLEW_SR_CTRL_P_WR_OK 1
 #define TYPEC_BMC_TX_SLEW_SR_CTRL_P_KEEP  0x0Fu
 #define TYPEC_BMC_TX_SLEW_SR_CTRL_P_FIXED 0x00u
-/* P66.23.sr_ctrl_n (RW bits 3:0): sr_ctrl_n */
+/* P66.23.sr_ctrl_n (RW bits 3:0): fall time code of the BMC driver, scale not known */
 #define P66_23_SR_CTRL_N_REG              P66_23_REG
 #define P66_23_SR_CTRL_N_MASK             0x0Fu
 #define P66_23_SR_CTRL_N_SHIFT            0
@@ -66970,7 +68860,7 @@
 #define TYPEC_BMC_RX_FILTER_NOWR_MASK   0xF0u
 #define TYPEC_BMC_RX_FILTER_W1C_MASK    0x00u
 #define TYPEC_BMC_RX_FILTER_FIXED       0x00u
-/* P66.24.rsv7_4 (RSV bits 7:4): Dummy */
+/* P66.24.rsv7_4 (RSV bits 7:4): reserved */
 #define P66_24_RSV7_4_REG                P66_24_REG
 #define P66_24_RSV7_4_MASK               0xF0u
 #define P66_24_RSV7_4_SHIFT              4
@@ -66979,21 +68869,52 @@
 #define TYPEC_BMC_RX_FILTER_RSV7_4_MASK  0xF0u
 #define TYPEC_BMC_RX_FILTER_RSV7_4_SHIFT 4
 #define TYPEC_BMC_RX_FILTER_RSV7_4_WIDTH 4
-/* P66.24.reg_bmc_lpf (RW bits 3:0): reg_bmc_lpf */
-#define P66_24_REG_BMC_LPF_REG                P66_24_REG
-#define P66_24_REG_BMC_LPF_MASK               0x0Fu
-#define P66_24_REG_BMC_LPF_SHIFT              0
-#define P66_24_REG_BMC_LPF_WIDTH              4
-#define P66_24_REG_BMC_LPF_WR_OK              1
-#define P66_24_REG_BMC_LPF_KEEP               0x00u
-#define P66_24_REG_BMC_LPF_FIXED              0x00u
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_REG   P66_24_REG
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_MASK  0x0Fu
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_SHIFT 0
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_WIDTH 4
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_WR_OK 1
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_KEEP  0x00u
-#define TYPEC_BMC_RX_FILTER_REG_BMC_LPF_FIXED 0x00u
+/* P66.24.band (RW bits 3:1): corner frequency of the BMC receiver filter */
+#define P66_24_BAND_REG                  P66_24_REG
+#define P66_24_BAND_MASK                 0x0Eu
+#define P66_24_BAND_SHIFT                1
+#define P66_24_BAND_WIDTH                3
+#define P66_24_BAND_WR_OK                1
+#define P66_24_BAND_KEEP                 0x01u
+#define P66_24_BAND_FIXED                0x00u
+#define P66_24_BAND_KHZ937               0x00u
+#define P66_24_BAND_KHZ1040              0x02u
+#define P66_24_BAND_KHZ1160              0x04u
+#define P66_24_BAND_KHZ1340              0x06u
+#define P66_24_BAND_KHZ1610              0x08u
+#define P66_24_BAND_KHZ2050              0x0Au
+#define P66_24_BAND_KHZ2930              0x0Cu
+#define P66_24_BAND_KHZ5440              0x0Eu
+#define TYPEC_BMC_RX_FILTER_BAND_REG     P66_24_REG
+#define TYPEC_BMC_RX_FILTER_BAND_MASK    0x0Eu
+#define TYPEC_BMC_RX_FILTER_BAND_SHIFT   1
+#define TYPEC_BMC_RX_FILTER_BAND_WIDTH   3
+#define TYPEC_BMC_RX_FILTER_BAND_WR_OK   1
+#define TYPEC_BMC_RX_FILTER_BAND_KEEP    0x01u
+#define TYPEC_BMC_RX_FILTER_BAND_FIXED   0x00u
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ937  0x00u
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ1040 0x02u
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ1160 0x04u
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ1340 0x06u
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ1610 0x08u
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ2050 0x0Au
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ2930 0x0Cu
+#define TYPEC_BMC_RX_FILTER_BAND_KHZ5440 0x0Eu
+/* P66.24.skip (RW bits 0:0): BMC receiver filter bypassed */
+#define P66_24_SKIP_REG                P66_24_REG
+#define P66_24_SKIP_MASK               0x01u
+#define P66_24_SKIP_SHIFT              0
+#define P66_24_SKIP_WIDTH              1
+#define P66_24_SKIP_WR_OK              1
+#define P66_24_SKIP_KEEP               0x0Eu
+#define P66_24_SKIP_FIXED              0x00u
+#define TYPEC_BMC_RX_FILTER_SKIP_REG   P66_24_REG
+#define TYPEC_BMC_RX_FILTER_SKIP_MASK  0x01u
+#define TYPEC_BMC_RX_FILTER_SKIP_SHIFT 0
+#define TYPEC_BMC_RX_FILTER_SKIP_WIDTH 1
+#define TYPEC_BMC_RX_FILTER_SKIP_WR_OK 1
+#define TYPEC_BMC_RX_FILTER_SKIP_KEEP  0x0Eu
+#define TYPEC_BMC_RX_FILTER_SKIP_FIXED 0x00u
 
 /* ---- P66_25 (P66.25) TYPEC_BMC_LINE: page 66 0x6625 */
 #define P66_25_REG                 0x6625u
@@ -67006,7 +68927,7 @@
 #define TYPEC_BMC_LINE_NOWR_MASK   0x07u
 #define TYPEC_BMC_LINE_W1C_MASK    0x00u
 #define TYPEC_BMC_LINE_FIXED       0x00u
-/* P66.25.bmc_rx_en (RW bits 7:7): bmc_rx_en */
+/* P66.25.bmc_rx_en (RW bits 7:7): BMC line receiver on */
 #define P66_25_BMC_RX_EN_REG           P66_25_REG
 #define P66_25_BMC_RX_EN_MASK          0x80u
 #define P66_25_BMC_RX_EN_SHIFT         7
@@ -67021,7 +68942,7 @@
 #define TYPEC_BMC_LINE_BMC_RX_EN_WR_OK 1
 #define TYPEC_BMC_LINE_BMC_RX_EN_KEEP  0x78u
 #define TYPEC_BMC_LINE_BMC_RX_EN_FIXED 0x00u
-/* P66.25.bmc_tx_en (RW bits 6:6): bmc_tx_en */
+/* P66.25.bmc_tx_en (RW bits 6:6): BMC line driver on */
 #define P66_25_BMC_TX_EN_REG           P66_25_REG
 #define P66_25_BMC_TX_EN_MASK          0x40u
 #define P66_25_BMC_TX_EN_SHIFT         6
@@ -67036,22 +68957,29 @@
 #define TYPEC_BMC_LINE_BMC_TX_EN_WR_OK 1
 #define TYPEC_BMC_LINE_BMC_TX_EN_KEEP  0xB8u
 #define TYPEC_BMC_LINE_BMC_TX_EN_FIXED 0x00u
-/* P66.25.cc_bmc_rx_th_sel (RW bits 5:4): cc_bmc_rx_th_sel */
-#define P66_25_CC_BMC_RX_TH_SEL_REG           P66_25_REG
-#define P66_25_CC_BMC_RX_TH_SEL_MASK          0x30u
-#define P66_25_CC_BMC_RX_TH_SEL_SHIFT         4
-#define P66_25_CC_BMC_RX_TH_SEL_WIDTH         2
-#define P66_25_CC_BMC_RX_TH_SEL_WR_OK         1
-#define P66_25_CC_BMC_RX_TH_SEL_KEEP          0xC8u
-#define P66_25_CC_BMC_RX_TH_SEL_FIXED         0x00u
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_REG   P66_25_REG
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_MASK  0x30u
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_SHIFT 4
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_WIDTH 2
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_WR_OK 1
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_KEEP  0xC8u
-#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_FIXED 0x00u
-/* P66.25.bmc_tx_ctrl_mode (RW bits 3:3): bmc_tx_ctrl_mode */
+/*
+ * P66.25.cc_bmc_rx_th_sel (RW bits 5:4): thresholds the line receiver uses: bit 1 the high one, bit
+ * 0 the low one; 0 = of a source, 1 = of a sink
+ */
+#define P66_25_CC_BMC_RX_TH_SEL_REG            P66_25_REG
+#define P66_25_CC_BMC_RX_TH_SEL_MASK           0x30u
+#define P66_25_CC_BMC_RX_TH_SEL_SHIFT          4
+#define P66_25_CC_BMC_RX_TH_SEL_WIDTH          2
+#define P66_25_CC_BMC_RX_TH_SEL_WR_OK          1
+#define P66_25_CC_BMC_RX_TH_SEL_KEEP           0xC8u
+#define P66_25_CC_BMC_RX_TH_SEL_FIXED          0x00u
+#define P66_25_CC_BMC_RX_TH_SEL_SOURCE         0x00u
+#define P66_25_CC_BMC_RX_TH_SEL_SINK           0x30u
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_REG    P66_25_REG
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_MASK   0x30u
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_SHIFT  4
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_WIDTH  2
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_WR_OK  1
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_KEEP   0xC8u
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_FIXED  0x00u
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_SOURCE 0x00u
+#define TYPEC_BMC_LINE_CC_BMC_RX_TH_SEL_SINK   0x30u
+/* P66.25.bmc_tx_ctrl_mode (RW bits 3:3): the PD block switches the line driver */
 #define P66_25_BMC_TX_CTRL_MODE_REG           P66_25_REG
 #define P66_25_BMC_TX_CTRL_MODE_MASK          0x08u
 #define P66_25_BMC_TX_CTRL_MODE_SHIFT         3
@@ -67087,7 +69015,10 @@
 #define TYPEC_CC_LEVEL_SEL_NOWR_MASK   0x00u
 #define TYPEC_CC_LEVEL_SEL_W1C_MASK    0x00u
 #define TYPEC_CC_LEVEL_SEL_FIXED       0x00u
-/* P66.28.cc1_det_vth2 (RW bits 7:6): cc1_det_vth2 */
+/*
+ * P66.28.cc1_det_vth2 (RW bits 7:6): as a source, level between Rd and open on CC1: code 0-3 = 660,
+ * 200, 400, 800 mV
+ */
 #define P66_28_CC1_DET_VTH2_REG               P66_28_REG
 #define P66_28_CC1_DET_VTH2_MASK              0xC0u
 #define P66_28_CC1_DET_VTH2_SHIFT             6
@@ -67102,7 +69033,10 @@
 #define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_WR_OK 1
 #define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_KEEP  0x3Fu
 #define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH2_FIXED 0x00u
-/* P66.28.cc1_det_vth3 (RW bits 5:4): cc1_det_vth3 */
+/*
+ * P66.28.cc1_det_vth3 (RW bits 5:4): third level on CC1: code 0 = 1230 mV, 1 and 2 = 1600 mV, 3 =
+ * 2600 mV
+ */
 #define P66_28_CC1_DET_VTH3_REG               P66_28_REG
 #define P66_28_CC1_DET_VTH3_MASK              0x30u
 #define P66_28_CC1_DET_VTH3_SHIFT             4
@@ -67117,7 +69051,10 @@
 #define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_WR_OK 1
 #define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_KEEP  0xCFu
 #define TYPEC_CC_LEVEL_SEL_CC1_DET_VTH3_FIXED 0x00u
-/* P66.28.cc2_det_vth2 (RW bits 3:2): cc2_det_vth2 */
+/*
+ * P66.28.cc2_det_vth2 (RW bits 3:2): as a source, level between Rd and open on CC2: code 0-3 = 660,
+ * 200, 400, 800 mV
+ */
 #define P66_28_CC2_DET_VTH2_REG               P66_28_REG
 #define P66_28_CC2_DET_VTH2_MASK              0x0Cu
 #define P66_28_CC2_DET_VTH2_SHIFT             2
@@ -67132,7 +69069,10 @@
 #define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_WR_OK 1
 #define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_KEEP  0xF3u
 #define TYPEC_CC_LEVEL_SEL_CC2_DET_VTH2_FIXED 0x00u
-/* P66.28.cc2_det_vth3 (RW bits 1:0): cc2_det_vth3 */
+/*
+ * P66.28.cc2_det_vth3 (RW bits 1:0): third level on CC2: code 0 = 1230 mV, 1 and 2 = 1600 mV, 3 =
+ * 2600 mV
+ */
 #define P66_28_CC2_DET_VTH3_REG               P66_28_REG
 #define P66_28_CC2_DET_VTH3_MASK              0x03u
 #define P66_28_CC2_DET_VTH3_SHIFT             0
@@ -67786,27 +69726,30 @@
 #define TYPEC_CC_FSM_TERM_NOWR_MASK   0x03u
 #define TYPEC_CC_FSM_TERM_W1C_MASK    0x00u
 #define TYPEC_CC_FSM_TERM_FIXED       0x00u
+/* P66.37.src_r_sel (RW bits 7:6): pull-up of both pins while the port offers itself as a source */
+#define P66_37_SRC_R_SEL_REG               P66_37_REG
+#define P66_37_SRC_R_SEL_MASK              0xC0u
+#define P66_37_SRC_R_SEL_SHIFT             6
+#define P66_37_SRC_R_SEL_WIDTH             2
+#define P66_37_SRC_R_SEL_WR_OK             1
+#define P66_37_SRC_R_SEL_KEEP              0x3Cu
+#define P66_37_SRC_R_SEL_FIXED             0x00u
+#define P66_37_SRC_R_SEL_RP_36K            0x00u
+#define P66_37_SRC_R_SEL_RP_12K            0x40u
+#define P66_37_SRC_R_SEL_RP_4K7            0x80u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_REG    P66_37_REG
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_MASK   0xC0u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_SHIFT  6
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_WIDTH  2
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_WR_OK  1
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_KEEP   0x3Cu
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_FIXED  0x00u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_RP_36K 0x00u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_RP_12K 0x40u
+#define TYPEC_CC_FSM_TERM_SRC_R_SEL_RP_4K7 0x80u
 /*
- * P66.37.src_r_sel (RW bits 7:6): termination of both pins while the port advertises as a source:
- * the factory firmware writes 2
- */
-#define P66_37_SRC_R_SEL_REG              P66_37_REG
-#define P66_37_SRC_R_SEL_MASK             0xC0u
-#define P66_37_SRC_R_SEL_SHIFT            6
-#define P66_37_SRC_R_SEL_WIDTH            2
-#define P66_37_SRC_R_SEL_WR_OK            1
-#define P66_37_SRC_R_SEL_KEEP             0x3Cu
-#define P66_37_SRC_R_SEL_FIXED            0x00u
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_REG   P66_37_REG
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_MASK  0xC0u
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_SHIFT 6
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_WIDTH 2
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_WR_OK 1
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_KEEP  0x3Cu
-#define TYPEC_CC_FSM_TERM_SRC_R_SEL_FIXED 0x00u
-/*
- * P66.37.snk_cc1_r_sel (RW bits 5:4): termination of CC1 while the port advertises as a sink: the
- * factory firmware writes 0
+ * P66.37.snk_cc1_r_sel (RW bits 5:4): pull-down of CC1 while the port offers itself as a sink: 0 =
+ * 5.1 kOhm, 1 = 1 kOhm
  */
 #define P66_37_SNK_CC1_R_SEL_REG              P66_37_REG
 #define P66_37_SNK_CC1_R_SEL_MASK             0x30u
@@ -67823,8 +69766,8 @@
 #define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_KEEP  0xCCu
 #define TYPEC_CC_FSM_TERM_SNK_CC1_R_SEL_FIXED 0x00u
 /*
- * P66.37.snk_cc2_r_sel (RW bits 3:2): termination of CC2 while the port advertises as a sink: the
- * factory firmware writes 0
+ * P66.37.snk_cc2_r_sel (RW bits 3:2): pull-down of CC2 while the port offers itself as a sink: 0 =
+ * 5.1 kOhm, 1 = 1 kOhm
  */
 #define P66_37_SNK_CC2_R_SEL_REG              P66_37_REG
 #define P66_37_SNK_CC2_R_SEL_MASK             0x0Cu
@@ -67861,7 +69804,7 @@
 #define TYPEC_CC_FSM_SNK_TIME_NOWR_MASK   0x00u
 #define TYPEC_CC_FSM_SNK_TIME_W1C_MASK    0x00u
 #define TYPEC_CC_FSM_SNK_TIME_FIXED       0x00u
-/* P66.39.time (RW bits 7:0): belief: milliseconds, as the source time beside it resets to 30 */
+/* P66.39.time (RW bits 7:0): time in ms the dual role port offers itself as a sink */
 #define P66_39_TIME_REG                  P66_39_REG
 #define P66_39_TIME_MASK                 0xFFu
 #define P66_39_TIME_SHIFT                0
@@ -67897,7 +69840,7 @@
 #define TYPEC_CC_FSM_TRY_TIME_RSV7_5_MASK  0xE0u
 #define TYPEC_CC_FSM_TRY_TIME_RSV7_5_SHIFT 5
 #define TYPEC_CC_FSM_TRY_TIME_RSV7_5_WIDTH 3
-/* P66.3A.try_time (RW bits 4:3): wait in the try state: the factory firmware writes 1 */
+/* P66.3A.try_time (RW bits 4:3): wait in the try state: code 0-3 = 75, 100, 125, 150 ms */
 #define P66_3A_TRY_TIME_REG                  P66_3A_REG
 #define P66_3A_TRY_TIME_MASK                 0x18u
 #define P66_3A_TRY_TIME_SHIFT                3
@@ -67912,7 +69855,10 @@
 #define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_WR_OK 1
 #define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_KEEP  0x07u
 #define TYPEC_CC_FSM_TRY_TIME_TRY_TIME_FIXED 0x00u
-/* P66.3A.try_wait (RW bits 2:0): wait after the try state: the factory firmware writes 0 */
+/*
+ * P66.3A.try_wait (RW bits 2:0): wait after the try state: code 0-7 = 400, 450, 500, 550, 650, 700,
+ * 750, 800 ms
+ */
 #define P66_3A_TRY_WAIT_REG                  P66_3A_REG
 #define P66_3A_TRY_WAIT_MASK                 0x07u
 #define P66_3A_TRY_WAIT_SHIFT                0
@@ -67948,7 +69894,7 @@
 #define TYPEC_CC_GLITCH_EN_RSV7_2_MASK  0xFCu
 #define TYPEC_CC_GLITCH_EN_RSV7_2_SHIFT 2
 #define TYPEC_CC_GLITCH_EN_RSV7_2_WIDTH 6
-/* P66.3D.hold_en (RW bits 1:1): hold_en */
+/* P66.3D.hold_en (RW bits 1:1): hold time before a change of state on */
 #define P66_3D_HOLD_EN_REG               P66_3D_REG
 #define P66_3D_HOLD_EN_MASK              0x02u
 #define P66_3D_HOLD_EN_SHIFT             1
@@ -67963,7 +69909,7 @@
 #define TYPEC_CC_GLITCH_EN_HOLD_EN_WR_OK 1
 #define TYPEC_CC_GLITCH_EN_HOLD_EN_KEEP  0x01u
 #define TYPEC_CC_GLITCH_EN_HOLD_EN_FIXED 0x00u
-/* P66.3D.hw_dgh_en (RW bits 0:0): hw_dgh_en */
+/* P66.3D.hw_dgh_en (RW bits 0:0): deglitch of the attach state machine on */
 #define P66_3D_HW_DGH_EN_REG               P66_3D_REG
 #define P66_3D_HW_DGH_EN_MASK              0x01u
 #define P66_3D_HW_DGH_EN_SHIFT             0
@@ -67990,21 +69936,46 @@
 #define TYPEC_CC_GLITCH_TH_NOWR_MASK   0x00u
 #define TYPEC_CC_GLITCH_TH_W1C_MASK    0x00u
 #define TYPEC_CC_GLITCH_TH_FIXED       0x00u
-/* P66.3E.hw_dgh_th (RW bits 7:0): hw_dgh_th */
-#define P66_3E_HW_DGH_TH_REG               P66_3E_REG
-#define P66_3E_HW_DGH_TH_MASK              0xFFu
-#define P66_3E_HW_DGH_TH_SHIFT             0
-#define P66_3E_HW_DGH_TH_WIDTH             8
-#define P66_3E_HW_DGH_TH_WR_OK             1
-#define P66_3E_HW_DGH_TH_KEEP              0x00u
-#define P66_3E_HW_DGH_TH_FIXED             0x00u
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_REG   P66_3E_REG
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_MASK  0xFFu
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_SHIFT 0
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_WIDTH 8
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_WR_OK 1
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_KEEP  0x00u
-#define TYPEC_CC_GLITCH_TH_HW_DGH_TH_FIXED 0x00u
+/* P66.3E.unit (RW bits 7:6): deglitch time of the attach state machine: unit */
+#define P66_3E_UNIT_REG               P66_3E_REG
+#define P66_3E_UNIT_MASK              0xC0u
+#define P66_3E_UNIT_SHIFT             6
+#define P66_3E_UNIT_WIDTH             2
+#define P66_3E_UNIT_WR_OK             1
+#define P66_3E_UNIT_KEEP              0x3Fu
+#define P66_3E_UNIT_FIXED             0x00u
+#define P66_3E_UNIT_US1               0x00u
+#define P66_3E_UNIT_US10              0x40u
+#define P66_3E_UNIT_US100             0x80u
+#define P66_3E_UNIT_MS1               0xC0u
+#define TYPEC_CC_GLITCH_TH_UNIT_REG   P66_3E_REG
+#define TYPEC_CC_GLITCH_TH_UNIT_MASK  0xC0u
+#define TYPEC_CC_GLITCH_TH_UNIT_SHIFT 6
+#define TYPEC_CC_GLITCH_TH_UNIT_WIDTH 2
+#define TYPEC_CC_GLITCH_TH_UNIT_WR_OK 1
+#define TYPEC_CC_GLITCH_TH_UNIT_KEEP  0x3Fu
+#define TYPEC_CC_GLITCH_TH_UNIT_FIXED 0x00u
+#define TYPEC_CC_GLITCH_TH_UNIT_US1   0x00u
+#define TYPEC_CC_GLITCH_TH_UNIT_US10  0x40u
+#define TYPEC_CC_GLITCH_TH_UNIT_US100 0x80u
+#define TYPEC_CC_GLITCH_TH_UNIT_MS1   0xC0u
+/*
+ * P66.3E.count (RW bits 5:0): deglitch time of the attach state machine: number of units, 0 = off
+ */
+#define P66_3E_COUNT_REG               P66_3E_REG
+#define P66_3E_COUNT_MASK              0x3Fu
+#define P66_3E_COUNT_SHIFT             0
+#define P66_3E_COUNT_WIDTH             6
+#define P66_3E_COUNT_WR_OK             1
+#define P66_3E_COUNT_KEEP              0xC0u
+#define P66_3E_COUNT_FIXED             0x00u
+#define TYPEC_CC_GLITCH_TH_COUNT_REG   P66_3E_REG
+#define TYPEC_CC_GLITCH_TH_COUNT_MASK  0x3Fu
+#define TYPEC_CC_GLITCH_TH_COUNT_SHIFT 0
+#define TYPEC_CC_GLITCH_TH_COUNT_WIDTH 6
+#define TYPEC_CC_GLITCH_TH_COUNT_WR_OK 1
+#define TYPEC_CC_GLITCH_TH_COUNT_KEEP  0xC0u
+#define TYPEC_CC_GLITCH_TH_COUNT_FIXED 0x00u
 
 /* ---- P66_3F (P66.3F) TYPEC_CC_HOLD_TIME: page 66 0x663F */
 #define P66_3F_REG                     0x663Fu
@@ -68017,21 +69988,47 @@
 #define TYPEC_CC_HOLD_TIME_NOWR_MASK   0x00u
 #define TYPEC_CC_HOLD_TIME_W1C_MASK    0x00u
 #define TYPEC_CC_HOLD_TIME_FIXED       0x00u
-/* P66.3F.hold_time (RW bits 7:0): hold_time */
-#define P66_3F_HOLD_TIME_REG               P66_3F_REG
-#define P66_3F_HOLD_TIME_MASK              0xFFu
-#define P66_3F_HOLD_TIME_SHIFT             0
-#define P66_3F_HOLD_TIME_WIDTH             8
-#define P66_3F_HOLD_TIME_WR_OK             1
-#define P66_3F_HOLD_TIME_KEEP              0x00u
-#define P66_3F_HOLD_TIME_FIXED             0x00u
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_REG   P66_3F_REG
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_MASK  0xFFu
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_SHIFT 0
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_WIDTH 8
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_WR_OK 1
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_KEEP  0x00u
-#define TYPEC_CC_HOLD_TIME_HOLD_TIME_FIXED 0x00u
+/* P66.3F.unit (RW bits 7:6): time a CC level has to hold for a change of state: unit */
+#define P66_3F_UNIT_REG               P66_3F_REG
+#define P66_3F_UNIT_MASK              0xC0u
+#define P66_3F_UNIT_SHIFT             6
+#define P66_3F_UNIT_WIDTH             2
+#define P66_3F_UNIT_WR_OK             1
+#define P66_3F_UNIT_KEEP              0x3Fu
+#define P66_3F_UNIT_FIXED             0x00u
+#define P66_3F_UNIT_US1               0x00u
+#define P66_3F_UNIT_US10              0x40u
+#define P66_3F_UNIT_US100             0x80u
+#define P66_3F_UNIT_MS1               0xC0u
+#define TYPEC_CC_HOLD_TIME_UNIT_REG   P66_3F_REG
+#define TYPEC_CC_HOLD_TIME_UNIT_MASK  0xC0u
+#define TYPEC_CC_HOLD_TIME_UNIT_SHIFT 6
+#define TYPEC_CC_HOLD_TIME_UNIT_WIDTH 2
+#define TYPEC_CC_HOLD_TIME_UNIT_WR_OK 1
+#define TYPEC_CC_HOLD_TIME_UNIT_KEEP  0x3Fu
+#define TYPEC_CC_HOLD_TIME_UNIT_FIXED 0x00u
+#define TYPEC_CC_HOLD_TIME_UNIT_US1   0x00u
+#define TYPEC_CC_HOLD_TIME_UNIT_US10  0x40u
+#define TYPEC_CC_HOLD_TIME_UNIT_US100 0x80u
+#define TYPEC_CC_HOLD_TIME_UNIT_MS1   0xC0u
+/*
+ * P66.3F.count (RW bits 5:0): time a CC level has to hold for a change of state: number of units, 0
+ * = off
+ */
+#define P66_3F_COUNT_REG               P66_3F_REG
+#define P66_3F_COUNT_MASK              0x3Fu
+#define P66_3F_COUNT_SHIFT             0
+#define P66_3F_COUNT_WIDTH             6
+#define P66_3F_COUNT_WR_OK             1
+#define P66_3F_COUNT_KEEP              0xC0u
+#define P66_3F_COUNT_FIXED             0x00u
+#define TYPEC_CC_HOLD_TIME_COUNT_REG   P66_3F_REG
+#define TYPEC_CC_HOLD_TIME_COUNT_MASK  0x3Fu
+#define TYPEC_CC_HOLD_TIME_COUNT_SHIFT 0
+#define TYPEC_CC_HOLD_TIME_COUNT_WIDTH 6
+#define TYPEC_CC_HOLD_TIME_COUNT_WR_OK 1
+#define TYPEC_CC_HOLD_TIME_COUNT_KEEP  0xC0u
+#define TYPEC_CC_HOLD_TIME_COUNT_FIXED 0x00u
 
 /* ---- P66_5A (P66.5A) TYPEC_CC_PIN1_HAND: page 66 0x665A */
 #define P66_5A_REG                     0x665Au
@@ -68044,7 +70041,7 @@
 #define TYPEC_CC_PIN1_HAND_NOWR_MASK   0x03u
 #define TYPEC_CC_PIN1_HAND_W1C_MASK    0x00u
 #define TYPEC_CC_PIN1_HAND_FIXED       0x00u
-/* P66.5A.rd_on (RW bits 7:7): rd_on */
+/* P66.5A.rd_on (RW bits 7:7): pull-down Rd on CC1 by hand */
 #define P66_5A_RD_ON_REG               P66_5A_REG
 #define P66_5A_RD_ON_MASK              0x80u
 #define P66_5A_RD_ON_SHIFT             7
@@ -68059,7 +70056,10 @@
 #define TYPEC_CC_PIN1_HAND_RD_ON_WR_OK 1
 #define TYPEC_CC_PIN1_HAND_RD_ON_KEEP  0x7Cu
 #define TYPEC_CC_PIN1_HAND_RD_ON_FIXED 0x00u
-/* P66.5A.db_rd_off (RW bits 6:6): db_rd_off */
+/*
+ * P66.5A.db_rd_off (RW bits 6:6): dead battery pull-down of CC1 by hand (sources differ on which
+ * level turns it off)
+ */
 #define P66_5A_DB_RD_OFF_REG               P66_5A_REG
 #define P66_5A_DB_RD_OFF_MASK              0x40u
 #define P66_5A_DB_RD_OFF_SHIFT             6
@@ -68092,7 +70092,7 @@
 #define TYPEC_CC_PIN1_HAND_RP_ON_WR_OK 1
 #define TYPEC_CC_PIN1_HAND_RP_ON_KEEP  0xC4u
 #define TYPEC_CC_PIN1_HAND_RP_ON_FIXED 0x00u
-/* P66.5A.ra_on (RW bits 2:2): ra_on */
+/* P66.5A.ra_on (RW bits 2:2): pull-down Ra on CC1 by hand */
 #define P66_5A_RA_ON_REG               P66_5A_REG
 #define P66_5A_RA_ON_MASK              0x04u
 #define P66_5A_RA_ON_SHIFT             2
@@ -68128,7 +70128,7 @@
 #define TYPEC_CC_PIN2_HAND_NOWR_MASK   0x03u
 #define TYPEC_CC_PIN2_HAND_W1C_MASK    0x00u
 #define TYPEC_CC_PIN2_HAND_FIXED       0x00u
-/* P66.5B.rd_on (RW bits 7:7): rd_on */
+/* P66.5B.rd_on (RW bits 7:7): pull-down Rd on CC2 by hand */
 #define P66_5B_RD_ON_REG               P66_5B_REG
 #define P66_5B_RD_ON_MASK              0x80u
 #define P66_5B_RD_ON_SHIFT             7
@@ -68143,7 +70143,10 @@
 #define TYPEC_CC_PIN2_HAND_RD_ON_WR_OK 1
 #define TYPEC_CC_PIN2_HAND_RD_ON_KEEP  0x7Cu
 #define TYPEC_CC_PIN2_HAND_RD_ON_FIXED 0x00u
-/* P66.5B.db_rd_off (RW bits 6:6): db_rd_off */
+/*
+ * P66.5B.db_rd_off (RW bits 6:6): dead battery pull-down of CC2 by hand (sources differ on which
+ * level turns it off)
+ */
 #define P66_5B_DB_RD_OFF_REG               P66_5B_REG
 #define P66_5B_DB_RD_OFF_MASK              0x40u
 #define P66_5B_DB_RD_OFF_SHIFT             6
@@ -68176,7 +70179,7 @@
 #define TYPEC_CC_PIN2_HAND_RP_ON_WR_OK 1
 #define TYPEC_CC_PIN2_HAND_RP_ON_KEEP  0xC4u
 #define TYPEC_CC_PIN2_HAND_RP_ON_FIXED 0x00u
-/* P66.5B.ra_on (RW bits 2:2): ra_on */
+/* P66.5B.ra_on (RW bits 2:2): pull-down Ra on CC2 by hand */
 #define P66_5B_RA_ON_REG               P66_5B_REG
 #define P66_5B_RA_ON_MASK              0x04u
 #define P66_5B_RA_ON_SHIFT             2
@@ -69019,7 +71022,7 @@
 #define TYPEC_ADC_CTRL_NOWR_MASK   0x1Fu
 #define TYPEC_ADC_CTRL_W1C_MASK    0x00u
 #define TYPEC_ADC_CTRL_FIXED       0x00u
-/* P7F.00.adc_op_mode (RW bits 7:7): adc_op_mode */
+/* P7F.00.adc_op_mode (RW bits 7:7): test mode */
 #define P7F_00_ADC_OP_MODE_REG           P7F_00_REG
 #define P7F_00_ADC_OP_MODE_MASK          0x80u
 #define P7F_00_ADC_OP_MODE_SHIFT         7
@@ -69034,7 +71037,7 @@
 #define TYPEC_ADC_CTRL_ADC_OP_MODE_WR_OK 1
 #define TYPEC_ADC_CTRL_ADC_OP_MODE_KEEP  0x60u
 #define TYPEC_ADC_CTRL_ADC_OP_MODE_FIXED 0x00u
-/* P7F.00.adc_auto_mode_en (RW bits 6:6): adc_auto_mode_en */
+/* P7F.00.adc_auto_mode_en (RW bits 6:6): converts by itself, channel after channel */
 #define P7F_00_ADC_AUTO_MODE_EN_REG           P7F_00_REG
 #define P7F_00_ADC_AUTO_MODE_EN_MASK          0x40u
 #define P7F_00_ADC_AUTO_MODE_EN_SHIFT         6
@@ -69049,7 +71052,7 @@
 #define TYPEC_ADC_CTRL_ADC_AUTO_MODE_EN_WR_OK 1
 #define TYPEC_ADC_CTRL_ADC_AUTO_MODE_EN_KEEP  0xA0u
 #define TYPEC_ADC_CTRL_ADC_AUTO_MODE_EN_FIXED 0x00u
-/* P7F.00.adc_en (RW bits 5:5): adc_en */
+/* P7F.00.adc_en (RW bits 5:5): conversion on */
 #define P7F_00_ADC_EN_REG           P7F_00_REG
 #define P7F_00_ADC_EN_MASK          0x20u
 #define P7F_00_ADC_EN_SHIFT         5
@@ -69085,7 +71088,7 @@
 #define TYPEC_ADC_CHANNELS_NOWR_MASK   0x07u
 #define TYPEC_ADC_CHANNELS_W1C_MASK    0x00u
 #define TYPEC_ADC_CHANNELS_FIXED       0x00u
-/* P7F.01.adc_en_ch_sel (RW bits 7:3): adc_en_ch_sel */
+/* P7F.01.adc_en_ch_sel (RW bits 7:3): bit n: channel n on; channel 0 = VBUS of the port */
 #define P7F_01_ADC_EN_CH_SEL_REG               P7F_01_REG
 #define P7F_01_ADC_EN_CH_SEL_MASK              0xF8u
 #define P7F_01_ADC_EN_CH_SEL_SHIFT             3
@@ -69229,7 +71232,7 @@
 #define TYPEC_ADC_CLK_NOWR_MASK   0x00u
 #define TYPEC_ADC_CLK_W1C_MASK    0x00u
 #define TYPEC_ADC_CLK_FIXED       0x00u
-/* P7F.03.adc_clk_sel (RW bits 7:6): adc_clk_sel */
+/* P7F.03.adc_clk_sel (RW bits 7:6): clock source: 0 internal oscillator, 1 crystal, 2 / 3 M2PLL */
 #define P7F_03_ADC_CLK_SEL_REG          P7F_03_REG
 #define P7F_03_ADC_CLK_SEL_MASK         0xC0u
 #define P7F_03_ADC_CLK_SEL_SHIFT        6
@@ -69244,7 +71247,7 @@
 #define TYPEC_ADC_CLK_ADC_CLK_SEL_WR_OK 1
 #define TYPEC_ADC_CLK_ADC_CLK_SEL_KEEP  0x3Fu
 #define TYPEC_ADC_CLK_ADC_CLK_SEL_FIXED 0x00u
-/* P7F.03.adc_clk_div (RW bits 5:0): adc_clk_div */
+/* P7F.03.adc_clk_div (RW bits 5:0): divider of the ADC clock, 0 and 1 = none */
 #define P7F_03_ADC_CLK_DIV_REG          P7F_03_REG
 #define P7F_03_ADC_CLK_DIV_MASK         0x3Fu
 #define P7F_03_ADC_CLK_DIV_SHIFT        0
@@ -69280,7 +71283,7 @@
 #define TYPEC_ADC_AVERAGE_RSV7_3_MASK  0xF8u
 #define TYPEC_ADC_AVERAGE_RSV7_3_SHIFT 3
 #define TYPEC_ADC_AVERAGE_RSV7_3_WIDTH 5
-/* P7F.05.adc_ave_ctrl (RW bits 2:0): adc_ave_ctrl */
+/* P7F.05.adc_ave_ctrl (RW bits 2:0): conversions averaged into one result */
 #define P7F_05_ADC_AVE_CTRL_REG              P7F_05_REG
 #define P7F_05_ADC_AVE_CTRL_MASK             0x07u
 #define P7F_05_ADC_AVE_CTRL_SHIFT            0
@@ -69288,6 +71291,12 @@
 #define P7F_05_ADC_AVE_CTRL_WR_OK            1
 #define P7F_05_ADC_AVE_CTRL_KEEP             0x00u
 #define P7F_05_ADC_AVE_CTRL_FIXED            0x00u
+#define P7F_05_ADC_AVE_CTRL_N1               0x00u
+#define P7F_05_ADC_AVE_CTRL_N2               0x01u
+#define P7F_05_ADC_AVE_CTRL_N4               0x02u
+#define P7F_05_ADC_AVE_CTRL_N8               0x03u
+#define P7F_05_ADC_AVE_CTRL_N16              0x04u
+#define P7F_05_ADC_AVE_CTRL_N32              0x05u
 #define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_REG   P7F_05_REG
 #define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_MASK  0x07u
 #define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_SHIFT 0
@@ -69295,6 +71304,12 @@
 #define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_WR_OK 1
 #define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_KEEP  0x00u
 #define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_FIXED 0x00u
+#define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_N1    0x00u
+#define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_N2    0x01u
+#define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_N4    0x02u
+#define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_N8    0x03u
+#define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_N16   0x04u
+#define TYPEC_ADC_AVERAGE_ADC_AVE_CTRL_N32   0x05u
 
 /* ---- P7F_07 (P7F.07) TYPEC_ADC_SW_TIME_HI: page 7F 0x7F07 */
 #define P7F_07_REG                       0x7F07u
@@ -69316,7 +71331,7 @@
 #define TYPEC_ADC_SW_TIME_HI_RSV7_4_MASK  0xF0u
 #define TYPEC_ADC_SW_TIME_HI_RSV7_4_SHIFT 4
 #define TYPEC_ADC_SW_TIME_HI_RSV7_4_WIDTH 4
-/* P7F.07.adc_sw_tm (RW bits 3:0): adc_sw_tm */
+/* P7F.07.adc_sw_tm (RW bits 3:0): settle time after a channel change in ADC clocks, bits 11:8 */
 #define P7F_07_ADC_SW_TM_REG                 P7F_07_REG
 #define P7F_07_ADC_SW_TM_MASK                0x0Fu
 #define P7F_07_ADC_SW_TM_SHIFT               0
@@ -69343,7 +71358,7 @@
 #define TYPEC_ADC_SW_TIME_LO_NOWR_MASK   0x00u
 #define TYPEC_ADC_SW_TIME_LO_W1C_MASK    0x00u
 #define TYPEC_ADC_SW_TIME_LO_FIXED       0x00u
-/* P7F.08.adc_sw_tm (RW bits 7:0): adc_sw_tm */
+/* P7F.08.adc_sw_tm (RW bits 7:0): settle time after a channel change in ADC clocks, bits 7:0 */
 #define P7F_08_ADC_SW_TM_REG                 P7F_08_REG
 #define P7F_08_ADC_SW_TM_MASK                0xFFu
 #define P7F_08_ADC_SW_TM_SHIFT               0
@@ -69379,7 +71394,7 @@
 #define TYPEC_ADC_IDLE_TIME_HI_RSV7_4_MASK  0xF0u
 #define TYPEC_ADC_IDLE_TIME_HI_RSV7_4_SHIFT 4
 #define TYPEC_ADC_IDLE_TIME_HI_RSV7_4_WIDTH 4
-/* P7F.09.adc_idle_tm (RW bits 3:0): adc_idle_tm */
+/* P7F.09.adc_idle_tm (RW bits 3:0): pause between two rounds, bits 11:8 */
 #define P7F_09_ADC_IDLE_TM_REG                   P7F_09_REG
 #define P7F_09_ADC_IDLE_TM_MASK                  0x0Fu
 #define P7F_09_ADC_IDLE_TM_SHIFT                 0
@@ -69406,7 +71421,7 @@
 #define TYPEC_ADC_IDLE_TIME_LO_NOWR_MASK   0x00u
 #define TYPEC_ADC_IDLE_TIME_LO_W1C_MASK    0x00u
 #define TYPEC_ADC_IDLE_TIME_LO_FIXED       0x00u
-/* P7F.0A.adc_idle_tm (RW bits 7:0): adc_idle_tm */
+/* P7F.0A.adc_idle_tm (RW bits 7:0): pause between two rounds, bits 7:0 */
 #define P7F_0A_ADC_IDLE_TM_REG                   P7F_0A_REG
 #define P7F_0A_ADC_IDLE_TM_MASK                  0xFFu
 #define P7F_0A_ADC_IDLE_TM_SHIFT                 0
@@ -69433,7 +71448,7 @@
 #define TYPEC_ADC_CH0_DEBOUNCE_NOWR_MASK   0x00u
 #define TYPEC_ADC_CH0_DEBOUNCE_W1C_MASK    0x00u
 #define TYPEC_ADC_CH0_DEBOUNCE_FIXED       0x00u
-/* P7F.0B.adc_a0_deb_count (RW bits 7:0): adc_a0_deb_count */
+/* P7F.0B.adc_a0_deb_count (RW bits 7:0): results of channel 0 beyond a limit before it counts */
 #define P7F_0B_ADC_A0_DEB_COUNT_REG                   P7F_0B_REG
 #define P7F_0B_ADC_A0_DEB_COUNT_MASK                  0xFFu
 #define P7F_0B_ADC_A0_DEB_COUNT_SHIFT                 0
@@ -69595,7 +71610,10 @@
 #define TYPEC_ADC_CH0_ON_DEB_NOWR_MASK   0x00u
 #define TYPEC_ADC_CH0_ON_DEB_W1C_MASK    0x00u
 #define TYPEC_ADC_CH0_ON_DEB_FIXED       0x00u
-/* P7F.3C.adc_a0_vbus_on_deb (RW bits 7:0): adc_a0_vbus_on_deb */
+/*
+ * P7F.3C.adc_a0_vbus_on_deb (RW bits 7:0): results above the VBUS-on threshold before VBUS counts
+ * as on
+ */
 #define P7F_3C_ADC_A0_VBUS_ON_DEB_REG                 P7F_3C_REG
 #define P7F_3C_ADC_A0_VBUS_ON_DEB_MASK                0xFFu
 #define P7F_3C_ADC_A0_VBUS_ON_DEB_SHIFT               0
@@ -69622,7 +71640,10 @@
 #define TYPEC_ADC_CH0_OFF_DEB_NOWR_MASK   0x00u
 #define TYPEC_ADC_CH0_OFF_DEB_W1C_MASK    0x00u
 #define TYPEC_ADC_CH0_OFF_DEB_FIXED       0x00u
-/* P7F.3F.adc_a0_vbus_off_deb (RW bits 7:0): adc_a0_vbus_off_deb */
+/*
+ * P7F.3F.adc_a0_vbus_off_deb (RW bits 7:0): results below the VBUS-off threshold before VBUS counts
+ * as off
+ */
 #define P7F_3F_ADC_A0_VBUS_OFF_DEB_REG                  P7F_3F_REG
 #define P7F_3F_ADC_A0_VBUS_OFF_DEB_MASK                 0xFFu
 #define P7F_3F_ADC_A0_VBUS_OFF_DEB_SHIFT                0
@@ -69649,7 +71670,7 @@
 #define TYPEC_ADC_CH0_ON_HI_NOWR_MASK   0x00u
 #define TYPEC_ADC_CH0_ON_HI_W1C_MASK    0x00u
 #define TYPEC_ADC_CH0_ON_HI_FIXED       0x00u
-/* P7F.42.adc_a0_vbus_on_thr (RW bits 7:0): adc_a0_vbus_on_thr */
+/* P7F.42.adc_a0_vbus_on_thr (RW bits 7:0): VBUS-on threshold, bits 9:2 */
 #define P7F_42_ADC_A0_VBUS_ON_THR_REG                P7F_42_REG
 #define P7F_42_ADC_A0_VBUS_ON_THR_MASK               0xFFu
 #define P7F_42_ADC_A0_VBUS_ON_THR_SHIFT              0
@@ -69685,7 +71706,7 @@
 #define TYPEC_ADC_CH0_ON_LO_RSV7_2_MASK  0xFCu
 #define TYPEC_ADC_CH0_ON_LO_RSV7_2_SHIFT 2
 #define TYPEC_ADC_CH0_ON_LO_RSV7_2_WIDTH 6
-/* P7F.43.adc_a0_vbus_on_thr (RW bits 1:0): adc_a0_vbus_on_thr */
+/* P7F.43.adc_a0_vbus_on_thr (RW bits 1:0): VBUS-on threshold, bits 1:0 */
 #define P7F_43_ADC_A0_VBUS_ON_THR_REG                P7F_43_REG
 #define P7F_43_ADC_A0_VBUS_ON_THR_MASK               0x03u
 #define P7F_43_ADC_A0_VBUS_ON_THR_SHIFT              0
@@ -69712,7 +71733,7 @@
 #define TYPEC_ADC_CH0_OFF_HI_NOWR_MASK   0x00u
 #define TYPEC_ADC_CH0_OFF_HI_W1C_MASK    0x00u
 #define TYPEC_ADC_CH0_OFF_HI_FIXED       0x00u
-/* P7F.48.adc_a0_vbus_off_thr (RW bits 7:0): adc_a0_vbus_off_thr */
+/* P7F.48.adc_a0_vbus_off_thr (RW bits 7:0): VBUS-off threshold, bits 9:2 */
 #define P7F_48_ADC_A0_VBUS_OFF_THR_REG                 P7F_48_REG
 #define P7F_48_ADC_A0_VBUS_OFF_THR_MASK                0xFFu
 #define P7F_48_ADC_A0_VBUS_OFF_THR_SHIFT               0
@@ -69748,7 +71769,7 @@
 #define TYPEC_ADC_CH0_OFF_LO_RSV7_2_MASK  0xFCu
 #define TYPEC_ADC_CH0_OFF_LO_RSV7_2_SHIFT 2
 #define TYPEC_ADC_CH0_OFF_LO_RSV7_2_WIDTH 6
-/* P7F.49.adc_a0_vbus_off_thr (RW bits 1:0): adc_a0_vbus_off_thr */
+/* P7F.49.adc_a0_vbus_off_thr (RW bits 1:0): VBUS-off threshold, bits 1:0 */
 #define P7F_49_ADC_A0_VBUS_OFF_THR_REG                 P7F_49_REG
 #define P7F_49_ADC_A0_VBUS_OFF_THR_MASK                0x03u
 #define P7F_49_ADC_A0_VBUS_OFF_THR_SHIFT               0
@@ -69784,7 +71805,7 @@
 #define TYPEC_ADC_LDO_RSV7_7_MASK  0x80u
 #define TYPEC_ADC_LDO_RSV7_7_SHIFT 7
 #define TYPEC_ADC_LDO_RSV7_7_WIDTH 1
-/* P7F.55.reg_sar_ckin_sel (RW bits 6:6): reg_sar_ckin_sel */
+/* P7F.55.reg_sar_ckin_sel (RW bits 6:6): input clock inverted */
 #define P7F_55_REG_SAR_CKIN_SEL_REG          P7F_55_REG
 #define P7F_55_REG_SAR_CKIN_SEL_MASK         0x40u
 #define P7F_55_REG_SAR_CKIN_SEL_SHIFT        6
@@ -69799,7 +71820,7 @@
 #define TYPEC_ADC_LDO_REG_SAR_CKIN_SEL_WR_OK 1
 #define TYPEC_ADC_LDO_REG_SAR_CKIN_SEL_KEEP  0x3Fu
 #define TYPEC_ADC_LDO_REG_SAR_CKIN_SEL_FIXED 0x00u
-/* P7F.55.reg_sar_ckout_sel (RW bits 5:5): reg_sar_ckout_sel */
+/* P7F.55.reg_sar_ckout_sel (RW bits 5:5): output clock inverted */
 #define P7F_55_REG_SAR_CKOUT_SEL_REG          P7F_55_REG
 #define P7F_55_REG_SAR_CKOUT_SEL_MASK         0x20u
 #define P7F_55_REG_SAR_CKOUT_SEL_SHIFT        5
@@ -69814,7 +71835,7 @@
 #define TYPEC_ADC_LDO_REG_SAR_CKOUT_SEL_WR_OK 1
 #define TYPEC_ADC_LDO_REG_SAR_CKOUT_SEL_KEEP  0x5Fu
 #define TYPEC_ADC_LDO_REG_SAR_CKOUT_SEL_FIXED 0x00u
-/* P7F.55.reg_ldo_trim (RW bits 4:4): reg_ldo_trim */
+/* P7F.55.reg_ldo_trim (RW bits 4:4): trim mode of the regulator */
 #define P7F_55_REG_LDO_TRIM_REG          P7F_55_REG
 #define P7F_55_REG_LDO_TRIM_MASK         0x10u
 #define P7F_55_REG_LDO_TRIM_SHIFT        4
@@ -69829,22 +71850,38 @@
 #define TYPEC_ADC_LDO_REG_LDO_TRIM_WR_OK 1
 #define TYPEC_ADC_LDO_REG_LDO_TRIM_KEEP  0x6Fu
 #define TYPEC_ADC_LDO_REG_LDO_TRIM_FIXED 0x00u
-/* P7F.55.reg_vref_adc_ldo (RW bits 3:1): reg_vref_adc_ldo */
-#define P7F_55_REG_VREF_ADC_LDO_REG          P7F_55_REG
-#define P7F_55_REG_VREF_ADC_LDO_MASK         0x0Eu
-#define P7F_55_REG_VREF_ADC_LDO_SHIFT        1
-#define P7F_55_REG_VREF_ADC_LDO_WIDTH        3
-#define P7F_55_REG_VREF_ADC_LDO_WR_OK        1
-#define P7F_55_REG_VREF_ADC_LDO_KEEP         0x71u
-#define P7F_55_REG_VREF_ADC_LDO_FIXED        0x00u
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_REG   P7F_55_REG
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MASK  0x0Eu
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_SHIFT 1
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_WIDTH 3
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_WR_OK 1
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_KEEP  0x71u
-#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_FIXED 0x00u
-/* P7F.55.reg_pow_ldo (RW bits 0:0): reg_pow_ldo */
+/* P7F.55.reg_vref_adc_ldo (RW bits 3:1): voltage of the ADC regulator, its reference */
+#define P7F_55_REG_VREF_ADC_LDO_REG           P7F_55_REG
+#define P7F_55_REG_VREF_ADC_LDO_MASK          0x0Eu
+#define P7F_55_REG_VREF_ADC_LDO_SHIFT         1
+#define P7F_55_REG_VREF_ADC_LDO_WIDTH         3
+#define P7F_55_REG_VREF_ADC_LDO_WR_OK         1
+#define P7F_55_REG_VREF_ADC_LDO_KEEP          0x71u
+#define P7F_55_REG_VREF_ADC_LDO_FIXED         0x00u
+#define P7F_55_REG_VREF_ADC_LDO_MV1800        0x00u
+#define P7F_55_REG_VREF_ADC_LDO_MV1870        0x02u
+#define P7F_55_REG_VREF_ADC_LDO_MV1940        0x04u
+#define P7F_55_REG_VREF_ADC_LDO_MV2010        0x06u
+#define P7F_55_REG_VREF_ADC_LDO_MV2080        0x08u
+#define P7F_55_REG_VREF_ADC_LDO_MV2150        0x0Au
+#define P7F_55_REG_VREF_ADC_LDO_MV2220        0x0Cu
+#define P7F_55_REG_VREF_ADC_LDO_MV2290        0x0Eu
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_REG    P7F_55_REG
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MASK   0x0Eu
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_SHIFT  1
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_WIDTH  3
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_WR_OK  1
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_KEEP   0x71u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_FIXED  0x00u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV1800 0x00u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV1870 0x02u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV1940 0x04u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV2010 0x06u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV2080 0x08u
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV2150 0x0Au
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV2220 0x0Cu
+#define TYPEC_ADC_LDO_REG_VREF_ADC_LDO_MV2290 0x0Eu
+/* P7F.55.reg_pow_ldo (RW bits 0:0): ADC regulator on */
 #define P7F_55_REG_POW_LDO_REG          P7F_55_REG
 #define P7F_55_REG_POW_LDO_MASK         0x01u
 #define P7F_55_REG_POW_LDO_SHIFT        0
@@ -69871,25 +71908,54 @@
 #define TYPEC_VBUS_CMP_NOWR_MASK   0x00u
 #define TYPEC_VBUS_CMP_W1C_MASK    0x00u
 #define TYPEC_VBUS_CMP_FIXED       0x00u
+/* P7F.56.on0 (RW bits 7:7): VBUS comparator 0 (channel 0) on; off = it reports VBUS present */
+#define P7F_56_ON0_REG           P7F_56_REG
+#define P7F_56_ON0_MASK          0x80u
+#define P7F_56_ON0_SHIFT         7
+#define P7F_56_ON0_WIDTH         1
+#define P7F_56_ON0_WR_OK         1
+#define P7F_56_ON0_KEEP          0x7Fu
+#define P7F_56_ON0_FIXED         0x00u
+#define TYPEC_VBUS_CMP_ON0_REG   P7F_56_REG
+#define TYPEC_VBUS_CMP_ON0_MASK  0x80u
+#define TYPEC_VBUS_CMP_ON0_SHIFT 7
+#define TYPEC_VBUS_CMP_ON0_WIDTH 1
+#define TYPEC_VBUS_CMP_ON0_WR_OK 1
+#define TYPEC_VBUS_CMP_ON0_KEEP  0x7Fu
+#define TYPEC_VBUS_CMP_ON0_FIXED 0x00u
+/* P7F.56.on1 (RW bits 6:6): VBUS comparator 1 (channel 4) on; off = it reports VBUS present */
+#define P7F_56_ON1_REG           P7F_56_REG
+#define P7F_56_ON1_MASK          0x40u
+#define P7F_56_ON1_SHIFT         6
+#define P7F_56_ON1_WIDTH         1
+#define P7F_56_ON1_WR_OK         1
+#define P7F_56_ON1_KEEP          0xBFu
+#define P7F_56_ON1_FIXED         0x00u
+#define TYPEC_VBUS_CMP_ON1_REG   P7F_56_REG
+#define TYPEC_VBUS_CMP_ON1_MASK  0x40u
+#define TYPEC_VBUS_CMP_ON1_SHIFT 6
+#define TYPEC_VBUS_CMP_ON1_WIDTH 1
+#define TYPEC_VBUS_CMP_ON1_WR_OK 1
+#define TYPEC_VBUS_CMP_ON1_KEEP  0xBFu
+#define TYPEC_VBUS_CMP_ON1_FIXED 0x00u
 /*
- * P7F.56.setup (RW bits 7:0): the whole byte as one value: the factory set-up value is written as
- * it stands while its field layout stays open (one own-named field, so the step table can name the
- * register)
+ * P7F.56.level (RW bits 5:0): comparator threshold at its input: 250 mV + 5 mV per step (fast role
+ * swap: VBUS has fallen)
  */
-#define P7F_56_SETUP_REG           P7F_56_REG
-#define P7F_56_SETUP_MASK          0xFFu
-#define P7F_56_SETUP_SHIFT         0
-#define P7F_56_SETUP_WIDTH         8
-#define P7F_56_SETUP_WR_OK         1
-#define P7F_56_SETUP_KEEP          0x00u
-#define P7F_56_SETUP_FIXED         0x00u
-#define TYPEC_VBUS_CMP_SETUP_REG   P7F_56_REG
-#define TYPEC_VBUS_CMP_SETUP_MASK  0xFFu
-#define TYPEC_VBUS_CMP_SETUP_SHIFT 0
-#define TYPEC_VBUS_CMP_SETUP_WIDTH 8
-#define TYPEC_VBUS_CMP_SETUP_WR_OK 1
-#define TYPEC_VBUS_CMP_SETUP_KEEP  0x00u
-#define TYPEC_VBUS_CMP_SETUP_FIXED 0x00u
+#define P7F_56_LEVEL_REG           P7F_56_REG
+#define P7F_56_LEVEL_MASK          0x3Fu
+#define P7F_56_LEVEL_SHIFT         0
+#define P7F_56_LEVEL_WIDTH         6
+#define P7F_56_LEVEL_WR_OK         1
+#define P7F_56_LEVEL_KEEP          0xC0u
+#define P7F_56_LEVEL_FIXED         0x00u
+#define TYPEC_VBUS_CMP_LEVEL_REG   P7F_56_REG
+#define TYPEC_VBUS_CMP_LEVEL_MASK  0x3Fu
+#define TYPEC_VBUS_CMP_LEVEL_SHIFT 0
+#define TYPEC_VBUS_CMP_LEVEL_WIDTH 6
+#define TYPEC_VBUS_CMP_LEVEL_WR_OK 1
+#define TYPEC_VBUS_CMP_LEVEL_KEEP  0xC0u
+#define TYPEC_VBUS_CMP_LEVEL_FIXED 0x00u
 
 /* ---- P7F_59 (P7F.59) TYPEC_ADC_FILTER: page 7F 0x7F59 */
 #define P7F_59_REG                   0x7F59u
@@ -69911,7 +71977,10 @@
 #define TYPEC_ADC_FILTER_RSV7_4_MASK  0xF0u
 #define TYPEC_ADC_FILTER_RSV7_4_SHIFT 4
 #define TYPEC_ADC_FILTER_RSV7_4_WIDTH 4
-/* P7F.59.reg_lpf_byp (RW bits 3:3): reg_lpf_byp */
+/*
+ * P7F.59.reg_lpf_byp (RW bits 3:3): input filter bypassed (with it on the ADC clock has to stay
+ * below 1 MHz)
+ */
 #define P7F_59_REG_LPF_BYP_REG             P7F_59_REG
 #define P7F_59_REG_LPF_BYP_MASK            0x08u
 #define P7F_59_REG_LPF_BYP_SHIFT           3
@@ -69926,21 +71995,31 @@
 #define TYPEC_ADC_FILTER_REG_LPF_BYP_WR_OK 1
 #define TYPEC_ADC_FILTER_REG_LPF_BYP_KEEP  0x07u
 #define TYPEC_ADC_FILTER_REG_LPF_BYP_FIXED 0x00u
-/* P7F.59.reg_lpf_tune (RW bits 2:0): reg_lpf_tune */
-#define P7F_59_REG_LPF_TUNE_REG             P7F_59_REG
-#define P7F_59_REG_LPF_TUNE_MASK            0x07u
-#define P7F_59_REG_LPF_TUNE_SHIFT           0
-#define P7F_59_REG_LPF_TUNE_WIDTH           3
-#define P7F_59_REG_LPF_TUNE_WR_OK           1
-#define P7F_59_REG_LPF_TUNE_KEEP            0x08u
-#define P7F_59_REG_LPF_TUNE_FIXED           0x00u
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_REG   P7F_59_REG
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_MASK  0x07u
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_SHIFT 0
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_WIDTH 3
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_WR_OK 1
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KEEP  0x08u
-#define TYPEC_ADC_FILTER_REG_LPF_TUNE_FIXED 0x00u
+/* P7F.59.reg_lpf_tune (RW bits 2:0): corner frequency of the input filter */
+#define P7F_59_REG_LPF_TUNE_REG              P7F_59_REG
+#define P7F_59_REG_LPF_TUNE_MASK             0x07u
+#define P7F_59_REG_LPF_TUNE_SHIFT            0
+#define P7F_59_REG_LPF_TUNE_WIDTH            3
+#define P7F_59_REG_LPF_TUNE_WR_OK            1
+#define P7F_59_REG_LPF_TUNE_KEEP             0x08u
+#define P7F_59_REG_LPF_TUNE_FIXED            0x00u
+#define P7F_59_REG_LPF_TUNE_KHZ140           0x00u
+#define P7F_59_REG_LPF_TUNE_KHZ158           0x01u
+#define P7F_59_REG_LPF_TUNE_KHZ179           0x02u
+#define P7F_59_REG_LPF_TUNE_KHZ250           0x04u
+#define P7F_59_REG_LPF_TUNE_KHZ890           0x07u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_REG    P7F_59_REG
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_MASK   0x07u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_SHIFT  0
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_WIDTH  3
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_WR_OK  1
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KEEP   0x08u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_FIXED  0x00u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KHZ140 0x00u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KHZ158 0x01u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KHZ179 0x02u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KHZ250 0x04u
+#define TYPEC_ADC_FILTER_REG_LPF_TUNE_KHZ890 0x07u
 
 /* ---- P7F_75 (P7F.75) TYPEC_VBUS_TO_UFP: page 7F 0x7F75 */
 #define P7F_75_REG                    0x7F75u
@@ -69962,7 +72041,10 @@
 #define TYPEC_VBUS_TO_UFP_RSV7_6_MASK  0xC0u
 #define TYPEC_VBUS_TO_UFP_RSV7_6_SHIFT 6
 #define TYPEC_VBUS_TO_UFP_RSV7_6_WIDTH 2
-/* P7F.75.vbus_comp_sig_ufp (RW bits 5:4): vbus_comp_sig_ufp */
+/*
+ * P7F.75.vbus_comp_sig_ufp (RW bits 5:4): comparator the port takes for a fast role swap: 0 none, 1
+ * comparator 0
+ */
 #define P7F_75_VBUS_COMP_SIG_UFP_REG              P7F_75_REG
 #define P7F_75_VBUS_COMP_SIG_UFP_MASK             0x30u
 #define P7F_75_VBUS_COMP_SIG_UFP_SHIFT            4
@@ -69977,7 +72059,10 @@
 #define TYPEC_VBUS_TO_UFP_VBUS_COMP_SIG_UFP_WR_OK 1
 #define TYPEC_VBUS_TO_UFP_VBUS_COMP_SIG_UFP_KEEP  0x0Fu
 #define TYPEC_VBUS_TO_UFP_VBUS_COMP_SIG_UFP_FIXED 0x00u
-/* P7F.75.adc_vbus_sig_ufp (RW bits 3:2): adc_vbus_sig_ufp */
+/*
+ * P7F.75.adc_vbus_sig_ufp (RW bits 3:2): ADC channel that tells the attach state machine about
+ * VBUS: 0 none, 1 channel 0, 2 channel 2
+ */
 #define P7F_75_ADC_VBUS_SIG_UFP_REG              P7F_75_REG
 #define P7F_75_ADC_VBUS_SIG_UFP_MASK             0x0Cu
 #define P7F_75_ADC_VBUS_SIG_UFP_SHIFT            2
@@ -69992,7 +72077,10 @@
 #define TYPEC_VBUS_TO_UFP_ADC_VBUS_SIG_UFP_WR_OK 1
 #define TYPEC_VBUS_TO_UFP_ADC_VBUS_SIG_UFP_KEEP  0x33u
 #define TYPEC_VBUS_TO_UFP_ADC_VBUS_SIG_UFP_FIXED 0x00u
-/* P7F.75.adc_pwr_src_off_sig_ufp (RW bits 1:0): adc_pwr_src_off_sig_ufp */
+/*
+ * P7F.75.adc_pwr_src_off_sig_ufp (RW bits 1:0): ADC channel that tells the port its supply is gone:
+ * 0 none
+ */
 #define P7F_75_ADC_PWR_SRC_OFF_SIG_UFP_REG              P7F_75_REG
 #define P7F_75_ADC_PWR_SRC_OFF_SIG_UFP_MASK             0x03u
 #define P7F_75_ADC_PWR_SRC_OFF_SIG_UFP_SHIFT            0
@@ -81002,22 +83090,41 @@
 #define DPRX_AUX_ANA_0_RSV7_5_SHIFT         5
 #define DPRX_AUX_ANA_0_RSV7_5_WIDTH         3
 #define DPRX_AUX_ANA_0_RSV7_5_FACTORY_SETUP 0x20u
-/* PB7.60.reg_aux_sers (RW bits 4:2): reg_aux_sers */
-#define PB7_60_REG_AUX_SERS_REG           PB7_60_REG
-#define PB7_60_REG_AUX_SERS_MASK          0x1Cu
-#define PB7_60_REG_AUX_SERS_SHIFT         2
-#define PB7_60_REG_AUX_SERS_WIDTH         3
-#define PB7_60_REG_AUX_SERS_WR_OK         1
-#define PB7_60_REG_AUX_SERS_KEEP          0x03u
-#define PB7_60_REG_AUX_SERS_FIXED         0x20u
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_REG   PB7_60_REG
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_MASK  0x1Cu
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_SHIFT 2
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_WIDTH 3
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_WR_OK 1
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_KEEP  0x03u
-#define DPRX_AUX_ANA_0_REG_AUX_SERS_FIXED 0x20u
-/* PB7.60.reg_aux_sewins (RW bits 1:0): reg_aux_sewins */
+/* PB7.60.reg_aux_sers (RW bits 4:2): series resistor of the single-ended input */
+#define PB7_60_REG_AUX_SERS_REG             PB7_60_REG
+#define PB7_60_REG_AUX_SERS_MASK            0x1Cu
+#define PB7_60_REG_AUX_SERS_SHIFT           2
+#define PB7_60_REG_AUX_SERS_WIDTH           3
+#define PB7_60_REG_AUX_SERS_WR_OK           1
+#define PB7_60_REG_AUX_SERS_KEEP            0x03u
+#define PB7_60_REG_AUX_SERS_FIXED           0x20u
+#define PB7_60_REG_AUX_SERS_KOHM28          0x00u
+#define PB7_60_REG_AUX_SERS_KOHM56          0x04u
+#define PB7_60_REG_AUX_SERS_KOHM84          0x08u
+#define PB7_60_REG_AUX_SERS_KOHM112         0x0Cu
+#define PB7_60_REG_AUX_SERS_KOHM140         0x10u
+#define PB7_60_REG_AUX_SERS_KOHM168         0x14u
+#define PB7_60_REG_AUX_SERS_KOHM196         0x18u
+#define PB7_60_REG_AUX_SERS_KOHM224         0x1Cu
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_REG     PB7_60_REG
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_MASK    0x1Cu
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_SHIFT   2
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_WIDTH   3
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_WR_OK   1
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KEEP    0x03u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_FIXED   0x20u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM28  0x00u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM56  0x04u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM84  0x08u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM112 0x0Cu
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM140 0x10u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM168 0x14u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM196 0x18u
+#define DPRX_AUX_ANA_0_REG_AUX_SERS_KOHM224 0x1Cu
+/*
+ * PB7.60.reg_aux_sewins (RW bits 1:0): window of the single-ended comparator: code 0-3 = 25, 50,
+ * 75, 100 mV
+ */
 #define PB7_60_REG_AUX_SEWINS_REG           PB7_60_REG
 #define PB7_60_REG_AUX_SEWINS_MASK          0x03u
 #define PB7_60_REG_AUX_SEWINS_SHIFT         0
@@ -81044,22 +83151,38 @@
 #define DPRX_AUX_ANA_1_NOWR_MASK   0x00u
 #define DPRX_AUX_ANA_1_W1C_MASK    0x00u
 #define DPRX_AUX_ANA_1_FIXED       0x00u
-/* PB7.61.reg_aux_vldo (RW bits 7:5): reg_aux_vldo */
-#define PB7_61_REG_AUX_VLDO_REG           PB7_61_REG
-#define PB7_61_REG_AUX_VLDO_MASK          0xE0u
-#define PB7_61_REG_AUX_VLDO_SHIFT         5
-#define PB7_61_REG_AUX_VLDO_WIDTH         3
-#define PB7_61_REG_AUX_VLDO_WR_OK         1
-#define PB7_61_REG_AUX_VLDO_KEEP          0x1Fu
-#define PB7_61_REG_AUX_VLDO_FIXED         0x00u
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_REG   PB7_61_REG
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MASK  0xE0u
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_SHIFT 5
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_WIDTH 3
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_WR_OK 1
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_KEEP  0x1Fu
-#define DPRX_AUX_ANA_1_REG_AUX_VLDO_FIXED 0x00u
-/* PB7.61.reg_aux_selvcom (RW bits 4:4): reg_aux_selvcom */
+/* PB7.61.reg_aux_vldo (RW bits 7:5): supply of the AUX driver */
+#define PB7_61_REG_AUX_VLDO_REG            PB7_61_REG
+#define PB7_61_REG_AUX_VLDO_MASK           0xE0u
+#define PB7_61_REG_AUX_VLDO_SHIFT          5
+#define PB7_61_REG_AUX_VLDO_WIDTH          3
+#define PB7_61_REG_AUX_VLDO_WR_OK          1
+#define PB7_61_REG_AUX_VLDO_KEEP           0x1Fu
+#define PB7_61_REG_AUX_VLDO_FIXED          0x00u
+#define PB7_61_REG_AUX_VLDO_MV300          0x00u
+#define PB7_61_REG_AUX_VLDO_MV450          0x20u
+#define PB7_61_REG_AUX_VLDO_MV600          0x40u
+#define PB7_61_REG_AUX_VLDO_MV750          0x60u
+#define PB7_61_REG_AUX_VLDO_MV900          0x80u
+#define PB7_61_REG_AUX_VLDO_MV1050         0xA0u
+#define PB7_61_REG_AUX_VLDO_MV1200         0xC0u
+#define PB7_61_REG_AUX_VLDO_MV1300         0xE0u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_REG    PB7_61_REG
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MASK   0xE0u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_SHIFT  5
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_WIDTH  3
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_WR_OK  1
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_KEEP   0x1Fu
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_FIXED  0x00u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV300  0x00u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV450  0x20u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV600  0x40u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV750  0x60u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV900  0x80u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV1050 0xA0u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV1200 0xC0u
+#define DPRX_AUX_ANA_1_REG_AUX_VLDO_MV1300 0xE0u
+/* PB7.61.reg_aux_selvcom (RW bits 4:4): common mode from a divider of 3.3 V (0 = from a current) */
 #define PB7_61_REG_AUX_SELVCOM_REG           PB7_61_REG
 #define PB7_61_REG_AUX_SELVCOM_MASK          0x10u
 #define PB7_61_REG_AUX_SELVCOM_SHIFT         4
@@ -81074,7 +83197,10 @@
 #define DPRX_AUX_ANA_1_REG_AUX_SELVCOM_WR_OK 1
 #define DPRX_AUX_ANA_1_REG_AUX_SELVCOM_KEEP  0xEFu
 #define DPRX_AUX_ANA_1_REG_AUX_SELVCOM_FIXED 0x00u
-/* PB7.61.reg_aux_rx_adjr_p (RW bits 3:0): reg_aux_rx_adjr_p */
+/*
+ * PB7.61.reg_aux_rx_adjr_p (RW bits 3:0): hand code of the 50 Ohm receive termination, P side,
+ * scale not known
+ */
 #define PB7_61_REG_AUX_RX_ADJR_P_REG           PB7_61_REG
 #define PB7_61_REG_AUX_RX_ADJR_P_MASK          0x0Fu
 #define PB7_61_REG_AUX_RX_ADJR_P_SHIFT         0
@@ -81131,7 +83257,7 @@
 #define DPRX_AUX_ANA_2_REG_AUX_SE_FROMP_WR_OK 1
 #define DPRX_AUX_ANA_2_REG_AUX_SE_FROMP_KEEP  0xBFu
 #define DPRX_AUX_ANA_2_REG_AUX_SE_FROMP_FIXED 0x00u
-/* PB7.62.reg_aux_en_singleend (RW bits 5:5): reg_aux_en_singleend */
+/* PB7.62.reg_aux_en_singleend (RW bits 5:5): single-ended input on */
 #define PB7_62_REG_AUX_EN_SINGLEEND_REG           PB7_62_REG
 #define PB7_62_REG_AUX_EN_SINGLEEND_MASK          0x20u
 #define PB7_62_REG_AUX_EN_SINGLEEND_SHIFT         5
@@ -81146,7 +83272,10 @@
 #define DPRX_AUX_ANA_2_REG_AUX_EN_SINGLEEND_WR_OK 1
 #define DPRX_AUX_ANA_2_REG_AUX_EN_SINGLEEND_KEEP  0xDFu
 #define DPRX_AUX_ANA_2_REG_AUX_EN_SINGLEEND_FIXED 0x00u
-/* PB7.62.reg_aux_sel_threshold (RW bits 4:3): reg_aux_sel_threshold */
+/*
+ * PB7.62.reg_aux_sel_threshold (RW bits 4:3): threshold of the input amplifier: code 0-3 = 25, 50,
+ * 75, 100 mV
+ */
 #define PB7_62_REG_AUX_SEL_THRESHOLD_REG           PB7_62_REG
 #define PB7_62_REG_AUX_SEL_THRESHOLD_MASK          0x18u
 #define PB7_62_REG_AUX_SEL_THRESHOLD_SHIFT         3
@@ -81176,7 +83305,7 @@
 #define DPRX_AUX_ANA_2_REG_AUX_ENTST_WR_OK 1
 #define DPRX_AUX_ANA_2_REG_AUX_ENTST_KEEP  0xFBu
 #define DPRX_AUX_ANA_2_REG_AUX_ENTST_FIXED 0x00u
-/* PB7.62.reg_en_aux_psm (RW bits 1:1): reg_en_aux_psm */
+/* PB7.62.reg_en_aux_psm (RW bits 1:1): power saving on */
 #define PB7_62_REG_EN_AUX_PSM_REG           PB7_62_REG
 #define PB7_62_REG_EN_AUX_PSM_MASK          0x02u
 #define PB7_62_REG_EN_AUX_PSM_SHIFT         1
@@ -81191,7 +83320,7 @@
 #define DPRX_AUX_ANA_2_REG_EN_AUX_PSM_WR_OK 1
 #define DPRX_AUX_ANA_2_REG_EN_AUX_PSM_KEEP  0xFDu
 #define DPRX_AUX_ANA_2_REG_EN_AUX_PSM_FIXED 0x00u
-/* PB7.62.reg_en_aux_rx_bigz0_p (RW bits 0:0): reg_en_aux_rx_bigz0_p */
+/* PB7.62.reg_en_aux_rx_bigz0_p (RW bits 0:0): large receive termination, P side */
 #define PB7_62_REG_EN_AUX_RX_BIGZ0_P_REG           PB7_62_REG
 #define PB7_62_REG_EN_AUX_RX_BIGZ0_P_MASK          0x01u
 #define PB7_62_REG_EN_AUX_RX_BIGZ0_P_SHIFT         0
@@ -81263,25 +83392,74 @@
 #define DPRX_AUX_ANA_4_NOWR_MASK   0x00u
 #define DPRX_AUX_ANA_4_W1C_MASK    0x00u
 #define DPRX_AUX_ANA_4_FIXED       0x00u
-/*
- * PB7.64.setup (RW bits 7:0): the whole byte as one value: the factory set-up value is written as
- * it stands while the layout of its four spare fields stays open (one own-named field, so the step
- * table can name the register)
- */
-#define PB7_64_SETUP_REG           PB7_64_REG
-#define PB7_64_SETUP_MASK          0xFFu
-#define PB7_64_SETUP_SHIFT         0
-#define PB7_64_SETUP_WIDTH         8
-#define PB7_64_SETUP_WR_OK         1
-#define PB7_64_SETUP_KEEP          0x00u
-#define PB7_64_SETUP_FIXED         0x00u
-#define DPRX_AUX_ANA_4_SETUP_REG   PB7_64_REG
-#define DPRX_AUX_ANA_4_SETUP_MASK  0xFFu
-#define DPRX_AUX_ANA_4_SETUP_SHIFT 0
-#define DPRX_AUX_ANA_4_SETUP_WIDTH 8
-#define DPRX_AUX_ANA_4_SETUP_WR_OK 1
-#define DPRX_AUX_ANA_4_SETUP_KEEP  0x00u
-#define DPRX_AUX_ANA_4_SETUP_FIXED 0x00u
+/* PB7.64.cm_bias (RW bits 7:6): bias current of the common mode buffer */
+#define PB7_64_CM_BIAS_REG           PB7_64_REG
+#define PB7_64_CM_BIAS_MASK          0xC0u
+#define PB7_64_CM_BIAS_SHIFT         6
+#define PB7_64_CM_BIAS_WIDTH         2
+#define PB7_64_CM_BIAS_WR_OK         1
+#define PB7_64_CM_BIAS_KEEP          0x3Fu
+#define PB7_64_CM_BIAS_FIXED         0x00u
+#define PB7_64_CM_BIAS_UA0           0x00u
+#define PB7_64_CM_BIAS_UA300         0x40u
+#define PB7_64_CM_BIAS_UA100         0x80u
+#define PB7_64_CM_BIAS_UA400         0xC0u
+#define DPRX_AUX_ANA_4_CM_BIAS_REG   PB7_64_REG
+#define DPRX_AUX_ANA_4_CM_BIAS_MASK  0xC0u
+#define DPRX_AUX_ANA_4_CM_BIAS_SHIFT 6
+#define DPRX_AUX_ANA_4_CM_BIAS_WIDTH 2
+#define DPRX_AUX_ANA_4_CM_BIAS_WR_OK 1
+#define DPRX_AUX_ANA_4_CM_BIAS_KEEP  0x3Fu
+#define DPRX_AUX_ANA_4_CM_BIAS_FIXED 0x00u
+#define DPRX_AUX_ANA_4_CM_BIAS_UA0   0x00u
+#define DPRX_AUX_ANA_4_CM_BIAS_UA300 0x40u
+#define DPRX_AUX_ANA_4_CM_BIAS_UA100 0x80u
+#define DPRX_AUX_ANA_4_CM_BIAS_UA400 0xC0u
+/* PB7.64.spare5_2 (RW bits 5:2): spare bits, meaning not known */
+#define PB7_64_SPARE5_2_REG           PB7_64_REG
+#define PB7_64_SPARE5_2_MASK          0x3Cu
+#define PB7_64_SPARE5_2_SHIFT         2
+#define PB7_64_SPARE5_2_WIDTH         4
+#define PB7_64_SPARE5_2_WR_OK         1
+#define PB7_64_SPARE5_2_KEEP          0xC3u
+#define PB7_64_SPARE5_2_FIXED         0x00u
+#define DPRX_AUX_ANA_4_SPARE5_2_REG   PB7_64_REG
+#define DPRX_AUX_ANA_4_SPARE5_2_MASK  0x3Cu
+#define DPRX_AUX_ANA_4_SPARE5_2_SHIFT 2
+#define DPRX_AUX_ANA_4_SPARE5_2_WIDTH 4
+#define DPRX_AUX_ANA_4_SPARE5_2_WR_OK 1
+#define DPRX_AUX_ANA_4_SPARE5_2_KEEP  0xC3u
+#define DPRX_AUX_ANA_4_SPARE5_2_FIXED 0x00u
+/* PB7.64.se_bias (RW bits 1:1): bias current kept on in single-ended mode */
+#define PB7_64_SE_BIAS_REG           PB7_64_REG
+#define PB7_64_SE_BIAS_MASK          0x02u
+#define PB7_64_SE_BIAS_SHIFT         1
+#define PB7_64_SE_BIAS_WIDTH         1
+#define PB7_64_SE_BIAS_WR_OK         1
+#define PB7_64_SE_BIAS_KEEP          0xFDu
+#define PB7_64_SE_BIAS_FIXED         0x00u
+#define DPRX_AUX_ANA_4_SE_BIAS_REG   PB7_64_REG
+#define DPRX_AUX_ANA_4_SE_BIAS_MASK  0x02u
+#define DPRX_AUX_ANA_4_SE_BIAS_SHIFT 1
+#define DPRX_AUX_ANA_4_SE_BIAS_WIDTH 1
+#define DPRX_AUX_ANA_4_SE_BIAS_WR_OK 1
+#define DPRX_AUX_ANA_4_SE_BIAS_KEEP  0xFDu
+#define DPRX_AUX_ANA_4_SE_BIAS_FIXED 0x00u
+/* PB7.64.one_stage (RW bits 0:0): 1: one input amplifier stage, 0: two */
+#define PB7_64_ONE_STAGE_REG           PB7_64_REG
+#define PB7_64_ONE_STAGE_MASK          0x01u
+#define PB7_64_ONE_STAGE_SHIFT         0
+#define PB7_64_ONE_STAGE_WIDTH         1
+#define PB7_64_ONE_STAGE_WR_OK         1
+#define PB7_64_ONE_STAGE_KEEP          0xFEu
+#define PB7_64_ONE_STAGE_FIXED         0x00u
+#define DPRX_AUX_ANA_4_ONE_STAGE_REG   PB7_64_REG
+#define DPRX_AUX_ANA_4_ONE_STAGE_MASK  0x01u
+#define DPRX_AUX_ANA_4_ONE_STAGE_SHIFT 0
+#define DPRX_AUX_ANA_4_ONE_STAGE_WIDTH 1
+#define DPRX_AUX_ANA_4_ONE_STAGE_WR_OK 1
+#define DPRX_AUX_ANA_4_ONE_STAGE_KEEP  0xFEu
+#define DPRX_AUX_ANA_4_ONE_STAGE_FIXED 0x00u
 
 /* ---- PB7_65 (PB7.65) DPRX_AUX_ANA_5: page B7 0xB765 */
 #define PB7_65_REG                 0xB765u
@@ -81294,7 +83472,7 @@
 #define DPRX_AUX_ANA_5_NOWR_MASK   0x1Fu
 #define DPRX_AUX_ANA_5_W1C_MASK    0x00u
 #define DPRX_AUX_ANA_5_FIXED       0x00u
-/* PB7.65.reg_aux_rstb (RW bits 7:7): reg_aux_rstb */
+/* PB7.65.reg_aux_rstb (RW bits 7:7): 0: AUX analog part held in reset */
 #define PB7_65_REG_AUX_RSTB_REG           PB7_65_REG
 #define PB7_65_REG_AUX_RSTB_MASK          0x80u
 #define PB7_65_REG_AUX_RSTB_SHIFT         7
@@ -81309,7 +83487,7 @@
 #define DPRX_AUX_ANA_5_REG_AUX_RSTB_WR_OK 1
 #define DPRX_AUX_ANA_5_REG_AUX_RSTB_KEEP  0x60u
 #define DPRX_AUX_ANA_5_REG_AUX_RSTB_FIXED 0x00u
-/* PB7.65.reg_dda_40u_d2 (RW bits 6:6): reg_dda_40u_d2 */
+/* PB7.65.reg_dda_40u_d2 (RW bits 6:6): half the amplifier current */
 #define PB7_65_REG_DDA_40U_D2_REG           PB7_65_REG
 #define PB7_65_REG_DDA_40U_D2_MASK          0x40u
 #define PB7_65_REG_DDA_40U_D2_SHIFT         6
@@ -81324,7 +83502,7 @@
 #define DPRX_AUX_ANA_5_REG_DDA_40U_D2_WR_OK 1
 #define DPRX_AUX_ANA_5_REG_DDA_40U_D2_KEEP  0xA0u
 #define DPRX_AUX_ANA_5_REG_DDA_40U_D2_FIXED 0x00u
-/* PB7.65.reg_dda_psm_40u_d2 (RW bits 5:5): reg_dda_psm_40u_d2 */
+/* PB7.65.reg_dda_psm_40u_d2 (RW bits 5:5): half the amplifier current in power saving */
 #define PB7_65_REG_DDA_PSM_40U_D2_REG           PB7_65_REG
 #define PB7_65_REG_DDA_PSM_40U_D2_MASK          0x20u
 #define PB7_65_REG_DDA_PSM_40U_D2_SHIFT         5
@@ -81407,7 +83585,7 @@
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_WR_OK 1
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_KEEP  0x9Fu
 #define DPRX_AUX_ANA_6_REG_AUX_DIN_SEL_FIXED 0x00u
-/* PB7.66.reg_en_aux_rx_bigz0_n (RW bits 4:4): reg_en_aux_rx_bigz0_n */
+/* PB7.66.reg_en_aux_rx_bigz0_n (RW bits 4:4): large receive termination, N side */
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_REG           PB7_66_REG
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_MASK          0x10u
 #define PB7_66_REG_EN_AUX_RX_BIGZ0_N_SHIFT         4
@@ -81422,7 +83600,10 @@
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_WR_OK 1
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_KEEP  0xAFu
 #define DPRX_AUX_ANA_6_REG_EN_AUX_RX_BIGZ0_N_FIXED 0x00u
-/* PB7.66.reg_aux_rx_adjr_n (RW bits 3:0): reg_aux_rx_adjr_n */
+/*
+ * PB7.66.reg_aux_rx_adjr_n (RW bits 3:0): hand code of the 50 Ohm receive termination, N side,
+ * scale not known
+ */
 #define PB7_66_REG_AUX_RX_ADJR_N_REG           PB7_66_REG
 #define PB7_66_REG_AUX_RX_ADJR_N_MASK          0x0Fu
 #define PB7_66_REG_AUX_RX_ADJR_N_SHIFT         0
@@ -81449,7 +83630,10 @@
 #define DPRX_AUX_ANA_7_NOWR_MASK   0x00u
 #define DPRX_AUX_ANA_7_W1C_MASK    0x00u
 #define DPRX_AUX_ANA_7_FIXED       0x00u
-/* PB7.67.reg_aux_tx_adjr_p (RW bits 7:4): reg_aux_tx_adjr_p */
+/*
+ * PB7.67.reg_aux_tx_adjr_p (RW bits 7:4): hand code of the 50 Ohm transmit termination, P side,
+ * scale not known
+ */
 #define PB7_67_REG_AUX_TX_ADJR_P_REG           PB7_67_REG
 #define PB7_67_REG_AUX_TX_ADJR_P_MASK          0xF0u
 #define PB7_67_REG_AUX_TX_ADJR_P_SHIFT         4
@@ -81464,7 +83648,10 @@
 #define DPRX_AUX_ANA_7_REG_AUX_TX_ADJR_P_WR_OK 1
 #define DPRX_AUX_ANA_7_REG_AUX_TX_ADJR_P_KEEP  0x0Fu
 #define DPRX_AUX_ANA_7_REG_AUX_TX_ADJR_P_FIXED 0x00u
-/* PB7.67.reg_aux_tx_adjr_n (RW bits 3:0): reg_aux_tx_adjr_n */
+/*
+ * PB7.67.reg_aux_tx_adjr_n (RW bits 3:0): hand code of the 50 Ohm transmit termination, N side,
+ * scale not known
+ */
 #define PB7_67_REG_AUX_TX_ADJR_N_REG           PB7_67_REG
 #define PB7_67_REG_AUX_TX_ADJR_N_MASK          0x0Fu
 #define PB7_67_REG_AUX_TX_ADJR_N_SHIFT         0
@@ -81491,7 +83678,10 @@
 #define DPRX_AUX_DIG_2_NOWR_MASK   0x00u
 #define DPRX_AUX_DIG_2_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_2_FIXED       0x00u
-/* PB7.72.ave_pos (RW bits 7:3): ave_pos */
+/*
+ * PB7.72.ave_pos (RW bits 7:3): place in the preamble where the bit time average starts (it takes 8
+ * cycles)
+ */
 #define PB7_72_AVE_POS_REG           PB7_72_REG
 #define PB7_72_AVE_POS_MASK          0xF8u
 #define PB7_72_AVE_POS_SHIFT         3
@@ -81506,7 +83696,7 @@
 #define DPRX_AUX_DIG_2_AVE_POS_WR_OK 1
 #define DPRX_AUX_DIG_2_AVE_POS_KEEP  0x07u
 #define DPRX_AUX_DIG_2_AVE_POS_FIXED 0x00u
-/* PB7.72.aux_50duty_control (RW bits 2:2): aux_50duty_control */
+/* PB7.72.aux_50duty_control (RW bits 2:2): AUX clock made even */
 #define PB7_72_AUX_50DUTY_CONTROL_REG           PB7_72_REG
 #define PB7_72_AUX_50DUTY_CONTROL_MASK          0x04u
 #define PB7_72_AUX_50DUTY_CONTROL_SHIFT         2
@@ -81521,7 +83711,7 @@
 #define DPRX_AUX_DIG_2_AUX_50DUTY_CONTROL_WR_OK 1
 #define DPRX_AUX_DIG_2_AUX_50DUTY_CONTROL_KEEP  0xFBu
 #define DPRX_AUX_DIG_2_AUX_50DUTY_CONTROL_FIXED 0x00u
-/* PB7.72.rsv_aux_dig_phy2 (RW bits 1:1): rsv_aux_dig_phy2 */
+/* PB7.72.rsv_aux_dig_phy2 (RW bits 1:1): spare bit */
 #define PB7_72_RSV_AUX_DIG_PHY2_REG           PB7_72_REG
 #define PB7_72_RSV_AUX_DIG_PHY2_MASK          0x02u
 #define PB7_72_RSV_AUX_DIG_PHY2_SHIFT         1
@@ -81536,7 +83726,7 @@
 #define DPRX_AUX_DIG_2_RSV_AUX_DIG_PHY2_WR_OK 1
 #define DPRX_AUX_DIG_2_RSV_AUX_DIG_PHY2_KEEP  0xFDu
 #define DPRX_AUX_DIG_2_RSV_AUX_DIG_PHY2_FIXED 0x00u
-/* PB7.72.aux_pn_swap (RW bits 0:0): aux_pn_swap */
+/* PB7.72.aux_pn_swap (RW bits 0:0): P and N change places in the digital part */
 #define PB7_72_AUX_PN_SWAP_REG           PB7_72_REG
 #define PB7_72_AUX_PN_SWAP_MASK          0x01u
 #define PB7_72_AUX_PN_SWAP_SHIFT         0
@@ -81563,7 +83753,7 @@
 #define DPRX_AUX_DIG_3_NOWR_MASK   0x00u
 #define DPRX_AUX_DIG_3_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_3_FIXED       0x00u
-/* PB7.73.aux_clksel_auto_en (RW bits 7:7): aux_clksel_auto_en */
+/* PB7.73.aux_clksel_auto_en (RW bits 7:7): the received bit time picks the AUX clock */
 #define PB7_73_AUX_CLKSEL_AUTO_EN_REG           PB7_73_REG
 #define PB7_73_AUX_CLKSEL_AUTO_EN_MASK          0x80u
 #define PB7_73_AUX_CLKSEL_AUTO_EN_SHIFT         7
@@ -81578,7 +83768,7 @@
 #define DPRX_AUX_DIG_3_AUX_CLKSEL_AUTO_EN_WR_OK 1
 #define DPRX_AUX_DIG_3_AUX_CLKSEL_AUTO_EN_KEEP  0x7Fu
 #define DPRX_AUX_DIG_3_AUX_CLKSEL_AUTO_EN_FIXED 0x00u
-/* PB7.73.aux_new_mode (RW bits 6:6): aux_new_mode */
+/* PB7.73.aux_new_mode (RW bits 6:6): newer form of the preamble check */
 #define PB7_73_AUX_NEW_MODE_REG           PB7_73_REG
 #define PB7_73_AUX_NEW_MODE_MASK          0x40u
 #define PB7_73_AUX_NEW_MODE_SHIFT         6
@@ -81593,7 +83783,7 @@
 #define DPRX_AUX_DIG_3_AUX_NEW_MODE_WR_OK 1
 #define DPRX_AUX_DIG_3_AUX_NEW_MODE_KEEP  0xBFu
 #define DPRX_AUX_DIG_3_AUX_NEW_MODE_FIXED 0x00u
-/* PB7.73.aux_inv (RW bits 5:5): aux_inv */
+/* PB7.73.aux_inv (RW bits 5:5): received samples inverted */
 #define PB7_73_AUX_INV_REG           PB7_73_REG
 #define PB7_73_AUX_INV_MASK          0x20u
 #define PB7_73_AUX_INV_SHIFT         5
@@ -81608,7 +83798,7 @@
 #define DPRX_AUX_DIG_3_AUX_INV_WR_OK 1
 #define DPRX_AUX_DIG_3_AUX_INV_KEEP  0xDFu
 #define DPRX_AUX_DIG_3_AUX_INV_FIXED 0x00u
-/* PB7.73.rsv_aux_dig_phy3 (RW bits 4:0): rsv_aux_dig_phy3 */
+/* PB7.73.rsv_aux_dig_phy3 (RW bits 4:0): spare bits */
 #define PB7_73_RSV_AUX_DIG_PHY3_REG           PB7_73_REG
 #define PB7_73_RSV_AUX_DIG_PHY3_MASK          0x1Fu
 #define PB7_73_RSV_AUX_DIG_PHY3_SHIFT         0
@@ -81635,7 +83825,7 @@
 #define DPRX_AUX_DIG_4_NOWR_MASK   0x00u
 #define DPRX_AUX_DIG_4_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_4_FIXED       0x00u
-/* PB7.74.rsv_aux_dig_phy4 (RW bits 7:5): rsv_aux_dig_phy4 */
+/* PB7.74.rsv_aux_dig_phy4 (RW bits 7:5): spare bits */
 #define PB7_74_RSV_AUX_DIG_PHY4_REG           PB7_74_REG
 #define PB7_74_RSV_AUX_DIG_PHY4_MASK          0xE0u
 #define PB7_74_RSV_AUX_DIG_PHY4_SHIFT         5
@@ -81650,7 +83840,10 @@
 #define DPRX_AUX_DIG_4_RSV_AUX_DIG_PHY4_WR_OK 1
 #define DPRX_AUX_DIG_4_RSV_AUX_DIG_PHY4_KEEP  0x1Fu
 #define DPRX_AUX_DIG_4_RSV_AUX_DIG_PHY4_FIXED 0x00u
-/* PB7.74.pcharge_num (RW bits 4:0): pcharge_num */
+/*
+ * PB7.74.pcharge_num (RW bits 4:0): edges of the precharge pattern before the receiver looks for
+ * the preamble
+ */
 #define PB7_74_PCHARGE_NUM_REG           PB7_74_REG
 #define PB7_74_PCHARGE_NUM_MASK          0x1Fu
 #define PB7_74_PCHARGE_NUM_SHIFT         0
@@ -81677,7 +83870,7 @@
 #define DPRX_AUX_DIG_5_NOWR_MASK   0x00u
 #define DPRX_AUX_DIG_5_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_5_FIXED       0x00u
-/* PB7.75.ave_man_en (RW bits 7:7): ave_man_en */
+/* PB7.75.ave_man_en (RW bits 7:7): half bit time by hand (0 = measured) */
 #define PB7_75_AVE_MAN_EN_REG           PB7_75_REG
 #define PB7_75_AVE_MAN_EN_MASK          0x80u
 #define PB7_75_AVE_MAN_EN_SHIFT         7
@@ -81692,7 +83885,10 @@
 #define DPRX_AUX_DIG_5_AVE_MAN_EN_WR_OK 1
 #define DPRX_AUX_DIG_5_AVE_MAN_EN_KEEP  0x7Fu
 #define DPRX_AUX_DIG_5_AVE_MAN_EN_FIXED 0x00u
-/* PB7.75.ave_num (RW bits 6:0): ave_num */
+/*
+ * PB7.75.ave_num (RW bits 6:0): half bit time by hand, in AUX clocks (belief: from its value, half
+ * of 27 MHz x 1 us)
+ */
 #define PB7_75_AVE_NUM_REG           PB7_75_REG
 #define PB7_75_AVE_NUM_MASK          0x7Fu
 #define PB7_75_AVE_NUM_SHIFT         0
@@ -81719,7 +83915,7 @@
 #define DPRX_AUX_DIG_6_NOWR_MASK   0x00u
 #define DPRX_AUX_DIG_6_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_6_FIXED       0x00u
-/* PB7.76.aux_sdm_en (RW bits 7:7): aux_sdm_en */
+/* PB7.76.aux_sdm_en (RW bits 7:7): clock drift corrected at the end of the preamble */
 #define PB7_76_AUX_SDM_EN_REG           PB7_76_REG
 #define PB7_76_AUX_SDM_EN_MASK          0x80u
 #define PB7_76_AUX_SDM_EN_SHIFT         7
@@ -81734,7 +83930,7 @@
 #define DPRX_AUX_DIG_6_AUX_SDM_EN_WR_OK 1
 #define DPRX_AUX_DIG_6_AUX_SDM_EN_KEEP  0x7Fu
 #define DPRX_AUX_DIG_6_AUX_SDM_EN_FIXED 0x00u
-/* PB7.76.sync_cnt_mode (RW bits 6:6): sync_cnt_mode */
+/* PB7.76.sync_cnt_mode (RW bits 6:6): average rounded (0 = cut) */
 #define PB7_76_SYNC_CNT_MODE_REG           PB7_76_REG
 #define PB7_76_SYNC_CNT_MODE_MASK          0x40u
 #define PB7_76_SYNC_CNT_MODE_SHIFT         6
@@ -81749,7 +83945,7 @@
 #define DPRX_AUX_DIG_6_SYNC_CNT_MODE_WR_OK 1
 #define DPRX_AUX_DIG_6_SYNC_CNT_MODE_KEEP  0xBFu
 #define DPRX_AUX_DIG_6_SYNC_CNT_MODE_FIXED 0x00u
-/* PB7.76.rsv_aux_dig_phy6 (RW bits 5:0): rsv_aux_dig_phy6 */
+/* PB7.76.rsv_aux_dig_phy6 (RW bits 5:0): spare bits */
 #define PB7_76_RSV_AUX_DIG_PHY6_REG           PB7_76_REG
 #define PB7_76_RSV_AUX_DIG_PHY6_MASK          0x3Fu
 #define PB7_76_RSV_AUX_DIG_PHY6_SHIFT         0
@@ -81776,7 +83972,7 @@
 #define DPRX_AUX_DIG_7_NOWR_MASK   0x40u
 #define DPRX_AUX_DIG_7_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_7_FIXED       0x00u
-/* PB7.77.aux_phy_int_en (RW bits 7:7): aux_phy_int_en */
+/* PB7.77.aux_phy_int_en (RW bits 7:7): interrupt on activity of the AUX line */
 #define PB7_77_AUX_PHY_INT_EN_REG           PB7_77_REG
 #define PB7_77_AUX_PHY_INT_EN_MASK          0x80u
 #define PB7_77_AUX_PHY_INT_EN_SHIFT         7
@@ -81791,7 +83987,7 @@
 #define DPRX_AUX_DIG_7_AUX_PHY_INT_EN_WR_OK 1
 #define DPRX_AUX_DIG_7_AUX_PHY_INT_EN_KEEP  0x3Fu
 #define DPRX_AUX_DIG_7_AUX_PHY_INT_EN_FIXED 0x00u
-/* PB7.77.aux_phy_int (RO bits 6:6): aux_phy_int */
+/* PB7.77.aux_phy_int (RO bits 6:6): activity seen on the AUX line */
 #define PB7_77_AUX_PHY_INT_REG           PB7_77_REG
 #define PB7_77_AUX_PHY_INT_MASK          0x40u
 #define PB7_77_AUX_PHY_INT_SHIFT         6
@@ -81800,7 +83996,7 @@
 #define DPRX_AUX_DIG_7_AUX_PHY_INT_MASK  0x40u
 #define DPRX_AUX_DIG_7_AUX_PHY_INT_SHIFT 6
 #define DPRX_AUX_DIG_7_AUX_PHY_INT_WIDTH 1
-/* PB7.77.rsv_aux_dig_phy7 (RW bits 5:0): rsv_aux_dig_phy7 */
+/* PB7.77.rsv_aux_dig_phy7 (RW bits 5:0): spare bits */
 #define PB7_77_RSV_AUX_DIG_PHY7_REG           PB7_77_REG
 #define PB7_77_RSV_AUX_DIG_PHY7_MASK          0x3Fu
 #define PB7_77_RSV_AUX_DIG_PHY7_SHIFT         0
@@ -81842,7 +84038,7 @@
 #define DPRX_AUX_DIG_8_AUX_PHY_TEST_SEL_WR_OK 1
 #define DPRX_AUX_DIG_8_AUX_PHY_TEST_SEL_KEEP  0x7Fu
 #define DPRX_AUX_DIG_8_AUX_PHY_TEST_SEL_FIXED 0x00u
-/* PB7.78.aux_d2_en (RW bits 6:6): aux_d2_en */
+/* PB7.78.aux_d2_en (RW bits 6:6): data taken from the other sample, inverted */
 #define PB7_78_AUX_D2_EN_REG           PB7_78_REG
 #define PB7_78_AUX_D2_EN_MASK          0x40u
 #define PB7_78_AUX_D2_EN_SHIFT         6
@@ -81857,7 +84053,7 @@
 #define DPRX_AUX_DIG_8_AUX_D2_EN_WR_OK 1
 #define DPRX_AUX_DIG_8_AUX_D2_EN_KEEP  0xBFu
 #define DPRX_AUX_DIG_8_AUX_D2_EN_FIXED 0x00u
-/* PB7.78.ehandle_en (RW bits 5:5): ehandle_en */
+/* PB7.78.ehandle_en (RW bits 5:5): an idle line ends the data */
 #define PB7_78_EHANDLE_EN_REG           PB7_78_REG
 #define PB7_78_EHANDLE_EN_MASK          0x20u
 #define PB7_78_EHANDLE_EN_SHIFT         5
@@ -81872,7 +84068,7 @@
 #define DPRX_AUX_DIG_8_EHANDLE_EN_WR_OK 1
 #define DPRX_AUX_DIG_8_EHANDLE_EN_KEEP  0xDFu
 #define DPRX_AUX_DIG_8_EHANDLE_EN_FIXED 0x00u
-/* PB7.78.sync1_wo_idle (RW bits 4:4): sync1_wo_idle */
+/* PB7.78.sync1_wo_idle (RW bits 4:4): an idle line does not end the preamble */
 #define PB7_78_SYNC1_WO_IDLE_REG           PB7_78_REG
 #define PB7_78_SYNC1_WO_IDLE_MASK          0x10u
 #define PB7_78_SYNC1_WO_IDLE_SHIFT         4
@@ -81887,7 +84083,7 @@
 #define DPRX_AUX_DIG_8_SYNC1_WO_IDLE_WR_OK 1
 #define DPRX_AUX_DIG_8_SYNC1_WO_IDLE_KEEP  0xEFu
 #define DPRX_AUX_DIG_8_SYNC1_WO_IDLE_FIXED 0x00u
-/* PB7.78.ehandle_man_dis (RW bits 3:3): ehandle_man_dis */
+/* PB7.78.ehandle_man_dis (RW bits 3:3): coding errors not checked */
 #define PB7_78_EHANDLE_MAN_DIS_REG           PB7_78_REG
 #define PB7_78_EHANDLE_MAN_DIS_MASK          0x08u
 #define PB7_78_EHANDLE_MAN_DIS_SHIFT         3
@@ -81902,7 +84098,7 @@
 #define DPRX_AUX_DIG_8_EHANDLE_MAN_DIS_WR_OK 1
 #define DPRX_AUX_DIG_8_EHANDLE_MAN_DIS_KEEP  0xF7u
 #define DPRX_AUX_DIG_8_EHANDLE_MAN_DIS_FIXED 0x00u
-/* PB7.78.ehandle_stop_dis (RW bits 2:2): ehandle_stop_dis */
+/* PB7.78.ehandle_stop_dis (RW bits 2:2): errors of the stop pattern not handled */
 #define PB7_78_EHANDLE_STOP_DIS_REG           PB7_78_REG
 #define PB7_78_EHANDLE_STOP_DIS_MASK          0x04u
 #define PB7_78_EHANDLE_STOP_DIS_SHIFT         2
@@ -81917,7 +84113,7 @@
 #define DPRX_AUX_DIG_8_EHANDLE_STOP_DIS_WR_OK 1
 #define DPRX_AUX_DIG_8_EHANDLE_STOP_DIS_KEEP  0xFBu
 #define DPRX_AUX_DIG_8_EHANDLE_STOP_DIS_FIXED 0x00u
-/* PB7.78.ehandle_syncend_dis (RW bits 1:1): ehandle_syncend_dis */
+/* PB7.78.ehandle_syncend_dis (RW bits 1:1): errors at the end of the preamble not handled */
 #define PB7_78_EHANDLE_SYNCEND_DIS_REG           PB7_78_REG
 #define PB7_78_EHANDLE_SYNCEND_DIS_MASK          0x02u
 #define PB7_78_EHANDLE_SYNCEND_DIS_SHIFT         1
@@ -81932,7 +84128,7 @@
 #define DPRX_AUX_DIG_8_EHANDLE_SYNCEND_DIS_WR_OK 1
 #define DPRX_AUX_DIG_8_EHANDLE_SYNCEND_DIS_KEEP  0xFDu
 #define DPRX_AUX_DIG_8_EHANDLE_SYNCEND_DIS_FIXED 0x00u
-/* PB7.78.ehandle_8x_dis (RW bits 0:0): ehandle_8x_dis */
+/* PB7.78.ehandle_8x_dis (RW bits 0:0): messages that are not whole bytes not handled */
 #define PB7_78_EHANDLE_8X_DIS_REG           PB7_78_REG
 #define PB7_78_EHANDLE_8X_DIS_MASK          0x01u
 #define PB7_78_EHANDLE_8X_DIS_SHIFT         0
@@ -81959,7 +84155,7 @@
 #define DPRX_AUX_DIG_9_NOWR_MASK   0x0Fu
 #define DPRX_AUX_DIG_9_W1C_MASK    0x00u
 #define DPRX_AUX_DIG_9_FIXED       0x00u
-/* PB7.79.single_end_mode (RW bits 7:7): single_end_mode */
+/* PB7.79.single_end_mode (RW bits 7:7): digital part takes the single-ended input */
 #define PB7_79_SINGLE_END_MODE_REG           PB7_79_REG
 #define PB7_79_SINGLE_END_MODE_MASK          0x80u
 #define PB7_79_SINGLE_END_MODE_SHIFT         7
@@ -81974,7 +84170,7 @@
 #define DPRX_AUX_DIG_9_SINGLE_END_MODE_WR_OK 1
 #define DPRX_AUX_DIG_9_SINGLE_END_MODE_KEEP  0x70u
 #define DPRX_AUX_DIG_9_SINGLE_END_MODE_FIXED 0x00u
-/* PB7.79.sync0_avoid_lock (RW bits 6:6): sync0_avoid_lock */
+/* PB7.79.sync0_avoid_lock (RW bits 6:6): two lows in the first preamble state end it */
 #define PB7_79_SYNC0_AVOID_LOCK_REG           PB7_79_REG
 #define PB7_79_SYNC0_AVOID_LOCK_MASK          0x40u
 #define PB7_79_SYNC0_AVOID_LOCK_SHIFT         6
@@ -81989,7 +84185,7 @@
 #define DPRX_AUX_DIG_9_SYNC0_AVOID_LOCK_WR_OK 1
 #define DPRX_AUX_DIG_9_SYNC0_AVOID_LOCK_KEEP  0xB0u
 #define DPRX_AUX_DIG_9_SYNC0_AVOID_LOCK_FIXED 0x00u
-/* PB7.79.force_aux_out (RW bits 5:5): force_aux_out */
+/* PB7.79.force_aux_out (RW bits 5:5): output driven by hand */
 #define PB7_79_FORCE_AUX_OUT_REG           PB7_79_REG
 #define PB7_79_FORCE_AUX_OUT_MASK          0x20u
 #define PB7_79_FORCE_AUX_OUT_SHIFT         5
@@ -82004,7 +84200,7 @@
 #define DPRX_AUX_DIG_9_FORCE_AUX_OUT_WR_OK 1
 #define DPRX_AUX_DIG_9_FORCE_AUX_OUT_KEEP  0xD0u
 #define DPRX_AUX_DIG_9_FORCE_AUX_OUT_FIXED 0x00u
-/* PB7.79.force_data (RW bits 4:4): force_data */
+/* PB7.79.force_data (RW bits 4:4): level of the output driven by hand */
 #define PB7_79_FORCE_DATA_REG           PB7_79_REG
 #define PB7_79_FORCE_DATA_MASK          0x10u
 #define PB7_79_FORCE_DATA_SHIFT         4
@@ -82019,7 +84215,7 @@
 #define DPRX_AUX_DIG_9_FORCE_DATA_WR_OK 1
 #define DPRX_AUX_DIG_9_FORCE_DATA_KEEP  0xE0u
 #define DPRX_AUX_DIG_9_FORCE_DATA_FIXED 0x00u
-/* PB7.79.man_error (RO bits 3:3): man_error */
+/* PB7.79.man_error (RO bits 3:3): coding error seen */
 #define PB7_79_MAN_ERROR_REG           PB7_79_REG
 #define PB7_79_MAN_ERROR_MASK          0x08u
 #define PB7_79_MAN_ERROR_SHIFT         3
@@ -82028,7 +84224,7 @@
 #define DPRX_AUX_DIG_9_MAN_ERROR_MASK  0x08u
 #define DPRX_AUX_DIG_9_MAN_ERROR_SHIFT 3
 #define DPRX_AUX_DIG_9_MAN_ERROR_WIDTH 1
-/* PB7.79.stop_error (RO bits 2:2): stop_error */
+/* PB7.79.stop_error (RO bits 2:2): error of the stop pattern seen */
 #define PB7_79_STOP_ERROR_REG           PB7_79_REG
 #define PB7_79_STOP_ERROR_MASK          0x04u
 #define PB7_79_STOP_ERROR_SHIFT         2
@@ -82037,7 +84233,7 @@
 #define DPRX_AUX_DIG_9_STOP_ERROR_MASK  0x04u
 #define DPRX_AUX_DIG_9_STOP_ERROR_SHIFT 2
 #define DPRX_AUX_DIG_9_STOP_ERROR_WIDTH 1
-/* PB7.79.syncend_error (RO bits 1:1): syncend_error */
+/* PB7.79.syncend_error (RO bits 1:1): error at the end of the preamble seen */
 #define PB7_79_SYNCEND_ERROR_REG           PB7_79_REG
 #define PB7_79_SYNCEND_ERROR_MASK          0x02u
 #define PB7_79_SYNCEND_ERROR_SHIFT         1
@@ -82046,7 +84242,7 @@
 #define DPRX_AUX_DIG_9_SYNCEND_ERROR_MASK  0x02u
 #define DPRX_AUX_DIG_9_SYNCEND_ERROR_SHIFT 1
 #define DPRX_AUX_DIG_9_SYNCEND_ERROR_WIDTH 1
-/* PB7.79.data_8x_error (RO bits 0:0): data_8x_error */
+/* PB7.79.data_8x_error (RO bits 0:0): message that is not whole bytes seen */
 #define PB7_79_DATA_8X_ERROR_REG           PB7_79_REG
 #define PB7_79_DATA_8X_ERROR_MASK          0x01u
 #define PB7_79_DATA_8X_ERROR_SHIFT         0
@@ -82133,7 +84329,7 @@
 #define DPRX_AUX_NA_TIMEOUT_NOWR_MASK   0x00u
 #define DPRX_AUX_NA_TIMEOUT_W1C_MASK    0x00u
 #define DPRX_AUX_NA_TIMEOUT_FIXED       0x00u
-/* PB7.A2.aux_rsv2 (RW bits 7:6): aux_rsv2 */
+/* PB7.A2.aux_rsv2 (RW bits 7:6): spare bits */
 #define PB7_A2_AUX_RSV2_REG                PB7_A2_REG
 #define PB7_A2_AUX_RSV2_MASK               0xC0u
 #define PB7_A2_AUX_RSV2_SHIFT              6
@@ -82148,7 +84344,7 @@
 #define DPRX_AUX_NA_TIMEOUT_AUX_RSV2_WR_OK 1
 #define DPRX_AUX_NA_TIMEOUT_AUX_RSV2_KEEP  0x3Fu
 #define DPRX_AUX_NA_TIMEOUT_AUX_RSV2_FIXED 0x00u
-/* PB7.A2.timeout_target_na (RW bits 5:0): timeout_target_na */
+/* PB7.A2.timeout_target_na (RW bits 5:0): reply timeout of native AUX requests, unit not known */
 #define PB7_A2_TIMEOUT_TARGET_NA_REG                PB7_A2_REG
 #define PB7_A2_TIMEOUT_TARGET_NA_MASK               0x3Fu
 #define PB7_A2_TIMEOUT_TARGET_NA_SHIFT              0
@@ -82175,7 +84371,10 @@
 #define DPRX_AUX_CLK_DIV_NOWR_MASK   0x30u
 #define DPRX_AUX_CLK_DIV_W1C_MASK    0x00u
 #define DPRX_AUX_CLK_DIV_FIXED       0x00u
-/* PB7.B0.act_handle_auto_en (RW bits 7:7): act_handle_auto_en */
+/*
+ * PB7.B0.act_handle_auto_en (RW bits 7:7): hardware handles the allocation change of the payload
+ * table
+ */
 #define PB7_B0_ACT_HANDLE_AUTO_EN_REG             PB7_B0_REG
 #define PB7_B0_ACT_HANDLE_AUTO_EN_MASK            0x80u
 #define PB7_B0_ACT_HANDLE_AUTO_EN_SHIFT           7
@@ -82190,7 +84389,7 @@
 #define DPRX_AUX_CLK_DIV_ACT_HANDLE_AUTO_EN_WR_OK 1
 #define DPRX_AUX_CLK_DIV_ACT_HANDLE_AUTO_EN_KEEP  0x4Fu
 #define DPRX_AUX_CLK_DIV_ACT_HANDLE_AUTO_EN_FIXED 0x00u
-/* PB7.B0.clear_payload_id_table (RW bits 6:6): clear_payload_id_table */
+/* PB7.B0.clear_payload_id_table (RW bits 6:6): payload table cleared */
 #define PB7_B0_CLEAR_PAYLOAD_ID_TABLE_REG             PB7_B0_REG
 #define PB7_B0_CLEAR_PAYLOAD_ID_TABLE_MASK            0x40u
 #define PB7_B0_CLEAR_PAYLOAD_ID_TABLE_SHIFT           6
@@ -82736,7 +84935,7 @@
 #define DPRX_DPCD_MATCH3_HI_NOWR_MASK   0x00u
 #define DPRX_DPCD_MATCH3_HI_W1C_MASK    0x00u
 #define DPRX_DPCD_MATCH3_HI_FIXED       0x00u
-/* PB7.BD.dpcd_addr3_wildcard (RW bits 7:4): dpcd_addr3_wildcard */
+/* PB7.BD.dpcd_addr3_wildcard (RW bits 7:4): bit n: nibble n of the address matches anything */
 #define PB7_BD_DPCD_ADDR3_WILDCARD_REG                PB7_BD_REG
 #define PB7_BD_DPCD_ADDR3_WILDCARD_MASK               0xF0u
 #define PB7_BD_DPCD_ADDR3_WILDCARD_SHIFT              4
@@ -82751,7 +84950,7 @@
 #define DPRX_DPCD_MATCH3_HI_DPCD_ADDR3_WILDCARD_WR_OK 1
 #define DPRX_DPCD_MATCH3_HI_DPCD_ADDR3_WILDCARD_KEEP  0x0Fu
 #define DPRX_DPCD_MATCH3_HI_DPCD_ADDR3_WILDCARD_FIXED 0x00u
-/* PB7.BD.dpcd_addr3 (RW bits 3:0): dpcd_addr3 */
+/* PB7.BD.dpcd_addr3 (RW bits 3:0): DPCD address 3 to watch, bits 19:16 */
 #define PB7_BD_DPCD_ADDR3_REG                PB7_BD_REG
 #define PB7_BD_DPCD_ADDR3_MASK               0x0Fu
 #define PB7_BD_DPCD_ADDR3_SHIFT              0
@@ -82778,7 +84977,7 @@
 #define DPRX_DPCD_MATCH3_MID_NOWR_MASK   0x00u
 #define DPRX_DPCD_MATCH3_MID_W1C_MASK    0x00u
 #define DPRX_DPCD_MATCH3_MID_FIXED       0x00u
-/* PB7.BE.dpcd_addr3 (RW bits 7:0): dpcd_addr3 */
+/* PB7.BE.dpcd_addr3 (RW bits 7:0): DPCD address 3 to watch, bits 15:8 */
 #define PB7_BE_DPCD_ADDR3_REG                 PB7_BE_REG
 #define PB7_BE_DPCD_ADDR3_MASK                0xFFu
 #define PB7_BE_DPCD_ADDR3_SHIFT               0
@@ -82805,7 +85004,7 @@
 #define DPRX_DPCD_MATCH3_LO_NOWR_MASK   0x00u
 #define DPRX_DPCD_MATCH3_LO_W1C_MASK    0x00u
 #define DPRX_DPCD_MATCH3_LO_FIXED       0x00u
-/* PB7.BF.dpcd_addr3 (RW bits 7:0): dpcd_addr3 */
+/* PB7.BF.dpcd_addr3 (RW bits 7:0): DPCD address 3 to watch, bits 7:0 */
 #define PB7_BF_DPCD_ADDR3_REG                PB7_BF_REG
 #define PB7_BF_DPCD_ADDR3_MASK               0xFFu
 #define PB7_BF_DPCD_ADDR3_SHIFT              0
@@ -82832,7 +85031,7 @@
 #define DPRX_DPCD_CTRL_NOWR_MASK   0x0Cu
 #define DPRX_DPCD_CTRL_W1C_MASK    0x00u
 #define DPRX_DPCD_CTRL_FIXED       0x00u
-/* PB7.C0.aux_reset (RW bits 7:7): aux_reset */
+/* PB7.C0.aux_reset (RW bits 7:7): AUX block held in reset */
 #define PB7_C0_AUX_RESET_REG           PB7_C0_REG
 #define PB7_C0_AUX_RESET_MASK          0x80u
 #define PB7_C0_AUX_RESET_SHIFT         7
@@ -82847,7 +85046,7 @@
 #define DPRX_DPCD_CTRL_AUX_RESET_WR_OK 1
 #define DPRX_DPCD_CTRL_AUX_RESET_KEEP  0x73u
 #define DPRX_DPCD_CTRL_AUX_RESET_FIXED 0x00u
-/* PB7.C0.rx_msg_reset (RW bits 6:6): rx_msg_reset */
+/* PB7.C0.rx_msg_reset (RW bits 6:6): message block held in reset */
 #define PB7_C0_RX_MSG_RESET_REG           PB7_C0_REG
 #define PB7_C0_RX_MSG_RESET_MASK          0x40u
 #define PB7_C0_RX_MSG_RESET_SHIFT         6
@@ -82862,7 +85061,7 @@
 #define DPRX_DPCD_CTRL_RX_MSG_RESET_WR_OK 1
 #define DPRX_DPCD_CTRL_RX_MSG_RESET_KEEP  0xB3u
 #define DPRX_DPCD_CTRL_RX_MSG_RESET_FIXED 0x00u
-/* PB7.C0.dpcd_reset (RW bits 5:5): dpcd_reset */
+/* PB7.C0.dpcd_reset (RW bits 5:5): DPCD memory held in reset */
 #define PB7_C0_DPCD_RESET_REG           PB7_C0_REG
 #define PB7_C0_DPCD_RESET_MASK          0x20u
 #define PB7_C0_DPCD_RESET_SHIFT         5
@@ -82877,7 +85076,7 @@
 #define DPRX_DPCD_CTRL_DPCD_RESET_WR_OK 1
 #define DPRX_DPCD_CTRL_DPCD_RESET_KEEP  0xD3u
 #define DPRX_DPCD_CTRL_DPCD_RESET_FIXED 0x00u
-/* PB7.C0.disable_aux_clk_gating (RW bits 4:4): disable_aux_clk_gating */
+/* PB7.C0.disable_aux_clk_gating (RW bits 4:4): AUX clock stopped */
 #define PB7_C0_DISABLE_AUX_CLK_GATING_REG           PB7_C0_REG
 #define PB7_C0_DISABLE_AUX_CLK_GATING_MASK          0x10u
 #define PB7_C0_DISABLE_AUX_CLK_GATING_SHIFT         4
@@ -82901,7 +85100,7 @@
 #define DPRX_DPCD_CTRL_RSV3_3_MASK  0x08u
 #define DPRX_DPCD_CTRL_RSV3_3_SHIFT 3
 #define DPRX_DPCD_CTRL_RSV3_3_WIDTH 1
-/* PB7.C0.iic_native_insert (RO bits 2:2): iic_native_insert */
+/* PB7.C0.iic_native_insert (RO bits 2:2): a native request came between the parts of an I2C one */
 #define PB7_C0_IIC_NATIVE_INSERT_REG           PB7_C0_REG
 #define PB7_C0_IIC_NATIVE_INSERT_MASK          0x04u
 #define PB7_C0_IIC_NATIVE_INSERT_SHIFT         2
@@ -82910,7 +85109,7 @@
 #define DPRX_DPCD_CTRL_IIC_NATIVE_INSERT_MASK  0x04u
 #define DPRX_DPCD_CTRL_IIC_NATIVE_INSERT_SHIFT 2
 #define DPRX_DPCD_CTRL_IIC_NATIVE_INSERT_WIDTH 1
-/* PB7.C0.aux_data_fifo_sel (RW bits 1:1): aux_data_fifo_sel */
+/* PB7.C0.aux_data_fifo_sel (RW bits 1:1): FIFO the firmware sees: 1 = I2C, 0 = native */
 #define PB7_C0_AUX_DATA_FIFO_SEL_REG           PB7_C0_REG
 #define PB7_C0_AUX_DATA_FIFO_SEL_MASK          0x02u
 #define PB7_C0_AUX_DATA_FIFO_SEL_SHIFT         1
@@ -83093,7 +85292,7 @@
 #define DPRX_FAKE_LT_FAKE_LT_EN_WR_OK 1
 #define DPRX_FAKE_LT_FAKE_LT_EN_KEEP  0x0Fu
 #define DPRX_FAKE_LT_FAKE_LT_EN_FIXED 0x00u
-/* PB7.C6.flt_swing (RW bits 3:2): flt_swing */
+/* PB7.C6.flt_swing (RW bits 3:2): swing level the hardware training asks for */
 #define PB7_C6_FLT_SWING_REG         PB7_C6_REG
 #define PB7_C6_FLT_SWING_MASK        0x0Cu
 #define PB7_C6_FLT_SWING_SHIFT       2
@@ -83108,7 +85307,7 @@
 #define DPRX_FAKE_LT_FLT_SWING_WR_OK 1
 #define DPRX_FAKE_LT_FLT_SWING_KEEP  0x13u
 #define DPRX_FAKE_LT_FLT_SWING_FIXED 0x00u
-/* PB7.C6.flt_prem (RW bits 1:0): flt_prem */
+/* PB7.C6.flt_prem (RW bits 1:0): pre-emphasis level the hardware training asks for */
 #define PB7_C6_FLT_PREM_REG         PB7_C6_REG
 #define PB7_C6_FLT_PREM_MASK        0x03u
 #define PB7_C6_FLT_PREM_SHIFT       0
@@ -83216,7 +85415,7 @@
 #define DPRX_AUX_MODE_DP_AUX_FORCE_DEFER_EN_WR_OK 1
 #define DPRX_AUX_MODE_DP_AUX_FORCE_DEFER_EN_KEEP  0x0Fu
 #define DPRX_AUX_MODE_DP_AUX_FORCE_DEFER_EN_FIXED 0x00u
-/* PB7.D0.error_rst_fsm_en (RW bits 3:3): error_rst_fsm_en */
+/* PB7.D0.error_rst_fsm_en (RW bits 3:3): a receive error resets the AUX state machine */
 #define PB7_D0_ERROR_RST_FSM_EN_REG          PB7_D0_REG
 #define PB7_D0_ERROR_RST_FSM_EN_MASK         0x08u
 #define PB7_D0_ERROR_RST_FSM_EN_SHIFT        3
@@ -83231,7 +85430,7 @@
 #define DPRX_AUX_MODE_ERROR_RST_FSM_EN_WR_OK 1
 #define DPRX_AUX_MODE_ERROR_RST_FSM_EN_KEEP  0x17u
 #define DPRX_AUX_MODE_ERROR_RST_FSM_EN_FIXED 0x00u
-/* PB7.D0.dp_link_trans_en (RW bits 2:2): dp_link_trans_en */
+/* PB7.D0.dp_link_trans_en (RW bits 2:2): link training by the hardware, with the switch in B7C6 */
 #define PB7_D0_DP_LINK_TRANS_EN_REG          PB7_D0_REG
 #define PB7_D0_DP_LINK_TRANS_EN_MASK         0x04u
 #define PB7_D0_DP_LINK_TRANS_EN_SHIFT        2
@@ -83291,7 +85490,7 @@
 #define DPRX_AUX_I2C_CFG_NOWR_MASK   0x00u
 #define DPRX_AUX_I2C_CFG_W1C_MASK    0x00u
 #define DPRX_AUX_I2C_CFG_FIXED       0x00u
-/* PB7.D1.iic_ck_prd (RW bits 7:4): iic_ck_prd */
+/* PB7.D1.iic_ck_prd (RW bits 7:4): I2C clock period: (value + 1) x 16 AUX clocks */
 #define PB7_D1_IIC_CK_PRD_REG             PB7_D1_REG
 #define PB7_D1_IIC_CK_PRD_MASK            0xF0u
 #define PB7_D1_IIC_CK_PRD_SHIFT           4
@@ -83306,7 +85505,7 @@
 #define DPRX_AUX_I2C_CFG_IIC_CK_PRD_WR_OK 1
 #define DPRX_AUX_I2C_CFG_IIC_CK_PRD_KEEP  0x0Fu
 #define DPRX_AUX_I2C_CFG_IIC_CK_PRD_FIXED 0x00u
-/* PB7.D1.ign_rx_error (RW bits 3:3): ign_rx_error */
+/* PB7.D1.ign_rx_error (RW bits 3:3): receive errors ignored */
 #define PB7_D1_IGN_RX_ERROR_REG             PB7_D1_REG
 #define PB7_D1_IGN_RX_ERROR_MASK            0x08u
 #define PB7_D1_IGN_RX_ERROR_SHIFT           3
@@ -83321,7 +85520,9 @@
 #define DPRX_AUX_I2C_CFG_IGN_RX_ERROR_WR_OK 1
 #define DPRX_AUX_I2C_CFG_IGN_RX_ERROR_KEEP  0xF7u
 #define DPRX_AUX_I2C_CFG_IGN_RX_ERROR_FIXED 0x00u
-/* PB7.D1.iic_halt_md (RW bits 2:2): iic_halt_md */
+/*
+ * PB7.D1.iic_halt_md (RW bits 2:2): I2C stops after the AUX reply and goes on with the next request
+ */
 #define PB7_D1_IIC_HALT_MD_REG             PB7_D1_REG
 #define PB7_D1_IIC_HALT_MD_MASK            0x04u
 #define PB7_D1_IIC_HALT_MD_SHIFT           2
@@ -83336,7 +85537,10 @@
 #define DPRX_AUX_I2C_CFG_IIC_HALT_MD_WR_OK 1
 #define DPRX_AUX_I2C_CFG_IIC_HALT_MD_KEEP  0xFBu
 #define DPRX_AUX_I2C_CFG_IIC_HALT_MD_FIXED 0x00u
-/* PB7.D1.dp_iicrd_new (RW bits 1:1): dp_iicrd_new */
+/*
+ * PB7.D1.dp_iicrd_new (RW bits 1:1): a repeated read without the middle-of-transaction bit is a new
+ * read (0 = a status request)
+ */
 #define PB7_D1_DP_IICRD_NEW_REG             PB7_D1_REG
 #define PB7_D1_DP_IICRD_NEW_MASK            0x02u
 #define PB7_D1_DP_IICRD_NEW_SHIFT           1
@@ -83351,7 +85555,7 @@
 #define DPRX_AUX_I2C_CFG_DP_IICRD_NEW_WR_OK 1
 #define DPRX_AUX_I2C_CFG_DP_IICRD_NEW_KEEP  0xFDu
 #define DPRX_AUX_I2C_CFG_DP_IICRD_NEW_FIXED 0x00u
-/* PB7.D1.dp_mcuiic_en (RW bits 0:0): dp_mcuiic_en */
+/* PB7.D1.dp_mcuiic_en (RW bits 0:0): the firmware answers I2C requests */
 #define PB7_D1_DP_MCUIIC_EN_REG             PB7_D1_REG
 #define PB7_D1_DP_MCUIIC_EN_MASK            0x01u
 #define PB7_D1_DP_MCUIIC_EN_SHIFT           0
@@ -83609,7 +85813,7 @@
 #define DPRX_AUX_FIFO_CTRL_RSV7_6_MASK  0xC0u
 #define DPRX_AUX_FIFO_CTRL_RSV7_6_SHIFT 6
 #define DPRX_AUX_FIFO_CTRL_RSV7_6_WIDTH 2
-/* PB7.DA.dpcd20x_auto_clr_en (RW bits 5:5): dpcd20x_auto_clr_en */
+/* PB7.DA.dpcd20x_auto_clr_en (RW bits 5:5): lane status cleared when the source starts pattern 1 */
 #define PB7_DA_DPCD20X_AUTO_CLR_EN_REG               PB7_DA_REG
 #define PB7_DA_DPCD20X_AUTO_CLR_EN_MASK              0x20u
 #define PB7_DA_DPCD20X_AUTO_CLR_EN_SHIFT             5
@@ -83624,7 +85828,7 @@
 #define DPRX_AUX_FIFO_CTRL_DPCD20X_AUTO_CLR_EN_WR_OK 1
 #define DPRX_AUX_FIFO_CTRL_DPCD20X_AUTO_CLR_EN_KEEP  0x0Fu
 #define DPRX_AUX_FIFO_CTRL_DPCD20X_AUTO_CLR_EN_FIXED 0x00u
-/* PB7.DA.iic_slave_add_int (RO bits 4:4): iic_slave_add_int */
+/* PB7.DA.iic_slave_add_int (RO bits 4:4): I2C address seen */
 #define PB7_DA_IIC_SLAVE_ADD_INT_REG               PB7_DA_REG
 #define PB7_DA_IIC_SLAVE_ADD_INT_MASK              0x10u
 #define PB7_DA_IIC_SLAVE_ADD_INT_SHIFT             4
@@ -83633,7 +85837,9 @@
 #define DPRX_AUX_FIFO_CTRL_IIC_SLAVE_ADD_INT_MASK  0x10u
 #define DPRX_AUX_FIFO_CTRL_IIC_SLAVE_ADD_INT_SHIFT 4
 #define DPRX_AUX_FIFO_CTRL_IIC_SLAVE_ADD_INT_WIDTH 1
-/* PB7.DA.scl_rate_chg (RW bits 3:3): scl_rate_chg */
+/*
+ * PB7.DA.scl_rate_chg (RW bits 3:3): I2C timing for the crystal clock (0 = for the other AUX clock)
+ */
 #define PB7_DA_SCL_RATE_CHG_REG               PB7_DA_REG
 #define PB7_DA_SCL_RATE_CHG_MASK              0x08u
 #define PB7_DA_SCL_RATE_CHG_SHIFT             3
@@ -83648,7 +85854,10 @@
 #define DPRX_AUX_FIFO_CTRL_SCL_RATE_CHG_WR_OK 1
 #define DPRX_AUX_FIFO_CTRL_SCL_RATE_CHG_KEEP  0x27u
 #define DPRX_AUX_FIFO_CTRL_SCL_RATE_CHG_FIXED 0x00u
-/* PB7.DA.wrhdcp_int_en (RW bits 2:2): wrhdcp_int_en */
+/*
+ * PB7.DA.wrhdcp_int_en (RW bits 2:2): interrupt when the source writes the content protection
+ * addresses
+ */
 #define PB7_DA_WRHDCP_INT_EN_REG               PB7_DA_REG
 #define PB7_DA_WRHDCP_INT_EN_MASK              0x04u
 #define PB7_DA_WRHDCP_INT_EN_SHIFT             2
@@ -83663,7 +85872,7 @@
 #define DPRX_AUX_FIFO_CTRL_WRHDCP_INT_EN_WR_OK 1
 #define DPRX_AUX_FIFO_CTRL_WRHDCP_INT_EN_KEEP  0x2Bu
 #define DPRX_AUX_FIFO_CTRL_WRHDCP_INT_EN_FIXED 0x00u
-/* PB7.DA.wrhdcp_int (RW bits 1:1): wrhdcp_int */
+/* PB7.DA.wrhdcp_int (RW bits 1:1): the source wrote a content protection address */
 #define PB7_DA_WRHDCP_INT_REG               PB7_DA_REG
 #define PB7_DA_WRHDCP_INT_MASK              0x02u
 #define PB7_DA_WRHDCP_INT_SHIFT             1
@@ -83678,7 +85887,7 @@
 #define DPRX_AUX_FIFO_CTRL_WRHDCP_INT_WR_OK 1
 #define DPRX_AUX_FIFO_CTRL_WRHDCP_INT_KEEP  0x2Du
 #define DPRX_AUX_FIFO_CTRL_WRHDCP_INT_FIXED 0x00u
-/* PB7.DA.aux_fifo_rst (RW bits 0:0): aux_fifo_rst */
+/* PB7.DA.aux_fifo_rst (RW bits 0:0): AUX FIFO emptied */
 #define PB7_DA_AUX_FIFO_RST_REG               PB7_DA_REG
 #define PB7_DA_AUX_FIFO_RST_MASK              0x01u
 #define PB7_DA_AUX_FIFO_RST_SHIFT             0
@@ -83705,7 +85914,10 @@
 #define DPRX_AUX_STATUS_NOWR_MASK   0x4Fu
 #define DPRX_AUX_STATUS_W1C_MASK    0x00u
 #define DPRX_AUX_STATUS_FIXED       0x00u
-/* PB7.DB.aux_read_length_error_reply (RW bits 7:7): aux_read_length_error_reply */
+/*
+ * PB7.DB.aux_read_length_error_reply (RW bits 7:7): a read of more than 16 bytes gets NACK (0 = 16
+ * bytes)
+ */
 #define PB7_DB_AUX_READ_LENGTH_ERROR_REPLY_REG            PB7_DB_REG
 #define PB7_DB_AUX_READ_LENGTH_ERROR_REPLY_MASK           0x80u
 #define PB7_DB_AUX_READ_LENGTH_ERROR_REPLY_SHIFT          7
@@ -83720,7 +85932,7 @@
 #define DPRX_AUX_STATUS_AUX_READ_LENGTH_ERROR_REPLY_WR_OK 1
 #define DPRX_AUX_STATUS_AUX_READ_LENGTH_ERROR_REPLY_KEEP  0x30u
 #define DPRX_AUX_STATUS_AUX_READ_LENGTH_ERROR_REPLY_FIXED 0x00u
-/* PB7.DB.aux_read_length_error (RO bits 6:6): aux_read_length_error */
+/* PB7.DB.aux_read_length_error (RO bits 6:6): a read of more than 16 bytes came */
 #define PB7_DB_AUX_READ_LENGTH_ERROR_REG            PB7_DB_REG
 #define PB7_DB_AUX_READ_LENGTH_ERROR_MASK           0x40u
 #define PB7_DB_AUX_READ_LENGTH_ERROR_SHIFT          6
@@ -83729,7 +85941,10 @@
 #define DPRX_AUX_STATUS_AUX_READ_LENGTH_ERROR_MASK  0x40u
 #define DPRX_AUX_STATUS_AUX_READ_LENGTH_ERROR_SHIFT 6
 #define DPRX_AUX_STATUS_AUX_READ_LENGTH_ERROR_WIDTH 1
-/* PB7.DB.auxnackm (RW bits 5:5): auxnackm */
+/*
+ * PB7.DB.auxnackm (RW bits 5:5): a write to a read-only address gets NACK alone (0 = with the
+ * count)
+ */
 #define PB7_DB_AUXNACKM_REG            PB7_DB_REG
 #define PB7_DB_AUXNACKM_MASK           0x20u
 #define PB7_DB_AUXNACKM_SHIFT          5
@@ -83744,7 +85959,7 @@
 #define DPRX_AUX_STATUS_AUXNACKM_WR_OK 1
 #define DPRX_AUX_STATUS_AUXNACKM_KEEP  0x90u
 #define DPRX_AUX_STATUS_AUXNACKM_FIXED 0x00u
-/* PB7.DB.auxnoreply (RW bits 4:4): auxnoreply */
+/* PB7.DB.auxnoreply (RW bits 4:4): no reply after a receive error (0 = DEFER) */
 #define PB7_DB_AUXNOREPLY_REG            PB7_DB_REG
 #define PB7_DB_AUXNOREPLY_MASK           0x10u
 #define PB7_DB_AUXNOREPLY_SHIFT          4
@@ -83759,7 +85974,7 @@
 #define DPRX_AUX_STATUS_AUXNOREPLY_WR_OK 1
 #define DPRX_AUX_STATUS_AUXNOREPLY_KEEP  0xA0u
 #define DPRX_AUX_STATUS_AUXNOREPLY_FIXED 0x00u
-/* PB7.DB.rcv_aux_error (RO bits 3:3): rcv_aux_error */
+/* PB7.DB.rcv_aux_error (RO bits 3:3): receive error */
 #define PB7_DB_RCV_AUX_ERROR_REG            PB7_DB_REG
 #define PB7_DB_RCV_AUX_ERROR_MASK           0x08u
 #define PB7_DB_RCV_AUX_ERROR_SHIFT          3
@@ -83768,7 +85983,7 @@
 #define DPRX_AUX_STATUS_RCV_AUX_ERROR_MASK  0x08u
 #define DPRX_AUX_STATUS_RCV_AUX_ERROR_SHIFT 3
 #define DPRX_AUX_STATUS_RCV_AUX_ERROR_WIDTH 1
-/* PB7.DB.dp_fifo_full (RO bits 2:2): dp_fifo_full */
+/* PB7.DB.dp_fifo_full (RO bits 2:2): data FIFO full */
 #define PB7_DB_DP_FIFO_FULL_REG            PB7_DB_REG
 #define PB7_DB_DP_FIFO_FULL_MASK           0x04u
 #define PB7_DB_DP_FIFO_FULL_SHIFT          2
@@ -83777,7 +85992,7 @@
 #define DPRX_AUX_STATUS_DP_FIFO_FULL_MASK  0x04u
 #define DPRX_AUX_STATUS_DP_FIFO_FULL_SHIFT 2
 #define DPRX_AUX_STATUS_DP_FIFO_FULL_WIDTH 1
-/* PB7.DB.dp_fifo_empty (RO bits 1:1): dp_fifo_empty */
+/* PB7.DB.dp_fifo_empty (RO bits 1:1): data FIFO empty */
 #define PB7_DB_DP_FIFO_EMPTY_REG            PB7_DB_REG
 #define PB7_DB_DP_FIFO_EMPTY_MASK           0x02u
 #define PB7_DB_DP_FIFO_EMPTY_SHIFT          1
@@ -83786,7 +86001,7 @@
 #define DPRX_AUX_STATUS_DP_FIFO_EMPTY_MASK  0x02u
 #define DPRX_AUX_STATUS_DP_FIFO_EMPTY_SHIFT 1
 #define DPRX_AUX_STATUS_DP_FIFO_EMPTY_WIDTH 1
-/* PB7.DB.dp_addr_only (RO bits 0:0): dp_addr_only */
+/* PB7.DB.dp_addr_only (RO bits 0:0): request with an address only */
 #define PB7_DB_DP_ADDR_ONLY_REG            PB7_DB_REG
 #define PB7_DB_DP_ADDR_ONLY_MASK           0x01u
 #define PB7_DB_DP_ADDR_ONLY_SHIFT          0
@@ -83825,7 +86040,7 @@
 #define DPRX_AUX_IRQ_RSV6_6_MASK  0x40u
 #define DPRX_AUX_IRQ_RSV6_6_SHIFT 6
 #define DPRX_AUX_IRQ_RSV6_6_WIDTH 1
-/* PB7.DC.wrot_int_en (RW bits 5:5): wrot_int_en */
+/* PB7.DC.wrot_int_en (RW bits 5:5): interrupt on a write to another address */
 #define PB7_DC_WROT_INT_EN_REG         PB7_DC_REG
 #define PB7_DC_WROT_INT_EN_MASK        0x20u
 #define PB7_DC_WROT_INT_EN_SHIFT       5
@@ -83840,7 +86055,7 @@
 #define DPRX_AUX_IRQ_WROT_INT_EN_WR_OK 1
 #define DPRX_AUX_IRQ_WROT_INT_EN_KEEP  0x1Fu
 #define DPRX_AUX_IRQ_WROT_INT_EN_FIXED 0x00u
-/* PB7.DC.wrot_int (RW bits 4:4): wrot_int */
+/* PB7.DC.wrot_int (RW bits 4:4): another address was written */
 #define PB7_DC_WROT_INT_REG         PB7_DC_REG
 #define PB7_DC_WROT_INT_MASK        0x10u
 #define PB7_DC_WROT_INT_SHIFT       4
@@ -83855,7 +86070,7 @@
 #define DPRX_AUX_IRQ_WROT_INT_WR_OK 1
 #define DPRX_AUX_IRQ_WROT_INT_KEEP  0x2Fu
 #define DPRX_AUX_IRQ_WROT_INT_FIXED 0x00u
-/* PB7.DC.timeout_en (RW bits 3:3): timeout_en */
+/* PB7.DC.timeout_en (RW bits 3:3): interrupt on a reply timeout */
 #define PB7_DC_TIMEOUT_EN_REG         PB7_DC_REG
 #define PB7_DC_TIMEOUT_EN_MASK        0x08u
 #define PB7_DC_TIMEOUT_EN_SHIFT       3
@@ -83885,7 +86100,7 @@
 #define DPRX_AUX_IRQ_AUX_RX_EN_WR_OK 1
 #define DPRX_AUX_IRQ_AUX_RX_EN_KEEP  0x3Bu
 #define DPRX_AUX_IRQ_AUX_RX_EN_FIXED 0x00u
-/* PB7.DC.timeout_int (RW bits 1:1): timeout_int */
+/* PB7.DC.timeout_int (RW bits 1:1): a reply timed out and the hardware answered */
 #define PB7_DC_TIMEOUT_INT_REG         PB7_DC_REG
 #define PB7_DC_TIMEOUT_INT_MASK        0x02u
 #define PB7_DC_TIMEOUT_INT_SHIFT       1
@@ -84059,7 +86274,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_NOWR_MASK   0x00u
 #define DPRX_DPCD_WR_IRQ_EN_W1C_MASK    0x00u
 #define DPRX_DPCD_WR_IRQ_EN_FIXED       0x00u
-/* PB7.DE.wr102_int_en (RW bits 7:7): wr102_int_en */
+/* PB7.DE.wr102_int_en (RW bits 7:7): interrupt when the source writes DPCD 102 */
 #define PB7_DE_WR102_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR102_INT_EN_MASK               0x80u
 #define PB7_DE_WR102_INT_EN_SHIFT              7
@@ -84074,7 +86289,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR102_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR102_INT_EN_KEEP  0x7Fu
 #define DPRX_DPCD_WR_IRQ_EN_WR102_INT_EN_FIXED 0x00u
-/* PB7.DE.wr100_101_int_en (RW bits 6:6): wr100_101_int_en */
+/* PB7.DE.wr100_101_int_en (RW bits 6:6): interrupt when the source writes DPCD 100 or 101 */
 #define PB7_DE_WR100_101_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR100_101_INT_EN_MASK               0x40u
 #define PB7_DE_WR100_101_INT_EN_SHIFT              6
@@ -84089,7 +86304,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR100_101_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR100_101_INT_EN_KEEP  0xBFu
 #define DPRX_DPCD_WR_IRQ_EN_WR100_101_INT_EN_FIXED 0x00u
-/* PB7.DE.wr103_108_int_en (RW bits 5:5): wr103_108_int_en */
+/* PB7.DE.wr103_108_int_en (RW bits 5:5): interrupt when the source writes DPCD 103 to 108 */
 #define PB7_DE_WR103_108_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR103_108_INT_EN_MASK               0x20u
 #define PB7_DE_WR103_108_INT_EN_SHIFT              5
@@ -84104,7 +86319,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR103_108_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR103_108_INT_EN_KEEP  0xDFu
 #define DPRX_DPCD_WR_IRQ_EN_WR103_108_INT_EN_FIXED 0x00u
-/* PB7.DE.wr201_int_en (RW bits 4:4): wr201_int_en */
+/* PB7.DE.wr201_int_en (RW bits 4:4): interrupt when the source writes DPCD 201 */
 #define PB7_DE_WR201_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR201_INT_EN_MASK               0x10u
 #define PB7_DE_WR201_INT_EN_SHIFT              4
@@ -84119,7 +86334,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR201_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR201_INT_EN_KEEP  0xEFu
 #define DPRX_DPCD_WR_IRQ_EN_WR201_INT_EN_FIXED 0x00u
-/* PB7.DE.wr260_261_int_en (RW bits 3:3): wr260_261_int_en */
+/* PB7.DE.wr260_261_int_en (RW bits 3:3): interrupt when the source writes DPCD 260 or 261 */
 #define PB7_DE_WR260_261_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR260_261_INT_EN_MASK               0x08u
 #define PB7_DE_WR260_261_INT_EN_SHIFT              3
@@ -84134,7 +86349,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR260_261_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR260_261_INT_EN_KEEP  0xF7u
 #define DPRX_DPCD_WR_IRQ_EN_WR260_261_INT_EN_FIXED 0x00u
-/* PB7.DE.wr270_int_en (RW bits 2:2): wr270_int_en */
+/* PB7.DE.wr270_int_en (RW bits 2:2): interrupt when the source writes DPCD 270 */
 #define PB7_DE_WR270_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR270_INT_EN_MASK               0x04u
 #define PB7_DE_WR270_INT_EN_SHIFT              2
@@ -84149,7 +86364,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR270_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR270_INT_EN_KEEP  0xFBu
 #define DPRX_DPCD_WR_IRQ_EN_WR270_INT_EN_FIXED 0x00u
-/* PB7.DE.wr300_302_int_en (RW bits 1:1): wr300_302_int_en */
+/* PB7.DE.wr300_302_int_en (RW bits 1:1): interrupt when the source writes DPCD 300 to 302 */
 #define PB7_DE_WR300_302_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR300_302_INT_EN_MASK               0x02u
 #define PB7_DE_WR300_302_INT_EN_SHIFT              1
@@ -84164,7 +86379,7 @@
 #define DPRX_DPCD_WR_IRQ_EN_WR300_302_INT_EN_WR_OK 1
 #define DPRX_DPCD_WR_IRQ_EN_WR300_302_INT_EN_KEEP  0xFDu
 #define DPRX_DPCD_WR_IRQ_EN_WR300_302_INT_EN_FIXED 0x00u
-/* PB7.DE.wr600_int_en (RW bits 0:0): wr600_int_en */
+/* PB7.DE.wr600_int_en (RW bits 0:0): interrupt when the source writes DPCD 600 */
 #define PB7_DE_WR600_INT_EN_REG                PB7_DE_REG
 #define PB7_DE_WR600_INT_EN_MASK               0x01u
 #define PB7_DE_WR600_INT_EN_SHIFT              0
@@ -84200,7 +86415,7 @@
 #define DPRX_AUX_TIMER_RSV7_6_MASK  0xC0u
 #define DPRX_AUX_TIMER_RSV7_6_SHIFT 6
 #define DPRX_AUX_TIMER_RSV7_6_WIDTH 2
-/* PB7.F0.aux_timer_en (RW bits 5:5): aux_timer_en */
+/* PB7.F0.aux_timer_en (RW bits 5:5): timer delays the reply to native requests */
 #define PB7_F0_AUX_TIMER_EN_REG           PB7_F0_REG
 #define PB7_F0_AUX_TIMER_EN_MASK          0x20u
 #define PB7_F0_AUX_TIMER_EN_SHIFT         5
@@ -84224,7 +86439,7 @@
 #define DPRX_AUX_TIMER_RSV4_3_MASK  0x18u
 #define DPRX_AUX_TIMER_RSV4_3_SHIFT 3
 #define DPRX_AUX_TIMER_RSV4_3_WIDTH 2
-/* PB7.F0.iic_ack_timer_en (RW bits 2:2): iic_ack_timer_en */
+/* PB7.F0.iic_ack_timer_en (RW bits 2:2): timer delays the reply to I2C requests */
 #define PB7_F0_IIC_ACK_TIMER_EN_REG           PB7_F0_REG
 #define PB7_F0_IIC_ACK_TIMER_EN_MASK          0x04u
 #define PB7_F0_IIC_ACK_TIMER_EN_SHIFT         2
@@ -84269,7 +86484,7 @@
 #define DPRX_AUX_TIMEOUT_RSV7_6_MASK  0xC0u
 #define DPRX_AUX_TIMEOUT_RSV7_6_SHIFT 6
 #define DPRX_AUX_TIMEOUT_RSV7_6_WIDTH 2
-/* PB7.F1.timeout_target (RW bits 5:0): timeout_target */
+/* PB7.F1.timeout_target (RW bits 5:0): reply timeout of I2C-over-AUX requests, unit not known */
 #define PB7_F1_TIMEOUT_TARGET_REG             PB7_F1_REG
 #define PB7_F1_TIMEOUT_TARGET_MASK            0x3Fu
 #define PB7_F1_TIMEOUT_TARGET_SHIFT           0
@@ -84296,7 +86511,7 @@
 #define DPRX_AUX_I2C_DEFER_NOWR_MASK   0x14u
 #define DPRX_AUX_I2C_DEFER_W1C_MASK    0x00u
 #define DPRX_AUX_I2C_DEFER_FIXED       0x00u
-/* PB7.F4.iic_defer_sel (RW bits 7:7): iic_defer_sel */
+/* PB7.F4.iic_defer_sel (RW bits 7:7): which kind of DEFER: 1 = AUX, 0 = I2C */
 #define PB7_F4_IIC_DEFER_SEL_REG               PB7_F4_REG
 #define PB7_F4_IIC_DEFER_SEL_MASK              0x80u
 #define PB7_F4_IIC_DEFER_SEL_SHIFT             7
@@ -84311,7 +86526,7 @@
 #define DPRX_AUX_I2C_DEFER_IIC_DEFER_SEL_WR_OK 1
 #define DPRX_AUX_I2C_DEFER_IIC_DEFER_SEL_KEEP  0x6Bu
 #define DPRX_AUX_I2C_DEFER_IIC_DEFER_SEL_FIXED 0x00u
-/* PB7.F4.iic_defer_case1 (RW bits 6:6): iic_defer_case1 */
+/* PB7.F4.iic_defer_case1 (RW bits 6:6): DEFER until all the bytes of a read are there */
 #define PB7_F4_IIC_DEFER_CASE1_REG               PB7_F4_REG
 #define PB7_F4_IIC_DEFER_CASE1_MASK              0x40u
 #define PB7_F4_IIC_DEFER_CASE1_SHIFT             6
@@ -84326,7 +86541,7 @@
 #define DPRX_AUX_I2C_DEFER_IIC_DEFER_CASE1_WR_OK 1
 #define DPRX_AUX_I2C_DEFER_IIC_DEFER_CASE1_KEEP  0xABu
 #define DPRX_AUX_I2C_DEFER_IIC_DEFER_CASE1_FIXED 0x00u
-/* PB7.F4.iic_defer_case2 (RW bits 5:5): iic_defer_case2 */
+/* PB7.F4.iic_defer_case2 (RW bits 5:5): second case of the same rule */
 #define PB7_F4_IIC_DEFER_CASE2_REG               PB7_F4_REG
 #define PB7_F4_IIC_DEFER_CASE2_MASK              0x20u
 #define PB7_F4_IIC_DEFER_CASE2_SHIFT             5
@@ -84350,7 +86565,7 @@
 #define DPRX_AUX_I2C_DEFER_RSV4_4_MASK  0x10u
 #define DPRX_AUX_I2C_DEFER_RSV4_4_SHIFT 4
 #define DPRX_AUX_I2C_DEFER_RSV4_4_WIDTH 1
-/* PB7.F4.mcuiic_new (RW bits 3:3): mcuiic_new */
+/* PB7.F4.mcuiic_new (RW bits 3:3): set when the firmware answers I2C requests */
 #define PB7_F4_MCUIIC_NEW_REG               PB7_F4_REG
 #define PB7_F4_MCUIIC_NEW_MASK              0x08u
 #define PB7_F4_MCUIIC_NEW_SHIFT             3
@@ -84365,7 +86580,7 @@
 #define DPRX_AUX_I2C_DEFER_MCUIIC_NEW_WR_OK 1
 #define DPRX_AUX_I2C_DEFER_MCUIIC_NEW_KEEP  0xE3u
 #define DPRX_AUX_I2C_DEFER_MCUIIC_NEW_FIXED 0x00u
-/* PB7.F4.dp_addr_only_mcuiic (RO bits 2:2): dp_addr_only_mcuiic */
+/* PB7.F4.dp_addr_only_mcuiic (RO bits 2:2): request with an address only, for the firmware */
 #define PB7_F4_DP_ADDR_ONLY_MCUIIC_REG               PB7_F4_REG
 #define PB7_F4_DP_ADDR_ONLY_MCUIIC_MASK              0x04u
 #define PB7_F4_DP_ADDR_ONLY_MCUIIC_SHIFT             2
@@ -84374,7 +86589,7 @@
 #define DPRX_AUX_I2C_DEFER_DP_ADDR_ONLY_MCUIIC_MASK  0x04u
 #define DPRX_AUX_I2C_DEFER_DP_ADDR_ONLY_MCUIIC_SHIFT 2
 #define DPRX_AUX_I2C_DEFER_DP_ADDR_ONLY_MCUIIC_WIDTH 1
-/* PB7.F4.addr_only_new (RW bits 1:1): addr_only_new */
+/* PB7.F4.addr_only_new (RW bits 1:1): other rule for requests with an address only */
 #define PB7_F4_ADDR_ONLY_NEW_REG               PB7_F4_REG
 #define PB7_F4_ADDR_ONLY_NEW_MASK              0x02u
 #define PB7_F4_ADDR_ONLY_NEW_SHIFT             1
@@ -84389,7 +86604,7 @@
 #define DPRX_AUX_I2C_DEFER_ADDR_ONLY_NEW_WR_OK 1
 #define DPRX_AUX_I2C_DEFER_ADDR_ONLY_NEW_KEEP  0xE9u
 #define DPRX_AUX_I2C_DEFER_ADDR_ONLY_NEW_FIXED 0x00u
-/* PB7.F4.aux_mcuna_auto_en (RW bits 0:0): aux_mcuna_auto_en */
+/* PB7.F4.aux_mcuna_auto_en (RW bits 0:0): firmware answers the address ranges set for it */
 #define PB7_F4_AUX_MCUNA_AUTO_EN_REG               PB7_F4_REG
 #define PB7_F4_AUX_MCUNA_AUTO_EN_MASK              0x01u
 #define PB7_F4_AUX_MCUNA_AUTO_EN_SHIFT             0
@@ -84416,7 +86631,7 @@
 #define DPRX_DPCD_RW_IRQ_NOWR_MASK   0x05u
 #define DPRX_DPCD_RW_IRQ_W1C_MASK    0x00u
 #define DPRX_DPCD_RW_IRQ_FIXED       0x00u
-/* PB7.FA.wr_update (RW bits 7:7): wr_update */
+/* PB7.FA.wr_update (RW bits 7:7): DEFER to an I2C write until its bytes are out */
 #define PB7_FA_WR_UPDATE_REG             PB7_FA_REG
 #define PB7_FA_WR_UPDATE_MASK            0x80u
 #define PB7_FA_WR_UPDATE_SHIFT           7
@@ -84431,7 +86646,7 @@
 #define DPRX_DPCD_RW_IRQ_WR_UPDATE_WR_OK 1
 #define DPRX_DPCD_RW_IRQ_WR_UPDATE_KEEP  0x7Au
 #define DPRX_DPCD_RW_IRQ_WR_UPDATE_FIXED 0x00u
-/* PB7.FA.rd_update (RW bits 6:6): rd_update */
+/* PB7.FA.rd_update (RW bits 6:6): a last I2C read starts no extra one */
 #define PB7_FA_RD_UPDATE_REG             PB7_FA_REG
 #define PB7_FA_RD_UPDATE_MASK            0x40u
 #define PB7_FA_RD_UPDATE_SHIFT           6
@@ -84446,7 +86661,7 @@
 #define DPRX_DPCD_RW_IRQ_RD_UPDATE_WR_OK 1
 #define DPRX_DPCD_RW_IRQ_RD_UPDATE_KEEP  0xBAu
 #define DPRX_DPCD_RW_IRQ_RD_UPDATE_FIXED 0x00u
-/* PB7.FA.clr_non_auto (RW bits 5:5): clr_non_auto */
+/* PB7.FA.clr_non_auto (RW bits 5:5): I2C FIFO emptied by the firmware only */
 #define PB7_FA_CLR_NON_AUTO_REG             PB7_FA_REG
 #define PB7_FA_CLR_NON_AUTO_MASK            0x20u
 #define PB7_FA_CLR_NON_AUTO_SHIFT           5
@@ -84461,7 +86676,7 @@
 #define DPRX_DPCD_RW_IRQ_CLR_NON_AUTO_WR_OK 1
 #define DPRX_DPCD_RW_IRQ_CLR_NON_AUTO_KEEP  0xDAu
 #define DPRX_DPCD_RW_IRQ_CLR_NON_AUTO_FIXED 0x00u
-/* PB7.FA.dummy0 (RW bits 4:4): Dummy0 */
+/* PB7.FA.dummy0 (RW bits 4:4): spare bit */
 #define PB7_FA_DUMMY0_REG             PB7_FA_REG
 #define PB7_FA_DUMMY0_MASK            0x10u
 #define PB7_FA_DUMMY0_SHIFT           4
@@ -84476,7 +86691,7 @@
 #define DPRX_DPCD_RW_IRQ_DUMMY0_WR_OK 1
 #define DPRX_DPCD_RW_IRQ_DUMMY0_KEEP  0xEAu
 #define DPRX_DPCD_RW_IRQ_DUMMY0_FIXED 0x00u
-/* PB7.FA.hdcp_int_rw_en (RW bits 3:3): hdcp_int_rw_en */
+/* PB7.FA.hdcp_int_rw_en (RW bits 3:3): content protection interrupt on reads too */
 #define PB7_FA_HDCP_INT_RW_EN_REG             PB7_FA_REG
 #define PB7_FA_HDCP_INT_RW_EN_MASK            0x08u
 #define PB7_FA_HDCP_INT_RW_EN_SHIFT           3
@@ -84500,7 +86715,7 @@
 #define DPRX_DPCD_RW_IRQ_RSV2_2_MASK  0x04u
 #define DPRX_DPCD_RW_IRQ_RSV2_2_SHIFT 2
 #define DPRX_DPCD_RW_IRQ_RSV2_2_WIDTH 1
-/* PB7.FA.rd_hdcp_ksv_int_en (RW bits 1:1): rd_hdcp_ksv_int_en */
+/* PB7.FA.rd_hdcp_ksv_int_en (RW bits 1:1): interrupt when the key list is read */
 #define PB7_FA_RD_HDCP_KSV_INT_EN_REG             PB7_FA_REG
 #define PB7_FA_RD_HDCP_KSV_INT_EN_MASK            0x02u
 #define PB7_FA_RD_HDCP_KSV_INT_EN_SHIFT           1
@@ -84515,7 +86730,7 @@
 #define DPRX_DPCD_RW_IRQ_RD_HDCP_KSV_INT_EN_WR_OK 1
 #define DPRX_DPCD_RW_IRQ_RD_HDCP_KSV_INT_EN_KEEP  0xF8u
 #define DPRX_DPCD_RW_IRQ_RD_HDCP_KSV_INT_EN_FIXED 0x00u
-/* PB7.FA.rd_hdcp_ksv_int (RO bits 0:0): rd_hdcp_ksv_int */
+/* PB7.FA.rd_hdcp_ksv_int (RO bits 0:0): the key list was read */
 #define PB7_FA_RD_HDCP_KSV_INT_REG             PB7_FA_REG
 #define PB7_FA_RD_HDCP_KSV_INT_MASK            0x01u
 #define PB7_FA_RD_HDCP_KSV_INT_SHIFT           0
@@ -84536,7 +86751,7 @@
 #define DPRX_DPCD_MATCH_IRQ_NOWR_MASK   0xAAu
 #define DPRX_DPCD_MATCH_IRQ_W1C_MASK    0x00u
 #define DPRX_DPCD_MATCH_IRQ_FIXED       0x00u
-/* PB7.FB.dpcd_addr0_irq (RO bits 7:7): dpcd_addr0_irq */
+/* PB7.FB.dpcd_addr0_irq (RO bits 7:7): watched DPCD address 0 was used */
 #define PB7_FB_DPCD_ADDR0_IRQ_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR0_IRQ_MASK               0x80u
 #define PB7_FB_DPCD_ADDR0_IRQ_SHIFT              7
@@ -84545,7 +86760,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR0_IRQ_MASK  0x80u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR0_IRQ_SHIFT 7
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR0_IRQ_WIDTH 1
-/* PB7.FB.dpcd_addr0_irq_en (RW bits 6:6): dpcd_addr0_irq_en */
+/* PB7.FB.dpcd_addr0_irq_en (RW bits 6:6): interrupt when watched DPCD address 0 is used */
 #define PB7_FB_DPCD_ADDR0_IRQ_EN_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR0_IRQ_EN_MASK               0x40u
 #define PB7_FB_DPCD_ADDR0_IRQ_EN_SHIFT              6
@@ -84560,7 +86775,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR0_IRQ_EN_WR_OK 1
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR0_IRQ_EN_KEEP  0x15u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR0_IRQ_EN_FIXED 0x00u
-/* PB7.FB.dpcd_addr1_irq (RO bits 5:5): dpcd_addr1_irq */
+/* PB7.FB.dpcd_addr1_irq (RO bits 5:5): watched DPCD address 1 was used */
 #define PB7_FB_DPCD_ADDR1_IRQ_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR1_IRQ_MASK               0x20u
 #define PB7_FB_DPCD_ADDR1_IRQ_SHIFT              5
@@ -84569,7 +86784,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR1_IRQ_MASK  0x20u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR1_IRQ_SHIFT 5
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR1_IRQ_WIDTH 1
-/* PB7.FB.dpcd_addr1_irq_en (RW bits 4:4): dpcd_addr1_irq_en */
+/* PB7.FB.dpcd_addr1_irq_en (RW bits 4:4): interrupt when watched DPCD address 1 is used */
 #define PB7_FB_DPCD_ADDR1_IRQ_EN_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR1_IRQ_EN_MASK               0x10u
 #define PB7_FB_DPCD_ADDR1_IRQ_EN_SHIFT              4
@@ -84584,7 +86799,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR1_IRQ_EN_WR_OK 1
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR1_IRQ_EN_KEEP  0x45u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR1_IRQ_EN_FIXED 0x00u
-/* PB7.FB.dpcd_addr2_irq (RO bits 3:3): dpcd_addr2_irq */
+/* PB7.FB.dpcd_addr2_irq (RO bits 3:3): watched DPCD address 2 was used */
 #define PB7_FB_DPCD_ADDR2_IRQ_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR2_IRQ_MASK               0x08u
 #define PB7_FB_DPCD_ADDR2_IRQ_SHIFT              3
@@ -84593,7 +86808,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR2_IRQ_MASK  0x08u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR2_IRQ_SHIFT 3
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR2_IRQ_WIDTH 1
-/* PB7.FB.dpcd_addr2_irq_en (RW bits 2:2): dpcd_addr2_irq_en */
+/* PB7.FB.dpcd_addr2_irq_en (RW bits 2:2): interrupt when watched DPCD address 2 is used */
 #define PB7_FB_DPCD_ADDR2_IRQ_EN_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR2_IRQ_EN_MASK               0x04u
 #define PB7_FB_DPCD_ADDR2_IRQ_EN_SHIFT              2
@@ -84608,7 +86823,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR2_IRQ_EN_WR_OK 1
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR2_IRQ_EN_KEEP  0x51u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR2_IRQ_EN_FIXED 0x00u
-/* PB7.FB.dpcd_addr3_irq (RO bits 1:1): dpcd_addr3_irq */
+/* PB7.FB.dpcd_addr3_irq (RO bits 1:1): watched DPCD address 3 was used */
 #define PB7_FB_DPCD_ADDR3_IRQ_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR3_IRQ_MASK               0x02u
 #define PB7_FB_DPCD_ADDR3_IRQ_SHIFT              1
@@ -84617,7 +86832,7 @@
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_MASK  0x02u
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_SHIFT 1
 #define DPRX_DPCD_MATCH_IRQ_DPCD_ADDR3_IRQ_WIDTH 1
-/* PB7.FB.dpcd_addr3_irq_en (RW bits 0:0): dpcd_addr3_irq_en */
+/* PB7.FB.dpcd_addr3_irq_en (RW bits 0:0): interrupt when watched DPCD address 3 is used */
 #define PB7_FB_DPCD_ADDR3_IRQ_EN_REG                PB7_FB_REG
 #define PB7_FB_DPCD_ADDR3_IRQ_EN_MASK               0x01u
 #define PB7_FB_DPCD_ADDR3_IRQ_EN_SHIFT              0

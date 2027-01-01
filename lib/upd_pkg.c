@@ -214,7 +214,8 @@ void upd_rec_find(uint8_t k)
 /* is upd_reck a well-formed record number @k of the package (method, bank, address, length) */
 static bool8_t upd_rec_ok(uint8_t k)
 {
-	if (upd_reck.method != UPD_METHOD_STORED && upd_reck.method != UPD_METHOD_LZSS)
+	if (upd_reck.method != UPD_METHOD_STORED && upd_reck.method != UPD_METHOD_LZSS &&
+	    upd_reck.method != UPD_METHOD_DEFLATE)
 		return 0;
 	if (upd_reck.method == UPD_METHOD_STORED && upd_reck.stored != upd_reck.raw)
 		return 0;

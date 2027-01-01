@@ -63,8 +63,8 @@ volatile uint8_t XDATA k_lab_arg1;
 volatile uint8_t XDATA k_lab_arg2;
 volatile uint8_t XDATA k_lab_st;
 #endif
-#if SILMA_DP
-/* the input select hand-over of DP builds (kernel/kshared.h); plain XDATA, cleared by crt0 */
+#if SILMA_DP || SILMA_VGA_IN
+/* the input select hand-over beside HDMI (kernel/kshared.h); plain XDATA, cleared by crt0 */
 volatile uint8_t XDATA k_in_req;
 #endif
 

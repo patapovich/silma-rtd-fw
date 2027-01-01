@@ -918,18 +918,22 @@
  */
 #define DBG_FRAME_STORE_TURN 2u
 /*
- * MEM: the HDMI connector p = RX_PORT_FIRST or RX_PORT_SECOND the picture comes from, until the
- * next one or a restart; on its way through svc/svc_mem.c it waits for the end of the memory's
- * start. Only on a board with two HDMI connectors. Refused while an earlier one waits
+ * MEM: the menu's row Input: the HDMI connector p = RX_PORT_FIRST or RX_PORT_SECOND the picture
+ * comes from, or RX_PORT_AUTO, until the next one or a restart; on its way through svc/svc_mem.c it
+ * waits for the end of the memory's start. Only on a board with two HDMI connectors. Refused while
+ * an earlier one waits
  */
 #define DBG_CMD_RX_PORT       0x50u
 #define DBG_CMD_RX_PORT_NARGS 2u
-/* MEM: RX_PORT argument: the first connector (the default) */
+/* MEM: RX_PORT argument: the first connector */
 #define DBG_RX_PORT_FIRST 0u
-/*
- * MEM: RX_PORT argument: the second connector (highest code; the INT1 handler refuses a higher one)
- */
+/* MEM: RX_PORT argument: the second connector */
 #define DBG_RX_PORT_SECOND 1u
+/*
+ * MEM: RX_PORT argument: the one with a source, after every start (highest code; the INT1 handler
+ * refuses a higher one)
+ */
+#define DBG_RX_PORT_AUTO 2u
 
 /* c is a command the INT1 handler posts to the debug service (column svc) */
 #define DBG_CMD_TO_DEBUG(c)                                                                        \

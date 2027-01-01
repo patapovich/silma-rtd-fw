@@ -86,9 +86,9 @@
 #define CHIP_TMDS_LANE_TRIES 13u
 /*
  * Rows of the PHY table (ip/hdmi_rx/phy_rl6432.c) and their lower edges in 100 kHz, from the counts
- * (spec/first.md "The bands"): a source at exactly 37.5, 70, 75 or 100 MHz belongs to
- * the row below, one at 150, 200 or 250 MHz to the row above; top 290 MHz. the lowest row
- * begins where the detector's widest window does (ip/hdmi_rx/clkdet.c)
+ * (spec/first.md "The bands"): a source at exactly 37.5, 70, 75 or 100 MHz
+ * belongs to the row below, one at 150, 200 or 250 MHz to the row above; top 290 MHz. the
+ * lowest row begins where the detector's widest window does (ip/hdmi_rx/clkdet.c)
  */
 #define CHIP_TMDS_BANDS           8u
 #define CHIP_TMDS_BAND_LO_100KHZ  { 240u, 376u, 701u, 751u, 1001u, 1500u, 2000u, 2500u }

@@ -10,6 +10,7 @@
 
 #include "port/compiler.h"
 #include "lib/extras_image.h" /* SILMA_EXTRAS */
+#include "lib/input_image.h"  /* SILMA_VGA_IN */
 #include "lib/records.h"
 
 #ifndef SILMA_LAB
@@ -352,11 +353,12 @@ extern volatile uint8_t XDATA k_lab_st; /* K_LAB_* bits */
 /* (bit layout of k_lab_st): a re-search after a disarm runs: C5 33 refused until it ends */
 #define K_LAB_RESEARCH 0x02u
 #endif
-#if SILMA_DP
+#if SILMA_DP || SILMA_VGA_IN
 /*
  * ---- INT1 handler -> main: the input select C5 40 s of DP builds (spec/dp/README.md "Input
  * select"). k_in_req = s + 1 (0 = none) is written by INT1 only while it is 0 and taken (cleared)
- * by the input service's pass (svc/svc_input.c); one plain volatile byte, one direct MOVX in the
+ * by the input service's pass (svc/svc_input.c), which main context asks the same way (the only
+ * way in an image without the DP receiver); one plain volatile byte, one direct MOVX in the
  * handler (rule M1A.ISR)
  */
 extern volatile uint8_t XDATA k_in_req;

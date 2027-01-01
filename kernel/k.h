@@ -109,8 +109,8 @@
  */
 #define EV_REPLUG 9u
 /*
- * SVC_HDMI, posted by svc_hdmi_port_ask() (svc/svc.h; images with a second HDMI connector): receive
- * the connector svc_hdmi_port from now on (the next free SVC_HDMI bit)
+ * SVC_HDMI, posted by svc_input_select() (svc/svc.h; images with a second HDMI connector): the
+ * select svc_hdmi_sel is another one (the next free SVC_HDMI bit)
  */
 #define EV_RX_PORT 10u
 /* SVC_DBG: seek the display blank for a colour stage write (BL-255; the next free bit) */
@@ -313,6 +313,16 @@ uint16_t k_now16(void);
  * Written by the kernel only. Context: main loop.
  */
 extern uint16_t XDATA k_pass_tick;
+/**
+ * k_pass_from() - where the time of a handler that repeats short steps starts
+ * @late: ms of the pass before the handler that do not count
+ *
+ * What the services before the handler took of the pass past @late comes off its time, so the sum
+ * stays under the 5 ms of a pass.
+ * Context: main loop.
+ * Return: the low byte of k_now16(), or of k_pass_tick + @late when that is earlier.
+ */
+uint8_t k_pass_from(uint8_t late);
 /*
  * 1 = an event may be pending: set by every k_post(), cleared by the kernel before it looks at all
  * services. Written by the kernel only, read by k_idle(). Context: main loop.

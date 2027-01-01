@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 /* Copyright (C) 2026 The Silma authors */
 /*
- * Input service of the DP build (make DP=1 only; M4 beta-1 plan, decision 5): the one owner of
- * the display feed and of the shared receive path when two inputs share the display path. The
- * HDMI receiver (svc/svc_hdmi.c, svc/svc_hdmi_glitch.c) and the DP receiver (svc/svc_dp.c)
- * publish into their own copies (svc_in_hdmi, svc_in_dp) and hand their events here; this service
+ * Input service of the images with an input beside HDMI: the DP receiver (make DP=1; M4 beta-1
+ * plan, decision 5), the analog input (VGA=1, for the emulator only so far) or both. It is the one
+ * owner of the display feed, of the receive path that HDMI and DP share, and of the scaler's
+ * capture input and measure, which all of them share. The
+ * HDMI receiver (svc/svc_hdmi.c, svc/svc_hdmi_glitch.c), the DP receiver (svc/svc_dp.c) and the
+ * analog input (svc/svc_vga.c) publish into their own copies (svc_in_hdmi, svc_in_dp, svc_in_vga)
+ * and hand their events here; this service
  * copies the shown input's timing into svc_in and passes its events to the display path
  * (SVC_DISP), and the display path's EV_DISP_ARMED back to the shown input. Other builds keep
  * svc_hdmi -> svc_disp direct (the hooks of svc/svc.h are macros there), so the HDMI images stay
@@ -17,6 +20,16 @@
  * held HDMI timing is shown again when the DP input is lost. The other input's events are held and
  * its last published timing is kept. A request (svc_input_select(), or the debug command C5 40 s
  * of the DP build through k_in_req) is taken at the next pass.
+ *
+ * The analog input (spec/vga/README.md "Which input is shown") needs the capture input to be
+ * measured at all, so with auto it is shown when nothing else is: it waits while the HDMI receiver
+ * works on a source and HDMI_GONE_MS longer, and while a DP picture is shown, and it keeps the
+ * capture input until its signal is lost or refused. To HDMI it does not give way: an HDMI source
+ * waits before its measure (SVC_PATH_DP: the path is not its own) and measures anew after it
+ * (SVC_PATH_ANEW). To DP it does, as a shown HDMI input: a DP source trains beside it, for it takes
+ * nothing the analog input needs, and once the link is trained the analog picture parks and leaves
+ * the capture input to the stream; without a stream it is set up again. The bar below holds for it
+ * as for an HDMI source.
  *
  * Receive path owner (ip/dp_rx link_take()): the DP input may take the path when it is selected,
  * or in auto unless the DP input was lost, refused or without a stream on its trained link
@@ -46,16 +59,18 @@
  */
 #include "svc/svc.h"
 #include "ip/hdmi_rx/clkdet.h" /* the clock detector verbs */
-#include "ip/in/in.h"          /* in_dp_path_hold(), in_dp_path_look(), in_dp_status() */
-#include "ip/osd/osd_tiles.h"  /* OSD_PG_INPUT_*: the info / details Input choices */
-#include "kernel/dbg_cmd.h"    /* DBG_INPUT_*: the C5 40 argument codes */
-#include "kernel/k.h"          /* k_post(), k_now16() */
-#include "kernel/kshared.h"    /* k_in_req: the select asked by C5 40 or svc_input_select() */
-#include "lib/pd.h"            /* pd_sink_dp(): a DP partner is attached */
-#include "lib/tmds_rate.h"     /* the detector's tracking window */
-#include "lib/xcopy.h"         /* XDATA_COPY */
-#include "menu_cfg.h"          /* MENU_VAL_INPUT_SEL_*: the DP menu's Input choices */
+#include "ip/in/in.h"         /* in_dp_path_*(), in_vga_path_*(), in_dp_status(), in_vga_status() */
+#include "ip/osd/osd_tiles.h" /* OSD_PG_INPUT_*: the info / details Input choices */
+#include "kernel/dbg_cmd.h"   /* DBG_INPUT_*: the C5 40 argument codes */
+#include "kernel/k.h"         /* k_post(), k_now16() */
+#include "kernel/kshared.h"   /* k_in_req: the select asked by C5 40 or svc_input_select() */
+#include "lib/mode_policy.h"  /* struct mode_decision */
+#include "lib/pd.h"           /* pd_sink_dp(): a DP partner is attached */
+#include "lib/tmds_rate.h"    /* the detector's tracking window */
+#include "lib/xcopy.h"        /* XDATA_COPY */
+#include "menu_cfg.h"         /* MENU_VAL_INPUT_SEL_*: the DP menu's Input choices */
 
+#if SILMA_DP
 /*
  * the menu's choice index is the select code (svc/svc_menu.c, spec/menu/consumers.tsv input_sel):
  * each choice index minus its select code is 0
@@ -78,6 +93,18 @@ STATIC_ASSERT(DBG_INPUT_AUTO == SVC_INPUT_AUTO && DBG_INPUT_HDMI == SVC_INPUT_HD
 STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
 		      IN_PATH_BACK == SVC_PATH_BACK,
 	      "path look codes differ");
+#else
+/* an image without the DP receiver: the receive path is HDMI's, and no source is at that port */
+#define IN_PATH_HDMI          SVC_PATH_HDMI
+#define IN_PATH_DP            SVC_PATH_DP
+#define in_dp_path_hold(held) ((void)(held))
+#define in_dp_path_look()     IN_PATH_HDMI
+#define in_dp_status()        IN_ST_NONE
+#define pd_sink_dp(pin)       ((void)(pin), PD_DP_OFF)
+#define svc_dp_idle()         0u
+#define svc_dp_trains()       0u
+#define svc_dp_refusal(d)     ((void)(d))
+#endif
 
 /*
  * grace of a DP path before a shown HDMI picture parks: one 24 Hz frame, the slowest
@@ -109,6 +136,24 @@ STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
  */
 #define FREE_TRIES 3u
 
+/*
+ * an HDMI source that changes its mode is away for a moment; the analog input does not take
+ * its place for so long
+ */
+#define HDMI_GONE_MS 3000u
+
+/*
+ * with several sources there at the start the HDMI one is shown before the analog one: so
+ * long its receiver has to find one before the analog input may take the capture input
+ */
+#define START_MS 1500u
+
+/*
+ * a select takes a digital picture away: it is black before the analog input takes the
+ * capture input under it, two frames of 24 Hz
+ */
+#define PARK_MS 84u
+
 /* struct svc_input_state.grace */
 #define GRACE_NONE   0u /* the HDMI receiver's last path look saw the path HDMI */
 #define GRACE_RUN    1u /* the path is DP, no park asked yet */
@@ -119,17 +164,28 @@ STATIC_ASSERT(IN_PATH_HDMI == SVC_PATH_HDMI && IN_PATH_DP == SVC_PATH_DP &&
 #define SHOWN_NONE 0u
 #define SHOWN_HDMI 1u
 #define SHOWN_DP   2u
+#define SHOWN_VGA  3u
+
+/* struct svc_input_state.last */
+#define LAST_HDMI 0u
+#define LAST_DP   1u
+#define LAST_VGA  2u
 
 /* the auto bar on the DP input, 0 = none */
 #define BAR_ON    1u /* its trainings do not take the receive path */
 #define BAR_QUIET 2u /* they do again; its source is asked for one when the HDMI input leaves */
 
 /*
- * the shown input's timing for the display path and the DP receiver's published one (svc/svc.h;
- * svc_in_hdmi is the HDMI receiver's, svc/svc_hdmi.c)
+ * the shown input's timing for the display path and the published ones of the other inputs
+ * (svc/svc.h; svc_in_hdmi is the HDMI receiver's, svc/svc_hdmi.c)
  */
 struct svc_in_timing XDATA svc_in;
+#if SILMA_DP
 struct svc_in_timing XDATA svc_in_dp;
+#endif
+#if SILMA_VGA_IN
+struct svc_in_timing XDATA svc_in_vga;
+#endif
 
 /**
  * struct svc_input_state - the input service
@@ -139,8 +195,8 @@ struct svc_in_timing XDATA svc_in_dp;
  * @hdmi_src: the HDMI receiver works on a source (its measure or deep colour clock began, or a
  *            timing came since its
  *            last svc_input_hdmi_idle()): a barred DP input leaves the receive path to it
- * @lost_due: the shown input went without another one to show (a DP loss, or a select that took
- *            the shown HDMI input away) and the HDMI receiver has not taken its tick yet
+ * @lost_due: the shown input went without another one to show (a DP or VGA loss, or a select that
+ *            took the shown HDMI input away) and the HDMI receiver has not taken its tick yet
  * @t_lost: tick of that loss
  * @dp_wait: a selected DP input has DP_WAIT_MS from @t_lost (svc_input_nopic())
  * @sel: SVC_INPUT_* in force (a request waits in k_in_req until svc_input_pass() takes it)
@@ -153,11 +209,18 @@ struct svc_in_timing XDATA svc_in_dp;
  * @grace: GRACE_* of the DP time the HDMI receiver sees (svc_input_hdmi_park())
  * @t_grace: tick of the first path look that saw the path DP (since the last HDMI loss, timing or
  *           shown picture)
- * @last_dp: the input shown last was the DP input (0: the HDMI input, or none shown yet)
- * @dp_glitch: the DP input's EV_IN_GLITCH is posted, not taken yet (svc_input_glitch_old())
+ * @last: LAST_*, the input shown last (HDMI before any)
+ * @glitch: the DP or analog input's EV_IN_GLITCH is posted, not taken yet (svc_input_glitch_old())
  * @dp_ref: the DP receiver refused the description in svc_in_dp (svc_input_dp_refused())
  * @no_data: tries of the HDMI receiver in a row that ended on the DP path with a clock and no data
  *           (E_VIDEO, E_CDR), up to FREE_TRIES; 0 again with a verified source
+ * @vga_has: the analog input has a description, accepted (its picture has the capture input) or
+ *           refused
+ * @vga_ref: that is a refused one
+ * @vga_own: vga_there() at the last pass
+ * @hdmi_out: the analog input had the capture input since the HDMI receiver's last measure
+ * @wait: ms from @t_wait on in which the analog input leaves the capture input alone, 0 if none
+ * @t_wait: when that began
  */
 static struct svc_input_state {
 	uint8_t shown;
@@ -174,17 +237,164 @@ static struct svc_input_state {
 	uint8_t moved;
 	uint8_t grace;
 	uint16_t t_grace;
-	uint8_t last_dp;
-	uint8_t dp_glitch;
+	uint8_t last;
+	uint8_t glitch;
 	uint8_t dp_ref;
 	uint8_t no_data;
+#if SILMA_VGA_IN
+	uint8_t vga_has;
+	uint8_t vga_ref;
+	uint8_t vga_own;
+	uint8_t hdmi_out;
+	uint16_t wait;
+	uint16_t t_wait;
+#endif
 } XDATA inp;
 
-/* the HDMI input may be shown; in auto a refused card of the DP input gives way to a picture */
+#if SILMA_VGA_IN
+#define SVC_INPUT_LAST SVC_INPUT_VGA
+/* a select this image has an input for */
+#define SEL_KNOWN(s) ((s) <= SVC_INPUT_VGA && (SILMA_THREE_IN || (s) != SVC_INPUT_DP))
+
+/* the analog input's picture or its refused card is shown */
+#define VGA_SHOWN (inp.shown == SHOWN_VGA)
+
+/* its picture is shown, or it measures for one: a refused signal needs no capture input */
+static uint8_t vga_there(void)
+{
+	if (inp.vga_ref != 0u)
+		return 0u;
+	return (inp.shown == SHOWN_VGA || in_vga_path() != 0u) ? 1u : 0u;
+}
+
+/* its picture is shown: an HDMI timing does not take its place */
+static uint8_t vga_picture(void)
+{
+	return (inp.shown == SHOWN_VGA && inp.vga_ref == 0u) ? 1u : 0u;
+}
+
+/* it may be shown; with auto a refused card of the DP input gives way to a picture */
+static uint8_t vga_may(void)
+{
+	if (inp.sel == SVC_INPUT_VGA)
+		return 1u;
+	if (inp.sel != SVC_INPUT_AUTO || inp.shown == SHOWN_HDMI)
+		return 0u;
+	return (inp.shown != SHOWN_DP || inp.dp_ref != 0u) ? 1u : 0u;
+}
+
+/* it has something to show and may: a picture only while the capture input is its own */
+static uint8_t vga_ready(void)
+{
+	if (inp.vga_has == 0u || (inp.vga_ref == 0u && in_vga_path() == 0u))
+		return 0u;
+	return vga_may();
+}
+
+/* it leaves the capture input alone for @ms from now */
+static void vga_waits(uint16_t ms)
+{
+	inp.wait = ms;
+	inp.t_wait = k_now16();
+}
+
+/* the HDMI receiver has no source any more */
+static void vga_hdmi_left(void)
+{
+	if (inp.hdmi_src != 0u && inp.sel == SVC_INPUT_AUTO)
+		vga_waits(HDMI_GONE_MS);
+}
+
+/* the HDMI receiver wants to measure: 1 while the capture input is not for it */
+static uint8_t vga_keeps(void)
+{
+	if (inp.sel == SVC_INPUT_VGA || vga_there() != 0u) {
+		inp.hdmi_out = 1u;
+		return 1u;
+	}
+	if (in_vga_path() != 0u)
+		in_vga_path_release(); /* a refused signal gives it back */
+	return 0u;
+}
+
+/* once after it had the capture input */
+static uint8_t vga_was(void)
+{
+	uint8_t was = inp.hdmi_out;
+
+	inp.hdmi_out = 0u;
+	return was;
+}
+
+/* a new select is in force */
+static void vga_select(void)
+{
+	inp.wait = 0u;
+	if (inp.sel == SVC_INPUT_VGA && (inp.shown == SHOWN_HDMI || inp.shown == SHOWN_DP))
+		vga_waits(PARK_MS);
+	if (inp.sel == SVC_INPUT_HDMI || inp.sel == SVC_INPUT_DP) {
+		if (inp.vga_ref == 0u)
+			inp.vga_has = 0u;
+		in_vga_path_release(); /* a waiting HDMI source is measured now */
+	}
+}
+
+/* its refused card, for the display path */
+static uint8_t vga_refused(struct mode_decision XDATA *d)
+{
+	if (inp.shown != SHOWN_VGA || inp.vga_ref == 0u)
+		return 0u;
+	svc_vga_refusal(d);
+	return 1u;
+}
+
+/* a source of an input the select does not allow waits for the capture input (power.md D4) */
+static uint8_t vga_other_waits(void)
+{
+	if (inp.sel == SVC_INPUT_VGA)
+		return inp.hdmi_src;
+	return in_vga_status() >= IN_ST_LOCKED ? 1u : 0u;
+}
+
+/* its picture parks and waits for a new set-up */
+#define VGA_PARKED (inp.shown == SHOWN_VGA && inp.vga_has == 0u)
+
+/* its name is the one to tell (svc_input_named()) */
+#define VGA_NAMED                    \
+	(inp.shown == SHOWN_VGA ||   \
+	 (inp.shown == SHOWN_NONE && \
+	  (inp.sel == SVC_INPUT_VGA || (inp.sel == SVC_INPUT_AUTO && inp.last == LAST_VGA))))
+
+/* 1 when the select in force lets the DP input take a shown one's place */
+#define SEL_TAKES_DP (inp.sel == SVC_INPUT_DP ? 1u : 0u)
+#else
+#define SVC_INPUT_LAST SVC_INPUT_DP
+#define SEL_KNOWN(s)   ((s) <= SVC_INPUT_DP)
+#define VGA_SHOWN      0u
+#define VGA_PARKED     0u
+#define VGA_NAMED      0u
+#define SEL_TAKES_DP   1u
+
+#define vga_there()       0u
+#define vga_picture()     0u
+#define vga_may()         0u
+#define vga_ready()       0u
+#define vga_keeps()       0u
+#define vga_was()         0u
+#define vga_other_waits() 0u
+#define vga_refused(d)    ((void)(d), 0u)
+#define vga_hdmi_left()   ((void)0)
+#define vga_select()      ((void)0)
+#define show_vga()        ((void)0)
+#endif
+
+/* the HDMI input may be shown; in auto a refused card of another input gives way to a picture */
 static uint8_t hdmi_may(void)
 {
 	if (inp.sel == SVC_INPUT_HDMI)
 		return 1u;
+	if (vga_picture() != 0u)
+		return 0u;
 	return (inp.sel == SVC_INPUT_AUTO && (inp.shown != SHOWN_DP || inp.dp_ref != 0u)) ? 1u : 0u;
 }
 
@@ -197,7 +407,7 @@ static uint8_t dp_may(void)
 		return 0u;
 	if (inp.dp_bar != BAR_ON)
 		return 1u;
-	return (inp.shown == SHOWN_HDMI || inp.hdmi_src != 0u) ? 0u : 1u;
+	return (inp.shown == SHOWN_HDMI || inp.hdmi_src != 0u || vga_there() != 0u) ? 0u : 1u;
 }
 
 /* the receive path decision to the DP input when it changed; a path given asks for a training */
@@ -206,10 +416,12 @@ static void path_update(void)
 	uint8_t held;
 
 	held = (dp_may() != 0u) ? 0u : 1u;
-	if (inp.dp_bar == BAR_QUIET && inp.shown != SHOWN_HDMI && inp.hdmi_src == 0u) {
+	if (inp.dp_bar == BAR_QUIET && inp.shown != SHOWN_HDMI && inp.hdmi_src == 0u &&
+	    vga_there() == 0u) {
 		/*
-		 * the HDMI input left: the source whose link the bar cut trains again; the bar
-		 * itself is back, so an HDMI source that only changed its mode takes the path back
+		 * the HDMI or analog input left: the source whose link the bar cut trains again;
+		 * the bar itself is back, so an HDMI source that only changed its mode takes the
+		 * path back
 		 */
 		inp.dp_bar = BAR_ON;
 		inp.retrain = 1u;
@@ -226,7 +438,7 @@ static void path_update(void)
 static void show_hdmi(void)
 {
 	inp.shown = SHOWN_HDMI;
-	inp.last_dp = 0u;
+	inp.last = LAST_HDMI;
 	inp.moved = 1u;
 	inp.lost_due = 0u;           /* a picture again: no loss tick left (D2) */
 	k_post(SVC_HDMI, EV_IN_PWR); /* power look: a panel saved while HDMI was held wakes (D1) */
@@ -235,19 +447,39 @@ static void show_hdmi(void)
 	k_post(SVC_DISP, EV_IN_TIMING);
 }
 
+#if SILMA_DP
 /* the DP input's timing to the display path */
 static void show_dp(void)
 {
 	if (inp.shown != SHOWN_DP)
 		k_post(SVC_HDMI, EV_IN_PWR); /* a saving panel wakes now (power.md P4) */
 	inp.shown = SHOWN_DP;
-	inp.last_dp = 1u;
+	inp.last = LAST_DP;
 	inp.moved = 1u;
 	inp.lost_due = 0u;
 	XDATA_COPY(svc_in, svc_in_dp);
 	path_update();
 	k_post(SVC_DISP, EV_IN_TIMING);
 }
+#else
+#define show_dp() ((void)0)
+#endif
+
+#if SILMA_VGA_IN
+/* the analog input's timing, or its refusal, to the display path */
+static void show_vga(void)
+{
+	if (inp.shown != SHOWN_VGA)
+		k_post(SVC_HDMI, EV_IN_PWR); /* a saving panel wakes now (power.md P4) */
+	inp.shown = SHOWN_VGA;
+	inp.last = LAST_VGA;
+	inp.moved = 1u;
+	inp.lost_due = 0u;
+	XDATA_COPY(svc_in, svc_in_vga);
+	path_update();
+	k_post(SVC_DISP, EV_IN_TIMING);
+}
+#endif
 
 /*
  * nothing to show: EV_IN_LOST to the display path; svc_in keeps the last timing but says it is
@@ -262,12 +494,16 @@ static void show_none(void)
 	k_post(SVC_DISP, EV_IN_LOST);
 }
 
-/* the shown DP input is gone (loss, refusal, select): the held HDMI timing or nothing */
-static void dp_gone(void)
+/* the shown DP or analog input is gone (loss, refusal, select): the held HDMI timing or nothing */
+static void shown_gone(void)
 {
 	inp.shown = SHOWN_NONE;
 	if (inp.hdmi_has != 0u && hdmi_may() != 0u) {
 		show_hdmi();
+		return;
+	}
+	if (vga_ready() != 0u) {
+		show_vga(); /* the card of a refused signal */
 		return;
 	}
 	inp.lost_due = 1u;
@@ -301,7 +537,7 @@ void svc_input_hdmi(uint8_t ev) BANKED
 		if (hdmi_may() == 0u)
 			return;
 		inp.shown = SHOWN_HDMI;
-		inp.last_dp = 0u;
+		inp.last = LAST_HDMI;
 		inp.moved = 1u;    /* a new plan of the HDMI input */
 		inp.lost_due = 0u; /* a picture again (D2) */
 		XDATA_COPY(svc_in, svc_in_hdmi);
@@ -313,6 +549,8 @@ void svc_input_hdmi(uint8_t ev) BANKED
 		inp.shown = SHOWN_NONE;
 		if (inp.dp_has != 0u && dp_may() != 0u)
 			show_dp(); /* a held DP description (an HDMI select before auto) */
+		else if (vga_ready() != 0u)
+			show_vga(); /* a refused signal kept its card */
 		else
 			show_none();
 		return;
@@ -347,6 +585,7 @@ void svc_input_hdmi_idle(uint8_t err) BANKED
 		inp.no_data = 0u;
 	else if (inp.no_data < FREE_TRIES)
 		inp.no_data++;
+	vga_hdmi_left();
 	inp.hdmi_src = 0u;
 	if (inp.shown == SHOWN_HDMI)
 		return;
@@ -389,6 +628,7 @@ uint8_t svc_input_hdmi_still(uint16_t held) BANKED
 	uint16_t count = hdmirx_clkdet_count();
 
 	if (count >= tmds_window_lo(held) && count <= tmds_window_hi(held) &&
+	    /* cppcheck-suppress knownConditionTrueFalse ; false without SILMA_DP */
 	    svc_input_hdmi_free() != 0u)
 		return 1u;
 	inp.no_data = 0u;
@@ -396,6 +636,7 @@ uint8_t svc_input_hdmi_still(uint16_t held) BANKED
 	return 0u;
 }
 
+#if SILMA_DP
 /**
  * svc_input_dp() - an event of the DP receiver for the display path
  * @ev: EV_IN_TIMING (svc_in_dp holds an accepted description), EV_IN_LOST (the published
@@ -423,7 +664,7 @@ void svc_input_dp(uint8_t ev) BANKED
 	inp.dp_has = 0u;
 	if (ev == EV_IN_GLITCH) {
 		if (inp.shown == SHOWN_DP) {
-			inp.dp_glitch = 1u;
+			inp.glitch = 1u;
 			k_post(SVC_DISP, EV_IN_GLITCH);
 		}
 		return;
@@ -433,7 +674,7 @@ void svc_input_dp(uint8_t ev) BANKED
 	if (inp.sel == SVC_INPUT_AUTO)
 		inp.dp_bar = BAR_ON;
 	if (inp.shown == SHOWN_DP)
-		dp_gone();
+		shown_gone();
 	else
 		path_update();
 }
@@ -464,6 +705,140 @@ uint8_t svc_input_dp_refused(void) BANKED
 	show_dp();
 	return 1u;
 }
+#endif
+
+#if SILMA_VGA_IN
+/**
+ * svc_input_vga() - an event of the analog input for the display path
+ * @ev: EV_IN_TIMING (svc_in_vga holds an accepted timing), EV_IN_GLITCH (it went, the picture
+ *      parks) or EV_IN_LOST (it is gone)
+ *
+ * Context: main (svc/svc_vga.c).
+ */
+void svc_input_vga(uint8_t ev) BANKED
+{
+	if (ev == EV_IN_TIMING) {
+		inp.vga_ref = 0u;
+		inp.vga_has = 1u;
+		if (vga_ready() != 0u)
+			show_vga();
+		return;
+	}
+	inp.vga_has = 0u;
+	if (ev == EV_IN_GLITCH) {
+		if (inp.shown == SHOWN_VGA) {
+			inp.glitch = 1u;
+			k_post(SVC_DISP, EV_IN_GLITCH);
+		}
+		return;
+	}
+	inp.vga_ref = 0u;
+	in_vga_path_release(); /* an HDMI source that waits is measured now */
+	if (inp.shown == SHOWN_VGA)
+		shown_gone();
+	else
+		path_update();
+}
+
+/**
+ * svc_input_vga_refused() - the analog input's signal is refused, svc_vga_refusal() says why
+ *
+ * Its card is shown when the input may be shown and no picture is. Context: main (svc/svc_vga.c).
+ */
+void svc_input_vga_refused(void) BANKED
+{
+	inp.vga_has = 1u;
+	inp.vga_ref = 1u;
+	if (vga_may() != 0u)
+		show_vga();
+}
+
+/**
+ * svc_input_vga_start() - the analog input's first search begins: the HDMI receiver's goes first
+ *
+ * Context: main (svc/svc_vga.c).
+ */
+void svc_input_vga_start(void) BANKED
+{
+	vga_waits(START_MS);
+}
+
+/*
+ * a DP source has trained its link and may be shown: its stream comes next, and the DP receiver
+ * sets the capture input and the measure up for it (ip/dp_rx/dp_stream.c). Not for a link that
+ * brought no stream for DP_STREAM_MS, nor one that is refused
+ */
+static uint8_t dp_comes(void)
+{
+	if (inp.dp_held != 0u || inp.dp_ref != 0u || svc_dp_idle() != 0u)
+		return 0u;
+	/* cppcheck-suppress unsignedLessThanZero ; no source without SILMA_DP */
+	return in_dp_status() >= IN_ST_LOCKED ? 1u : 0u;
+}
+
+/*
+ * the analog input gives the capture input up for a stream. Its picture parks black and stays the
+ * shown one: when no stream comes it is set up again. The card of a refused signal needs no capture
+ * input and stays until the stream is shown
+ */
+static void vga_yields(void)
+{
+	if (in_vga_path() != 0u)
+		in_vga_path_release();
+	if (inp.shown != SHOWN_VGA || inp.vga_ref != 0u || inp.vga_has == 0u)
+		return;
+	inp.vga_has = 0u;
+	inp.glitch = 1u;
+	k_post(SVC_DISP, EV_IN_GLITCH);
+}
+
+/* the capture input is not for the analog input now */
+static uint8_t vga_held(void)
+{
+	if (inp.wait != 0u)
+		return 1u;
+	if (inp.sel != SVC_INPUT_AUTO)
+		return inp.sel == SVC_INPUT_VGA ? 0u : 1u;
+	if (inp.shown == SHOWN_DP && inp.dp_ref == 0u)
+		return 1u;
+	/* an HDMI source that waits behind the picture does not keep it from coming back */
+	return (inp.hdmi_src != 0u && vga_picture() == 0u) ? 1u : 0u;
+}
+
+/**
+ * svc_input_vga_pass() - may the analog input take the capture input; what follows when it did
+ *
+ * Context: main, once per pass before the input's look (svc/svc_vga.c), after the DP receiver's.
+ */
+void svc_input_vga_pass(void) BANKED
+{
+	uint8_t held;
+	uint8_t there;
+
+	if (!SILMA_THREE_IN)
+		svc_input_pass(); /* else in the DP receiver's pass */
+	held = vga_held();
+	/* cppcheck-suppress knownConditionTrueFalse ; false without SILMA_DP */
+	if (dp_comes() != 0u) {
+		held = 1u;
+		vga_yields();
+	}
+	in_vga_path_hold(held);
+	there = vga_there();
+	if (there != inp.vga_own) {
+		inp.vga_own = there;
+		if (there != 0u) {
+			/* the HDMI receiver's timing is no longer the one the capture sees */
+			inp.hdmi_out = 1u;
+			inp.hdmi_has = 0u;
+		}
+		path_update(); /* a barred DP input: the path is not for it, or is again */
+	}
+	/* the tick wraps after a minute: the wait ends once */
+	if (inp.wait != 0u && (uint16_t)(k_now16() - inp.t_wait) >= inp.wait)
+		inp.wait = 0u;
+}
+#endif
 
 /**
  * svc_input_refused() - the shown input was refused by its receiver, not by the mode policy
@@ -471,10 +846,13 @@ uint8_t svc_input_dp_refused(void) BANKED
  *
  * Context: main (the display service, before it plans svc_in).
  *
- * Return: 1 for a shown DP description the DP receiver refused (no plan can be made), else 0.
+ * Return: 1 for a shown description the DP receiver or the analog input refused (no plan can be
+ *         made), else 0.
  */
 uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED
 {
+	if (vga_refused(d) != 0u)
+		return 1u;
 	if (inp.shown != SHOWN_DP || inp.dp_ref == 0u)
 		return 0u;
 	svc_dp_refusal(d);
@@ -490,20 +868,22 @@ uint8_t svc_input_refused(struct mode_decision XDATA *d) BANKED
  *
  * Context: main (the display service, once per EV_IN_GLITCH).
  *
- * Return: 1 for a DP glitch whose description is back or whose input is not shown any more, else 0
- *         (a DP glitch that still holds, or the HDMI receiver's).
+ * Return: 1 for a glitch of the DP or analog input whose description is back or whose input is not
+ *         shown any more, else 0 (one that still holds, or the HDMI receiver's).
  */
 uint8_t svc_input_glitch_old(void) BANKED
 {
-	if (inp.dp_glitch == 0u)
+	if (inp.glitch == 0u)
 		return 0u;
-	inp.dp_glitch = 0u;
+	inp.glitch = 0u;
+	if (VGA_PARKED)
+		return 0u;
 	return (inp.shown == SHOWN_DP && inp.dp_has == 0u) ? 0u : 1u;
 }
 
 /**
  * svc_input_select() - ask for an input select
- * @sel: SVC_INPUT_AUTO, SVC_INPUT_HDMI or SVC_INPUT_DP (others are ignored)
+ * @sel: SVC_INPUT_* of an input this image has (others are ignored)
  *
  * Taken by svc_input_pass() at the next pass; the debug command C5 40 s asks the same way from the
  * INT1 handler (kernel/int1_dp.h: k_in_req = s + 1, only while no request waits). A request of
@@ -513,7 +893,7 @@ uint8_t svc_input_glitch_old(void) BANKED
  */
 void svc_input_select(uint8_t sel) BANKED
 {
-	if (sel > SVC_INPUT_DP)
+	if (!SEL_KNOWN(sel))
 		return; /* not a select: a waiting request stays */
 	k_in_req = (uint8_t)(sel + 1u);
 }
@@ -527,13 +907,13 @@ void svc_input_select(uint8_t sel) BANKED
  *
  * Context: main (the firmware menu's tick).
  *
- * Return: SVC_INPUT_AUTO, SVC_INPUT_HDMI or SVC_INPUT_DP.
+ * Return: SVC_INPUT_*.
  */
 uint8_t svc_input_asked(void) BANKED
 {
 	uint8_t r = k_in_req;
 
-	if (r != 0u && r <= SVC_INPUT_DP + 1u)
+	if (r != 0u && r <= SVC_INPUT_LAST + 1u)
 		return (uint8_t)(r - 1u);
 	return inp.sel;
 }
@@ -545,7 +925,7 @@ uint8_t svc_input_asked(void) BANKED
  * EV_IN_LOST); with nothing shown the allowed input with a timing is shown; the receive path and
  * the DP bar follow.
  *
- * Context: main (the DP receiver's pass).
+ * Context: main (the DP receiver's pass; without one the analog input's).
  */
 void svc_input_pass(void) BANKED
 {
@@ -556,43 +936,54 @@ void svc_input_pass(void) BANKED
 	k_in_req = 0u; /* taken: the next C5 40 may come */
 	r--;
 	/* the select in force, or not a select (refused): nothing changes */
-	if (r == inp.sel || r > SVC_INPUT_DP)
+	if (r == inp.sel || !SEL_KNOWN(r))
 		return;
 	inp.sel = r;
+	vga_select();
 	/*
 	 * auto over a shown HDMI input (or, with nothing shown, an HDMI source still locking or
 	 * measuring) keeps it: a DP link up without the path (a trained link without a stream, or
 	 * a held description) must not take the path until its source trains anew, or by a
 	 * plug-in or the HDMI loss; a shown DP input stays shown, but a refused one only without an
-	 * HDMI source (svc_input_dp_refused())
+	 * HDMI source (svc_input_dp_refused()). An analog picture is kept as an HDMI one
 	 */
 	inp.dp_bar = 0u;
-	if (inp.sel == SVC_INPUT_AUTO && (inp.shown == SHOWN_HDMI || inp.dp_ref != 0u ||
-					  (inp.shown == SHOWN_NONE && inp.hdmi_src != 0u)))
+	if (inp.sel == SVC_INPUT_AUTO &&
+	    (inp.shown == SHOWN_HDMI || inp.dp_ref != 0u ||
+	     (inp.shown == SHOWN_NONE && inp.hdmi_src != 0u) || vga_there() != 0u))
 		inp.dp_bar = BAR_ON;
 	if (inp.shown == SHOWN_DP && dp_may() == 0u) {
-		dp_gone();
+		shown_gone();
 	} else if (inp.shown == SHOWN_HDMI && hdmi_may() == 0u) {
 		inp.shown = SHOWN_NONE;
-		if (inp.dp_has != 0u) {
+		if (inp.dp_has != 0u && SEL_TAKES_DP) {
 			show_dp();
+		} else if (vga_ready() != 0u) {
+			show_vga(); /* a refused signal kept its card */
 		} else {
-			inp.retrain = 1u;  /* a DP link that failed earlier trains again */
+			inp.retrain = SEL_TAKES_DP; /* a DP link that failed earlier trains again */
 			inp.lost_due = 1u; /* the no-signal time counts from the select (D2) */
 			inp.dp_wait = 1u;
 			inp.t_lost = k_now16();
 			k_post(SVC_LED, EV_RUN); /* searching for the selected input */
 			show_none();
 		}
+	} else if (VGA_SHOWN && vga_may() == 0u) {
+		shown_gone();
+		if (SEL_TAKES_DP != 0u)
+			inp.retrain = 1u;
 	} else if (inp.shown == SHOWN_NONE && inp.dp_has != 0u && dp_may() != 0u) {
 		show_dp();
 	} else if (inp.shown == SHOWN_NONE && inp.hdmi_has != 0u && hdmi_may() != 0u) {
 		show_hdmi();
+	} else if (inp.shown == SHOWN_NONE && vga_ready() != 0u) {
+		show_vga();
 	} else {
 		path_update();
 	}
 }
 
+#if SILMA_DP
 /* the bar off (@bar: 0 or BAR_QUIET); no training request: the source trains by itself */
 static void bar_end(uint8_t bar)
 {
@@ -647,6 +1038,7 @@ uint8_t svc_input_dp_retrain(void) BANKED
 	inp.retrain = 0u;
 	return r;
 }
+#endif
 
 /**
  * svc_input_named() - the input the OSD's Input lines name
@@ -657,30 +1049,62 @@ uint8_t svc_input_dp_retrain(void) BANKED
  *
  * Context: main (the OSD service's live pass, the DDC/CI service).
  *
- * Return: SVC_NAMED_HDMI or SVC_NAMED_DP (the choice index of the input's name).
+ * Return: SVC_NAMED_* (the choice index of the input's name, the place of its code over DDC/CI).
  */
 uint8_t svc_input_named(void) BANKED
 {
+	if (VGA_NAMED)
+		return SVC_NAMED_VGA;
 	if (inp.shown == SHOWN_DP)
 		return SVC_NAMED_DP;
 	if (inp.shown == SHOWN_HDMI || inp.sel == SVC_INPUT_HDMI)
 		return SVC_NAMED_HDMI;
-	if (inp.sel == SVC_INPUT_DP || inp.last_dp != 0u)
+	if (inp.sel == SVC_INPUT_DP || inp.last != LAST_HDMI)
 		return SVC_NAMED_DP;
 	return SVC_NAMED_HDMI;
 }
+
+#if SILMA_VGA_IN
+/**
+ * svc_input_menu() - svc_input_asked() for the menu, which has no row for the analog input yet
+ *
+ * Context: main.
+ *
+ * Return: SVC_INPUT_*, SVC_INPUT_AUTO for the analog input.
+ */
+uint8_t svc_input_menu(void) BANKED
+{
+	uint8_t sel = svc_input_asked();
+
+	return sel == SVC_INPUT_VGA ? SVC_INPUT_AUTO : sel;
+}
+
+/**
+ * svc_input_osd() - svc_input_named() for the OSD, which has no name for the analog input yet
+ *
+ * Context: main.
+ *
+ * Return: SVC_NAMED_*, SVC_NAMED_HDMI for the analog input.
+ */
+uint8_t svc_input_osd(void) BANKED
+{
+	uint8_t named = svc_input_named();
+
+	return named == SVC_NAMED_VGA ? SVC_NAMED_HDMI : named;
+}
+#endif
 
 /**
  * svc_input_armed() - the display path armed the shown picture (EV_DISP_ARMED)
  *
  * To the HDMI receiver while its input is shown (its glitch class and link watch start there);
- * for a shown DP input the LED shows the picture active (power.md P6).
+ * for a shown DP or analog input the LED shows the picture active (power.md P6).
  *
  * Context: main (the display path service).
  */
 void svc_input_armed(void) BANKED
 {
-	if (inp.shown == SHOWN_DP)
+	if (inp.shown == SHOWN_DP || VGA_SHOWN)
 		k_post(SVC_LED, EV_LED_ACTIVE);
 	else
 		k_post(SVC_HDMI, EV_DISP_ARMED);
@@ -691,10 +1115,10 @@ void svc_input_armed(void) BANKED
  * @t_nosig: the HDMI receiver's no-signal origin (tick)
  *
  * While an input is shown the receiver does not save and a saving panel wakes (D1); a shown DP
- * input also makes @t_nosig now. The first call after the shown input went without another one
- * to show (a DP loss, or a select that took the shown HDMI input away) sets @t_nosig to the tick
- * it went, so the power saving follows by the no-signal time (D2, spec/power/power.md P2), not
- * the receiver's last look.
+ * or analog input also makes @t_nosig now. The first call after the shown input went without
+ * another one to show (a DP loss, or a select that took the shown HDMI input away) sets @t_nosig to
+ * the tick it went, so the power saving follows by the no-signal time (D2, spec/power/power.md P2),
+ * not the receiver's last look.
  *
  * Context: main (the HDMI receiver service).
  *
@@ -702,7 +1126,7 @@ void svc_input_armed(void) BANKED
  */
 uint8_t svc_input_nosig(uint16_t XDATA *t_nosig) BANKED
 {
-	if (inp.shown == SHOWN_DP) {
+	if (inp.shown == SHOWN_DP || VGA_SHOWN) {
 		*t_nosig = k_now16();
 		return 1u;
 	}
@@ -757,7 +1181,8 @@ uint8_t svc_input_nopic(void) BANKED
 			return 0u;
 		inp.dp_wait = 0u;
 	}
-	if (inp.hdmi_has == 0u && inp.dp_has == 0u && hdmi_waits() == 0u)
+	/* cppcheck-suppress knownConditionTrueFalse ; hdmi_waits() needs SILMA_DP */
+	if (inp.hdmi_has == 0u && inp.dp_has == 0u && hdmi_waits() == 0u && vga_other_waits() == 0u)
 		return 0u;
 	svc_input_select(SVC_INPUT_AUTO);
 	return 1u;
@@ -766,8 +1191,8 @@ uint8_t svc_input_nopic(void) BANKED
 /**
  * svc_input_hdmi_counts() - the HDMI receiver's own input may be shown
  *
- * Not with select DP, nor while the DP input is shown (D3): then its published timing and an
- * input outside the mode list keep no panel on, its timing wakes no panel and its loss moves
+ * Not with another input selected, nor while its picture is shown (D3): then its published timing
+ * and an input outside the mode list keep no panel on, its timing wakes no panel and its loss moves
  * neither the no-signal origin nor the LED.
  *
  * Context: main (the HDMI receiver service).
@@ -798,8 +1223,12 @@ uint8_t svc_input_hdmi_counts(void) BANKED
  *
  * Context: main (the HDMI receiver service).
  *
+ * The same holds while the analog input has the capture input (SVC_PATH_DP), but after it the
+ * receiver measures anew (SVC_PATH_ANEW).
+ *
  * Return: SVC_PATH_HDMI, SVC_PATH_DP, or once after the path was DP since the last call (also for
- * a switch to DP and back between two calls) SVC_PATH_KEEP or SVC_PATH_BACK.
+ * a switch to DP and back between two calls) SVC_PATH_KEEP or SVC_PATH_BACK, after the analog input
+ * SVC_PATH_ANEW.
  */
 uint8_t svc_input_hdmi_path(void) BANKED
 {
@@ -812,6 +1241,8 @@ uint8_t svc_input_hdmi_path(void) BANKED
 		inp.hdmi_src = 1u;
 		path_update();
 	}
+	if (vga_keeps() != 0u)
+		return SVC_PATH_DP;
 	p = in_dp_path_look();
 	if (p == IN_PATH_DP) {
 		if (grace == GRACE_NONE) {
@@ -822,6 +1253,8 @@ uint8_t svc_input_hdmi_path(void) BANKED
 	}
 	inp.grace = GRACE_NONE;
 	inp.moved = 0u;
+	if (vga_was() != 0u)
+		return SVC_PATH_ANEW;
 	if (p == IN_PATH_HDMI)
 		return SVC_PATH_HDMI;
 	if (moved != 0u || inp.shown != SHOWN_HDMI)

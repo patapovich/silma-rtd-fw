@@ -5,7 +5,7 @@
  * the block clocks leave the M2PLL before it stops and return after it runs, the delay loops and
  * the status follow the profile, a second stop or start does nothing, a boot on the crystal is
  * left alone, an abnormal PLL keeps everything on the crystal until the next try and a display that
- * listens to HDMI CEC keeps the RUN clock.
+ * listens to HDMI CEC keeps the RUN clock, as an open update session does.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -30,6 +30,7 @@ static void st_set_error(uint8_t e)
 }
 
 #define SVC_CEC_IMAGE 1 /* an image with the CEC service */
+#define SILMA_UPD     1 /* and with the updater */
 #include "svc/svc_clk_sleep.c"
 #include "tests/host/expect.h"
 
@@ -45,6 +46,7 @@ void hal_loops5_set(uint16_t loops)
 struct cec_svc cec_svc;
 static uint8_t profile;
 static bool pll_good;
+static bool session;   /* an update session is open */
 static char calls[16]; /* one letter per verb, in order */
 
 static void call(char c)
@@ -53,6 +55,11 @@ static void call(char c)
 
 	if (n < sizeof(calls) - 1u)
 		calls[n] = c;
+}
+
+bool svc_upd_hold(void)
+{
+	return session;
 }
 
 uint8_t k_get_clock(void)
@@ -163,11 +170,27 @@ static void test_cec(void)
 	EXPECT(svc_clk_wake(), "%s", "and back");
 }
 
+static void test_update(void)
+{
+	start(CLK_PROFILE_RUN);
+	svc_clk_sleep();
+	session = true; /* opened while asleep: the next look starts the PLL, and it stays on */
+	EXPECT(svc_clk_wake() && profile == CLK_PROFILE_RUN, "%s", "update: the look's RUN clock");
+	calls[0] = '\0';
+	svc_clk_sleep();
+	EXPECT(calls[0] == '\0' && profile == CLK_PROFILE_RUN, "%s", "update: RUN stays");
+	session = false;
+	svc_clk_sleep();
+	EXPECT(profile == CLK_PROFILE_XTAL, "%s", "update over: the crystal");
+	EXPECT(svc_clk_wake(), "%s", "and back");
+}
+
 int main(void)
 {
 	test_cycle();
 	test_bad_pll();
 	test_crystal_boot();
 	test_cec();
+	test_update();
 	return expect_summary("test_clk_sleep");
 }

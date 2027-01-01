@@ -41,7 +41,14 @@ const uint8_t CODE sv_colour_preset_code[5u + SILMA_COLOUR_USER + SILMA_CALIB] =
 const uint8_t CODE sv_input_source_code[1u] = { 0x11u };
 #endif
 #if !SILMA_HDMI_ONLY
-const uint8_t CODE sv_input_source_code[2u] = { 0x11u, SV_INPUT2_CODE };
+const uint8_t CODE sv_input_source_code[2u + SILMA_THREE_IN] = {
+	0x11u,
+	SV_INPUT2_CODE,
+#if SILMA_THREE_IN
+	SV_INPUT3_CODE,
+#endif
+};
+
 #endif
 #if SILMA_AUDIO_OUT
 const uint8_t CODE sv_audio_mute_code[2u] = { 0x02u, 0x01u };
@@ -63,7 +70,7 @@ const struct sv_vcp CODE sv_vcp[VCP_COUNT] = {
 	{ VCP_INPUT_SOURCE, 1u, SV_INPUT, 0u },
 #endif
 #if !SILMA_HDMI_ONLY
-	{ VCP_INPUT_SOURCE, 1u, SV_NONE, 1u },
+	{ VCP_INPUT_SOURCE, 1u, SV_NONE, 1u + SILMA_THREE_IN },
 #endif
 #if SILMA_AUDIO_OUT
 	{ VCP_AUDIO_SPEAKER_VOLUME, 1u, SV_VOLUME, 100u },

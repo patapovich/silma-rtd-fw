@@ -54,7 +54,25 @@ def test_board_leds():
 
 def own_pages(b):
     """the menu pages of the board @b"""
-    return K.menu_pages(K.osd_design.board_leds(b), K.osd_design.board_memory(b))
+    return K.menu_pages(K.osd_design.board_leds(b), K.osd_design.board_overs(b))
+
+
+def test_second_hdmi():
+    """the row Input of a board with a second HDMI connector (spec/osd/README.md "Input rows with a second HDMI connector"): in the first page of
+    that board's menu only, its choices the select codes of svc/svc.h in their order; every other page keeps its rows"""
+    D, board, first = K.osd_design, 'rtd2556t_97', K.menu_board()
+    assert D.HDMI2_OVER in D.board_overs(board) and D.board_overs(first) == ()
+    plain, two = K.menu_pages(2), K.menu_pages(2, (D.HDMI2_OVER,))
+    assert strip(plain[1:]) == strip(two[1:]) and names(two)[0] == 'menu'
+    rows, more = plain[0][2], two[0][2]
+    new = [d for d in more if d['label'] not in {r['label'] for r in rows}]
+    assert [d['label'] for d in new] == ['Input'] and new[0]['choices'] == ['Auto', 'HDMI', 'Mini HDMI'] and new[0]['init'] == 0
+    assert [d['label'] for d in more if d is not new[0]] == [d['label'] for d in rows]
+    h, _c = K.menu_cfg_files(board, own_pages(board), K.consumers())
+    for name, n in (('AUTO', 0), ('HDMI', 1), ('MINI_HDMI', 2)):
+        assert '#define MENU_VAL_INPUT_SEL_%s %du' % (name, n) in h, name
+    h, _c = K.menu_cfg_files(first, plain, K.consumers())
+    assert '#define MENU_USE_INPUT_SEL MENU_USE_ABSENT' in h
 
 
 def test_memory_page():
@@ -62,15 +80,16 @@ def test_memory_page():
     frame memory, opened by no row, with the rows of the page it stands in for first and their value slots"""
     D, board, first = K.osd_design, 'rtd2556t_97', K.menu_board()
     assert D.board_memory(board) and not D.board_memory(first) and D.STAND_INS == {'fields': 'colour', 'turn': 'colour'}
-    plain, mem = K.menu_pages(2), K.menu_pages(2, True)
-    assert mem[:-2] == plain and [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, True).index('fields') == len(D.menu_set(2))
+    own = (D.MEM_OVER,)
+    plain, mem = K.menu_pages(2), K.menu_pages(2, own)
+    assert mem[:-2] == plain and [p[0] for p in mem[-2:]] == ['fields', 'turn'] and K.stream_pages(2, own).index('fields') == len(D.menu_set(2))
     pg = {n: r for n, _t, r in mem}
     assert [d['label'] for d in pg['fields']] == ['RGB range', 'Motion start', 'Back'] and pg['fields'][1]['choices'] == ['Fast', 'Clean']
     assert [d['label'] for d in pg['turn']] == ['RGB range', 'Turn picture', 'VRR', 'AMD VRR', 'Back'] and pg['turn'][1]['choices'] == ['Off', '180°']
     assert all(d['choices'] == ['Off', 'On'] for d in pg['turn'][2:4])
     assert pg['fields'][0] == pg['turn'][0] == pg['colour'][0] and pg['turn'][1]['slot'] == pg['fields'][1]['slot'] + 1
     assert not any(d.get('page') in D.STAND_INS for r in pg.values() for d in r)
-    h, c = K.menu_cfg_files(board, mem, K.consumers())
+    h, c = K.menu_cfg_files(board, own_pages(board), K.consumers())
     assert re.search(r'#define BOARD_MENU_SLOT_FIELDS_WAY\s+\d+u', h) and 'mr_fields' in c and c.count('SV_FIELDS_WAY,') == 1
     h, c = K.menu_cfg_files(first, plain, K.consumers())
     assert '#define MENU_USE_FIELDS_WAY MENU_USE_ABSENT' in h and 'fields' not in c.lower().replace('fields_way', '')
@@ -93,7 +112,7 @@ def test_second_board_menu():
             page = re.compile(r'#define (BOARD_MENU_(?:PAGE_\w+|PAGES|SLOTS))\s+(\w+)')
             assert page.findall(f.read()) == page.findall(made[b][0]) != [], b
     assert 'mr_led' in made[board][1] and 'mr_led' in made[first][1]
-    h, c = K.menu_cfg_files(board, K.menu_pages(0, True), K.consumers())  # the same board without LEDs
+    h, c = K.menu_cfg_files(board, K.menu_pages(0, K.osd_design.board_overs(board)), K.consumers())  # the same board without LEDs
     assert '#define BOARD_MENU_PAGE_LED 0xFFu' in h and 'mr_led' not in c
     old = os.environ.get('SILMA_BOARD')
     try:
@@ -351,7 +370,7 @@ def test_confirm_row():
     for bad in ({'choices': 'Press OK|Press again|Again'}, {'choices': 'Press OK'}, {'value': 'Press again'}):
         rows = copy.deepcopy(good)
         next(r for r in rows if r['label'] == 'Reset all settings').update(bad)
-        K.menu_rows = lambda leds=None, memory=False, rows=rows: rows
+        K.menu_rows = lambda leds=None, own=(), rows=rows: rows
         try:
             K.menu_pages()
         except SystemExit as e:
@@ -365,6 +384,7 @@ def test_confirm_row():
 def main():
     test_board_leds()
     test_memory_page()
+    test_second_hdmi()
     test_fw_pages()
     test_second_board_menu()
     test_ladder_mirror()

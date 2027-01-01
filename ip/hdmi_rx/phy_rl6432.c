@@ -6,9 +6,9 @@
  * spec: the steps are the tables of seq/rx_phy_rl6432.tsv, what depends on the clock is a row
  * of spec/chip/rl6432/rxphy_rows.tsv, copied to XDATA as the parameters of these tables. Up to
  * 200 MHz the CMU makes the clock and a digital clock recovery follows the data; above it every
- * data lane has its own VCO (analog clock recovery). The PHY gives no status bit to wait
- * for on either way, so the lock always ends; the lane counters of ip/hdmi_rx/mac.c tell whether
- * it holds. The verbs of the link-quality monitor and of the cell search are not here
+ * data lane has its own VCO (analog clock recovery). The PHY gives no status bit
+ * to wait for on either way, so the lock always ends; the lane counters of ip/hdmi_rx/mac.c tell
+ * whether it holds. The verbs of the link-quality monitor and of the cell search are not here
  * (CHIP_RX_LINK_QUALITY 0).
  */
 #include "chip/chip.h"
@@ -21,8 +21,8 @@
 #include "lib/seq.h"
 
 /*
- * minimum waits, whole ticks. wait less: 0.13 ms for the offsets, 0.3
- * for the VCO, 20 to 70 us for the steps of the analog loop
+ * minimum waits, whole ticks. The factory firmware waits less: 0.13 ms
+ * for the offsets, 0.3 for the VCO, 20 to 70 us for the steps of the analog loop
  */
 #define T_OFSCAL_MS 2u
 #define T_VCO_MS    3u
@@ -47,7 +47,7 @@
 /* the loop that stops after the lock */
 #define ADAPT_ONCE 0x40u
 
-/* start value of the servo; another one for a lane whose offset is far from the middle */
+/* start value of the servo; another one for an offset far from the middle */
 #define SERVO_MID  0x90u
 #define SERVO_LOW  0x88u /* belief: no lane was that far off */
 #define SERVO_HIGH 0x98u /* belief */

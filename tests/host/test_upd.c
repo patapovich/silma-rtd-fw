@@ -13,6 +13,9 @@
  *     differ; it reads both through upd_fl_key_byte() only; an install on a board whose keys are
  *     still at the old place writes nothing and the running image keeps starting
  *   - package check: good, corrupt, another board, a newer loader, an erased slot
+ *   - a coded record that is no whole stream, in a package with every CRC right: the installer
+ *     refuses it before the first erase (UP.P.DRY), and so does it or the bank's CRC with a random
+ *     bit of the coded bytes changed; the old image keeps running
  *   - installs compared byte for byte with tools/fwpkg.py's unpack (tests/host/gen_upd_vectors.py)
  *   - the boot flow: fresh board, first update (the running image's package staged first, decision
  *     D8), a new image that never confirms (3 tries, BAD, fallback), a corrupt slot, no fallback
@@ -72,7 +75,7 @@ static unsigned char op_kind[MAX_OPS + 1];
 
 static struct ref r_old, r_new, r_stored;
 static struct blob p_old, p_new, p_corrupt, p_board2, p_newldr, p_stored;
-static struct blob p_lowhome, p_lowodd, p_lowrec;
+static struct blob p_lowhome, p_lowodd, p_lowrec, p_newlz, p_kinds;
 #define lg upd_lg
 #define pk upd_pk
 
@@ -681,6 +684,39 @@ static void t_install(const struct ref *from, const struct blob *p, const struct
 	EXPECT(upd_install() == E_OK && !n_ops, "second install writes nothing (%ld ops)", n_ops);
 }
 
+/* the package's trailing CRC made right again after a change of its bytes */
+static void mend_crc(uint8_t slot, long len)
+{
+	uint32_t base = upd_slot_base(slot);
+	uint32_t c = upd_crc(base, (uint32_t)len - UPD_CRC_SIZE);
+
+	upd_put32(nor + base + len - UPD_CRC_SIZE, &c);
+}
+
+static const char *const bad_name[] = { "type", "dist",  "short",  "behind", "less",
+					"more", "codes", "repeat", "noend" };
+
+/* UP.P.DRY: a stream that is not whole, every CRC right: nothing is erased or written */
+static void t_bad_streams(const char *dir)
+{
+	char name[32];
+	struct blob p;
+	size_t i;
+
+	for (i = 0; i < ARRAY_SIZE(bad_name); i++) {
+		snprintf(name, sizeof(name), "bad_%s.slmp", bad_name[i]);
+		p = load(dir, name);
+		board_fresh(&r_old);
+		put_slot(UPD_SLOT_A, &p);
+		actor = ACT_LOADER;
+		n_ops = 0;
+		EXPECT(upd_pkg_check(UPD_SLOT_A) == E_OK, "%s: the package check passes", name);
+		EXPECT(upd_install() == E_UPD_PKG, "%s: the installer refuses", name);
+		EXPECT(!n_ops && live_whole(r_old.id), "%s: %ld writes", name, n_ops);
+		free(p.data);
+	}
+}
+
 /* ---- scenarios */
 
 static void prep_fresh(void)
@@ -697,6 +733,37 @@ static void prep_update(void)
 	prep_fresh();
 	EXPECT(upload(UPD_SLOT_A, &p_old, 0) == E_OK, "stage old");
 	EXPECT(upload(UPD_SLOT_B, &p_new, 1) == E_OK, "stage new + INSTALL");
+}
+
+/* one random bit of the coded records of @p, both CRCs of the package right: the old image runs */
+static void t_bit_flips(const struct blob *p, int runs)
+{
+	long from = (long)(UPD_PK_OFF_IMAGE + UPD_HDR_MAX);
+	uint32_t id;
+	int untouched = 0;
+	int n;
+
+	for (n = 0; n < runs; n++) {
+		board_fresh(&r_old);
+		put_slot(UPD_SLOT_A, &p_old);
+		put_slot(UPD_SLOT_B, p);
+		nor[UPDL_STAGE_B_START + from + rnd() % (uint32_t)(p->len - from - UPD_CRC_SIZE)] ^=
+			(uint8_t)(1u << (rnd() & 7u));
+		mend_crc(UPD_SLOT_B, p->len);
+		if (upd_pkg_check(UPD_SLOT_B) != E_OK)
+			continue; /* a record header */
+		upd_log_scan();
+		upd_log_append(UPD_W_UPDATER, UPD_BL_KIND_STAGED, UPD_SLOT_A, r_old.id);
+		upd_log_append(UPD_W_UPDATER, UPD_BL_KIND_CONFIRMED, UPD_SLOT_NONE, r_old.id);
+		upd_log_append(UPD_W_UPDATER, UPD_BL_KIND_INSTALL, UPD_SLOT_B, r_new.id);
+		n_ops = 0;
+		EXPECT(boot(&id) == UPD_ACT_START && id == r_old.id && live_whole(r_old.id),
+		       "bit flip %d: the old image runs (%08X)", n, id);
+		if (n_ops < 40) /* records of the log only */
+			untouched++;
+	}
+	printf("test_upd: %d bit flips, %d refused before the first erase\n", runs, untouched);
+	EXPECT(untouched, "bit flips refused before the first erase: none of %d", runs);
 }
 
 static void prep_crash(void)
@@ -1057,7 +1124,7 @@ static void t_flow(void)
 
 	t_two_bad();
 
-	/* stored records (no LZSS) */
+	/* stored records */
 	t_install(&r_old, &p_stored, &r_stored);
 	/* over a live slot that holds garbage, and over an erased one */
 	board_fresh(&r_old);
@@ -1094,6 +1161,8 @@ int main(int nargs, char **args)
 	p_lowhome = load(dir, "lowhome.slmp");
 	p_lowodd = load(dir, "lowodd.slmp");
 	p_lowrec = load(dir, "lowrec.slmp");
+	p_newlz = load(dir, "newlz.slmp");
+	p_kinds = load(dir, "kinds.slmp");
 	load_ref(&r_old, dir, "old.live");
 	load_ref(&r_new, dir, "new.live");
 	load_ref(&r_stored, dir, "stored.live");
@@ -1106,6 +1175,11 @@ int main(int nargs, char **args)
 	t_pkg();
 	t_install(&r_old, &p_new, &r_new);
 	t_install(&r_new, &p_old, &r_old);
+	t_install(&r_old, &p_newlz, &r_new);
+	t_install(&r_old, &p_kinds, &r_new);
+	t_bad_streams(dir);
+	t_bit_flips(&p_new, 40);
+	t_bit_flips(&p_newlz, 10);
 	t_flow();
 #ifdef UPDL_KEYS_START
 	t_keys_unmoved();

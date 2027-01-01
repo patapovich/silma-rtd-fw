@@ -310,7 +310,8 @@ recovery page 7B. The steps run after the core tests, only on the RUN clock:
 | g | clock out, equaliser on, loops of the band | 3 ms |
 | h | the loops without bit 6, data out; lane inputs off and on with the swaps of the board (P71.A7 = 6F), lane FIFO through a reset | 20 ms |
 
-**The bands** (the factory firmware's set-up called for every clock from 25 to 340 MHz, its writes compared). Count = the highest count of
+**The bands** (at 28 counts on both ports; before that, the factory firmware's set-up called for every clock from
+25 to 340 MHz, its writes compared). Count = the highest count of
 the clock detector in the row, 26.984 kHz each:
 
 | clock | count | P7A.2E 2F 1F[5:4] 20 21[2:0] and 44[7:5] 5A-5C A1 A2 A5 E0 E7 22 23 (A1, A2, A5: of all three data lanes) |
@@ -324,7 +325,8 @@ the clock detector in the row, 26.984 kHz each:
 | up to 250 MHz | 9261 | F9 F3 01 10 01 0F DF 5C 0F F2 37 6E 60 |
 | up to 290 MHz | 10742 | F9 F3 01 10 01 0F DF 5C 0F F2 37 68 28 |
 
-P7A.A1 is the value while the lock is made. The factory firmware takes the gain 0F two counts before the edge at 150 MHz, we take it with the edge.
+P7A.A1 is the value while the lock is made. At 150 MHz the factory firmware takes the gain 0F from count 5554 on and the rest of the
+row from 5558 on; ours change together, so a source at exactly 150.0 MHz (5557) has the row above here and all but the gain of the row below there.
 Above 290 MHz it reads the equaliser back, and above 300 MHz it changes the decoder as well: not built, and the image does not try to lock there.
 
 **A source exactly at an edge**: the board counts the clock / 26.984 kHz less 1.1 to 1.35 (933 at 25.175 MHz, 999 at 27.0, 2407 and 2408 at 65.0,
@@ -418,7 +420,7 @@ whole panel shows the whole picture; an input of more than 2048 x 1536 pixels or
 | lines of a frame (DV) | the nearest number for which the last line is DH - 150 clocks | spec/video/disp_plan.tsv |
 | display clock | DV x DH - 150 clocks in the time of an input frame | |
 | delay | from the input V sync to the display's: the line buffer has 2.5 lines when the first panel line is read, 3 when lines are made between them; when the display V sync would end after the capture begins, all display windows go some lines down instead | spec/chip/rl6492/seq/disp_sync_delay.tsv |
-| display PLL | crystal x (M + 2) / 4 / 2^p x (1 - offset / 32768); p so that the PLL runs at 142 MHz or more; M + 2 = the clock x 2^p x 16 / 15 rounded, so that the offset has room both ways; loop register 7A, from M = 2F on 7B, 3D 7C, 4B 7D |  |
+| display PLL | crystal x (M + 2) / 4 / 2^p x (1 - offset / 32768); p so that the PLL runs at 142 MHz or more (the factory firmware's edge is between 140.5 and 140.75 MHz); M + 2 = the clock x 2^p x 16 / 15 rounded, so that the offset has room both ways; loop register 7A, from M = 2F on 7B, 3D 7C, 4B 7D |  |
 
 tests/host/test_first_dplan.c compares these numbers with the policy and the plan of the RL6492 images for twelve pictures, and the PLL with the
 values. The registers are those of the colour look; the ones it does not have:

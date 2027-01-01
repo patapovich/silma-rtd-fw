@@ -30,7 +30,7 @@
 #define IN_NO_POWER 2u /* detail of the record 45: the group never took the probe */
 
 #define IN_GROUP_MS 10u /* supply of power group A on, until it can be used */
-#define IN_PROBES   30u /* tries of the ready probe */
+#define IN_PROBES   30u /* tries of the ready probe; has 21 */
 #define IN_FOUND_N  12u
 
 #define IN_CLOCK_MS 8u /* detector clock on, before the rest */

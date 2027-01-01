@@ -213,7 +213,8 @@ no interrupt: the write interrupt of the AUX block would do no more (`docs/event
 
 ## Input select (DP builds, `svc/svc_input.c`)
 
-One input is shown at a time; the other one's events are held and its last accepted description kept.
+One input is shown at a time; the other one's events are held and its last accepted description kept. An image with the analog input as well has
+some more rules, `../vga/README.md` "Which input is shown"; the bar below holds for an analog picture as for an HDMI one.
 
 - Select: `auto` (default), `HDMI`, `DP`. A request is taken at the next main loop pass. It comes from
   the debug command C5 40 s (`spec/debug_cmds.tsv` INPUT_SEL, s = 00 auto / 01 HDMI / 02 DP; DP builds only, the

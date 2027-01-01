@@ -219,4 +219,5 @@ ARGS = {
     'FRAME_STORE_TURN': 2,
     'RX_PORT_FIRST': 0,
     'RX_PORT_SECOND': 1,
+    'RX_PORT_AUTO': 2,
 }

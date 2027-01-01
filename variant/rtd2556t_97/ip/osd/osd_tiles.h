@@ -168,7 +168,7 @@
 /* value index of a hidden row's record (gen_osd_page.py HIDE_ROWS) [hide_rows] */
 #define OSD_PG_ROW_OFF      0u  /* every cell of the row a clear blank (short card) */
 #define OSD_PG_ROW_ON       1u  /* the row as built */
-#define OSD_PG_VALUE_CELLS  13u /* most cells of one value change */
+#define OSD_PG_VALUE_CELLS  14u /* most cells of one value change */
 #define OSD_PG_GLYPH_DIGITS 11u
 #define OSD_PG_GLYPH_WORDS  16u /* glyph words of a drawn record */
 #define OSD_PG_GLYPH_BLANK  10u
@@ -183,7 +183,7 @@
  * section list that puts its name's tiles there. Value index = the choice on the row's compact
  * card, which has every name; the menu index = the list page's cells [load_row, load_lists]
  */
-#define OSD_PG_LOAD_ROW      3u
+#define OSD_PG_LOAD_ROW      4u
 #define OSD_PG_LOAD_COUNT    7u
 #define OSD_PG_LOAD_BUILT    0u
 #define OSD_PG_LOAD_AT_BYTES 2u /* one offset of the load table, high byte first */
@@ -439,8 +439,8 @@
 #define OSD_PG_POL_DASH                        4u
 #define OSD_PG_ROW_DETAILS_SCAN                3u
 #define OSD_PG_ROW_SYSTEM_PANEL_ID             3u
-#define OSD_PG_ROW_MENU_PICTURE_SIZE           2u
-#define OSD_PG_ROW_MENU_COLOUR_MODE            3u
+#define OSD_PG_ROW_MENU_PICTURE_SIZE           3u
+#define OSD_PG_ROW_MENU_COLOUR_MODE            4u
 #define OSD_PG_ROW_PICTURE_SHARPNESS           2u
 #define OSD_PG_ROW_PICTURE_GAMMA               3u
 #define OSD_PG_ROW_PICTURE_RESET_PICTURE       7u
@@ -464,6 +464,9 @@
 #define OSD_PG_ROW_TURN_TURN_PICTURE           2u
 #define OSD_PG_ROW_TURN_VRR                    3u
 #define OSD_PG_ROW_TURN_AMD_VRR                4u
+#define OSD_PG_ROW_MENU_INPUT                  2u
+#define OSD_PG_ROW_DETAILS_INPUT               1u
+#define OSD_PG_ROW_REFUSED_HDMI                0u
 #define OSD_PG_VRR_OFF                         0u
 #define OSD_PG_VRR_ON                          1u
 #define OSD_PG_VRR_DASH                        2u
@@ -476,14 +479,13 @@
 #define OSD_PG_RANGE_SIZE                      3u
 #define OSD_PG_RANGE_TOTAL                     4u
 #define OSD_PG_ROW_ABSENT                      0xFFu /* a row of another input variant only */
-#define OSD_PG_ROW_MENU_INPUT                  OSD_PG_ROW_ABSENT
-#define OSD_PG_ROW_DETAILS_INPUT               OSD_PG_ROW_ABSENT
-#define OSD_PG_ROW_REFUSED_HDMI                OSD_PG_ROW_ABSENT
 #define OSD_PG_ROW_DETAILS_VRR                 OSD_PG_ROW_ABSENT
-#define OSD_PG_ROW_SIGNAL_INPUT                OSD_PG_ROW_ABSENT
-#define OSD_PG_NOSIG_AUTO                      0u
-#define OSD_PG_NOSIG_RESET                     1u
-#define OSD_PG_ROW_NOSIG_HINT                  OSD_PG_ROW_ABSENT
+#define OSD_PG_ROW_SIGNAL_INPUT                0u
+#define OSD_PG_INPUT_HDMI                      0u
+#define OSD_PG_INPUT_MINI_HDMI                 1u
+#define OSD_PG_NOSIG_AUTO                      2u
+#define OSD_PG_NOSIG_RESET                     3u
+#define OSD_PG_ROW_NOSIG_HINT                  1u
 /* the board panel's active size, info page Panel row */
 #define OSD_PG_PANEL_W     2048u /* [spec/osd/panel_profiles.tsv] */
 #define OSD_PG_PANEL_H     1536u /* [spec/osd/panel_profiles.tsv] */
@@ -505,7 +507,7 @@
 #define OSD_PG_TEXT_FIRST_SHIFT 3u
 #define OSD_PG_TEXT_RUN_MASK    0x07u
 /* distinct tiles of all pages, 2 bits per pixel, 24 x 36 [OF-OSD-MBITPACK OF-OSD-BIGCELL] */
-#define OSD_TILE_COUNT 719u
+#define OSD_TILE_COUNT 739u
 /* packed tile bytes, plane chunks (4 sub-glyphs x 2), turn pairing [pack_tile_2bit] */
 #define OSD_TILE_BYTES       216u
 #define OSD_TILE_CHUNKS      8u
@@ -517,10 +519,12 @@
 #define OSD_PG_SEC_ROWS 2u
 /* a load begins no step later in its handler call, ms [spec/osd/driver.tsv load_pass_ms] */
 #define OSD_PG_LOAD_PASS_MS 3u
+/* ms of its pass before that call that are free [spec/osd/driver.tsv load_late_ms] */
+#define OSD_PG_LOAD_LATE_MS 1u
 /* unpacked bytes of the smallest page program [sum of its section lengths] */
 #define OSD_PG_LEAST_BYTES 3081u
 /* bytes of the stream in code bank 2 [directories + zero-run sections] */
-#define OSD_TILE_PACKED_BYTES 28630u
+#define OSD_TILE_PACKED_BYTES 28698u
 /*
  * the tile pool, whole tiles filled bank after bank, behind them in the last bank the large map
  * images of the programs (spill_secs): code bank OSD_TILE_POOL_BANK (osd_tile_pool,
@@ -531,8 +535,8 @@
  */
 #define OSD_TILE_STREAM_BANK 2u
 #define OSD_TILE_POOL_BANK   3u
-#define OSD_TILE_POOL_BYTES  18197u
-#define OSD_TILE_POOL_SIZE   18197u
+#define OSD_TILE_POOL_BYTES  19438u
+#define OSD_TILE_POOL_SIZE   19438u
 #define OSD_TILE_POOL4_BANK  4u
 #define OSD_TILE_POOL4_BYTES 0u
 #define OSD_TILE_POOL4_SIZE  1u
@@ -640,8 +644,8 @@ uint8_t osd_pool7_read(void) BANKED;
  */
 #define OSD_GLYPH_COUNT 76u
 #define OSD_GLYPH_BYTES 5503u
-#define OSD_TEXT_COUNT  141u
-#define OSD_TEXT_BYTES  1350u
+#define OSD_TEXT_COUNT  144u
+#define OSD_TEXT_BYTES  1395u
 /* record byte offsets, bytes before the columns / letters, bytes of a letter in a text record */
 #define OSD_GLYPH_AT_COLS 0u
 #define OSD_GLYPH_AT_ROWS 1u
@@ -680,12 +684,12 @@ extern const uint8_t CODE osd_text[OSD_TEXT_BYTES];
  * a value, before the text then, in OSD_LINE_KEYS cells [gen_osd_page.py line_table]
  */
 #define OSD_LINE_SETS          10u
-#define OSD_LINE_BYTES         178u
-#define OSD_LINE_PAIRS         105u
+#define OSD_LINE_BYTES         180u
+#define OSD_LINE_PAIRS         106u
 #define OSD_LINE_PAIR_FIRST    76 /* = OSD_GLYPH_COUNT; without u: an assembler line has it */
 #define OSD_LINE_CARDS         29u
-#define OSD_LINE_TEXTS         72u
-#define OSD_LINE_TEXT_BYTES    992u
+#define OSD_LINE_TEXTS         76u
+#define OSD_LINE_TEXT_BYTES    1032u
 #define OSD_LINE_TEXT_KEYS     1u
 #define OSD_LINE_KEYS          3u
 #define OSD_LINE_LETTERS       40u /* most letters of a text */

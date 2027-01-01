@@ -140,7 +140,7 @@ with tempfile.TemporaryDirectory() as d:
     open(lb, 'wb').write(raw)
     r = fwpkg_cli('pack', os.path.join(d, 'low.slmp'), '--banks', low)
     lp = fwpkg.parse(open(os.path.join(d, 'low.slmp'), 'rb').read(), lay) if r.returncode == 0 else {'image': {'id': None}, 'min_loader': 0}
-    check((lp['image']['id'], lp['min_loader']) == (lh['id'], 2), 'package of code from 0x7000: %s' % r.stderr[-200:])
+    check((lp['image']['id'], lp['min_loader']) == (lh['id'], max(fwpkg.F['loader_low'], lay['board_loader'])), 'package of code from 0x7000: %s' % r.stderr[-200:])
     r, _ = pack(d, 'lowhome', {**LINK, 0x17F00: made_up(9, 0x100)})
     check(r.returncode != 0, 'code from 0x7000 in the home bank refused')
     # `fwpkg.py pack` of the l1b out/: meta from the built header, the package carries that header (same image id)

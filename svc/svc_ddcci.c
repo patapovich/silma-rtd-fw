@@ -274,13 +274,33 @@ static void set_colour(void)
 #endif
 
 #if !SILMA_HDMI_ONLY
+/* the select of the second code in the list; the analog input has its own beside HDMI alone too */
+#if SILMA_VGA_IN && !SILMA_THREE_IN
+#define SEL_2ND SVC_INPUT_VGA
+#else
+#define SEL_2ND SVC_INPUT_DP
+#endif
+
+#if SILMA_THREE_IN
+/* the third code in the list: the analog input beside the DP receiver */
+static void set_input_3rd(void)
+{
+	if (ddcci.req.value == sv_input_source_code[SVC_NAMED_VGA])
+		svc_input_select(SVC_INPUT_VGA);
+}
+#else
+#define set_input_3rd() ((void)0)
+#endif
+
 /* VCP 0x60: the select of the menu's Input row (spec/ddcci/README.md "Input"), or nothing */
 static void set_input(void)
 {
 	if (ddcci.req.value == sv_input_source_code[SVC_NAMED_HDMI])
 		svc_input_select(SVC_INPUT_HDMI);
 	else if (ddcci.req.value == sv_input_source_code[SVC_NAMED_DP])
-		svc_input_select(SVC_INPUT_DP);
+		svc_input_select(SEL_2ND);
+	else
+		set_input_3rd();
 }
 #else
 #define set_input() ((void)0)

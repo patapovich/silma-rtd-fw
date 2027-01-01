@@ -170,7 +170,19 @@ uint8_t svc_set_put(uint8_t index, uint8_t value, uint8_t src)
 	return E_OK;
 }
 
-#if !SILMA_HDMI_ONLY
+#if HDMI2_IMAGE
+/* svc/svc_hdmi.c: the connector in use and the select in force, which the service asks for */
+uint8_t XDATA svc_hdmi_named;
+uint8_t XDATA svc_hdmi_sel;
+#define named     svc_hdmi_named
+#define selected  svc_hdmi_sel
+#define NO_SELECT 0xFFu
+
+void k_post(uint8_t svc, uint8_t ev)
+{
+	EXPECT(svc == SVC_HDMI && ev == EV_RX_PORT, "event %u to service %u", ev, svc);
+}
+#elif !SILMA_HDMI_ONLY
 static uint8_t named;         /* the input in use */
 static unsigned int selected; /* the select asked for, NO_SELECT = none */
 #define NO_SELECT 0x100u
@@ -584,33 +596,53 @@ static void input_code(void)
 	}
 }
 #else
-#define INPUT_2ND (SILMA_VGA_IN ? 0x01u : 0x0Fu)
+#if SILMA_THREE_IN
+#define INPUT_CAPS " 60(11 0F 01) "
+static const uint8_t codes[] = { 0x11u, 0x0Fu, 0x01u };
+static const uint8_t selects[] = { SVC_INPUT_HDMI, SVC_INPUT_DP, SVC_INPUT_VGA };
+#elif SILMA_VGA_IN
+#define INPUT_CAPS " 60(11 01) "
+static const uint8_t codes[] = { 0x11u, 0x01u };
+static const uint8_t selects[] = { SVC_INPUT_HDMI, SVC_INPUT_VGA };
+#elif HDMI2_IMAGE
+#define INPUT_CAPS " 60(11 12) "
+static const uint8_t codes[] = { 0x11u, 0x12u };
+static const uint8_t selects[] = { SVC_INPUT_HDMI, SVC_INPUT_DP };
+#else
+#define INPUT_CAPS " 60(11 0F) "
+static const uint8_t codes[] = { 0x11u, 0x0Fu };
+static const uint8_t selects[] = { SVC_INPUT_HDMI, SVC_INPUT_DP };
+#endif
+#define INPUTS ((unsigned int)ARRAY_LEN(codes))
 
 static void input_code(void)
 {
 	static const char caps[] = SV_CAPS;
 	unsigned int v;
+	unsigned int i;
 	unsigned int want;
 
 	boot(0u);
-	EXPECT(!!strstr(caps, SILMA_VGA_IN ? " 60(11 01) " : " 60(11 0F) "), "capabilities %s",
-	       caps);
+	EXPECT(!!strstr(caps, INPUT_CAPS), "capabilities %s", caps);
 	set_puts = 0u;
 	for (v = 0u; v <= 0xFFFFu; v++) {
 		selected = NO_SELECT;
 		ddcci.req.vcp = 0x60u;
 		ddcci.req.value = (uint16_t)v;
 		set_vcp();
-		want = v == 0x11u ? SVC_INPUT_HDMI : v == INPUT_2ND ? SVC_INPUT_DP : NO_SELECT;
+		want = NO_SELECT;
+		for (i = 0u; i < INPUTS; i++)
+			if (v == codes[i])
+				want = selects[i];
 		EXPECT(selected == want, "Set 0x60 %04X: select %u", v, selected);
 	}
 	EXPECT(set_puts == 0u, "%s", "the store holds no input select");
-	for (v = 0u; v < 2u; v++) {
-		named = v == 0u ? SVC_NAMED_HDMI : SVC_NAMED_DP;
+	for (v = 0u; v < INPUTS; v++) {
+		named = (uint8_t)v; /* SVC_NAMED_* is the place in the list */
 		ddcci.req.vcp = 0x60u;
 		(void)get_vcp();
-		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == 0u && ddcci.out[7] == 1u &&
-			       ddcci.out[8] == 0u && ddcci.out[9] == (v == 0u ? 0x11u : INPUT_2ND),
+		EXPECT(ddcci.out[4] == 0x60u && ddcci.out[3] == 0u && ddcci.out[7] == INPUTS - 1u &&
+			       ddcci.out[8] == 0u && ddcci.out[9] == codes[v],
 		       "Get 0x60, input %u in use: rc %u, %02X", v, ddcci.out[3], ddcci.out[9]);
 	}
 }
