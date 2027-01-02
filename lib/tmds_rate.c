@@ -131,6 +131,7 @@ bool tmds_lane_ok(uint16_t lane_count, uint16_t count) BANKED
 	return diff <= (count >> TMDS_WINDOW_SHIFT);
 }
 
+#if CHIP_RX_VCO_STEP
 /* distance of two detector counts */
 static uint16_t count_dist(uint16_t a, uint16_t b)
 {
@@ -195,3 +196,4 @@ uint8_t tmds_vco_pick(uint8_t band, uint16_t band_count, uint8_t next, uint16_t 
 		return next;
 	return band;
 }
+#endif

@@ -1947,6 +1947,14 @@ bool svc_osd_at_rest(void) BANKED
 	return osd_svc.phase == OSD_PH_COLD || osd_svc.phase == OSD_PH_READY;
 }
 
+#if CHIP_SLEEP_DISPLAY
+void svc_osd_lost(void) BANKED
+{
+	osd_svc.phase = OSD_PH_COLD;
+	osd_svc.stale = 1u;
+}
+#endif
+
 void svc_osd_prebuild(uint8_t p) BANKED
 {
 	/*
@@ -2252,6 +2260,7 @@ static uint8_t quick_go(void)
 	return osd_svc.err;
 }
 
+#if SILMA_DEBUG || !SILMA_TARGET /* called by svc_dbg.c alone; host tests */
 uint8_t svc_osd_quick(bool up) BANKED
 {
 	fade_finish(); /* a key press during a fade: its end state first (Amendment 17) */
@@ -2266,6 +2275,7 @@ uint8_t svc_osd_quick(bool up) BANKED
 		osd_svc.qv--;
 	return quick_go(); /* a static helper: a BANKED tail call would be a banked jump */
 }
+#endif
 
 void svc_osd_bright(uint8_t v) BANKED
 {

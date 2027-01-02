@@ -180,11 +180,11 @@ MODULES_ROWS = \
 	$(PAIR_DIR)/panel_profile.c:main \
 	lib/seq.c:hicode-code \
 	chip/$(CHIP)/seq_tables.c:hiconst \
-	lib/tmds_rate.c:$(if $(call mod_is,dp,),bank5,$(if $(call mod_is,,debug),bank5,hicode)) \
+	lib/tmds_rate.c:$(if $(call mod_is,debug,lab dp rl6432),bank3,$(if $(call mod_is,dp,),bank5,$(if $(call mod_is,,debug),bank5,hicode))) \
 	lib/disp_tune.c:$(if $(call mod_is,rl6432,),bank7,bank4) \
 	lib/video_timing.c:bank5 \
 	$(if $(call mod_is,,rl6432),lib/link_quality.c:bank5) \
-	chip/$(CHIP)/chip.c:hicode \
+	chip/$(CHIP)/chip.c:$(if $(call mod_is,rl6432 debug,),main,hicode) \
 	ip/hdmi_rx/clkdet.c:$(if $(call mod_is,debug,lab dp study),bank5,$(if $(call mod_is,dp,),bank5,bank6)) \
 	ip/hdmi_rx/phy_$(CHIP).c:hicode \
 	ip/hdmi_rx/mac.c:hicode \
@@ -206,7 +206,7 @@ MODULES_ROWS = \
 	lib/disp_plan.c:bank1 \
 	lib/info_calc.c:bank5 \
 	svc/svc_panel_data.c:$(if $(call mod_is,dp,debug),bank1,$(if $(call mod_is,debug,),bank7,hicode)) \
-	lib/panel_facts.c:$(if $(call mod_is,dp vga,),hicode,$(if $(call mod_is,dp,debug),bank4,$(if $(call mod_is,debug,lab dp study),bank7,bank6))) \
+	lib/panel_facts.c:$(if $(call mod_is,dp vga,),bank5,$(if $(call mod_is,dp,debug),bank4,$(if $(call mod_is,debug,lab dp study),bank7,bank6))) \
 	svc/svc_panel_id.c:$(if $(call mod_is,dp,debug),bank7,$(if $(call mod_is,debug,lab dp study),bank7,bank6)) \
 	lib/long_div.c:bank4 \
 	lib/mode_policy.c:bank4 \
@@ -254,7 +254,7 @@ MODULES_ROWS = \
 	$(if $(call mod_is,dp,),$(BDIR)/dpcd_caps.c:bank7) \
 	$(if $(call mod_is,dp,),ip/dp_rx/dp_caps.c:bank7) \
 	$(if $(call mod_is,dp,),chip/$(CHIP)/chip_dp.c:hicode) \
-	$(if $(call mod_is,dp,),ip/dp_rx/dp_pwr_rl6492.c:$(if $(call mod_is,dp vga,),bank5,$(if $(call mod_is,dp,debug),bank4,hicode))) \
+	$(if $(call mod_is,dp,),ip/dp_rx/dp_pwr_rl6492.c:$(if $(call mod_is,dp vga,),bank5,bank4)) \
 	$(if $(call mod_is,dp,),ip/typec/dp_lanes_rl6492.c:bank7) \
 	$(if $(call mod_is,dp,),ip/dp_rx/dp_rx.c:hicode) \
 	$(if $(call mod_is,aout dp,),ip/dp_rx/dp_audio.c:$(if $(call mod_is,l1b dp,),bank5,bank7)) \
@@ -270,6 +270,7 @@ MODULES_ROWS = \
 	$(if $(call mod_is,dp,),ip/ddc/ddc_dp.c:bank7) \
 	$(if $(call mod_is,dp,),svc/svc_dp.c:bank6) \
 	$(if $(call mod_is,twoin,),svc/svc_input.c:$(if $(call mod_is,vga,dp),bank4,bank6)) \
+	$(if $(call mod_is,dp,vga),svc/svc_mon.c:bank3) \
 	$(if $(call mod_is,dp,),lib/pd.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,dp,),$(BDIR)/pd_cfg.c:$(if $(call mod_is,dp vga,),bank3,bank7)) \
 	$(if $(call mod_is,dp,),ip/typec/typec_trim.c:main) \

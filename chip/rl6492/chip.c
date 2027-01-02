@@ -235,6 +235,18 @@ void chip_pwr_down(uint8_t group)
 	chip_pwr.phase = PH_SWITCHES;
 }
 
+#if HDMI2_IMAGE
+/**
+ * chip_pwr_again() - the next chip_pwr_up_step() begins at its first step
+ *
+ * Context: main.
+ */
+void chip_pwr_again(void)
+{
+	chip_pwr_down(CHIP_PWR_HDMI_RX); /* no board with this chip has a second connector */
+}
+#endif
+
 /**
  * chip_pwr_is_up() - whether a power group passes its end check now
  * @group: CHIP_PWR_HDMI_RX (other groups: false)

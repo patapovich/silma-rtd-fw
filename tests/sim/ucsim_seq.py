@@ -17,14 +17,15 @@ it, twice, with two hal_loops5 values (two lengths of hal_delay_5us(1), each mea
 The same step with the byte already matching returns SEQ_DONE with no wait within CMAX.
 
 The call: EA = 0, a return address 0x0000 pushed by hand, a breakpoint at 0x0000, 'run'; the time is the
-difference of ucsim's clock counter ('state') before and after. No RL6492 peripheral is involved.
+difference of ucsim's clock counter ('state') before and after. A function above 0xFFFF is called in its own bank
+(in layout l1b the image's first bank is bank 1, spec/update/layout.md). No RL6492 peripheral is involved.
 """
 import re, sys
 
 import ucsim_bank
 
 XTAL = 14318000
-TBL = 0xF000        # unused code memory (the main area ends below 0x7000, HICODE far below 0xF000)
+TBL = 0xF000        # unused code memory of that bank (the main area ends below 0x7000, HICODE far below 0xF000)
 POLLREG = 0xD8F0    # unused XDATA byte polled
 CTX = 0xD8E0        # struct seq_ctx (pos, wait_ms, err) in unused XDATA
 SP0 = 0x90
@@ -48,11 +49,14 @@ def run(ucsim, ihx, cmds):
 
 def call(ucsim, ihx, sym, func, dptr, loops5, pre=''):
     """clocks of one call of func (DPTR = dptr), the returned DPL, the 5 ctx bytes"""
-    c = 'set memory sfr 0xa8 0x00\nbreak 0x0000\n' + pre
+    c = 'set memory sfr 0xa8 0x00\nbreak 0x0000\n'
+    if func > 0xFFFF:   # before PRE, which puts the table into the mapped bank
+        c += 'set memory xram 0x%04x 0x%02x\n' % (ucsim_bank.PBANK_SWITCH, func >> 16)
+    c += pre
     c += 'set memory iram 0x%02x 0x%02x 0x%02x\n' % (sym['_hal_loops5'], loops5 & 0xFF, loops5 >> 8)
     c += 'set memory sfr 0x81 0x%02x\nset memory iram 0x%02x 0x00 0x00\n' % (SP0 + 2, SP0 + 1)
     c += 'set memory sfr 0x82 0x%02x 0x%02x\n' % (dptr & 0xFF, dptr >> 8)
-    c += 'state\npc 0x%04x\nrun\nstate\ndump sfr 0x82 0x82\ndump xram 0x%04x 0x%04x\n' % (func, CTX, CTX + 4)
+    c += 'state\npc 0x%04x\nrun\nstate\ndump sfr 0x82 0x82\ndump xram 0x%04x 0x%04x\n' % (func & 0xFFFF, CTX, CTX + 4)
     out = run(ucsim, ihx, c)
     clks = [int(x) for x in re.findall(r'Total time since last reset=.*\((\d+) clks\)', out)]
     if len(clks) != 2 or 'Stop at 0x000000' not in out:

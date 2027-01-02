@@ -376,7 +376,7 @@ if nw:
                                (0xFE21, 'PORT.UNUSED', 'refuse', []), (0x1031, 'PIN.UNUSED', 'refuse', []),
                                (0x100A, 'R1.PIN.DDC1_SCL', 'refuse', []), (0x100C, 'KEY.PIN', 'one_of', [0x03]),
                                (0x100D, 'KEY.PIN', 'one_of', [0x03]), (0x100E, 'PIN.UNUSED', 'refuse', []), (0xFE87, 'R1.IIC1.ADDR', 'one_of', [0x3C]),
-                               (0x00F0, 'M1A.GAOFF', 'rmw', []), (0x00F1, 'M1A.OTHERGROUPS', 'refuse', []),
+                               (0x00F0, 'M1A.GAOFF', 'rmw', []), (0x00F1, 'M1A.OTHERGROUPS', 'rmw', []), (0x6F20, 'M1A.OTHERGROUPS', 'rmw', []), (0x6F26, 'M1A.OTHERGROUPS', 'rmw', []), (0x6F24, 'M1A.OTHERGROUPS', 'refuse', []), (0xC00A, 'M1A.OTHERGROUPS', 'rmw', []),
                                (0x1025, 'BL.PWM.PIN', 'one_of', []), (0xFF3A, 'M1A.PWM', 'refuse', []), (0xFF3B, 'M1A.PWM', 'refuse', []),
                                (0xFF3D, 'M1A.PWM', 'refuse', []), (0xFF44, 'M1A.PWM', 'refuse', []), (0xFF45, 'M1A.PWM', 'one_of', []),
                                (0xFF48, 'M1A.PWM', 'rmw', []), (0xFF50, 'M1A.PWM', 'refuse', []), (0xFF51, 'M1A.PWM', 'funcs', []),
@@ -416,7 +416,8 @@ if nw:
     for a in (0x1019, 0x101A, 0x101B):
         check(rule_at(a)['key'] == 'M1A.EDPPINS' and not rule_at(a)['values'] and
               rule_at(a)['only_in'] == {'0x03' if a == 0x101B else '0x06': ['_edptx_pins_init']}, 'the panel pin 0x%04X of rtd2556t_97' % a)
-    check(rule_at(0xFE20)['only_in'] == rule_at(0x1030)['only_in'] == {'0x01': ['_pwr_group_up']}, 'the group A supply of rtd2556t_97')
+    on = ['_pwr_group_up', '_pwr_group_supply']
+    check(rule_at(0xFE20)['only_in'] == {'0x01': on, '0x00': ['_pwr_group_down']} and rule_at(0x1030)['only_in'] == {'0x01': on}, 'the group A supply of rtd2556t_97')
     check(not any(e[0].startswith('_bl_edge') for e in nw['isr']['except']), 'no edges of a software PWM on rtd2556t_97')
     check(all(nw[s]['source'].startswith('spec/board/rtd2556t_97_never_write.tsv') for s in ('isr', 'blpwm', 'rstvcc')) and
           nw['order'][0]['source'].startswith('spec/board/rtd2556t_97_never_write.tsv'), 'the path rules of rtd2556t_97 stand in its own table')

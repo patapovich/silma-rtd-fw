@@ -244,6 +244,7 @@ extern uint8_t XDATA svc_mem_state;
  * @t0: start of the wait that runs
  * @wait: its ms, 0: none
  * @more: 1: the running step table has waited, go on behind it
+ * @kept: 1: @delay holds delays that were proven before a sleep
  */
 struct svc_mem {
 	uint8_t which;
@@ -255,6 +256,7 @@ struct svc_mem {
 	uint16_t t0;
 	uint8_t wait;
 	uint8_t more;
+	uint8_t kept;
 };
 
 extern struct svc_mem XDATA svc_mem;
@@ -323,6 +325,30 @@ void svc_fields_init(void);
 void svc_fields_pass(void);
 void svc_mem_pass(void) BANKED;
 /**
+ * svc_mem_sleep() - the frame memory to sleep, its controller, pads and clock off (power.md P11)
+ *
+ * Asked again until a start or a search under way has ended; then 1 ms. The display has no picture
+ * then; one that went through the memory is taken out of it, its plan enters again after the wake.
+ * Context: main (svc/svc_disp_sleep.c).
+ * Return: true = asleep, or there is none.
+ */
+bool svc_mem_sleep(void) BANKED;
+/**
+ * svc_mem_wake() - the memory again, with the delays found before, as soon as the display's power
+ * group is up; the proof over all of it decides, and without it the delays are searched again
+ *
+ * Nothing when it is awake. Context: main (svc/svc_disp_sleep.c).
+ */
+void svc_mem_wake(void) BANKED;
+/**
+ * svc_mem_returns() - is the memory on its way back from a sleep, with the delays of before?
+ *
+ * Context: main loop.
+ * Return: true from svc_mem_wake() to the end of its proof; false once it is proven, or once the
+ * proof has failed and the delays are searched again.
+ */
+bool svc_mem_returns(void) BANKED;
+/**
  * svc_disp_undecided() - would a frame memory that is ready now change what the display does?
  *
  * Context: main loop.
@@ -334,6 +360,8 @@ bool svc_disp_undecided(void) BANKED;
 #define svc_mem_pass() \
 	do {           \
 	} while (0)
+#define svc_mem_sleep() true
+#define svc_mem_wake()  ((void)0)
 #endif
 /*
  * Images with a second HDMI connector (lib/hdmi2_image.h): the select in force (SVC_INPUT_AUTO,
@@ -572,12 +600,14 @@ extern struct svc_in_timing XDATA svc_in_vga;
  * @s: written by svc_disp before it posts EV_DISP_STREAM to SVC_PANEL
  * @err: written by svc_panel before it answers EV_PNL_STREAM_OK: E_OK, or E_STREAM (no video link)
  * @gap: svc_panel_gap() was asked and the display clock is not back yet: no video before that
+ * @beside: the boot clock runs beside the panel's start, which does not wait for its EV_STEP
  */
 struct svc_disp_stream {
 	struct dp_stream s;
 	uint8_t err;
 #if CHIP_DPLL_STEPS
 	bool gap;
+	bool beside;
 #endif
 };
 
@@ -837,6 +867,16 @@ uint8_t svc_osd_page(uint8_t p) BANKED;
  * Return: true = the OSD writes nothing until its next request.
  */
 bool svc_osd_at_rest(void) BANKED;
+
+#if CHIP_SLEEP_DISPLAY
+/**
+ * svc_osd_lost() - the OSD's memories and registers are gone with their power group
+ *
+ * The next page is built and uploaded from the start; what the service knows of cards and of the
+ * menu stays. Context: main, with the OSD at rest (svc_osd_at_rest()); BANKED as its neighbours.
+ */
+void svc_osd_lost(void) BANKED;
+#endif
 
 /**
  * svc_osd_prebuild() - have a menu page ready before it is asked for

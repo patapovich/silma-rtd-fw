@@ -30,6 +30,22 @@ uint8_t ddc_edid_features(uint8_t feat) BANKED;
 void ddc_dp_edid(uint8_t vary) BANKED;
 
 /**
+ * ddc_dp_edid_seen() - has the source read it since ddc_dp_edid_forget()?
+ *
+ * The chip's EDID read flag of that channel; the AUX channel sets it too.
+ * Context: main.
+ * Return: not 0 for yes.
+ */
+uint8_t ddc_dp_edid_seen(void) BANKED;
+
+/**
+ * ddc_dp_edid_forget() - a new source, or a new EDID: clear that flag
+ *
+ * After the first ddc_dp_edid(): the write leaves the EDID served. Context: main.
+ */
+void ddc_dp_edid_forget(void) BANKED;
+
+/**
  * ddc_vga_edid() - serve the EDID of the analog input on its DDC channel
  *
  * Images with that input (ip/ddc/ddc_vga.c). Once, after ddc_isp_edid_init(); the hardware answers

@@ -102,7 +102,7 @@ void disp_fields_plan(void) BANKED
  * a line starts at a multiple of 256 bytes. so many of these are in
  * 8 MiB, and so many whole pixels of 3 bytes are in one
  */
-#define DISP_TURN_PITCHES      32768ul
+#define DISP_TURN_PITCHES      32768u
 #define DISP_TURN_PITCH_PIXELS 85u
 
 #define DISP_RATE_PART 8u /* both line rates in units of so many a second, for 16 bits */
@@ -137,6 +137,21 @@ static void disp_bars_columns(void)
 }
 
 /*
+ * turned, no more than the memory has room for in whole pitches; 0 = all of them so far. With bars
+ * it holds no more lines than the window has
+ */
+static void disp_turn_columns(void)
+{
+	uint16_t n = disp.plan.height;
+
+	if (disp.dec.own_rate == POLICY_OWN_BARS && disp.plan.win_h < n)
+		n = disp.plan.win_h;
+	n = DISP_TURN_PITCHES / n * DISP_TURN_PITCH_PIXELS;
+	if ((uint16_t)(disp.up.size[SCALE_H] - 1u) >= n)
+		disp.up.size[SCALE_H] = n & (uint16_t)~(POLICY_OWN_COLUMNS - 1u);
+}
+
+/*
  * A rate of the panel's own has them in its decision. A picture that is to be turned and is too
  * large for the memory, or too fast, is stored narrower and made wide again behind it. Not one as
  * high as the panel with variable refresh On: the blank of the panel's own mode is 9 lines, too
@@ -147,6 +162,8 @@ void disp_store_columns(void) BANKED
 	disp.up.size[SCALE_H] = 0u;
 	if (disp.dec.own_rate == POLICY_OWN_BARS) {
 		disp_bars_columns();
+		if (scaler_store == SCALER_STORE_TURN)
+			disp_turn_columns();
 		return;
 	}
 	if (DISP_OWN()) {
@@ -158,10 +175,7 @@ void disp_store_columns(void) BANKED
 		return;
 	if (DISP_FOLLOWS() && disp.plan.height >= disp.geom.height)
 		return;
-	LDIV.n = DISP_TURN_PITCHES;
-	LDIV.d = disp.plan.height;
-	long_div_far();
-	disp.up.size[SCALE_H] = (uint16_t)LDIV.q * DISP_TURN_PITCH_PIXELS;
+	disp_turn_columns();
 	LDIV.n = DISP_TURN_PIXELS_MS * disp.in.t.h_total;
 	LDIV.d = disp.in.t.pixel_khz;
 	long_div_far();
@@ -194,20 +208,39 @@ static uint8_t disp_bars_ahead(uint16_t pixels)
 	return (uint8_t)(pixels / disp.plan.win_h) + 1u;
 }
 
+/*
+ * A turned picture begins with the input's last line: its reading starts as soon as that one is
+ * written, and is ahead of the next frame's writing from then on, for it is the faster one. The
+ * display's V sync is so much sooner as the bar above takes, before the input's last lines: so the
+ * display side may not read ahead there (scaler_store_read_from())
+ */
 void disp_bars_sync(void) BANKED
 {
+	uint16_t n = disp.plan.disp_v_start;
+	uint16_t first;
+
 	disp.plan.dv_shift = 0u;
-	/* the picture's end at the display, behind its V sync; no locals: XDATA is full */
-	LDIV.n = (uint32_t)disp.in.t.v_total * (disp.plan.disp_v_start + disp.plan.win_h);
+	/* the picture's end at the display, or the start of the reading, behind its V sync */
+	if (scaler_store == SCALER_STORE_TURN)
+		n -= SCALER_STORE_BEFORE;
+	else
+		n += disp.plan.win_h;
+	LDIV.n = (uint32_t)disp.in.t.v_total * n;
 	LDIV.d = disp.plan.dv_total;
 	long_div_far();
-	/* the last line and the first one, the measured start is a line early */
-	LDIV.n = disp.plan.cap_v_start + 1u + disp.plan.height + DISP_BARS_LINES;
-	LDIV.n += disp_bars_ahead(DISP_BARS_FIFO);
-	LDIV.d = disp.plan.cap_v_start + 1u + DISP_BARS_FIRST;
-	LDIV.d += disp_bars_ahead(DISP_TURN_AHEAD);
-	if (LDIV.n > LDIV.d + LDIV.q)
-		LDIV.d = LDIV.n - LDIV.q;
-	disp.sync_clocks = LDIV.d * disp.in.t.h_total;
+	first = disp.plan.cap_v_start + 1u; /* the measured start is a line early */
+	n = first + disp.plan.height - (uint16_t)LDIV.q;
+	if (scaler_store == SCALER_STORE_TURN) {
+		/* or in the middle of a V blank that is shorter than two of these */
+		first = (uint16_t)(disp.in.t.v_total - disp.plan.height) >> 1;
+		n += first < DISP_BARS_LINES ? first : DISP_BARS_LINES;
+	} else {
+		/* not before the last line, nor before the first one */
+		n += DISP_BARS_LINES + disp_bars_ahead(DISP_BARS_FIFO);
+		first += DISP_BARS_FIRST + disp_bars_ahead(DISP_TURN_AHEAD);
+		if ((int16_t)(n - first) < 0)
+			n = first;
+	}
+	disp.sync_clocks = (uint32_t)n * disp.in.t.h_total;
 }
 #endif

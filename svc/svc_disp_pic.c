@@ -107,6 +107,7 @@ static void pic_change(void)
 		pic_seek();
 }
 
+#if SILMA_DEBUG || !SILMA_TARGET /* called by svc_dbg.c alone; host tests */
 uint8_t svc_disp_range_set(uint8_t id) BANKED
 {
 	if (id > RANGE_SETTING_MAX)
@@ -116,6 +117,7 @@ uint8_t svc_disp_range_set(uint8_t id) BANKED
 	pic_change();
 	return E_OK;
 }
+#endif
 
 #if SILMA_COLOUR_USER
 STATIC_ASSERT(SV_BLACK_RED - SV_GAIN_RED == COLOUR_USER_BLACK &&
@@ -513,6 +515,7 @@ void svc_disp_pic_sync(void) BANKED
 	}
 }
 
+#if SILMA_DEBUG || !SILMA_TARGET /* called by svc_dbg.c alone; host tests */
 uint8_t svc_disp_dither_set(uint8_t id) BANKED
 {
 	if (id > DITHER_SETTING_MAX)
@@ -523,3 +526,4 @@ uint8_t svc_disp_dither_set(uint8_t id) BANKED
 		colour_dither(id == DITHER_ON);
 	return E_OK;
 }
+#endif

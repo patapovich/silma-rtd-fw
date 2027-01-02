@@ -115,14 +115,10 @@ Nothing is sent to any device.
    of your computer. Not sure? Take 0.
    Your answer [0]: 
 
-4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
-   yes or no [no]: 
-
 Written: silma.conf
    board    = pcb800869      # PCB800869
    panel    = lp097qx1       # LG LP097QX1
    rotation = 0
-   usb-c    = no
 
 PCB800869 with LG LP097QX1: known to work together.
 Good to know:
@@ -141,7 +137,6 @@ Next: ./silma build
 board    = pcb800869      # PCB800869
 panel    = lp097qx1       # LG LP097QX1
 rotation = 0
-usb-c    = no
 === setup, a board that has no image and one that is not there
 $ ./silma setup
 Silma setup. A few questions about your hardware; the answers go into the file silma.conf.
@@ -243,7 +238,6 @@ Your choice (silma.conf)
   chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
   panel     lp097qx1 = LG LP097QX1
   rotation  0
-  usb-c     no
   backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
       cannot switch or dim it)
   dimming-wire = no   (as delivered: Silma dims by switching the backlight enable fast)
@@ -418,16 +412,16 @@ Taking the compiler, SDCC 4.6.5 #17339, from the file sdcc-made-up.tar.bz2 in
 ~/.cache/silma-compiler.
 The file is the right one (SHA-256). Unpacking it, which takes up to a minute.
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
-Built: build/pcb800869/out/
-   silma-pcb800869-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
+Built: build/pcb800869-dp/out/
+   silma-pcb800869-dp-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
 
 Next, with the device on the display cable of this computer: ./silma install
 [exit 0]
 --- build/silma-build.log
-make BOARD=pcb800869 PANEL=lp097qx1
+make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0
 SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
 === setup with the rare choices
 $ ./silma setup --all
@@ -467,24 +461,21 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
    of your computer. Not sure? Take 0.
    Your answer [0]: 90
 
-4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
-   yes or no [no]: yes
-
-5. Is resistor R4 on the small backlight board bridged?
+4. Is resistor R4 on the small backlight board bridged?
    no        as delivered: the backlight is on whenever the board has power; Silma cannot switch or
              dim it
    yes       Silma switches and dims the backlight
    Not sure? Press Enter: "no" is the usual answer.
    Your answer [no]: y
 
-6. Is the wire of the dimming change soldered (pin 80 to the enable input of the backlight board)?
+5. Is the wire of the dimming change soldered (pin 80 to the enable input of the backlight board)?
    no        as delivered: Silma dims by switching the backlight enable fast
    yes       Silma dims by the chip's dimming output on pin 80. First read spec/backlight.md, "Board
              mod": nobody has run it yet
    Not sure? Press Enter: "no" is the usual answer.
    Your answer [no]: y
 
-7. Which way do the up and down buttons run?
+6. Which way do the up and down buttons run?
    mirrored  up and down swapped against the factory firmware (the project's default)
    normal    as the factory firmware
    Not sure? Press Enter: "mirrored" is the usual answer.
@@ -494,7 +485,6 @@ Written: silma.conf
    board    = pcb800869      # PCB800869
    panel    = lp097qx1       # LG LP097QX1
    rotation = 90
-   usb-c    = yes
    backlight-switch = yes
    dimming-wire = yes
    button-direction = normal
@@ -505,7 +495,6 @@ Good to know:
     between board and panel.
   - The image dims by the wire you soldered (option dimming-wire = yes). Nobody has run one yet;
     without the wire it is at full light at every brightness (spec/backlight.md, "Board mod").
-  - The USB-C input is still in test on this board.
 Every check with its numbers: ./silma check
 
 Next: ./silma build
@@ -515,7 +504,6 @@ Next: ./silma build
 board    = pcb800869      # PCB800869
 panel    = lp097qx1       # LG LP097QX1
 rotation = 90
-usb-c    = yes
 backlight-switch = yes
 dimming-wire = yes
 button-direction = normal
@@ -536,7 +524,6 @@ Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
                         has run one yet; without the wire it is at full light at every brightness
                         (spec/backlight.md, "Board mod").
   note  connector       not on record: accepted because this pair is known to work
-  note  inputs          the USB-C input is still in test on this board.
   ok    pair            known to work together (project bench since 2026-12; with adapter yklzjb-v2)
 
 Result: this pair can be built.   Next: ./silma build
@@ -547,7 +534,7 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 BACKLIGHT=hw-pwm
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
 Built: build/pcb800869-dp-hw-pwm/out/
@@ -560,7 +547,7 @@ Every image starts with the usual settings. Set these once in the menu of the de
 Next, with the device on the display cable of this computer: ./silma install
 [exit 0]
 --- build/silma-build.log
-make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
+make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 BACKLIGHT=hw-pwm
 SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
 === build that stops
 $ ./silma build
@@ -568,11 +555,11 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 BACKLIGHT=hw-pwm
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
 The build stopped, so there is no new image. The last lines of build/silma-build.log:
-   make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
+   make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 BACKLIGHT=hw-pwm
    SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
    a gate failed
 [exit 1]
@@ -582,7 +569,7 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 DP=1 BACKLIGHT=hw-pwm
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 BACKLIGHT=hw-pwm
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
 make reported no mistake, but build/pcb800869-dp-hw-pwm/out/silma-pcb800869-dp-hw-pwm-1mb.bin is not
@@ -629,7 +616,6 @@ Your choice (silma.conf)
   chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
   panel     lp097qx1 = LG LP097QX1
   rotation  90
-  usb-c     no
   backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
       cannot switch or dim it)
   dimming-wire = no   (as delivered: Silma dims by switching the backlight enable fast)
@@ -638,6 +624,28 @@ Your choice (silma.conf)
 
 The files behind it: ./silma show board pcb800869   ./silma show panel lp097qx1
 Do the two work together? ./silma check
+[exit 0]
+=== an old line that asks for no USB-C input
+$ ./silma check
+Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
+Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
+
+  ok    connection      eDP on both
+  note  panel supply    panel 3.3 V, board not measured: accepted because this pair is known to work
+  ok    lanes           panel 4, board 4
+  ok    lane speed      2.7 Gb/s: the picture needs 4.93 of 8.64 Gb/s
+  ok    pixel clock     205.34 MHz (h total x v total x refresh); the chip has been run up to 218.7
+                        MHz
+  note  backlight       the LED strings of the panel are driven by the adapter YKLZJB-V2 backlight
+                        board. It must sit between board and panel.
+  note  backlight       on this board as delivered the backlight is on whenever the board has power
+                        (option backlight-switch = no). Silma cannot switch or dim it.
+  note  connector       not on record: accepted because this pair is known to work
+  note  inputs          the line "usb-c = no" of silma.conf changes nothing: the image of a board
+                        has every input of that board.
+  ok    pair            known to work together (project bench since 2026-12; with adapter yklzjb-v2)
+
+Result: this pair can be built.   Next: ./silma build
 [exit 0]
 === a misspelt board line
 $ ./silma check
@@ -891,7 +899,7 @@ Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
 Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
 Pair   nobody has run it yet; you chose to try it (untested = yes)
 
-Making the image: make BOARD=example_board PANEL=example_fhd_133
+Making the image: make BOARD=example_board PANEL=example_fhd_133 LAYOUT=l0
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
 Built: build/example_board-example_fhd_133/out/
@@ -906,7 +914,7 @@ Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
 Panel  EXAMPLE-FHD-133 (made up), 13.3 in, 1920 x 1080   hw/panels/example_fhd_133.conf
 Pair   nobody has run it yet; you chose to try it (untested = yes)
 
-Making the image: make BOARD=example_board PANEL=example_fhd_133
+Making the image: make BOARD=example_board PANEL=example_fhd_133 LAYOUT=l0
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
 build/example_board-example_fhd_133/out/manifest.json says that the image is for example_board with
@@ -989,7 +997,6 @@ Your choice (silma.conf)
   chip      RTD2556VD   (follows from the board; it is the text on the largest chip)
   panel     lp097qx1 = LG LP097QX1
   rotation  0
-  usb-c     no
   accept panel id = XMP 0133   (the image also lights a panel that says it is this one)
   backlight-switch = no   (as delivered: the backlight is on whenever the board has power; Silma
       cannot switch or dim it)
@@ -1006,18 +1013,18 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1 ACCEPT_ID=XMP0133
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 ACCEPT_ID=XMP0133
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
-Built: build/pcb800869-id-XMP0133/out/
-   silma-pcb800869-id-XMP0133-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for
+Built: build/pcb800869-dp-id-XMP0133/out/
+   silma-pcb800869-dp-id-XMP0133-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for
    them.
    It also lights a panel that says it is XMP 0133.
 
 Next, with the device on the display cable of this computer: ./silma install
 [exit 0]
 --- build/silma-build.log
-make BOARD=pcb800869 PANEL=lp097qx1 ACCEPT_ID=XMP0133
+make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0 ACCEPT_ID=XMP0133
 SDCC_BIN=~/.cache/silma-compiler/sdcc-4.6.5-17339/sdcc/bin SILMA_STYLE_GATE=0
 === setup keeps the id of the same panel
 $ ./silma setup
@@ -1061,14 +1068,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
    of your computer. Not sure? Take 0.
    Your answer [0]: 
 
-4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
-   yes or no [no]: 
-
 Written: silma.conf
    board    = pcb800869      # PCB800869
    panel    = lp097qx1       # LG LP097QX1
    rotation = 0
-   usb-c    = no
    accept panel id = XMP 0133
 
 PCB800869 with LG LP097QX1: known to work together.
@@ -1090,7 +1093,6 @@ Next: ./silma build
 board    = pcb800869      # PCB800869
 panel    = lp097qx1       # LG LP097QX1
 rotation = 0
-usb-c    = no
 accept panel id = XMP 0133
 === an id that is none
 $ ./silma check
@@ -1125,11 +1127,11 @@ Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
 Pair   known to work together
 
-Making the image: make BOARD=pcb800869 PANEL=lp097qx1
+Making the image: make BOARD=pcb800869 PANEL=lp097qx1 LAYOUT=l0
 The first time this takes 5 to 20 minutes. What it says goes into build/silma-build.log
 
-Built: build/pcb800869/out/
-   silma-pcb800869-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
+Built: build/pcb800869-dp/out/
+   silma-pcb800869-dp-1mb.bin is the image for PCB800869 with LG LP097QX1, and only for them.
 
 Next, with the device on the display cable of this computer: ./silma install
 [exit 0]
@@ -1197,14 +1199,10 @@ There is a silma.conf already. Press Enter at a question to keep its answer.
    of your computer. Not sure? Take 0.
    Your answer [0]: 
 
-4. Do you want the USB-C input as well as HDMI? On this board it is still in test.
-   yes or no [no]: 
-
 Written: silma.conf
    board    = pcb800869      # PCB800869
    panel    = lp097qx1       # LG LP097QX1
    rotation = 0
-   usb-c    = no
 
 PCB800869 with LG LP097QX1: known to work together.
 Good to know:
@@ -1223,7 +1221,6 @@ Next: ./silma build
 board    = pcb800869      # PCB800869
 panel    = lp097qx1       # LG LP097QX1
 rotation = 0
-usb-c    = no
 === another voltage
 $ ./silma check example_board example_5v_116
 Board  Example board (made up), chip RTD2556VD   hw/boards/example_board.conf
@@ -1640,7 +1637,8 @@ There is no image for them yet. Make it: ./silma build
 $ ./silma install
 Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
-The image in build/pcb800869/out/ was not made by ./silma build. Make the image again: ./silma build
+The image in build/pcb800869-dp/out/ was not made by ./silma build. Make the image again: ./silma
+build
 [exit 1]
 === install after a change of a file
 $ ./silma install
@@ -1652,7 +1650,7 @@ hw/panels/lp097qx1.conf changed after the image was made. Make the image again: 
 $ ./silma install
 Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
-Image    1234ABCD for PCB800869, from build/pcb800869/out
+Image    1234ABCD for PCB800869, from build/pcb800869-dp/out
 Asking the device on the cable ...
   ok    chip    RTD2556VD
   ok    flash   id 5E6014
@@ -1672,7 +1670,7 @@ STOP: Nothing was written.
 $ ./silma install
 Board  PCB800869, chip RTD2556VD   hw/boards/pcb800869.conf
 Panel  LG LP097QX1, 9.7 in, 2048 x 1536   hw/panels/lp097qx1.conf
-Image    1234ABCD for PCB800869, from build/pcb800869/out
+Image    1234ABCD for PCB800869, from build/pcb800869-dp/out
 Asking the device on the cable ...
   ok    chip    RTD2556VD
   ok    flash   id 5E6014
@@ -1905,8 +1903,8 @@ Writing. Do not switch anything off. If the power fails all the same, run the sa
 Done. The device started again. It holds the firmware of PCB800869 that is not Silma.
 [exit 0]
 === install over the firmware the board came with
-$ ./silma install build/pcb800869/out --copies came
-Image    1234ABCD for PCB800869, from build/pcb800869/out
+$ ./silma install build/pcb800869-dp/out --copies came
+Image    1234ABCD for PCB800869, from build/pcb800869-dp/out
 Asking the device on the cable ...
   ok    chip    RTD2556VD
   ok    flash   id 5E6014

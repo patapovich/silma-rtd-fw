@@ -17,7 +17,7 @@
 #define SCALER_FAULT_STATUS_W1C_MASK    0x63u
 #define SCALER_FAULT_STATUS_FIXED       0x00u
 #define SCALER_FAULT_STATUS_ACKRB_OK    1
-/* P00.02.rsv7_7 (RSV bits 7:7): Reserved */
+/* P00.02.rsv7_7 (RSV bits 7:7): reserved */
 #define SCALER_FAULT_STATUS_RSV7_7_REG   SCALER_FAULT_STATUS_REG
 #define SCALER_FAULT_STATUS_RSV7_7_MASK  0x80u
 #define SCALER_FAULT_STATUS_RSV7_7_SHIFT 7
@@ -40,17 +40,17 @@
 #define SCALER_FAULT_STATUS_INPUT_HS_ERR_KEEP   0x00u
 #define SCALER_FAULT_STATUS_INPUT_HS_ERR_FIXED  0x00u
 #define SCALER_FAULT_STATUS_INPUT_HS_ERR_CLEAR  0x20u
-/* P00.02.rsv4_4 (RSV bits 4:4): Reserved */
+/* P00.02.rsv4_4 (RSV bits 4:4): reserved */
 #define SCALER_FAULT_STATUS_RSV4_4_REG   SCALER_FAULT_STATUS_REG
 #define SCALER_FAULT_STATUS_RSV4_4_MASK  0x10u
 #define SCALER_FAULT_STATUS_RSV4_4_SHIFT 4
 #define SCALER_FAULT_STATUS_RSV4_4_WIDTH 1
-/* P00.02.rsv3_3 (RSV bits 3:3): Reserved */
+/* P00.02.rsv3_3 (RSV bits 3:3): reserved */
 #define SCALER_FAULT_STATUS_RSV3_3_REG   SCALER_FAULT_STATUS_REG
 #define SCALER_FAULT_STATUS_RSV3_3_MASK  0x08u
 #define SCALER_FAULT_STATUS_RSV3_3_SHIFT 3
 #define SCALER_FAULT_STATUS_RSV3_3_WIDTH 1
-/* P00.02.rsv2_2 (RSV bits 2:2): Reserved */
+/* P00.02.rsv2_2 (RSV bits 2:2): reserved */
 #define SCALER_FAULT_STATUS_RSV2_2_REG   SCALER_FAULT_STATUS_REG
 #define SCALER_FAULT_STATUS_RSV2_2_MASK  0x04u
 #define SCALER_FAULT_STATUS_RSV2_2_SHIFT 2
@@ -179,7 +179,7 @@
 #define SYS_IRQ_CTRL0_GLOBAL_EN_WR_OK 1
 #define SYS_IRQ_CTRL0_GLOBAL_EN_KEEP  0x23u
 #define SYS_IRQ_CTRL0_GLOBAL_EN_FIXED 0x00u
-/* P00.04.rsv6_6 (RSV bits 6:6): Reserved */
+/* P00.04.rsv6_6 (RSV bits 6:6): reserved */
 #define SYS_IRQ_CTRL0_RSV6_6_REG   SYS_IRQ_CTRL0_REG
 #define SYS_IRQ_CTRL0_RSV6_6_MASK  0x40u
 #define SYS_IRQ_CTRL0_RSV6_6_SHIFT 6
@@ -192,7 +192,7 @@
 #define SYS_IRQ_CTRL0_IRQ_IHV_EN_WR_OK 1
 #define SYS_IRQ_CTRL0_IRQ_IHV_EN_KEEP  0x83u
 #define SYS_IRQ_CTRL0_IRQ_IHV_EN_FIXED 0x00u
-/* P00.04.rsv4_2 (RSV bits 4:2): Reserved */
+/* P00.04.rsv4_2 (RSV bits 4:2): reserved */
 #define SYS_IRQ_CTRL0_RSV4_2_REG   SYS_IRQ_CTRL0_REG
 #define SYS_IRQ_CTRL0_RSV4_2_MASK  0x1Cu
 #define SYS_IRQ_CTRL0_RSV4_2_SHIFT 2
@@ -231,7 +231,10 @@
 #define SYS_IRQ_CTRL1_RSV6_MASK  0x40u
 #define SYS_IRQ_CTRL1_RSV6_SHIFT 6
 #define SYS_IRQ_CTRL1_RSV6_WIDTH 1
-/* P00.05.total_stop_irq_en (RW bit 5): total_stop_irq_en */
+/*
+ * P00.05.total_stop_irq_en (RW bit 5): interrupt at the end of the whole displayed picture,
+ * background included
+ */
 #define SYS_IRQ_CTRL1_TOTAL_STOP_IRQ_EN_REG   SYS_IRQ_CTRL1_REG
 #define SYS_IRQ_CTRL1_TOTAL_STOP_IRQ_EN_MASK  0x20u
 #define SYS_IRQ_CTRL1_TOTAL_STOP_IRQ_EN_SHIFT 5
@@ -251,7 +254,10 @@
 #define SYS_IRQ_CTRL1_TOTAL_STOP_IRQ_KEEP   0x28u
 #define SYS_IRQ_CTRL1_TOTAL_STOP_IRQ_FIXED  0x00u
 #define SYS_IRQ_CTRL1_TOTAL_STOP_IRQ_CLEAR  0x10u
-/* P00.05.total_start_irq_en (RW bit 3): total_start_irq_en */
+/*
+ * P00.05.total_start_irq_en (RW bit 3): interrupt at the start of the whole displayed picture,
+ * background included
+ */
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_EN_REG   SYS_IRQ_CTRL1_REG
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_EN_MASK  0x08u
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_EN_SHIFT 3
@@ -259,7 +265,10 @@
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_EN_WR_OK 1
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_EN_KEEP  0x20u
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_EN_FIXED 0x00u
-/* P00.05.total_start_irq (W1C bit 2): total_start_irq */
+/*
+ * P00.05.total_start_irq (W1C bit 2): flag: the whole displayed picture has started (write 1
+ * clears)
+ */
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_REG    SYS_IRQ_CTRL1_REG
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_MASK   0x04u
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_SHIFT  2
@@ -268,7 +277,7 @@
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_KEEP   0x28u
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_FIXED  0x00u
 #define SYS_IRQ_CTRL1_TOTAL_START_IRQ_CLEAR  0x04u
-/* P00.05.rsv1_0 (RSV bits 1:0): Reserved */
+/* P00.05.rsv1_0 (RSV bits 1:0): reserved */
 #define SYS_IRQ_CTRL1_RSV1_0_REG   SYS_IRQ_CTRL1_REG
 #define SYS_IRQ_CTRL1_RSV1_0_MASK  0x03u
 #define SYS_IRQ_CTRL1_RSV1_0_SHIFT 0
@@ -315,7 +324,7 @@
 #define SYS_IRQ_CTRL2_DVS_IRQ_KEEP   0xA0u
 #define SYS_IRQ_CTRL2_DVS_IRQ_FIXED  0x00u
 #define SYS_IRQ_CTRL2_DVS_IRQ_CLEAR  0x10u
-/* P00.08.rsv3_0 (RSV bits 3:0): Reserved */
+/* P00.08.rsv3_0 (RSV bits 3:0): reserved */
 #define SYS_IRQ_CTRL2_RSV3_0_REG   SYS_IRQ_CTRL2_REG
 #define SYS_IRQ_CTRL2_RSV3_0_MASK  0x0Fu
 #define SYS_IRQ_CTRL2_RSV3_0_SHIFT 0
@@ -396,7 +405,7 @@
 #define DTG_WDOG_CTRL_INPUT_SYNC_ERR_FIXED 0x00u
 #define DTG_WDOG_CTRL_INPUT_SYNC_ERR_OFF   0x00u
 #define DTG_WDOG_CTRL_INPUT_SYNC_ERR_ON    0x80u
-/* P00.0C.rsv6_6 (RSV bit 6): Reserved */
+/* P00.0C.rsv6_6 (RSV bit 6): reserved */
 #define DTG_WDOG_CTRL_RSV6_6_REG   DTG_WDOG_CTRL_REG
 #define DTG_WDOG_CTRL_RSV6_6_MASK  0x40u
 #define DTG_WDOG_CTRL_RSV6_6_SHIFT 6
@@ -411,7 +420,7 @@
 #define DTG_WDOG_CTRL_DVS_TIMEOUT_FIXED 0x00u
 #define DTG_WDOG_CTRL_DVS_TIMEOUT_OFF   0x00u
 #define DTG_WDOG_CTRL_DVS_TIMEOUT_ON    0x20u
-/* P00.0C.rsv4_4 (RSV bit 4): Reserved */
+/* P00.0C.rsv4_4 (RSV bit 4): reserved */
 #define DTG_WDOG_CTRL_RSV4_4_REG   DTG_WDOG_CTRL_REG
 #define DTG_WDOG_CTRL_RSV4_4_MASK  0x10u
 #define DTG_WDOG_CTRL_RSV4_4_SHIFT 4
@@ -453,7 +462,7 @@
 #define SCALER_CAP_INPUT_CTRL_NOWR_MASK   0x00u
 #define SCALER_CAP_INPUT_CTRL_W1C_MASK    0x00u
 #define SCALER_CAP_INPUT_CTRL_FIXED       0x00u
-/* P00.10.random_en (RW bits 7:7): random_en */
+/* P00.10.random_en (RW bits 7:7): 12-bit random data in place of the input's picture */
 #define SCALER_CAP_INPUT_CTRL_RANDOM_EN_REG   SCALER_CAP_INPUT_CTRL_REG
 #define SCALER_CAP_INPUT_CTRL_RANDOM_EN_MASK  0x80u
 #define SCALER_CAP_INPUT_CTRL_RANDOM_EN_SHIFT 7
@@ -461,7 +470,10 @@
 #define SCALER_CAP_INPUT_CTRL_RANDOM_EN_WR_OK 1
 #define SCALER_CAP_INPUT_CTRL_RANDOM_EN_KEEP  0x7Fu
 #define SCALER_CAP_INPUT_CTRL_RANDOM_EN_FIXED 0x00u
-/* P00.10.vgiptst_en (RW bits 6:6): vgiptst_en */
+/*
+ * P00.10.vgiptst_en (RW bits 6:6): test input: the capture takes sync and clock from the analog
+ * input's wires and data from the colour channels
+ */
 #define SCALER_CAP_INPUT_CTRL_VGIPTST_EN_REG   SCALER_CAP_INPUT_CTRL_REG
 #define SCALER_CAP_INPUT_CTRL_VGIPTST_EN_MASK  0x40u
 #define SCALER_CAP_INPUT_CTRL_VGIPTST_EN_SHIFT 6
@@ -469,7 +481,10 @@
 #define SCALER_CAP_INPUT_CTRL_VGIPTST_EN_WR_OK 1
 #define SCALER_CAP_INPUT_CTRL_VGIPTST_EN_KEEP  0xBFu
 #define SCALER_CAP_INPUT_CTRL_VGIPTST_EN_FIXED 0x00u
-/* P00.10.double_ready (RW bits 5:5): double_ready */
+/*
+ * P00.10.double_ready (RW bits 5:5): write 1 = take the prepared capture values over at the next
+ * trigger event; the chip clears it when that is done
+ */
 #define SCALER_CAP_INPUT_CTRL_DOUBLE_READY_REG   SCALER_CAP_INPUT_CTRL_REG
 #define SCALER_CAP_INPUT_CTRL_DOUBLE_READY_MASK  0x20u
 #define SCALER_CAP_INPUT_CTRL_DOUBLE_READY_SHIFT 5
@@ -523,7 +538,10 @@
 #define SCALER_CAP_SYNC_INV_NOWR_MASK   0x00u
 #define SCALER_CAP_SYNC_INV_W1C_MASK    0x00u
 #define SCALER_CAP_SYNC_INV_FIXED       0x00u
-/* P00.11.safe_mode (RW bits 7:7): safe_mode */
+/*
+ * P00.11.safe_mode (RW bits 7:7): safe mode: every second V sync is masked, so the input's frame
+ * rate is halved
+ */
 #define SCALER_CAP_SYNC_INV_SAFE_MODE_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_SAFE_MODE_MASK  0x80u
 #define SCALER_CAP_SYNC_INV_SAFE_MODE_SHIFT 7
@@ -531,7 +549,7 @@
 #define SCALER_CAP_SYNC_INV_SAFE_MODE_WR_OK 1
 #define SCALER_CAP_SYNC_INV_SAFE_MODE_KEEP  0x7Fu
 #define SCALER_CAP_SYNC_INV_SAFE_MODE_FIXED 0x00u
-/* P00.11.vsync_en (RW bits 6:6): vsync_en */
+/* P00.11.vsync_en (RW bits 6:6): V sync aligned to the H sync against bouncing: 0 = on, 1 = off */
 #define SCALER_CAP_SYNC_INV_VSYNC_EN_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_VSYNC_EN_MASK  0x40u
 #define SCALER_CAP_SYNC_INV_VSYNC_EN_SHIFT 6
@@ -539,7 +557,10 @@
 #define SCALER_CAP_SYNC_INV_VSYNC_EN_WR_OK 1
 #define SCALER_CAP_SYNC_INV_VSYNC_EN_KEEP  0xBFu
 #define SCALER_CAP_SYNC_INV_VSYNC_EN_FIXED 0x00u
-/* P00.11.field_hs_inv (RW bits 5:5): field_hs_inv */
+/*
+ * P00.11.field_hs_inv (RW bits 5:5): H sync edge the field detection looks at: 0 = falling, 1 =
+ * rising
+ */
 #define SCALER_CAP_SYNC_INV_FIELD_HS_INV_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_FIELD_HS_INV_MASK  0x20u
 #define SCALER_CAP_SYNC_INV_FIELD_HS_INV_SHIFT 5
@@ -547,7 +568,7 @@
 #define SCALER_CAP_SYNC_INV_FIELD_HS_INV_WR_OK 1
 #define SCALER_CAP_SYNC_INV_FIELD_HS_INV_KEEP  0xDFu
 #define SCALER_CAP_SYNC_INV_FIELD_HS_INV_FIXED 0x00u
-/* P00.11.odd_inv (RW bits 4:4): odd_inv */
+/* P00.11.odd_inv (RW bits 4:4): field signal of the input inverted */
 #define SCALER_CAP_SYNC_INV_ODD_INV_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_ODD_INV_MASK  0x10u
 #define SCALER_CAP_SYNC_INV_ODD_INV_SHIFT 4
@@ -555,7 +576,7 @@
 #define SCALER_CAP_SYNC_INV_ODD_INV_WR_OK 1
 #define SCALER_CAP_SYNC_INV_ODD_INV_KEEP  0xEFu
 #define SCALER_CAP_SYNC_INV_ODD_INV_FIXED 0x00u
-/* P00.11.vs_inv (RW bits 3:3): vs_inv */
+/* P00.11.vs_inv (RW bits 3:3): input V sync inverted: 1 for a low-going sync */
 #define SCALER_CAP_SYNC_INV_VS_INV_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_VS_INV_MASK  0x08u
 #define SCALER_CAP_SYNC_INV_VS_INV_SHIFT 3
@@ -563,7 +584,7 @@
 #define SCALER_CAP_SYNC_INV_VS_INV_WR_OK 1
 #define SCALER_CAP_SYNC_INV_VS_INV_KEEP  0xF7u
 #define SCALER_CAP_SYNC_INV_VS_INV_FIXED 0x00u
-/* P00.11.hs_inv (RW bits 2:2): hs_inv */
+/* P00.11.hs_inv (RW bits 2:2): input H sync inverted: 1 for a low-going sync */
 #define SCALER_CAP_SYNC_INV_HS_INV_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_HS_INV_MASK  0x04u
 #define SCALER_CAP_SYNC_INV_HS_INV_SHIFT 2
@@ -571,7 +592,7 @@
 #define SCALER_CAP_SYNC_INV_HS_INV_WR_OK 1
 #define SCALER_CAP_SYNC_INV_HS_INV_KEEP  0xFBu
 #define SCALER_CAP_SYNC_INV_HS_INV_FIXED 0x00u
-/* P00.11.ena_inv (RW bits 1:1): ena_inv */
+/* P00.11.ena_inv (RW bits 1:1): input data enable inverted: 1 for a low-going signal */
 #define SCALER_CAP_SYNC_INV_ENA_INV_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_ENA_INV_MASK  0x02u
 #define SCALER_CAP_SYNC_INV_ENA_INV_SHIFT 1
@@ -579,7 +600,10 @@
 #define SCALER_CAP_SYNC_INV_ENA_INV_WR_OK 1
 #define SCALER_CAP_SYNC_INV_ENA_INV_KEEP  0xFDu
 #define SCALER_CAP_SYNC_INV_ENA_INV_FIXED 0x00u
-/* P00.11.iclk_inv (RW bits 0:0): iclk_inv */
+/*
+ * P00.11.iclk_inv (RW bits 0:0): edge of the input clock that takes the data: 0 = rising, 1 =
+ * falling
+ */
 #define SCALER_CAP_SYNC_INV_ICLK_INV_REG   SCALER_CAP_SYNC_INV_REG
 #define SCALER_CAP_SYNC_INV_ICLK_INV_MASK  0x01u
 #define SCALER_CAP_SYNC_INV_ICLK_INV_SHIFT 0
@@ -594,12 +618,12 @@
 #define SCALER_CAP_DELAY_CTRL_NOWR_MASK   0xE0u
 #define SCALER_CAP_DELAY_CTRL_W1C_MASK    0x00u
 #define SCALER_CAP_DELAY_CTRL_FIXED       0x00u
-/* P00.12.rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.12.rsv7_5 (RSV bits 7:5): reserved */
 #define SCALER_CAP_DELAY_CTRL_RSV7_5_REG   SCALER_CAP_DELAY_CTRL_REG
 #define SCALER_CAP_DELAY_CTRL_RSV7_5_MASK  0xE0u
 #define SCALER_CAP_DELAY_CTRL_RSV7_5_SHIFT 5
 #define SCALER_CAP_DELAY_CTRL_RSV7_5_WIDTH 3
-/* P00.12.hdly_one (RW4 bits 4:4): hdly_one */
+/* P00.12.hdly_one (RW4 bits 4:4): one more input clock of H sync delay */
 #define SCALER_CAP_DELAY_CTRL_HDLY_ONE_REG   SCALER_CAP_DELAY_CTRL_REG
 #define SCALER_CAP_DELAY_CTRL_HDLY_ONE_MASK  0x10u
 #define SCALER_CAP_DELAY_CTRL_HDLY_ONE_SHIFT 4
@@ -607,7 +631,10 @@
 #define SCALER_CAP_DELAY_CTRL_HDLY_ONE_WR_OK 1
 #define SCALER_CAP_DELAY_CTRL_HDLY_ONE_KEEP  0x0Fu
 #define SCALER_CAP_DELAY_CTRL_HDLY_ONE_FIXED 0x00u
-/* P00.12.hs_syncedge (RW4 bits 3:3): hs_syncedge */
+/*
+ * P00.12.hs_syncedge (RW4 bits 3:3): edge of the input clock that takes the H sync: 0 = rising, 1 =
+ * falling
+ */
 #define SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE_REG   SCALER_CAP_DELAY_CTRL_REG
 #define SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE_MASK  0x08u
 #define SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE_SHIFT 3
@@ -615,7 +642,10 @@
 #define SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE_WR_OK 1
 #define SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE_KEEP  0x17u
 #define SCALER_CAP_DELAY_CTRL_HS_SYNCEDGE_FIXED 0x00u
-/* P00.12.vs_syncedge (RW bits 2:2): vs_syncedge */
+/*
+ * P00.12.vs_syncedge (RW bits 2:2): edge of the H sync that takes the V sync: 0 = falling, 1 =
+ * rising
+ */
 #define SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE_REG   SCALER_CAP_DELAY_CTRL_REG
 #define SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE_MASK  0x04u
 #define SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE_SHIFT 2
@@ -623,7 +653,7 @@
 #define SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE_WR_OK 1
 #define SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE_KEEP  0x1Bu
 #define SCALER_CAP_DELAY_CTRL_VS_SYNCEDGE_FIXED 0x00u
-/* P00.12.idly_sel (RW bits 1:0): idly_sel */
+/* P00.12.idly_sel (RW bits 1:0): delay of the input clock, in ns (0-3) */
 #define SCALER_CAP_DELAY_CTRL_IDLY_SEL_REG   SCALER_CAP_DELAY_CTRL_REG
 #define SCALER_CAP_DELAY_CTRL_IDLY_SEL_MASK  0x03u
 #define SCALER_CAP_DELAY_CTRL_IDLY_SEL_SHIFT 0
@@ -638,7 +668,10 @@
 #define SCALER_CAP_ODD_CTRL_NOWR_MASK   0x06u
 #define SCALER_CAP_ODD_CTRL_W1C_MASK    0x00u
 #define SCALER_CAP_ODD_CTRL_FIXED       0x00u
-/* P00.13.odd_delay_inv (RW bits 7:7): odd_delay_inv */
+/*
+ * P00.13.odd_delay_inv (RW bits 7:7): which field the one-line V sync delay of odd_delay_en applies
+ * to: 1 = the other one
+ */
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_MASK  0x80u
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_SHIFT 7
@@ -646,7 +679,10 @@
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_WR_OK 1
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_KEEP  0x79u
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_INV_FIXED 0x00u
-/* P00.13.odd_delay_en (RW bits 6:6): odd_delay_en */
+/*
+ * P00.13.odd_delay_en (RW bits 6:6): V sync one line later in one of the two fields, for the
+ * capture and the automatic measurement
+ */
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_MASK  0x40u
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_SHIFT 6
@@ -654,7 +690,7 @@
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_WR_OK 1
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_KEEP  0xB9u
 #define SCALER_CAP_ODD_CTRL_ODD_DELAY_EN_FIXED 0x00u
-/* P00.13.safe_odd_inv (RW bits 5:5): safe_odd_inv */
+/* P00.13.safe_odd_inv (RW bits 5:5): field signal inverted in the safe mode */
 #define SCALER_CAP_ODD_CTRL_SAFE_ODD_INV_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_SAFE_ODD_INV_MASK  0x20u
 #define SCALER_CAP_ODD_CTRL_SAFE_ODD_INV_SHIFT 5
@@ -662,7 +698,10 @@
 #define SCALER_CAP_ODD_CTRL_SAFE_ODD_INV_WR_OK 1
 #define SCALER_CAP_ODD_CTRL_SAFE_ODD_INV_KEEP  0xD9u
 #define SCALER_CAP_ODD_CTRL_SAFE_ODD_INV_FIXED 0x00u
-/* P00.13.force_toggle (RW bits 4:4): force_toggle */
+/*
+ * P00.13.force_toggle (RW bits 4:4): field signal made to toggle by itself in the safe mode, when
+ * the source gives none
+ */
 #define SCALER_CAP_ODD_CTRL_FORCE_TOGGLE_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_FORCE_TOGGLE_MASK  0x10u
 #define SCALER_CAP_ODD_CTRL_FORCE_TOGGLE_SHIFT 4
@@ -670,7 +709,7 @@
 #define SCALER_CAP_ODD_CTRL_FORCE_TOGGLE_WR_OK 1
 #define SCALER_CAP_ODD_CTRL_FORCE_TOGGLE_KEEP  0xE9u
 #define SCALER_CAP_ODD_CTRL_FORCE_TOGGLE_FIXED 0x00u
-/* P00.13.fmt_444 (RW bits 3:3): fmt_444 */
+/* P00.13.fmt_444 (RW bits 3:3): 4:2:2 input to 4:4:4 by repeating the colour samples */
 #define SCALER_CAP_ODD_CTRL_FMT_444_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_FMT_444_MASK  0x08u
 #define SCALER_CAP_ODD_CTRL_FMT_444_SHIFT 3
@@ -678,12 +717,15 @@
 #define SCALER_CAP_ODD_CTRL_FMT_444_WR_OK 1
 #define SCALER_CAP_ODD_CTRL_FMT_444_KEEP  0xF1u
 #define SCALER_CAP_ODD_CTRL_FMT_444_FIXED 0x00u
-/* P00.13.rsv2_1 (RSV bits 2:1): Reserved */
+/* P00.13.rsv2_1 (RSV bits 2:1): reserved */
 #define SCALER_CAP_ODD_CTRL_RSV2_1_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_RSV2_1_MASK  0x06u
 #define SCALER_CAP_ODD_CTRL_RSV2_1_SHIFT 1
 #define SCALER_CAP_ODD_CTRL_RSV2_1_WIDTH 2
-/* P00.13.odd_detect (RW bits 0:0): odd_detect */
+/*
+ * P00.13.odd_detect (RW bits 0:0): source of the field signal: 0 = the video decoder in front, 1 =
+ * the capture's own detection from the syncs
+ */
 #define SCALER_CAP_ODD_CTRL_ODD_DETECT_REG   SCALER_CAP_ODD_CTRL_REG
 #define SCALER_CAP_ODD_CTRL_ODD_DETECT_MASK  0x01u
 #define SCALER_CAP_ODD_CTRL_ODD_DETECT_SHIFT 0
@@ -698,7 +740,7 @@
 #define SCALER_CAP_H_HI_NOWR_MASK   0x00u
 #define SCALER_CAP_H_HI_W1C_MASK    0x00u
 #define SCALER_CAP_H_HI_FIXED       0x00u
-/* P00.14.width_hi (RW4 bits 7:4): width_hi */
+/* P00.14.width_hi (RW4 bits 7:4): width of the captured picture in pixels, bits 11:8 */
 #define SCALER_CAP_H_HI_WIDTH_HI_REG   SCALER_CAP_H_HI_REG
 #define SCALER_CAP_H_HI_WIDTH_HI_MASK  0xF0u
 #define SCALER_CAP_H_HI_WIDTH_HI_SHIFT 4
@@ -706,7 +748,7 @@
 #define SCALER_CAP_H_HI_WIDTH_HI_WR_OK 1
 #define SCALER_CAP_H_HI_WIDTH_HI_KEEP  0x0Fu
 #define SCALER_CAP_H_HI_WIDTH_HI_FIXED 0x00u
-/* P00.14.start_hi (RW4 bits 3:0): start_hi */
+/* P00.14.start_hi (RW4 bits 3:0): first captured pixel after the H sync, bits 11:8 */
 #define SCALER_CAP_H_HI_START_HI_REG   SCALER_CAP_H_HI_REG
 #define SCALER_CAP_H_HI_START_HI_MASK  0x0Fu
 #define SCALER_CAP_H_HI_START_HI_SHIFT 0
@@ -721,7 +763,7 @@
 #define SCALER_CAP_H_START_NOWR_MASK   0x00u
 #define SCALER_CAP_H_START_W1C_MASK    0x00u
 #define SCALER_CAP_H_START_FIXED       0x00u
-/* P00.15.start (RW4 bits 7:0): start */
+/* P00.15.start (RW4 bits 7:0): first captured pixel after the H sync, bits 7:0 */
 #define SCALER_CAP_H_START_START_REG   SCALER_CAP_H_START_REG
 #define SCALER_CAP_H_START_START_MASK  0xFFu
 #define SCALER_CAP_H_START_START_SHIFT 0
@@ -736,12 +778,12 @@
 #define SCALER_CAP_H_WIDTH_TOP_NOWR_MASK   0xF6u
 #define SCALER_CAP_H_WIDTH_TOP_W1C_MASK    0x00u
 #define SCALER_CAP_H_WIDTH_TOP_FIXED       0x00u
-/* P00.16.rsv7_4 (RSV bits 7:4): Reserved */
+/* P00.16.rsv7_4 (RSV bits 7:4): reserved */
 #define SCALER_CAP_H_WIDTH_TOP_RSV7_4_REG   SCALER_CAP_H_WIDTH_TOP_REG
 #define SCALER_CAP_H_WIDTH_TOP_RSV7_4_MASK  0xF0u
 #define SCALER_CAP_H_WIDTH_TOP_RSV7_4_SHIFT 4
 #define SCALER_CAP_H_WIDTH_TOP_RSV7_4_WIDTH 4
-/* P00.16.double_clk (RW bits 3:3): double_clk */
+/* P00.16.double_clk (RW bits 3:3): input with two clocks a pixel */
 #define SCALER_CAP_H_WIDTH_TOP_DOUBLE_CLK_REG   SCALER_CAP_H_WIDTH_TOP_REG
 #define SCALER_CAP_H_WIDTH_TOP_DOUBLE_CLK_MASK  0x08u
 #define SCALER_CAP_H_WIDTH_TOP_DOUBLE_CLK_SHIFT 3
@@ -749,12 +791,12 @@
 #define SCALER_CAP_H_WIDTH_TOP_DOUBLE_CLK_WR_OK 1
 #define SCALER_CAP_H_WIDTH_TOP_DOUBLE_CLK_KEEP  0x01u
 #define SCALER_CAP_H_WIDTH_TOP_DOUBLE_CLK_FIXED 0x00u
-/* P00.16.rsv2_1 (RSV bits 2:1): Reserved */
+/* P00.16.rsv2_1 (RSV bits 2:1): reserved */
 #define SCALER_CAP_H_WIDTH_TOP_RSV2_1_REG   SCALER_CAP_H_WIDTH_TOP_REG
 #define SCALER_CAP_H_WIDTH_TOP_RSV2_1_MASK  0x06u
 #define SCALER_CAP_H_WIDTH_TOP_RSV2_1_SHIFT 1
 #define SCALER_CAP_H_WIDTH_TOP_RSV2_1_WIDTH 2
-/* P00.16.width_top (RW4 bits 0:0): width_top */
+/* P00.16.width_top (RW4 bits 0:0): width of the captured picture in pixels, bit 12 */
 #define SCALER_CAP_H_WIDTH_TOP_WIDTH_TOP_REG   SCALER_CAP_H_WIDTH_TOP_REG
 #define SCALER_CAP_H_WIDTH_TOP_WIDTH_TOP_MASK  0x01u
 #define SCALER_CAP_H_WIDTH_TOP_WIDTH_TOP_SHIFT 0
@@ -769,7 +811,7 @@
 #define SCALER_CAP_H_WIDTH_NOWR_MASK   0x00u
 #define SCALER_CAP_H_WIDTH_W1C_MASK    0x00u
 #define SCALER_CAP_H_WIDTH_FIXED       0x00u
-/* P00.17.width (RW4 bits 7:0): width */
+/* P00.17.width (RW4 bits 7:0): width of the captured picture in pixels, bits 7:0 */
 #define SCALER_CAP_H_WIDTH_WIDTH_REG   SCALER_CAP_H_WIDTH_REG
 #define SCALER_CAP_H_WIDTH_WIDTH_MASK  0xFFu
 #define SCALER_CAP_H_WIDTH_WIDTH_SHIFT 0
@@ -784,7 +826,7 @@
 #define SCALER_CAP_V_HI_NOWR_MASK   0x00u
 #define SCALER_CAP_V_HI_W1C_MASK    0x00u
 #define SCALER_CAP_V_HI_FIXED       0x00u
-/* P00.18.height_hi (RW4 bits 7:4): height_hi */
+/* P00.18.height_hi (RW4 bits 7:4): height of the captured picture in lines, bits 11:8 */
 #define SCALER_CAP_V_HI_HEIGHT_HI_REG   SCALER_CAP_V_HI_REG
 #define SCALER_CAP_V_HI_HEIGHT_HI_MASK  0xF0u
 #define SCALER_CAP_V_HI_HEIGHT_HI_SHIFT 4
@@ -792,7 +834,7 @@
 #define SCALER_CAP_V_HI_HEIGHT_HI_WR_OK 1
 #define SCALER_CAP_V_HI_HEIGHT_HI_KEEP  0x0Fu
 #define SCALER_CAP_V_HI_HEIGHT_HI_FIXED 0x00u
-/* P00.18.start_hi (RW4 bits 3:0): start_hi */
+/* P00.18.start_hi (RW4 bits 3:0): first captured line after the V sync, bits 11:8 */
 #define SCALER_CAP_V_HI_START_HI_REG   SCALER_CAP_V_HI_REG
 #define SCALER_CAP_V_HI_START_HI_MASK  0x0Fu
 #define SCALER_CAP_V_HI_START_HI_SHIFT 0
@@ -807,7 +849,7 @@
 #define SCALER_CAP_V_START_NOWR_MASK   0x00u
 #define SCALER_CAP_V_START_W1C_MASK    0x00u
 #define SCALER_CAP_V_START_FIXED       0x00u
-/* P00.19.start (RW4 bits 7:0): start */
+/* P00.19.start (RW4 bits 7:0): first captured line after the V sync, bits 7:0 */
 #define SCALER_CAP_V_START_START_REG   SCALER_CAP_V_START_REG
 #define SCALER_CAP_V_START_START_MASK  0xFFu
 #define SCALER_CAP_V_START_START_SHIFT 0
@@ -823,7 +865,7 @@
 #define SCALER_CAP_V_STATUS_W1C_MASK    0x20u
 #define SCALER_CAP_V_STATUS_FIXED       0x00u
 #define SCALER_CAP_V_STATUS_ACKRB_OK    1
-/* P00.1A.rsv7_6 (RSV bits 7:6): Reserved */
+/* P00.1A.rsv7_6 (RSV bits 7:6): reserved */
 #define SCALER_CAP_V_STATUS_RSV7_6_REG   SCALER_CAP_V_STATUS_REG
 #define SCALER_CAP_V_STATUS_RSV7_6_MASK  0xC0u
 #define SCALER_CAP_V_STATUS_RSV7_6_SHIFT 6
@@ -841,12 +883,12 @@
 #define SCALER_CAP_V_STATUS_FIELD_TOGGLE_KEEP   0x00u
 #define SCALER_CAP_V_STATUS_FIELD_TOGGLE_FIXED  0x00u
 #define SCALER_CAP_V_STATUS_FIELD_TOGGLE_CLEAR  0x20u
-/* P00.1A.field_vs_lsb (RO bits 4:3): field_vs_lsb */
+/* P00.1A.field_vs_lsb (RO bits 4:3): H syncs counted between two V syncs, bits 1:0 */
 #define SCALER_CAP_V_STATUS_FIELD_VS_LSB_REG   SCALER_CAP_V_STATUS_REG
 #define SCALER_CAP_V_STATUS_FIELD_VS_LSB_MASK  0x18u
 #define SCALER_CAP_V_STATUS_FIELD_VS_LSB_SHIFT 3
 #define SCALER_CAP_V_STATUS_FIELD_VS_LSB_WIDTH 2
-/* P00.1A.rsv2_0 (RSV bits 2:0): Reserved */
+/* P00.1A.rsv2_0 (RSV bits 2:0): reserved */
 #define SCALER_CAP_V_STATUS_RSV2_0_REG   SCALER_CAP_V_STATUS_REG
 #define SCALER_CAP_V_STATUS_RSV2_0_MASK  0x07u
 #define SCALER_CAP_V_STATUS_RSV2_0_SHIFT 0
@@ -858,7 +900,7 @@
 #define SCALER_CAP_V_HEIGHT_NOWR_MASK   0x00u
 #define SCALER_CAP_V_HEIGHT_W1C_MASK    0x00u
 #define SCALER_CAP_V_HEIGHT_FIXED       0x00u
-/* P00.1B.height (RW4 bits 7:0): height */
+/* P00.1B.height (RW4 bits 7:0): height of the captured picture in lines, bits 7:0 */
 #define SCALER_CAP_V_HEIGHT_HEIGHT_REG   SCALER_CAP_V_HEIGHT_REG
 #define SCALER_CAP_V_HEIGHT_HEIGHT_MASK  0xFFu
 #define SCALER_CAP_V_HEIGHT_HEIGHT_SHIFT 0
@@ -873,7 +915,10 @@
 #define SCALER_CAP_VS_DELAY_NOWR_MASK   0x00u
 #define SCALER_CAP_VS_DELAY_W1C_MASK    0x00u
 #define SCALER_CAP_VS_DELAY_FIXED       0x00u
-/* P00.1C.ivs_dly (RW4 bits 7:0): ivs_dly */
+/*
+ * P00.1C.ivs_dly (RW4 bits 7:0): delay of the V sync for the capture in input lines, bits 7:0; the
+ * automatic measurement has its own delay
+ */
 #define SCALER_CAP_VS_DELAY_IVS_DLY_REG   SCALER_CAP_VS_DELAY_REG
 #define SCALER_CAP_VS_DELAY_IVS_DLY_MASK  0xFFu
 #define SCALER_CAP_VS_DELAY_IVS_DLY_SHIFT 0
@@ -888,7 +933,10 @@
 #define SCALER_CAP_HS_DELAY_NOWR_MASK   0x00u
 #define SCALER_CAP_HS_DELAY_W1C_MASK    0x00u
 #define SCALER_CAP_HS_DELAY_FIXED       0x00u
-/* P00.1D.ihs_dly (RW4 bits 7:0): ihs_dly */
+/*
+ * P00.1D.ihs_dly (RW4 bits 7:0): delay of the H sync for the capture in input pixels, bits 7:0; the
+ * automatic measurement has its own delay
+ */
 #define SCALER_CAP_HS_DELAY_IHS_DLY_REG   SCALER_CAP_HS_DELAY_REG
 #define SCALER_CAP_HS_DELAY_IHS_DLY_MASK  0xFFu
 #define SCALER_CAP_HS_DELAY_IHS_DLY_SHIFT 0
@@ -903,7 +951,10 @@
 #define SCALER_CAP_HV_DELAY_NOWR_MASK   0x00u
 #define SCALER_CAP_HV_DELAY_W1C_MASK    0x00u
 #define SCALER_CAP_HV_DELAY_FIXED       0x00u
-/* P00.1E.auto_ihs_dly (RW bits 7:6): auto_ihs_dly */
+/*
+ * P00.1E.auto_ihs_dly (RW bits 7:6): delay of the H sync for the automatic measurement: 0, 32, 64
+ * or 96 pixels
+ */
 #define SCALER_CAP_HV_DELAY_AUTO_IHS_DLY_REG   SCALER_CAP_HV_DELAY_REG
 #define SCALER_CAP_HV_DELAY_AUTO_IHS_DLY_MASK  0xC0u
 #define SCALER_CAP_HV_DELAY_AUTO_IHS_DLY_SHIFT 6
@@ -911,7 +962,10 @@
 #define SCALER_CAP_HV_DELAY_AUTO_IHS_DLY_WR_OK 1
 #define SCALER_CAP_HV_DELAY_AUTO_IHS_DLY_KEEP  0x3Fu
 #define SCALER_CAP_HV_DELAY_AUTO_IHS_DLY_FIXED 0x00u
-/* P00.1E.auto_ivs_dly (RW bits 5:4): auto_ivs_dly */
+/*
+ * P00.1E.auto_ivs_dly (RW bits 5:4): delay of the V sync for the automatic measurement: 0, 3, 7 or
+ * 15 lines
+ */
 #define SCALER_CAP_HV_DELAY_AUTO_IVS_DLY_REG   SCALER_CAP_HV_DELAY_REG
 #define SCALER_CAP_HV_DELAY_AUTO_IVS_DLY_MASK  0x30u
 #define SCALER_CAP_HV_DELAY_AUTO_IVS_DLY_SHIFT 4
@@ -919,7 +973,10 @@
 #define SCALER_CAP_HV_DELAY_AUTO_IVS_DLY_WR_OK 1
 #define SCALER_CAP_HV_DELAY_AUTO_IVS_DLY_KEEP  0xCFu
 #define SCALER_CAP_HV_DELAY_AUTO_IVS_DLY_FIXED 0x00u
-/* P00.1E.hs_adjust_clk (RW bits 3:3): hs_adjust_clk */
+/*
+ * P00.1E.hs_adjust_clk (RW bits 3:3): what the clock phase is set by: 0 = data enable, 1 = H sync
+ * (for the analog input)
+ */
 #define SCALER_CAP_HV_DELAY_HS_ADJUST_CLK_REG   SCALER_CAP_HV_DELAY_REG
 #define SCALER_CAP_HV_DELAY_HS_ADJUST_CLK_MASK  0x08u
 #define SCALER_CAP_HV_DELAY_HS_ADJUST_CLK_SHIFT 3
@@ -927,7 +984,7 @@
 #define SCALER_CAP_HV_DELAY_HS_ADJUST_CLK_WR_OK 1
 #define SCALER_CAP_HV_DELAY_HS_ADJUST_CLK_KEEP  0xF7u
 #define SCALER_CAP_HV_DELAY_HS_ADJUST_CLK_FIXED 0x00u
-/* P00.1E.ihs_dly_b9 (RW4 bits 2:2): ihs_dly */
+/* P00.1E.ihs_dly_b9 (RW4 bits 2:2): delay of the H sync for the capture in input pixels, bit 9 */
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B9_REG   SCALER_CAP_HV_DELAY_REG
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B9_MASK  0x04u
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B9_SHIFT 2
@@ -935,7 +992,7 @@
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B9_WR_OK 1
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B9_KEEP  0xFBu
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B9_FIXED 0x00u
-/* P00.1E.ivs_dly (RW4 bits 1:1): ivs_dly */
+/* P00.1E.ivs_dly (RW4 bits 1:1): delay of the V sync for the capture in input lines, bit 8 */
 #define SCALER_CAP_HV_DELAY_IVS_DLY_REG   SCALER_CAP_HV_DELAY_REG
 #define SCALER_CAP_HV_DELAY_IVS_DLY_MASK  0x02u
 #define SCALER_CAP_HV_DELAY_IVS_DLY_SHIFT 1
@@ -943,7 +1000,7 @@
 #define SCALER_CAP_HV_DELAY_IVS_DLY_WR_OK 1
 #define SCALER_CAP_HV_DELAY_IVS_DLY_KEEP  0xFDu
 #define SCALER_CAP_HV_DELAY_IVS_DLY_FIXED 0x00u
-/* P00.1E.ihs_dly_b8 (RW4 bits 0:0): ihs_dly */
+/* P00.1E.ihs_dly_b8 (RW4 bits 0:0): delay of the H sync for the capture in input pixels, bit 8 */
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B8_REG   SCALER_CAP_HV_DELAY_REG
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B8_MASK  0x01u
 #define SCALER_CAP_HV_DELAY_IHS_DLY_B8_SHIFT 0
@@ -985,7 +1042,7 @@
 #define CLK_SYS_SEL_FIFO_WR_OK 1
 #define CLK_SYS_SEL_FIFO_KEEP  0x7Cu
 #define CLK_SYS_SEL_FIFO_FIXED 0x00u
-/* P00.22.tst_bg (RO bits 7:7): tst_bg */
+/* P00.22.tst_bg (RO bits 7:7): not known; the databases call the bit reserved */
 #define CLK_SYS_SEL_TST_BG_REG   CLK_SYS_SEL_REG
 #define CLK_SYS_SEL_TST_BG_MASK  0x80u
 #define CLK_SYS_SEL_TST_BG_SHIFT 7
@@ -997,7 +1054,10 @@
 #define SCALER_SD_CTRL_NOWR_MASK   0x00u
 #define SCALER_SD_CTRL_W1C_MASK    0x00u
 #define SCALER_SD_CTRL_FIXED       0x00u
-/* P00.23.out_vs_comp_off (RW4 bit 7): out_vs_comp_off */
+/*
+ * P00.23.out_vs_comp_off (RW4 bit 7): V sync behind the scale-down stage: 1 = not moved for the
+ * start phase of the vertical scaling
+ */
 #define SCALER_SD_CTRL_OUT_VS_COMP_OFF_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_OUT_VS_COMP_OFF_MASK  0x80u
 #define SCALER_SD_CTRL_OUT_VS_COMP_OFF_SHIFT 7
@@ -1005,7 +1065,7 @@
 #define SCALER_SD_CTRL_OUT_VS_COMP_OFF_WR_OK 1
 #define SCALER_SD_CTRL_OUT_VS_COMP_OFF_KEEP  0x7Fu
 #define SCALER_SD_CTRL_OUT_VS_COMP_OFF_FIXED 0x00u
-/* P00.23.spare (RW4 bits 6:5): spare */
+/* P00.23.spare (RW4 bits 6:5): spare bits: no function known */
 #define SCALER_SD_CTRL_SPARE_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_SPARE_MASK  0x60u
 #define SCALER_SD_CTRL_SPARE_SHIFT 5
@@ -1013,7 +1073,9 @@
 #define SCALER_SD_CTRL_SPARE_WR_OK 1
 #define SCALER_SD_CTRL_SPARE_KEEP  0x9Fu
 #define SCALER_SD_CTRL_SPARE_FIXED 0x00u
-/* P00.23.out_win_off (RW4 bit 4): out_win_off */
+/*
+ * P00.23.out_win_off (RW4 bit 4): picture size behind the scale-down stage (entries 36-39) not used
+ */
 #define SCALER_SD_CTRL_OUT_WIN_OFF_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_OUT_WIN_OFF_MASK  0x10u
 #define SCALER_SD_CTRL_OUT_WIN_OFF_SHIFT 4
@@ -1021,7 +1083,7 @@
 #define SCALER_SD_CTRL_OUT_WIN_OFF_WR_OK 1
 #define SCALER_SD_CTRL_OUT_WIN_OFF_KEEP  0xEFu
 #define SCALER_SD_CTRL_OUT_WIN_OFF_FIXED 0x00u
-/* P00.23.h_nonlinear (RW4 bit 3): h_nonlinear */
+/* P00.23.h_nonlinear (RW4 bit 3): horizontal scale-down with a step that changes along the line */
 #define SCALER_SD_CTRL_H_NONLINEAR_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_H_NONLINEAR_MASK  0x08u
 #define SCALER_SD_CTRL_H_NONLINEAR_SHIFT 3
@@ -1029,7 +1091,7 @@
 #define SCALER_SD_CTRL_H_NONLINEAR_WR_OK 1
 #define SCALER_SD_CTRL_H_NONLINEAR_KEEP  0xF7u
 #define SCALER_SD_CTRL_H_NONLINEAR_FIXED 0x00u
-/* P00.23.v_comp (RW4 bit 2): v_comp */
+/* P00.23.v_comp (RW4 bit 2): correction of the line weights in the vertical scale-down */
 #define SCALER_SD_CTRL_V_COMP_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_V_COMP_MASK  0x04u
 #define SCALER_SD_CTRL_V_COMP_SHIFT 2
@@ -1037,7 +1099,7 @@
 #define SCALER_SD_CTRL_V_COMP_WR_OK 1
 #define SCALER_SD_CTRL_V_COMP_KEEP  0xFBu
 #define SCALER_SD_CTRL_V_COMP_FIXED 0x00u
-/* P00.23.h_en (RW4 bit 1): h_en */
+/* P00.23.h_en (RW4 bit 1): horizontal scale-down on */
 #define SCALER_SD_CTRL_H_EN_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_H_EN_MASK  0x02u
 #define SCALER_SD_CTRL_H_EN_SHIFT 1
@@ -1047,7 +1109,7 @@
 #define SCALER_SD_CTRL_H_EN_FIXED 0x00u
 #define SCALER_SD_CTRL_H_EN_OFF   0x00u
 #define SCALER_SD_CTRL_H_EN_ON    0x02u
-/* P00.23.v_en (RW4 bit 0): v_en */
+/* P00.23.v_en (RW4 bit 0): vertical scale-down on */
 #define SCALER_SD_CTRL_V_EN_REG   SCALER_SD_CTRL_REG
 #define SCALER_SD_CTRL_V_EN_MASK  0x01u
 #define SCALER_SD_CTRL_V_EN_SHIFT 0
@@ -1064,12 +1126,12 @@
 #define SCALER_SD_IDX_NOWR_MASK   0x80u
 #define SCALER_SD_IDX_W1C_MASK    0x00u
 #define SCALER_SD_IDX_FIXED       0x00u
-/* P00.24.rsv7_7 (RSV bit 7): Reserved */
+/* P00.24.rsv7_7 (RSV bit 7): reserved */
 #define SCALER_SD_IDX_RSV7_7_REG   SCALER_SD_IDX_REG
 #define SCALER_SD_IDX_RSV7_7_MASK  0x80u
 #define SCALER_SD_IDX_RSV7_7_SHIFT 7
 #define SCALER_SD_IDX_RSV7_7_WIDTH 1
-/* P00.24.idx (RW bits 6:0): idx */
+/* P00.24.idx (RW bits 6:0): entry of the scale-down port that SCALER_SD_DATA reads and writes */
 #define SCALER_SD_IDX_IDX_REG   SCALER_SD_IDX_REG
 #define SCALER_SD_IDX_IDX_MASK  0x7Fu
 #define SCALER_SD_IDX_IDX_SHIFT 0
@@ -1084,7 +1146,7 @@
 #define SCALER_SD_DATA_NOWR_MASK   0x00u
 #define SCALER_SD_DATA_W1C_MASK    0x00u
 #define SCALER_SD_DATA_FIXED       0x00u
-/* P00.25.data (RW bits 7:0): data */
+/* P00.25.data (RW bits 7:0): data of the chosen entry of the scale-down port */
 #define SCALER_SD_DATA_DATA_REG   SCALER_SD_DATA_REG
 #define SCALER_SD_DATA_DATA_MASK  0xFFu
 #define SCALER_SD_DATA_DATA_SHIFT 0
@@ -1100,13 +1162,16 @@
 #define SCALER_SD_V_INIT_NOWR_MASK   0x80u
 #define SCALER_SD_V_INIT_W1C_MASK    0x00u
 #define SCALER_SD_V_INIT_FIXED       0x00u
-/* P00.25[00].rsv7_7 (RSV bit 7): Reserved */
+/* P00.25[00].rsv7_7 (RSV bit 7): reserved */
 #define SCALER_SD_V_INIT_RSV7_7_PORT_ADDR SCALER_SD_V_INIT_PORT_ADDR
 #define SCALER_SD_V_INIT_RSV7_7_INDEX     SCALER_SD_V_INIT_INDEX
 #define SCALER_SD_V_INIT_RSV7_7_MASK      0x80u
 #define SCALER_SD_V_INIT_RSV7_7_SHIFT     7
 #define SCALER_SD_V_INIT_RSV7_7_WIDTH     1
-/* P00.25[00].init (RW4 bits 6:0): init */
+/*
+ * P00.25[00].init (RW4 bits 6:0): start phase of the vertical scale-down: bits 20:14 of a number
+ * with 20 fraction bits
+ */
 #define SCALER_SD_V_INIT_INIT_PORT_ADDR SCALER_SD_V_INIT_PORT_ADDR
 #define SCALER_SD_V_INIT_INIT_INDEX     SCALER_SD_V_INIT_INDEX
 #define SCALER_SD_V_INIT_INIT_MASK      0x7Fu
@@ -1123,13 +1188,16 @@
 #define SCALER_SD_V_FACTOR_H_NOWR_MASK   0xE0u
 #define SCALER_SD_V_FACTOR_H_W1C_MASK    0x00u
 #define SCALER_SD_V_FACTOR_H_FIXED       0x00u
-/* P00.25[01].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.25[01].rsv7_5 (RSV bits 7:5): reserved */
 #define SCALER_SD_V_FACTOR_H_RSV7_5_PORT_ADDR SCALER_SD_V_FACTOR_H_PORT_ADDR
 #define SCALER_SD_V_FACTOR_H_RSV7_5_INDEX     SCALER_SD_V_FACTOR_H_INDEX
 #define SCALER_SD_V_FACTOR_H_RSV7_5_MASK      0xE0u
 #define SCALER_SD_V_FACTOR_H_RSV7_5_SHIFT     5
 #define SCALER_SD_V_FACTOR_H_RSV7_5_WIDTH     3
-/* P00.25[01].factor (RW4 bits 4:0): factor */
+/*
+ * P00.25[01].factor (RW4 bits 4:0): vertical scale-down factor, input / output lines with 20
+ * fraction bits: bits 23:19
+ */
 #define SCALER_SD_V_FACTOR_H_FACTOR_PORT_ADDR SCALER_SD_V_FACTOR_H_PORT_ADDR
 #define SCALER_SD_V_FACTOR_H_FACTOR_INDEX     SCALER_SD_V_FACTOR_H_INDEX
 #define SCALER_SD_V_FACTOR_H_FACTOR_MASK      0x1Fu
@@ -1146,7 +1214,7 @@
 #define SCALER_SD_V_FACTOR_M_NOWR_MASK   0x00u
 #define SCALER_SD_V_FACTOR_M_W1C_MASK    0x00u
 #define SCALER_SD_V_FACTOR_M_FIXED       0x00u
-/* P00.25[02].factor (RW4 bits 7:0): factor */
+/* P00.25[02].factor (RW4 bits 7:0): vertical scale-down factor, bits 18:11 */
 #define SCALER_SD_V_FACTOR_M_FACTOR_PORT_ADDR SCALER_SD_V_FACTOR_M_PORT_ADDR
 #define SCALER_SD_V_FACTOR_M_FACTOR_INDEX     SCALER_SD_V_FACTOR_M_INDEX
 #define SCALER_SD_V_FACTOR_M_FACTOR_MASK      0xFFu
@@ -1163,7 +1231,7 @@
 #define SCALER_SD_V_FACTOR_L_NOWR_MASK   0x00u
 #define SCALER_SD_V_FACTOR_L_W1C_MASK    0x00u
 #define SCALER_SD_V_FACTOR_L_FIXED       0x00u
-/* P00.25[03].factor (RW4 bits 7:0): factor */
+/* P00.25[03].factor (RW4 bits 7:0): vertical scale-down factor, bits 10:3 */
 #define SCALER_SD_V_FACTOR_L_FACTOR_PORT_ADDR SCALER_SD_V_FACTOR_L_PORT_ADDR
 #define SCALER_SD_V_FACTOR_L_FACTOR_INDEX     SCALER_SD_V_FACTOR_L_INDEX
 #define SCALER_SD_V_FACTOR_L_FACTOR_MASK      0xFFu
@@ -1180,7 +1248,10 @@
 #define SCALER_SD_H_INIT_NOWR_MASK   0x00u
 #define SCALER_SD_H_INIT_W1C_MASK    0x00u
 #define SCALER_SD_H_INIT_FIXED       0x00u
-/* P00.25[04].init (RW4 bits 7:0): init */
+/*
+ * P00.25[04].init (RW4 bits 7:0): start phase of the horizontal scale-down: bits 21:14 of a number
+ * with 20 fraction bits
+ */
 #define SCALER_SD_H_INIT_INIT_PORT_ADDR SCALER_SD_H_INIT_PORT_ADDR
 #define SCALER_SD_H_INIT_INIT_INDEX     SCALER_SD_H_INIT_INDEX
 #define SCALER_SD_H_INIT_INIT_MASK      0xFFu
@@ -1197,7 +1268,10 @@
 #define SCALER_SD_H_FACTOR_H_NOWR_MASK   0x00u
 #define SCALER_SD_H_FACTOR_H_W1C_MASK    0x00u
 #define SCALER_SD_H_FACTOR_H_FIXED       0x00u
-/* P00.25[05].factor (RW4 bits 7:0): factor */
+/*
+ * P00.25[05].factor (RW4 bits 7:0): horizontal scale-down factor, input / output pixels with 20
+ * fraction bits: bits 23:16
+ */
 #define SCALER_SD_H_FACTOR_H_FACTOR_PORT_ADDR SCALER_SD_H_FACTOR_H_PORT_ADDR
 #define SCALER_SD_H_FACTOR_H_FACTOR_INDEX     SCALER_SD_H_FACTOR_H_INDEX
 #define SCALER_SD_H_FACTOR_H_FACTOR_MASK      0xFFu
@@ -1214,7 +1288,7 @@
 #define SCALER_SD_H_FACTOR_M_NOWR_MASK   0x00u
 #define SCALER_SD_H_FACTOR_M_W1C_MASK    0x00u
 #define SCALER_SD_H_FACTOR_M_FIXED       0x00u
-/* P00.25[06].factor (RW4 bits 7:0): factor */
+/* P00.25[06].factor (RW4 bits 7:0): horizontal scale-down factor, bits 15:8 */
 #define SCALER_SD_H_FACTOR_M_FACTOR_PORT_ADDR SCALER_SD_H_FACTOR_M_PORT_ADDR
 #define SCALER_SD_H_FACTOR_M_FACTOR_INDEX     SCALER_SD_H_FACTOR_M_INDEX
 #define SCALER_SD_H_FACTOR_M_FACTOR_MASK      0xFFu
@@ -1231,7 +1305,7 @@
 #define SCALER_SD_H_FACTOR_L_NOWR_MASK   0x00u
 #define SCALER_SD_H_FACTOR_L_W1C_MASK    0x00u
 #define SCALER_SD_H_FACTOR_L_FIXED       0x00u
-/* P00.25[07].factor (RW4 bits 7:0): factor */
+/* P00.25[07].factor (RW4 bits 7:0): horizontal scale-down factor, bits 7:0 */
 #define SCALER_SD_H_FACTOR_L_FACTOR_PORT_ADDR SCALER_SD_H_FACTOR_L_PORT_ADDR
 #define SCALER_SD_H_FACTOR_L_FACTOR_INDEX     SCALER_SD_H_FACTOR_L_INDEX
 #define SCALER_SD_H_FACTOR_L_FACTOR_MASK      0xFFu
@@ -1248,13 +1322,15 @@
 #define SCALER_SD_OUT_WIDTH_H_NOWR_MASK   0xE0u
 #define SCALER_SD_OUT_WIDTH_H_W1C_MASK    0x00u
 #define SCALER_SD_OUT_WIDTH_H_FIXED       0x00u
-/* P00.25[36].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.25[36].rsv7_5 (RSV bits 7:5): reserved */
 #define SCALER_SD_OUT_WIDTH_H_RSV7_5_PORT_ADDR SCALER_SD_OUT_WIDTH_H_PORT_ADDR
 #define SCALER_SD_OUT_WIDTH_H_RSV7_5_INDEX     SCALER_SD_OUT_WIDTH_H_INDEX
 #define SCALER_SD_OUT_WIDTH_H_RSV7_5_MASK      0xE0u
 #define SCALER_SD_OUT_WIDTH_H_RSV7_5_SHIFT     5
 #define SCALER_SD_OUT_WIDTH_H_RSV7_5_WIDTH     3
-/* P00.25[36].width (RW4 bits 4:0): width */
+/*
+ * P00.25[36].width (RW4 bits 4:0): picture width behind the scale-down stage in pixels, bits 12:8
+ */
 #define SCALER_SD_OUT_WIDTH_H_WIDTH_PORT_ADDR SCALER_SD_OUT_WIDTH_H_PORT_ADDR
 #define SCALER_SD_OUT_WIDTH_H_WIDTH_INDEX     SCALER_SD_OUT_WIDTH_H_INDEX
 #define SCALER_SD_OUT_WIDTH_H_WIDTH_MASK      0x1Fu
@@ -1271,7 +1347,7 @@
 #define SCALER_SD_OUT_WIDTH_L_NOWR_MASK   0x00u
 #define SCALER_SD_OUT_WIDTH_L_W1C_MASK    0x00u
 #define SCALER_SD_OUT_WIDTH_L_FIXED       0x00u
-/* P00.25[37].width (RW4 bits 7:0): width */
+/* P00.25[37].width (RW4 bits 7:0): picture width behind the scale-down stage in pixels, bits 7:0 */
 #define SCALER_SD_OUT_WIDTH_L_WIDTH_PORT_ADDR SCALER_SD_OUT_WIDTH_L_PORT_ADDR
 #define SCALER_SD_OUT_WIDTH_L_WIDTH_INDEX     SCALER_SD_OUT_WIDTH_L_INDEX
 #define SCALER_SD_OUT_WIDTH_L_WIDTH_MASK      0xFFu
@@ -1288,13 +1364,15 @@
 #define SCALER_SD_OUT_HEIGHT_H_NOWR_MASK   0xF0u
 #define SCALER_SD_OUT_HEIGHT_H_W1C_MASK    0x00u
 #define SCALER_SD_OUT_HEIGHT_H_FIXED       0x00u
-/* P00.25[38].rsv7_4 (RSV bits 7:4): Reserved */
+/* P00.25[38].rsv7_4 (RSV bits 7:4): reserved */
 #define SCALER_SD_OUT_HEIGHT_H_RSV7_4_PORT_ADDR SCALER_SD_OUT_HEIGHT_H_PORT_ADDR
 #define SCALER_SD_OUT_HEIGHT_H_RSV7_4_INDEX     SCALER_SD_OUT_HEIGHT_H_INDEX
 #define SCALER_SD_OUT_HEIGHT_H_RSV7_4_MASK      0xF0u
 #define SCALER_SD_OUT_HEIGHT_H_RSV7_4_SHIFT     4
 #define SCALER_SD_OUT_HEIGHT_H_RSV7_4_WIDTH     4
-/* P00.25[38].height (RW4 bits 3:0): height */
+/*
+ * P00.25[38].height (RW4 bits 3:0): picture height behind the scale-down stage in lines, bits 11:8
+ */
 #define SCALER_SD_OUT_HEIGHT_H_HEIGHT_PORT_ADDR SCALER_SD_OUT_HEIGHT_H_PORT_ADDR
 #define SCALER_SD_OUT_HEIGHT_H_HEIGHT_INDEX     SCALER_SD_OUT_HEIGHT_H_INDEX
 #define SCALER_SD_OUT_HEIGHT_H_HEIGHT_MASK      0x0Fu
@@ -1311,7 +1389,9 @@
 #define SCALER_SD_OUT_HEIGHT_L_NOWR_MASK   0x00u
 #define SCALER_SD_OUT_HEIGHT_L_W1C_MASK    0x00u
 #define SCALER_SD_OUT_HEIGHT_L_FIXED       0x00u
-/* P00.25[39].height (RW4 bits 7:0): height */
+/*
+ * P00.25[39].height (RW4 bits 7:0): picture height behind the scale-down stage in lines, bits 7:0
+ */
 #define SCALER_SD_OUT_HEIGHT_L_HEIGHT_PORT_ADDR SCALER_SD_OUT_HEIGHT_L_PORT_ADDR
 #define SCALER_SD_OUT_HEIGHT_L_HEIGHT_INDEX     SCALER_SD_OUT_HEIGHT_L_INDEX
 #define SCALER_SD_OUT_HEIGHT_L_HEIGHT_MASK      0xFFu
@@ -1328,7 +1408,10 @@
 #define SCALER_SD_V_INIT_M_NOWR_MASK   0x00u
 #define SCALER_SD_V_INIT_M_W1C_MASK    0x00u
 #define SCALER_SD_V_INIT_M_FIXED       0x00u
-/* P00.25[40].init (RW4 bits 7:0): init */
+/*
+ * P00.25[40].init (RW4 bits 7:0): start phase of the scale-down, the part that the register's row
+ * names
+ */
 #define SCALER_SD_V_INIT_M_INIT_PORT_ADDR SCALER_SD_V_INIT_M_PORT_ADDR
 #define SCALER_SD_V_INIT_M_INIT_INDEX     SCALER_SD_V_INIT_M_INDEX
 #define SCALER_SD_V_INIT_M_INIT_MASK      0xFFu
@@ -1345,7 +1428,10 @@
 #define SCALER_SD_V_INIT_L_NOWR_MASK   0x03u
 #define SCALER_SD_V_INIT_L_W1C_MASK    0x00u
 #define SCALER_SD_V_INIT_L_FIXED       0x00u
-/* P00.25[41].init (RW4 bits 7:2): init */
+/*
+ * P00.25[41].init (RW4 bits 7:2): start phase of the scale-down, the part that the register's row
+ * names
+ */
 #define SCALER_SD_V_INIT_L_INIT_PORT_ADDR SCALER_SD_V_INIT_L_PORT_ADDR
 #define SCALER_SD_V_INIT_L_INIT_INDEX     SCALER_SD_V_INIT_L_INDEX
 #define SCALER_SD_V_INIT_L_INIT_MASK      0xFCu
@@ -1354,7 +1440,7 @@
 #define SCALER_SD_V_INIT_L_INIT_WR_OK     1
 #define SCALER_SD_V_INIT_L_INIT_KEEP      0x00u
 #define SCALER_SD_V_INIT_L_INIT_FIXED     0x00u
-/* P00.25[41].rsv1_0 (RSV bits 1:0): Reserved */
+/* P00.25[41].rsv1_0 (RSV bits 1:0): reserved */
 #define SCALER_SD_V_INIT_L_RSV1_0_PORT_ADDR SCALER_SD_V_INIT_L_PORT_ADDR
 #define SCALER_SD_V_INIT_L_RSV1_0_INDEX     SCALER_SD_V_INIT_L_INDEX
 #define SCALER_SD_V_INIT_L_RSV1_0_MASK      0x03u
@@ -1368,7 +1454,10 @@
 #define SCALER_SD_V_FACTOR_EXT_NOWR_MASK   0x1Fu
 #define SCALER_SD_V_FACTOR_EXT_W1C_MASK    0x00u
 #define SCALER_SD_V_FACTOR_EXT_FIXED       0x00u
-/* P00.25[42].factor_ext (RW4 bits 7:5): factor_ext */
+/*
+ * P00.25[42].factor_ext (RW4 bits 7:5): vertical scale-down factor: the bits below those of the
+ * entries 01-03
+ */
 #define SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_PORT_ADDR SCALER_SD_V_FACTOR_EXT_PORT_ADDR
 #define SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_INDEX     SCALER_SD_V_FACTOR_EXT_INDEX
 #define SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_MASK      0xE0u
@@ -1377,7 +1466,7 @@
 #define SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_WR_OK     1
 #define SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_KEEP      0x00u
 #define SCALER_SD_V_FACTOR_EXT_FACTOR_EXT_FIXED     0x00u
-/* P00.25[42].rsv4_0 (RSV bits 4:0): Reserved */
+/* P00.25[42].rsv4_0 (RSV bits 4:0): reserved */
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_PORT_ADDR SCALER_SD_V_FACTOR_EXT_PORT_ADDR
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_INDEX     SCALER_SD_V_FACTOR_EXT_INDEX
 #define SCALER_SD_V_FACTOR_EXT_RSV4_0_MASK      0x1Fu
@@ -1391,7 +1480,10 @@
 #define SCALER_SD_H_INIT_M_NOWR_MASK   0x00u
 #define SCALER_SD_H_INIT_M_W1C_MASK    0x00u
 #define SCALER_SD_H_INIT_M_FIXED       0x00u
-/* P00.25[43].init (RW4 bits 7:0): init */
+/*
+ * P00.25[43].init (RW4 bits 7:0): start phase of the scale-down, the part that the register's row
+ * names
+ */
 #define SCALER_SD_H_INIT_M_INIT_PORT_ADDR SCALER_SD_H_INIT_M_PORT_ADDR
 #define SCALER_SD_H_INIT_M_INIT_INDEX     SCALER_SD_H_INIT_M_INDEX
 #define SCALER_SD_H_INIT_M_INIT_MASK      0xFFu
@@ -1408,7 +1500,10 @@
 #define SCALER_SD_H_INIT_L_NOWR_MASK   0x03u
 #define SCALER_SD_H_INIT_L_W1C_MASK    0x00u
 #define SCALER_SD_H_INIT_L_FIXED       0x00u
-/* P00.25[44].init (RW4 bits 7:2): init */
+/*
+ * P00.25[44].init (RW4 bits 7:2): start phase of the scale-down, the part that the register's row
+ * names
+ */
 #define SCALER_SD_H_INIT_L_INIT_PORT_ADDR SCALER_SD_H_INIT_L_PORT_ADDR
 #define SCALER_SD_H_INIT_L_INIT_INDEX     SCALER_SD_H_INIT_L_INDEX
 #define SCALER_SD_H_INIT_L_INIT_MASK      0xFCu
@@ -1417,7 +1512,7 @@
 #define SCALER_SD_H_INIT_L_INIT_WR_OK     1
 #define SCALER_SD_H_INIT_L_INIT_KEEP      0x00u
 #define SCALER_SD_H_INIT_L_INIT_FIXED     0x00u
-/* P00.25[44].rsv1_0 (RSV bits 1:0): Reserved */
+/* P00.25[44].rsv1_0 (RSV bits 1:0): reserved */
 #define SCALER_SD_H_INIT_L_RSV1_0_PORT_ADDR SCALER_SD_H_INIT_L_PORT_ADDR
 #define SCALER_SD_H_INIT_L_RSV1_0_INDEX     SCALER_SD_H_INIT_L_INDEX
 #define SCALER_SD_H_INIT_L_RSV1_0_MASK      0x03u
@@ -1431,13 +1526,16 @@
 #define SCALER_SD_H_INIT_H_NOWR_MASK   0xFCu
 #define SCALER_SD_H_INIT_H_W1C_MASK    0x00u
 #define SCALER_SD_H_INIT_H_FIXED       0x00u
-/* P00.25[45].rsv7_2 (RSV bits 7:2): Reserved */
+/* P00.25[45].rsv7_2 (RSV bits 7:2): reserved */
 #define SCALER_SD_H_INIT_H_RSV7_2_PORT_ADDR SCALER_SD_H_INIT_H_PORT_ADDR
 #define SCALER_SD_H_INIT_H_RSV7_2_INDEX     SCALER_SD_H_INIT_H_INDEX
 #define SCALER_SD_H_INIT_H_RSV7_2_MASK      0xFCu
 #define SCALER_SD_H_INIT_H_RSV7_2_SHIFT     2
 #define SCALER_SD_H_INIT_H_RSV7_2_WIDTH     6
-/* P00.25[45].init (RW4 bits 1:0): init */
+/*
+ * P00.25[45].init (RW4 bits 1:0): start phase of the scale-down, the part that the register's row
+ * names
+ */
 #define SCALER_SD_H_INIT_H_INIT_PORT_ADDR SCALER_SD_H_INIT_H_PORT_ADDR
 #define SCALER_SD_H_INIT_H_INIT_INDEX     SCALER_SD_H_INIT_H_INDEX
 #define SCALER_SD_H_INIT_H_INIT_MASK      0x03u
@@ -1476,7 +1574,7 @@
 #define SCALER_SD_COEF_CTRL_WR_TABLE2_FIXED  0x00u
 #define SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE1 0x00u
 #define SCALER_SD_COEF_CTRL_WR_TABLE2_TABLE2 0x40u
-/* P00.26.rsv5_2 (RSV bits 5:2): Reserved */
+/* P00.26.rsv5_2 (RSV bits 5:2): reserved */
 #define SCALER_SD_COEF_CTRL_RSV5_2_REG   SCALER_SD_COEF_CTRL_REG
 #define SCALER_SD_COEF_CTRL_RSV5_2_MASK  0x3Cu
 #define SCALER_SD_COEF_CTRL_RSV5_2_SHIFT 2
@@ -1563,7 +1661,9 @@
 #define DTG_CTRL_DTIME_EN_FIXED 0x00u
 #define DTG_CTRL_DTIME_EN_OFF   0x00u
 #define DTG_CTRL_DTIME_EN_ON    0x01u
-/* P00.28.frame_sync_en (RW bits 3:3): frame_sync_en */
+/*
+ * P00.28.frame_sync_en (RW bits 3:3): display timing: 0 = runs free, 1 = follows the input's frames
+ */
 #define DTG_CTRL_FRAME_SYNC_EN_REG   DTG_CTRL_REG
 #define DTG_CTRL_FRAME_SYNC_EN_MASK  0x08u
 #define DTG_CTRL_FRAME_SYNC_EN_SHIFT 3
@@ -1623,7 +1723,7 @@
 #define DTG_DH_TOTAL_HI_DUMMY_WR_OK     1
 #define DTG_DH_TOTAL_HI_DUMMY_KEEP      0x1Fu
 #define DTG_DH_TOTAL_HI_DUMMY_FIXED     0x00u
-/* P00.2B[00].total (RW4 bits 4:0): total */
+/* P00.2B[00].total (RW4 bits 4:0): display H total - 4 in display clocks, bits 12:8 */
 #define DTG_DH_TOTAL_HI_TOTAL_PORT_ADDR DTG_DH_TOTAL_HI_PORT_ADDR
 #define DTG_DH_TOTAL_HI_TOTAL_INDEX     DTG_DH_TOTAL_HI_INDEX
 #define DTG_DH_TOTAL_HI_TOTAL_MASK      0x1Fu
@@ -1640,7 +1740,10 @@
 #define DTG_DH_TOTAL_NOWR_MASK   0x00u
 #define DTG_DH_TOTAL_W1C_MASK    0x00u
 #define DTG_DH_TOTAL_FIXED       0x00u
-/* P00.2B[01].total (RW4 bits 7:0): total */
+/*
+ * P00.2B[01].total (RW4 bits 7:0): display H total - 4 in display clocks, bits 7:0; the write takes
+ * both bytes over
+ */
 #define DTG_DH_TOTAL_TOTAL_PORT_ADDR DTG_DH_TOTAL_PORT_ADDR
 #define DTG_DH_TOTAL_TOTAL_INDEX     DTG_DH_TOTAL_INDEX
 #define DTG_DH_TOTAL_TOTAL_MASK      0xFFu
@@ -1657,7 +1760,10 @@
 #define DTG_DH_SYNC_END_NOWR_MASK   0x00u
 #define DTG_DH_SYNC_END_W1C_MASK    0x00u
 #define DTG_DH_SYNC_END_FIXED       0x00u
-/* P00.2B[02].sync_end (RW4 bits 7:0): sync_end */
+/*
+ * P00.2B[02].sync_end (RW4 bits 7:0): end of the display H sync in display clocks from its start =
+ * its width
+ */
 #define DTG_DH_SYNC_END_SYNC_END_PORT_ADDR DTG_DH_SYNC_END_PORT_ADDR
 #define DTG_DH_SYNC_END_SYNC_END_INDEX     DTG_DH_SYNC_END_INDEX
 #define DTG_DH_SYNC_END_SYNC_END_MASK      0xFFu
@@ -1674,13 +1780,13 @@
 #define DTG_DH_BG_START_HI_NOWR_MASK   0xE0u
 #define DTG_DH_BG_START_HI_W1C_MASK    0x00u
 #define DTG_DH_BG_START_HI_FIXED       0x00u
-/* P00.2B[03].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[03].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DH_BG_START_HI_RSV7_5_PORT_ADDR DTG_DH_BG_START_HI_PORT_ADDR
 #define DTG_DH_BG_START_HI_RSV7_5_INDEX     DTG_DH_BG_START_HI_INDEX
 #define DTG_DH_BG_START_HI_RSV7_5_MASK      0xE0u
 #define DTG_DH_BG_START_HI_RSV7_5_SHIFT     5
 #define DTG_DH_BG_START_HI_RSV7_5_WIDTH     3
-/* P00.2B[03].start (RW4 bits 4:0): start */
+/* P00.2B[03].start (RW4 bits 4:0): first background pixel of the line, bits 12:8 */
 #define DTG_DH_BG_START_HI_START_PORT_ADDR DTG_DH_BG_START_HI_PORT_ADDR
 #define DTG_DH_BG_START_HI_START_INDEX     DTG_DH_BG_START_HI_INDEX
 #define DTG_DH_BG_START_HI_START_MASK      0x1Fu
@@ -1697,7 +1803,7 @@
 #define DTG_DH_BG_START_NOWR_MASK   0x00u
 #define DTG_DH_BG_START_W1C_MASK    0x00u
 #define DTG_DH_BG_START_FIXED       0x00u
-/* P00.2B[04].start (RW4 bits 7:0): start */
+/* P00.2B[04].start (RW4 bits 7:0): first background pixel of the line, bits 7:0; at least 13 */
 #define DTG_DH_BG_START_START_PORT_ADDR DTG_DH_BG_START_PORT_ADDR
 #define DTG_DH_BG_START_START_INDEX     DTG_DH_BG_START_INDEX
 #define DTG_DH_BG_START_START_MASK      0xFFu
@@ -1714,13 +1820,13 @@
 #define DTG_DH_ACT_START_HI_NOWR_MASK   0xE0u
 #define DTG_DH_ACT_START_HI_W1C_MASK    0x00u
 #define DTG_DH_ACT_START_HI_FIXED       0x00u
-/* P00.2B[05].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[05].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DH_ACT_START_HI_RSV7_5_PORT_ADDR DTG_DH_ACT_START_HI_PORT_ADDR
 #define DTG_DH_ACT_START_HI_RSV7_5_INDEX     DTG_DH_ACT_START_HI_INDEX
 #define DTG_DH_ACT_START_HI_RSV7_5_MASK      0xE0u
 #define DTG_DH_ACT_START_HI_RSV7_5_SHIFT     5
 #define DTG_DH_ACT_START_HI_RSV7_5_WIDTH     3
-/* P00.2B[05].start (RW4 bits 4:0): start */
+/* P00.2B[05].start (RW4 bits 4:0): first pixel of the active picture in the line, bits 12:8 */
 #define DTG_DH_ACT_START_HI_START_PORT_ADDR DTG_DH_ACT_START_HI_PORT_ADDR
 #define DTG_DH_ACT_START_HI_START_INDEX     DTG_DH_ACT_START_HI_INDEX
 #define DTG_DH_ACT_START_HI_START_MASK      0x1Fu
@@ -1737,7 +1843,10 @@
 #define DTG_DH_ACT_START_NOWR_MASK   0x00u
 #define DTG_DH_ACT_START_W1C_MASK    0x00u
 #define DTG_DH_ACT_START_FIXED       0x00u
-/* P00.2B[06].start (RW4 bits 7:0): start */
+/*
+ * P00.2B[06].start (RW4 bits 7:0): first pixel of the active picture in the line, bits 7:0; at
+ * least 13
+ */
 #define DTG_DH_ACT_START_START_PORT_ADDR DTG_DH_ACT_START_PORT_ADDR
 #define DTG_DH_ACT_START_START_INDEX     DTG_DH_ACT_START_INDEX
 #define DTG_DH_ACT_START_START_MASK      0xFFu
@@ -1754,13 +1863,13 @@
 #define DTG_DH_ACT_END_HI_NOWR_MASK   0xE0u
 #define DTG_DH_ACT_END_HI_W1C_MASK    0x00u
 #define DTG_DH_ACT_END_HI_FIXED       0x00u
-/* P00.2B[07].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[07].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DH_ACT_END_HI_RSV7_5_PORT_ADDR DTG_DH_ACT_END_HI_PORT_ADDR
 #define DTG_DH_ACT_END_HI_RSV7_5_INDEX     DTG_DH_ACT_END_HI_INDEX
 #define DTG_DH_ACT_END_HI_RSV7_5_MASK      0xE0u
 #define DTG_DH_ACT_END_HI_RSV7_5_SHIFT     5
 #define DTG_DH_ACT_END_HI_RSV7_5_WIDTH     3
-/* P00.2B[07].end (RW4 bits 4:0): end */
+/* P00.2B[07].end (RW4 bits 4:0): end of the active picture in the line, bits 12:8 */
 #define DTG_DH_ACT_END_HI_END_PORT_ADDR DTG_DH_ACT_END_HI_PORT_ADDR
 #define DTG_DH_ACT_END_HI_END_INDEX     DTG_DH_ACT_END_HI_INDEX
 #define DTG_DH_ACT_END_HI_END_MASK      0x1Fu
@@ -1777,7 +1886,7 @@
 #define DTG_DH_ACT_END_NOWR_MASK   0x00u
 #define DTG_DH_ACT_END_W1C_MASK    0x00u
 #define DTG_DH_ACT_END_FIXED       0x00u
-/* P00.2B[08].end (RW4 bits 7:0): end */
+/* P00.2B[08].end (RW4 bits 7:0): end of the active picture in the line, bits 7:0 */
 #define DTG_DH_ACT_END_END_PORT_ADDR DTG_DH_ACT_END_PORT_ADDR
 #define DTG_DH_ACT_END_END_INDEX     DTG_DH_ACT_END_INDEX
 #define DTG_DH_ACT_END_END_MASK      0xFFu
@@ -1794,13 +1903,13 @@
 #define DTG_DH_BG_END_HI_NOWR_MASK   0xE0u
 #define DTG_DH_BG_END_HI_W1C_MASK    0x00u
 #define DTG_DH_BG_END_HI_FIXED       0x00u
-/* P00.2B[09].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[09].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DH_BG_END_HI_RSV7_5_PORT_ADDR DTG_DH_BG_END_HI_PORT_ADDR
 #define DTG_DH_BG_END_HI_RSV7_5_INDEX     DTG_DH_BG_END_HI_INDEX
 #define DTG_DH_BG_END_HI_RSV7_5_MASK      0xE0u
 #define DTG_DH_BG_END_HI_RSV7_5_SHIFT     5
 #define DTG_DH_BG_END_HI_RSV7_5_WIDTH     3
-/* P00.2B[09].end (RW4 bits 4:0): end */
+/* P00.2B[09].end (RW4 bits 4:0): end of the background in the line, bits 12:8 */
 #define DTG_DH_BG_END_HI_END_PORT_ADDR DTG_DH_BG_END_HI_PORT_ADDR
 #define DTG_DH_BG_END_HI_END_INDEX     DTG_DH_BG_END_HI_INDEX
 #define DTG_DH_BG_END_HI_END_MASK      0x1Fu
@@ -1817,7 +1926,7 @@
 #define DTG_DH_BG_END_NOWR_MASK   0x00u
 #define DTG_DH_BG_END_W1C_MASK    0x00u
 #define DTG_DH_BG_END_FIXED       0x00u
-/* P00.2B[0A].end (RW4 bits 7:0): end */
+/* P00.2B[0A].end (RW4 bits 7:0): end of the background in the line, bits 7:0 */
 #define DTG_DH_BG_END_END_PORT_ADDR DTG_DH_BG_END_PORT_ADDR
 #define DTG_DH_BG_END_END_INDEX     DTG_DH_BG_END_INDEX
 #define DTG_DH_BG_END_END_MASK      0xFFu
@@ -1834,13 +1943,15 @@
 #define DTG_DV_TOTAL_HI_NOWR_MASK   0xC0u
 #define DTG_DV_TOTAL_HI_W1C_MASK    0x00u
 #define DTG_DV_TOTAL_HI_FIXED       0x00u
-/* P00.2B[0B].rsv7_6 (RSV bits 7:6): Reserved */
+/* P00.2B[0B].rsv7_6 (RSV bits 7:6): reserved */
 #define DTG_DV_TOTAL_HI_RSV7_6_PORT_ADDR DTG_DV_TOTAL_HI_PORT_ADDR
 #define DTG_DV_TOTAL_HI_RSV7_6_INDEX     DTG_DV_TOTAL_HI_INDEX
 #define DTG_DV_TOTAL_HI_RSV7_6_MASK      0xC0u
 #define DTG_DV_TOTAL_HI_RSV7_6_SHIFT     6
 #define DTG_DV_TOTAL_HI_RSV7_6_WIDTH     2
-/* P00.2B[0B].total (RW4 bits 5:0): total */
+/*
+ * P00.2B[0B].total (RW4 bits 5:0): V total in lines at which the display watchdog trips, high bits
+ */
 #define DTG_DV_TOTAL_HI_TOTAL_PORT_ADDR DTG_DV_TOTAL_HI_PORT_ADDR
 #define DTG_DV_TOTAL_HI_TOTAL_INDEX     DTG_DV_TOTAL_HI_INDEX
 #define DTG_DV_TOTAL_HI_TOTAL_MASK      0x3Fu
@@ -1857,7 +1968,9 @@
 #define DTG_DV_TOTAL_NOWR_MASK   0x00u
 #define DTG_DV_TOTAL_W1C_MASK    0x00u
 #define DTG_DV_TOTAL_FIXED       0x00u
-/* P00.2B[0C].total (RW4 bits 7:0): total */
+/*
+ * P00.2B[0C].total (RW4 bits 7:0): V total in lines at which the display watchdog trips, bits 7:0
+ */
 #define DTG_DV_TOTAL_TOTAL_PORT_ADDR DTG_DV_TOTAL_PORT_ADDR
 #define DTG_DV_TOTAL_TOTAL_INDEX     DTG_DV_TOTAL_INDEX
 #define DTG_DV_TOTAL_TOTAL_MASK      0xFFu
@@ -1874,7 +1987,10 @@
 #define DTG_DV_SYNC_END_NOWR_MASK   0x00u
 #define DTG_DV_SYNC_END_W1C_MASK    0x00u
 #define DTG_DV_SYNC_END_FIXED       0x00u
-/* P00.2B[0D].sync_end (RW4 bits 7:0): sync_end */
+/*
+ * P00.2B[0D].sync_end (RW4 bits 7:0): end of the display V sync in lines from its start = its
+ * length
+ */
 #define DTG_DV_SYNC_END_SYNC_END_PORT_ADDR DTG_DV_SYNC_END_PORT_ADDR
 #define DTG_DV_SYNC_END_SYNC_END_INDEX     DTG_DV_SYNC_END_INDEX
 #define DTG_DV_SYNC_END_SYNC_END_MASK      0xFFu
@@ -1891,13 +2007,13 @@
 #define DTG_DV_BG_START_HI_NOWR_MASK   0xE0u
 #define DTG_DV_BG_START_HI_W1C_MASK    0x00u
 #define DTG_DV_BG_START_HI_FIXED       0x00u
-/* P00.2B[0E].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[0E].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DV_BG_START_HI_RSV7_5_PORT_ADDR DTG_DV_BG_START_HI_PORT_ADDR
 #define DTG_DV_BG_START_HI_RSV7_5_INDEX     DTG_DV_BG_START_HI_INDEX
 #define DTG_DV_BG_START_HI_RSV7_5_MASK      0xE0u
 #define DTG_DV_BG_START_HI_RSV7_5_SHIFT     5
 #define DTG_DV_BG_START_HI_RSV7_5_WIDTH     3
-/* P00.2B[0E].start (RW4 bits 4:0): start */
+/* P00.2B[0E].start (RW4 bits 4:0): first background line of the frame, bits 12:8 */
 #define DTG_DV_BG_START_HI_START_PORT_ADDR DTG_DV_BG_START_HI_PORT_ADDR
 #define DTG_DV_BG_START_HI_START_INDEX     DTG_DV_BG_START_HI_INDEX
 #define DTG_DV_BG_START_HI_START_MASK      0x1Fu
@@ -1914,7 +2030,7 @@
 #define DTG_DV_BG_START_NOWR_MASK   0x00u
 #define DTG_DV_BG_START_W1C_MASK    0x00u
 #define DTG_DV_BG_START_FIXED       0x00u
-/* P00.2B[0F].start (RW4 bits 7:0): start */
+/* P00.2B[0F].start (RW4 bits 7:0): first background line of the frame, bits 7:0 */
 #define DTG_DV_BG_START_START_PORT_ADDR DTG_DV_BG_START_PORT_ADDR
 #define DTG_DV_BG_START_START_INDEX     DTG_DV_BG_START_INDEX
 #define DTG_DV_BG_START_START_MASK      0xFFu
@@ -1931,13 +2047,13 @@
 #define DTG_DV_ACT_START_HI_NOWR_MASK   0xE0u
 #define DTG_DV_ACT_START_HI_W1C_MASK    0x00u
 #define DTG_DV_ACT_START_HI_FIXED       0x00u
-/* P00.2B[10].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[10].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DV_ACT_START_HI_RSV7_5_PORT_ADDR DTG_DV_ACT_START_HI_PORT_ADDR
 #define DTG_DV_ACT_START_HI_RSV7_5_INDEX     DTG_DV_ACT_START_HI_INDEX
 #define DTG_DV_ACT_START_HI_RSV7_5_MASK      0xE0u
 #define DTG_DV_ACT_START_HI_RSV7_5_SHIFT     5
 #define DTG_DV_ACT_START_HI_RSV7_5_WIDTH     3
-/* P00.2B[10].start (RW4 bits 4:0): start */
+/* P00.2B[10].start (RW4 bits 4:0): first line of the active picture, bits 12:8 */
 #define DTG_DV_ACT_START_HI_START_PORT_ADDR DTG_DV_ACT_START_HI_PORT_ADDR
 #define DTG_DV_ACT_START_HI_START_INDEX     DTG_DV_ACT_START_HI_INDEX
 #define DTG_DV_ACT_START_HI_START_MASK      0x1Fu
@@ -1954,7 +2070,7 @@
 #define DTG_DV_ACT_START_NOWR_MASK   0x00u
 #define DTG_DV_ACT_START_W1C_MASK    0x00u
 #define DTG_DV_ACT_START_FIXED       0x00u
-/* P00.2B[11].start (RW4 bits 7:0): start */
+/* P00.2B[11].start (RW4 bits 7:0): first line of the active picture, bits 7:0 */
 #define DTG_DV_ACT_START_START_PORT_ADDR DTG_DV_ACT_START_PORT_ADDR
 #define DTG_DV_ACT_START_START_INDEX     DTG_DV_ACT_START_INDEX
 #define DTG_DV_ACT_START_START_MASK      0xFFu
@@ -1971,13 +2087,13 @@
 #define DTG_DV_ACT_END_HI_NOWR_MASK   0xE0u
 #define DTG_DV_ACT_END_HI_W1C_MASK    0x00u
 #define DTG_DV_ACT_END_HI_FIXED       0x00u
-/* P00.2B[12].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[12].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DV_ACT_END_HI_RSV7_5_PORT_ADDR DTG_DV_ACT_END_HI_PORT_ADDR
 #define DTG_DV_ACT_END_HI_RSV7_5_INDEX     DTG_DV_ACT_END_HI_INDEX
 #define DTG_DV_ACT_END_HI_RSV7_5_MASK      0xE0u
 #define DTG_DV_ACT_END_HI_RSV7_5_SHIFT     5
 #define DTG_DV_ACT_END_HI_RSV7_5_WIDTH     3
-/* P00.2B[12].end (RW4 bits 4:0): end */
+/* P00.2B[12].end (RW4 bits 4:0): end of the active picture in lines, bits 12:8 */
 #define DTG_DV_ACT_END_HI_END_PORT_ADDR DTG_DV_ACT_END_HI_PORT_ADDR
 #define DTG_DV_ACT_END_HI_END_INDEX     DTG_DV_ACT_END_HI_INDEX
 #define DTG_DV_ACT_END_HI_END_MASK      0x1Fu
@@ -1994,7 +2110,7 @@
 #define DTG_DV_ACT_END_NOWR_MASK   0x00u
 #define DTG_DV_ACT_END_W1C_MASK    0x00u
 #define DTG_DV_ACT_END_FIXED       0x00u
-/* P00.2B[13].end (RW4 bits 7:0): end */
+/* P00.2B[13].end (RW4 bits 7:0): end of the active picture in lines, bits 7:0 */
 #define DTG_DV_ACT_END_END_PORT_ADDR DTG_DV_ACT_END_PORT_ADDR
 #define DTG_DV_ACT_END_END_INDEX     DTG_DV_ACT_END_INDEX
 #define DTG_DV_ACT_END_END_MASK      0xFFu
@@ -2011,13 +2127,13 @@
 #define DTG_DV_BG_END_HI_NOWR_MASK   0xE0u
 #define DTG_DV_BG_END_HI_W1C_MASK    0x00u
 #define DTG_DV_BG_END_HI_FIXED       0x00u
-/* P00.2B[14].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[14].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_DV_BG_END_HI_RSV7_5_PORT_ADDR DTG_DV_BG_END_HI_PORT_ADDR
 #define DTG_DV_BG_END_HI_RSV7_5_INDEX     DTG_DV_BG_END_HI_INDEX
 #define DTG_DV_BG_END_HI_RSV7_5_MASK      0xE0u
 #define DTG_DV_BG_END_HI_RSV7_5_SHIFT     5
 #define DTG_DV_BG_END_HI_RSV7_5_WIDTH     3
-/* P00.2B[14].end (RW4 bits 4:0): end */
+/* P00.2B[14].end (RW4 bits 4:0): end of the background in lines, bits 12:8 */
 #define DTG_DV_BG_END_HI_END_PORT_ADDR DTG_DV_BG_END_HI_PORT_ADDR
 #define DTG_DV_BG_END_HI_END_INDEX     DTG_DV_BG_END_HI_INDEX
 #define DTG_DV_BG_END_HI_END_MASK      0x1Fu
@@ -2034,7 +2150,7 @@
 #define DTG_DV_BG_END_NOWR_MASK   0x00u
 #define DTG_DV_BG_END_W1C_MASK    0x00u
 #define DTG_DV_BG_END_FIXED       0x00u
-/* P00.2B[15].end (RW4 bits 7:0): end */
+/* P00.2B[15].end (RW4 bits 7:0): end of the background in lines, bits 7:0 */
 #define DTG_DV_BG_END_END_PORT_ADDR DTG_DV_BG_END_PORT_ADDR
 #define DTG_DV_BG_END_END_INDEX     DTG_DV_BG_END_INDEX
 #define DTG_DV_BG_END_END_MASK      0xFFu
@@ -2051,7 +2167,7 @@
 #define DTG_FRAME_RATE_CTRL_NOWR_MASK   0x00u
 #define DTG_FRAME_RATE_CTRL_W1C_MASK    0x00u
 #define DTG_FRAME_RATE_CTRL_FIXED       0x00u
-/* P00.2B[25].rate_sync (RW bit 7): rate_sync */
+/* P00.2B[25].rate_sync (RW bit 7): display follows the input at a rate of M : N frames */
 #define DTG_FRAME_RATE_CTRL_RATE_SYNC_PORT_ADDR DTG_FRAME_RATE_CTRL_PORT_ADDR
 #define DTG_FRAME_RATE_CTRL_RATE_SYNC_INDEX     DTG_FRAME_RATE_CTRL_INDEX
 #define DTG_FRAME_RATE_CTRL_RATE_SYNC_MASK      0x80u
@@ -2062,7 +2178,7 @@
 #define DTG_FRAME_RATE_CTRL_RATE_SYNC_FIXED     0x00u
 #define DTG_FRAME_RATE_CTRL_RATE_SYNC_OFF       0x00u
 #define DTG_FRAME_RATE_CTRL_RATE_SYNC_ON        0x80u
-/* P00.2B[25].dbuf_sel (RW bit 6): dbuf_sel */
+/* P00.2B[25].dbuf_sel (RW bit 6): not known; the databases do not agree on this entry */
 #define DTG_FRAME_RATE_CTRL_DBUF_SEL_PORT_ADDR DTG_FRAME_RATE_CTRL_PORT_ADDR
 #define DTG_FRAME_RATE_CTRL_DBUF_SEL_INDEX     DTG_FRAME_RATE_CTRL_INDEX
 #define DTG_FRAME_RATE_CTRL_DBUF_SEL_MASK      0x40u
@@ -2071,7 +2187,7 @@
 #define DTG_FRAME_RATE_CTRL_DBUF_SEL_WR_OK     1
 #define DTG_FRAME_RATE_CTRL_DBUF_SEL_KEEP      0xBFu
 #define DTG_FRAME_RATE_CTRL_DBUF_SEL_FIXED     0x00u
-/* P00.2B[25].Dummy (RW bits 5:0): Dummy */
+/* P00.2B[25].Dummy (RW bits 5:0): spare bits: no function known */
 #define DTG_FRAME_RATE_CTRL_DUMMY_PORT_ADDR DTG_FRAME_RATE_CTRL_PORT_ADDR
 #define DTG_FRAME_RATE_CTRL_DUMMY_INDEX     DTG_FRAME_RATE_CTRL_INDEX
 #define DTG_FRAME_RATE_CTRL_DUMMY_MASK      0x3Fu
@@ -2088,13 +2204,16 @@
 #define DTG_FREE_RUN_DV_TOTAL_HI_NOWR_MASK   0xC0u
 #define DTG_FREE_RUN_DV_TOTAL_HI_W1C_MASK    0x00u
 #define DTG_FREE_RUN_DV_TOTAL_HI_FIXED       0x00u
-/* P00.2B[30].rsv7_6 (RSV bits 7:6): Reserved */
+/* P00.2B[30].rsv7_6 (RSV bits 7:6): reserved */
 #define DTG_FREE_RUN_DV_TOTAL_HI_RSV7_6_PORT_ADDR DTG_FREE_RUN_DV_TOTAL_HI_PORT_ADDR
 #define DTG_FREE_RUN_DV_TOTAL_HI_RSV7_6_INDEX     DTG_FREE_RUN_DV_TOTAL_HI_INDEX
 #define DTG_FREE_RUN_DV_TOTAL_HI_RSV7_6_MASK      0xC0u
 #define DTG_FREE_RUN_DV_TOTAL_HI_RSV7_6_SHIFT     6
 #define DTG_FREE_RUN_DV_TOTAL_HI_RSV7_6_WIDTH     2
-/* P00.2B[30].total (RW4 bits 5:0): total */
+/*
+ * P00.2B[30].total (RW4 bits 5:0): fixed display V total used while the display follows the input,
+ * high bits
+ */
 #define DTG_FREE_RUN_DV_TOTAL_HI_TOTAL_PORT_ADDR DTG_FREE_RUN_DV_TOTAL_HI_PORT_ADDR
 #define DTG_FREE_RUN_DV_TOTAL_HI_TOTAL_INDEX     DTG_FREE_RUN_DV_TOTAL_HI_INDEX
 #define DTG_FREE_RUN_DV_TOTAL_HI_TOTAL_MASK      0x3Fu
@@ -2111,7 +2230,10 @@
 #define DTG_FREE_RUN_DV_TOTAL_NOWR_MASK   0x00u
 #define DTG_FREE_RUN_DV_TOTAL_W1C_MASK    0x00u
 #define DTG_FREE_RUN_DV_TOTAL_FIXED       0x00u
-/* P00.2B[31].total (RW4 bits 7:0): total */
+/*
+ * P00.2B[31].total (RW4 bits 7:0): fixed display V total used while the display follows the input,
+ * bits 7:0
+ */
 #define DTG_FREE_RUN_DV_TOTAL_TOTAL_PORT_ADDR DTG_FREE_RUN_DV_TOTAL_PORT_ADDR
 #define DTG_FREE_RUN_DV_TOTAL_TOTAL_INDEX     DTG_FREE_RUN_DV_TOTAL_INDEX
 #define DTG_FREE_RUN_DV_TOTAL_TOTAL_MASK      0xFFu
@@ -2128,13 +2250,13 @@
 #define DTG_FIXED_LAST_LINE_HI_NOWR_MASK   0xE0u
 #define DTG_FIXED_LAST_LINE_HI_W1C_MASK    0x00u
 #define DTG_FIXED_LAST_LINE_HI_FIXED       0x00u
-/* P00.2B[32].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.2B[32].rsv7_5 (RSV bits 7:5): reserved */
 #define DTG_FIXED_LAST_LINE_HI_RSV7_5_PORT_ADDR DTG_FIXED_LAST_LINE_HI_PORT_ADDR
 #define DTG_FIXED_LAST_LINE_HI_RSV7_5_INDEX     DTG_FIXED_LAST_LINE_HI_INDEX
 #define DTG_FIXED_LAST_LINE_HI_RSV7_5_MASK      0xE0u
 #define DTG_FIXED_LAST_LINE_HI_RSV7_5_SHIFT     5
 #define DTG_FIXED_LAST_LINE_HI_RSV7_5_WIDTH     3
-/* P00.2B[32].length (RW4 bits 4:0): length */
+/* P00.2B[32].length (RW4 bits 4:0): fixed length of the last display line, bits 12:8 */
 #define DTG_FIXED_LAST_LINE_HI_LENGTH_PORT_ADDR DTG_FIXED_LAST_LINE_HI_PORT_ADDR
 #define DTG_FIXED_LAST_LINE_HI_LENGTH_INDEX     DTG_FIXED_LAST_LINE_HI_INDEX
 #define DTG_FIXED_LAST_LINE_HI_LENGTH_MASK      0x1Fu
@@ -2151,7 +2273,7 @@
 #define DTG_FIXED_LAST_LINE_NOWR_MASK   0x00u
 #define DTG_FIXED_LAST_LINE_W1C_MASK    0x00u
 #define DTG_FIXED_LAST_LINE_FIXED       0x00u
-/* P00.2B[33].length (RW4 bits 7:0): length */
+/* P00.2B[33].length (RW4 bits 7:0): fixed length of the last display line, bits 7:0 */
 #define DTG_FIXED_LAST_LINE_LENGTH_PORT_ADDR DTG_FIXED_LAST_LINE_PORT_ADDR
 #define DTG_FIXED_LAST_LINE_LENGTH_INDEX     DTG_FIXED_LAST_LINE_INDEX
 #define DTG_FIXED_LAST_LINE_LENGTH_MASK      0xFFu
@@ -2183,12 +2305,14 @@
 #define MEM_FIFO_WIN_IDX_NOWR_MASK   0xE0u
 #define MEM_FIFO_WIN_IDX_W1C_MASK    0x00u
 #define MEM_FIFO_WIN_IDX_FIXED       0x00u
-/* P00.30.rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.30.rsv7_5 (RSV bits 7:5): reserved */
 #define MEM_FIFO_WIN_IDX_RSV7_5_REG   MEM_FIFO_WIN_IDX_REG
 #define MEM_FIFO_WIN_IDX_RSV7_5_MASK  0xE0u
 #define MEM_FIFO_WIN_IDX_RSV7_5_SHIFT 5
 #define MEM_FIFO_WIN_IDX_RSV7_5_WIDTH 3
-/* P00.30.idx (RW bits 4:0): idx */
+/*
+ * P00.30.idx (RW bits 4:0): entry of the FIFO window port that MEM_FIFO_WIN_DATA reads and writes
+ */
 #define MEM_FIFO_WIN_IDX_IDX_REG   MEM_FIFO_WIN_IDX_REG
 #define MEM_FIFO_WIN_IDX_IDX_MASK  0x1Fu
 #define MEM_FIFO_WIN_IDX_IDX_SHIFT 0
@@ -2203,7 +2327,7 @@
 #define MEM_FIFO_WIN_DATA_NOWR_MASK   0x00u
 #define MEM_FIFO_WIN_DATA_W1C_MASK    0x00u
 #define MEM_FIFO_WIN_DATA_FIXED       0x00u
-/* P00.31.data (RW bits 7:0): data */
+/* P00.31.data (RW bits 7:0): data of the chosen entry of the FIFO window port */
 #define MEM_FIFO_WIN_DATA_DATA_REG   MEM_FIFO_WIN_DATA_REG
 #define MEM_FIFO_WIN_DATA_DATA_MASK  0xFFu
 #define MEM_FIFO_WIN_DATA_DATA_SHIFT 0
@@ -2219,7 +2343,10 @@
 #define MEM_FIFO_WIN_HI_NOWR_MASK   0x00u
 #define MEM_FIFO_WIN_HI_W1C_MASK    0x00u
 #define MEM_FIFO_WIN_HI_FIXED       0x00u
-/* P00.31[00].read_width_hi (RW4 bits 7:4): read_width_hi */
+/*
+ * P00.31[00].read_width_hi (RW4 bits 7:4): pixels a line read from the line FIFO, before the
+ * scale-up: bits 11:8
+ */
 #define MEM_FIFO_WIN_HI_READ_WIDTH_HI_PORT_ADDR MEM_FIFO_WIN_HI_PORT_ADDR
 #define MEM_FIFO_WIN_HI_READ_WIDTH_HI_INDEX     MEM_FIFO_WIN_HI_INDEX
 #define MEM_FIFO_WIN_HI_READ_WIDTH_HI_MASK      0xF0u
@@ -2228,7 +2355,10 @@
 #define MEM_FIFO_WIN_HI_READ_WIDTH_HI_WR_OK     1
 #define MEM_FIFO_WIN_HI_READ_WIDTH_HI_KEEP      0x0Fu
 #define MEM_FIFO_WIN_HI_READ_WIDTH_HI_FIXED     0x00u
-/* P00.31[00].write_len_hi (RW4 bits 3:0): write_len_hi */
+/*
+ * P00.31[00].write_len_hi (RW4 bits 3:0): lines read from the line FIFO, before the scale-up: bits
+ * 11:8
+ */
 #define MEM_FIFO_WIN_HI_WRITE_LEN_HI_PORT_ADDR MEM_FIFO_WIN_HI_PORT_ADDR
 #define MEM_FIFO_WIN_HI_WRITE_LEN_HI_INDEX     MEM_FIFO_WIN_HI_INDEX
 #define MEM_FIFO_WIN_HI_WRITE_LEN_HI_MASK      0x0Fu
@@ -2245,7 +2375,10 @@
 #define MEM_FIFO_READ_WIDTH_NOWR_MASK   0x00u
 #define MEM_FIFO_READ_WIDTH_W1C_MASK    0x00u
 #define MEM_FIFO_READ_WIDTH_FIXED       0x00u
-/* P00.31[01].read_width (RW4 bits 7:0): read_width */
+/*
+ * P00.31[01].read_width (RW4 bits 7:0): pixels a line read from the line FIFO, before the scale-up:
+ * bits 7:0
+ */
 #define MEM_FIFO_READ_WIDTH_READ_WIDTH_PORT_ADDR MEM_FIFO_READ_WIDTH_PORT_ADDR
 #define MEM_FIFO_READ_WIDTH_READ_WIDTH_INDEX     MEM_FIFO_READ_WIDTH_INDEX
 #define MEM_FIFO_READ_WIDTH_READ_WIDTH_MASK      0xFFu
@@ -2262,7 +2395,9 @@
 #define MEM_FIFO_WRITE_LEN_NOWR_MASK   0x00u
 #define MEM_FIFO_WRITE_LEN_W1C_MASK    0x00u
 #define MEM_FIFO_WRITE_LEN_FIXED       0x00u
-/* P00.31[02].write_len (RW4 bits 7:0): write_len */
+/*
+ * P00.31[02].write_len (RW4 bits 7:0): lines read from the line FIFO, before the scale-up: bits 7:0
+ */
 #define MEM_FIFO_WRITE_LEN_WRITE_LEN_PORT_ADDR MEM_FIFO_WRITE_LEN_PORT_ADDR
 #define MEM_FIFO_WRITE_LEN_WRITE_LEN_INDEX     MEM_FIFO_WRITE_LEN_INDEX
 #define MEM_FIFO_WRITE_LEN_WRITE_LEN_MASK      0xFFu
@@ -2279,13 +2414,16 @@
 #define MEM_FIFO_WIN_TOP_NOWR_MASK   0xEEu
 #define MEM_FIFO_WIN_TOP_W1C_MASK    0x00u
 #define MEM_FIFO_WIN_TOP_FIXED       0x00u
-/* P00.31[03].rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.31[03].rsv7_5 (RSV bits 7:5): reserved */
 #define MEM_FIFO_WIN_TOP_RSV7_5_PORT_ADDR MEM_FIFO_WIN_TOP_PORT_ADDR
 #define MEM_FIFO_WIN_TOP_RSV7_5_INDEX     MEM_FIFO_WIN_TOP_INDEX
 #define MEM_FIFO_WIN_TOP_RSV7_5_MASK      0xE0u
 #define MEM_FIFO_WIN_TOP_RSV7_5_SHIFT     5
 #define MEM_FIFO_WIN_TOP_RSV7_5_WIDTH     3
-/* P00.31[03].read_width_top (RW4 bits 4:4): read_width_top */
+/*
+ * P00.31[03].read_width_top (RW4 bits 4:4): pixels a line read from the line FIFO, before the
+ * scale-up: bit 12
+ */
 #define MEM_FIFO_WIN_TOP_READ_WIDTH_TOP_PORT_ADDR MEM_FIFO_WIN_TOP_PORT_ADDR
 #define MEM_FIFO_WIN_TOP_READ_WIDTH_TOP_INDEX     MEM_FIFO_WIN_TOP_INDEX
 #define MEM_FIFO_WIN_TOP_READ_WIDTH_TOP_MASK      0x10u
@@ -2294,13 +2432,16 @@
 #define MEM_FIFO_WIN_TOP_READ_WIDTH_TOP_WR_OK     1
 #define MEM_FIFO_WIN_TOP_READ_WIDTH_TOP_KEEP      0x01u
 #define MEM_FIFO_WIN_TOP_READ_WIDTH_TOP_FIXED     0x00u
-/* P00.31[03].rsv3_1 (RSV bits 3:1): Reserved */
+/* P00.31[03].rsv3_1 (RSV bits 3:1): reserved */
 #define MEM_FIFO_WIN_TOP_RSV3_1_PORT_ADDR MEM_FIFO_WIN_TOP_PORT_ADDR
 #define MEM_FIFO_WIN_TOP_RSV3_1_INDEX     MEM_FIFO_WIN_TOP_INDEX
 #define MEM_FIFO_WIN_TOP_RSV3_1_MASK      0x0Eu
 #define MEM_FIFO_WIN_TOP_RSV3_1_SHIFT     1
 #define MEM_FIFO_WIN_TOP_RSV3_1_WIDTH     3
-/* P00.31[03].write_len_top (RW4 bits 0:0): write_len_top */
+/*
+ * P00.31[03].write_len_top (RW4 bits 0:0): lines read from the line FIFO, before the scale-up: bit
+ * 12
+ */
 #define MEM_FIFO_WIN_TOP_WRITE_LEN_TOP_PORT_ADDR MEM_FIFO_WIN_TOP_PORT_ADDR
 #define MEM_FIFO_WIN_TOP_WRITE_LEN_TOP_INDEX     MEM_FIFO_WIN_TOP_INDEX
 #define MEM_FIFO_WIN_TOP_WRITE_LEN_TOP_MASK      0x01u
@@ -2338,12 +2479,15 @@
 #define SCALER_SU_CTRL_ODD_V_INV_WR_OK 1
 #define SCALER_SU_CTRL_ODD_V_INV_KEEP  0x9Fu
 #define SCALER_SU_CTRL_ODD_V_INV_FIXED 0x00u
-/* P00.32.sram_busy (RO bits 5:5): sram_busy */
+/*
+ * P00.32.sram_busy (RO bits 5:5): display line buffer busy: reads 1 while the display runs; the
+ * database says that an empty buffer at the start of the picture is an underflow
+ */
 #define SCALER_SU_CTRL_SRAM_BUSY_REG   SCALER_SU_CTRL_REG
 #define SCALER_SU_CTRL_SRAM_BUSY_MASK  0x20u
 #define SCALER_SU_CTRL_SRAM_BUSY_SHIFT 5
 #define SCALER_SU_CTRL_SRAM_BUSY_WIDTH 1
-/* P00.32.spare (RW bits 4:2): spare */
+/* P00.32.spare (RW bits 4:2): spare bits: no function known */
 #define SCALER_SU_CTRL_SPARE_REG   SCALER_SU_CTRL_REG
 #define SCALER_SU_CTRL_SPARE_MASK  0x1Cu
 #define SCALER_SU_CTRL_SPARE_SHIFT 2
@@ -2351,7 +2495,7 @@
 #define SCALER_SU_CTRL_SPARE_WR_OK 1
 #define SCALER_SU_CTRL_SPARE_KEEP  0xC3u
 #define SCALER_SU_CTRL_SPARE_FIXED 0x00u
-/* P00.32.v_en (RW4 bits 1:1): v_en */
+/* P00.32.v_en (RW4 bits 1:1): vertical scale-up filter on; 0 = the picture goes around it */
 #define SCALER_SU_CTRL_V_EN_REG   SCALER_SU_CTRL_REG
 #define SCALER_SU_CTRL_V_EN_MASK  0x02u
 #define SCALER_SU_CTRL_V_EN_SHIFT 1
@@ -2361,7 +2505,7 @@
 #define SCALER_SU_CTRL_V_EN_FIXED 0x00u
 #define SCALER_SU_CTRL_V_EN_OFF   0x00u
 #define SCALER_SU_CTRL_V_EN_ON    0x02u
-/* P00.32.h_en (RW4 bits 0:0): h_en */
+/* P00.32.h_en (RW4 bits 0:0): horizontal scale-up filter on; 0 = the picture goes around it */
 #define SCALER_SU_CTRL_H_EN_REG   SCALER_SU_CTRL_REG
 #define SCALER_SU_CTRL_H_EN_MASK  0x01u
 #define SCALER_SU_CTRL_H_EN_SHIFT 0
@@ -2378,12 +2522,12 @@
 #define SCALER_SU_IDX_NOWR_MASK   0xE0u
 #define SCALER_SU_IDX_W1C_MASK    0x00u
 #define SCALER_SU_IDX_FIXED       0x00u
-/* P00.33.rsv7_5 (RSV bits 7:5): Reserved */
+/* P00.33.rsv7_5 (RSV bits 7:5): reserved */
 #define SCALER_SU_IDX_RSV7_5_REG   SCALER_SU_IDX_REG
 #define SCALER_SU_IDX_RSV7_5_MASK  0xE0u
 #define SCALER_SU_IDX_RSV7_5_SHIFT 5
 #define SCALER_SU_IDX_RSV7_5_WIDTH 3
-/* P00.33.idx (RW bits 4:0): idx */
+/* P00.33.idx (RW bits 4:0): entry of the scale-up port that SCALER_SU_DATA reads and writes */
 #define SCALER_SU_IDX_IDX_REG   SCALER_SU_IDX_REG
 #define SCALER_SU_IDX_IDX_MASK  0x1Fu
 #define SCALER_SU_IDX_IDX_SHIFT 0
@@ -2398,7 +2542,7 @@
 #define SCALER_SU_DATA_NOWR_MASK   0x00u
 #define SCALER_SU_DATA_W1C_MASK    0x00u
 #define SCALER_SU_DATA_FIXED       0x00u
-/* P00.34.data (RW bits 7:0): data */
+/* P00.34.data (RW bits 7:0): data of the chosen entry of the scale-up port */
 #define SCALER_SU_DATA_DATA_REG   SCALER_SU_DATA_REG
 #define SCALER_SU_DATA_DATA_MASK  0xFFu
 #define SCALER_SU_DATA_DATA_SHIFT 0
@@ -2414,13 +2558,13 @@
 #define SCALER_SU_H_FACTOR_H_NOWR_MASK   0xF0u
 #define SCALER_SU_H_FACTOR_H_W1C_MASK    0x00u
 #define SCALER_SU_H_FACTOR_H_FIXED       0x00u
-/* P00.34[00].rsv7_4 (RSV bits 7:4): Reserved */
+/* P00.34[00].rsv7_4 (RSV bits 7:4): reserved */
 #define SCALER_SU_H_FACTOR_H_RSV7_4_PORT_ADDR SCALER_SU_H_FACTOR_H_PORT_ADDR
 #define SCALER_SU_H_FACTOR_H_RSV7_4_INDEX     SCALER_SU_H_FACTOR_H_INDEX
 #define SCALER_SU_H_FACTOR_H_RSV7_4_MASK      0xF0u
 #define SCALER_SU_H_FACTOR_H_RSV7_4_SHIFT     4
 #define SCALER_SU_H_FACTOR_H_RSV7_4_WIDTH     4
-/* P00.34[00].factor (RW4 bits 3:0): factor */
+/* P00.34[00].factor (RW4 bits 3:0): horizontal scale-up factor, bits 19:16 */
 #define SCALER_SU_H_FACTOR_H_FACTOR_PORT_ADDR SCALER_SU_H_FACTOR_H_PORT_ADDR
 #define SCALER_SU_H_FACTOR_H_FACTOR_INDEX     SCALER_SU_H_FACTOR_H_INDEX
 #define SCALER_SU_H_FACTOR_H_FACTOR_MASK      0x0Fu
@@ -2437,7 +2581,7 @@
 #define SCALER_SU_H_FACTOR_M_NOWR_MASK   0x00u
 #define SCALER_SU_H_FACTOR_M_W1C_MASK    0x00u
 #define SCALER_SU_H_FACTOR_M_FIXED       0x00u
-/* P00.34[01].factor (RW4 bits 7:0): factor */
+/* P00.34[01].factor (RW4 bits 7:0): horizontal scale-up factor, bits 15:8 */
 #define SCALER_SU_H_FACTOR_M_FACTOR_PORT_ADDR SCALER_SU_H_FACTOR_M_PORT_ADDR
 #define SCALER_SU_H_FACTOR_M_FACTOR_INDEX     SCALER_SU_H_FACTOR_M_INDEX
 #define SCALER_SU_H_FACTOR_M_FACTOR_MASK      0xFFu
@@ -2454,7 +2598,7 @@
 #define SCALER_SU_H_FACTOR_L_NOWR_MASK   0x00u
 #define SCALER_SU_H_FACTOR_L_W1C_MASK    0x00u
 #define SCALER_SU_H_FACTOR_L_FIXED       0x00u
-/* P00.34[02].factor (RW4 bits 7:0): factor */
+/* P00.34[02].factor (RW4 bits 7:0): horizontal scale-up factor, bits 7:0 */
 #define SCALER_SU_H_FACTOR_L_FACTOR_PORT_ADDR SCALER_SU_H_FACTOR_L_PORT_ADDR
 #define SCALER_SU_H_FACTOR_L_FACTOR_INDEX     SCALER_SU_H_FACTOR_L_INDEX
 #define SCALER_SU_H_FACTOR_L_FACTOR_MASK      0xFFu
@@ -2471,13 +2615,13 @@
 #define SCALER_SU_V_FACTOR_H_NOWR_MASK   0xF0u
 #define SCALER_SU_V_FACTOR_H_W1C_MASK    0x00u
 #define SCALER_SU_V_FACTOR_H_FIXED       0x00u
-/* P00.34[03].rsv7_4 (RSV bits 7:4): Reserved */
+/* P00.34[03].rsv7_4 (RSV bits 7:4): reserved */
 #define SCALER_SU_V_FACTOR_H_RSV7_4_PORT_ADDR SCALER_SU_V_FACTOR_H_PORT_ADDR
 #define SCALER_SU_V_FACTOR_H_RSV7_4_INDEX     SCALER_SU_V_FACTOR_H_INDEX
 #define SCALER_SU_V_FACTOR_H_RSV7_4_MASK      0xF0u
 #define SCALER_SU_V_FACTOR_H_RSV7_4_SHIFT     4
 #define SCALER_SU_V_FACTOR_H_RSV7_4_WIDTH     4
-/* P00.34[03].factor (RW4 bits 3:0): factor */
+/* P00.34[03].factor (RW4 bits 3:0): vertical scale-up factor, bits 19:16 */
 #define SCALER_SU_V_FACTOR_H_FACTOR_PORT_ADDR SCALER_SU_V_FACTOR_H_PORT_ADDR
 #define SCALER_SU_V_FACTOR_H_FACTOR_INDEX     SCALER_SU_V_FACTOR_H_INDEX
 #define SCALER_SU_V_FACTOR_H_FACTOR_MASK      0x0Fu
@@ -2494,7 +2638,7 @@
 #define SCALER_SU_V_FACTOR_M_NOWR_MASK   0x00u
 #define SCALER_SU_V_FACTOR_M_W1C_MASK    0x00u
 #define SCALER_SU_V_FACTOR_M_FIXED       0x00u
-/* P00.34[04].factor (RW4 bits 7:0): factor */
+/* P00.34[04].factor (RW4 bits 7:0): vertical scale-up factor, bits 15:8 */
 #define SCALER_SU_V_FACTOR_M_FACTOR_PORT_ADDR SCALER_SU_V_FACTOR_M_PORT_ADDR
 #define SCALER_SU_V_FACTOR_M_FACTOR_INDEX     SCALER_SU_V_FACTOR_M_INDEX
 #define SCALER_SU_V_FACTOR_M_FACTOR_MASK      0xFFu
@@ -2511,7 +2655,7 @@
 #define SCALER_SU_V_FACTOR_L_NOWR_MASK   0x00u
 #define SCALER_SU_V_FACTOR_L_W1C_MASK    0x00u
 #define SCALER_SU_V_FACTOR_L_FIXED       0x00u
-/* P00.34[05].factor (RW4 bits 7:0): factor */
+/* P00.34[05].factor (RW4 bits 7:0): vertical scale-up factor, bits 7:0 */
 #define SCALER_SU_V_FACTOR_L_FACTOR_PORT_ADDR SCALER_SU_V_FACTOR_L_PORT_ADDR
 #define SCALER_SU_V_FACTOR_L_FACTOR_INDEX     SCALER_SU_V_FACTOR_L_INDEX
 #define SCALER_SU_V_FACTOR_L_FACTOR_MASK      0xFFu
@@ -2528,7 +2672,7 @@
 #define SCALER_SU_H_COEF_INIT_NOWR_MASK   0x00u
 #define SCALER_SU_H_COEF_INIT_W1C_MASK    0x00u
 #define SCALER_SU_H_COEF_INIT_FIXED       0x00u
-/* P00.34[10].init (RW4 bits 7:0): init */
+/* P00.34[10].init (RW4 bits 7:0): start phase of the horizontal scale-up filter */
 #define SCALER_SU_H_COEF_INIT_INIT_PORT_ADDR SCALER_SU_H_COEF_INIT_PORT_ADDR
 #define SCALER_SU_H_COEF_INIT_INIT_INDEX     SCALER_SU_H_COEF_INIT_INDEX
 #define SCALER_SU_H_COEF_INIT_INIT_MASK      0xFFu
@@ -2545,7 +2689,7 @@
 #define SCALER_SU_V_COEF_INIT_NOWR_MASK   0x00u
 #define SCALER_SU_V_COEF_INIT_W1C_MASK    0x00u
 #define SCALER_SU_V_COEF_INIT_FIXED       0x00u
-/* P00.34[11].init (RW4 bits 7:0): init */
+/* P00.34[11].init (RW4 bits 7:0): start phase of the vertical scale-up filter */
 #define SCALER_SU_V_COEF_INIT_INIT_PORT_ADDR SCALER_SU_V_COEF_INIT_PORT_ADDR
 #define SCALER_SU_V_COEF_INIT_INIT_INDEX     SCALER_SU_V_COEF_INIT_INDEX
 #define SCALER_SU_V_COEF_INIT_INIT_MASK      0xFFu
@@ -2631,12 +2775,15 @@
 #define SCALER_SU_FIXED_COEF_NOWR_MASK   0xC0u
 #define SCALER_SU_FIXED_COEF_W1C_MASK    0x00u
 #define SCALER_SU_FIXED_COEF_FIXED       0x00u
-/* P00.37.rsv7_6 (RSV bits 7:6): Reserved */
+/* P00.37.rsv7_6 (RSV bits 7:6): reserved */
 #define SCALER_SU_FIXED_COEF_RSV7_6_REG   SCALER_SU_FIXED_COEF_REG
 #define SCALER_SU_FIXED_COEF_RSV7_6_MASK  0xC0u
 #define SCALER_SU_FIXED_COEF_RSV7_6_SHIFT 6
 #define SCALER_SU_FIXED_COEF_RSV7_6_WIDTH 2
-/* P00.37.h_fixed (RW4 bits 5:5): h_fixed */
+/*
+ * P00.37.h_fixed (RW4 bits 5:5): horizontal scale-up by the nearest pixel, without the filter's
+ * coefficients
+ */
 #define SCALER_SU_FIXED_COEF_H_FIXED_REG   SCALER_SU_FIXED_COEF_REG
 #define SCALER_SU_FIXED_COEF_H_FIXED_MASK  0x20u
 #define SCALER_SU_FIXED_COEF_H_FIXED_SHIFT 5
@@ -2646,7 +2793,10 @@
 #define SCALER_SU_FIXED_COEF_H_FIXED_FIXED 0x00u
 #define SCALER_SU_FIXED_COEF_H_FIXED_OFF   0x00u
 #define SCALER_SU_FIXED_COEF_H_FIXED_ON    0x20u
-/* P00.37.v_fixed (RW4 bits 4:4): v_fixed */
+/*
+ * P00.37.v_fixed (RW4 bits 4:4): vertical scale-up by the nearest line, without the filter's
+ * coefficients
+ */
 #define SCALER_SU_FIXED_COEF_V_FIXED_REG   SCALER_SU_FIXED_COEF_REG
 #define SCALER_SU_FIXED_COEF_V_FIXED_MASK  0x10u
 #define SCALER_SU_FIXED_COEF_V_FIXED_SHIFT 4
@@ -2656,7 +2806,7 @@
 #define SCALER_SU_FIXED_COEF_V_FIXED_FIXED 0x00u
 #define SCALER_SU_FIXED_COEF_V_FIXED_OFF   0x00u
 #define SCALER_SU_FIXED_COEF_V_FIXED_ON    0x10u
-/* P00.37.spare (RW bits 3:0): spare */
+/* P00.37.spare (RW bits 3:0): spare bits: no function known */
 #define SCALER_SU_FIXED_COEF_SPARE_REG   SCALER_SU_FIXED_COEF_REG
 #define SCALER_SU_FIXED_COEF_SPARE_MASK  0x0Fu
 #define SCALER_SU_FIXED_COEF_SPARE_SHIFT 0
@@ -2671,7 +2821,10 @@
 #define DTG_SYNC_DELAY_FINE_NOWR_MASK   0x00u
 #define DTG_SYNC_DELAY_FINE_W1C_MASK    0x00u
 #define DTG_SYNC_DELAY_FINE_FIXED       0x00u
-/* P00.3D.clk1 (RW4 bits 7:4): clk1 */
+/*
+ * P00.3D.clk1 (RW4 bits 7:4): delay from input V sync to display V sync: added input pixels (0-15),
+ * all fields or the odd one only
+ */
 #define DTG_SYNC_DELAY_FINE_CLK1_REG   DTG_SYNC_DELAY_FINE_REG
 #define DTG_SYNC_DELAY_FINE_CLK1_MASK  0xF0u
 #define DTG_SYNC_DELAY_FINE_CLK1_SHIFT 4
@@ -2679,7 +2832,10 @@
 #define DTG_SYNC_DELAY_FINE_CLK1_WR_OK 1
 #define DTG_SYNC_DELAY_FINE_CLK1_KEEP  0x0Fu
 #define DTG_SYNC_DELAY_FINE_CLK1_FIXED 0x00u
-/* P00.3D.clk2 (RW4 bits 3:0): clk2 */
+/*
+ * P00.3D.clk2 (RW4 bits 3:0): delay from input V sync to display V sync: added input pixels (0-15)
+ * of the even field, when the fields have delays of their own
+ */
 #define DTG_SYNC_DELAY_FINE_CLK2_REG   DTG_SYNC_DELAY_FINE_REG
 #define DTG_SYNC_DELAY_FINE_CLK2_MASK  0x0Fu
 #define DTG_SYNC_DELAY_FINE_CLK2_SHIFT 0
@@ -2694,7 +2850,10 @@
 #define DTG_SYNC_DELAY_LINE_HI_NOWR_MASK   0x00u
 #define DTG_SYNC_DELAY_LINE_HI_W1C_MASK    0x00u
 #define DTG_SYNC_DELAY_LINE_HI_FIXED       0x00u
-/* P00.3E.lines_hi (RW4 bits 4:0): lines_hi */
+/*
+ * P00.3E.lines_hi (RW4 bits 4:0): delay from input V sync to display V sync in input lines, bits
+ * 12:8
+ */
 #define DTG_SYNC_DELAY_LINE_HI_LINES_HI_REG   DTG_SYNC_DELAY_LINE_HI_REG
 #define DTG_SYNC_DELAY_LINE_HI_LINES_HI_MASK  0x1Fu
 #define DTG_SYNC_DELAY_LINE_HI_LINES_HI_SHIFT 0
@@ -2709,7 +2868,10 @@
 #define DTG_SYNC_DELAY_16CLK_HI_NOWR_MASK   0xCCu
 #define DTG_SYNC_DELAY_16CLK_HI_W1C_MASK    0x00u
 #define DTG_SYNC_DELAY_16CLK_HI_FIXED       0x00u
-/* P00.3F.clk16_1_hi (RW4 bits 5:4): clk16_1_hi */
+/*
+ * P00.3F.clk16_1_hi (RW4 bits 5:4): delay from input V sync to display V sync in steps of 16 input
+ * clocks, bits 9:8; all fields or the odd one only
+ */
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI_REG   DTG_SYNC_DELAY_16CLK_HI_REG
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI_MASK  0x30u
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI_SHIFT 4
@@ -2717,17 +2879,20 @@
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI_WR_OK 1
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI_KEEP  0x03u
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_1_HI_FIXED 0x00u
-/* P00.3F.rsv7_6 (RSV bits 7:6): Reserved */
+/* P00.3F.rsv7_6 (RSV bits 7:6): reserved */
 #define DTG_SYNC_DELAY_16CLK_HI_RSV7_6_REG   DTG_SYNC_DELAY_16CLK_HI_REG
 #define DTG_SYNC_DELAY_16CLK_HI_RSV7_6_MASK  0xC0u
 #define DTG_SYNC_DELAY_16CLK_HI_RSV7_6_SHIFT 6
 #define DTG_SYNC_DELAY_16CLK_HI_RSV7_6_WIDTH 2
-/* P00.3F.rsv3_2 (RSV bits 3:2): Reserved */
+/* P00.3F.rsv3_2 (RSV bits 3:2): reserved */
 #define DTG_SYNC_DELAY_16CLK_HI_RSV3_2_REG   DTG_SYNC_DELAY_16CLK_HI_REG
 #define DTG_SYNC_DELAY_16CLK_HI_RSV3_2_MASK  0x0Cu
 #define DTG_SYNC_DELAY_16CLK_HI_RSV3_2_SHIFT 2
 #define DTG_SYNC_DELAY_16CLK_HI_RSV3_2_WIDTH 2
-/* P00.3F.clk16_2_hi (RW4 bits 1:0): clk16_2_hi */
+/*
+ * P00.3F.clk16_2_hi (RW4 bits 1:0): delay from input V sync to display V sync in steps of 16 input
+ * clocks, bits 9:8; even field, when the fields have delays of their own
+ */
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_2_HI_REG   DTG_SYNC_DELAY_16CLK_HI_REG
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_2_HI_MASK  0x03u
 #define DTG_SYNC_DELAY_16CLK_HI_CLK16_2_HI_SHIFT 0
@@ -2742,7 +2907,9 @@
 #define DTG_SYNC_DELAY_LINE_NOWR_MASK   0x00u
 #define DTG_SYNC_DELAY_LINE_W1C_MASK    0x00u
 #define DTG_SYNC_DELAY_LINE_FIXED       0x00u
-/* P00.40.lines (RW4 bits 7:0): lines */
+/*
+ * P00.40.lines (RW4 bits 7:0): delay from input V sync to display V sync in input lines, bits 7:0
+ */
 #define DTG_SYNC_DELAY_LINE_LINES_REG   DTG_SYNC_DELAY_LINE_REG
 #define DTG_SYNC_DELAY_LINE_LINES_MASK  0xFFu
 #define DTG_SYNC_DELAY_LINE_LINES_SHIFT 0
@@ -2757,7 +2924,10 @@
 #define DTG_SYNC_DELAY_16CLK_NOWR_MASK   0x00u
 #define DTG_SYNC_DELAY_16CLK_W1C_MASK    0x00u
 #define DTG_SYNC_DELAY_16CLK_FIXED       0x00u
-/* P00.41.clk16_1 (RW4 bits 7:0): clk16_1 */
+/*
+ * P00.41.clk16_1 (RW4 bits 7:0): delay from input V sync to display V sync in steps of 16 input
+ * clocks, bits 7:0; all fields or the odd one only
+ */
 #define DTG_SYNC_DELAY_16CLK_CLK16_1_REG   DTG_SYNC_DELAY_16CLK_REG
 #define DTG_SYNC_DELAY_16CLK_CLK16_1_MASK  0xFFu
 #define DTG_SYNC_DELAY_16CLK_CLK16_1_SHIFT 0
@@ -2772,7 +2942,10 @@
 #define DTG_SYNC_DELAY_16CLK_2_NOWR_MASK   0x00u
 #define DTG_SYNC_DELAY_16CLK_2_W1C_MASK    0x00u
 #define DTG_SYNC_DELAY_16CLK_2_FIXED       0x00u
-/* P00.42.clk16_2 (RW4 bits 7:0): clk16_2 */
+/*
+ * P00.42.clk16_2 (RW4 bits 7:0): delay from input V sync to display V sync in steps of 16 input
+ * clocks, bits 7:0; even field, when the fields have delays of their own
+ */
 #define DTG_SYNC_DELAY_16CLK_2_CLK16_2_REG   DTG_SYNC_DELAY_16CLK_2_REG
 #define DTG_SYNC_DELAY_16CLK_2_CLK16_2_MASK  0xFFu
 #define DTG_SYNC_DELAY_16CLK_2_CLK16_2_SHIFT 0
@@ -2787,7 +2960,10 @@
 #define DTG_SYNC_CTRL_NOWR_MASK   0x00u
 #define DTG_SYNC_CTRL_W1C_MASK    0x00u
 #define DTG_SYNC_CTRL_FIXED       0x00u
-/* P00.43.line_skip (RW bits 3:3): line_skip */
+/*
+ * P00.43.line_skip (RW bits 3:3): constant line in the delay from input to display V sync: 0 = one
+ * line more than set, 1 = as set
+ */
 #define DTG_SYNC_CTRL_LINE_SKIP_REG   DTG_SYNC_CTRL_REG
 #define DTG_SYNC_CTRL_LINE_SKIP_MASK  0x08u
 #define DTG_SYNC_CTRL_LINE_SKIP_SHIFT 3
@@ -2797,7 +2973,7 @@
 #define DTG_SYNC_CTRL_LINE_SKIP_FIXED 0x00u
 #define DTG_SYNC_CTRL_LINE_SKIP_OFF   0x00u
 #define DTG_SYNC_CTRL_LINE_SKIP_ON    0x08u
-/* P00.43.last_line_by_field (RW bit 7): last_line_by_field */
+/* P00.43.last_line_by_field (RW bit 7): measure of the last display line: 1 = in one field only */
 #define DTG_SYNC_CTRL_LAST_LINE_BY_FIELD_REG   DTG_SYNC_CTRL_REG
 #define DTG_SYNC_CTRL_LAST_LINE_BY_FIELD_MASK  0x80u
 #define DTG_SYNC_CTRL_LAST_LINE_BY_FIELD_SHIFT 7
@@ -2805,7 +2981,10 @@
 #define DTG_SYNC_CTRL_LAST_LINE_BY_FIELD_WR_OK 1
 #define DTG_SYNC_CTRL_LAST_LINE_BY_FIELD_KEEP  0x7Fu
 #define DTG_SYNC_CTRL_LAST_LINE_BY_FIELD_FIXED 0x00u
-/* P00.43.last_line_field_sel (RW bit 6): last_line_field_sel */
+/*
+ * P00.43.last_line_field_sel (RW bit 6): field the last display line is measured in: 0 = odd, 1 =
+ * even
+ */
 #define DTG_SYNC_CTRL_LAST_LINE_FIELD_SEL_REG   DTG_SYNC_CTRL_REG
 #define DTG_SYNC_CTRL_LAST_LINE_FIELD_SEL_MASK  0x40u
 #define DTG_SYNC_CTRL_LAST_LINE_FIELD_SEL_SHIFT 6
@@ -2813,7 +2992,11 @@
 #define DTG_SYNC_CTRL_LAST_LINE_FIELD_SEL_WR_OK 1
 #define DTG_SYNC_CTRL_LAST_LINE_FIELD_SEL_KEEP  0xBFu
 #define DTG_SYNC_CTRL_LAST_LINE_FIELD_SEL_FIXED 0x00u
-/* P00.43.measure_current (RW bit 5): measure_current */
+/*
+ * P00.43.measure_current (RW bit 5): what the last line is measured of: 0 = the frames that follow
+ * the input, 1 = the mode in use; with the display running free, 1 gives the distance to the
+ * input's frame
+ */
 #define DTG_SYNC_CTRL_MEASURE_CURRENT_REG   DTG_SYNC_CTRL_REG
 #define DTG_SYNC_CTRL_MEASURE_CURRENT_MASK  0x20u
 #define DTG_SYNC_CTRL_MEASURE_CURRENT_SHIFT 5
@@ -2821,7 +3004,10 @@
 #define DTG_SYNC_CTRL_MEASURE_CURRENT_WR_OK 1
 #define DTG_SYNC_CTRL_MEASURE_CURRENT_KEEP  0xDFu
 #define DTG_SYNC_CTRL_MEASURE_CURRENT_FIXED 0x00u
-/* P00.43.frame_start_src (RW bit 4): frame_start_src */
+/*
+ * P00.43.frame_start_src (RW bit 4): start of the display frame: 0 = the chip's own timing, 1 = a
+ * sync from outside, for several chips in step
+ */
 #define DTG_SYNC_CTRL_FRAME_START_SRC_REG   DTG_SYNC_CTRL_REG
 #define DTG_SYNC_CTRL_FRAME_START_SRC_MASK  0x10u
 #define DTG_SYNC_CTRL_FRAME_START_SRC_SHIFT 4
@@ -2829,7 +3015,7 @@
 #define DTG_SYNC_CTRL_FRAME_START_SRC_WR_OK 1
 #define DTG_SYNC_CTRL_FRAME_START_SRC_KEEP  0xEFu
 #define DTG_SYNC_CTRL_FRAME_START_SRC_FIXED 0x00u
-/* P00.43.spare (RW bit 2): spare */
+/* P00.43.spare (RW bit 2): spare bit: no function known */
 #define DTG_SYNC_CTRL_SPARE_REG   DTG_SYNC_CTRL_REG
 #define DTG_SYNC_CTRL_SPARE_MASK  0x04u
 #define DTG_SYNC_CTRL_SPARE_SHIFT 2
@@ -3293,7 +3479,7 @@
 #define COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_FIXED 0x00u
 #define COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_SRAM  0x00u
 #define COLOR_GAMMA_CTRL_GAMMA_SRAM_LATCH_SEL_LATCH 0x04u
-/* P00.67.rsv1_0 (RSV bits 1:0): Reserved */
+/* P00.67.rsv1_0 (RSV bits 1:0): reserved */
 #define COLOR_GAMMA_CTRL_RSV1_0_REG   COLOR_GAMMA_CTRL_REG
 #define COLOR_GAMMA_CTRL_RSV1_0_MASK  0x03u
 #define COLOR_GAMMA_CTRL_RSV1_0_SHIFT 0
@@ -3305,7 +3491,7 @@
 #define COLOR_MATRIX_SCALE_NOWR_MASK   0x98u
 #define COLOR_MATRIX_SCALE_W1C_MASK    0x00u
 #define COLOR_MATRIX_SCALE_FIXED       0x00u
-/* P00.68.rsv7_7 (RSV bit 7): Reserved */
+/* P00.68.rsv7_7 (RSV bit 7): reserved */
 #define COLOR_MATRIX_SCALE_RSV7_7_REG   COLOR_MATRIX_SCALE_REG
 #define COLOR_MATRIX_SCALE_RSV7_7_MASK  0x80u
 #define COLOR_MATRIX_SCALE_RSV7_7_SHIFT 7
@@ -3325,12 +3511,12 @@
 #define COLOR_MATRIX_SCALE_SRGB_PRECI_S1_10  0x20u
 #define COLOR_MATRIX_SCALE_SRGB_PRECI_S2_9   0x40u
 #define COLOR_MATRIX_SCALE_SRGB_PRECI_S0_011 0x60u
-/* P00.68.rsv4_3 (RSV bits 4:3): Reserved */
+/* P00.68.rsv4_3 (RSV bits 4:3): reserved */
 #define COLOR_MATRIX_SCALE_RSV4_3_REG   COLOR_MATRIX_SCALE_REG
 #define COLOR_MATRIX_SCALE_RSV4_3_MASK  0x18u
 #define COLOR_MATRIX_SCALE_RSV4_3_SHIFT 3
 #define COLOR_MATRIX_SCALE_RSV4_3_WIDTH 2
-/* P00.68.Dummy (RW bits 2:0): Dummy */
+/* P00.68.Dummy (RW bits 2:0): spare bits: no function known */
 #define COLOR_MATRIX_SCALE_DUMMY_REG   COLOR_MATRIX_SCALE_REG
 #define COLOR_MATRIX_SCALE_DUMMY_MASK  0x07u
 #define COLOR_MATRIX_SCALE_DUMMY_SHIFT 0
@@ -3719,7 +3905,10 @@
 #define MEAS_AUTO_NOISE_G_NOWR_MASK   0x00u
 #define MEAS_AUTO_NOISE_G_W1C_MASK    0x00u
 #define MEAS_AUTO_NOISE_G_FIXED       0x00u
-/* P00.77.grn_nm (RW bits 7:2): grn_nm */
+/*
+ * P00.77.grn_nm (RW bits 7:2): green level a pixel has to pass to count as picture in the boundary
+ * search
+ */
 #define MEAS_AUTO_NOISE_G_GRN_NM_REG   MEAS_AUTO_NOISE_G_REG
 #define MEAS_AUTO_NOISE_G_GRN_NM_MASK  0xFCu
 #define MEAS_AUTO_NOISE_G_GRN_NM_SHIFT 2
@@ -3727,7 +3916,7 @@
 #define MEAS_AUTO_NOISE_G_GRN_NM_WR_OK 1
 #define MEAS_AUTO_NOISE_G_GRN_NM_KEEP  0x03u
 #define MEAS_AUTO_NOISE_G_GRN_NM_FIXED 0x00u
-/* P00.77.hb_sta (RW bits 1:1): hb_sta */
+/* P00.77.hb_sta (RW bits 1:1): first pixel of the boundary search, bit 12 */
 #define MEAS_AUTO_NOISE_G_HB_STA_REG   MEAS_AUTO_NOISE_G_REG
 #define MEAS_AUTO_NOISE_G_HB_STA_MASK  0x02u
 #define MEAS_AUTO_NOISE_G_HB_STA_SHIFT 1
@@ -3735,7 +3924,7 @@
 #define MEAS_AUTO_NOISE_G_HB_STA_WR_OK 1
 #define MEAS_AUTO_NOISE_G_HB_STA_KEEP  0xFDu
 #define MEAS_AUTO_NOISE_G_HB_STA_FIXED 0x00u
-/* P00.77.hb_end (RW bits 0:0): hb_end */
+/* P00.77.hb_end (RW bits 0:0): last pixel of the boundary search, bit 12 */
 #define MEAS_AUTO_NOISE_G_HB_END_REG   MEAS_AUTO_NOISE_G_REG
 #define MEAS_AUTO_NOISE_G_HB_END_MASK  0x01u
 #define MEAS_AUTO_NOISE_G_HB_END_SHIFT 0
@@ -3750,7 +3939,10 @@
 #define MEAS_AUTO_NOISE_B_NOWR_MASK   0x03u
 #define MEAS_AUTO_NOISE_B_W1C_MASK    0x00u
 #define MEAS_AUTO_NOISE_B_FIXED       0x00u
-/* P00.78.blu_nm (RW bits 7:2): blu_nm */
+/*
+ * P00.78.blu_nm (RW bits 7:2): blue level a pixel has to pass to count as picture in the boundary
+ * search
+ */
 #define MEAS_AUTO_NOISE_B_BLU_NM_REG   MEAS_AUTO_NOISE_B_REG
 #define MEAS_AUTO_NOISE_B_BLU_NM_MASK  0xFCu
 #define MEAS_AUTO_NOISE_B_BLU_NM_SHIFT 2
@@ -3758,12 +3950,12 @@
 #define MEAS_AUTO_NOISE_B_BLU_NM_WR_OK 1
 #define MEAS_AUTO_NOISE_B_BLU_NM_KEEP  0x00u
 #define MEAS_AUTO_NOISE_B_BLU_NM_FIXED 0x00u
-/* P00.78.hx_sta (RO bits 1:1): hx_sta */
+/* P00.78.hx_sta (RO bits 1:1): boundary search result: first active pixel, bit 12 */
 #define MEAS_AUTO_NOISE_B_HX_STA_REG   MEAS_AUTO_NOISE_B_REG
 #define MEAS_AUTO_NOISE_B_HX_STA_MASK  0x02u
 #define MEAS_AUTO_NOISE_B_HX_STA_SHIFT 1
 #define MEAS_AUTO_NOISE_B_HX_STA_WIDTH 1
-/* P00.78.hx_end (RO bits 0:0): hx_end */
+/* P00.78.hx_end (RO bits 0:0): boundary search result: last active pixel, bit 12 */
 #define MEAS_AUTO_NOISE_B_HX_END_REG   MEAS_AUTO_NOISE_B_REG
 #define MEAS_AUTO_NOISE_B_HX_END_MASK  0x01u
 #define MEAS_AUTO_NOISE_B_HX_END_SHIFT 0
@@ -3775,7 +3967,7 @@
 #define MEAS_AUTO_CTRL0_NOWR_MASK   0x00u
 #define MEAS_AUTO_CTRL0_W1C_MASK    0x00u
 #define MEAS_AUTO_CTRL0_FIXED       0x00u
-/* P00.7A.odd_sel_en (RW bits 7:7): odd_sel_en */
+/* P00.7A.odd_sel_en (RW bits 7:7): automatic measurement in one field only */
 #define MEAS_AUTO_CTRL0_ODD_SEL_EN_REG   MEAS_AUTO_CTRL0_REG
 #define MEAS_AUTO_CTRL0_ODD_SEL_EN_MASK  0x80u
 #define MEAS_AUTO_CTRL0_ODD_SEL_EN_SHIFT 7
@@ -3783,7 +3975,7 @@
 #define MEAS_AUTO_CTRL0_ODD_SEL_EN_WR_OK 1
 #define MEAS_AUTO_CTRL0_ODD_SEL_EN_KEEP  0x7Fu
 #define MEAS_AUTO_CTRL0_ODD_SEL_EN_FIXED 0x00u
-/* P00.7A.odd_sel (RW bits 6:6): odd_sel */
+/* P00.7A.odd_sel (RW bits 6:6): field of odd_sel_en: 0 = field signal low, 1 = high */
 #define MEAS_AUTO_CTRL0_ODD_SEL_REG   MEAS_AUTO_CTRL0_REG
 #define MEAS_AUTO_CTRL0_ODD_SEL_MASK  0x40u
 #define MEAS_AUTO_CTRL0_ODD_SEL_SHIFT 6
@@ -3791,7 +3983,7 @@
 #define MEAS_AUTO_CTRL0_ODD_SEL_WR_OK 1
 #define MEAS_AUTO_CTRL0_ODD_SEL_KEEP  0xBFu
 #define MEAS_AUTO_CTRL0_ODD_SEL_FIXED 0x00u
-/* P00.7A.filter_sel (RW bits 5:5): filter_sel */
+/* P00.7A.filter_sel (RW bits 5:5): low-pass filter 1-2-1 in front of the automatic measurement */
 #define MEAS_AUTO_CTRL0_FILTER_SEL_REG   MEAS_AUTO_CTRL0_REG
 #define MEAS_AUTO_CTRL0_FILTER_SEL_MASK  0x20u
 #define MEAS_AUTO_CTRL0_FILTER_SEL_SHIFT 5
@@ -3799,7 +3991,10 @@
 #define MEAS_AUTO_CTRL0_FILTER_SEL_WR_OK 1
 #define MEAS_AUTO_CTRL0_FILTER_SEL_KEEP  0xDFu
 #define MEAS_AUTO_CTRL0_FILTER_SEL_FIXED 0x00u
-/* P00.7A.rgb_in_one_en (RW bits 4:4): rgb_in_one_en */
+/*
+ * P00.7A.rgb_in_one_en (RW bits 4:4): automatic measurement of the three colours in one go; off for
+ * the balance measurement
+ */
 #define MEAS_AUTO_CTRL0_RGB_IN_ONE_EN_REG   MEAS_AUTO_CTRL0_REG
 #define MEAS_AUTO_CTRL0_RGB_IN_ONE_EN_MASK  0x10u
 #define MEAS_AUTO_CTRL0_RGB_IN_ONE_EN_SHIFT 4
@@ -3807,7 +4002,10 @@
 #define MEAS_AUTO_CTRL0_RGB_IN_ONE_EN_WR_OK 1
 #define MEAS_AUTO_CTRL0_RGB_IN_ONE_EN_KEEP  0xEFu
 #define MEAS_AUTO_CTRL0_RGB_IN_ONE_EN_FIXED 0x00u
-/* P00.7A.vb_th (RW bits 3:2): vb_th */
+/*
+ * P00.7A.vb_th (RW bits 3:2): pixels over the threshold that make a line count as picture: 1, 2, 4
+ * or 8
+ */
 #define MEAS_AUTO_CTRL0_VB_TH_REG   MEAS_AUTO_CTRL0_REG
 #define MEAS_AUTO_CTRL0_VB_TH_MASK  0x0Cu
 #define MEAS_AUTO_CTRL0_VB_TH_SHIFT 2
@@ -3815,7 +4013,10 @@
 #define MEAS_AUTO_CTRL0_VB_TH_WR_OK 1
 #define MEAS_AUTO_CTRL0_VB_TH_KEEP  0xF3u
 #define MEAS_AUTO_CTRL0_VB_TH_FIXED 0x00u
-/* P00.7A.color_sel (RW bits 1:0): color_sel */
+/*
+ * P00.7A.color_sel (RW bits 1:0): colour measured: 0 blue, 1 green, 2 red, 3 all together (result
+ * halved)
+ */
 #define MEAS_AUTO_CTRL0_COLOR_SEL_REG   MEAS_AUTO_CTRL0_REG
 #define MEAS_AUTO_CTRL0_COLOR_SEL_MASK  0x03u
 #define MEAS_AUTO_CTRL0_COLOR_SEL_SHIFT 0
@@ -3838,7 +4039,7 @@
 #define MEAS_AUTO_PHASE_CTRL_AUTOSOD_STEP_NUM_WR_OK 1
 #define MEAS_AUTO_PHASE_CTRL_AUTOSOD_STEP_NUM_KEEP  0x00u
 #define MEAS_AUTO_PHASE_CTRL_AUTOSOD_STEP_NUM_FIXED 0x00u
-/* P00.7B.rsv2_0 (RSV bits 2:0): Reserved */
+/* P00.7B.rsv2_0 (RSV bits 2:0): reserved */
 #define MEAS_AUTO_PHASE_CTRL_RSV2_0_REG   MEAS_AUTO_PHASE_CTRL_REG
 #define MEAS_AUTO_PHASE_CTRL_RSV2_0_MASK  0x07u
 #define MEAS_AUTO_PHASE_CTRL_RSV2_0_SHIFT 0
@@ -3850,7 +4051,10 @@
 #define MEAS_AUTO_CTRL1_NOWR_MASK   0x00u
 #define MEAS_AUTO_CTRL1_W1C_MASK    0x00u
 #define MEAS_AUTO_CTRL1_FIXED       0x00u
-/* P00.7D.m_vgen_en (RW bits 7:7): m_vgen_en */
+/*
+ * P00.7D.m_vgen_en (RW bits 7:7): boundary search: 0 = by the pixel levels, 1 = by the data enable
+ * of a digital input
+ */
 #define MEAS_AUTO_CTRL1_M_VGEN_EN_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_M_VGEN_EN_MASK  0x80u
 #define MEAS_AUTO_CTRL1_M_VGEN_EN_SHIFT 7
@@ -3858,7 +4062,10 @@
 #define MEAS_AUTO_CTRL1_M_VGEN_EN_WR_OK 1
 #define MEAS_AUTO_CTRL1_M_VGEN_EN_KEEP  0x7Fu
 #define MEAS_AUTO_CTRL1_M_VGEN_EN_FIXED 0x00u
-/* P00.7D.autophase_en (RW bits 6:6): autophase_en */
+/*
+ * P00.7D.autophase_en (RW bits 6:6): phase search: 0 = one phase a start, 1 = the chip runs through
+ * the phases by itself
+ */
 #define MEAS_AUTO_CTRL1_AUTOPHASE_EN_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_AUTOPHASE_EN_MASK  0x40u
 #define MEAS_AUTO_CTRL1_AUTOPHASE_EN_SHIFT 6
@@ -3866,7 +4073,10 @@
 #define MEAS_AUTO_CTRL1_AUTOPHASE_EN_WR_OK 1
 #define MEAS_AUTO_CTRL1_AUTOPHASE_EN_KEEP  0xBFu
 #define MEAS_AUTO_CTRL1_AUTOPHASE_EN_FIXED 0x00u
-/* P00.7D.force_flip_ (RW bits 5:5): force_flip_ */
+/*
+ * P00.7D.force_flip_ (RW bits 5:5): balance measurement: 0 = smallest level (the result comes
+ * inverted), 1 = largest level
+ */
 #define MEAS_AUTO_CTRL1_FORCE_FLIP_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_FORCE_FLIP_MASK  0x20u
 #define MEAS_AUTO_CTRL1_FORCE_FLIP_SHIFT 5
@@ -3874,7 +4084,7 @@
 #define MEAS_AUTO_CTRL1_FORCE_FLIP_WR_OK 1
 #define MEAS_AUTO_CTRL1_FORCE_FLIP_KEEP  0xDFu
 #define MEAS_AUTO_CTRL1_FORCE_FLIP_FIXED 0x00u
-/* P00.7D.sum_max (RW bits 4:4): sum_max */
+/* P00.7D.sum_max (RW bits 4:4): automatic measurement: 0 = the extreme value, 1 = the sum */
 #define MEAS_AUTO_CTRL1_SUM_MAX_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_SUM_MAX_MASK  0x10u
 #define MEAS_AUTO_CTRL1_SUM_MAX_SHIFT 4
@@ -3882,7 +4092,7 @@
 #define MEAS_AUTO_CTRL1_SUM_MAX_WR_OK 1
 #define MEAS_AUTO_CTRL1_SUM_MAX_KEEP  0xEFu
 #define MEAS_AUTO_CTRL1_SUM_MAX_FIXED 0x00u
-/* P00.7D.pulse_det_en (RW bits 3:3): pulse_det_en */
+/* P00.7D.pulse_det_en (RW bits 3:3): phase measure: 0 = edges, 1 = edges and single pixels */
 #define MEAS_AUTO_CTRL1_PULSE_DET_EN_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_PULSE_DET_EN_MASK  0x08u
 #define MEAS_AUTO_CTRL1_PULSE_DET_EN_SHIFT 3
@@ -3890,7 +4100,10 @@
 #define MEAS_AUTO_CTRL1_PULSE_DET_EN_WR_OK 1
 #define MEAS_AUTO_CTRL1_PULSE_DET_EN_KEEP  0xF7u
 #define MEAS_AUTO_CTRL1_PULSE_DET_EN_FIXED 0x00u
-/* P00.7D.square_en (RW bits 2:2): square_en */
+/*
+ * P00.7D.square_en (RW bits 2:2): pixel difference: 0 = as it is, 1 = a quarter of it squared, the
+ * sum divided by 8
+ */
 #define MEAS_AUTO_CTRL1_SQUARE_EN_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_SQUARE_EN_MASK  0x04u
 #define MEAS_AUTO_CTRL1_SQUARE_EN_SHIFT 2
@@ -3898,7 +4111,7 @@
 #define MEAS_AUTO_CTRL1_SQUARE_EN_WR_OK 1
 #define MEAS_AUTO_CTRL1_SQUARE_EN_KEEP  0xFBu
 #define MEAS_AUTO_CTRL1_SQUARE_EN_FIXED 0x00u
-/* P00.7D.diff_en (RW bits 1:1): diff_en */
+/* P00.7D.diff_en (RW bits 1:1): automatic measurement: 0 = balance, 1 = phase */
 #define MEAS_AUTO_CTRL1_DIFF_EN_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_DIFF_EN_MASK  0x02u
 #define MEAS_AUTO_CTRL1_DIFF_EN_SHIFT 1
@@ -3906,7 +4119,10 @@
 #define MEAS_AUTO_CTRL1_DIFF_EN_WR_OK 1
 #define MEAS_AUTO_CTRL1_DIFF_EN_KEEP  0xFDu
 #define MEAS_AUTO_CTRL1_DIFF_EN_FIXED 0x00u
-/* P00.7D.now_af (RW bits 0:0): now_af */
+/*
+ * P00.7D.now_af (RW bits 0:0): write 1 starts the automatic measurement; reads 0 when it is
+ * finished
+ */
 #define MEAS_AUTO_CTRL1_NOW_AF_REG   MEAS_AUTO_CTRL1_REG
 #define MEAS_AUTO_CTRL1_NOW_AF_MASK  0x01u
 #define MEAS_AUTO_CTRL1_NOW_AF_SHIFT 0
@@ -3921,12 +4137,12 @@
 #define MEAS_AUTO_V_RESULT_H_NOWR_MASK   0xFFu
 #define MEAS_AUTO_V_RESULT_H_W1C_MASK    0x00u
 #define MEAS_AUTO_V_RESULT_H_FIXED       0x00u
-/* P00.7E.vx_sta (RO bits 7:4): vx_sta */
+/* P00.7E.vx_sta (RO bits 7:4): boundary search result: first active line, bits 11:8 */
 #define MEAS_AUTO_V_RESULT_H_VX_STA_REG   MEAS_AUTO_V_RESULT_H_REG
 #define MEAS_AUTO_V_RESULT_H_VX_STA_MASK  0xF0u
 #define MEAS_AUTO_V_RESULT_H_VX_STA_SHIFT 4
 #define MEAS_AUTO_V_RESULT_H_VX_STA_WIDTH 4
-/* P00.7E.vx_end (RO bits 3:0): vx_end */
+/* P00.7E.vx_end (RO bits 3:0): boundary search result: last active line, bits 11:8 */
 #define MEAS_AUTO_V_RESULT_H_VX_END_REG   MEAS_AUTO_V_RESULT_H_REG
 #define MEAS_AUTO_V_RESULT_H_VX_END_MASK  0x0Fu
 #define MEAS_AUTO_V_RESULT_H_VX_END_SHIFT 0
@@ -3938,7 +4154,7 @@
 #define MEAS_AUTO_V_START_L_NOWR_MASK   0xFFu
 #define MEAS_AUTO_V_START_L_W1C_MASK    0x00u
 #define MEAS_AUTO_V_START_L_FIXED       0x00u
-/* P00.7F.vx_sta (RO bits 7:0): vx_sta */
+/* P00.7F.vx_sta (RO bits 7:0): boundary search result: first active line, bits 7:0 */
 #define MEAS_AUTO_V_START_L_VX_STA_REG   MEAS_AUTO_V_START_L_REG
 #define MEAS_AUTO_V_START_L_VX_STA_MASK  0xFFu
 #define MEAS_AUTO_V_START_L_VX_STA_SHIFT 0
@@ -3950,7 +4166,7 @@
 #define MEAS_AUTO_V_END_L_NOWR_MASK   0xFFu
 #define MEAS_AUTO_V_END_L_W1C_MASK    0x00u
 #define MEAS_AUTO_V_END_L_FIXED       0x00u
-/* P00.80.vx_end (RO bits 7:0): vx_end */
+/* P00.80.vx_end (RO bits 7:0): boundary search result: last active line, bits 7:0 */
 #define MEAS_AUTO_V_END_L_VX_END_REG   MEAS_AUTO_V_END_L_REG
 #define MEAS_AUTO_V_END_L_VX_END_MASK  0xFFu
 #define MEAS_AUTO_V_END_L_VX_END_SHIFT 0
@@ -3962,12 +4178,12 @@
 #define MEAS_AUTO_H_RESULT_H_NOWR_MASK   0xFFu
 #define MEAS_AUTO_H_RESULT_H_W1C_MASK    0x00u
 #define MEAS_AUTO_H_RESULT_H_FIXED       0x00u
-/* P00.81.hx_sta (RO bits 7:4): hx_sta */
+/* P00.81.hx_sta (RO bits 7:4): boundary search result: first active pixel, bits 11:8 */
 #define MEAS_AUTO_H_RESULT_H_HX_STA_REG   MEAS_AUTO_H_RESULT_H_REG
 #define MEAS_AUTO_H_RESULT_H_HX_STA_MASK  0xF0u
 #define MEAS_AUTO_H_RESULT_H_HX_STA_SHIFT 4
 #define MEAS_AUTO_H_RESULT_H_HX_STA_WIDTH 4
-/* P00.81.hx_end (RO bits 3:0): hx_end */
+/* P00.81.hx_end (RO bits 3:0): boundary search result: last active pixel, bits 11:8 */
 #define MEAS_AUTO_H_RESULT_H_HX_END_REG   MEAS_AUTO_H_RESULT_H_REG
 #define MEAS_AUTO_H_RESULT_H_HX_END_MASK  0x0Fu
 #define MEAS_AUTO_H_RESULT_H_HX_END_SHIFT 0
@@ -3979,7 +4195,7 @@
 #define MEAS_AUTO_H_START_L_NOWR_MASK   0xFFu
 #define MEAS_AUTO_H_START_L_W1C_MASK    0x00u
 #define MEAS_AUTO_H_START_L_FIXED       0x00u
-/* P00.82.hx_sta (RO bits 7:0): hx_sta */
+/* P00.82.hx_sta (RO bits 7:0): boundary search result: first active pixel, bits 7:0 */
 #define MEAS_AUTO_H_START_L_HX_STA_REG   MEAS_AUTO_H_START_L_REG
 #define MEAS_AUTO_H_START_L_HX_STA_MASK  0xFFu
 #define MEAS_AUTO_H_START_L_HX_STA_SHIFT 0
@@ -3991,7 +4207,7 @@
 #define MEAS_AUTO_H_END_L_NOWR_MASK   0xFFu
 #define MEAS_AUTO_H_END_L_W1C_MASK    0x00u
 #define MEAS_AUTO_H_END_L_FIXED       0x00u
-/* P00.83.hx_end (RO bits 7:0): hx_end */
+/* P00.83.hx_end (RO bits 7:0): boundary search result: last active pixel, bits 7:0 */
 #define MEAS_AUTO_H_END_L_HX_END_REG   MEAS_AUTO_H_END_L_REG
 #define MEAS_AUTO_H_END_L_HX_END_MASK  0xFFu
 #define MEAS_AUTO_H_END_L_HX_END_SHIFT 0
@@ -4143,7 +4359,7 @@
 #define COLOR_YCC_CTRL_BYTE_KEEP  0x00u
 #define COLOR_YCC_CTRL_BYTE_FIXED 0x00u
 #define COLOR_YCC_CTRL_BYTE_OFF   0x00u
-/* P00.9C.y_out_shift (RW bit 7): y_out_shift */
+/* P00.9C.y_out_shift (RW bit 7): 256 added to the luma of the result */
 #define COLOR_YCC_CTRL_Y_OUT_SHIFT_REG   COLOR_YCC_CTRL_REG
 #define COLOR_YCC_CTRL_Y_OUT_SHIFT_MASK  0x80u
 #define COLOR_YCC_CTRL_Y_OUT_SHIFT_SHIFT 7
@@ -4164,7 +4380,7 @@
 #define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_FIXED    0x00u
 #define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_OFF      0x00u
 #define COLOR_YCC_CTRL_CB_CR_OUT_SHIFT_ADD_2048 0x40u
-/* P00.9C.rsv4_4 (RSV bit 4): Reserved */
+/* P00.9C.rsv4_4 (RSV bit 4): reserved */
 #define COLOR_YCC_CTRL_RSV4_4_REG   COLOR_YCC_CTRL_REG
 #define COLOR_YCC_CTRL_RSV4_4_MASK  0x10u
 #define COLOR_YCC_CTRL_RSV4_4_SHIFT 4
@@ -4182,7 +4398,7 @@
 #define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_FIXED 0x00u
 #define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_OFF   0x00u
 #define COLOR_YCC_CTRL_RGB2YCC_COEF_ACCESS_ON    0x08u
-/* P00.9C.r_b_in_clamp (RW bit 2): r_b_in_clamp */
+/* P00.9C.r_b_in_clamp (RW bit 2): 2048 taken off red and blue at the input */
 #define COLOR_YCC_CTRL_R_B_IN_CLAMP_REG   COLOR_YCC_CTRL_REG
 #define COLOR_YCC_CTRL_R_B_IN_CLAMP_MASK  0x04u
 #define COLOR_YCC_CTRL_R_B_IN_CLAMP_SHIFT 2
@@ -4190,7 +4406,7 @@
 #define COLOR_YCC_CTRL_R_B_IN_CLAMP_WR_OK 1
 #define COLOR_YCC_CTRL_R_B_IN_CLAMP_KEEP  0xEBu
 #define COLOR_YCC_CTRL_R_B_IN_CLAMP_FIXED 0x00u
-/* P00.9C.g_in_clamp (RW bit 1): g_in_clamp */
+/* P00.9C.g_in_clamp (RW bit 1): 256 taken off green at the input */
 #define COLOR_YCC_CTRL_G_IN_CLAMP_REG   COLOR_YCC_CTRL_REG
 #define COLOR_YCC_CTRL_G_IN_CLAMP_MASK  0x02u
 #define COLOR_YCC_CTRL_G_IN_CLAMP_SHIFT 1
@@ -4442,7 +4658,7 @@
 #define MEM_PLL_DIV_NOWR_MASK   0x00u
 #define MEM_PLL_DIV_W1C_MASK    0x00u
 #define MEM_PLL_DIV_FIXED       0x00u
-/* P00.F6.spare (RW bit 7): spare */
+/* P00.F6.spare (RW bit 7): spare bit: no function known */
 #define MEM_PLL_DIV_SPARE_REG   MEM_PLL_DIV_REG
 #define MEM_PLL_DIV_SPARE_MASK  0x80u
 #define MEM_PLL_DIV_SPARE_SHIFT 7
@@ -4537,7 +4753,7 @@
 #define MEM_PLL_CTRL_WD_MASK  0x80u
 #define MEM_PLL_CTRL_WD_SHIFT 7
 #define MEM_PLL_CTRL_WD_WIDTH 1
-/* P00.F8.wd_reset (RW bit 6): wd_reset */
+/* P00.F8.wd_reset (RW bit 6): watchdog of the memory PLL: 1 = held in reset */
 #define MEM_PLL_CTRL_WD_RESET_REG   MEM_PLL_CTRL_REG
 #define MEM_PLL_CTRL_WD_RESET_MASK  0x40u
 #define MEM_PLL_CTRL_WD_RESET_SHIFT 6
@@ -4553,7 +4769,7 @@
 #define MEM_PLL_CTRL_WD_SET_WR_OK 1
 #define MEM_PLL_CTRL_WD_SET_KEEP  0x5Fu
 #define MEM_PLL_CTRL_WD_SET_FIXED 0x00u
-/* P00.F8.tune_dir (RW bit 4): tune_dir */
+/* P00.F8.tune_dir (RW bit 4): direction of the frequency tuning: 0 = up, 1 = down */
 #define MEM_PLL_CTRL_TUNE_DIR_REG   MEM_PLL_CTRL_REG
 #define MEM_PLL_CTRL_TUNE_DIR_MASK  0x10u
 #define MEM_PLL_CTRL_TUNE_DIR_SHIFT 4
@@ -4561,7 +4777,7 @@
 #define MEM_PLL_CTRL_TUNE_DIR_WR_OK 1
 #define MEM_PLL_CTRL_TUNE_DIR_KEEP  0x6Fu
 #define MEM_PLL_CTRL_TUNE_DIR_FIXED 0x00u
-/* P00.F8.tune_stop (RW bit 3): tune_stop */
+/* P00.F8.tune_stop (RW bit 3): frequency tuning of the memory PLL on */
 #define MEM_PLL_CTRL_TUNE_STOP_REG   MEM_PLL_CTRL_REG
 #define MEM_PLL_CTRL_TUNE_STOP_MASK  0x08u
 #define MEM_PLL_CTRL_TUNE_STOP_SHIFT 3
@@ -4569,7 +4785,7 @@
 #define MEM_PLL_CTRL_TUNE_STOP_WR_OK 1
 #define MEM_PLL_CTRL_TUNE_STOP_KEEP  0x77u
 #define MEM_PLL_CTRL_TUNE_STOP_FIXED 0x00u
-/* P00.F8.freeze (RW bit 2): freeze */
+/* P00.F8.freeze (RW bit 2): memory PLL: 1 = output frozen at its frequency */
 #define MEM_PLL_CTRL_FREEZE_REG   MEM_PLL_CTRL_REG
 #define MEM_PLL_CTRL_FREEZE_MASK  0x04u
 #define MEM_PLL_CTRL_FREEZE_SHIFT 2
@@ -4577,7 +4793,7 @@
 #define MEM_PLL_CTRL_FREEZE_WR_OK 1
 #define MEM_PLL_CTRL_FREEZE_KEEP  0x7Bu
 #define MEM_PLL_CTRL_FREEZE_FIXED 0x00u
-/* P00.F8.vco_reset (RW bit 1): vco_reset */
+/* P00.F8.vco_reset (RW bit 1): oscillator of the memory PLL: 1 = held in reset */
 #define MEM_PLL_CTRL_VCO_RESET_REG   MEM_PLL_CTRL_REG
 #define MEM_PLL_CTRL_VCO_RESET_MASK  0x02u
 #define MEM_PLL_CTRL_VCO_RESET_SHIFT 1
@@ -4585,7 +4801,7 @@
 #define MEM_PLL_CTRL_VCO_RESET_WR_OK 1
 #define MEM_PLL_CTRL_VCO_RESET_KEEP  0x7Du
 #define MEM_PLL_CTRL_VCO_RESET_FIXED 0x00u
-/* P00.F8.off (RW bit 0): off */
+/* P00.F8.off (RW bit 0): memory PLL: 1 = powered down */
 #define MEM_PLL_CTRL_OFF_REG   MEM_PLL_CTRL_REG
 #define MEM_PLL_CTRL_OFF_MASK  0x01u
 #define MEM_PLL_CTRL_OFF_SHIFT 0
@@ -4625,7 +4841,7 @@
 #define MEM_PLL_CAL_BYPASS_WR_OK 1
 #define MEM_PLL_CAL_BYPASS_KEEP  0xDFu
 #define MEM_PLL_CAL_BYPASS_FIXED 0x00u
-/* P00.F9.valid (RW bit 4): valid */
+/* P00.F9.valid (RW bit 4): calibration, third step: result in use, 1200 us after power on */
 #define MEM_PLL_CAL_VALID_REG   MEM_PLL_CAL_REG
 #define MEM_PLL_CAL_VALID_MASK  0x10u
 #define MEM_PLL_CAL_VALID_SHIFT 4
@@ -4633,7 +4849,7 @@
 #define MEM_PLL_CAL_VALID_WR_OK 1
 #define MEM_PLL_CAL_VALID_KEEP  0xEFu
 #define MEM_PLL_CAL_VALID_FIXED 0x00u
-/* P00.F9.latch (RW bit 3): latch */
+/* P00.F9.latch (RW bit 3): calibration, second step: result kept, 1100 us after power on */
 #define MEM_PLL_CAL_LATCH_REG   MEM_PLL_CAL_REG
 #define MEM_PLL_CAL_LATCH_MASK  0x08u
 #define MEM_PLL_CAL_LATCH_SHIFT 3
@@ -4641,7 +4857,7 @@
 #define MEM_PLL_CAL_LATCH_WR_OK 1
 #define MEM_PLL_CAL_LATCH_KEEP  0xF7u
 #define MEM_PLL_CAL_LATCH_FIXED 0x00u
-/* P00.F9.compare (RW bit 2): compare */
+/* P00.F9.compare (RW bit 2): calibration, first step: comparator on, 1000 us after power on */
 #define MEM_PLL_CAL_COMPARE_REG   MEM_PLL_CAL_REG
 #define MEM_PLL_CAL_COMPARE_MASK  0x04u
 #define MEM_PLL_CAL_COMPARE_SHIFT 2
@@ -4649,7 +4865,7 @@
 #define MEM_PLL_CAL_COMPARE_WR_OK 1
 #define MEM_PLL_CAL_COMPARE_KEEP  0xFBu
 #define MEM_PLL_CAL_COMPARE_FIXED 0x00u
-/* P00.F9.cp (RW bit 1): cp */
+/* P00.F9.cp (RW bit 1): small capacitor of the loop filter: 0 = 5 pF, 1 = 6 pF */
 #define MEM_PLL_CAL_CP_REG   MEM_PLL_CAL_REG
 #define MEM_PLL_CAL_CP_MASK  0x02u
 #define MEM_PLL_CAL_CP_SHIFT 1
@@ -4657,7 +4873,7 @@
 #define MEM_PLL_CAL_CP_WR_OK 1
 #define MEM_PLL_CAL_CP_KEEP  0xFDu
 #define MEM_PLL_CAL_CP_FIXED 0x00u
-/* P00.F9.swallow (RW bit 0): swallow */
+/* P00.F9.swallow (RW bit 0): path of the fine phase steps, one of two */
 #define MEM_PLL_CAL_SWALLOW_REG   MEM_PLL_CAL_REG
 #define MEM_PLL_CAL_SWALLOW_MASK  0x01u
 #define MEM_PLL_CAL_SWALLOW_SHIFT 0
@@ -4672,7 +4888,7 @@
 #define MEM_PLL_OFFSET_H_NOWR_MASK   0x00u
 #define MEM_PLL_OFFSET_H_W1C_MASK    0x00u
 #define MEM_PLL_OFFSET_H_FIXED       0x00u
-/* P00.FA.spare (RW bits 7:4): spare */
+/* P00.FA.spare (RW bits 7:4): spare bits: no function known */
 #define MEM_PLL_OFFSET_H_SPARE_REG   MEM_PLL_OFFSET_H_REG
 #define MEM_PLL_OFFSET_H_SPARE_MASK  0xF0u
 #define MEM_PLL_OFFSET_H_SPARE_SHIFT 4
@@ -4716,7 +4932,7 @@
 #define MEM_PLL_SPREAD_NOWR_MASK   0x00u
 #define MEM_PLL_SPREAD_W1C_MASK    0x00u
 #define MEM_PLL_SPREAD_FIXED       0x00u
-/* P00.FC.range (RW4 bits 7:4): range */
+/* P00.FC.range (RW4 bits 7:4): width of the spread, 0 to 7.5 %; the steps are not even */
 #define MEM_PLL_SPREAD_RANGE_REG   MEM_PLL_SPREAD_REG
 #define MEM_PLL_SPREAD_RANGE_MASK  0xF0u
 #define MEM_PLL_SPREAD_RANGE_SHIFT 4
@@ -4724,7 +4940,7 @@
 #define MEM_PLL_SPREAD_RANGE_WR_OK 1
 #define MEM_PLL_SPREAD_RANGE_KEEP  0x0Fu
 #define MEM_PLL_SPREAD_RANGE_FIXED 0x00u
-/* P00.FC.rate (RW4 bit 3): rate */
+/* P00.FC.rate (RW4 bit 3): how fast the spread moves: 0 = 33 kHz, 1 = 66 kHz */
 #define MEM_PLL_SPREAD_RATE_REG   MEM_PLL_SPREAD_REG
 #define MEM_PLL_SPREAD_RATE_MASK  0x08u
 #define MEM_PLL_SPREAD_RATE_SHIFT 3
@@ -4740,7 +4956,7 @@
 #define MEM_PLL_SPREAD_LOAD_WR_OK 1
 #define MEM_PLL_SPREAD_LOAD_KEEP  0xFBu
 #define MEM_PLL_SPREAD_LOAD_FIXED 0x00u
-/* P00.FC.test (RW bit 1): test */
+/* P00.FC.test (RW bit 1): test of the spread stage */
 #define MEM_PLL_SPREAD_TEST_REG   MEM_PLL_SPREAD_REG
 #define MEM_PLL_SPREAD_TEST_MASK  0x02u
 #define MEM_PLL_SPREAD_TEST_SHIFT 1
@@ -4748,7 +4964,7 @@
 #define MEM_PLL_SPREAD_TEST_WR_OK 1
 #define MEM_PLL_SPREAD_TEST_KEEP  0xFDu
 #define MEM_PLL_SPREAD_TEST_FIXED 0x00u
-/* P00.FC.on (RW bit 0): on */
+/* P00.FC.on (RW bit 0): spread of the memory clock on */
 #define MEM_PLL_SPREAD_ON_REG   MEM_PLL_SPREAD_REG
 #define MEM_PLL_SPREAD_ON_MASK  0x01u
 #define MEM_PLL_SPREAD_ON_SHIFT 0
@@ -4763,7 +4979,7 @@
 #define MEM_PLL_VCO_NOWR_MASK   0x1Fu
 #define MEM_PLL_VCO_W1C_MASK    0x00u
 #define MEM_PLL_VCO_FIXED       0x00u
-/* P00.FD.swallow_off (RW bit 7): swallow_off */
+/* P00.FD.swallow_off (RW bit 7): circuit of the fine phase steps: 1 = not used */
 #define MEM_PLL_VCO_SWALLOW_OFF_REG   MEM_PLL_VCO_REG
 #define MEM_PLL_VCO_SWALLOW_OFF_MASK  0x80u
 #define MEM_PLL_VCO_SWALLOW_OFF_SHIFT 7
@@ -4783,22 +4999,22 @@
 #define MEM_PLL_VCO_VOLT_MV1120 0x20u
 #define MEM_PLL_VCO_VOLT_MV1200 0x40u
 #define MEM_PLL_VCO_VOLT_MV1280 0x60u
-/* P00.FD.reload (RO bit 4): reload */
+/* P00.FD.reload (RO bit 4): PLL takes its multiplier again */
 #define MEM_PLL_VCO_RELOAD_REG   MEM_PLL_VCO_REG
 #define MEM_PLL_VCO_RELOAD_MASK  0x10u
 #define MEM_PLL_VCO_RELOAD_SHIFT 4
 #define MEM_PLL_VCO_RELOAD_WIDTH 1
-/* P00.FD.cal2 (RO bit 3): cal2 */
+/* P00.FD.cal2 (RO bit 3): output 2 of the calibration comparator */
 #define MEM_PLL_VCO_CAL2_REG   MEM_PLL_VCO_REG
 #define MEM_PLL_VCO_CAL2_MASK  0x08u
 #define MEM_PLL_VCO_CAL2_SHIFT 3
 #define MEM_PLL_VCO_CAL2_WIDTH 1
-/* P00.FD.cal1 (RO bit 2): cal1 */
+/* P00.FD.cal1 (RO bit 2): output 1 of the calibration comparator */
 #define MEM_PLL_VCO_CAL1_REG   MEM_PLL_VCO_REG
 #define MEM_PLL_VCO_CAL1_MASK  0x04u
 #define MEM_PLL_VCO_CAL1_SHIFT 2
 #define MEM_PLL_VCO_CAL1_WIDTH 1
-/* P00.FD.band_now (RO bits 1:0): band_now */
+/* P00.FD.band_now (RO bits 1:0): oscillator band the calibration found */
 #define MEM_PLL_VCO_BAND_NOW_REG   MEM_PLL_VCO_REG
 #define MEM_PLL_VCO_BAND_NOW_MASK  0x03u
 #define MEM_PLL_VCO_BAND_NOW_SHIFT 0
@@ -4810,12 +5026,12 @@
 #define MEM_PLL_SPARE_NOWR_MASK   0xE0u
 #define MEM_PLL_SPARE_W1C_MASK    0x00u
 #define MEM_PLL_SPARE_FIXED       0x00u
-/* P00.FE.rsv7_5 (RSV bits 7:5): rsv7_5 */
+/* P00.FE.rsv7_5 (RSV bits 7:5): reserved */
 #define MEM_PLL_SPARE_RSV7_5_REG   MEM_PLL_SPARE_REG
 #define MEM_PLL_SPARE_RSV7_5_MASK  0xE0u
 #define MEM_PLL_SPARE_RSV7_5_SHIFT 5
 #define MEM_PLL_SPARE_RSV7_5_WIDTH 3
-/* P00.FE.spare (RW bits 4:0): spare */
+/* P00.FE.spare (RW bits 4:0): spare bits: no function known */
 #define MEM_PLL_SPARE_SPARE_REG   MEM_PLL_SPARE_REG
 #define MEM_PLL_SPARE_SPARE_MASK  0x1Fu
 #define MEM_PLL_SPARE_SPARE_SHIFT 0
@@ -4830,12 +5046,12 @@
 #define MEM_PLL_MULT_DIV_H_NOWR_MASK   0xC0u
 #define MEM_PLL_MULT_DIV_H_W1C_MASK    0x00u
 #define MEM_PLL_MULT_DIV_H_FIXED       0x00u
-/* P00.FF.rsv7_6 (RSV bits 7:6): rsv7_6 */
+/* P00.FF.rsv7_6 (RSV bits 7:6): reserved */
 #define MEM_PLL_MULT_DIV_H_RSV7_6_REG   MEM_PLL_MULT_DIV_H_REG
 #define MEM_PLL_MULT_DIV_H_RSV7_6_MASK  0xC0u
 #define MEM_PLL_MULT_DIV_H_RSV7_6_SHIFT 6
 #define MEM_PLL_MULT_DIV_H_RSV7_6_WIDTH 2
-/* P00.FF.m (RW4 bits 5:4): m */
+/* P00.FF.m (RW4 bits 5:4): PLL multiplier less 2, bits 9:8 */
 #define MEM_PLL_MULT_DIV_H_M_REG   MEM_PLL_MULT_DIV_H_REG
 #define MEM_PLL_MULT_DIV_H_M_MASK  0x30u
 #define MEM_PLL_MULT_DIV_H_M_SHIFT 4
@@ -4843,7 +5059,7 @@
 #define MEM_PLL_MULT_DIV_H_M_WR_OK 1
 #define MEM_PLL_MULT_DIV_H_M_KEEP  0x0Fu
 #define MEM_PLL_MULT_DIV_H_M_FIXED 0x00u
-/* P00.FF.n (RW4 bits 3:0): n */
+/* P00.FF.n (RW4 bits 3:0): PLL pre-divider less 2, high bits */
 #define MEM_PLL_MULT_DIV_H_N_REG   MEM_PLL_MULT_DIV_H_REG
 #define MEM_PLL_MULT_DIV_H_N_MASK  0x0Fu
 #define MEM_PLL_MULT_DIV_H_N_SHIFT 0
@@ -5135,7 +5351,7 @@
 #define CLK_DCLK_GATE1_BYTE_WR_OK 1
 #define CLK_DCLK_GATE1_BYTE_KEEP  0x00u
 #define CLK_DCLK_GATE1_BYTE_FIXED 0x00u
-/* P01.DB.lsr_clken (RW bit 7): lsr_clken */
+/* P01.DB.lsr_clken (RW bit 7): clock of the display stage lsr (not known which one): 1 = runs */
 #define CLK_DCLK_GATE1_LSR_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_LSR_CLKEN_MASK  0x80u
 #define CLK_DCLK_GATE1_LSR_CLKEN_SHIFT 7
@@ -5143,7 +5359,7 @@
 #define CLK_DCLK_GATE1_LSR_CLKEN_WR_OK 1
 #define CLK_DCLK_GATE1_LSR_CLKEN_KEEP  0x7Fu
 #define CLK_DCLK_GATE1_LSR_CLKEN_FIXED 0x00u
-/* P01.DB.shpnr_clken (RW bit 6): shpnr_clken */
+/* P01.DB.shpnr_clken (RW bit 6): clock of the sharpness stage: 1 = runs */
 #define CLK_DCLK_GATE1_SHPNR_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_SHPNR_CLKEN_MASK  0x40u
 #define CLK_DCLK_GATE1_SHPNR_CLKEN_SHIFT 6
@@ -5151,7 +5367,7 @@
 #define CLK_DCLK_GATE1_SHPNR_CLKEN_WR_OK 1
 #define CLK_DCLK_GATE1_SHPNR_CLKEN_KEEP  0xBFu
 #define CLK_DCLK_GATE1_SHPNR_CLKEN_FIXED 0x00u
-/* P01.DB.dcc_clken (RW bit 5): dcc_clken */
+/* P01.DB.dcc_clken (RW bit 5): clock of the dynamic contrast stage: 1 = runs */
 #define CLK_DCLK_GATE1_DCC_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_DCC_CLKEN_MASK  0x20u
 #define CLK_DCLK_GATE1_DCC_CLKEN_SHIFT 5
@@ -5159,7 +5375,7 @@
 #define CLK_DCLK_GATE1_DCC_CLKEN_WR_OK 1
 #define CLK_DCLK_GATE1_DCC_CLKEN_KEEP  0xDFu
 #define CLK_DCLK_GATE1_DCC_CLKEN_FIXED 0x00u
-/* P01.DB.icm_clken (RW bit 4): icm_clken */
+/* P01.DB.icm_clken (RW bit 4): clock of the colour management stage: 1 = runs */
 #define CLK_DCLK_GATE1_ICM_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_ICM_CLKEN_MASK  0x10u
 #define CLK_DCLK_GATE1_ICM_CLKEN_SHIFT 4
@@ -5167,7 +5383,7 @@
 #define CLK_DCLK_GATE1_ICM_CLKEN_WR_OK 1
 #define CLK_DCLK_GATE1_ICM_CLKEN_KEEP  0xEFu
 #define CLK_DCLK_GATE1_ICM_CLKEN_FIXED 0x00u
-/* P01.DB.gma3d_clken (RW bit 3): gma3d_clken */
+/* P01.DB.gma3d_clken (RW bit 3): clock of the 3D colour table: 1 = runs */
 #define CLK_DCLK_GATE1_GMA3D_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_GMA3D_CLKEN_MASK  0x08u
 #define CLK_DCLK_GATE1_GMA3D_CLKEN_SHIFT 3
@@ -5175,7 +5391,7 @@
 #define CLK_DCLK_GATE1_GMA3D_CLKEN_WR_OK 1
 #define CLK_DCLK_GATE1_GMA3D_CLKEN_KEEP  0xF7u
 #define CLK_DCLK_GATE1_GMA3D_CLKEN_FIXED 0x00u
-/* P01.DB.igma_clken (RW bit 2): igma_clken */
+/* P01.DB.igma_clken (RW bit 2): clock of the input gamma table: 1 = runs */
 #define CLK_DCLK_GATE1_IGMA_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_IGMA_CLKEN_MASK  0x04u
 #define CLK_DCLK_GATE1_IGMA_CLKEN_SHIFT 2
@@ -5183,7 +5399,7 @@
 #define CLK_DCLK_GATE1_IGMA_CLKEN_WR_OK 1
 #define CLK_DCLK_GATE1_IGMA_CLKEN_KEEP  0xFBu
 #define CLK_DCLK_GATE1_IGMA_CLKEN_FIXED 0x00u
-/* P01.DB.srgb_clken (RW bit 1): srgb_clken */
+/* P01.DB.srgb_clken (RW bit 1): clock of the sRGB matrix: 1 = runs */
 #define CLK_DCLK_GATE1_SRGB_CLKEN_REG   CLK_DCLK_GATE1_REG
 #define CLK_DCLK_GATE1_SRGB_CLKEN_MASK  0x02u
 #define CLK_DCLK_GATE1_SRGB_CLKEN_SHIFT 1
@@ -5385,7 +5601,7 @@
 #define MEM_DRAM_PAD_NOWR_MASK   0x00u
 #define MEM_DRAM_PAD_W1C_MASK    0x00u
 #define MEM_DRAM_PAD_FIXED       0x00u
-/* P04.00.debug (RW bit 7): debug */
+/* P04.00.debug (RW bit 7): not known; the databases call the bit reserved */
 #define MEM_DRAM_PAD_DEBUG_REG   MEM_DRAM_PAD_REG
 #define MEM_DRAM_PAD_DEBUG_MASK  0x80u
 #define MEM_DRAM_PAD_DEBUG_SHIFT 7
@@ -5393,7 +5609,7 @@
 #define MEM_DRAM_PAD_DEBUG_WR_OK 1
 #define MEM_DRAM_PAD_DEBUG_KEEP  0x7Fu
 #define MEM_DRAM_PAD_DEBUG_FIXED 0x00u
-/* P04.00.spare (RW bit 6): spare */
+/* P04.00.spare (RW bit 6): spare bit: no function known */
 #define MEM_DRAM_PAD_SPARE_REG   MEM_DRAM_PAD_REG
 #define MEM_DRAM_PAD_SPARE_MASK  0x40u
 #define MEM_DRAM_PAD_SPARE_SHIFT 6
@@ -5464,7 +5680,7 @@
 #define MEM_DRAM_CK_PAD_OUT_WR_OK 1
 #define MEM_DRAM_CK_PAD_OUT_KEEP  0x7Fu
 #define MEM_DRAM_CK_PAD_OUT_FIXED 0x00u
-/* P04.01.spare (RW bits 6:2): spare */
+/* P04.01.spare (RW bits 6:2): spare bits: no function known */
 #define MEM_DRAM_CK_PAD_SPARE_REG   MEM_DRAM_CK_PAD_REG
 #define MEM_DRAM_CK_PAD_SPARE_MASK  0x7Cu
 #define MEM_DRAM_CK_PAD_SPARE_SHIFT 2
@@ -5472,7 +5688,7 @@
 #define MEM_DRAM_CK_PAD_SPARE_WR_OK 1
 #define MEM_DRAM_CK_PAD_SPARE_KEEP  0x83u
 #define MEM_DRAM_CK_PAD_SPARE_FIXED 0x00u
-/* P04.01.drive2 (RW bit 1): drive2 */
+/* P04.01.drive2 (RW bit 1): second output driver: 1 = on, for a strong drive */
 #define MEM_DRAM_CK_PAD_DRIVE2_REG   MEM_DRAM_CK_PAD_REG
 #define MEM_DRAM_CK_PAD_DRIVE2_MASK  0x02u
 #define MEM_DRAM_CK_PAD_DRIVE2_SHIFT 1
@@ -5480,7 +5696,7 @@
 #define MEM_DRAM_CK_PAD_DRIVE2_WR_OK 1
 #define MEM_DRAM_CK_PAD_DRIVE2_KEEP  0xFDu
 #define MEM_DRAM_CK_PAD_DRIVE2_FIXED 0x00u
-/* P04.01.drive1 (RW bit 0): drive1 */
+/* P04.01.drive1 (RW bit 0): output driver on */
 #define MEM_DRAM_CK_PAD_DRIVE1_REG   MEM_DRAM_CK_PAD_REG
 #define MEM_DRAM_CK_PAD_DRIVE1_MASK  0x01u
 #define MEM_DRAM_CK_PAD_DRIVE1_SHIFT 0
@@ -5495,7 +5711,7 @@
 #define MEM_DRAM_CK_DRIVE_NOWR_MASK   0x00u
 #define MEM_DRAM_CK_DRIVE_W1C_MASK    0x00u
 #define MEM_DRAM_CK_DRIVE_FIXED       0x00u
-/* P04.02.p (RW bits 7:6): p */
+/* P04.02.p (RW bits 7:6): drive of the high side, 0 weakest to 3 */
 #define MEM_DRAM_CK_DRIVE_P_REG   MEM_DRAM_CK_DRIVE_REG
 #define MEM_DRAM_CK_DRIVE_P_MASK  0xC0u
 #define MEM_DRAM_CK_DRIVE_P_SHIFT 6
@@ -5503,7 +5719,7 @@
 #define MEM_DRAM_CK_DRIVE_P_WR_OK 1
 #define MEM_DRAM_CK_DRIVE_P_KEEP  0x3Fu
 #define MEM_DRAM_CK_DRIVE_P_FIXED 0x00u
-/* P04.02.n (RW bits 5:4): n */
+/* P04.02.n (RW bits 5:4): drive of the low side, 0 weakest to 3 */
 #define MEM_DRAM_CK_DRIVE_N_REG   MEM_DRAM_CK_DRIVE_REG
 #define MEM_DRAM_CK_DRIVE_N_MASK  0x30u
 #define MEM_DRAM_CK_DRIVE_N_SHIFT 4
@@ -5511,7 +5727,7 @@
 #define MEM_DRAM_CK_DRIVE_N_WR_OK 1
 #define MEM_DRAM_CK_DRIVE_N_KEEP  0xCFu
 #define MEM_DRAM_CK_DRIVE_N_FIXED 0x00u
-/* P04.02.p2 (RW bits 3:2): p2 */
+/* P04.02.p2 (RW bits 3:2): drive of the high side of the second driver, 0 weakest to 3 */
 #define MEM_DRAM_CK_DRIVE_P2_REG   MEM_DRAM_CK_DRIVE_REG
 #define MEM_DRAM_CK_DRIVE_P2_MASK  0x0Cu
 #define MEM_DRAM_CK_DRIVE_P2_SHIFT 2
@@ -5519,7 +5735,7 @@
 #define MEM_DRAM_CK_DRIVE_P2_WR_OK 1
 #define MEM_DRAM_CK_DRIVE_P2_KEEP  0xF3u
 #define MEM_DRAM_CK_DRIVE_P2_FIXED 0x00u
-/* P04.02.n2 (RW bits 1:0): n2 */
+/* P04.02.n2 (RW bits 1:0): drive of the low side of the second driver, 0 weakest to 3 */
 #define MEM_DRAM_CK_DRIVE_N2_REG   MEM_DRAM_CK_DRIVE_REG
 #define MEM_DRAM_CK_DRIVE_N2_MASK  0x03u
 #define MEM_DRAM_CK_DRIVE_N2_SHIFT 0
@@ -5534,7 +5750,7 @@
 #define MEM_DRAM_ADDR_DRIVE_NOWR_MASK   0x00u
 #define MEM_DRAM_ADDR_DRIVE_W1C_MASK    0x00u
 #define MEM_DRAM_ADDR_DRIVE_FIXED       0x00u
-/* P04.03.p (RW bits 7:6): p */
+/* P04.03.p (RW bits 7:6): drive of the high side, 0 weakest to 3 */
 #define MEM_DRAM_ADDR_DRIVE_P_REG   MEM_DRAM_ADDR_DRIVE_REG
 #define MEM_DRAM_ADDR_DRIVE_P_MASK  0xC0u
 #define MEM_DRAM_ADDR_DRIVE_P_SHIFT 6
@@ -5542,7 +5758,7 @@
 #define MEM_DRAM_ADDR_DRIVE_P_WR_OK 1
 #define MEM_DRAM_ADDR_DRIVE_P_KEEP  0x3Fu
 #define MEM_DRAM_ADDR_DRIVE_P_FIXED 0x00u
-/* P04.03.n (RW bits 5:4): n */
+/* P04.03.n (RW bits 5:4): drive of the low side, 0 weakest to 3 */
 #define MEM_DRAM_ADDR_DRIVE_N_REG   MEM_DRAM_ADDR_DRIVE_REG
 #define MEM_DRAM_ADDR_DRIVE_N_MASK  0x30u
 #define MEM_DRAM_ADDR_DRIVE_N_SHIFT 4
@@ -5550,7 +5766,7 @@
 #define MEM_DRAM_ADDR_DRIVE_N_WR_OK 1
 #define MEM_DRAM_ADDR_DRIVE_N_KEEP  0xCFu
 #define MEM_DRAM_ADDR_DRIVE_N_FIXED 0x00u
-/* P04.03.spare (RW bits 3:2): spare */
+/* P04.03.spare (RW bits 3:2): spare bits: no function known */
 #define MEM_DRAM_ADDR_DRIVE_SPARE_REG   MEM_DRAM_ADDR_DRIVE_REG
 #define MEM_DRAM_ADDR_DRIVE_SPARE_MASK  0x0Cu
 #define MEM_DRAM_ADDR_DRIVE_SPARE_SHIFT 2
@@ -5558,7 +5774,7 @@
 #define MEM_DRAM_ADDR_DRIVE_SPARE_WR_OK 1
 #define MEM_DRAM_ADDR_DRIVE_SPARE_KEEP  0xF3u
 #define MEM_DRAM_ADDR_DRIVE_SPARE_FIXED 0x00u
-/* P04.03.drive2 (RW bit 1): drive2 */
+/* P04.03.drive2 (RW bit 1): second output driver: 1 = on, for a strong drive */
 #define MEM_DRAM_ADDR_DRIVE_DRIVE2_REG   MEM_DRAM_ADDR_DRIVE_REG
 #define MEM_DRAM_ADDR_DRIVE_DRIVE2_MASK  0x02u
 #define MEM_DRAM_ADDR_DRIVE_DRIVE2_SHIFT 1
@@ -5566,7 +5782,7 @@
 #define MEM_DRAM_ADDR_DRIVE_DRIVE2_WR_OK 1
 #define MEM_DRAM_ADDR_DRIVE_DRIVE2_KEEP  0xFDu
 #define MEM_DRAM_ADDR_DRIVE_DRIVE2_FIXED 0x00u
-/* P04.03.drive1 (RW bit 0): drive1 */
+/* P04.03.drive1 (RW bit 0): output driver on */
 #define MEM_DRAM_ADDR_DRIVE_DRIVE1_REG   MEM_DRAM_ADDR_DRIVE_REG
 #define MEM_DRAM_ADDR_DRIVE_DRIVE1_MASK  0x01u
 #define MEM_DRAM_ADDR_DRIVE_DRIVE1_SHIFT 0
@@ -5581,7 +5797,7 @@
 #define MEM_DRAM_DQS0_PAD_NOWR_MASK   0x00u
 #define MEM_DRAM_DQS0_PAD_W1C_MASK    0x00u
 #define MEM_DRAM_DQS0_PAD_FIXED       0x00u
-/* P04.04.spare (RW bits 7:4): spare */
+/* P04.04.spare (RW bits 7:4): spare bits: no function known */
 #define MEM_DRAM_DQS0_PAD_SPARE_REG   MEM_DRAM_DQS0_PAD_REG
 #define MEM_DRAM_DQS0_PAD_SPARE_MASK  0xF0u
 #define MEM_DRAM_DQS0_PAD_SPARE_SHIFT 4
@@ -5589,7 +5805,7 @@
 #define MEM_DRAM_DQS0_PAD_SPARE_WR_OK 1
 #define MEM_DRAM_DQS0_PAD_SPARE_KEEP  0x0Fu
 #define MEM_DRAM_DQS0_PAD_SPARE_FIXED 0x00u
-/* P04.04.term (RW bit 3): term */
+/* P04.04.term (RW bit 3): terminator on while the pad is an input */
 #define MEM_DRAM_DQS0_PAD_TERM_REG   MEM_DRAM_DQS0_PAD_REG
 #define MEM_DRAM_DQS0_PAD_TERM_MASK  0x08u
 #define MEM_DRAM_DQS0_PAD_TERM_SHIFT 3
@@ -5597,7 +5813,7 @@
 #define MEM_DRAM_DQS0_PAD_TERM_WR_OK 1
 #define MEM_DRAM_DQS0_PAD_TERM_KEEP  0xF7u
 #define MEM_DRAM_DQS0_PAD_TERM_FIXED 0x00u
-/* P04.04.schmitt (RW bit 2): schmitt */
+/* P04.04.schmitt (RW bit 2): Schmitt trigger of the input on */
 #define MEM_DRAM_DQS0_PAD_SCHMITT_REG   MEM_DRAM_DQS0_PAD_REG
 #define MEM_DRAM_DQS0_PAD_SCHMITT_MASK  0x04u
 #define MEM_DRAM_DQS0_PAD_SCHMITT_SHIFT 2
@@ -5605,7 +5821,7 @@
 #define MEM_DRAM_DQS0_PAD_SCHMITT_WR_OK 1
 #define MEM_DRAM_DQS0_PAD_SCHMITT_KEEP  0xFBu
 #define MEM_DRAM_DQS0_PAD_SCHMITT_FIXED 0x00u
-/* P04.04.drive2 (RW bit 1): drive2 */
+/* P04.04.drive2 (RW bit 1): second output driver: 1 = on, for a strong drive */
 #define MEM_DRAM_DQS0_PAD_DRIVE2_REG   MEM_DRAM_DQS0_PAD_REG
 #define MEM_DRAM_DQS0_PAD_DRIVE2_MASK  0x02u
 #define MEM_DRAM_DQS0_PAD_DRIVE2_SHIFT 1
@@ -5613,7 +5829,7 @@
 #define MEM_DRAM_DQS0_PAD_DRIVE2_WR_OK 1
 #define MEM_DRAM_DQS0_PAD_DRIVE2_KEEP  0xFDu
 #define MEM_DRAM_DQS0_PAD_DRIVE2_FIXED 0x00u
-/* P04.04.drive1 (RW bit 0): drive1 */
+/* P04.04.drive1 (RW bit 0): output driver on */
 #define MEM_DRAM_DQS0_PAD_DRIVE1_REG   MEM_DRAM_DQS0_PAD_REG
 #define MEM_DRAM_DQS0_PAD_DRIVE1_MASK  0x01u
 #define MEM_DRAM_DQS0_PAD_DRIVE1_SHIFT 0
@@ -5628,7 +5844,7 @@
 #define MEM_DRAM_DQS0_DRIVE_NOWR_MASK   0x00u
 #define MEM_DRAM_DQS0_DRIVE_W1C_MASK    0x00u
 #define MEM_DRAM_DQS0_DRIVE_FIXED       0x00u
-/* P04.05.p (RW bits 7:6): p */
+/* P04.05.p (RW bits 7:6): drive of the high side, 0 weakest to 3 */
 #define MEM_DRAM_DQS0_DRIVE_P_REG   MEM_DRAM_DQS0_DRIVE_REG
 #define MEM_DRAM_DQS0_DRIVE_P_MASK  0xC0u
 #define MEM_DRAM_DQS0_DRIVE_P_SHIFT 6
@@ -5636,7 +5852,7 @@
 #define MEM_DRAM_DQS0_DRIVE_P_WR_OK 1
 #define MEM_DRAM_DQS0_DRIVE_P_KEEP  0x3Fu
 #define MEM_DRAM_DQS0_DRIVE_P_FIXED 0x00u
-/* P04.05.n (RW bits 5:4): n */
+/* P04.05.n (RW bits 5:4): drive of the low side, 0 weakest to 3 */
 #define MEM_DRAM_DQS0_DRIVE_N_REG   MEM_DRAM_DQS0_DRIVE_REG
 #define MEM_DRAM_DQS0_DRIVE_N_MASK  0x30u
 #define MEM_DRAM_DQS0_DRIVE_N_SHIFT 4
@@ -5644,7 +5860,7 @@
 #define MEM_DRAM_DQS0_DRIVE_N_WR_OK 1
 #define MEM_DRAM_DQS0_DRIVE_N_KEEP  0xCFu
 #define MEM_DRAM_DQS0_DRIVE_N_FIXED 0x00u
-/* P04.05.term_p (RW bits 3:2): term_p */
+/* P04.05.term_p (RW bits 3:2): terminator towards the supply: coarse code */
 #define MEM_DRAM_DQS0_DRIVE_TERM_P_REG   MEM_DRAM_DQS0_DRIVE_REG
 #define MEM_DRAM_DQS0_DRIVE_TERM_P_MASK  0x0Cu
 #define MEM_DRAM_DQS0_DRIVE_TERM_P_SHIFT 2
@@ -5652,7 +5868,7 @@
 #define MEM_DRAM_DQS0_DRIVE_TERM_P_WR_OK 1
 #define MEM_DRAM_DQS0_DRIVE_TERM_P_KEEP  0xF3u
 #define MEM_DRAM_DQS0_DRIVE_TERM_P_FIXED 0x00u
-/* P04.05.term_n (RW bits 1:0): term_n */
+/* P04.05.term_n (RW bits 1:0): terminator towards ground: coarse code */
 #define MEM_DRAM_DQS0_DRIVE_TERM_N_REG   MEM_DRAM_DQS0_DRIVE_REG
 #define MEM_DRAM_DQS0_DRIVE_TERM_N_MASK  0x03u
 #define MEM_DRAM_DQS0_DRIVE_TERM_N_SHIFT 0
@@ -5667,7 +5883,7 @@
 #define MEM_DRAM_DQ0_PAD_NOWR_MASK   0x00u
 #define MEM_DRAM_DQ0_PAD_W1C_MASK    0x00u
 #define MEM_DRAM_DQ0_PAD_FIXED       0x00u
-/* P04.06.mask (RW bit 7): mask */
+/* P04.06.mask (RW bit 7): data mask of the byte on */
 #define MEM_DRAM_DQ0_PAD_MASK_REG   MEM_DRAM_DQ0_PAD_REG
 #define MEM_DRAM_DQ0_PAD_MASK_MASK  0x80u
 #define MEM_DRAM_DQ0_PAD_MASK_SHIFT 7
@@ -5675,7 +5891,7 @@
 #define MEM_DRAM_DQ0_PAD_MASK_WR_OK 1
 #define MEM_DRAM_DQ0_PAD_MASK_KEEP  0x7Fu
 #define MEM_DRAM_DQ0_PAD_MASK_FIXED 0x00u
-/* P04.06.spare (RW bits 6:4): spare */
+/* P04.06.spare (RW bits 6:4): spare bits: no function known */
 #define MEM_DRAM_DQ0_PAD_SPARE_REG   MEM_DRAM_DQ0_PAD_REG
 #define MEM_DRAM_DQ0_PAD_SPARE_MASK  0x70u
 #define MEM_DRAM_DQ0_PAD_SPARE_SHIFT 4
@@ -5683,7 +5899,7 @@
 #define MEM_DRAM_DQ0_PAD_SPARE_WR_OK 1
 #define MEM_DRAM_DQ0_PAD_SPARE_KEEP  0x8Fu
 #define MEM_DRAM_DQ0_PAD_SPARE_FIXED 0x00u
-/* P04.06.term (RW bit 3): term */
+/* P04.06.term (RW bit 3): terminator on while the pad is an input */
 #define MEM_DRAM_DQ0_PAD_TERM_REG   MEM_DRAM_DQ0_PAD_REG
 #define MEM_DRAM_DQ0_PAD_TERM_MASK  0x08u
 #define MEM_DRAM_DQ0_PAD_TERM_SHIFT 3
@@ -5691,7 +5907,7 @@
 #define MEM_DRAM_DQ0_PAD_TERM_WR_OK 1
 #define MEM_DRAM_DQ0_PAD_TERM_KEEP  0xF7u
 #define MEM_DRAM_DQ0_PAD_TERM_FIXED 0x00u
-/* P04.06.schmitt (RW bit 2): schmitt */
+/* P04.06.schmitt (RW bit 2): Schmitt trigger of the input on */
 #define MEM_DRAM_DQ0_PAD_SCHMITT_REG   MEM_DRAM_DQ0_PAD_REG
 #define MEM_DRAM_DQ0_PAD_SCHMITT_MASK  0x04u
 #define MEM_DRAM_DQ0_PAD_SCHMITT_SHIFT 2
@@ -5699,7 +5915,7 @@
 #define MEM_DRAM_DQ0_PAD_SCHMITT_WR_OK 1
 #define MEM_DRAM_DQ0_PAD_SCHMITT_KEEP  0xFBu
 #define MEM_DRAM_DQ0_PAD_SCHMITT_FIXED 0x00u
-/* P04.06.drive2 (RW bit 1): drive2 */
+/* P04.06.drive2 (RW bit 1): second output driver: 1 = on, for a strong drive */
 #define MEM_DRAM_DQ0_PAD_DRIVE2_REG   MEM_DRAM_DQ0_PAD_REG
 #define MEM_DRAM_DQ0_PAD_DRIVE2_MASK  0x02u
 #define MEM_DRAM_DQ0_PAD_DRIVE2_SHIFT 1
@@ -5707,7 +5923,7 @@
 #define MEM_DRAM_DQ0_PAD_DRIVE2_WR_OK 1
 #define MEM_DRAM_DQ0_PAD_DRIVE2_KEEP  0xFDu
 #define MEM_DRAM_DQ0_PAD_DRIVE2_FIXED 0x00u
-/* P04.06.drive1 (RW bit 0): drive1 */
+/* P04.06.drive1 (RW bit 0): output driver on */
 #define MEM_DRAM_DQ0_PAD_DRIVE1_REG   MEM_DRAM_DQ0_PAD_REG
 #define MEM_DRAM_DQ0_PAD_DRIVE1_MASK  0x01u
 #define MEM_DRAM_DQ0_PAD_DRIVE1_SHIFT 0
@@ -5722,7 +5938,7 @@
 #define MEM_DRAM_DQ0_DRIVE_NOWR_MASK   0x00u
 #define MEM_DRAM_DQ0_DRIVE_W1C_MASK    0x00u
 #define MEM_DRAM_DQ0_DRIVE_FIXED       0x00u
-/* P04.07.p (RW bits 7:6): p */
+/* P04.07.p (RW bits 7:6): drive of the high side, 0 weakest to 3 */
 #define MEM_DRAM_DQ0_DRIVE_P_REG   MEM_DRAM_DQ0_DRIVE_REG
 #define MEM_DRAM_DQ0_DRIVE_P_MASK  0xC0u
 #define MEM_DRAM_DQ0_DRIVE_P_SHIFT 6
@@ -5730,7 +5946,7 @@
 #define MEM_DRAM_DQ0_DRIVE_P_WR_OK 1
 #define MEM_DRAM_DQ0_DRIVE_P_KEEP  0x3Fu
 #define MEM_DRAM_DQ0_DRIVE_P_FIXED 0x00u
-/* P04.07.n (RW bits 5:4): n */
+/* P04.07.n (RW bits 5:4): drive of the low side, 0 weakest to 3 */
 #define MEM_DRAM_DQ0_DRIVE_N_REG   MEM_DRAM_DQ0_DRIVE_REG
 #define MEM_DRAM_DQ0_DRIVE_N_MASK  0x30u
 #define MEM_DRAM_DQ0_DRIVE_N_SHIFT 4
@@ -5738,7 +5954,7 @@
 #define MEM_DRAM_DQ0_DRIVE_N_WR_OK 1
 #define MEM_DRAM_DQ0_DRIVE_N_KEEP  0xCFu
 #define MEM_DRAM_DQ0_DRIVE_N_FIXED 0x00u
-/* P04.07.term_p (RW bits 3:2): term_p */
+/* P04.07.term_p (RW bits 3:2): terminator towards the supply: coarse code */
 #define MEM_DRAM_DQ0_DRIVE_TERM_P_REG   MEM_DRAM_DQ0_DRIVE_REG
 #define MEM_DRAM_DQ0_DRIVE_TERM_P_MASK  0x0Cu
 #define MEM_DRAM_DQ0_DRIVE_TERM_P_SHIFT 2
@@ -5746,7 +5962,7 @@
 #define MEM_DRAM_DQ0_DRIVE_TERM_P_WR_OK 1
 #define MEM_DRAM_DQ0_DRIVE_TERM_P_KEEP  0xF3u
 #define MEM_DRAM_DQ0_DRIVE_TERM_P_FIXED 0x00u
-/* P04.07.term_n (RW bits 1:0): term_n */
+/* P04.07.term_n (RW bits 1:0): terminator towards ground: coarse code */
 #define MEM_DRAM_DQ0_DRIVE_TERM_N_REG   MEM_DRAM_DQ0_DRIVE_REG
 #define MEM_DRAM_DQ0_DRIVE_TERM_N_MASK  0x03u
 #define MEM_DRAM_DQ0_DRIVE_TERM_N_SHIFT 0
@@ -5761,7 +5977,7 @@
 #define MEM_DRAM_DQS1_PAD_NOWR_MASK   0x00u
 #define MEM_DRAM_DQS1_PAD_W1C_MASK    0x00u
 #define MEM_DRAM_DQS1_PAD_FIXED       0x00u
-/* P04.08.spare (RW bits 7:4): spare */
+/* P04.08.spare (RW bits 7:4): spare bits: no function known */
 #define MEM_DRAM_DQS1_PAD_SPARE_REG   MEM_DRAM_DQS1_PAD_REG
 #define MEM_DRAM_DQS1_PAD_SPARE_MASK  0xF0u
 #define MEM_DRAM_DQS1_PAD_SPARE_SHIFT 4
@@ -5769,7 +5985,7 @@
 #define MEM_DRAM_DQS1_PAD_SPARE_WR_OK 1
 #define MEM_DRAM_DQS1_PAD_SPARE_KEEP  0x0Fu
 #define MEM_DRAM_DQS1_PAD_SPARE_FIXED 0x00u
-/* P04.08.term (RW bit 3): term */
+/* P04.08.term (RW bit 3): terminator on while the pad is an input */
 #define MEM_DRAM_DQS1_PAD_TERM_REG   MEM_DRAM_DQS1_PAD_REG
 #define MEM_DRAM_DQS1_PAD_TERM_MASK  0x08u
 #define MEM_DRAM_DQS1_PAD_TERM_SHIFT 3
@@ -5777,7 +5993,7 @@
 #define MEM_DRAM_DQS1_PAD_TERM_WR_OK 1
 #define MEM_DRAM_DQS1_PAD_TERM_KEEP  0xF7u
 #define MEM_DRAM_DQS1_PAD_TERM_FIXED 0x00u
-/* P04.08.schmitt (RW bit 2): schmitt */
+/* P04.08.schmitt (RW bit 2): Schmitt trigger of the input on */
 #define MEM_DRAM_DQS1_PAD_SCHMITT_REG   MEM_DRAM_DQS1_PAD_REG
 #define MEM_DRAM_DQS1_PAD_SCHMITT_MASK  0x04u
 #define MEM_DRAM_DQS1_PAD_SCHMITT_SHIFT 2
@@ -5785,7 +6001,7 @@
 #define MEM_DRAM_DQS1_PAD_SCHMITT_WR_OK 1
 #define MEM_DRAM_DQS1_PAD_SCHMITT_KEEP  0xFBu
 #define MEM_DRAM_DQS1_PAD_SCHMITT_FIXED 0x00u
-/* P04.08.drive2 (RW bit 1): drive2 */
+/* P04.08.drive2 (RW bit 1): second output driver: 1 = on, for a strong drive */
 #define MEM_DRAM_DQS1_PAD_DRIVE2_REG   MEM_DRAM_DQS1_PAD_REG
 #define MEM_DRAM_DQS1_PAD_DRIVE2_MASK  0x02u
 #define MEM_DRAM_DQS1_PAD_DRIVE2_SHIFT 1
@@ -5793,7 +6009,7 @@
 #define MEM_DRAM_DQS1_PAD_DRIVE2_WR_OK 1
 #define MEM_DRAM_DQS1_PAD_DRIVE2_KEEP  0xFDu
 #define MEM_DRAM_DQS1_PAD_DRIVE2_FIXED 0x00u
-/* P04.08.drive1 (RW bit 0): drive1 */
+/* P04.08.drive1 (RW bit 0): output driver on */
 #define MEM_DRAM_DQS1_PAD_DRIVE1_REG   MEM_DRAM_DQS1_PAD_REG
 #define MEM_DRAM_DQS1_PAD_DRIVE1_MASK  0x01u
 #define MEM_DRAM_DQS1_PAD_DRIVE1_SHIFT 0
@@ -5808,7 +6024,7 @@
 #define MEM_DRAM_DQS1_DRIVE_NOWR_MASK   0x00u
 #define MEM_DRAM_DQS1_DRIVE_W1C_MASK    0x00u
 #define MEM_DRAM_DQS1_DRIVE_FIXED       0x00u
-/* P04.09.p (RW bits 7:6): p */
+/* P04.09.p (RW bits 7:6): drive of the high side, 0 weakest to 3 */
 #define MEM_DRAM_DQS1_DRIVE_P_REG   MEM_DRAM_DQS1_DRIVE_REG
 #define MEM_DRAM_DQS1_DRIVE_P_MASK  0xC0u
 #define MEM_DRAM_DQS1_DRIVE_P_SHIFT 6
@@ -5816,7 +6032,7 @@
 #define MEM_DRAM_DQS1_DRIVE_P_WR_OK 1
 #define MEM_DRAM_DQS1_DRIVE_P_KEEP  0x3Fu
 #define MEM_DRAM_DQS1_DRIVE_P_FIXED 0x00u
-/* P04.09.n (RW bits 5:4): n */
+/* P04.09.n (RW bits 5:4): drive of the low side, 0 weakest to 3 */
 #define MEM_DRAM_DQS1_DRIVE_N_REG   MEM_DRAM_DQS1_DRIVE_REG
 #define MEM_DRAM_DQS1_DRIVE_N_MASK  0x30u
 #define MEM_DRAM_DQS1_DRIVE_N_SHIFT 4
@@ -5824,7 +6040,7 @@
 #define MEM_DRAM_DQS1_DRIVE_N_WR_OK 1
 #define MEM_DRAM_DQS1_DRIVE_N_KEEP  0xCFu
 #define MEM_DRAM_DQS1_DRIVE_N_FIXED 0x00u
-/* P04.09.term_p (RW bits 3:2): term_p */
+/* P04.09.term_p (RW bits 3:2): terminator towards the supply: coarse code */
 #define MEM_DRAM_DQS1_DRIVE_TERM_P_REG   MEM_DRAM_DQS1_DRIVE_REG
 #define MEM_DRAM_DQS1_DRIVE_TERM_P_MASK  0x0Cu
 #define MEM_DRAM_DQS1_DRIVE_TERM_P_SHIFT 2
@@ -5832,7 +6048,7 @@
 #define MEM_DRAM_DQS1_DRIVE_TERM_P_WR_OK 1
 #define MEM_DRAM_DQS1_DRIVE_TERM_P_KEEP  0xF3u
 #define MEM_DRAM_DQS1_DRIVE_TERM_P_FIXED 0x00u
-/* P04.09.term_n (RW bits 1:0): term_n */
+/* P04.09.term_n (RW bits 1:0): terminator towards ground: coarse code */
 #define MEM_DRAM_DQS1_DRIVE_TERM_N_REG   MEM_DRAM_DQS1_DRIVE_REG
 #define MEM_DRAM_DQS1_DRIVE_TERM_N_MASK  0x03u
 #define MEM_DRAM_DQS1_DRIVE_TERM_N_SHIFT 0
@@ -5847,7 +6063,7 @@
 #define MEM_DRAM_DQ1_PAD_NOWR_MASK   0x00u
 #define MEM_DRAM_DQ1_PAD_W1C_MASK    0x00u
 #define MEM_DRAM_DQ1_PAD_FIXED       0x00u
-/* P04.0A.mask (RW bit 7): mask */
+/* P04.0A.mask (RW bit 7): data mask of the byte on */
 #define MEM_DRAM_DQ1_PAD_MASK_REG   MEM_DRAM_DQ1_PAD_REG
 #define MEM_DRAM_DQ1_PAD_MASK_MASK  0x80u
 #define MEM_DRAM_DQ1_PAD_MASK_SHIFT 7
@@ -5855,7 +6071,7 @@
 #define MEM_DRAM_DQ1_PAD_MASK_WR_OK 1
 #define MEM_DRAM_DQ1_PAD_MASK_KEEP  0x7Fu
 #define MEM_DRAM_DQ1_PAD_MASK_FIXED 0x00u
-/* P04.0A.spare (RW bits 6:4): spare */
+/* P04.0A.spare (RW bits 6:4): spare bits: no function known */
 #define MEM_DRAM_DQ1_PAD_SPARE_REG   MEM_DRAM_DQ1_PAD_REG
 #define MEM_DRAM_DQ1_PAD_SPARE_MASK  0x70u
 #define MEM_DRAM_DQ1_PAD_SPARE_SHIFT 4
@@ -5863,7 +6079,7 @@
 #define MEM_DRAM_DQ1_PAD_SPARE_WR_OK 1
 #define MEM_DRAM_DQ1_PAD_SPARE_KEEP  0x8Fu
 #define MEM_DRAM_DQ1_PAD_SPARE_FIXED 0x00u
-/* P04.0A.term (RW bit 3): term */
+/* P04.0A.term (RW bit 3): terminator on while the pad is an input */
 #define MEM_DRAM_DQ1_PAD_TERM_REG   MEM_DRAM_DQ1_PAD_REG
 #define MEM_DRAM_DQ1_PAD_TERM_MASK  0x08u
 #define MEM_DRAM_DQ1_PAD_TERM_SHIFT 3
@@ -5871,7 +6087,7 @@
 #define MEM_DRAM_DQ1_PAD_TERM_WR_OK 1
 #define MEM_DRAM_DQ1_PAD_TERM_KEEP  0xF7u
 #define MEM_DRAM_DQ1_PAD_TERM_FIXED 0x00u
-/* P04.0A.schmitt (RW bit 2): schmitt */
+/* P04.0A.schmitt (RW bit 2): Schmitt trigger of the input on */
 #define MEM_DRAM_DQ1_PAD_SCHMITT_REG   MEM_DRAM_DQ1_PAD_REG
 #define MEM_DRAM_DQ1_PAD_SCHMITT_MASK  0x04u
 #define MEM_DRAM_DQ1_PAD_SCHMITT_SHIFT 2
@@ -5879,7 +6095,7 @@
 #define MEM_DRAM_DQ1_PAD_SCHMITT_WR_OK 1
 #define MEM_DRAM_DQ1_PAD_SCHMITT_KEEP  0xFBu
 #define MEM_DRAM_DQ1_PAD_SCHMITT_FIXED 0x00u
-/* P04.0A.drive2 (RW bit 1): drive2 */
+/* P04.0A.drive2 (RW bit 1): second output driver: 1 = on, for a strong drive */
 #define MEM_DRAM_DQ1_PAD_DRIVE2_REG   MEM_DRAM_DQ1_PAD_REG
 #define MEM_DRAM_DQ1_PAD_DRIVE2_MASK  0x02u
 #define MEM_DRAM_DQ1_PAD_DRIVE2_SHIFT 1
@@ -5887,7 +6103,7 @@
 #define MEM_DRAM_DQ1_PAD_DRIVE2_WR_OK 1
 #define MEM_DRAM_DQ1_PAD_DRIVE2_KEEP  0xFDu
 #define MEM_DRAM_DQ1_PAD_DRIVE2_FIXED 0x00u
-/* P04.0A.drive1 (RW bit 0): drive1 */
+/* P04.0A.drive1 (RW bit 0): output driver on */
 #define MEM_DRAM_DQ1_PAD_DRIVE1_REG   MEM_DRAM_DQ1_PAD_REG
 #define MEM_DRAM_DQ1_PAD_DRIVE1_MASK  0x01u
 #define MEM_DRAM_DQ1_PAD_DRIVE1_SHIFT 0
@@ -5902,7 +6118,7 @@
 #define MEM_DRAM_DQ1_DRIVE_NOWR_MASK   0x00u
 #define MEM_DRAM_DQ1_DRIVE_W1C_MASK    0x00u
 #define MEM_DRAM_DQ1_DRIVE_FIXED       0x00u
-/* P04.0B.p (RW bits 7:6): p */
+/* P04.0B.p (RW bits 7:6): drive of the high side, 0 weakest to 3 */
 #define MEM_DRAM_DQ1_DRIVE_P_REG   MEM_DRAM_DQ1_DRIVE_REG
 #define MEM_DRAM_DQ1_DRIVE_P_MASK  0xC0u
 #define MEM_DRAM_DQ1_DRIVE_P_SHIFT 6
@@ -5910,7 +6126,7 @@
 #define MEM_DRAM_DQ1_DRIVE_P_WR_OK 1
 #define MEM_DRAM_DQ1_DRIVE_P_KEEP  0x3Fu
 #define MEM_DRAM_DQ1_DRIVE_P_FIXED 0x00u
-/* P04.0B.n (RW bits 5:4): n */
+/* P04.0B.n (RW bits 5:4): drive of the low side, 0 weakest to 3 */
 #define MEM_DRAM_DQ1_DRIVE_N_REG   MEM_DRAM_DQ1_DRIVE_REG
 #define MEM_DRAM_DQ1_DRIVE_N_MASK  0x30u
 #define MEM_DRAM_DQ1_DRIVE_N_SHIFT 4
@@ -5918,7 +6134,7 @@
 #define MEM_DRAM_DQ1_DRIVE_N_WR_OK 1
 #define MEM_DRAM_DQ1_DRIVE_N_KEEP  0xCFu
 #define MEM_DRAM_DQ1_DRIVE_N_FIXED 0x00u
-/* P04.0B.term_p (RW bits 3:2): term_p */
+/* P04.0B.term_p (RW bits 3:2): terminator towards the supply: coarse code */
 #define MEM_DRAM_DQ1_DRIVE_TERM_P_REG   MEM_DRAM_DQ1_DRIVE_REG
 #define MEM_DRAM_DQ1_DRIVE_TERM_P_MASK  0x0Cu
 #define MEM_DRAM_DQ1_DRIVE_TERM_P_SHIFT 2
@@ -5926,7 +6142,7 @@
 #define MEM_DRAM_DQ1_DRIVE_TERM_P_WR_OK 1
 #define MEM_DRAM_DQ1_DRIVE_TERM_P_KEEP  0xF3u
 #define MEM_DRAM_DQ1_DRIVE_TERM_P_FIXED 0x00u
-/* P04.0B.term_n (RW bits 1:0): term_n */
+/* P04.0B.term_n (RW bits 1:0): terminator towards ground: coarse code */
 #define MEM_DRAM_DQ1_DRIVE_TERM_N_REG   MEM_DRAM_DQ1_DRIVE_REG
 #define MEM_DRAM_DQ1_DRIVE_TERM_N_MASK  0x03u
 #define MEM_DRAM_DQ1_DRIVE_TERM_N_SHIFT 0
@@ -5941,7 +6157,7 @@
 #define MEM_DRAM_PAD2_NOWR_MASK   0x00u
 #define MEM_DRAM_PAD2_W1C_MASK    0x00u
 #define MEM_DRAM_PAD2_FIXED       0x00u
-/* P04.10.debug (RW bit 7): debug */
+/* P04.10.debug (RW bit 7): not known; the databases call the bit reserved */
 #define MEM_DRAM_PAD2_DEBUG_REG   MEM_DRAM_PAD2_REG
 #define MEM_DRAM_PAD2_DEBUG_MASK  0x80u
 #define MEM_DRAM_PAD2_DEBUG_SHIFT 7
@@ -5949,7 +6165,7 @@
 #define MEM_DRAM_PAD2_DEBUG_WR_OK 1
 #define MEM_DRAM_PAD2_DEBUG_KEEP  0x7Fu
 #define MEM_DRAM_PAD2_DEBUG_FIXED 0x00u
-/* P04.10.spare (RW bit 6): spare */
+/* P04.10.spare (RW bit 6): spare bit: no function known */
 #define MEM_DRAM_PAD2_SPARE_REG   MEM_DRAM_PAD2_REG
 #define MEM_DRAM_PAD2_SPARE_MASK  0x40u
 #define MEM_DRAM_PAD2_SPARE_SHIFT 6
@@ -6012,7 +6228,10 @@
 #define MEM_DRAM_ROW_DELAY_NOWR_MASK   0x00u
 #define MEM_DRAM_ROW_DELAY_W1C_MASK    0x00u
 #define MEM_DRAM_ROW_DELAY_FIXED       0x00u
-/* P04.A1.dll (RW bit 7): dll */
+/*
+ * P04.A1.dll (RW bit 7): delay-locked loop of the memory chip: 1 = reset, sent with the next mode
+ * register write
+ */
 #define MEM_DRAM_ROW_DELAY_DLL_REG   MEM_DRAM_ROW_DELAY_REG
 #define MEM_DRAM_ROW_DELAY_DLL_MASK  0x80u
 #define MEM_DRAM_ROW_DELAY_DLL_SHIFT 7
@@ -6020,7 +6239,7 @@
 #define MEM_DRAM_ROW_DELAY_DLL_WR_OK 1
 #define MEM_DRAM_ROW_DELAY_DLL_KEEP  0x7Fu
 #define MEM_DRAM_ROW_DELAY_DLL_FIXED 0x00u
-/* P04.A1.spare (RW bit 6): spare */
+/* P04.A1.spare (RW bit 6): spare bit: no function known */
 #define MEM_DRAM_ROW_DELAY_SPARE_REG   MEM_DRAM_ROW_DELAY_REG
 #define MEM_DRAM_ROW_DELAY_SPARE_MASK  0x40u
 #define MEM_DRAM_ROW_DELAY_SPARE_SHIFT 6
@@ -6070,7 +6289,10 @@
 #define MEM_DRAM_MODE_CAS_CLK2   0x40u
 #define MEM_DRAM_MODE_CAS_CLK3   0x60u
 #define MEM_DRAM_MODE_CAS_CLK2_5 0xC0u
-/* P04.A2.interleave (RW bit 4): interleave */
+/*
+ * P04.A2.interleave (RW bit 4): burst order of the memory: 0 = one after the other, 1 =
+ * interleaved; the database says that only 0 works with plain SDRAM
+ */
 #define MEM_DRAM_MODE_INTERLEAVE_REG   MEM_DRAM_MODE_REG
 #define MEM_DRAM_MODE_INTERLEAVE_MASK  0x10u
 #define MEM_DRAM_MODE_INTERLEAVE_SHIFT 4
@@ -6091,7 +6313,10 @@
 #define MEM_DRAM_MODE_BURST_BURST4 0x04u
 #define MEM_DRAM_MODE_BURST_BURST8 0x06u
 #define MEM_DRAM_MODE_BURST_PAGE   0x0Eu
-/* P04.A2.send (RW bit 0): send */
+/*
+ * P04.A2.send (RW bit 0): register of the memory written by hand: 0 = mode register, 1 = extended
+ * mode register
+ */
 #define MEM_DRAM_MODE_SEND_REG   MEM_DRAM_MODE_REG
 #define MEM_DRAM_MODE_SEND_MASK  0x01u
 #define MEM_DRAM_MODE_SEND_SHIFT 0
@@ -6121,7 +6346,7 @@
 #define MEM_DRAM_CTRL_NOWR_MASK   0x00u
 #define MEM_DRAM_CTRL_W1C_MASK    0x00u
 #define MEM_DRAM_CTRL_FIXED       0x00u
-/* P04.A4.close_all (RW bit 7): close_all */
+/* P04.A4.close_all (RW bit 7): address line that closes all banks: 0 = A8, 1 = A10 */
 #define MEM_DRAM_CTRL_CLOSE_ALL_REG   MEM_DRAM_CTRL_REG
 #define MEM_DRAM_CTRL_CLOSE_ALL_MASK  0x80u
 #define MEM_DRAM_CTRL_CLOSE_ALL_SHIFT 7
@@ -6129,7 +6354,7 @@
 #define MEM_DRAM_CTRL_CLOSE_ALL_WR_OK 1
 #define MEM_DRAM_CTRL_CLOSE_ALL_KEEP  0x7Fu
 #define MEM_DRAM_CTRL_CLOSE_ALL_FIXED 0x00u
-/* P04.A4.close_now (RW bit 6): close_now */
+/* P04.A4.close_now (RW bit 6): write 1 = close all banks now */
 #define MEM_DRAM_CTRL_CLOSE_NOW_REG   MEM_DRAM_CTRL_REG
 #define MEM_DRAM_CTRL_CLOSE_NOW_MASK  0x40u
 #define MEM_DRAM_CTRL_CLOSE_NOW_SHIFT 6
@@ -6137,7 +6362,7 @@
 #define MEM_DRAM_CTRL_CLOSE_NOW_WR_OK 1
 #define MEM_DRAM_CTRL_CLOSE_NOW_KEEP  0xBFu
 #define MEM_DRAM_CTRL_CLOSE_NOW_FIXED 0x00u
-/* P04.A4.columns (RW bit 5): columns */
+/* P04.A4.columns (RW bit 5): columns of a bank: 0 = 256, 1 = 512 */
 #define MEM_DRAM_CTRL_COLUMNS_REG   MEM_DRAM_CTRL_REG
 #define MEM_DRAM_CTRL_COLUMNS_MASK  0x20u
 #define MEM_DRAM_CTRL_COLUMNS_SHIFT 5
@@ -6145,7 +6370,7 @@
 #define MEM_DRAM_CTRL_COLUMNS_WR_OK 1
 #define MEM_DRAM_CTRL_COLUMNS_KEEP  0xDFu
 #define MEM_DRAM_CTRL_COLUMNS_FIXED 0x00u
-/* P04.A4.reset (RW bit 4): reset */
+/* P04.A4.reset (RW bit 4): memory controller: 1 = held in reset */
 #define MEM_DRAM_CTRL_RESET_REG   MEM_DRAM_CTRL_REG
 #define MEM_DRAM_CTRL_RESET_MASK  0x10u
 #define MEM_DRAM_CTRL_RESET_SHIFT 4
@@ -6170,7 +6395,10 @@
 #define MEM_DRAM_TYPE_NOWR_MASK   0x10u
 #define MEM_DRAM_TYPE_W1C_MASK    0x00u
 #define MEM_DRAM_TYPE_FIXED       0x00u
-/* P04.A5.size (RW bits 7:6): size */
+/*
+ * P04.A5.size (RW bits 7:6): size of the memory: 0 = 1M x 16 (SDRAM), 1 = 4M x 16 (DDR), 2 = two of
+ * 4M x 16 (DDR)
+ */
 #define MEM_DRAM_TYPE_SIZE_REG   MEM_DRAM_TYPE_REG
 #define MEM_DRAM_TYPE_SIZE_MASK  0xC0u
 #define MEM_DRAM_TYPE_SIZE_SHIFT 6
@@ -6178,7 +6406,7 @@
 #define MEM_DRAM_TYPE_SIZE_WR_OK 1
 #define MEM_DRAM_TYPE_SIZE_KEEP  0x2Fu
 #define MEM_DRAM_TYPE_SIZE_FIXED 0x00u
-/* P04.A5.banks (RW bit 5): banks */
+/* P04.A5.banks (RW bit 5): banks of the memory: 0 = four, 1 = two */
 #define MEM_DRAM_TYPE_BANKS_REG   MEM_DRAM_TYPE_REG
 #define MEM_DRAM_TYPE_BANKS_MASK  0x20u
 #define MEM_DRAM_TYPE_BANKS_SHIFT 5
@@ -6186,12 +6414,12 @@
 #define MEM_DRAM_TYPE_BANKS_WR_OK 1
 #define MEM_DRAM_TYPE_BANKS_KEEP  0xCFu
 #define MEM_DRAM_TYPE_BANKS_FIXED 0x00u
-/* P04.A5.hung (RO bit 4): hung */
+/* P04.A5.hung (RO bit 4): arbiter was stuck and has been started again */
 #define MEM_DRAM_TYPE_HUNG_REG   MEM_DRAM_TYPE_REG
 #define MEM_DRAM_TYPE_HUNG_MASK  0x10u
 #define MEM_DRAM_TYPE_HUNG_SHIFT 4
 #define MEM_DRAM_TYPE_HUNG_WIDTH 1
-/* P04.A5.hung_en (RW bit 3): hung_en */
+/* P04.A5.hung_en (RW bit 3): stuck arbiter is started again by the chip */
 #define MEM_DRAM_TYPE_HUNG_EN_REG   MEM_DRAM_TYPE_REG
 #define MEM_DRAM_TYPE_HUNG_EN_MASK  0x08u
 #define MEM_DRAM_TYPE_HUNG_EN_SHIFT 3
@@ -6232,7 +6460,7 @@
 #define MEM_DRAM_CKE_SDR_WR_OK 1
 #define MEM_DRAM_CKE_SDR_KEEP  0x7Fu
 #define MEM_DRAM_CKE_SDR_FIXED 0x00u
-/* P04.A6.spare (RW bits 6:3): spare */
+/* P04.A6.spare (RW bits 6:3): spare bits: no function known */
 #define MEM_DRAM_CKE_SPARE_REG   MEM_DRAM_CKE_REG
 #define MEM_DRAM_CKE_SPARE_MASK  0x78u
 #define MEM_DRAM_CKE_SPARE_SHIFT 3
@@ -6240,7 +6468,10 @@
 #define MEM_DRAM_CKE_SPARE_WR_OK 1
 #define MEM_DRAM_CKE_SPARE_KEEP  0x87u
 #define MEM_DRAM_CKE_SPARE_FIXED 0x00u
-/* P04.A6.auto_off (RW bit 2): auto_off */
+/*
+ * P04.A6.auto_off (RW bit 2): clock enable of the memory switched off by the chip while nothing is
+ * read or written
+ */
 #define MEM_DRAM_CKE_AUTO_OFF_REG   MEM_DRAM_CKE_REG
 #define MEM_DRAM_CKE_AUTO_OFF_MASK  0x04u
 #define MEM_DRAM_CKE_AUTO_OFF_SHIFT 2
@@ -6248,7 +6479,7 @@
 #define MEM_DRAM_CKE_AUTO_OFF_WR_OK 1
 #define MEM_DRAM_CKE_AUTO_OFF_KEEP  0xFBu
 #define MEM_DRAM_CKE_AUTO_OFF_FIXED 0x00u
-/* P04.A6.low (RW bit 1): low */
+/* P04.A6.low (RW bit 1): clock enable of the memory held low, for its power-down */
 #define MEM_DRAM_CKE_LOW_REG   MEM_DRAM_CKE_REG
 #define MEM_DRAM_CKE_LOW_MASK  0x02u
 #define MEM_DRAM_CKE_LOW_SHIFT 1
@@ -6256,7 +6487,7 @@
 #define MEM_DRAM_CKE_LOW_WR_OK 1
 #define MEM_DRAM_CKE_LOW_KEEP  0xFDu
 #define MEM_DRAM_CKE_LOW_FIXED 0x00u
-/* P04.A6.high (RW bit 0): high */
+/* P04.A6.high (RW bit 0): clock enable of the memory held high, for tests */
 #define MEM_DRAM_CKE_HIGH_REG   MEM_DRAM_CKE_REG
 #define MEM_DRAM_CKE_HIGH_MASK  0x01u
 #define MEM_DRAM_CKE_HIGH_SHIFT 0
@@ -6286,7 +6517,7 @@
 #define MEM_DRAM_CLK_ALIGN_NOWR_MASK   0x7Fu
 #define MEM_DRAM_CLK_ALIGN_W1C_MASK    0x00u
 #define MEM_DRAM_CLK_ALIGN_FIXED       0x00u
-/* P04.A8.reset (RW bit 7): reset */
+/* P04.A8.reset (RW bit 7): dividers behind the memory PLL: 1 = held in reset */
 #define MEM_DRAM_CLK_ALIGN_RESET_REG   MEM_DRAM_CLK_ALIGN_REG
 #define MEM_DRAM_CLK_ALIGN_RESET_MASK  0x80u
 #define MEM_DRAM_CLK_ALIGN_RESET_SHIFT 7
@@ -6296,7 +6527,7 @@
 #define MEM_DRAM_CLK_ALIGN_RESET_FIXED 0x00u
 #define MEM_DRAM_CLK_ALIGN_RESET_RUN   0x00u
 #define MEM_DRAM_CLK_ALIGN_RESET_RESET 0x80u
-/* P04.A8.rsv6_0 (RSV bits 6:0): rsv6_0 */
+/* P04.A8.rsv6_0 (RSV bits 6:0): reserved */
 #define MEM_DRAM_CLK_ALIGN_RSV6_0_REG   MEM_DRAM_CLK_ALIGN_REG
 #define MEM_DRAM_CLK_ALIGN_RSV6_0_MASK  0x7Fu
 #define MEM_DRAM_CLK_ALIGN_RSV6_0_SHIFT 0
@@ -6376,7 +6607,7 @@
 #define MEM_DRAM_SLOTS_OD_READ_NOWR_MASK   0x00u
 #define MEM_DRAM_SLOTS_OD_READ_W1C_MASK    0x00u
 #define MEM_DRAM_SLOTS_OD_READ_FIXED       0x00u
-/* P04.B0.slots (RW4 bits 7:0): slots */
+/* P04.B0.slots (RW4 bits 7:0): one bit per slot of the round, set = the slot is this reader's */
 #define MEM_DRAM_SLOTS_OD_READ_SLOTS_REG   MEM_DRAM_SLOTS_OD_READ_REG
 #define MEM_DRAM_SLOTS_OD_READ_SLOTS_MASK  0xFFu
 #define MEM_DRAM_SLOTS_OD_READ_SLOTS_SHIFT 0
@@ -6391,7 +6622,7 @@
 #define MEM_DRAM_SLOTS_OD_WRITE_NOWR_MASK   0x00u
 #define MEM_DRAM_SLOTS_OD_WRITE_W1C_MASK    0x00u
 #define MEM_DRAM_SLOTS_OD_WRITE_FIXED       0x00u
-/* P04.B1.slots (RW4 bits 7:0): slots */
+/* P04.B1.slots (RW4 bits 7:0): one bit per slot of the round, set = the slot is this reader's */
 #define MEM_DRAM_SLOTS_OD_WRITE_SLOTS_REG   MEM_DRAM_SLOTS_OD_WRITE_REG
 #define MEM_DRAM_SLOTS_OD_WRITE_SLOTS_MASK  0xFFu
 #define MEM_DRAM_SLOTS_OD_WRITE_SLOTS_SHIFT 0
@@ -6406,7 +6637,7 @@
 #define MEM_DRAM_STATUS_NOWR_MASK   0xFFu
 #define MEM_DRAM_STATUS_W1C_MASK    0x00u
 #define MEM_DRAM_STATUS_FIXED       0x00u
-/* P04.B5.rsv7_1 (RSV bits 7:1): rsv7_1 */
+/* P04.B5.rsv7_1 (RSV bits 7:1): reserved */
 #define MEM_DRAM_STATUS_RSV7_1_REG   MEM_DRAM_STATUS_REG
 #define MEM_DRAM_STATUS_RSV7_1_MASK  0xFEu
 #define MEM_DRAM_STATUS_RSV7_1_SHIFT 1
@@ -6426,7 +6657,7 @@
 #define MEM_DRAM_POWER_NOWR_MASK   0x47u
 #define MEM_DRAM_POWER_W1C_MASK    0x00u
 #define MEM_DRAM_POWER_FIXED       0x00u
-/* P04.B7.sleep (RW bit 7): sleep */
+/* P04.B7.sleep (RW bit 7): memory sent into its power-down with closed banks */
 #define MEM_DRAM_POWER_SLEEP_REG   MEM_DRAM_POWER_REG
 #define MEM_DRAM_POWER_SLEEP_MASK  0x80u
 #define MEM_DRAM_POWER_SLEEP_SHIFT 7
@@ -6434,7 +6665,7 @@
 #define MEM_DRAM_POWER_SLEEP_WR_OK 1
 #define MEM_DRAM_POWER_SLEEP_KEEP  0x38u
 #define MEM_DRAM_POWER_SLEEP_FIXED 0x00u
-/* P04.B7.sleeping (RO bit 6): sleeping */
+/* P04.B7.sleeping (RO bit 6): memory is in its power-down */
 #define MEM_DRAM_POWER_SLEEPING_REG   MEM_DRAM_POWER_REG
 #define MEM_DRAM_POWER_SLEEPING_MASK  0x40u
 #define MEM_DRAM_POWER_SLEEPING_SHIFT 6
@@ -6453,7 +6684,7 @@
 #define MEM_DRAM_POWER_KIND_PRECHARGE    0x00u
 #define MEM_DRAM_POWER_KIND_DEEP         0x20u
 #define MEM_DRAM_POWER_KIND_SELF_REFRESH 0x30u
-/* P04.B7.cke_high (RW bit 3): cke_high */
+/* P04.B7.cke_high (RW bit 3): clock enable of the memory held high */
 #define MEM_DRAM_POWER_CKE_HIGH_REG   MEM_DRAM_POWER_REG
 #define MEM_DRAM_POWER_CKE_HIGH_MASK  0x08u
 #define MEM_DRAM_POWER_CKE_HIGH_SHIFT 3
@@ -6461,7 +6692,7 @@
 #define MEM_DRAM_POWER_CKE_HIGH_WR_OK 1
 #define MEM_DRAM_POWER_CKE_HIGH_KEEP  0xB0u
 #define MEM_DRAM_POWER_CKE_HIGH_FIXED 0x00u
-/* P04.B7.rsv2_0 (RSV bits 2:0): rsv2_0 */
+/* P04.B7.rsv2_0 (RSV bits 2:0): reserved */
 #define MEM_DRAM_POWER_RSV2_0_REG   MEM_DRAM_POWER_REG
 #define MEM_DRAM_POWER_RSV2_0_MASK  0x07u
 #define MEM_DRAM_POWER_RSV2_0_SHIFT 0
@@ -6473,12 +6704,12 @@
 #define MEM_DRAM_PORT_ADDR_H_NOWR_MASK   0x80u
 #define MEM_DRAM_PORT_ADDR_H_W1C_MASK    0x00u
 #define MEM_DRAM_PORT_ADDR_H_FIXED       0x00u
-/* P04.B8.rsv7 (RSV bit 7): rsv7 */
+/* P04.B8.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_PORT_ADDR_H_RSV7_REG   MEM_DRAM_PORT_ADDR_H_REG
 #define MEM_DRAM_PORT_ADDR_H_RSV7_MASK  0x80u
 #define MEM_DRAM_PORT_ADDR_H_RSV7_SHIFT 7
 #define MEM_DRAM_PORT_ADDR_H_RSV7_WIDTH 1
-/* P04.B8.addr (RW bits 6:0): addr */
+/* P04.B8.addr (RW bits 6:0): address of the test port, bits 22:16; row */
 #define MEM_DRAM_PORT_ADDR_H_ADDR_REG   MEM_DRAM_PORT_ADDR_H_REG
 #define MEM_DRAM_PORT_ADDR_H_ADDR_MASK  0x7Fu
 #define MEM_DRAM_PORT_ADDR_H_ADDR_SHIFT 0
@@ -6493,7 +6724,10 @@
 #define MEM_DRAM_PORT_ADDR_M_NOWR_MASK   0x00u
 #define MEM_DRAM_PORT_ADDR_M_W1C_MASK    0x00u
 #define MEM_DRAM_PORT_ADDR_M_FIXED       0x00u
-/* P04.B9.addr (RW bits 7:0): addr */
+/*
+ * P04.B9.addr (RW bits 7:0): address of the test port, bits 15:8; row and bank, with 512 columns
+ * also column bit 8
+ */
 #define MEM_DRAM_PORT_ADDR_M_ADDR_REG   MEM_DRAM_PORT_ADDR_M_REG
 #define MEM_DRAM_PORT_ADDR_M_ADDR_MASK  0xFFu
 #define MEM_DRAM_PORT_ADDR_M_ADDR_SHIFT 0
@@ -6508,7 +6742,7 @@
 #define MEM_DRAM_PORT_ADDR_L_NOWR_MASK   0x00u
 #define MEM_DRAM_PORT_ADDR_L_W1C_MASK    0x00u
 #define MEM_DRAM_PORT_ADDR_L_FIXED       0x00u
-/* P04.BA.addr (RW bits 7:0): addr */
+/* P04.BA.addr (RW bits 7:0): address of the test port, bits 7:0; column */
 #define MEM_DRAM_PORT_ADDR_L_ADDR_REG   MEM_DRAM_PORT_ADDR_L_REG
 #define MEM_DRAM_PORT_ADDR_L_ADDR_MASK  0xFFu
 #define MEM_DRAM_PORT_ADDR_L_ADDR_SHIFT 0
@@ -6534,7 +6768,7 @@
 #define MEM_DRAM_PORT_CMD_CMD_NONE  0x00u
 #define MEM_DRAM_PORT_CMD_CMD_WRITE 0x80u
 #define MEM_DRAM_PORT_CMD_CMD_READ  0xA0u
-/* P04.BB.index (RW bits 4:0): index */
+/* P04.BB.index (RW bits 4:0): byte of the 32-byte buffer that the next access reaches */
 #define MEM_DRAM_PORT_CMD_INDEX_REG   MEM_DRAM_PORT_CMD_REG
 #define MEM_DRAM_PORT_CMD_INDEX_MASK  0x1Fu
 #define MEM_DRAM_PORT_CMD_INDEX_SHIFT 0
@@ -6549,7 +6783,7 @@
 #define MEM_DRAM_PORT_DATA_NOWR_MASK   0x00u
 #define MEM_DRAM_PORT_DATA_W1C_MASK    0x00u
 #define MEM_DRAM_PORT_DATA_FIXED       0x00u
-/* P04.BC.data (RW bits 7:0): data */
+/* P04.BC.data (RW bits 7:0): byte of the 32-byte buffer, lowest address first */
 #define MEM_DRAM_PORT_DATA_DATA_REG   MEM_DRAM_PORT_DATA_REG
 #define MEM_DRAM_PORT_DATA_DATA_MASK  0xFFu
 #define MEM_DRAM_PORT_DATA_DATA_SHIFT 0
@@ -6564,7 +6798,7 @@
 #define MEM_DRAM_PORT_LEN_NOWR_MASK   0x00u
 #define MEM_DRAM_PORT_LEN_W1C_MASK    0x00u
 #define MEM_DRAM_PORT_LEN_FIXED       0x00u
-/* P04.BD.online (RW bit 7): online */
+/* P04.BD.online (RW bit 7): test of the memory while it is in use */
 #define MEM_DRAM_PORT_LEN_ONLINE_REG   MEM_DRAM_PORT_LEN_REG
 #define MEM_DRAM_PORT_LEN_ONLINE_MASK  0x80u
 #define MEM_DRAM_PORT_LEN_ONLINE_SHIFT 7
@@ -6587,7 +6821,7 @@
 #define MEM_DRAM_PHASE_LOAD_NOWR_MASK   0x80u
 #define MEM_DRAM_PHASE_LOAD_W1C_MASK    0x00u
 #define MEM_DRAM_PHASE_LOAD_FIXED       0x00u
-/* P04.BE.rsv7 (RSV bit 7): rsv7 */
+/* P04.BE.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_PHASE_LOAD_RSV7_REG   MEM_DRAM_PHASE_LOAD_REG
 #define MEM_DRAM_PHASE_LOAD_RSV7_MASK  0x80u
 #define MEM_DRAM_PHASE_LOAD_RSV7_SHIFT 7
@@ -6612,7 +6846,10 @@
 #define MEM_DRAM_PHASE_LOAD_WRITE_IDLE_FIXED 0x00u
 #define MEM_DRAM_PHASE_LOAD_WRITE_IDLE_OFF   0x00u
 #define MEM_DRAM_PHASE_LOAD_WRITE_IDLE_ON    0x20u
-/* P04.BE.cal_sel (RW bit 4): cal_sel */
+/*
+ * P04.BE.cal_sel (RW bit 4): what the measure of the read delay lines waits for: 0 = a write to the
+ * memory, 1 = the display's blanking
+ */
 #define MEM_DRAM_PHASE_LOAD_CAL_SEL_REG   MEM_DRAM_PHASE_LOAD_REG
 #define MEM_DRAM_PHASE_LOAD_CAL_SEL_MASK  0x10u
 #define MEM_DRAM_PHASE_LOAD_CAL_SEL_SHIFT 4
@@ -6620,7 +6857,7 @@
 #define MEM_DRAM_PHASE_LOAD_CAL_SEL_WR_OK 1
 #define MEM_DRAM_PHASE_LOAD_CAL_SEL_KEEP  0x6Fu
 #define MEM_DRAM_PHASE_LOAD_CAL_SEL_FIXED 0x00u
-/* P04.BE.cal_wait (RW bit 3): cal_wait */
+/* P04.BE.cal_wait (RW bit 3): measure of the read delay lines waits for that event */
 #define MEM_DRAM_PHASE_LOAD_CAL_WAIT_REG   MEM_DRAM_PHASE_LOAD_REG
 #define MEM_DRAM_PHASE_LOAD_CAL_WAIT_MASK  0x08u
 #define MEM_DRAM_PHASE_LOAD_CAL_WAIT_SHIFT 3
@@ -6628,7 +6865,10 @@
 #define MEM_DRAM_PHASE_LOAD_CAL_WAIT_WR_OK 1
 #define MEM_DRAM_PHASE_LOAD_CAL_WAIT_KEEP  0x77u
 #define MEM_DRAM_PHASE_LOAD_CAL_WAIT_FIXED 0x00u
-/* P04.BE.cal (RW bit 2): cal */
+/*
+ * P04.BE.cal (RW bit 2): write 1 = measure the read delay lines; the chip clears the bit when it is
+ * done
+ */
 #define MEM_DRAM_PHASE_LOAD_CAL_REG   MEM_DRAM_PHASE_LOAD_REG
 #define MEM_DRAM_PHASE_LOAD_CAL_MASK  0x04u
 #define MEM_DRAM_PHASE_LOAD_CAL_SHIFT 2
@@ -6646,7 +6886,9 @@
 #define MEM_DRAM_PHASE_LOAD_HOLD_FIXED 0x00u
 #define MEM_DRAM_PHASE_LOAD_HOLD_OFF   0x00u
 #define MEM_DRAM_PHASE_LOAD_HOLD_ON    0x02u
-/* P04.BE.read_now (RW bit 0): read_now */
+/*
+ * P04.BE.read_now (RW bit 0): write 1 = take the prepared read delays over; the chip clears the bit
+ */
 #define MEM_DRAM_PHASE_LOAD_READ_NOW_REG   MEM_DRAM_PHASE_LOAD_REG
 #define MEM_DRAM_PHASE_LOAD_READ_NOW_MASK  0x01u
 #define MEM_DRAM_PHASE_LOAD_READ_NOW_SHIFT 0
@@ -6661,7 +6903,7 @@
 #define MEM_DRAM_CK_DELAY_NOWR_MASK   0x00u
 #define MEM_DRAM_CK_DELAY_W1C_MASK    0x00u
 #define MEM_DRAM_CK_DELAY_FIXED       0x00u
-/* P04.C1.delay (RW4 bits 7:0): delay */
+/* P04.C1.delay (RW4 bits 7:0): delay of the memory clock in steps of the delay line */
 #define MEM_DRAM_CK_DELAY_DELAY_REG   MEM_DRAM_CK_DELAY_REG
 #define MEM_DRAM_CK_DELAY_DELAY_MASK  0xFFu
 #define MEM_DRAM_CK_DELAY_DELAY_SHIFT 0
@@ -6712,12 +6954,15 @@
 #define MEM_DRAM_CK_CAL_NOWR_MASK   0xE3u
 #define MEM_DRAM_CK_CAL_W1C_MASK    0x00u
 #define MEM_DRAM_CK_CAL_FIXED       0x00u
-/* P04.CB.rsv7_5 (RSV bits 7:5): rsv7_5 */
+/* P04.CB.rsv7_5 (RSV bits 7:5): reserved */
 #define MEM_DRAM_CK_CAL_RSV7_5_REG   MEM_DRAM_CK_CAL_REG
 #define MEM_DRAM_CK_CAL_RSV7_5_MASK  0xE0u
 #define MEM_DRAM_CK_CAL_RSV7_5_SHIFT 5
 #define MEM_DRAM_CK_CAL_RSV7_5_WIDTH 3
-/* P04.CB.sel (RW bit 4): sel */
+/*
+ * P04.CB.sel (RW bit 4): what the measure of the clock delay line waits for: 0 = a data write to
+ * the memory, 1 = the display's blanking
+ */
 #define MEM_DRAM_CK_CAL_SEL_REG   MEM_DRAM_CK_CAL_REG
 #define MEM_DRAM_CK_CAL_SEL_MASK  0x10u
 #define MEM_DRAM_CK_CAL_SEL_SHIFT 4
@@ -6725,7 +6970,7 @@
 #define MEM_DRAM_CK_CAL_SEL_WR_OK 1
 #define MEM_DRAM_CK_CAL_SEL_KEEP  0x0Cu
 #define MEM_DRAM_CK_CAL_SEL_FIXED 0x00u
-/* P04.CB.wait (RW bit 3): wait */
+/* P04.CB.wait (RW bit 3): measure of the clock delay line waits for that event */
 #define MEM_DRAM_CK_CAL_WAIT_REG   MEM_DRAM_CK_CAL_REG
 #define MEM_DRAM_CK_CAL_WAIT_MASK  0x08u
 #define MEM_DRAM_CK_CAL_WAIT_SHIFT 3
@@ -6733,7 +6978,10 @@
 #define MEM_DRAM_CK_CAL_WAIT_WR_OK 1
 #define MEM_DRAM_CK_CAL_WAIT_KEEP  0x14u
 #define MEM_DRAM_CK_CAL_WAIT_FIXED 0x00u
-/* P04.CB.on (RW bit 2): on */
+/*
+ * P04.CB.on (RW bit 2): write 1 = measure the clock delay line; the chip clears the bit when it is
+ * done
+ */
 #define MEM_DRAM_CK_CAL_ON_REG   MEM_DRAM_CK_CAL_REG
 #define MEM_DRAM_CK_CAL_ON_MASK  0x04u
 #define MEM_DRAM_CK_CAL_ON_SHIFT 2
@@ -6743,7 +6991,7 @@
 #define MEM_DRAM_CK_CAL_ON_FIXED 0x00u
 #define MEM_DRAM_CK_CAL_ON_OFF   0x00u
 #define MEM_DRAM_CK_CAL_ON_ON    0x04u
-/* P04.CB.rsv1_0 (RSV bits 1:0): rsv1_0 */
+/* P04.CB.rsv1_0 (RSV bits 1:0): reserved */
 #define MEM_DRAM_CK_CAL_RSV1_0_REG   MEM_DRAM_CK_CAL_REG
 #define MEM_DRAM_CK_CAL_RSV1_0_MASK  0x03u
 #define MEM_DRAM_CK_CAL_RSV1_0_SHIFT 0
@@ -6755,12 +7003,12 @@
 #define MEM_DRAM_CK_STEPS_NOWR_MASK   0xFFu
 #define MEM_DRAM_CK_STEPS_W1C_MASK    0x00u
 #define MEM_DRAM_CK_STEPS_FIXED       0x00u
-/* P04.CC.rsv7 (RSV bit 7): rsv7 */
+/* P04.CC.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_CK_STEPS_RSV7_REG   MEM_DRAM_CK_STEPS_REG
 #define MEM_DRAM_CK_STEPS_RSV7_MASK  0x80u
 #define MEM_DRAM_CK_STEPS_RSV7_SHIFT 7
 #define MEM_DRAM_CK_STEPS_RSV7_WIDTH 1
-/* P04.CC.steps (RO bits 6:0): steps */
+/* P04.CC.steps (RO bits 6:0): steps of the clock delay line in half a memory clock */
 #define MEM_DRAM_CK_STEPS_STEPS_REG   MEM_DRAM_CK_STEPS_REG
 #define MEM_DRAM_CK_STEPS_STEPS_MASK  0x7Fu
 #define MEM_DRAM_CK_STEPS_STEPS_SHIFT 0
@@ -6772,12 +7020,12 @@
 #define MEM_DRAM_WR_DQS0_NOWR_MASK   0x80u
 #define MEM_DRAM_WR_DQS0_W1C_MASK    0x00u
 #define MEM_DRAM_WR_DQS0_FIXED       0x00u
-/* P04.CD.rsv7 (RSV bit 7): rsv7 */
+/* P04.CD.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_WR_DQS0_RSV7_REG   MEM_DRAM_WR_DQS0_REG
 #define MEM_DRAM_WR_DQS0_RSV7_MASK  0x80u
 #define MEM_DRAM_WR_DQS0_RSV7_SHIFT 7
 #define MEM_DRAM_WR_DQS0_RSV7_WIDTH 1
-/* P04.CD.delay (RW4 bits 6:0): delay */
+/* P04.CD.delay (RW4 bits 6:0): delay of the write strobe in steps of the delay line */
 #define MEM_DRAM_WR_DQS0_DELAY_REG   MEM_DRAM_WR_DQS0_REG
 #define MEM_DRAM_WR_DQS0_DELAY_MASK  0x7Fu
 #define MEM_DRAM_WR_DQS0_DELAY_SHIFT 0
@@ -6792,12 +7040,12 @@
 #define MEM_DRAM_WR_DQS1_NOWR_MASK   0x80u
 #define MEM_DRAM_WR_DQS1_W1C_MASK    0x00u
 #define MEM_DRAM_WR_DQS1_FIXED       0x00u
-/* P04.CE.rsv7 (RSV bit 7): rsv7 */
+/* P04.CE.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_WR_DQS1_RSV7_REG   MEM_DRAM_WR_DQS1_REG
 #define MEM_DRAM_WR_DQS1_RSV7_MASK  0x80u
 #define MEM_DRAM_WR_DQS1_RSV7_SHIFT 7
 #define MEM_DRAM_WR_DQS1_RSV7_WIDTH 1
-/* P04.CE.delay (RW4 bits 6:0): delay */
+/* P04.CE.delay (RW4 bits 6:0): delay of the write strobe in steps of the delay line */
 #define MEM_DRAM_WR_DQS1_DELAY_REG   MEM_DRAM_WR_DQS1_REG
 #define MEM_DRAM_WR_DQS1_DELAY_MASK  0x7Fu
 #define MEM_DRAM_WR_DQS1_DELAY_SHIFT 0
@@ -6812,12 +7060,12 @@
 #define MEM_DRAM_RD_GATE_NOWR_MASK   0x80u
 #define MEM_DRAM_RD_GATE_W1C_MASK    0x00u
 #define MEM_DRAM_RD_GATE_FIXED       0x00u
-/* P04.CF.rsv7 (RSV bit 7): rsv7 */
+/* P04.CF.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_RD_GATE_RSV7_REG   MEM_DRAM_RD_GATE_REG
 #define MEM_DRAM_RD_GATE_RSV7_MASK  0x80u
 #define MEM_DRAM_RD_GATE_RSV7_SHIFT 7
 #define MEM_DRAM_RD_GATE_RSV7_WIDTH 1
-/* P04.CF.delay (RW4 bits 6:0): delay */
+/* P04.CF.delay (RW4 bits 6:0): delay of the read strobe's window in steps of the delay line */
 #define MEM_DRAM_RD_GATE_DELAY_REG   MEM_DRAM_RD_GATE_REG
 #define MEM_DRAM_RD_GATE_DELAY_MASK  0x7Fu
 #define MEM_DRAM_RD_GATE_DELAY_SHIFT 0
@@ -6832,12 +7080,12 @@
 #define MEM_DRAM_RD_DQS0_RISE_NOWR_MASK   0x80u
 #define MEM_DRAM_RD_DQS0_RISE_W1C_MASK    0x00u
 #define MEM_DRAM_RD_DQS0_RISE_FIXED       0x00u
-/* P04.D0.rsv7 (RSV bit 7): rsv7 */
+/* P04.D0.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_RD_DQS0_RISE_RSV7_REG   MEM_DRAM_RD_DQS0_RISE_REG
 #define MEM_DRAM_RD_DQS0_RISE_RSV7_MASK  0x80u
 #define MEM_DRAM_RD_DQS0_RISE_RSV7_SHIFT 7
 #define MEM_DRAM_RD_DQS0_RISE_RSV7_WIDTH 1
-/* P04.D0.delay (RW4 bits 6:0): delay */
+/* P04.D0.delay (RW4 bits 6:0): delay of the read strobe in steps of the delay line */
 #define MEM_DRAM_RD_DQS0_RISE_DELAY_REG   MEM_DRAM_RD_DQS0_RISE_REG
 #define MEM_DRAM_RD_DQS0_RISE_DELAY_MASK  0x7Fu
 #define MEM_DRAM_RD_DQS0_RISE_DELAY_SHIFT 0
@@ -6852,12 +7100,12 @@
 #define MEM_DRAM_RD_DQS0_FALL_NOWR_MASK   0x80u
 #define MEM_DRAM_RD_DQS0_FALL_W1C_MASK    0x00u
 #define MEM_DRAM_RD_DQS0_FALL_FIXED       0x00u
-/* P04.D1.rsv7 (RSV bit 7): rsv7 */
+/* P04.D1.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_RD_DQS0_FALL_RSV7_REG   MEM_DRAM_RD_DQS0_FALL_REG
 #define MEM_DRAM_RD_DQS0_FALL_RSV7_MASK  0x80u
 #define MEM_DRAM_RD_DQS0_FALL_RSV7_SHIFT 7
 #define MEM_DRAM_RD_DQS0_FALL_RSV7_WIDTH 1
-/* P04.D1.delay (RW4 bits 6:0): delay */
+/* P04.D1.delay (RW4 bits 6:0): delay of the read strobe in steps of the delay line */
 #define MEM_DRAM_RD_DQS0_FALL_DELAY_REG   MEM_DRAM_RD_DQS0_FALL_REG
 #define MEM_DRAM_RD_DQS0_FALL_DELAY_MASK  0x7Fu
 #define MEM_DRAM_RD_DQS0_FALL_DELAY_SHIFT 0
@@ -6872,12 +7120,12 @@
 #define MEM_DRAM_RD_DQS1_RISE_NOWR_MASK   0x80u
 #define MEM_DRAM_RD_DQS1_RISE_W1C_MASK    0x00u
 #define MEM_DRAM_RD_DQS1_RISE_FIXED       0x00u
-/* P04.D2.rsv7 (RSV bit 7): rsv7 */
+/* P04.D2.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_RD_DQS1_RISE_RSV7_REG   MEM_DRAM_RD_DQS1_RISE_REG
 #define MEM_DRAM_RD_DQS1_RISE_RSV7_MASK  0x80u
 #define MEM_DRAM_RD_DQS1_RISE_RSV7_SHIFT 7
 #define MEM_DRAM_RD_DQS1_RISE_RSV7_WIDTH 1
-/* P04.D2.delay (RW4 bits 6:0): delay */
+/* P04.D2.delay (RW4 bits 6:0): delay of the read strobe in steps of the delay line */
 #define MEM_DRAM_RD_DQS1_RISE_DELAY_REG   MEM_DRAM_RD_DQS1_RISE_REG
 #define MEM_DRAM_RD_DQS1_RISE_DELAY_MASK  0x7Fu
 #define MEM_DRAM_RD_DQS1_RISE_DELAY_SHIFT 0
@@ -6892,12 +7140,12 @@
 #define MEM_DRAM_RD_DQS1_FALL_NOWR_MASK   0x80u
 #define MEM_DRAM_RD_DQS1_FALL_W1C_MASK    0x00u
 #define MEM_DRAM_RD_DQS1_FALL_FIXED       0x00u
-/* P04.D3.rsv7 (RSV bit 7): rsv7 */
+/* P04.D3.rsv7 (RSV bit 7): reserved */
 #define MEM_DRAM_RD_DQS1_FALL_RSV7_REG   MEM_DRAM_RD_DQS1_FALL_REG
 #define MEM_DRAM_RD_DQS1_FALL_RSV7_MASK  0x80u
 #define MEM_DRAM_RD_DQS1_FALL_RSV7_SHIFT 7
 #define MEM_DRAM_RD_DQS1_FALL_RSV7_WIDTH 1
-/* P04.D3.delay (RW4 bits 6:0): delay */
+/* P04.D3.delay (RW4 bits 6:0): delay of the read strobe in steps of the delay line */
 #define MEM_DRAM_RD_DQS1_FALL_DELAY_REG   MEM_DRAM_RD_DQS1_FALL_REG
 #define MEM_DRAM_RD_DQS1_FALL_DELAY_MASK  0x7Fu
 #define MEM_DRAM_RD_DQS1_FALL_DELAY_SHIFT 0
@@ -6912,7 +7160,7 @@
 #define MEM_DRAM_RD_RISE_CAL_NOWR_MASK   0x00u
 #define MEM_DRAM_RD_RISE_CAL_W1C_MASK    0x00u
 #define MEM_DRAM_RD_RISE_CAL_FIXED       0x00u
-/* P04.D9.on (RW bit 7): on */
+/* P04.D9.on (RW bit 7): write 1 = measure the delay line */
 #define MEM_DRAM_RD_RISE_CAL_ON_REG   MEM_DRAM_RD_RISE_CAL_REG
 #define MEM_DRAM_RD_RISE_CAL_ON_MASK  0x80u
 #define MEM_DRAM_RD_RISE_CAL_ON_SHIFT 7
@@ -6933,7 +7181,7 @@
 #define MEM_DRAM_RD_RISE_CAL_HOLD_WR_OK 1
 #define MEM_DRAM_RD_RISE_CAL_HOLD_KEEP  0x8Fu
 #define MEM_DRAM_RD_RISE_CAL_HOLD_FIXED 0x00u
-/* P04.D9.fast (RW bit 3): fast */
+/* P04.D9.fast (RW bit 3): faster measure */
 #define MEM_DRAM_RD_RISE_CAL_FAST_REG   MEM_DRAM_RD_RISE_CAL_REG
 #define MEM_DRAM_RD_RISE_CAL_FAST_MASK  0x08u
 #define MEM_DRAM_RD_RISE_CAL_FAST_SHIFT 3
@@ -6941,7 +7189,7 @@
 #define MEM_DRAM_RD_RISE_CAL_FAST_WR_OK 1
 #define MEM_DRAM_RD_RISE_CAL_FAST_KEEP  0xF7u
 #define MEM_DRAM_RD_RISE_CAL_FAST_FIXED 0x00u
-/* P04.D9.range (RW bits 2:0): range */
+/* P04.D9.range (RW bits 2:0): how far the faster measure jumps, a code without a known scale */
 #define MEM_DRAM_RD_RISE_CAL_RANGE_REG   MEM_DRAM_RD_RISE_CAL_REG
 #define MEM_DRAM_RD_RISE_CAL_RANGE_MASK  0x07u
 #define MEM_DRAM_RD_RISE_CAL_RANGE_SHIFT 0
@@ -6956,12 +7204,12 @@
 #define MEM_DRAM_RD_RISE_STEPS_NOWR_MASK   0xFFu
 #define MEM_DRAM_RD_RISE_STEPS_W1C_MASK    0x00u
 #define MEM_DRAM_RD_RISE_STEPS_FIXED       0x00u
-/* P04.DA.done (RO bit 7): done */
+/* P04.DA.done (RO bit 7): measure finished */
 #define MEM_DRAM_RD_RISE_STEPS_DONE_REG   MEM_DRAM_RD_RISE_STEPS_REG
 #define MEM_DRAM_RD_RISE_STEPS_DONE_MASK  0x80u
 #define MEM_DRAM_RD_RISE_STEPS_DONE_SHIFT 7
 #define MEM_DRAM_RD_RISE_STEPS_DONE_WIDTH 1
-/* P04.DA.steps (RO bits 6:0): steps */
+/* P04.DA.steps (RO bits 6:0): steps of the delay line in half a memory clock */
 #define MEM_DRAM_RD_RISE_STEPS_STEPS_REG   MEM_DRAM_RD_RISE_STEPS_REG
 #define MEM_DRAM_RD_RISE_STEPS_STEPS_MASK  0x7Fu
 #define MEM_DRAM_RD_RISE_STEPS_STEPS_SHIFT 0
@@ -6973,7 +7221,7 @@
 #define MEM_DRAM_RD_FALL_CAL_NOWR_MASK   0x00u
 #define MEM_DRAM_RD_FALL_CAL_W1C_MASK    0x00u
 #define MEM_DRAM_RD_FALL_CAL_FIXED       0x00u
-/* P04.DB.on (RW bit 7): on */
+/* P04.DB.on (RW bit 7): write 1 = measure the delay line */
 #define MEM_DRAM_RD_FALL_CAL_ON_REG   MEM_DRAM_RD_FALL_CAL_REG
 #define MEM_DRAM_RD_FALL_CAL_ON_MASK  0x80u
 #define MEM_DRAM_RD_FALL_CAL_ON_SHIFT 7
@@ -6994,7 +7242,7 @@
 #define MEM_DRAM_RD_FALL_CAL_HOLD_WR_OK 1
 #define MEM_DRAM_RD_FALL_CAL_HOLD_KEEP  0x8Fu
 #define MEM_DRAM_RD_FALL_CAL_HOLD_FIXED 0x00u
-/* P04.DB.fast (RW bit 3): fast */
+/* P04.DB.fast (RW bit 3): faster measure */
 #define MEM_DRAM_RD_FALL_CAL_FAST_REG   MEM_DRAM_RD_FALL_CAL_REG
 #define MEM_DRAM_RD_FALL_CAL_FAST_MASK  0x08u
 #define MEM_DRAM_RD_FALL_CAL_FAST_SHIFT 3
@@ -7002,7 +7250,7 @@
 #define MEM_DRAM_RD_FALL_CAL_FAST_WR_OK 1
 #define MEM_DRAM_RD_FALL_CAL_FAST_KEEP  0xF7u
 #define MEM_DRAM_RD_FALL_CAL_FAST_FIXED 0x00u
-/* P04.DB.range (RW bits 2:0): range */
+/* P04.DB.range (RW bits 2:0): how far the faster measure jumps, a code without a known scale */
 #define MEM_DRAM_RD_FALL_CAL_RANGE_REG   MEM_DRAM_RD_FALL_CAL_REG
 #define MEM_DRAM_RD_FALL_CAL_RANGE_MASK  0x07u
 #define MEM_DRAM_RD_FALL_CAL_RANGE_SHIFT 0
@@ -7017,12 +7265,12 @@
 #define MEM_DRAM_RD_FALL_STEPS_NOWR_MASK   0xFFu
 #define MEM_DRAM_RD_FALL_STEPS_W1C_MASK    0x00u
 #define MEM_DRAM_RD_FALL_STEPS_FIXED       0x00u
-/* P04.DC.done (RO bit 7): done */
+/* P04.DC.done (RO bit 7): measure finished */
 #define MEM_DRAM_RD_FALL_STEPS_DONE_REG   MEM_DRAM_RD_FALL_STEPS_REG
 #define MEM_DRAM_RD_FALL_STEPS_DONE_MASK  0x80u
 #define MEM_DRAM_RD_FALL_STEPS_DONE_SHIFT 7
 #define MEM_DRAM_RD_FALL_STEPS_DONE_WIDTH 1
-/* P04.DC.steps (RO bits 6:0): steps */
+/* P04.DC.steps (RO bits 6:0): steps of the delay line in half a memory clock */
 #define MEM_DRAM_RD_FALL_STEPS_STEPS_REG   MEM_DRAM_RD_FALL_STEPS_REG
 #define MEM_DRAM_RD_FALL_STEPS_STEPS_MASK  0x7Fu
 #define MEM_DRAM_RD_FALL_STEPS_STEPS_SHIFT 0
@@ -7034,7 +7282,7 @@
 #define MEM_DRAM_WR_CAL_NOWR_MASK   0x00u
 #define MEM_DRAM_WR_CAL_W1C_MASK    0x00u
 #define MEM_DRAM_WR_CAL_FIXED       0x00u
-/* P04.F6.on (RW bit 7): on */
+/* P04.F6.on (RW bit 7): write 1 = measure the delay line */
 #define MEM_DRAM_WR_CAL_ON_REG   MEM_DRAM_WR_CAL_REG
 #define MEM_DRAM_WR_CAL_ON_MASK  0x80u
 #define MEM_DRAM_WR_CAL_ON_SHIFT 7
@@ -7055,7 +7303,7 @@
 #define MEM_DRAM_WR_CAL_HOLD_WR_OK 1
 #define MEM_DRAM_WR_CAL_HOLD_KEEP  0x8Fu
 #define MEM_DRAM_WR_CAL_HOLD_FIXED 0x00u
-/* P04.F6.fast (RW bit 3): fast */
+/* P04.F6.fast (RW bit 3): faster measure */
 #define MEM_DRAM_WR_CAL_FAST_REG   MEM_DRAM_WR_CAL_REG
 #define MEM_DRAM_WR_CAL_FAST_MASK  0x08u
 #define MEM_DRAM_WR_CAL_FAST_SHIFT 3
@@ -7063,7 +7311,7 @@
 #define MEM_DRAM_WR_CAL_FAST_WR_OK 1
 #define MEM_DRAM_WR_CAL_FAST_KEEP  0xF7u
 #define MEM_DRAM_WR_CAL_FAST_FIXED 0x00u
-/* P04.F6.range (RW bits 2:0): range */
+/* P04.F6.range (RW bits 2:0): how far the faster measure jumps, a code without a known scale */
 #define MEM_DRAM_WR_CAL_RANGE_REG   MEM_DRAM_WR_CAL_REG
 #define MEM_DRAM_WR_CAL_RANGE_MASK  0x07u
 #define MEM_DRAM_WR_CAL_RANGE_SHIFT 0
@@ -7078,12 +7326,12 @@
 #define MEM_DRAM_WR_STEPS_NOWR_MASK   0xFFu
 #define MEM_DRAM_WR_STEPS_W1C_MASK    0x00u
 #define MEM_DRAM_WR_STEPS_FIXED       0x00u
-/* P04.F7.done (RO bit 7): done */
+/* P04.F7.done (RO bit 7): measure finished */
 #define MEM_DRAM_WR_STEPS_DONE_REG   MEM_DRAM_WR_STEPS_REG
 #define MEM_DRAM_WR_STEPS_DONE_MASK  0x80u
 #define MEM_DRAM_WR_STEPS_DONE_SHIFT 7
 #define MEM_DRAM_WR_STEPS_DONE_WIDTH 1
-/* P04.F7.steps (RO bits 6:0): steps */
+/* P04.F7.steps (RO bits 6:0): steps of the delay line in half a memory clock */
 #define MEM_DRAM_WR_STEPS_STEPS_REG   MEM_DRAM_WR_STEPS_REG
 #define MEM_DRAM_WR_STEPS_STEPS_MASK  0x7Fu
 #define MEM_DRAM_WR_STEPS_STEPS_SHIFT 0
@@ -7095,17 +7343,17 @@
 #define MEM_IN_FIFO_NOWR_MASK   0xCFu
 #define MEM_IN_FIFO_W1C_MASK    0x00u
 #define MEM_IN_FIFO_FIXED       0x00u
-/* P05.A1.test_done (RO bit 7): test_done */
+/* P05.A1.test_done (RO bit 7): memory test of the FIFO: 1 = running, 0 = finished */
 #define MEM_IN_FIFO_TEST_DONE_REG   MEM_IN_FIFO_REG
 #define MEM_IN_FIFO_TEST_DONE_MASK  0x80u
 #define MEM_IN_FIFO_TEST_DONE_SHIFT 7
 #define MEM_IN_FIFO_TEST_DONE_WIDTH 1
-/* P05.A1.test_ok (RO bit 6): test_ok */
+/* P05.A1.test_ok (RO bit 6): memory test of the FIFO: 1 = passed */
 #define MEM_IN_FIFO_TEST_OK_REG   MEM_IN_FIFO_REG
 #define MEM_IN_FIFO_TEST_OK_MASK  0x40u
 #define MEM_IN_FIFO_TEST_OK_SHIFT 6
 #define MEM_IN_FIFO_TEST_OK_WIDTH 1
-/* P05.A1.test_on (RW bit 5): test_on */
+/* P05.A1.test_on (RW bit 5): write 1 = start the memory test of the FIFO */
 #define MEM_IN_FIFO_TEST_ON_REG   MEM_IN_FIFO_REG
 #define MEM_IN_FIFO_TEST_ON_MASK  0x20u
 #define MEM_IN_FIFO_TEST_ON_SHIFT 5
@@ -7121,12 +7369,12 @@
 #define MEM_IN_FIFO_CLEAR_WR_OK 1
 #define MEM_IN_FIFO_CLEAR_KEEP  0x20u
 #define MEM_IN_FIFO_CLEAR_FIXED 0x00u
-/* P05.A1.full (RO bit 3): full */
+/* P05.A1.full (RO bit 3): FIFO full */
 #define MEM_IN_FIFO_FULL_REG   MEM_IN_FIFO_REG
 #define MEM_IN_FIFO_FULL_MASK  0x08u
 #define MEM_IN_FIFO_FULL_SHIFT 3
 #define MEM_IN_FIFO_FULL_WIDTH 1
-/* P05.A1.empty (RO bit 2): empty */
+/* P05.A1.empty (RO bit 2): FIFO empty */
 #define MEM_IN_FIFO_EMPTY_REG   MEM_IN_FIFO_REG
 #define MEM_IN_FIFO_EMPTY_MASK  0x04u
 #define MEM_IN_FIFO_EMPTY_SHIFT 2
@@ -7148,17 +7396,17 @@
 #define MEM_MAIN_FIFO_NOWR_MASK   0xCFu
 #define MEM_MAIN_FIFO_W1C_MASK    0x00u
 #define MEM_MAIN_FIFO_FIXED       0x00u
-/* P05.A2.test_done (RO bit 7): test_done */
+/* P05.A2.test_done (RO bit 7): memory test of the FIFO: 1 = running, 0 = finished */
 #define MEM_MAIN_FIFO_TEST_DONE_REG   MEM_MAIN_FIFO_REG
 #define MEM_MAIN_FIFO_TEST_DONE_MASK  0x80u
 #define MEM_MAIN_FIFO_TEST_DONE_SHIFT 7
 #define MEM_MAIN_FIFO_TEST_DONE_WIDTH 1
-/* P05.A2.test_ok (RO bit 6): test_ok */
+/* P05.A2.test_ok (RO bit 6): memory test of the FIFO: 1 = passed */
 #define MEM_MAIN_FIFO_TEST_OK_REG   MEM_MAIN_FIFO_REG
 #define MEM_MAIN_FIFO_TEST_OK_MASK  0x40u
 #define MEM_MAIN_FIFO_TEST_OK_SHIFT 6
 #define MEM_MAIN_FIFO_TEST_OK_WIDTH 1
-/* P05.A2.test_on (RW bit 5): test_on */
+/* P05.A2.test_on (RW bit 5): write 1 = start the memory test of the FIFO */
 #define MEM_MAIN_FIFO_TEST_ON_REG   MEM_MAIN_FIFO_REG
 #define MEM_MAIN_FIFO_TEST_ON_MASK  0x20u
 #define MEM_MAIN_FIFO_TEST_ON_SHIFT 5
@@ -7174,12 +7422,12 @@
 #define MEM_MAIN_FIFO_CLEAR_WR_OK 1
 #define MEM_MAIN_FIFO_CLEAR_KEEP  0x20u
 #define MEM_MAIN_FIFO_CLEAR_FIXED 0x00u
-/* P05.A2.full (RO bit 3): full */
+/* P05.A2.full (RO bit 3): FIFO full */
 #define MEM_MAIN_FIFO_FULL_REG   MEM_MAIN_FIFO_REG
 #define MEM_MAIN_FIFO_FULL_MASK  0x08u
 #define MEM_MAIN_FIFO_FULL_SHIFT 3
 #define MEM_MAIN_FIFO_FULL_WIDTH 1
-/* P05.A2.empty (RO bit 2): empty */
+/* P05.A2.empty (RO bit 2): FIFO empty */
 #define MEM_MAIN_FIFO_EMPTY_REG   MEM_MAIN_FIFO_REG
 #define MEM_MAIN_FIFO_EMPTY_MASK  0x04u
 #define MEM_MAIN_FIFO_EMPTY_SHIFT 2
@@ -7201,7 +7449,10 @@
 #define MEM_IN_LEVEL_NOWR_MASK   0x00u
 #define MEM_IN_LEVEL_W1C_MASK    0x00u
 #define MEM_IN_LEVEL_FIXED       0x00u
-/* P05.A8.level (RW bits 7:0): level */
+/*
+ * P05.A8.level (RW bits 7:0): fill level of the FIFO above which a burst is written, in words of 64
+ * bits
+ */
 #define MEM_IN_LEVEL_LEVEL_REG   MEM_IN_LEVEL_REG
 #define MEM_IN_LEVEL_LEVEL_MASK  0xFFu
 #define MEM_IN_LEVEL_LEVEL_SHIFT 0
@@ -7217,7 +7468,7 @@
 #define MEM_IN_BURSTS_HI_NOWR_MASK   0x00u
 #define MEM_IN_BURSTS_HI_W1C_MASK    0x00u
 #define MEM_IN_BURSTS_HI_FIXED       0x00u
-/* P05.A9.bursts (RW bits 7:0): bursts */
+/* P05.A9.bursts (RW bits 7:0): whole bursts a frame, bits 15:8 */
 #define MEM_IN_BURSTS_HI_BURSTS_REG   MEM_IN_BURSTS_HI_REG
 #define MEM_IN_BURSTS_HI_BURSTS_MASK  0xFFu
 #define MEM_IN_BURSTS_HI_BURSTS_SHIFT 0
@@ -7232,7 +7483,7 @@
 #define MEM_IN_BURSTS_NOWR_MASK   0x00u
 #define MEM_IN_BURSTS_W1C_MASK    0x00u
 #define MEM_IN_BURSTS_FIXED       0x00u
-/* P05.AA.bursts (RW bits 7:0): bursts */
+/* P05.AA.bursts (RW bits 7:0): whole bursts a frame, bits 7:0 */
 #define MEM_IN_BURSTS_BURSTS_REG   MEM_IN_BURSTS_REG
 #define MEM_IN_BURSTS_BURSTS_MASK  0xFFu
 #define MEM_IN_BURSTS_BURSTS_SHIFT 0
@@ -7247,7 +7498,7 @@
 #define MEM_IN_BURST_NOWR_MASK   0x00u
 #define MEM_IN_BURST_W1C_MASK    0x00u
 #define MEM_IN_BURST_FIXED       0x00u
-/* P05.AB.words (RW bits 7:0): words */
+/* P05.AB.words (RW bits 7:0): words of 64 bits in a burst */
 #define MEM_IN_BURST_WORDS_REG   MEM_IN_BURST_REG
 #define MEM_IN_BURST_WORDS_MASK  0xFFu
 #define MEM_IN_BURST_WORDS_SHIFT 0
@@ -7263,7 +7514,7 @@
 #define MEM_IN_LAST_NOWR_MASK   0x00u
 #define MEM_IN_LAST_W1C_MASK    0x00u
 #define MEM_IN_LAST_FIXED       0x00u
-/* P05.AC.words (RW bits 7:0): words */
+/* P05.AC.words (RW bits 7:0): words of 64 bits in the last burst */
 #define MEM_IN_LAST_WORDS_REG   MEM_IN_LAST_REG
 #define MEM_IN_LAST_WORDS_MASK  0xFFu
 #define MEM_IN_LAST_WORDS_SHIFT 0
@@ -7278,12 +7529,12 @@
 #define MEM_IN_START_H_NOWR_MASK   0x80u
 #define MEM_IN_START_H_W1C_MASK    0x00u
 #define MEM_IN_START_H_FIXED       0x00u
-/* P05.AD.rsv7 (RSV bit 7): rsv7 */
+/* P05.AD.rsv7 (RSV bit 7): reserved */
 #define MEM_IN_START_H_RSV7_REG   MEM_IN_START_H_REG
 #define MEM_IN_START_H_RSV7_MASK  0x80u
 #define MEM_IN_START_H_RSV7_SHIFT 7
 #define MEM_IN_START_H_RSV7_WIDTH 1
-/* P05.AD.addr (RW bits 6:0): addr */
+/* P05.AD.addr (RW bits 6:0): start address, bits 22:16 */
 #define MEM_IN_START_H_ADDR_REG   MEM_IN_START_H_REG
 #define MEM_IN_START_H_ADDR_MASK  0x7Fu
 #define MEM_IN_START_H_ADDR_SHIFT 0
@@ -7298,7 +7549,7 @@
 #define MEM_IN_START_M_NOWR_MASK   0x00u
 #define MEM_IN_START_M_W1C_MASK    0x00u
 #define MEM_IN_START_M_FIXED       0x00u
-/* P05.AE.addr (RW bits 7:0): addr */
+/* P05.AE.addr (RW bits 7:0): start address, bits 15:8 */
 #define MEM_IN_START_M_ADDR_REG   MEM_IN_START_M_REG
 #define MEM_IN_START_M_ADDR_MASK  0xFFu
 #define MEM_IN_START_M_ADDR_SHIFT 0
@@ -7313,7 +7564,7 @@
 #define MEM_IN_START_L_NOWR_MASK   0x00u
 #define MEM_IN_START_L_W1C_MASK    0x00u
 #define MEM_IN_START_L_FIXED       0x00u
-/* P05.AF.addr (RW bits 7:0): addr */
+/* P05.AF.addr (RW bits 7:0): start address, bits 7:0 */
 #define MEM_IN_START_L_ADDR_REG   MEM_IN_START_L_REG
 #define MEM_IN_START_L_ADDR_MASK  0xFFu
 #define MEM_IN_START_L_ADDR_SHIFT 0
@@ -7328,7 +7579,7 @@
 #define MEM_IN_LINE_STEP_HI_NOWR_MASK   0x00u
 #define MEM_IN_LINE_STEP_HI_W1C_MASK    0x00u
 #define MEM_IN_LINE_STEP_HI_FIXED       0x00u
-/* P05.B0.step (RW bits 7:0): step */
+/* P05.B0.step (RW bits 7:0): address distance from line to line, bits 15:8 */
 #define MEM_IN_LINE_STEP_HI_STEP_REG   MEM_IN_LINE_STEP_HI_REG
 #define MEM_IN_LINE_STEP_HI_STEP_MASK  0xFFu
 #define MEM_IN_LINE_STEP_HI_STEP_SHIFT 0
@@ -7343,7 +7594,7 @@
 #define MEM_IN_LINE_STEP_NOWR_MASK   0x00u
 #define MEM_IN_LINE_STEP_W1C_MASK    0x00u
 #define MEM_IN_LINE_STEP_FIXED       0x00u
-/* P05.B1.step (RW bits 7:0): step */
+/* P05.B1.step (RW bits 7:0): address distance from line to line, bits 7:0 */
 #define MEM_IN_LINE_STEP_STEP_REG   MEM_IN_LINE_STEP_REG
 #define MEM_IN_LINE_STEP_STEP_MASK  0xFFu
 #define MEM_IN_LINE_STEP_STEP_SHIFT 0
@@ -7358,12 +7609,12 @@
 #define MEM_IN_BLOCK_STEP_HI_NOWR_MASK   0xF0u
 #define MEM_IN_BLOCK_STEP_HI_W1C_MASK    0x00u
 #define MEM_IN_BLOCK_STEP_HI_FIXED       0x00u
-/* P05.B2.rsv7_4 (RSV bits 7:4): Reserved */
+/* P05.B2.rsv7_4 (RSV bits 7:4): reserved */
 #define MEM_IN_BLOCK_STEP_HI_RSV7_4_REG   MEM_IN_BLOCK_STEP_HI_REG
 #define MEM_IN_BLOCK_STEP_HI_RSV7_4_MASK  0xF0u
 #define MEM_IN_BLOCK_STEP_HI_RSV7_4_SHIFT 4
 #define MEM_IN_BLOCK_STEP_HI_RSV7_4_WIDTH 4
-/* P05.B2.step (RW bits 3:0): step */
+/* P05.B2.step (RW bits 3:0): distance of the two buffers in 2048 bytes, bits 11:8 */
 #define MEM_IN_BLOCK_STEP_HI_STEP_REG   MEM_IN_BLOCK_STEP_HI_REG
 #define MEM_IN_BLOCK_STEP_HI_STEP_MASK  0x0Fu
 #define MEM_IN_BLOCK_STEP_HI_STEP_SHIFT 0
@@ -7379,7 +7630,7 @@
 #define MEM_IN_BLOCK_STEP_NOWR_MASK   0x00u
 #define MEM_IN_BLOCK_STEP_W1C_MASK    0x00u
 #define MEM_IN_BLOCK_STEP_FIXED       0x00u
-/* P05.B3.step (RW bits 7:0): step */
+/* P05.B3.step (RW bits 7:0): distance of the two buffers in 2048 bytes, bits 7:0 */
 #define MEM_IN_BLOCK_STEP_STEP_REG   MEM_IN_BLOCK_STEP_REG
 #define MEM_IN_BLOCK_STEP_STEP_MASK  0xFFu
 #define MEM_IN_BLOCK_STEP_STEP_SHIFT 0
@@ -7394,12 +7645,12 @@
 #define MEM_IN_BLOCK2_H_NOWR_MASK   0x80u
 #define MEM_IN_BLOCK2_H_W1C_MASK    0x00u
 #define MEM_IN_BLOCK2_H_FIXED       0x00u
-/* P05.B4.rsv7 (RSV bit 7): Reserved */
+/* P05.B4.rsv7 (RSV bit 7): reserved */
 #define MEM_IN_BLOCK2_H_RSV7_REG   MEM_IN_BLOCK2_H_REG
 #define MEM_IN_BLOCK2_H_RSV7_MASK  0x80u
 #define MEM_IN_BLOCK2_H_RSV7_SHIFT 7
 #define MEM_IN_BLOCK2_H_RSV7_WIDTH 1
-/* P05.B4.addr (RW bits 6:0): addr */
+/* P05.B4.addr (RW bits 6:0): address of the second buffer, bits 22:16 */
 #define MEM_IN_BLOCK2_H_ADDR_REG   MEM_IN_BLOCK2_H_REG
 #define MEM_IN_BLOCK2_H_ADDR_MASK  0x7Fu
 #define MEM_IN_BLOCK2_H_ADDR_SHIFT 0
@@ -7415,7 +7666,7 @@
 #define MEM_IN_BLOCK2_M_NOWR_MASK   0x00u
 #define MEM_IN_BLOCK2_M_W1C_MASK    0x00u
 #define MEM_IN_BLOCK2_M_FIXED       0x00u
-/* P05.B5.addr (RW bits 7:0): addr */
+/* P05.B5.addr (RW bits 7:0): address of the second buffer, bits 15:8 */
 #define MEM_IN_BLOCK2_M_ADDR_REG   MEM_IN_BLOCK2_M_REG
 #define MEM_IN_BLOCK2_M_ADDR_MASK  0xFFu
 #define MEM_IN_BLOCK2_M_ADDR_SHIFT 0
@@ -7430,7 +7681,7 @@
 #define MEM_IN_BLOCK2_L_NOWR_MASK   0x00u
 #define MEM_IN_BLOCK2_L_W1C_MASK    0x00u
 #define MEM_IN_BLOCK2_L_FIXED       0x00u
-/* P05.B6.addr (RW bits 7:0): addr */
+/* P05.B6.addr (RW bits 7:0): address of the second buffer, bits 7:0 */
 #define MEM_IN_BLOCK2_L_ADDR_REG   MEM_IN_BLOCK2_L_REG
 #define MEM_IN_BLOCK2_L_ADDR_MASK  0xFFu
 #define MEM_IN_BLOCK2_L_ADDR_SHIFT 0
@@ -7445,7 +7696,10 @@
 #define MEM_IN_LINES_HI_NOWR_MASK   0x00u
 #define MEM_IN_LINES_HI_W1C_MASK    0x00u
 #define MEM_IN_LINES_HI_FIXED       0x00u
-/* P05.B7.triple_buf (RW bits 7:7): triple_buf */
+/*
+ * P05.B7.triple_buf (RW bits 7:7): three buffers in the frame memory, for a picture turned by 180
+ * degrees
+ */
 #define MEM_IN_LINES_HI_TRIPLE_BUF_REG   MEM_IN_LINES_HI_REG
 #define MEM_IN_LINES_HI_TRIPLE_BUF_MASK  0x80u
 #define MEM_IN_LINES_HI_TRIPLE_BUF_SHIFT 7
@@ -7455,7 +7709,11 @@
 #define MEM_IN_LINES_HI_TRIPLE_BUF_FIXED 0x00u
 #define MEM_IN_LINES_HI_TRIPLE_BUF_OFF   0x00u
 #define MEM_IN_LINES_HI_TRIPLE_BUF_ON    0x80u
-/* P05.B7.bank_start_sel (RW bits 6:6): bank_start_sel */
+/*
+ * P05.B7.bank_start_sel (RW bits 6:6): when the writing side moves to the next buffer: 0 = at V
+ * sync, 1 = at the start of the picture; counts with two buffers and an input faster than the
+ * display
+ */
 #define MEM_IN_LINES_HI_BANK_START_SEL_REG   MEM_IN_LINES_HI_REG
 #define MEM_IN_LINES_HI_BANK_START_SEL_MASK  0x40u
 #define MEM_IN_LINES_HI_BANK_START_SEL_SHIFT 6
@@ -7465,7 +7723,7 @@
 #define MEM_IN_LINES_HI_BANK_START_SEL_FIXED 0x00u
 #define MEM_IN_LINES_HI_BANK_START_SEL_OFF   0x00u
 #define MEM_IN_LINES_HI_BANK_START_SEL_ON    0x40u
-/* P05.B7.field_inv (RW bits 5:5): field_inv */
+/* P05.B7.field_inv (RW bits 5:5): no function; has to be 0 */
 #define MEM_IN_LINES_HI_FIELD_INV_REG   MEM_IN_LINES_HI_REG
 #define MEM_IN_LINES_HI_FIELD_INV_MASK  0x20u
 #define MEM_IN_LINES_HI_FIELD_INV_SHIFT 5
@@ -7488,7 +7746,7 @@
 #define MEM_IN_LINES_HI_FRAME_MODE_FIXED 0x00u
 #define MEM_IN_LINES_HI_FRAME_MODE_LINE  0x00u
 #define MEM_IN_LINES_HI_FRAME_MODE_FRAME 0x10u
-/* P05.B7.lines_hi (RW bits 3:0): lines_hi */
+/* P05.B7.lines_hi (RW bits 3:0): lines of one stored picture, bits 11:8 */
 #define MEM_IN_LINES_HI_LINES_HI_REG   MEM_IN_LINES_HI_REG
 #define MEM_IN_LINES_HI_LINES_HI_MASK  0x0Fu
 #define MEM_IN_LINES_HI_LINES_HI_SHIFT 0
@@ -7503,7 +7761,7 @@
 #define MEM_IN_LINES_NOWR_MASK   0x00u
 #define MEM_IN_LINES_W1C_MASK    0x00u
 #define MEM_IN_LINES_FIXED       0x00u
-/* P05.B8.lines (RW bits 7:0): lines */
+/* P05.B8.lines (RW bits 7:0): lines of one stored picture, bits 7:0 */
 #define MEM_IN_LINES_LINES_REG   MEM_IN_LINES_REG
 #define MEM_IN_LINES_LINES_MASK  0xFFu
 #define MEM_IN_LINES_LINES_SHIFT 0
@@ -7518,7 +7776,7 @@
 #define MEM_IN_CTRL_NOWR_MASK   0x00u
 #define MEM_IN_CTRL_W1C_MASK    0x00u
 #define MEM_IN_CTRL_FIXED       0x00u
-/* P05.B9.capture (RW bits 7:7): capture */
+/* P05.B9.capture (RW bits 7:7): capture into the frame memory on */
 #define MEM_IN_CTRL_CAPTURE_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_CAPTURE_MASK  0x80u
 #define MEM_IN_CTRL_CAPTURE_SHIFT 7
@@ -7528,7 +7786,7 @@
 #define MEM_IN_CTRL_CAPTURE_FIXED 0x00u
 #define MEM_IN_CTRL_CAPTURE_OFF   0x00u
 #define MEM_IN_CTRL_CAPTURE_ON    0x80u
-/* P05.B9.merge (RW bits 6:6): merge */
+/* P05.B9.merge (RW bits 6:6): two fields written as one picture; uses four buffers */
 #define MEM_IN_CTRL_MERGE_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_MERGE_MASK  0x40u
 #define MEM_IN_CTRL_MERGE_SHIFT 6
@@ -7538,7 +7796,7 @@
 #define MEM_IN_CTRL_MERGE_FIXED 0x00u
 #define MEM_IN_CTRL_MERGE_OFF   0x00u
 #define MEM_IN_CTRL_MERGE_ON    0x40u
-/* P05.B9.dbuf (RW bits 5:5): dbuf */
+/* P05.B9.dbuf (RW bits 5:5): buffers of the writing side: 0 = one, 1 = two, or a field pair */
 #define MEM_IN_CTRL_DBUF_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_DBUF_MASK  0x20u
 #define MEM_IN_CTRL_DBUF_SHIFT 5
@@ -7548,7 +7806,10 @@
 #define MEM_IN_CTRL_DBUF_FIXED 0x00u
 #define MEM_IN_CTRL_DBUF_OFF   0x00u
 #define MEM_IN_CTRL_DBUF_ON    0x20u
-/* P05.B9.block_free (RW bits 4:4): block_free */
+/*
+ * P05.B9.block_free (RW bits 4:4): change of the two buffers: 0 = by the frame rate conversion, 1 =
+ * at every frame
+ */
 #define MEM_IN_CTRL_BLOCK_FREE_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_BLOCK_FREE_MASK  0x10u
 #define MEM_IN_CTRL_BLOCK_FREE_SHIFT 4
@@ -7558,7 +7819,10 @@
 #define MEM_IN_CTRL_BLOCK_FREE_FIXED 0x00u
 #define MEM_IN_CTRL_BLOCK_FREE_OFF   0x00u
 #define MEM_IN_CTRL_BLOCK_FREE_ON    0x10u
-/* P05.B9.single_buf (RW bits 3:3): single_buf */
+/*
+ * P05.B9.single_buf (RW bits 3:3): which buffer is used with a single one: 0 = the first, 1 = the
+ * second
+ */
 #define MEM_IN_CTRL_SINGLE_BUF_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_SINGLE_BUF_MASK  0x08u
 #define MEM_IN_CTRL_SINGLE_BUF_SHIFT 3
@@ -7568,7 +7832,7 @@
 #define MEM_IN_CTRL_SINGLE_BUF_FIXED 0x00u
 #define MEM_IN_CTRL_SINGLE_BUF_OFF   0x00u
 #define MEM_IN_CTRL_SINGLE_BUF_ON    0x08u
-/* P05.B9.freeze (RW bits 2:2): freeze */
+/* P05.B9.freeze (RW bits 2:2): picture frozen in the first buffer */
 #define MEM_IN_CTRL_FREEZE_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_FREEZE_MASK  0x04u
 #define MEM_IN_CTRL_FREEZE_SHIFT 2
@@ -7578,7 +7842,7 @@
 #define MEM_IN_CTRL_FREEZE_FIXED 0x00u
 #define MEM_IN_CTRL_FREEZE_OFF   0x00u
 #define MEM_IN_CTRL_FREEZE_ON    0x04u
-/* P05.B9.vs_reset (RW bits 1:1): vs_reset */
+/* P05.B9.vs_reset (RW bits 1:1): V sync resets the writing side; has to be 1 */
 #define MEM_IN_CTRL_VS_RESET_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_VS_RESET_MASK  0x02u
 #define MEM_IN_CTRL_VS_RESET_SHIFT 1
@@ -7588,7 +7852,7 @@
 #define MEM_IN_CTRL_VS_RESET_FIXED 0x00u
 #define MEM_IN_CTRL_VS_RESET_OFF   0x00u
 #define MEM_IN_CTRL_VS_RESET_ON    0x02u
-/* P05.B9.rotate180 (RW bits 0:0): rotate180 */
+/* P05.B9.rotate180 (RW bits 0:0): picture turned by 180 degrees on its way into the memory */
 #define MEM_IN_CTRL_ROTATE180_REG   MEM_IN_CTRL_REG
 #define MEM_IN_CTRL_ROTATE180_MASK  0x01u
 #define MEM_IN_CTRL_ROTATE180_SHIFT 0
@@ -7605,12 +7869,15 @@
 #define MEM_IN_ADDR_SEL_NOWR_MASK   0x83u
 #define MEM_IN_ADDR_SEL_W1C_MASK    0x00u
 #define MEM_IN_ADDR_SEL_FIXED       0x00u
-/* P05.BA.rsv7 (RSV bit 7): rsv7 */
+/* P05.BA.rsv7 (RSV bit 7): reserved */
 #define MEM_IN_ADDR_SEL_RSV7_REG   MEM_IN_ADDR_SEL_REG
 #define MEM_IN_ADDR_SEL_RSV7_MASK  0x80u
 #define MEM_IN_ADDR_SEL_RSV7_SHIFT 7
 #define MEM_IN_ADDR_SEL_RSV7_WIDTH 1
-/* P05.BA.ready (RW bit 6): ready */
+/*
+ * P05.BA.ready (RW bit 6): write 1 = take the prepared start addresses and their M : N values over,
+ * for both sides; the chip clears the bit
+ */
 #define MEM_IN_ADDR_SEL_READY_REG   MEM_IN_ADDR_SEL_REG
 #define MEM_IN_ADDR_SEL_READY_MASK  0x40u
 #define MEM_IN_ADDR_SEL_READY_SHIFT 6
@@ -7620,7 +7887,9 @@
 #define MEM_IN_ADDR_SEL_READY_FIXED 0x00u
 #define MEM_IN_ADDR_SEL_READY_OFF   0x00u
 #define MEM_IN_ADDR_SEL_READY_ON    0x40u
-/* P05.BA.mn (RW bit 5): mn */
+/*
+ * P05.BA.mn (RW bit 5): start addresses and their M : N values are double-buffered, for both sides
+ */
 #define MEM_IN_ADDR_SEL_MN_REG   MEM_IN_ADDR_SEL_REG
 #define MEM_IN_ADDR_SEL_MN_MASK  0x20u
 #define MEM_IN_ADDR_SEL_MN_SHIFT 5
@@ -7630,7 +7899,7 @@
 #define MEM_IN_ADDR_SEL_MN_FIXED 0x00u
 #define MEM_IN_ADDR_SEL_MN_OFF   0x00u
 #define MEM_IN_ADDR_SEL_MN_ON    0x20u
-/* P05.BA.toggle (RW bit 4): toggle */
+/* P05.BA.toggle (RW bit 4): three start addresses taken in turn */
 #define MEM_IN_ADDR_SEL_TOGGLE_REG   MEM_IN_ADDR_SEL_REG
 #define MEM_IN_ADDR_SEL_TOGGLE_MASK  0x10u
 #define MEM_IN_ADDR_SEL_TOGGLE_SHIFT 4
@@ -7638,7 +7907,7 @@
 #define MEM_IN_ADDR_SEL_TOGGLE_WR_OK 1
 #define MEM_IN_ADDR_SEL_TOGGLE_KEEP  0x6Cu
 #define MEM_IN_ADDR_SEL_TOGGLE_FIXED 0x00u
-/* P05.BA.sel (RW bits 3:2): sel */
+/* P05.BA.sel (RW bits 3:2): start address the port shows: 0, 1 or 2 */
 #define MEM_IN_ADDR_SEL_SEL_REG   MEM_IN_ADDR_SEL_REG
 #define MEM_IN_ADDR_SEL_SEL_MASK  0x0Cu
 #define MEM_IN_ADDR_SEL_SEL_SHIFT 2
@@ -7648,7 +7917,7 @@
 #define MEM_IN_ADDR_SEL_SEL_FIXED 0x00u
 #define MEM_IN_ADDR_SEL_SEL_FIRST 0x00u
 #define MEM_IN_ADDR_SEL_SEL_LAST  0x04u
-/* P05.BA.now (RO bits 1:0): now */
+/* P05.BA.now (RO bits 1:0): start address in use: 0, 1 or 2 */
 #define MEM_IN_ADDR_SEL_NOW_REG   MEM_IN_ADDR_SEL_REG
 #define MEM_IN_ADDR_SEL_NOW_MASK  0x03u
 #define MEM_IN_ADDR_SEL_NOW_SHIFT 0
@@ -7666,7 +7935,7 @@
 #define MEM_IN_STATUS_BLOCK_MASK  0xC0u
 #define MEM_IN_STATUS_BLOCK_SHIFT 6
 #define MEM_IN_STATUS_BLOCK_WIDTH 2
-/* P05.BB.frozen (RO bit 5): frozen */
+/* P05.BB.frozen (RO bit 5): picture is frozen */
 #define MEM_IN_STATUS_FROZEN_REG   MEM_IN_STATUS_REG
 #define MEM_IN_STATUS_FROZEN_MASK  0x20u
 #define MEM_IN_STATUS_FROZEN_SHIFT 5
@@ -7692,12 +7961,14 @@
 #define MEM_MAIN_READ_VSTART_HI_NOWR_MASK   0xF8u
 #define MEM_MAIN_READ_VSTART_HI_W1C_MASK    0x00u
 #define MEM_MAIN_READ_VSTART_HI_FIXED       0x00u
-/* P05.BC.rsv7_3 (RSV bits 7:3): Reserved */
+/* P05.BC.rsv7_3 (RSV bits 7:3): reserved */
 #define MEM_MAIN_READ_VSTART_HI_RSV7_3_REG   MEM_MAIN_READ_VSTART_HI_REG
 #define MEM_MAIN_READ_VSTART_HI_RSV7_3_MASK  0xF8u
 #define MEM_MAIN_READ_VSTART_HI_RSV7_3_SHIFT 3
 #define MEM_MAIN_READ_VSTART_HI_RSV7_3_WIDTH 5
-/* P05.BC.vstart_hi (RW bits 2:0): vstart_hi */
+/*
+ * P05.BC.vstart_hi (RW bits 2:0): display line from which the main picture is read ahead, bits 10:8
+ */
 #define MEM_MAIN_READ_VSTART_HI_VSTART_HI_REG   MEM_MAIN_READ_VSTART_HI_REG
 #define MEM_MAIN_READ_VSTART_HI_VSTART_HI_MASK  0x07u
 #define MEM_MAIN_READ_VSTART_HI_VSTART_HI_SHIFT 0
@@ -7712,7 +7983,7 @@
 #define MEM_MAIN_READ_VSTART_NOWR_MASK   0x00u
 #define MEM_MAIN_READ_VSTART_W1C_MASK    0x00u
 #define MEM_MAIN_READ_VSTART_FIXED       0x00u
-/* P05.BD.vstart (RW bits 7:0): vstart */
+/* P05.BD.vstart (RW bits 7:0): display line from which the main picture is read ahead, bits 7:0 */
 #define MEM_MAIN_READ_VSTART_VSTART_REG   MEM_MAIN_READ_VSTART_REG
 #define MEM_MAIN_READ_VSTART_VSTART_MASK  0xFFu
 #define MEM_MAIN_READ_VSTART_VSTART_SHIFT 0
@@ -7728,7 +7999,10 @@
 #define MEM_MAIN_PIXELS_HI_NOWR_MASK   0x00u
 #define MEM_MAIN_PIXELS_HI_W1C_MASK    0x00u
 #define MEM_MAIN_PIXELS_HI_FIXED       0x00u
-/* P05.BE.addr_toggle (RW bits 7:4): addr_toggle */
+/*
+ * P05.BE.addr_toggle (RW bits 7:4): three start addresses of the reading side taken in turn:
+ * display frames for one input frame, less 1
+ */
 #define MEM_MAIN_PIXELS_HI_ADDR_TOGGLE_REG   MEM_MAIN_PIXELS_HI_REG
 #define MEM_MAIN_PIXELS_HI_ADDR_TOGGLE_MASK  0xF0u
 #define MEM_MAIN_PIXELS_HI_ADDR_TOGGLE_SHIFT 4
@@ -7736,7 +8010,10 @@
 #define MEM_MAIN_PIXELS_HI_ADDR_TOGGLE_WR_OK 1
 #define MEM_MAIN_PIXELS_HI_ADDR_TOGGLE_KEEP  0x0Fu
 #define MEM_MAIN_PIXELS_HI_ADDR_TOGGLE_FIXED 0x00u
-/* P05.BE.pixels_hi (RW bits 3:0): pixels_hi */
+/*
+ * P05.BE.pixels_hi (RW bits 3:0): pixels of one stored line as read for the main picture, bits
+ * 11:8; equals the width behind the scale-down stage
+ */
 #define MEM_MAIN_PIXELS_HI_PIXELS_HI_REG   MEM_MAIN_PIXELS_HI_REG
 #define MEM_MAIN_PIXELS_HI_PIXELS_HI_MASK  0x0Fu
 #define MEM_MAIN_PIXELS_HI_PIXELS_HI_SHIFT 0
@@ -7751,7 +8028,10 @@
 #define MEM_MAIN_PIXELS_NOWR_MASK   0x00u
 #define MEM_MAIN_PIXELS_W1C_MASK    0x00u
 #define MEM_MAIN_PIXELS_FIXED       0x00u
-/* P05.BF.pixels (RW bits 7:0): pixels */
+/*
+ * P05.BF.pixels (RW bits 7:0): pixels of one stored line as read for the main picture, bits 7:0;
+ * equals the width behind the scale-down stage
+ */
 #define MEM_MAIN_PIXELS_PIXELS_REG   MEM_MAIN_PIXELS_REG
 #define MEM_MAIN_PIXELS_PIXELS_MASK  0xFFu
 #define MEM_MAIN_PIXELS_PIXELS_SHIFT 0
@@ -7766,7 +8046,10 @@
 #define MEM_MAIN_LEVEL_NOWR_MASK   0x00u
 #define MEM_MAIN_LEVEL_W1C_MASK    0x00u
 #define MEM_MAIN_LEVEL_FIXED       0x00u
-/* P05.C0.level (RW bits 7:0): level */
+/*
+ * P05.C0.level (RW bits 7:0): fill level of the FIFO below which a burst is read, in words of 64
+ * bits
+ */
 #define MEM_MAIN_LEVEL_LEVEL_REG   MEM_MAIN_LEVEL_REG
 #define MEM_MAIN_LEVEL_LEVEL_MASK  0xFFu
 #define MEM_MAIN_LEVEL_LEVEL_SHIFT 0
@@ -7782,7 +8065,10 @@
 #define MEM_MAIN_ADDR_SEL_NOWR_MASK   0x03u
 #define MEM_MAIN_ADDR_SEL_W1C_MASK    0x00u
 #define MEM_MAIN_ADDR_SEL_FIXED       0x00u
-/* P05.C1.rem (RW bits 7:5): rem */
+/*
+ * P05.C1.rem (RW bits 7:5): turn of the three addresses: remainder of display / input frames in
+ * 1/1024, bits 10:8
+ */
 #define MEM_MAIN_ADDR_SEL_REM_REG   MEM_MAIN_ADDR_SEL_REG
 #define MEM_MAIN_ADDR_SEL_REM_MASK  0xE0u
 #define MEM_MAIN_ADDR_SEL_REM_SHIFT 5
@@ -7790,7 +8076,7 @@
 #define MEM_MAIN_ADDR_SEL_REM_WR_OK 1
 #define MEM_MAIN_ADDR_SEL_REM_KEEP  0x1Cu
 #define MEM_MAIN_ADDR_SEL_REM_FIXED 0x00u
-/* P05.C1.toggle (RW bit 4): toggle */
+/* P05.C1.toggle (RW bit 4): three start addresses taken in turn */
 #define MEM_MAIN_ADDR_SEL_TOGGLE_REG   MEM_MAIN_ADDR_SEL_REG
 #define MEM_MAIN_ADDR_SEL_TOGGLE_MASK  0x10u
 #define MEM_MAIN_ADDR_SEL_TOGGLE_SHIFT 4
@@ -7798,7 +8084,10 @@
 #define MEM_MAIN_ADDR_SEL_TOGGLE_WR_OK 1
 #define MEM_MAIN_ADDR_SEL_TOGGLE_KEEP  0xECu
 #define MEM_MAIN_ADDR_SEL_TOGGLE_FIXED 0x00u
-/* P05.C1.sel (RW bits 3:2): sel */
+/*
+ * P05.C1.sel (RW bits 3:2): start address the port shows: 0, 1 or 2; also for a turned picture with
+ * three buffers
+ */
 #define MEM_MAIN_ADDR_SEL_SEL_REG   MEM_MAIN_ADDR_SEL_REG
 #define MEM_MAIN_ADDR_SEL_SEL_MASK  0x0Cu
 #define MEM_MAIN_ADDR_SEL_SEL_SHIFT 2
@@ -7808,7 +8097,7 @@
 #define MEM_MAIN_ADDR_SEL_SEL_FIXED 0x00u
 #define MEM_MAIN_ADDR_SEL_SEL_FIRST 0x00u
 #define MEM_MAIN_ADDR_SEL_SEL_LAST  0x04u
-/* P05.C1.now (RO bits 1:0): now */
+/* P05.C1.now (RO bits 1:0): start address in use: 0, 1 or 2 */
 #define MEM_MAIN_ADDR_SEL_NOW_REG   MEM_MAIN_ADDR_SEL_REG
 #define MEM_MAIN_ADDR_SEL_NOW_MASK  0x03u
 #define MEM_MAIN_ADDR_SEL_NOW_SHIFT 0
@@ -7820,7 +8109,7 @@
 #define MEM_MAIN_BURSTS_HI_NOWR_MASK   0x00u
 #define MEM_MAIN_BURSTS_HI_W1C_MASK    0x00u
 #define MEM_MAIN_BURSTS_HI_FIXED       0x00u
-/* P05.C2.bursts (RW bits 7:0): bursts */
+/* P05.C2.bursts (RW bits 7:0): whole bursts read, bits 15:8 */
 #define MEM_MAIN_BURSTS_HI_BURSTS_REG   MEM_MAIN_BURSTS_HI_REG
 #define MEM_MAIN_BURSTS_HI_BURSTS_MASK  0xFFu
 #define MEM_MAIN_BURSTS_HI_BURSTS_SHIFT 0
@@ -7835,7 +8124,7 @@
 #define MEM_MAIN_BURSTS_NOWR_MASK   0x00u
 #define MEM_MAIN_BURSTS_W1C_MASK    0x00u
 #define MEM_MAIN_BURSTS_FIXED       0x00u
-/* P05.C3.bursts (RW bits 7:0): bursts */
+/* P05.C3.bursts (RW bits 7:0): whole bursts read, bits 7:0 */
 #define MEM_MAIN_BURSTS_BURSTS_REG   MEM_MAIN_BURSTS_REG
 #define MEM_MAIN_BURSTS_BURSTS_MASK  0xFFu
 #define MEM_MAIN_BURSTS_BURSTS_SHIFT 0
@@ -7850,7 +8139,7 @@
 #define MEM_MAIN_BURST_NOWR_MASK   0x00u
 #define MEM_MAIN_BURST_W1C_MASK    0x00u
 #define MEM_MAIN_BURST_FIXED       0x00u
-/* P05.C4.words (RW bits 7:0): words */
+/* P05.C4.words (RW bits 7:0): words of 64 bits in a burst */
 #define MEM_MAIN_BURST_WORDS_REG   MEM_MAIN_BURST_REG
 #define MEM_MAIN_BURST_WORDS_MASK  0xFFu
 #define MEM_MAIN_BURST_WORDS_SHIFT 0
@@ -7866,7 +8155,7 @@
 #define MEM_MAIN_LAST_NOWR_MASK   0x00u
 #define MEM_MAIN_LAST_W1C_MASK    0x00u
 #define MEM_MAIN_LAST_FIXED       0x00u
-/* P05.C5.words (RW bits 7:0): words */
+/* P05.C5.words (RW bits 7:0): words of 64 bits in the last burst */
 #define MEM_MAIN_LAST_WORDS_REG   MEM_MAIN_LAST_REG
 #define MEM_MAIN_LAST_WORDS_MASK  0xFFu
 #define MEM_MAIN_LAST_WORDS_SHIFT 0
@@ -7881,12 +8170,12 @@
 #define MEM_MAIN_START_H_NOWR_MASK   0x80u
 #define MEM_MAIN_START_H_W1C_MASK    0x00u
 #define MEM_MAIN_START_H_FIXED       0x00u
-/* P05.C6.rsv7 (RSV bit 7): rsv7 */
+/* P05.C6.rsv7 (RSV bit 7): reserved */
 #define MEM_MAIN_START_H_RSV7_REG   MEM_MAIN_START_H_REG
 #define MEM_MAIN_START_H_RSV7_MASK  0x80u
 #define MEM_MAIN_START_H_RSV7_SHIFT 7
 #define MEM_MAIN_START_H_RSV7_WIDTH 1
-/* P05.C6.addr (RW bits 6:0): addr */
+/* P05.C6.addr (RW bits 6:0): start address, bits 22:16 */
 #define MEM_MAIN_START_H_ADDR_REG   MEM_MAIN_START_H_REG
 #define MEM_MAIN_START_H_ADDR_MASK  0x7Fu
 #define MEM_MAIN_START_H_ADDR_SHIFT 0
@@ -7901,7 +8190,7 @@
 #define MEM_MAIN_START_M_NOWR_MASK   0x00u
 #define MEM_MAIN_START_M_W1C_MASK    0x00u
 #define MEM_MAIN_START_M_FIXED       0x00u
-/* P05.C7.addr (RW bits 7:0): addr */
+/* P05.C7.addr (RW bits 7:0): start address, bits 15:8 */
 #define MEM_MAIN_START_M_ADDR_REG   MEM_MAIN_START_M_REG
 #define MEM_MAIN_START_M_ADDR_MASK  0xFFu
 #define MEM_MAIN_START_M_ADDR_SHIFT 0
@@ -7916,7 +8205,7 @@
 #define MEM_MAIN_START_L_NOWR_MASK   0x00u
 #define MEM_MAIN_START_L_W1C_MASK    0x00u
 #define MEM_MAIN_START_L_FIXED       0x00u
-/* P05.C8.addr (RW bits 7:0): addr */
+/* P05.C8.addr (RW bits 7:0): start address, bits 7:0 */
 #define MEM_MAIN_START_L_ADDR_REG   MEM_MAIN_START_L_REG
 #define MEM_MAIN_START_L_ADDR_MASK  0xFFu
 #define MEM_MAIN_START_L_ADDR_SHIFT 0
@@ -7931,7 +8220,7 @@
 #define MEM_MAIN_LINE_STEP_HI_NOWR_MASK   0x00u
 #define MEM_MAIN_LINE_STEP_HI_W1C_MASK    0x00u
 #define MEM_MAIN_LINE_STEP_HI_FIXED       0x00u
-/* P05.C9.step (RW bits 7:0): step */
+/* P05.C9.step (RW bits 7:0): address distance from line to line, bits 15:8 */
 #define MEM_MAIN_LINE_STEP_HI_STEP_REG   MEM_MAIN_LINE_STEP_HI_REG
 #define MEM_MAIN_LINE_STEP_HI_STEP_MASK  0xFFu
 #define MEM_MAIN_LINE_STEP_HI_STEP_SHIFT 0
@@ -7946,7 +8235,7 @@
 #define MEM_MAIN_LINE_STEP_NOWR_MASK   0x00u
 #define MEM_MAIN_LINE_STEP_W1C_MASK    0x00u
 #define MEM_MAIN_LINE_STEP_FIXED       0x00u
-/* P05.CA.step (RW bits 7:0): step */
+/* P05.CA.step (RW bits 7:0): address distance from line to line, bits 7:0 */
 #define MEM_MAIN_LINE_STEP_STEP_REG   MEM_MAIN_LINE_STEP_REG
 #define MEM_MAIN_LINE_STEP_STEP_MASK  0xFFu
 #define MEM_MAIN_LINE_STEP_STEP_SHIFT 0
@@ -7961,7 +8250,10 @@
 #define MEM_MAIN_BLOCK_STEP_HI_NOWR_MASK   0x00u
 #define MEM_MAIN_BLOCK_STEP_HI_W1C_MASK    0x00u
 #define MEM_MAIN_BLOCK_STEP_HI_FIXED       0x00u
-/* P05.CB.toggle_shift (RW bits 7:4): toggle_shift */
+/*
+ * P05.CB.toggle_shift (RW bits 7:4): turn of the three addresses: shift for the delay from input to
+ * display V sync
+ */
 #define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_REG   MEM_MAIN_BLOCK_STEP_HI_REG
 #define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_MASK  0xF0u
 #define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_SHIFT 4
@@ -7969,7 +8261,7 @@
 #define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_WR_OK 1
 #define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_KEEP  0x0Fu
 #define MEM_MAIN_BLOCK_STEP_HI_TOGGLE_SHIFT_FIXED 0x00u
-/* P05.CB.step (RW bits 3:0): step */
+/* P05.CB.step (RW bits 3:0): distance of the two buffers in 2048 bytes, bits 11:8 */
 #define MEM_MAIN_BLOCK_STEP_HI_STEP_REG   MEM_MAIN_BLOCK_STEP_HI_REG
 #define MEM_MAIN_BLOCK_STEP_HI_STEP_MASK  0x0Fu
 #define MEM_MAIN_BLOCK_STEP_HI_STEP_SHIFT 0
@@ -7985,7 +8277,7 @@
 #define MEM_MAIN_BLOCK_STEP_NOWR_MASK   0x00u
 #define MEM_MAIN_BLOCK_STEP_W1C_MASK    0x00u
 #define MEM_MAIN_BLOCK_STEP_FIXED       0x00u
-/* P05.CC.step (RW bits 7:0): step */
+/* P05.CC.step (RW bits 7:0): distance of the two buffers in 2048 bytes, bits 7:0 */
 #define MEM_MAIN_BLOCK_STEP_STEP_REG   MEM_MAIN_BLOCK_STEP_REG
 #define MEM_MAIN_BLOCK_STEP_STEP_MASK  0xFFu
 #define MEM_MAIN_BLOCK_STEP_STEP_SHIFT 0
@@ -8000,7 +8292,7 @@
 #define MEM_MAIN_LINES_HI_NOWR_MASK   0x60u
 #define MEM_MAIN_LINES_HI_W1C_MASK    0x00u
 #define MEM_MAIN_LINES_HI_FIXED       0x00u
-/* P05.CD.triple_buf (RW bits 7:7): triple_buf */
+/* P05.CD.triple_buf (RW bits 7:7): three buffers read, for a picture turned by 180 degrees */
 #define MEM_MAIN_LINES_HI_TRIPLE_BUF_REG   MEM_MAIN_LINES_HI_REG
 #define MEM_MAIN_LINES_HI_TRIPLE_BUF_MASK  0x80u
 #define MEM_MAIN_LINES_HI_TRIPLE_BUF_SHIFT 7
@@ -8010,12 +8302,12 @@
 #define MEM_MAIN_LINES_HI_TRIPLE_BUF_FIXED 0x00u
 #define MEM_MAIN_LINES_HI_TRIPLE_BUF_OFF   0x00u
 #define MEM_MAIN_LINES_HI_TRIPLE_BUF_ON    0x80u
-/* P05.CD.rsv6_6 (RSV bits 6:6): Reserved */
+/* P05.CD.rsv6_6 (RSV bits 6:6): reserved */
 #define MEM_MAIN_LINES_HI_RSV6_6_REG   MEM_MAIN_LINES_HI_REG
 #define MEM_MAIN_LINES_HI_RSV6_6_MASK  0x40u
 #define MEM_MAIN_LINES_HI_RSV6_6_SHIFT 6
 #define MEM_MAIN_LINES_HI_RSV6_6_WIDTH 1
-/* P05.CD.zero (RO bits 5:5): zero */
+/* P05.CD.zero (RO bits 5:5): no function; has to be 0 */
 #define MEM_MAIN_LINES_HI_ZERO_REG   MEM_MAIN_LINES_HI_REG
 #define MEM_MAIN_LINES_HI_ZERO_MASK  0x20u
 #define MEM_MAIN_LINES_HI_ZERO_SHIFT 5
@@ -8033,7 +8325,7 @@
 #define MEM_MAIN_LINES_HI_FRAME_MODE_FIXED 0x00u
 #define MEM_MAIN_LINES_HI_FRAME_MODE_LINE  0x00u
 #define MEM_MAIN_LINES_HI_FRAME_MODE_FRAME 0x10u
-/* P05.CD.lines_hi (RW bits 3:0): lines_hi */
+/* P05.CD.lines_hi (RW bits 3:0): lines of the picture read for the main picture, bits 11:8 */
 #define MEM_MAIN_LINES_HI_LINES_HI_REG   MEM_MAIN_LINES_HI_REG
 #define MEM_MAIN_LINES_HI_LINES_HI_MASK  0x0Fu
 #define MEM_MAIN_LINES_HI_LINES_HI_SHIFT 0
@@ -8048,7 +8340,7 @@
 #define MEM_MAIN_LINES_NOWR_MASK   0x00u
 #define MEM_MAIN_LINES_W1C_MASK    0x00u
 #define MEM_MAIN_LINES_FIXED       0x00u
-/* P05.CE.lines (RW bits 7:0): lines */
+/* P05.CE.lines (RW bits 7:0): lines of the picture read for the main picture, bits 7:0 */
 #define MEM_MAIN_LINES_LINES_REG   MEM_MAIN_LINES_REG
 #define MEM_MAIN_LINES_LINES_MASK  0xFFu
 #define MEM_MAIN_LINES_LINES_SHIFT 0
@@ -8063,7 +8355,7 @@
 #define MEM_MAIN_CTRL_NOWR_MASK   0x00u
 #define MEM_MAIN_CTRL_W1C_MASK    0x00u
 #define MEM_MAIN_CTRL_FIXED       0x00u
-/* P05.CF.fmt_24_16 (RW bits 7:7): fmt_24_16 */
+/* P05.CF.fmt_24_16 (RW bits 7:7): pixel in the memory: 0 = 24 bits, 1 = 16 bits */
 #define MEM_MAIN_CTRL_FMT_24_16_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_FMT_24_16_MASK  0x80u
 #define MEM_MAIN_CTRL_FMT_24_16_SHIFT 7
@@ -8073,7 +8365,7 @@
 #define MEM_MAIN_CTRL_FMT_24_16_FIXED 0x00u
 #define MEM_MAIN_CTRL_FMT_24_16_OFF   0x00u
 #define MEM_MAIN_CTRL_FMT_24_16_ON    0x80u
-/* P05.CF.dbuf (RW bits 6:6): dbuf */
+/* P05.CF.dbuf (RW bits 6:6): two buffers read in turn */
 #define MEM_MAIN_CTRL_DBUF_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_DBUF_MASK  0x40u
 #define MEM_MAIN_CTRL_DBUF_SHIFT 6
@@ -8083,7 +8375,7 @@
 #define MEM_MAIN_CTRL_DBUF_FIXED 0x00u
 #define MEM_MAIN_CTRL_DBUF_OFF   0x00u
 #define MEM_MAIN_CTRL_DBUF_ON    0x40u
-/* P05.CF.merge (RW bits 5:5): merge */
+/* P05.CF.merge (RW bits 5:5): two fields read as one picture; as on the writing side */
 #define MEM_MAIN_CTRL_MERGE_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_MERGE_MASK  0x20u
 #define MEM_MAIN_CTRL_MERGE_SHIFT 5
@@ -8093,7 +8385,10 @@
 #define MEM_MAIN_CTRL_MERGE_FIXED 0x00u
 #define MEM_MAIN_CTRL_MERGE_OFF   0x00u
 #define MEM_MAIN_CTRL_MERGE_ON    0x20u
-/* P05.CF.block_free (RW bits 4:4): block_free */
+/*
+ * P05.CF.block_free (RW bits 4:4): change of the two read buffers: 0 = by the frame rate
+ * conversion, 1 = at every frame
+ */
 #define MEM_MAIN_CTRL_BLOCK_FREE_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_BLOCK_FREE_MASK  0x10u
 #define MEM_MAIN_CTRL_BLOCK_FREE_SHIFT 4
@@ -8103,7 +8398,10 @@
 #define MEM_MAIN_CTRL_BLOCK_FREE_FIXED 0x00u
 #define MEM_MAIN_CTRL_BLOCK_FREE_OFF   0x00u
 #define MEM_MAIN_CTRL_BLOCK_FREE_ON    0x10u
-/* P05.CF.frc_style (RW bits 3:3): frc_style */
+/*
+ * P05.CF.frc_style (RW bits 3:3): frame rate conversion: 0 = input slower than the display, 1 =
+ * input faster
+ */
 #define MEM_MAIN_CTRL_FRC_STYLE_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_FRC_STYLE_MASK  0x08u
 #define MEM_MAIN_CTRL_FRC_STYLE_SHIFT 3
@@ -8113,7 +8411,10 @@
 #define MEM_MAIN_CTRL_FRC_STYLE_FIXED 0x00u
 #define MEM_MAIN_CTRL_FRC_STYLE_OFF   0x00u
 #define MEM_MAIN_CTRL_FRC_STYLE_ON    0x08u
-/* P05.CF.source (RW bits 2:1): source */
+/*
+ * P05.CF.source (RW bits 2:1): where the reading side gets its buffer from: 0 = the capture, 2 or 3
+ * = the display follows the input's frames
+ */
 #define MEM_MAIN_CTRL_SOURCE_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_SOURCE_MASK  0x06u
 #define MEM_MAIN_CTRL_SOURCE_SHIFT 1
@@ -8121,7 +8422,7 @@
 #define MEM_MAIN_CTRL_SOURCE_WR_OK 1
 #define MEM_MAIN_CTRL_SOURCE_KEEP  0xF9u
 #define MEM_MAIN_CTRL_SOURCE_FIXED 0x00u
-/* P05.CF.display (RW bits 0:0): display */
+/* P05.CF.display (RW bits 0:0): main picture read from the frame memory */
 #define MEM_MAIN_CTRL_DISPLAY_REG   MEM_MAIN_CTRL_REG
 #define MEM_MAIN_CTRL_DISPLAY_MASK  0x01u
 #define MEM_MAIN_CTRL_DISPLAY_SHIFT 0
@@ -8138,12 +8439,15 @@
 #define MEM_MAIN_STATUS_NOWR_MASK   0xCCu
 #define MEM_MAIN_STATUS_W1C_MASK    0x00u
 #define MEM_MAIN_STATUS_FIXED       0x00u
-/* P05.D0.block (RO bits 7:6): block */
+/* P05.D0.block (RO bits 7:6): buffer being read now */
 #define MEM_MAIN_STATUS_BLOCK_REG   MEM_MAIN_STATUS_REG
 #define MEM_MAIN_STATUS_BLOCK_MASK  0xC0u
 #define MEM_MAIN_STATUS_BLOCK_SHIFT 6
 #define MEM_MAIN_STATUS_BLOCK_WIDTH 2
-/* P05.D0.rb_ext (RW bits 5:5): rb_ext */
+/*
+ * P05.D0.rb_ext (RW bits 5:5): value that fills the missing low bits of red and blue (Pr, Pb): 0 =
+ * 00, 1 = 80
+ */
 #define MEM_MAIN_STATUS_RB_EXT_REG   MEM_MAIN_STATUS_REG
 #define MEM_MAIN_STATUS_RB_EXT_MASK  0x20u
 #define MEM_MAIN_STATUS_RB_EXT_SHIFT 5
@@ -8151,7 +8455,10 @@
 #define MEM_MAIN_STATUS_RB_EXT_WR_OK 1
 #define MEM_MAIN_STATUS_RB_EXT_KEEP  0x13u
 #define MEM_MAIN_STATUS_RB_EXT_FIXED 0x00u
-/* P05.D0.dbuf_commit (RW bits 4:4): dbuf_commit */
+/*
+ * P05.D0.dbuf_commit (RW bits 4:4): write 1 = take the prepared settings of the reading side over;
+ * reads 0 when that is done
+ */
 #define MEM_MAIN_STATUS_DBUF_COMMIT_REG    MEM_MAIN_STATUS_REG
 #define MEM_MAIN_STATUS_DBUF_COMMIT_MASK   0x10u
 #define MEM_MAIN_STATUS_DBUF_COMMIT_SHIFT  4
@@ -8160,12 +8467,12 @@
 #define MEM_MAIN_STATUS_DBUF_COMMIT_KEEP   0x23u
 #define MEM_MAIN_STATUS_DBUF_COMMIT_FIXED  0x00u
 #define MEM_MAIN_STATUS_DBUF_COMMIT_COMMIT 0x10u
-/* P05.D0.rsv3_2 (RSV bits 3:2): Reserved */
+/* P05.D0.rsv3_2 (RSV bits 3:2): reserved */
 #define MEM_MAIN_STATUS_RSV3_2_REG   MEM_MAIN_STATUS_REG
 #define MEM_MAIN_STATUS_RSV3_2_MASK  0x0Cu
 #define MEM_MAIN_STATUS_RSV3_2_SHIFT 2
 #define MEM_MAIN_STATUS_RSV3_2_WIDTH 2
-/* P05.D0.fmt_30 (RW bits 1:1): fmt_30 */
+/* P05.D0.fmt_30 (RW bits 1:1): pixel in the memory has 30 bits */
 #define MEM_MAIN_STATUS_FMT_30_REG   MEM_MAIN_STATUS_REG
 #define MEM_MAIN_STATUS_FMT_30_MASK  0x02u
 #define MEM_MAIN_STATUS_FMT_30_SHIFT 1
@@ -8173,7 +8480,7 @@
 #define MEM_MAIN_STATUS_FMT_30_WR_OK 1
 #define MEM_MAIN_STATUS_FMT_30_KEEP  0x31u
 #define MEM_MAIN_STATUS_FMT_30_FIXED 0x00u
-/* P05.D0.fmt_18 (RW bits 0:0): fmt_18 */
+/* P05.D0.fmt_18 (RW bits 0:0): pixel in the memory has 18 bits */
 #define MEM_MAIN_STATUS_FMT_18_REG   MEM_MAIN_STATUS_REG
 #define MEM_MAIN_STATUS_FMT_18_MASK  0x01u
 #define MEM_MAIN_STATUS_FMT_18_SHIFT 0
@@ -8188,7 +8495,7 @@
 #define MEM_IN_ONE_FRAME_NOWR_MASK   0x30u
 #define MEM_IN_ONE_FRAME_W1C_MASK    0x00u
 #define MEM_IN_ONE_FRAME_FIXED       0x00u
-/* P05.E4.one_frame (RW bit 7): one_frame */
+/* P05.E4.one_frame (RW bit 7): frame rate conversion with one buffer */
 #define MEM_IN_ONE_FRAME_ONE_FRAME_REG   MEM_IN_ONE_FRAME_REG
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MASK  0x80u
 #define MEM_IN_ONE_FRAME_ONE_FRAME_SHIFT 7
@@ -8198,7 +8505,10 @@
 #define MEM_IN_ONE_FRAME_ONE_FRAME_FIXED 0x00u
 #define MEM_IN_ONE_FRAME_ONE_FRAME_OFF   0x00u
 #define MEM_IN_ONE_FRAME_ONE_FRAME_ON    0x80u
-/* P05.E4.one_frame_mode (RW bit 6): one_frame_mode */
+/*
+ * P05.E4.one_frame_mode (RW bit 6): frame rate conversion with one buffer: 0 = set by hand, 1 = by
+ * the chip
+ */
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MODE_REG   MEM_IN_ONE_FRAME_REG
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MODE_MASK  0x40u
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MODE_SHIFT 6
@@ -8208,12 +8518,15 @@
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MODE_FIXED 0x00u
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MODE_OFF   0x00u
 #define MEM_IN_ONE_FRAME_ONE_FRAME_MODE_ON    0x40u
-/* P05.E4.rsv5_4 (RSV bits 5:4): Reserved */
+/* P05.E4.rsv5_4 (RSV bits 5:4): reserved */
 #define MEM_IN_ONE_FRAME_RSV5_4_REG   MEM_IN_ONE_FRAME_REG
 #define MEM_IN_ONE_FRAME_RSV5_4_MASK  0x30u
 #define MEM_IN_ONE_FRAME_RSV5_4_SHIFT 4
 #define MEM_IN_ONE_FRAME_RSV5_4_WIDTH 2
-/* P05.E4.dhf_len (RW bits 3:0): dhf_len */
+/*
+ * P05.E4.dhf_len (RW bits 3:0): length used in the one-buffer conversion, bits 19:16: lines times
+ * the display's height, or times its difference to the input's height when the input is slower
+ */
 #define MEM_IN_ONE_FRAME_DHF_LEN_REG   MEM_IN_ONE_FRAME_REG
 #define MEM_IN_ONE_FRAME_DHF_LEN_MASK  0x0Fu
 #define MEM_IN_ONE_FRAME_DHF_LEN_SHIFT 0
@@ -8228,7 +8541,10 @@
 #define MEM_IN_GUARD_LEN_M_NOWR_MASK   0x00u
 #define MEM_IN_GUARD_LEN_M_W1C_MASK    0x00u
 #define MEM_IN_GUARD_LEN_M_FIXED       0x00u
-/* P05.E5.len (RW bits 7:0): len */
+/*
+ * P05.E5.len (RW bits 7:0): lines of a stored frame x lines read in a ms, the part that the
+ * register's row names
+ */
 #define MEM_IN_GUARD_LEN_M_LEN_REG   MEM_IN_GUARD_LEN_M_REG
 #define MEM_IN_GUARD_LEN_M_LEN_MASK  0xFFu
 #define MEM_IN_GUARD_LEN_M_LEN_SHIFT 0
@@ -8243,7 +8559,10 @@
 #define MEM_IN_GUARD_LEN_L_NOWR_MASK   0x00u
 #define MEM_IN_GUARD_LEN_L_W1C_MASK    0x00u
 #define MEM_IN_GUARD_LEN_L_FIXED       0x00u
-/* P05.E6.len (RW bits 7:0): len */
+/*
+ * P05.E6.len (RW bits 7:0): lines of a stored frame x lines read in a ms, the part that the
+ * register's row names
+ */
 #define MEM_IN_GUARD_LEN_L_LEN_REG   MEM_IN_GUARD_LEN_L_REG
 #define MEM_IN_GUARD_LEN_L_LEN_MASK  0xFFu
 #define MEM_IN_GUARD_LEN_L_LEN_SHIFT 0
@@ -8258,7 +8577,10 @@
 #define MEM_IN_GUARD_RATE_NOWR_MASK   0x00u
 #define MEM_IN_GUARD_RATE_W1C_MASK    0x00u
 #define MEM_IN_GUARD_RATE_FIXED       0x00u
-/* P05.E7.rate (RW bits 7:0): rate */
+/*
+ * P05.E7.rate (RW bits 7:0): lines the input writes in a ms, rounded up when the input is faster
+ * than the display, down when it is slower
+ */
 #define MEM_IN_GUARD_RATE_RATE_REG   MEM_IN_GUARD_RATE_REG
 #define MEM_IN_GUARD_RATE_RATE_MASK  0xFFu
 #define MEM_IN_GUARD_RATE_RATE_SHIFT 0
@@ -8273,7 +8595,10 @@
 #define MEM_IN_GUARD_LINES_NOWR_MASK   0x00u
 #define MEM_IN_GUARD_LINES_W1C_MASK    0x00u
 #define MEM_IN_GUARD_LINES_FIXED       0x00u
-/* P05.E8.lines (RW bits 7:0): lines */
+/*
+ * P05.E8.lines (RW bits 7:0): margin in lines that keeps the picture from tearing, signed, -2048 to
+ * 2047: bits 7:0
+ */
 #define MEM_IN_GUARD_LINES_LINES_REG    MEM_IN_GUARD_LINES_REG
 #define MEM_IN_GUARD_LINES_LINES_MASK   0xFFu
 #define MEM_IN_GUARD_LINES_LINES_SHIFT  0
@@ -8297,7 +8622,7 @@
 #define MEM_IN_GUARD_HI_LINES_HI_WR_OK 1
 #define MEM_IN_GUARD_HI_LINES_HI_KEEP  0x0Fu
 #define MEM_IN_GUARD_HI_LINES_HI_FIXED 0x00u
-/* P05.E9.ahead_hi (RW bits 3:0): ahead_hi */
+/* P05.E9.ahead_hi (RW bits 3:0): margin for what the display reads ahead, bits 11:8 */
 #define MEM_IN_GUARD_HI_AHEAD_HI_REG   MEM_IN_GUARD_HI_REG
 #define MEM_IN_GUARD_HI_AHEAD_HI_MASK  0x0Fu
 #define MEM_IN_GUARD_HI_AHEAD_HI_SHIFT 0
@@ -8312,7 +8637,7 @@
 #define MEM_IN_GUARD_AHEAD_NOWR_MASK   0x00u
 #define MEM_IN_GUARD_AHEAD_W1C_MASK    0x00u
 #define MEM_IN_GUARD_AHEAD_FIXED       0x00u
-/* P05.EA.ahead (RW bits 7:0): ahead */
+/* P05.EA.ahead (RW bits 7:0): margin for what the display reads ahead, bits 7:0 */
 #define MEM_IN_GUARD_AHEAD_AHEAD_REG   MEM_IN_GUARD_AHEAD_REG
 #define MEM_IN_GUARD_AHEAD_AHEAD_MASK  0xFFu
 #define MEM_IN_GUARD_AHEAD_AHEAD_SHIFT 0
@@ -8327,7 +8652,7 @@
 #define MEM_IN_TEST_NOWR_MASK   0x3Cu
 #define MEM_IN_TEST_W1C_MASK    0x00u
 #define MEM_IN_TEST_FIXED       0x00u
-/* P05.F2.bist_reset (RW bits 7:7): bist_reset */
+/* P05.F2.bist_reset (RW bits 7:7): memory test: 1 = held in reset */
 #define MEM_IN_TEST_BIST_RESET_REG   MEM_IN_TEST_REG
 #define MEM_IN_TEST_BIST_RESET_MASK  0x80u
 #define MEM_IN_TEST_BIST_RESET_SHIFT 7
@@ -8337,7 +8662,7 @@
 #define MEM_IN_TEST_BIST_RESET_FIXED 0x00u
 #define MEM_IN_TEST_BIST_RESET_OFF   0x00u
 #define MEM_IN_TEST_BIST_RESET_ON    0x80u
-/* P05.F2.bist_clk (RW bits 6:6): bist_clk */
+/* P05.F2.bist_clk (RW bits 6:6): clock of the memory test on */
 #define MEM_IN_TEST_BIST_CLK_REG   MEM_IN_TEST_REG
 #define MEM_IN_TEST_BIST_CLK_MASK  0x40u
 #define MEM_IN_TEST_BIST_CLK_SHIFT 6
@@ -8347,12 +8672,12 @@
 #define MEM_IN_TEST_BIST_CLK_FIXED 0x00u
 #define MEM_IN_TEST_BIST_CLK_OFF   0x00u
 #define MEM_IN_TEST_BIST_CLK_ON    0x40u
-/* P05.F2.rsv5_2 (RSV bits 5:2): Reserved */
+/* P05.F2.rsv5_2 (RSV bits 5:2): reserved */
 #define MEM_IN_TEST_RSV5_2_REG   MEM_IN_TEST_REG
 #define MEM_IN_TEST_RSV5_2_MASK  0x3Cu
 #define MEM_IN_TEST_RSV5_2_SHIFT 2
 #define MEM_IN_TEST_RSV5_2_WIDTH 4
-/* P05.F2.rotate_dbuf (RW bits 1:1): rotate_dbuf */
+/* P05.F2.rotate_dbuf (RW bits 1:1): the bit that turns the picture is taken over at V sync */
 #define MEM_IN_TEST_ROTATE_DBUF_REG   MEM_IN_TEST_REG
 #define MEM_IN_TEST_ROTATE_DBUF_MASK  0x02u
 #define MEM_IN_TEST_ROTATE_DBUF_SHIFT 1
@@ -8362,7 +8687,7 @@
 #define MEM_IN_TEST_ROTATE_DBUF_FIXED 0x00u
 #define MEM_IN_TEST_ROTATE_DBUF_OFF   0x00u
 #define MEM_IN_TEST_ROTATE_DBUF_ON    0x02u
-/* P05.F2.bus_debug (RW bits 0:0): bus_debug */
+/* P05.F2.bus_debug (RW bits 0:0): debug mode of the register bus */
 #define MEM_IN_TEST_BUS_DEBUG_REG   MEM_IN_TEST_REG
 #define MEM_IN_TEST_BUS_DEBUG_MASK  0x01u
 #define MEM_IN_TEST_BUS_DEBUG_SHIFT 0
@@ -8379,7 +8704,7 @@
 #define MEM_MAIN_TEST_NOWR_MASK   0x38u
 #define MEM_MAIN_TEST_W1C_MASK    0x00u
 #define MEM_MAIN_TEST_FIXED       0x00u
-/* P05.F3.bist_reset (RW bit 7): bist_reset */
+/* P05.F3.bist_reset (RW bit 7): memory test: 1 = held in reset */
 #define MEM_MAIN_TEST_BIST_RESET_REG   MEM_MAIN_TEST_REG
 #define MEM_MAIN_TEST_BIST_RESET_MASK  0x80u
 #define MEM_MAIN_TEST_BIST_RESET_SHIFT 7
@@ -8387,7 +8712,7 @@
 #define MEM_MAIN_TEST_BIST_RESET_WR_OK 1
 #define MEM_MAIN_TEST_BIST_RESET_KEEP  0x47u
 #define MEM_MAIN_TEST_BIST_RESET_FIXED 0x00u
-/* P05.F3.bist_clk (RW bit 6): bist_clk */
+/* P05.F3.bist_clk (RW bit 6): clock of the memory test on */
 #define MEM_MAIN_TEST_BIST_CLK_REG   MEM_MAIN_TEST_REG
 #define MEM_MAIN_TEST_BIST_CLK_MASK  0x40u
 #define MEM_MAIN_TEST_BIST_CLK_SHIFT 6
@@ -8395,7 +8720,7 @@
 #define MEM_MAIN_TEST_BIST_CLK_WR_OK 1
 #define MEM_MAIN_TEST_BIST_CLK_KEEP  0x87u
 #define MEM_MAIN_TEST_BIST_CLK_FIXED 0x00u
-/* P05.F3.rsv5_3 (RSV bits 5:3): Reserved */
+/* P05.F3.rsv5_3 (RSV bits 5:3): reserved */
 #define MEM_MAIN_TEST_RSV5_3_REG   MEM_MAIN_TEST_REG
 #define MEM_MAIN_TEST_RSV5_3_MASK  0x38u
 #define MEM_MAIN_TEST_RSV5_3_SHIFT 3
@@ -8413,7 +8738,10 @@
 #define MEM_MAIN_TEST_TURN_FIRST_FIXED    0x00u
 #define MEM_MAIN_TEST_TURN_FIRST_FORWARD  0x00u
 #define MEM_MAIN_TEST_TURN_FIRST_BACKWARD 0x04u
-/* P05.F3.turn_style (RW bit 1): turn_style */
+/*
+ * P05.F3.turn_style (RW bit 1): change of the buffers of a turned picture: 0 = input slower than
+ * the display, 1 = input faster
+ */
 #define MEM_MAIN_TEST_TURN_STYLE_REG   MEM_MAIN_TEST_REG
 #define MEM_MAIN_TEST_TURN_STYLE_MASK  0x02u
 #define MEM_MAIN_TEST_TURN_STYLE_SHIFT 1
@@ -8421,7 +8749,7 @@
 #define MEM_MAIN_TEST_TURN_STYLE_WR_OK 1
 #define MEM_MAIN_TEST_TURN_STYLE_KEEP  0xC5u
 #define MEM_MAIN_TEST_TURN_STYLE_FIXED 0x00u
-/* P05.F3.fifo_test (RW bit 0): fifo_test */
+/* P05.F3.fifo_test (RW bit 0): test: CRC from the FIFO and a test picture to the display part */
 #define MEM_MAIN_TEST_FIFO_TEST_REG   MEM_MAIN_TEST_REG
 #define MEM_MAIN_TEST_FIFO_TEST_MASK  0x01u
 #define MEM_MAIN_TEST_FIFO_TEST_SHIFT 0
@@ -8812,7 +9140,7 @@
 #define COLOR_DPG_G_CTRL_DUMMY_WR_OK 1
 #define COLOR_DPG_G_CTRL_DUMMY_KEEP  0x3Fu
 #define COLOR_DPG_G_CTRL_DUMMY_FIXED 0x00u
-/* P07.F1.rsv6_6 (RSV bit 6): rsv6_6 */
+/* P07.F1.rsv6_6 (RSV bit 6): reserved */
 #define COLOR_DPG_G_CTRL_RSV6_6_REG   COLOR_DPG_G_CTRL_REG
 #define COLOR_DPG_G_CTRL_RSV6_6_MASK  0x40u
 #define COLOR_DPG_G_CTRL_RSV6_6_SHIFT 6
@@ -8892,7 +9220,7 @@
 #define COLOR_DPG_B_CTRL_DUMMY_WR_OK 1
 #define COLOR_DPG_B_CTRL_DUMMY_KEEP  0x3Fu
 #define COLOR_DPG_B_CTRL_DUMMY_FIXED 0x00u
-/* P07.F2.rsv6_6 (RSV bit 6): rsv6_6 */
+/* P07.F2.rsv6_6 (RSV bit 6): reserved */
 #define COLOR_DPG_B_CTRL_RSV6_6_REG   COLOR_DPG_B_CTRL_REG
 #define COLOR_DPG_B_CTRL_RSV6_6_MASK  0x40u
 #define COLOR_DPG_B_CTRL_RSV6_6_SHIFT 6
@@ -9129,7 +9457,7 @@
 #define COLOR_DPG_CTRL0_NOWR_MASK   0xBCu
 #define COLOR_DPG_CTRL0_W1C_MASK    0x00u
 #define COLOR_DPG_CTRL0_FIXED       0x00u
-/* P07.FB.rsv7_7 (RSV bit 7): rsv7_7 */
+/* P07.FB.rsv7_7 (RSV bit 7): reserved */
 #define COLOR_DPG_CTRL0_RSV7_7_REG   COLOR_DPG_CTRL0_REG
 #define COLOR_DPG_CTRL0_RSV7_7_MASK  0x80u
 #define COLOR_DPG_CTRL0_RSV7_7_SHIFT 7
@@ -9147,7 +9475,7 @@
 #define COLOR_DPG_CTRL0_RANDOM_FORMULA_FIXED  0x00u
 #define COLOR_DPG_CTRL0_RANDOM_FORMULA_GREY   0x00u
 #define COLOR_DPG_CTRL0_RANDOM_FORMULA_COLOUR 0x40u
-/* P07.FB.rsv5_2 (RSV bits 5:2): rsv5_2 */
+/* P07.FB.rsv5_2 (RSV bits 5:2): reserved */
 #define COLOR_DPG_CTRL0_RSV5_2_REG   COLOR_DPG_CTRL0_REG
 #define COLOR_DPG_CTRL0_RSV5_2_MASK  0x3Cu
 #define COLOR_DPG_CTRL0_RSV5_2_SHIFT 2
@@ -9276,7 +9604,7 @@
 #define COLOR_DPG_DELTA_LO_NOWR_MASK   0xCCu
 #define COLOR_DPG_DELTA_LO_W1C_MASK    0x00u
 #define COLOR_DPG_DELTA_LO_FIXED       0x00u
-/* P07.FE.rsv7_6 (RSV bits 7:6): rsv7_6 */
+/* P07.FE.rsv7_6 (RSV bits 7:6): reserved */
 #define COLOR_DPG_DELTA_LO_RSV7_6_REG   COLOR_DPG_DELTA_LO_REG
 #define COLOR_DPG_DELTA_LO_RSV7_6_MASK  0xC0u
 #define COLOR_DPG_DELTA_LO_RSV7_6_SHIFT 6
@@ -9289,7 +9617,7 @@
 #define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_WR_OK 1
 #define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_KEEP  0x03u
 #define COLOR_DPG_DELTA_LO_PG_PIXEL_DELTA_FIXED 0x00u
-/* P07.FE.rsv3_2 (RSV bits 3:2): rsv3_2 */
+/* P07.FE.rsv3_2 (RSV bits 3:2): reserved */
 #define COLOR_DPG_DELTA_LO_RSV3_2_REG   COLOR_DPG_DELTA_LO_REG
 #define COLOR_DPG_DELTA_LO_RSV3_2_MASK  0x0Cu
 #define COLOR_DPG_DELTA_LO_RSV3_2_SHIFT 2
@@ -9385,7 +9713,7 @@
 #define COLOR_IG_CTRL_PCM_MODE_FIXED 0x00u
 #define COLOR_IG_CTRL_PCM_MODE_OFF   0x00u
 #define COLOR_IG_CTRL_PCM_MODE_ON    0x20u
-/* P09.A1.rsv4_3 (RSV bits 4:3): Reserved */
+/* P09.A1.rsv4_3 (RSV bits 4:3): reserved */
 #define COLOR_IG_CTRL_RSV4_3_REG   COLOR_IG_CTRL_REG
 #define COLOR_IG_CTRL_RSV4_3_MASK  0x18u
 #define COLOR_IG_CTRL_RSV4_3_SHIFT 3
@@ -11556,7 +11884,7 @@
 #define COLOR_SHP_CTRL0_REG_SHARP_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_SHARP_EN_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_SHARP_EN_ON    0x80u
-/* P12.A0.reg_edge_peaking_en (RW bit 6): reg_edge_peaking_en */
+/* P12.A0.reg_edge_peaking_en (RW bit 6): sharpness: edges lifted */
 #define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_MASK  0x40u
 #define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_SHIFT 6
@@ -11566,7 +11894,7 @@
 #define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_EDGE_PEAKING_EN_ON    0x40u
-/* P12.A0.reg_texpeaking_en (RW bit 5): reg_texpeaking_en */
+/* P12.A0.reg_texpeaking_en (RW bit 5): sharpness: texture lifted */
 #define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_MASK  0x20u
 #define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_SHIFT 5
@@ -11576,7 +11904,7 @@
 #define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_TEXPEAKING_EN_ON    0x20u
-/* P12.A0.reg_vertical_peaking_en (RW bit 4): reg_vertical_peaking_en */
+/* P12.A0.reg_vertical_peaking_en (RW bit 4): sharpness: works vertically too */
 #define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_MASK  0x10u
 #define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_SHIFT 4
@@ -11586,7 +11914,10 @@
 #define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_VERTICAL_PEAKING_EN_ON    0x10u
-/* P12.A0.reg_dvs_dlyline_enable (RW bit 3): reg_dvs_dlyline_enable */
+/*
+ * P12.A0.reg_dvs_dlyline_enable (RW bit 3): sharpness: display V sync one line later, for the
+ * vertical filter
+ */
 #define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_MASK  0x08u
 #define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_SHIFT 3
@@ -11596,7 +11927,7 @@
 #define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_DVS_DLYLINE_ENABLE_ON    0x08u
-/* P12.A0.reg_hor_wtsum_en (RW bit 2): reg_hor_wtsum_en */
+/* P12.A0.reg_hor_wtsum_en (RW bit 2): sharpness: weighted sum along the line */
 #define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_MASK  0x04u
 #define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_SHIFT 2
@@ -11606,7 +11937,7 @@
 #define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_HOR_WTSUM_EN_ON    0x04u
-/* P12.A0.reg_skipir_en (RW bit 1): reg_skipir_en */
+/* P12.A0.reg_skipir_en (RW bit 1): sharpness: ringing left out and noise reduced */
 #define COLOR_SHP_CTRL0_REG_SKIPIR_EN_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_SKIPIR_EN_MASK  0x02u
 #define COLOR_SHP_CTRL0_REG_SKIPIR_EN_SHIFT 1
@@ -11616,7 +11947,7 @@
 #define COLOR_SHP_CTRL0_REG_SKIPIR_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL0_REG_SKIPIR_EN_OFF   0x00u
 #define COLOR_SHP_CTRL0_REG_SKIPIR_EN_ON    0x02u
-/* P12.A0.reg_cds_en (RW bit 0): reg_cds_en */
+/* P12.A0.reg_cds_en (RW bit 0): sharpness: different by colour */
 #define COLOR_SHP_CTRL0_REG_CDS_EN_REG   COLOR_SHP_CTRL0_REG
 #define COLOR_SHP_CTRL0_REG_CDS_EN_MASK  0x01u
 #define COLOR_SHP_CTRL0_REG_CDS_EN_SHIFT 0
@@ -11633,7 +11964,7 @@
 #define COLOR_SHP_CTRL1_NOWR_MASK   0x00u
 #define COLOR_SHP_CTRL1_W1C_MASK    0x00u
 #define COLOR_SHP_CTRL1_FIXED       0x00u
-/* P12.A1.reg_thinline_en (RW bit 7): reg_thinline_en */
+/* P12.A1.reg_thinline_en (RW bit 7): sharpness: thin lines treated apart */
 #define COLOR_SHP_CTRL1_REG_THINLINE_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_THINLINE_EN_MASK  0x80u
 #define COLOR_SHP_CTRL1_REG_THINLINE_EN_SHIFT 7
@@ -11643,7 +11974,7 @@
 #define COLOR_SHP_CTRL1_REG_THINLINE_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_THINLINE_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_THINLINE_EN_ON    0x80u
-/* P12.A1.reg_ver_tex_en (RW bit 6): reg_ver_tex_en */
+/* P12.A1.reg_ver_tex_en (RW bit 6): sharpness: vertical texture */
 #define COLOR_SHP_CTRL1_REG_VER_TEX_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_VER_TEX_EN_MASK  0x40u
 #define COLOR_SHP_CTRL1_REG_VER_TEX_EN_SHIFT 6
@@ -11653,7 +11984,7 @@
 #define COLOR_SHP_CTRL1_REG_VER_TEX_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_VER_TEX_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_VER_TEX_EN_ON    0x40u
-/* P12.A1.reg_hor_tex_en (RW bit 5): reg_hor_tex_en */
+/* P12.A1.reg_hor_tex_en (RW bit 5): sharpness: horizontal texture */
 #define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_MASK  0x20u
 #define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_SHIFT 5
@@ -11663,7 +11994,7 @@
 #define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_HOR_TEX_EN_ON    0x20u
-/* P12.A1.reg_ver_wtsum_en (RW bit 4): reg_ver_wtsum_en */
+/* P12.A1.reg_ver_wtsum_en (RW bit 4): sharpness: weighted sum between lines */
 #define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_MASK  0x10u
 #define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_SHIFT 4
@@ -11673,7 +12004,10 @@
 #define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_VER_WTSUM_EN_ON    0x10u
-/* P12.A1.reg_hor_emf_en (RW bit 3): reg_hor_emf_en */
+/*
+ * P12.A1.reg_hor_emf_en (RW bit 3): sharpness: horizontal EMF filter (the short name is not
+ * explained in the databases)
+ */
 #define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_MASK  0x08u
 #define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_SHIFT 3
@@ -11683,7 +12017,10 @@
 #define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_HOR_EMF_EN_ON    0x08u
-/* P12.A1.reg_ver_emf_en (RW bit 2): reg_ver_emf_en */
+/*
+ * P12.A1.reg_ver_emf_en (RW bit 2): sharpness: vertical EMF filter (the short name is not explained
+ * in the databases)
+ */
 #define COLOR_SHP_CTRL1_REG_VER_EMF_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_VER_EMF_EN_MASK  0x04u
 #define COLOR_SHP_CTRL1_REG_VER_EMF_EN_SHIFT 2
@@ -11693,7 +12030,7 @@
 #define COLOR_SHP_CTRL1_REG_VER_EMF_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_VER_EMF_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_VER_EMF_EN_ON    0x04u
-/* P12.A1.reg_ecs_en (RW bit 1): reg_ecs_en */
+/* P12.A1.reg_ecs_en (RW bit 1): sharpness: steps and saw-tooth edges made softer */
 #define COLOR_SHP_CTRL1_REG_ECS_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_ECS_EN_MASK  0x02u
 #define COLOR_SHP_CTRL1_REG_ECS_EN_SHIFT 1
@@ -11703,7 +12040,7 @@
 #define COLOR_SHP_CTRL1_REG_ECS_EN_FIXED 0x00u
 #define COLOR_SHP_CTRL1_REG_ECS_EN_OFF   0x00u
 #define COLOR_SHP_CTRL1_REG_ECS_EN_ON    0x02u
-/* P12.A1.reg_mf_blend_en (RW bit 0): reg_mf_blend_en */
+/* P12.A1.reg_mf_blend_en (RW bit 0): sharpness: median filter blended in */
 #define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_REG   COLOR_SHP_CTRL1_REG
 #define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_MASK  0x01u
 #define COLOR_SHP_CTRL1_REG_MF_BLEND_EN_SHIFT 0
@@ -11891,7 +12228,7 @@
 #define COLOR_CSC_CTRL_BYTE_KEEP  0x00u
 #define COLOR_CSC_CTRL_BYTE_FIXED 0x00u
 #define COLOR_CSC_CTRL_BYTE_OFF   0x00u
-/* P14.A1.Dummy (RW bits 7:6): Dummy */
+/* P14.A1.Dummy (RW bits 7:6): spare bits: no function known */
 #define COLOR_CSC_CTRL_DUMMY_REG   COLOR_CSC_CTRL_REG
 #define COLOR_CSC_CTRL_DUMMY_MASK  0xC0u
 #define COLOR_CSC_CTRL_DUMMY_SHIFT 6
@@ -11912,7 +12249,7 @@
 #define COLOR_CSC_CTRL_REPLACE_MATRIX_EN_FIXED    0x00u
 #define COLOR_CSC_CTRL_REPLACE_MATRIX_EN_OFF      0x00u
 #define COLOR_CSC_CTRL_REPLACE_MATRIX_EN_IDENTITY 0x10u
-/* P14.A1.rsv3_3 (RSV bit 3): Reserved */
+/* P14.A1.rsv3_3 (RSV bit 3): reserved */
 #define COLOR_CSC_CTRL_RSV3_3_REG   COLOR_CSC_CTRL_REG
 #define COLOR_CSC_CTRL_RSV3_3_MASK  0x08u
 #define COLOR_CSC_CTRL_RSV3_3_SHIFT 3
@@ -11930,7 +12267,7 @@
 #define COLOR_CSC_CTRL_CB_CR_CLAMP_FIXED 0x00u
 #define COLOR_CSC_CTRL_CB_CR_CLAMP_OFF   0x00u
 #define COLOR_CSC_CTRL_CB_CR_CLAMP_ON    0x04u
-/* P14.A1.y_clamp (RW4 bit 1): y_clamp */
+/* P14.A1.y_clamp (RW4 bit 1): 256 taken off luma at the input */
 #define COLOR_CSC_CTRL_Y_CLAMP_REG   COLOR_CSC_CTRL_REG
 #define COLOR_CSC_CTRL_Y_CLAMP_MASK  0x02u
 #define COLOR_CSC_CTRL_Y_CLAMP_SHIFT 1
@@ -11960,7 +12297,7 @@
 #define COLOR_CSC_K11_HI_NOWR_MASK   0x10u
 #define COLOR_CSC_K11_HI_W1C_MASK    0x00u
 #define COLOR_CSC_K11_HI_FIXED       0x00u
-/* P14.A2.ycc2rgb_coef_k11_b7_5 (RW bits 7:5): ycc2rgb_coef_k11 */
+/* P14.A2.ycc2rgb_coef_k11_b7_5 (RW bits 7:5): coefficient K11, bits 2:0 */
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_REG   COLOR_CSC_K11_HI_REG
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_MASK  0xE0u
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_SHIFT 5
@@ -11968,12 +12305,12 @@
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_WR_OK 1
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_KEEP  0x0Fu
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B7_5_FIXED 0x00u
-/* P14.A2.rsv4_4 (RSV bit 4): Reserved */
+/* P14.A2.rsv4_4 (RSV bit 4): reserved */
 #define COLOR_CSC_K11_HI_RSV4_4_REG   COLOR_CSC_K11_HI_REG
 #define COLOR_CSC_K11_HI_RSV4_4_MASK  0x10u
 #define COLOR_CSC_K11_HI_RSV4_4_SHIFT 4
 #define COLOR_CSC_K11_HI_RSV4_4_WIDTH 1
-/* P14.A2.ycc2rgb_coef_k11_b3_0 (RW bits 3:0): ycc2rgb_coef_k11 */
+/* P14.A2.ycc2rgb_coef_k11_b3_0 (RW bits 3:0): coefficient K11, bits 14:11 */
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_REG   COLOR_CSC_K11_HI_REG
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_MASK  0x0Fu
 #define COLOR_CSC_K11_HI_YCC2RGB_COEF_K11_B3_0_SHIFT 0
@@ -11988,7 +12325,7 @@
 #define COLOR_CSC_K13_HI_NOWR_MASK   0x10u
 #define COLOR_CSC_K13_HI_W1C_MASK    0x00u
 #define COLOR_CSC_K13_HI_FIXED       0x00u
-/* P14.A4.ycc2rgb_coef_k13_b7_5 (RW bits 7:5): ycc2rgb_coef_k13 */
+/* P14.A4.ycc2rgb_coef_k13_b7_5 (RW bits 7:5): coefficient K13, bits 2:0 */
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_REG   COLOR_CSC_K13_HI_REG
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_MASK  0xE0u
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_SHIFT 5
@@ -11996,12 +12333,12 @@
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_WR_OK 1
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_KEEP  0x0Fu
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B7_5_FIXED 0x00u
-/* P14.A4.rsv4_4 (RSV bit 4): Reserved */
+/* P14.A4.rsv4_4 (RSV bit 4): reserved */
 #define COLOR_CSC_K13_HI_RSV4_4_REG   COLOR_CSC_K13_HI_REG
 #define COLOR_CSC_K13_HI_RSV4_4_MASK  0x10u
 #define COLOR_CSC_K13_HI_RSV4_4_SHIFT 4
 #define COLOR_CSC_K13_HI_RSV4_4_WIDTH 1
-/* P14.A4.ycc2rgb_coef_k13_b3_0 (RW bits 3:0): ycc2rgb_coef_k13 */
+/* P14.A4.ycc2rgb_coef_k13_b3_0 (RW bits 3:0): coefficient K13, bits 14:11 */
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_REG   COLOR_CSC_K13_HI_REG
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_MASK  0x0Fu
 #define COLOR_CSC_K13_HI_YCC2RGB_COEF_K13_B3_0_SHIFT 0
@@ -12016,7 +12353,7 @@
 #define COLOR_CSC_K22_HI_NOWR_MASK   0x1Cu
 #define COLOR_CSC_K22_HI_W1C_MASK    0x00u
 #define COLOR_CSC_K22_HI_FIXED       0x00u
-/* P14.A6.ycc2rgb_coef_k22_b7_5 (RW bits 7:5): ycc2rgb_coef_k22 */
+/* P14.A6.ycc2rgb_coef_k22_b7_5 (RW bits 7:5): coefficient K22, bits 2:0 */
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_REG   COLOR_CSC_K22_HI_REG
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_MASK  0xE0u
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_SHIFT 5
@@ -12024,12 +12361,12 @@
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_WR_OK 1
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_KEEP  0x03u
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B7_5_FIXED 0x00u
-/* P14.A6.rsv4_2 (RSV bits 4:2): Reserved */
+/* P14.A6.rsv4_2 (RSV bits 4:2): reserved */
 #define COLOR_CSC_K22_HI_RSV4_2_REG   COLOR_CSC_K22_HI_REG
 #define COLOR_CSC_K22_HI_RSV4_2_MASK  0x1Cu
 #define COLOR_CSC_K22_HI_RSV4_2_SHIFT 2
 #define COLOR_CSC_K22_HI_RSV4_2_WIDTH 3
-/* P14.A6.ycc2rgb_coef_k22_b1_0 (RW bits 1:0): ycc2rgb_coef_k22 */
+/* P14.A6.ycc2rgb_coef_k22_b1_0 (RW bits 1:0): coefficient K22, bits 12:11 */
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_REG   COLOR_CSC_K22_HI_REG
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_MASK  0x03u
 #define COLOR_CSC_K22_HI_YCC2RGB_COEF_K22_B1_0_SHIFT 0
@@ -12044,7 +12381,7 @@
 #define COLOR_CSC_K23_HI_NOWR_MASK   0x1Cu
 #define COLOR_CSC_K23_HI_W1C_MASK    0x00u
 #define COLOR_CSC_K23_HI_FIXED       0x00u
-/* P14.A8.ycc2rgb_coef_k23_b7_5 (RW bits 7:5): ycc2rgb_coef_k23 */
+/* P14.A8.ycc2rgb_coef_k23_b7_5 (RW bits 7:5): coefficient K23, bits 2:0 */
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_REG   COLOR_CSC_K23_HI_REG
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_MASK  0xE0u
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_SHIFT 5
@@ -12052,12 +12389,12 @@
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_WR_OK 1
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_KEEP  0x03u
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B7_5_FIXED 0x00u
-/* P14.A8.rsv4_2 (RSV bits 4:2): Reserved */
+/* P14.A8.rsv4_2 (RSV bits 4:2): reserved */
 #define COLOR_CSC_K23_HI_RSV4_2_REG   COLOR_CSC_K23_HI_REG
 #define COLOR_CSC_K23_HI_RSV4_2_MASK  0x1Cu
 #define COLOR_CSC_K23_HI_RSV4_2_SHIFT 2
 #define COLOR_CSC_K23_HI_RSV4_2_WIDTH 3
-/* P14.A8.ycc2rgb_coef_k23_b1_0 (RW bits 1:0): ycc2rgb_coef_k23 */
+/* P14.A8.ycc2rgb_coef_k23_b1_0 (RW bits 1:0): coefficient K23, bits 12:11 */
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_REG   COLOR_CSC_K23_HI_REG
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_MASK  0x03u
 #define COLOR_CSC_K23_HI_YCC2RGB_COEF_K23_B1_0_SHIFT 0
@@ -12072,7 +12409,7 @@
 #define COLOR_CSC_K32_HI_NOWR_MASK   0x10u
 #define COLOR_CSC_K32_HI_W1C_MASK    0x00u
 #define COLOR_CSC_K32_HI_FIXED       0x00u
-/* P14.AA.ycc2rgb_coef_k32_b7_5 (RW bits 7:5): ycc2rgb_coef_k32 */
+/* P14.AA.ycc2rgb_coef_k32_b7_5 (RW bits 7:5): coefficient K32, bits 2:0 */
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_REG   COLOR_CSC_K32_HI_REG
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_MASK  0xE0u
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_SHIFT 5
@@ -12080,12 +12417,12 @@
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_WR_OK 1
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_KEEP  0x0Fu
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B7_5_FIXED 0x00u
-/* P14.AA.rsv4_4 (RSV bit 4): Reserved */
+/* P14.AA.rsv4_4 (RSV bit 4): reserved */
 #define COLOR_CSC_K32_HI_RSV4_4_REG   COLOR_CSC_K32_HI_REG
 #define COLOR_CSC_K32_HI_RSV4_4_MASK  0x10u
 #define COLOR_CSC_K32_HI_RSV4_4_SHIFT 4
 #define COLOR_CSC_K32_HI_RSV4_4_WIDTH 1
-/* P14.AA.ycc2rgb_coef_k32_b3_0 (RW bits 3:0): ycc2rgb_coef_k32 */
+/* P14.AA.ycc2rgb_coef_k32_b3_0 (RW bits 3:0): coefficient K32, bits 14:11 */
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_REG   COLOR_CSC_K32_HI_REG
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_MASK  0x0Fu
 #define COLOR_CSC_K32_HI_YCC2RGB_COEF_K32_B3_0_SHIFT 0
@@ -12100,7 +12437,7 @@
 #define COLOR_CSC_K32_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_K32_LO_W1C_MASK    0x00u
 #define COLOR_CSC_K32_LO_FIXED       0x00u
-/* P14.AB.ycc2rgb_coef_k32 (RW bits 7:0): ycc2rgb_coef_k32 */
+/* P14.AB.ycc2rgb_coef_k32 (RW bits 7:0): coefficient K32, bits 10:3 */
 #define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_REG   COLOR_CSC_K32_LO_REG
 #define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_MASK  0xFFu
 #define COLOR_CSC_K32_LO_YCC2RGB_COEF_K32_SHIFT 0
@@ -12115,7 +12452,7 @@
 #define COLOR_CSC_R_OFS_HI_NOWR_MASK   0x00u
 #define COLOR_CSC_R_OFS_HI_W1C_MASK    0x00u
 #define COLOR_CSC_R_OFS_HI_FIXED       0x00u
-/* P14.AC.ycc2rgb_r_offset (RW bits 7:0): ycc2rgb_r_offset */
+/* P14.AC.ycc2rgb_r_offset (RW bits 7:0): offset added to red, bits 15:8 */
 #define COLOR_CSC_R_OFS_HI_YCC2RGB_R_OFFSET_REG   COLOR_CSC_R_OFS_HI_REG
 #define COLOR_CSC_R_OFS_HI_YCC2RGB_R_OFFSET_MASK  0xFFu
 #define COLOR_CSC_R_OFS_HI_YCC2RGB_R_OFFSET_SHIFT 0
@@ -12130,7 +12467,7 @@
 #define COLOR_CSC_R_OFS_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_R_OFS_LO_W1C_MASK    0x00u
 #define COLOR_CSC_R_OFS_LO_FIXED       0x00u
-/* P14.AD.ycc2rgb_r_offset (RW bits 7:0): ycc2rgb_r_offset */
+/* P14.AD.ycc2rgb_r_offset (RW bits 7:0): offset added to red, bits 7:0 */
 #define COLOR_CSC_R_OFS_LO_YCC2RGB_R_OFFSET_REG   COLOR_CSC_R_OFS_LO_REG
 #define COLOR_CSC_R_OFS_LO_YCC2RGB_R_OFFSET_MASK  0xFFu
 #define COLOR_CSC_R_OFS_LO_YCC2RGB_R_OFFSET_SHIFT 0
@@ -12145,7 +12482,7 @@
 #define COLOR_CSC_G_OFS_HI_NOWR_MASK   0x00u
 #define COLOR_CSC_G_OFS_HI_W1C_MASK    0x00u
 #define COLOR_CSC_G_OFS_HI_FIXED       0x00u
-/* P14.AE.ycc2rgb_g_offset (RW bits 7:0): ycc2rgb_g_offset */
+/* P14.AE.ycc2rgb_g_offset (RW bits 7:0): offset added to green, bits 15:8 */
 #define COLOR_CSC_G_OFS_HI_YCC2RGB_G_OFFSET_REG   COLOR_CSC_G_OFS_HI_REG
 #define COLOR_CSC_G_OFS_HI_YCC2RGB_G_OFFSET_MASK  0xFFu
 #define COLOR_CSC_G_OFS_HI_YCC2RGB_G_OFFSET_SHIFT 0
@@ -12160,7 +12497,7 @@
 #define COLOR_CSC_G_OFS_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_G_OFS_LO_W1C_MASK    0x00u
 #define COLOR_CSC_G_OFS_LO_FIXED       0x00u
-/* P14.AF.ycc2rgb_g_offset (RW bits 7:0): ycc2rgb_g_offset */
+/* P14.AF.ycc2rgb_g_offset (RW bits 7:0): offset added to green, bits 7:0 */
 #define COLOR_CSC_G_OFS_LO_YCC2RGB_G_OFFSET_REG   COLOR_CSC_G_OFS_LO_REG
 #define COLOR_CSC_G_OFS_LO_YCC2RGB_G_OFFSET_MASK  0xFFu
 #define COLOR_CSC_G_OFS_LO_YCC2RGB_G_OFFSET_SHIFT 0
@@ -12175,7 +12512,7 @@
 #define COLOR_CSC_B_OFS_HI_NOWR_MASK   0x00u
 #define COLOR_CSC_B_OFS_HI_W1C_MASK    0x00u
 #define COLOR_CSC_B_OFS_HI_FIXED       0x00u
-/* P14.B0.ycc2rgb_b_offset (RW bits 7:0): ycc2rgb_b_offset */
+/* P14.B0.ycc2rgb_b_offset (RW bits 7:0): offset added to blue, bits 15:8 */
 #define COLOR_CSC_B_OFS_HI_YCC2RGB_B_OFFSET_REG   COLOR_CSC_B_OFS_HI_REG
 #define COLOR_CSC_B_OFS_HI_YCC2RGB_B_OFFSET_MASK  0xFFu
 #define COLOR_CSC_B_OFS_HI_YCC2RGB_B_OFFSET_SHIFT 0
@@ -12190,7 +12527,7 @@
 #define COLOR_CSC_B_OFS_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_B_OFS_LO_W1C_MASK    0x00u
 #define COLOR_CSC_B_OFS_LO_FIXED       0x00u
-/* P14.B1.ycc2rgb_b_offset (RW bits 7:0): ycc2rgb_b_offset */
+/* P14.B1.ycc2rgb_b_offset (RW bits 7:0): offset added to blue, bits 7:0 */
 #define COLOR_CSC_B_OFS_LO_YCC2RGB_B_OFFSET_REG   COLOR_CSC_B_OFS_LO_REG
 #define COLOR_CSC_B_OFS_LO_YCC2RGB_B_OFFSET_MASK  0xFFu
 #define COLOR_CSC_B_OFS_LO_YCC2RGB_B_OFFSET_SHIFT 0
@@ -12205,7 +12542,7 @@
 #define COLOR_CSC_R_GAIN_HI_NOWR_MASK   0x7Cu
 #define COLOR_CSC_R_GAIN_HI_W1C_MASK    0x00u
 #define COLOR_CSC_R_GAIN_HI_FIXED       0x00u
-/* P14.B2.ycc2rgb_r_gain_b7_7 (RW bit 7): ycc2rgb_r_gain */
+/* P14.B2.ycc2rgb_r_gain_b7_7 (RW bit 7): gain of red, bit 0 */
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B7_7_REG   COLOR_CSC_R_GAIN_HI_REG
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B7_7_MASK  0x80u
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B7_7_SHIFT 7
@@ -12213,12 +12550,12 @@
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B7_7_WR_OK 1
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B7_7_KEEP  0x03u
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B7_7_FIXED 0x00u
-/* P14.B2.rsv6_2 (RSV bits 6:2): Reserved */
+/* P14.B2.rsv6_2 (RSV bits 6:2): reserved */
 #define COLOR_CSC_R_GAIN_HI_RSV6_2_REG   COLOR_CSC_R_GAIN_HI_REG
 #define COLOR_CSC_R_GAIN_HI_RSV6_2_MASK  0x7Cu
 #define COLOR_CSC_R_GAIN_HI_RSV6_2_SHIFT 2
 #define COLOR_CSC_R_GAIN_HI_RSV6_2_WIDTH 5
-/* P14.B2.ycc2rgb_r_gain_b1_0 (RW bits 1:0): ycc2rgb_r_gain */
+/* P14.B2.ycc2rgb_r_gain_b1_0 (RW bits 1:0): gain of red, bits 10:9 */
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B1_0_REG   COLOR_CSC_R_GAIN_HI_REG
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B1_0_MASK  0x03u
 #define COLOR_CSC_R_GAIN_HI_YCC2RGB_R_GAIN_B1_0_SHIFT 0
@@ -12233,7 +12570,7 @@
 #define COLOR_CSC_R_GAIN_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_R_GAIN_LO_W1C_MASK    0x00u
 #define COLOR_CSC_R_GAIN_LO_FIXED       0x00u
-/* P14.B3.ycc2rgb_r_gain (RW bits 7:0): ycc2rgb_r_gain */
+/* P14.B3.ycc2rgb_r_gain (RW bits 7:0): gain of red, bits 8:1 */
 #define COLOR_CSC_R_GAIN_LO_YCC2RGB_R_GAIN_REG   COLOR_CSC_R_GAIN_LO_REG
 #define COLOR_CSC_R_GAIN_LO_YCC2RGB_R_GAIN_MASK  0xFFu
 #define COLOR_CSC_R_GAIN_LO_YCC2RGB_R_GAIN_SHIFT 0
@@ -12248,7 +12585,7 @@
 #define COLOR_CSC_G_GAIN_HI_NOWR_MASK   0x7Cu
 #define COLOR_CSC_G_GAIN_HI_W1C_MASK    0x00u
 #define COLOR_CSC_G_GAIN_HI_FIXED       0x00u
-/* P14.B4.ycc2rgb_g_gain_b7_7 (RW bit 7): ycc2rgb_g_gain */
+/* P14.B4.ycc2rgb_g_gain_b7_7 (RW bit 7): gain of green, bit 0 */
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B7_7_REG   COLOR_CSC_G_GAIN_HI_REG
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B7_7_MASK  0x80u
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B7_7_SHIFT 7
@@ -12256,12 +12593,12 @@
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B7_7_WR_OK 1
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B7_7_KEEP  0x03u
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B7_7_FIXED 0x00u
-/* P14.B4.rsv6_2 (RSV bits 6:2): Reserved */
+/* P14.B4.rsv6_2 (RSV bits 6:2): reserved */
 #define COLOR_CSC_G_GAIN_HI_RSV6_2_REG   COLOR_CSC_G_GAIN_HI_REG
 #define COLOR_CSC_G_GAIN_HI_RSV6_2_MASK  0x7Cu
 #define COLOR_CSC_G_GAIN_HI_RSV6_2_SHIFT 2
 #define COLOR_CSC_G_GAIN_HI_RSV6_2_WIDTH 5
-/* P14.B4.ycc2rgb_g_gain_b1_0 (RW bits 1:0): ycc2rgb_g_gain */
+/* P14.B4.ycc2rgb_g_gain_b1_0 (RW bits 1:0): gain of green, bits 10:9 */
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B1_0_REG   COLOR_CSC_G_GAIN_HI_REG
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B1_0_MASK  0x03u
 #define COLOR_CSC_G_GAIN_HI_YCC2RGB_G_GAIN_B1_0_SHIFT 0
@@ -12276,7 +12613,7 @@
 #define COLOR_CSC_G_GAIN_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_G_GAIN_LO_W1C_MASK    0x00u
 #define COLOR_CSC_G_GAIN_LO_FIXED       0x00u
-/* P14.B5.ycc2rgb_g_gain (RW bits 7:0): ycc2rgb_g_gain */
+/* P14.B5.ycc2rgb_g_gain (RW bits 7:0): gain of green, bits 8:1 */
 #define COLOR_CSC_G_GAIN_LO_YCC2RGB_G_GAIN_REG   COLOR_CSC_G_GAIN_LO_REG
 #define COLOR_CSC_G_GAIN_LO_YCC2RGB_G_GAIN_MASK  0xFFu
 #define COLOR_CSC_G_GAIN_LO_YCC2RGB_G_GAIN_SHIFT 0
@@ -12291,7 +12628,7 @@
 #define COLOR_CSC_B_GAIN_HI_NOWR_MASK   0x7Cu
 #define COLOR_CSC_B_GAIN_HI_W1C_MASK    0x00u
 #define COLOR_CSC_B_GAIN_HI_FIXED       0x00u
-/* P14.B6.ycc2rgb_b_gain_b7_7 (RW bit 7): ycc2rgb_b_gain */
+/* P14.B6.ycc2rgb_b_gain_b7_7 (RW bit 7): gain of blue, bit 0 */
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B7_7_REG   COLOR_CSC_B_GAIN_HI_REG
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B7_7_MASK  0x80u
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B7_7_SHIFT 7
@@ -12299,12 +12636,12 @@
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B7_7_WR_OK 1
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B7_7_KEEP  0x03u
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B7_7_FIXED 0x00u
-/* P14.B6.rsv6_2 (RSV bits 6:2): Reserved */
+/* P14.B6.rsv6_2 (RSV bits 6:2): reserved */
 #define COLOR_CSC_B_GAIN_HI_RSV6_2_REG   COLOR_CSC_B_GAIN_HI_REG
 #define COLOR_CSC_B_GAIN_HI_RSV6_2_MASK  0x7Cu
 #define COLOR_CSC_B_GAIN_HI_RSV6_2_SHIFT 2
 #define COLOR_CSC_B_GAIN_HI_RSV6_2_WIDTH 5
-/* P14.B6.ycc2rgb_b_gain_b1_0 (RW bits 1:0): ycc2rgb_b_gain */
+/* P14.B6.ycc2rgb_b_gain_b1_0 (RW bits 1:0): gain of blue, bits 10:9 */
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B1_0_REG   COLOR_CSC_B_GAIN_HI_REG
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B1_0_MASK  0x03u
 #define COLOR_CSC_B_GAIN_HI_YCC2RGB_B_GAIN_B1_0_SHIFT 0
@@ -12319,7 +12656,7 @@
 #define COLOR_CSC_B_GAIN_LO_NOWR_MASK   0x00u
 #define COLOR_CSC_B_GAIN_LO_W1C_MASK    0x00u
 #define COLOR_CSC_B_GAIN_LO_FIXED       0x00u
-/* P14.B7.ycc2rgb_b_gain (RW bits 7:0): ycc2rgb_b_gain */
+/* P14.B7.ycc2rgb_b_gain (RW bits 7:0): gain of blue, bits 8:1 */
 #define COLOR_CSC_B_GAIN_LO_YCC2RGB_B_GAIN_REG   COLOR_CSC_B_GAIN_LO_REG
 #define COLOR_CSC_B_GAIN_LO_YCC2RGB_B_GAIN_MASK  0xFFu
 #define COLOR_CSC_B_GAIN_LO_YCC2RGB_B_GAIN_SHIFT 0
@@ -12350,7 +12687,10 @@
 #define MEAS_ONLINE_CLK_NOWR_MASK   0x03u
 #define MEAS_ONLINE_CLK_W1C_MASK    0x00u
 #define MEAS_ONLINE_CLK_FIXED       0x00u
-/* P16.01.time_clk (RW bits 7:6): time_clk */
+/*
+ * P16.01.time_clk (RW bits 7:6): one step of the V sync time-out: 2048, 4096, 8192 or 16384 crystal
+ * clocks
+ */
 #define MEAS_ONLINE_CLK_TIME_CLK_REG         MEAS_ONLINE_CLK_REG
 #define MEAS_ONLINE_CLK_TIME_CLK_MASK        0xC0u
 #define MEAS_ONLINE_CLK_TIME_CLK_SHIFT       6
@@ -12362,7 +12702,10 @@
 #define MEAS_ONLINE_CLK_TIME_CLK_BELOW_104HZ 0x40u
 #define MEAS_ONLINE_CLK_TIME_CLK_BELOW_52HZ  0x80u
 #define MEAS_ONLINE_CLK_TIME_CLK_BELOW_26HZ  0xC0u
-/* P16.01.time_clk_test (RW bit 5): time_clk_test */
+/*
+ * P16.01.time_clk_test (RW bit 5): test: the time-out and polarity counters run on the crystal
+ * clock itself
+ */
 #define MEAS_ONLINE_CLK_TIME_CLK_TEST_REG   MEAS_ONLINE_CLK_REG
 #define MEAS_ONLINE_CLK_TIME_CLK_TEST_MASK  0x20u
 #define MEAS_ONLINE_CLK_TIME_CLK_TEST_SHIFT 5
@@ -12370,7 +12713,10 @@
 #define MEAS_ONLINE_CLK_TIME_CLK_TEST_WR_OK 1
 #define MEAS_ONLINE_CLK_TIME_CLK_TEST_KEEP  0xDCu
 #define MEAS_ONLINE_CLK_TIME_CLK_TEST_FIXED 0x00u
-/* P16.01.hs_den_swap (RW bit 4): hs_den_swap */
+/*
+ * P16.01.hs_den_swap (RW bit 4): what is measured as H: 0 = H sync on the analog path and data
+ * enable on the digital one, 1 = the other way round
+ */
 #define MEAS_ONLINE_CLK_HS_DEN_SWAP_REG   MEAS_ONLINE_CLK_REG
 #define MEAS_ONLINE_CLK_HS_DEN_SWAP_MASK  0x10u
 #define MEAS_ONLINE_CLK_HS_DEN_SWAP_SHIFT 4
@@ -12378,7 +12724,7 @@
 #define MEAS_ONLINE_CLK_HS_DEN_SWAP_WR_OK 1
 #define MEAS_ONLINE_CLK_HS_DEN_SWAP_KEEP  0xECu
 #define MEAS_ONLINE_CLK_HS_DEN_SWAP_FIXED 0x00u
-/* P16.01.vs_inv (RW bit 3): vs_inv */
+/* P16.01.vs_inv (RW bit 3): V sync inverted for the measure */
 #define MEAS_ONLINE_CLK_VS_INV_REG   MEAS_ONLINE_CLK_REG
 #define MEAS_ONLINE_CLK_VS_INV_MASK  0x08u
 #define MEAS_ONLINE_CLK_VS_INV_SHIFT 3
@@ -12386,7 +12732,7 @@
 #define MEAS_ONLINE_CLK_VS_INV_WR_OK 1
 #define MEAS_ONLINE_CLK_VS_INV_KEEP  0xF4u
 #define MEAS_ONLINE_CLK_VS_INV_FIXED 0x00u
-/* P16.01.hs_inv (RW bit 2): hs_inv */
+/* P16.01.hs_inv (RW bit 2): edge of the H sync that counts the lines: 1 = inverted */
 #define MEAS_ONLINE_CLK_HS_INV_REG   MEAS_ONLINE_CLK_REG
 #define MEAS_ONLINE_CLK_HS_INV_MASK  0x04u
 #define MEAS_ONLINE_CLK_HS_INV_SHIFT 2
@@ -12394,7 +12740,7 @@
 #define MEAS_ONLINE_CLK_HS_INV_WR_OK 1
 #define MEAS_ONLINE_CLK_HS_INV_KEEP  0xF8u
 #define MEAS_ONLINE_CLK_HS_INV_FIXED 0x00u
-/* P16.01.rsv1_0 (RSV bits 1:0): Reserved */
+/* P16.01.rsv1_0 (RSV bits 1:0): reserved */
 #define MEAS_ONLINE_CLK_RSV1_0_REG   MEAS_ONLINE_CLK_REG
 #define MEAS_ONLINE_CLK_RSV1_0_MASK  0x03u
 #define MEAS_ONLINE_CLK_RSV1_0_SHIFT 0
@@ -12406,12 +12752,12 @@
 #define MEAS_ONLINE_CTRL_NOWR_MASK   0x9Eu
 #define MEAS_ONLINE_CTRL_W1C_MASK    0x00u
 #define MEAS_ONLINE_CTRL_FIXED       0x00u
-/* P16.02.frame_done (RO bit 7): frame_done */
+/* P16.02.frame_done (RO bit 7): measure of one frame: 1 = running, 0 = finished */
 #define MEAS_ONLINE_CTRL_FRAME_DONE_REG   MEAS_ONLINE_CTRL_REG
 #define MEAS_ONLINE_CTRL_FRAME_DONE_MASK  0x80u
 #define MEAS_ONLINE_CTRL_FRAME_DONE_SHIFT 7
 #define MEAS_ONLINE_CTRL_FRAME_DONE_WIDTH 1
-/* P16.02.pop_up (RW bit 6): pop_up */
+/* P16.02.pop_up (RW bit 6): write 1 = copy the newest result for a read */
 #define MEAS_ONLINE_CTRL_POP_UP_REG   MEAS_ONLINE_CTRL_REG
 #define MEAS_ONLINE_CTRL_POP_UP_MASK  0x40u
 #define MEAS_ONLINE_CTRL_POP_UP_SHIFT 6
@@ -12419,7 +12765,7 @@
 #define MEAS_ONLINE_CTRL_POP_UP_WR_OK 1
 #define MEAS_ONLINE_CTRL_POP_UP_KEEP  0x21u
 #define MEAS_ONLINE_CTRL_POP_UP_FIXED 0x00u
-/* P16.02.continuous (RW bit 5): continuous */
+/* P16.02.continuous (RW bit 5): measure goes on frame after frame until the bit is cleared */
 #define MEAS_ONLINE_CTRL_CONTINUOUS_REG   MEAS_ONLINE_CTRL_REG
 #define MEAS_ONLINE_CTRL_CONTINUOUS_MASK  0x20u
 #define MEAS_ONLINE_CTRL_CONTINUOUS_SHIFT 5
@@ -12429,12 +12775,12 @@
 #define MEAS_ONLINE_CTRL_CONTINUOUS_FIXED 0x00u
 #define MEAS_ONLINE_CTRL_CONTINUOUS_OFF   0x00u
 #define MEAS_ONLINE_CTRL_CONTINUOUS_ON    0x20u
-/* P16.02.rsv4_1 (RSV bits 4:1): Reserved */
+/* P16.02.rsv4_1 (RSV bits 4:1): reserved */
 #define MEAS_ONLINE_CTRL_RSV4_1_REG   MEAS_ONLINE_CTRL_REG
 #define MEAS_ONLINE_CTRL_RSV4_1_MASK  0x1Eu
 #define MEAS_ONLINE_CTRL_RSV4_1_SHIFT 1
 #define MEAS_ONLINE_CTRL_RSV4_1_WIDTH 4
-/* P16.02.start (RW bit 0): start */
+/* P16.02.start (RW bit 0): write 1 = measure once; the chip clears the bit */
 #define MEAS_ONLINE_CTRL_START_REG   MEAS_ONLINE_CTRL_REG
 #define MEAS_ONLINE_CTRL_START_MASK  0x01u
 #define MEAS_ONLINE_CTRL_START_SHIFT 0
@@ -12452,7 +12798,11 @@
 #define MEAS_ONLINE_STATUS_W1C_MASK    0xB3u
 #define MEAS_ONLINE_STATUS_FIXED       0x00u
 #define MEAS_ONLINE_STATUS_ACKRB_OK    1
-/* P16.03.vs_timeout (W1C bit 7): vs_timeout */
+/*
+ * P16.03.vs_timeout (W1C bit 7): rises when the on-line measure runs without a source; a write of 1
+ * clears it, but it is back at once while the measure stands timed out: clear it and start the
+ * measure again
+ */
 #define MEAS_ONLINE_STATUS_VS_TIMEOUT_REG    MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_VS_TIMEOUT_MASK   0x80u
 #define MEAS_ONLINE_STATUS_VS_TIMEOUT_SHIFT  7
@@ -12461,12 +12811,12 @@
 #define MEAS_ONLINE_STATUS_VS_TIMEOUT_KEEP   0x00u
 #define MEAS_ONLINE_STATUS_VS_TIMEOUT_FIXED  0x00u
 #define MEAS_ONLINE_STATUS_VS_TIMEOUT_CLEAR  0x80u
-/* P16.03.timeout_half (RO bit 6): timeout_half */
+/* P16.03.timeout_half (RO bit 6): half of the V sync time-out has passed without a V sync */
 #define MEAS_ONLINE_STATUS_TIMEOUT_HALF_REG   MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_TIMEOUT_HALF_MASK  0x40u
 #define MEAS_ONLINE_STATUS_TIMEOUT_HALF_SHIFT 6
 #define MEAS_ONLINE_STATUS_TIMEOUT_HALF_WIDTH 1
-/* P16.03.v_overflow_a (W1C bit 5): v_overflow_a */
+/* P16.03.v_overflow_a (W1C bit 5): analog path: V period counter full (write 1 clears) */
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_A_REG    MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_A_MASK   0x20u
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_A_SHIFT  5
@@ -12475,7 +12825,7 @@
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_A_KEEP   0x00u
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_A_FIXED  0x00u
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_A_CLEAR  0x20u
-/* P16.03.h_overflow_a (W1C bit 4): h_overflow_a */
+/* P16.03.h_overflow_a (W1C bit 4): analog path: H period counter full (write 1 clears) */
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_A_REG    MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_A_MASK   0x10u
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_A_SHIFT  4
@@ -12484,12 +12834,12 @@
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_A_KEEP   0x00u
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_A_FIXED  0x00u
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_A_CLEAR  0x10u
-/* P16.03.rsv3_2 (RSV bits 3:2): Reserved */
+/* P16.03.rsv3_2 (RSV bits 3:2): reserved */
 #define MEAS_ONLINE_STATUS_RSV3_2_REG   MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_RSV3_2_MASK  0x0Cu
 #define MEAS_ONLINE_STATUS_RSV3_2_SHIFT 2
 #define MEAS_ONLINE_STATUS_RSV3_2_WIDTH 2
-/* P16.03.v_overflow_d (W1C bit 1): v_overflow_d */
+/* P16.03.v_overflow_d (W1C bit 1): digital path: V period counter full (write 1 clears) */
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_D_REG    MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_D_MASK   0x02u
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_D_SHIFT  1
@@ -12498,7 +12848,7 @@
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_D_KEEP   0x00u
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_D_FIXED  0x00u
 #define MEAS_ONLINE_STATUS_V_OVERFLOW_D_CLEAR  0x02u
-/* P16.03.h_overflow_d (W1C bit 0): h_overflow_d */
+/* P16.03.h_overflow_d (W1C bit 0): digital path: H period counter full (write 1 clears) */
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_D_REG    MEAS_ONLINE_STATUS_REG
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_D_MASK   0x01u
 #define MEAS_ONLINE_STATUS_H_OVERFLOW_D_SHIFT  0
@@ -12571,7 +12921,7 @@
 #define MEAS_ONLINE_IRQ_RANGE_W1C_MASK    0x70u
 #define MEAS_ONLINE_IRQ_RANGE_FIXED       0x00u
 #define MEAS_ONLINE_IRQ_RANGE_ACKRB_OK    1
-/* P16.16.rsv7_7 (RSV bit 7): Reserved */
+/* P16.16.rsv7_7 (RSV bit 7): reserved */
 #define MEAS_ONLINE_IRQ_RANGE_RSV7_7_REG   MEAS_ONLINE_IRQ_RANGE_REG
 #define MEAS_ONLINE_IRQ_RANGE_RSV7_7_MASK  0x80u
 #define MEAS_ONLINE_IRQ_RANGE_RSV7_7_SHIFT 7
@@ -12603,7 +12953,7 @@
 #define MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR_KEEP   0x07u
 #define MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR_FIXED  0x00u
 #define MEAS_ONLINE_IRQ_RANGE_HS_PULSE_OVR_CLEAR  0x10u
-/* P16.16.rsv3_3 (RSV bit 3): Reserved */
+/* P16.16.rsv3_3 (RSV bit 3): reserved */
 #define MEAS_ONLINE_IRQ_RANGE_RSV3_3_REG   MEAS_ONLINE_IRQ_RANGE_REG
 #define MEAS_ONLINE_IRQ_RANGE_RSV3_3_MASK  0x08u
 #define MEAS_ONLINE_IRQ_RANGE_RSV3_3_SHIFT 3
@@ -12645,12 +12995,12 @@
 #define MEAS_ONLINE_WDOG_RANGE_NOWR_MASK   0xF8u
 #define MEAS_ONLINE_WDOG_RANGE_W1C_MASK    0x00u
 #define MEAS_ONLINE_WDOG_RANGE_FIXED       0x00u
-/* P16.17.rsv7_3 (RSV bits 7:3): Reserved */
+/* P16.17.rsv7_3 (RSV bits 7:3): reserved */
 #define MEAS_ONLINE_WDOG_RANGE_RSV7_3_REG   MEAS_ONLINE_WDOG_RANGE_REG
 #define MEAS_ONLINE_WDOG_RANGE_RSV7_3_MASK  0xF8u
 #define MEAS_ONLINE_WDOG_RANGE_RSV7_3_SHIFT 3
 #define MEAS_ONLINE_WDOG_RANGE_RSV7_3_WIDTH 5
-/* P16.17.hs_range (RW bit 2): hs_range */
+/* P16.17.hs_range (RW bit 2): H period out of its range trips the display watchdog */
 #define MEAS_ONLINE_WDOG_RANGE_HS_RANGE_REG   MEAS_ONLINE_WDOG_RANGE_REG
 #define MEAS_ONLINE_WDOG_RANGE_HS_RANGE_MASK  0x04u
 #define MEAS_ONLINE_WDOG_RANGE_HS_RANGE_SHIFT 2
@@ -12660,7 +13010,7 @@
 #define MEAS_ONLINE_WDOG_RANGE_HS_RANGE_FIXED 0x00u
 #define MEAS_ONLINE_WDOG_RANGE_HS_RANGE_OFF   0x00u
 #define MEAS_ONLINE_WDOG_RANGE_HS_RANGE_ON    0x04u
-/* P16.17.vs_range (RW bit 1): vs_range */
+/* P16.17.vs_range (RW bit 1): V period out of its range trips the display watchdog */
 #define MEAS_ONLINE_WDOG_RANGE_VS_RANGE_REG   MEAS_ONLINE_WDOG_RANGE_REG
 #define MEAS_ONLINE_WDOG_RANGE_VS_RANGE_MASK  0x02u
 #define MEAS_ONLINE_WDOG_RANGE_VS_RANGE_SHIFT 1
@@ -12670,7 +13020,7 @@
 #define MEAS_ONLINE_WDOG_RANGE_VS_RANGE_FIXED 0x00u
 #define MEAS_ONLINE_WDOG_RANGE_VS_RANGE_OFF   0x00u
 #define MEAS_ONLINE_WDOG_RANGE_VS_RANGE_ON    0x02u
-/* P16.17.hs_pulse_range (RW bit 0): hs_pulse_range */
+/* P16.17.hs_pulse_range (RW bit 0): H sync width out of its range trips the display watchdog */
 #define MEAS_ONLINE_WDOG_RANGE_HS_PULSE_RANGE_REG   MEAS_ONLINE_WDOG_RANGE_REG
 #define MEAS_ONLINE_WDOG_RANGE_HS_PULSE_RANGE_MASK  0x01u
 #define MEAS_ONLINE_WDOG_RANGE_HS_PULSE_RANGE_SHIFT 0
@@ -12687,12 +13037,12 @@
 #define MEAS_ONLINE_WDOG_OVF_NOWR_MASK   0xCCu
 #define MEAS_ONLINE_WDOG_OVF_W1C_MASK    0x00u
 #define MEAS_ONLINE_WDOG_OVF_FIXED       0x00u
-/* P16.18.rsv7_6 (RSV bits 7:6): Reserved */
+/* P16.18.rsv7_6 (RSV bits 7:6): reserved */
 #define MEAS_ONLINE_WDOG_OVF_RSV7_6_REG   MEAS_ONLINE_WDOG_OVF_REG
 #define MEAS_ONLINE_WDOG_OVF_RSV7_6_MASK  0xC0u
 #define MEAS_ONLINE_WDOG_OVF_RSV7_6_SHIFT 6
 #define MEAS_ONLINE_WDOG_OVF_RSV7_6_WIDTH 2
-/* P16.18.vs_ovf_a (RW bit 5): vs_ovf_a */
+/* P16.18.vs_ovf_a (RW bit 5): analog path: full V period counter trips the display watchdog */
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_A_REG   MEAS_ONLINE_WDOG_OVF_REG
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_A_MASK  0x20u
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_A_SHIFT 5
@@ -12702,7 +13052,7 @@
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_A_FIXED 0x00u
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_A_OFF   0x00u
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_A_ON    0x20u
-/* P16.18.hs_ovf_a (RW bit 4): hs_ovf_a */
+/* P16.18.hs_ovf_a (RW bit 4): analog path: full H period counter trips the display watchdog */
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_A_REG   MEAS_ONLINE_WDOG_OVF_REG
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_A_MASK  0x10u
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_A_SHIFT 4
@@ -12712,12 +13062,12 @@
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_A_FIXED 0x00u
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_A_OFF   0x00u
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_A_ON    0x10u
-/* P16.18.rsv3_2 (RSV bits 3:2): Reserved */
+/* P16.18.rsv3_2 (RSV bits 3:2): reserved */
 #define MEAS_ONLINE_WDOG_OVF_RSV3_2_REG   MEAS_ONLINE_WDOG_OVF_REG
 #define MEAS_ONLINE_WDOG_OVF_RSV3_2_MASK  0x0Cu
 #define MEAS_ONLINE_WDOG_OVF_RSV3_2_SHIFT 2
 #define MEAS_ONLINE_WDOG_OVF_RSV3_2_WIDTH 2
-/* P16.18.vs_ovf_d (RW bit 1): vs_ovf_d */
+/* P16.18.vs_ovf_d (RW bit 1): digital path: full V period counter trips the display watchdog */
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_D_REG   MEAS_ONLINE_WDOG_OVF_REG
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_D_MASK  0x02u
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_D_SHIFT 1
@@ -12727,7 +13077,7 @@
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_D_FIXED 0x00u
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_D_OFF   0x00u
 #define MEAS_ONLINE_WDOG_OVF_VS_OVF_D_ON    0x02u
-/* P16.18.hs_ovf_d (RW bit 0): hs_ovf_d */
+/* P16.18.hs_ovf_d (RW bit 0): digital path: full H period counter trips the display watchdog */
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_D_REG   MEAS_ONLINE_WDOG_OVF_REG
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_D_MASK  0x01u
 #define MEAS_ONLINE_WDOG_OVF_HS_OVF_D_SHIFT 0
@@ -12744,12 +13094,14 @@
 #define MEAS_ONLINE_IRQ_OVF_NOWR_MASK   0xCCu
 #define MEAS_ONLINE_IRQ_OVF_W1C_MASK    0x00u
 #define MEAS_ONLINE_IRQ_OVF_FIXED       0x00u
-/* P16.19.rsv7_6 (RSV bits 7:6): Reserved */
+/* P16.19.rsv7_6 (RSV bits 7:6): reserved */
 #define MEAS_ONLINE_IRQ_OVF_RSV7_6_REG   MEAS_ONLINE_IRQ_OVF_REG
 #define MEAS_ONLINE_IRQ_OVF_RSV7_6_MASK  0xC0u
 #define MEAS_ONLINE_IRQ_OVF_RSV7_6_SHIFT 6
 #define MEAS_ONLINE_IRQ_OVF_RSV7_6_WIDTH 2
-/* P16.19.vs_overflow_a_irq_en (RW bit 5): vs_overflow_a_irq_en */
+/*
+ * P16.19.vs_overflow_a_irq_en (RW bit 5): analog path: interrupt when the V period counter is full
+ */
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_A_IRQ_EN_REG   MEAS_ONLINE_IRQ_OVF_REG
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_A_IRQ_EN_MASK  0x20u
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_A_IRQ_EN_SHIFT 5
@@ -12757,7 +13109,9 @@
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_A_IRQ_EN_WR_OK 1
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_A_IRQ_EN_KEEP  0x13u
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_A_IRQ_EN_FIXED 0x00u
-/* P16.19.hs_overflow_a_irq_en (RW bit 4): hs_overflow_a_irq_en */
+/*
+ * P16.19.hs_overflow_a_irq_en (RW bit 4): analog path: interrupt when the H period counter is full
+ */
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_A_IRQ_EN_REG   MEAS_ONLINE_IRQ_OVF_REG
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_A_IRQ_EN_MASK  0x10u
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_A_IRQ_EN_SHIFT 4
@@ -12765,12 +13119,14 @@
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_A_IRQ_EN_WR_OK 1
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_A_IRQ_EN_KEEP  0x23u
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_A_IRQ_EN_FIXED 0x00u
-/* P16.19.rsv3_2 (RSV bits 3:2): Reserved */
+/* P16.19.rsv3_2 (RSV bits 3:2): reserved */
 #define MEAS_ONLINE_IRQ_OVF_RSV3_2_REG   MEAS_ONLINE_IRQ_OVF_REG
 #define MEAS_ONLINE_IRQ_OVF_RSV3_2_MASK  0x0Cu
 #define MEAS_ONLINE_IRQ_OVF_RSV3_2_SHIFT 2
 #define MEAS_ONLINE_IRQ_OVF_RSV3_2_WIDTH 2
-/* P16.19.vs_overflow_d_irq_en (RW bit 1): vs_overflow_d_irq_en */
+/*
+ * P16.19.vs_overflow_d_irq_en (RW bit 1): digital path: interrupt when the V period counter is full
+ */
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_D_IRQ_EN_REG   MEAS_ONLINE_IRQ_OVF_REG
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_D_IRQ_EN_MASK  0x02u
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_D_IRQ_EN_SHIFT 1
@@ -12778,7 +13134,9 @@
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_D_IRQ_EN_WR_OK 1
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_D_IRQ_EN_KEEP  0x31u
 #define MEAS_ONLINE_IRQ_OVF_VS_OVERFLOW_D_IRQ_EN_FIXED 0x00u
-/* P16.19.hs_overflow_d_irq_en (RW bit 0): hs_overflow_d_irq_en */
+/*
+ * P16.19.hs_overflow_d_irq_en (RW bit 0): digital path: interrupt when the H period counter is full
+ */
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_D_IRQ_EN_REG   MEAS_ONLINE_IRQ_OVF_REG
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_D_IRQ_EN_MASK  0x01u
 #define MEAS_ONLINE_IRQ_OVF_HS_OVERFLOW_D_IRQ_EN_SHIFT 0
@@ -12793,7 +13151,7 @@
 #define MEAS_VS_TIMEOUT_CTRL_NOWR_MASK   0x00u
 #define MEAS_VS_TIMEOUT_CTRL_W1C_MASK    0x00u
 #define MEAS_VS_TIMEOUT_CTRL_FIXED       0x00u
-/* P16.1C.vs_time_out_wd_en (RW bit 7): vs_time_out_wd_en */
+/* P16.1C.vs_time_out_wd_en (RW bit 7): V sync time-out trips the display watchdog */
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_WD_EN_REG   MEAS_VS_TIMEOUT_CTRL_REG
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_WD_EN_MASK  0x80u
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_WD_EN_SHIFT 7
@@ -12803,7 +13161,7 @@
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_WD_EN_FIXED 0x00u
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_WD_EN_OFF   0x00u
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_WD_EN_ON    0x80u
-/* P16.1C.Dummy_b6_4 (RW bits 6:4): Dummy */
+/* P16.1C.Dummy_b6_4 (RW bits 6:4): spare bits: no function known */
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B6_4_REG   MEAS_VS_TIMEOUT_CTRL_REG
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B6_4_MASK  0x70u
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B6_4_SHIFT 4
@@ -12821,7 +13179,7 @@
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_IRQ_EN_FIXED 0x00u
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_IRQ_EN_OFF   0x00u
 #define MEAS_VS_TIMEOUT_CTRL_VS_TIME_OUT_IRQ_EN_ON    0x08u
-/* P16.1C.Dummy_b2_0 (RW bits 2:0): Dummy */
+/* P16.1C.Dummy_b2_0 (RW bits 2:0): spare bits: no function known */
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_REG   MEAS_VS_TIMEOUT_CTRL_REG
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_MASK  0x07u
 #define MEAS_VS_TIMEOUT_CTRL_DUMMY_B2_0_SHIFT 0
@@ -12836,7 +13194,7 @@
 #define MEM_TURN_CTRL_NOWR_MASK   0x7Eu
 #define MEM_TURN_CTRL_W1C_MASK    0x00u
 #define MEM_TURN_CTRL_FIXED       0x00u
-/* P20.F0.turn (RW bit 7): turn */
+/* P20.F0.turn (RW bit 7): lines are turned round */
 #define MEM_TURN_CTRL_TURN_REG   MEM_TURN_CTRL_REG
 #define MEM_TURN_CTRL_TURN_MASK  0x80u
 #define MEM_TURN_CTRL_TURN_SHIFT 7
@@ -12846,12 +13204,12 @@
 #define MEM_TURN_CTRL_TURN_FIXED 0x00u
 #define MEM_TURN_CTRL_TURN_OFF   0x00u
 #define MEM_TURN_CTRL_TURN_ON    0x80u
-/* P20.F0.rsv6_1 (RSV bits 6:1): Reserved */
+/* P20.F0.rsv6_1 (RSV bits 6:1): reserved */
 #define MEM_TURN_CTRL_RSV6_1_REG   MEM_TURN_CTRL_REG
 #define MEM_TURN_CTRL_RSV6_1_MASK  0x7Eu
 #define MEM_TURN_CTRL_RSV6_1_SHIFT 1
 #define MEM_TURN_CTRL_RSV6_1_WIDTH 6
-/* P20.F0.clk (RW bit 0): clk */
+/* P20.F0.clk (RW bit 0): clock of the line buffer: 1 = runs */
 #define MEM_TURN_CTRL_CLK_REG   MEM_TURN_CTRL_REG
 #define MEM_TURN_CTRL_CLK_MASK  0x01u
 #define MEM_TURN_CTRL_CLK_SHIFT 0
@@ -12868,12 +13226,12 @@
 #define MEM_TURN_WIDTH_HI_NOWR_MASK   0xF0u
 #define MEM_TURN_WIDTH_HI_W1C_MASK    0x00u
 #define MEM_TURN_WIDTH_HI_FIXED       0x00u
-/* P20.F1.rsv7_4 (RSV bits 7:4): Reserved */
+/* P20.F1.rsv7_4 (RSV bits 7:4): reserved */
 #define MEM_TURN_WIDTH_HI_RSV7_4_REG   MEM_TURN_WIDTH_HI_REG
 #define MEM_TURN_WIDTH_HI_RSV7_4_MASK  0xF0u
 #define MEM_TURN_WIDTH_HI_RSV7_4_SHIFT 4
 #define MEM_TURN_WIDTH_HI_RSV7_4_WIDTH 4
-/* P20.F1.width (RW bits 3:0): width */
+/* P20.F1.width (RW bits 3:0): pixels of a line, bits 11:8 */
 #define MEM_TURN_WIDTH_HI_WIDTH_REG   MEM_TURN_WIDTH_HI_REG
 #define MEM_TURN_WIDTH_HI_WIDTH_MASK  0x0Fu
 #define MEM_TURN_WIDTH_HI_WIDTH_SHIFT 0
@@ -12888,7 +13246,7 @@
 #define MEM_TURN_WIDTH_NOWR_MASK   0x00u
 #define MEM_TURN_WIDTH_W1C_MASK    0x00u
 #define MEM_TURN_WIDTH_FIXED       0x00u
-/* P20.F2.width (RW bits 7:0): width */
+/* P20.F2.width (RW bits 7:0): pixels of a line, bits 7:0 */
 #define MEM_TURN_WIDTH_WIDTH_REG   MEM_TURN_WIDTH_REG
 #define MEM_TURN_WIDTH_WIDTH_MASK  0xFFu
 #define MEM_TURN_WIDTH_WIDTH_SHIFT 0
@@ -12919,7 +13277,7 @@
 #define MEAS_OFFLINE_SOURCE_NOWR_MASK   0x70u
 #define MEAS_OFFLINE_SOURCE_W1C_MASK    0x00u
 #define MEAS_OFFLINE_SOURCE_FIXED       0x00u
-/* P30.00.clk_path_div2 (RW bits 7:7): clk_path_div2 */
+/* P30.00.clk_path_div2 (RW bits 7:7): clock of the measured input divided by 2 */
 #define MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_REG   MEAS_OFFLINE_SOURCE_REG
 #define MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_MASK  0x80u
 #define MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_SHIFT 7
@@ -12927,12 +13285,16 @@
 #define MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_WR_OK 1
 #define MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_KEEP  0x0Fu
 #define MEAS_OFFLINE_SOURCE_CLK_PATH_DIV2_FIXED 0x00u
-/* P30.00.rsv6_4 (RSV bits 6:4): Reserved */
+/* P30.00.rsv6_4 (RSV bits 6:4): reserved */
 #define MEAS_OFFLINE_SOURCE_RSV6_4_REG   MEAS_OFFLINE_SOURCE_REG
 #define MEAS_OFFLINE_SOURCE_RSV6_4_MASK  0x70u
 #define MEAS_OFFLINE_SOURCE_RSV6_4_SHIFT 4
 #define MEAS_OFFLINE_SOURCE_RSV6_4_WIDTH 3
-/* P30.00.source (RW bits 3:0): source */
+/*
+ * P30.00.source (RW bits 3:0): source of the off-line measure: 0-3 = digital port D0-D3, 6 = D2
+ * with its two fields joined, 8 = DisplayPort stream, 10 = video port, 11 = analog input, 12 and 13
+ * = analog input by its raw or separated syncs
+ */
 #define MEAS_OFFLINE_SOURCE_SOURCE_REG     MEAS_OFFLINE_SOURCE_REG
 #define MEAS_OFFLINE_SOURCE_SOURCE_MASK    0x0Fu
 #define MEAS_OFFLINE_SOURCE_SOURCE_SHIFT   0
@@ -12962,7 +13324,10 @@
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_SEL_CLK4096  0x40u
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_SEL_CLK8192  0x80u
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_SEL_CLK16384 0xC0u
-/* P30.01.time_clk_tst_mode (RW bits 5:5): time_clk_tst_mode */
+/*
+ * P30.01.time_clk_tst_mode (RW bits 5:5): test: the time-out and polarity counters run on the
+ * crystal clock itself
+ */
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_TST_MODE_REG   MEAS_OFFLINE_CTRL0_REG
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_TST_MODE_MASK  0x20u
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_TST_MODE_SHIFT 5
@@ -12970,7 +13335,10 @@
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_TST_MODE_WR_OK 1
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_TST_MODE_KEEP  0xDDu
 #define MEAS_OFFLINE_CTRL0_TIME_CLK_TST_MODE_FIXED 0x00u
-/* P30.01.meas_hs_den_swap (RW bits 4:4): meas_hs_den_swap */
+/*
+ * P30.01.meas_hs_den_swap (RW bits 4:4): what is measured as H: 0 = H sync on the analog path and
+ * data enable on the digital one, 1 = the other way round
+ */
 #define MEAS_OFFLINE_CTRL0_MEAS_HS_DEN_SWAP_REG   MEAS_OFFLINE_CTRL0_REG
 #define MEAS_OFFLINE_CTRL0_MEAS_HS_DEN_SWAP_MASK  0x10u
 #define MEAS_OFFLINE_CTRL0_MEAS_HS_DEN_SWAP_SHIFT 4
@@ -12978,7 +13346,7 @@
 #define MEAS_OFFLINE_CTRL0_MEAS_HS_DEN_SWAP_WR_OK 1
 #define MEAS_OFFLINE_CTRL0_MEAS_HS_DEN_SWAP_KEEP  0xEDu
 #define MEAS_OFFLINE_CTRL0_MEAS_HS_DEN_SWAP_FIXED 0x00u
-/* P30.01.vsms_inv (RW bits 3:3): vsms_inv */
+/* P30.01.vsms_inv (RW bits 3:3): V sync inverted for the measure */
 #define MEAS_OFFLINE_CTRL0_VSMS_INV_REG   MEAS_OFFLINE_CTRL0_REG
 #define MEAS_OFFLINE_CTRL0_VSMS_INV_MASK  0x08u
 #define MEAS_OFFLINE_CTRL0_VSMS_INV_SHIFT 3
@@ -12986,7 +13354,7 @@
 #define MEAS_OFFLINE_CTRL0_VSMS_INV_WR_OK 1
 #define MEAS_OFFLINE_CTRL0_VSMS_INV_KEEP  0xF5u
 #define MEAS_OFFLINE_CTRL0_VSMS_INV_FIXED 0x00u
-/* P30.01.hsms_inv (RW bits 2:2): hsms_inv */
+/* P30.01.hsms_inv (RW bits 2:2): edge of the H sync that counts the lines: 1 = inverted */
 #define MEAS_OFFLINE_CTRL0_HSMS_INV_REG   MEAS_OFFLINE_CTRL0_REG
 #define MEAS_OFFLINE_CTRL0_HSMS_INV_MASK  0x04u
 #define MEAS_OFFLINE_CTRL0_HSMS_INV_SHIFT 2
@@ -12994,12 +13362,12 @@
 #define MEAS_OFFLINE_CTRL0_HSMS_INV_WR_OK 1
 #define MEAS_OFFLINE_CTRL0_HSMS_INV_KEEP  0xF9u
 #define MEAS_OFFLINE_CTRL0_HSMS_INV_FIXED 0x00u
-/* P30.01.rsv1_1 (RSV bits 1:1): Reserved */
+/* P30.01.rsv1_1 (RSV bits 1:1): reserved */
 #define MEAS_OFFLINE_CTRL0_RSV1_1_REG   MEAS_OFFLINE_CTRL0_REG
 #define MEAS_OFFLINE_CTRL0_RSV1_1_MASK  0x02u
 #define MEAS_OFFLINE_CTRL0_RSV1_1_SHIFT 1
 #define MEAS_OFFLINE_CTRL0_RSV1_1_WIDTH 1
-/* P30.01.power (RW bits 0:0): power */
+/* P30.01.power (RW bits 0:0): off-line measure: 1 = powered down */
 #define MEAS_OFFLINE_CTRL0_POWER_REG   MEAS_OFFLINE_CTRL0_REG
 #define MEAS_OFFLINE_CTRL0_POWER_MASK  0x01u
 #define MEAS_OFFLINE_CTRL0_POWER_SHIFT 0
@@ -13014,7 +13382,7 @@
 #define MEAS_OFFLINE_CTRL1_NOWR_MASK   0x9Eu
 #define MEAS_OFFLINE_CTRL1_W1C_MASK    0x00u
 #define MEAS_OFFLINE_CTRL1_FIXED       0x00u
-/* P30.02.done (RO bits 7:7): done */
+/* P30.02.done (RO bits 7:7): measure of one frame: 1 = running, 0 = finished */
 #define MEAS_OFFLINE_CTRL1_DONE_REG   MEAS_OFFLINE_CTRL1_REG
 #define MEAS_OFFLINE_CTRL1_DONE_MASK  0x80u
 #define MEAS_OFFLINE_CTRL1_DONE_SHIFT 7
@@ -13038,7 +13406,7 @@
 #define MEAS_OFFLINE_CTRL1_CONTINUOUS_FIXED 0x00u
 #define MEAS_OFFLINE_CTRL1_CONTINUOUS_OFF   0x00u
 #define MEAS_OFFLINE_CTRL1_CONTINUOUS_ON    0x20u
-/* P30.02.rsv4_1 (RSV bits 4:1): Reserved */
+/* P30.02.rsv4_1 (RSV bits 4:1): reserved */
 #define MEAS_OFFLINE_CTRL1_RSV4_1_REG   MEAS_OFFLINE_CTRL1_REG
 #define MEAS_OFFLINE_CTRL1_RSV4_1_MASK  0x1Eu
 #define MEAS_OFFLINE_CTRL1_RSV4_1_SHIFT 1
@@ -13060,37 +13428,37 @@
 #define MEAS_OFFLINE_ERRORS_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_ERRORS_W1C_MASK    0x00u
 #define MEAS_OFFLINE_ERRORS_FIXED       0x00u
-/* P30.03.vs_time_out (RO bits 7:7): vs_time_out */
+/* P30.03.vs_time_out (RO bits 7:7): no V sync within the time-out (a write clears) */
 #define MEAS_OFFLINE_ERRORS_VS_TIME_OUT_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_VS_TIME_OUT_MASK  0x80u
 #define MEAS_OFFLINE_ERRORS_VS_TIME_OUT_SHIFT 7
 #define MEAS_OFFLINE_ERRORS_VS_TIME_OUT_WIDTH 1
-/* P30.03.ms_timeout_half (RO bits 6:6): ms_timeout_half */
+/* P30.03.ms_timeout_half (RO bits 6:6): half of the V sync time-out has passed without a V sync */
 #define MEAS_OFFLINE_ERRORS_MS_TIMEOUT_HALF_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_MS_TIMEOUT_HALF_MASK  0x40u
 #define MEAS_OFFLINE_ERRORS_MS_TIMEOUT_HALF_SHIFT 6
 #define MEAS_OFFLINE_ERRORS_MS_TIMEOUT_HALF_WIDTH 1
-/* P30.03.v_over_flow_a (RO bits 5:5): v_over_flow_a */
+/* P30.03.v_over_flow_a (RO bits 5:5): analog path: V period counter full (a write clears) */
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_MASK  0x20u
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_SHIFT 5
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_A_WIDTH 1
-/* P30.03.h_over_flow_a (RO bits 4:4): h_over_flow_a */
+/* P30.03.h_over_flow_a (RO bits 4:4): analog path: H period counter full (a write clears) */
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_MASK  0x10u
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_SHIFT 4
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_A_WIDTH 1
-/* P30.03.rsv3_2 (RSV bits 3:2): Reserved */
+/* P30.03.rsv3_2 (RSV bits 3:2): reserved */
 #define MEAS_OFFLINE_ERRORS_RSV3_2_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_RSV3_2_MASK  0x0Cu
 #define MEAS_OFFLINE_ERRORS_RSV3_2_SHIFT 2
 #define MEAS_OFFLINE_ERRORS_RSV3_2_WIDTH 2
-/* P30.03.v_over_flow_d (RO bits 1:1): v_over_flow_d */
+/* P30.03.v_over_flow_d (RO bits 1:1): digital path: V period counter full (a write clears) */
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_MASK  0x02u
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_SHIFT 1
 #define MEAS_OFFLINE_ERRORS_V_OVER_FLOW_D_WIDTH 1
-/* P30.03.h_over_flow_d (RO bits 0:0): h_over_flow_d */
+/* P30.03.h_over_flow_d (RO bits 0:0): digital path: H period counter full (a write clears) */
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_D_REG   MEAS_OFFLINE_ERRORS_REG
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_D_MASK  0x01u
 #define MEAS_OFFLINE_ERRORS_H_OVER_FLOW_D_SHIFT 0
@@ -13102,32 +13470,32 @@
 #define MEAS_OFFLINE_POLARITY_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_POLARITY_W1C_MASK    0x00u
 #define MEAS_OFFLINE_POLARITY_FIXED       0x00u
-/* P30.04.vs_polarity_a (RO bits 7:7): vs_polarity_a */
+/* P30.04.vs_polarity_a (RO bits 7:7): analog path: V sync goes high (1) or low (0) */
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_A_REG   MEAS_OFFLINE_POLARITY_REG
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_A_MASK  0x80u
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_A_SHIFT 7
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_A_WIDTH 1
-/* P30.04.hs_polarity_a (RO bits 6:6): hs_polarity_a */
+/* P30.04.hs_polarity_a (RO bits 6:6): analog path: H sync goes high (1) or low (0) */
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_A_REG   MEAS_OFFLINE_POLARITY_REG
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_A_MASK  0x40u
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_A_SHIFT 6
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_A_WIDTH 1
-/* P30.04.rsv5_4 (RSV bits 5:4): Reserved */
+/* P30.04.rsv5_4 (RSV bits 5:4): reserved */
 #define MEAS_OFFLINE_POLARITY_RSV5_4_REG   MEAS_OFFLINE_POLARITY_REG
 #define MEAS_OFFLINE_POLARITY_RSV5_4_MASK  0x30u
 #define MEAS_OFFLINE_POLARITY_RSV5_4_SHIFT 4
 #define MEAS_OFFLINE_POLARITY_RSV5_4_WIDTH 2
-/* P30.04.vs_polarity_d (RO bits 3:3): vs_polarity_d */
+/* P30.04.vs_polarity_d (RO bits 3:3): digital path: V sync goes high (1) or low (0) */
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_D_REG   MEAS_OFFLINE_POLARITY_REG
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_D_MASK  0x08u
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_D_SHIFT 3
 #define MEAS_OFFLINE_POLARITY_VS_POLARITY_D_WIDTH 1
-/* P30.04.hs_polarity_d (RO bits 2:2): hs_polarity_d */
+/* P30.04.hs_polarity_d (RO bits 2:2): digital path: H sync goes high (1) or low (0) */
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_D_REG   MEAS_OFFLINE_POLARITY_REG
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_D_MASK  0x04u
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_D_SHIFT 2
 #define MEAS_OFFLINE_POLARITY_HS_POLARITY_D_WIDTH 1
-/* P30.04.rsv1_0 (RSV bits 1:0): Reserved */
+/* P30.04.rsv1_0 (RSV bits 1:0): reserved */
 #define MEAS_OFFLINE_POLARITY_RSV1_0_REG   MEAS_OFFLINE_POLARITY_REG
 #define MEAS_OFFLINE_POLARITY_RSV1_0_MASK  0x03u
 #define MEAS_OFFLINE_POLARITY_RSV1_0_SHIFT 0
@@ -13139,12 +13507,12 @@
 #define MEAS_OFFLINE_HPERIOD_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HPERIOD_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HPERIOD_M_FIXED       0x00u
-/* P30.05.rsv7_5 (RSV bits 7:5): Reserved */
+/* P30.05.rsv7_5 (RSV bits 7:5): reserved */
 #define MEAS_OFFLINE_HPERIOD_M_RSV7_5_REG   MEAS_OFFLINE_HPERIOD_M_REG
 #define MEAS_OFFLINE_HPERIOD_M_RSV7_5_MASK  0xE0u
 #define MEAS_OFFLINE_HPERIOD_M_RSV7_5_SHIFT 5
 #define MEAS_OFFLINE_HPERIOD_M_RSV7_5_WIDTH 3
-/* P30.05.hs_period_a (RO bits 4:0): hs_period_a */
+/* P30.05.hs_period_a (RO bits 4:0): analog path: H period, bits 12:8 */
 #define MEAS_OFFLINE_HPERIOD_M_HS_PERIOD_A_REG   MEAS_OFFLINE_HPERIOD_M_REG
 #define MEAS_OFFLINE_HPERIOD_M_HS_PERIOD_A_MASK  0x1Fu
 #define MEAS_OFFLINE_HPERIOD_M_HS_PERIOD_A_SHIFT 0
@@ -13156,7 +13524,7 @@
 #define MEAS_OFFLINE_HPERIOD_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HPERIOD_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HPERIOD_L_FIXED       0x00u
-/* P30.06.hs_period_a (RO bits 7:0): hs_period_a */
+/* P30.06.hs_period_a (RO bits 7:0): analog path: H period, bits 7:0 */
 #define MEAS_OFFLINE_HPERIOD_L_HS_PERIOD_A_REG   MEAS_OFFLINE_HPERIOD_L_REG
 #define MEAS_OFFLINE_HPERIOD_L_HS_PERIOD_A_MASK  0xFFu
 #define MEAS_OFFLINE_HPERIOD_L_HS_PERIOD_A_SHIFT 0
@@ -13168,12 +13536,12 @@
 #define MEAS_OFFLINE_HPERIOD_FRAC_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HPERIOD_FRAC_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HPERIOD_FRAC_FIXED       0x00u
-/* P30.07.hs_period_fra_a (RO bits 7:4): hs_period_fra_a */
+/* P30.07.hs_period_fra_a (RO bits 7:4): analog path: H period, fraction in 1/16 */
 #define MEAS_OFFLINE_HPERIOD_FRAC_HS_PERIOD_FRA_A_REG   MEAS_OFFLINE_HPERIOD_FRAC_REG
 #define MEAS_OFFLINE_HPERIOD_FRAC_HS_PERIOD_FRA_A_MASK  0xF0u
 #define MEAS_OFFLINE_HPERIOD_FRAC_HS_PERIOD_FRA_A_SHIFT 4
 #define MEAS_OFFLINE_HPERIOD_FRAC_HS_PERIOD_FRA_A_WIDTH 4
-/* P30.07.rsv3_0 (RSV bits 3:0): Reserved */
+/* P30.07.rsv3_0 (RSV bits 3:0): reserved */
 #define MEAS_OFFLINE_HPERIOD_FRAC_RSV3_0_REG   MEAS_OFFLINE_HPERIOD_FRAC_REG
 #define MEAS_OFFLINE_HPERIOD_FRAC_RSV3_0_MASK  0x0Fu
 #define MEAS_OFFLINE_HPERIOD_FRAC_RSV3_0_SHIFT 0
@@ -13185,12 +13553,12 @@
 #define MEAS_OFFLINE_VPERIOD_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_VPERIOD_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_VPERIOD_M_FIXED       0x00u
-/* P30.08.rsv7_6 (RSV bits 7:6): Reserved */
+/* P30.08.rsv7_6 (RSV bits 7:6): reserved */
 #define MEAS_OFFLINE_VPERIOD_M_RSV7_6_REG   MEAS_OFFLINE_VPERIOD_M_REG
 #define MEAS_OFFLINE_VPERIOD_M_RSV7_6_MASK  0xC0u
 #define MEAS_OFFLINE_VPERIOD_M_RSV7_6_SHIFT 6
 #define MEAS_OFFLINE_VPERIOD_M_RSV7_6_WIDTH 2
-/* P30.08.vs_period_a (RO bits 5:0): vs_period_a */
+/* P30.08.vs_period_a (RO bits 5:0): analog path: V period in lines, bits 13:8 */
 #define MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A_REG   MEAS_OFFLINE_VPERIOD_M_REG
 #define MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A_MASK  0x3Fu
 #define MEAS_OFFLINE_VPERIOD_M_VS_PERIOD_A_SHIFT 0
@@ -13202,7 +13570,7 @@
 #define MEAS_OFFLINE_VPERIOD_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_VPERIOD_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_VPERIOD_L_FIXED       0x00u
-/* P30.09.vs_period_a (RO bits 7:0): vs_period_a */
+/* P30.09.vs_period_a (RO bits 7:0): analog path: V period in lines, bits 7:0 */
 #define MEAS_OFFLINE_VPERIOD_L_VS_PERIOD_A_REG   MEAS_OFFLINE_VPERIOD_L_REG
 #define MEAS_OFFLINE_VPERIOD_L_VS_PERIOD_A_MASK  0xFFu
 #define MEAS_OFFLINE_VPERIOD_L_VS_PERIOD_A_SHIFT 0
@@ -13214,12 +13582,12 @@
 #define MEAS_OFFLINE_HSWIDTH_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HSWIDTH_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HSWIDTH_M_FIXED       0x00u
-/* P30.0A.rsv7_5 (RSV bits 7:5): Reserved */
+/* P30.0A.rsv7_5 (RSV bits 7:5): reserved */
 #define MEAS_OFFLINE_HSWIDTH_M_RSV7_5_REG   MEAS_OFFLINE_HSWIDTH_M_REG
 #define MEAS_OFFLINE_HSWIDTH_M_RSV7_5_MASK  0xE0u
 #define MEAS_OFFLINE_HSWIDTH_M_RSV7_5_SHIFT 5
 #define MEAS_OFFLINE_HSWIDTH_M_RSV7_5_WIDTH 3
-/* P30.0A.hs_pulse_a (RO bits 4:0): hs_pulse_a */
+/* P30.0A.hs_pulse_a (RO bits 4:0): analog path: high time of the H sync, bits 12:8 */
 #define MEAS_OFFLINE_HSWIDTH_M_HS_PULSE_A_REG   MEAS_OFFLINE_HSWIDTH_M_REG
 #define MEAS_OFFLINE_HSWIDTH_M_HS_PULSE_A_MASK  0x1Fu
 #define MEAS_OFFLINE_HSWIDTH_M_HS_PULSE_A_SHIFT 0
@@ -13231,7 +13599,7 @@
 #define MEAS_OFFLINE_HSWIDTH_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HSWIDTH_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HSWIDTH_L_FIXED       0x00u
-/* P30.0B.hs_pulse_a (RO bits 7:0): hs_pulse_a */
+/* P30.0B.hs_pulse_a (RO bits 7:0): analog path: high time of the H sync, bits 7:0 */
 #define MEAS_OFFLINE_HSWIDTH_L_HS_PULSE_A_REG   MEAS_OFFLINE_HSWIDTH_L_REG
 #define MEAS_OFFLINE_HSWIDTH_L_HS_PULSE_A_MASK  0xFFu
 #define MEAS_OFFLINE_HSWIDTH_L_HS_PULSE_A_SHIFT 0
@@ -13243,12 +13611,12 @@
 #define MEAS_OFFLINE_VSWIDTH_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_VSWIDTH_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_VSWIDTH_M_FIXED       0x00u
-/* P30.0C.rsv7_6 (RSV bits 7:6): Reserved */
+/* P30.0C.rsv7_6 (RSV bits 7:6): reserved */
 #define MEAS_OFFLINE_VSWIDTH_M_RSV7_6_REG   MEAS_OFFLINE_VSWIDTH_M_REG
 #define MEAS_OFFLINE_VSWIDTH_M_RSV7_6_MASK  0xC0u
 #define MEAS_OFFLINE_VSWIDTH_M_RSV7_6_SHIFT 6
 #define MEAS_OFFLINE_VSWIDTH_M_RSV7_6_WIDTH 2
-/* P30.0C.vs_pulse_a (RO bits 5:0): vs_pulse_a */
+/* P30.0C.vs_pulse_a (RO bits 5:0): analog path: high time of the V sync in lines, bits 13:8 */
 #define MEAS_OFFLINE_VSWIDTH_M_VS_PULSE_A_REG   MEAS_OFFLINE_VSWIDTH_M_REG
 #define MEAS_OFFLINE_VSWIDTH_M_VS_PULSE_A_MASK  0x3Fu
 #define MEAS_OFFLINE_VSWIDTH_M_VS_PULSE_A_SHIFT 0
@@ -13260,7 +13628,7 @@
 #define MEAS_OFFLINE_VSWIDTH_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_VSWIDTH_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_VSWIDTH_L_FIXED       0x00u
-/* P30.0D.vs_pulse_a (RO bits 7:0): vs_pulse_a */
+/* P30.0D.vs_pulse_a (RO bits 7:0): analog path: high time of the V sync in lines, bits 7:0 */
 #define MEAS_OFFLINE_VSWIDTH_L_VS_PULSE_A_REG   MEAS_OFFLINE_VSWIDTH_L_REG
 #define MEAS_OFFLINE_VSWIDTH_L_VS_PULSE_A_MASK  0xFFu
 #define MEAS_OFFLINE_VSWIDTH_L_VS_PULSE_A_SHIFT 0
@@ -13272,12 +13640,12 @@
 #define MEAS_OFFLINE_HTOTAL_D_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HTOTAL_D_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HTOTAL_D_M_FIXED       0x00u
-/* P30.0E.rsv7_5 (RSV bits 7:5): Reserved */
+/* P30.0E.rsv7_5 (RSV bits 7:5): reserved */
 #define MEAS_OFFLINE_HTOTAL_D_M_RSV7_5_REG   MEAS_OFFLINE_HTOTAL_D_M_REG
 #define MEAS_OFFLINE_HTOTAL_D_M_RSV7_5_MASK  0xE0u
 #define MEAS_OFFLINE_HTOTAL_D_M_RSV7_5_SHIFT 5
 #define MEAS_OFFLINE_HTOTAL_D_M_RSV7_5_WIDTH 3
-/* P30.0E.hs_period_d (RO bits 4:0): hs_period_d */
+/* P30.0E.hs_period_d (RO bits 4:0): digital path: H period, bits 12:8 */
 #define MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D_REG   MEAS_OFFLINE_HTOTAL_D_M_REG
 #define MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D_MASK  0x1Fu
 #define MEAS_OFFLINE_HTOTAL_D_M_HS_PERIOD_D_SHIFT 0
@@ -13289,7 +13657,7 @@
 #define MEAS_OFFLINE_HTOTAL_D_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HTOTAL_D_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HTOTAL_D_L_FIXED       0x00u
-/* P30.0F.hs_period_d (RO bits 7:0): hs_period_d */
+/* P30.0F.hs_period_d (RO bits 7:0): digital path: H period, bits 7:0 */
 #define MEAS_OFFLINE_HTOTAL_D_L_HS_PERIOD_D_REG   MEAS_OFFLINE_HTOTAL_D_L_REG
 #define MEAS_OFFLINE_HTOTAL_D_L_HS_PERIOD_D_MASK  0xFFu
 #define MEAS_OFFLINE_HTOTAL_D_L_HS_PERIOD_D_SHIFT 0
@@ -13301,12 +13669,12 @@
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_FIXED       0x00u
-/* P30.10.hs_period_fra_d (RO bits 7:4): hs_period_fra_d */
+/* P30.10.hs_period_fra_d (RO bits 7:4): digital path: H period, fraction in 1/16 */
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_HS_PERIOD_FRA_D_REG   MEAS_OFFLINE_HTOTAL_D_FRAC_REG
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_HS_PERIOD_FRA_D_MASK  0xF0u
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_HS_PERIOD_FRA_D_SHIFT 4
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_HS_PERIOD_FRA_D_WIDTH 4
-/* P30.10.rsv3_0 (RSV bits 3:0): Reserved */
+/* P30.10.rsv3_0 (RSV bits 3:0): reserved */
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_RSV3_0_REG   MEAS_OFFLINE_HTOTAL_D_FRAC_REG
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_RSV3_0_MASK  0x0Fu
 #define MEAS_OFFLINE_HTOTAL_D_FRAC_RSV3_0_SHIFT 0
@@ -13318,12 +13686,12 @@
 #define MEAS_OFFLINE_VACTIVE_D_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_VACTIVE_D_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_VACTIVE_D_M_FIXED       0x00u
-/* P30.11.rsv7_6 (RSV bits 7:6): Reserved */
+/* P30.11.rsv7_6 (RSV bits 7:6): reserved */
 #define MEAS_OFFLINE_VACTIVE_D_M_RSV7_6_REG   MEAS_OFFLINE_VACTIVE_D_M_REG
 #define MEAS_OFFLINE_VACTIVE_D_M_RSV7_6_MASK  0xC0u
 #define MEAS_OFFLINE_VACTIVE_D_M_RSV7_6_SHIFT 6
 #define MEAS_OFFLINE_VACTIVE_D_M_RSV7_6_WIDTH 2
-/* P30.11.vs_period_d (RO bits 5:0): vs_period_d */
+/* P30.11.vs_period_d (RO bits 5:0): digital path: V period in lines, bits 13:8 */
 #define MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D_REG   MEAS_OFFLINE_VACTIVE_D_M_REG
 #define MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D_MASK  0x3Fu
 #define MEAS_OFFLINE_VACTIVE_D_M_VS_PERIOD_D_SHIFT 0
@@ -13335,7 +13703,7 @@
 #define MEAS_OFFLINE_VACTIVE_D_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_VACTIVE_D_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_VACTIVE_D_L_FIXED       0x00u
-/* P30.12.vs_period_d (RO bits 7:0): vs_period_d */
+/* P30.12.vs_period_d (RO bits 7:0): digital path: V period in lines, bits 7:0 */
 #define MEAS_OFFLINE_VACTIVE_D_L_VS_PERIOD_D_REG   MEAS_OFFLINE_VACTIVE_D_L_REG
 #define MEAS_OFFLINE_VACTIVE_D_L_VS_PERIOD_D_MASK  0xFFu
 #define MEAS_OFFLINE_VACTIVE_D_L_VS_PERIOD_D_SHIFT 0
@@ -13347,12 +13715,12 @@
 #define MEAS_OFFLINE_HACTIVE_D_M_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HACTIVE_D_M_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HACTIVE_D_M_FIXED       0x00u
-/* P30.13.rsv7_5 (RSV bits 7:5): Reserved */
+/* P30.13.rsv7_5 (RSV bits 7:5): reserved */
 #define MEAS_OFFLINE_HACTIVE_D_M_RSV7_5_REG   MEAS_OFFLINE_HACTIVE_D_M_REG
 #define MEAS_OFFLINE_HACTIVE_D_M_RSV7_5_MASK  0xE0u
 #define MEAS_OFFLINE_HACTIVE_D_M_RSV7_5_SHIFT 5
 #define MEAS_OFFLINE_HACTIVE_D_M_RSV7_5_WIDTH 3
-/* P30.13.hs_pulse_d (RO bits 4:0): hs_pulse_d */
+/* P30.13.hs_pulse_d (RO bits 4:0): digital path: high time of the H sync, bits 12:8 */
 #define MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D_REG   MEAS_OFFLINE_HACTIVE_D_M_REG
 #define MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D_MASK  0x1Fu
 #define MEAS_OFFLINE_HACTIVE_D_M_HS_PULSE_D_SHIFT 0
@@ -13364,7 +13732,7 @@
 #define MEAS_OFFLINE_HACTIVE_D_L_NOWR_MASK   0xFFu
 #define MEAS_OFFLINE_HACTIVE_D_L_W1C_MASK    0x00u
 #define MEAS_OFFLINE_HACTIVE_D_L_FIXED       0x00u
-/* P30.14.hs_pulse_d (RO bits 7:0): hs_pulse_d */
+/* P30.14.hs_pulse_d (RO bits 7:0): digital path: high time of the H sync, bits 7:0 */
 #define MEAS_OFFLINE_HACTIVE_D_L_HS_PULSE_D_REG   MEAS_OFFLINE_HACTIVE_D_L_REG
 #define MEAS_OFFLINE_HACTIVE_D_L_HS_PULSE_D_MASK  0xFFu
 #define MEAS_OFFLINE_HACTIVE_D_L_HS_PULSE_D_SHIFT 0
@@ -13376,7 +13744,7 @@
 #define MEAS_REGION_IN_CTRL_NOWR_MASK   0x00u
 #define MEAS_REGION_IN_CTRL_W1C_MASK    0x00u
 #define MEAS_REGION_IN_CTRL_FIXED       0x00u
-/* P30.40.pop_up (RW bits 1:1): pop_up */
+/* P30.40.pop_up (RW bits 1:1): write 1 = copy the newest count for a read */
 #define MEAS_REGION_IN_CTRL_POP_UP_REG   MEAS_REGION_IN_CTRL_REG
 #define MEAS_REGION_IN_CTRL_POP_UP_MASK  0x02u
 #define MEAS_REGION_IN_CTRL_POP_UP_SHIFT 1
@@ -13384,7 +13752,7 @@
 #define MEAS_REGION_IN_CTRL_POP_UP_WR_OK 1
 #define MEAS_REGION_IN_CTRL_POP_UP_KEEP  0xFDu
 #define MEAS_REGION_IN_CTRL_POP_UP_FIXED 0x00u
-/* P30.40.start (RW bits 0:0): start */
+/* P30.40.start (RW bits 0:0): count of the input's active region: 1 = start */
 #define MEAS_REGION_IN_CTRL_START_REG   MEAS_REGION_IN_CTRL_REG
 #define MEAS_REGION_IN_CTRL_START_MASK  0x01u
 #define MEAS_REGION_IN_CTRL_START_SHIFT 0
@@ -13401,12 +13769,12 @@
 #define MEAS_REGION_IN_STATUS_NOWR_MASK   0xC0u
 #define MEAS_REGION_IN_STATUS_W1C_MASK    0x00u
 #define MEAS_REGION_IN_STATUS_FIXED       0x00u
-/* P30.41.timeout (RO bits 7:7): timeout */
+/* P30.41.timeout (RO bits 7:7): count could not be finished in time */
 #define MEAS_REGION_IN_STATUS_TIMEOUT_REG   MEAS_REGION_IN_STATUS_REG
 #define MEAS_REGION_IN_STATUS_TIMEOUT_MASK  0x80u
 #define MEAS_REGION_IN_STATUS_TIMEOUT_SHIFT 7
 #define MEAS_REGION_IN_STATUS_TIMEOUT_WIDTH 1
-/* P30.41.overflow (RO bits 6:6): overflow */
+/* P30.41.overflow (RO bits 6:6): count did not fit its counter */
 #define MEAS_REGION_IN_STATUS_OVERFLOW_REG   MEAS_REGION_IN_STATUS_REG
 #define MEAS_REGION_IN_STATUS_OVERFLOW_MASK  0x40u
 #define MEAS_REGION_IN_STATUS_OVERFLOW_SHIFT 6
@@ -13418,7 +13786,7 @@
 #define MEAS_REGION_IN_COUNT_H_NOWR_MASK   0xFFu
 #define MEAS_REGION_IN_COUNT_H_W1C_MASK    0x00u
 #define MEAS_REGION_IN_COUNT_H_FIXED       0x00u
-/* P30.42.count (RO bits 7:0): count */
+/* P30.42.count (RO bits 7:0): active region in crystal clocks, bits 23:16 */
 #define MEAS_REGION_IN_COUNT_H_COUNT_REG   MEAS_REGION_IN_COUNT_H_REG
 #define MEAS_REGION_IN_COUNT_H_COUNT_MASK  0xFFu
 #define MEAS_REGION_IN_COUNT_H_COUNT_SHIFT 0
@@ -13430,7 +13798,7 @@
 #define MEAS_REGION_IN_COUNT_M_NOWR_MASK   0xFFu
 #define MEAS_REGION_IN_COUNT_M_W1C_MASK    0x00u
 #define MEAS_REGION_IN_COUNT_M_FIXED       0x00u
-/* P30.43.count (RO bits 7:0): count */
+/* P30.43.count (RO bits 7:0): active region in crystal clocks, bits 15:8 */
 #define MEAS_REGION_IN_COUNT_M_COUNT_REG   MEAS_REGION_IN_COUNT_M_REG
 #define MEAS_REGION_IN_COUNT_M_COUNT_MASK  0xFFu
 #define MEAS_REGION_IN_COUNT_M_COUNT_SHIFT 0
@@ -13442,7 +13810,7 @@
 #define MEAS_REGION_IN_COUNT_L_NOWR_MASK   0xFFu
 #define MEAS_REGION_IN_COUNT_L_W1C_MASK    0x00u
 #define MEAS_REGION_IN_COUNT_L_FIXED       0x00u
-/* P30.44.count (RO bits 7:0): count */
+/* P30.44.count (RO bits 7:0): active region in crystal clocks, bits 7:0 */
 #define MEAS_REGION_IN_COUNT_L_COUNT_REG   MEAS_REGION_IN_COUNT_L_REG
 #define MEAS_REGION_IN_COUNT_L_COUNT_MASK  0xFFu
 #define MEAS_REGION_IN_COUNT_L_COUNT_SHIFT 0
@@ -13454,7 +13822,7 @@
 #define MEAS_REGION_DISP_CTRL_NOWR_MASK   0x00u
 #define MEAS_REGION_DISP_CTRL_W1C_MASK    0x00u
 #define MEAS_REGION_DISP_CTRL_FIXED       0x00u
-/* P30.45.pop_up (RW bits 1:1): pop_up */
+/* P30.45.pop_up (RW bits 1:1): write 1 = copy the newest count for a read */
 #define MEAS_REGION_DISP_CTRL_POP_UP_REG   MEAS_REGION_DISP_CTRL_REG
 #define MEAS_REGION_DISP_CTRL_POP_UP_MASK  0x02u
 #define MEAS_REGION_DISP_CTRL_POP_UP_SHIFT 1
@@ -13462,7 +13830,7 @@
 #define MEAS_REGION_DISP_CTRL_POP_UP_WR_OK 1
 #define MEAS_REGION_DISP_CTRL_POP_UP_KEEP  0xFDu
 #define MEAS_REGION_DISP_CTRL_POP_UP_FIXED 0x00u
-/* P30.45.start (RW bits 0:0): start */
+/* P30.45.start (RW bits 0:0): count of the display's active region: 1 = start */
 #define MEAS_REGION_DISP_CTRL_START_REG   MEAS_REGION_DISP_CTRL_REG
 #define MEAS_REGION_DISP_CTRL_START_MASK  0x01u
 #define MEAS_REGION_DISP_CTRL_START_SHIFT 0
@@ -13479,12 +13847,12 @@
 #define MEAS_REGION_DISP_STATUS_NOWR_MASK   0xC0u
 #define MEAS_REGION_DISP_STATUS_W1C_MASK    0x00u
 #define MEAS_REGION_DISP_STATUS_FIXED       0x00u
-/* P30.46.timeout (RO bits 7:7): timeout */
+/* P30.46.timeout (RO bits 7:7): count could not be finished in time */
 #define MEAS_REGION_DISP_STATUS_TIMEOUT_REG   MEAS_REGION_DISP_STATUS_REG
 #define MEAS_REGION_DISP_STATUS_TIMEOUT_MASK  0x80u
 #define MEAS_REGION_DISP_STATUS_TIMEOUT_SHIFT 7
 #define MEAS_REGION_DISP_STATUS_TIMEOUT_WIDTH 1
-/* P30.46.overflow (RO bits 6:6): overflow */
+/* P30.46.overflow (RO bits 6:6): count did not fit its counter */
 #define MEAS_REGION_DISP_STATUS_OVERFLOW_REG   MEAS_REGION_DISP_STATUS_REG
 #define MEAS_REGION_DISP_STATUS_OVERFLOW_MASK  0x40u
 #define MEAS_REGION_DISP_STATUS_OVERFLOW_SHIFT 6
@@ -13496,7 +13864,7 @@
 #define MEAS_REGION_DISP_COUNT_H_NOWR_MASK   0xFFu
 #define MEAS_REGION_DISP_COUNT_H_W1C_MASK    0x00u
 #define MEAS_REGION_DISP_COUNT_H_FIXED       0x00u
-/* P30.47.count (RO bits 7:0): count */
+/* P30.47.count (RO bits 7:0): active region in crystal clocks, bits 23:16 */
 #define MEAS_REGION_DISP_COUNT_H_COUNT_REG   MEAS_REGION_DISP_COUNT_H_REG
 #define MEAS_REGION_DISP_COUNT_H_COUNT_MASK  0xFFu
 #define MEAS_REGION_DISP_COUNT_H_COUNT_SHIFT 0
@@ -13508,7 +13876,7 @@
 #define MEAS_REGION_DISP_COUNT_M_NOWR_MASK   0xFFu
 #define MEAS_REGION_DISP_COUNT_M_W1C_MASK    0x00u
 #define MEAS_REGION_DISP_COUNT_M_FIXED       0x00u
-/* P30.48.count (RO bits 7:0): count */
+/* P30.48.count (RO bits 7:0): active region in crystal clocks, bits 15:8 */
 #define MEAS_REGION_DISP_COUNT_M_COUNT_REG   MEAS_REGION_DISP_COUNT_M_REG
 #define MEAS_REGION_DISP_COUNT_M_COUNT_MASK  0xFFu
 #define MEAS_REGION_DISP_COUNT_M_COUNT_SHIFT 0
@@ -13520,7 +13888,7 @@
 #define MEAS_REGION_DISP_COUNT_L_NOWR_MASK   0xFFu
 #define MEAS_REGION_DISP_COUNT_L_W1C_MASK    0x00u
 #define MEAS_REGION_DISP_COUNT_L_FIXED       0x00u
-/* P30.49.count (RO bits 7:0): count */
+/* P30.49.count (RO bits 7:0): active region in crystal clocks, bits 7:0 */
 #define MEAS_REGION_DISP_COUNT_L_COUNT_REG   MEAS_REGION_DISP_COUNT_L_REG
 #define MEAS_REGION_DISP_COUNT_L_COUNT_MASK  0xFFu
 #define MEAS_REGION_DISP_COUNT_L_COUNT_SHIFT 0
@@ -13532,7 +13900,10 @@
 #define SCALER_FMTCONV_IN_SEL_NOWR_MASK   0x0Fu
 #define SCALER_FMTCONV_IN_SEL_W1C_MASK    0x00u
 #define SCALER_FMTCONV_IN_SEL_FIXED       0x00u
-/* P31.00.path0_input (RW bits 7:4): path0_input */
+/*
+ * P31.00.path0_input (RW bits 7:4): input that goes through the format conversion: 0 = digital port
+ * D0; the other codes are the named values
+ */
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_REG     SCALER_FMTCONV_IN_SEL_REG
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_MASK    0xF0u
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_SHIFT   4
@@ -13542,7 +13913,7 @@
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_FIXED   0x00u
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D2 0x50u
 #define SCALER_FMTCONV_IN_SEL_PATH0_INPUT_HDMI_D3 0x60u
-/* P31.00.rsv3_0 (RSV bits 3:0): Reserved */
+/* P31.00.rsv3_0 (RSV bits 3:0): reserved */
 #define SCALER_FMTCONV_IN_SEL_RSV3_0_REG   SCALER_FMTCONV_IN_SEL_REG
 #define SCALER_FMTCONV_IN_SEL_RSV3_0_MASK  0x0Fu
 #define SCALER_FMTCONV_IN_SEL_RSV3_0_SHIFT 0
@@ -13554,7 +13925,7 @@
 #define SCALER_FMTCONV_FIFO_CTRL_NOWR_MASK   0x00u
 #define SCALER_FMTCONV_FIFO_CTRL_W1C_MASK    0x00u
 #define SCALER_FMTCONV_FIFO_CTRL_FIXED       0x00u
-/* P31.0C.Dummy_b7_7 (RW bit 7): Dummy */
+/* P31.0C.Dummy_b7_7 (RW bit 7): spare bit: no function known */
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7_REG   SCALER_FMTCONV_FIFO_CTRL_REG
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7_MASK  0x80u
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7_SHIFT 7
@@ -13562,7 +13933,10 @@
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7_WR_OK 1
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7_KEEP  0x7Fu
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B7_7_FIXED 0x00u
-/* P31.0C.fc_en_force_rst_n (RW bit 6): fc_en_force_rst_n */
+/*
+ * P31.0C.fc_en_force_rst_n (RW bit 6): counters of the FIFO between the clocks: 0 = held in reset;
+ * held there while the source is changed
+ */
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N_REG   SCALER_FMTCONV_FIFO_CTRL_REG
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N_MASK  0x40u
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N_SHIFT 6
@@ -13570,7 +13944,10 @@
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N_WR_OK 1
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N_KEEP  0xBFu
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_FORCE_RST_N_FIXED 0x00u
-/* P31.0C.fc_en_vs_rst (RW bit 5): fc_en_vs_rst */
+/*
+ * P31.0C.fc_en_vs_rst (RW bit 5): counters of the FIFO between the clocks start again at each V
+ * sync
+ */
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST_REG   SCALER_FMTCONV_FIFO_CTRL_REG
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST_MASK  0x20u
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST_SHIFT 5
@@ -13578,7 +13955,10 @@
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST_WR_OK 1
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST_KEEP  0xDFu
 #define SCALER_FMTCONV_FIFO_CTRL_FC_EN_VS_RST_FIXED 0x00u
-/* P31.0C.clk_gating_dptx (RW bit 4): clk_gating_dptx */
+/*
+ * P31.0C.clk_gating_dptx (RW bit 4): clock of the format conversion towards the panel transmitter:
+ * 1 = runs
+ */
 #define SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX_REG   SCALER_FMTCONV_FIFO_CTRL_REG
 #define SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX_MASK  0x10u
 #define SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX_SHIFT 4
@@ -13586,7 +13966,7 @@
 #define SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX_WR_OK 1
 #define SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX_KEEP  0xEFu
 #define SCALER_FMTCONV_FIFO_CTRL_CLK_GATING_DPTX_FIXED 0x00u
-/* P31.0C.Dummy_b3_0 (RW bits 3:0): Dummy */
+/* P31.0C.Dummy_b3_0 (RW bits 3:0): spare bits: no function known */
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B3_0_REG   SCALER_FMTCONV_FIFO_CTRL_REG
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B3_0_MASK  0x0Fu
 #define SCALER_FMTCONV_FIFO_CTRL_DUMMY_B3_0_SHIFT 0
@@ -13601,22 +13981,22 @@
 #define COLOR_CHROMA_CTRL_NOWR_MASK   0xF0u
 #define COLOR_CHROMA_CTRL_W1C_MASK    0x00u
 #define COLOR_CHROMA_CTRL_FIXED       0x00u
-/* P31.40.rsv7_7 (RSV bit 7): Reserved */
+/* P31.40.rsv7_7 (RSV bit 7): reserved */
 #define COLOR_CHROMA_CTRL_RSV7_7_REG   COLOR_CHROMA_CTRL_REG
 #define COLOR_CHROMA_CTRL_RSV7_7_MASK  0x80u
 #define COLOR_CHROMA_CTRL_RSV7_7_SHIFT 7
 #define COLOR_CHROMA_CTRL_RSV7_7_WIDTH 1
-/* P31.40.rsv6_6 (RSV bit 6): Reserved */
+/* P31.40.rsv6_6 (RSV bit 6): reserved */
 #define COLOR_CHROMA_CTRL_RSV6_6_REG   COLOR_CHROMA_CTRL_REG
 #define COLOR_CHROMA_CTRL_RSV6_6_MASK  0x40u
 #define COLOR_CHROMA_CTRL_RSV6_6_SHIFT 6
 #define COLOR_CHROMA_CTRL_RSV6_6_WIDTH 1
-/* P31.40.rsv5_5 (RSV bit 5): Reserved */
+/* P31.40.rsv5_5 (RSV bit 5): reserved */
 #define COLOR_CHROMA_CTRL_RSV5_5_REG   COLOR_CHROMA_CTRL_REG
 #define COLOR_CHROMA_CTRL_RSV5_5_MASK  0x20u
 #define COLOR_CHROMA_CTRL_RSV5_5_SHIFT 5
 #define COLOR_CHROMA_CTRL_RSV5_5_WIDTH 1
-/* P31.40.rsv4_4 (RSV bit 4): Reserved */
+/* P31.40.rsv4_4 (RSV bit 4): reserved */
 #define COLOR_CHROMA_CTRL_RSV4_4_REG   COLOR_CHROMA_CTRL_REG
 #define COLOR_CHROMA_CTRL_RSV4_4_MASK  0x10u
 #define COLOR_CHROMA_CTRL_RSV4_4_SHIFT 4
@@ -13645,7 +14025,7 @@
 #define COLOR_CHROMA_CTRL_DUPLICATE_PATH0_WR_OK 1
 #define COLOR_CHROMA_CTRL_DUPLICATE_PATH0_KEEP  0x0Bu
 #define COLOR_CHROMA_CTRL_DUPLICATE_PATH0_FIXED 0x00u
-/* P31.40.out444_fmt_path0 (RW bit 1): out444_fmt_path0 */
+/* P31.40.out444_fmt_path0 (RW bit 1): place of the colour samples when 4:2:2 becomes 4:4:4 */
 #define COLOR_CHROMA_CTRL_OUT444_FMT_PATH0_REG   COLOR_CHROMA_CTRL_REG
 #define COLOR_CHROMA_CTRL_OUT444_FMT_PATH0_MASK  0x02u
 #define COLOR_CHROMA_CTRL_OUT444_FMT_PATH0_SHIFT 1
@@ -13653,7 +14033,7 @@
 #define COLOR_CHROMA_CTRL_OUT444_FMT_PATH0_WR_OK 1
 #define COLOR_CHROMA_CTRL_OUT444_FMT_PATH0_KEEP  0x0Du
 #define COLOR_CHROMA_CTRL_OUT444_FMT_PATH0_FIXED 0x00u
-/* P31.40.uv_swap_path0 (RW bit 0): uv_swap_path0 */
+/* P31.40.uv_swap_path0 (RW bit 0): the two colour channels swapped behind the 4:4:4 conversion */
 #define COLOR_CHROMA_CTRL_UV_SWAP_PATH0_REG   COLOR_CHROMA_CTRL_REG
 #define COLOR_CHROMA_CTRL_UV_SWAP_PATH0_MASK  0x01u
 #define COLOR_CHROMA_CTRL_UV_SWAP_PATH0_SHIFT 0
@@ -13678,7 +14058,7 @@
 #define SCALER_DBUF_CTRL_BYTE_WR_OK 1
 #define SCALER_DBUF_CTRL_BYTE_KEEP  0x00u
 #define SCALER_DBUF_CTRL_BYTE_FIXED 0x00u
-/* P31.C0.imd_db_en (RW bits 7:7): imd_db_en */
+/* P31.C0.imd_db_en (RW bits 7:7): common double buffer of the input, memory and display parts on */
 #define SCALER_DBUF_CTRL_IMD_DB_EN_REG   SCALER_DBUF_CTRL_REG
 #define SCALER_DBUF_CTRL_IMD_DB_EN_MASK  0x80u
 #define SCALER_DBUF_CTRL_IMD_DB_EN_SHIFT 7
@@ -13700,7 +14080,10 @@
 #define SCALER_DBUF_CTRL_IMD_DB_READY_KEEP  0xBFu
 #define SCALER_DBUF_CTRL_IMD_DB_READY_FIXED 0x00u
 #define SCALER_DBUF_CTRL_IMD_DB_READY_SET   0x40u
-/* P31.C0.i_db_trig_pnt (RW bits 5:5): i_db_trig_pnt */
+/*
+ * P31.C0.i_db_trig_pnt (RW bits 5:5): event that takes the input part's values over: 0 = start of
+ * the V sync, 1 = end of the picture
+ */
 #define SCALER_DBUF_CTRL_I_DB_TRIG_PNT_REG   SCALER_DBUF_CTRL_REG
 #define SCALER_DBUF_CTRL_I_DB_TRIG_PNT_MASK  0x20u
 #define SCALER_DBUF_CTRL_I_DB_TRIG_PNT_SHIFT 5
@@ -13708,7 +14091,10 @@
 #define SCALER_DBUF_CTRL_I_DB_TRIG_PNT_WR_OK 1
 #define SCALER_DBUF_CTRL_I_DB_TRIG_PNT_KEEP  0xDFu
 #define SCALER_DBUF_CTRL_I_DB_TRIG_PNT_FIXED 0x00u
-/* P31.C0.d_db_trig_pnt (RW bits 4:4): d_db_trig_pnt */
+/*
+ * P31.C0.d_db_trig_pnt (RW bits 4:4): event that takes the display part's values over: 0 = start of
+ * the V sync, 1 = end of the picture
+ */
 #define SCALER_DBUF_CTRL_D_DB_TRIG_PNT_REG   SCALER_DBUF_CTRL_REG
 #define SCALER_DBUF_CTRL_D_DB_TRIG_PNT_MASK  0x10u
 #define SCALER_DBUF_CTRL_D_DB_TRIG_PNT_SHIFT 4
@@ -13716,7 +14102,7 @@
 #define SCALER_DBUF_CTRL_D_DB_TRIG_PNT_WR_OK 1
 #define SCALER_DBUF_CTRL_D_DB_TRIG_PNT_KEEP  0xEFu
 #define SCALER_DBUF_CTRL_D_DB_TRIG_PNT_FIXED 0x00u
-/* P31.C0.p31c0_b3_rsv (RW bits 3:3): p31c0_b3_rsv */
+/* P31.C0.p31c0_b3_rsv (RW bits 3:3): spare bit: no function known */
 #define SCALER_DBUF_CTRL_P31C0_B3_RSV_REG   SCALER_DBUF_CTRL_REG
 #define SCALER_DBUF_CTRL_P31C0_B3_RSV_MASK  0x08u
 #define SCALER_DBUF_CTRL_P31C0_B3_RSV_SHIFT 3
@@ -13724,7 +14110,10 @@
 #define SCALER_DBUF_CTRL_P31C0_B3_RSV_WR_OK 1
 #define SCALER_DBUF_CTRL_P31C0_B3_RSV_KEEP  0xF7u
 #define SCALER_DBUF_CTRL_P31C0_B3_RSV_FIXED 0x00u
-/* P31.C0.i_db_iblock_sel_en (RW bits 2:2): i_db_iblock_sel_en */
+/*
+ * P31.C0.i_db_iblock_sel_en (RW bits 2:2): input part's values are taken over only while the
+ * capture writes the buffer of i_db_iblock_sel
+ */
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_EN_REG   SCALER_DBUF_CTRL_REG
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_EN_MASK  0x04u
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_EN_SHIFT 2
@@ -13732,7 +14121,7 @@
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_EN_WR_OK 1
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_EN_KEEP  0xFBu
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_EN_FIXED 0x00u
-/* P31.C0.i_db_iblock_sel (RW bits 1:0): i_db_iblock_sel */
+/* P31.C0.i_db_iblock_sel (RW bits 1:0): memory buffer of i_db_iblock_sel_en */
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_REG   SCALER_DBUF_CTRL_REG
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_MASK  0x03u
 #define SCALER_DBUF_CTRL_I_DB_IBLOCK_SEL_SHIFT 0
@@ -13747,7 +14136,11 @@
 #define SCALER_DBUF_SEL_NOWR_MASK   0x00u
 #define SCALER_DBUF_SEL_W1C_MASK    0x00u
 #define SCALER_DBUF_SEL_FIXED       0x00u
-/* P31.C1.iden_check (RW bits 7:6): iden_check */
+/*
+ * P31.C1.iden_check (RW bits 7:6): what the capture must have done before the display part's values
+ * are taken over: 0 nothing, 1 new data after its own take-over, 2 the same in the buffer that is
+ * shown now, 3 a whole new frame, for the frozen mode
+ */
 #define SCALER_DBUF_SEL_IDEN_CHECK_REG   SCALER_DBUF_SEL_REG
 #define SCALER_DBUF_SEL_IDEN_CHECK_MASK  0xC0u
 #define SCALER_DBUF_SEL_IDEN_CHECK_SHIFT 6
@@ -13755,7 +14148,10 @@
 #define SCALER_DBUF_SEL_IDEN_CHECK_WR_OK 1
 #define SCALER_DBUF_SEL_IDEN_CHECK_KEEP  0x3Fu
 #define SCALER_DBUF_SEL_IDEN_CHECK_FIXED 0x00u
-/* P31.C1.in_block_sel_en (RW bit 5): in_block_sel_en */
+/*
+ * P31.C1.in_block_sel_en (RW bit 5): display part's values are taken over only while the capture
+ * writes the buffer of in_block_sel
+ */
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_EN_REG   SCALER_DBUF_SEL_REG
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_EN_MASK  0x20u
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_EN_SHIFT 5
@@ -13763,7 +14159,7 @@
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_EN_WR_OK 1
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_EN_KEEP  0xDFu
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_EN_FIXED 0x00u
-/* P31.C1.in_block_sel (RW bits 4:3): in_block_sel */
+/* P31.C1.in_block_sel (RW bits 4:3): memory buffer of in_block_sel_en */
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_REG   SCALER_DBUF_SEL_REG
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_MASK  0x18u
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_SHIFT 3
@@ -13771,7 +14167,10 @@
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_WR_OK 1
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_KEEP  0xE7u
 #define SCALER_DBUF_SEL_IN_BLOCK_SEL_FIXED 0x00u
-/* P31.C1.disp_block_sel_en (RW bit 2): disp_block_sel_en */
+/*
+ * P31.C1.disp_block_sel_en (RW bit 2): display part's values are taken over only while the display
+ * reads the buffer of disp_block_sel
+ */
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_EN_REG   SCALER_DBUF_SEL_REG
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_EN_MASK  0x04u
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_EN_SHIFT 2
@@ -13779,7 +14178,7 @@
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_EN_WR_OK 1
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_EN_KEEP  0xFBu
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_EN_FIXED 0x00u
-/* P31.C1.disp_block_sel (RW bits 1:0): disp_block_sel */
+/* P31.C1.disp_block_sel (RW bits 1:0): memory buffer of disp_block_sel_en */
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_REG   SCALER_DBUF_SEL_REG
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_MASK  0x03u
 #define SCALER_DBUF_SEL_DISP_BLOCK_SEL_SHIFT 0
@@ -15257,7 +15656,7 @@
 #define CLK_SYNCPROC_DIV_NOWR_MASK   0xE0u
 #define CLK_SYNCPROC_DIV_W1C_MASK    0x00u
 #define CLK_SYNCPROC_DIV_FIXED       0x00u
-/* P40.06.rsv7_5 (RSV bits 7:5): Reserved */
+/* P40.06.rsv7_5 (RSV bits 7:5): reserved */
 #define CLK_SYNCPROC_DIV_RSV7_5_REG   CLK_SYNCPROC_DIV_REG
 #define CLK_SYNCPROC_DIV_RSV7_5_MASK  0xE0u
 #define CLK_SYNCPROC_DIV_RSV7_5_SHIFT 5
@@ -15282,7 +15681,7 @@
 #define CLK_MEAS_DIV_NOWR_MASK   0xE0u
 #define CLK_MEAS_DIV_W1C_MASK    0x00u
 #define CLK_MEAS_DIV_FIXED       0x00u
-/* P40.07.rsv7_5 (RSV bits 7:5): Reserved */
+/* P40.07.rsv7_5 (RSV bits 7:5): reserved */
 #define CLK_MEAS_DIV_RSV7_5_REG   CLK_MEAS_DIV_REG
 #define CLK_MEAS_DIV_RSV7_5_MASK  0xE0u
 #define CLK_MEAS_DIV_RSV7_5_SHIFT 5
@@ -15792,11 +16191,15 @@
 #define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_MASK  0x80u
 #define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_SHIFT 7
 #define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_WIDTH 1
+#define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_OFF   0x00u
+#define PWR_RXPORT_FIRST_GROUP_STRONG_FLAG_ON    0x80u
 /* P6F.20.weak_flag (RO bit 6): weak switch reports on */
 #define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_REG   PWR_RXPORT_FIRST_GROUP_REG
 #define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_MASK  0x40u
 #define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_SHIFT 6
 #define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_WIDTH 1
+#define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_OFF   0x00u
+#define PWR_RXPORT_FIRST_GROUP_WEAK_FLAG_ON    0x40u
 /* P6F.20.strong_en (RW bit 5): strong power switch */
 #define PWR_RXPORT_FIRST_GROUP_STRONG_EN_REG   PWR_RXPORT_FIRST_GROUP_REG
 #define PWR_RXPORT_FIRST_GROUP_STRONG_EN_MASK  0x20u
@@ -15854,11 +16257,15 @@
 #define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_MASK  0x80u
 #define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_SHIFT 7
 #define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_WIDTH 1
+#define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_OFF   0x00u
+#define PWR_RXPORT_SECOND_GROUP_STRONG_FLAG_ON    0x80u
 /* P6F.21.weak_flag (RO bit 6): weak switch reports on */
 #define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_REG   PWR_RXPORT_SECOND_GROUP_REG
 #define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_MASK  0x40u
 #define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_SHIFT 6
 #define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_WIDTH 1
+#define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_OFF   0x00u
+#define PWR_RXPORT_SECOND_GROUP_WEAK_FLAG_ON    0x40u
 /* P6F.21.strong_en (RW bit 5): strong power switch */
 #define PWR_RXPORT_SECOND_GROUP_STRONG_EN_REG   PWR_RXPORT_SECOND_GROUP_REG
 #define PWR_RXPORT_SECOND_GROUP_STRONG_EN_MASK  0x20u
@@ -15916,11 +16323,15 @@
 #define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_MASK  0x80u
 #define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_SHIFT 7
 #define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_WIDTH 1
+#define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_OFF   0x00u
+#define PWR_RXPORT_THIRD_GROUP_STRONG_FLAG_ON    0x80u
 /* P6F.22.weak_flag (RO bit 6): weak switch reports on */
 #define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_REG   PWR_RXPORT_THIRD_GROUP_REG
 #define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_MASK  0x40u
 #define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_SHIFT 6
 #define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_WIDTH 1
+#define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_OFF   0x00u
+#define PWR_RXPORT_THIRD_GROUP_WEAK_FLAG_ON    0x40u
 /* P6F.22.strong_en (RW bit 5): strong power switch */
 #define PWR_RXPORT_THIRD_GROUP_STRONG_EN_REG   PWR_RXPORT_THIRD_GROUP_REG
 #define PWR_RXPORT_THIRD_GROUP_STRONG_EN_MASK  0x20u
@@ -15978,11 +16389,15 @@
 #define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_MASK  0x80u
 #define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_SHIFT 7
 #define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_WIDTH 1
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_OFF   0x00u
+#define PWR_RXPORT_FOURTH_GROUP_STRONG_FLAG_ON    0x80u
 /* P6F.23.weak_flag (RO bit 6): weak switch reports on */
 #define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_REG   PWR_RXPORT_FOURTH_GROUP_REG
 #define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_MASK  0x40u
 #define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_SHIFT 6
 #define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_WIDTH 1
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_OFF   0x00u
+#define PWR_RXPORT_FOURTH_GROUP_WEAK_FLAG_ON    0x40u
 /* P6F.23.strong_en (RW bit 5): strong power switch */
 #define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_REG   PWR_RXPORT_FOURTH_GROUP_REG
 #define PWR_RXPORT_FOURTH_GROUP_STRONG_EN_MASK  0x20u
@@ -16040,11 +16455,15 @@
 #define PWR_HDMIRX_GROUP_STRONG_FLAG_MASK  0x80u
 #define PWR_HDMIRX_GROUP_STRONG_FLAG_SHIFT 7
 #define PWR_HDMIRX_GROUP_STRONG_FLAG_WIDTH 1
+#define PWR_HDMIRX_GROUP_STRONG_FLAG_OFF   0x00u
+#define PWR_HDMIRX_GROUP_STRONG_FLAG_ON    0x80u
 /* P6F.26.weak_flag (RO bit 6): weak switch reports on */
 #define PWR_HDMIRX_GROUP_WEAK_FLAG_REG   PWR_HDMIRX_GROUP_REG
 #define PWR_HDMIRX_GROUP_WEAK_FLAG_MASK  0x40u
 #define PWR_HDMIRX_GROUP_WEAK_FLAG_SHIFT 6
 #define PWR_HDMIRX_GROUP_WEAK_FLAG_WIDTH 1
+#define PWR_HDMIRX_GROUP_WEAK_FLAG_OFF   0x00u
+#define PWR_HDMIRX_GROUP_WEAK_FLAG_ON    0x40u
 /* P6F.26.strong_en (RW bit 5): strong power switch */
 #define PWR_HDMIRX_GROUP_STRONG_EN_REG   PWR_HDMIRX_GROUP_REG
 #define PWR_HDMIRX_GROUP_STRONG_EN_MASK  0x20u
@@ -16116,7 +16535,10 @@
 #define HDMIRX_H20_CTRL_SCRAM_EN_WR_OK 1
 #define HDMIRX_H20_CTRL_SCRAM_EN_KEEP  0x95u
 #define HDMIRX_H20_CTRL_SCRAM_EN_FIXED 0x00u
-/* P71.00.sscp_det (RO bits 5:5): sscp_det */
+/*
+ * P71.00.sscp_det (RO bits 5:5): scrambled source seen: the wanted number of unscrambled control
+ * periods has come in a row
+ */
 #define HDMIRX_H20_CTRL_SSCP_DET_REG   HDMIRX_H20_CTRL_REG
 #define HDMIRX_H20_CTRL_SSCP_DET_MASK  0x20u
 #define HDMIRX_H20_CTRL_SSCP_DET_SHIFT 5
@@ -16179,7 +16601,7 @@
 #define HDMIRX_SCRAMBLE_DET_HDMI_FMT_RST_WR_OK 1
 #define HDMIRX_SCRAMBLE_DET_HDMI_FMT_RST_KEEP  0x77u
 #define HDMIRX_SCRAMBLE_DET_HDMI_FMT_RST_FIXED 0x00u
-/* P71.01.Dummy (RW bits 6:6): Dummy */
+/* P71.01.Dummy (RW bits 6:6): spare bit: no function known */
 #define HDMIRX_SCRAMBLE_DET_DUMMY_REG   HDMIRX_SCRAMBLE_DET_REG
 #define HDMIRX_SCRAMBLE_DET_DUMMY_MASK  0x40u
 #define HDMIRX_SCRAMBLE_DET_DUMMY_SHIFT 6
@@ -16288,7 +16710,7 @@
 #define HDMIRX_CED_ENABLE_VALID_CH2_FIXED 0x00u
 #define HDMIRX_CED_ENABLE_VALID_CH2_OFF   0x00u
 #define HDMIRX_CED_ENABLE_VALID_CH2_ON    0x04u
-/* P71.0B.Dummy (RW bit 1): Dummy */
+/* P71.0B.Dummy (RW bit 1): spare bit: no function known */
 #define HDMIRX_CED_ENABLE_DUMMY_REG   HDMIRX_CED_ENABLE_REG
 #define HDMIRX_CED_ENABLE_DUMMY_MASK  0x02u
 #define HDMIRX_CED_ENABLE_DUMMY_SHIFT 1
@@ -16296,7 +16718,10 @@
 #define HDMIRX_CED_ENABLE_DUMMY_WR_OK 1
 #define HDMIRX_CED_ENABLE_DUMMY_KEEP  0xFDu
 #define HDMIRX_CED_ENABLE_DUMMY_FIXED 0x00u
-/* P71.0B.err_cnt_sel (RW bit 0): err_cnt_sel */
+/*
+ * P71.0B.err_cnt_sel (RW bit 0): counter the error read-out gives: 0 = that of the lock decision, 1
+ * = that for the SCDC
+ */
 #define HDMIRX_CED_ENABLE_ERR_CNT_SEL_REG   HDMIRX_CED_ENABLE_REG
 #define HDMIRX_CED_ENABLE_ERR_CNT_SEL_MASK  0x01u
 #define HDMIRX_CED_ENABLE_ERR_CNT_SEL_SHIFT 0
@@ -16333,7 +16758,10 @@
 #define HDMIRX_CED_CH2_CED_UPDATE_IE_CH2_FIXED 0x00u
 #define HDMIRX_CED_CH2_CED_UPDATE_IE_CH2_OFF   0x00u
 #define HDMIRX_CED_CH2_CED_UPDATE_IE_CH2_ON    0x20u
-/* P71.14.ced_update_ch2 (RO bit 4): ced_update_ch2 */
+/*
+ * P71.14.ced_update_ch2 (RO bit 4): channel 2: a new character error count has come (write 1
+ * clears)
+ */
 #define HDMIRX_CED_CH2_CED_UPDATE_CH2_REG   HDMIRX_CED_CH2_REG
 #define HDMIRX_CED_CH2_CED_UPDATE_CH2_MASK  0x10u
 #define HDMIRX_CED_CH2_CED_UPDATE_CH2_SHIFT 4
@@ -16384,12 +16812,18 @@
 #define HDMIRX_CED_CH1_CED_UPDATE_IE_CH1_FIXED 0x00u
 #define HDMIRX_CED_CH1_CED_UPDATE_IE_CH1_OFF   0x00u
 #define HDMIRX_CED_CH1_CED_UPDATE_IE_CH1_ON    0x80u
-/* P71.16.ced_update_ch1 (RO bit 6): ced_update_ch1 */
+/*
+ * P71.16.ced_update_ch1 (RO bit 6): channel 1: a new character error count has come (write 1
+ * clears)
+ */
 #define HDMIRX_CED_CH1_CED_UPDATE_CH1_REG   HDMIRX_CED_CH1_REG
 #define HDMIRX_CED_CH1_CED_UPDATE_CH1_MASK  0x40u
 #define HDMIRX_CED_CH1_CED_UPDATE_CH1_SHIFT 6
 #define HDMIRX_CED_CH1_CED_UPDATE_CH1_WIDTH 1
-/* P71.16.err_cnt_bound_pre (RW bits 5:0): err_cnt_bound_pre */
+/*
+ * P71.16.err_cnt_bound_pre (RW bits 5:0): first stage of the error detection: errors in 1 ms above
+ * this number start the count over the next 9 ms; reset 0
+ */
 #define HDMIRX_CED_CH1_ERR_CNT_BOUND_PRE_REG   HDMIRX_CED_CH1_REG
 #define HDMIRX_CED_CH1_ERR_CNT_BOUND_PRE_MASK  0x3Fu
 #define HDMIRX_CED_CH1_ERR_CNT_BOUND_PRE_SHIFT 0
@@ -16415,7 +16849,10 @@
 #define HDMIRX_CED_CH0_CED_UPDATE_IE_CH0_FIXED 0x00u
 #define HDMIRX_CED_CH0_CED_UPDATE_IE_CH0_OFF   0x00u
 #define HDMIRX_CED_CH0_CED_UPDATE_IE_CH0_ON    0x80u
-/* P71.17.ced_update_ch0 (RO bit 6): ced_update_ch0 */
+/*
+ * P71.17.ced_update_ch0 (RO bit 6): channel 0: a new character error count has come (write 1
+ * clears)
+ */
 #define HDMIRX_CED_CH0_CED_UPDATE_CH0_REG   HDMIRX_CED_CH0_REG
 #define HDMIRX_CED_CH0_CED_UPDATE_CH0_MASK  0x40u
 #define HDMIRX_CED_CH0_CED_UPDATE_CH0_SHIFT 6
@@ -16435,7 +16872,10 @@
 #define HDMIRX_CED_CH0_LOCK_CH0_MASK  0x08u
 #define HDMIRX_CED_CH0_LOCK_CH0_SHIFT 3
 #define HDMIRX_CED_CH0_LOCK_CH0_WIDTH 1
-/* P71.17.lock_tra_ch2 (W1C bit 2): lock_tra_ch2 */
+/*
+ * P71.17.lock_tra_ch2 (W1C bit 2): channel 2: its lock by the error count has changed, either way
+ * (write 1 clears)
+ */
 #define HDMIRX_CED_CH0_LOCK_TRA_CH2_REG    HDMIRX_CED_CH0_REG
 #define HDMIRX_CED_CH0_LOCK_TRA_CH2_MASK   0x04u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH2_SHIFT  2
@@ -16444,7 +16884,10 @@
 #define HDMIRX_CED_CH0_LOCK_TRA_CH2_KEEP   0x80u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH2_FIXED  0x00u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH2_CLEAR  0x04u
-/* P71.17.lock_tra_ch1 (W1C bit 1): lock_tra_ch1 */
+/*
+ * P71.17.lock_tra_ch1 (W1C bit 1): channel 1: its lock by the error count has changed, either way
+ * (write 1 clears)
+ */
 #define HDMIRX_CED_CH0_LOCK_TRA_CH1_REG    HDMIRX_CED_CH0_REG
 #define HDMIRX_CED_CH0_LOCK_TRA_CH1_MASK   0x02u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH1_SHIFT  1
@@ -16453,7 +16896,10 @@
 #define HDMIRX_CED_CH0_LOCK_TRA_CH1_KEEP   0x80u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH1_FIXED  0x00u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH1_CLEAR  0x02u
-/* P71.17.lock_tra_ch0 (W1C bit 0): lock_tra_ch0 */
+/*
+ * P71.17.lock_tra_ch0 (W1C bit 0): channel 0: its lock by the error count has changed, either way
+ * (write 1 clears)
+ */
 #define HDMIRX_CED_CH0_LOCK_TRA_CH0_REG    HDMIRX_CED_CH0_REG
 #define HDMIRX_CED_CH0_LOCK_TRA_CH0_MASK   0x01u
 #define HDMIRX_CED_CH0_LOCK_TRA_CH0_SHIFT  0
@@ -16481,7 +16927,7 @@
 #define HDMIRX_CED_CTRL_CED_UPDATE_NUM_KEEP     0x1Fu
 #define HDMIRX_CED_CTRL_CED_UPDATE_NUM_FIXED    0x00u
 #define HDMIRX_CED_CTRL_CED_UPDATE_NUM_LQ_PROXY 0x60u
-/* P71.18.err_update_once (RW bit 4): err_update_once */
+/* P71.18.err_update_once (RW bit 4): error counts for the source updated at most once in 1000 ms */
 #define HDMIRX_CED_CTRL_ERR_UPDATE_ONCE_REG   HDMIRX_CED_CTRL_REG
 #define HDMIRX_CED_CTRL_ERR_UPDATE_ONCE_MASK  0x10u
 #define HDMIRX_CED_CTRL_ERR_UPDATE_ONCE_SHIFT 4
@@ -16489,7 +16935,10 @@
 #define HDMIRX_CED_CTRL_ERR_UPDATE_ONCE_WR_OK 1
 #define HDMIRX_CED_CTRL_ERR_UPDATE_ONCE_KEEP  0xEFu
 #define HDMIRX_CED_CTRL_ERR_UPDATE_ONCE_FIXED 0x00u
-/* P71.18.err_clk_1s_sel (RW bit 3): err_clk_1s_sel */
+/*
+ * P71.18.err_clk_1s_sel (RW bit 3): clock the 1 Hz period of the error count is made of: 0 =
+ * crystal, 1 = the chip's own oscillator of 27 MHz
+ */
 #define HDMIRX_CED_CTRL_ERR_CLK_1S_SEL_REG   HDMIRX_CED_CTRL_REG
 #define HDMIRX_CED_CTRL_ERR_CLK_1S_SEL_MASK  0x08u
 #define HDMIRX_CED_CTRL_ERR_CLK_1S_SEL_SHIFT 3
@@ -16570,7 +17019,7 @@
 #define HDMIRX_VIDEO_SEEN_W1C_MASK    0xF8u
 #define HDMIRX_VIDEO_SEEN_FIXED       0x00u
 #define HDMIRX_VIDEO_SEEN_ACKRB_OK    1
-/* P71.A4.b_seen (W1C bit 7): b_seen */
+/* P71.A4.b_seen (W1C bit 7): blue channel carried DE for 128 clocks since the last clear (W1C) */
 #define HDMIRX_VIDEO_SEEN_B_SEEN_REG    HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_B_SEEN_MASK   0x80u
 #define HDMIRX_VIDEO_SEEN_B_SEEN_SHIFT  7
@@ -16579,7 +17028,7 @@
 #define HDMIRX_VIDEO_SEEN_B_SEEN_KEEP   0x07u
 #define HDMIRX_VIDEO_SEEN_B_SEEN_FIXED  0x00u
 #define HDMIRX_VIDEO_SEEN_B_SEEN_CLEAR  0x80u
-/* P71.A4.g_seen (W1C bit 6): g_seen */
+/* P71.A4.g_seen (W1C bit 6): green channel DE seen (W1C) */
 #define HDMIRX_VIDEO_SEEN_G_SEEN_REG    HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_G_SEEN_MASK   0x40u
 #define HDMIRX_VIDEO_SEEN_G_SEEN_SHIFT  6
@@ -16588,7 +17037,7 @@
 #define HDMIRX_VIDEO_SEEN_G_SEEN_KEEP   0x07u
 #define HDMIRX_VIDEO_SEEN_G_SEEN_FIXED  0x00u
 #define HDMIRX_VIDEO_SEEN_G_SEEN_CLEAR  0x40u
-/* P71.A4.r_seen (W1C bit 5): r_seen */
+/* P71.A4.r_seen (W1C bit 5): red channel DE seen (W1C) */
 #define HDMIRX_VIDEO_SEEN_R_SEEN_REG    HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_R_SEEN_MASK   0x20u
 #define HDMIRX_VIDEO_SEEN_R_SEEN_SHIFT  5
@@ -16597,7 +17046,7 @@
 #define HDMIRX_VIDEO_SEEN_R_SEEN_KEEP   0x07u
 #define HDMIRX_VIDEO_SEEN_R_SEEN_FIXED  0x00u
 #define HDMIRX_VIDEO_SEEN_R_SEEN_CLEAR  0x20u
-/* P71.A4.h_seen (W1C bit 4): h_seen */
+/* P71.A4.h_seen (W1C bit 4): HSYNC seen in the decoded stream (W1C) */
 #define HDMIRX_VIDEO_SEEN_H_SEEN_REG    HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_H_SEEN_MASK   0x10u
 #define HDMIRX_VIDEO_SEEN_H_SEEN_SHIFT  4
@@ -16606,7 +17055,7 @@
 #define HDMIRX_VIDEO_SEEN_H_SEEN_KEEP   0x07u
 #define HDMIRX_VIDEO_SEEN_H_SEEN_FIXED  0x00u
 #define HDMIRX_VIDEO_SEEN_H_SEEN_CLEAR  0x10u
-/* P71.A4.v_seen (W1C bit 3): v_seen */
+/* P71.A4.v_seen (W1C bit 3): VSYNC seen in the decoded stream (W1C); the frame-period wait */
 #define HDMIRX_VIDEO_SEEN_V_SEEN_REG    HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_V_SEEN_MASK   0x08u
 #define HDMIRX_VIDEO_SEEN_V_SEEN_SHIFT  3
@@ -16615,7 +17064,7 @@
 #define HDMIRX_VIDEO_SEEN_V_SEEN_KEEP   0x07u
 #define HDMIRX_VIDEO_SEEN_V_SEEN_FIXED  0x00u
 #define HDMIRX_VIDEO_SEEN_V_SEEN_CLEAR  0x08u
-/* P71.A4.crc_type (RW bits 2:1): crc_type */
+/* P71.A4.crc_type (RW bits 2:1): what the CRC takes in: 0 = pixels, 1 = data islands, 2 = both */
 #define HDMIRX_VIDEO_SEEN_CRC_TYPE_REG   HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_CRC_TYPE_MASK  0x06u
 #define HDMIRX_VIDEO_SEEN_CRC_TYPE_SHIFT 1
@@ -16623,7 +17072,7 @@
 #define HDMIRX_VIDEO_SEEN_CRC_TYPE_WR_OK 1
 #define HDMIRX_VIDEO_SEEN_CRC_TYPE_KEEP  0x01u
 #define HDMIRX_VIDEO_SEEN_CRC_TYPE_FIXED 0x00u
-/* P71.A4.crc_start (RW4 bit 0): crc_start */
+/* P71.A4.crc_start (RW4 bit 0): CRC of the input runs */
 #define HDMIRX_VIDEO_SEEN_CRC_START_REG   HDMIRX_VIDEO_SEEN_REG
 #define HDMIRX_VIDEO_SEEN_CRC_START_MASK  0x01u
 #define HDMIRX_VIDEO_SEEN_CRC_START_SHIFT 0
@@ -16638,7 +17087,7 @@
 #define HDMIRX_CRC_OUT_NOWR_MASK   0xFFu
 #define HDMIRX_CRC_OUT_W1C_MASK    0x00u
 #define HDMIRX_CRC_OUT_FIXED       0x00u
-/* P71.A5.crc (RO bits 7:0): crc */
+/* P71.A5.crc (RO bits 7:0): 48-bit checksum of the TMDS stream, one byte a read, highest first */
 #define HDMIRX_CRC_OUT_CRC_REG   HDMIRX_CRC_OUT_REG
 #define HDMIRX_CRC_OUT_CRC_MASK  0xFFu
 #define HDMIRX_CRC_OUT_CRC_SHIFT 0
@@ -16698,7 +17147,7 @@
 #define HDMIRX_OUT_EN_OCKIE_WR_OK 1
 #define HDMIRX_OUT_EN_OCKIE_KEEP  0xFBu
 #define HDMIRX_OUT_EN_OCKIE_FIXED 0x00u
-/* P71.A6.a6_dummy_bit1 (RW bits 1:1): a6_dummy_bit1 */
+/* P71.A6.a6_dummy_bit1 (RW bits 1:1): spare bit: no function known */
 #define HDMIRX_OUT_EN_A6_DUMMY_BIT1_REG   HDMIRX_OUT_EN_REG
 #define HDMIRX_OUT_EN_A6_DUMMY_BIT1_MASK  0x02u
 #define HDMIRX_OUT_EN_A6_DUMMY_BIT1_SHIFT 1
@@ -16829,7 +17278,10 @@
 #define HDCP_RX_FLAGS_RD_BKSV_FLAG_KEEP   0x13u
 #define HDCP_RX_FLAGS_RD_BKSV_FLAG_FIXED  0x00u
 #define HDCP_RX_FLAGS_RD_BKSV_FLAG_CLEAR  0x20u
-/* P71.A9.hdcp_key_access_mode (RW4 bit 4): hdcp_key_access_mode */
+/*
+ * P71.A9.hdcp_key_access_mode (RW4 bit 4): who may use the HDCP key memory: 0 = set by hand, 1 =
+ * the chip switches when a source starts an authentication
+ */
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_MODE_REG   HDCP_RX_FLAGS_REG
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_MODE_MASK  0x10u
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_MODE_SHIFT 4
@@ -16838,12 +17290,17 @@
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_MODE_KEEP  0x03u
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_MODE_FIXED 0x00u
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_MODE_AUTO  0x10u
-/* P71.A9.hdcp_key_access_right (RO bit 3): hdcp_key_access_right */
+/*
+ * P71.A9.hdcp_key_access_right (RO bit 3): owner of the HDCP key memory: 0 = DisplayPort, 1 = HDMI;
+ * valid with hdcp_key_access_mode = 1
+ */
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_REG   HDCP_RX_FLAGS_REG
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_MASK  0x08u
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_SHIFT 3
 #define HDCP_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_WIDTH 1
-/* P71.A9.hit_i2c_slave_flag (W1C bit 2): hit_i2c_slave_flag */
+/*
+ * P71.A9.hit_i2c_slave_flag (W1C bit 2): the source has addressed the HDCP slave (write 1 clears)
+ */
 #define HDCP_RX_FLAGS_HIT_I2C_SLAVE_FLAG_REG    HDCP_RX_FLAGS_REG
 #define HDCP_RX_FLAGS_HIT_I2C_SLAVE_FLAG_MASK   0x04u
 #define HDCP_RX_FLAGS_HIT_I2C_SLAVE_FLAG_SHIFT  2
@@ -16875,7 +17332,7 @@
 #define HDCP_RX_IRQ_EN_NOWR_MASK   0x20u
 #define HDCP_RX_IRQ_EN_W1C_MASK    0x00u
 #define HDCP_RX_IRQ_EN_FIXED       0x00u
-/* P71.AA.hdcp_key_bist_clk_en (RW bit 7): hdcp_key_bist_clk_en */
+/* P71.AA.hdcp_key_bist_clk_en (RW bit 7): test clock of the HDCP key memory on */
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_REG   HDCP_RX_IRQ_EN_REG
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_MASK  0x80u
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_SHIFT 7
@@ -16883,7 +17340,7 @@
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_WR_OK 1
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_KEEP  0x5Fu
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_FIXED 0x00u
-/* P71.AA.hdcp_csb_en (RW bit 6): hdcp_csb_en */
+/* P71.AA.hdcp_csb_en (RW bit 6): HDCP key memory: its chip select is used */
 #define HDCP_RX_IRQ_EN_HDCP_CSB_EN_REG   HDCP_RX_IRQ_EN_REG
 #define HDCP_RX_IRQ_EN_HDCP_CSB_EN_MASK  0x40u
 #define HDCP_RX_IRQ_EN_HDCP_CSB_EN_SHIFT 6
@@ -16891,7 +17348,7 @@
 #define HDCP_RX_IRQ_EN_HDCP_CSB_EN_WR_OK 1
 #define HDCP_RX_IRQ_EN_HDCP_CSB_EN_KEEP  0x9Fu
 #define HDCP_RX_IRQ_EN_HDCP_CSB_EN_FIXED 0x00u
-/* P71.AA.hdcp_enc_en (RO bit 5): hdcp_enc_en */
+/* P71.AA.hdcp_enc_en (RO bit 5): the stream is encrypted */
 #define HDCP_RX_IRQ_EN_HDCP_ENC_EN_REG   HDCP_RX_IRQ_EN_REG
 #define HDCP_RX_IRQ_EN_HDCP_ENC_EN_MASK  0x20u
 #define HDCP_RX_IRQ_EN_HDCP_ENC_EN_SHIFT 5
@@ -16921,7 +17378,10 @@
 #define HDCP_RX_IRQ_EN_IRQ_BKSV_EN_WR_OK 1
 #define HDCP_RX_IRQ_EN_IRQ_BKSV_EN_KEEP  0xDBu
 #define HDCP_RX_IRQ_EN_IRQ_BKSV_EN_FIXED 0x00u
-/* P71.AA.hdcp_cbus_feedback_en (RW bit 1): hdcp_cbus_feedback_en */
+/*
+ * P71.AA.hdcp_cbus_feedback_en (RW bit 1): HDCP answer over the MHL control bus; not used on this
+ * chip
+ */
 #define HDCP_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_REG   HDCP_RX_IRQ_EN_REG
 #define HDCP_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_MASK  0x02u
 #define HDCP_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_SHIFT 1
@@ -16929,7 +17389,7 @@
 #define HDCP_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_WR_OK 1
 #define HDCP_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_KEEP  0xDDu
 #define HDCP_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_FIXED 0x00u
-/* P71.AA.hdcp_key_bist_rst_n (RW bit 0): hdcp_key_bist_rst_n */
+/* P71.AA.hdcp_key_bist_rst_n (RW bit 0): memory test of the HDCP key memory: 0 = held in reset */
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_RST_N_REG   HDCP_RX_IRQ_EN_REG
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_RST_N_MASK  0x01u
 #define HDCP_RX_IRQ_EN_HDCP_KEY_BIST_RST_N_SHIFT 0
@@ -16960,7 +17420,10 @@
 #define HDMIRX_AUDIO_SYNC_SEL_HDCP_VS_SEL_WR_OK 1
 #define HDMIRX_AUDIO_SYNC_SEL_HDCP_VS_SEL_KEEP  0xBFu
 #define HDMIRX_AUDIO_SYNC_SEL_HDCP_VS_SEL_FIXED 0x00u
-/* P71.AB.dp_blank_keep_en (RW bits 5:5): dp_blank_keep_en */
+/*
+ * P71.AB.dp_blank_keep_en (RW bits 5:5): audio reads of DisplayPort go on to their end when an
+ * audio packet comes
+ */
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_REG   HDMIRX_AUDIO_SYNC_SEL_REG
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_MASK  0x20u
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_SHIFT 5
@@ -16968,7 +17431,7 @@
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_WR_OK 1
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_KEEP  0xDFu
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_FIXED 0x00u
-/* P71.AB.dp_blank_en (RW bits 4:4): dp_blank_en */
+/* P71.AB.dp_blank_en (RW bits 4:4): audio reads of DisplayPort wait while an audio packet comes */
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_EN_REG   HDMIRX_AUDIO_SYNC_SEL_REG
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_EN_MASK  0x10u
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_EN_SHIFT 4
@@ -16976,7 +17439,7 @@
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_EN_WR_OK 1
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_EN_KEEP  0xEFu
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_EN_FIXED 0x00u
-/* P71.AB.dp_blank_pre_en (RW bits 3:3): dp_blank_pre_en */
+/* P71.AB.dp_blank_pre_en (RW bits 3:3): as dp_blank_en, from just before the packet */
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_REG   HDMIRX_AUDIO_SYNC_SEL_REG
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_MASK  0x08u
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_SHIFT 3
@@ -16984,7 +17447,7 @@
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_WR_OK 1
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_KEEP  0xF7u
 #define HDMIRX_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_FIXED 0x00u
-/* P71.AB.ab_dummy_bit21 (RW bits 2:1): ab_dummy_bit21 */
+/* P71.AB.ab_dummy_bit21 (RW bits 2:1): spare bits: no function known */
 #define HDMIRX_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_REG   HDMIRX_AUDIO_SYNC_SEL_REG
 #define HDMIRX_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_MASK  0x06u
 #define HDMIRX_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_SHIFT 1
@@ -16992,7 +17455,7 @@
 #define HDMIRX_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_WR_OK 1
 #define HDMIRX_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_KEEP  0xF9u
 #define HDMIRX_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_FIXED 0x00u
-/* P71.AB.aud_hd_dp_sel (RW bits 0:0): aud_hd_dp_sel */
+/* P71.AB.aud_hd_dp_sel (RW bits 0:0): who steers the audio PLL: 0 = DisplayPort, 1 = HDMI */
 #define HDMIRX_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_REG   HDMIRX_AUDIO_SYNC_SEL_REG
 #define HDMIRX_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_MASK  0x01u
 #define HDMIRX_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_SHIFT 0
@@ -17034,7 +17497,7 @@
 #define HDMIRX_DDC_FILTER_DBNC_LEVEL_WR_OK 1
 #define HDMIRX_DDC_FILTER_DBNC_LEVEL_KEEP  0xC0u
 #define HDMIRX_DDC_FILTER_DBNC_LEVEL_FIXED 0x00u
-/* P71.AC.spare4_0 (RSV bits 4:0): Reserved */
+/* P71.AC.spare4_0 (RSV bits 4:0): reserved */
 #define HDMIRX_DDC_FILTER_SPARE4_0_REG   HDMIRX_DDC_FILTER_REG
 #define HDMIRX_DDC_FILTER_SPARE4_0_MASK  0x1Fu
 #define HDMIRX_DDC_FILTER_SPARE4_0_SHIFT 0
@@ -17099,7 +17562,10 @@
 #define HDMIRX_CLKMEAS_CTRL_POWER_DOWN_WR_OK 1
 #define HDMIRX_CLKMEAS_CTRL_POWER_DOWN_KEEP  0xFDu
 #define HDMIRX_CLKMEAS_CTRL_POWER_DOWN_FIXED 0x00u
-/* P71.AD.clkv_sel (RW bit 0): clkv_sel */
+/*
+ * P71.AD.clkv_sel (RW bit 0): clock the frequency detector of the always-on part counts: 0 = the
+ * lane clock chosen beside it, 1 = the HDMI character clock
+ */
 #define HDMIRX_CLKMEAS_CTRL_CLKV_SEL_REG   HDMIRX_CLKMEAS_CTRL_REG
 #define HDMIRX_CLKMEAS_CTRL_CLKV_SEL_MASK  0x01u
 #define HDMIRX_CLKMEAS_CTRL_CLKV_SEL_SHIFT 0
@@ -17190,17 +17656,23 @@
 #define HDMIRX_MODE_CTRL_NOWR_MASK   0xE0u
 #define HDMIRX_MODE_CTRL_W1C_MASK    0x00u
 #define HDMIRX_MODE_CTRL_FIXED       0x00u
-/* P71.AF.af_dummy_bit7 (RO bit 7): af_dummy_bit7 */
+/* P71.AF.af_dummy_bit7 (RO bit 7): spare bit: no function known */
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT7_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT7_MASK  0x80u
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT7_SHIFT 7
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT7_WIDTH 1
-/* P71.AF.arbiter_state (RO bits 6:5): arbiter_state */
+/*
+ * P71.AF.arbiter_state (RO bits 6:5): owner of the HDCP key memory: 0 none, 1 HDMI, 2 DisplayPort,
+ * 3 no meaning
+ */
 #define HDMIRX_MODE_CTRL_ARBITER_STATE_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_ARBITER_STATE_MASK  0x60u
 #define HDMIRX_MODE_CTRL_ARBITER_STATE_SHIFT 5
 #define HDMIRX_MODE_CTRL_ARBITER_STATE_WIDTH 2
-/* P71.AF.arbiter_priority_sel (RW4 bit 4): arbiter_priority_sel */
+/*
+ * P71.AF.arbiter_priority_sel (RW4 bit 4): who gets the HDCP key memory when both ask: 0 = HDMI, 1
+ * = DisplayPort
+ */
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_MASK  0x10u
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_SHIFT 4
@@ -17208,7 +17680,10 @@
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_WR_OK 1
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_KEEP  0x0Fu
 #define HDMIRX_MODE_CTRL_ARBITER_PRIORITY_SEL_FIXED 0x00u
-/* P71.AF.vs_inv (RW bit 3): vs_inv */
+/*
+ * P71.AF.vs_inv (RW bit 3): turn the source's V sync towards the capture: 1 makes a low-going one
+ * high-going
+ */
 #define HDMIRX_MODE_CTRL_VS_INV_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_VS_INV_MASK  0x08u
 #define HDMIRX_MODE_CTRL_VS_INV_SHIFT 3
@@ -17216,7 +17691,10 @@
 #define HDMIRX_MODE_CTRL_VS_INV_WR_OK 1
 #define HDMIRX_MODE_CTRL_VS_INV_KEEP  0x17u
 #define HDMIRX_MODE_CTRL_VS_INV_FIXED 0x00u
-/* P71.AF.hs_inv (RW bit 2): hs_inv */
+/*
+ * P71.AF.hs_inv (RW bit 2): turn the source's H sync towards the capture: 1 makes a low-going one
+ * high-going
+ */
 #define HDMIRX_MODE_CTRL_HS_INV_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_HS_INV_MASK  0x04u
 #define HDMIRX_MODE_CTRL_HS_INV_SHIFT 2
@@ -17224,7 +17702,7 @@
 #define HDMIRX_MODE_CTRL_HS_INV_WR_OK 1
 #define HDMIRX_MODE_CTRL_HS_INV_KEEP  0x1Bu
 #define HDMIRX_MODE_CTRL_HS_INV_FIXED 0x00u
-/* P71.AF.af_dummy_bit1 (RW bit 1): af_dummy_bit1 */
+/* P71.AF.af_dummy_bit1 (RW bit 1): spare bit: no function known */
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT1_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT1_MASK  0x02u
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT1_SHIFT 1
@@ -17232,7 +17710,7 @@
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT1_WR_OK 1
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT1_KEEP  0x1Du
 #define HDMIRX_MODE_CTRL_AF_DUMMY_BIT1_FIXED 0x00u
-/* P71.AF.dvi (RW bit 0): dvi */
+/* P71.AF.dvi (RW bit 0): HDCP of a DVI source: 1 = goes on when its control signal is lost */
 #define HDMIRX_MODE_CTRL_DVI_REG   HDMIRX_MODE_CTRL_REG
 #define HDMIRX_MODE_CTRL_DVI_MASK  0x01u
 #define HDMIRX_MODE_CTRL_DVI_SHIFT 0
@@ -17247,7 +17725,7 @@
 #define HDMIRX_LANE_FIFO_NOWR_MASK   0x3Fu
 #define HDMIRX_LANE_FIFO_W1C_MASK    0x00u
 #define HDMIRX_LANE_FIFO_FIXED       0x00u
-/* P71.B0.enable (RW bit 7): enable */
+/* P71.B0.enable (RW bit 7): FIFO that brings the three TMDS channels in step: on */
 #define HDMIRX_LANE_FIFO_ENABLE_REG   HDMIRX_LANE_FIFO_REG
 #define HDMIRX_LANE_FIFO_ENABLE_MASK  0x80u
 #define HDMIRX_LANE_FIFO_ENABLE_SHIFT 7
@@ -17255,7 +17733,7 @@
 #define HDMIRX_LANE_FIFO_ENABLE_WR_OK 1
 #define HDMIRX_LANE_FIFO_ENABLE_KEEP  0x40u
 #define HDMIRX_LANE_FIFO_ENABLE_FIXED 0x00u
-/* P71.B0.reset (RW bit 6): reset */
+/* P71.B0.reset (RW bit 6): reset of the three lane FIFOs together */
 #define HDMIRX_LANE_FIFO_RESET_REG   HDMIRX_LANE_FIFO_REG
 #define HDMIRX_LANE_FIFO_RESET_MASK  0x40u
 #define HDMIRX_LANE_FIFO_RESET_SHIFT 6
@@ -17263,7 +17741,7 @@
 #define HDMIRX_LANE_FIFO_RESET_WR_OK 1
 #define HDMIRX_LANE_FIFO_RESET_KEEP  0x80u
 #define HDMIRX_LANE_FIFO_RESET_FIXED 0x00u
-/* P71.B0.rsv5_0 (RSV bits 5:0): Reserved */
+/* P71.B0.rsv5_0 (RSV bits 5:0): reserved */
 #define HDMIRX_LANE_FIFO_RSV5_0_REG   HDMIRX_LANE_FIFO_REG
 #define HDMIRX_LANE_FIFO_RSV5_0_MASK  0x3Fu
 #define HDMIRX_LANE_FIFO_RSV5_0_SHIFT 0
@@ -17275,12 +17753,18 @@
 #define HDMIRX_GCP_DEPTH_NOWR_MASK   0xFFu
 #define HDMIRX_GCP_DEPTH_W1C_MASK    0x00u
 #define HDMIRX_GCP_DEPTH_FIXED       0x00u
-/* P71.B4.packing_phase (RO bits 7:4): packing_phase */
+/*
+ * P71.B4.packing_phase (RO bits 7:4): packing phase of deep colour from the General Control Packet;
+ * writable when the automatic mode is off
+ */
 #define HDMIRX_GCP_DEPTH_PACKING_PHASE_REG   HDMIRX_GCP_DEPTH_REG
 #define HDMIRX_GCP_DEPTH_PACKING_PHASE_MASK  0xF0u
 #define HDMIRX_GCP_DEPTH_PACKING_PHASE_SHIFT 4
 #define HDMIRX_GCP_DEPTH_PACKING_PHASE_WIDTH 4
-/* P71.B4.depth (RO bits 3:0): depth */
+/*
+ * P71.B4.depth (RO bits 3:0): colour depth code from the General Control Packet; writable when the
+ * automatic mode is off
+ */
 #define HDMIRX_GCP_DEPTH_DEPTH_REG   HDMIRX_GCP_DEPTH_REG
 #define HDMIRX_GCP_DEPTH_DEPTH_MASK  0x0Fu
 #define HDMIRX_GCP_DEPTH_DEPTH_SHIFT 0
@@ -17304,7 +17788,7 @@
 #define HDMIRX_DEEP_CTRL_DPC_BYPASS_DIS_WR_OK 1
 #define HDMIRX_DEEP_CTRL_DPC_BYPASS_DIS_KEEP  0x7Fu
 #define HDMIRX_DEEP_CTRL_DPC_BYPASS_DIS_FIXED 0x00u
-/* P71.B5.b5_dummy_bit654 (RW bits 6:4): b5_dummy_bit654 */
+/* P71.B5.b5_dummy_bit654 (RW bits 6:4): spare bits: no function known */
 #define HDMIRX_DEEP_CTRL_B5_DUMMY_BIT654_REG   HDMIRX_DEEP_CTRL_REG
 #define HDMIRX_DEEP_CTRL_B5_DUMMY_BIT654_MASK  0x70u
 #define HDMIRX_DEEP_CTRL_B5_DUMMY_BIT654_SHIFT 4
@@ -17312,7 +17796,7 @@
 #define HDMIRX_DEEP_CTRL_B5_DUMMY_BIT654_WR_OK 1
 #define HDMIRX_DEEP_CTRL_B5_DUMMY_BIT654_KEEP  0x8Fu
 #define HDMIRX_DEEP_CTRL_B5_DUMMY_BIT654_FIXED 0x00u
-/* P71.B5.cp_dpllfdds (RW bits 3:3): cp_dpllfdds */
+/* P71.B5.cp_dpllfdds (RW bits 3:3): test: deep colour PLL's own clock kept although cptest = 1 */
 #define HDMIRX_DEEP_CTRL_CP_DPLLFDDS_REG   HDMIRX_DEEP_CTRL_REG
 #define HDMIRX_DEEP_CTRL_CP_DPLLFDDS_MASK  0x08u
 #define HDMIRX_DEEP_CTRL_CP_DPLLFDDS_SHIFT 3
@@ -17368,7 +17852,7 @@
 #define HDMIRX_CLK_STATUS_CDR_RDY_BLU_MASK  0x10u
 #define HDMIRX_CLK_STATUS_CDR_RDY_BLU_SHIFT 4
 #define HDMIRX_CLK_STATUS_CDR_RDY_BLU_WIDTH 1
-/* P71.B6.spare3_0 (RW bits 3:0): spare3_0 */
+/* P71.B6.spare3_0 (RW bits 3:0): spare bits: no function known */
 #define HDMIRX_CLK_STATUS_SPARE3_0_REG   HDMIRX_CLK_STATUS_REG
 #define HDMIRX_CLK_STATUS_SPARE3_0_MASK  0x0Fu
 #define HDMIRX_CLK_STATUS_SPARE3_0_SHIFT 0
@@ -17401,7 +17885,7 @@
 #define HDMIRX_ERR_CORR_NL_DEBOUNCE1_8            0x40u
 #define HDMIRX_ERR_CORR_NL_DEBOUNCE_SYNC_MASK     0x60u
 #define HDMIRX_ERR_CORR_NL_DEBOUNCE_SYNC_DE8_MASK 0x80u
-/* P71.B7.nlfw (RW bits 4:0): nlfw */
+/* P71.B7.nlfw (RW bits 4:0): debug signal put out, one of 32 */
 #define HDMIRX_ERR_CORR_NLFW_REG   HDMIRX_ERR_CORR_REG
 #define HDMIRX_ERR_CORR_NLFW_MASK  0x1Fu
 #define HDMIRX_ERR_CORR_NLFW_SHIFT 0
@@ -17416,12 +17900,15 @@
 #define HDMIRX_DEEP_PHASE_NOWR_MASK   0xF0u
 #define HDMIRX_DEEP_PHASE_W1C_MASK    0x00u
 #define HDMIRX_DEEP_PHASE_FIXED       0x00u
-/* P71.B8.b8_dummy_bit7654 (RO bits 7:4): b8_dummy_bit7654 */
+/* P71.B8.b8_dummy_bit7654 (RO bits 7:4): spare bits: no function known */
 #define HDMIRX_DEEP_PHASE_B8_DUMMY_BIT7654_REG   HDMIRX_DEEP_PHASE_REG
 #define HDMIRX_DEEP_PHASE_B8_DUMMY_BIT7654_MASK  0xF0u
 #define HDMIRX_DEEP_PHASE_B8_DUMMY_BIT7654_SHIFT 4
 #define HDMIRX_DEEP_PHASE_B8_DUMMY_BIT7654_WIDTH 4
-/* P71.B8.dpc_clk_source (RW bits 3:3): dpc_clk_source */
+/*
+ * P71.B8.dpc_clk_source (RW bits 3:3): reference of the deep colour PLL: 0 = recovered clock, 1 =
+ * clock wire of the cable
+ */
 #define HDMIRX_DEEP_PHASE_DPC_CLK_SOURCE_REG   HDMIRX_DEEP_PHASE_REG
 #define HDMIRX_DEEP_PHASE_DPC_CLK_SOURCE_MASK  0x08u
 #define HDMIRX_DEEP_PHASE_DPC_CLK_SOURCE_SHIFT 3
@@ -17480,7 +17967,10 @@
 #define HDMIRX_PORCH_CTRL_TMDS_BYPASS_WR_OK 1
 #define HDMIRX_PORCH_CTRL_TMDS_BYPASS_KEEP  0x00u
 #define HDMIRX_PORCH_CTRL_TMDS_BYPASS_FIXED 0x00u
-/* P71.B9.rgb_yuv_sel_w (WO bits 6:6): rgb_yuv_sel_w */
+/*
+ * P71.B9.rgb_yuv_sel_w (WO bits 6:6): colour shown in place of the picture, to be written: 0 = RGB
+ * black, 1 = YCbCr black
+ */
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_W_REG   HDMIRX_PORCH_CTRL_REG
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_W_MASK  0x40u
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_W_SHIFT 6
@@ -17488,12 +17978,14 @@
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_W_WR_OK 1
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_W_KEEP  0x80u
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_W_FIXED 0x00u
-/* P71.B9.spare (RO bits 5:1): spare */
+/* P71.B9.spare (RO bits 5:1): spare bits: no function known */
 #define HDMIRX_PORCH_CTRL_SPARE_REG   HDMIRX_PORCH_CTRL_REG
 #define HDMIRX_PORCH_CTRL_SPARE_MASK  0x3Eu
 #define HDMIRX_PORCH_CTRL_SPARE_SHIFT 1
 #define HDMIRX_PORCH_CTRL_SPARE_WIDTH 5
-/* P71.B9.rgb_yuv_sel (RO bits 0:0): rgb_yuv_sel */
+/*
+ * P71.B9.rgb_yuv_sel (RO bits 0:0): colour shown in place of the picture, as set by rgb_yuv_sel_w
+ */
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_REG   HDMIRX_PORCH_CTRL_REG
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_MASK  0x01u
 #define HDMIRX_PORCH_CTRL_RGB_YUV_SEL_SHIFT 0
@@ -17598,7 +18090,10 @@
 #define HDCP_RX_CTRL_NOWR_MASK   0x60u
 #define HDCP_RX_CTRL_W1C_MASK    0x00u
 #define HDCP_RX_CTRL_FIXED       0x00u
-/* P71.C0.ac_mod (RW bit 7): ac_mod */
+/*
+ * P71.C0.ac_mod (RW bit 7): advance cipher mode: 0 = HDMI, or DVI when the source asks for it; 1 =
+ * only when the source asks for it
+ */
 #define HDCP_RX_CTRL_AC_MOD_REG   HDCP_RX_CTRL_REG
 #define HDCP_RX_CTRL_AC_MOD_MASK  0x80u
 #define HDCP_RX_CTRL_AC_MOD_SHIFT 7
@@ -17674,12 +18169,12 @@
 #define HDMIRX_PORT_AUTOINC_NOWR_MASK   0xFEu
 #define HDMIRX_PORT_AUTOINC_W1C_MASK    0x00u
 #define HDMIRX_PORT_AUTOINC_FIXED       0x00u
-/* P71.C8.c8_dummy_msb (RO bits 7:1): c8_dummy_msb */
+/* P71.C8.c8_dummy_msb (RO bits 7:1): spare bits: no function known */
 #define HDMIRX_PORT_AUTOINC_C8_DUMMY_MSB_REG   HDMIRX_PORT_AUTOINC_REG
 #define HDMIRX_PORT_AUTOINC_C8_DUMMY_MSB_MASK  0xFEu
 #define HDMIRX_PORT_AUTOINC_C8_DUMMY_MSB_SHIFT 1
 #define HDMIRX_PORT_AUTOINC_C8_DUMMY_MSB_WIDTH 7
-/* P71.C8.aaif (RW bit 0): aaif */
+/* P71.C8.aaif (RW bit 0): address of the HDMI port: 1 = counts up after each access */
 #define HDMIRX_PORT_AUTOINC_AAIF_REG   HDMIRX_PORT_AUTOINC_REG
 #define HDMIRX_PORT_AUTOINC_AAIF_MASK  0x01u
 #define HDMIRX_PORT_AUTOINC_AAIF_SHIFT 0
@@ -17694,7 +18189,7 @@
 #define HDMIRX_PORT_ADDR_NOWR_MASK   0x00u
 #define HDMIRX_PORT_ADDR_W1C_MASK    0x00u
 #define HDMIRX_PORT_ADDR_FIXED       0x00u
-/* P71.C9.index (RW bits 7:0): index */
+/* P71.C9.index (RW bits 7:0): entry of the HDMI port that HDMIRX_PORT_DATA reads and writes */
 #define HDMIRX_PORT_ADDR_INDEX_REG   HDMIRX_PORT_ADDR_REG
 #define HDMIRX_PORT_ADDR_INDEX_MASK  0xFFu
 #define HDMIRX_PORT_ADDR_INDEX_SHIFT 0
@@ -17709,7 +18204,7 @@
 #define HDMIRX_PORT_DATA_NOWR_MASK   0x00u
 #define HDMIRX_PORT_DATA_W1C_MASK    0x00u
 #define HDMIRX_PORT_DATA_FIXED       0x00u
-/* P71.CA.hdmi_data_port (RW bits 7:0): hdmi_data_port */
+/* P71.CA.hdmi_data_port (RW bits 7:0): data of the chosen entry of the HDMI port */
 #define HDMIRX_PORT_DATA_HDMI_DATA_PORT_REG   HDMIRX_PORT_DATA_REG
 #define HDMIRX_PORT_DATA_HDMI_DATA_PORT_MASK  0xFFu
 #define HDMIRX_PORT_DATA_HDMI_DATA_PORT_SHIFT 0
@@ -17736,7 +18231,7 @@
 #define HDMIRX_P_DETECT_PIS2_KEEP      0x3Fu
 #define HDMIRX_P_DETECT_PIS2_FIXED     0x00u
 #define HDMIRX_P_DETECT_PIS2_CLEAR     0x80u
-/* P71.CA[00].pis3 (W1C bits 6:6): pis3 */
+/* P71.CA[00].pis3 (W1C bits 6:6): a packet of the class RSV3 has come (write 1 clears) */
 #define HDMIRX_P_DETECT_PIS3_PORT_ADDR HDMIRX_P_DETECT_PORT_ADDR
 #define HDMIRX_P_DETECT_PIS3_INDEX     HDMIRX_P_DETECT_INDEX
 #define HDMIRX_P_DETECT_PIS3_MASK      0x40u
@@ -17746,7 +18241,11 @@
 #define HDMIRX_P_DETECT_PIS3_KEEP      0x3Fu
 #define HDMIRX_P_DETECT_PIS3_FIXED     0x00u
 #define HDMIRX_P_DETECT_PIS3_CLEAR     0x40u
-/* P71.CA[00].dvi_aclk_mode (RW bits 5:5): dvi_aclk_mode */
+/*
+ * P71.CA[00].dvi_aclk_mode (RW bits 5:5): audio clock while the input is DVI: 1 = the audio PLL
+ * clock goes on, only FIFO and data stop; 0 = the clock stops too. A published driver of a later
+ * chip has another name here (video state reset in DVI mode)
+ */
 #define HDMIRX_P_DETECT_DVI_ACLK_MODE_PORT_ADDR HDMIRX_P_DETECT_PORT_ADDR
 #define HDMIRX_P_DETECT_DVI_ACLK_MODE_INDEX     HDMIRX_P_DETECT_INDEX
 #define HDMIRX_P_DETECT_DVI_ACLK_MODE_MASK      0x20u
@@ -17821,7 +18320,10 @@
 #define HDMIRX_P_BCH_BCH_IRQ_WR_OK     1
 #define HDMIRX_P_BCH_BCH_IRQ_KEEP      0x79u
 #define HDMIRX_P_BCH_BCH_IRQ_FIXED     0x00u
-/* P71.CA[02].bch_flag_clr_dvi (RW bits 6:6): bch_flag_clr_dvi */
+/*
+ * P71.CA[02].bch_flag_clr_dvi (RW bits 6:6): error correction flag in DVI mode: 1 = cleared by the
+ * chip
+ */
 #define HDMIRX_P_BCH_BCH_FLAG_CLR_DVI_PORT_ADDR HDMIRX_P_BCH_PORT_ADDR
 #define HDMIRX_P_BCH_BCH_FLAG_CLR_DVI_INDEX     HDMIRX_P_BCH_INDEX
 #define HDMIRX_P_BCH_BCH_FLAG_CLR_DVI_MASK      0x40u
@@ -17889,7 +18391,10 @@
 #define HDMIRX_P_BCH_BCHES2_KEEP      0xF9u
 #define HDMIRX_P_BCH_BCHES2_FIXED     0x00u
 #define HDMIRX_P_BCH_BCHES2_CLEAR     0x02u
-/* P71.CA[02].packet_bch_error (RW bits 0:0): packet_bch_error */
+/*
+ * P71.CA[02].packet_bch_error (RW bits 0:0): packet with an error that cannot be corrected, audio
+ * samples apart: 0 = taken, 1 = dropped
+ */
 #define HDMIRX_P_BCH_PACKET_BCH_ERROR_PORT_ADDR HDMIRX_P_BCH_PORT_ADDR
 #define HDMIRX_P_BCH_PACKET_BCH_ERROR_INDEX     HDMIRX_P_BCH_INDEX
 #define HDMIRX_P_BCH_PACKET_BCH_ERROR_MASK      0x01u
@@ -17906,13 +18411,13 @@
 #define HDMIRX_P_CLKMEAS_CTRL_NOWR_MASK   0x87u
 #define HDMIRX_P_CLKMEAS_CTRL_W1C_MASK    0x00u
 #define HDMIRX_P_CLKMEAS_CTRL_FIXED       0x00u
-/* P71.CA[28].rsv7_7 (RSV bit 7): Reserved */
+/* P71.CA[28].rsv7_7 (RSV bit 7): reserved */
 #define HDMIRX_P_CLKMEAS_CTRL_RSV7_7_PORT_ADDR HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_CTRL_RSV7_7_INDEX     HDMIRX_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_P_CLKMEAS_CTRL_RSV7_7_MASK      0x80u
 #define HDMIRX_P_CLKMEAS_CTRL_RSV7_7_SHIFT     7
 #define HDMIRX_P_CLKMEAS_CTRL_RSV7_7_WIDTH     1
-/* P71.CA[28].rmclk_div (RW bit 6): rmclk_div */
+/* P71.CA[28].rmclk_div (RW bit 6): divide the measured clock by 2 (above 300 MHz) */
 #define HDMIRX_P_CLKMEAS_CTRL_RMCLK_DIV_PORT_ADDR  HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_CTRL_RMCLK_DIV_INDEX      HDMIRX_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_P_CLKMEAS_CTRL_RMCLK_DIV_MASK       0x40u
@@ -17923,7 +18428,10 @@
 #define HDMIRX_P_CLKMEAS_CTRL_RMCLK_DIV_FIXED      0x00u
 #define HDMIRX_P_CLKMEAS_CTRL_RMCLK_DIV_BELOW_300M 0x00u
 #define HDMIRX_P_CLKMEAS_CTRL_RMCLK_DIV_FROM_300M  0x40u
-/* P71.CA[28].audio_ncts_en (RW4 bit 5): audio_ncts_en */
+/*
+ * P71.CA[28].audio_ncts_en (RW4 bit 5): clock regeneration packet with N or CTS = 0: 0 = taken, 1 =
+ * ignored
+ */
 #define HDMIRX_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_PORT_ADDR HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_INDEX     HDMIRX_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_MASK      0x20u
@@ -17932,7 +18440,10 @@
 #define HDMIRX_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_WR_OK     1
 #define HDMIRX_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_KEEP      0x58u
 #define HDMIRX_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_FIXED     0x00u
-/* P71.CA[28].s1_code_msb (RW4 bit 4): s1_code_msb */
+/*
+ * P71.CA[28].s1_code_msb (RW4 bit 4): post divider S1 of the audio clock: 1 = divide by 4, 0 = as
+ * the low bit says; taken over with CA[10] bit 4
+ */
 #define HDMIRX_P_CLKMEAS_CTRL_S1_CODE_MSB_PORT_ADDR HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_CTRL_S1_CODE_MSB_INDEX     HDMIRX_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_P_CLKMEAS_CTRL_S1_CODE_MSB_MASK      0x10u
@@ -17941,7 +18452,7 @@
 #define HDMIRX_P_CLKMEAS_CTRL_S1_CODE_MSB_WR_OK     1
 #define HDMIRX_P_CLKMEAS_CTRL_S1_CODE_MSB_KEEP      0x68u
 #define HDMIRX_P_CLKMEAS_CTRL_S1_CODE_MSB_FIXED     0x00u
-/* P71.CA[28].rm (RW bit 3): rm */
+/* P71.CA[28].rm (RW bit 3): restart the 1024-cycle measurement; reads 1 while busy */
 #define HDMIRX_P_CLKMEAS_CTRL_RM_PORT_ADDR HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_CTRL_RM_INDEX     HDMIRX_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_P_CLKMEAS_CTRL_RM_MASK      0x08u
@@ -17950,7 +18461,7 @@
 #define HDMIRX_P_CLKMEAS_CTRL_RM_WR_OK     1
 #define HDMIRX_P_CLKMEAS_CTRL_RM_KEEP      0x70u
 #define HDMIRX_P_CLKMEAS_CTRL_RM_FIXED     0x00u
-/* P71.CA[28].nt (RO bits 2:0): nt */
+/* P71.CA[28].nt (RO bits 2:0): count bits 10:8 */
 #define HDMIRX_P_CLKMEAS_CTRL_NT_PORT_ADDR HDMIRX_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_CTRL_NT_INDEX     HDMIRX_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_P_CLKMEAS_CTRL_NT_MASK      0x07u
@@ -17964,7 +18475,7 @@
 #define HDMIRX_P_CLKMEAS_L_NOWR_MASK   0xFFu
 #define HDMIRX_P_CLKMEAS_L_W1C_MASK    0x00u
 #define HDMIRX_P_CLKMEAS_L_FIXED       0x00u
-/* P71.CA[29].count (RO bits 7:0): count */
+/* P71.CA[29].count (RO bits 7:0): crystal clocks counted in 1024 lane clocks, bits 7:0 */
 #define HDMIRX_P_CLKMEAS_L_COUNT_PORT_ADDR HDMIRX_P_CLKMEAS_L_PORT_ADDR
 #define HDMIRX_P_CLKMEAS_L_COUNT_INDEX     HDMIRX_P_CLKMEAS_L_INDEX
 #define HDMIRX_P_CLKMEAS_L_COUNT_MASK      0xFFu
@@ -17990,7 +18501,10 @@
 #define HDMIRX_P_AVMUTE_CTRL_AVMUTE_WIN_EN_WR_OK     1
 #define HDMIRX_P_AVMUTE_CTRL_AVMUTE_WIN_EN_KEEP      0x7Fu
 #define HDMIRX_P_AVMUTE_CTRL_AVMUTE_WIN_EN_FIXED     0x00u
-/* P71.CA[30].auido_output_en (RW bits 6:6): auido_output_en */
+/*
+ * P71.CA[30].auido_output_en (RW bits 6:6): audio output on; the chip turns it off by itself when
+ * the audio PLL loses its lock
+ */
 #define HDMIRX_P_AVMUTE_CTRL_AUIDO_OUTPUT_EN_PORT_ADDR HDMIRX_P_AVMUTE_CTRL_PORT_ADDR
 #define HDMIRX_P_AVMUTE_CTRL_AUIDO_OUTPUT_EN_INDEX     HDMIRX_P_AVMUTE_CTRL_INDEX
 #define HDMIRX_P_AVMUTE_CTRL_AUIDO_OUTPUT_EN_MASK      0x40u
@@ -18049,7 +18563,10 @@
 #define HDMIRX_P_AVMUTE_CTRL_VDPIC_WR_OK     1
 #define HDMIRX_P_AVMUTE_CTRL_VDPIC_KEEP      0xFDu
 #define HDMIRX_P_AVMUTE_CTRL_VDPIC_FIXED     0x00u
-/* P71.CA[30].irq_pin_inverse (RW bits 0:0): irq_pin_inverse */
+/*
+ * P71.CA[30].irq_pin_inverse (RW bits 0:0): level of the interrupt pin: 0 = high while an interrupt
+ * waits, 1 = low
+ */
 #define HDMIRX_P_AVMUTE_CTRL_IRQ_PIN_INVERSE_PORT_ADDR HDMIRX_P_AVMUTE_CTRL_PORT_ADDR
 #define HDMIRX_P_AVMUTE_CTRL_IRQ_PIN_INVERSE_INDEX     HDMIRX_P_AVMUTE_CTRL_INDEX
 #define HDMIRX_P_AVMUTE_CTRL_IRQ_PIN_INVERSE_MASK      0x01u
@@ -18078,7 +18595,7 @@
 #define HDMIRX_P_WDG0_ASMFE_WR_OK     1
 #define HDMIRX_P_WDG0_ASMFE_KEEP      0x77u
 #define HDMIRX_P_WDG0_ASMFE_FIXED     0x00u
-/* P71.CA[31].load_d_code (RW4 bits 6:6): load_d_code */
+/* P71.CA[31].load_d_code (RW4 bits 6:6): code D of the audio clock taken over */
 #define HDMIRX_P_WDG0_LOAD_D_CODE_PORT_ADDR HDMIRX_P_WDG0_PORT_ADDR
 #define HDMIRX_P_WDG0_LOAD_D_CODE_INDEX     HDMIRX_P_WDG0_INDEX
 #define HDMIRX_P_WDG0_LOAD_D_CODE_MASK      0x40u
@@ -18108,7 +18625,7 @@
 #define HDMIRX_P_WDG0_AWDCT_WR_OK     1
 #define HDMIRX_P_WDG0_AWDCT_KEEP      0xE7u
 #define HDMIRX_P_WDG0_AWDCT_FIXED     0x00u
-/* P71.CA[31].rsv3_3 (RSV bits 3:3): Reserved */
+/* P71.CA[31].rsv3_3 (RSV bits 3:3): reserved */
 #define HDMIRX_P_WDG0_RSV3_3_PORT_ADDR HDMIRX_P_WDG0_PORT_ADDR
 #define HDMIRX_P_WDG0_RSV3_3_INDEX     HDMIRX_P_WDG0_INDEX
 #define HDMIRX_P_WDG0_RSV3_3_MASK      0x08u
@@ -18170,7 +18687,10 @@
 #define HDMIRX_P_WDG1_AWDLF_WR_OK     1
 #define HDMIRX_P_WDG1_AWDLF_KEEP      0xBFu
 #define HDMIRX_P_WDG1_AWDLF_FIXED     0x00u
-/* P71.CA[32].vwdmod (RW bits 5:5): vwdmod */
+/*
+ * P71.CA[32].vwdmod (RW bits 5:5): what the video watchdog does: 0 = stops the clock, 1 = turns the
+ * picture off
+ */
 #define HDMIRX_P_WDG1_VWDMOD_PORT_ADDR HDMIRX_P_WDG1_PORT_ADDR
 #define HDMIRX_P_WDG1_VWDMOD_INDEX     HDMIRX_P_WDG1_INDEX
 #define HDMIRX_P_WDG1_VWDMOD_MASK      0x20u
@@ -18206,13 +18726,16 @@
 #define HDMIRX_P_PKT_WDG_NOWR_MASK   0xE0u
 #define HDMIRX_P_PKT_WDG_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_WDG_FIXED       0x00u
-/* P71.CA[41].hdmi_ca41_dummy_msb (RO bits 7:5): hdmi_ca41_dummy_msb */
+/* P71.CA[41].hdmi_ca41_dummy_msb (RO bits 7:5): spare bits: no function known */
 #define HDMIRX_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_PORT_ADDR HDMIRX_P_PKT_WDG_PORT_ADDR
 #define HDMIRX_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_INDEX     HDMIRX_P_PKT_WDG_INDEX
 #define HDMIRX_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_MASK      0xE0u
 #define HDMIRX_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_SHIFT     5
 #define HDMIRX_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_WIDTH     3
-/* P71.CA[41].vwdpvsb (RW bits 4:0): vwdpvsb */
+/*
+ * P71.CA[41].vwdpvsb (RW bits 4:0): packet changes that trip the video watchdog, one bit each; bit
+ * 0 = AVI InfoFrame
+ */
 #define HDMIRX_P_PKT_WDG_VWDPVSB_PORT_ADDR HDMIRX_P_PKT_WDG_PORT_ADDR
 #define HDMIRX_P_PKT_WDG_VWDPVSB_INDEX     HDMIRX_P_PKT_WDG_INDEX
 #define HDMIRX_P_PKT_WDG_VWDPVSB_MASK      0x1Fu
@@ -18229,7 +18752,7 @@
 #define HDMIRX_P_SLOT0_TYPE_NOWR_MASK   0x00u
 #define HDMIRX_P_SLOT0_TYPE_W1C_MASK    0x00u
 #define HDMIRX_P_SLOT0_TYPE_FIXED       0x00u
-/* P71.CA[43].pt0 (RW bits 7:0): pt0 */
+/* P71.CA[43].pt0 (RW bits 7:0): type byte of the packets that slot 0 stores */
 #define HDMIRX_P_SLOT0_TYPE_PT0_PORT_ADDR HDMIRX_P_SLOT0_TYPE_PORT_ADDR
 #define HDMIRX_P_SLOT0_TYPE_PT0_INDEX     HDMIRX_P_SLOT0_TYPE_INDEX
 #define HDMIRX_P_SLOT0_TYPE_PT0_MASK      0xFFu
@@ -18263,7 +18786,10 @@
 #define HDMIRX_P_PKT_VAR0_NOWR_MASK   0x00u
 #define HDMIRX_P_PKT_VAR0_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_VAR0_FIXED       0x00u
-/* P71.CA[45].pvsef7 (RW bits 7:7): pvsef7 */
+/*
+ * P71.CA[45].pvsef7 (RW bits 7:7): report a change in an AVI InfoFrame: scan kind of the picture
+ * (SC)
+ */
 #define HDMIRX_P_PKT_VAR0_PVSEF7_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF7_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF7_MASK      0x80u
@@ -18272,7 +18798,7 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF7_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF7_KEEP      0x7Fu
 #define HDMIRX_P_PKT_VAR0_PVSEF7_FIXED     0x00u
-/* P71.CA[45].pvsef6 (RW bits 6:6): pvsef6 */
+/* P71.CA[45].pvsef6 (RW bits 6:6): report a change in an AVI InfoFrame: pixel repetition (PR) */
 #define HDMIRX_P_PKT_VAR0_PVSEF6_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF6_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF6_MASK      0x40u
@@ -18281,7 +18807,7 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF6_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF6_KEEP      0xBFu
 #define HDMIRX_P_PKT_VAR0_PVSEF6_FIXED     0x00u
-/* P71.CA[45].pvsef5 (RW bits 5:5): pvsef5 */
+/* P71.CA[45].pvsef5 (RW bits 5:5): report a change in an AVI InfoFrame: picture code (VIC) */
 #define HDMIRX_P_PKT_VAR0_PVSEF5_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF5_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF5_MASK      0x20u
@@ -18290,7 +18816,7 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF5_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF5_KEEP      0xDFu
 #define HDMIRX_P_PKT_VAR0_PVSEF5_FIXED     0x00u
-/* P71.CA[45].pvsef4 (RW bits 4:4): pvsef4 */
+/* P71.CA[45].pvsef4 (RW bits 4:4): report a change in an AVI InfoFrame: picture shape (M) */
 #define HDMIRX_P_PKT_VAR0_PVSEF4_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF4_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF4_MASK      0x10u
@@ -18299,7 +18825,7 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF4_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF4_KEEP      0xEFu
 #define HDMIRX_P_PKT_VAR0_PVSEF4_FIXED     0x00u
-/* P71.CA[45].pvsef3 (RW bits 3:3): pvsef3 */
+/* P71.CA[45].pvsef3 (RW bits 3:3): report a change in an AVI InfoFrame: colorimetry (C) */
 #define HDMIRX_P_PKT_VAR0_PVSEF3_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF3_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF3_MASK      0x08u
@@ -18308,7 +18834,7 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF3_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF3_KEEP      0xF7u
 #define HDMIRX_P_PKT_VAR0_PVSEF3_FIXED     0x00u
-/* P71.CA[45].pvsef2 (RW bits 2:2): pvsef2 */
+/* P71.CA[45].pvsef2 (RW bits 2:2): report a change in an AVI InfoFrame: overscan (S) */
 #define HDMIRX_P_PKT_VAR0_PVSEF2_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF2_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF2_MASK      0x04u
@@ -18317,7 +18843,10 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF2_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF2_KEEP      0xFBu
 #define HDMIRX_P_PKT_VAR0_PVSEF2_FIXED     0x00u
-/* P71.CA[45].pvsef1 (RW bits 1:1): pvsef1 */
+/*
+ * P71.CA[45].pvsef1 (RW bits 1:1): report a change in an AVI InfoFrame: active part of the picture
+ * (A, R)
+ */
 #define HDMIRX_P_PKT_VAR0_PVSEF1_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF1_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF1_MASK      0x02u
@@ -18326,7 +18855,7 @@
 #define HDMIRX_P_PKT_VAR0_PVSEF1_WR_OK     1
 #define HDMIRX_P_PKT_VAR0_PVSEF1_KEEP      0xFDu
 #define HDMIRX_P_PKT_VAR0_PVSEF1_FIXED     0x00u
-/* P71.CA[45].pvsef0 (RW bits 0:0): pvsef0 */
+/* P71.CA[45].pvsef0 (RW bits 0:0): report a change in an AVI InfoFrame: pixel format (Y) */
 #define HDMIRX_P_PKT_VAR0_PVSEF0_PORT_ADDR HDMIRX_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_P_PKT_VAR0_PVSEF0_INDEX     HDMIRX_P_PKT_VAR0_INDEX
 #define HDMIRX_P_PKT_VAR0_PVSEF0_MASK      0x01u
@@ -18343,7 +18872,10 @@
 #define HDMIRX_P_PKT_VAR1_NOWR_MASK   0x00u
 #define HDMIRX_P_PKT_VAR1_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_VAR1_FIXED       0x00u
-/* P71.CA[46].pvsef18 (RW bits 7:7): pvsef18 */
+/*
+ * P71.CA[46].pvsef18 (RW bits 7:7): report a change in the audio content packets: copy rules,
+ * quality, transaction
+ */
 #define HDMIRX_P_PKT_VAR1_PVSEF18_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF18_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF18_MASK      0x80u
@@ -18352,7 +18884,10 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF18_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF18_KEEP      0x7Fu
 #define HDMIRX_P_PKT_VAR1_PVSEF18_FIXED     0x00u
-/* P71.CA[46].pvsef17 (RW bits 6:6): pvsef17 */
+/*
+ * P71.CA[46].pvsef17 (RW bits 6:6): report a change in the audio content packets: generation of the
+ * DVD audio data
+ */
 #define HDMIRX_P_PKT_VAR1_PVSEF17_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF17_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF17_MASK      0x40u
@@ -18361,7 +18896,10 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF17_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF17_KEEP      0xBFu
 #define HDMIRX_P_PKT_VAR1_PVSEF17_FIXED     0x00u
-/* P71.CA[46].pvsef16 (RW bits 5:5): pvsef16 */
+/*
+ * P71.CA[46].pvsef16 (RW bits 5:5): report a change in the audio content packets: kind of content
+ * (ACP type)
+ */
 #define HDMIRX_P_PKT_VAR1_PVSEF16_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF16_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF16_MASK      0x20u
@@ -18370,7 +18908,10 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF16_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF16_KEEP      0xDFu
 #define HDMIRX_P_PKT_VAR1_PVSEF16_FIXED     0x00u
-/* P71.CA[46].pvsef15 (RW bits 4:4): pvsef15 */
+/*
+ * P71.CA[46].pvsef15 (RW bits 4:4): report a change in the audio InfoFrame: down-mix not allowed
+ * (DM_INH)
+ */
 #define HDMIRX_P_PKT_VAR1_PVSEF15_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF15_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF15_MASK      0x10u
@@ -18379,7 +18920,7 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF15_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF15_KEEP      0xEFu
 #define HDMIRX_P_PKT_VAR1_PVSEF15_FIXED     0x00u
-/* P71.CA[46].pvsef14 (RW bits 3:3): pvsef14 */
+/* P71.CA[46].pvsef14 (RW bits 3:3): report a change in the audio InfoFrame: level shift (LSV) */
 #define HDMIRX_P_PKT_VAR1_PVSEF14_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF14_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF14_MASK      0x08u
@@ -18388,7 +18929,9 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF14_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF14_KEEP      0xF7u
 #define HDMIRX_P_PKT_VAR1_PVSEF14_FIXED     0x00u
-/* P71.CA[46].pvsef13 (RW bits 2:2): pvsef13 */
+/*
+ * P71.CA[46].pvsef13 (RW bits 2:2): report a change in the audio InfoFrame: speaker positions (CA)
+ */
 #define HDMIRX_P_PKT_VAR1_PVSEF13_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF13_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF13_MASK      0x04u
@@ -18397,7 +18940,9 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF13_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF13_KEEP      0xFBu
 #define HDMIRX_P_PKT_VAR1_PVSEF13_FIXED     0x00u
-/* P71.CA[46].pvsef12 (RW bits 1:1): pvsef12 */
+/*
+ * P71.CA[46].pvsef12 (RW bits 1:1): report a change in the audio InfoFrame: number of channels (CC)
+ */
 #define HDMIRX_P_PKT_VAR1_PVSEF12_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF12_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF12_MASK      0x02u
@@ -18406,7 +18951,7 @@
 #define HDMIRX_P_PKT_VAR1_PVSEF12_WR_OK     1
 #define HDMIRX_P_PKT_VAR1_PVSEF12_KEEP      0xFDu
 #define HDMIRX_P_PKT_VAR1_PVSEF12_FIXED     0x00u
-/* P71.CA[46].pvsef8 (RW bits 0:0): pvsef8 */
+/* P71.CA[46].pvsef8 (RW bits 0:0): report a change in an AVI InfoFrame: bars around the picture */
 #define HDMIRX_P_PKT_VAR1_PVSEF8_PORT_ADDR HDMIRX_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_P_PKT_VAR1_PVSEF8_INDEX     HDMIRX_P_PKT_VAR1_INDEX
 #define HDMIRX_P_PKT_VAR1_PVSEF8_MASK      0x01u
@@ -18423,13 +18968,13 @@
 #define HDMIRX_P_PKT_VAR2_NOWR_MASK   0xF0u
 #define HDMIRX_P_PKT_VAR2_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_VAR2_FIXED       0x00u
-/* P71.CA[47].hdmi_ca47_dummy_msb (RO bits 7:4): hdmi_ca47_dummy_msb */
+/* P71.CA[47].hdmi_ca47_dummy_msb (RO bits 7:4): spare bits: no function known */
 #define HDMIRX_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_PORT_ADDR HDMIRX_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_INDEX     HDMIRX_P_PKT_VAR2_INDEX
 #define HDMIRX_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_MASK      0xF0u
 #define HDMIRX_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_SHIFT     4
 #define HDMIRX_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_WIDTH     4
-/* P71.CA[47].pvsef22 (RW bits 3:3): pvsef22 */
+/* P71.CA[47].pvsef22 (RW bits 3:3): report a change in the MPEG InfoFrame: picture kind (MF) */
 #define HDMIRX_P_PKT_VAR2_PVSEF22_PORT_ADDR HDMIRX_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_P_PKT_VAR2_PVSEF22_INDEX     HDMIRX_P_PKT_VAR2_INDEX
 #define HDMIRX_P_PKT_VAR2_PVSEF22_MASK      0x08u
@@ -18438,7 +18983,7 @@
 #define HDMIRX_P_PKT_VAR2_PVSEF22_WR_OK     1
 #define HDMIRX_P_PKT_VAR2_PVSEF22_KEEP      0x07u
 #define HDMIRX_P_PKT_VAR2_PVSEF22_FIXED     0x00u
-/* P71.CA[47].pvsef21 (RW bits 2:2): pvsef21 */
+/* P71.CA[47].pvsef21 (RW bits 2:2): report a change in the MPEG InfoFrame: repeated field (FR) */
 #define HDMIRX_P_PKT_VAR2_PVSEF21_PORT_ADDR HDMIRX_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_P_PKT_VAR2_PVSEF21_INDEX     HDMIRX_P_PKT_VAR2_INDEX
 #define HDMIRX_P_PKT_VAR2_PVSEF21_MASK      0x04u
@@ -18447,7 +18992,7 @@
 #define HDMIRX_P_PKT_VAR2_PVSEF21_WR_OK     1
 #define HDMIRX_P_PKT_VAR2_PVSEF21_KEEP      0x0Bu
 #define HDMIRX_P_PKT_VAR2_PVSEF21_FIXED     0x00u
-/* P71.CA[47].pvsef20 (RW bits 1:1): pvsef20 */
+/* P71.CA[47].pvsef20 (RW bits 1:1): report a change in the MPEG InfoFrame: bit rate (MB) */
 #define HDMIRX_P_PKT_VAR2_PVSEF20_PORT_ADDR HDMIRX_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_P_PKT_VAR2_PVSEF20_INDEX     HDMIRX_P_PKT_VAR2_INDEX
 #define HDMIRX_P_PKT_VAR2_PVSEF20_MASK      0x02u
@@ -18456,7 +19001,7 @@
 #define HDMIRX_P_PKT_VAR2_PVSEF20_WR_OK     1
 #define HDMIRX_P_PKT_VAR2_PVSEF20_KEEP      0x0Du
 #define HDMIRX_P_PKT_VAR2_PVSEF20_FIXED     0x00u
-/* P71.CA[47].pvsef19 (RW bits 0:0): pvsef19 */
+/* P71.CA[47].pvsef19 (RW bits 0:0): report a change in the recording code packets (ISRC) */
 #define HDMIRX_P_PKT_VAR2_PVSEF19_PORT_ADDR HDMIRX_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_P_PKT_VAR2_PVSEF19_INDEX     HDMIRX_P_PKT_VAR2_INDEX
 #define HDMIRX_P_PKT_VAR2_PVSEF19_MASK      0x01u
@@ -18520,7 +19065,8 @@
 #define HDMIRX_P_VIDEO_CTRL_RS_FIXED     0x00u
 /*
  * P71.CA[50].dsc (RW4 bits 3:0): pixel repetition taken out by hand: every (code + 1)th pixel is
- * kept; used while prdsam = 0
+ * kept; used while prdsam = 0. While prdsam = 1 it reads as the factor of the packet, and a write
+ * stands behind it until prdsam goes to 0
  */
 #define HDMIRX_P_VIDEO_CTRL_DSC_PORT_ADDR HDMIRX_P_VIDEO_CTRL_PORT_ADDR
 #define HDMIRX_P_VIDEO_CTRL_DSC_INDEX     HDMIRX_P_VIDEO_CTRL_INDEX
@@ -18556,7 +19102,11 @@
 #define HDMIRX_P_CSC_AUTO_CSAM_WR_OK     1
 #define HDMIRX_P_CSC_AUTO_CSAM_KEEP      0xBCu
 #define HDMIRX_P_CSC_AUTO_CSAM_FIXED     0x00u
-/* P71.CA[51].csc (RW4 bits 5:3): csc */
+/*
+ * P71.CA[51].csc (RW4 bits 5:3): pixel format: 0 = RGB, 1 = YCbCr 4:2:2, 2 = 4:4:4, 3 = 4:2:0;
+ * while csam = 1 it reads as the format of the packet, and a write stands behind it until csam goes
+ * to 0
+ */
 #define HDMIRX_P_CSC_AUTO_CSC_PORT_ADDR HDMIRX_P_CSC_AUTO_PORT_ADDR
 #define HDMIRX_P_CSC_AUTO_CSC_INDEX     HDMIRX_P_CSC_AUTO_INDEX
 #define HDMIRX_P_CSC_AUTO_CSC_MASK      0x38u
@@ -18748,7 +19298,10 @@
 #define HDMIRX_P_AUDIO_DET_AUDIO_FREQ_DETECT_WR_OK     1
 #define HDMIRX_P_AUDIO_DET_AUDIO_FREQ_DETECT_KEEP      0x7Cu
 #define HDMIRX_P_AUDIO_DET_AUDIO_FREQ_DETECT_FIXED     0x00u
-/* P71.CA[8A].auto_load_scode (RW bit 6): auto_load_scode */
+/*
+ * P71.CA[8A].auto_load_scode (RW bit 6): the detector loads the clock codes S and D of the rate by
+ * itself; taken over with CA[10] bit 4
+ */
 #define HDMIRX_P_AUDIO_DET_AUTO_LOAD_SCODE_PORT_ADDR HDMIRX_P_AUDIO_DET_PORT_ADDR
 #define HDMIRX_P_AUDIO_DET_AUTO_LOAD_SCODE_INDEX     HDMIRX_P_AUDIO_DET_INDEX
 #define HDMIRX_P_AUDIO_DET_AUTO_LOAD_SCODE_MASK      0x40u
@@ -18821,25 +19374,27 @@
 #define HDMIRX_P_PKT_VAR_FLAGS_NOWR_MASK   0xFFu
 #define HDMIRX_P_PKT_VAR_FLAGS_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_VAR_FLAGS_FIXED       0x00u
-/* P71.CA[A9].chg_gmt_cgsn (RO bit 7): chg_gmt_cgsn */
+/* P71.CA[A9].chg_gmt_cgsn (RO bit 7): the gamut packets have changed: number of the gamut in use */
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_PORT_ADDR HDMIRX_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_INDEX     HDMIRX_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_MASK      0x80u
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_SHIFT     7
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_WIDTH     1
-/* P71.CA[A9].chg_gmt_psc (RO bit 6): chg_gmt_psc */
+/*
+ * P71.CA[A9].chg_gmt_psc (RO bit 6): the gamut packets have changed: place of the packet in its row
+ */
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_PSC_PORT_ADDR HDMIRX_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_PSC_INDEX     HDMIRX_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_PSC_MASK      0x40u
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_PSC_SHIFT     6
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_PSC_WIDTH     1
-/* P71.CA[A9].chg_gmt_nocmt (RO bit 5): chg_gmt_nocmt */
+/* P71.CA[A9].chg_gmt_nocmt (RO bit 5): the gamut packets have changed: no gamut data now */
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_PORT_ADDR HDMIRX_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_INDEX     HDMIRX_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_MASK      0x20u
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_SHIFT     5
 #define HDMIRX_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_WIDTH     1
-/* P71.CA[A9].hdmi_caa9_dummy_lsb (RO bits 4:0): hdmi_caa9_dummy_lsb */
+/* P71.CA[A9].hdmi_caa9_dummy_lsb (RO bits 4:0): spare bits: no function known */
 #define HDMIRX_P_PKT_VAR_FLAGS_HDMI_CAA9_DUMMY_LSB_PORT_ADDR HDMIRX_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_P_PKT_VAR_FLAGS_HDMI_CAA9_DUMMY_LSB_INDEX     HDMIRX_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_P_PKT_VAR_FLAGS_HDMI_CAA9_DUMMY_LSB_MASK      0x1Fu
@@ -18853,7 +19408,10 @@
 #define HDMIRX_P_PKT_VAR3_NOWR_MASK   0x00u
 #define HDMIRX_P_PKT_VAR3_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_VAR3_FIXED       0x00u
-/* P71.CA[AA].chg_avi_enc_en (RW bit 7): chg_avi_enc_en */
+/*
+ * P71.CA[AA].chg_avi_enc_en (RW bit 7): report a change in an AVI InfoFrame: extended colorimetry
+ * (EC)
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ENC_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ENC_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ENC_EN_MASK      0x80u
@@ -18862,7 +19420,9 @@
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ENC_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ENC_EN_KEEP      0x7Fu
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ENC_EN_FIXED     0x00u
-/* P71.CA[AA].chg_avi_itc_en (RW bit 6): chg_avi_itc_en */
+/*
+ * P71.CA[AA].chg_avi_itc_en (RW bit 6): report a change in an AVI InfoFrame: content kind (ITC, CN)
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ITC_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ITC_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ITC_EN_MASK      0x40u
@@ -18871,7 +19431,10 @@
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ITC_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ITC_EN_KEEP      0xBFu
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_ITC_EN_FIXED     0x00u
-/* P71.CA[AA].chg_avi_q_en (RW bit 5): chg_avi_q_en */
+/*
+ * P71.CA[AA].chg_avi_q_en (RW bit 5): report a change in an AVI InfoFrame: quantization range (Q,
+ * YQ)
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_Q_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_Q_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_Q_EN_MASK      0x20u
@@ -18880,7 +19443,10 @@
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_Q_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_Q_EN_KEEP      0xDFu
 #define HDMIRX_P_PKT_VAR3_CHG_AVI_Q_EN_FIXED     0x00u
-/* P71.CA[AA].chg_vsc_video_en (RW bit 4): chg_vsc_video_en */
+/*
+ * P71.CA[AA].chg_vsc_video_en (RW bit 4): report a change in the HDMI vendor InfoFrame: video
+ * format
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIDEO_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIDEO_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIDEO_EN_MASK      0x10u
@@ -18889,7 +19455,10 @@
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIDEO_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIDEO_EN_KEEP      0xEFu
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIDEO_EN_FIXED     0x00u
-/* P71.CA[AA].chg_vsc_vic_en (RW bit 3): chg_vsc_vic_en */
+/*
+ * P71.CA[AA].chg_vsc_vic_en (RW bit 3): report a change in the HDMI vendor InfoFrame: its picture
+ * code or 3D layout
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIC_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIC_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIC_EN_MASK      0x08u
@@ -18898,7 +19467,10 @@
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIC_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIC_EN_KEEP      0xF7u
 #define HDMIRX_P_PKT_VAR3_CHG_VSC_VIC_EN_FIXED     0x00u
-/* P71.CA[AA].chg_gmt_gmt_en (RW bit 2): chg_gmt_gmt_en */
+/*
+ * P71.CA[AA].chg_gmt_gmt_en (RW bit 2): report a change in the gamut packets: number of the gamut
+ * they belong to
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GMT_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GMT_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GMT_EN_MASK      0x04u
@@ -18907,7 +19479,7 @@
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GMT_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GMT_EN_KEEP      0xFBu
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GMT_EN_FIXED     0x00u
-/* P71.CA[AA].chg_gmt_gbd_en (RW bit 1): chg_gmt_gbd_en */
+/* P71.CA[AA].chg_gmt_gbd_en (RW bit 1): report a change in the gamut packets: profile */
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GBD_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GBD_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GBD_EN_MASK      0x02u
@@ -18916,7 +19488,10 @@
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GBD_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GBD_EN_KEEP      0xFDu
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_GBD_EN_FIXED     0x00u
-/* P71.CA[AA].chg_gmt_nexf_en (RW bit 0): chg_gmt_nexf_en */
+/*
+ * P71.CA[AA].chg_gmt_nexf_en (RW bit 0): report a change in the gamut packets: takes effect with
+ * the next field
+ */
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_NEXF_EN_PORT_ADDR HDMIRX_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_NEXF_EN_INDEX     HDMIRX_P_PKT_VAR3_INDEX
 #define HDMIRX_P_PKT_VAR3_CHG_GMT_NEXF_EN_MASK      0x01u
@@ -18933,7 +19508,10 @@
 #define HDMIRX_P_PKT_VAR4_NOWR_MASK   0x1Fu
 #define HDMIRX_P_PKT_VAR4_W1C_MASK    0x00u
 #define HDMIRX_P_PKT_VAR4_FIXED       0x00u
-/* P71.CA[AB].chg_gmt_cgsn_en (RW bit 7): chg_gmt_cgsn_en */
+/*
+ * P71.CA[AB].chg_gmt_cgsn_en (RW bit 7): report a change in the gamut packets: number of the gamut
+ * in use
+ */
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_CGSN_EN_PORT_ADDR HDMIRX_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_CGSN_EN_INDEX     HDMIRX_P_PKT_VAR4_INDEX
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_CGSN_EN_MASK      0x80u
@@ -18942,7 +19520,10 @@
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_CGSN_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_CGSN_EN_KEEP      0x60u
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_CGSN_EN_FIXED     0x00u
-/* P71.CA[AB].chg_gmt_psc_en (RW bit 6): chg_gmt_psc_en */
+/*
+ * P71.CA[AB].chg_gmt_psc_en (RW bit 6): report a change in the gamut packets: place of the packet
+ * in its row
+ */
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_PSC_EN_PORT_ADDR HDMIRX_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_PSC_EN_INDEX     HDMIRX_P_PKT_VAR4_INDEX
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_PSC_EN_MASK      0x40u
@@ -18951,7 +19532,9 @@
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_PSC_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_PSC_EN_KEEP      0xA0u
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_PSC_EN_FIXED     0x00u
-/* P71.CA[AB].chg_gmt_nocmt_en (RW bit 5): chg_gmt_nocmt_en */
+/*
+ * P71.CA[AB].chg_gmt_nocmt_en (RW bit 5): report a change in the gamut packets: no gamut data now
+ */
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_NOCMT_EN_PORT_ADDR HDMIRX_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_NOCMT_EN_INDEX     HDMIRX_P_PKT_VAR4_INDEX
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_NOCMT_EN_MASK      0x20u
@@ -18960,7 +19543,7 @@
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_NOCMT_EN_WR_OK     1
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_NOCMT_EN_KEEP      0xC0u
 #define HDMIRX_P_PKT_VAR4_CHG_GMT_NOCMT_EN_FIXED     0x00u
-/* P71.CA[AB].hdmi_caab_dummy_lsb (RO bits 4:0): hdmi_caab_dummy_lsb */
+/* P71.CA[AB].hdmi_caab_dummy_lsb (RO bits 4:0): spare bits: no function known */
 #define HDMIRX_P_PKT_VAR4_HDMI_CAAB_DUMMY_LSB_PORT_ADDR HDMIRX_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_P_PKT_VAR4_HDMI_CAAB_DUMMY_LSB_INDEX     HDMIRX_P_PKT_VAR4_INDEX
 #define HDMIRX_P_PKT_VAR4_HDMI_CAAB_DUMMY_LSB_MASK      0x1Fu
@@ -18974,7 +19557,7 @@
 #define HDMIRX_P_BED_MODE_NOWR_MASK   0xC0u
 #define HDMIRX_P_BED_MODE_W1C_MASK    0x00u
 #define HDMIRX_P_BED_MODE_FIXED       0x00u
-/* P71.CA[AF].rsv7_6 (RSV bits 7:6): Reserved */
+/* P71.CA[AF].rsv7_6 (RSV bits 7:6): reserved */
 #define HDMIRX_P_BED_MODE_RSV7_6_PORT_ADDR HDMIRX_P_BED_MODE_PORT_ADDR
 #define HDMIRX_P_BED_MODE_RSV7_6_INDEX     HDMIRX_P_BED_MODE_INDEX
 #define HDMIRX_P_BED_MODE_RSV7_6_MASK      0xC0u
@@ -18994,7 +19577,10 @@
 #define HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_FIXED     0x00u
 #define HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_OFF       0x00u
 #define HDMIRX_P_BED_MODE_BED_DBUF_RD_EN_ON        0x20u
-/* P71.CA[AF].coef_update_en (RW4 bit 4): coef_update_en */
+/*
+ * P71.CA[AF].coef_update_en (RW4 bit 4): result of the bit error detection ignored while the
+ * equalizer's taps are changed
+ */
 #define HDMIRX_P_BED_MODE_COEF_UPDATE_EN_PORT_ADDR HDMIRX_P_BED_MODE_PORT_ADDR
 #define HDMIRX_P_BED_MODE_COEF_UPDATE_EN_INDEX     HDMIRX_P_BED_MODE_INDEX
 #define HDMIRX_P_BED_MODE_COEF_UPDATE_EN_MASK      0x10u
@@ -19014,7 +19600,7 @@
 #define HDMIRX_P_BED_MODE_BED_EN_FIXED     0x00u
 #define HDMIRX_P_BED_MODE_BED_EN_OFF       0x00u
 #define HDMIRX_P_BED_MODE_BED_EN_ON        0x08u
-/* P71.CA[AF].af_dummy_bit2 (RW bit 2): af_dummy_bit2 */
+/* P71.CA[AF].af_dummy_bit2 (RW bit 2): spare bit: no function known */
 #define HDMIRX_P_BED_MODE_AF_DUMMY_BIT2_PORT_ADDR HDMIRX_P_BED_MODE_PORT_ADDR
 #define HDMIRX_P_BED_MODE_AF_DUMMY_BIT2_INDEX     HDMIRX_P_BED_MODE_INDEX
 #define HDMIRX_P_BED_MODE_AF_DUMMY_BIT2_MASK      0x04u
@@ -19044,7 +19630,7 @@
 #define HDMIRX_P_BED_LINES_NOWR_MASK   0xFFu
 #define HDMIRX_P_BED_LINES_W1C_MASK    0x00u
 #define HDMIRX_P_BED_LINES_FIXED       0x00u
-/* P71.CA[B1].rsv7_6 (RSV bits 7:6): Reserved */
+/* P71.CA[B1].rsv7_6 (RSV bits 7:6): reserved */
 #define HDMIRX_P_BED_LINES_RSV7_6_PORT_ADDR HDMIRX_P_BED_LINES_PORT_ADDR
 #define HDMIRX_P_BED_LINES_RSV7_6_INDEX     HDMIRX_P_BED_LINES_INDEX
 #define HDMIRX_P_BED_LINES_RSV7_6_MASK      0xC0u
@@ -19083,7 +19669,7 @@
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X2        0x40u
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X4        0x80u
 #define HDMIRX_P_BED_CTRL_BED_CNT_PERIOD_X8        0xC0u
-/* P71.CA[B5].b5_dummy_bit54 (RW bits 5:4): b5_dummy_bit54 */
+/* P71.CA[B5].b5_dummy_bit54 (RW bits 5:4): spare bits: no function known */
 #define HDMIRX_P_BED_CTRL_B5_DUMMY_BIT54_PORT_ADDR HDMIRX_P_BED_CTRL_PORT_ADDR
 #define HDMIRX_P_BED_CTRL_B5_DUMMY_BIT54_INDEX     HDMIRX_P_BED_CTRL_INDEX
 #define HDMIRX_P_BED_CTRL_B5_DUMMY_BIT54_MASK      0x30u
@@ -19092,7 +19678,7 @@
 #define HDMIRX_P_BED_CTRL_B5_DUMMY_BIT54_WR_OK     1
 #define HDMIRX_P_BED_CTRL_B5_DUMMY_BIT54_KEEP      0xCFu
 #define HDMIRX_P_BED_CTRL_B5_DUMMY_BIT54_FIXED     0x00u
-/* P71.CA[B5].hmdi_rsvirq_en (RW bits 3:0): hmdi_rsvirq_en */
+/* P71.CA[B5].hmdi_rsvirq_en (RW bits 3:0): spare bits: no function known */
 #define HDMIRX_P_BED_CTRL_HMDI_RSVIRQ_EN_PORT_ADDR HDMIRX_P_BED_CTRL_PORT_ADDR
 #define HDMIRX_P_BED_CTRL_HMDI_RSVIRQ_EN_INDEX     HDMIRX_P_BED_CTRL_INDEX
 #define HDMIRX_P_BED_CTRL_HMDI_RSVIRQ_EN_MASK      0x0Fu
@@ -19127,7 +19713,10 @@
 #define HDMIRX_P_BED_IRQ_W1C_MASK    0xC0u
 #define HDMIRX_P_BED_IRQ_FIXED       0x00u
 #define HDMIRX_P_BED_IRQ_ACKRB_OK    1
-/* P71.CA[B8].data_err_irq_flag (W1C bit 7): data_err_irq_flag */
+/*
+ * P71.CA[B8].data_err_irq_flag (W1C bit 7): more bit errors in the video and data periods than its
+ * bound (write 1 clears)
+ */
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_FLAG_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_FLAG_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_FLAG_MASK      0x80u
@@ -19137,7 +19726,10 @@
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_FLAG_KEEP      0x3Fu
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_FLAG_FIXED     0x00u
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_FLAG_CLEAR     0x80u
-/* P71.CA[B8].acc_err_irq_flag (W1C bit 6): acc_err_irq_flag */
+/*
+ * P71.CA[B8].acc_err_irq_flag (W1C bit 6): more lines with bit errors in one frame than its bound
+ * (write 1 clears)
+ */
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_FLAG_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_FLAG_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_FLAG_MASK      0x40u
@@ -19147,7 +19739,7 @@
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_FLAG_KEEP      0x3Fu
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_FLAG_FIXED     0x00u
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_FLAG_CLEAR     0x40u
-/* P71.CA[B8].data_err_irq_en (RW bit 5): data_err_irq_en */
+/* P71.CA[B8].data_err_irq_en (RW bit 5): interrupt on data_err_irq_flag */
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_EN_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_EN_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_EN_MASK      0x20u
@@ -19156,7 +19748,7 @@
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_EN_WR_OK     1
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_EN_KEEP      0x1Fu
 #define HDMIRX_P_BED_IRQ_DATA_ERR_IRQ_EN_FIXED     0x00u
-/* P71.CA[B8].acc_err_irq_en (RW bit 4): acc_err_irq_en */
+/* P71.CA[B8].acc_err_irq_en (RW bit 4): interrupt on acc_err_irq_flag */
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_EN_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_EN_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_EN_MASK      0x10u
@@ -19165,7 +19757,7 @@
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_EN_WR_OK     1
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_EN_KEEP      0x2Fu
 #define HDMIRX_P_BED_IRQ_ACC_ERR_IRQ_EN_FIXED     0x00u
-/* P71.CA[B8].b8_dummy_bit32 (RW bits 3:2): b8_dummy_bit32 */
+/* P71.CA[B8].b8_dummy_bit32 (RW bits 3:2): spare bits: no function known */
 #define HDMIRX_P_BED_IRQ_B8_DUMMY_BIT32_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_B8_DUMMY_BIT32_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_B8_DUMMY_BIT32_MASK      0x0Cu
@@ -19174,7 +19766,7 @@
 #define HDMIRX_P_BED_IRQ_B8_DUMMY_BIT32_WR_OK     1
 #define HDMIRX_P_BED_IRQ_B8_DUMMY_BIT32_KEEP      0x33u
 #define HDMIRX_P_BED_IRQ_B8_DUMMY_BIT32_FIXED     0x00u
-/* P71.CA[B8].data_err_wd_en (RW bit 1): data_err_wd_en */
+/* P71.CA[B8].data_err_wd_en (RW bit 1): data_err_irq_flag trips the video watchdog */
 #define HDMIRX_P_BED_IRQ_DATA_ERR_WD_EN_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_DATA_ERR_WD_EN_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_DATA_ERR_WD_EN_MASK      0x02u
@@ -19183,7 +19775,7 @@
 #define HDMIRX_P_BED_IRQ_DATA_ERR_WD_EN_WR_OK     1
 #define HDMIRX_P_BED_IRQ_DATA_ERR_WD_EN_KEEP      0x3Du
 #define HDMIRX_P_BED_IRQ_DATA_ERR_WD_EN_FIXED     0x00u
-/* P71.CA[B8].acc_err_wd_en (RW bit 0): acc_err_wd_en */
+/* P71.CA[B8].acc_err_wd_en (RW bit 0): acc_err_irq_flag trips the video watchdog */
 #define HDMIRX_P_BED_IRQ_ACC_ERR_WD_EN_PORT_ADDR HDMIRX_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_P_BED_IRQ_ACC_ERR_WD_EN_INDEX     HDMIRX_P_BED_IRQ_INDEX
 #define HDMIRX_P_BED_IRQ_ACC_ERR_WD_EN_MASK      0x01u
@@ -19200,7 +19792,7 @@
 #define HDMIRX_STATUS_W1C_MASK    0xAEu
 #define HDMIRX_STATUS_FIXED       0x00u
 #define HDMIRX_STATUS_ACKRB_OK    1
-/* P71.CB.avmute_bg (W1C bit 7): avmute_bg */
+/* P71.CB.avmute_bg (W1C bit 7): AV mute background flag (W1C) */
 #define HDMIRX_STATUS_AVMUTE_BG_REG    HDMIRX_STATUS_REG
 #define HDMIRX_STATUS_AVMUTE_BG_MASK   0x80u
 #define HDMIRX_STATUS_AVMUTE_BG_SHIFT  7
@@ -19209,7 +19801,7 @@
 #define HDMIRX_STATUS_AVMUTE_BG_KEEP   0x00u
 #define HDMIRX_STATUS_AVMUTE_BG_FIXED  0x00u
 #define HDMIRX_STATUS_AVMUTE_BG_CLEAR  0x80u
-/* P71.CB.avmute (RO bit 6): avmute */
+/* P71.CB.avmute (RO bit 6): AV mute set by the source General Control Packet */
 #define HDMIRX_STATUS_AVMUTE_REG   HDMIRX_STATUS_REG
 #define HDMIRX_STATUS_AVMUTE_MASK  0x40u
 #define HDMIRX_STATUS_AVMUTE_SHIFT 6
@@ -19228,7 +19820,10 @@
 #define HDMIRX_STATUS_SPDIFTYPE_MASK  0x10u
 #define HDMIRX_STATUS_SPDIFTYPE_SHIFT 4
 #define HDMIRX_STATUS_SPDIFTYPE_WIDTH 1
-/* P71.CB.pllsts (W1C bit 3): pllsts */
+/*
+ * P71.CB.pllsts (W1C bit 3): the audio PLL was without lock on older chips; always 0 here, also
+ * with the PLL off
+ */
 #define HDMIRX_STATUS_PLLSTS_REG    HDMIRX_STATUS_REG
 #define HDMIRX_STATUS_PLLSTS_MASK   0x08u
 #define HDMIRX_STATUS_PLLSTS_SHIFT  3
@@ -19255,7 +19850,7 @@
 #define HDMIRX_STATUS_AFIFOUF_KEEP   0x00u
 #define HDMIRX_STATUS_AFIFOUF_FIXED  0x00u
 #define HDMIRX_STATUS_AFIFOUF_CLEAR  0x02u
-/* P71.CB.hdmi (RO bit 0): hdmi */
+/* P71.CB.hdmi (RO bit 0): 1 = HDMI (data islands seen), 0 = DVI */
 #define HDMIRX_STATUS_HDMI_REG   HDMIRX_STATUS_REG
 #define HDMIRX_STATUS_HDMI_MASK  0x01u
 #define HDMIRX_STATUS_HDMI_SHIFT 0
@@ -19273,7 +19868,9 @@
 #define HDMIRX_PKT_SEEN_NPS_MASK  0x80u
 #define HDMIRX_PKT_SEEN_NPS_SHIFT 7
 #define HDMIRX_PKT_SEEN_NPS_WIDTH 1
-/* P71.CC.pis (W1C bits 6:5): pis */
+/*
+ * P71.CC.pis (W1C bits 6:5): a packet of slot 1 (bit 6) or slot 0 (bit 5) has come (write 1 clears)
+ */
 #define HDMIRX_PKT_SEEN_PIS_REG    HDMIRX_PKT_SEEN_REG
 #define HDMIRX_PKT_SEEN_PIS_MASK   0x60u
 #define HDMIRX_PKT_SEEN_PIS_SHIFT  5
@@ -19303,7 +19900,7 @@
 #define HDMIRX_PKT_ADDR_NOWR_MASK   0x00u
 #define HDMIRX_PKT_ADDR_W1C_MASK    0x00u
 #define HDMIRX_PKT_ADDR_FIXED       0x00u
-/* P71.CD.apss (RW bits 7:0): apss */
+/* P71.CD.apss (RW bits 7:0): address in the packet memory that the data port reads */
 #define HDMIRX_PKT_ADDR_APSS_REG   HDMIRX_PKT_ADDR_REG
 #define HDMIRX_PKT_ADDR_APSS_MASK  0xFFu
 #define HDMIRX_PKT_ADDR_APSS_SHIFT 0
@@ -19355,7 +19952,7 @@
 #define HDMIRX_DET_CLK_CTRL_CLK_EN_WR_OK 1
 #define HDMIRX_DET_CLK_CTRL_CLK_EN_KEEP  0x7Fu
 #define HDMIRX_DET_CLK_CTRL_CLK_EN_FIXED 0x00u
-/* P71.E1.spare6 (RW bit 6): spare6 */
+/* P71.E1.spare6 (RW bit 6): spare bit: no function known */
 #define HDMIRX_DET_CLK_CTRL_SPARE6_REG   HDMIRX_DET_CLK_CTRL_REG
 #define HDMIRX_DET_CLK_CTRL_SPARE6_MASK  0x40u
 #define HDMIRX_DET_CLK_CTRL_SPARE6_SHIFT 6
@@ -19371,7 +19968,7 @@
 #define HDMIRX_DET_CLK_CTRL_REF_SEL_WR_OK 1
 #define HDMIRX_DET_CLK_CTRL_REF_SEL_KEEP  0xDFu
 #define HDMIRX_DET_CLK_CTRL_REF_SEL_FIXED 0x00u
-/* P71.E1.spare4_0 (RW bits 4:0): spare4_0 */
+/* P71.E1.spare4_0 (RW bits 4:0): spare bits: no function known */
 #define HDMIRX_DET_CLK_CTRL_SPARE4_0_REG   HDMIRX_DET_CLK_CTRL_REG
 #define HDMIRX_DET_CLK_CTRL_SPARE4_0_MASK  0x1Fu
 #define HDMIRX_DET_CLK_CTRL_SPARE4_0_SHIFT 0
@@ -19469,7 +20066,7 @@
 #define HDMIRX_DET_TOLERANCE_CLK_DIV_WR_OK 1
 #define HDMIRX_DET_TOLERANCE_CLK_DIV_KEEP  0x87u
 #define HDMIRX_DET_TOLERANCE_CLK_DIV_FIXED 0x00u
-/* P71.E7.rsv5_3 (RSV bits 5:3): Reserved */
+/* P71.E7.rsv5_3 (RSV bits 5:3): reserved */
 #define HDMIRX_DET_TOLERANCE_RSV5_3_REG   HDMIRX_DET_TOLERANCE_REG
 #define HDMIRX_DET_TOLERANCE_RSV5_3_MASK  0x38u
 #define HDMIRX_DET_TOLERANCE_RSV5_3_SHIFT 3
@@ -19692,7 +20289,10 @@
 #define HDMIRX_PORT3_H20_CTRL_SCRAM_EN_WR_OK 1
 #define HDMIRX_PORT3_H20_CTRL_SCRAM_EN_KEEP  0x95u
 #define HDMIRX_PORT3_H20_CTRL_SCRAM_EN_FIXED 0x00u
-/* P72.00.sscp_det (RO bits 5:5): sscp_det */
+/*
+ * P72.00.sscp_det (RO bits 5:5): scrambled source seen: the wanted number of unscrambled control
+ * periods has come in a row
+ */
 #define HDMIRX_PORT3_H20_CTRL_SSCP_DET_REG   HDMIRX_PORT3_H20_CTRL_REG
 #define HDMIRX_PORT3_H20_CTRL_SSCP_DET_MASK  0x20u
 #define HDMIRX_PORT3_H20_CTRL_SSCP_DET_SHIFT 5
@@ -19755,7 +20355,7 @@
 #define HDMIRX_PORT3_SCRAMBLE_DET_HDMI_FMT_RST_WR_OK 1
 #define HDMIRX_PORT3_SCRAMBLE_DET_HDMI_FMT_RST_KEEP  0x77u
 #define HDMIRX_PORT3_SCRAMBLE_DET_HDMI_FMT_RST_FIXED 0x00u
-/* P72.01.Dummy (RW bits 6:6): Dummy */
+/* P72.01.Dummy (RW bits 6:6): spare bit: no function known */
 #define HDMIRX_PORT3_SCRAMBLE_DET_DUMMY_REG   HDMIRX_PORT3_SCRAMBLE_DET_REG
 #define HDMIRX_PORT3_SCRAMBLE_DET_DUMMY_MASK  0x40u
 #define HDMIRX_PORT3_SCRAMBLE_DET_DUMMY_SHIFT 6
@@ -19864,7 +20464,7 @@
 #define HDMIRX_PORT3_CED_ENABLE_VALID_CH2_FIXED 0x00u
 #define HDMIRX_PORT3_CED_ENABLE_VALID_CH2_OFF   0x00u
 #define HDMIRX_PORT3_CED_ENABLE_VALID_CH2_ON    0x04u
-/* P72.0B.Dummy (RW bit 1): Dummy */
+/* P72.0B.Dummy (RW bit 1): spare bit: no function known */
 #define HDMIRX_PORT3_CED_ENABLE_DUMMY_REG   HDMIRX_PORT3_CED_ENABLE_REG
 #define HDMIRX_PORT3_CED_ENABLE_DUMMY_MASK  0x02u
 #define HDMIRX_PORT3_CED_ENABLE_DUMMY_SHIFT 1
@@ -19872,7 +20472,10 @@
 #define HDMIRX_PORT3_CED_ENABLE_DUMMY_WR_OK 1
 #define HDMIRX_PORT3_CED_ENABLE_DUMMY_KEEP  0xFDu
 #define HDMIRX_PORT3_CED_ENABLE_DUMMY_FIXED 0x00u
-/* P72.0B.err_cnt_sel (RW bit 0): err_cnt_sel */
+/*
+ * P72.0B.err_cnt_sel (RW bit 0): counter the error read-out gives: 0 = that of the lock decision, 1
+ * = that for the SCDC
+ */
 #define HDMIRX_PORT3_CED_ENABLE_ERR_CNT_SEL_REG   HDMIRX_PORT3_CED_ENABLE_REG
 #define HDMIRX_PORT3_CED_ENABLE_ERR_CNT_SEL_MASK  0x01u
 #define HDMIRX_PORT3_CED_ENABLE_ERR_CNT_SEL_SHIFT 0
@@ -19909,7 +20512,10 @@
 #define HDMIRX_PORT3_CED_CH2_CED_UPDATE_IE_CH2_FIXED 0x00u
 #define HDMIRX_PORT3_CED_CH2_CED_UPDATE_IE_CH2_OFF   0x00u
 #define HDMIRX_PORT3_CED_CH2_CED_UPDATE_IE_CH2_ON    0x20u
-/* P72.14.ced_update_ch2 (RO bit 4): ced_update_ch2 */
+/*
+ * P72.14.ced_update_ch2 (RO bit 4): channel 2: a new character error count has come (write 1
+ * clears)
+ */
 #define HDMIRX_PORT3_CED_CH2_CED_UPDATE_CH2_REG   HDMIRX_PORT3_CED_CH2_REG
 #define HDMIRX_PORT3_CED_CH2_CED_UPDATE_CH2_MASK  0x10u
 #define HDMIRX_PORT3_CED_CH2_CED_UPDATE_CH2_SHIFT 4
@@ -19960,12 +20566,18 @@
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_IE_CH1_FIXED 0x00u
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_IE_CH1_OFF   0x00u
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_IE_CH1_ON    0x80u
-/* P72.16.ced_update_ch1 (RO bit 6): ced_update_ch1 */
+/*
+ * P72.16.ced_update_ch1 (RO bit 6): channel 1: a new character error count has come (write 1
+ * clears)
+ */
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_CH1_REG   HDMIRX_PORT3_CED_CH1_REG
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_CH1_MASK  0x40u
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_CH1_SHIFT 6
 #define HDMIRX_PORT3_CED_CH1_CED_UPDATE_CH1_WIDTH 1
-/* P72.16.err_cnt_bound_pre (RW bits 5:0): err_cnt_bound_pre */
+/*
+ * P72.16.err_cnt_bound_pre (RW bits 5:0): first stage of the error detection: errors in 1 ms above
+ * this number start the count over the next 9 ms; reset 0
+ */
 #define HDMIRX_PORT3_CED_CH1_ERR_CNT_BOUND_PRE_REG   HDMIRX_PORT3_CED_CH1_REG
 #define HDMIRX_PORT3_CED_CH1_ERR_CNT_BOUND_PRE_MASK  0x3Fu
 #define HDMIRX_PORT3_CED_CH1_ERR_CNT_BOUND_PRE_SHIFT 0
@@ -19991,7 +20603,10 @@
 #define HDMIRX_PORT3_CED_CH0_CED_UPDATE_IE_CH0_FIXED 0x00u
 #define HDMIRX_PORT3_CED_CH0_CED_UPDATE_IE_CH0_OFF   0x00u
 #define HDMIRX_PORT3_CED_CH0_CED_UPDATE_IE_CH0_ON    0x80u
-/* P72.17.ced_update_ch0 (RO bit 6): ced_update_ch0 */
+/*
+ * P72.17.ced_update_ch0 (RO bit 6): channel 0: a new character error count has come (write 1
+ * clears)
+ */
 #define HDMIRX_PORT3_CED_CH0_CED_UPDATE_CH0_REG   HDMIRX_PORT3_CED_CH0_REG
 #define HDMIRX_PORT3_CED_CH0_CED_UPDATE_CH0_MASK  0x40u
 #define HDMIRX_PORT3_CED_CH0_CED_UPDATE_CH0_SHIFT 6
@@ -20011,7 +20626,10 @@
 #define HDMIRX_PORT3_CED_CH0_LOCK_CH0_MASK  0x08u
 #define HDMIRX_PORT3_CED_CH0_LOCK_CH0_SHIFT 3
 #define HDMIRX_PORT3_CED_CH0_LOCK_CH0_WIDTH 1
-/* P72.17.lock_tra_ch2 (W1C bit 2): lock_tra_ch2 */
+/*
+ * P72.17.lock_tra_ch2 (W1C bit 2): channel 2: its lock by the error count has changed, either way
+ * (write 1 clears)
+ */
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH2_REG    HDMIRX_PORT3_CED_CH0_REG
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH2_MASK   0x04u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH2_SHIFT  2
@@ -20020,7 +20638,10 @@
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH2_KEEP   0x80u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH2_FIXED  0x00u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH2_CLEAR  0x04u
-/* P72.17.lock_tra_ch1 (W1C bit 1): lock_tra_ch1 */
+/*
+ * P72.17.lock_tra_ch1 (W1C bit 1): channel 1: its lock by the error count has changed, either way
+ * (write 1 clears)
+ */
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH1_REG    HDMIRX_PORT3_CED_CH0_REG
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH1_MASK   0x02u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH1_SHIFT  1
@@ -20029,7 +20650,10 @@
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH1_KEEP   0x80u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH1_FIXED  0x00u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH1_CLEAR  0x02u
-/* P72.17.lock_tra_ch0 (W1C bit 0): lock_tra_ch0 */
+/*
+ * P72.17.lock_tra_ch0 (W1C bit 0): channel 0: its lock by the error count has changed, either way
+ * (write 1 clears)
+ */
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH0_REG    HDMIRX_PORT3_CED_CH0_REG
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH0_MASK   0x01u
 #define HDMIRX_PORT3_CED_CH0_LOCK_TRA_CH0_SHIFT  0
@@ -20057,7 +20681,7 @@
 #define HDMIRX_PORT3_CED_CTRL_CED_UPDATE_NUM_KEEP     0x1Fu
 #define HDMIRX_PORT3_CED_CTRL_CED_UPDATE_NUM_FIXED    0x00u
 #define HDMIRX_PORT3_CED_CTRL_CED_UPDATE_NUM_LQ_PROXY 0x60u
-/* P72.18.err_update_once (RW bit 4): err_update_once */
+/* P72.18.err_update_once (RW bit 4): error counts for the source updated at most once in 1000 ms */
 #define HDMIRX_PORT3_CED_CTRL_ERR_UPDATE_ONCE_REG   HDMIRX_PORT3_CED_CTRL_REG
 #define HDMIRX_PORT3_CED_CTRL_ERR_UPDATE_ONCE_MASK  0x10u
 #define HDMIRX_PORT3_CED_CTRL_ERR_UPDATE_ONCE_SHIFT 4
@@ -20065,7 +20689,10 @@
 #define HDMIRX_PORT3_CED_CTRL_ERR_UPDATE_ONCE_WR_OK 1
 #define HDMIRX_PORT3_CED_CTRL_ERR_UPDATE_ONCE_KEEP  0xEFu
 #define HDMIRX_PORT3_CED_CTRL_ERR_UPDATE_ONCE_FIXED 0x00u
-/* P72.18.err_clk_1s_sel (RW bit 3): err_clk_1s_sel */
+/*
+ * P72.18.err_clk_1s_sel (RW bit 3): clock the 1 Hz period of the error count is made of: 0 =
+ * crystal, 1 = the chip's own oscillator of 27 MHz
+ */
 #define HDMIRX_PORT3_CED_CTRL_ERR_CLK_1S_SEL_REG   HDMIRX_PORT3_CED_CTRL_REG
 #define HDMIRX_PORT3_CED_CTRL_ERR_CLK_1S_SEL_MASK  0x08u
 #define HDMIRX_PORT3_CED_CTRL_ERR_CLK_1S_SEL_SHIFT 3
@@ -20146,7 +20773,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_W1C_MASK    0xF8u
 #define HDMIRX_PORT3_VIDEO_SEEN_FIXED       0x00u
 #define HDMIRX_PORT3_VIDEO_SEEN_ACKRB_OK    1
-/* P72.A4.b_seen (W1C bit 7): b_seen */
+/* P72.A4.b_seen (W1C bit 7): blue channel carried DE for 128 clocks since the last clear (W1C) */
 #define HDMIRX_PORT3_VIDEO_SEEN_B_SEEN_REG    HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_B_SEEN_MASK   0x80u
 #define HDMIRX_PORT3_VIDEO_SEEN_B_SEEN_SHIFT  7
@@ -20155,7 +20782,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_B_SEEN_KEEP   0x07u
 #define HDMIRX_PORT3_VIDEO_SEEN_B_SEEN_FIXED  0x00u
 #define HDMIRX_PORT3_VIDEO_SEEN_B_SEEN_CLEAR  0x80u
-/* P72.A4.g_seen (W1C bit 6): g_seen */
+/* P72.A4.g_seen (W1C bit 6): green channel DE seen (W1C) */
 #define HDMIRX_PORT3_VIDEO_SEEN_G_SEEN_REG    HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_G_SEEN_MASK   0x40u
 #define HDMIRX_PORT3_VIDEO_SEEN_G_SEEN_SHIFT  6
@@ -20164,7 +20791,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_G_SEEN_KEEP   0x07u
 #define HDMIRX_PORT3_VIDEO_SEEN_G_SEEN_FIXED  0x00u
 #define HDMIRX_PORT3_VIDEO_SEEN_G_SEEN_CLEAR  0x40u
-/* P72.A4.r_seen (W1C bit 5): r_seen */
+/* P72.A4.r_seen (W1C bit 5): red channel DE seen (W1C) */
 #define HDMIRX_PORT3_VIDEO_SEEN_R_SEEN_REG    HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_R_SEEN_MASK   0x20u
 #define HDMIRX_PORT3_VIDEO_SEEN_R_SEEN_SHIFT  5
@@ -20173,7 +20800,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_R_SEEN_KEEP   0x07u
 #define HDMIRX_PORT3_VIDEO_SEEN_R_SEEN_FIXED  0x00u
 #define HDMIRX_PORT3_VIDEO_SEEN_R_SEEN_CLEAR  0x20u
-/* P72.A4.h_seen (W1C bit 4): h_seen */
+/* P72.A4.h_seen (W1C bit 4): HSYNC seen in the decoded stream (W1C) */
 #define HDMIRX_PORT3_VIDEO_SEEN_H_SEEN_REG    HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_H_SEEN_MASK   0x10u
 #define HDMIRX_PORT3_VIDEO_SEEN_H_SEEN_SHIFT  4
@@ -20182,7 +20809,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_H_SEEN_KEEP   0x07u
 #define HDMIRX_PORT3_VIDEO_SEEN_H_SEEN_FIXED  0x00u
 #define HDMIRX_PORT3_VIDEO_SEEN_H_SEEN_CLEAR  0x10u
-/* P72.A4.v_seen (W1C bit 3): v_seen */
+/* P72.A4.v_seen (W1C bit 3): VSYNC seen in the decoded stream (W1C); the frame-period wait */
 #define HDMIRX_PORT3_VIDEO_SEEN_V_SEEN_REG    HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_V_SEEN_MASK   0x08u
 #define HDMIRX_PORT3_VIDEO_SEEN_V_SEEN_SHIFT  3
@@ -20191,7 +20818,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_V_SEEN_KEEP   0x07u
 #define HDMIRX_PORT3_VIDEO_SEEN_V_SEEN_FIXED  0x00u
 #define HDMIRX_PORT3_VIDEO_SEEN_V_SEEN_CLEAR  0x08u
-/* P72.A4.crc_type (RW bits 2:1): crc_type */
+/* P72.A4.crc_type (RW bits 2:1): what the CRC takes in: 0 = pixels, 1 = data islands, 2 = both */
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_TYPE_REG   HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_TYPE_MASK  0x06u
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_TYPE_SHIFT 1
@@ -20199,7 +20826,7 @@
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_TYPE_WR_OK 1
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_TYPE_KEEP  0x01u
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_TYPE_FIXED 0x00u
-/* P72.A4.crc_start (RW4 bit 0): crc_start */
+/* P72.A4.crc_start (RW4 bit 0): CRC of the input runs */
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_START_REG   HDMIRX_PORT3_VIDEO_SEEN_REG
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_START_MASK  0x01u
 #define HDMIRX_PORT3_VIDEO_SEEN_CRC_START_SHIFT 0
@@ -20214,7 +20841,7 @@
 #define HDMIRX_PORT3_CRC_OUT_NOWR_MASK   0xFFu
 #define HDMIRX_PORT3_CRC_OUT_W1C_MASK    0x00u
 #define HDMIRX_PORT3_CRC_OUT_FIXED       0x00u
-/* P72.A5.crc (RO bits 7:0): crc */
+/* P72.A5.crc (RO bits 7:0): 48-bit checksum of the TMDS stream, one byte a read, highest first */
 #define HDMIRX_PORT3_CRC_OUT_CRC_REG   HDMIRX_PORT3_CRC_OUT_REG
 #define HDMIRX_PORT3_CRC_OUT_CRC_MASK  0xFFu
 #define HDMIRX_PORT3_CRC_OUT_CRC_SHIFT 0
@@ -20274,7 +20901,7 @@
 #define HDMIRX_PORT3_OUT_EN_OCKIE_WR_OK 1
 #define HDMIRX_PORT3_OUT_EN_OCKIE_KEEP  0xFBu
 #define HDMIRX_PORT3_OUT_EN_OCKIE_FIXED 0x00u
-/* P72.A6.a6_dummy_bit1 (RW bits 1:1): a6_dummy_bit1 */
+/* P72.A6.a6_dummy_bit1 (RW bits 1:1): spare bit: no function known */
 #define HDMIRX_PORT3_OUT_EN_A6_DUMMY_BIT1_REG   HDMIRX_PORT3_OUT_EN_REG
 #define HDMIRX_PORT3_OUT_EN_A6_DUMMY_BIT1_MASK  0x02u
 #define HDMIRX_PORT3_OUT_EN_A6_DUMMY_BIT1_SHIFT 1
@@ -20405,7 +21032,10 @@
 #define HDCP_PORT3_RX_FLAGS_RD_BKSV_FLAG_KEEP   0x13u
 #define HDCP_PORT3_RX_FLAGS_RD_BKSV_FLAG_FIXED  0x00u
 #define HDCP_PORT3_RX_FLAGS_RD_BKSV_FLAG_CLEAR  0x20u
-/* P72.A9.hdcp_key_access_mode (RW4 bit 4): hdcp_key_access_mode */
+/*
+ * P72.A9.hdcp_key_access_mode (RW4 bit 4): who may use the HDCP key memory: 0 = set by hand, 1 =
+ * the chip switches when a source starts an authentication
+ */
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_MODE_REG   HDCP_PORT3_RX_FLAGS_REG
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_MODE_MASK  0x10u
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_MODE_SHIFT 4
@@ -20414,12 +21044,17 @@
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_MODE_KEEP  0x03u
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_MODE_FIXED 0x00u
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_MODE_AUTO  0x10u
-/* P72.A9.hdcp_key_access_right (RO bit 3): hdcp_key_access_right */
+/*
+ * P72.A9.hdcp_key_access_right (RO bit 3): owner of the HDCP key memory: 0 = DisplayPort, 1 = HDMI;
+ * valid with hdcp_key_access_mode = 1
+ */
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_REG   HDCP_PORT3_RX_FLAGS_REG
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_MASK  0x08u
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_SHIFT 3
 #define HDCP_PORT3_RX_FLAGS_HDCP_KEY_ACCESS_RIGHT_WIDTH 1
-/* P72.A9.hit_i2c_slave_flag (W1C bit 2): hit_i2c_slave_flag */
+/*
+ * P72.A9.hit_i2c_slave_flag (W1C bit 2): the source has addressed the HDCP slave (write 1 clears)
+ */
 #define HDCP_PORT3_RX_FLAGS_HIT_I2C_SLAVE_FLAG_REG    HDCP_PORT3_RX_FLAGS_REG
 #define HDCP_PORT3_RX_FLAGS_HIT_I2C_SLAVE_FLAG_MASK   0x04u
 #define HDCP_PORT3_RX_FLAGS_HIT_I2C_SLAVE_FLAG_SHIFT  2
@@ -20451,7 +21086,7 @@
 #define HDCP_PORT3_RX_IRQ_EN_NOWR_MASK   0x20u
 #define HDCP_PORT3_RX_IRQ_EN_W1C_MASK    0x00u
 #define HDCP_PORT3_RX_IRQ_EN_FIXED       0x00u
-/* P72.AA.hdcp_key_bist_clk_en (RW bit 7): hdcp_key_bist_clk_en */
+/* P72.AA.hdcp_key_bist_clk_en (RW bit 7): test clock of the HDCP key memory on */
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_REG   HDCP_PORT3_RX_IRQ_EN_REG
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_MASK  0x80u
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_SHIFT 7
@@ -20459,7 +21094,7 @@
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_WR_OK 1
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_KEEP  0x5Fu
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_CLK_EN_FIXED 0x00u
-/* P72.AA.hdcp_csb_en (RW bit 6): hdcp_csb_en */
+/* P72.AA.hdcp_csb_en (RW bit 6): HDCP key memory: its chip select is used */
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CSB_EN_REG   HDCP_PORT3_RX_IRQ_EN_REG
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CSB_EN_MASK  0x40u
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CSB_EN_SHIFT 6
@@ -20467,7 +21102,7 @@
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CSB_EN_WR_OK 1
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CSB_EN_KEEP  0x9Fu
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CSB_EN_FIXED 0x00u
-/* P72.AA.hdcp_enc_en (RO bit 5): hdcp_enc_en */
+/* P72.AA.hdcp_enc_en (RO bit 5): the stream is encrypted */
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_ENC_EN_REG   HDCP_PORT3_RX_IRQ_EN_REG
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_ENC_EN_MASK  0x20u
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_ENC_EN_SHIFT 5
@@ -20497,7 +21132,10 @@
 #define HDCP_PORT3_RX_IRQ_EN_IRQ_BKSV_EN_WR_OK 1
 #define HDCP_PORT3_RX_IRQ_EN_IRQ_BKSV_EN_KEEP  0xDBu
 #define HDCP_PORT3_RX_IRQ_EN_IRQ_BKSV_EN_FIXED 0x00u
-/* P72.AA.hdcp_cbus_feedback_en (RW bit 1): hdcp_cbus_feedback_en */
+/*
+ * P72.AA.hdcp_cbus_feedback_en (RW bit 1): HDCP answer over the MHL control bus; not used on this
+ * chip
+ */
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_REG   HDCP_PORT3_RX_IRQ_EN_REG
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_MASK  0x02u
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_SHIFT 1
@@ -20505,7 +21143,7 @@
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_WR_OK 1
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_KEEP  0xDDu
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_CBUS_FEEDBACK_EN_FIXED 0x00u
-/* P72.AA.hdcp_key_bist_rst_n (RW bit 0): hdcp_key_bist_rst_n */
+/* P72.AA.hdcp_key_bist_rst_n (RW bit 0): memory test of the HDCP key memory: 0 = held in reset */
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_RST_N_REG   HDCP_PORT3_RX_IRQ_EN_REG
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_RST_N_MASK  0x01u
 #define HDCP_PORT3_RX_IRQ_EN_HDCP_KEY_BIST_RST_N_SHIFT 0
@@ -20536,7 +21174,10 @@
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_HDCP_VS_SEL_WR_OK 1
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_HDCP_VS_SEL_KEEP  0xBFu
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_HDCP_VS_SEL_FIXED 0x00u
-/* P72.AB.dp_blank_keep_en (RW bits 5:5): dp_blank_keep_en */
+/*
+ * P72.AB.dp_blank_keep_en (RW bits 5:5): audio reads of DisplayPort go on to their end when an
+ * audio packet comes
+ */
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_REG   HDMIRX_PORT3_AUDIO_SYNC_SEL_REG
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_MASK  0x20u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_SHIFT 5
@@ -20544,7 +21185,7 @@
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_WR_OK 1
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_KEEP  0xDFu
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_KEEP_EN_FIXED 0x00u
-/* P72.AB.dp_blank_en (RW bits 4:4): dp_blank_en */
+/* P72.AB.dp_blank_en (RW bits 4:4): audio reads of DisplayPort wait while an audio packet comes */
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_EN_REG   HDMIRX_PORT3_AUDIO_SYNC_SEL_REG
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_EN_MASK  0x10u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_EN_SHIFT 4
@@ -20552,7 +21193,7 @@
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_EN_WR_OK 1
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_EN_KEEP  0xEFu
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_EN_FIXED 0x00u
-/* P72.AB.dp_blank_pre_en (RW bits 3:3): dp_blank_pre_en */
+/* P72.AB.dp_blank_pre_en (RW bits 3:3): as dp_blank_en, from just before the packet */
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_REG   HDMIRX_PORT3_AUDIO_SYNC_SEL_REG
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_MASK  0x08u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_SHIFT 3
@@ -20560,7 +21201,7 @@
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_WR_OK 1
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_KEEP  0xF7u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_DP_BLANK_PRE_EN_FIXED 0x00u
-/* P72.AB.ab_dummy_bit21 (RW bits 2:1): ab_dummy_bit21 */
+/* P72.AB.ab_dummy_bit21 (RW bits 2:1): spare bits: no function known */
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_REG   HDMIRX_PORT3_AUDIO_SYNC_SEL_REG
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_MASK  0x06u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_SHIFT 1
@@ -20568,7 +21209,7 @@
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_WR_OK 1
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_KEEP  0xF9u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AB_DUMMY_BIT21_FIXED 0x00u
-/* P72.AB.aud_hd_dp_sel (RW bits 0:0): aud_hd_dp_sel */
+/* P72.AB.aud_hd_dp_sel (RW bits 0:0): who steers the audio PLL: 0 = DisplayPort, 1 = HDMI */
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_REG   HDMIRX_PORT3_AUDIO_SYNC_SEL_REG
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_MASK  0x01u
 #define HDMIRX_PORT3_AUDIO_SYNC_SEL_AUD_HD_DP_SEL_SHIFT 0
@@ -20610,7 +21251,7 @@
 #define HDMIRX_PORT3_DDC_FILTER_DBNC_LEVEL_WR_OK 1
 #define HDMIRX_PORT3_DDC_FILTER_DBNC_LEVEL_KEEP  0xC0u
 #define HDMIRX_PORT3_DDC_FILTER_DBNC_LEVEL_FIXED 0x00u
-/* P72.AC.spare4_0 (RSV bits 4:0): Reserved */
+/* P72.AC.spare4_0 (RSV bits 4:0): reserved */
 #define HDMIRX_PORT3_DDC_FILTER_SPARE4_0_REG   HDMIRX_PORT3_DDC_FILTER_REG
 #define HDMIRX_PORT3_DDC_FILTER_SPARE4_0_MASK  0x1Fu
 #define HDMIRX_PORT3_DDC_FILTER_SPARE4_0_SHIFT 0
@@ -20675,7 +21316,10 @@
 #define HDMIRX_PORT3_CLKMEAS_CTRL_POWER_DOWN_WR_OK 1
 #define HDMIRX_PORT3_CLKMEAS_CTRL_POWER_DOWN_KEEP  0xFDu
 #define HDMIRX_PORT3_CLKMEAS_CTRL_POWER_DOWN_FIXED 0x00u
-/* P72.AD.clkv_sel (RW bit 0): clkv_sel */
+/*
+ * P72.AD.clkv_sel (RW bit 0): clock the frequency detector of the always-on part counts: 0 = the
+ * lane clock chosen beside it, 1 = the HDMI character clock
+ */
 #define HDMIRX_PORT3_CLKMEAS_CTRL_CLKV_SEL_REG   HDMIRX_PORT3_CLKMEAS_CTRL_REG
 #define HDMIRX_PORT3_CLKMEAS_CTRL_CLKV_SEL_MASK  0x01u
 #define HDMIRX_PORT3_CLKMEAS_CTRL_CLKV_SEL_SHIFT 0
@@ -20766,17 +21410,23 @@
 #define HDMIRX_PORT3_MODE_CTRL_NOWR_MASK   0xE0u
 #define HDMIRX_PORT3_MODE_CTRL_W1C_MASK    0x00u
 #define HDMIRX_PORT3_MODE_CTRL_FIXED       0x00u
-/* P72.AF.af_dummy_bit7 (RO bit 7): af_dummy_bit7 */
+/* P72.AF.af_dummy_bit7 (RO bit 7): spare bit: no function known */
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT7_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT7_MASK  0x80u
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT7_SHIFT 7
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT7_WIDTH 1
-/* P72.AF.arbiter_state (RO bits 6:5): arbiter_state */
+/*
+ * P72.AF.arbiter_state (RO bits 6:5): owner of the HDCP key memory: 0 none, 1 HDMI, 2 DisplayPort,
+ * 3 no meaning
+ */
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_STATE_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_STATE_MASK  0x60u
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_STATE_SHIFT 5
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_STATE_WIDTH 2
-/* P72.AF.arbiter_priority_sel (RW4 bit 4): arbiter_priority_sel */
+/*
+ * P72.AF.arbiter_priority_sel (RW4 bit 4): who gets the HDCP key memory when both ask: 0 = HDMI, 1
+ * = DisplayPort
+ */
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_PRIORITY_SEL_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_PRIORITY_SEL_MASK  0x10u
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_PRIORITY_SEL_SHIFT 4
@@ -20784,7 +21434,10 @@
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_PRIORITY_SEL_WR_OK 1
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_PRIORITY_SEL_KEEP  0x0Fu
 #define HDMIRX_PORT3_MODE_CTRL_ARBITER_PRIORITY_SEL_FIXED 0x00u
-/* P72.AF.vs_inv (RW bit 3): vs_inv */
+/*
+ * P72.AF.vs_inv (RW bit 3): turn the source's V sync towards the capture: 1 makes a low-going one
+ * high-going
+ */
 #define HDMIRX_PORT3_MODE_CTRL_VS_INV_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_VS_INV_MASK  0x08u
 #define HDMIRX_PORT3_MODE_CTRL_VS_INV_SHIFT 3
@@ -20792,7 +21445,10 @@
 #define HDMIRX_PORT3_MODE_CTRL_VS_INV_WR_OK 1
 #define HDMIRX_PORT3_MODE_CTRL_VS_INV_KEEP  0x17u
 #define HDMIRX_PORT3_MODE_CTRL_VS_INV_FIXED 0x00u
-/* P72.AF.hs_inv (RW bit 2): hs_inv */
+/*
+ * P72.AF.hs_inv (RW bit 2): turn the source's H sync towards the capture: 1 makes a low-going one
+ * high-going
+ */
 #define HDMIRX_PORT3_MODE_CTRL_HS_INV_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_HS_INV_MASK  0x04u
 #define HDMIRX_PORT3_MODE_CTRL_HS_INV_SHIFT 2
@@ -20800,7 +21456,7 @@
 #define HDMIRX_PORT3_MODE_CTRL_HS_INV_WR_OK 1
 #define HDMIRX_PORT3_MODE_CTRL_HS_INV_KEEP  0x1Bu
 #define HDMIRX_PORT3_MODE_CTRL_HS_INV_FIXED 0x00u
-/* P72.AF.af_dummy_bit1 (RW bit 1): af_dummy_bit1 */
+/* P72.AF.af_dummy_bit1 (RW bit 1): spare bit: no function known */
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT1_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT1_MASK  0x02u
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT1_SHIFT 1
@@ -20808,7 +21464,7 @@
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT1_WR_OK 1
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT1_KEEP  0x1Du
 #define HDMIRX_PORT3_MODE_CTRL_AF_DUMMY_BIT1_FIXED 0x00u
-/* P72.AF.dvi (RW bit 0): dvi */
+/* P72.AF.dvi (RW bit 0): HDCP of a DVI source: 1 = goes on when its control signal is lost */
 #define HDMIRX_PORT3_MODE_CTRL_DVI_REG   HDMIRX_PORT3_MODE_CTRL_REG
 #define HDMIRX_PORT3_MODE_CTRL_DVI_MASK  0x01u
 #define HDMIRX_PORT3_MODE_CTRL_DVI_SHIFT 0
@@ -20823,7 +21479,7 @@
 #define HDMIRX_PORT3_LANE_FIFO_NOWR_MASK   0x3Fu
 #define HDMIRX_PORT3_LANE_FIFO_W1C_MASK    0x00u
 #define HDMIRX_PORT3_LANE_FIFO_FIXED       0x00u
-/* P72.B0.enable (RW bit 7): enable */
+/* P72.B0.enable (RW bit 7): FIFO that brings the three TMDS channels in step: on */
 #define HDMIRX_PORT3_LANE_FIFO_ENABLE_REG   HDMIRX_PORT3_LANE_FIFO_REG
 #define HDMIRX_PORT3_LANE_FIFO_ENABLE_MASK  0x80u
 #define HDMIRX_PORT3_LANE_FIFO_ENABLE_SHIFT 7
@@ -20831,7 +21487,7 @@
 #define HDMIRX_PORT3_LANE_FIFO_ENABLE_WR_OK 1
 #define HDMIRX_PORT3_LANE_FIFO_ENABLE_KEEP  0x40u
 #define HDMIRX_PORT3_LANE_FIFO_ENABLE_FIXED 0x00u
-/* P72.B0.reset (RW bit 6): reset */
+/* P72.B0.reset (RW bit 6): reset of the three lane FIFOs together */
 #define HDMIRX_PORT3_LANE_FIFO_RESET_REG   HDMIRX_PORT3_LANE_FIFO_REG
 #define HDMIRX_PORT3_LANE_FIFO_RESET_MASK  0x40u
 #define HDMIRX_PORT3_LANE_FIFO_RESET_SHIFT 6
@@ -20839,7 +21495,7 @@
 #define HDMIRX_PORT3_LANE_FIFO_RESET_WR_OK 1
 #define HDMIRX_PORT3_LANE_FIFO_RESET_KEEP  0x80u
 #define HDMIRX_PORT3_LANE_FIFO_RESET_FIXED 0x00u
-/* P72.B0.rsv5_0 (RSV bits 5:0): Reserved */
+/* P72.B0.rsv5_0 (RSV bits 5:0): reserved */
 #define HDMIRX_PORT3_LANE_FIFO_RSV5_0_REG   HDMIRX_PORT3_LANE_FIFO_REG
 #define HDMIRX_PORT3_LANE_FIFO_RSV5_0_MASK  0x3Fu
 #define HDMIRX_PORT3_LANE_FIFO_RSV5_0_SHIFT 0
@@ -20851,12 +21507,18 @@
 #define HDMIRX_PORT3_GCP_DEPTH_NOWR_MASK   0xFFu
 #define HDMIRX_PORT3_GCP_DEPTH_W1C_MASK    0x00u
 #define HDMIRX_PORT3_GCP_DEPTH_FIXED       0x00u
-/* P72.B4.packing_phase (RO bits 7:4): packing_phase */
+/*
+ * P72.B4.packing_phase (RO bits 7:4): packing phase of deep colour from the General Control Packet;
+ * writable when the automatic mode is off
+ */
 #define HDMIRX_PORT3_GCP_DEPTH_PACKING_PHASE_REG   HDMIRX_PORT3_GCP_DEPTH_REG
 #define HDMIRX_PORT3_GCP_DEPTH_PACKING_PHASE_MASK  0xF0u
 #define HDMIRX_PORT3_GCP_DEPTH_PACKING_PHASE_SHIFT 4
 #define HDMIRX_PORT3_GCP_DEPTH_PACKING_PHASE_WIDTH 4
-/* P72.B4.depth (RO bits 3:0): depth */
+/*
+ * P72.B4.depth (RO bits 3:0): colour depth code from the General Control Packet; writable when the
+ * automatic mode is off
+ */
 #define HDMIRX_PORT3_GCP_DEPTH_DEPTH_REG   HDMIRX_PORT3_GCP_DEPTH_REG
 #define HDMIRX_PORT3_GCP_DEPTH_DEPTH_MASK  0x0Fu
 #define HDMIRX_PORT3_GCP_DEPTH_DEPTH_SHIFT 0
@@ -20880,7 +21542,7 @@
 #define HDMIRX_PORT3_DEEP_CTRL_DPC_BYPASS_DIS_WR_OK 1
 #define HDMIRX_PORT3_DEEP_CTRL_DPC_BYPASS_DIS_KEEP  0x7Fu
 #define HDMIRX_PORT3_DEEP_CTRL_DPC_BYPASS_DIS_FIXED 0x00u
-/* P72.B5.b5_dummy_bit654 (RW bits 6:4): b5_dummy_bit654 */
+/* P72.B5.b5_dummy_bit654 (RW bits 6:4): spare bits: no function known */
 #define HDMIRX_PORT3_DEEP_CTRL_B5_DUMMY_BIT654_REG   HDMIRX_PORT3_DEEP_CTRL_REG
 #define HDMIRX_PORT3_DEEP_CTRL_B5_DUMMY_BIT654_MASK  0x70u
 #define HDMIRX_PORT3_DEEP_CTRL_B5_DUMMY_BIT654_SHIFT 4
@@ -20888,7 +21550,7 @@
 #define HDMIRX_PORT3_DEEP_CTRL_B5_DUMMY_BIT654_WR_OK 1
 #define HDMIRX_PORT3_DEEP_CTRL_B5_DUMMY_BIT654_KEEP  0x8Fu
 #define HDMIRX_PORT3_DEEP_CTRL_B5_DUMMY_BIT654_FIXED 0x00u
-/* P72.B5.cp_dpllfdds (RW bits 3:3): cp_dpllfdds */
+/* P72.B5.cp_dpllfdds (RW bits 3:3): test: deep colour PLL's own clock kept although cptest = 1 */
 #define HDMIRX_PORT3_DEEP_CTRL_CP_DPLLFDDS_REG   HDMIRX_PORT3_DEEP_CTRL_REG
 #define HDMIRX_PORT3_DEEP_CTRL_CP_DPLLFDDS_MASK  0x08u
 #define HDMIRX_PORT3_DEEP_CTRL_CP_DPLLFDDS_SHIFT 3
@@ -20944,7 +21606,7 @@
 #define HDMIRX_PORT3_CLK_STATUS_CDR_RDY_BLU_MASK  0x10u
 #define HDMIRX_PORT3_CLK_STATUS_CDR_RDY_BLU_SHIFT 4
 #define HDMIRX_PORT3_CLK_STATUS_CDR_RDY_BLU_WIDTH 1
-/* P72.B6.spare3_0 (RW bits 3:0): spare3_0 */
+/* P72.B6.spare3_0 (RW bits 3:0): spare bits: no function known */
 #define HDMIRX_PORT3_CLK_STATUS_SPARE3_0_REG   HDMIRX_PORT3_CLK_STATUS_REG
 #define HDMIRX_PORT3_CLK_STATUS_SPARE3_0_MASK  0x0Fu
 #define HDMIRX_PORT3_CLK_STATUS_SPARE3_0_SHIFT 0
@@ -20977,7 +21639,7 @@
 #define HDMIRX_PORT3_ERR_CORR_NL_DEBOUNCE1_8            0x40u
 #define HDMIRX_PORT3_ERR_CORR_NL_DEBOUNCE_SYNC_MASK     0x60u
 #define HDMIRX_PORT3_ERR_CORR_NL_DEBOUNCE_SYNC_DE8_MASK 0x80u
-/* P72.B7.nlfw (RW bits 4:0): nlfw */
+/* P72.B7.nlfw (RW bits 4:0): debug signal put out, one of 32 */
 #define HDMIRX_PORT3_ERR_CORR_NLFW_REG   HDMIRX_PORT3_ERR_CORR_REG
 #define HDMIRX_PORT3_ERR_CORR_NLFW_MASK  0x1Fu
 #define HDMIRX_PORT3_ERR_CORR_NLFW_SHIFT 0
@@ -20992,12 +21654,15 @@
 #define HDMIRX_PORT3_DEEP_PHASE_NOWR_MASK   0xF0u
 #define HDMIRX_PORT3_DEEP_PHASE_W1C_MASK    0x00u
 #define HDMIRX_PORT3_DEEP_PHASE_FIXED       0x00u
-/* P72.B8.b8_dummy_bit7654 (RO bits 7:4): b8_dummy_bit7654 */
+/* P72.B8.b8_dummy_bit7654 (RO bits 7:4): spare bits: no function known */
 #define HDMIRX_PORT3_DEEP_PHASE_B8_DUMMY_BIT7654_REG   HDMIRX_PORT3_DEEP_PHASE_REG
 #define HDMIRX_PORT3_DEEP_PHASE_B8_DUMMY_BIT7654_MASK  0xF0u
 #define HDMIRX_PORT3_DEEP_PHASE_B8_DUMMY_BIT7654_SHIFT 4
 #define HDMIRX_PORT3_DEEP_PHASE_B8_DUMMY_BIT7654_WIDTH 4
-/* P72.B8.dpc_clk_source (RW bits 3:3): dpc_clk_source */
+/*
+ * P72.B8.dpc_clk_source (RW bits 3:3): reference of the deep colour PLL: 0 = recovered clock, 1 =
+ * clock wire of the cable
+ */
 #define HDMIRX_PORT3_DEEP_PHASE_DPC_CLK_SOURCE_REG   HDMIRX_PORT3_DEEP_PHASE_REG
 #define HDMIRX_PORT3_DEEP_PHASE_DPC_CLK_SOURCE_MASK  0x08u
 #define HDMIRX_PORT3_DEEP_PHASE_DPC_CLK_SOURCE_SHIFT 3
@@ -21056,7 +21721,10 @@
 #define HDMIRX_PORT3_PORCH_CTRL_TMDS_BYPASS_WR_OK 1
 #define HDMIRX_PORT3_PORCH_CTRL_TMDS_BYPASS_KEEP  0x00u
 #define HDMIRX_PORT3_PORCH_CTRL_TMDS_BYPASS_FIXED 0x00u
-/* P72.B9.rgb_yuv_sel_w (WO bits 6:6): rgb_yuv_sel_w */
+/*
+ * P72.B9.rgb_yuv_sel_w (WO bits 6:6): colour shown in place of the picture, to be written: 0 = RGB
+ * black, 1 = YCbCr black
+ */
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_W_REG   HDMIRX_PORT3_PORCH_CTRL_REG
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_W_MASK  0x40u
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_W_SHIFT 6
@@ -21064,12 +21732,14 @@
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_W_WR_OK 1
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_W_KEEP  0x80u
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_W_FIXED 0x00u
-/* P72.B9.spare (RO bits 5:1): spare */
+/* P72.B9.spare (RO bits 5:1): spare bits: no function known */
 #define HDMIRX_PORT3_PORCH_CTRL_SPARE_REG   HDMIRX_PORT3_PORCH_CTRL_REG
 #define HDMIRX_PORT3_PORCH_CTRL_SPARE_MASK  0x3Eu
 #define HDMIRX_PORT3_PORCH_CTRL_SPARE_SHIFT 1
 #define HDMIRX_PORT3_PORCH_CTRL_SPARE_WIDTH 5
-/* P72.B9.rgb_yuv_sel (RO bits 0:0): rgb_yuv_sel */
+/*
+ * P72.B9.rgb_yuv_sel (RO bits 0:0): colour shown in place of the picture, as set by rgb_yuv_sel_w
+ */
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_REG   HDMIRX_PORT3_PORCH_CTRL_REG
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_MASK  0x01u
 #define HDMIRX_PORT3_PORCH_CTRL_RGB_YUV_SEL_SHIFT 0
@@ -21174,7 +21844,10 @@
 #define HDCP_PORT3_RX_CTRL_NOWR_MASK   0x60u
 #define HDCP_PORT3_RX_CTRL_W1C_MASK    0x00u
 #define HDCP_PORT3_RX_CTRL_FIXED       0x00u
-/* P72.C0.ac_mod (RW bit 7): ac_mod */
+/*
+ * P72.C0.ac_mod (RW bit 7): advance cipher mode: 0 = HDMI, or DVI when the source asks for it; 1 =
+ * only when the source asks for it
+ */
 #define HDCP_PORT3_RX_CTRL_AC_MOD_REG   HDCP_PORT3_RX_CTRL_REG
 #define HDCP_PORT3_RX_CTRL_AC_MOD_MASK  0x80u
 #define HDCP_PORT3_RX_CTRL_AC_MOD_SHIFT 7
@@ -21250,12 +21923,12 @@
 #define HDMIRX_PORT3_PORT_AUTOINC_NOWR_MASK   0xFEu
 #define HDMIRX_PORT3_PORT_AUTOINC_W1C_MASK    0x00u
 #define HDMIRX_PORT3_PORT_AUTOINC_FIXED       0x00u
-/* P72.C8.c8_dummy_msb (RO bits 7:1): c8_dummy_msb */
+/* P72.C8.c8_dummy_msb (RO bits 7:1): spare bits: no function known */
 #define HDMIRX_PORT3_PORT_AUTOINC_C8_DUMMY_MSB_REG   HDMIRX_PORT3_PORT_AUTOINC_REG
 #define HDMIRX_PORT3_PORT_AUTOINC_C8_DUMMY_MSB_MASK  0xFEu
 #define HDMIRX_PORT3_PORT_AUTOINC_C8_DUMMY_MSB_SHIFT 1
 #define HDMIRX_PORT3_PORT_AUTOINC_C8_DUMMY_MSB_WIDTH 7
-/* P72.C8.aaif (RW bit 0): aaif */
+/* P72.C8.aaif (RW bit 0): address of the HDMI port: 1 = counts up after each access */
 #define HDMIRX_PORT3_PORT_AUTOINC_AAIF_REG   HDMIRX_PORT3_PORT_AUTOINC_REG
 #define HDMIRX_PORT3_PORT_AUTOINC_AAIF_MASK  0x01u
 #define HDMIRX_PORT3_PORT_AUTOINC_AAIF_SHIFT 0
@@ -21270,7 +21943,7 @@
 #define HDMIRX_PORT3_PORT_ADDR_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_PORT_ADDR_W1C_MASK    0x00u
 #define HDMIRX_PORT3_PORT_ADDR_FIXED       0x00u
-/* P72.C9.index (RW bits 7:0): index */
+/* P72.C9.index (RW bits 7:0): entry of the HDMI port that HDMIRX_PORT_DATA reads and writes */
 #define HDMIRX_PORT3_PORT_ADDR_INDEX_REG   HDMIRX_PORT3_PORT_ADDR_REG
 #define HDMIRX_PORT3_PORT_ADDR_INDEX_MASK  0xFFu
 #define HDMIRX_PORT3_PORT_ADDR_INDEX_SHIFT 0
@@ -21285,7 +21958,7 @@
 #define HDMIRX_PORT3_PORT_DATA_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_PORT_DATA_W1C_MASK    0x00u
 #define HDMIRX_PORT3_PORT_DATA_FIXED       0x00u
-/* P72.CA.hdmi_data_port (RW bits 7:0): hdmi_data_port */
+/* P72.CA.hdmi_data_port (RW bits 7:0): data of the chosen entry of the HDMI port */
 #define HDMIRX_PORT3_PORT_DATA_HDMI_DATA_PORT_REG   HDMIRX_PORT3_PORT_DATA_REG
 #define HDMIRX_PORT3_PORT_DATA_HDMI_DATA_PORT_MASK  0xFFu
 #define HDMIRX_PORT3_PORT_DATA_HDMI_DATA_PORT_SHIFT 0
@@ -21312,7 +21985,7 @@
 #define HDMIRX_PORT3_P_DETECT_PIS2_KEEP      0x3Fu
 #define HDMIRX_PORT3_P_DETECT_PIS2_FIXED     0x00u
 #define HDMIRX_PORT3_P_DETECT_PIS2_CLEAR     0x80u
-/* P72.CA[00].pis3 (W1C bits 6:6): pis3 */
+/* P72.CA[00].pis3 (W1C bits 6:6): a packet of the class RSV3 has come (write 1 clears) */
 #define HDMIRX_PORT3_P_DETECT_PIS3_PORT_ADDR HDMIRX_PORT3_P_DETECT_PORT_ADDR
 #define HDMIRX_PORT3_P_DETECT_PIS3_INDEX     HDMIRX_PORT3_P_DETECT_INDEX
 #define HDMIRX_PORT3_P_DETECT_PIS3_MASK      0x40u
@@ -21322,7 +21995,11 @@
 #define HDMIRX_PORT3_P_DETECT_PIS3_KEEP      0x3Fu
 #define HDMIRX_PORT3_P_DETECT_PIS3_FIXED     0x00u
 #define HDMIRX_PORT3_P_DETECT_PIS3_CLEAR     0x40u
-/* P72.CA[00].dvi_aclk_mode (RW bits 5:5): dvi_aclk_mode */
+/*
+ * P72.CA[00].dvi_aclk_mode (RW bits 5:5): audio clock while the input is DVI: 1 = the audio PLL
+ * clock goes on, only FIFO and data stop; 0 = the clock stops too. A published driver of a later
+ * chip has another name here (video state reset in DVI mode)
+ */
 #define HDMIRX_PORT3_P_DETECT_DVI_ACLK_MODE_PORT_ADDR HDMIRX_PORT3_P_DETECT_PORT_ADDR
 #define HDMIRX_PORT3_P_DETECT_DVI_ACLK_MODE_INDEX     HDMIRX_PORT3_P_DETECT_INDEX
 #define HDMIRX_PORT3_P_DETECT_DVI_ACLK_MODE_MASK      0x20u
@@ -21397,7 +22074,10 @@
 #define HDMIRX_PORT3_P_BCH_BCH_IRQ_WR_OK     1
 #define HDMIRX_PORT3_P_BCH_BCH_IRQ_KEEP      0x79u
 #define HDMIRX_PORT3_P_BCH_BCH_IRQ_FIXED     0x00u
-/* P72.CA[02].bch_flag_clr_dvi (RW bits 6:6): bch_flag_clr_dvi */
+/*
+ * P72.CA[02].bch_flag_clr_dvi (RW bits 6:6): error correction flag in DVI mode: 1 = cleared by the
+ * chip
+ */
 #define HDMIRX_PORT3_P_BCH_BCH_FLAG_CLR_DVI_PORT_ADDR HDMIRX_PORT3_P_BCH_PORT_ADDR
 #define HDMIRX_PORT3_P_BCH_BCH_FLAG_CLR_DVI_INDEX     HDMIRX_PORT3_P_BCH_INDEX
 #define HDMIRX_PORT3_P_BCH_BCH_FLAG_CLR_DVI_MASK      0x40u
@@ -21465,7 +22145,10 @@
 #define HDMIRX_PORT3_P_BCH_BCHES2_KEEP      0xF9u
 #define HDMIRX_PORT3_P_BCH_BCHES2_FIXED     0x00u
 #define HDMIRX_PORT3_P_BCH_BCHES2_CLEAR     0x02u
-/* P72.CA[02].packet_bch_error (RW bits 0:0): packet_bch_error */
+/*
+ * P72.CA[02].packet_bch_error (RW bits 0:0): packet with an error that cannot be corrected, audio
+ * samples apart: 0 = taken, 1 = dropped
+ */
 #define HDMIRX_PORT3_P_BCH_PACKET_BCH_ERROR_PORT_ADDR HDMIRX_PORT3_P_BCH_PORT_ADDR
 #define HDMIRX_PORT3_P_BCH_PACKET_BCH_ERROR_INDEX     HDMIRX_PORT3_P_BCH_INDEX
 #define HDMIRX_PORT3_P_BCH_PACKET_BCH_ERROR_MASK      0x01u
@@ -21482,13 +22165,13 @@
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_NOWR_MASK   0x87u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_FIXED       0x00u
-/* P72.CA[28].rsv7_7 (RSV bit 7): Reserved */
+/* P72.CA[28].rsv7_7 (RSV bit 7): reserved */
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RSV7_7_PORT_ADDR HDMIRX_PORT3_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RSV7_7_INDEX     HDMIRX_PORT3_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RSV7_7_MASK      0x80u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RSV7_7_SHIFT     7
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RSV7_7_WIDTH     1
-/* P72.CA[28].rmclk_div (RW bit 6): rmclk_div */
+/* P72.CA[28].rmclk_div (RW bit 6): divide the measured clock by 2 (above 300 MHz) */
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RMCLK_DIV_PORT_ADDR  HDMIRX_PORT3_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RMCLK_DIV_INDEX      HDMIRX_PORT3_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RMCLK_DIV_MASK       0x40u
@@ -21499,7 +22182,10 @@
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RMCLK_DIV_FIXED      0x00u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RMCLK_DIV_BELOW_300M 0x00u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RMCLK_DIV_FROM_300M  0x40u
-/* P72.CA[28].audio_ncts_en (RW4 bit 5): audio_ncts_en */
+/*
+ * P72.CA[28].audio_ncts_en (RW4 bit 5): clock regeneration packet with N or CTS = 0: 0 = taken, 1 =
+ * ignored
+ */
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_PORT_ADDR HDMIRX_PORT3_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_INDEX     HDMIRX_PORT3_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_MASK      0x20u
@@ -21508,7 +22194,10 @@
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_WR_OK     1
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_KEEP      0x58u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_AUDIO_NCTS_EN_FIXED     0x00u
-/* P72.CA[28].s1_code_msb (RW4 bit 4): s1_code_msb */
+/*
+ * P72.CA[28].s1_code_msb (RW4 bit 4): post divider S1 of the audio clock: 1 = divide by 4, 0 = as
+ * the low bit says; taken over with CA[10] bit 4
+ */
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_S1_CODE_MSB_PORT_ADDR HDMIRX_PORT3_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_S1_CODE_MSB_INDEX     HDMIRX_PORT3_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_S1_CODE_MSB_MASK      0x10u
@@ -21517,7 +22206,7 @@
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_S1_CODE_MSB_WR_OK     1
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_S1_CODE_MSB_KEEP      0x68u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_S1_CODE_MSB_FIXED     0x00u
-/* P72.CA[28].rm (RW bit 3): rm */
+/* P72.CA[28].rm (RW bit 3): restart the 1024-cycle measurement; reads 1 while busy */
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RM_PORT_ADDR HDMIRX_PORT3_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RM_INDEX     HDMIRX_PORT3_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RM_MASK      0x08u
@@ -21526,7 +22215,7 @@
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RM_WR_OK     1
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RM_KEEP      0x70u
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_RM_FIXED     0x00u
-/* P72.CA[28].nt (RO bits 2:0): nt */
+/* P72.CA[28].nt (RO bits 2:0): count bits 10:8 */
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_NT_PORT_ADDR HDMIRX_PORT3_P_CLKMEAS_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_NT_INDEX     HDMIRX_PORT3_P_CLKMEAS_CTRL_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_CTRL_NT_MASK      0x07u
@@ -21540,7 +22229,7 @@
 #define HDMIRX_PORT3_P_CLKMEAS_L_NOWR_MASK   0xFFu
 #define HDMIRX_PORT3_P_CLKMEAS_L_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_CLKMEAS_L_FIXED       0x00u
-/* P72.CA[29].count (RO bits 7:0): count */
+/* P72.CA[29].count (RO bits 7:0): crystal clocks counted in 1024 lane clocks, bits 7:0 */
 #define HDMIRX_PORT3_P_CLKMEAS_L_COUNT_PORT_ADDR HDMIRX_PORT3_P_CLKMEAS_L_PORT_ADDR
 #define HDMIRX_PORT3_P_CLKMEAS_L_COUNT_INDEX     HDMIRX_PORT3_P_CLKMEAS_L_INDEX
 #define HDMIRX_PORT3_P_CLKMEAS_L_COUNT_MASK      0xFFu
@@ -21566,7 +22255,10 @@
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_AVMUTE_WIN_EN_WR_OK     1
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_AVMUTE_WIN_EN_KEEP      0x7Fu
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_AVMUTE_WIN_EN_FIXED     0x00u
-/* P72.CA[30].auido_output_en (RW bits 6:6): auido_output_en */
+/*
+ * P72.CA[30].auido_output_en (RW bits 6:6): audio output on; the chip turns it off by itself when
+ * the audio PLL loses its lock
+ */
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_AUIDO_OUTPUT_EN_PORT_ADDR HDMIRX_PORT3_P_AVMUTE_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_AUIDO_OUTPUT_EN_INDEX     HDMIRX_PORT3_P_AVMUTE_CTRL_INDEX
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_AUIDO_OUTPUT_EN_MASK      0x40u
@@ -21625,7 +22317,10 @@
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_VDPIC_WR_OK     1
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_VDPIC_KEEP      0xFDu
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_VDPIC_FIXED     0x00u
-/* P72.CA[30].irq_pin_inverse (RW bits 0:0): irq_pin_inverse */
+/*
+ * P72.CA[30].irq_pin_inverse (RW bits 0:0): level of the interrupt pin: 0 = high while an interrupt
+ * waits, 1 = low
+ */
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_IRQ_PIN_INVERSE_PORT_ADDR HDMIRX_PORT3_P_AVMUTE_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_IRQ_PIN_INVERSE_INDEX     HDMIRX_PORT3_P_AVMUTE_CTRL_INDEX
 #define HDMIRX_PORT3_P_AVMUTE_CTRL_IRQ_PIN_INVERSE_MASK      0x01u
@@ -21654,7 +22349,7 @@
 #define HDMIRX_PORT3_P_WDG0_ASMFE_WR_OK     1
 #define HDMIRX_PORT3_P_WDG0_ASMFE_KEEP      0x77u
 #define HDMIRX_PORT3_P_WDG0_ASMFE_FIXED     0x00u
-/* P72.CA[31].load_d_code (RW4 bits 6:6): load_d_code */
+/* P72.CA[31].load_d_code (RW4 bits 6:6): code D of the audio clock taken over */
 #define HDMIRX_PORT3_P_WDG0_LOAD_D_CODE_PORT_ADDR HDMIRX_PORT3_P_WDG0_PORT_ADDR
 #define HDMIRX_PORT3_P_WDG0_LOAD_D_CODE_INDEX     HDMIRX_PORT3_P_WDG0_INDEX
 #define HDMIRX_PORT3_P_WDG0_LOAD_D_CODE_MASK      0x40u
@@ -21684,7 +22379,7 @@
 #define HDMIRX_PORT3_P_WDG0_AWDCT_WR_OK     1
 #define HDMIRX_PORT3_P_WDG0_AWDCT_KEEP      0xE7u
 #define HDMIRX_PORT3_P_WDG0_AWDCT_FIXED     0x00u
-/* P72.CA[31].rsv3_3 (RSV bits 3:3): Reserved */
+/* P72.CA[31].rsv3_3 (RSV bits 3:3): reserved */
 #define HDMIRX_PORT3_P_WDG0_RSV3_3_PORT_ADDR HDMIRX_PORT3_P_WDG0_PORT_ADDR
 #define HDMIRX_PORT3_P_WDG0_RSV3_3_INDEX     HDMIRX_PORT3_P_WDG0_INDEX
 #define HDMIRX_PORT3_P_WDG0_RSV3_3_MASK      0x08u
@@ -21746,7 +22441,10 @@
 #define HDMIRX_PORT3_P_WDG1_AWDLF_WR_OK     1
 #define HDMIRX_PORT3_P_WDG1_AWDLF_KEEP      0xBFu
 #define HDMIRX_PORT3_P_WDG1_AWDLF_FIXED     0x00u
-/* P72.CA[32].vwdmod (RW bits 5:5): vwdmod */
+/*
+ * P72.CA[32].vwdmod (RW bits 5:5): what the video watchdog does: 0 = stops the clock, 1 = turns the
+ * picture off
+ */
 #define HDMIRX_PORT3_P_WDG1_VWDMOD_PORT_ADDR HDMIRX_PORT3_P_WDG1_PORT_ADDR
 #define HDMIRX_PORT3_P_WDG1_VWDMOD_INDEX     HDMIRX_PORT3_P_WDG1_INDEX
 #define HDMIRX_PORT3_P_WDG1_VWDMOD_MASK      0x20u
@@ -21782,13 +22480,16 @@
 #define HDMIRX_PORT3_P_PKT_WDG_NOWR_MASK   0xE0u
 #define HDMIRX_PORT3_P_PKT_WDG_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_WDG_FIXED       0x00u
-/* P72.CA[41].hdmi_ca41_dummy_msb (RO bits 7:5): hdmi_ca41_dummy_msb */
+/* P72.CA[41].hdmi_ca41_dummy_msb (RO bits 7:5): spare bits: no function known */
 #define HDMIRX_PORT3_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_PORT_ADDR HDMIRX_PORT3_P_PKT_WDG_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_INDEX     HDMIRX_PORT3_P_PKT_WDG_INDEX
 #define HDMIRX_PORT3_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_MASK      0xE0u
 #define HDMIRX_PORT3_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_SHIFT     5
 #define HDMIRX_PORT3_P_PKT_WDG_HDMI_CA41_DUMMY_MSB_WIDTH     3
-/* P72.CA[41].vwdpvsb (RW bits 4:0): vwdpvsb */
+/*
+ * P72.CA[41].vwdpvsb (RW bits 4:0): packet changes that trip the video watchdog, one bit each; bit
+ * 0 = AVI InfoFrame
+ */
 #define HDMIRX_PORT3_P_PKT_WDG_VWDPVSB_PORT_ADDR HDMIRX_PORT3_P_PKT_WDG_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_WDG_VWDPVSB_INDEX     HDMIRX_PORT3_P_PKT_WDG_INDEX
 #define HDMIRX_PORT3_P_PKT_WDG_VWDPVSB_MASK      0x1Fu
@@ -21805,7 +22506,7 @@
 #define HDMIRX_PORT3_P_SLOT0_TYPE_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_P_SLOT0_TYPE_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_SLOT0_TYPE_FIXED       0x00u
-/* P72.CA[43].pt0 (RW bits 7:0): pt0 */
+/* P72.CA[43].pt0 (RW bits 7:0): type byte of the packets that slot 0 stores */
 #define HDMIRX_PORT3_P_SLOT0_TYPE_PT0_PORT_ADDR HDMIRX_PORT3_P_SLOT0_TYPE_PORT_ADDR
 #define HDMIRX_PORT3_P_SLOT0_TYPE_PT0_INDEX     HDMIRX_PORT3_P_SLOT0_TYPE_INDEX
 #define HDMIRX_PORT3_P_SLOT0_TYPE_PT0_MASK      0xFFu
@@ -21839,7 +22540,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_P_PKT_VAR0_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_VAR0_FIXED       0x00u
-/* P72.CA[45].pvsef7 (RW bits 7:7): pvsef7 */
+/*
+ * P72.CA[45].pvsef7 (RW bits 7:7): report a change in an AVI InfoFrame: scan kind of the picture
+ * (SC)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF7_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF7_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF7_MASK      0x80u
@@ -21848,7 +22552,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF7_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF7_KEEP      0x7Fu
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF7_FIXED     0x00u
-/* P72.CA[45].pvsef6 (RW bits 6:6): pvsef6 */
+/* P72.CA[45].pvsef6 (RW bits 6:6): report a change in an AVI InfoFrame: pixel repetition (PR) */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF6_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF6_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF6_MASK      0x40u
@@ -21857,7 +22561,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF6_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF6_KEEP      0xBFu
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF6_FIXED     0x00u
-/* P72.CA[45].pvsef5 (RW bits 5:5): pvsef5 */
+/* P72.CA[45].pvsef5 (RW bits 5:5): report a change in an AVI InfoFrame: picture code (VIC) */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF5_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF5_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF5_MASK      0x20u
@@ -21866,7 +22570,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF5_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF5_KEEP      0xDFu
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF5_FIXED     0x00u
-/* P72.CA[45].pvsef4 (RW bits 4:4): pvsef4 */
+/* P72.CA[45].pvsef4 (RW bits 4:4): report a change in an AVI InfoFrame: picture shape (M) */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF4_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF4_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF4_MASK      0x10u
@@ -21875,7 +22579,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF4_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF4_KEEP      0xEFu
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF4_FIXED     0x00u
-/* P72.CA[45].pvsef3 (RW bits 3:3): pvsef3 */
+/* P72.CA[45].pvsef3 (RW bits 3:3): report a change in an AVI InfoFrame: colorimetry (C) */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF3_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF3_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF3_MASK      0x08u
@@ -21884,7 +22588,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF3_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF3_KEEP      0xF7u
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF3_FIXED     0x00u
-/* P72.CA[45].pvsef2 (RW bits 2:2): pvsef2 */
+/* P72.CA[45].pvsef2 (RW bits 2:2): report a change in an AVI InfoFrame: overscan (S) */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF2_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF2_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF2_MASK      0x04u
@@ -21893,7 +22597,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF2_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF2_KEEP      0xFBu
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF2_FIXED     0x00u
-/* P72.CA[45].pvsef1 (RW bits 1:1): pvsef1 */
+/*
+ * P72.CA[45].pvsef1 (RW bits 1:1): report a change in an AVI InfoFrame: active part of the picture
+ * (A, R)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF1_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF1_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF1_MASK      0x02u
@@ -21902,7 +22609,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF1_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF1_KEEP      0xFDu
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF1_FIXED     0x00u
-/* P72.CA[45].pvsef0 (RW bits 0:0): pvsef0 */
+/* P72.CA[45].pvsef0 (RW bits 0:0): report a change in an AVI InfoFrame: pixel format (Y) */
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF0_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR0_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF0_INDEX     HDMIRX_PORT3_P_PKT_VAR0_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR0_PVSEF0_MASK      0x01u
@@ -21919,7 +22626,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_P_PKT_VAR1_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_VAR1_FIXED       0x00u
-/* P72.CA[46].pvsef18 (RW bits 7:7): pvsef18 */
+/*
+ * P72.CA[46].pvsef18 (RW bits 7:7): report a change in the audio content packets: copy rules,
+ * quality, transaction
+ */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF18_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF18_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF18_MASK      0x80u
@@ -21928,7 +22638,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF18_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF18_KEEP      0x7Fu
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF18_FIXED     0x00u
-/* P72.CA[46].pvsef17 (RW bits 6:6): pvsef17 */
+/*
+ * P72.CA[46].pvsef17 (RW bits 6:6): report a change in the audio content packets: generation of the
+ * DVD audio data
+ */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF17_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF17_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF17_MASK      0x40u
@@ -21937,7 +22650,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF17_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF17_KEEP      0xBFu
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF17_FIXED     0x00u
-/* P72.CA[46].pvsef16 (RW bits 5:5): pvsef16 */
+/*
+ * P72.CA[46].pvsef16 (RW bits 5:5): report a change in the audio content packets: kind of content
+ * (ACP type)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF16_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF16_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF16_MASK      0x20u
@@ -21946,7 +22662,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF16_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF16_KEEP      0xDFu
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF16_FIXED     0x00u
-/* P72.CA[46].pvsef15 (RW bits 4:4): pvsef15 */
+/*
+ * P72.CA[46].pvsef15 (RW bits 4:4): report a change in the audio InfoFrame: down-mix not allowed
+ * (DM_INH)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF15_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF15_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF15_MASK      0x10u
@@ -21955,7 +22674,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF15_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF15_KEEP      0xEFu
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF15_FIXED     0x00u
-/* P72.CA[46].pvsef14 (RW bits 3:3): pvsef14 */
+/* P72.CA[46].pvsef14 (RW bits 3:3): report a change in the audio InfoFrame: level shift (LSV) */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF14_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF14_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF14_MASK      0x08u
@@ -21964,7 +22683,9 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF14_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF14_KEEP      0xF7u
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF14_FIXED     0x00u
-/* P72.CA[46].pvsef13 (RW bits 2:2): pvsef13 */
+/*
+ * P72.CA[46].pvsef13 (RW bits 2:2): report a change in the audio InfoFrame: speaker positions (CA)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF13_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF13_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF13_MASK      0x04u
@@ -21973,7 +22694,9 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF13_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF13_KEEP      0xFBu
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF13_FIXED     0x00u
-/* P72.CA[46].pvsef12 (RW bits 1:1): pvsef12 */
+/*
+ * P72.CA[46].pvsef12 (RW bits 1:1): report a change in the audio InfoFrame: number of channels (CC)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF12_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF12_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF12_MASK      0x02u
@@ -21982,7 +22705,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF12_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF12_KEEP      0xFDu
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF12_FIXED     0x00u
-/* P72.CA[46].pvsef8 (RW bits 0:0): pvsef8 */
+/* P72.CA[46].pvsef8 (RW bits 0:0): report a change in an AVI InfoFrame: bars around the picture */
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF8_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR1_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF8_INDEX     HDMIRX_PORT3_P_PKT_VAR1_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR1_PVSEF8_MASK      0x01u
@@ -21999,13 +22722,13 @@
 #define HDMIRX_PORT3_P_PKT_VAR2_NOWR_MASK   0xF0u
 #define HDMIRX_PORT3_P_PKT_VAR2_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_VAR2_FIXED       0x00u
-/* P72.CA[47].hdmi_ca47_dummy_msb (RO bits 7:4): hdmi_ca47_dummy_msb */
+/* P72.CA[47].hdmi_ca47_dummy_msb (RO bits 7:4): spare bits: no function known */
 #define HDMIRX_PORT3_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_INDEX     HDMIRX_PORT3_P_PKT_VAR2_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_MASK      0xF0u
 #define HDMIRX_PORT3_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_SHIFT     4
 #define HDMIRX_PORT3_P_PKT_VAR2_HDMI_CA47_DUMMY_MSB_WIDTH     4
-/* P72.CA[47].pvsef22 (RW bits 3:3): pvsef22 */
+/* P72.CA[47].pvsef22 (RW bits 3:3): report a change in the MPEG InfoFrame: picture kind (MF) */
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF22_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF22_INDEX     HDMIRX_PORT3_P_PKT_VAR2_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF22_MASK      0x08u
@@ -22014,7 +22737,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF22_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF22_KEEP      0x07u
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF22_FIXED     0x00u
-/* P72.CA[47].pvsef21 (RW bits 2:2): pvsef21 */
+/* P72.CA[47].pvsef21 (RW bits 2:2): report a change in the MPEG InfoFrame: repeated field (FR) */
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF21_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF21_INDEX     HDMIRX_PORT3_P_PKT_VAR2_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF21_MASK      0x04u
@@ -22023,7 +22746,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF21_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF21_KEEP      0x0Bu
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF21_FIXED     0x00u
-/* P72.CA[47].pvsef20 (RW bits 1:1): pvsef20 */
+/* P72.CA[47].pvsef20 (RW bits 1:1): report a change in the MPEG InfoFrame: bit rate (MB) */
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF20_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF20_INDEX     HDMIRX_PORT3_P_PKT_VAR2_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF20_MASK      0x02u
@@ -22032,7 +22755,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF20_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF20_KEEP      0x0Du
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF20_FIXED     0x00u
-/* P72.CA[47].pvsef19 (RW bits 0:0): pvsef19 */
+/* P72.CA[47].pvsef19 (RW bits 0:0): report a change in the recording code packets (ISRC) */
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF19_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR2_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF19_INDEX     HDMIRX_PORT3_P_PKT_VAR2_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR2_PVSEF19_MASK      0x01u
@@ -22132,7 +22855,10 @@
 #define HDMIRX_PORT3_P_CSC_AUTO_CSAM_WR_OK     1
 #define HDMIRX_PORT3_P_CSC_AUTO_CSAM_KEEP      0xBCu
 #define HDMIRX_PORT3_P_CSC_AUTO_CSAM_FIXED     0x00u
-/* P72.CA[51].csc (RW4 bits 5:3): csc */
+/*
+ * P72.CA[51].csc (RW4 bits 5:3): pixel format: 0 = RGB, 1 = YCbCr 4:2:2, 2 = 4:4:4, 3 = 4:2:0;
+ * read-only while the chip takes it from the AVI InfoFrame
+ */
 #define HDMIRX_PORT3_P_CSC_AUTO_CSC_PORT_ADDR HDMIRX_PORT3_P_CSC_AUTO_PORT_ADDR
 #define HDMIRX_PORT3_P_CSC_AUTO_CSC_INDEX     HDMIRX_PORT3_P_CSC_AUTO_INDEX
 #define HDMIRX_PORT3_P_CSC_AUTO_CSC_MASK      0x38u
@@ -22324,7 +23050,10 @@
 #define HDMIRX_PORT3_P_AUDIO_DET_AUDIO_FREQ_DETECT_WR_OK     1
 #define HDMIRX_PORT3_P_AUDIO_DET_AUDIO_FREQ_DETECT_KEEP      0x7Cu
 #define HDMIRX_PORT3_P_AUDIO_DET_AUDIO_FREQ_DETECT_FIXED     0x00u
-/* P72.CA[8A].auto_load_scode (RW bit 6): auto_load_scode */
+/*
+ * P72.CA[8A].auto_load_scode (RW bit 6): the detector loads the clock codes S and D of the rate by
+ * itself; taken over with CA[10] bit 4
+ */
 #define HDMIRX_PORT3_P_AUDIO_DET_AUTO_LOAD_SCODE_PORT_ADDR HDMIRX_PORT3_P_AUDIO_DET_PORT_ADDR
 #define HDMIRX_PORT3_P_AUDIO_DET_AUTO_LOAD_SCODE_INDEX     HDMIRX_PORT3_P_AUDIO_DET_INDEX
 #define HDMIRX_PORT3_P_AUDIO_DET_AUTO_LOAD_SCODE_MASK      0x40u
@@ -22397,25 +23126,27 @@
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_NOWR_MASK   0xFFu
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_FIXED       0x00u
-/* P72.CA[A9].chg_gmt_cgsn (RO bit 7): chg_gmt_cgsn */
+/* P72.CA[A9].chg_gmt_cgsn (RO bit 7): the gamut packets have changed: number of the gamut in use */
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_INDEX     HDMIRX_PORT3_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_MASK      0x80u
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_SHIFT     7
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_CGSN_WIDTH     1
-/* P72.CA[A9].chg_gmt_psc (RO bit 6): chg_gmt_psc */
+/*
+ * P72.CA[A9].chg_gmt_psc (RO bit 6): the gamut packets have changed: place of the packet in its row
+ */
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_PSC_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_PSC_INDEX     HDMIRX_PORT3_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_PSC_MASK      0x40u
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_PSC_SHIFT     6
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_PSC_WIDTH     1
-/* P72.CA[A9].chg_gmt_nocmt (RO bit 5): chg_gmt_nocmt */
+/* P72.CA[A9].chg_gmt_nocmt (RO bit 5): the gamut packets have changed: no gamut data now */
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_INDEX     HDMIRX_PORT3_P_PKT_VAR_FLAGS_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_MASK      0x20u
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_SHIFT     5
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_CHG_GMT_NOCMT_WIDTH     1
-/* P72.CA[A9].hdmi_caa9_dummy_lsb (RO bits 4:0): hdmi_caa9_dummy_lsb */
+/* P72.CA[A9].hdmi_caa9_dummy_lsb (RO bits 4:0): spare bits: no function known */
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_HDMI_CAA9_DUMMY_LSB_PORT_ADDR \
 	HDMIRX_PORT3_P_PKT_VAR_FLAGS_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR_FLAGS_HDMI_CAA9_DUMMY_LSB_INDEX HDMIRX_PORT3_P_PKT_VAR_FLAGS_INDEX
@@ -22430,7 +23161,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_P_PKT_VAR3_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_VAR3_FIXED       0x00u
-/* P72.CA[AA].chg_avi_enc_en (RW bit 7): chg_avi_enc_en */
+/*
+ * P72.CA[AA].chg_avi_enc_en (RW bit 7): report a change in an AVI InfoFrame: extended colorimetry
+ * (EC)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ENC_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ENC_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ENC_EN_MASK      0x80u
@@ -22439,7 +23173,9 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ENC_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ENC_EN_KEEP      0x7Fu
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ENC_EN_FIXED     0x00u
-/* P72.CA[AA].chg_avi_itc_en (RW bit 6): chg_avi_itc_en */
+/*
+ * P72.CA[AA].chg_avi_itc_en (RW bit 6): report a change in an AVI InfoFrame: content kind (ITC, CN)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ITC_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ITC_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ITC_EN_MASK      0x40u
@@ -22448,7 +23184,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ITC_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ITC_EN_KEEP      0xBFu
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_ITC_EN_FIXED     0x00u
-/* P72.CA[AA].chg_avi_q_en (RW bit 5): chg_avi_q_en */
+/*
+ * P72.CA[AA].chg_avi_q_en (RW bit 5): report a change in an AVI InfoFrame: quantization range (Q,
+ * YQ)
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_Q_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_Q_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_Q_EN_MASK      0x20u
@@ -22457,7 +23196,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_Q_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_Q_EN_KEEP      0xDFu
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_AVI_Q_EN_FIXED     0x00u
-/* P72.CA[AA].chg_vsc_video_en (RW bit 4): chg_vsc_video_en */
+/*
+ * P72.CA[AA].chg_vsc_video_en (RW bit 4): report a change in the HDMI vendor InfoFrame: video
+ * format
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIDEO_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIDEO_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIDEO_EN_MASK      0x10u
@@ -22466,7 +23208,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIDEO_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIDEO_EN_KEEP      0xEFu
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIDEO_EN_FIXED     0x00u
-/* P72.CA[AA].chg_vsc_vic_en (RW bit 3): chg_vsc_vic_en */
+/*
+ * P72.CA[AA].chg_vsc_vic_en (RW bit 3): report a change in the HDMI vendor InfoFrame: its picture
+ * code or 3D layout
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIC_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIC_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIC_EN_MASK      0x08u
@@ -22475,7 +23220,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIC_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIC_EN_KEEP      0xF7u
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_VSC_VIC_EN_FIXED     0x00u
-/* P72.CA[AA].chg_gmt_gmt_en (RW bit 2): chg_gmt_gmt_en */
+/*
+ * P72.CA[AA].chg_gmt_gmt_en (RW bit 2): report a change in the gamut packets: number of the gamut
+ * they belong to
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GMT_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GMT_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GMT_EN_MASK      0x04u
@@ -22484,7 +23232,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GMT_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GMT_EN_KEEP      0xFBu
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GMT_EN_FIXED     0x00u
-/* P72.CA[AA].chg_gmt_gbd_en (RW bit 1): chg_gmt_gbd_en */
+/* P72.CA[AA].chg_gmt_gbd_en (RW bit 1): report a change in the gamut packets: profile */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GBD_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GBD_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GBD_EN_MASK      0x02u
@@ -22493,7 +23241,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GBD_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GBD_EN_KEEP      0xFDu
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_GBD_EN_FIXED     0x00u
-/* P72.CA[AA].chg_gmt_nexf_en (RW bit 0): chg_gmt_nexf_en */
+/*
+ * P72.CA[AA].chg_gmt_nexf_en (RW bit 0): report a change in the gamut packets: takes effect with
+ * the next field
+ */
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_NEXF_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR3_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_NEXF_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR3_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR3_CHG_GMT_NEXF_EN_MASK      0x01u
@@ -22510,7 +23261,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR4_NOWR_MASK   0x1Fu
 #define HDMIRX_PORT3_P_PKT_VAR4_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_PKT_VAR4_FIXED       0x00u
-/* P72.CA[AB].chg_gmt_cgsn_en (RW bit 7): chg_gmt_cgsn_en */
+/*
+ * P72.CA[AB].chg_gmt_cgsn_en (RW bit 7): report a change in the gamut packets: number of the gamut
+ * in use
+ */
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_CGSN_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_CGSN_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR4_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_CGSN_EN_MASK      0x80u
@@ -22519,7 +23273,10 @@
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_CGSN_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_CGSN_EN_KEEP      0x60u
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_CGSN_EN_FIXED     0x00u
-/* P72.CA[AB].chg_gmt_psc_en (RW bit 6): chg_gmt_psc_en */
+/*
+ * P72.CA[AB].chg_gmt_psc_en (RW bit 6): report a change in the gamut packets: place of the packet
+ * in its row
+ */
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_PSC_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_PSC_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR4_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_PSC_EN_MASK      0x40u
@@ -22528,7 +23285,9 @@
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_PSC_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_PSC_EN_KEEP      0xA0u
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_PSC_EN_FIXED     0x00u
-/* P72.CA[AB].chg_gmt_nocmt_en (RW bit 5): chg_gmt_nocmt_en */
+/*
+ * P72.CA[AB].chg_gmt_nocmt_en (RW bit 5): report a change in the gamut packets: no gamut data now
+ */
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_NOCMT_EN_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_NOCMT_EN_INDEX     HDMIRX_PORT3_P_PKT_VAR4_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_NOCMT_EN_MASK      0x20u
@@ -22537,7 +23296,7 @@
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_NOCMT_EN_WR_OK     1
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_NOCMT_EN_KEEP      0xC0u
 #define HDMIRX_PORT3_P_PKT_VAR4_CHG_GMT_NOCMT_EN_FIXED     0x00u
-/* P72.CA[AB].hdmi_caab_dummy_lsb (RO bits 4:0): hdmi_caab_dummy_lsb */
+/* P72.CA[AB].hdmi_caab_dummy_lsb (RO bits 4:0): spare bits: no function known */
 #define HDMIRX_PORT3_P_PKT_VAR4_HDMI_CAAB_DUMMY_LSB_PORT_ADDR HDMIRX_PORT3_P_PKT_VAR4_PORT_ADDR
 #define HDMIRX_PORT3_P_PKT_VAR4_HDMI_CAAB_DUMMY_LSB_INDEX     HDMIRX_PORT3_P_PKT_VAR4_INDEX
 #define HDMIRX_PORT3_P_PKT_VAR4_HDMI_CAAB_DUMMY_LSB_MASK      0x1Fu
@@ -22551,7 +23310,7 @@
 #define HDMIRX_PORT3_P_BED_MODE_NOWR_MASK   0xC0u
 #define HDMIRX_PORT3_P_BED_MODE_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_BED_MODE_FIXED       0x00u
-/* P72.CA[AF].rsv7_6 (RSV bits 7:6): Reserved */
+/* P72.CA[AF].rsv7_6 (RSV bits 7:6): reserved */
 #define HDMIRX_PORT3_P_BED_MODE_RSV7_6_PORT_ADDR HDMIRX_PORT3_P_BED_MODE_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_MODE_RSV7_6_INDEX     HDMIRX_PORT3_P_BED_MODE_INDEX
 #define HDMIRX_PORT3_P_BED_MODE_RSV7_6_MASK      0xC0u
@@ -22571,7 +23330,10 @@
 #define HDMIRX_PORT3_P_BED_MODE_BED_DBUF_RD_EN_FIXED     0x00u
 #define HDMIRX_PORT3_P_BED_MODE_BED_DBUF_RD_EN_OFF       0x00u
 #define HDMIRX_PORT3_P_BED_MODE_BED_DBUF_RD_EN_ON        0x20u
-/* P72.CA[AF].coef_update_en (RW4 bit 4): coef_update_en */
+/*
+ * P72.CA[AF].coef_update_en (RW4 bit 4): result of the bit error detection ignored while the
+ * equalizer's taps are changed
+ */
 #define HDMIRX_PORT3_P_BED_MODE_COEF_UPDATE_EN_PORT_ADDR HDMIRX_PORT3_P_BED_MODE_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_MODE_COEF_UPDATE_EN_INDEX     HDMIRX_PORT3_P_BED_MODE_INDEX
 #define HDMIRX_PORT3_P_BED_MODE_COEF_UPDATE_EN_MASK      0x10u
@@ -22591,7 +23353,7 @@
 #define HDMIRX_PORT3_P_BED_MODE_BED_EN_FIXED     0x00u
 #define HDMIRX_PORT3_P_BED_MODE_BED_EN_OFF       0x00u
 #define HDMIRX_PORT3_P_BED_MODE_BED_EN_ON        0x08u
-/* P72.CA[AF].af_dummy_bit2 (RW bit 2): af_dummy_bit2 */
+/* P72.CA[AF].af_dummy_bit2 (RW bit 2): spare bit: no function known */
 #define HDMIRX_PORT3_P_BED_MODE_AF_DUMMY_BIT2_PORT_ADDR HDMIRX_PORT3_P_BED_MODE_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_MODE_AF_DUMMY_BIT2_INDEX     HDMIRX_PORT3_P_BED_MODE_INDEX
 #define HDMIRX_PORT3_P_BED_MODE_AF_DUMMY_BIT2_MASK      0x04u
@@ -22621,7 +23383,7 @@
 #define HDMIRX_PORT3_P_BED_LINES_NOWR_MASK   0xFFu
 #define HDMIRX_PORT3_P_BED_LINES_W1C_MASK    0x00u
 #define HDMIRX_PORT3_P_BED_LINES_FIXED       0x00u
-/* P72.CA[B1].rsv7_6 (RSV bits 7:6): Reserved */
+/* P72.CA[B1].rsv7_6 (RSV bits 7:6): reserved */
 #define HDMIRX_PORT3_P_BED_LINES_RSV7_6_PORT_ADDR HDMIRX_PORT3_P_BED_LINES_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_LINES_RSV7_6_INDEX     HDMIRX_PORT3_P_BED_LINES_INDEX
 #define HDMIRX_PORT3_P_BED_LINES_RSV7_6_MASK      0xC0u
@@ -22660,7 +23422,7 @@
 #define HDMIRX_PORT3_P_BED_CTRL_BED_CNT_PERIOD_X2        0x40u
 #define HDMIRX_PORT3_P_BED_CTRL_BED_CNT_PERIOD_X4        0x80u
 #define HDMIRX_PORT3_P_BED_CTRL_BED_CNT_PERIOD_X8        0xC0u
-/* P72.CA[B5].b5_dummy_bit54 (RW bits 5:4): b5_dummy_bit54 */
+/* P72.CA[B5].b5_dummy_bit54 (RW bits 5:4): spare bits: no function known */
 #define HDMIRX_PORT3_P_BED_CTRL_B5_DUMMY_BIT54_PORT_ADDR HDMIRX_PORT3_P_BED_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_CTRL_B5_DUMMY_BIT54_INDEX     HDMIRX_PORT3_P_BED_CTRL_INDEX
 #define HDMIRX_PORT3_P_BED_CTRL_B5_DUMMY_BIT54_MASK      0x30u
@@ -22669,7 +23431,7 @@
 #define HDMIRX_PORT3_P_BED_CTRL_B5_DUMMY_BIT54_WR_OK     1
 #define HDMIRX_PORT3_P_BED_CTRL_B5_DUMMY_BIT54_KEEP      0xCFu
 #define HDMIRX_PORT3_P_BED_CTRL_B5_DUMMY_BIT54_FIXED     0x00u
-/* P72.CA[B5].hmdi_rsvirq_en (RW bits 3:0): hmdi_rsvirq_en */
+/* P72.CA[B5].hmdi_rsvirq_en (RW bits 3:0): spare bits: no function known */
 #define HDMIRX_PORT3_P_BED_CTRL_HMDI_RSVIRQ_EN_PORT_ADDR HDMIRX_PORT3_P_BED_CTRL_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_CTRL_HMDI_RSVIRQ_EN_INDEX     HDMIRX_PORT3_P_BED_CTRL_INDEX
 #define HDMIRX_PORT3_P_BED_CTRL_HMDI_RSVIRQ_EN_MASK      0x0Fu
@@ -22704,7 +23466,10 @@
 #define HDMIRX_PORT3_P_BED_IRQ_W1C_MASK    0xC0u
 #define HDMIRX_PORT3_P_BED_IRQ_FIXED       0x00u
 #define HDMIRX_PORT3_P_BED_IRQ_ACKRB_OK    1
-/* P72.CA[B8].data_err_irq_flag (W1C bit 7): data_err_irq_flag */
+/*
+ * P72.CA[B8].data_err_irq_flag (W1C bit 7): more bit errors in the video and data periods than its
+ * bound (write 1 clears)
+ */
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_FLAG_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_FLAG_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_FLAG_MASK      0x80u
@@ -22714,7 +23479,10 @@
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_FLAG_KEEP      0x3Fu
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_FLAG_FIXED     0x00u
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_FLAG_CLEAR     0x80u
-/* P72.CA[B8].acc_err_irq_flag (W1C bit 6): acc_err_irq_flag */
+/*
+ * P72.CA[B8].acc_err_irq_flag (W1C bit 6): more lines with bit errors in one frame than its bound
+ * (write 1 clears)
+ */
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_FLAG_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_FLAG_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_FLAG_MASK      0x40u
@@ -22724,7 +23492,7 @@
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_FLAG_KEEP      0x3Fu
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_FLAG_FIXED     0x00u
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_FLAG_CLEAR     0x40u
-/* P72.CA[B8].data_err_irq_en (RW bit 5): data_err_irq_en */
+/* P72.CA[B8].data_err_irq_en (RW bit 5): interrupt on data_err_irq_flag */
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_EN_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_EN_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_EN_MASK      0x20u
@@ -22733,7 +23501,7 @@
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_EN_WR_OK     1
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_EN_KEEP      0x1Fu
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_IRQ_EN_FIXED     0x00u
-/* P72.CA[B8].acc_err_irq_en (RW bit 4): acc_err_irq_en */
+/* P72.CA[B8].acc_err_irq_en (RW bit 4): interrupt on acc_err_irq_flag */
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_EN_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_EN_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_EN_MASK      0x10u
@@ -22742,7 +23510,7 @@
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_EN_WR_OK     1
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_EN_KEEP      0x2Fu
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_IRQ_EN_FIXED     0x00u
-/* P72.CA[B8].b8_dummy_bit32 (RW bits 3:2): b8_dummy_bit32 */
+/* P72.CA[B8].b8_dummy_bit32 (RW bits 3:2): spare bits: no function known */
 #define HDMIRX_PORT3_P_BED_IRQ_B8_DUMMY_BIT32_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_B8_DUMMY_BIT32_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_B8_DUMMY_BIT32_MASK      0x0Cu
@@ -22751,7 +23519,7 @@
 #define HDMIRX_PORT3_P_BED_IRQ_B8_DUMMY_BIT32_WR_OK     1
 #define HDMIRX_PORT3_P_BED_IRQ_B8_DUMMY_BIT32_KEEP      0x33u
 #define HDMIRX_PORT3_P_BED_IRQ_B8_DUMMY_BIT32_FIXED     0x00u
-/* P72.CA[B8].data_err_wd_en (RW bit 1): data_err_wd_en */
+/* P72.CA[B8].data_err_wd_en (RW bit 1): data_err_irq_flag trips the video watchdog */
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_WD_EN_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_WD_EN_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_WD_EN_MASK      0x02u
@@ -22760,7 +23528,7 @@
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_WD_EN_WR_OK     1
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_WD_EN_KEEP      0x3Du
 #define HDMIRX_PORT3_P_BED_IRQ_DATA_ERR_WD_EN_FIXED     0x00u
-/* P72.CA[B8].acc_err_wd_en (RW bit 0): acc_err_wd_en */
+/* P72.CA[B8].acc_err_wd_en (RW bit 0): acc_err_irq_flag trips the video watchdog */
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_WD_EN_PORT_ADDR HDMIRX_PORT3_P_BED_IRQ_PORT_ADDR
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_WD_EN_INDEX     HDMIRX_PORT3_P_BED_IRQ_INDEX
 #define HDMIRX_PORT3_P_BED_IRQ_ACC_ERR_WD_EN_MASK      0x01u
@@ -22777,7 +23545,7 @@
 #define HDMIRX_PORT3_STATUS_W1C_MASK    0xAEu
 #define HDMIRX_PORT3_STATUS_FIXED       0x00u
 #define HDMIRX_PORT3_STATUS_ACKRB_OK    1
-/* P72.CB.avmute_bg (W1C bit 7): avmute_bg */
+/* P72.CB.avmute_bg (W1C bit 7): AV mute background flag (W1C) */
 #define HDMIRX_PORT3_STATUS_AVMUTE_BG_REG    HDMIRX_PORT3_STATUS_REG
 #define HDMIRX_PORT3_STATUS_AVMUTE_BG_MASK   0x80u
 #define HDMIRX_PORT3_STATUS_AVMUTE_BG_SHIFT  7
@@ -22786,7 +23554,7 @@
 #define HDMIRX_PORT3_STATUS_AVMUTE_BG_KEEP   0x00u
 #define HDMIRX_PORT3_STATUS_AVMUTE_BG_FIXED  0x00u
 #define HDMIRX_PORT3_STATUS_AVMUTE_BG_CLEAR  0x80u
-/* P72.CB.avmute (RO bit 6): avmute */
+/* P72.CB.avmute (RO bit 6): AV mute set by the source General Control Packet */
 #define HDMIRX_PORT3_STATUS_AVMUTE_REG   HDMIRX_PORT3_STATUS_REG
 #define HDMIRX_PORT3_STATUS_AVMUTE_MASK  0x40u
 #define HDMIRX_PORT3_STATUS_AVMUTE_SHIFT 6
@@ -22805,7 +23573,10 @@
 #define HDMIRX_PORT3_STATUS_SPDIFTYPE_MASK  0x10u
 #define HDMIRX_PORT3_STATUS_SPDIFTYPE_SHIFT 4
 #define HDMIRX_PORT3_STATUS_SPDIFTYPE_WIDTH 1
-/* P72.CB.pllsts (W1C bit 3): pllsts */
+/*
+ * P72.CB.pllsts (W1C bit 3): the audio PLL was without lock on older chips; always 0 here, also
+ * with the PLL off
+ */
 #define HDMIRX_PORT3_STATUS_PLLSTS_REG    HDMIRX_PORT3_STATUS_REG
 #define HDMIRX_PORT3_STATUS_PLLSTS_MASK   0x08u
 #define HDMIRX_PORT3_STATUS_PLLSTS_SHIFT  3
@@ -22832,7 +23603,7 @@
 #define HDMIRX_PORT3_STATUS_AFIFOUF_KEEP   0x00u
 #define HDMIRX_PORT3_STATUS_AFIFOUF_FIXED  0x00u
 #define HDMIRX_PORT3_STATUS_AFIFOUF_CLEAR  0x02u
-/* P72.CB.hdmi (RO bit 0): hdmi */
+/* P72.CB.hdmi (RO bit 0): 1 = HDMI (data islands seen), 0 = DVI */
 #define HDMIRX_PORT3_STATUS_HDMI_REG   HDMIRX_PORT3_STATUS_REG
 #define HDMIRX_PORT3_STATUS_HDMI_MASK  0x01u
 #define HDMIRX_PORT3_STATUS_HDMI_SHIFT 0
@@ -22850,7 +23621,9 @@
 #define HDMIRX_PORT3_PKT_SEEN_NPS_MASK  0x80u
 #define HDMIRX_PORT3_PKT_SEEN_NPS_SHIFT 7
 #define HDMIRX_PORT3_PKT_SEEN_NPS_WIDTH 1
-/* P72.CC.pis (W1C bits 6:5): pis */
+/*
+ * P72.CC.pis (W1C bits 6:5): a packet of slot 1 (bit 6) or slot 0 (bit 5) has come (write 1 clears)
+ */
 #define HDMIRX_PORT3_PKT_SEEN_PIS_REG    HDMIRX_PORT3_PKT_SEEN_REG
 #define HDMIRX_PORT3_PKT_SEEN_PIS_MASK   0x60u
 #define HDMIRX_PORT3_PKT_SEEN_PIS_SHIFT  5
@@ -22880,7 +23653,7 @@
 #define HDMIRX_PORT3_PKT_ADDR_NOWR_MASK   0x00u
 #define HDMIRX_PORT3_PKT_ADDR_W1C_MASK    0x00u
 #define HDMIRX_PORT3_PKT_ADDR_FIXED       0x00u
-/* P72.CD.apss (RW bits 7:0): apss */
+/* P72.CD.apss (RW bits 7:0): address in the packet memory that the data port reads */
 #define HDMIRX_PORT3_PKT_ADDR_APSS_REG   HDMIRX_PORT3_PKT_ADDR_REG
 #define HDMIRX_PORT3_PKT_ADDR_APSS_MASK  0xFFu
 #define HDMIRX_PORT3_PKT_ADDR_APSS_SHIFT 0
@@ -22932,7 +23705,7 @@
 #define HDMIRX_PORT3_DET_CLK_CTRL_CLK_EN_WR_OK 1
 #define HDMIRX_PORT3_DET_CLK_CTRL_CLK_EN_KEEP  0x7Fu
 #define HDMIRX_PORT3_DET_CLK_CTRL_CLK_EN_FIXED 0x00u
-/* P72.E1.spare6 (RW bit 6): spare6 */
+/* P72.E1.spare6 (RW bit 6): spare bit: no function known */
 #define HDMIRX_PORT3_DET_CLK_CTRL_SPARE6_REG   HDMIRX_PORT3_DET_CLK_CTRL_REG
 #define HDMIRX_PORT3_DET_CLK_CTRL_SPARE6_MASK  0x40u
 #define HDMIRX_PORT3_DET_CLK_CTRL_SPARE6_SHIFT 6
@@ -22948,7 +23721,7 @@
 #define HDMIRX_PORT3_DET_CLK_CTRL_REF_SEL_WR_OK 1
 #define HDMIRX_PORT3_DET_CLK_CTRL_REF_SEL_KEEP  0xDFu
 #define HDMIRX_PORT3_DET_CLK_CTRL_REF_SEL_FIXED 0x00u
-/* P72.E1.spare4_0 (RW bits 4:0): spare4_0 */
+/* P72.E1.spare4_0 (RW bits 4:0): spare bits: no function known */
 #define HDMIRX_PORT3_DET_CLK_CTRL_SPARE4_0_REG   HDMIRX_PORT3_DET_CLK_CTRL_REG
 #define HDMIRX_PORT3_DET_CLK_CTRL_SPARE4_0_MASK  0x1Fu
 #define HDMIRX_PORT3_DET_CLK_CTRL_SPARE4_0_SHIFT 0
@@ -23046,7 +23819,7 @@
 #define HDMIRX_PORT3_DET_TOLERANCE_CLK_DIV_WR_OK 1
 #define HDMIRX_PORT3_DET_TOLERANCE_CLK_DIV_KEEP  0x87u
 #define HDMIRX_PORT3_DET_TOLERANCE_CLK_DIV_FIXED 0x00u
-/* P72.E7.rsv5_3 (RSV bits 5:3): Reserved */
+/* P72.E7.rsv5_3 (RSV bits 5:3): reserved */
 #define HDMIRX_PORT3_DET_TOLERANCE_RSV5_3_REG   HDMIRX_PORT3_DET_TOLERANCE_REG
 #define HDMIRX_PORT3_DET_TOLERANCE_RSV5_3_MASK  0x38u
 #define HDMIRX_PORT3_DET_TOLERANCE_RSV5_3_SHIFT 3
@@ -23250,7 +24023,7 @@
 #define RXPHY_READY_CLK_NOWR_MASK   0x3Cu
 #define RXPHY_READY_CLK_W1C_MASK    0x00u
 #define RXPHY_READY_CLK_FIXED       0x00u
-/* P7A.0E.spare7 (RW bit 7): spare7 */
+/* P7A.0E.spare7 (RW bit 7): spare bit: no function known */
 #define RXPHY_READY_CLK_SPARE7_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_SPARE7_MASK  0x80u
 #define RXPHY_READY_CLK_SPARE7_SHIFT 7
@@ -23258,7 +24031,7 @@
 #define RXPHY_READY_CLK_SPARE7_WR_OK 1
 #define RXPHY_READY_CLK_SPARE7_KEEP  0x43u
 #define RXPHY_READY_CLK_SPARE7_FIXED 0x00u
-/* P7A.0E.spare6 (RW bit 6): spare6 */
+/* P7A.0E.spare6 (RW bit 6): spare bit: no function known */
 #define RXPHY_READY_CLK_SPARE6_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_SPARE6_MASK  0x40u
 #define RXPHY_READY_CLK_SPARE6_SHIFT 6
@@ -23266,22 +24039,25 @@
 #define RXPHY_READY_CLK_SPARE6_WR_OK 1
 #define RXPHY_READY_CLK_SPARE6_KEEP  0x83u
 #define RXPHY_READY_CLK_SPARE6_FIXED 0x00u
-/* P7A.0E.wdg_rst_flag (RO bit 5): wdg_rst_flag */
+/* P7A.0E.wdg_rst_flag (RO bit 5): watchdog of the receiver's PLL has reset it (write 1 clears) */
 #define RXPHY_READY_CLK_WDG_RST_FLAG_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_WDG_RST_FLAG_MASK  0x20u
 #define RXPHY_READY_CLK_WDG_RST_FLAG_SHIFT 5
 #define RXPHY_READY_CLK_WDG_RST_FLAG_WIDTH 1
-/* P7A.0E.clk_ready (RO bit 4): clk_ready */
+/* P7A.0E.clk_ready (RO bit 4): CMU clock ready (read only) */
 #define RXPHY_READY_CLK_CLK_READY_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_CLK_READY_MASK  0x10u
 #define RXPHY_READY_CLK_CLK_READY_SHIFT 4
 #define RXPHY_READY_CLK_CLK_READY_WIDTH 1
-/* P7A.0E.rsv3_2 (RSV bits 3:2): Reserved */
+/* P7A.0E.rsv3_2 (RSV bits 3:2): reserved */
 #define RXPHY_READY_CLK_RSV3_2_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_RSV3_2_MASK  0x0Cu
 #define RXPHY_READY_CLK_RSV3_2_SHIFT 2
 #define RXPHY_READY_CLK_RSV3_2_WIDTH 2
-/* P7A.0E.clk_ready_manual (RW bit 1): clk_ready_manual */
+/*
+ * P7A.0E.clk_ready_manual (RW bit 1): clock ready: 1 = set by hand, the PLL's own signal is not
+ * used
+ */
 #define RXPHY_READY_CLK_CLK_READY_MANUAL_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_CLK_READY_MANUAL_MASK  0x02u
 #define RXPHY_READY_CLK_CLK_READY_MANUAL_SHIFT 1
@@ -23289,7 +24065,7 @@
 #define RXPHY_READY_CLK_CLK_READY_MANUAL_WR_OK 1
 #define RXPHY_READY_CLK_CLK_READY_MANUAL_KEEP  0xC1u
 #define RXPHY_READY_CLK_CLK_READY_MANUAL_FIXED 0x00u
-/* P7A.0E.clk_out_manual (RW bit 0): clk_out_manual */
+/* P7A.0E.clk_out_manual (RW bit 0): clock output by hand, used with clk_ready_manual = 1: 1 = on */
 #define RXPHY_READY_CLK_CLK_OUT_MANUAL_REG   RXPHY_READY_CLK_REG
 #define RXPHY_READY_CLK_CLK_OUT_MANUAL_MASK  0x01u
 #define RXPHY_READY_CLK_CLK_OUT_MANUAL_SHIFT 0
@@ -23304,7 +24080,7 @@
 #define RXPHY_CMU_WDG_NOWR_MASK   0x00u
 #define RXPHY_CMU_WDG_W1C_MASK    0x00u
 #define RXPHY_CMU_WDG_FIXED       0x00u
-/* P7A.0F.rst_width (RW bits 7:6): rst_width */
+/* P7A.0F.rst_width (RW bits 7:6): length of the reset the watchdog gives, in reference clocks */
 #define RXPHY_CMU_WDG_RST_WIDTH_REG   RXPHY_CMU_WDG_REG
 #define RXPHY_CMU_WDG_RST_WIDTH_MASK  0xC0u
 #define RXPHY_CMU_WDG_RST_WIDTH_SHIFT 6
@@ -23312,7 +24088,7 @@
 #define RXPHY_CMU_WDG_RST_WIDTH_WR_OK 1
 #define RXPHY_CMU_WDG_RST_WIDTH_KEEP  0x3Fu
 #define RXPHY_CMU_WDG_RST_WIDTH_FIXED 0x00u
-/* P7A.0F.ready_time (RW bits 5:4): ready_time */
+/* P7A.0F.ready_time (RW bits 5:4): time until the PLL counts as ready, in reference clocks */
 #define RXPHY_CMU_WDG_READY_TIME_REG   RXPHY_CMU_WDG_REG
 #define RXPHY_CMU_WDG_READY_TIME_MASK  0x30u
 #define RXPHY_CMU_WDG_READY_TIME_SHIFT 4
@@ -23320,7 +24096,7 @@
 #define RXPHY_CMU_WDG_READY_TIME_WR_OK 1
 #define RXPHY_CMU_WDG_READY_TIME_KEEP  0xCFu
 #define RXPHY_CMU_WDG_READY_TIME_FIXED 0x00u
-/* P7A.0F.base_time (RW bits 3:1): base_time */
+/* P7A.0F.base_time (RW bits 3:1): how often the watchdog looks, in reference clocks */
 #define RXPHY_CMU_WDG_BASE_TIME_REG   RXPHY_CMU_WDG_REG
 #define RXPHY_CMU_WDG_BASE_TIME_MASK  0x0Eu
 #define RXPHY_CMU_WDG_BASE_TIME_SHIFT 1
@@ -23328,7 +24104,7 @@
 #define RXPHY_CMU_WDG_BASE_TIME_WR_OK 1
 #define RXPHY_CMU_WDG_BASE_TIME_KEEP  0xF1u
 #define RXPHY_CMU_WDG_BASE_TIME_FIXED 0x00u
-/* P7A.0F.en (RW bit 0): en */
+/* P7A.0F.en (RW bit 0): watchdog of the receiver's PLL on */
 #define RXPHY_CMU_WDG_EN_REG   RXPHY_CMU_WDG_REG
 #define RXPHY_CMU_WDG_EN_MASK  0x01u
 #define RXPHY_CMU_WDG_EN_SHIFT 0
@@ -23343,7 +24119,7 @@
 #define RXPHY_READY_EQ_NOWR_MASK   0x00u
 #define RXPHY_READY_EQ_W1C_MASK    0x00u
 #define RXPHY_READY_EQ_FIXED       0x00u
-/* P7A.10.ready_time (RW bits 7:2): ready_time */
+/* P7A.10.ready_time (RW bits 7:2): time until the equaliser enable is ready (auto mode) */
 #define RXPHY_READY_EQ_READY_TIME_REG   RXPHY_READY_EQ_REG
 #define RXPHY_READY_EQ_READY_TIME_MASK  0xFCu
 #define RXPHY_READY_EQ_READY_TIME_SHIFT 2
@@ -23351,7 +24127,7 @@
 #define RXPHY_READY_EQ_READY_TIME_WR_OK 1
 #define RXPHY_READY_EQ_READY_TIME_KEEP  0x03u
 #define RXPHY_READY_EQ_READY_TIME_FIXED 0x00u
-/* P7A.10.manual (RW bit 1): manual */
+/* P7A.10.manual (RW bit 1): 1 = manual equaliser enable */
 #define RXPHY_READY_EQ_MANUAL_REG   RXPHY_READY_EQ_REG
 #define RXPHY_READY_EQ_MANUAL_MASK  0x02u
 #define RXPHY_READY_EQ_MANUAL_SHIFT 1
@@ -23359,7 +24135,7 @@
 #define RXPHY_READY_EQ_MANUAL_WR_OK 1
 #define RXPHY_READY_EQ_MANUAL_KEEP  0xFDu
 #define RXPHY_READY_EQ_MANUAL_FIXED 0x00u
-/* P7A.10.manual_en (RW bit 0): manual_en */
+/* P7A.10.manual_en (RW bit 0): manual equaliser enable (pulse) */
 #define RXPHY_READY_EQ_MANUAL_EN_REG   RXPHY_READY_EQ_REG
 #define RXPHY_READY_EQ_MANUAL_EN_MASK  0x01u
 #define RXPHY_READY_EQ_MANUAL_EN_SHIFT 0
@@ -23374,7 +24150,7 @@
 #define RXPHY_READY_DATA_NOWR_MASK   0x00u
 #define RXPHY_READY_DATA_W1C_MASK    0x00u
 #define RXPHY_READY_DATA_FIXED       0x00u
-/* P7A.11.ready_time (RW bits 7:2): ready_time */
+/* P7A.11.ready_time (RW bits 7:2): time until the data counts as ready (auto mode) */
 #define RXPHY_READY_DATA_READY_TIME_REG   RXPHY_READY_DATA_REG
 #define RXPHY_READY_DATA_READY_TIME_MASK  0xFCu
 #define RXPHY_READY_DATA_READY_TIME_SHIFT 2
@@ -23382,7 +24158,7 @@
 #define RXPHY_READY_DATA_READY_TIME_WR_OK 1
 #define RXPHY_READY_DATA_READY_TIME_KEEP  0x03u
 #define RXPHY_READY_DATA_READY_TIME_FIXED 0x00u
-/* P7A.11.manual (RW bit 1): manual */
+/* P7A.11.manual (RW bit 1): 1 = manual data ready */
 #define RXPHY_READY_DATA_MANUAL_REG   RXPHY_READY_DATA_REG
 #define RXPHY_READY_DATA_MANUAL_MASK  0x02u
 #define RXPHY_READY_DATA_MANUAL_SHIFT 1
@@ -23390,7 +24166,7 @@
 #define RXPHY_READY_DATA_MANUAL_WR_OK 1
 #define RXPHY_READY_DATA_MANUAL_KEEP  0xFDu
 #define RXPHY_READY_DATA_MANUAL_FIXED 0x00u
-/* P7A.11.manual_en (RW bit 0): manual_en */
+/* P7A.11.manual_en (RW bit 0): manual data ready */
 #define RXPHY_READY_DATA_MANUAL_EN_REG   RXPHY_READY_DATA_REG
 #define RXPHY_READY_DATA_MANUAL_EN_MASK  0x01u
 #define RXPHY_READY_DATA_MANUAL_EN_SHIFT 0
@@ -23405,12 +24181,15 @@
 #define RXPHY_CDR_PATH_NOWR_MASK   0xE0u
 #define RXPHY_CDR_PATH_W1C_MASK    0x00u
 #define RXPHY_CDR_PATH_FIXED       0x00u
-/* P7A.12.rsv7_5 (RSV bits 7:5): Reserved */
+/* P7A.12.rsv7_5 (RSV bits 7:5): reserved */
 #define RXPHY_CDR_PATH_RSV7_5_REG   RXPHY_CDR_PATH_REG
 #define RXPHY_CDR_PATH_RSV7_5_MASK  0xE0u
 #define RXPHY_CDR_PATH_RSV7_5_SHIFT 5
 #define RXPHY_CDR_PATH_RSV7_5_WIDTH 3
-/* P7A.12.lane_wdg (RW bit 4): lane_wdg */
+/*
+ * P7A.12.lane_wdg (RW bit 4): equalizer ready signal from: 0 = the common watchdog, 1 = that of
+ * each lane
+ */
 #define RXPHY_CDR_PATH_LANE_WDG_REG   RXPHY_CDR_PATH_REG
 #define RXPHY_CDR_PATH_LANE_WDG_MASK  0x10u
 #define RXPHY_CDR_PATH_LANE_WDG_SHIFT 4
@@ -23418,7 +24197,10 @@
 #define RXPHY_CDR_PATH_LANE_WDG_WR_OK 1
 #define RXPHY_CDR_PATH_LANE_WDG_KEEP  0x0Fu
 #define RXPHY_CDR_PATH_LANE_WDG_FIXED 0x00u
-/* P7A.12.data_out_l0 (RW bit 3): data_out_l0 */
+/*
+ * P7A.12.data_out_l0 (RW bit 3): data output of lane 0 by hand, used with data_manual_l0 = 1: 1 =
+ * on
+ */
 #define RXPHY_CDR_PATH_DATA_OUT_L0_REG   RXPHY_CDR_PATH_REG
 #define RXPHY_CDR_PATH_DATA_OUT_L0_MASK  0x08u
 #define RXPHY_CDR_PATH_DATA_OUT_L0_SHIFT 3
@@ -23426,7 +24208,10 @@
 #define RXPHY_CDR_PATH_DATA_OUT_L0_WR_OK 1
 #define RXPHY_CDR_PATH_DATA_OUT_L0_KEEP  0x17u
 #define RXPHY_CDR_PATH_DATA_OUT_L0_FIXED 0x00u
-/* P7A.12.data_manual_l0 (RW bit 2): data_manual_l0 */
+/*
+ * P7A.12.data_manual_l0 (RW bit 2): data ready of lane 0: 1 = set by hand, the adaptation's own
+ * signal is not used
+ */
 #define RXPHY_CDR_PATH_DATA_MANUAL_L0_REG   RXPHY_CDR_PATH_REG
 #define RXPHY_CDR_PATH_DATA_MANUAL_L0_MASK  0x04u
 #define RXPHY_CDR_PATH_DATA_MANUAL_L0_SHIFT 2
@@ -23434,7 +24219,10 @@
 #define RXPHY_CDR_PATH_DATA_MANUAL_L0_WR_OK 1
 #define RXPHY_CDR_PATH_DATA_MANUAL_L0_KEEP  0x1Bu
 #define RXPHY_CDR_PATH_DATA_MANUAL_L0_FIXED 0x00u
-/* P7A.12.eq_out_l0 (RW bit 1): eq_out_l0 */
+/*
+ * P7A.12.eq_out_l0 (RW bit 1): equalizer output of lane 0 by hand, used with eq_manual_l0 = 1: 1 =
+ * on
+ */
 #define RXPHY_CDR_PATH_EQ_OUT_L0_REG   RXPHY_CDR_PATH_REG
 #define RXPHY_CDR_PATH_EQ_OUT_L0_MASK  0x02u
 #define RXPHY_CDR_PATH_EQ_OUT_L0_SHIFT 1
@@ -23442,7 +24230,7 @@
 #define RXPHY_CDR_PATH_EQ_OUT_L0_WR_OK 1
 #define RXPHY_CDR_PATH_EQ_OUT_L0_KEEP  0x1Du
 #define RXPHY_CDR_PATH_EQ_OUT_L0_FIXED 0x00u
-/* P7A.12.eq_manual_l0 (RW bit 0): eq_manual_l0 */
+/* P7A.12.eq_manual_l0 (RW bit 0): equalizer ready of lane 0: 1 = set by hand */
 #define RXPHY_CDR_PATH_EQ_MANUAL_L0_REG   RXPHY_CDR_PATH_REG
 #define RXPHY_CDR_PATH_EQ_MANUAL_L0_MASK  0x01u
 #define RXPHY_CDR_PATH_EQ_MANUAL_L0_SHIFT 0
@@ -23457,7 +24245,7 @@
 #define RXPHY_ANALOG_SPARE_NOWR_MASK   0x00u
 #define RXPHY_ANALOG_SPARE_W1C_MASK    0x00u
 #define RXPHY_ANALOG_SPARE_FIXED       0x00u
-/* P7A.13.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.13.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_ANALOG_SPARE_SPARE7_6_REG   RXPHY_ANALOG_SPARE_REG
 #define RXPHY_ANALOG_SPARE_SPARE7_6_MASK  0xC0u
 #define RXPHY_ANALOG_SPARE_SPARE7_6_SHIFT 6
@@ -23465,7 +24253,10 @@
 #define RXPHY_ANALOG_SPARE_SPARE7_6_WR_OK 1
 #define RXPHY_ANALOG_SPARE_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_ANALOG_SPARE_SPARE7_6_FIXED 0x00u
-/* P7A.13.fld_ref_alt (RW bit 5): fld_ref_alt */
+/*
+ * P7A.13.fld_ref_alt (RW bit 5): another reference for the frequency detector: 1 = a 75 MHz clock
+ * of the register bus
+ */
 #define RXPHY_ANALOG_SPARE_FLD_REF_ALT_REG   RXPHY_ANALOG_SPARE_REG
 #define RXPHY_ANALOG_SPARE_FLD_REF_ALT_MASK  0x20u
 #define RXPHY_ANALOG_SPARE_FLD_REF_ALT_SHIFT 5
@@ -23473,7 +24264,7 @@
 #define RXPHY_ANALOG_SPARE_FLD_REF_ALT_WR_OK 1
 #define RXPHY_ANALOG_SPARE_FLD_REF_ALT_KEEP  0xDFu
 #define RXPHY_ANALOG_SPARE_FLD_REF_ALT_FIXED 0x00u
-/* P7A.13.spare4_0 (RW bits 4:0): spare4_0 */
+/* P7A.13.spare4_0 (RW bits 4:0): spare bits: no function known */
 #define RXPHY_ANALOG_SPARE_SPARE4_0_REG   RXPHY_ANALOG_SPARE_REG
 #define RXPHY_ANALOG_SPARE_SPARE4_0_MASK  0x1Fu
 #define RXPHY_ANALOG_SPARE_SPARE4_0_SHIFT 0
@@ -23652,7 +24443,7 @@
 #define RXPHY_CMU_CTRL_ON_WR_OK 1
 #define RXPHY_CMU_CTRL_ON_KEEP  0x7Fu
 #define RXPHY_CMU_CTRL_ON_FIXED 0x00u
-/* P7A.1B.spare6 (RW bit 6): spare6 */
+/* P7A.1B.spare6 (RW bit 6): spare bit: no function known */
 #define RXPHY_CMU_CTRL_SPARE6_REG   RXPHY_CMU_CTRL_REG
 #define RXPHY_CMU_CTRL_SPARE6_MASK  0x40u
 #define RXPHY_CMU_CTRL_SPARE6_SHIFT 6
@@ -23692,7 +24483,7 @@
 #define RXPHY_CMU_CTRL_CK_BUF_SEL_WR_OK 1
 #define RXPHY_CMU_CTRL_CK_BUF_SEL_KEEP  0xFBu
 #define RXPHY_CMU_CTRL_CK_BUF_SEL_FIXED 0x00u
-/* P7A.1B.spare1 (RW bit 1): spare1 */
+/* P7A.1B.spare1 (RW bit 1): spare bit: no function known */
 #define RXPHY_CMU_CTRL_SPARE1_REG   RXPHY_CMU_CTRL_REG
 #define RXPHY_CMU_CTRL_SPARE1_MASK  0x02u
 #define RXPHY_CMU_CTRL_SPARE1_SHIFT 1
@@ -23715,7 +24506,10 @@
 #define RXPHY_CMU_TEST_NOWR_MASK   0x00u
 #define RXPHY_CMU_TEST_W1C_MASK    0x00u
 #define RXPHY_CMU_TEST_FIXED       0x00u
-/* P7A.1C.test_sel (RW bits 7:5): test_sel */
+/*
+ * P7A.1C.test_sel (RW bits 7:5): signal at the analog test output: 0 oscillator, 1-4 bias currents,
+ * 5 and 6 the 1.2 V supply, 7 ground
+ */
 #define RXPHY_CMU_TEST_TEST_SEL_REG   RXPHY_CMU_TEST_REG
 #define RXPHY_CMU_TEST_TEST_SEL_MASK  0xE0u
 #define RXPHY_CMU_TEST_TEST_SEL_SHIFT 5
@@ -23723,7 +24517,7 @@
 #define RXPHY_CMU_TEST_TEST_SEL_WR_OK 1
 #define RXPHY_CMU_TEST_TEST_SEL_KEEP  0x1Fu
 #define RXPHY_CMU_TEST_TEST_SEL_FIXED 0x00u
-/* P7A.1C.test_hiz (RW bit 4): test_hiz */
+/* P7A.1C.test_hiz (RW bit 4): analog test output high-impedance */
 #define RXPHY_CMU_TEST_TEST_HIZ_REG   RXPHY_CMU_TEST_REG
 #define RXPHY_CMU_TEST_TEST_HIZ_MASK  0x10u
 #define RXPHY_CMU_TEST_TEST_HIZ_SHIFT 4
@@ -23731,7 +24525,7 @@
 #define RXPHY_CMU_TEST_TEST_HIZ_WR_OK 1
 #define RXPHY_CMU_TEST_TEST_HIZ_KEEP  0xEFu
 #define RXPHY_CMU_TEST_TEST_HIZ_FIXED 0x00u
-/* P7A.1C.test_mode (RW bit 3): test_mode */
+/* P7A.1C.test_mode (RW bit 3): test mode of the receiver's PLL */
 #define RXPHY_CMU_TEST_TEST_MODE_REG   RXPHY_CMU_TEST_REG
 #define RXPHY_CMU_TEST_TEST_MODE_MASK  0x08u
 #define RXPHY_CMU_TEST_TEST_MODE_SHIFT 3
@@ -23739,7 +24533,7 @@
 #define RXPHY_CMU_TEST_TEST_MODE_WR_OK 1
 #define RXPHY_CMU_TEST_TEST_MODE_KEEP  0xF7u
 #define RXPHY_CMU_TEST_TEST_MODE_FIXED 0x00u
-/* P7A.1C.spare2 (RW bit 2): spare2 */
+/* P7A.1C.spare2 (RW bit 2): spare bit: no function known */
 #define RXPHY_CMU_TEST_SPARE2_REG   RXPHY_CMU_TEST_REG
 #define RXPHY_CMU_TEST_SPARE2_MASK  0x04u
 #define RXPHY_CMU_TEST_SPARE2_SHIFT 2
@@ -23747,7 +24541,9 @@
 #define RXPHY_CMU_TEST_SPARE2_WR_OK 1
 #define RXPHY_CMU_TEST_SPARE2_KEEP  0xFBu
 #define RXPHY_CMU_TEST_SPARE2_FIXED 0x00u
-/* P7A.1C.d2s_high_rate (RW bit 1): d2s_high_rate */
+/*
+ * P7A.1C.d2s_high_rate (RW bit 1): first amplifier behind the input with more gain for high rates
+ */
 #define RXPHY_CMU_TEST_D2S_HIGH_RATE_REG   RXPHY_CMU_TEST_REG
 #define RXPHY_CMU_TEST_D2S_HIGH_RATE_MASK  0x02u
 #define RXPHY_CMU_TEST_D2S_HIGH_RATE_SHIFT 1
@@ -23755,7 +24551,7 @@
 #define RXPHY_CMU_TEST_D2S_HIGH_RATE_WR_OK 1
 #define RXPHY_CMU_TEST_D2S_HIGH_RATE_KEEP  0xFDu
 #define RXPHY_CMU_TEST_D2S_HIGH_RATE_FIXED 0x00u
-/* P7A.1C.spare0 (RW bit 0): spare0 */
+/* P7A.1C.spare0 (RW bit 0): spare bit: no function known */
 #define RXPHY_CMU_TEST_SPARE0_REG   RXPHY_CMU_TEST_REG
 #define RXPHY_CMU_TEST_SPARE0_MASK  0x01u
 #define RXPHY_CMU_TEST_SPARE0_SHIFT 0
@@ -23770,7 +24566,7 @@
 #define RXPHY_BIAS_BOOST_NOWR_MASK   0x00u
 #define RXPHY_BIAS_BOOST_W1C_MASK    0x00u
 #define RXPHY_BIAS_BOOST_FIXED       0x00u
-/* P7A.1D.ofs_adder (RW bit 7): ofs_adder */
+/* P7A.1D.ofs_adder (RW bit 7): more bias for the offset adder */
 #define RXPHY_BIAS_BOOST_OFS_ADDER_REG   RXPHY_BIAS_BOOST_REG
 #define RXPHY_BIAS_BOOST_OFS_ADDER_MASK  0x80u
 #define RXPHY_BIAS_BOOST_OFS_ADDER_SHIFT 7
@@ -23778,7 +24574,7 @@
 #define RXPHY_BIAS_BOOST_OFS_ADDER_WR_OK 1
 #define RXPHY_BIAS_BOOST_OFS_ADDER_KEEP  0x7Fu
 #define RXPHY_BIAS_BOOST_OFS_ADDER_FIXED 0x00u
-/* P7A.1D.phase_rot (RW bit 6): phase_rot */
+/* P7A.1D.phase_rot (RW bit 6): more bias for the phase rotator */
 #define RXPHY_BIAS_BOOST_PHASE_ROT_REG   RXPHY_BIAS_BOOST_REG
 #define RXPHY_BIAS_BOOST_PHASE_ROT_MASK  0x40u
 #define RXPHY_BIAS_BOOST_PHASE_ROT_SHIFT 6
@@ -23786,7 +24582,7 @@
 #define RXPHY_BIAS_BOOST_PHASE_ROT_WR_OK 1
 #define RXPHY_BIAS_BOOST_PHASE_ROT_KEEP  0xBFu
 #define RXPHY_BIAS_BOOST_PHASE_ROT_FIXED 0x00u
-/* P7A.1D.preamp (RW bit 5): preamp */
+/* P7A.1D.preamp (RW bit 5): more bias for the first amplifier */
 #define RXPHY_BIAS_BOOST_PREAMP_REG   RXPHY_BIAS_BOOST_REG
 #define RXPHY_BIAS_BOOST_PREAMP_MASK  0x20u
 #define RXPHY_BIAS_BOOST_PREAMP_SHIFT 5
@@ -23794,7 +24590,7 @@
 #define RXPHY_BIAS_BOOST_PREAMP_WR_OK 1
 #define RXPHY_BIAS_BOOST_PREAMP_KEEP  0xDFu
 #define RXPHY_BIAS_BOOST_PREAMP_FIXED 0x00u
-/* P7A.1D.sum_high_gain (RW bit 4): sum_high_gain */
+/* P7A.1D.sum_high_gain (RW bit 4): summing amplifier with high gain */
 #define RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_REG   RXPHY_BIAS_BOOST_REG
 #define RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_MASK  0x10u
 #define RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_SHIFT 4
@@ -23802,7 +24598,10 @@
 #define RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_WR_OK 1
 #define RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_KEEP  0xEFu
 #define RXPHY_BIAS_BOOST_SUM_HIGH_GAIN_FIXED 0x00u
-/* P7A.1D.sum_bias (RW bits 3:2): sum_bias */
+/*
+ * P7A.1D.sum_bias (RW bits 3:2): bias of the summing amplifier: 1, 1.18, 1.33 or 1.57 times the
+ * normal one
+ */
 #define RXPHY_BIAS_BOOST_SUM_BIAS_REG   RXPHY_BIAS_BOOST_REG
 #define RXPHY_BIAS_BOOST_SUM_BIAS_MASK  0x0Cu
 #define RXPHY_BIAS_BOOST_SUM_BIAS_SHIFT 2
@@ -23810,7 +24609,7 @@
 #define RXPHY_BIAS_BOOST_SUM_BIAS_WR_OK 1
 #define RXPHY_BIAS_BOOST_SUM_BIAS_KEEP  0xF3u
 #define RXPHY_BIAS_BOOST_SUM_BIAS_FIXED 0x00u
-/* P7A.1D.ibn (RW bits 1:0): ibn */
+/* P7A.1D.ibn (RW bits 1:0): bias current of the N side: 0.8, 1, 1.33 or 2 times the normal one */
 #define RXPHY_BIAS_BOOST_IBN_REG   RXPHY_BIAS_BOOST_REG
 #define RXPHY_BIAS_BOOST_IBN_MASK  0x03u
 #define RXPHY_BIAS_BOOST_IBN_SHIFT 0
@@ -23825,7 +24624,7 @@
 #define RXPHY_CMU_CP_NOWR_MASK   0x00u
 #define RXPHY_CMU_CP_W1C_MASK    0x00u
 #define RXPHY_CMU_CP_FIXED       0x00u
-/* P7A.1E.ibx (RW bits 7:6): ibx */
+/* P7A.1E.ibx (RW bits 7:6): bias current of the X branch: 0.8, 1, 1.33 or 2 times the normal one */
 #define RXPHY_CMU_CP_IBX_REG   RXPHY_CMU_CP_REG
 #define RXPHY_CMU_CP_IBX_MASK  0xC0u
 #define RXPHY_CMU_CP_IBX_SHIFT 6
@@ -23848,7 +24647,7 @@
 #define RXPHY_CMU_CP_CP_SEL_PF1   0x10u
 #define RXPHY_CMU_CP_CP_SEL_PF2   0x20u
 #define RXPHY_CMU_CP_CP_SEL_PF3   0x30u
-/* P7A.1E.large_r (RW bit 3): large_r */
+/* P7A.1E.large_r (RW bit 3): resistor of the PLL's loop filter 8 kOhm larger */
 #define RXPHY_CMU_CP_LARGE_R_REG   RXPHY_CMU_CP_REG
 #define RXPHY_CMU_CP_LARGE_R_MASK  0x08u
 #define RXPHY_CMU_CP_LARGE_R_SHIFT 3
@@ -23882,7 +24681,7 @@
 #define RXPHY_CMU_PREDIV_NOWR_MASK   0x00u
 #define RXPHY_CMU_PREDIV_W1C_MASK    0x00u
 #define RXPHY_CMU_PREDIV_FIXED       0x00u
-/* P7A.1F.in_div4 (RW bit 7): in_div4 */
+/* P7A.1F.in_div4 (RW bit 7): reference of the receiver's PLL: 1 = divided by 4 */
 #define RXPHY_CMU_PREDIV_IN_DIV4_REG   RXPHY_CMU_PREDIV_REG
 #define RXPHY_CMU_PREDIV_IN_DIV4_MASK  0x80u
 #define RXPHY_CMU_PREDIV_IN_DIV4_SHIFT 7
@@ -23890,7 +24689,7 @@
 #define RXPHY_CMU_PREDIV_IN_DIV4_WR_OK 1
 #define RXPHY_CMU_PREDIV_IN_DIV4_KEEP  0x7Fu
 #define RXPHY_CMU_PREDIV_IN_DIV4_FIXED 0x00u
-/* P7A.1F.d4_sel (RW bit 6): d4_sel */
+/* P7A.1F.d4_sel (RW bit 6): feedback of the receiver's PLL: 0 = undivided, 1 = divided by 4 */
 #define RXPHY_CMU_PREDIV_D4_SEL_REG   RXPHY_CMU_PREDIV_REG
 #define RXPHY_CMU_PREDIV_D4_SEL_MASK  0x40u
 #define RXPHY_CMU_PREDIV_D4_SEL_SHIFT 6
@@ -23910,7 +24709,10 @@
 #define RXPHY_CMU_PREDIV_PREDIV_SEL_DIV2      0x10u
 #define RXPHY_CMU_PREDIV_PREDIV_SEL_DIV4      0x20u
 #define RXPHY_CMU_PREDIV_PREDIV_SEL_BY_PREDIV 0x30u
-/* P7A.1F.prediv (RW bits 3:0): prediv */
+/*
+ * P7A.1F.prediv (RW bits 3:0): pre-divider of the receiver's PLL: code + 2, used when it is
+ * selected beside it
+ */
 #define RXPHY_CMU_PREDIV_PREDIV_REG   RXPHY_CMU_PREDIV_REG
 #define RXPHY_CMU_PREDIV_PREDIV_MASK  0x0Fu
 #define RXPHY_CMU_PREDIV_PREDIV_SHIFT 0
@@ -23981,7 +24783,7 @@
 #define RXPHY_DFE_DELAY_DFE_DELAY_WR_OK 1
 #define RXPHY_DFE_DELAY_DFE_DELAY_KEEP  0x7Fu
 #define RXPHY_DFE_DELAY_DFE_DELAY_FIXED 0x00u
-/* P7A.22.data_delay_off (RW bit 6): data_delay_off */
+/* P7A.22.data_delay_off (RW bit 6): extra delay of the data clock: 1 = off */
 #define RXPHY_DFE_DELAY_DATA_DELAY_OFF_REG   RXPHY_DFE_DELAY_REG
 #define RXPHY_DFE_DELAY_DATA_DELAY_OFF_MASK  0x40u
 #define RXPHY_DFE_DELAY_DATA_DELAY_OFF_SHIFT 6
@@ -23989,7 +24791,7 @@
 #define RXPHY_DFE_DELAY_DATA_DELAY_OFF_WR_OK 1
 #define RXPHY_DFE_DELAY_DATA_DELAY_OFF_KEEP  0xBFu
 #define RXPHY_DFE_DELAY_DATA_DELAY_OFF_FIXED 0x00u
-/* P7A.22.edge_delay_off (RW bit 5): edge_delay_off */
+/* P7A.22.edge_delay_off (RW bit 5): extra delay of the edge clock: 1 = off */
 #define RXPHY_DFE_DELAY_EDGE_DELAY_OFF_REG   RXPHY_DFE_DELAY_REG
 #define RXPHY_DFE_DELAY_EDGE_DELAY_OFF_MASK  0x20u
 #define RXPHY_DFE_DELAY_EDGE_DELAY_OFF_SHIFT 5
@@ -23997,7 +24799,7 @@
 #define RXPHY_DFE_DELAY_EDGE_DELAY_OFF_WR_OK 1
 #define RXPHY_DFE_DELAY_EDGE_DELAY_OFF_KEEP  0xDFu
 #define RXPHY_DFE_DELAY_EDGE_DELAY_OFF_FIXED 0x00u
-/* P7A.22.tap234_delay (RW bit 4): tap234_delay */
+/* P7A.22.tap234_delay (RW bit 4): more delay for the feedback taps 2, 3 and 4 */
 #define RXPHY_DFE_DELAY_TAP234_DELAY_REG   RXPHY_DFE_DELAY_REG
 #define RXPHY_DFE_DELAY_TAP234_DELAY_MASK  0x10u
 #define RXPHY_DFE_DELAY_TAP234_DELAY_SHIFT 4
@@ -24016,7 +24818,7 @@
 #define RXPHY_DFE_DELAY_LE_BOOST_WR_OK 1
 #define RXPHY_DFE_DELAY_LE_BOOST_KEEP  0xF1u
 #define RXPHY_DFE_DELAY_LE_BOOST_FIXED 0x00u
-/* P7A.22.spare0 (RW bit 0): spare0 */
+/* P7A.22.spare0 (RW bit 0): spare bit: no function known */
 #define RXPHY_DFE_DELAY_SPARE0_REG   RXPHY_DFE_DELAY_REG
 #define RXPHY_DFE_DELAY_SPARE0_MASK  0x01u
 #define RXPHY_DFE_DELAY_SPARE0_SHIFT 0
@@ -24053,7 +24855,7 @@
 #define RXPHY_LE_LOAD_LE_CURRENT_WR_OK 1
 #define RXPHY_LE_LOAD_LE_CURRENT_KEEP  0xE3u
 #define RXPHY_LE_LOAD_LE_CURRENT_FIXED 0x00u
-/* P7A.23.bias_gain (RW bit 1): bias_gain */
+/* P7A.23.bias_gain (RW bit 1): linear equalizer: more bias for the gain */
 #define RXPHY_LE_LOAD_BIAS_GAIN_REG   RXPHY_LE_LOAD_REG
 #define RXPHY_LE_LOAD_BIAS_GAIN_MASK  0x02u
 #define RXPHY_LE_LOAD_BIAS_GAIN_SHIFT 1
@@ -24061,7 +24863,7 @@
 #define RXPHY_LE_LOAD_BIAS_GAIN_WR_OK 1
 #define RXPHY_LE_LOAD_BIAS_GAIN_KEEP  0xFDu
 #define RXPHY_LE_LOAD_BIAS_GAIN_FIXED 0x00u
-/* P7A.23.bias_boost (RW bit 0): bias_boost */
+/* P7A.23.bias_boost (RW bit 0): linear equalizer: more bias for the boost */
 #define RXPHY_LE_LOAD_BIAS_BOOST_REG   RXPHY_LE_LOAD_REG
 #define RXPHY_LE_LOAD_BIAS_BOOST_MASK  0x01u
 #define RXPHY_LE_LOAD_BIAS_BOOST_SHIFT 0
@@ -24076,7 +24878,7 @@
 #define RXPHY_OFSCAL_NOWR_MASK   0x00u
 #define RXPHY_OFSCAL_W1C_MASK    0x00u
 #define RXPHY_OFSCAL_FIXED       0x00u
-/* P7A.24.back_en (RW bit 7): back_en */
+/* P7A.24.back_en (RW bit 7): offset calibration while data runs: on */
 #define RXPHY_OFSCAL_BACK_EN_REG   RXPHY_OFSCAL_REG
 #define RXPHY_OFSCAL_BACK_EN_MASK  0x80u
 #define RXPHY_OFSCAL_BACK_EN_SHIFT 7
@@ -24084,7 +24886,7 @@
 #define RXPHY_OFSCAL_BACK_EN_WR_OK 1
 #define RXPHY_OFSCAL_BACK_EN_KEEP  0x7Fu
 #define RXPHY_OFSCAL_BACK_EN_FIXED 0x00u
-/* P7A.24.en (RW bit 6): en */
+/* P7A.24.en (RW bit 6): offset calibration: 0 to 1 starts it */
 #define RXPHY_OFSCAL_EN_REG   RXPHY_OFSCAL_REG
 #define RXPHY_OFSCAL_EN_MASK  0x40u
 #define RXPHY_OFSCAL_EN_SHIFT 6
@@ -24092,7 +24894,10 @@
 #define RXPHY_OFSCAL_EN_WR_OK 1
 #define RXPHY_OFSCAL_EN_KEEP  0xBFu
 #define RXPHY_OFSCAL_EN_FIXED 0x00u
-/* P7A.24.auto (RW bit 5): auto */
+/*
+ * P7A.24.auto (RW bit 5): offset calibration: 1 = the chip finds the offsets, 0 = the ones set by
+ * hand
+ */
 #define RXPHY_OFSCAL_AUTO_REG   RXPHY_OFSCAL_REG
 #define RXPHY_OFSCAL_AUTO_MASK  0x20u
 #define RXPHY_OFSCAL_AUTO_SHIFT 5
@@ -24100,7 +24905,10 @@
 #define RXPHY_OFSCAL_AUTO_WR_OK 1
 #define RXPHY_OFSCAL_AUTO_KEEP  0xDFu
 #define RXPHY_OFSCAL_AUTO_FIXED 0x00u
-/* P7A.24.adj_l0 (RW bits 4:0): adj_l0 */
+/*
+ * P7A.24.adj_l0 (RW bits 4:0): offset of the slicers of lane 0 set by hand; used while the
+ * calibration is not in auto mode
+ */
 #define RXPHY_OFSCAL_ADJ_L0_REG   RXPHY_OFSCAL_REG
 #define RXPHY_OFSCAL_ADJ_L0_MASK  0x1Fu
 #define RXPHY_OFSCAL_ADJ_L0_SHIFT 0
@@ -24127,7 +24935,7 @@
 #define RXPHY_OFS_RANGE_RANGE_UA45  0x40u
 #define RXPHY_OFS_RANGE_RANGE_UA60  0x80u
 #define RXPHY_OFS_RANGE_RANGE_UA75  0xC0u
-/* P7A.26.spare5 (RW bit 5): spare5 */
+/* P7A.26.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_OFS_RANGE_SPARE5_REG   RXPHY_OFS_RANGE_REG
 #define RXPHY_OFS_RANGE_SPARE5_MASK  0x20u
 #define RXPHY_OFS_RANGE_SPARE5_SHIFT 5
@@ -24135,7 +24943,10 @@
 #define RXPHY_OFS_RANGE_SPARE5_WR_OK 1
 #define RXPHY_OFS_RANGE_SPARE5_KEEP  0xDFu
 #define RXPHY_OFS_RANGE_SPARE5_FIXED 0x00u
-/* P7A.26.adj_l2 (RW bits 4:0): adj_l2 */
+/*
+ * P7A.26.adj_l2 (RW bits 4:0): offset of lane 2 set by hand; used while the calibration is not
+ * automatic
+ */
 #define RXPHY_OFS_RANGE_ADJ_L2_REG   RXPHY_OFS_RANGE_REG
 #define RXPHY_OFS_RANGE_ADJ_L2_MASK  0x1Fu
 #define RXPHY_OFS_RANGE_ADJ_L2_SHIFT 0
@@ -24150,7 +24961,7 @@
 #define RXPHY_OFS_L3_ADJ_NOWR_MASK   0x00u
 #define RXPHY_OFS_L3_ADJ_W1C_MASK    0x00u
 #define RXPHY_OFS_L3_ADJ_FIXED       0x00u
-/* P7A.27.ref_out_div (RW bits 7:6): ref_out_div */
+/* P7A.27.ref_out_div (RW bits 7:6): divider of the recovered clock put out: 10, 20, 40 or 80 */
 #define RXPHY_OFS_L3_ADJ_REF_OUT_DIV_REG   RXPHY_OFS_L3_ADJ_REG
 #define RXPHY_OFS_L3_ADJ_REF_OUT_DIV_MASK  0xC0u
 #define RXPHY_OFS_L3_ADJ_REF_OUT_DIV_SHIFT 6
@@ -24158,7 +24969,7 @@
 #define RXPHY_OFS_L3_ADJ_REF_OUT_DIV_WR_OK 1
 #define RXPHY_OFS_L3_ADJ_REF_OUT_DIV_KEEP  0x3Fu
 #define RXPHY_OFS_L3_ADJ_REF_OUT_DIV_FIXED 0x00u
-/* P7A.27.hybrid (RW bit 5): hybrid */
+/* P7A.27.hybrid (RW bit 5): analog and digital clock recovery work together */
 #define RXPHY_OFS_L3_ADJ_HYBRID_REG   RXPHY_OFS_L3_ADJ_REG
 #define RXPHY_OFS_L3_ADJ_HYBRID_MASK  0x20u
 #define RXPHY_OFS_L3_ADJ_HYBRID_SHIFT 5
@@ -24166,7 +24977,10 @@
 #define RXPHY_OFS_L3_ADJ_HYBRID_WR_OK 1
 #define RXPHY_OFS_L3_ADJ_HYBRID_KEEP  0xDFu
 #define RXPHY_OFS_L3_ADJ_HYBRID_FIXED 0x00u
-/* P7A.27.adj_l3 (RW bits 4:0): adj_l3 */
+/*
+ * P7A.27.adj_l3 (RW bits 4:0): offset of lane 3 set by hand; used while the calibration is not
+ * automatic
+ */
 #define RXPHY_OFS_L3_ADJ_ADJ_L3_REG   RXPHY_OFS_L3_ADJ_REG
 #define RXPHY_OFS_L3_ADJ_ADJ_L3_MASK  0x1Fu
 #define RXPHY_OFS_L3_ADJ_ADJ_L3_SHIFT 0
@@ -24181,17 +24995,17 @@
 #define RXPHY_OFS_L0_NOWR_MASK   0xFFu
 #define RXPHY_OFS_L0_W1C_MASK    0x00u
 #define RXPHY_OFS_L0_FIXED       0x00u
-/* P7A.28.adapt_l3 (RO bit 7): adapt_l3 */
+/* P7A.28.adapt_l3 (RO bit 7): lane 3: the adaptation is running */
 #define RXPHY_OFS_L0_ADAPT_L3_REG   RXPHY_OFS_L0_REG
 #define RXPHY_OFS_L0_ADAPT_L3_MASK  0x80u
 #define RXPHY_OFS_L0_ADAPT_L3_SHIFT 7
 #define RXPHY_OFS_L0_ADAPT_L3_WIDTH 1
-/* P7A.28.adapt_l2 (RO bit 6): adapt_l2 */
+/* P7A.28.adapt_l2 (RO bit 6): lane 2: the adaptation is running */
 #define RXPHY_OFS_L0_ADAPT_L2_REG   RXPHY_OFS_L0_REG
 #define RXPHY_OFS_L0_ADAPT_L2_MASK  0x40u
 #define RXPHY_OFS_L0_ADAPT_L2_SHIFT 6
 #define RXPHY_OFS_L0_ADAPT_L2_WIDTH 1
-/* P7A.28.ofs (RO bits 5:0): ofs */
+/* P7A.28.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_OFS_L0_OFS_REG   RXPHY_OFS_L0_REG
 #define RXPHY_OFS_L0_OFS_MASK  0x3Fu
 #define RXPHY_OFS_L0_OFS_SHIFT 0
@@ -24203,17 +25017,17 @@
 #define RXPHY_OFS_L1_NOWR_MASK   0xFFu
 #define RXPHY_OFS_L1_W1C_MASK    0x00u
 #define RXPHY_OFS_L1_FIXED       0x00u
-/* P7A.29.adapt_l1 (RO bit 7): adapt_l1 */
+/* P7A.29.adapt_l1 (RO bit 7): lane 1: the adaptation is running */
 #define RXPHY_OFS_L1_ADAPT_L1_REG   RXPHY_OFS_L1_REG
 #define RXPHY_OFS_L1_ADAPT_L1_MASK  0x80u
 #define RXPHY_OFS_L1_ADAPT_L1_SHIFT 7
 #define RXPHY_OFS_L1_ADAPT_L1_WIDTH 1
-/* P7A.29.adapt_l0 (RO bit 6): adapt_l0 */
+/* P7A.29.adapt_l0 (RO bit 6): lane 0: the adaptation is running */
 #define RXPHY_OFS_L1_ADAPT_L0_REG   RXPHY_OFS_L1_REG
 #define RXPHY_OFS_L1_ADAPT_L0_MASK  0x40u
 #define RXPHY_OFS_L1_ADAPT_L0_SHIFT 6
 #define RXPHY_OFS_L1_ADAPT_L0_WIDTH 1
-/* P7A.29.ofs (RO bits 5:0): ofs */
+/* P7A.29.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_OFS_L1_OFS_REG   RXPHY_OFS_L1_REG
 #define RXPHY_OFS_L1_OFS_MASK  0x3Fu
 #define RXPHY_OFS_L1_OFS_SHIFT 0
@@ -24225,7 +25039,7 @@
 #define RXPHY_OFS_L2_NOWR_MASK   0x3Fu
 #define RXPHY_OFS_L2_W1C_MASK    0x00u
 #define RXPHY_OFS_L2_FIXED       0x00u
-/* P7A.2A.analog_cdr_l32 (RW bits 7:6): analog_cdr_l32 */
+/* P7A.2A.analog_cdr_l32 (RW bits 7:6): analog clock recovery on, bit 7 lane 3, bit 6 lane 2 */
 #define RXPHY_OFS_L2_ANALOG_CDR_L32_REG   RXPHY_OFS_L2_REG
 #define RXPHY_OFS_L2_ANALOG_CDR_L32_MASK  0xC0u
 #define RXPHY_OFS_L2_ANALOG_CDR_L32_SHIFT 6
@@ -24233,7 +25047,7 @@
 #define RXPHY_OFS_L2_ANALOG_CDR_L32_WR_OK 1
 #define RXPHY_OFS_L2_ANALOG_CDR_L32_KEEP  0x00u
 #define RXPHY_OFS_L2_ANALOG_CDR_L32_FIXED 0x00u
-/* P7A.2A.ofs (RO bits 5:0): ofs */
+/* P7A.2A.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_OFS_L2_OFS_REG   RXPHY_OFS_L2_REG
 #define RXPHY_OFS_L2_OFS_MASK  0x3Fu
 #define RXPHY_OFS_L2_OFS_SHIFT 0
@@ -24257,7 +25071,7 @@
 #define RXPHY_OFS_L3_ANALOG_CDR_L10_LANE0    0x40u
 #define RXPHY_OFS_L3_ANALOG_CDR_L10_LANE1    0x80u
 #define RXPHY_OFS_L3_ANALOG_CDR_L10_LANES0_1 0xC0u
-/* P7A.2B.ofs (RO bits 5:0): ofs */
+/* P7A.2B.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_OFS_L3_OFS_REG   RXPHY_OFS_L3_REG
 #define RXPHY_OFS_L3_OFS_MASK  0x3Fu
 #define RXPHY_OFS_L3_OFS_SHIFT 0
@@ -24269,7 +25083,10 @@
 #define RXPHY_FLD_CTRL0_NOWR_MASK   0x00u
 #define RXPHY_FLD_CTRL0_W1C_MASK    0x00u
 #define RXPHY_FLD_CTRL0_FIXED       0x00u
-/* P7A.2C.auto (RW bit 7): auto */
+/*
+ * P7A.2C.auto (RW bit 7): band of the analog clock recovery's oscillator: 1 = searched by the
+ * frequency detector, 0 = as set
+ */
 #define RXPHY_FLD_CTRL0_AUTO_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_AUTO_MASK  0x80u
 #define RXPHY_FLD_CTRL0_AUTO_SHIFT 7
@@ -24277,7 +25094,7 @@
 #define RXPHY_FLD_CTRL0_AUTO_WR_OK 1
 #define RXPHY_FLD_CTRL0_AUTO_KEEP  0x7Fu
 #define RXPHY_FLD_CTRL0_AUTO_FIXED 0x00u
-/* P7A.2C.adapt_manual (RW bit 6): adapt_manual */
+/* P7A.2C.adapt_manual (RW bit 6): start of the adaptation by hand; used with auto = 0 */
 #define RXPHY_FLD_CTRL0_ADAPT_MANUAL_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_ADAPT_MANUAL_MASK  0x40u
 #define RXPHY_FLD_CTRL0_ADAPT_MANUAL_SHIFT 6
@@ -24285,7 +25102,10 @@
 #define RXPHY_FLD_CTRL0_ADAPT_MANUAL_WR_OK 1
 #define RXPHY_FLD_CTRL0_ADAPT_MANUAL_KEEP  0xBFu
 #define RXPHY_FLD_CTRL0_ADAPT_MANUAL_FIXED 0x00u
-/* P7A.2C.cp_manual (RW bit 5): cp_manual */
+/*
+ * P7A.2C.cp_manual (RW bit 5): loop of the analog clock recovery by hand: 1 = closed, 0 = open;
+ * used with auto = 0
+ */
 #define RXPHY_FLD_CTRL0_CP_MANUAL_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_CP_MANUAL_MASK  0x20u
 #define RXPHY_FLD_CTRL0_CP_MANUAL_SHIFT 5
@@ -24293,7 +25113,7 @@
 #define RXPHY_FLD_CTRL0_CP_MANUAL_WR_OK 1
 #define RXPHY_FLD_CTRL0_CP_MANUAL_KEEP  0xDFu
 #define RXPHY_FLD_CTRL0_CP_MANUAL_FIXED 0x00u
-/* P7A.2C.adapt_eq_off (RW bit 4): adapt_eq_off */
+/* P7A.2C.adapt_eq_off (RW bit 4): equalizer adaptation: 1 = off; used with auto = 1 */
 #define RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_MASK  0x10u
 #define RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_SHIFT 4
@@ -24301,7 +25121,10 @@
 #define RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_WR_OK 1
 #define RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_KEEP  0xEFu
 #define RXPHY_FLD_CTRL0_ADAPT_EQ_OFF_FIXED 0x00u
-/* P7A.2C.xtal_en (RW bit 3): xtal_en */
+/*
+ * P7A.2C.xtal_en (RW bit 3): reference of the frequency detector: 1 = crystal, 0 = clock of the
+ * input
+ */
 #define RXPHY_FLD_CTRL0_XTAL_EN_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_XTAL_EN_MASK  0x08u
 #define RXPHY_FLD_CTRL0_XTAL_EN_SHIFT 3
@@ -24309,7 +25132,9 @@
 #define RXPHY_FLD_CTRL0_XTAL_EN_WR_OK 1
 #define RXPHY_FLD_CTRL0_XTAL_EN_KEEP  0xF7u
 #define RXPHY_FLD_CTRL0_XTAL_EN_FIXED 0x00u
-/* P7A.2C.xtal_sel (RW bit 2): xtal_sel */
+/*
+ * P7A.2C.xtal_sel (RW bit 2): crystal as the reference of the frequency detector: 1 = divided by 8
+ */
 #define RXPHY_FLD_CTRL0_XTAL_SEL_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_XTAL_SEL_MASK  0x04u
 #define RXPHY_FLD_CTRL0_XTAL_SEL_SHIFT 2
@@ -24317,7 +25142,9 @@
 #define RXPHY_FLD_CTRL0_XTAL_SEL_WR_OK 1
 #define RXPHY_FLD_CTRL0_XTAL_SEL_KEEP  0xFBu
 #define RXPHY_FLD_CTRL0_XTAL_SEL_FIXED 0x00u
-/* P7A.2C.band_rst (RW bit 1): band_rst */
+/*
+ * P7A.2C.band_rst (RW bit 1): band search starts again when the frequency detector loses its lock
+ */
 #define RXPHY_FLD_CTRL0_BAND_RST_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_BAND_RST_MASK  0x02u
 #define RXPHY_FLD_CTRL0_BAND_RST_SHIFT 1
@@ -24325,7 +25152,10 @@
 #define RXPHY_FLD_CTRL0_BAND_RST_WR_OK 1
 #define RXPHY_FLD_CTRL0_BAND_RST_KEEP  0xFDu
 #define RXPHY_FLD_CTRL0_BAND_RST_FIXED 0x00u
-/* P7A.2C.cp_adj_en (RW bit 0): cp_adj_en */
+/*
+ * P7A.2C.cp_adj_en (RW bit 0): charge pump of the analog clock recovery changes its current while
+ * it tracks
+ */
 #define RXPHY_FLD_CTRL0_CP_ADJ_EN_REG   RXPHY_FLD_CTRL0_REG
 #define RXPHY_FLD_CTRL0_CP_ADJ_EN_MASK  0x01u
 #define RXPHY_FLD_CTRL0_CP_ADJ_EN_SHIFT 0
@@ -24351,7 +25181,7 @@
 #define RXPHY_FLD_CTRL1_ADAPT_TIME_WR_OK 1
 #define RXPHY_FLD_CTRL1_ADAPT_TIME_KEEP  0x1Fu
 #define RXPHY_FLD_CTRL1_ADAPT_TIME_FIXED 0x00u
-/* P7A.2D.pulse_div3 (RW bit 4): pulse_div3 */
+/* P7A.2D.pulse_div3 (RW bit 4): pulses of the phase detector divided by 3 */
 #define RXPHY_FLD_CTRL1_PULSE_DIV3_REG   RXPHY_FLD_CTRL1_REG
 #define RXPHY_FLD_CTRL1_PULSE_DIV3_MASK  0x10u
 #define RXPHY_FLD_CTRL1_PULSE_DIV3_SHIFT 4
@@ -24359,7 +25189,7 @@
 #define RXPHY_FLD_CTRL1_PULSE_DIV3_WR_OK 1
 #define RXPHY_FLD_CTRL1_PULSE_DIV3_KEEP  0xEFu
 #define RXPHY_FLD_CTRL1_PULSE_DIV3_FIXED 0x00u
-/* P7A.2D.div_delta_hi (RW bit 3): div_delta_hi */
+/* P7A.2D.div_delta_hi (RW bit 3): allowed difference of the frequency detector, top bit */
 #define RXPHY_FLD_CTRL1_DIV_DELTA_HI_REG   RXPHY_FLD_CTRL1_REG
 #define RXPHY_FLD_CTRL1_DIV_DELTA_HI_MASK  0x08u
 #define RXPHY_FLD_CTRL1_DIV_DELTA_HI_SHIFT 3
@@ -24367,7 +25197,7 @@
 #define RXPHY_FLD_CTRL1_DIV_DELTA_HI_WR_OK 1
 #define RXPHY_FLD_CTRL1_DIV_DELTA_HI_KEEP  0xF7u
 #define RXPHY_FLD_CTRL1_DIV_DELTA_HI_FIXED 0x00u
-/* P7A.2D.rst_n (RW bit 2): rst_n */
+/* P7A.2D.rst_n (RW bit 2): frequency detector: 0 = held in reset */
 #define RXPHY_FLD_CTRL1_RST_N_REG   RXPHY_FLD_CTRL1_REG
 #define RXPHY_FLD_CTRL1_RST_N_MASK  0x04u
 #define RXPHY_FLD_CTRL1_RST_N_SHIFT 2
@@ -24375,7 +25205,7 @@
 #define RXPHY_FLD_CTRL1_RST_N_WR_OK 1
 #define RXPHY_FLD_CTRL1_RST_N_KEEP  0xFBu
 #define RXPHY_FLD_CTRL1_RST_N_FIXED 0x00u
-/* P7A.2D.ref_div_hi (RW bit 1): ref_div_hi */
+/* P7A.2D.ref_div_hi (RW bit 1): divider of the frequency detector's reference, top bit */
 #define RXPHY_FLD_CTRL1_REF_DIV_HI_REG   RXPHY_FLD_CTRL1_REG
 #define RXPHY_FLD_CTRL1_REF_DIV_HI_MASK  0x02u
 #define RXPHY_FLD_CTRL1_REF_DIV_HI_SHIFT 1
@@ -24383,7 +25213,9 @@
 #define RXPHY_FLD_CTRL1_REF_DIV_HI_WR_OK 1
 #define RXPHY_FLD_CTRL1_REF_DIV_HI_KEEP  0xFDu
 #define RXPHY_FLD_CTRL1_REF_DIV_HI_FIXED 0x00u
-/* P7A.2D.cdr_div_hi (RW bit 0): cdr_div_hi */
+/*
+ * P7A.2D.cdr_div_hi (RW bit 0): divider of the recovered clock in the frequency detector, top bit
+ */
 #define RXPHY_FLD_CTRL1_CDR_DIV_HI_REG   RXPHY_FLD_CTRL1_REG
 #define RXPHY_FLD_CTRL1_CDR_DIV_HI_MASK  0x01u
 #define RXPHY_FLD_CTRL1_CDR_DIV_HI_SHIFT 0
@@ -24428,7 +25260,10 @@
 #define RXPHY_FLD_VCO_NOWR_MASK   0x00u
 #define RXPHY_FLD_VCO_W1C_MASK    0x00u
 #define RXPHY_FLD_VCO_FIXED       0x00u
-/* P7A.30.div_delta (RW bits 7:4): div_delta */
+/*
+ * P7A.30.div_delta (RW bits 7:4): difference of the two counts at which the frequency detector
+ * calls the lock
+ */
 #define RXPHY_FLD_VCO_DIV_DELTA_REG   RXPHY_FLD_VCO_REG
 #define RXPHY_FLD_VCO_DIV_DELTA_MASK  0xF0u
 #define RXPHY_FLD_VCO_DIV_DELTA_SHIFT 4
@@ -24436,7 +25271,10 @@
 #define RXPHY_FLD_VCO_DIV_DELTA_WR_OK 1
 #define RXPHY_FLD_VCO_DIV_DELTA_KEEP  0x0Fu
 #define RXPHY_FLD_VCO_DIV_DELTA_FIXED 0x00u
-/* P7A.30.kvco (RW bits 3:2): kvco */
+/*
+ * P7A.30.kvco (RW bits 3:2): gain of the analog clock recovery's oscillator: 500, 700, 900 or 1100
+ * MHz/V
+ */
 #define RXPHY_FLD_VCO_KVCO_REG   RXPHY_FLD_VCO_REG
 #define RXPHY_FLD_VCO_KVCO_MASK  0x0Cu
 #define RXPHY_FLD_VCO_KVCO_SHIFT 2
@@ -24463,7 +25301,7 @@
 #define RXPHY_CDR_LOOP_NOWR_MASK   0x00u
 #define RXPHY_CDR_LOOP_W1C_MASK    0x00u
 #define RXPHY_CDR_LOOP_FIXED       0x00u
-/* P7A.31.cp_small (RW bit 7): cp_small */
+/* P7A.31.cp_small (RW bit 7): small capacitor of 1 pF in the loop of the analog clock recovery */
 #define RXPHY_CDR_LOOP_CP_SMALL_REG   RXPHY_CDR_LOOP_REG
 #define RXPHY_CDR_LOOP_CP_SMALL_MASK  0x80u
 #define RXPHY_CDR_LOOP_CP_SMALL_SHIFT 7
@@ -24518,7 +25356,7 @@
 #define RXPHY_VCO_BAND_L0_NOWR_MASK   0x00u
 #define RXPHY_VCO_BAND_L0_W1C_MASK    0x00u
 #define RXPHY_VCO_BAND_L0_FIXED       0x00u
-/* P7A.32.lpf_en (RW bit 7): lpf_en */
+/* P7A.32.lpf_en (RW bit 7): low-pass filter at the oscillator of the analog clock recovery on */
 #define RXPHY_VCO_BAND_L0_LPF_EN_REG   RXPHY_VCO_BAND_L0_REG
 #define RXPHY_VCO_BAND_L0_LPF_EN_MASK  0x80u
 #define RXPHY_VCO_BAND_L0_LPF_EN_SHIFT 7
@@ -24526,7 +25364,7 @@
 #define RXPHY_VCO_BAND_L0_LPF_EN_WR_OK 1
 #define RXPHY_VCO_BAND_L0_LPF_EN_KEEP  0x7Fu
 #define RXPHY_VCO_BAND_L0_LPF_EN_FIXED 0x00u
-/* P7A.32.band (RW bits 6:0): band */
+/* P7A.32.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_VCO_BAND_L0_BAND_REG   RXPHY_VCO_BAND_L0_REG
 #define RXPHY_VCO_BAND_L0_BAND_MASK  0x7Fu
 #define RXPHY_VCO_BAND_L0_BAND_SHIFT 0
@@ -24541,7 +25379,7 @@
 #define RXPHY_VCO_BAND_L1_NOWR_MASK   0x00u
 #define RXPHY_VCO_BAND_L1_W1C_MASK    0x00u
 #define RXPHY_VCO_BAND_L1_FIXED       0x00u
-/* P7A.33.freq_down (RW bit 7): freq_down */
+/* P7A.33.freq_down (RW bit 7): oscillator of the analog clock recovery a little slower */
 #define RXPHY_VCO_BAND_L1_FREQ_DOWN_REG   RXPHY_VCO_BAND_L1_REG
 #define RXPHY_VCO_BAND_L1_FREQ_DOWN_MASK  0x80u
 #define RXPHY_VCO_BAND_L1_FREQ_DOWN_SHIFT 7
@@ -24549,7 +25387,7 @@
 #define RXPHY_VCO_BAND_L1_FREQ_DOWN_WR_OK 1
 #define RXPHY_VCO_BAND_L1_FREQ_DOWN_KEEP  0x7Fu
 #define RXPHY_VCO_BAND_L1_FREQ_DOWN_FIXED 0x00u
-/* P7A.33.band (RW bits 6:0): band */
+/* P7A.33.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_VCO_BAND_L1_BAND_REG   RXPHY_VCO_BAND_L1_REG
 #define RXPHY_VCO_BAND_L1_BAND_MASK  0x7Fu
 #define RXPHY_VCO_BAND_L1_BAND_SHIFT 0
@@ -24564,7 +25402,7 @@
 #define RXPHY_VCO_BAND_L2_NOWR_MASK   0x00u
 #define RXPHY_VCO_BAND_L2_W1C_MASK    0x00u
 #define RXPHY_VCO_BAND_L2_FIXED       0x00u
-/* P7A.34.freq_up (RW bit 7): freq_up */
+/* P7A.34.freq_up (RW bit 7): oscillator of the analog clock recovery a little faster */
 #define RXPHY_VCO_BAND_L2_FREQ_UP_REG   RXPHY_VCO_BAND_L2_REG
 #define RXPHY_VCO_BAND_L2_FREQ_UP_MASK  0x80u
 #define RXPHY_VCO_BAND_L2_FREQ_UP_SHIFT 7
@@ -24572,7 +25410,7 @@
 #define RXPHY_VCO_BAND_L2_FREQ_UP_WR_OK 1
 #define RXPHY_VCO_BAND_L2_FREQ_UP_KEEP  0x7Fu
 #define RXPHY_VCO_BAND_L2_FREQ_UP_FIXED 0x00u
-/* P7A.34.band (RW bits 6:0): band */
+/* P7A.34.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_VCO_BAND_L2_BAND_REG   RXPHY_VCO_BAND_L2_REG
 #define RXPHY_VCO_BAND_L2_BAND_MASK  0x7Fu
 #define RXPHY_VCO_BAND_L2_BAND_SHIFT 0
@@ -24587,7 +25425,7 @@
 #define RXPHY_VCO_BAND_L3_NOWR_MASK   0x00u
 #define RXPHY_VCO_BAND_L3_W1C_MASK    0x00u
 #define RXPHY_VCO_BAND_L3_FIXED       0x00u
-/* P7A.35.wide_temp (RW bit 7): wide_temp */
+/* P7A.35.wide_temp (RW bit 7): bands of the oscillator laid out for a wide temperature range */
 #define RXPHY_VCO_BAND_L3_WIDE_TEMP_REG   RXPHY_VCO_BAND_L3_REG
 #define RXPHY_VCO_BAND_L3_WIDE_TEMP_MASK  0x80u
 #define RXPHY_VCO_BAND_L3_WIDE_TEMP_SHIFT 7
@@ -24595,7 +25433,7 @@
 #define RXPHY_VCO_BAND_L3_WIDE_TEMP_WR_OK 1
 #define RXPHY_VCO_BAND_L3_WIDE_TEMP_KEEP  0x7Fu
 #define RXPHY_VCO_BAND_L3_WIDE_TEMP_FIXED 0x00u
-/* P7A.35.band (RW bits 6:0): band */
+/* P7A.35.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_VCO_BAND_L3_BAND_REG   RXPHY_VCO_BAND_L3_REG
 #define RXPHY_VCO_BAND_L3_BAND_MASK  0x7Fu
 #define RXPHY_VCO_BAND_L3_BAND_SHIFT 0
@@ -24610,7 +25448,7 @@
 #define RXPHY_VCO_FOUND_L0_NOWR_MASK   0x7Fu
 #define RXPHY_VCO_FOUND_L0_W1C_MASK    0x00u
 #define RXPHY_VCO_FOUND_L0_FIXED       0x00u
-/* P7A.36.spare7 (RW bit 7): spare7 */
+/* P7A.36.spare7 (RW bit 7): spare bit: no function known */
 #define RXPHY_VCO_FOUND_L0_SPARE7_REG   RXPHY_VCO_FOUND_L0_REG
 #define RXPHY_VCO_FOUND_L0_SPARE7_MASK  0x80u
 #define RXPHY_VCO_FOUND_L0_SPARE7_SHIFT 7
@@ -24618,7 +25456,7 @@
 #define RXPHY_VCO_FOUND_L0_SPARE7_WR_OK 1
 #define RXPHY_VCO_FOUND_L0_SPARE7_KEEP  0x00u
 #define RXPHY_VCO_FOUND_L0_SPARE7_FIXED 0x00u
-/* P7A.36.band (RO bits 6:0): band */
+/* P7A.36.band (RO bits 6:0): oscillator band found for the lane */
 #define RXPHY_VCO_FOUND_L0_BAND_REG   RXPHY_VCO_FOUND_L0_REG
 #define RXPHY_VCO_FOUND_L0_BAND_MASK  0x7Fu
 #define RXPHY_VCO_FOUND_L0_BAND_SHIFT 0
@@ -24630,7 +25468,7 @@
 #define RXPHY_VCO_FOUND_L1_NOWR_MASK   0x7Fu
 #define RXPHY_VCO_FOUND_L1_W1C_MASK    0x00u
 #define RXPHY_VCO_FOUND_L1_FIXED       0x00u
-/* P7A.37.spare7 (RW bit 7): spare7 */
+/* P7A.37.spare7 (RW bit 7): spare bit: no function known */
 #define RXPHY_VCO_FOUND_L1_SPARE7_REG   RXPHY_VCO_FOUND_L1_REG
 #define RXPHY_VCO_FOUND_L1_SPARE7_MASK  0x80u
 #define RXPHY_VCO_FOUND_L1_SPARE7_SHIFT 7
@@ -24638,7 +25476,7 @@
 #define RXPHY_VCO_FOUND_L1_SPARE7_WR_OK 1
 #define RXPHY_VCO_FOUND_L1_SPARE7_KEEP  0x00u
 #define RXPHY_VCO_FOUND_L1_SPARE7_FIXED 0x00u
-/* P7A.37.band (RO bits 6:0): band */
+/* P7A.37.band (RO bits 6:0): oscillator band found for the lane */
 #define RXPHY_VCO_FOUND_L1_BAND_REG   RXPHY_VCO_FOUND_L1_REG
 #define RXPHY_VCO_FOUND_L1_BAND_MASK  0x7Fu
 #define RXPHY_VCO_FOUND_L1_BAND_SHIFT 0
@@ -24650,7 +25488,7 @@
 #define RXPHY_VCO_FOUND_L2_NOWR_MASK   0x7Fu
 #define RXPHY_VCO_FOUND_L2_W1C_MASK    0x00u
 #define RXPHY_VCO_FOUND_L2_FIXED       0x00u
-/* P7A.38.spare7 (RW bit 7): spare7 */
+/* P7A.38.spare7 (RW bit 7): spare bit: no function known */
 #define RXPHY_VCO_FOUND_L2_SPARE7_REG   RXPHY_VCO_FOUND_L2_REG
 #define RXPHY_VCO_FOUND_L2_SPARE7_MASK  0x80u
 #define RXPHY_VCO_FOUND_L2_SPARE7_SHIFT 7
@@ -24658,7 +25496,7 @@
 #define RXPHY_VCO_FOUND_L2_SPARE7_WR_OK 1
 #define RXPHY_VCO_FOUND_L2_SPARE7_KEEP  0x00u
 #define RXPHY_VCO_FOUND_L2_SPARE7_FIXED 0x00u
-/* P7A.38.band (RO bits 6:0): band */
+/* P7A.38.band (RO bits 6:0): oscillator band found for the lane */
 #define RXPHY_VCO_FOUND_L2_BAND_REG   RXPHY_VCO_FOUND_L2_REG
 #define RXPHY_VCO_FOUND_L2_BAND_MASK  0x7Fu
 #define RXPHY_VCO_FOUND_L2_BAND_SHIFT 0
@@ -24670,7 +25508,7 @@
 #define RXPHY_RESET_NOWR_MASK   0x00u
 #define RXPHY_RESET_W1C_MASK    0x00u
 #define RXPHY_RESET_FIXED       0x00u
-/* P7A.3A.rst_n_l3 (RW bit 7): rst_n_l3 */
+/* P7A.3A.rst_n_l3 (RW bit 7): digital part of lane 3: 0 = held in reset */
 #define RXPHY_RESET_RST_N_L3_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_RST_N_L3_MASK  0x80u
 #define RXPHY_RESET_RST_N_L3_SHIFT 7
@@ -24678,7 +25516,7 @@
 #define RXPHY_RESET_RST_N_L3_WR_OK 1
 #define RXPHY_RESET_RST_N_L3_KEEP  0x7Fu
 #define RXPHY_RESET_RST_N_L3_FIXED 0x00u
-/* P7A.3A.rst_n_l2 (RW bit 6): rst_n_l2 */
+/* P7A.3A.rst_n_l2 (RW bit 6): digital part of lane 2: 0 = held in reset */
 #define RXPHY_RESET_RST_N_L2_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_RST_N_L2_MASK  0x40u
 #define RXPHY_RESET_RST_N_L2_SHIFT 6
@@ -24686,7 +25524,7 @@
 #define RXPHY_RESET_RST_N_L2_WR_OK 1
 #define RXPHY_RESET_RST_N_L2_KEEP  0xBFu
 #define RXPHY_RESET_RST_N_L2_FIXED 0x00u
-/* P7A.3A.rst_n_l1 (RW bit 5): rst_n_l1 */
+/* P7A.3A.rst_n_l1 (RW bit 5): digital part of lane 1: 0 = held in reset */
 #define RXPHY_RESET_RST_N_L1_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_RST_N_L1_MASK  0x20u
 #define RXPHY_RESET_RST_N_L1_SHIFT 5
@@ -24694,7 +25532,7 @@
 #define RXPHY_RESET_RST_N_L1_WR_OK 1
 #define RXPHY_RESET_RST_N_L1_KEEP  0xDFu
 #define RXPHY_RESET_RST_N_L1_FIXED 0x00u
-/* P7A.3A.rst_n_l0 (RW bit 4): rst_n_l0 */
+/* P7A.3A.rst_n_l0 (RW bit 4): digital part of lane 0: 0 = held in reset */
 #define RXPHY_RESET_RST_N_L0_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_RST_N_L0_MASK  0x10u
 #define RXPHY_RESET_RST_N_L0_SHIFT 4
@@ -24702,7 +25540,7 @@
 #define RXPHY_RESET_RST_N_L0_WR_OK 1
 #define RXPHY_RESET_RST_N_L0_KEEP  0xEFu
 #define RXPHY_RESET_RST_N_L0_FIXED 0x00u
-/* P7A.3A.cdr_rst_n_l3 (RW bit 3): cdr_rst_n_l3 */
+/* P7A.3A.cdr_rst_n_l3 (RW bit 3): clock recovery of lane 3: 0 = held in reset */
 #define RXPHY_RESET_CDR_RST_N_L3_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_CDR_RST_N_L3_MASK  0x08u
 #define RXPHY_RESET_CDR_RST_N_L3_SHIFT 3
@@ -24710,7 +25548,7 @@
 #define RXPHY_RESET_CDR_RST_N_L3_WR_OK 1
 #define RXPHY_RESET_CDR_RST_N_L3_KEEP  0xF7u
 #define RXPHY_RESET_CDR_RST_N_L3_FIXED 0x00u
-/* P7A.3A.cdr_rst_n_l2 (RW bit 2): cdr_rst_n_l2 */
+/* P7A.3A.cdr_rst_n_l2 (RW bit 2): clock recovery of lane 2: 0 = held in reset */
 #define RXPHY_RESET_CDR_RST_N_L2_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_CDR_RST_N_L2_MASK  0x04u
 #define RXPHY_RESET_CDR_RST_N_L2_SHIFT 2
@@ -24718,7 +25556,7 @@
 #define RXPHY_RESET_CDR_RST_N_L2_WR_OK 1
 #define RXPHY_RESET_CDR_RST_N_L2_KEEP  0xFBu
 #define RXPHY_RESET_CDR_RST_N_L2_FIXED 0x00u
-/* P7A.3A.cdr_rst_n_l1 (RW bit 1): cdr_rst_n_l1 */
+/* P7A.3A.cdr_rst_n_l1 (RW bit 1): clock recovery of lane 1: 0 = held in reset */
 #define RXPHY_RESET_CDR_RST_N_L1_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_CDR_RST_N_L1_MASK  0x02u
 #define RXPHY_RESET_CDR_RST_N_L1_SHIFT 1
@@ -24726,7 +25564,7 @@
 #define RXPHY_RESET_CDR_RST_N_L1_WR_OK 1
 #define RXPHY_RESET_CDR_RST_N_L1_KEEP  0xFDu
 #define RXPHY_RESET_CDR_RST_N_L1_FIXED 0x00u
-/* P7A.3A.cdr_rst_n_l0 (RW bit 0): cdr_rst_n_l0 */
+/* P7A.3A.cdr_rst_n_l0 (RW bit 0): clock recovery of lane 0: 0 = held in reset */
 #define RXPHY_RESET_CDR_RST_N_L0_REG   RXPHY_RESET_REG
 #define RXPHY_RESET_CDR_RST_N_L0_MASK  0x01u
 #define RXPHY_RESET_CDR_RST_N_L0_SHIFT 0
@@ -24754,7 +25592,7 @@
 #define RXPHY_RATE_SEL_RATE_DIV2  0x40u
 #define RXPHY_RATE_SEL_RATE_DIV4  0x60u
 #define RXPHY_RATE_SEL_RATE_DIV8  0x80u
-/* P7A.44.charge_share (RW bit 4): charge_share */
+/* P7A.44.charge_share (RW bit 4): charge sharing circuit of the charge pump on */
 #define RXPHY_RATE_SEL_CHARGE_SHARE_REG   RXPHY_RATE_SEL_REG
 #define RXPHY_RATE_SEL_CHARGE_SHARE_MASK  0x10u
 #define RXPHY_RATE_SEL_CHARGE_SHARE_SHIFT 4
@@ -24762,22 +25600,22 @@
 #define RXPHY_RATE_SEL_CHARGE_SHARE_WR_OK 1
 #define RXPHY_RATE_SEL_CHARGE_SHARE_KEEP  0xE0u
 #define RXPHY_RATE_SEL_CHARGE_SHARE_FIXED 0x00u
-/* P7A.44.st_l0 (RO bit 3): st_l0 */
+/* P7A.44.st_l0 (RO bit 3): state bit of lane 0; what it says is not known */
 #define RXPHY_RATE_SEL_ST_L0_REG   RXPHY_RATE_SEL_REG
 #define RXPHY_RATE_SEL_ST_L0_MASK  0x08u
 #define RXPHY_RATE_SEL_ST_L0_SHIFT 3
 #define RXPHY_RATE_SEL_ST_L0_WIDTH 1
-/* P7A.44.st_l1 (RO bit 2): st_l1 */
+/* P7A.44.st_l1 (RO bit 2): state bit of lane 1; what it says is not known */
 #define RXPHY_RATE_SEL_ST_L1_REG   RXPHY_RATE_SEL_REG
 #define RXPHY_RATE_SEL_ST_L1_MASK  0x04u
 #define RXPHY_RATE_SEL_ST_L1_SHIFT 2
 #define RXPHY_RATE_SEL_ST_L1_WIDTH 1
-/* P7A.44.st_l2 (RO bit 1): st_l2 */
+/* P7A.44.st_l2 (RO bit 1): state bit of lane 2; what it says is not known */
 #define RXPHY_RATE_SEL_ST_L2_REG   RXPHY_RATE_SEL_REG
 #define RXPHY_RATE_SEL_ST_L2_MASK  0x02u
 #define RXPHY_RATE_SEL_ST_L2_SHIFT 1
 #define RXPHY_RATE_SEL_ST_L2_WIDTH 1
-/* P7A.44.st_l3 (RO bit 0): st_l3 */
+/* P7A.44.st_l3 (RO bit 0): state bit of lane 3; what it says is not known */
 #define RXPHY_RATE_SEL_ST_L3_REG   RXPHY_RATE_SEL_REG
 #define RXPHY_RATE_SEL_ST_L3_MASK  0x01u
 #define RXPHY_RATE_SEL_ST_L3_SHIFT 0
@@ -24789,7 +25627,10 @@
 #define RXPHY_KI_L0_NOWR_MASK   0x00u
 #define RXPHY_KI_L0_W1C_MASK    0x00u
 #define RXPHY_KI_L0_FIXED       0x00u
-/* P7A.56.lpf_time (RW bits 7:3): lpf_time */
+/*
+ * P7A.56.lpf_time (RW bits 7:3): a timer of the digital clock recovery; the field name says loop
+ * filter, the database error report
+ */
 #define RXPHY_KI_L0_LPF_TIME_REG   RXPHY_KI_L0_REG
 #define RXPHY_KI_L0_LPF_TIME_MASK  0xF8u
 #define RXPHY_KI_L0_LPF_TIME_SHIFT 3
@@ -24797,7 +25638,10 @@
 #define RXPHY_KI_L0_LPF_TIME_WR_OK 1
 #define RXPHY_KI_L0_LPF_TIME_KEEP  0x07u
 #define RXPHY_KI_L0_LPF_TIME_FIXED 0x00u
-/* P7A.56.ki (RW bits 2:0): ki */
+/*
+ * P7A.56.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_KI_L0_KI_REG   RXPHY_KI_L0_REG
 #define RXPHY_KI_L0_KI_MASK  0x07u
 #define RXPHY_KI_L0_KI_SHIFT 0
@@ -24812,7 +25656,10 @@
 #define RXPHY_KI_L1_NOWR_MASK   0x00u
 #define RXPHY_KI_L1_W1C_MASK    0x00u
 #define RXPHY_KI_L1_FIXED       0x00u
-/* P7A.57.eq_time (RW bits 7:3): eq_time */
+/*
+ * P7A.57.eq_time (RW bits 7:3): a timer of the digital clock recovery; the field name says
+ * equalizer, the database error report
+ */
 #define RXPHY_KI_L1_EQ_TIME_REG   RXPHY_KI_L1_REG
 #define RXPHY_KI_L1_EQ_TIME_MASK  0xF8u
 #define RXPHY_KI_L1_EQ_TIME_SHIFT 3
@@ -24820,7 +25667,10 @@
 #define RXPHY_KI_L1_EQ_TIME_WR_OK 1
 #define RXPHY_KI_L1_EQ_TIME_KEEP  0x07u
 #define RXPHY_KI_L1_EQ_TIME_FIXED 0x00u
-/* P7A.57.ki (RW bits 2:0): ki */
+/*
+ * P7A.57.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_KI_L1_KI_REG   RXPHY_KI_L1_REG
 #define RXPHY_KI_L1_KI_MASK  0x07u
 #define RXPHY_KI_L1_KI_SHIFT 0
@@ -24835,7 +25685,7 @@
 #define RXPHY_KI_L2_NOWR_MASK   0x00u
 #define RXPHY_KI_L2_W1C_MASK    0x00u
 #define RXPHY_KI_L2_FIXED       0x00u
-/* P7A.58.ber_time (RW bits 7:3): ber_time */
+/* P7A.58.ber_time (RW bits 7:3): a timer of the digital clock recovery's error report */
 #define RXPHY_KI_L2_BER_TIME_REG   RXPHY_KI_L2_REG
 #define RXPHY_KI_L2_BER_TIME_MASK  0xF8u
 #define RXPHY_KI_L2_BER_TIME_SHIFT 3
@@ -24843,7 +25693,10 @@
 #define RXPHY_KI_L2_BER_TIME_WR_OK 1
 #define RXPHY_KI_L2_BER_TIME_KEEP  0x07u
 #define RXPHY_KI_L2_BER_TIME_FIXED 0x00u
-/* P7A.58.ki (RW bits 2:0): ki */
+/*
+ * P7A.58.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_KI_L2_KI_REG   RXPHY_KI_L2_REG
 #define RXPHY_KI_L2_KI_MASK  0x07u
 #define RXPHY_KI_L2_KI_SHIFT 0
@@ -24858,7 +25711,7 @@
 #define RXPHY_KD_KI_L3_NOWR_MASK   0x08u
 #define RXPHY_KD_KI_L3_W1C_MASK    0x00u
 #define RXPHY_KD_KI_L3_FIXED       0x00u
-/* P7A.59.kd_l0 (RW bit 7): kd_l0 */
+/* P7A.59.kd_l0 (RW bit 7): differential gain of the digital clock recovery, lane 0 */
 #define RXPHY_KD_KI_L3_KD_L0_REG   RXPHY_KD_KI_L3_REG
 #define RXPHY_KD_KI_L3_KD_L0_MASK  0x80u
 #define RXPHY_KD_KI_L3_KD_L0_SHIFT 7
@@ -24866,7 +25719,7 @@
 #define RXPHY_KD_KI_L3_KD_L0_WR_OK 1
 #define RXPHY_KD_KI_L3_KD_L0_KEEP  0x77u
 #define RXPHY_KD_KI_L3_KD_L0_FIXED 0x00u
-/* P7A.59.kd_l1 (RW bit 6): kd_l1 */
+/* P7A.59.kd_l1 (RW bit 6): differential gain of the digital clock recovery, lane 1 */
 #define RXPHY_KD_KI_L3_KD_L1_REG   RXPHY_KD_KI_L3_REG
 #define RXPHY_KD_KI_L3_KD_L1_MASK  0x40u
 #define RXPHY_KD_KI_L3_KD_L1_SHIFT 6
@@ -24874,7 +25727,7 @@
 #define RXPHY_KD_KI_L3_KD_L1_WR_OK 1
 #define RXPHY_KD_KI_L3_KD_L1_KEEP  0xB7u
 #define RXPHY_KD_KI_L3_KD_L1_FIXED 0x00u
-/* P7A.59.kd_l2 (RW bit 5): kd_l2 */
+/* P7A.59.kd_l2 (RW bit 5): differential gain of the digital clock recovery, lane 2 */
 #define RXPHY_KD_KI_L3_KD_L2_REG   RXPHY_KD_KI_L3_REG
 #define RXPHY_KD_KI_L3_KD_L2_MASK  0x20u
 #define RXPHY_KD_KI_L3_KD_L2_SHIFT 5
@@ -24882,7 +25735,7 @@
 #define RXPHY_KD_KI_L3_KD_L2_WR_OK 1
 #define RXPHY_KD_KI_L3_KD_L2_KEEP  0xD7u
 #define RXPHY_KD_KI_L3_KD_L2_FIXED 0x00u
-/* P7A.59.kd_l3 (RW bit 4): kd_l3 */
+/* P7A.59.kd_l3 (RW bit 4): differential gain of the digital clock recovery, lane 3 */
 #define RXPHY_KD_KI_L3_KD_L3_REG   RXPHY_KD_KI_L3_REG
 #define RXPHY_KD_KI_L3_KD_L3_MASK  0x10u
 #define RXPHY_KD_KI_L3_KD_L3_SHIFT 4
@@ -24890,12 +25743,15 @@
 #define RXPHY_KD_KI_L3_KD_L3_WR_OK 1
 #define RXPHY_KD_KI_L3_KD_L3_KEEP  0xE7u
 #define RXPHY_KD_KI_L3_KD_L3_FIXED 0x00u
-/* P7A.59.rsv3_3 (RSV bit 3): Reserved */
+/* P7A.59.rsv3_3 (RSV bit 3): reserved */
 #define RXPHY_KD_KI_L3_RSV3_3_REG   RXPHY_KD_KI_L3_REG
 #define RXPHY_KD_KI_L3_RSV3_3_MASK  0x08u
 #define RXPHY_KD_KI_L3_RSV3_3_SHIFT 3
 #define RXPHY_KD_KI_L3_RSV3_3_WIDTH 1
-/* P7A.59.ki (RW bits 2:0): ki */
+/*
+ * P7A.59.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_KD_KI_L3_KI_REG   RXPHY_KD_KI_L3_REG
 #define RXPHY_KD_KI_L3_KI_MASK  0x07u
 #define RXPHY_KD_KI_L3_KI_SHIFT 0
@@ -24925,7 +25781,10 @@
 #define RXPHY_KP_L1_NOWR_MASK   0x00u
 #define RXPHY_KP_L1_W1C_MASK    0x00u
 #define RXPHY_KP_L1_FIXED       0x00u
-/* P7A.5B.kp (RW bits 7:0): kp */
+/*
+ * P7A.5B.kp (RW bits 7:0): proportional gain of the digital clock recovery: 6 whole and 2 fraction
+ * bits; below 40
+ */
 #define RXPHY_KP_L1_KP_REG   RXPHY_KP_L1_REG
 #define RXPHY_KP_L1_KP_MASK  0xFFu
 #define RXPHY_KP_L1_KP_SHIFT 0
@@ -24940,7 +25799,10 @@
 #define RXPHY_KP_L2_NOWR_MASK   0x00u
 #define RXPHY_KP_L2_W1C_MASK    0x00u
 #define RXPHY_KP_L2_FIXED       0x00u
-/* P7A.5C.kp (RW bits 7:0): kp */
+/*
+ * P7A.5C.kp (RW bits 7:0): proportional gain of the digital clock recovery: 6 whole and 2 fraction
+ * bits; below 40
+ */
 #define RXPHY_KP_L2_KP_REG   RXPHY_KP_L2_REG
 #define RXPHY_KP_L2_KP_MASK  0xFFu
 #define RXPHY_KP_L2_KP_SHIFT 0
@@ -24955,7 +25817,7 @@
 #define RXPHY_DFE_L0_CTRL_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_CTRL_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_CTRL_FIXED       0x00u
-/* P7A.A0.clk_inv (RW bit 7): clk_inv */
+/* P7A.A0.clk_inv (RW bit 7): clock edge of the lane's adaptation: 0 = normal, 1 = inverted */
 #define RXPHY_DFE_L0_CTRL_CLK_INV_REG   RXPHY_DFE_L0_CTRL_REG
 #define RXPHY_DFE_L0_CTRL_CLK_INV_MASK  0x80u
 #define RXPHY_DFE_L0_CTRL_CLK_INV_SHIFT 7
@@ -24963,7 +25825,7 @@
 #define RXPHY_DFE_L0_CTRL_CLK_INV_WR_OK 1
 #define RXPHY_DFE_L0_CTRL_CLK_INV_KEEP  0x7Fu
 #define RXPHY_DFE_L0_CTRL_CLK_INV_FIXED 0x00u
-/* P7A.A0.timer_en (RW bit 6): timer_en */
+/* P7A.A0.timer_en (RW bit 6): adaptation of the lane controlled by its timer */
 #define RXPHY_DFE_L0_CTRL_TIMER_EN_REG   RXPHY_DFE_L0_CTRL_REG
 #define RXPHY_DFE_L0_CTRL_TIMER_EN_MASK  0x40u
 #define RXPHY_DFE_L0_CTRL_TIMER_EN_SHIFT 6
@@ -24982,7 +25844,7 @@
 #define RXPHY_DFE_L0_CTRL_GAIN_STEP_SAME    0x00u
 #define RXPHY_DFE_L0_CTRL_GAIN_STEP_HALF    0x10u
 #define RXPHY_DFE_L0_CTRL_GAIN_STEP_QUARTER 0x20u
-/* P7A.A0.run_en (RW bit 3): run_en */
+/* P7A.A0.run_en (RW bit 3): adaptation of the lane looks for long runs of equal bits */
 #define RXPHY_DFE_L0_CTRL_RUN_EN_REG   RXPHY_DFE_L0_CTRL_REG
 #define RXPHY_DFE_L0_CTRL_RUN_EN_MASK  0x08u
 #define RXPHY_DFE_L0_CTRL_RUN_EN_SHIFT 3
@@ -24990,7 +25852,7 @@
 #define RXPHY_DFE_L0_CTRL_RUN_EN_WR_OK 1
 #define RXPHY_DFE_L0_CTRL_RUN_EN_KEEP  0xF7u
 #define RXPHY_DFE_L0_CTRL_RUN_EN_FIXED 0x00u
-/* P7A.A0.run_blank (RW bit 2): run_blank */
+/* P7A.A0.run_blank (RW bit 2): symbols of pattern case 3 left out of the adaptation */
 #define RXPHY_DFE_L0_CTRL_RUN_BLANK_REG   RXPHY_DFE_L0_CTRL_REG
 #define RXPHY_DFE_L0_CTRL_RUN_BLANK_MASK  0x04u
 #define RXPHY_DFE_L0_CTRL_RUN_BLANK_SHIFT 2
@@ -24998,7 +25860,7 @@
 #define RXPHY_DFE_L0_CTRL_RUN_BLANK_WR_OK 1
 #define RXPHY_DFE_L0_CTRL_RUN_BLANK_KEEP  0xFBu
 #define RXPHY_DFE_L0_CTRL_RUN_BLANK_FIXED 0x00u
-/* P7A.A0.run_limit (RW bits 1:0): run_limit */
+/* P7A.A0.run_limit (RW bits 1:0): run of equal bits that counts as long: 6, 7, 8 or 9 */
 #define RXPHY_DFE_L0_CTRL_RUN_LIMIT_REG   RXPHY_DFE_L0_CTRL_REG
 #define RXPHY_DFE_L0_CTRL_RUN_LIMIT_MASK  0x03u
 #define RXPHY_DFE_L0_CTRL_RUN_LIMIT_SHIFT 0
@@ -25013,7 +25875,10 @@
 #define RXPHY_DFE_L0_ADAPT_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_ADAPT_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_ADAPT_FIXED       0x00u
-/* P7A.A1.en (RW bits 7:0): en */
+/*
+ * P7A.A1.en (RW bits 7:0): adaptation loops on: 7 linear equalizer, 6 slicer threshold, 5 servo,
+ * 4-0 feedback taps 4-0
+ */
 #define RXPHY_DFE_L0_ADAPT_EN_REG   RXPHY_DFE_L0_ADAPT_REG
 #define RXPHY_DFE_L0_ADAPT_EN_MASK  0xFFu
 #define RXPHY_DFE_L0_ADAPT_EN_SHIFT 0
@@ -25028,7 +25893,7 @@
 #define RXPHY_DFE_L0_LE_INIT_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_LE_INIT_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_LE_INIT_FIXED       0x00u
-/* P7A.A2.le_min (RW bits 7:4): le_min */
+/* P7A.A2.le_min (RW bits 7:4): lower limit of the linear equalizer */
 #define RXPHY_DFE_L0_LE_INIT_LE_MIN_REG   RXPHY_DFE_L0_LE_INIT_REG
 #define RXPHY_DFE_L0_LE_INIT_LE_MIN_MASK  0xF0u
 #define RXPHY_DFE_L0_LE_INIT_LE_MIN_SHIFT 4
@@ -25036,7 +25901,10 @@
 #define RXPHY_DFE_L0_LE_INIT_LE_MIN_WR_OK 1
 #define RXPHY_DFE_L0_LE_INIT_LE_MIN_KEEP  0x0Fu
 #define RXPHY_DFE_L0_LE_INIT_LE_MIN_FIXED 0x00u
-/* P7A.A2.le_init (RW bits 3:0): le_init */
+/*
+ * P7A.A2.le_init (RW bits 3:0): start value of the linear equalizer, 0 to -31, bits 3:0; used in
+ * the modes 0 and 2
+ */
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_REG   RXPHY_DFE_L0_LE_INIT_REG
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_MASK  0x0Fu
 #define RXPHY_DFE_L0_LE_INIT_LE_INIT_SHIFT 0
@@ -25051,7 +25919,7 @@
 #define RXPHY_DFE_L0_INIT1_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT1_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT1_FIXED       0x00u
-/* P7A.A3.le_min_hi (RW bit 7): le_min_hi */
+/* P7A.A3.le_min_hi (RW bit 7): lower limit of the linear equalizer, top bit */
 #define RXPHY_DFE_L0_INIT1_LE_MIN_HI_REG   RXPHY_DFE_L0_INIT1_REG
 #define RXPHY_DFE_L0_INIT1_LE_MIN_HI_MASK  0x80u
 #define RXPHY_DFE_L0_INIT1_LE_MIN_HI_SHIFT 7
@@ -25059,7 +25927,7 @@
 #define RXPHY_DFE_L0_INIT1_LE_MIN_HI_WR_OK 1
 #define RXPHY_DFE_L0_INIT1_LE_MIN_HI_KEEP  0x7Fu
 #define RXPHY_DFE_L0_INIT1_LE_MIN_HI_FIXED 0x00u
-/* P7A.A3.le_init_hi (RW bit 6): le_init_hi */
+/* P7A.A3.le_init_hi (RW bit 6): start value of the linear equalizer, top bit */
 #define RXPHY_DFE_L0_INIT1_LE_INIT_HI_REG   RXPHY_DFE_L0_INIT1_REG
 #define RXPHY_DFE_L0_INIT1_LE_INIT_HI_MASK  0x40u
 #define RXPHY_DFE_L0_INIT1_LE_INIT_HI_SHIFT 6
@@ -25067,7 +25935,7 @@
 #define RXPHY_DFE_L0_INIT1_LE_INIT_HI_WR_OK 1
 #define RXPHY_DFE_L0_INIT1_LE_INIT_HI_KEEP  0xBFu
 #define RXPHY_DFE_L0_INIT1_LE_INIT_HI_FIXED 0x00u
-/* P7A.A3.spare5 (RW bit 5): spare5 */
+/* P7A.A3.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_DFE_L0_INIT1_SPARE5_REG   RXPHY_DFE_L0_INIT1_REG
 #define RXPHY_DFE_L0_INIT1_SPARE5_MASK  0x20u
 #define RXPHY_DFE_L0_INIT1_SPARE5_SHIFT 5
@@ -25090,7 +25958,7 @@
 #define RXPHY_DFE_L0_INIT2_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT2_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT2_FIXED       0x00u
-/* P7A.A4.spare7_5 (RW bits 7:5): spare7_5 */
+/* P7A.A4.spare7_5 (RW bits 7:5): spare bits: no function known */
 #define RXPHY_DFE_L0_INIT2_SPARE7_5_REG   RXPHY_DFE_L0_INIT2_REG
 #define RXPHY_DFE_L0_INIT2_SPARE7_5_MASK  0xE0u
 #define RXPHY_DFE_L0_INIT2_SPARE7_5_SHIFT 5
@@ -25113,7 +25981,7 @@
 #define RXPHY_DFE_L0_INIT3_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT3_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT3_FIXED       0x00u
-/* P7A.A5.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.A5.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L0_INIT3_SPARE7_6_REG   RXPHY_DFE_L0_INIT3_REG
 #define RXPHY_DFE_L0_INIT3_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L0_INIT3_SPARE7_6_SHIFT 6
@@ -25121,7 +25989,7 @@
 #define RXPHY_DFE_L0_INIT3_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L0_INIT3_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L0_INIT3_SPARE7_6_FIXED 0x00u
-/* P7A.A5.tap1_init (RW bits 5:0): tap1_init */
+/* P7A.A5.tap1_init (RW bits 5:0): start value of feedback tap 1, 0 to -63 */
 #define RXPHY_DFE_L0_INIT3_TAP1_INIT_REG   RXPHY_DFE_L0_INIT3_REG
 #define RXPHY_DFE_L0_INIT3_TAP1_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L0_INIT3_TAP1_INIT_SHIFT 0
@@ -25136,7 +26004,7 @@
 #define RXPHY_DFE_L0_INIT4_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT4_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT4_FIXED       0x00u
-/* P7A.A6.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.A6.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L0_INIT4_SPARE7_6_REG   RXPHY_DFE_L0_INIT4_REG
 #define RXPHY_DFE_L0_INIT4_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L0_INIT4_SPARE7_6_SHIFT 6
@@ -25144,7 +26012,7 @@
 #define RXPHY_DFE_L0_INIT4_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L0_INIT4_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L0_INIT4_SPARE7_6_FIXED 0x00u
-/* P7A.A6.tap2_init (RW bits 5:0): tap2_init */
+/* P7A.A6.tap2_init (RW bits 5:0): start value of feedback tap 2: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L0_INIT4_TAP2_INIT_REG   RXPHY_DFE_L0_INIT4_REG
 #define RXPHY_DFE_L0_INIT4_TAP2_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L0_INIT4_TAP2_INIT_SHIFT 0
@@ -25159,7 +26027,7 @@
 #define RXPHY_DFE_L0_INIT5_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT5_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT5_FIXED       0x00u
-/* P7A.A7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.A7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L0_INIT5_SPARE7_6_REG   RXPHY_DFE_L0_INIT5_REG
 #define RXPHY_DFE_L0_INIT5_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L0_INIT5_SPARE7_6_SHIFT 6
@@ -25167,7 +26035,7 @@
 #define RXPHY_DFE_L0_INIT5_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L0_INIT5_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L0_INIT5_SPARE7_6_FIXED 0x00u
-/* P7A.A7.tap3_init (RW bits 5:0): tap3_init */
+/* P7A.A7.tap3_init (RW bits 5:0): start value of feedback tap 3: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L0_INIT5_TAP3_INIT_REG   RXPHY_DFE_L0_INIT5_REG
 #define RXPHY_DFE_L0_INIT5_TAP3_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L0_INIT5_TAP3_INIT_SHIFT 0
@@ -25182,7 +26050,7 @@
 #define RXPHY_DFE_L0_INIT6_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT6_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT6_FIXED       0x00u
-/* P7A.A8.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.A8.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L0_INIT6_SPARE7_6_REG   RXPHY_DFE_L0_INIT6_REG
 #define RXPHY_DFE_L0_INIT6_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L0_INIT6_SPARE7_6_SHIFT 6
@@ -25190,7 +26058,7 @@
 #define RXPHY_DFE_L0_INIT6_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L0_INIT6_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L0_INIT6_SPARE7_6_FIXED 0x00u
-/* P7A.A8.tap4_init (RW bits 5:0): tap4_init */
+/* P7A.A8.tap4_init (RW bits 5:0): start value of feedback tap 4: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L0_INIT6_TAP4_INIT_REG   RXPHY_DFE_L0_INIT6_REG
 #define RXPHY_DFE_L0_INIT6_TAP4_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L0_INIT6_TAP4_INIT_SHIFT 0
@@ -25205,7 +26073,7 @@
 #define RXPHY_DFE_L0_INIT7_NOWR_MASK   0x00u
 #define RXPHY_DFE_L0_INIT7_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_INIT7_FIXED       0x00u
-/* P7A.A9.spare7_4 (RW bits 7:4): spare7_4 */
+/* P7A.A9.spare7_4 (RW bits 7:4): spare bits: no function known */
 #define RXPHY_DFE_L0_INIT7_SPARE7_4_REG   RXPHY_DFE_L0_INIT7_REG
 #define RXPHY_DFE_L0_INIT7_SPARE7_4_MASK  0xF0u
 #define RXPHY_DFE_L0_INIT7_SPARE7_4_SHIFT 4
@@ -25249,12 +26117,15 @@
 #define RXPHY_DFE_L0_BLANK_NOWR_MASK   0xFCu
 #define RXPHY_DFE_L0_BLANK_W1C_MASK    0x00u
 #define RXPHY_DFE_L0_BLANK_FIXED       0x00u
-/* P7A.AF.rsv7_2 (RSV bits 7:2): Reserved */
+/* P7A.AF.rsv7_2 (RSV bits 7:2): reserved */
 #define RXPHY_DFE_L0_BLANK_RSV7_2_REG   RXPHY_DFE_L0_BLANK_REG
 #define RXPHY_DFE_L0_BLANK_RSV7_2_MASK  0xFCu
 #define RXPHY_DFE_L0_BLANK_RSV7_2_SHIFT 2
 #define RXPHY_DFE_L0_BLANK_RSV7_2_WIDTH 6
-/* P7A.AF.inverse (RW bit 1): inverse */
+/*
+ * P7A.AF.inverse (RW bit 1): the adaptation is held: 0 = while the picture's data enable is high, 1
+ * = while it is low
+ */
 #define RXPHY_DFE_L0_BLANK_INVERSE_REG   RXPHY_DFE_L0_BLANK_REG
 #define RXPHY_DFE_L0_BLANK_INVERSE_MASK  0x02u
 #define RXPHY_DFE_L0_BLANK_INVERSE_SHIFT 1
@@ -25262,7 +26133,7 @@
 #define RXPHY_DFE_L0_BLANK_INVERSE_WR_OK 1
 #define RXPHY_DFE_L0_BLANK_INVERSE_KEEP  0x01u
 #define RXPHY_DFE_L0_BLANK_INVERSE_FIXED 0x00u
-/* P7A.AF.en (RW bit 0): en */
+/* P7A.AF.en (RW bit 0): adaptation held by the data enable of the picture */
 #define RXPHY_DFE_L0_BLANK_EN_REG   RXPHY_DFE_L0_BLANK_REG
 #define RXPHY_DFE_L0_BLANK_EN_MASK  0x01u
 #define RXPHY_DFE_L0_BLANK_EN_SHIFT 0
@@ -25277,7 +26148,7 @@
 #define RXPHY_DFE_L1_CTRL_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_CTRL_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_CTRL_FIXED       0x00u
-/* P7A.B0.clk_inv (RW bit 7): clk_inv */
+/* P7A.B0.clk_inv (RW bit 7): clock edge of the lane's adaptation: 0 = normal, 1 = inverted */
 #define RXPHY_DFE_L1_CTRL_CLK_INV_REG   RXPHY_DFE_L1_CTRL_REG
 #define RXPHY_DFE_L1_CTRL_CLK_INV_MASK  0x80u
 #define RXPHY_DFE_L1_CTRL_CLK_INV_SHIFT 7
@@ -25285,7 +26156,7 @@
 #define RXPHY_DFE_L1_CTRL_CLK_INV_WR_OK 1
 #define RXPHY_DFE_L1_CTRL_CLK_INV_KEEP  0x7Fu
 #define RXPHY_DFE_L1_CTRL_CLK_INV_FIXED 0x00u
-/* P7A.B0.timer_en (RW bit 6): timer_en */
+/* P7A.B0.timer_en (RW bit 6): adaptation of the lane controlled by its timer */
 #define RXPHY_DFE_L1_CTRL_TIMER_EN_REG   RXPHY_DFE_L1_CTRL_REG
 #define RXPHY_DFE_L1_CTRL_TIMER_EN_MASK  0x40u
 #define RXPHY_DFE_L1_CTRL_TIMER_EN_SHIFT 6
@@ -25304,7 +26175,7 @@
 #define RXPHY_DFE_L1_CTRL_GAIN_STEP_SAME    0x00u
 #define RXPHY_DFE_L1_CTRL_GAIN_STEP_HALF    0x10u
 #define RXPHY_DFE_L1_CTRL_GAIN_STEP_QUARTER 0x20u
-/* P7A.B0.run_en (RW bit 3): run_en */
+/* P7A.B0.run_en (RW bit 3): adaptation of the lane looks for long runs of equal bits */
 #define RXPHY_DFE_L1_CTRL_RUN_EN_REG   RXPHY_DFE_L1_CTRL_REG
 #define RXPHY_DFE_L1_CTRL_RUN_EN_MASK  0x08u
 #define RXPHY_DFE_L1_CTRL_RUN_EN_SHIFT 3
@@ -25312,7 +26183,7 @@
 #define RXPHY_DFE_L1_CTRL_RUN_EN_WR_OK 1
 #define RXPHY_DFE_L1_CTRL_RUN_EN_KEEP  0xF7u
 #define RXPHY_DFE_L1_CTRL_RUN_EN_FIXED 0x00u
-/* P7A.B0.run_blank (RW bit 2): run_blank */
+/* P7A.B0.run_blank (RW bit 2): symbols of pattern case 3 left out of the adaptation */
 #define RXPHY_DFE_L1_CTRL_RUN_BLANK_REG   RXPHY_DFE_L1_CTRL_REG
 #define RXPHY_DFE_L1_CTRL_RUN_BLANK_MASK  0x04u
 #define RXPHY_DFE_L1_CTRL_RUN_BLANK_SHIFT 2
@@ -25320,7 +26191,7 @@
 #define RXPHY_DFE_L1_CTRL_RUN_BLANK_WR_OK 1
 #define RXPHY_DFE_L1_CTRL_RUN_BLANK_KEEP  0xFBu
 #define RXPHY_DFE_L1_CTRL_RUN_BLANK_FIXED 0x00u
-/* P7A.B0.run_limit (RW bits 1:0): run_limit */
+/* P7A.B0.run_limit (RW bits 1:0): run of equal bits that counts as long: 6, 7, 8 or 9 */
 #define RXPHY_DFE_L1_CTRL_RUN_LIMIT_REG   RXPHY_DFE_L1_CTRL_REG
 #define RXPHY_DFE_L1_CTRL_RUN_LIMIT_MASK  0x03u
 #define RXPHY_DFE_L1_CTRL_RUN_LIMIT_SHIFT 0
@@ -25335,7 +26206,10 @@
 #define RXPHY_DFE_L1_ADAPT_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_ADAPT_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_ADAPT_FIXED       0x00u
-/* P7A.B1.en (RW bits 7:0): en */
+/*
+ * P7A.B1.en (RW bits 7:0): adaptation loops on: 7 linear equalizer, 6 slicer threshold, 5 servo,
+ * 4-0 feedback taps 4-0
+ */
 #define RXPHY_DFE_L1_ADAPT_EN_REG   RXPHY_DFE_L1_ADAPT_REG
 #define RXPHY_DFE_L1_ADAPT_EN_MASK  0xFFu
 #define RXPHY_DFE_L1_ADAPT_EN_SHIFT 0
@@ -25350,7 +26224,7 @@
 #define RXPHY_DFE_L1_LE_INIT_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_LE_INIT_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_LE_INIT_FIXED       0x00u
-/* P7A.B2.le_min (RW bits 7:4): le_min */
+/* P7A.B2.le_min (RW bits 7:4): lower limit of the linear equalizer */
 #define RXPHY_DFE_L1_LE_INIT_LE_MIN_REG   RXPHY_DFE_L1_LE_INIT_REG
 #define RXPHY_DFE_L1_LE_INIT_LE_MIN_MASK  0xF0u
 #define RXPHY_DFE_L1_LE_INIT_LE_MIN_SHIFT 4
@@ -25358,7 +26232,10 @@
 #define RXPHY_DFE_L1_LE_INIT_LE_MIN_WR_OK 1
 #define RXPHY_DFE_L1_LE_INIT_LE_MIN_KEEP  0x0Fu
 #define RXPHY_DFE_L1_LE_INIT_LE_MIN_FIXED 0x00u
-/* P7A.B2.le_init (RW bits 3:0): le_init */
+/*
+ * P7A.B2.le_init (RW bits 3:0): start value of the linear equalizer, 0 to -31, bits 3:0; used in
+ * the modes 0 and 2
+ */
 #define RXPHY_DFE_L1_LE_INIT_LE_INIT_REG   RXPHY_DFE_L1_LE_INIT_REG
 #define RXPHY_DFE_L1_LE_INIT_LE_INIT_MASK  0x0Fu
 #define RXPHY_DFE_L1_LE_INIT_LE_INIT_SHIFT 0
@@ -25373,7 +26250,7 @@
 #define RXPHY_DFE_L1_INIT1_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT1_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT1_FIXED       0x00u
-/* P7A.B3.le_min_hi (RW bit 7): le_min_hi */
+/* P7A.B3.le_min_hi (RW bit 7): lower limit of the linear equalizer, top bit */
 #define RXPHY_DFE_L1_INIT1_LE_MIN_HI_REG   RXPHY_DFE_L1_INIT1_REG
 #define RXPHY_DFE_L1_INIT1_LE_MIN_HI_MASK  0x80u
 #define RXPHY_DFE_L1_INIT1_LE_MIN_HI_SHIFT 7
@@ -25381,7 +26258,7 @@
 #define RXPHY_DFE_L1_INIT1_LE_MIN_HI_WR_OK 1
 #define RXPHY_DFE_L1_INIT1_LE_MIN_HI_KEEP  0x7Fu
 #define RXPHY_DFE_L1_INIT1_LE_MIN_HI_FIXED 0x00u
-/* P7A.B3.le_init_hi (RW bit 6): le_init_hi */
+/* P7A.B3.le_init_hi (RW bit 6): start value of the linear equalizer, top bit */
 #define RXPHY_DFE_L1_INIT1_LE_INIT_HI_REG   RXPHY_DFE_L1_INIT1_REG
 #define RXPHY_DFE_L1_INIT1_LE_INIT_HI_MASK  0x40u
 #define RXPHY_DFE_L1_INIT1_LE_INIT_HI_SHIFT 6
@@ -25389,7 +26266,7 @@
 #define RXPHY_DFE_L1_INIT1_LE_INIT_HI_WR_OK 1
 #define RXPHY_DFE_L1_INIT1_LE_INIT_HI_KEEP  0xBFu
 #define RXPHY_DFE_L1_INIT1_LE_INIT_HI_FIXED 0x00u
-/* P7A.B3.spare5 (RW bit 5): spare5 */
+/* P7A.B3.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_DFE_L1_INIT1_SPARE5_REG   RXPHY_DFE_L1_INIT1_REG
 #define RXPHY_DFE_L1_INIT1_SPARE5_MASK  0x20u
 #define RXPHY_DFE_L1_INIT1_SPARE5_SHIFT 5
@@ -25412,7 +26289,7 @@
 #define RXPHY_DFE_L1_INIT2_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT2_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT2_FIXED       0x00u
-/* P7A.B4.spare7_5 (RW bits 7:5): spare7_5 */
+/* P7A.B4.spare7_5 (RW bits 7:5): spare bits: no function known */
 #define RXPHY_DFE_L1_INIT2_SPARE7_5_REG   RXPHY_DFE_L1_INIT2_REG
 #define RXPHY_DFE_L1_INIT2_SPARE7_5_MASK  0xE0u
 #define RXPHY_DFE_L1_INIT2_SPARE7_5_SHIFT 5
@@ -25435,7 +26312,7 @@
 #define RXPHY_DFE_L1_INIT3_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT3_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT3_FIXED       0x00u
-/* P7A.B5.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.B5.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L1_INIT3_SPARE7_6_REG   RXPHY_DFE_L1_INIT3_REG
 #define RXPHY_DFE_L1_INIT3_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L1_INIT3_SPARE7_6_SHIFT 6
@@ -25443,7 +26320,7 @@
 #define RXPHY_DFE_L1_INIT3_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L1_INIT3_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L1_INIT3_SPARE7_6_FIXED 0x00u
-/* P7A.B5.tap1_init (RW bits 5:0): tap1_init */
+/* P7A.B5.tap1_init (RW bits 5:0): start value of feedback tap 1, 0 to -63 */
 #define RXPHY_DFE_L1_INIT3_TAP1_INIT_REG   RXPHY_DFE_L1_INIT3_REG
 #define RXPHY_DFE_L1_INIT3_TAP1_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L1_INIT3_TAP1_INIT_SHIFT 0
@@ -25458,7 +26335,7 @@
 #define RXPHY_DFE_L1_INIT4_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT4_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT4_FIXED       0x00u
-/* P7A.B6.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.B6.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L1_INIT4_SPARE7_6_REG   RXPHY_DFE_L1_INIT4_REG
 #define RXPHY_DFE_L1_INIT4_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L1_INIT4_SPARE7_6_SHIFT 6
@@ -25466,7 +26343,7 @@
 #define RXPHY_DFE_L1_INIT4_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L1_INIT4_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L1_INIT4_SPARE7_6_FIXED 0x00u
-/* P7A.B6.tap2_init (RW bits 5:0): tap2_init */
+/* P7A.B6.tap2_init (RW bits 5:0): start value of feedback tap 2: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L1_INIT4_TAP2_INIT_REG   RXPHY_DFE_L1_INIT4_REG
 #define RXPHY_DFE_L1_INIT4_TAP2_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L1_INIT4_TAP2_INIT_SHIFT 0
@@ -25481,7 +26358,7 @@
 #define RXPHY_DFE_L1_INIT5_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT5_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT5_FIXED       0x00u
-/* P7A.B7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.B7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L1_INIT5_SPARE7_6_REG   RXPHY_DFE_L1_INIT5_REG
 #define RXPHY_DFE_L1_INIT5_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L1_INIT5_SPARE7_6_SHIFT 6
@@ -25489,7 +26366,7 @@
 #define RXPHY_DFE_L1_INIT5_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L1_INIT5_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L1_INIT5_SPARE7_6_FIXED 0x00u
-/* P7A.B7.tap3_init (RW bits 5:0): tap3_init */
+/* P7A.B7.tap3_init (RW bits 5:0): start value of feedback tap 3: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L1_INIT5_TAP3_INIT_REG   RXPHY_DFE_L1_INIT5_REG
 #define RXPHY_DFE_L1_INIT5_TAP3_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L1_INIT5_TAP3_INIT_SHIFT 0
@@ -25504,7 +26381,7 @@
 #define RXPHY_DFE_L1_INIT6_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT6_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT6_FIXED       0x00u
-/* P7A.B8.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.B8.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L1_INIT6_SPARE7_6_REG   RXPHY_DFE_L1_INIT6_REG
 #define RXPHY_DFE_L1_INIT6_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L1_INIT6_SPARE7_6_SHIFT 6
@@ -25512,7 +26389,7 @@
 #define RXPHY_DFE_L1_INIT6_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L1_INIT6_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L1_INIT6_SPARE7_6_FIXED 0x00u
-/* P7A.B8.tap4_init (RW bits 5:0): tap4_init */
+/* P7A.B8.tap4_init (RW bits 5:0): start value of feedback tap 4: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L1_INIT6_TAP4_INIT_REG   RXPHY_DFE_L1_INIT6_REG
 #define RXPHY_DFE_L1_INIT6_TAP4_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L1_INIT6_TAP4_INIT_SHIFT 0
@@ -25527,7 +26404,7 @@
 #define RXPHY_DFE_L1_INIT7_NOWR_MASK   0x00u
 #define RXPHY_DFE_L1_INIT7_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_INIT7_FIXED       0x00u
-/* P7A.B9.spare7_4 (RW bits 7:4): spare7_4 */
+/* P7A.B9.spare7_4 (RW bits 7:4): spare bits: no function known */
 #define RXPHY_DFE_L1_INIT7_SPARE7_4_REG   RXPHY_DFE_L1_INIT7_REG
 #define RXPHY_DFE_L1_INIT7_SPARE7_4_MASK  0xF0u
 #define RXPHY_DFE_L1_INIT7_SPARE7_4_SHIFT 4
@@ -25571,12 +26448,15 @@
 #define RXPHY_DFE_L1_BLANK_NOWR_MASK   0xFCu
 #define RXPHY_DFE_L1_BLANK_W1C_MASK    0x00u
 #define RXPHY_DFE_L1_BLANK_FIXED       0x00u
-/* P7A.BF.rsv7_2 (RSV bits 7:2): Reserved */
+/* P7A.BF.rsv7_2 (RSV bits 7:2): reserved */
 #define RXPHY_DFE_L1_BLANK_RSV7_2_REG   RXPHY_DFE_L1_BLANK_REG
 #define RXPHY_DFE_L1_BLANK_RSV7_2_MASK  0xFCu
 #define RXPHY_DFE_L1_BLANK_RSV7_2_SHIFT 2
 #define RXPHY_DFE_L1_BLANK_RSV7_2_WIDTH 6
-/* P7A.BF.inverse (RW bit 1): inverse */
+/*
+ * P7A.BF.inverse (RW bit 1): the adaptation is held: 0 = while the picture's data enable is high, 1
+ * = while it is low
+ */
 #define RXPHY_DFE_L1_BLANK_INVERSE_REG   RXPHY_DFE_L1_BLANK_REG
 #define RXPHY_DFE_L1_BLANK_INVERSE_MASK  0x02u
 #define RXPHY_DFE_L1_BLANK_INVERSE_SHIFT 1
@@ -25584,7 +26464,7 @@
 #define RXPHY_DFE_L1_BLANK_INVERSE_WR_OK 1
 #define RXPHY_DFE_L1_BLANK_INVERSE_KEEP  0x01u
 #define RXPHY_DFE_L1_BLANK_INVERSE_FIXED 0x00u
-/* P7A.BF.en (RW bit 0): en */
+/* P7A.BF.en (RW bit 0): adaptation held by the data enable of the picture */
 #define RXPHY_DFE_L1_BLANK_EN_REG   RXPHY_DFE_L1_BLANK_REG
 #define RXPHY_DFE_L1_BLANK_EN_MASK  0x01u
 #define RXPHY_DFE_L1_BLANK_EN_SHIFT 0
@@ -25599,7 +26479,7 @@
 #define RXPHY_DFE_L2_CTRL_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_CTRL_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_CTRL_FIXED       0x00u
-/* P7A.C0.clk_inv (RW bit 7): clk_inv */
+/* P7A.C0.clk_inv (RW bit 7): clock edge of the lane's adaptation: 0 = normal, 1 = inverted */
 #define RXPHY_DFE_L2_CTRL_CLK_INV_REG   RXPHY_DFE_L2_CTRL_REG
 #define RXPHY_DFE_L2_CTRL_CLK_INV_MASK  0x80u
 #define RXPHY_DFE_L2_CTRL_CLK_INV_SHIFT 7
@@ -25607,7 +26487,7 @@
 #define RXPHY_DFE_L2_CTRL_CLK_INV_WR_OK 1
 #define RXPHY_DFE_L2_CTRL_CLK_INV_KEEP  0x7Fu
 #define RXPHY_DFE_L2_CTRL_CLK_INV_FIXED 0x00u
-/* P7A.C0.timer_en (RW bit 6): timer_en */
+/* P7A.C0.timer_en (RW bit 6): adaptation of the lane controlled by its timer */
 #define RXPHY_DFE_L2_CTRL_TIMER_EN_REG   RXPHY_DFE_L2_CTRL_REG
 #define RXPHY_DFE_L2_CTRL_TIMER_EN_MASK  0x40u
 #define RXPHY_DFE_L2_CTRL_TIMER_EN_SHIFT 6
@@ -25626,7 +26506,7 @@
 #define RXPHY_DFE_L2_CTRL_GAIN_STEP_SAME    0x00u
 #define RXPHY_DFE_L2_CTRL_GAIN_STEP_HALF    0x10u
 #define RXPHY_DFE_L2_CTRL_GAIN_STEP_QUARTER 0x20u
-/* P7A.C0.run_en (RW bit 3): run_en */
+/* P7A.C0.run_en (RW bit 3): adaptation of the lane looks for long runs of equal bits */
 #define RXPHY_DFE_L2_CTRL_RUN_EN_REG   RXPHY_DFE_L2_CTRL_REG
 #define RXPHY_DFE_L2_CTRL_RUN_EN_MASK  0x08u
 #define RXPHY_DFE_L2_CTRL_RUN_EN_SHIFT 3
@@ -25634,7 +26514,7 @@
 #define RXPHY_DFE_L2_CTRL_RUN_EN_WR_OK 1
 #define RXPHY_DFE_L2_CTRL_RUN_EN_KEEP  0xF7u
 #define RXPHY_DFE_L2_CTRL_RUN_EN_FIXED 0x00u
-/* P7A.C0.run_blank (RW bit 2): run_blank */
+/* P7A.C0.run_blank (RW bit 2): symbols of pattern case 3 left out of the adaptation */
 #define RXPHY_DFE_L2_CTRL_RUN_BLANK_REG   RXPHY_DFE_L2_CTRL_REG
 #define RXPHY_DFE_L2_CTRL_RUN_BLANK_MASK  0x04u
 #define RXPHY_DFE_L2_CTRL_RUN_BLANK_SHIFT 2
@@ -25642,7 +26522,7 @@
 #define RXPHY_DFE_L2_CTRL_RUN_BLANK_WR_OK 1
 #define RXPHY_DFE_L2_CTRL_RUN_BLANK_KEEP  0xFBu
 #define RXPHY_DFE_L2_CTRL_RUN_BLANK_FIXED 0x00u
-/* P7A.C0.run_limit (RW bits 1:0): run_limit */
+/* P7A.C0.run_limit (RW bits 1:0): run of equal bits that counts as long: 6, 7, 8 or 9 */
 #define RXPHY_DFE_L2_CTRL_RUN_LIMIT_REG   RXPHY_DFE_L2_CTRL_REG
 #define RXPHY_DFE_L2_CTRL_RUN_LIMIT_MASK  0x03u
 #define RXPHY_DFE_L2_CTRL_RUN_LIMIT_SHIFT 0
@@ -25657,7 +26537,10 @@
 #define RXPHY_DFE_L2_ADAPT_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_ADAPT_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_ADAPT_FIXED       0x00u
-/* P7A.C1.en (RW bits 7:0): en */
+/*
+ * P7A.C1.en (RW bits 7:0): adaptation loops on: 7 linear equalizer, 6 slicer threshold, 5 servo,
+ * 4-0 feedback taps 4-0
+ */
 #define RXPHY_DFE_L2_ADAPT_EN_REG   RXPHY_DFE_L2_ADAPT_REG
 #define RXPHY_DFE_L2_ADAPT_EN_MASK  0xFFu
 #define RXPHY_DFE_L2_ADAPT_EN_SHIFT 0
@@ -25672,7 +26555,7 @@
 #define RXPHY_DFE_L2_LE_INIT_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_LE_INIT_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_LE_INIT_FIXED       0x00u
-/* P7A.C2.le_min (RW bits 7:4): le_min */
+/* P7A.C2.le_min (RW bits 7:4): lower limit of the linear equalizer */
 #define RXPHY_DFE_L2_LE_INIT_LE_MIN_REG   RXPHY_DFE_L2_LE_INIT_REG
 #define RXPHY_DFE_L2_LE_INIT_LE_MIN_MASK  0xF0u
 #define RXPHY_DFE_L2_LE_INIT_LE_MIN_SHIFT 4
@@ -25680,7 +26563,10 @@
 #define RXPHY_DFE_L2_LE_INIT_LE_MIN_WR_OK 1
 #define RXPHY_DFE_L2_LE_INIT_LE_MIN_KEEP  0x0Fu
 #define RXPHY_DFE_L2_LE_INIT_LE_MIN_FIXED 0x00u
-/* P7A.C2.le_init (RW bits 3:0): le_init */
+/*
+ * P7A.C2.le_init (RW bits 3:0): start value of the linear equalizer, 0 to -31, bits 3:0; used in
+ * the modes 0 and 2
+ */
 #define RXPHY_DFE_L2_LE_INIT_LE_INIT_REG   RXPHY_DFE_L2_LE_INIT_REG
 #define RXPHY_DFE_L2_LE_INIT_LE_INIT_MASK  0x0Fu
 #define RXPHY_DFE_L2_LE_INIT_LE_INIT_SHIFT 0
@@ -25695,7 +26581,7 @@
 #define RXPHY_DFE_L2_INIT1_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT1_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT1_FIXED       0x00u
-/* P7A.C3.le_min_hi (RW bit 7): le_min_hi */
+/* P7A.C3.le_min_hi (RW bit 7): lower limit of the linear equalizer, top bit */
 #define RXPHY_DFE_L2_INIT1_LE_MIN_HI_REG   RXPHY_DFE_L2_INIT1_REG
 #define RXPHY_DFE_L2_INIT1_LE_MIN_HI_MASK  0x80u
 #define RXPHY_DFE_L2_INIT1_LE_MIN_HI_SHIFT 7
@@ -25703,7 +26589,7 @@
 #define RXPHY_DFE_L2_INIT1_LE_MIN_HI_WR_OK 1
 #define RXPHY_DFE_L2_INIT1_LE_MIN_HI_KEEP  0x7Fu
 #define RXPHY_DFE_L2_INIT1_LE_MIN_HI_FIXED 0x00u
-/* P7A.C3.le_init_hi (RW bit 6): le_init_hi */
+/* P7A.C3.le_init_hi (RW bit 6): start value of the linear equalizer, top bit */
 #define RXPHY_DFE_L2_INIT1_LE_INIT_HI_REG   RXPHY_DFE_L2_INIT1_REG
 #define RXPHY_DFE_L2_INIT1_LE_INIT_HI_MASK  0x40u
 #define RXPHY_DFE_L2_INIT1_LE_INIT_HI_SHIFT 6
@@ -25711,7 +26597,7 @@
 #define RXPHY_DFE_L2_INIT1_LE_INIT_HI_WR_OK 1
 #define RXPHY_DFE_L2_INIT1_LE_INIT_HI_KEEP  0xBFu
 #define RXPHY_DFE_L2_INIT1_LE_INIT_HI_FIXED 0x00u
-/* P7A.C3.spare5 (RW bit 5): spare5 */
+/* P7A.C3.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_DFE_L2_INIT1_SPARE5_REG   RXPHY_DFE_L2_INIT1_REG
 #define RXPHY_DFE_L2_INIT1_SPARE5_MASK  0x20u
 #define RXPHY_DFE_L2_INIT1_SPARE5_SHIFT 5
@@ -25734,7 +26620,7 @@
 #define RXPHY_DFE_L2_INIT2_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT2_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT2_FIXED       0x00u
-/* P7A.C4.spare7_5 (RW bits 7:5): spare7_5 */
+/* P7A.C4.spare7_5 (RW bits 7:5): spare bits: no function known */
 #define RXPHY_DFE_L2_INIT2_SPARE7_5_REG   RXPHY_DFE_L2_INIT2_REG
 #define RXPHY_DFE_L2_INIT2_SPARE7_5_MASK  0xE0u
 #define RXPHY_DFE_L2_INIT2_SPARE7_5_SHIFT 5
@@ -25757,7 +26643,7 @@
 #define RXPHY_DFE_L2_INIT3_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT3_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT3_FIXED       0x00u
-/* P7A.C5.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.C5.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L2_INIT3_SPARE7_6_REG   RXPHY_DFE_L2_INIT3_REG
 #define RXPHY_DFE_L2_INIT3_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L2_INIT3_SPARE7_6_SHIFT 6
@@ -25765,7 +26651,7 @@
 #define RXPHY_DFE_L2_INIT3_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L2_INIT3_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L2_INIT3_SPARE7_6_FIXED 0x00u
-/* P7A.C5.tap1_init (RW bits 5:0): tap1_init */
+/* P7A.C5.tap1_init (RW bits 5:0): start value of feedback tap 1, 0 to -63 */
 #define RXPHY_DFE_L2_INIT3_TAP1_INIT_REG   RXPHY_DFE_L2_INIT3_REG
 #define RXPHY_DFE_L2_INIT3_TAP1_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L2_INIT3_TAP1_INIT_SHIFT 0
@@ -25780,7 +26666,7 @@
 #define RXPHY_DFE_L2_INIT4_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT4_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT4_FIXED       0x00u
-/* P7A.C6.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.C6.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L2_INIT4_SPARE7_6_REG   RXPHY_DFE_L2_INIT4_REG
 #define RXPHY_DFE_L2_INIT4_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L2_INIT4_SPARE7_6_SHIFT 6
@@ -25788,7 +26674,7 @@
 #define RXPHY_DFE_L2_INIT4_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L2_INIT4_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L2_INIT4_SPARE7_6_FIXED 0x00u
-/* P7A.C6.tap2_init (RW bits 5:0): tap2_init */
+/* P7A.C6.tap2_init (RW bits 5:0): start value of feedback tap 2: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L2_INIT4_TAP2_INIT_REG   RXPHY_DFE_L2_INIT4_REG
 #define RXPHY_DFE_L2_INIT4_TAP2_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L2_INIT4_TAP2_INIT_SHIFT 0
@@ -25803,7 +26689,7 @@
 #define RXPHY_DFE_L2_INIT5_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT5_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT5_FIXED       0x00u
-/* P7A.C7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.C7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L2_INIT5_SPARE7_6_REG   RXPHY_DFE_L2_INIT5_REG
 #define RXPHY_DFE_L2_INIT5_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L2_INIT5_SPARE7_6_SHIFT 6
@@ -25811,7 +26697,7 @@
 #define RXPHY_DFE_L2_INIT5_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L2_INIT5_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L2_INIT5_SPARE7_6_FIXED 0x00u
-/* P7A.C7.tap3_init (RW bits 5:0): tap3_init */
+/* P7A.C7.tap3_init (RW bits 5:0): start value of feedback tap 3: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L2_INIT5_TAP3_INIT_REG   RXPHY_DFE_L2_INIT5_REG
 #define RXPHY_DFE_L2_INIT5_TAP3_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L2_INIT5_TAP3_INIT_SHIFT 0
@@ -25826,7 +26712,7 @@
 #define RXPHY_DFE_L2_INIT6_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT6_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT6_FIXED       0x00u
-/* P7A.C8.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.C8.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_L2_INIT6_SPARE7_6_REG   RXPHY_DFE_L2_INIT6_REG
 #define RXPHY_DFE_L2_INIT6_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_L2_INIT6_SPARE7_6_SHIFT 6
@@ -25834,7 +26720,7 @@
 #define RXPHY_DFE_L2_INIT6_SPARE7_6_WR_OK 1
 #define RXPHY_DFE_L2_INIT6_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_DFE_L2_INIT6_SPARE7_6_FIXED 0x00u
-/* P7A.C8.tap4_init (RW bits 5:0): tap4_init */
+/* P7A.C8.tap4_init (RW bits 5:0): start value of feedback tap 4: bit 5 sign, bits 4:0 size */
 #define RXPHY_DFE_L2_INIT6_TAP4_INIT_REG   RXPHY_DFE_L2_INIT6_REG
 #define RXPHY_DFE_L2_INIT6_TAP4_INIT_MASK  0x3Fu
 #define RXPHY_DFE_L2_INIT6_TAP4_INIT_SHIFT 0
@@ -25849,7 +26735,7 @@
 #define RXPHY_DFE_L2_INIT7_NOWR_MASK   0x00u
 #define RXPHY_DFE_L2_INIT7_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_INIT7_FIXED       0x00u
-/* P7A.C9.spare7_4 (RW bits 7:4): spare7_4 */
+/* P7A.C9.spare7_4 (RW bits 7:4): spare bits: no function known */
 #define RXPHY_DFE_L2_INIT7_SPARE7_4_REG   RXPHY_DFE_L2_INIT7_REG
 #define RXPHY_DFE_L2_INIT7_SPARE7_4_MASK  0xF0u
 #define RXPHY_DFE_L2_INIT7_SPARE7_4_SHIFT 4
@@ -25893,12 +26779,15 @@
 #define RXPHY_DFE_L2_BLANK_NOWR_MASK   0xFCu
 #define RXPHY_DFE_L2_BLANK_W1C_MASK    0x00u
 #define RXPHY_DFE_L2_BLANK_FIXED       0x00u
-/* P7A.CF.rsv7_2 (RSV bits 7:2): Reserved */
+/* P7A.CF.rsv7_2 (RSV bits 7:2): reserved */
 #define RXPHY_DFE_L2_BLANK_RSV7_2_REG   RXPHY_DFE_L2_BLANK_REG
 #define RXPHY_DFE_L2_BLANK_RSV7_2_MASK  0xFCu
 #define RXPHY_DFE_L2_BLANK_RSV7_2_SHIFT 2
 #define RXPHY_DFE_L2_BLANK_RSV7_2_WIDTH 6
-/* P7A.CF.inverse (RW bit 1): inverse */
+/*
+ * P7A.CF.inverse (RW bit 1): the adaptation is held: 0 = while the picture's data enable is high, 1
+ * = while it is low
+ */
 #define RXPHY_DFE_L2_BLANK_INVERSE_REG   RXPHY_DFE_L2_BLANK_REG
 #define RXPHY_DFE_L2_BLANK_INVERSE_MASK  0x02u
 #define RXPHY_DFE_L2_BLANK_INVERSE_SHIFT 1
@@ -25906,7 +26795,7 @@
 #define RXPHY_DFE_L2_BLANK_INVERSE_WR_OK 1
 #define RXPHY_DFE_L2_BLANK_INVERSE_KEEP  0x01u
 #define RXPHY_DFE_L2_BLANK_INVERSE_FIXED 0x00u
-/* P7A.CF.en (RW bit 0): en */
+/* P7A.CF.en (RW bit 0): adaptation held by the data enable of the picture */
 #define RXPHY_DFE_L2_BLANK_EN_REG   RXPHY_DFE_L2_BLANK_REG
 #define RXPHY_DFE_L2_BLANK_EN_MASK  0x01u
 #define RXPHY_DFE_L2_BLANK_EN_SHIFT 0
@@ -25937,7 +26826,9 @@
 #define RXPHY_DFE_MODE_MODE_LEVEL_LE_TRANS 0x40u
 #define RXPHY_DFE_MODE_MODE_LEVEL_LE       0x80u
 #define RXPHY_DFE_MODE_MODE_LEVEL_NO_LE    0xC0u
-/* P7A.E0.edge_lag (RW bit 5): edge_lag */
+/*
+ * P7A.E0.edge_lag (RW bit 5): edge sample taken: 0 = the one before the data, 1 = the one after it
+ */
 #define RXPHY_DFE_MODE_EDGE_LAG_REG   RXPHY_DFE_MODE_REG
 #define RXPHY_DFE_MODE_EDGE_LAG_MASK  0x20u
 #define RXPHY_DFE_MODE_EDGE_LAG_SHIFT 5
@@ -25945,7 +26836,10 @@
 #define RXPHY_DFE_MODE_EDGE_LAG_WR_OK 1
 #define RXPHY_DFE_MODE_EDGE_LAG_KEEP  0xDFu
 #define RXPHY_DFE_MODE_EDGE_LAG_FIXED 0x00u
-/* P7A.E0.trans_only (RW bit 4): trans_only */
+/*
+ * P7A.E0.trans_only (RW bit 4): feedback taps 2-4 adapt: 0 = on every bit, 1 = only behind a change
+ * of the bit
+ */
 #define RXPHY_DFE_MODE_TRANS_ONLY_REG   RXPHY_DFE_MODE_REG
 #define RXPHY_DFE_MODE_TRANS_ONLY_MASK  0x10u
 #define RXPHY_DFE_MODE_TRANS_ONLY_SHIFT 4
@@ -25953,7 +26847,10 @@
 #define RXPHY_DFE_MODE_TRANS_ONLY_WR_OK 1
 #define RXPHY_DFE_MODE_TRANS_ONLY_KEEP  0xEFu
 #define RXPHY_DFE_MODE_TRANS_ONLY_FIXED 0x00u
-/* P7A.E0.le_reload (RW bit 3): le_reload */
+/*
+ * P7A.E0.le_reload (RW bit 3): linear equalizer starts again from its start value when it and tap 0
+ * are both at their top
+ */
 #define RXPHY_DFE_MODE_LE_RELOAD_REG   RXPHY_DFE_MODE_REG
 #define RXPHY_DFE_MODE_LE_RELOAD_MASK  0x08u
 #define RXPHY_DFE_MODE_LE_RELOAD_SHIFT 3
@@ -25961,7 +26858,10 @@
 #define RXPHY_DFE_MODE_LE_RELOAD_WR_OK 1
 #define RXPHY_DFE_MODE_LE_RELOAD_KEEP  0xF7u
 #define RXPHY_DFE_MODE_LE_RELOAD_FIXED 0x00u
-/* P7A.E0.tap1_delay (RW bits 2:0): tap1_delay */
+/*
+ * P7A.E0.tap1_delay (RW bits 2:0): wait from tap 0 to tap 1 and the linear equalizer: 0, 1, 2, 3,
+ * 4, 6, 8 or 12 us
+ */
 #define RXPHY_DFE_MODE_TAP1_DELAY_REG   RXPHY_DFE_MODE_REG
 #define RXPHY_DFE_MODE_TAP1_DELAY_MASK  0x07u
 #define RXPHY_DFE_MODE_TAP1_DELAY_SHIFT 0
@@ -25976,7 +26876,7 @@
 #define RXPHY_DFE_DELAYS_NOWR_MASK   0x00u
 #define RXPHY_DFE_DELAYS_W1C_MASK    0x00u
 #define RXPHY_DFE_DELAYS_FIXED       0x00u
-/* P7A.E1.tap24_delay (RW bits 7:5): tap24_delay */
+/* P7A.E1.tap24_delay (RW bits 7:5): wait from tap 1 to taps 2-4: 0, 1, 2, 4, 6, 8, 12 or 16 us */
 #define RXPHY_DFE_DELAYS_TAP24_DELAY_REG   RXPHY_DFE_DELAYS_REG
 #define RXPHY_DFE_DELAYS_TAP24_DELAY_MASK  0xE0u
 #define RXPHY_DFE_DELAYS_TAP24_DELAY_SHIFT 5
@@ -25984,7 +26884,10 @@
 #define RXPHY_DFE_DELAYS_TAP24_DELAY_WR_OK 1
 #define RXPHY_DFE_DELAYS_TAP24_DELAY_KEEP  0x1Fu
 #define RXPHY_DFE_DELAYS_TAP24_DELAY_FIXED 0x00u
-/* P7A.E1.le_delay (RW bits 4:2): le_delay */
+/*
+ * P7A.E1.le_delay (RW bits 4:2): wait from tap 0 to the linear equalizer's own loop: 0, 1, 2, 3, 4,
+ * 6, 8 or 12 us; used in the modes 0 and 2
+ */
 #define RXPHY_DFE_DELAYS_LE_DELAY_REG   RXPHY_DFE_DELAYS_REG
 #define RXPHY_DFE_DELAYS_LE_DELAY_MASK  0x1Cu
 #define RXPHY_DFE_DELAYS_LE_DELAY_SHIFT 2
@@ -25992,7 +26895,7 @@
 #define RXPHY_DFE_DELAYS_LE_DELAY_WR_OK 1
 #define RXPHY_DFE_DELAYS_LE_DELAY_KEEP  0xE3u
 #define RXPHY_DFE_DELAYS_LE_DELAY_FIXED 0x00u
-/* P7A.E1.servo_delay (RW bits 1:0): servo_delay */
+/* P7A.E1.servo_delay (RW bits 1:0): wait from tap 0 to the servo loop: 0, 2, 4 or 8 us */
 #define RXPHY_DFE_DELAYS_SERVO_DELAY_REG   RXPHY_DFE_DELAYS_REG
 #define RXPHY_DFE_DELAYS_SERVO_DELAY_MASK  0x03u
 #define RXPHY_DFE_DELAYS_SERVO_DELAY_SHIFT 0
@@ -26021,7 +26924,10 @@
 #define RXPHY_DFE_GAIN0_TAP0_DIV128  0x60u
 #define RXPHY_DFE_GAIN0_TAP0_DIV64   0x80u
 #define RXPHY_DFE_GAIN0_TAP0_DIV32   0xA0u
-/* P7A.E2.tap1 (RW bits 4:2): tap1 */
+/*
+ * P7A.E2.tap1 (RW bits 4:2): gain of the loop of feedback tap 1: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_DFE_GAIN0_TAP1_REG   RXPHY_DFE_GAIN0_REG
 #define RXPHY_DFE_GAIN0_TAP1_MASK  0x1Cu
 #define RXPHY_DFE_GAIN0_TAP1_SHIFT 2
@@ -26029,7 +26935,7 @@
 #define RXPHY_DFE_GAIN0_TAP1_WR_OK 1
 #define RXPHY_DFE_GAIN0_TAP1_KEEP  0xE3u
 #define RXPHY_DFE_GAIN0_TAP1_FIXED 0x00u
-/* P7A.E2.servo_trans (RW bit 1): servo_trans */
+/* P7A.E2.servo_trans (RW bit 1): servo loop: 1 = only on bits behind a change */
 #define RXPHY_DFE_GAIN0_SERVO_TRANS_REG   RXPHY_DFE_GAIN0_REG
 #define RXPHY_DFE_GAIN0_SERVO_TRANS_MASK  0x02u
 #define RXPHY_DFE_GAIN0_SERVO_TRANS_SHIFT 1
@@ -26037,7 +26943,7 @@
 #define RXPHY_DFE_GAIN0_SERVO_TRANS_WR_OK 1
 #define RXPHY_DFE_GAIN0_SERVO_TRANS_KEEP  0xFDu
 #define RXPHY_DFE_GAIN0_SERVO_TRANS_FIXED 0x00u
-/* P7A.E2.last_notrans (RW bit 0): last_notrans */
+/* P7A.E2.last_notrans (RW bit 0): loop of the bit before: 1 = only on bits without a change */
 #define RXPHY_DFE_GAIN0_LAST_NOTRANS_REG   RXPHY_DFE_GAIN0_REG
 #define RXPHY_DFE_GAIN0_LAST_NOTRANS_MASK  0x01u
 #define RXPHY_DFE_GAIN0_LAST_NOTRANS_SHIFT 0
@@ -26052,7 +26958,10 @@
 #define RXPHY_DFE_GAIN1_NOWR_MASK   0x00u
 #define RXPHY_DFE_GAIN1_W1C_MASK    0x00u
 #define RXPHY_DFE_GAIN1_FIXED       0x00u
-/* P7A.E3.tap2 (RW bits 7:5): tap2 */
+/*
+ * P7A.E3.tap2 (RW bits 7:5): gain of the loop of feedback tap 2: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_DFE_GAIN1_TAP2_REG   RXPHY_DFE_GAIN1_REG
 #define RXPHY_DFE_GAIN1_TAP2_MASK  0xE0u
 #define RXPHY_DFE_GAIN1_TAP2_SHIFT 5
@@ -26060,7 +26969,10 @@
 #define RXPHY_DFE_GAIN1_TAP2_WR_OK 1
 #define RXPHY_DFE_GAIN1_TAP2_KEEP  0x1Fu
 #define RXPHY_DFE_GAIN1_TAP2_FIXED 0x00u
-/* P7A.E3.tap3 (RW bits 4:2): tap3 */
+/*
+ * P7A.E3.tap3 (RW bits 4:2): gain of the loop of feedback tap 3: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_DFE_GAIN1_TAP3_REG   RXPHY_DFE_GAIN1_REG
 #define RXPHY_DFE_GAIN1_TAP3_MASK  0x1Cu
 #define RXPHY_DFE_GAIN1_TAP3_SHIFT 2
@@ -26068,7 +26980,10 @@
 #define RXPHY_DFE_GAIN1_TAP3_WR_OK 1
 #define RXPHY_DFE_GAIN1_TAP3_KEEP  0xE3u
 #define RXPHY_DFE_GAIN1_TAP3_FIXED 0x00u
-/* P7A.E3.tap1_trans (RW bit 1): tap1_trans */
+/*
+ * P7A.E3.tap1_trans (RW bit 1): tap 1, and the linear equalizer in the modes 2 and 3: 1 = only on
+ * bits behind a change
+ */
 #define RXPHY_DFE_GAIN1_TAP1_TRANS_REG   RXPHY_DFE_GAIN1_REG
 #define RXPHY_DFE_GAIN1_TAP1_TRANS_MASK  0x02u
 #define RXPHY_DFE_GAIN1_TAP1_TRANS_SHIFT 1
@@ -26076,7 +26991,7 @@
 #define RXPHY_DFE_GAIN1_TAP1_TRANS_WR_OK 1
 #define RXPHY_DFE_GAIN1_TAP1_TRANS_KEEP  0xFDu
 #define RXPHY_DFE_GAIN1_TAP1_TRANS_FIXED 0x00u
-/* P7A.E3.tap0_trans (RW bit 0): tap0_trans */
+/* P7A.E3.tap0_trans (RW bit 0): tap 0: 1 = only on bits behind a change */
 #define RXPHY_DFE_GAIN1_TAP0_TRANS_REG   RXPHY_DFE_GAIN1_REG
 #define RXPHY_DFE_GAIN1_TAP0_TRANS_MASK  0x01u
 #define RXPHY_DFE_GAIN1_TAP0_TRANS_SHIFT 0
@@ -26091,7 +27006,10 @@
 #define RXPHY_DFE_GAIN2_NOWR_MASK   0x00u
 #define RXPHY_DFE_GAIN2_W1C_MASK    0x00u
 #define RXPHY_DFE_GAIN2_FIXED       0x00u
-/* P7A.E4.tap4 (RW bits 7:5): tap4 */
+/*
+ * P7A.E4.tap4 (RW bits 7:5): gain of the loop of feedback tap 4: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_DFE_GAIN2_TAP4_REG   RXPHY_DFE_GAIN2_REG
 #define RXPHY_DFE_GAIN2_TAP4_MASK  0xE0u
 #define RXPHY_DFE_GAIN2_TAP4_SHIFT 5
@@ -26113,7 +27031,9 @@
 #define RXPHY_DFE_GAIN2_SERVO_DIV128  0x0Cu
 #define RXPHY_DFE_GAIN2_SERVO_DIV64   0x10u
 #define RXPHY_DFE_GAIN2_SERVO_DIV32   0x14u
-/* P7A.E4.run_sel (RW bits 1:0): run_sel */
+/*
+ * P7A.E4.run_sel (RW bits 1:0): length of the run that tap 0 and the servo loop look for: code + 2
+ */
 #define RXPHY_DFE_GAIN2_RUN_SEL_REG   RXPHY_DFE_GAIN2_REG
 #define RXPHY_DFE_GAIN2_RUN_SEL_MASK  0x03u
 #define RXPHY_DFE_GAIN2_RUN_SEL_SHIFT 0
@@ -26160,7 +27080,10 @@
 #define RXPHY_DFE_GAIN3_LE2_DIV64   0x10u
 #define RXPHY_DFE_GAIN3_LE2_DIV32   0x14u
 #define RXPHY_DFE_GAIN3_LE2_OFF     0x18u
-/* P7A.E5.le2_sign (RW bit 1): le2_sign */
+/*
+ * P7A.E5.le2_sign (RW bit 1): sign of the second part of the linear equalizer's loop; used in the
+ * mode 2
+ */
 #define RXPHY_DFE_GAIN3_LE2_SIGN_REG   RXPHY_DFE_GAIN3_REG
 #define RXPHY_DFE_GAIN3_LE2_SIGN_MASK  0x02u
 #define RXPHY_DFE_GAIN3_LE2_SIGN_SHIFT 1
@@ -26168,7 +27091,7 @@
 #define RXPHY_DFE_GAIN3_LE2_SIGN_WR_OK 1
 #define RXPHY_DFE_GAIN3_LE2_SIGN_KEEP  0xFDu
 #define RXPHY_DFE_GAIN3_LE2_SIGN_FIXED 0x00u
-/* P7A.E5.spare0 (RW bit 0): spare0 */
+/* P7A.E5.spare0 (RW bit 0): spare bit: no function known */
 #define RXPHY_DFE_GAIN3_SPARE0_REG   RXPHY_DFE_GAIN3_REG
 #define RXPHY_DFE_GAIN3_SPARE0_MASK  0x01u
 #define RXPHY_DFE_GAIN3_SPARE0_SHIFT 0
@@ -26183,7 +27106,10 @@
 #define RXPHY_DFE_LIMIT0_NOWR_MASK   0x00u
 #define RXPHY_DFE_LIMIT0_W1C_MASK    0x00u
 #define RXPHY_DFE_LIMIT0_FIXED       0x00u
-/* P7A.E6.vth_low (RW bits 7:5): vth_low */
+/*
+ * P7A.E6.vth_low (RW bits 7:5): slicer threshold is raised when it is below this value and tap 0 is
+ * below its own bound
+ */
 #define RXPHY_DFE_LIMIT0_VTH_LOW_REG   RXPHY_DFE_LIMIT0_REG
 #define RXPHY_DFE_LIMIT0_VTH_LOW_MASK  0xE0u
 #define RXPHY_DFE_LIMIT0_VTH_LOW_SHIFT 5
@@ -26206,7 +27132,7 @@
 #define RXPHY_DFE_LIMIT1_NOWR_MASK   0x00u
 #define RXPHY_DFE_LIMIT1_W1C_MASK    0x00u
 #define RXPHY_DFE_LIMIT1_FIXED       0x00u
-/* P7A.E7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7A.E7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_DFE_LIMIT1_SPARE7_6_REG   RXPHY_DFE_LIMIT1_REG
 #define RXPHY_DFE_LIMIT1_SPARE7_6_MASK  0xC0u
 #define RXPHY_DFE_LIMIT1_SPARE7_6_SHIFT 6
@@ -26260,7 +27186,7 @@
 #define RXPHY_DFE_LIMIT3_TAP2_MIN_LO_WR_OK 1
 #define RXPHY_DFE_LIMIT3_TAP2_MIN_LO_KEEP  0x3Fu
 #define RXPHY_DFE_LIMIT3_TAP2_MIN_LO_FIXED 0x00u
-/* P7A.E9.spare5 (RW bit 5): spare5 */
+/* P7A.E9.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_DFE_LIMIT3_SPARE5_REG   RXPHY_DFE_LIMIT3_REG
 #define RXPHY_DFE_LIMIT3_SPARE5_MASK  0x20u
 #define RXPHY_DFE_LIMIT3_SPARE5_SHIFT 5
@@ -26268,7 +27194,7 @@
 #define RXPHY_DFE_LIMIT3_SPARE5_WR_OK 1
 #define RXPHY_DFE_LIMIT3_SPARE5_KEEP  0xDFu
 #define RXPHY_DFE_LIMIT3_SPARE5_FIXED 0x00u
-/* P7A.E9.tap3_max (RW bits 4:0): tap3_max */
+/* P7A.E9.tap3_max (RW bits 4:0): largest feedback tap 3, 0.5 to 31.5 */
 #define RXPHY_DFE_LIMIT3_TAP3_MAX_REG   RXPHY_DFE_LIMIT3_REG
 #define RXPHY_DFE_LIMIT3_TAP3_MAX_MASK  0x1Fu
 #define RXPHY_DFE_LIMIT3_TAP3_MAX_SHIFT 0
@@ -26291,7 +27217,7 @@
 #define RXPHY_DFE_LIMIT4_TAP3_MIN_WR_OK 1
 #define RXPHY_DFE_LIMIT4_TAP3_MIN_KEEP  0x07u
 #define RXPHY_DFE_LIMIT4_TAP3_MIN_FIXED 0x00u
-/* P7A.EA.tap4_max_hi (RW bits 2:0): tap4_max_hi */
+/* P7A.EA.tap4_max_hi (RW bits 2:0): largest feedback tap 4, 0.5 to 31.5, high bits */
 #define RXPHY_DFE_LIMIT4_TAP4_MAX_HI_REG   RXPHY_DFE_LIMIT4_REG
 #define RXPHY_DFE_LIMIT4_TAP4_MAX_HI_MASK  0x07u
 #define RXPHY_DFE_LIMIT4_TAP4_MAX_HI_SHIFT 0
@@ -26306,7 +27232,7 @@
 #define RXPHY_DFE_LIMIT5_NOWR_MASK   0x00u
 #define RXPHY_DFE_LIMIT5_W1C_MASK    0x00u
 #define RXPHY_DFE_LIMIT5_FIXED       0x00u
-/* P7A.EB.tap4_max_lo (RW bits 7:6): tap4_max_lo */
+/* P7A.EB.tap4_max_lo (RW bits 7:6): largest feedback tap 4, low bits */
 #define RXPHY_DFE_LIMIT5_TAP4_MAX_LO_REG   RXPHY_DFE_LIMIT5_REG
 #define RXPHY_DFE_LIMIT5_TAP4_MAX_LO_MASK  0xC0u
 #define RXPHY_DFE_LIMIT5_TAP4_MAX_LO_SHIFT 6
@@ -26314,7 +27240,7 @@
 #define RXPHY_DFE_LIMIT5_TAP4_MAX_LO_WR_OK 1
 #define RXPHY_DFE_LIMIT5_TAP4_MAX_LO_KEEP  0x3Fu
 #define RXPHY_DFE_LIMIT5_TAP4_MAX_LO_FIXED 0x00u
-/* P7A.EB.spare5 (RW bit 5): spare5 */
+/* P7A.EB.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_DFE_LIMIT5_SPARE5_REG   RXPHY_DFE_LIMIT5_REG
 #define RXPHY_DFE_LIMIT5_SPARE5_MASK  0x20u
 #define RXPHY_DFE_LIMIT5_SPARE5_SHIFT 5
@@ -26400,7 +27326,7 @@
 #define RXPHY_DFE_RESET_TAP0_LOW_WR_OK 1
 #define RXPHY_DFE_RESET_TAP0_LOW_KEEP  0x0Fu
 #define RXPHY_DFE_RESET_TAP0_LOW_FIXED 0x00u
-/* P7A.EF.rst_n_l3 (RW bit 3): rst_n_l3 */
+/* P7A.EF.rst_n_l3 (RW bit 3): adaptation of lane 3: 0 = held in reset */
 #define RXPHY_DFE_RESET_RST_N_L3_REG   RXPHY_DFE_RESET_REG
 #define RXPHY_DFE_RESET_RST_N_L3_MASK  0x08u
 #define RXPHY_DFE_RESET_RST_N_L3_SHIFT 3
@@ -26408,7 +27334,7 @@
 #define RXPHY_DFE_RESET_RST_N_L3_WR_OK 1
 #define RXPHY_DFE_RESET_RST_N_L3_KEEP  0xF7u
 #define RXPHY_DFE_RESET_RST_N_L3_FIXED 0x00u
-/* P7A.EF.rst_n_l2 (RW bit 2): rst_n_l2 */
+/* P7A.EF.rst_n_l2 (RW bit 2): adaptation of lane 2: 0 = held in reset */
 #define RXPHY_DFE_RESET_RST_N_L2_REG   RXPHY_DFE_RESET_REG
 #define RXPHY_DFE_RESET_RST_N_L2_MASK  0x04u
 #define RXPHY_DFE_RESET_RST_N_L2_SHIFT 2
@@ -26416,7 +27342,7 @@
 #define RXPHY_DFE_RESET_RST_N_L2_WR_OK 1
 #define RXPHY_DFE_RESET_RST_N_L2_KEEP  0xFBu
 #define RXPHY_DFE_RESET_RST_N_L2_FIXED 0x00u
-/* P7A.EF.rst_n_l1 (RW bit 1): rst_n_l1 */
+/* P7A.EF.rst_n_l1 (RW bit 1): adaptation of lane 1: 0 = held in reset */
 #define RXPHY_DFE_RESET_RST_N_L1_REG   RXPHY_DFE_RESET_REG
 #define RXPHY_DFE_RESET_RST_N_L1_MASK  0x02u
 #define RXPHY_DFE_RESET_RST_N_L1_SHIFT 1
@@ -26424,7 +27350,7 @@
 #define RXPHY_DFE_RESET_RST_N_L1_WR_OK 1
 #define RXPHY_DFE_RESET_RST_N_L1_KEEP  0xFDu
 #define RXPHY_DFE_RESET_RST_N_L1_FIXED 0x00u
-/* P7A.EF.rst_n_l0 (RW bit 0): rst_n_l0 */
+/* P7A.EF.rst_n_l0 (RW bit 0): adaptation of lane 0: 0 = held in reset */
 #define RXPHY_DFE_RESET_RST_N_L0_REG   RXPHY_DFE_RESET_REG
 #define RXPHY_DFE_RESET_RST_N_L0_MASK  0x01u
 #define RXPHY_DFE_RESET_RST_N_L0_SHIFT 0
@@ -26439,12 +27365,12 @@
 #define RXPHY_DFE_TRANS_NOWR_MASK   0xCFu
 #define RXPHY_DFE_TRANS_W1C_MASK    0x00u
 #define RXPHY_DFE_TRANS_FIXED       0x00u
-/* P7A.F8.rsv7_6 (RSV bits 7:6): Reserved */
+/* P7A.F8.rsv7_6 (RSV bits 7:6): reserved */
 #define RXPHY_DFE_TRANS_RSV7_6_REG   RXPHY_DFE_TRANS_REG
 #define RXPHY_DFE_TRANS_RSV7_6_MASK  0xC0u
 #define RXPHY_DFE_TRANS_RSV7_6_SHIFT 6
 #define RXPHY_DFE_TRANS_RSV7_6_WIDTH 2
-/* P7A.F8.servo_notrans (RW bit 5): servo_notrans */
+/* P7A.F8.servo_notrans (RW bit 5): servo loop: 1 = not on bits behind a change */
 #define RXPHY_DFE_TRANS_SERVO_NOTRANS_REG   RXPHY_DFE_TRANS_REG
 #define RXPHY_DFE_TRANS_SERVO_NOTRANS_MASK  0x20u
 #define RXPHY_DFE_TRANS_SERVO_NOTRANS_SHIFT 5
@@ -26452,7 +27378,7 @@
 #define RXPHY_DFE_TRANS_SERVO_NOTRANS_WR_OK 1
 #define RXPHY_DFE_TRANS_SERVO_NOTRANS_KEEP  0x10u
 #define RXPHY_DFE_TRANS_SERVO_NOTRANS_FIXED 0x00u
-/* P7A.F8.tap0_notrans (RW bit 4): tap0_notrans */
+/* P7A.F8.tap0_notrans (RW bit 4): tap 0: 1 = not on bits behind a change */
 #define RXPHY_DFE_TRANS_TAP0_NOTRANS_REG   RXPHY_DFE_TRANS_REG
 #define RXPHY_DFE_TRANS_TAP0_NOTRANS_MASK  0x10u
 #define RXPHY_DFE_TRANS_TAP0_NOTRANS_SHIFT 4
@@ -26460,7 +27386,7 @@
 #define RXPHY_DFE_TRANS_TAP0_NOTRANS_WR_OK 1
 #define RXPHY_DFE_TRANS_TAP0_NOTRANS_KEEP  0x20u
 #define RXPHY_DFE_TRANS_TAP0_NOTRANS_FIXED 0x00u
-/* P7A.F8.rsv3_0 (RSV bits 3:0): Reserved */
+/* P7A.F8.rsv3_0 (RSV bits 3:0): reserved */
 #define RXPHY_DFE_TRANS_RSV3_0_REG   RXPHY_DFE_TRANS_REG
 #define RXPHY_DFE_TRANS_RSV3_0_MASK  0x0Fu
 #define RXPHY_DFE_TRANS_RSV3_0_SHIFT 0
@@ -26480,12 +27406,12 @@
 #define RXPHY_DFE_VTH_LIMIT_VTH_MAX_WR_OK 1
 #define RXPHY_DFE_VTH_LIMIT_VTH_MAX_KEEP  0x07u
 #define RXPHY_DFE_VTH_LIMIT_VTH_MAX_FIXED 0x00u
-/* P7A.F9.rsv3_3 (RSV bit 3): Reserved */
+/* P7A.F9.rsv3_3 (RSV bit 3): reserved */
 #define RXPHY_DFE_VTH_LIMIT_RSV3_3_REG   RXPHY_DFE_VTH_LIMIT_REG
 #define RXPHY_DFE_VTH_LIMIT_RSV3_3_MASK  0x08u
 #define RXPHY_DFE_VTH_LIMIT_RSV3_3_SHIFT 3
 #define RXPHY_DFE_VTH_LIMIT_RSV3_3_WIDTH 1
-/* P7A.F9.vth_min (RW bits 2:0): vth_min */
+/* P7A.F9.vth_min (RW bits 2:0): smallest slicer threshold */
 #define RXPHY_DFE_VTH_LIMIT_VTH_MIN_REG   RXPHY_DFE_VTH_LIMIT_REG
 #define RXPHY_DFE_VTH_LIMIT_VTH_MIN_MASK  0x07u
 #define RXPHY_DFE_VTH_LIMIT_VTH_MIN_SHIFT 0
@@ -26500,12 +27426,15 @@
 #define RXPHY_DFE_LE_PRE_NOWR_MASK   0xF0u
 #define RXPHY_DFE_LE_PRE_W1C_MASK    0x00u
 #define RXPHY_DFE_LE_PRE_FIXED       0x00u
-/* P7A.FA.rsv7_4 (RSV bits 7:4): Reserved */
+/* P7A.FA.rsv7_4 (RSV bits 7:4): reserved */
 #define RXPHY_DFE_LE_PRE_RSV7_4_REG   RXPHY_DFE_LE_PRE_REG
 #define RXPHY_DFE_LE_PRE_RSV7_4_MASK  0xF0u
 #define RXPHY_DFE_LE_PRE_RSV7_4_SHIFT 4
 #define RXPHY_DFE_LE_PRE_RSV7_4_WIDTH 4
-/* P7A.FA.le_sign (RW bit 3): le_sign */
+/*
+ * P7A.FA.le_sign (RW bit 3): sign of the part of the bit before in the linear equalizer's loop;
+ * used in the mode 2
+ */
 #define RXPHY_DFE_LE_PRE_LE_SIGN_REG   RXPHY_DFE_LE_PRE_REG
 #define RXPHY_DFE_LE_PRE_LE_SIGN_MASK  0x08u
 #define RXPHY_DFE_LE_PRE_LE_SIGN_SHIFT 3
@@ -26538,12 +27467,12 @@
 #define RXPHY_LANE_RESET_NOWR_MASK   0xF8u
 #define RXPHY_LANE_RESET_W1C_MASK    0x00u
 #define RXPHY_LANE_RESET_FIXED       0x00u
-/* P7B.00.rsv7_3 (RSV bits 7:3): Reserved */
+/* P7B.00.rsv7_3 (RSV bits 7:3): reserved */
 #define RXPHY_LANE_RESET_RSV7_3_REG   RXPHY_LANE_RESET_REG
 #define RXPHY_LANE_RESET_RSV7_3_MASK  0xF8u
 #define RXPHY_LANE_RESET_RSV7_3_SHIFT 3
 #define RXPHY_LANE_RESET_RSV7_3_WIDTH 5
-/* P7B.00.rst_n (RW bits 2:0): rst_n */
+/* P7B.00.rst_n (RW bits 2:0): digital part of the PHY: 0 = held in reset, one bit per lane */
 #define RXPHY_LANE_RESET_RST_N_REG    RXPHY_LANE_RESET_REG
 #define RXPHY_LANE_RESET_RST_N_MASK   0x07u
 #define RXPHY_LANE_RESET_RST_N_SHIFT  0
@@ -26586,7 +27515,7 @@
 #define RXPHY_CDR_MODE_CLK_INV_WR_OK 1
 #define RXPHY_CDR_MODE_CLK_INV_KEEP  0xF8u
 #define RXPHY_CDR_MODE_CLK_INV_FIXED 0x00u
-/* P7B.30.rsv1_0 (RSV bits 1:0): Reserved */
+/* P7B.30.rsv1_0 (RSV bits 1:0): reserved */
 #define RXPHY_CDR_MODE_RSV1_0_REG   RXPHY_CDR_MODE_REG
 #define RXPHY_CDR_MODE_RSV1_0_MASK  0x03u
 #define RXPHY_CDR_MODE_RSV1_0_SHIFT 0
@@ -26598,7 +27527,7 @@
 #define RXPHY_PORT3_LANE_RESET_NOWR_MASK   0x00u
 #define RXPHY_PORT3_LANE_RESET_W1C_MASK    0x00u
 #define RXPHY_PORT3_LANE_RESET_FIXED       0x00u
-/* P7C.00.rst_n (RW bits 2:0): rst_n */
+/* P7C.00.rst_n (RW bits 2:0): digital part of the PHY: 0 = held in reset, one bit per lane */
 #define RXPHY_PORT3_LANE_RESET_RST_N_REG    RXPHY_PORT3_LANE_RESET_REG
 #define RXPHY_PORT3_LANE_RESET_RST_N_MASK   0x07u
 #define RXPHY_PORT3_LANE_RESET_RST_N_SHIFT  0
@@ -26629,7 +27558,7 @@
 #define RXPHY_PORT3_READY_CLK_NOWR_MASK   0x30u
 #define RXPHY_PORT3_READY_CLK_W1C_MASK    0x00u
 #define RXPHY_PORT3_READY_CLK_FIXED       0x00u
-/* P7C.0E.spare7 (RW bit 7): spare7 */
+/* P7C.0E.spare7 (RW bit 7): spare bit: no function known */
 #define RXPHY_PORT3_READY_CLK_SPARE7_REG   RXPHY_PORT3_READY_CLK_REG
 #define RXPHY_PORT3_READY_CLK_SPARE7_MASK  0x80u
 #define RXPHY_PORT3_READY_CLK_SPARE7_SHIFT 7
@@ -26637,7 +27566,7 @@
 #define RXPHY_PORT3_READY_CLK_SPARE7_WR_OK 1
 #define RXPHY_PORT3_READY_CLK_SPARE7_KEEP  0x4Fu
 #define RXPHY_PORT3_READY_CLK_SPARE7_FIXED 0x00u
-/* P7C.0E.spare6 (RW bit 6): spare6 */
+/* P7C.0E.spare6 (RW bit 6): spare bit: no function known */
 #define RXPHY_PORT3_READY_CLK_SPARE6_REG   RXPHY_PORT3_READY_CLK_REG
 #define RXPHY_PORT3_READY_CLK_SPARE6_MASK  0x40u
 #define RXPHY_PORT3_READY_CLK_SPARE6_SHIFT 6
@@ -26645,17 +27574,20 @@
 #define RXPHY_PORT3_READY_CLK_SPARE6_WR_OK 1
 #define RXPHY_PORT3_READY_CLK_SPARE6_KEEP  0x8Fu
 #define RXPHY_PORT3_READY_CLK_SPARE6_FIXED 0x00u
-/* P7C.0E.wdg_rst_flag (RO bit 5): wdg_rst_flag */
+/* P7C.0E.wdg_rst_flag (RO bit 5): watchdog of the receiver's PLL has reset it (write 1 clears) */
 #define RXPHY_PORT3_READY_CLK_WDG_RST_FLAG_REG   RXPHY_PORT3_READY_CLK_REG
 #define RXPHY_PORT3_READY_CLK_WDG_RST_FLAG_MASK  0x20u
 #define RXPHY_PORT3_READY_CLK_WDG_RST_FLAG_SHIFT 5
 #define RXPHY_PORT3_READY_CLK_WDG_RST_FLAG_WIDTH 1
-/* P7C.0E.clk_ready (RO bit 4): clk_ready */
+/* P7C.0E.clk_ready (RO bit 4): CMU clock ready (read only) */
 #define RXPHY_PORT3_READY_CLK_CLK_READY_REG   RXPHY_PORT3_READY_CLK_REG
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MASK  0x10u
 #define RXPHY_PORT3_READY_CLK_CLK_READY_SHIFT 4
 #define RXPHY_PORT3_READY_CLK_CLK_READY_WIDTH 1
-/* P7C.0E.clk_ready_manual (RW bit 1): clk_ready_manual */
+/*
+ * P7C.0E.clk_ready_manual (RW bit 1): clock ready: 1 = set by hand, the PLL's own signal is not
+ * used
+ */
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MANUAL_REG   RXPHY_PORT3_READY_CLK_REG
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MANUAL_MASK  0x02u
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MANUAL_SHIFT 1
@@ -26663,7 +27595,7 @@
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MANUAL_WR_OK 1
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MANUAL_KEEP  0xCDu
 #define RXPHY_PORT3_READY_CLK_CLK_READY_MANUAL_FIXED 0x00u
-/* P7C.0E.clk_out_manual (RW bit 0): clk_out_manual */
+/* P7C.0E.clk_out_manual (RW bit 0): clock output by hand, used with clk_ready_manual = 1: 1 = on */
 #define RXPHY_PORT3_READY_CLK_CLK_OUT_MANUAL_REG   RXPHY_PORT3_READY_CLK_REG
 #define RXPHY_PORT3_READY_CLK_CLK_OUT_MANUAL_MASK  0x01u
 #define RXPHY_PORT3_READY_CLK_CLK_OUT_MANUAL_SHIFT 0
@@ -26678,7 +27610,7 @@
 #define RXPHY_PORT3_CMU_WDG_NOWR_MASK   0x00u
 #define RXPHY_PORT3_CMU_WDG_W1C_MASK    0x00u
 #define RXPHY_PORT3_CMU_WDG_FIXED       0x00u
-/* P7C.0F.rst_width (RW bits 7:6): rst_width */
+/* P7C.0F.rst_width (RW bits 7:6): length of the reset the watchdog gives, in reference clocks */
 #define RXPHY_PORT3_CMU_WDG_RST_WIDTH_REG   RXPHY_PORT3_CMU_WDG_REG
 #define RXPHY_PORT3_CMU_WDG_RST_WIDTH_MASK  0xC0u
 #define RXPHY_PORT3_CMU_WDG_RST_WIDTH_SHIFT 6
@@ -26686,7 +27618,7 @@
 #define RXPHY_PORT3_CMU_WDG_RST_WIDTH_WR_OK 1
 #define RXPHY_PORT3_CMU_WDG_RST_WIDTH_KEEP  0x3Fu
 #define RXPHY_PORT3_CMU_WDG_RST_WIDTH_FIXED 0x00u
-/* P7C.0F.ready_time (RW bits 5:4): ready_time */
+/* P7C.0F.ready_time (RW bits 5:4): time until the PLL counts as ready, in reference clocks */
 #define RXPHY_PORT3_CMU_WDG_READY_TIME_REG   RXPHY_PORT3_CMU_WDG_REG
 #define RXPHY_PORT3_CMU_WDG_READY_TIME_MASK  0x30u
 #define RXPHY_PORT3_CMU_WDG_READY_TIME_SHIFT 4
@@ -26694,7 +27626,7 @@
 #define RXPHY_PORT3_CMU_WDG_READY_TIME_WR_OK 1
 #define RXPHY_PORT3_CMU_WDG_READY_TIME_KEEP  0xCFu
 #define RXPHY_PORT3_CMU_WDG_READY_TIME_FIXED 0x00u
-/* P7C.0F.base_time (RW bits 3:1): base_time */
+/* P7C.0F.base_time (RW bits 3:1): how often the watchdog looks, in reference clocks */
 #define RXPHY_PORT3_CMU_WDG_BASE_TIME_REG   RXPHY_PORT3_CMU_WDG_REG
 #define RXPHY_PORT3_CMU_WDG_BASE_TIME_MASK  0x0Eu
 #define RXPHY_PORT3_CMU_WDG_BASE_TIME_SHIFT 1
@@ -26702,7 +27634,7 @@
 #define RXPHY_PORT3_CMU_WDG_BASE_TIME_WR_OK 1
 #define RXPHY_PORT3_CMU_WDG_BASE_TIME_KEEP  0xF1u
 #define RXPHY_PORT3_CMU_WDG_BASE_TIME_FIXED 0x00u
-/* P7C.0F.en (RW bit 0): en */
+/* P7C.0F.en (RW bit 0): watchdog of the receiver's PLL on */
 #define RXPHY_PORT3_CMU_WDG_EN_REG   RXPHY_PORT3_CMU_WDG_REG
 #define RXPHY_PORT3_CMU_WDG_EN_MASK  0x01u
 #define RXPHY_PORT3_CMU_WDG_EN_SHIFT 0
@@ -26717,7 +27649,7 @@
 #define RXPHY_PORT3_READY_EQ_NOWR_MASK   0x00u
 #define RXPHY_PORT3_READY_EQ_W1C_MASK    0x00u
 #define RXPHY_PORT3_READY_EQ_FIXED       0x00u
-/* P7C.10.ready_time (RW bits 7:2): ready_time */
+/* P7C.10.ready_time (RW bits 7:2): time until the equaliser enable is ready (auto mode) */
 #define RXPHY_PORT3_READY_EQ_READY_TIME_REG   RXPHY_PORT3_READY_EQ_REG
 #define RXPHY_PORT3_READY_EQ_READY_TIME_MASK  0xFCu
 #define RXPHY_PORT3_READY_EQ_READY_TIME_SHIFT 2
@@ -26725,7 +27657,7 @@
 #define RXPHY_PORT3_READY_EQ_READY_TIME_WR_OK 1
 #define RXPHY_PORT3_READY_EQ_READY_TIME_KEEP  0x03u
 #define RXPHY_PORT3_READY_EQ_READY_TIME_FIXED 0x00u
-/* P7C.10.manual (RW bit 1): manual */
+/* P7C.10.manual (RW bit 1): 1 = manual equaliser enable */
 #define RXPHY_PORT3_READY_EQ_MANUAL_REG   RXPHY_PORT3_READY_EQ_REG
 #define RXPHY_PORT3_READY_EQ_MANUAL_MASK  0x02u
 #define RXPHY_PORT3_READY_EQ_MANUAL_SHIFT 1
@@ -26733,7 +27665,7 @@
 #define RXPHY_PORT3_READY_EQ_MANUAL_WR_OK 1
 #define RXPHY_PORT3_READY_EQ_MANUAL_KEEP  0xFDu
 #define RXPHY_PORT3_READY_EQ_MANUAL_FIXED 0x00u
-/* P7C.10.manual_en (RW bit 0): manual_en */
+/* P7C.10.manual_en (RW bit 0): manual equaliser enable (pulse) */
 #define RXPHY_PORT3_READY_EQ_MANUAL_EN_REG   RXPHY_PORT3_READY_EQ_REG
 #define RXPHY_PORT3_READY_EQ_MANUAL_EN_MASK  0x01u
 #define RXPHY_PORT3_READY_EQ_MANUAL_EN_SHIFT 0
@@ -26748,7 +27680,7 @@
 #define RXPHY_PORT3_READY_DATA_NOWR_MASK   0x00u
 #define RXPHY_PORT3_READY_DATA_W1C_MASK    0x00u
 #define RXPHY_PORT3_READY_DATA_FIXED       0x00u
-/* P7C.11.ready_time (RW bits 7:2): ready_time */
+/* P7C.11.ready_time (RW bits 7:2): time until the data counts as ready (auto mode) */
 #define RXPHY_PORT3_READY_DATA_READY_TIME_REG   RXPHY_PORT3_READY_DATA_REG
 #define RXPHY_PORT3_READY_DATA_READY_TIME_MASK  0xFCu
 #define RXPHY_PORT3_READY_DATA_READY_TIME_SHIFT 2
@@ -26756,7 +27688,7 @@
 #define RXPHY_PORT3_READY_DATA_READY_TIME_WR_OK 1
 #define RXPHY_PORT3_READY_DATA_READY_TIME_KEEP  0x03u
 #define RXPHY_PORT3_READY_DATA_READY_TIME_FIXED 0x00u
-/* P7C.11.manual (RW bit 1): manual */
+/* P7C.11.manual (RW bit 1): 1 = manual data ready */
 #define RXPHY_PORT3_READY_DATA_MANUAL_REG   RXPHY_PORT3_READY_DATA_REG
 #define RXPHY_PORT3_READY_DATA_MANUAL_MASK  0x02u
 #define RXPHY_PORT3_READY_DATA_MANUAL_SHIFT 1
@@ -26764,7 +27696,7 @@
 #define RXPHY_PORT3_READY_DATA_MANUAL_WR_OK 1
 #define RXPHY_PORT3_READY_DATA_MANUAL_KEEP  0xFDu
 #define RXPHY_PORT3_READY_DATA_MANUAL_FIXED 0x00u
-/* P7C.11.manual_en (RW bit 0): manual_en */
+/* P7C.11.manual_en (RW bit 0): manual data ready */
 #define RXPHY_PORT3_READY_DATA_MANUAL_EN_REG   RXPHY_PORT3_READY_DATA_REG
 #define RXPHY_PORT3_READY_DATA_MANUAL_EN_MASK  0x01u
 #define RXPHY_PORT3_READY_DATA_MANUAL_EN_SHIFT 0
@@ -26779,7 +27711,10 @@
 #define RXPHY_PORT3_CDR_PATH_NOWR_MASK   0x00u
 #define RXPHY_PORT3_CDR_PATH_W1C_MASK    0x00u
 #define RXPHY_PORT3_CDR_PATH_FIXED       0x00u
-/* P7C.12.lane_wdg (RW bit 4): lane_wdg */
+/*
+ * P7C.12.lane_wdg (RW bit 4): equalizer ready signal from: 0 = the common watchdog, 1 = that of
+ * each lane
+ */
 #define RXPHY_PORT3_CDR_PATH_LANE_WDG_REG   RXPHY_PORT3_CDR_PATH_REG
 #define RXPHY_PORT3_CDR_PATH_LANE_WDG_MASK  0x10u
 #define RXPHY_PORT3_CDR_PATH_LANE_WDG_SHIFT 4
@@ -26787,7 +27722,10 @@
 #define RXPHY_PORT3_CDR_PATH_LANE_WDG_WR_OK 1
 #define RXPHY_PORT3_CDR_PATH_LANE_WDG_KEEP  0xEFu
 #define RXPHY_PORT3_CDR_PATH_LANE_WDG_FIXED 0x00u
-/* P7C.12.data_out_l0 (RW bit 3): data_out_l0 */
+/*
+ * P7C.12.data_out_l0 (RW bit 3): data output of lane 0 by hand, used with data_manual_l0 = 1: 1 =
+ * on
+ */
 #define RXPHY_PORT3_CDR_PATH_DATA_OUT_L0_REG   RXPHY_PORT3_CDR_PATH_REG
 #define RXPHY_PORT3_CDR_PATH_DATA_OUT_L0_MASK  0x08u
 #define RXPHY_PORT3_CDR_PATH_DATA_OUT_L0_SHIFT 3
@@ -26795,7 +27733,10 @@
 #define RXPHY_PORT3_CDR_PATH_DATA_OUT_L0_WR_OK 1
 #define RXPHY_PORT3_CDR_PATH_DATA_OUT_L0_KEEP  0xF7u
 #define RXPHY_PORT3_CDR_PATH_DATA_OUT_L0_FIXED 0x00u
-/* P7C.12.data_manual_l0 (RW bit 2): data_manual_l0 */
+/*
+ * P7C.12.data_manual_l0 (RW bit 2): data ready of lane 0: 1 = set by hand, the adaptation's own
+ * signal is not used
+ */
 #define RXPHY_PORT3_CDR_PATH_DATA_MANUAL_L0_REG   RXPHY_PORT3_CDR_PATH_REG
 #define RXPHY_PORT3_CDR_PATH_DATA_MANUAL_L0_MASK  0x04u
 #define RXPHY_PORT3_CDR_PATH_DATA_MANUAL_L0_SHIFT 2
@@ -26803,7 +27744,10 @@
 #define RXPHY_PORT3_CDR_PATH_DATA_MANUAL_L0_WR_OK 1
 #define RXPHY_PORT3_CDR_PATH_DATA_MANUAL_L0_KEEP  0xFBu
 #define RXPHY_PORT3_CDR_PATH_DATA_MANUAL_L0_FIXED 0x00u
-/* P7C.12.eq_out_l0 (RW bit 1): eq_out_l0 */
+/*
+ * P7C.12.eq_out_l0 (RW bit 1): equalizer output of lane 0 by hand, used with eq_manual_l0 = 1: 1 =
+ * on
+ */
 #define RXPHY_PORT3_CDR_PATH_EQ_OUT_L0_REG   RXPHY_PORT3_CDR_PATH_REG
 #define RXPHY_PORT3_CDR_PATH_EQ_OUT_L0_MASK  0x02u
 #define RXPHY_PORT3_CDR_PATH_EQ_OUT_L0_SHIFT 1
@@ -26811,7 +27755,7 @@
 #define RXPHY_PORT3_CDR_PATH_EQ_OUT_L0_WR_OK 1
 #define RXPHY_PORT3_CDR_PATH_EQ_OUT_L0_KEEP  0xFDu
 #define RXPHY_PORT3_CDR_PATH_EQ_OUT_L0_FIXED 0x00u
-/* P7C.12.eq_manual_l0 (RW bit 0): eq_manual_l0 */
+/* P7C.12.eq_manual_l0 (RW bit 0): equalizer ready of lane 0: 1 = set by hand */
 #define RXPHY_PORT3_CDR_PATH_EQ_MANUAL_L0_REG   RXPHY_PORT3_CDR_PATH_REG
 #define RXPHY_PORT3_CDR_PATH_EQ_MANUAL_L0_MASK  0x01u
 #define RXPHY_PORT3_CDR_PATH_EQ_MANUAL_L0_SHIFT 0
@@ -27004,7 +27948,10 @@
 #define RXPHY_PORT3_CMU_TEST_NOWR_MASK   0x00u
 #define RXPHY_PORT3_CMU_TEST_W1C_MASK    0x00u
 #define RXPHY_PORT3_CMU_TEST_FIXED       0x00u
-/* P7C.1C.test_sel (RW bits 7:5): test_sel */
+/*
+ * P7C.1C.test_sel (RW bits 7:5): signal at the analog test output: 0 oscillator, 1-4 bias currents,
+ * 5 and 6 the 1.2 V supply, 7 ground
+ */
 #define RXPHY_PORT3_CMU_TEST_TEST_SEL_REG   RXPHY_PORT3_CMU_TEST_REG
 #define RXPHY_PORT3_CMU_TEST_TEST_SEL_MASK  0xE0u
 #define RXPHY_PORT3_CMU_TEST_TEST_SEL_SHIFT 5
@@ -27012,7 +27959,7 @@
 #define RXPHY_PORT3_CMU_TEST_TEST_SEL_WR_OK 1
 #define RXPHY_PORT3_CMU_TEST_TEST_SEL_KEEP  0x1Fu
 #define RXPHY_PORT3_CMU_TEST_TEST_SEL_FIXED 0x00u
-/* P7C.1C.test_hiz (RW bit 4): test_hiz */
+/* P7C.1C.test_hiz (RW bit 4): analog test output high-impedance */
 #define RXPHY_PORT3_CMU_TEST_TEST_HIZ_REG   RXPHY_PORT3_CMU_TEST_REG
 #define RXPHY_PORT3_CMU_TEST_TEST_HIZ_MASK  0x10u
 #define RXPHY_PORT3_CMU_TEST_TEST_HIZ_SHIFT 4
@@ -27020,7 +27967,7 @@
 #define RXPHY_PORT3_CMU_TEST_TEST_HIZ_WR_OK 1
 #define RXPHY_PORT3_CMU_TEST_TEST_HIZ_KEEP  0xEFu
 #define RXPHY_PORT3_CMU_TEST_TEST_HIZ_FIXED 0x00u
-/* P7C.1C.test_mode (RW bit 3): test_mode */
+/* P7C.1C.test_mode (RW bit 3): test mode of the receiver's PLL */
 #define RXPHY_PORT3_CMU_TEST_TEST_MODE_REG   RXPHY_PORT3_CMU_TEST_REG
 #define RXPHY_PORT3_CMU_TEST_TEST_MODE_MASK  0x08u
 #define RXPHY_PORT3_CMU_TEST_TEST_MODE_SHIFT 3
@@ -27028,7 +27975,9 @@
 #define RXPHY_PORT3_CMU_TEST_TEST_MODE_WR_OK 1
 #define RXPHY_PORT3_CMU_TEST_TEST_MODE_KEEP  0xF7u
 #define RXPHY_PORT3_CMU_TEST_TEST_MODE_FIXED 0x00u
-/* P7C.1C.d2s_high_rate (RW bit 1): d2s_high_rate */
+/*
+ * P7C.1C.d2s_high_rate (RW bit 1): first amplifier behind the input with more gain for high rates
+ */
 #define RXPHY_PORT3_CMU_TEST_D2S_HIGH_RATE_REG   RXPHY_PORT3_CMU_TEST_REG
 #define RXPHY_PORT3_CMU_TEST_D2S_HIGH_RATE_MASK  0x02u
 #define RXPHY_PORT3_CMU_TEST_D2S_HIGH_RATE_SHIFT 1
@@ -27043,7 +27992,7 @@
 #define RXPHY_PORT3_BIAS_BOOST_NOWR_MASK   0x00u
 #define RXPHY_PORT3_BIAS_BOOST_W1C_MASK    0x00u
 #define RXPHY_PORT3_BIAS_BOOST_FIXED       0x00u
-/* P7C.1D.ofs_adder (RW bit 7): ofs_adder */
+/* P7C.1D.ofs_adder (RW bit 7): more bias for the offset adder */
 #define RXPHY_PORT3_BIAS_BOOST_OFS_ADDER_REG   RXPHY_PORT3_BIAS_BOOST_REG
 #define RXPHY_PORT3_BIAS_BOOST_OFS_ADDER_MASK  0x80u
 #define RXPHY_PORT3_BIAS_BOOST_OFS_ADDER_SHIFT 7
@@ -27051,7 +28000,7 @@
 #define RXPHY_PORT3_BIAS_BOOST_OFS_ADDER_WR_OK 1
 #define RXPHY_PORT3_BIAS_BOOST_OFS_ADDER_KEEP  0x7Fu
 #define RXPHY_PORT3_BIAS_BOOST_OFS_ADDER_FIXED 0x00u
-/* P7C.1D.phase_rot (RW bit 6): phase_rot */
+/* P7C.1D.phase_rot (RW bit 6): more bias for the phase rotator */
 #define RXPHY_PORT3_BIAS_BOOST_PHASE_ROT_REG   RXPHY_PORT3_BIAS_BOOST_REG
 #define RXPHY_PORT3_BIAS_BOOST_PHASE_ROT_MASK  0x40u
 #define RXPHY_PORT3_BIAS_BOOST_PHASE_ROT_SHIFT 6
@@ -27059,7 +28008,7 @@
 #define RXPHY_PORT3_BIAS_BOOST_PHASE_ROT_WR_OK 1
 #define RXPHY_PORT3_BIAS_BOOST_PHASE_ROT_KEEP  0xBFu
 #define RXPHY_PORT3_BIAS_BOOST_PHASE_ROT_FIXED 0x00u
-/* P7C.1D.preamp (RW bit 5): preamp */
+/* P7C.1D.preamp (RW bit 5): more bias for the first amplifier */
 #define RXPHY_PORT3_BIAS_BOOST_PREAMP_REG   RXPHY_PORT3_BIAS_BOOST_REG
 #define RXPHY_PORT3_BIAS_BOOST_PREAMP_MASK  0x20u
 #define RXPHY_PORT3_BIAS_BOOST_PREAMP_SHIFT 5
@@ -27067,7 +28016,7 @@
 #define RXPHY_PORT3_BIAS_BOOST_PREAMP_WR_OK 1
 #define RXPHY_PORT3_BIAS_BOOST_PREAMP_KEEP  0xDFu
 #define RXPHY_PORT3_BIAS_BOOST_PREAMP_FIXED 0x00u
-/* P7C.1D.sum_high_gain (RW bit 4): sum_high_gain */
+/* P7C.1D.sum_high_gain (RW bit 4): summing amplifier with high gain */
 #define RXPHY_PORT3_BIAS_BOOST_SUM_HIGH_GAIN_REG   RXPHY_PORT3_BIAS_BOOST_REG
 #define RXPHY_PORT3_BIAS_BOOST_SUM_HIGH_GAIN_MASK  0x10u
 #define RXPHY_PORT3_BIAS_BOOST_SUM_HIGH_GAIN_SHIFT 4
@@ -27075,7 +28024,10 @@
 #define RXPHY_PORT3_BIAS_BOOST_SUM_HIGH_GAIN_WR_OK 1
 #define RXPHY_PORT3_BIAS_BOOST_SUM_HIGH_GAIN_KEEP  0xEFu
 #define RXPHY_PORT3_BIAS_BOOST_SUM_HIGH_GAIN_FIXED 0x00u
-/* P7C.1D.sum_bias (RW bits 3:2): sum_bias */
+/*
+ * P7C.1D.sum_bias (RW bits 3:2): bias of the summing amplifier: 1, 1.18, 1.33 or 1.57 times the
+ * normal one
+ */
 #define RXPHY_PORT3_BIAS_BOOST_SUM_BIAS_REG   RXPHY_PORT3_BIAS_BOOST_REG
 #define RXPHY_PORT3_BIAS_BOOST_SUM_BIAS_MASK  0x0Cu
 #define RXPHY_PORT3_BIAS_BOOST_SUM_BIAS_SHIFT 2
@@ -27083,7 +28035,7 @@
 #define RXPHY_PORT3_BIAS_BOOST_SUM_BIAS_WR_OK 1
 #define RXPHY_PORT3_BIAS_BOOST_SUM_BIAS_KEEP  0xF3u
 #define RXPHY_PORT3_BIAS_BOOST_SUM_BIAS_FIXED 0x00u
-/* P7C.1D.ibn (RW bits 1:0): ibn */
+/* P7C.1D.ibn (RW bits 1:0): bias current of the N side: 0.8, 1, 1.33 or 2 times the normal one */
 #define RXPHY_PORT3_BIAS_BOOST_IBN_REG   RXPHY_PORT3_BIAS_BOOST_REG
 #define RXPHY_PORT3_BIAS_BOOST_IBN_MASK  0x03u
 #define RXPHY_PORT3_BIAS_BOOST_IBN_SHIFT 0
@@ -27098,7 +28050,7 @@
 #define RXPHY_PORT3_CMU_CP_NOWR_MASK   0x00u
 #define RXPHY_PORT3_CMU_CP_W1C_MASK    0x00u
 #define RXPHY_PORT3_CMU_CP_FIXED       0x00u
-/* P7C.1E.ibx (RW bits 7:6): ibx */
+/* P7C.1E.ibx (RW bits 7:6): bias current of the X branch: 0.8, 1, 1.33 or 2 times the normal one */
 #define RXPHY_PORT3_CMU_CP_IBX_REG   RXPHY_PORT3_CMU_CP_REG
 #define RXPHY_PORT3_CMU_CP_IBX_MASK  0xC0u
 #define RXPHY_PORT3_CMU_CP_IBX_SHIFT 6
@@ -27121,7 +28073,7 @@
 #define RXPHY_PORT3_CMU_CP_CP_SEL_PF1   0x10u
 #define RXPHY_PORT3_CMU_CP_CP_SEL_PF2   0x20u
 #define RXPHY_PORT3_CMU_CP_CP_SEL_PF3   0x30u
-/* P7C.1E.large_r (RW bit 3): large_r */
+/* P7C.1E.large_r (RW bit 3): resistor of the PLL's loop filter 8 kOhm larger */
 #define RXPHY_PORT3_CMU_CP_LARGE_R_REG   RXPHY_PORT3_CMU_CP_REG
 #define RXPHY_PORT3_CMU_CP_LARGE_R_MASK  0x08u
 #define RXPHY_PORT3_CMU_CP_LARGE_R_SHIFT 3
@@ -27155,7 +28107,7 @@
 #define RXPHY_PORT3_CMU_PREDIV_NOWR_MASK   0x00u
 #define RXPHY_PORT3_CMU_PREDIV_W1C_MASK    0x00u
 #define RXPHY_PORT3_CMU_PREDIV_FIXED       0x00u
-/* P7C.1F.in_div4 (RW bit 7): in_div4 */
+/* P7C.1F.in_div4 (RW bit 7): reference of the receiver's PLL: 1 = divided by 4 */
 #define RXPHY_PORT3_CMU_PREDIV_IN_DIV4_REG   RXPHY_PORT3_CMU_PREDIV_REG
 #define RXPHY_PORT3_CMU_PREDIV_IN_DIV4_MASK  0x80u
 #define RXPHY_PORT3_CMU_PREDIV_IN_DIV4_SHIFT 7
@@ -27163,7 +28115,7 @@
 #define RXPHY_PORT3_CMU_PREDIV_IN_DIV4_WR_OK 1
 #define RXPHY_PORT3_CMU_PREDIV_IN_DIV4_KEEP  0x7Fu
 #define RXPHY_PORT3_CMU_PREDIV_IN_DIV4_FIXED 0x00u
-/* P7C.1F.d4_sel (RW bit 6): d4_sel */
+/* P7C.1F.d4_sel (RW bit 6): feedback of the receiver's PLL: 0 = undivided, 1 = divided by 4 */
 #define RXPHY_PORT3_CMU_PREDIV_D4_SEL_REG   RXPHY_PORT3_CMU_PREDIV_REG
 #define RXPHY_PORT3_CMU_PREDIV_D4_SEL_MASK  0x40u
 #define RXPHY_PORT3_CMU_PREDIV_D4_SEL_SHIFT 6
@@ -27183,7 +28135,10 @@
 #define RXPHY_PORT3_CMU_PREDIV_PREDIV_SEL_DIV2      0x10u
 #define RXPHY_PORT3_CMU_PREDIV_PREDIV_SEL_DIV4      0x20u
 #define RXPHY_PORT3_CMU_PREDIV_PREDIV_SEL_BY_PREDIV 0x30u
-/* P7C.1F.prediv (RW bits 3:0): prediv */
+/*
+ * P7C.1F.prediv (RW bits 3:0): pre-divider of the receiver's PLL: code + 2, used when it is
+ * selected beside it
+ */
 #define RXPHY_PORT3_CMU_PREDIV_PREDIV_REG   RXPHY_PORT3_CMU_PREDIV_REG
 #define RXPHY_PORT3_CMU_PREDIV_PREDIV_MASK  0x0Fu
 #define RXPHY_PORT3_CMU_PREDIV_PREDIV_SHIFT 0
@@ -27254,7 +28209,7 @@
 #define RXPHY_PORT3_DFE_DELAY_DFE_DELAY_WR_OK 1
 #define RXPHY_PORT3_DFE_DELAY_DFE_DELAY_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_DELAY_DFE_DELAY_FIXED 0x00u
-/* P7C.22.data_delay_off (RW bit 6): data_delay_off */
+/* P7C.22.data_delay_off (RW bit 6): extra delay of the data clock: 1 = off */
 #define RXPHY_PORT3_DFE_DELAY_DATA_DELAY_OFF_REG   RXPHY_PORT3_DFE_DELAY_REG
 #define RXPHY_PORT3_DFE_DELAY_DATA_DELAY_OFF_MASK  0x40u
 #define RXPHY_PORT3_DFE_DELAY_DATA_DELAY_OFF_SHIFT 6
@@ -27262,7 +28217,7 @@
 #define RXPHY_PORT3_DFE_DELAY_DATA_DELAY_OFF_WR_OK 1
 #define RXPHY_PORT3_DFE_DELAY_DATA_DELAY_OFF_KEEP  0xBFu
 #define RXPHY_PORT3_DFE_DELAY_DATA_DELAY_OFF_FIXED 0x00u
-/* P7C.22.edge_delay_off (RW bit 5): edge_delay_off */
+/* P7C.22.edge_delay_off (RW bit 5): extra delay of the edge clock: 1 = off */
 #define RXPHY_PORT3_DFE_DELAY_EDGE_DELAY_OFF_REG   RXPHY_PORT3_DFE_DELAY_REG
 #define RXPHY_PORT3_DFE_DELAY_EDGE_DELAY_OFF_MASK  0x20u
 #define RXPHY_PORT3_DFE_DELAY_EDGE_DELAY_OFF_SHIFT 5
@@ -27270,7 +28225,7 @@
 #define RXPHY_PORT3_DFE_DELAY_EDGE_DELAY_OFF_WR_OK 1
 #define RXPHY_PORT3_DFE_DELAY_EDGE_DELAY_OFF_KEEP  0xDFu
 #define RXPHY_PORT3_DFE_DELAY_EDGE_DELAY_OFF_FIXED 0x00u
-/* P7C.22.tap234_delay (RW bit 4): tap234_delay */
+/* P7C.22.tap234_delay (RW bit 4): more delay for the feedback taps 2, 3 and 4 */
 #define RXPHY_PORT3_DFE_DELAY_TAP234_DELAY_REG   RXPHY_PORT3_DFE_DELAY_REG
 #define RXPHY_PORT3_DFE_DELAY_TAP234_DELAY_MASK  0x10u
 #define RXPHY_PORT3_DFE_DELAY_TAP234_DELAY_SHIFT 4
@@ -27318,7 +28273,7 @@
 #define RXPHY_PORT3_LE_LOAD_LE_CURRENT_WR_OK 1
 #define RXPHY_PORT3_LE_LOAD_LE_CURRENT_KEEP  0xE3u
 #define RXPHY_PORT3_LE_LOAD_LE_CURRENT_FIXED 0x00u
-/* P7C.23.bias_gain (RW bit 1): bias_gain */
+/* P7C.23.bias_gain (RW bit 1): linear equalizer: more bias for the gain */
 #define RXPHY_PORT3_LE_LOAD_BIAS_GAIN_REG   RXPHY_PORT3_LE_LOAD_REG
 #define RXPHY_PORT3_LE_LOAD_BIAS_GAIN_MASK  0x02u
 #define RXPHY_PORT3_LE_LOAD_BIAS_GAIN_SHIFT 1
@@ -27326,7 +28281,7 @@
 #define RXPHY_PORT3_LE_LOAD_BIAS_GAIN_WR_OK 1
 #define RXPHY_PORT3_LE_LOAD_BIAS_GAIN_KEEP  0xFDu
 #define RXPHY_PORT3_LE_LOAD_BIAS_GAIN_FIXED 0x00u
-/* P7C.23.bias_boost (RW bit 0): bias_boost */
+/* P7C.23.bias_boost (RW bit 0): linear equalizer: more bias for the boost */
 #define RXPHY_PORT3_LE_LOAD_BIAS_BOOST_REG   RXPHY_PORT3_LE_LOAD_REG
 #define RXPHY_PORT3_LE_LOAD_BIAS_BOOST_MASK  0x01u
 #define RXPHY_PORT3_LE_LOAD_BIAS_BOOST_SHIFT 0
@@ -27341,7 +28296,7 @@
 #define RXPHY_PORT3_OFSCAL_NOWR_MASK   0x00u
 #define RXPHY_PORT3_OFSCAL_W1C_MASK    0x00u
 #define RXPHY_PORT3_OFSCAL_FIXED       0x00u
-/* P7C.24.back_en (RW bit 7): back_en */
+/* P7C.24.back_en (RW bit 7): offset calibration while data runs: on */
 #define RXPHY_PORT3_OFSCAL_BACK_EN_REG   RXPHY_PORT3_OFSCAL_REG
 #define RXPHY_PORT3_OFSCAL_BACK_EN_MASK  0x80u
 #define RXPHY_PORT3_OFSCAL_BACK_EN_SHIFT 7
@@ -27349,7 +28304,7 @@
 #define RXPHY_PORT3_OFSCAL_BACK_EN_WR_OK 1
 #define RXPHY_PORT3_OFSCAL_BACK_EN_KEEP  0x7Fu
 #define RXPHY_PORT3_OFSCAL_BACK_EN_FIXED 0x00u
-/* P7C.24.en (RW bit 6): en */
+/* P7C.24.en (RW bit 6): offset calibration: 0 to 1 starts it */
 #define RXPHY_PORT3_OFSCAL_EN_REG   RXPHY_PORT3_OFSCAL_REG
 #define RXPHY_PORT3_OFSCAL_EN_MASK  0x40u
 #define RXPHY_PORT3_OFSCAL_EN_SHIFT 6
@@ -27357,7 +28312,10 @@
 #define RXPHY_PORT3_OFSCAL_EN_WR_OK 1
 #define RXPHY_PORT3_OFSCAL_EN_KEEP  0xBFu
 #define RXPHY_PORT3_OFSCAL_EN_FIXED 0x00u
-/* P7C.24.auto (RW bit 5): auto */
+/*
+ * P7C.24.auto (RW bit 5): offset calibration: 1 = the chip finds the offsets, 0 = the ones set by
+ * hand
+ */
 #define RXPHY_PORT3_OFSCAL_AUTO_REG   RXPHY_PORT3_OFSCAL_REG
 #define RXPHY_PORT3_OFSCAL_AUTO_MASK  0x20u
 #define RXPHY_PORT3_OFSCAL_AUTO_SHIFT 5
@@ -27365,7 +28323,10 @@
 #define RXPHY_PORT3_OFSCAL_AUTO_WR_OK 1
 #define RXPHY_PORT3_OFSCAL_AUTO_KEEP  0xDFu
 #define RXPHY_PORT3_OFSCAL_AUTO_FIXED 0x00u
-/* P7C.24.adj_l0 (RW bits 4:0): adj_l0 */
+/*
+ * P7C.24.adj_l0 (RW bits 4:0): offset of the slicers of lane 0 set by hand; used while the
+ * calibration is not in auto mode
+ */
 #define RXPHY_PORT3_OFSCAL_ADJ_L0_REG   RXPHY_PORT3_OFSCAL_REG
 #define RXPHY_PORT3_OFSCAL_ADJ_L0_MASK  0x1Fu
 #define RXPHY_PORT3_OFSCAL_ADJ_L0_SHIFT 0
@@ -27392,7 +28353,7 @@
 #define RXPHY_PORT3_OFS_RANGE_RANGE_UA45  0x40u
 #define RXPHY_PORT3_OFS_RANGE_RANGE_UA60  0x80u
 #define RXPHY_PORT3_OFS_RANGE_RANGE_UA75  0xC0u
-/* P7C.26.spare5 (RW bit 5): spare5 */
+/* P7C.26.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_PORT3_OFS_RANGE_SPARE5_REG   RXPHY_PORT3_OFS_RANGE_REG
 #define RXPHY_PORT3_OFS_RANGE_SPARE5_MASK  0x20u
 #define RXPHY_PORT3_OFS_RANGE_SPARE5_SHIFT 5
@@ -27400,7 +28361,10 @@
 #define RXPHY_PORT3_OFS_RANGE_SPARE5_WR_OK 1
 #define RXPHY_PORT3_OFS_RANGE_SPARE5_KEEP  0xDFu
 #define RXPHY_PORT3_OFS_RANGE_SPARE5_FIXED 0x00u
-/* P7C.26.adj_l2 (RW bits 4:0): adj_l2 */
+/*
+ * P7C.26.adj_l2 (RW bits 4:0): offset of lane 2 set by hand; used while the calibration is not
+ * automatic
+ */
 #define RXPHY_PORT3_OFS_RANGE_ADJ_L2_REG   RXPHY_PORT3_OFS_RANGE_REG
 #define RXPHY_PORT3_OFS_RANGE_ADJ_L2_MASK  0x1Fu
 #define RXPHY_PORT3_OFS_RANGE_ADJ_L2_SHIFT 0
@@ -27415,7 +28379,7 @@
 #define RXPHY_PORT3_OFS_L0_NOWR_MASK   0x3Fu
 #define RXPHY_PORT3_OFS_L0_W1C_MASK    0x00u
 #define RXPHY_PORT3_OFS_L0_FIXED       0x00u
-/* P7C.27.ref_out_div (RW bits 7:6): ref_out_div */
+/* P7C.27.ref_out_div (RW bits 7:6): divider of the recovered clock put out: 10, 20, 40 or 80 */
 #define RXPHY_PORT3_OFS_L0_REF_OUT_DIV_REG   RXPHY_PORT3_OFS_L0_REG
 #define RXPHY_PORT3_OFS_L0_REF_OUT_DIV_MASK  0xC0u
 #define RXPHY_PORT3_OFS_L0_REF_OUT_DIV_SHIFT 6
@@ -27423,7 +28387,7 @@
 #define RXPHY_PORT3_OFS_L0_REF_OUT_DIV_WR_OK 1
 #define RXPHY_PORT3_OFS_L0_REF_OUT_DIV_KEEP  0x00u
 #define RXPHY_PORT3_OFS_L0_REF_OUT_DIV_FIXED 0x00u
-/* P7C.27.ofs (RO bits 5:0): ofs */
+/* P7C.27.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_PORT3_OFS_L0_OFS_REG   RXPHY_PORT3_OFS_L0_REG
 #define RXPHY_PORT3_OFS_L0_OFS_MASK  0x3Fu
 #define RXPHY_PORT3_OFS_L0_OFS_SHIFT 0
@@ -27435,7 +28399,7 @@
 #define RXPHY_PORT3_OFS_L1_NOWR_MASK   0x3Fu
 #define RXPHY_PORT3_OFS_L1_W1C_MASK    0x00u
 #define RXPHY_PORT3_OFS_L1_FIXED       0x00u
-/* P7C.28.hybrid (RW bit 6): hybrid */
+/* P7C.28.hybrid (RW bit 6): analog and digital clock recovery work together */
 #define RXPHY_PORT3_OFS_L1_HYBRID_REG   RXPHY_PORT3_OFS_L1_REG
 #define RXPHY_PORT3_OFS_L1_HYBRID_MASK  0x40u
 #define RXPHY_PORT3_OFS_L1_HYBRID_SHIFT 6
@@ -27443,7 +28407,7 @@
 #define RXPHY_PORT3_OFS_L1_HYBRID_WR_OK 1
 #define RXPHY_PORT3_OFS_L1_HYBRID_KEEP  0x80u
 #define RXPHY_PORT3_OFS_L1_HYBRID_FIXED 0x00u
-/* P7C.28.ofs (RO bits 5:0): ofs */
+/* P7C.28.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_PORT3_OFS_L1_OFS_REG   RXPHY_PORT3_OFS_L1_REG
 #define RXPHY_PORT3_OFS_L1_OFS_MASK  0x3Fu
 #define RXPHY_PORT3_OFS_L1_OFS_SHIFT 0
@@ -27455,7 +28419,7 @@
 #define RXPHY_PORT3_OFS_L2_NOWR_MASK   0x3Fu
 #define RXPHY_PORT3_OFS_L2_W1C_MASK    0x00u
 #define RXPHY_PORT3_OFS_L2_FIXED       0x00u
-/* P7C.29.ofs (RO bits 5:0): ofs */
+/* P7C.29.ofs (RO bits 5:0): offset the calibration found for the lane */
 #define RXPHY_PORT3_OFS_L2_OFS_REG   RXPHY_PORT3_OFS_L2_REG
 #define RXPHY_PORT3_OFS_L2_OFS_MASK  0x3Fu
 #define RXPHY_PORT3_OFS_L2_OFS_SHIFT 0
@@ -27467,7 +28431,7 @@
 #define RXPHY_PORT3_OFS_L3_NOWR_MASK   0x70u
 #define RXPHY_PORT3_OFS_L3_W1C_MASK    0x00u
 #define RXPHY_PORT3_OFS_L3_FIXED       0x00u
-/* P7C.2A.rst_n (RW bit 7): rst_n */
+/* P7C.2A.rst_n (RW bit 7): frequency detector: 0 = held in reset */
 #define RXPHY_PORT3_OFS_L3_RST_N_REG   RXPHY_PORT3_OFS_L3_REG
 #define RXPHY_PORT3_OFS_L3_RST_N_MASK  0x80u
 #define RXPHY_PORT3_OFS_L3_RST_N_SHIFT 7
@@ -27475,22 +28439,22 @@
 #define RXPHY_PORT3_OFS_L3_RST_N_WR_OK 1
 #define RXPHY_PORT3_OFS_L3_RST_N_KEEP  0x0Fu
 #define RXPHY_PORT3_OFS_L3_RST_N_FIXED 0x00u
-/* P7C.2A.adapt_l0 (RO bit 6): adapt_l0 */
+/* P7C.2A.adapt_l0 (RO bit 6): lane 0: the adaptation is running */
 #define RXPHY_PORT3_OFS_L3_ADAPT_L0_REG   RXPHY_PORT3_OFS_L3_REG
 #define RXPHY_PORT3_OFS_L3_ADAPT_L0_MASK  0x40u
 #define RXPHY_PORT3_OFS_L3_ADAPT_L0_SHIFT 6
 #define RXPHY_PORT3_OFS_L3_ADAPT_L0_WIDTH 1
-/* P7C.2A.adapt_l1 (RO bit 5): adapt_l1 */
+/* P7C.2A.adapt_l1 (RO bit 5): lane 1: the adaptation is running */
 #define RXPHY_PORT3_OFS_L3_ADAPT_L1_REG   RXPHY_PORT3_OFS_L3_REG
 #define RXPHY_PORT3_OFS_L3_ADAPT_L1_MASK  0x20u
 #define RXPHY_PORT3_OFS_L3_ADAPT_L1_SHIFT 5
 #define RXPHY_PORT3_OFS_L3_ADAPT_L1_WIDTH 1
-/* P7C.2A.adapt_l2 (RO bit 4): adapt_l2 */
+/* P7C.2A.adapt_l2 (RO bit 4): lane 2: the adaptation is running */
 #define RXPHY_PORT3_OFS_L3_ADAPT_L2_REG   RXPHY_PORT3_OFS_L3_REG
 #define RXPHY_PORT3_OFS_L3_ADAPT_L2_MASK  0x10u
 #define RXPHY_PORT3_OFS_L3_ADAPT_L2_SHIFT 4
 #define RXPHY_PORT3_OFS_L3_ADAPT_L2_WIDTH 1
-/* P7C.2A.analog_cdr_l32 (RW bits 3:2): analog_cdr_l32 */
+/* P7C.2A.analog_cdr_l32 (RW bits 3:2): analog clock recovery on, one bit per lane */
 #define RXPHY_PORT3_OFS_L3_ANALOG_CDR_L32_REG   RXPHY_PORT3_OFS_L3_REG
 #define RXPHY_PORT3_OFS_L3_ANALOG_CDR_L32_MASK  0x0Cu
 #define RXPHY_PORT3_OFS_L3_ANALOG_CDR_L32_SHIFT 2
@@ -27517,7 +28481,10 @@
 #define RXPHY_PORT3_FLD_CTRL0_NOWR_MASK   0x00u
 #define RXPHY_PORT3_FLD_CTRL0_W1C_MASK    0x00u
 #define RXPHY_PORT3_FLD_CTRL0_FIXED       0x00u
-/* P7C.2B.auto (RW bit 7): auto */
+/*
+ * P7C.2B.auto (RW bit 7): band of the analog clock recovery's oscillator: 1 = searched by the
+ * frequency detector, 0 = as set
+ */
 #define RXPHY_PORT3_FLD_CTRL0_AUTO_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_AUTO_MASK  0x80u
 #define RXPHY_PORT3_FLD_CTRL0_AUTO_SHIFT 7
@@ -27525,7 +28492,7 @@
 #define RXPHY_PORT3_FLD_CTRL0_AUTO_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_AUTO_KEEP  0x7Fu
 #define RXPHY_PORT3_FLD_CTRL0_AUTO_FIXED 0x00u
-/* P7C.2B.adapt_manual (RW bit 6): adapt_manual */
+/* P7C.2B.adapt_manual (RW bit 6): start of the adaptation by hand; used with auto = 0 */
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_MANUAL_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_MANUAL_MASK  0x40u
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_MANUAL_SHIFT 6
@@ -27533,7 +28500,10 @@
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_MANUAL_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_MANUAL_KEEP  0xBFu
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_MANUAL_FIXED 0x00u
-/* P7C.2B.cp_manual (RW bit 5): cp_manual */
+/*
+ * P7C.2B.cp_manual (RW bit 5): loop of the analog clock recovery by hand: 1 = closed, 0 = open;
+ * used with auto = 0
+ */
 #define RXPHY_PORT3_FLD_CTRL0_CP_MANUAL_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_CP_MANUAL_MASK  0x20u
 #define RXPHY_PORT3_FLD_CTRL0_CP_MANUAL_SHIFT 5
@@ -27541,7 +28511,7 @@
 #define RXPHY_PORT3_FLD_CTRL0_CP_MANUAL_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_CP_MANUAL_KEEP  0xDFu
 #define RXPHY_PORT3_FLD_CTRL0_CP_MANUAL_FIXED 0x00u
-/* P7C.2B.adapt_eq_off (RW bit 4): adapt_eq_off */
+/* P7C.2B.adapt_eq_off (RW bit 4): equalizer adaptation: 1 = off; used with auto = 1 */
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_EQ_OFF_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_EQ_OFF_MASK  0x10u
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_EQ_OFF_SHIFT 4
@@ -27549,7 +28519,10 @@
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_EQ_OFF_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_EQ_OFF_KEEP  0xEFu
 #define RXPHY_PORT3_FLD_CTRL0_ADAPT_EQ_OFF_FIXED 0x00u
-/* P7C.2B.xtal_en (RW bit 3): xtal_en */
+/*
+ * P7C.2B.xtal_en (RW bit 3): reference of the frequency detector: 1 = crystal, 0 = clock of the
+ * input
+ */
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_EN_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_EN_MASK  0x08u
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_EN_SHIFT 3
@@ -27557,7 +28530,9 @@
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_EN_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_EN_KEEP  0xF7u
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_EN_FIXED 0x00u
-/* P7C.2B.xtal_sel (RW bit 2): xtal_sel */
+/*
+ * P7C.2B.xtal_sel (RW bit 2): crystal as the reference of the frequency detector: 1 = divided by 8
+ */
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_SEL_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_SEL_MASK  0x04u
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_SEL_SHIFT 2
@@ -27565,7 +28540,9 @@
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_SEL_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_SEL_KEEP  0xFBu
 #define RXPHY_PORT3_FLD_CTRL0_XTAL_SEL_FIXED 0x00u
-/* P7C.2B.band_rst (RW bit 1): band_rst */
+/*
+ * P7C.2B.band_rst (RW bit 1): band search starts again when the frequency detector loses its lock
+ */
 #define RXPHY_PORT3_FLD_CTRL0_BAND_RST_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_BAND_RST_MASK  0x02u
 #define RXPHY_PORT3_FLD_CTRL0_BAND_RST_SHIFT 1
@@ -27573,7 +28550,10 @@
 #define RXPHY_PORT3_FLD_CTRL0_BAND_RST_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL0_BAND_RST_KEEP  0xFDu
 #define RXPHY_PORT3_FLD_CTRL0_BAND_RST_FIXED 0x00u
-/* P7C.2B.cp_adj_en (RW bit 0): cp_adj_en */
+/*
+ * P7C.2B.cp_adj_en (RW bit 0): charge pump of the analog clock recovery changes its current while
+ * it tracks
+ */
 #define RXPHY_PORT3_FLD_CTRL0_CP_ADJ_EN_REG   RXPHY_PORT3_FLD_CTRL0_REG
 #define RXPHY_PORT3_FLD_CTRL0_CP_ADJ_EN_MASK  0x01u
 #define RXPHY_PORT3_FLD_CTRL0_CP_ADJ_EN_SHIFT 0
@@ -27588,7 +28568,7 @@
 #define RXPHY_PORT3_FLD_VCO_NOWR_MASK   0x00u
 #define RXPHY_PORT3_FLD_VCO_W1C_MASK    0x00u
 #define RXPHY_PORT3_FLD_VCO_FIXED       0x00u
-/* P7C.2C.lpf_en (RW bit 7): lpf_en */
+/* P7C.2C.lpf_en (RW bit 7): low-pass filter at the oscillator of the analog clock recovery on */
 #define RXPHY_PORT3_FLD_VCO_LPF_EN_REG   RXPHY_PORT3_FLD_VCO_REG
 #define RXPHY_PORT3_FLD_VCO_LPF_EN_MASK  0x80u
 #define RXPHY_PORT3_FLD_VCO_LPF_EN_SHIFT 7
@@ -27619,7 +28599,10 @@
 #define RXPHY_PORT3_FLD_VCO_VCM_MV550    0x04u
 #define RXPHY_PORT3_FLD_VCO_VCM_MV600    0x08u
 #define RXPHY_PORT3_FLD_VCO_VCM_HALF_VDD 0x0Cu
-/* P7C.2C.kvco (RW bits 1:0): kvco */
+/*
+ * P7C.2C.kvco (RW bits 1:0): gain of the analog clock recovery's oscillator: 500, 700, 900 or 1100
+ * MHz/V
+ */
 #define RXPHY_PORT3_FLD_VCO_KVCO_REG   RXPHY_PORT3_FLD_VCO_REG
 #define RXPHY_PORT3_FLD_VCO_KVCO_MASK  0x03u
 #define RXPHY_PORT3_FLD_VCO_KVCO_SHIFT 0
@@ -27634,7 +28617,7 @@
 #define RXPHY_PORT3_FLD_CTRL1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_FLD_CTRL1_W1C_MASK    0x00u
 #define RXPHY_PORT3_FLD_CTRL1_FIXED       0x00u
-/* P7C.2D.freq_up (RW bit 7): freq_up */
+/* P7C.2D.freq_up (RW bit 7): oscillator of the analog clock recovery a little faster */
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_UP_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_UP_MASK  0x80u
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_UP_SHIFT 7
@@ -27642,7 +28625,7 @@
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_UP_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_UP_KEEP  0x7Fu
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_UP_FIXED 0x00u
-/* P7C.2D.freq_down (RW bit 6): freq_down */
+/* P7C.2D.freq_down (RW bit 6): oscillator of the analog clock recovery a little slower */
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_DOWN_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_DOWN_MASK  0x40u
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_DOWN_SHIFT 6
@@ -27650,7 +28633,7 @@
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_DOWN_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_DOWN_KEEP  0xBFu
 #define RXPHY_PORT3_FLD_CTRL1_FREQ_DOWN_FIXED 0x00u
-/* P7C.2D.wide_temp (RW bit 5): wide_temp */
+/* P7C.2D.wide_temp (RW bit 5): bands of the oscillator laid out for a wide temperature range */
 #define RXPHY_PORT3_FLD_CTRL1_WIDE_TEMP_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_WIDE_TEMP_MASK  0x20u
 #define RXPHY_PORT3_FLD_CTRL1_WIDE_TEMP_SHIFT 5
@@ -27658,7 +28641,7 @@
 #define RXPHY_PORT3_FLD_CTRL1_WIDE_TEMP_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL1_WIDE_TEMP_KEEP  0xDFu
 #define RXPHY_PORT3_FLD_CTRL1_WIDE_TEMP_FIXED 0x00u
-/* P7C.2D.pulse_div3 (RW bit 4): pulse_div3 */
+/* P7C.2D.pulse_div3 (RW bit 4): pulses of the phase detector divided by 3 */
 #define RXPHY_PORT3_FLD_CTRL1_PULSE_DIV3_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_PULSE_DIV3_MASK  0x10u
 #define RXPHY_PORT3_FLD_CTRL1_PULSE_DIV3_SHIFT 4
@@ -27666,7 +28649,7 @@
 #define RXPHY_PORT3_FLD_CTRL1_PULSE_DIV3_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL1_PULSE_DIV3_KEEP  0xEFu
 #define RXPHY_PORT3_FLD_CTRL1_PULSE_DIV3_FIXED 0x00u
-/* P7C.2D.div_delta_hi (RW bit 3): div_delta_hi */
+/* P7C.2D.div_delta_hi (RW bit 3): allowed difference of the frequency detector, top bit */
 #define RXPHY_PORT3_FLD_CTRL1_DIV_DELTA_HI_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_DIV_DELTA_HI_MASK  0x08u
 #define RXPHY_PORT3_FLD_CTRL1_DIV_DELTA_HI_SHIFT 3
@@ -27674,7 +28657,7 @@
 #define RXPHY_PORT3_FLD_CTRL1_DIV_DELTA_HI_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL1_DIV_DELTA_HI_KEEP  0xF7u
 #define RXPHY_PORT3_FLD_CTRL1_DIV_DELTA_HI_FIXED 0x00u
-/* P7C.2D.ref_div_hi (RW bit 1): ref_div_hi */
+/* P7C.2D.ref_div_hi (RW bit 1): divider of the frequency detector's reference, top bit */
 #define RXPHY_PORT3_FLD_CTRL1_REF_DIV_HI_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_REF_DIV_HI_MASK  0x02u
 #define RXPHY_PORT3_FLD_CTRL1_REF_DIV_HI_SHIFT 1
@@ -27682,7 +28665,9 @@
 #define RXPHY_PORT3_FLD_CTRL1_REF_DIV_HI_WR_OK 1
 #define RXPHY_PORT3_FLD_CTRL1_REF_DIV_HI_KEEP  0xFDu
 #define RXPHY_PORT3_FLD_CTRL1_REF_DIV_HI_FIXED 0x00u
-/* P7C.2D.cdr_div_hi (RW bit 0): cdr_div_hi */
+/*
+ * P7C.2D.cdr_div_hi (RW bit 0): divider of the recovered clock in the frequency detector, top bit
+ */
 #define RXPHY_PORT3_FLD_CTRL1_CDR_DIV_HI_REG   RXPHY_PORT3_FLD_CTRL1_REG
 #define RXPHY_PORT3_FLD_CTRL1_CDR_DIV_HI_MASK  0x01u
 #define RXPHY_PORT3_FLD_CTRL1_CDR_DIV_HI_SHIFT 0
@@ -27761,7 +28746,7 @@
 #define RXPHY_PORT3_CDR_LOOP_NOWR_MASK   0x00u
 #define RXPHY_PORT3_CDR_LOOP_W1C_MASK    0x00u
 #define RXPHY_PORT3_CDR_LOOP_FIXED       0x00u
-/* P7C.31.cp_small (RW bit 7): cp_small */
+/* P7C.31.cp_small (RW bit 7): small capacitor of 1 pF in the loop of the analog clock recovery */
 #define RXPHY_PORT3_CDR_LOOP_CP_SMALL_REG   RXPHY_PORT3_CDR_LOOP_REG
 #define RXPHY_PORT3_CDR_LOOP_CP_SMALL_MASK  0x80u
 #define RXPHY_PORT3_CDR_LOOP_CP_SMALL_SHIFT 7
@@ -27816,7 +28801,7 @@
 #define RXPHY_PORT3_VCO_BAND_L0_NOWR_MASK   0x00u
 #define RXPHY_PORT3_VCO_BAND_L0_W1C_MASK    0x00u
 #define RXPHY_PORT3_VCO_BAND_L0_FIXED       0x00u
-/* P7C.32.band (RW bits 6:0): band */
+/* P7C.32.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_PORT3_VCO_BAND_L0_BAND_REG   RXPHY_PORT3_VCO_BAND_L0_REG
 #define RXPHY_PORT3_VCO_BAND_L0_BAND_MASK  0x7Fu
 #define RXPHY_PORT3_VCO_BAND_L0_BAND_SHIFT 0
@@ -27831,7 +28816,7 @@
 #define RXPHY_PORT3_VCO_BAND_L1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_VCO_BAND_L1_W1C_MASK    0x00u
 #define RXPHY_PORT3_VCO_BAND_L1_FIXED       0x00u
-/* P7C.33.band (RW bits 6:0): band */
+/* P7C.33.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_PORT3_VCO_BAND_L1_BAND_REG   RXPHY_PORT3_VCO_BAND_L1_REG
 #define RXPHY_PORT3_VCO_BAND_L1_BAND_MASK  0x7Fu
 #define RXPHY_PORT3_VCO_BAND_L1_BAND_SHIFT 0
@@ -27846,7 +28831,7 @@
 #define RXPHY_PORT3_VCO_BAND_L2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_VCO_BAND_L2_W1C_MASK    0x00u
 #define RXPHY_PORT3_VCO_BAND_L2_FIXED       0x00u
-/* P7C.34.band (RW bits 6:0): band */
+/* P7C.34.band (RW bits 6:0): oscillator band of the lane, set by hand */
 #define RXPHY_PORT3_VCO_BAND_L2_BAND_REG   RXPHY_PORT3_VCO_BAND_L2_REG
 #define RXPHY_PORT3_VCO_BAND_L2_BAND_MASK  0x7Fu
 #define RXPHY_PORT3_VCO_BAND_L2_BAND_SHIFT 0
@@ -27861,7 +28846,7 @@
 #define RXPHY_PORT3_VCO_FOUND_L0_NOWR_MASK   0x7Fu
 #define RXPHY_PORT3_VCO_FOUND_L0_W1C_MASK    0x00u
 #define RXPHY_PORT3_VCO_FOUND_L0_FIXED       0x00u
-/* P7C.35.band (RO bits 6:0): band */
+/* P7C.35.band (RO bits 6:0): oscillator band found for the lane */
 #define RXPHY_PORT3_VCO_FOUND_L0_BAND_REG   RXPHY_PORT3_VCO_FOUND_L0_REG
 #define RXPHY_PORT3_VCO_FOUND_L0_BAND_MASK  0x7Fu
 #define RXPHY_PORT3_VCO_FOUND_L0_BAND_SHIFT 0
@@ -27873,7 +28858,7 @@
 #define RXPHY_PORT3_VCO_FOUND_L1_NOWR_MASK   0x7Fu
 #define RXPHY_PORT3_VCO_FOUND_L1_W1C_MASK    0x00u
 #define RXPHY_PORT3_VCO_FOUND_L1_FIXED       0x00u
-/* P7C.36.band (RO bits 6:0): band */
+/* P7C.36.band (RO bits 6:0): oscillator band found for the lane */
 #define RXPHY_PORT3_VCO_FOUND_L1_BAND_REG   RXPHY_PORT3_VCO_FOUND_L1_REG
 #define RXPHY_PORT3_VCO_FOUND_L1_BAND_MASK  0x7Fu
 #define RXPHY_PORT3_VCO_FOUND_L1_BAND_SHIFT 0
@@ -27885,7 +28870,7 @@
 #define RXPHY_PORT3_VCO_FOUND_L2_NOWR_MASK   0x7Fu
 #define RXPHY_PORT3_VCO_FOUND_L2_W1C_MASK    0x00u
 #define RXPHY_PORT3_VCO_FOUND_L2_FIXED       0x00u
-/* P7C.37.band (RO bits 6:0): band */
+/* P7C.37.band (RO bits 6:0): oscillator band found for the lane */
 #define RXPHY_PORT3_VCO_FOUND_L2_BAND_REG   RXPHY_PORT3_VCO_FOUND_L2_REG
 #define RXPHY_PORT3_VCO_FOUND_L2_BAND_MASK  0x7Fu
 #define RXPHY_PORT3_VCO_FOUND_L2_BAND_SHIFT 0
@@ -27905,7 +28890,7 @@
 #define RXPHY_PORT3_RESET_ACC2_MANUAL_WR_OK 1
 #define RXPHY_PORT3_RESET_ACC2_MANUAL_KEEP  0x7Fu
 #define RXPHY_PORT3_RESET_ACC2_MANUAL_FIXED 0x00u
-/* P7C.38.rst_n_l0 (RW bit 6): rst_n_l0 */
+/* P7C.38.rst_n_l0 (RW bit 6): digital part of lane 0: 0 = held in reset */
 #define RXPHY_PORT3_RESET_RST_N_L0_REG   RXPHY_PORT3_RESET_REG
 #define RXPHY_PORT3_RESET_RST_N_L0_MASK  0x40u
 #define RXPHY_PORT3_RESET_RST_N_L0_SHIFT 6
@@ -27913,7 +28898,7 @@
 #define RXPHY_PORT3_RESET_RST_N_L0_WR_OK 1
 #define RXPHY_PORT3_RESET_RST_N_L0_KEEP  0xBFu
 #define RXPHY_PORT3_RESET_RST_N_L0_FIXED 0x00u
-/* P7C.38.rst_n_l1 (RW bit 5): rst_n_l1 */
+/* P7C.38.rst_n_l1 (RW bit 5): digital part of lane 1: 0 = held in reset */
 #define RXPHY_PORT3_RESET_RST_N_L1_REG   RXPHY_PORT3_RESET_REG
 #define RXPHY_PORT3_RESET_RST_N_L1_MASK  0x20u
 #define RXPHY_PORT3_RESET_RST_N_L1_SHIFT 5
@@ -27921,7 +28906,7 @@
 #define RXPHY_PORT3_RESET_RST_N_L1_WR_OK 1
 #define RXPHY_PORT3_RESET_RST_N_L1_KEEP  0xDFu
 #define RXPHY_PORT3_RESET_RST_N_L1_FIXED 0x00u
-/* P7C.38.rst_n_l2 (RW bit 4): rst_n_l2 */
+/* P7C.38.rst_n_l2 (RW bit 4): digital part of lane 2: 0 = held in reset */
 #define RXPHY_PORT3_RESET_RST_N_L2_REG   RXPHY_PORT3_RESET_REG
 #define RXPHY_PORT3_RESET_RST_N_L2_MASK  0x10u
 #define RXPHY_PORT3_RESET_RST_N_L2_SHIFT 4
@@ -27937,7 +28922,7 @@
 #define RXPHY_PORT3_RESET_WAVE_TRI_WR_OK 1
 #define RXPHY_PORT3_RESET_WAVE_TRI_KEEP  0xF7u
 #define RXPHY_PORT3_RESET_WAVE_TRI_FIXED 0x00u
-/* P7C.38.cdr_rst_n_l0 (RW bit 2): cdr_rst_n_l0 */
+/* P7C.38.cdr_rst_n_l0 (RW bit 2): clock recovery of lane 0: 0 = held in reset */
 #define RXPHY_PORT3_RESET_CDR_RST_N_L0_REG   RXPHY_PORT3_RESET_REG
 #define RXPHY_PORT3_RESET_CDR_RST_N_L0_MASK  0x04u
 #define RXPHY_PORT3_RESET_CDR_RST_N_L0_SHIFT 2
@@ -27945,7 +28930,7 @@
 #define RXPHY_PORT3_RESET_CDR_RST_N_L0_WR_OK 1
 #define RXPHY_PORT3_RESET_CDR_RST_N_L0_KEEP  0xFBu
 #define RXPHY_PORT3_RESET_CDR_RST_N_L0_FIXED 0x00u
-/* P7C.38.cdr_rst_n_l1 (RW bit 1): cdr_rst_n_l1 */
+/* P7C.38.cdr_rst_n_l1 (RW bit 1): clock recovery of lane 1: 0 = held in reset */
 #define RXPHY_PORT3_RESET_CDR_RST_N_L1_REG   RXPHY_PORT3_RESET_REG
 #define RXPHY_PORT3_RESET_CDR_RST_N_L1_MASK  0x02u
 #define RXPHY_PORT3_RESET_CDR_RST_N_L1_SHIFT 1
@@ -27953,7 +28938,7 @@
 #define RXPHY_PORT3_RESET_CDR_RST_N_L1_WR_OK 1
 #define RXPHY_PORT3_RESET_CDR_RST_N_L1_KEEP  0xFDu
 #define RXPHY_PORT3_RESET_CDR_RST_N_L1_FIXED 0x00u
-/* P7C.38.cdr_rst_n_l2 (RW bit 0): cdr_rst_n_l2 */
+/* P7C.38.cdr_rst_n_l2 (RW bit 0): clock recovery of lane 2: 0 = held in reset */
 #define RXPHY_PORT3_RESET_CDR_RST_N_L2_REG   RXPHY_PORT3_RESET_REG
 #define RXPHY_PORT3_RESET_CDR_RST_N_L2_MASK  0x01u
 #define RXPHY_PORT3_RESET_CDR_RST_N_L2_SHIFT 0
@@ -27988,7 +28973,7 @@
 #define RXPHY_PORT3_KD_KI_L3_NOWR_MASK   0x00u
 #define RXPHY_PORT3_KD_KI_L3_W1C_MASK    0x00u
 #define RXPHY_PORT3_KD_KI_L3_FIXED       0x00u
-/* P7C.4F.kd_l0 (RW bit 7): kd_l0 */
+/* P7C.4F.kd_l0 (RW bit 7): differential gain of the digital clock recovery, lane 0 */
 #define RXPHY_PORT3_KD_KI_L3_KD_L0_REG   RXPHY_PORT3_KD_KI_L3_REG
 #define RXPHY_PORT3_KD_KI_L3_KD_L0_MASK  0x80u
 #define RXPHY_PORT3_KD_KI_L3_KD_L0_SHIFT 7
@@ -27996,7 +28981,7 @@
 #define RXPHY_PORT3_KD_KI_L3_KD_L0_WR_OK 1
 #define RXPHY_PORT3_KD_KI_L3_KD_L0_KEEP  0x7Fu
 #define RXPHY_PORT3_KD_KI_L3_KD_L0_FIXED 0x00u
-/* P7C.4F.kd_l1 (RW bit 6): kd_l1 */
+/* P7C.4F.kd_l1 (RW bit 6): differential gain of the digital clock recovery, lane 1 */
 #define RXPHY_PORT3_KD_KI_L3_KD_L1_REG   RXPHY_PORT3_KD_KI_L3_REG
 #define RXPHY_PORT3_KD_KI_L3_KD_L1_MASK  0x40u
 #define RXPHY_PORT3_KD_KI_L3_KD_L1_SHIFT 6
@@ -28004,7 +28989,7 @@
 #define RXPHY_PORT3_KD_KI_L3_KD_L1_WR_OK 1
 #define RXPHY_PORT3_KD_KI_L3_KD_L1_KEEP  0xBFu
 #define RXPHY_PORT3_KD_KI_L3_KD_L1_FIXED 0x00u
-/* P7C.4F.kd_l2 (RW bit 5): kd_l2 */
+/* P7C.4F.kd_l2 (RW bit 5): differential gain of the digital clock recovery, lane 2 */
 #define RXPHY_PORT3_KD_KI_L3_KD_L2_REG   RXPHY_PORT3_KD_KI_L3_REG
 #define RXPHY_PORT3_KD_KI_L3_KD_L2_MASK  0x20u
 #define RXPHY_PORT3_KD_KI_L3_KD_L2_SHIFT 5
@@ -28012,7 +28997,10 @@
 #define RXPHY_PORT3_KD_KI_L3_KD_L2_WR_OK 1
 #define RXPHY_PORT3_KD_KI_L3_KD_L2_KEEP  0xDFu
 #define RXPHY_PORT3_KD_KI_L3_KD_L2_FIXED 0x00u
-/* P7C.4F.lpf_time (RW bits 4:0): lpf_time */
+/*
+ * P7C.4F.lpf_time (RW bits 4:0): a timer of the digital clock recovery; the field name says loop
+ * filter, the database error report
+ */
 #define RXPHY_PORT3_KD_KI_L3_LPF_TIME_REG   RXPHY_PORT3_KD_KI_L3_REG
 #define RXPHY_PORT3_KD_KI_L3_LPF_TIME_MASK  0x1Fu
 #define RXPHY_PORT3_KD_KI_L3_LPF_TIME_SHIFT 0
@@ -28027,7 +29015,10 @@
 #define RXPHY_PORT3_KI_L0_NOWR_MASK   0x00u
 #define RXPHY_PORT3_KI_L0_W1C_MASK    0x00u
 #define RXPHY_PORT3_KI_L0_FIXED       0x00u
-/* P7C.50.eq_time (RW bits 7:3): eq_time */
+/*
+ * P7C.50.eq_time (RW bits 7:3): a timer of the digital clock recovery; the field name says
+ * equalizer, the database error report
+ */
 #define RXPHY_PORT3_KI_L0_EQ_TIME_REG   RXPHY_PORT3_KI_L0_REG
 #define RXPHY_PORT3_KI_L0_EQ_TIME_MASK  0xF8u
 #define RXPHY_PORT3_KI_L0_EQ_TIME_SHIFT 3
@@ -28035,7 +29026,10 @@
 #define RXPHY_PORT3_KI_L0_EQ_TIME_WR_OK 1
 #define RXPHY_PORT3_KI_L0_EQ_TIME_KEEP  0x07u
 #define RXPHY_PORT3_KI_L0_EQ_TIME_FIXED 0x00u
-/* P7C.50.ki (RW bits 2:0): ki */
+/*
+ * P7C.50.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_PORT3_KI_L0_KI_REG   RXPHY_PORT3_KI_L0_REG
 #define RXPHY_PORT3_KI_L0_KI_MASK  0x07u
 #define RXPHY_PORT3_KI_L0_KI_SHIFT 0
@@ -28050,7 +29044,7 @@
 #define RXPHY_PORT3_KI_L1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_KI_L1_W1C_MASK    0x00u
 #define RXPHY_PORT3_KI_L1_FIXED       0x00u
-/* P7C.51.ber_time (RW bits 7:3): ber_time */
+/* P7C.51.ber_time (RW bits 7:3): a timer of the digital clock recovery's error report */
 #define RXPHY_PORT3_KI_L1_BER_TIME_REG   RXPHY_PORT3_KI_L1_REG
 #define RXPHY_PORT3_KI_L1_BER_TIME_MASK  0xF8u
 #define RXPHY_PORT3_KI_L1_BER_TIME_SHIFT 3
@@ -28058,7 +29052,10 @@
 #define RXPHY_PORT3_KI_L1_BER_TIME_WR_OK 1
 #define RXPHY_PORT3_KI_L1_BER_TIME_KEEP  0x07u
 #define RXPHY_PORT3_KI_L1_BER_TIME_FIXED 0x00u
-/* P7C.51.ki (RW bits 2:0): ki */
+/*
+ * P7C.51.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_PORT3_KI_L1_KI_REG   RXPHY_PORT3_KI_L1_REG
 #define RXPHY_PORT3_KI_L1_KI_MASK  0x07u
 #define RXPHY_PORT3_KI_L1_KI_SHIFT 0
@@ -28073,7 +29070,10 @@
 #define RXPHY_PORT3_KI_L2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_KI_L2_W1C_MASK    0x00u
 #define RXPHY_PORT3_KI_L2_FIXED       0x00u
-/* P7C.52.ki (RW bits 2:0): ki */
+/*
+ * P7C.52.ki (RW bits 2:0): integral gain of the digital clock recovery: 0, then 1/16 to 4, doubled
+ * at each step
+ */
 #define RXPHY_PORT3_KI_L2_KI_REG   RXPHY_PORT3_KI_L2_REG
 #define RXPHY_PORT3_KI_L2_KI_MASK  0x07u
 #define RXPHY_PORT3_KI_L2_KI_SHIFT 0
@@ -28103,7 +29103,10 @@
 #define RXPHY_PORT3_KP_L1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_KP_L1_W1C_MASK    0x00u
 #define RXPHY_PORT3_KP_L1_FIXED       0x00u
-/* P7C.54.kp (RW bits 7:0): kp */
+/*
+ * P7C.54.kp (RW bits 7:0): proportional gain of the digital clock recovery: 6 whole and 2 fraction
+ * bits; below 40
+ */
 #define RXPHY_PORT3_KP_L1_KP_REG   RXPHY_PORT3_KP_L1_REG
 #define RXPHY_PORT3_KP_L1_KP_MASK  0xFFu
 #define RXPHY_PORT3_KP_L1_KP_SHIFT 0
@@ -28118,7 +29121,10 @@
 #define RXPHY_PORT3_KP_L2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_KP_L2_W1C_MASK    0x00u
 #define RXPHY_PORT3_KP_L2_FIXED       0x00u
-/* P7C.55.kp (RW bits 7:0): kp */
+/*
+ * P7C.55.kp (RW bits 7:0): proportional gain of the digital clock recovery: 6 whole and 2 fraction
+ * bits; below 40
+ */
 #define RXPHY_PORT3_KP_L2_KP_REG   RXPHY_PORT3_KP_L2_REG
 #define RXPHY_PORT3_KP_L2_KP_MASK  0xFFu
 #define RXPHY_PORT3_KP_L2_KP_SHIFT 0
@@ -28133,7 +29139,7 @@
 #define RXPHY_PORT3_DFE_L0_CTRL_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_CTRL_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_CTRL_FIXED       0x00u
-/* P7C.A0.clk_inv (RW bit 7): clk_inv */
+/* P7C.A0.clk_inv (RW bit 7): clock edge of the lane's adaptation: 0 = normal, 1 = inverted */
 #define RXPHY_PORT3_DFE_L0_CTRL_CLK_INV_REG   RXPHY_PORT3_DFE_L0_CTRL_REG
 #define RXPHY_PORT3_DFE_L0_CTRL_CLK_INV_MASK  0x80u
 #define RXPHY_PORT3_DFE_L0_CTRL_CLK_INV_SHIFT 7
@@ -28141,7 +29147,7 @@
 #define RXPHY_PORT3_DFE_L0_CTRL_CLK_INV_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_CTRL_CLK_INV_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_L0_CTRL_CLK_INV_FIXED 0x00u
-/* P7C.A0.timer_en (RW bit 6): timer_en */
+/* P7C.A0.timer_en (RW bit 6): adaptation of the lane controlled by its timer */
 #define RXPHY_PORT3_DFE_L0_CTRL_TIMER_EN_REG   RXPHY_PORT3_DFE_L0_CTRL_REG
 #define RXPHY_PORT3_DFE_L0_CTRL_TIMER_EN_MASK  0x40u
 #define RXPHY_PORT3_DFE_L0_CTRL_TIMER_EN_SHIFT 6
@@ -28160,7 +29166,7 @@
 #define RXPHY_PORT3_DFE_L0_CTRL_GAIN_STEP_SAME    0x00u
 #define RXPHY_PORT3_DFE_L0_CTRL_GAIN_STEP_HALF    0x10u
 #define RXPHY_PORT3_DFE_L0_CTRL_GAIN_STEP_QUARTER 0x20u
-/* P7C.A0.run_en (RW bit 3): run_en */
+/* P7C.A0.run_en (RW bit 3): adaptation of the lane looks for long runs of equal bits */
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_EN_REG   RXPHY_PORT3_DFE_L0_CTRL_REG
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_EN_MASK  0x08u
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_EN_SHIFT 3
@@ -28168,7 +29174,7 @@
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_EN_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_EN_KEEP  0xF7u
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_EN_FIXED 0x00u
-/* P7C.A0.run_blank (RW bit 2): run_blank */
+/* P7C.A0.run_blank (RW bit 2): symbols of pattern case 3 left out of the adaptation */
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_BLANK_REG   RXPHY_PORT3_DFE_L0_CTRL_REG
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_BLANK_MASK  0x04u
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_BLANK_SHIFT 2
@@ -28176,7 +29182,7 @@
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_BLANK_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_BLANK_KEEP  0xFBu
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_BLANK_FIXED 0x00u
-/* P7C.A0.run_limit (RW bits 1:0): run_limit */
+/* P7C.A0.run_limit (RW bits 1:0): run of equal bits that counts as long: 6, 7, 8 or 9 */
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_LIMIT_REG   RXPHY_PORT3_DFE_L0_CTRL_REG
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_LIMIT_MASK  0x03u
 #define RXPHY_PORT3_DFE_L0_CTRL_RUN_LIMIT_SHIFT 0
@@ -28191,7 +29197,10 @@
 #define RXPHY_PORT3_DFE_L0_ADAPT_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_ADAPT_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_ADAPT_FIXED       0x00u
-/* P7C.A1.en (RW bits 7:0): en */
+/*
+ * P7C.A1.en (RW bits 7:0): adaptation loops on: 7 linear equalizer, 6 slicer threshold, 5 servo,
+ * 4-0 feedback taps 4-0
+ */
 #define RXPHY_PORT3_DFE_L0_ADAPT_EN_REG   RXPHY_PORT3_DFE_L0_ADAPT_REG
 #define RXPHY_PORT3_DFE_L0_ADAPT_EN_MASK  0xFFu
 #define RXPHY_PORT3_DFE_L0_ADAPT_EN_SHIFT 0
@@ -28206,7 +29215,7 @@
 #define RXPHY_PORT3_DFE_L0_LE_INIT_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_LE_INIT_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_LE_INIT_FIXED       0x00u
-/* P7C.A2.le_min (RW bits 7:4): le_min */
+/* P7C.A2.le_min (RW bits 7:4): lower limit of the linear equalizer */
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_MIN_REG   RXPHY_PORT3_DFE_L0_LE_INIT_REG
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_MIN_MASK  0xF0u
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_MIN_SHIFT 4
@@ -28214,7 +29223,10 @@
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_MIN_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_MIN_KEEP  0x0Fu
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_MIN_FIXED 0x00u
-/* P7C.A2.le_init (RW bits 3:0): le_init */
+/*
+ * P7C.A2.le_init (RW bits 3:0): start value of the linear equalizer, 0 to -31, bits 3:0; used in
+ * the modes 0 and 2
+ */
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_INIT_REG   RXPHY_PORT3_DFE_L0_LE_INIT_REG
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_INIT_MASK  0x0Fu
 #define RXPHY_PORT3_DFE_L0_LE_INIT_LE_INIT_SHIFT 0
@@ -28229,7 +29241,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT1_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT1_FIXED       0x00u
-/* P7C.A3.le_min_hi (RW bit 7): le_min_hi */
+/* P7C.A3.le_min_hi (RW bit 7): lower limit of the linear equalizer, top bit */
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_MIN_HI_REG   RXPHY_PORT3_DFE_L0_INIT1_REG
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_MIN_HI_MASK  0x80u
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_MIN_HI_SHIFT 7
@@ -28237,7 +29249,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_MIN_HI_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_MIN_HI_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_MIN_HI_FIXED 0x00u
-/* P7C.A3.le_init_hi (RW bit 6): le_init_hi */
+/* P7C.A3.le_init_hi (RW bit 6): start value of the linear equalizer, top bit */
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_INIT_HI_REG   RXPHY_PORT3_DFE_L0_INIT1_REG
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_INIT_HI_MASK  0x40u
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_INIT_HI_SHIFT 6
@@ -28245,7 +29257,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_INIT_HI_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_INIT_HI_KEEP  0xBFu
 #define RXPHY_PORT3_DFE_L0_INIT1_LE_INIT_HI_FIXED 0x00u
-/* P7C.A3.spare5 (RW bit 5): spare5 */
+/* P7C.A3.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT1_SPARE5_REG   RXPHY_PORT3_DFE_L0_INIT1_REG
 #define RXPHY_PORT3_DFE_L0_INIT1_SPARE5_MASK  0x20u
 #define RXPHY_PORT3_DFE_L0_INIT1_SPARE5_SHIFT 5
@@ -28268,7 +29280,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT2_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT2_FIXED       0x00u
-/* P7C.A4.spare7_5 (RW bits 7:5): spare7_5 */
+/* P7C.A4.spare7_5 (RW bits 7:5): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT2_SPARE7_5_REG   RXPHY_PORT3_DFE_L0_INIT2_REG
 #define RXPHY_PORT3_DFE_L0_INIT2_SPARE7_5_MASK  0xE0u
 #define RXPHY_PORT3_DFE_L0_INIT2_SPARE7_5_SHIFT 5
@@ -28291,7 +29303,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT3_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT3_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT3_FIXED       0x00u
-/* P7C.A5.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.A5.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT3_SPARE7_6_REG   RXPHY_PORT3_DFE_L0_INIT3_REG
 #define RXPHY_PORT3_DFE_L0_INIT3_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L0_INIT3_SPARE7_6_SHIFT 6
@@ -28299,7 +29311,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT3_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_INIT3_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT3_SPARE7_6_FIXED 0x00u
-/* P7C.A5.tap1_init (RW bits 5:0): tap1_init */
+/* P7C.A5.tap1_init (RW bits 5:0): start value of feedback tap 1, 0 to -63 */
 #define RXPHY_PORT3_DFE_L0_INIT3_TAP1_INIT_REG   RXPHY_PORT3_DFE_L0_INIT3_REG
 #define RXPHY_PORT3_DFE_L0_INIT3_TAP1_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT3_TAP1_INIT_SHIFT 0
@@ -28314,7 +29326,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT4_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT4_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT4_FIXED       0x00u
-/* P7C.A6.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.A6.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT4_SPARE7_6_REG   RXPHY_PORT3_DFE_L0_INIT4_REG
 #define RXPHY_PORT3_DFE_L0_INIT4_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L0_INIT4_SPARE7_6_SHIFT 6
@@ -28322,7 +29334,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT4_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_INIT4_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT4_SPARE7_6_FIXED 0x00u
-/* P7C.A6.tap2_init (RW bits 5:0): tap2_init */
+/* P7C.A6.tap2_init (RW bits 5:0): start value of feedback tap 2: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L0_INIT4_TAP2_INIT_REG   RXPHY_PORT3_DFE_L0_INIT4_REG
 #define RXPHY_PORT3_DFE_L0_INIT4_TAP2_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT4_TAP2_INIT_SHIFT 0
@@ -28337,7 +29349,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT5_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT5_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT5_FIXED       0x00u
-/* P7C.A7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.A7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT5_SPARE7_6_REG   RXPHY_PORT3_DFE_L0_INIT5_REG
 #define RXPHY_PORT3_DFE_L0_INIT5_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L0_INIT5_SPARE7_6_SHIFT 6
@@ -28345,7 +29357,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT5_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_INIT5_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT5_SPARE7_6_FIXED 0x00u
-/* P7C.A7.tap3_init (RW bits 5:0): tap3_init */
+/* P7C.A7.tap3_init (RW bits 5:0): start value of feedback tap 3: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L0_INIT5_TAP3_INIT_REG   RXPHY_PORT3_DFE_L0_INIT5_REG
 #define RXPHY_PORT3_DFE_L0_INIT5_TAP3_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT5_TAP3_INIT_SHIFT 0
@@ -28360,7 +29372,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT6_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT6_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT6_FIXED       0x00u
-/* P7C.A8.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.A8.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT6_SPARE7_6_REG   RXPHY_PORT3_DFE_L0_INIT6_REG
 #define RXPHY_PORT3_DFE_L0_INIT6_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L0_INIT6_SPARE7_6_SHIFT 6
@@ -28368,7 +29380,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT6_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_INIT6_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT6_SPARE7_6_FIXED 0x00u
-/* P7C.A8.tap4_init (RW bits 5:0): tap4_init */
+/* P7C.A8.tap4_init (RW bits 5:0): start value of feedback tap 4: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L0_INIT6_TAP4_INIT_REG   RXPHY_PORT3_DFE_L0_INIT6_REG
 #define RXPHY_PORT3_DFE_L0_INIT6_TAP4_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L0_INIT6_TAP4_INIT_SHIFT 0
@@ -28383,7 +29395,7 @@
 #define RXPHY_PORT3_DFE_L0_INIT7_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_INIT7_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_INIT7_FIXED       0x00u
-/* P7C.A9.spare7_4 (RW bits 7:4): spare7_4 */
+/* P7C.A9.spare7_4 (RW bits 7:4): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L0_INIT7_SPARE7_4_REG   RXPHY_PORT3_DFE_L0_INIT7_REG
 #define RXPHY_PORT3_DFE_L0_INIT7_SPARE7_4_MASK  0xF0u
 #define RXPHY_PORT3_DFE_L0_INIT7_SPARE7_4_SHIFT 4
@@ -28427,7 +29439,10 @@
 #define RXPHY_PORT3_DFE_L0_BLANK_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L0_BLANK_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L0_BLANK_FIXED       0x00u
-/* P7C.AF.inverse (RW bit 1): inverse */
+/*
+ * P7C.AF.inverse (RW bit 1): the adaptation is held: 0 = while the picture's data enable is high, 1
+ * = while it is low
+ */
 #define RXPHY_PORT3_DFE_L0_BLANK_INVERSE_REG   RXPHY_PORT3_DFE_L0_BLANK_REG
 #define RXPHY_PORT3_DFE_L0_BLANK_INVERSE_MASK  0x02u
 #define RXPHY_PORT3_DFE_L0_BLANK_INVERSE_SHIFT 1
@@ -28435,7 +29450,7 @@
 #define RXPHY_PORT3_DFE_L0_BLANK_INVERSE_WR_OK 1
 #define RXPHY_PORT3_DFE_L0_BLANK_INVERSE_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_L0_BLANK_INVERSE_FIXED 0x00u
-/* P7C.AF.en (RW bit 0): en */
+/* P7C.AF.en (RW bit 0): adaptation held by the data enable of the picture */
 #define RXPHY_PORT3_DFE_L0_BLANK_EN_REG   RXPHY_PORT3_DFE_L0_BLANK_REG
 #define RXPHY_PORT3_DFE_L0_BLANK_EN_MASK  0x01u
 #define RXPHY_PORT3_DFE_L0_BLANK_EN_SHIFT 0
@@ -28450,7 +29465,7 @@
 #define RXPHY_PORT3_DFE_L1_CTRL_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_CTRL_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_CTRL_FIXED       0x00u
-/* P7C.B0.clk_inv (RW bit 7): clk_inv */
+/* P7C.B0.clk_inv (RW bit 7): clock edge of the lane's adaptation: 0 = normal, 1 = inverted */
 #define RXPHY_PORT3_DFE_L1_CTRL_CLK_INV_REG   RXPHY_PORT3_DFE_L1_CTRL_REG
 #define RXPHY_PORT3_DFE_L1_CTRL_CLK_INV_MASK  0x80u
 #define RXPHY_PORT3_DFE_L1_CTRL_CLK_INV_SHIFT 7
@@ -28458,7 +29473,7 @@
 #define RXPHY_PORT3_DFE_L1_CTRL_CLK_INV_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_CTRL_CLK_INV_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_L1_CTRL_CLK_INV_FIXED 0x00u
-/* P7C.B0.timer_en (RW bit 6): timer_en */
+/* P7C.B0.timer_en (RW bit 6): adaptation of the lane controlled by its timer */
 #define RXPHY_PORT3_DFE_L1_CTRL_TIMER_EN_REG   RXPHY_PORT3_DFE_L1_CTRL_REG
 #define RXPHY_PORT3_DFE_L1_CTRL_TIMER_EN_MASK  0x40u
 #define RXPHY_PORT3_DFE_L1_CTRL_TIMER_EN_SHIFT 6
@@ -28477,7 +29492,7 @@
 #define RXPHY_PORT3_DFE_L1_CTRL_GAIN_STEP_SAME    0x00u
 #define RXPHY_PORT3_DFE_L1_CTRL_GAIN_STEP_HALF    0x10u
 #define RXPHY_PORT3_DFE_L1_CTRL_GAIN_STEP_QUARTER 0x20u
-/* P7C.B0.run_en (RW bit 3): run_en */
+/* P7C.B0.run_en (RW bit 3): adaptation of the lane looks for long runs of equal bits */
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_EN_REG   RXPHY_PORT3_DFE_L1_CTRL_REG
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_EN_MASK  0x08u
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_EN_SHIFT 3
@@ -28485,7 +29500,7 @@
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_EN_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_EN_KEEP  0xF7u
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_EN_FIXED 0x00u
-/* P7C.B0.run_blank (RW bit 2): run_blank */
+/* P7C.B0.run_blank (RW bit 2): symbols of pattern case 3 left out of the adaptation */
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_BLANK_REG   RXPHY_PORT3_DFE_L1_CTRL_REG
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_BLANK_MASK  0x04u
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_BLANK_SHIFT 2
@@ -28493,7 +29508,7 @@
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_BLANK_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_BLANK_KEEP  0xFBu
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_BLANK_FIXED 0x00u
-/* P7C.B0.run_limit (RW bits 1:0): run_limit */
+/* P7C.B0.run_limit (RW bits 1:0): run of equal bits that counts as long: 6, 7, 8 or 9 */
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_LIMIT_REG   RXPHY_PORT3_DFE_L1_CTRL_REG
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_LIMIT_MASK  0x03u
 #define RXPHY_PORT3_DFE_L1_CTRL_RUN_LIMIT_SHIFT 0
@@ -28508,7 +29523,10 @@
 #define RXPHY_PORT3_DFE_L1_ADAPT_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_ADAPT_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_ADAPT_FIXED       0x00u
-/* P7C.B1.en (RW bits 7:0): en */
+/*
+ * P7C.B1.en (RW bits 7:0): adaptation loops on: 7 linear equalizer, 6 slicer threshold, 5 servo,
+ * 4-0 feedback taps 4-0
+ */
 #define RXPHY_PORT3_DFE_L1_ADAPT_EN_REG   RXPHY_PORT3_DFE_L1_ADAPT_REG
 #define RXPHY_PORT3_DFE_L1_ADAPT_EN_MASK  0xFFu
 #define RXPHY_PORT3_DFE_L1_ADAPT_EN_SHIFT 0
@@ -28523,7 +29541,7 @@
 #define RXPHY_PORT3_DFE_L1_LE_INIT_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_LE_INIT_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_LE_INIT_FIXED       0x00u
-/* P7C.B2.le_min (RW bits 7:4): le_min */
+/* P7C.B2.le_min (RW bits 7:4): lower limit of the linear equalizer */
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_MIN_REG   RXPHY_PORT3_DFE_L1_LE_INIT_REG
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_MIN_MASK  0xF0u
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_MIN_SHIFT 4
@@ -28531,7 +29549,10 @@
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_MIN_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_MIN_KEEP  0x0Fu
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_MIN_FIXED 0x00u
-/* P7C.B2.le_init (RW bits 3:0): le_init */
+/*
+ * P7C.B2.le_init (RW bits 3:0): start value of the linear equalizer, 0 to -31, bits 3:0; used in
+ * the modes 0 and 2
+ */
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_INIT_REG   RXPHY_PORT3_DFE_L1_LE_INIT_REG
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_INIT_MASK  0x0Fu
 #define RXPHY_PORT3_DFE_L1_LE_INIT_LE_INIT_SHIFT 0
@@ -28546,7 +29567,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT1_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT1_FIXED       0x00u
-/* P7C.B3.le_min_hi (RW bit 7): le_min_hi */
+/* P7C.B3.le_min_hi (RW bit 7): lower limit of the linear equalizer, top bit */
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_MIN_HI_REG   RXPHY_PORT3_DFE_L1_INIT1_REG
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_MIN_HI_MASK  0x80u
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_MIN_HI_SHIFT 7
@@ -28554,7 +29575,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_MIN_HI_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_MIN_HI_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_MIN_HI_FIXED 0x00u
-/* P7C.B3.le_init_hi (RW bit 6): le_init_hi */
+/* P7C.B3.le_init_hi (RW bit 6): start value of the linear equalizer, top bit */
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_INIT_HI_REG   RXPHY_PORT3_DFE_L1_INIT1_REG
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_INIT_HI_MASK  0x40u
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_INIT_HI_SHIFT 6
@@ -28562,7 +29583,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_INIT_HI_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_INIT_HI_KEEP  0xBFu
 #define RXPHY_PORT3_DFE_L1_INIT1_LE_INIT_HI_FIXED 0x00u
-/* P7C.B3.spare5 (RW bit 5): spare5 */
+/* P7C.B3.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT1_SPARE5_REG   RXPHY_PORT3_DFE_L1_INIT1_REG
 #define RXPHY_PORT3_DFE_L1_INIT1_SPARE5_MASK  0x20u
 #define RXPHY_PORT3_DFE_L1_INIT1_SPARE5_SHIFT 5
@@ -28585,7 +29606,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT2_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT2_FIXED       0x00u
-/* P7C.B4.spare7_5 (RW bits 7:5): spare7_5 */
+/* P7C.B4.spare7_5 (RW bits 7:5): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT2_SPARE7_5_REG   RXPHY_PORT3_DFE_L1_INIT2_REG
 #define RXPHY_PORT3_DFE_L1_INIT2_SPARE7_5_MASK  0xE0u
 #define RXPHY_PORT3_DFE_L1_INIT2_SPARE7_5_SHIFT 5
@@ -28608,7 +29629,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT3_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT3_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT3_FIXED       0x00u
-/* P7C.B5.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.B5.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT3_SPARE7_6_REG   RXPHY_PORT3_DFE_L1_INIT3_REG
 #define RXPHY_PORT3_DFE_L1_INIT3_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L1_INIT3_SPARE7_6_SHIFT 6
@@ -28616,7 +29637,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT3_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_INIT3_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT3_SPARE7_6_FIXED 0x00u
-/* P7C.B5.tap1_init (RW bits 5:0): tap1_init */
+/* P7C.B5.tap1_init (RW bits 5:0): start value of feedback tap 1, 0 to -63 */
 #define RXPHY_PORT3_DFE_L1_INIT3_TAP1_INIT_REG   RXPHY_PORT3_DFE_L1_INIT3_REG
 #define RXPHY_PORT3_DFE_L1_INIT3_TAP1_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT3_TAP1_INIT_SHIFT 0
@@ -28631,7 +29652,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT4_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT4_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT4_FIXED       0x00u
-/* P7C.B6.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.B6.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT4_SPARE7_6_REG   RXPHY_PORT3_DFE_L1_INIT4_REG
 #define RXPHY_PORT3_DFE_L1_INIT4_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L1_INIT4_SPARE7_6_SHIFT 6
@@ -28639,7 +29660,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT4_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_INIT4_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT4_SPARE7_6_FIXED 0x00u
-/* P7C.B6.tap2_init (RW bits 5:0): tap2_init */
+/* P7C.B6.tap2_init (RW bits 5:0): start value of feedback tap 2: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L1_INIT4_TAP2_INIT_REG   RXPHY_PORT3_DFE_L1_INIT4_REG
 #define RXPHY_PORT3_DFE_L1_INIT4_TAP2_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT4_TAP2_INIT_SHIFT 0
@@ -28654,7 +29675,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT5_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT5_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT5_FIXED       0x00u
-/* P7C.B7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.B7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT5_SPARE7_6_REG   RXPHY_PORT3_DFE_L1_INIT5_REG
 #define RXPHY_PORT3_DFE_L1_INIT5_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L1_INIT5_SPARE7_6_SHIFT 6
@@ -28662,7 +29683,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT5_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_INIT5_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT5_SPARE7_6_FIXED 0x00u
-/* P7C.B7.tap3_init (RW bits 5:0): tap3_init */
+/* P7C.B7.tap3_init (RW bits 5:0): start value of feedback tap 3: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L1_INIT5_TAP3_INIT_REG   RXPHY_PORT3_DFE_L1_INIT5_REG
 #define RXPHY_PORT3_DFE_L1_INIT5_TAP3_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT5_TAP3_INIT_SHIFT 0
@@ -28677,7 +29698,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT6_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT6_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT6_FIXED       0x00u
-/* P7C.B8.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.B8.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT6_SPARE7_6_REG   RXPHY_PORT3_DFE_L1_INIT6_REG
 #define RXPHY_PORT3_DFE_L1_INIT6_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L1_INIT6_SPARE7_6_SHIFT 6
@@ -28685,7 +29706,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT6_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_INIT6_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT6_SPARE7_6_FIXED 0x00u
-/* P7C.B8.tap4_init (RW bits 5:0): tap4_init */
+/* P7C.B8.tap4_init (RW bits 5:0): start value of feedback tap 4: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L1_INIT6_TAP4_INIT_REG   RXPHY_PORT3_DFE_L1_INIT6_REG
 #define RXPHY_PORT3_DFE_L1_INIT6_TAP4_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L1_INIT6_TAP4_INIT_SHIFT 0
@@ -28700,7 +29721,7 @@
 #define RXPHY_PORT3_DFE_L1_INIT7_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_INIT7_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_INIT7_FIXED       0x00u
-/* P7C.B9.spare7_4 (RW bits 7:4): spare7_4 */
+/* P7C.B9.spare7_4 (RW bits 7:4): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L1_INIT7_SPARE7_4_REG   RXPHY_PORT3_DFE_L1_INIT7_REG
 #define RXPHY_PORT3_DFE_L1_INIT7_SPARE7_4_MASK  0xF0u
 #define RXPHY_PORT3_DFE_L1_INIT7_SPARE7_4_SHIFT 4
@@ -28744,7 +29765,10 @@
 #define RXPHY_PORT3_DFE_L1_BLANK_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L1_BLANK_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L1_BLANK_FIXED       0x00u
-/* P7C.BF.inverse (RW bit 1): inverse */
+/*
+ * P7C.BF.inverse (RW bit 1): the adaptation is held: 0 = while the picture's data enable is high, 1
+ * = while it is low
+ */
 #define RXPHY_PORT3_DFE_L1_BLANK_INVERSE_REG   RXPHY_PORT3_DFE_L1_BLANK_REG
 #define RXPHY_PORT3_DFE_L1_BLANK_INVERSE_MASK  0x02u
 #define RXPHY_PORT3_DFE_L1_BLANK_INVERSE_SHIFT 1
@@ -28752,7 +29776,7 @@
 #define RXPHY_PORT3_DFE_L1_BLANK_INVERSE_WR_OK 1
 #define RXPHY_PORT3_DFE_L1_BLANK_INVERSE_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_L1_BLANK_INVERSE_FIXED 0x00u
-/* P7C.BF.en (RW bit 0): en */
+/* P7C.BF.en (RW bit 0): adaptation held by the data enable of the picture */
 #define RXPHY_PORT3_DFE_L1_BLANK_EN_REG   RXPHY_PORT3_DFE_L1_BLANK_REG
 #define RXPHY_PORT3_DFE_L1_BLANK_EN_MASK  0x01u
 #define RXPHY_PORT3_DFE_L1_BLANK_EN_SHIFT 0
@@ -28767,7 +29791,7 @@
 #define RXPHY_PORT3_DFE_L2_CTRL_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_CTRL_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_CTRL_FIXED       0x00u
-/* P7C.C0.clk_inv (RW bit 7): clk_inv */
+/* P7C.C0.clk_inv (RW bit 7): clock edge of the lane's adaptation: 0 = normal, 1 = inverted */
 #define RXPHY_PORT3_DFE_L2_CTRL_CLK_INV_REG   RXPHY_PORT3_DFE_L2_CTRL_REG
 #define RXPHY_PORT3_DFE_L2_CTRL_CLK_INV_MASK  0x80u
 #define RXPHY_PORT3_DFE_L2_CTRL_CLK_INV_SHIFT 7
@@ -28775,7 +29799,7 @@
 #define RXPHY_PORT3_DFE_L2_CTRL_CLK_INV_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_CTRL_CLK_INV_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_L2_CTRL_CLK_INV_FIXED 0x00u
-/* P7C.C0.timer_en (RW bit 6): timer_en */
+/* P7C.C0.timer_en (RW bit 6): adaptation of the lane controlled by its timer */
 #define RXPHY_PORT3_DFE_L2_CTRL_TIMER_EN_REG   RXPHY_PORT3_DFE_L2_CTRL_REG
 #define RXPHY_PORT3_DFE_L2_CTRL_TIMER_EN_MASK  0x40u
 #define RXPHY_PORT3_DFE_L2_CTRL_TIMER_EN_SHIFT 6
@@ -28794,7 +29818,7 @@
 #define RXPHY_PORT3_DFE_L2_CTRL_GAIN_STEP_SAME    0x00u
 #define RXPHY_PORT3_DFE_L2_CTRL_GAIN_STEP_HALF    0x10u
 #define RXPHY_PORT3_DFE_L2_CTRL_GAIN_STEP_QUARTER 0x20u
-/* P7C.C0.run_en (RW bit 3): run_en */
+/* P7C.C0.run_en (RW bit 3): adaptation of the lane looks for long runs of equal bits */
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_EN_REG   RXPHY_PORT3_DFE_L2_CTRL_REG
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_EN_MASK  0x08u
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_EN_SHIFT 3
@@ -28802,7 +29826,7 @@
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_EN_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_EN_KEEP  0xF7u
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_EN_FIXED 0x00u
-/* P7C.C0.run_blank (RW bit 2): run_blank */
+/* P7C.C0.run_blank (RW bit 2): symbols of pattern case 3 left out of the adaptation */
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_BLANK_REG   RXPHY_PORT3_DFE_L2_CTRL_REG
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_BLANK_MASK  0x04u
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_BLANK_SHIFT 2
@@ -28810,7 +29834,7 @@
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_BLANK_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_BLANK_KEEP  0xFBu
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_BLANK_FIXED 0x00u
-/* P7C.C0.run_limit (RW bits 1:0): run_limit */
+/* P7C.C0.run_limit (RW bits 1:0): run of equal bits that counts as long: 6, 7, 8 or 9 */
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_LIMIT_REG   RXPHY_PORT3_DFE_L2_CTRL_REG
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_LIMIT_MASK  0x03u
 #define RXPHY_PORT3_DFE_L2_CTRL_RUN_LIMIT_SHIFT 0
@@ -28825,7 +29849,10 @@
 #define RXPHY_PORT3_DFE_L2_ADAPT_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_ADAPT_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_ADAPT_FIXED       0x00u
-/* P7C.C1.en (RW bits 7:0): en */
+/*
+ * P7C.C1.en (RW bits 7:0): adaptation loops on: 7 linear equalizer, 6 slicer threshold, 5 servo,
+ * 4-0 feedback taps 4-0
+ */
 #define RXPHY_PORT3_DFE_L2_ADAPT_EN_REG   RXPHY_PORT3_DFE_L2_ADAPT_REG
 #define RXPHY_PORT3_DFE_L2_ADAPT_EN_MASK  0xFFu
 #define RXPHY_PORT3_DFE_L2_ADAPT_EN_SHIFT 0
@@ -28840,7 +29867,7 @@
 #define RXPHY_PORT3_DFE_L2_LE_INIT_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_LE_INIT_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_LE_INIT_FIXED       0x00u
-/* P7C.C2.le_min (RW bits 7:4): le_min */
+/* P7C.C2.le_min (RW bits 7:4): lower limit of the linear equalizer */
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_MIN_REG   RXPHY_PORT3_DFE_L2_LE_INIT_REG
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_MIN_MASK  0xF0u
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_MIN_SHIFT 4
@@ -28848,7 +29875,10 @@
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_MIN_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_MIN_KEEP  0x0Fu
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_MIN_FIXED 0x00u
-/* P7C.C2.le_init (RW bits 3:0): le_init */
+/*
+ * P7C.C2.le_init (RW bits 3:0): start value of the linear equalizer, 0 to -31, bits 3:0; used in
+ * the modes 0 and 2
+ */
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_INIT_REG   RXPHY_PORT3_DFE_L2_LE_INIT_REG
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_INIT_MASK  0x0Fu
 #define RXPHY_PORT3_DFE_L2_LE_INIT_LE_INIT_SHIFT 0
@@ -28863,7 +29893,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT1_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT1_FIXED       0x00u
-/* P7C.C3.le_min_hi (RW bit 7): le_min_hi */
+/* P7C.C3.le_min_hi (RW bit 7): lower limit of the linear equalizer, top bit */
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_MIN_HI_REG   RXPHY_PORT3_DFE_L2_INIT1_REG
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_MIN_HI_MASK  0x80u
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_MIN_HI_SHIFT 7
@@ -28871,7 +29901,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_MIN_HI_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_MIN_HI_KEEP  0x7Fu
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_MIN_HI_FIXED 0x00u
-/* P7C.C3.le_init_hi (RW bit 6): le_init_hi */
+/* P7C.C3.le_init_hi (RW bit 6): start value of the linear equalizer, top bit */
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_INIT_HI_REG   RXPHY_PORT3_DFE_L2_INIT1_REG
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_INIT_HI_MASK  0x40u
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_INIT_HI_SHIFT 6
@@ -28879,7 +29909,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_INIT_HI_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_INIT_HI_KEEP  0xBFu
 #define RXPHY_PORT3_DFE_L2_INIT1_LE_INIT_HI_FIXED 0x00u
-/* P7C.C3.spare5 (RW bit 5): spare5 */
+/* P7C.C3.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT1_SPARE5_REG   RXPHY_PORT3_DFE_L2_INIT1_REG
 #define RXPHY_PORT3_DFE_L2_INIT1_SPARE5_MASK  0x20u
 #define RXPHY_PORT3_DFE_L2_INIT1_SPARE5_SHIFT 5
@@ -28902,7 +29932,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT2_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT2_FIXED       0x00u
-/* P7C.C4.spare7_5 (RW bits 7:5): spare7_5 */
+/* P7C.C4.spare7_5 (RW bits 7:5): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT2_SPARE7_5_REG   RXPHY_PORT3_DFE_L2_INIT2_REG
 #define RXPHY_PORT3_DFE_L2_INIT2_SPARE7_5_MASK  0xE0u
 #define RXPHY_PORT3_DFE_L2_INIT2_SPARE7_5_SHIFT 5
@@ -28925,7 +29955,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT3_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT3_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT3_FIXED       0x00u
-/* P7C.C5.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.C5.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT3_SPARE7_6_REG   RXPHY_PORT3_DFE_L2_INIT3_REG
 #define RXPHY_PORT3_DFE_L2_INIT3_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L2_INIT3_SPARE7_6_SHIFT 6
@@ -28933,7 +29963,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT3_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_INIT3_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT3_SPARE7_6_FIXED 0x00u
-/* P7C.C5.tap1_init (RW bits 5:0): tap1_init */
+/* P7C.C5.tap1_init (RW bits 5:0): start value of feedback tap 1, 0 to -63 */
 #define RXPHY_PORT3_DFE_L2_INIT3_TAP1_INIT_REG   RXPHY_PORT3_DFE_L2_INIT3_REG
 #define RXPHY_PORT3_DFE_L2_INIT3_TAP1_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT3_TAP1_INIT_SHIFT 0
@@ -28948,7 +29978,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT4_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT4_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT4_FIXED       0x00u
-/* P7C.C6.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.C6.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT4_SPARE7_6_REG   RXPHY_PORT3_DFE_L2_INIT4_REG
 #define RXPHY_PORT3_DFE_L2_INIT4_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L2_INIT4_SPARE7_6_SHIFT 6
@@ -28956,7 +29986,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT4_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_INIT4_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT4_SPARE7_6_FIXED 0x00u
-/* P7C.C6.tap2_init (RW bits 5:0): tap2_init */
+/* P7C.C6.tap2_init (RW bits 5:0): start value of feedback tap 2: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L2_INIT4_TAP2_INIT_REG   RXPHY_PORT3_DFE_L2_INIT4_REG
 #define RXPHY_PORT3_DFE_L2_INIT4_TAP2_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT4_TAP2_INIT_SHIFT 0
@@ -28971,7 +30001,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT5_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT5_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT5_FIXED       0x00u
-/* P7C.C7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.C7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT5_SPARE7_6_REG   RXPHY_PORT3_DFE_L2_INIT5_REG
 #define RXPHY_PORT3_DFE_L2_INIT5_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L2_INIT5_SPARE7_6_SHIFT 6
@@ -28979,7 +30009,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT5_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_INIT5_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT5_SPARE7_6_FIXED 0x00u
-/* P7C.C7.tap3_init (RW bits 5:0): tap3_init */
+/* P7C.C7.tap3_init (RW bits 5:0): start value of feedback tap 3: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L2_INIT5_TAP3_INIT_REG   RXPHY_PORT3_DFE_L2_INIT5_REG
 #define RXPHY_PORT3_DFE_L2_INIT5_TAP3_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT5_TAP3_INIT_SHIFT 0
@@ -28994,7 +30024,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT6_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT6_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT6_FIXED       0x00u
-/* P7C.C8.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.C8.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT6_SPARE7_6_REG   RXPHY_PORT3_DFE_L2_INIT6_REG
 #define RXPHY_PORT3_DFE_L2_INIT6_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_L2_INIT6_SPARE7_6_SHIFT 6
@@ -29002,7 +30032,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT6_SPARE7_6_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_INIT6_SPARE7_6_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT6_SPARE7_6_FIXED 0x00u
-/* P7C.C8.tap4_init (RW bits 5:0): tap4_init */
+/* P7C.C8.tap4_init (RW bits 5:0): start value of feedback tap 4: bit 5 sign, bits 4:0 size */
 #define RXPHY_PORT3_DFE_L2_INIT6_TAP4_INIT_REG   RXPHY_PORT3_DFE_L2_INIT6_REG
 #define RXPHY_PORT3_DFE_L2_INIT6_TAP4_INIT_MASK  0x3Fu
 #define RXPHY_PORT3_DFE_L2_INIT6_TAP4_INIT_SHIFT 0
@@ -29017,7 +30047,7 @@
 #define RXPHY_PORT3_DFE_L2_INIT7_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_INIT7_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_INIT7_FIXED       0x00u
-/* P7C.C9.spare7_4 (RW bits 7:4): spare7_4 */
+/* P7C.C9.spare7_4 (RW bits 7:4): spare bits: no function known */
 #define RXPHY_PORT3_DFE_L2_INIT7_SPARE7_4_REG   RXPHY_PORT3_DFE_L2_INIT7_REG
 #define RXPHY_PORT3_DFE_L2_INIT7_SPARE7_4_MASK  0xF0u
 #define RXPHY_PORT3_DFE_L2_INIT7_SPARE7_4_SHIFT 4
@@ -29061,7 +30091,10 @@
 #define RXPHY_PORT3_DFE_L2_BLANK_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_L2_BLANK_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_L2_BLANK_FIXED       0x00u
-/* P7C.CF.inverse (RW bit 1): inverse */
+/*
+ * P7C.CF.inverse (RW bit 1): the adaptation is held: 0 = while the picture's data enable is high, 1
+ * = while it is low
+ */
 #define RXPHY_PORT3_DFE_L2_BLANK_INVERSE_REG   RXPHY_PORT3_DFE_L2_BLANK_REG
 #define RXPHY_PORT3_DFE_L2_BLANK_INVERSE_MASK  0x02u
 #define RXPHY_PORT3_DFE_L2_BLANK_INVERSE_SHIFT 1
@@ -29069,7 +30102,7 @@
 #define RXPHY_PORT3_DFE_L2_BLANK_INVERSE_WR_OK 1
 #define RXPHY_PORT3_DFE_L2_BLANK_INVERSE_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_L2_BLANK_INVERSE_FIXED 0x00u
-/* P7C.CF.en (RW bit 0): en */
+/* P7C.CF.en (RW bit 0): adaptation held by the data enable of the picture */
 #define RXPHY_PORT3_DFE_L2_BLANK_EN_REG   RXPHY_PORT3_DFE_L2_BLANK_REG
 #define RXPHY_PORT3_DFE_L2_BLANK_EN_MASK  0x01u
 #define RXPHY_PORT3_DFE_L2_BLANK_EN_SHIFT 0
@@ -29100,7 +30133,9 @@
 #define RXPHY_PORT3_DFE_MODE_MODE_LEVEL_LE_TRANS 0x40u
 #define RXPHY_PORT3_DFE_MODE_MODE_LEVEL_LE       0x80u
 #define RXPHY_PORT3_DFE_MODE_MODE_LEVEL_NO_LE    0xC0u
-/* P7C.E0.edge_lag (RW bit 5): edge_lag */
+/*
+ * P7C.E0.edge_lag (RW bit 5): edge sample taken: 0 = the one before the data, 1 = the one after it
+ */
 #define RXPHY_PORT3_DFE_MODE_EDGE_LAG_REG   RXPHY_PORT3_DFE_MODE_REG
 #define RXPHY_PORT3_DFE_MODE_EDGE_LAG_MASK  0x20u
 #define RXPHY_PORT3_DFE_MODE_EDGE_LAG_SHIFT 5
@@ -29108,7 +30143,10 @@
 #define RXPHY_PORT3_DFE_MODE_EDGE_LAG_WR_OK 1
 #define RXPHY_PORT3_DFE_MODE_EDGE_LAG_KEEP  0xDFu
 #define RXPHY_PORT3_DFE_MODE_EDGE_LAG_FIXED 0x00u
-/* P7C.E0.trans_only (RW bit 4): trans_only */
+/*
+ * P7C.E0.trans_only (RW bit 4): feedback taps 2-4 adapt: 0 = on every bit, 1 = only behind a change
+ * of the bit
+ */
 #define RXPHY_PORT3_DFE_MODE_TRANS_ONLY_REG   RXPHY_PORT3_DFE_MODE_REG
 #define RXPHY_PORT3_DFE_MODE_TRANS_ONLY_MASK  0x10u
 #define RXPHY_PORT3_DFE_MODE_TRANS_ONLY_SHIFT 4
@@ -29116,7 +30154,10 @@
 #define RXPHY_PORT3_DFE_MODE_TRANS_ONLY_WR_OK 1
 #define RXPHY_PORT3_DFE_MODE_TRANS_ONLY_KEEP  0xEFu
 #define RXPHY_PORT3_DFE_MODE_TRANS_ONLY_FIXED 0x00u
-/* P7C.E0.le_reload (RW bit 3): le_reload */
+/*
+ * P7C.E0.le_reload (RW bit 3): linear equalizer starts again from its start value when it and tap 0
+ * are both at their top
+ */
 #define RXPHY_PORT3_DFE_MODE_LE_RELOAD_REG   RXPHY_PORT3_DFE_MODE_REG
 #define RXPHY_PORT3_DFE_MODE_LE_RELOAD_MASK  0x08u
 #define RXPHY_PORT3_DFE_MODE_LE_RELOAD_SHIFT 3
@@ -29124,7 +30165,10 @@
 #define RXPHY_PORT3_DFE_MODE_LE_RELOAD_WR_OK 1
 #define RXPHY_PORT3_DFE_MODE_LE_RELOAD_KEEP  0xF7u
 #define RXPHY_PORT3_DFE_MODE_LE_RELOAD_FIXED 0x00u
-/* P7C.E0.tap1_delay (RW bits 2:0): tap1_delay */
+/*
+ * P7C.E0.tap1_delay (RW bits 2:0): wait from tap 0 to tap 1 and the linear equalizer: 0, 1, 2, 3,
+ * 4, 6, 8 or 12 us
+ */
 #define RXPHY_PORT3_DFE_MODE_TAP1_DELAY_REG   RXPHY_PORT3_DFE_MODE_REG
 #define RXPHY_PORT3_DFE_MODE_TAP1_DELAY_MASK  0x07u
 #define RXPHY_PORT3_DFE_MODE_TAP1_DELAY_SHIFT 0
@@ -29139,7 +30183,7 @@
 #define RXPHY_PORT3_DFE_DELAYS_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_DELAYS_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_DELAYS_FIXED       0x00u
-/* P7C.E1.tap24_delay (RW bits 7:5): tap24_delay */
+/* P7C.E1.tap24_delay (RW bits 7:5): wait from tap 1 to taps 2-4: 0, 1, 2, 4, 6, 8, 12 or 16 us */
 #define RXPHY_PORT3_DFE_DELAYS_TAP24_DELAY_REG   RXPHY_PORT3_DFE_DELAYS_REG
 #define RXPHY_PORT3_DFE_DELAYS_TAP24_DELAY_MASK  0xE0u
 #define RXPHY_PORT3_DFE_DELAYS_TAP24_DELAY_SHIFT 5
@@ -29147,7 +30191,10 @@
 #define RXPHY_PORT3_DFE_DELAYS_TAP24_DELAY_WR_OK 1
 #define RXPHY_PORT3_DFE_DELAYS_TAP24_DELAY_KEEP  0x1Fu
 #define RXPHY_PORT3_DFE_DELAYS_TAP24_DELAY_FIXED 0x00u
-/* P7C.E1.le_delay (RW bits 4:2): le_delay */
+/*
+ * P7C.E1.le_delay (RW bits 4:2): wait from tap 0 to the linear equalizer's own loop: 0, 1, 2, 3, 4,
+ * 6, 8 or 12 us; used in the modes 0 and 2
+ */
 #define RXPHY_PORT3_DFE_DELAYS_LE_DELAY_REG   RXPHY_PORT3_DFE_DELAYS_REG
 #define RXPHY_PORT3_DFE_DELAYS_LE_DELAY_MASK  0x1Cu
 #define RXPHY_PORT3_DFE_DELAYS_LE_DELAY_SHIFT 2
@@ -29155,7 +30202,7 @@
 #define RXPHY_PORT3_DFE_DELAYS_LE_DELAY_WR_OK 1
 #define RXPHY_PORT3_DFE_DELAYS_LE_DELAY_KEEP  0xE3u
 #define RXPHY_PORT3_DFE_DELAYS_LE_DELAY_FIXED 0x00u
-/* P7C.E1.servo_delay (RW bits 1:0): servo_delay */
+/* P7C.E1.servo_delay (RW bits 1:0): wait from tap 0 to the servo loop: 0, 2, 4 or 8 us */
 #define RXPHY_PORT3_DFE_DELAYS_SERVO_DELAY_REG   RXPHY_PORT3_DFE_DELAYS_REG
 #define RXPHY_PORT3_DFE_DELAYS_SERVO_DELAY_MASK  0x03u
 #define RXPHY_PORT3_DFE_DELAYS_SERVO_DELAY_SHIFT 0
@@ -29184,7 +30231,10 @@
 #define RXPHY_PORT3_DFE_GAIN0_TAP0_DIV128  0x60u
 #define RXPHY_PORT3_DFE_GAIN0_TAP0_DIV64   0x80u
 #define RXPHY_PORT3_DFE_GAIN0_TAP0_DIV32   0xA0u
-/* P7C.E2.tap1 (RW bits 4:2): tap1 */
+/*
+ * P7C.E2.tap1 (RW bits 4:2): gain of the loop of feedback tap 1: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_PORT3_DFE_GAIN0_TAP1_REG   RXPHY_PORT3_DFE_GAIN0_REG
 #define RXPHY_PORT3_DFE_GAIN0_TAP1_MASK  0x1Cu
 #define RXPHY_PORT3_DFE_GAIN0_TAP1_SHIFT 2
@@ -29192,7 +30242,7 @@
 #define RXPHY_PORT3_DFE_GAIN0_TAP1_WR_OK 1
 #define RXPHY_PORT3_DFE_GAIN0_TAP1_KEEP  0xE3u
 #define RXPHY_PORT3_DFE_GAIN0_TAP1_FIXED 0x00u
-/* P7C.E2.servo_trans (RW bit 1): servo_trans */
+/* P7C.E2.servo_trans (RW bit 1): servo loop: 1 = only on bits behind a change */
 #define RXPHY_PORT3_DFE_GAIN0_SERVO_TRANS_REG   RXPHY_PORT3_DFE_GAIN0_REG
 #define RXPHY_PORT3_DFE_GAIN0_SERVO_TRANS_MASK  0x02u
 #define RXPHY_PORT3_DFE_GAIN0_SERVO_TRANS_SHIFT 1
@@ -29200,7 +30250,7 @@
 #define RXPHY_PORT3_DFE_GAIN0_SERVO_TRANS_WR_OK 1
 #define RXPHY_PORT3_DFE_GAIN0_SERVO_TRANS_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_GAIN0_SERVO_TRANS_FIXED 0x00u
-/* P7C.E2.last_notrans (RW bit 0): last_notrans */
+/* P7C.E2.last_notrans (RW bit 0): loop of the bit before: 1 = only on bits without a change */
 #define RXPHY_PORT3_DFE_GAIN0_LAST_NOTRANS_REG   RXPHY_PORT3_DFE_GAIN0_REG
 #define RXPHY_PORT3_DFE_GAIN0_LAST_NOTRANS_MASK  0x01u
 #define RXPHY_PORT3_DFE_GAIN0_LAST_NOTRANS_SHIFT 0
@@ -29215,7 +30265,10 @@
 #define RXPHY_PORT3_DFE_GAIN1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_GAIN1_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_GAIN1_FIXED       0x00u
-/* P7C.E3.tap2 (RW bits 7:5): tap2 */
+/*
+ * P7C.E3.tap2 (RW bits 7:5): gain of the loop of feedback tap 2: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_PORT3_DFE_GAIN1_TAP2_REG   RXPHY_PORT3_DFE_GAIN1_REG
 #define RXPHY_PORT3_DFE_GAIN1_TAP2_MASK  0xE0u
 #define RXPHY_PORT3_DFE_GAIN1_TAP2_SHIFT 5
@@ -29223,7 +30276,10 @@
 #define RXPHY_PORT3_DFE_GAIN1_TAP2_WR_OK 1
 #define RXPHY_PORT3_DFE_GAIN1_TAP2_KEEP  0x1Fu
 #define RXPHY_PORT3_DFE_GAIN1_TAP2_FIXED 0x00u
-/* P7C.E3.tap3 (RW bits 4:2): tap3 */
+/*
+ * P7C.E3.tap3 (RW bits 4:2): gain of the loop of feedback tap 3: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_PORT3_DFE_GAIN1_TAP3_REG   RXPHY_PORT3_DFE_GAIN1_REG
 #define RXPHY_PORT3_DFE_GAIN1_TAP3_MASK  0x1Cu
 #define RXPHY_PORT3_DFE_GAIN1_TAP3_SHIFT 2
@@ -29231,7 +30287,10 @@
 #define RXPHY_PORT3_DFE_GAIN1_TAP3_WR_OK 1
 #define RXPHY_PORT3_DFE_GAIN1_TAP3_KEEP  0xE3u
 #define RXPHY_PORT3_DFE_GAIN1_TAP3_FIXED 0x00u
-/* P7C.E3.tap1_trans (RW bit 1): tap1_trans */
+/*
+ * P7C.E3.tap1_trans (RW bit 1): tap 1, and the linear equalizer in the modes 2 and 3: 1 = only on
+ * bits behind a change
+ */
 #define RXPHY_PORT3_DFE_GAIN1_TAP1_TRANS_REG   RXPHY_PORT3_DFE_GAIN1_REG
 #define RXPHY_PORT3_DFE_GAIN1_TAP1_TRANS_MASK  0x02u
 #define RXPHY_PORT3_DFE_GAIN1_TAP1_TRANS_SHIFT 1
@@ -29239,7 +30298,7 @@
 #define RXPHY_PORT3_DFE_GAIN1_TAP1_TRANS_WR_OK 1
 #define RXPHY_PORT3_DFE_GAIN1_TAP1_TRANS_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_GAIN1_TAP1_TRANS_FIXED 0x00u
-/* P7C.E3.tap0_trans (RW bit 0): tap0_trans */
+/* P7C.E3.tap0_trans (RW bit 0): tap 0: 1 = only on bits behind a change */
 #define RXPHY_PORT3_DFE_GAIN1_TAP0_TRANS_REG   RXPHY_PORT3_DFE_GAIN1_REG
 #define RXPHY_PORT3_DFE_GAIN1_TAP0_TRANS_MASK  0x01u
 #define RXPHY_PORT3_DFE_GAIN1_TAP0_TRANS_SHIFT 0
@@ -29254,7 +30313,10 @@
 #define RXPHY_PORT3_DFE_GAIN2_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_GAIN2_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_GAIN2_FIXED       0x00u
-/* P7C.E4.tap4 (RW bits 7:5): tap4 */
+/*
+ * P7C.E4.tap4 (RW bits 7:5): gain of the loop of feedback tap 4: 1/1024, doubled at each step, up
+ * to 1/32
+ */
 #define RXPHY_PORT3_DFE_GAIN2_TAP4_REG   RXPHY_PORT3_DFE_GAIN2_REG
 #define RXPHY_PORT3_DFE_GAIN2_TAP4_MASK  0xE0u
 #define RXPHY_PORT3_DFE_GAIN2_TAP4_SHIFT 5
@@ -29276,7 +30338,9 @@
 #define RXPHY_PORT3_DFE_GAIN2_SERVO_DIV128  0x0Cu
 #define RXPHY_PORT3_DFE_GAIN2_SERVO_DIV64   0x10u
 #define RXPHY_PORT3_DFE_GAIN2_SERVO_DIV32   0x14u
-/* P7C.E4.run_sel (RW bits 1:0): run_sel */
+/*
+ * P7C.E4.run_sel (RW bits 1:0): length of the run that tap 0 and the servo loop look for: code + 2
+ */
 #define RXPHY_PORT3_DFE_GAIN2_RUN_SEL_REG   RXPHY_PORT3_DFE_GAIN2_REG
 #define RXPHY_PORT3_DFE_GAIN2_RUN_SEL_MASK  0x03u
 #define RXPHY_PORT3_DFE_GAIN2_RUN_SEL_SHIFT 0
@@ -29323,7 +30387,10 @@
 #define RXPHY_PORT3_DFE_GAIN3_LE2_DIV64   0x10u
 #define RXPHY_PORT3_DFE_GAIN3_LE2_DIV32   0x14u
 #define RXPHY_PORT3_DFE_GAIN3_LE2_OFF     0x18u
-/* P7C.E5.le2_sign (RW bit 1): le2_sign */
+/*
+ * P7C.E5.le2_sign (RW bit 1): sign of the second part of the linear equalizer's loop; used in the
+ * mode 2
+ */
 #define RXPHY_PORT3_DFE_GAIN3_LE2_SIGN_REG   RXPHY_PORT3_DFE_GAIN3_REG
 #define RXPHY_PORT3_DFE_GAIN3_LE2_SIGN_MASK  0x02u
 #define RXPHY_PORT3_DFE_GAIN3_LE2_SIGN_SHIFT 1
@@ -29331,7 +30398,7 @@
 #define RXPHY_PORT3_DFE_GAIN3_LE2_SIGN_WR_OK 1
 #define RXPHY_PORT3_DFE_GAIN3_LE2_SIGN_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_GAIN3_LE2_SIGN_FIXED 0x00u
-/* P7C.E5.spare0 (RW bit 0): spare0 */
+/* P7C.E5.spare0 (RW bit 0): spare bit: no function known */
 #define RXPHY_PORT3_DFE_GAIN3_SPARE0_REG   RXPHY_PORT3_DFE_GAIN3_REG
 #define RXPHY_PORT3_DFE_GAIN3_SPARE0_MASK  0x01u
 #define RXPHY_PORT3_DFE_GAIN3_SPARE0_SHIFT 0
@@ -29346,7 +30413,10 @@
 #define RXPHY_PORT3_DFE_LIMIT0_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_LIMIT0_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_LIMIT0_FIXED       0x00u
-/* P7C.E6.vth_low (RW bits 7:5): vth_low */
+/*
+ * P7C.E6.vth_low (RW bits 7:5): slicer threshold is raised when it is below this value and tap 0 is
+ * below its own bound
+ */
 #define RXPHY_PORT3_DFE_LIMIT0_VTH_LOW_REG   RXPHY_PORT3_DFE_LIMIT0_REG
 #define RXPHY_PORT3_DFE_LIMIT0_VTH_LOW_MASK  0xE0u
 #define RXPHY_PORT3_DFE_LIMIT0_VTH_LOW_SHIFT 5
@@ -29369,7 +30439,7 @@
 #define RXPHY_PORT3_DFE_LIMIT1_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_LIMIT1_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_LIMIT1_FIXED       0x00u
-/* P7C.E7.spare7_6 (RW bits 7:6): spare7_6 */
+/* P7C.E7.spare7_6 (RW bits 7:6): spare bits: no function known */
 #define RXPHY_PORT3_DFE_LIMIT1_SPARE7_6_REG   RXPHY_PORT3_DFE_LIMIT1_REG
 #define RXPHY_PORT3_DFE_LIMIT1_SPARE7_6_MASK  0xC0u
 #define RXPHY_PORT3_DFE_LIMIT1_SPARE7_6_SHIFT 6
@@ -29423,7 +30493,7 @@
 #define RXPHY_PORT3_DFE_LIMIT3_TAP2_MIN_LO_WR_OK 1
 #define RXPHY_PORT3_DFE_LIMIT3_TAP2_MIN_LO_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_LIMIT3_TAP2_MIN_LO_FIXED 0x00u
-/* P7C.E9.spare5 (RW bit 5): spare5 */
+/* P7C.E9.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_PORT3_DFE_LIMIT3_SPARE5_REG   RXPHY_PORT3_DFE_LIMIT3_REG
 #define RXPHY_PORT3_DFE_LIMIT3_SPARE5_MASK  0x20u
 #define RXPHY_PORT3_DFE_LIMIT3_SPARE5_SHIFT 5
@@ -29431,7 +30501,7 @@
 #define RXPHY_PORT3_DFE_LIMIT3_SPARE5_WR_OK 1
 #define RXPHY_PORT3_DFE_LIMIT3_SPARE5_KEEP  0xDFu
 #define RXPHY_PORT3_DFE_LIMIT3_SPARE5_FIXED 0x00u
-/* P7C.E9.tap3_max (RW bits 4:0): tap3_max */
+/* P7C.E9.tap3_max (RW bits 4:0): largest feedback tap 3, 0.5 to 31.5 */
 #define RXPHY_PORT3_DFE_LIMIT3_TAP3_MAX_REG   RXPHY_PORT3_DFE_LIMIT3_REG
 #define RXPHY_PORT3_DFE_LIMIT3_TAP3_MAX_MASK  0x1Fu
 #define RXPHY_PORT3_DFE_LIMIT3_TAP3_MAX_SHIFT 0
@@ -29454,7 +30524,7 @@
 #define RXPHY_PORT3_DFE_LIMIT4_TAP3_MIN_WR_OK 1
 #define RXPHY_PORT3_DFE_LIMIT4_TAP3_MIN_KEEP  0x07u
 #define RXPHY_PORT3_DFE_LIMIT4_TAP3_MIN_FIXED 0x00u
-/* P7C.EA.tap4_max_hi (RW bits 2:0): tap4_max_hi */
+/* P7C.EA.tap4_max_hi (RW bits 2:0): largest feedback tap 4, 0.5 to 31.5, high bits */
 #define RXPHY_PORT3_DFE_LIMIT4_TAP4_MAX_HI_REG   RXPHY_PORT3_DFE_LIMIT4_REG
 #define RXPHY_PORT3_DFE_LIMIT4_TAP4_MAX_HI_MASK  0x07u
 #define RXPHY_PORT3_DFE_LIMIT4_TAP4_MAX_HI_SHIFT 0
@@ -29469,7 +30539,7 @@
 #define RXPHY_PORT3_DFE_LIMIT5_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_LIMIT5_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_LIMIT5_FIXED       0x00u
-/* P7C.EB.tap4_max_lo (RW bits 7:6): tap4_max_lo */
+/* P7C.EB.tap4_max_lo (RW bits 7:6): largest feedback tap 4, low bits */
 #define RXPHY_PORT3_DFE_LIMIT5_TAP4_MAX_LO_REG   RXPHY_PORT3_DFE_LIMIT5_REG
 #define RXPHY_PORT3_DFE_LIMIT5_TAP4_MAX_LO_MASK  0xC0u
 #define RXPHY_PORT3_DFE_LIMIT5_TAP4_MAX_LO_SHIFT 6
@@ -29477,7 +30547,7 @@
 #define RXPHY_PORT3_DFE_LIMIT5_TAP4_MAX_LO_WR_OK 1
 #define RXPHY_PORT3_DFE_LIMIT5_TAP4_MAX_LO_KEEP  0x3Fu
 #define RXPHY_PORT3_DFE_LIMIT5_TAP4_MAX_LO_FIXED 0x00u
-/* P7C.EB.spare5 (RW bit 5): spare5 */
+/* P7C.EB.spare5 (RW bit 5): spare bit: no function known */
 #define RXPHY_PORT3_DFE_LIMIT5_SPARE5_REG   RXPHY_PORT3_DFE_LIMIT5_REG
 #define RXPHY_PORT3_DFE_LIMIT5_SPARE5_MASK  0x20u
 #define RXPHY_PORT3_DFE_LIMIT5_SPARE5_SHIFT 5
@@ -29563,7 +30633,7 @@
 #define RXPHY_PORT3_DFE_RESET_TAP0_LOW_WR_OK 1
 #define RXPHY_PORT3_DFE_RESET_TAP0_LOW_KEEP  0x0Fu
 #define RXPHY_PORT3_DFE_RESET_TAP0_LOW_FIXED 0x00u
-/* P7C.EF.rst_n_l3 (RW bit 3): rst_n_l3 */
+/* P7C.EF.rst_n_l3 (RW bit 3): adaptation of lane 3: 0 = held in reset */
 #define RXPHY_PORT3_DFE_RESET_RST_N_L3_REG   RXPHY_PORT3_DFE_RESET_REG
 #define RXPHY_PORT3_DFE_RESET_RST_N_L3_MASK  0x08u
 #define RXPHY_PORT3_DFE_RESET_RST_N_L3_SHIFT 3
@@ -29571,7 +30641,7 @@
 #define RXPHY_PORT3_DFE_RESET_RST_N_L3_WR_OK 1
 #define RXPHY_PORT3_DFE_RESET_RST_N_L3_KEEP  0xF7u
 #define RXPHY_PORT3_DFE_RESET_RST_N_L3_FIXED 0x00u
-/* P7C.EF.rst_n_l2 (RW bit 2): rst_n_l2 */
+/* P7C.EF.rst_n_l2 (RW bit 2): adaptation of lane 2: 0 = held in reset */
 #define RXPHY_PORT3_DFE_RESET_RST_N_L2_REG   RXPHY_PORT3_DFE_RESET_REG
 #define RXPHY_PORT3_DFE_RESET_RST_N_L2_MASK  0x04u
 #define RXPHY_PORT3_DFE_RESET_RST_N_L2_SHIFT 2
@@ -29579,7 +30649,7 @@
 #define RXPHY_PORT3_DFE_RESET_RST_N_L2_WR_OK 1
 #define RXPHY_PORT3_DFE_RESET_RST_N_L2_KEEP  0xFBu
 #define RXPHY_PORT3_DFE_RESET_RST_N_L2_FIXED 0x00u
-/* P7C.EF.rst_n_l1 (RW bit 1): rst_n_l1 */
+/* P7C.EF.rst_n_l1 (RW bit 1): adaptation of lane 1: 0 = held in reset */
 #define RXPHY_PORT3_DFE_RESET_RST_N_L1_REG   RXPHY_PORT3_DFE_RESET_REG
 #define RXPHY_PORT3_DFE_RESET_RST_N_L1_MASK  0x02u
 #define RXPHY_PORT3_DFE_RESET_RST_N_L1_SHIFT 1
@@ -29587,7 +30657,7 @@
 #define RXPHY_PORT3_DFE_RESET_RST_N_L1_WR_OK 1
 #define RXPHY_PORT3_DFE_RESET_RST_N_L1_KEEP  0xFDu
 #define RXPHY_PORT3_DFE_RESET_RST_N_L1_FIXED 0x00u
-/* P7C.EF.rst_n_l0 (RW bit 0): rst_n_l0 */
+/* P7C.EF.rst_n_l0 (RW bit 0): adaptation of lane 0: 0 = held in reset */
 #define RXPHY_PORT3_DFE_RESET_RST_N_L0_REG   RXPHY_PORT3_DFE_RESET_REG
 #define RXPHY_PORT3_DFE_RESET_RST_N_L0_MASK  0x01u
 #define RXPHY_PORT3_DFE_RESET_RST_N_L0_SHIFT 0
@@ -29602,7 +30672,7 @@
 #define RXPHY_PORT3_DFE_TRANS_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_TRANS_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_TRANS_FIXED       0x00u
-/* P7C.F8.servo_notrans (RW bit 5): servo_notrans */
+/* P7C.F8.servo_notrans (RW bit 5): servo loop: 1 = not on bits behind a change */
 #define RXPHY_PORT3_DFE_TRANS_SERVO_NOTRANS_REG   RXPHY_PORT3_DFE_TRANS_REG
 #define RXPHY_PORT3_DFE_TRANS_SERVO_NOTRANS_MASK  0x20u
 #define RXPHY_PORT3_DFE_TRANS_SERVO_NOTRANS_SHIFT 5
@@ -29610,7 +30680,7 @@
 #define RXPHY_PORT3_DFE_TRANS_SERVO_NOTRANS_WR_OK 1
 #define RXPHY_PORT3_DFE_TRANS_SERVO_NOTRANS_KEEP  0xDFu
 #define RXPHY_PORT3_DFE_TRANS_SERVO_NOTRANS_FIXED 0x00u
-/* P7C.F8.tap0_notrans (RW bit 4): tap0_notrans */
+/* P7C.F8.tap0_notrans (RW bit 4): tap 0: 1 = not on bits behind a change */
 #define RXPHY_PORT3_DFE_TRANS_TAP0_NOTRANS_REG   RXPHY_PORT3_DFE_TRANS_REG
 #define RXPHY_PORT3_DFE_TRANS_TAP0_NOTRANS_MASK  0x10u
 #define RXPHY_PORT3_DFE_TRANS_TAP0_NOTRANS_SHIFT 4
@@ -29633,7 +30703,7 @@
 #define RXPHY_PORT3_DFE_VTH_LIMIT_VTH_MAX_WR_OK 1
 #define RXPHY_PORT3_DFE_VTH_LIMIT_VTH_MAX_KEEP  0x0Fu
 #define RXPHY_PORT3_DFE_VTH_LIMIT_VTH_MAX_FIXED 0x00u
-/* P7C.F9.vth_min (RW bits 2:0): vth_min */
+/* P7C.F9.vth_min (RW bits 2:0): smallest slicer threshold */
 #define RXPHY_PORT3_DFE_VTH_LIMIT_VTH_MIN_REG   RXPHY_PORT3_DFE_VTH_LIMIT_REG
 #define RXPHY_PORT3_DFE_VTH_LIMIT_VTH_MIN_MASK  0x07u
 #define RXPHY_PORT3_DFE_VTH_LIMIT_VTH_MIN_SHIFT 0
@@ -29648,7 +30718,10 @@
 #define RXPHY_PORT3_DFE_LE_PRE_NOWR_MASK   0x00u
 #define RXPHY_PORT3_DFE_LE_PRE_W1C_MASK    0x00u
 #define RXPHY_PORT3_DFE_LE_PRE_FIXED       0x00u
-/* P7C.FA.le_sign (RW bit 3): le_sign */
+/*
+ * P7C.FA.le_sign (RW bit 3): sign of the part of the bit before in the linear equalizer's loop;
+ * used in the mode 2
+ */
 #define RXPHY_PORT3_DFE_LE_PRE_LE_SIGN_REG   RXPHY_PORT3_DFE_LE_PRE_REG
 #define RXPHY_PORT3_DFE_LE_PRE_LE_SIGN_MASK  0x08u
 #define RXPHY_PORT3_DFE_LE_PRE_LE_SIGN_SHIFT 3
@@ -29700,7 +30773,7 @@
 #define CLK_GDI_DIV_KEEP   0x10u
 #define CLK_GDI_DIV_FIXED  0x00u
 #define CLK_GDI_DIV_DIV_13 0x0Du
-/* P80.06.rsv7_5 (RSV bits 7:5): Reserved */
+/* P80.06.rsv7_5 (RSV bits 7:5): reserved */
 #define CLK_GDI_RSV7_5_REG   CLK_GDI_REG
 #define CLK_GDI_RSV7_5_MASK  0xE0u
 #define CLK_GDI_RSV7_5_SHIFT 5
@@ -31495,11 +32568,15 @@
 #define PWR_GB_GROUP_STRONG_FLAG_MASK  0x80u
 #define PWR_GB_GROUP_STRONG_FLAG_SHIFT 7
 #define PWR_GB_GROUP_STRONG_FLAG_WIDTH 1
+#define PWR_GB_GROUP_STRONG_FLAG_OFF   0x00u
+#define PWR_GB_GROUP_STRONG_FLAG_ON    0x80u
 /* PC0.0A.weak_flag (RO bit 6): weak switch reports on */
 #define PWR_GB_GROUP_WEAK_FLAG_REG   PWR_GB_GROUP_REG
 #define PWR_GB_GROUP_WEAK_FLAG_MASK  0x40u
 #define PWR_GB_GROUP_WEAK_FLAG_SHIFT 6
 #define PWR_GB_GROUP_WEAK_FLAG_WIDTH 1
+#define PWR_GB_GROUP_WEAK_FLAG_OFF   0x00u
+#define PWR_GB_GROUP_WEAK_FLAG_ON    0x40u
 /* PC0.0A.strong_en (RW bit 5): strong power switch */
 #define PWR_GB_GROUP_STRONG_EN_REG   PWR_GB_GROUP_REG
 #define PWR_GB_GROUP_STRONG_EN_MASK  0x20u
@@ -33161,7 +34238,7 @@
 #define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_KEEP          0xF0u
 #define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_FIXED         0x00u
 #define SYS_PORT_READ_SRC2_PORT_READ_CONTROL_2_PIN_LEVEL_ALL 0x0Fu
-/* MCU.FE61.Dummy (RW bits 7:4): Dummy */
+/* MCU.FE61.Dummy (RW bits 7:4): spare bits: no function known */
 #define SYS_PORT_READ_SRC2_DUMMY_REG      SYS_PORT_READ_SRC2_REG
 #define SYS_PORT_READ_SRC2_DUMMY_MASK     0xF0u
 #define SYS_PORT_READ_SRC2_DUMMY_SHIFT    4
@@ -33658,7 +34735,7 @@
 #define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_FIXED 0x00u
 #define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_DDC1  0x02u
 #define DDC_DBG2_CHANNEL_IIC_1_CH_SEL_NONE  0x07u
-/* MCU.FE86.rsv7_3 (RSV bits 7:3): Reserved */
+/* MCU.FE86.rsv7_3 (RSV bits 7:3): reserved */
 #define DDC_DBG2_CHANNEL_RSV7_3_REG   DDC_DBG2_CHANNEL_REG
 #define DDC_DBG2_CHANNEL_RSV7_3_MASK  0xF8u
 #define DDC_DBG2_CHANNEL_RSV7_3_SHIFT 3
@@ -33680,7 +34757,7 @@
 #define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_FIXED  0x00u
 #define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_DDCCI  0x6Eu
 #define DDC_DBG2_ADDR_IIC_1_SET_SLAVE_PARKED 0x3Cu
-/* MCU.FE87.rsv0_0 (RSV bits 0:0): Reserved */
+/* MCU.FE87.rsv0_0 (RSV bits 0:0): reserved */
 #define DDC_DBG2_ADDR_RSV0_0_REG   DDC_DBG2_ADDR_REG
 #define DDC_DBG2_ADDR_RSV0_0_MASK  0x01u
 #define DDC_DBG2_ADDR_RSV0_0_SHIFT 0
@@ -34450,7 +35527,7 @@
 #define DDC_DBG_CH_SEL_CH_SEL_DDC2  0x03u
 #define DDC_DBG_CH_SEL_CH_SEL_DDC3  0x04u
 #define DDC_DBG_CH_SEL_CH_SEL_PARK  0x00u
-/* MCU.FF22.Dummy (RW bits 7:3): Dummy */
+/* MCU.FF22.Dummy (RW bits 7:3): spare bits: no function known */
 #define DDC_DBG_CH_SEL_DUMMY_REG   DDC_DBG_CH_SEL_REG
 #define DDC_DBG_CH_SEL_DUMMY_MASK  0xF8u
 #define DDC_DBG_CH_SEL_DUMMY_SHIFT 3
@@ -34476,7 +35553,7 @@
 #define DDC_DBG_ADDR_IIC_ADDR_DEBUG 0x6Au
 #define DDC_DBG_ADDR_IIC_ADDR_PARK  0xFEu
 #define DDC_DBG_ADDR_IIC_ADDR_DDCCI 0x6Eu
-/* MCU.FF23.Dummy (RW bits 0:0): Dummy */
+/* MCU.FF23.Dummy (RW bits 0:0): spare bit: no function known */
 #define DDC_DBG_ADDR_DUMMY_REG   DDC_DBG_ADDR_REG
 #define DDC_DBG_ADDR_DUMMY_MASK  0x01u
 #define DDC_DBG_ADDR_DUMMY_SHIFT 0
@@ -34864,7 +35941,10 @@
 #define DDC_CH1_EDID_EN_DDC_EN_KEEP   0xFEu
 #define DDC_CH1_EDID_EN_DDC_EN_FIXED  0x00u
 #define DDC_CH1_EDID_EN_DDC_EN_SERVED 0x01u
-/* MCU.FF2C.ddc1_scl_dbn_sel (RW bits 4:4): ddc1_scl_dbn_sel */
+/*
+ * MCU.FF2C.ddc1_scl_dbn_sel (RW bits 4:4): clock of the debounce on DDC1: 0 = undivided, 1 = behind
+ * the divider
+ */
 #define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_REG   DDC_CH1_EDID_EN_REG
 #define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_MASK  0x10u
 #define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_SHIFT 4
@@ -34872,7 +35952,10 @@
 #define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_WR_OK 1
 #define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_KEEP  0xEFu
 #define DDC_CH1_EDID_EN_DDC1_SCL_DBN_SEL_FIXED 0x00u
-/* MCU.FF2C.ddc1_ddc_w_sta (RW bits 3:3): ddc1_ddc_w_sta */
+/*
+ * MCU.FF2C.ddc1_ddc_w_sta (RW bits 3:3): DDC1: the host has written to the EDID memory; cleared by
+ * the write's end
+ */
 #define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_REG   DDC_CH1_EDID_EN_REG
 #define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_MASK  0x08u
 #define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_SHIFT 3
@@ -34880,7 +35963,7 @@
 #define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_WR_OK 1
 #define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_KEEP  0xF7u
 #define DDC_CH1_EDID_EN_DDC1_DDC_W_STA_FIXED 0x00u
-/* MCU.FF2C.ddc1_ddcram_w_en (RW bits 2:2): ddc1_ddcram_w_en */
+/* MCU.FF2C.ddc1_ddcram_w_en (RW bits 2:2): DDC1: the host may write to the EDID memory */
 #define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_REG   DDC_CH1_EDID_EN_REG
 #define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_MASK  0x04u
 #define DDC_CH1_EDID_EN_DDC1_DDCRAM_W_EN_SHIFT 2
@@ -34946,7 +36029,7 @@
 #define DDC_CH1_BUS_CFG_RST_WR_OK 1
 #define DDC_CH1_BUS_CFG_RST_KEEP  0xFDu
 #define DDC_CH1_BUS_CFG_RST_FIXED 0x00u
-/* MCU.FF2D.Dummy (RW bits 0:0): Dummy */
+/* MCU.FF2D.Dummy (RW bits 0:0): spare bit: no function known */
 #define DDC_CH1_BUS_CFG_DUMMY_REG   DDC_CH1_BUS_CFG_REG
 #define DDC_CH1_BUS_CFG_DUMMY_MASK  0x01u
 #define DDC_CH1_BUS_CFG_DUMMY_SHIFT 0
@@ -36251,7 +37334,7 @@
 #define MCU_IRQ_ROUTE_DDC_IRQ_PRI_KEEP  0xF8u
 #define MCU_IRQ_ROUTE_DDC_IRQ_PRI_FIXED 0x00u
 #define MCU_IRQ_ROUTE_DDC_IRQ_PRI_INT1  0x01u
-/* MCU.FFC4.Dummy (RW bits 7:6): Dummy */
+/* MCU.FFC4.Dummy (RW bits 7:6): spare bits: no function known */
 #define MCU_IRQ_ROUTE_DUMMY_REG   MCU_IRQ_ROUTE_REG
 #define MCU_IRQ_ROUTE_DUMMY_MASK  0xC0u
 #define MCU_IRQ_ROUTE_DUMMY_SHIFT 6
@@ -36422,7 +37505,10 @@
 #define DDC_CH1_EDID_IRQ_RD_ST_KEEP   0xFAu
 #define DDC_CH1_EDID_IRQ_RD_ST_FIXED  0x00u
 #define DDC_CH1_EDID_IRQ_RD_ST_CLEAR  0x01u
-/* MCU.FFE5.edid_pre_read_en (RW bits 7:7): edid_pre_read_en */
+/*
+ * MCU.FFE5.edid_pre_read_en (RW bits 7:7): next EDID byte read from the memory ahead, for fast DDC
+ * clocks
+ */
 #define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_REG   DDC_CH1_EDID_IRQ_REG
 #define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_MASK  0x80u
 #define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_SHIFT 7
@@ -36430,7 +37516,7 @@
 #define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_WR_OK 1
 #define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_KEEP  0x7Au
 #define DDC_CH1_EDID_IRQ_EDID_PRE_READ_EN_FIXED 0x00u
-/* MCU.FFE5.Dummy (RW bits 6:6): Dummy */
+/* MCU.FFE5.Dummy (RW bits 6:6): spare bit: no function known */
 #define DDC_CH1_EDID_IRQ_DUMMY_REG   DDC_CH1_EDID_IRQ_REG
 #define DDC_CH1_EDID_IRQ_DUMMY_MASK  0x40u
 #define DDC_CH1_EDID_IRQ_DUMMY_SHIFT 6
@@ -36673,12 +37759,18 @@
 #define DDC_ISP_ADDR_ISP_ADDR_KEEP  0x00u
 #define DDC_ISP_ADDR_ISP_ADDR_FIXED 0x00u
 #define DDC_ISP_ADDR_ISP_ADDR_ISP   0x94u
-/* MCU.FFEC.isp_addr_inc_a (RO bits 1:1): isp_addr_inc_a */
+/*
+ * MCU.FFEC.isp_addr_inc_a (RO bits 1:1): lowest bit of the programming address as received on the
+ * analog input's DDC: 1 = address counts up
+ */
 #define DDC_ISP_ADDR_ISP_ADDR_INC_A_REG   DDC_ISP_ADDR_REG
 #define DDC_ISP_ADDR_ISP_ADDR_INC_A_MASK  0x02u
 #define DDC_ISP_ADDR_ISP_ADDR_INC_A_SHIFT 1
 #define DDC_ISP_ADDR_ISP_ADDR_INC_A_WIDTH 1
-/* MCU.FFEC.isp_addr_inc_ddc0 (RO bits 0:0): isp_addr_inc_ddc0 */
+/*
+ * MCU.FFEC.isp_addr_inc_ddc0 (RO bits 0:0): lowest bit of the programming address as received on
+ * DDC0: 1 = address counts up
+ */
 #define DDC_ISP_ADDR_ISP_ADDR_INC_DDC0_REG   DDC_ISP_ADDR_REG
 #define DDC_ISP_ADDR_ISP_ADDR_INC_DDC0_MASK  0x01u
 #define DDC_ISP_ADDR_ISP_ADDR_INC_DDC0_SHIFT 0

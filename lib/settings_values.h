@@ -187,6 +187,15 @@ extern const uint8_t CODE sv_saved[SV_COUNT];
 #define VCP_HUE                          0x90u /* hue */
 #define VCP_POWER_MODE                   0xD6u /* power mode */
 #define VCP_VCP_VERSION                  0xDFu /* VCP version */
+#define VCP_STATUS_VERSION               0xE0u /* status version */
+#define VCP_STATUS_PICTURE               0xE1u /* status picture */
+#define VCP_STATUS_WIDTH                 0xE2u /* status width */
+#define VCP_STATUS_HEIGHT                0xE3u /* status height */
+#define VCP_STATUS_REFRESH               0xE4u /* status refresh */
+#define VCP_STATUS_USB_C_FORMAT          0xE5u /* status USB-C format */
+#define VCP_STATUS_USB_C_LINK            0xE6u /* status USB-C link */
+#define VCP_STATUS_USB_C_COUNTS          0xE7u /* status USB-C counts */
+#define VCP_STATUS_USB_C_SOURCE          0xE8u /* status USB-C source */
 
 /* the codes of sv_vcp[] this image answers */
 #if SILMA_AUDIO_OUT && SILMA_HDMI_ONLY
@@ -225,11 +234,18 @@ extern const uint8_t CODE sv_saved[SV_COUNT];
 #define VCP_VERTICAL_POSITION_MAX   100u
 #define VCP_CLOCK_PHASE_MAX         63u
 
-/* its codes in the capabilities string */
+/* the status codes (spec/ddcci/README.md): the first one, their number, the maximum */
+#define VCP_STATUS_FIRST 0xE0u
+#define VCP_STATUS_COUNT 9u
+#define VCP_STATUS_MAX   0xFFFFu
+
+/* the codes of either in the capabilities string: no image has both */
 #if SILMA_VGA_IN
-#define SV_CAPS_VGA "0E 1E 1F 20 30 3E "
+#define SV_CAPS_OWN "0E 1E 1F 20 30 3E "
+#elif SILMA_STATUS_CODES
+#define SV_CAPS_OWN "E0 E1 E2 E3 E4 E5 E6 E7 E8 "
 #else
-#define SV_CAPS_VGA ""
+#define SV_CAPS_OWN ""
 #endif
 
 /* the codes of the inputs beside HDMI: the DP receiver, the analog one, a second connector */
@@ -251,55 +267,55 @@ extern const uint8_t CODE sv_saved[SV_COUNT];
 /* the MCCS 2.2 capabilities string: the opcodes of lib/mccs, every code this image answers */
 #if SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && SILMA_COLOUR_USER && SILMA_CALIB
 #define SV_CAPS                                                                                  \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A 60(11) 62 6C 6E 70 72 73 74 8A 8D(02 01) 90 D6 DF)mccs_ver(2.2))"
 #elif SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 60(11) 62 6C 6E 70 72 8A 8D(02 01) 90 D6 DF)mccs_ver(2.2))"
 #elif SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && !SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"10 12 14(02 05 04 08 01) 60(11) 62 8D(02 01) D6 DF)mccs_ver(2.2))"
 #elif SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && SILMA_COLOUR_USER && SILMA_CALIB
 #define SV_CAPS                                                                                  \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A 60(11 " SV_CAPS_INPUT2                 \
 	") 62 6C 6E 70 72 73 74 8A 8D(02 01) 90 D6 DF)mccs_ver(2.2))"
 #elif SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 60(11 " SV_CAPS_INPUT2           \
 	") 62 6C 6E 70 72 8A 8D(02 01) 90 D6 DF)mccs_ver(2.2))"
 #elif SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && !SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"10 12 14(02 05 04 08 01) 60(11 " SV_CAPS_INPUT2 ") 62 8D(02 01) D6 DF)mccs_ver(2.2))"
 #elif !SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && SILMA_COLOUR_USER && SILMA_CALIB
 #define SV_CAPS                                                                                  \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A 60(11) 6C 6E 70 72 73 74 8A 90 D6 DF)mccs_ver(2.2))"
 #elif !SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 60(11) 6C 6E 70 72 8A 90 D6 DF)mccs_ver(2.2))"
 #elif !SILMA_AUDIO_OUT && SILMA_HDMI_ONLY && !SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"10 12 14(02 05 04 08 01) 60(11) D6 DF)mccs_ver(2.2))"
 #elif !SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && SILMA_COLOUR_USER && SILMA_CALIB
 #define SV_CAPS                                                                                  \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E2 E3 E4 E7 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A 60(11 " SV_CAPS_INPUT2                 \
 	") 6C 6E 70 72 73 74 8A 90 D6 DF)mccs_ver(2.2))"
 #elif !SILMA_AUDIO_OUT && !SILMA_HDMI_ONLY && SILMA_COLOUR_USER && !SILMA_CALIB
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A 60(11 " SV_CAPS_INPUT2           \
 	") 6C 6E 70 72 8A 90 D6 DF)mccs_ver(2.2))"
 #else
 #define SV_CAPS                                                                         \
-	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_VGA \
+	"(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C E3 F3)vcp(" SV_CAPS_OWN \
 	"10 12 14(02 05 04 08 01) 60(11 " SV_CAPS_INPUT2 ") D6 DF)mccs_ver(2.2))"
 #endif
 

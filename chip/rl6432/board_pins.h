@@ -114,6 +114,18 @@ inline void gpio_group_a_on(void)
 	reg_wr(BOARD_PIN_GA_SUPPLY_REG, BOARD_PIN_GA_SUPPLY_ON);
 	reg_wr(BOARD_PIN_GA_SUPPLY_FN_REG, BOARD_PIN_GA_SUPPLY_FN);
 }
+
+#ifndef SILMA_FIRST
+/**
+ * gpio_group_a_off() - supply of the chip's power group A off
+ *
+ * Context: main context; the group is isolated and nothing uses it (pwr_group_down()).
+ */
+inline void gpio_group_a_off(void)
+{
+	reg_wr(BOARD_PIN_GA_SUPPLY_REG, BOARD_PIN_GA_SUPPLY_OFF);
+}
+#endif
 #endif
 
 #ifndef SILMA_FIRST

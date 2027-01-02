@@ -23,6 +23,56 @@
 #include "svc/svc_cmu.h"
 #include "svc/svc_panel_int.h"
 
+/* the power-up of group A is that of a wake (power.md P11): the clocks run, no phase 08 follows */
+#if CHIP_SLEEP_DISPLAY
+#define GROUP_GONE (pnl.gone != 0u)
+
+/* group A is up again after a sleep: the transmitter follows at once; false: it is a start */
+static bool group_back(void)
+{
+	if (pnl.gone == 0u)
+		return false;
+	pnl.t_clk = k_now16();
+	pnl_tx_power_up();
+	return true;
+}
+
+/* the wait for the HPD detector behind a wake, whose clock went on before the set-up */
+static bool group_settles(void)
+{
+	uint16_t since;
+
+	if (pnl.gone == 0u)
+		return false;
+	since = pnl_since(pnl.t_clk);
+	if (since < HPD_SETTLE_MS) {
+		pnl_wait_idle(S_OFF, (uint16_t)(HPD_SETTLE_MS - since));
+		return true;
+	}
+	pnl.gone = 0u;
+	return false;
+}
+
+/*
+ * The display clock of a wake, beside the power-on of the panel: 115 ms, and only the video needs
+ * it (S_VID_SETUP waits for the gap to end). The start has shown that the panel's clock can be set.
+ */
+static bool group_clock(void)
+{
+	if (pnl.gone == 0u)
+		return false;
+	svc_stream.gap = true;
+	svc_stream.beside = true;
+	k_post(SVC_DISP, EV_DISP_BOOT_CLOCK);
+	return true;
+}
+#else
+#define GROUP_GONE      false
+#define group_back()    false
+#define group_settles() false
+#define group_clock()   false
+#endif
+
 /*
  * GDI clock back to the crystal (seq/display_power.tsv steps 29-30) after the final result
  * of the group A power-up (passed, failed twice, or skipped by E_GA_STALE), right before M0 phase
@@ -53,7 +103,7 @@ static void ga_up_fail(uint8_t err)
 		return;
 	}
 	pnl_rest();
-	if (pnl.safe_run == 0u)
+	if (pnl.safe_run == 0u && !GROUP_GONE)
 		ga_up_final(); /* final: GA_DOWN for the boot */
 }
 
@@ -206,6 +256,8 @@ static void ga_up_settle(void)
 	pnl_gate_ga(1u); /* open the GA gate */
 	pnl_st_flags();
 	pnl.step = S_NONE;
+	if (group_back())
+		return;
 	ga_up_final(); /* GDI clock to the crystal, then M0 phase 08, then EV_RUNCLK */
 }
 
@@ -397,7 +449,9 @@ static void cmu_poll(uint8_t first)
 	pnl.cmu_locked = edptx_cmu_ready(pnl.cmu_wdog) ? 1u : 0u;
 	pnl.cmu_prog = 1u; /* after the poll: the VCC_ON precondition (rule M1A.VCC.ON) */
 	pnl_st_flags();
-	if (pnl.cmu_boot != 0u)
+	if (pnl.cmu_boot != 0u && group_clock())
+		tx_power_up_end();
+	else if (pnl.cmu_boot != 0u)
 		disp_ask(S_DISP_CLOCK, EV_DISP_BOOT_CLOCK); /* DPLL and background set-up */
 	else
 		pnl_go(S_OFF);
@@ -454,6 +508,8 @@ static void off_decide(void)
 		pnl_wait_idle(S_OFF, HPD_SETTLE_MS);
 		return;
 	}
+	if (group_settles())
+		return;
 	/*
 	 * preconditions (seq/panel_on.tsv step 1): OFF, GA_UP, RUN clock, CMU
 	 * programmed, not held, back-off over (OFF_WAIT), T6 over

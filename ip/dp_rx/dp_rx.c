@@ -50,9 +50,10 @@ static struct {
 	uint8_t was_dp; /* the path was DP since the last dprx_path_look() */
 	uint8_t wrote;  /* a training write since the last dprx_path_idle() */
 	uint8_t tuned;  /* the lanes are set up for the running pattern and drive, or trained */
-	uint8_t missed; /* passes in a row that saw a trained link without its lane alignment */
+	uint8_t missed; /* bad looks in a row at the lanes of a trained link */
 	uint8_t again;  /* the second adaptation of a new link is due */
-	uint16_t t_end; /* k_now16() at the end of the training */
+	uint16_t t_end; /* k_now16() at the end of the training, then of the last look at its lanes
+			 */
 } XDATA dprx;
 
 /* ms from the end of a training to the lanes' second adaptation */
@@ -323,14 +324,15 @@ static uint8_t eq_lanes(uint8_t act)
 }
 
 /*
- * passes in a row without the lane alignment that end a trained link. One bad read ended a
- * link whose stream went on (emulator; whether the flag drops so on the board is open, OF-DP-16)
+ * A trained link ends after LOST_LOOKS bad looks at its lanes in a row, 100 ms: a burst of errors
+ * or a short gap does not end it
  */
-#define LOST_PASSES 8u
+#define LOOK_MS    10u /* ms between two looks at the lanes of a trained link */
+#define LOST_LOOKS 10u /* see above */
 
 /*
- * the lanes of a trained link: before their second adaptation not judged, then aligned, or not for
- * fewer than LOST_PASSES passes
+ * the lanes of a trained link: before their second adaptation not judged, then looked at every
+ * LOOK_MS; between two looks the link is what it was. A lost one whose lanes come back stands again
  */
 static bool link_stands(void)
 {
@@ -341,24 +343,28 @@ static bool link_stands(void)
 		if ((uint16_t)(k_now16() - dprx.t_end) >= AGAIN_MS) {
 			dprx.again = 0u;
 			dp_lane_again();
+			dprx.t_end = k_now16();
 		}
 		return true;
 	}
-	if (dp_lane_aligned()) {
+	if ((uint16_t)(k_now16() - dprx.t_end) < LOOK_MS)
+		return dp_sink_trained();
+	dprx.t_end = k_now16();
+	if (dp_lane_alive()) {
 		dprx.missed = 0u;
 		return true;
 	}
 	if (!dp_sink_trained())
 		return false;
 	dprx.missed++;
-	return dprx.missed < LOST_PASSES;
+	return dprx.missed < LOST_LOOKS;
 }
 
 /*
  * The lanes now: status bytes of lib/dp_sink, written when they change. Pattern 2 / 3 is checked
  * once per write of the source (wrote), as the factory firmware does: its answer holds until the
  * next write, also when the source has ended the pattern and that write is not taken yet. After
- * the training the lane alignment stands for every lane.
+ * the training one look at the lanes stands for all of them (link_stands()).
  */
 static void answer(bool wrote)
 {

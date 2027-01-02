@@ -1073,7 +1073,7 @@ class Commands:
             ui.say('The device runs this very image. There is nothing to do.')
             return 0
         spare = self.spare(S, client, ident, img, old)
-        ui.say('The picture stays on while the image is sent (some minutes). Then the screen is dark for up to 50 seconds.')
+        ui.say('The picture stays on while the image is sent (5 to 20 minutes). Then the screen is dark for up to 50 seconds.')
         if spare:
             ui.say('The old image stays in the device as a spare: if the new one does not start, the old one comes back by itself.')
             self.confirm('Update the device now?')

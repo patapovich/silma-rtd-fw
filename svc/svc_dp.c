@@ -45,7 +45,9 @@
  * earlier than the run mode without a new boot order (emu2: replies 3 ms after the HDMI init).
  */
 #include "svc/svc.h"
-#include "chip/chip.h" /* chip_dp_rx_ready() */
+#include "svc/svc_mon.h"
+#include "chip/chip.h"  /* chip_dp_rx_ready() */
+#include "ip/ddc/ddc.h" /* ddc_dp_edid_forget() */
 #include "ip/in/in.h"
 #include "ip/typec/typec.h"    /* the USB-C port as a sink */
 #include "kernel/k.h"          /* k_get_mode() */
@@ -164,11 +166,9 @@
  * @phase: DP_*
  * @rx_up: the HDMI receiver's init has run: PHY, MAC and receive path set
  * @err: the power-up result (DP_FAIL), else E_OK
- * @status: IN_ST_* of the last pass
  * @gen: in_dp_gen() of the description @verdict belongs to
  * @verdict: E_OK (the input takes it), E_POLICY (@dec says why not), E_VIDEO (no stream),
  *           E_FMT_CS (pixel format the capture path does not take)
- * @info: the pixel facts of the description (valid at IN_ST_VIDEO)
  * @in: the policy's input of the description (valid when the input gave it)
  * @dec: why the input refused it (@verdict E_POLICY: the reason and its facts)
  * @fed: the input service has the DP input's timing (svc_in_dp, EV_IN_TIMING or a refused one it
@@ -191,10 +191,8 @@ static struct svc_dp_state {
 	uint8_t phase;
 	uint8_t rx_up;
 	uint8_t err;
-	uint8_t status;
 	uint8_t gen;
 	uint8_t verdict;
-	struct in_info info;
 	struct policy_in in;
 	struct mode_decision dec;
 	uint8_t fed;
@@ -213,6 +211,9 @@ static struct svc_dp_state {
 	uint16_t t_try;
 } XDATA svc_dp;
 
+/* the same, for the status codes of DDC/CI too (svc/svc_mon.h) */
+struct svc_mon_dp XDATA svc_mon_dp;
+
 /*
  * the USB-C port was seen detached, the link ended (the next attach is a new partner), or the
  * input stays off (DP_FAIL)
@@ -220,6 +221,13 @@ static struct svc_dp_state {
 uint8_t XDATA svc_dp_away;
 
 static void dp_unfeed(void);
+
+/* a count of the status codes: it stays at its end */
+static void count_up(uint8_t XDATA *n)
+{
+	if (*n != U8_MAX)
+		(*n)++;
+}
 
 /* the facts of svc_in_dp a DP stream leaves open, and the source's signs of its timing */
 static void dp_facts(void)
@@ -331,6 +339,7 @@ static void dp_port(uint8_t st)
 		svc_dp_away = 1u;
 	} else if (tc == TYPEC_ATTACHED && svc_dp_away != 0u) {
 		svc_dp_away = 0u;
+		ddc_dp_edid_forget(); /* this source has not read it yet */
 		svc_input_dp_plug();
 		/*
 		 * the lanes need the HDMI receiver's PHY group: a sleeping receiver comes up now
@@ -411,6 +420,7 @@ static void dp_path(void)
 	}
 	if (svc_dp.lost == LOST_LINK && (uint16_t)(k_now16() - svc_dp.t_wrote) >= DP_MISSED_MS) {
 		svc_dp.lost = LOST_TOLD;
+		count_up(&svc_mon_dp.lost);
 		svc_dp.t_hpd = k_now16();
 		pd_sink_hpd(true, true);
 	}
@@ -439,7 +449,7 @@ static void dp_stream(uint8_t st)
 static void dp_verdict(void)
 {
 	svc_dp.gen = in_dp_gen();
-	(void)in_dp_info(&svc_dp.info);
+	(void)in_dp_info(&svc_mon_dp.info);
 	svc_dp.verdict = in_dp_policy_in(&svc_dp.in, &svc_dp.dec);
 	if (svc_panel_none() != 0u)
 		svc_dp.verdict = E_PANEL_DATA;
@@ -500,6 +510,7 @@ void svc_dp_replug(void) BANKED
 	if (svc_dp.phase != DP_RUN || svc_dp.hpd_low != 0u)
 		return;
 	in_dp_link_end();
+	ddc_dp_edid_forget();
 	pd_sink_hpd(false, false);
 	svc_dp.hpd_low = 1u;
 	svc_dp.t_hpd = k_now16();
@@ -617,13 +628,15 @@ void svc_dp_pass(void) BANKED
 		 * the source ended its training without a link: the receive path back to HDMI; a
 		 * lost link keeps it for DP_PATH_MS (dp_path())
 		 */
-		if (st < IN_ST_LOCKED && svc_dp.status >= IN_ST_LOCKED)
+		if (st >= IN_ST_LOCKED && svc_mon_dp.status < IN_ST_LOCKED)
+			count_up(&svc_mon_dp.links);
+		if (st < IN_ST_LOCKED && svc_mon_dp.status >= IN_ST_LOCKED)
 			svc_dp.lost = LOST_LINK;
 		else if (st != IN_ST_NONE)
 			svc_dp.lost = LOST_NO;
-		else if (svc_dp.status != IN_ST_NONE)
+		else if (svc_mon_dp.status != IN_ST_NONE)
 			in_dp_path_release();
-		svc_dp.status = st;
+		svc_mon_dp.status = st;
 		dp_path();
 		if (in_dp_gen() != svc_dp.gen)
 			dp_verdict();

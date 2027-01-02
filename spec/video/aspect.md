@@ -67,11 +67,13 @@ time, so the panel has lines left for the bars. How it is timed: `spec/board/rtd
   with 1592; 1080p50 and slower, 720p, 1366 x 768 and 1680 x 1050 are stored whole. No line is lost.
 - A source with more lines than the window has (2560 x 1440, 2560 x 1080, 3840 x 2160) gets them too: the scaler takes the lines
   away before the memory, which then holds the window's. Columns stored: 2560 x 1440 at 60 Hz 1416 of the 2048 shown, 3840 x 2160
-  at 24 Hz all. Both were whole on the board, still and moving; 2560 x 1080 by host test and emulator only.
+  at 24 Hz all. Both were whole on the board, still and moving; 2560 x 1080 at 60 Hz has
+  1608 columns.
 - An interlaced input (480i, 576i, 1080i) gets them too, still or moving. 1080i without a picture aspect in its InfoFrame counts as 16:9.
   Both fields put together have to scale up, so 1:1 and Integer show 1080i as Keep aspect does, 2048 x 1152. All columns are stored.
-  1080i and 480i were whole on the board, still and moving.
-- Not covered, this fills the panel as before: a picture turned by 180 degrees.
+  1080i and 480i were whole on the board, still and moving, 576i and 1080i50 moving too.
+- A picture turned by 180 degrees gets them too. A picture that comes again and again with a fault out of the memory is
+  turned over the whole panel instead.
 - A source that is on when the monitor starts is shown over the whole panel until the memory is ready, and then with bars.
 
 | input, Keep aspect | without a frame memory | with one |

@@ -131,5 +131,5 @@ model of these tables.
 | the row Lit (Always .. Custom) | said by the two colour rows; choosing it threw dimming away (every set wrote 100 %) |
 | Swap red / green | the wiring of a unit, now board data; it is known for both boards (`led.md`) |
 
-Board result: (every choice with and without a picture by keys, an older record). Of the earlier form: (duties, slots, states, the picture's CRC unchanged while an LED dims),
+Board result: (every choice with and without a picture by keys, an older record). On the RTD2556T board: (the pins at every choice). Of the earlier form: (duties, slots, states, the picture's CRC unchanged while an LED dims),
 (searching on a refused input, key wake). They hold for the drivers and the states.

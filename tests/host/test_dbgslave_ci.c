@@ -4,8 +4,8 @@
  * Host test of the DDC/CI driver (ip/dbgslave/dbgslave_ci.c) against a slave that lives in bus
  * time: every register access takes some us, and the host's bytes come meanwhile. The slave has one
  * buffer, which a new write empties, and one STOP flag for writes and reads. Messages come as fast
- * as a host can send them, at every phase (spec/ddcci/README.md "Fast messages"). Runs from the
- * repo root.
+ * as a host can send them, at every phase (spec/ddcci/README.md "Fast messages"). In an image with
+ * the DP receiver also with the host behind the AUX channel. Runs from the repo root.
  */
 #include <stdbool.h>
 #include <stdint.h>
@@ -29,8 +29,9 @@ static uint8_t k_dbg_open, k_dbg_req;
 
 #define SUB_I     DDC_DBG_STATUS_SUB_I_MASK
 #define STOP_I    DDC_DBG_STATUS_STOP_I_MASK
-#define BYTE_US   90u /* one byte at 100 kHz */
-#define ACCESS_US 2u  /* one register access and the code around it */
+#define BYTE_US   90u  /* one byte at 100 kHz */
+#define AUX_US    400u /* the same behind the AUX channel: 3.6 ms a message of the update tool */
+#define ACCESS_US 2u   /* one register access and the code around it */
 #define EVENTS    400u
 #define RUNS      3000u
 
@@ -76,11 +77,38 @@ static void written(void)
 	last = 0u;
 }
 
+#if SILMA_DP
+static bool aux;      /* the host is the one behind the AUX channel */
+static bool aux_lost; /* the slave went to another channel during its write */
+
+/*
+ * the write of that host goes nowhere: FF22 names another channel, now or at an earlier byte of it.
+ * At its start the chip's own switch takes the slave there, if that is on
+ */
+static bool elsewhere(bool begins)
+{
+	if (!aux)
+		return false;
+	if (begins) {
+		aux_lost = false;
+		if ((mem[DDC_DBG_BUF_CTRL_REG] & DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK) != 0u)
+			mem[DDC_DBG_CH_SEL_REG] = DDC_DBG_CH_SEL_CH_SEL_DDC0;
+	}
+	if (mem[DDC_DBG_CH_SEL_REG] != DDC_DBG_CH_SEL_CH_SEL_DDC0)
+		aux_lost = true;
+	return aux_lost;
+}
+#else
+#define elsewhere(begins) ((begins) && false)
+#endif
+
 /* what the host did until now */
 static void bus(void)
 {
 	written();
 	for (; ev_at < ev_n && ev[ev_at].t <= us; ev_at++) {
+		if (elsewhere(ev[ev_at].what == HOST_WRITE))
+			continue;
 		switch (ev[ev_at].what) {
 		case HOST_WRITE:
 			writing = true;
@@ -147,6 +175,7 @@ uint8_t *model(uint16_t a)
 
 /* the host's side: a list of what it does and when */
 static unsigned long at; /* us: the end of the host's last transfer */
+static unsigned int byte_us = BYTE_US;
 
 static void host(uint8_t what, uint8_t v, unsigned long t)
 {
@@ -166,13 +195,13 @@ static void host_write(const uint8_t *m, unsigned int n, unsigned long gap)
 
 	at += gap;
 	host(HOST_WRITE, 0u, at);
-	at += 2u * BYTE_US;
+	at += 2u * byte_us;
 	host(HOST_SUB, 0x51u, at);
 	for (i = 0u; i < n; i++) {
-		at += BYTE_US;
+		at += byte_us;
 		host(HOST_DATA, m[i], at);
 	}
-	at += BYTE_US / 9u;
+	at += byte_us / 9u;
 	host(HOST_STOP, 0u, at);
 }
 
@@ -408,6 +437,40 @@ static void news(void)
 	written();
 }
 
+#if SILMA_DP
+/*
+ * A host behind the AUX channel sends Sets with the pause of the update tool, 12 ms, or any up to
+ * the 50 ms of DDC/CI 1.1; the passes take up to 5 ms. A write during which the slave goes to
+ * another channel is lost, so the channel stays; after the last one the other host gets it back
+ */
+static void aux_host(void)
+{
+	unsigned int i, k, lost = 0u, kept = 0u;
+
+	aux = true;
+	byte_us = AUX_US;
+	for (i = 0u; i < RUNS; i++) {
+		unsigned long gap = 12000u;
+
+		if ((i & 1u) != 0u)
+			gap += (unsigned long)rand() % 38000u;
+		fresh();
+		for (k = 0u; k < 12u; k++)
+			host_set(0x10u, (uint8_t)(k + 1u), gap);
+		firmware(at + 8000u, 5000u, true);
+		lost += taken != 12u || dropped != 0u || now_in[0x10] != 12u;
+		firmware(at + 150000u, 5000u, true);
+		kept += mem[DDC_DBG_CH_SEL_REG] != DDC_DBG_CH_SEL_CH_SEL_DDC1;
+	}
+	aux = false;
+	byte_us = BYTE_US;
+	EXPECT(lost == 0u, "%u of %u runs lost a message of the host behind AUX", lost, RUNS);
+	EXPECT(kept == 0u, "%u runs kept the channel from the other host", kept);
+}
+#else
+#define aux_host() ((void)0)
+#endif
+
 #if HDMI2_IMAGE
 /* one Set of the host at the second connector, whole, if the slave goes there */
 static bool far_set(void)
@@ -470,6 +533,7 @@ int main(void)
 	news();
 	nothing_lost();
 	last_one_wins();
+	aux_host();
 	stale_stop();
 	no_message();
 	return expect_summary("dbgslave_ci");

@@ -143,8 +143,11 @@ struct mode_decision {
 /* policy_in.store */
 #define POLICY_STORE_NONE 0u /* not proven, or no memory: the line buffer alone */
 #define POLICY_STORE_ON   1u /* proven, the input keeps its frame rate */
-#define POLICY_STORE_VARY 2u /* proven, the input may change its V blank (design:vrr) */
-#define POLICY_STORE_TURN 3u /* proven, but no bars above and below: a turned picture */
+/* bits on top of POLICY_STORE_ON: the input may change its V blank (design:vrr) */
+#define POLICY_STORE_VARY 4u
+#define POLICY_STORE_TURN 8u /* and the picture is turned by 180 degrees */
+/* proven, but no bars above and below; its V blank is chosen as with POLICY_STORE_VARY */
+#define POLICY_STORE_FLAT 6u
 
 /* mode_policy_step: the decision needs another step (no E_* code has this value) */
 #define POLICY_MORE 0xFFu

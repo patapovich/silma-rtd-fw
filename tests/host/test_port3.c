@@ -88,6 +88,7 @@ VERB(mac_field_clear, hdmirx_mac_field_clear())
 VERB(mac_field_toggled, c->r = hdmirx_mac_field_toggled())
 VERB(mac_avi, c->r = hdmirx_mac_avi(c->out))
 VERB(mac_avi_repeat, c->r = hdmirx_mac_avi_repeat())
+VERB(mac_avi_none, hdmirx_mac_avi_none(c->out))
 VERB(mac_colour_depth, c->r = hdmirx_mac_colour_depth())
 VERB(mac_video_out, hdmirx_mac_video_out(c->a & 1u))
 VERB(mac_porch_ycc, hdmirx_mac_porch_ycc())
@@ -117,7 +118,7 @@ static const struct {
 } verbs[] = {
 	V(mac_init), V(mac_input_restart), V(mac_lane_count), V(mac_detect_restart),
 	V(mac_irq_ack), V(mac_signal), V(mac_hdmi_flag), V(mac_sync_seen), V(mac_field_clear),
-	V(mac_field_toggled), V(mac_avi), V(mac_avi_repeat), V(mac_colour_depth),
+	V(mac_field_toggled), V(mac_avi), V(mac_avi_repeat), V(mac_avi_none), V(mac_colour_depth),
 	V(mac_video_out), V(mac_porch_ycc), V(mac_de_only), V(mac_sync_invert),
 	V(mac_sync_signs), V(mac_packet_watch), V(mac_ced_start), V(mac_ced_rearm),
 	V(mac_ced_stop), V(mac_ced_flags), V(mac_bed_start), V(mac_bed_errors),

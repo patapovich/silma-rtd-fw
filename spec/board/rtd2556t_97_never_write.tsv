@@ -5,8 +5,8 @@ R1.PIN.DDC1_SDA	P10:0x100B	0xFF	none (never written)	never written by Silma	as P
 R1.WP	MCU:0xFE19	0x01	0x01 by flash_open; 0x00 by flash_close	1 only inside the write window of the flash engine, back to 0 on every path (FL.WINDOW)	P7.1 is the flash's /WP: low, the flash's status register takes no write	static
 R1.WP.PIN	P10:0x1029	0xFF	0x01 by flash_open; 0x00 by flash_close	push-pull only inside the write window, else an input as a reset leaves it	as R1.WP; let go, the board holds the pin low	static
 VBUS	-	-	not on this board	-	P3.7 has no known job here; rule PORT.BITS refuses every write to it	-
-GA.SUPPLY	MCU:0xFE20	0x01	0x01 by pwr_group_up	only 0x01, by pwr_group_up	P8.0 = 1 is the supply of the chip's power group A; nothing takes it away again but a reset	static
-GA.SUPPLY.PIN	P10:0x1030	0xFF	0x01 by pwr_group_up	only 0x01 (push-pull), by pwr_group_up	as GA.SUPPLY	static
+GA.SUPPLY	MCU:0xFE20	0x01	0x01 by pwr_group_up and pwr_group_supply; 0x00 by pwr_group_down	0x00 only in power saving: the panel off and held off, the display clock, the frame memory and the clocks from the M2PLL stopped, the group isolated (spec/power/power.md P11)	P8.0 = 1 is the supply of the chip's power group A; the panel's two pins let go without it, which is off for both	static
+GA.SUPPLY.PIN	P10:0x1030	0xFF	0x01 by pwr_group_up and pwr_group_supply	only 0x01 (push-pull)	as GA.SUPPLY	static
 PANEL	MCU:0xFE12	0x01	0x01; 0x00 by pnl_vcc_on	0x00 only from state OFF of the panel service	P6.2 = 0 switches the panel's supply on: one writer, which has the panel's times (build/board/rtd2556t_97/panel_profile.c). A reset makes the pin an input and the supply goes off	static
 BL	MCU:0xFE14	0x01	0x01; 0x00 by pnl_bl_on	0x00 only at the end of the panel service's check window: video in sync for 200 ms, the brightness PWM on P6.5	P6.4 = 0 switches the backlight on: one writer, as on the first board (M1A.BL.ON)	static
 BL.PIN	P10:0x1024	0xFF	0x02	only 0x02 (open drain)	P6.4 is never driven high: what pulls it up is not known	static

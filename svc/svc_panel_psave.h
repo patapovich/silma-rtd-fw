@@ -23,4 +23,15 @@ void pnl_psave_run(uint8_t ev) BANKED;
  */
 bool pnl_psave_held(void) BANKED;
 
+#if CHIP_SLEEP_DISPLAY
+/**
+ * pnl_group_gone() - display group A goes off now (spec/power/power.md P11)
+ *
+ * The gates of the group down and everything that stood in it forgotten: the wake runs the whole
+ * bring-up of a start again. Nothing when it is gone already. Context: main context only
+ * (svc/svc_hdmi.c, right before chip_pwr_down()).
+ */
+void pnl_group_gone(void) BANKED;
+#endif
+
 #endif

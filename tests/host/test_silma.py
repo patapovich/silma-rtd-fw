@@ -96,7 +96,7 @@ def make_tree(d):
     write(os.path.join(d, 'bin', 'make'), '#!/bin/sh\necho "make $*${MAKEFLAGS:+ MAKEFLAGS}${SILMA_BOARD:+ SILMA_BOARD}"\n'
           'echo "SDCC_BIN=~${SDCC_BIN#"$HOME"} SILMA_STYLE_GATE=$SILMA_STYLE_GATE"\n'
           '[ ! -e broken ] || { echo "a gate failed"; exit 2; }\n'
-          'b=${1#BOARD=}; p=${2#PANEL=}; v=$b\ncase "$*" in *DP=1*) v=$v-dp;; esac\ncase "$*" in *BACKLIGHT=hw-pwm*) v=$v-hw-pwm;; esac\n'
+          'b=${1#BOARD=}; p=${2#PANEL=}; v=$b\n! grep -q "^usb-c *=" "hw/boards/$b.conf" || v=$v-dp\ncase "$*" in *BACKLIGHT=hw-pwm*) v=$v-hw-pwm;; esac\n'
           'grep -q "^$b + $p " hw/tested.conf || v=$v-$p\ncase "$*" in *ACCEPT_ID=*) v=$v-id-${*##*ACCEPT_ID=};; esac\n'
           '[ -e empty ] || { mkdir -p build/$v/out; : > build/$v/out/silma-$v-1mb.bin; }\n[ ! -e other ] || p=other_panel\n'
           'mkdir -p build/$v/out; echo "{\\"flash\\": {\\"board\\": \\"$b\\"}, \\"panel\\": \\"$p\\"}" > build/$v/out/manifest.json\n')
@@ -137,7 +137,7 @@ def screens():
         run('no command of that name', 'biuld')
         run('list', 'list')
         run('no silma.conf yet', 'check')
-        run('setup, every question asked for help', 'setup', answers='?\n1\n?\n1\n\n\n', show='silma.conf')
+        run('setup, every question asked for help', 'setup', answers='?\n1\n?\n1\n\n', show='silma.conf')
         run('setup, a board that has no image and one that is not there', 'setup', answers='2\nrtd2556t_97\n0\n')
         run('setup, a panel that is not there', 'setup', answers='PCB800869\n097L1JY12A\n0\n')
         run('setup, the answers end', 'setup', answers='1\n')
@@ -149,7 +149,7 @@ def screens():
         run('check one name', 'check', 'pcb800869')
         run('check a file', 'check', 'hw/boards/rtd2556t_97.conf')
         run('build', 'build', show='build/silma-build.log')
-        run('setup with the rare choices', 'setup', '--all', answers='\n\n90\nyes\ny\ny\nn\n', show='silma.conf')
+        run('setup with the rare choices', 'setup', '--all', answers='\n\n90\ny\ny\nn\n', show='silma.conf')
         run('check them', 'check')
         run('build with other choices', 'build', show='build/silma-build.log')
         write(os.path.join(d, 'broken'), '')
@@ -170,6 +170,7 @@ def screens():
         run('wrong lines', 'build')
         conf('Board = PCB800869\nPanel = "%s"\nRotation = 90\nUSB-C = NO\n' % PANEL_LABEL)
         run('capitals and quotes', 'show')
+        run('an old line that asks for no USB-C input', 'check')
         conf('bord = pcb800869\npanel = lp097qx1\n')
         run('a misspelt board line', 'check')
         conf('board = pcb800869\npanel = 097l1jy12a\nuntested = yes\n')
@@ -209,7 +210,7 @@ def screens():
         run('accept another panel id', 'check')
         run('show it', 'show')
         run('build it with the id', 'build', show='build/silma-build.log')
-        run('setup keeps the id of the same panel', 'setup', answers='\n\n\n\n', show='silma.conf')
+        run('setup keeps the id of the same panel', 'setup', answers='\n\n\n', show='silma.conf')
         conf(own % 'XMP0133')
         run('an id that is none', 'check')
         conf(own % OWN_ID)
@@ -219,7 +220,7 @@ def screens():
         write(os.path.join(d, PANEL), put(FHD, ids='not read yet'))
         run('a panel file without an id', 'check')
         write(os.path.join(d, PANEL), FHD)
-        run('setup with another panel drops the id', 'setup', answers='pcb800869\nlp097qx1\n\n\n', show='silma.conf')
+        run('setup with another panel drops the id', 'setup', answers='pcb800869\nlp097qx1\n\n', show='silma.conf')
         conf('board = example_board\npanel = example_fhd_133\n')
         write(os.path.join(d, 'hw/panels/example_5v_116.conf'), V5)
         run('another voltage', 'check', 'example_board', 'example_5v_116')
@@ -312,12 +313,12 @@ def device_screens():
             run('restore without a copy', 'restore')
             write(os.path.join(d, 'silma.conf'), 'board = pcb800869\npanel = lp097qx1\n')
             run('install without an image', 'install')
-            image = T.image(os.path.join(d, 'build/pcb800869/out'), panel='lp097qx1')
+            image = T.image(os.path.join(d, 'build/pcb800869-dp/out'), panel='lp097qx1')
             run('install an image that ./silma build did not make', 'install')
             hw = front.load_hw()
             m = front.making(hw.boards['pcb800869'], hw.panels['lp097qx1'], front.load_user())
             made = front.made_from(m, hw.boards['pcb800869'], hw.panels['lp097qx1'])
-            write(os.path.join(d, 'build/pcb800869', front.MADE), front.json.dumps(made))
+            write(os.path.join(d, 'build/pcb800869-dp', front.MADE), front.json.dumps(made))
             with open(os.path.join(d, 'hw/panels/lp097qx1.conf'), 'a', encoding='utf-8') as f:
                 f.write('# a note\n')
             run('install after a change of a file', 'install')
@@ -356,7 +357,7 @@ def device_screens():
             dev[0] = Keys.Keeper(came, T.recorded('picture'))
             tool = '-%05X-%05X' % (0x15A59, T.KEYS)
             os.symlink(Keys.mover('pcb800869', 0x15A59, T.KEYS), os.path.join(d, 'build', 'keymove-pcb800869' + tool))
-            run('install over the firmware the board came with', 'install', 'build/pcb800869/out', '--copies', 'came', answers='write\n')
+            run('install over the firmware the board came with', 'install', 'build/pcb800869-dp/out', '--copies', 'came', answers='write\n')
             check('its keys are at the place of Silma', dev[0].flash[T.KEYS:T.KEYS + T.SECTOR] == Keys.ALONE)
             copy = [os.path.basename(path) for path, _ in T.K.listed(os.path.join(d, 'came'))]
             run('restore of that firmware', 'restore', copy[0], '--copies', 'came', answers='write\n')

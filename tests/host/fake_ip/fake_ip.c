@@ -193,6 +193,13 @@ void chip_pwr_down(uint8_t group)
 	rec(__func__, group, 0);
 }
 
+#if HDMI2_IMAGE
+void chip_pwr_again(void)
+{
+	rec(__func__, 0, 0);
+}
+#endif
+
 bool chip_pwr_is_up(uint8_t group)
 {
 	return rec(__func__, group, 0) != 0;
@@ -379,6 +386,12 @@ uint8_t hdmirx_mac_avi_repeat(void)
 		return HDMIRX_AVI_NO_BYTE;
 	fake_avi_fill(pb5);
 	return pb5[HDMIRX_AVI_BYTES - 1u];
+}
+
+void hdmirx_mac_avi_none(uint8_t XDATA *pb5)
+{
+	(void)rec(__func__, 0, 0);
+	memset(pb5, 0, HDMIRX_AVI_BYTES);
 }
 
 uint8_t hdmirx_mac_colour_depth(void)

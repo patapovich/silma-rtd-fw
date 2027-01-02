@@ -48,6 +48,7 @@
 #define hdmirx_mac_field_toggled  hdmirx3_mac_field_toggled
 #define hdmirx_mac_avi            hdmirx3_mac_avi
 #define hdmirx_mac_avi_repeat     hdmirx3_mac_avi_repeat
+#define hdmirx_mac_avi_none       hdmirx3_mac_avi_none
 #define hdmirx_mac_colour_depth   hdmirx3_mac_colour_depth
 #define hdmirx_mac_video_out      hdmirx3_mac_video_out
 #define hdmirx_mac_porch_ycc      hdmirx3_mac_porch_ycc

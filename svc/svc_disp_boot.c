@@ -50,6 +50,20 @@ static void clock_go(uint32_t khz)
 	boot.t = k_now16();
 }
 
+#if CHIP_SLEEP_DISPLAY
+/* a wake: the clock of before the sleep, its fine tune too: a held plan may be shown */
+static bool clock_again(void)
+{
+	if (!svc_stream.beside)
+		return false;
+	boot.wait = dpll_again();
+	boot.t = k_now16();
+	return boot.wait != 0u;
+}
+#else
+#define clock_again() false
+#endif
+
 /* a plan's clock on the way is dropped: its timing is gone too (EV_DISP_BOOT_TIMING) */
 void disp_boot_clock(void) BANKED
 {
@@ -57,6 +71,8 @@ void disp_boot_clock(void) BANKED
 	boot.err = E_OK;
 	boot.job = CLOCK_BOOT;
 	gate_dclk(false);
+	if (clock_again())
+		return;
 	dpll_power(false);
 	dpll_power(true);
 	clock_go(panel_dclk_khz());

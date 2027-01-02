@@ -124,6 +124,11 @@ bool hdmirx3_mac_avi(uint8_t XDATA *pb5) BANKED;
  */
 uint8_t hdmirx3_mac_avi_repeat(void) BANKED;
 /**
+ * hdmirx3_mac_avi_none() - hdmirx_mac_avi_none() for port D3
+ * @pb5: as there
+ */
+void hdmirx3_mac_avi_none(uint8_t XDATA *pb5) BANKED;
+/**
  * hdmirx3_mac_colour_depth() - hdmirx_mac_colour_depth() for port D3
  */
 uint8_t hdmirx3_mac_colour_depth(void) BANKED;

@@ -30,8 +30,7 @@
 #define AGAIN_HALF_US  105u  /* the second adaptation's */
 #define SETTLE_US      30u   /* 28 there */
 #define CRC_US         140u  /* before the first CRC read: 27 there */
-#define DESKEW_US      1000u /* with DESKEW_N the 3 ms of the wider deskew */
-#define DESKEW_N       3u    /* see DESKEW_US */
+#define DEC_US         10u   /* a dead lane has a bad symbol in it */
 /* reads of the pattern CRC that must all be good */
 #define CRC_N_HBR2 30u /* 32 there */
 #define CRC_N      6u  /* 7 there */
@@ -39,6 +38,8 @@
 #define POLL_US 5u
 #define CAL_N   20u /* offset calibration: 100 us; 84 us there */
 #define COUNT_N 60u /* clock count: 300 us; 220 us there */
+/* alignment flag after its clear: 80 us; an idle link at 1.62 Gbit/s has a control symbol in 51 */
+#define ALIGN_N 16u /* see above */
 
 /* clock count windows: pattern 1, and pattern 2 / 3 with the other clock */
 #define CYCLE_CR 1u
@@ -64,6 +65,7 @@ static struct {
 	uint8_t lanes;                /* active logical lanes: 0 to lanes - 1 */
 	uint8_t rate;                 /* the link rate code */
 	uint8_t n;                    /* loop counts */
+	uint8_t fresh;                /* not seen aligned since the deskew was started */
 	uint8_t band;                 /* band correction: the band the lane found */
 	uint16_t c1;                  /* its count there */
 	uint16_t step;                /* counts per band */
@@ -328,6 +330,7 @@ static void deskew_start(void)
 	reg_fwr(DPRX_DESKEW_DESKEW_2LCLK_EN, FIELD_OFF);
 	reg_fwr(DPRX_DESKEW_INTRA_DESKEW_EN, FIELD_OFF);
 	reg_fwr(DPRX_DESKEW_INTRA_DESKEW_EN, FIELD_ON);
+	ln.fresh = 1u;
 }
 
 void dp_lane_again(void)
@@ -404,14 +407,26 @@ uint8_t dp_lane_eq_ok(void)
 	return logical(crc_check());
 }
 
-bool dp_lane_aligned(void)
+/* the decode error flags of every lane cleared (write 1) */
+#define DEC_CLEAR                                                                        \
+	(DPRX_LANE_POL_DEC_10B8B_ERR_LN0_CLEAR | DPRX_LANE_POL_DEC_10B8B_ERR_LN1_CLEAR | \
+	 DPRX_LANE_POL_DEC_10B8B_ERR_LN2_CLEAR | DPRX_LANE_POL_DEC_10B8B_ERR_LN3_CLEAR)
+
+bool dp_lane_alive(void)
 {
-	if (reg_ftest(DPRX_DESKEW_LANE_ALIGN) != 0u)
-		return true;
-	if (reg_ftest(DPRX_DESKEW_DESKEW_2LCLK_EN) != 0u)
-		return false;
-	reg_fwr(DPRX_DESKEW_DESKEW_2LCLK_EN, FIELD_ON);
-	for (ln.n = DESKEW_N; ln.n != 0u; ln.n--)
-		wait_long(DESKEW_US);
-	return reg_ftest(DPRX_DESKEW_LANE_ALIGN) != 0u;
+	reg_clear(DPRX_DESKEW_LANE_ALIGN);
+	ln.n = ALIGN_N;
+	while (reg_ftest(DPRX_DESKEW_LANE_ALIGN) == 0u) {
+		if (--ln.n == 0u) {
+			if (ln.fresh != 0u)
+				reg_fwr(DPRX_DESKEW_DESKEW_2LCLK_EN, FIELD_ON);
+			return false;
+		}
+		hal_delay_us(POLL_US);
+	}
+	ln.fresh = 0u;
+	/* a single lane is aligned with noise too: its symbols tell */
+	reg_wr(DPRX_LANE_POL_REG, reg_rd(DPRX_LANE_POL_REG) | DEC_CLEAR); /* keeps the P / N swap */
+	hal_delay_us(DEC_US);
+	return (reg_rd(DPRX_LANE_POL_REG) & ln.act) == 0u;
 }

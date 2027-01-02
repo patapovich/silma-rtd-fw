@@ -108,14 +108,6 @@ def ask_word(question, word, indent=0):
     return ask(' ' * indent + 'Type  %s  to go on (anything else stops here): ' % word).lower() == word
 
 
-def ask_yes_no(prompt, default, indent=3):
-    while True:
-        a = ask(' ' * indent + '%s [%s]: ' % (prompt, default), default).lower()
-        if a in ('yes', 'y', 'no', 'n'):
-            return 'yes' if a[0] == 'y' else 'no'
-        say('Type yes or no.', indent)
-
-
 def block(text, indent=0):
     """a text that is laid out by hand: printed line by line, never wrapped again"""
     for line in text.split('\n'):
@@ -440,8 +432,6 @@ def cmd_show(args):
     say('chip      %s   (follows from the board; it is the text on the largest chip)' % chip.get('chip', 'name'), 2)
     say('panel     %s = %s' % (p.name, pname(p)), 2)
     say('rotation  %s' % u.get('', 'rotation', '0'), 2)
-    if 'usb-c' in b.sections.get('inputs', {}):
-        say('usb-c     %s' % u.get('', 'usb-c', 'no'), 2)
     if u.get('', 'panel supply'):
         say('panel supply = %s   (what you measured at the panel connector of your board)' % u.get('', 'panel supply'), 2, 4)
     if u.get('', 'untested'):
@@ -632,14 +622,7 @@ def cmd_setup(args):
         if rot in ('0', '90', '180', '270'):
             break
         say('Type 0, 90, 180 or 270.', 3)
-    usbc = None
     n = 4
-    if 'usb-c' in b.sections.get('inputs', {}):
-        print()
-        st = b.get('inputs', 'usb-c')
-        say('%d. Do you want the USB-C input as well as HDMI?%s' % (n, '' if st == 'works' else ' On this board it is still in test.'))
-        n += 1
-        usbc = ask_yes_no('yes or no', oldv('usb-c', 'no'))
     opts = {}
     for sec, keys in b.sections.items():
         if not sec.startswith('option '):
@@ -666,8 +649,6 @@ def cmd_setup(args):
     if supply:
         lines.append('panel supply = %-*s # measured at the panel connector' % (width, supply))
     lines.append('rotation = %s' % rot)
-    if usbc is not None:
-        lines.append('usb-c    = %s' % usbc)
     if untested:
         lines.append('untested = %-*s # nobody has run this pair before' % (width, 'yes'))
     if oldv('accept panel id') and old_name('panel') == p.name:         # the id of a version of this panel: another panel has others
@@ -707,9 +688,10 @@ Making = collections.namedtuple('Making', 'goal folder out image')
 
 def making(b, p, u):
     """how make is asked for the image of a pair with the choices of silma.conf, and where it puts it"""
-    usbc, more = u.get('', 'usb-c') == 'yes', F.accepted(p, u).replace(' ', '')
+    usbc, more = 'usb-c' in b.sections.get('inputs', {}), F.accepted(p, u).replace(' ', '')      # one image: every input the board has
     wire = F.options(b, u).get(F.dimming_option(b), ('no',))[0] == 'yes'
-    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name] + (['DP=1'] if usbc else []) + (['BACKLIGHT=hw-pwm'] if wire else []) + (
+    # the flash layout without the updater until a board has taken the other one from `./silma install` (docs/guide/install.md)
+    goal = ['make', 'BOARD=' + b.name, 'PANEL=' + p.name, 'LAYOUT=l0'] + (['BACKLIGHT=hw-pwm'] if wire else []) + (
         ['ACCEPT_ID=' + more] if more else [])
     # the folder of the build: a pair that is not the board's own one has the panel in its name (VARIANT in the Makefile)
     variant = b.name + ('-dp' if usbc else '') + ('-hw-pwm' if wire else '') + ('' if p.name == target.own_panel(ROOT, b.name) else '-' + p.name) + (

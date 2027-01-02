@@ -138,7 +138,7 @@ uint16_t hdmirx_clkdet_count(void) BANKED
 	return (uint16_t)((uint16_t)hi << 8) | reg_rd(HDMIRX_DET_COUNT_L_REG);
 }
 
-#ifndef HDMIRX_PORT3_COPY /* no lock on the chip with port D3 counts the VCO of the CDR */
+#if CHIP_RX_VCO_STEP
 /**
  * hdmirx_clkdet_vco_begin() - count the CDR VCO instead of the TMDS clock
  *

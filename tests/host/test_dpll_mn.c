@@ -8,7 +8,8 @@
  * the clock those registers give, in doubles, within one step of the offset. The plan of the first
  * image (loader/first_dplan.c), which drove the panel, has to come out the same.
  *
- * ip/dpll/dpll_mn.c is included here with REG8() redirected to reg_mem[].
+ * ip/dpll/dpll_mn.c is included here with REG8() redirected to reg_mem[], past stop_look(): the
+ * multiplier, dividers and loop may change only while the PLL is down.
  */
 #include <math.h>
 #include <stdlib.h>
@@ -19,7 +20,16 @@
 static uint8_t reg_mem[0x10000];
 
 #undef REG8
-#define REG8(a) (reg_mem[(uint16_t)(a)])
+#define REG8(a) (*reg_at((uint16_t)(a)))
+
+static void stop_look(void);
+
+/* each access looks first at what the one before it left in the registers */
+static uint8_t *reg_at(uint16_t a)
+{
+	stop_look();
+	return &reg_mem[a];
+}
 
 #include "ip/dpll/dpll_mn.c"
 #include "loader/first_dplan.c"
@@ -44,6 +54,28 @@ static const struct {
 };
 
 static const uint8_t waits[] = { 30u, 8u, 2u, 75u, STEP_DONE };
+
+static const uint16_t stop_regs[] = { DTG_DPLL_M_REG, DTG_DPLL_N_REG, DTG_DPLL_DIV_REG,
+				      DTG_DPLL_LOOP_REG };
+static uint8_t stop_was[ARRAY_SIZE(stop_regs)];
+static bool stop_on;
+static unsigned int stop_div; /* changes of the divider seen */
+
+/* one access changes one register, so the power bit is still that of the change */
+static void stop_look(void)
+{
+	uint8_t i;
+
+	for (i = 0u; i < ARRAY_SIZE(stop_regs); i++) {
+		if (stop_on && reg_mem[stop_regs[i]] != stop_was[i]) {
+			EXPECT((reg_mem[DTG_DPLL_PWR_REG] & DTG_DPLL_PWR_PWDN_MASK) ==
+				       DTG_DPLL_PWR_PWDN_DOWN,
+			       "%04X changed with the PLL running", stop_regs[i]);
+			stop_div += stop_regs[i] == DTG_DPLL_DIV_REG;
+		}
+		stop_was[i] = reg_mem[stop_regs[i]];
+	}
+}
 
 static uint16_t reg_offset(void)
 {
@@ -228,6 +260,48 @@ static void check_in_place(void)
 	}
 }
 
+/* from every clock to every other one: the PLL stands while its divider changes, both ways */
+static void check_stopped(void)
+{
+	static const uint32_t khz[] = { 300000, 211968, 205343, 150000, 142000,
+					141999, 102671, 71000,  70999,  36000 };
+	uint8_t from;
+	uint8_t to;
+
+	for (from = 0u; from < ARRAY_SIZE(khz); from++) {
+		for (to = 0u; to < ARRAY_SIZE(khz); to++) {
+			boot();
+			EXPECT(set(khz[from]) == STEP_DONE, "%lu kHz", (unsigned long)khz[from]);
+			stop_look();
+			stop_on = true;
+			EXPECT(set(khz[to]) == STEP_DONE, "%lu kHz", (unsigned long)khz[to]);
+			stop_look();
+			stop_on = false;
+		}
+	}
+	EXPECT(stop_div > 0u, "%s", "no divider step in it");
+}
+
+/* the supply went and came: the same registers again, the trim too, in the steps of a start */
+static void check_again(void)
+{
+	double hz;
+	uint8_t i;
+
+	boot();
+	EXPECT(dpll_again() == 0u, "%s", "again: no clock was set");
+	set(KHZ_PANEL);
+	dpll_trim(-37);
+	hz = reg_hz();
+	memset(reg_mem, 0, sizeof(reg_mem));
+	EXPECT(dpll_again() == waits[0], "%s", "again: the first wait");
+	EXPECT(dpll_code() == 0u, "%s", "again: no clock on the way");
+	for (i = 1u; i < ARRAY_SIZE(waits); i++)
+		EXPECT(dpll_set_khz_step(1u) == waits[i], "again: step %u", i);
+	EXPECT(reg_hz() == hz, "again: %f Hz, not %f", reg_hz(), hz);
+	EXPECT(dpll_is_on() && dpll_code() != 0u, "%s", "again: on");
+}
+
 int main(void)
 {
 	check_steps();
@@ -235,5 +309,7 @@ int main(void)
 	check_refused();
 	check_trim();
 	check_in_place();
+	check_stopped();
+	check_again();
 	return expect_summary("test_dpll_mn");
 }

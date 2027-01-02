@@ -43,6 +43,7 @@ uint8_t frame_mem_ready(void);
 uint8_t frame_mem_half(uint8_t which);
 void frame_mem_delay(uint8_t which, uint8_t steps);
 void frame_mem_load(uint8_t which);
+void frame_mem_hold(void);
 void frame_mem_clock_end(void);
 void frame_mem_put(uint8_t block);
 uint8_t frame_mem_get(uint8_t block);

@@ -161,3 +161,17 @@ void ddc_dp_edid(uint8_t vary) BANKED
 	reg_wr_byte(DDC_CH0_EDID_EN, DDC_CH0_EDID_EN_DBN_EN_ON | DDC_CH0_EDID_EN_DDC_EN_SERVED);
 	reg_wr_byte(DDC_CH0_EDID_IRQ, REG_FIELDS_OFF); /* release the NACK */
 }
+
+uint8_t ddc_dp_edid_seen(void) BANKED
+{
+	return reg_rd(DDC_CH0_EDID_IRQ_REG) & DDC_CH0_EDID_IRQ_RD_ST_MASK;
+}
+
+void ddc_dp_edid_forget(void) BANKED
+{
+	/* an EDID that failed its check keeps the NACK: the write below would end it */
+	if (reg_ftest(DDC_CH0_EDID_IRQ_FORCE_NACK) != 0u)
+		return;
+	/* write 1 to clear; every other bit 0, as ddc_dp_edid() leaves them */
+	reg_wr_byte(DDC_CH0_EDID_IRQ, DDC_CH0_EDID_IRQ_RD_ST_CLEAR);
+}

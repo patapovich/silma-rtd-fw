@@ -71,12 +71,15 @@ uint8_t dp_lane_cr_ok(void);
 uint8_t dp_lane_eq_ok(void);
 
 /**
- * dp_lane_aligned() - the lanes of a trained link are aligned to each other
+ * dp_lane_alive() - one look at the lanes of a trained link: they carry the source's symbols
  *
- * The first time they are not, the deskew is switched to its wider range and given 3 ms.
+ * The flags of the lanes only say what was since they were cleared, so they are cleared here: the
+ * alignment must come back at the next control symbol, and no lane may meet an invalid symbol in
+ * the next 10 us. The first time the alignment is missing after a training the deskew is switched
+ * to its wider range, for the next look. 30 us on a good link, 0.1 ms at most.
  *
- * Return: true while they are.
+ * Return: true when the look was good. One bad look may be a short burst of errors.
  */
-bool dp_lane_aligned(void);
+bool dp_lane_alive(void);
 
 #endif /* SILMA_IP_DP_LANE_H */

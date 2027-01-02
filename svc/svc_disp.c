@@ -50,6 +50,13 @@
 #define DISP_MON_MS 1000u
 /* a failed tune in HOLD is tried again after this long (return well inside B1b.5's 3 s) */
 #define DISP_RETRY_MS 500u
+/*
+ * the line buffer runs empty in the first frames behind a sleep that took its supply, set up right
+ * or not: one fault behind a set-up is no reason for that hold
+ */
+#ifndef DISP_COLD_TRIES
+#define DISP_COLD_TRIES CHIP_SLEEP_DISPLAY
+#endif
 /* a refused card that waits for the backlight looks for it this often */
 #define DISP_CARD_LOOK_MS 100u
 /*
@@ -100,6 +107,16 @@ static void disp_hold_black(void)
  * written, nor wait for one that is read faster (POLICY_OWN_BARS)
  */
 #define DISP_LINES() (disp.dec.own_rate != 0u && disp.dec.own_rate <= POLICY_OWN_BARS)
+/* one of both */
+#define DISP_RATED() (disp.dec.own_rate != 0u)
+/* the plan goes through the memory, or wants to */
+#define DISP_STORED() \
+	(disp.dec.own_rate != 0u || scaler_store != 0u || disp.in.field != SVC_FIELD_NONE)
+#define DISP_MEM_RETURNS() svc_mem_returns()
+/* it was planned with the memory, which did not come back as it was: another plan */
+#define DISP_MEM_GONE() \
+	(DISP_STORED() && disp.pol_in.store != POLICY_STORE_NONE && svc_mem_state != MEM_READY)
+#define DISP_MEM_MS 2u /* from one look at its proof to the next */
 /* such a plan with bars above and below: its display frame starts at a place of its own */
 #define DISP_BARS() (DISP_LINES() && disp.dec.win_h < disp.geom.height)
 /* the display V total and the input's, or the heights that stand for them */
@@ -117,19 +134,30 @@ static uint8_t XDATA disp_store_misses; /* entries into the memory in a row that
 /* what the policy may show out of the memory: POLICY_STORE_* */
 static uint8_t disp_mem_look(void)
 {
+	uint8_t may = POLICY_STORE_ON;
+
 	if (svc_mem_state != MEM_READY)
 		return POLICY_STORE_NONE;
-	if (scaler_store == SCALER_STORE_TURN || disp_store_misses == DISP_STORE_NO_BARS)
-		return POLICY_STORE_TURN;
-	return svc_vrr_open() != 0u ? POLICY_STORE_VARY : POLICY_STORE_ON;
+	if (disp_store_misses == DISP_STORE_NO_BARS)
+		return POLICY_STORE_FLAT;
+	if (scaler_store == SCALER_STORE_TURN)
+		may |= POLICY_STORE_TURN;
+	if (svc_vrr_open() != 0u)
+		may |= POLICY_STORE_VARY;
+	return may;
 }
 #else
 #define DISP_OWN()          0
 #define DISP_LINES()        0
+#define DISP_RATED()        0
 #define DISP_BARS()         0
 #define DISP_VARY_CAP()     (disp.dec.cap_h)
 #define DISP_VARY_WIN()     (disp.dec.win_h)
 #define DISP_MEM_STARTING() 0
+#define DISP_STORED()       0
+#define DISP_MEM_RETURNS()  0
+#define DISP_MEM_GONE()     0
+#define DISP_MEM_MS         0u
 #define DISP_IN_DEEP()      SVC_IN_DEEP(disp.in)
 #define DISP_MEM_LOOK()     ((void)0)
 #define DISP_STORE_FRESH()  ((void)0)
@@ -690,6 +718,9 @@ static uint8_t disp_scaler_setup(void)
 		disp.sync_clocks = 0u;
 	disp_timing();
 	disp.setup_stale = false;
+	/* the faults of a plan with a rate of its own do not count there (disp_wait_faults()) */
+	if (DISP_COLD_TRIES != 0u && disp.tries == 0u && !DISP_RATED())
+		disp.tries = DISP_COLD_TRIES;
 	return err;
 }
 
@@ -745,7 +776,9 @@ static void disp_clock_run(void)
 	if (end == CLOCK_BOOT) {
 		scaler_stages_off(); /* the display side has its clock for the first time */
 		scaler_background_colour(DISP_BOOT_BG, DISP_BOOT_BG, DISP_BOOT_BG);
-		k_post(SVC_PANEL, EV_STEP);
+		if (!svc_stream.beside)
+			k_post(SVC_PANEL, EV_STEP);
+		svc_stream.beside = false;
 		return;
 	}
 	disp_hr_dpll(dpll_code());
@@ -783,7 +816,8 @@ static void disp_show(void)
 	scaler_free_run_total(disp.plan.fr_dv_active);
 	svc_disp_pic_show(); /* range, sharpness, contrast, dither: before the watchdog is armed */
 	scaler_watchdog_arm();
-	scaler_double_buffer(true);
+	/* on already, by the line above: the ready bit lets the chip take the conversions */
+	scaler_double_buffer_ready(true);
 	/* a source still in AV mute stays black after a park or tune (svc_in.avmute) */
 	scaler_background(svc_in.avmute);
 	disp.tries = 0u;
@@ -813,14 +847,23 @@ static uint8_t disp_store_in(void)
 		disp_store_misses = 0u; /* it is there, and clean */
 		return 0u;
 	}
+	/* a search after a sleep: svc_mem_pass() asks for a new plan at its end */
+	if (svc_mem_state != MEM_READY)
+		return 0u;
 	/* an interlaced picture that was not clean there so many times stays in the line buffer */
 	if (disp_store_misses >= DISP_STORE_MISSES)
 		return 0u;
 	/* before the entry: the display side reads ahead there */
-	if (DISP_BARS()) /* never turned (POLICY_STORE_TURN) */
+	if (!DISP_BARS()) {
+		if (scaler_store == SCALER_STORE_TURN)
+			in = disp_turn_delay();
+	} else if (scaler_store == SCALER_STORE_TURN) {
+		/* placed too (disp_bars_sync()), and its reading waits for the window */
+		scaler_store_read_from(disp.plan.disp_v_start);
+		in = 1u;
+	} else {
 		in = SCALER_STORE_PLACED;
-	else if (scaler_store == SCALER_STORE_TURN)
-		in = disp_turn_delay();
+	}
 	in = scaler_store_in(in);
 	if (in == 0u && scaler_store == SCALER_STORE_TURN)
 		(void)scaler_sync_delay(disp.sync_clocks);
@@ -917,7 +960,9 @@ static void disp_tune_end(void)
 		disp_tune();
 	} else if (faults != SCALER_FAULT_NONE && disp.tries) {
 		disp.tries--;
-		disp_tune();
+		/* a picture on its way into the memory is judged there, behind the entry */
+		if (disp_store_in() == 0u)
+			disp_tune();
 	} else if (faults != SCALER_FAULT_NONE) {
 		disp_hold_retry(E_FIFO);
 	} else if (disp_store_in() == 0u) {
@@ -953,6 +998,15 @@ static void disp_retune(void)
 {
 	uint8_t err = E_OK;
 
+	if (DISP_STORED() && DISP_MEM_RETURNS()) { /* P11: the proof of the memory first */
+		disp_go(DS_HOLD, E_FIFO);
+		k_timer_start(TMR_DISP, DISP_MEM_MS);
+		return;
+	}
+	if (DISP_MEM_GONE()) {
+		disp_plan_begin();
+		return;
+	}
 	if (disp.setup_stale) {
 		disp_sync_calc();
 		err = disp_scaler_setup();
@@ -1324,15 +1378,19 @@ bool svc_disp_refused(void) BANKED
 bool svc_disp_undecided(void) BANKED
 {
 	/*
-	 * an interlaced picture that was planned before goes into the memory by a new plan only; a
-	 * picture with a border on all four sides may be one that a long V blank made small
+	 * an interlaced picture, or one that is to be turned, that was planned without the memory
+	 * goes into it by a new plan only; a picture with a border on all four sides may be one
+	 * that a long V blank made small
 	 */
 	if (disp.dec.win_h < panel.v_active && disp.dec.win_w < panel.h_active)
 		return true;
 	/* and one of another shape than the source's has none, but would out of the memory */
 	if (disp.dec.meas != 0u)
 		return true;
-	return disp.err == E_POLICY || disp.state == DS_PLAN || disp.in.field != SVC_FIELD_NONE;
+	if (disp.pol_in.store == POLICY_STORE_NONE &&
+	    (disp.in.field != SVC_FIELD_NONE || scaler_store != 0u))
+		return true;
+	return disp.err == E_POLICY || disp.state == DS_PLAN;
 }
 #endif
 

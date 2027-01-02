@@ -47,6 +47,8 @@ export SILMA_REUSE=0 SILMA_JOBS=1
 # the same for the unchanged tree and the cases: another value is another build configuration, so that a case could not
 # start from the unchanged tree's build
 export SILMA_STYLE_GATE=1
+# the faults go into the image without the USB-C input and the updater: each case builds in a third of the time, and a gate reads every image the same way
+export DP=0 LAYOUT=l0
 T=$'\t'
 pass=0; fail=0
 n=0; C=""; US=$'\x1f'

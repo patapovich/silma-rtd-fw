@@ -10,14 +10,18 @@
 #include "port/compiler.h"
 #include "lib/records.h" /* bool, E_* */
 #include "chip_cfg.h"
+#include "lib/hdmi2_image.h"
 
 /* power groups of chip_pwr_up_step() */
-#define CHIP_PWR_DISPLAY 0u /* group A (M1a: ip/pwr/pwr_group.c brings it up today) */
+#define CHIP_PWR_DISPLAY 0u /* group A: up by ip/pwr, down with CHIP_SLEEP_DISPLAY only */
 #define CHIP_PWR_HDMI_RX 1u /* the receiver's PHY and MAC groups, then its clock dividers */
 
 uint8_t chip_pwr_up_step(uint8_t group);
 uint8_t chip_pwr_error(void);
 void chip_pwr_down(uint8_t group);
+#if HDMI2_IMAGE
+void chip_pwr_again(void);
+#endif
 bool chip_pwr_is_up(uint8_t group);
 
 /* scaler interrupt routing: only the receiver sources reach INT0 (main, INT0 masked) */

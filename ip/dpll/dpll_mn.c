@@ -8,7 +8,8 @@
  * tests/host/test_dpll_mn.c compares the plans.
  *
  * Between its steps the PLL needs up to 75 ms, so dpll_set_khz_step() returns them as waits
- * (INTERFACES L6) and no pass of the main loop is held.
+ * (INTERFACES L6) and no pass of the main loop is held. The multiplier and the divider change only
+ * while the PLL is down, so their order makes no clock that is too fast.
  *
  * A clock that the running multiplier and divider reach with another offset is set in place, by the
  * offset alone: the clock never stops, so the panel keeps its frames. That is every picture of
@@ -141,6 +142,19 @@ static void pll_offset(void)
 	reg_upd(DTG_DPLL_APPLY_REG, DTG_DPLL_APPLY_READY_MASK, DTG_DPLL_APPLY_READY_ON);
 }
 
+/* the first step: the multiplier, the PLL down */
+static uint8_t pll_begin(void)
+{
+	reg_upd(DTG_DPLL_REF_REG, DTG_DPLL_REF_REF_SEL_MASK, DTG_DPLL_REF_REF_SEL_XTAL);
+	reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_DOWN);
+	reg_upd(DTG_DPLL_CAL_REG, DTG_DPLL_CAL_CAL_MASK, DTG_DPLL_CAL_CAL_MODE2_BYPASS);
+	reg_wr(DTG_DPLL_M_REG, pll.m);
+	reg_wr(DTG_DPLL_MN_HI_REG, DTG_DPLL_MN_HI_MN_HI_APPLY_BY_N);
+	pll.set = false;
+	pll.step = ST_RUN;
+	return PLL_M_MS;
+}
+
 /* down: at once. Up: nothing yet, the PLL starts with its multiplier in dpll_set_khz_step() */
 void dpll_power(bool on) BANKED
 {
@@ -174,14 +188,7 @@ uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 		}
 		pll_hz = khz * PLL_HZ_KHZ;
 		pll_plan();
-		pll.set = false;
-		reg_upd(DTG_DPLL_REF_REG, DTG_DPLL_REF_REF_SEL_MASK, DTG_DPLL_REF_REF_SEL_XTAL);
-		reg_upd(DTG_DPLL_PWR_REG, DTG_DPLL_PWR_PWDN_MASK, DTG_DPLL_PWR_PWDN_DOWN);
-		reg_upd(DTG_DPLL_CAL_REG, DTG_DPLL_CAL_CAL_MASK, DTG_DPLL_CAL_CAL_MODE2_BYPASS);
-		reg_wr(DTG_DPLL_M_REG, pll.m);
-		reg_wr(DTG_DPLL_MN_HI_REG, DTG_DPLL_MN_HI_MN_HI_APPLY_BY_N);
-		pll.step = ST_RUN;
-		return PLL_M_MS;
+		return pll_begin();
 	}
 	if (pll.step == ST_RUN) {
 		reg_wr(DTG_DPLL_N_REG, DTG_DPLL_N_O_DIV1 | DTG_DPLL_N_N_N2);
@@ -208,6 +215,16 @@ uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 	return STEP_DONE;
 }
 
+#if CHIP_SLEEP_DISPLAY
+uint8_t dpll_again(void) BANKED
+{
+	if (!pll.set)
+		return 0u;
+	reg_upd(DTG_DPLL_DDS_REG, DTG_DPLL_DDS_DDS_MASK, DTG_DPLL_DDS_DDS_OFF);
+	return pll_begin();
+}
+#endif
+
 void dpll_trim(int16_t steps) BANKED
 {
 	int16_t v = (int16_t)pll.offset - steps; /* a smaller offset is a faster clock */
@@ -219,8 +236,8 @@ void dpll_trim(int16_t steps) BANKED
 }
 
 /*
- * the PLL goes on in the power saving: it runs from the crystal, and dpll_wake has one
- * pass, not the 115 ms of a start
+ * nothing to do: the supply of the PLL goes with display group A (power.md P11), and as
+ * long as the group stays it runs from the crystal; dpll_again() starts it with the clock of before
  */
 void dpll_sleep(void) BANKED
 {

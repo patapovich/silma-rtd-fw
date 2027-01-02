@@ -19,6 +19,9 @@
 #include "tests/host/expect.h"
 #include "tests/host/fake_ip/fake_ip.h"
 
+#define VARY          (POLICY_STORE_ON | POLICY_STORE_VARY)
+#define TURNED        (POLICY_STORE_ON | POLICY_STORE_TURN)
+#define TURNED_VARY   (TURNED | POLICY_STORE_VARY)
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 
 uint8_t XDATA scaler_store;
@@ -29,6 +32,7 @@ static int entries, exits, in_memory;
 static uint32_t guard_len;
 static uint8_t guard_rate;
 static uint16_t read_top;    /* the picture's first line, as told to the scaler */
+static uint16_t read_from;   /* the same for a turned picture with bars, 0: never told */
 static uint8_t fields_plans; /* bit SCALER_SHOW_*: that way was planned */
 
 static int turns, too_large; /* entries of a turned picture; 1: it does not fit */
@@ -66,9 +70,17 @@ void scaler_fields_plan(uint8_t show, const struct scale_pass *up)
 	fields_plans |= (uint8_t)(1u << show);
 }
 
+void scaler_store_read_from(uint16_t top)
+{
+	EXPECT(!in_memory, "told behind the entry: too late");
+	read_from = top;
+}
+
 uint8_t scaler_store_out(void)
 {
 	uint8_t was = (uint8_t)in_memory;
+
+	read_from = 0u;
 
 	exits += in_memory != 0;
 	in_memory = 0;
@@ -552,9 +564,59 @@ static void check_turned(const struct mode *m, uint8_t aspect, uint16_t v)
 	       v, after);
 }
 
+/* the least room between writing and reading of a turned picture with bars, input lines */
+#define TURNED_BARS_ROOM 4.0
+/* the same for the end of its showing; it is read SCALER_STORE_BEFORE display lines sooner
+ */
+#define TURNED_BARS_SHOWN 1.0
+
+/*
+ * with bars: every line is read behind the end of its own frame's writing and before the one of the
+ * next frame, and the display side reads nothing before its start line. Input lines from the V sync
+ * of the frame that is shown, frames of @v lines; see check_bars_time()
+ */
+static void check_turned_bars(const struct mode *m, uint8_t aspect, uint16_t v)
+{
+	const struct fake_call *c = last("scaler_sync_delay", 0);
+	double delay = (c->arg[0] + 65536.0 * c->arg[1]) / m->ht;
+	double half = il != 0u ? 0.5 : 0.0;
+	double line = (m->vt + half) / svc_stream.s.v_total;
+	uint16_t top = last("scaler_display_act_at", 0)->arg[1];
+	uint16_t high = last("scaler_display_act", 0)->arg[1];
+	unsigned int lines = m->h < high ? m->h : high;
+	double each = (double)m->h / lines;
+	double step = line * high / lines;
+	double first = svc_in.w.v_start + 1.0;
+	uint16_t n = last("scaler_scaling", 0)->arg[0];
+	double behind =
+		delay + line * (read_from - (double)SCALER_STORE_BEFORE) - (first + m->h) - half;
+	double before = 1e9, room;
+	unsigned int i;
+
+	EXPECT(svc_disp_shown() && turns == 1 && upright == 0, "%s aspect %u: %d turned", m->id,
+	       aspect, turns);
+	EXPECT(read_from == top && turned_early == 1u, "%s aspect %u: read from %u of %u", m->id,
+	       aspect, read_from, top);
+	EXPECT((n * 3u + TURN_PITCH - 1u) / TURN_PITCH * TURN_PITCH * lines <= TURN_BYTES,
+	       "%s aspect %u: %u columns, no room", m->id, aspect, n);
+	EXPECT(delay >= 2.0 && delay <= m->vt - 2.0, "%s aspect %u: V sync at %.1f", m->id, aspect,
+	       delay);
+	for (i = 0u; i < lines; i++) {
+		room = v + first + i * each - (delay + line * top + (i + 1.0) * step) - half;
+		before = room < before ? room : before;
+	}
+	EXPECT(behind >= TURNED_BARS_ROOM && behind <= 12.0,
+	       "%s aspect %u: read %.1f lines behind its writing", m->id, aspect, behind);
+	EXPECT(before >= TURNED_BARS_SHOWN, "%s aspect %u: read %.1f lines before the next at %u",
+	       m->id, aspect, before, v);
+}
+
+static void slow_frames(unsigned int i);
+
 static void test_turned(void)
 {
 	unsigned int i;
+	unsigned int with_bars = 0u;
 	uint16_t fault;
 	uint8_t a;
 
@@ -564,18 +626,28 @@ static void test_turned(void)
 			fake_reset();
 			(void)svc_disp_aspect_set(a);
 			turns = 0;
+			upright = 0;
+			EXPECT(decide(&follows[i], a, TURNED) == E_OK, "%s", follows[i].id);
+			EXPECT(dec.meas == 0u, "%s aspect %u: bars", follows[i].id, a);
 			run(EV_START);
 			show(&follows[i]);
-			frames();
+			if (dec.own_rate == POLICY_OWN_BARS)
+				slow_frames(0u);
+			else
+				frames();
 			EXPECT(svc_disp_shown() && turns == 1 && in_memory,
 			       "%s aspect %u: %d entries", follows[i].id, a, turns);
-			EXPECT(decide(&follows[i], a, POLICY_STORE_TURN) == E_OK, "%s",
-			       follows[i].id);
-			EXPECT(dec.own_rate == 0u && dec.meas == 0u, "%s aspect %u: no bars turned",
+			if (dec.own_rate == POLICY_OWN_BARS) {
+				with_bars++;
+				check_turned_bars(&follows[i], a, follows[i].vt);
+				continue;
+			}
+			EXPECT(dec.own_rate == 0u && read_from == 0u, "%s aspect %u: no bars",
 			       follows[i].id, a);
 			check_turned(&follows[i], a, follows[i].vt);
 		}
 	}
+	EXPECT(with_bars >= 18u, "%u with bars", with_bars);
 	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
 	/* what does not fit stays, with the delay of the plan */
 	fake_reset();
@@ -656,7 +728,9 @@ static void turned_field(const struct mode *m, uint8_t aspect, uint16_t start)
 	fake_reset();
 	(void)svc_disp_aspect_set(aspect);
 	turns = 0;
+	upright = 0;
 	fields_plans = 0u;
+	EXPECT(decide_as(m, aspect, TURNED, 1u) == E_OK, "%s", m->id);
 	run(EV_START);
 	input(m);
 	svc_in.field = SVC_FIELD_MAC;
@@ -665,16 +739,25 @@ static void turned_field(const struct mode *m, uint8_t aspect, uint16_t start)
 	run(EV_IN_TIMING);
 	svc_stream.err = E_OK;
 	run(EV_PNL_STREAM_OK);
-	frames();
-	frames();
+	if (dec.own_rate == POLICY_OWN_BARS) {
+		slow_frames(0u);
+	} else {
+		frames();
+		frames();
+	}
 	EXPECT(svc_disp_shown() && turns == 1 && in_memory, "%s aspect %u at %u: %d entries", m->id,
 	       aspect, start, turns);
 	EXPECT(fields_plans == 0u && scaler_fields.ready == 0u, "%s aspect %u: one field at a time",
 	       m->id, aspect);
-	EXPECT(decide_as(m, aspect, POLICY_STORE_TURN, 1u) == E_OK, "%s", m->id);
-	turn_room = FIELD_ROOM;
-	check_turned(m, aspect, m->vt);
-	turn_room = TURN_ROOM;
+	if (dec.own_rate == POLICY_OWN_BARS) {
+		il = 1u;
+		check_turned_bars(m, aspect, m->vt);
+		il = 0u;
+	} else {
+		turn_room = FIELD_ROOM;
+		check_turned(m, aspect, m->vt);
+		turn_room = TURN_ROOM;
+	}
 	c = last("scaler_sync_delay", 0);
 	delay = c->arg[0] | (uint32_t)c->arg[1] << 16;
 	at = (double)delay / m->ht;
@@ -686,21 +769,23 @@ static void turned_field(const struct mode *m, uint8_t aspect, uint16_t start)
 	fields_early |= (uint8_t)(1u << turned_early);
 }
 
-static void slow_frames(unsigned int i);
-
 static void test_turned_fields(void)
 {
+	const struct mode *m;
 	unsigned int i;
 	uint16_t start;
 	uint8_t a;
 
 	scaler_store = SCALER_STORE_TURN;
-	for (i = 0u; i < ARRAY_SIZE(fields); i++) {
+	for (i = 0u; i < 2u * ARRAY_SIZE(fields); i++) {
+		pic = i >= ARRAY_SIZE(fields) ? POLICY_PIC_16_9 : 0u;
+		m = &fields[i % ARRAY_SIZE(fields)];
 		for (a = 0u; a < POLICY_ASPECT_COUNT; a++) {
-			for (start = 4u; start <= fields[i].vt - fields[i].h - 1u; start++)
-				turned_field(&fields[i], a, start);
+			for (start = 4u; start <= m->vt - m->h - 1u; start++)
+				turned_field(m, a, start);
 		}
 	}
+	pic = 0u;
 	EXPECT(fields_early == 3u, "both sides of the V sync were there: %u", fields_early);
 	(void)svc_disp_aspect_set(POLICY_ASPECT_AUTO);
 	/* back to Off: put together out of the memory again, with its bars */
@@ -999,6 +1084,125 @@ static void test_slow_vary(void)
 	fake_reset();
 }
 
+static bool returns; /* the memory is on its way back from a sleep */
+
+bool svc_mem_returns(void)
+{
+	return returns;
+}
+
+/* the source comes back with the same timing while the memory is not proven yet (power.md P11) */
+static void wake(const struct mode *m, uint8_t way)
+{
+	uint16_t mark;
+
+	svc_mem_state = MEM_READY;
+	returns = false;
+	scaler_store = way;
+	fake_reset();
+	run(EV_START);
+	show(m);
+	frames();
+	EXPECT(svc_disp_shown() && in_memory, "%s: shown out of the memory", m->id);
+	run(EV_IN_LOST);
+	(void)scaler_store_out(); /* svc_mem_sleep() */
+	svc_mem_state = 5u;
+	returns = true;
+	mark = fake_calls();
+	entries = 0;
+	turns = 0;
+	run(EV_IN_TIMING);
+	run(EV_TIMER);
+	run(EV_TIMER);
+	EXPECT(last("scaler_frame_sync", mark)->arg[0] != 1u && entries + turns == 0 &&
+		       !svc_disp_shown(),
+	       "%s: waits for the proof", m->id);
+}
+
+/*
+ * the line buffer runs empty once behind a sleep (power.md P11): no hold of DISP_RETRY_MS. A
+ * picture that is turned goes on into the memory, one that stays is tuned again
+ */
+static void test_cold(const struct mode *m, uint8_t way)
+{
+	uint16_t fault = SCALER_FAULT_FIFO;
+	uint16_t mark;
+	unsigned int i;
+
+	svc_mem_state = MEM_READY;
+	returns = false;
+	scaler_store = way;
+	fake_reset();
+	run(EV_START);
+	show(m);
+	frames();
+	run(EV_IN_LOST);
+	(void)scaler_store_out();
+	entries = 0;
+	turns = 0;
+	mark = fake_calls();
+	fake_script("scaler_dvs_seen", (const uint16_t[]){ 0u }, 1u);
+	run(EV_IN_TIMING);
+	fake_script("scaler_faults", &fault, 1u);
+	for (i = 0u; i < 20u && !svc_disp_shown(); i++) {
+		if (fault != 0u && fake_find("scaler_faults", mark) >= 0) { /* read once */
+			fault = 0u;
+			fake_script("scaler_faults", &fault, 1u);
+			EXPECT((in_memory != 0) == (way != 0u), "%s: where it goes", m->id);
+		}
+		EXPECT(last("k_timer_start", mark)->arg[1] < 500u, "%s: no long hold", m->id);
+		/* a frame, then 0 behind the clear; the step behind the entry only clears */
+		fake_script("scaler_dvs_seen",
+			    way != 0u && i == 1u ? (const uint16_t[]){ 0u, 0u } :
+						   (const uint16_t[]){ 1u, 0u },
+			    2u);
+		run(EV_TIMER);
+	}
+	EXPECT(fault == 0u && svc_disp_shown(), "%s: shown at once", m->id);
+	EXPECT((in_memory != 0) == (way != 0u), "%s: it stays there", m->id);
+	scaler_store = 0u;
+}
+
+static void test_wake(const struct mode *m, uint8_t way)
+{
+	wake(m, way);
+	svc_mem_state = MEM_READY;
+	returns = false;
+	EXPECT(!svc_disp_undecided(), "%s: no other plan", m->id);
+	run(EV_TIMER);
+	frames();
+	frames();
+	EXPECT(svc_disp_shown() && in_memory && entries + turns == 1, "%s: in it again", m->id);
+
+	/* the proof failed: a search; what the line buffer can show goes on there */
+	wake(m, way);
+	returns = false;
+	run(EV_TIMER);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	frames();
+	EXPECT(entries + turns == 0 && !in_memory, "%s: nothing goes into it unproven", m->id);
+	EXPECT(svc_disp_shown() == (m->own == 0u), "%s: without it", m->id);
+	EXPECT(svc_disp_undecided(), "%s: the memory would change that", m->id);
+	svc_mem_state = MEM_READY;
+	run(EV_DISP_ASPECT);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	frames();
+	EXPECT(svc_disp_shown() && in_memory, "%s: found again, in it", m->id);
+
+	/* a loss ends the wait */
+	wake(m, way);
+	run(EV_IN_LOST);
+	svc_mem_state = MEM_READY;
+	returns = false;
+	run(EV_TIMER);
+	EXPECT(entries + turns == 0 && !svc_disp_shown(), "%s: no source, no picture", m->id);
+	scaler_store = 0u;
+}
+
 /* the V totals the display follows now: the ends of what svc_vrr_fold() takes */
 static void window(uint16_t *lo, uint16_t *hi)
 {
@@ -1042,8 +1246,8 @@ static void turned_vary(const struct mode *m, uint16_t more, uint16_t least)
 	run(EV_IN_TIMING);
 	svc_stream.err = E_OK;
 	run(EV_PNL_STREAM_OK);
-	(void)decide(&at, POLICY_ASPECT_AUTO, POLICY_STORE_TURN);
-	if (dec.own_rate == POLICY_OWN_LINES)
+	(void)decide(&at, POLICY_ASPECT_AUTO, TURNED_VARY);
+	if (dec.own_rate == POLICY_OWN_LINES || dec.own_rate == POLICY_OWN_BARS)
 		slow_frames(0u);
 	else
 		for (i = 0u; i < 3u; i++)
@@ -1053,6 +1257,15 @@ static void turned_vary(const struct mode *m, uint16_t more, uint16_t least)
 	window(&lo, &hi);
 	EXPECT(lo != 0u && lo <= at.vt && hi >= at.vt, "%s at %u: window %u to %u", m->id, at.vt,
 	       lo, hi);
+	if (dec.own_rate == POLICY_OWN_BARS) {
+		check_turned_bars(&at, POLICY_ASPECT_AUTO, at.vt);
+		/* no source sends less than the blank of its fastest mode */
+		check_turned_bars(&at, POLICY_ASPECT_AUTO, lo > m->vt ? lo : m->vt);
+		check_turned_bars(&at, POLICY_ASPECT_AUTO, hi);
+		EXPECT(lo + 1u <= at.vt && hi >= at.vt + 1u, "%s at %u: from %u to %u", m->id,
+		       at.vt, lo, hi);
+		return;
+	}
 	turn_room = VARY_ROOM;
 	/* the lines of a plan made for a long frame are too slow for the shortest one: a tear */
 	if (more <= m->vt / 50u)
@@ -1283,15 +1496,24 @@ static void test_bars(void)
 			bars_show(&bars[i], a);
 			check_bars(&bars[i], a);
 			check_bars_time(&bars[i], a, bars[i].vt);
-			/* without the memory, or turned: the panel's width and too high for it */
+			/* turned: the same plan, the start is another */
+			(void)decide(&bars[i], a, TURNED);
+			EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: turned",
+			       bars[i].id, a);
+			scaler_store = SCALER_STORE_TURN;
+			turns = 0;
+			bars_show(&bars[i], a);
+			check_turned_bars(&bars[i], a, bars[i].vt);
+			scaler_store = 0u;
+			/* without the memory: the panel's width and too high for it */
 			(void)decide(&bars[i], a, POLICY_STORE_NONE);
 			EXPECT(dec.own_rate == 0u && dec.win_h > 1280u && dec.win_w == 2048u &&
 				       dec.meas == 1u,
 			       "%s aspect %u: %ux%u without", bars[i].id, a, dec.win_w, dec.win_h);
 			with = dec;
 			with.meas = 0u;
-			(void)decide(&bars[i], a, POLICY_STORE_TURN);
-			EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: turned",
+			(void)decide(&bars[i], a, POLICY_STORE_FLAT);
+			EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: no bars",
 			       bars[i].id, a);
 		}
 	}
@@ -1375,14 +1597,16 @@ static void test_bars_fields(void)
 			check_bars(m, a);
 			check_bars_time(m, a, m->vt);
 		}
-		/* without the memory, or turned: the panel's width and too high for it */
+		(void)decide(m, a, TURNED);
+		EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: turned", m->id, a);
+		/* without the memory: the panel's width and too high for it */
 		(void)decide(m, a, POLICY_STORE_NONE);
 		EXPECT(dec.own_rate == 0u && dec.win_h > 1280u && dec.meas == 1u,
 		       "%s aspect %u: %ux%u without", m->id, a, dec.win_w, dec.win_h);
 		with = dec;
 		with.meas = 0u;
-		(void)decide(m, a, POLICY_STORE_TURN);
-		EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: turned", m->id, a);
+		(void)decide(m, a, POLICY_STORE_FLAT);
+		EXPECT(memcmp(&with, &dec, sizeof(dec)) == 0, "%s aspect %u: no bars", m->id, a);
 	}
 	/* no standard has one that the memory is too slow for: this one is made up */
 	pic = POLICY_PIC_16_9;
@@ -1450,16 +1674,37 @@ static void test_bars_ways(void)
 	slow_show(&bars[0]);
 	EXPECT(svc_disp_shown() && in_memory == 1 && upright == 4, "the next one has bars");
 
-	/* turned: the whole panel, as before */
+	/* turned, and never clean there: three entries, then turned over the whole panel */
 	fake_reset();
 	upright = 0;
 	turns = 0;
 	scaler_store = SCALER_STORE_TURN;
 	run(EV_START);
-	show(&bars[0]);
-	frames();
+	slow_show(&bars[0]);
 	EXPECT(svc_disp_shown() && turns == 1 && upright == 0, "turned");
-	EXPECT(last("scaler_display_act", 0)->arg[1] == 1536u, "turned over the whole panel");
+	EXPECT(last("scaler_display_act", 0)->arg[1] == 1152u, "turned, with bars");
+	run(EV_IN_LOST);
+	input(&bars[2]);
+	run(EV_IN_TIMING);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	fake_script("scaler_faults", (const uint16_t[]){ SCALER_FAULT_FIFO }, 1u);
+	for (i = 0u; i < 20u && turns < 4; i++)
+		slow_wait(i);
+	for (; i < 20u && in_memory; i++)
+		slow_wait(i);
+	EXPECT(turns == 4 && !in_memory && !svc_disp_shown(), "%d entries", turns);
+	run(EV_DISP_ASPECT);
+	fake_script("scaler_faults", (const uint16_t[]){ 0u }, 1u);
+	svc_stream.err = E_OK;
+	run(EV_PNL_STREAM_OK);
+	frames();
+	frames();
+	EXPECT(svc_disp_shown() && in_memory == SCALER_STORE_TURN && turns == 5 && upright == 0,
+	       "turned after all: shown %d, in memory %d, %d turned", svc_disp_shown(), in_memory,
+	       turns);
+	EXPECT(read_from == 0u, "without bars it is read from the V sync on");
+	EXPECT(last("scaler_display_act", 0)->arg[1] == 1536u, "the whole panel");
 	scaler_store = 0u;
 }
 
@@ -1482,7 +1727,7 @@ static void test_bars_vary(void)
 			input(&at);
 			svc_vrr_publish();
 			at.vt = svc_in.t.v_total;
-			(void)decide(&at, POLICY_ASPECT_AUTO, POLICY_STORE_VARY);
+			(void)decide(&at, POLICY_ASPECT_AUTO, VARY);
 			run(EV_IN_TIMING);
 			svc_stream.err = E_OK;
 			run(EV_PNL_STREAM_OK);
@@ -1524,7 +1769,7 @@ static void bars_window(const struct mode *m)
 	run(EV_START);
 	input(m);
 	svc_vrr_publish();
-	(void)decide(m, POLICY_ASPECT_AUTO, POLICY_STORE_VARY);
+	(void)decide(m, POLICY_ASPECT_AUTO, VARY);
 	run(EV_IN_TIMING);
 	svc_stream.err = E_OK;
 	run(EV_PNL_STREAM_OK);
@@ -1573,6 +1818,10 @@ int main(void)
 	test_late_fields();
 	test_turned();
 	test_turned_fields();
+	test_cold(&follows[0], SCALER_STORE_TURN);
+	test_cold(&follows[0], 0u);
+	test_wake(&modes[1], 0u);
+	test_wake(&follows[0], SCALER_STORE_TURN);
 	test_slow_show();
 	test_slow_vary();
 	test_turned_vary();

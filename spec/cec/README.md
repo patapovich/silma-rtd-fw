@@ -65,7 +65,7 @@ never a wrong byte.** `cec_b_late` keeps the longest wait of a step in units of 
 `ip/cec/cec.h` names no pin, no timer and no register: start with an own logical address, stop, change the address, send
 a frame with a number of tries, poll the result, take a received frame. `ip/cec/cec_soft.c` fills it with the engine. A
 chip with a CEC block (the RL6432 of the RTD2556T has one, "The block of the RL6432") gets another file behind the same
-functions, and nothing above them changes. That file is not written. The service `svc/svc_cec.c` runs at the
+functions, and nothing above them changes. That file is not written: no board is known to have the wire on the block. The service `svc/svc_cec.c` runs at the
 10 ms key sample.
 
 ## The display as a TV
@@ -179,9 +179,20 @@ So a frame that comes between two frames that the firmware fetches is acknowledg
 before the next start bit is over, or the acknowledge decided by the firmware (18A6).
 
 What it would change on a board with the line: no work in Timer2, frames beside the backlight PWM and the debug slave, and a
-display that hears the bus while its clocks are off. Not known: whether the package of the RTD2556T brings the line of the block
-out, and at which pin: the databases name no pin function for it. The bit "the line as it is now" (18A8) is the first thing
-to read, with a source that moves the line.
+display that hears the bus while its clocks are off.
+
+**On the RTD2556T board the block does not hear the wire of the HDMI connector, and the wire does not hear the block**:
+
+- The block is there: its registers hold the reset values of the table, and with mode 1 it takes its settings.
+- Its line bit (18A8 bit 7) reads 0 with the wire high and low, with the block off and on. Polls of address 0 get no
+  acknowledge, and nothing comes into the FIFO.
+- It sends nothing that the wire shows: its own poll ends at once as failed, with the flag "own frame disturbed" (18EA
+  bit 4). That is what it has to say when its line is low all the time.
+- No readable pin follows the wire, and the board does not pull the wire up, as a display has to.
+
+So its line ends inside the package, or at a pin behind a function value that the databases do not name, or the board
+leaves the contact open. The reads cannot tell these apart (`OF-T-CECPIN`). Until then a driver file for the block has no
+board to run on.
 
 ## The setting
 

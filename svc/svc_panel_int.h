@@ -208,6 +208,10 @@ struct panel_state {
 	/* CMU start */
 	/* CMU programmed: the CMU start ran since the last CMU off or LAB CMU restart (VCC_ON) */
 	uint8_t cmu_prog;
+#if CHIP_SLEEP_DISPLAY
+	uint8_t gone;   /* 1: group A went off in the power saving: its next power-up is a wake */
+	uint16_t t_clk; /* the transmitter clock on, at that wake */
+#endif
 	uint8_t cmu_locked; /* bit 7 of the last P38_D4 read: information only */
 	uint8_t cmu_boot;   /* 1: CMU start inside the display free run (boot), 0: in state OFF */
 	/* 1: the watchdog is on for this poll (LAB option bit 5 runs it without) */

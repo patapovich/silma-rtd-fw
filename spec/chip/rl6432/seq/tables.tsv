@@ -37,3 +37,7 @@ meas_watch_off	meas_watch	3	on-line measure stopped
 meas_watch_delta	meas_watch	5	on-line measure change tolerances
 meas_watch_follow	meas_watch	9	on-line measure change tolerances of a source with variable refresh
 meas_watch_go	meas_watch	7	on-line measure started, continuous
+pwr_hold	pwr_groups_rl6432	2-7	power groups: reset on, before the supply
+pwr_on	pwr_groups_rl6432	8-31	power groups: switches on
+pwr_connect	pwr_groups_rl6432	32-45	power groups: isolation off, then out of reset
+pwr_off	pwr_groups_rl6432	46-65	power groups: isolated, then switched off

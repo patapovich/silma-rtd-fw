@@ -23,6 +23,9 @@ bool svc_disp_sleep(void) BANKED
 		return true;
 	if (!pnl_psave_held() || !svc_osd_at_rest())
 		return false;
+	/* P11: the frame memory to sleep first, but not out of its start */
+	if (CHIP_SLEEP_DISPLAY && !svc_mem_sleep())
+		return false;
 	k_int1_off();
 	k_dclk_up = 0;
 	dpll_sleep();
@@ -34,6 +37,10 @@ void svc_disp_wake(void) BANKED
 {
 	/* a key wake: the RUN clock first, the panel's power-on needs it (power.md P10) */
 	(void)svc_clk_wake();
+	svc_mem_wake();
+	/* P11: the group was off: the panel service sets the display clock up as after a start */
+	if (CHIP_SLEEP_DISPLAY && !k_ga_up)
+		return;
 	if (k_dclk_up || !dpll_wake())
 		return;
 	k_int1_off();

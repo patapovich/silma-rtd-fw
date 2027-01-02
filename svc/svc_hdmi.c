@@ -61,6 +61,7 @@
 #include "svc/svc_hdmi_lab.h"
 #include "svc/svc_hdmi_learn.h"
 #include "svc/svc_hdmi_pwr.h"
+#include "svc/svc_panel_psave.h"
 #include "svc/svc_vrr.h"
 #include "svc/pwr_timing.h"
 #include "svc/hr_pwr.h"
@@ -86,7 +87,7 @@
  * RXS_SLEEP: groups off between two looks, and the longest wait of a look for a stable clock
  * (a returning source is seen at most RX_SLEEP_MS later than by an awake receiver)
  */
-#define RX_SLEEP_MS 500u
+#define RX_SLEEP_MS (500u - CHIP_PWR_UP_MS)
 #define RX_LOOK_MS  60u
 /* RXS_OOR looks at the clock and for the lit backlight (the card's delay) this often */
 #define RX_OOR_LOOK_MS 100u
@@ -108,6 +109,17 @@
 #define RX_HDMI_MS 130u
 /* V sync seen (seq/rx_mac_verify.tsv step 26) */
 #define RX_SYNC_MS 100u
+/*
+ * data without syncs, at a steady clock, is the source's only after so many PHY locks in a
+ * row: a lock that reads the lanes wrong looks the same, and no clock event would end its refusal.
+ * Only syncs begin the row again: an input refused once is refused at its next lock at once
+ */
+#define RX_SYNC_LOCKS 3u
+/*
+ * deep colour ends without a depth code for so long (more than four fields, 167 ms at
+ * 24 Hz). Below 256 ms with a late look: only the low byte of the tick is kept
+ */
+#define RX_CODE_GONE_MS 200u
 /* AVI / control packet (seq/rx_mac_verify.tsv step 30) */
 #define RX_PKT_MS       130u
 #define RX_STEP_POLL_MS 5u /* look period of a shown picture, and of a held path */
@@ -174,9 +186,10 @@ static struct {
 	uint16_t frame_wait; /* ms: wait for the active window, rx_frame_wait_ms() */
 	uint16_t lanes[HDMIRX_LANE_CLOCK + 1u]; /* lane counts, index HDMIRX_LANE_* */
 	uint8_t avi[HDMIRX_AVI_BYTES];          /* AVI data bytes 1-5 */
-	struct video_timing measured;           /* newest measure result */
-	struct video_timing reference;          /* result the next one is compared with */
-	struct video_window active_win;         /* active window of the published timing */
+	uint8_t no_avi;                 /* the input is taken without an AVI (rx_avi_none()) */
+	struct video_timing measured;   /* newest measure result */
+	struct video_timing reference;  /* result the next one is compared with */
+	struct video_window active_win; /* active window of the published timing */
 	bool quiet;       /* level-2 re-set running (EV_IN_QUIET posted, EV_IN_SHOW not yet) */
 	uint16_t t_quiet; /* tick when the level-2 re-set began */
 	bool link_up; /* last publish = new timing (design:cdr-learning first window; no level 2) */
@@ -184,9 +197,11 @@ static struct {
 	uint16_t t_park; /* RXS_GLITCH entry: the picture went black there (rx_glitch()) */
 	uint8_t cdr_row; /* row of the newest analog-path lane-check loss, TMDS_BAND_NONE = none */
 	uint8_t cdr_tries; /* analog-path lane re-checks and relocks (RX_CDR_*) */
+	uint8_t sync_bad;  /* locks in a row that gave data without syncs (RX_SYNC_LOCKS) */
 #if HDMIRX_DEEP_IMAGE
 	uint8_t bpc;      /* bits per component of the source, 8 without a depth code */
 	uint8_t deep_bad; /* no pixel clock for its deep colour: refused until the link is lost */
+	uint8_t t_code;   /* low byte of the tick of the last look with a depth code */
 #endif
 #if HDMI2_IMAGE
 	uint8_t port_found; /* what the connector in use has shown in its turn, RX_PORT_* */
@@ -237,18 +252,22 @@ static void rx_deep_lost(void)
 /*
  * The depth code can come later than the AVI the verify waits for (after a
  * source loss more than 100 ms later), and a source without one is 8 bits: so the measure and the
- * locked state look again, and another depth has the format verified anew
+ * locked state look again, and another depth has the format verified anew. So has a code that is
+ * gone for RX_CODE_GONE_MS: a source can go back to 8 bits without one, on the same clock
  */
 static uint8_t rx_depth_late(void)
 {
+	uint8_t now = (uint8_t)k_now16();
 	uint8_t bpc;
 
-	if (rx.signal != HDMIRX_SIGNAL_HDMI)
-		return 0u;
 	bpc = hdmirx_mac_colour_depth();
-	if (bpc == HDMIRX_BPC_UNKNOWN)
+	if (bpc != HDMIRX_BPC_UNKNOWN) {
+		rx.t_code = now;
+		return bpc ^ rx.bpc;
+	}
+	if (!rx_is_deep() || (uint8_t)(now - rx.t_code) < RX_CODE_GONE_MS)
 		return 0u;
-	return bpc ^ rx.bpc;
+	return 1u;
 }
 
 /* a rate or count of the TMDS clock as that of the pixel clock; bits: sent for one pixel */
@@ -259,12 +278,37 @@ static uint8_t rx_depth_late(void)
 #define rx_is_deep()         false
 #define rx_depth_bad(bpc)    ((bpc) != HDMIRX_BPC_UNKNOWN && (bpc) != HDMIRX_BPC_8)
 #define rx_deep_lost()       ((void)0)
-#define rx_depth_late()      0u
 #define RX_PIXEL(tmds, bits) ((tmds) / (uint8_t)((bits) / HDMIRX_BPC_8))
 #define RX_BPC               HDMIRX_BPC_8
 #define RX_IN_DEEP()         ((void)0)
 #define hdmirx_deep_off()    ((void)0)
+
+/* a depth this image refuses, with a code that came late or a source that changed on its clock */
+static uint8_t rx_depth_late(void)
+{
+	uint8_t bpc;
+
+	bpc = hdmirx_mac_colour_depth();
+	if (rx_depth_bad(bpc))
+		return 1u;
+	return 0u;
+}
 #endif
+
+/*
+ * Something of the source's packets came after the verify took it: another depth code, or the first
+ * AVI of an input taken without one. Under a shown picture the packet watch compares that AVI
+ * (glitch_avi_changed()), so one that says the same changes nothing there
+ */
+static uint8_t rx_packets_late(void)
+{
+	if (rx.signal != HDMIRX_SIGNAL_HDMI)
+		return 0u;
+	if (rx.no_avi != 0u && !svc_hdmi_glitch_is_shown() &&
+	    hdmirx_mac_avi_repeat() != HDMIRX_AVI_NO_BYTE)
+		return 1u;
+	return rx_depth_late();
+}
 
 static void rx_wait(uint16_t ms)
 {
@@ -402,7 +446,7 @@ static void rx_port_next(void)
 	rx_port_swap();
 	if (rx.state > RXS_HPD)
 		rx.port_came = 1u;
-	chip_pwr_down(CHIP_PWR_HDMI_RX); /* its steps from the first one */
+	chip_pwr_again(); /* the steps from the first one; the groups stay on */
 	rx_go(RXS_PWR, RX_NEXT_TICK_MS);
 }
 
@@ -510,6 +554,17 @@ static uint16_t rx_nosig_left(void)
 	return rx_port_left(svc_hdmi_pwr_left());
 }
 
+/* P11: the display's power group goes last, after the clocks (the order) */
+#if CHIP_SLEEP_DISPLAY
+static void rx_display_off(void)
+{
+	pnl_group_gone();
+	chip_pwr_down(CHIP_PWR_DISPLAY);
+}
+#else
+#define rx_display_off() ((void)0)
+#endif
+
 /*
  * RXS_SLEEP (spec/power/power.md P9): the receiver's power groups off until the next look. The
  * clock detector reports no source without them, so nothing is watched
@@ -521,8 +576,10 @@ static void rx_sleep(void)
 	svc_vga_rx_off();
 	chip_pwr_down(CHIP_PWR_HDMI_RX);
 	/* not after a key wake (the panel needs the RUN clock), not with a USB-C source attached */
-	if (RX_MAY_SLEEP)
+	if (RX_MAY_SLEEP) {
 		svc_clk_sleep(); /* P10 */
+		rx_display_off();
+	}
 	rx_go(RXS_SLEEP, RX_SLEEP_MS);
 }
 
@@ -1168,6 +1225,7 @@ static void rx_verify_lanes(void)
 		return;
 	}
 	rx.cdr_tries = 0u;
+	rx.no_avi = 0u;
 	hdmirx_mac_detect_restart();
 	rx.step = RXV_SIGNAL;
 	rx.t_step = k_now16();
@@ -1187,14 +1245,16 @@ static void rx_video_on(void)
 /*
  * AVI: RGB, YCbCr 4:4:4 or 4:2:2 (design:ycc); general control packet: 8 bpc or none (a 4:2:2
  * source sends its 12 bits in the same 24, without a depth code). E_OK, the refusal or E_PKT (no
- * AVI since the last detection restart). Images with HDMIRX_DEEP_IMAGE take 10 and 12 bits
- * (design:hdmi-deep)
+ * AVI since the last detection restart, and not taken without one yet). Images with
+ * HDMIRX_DEEP_IMAGE take 10 and 12 bits (design:hdmi-deep)
  */
 static uint8_t rx_format(void)
 {
 	uint8_t bpc;
 
-	if (!hdmirx_mac_avi(rx.avi))
+	if (hdmirx_mac_avi(rx.avi))
+		rx.no_avi = 0u;
+	else if (rx.no_avi == 0u)
 		return E_PKT;
 	hr_avi(rx.avi);
 	bpc = hdmirx_mac_colour_depth();
@@ -1238,16 +1298,24 @@ STATIC_ASSERT(RX_STEP_POLL_MS > HDMIRX_DEEP_STEP_MS, "the PLL's time after each 
 #define rx_verify_deep() ((void)0)
 #endif
 
+/*
+ * No AVI InfoFrame, from a DVI source or an HDMI one that sends none (design:range): RGB, no
+ * repetition, no picture aspect, no video code (so full range), not the last source's
+ */
+static void rx_avi_none(void)
+{
+	rx.no_avi = 1u;
+	hdmirx_mac_avi_none(rx.avi);
+}
+
+STATIC_ASSERT(AVI_COLOUR_RGB == 0u && AVI_VIC_IT == 0u, "AVI bytes of 0: RGB, full range");
+
 static void rx_verify_packets(void)
 {
 	uint8_t err;
 
 	if (rx.signal != HDMIRX_SIGNAL_HDMI) {
-		/* DVI: no AVI: RGB, no repetition, no picture aspect (not the last HDMI source's)
-		 */
-		rx.avi[AVI_COLOUR_BYTE] = AVI_COLOUR_RGB;
-		rx.avi[AVI_REPEAT_BYTE] = 0u;
-		rx.avi[AVI_PIC_BYTE] = 0u;
+		rx_avi_none();
 		(void)rx_depth_bad(HDMIRX_BPC_8);
 		hdmirx_deep_off();
 		rx_video_on(); /* DVI: RGB 8 bpc by definition */
@@ -1255,18 +1323,15 @@ static void rx_verify_packets(void)
 	}
 	err = rx_format();
 	if (err == E_PKT) {
-		if (rx_since(rx.t_step) >= RX_PKT_MS)
-			rx_lost(E_PKT);
-		else
+		if (rx_since(rx.t_step) < RX_PKT_MS) {
 			rx_wait(RX_LOCK_POLL_MS);
-		return;
+			return;
+		}
+		rx_avi_none();
+		err = rx_format(); /* the depth has a packet of its own */
 	}
-	if (err == E_FMT_CS) {
-		rx_oor(E_FMT_CS); /* reference format scan: YCbCr input is format-OOR in M1b */
-		return;
-	}
-	if (err == E_FMT_DEPTH) {
-		rx_oor(E_FMT_DEPTH); /* reference format scan: deep colour is format-OOR in M1b */
+	if (err != E_OK) {
+		rx_oor(err); /* a colour format or depth nobody takes here */
 		return;
 	}
 	hdmirx_deep_off(); /* another depth or clock starts anew */
@@ -1310,6 +1375,7 @@ static void rx_st_verify(void)
 	hr_put8(HR_SEEN, seen);
 	if ((seen & (HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS)) ==
 	    (HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS)) {
+		rx.sync_bad = 0u;
 		rx.step = RXV_PACKETS;
 		rx.t_step = k_now16();
 		rx_wait(RX_NEXT_TICK_MS);
@@ -1317,6 +1383,8 @@ static void rx_st_verify(void)
 		rx_wait(RX_LOCK_POLL_MS);
 	} else if ((seen & HDMIRX_SEEN_DATA) != HDMIRX_SEEN_DATA) {
 		rx_lost(E_VIDEO);
+	} else if (++rx.sync_bad < RX_SYNC_LOCKS) {
+		rx_lost(E_FMT); /* the PHY again first */
 	} else {
 		rx_oor(E_FMT); /* data without both syncs: DE-only input, not M1b */
 	}
@@ -1642,7 +1710,8 @@ static void rx_publish(void)
 }
 
 /*
- * another depth code than the one taken: the packets again on the locked link (rx_depth_late()).
+ * another depth code than the one taken, or the first AVI: the packets again on the locked link
+ * (rx_packets_late()).
  * Not from the lane check, whose detection restart might drop the code once more
  */
 static void rx_depth_again(void)
@@ -1750,8 +1819,9 @@ static void rx_st_measure(void)
 		rx_lost(E_OK);
 		return;
 	}
-	/* another depth; or the path is back, and a DP stream has had the clock of this one */
-	if (rx_depth_late() || (rx_is_deep() && result != SVC_PATH_HDMI)) {
+	/* another depth, or the first AVI; or the path is back, and a DP stream has had the clock
+	 */
+	if (rx_packets_late() || (rx_is_deep() && result != SVC_PATH_HDMI)) {
 		rx_depth_again();
 		return;
 	}
@@ -2121,7 +2191,7 @@ static void rx_st_locked(void)
 		return;
 	}
 	/* another depth; or the path is back, and a DP stream has had the clock of this one */
-	if (vote != SVC_PATH_HDMI || (rx.state == RXS_LOCKED && rx_depth_late())) {
+	if (vote != SVC_PATH_HDMI || (rx.state == RXS_LOCKED && rx_packets_late())) {
 		if (vote != SVC_PATH_HDMI)
 			rx.t_park = k_now16(); /* the no-signal time is not the DP picture's */
 		rx_remeasure(RXS_VERIFY);      /* black, as at any new format */

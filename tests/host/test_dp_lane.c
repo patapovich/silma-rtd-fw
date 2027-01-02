@@ -32,6 +32,8 @@ static void fake_wr(uint16_t a, uint8_t v);
 #define reg_fwr(F, v)                \
 	fake_wr((uint16_t)(F##_REG), \
 		(uint8_t)((fake_rd((uint16_t)(F##_REG)) & F##_KEEP) | F##_FIXED | reg_fval(F, v)))
+#undef reg_clear
+#define reg_clear(F) fake_wr((uint16_t)(F##_REG), (uint8_t)((REG8(F##_REG) & F##_KEEP) | F##_CLEAR))
 #undef reg_fwr_rt
 #define reg_fwr_rt(F, v)                                                                   \
 	fake_wr((uint16_t)(F##_REG), (uint8_t)((fake_rd((uint16_t)(F##_REG)) & F##_KEEP) | \
@@ -98,6 +100,9 @@ static uint8_t fake_rd(uint16_t a)
 	return v;
 }
 
+static bool lanes_good;     /* the alignment comes back after its clear */
+static uint8_t bad_symbols; /* physical lanes with invalid symbols now */
+
 static void fake_wr(uint16_t a, uint8_t v)
 {
 	uint8_t old = mem[a];
@@ -114,8 +119,15 @@ static void fake_wr(uint16_t a, uint8_t v)
 		starts++;
 		for (i = 0x1700u; i < 0x1D00u; i++)
 			at_start[i & 0x1FFFu] = mem[i];
-	} else if (a == 0x0B0Eu && (v & 0xC0u) == 0xC0u && (old & 0x80u) == 0u) {
-		deskews++;
+	} else if (a == 0x0B0Eu) {
+		if ((v & 0xC0u) == 0xC0u && (old & 0x80u) == 0u)
+			deskews++;
+		/* the sticky flag goes by a write of 1 only, and is back at once on good lanes */
+		mem[a] = (uint8_t)((v & 0xEFu) | ((v & 0x10u) != 0u ? 0u : old & 0x10u));
+		if (lanes_good)
+			mem[a] |= 0x10u;
+	} else if (a == 0x0B06u) {
+		mem[a] = (uint8_t)((v & 0xF0u) | (old & 0x0Fu & (uint8_t)~v) | bad_symbols);
 	}
 }
 
@@ -175,6 +187,8 @@ static void start(uint8_t map)
 	crc_glitch = 0;
 	crc_reads = 0;
 	deskews = 0;
+	lanes_good = true;
+	bad_symbols = 0u;
 	starts = 0;
 	spins = 0u;
 }
@@ -330,16 +344,43 @@ static void test_end(void)
 	dp_lane_end();
 	EXPECT((mem[0x0B0E] & 0xC0u) == 0x40u && (mem[0x0B07] & 0x20u) == 0u,
 	       "end: deskew %02X, descrambler %02X", mem[0x0B0E], mem[0x0B07]);
+}
+
+/* one look at the lanes of a link of @lanes lanes: the flags are cleared, then judged */
+static void test_alive(uint8_t lanes)
+{
+	uint8_t used;
+
+	start(0x4Bu); /* logical lane 0 = physical lane 3, 1 = 2, 2 = 0, 3 = 1 */
+	used = lanes == 1u ? 0x08u : (lanes == 2u ? 0x0Cu : 0x0Fu);
+	dp_lane_cr(HBR2, lanes);
+	dp_lane_eq(HBR2, lanes, lanes, 0x22u);
+	dp_lane_end();
+	mem[0x0B06] = 0xA0u;
+	/* the flag of before says nothing: it must come back after the clear */
 	mem[0x0B0E] |= 0x10u;
-	EXPECT(dp_lane_aligned() && deskews == 0, "aligned: nothing switched");
-	mem[0x0B0E] &= 0xEFu;
+	lanes_good = false;
 	spins = 0u;
-	EXPECT(!dp_lane_aligned() && deskews == 1 && spins >= 600u,
-	       "not aligned: the wider deskew, 3 ms (%lu)", spins);
+	EXPECT(!dp_lane_alive() && deskews == 1 && spins >= 15u && spins < 40u,
+	       "x%u: not aligned: the wider deskew (%d, %lu steps)", lanes, deskews, spins);
+	EXPECT(!dp_lane_alive() && deskews == 1, "x%u: switched once", lanes);
+	lanes_good = true;
 	spins = 0u;
-	EXPECT(!dp_lane_aligned() && deskews == 1 && spins == 0u, "switched once");
-	mem[0x0B0E] |= 0x10u;
-	EXPECT(dp_lane_aligned(), "aligned with the wider deskew");
+	EXPECT(dp_lane_alive() && spins < 6u, "x%u: good (%lu steps)", lanes, spins);
+	EXPECT(mem[0x0B06] == 0xA0u, "x%u: the P / N swap stays (%02X)", lanes, mem[0x0B06]);
+	/* aligned, but noise on a lane in use; on one that is not used it does not matter */
+	bad_symbols = 0x08u;
+	EXPECT(!dp_lane_alive(), "x%u: invalid symbols", lanes);
+	bad_symbols = (uint8_t)(0x0Fu & (uint8_t)~used);
+	EXPECT(dp_lane_alive(), "x%u: noise on an unused lane (%02X)", lanes, bad_symbols);
+	bad_symbols = 0u;
+	EXPECT(dp_lane_alive(), "x%u: good again", lanes);
+	/* a link that stood keeps its deskew when the lanes go */
+	dp_lane_again();
+	EXPECT(dp_lane_alive(), "x%u: good after the second adaptation", lanes);
+	deskews = 0;
+	lanes_good = false;
+	EXPECT(!dp_lane_alive() && deskews == 0, "x%u: gone: nothing switched", lanes);
 }
 
 /* the pump current of the link rate stands after pattern 2 and after the second adaptation */
@@ -381,6 +422,9 @@ int main(void)
 	test_band();
 	test_eq();
 	test_end();
+	test_alive(4u);
+	test_alive(2u);
+	test_alive(1u);
 	test_again(RBR, 0xEEu);
 	test_again(HBR, 0xDDu);
 	test_again(HBR2, 0xCCu);

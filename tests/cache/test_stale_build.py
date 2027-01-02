@@ -6,7 +6,8 @@
 Plain 'make' must never give or store a build that differs from a build from scratch. Each case works in its own
 copy of this tree with its own store, makes the release variant the way that once went wrong, and compares every
 file of build/<variant>/ with a reference: the same tree, an empty build directory, no object cache, no stored
-build, one job (SILMA_CACHE=0 SILMA_REUSE=0 make -j1). astc/, cache/ and .reuse-key are left out (they record how
+build, one job (SILMA_CACHE=0 SILMA_REUSE=0 make -j1). The image is the one without the USB-C input and the updater
+(DP=0 LAYOUT=l0), the smallest the board has. astc/, cache/ and .reuse-key are left out (they record how
 the build was made), typed ASTs are compared without their heap addresses.
 
   flags      compiler flags given on the make command line (CFLAGS=... --opt-code-speed), in the directory of a
@@ -55,7 +56,7 @@ class Case:
         env['SILMA_CACHE_DIR'] = self.store
         env.pop('SILMA_CACHE', None)
         env.pop('SILMA_REUSE', None)
-        cmd = ['make', 'SDCC_BIN=' + self.sdcc] + list(args)
+        cmd = ['make', 'DP=0', 'LAYOUT=l0', 'SDCC_BIN=' + self.sdcc] + list(args)
         if ref:
             env.update(SILMA_CACHE='0', SILMA_REUSE='0')
             cmd.insert(1, '-j1')

@@ -25,6 +25,16 @@
 #define SILMA_THREE_IN 0
 #endif
 
+/*
+ * the status codes of DDC/CI (spec/ddcci/README.md "Status codes"): images with the USB-C input.
+ * The one with three inputs has no code bank with room for them.
+ */
+#if defined(SILMA_DP) && SILMA_DP && !SILMA_VGA_IN
+#define SILMA_STATUS_CODES 1
+#else
+#define SILMA_STATUS_CODES 0
+#endif
+
 #if (defined(SILMA_DP) && SILMA_DP) || SILMA_VGA_IN || HDMI2_IMAGE
 #define SILMA_CI_TWO 1
 #else

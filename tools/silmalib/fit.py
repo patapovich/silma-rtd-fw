@@ -150,6 +150,7 @@ NOTES = {
     'DIMMING-WIRE': 'the image dims by the wire you soldered (option {o} = yes). Nobody has run one yet; without the wire it is at full '
                     'light at every brightness (spec/backlight.md, "Board mod").',
     'USBC-TEST': 'the USB-C input is still in test on this board.',
+    'USBC-NO': 'the line "usb-c = no" of silma.conf changes nothing: the image of a board has every input of that board.',
     'ACCEPT-ID': 'the image also lights a panel that says it is {id} (accept panel id in silma.conf); the file of {p} has {ids}.',
     'PANEL-TAKEN': '{what} ({pf} line {line})',
     'ACCEPT-KNOWN': 'the file of {p} has the id {id} already. The line "accept panel id" of silma.conf changes nothing.',
@@ -722,12 +723,14 @@ def check_pair(hw, board, panel, user=None, made=None, supply=None):
     # 6 the board itself, the user's wishes
     if not b.known('protected flash', 'keys of the board'):
         stop('BOARD-KEYS', bf=b.where('protected flash', 'keys of the board'))
-    if user and user.get('', 'usb-c') == 'yes':
-        st = b.get('inputs', 'usb-c')
-        if st is None:
-            stop('INPUT')
-        elif st != 'works':
+    usbc, asked = b.get('inputs', 'usb-c'), user.get('', 'usb-c') if user else None
+    if usbc is None and asked == 'yes':
+        stop('INPUT')
+    if usbc is not None:
+        if usbc != 'works':
             note('USBC-TEST', 'inputs')
+        if asked == 'no':
+            note('USBC-NO', 'inputs')
     extra = user.get('', 'accept panel id') if user else None
     if extra:
         what = V.accept(p, extra)

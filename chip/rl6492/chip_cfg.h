@@ -231,6 +231,12 @@
 
 /* 0 = dpll_set_khz_step sets the display clock in one call, without waits */
 #define CHIP_DPLL_STEPS 0
+/* the display group stays on while the receiver sleeps (spec/power/power.md P11) */
+#define CHIP_SLEEP_DISPLAY 0
+/* 1 = a lock above 200 MHz steps the band of the CDR's VCO by its count (phy_rl6492.c) */
+#define CHIP_RX_VCO_STEP 1
+/* 0 = the power-up of the receiver's groups is part of its look */
+#define CHIP_PWR_UP_MS 0u
 /* 0 = lib/disp_tune.c shares bank 4 with the long division */
 #define CHIP_DISP_TUNE_FAR 0
 /* 0 = no frame of a source that varies was seen without its first line */

@@ -26,6 +26,7 @@ static int ports; /* the receiver was told of a connector */
 static uint16_t now;
 static int fields_inits, fields_passes; /* svc/svc_fields.c: once, and only with a proven memory */
 static int supply, resets, posts, clears, pass_max, busy;
+static int offs; /* played FRAME_MEM_SEQ_OFF */
 static int dead, wrong_block, forget;
 static int replugs;    /* the EDID without what only the memory shows was asked for */
 static int narrow;     /* 1: the read strobes are right at delay 0 alone */
@@ -79,6 +80,14 @@ void svc_fields_pass(void)
 	fields_passes++;
 }
 
+static int outs; /* the picture was taken out of the memory, while that still ran */
+
+uint8_t scaler_store_out(void)
+{
+	outs += offs == 0;
+	return 0u;
+}
+
 void scaler_store_flags_clear(void)
 {
 	clears++;
@@ -101,6 +110,8 @@ uint8_t frame_mem_seq(uint8_t n, uint8_t first)
 		return 2u;
 	}
 	waits = 0;
+	if (n == FRAME_MEM_SEQ_OFF)
+		offs++;
 	if (n == FRAME_MEM_SEQ_CTRL)
 		resets = 0;
 	if (n == FRAME_MEM_SEQ_RESET)
@@ -134,6 +145,17 @@ void frame_mem_load(uint8_t which)
 {
 	if (which <= FRAME_MEM_WRITE)
 		in_force[which] = set[which];
+}
+
+void frame_mem_hold(void)
+{
+	in_force[FRAME_MEM_CLOCK] = 0u;
+	in_force[FRAME_MEM_WRITE] = 0u;
+}
+
+void hal_delay_5us(uint8_t n)
+{
+	(void)n;
 }
 
 void frame_mem_clock_end(void)
@@ -318,6 +340,103 @@ static void test_turn(void)
 	EXPECT(scaler_store == SCALER_STORE_TURN && posts == 1, "chosen early, turned when ready");
 }
 
+/* the group goes: the controller forgets all, the memory too */
+static void cut(void)
+{
+	memset(set, 0x55, sizeof(set));
+	memset(in_force, 0x55, sizeof(in_force));
+	memset(held, 0, sizeof(held));
+	resets = 0;
+	waits = 0;
+}
+
+static int returned; /* passes of it with svc_mem_returns() */
+
+/* passes of a wake until the end; how many of them, and what one did at most */
+static int wake(void)
+{
+	int i;
+
+	returned = 0;
+	pass_max = 0;
+	posts = 0;
+	replugs = 0;
+	svc_mem_wake();
+	for (i = 0; i < 20000 && svc_mem_state < MEM_READY; i++, now++) {
+		busy = 0;
+		returned += svc_mem_returns();
+		svc_mem_pass();
+		if (busy > pass_max)
+			pass_max = busy;
+	}
+	return i;
+}
+
+/* spec/power/power.md P11: the memory into the sleep and back, by the delays of before */
+static void test_sleep(void)
+{
+	uint8_t was[FRAME_MEM_DELAYS];
+	int all, kept;
+
+	run();
+	offs = 0;
+	outs = 0;
+	EXPECT(!svc_mem_returns(), "awake: no return");
+	EXPECT(svc_mem_sleep() && offs == 1 && svc_mem_state == MEM_ASLEEP, "off at once, %d",
+	       offs);
+	EXPECT(outs == 1, "the picture leaves it first");
+	EXPECT(svc_mem_sleep() && offs == 1, "asleep: nothing more, %d", offs);
+	busy = 0;
+	svc_mem_pass();
+	EXPECT(busy == 0, "asleep: not one access");
+	memcpy(was, svc_mem.delay, sizeof(was));
+	cut();
+	kept = wake();
+	EXPECT(svc_mem_state == MEM_READY, "woken: state %02X", svc_mem_state);
+	EXPECT(memcmp(in_force, was, sizeof(was)) == 0, "woken: the delays of before");
+	EXPECT(pass_max <= 16, "woken: %d verbs in one pass", pass_max);
+	EXPECT(kept < 80, "woken: %d passes, the picture waits for them", kept);
+	EXPECT(!svc_mem_returns(), "woken: back");
+	EXPECT(replugs == 0, "woken: no hot-plug pulse");
+	svc_mem_wake();
+	EXPECT(svc_mem_state == MEM_READY, "a wake without a sleep changes nothing");
+
+	/* the last block alone is wrong: the whole proof is made, and a search follows */
+	(void)svc_mem_sleep();
+	cut();
+	wrong_block = 255;
+	(void)wake();
+	EXPECT(svc_mem_state == MEM_FAILED && replugs == 1, "the last block counts, state %02X",
+	       svc_mem_state);
+	wrong_block = -1;
+	/* and this one stays off at every later wake, the EDID as it is */
+	offs = 0;
+	EXPECT(svc_mem_sleep() && offs == 0, "off already");
+	cut();
+	(void)wake();
+	EXPECT(svc_mem_state == MEM_FAILED && offs == 1 && replugs == 0, "off once more: %d, %d",
+	       offs, replugs);
+
+	/* colder or warmer: the delays of before do not work, a whole search finds others */
+	run();
+	(void)svc_mem_sleep();
+	cut();
+	start_from = 9;
+	all = wake();
+	EXPECT(svc_mem_state == MEM_READY && svc_mem.delay[FRAME_MEM_CLOCK] == 15u,
+	       "searched again: state %02X, clock %u", svc_mem_state,
+	       svc_mem.delay[FRAME_MEM_CLOCK]);
+	EXPECT(all > kept, "a search takes longer");
+	EXPECT(returned > 0 && returned <= kept, "no return while it searches, %d", returned);
+	start_from = 0;
+
+	/* in its start it does not go to sleep */
+	run();
+	svc_mem_state = MEM_MEASURE;
+	offs = 0;
+	EXPECT(!svc_mem_sleep() && offs == 0, "no sleep out of a start");
+}
+
 int main(void)
 {
 	test_board();
@@ -326,6 +445,7 @@ int main(void)
 	test_late_group();
 	test_reads_at_0();
 	test_port();
+	test_sleep();
 	dead = 1;
 	failed("no memory");
 	EXPECT(svc_mem.twice == 0u, "nothing answered: a second search would be the first again");

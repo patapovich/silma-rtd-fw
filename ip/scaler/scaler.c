@@ -55,8 +55,6 @@
  * a quarter more
  */
 #define STORE_FIFO_PIXELS 10240u
-/* display lines before the picture's first one the reading starts at */
-#define STORE_READ_BEFORE 4u
 /* scaler_store_lead of a display that does not follow the input */
 #define STORE_OWN 0xFFu
 /*
@@ -72,8 +70,6 @@
 #define STORE_TURNED 0xFEu
 /* scaler_store_lead of a picture whose sync delay was right for the memory before it */
 #define STORE_PLACED 0xFDu
-/* lines of the one field format whose other field has the top line (480i) */
-#define FIELD_OTHER_FIRST 240u
 #endif
 
 #ifndef SILMA_LAB
@@ -949,22 +945,6 @@ static void fields_height(const uint8_t XDATA *up, uint16_t lines)
 	reg_wr(MEM_MAIN_LINES_REG, (uint8_t)lines);
 }
 
-/*
- * the half line of a bob out of the memory. The display side goes by the chip's field flag as
- * FIELD_INV turns it: with that on, the field that comes in takes the other sense than in the line
- * buffer, without it the same one; the field before always the opposite
- */
-static uint8_t fields_sense(uint8_t show)
-{
-	uint8_t su = scaler_fields.su_ctrl;
-
-	if (show != SCALER_SHOW_FIELD)
-		su ^= SCALER_SU_CTRL_ODD_V_INV_MASK;
-	if (store_pic.h != FIELD_OTHER_FIRST)
-		su ^= SCALER_SU_CTRL_ODD_V_INV_MASK;
-	return su;
-}
-
 /* bytes of a line, up to the next FIELD_PITCH; behind store_words() of one line */
 #define LINE_BYTES() ((uint16_t)store_pic.words * FIELD_WORD_BYTES + (FIELD_PITCH - 1u))
 
@@ -1053,15 +1033,16 @@ static void turn_leave(void)
 	reg_fwr_name(MEM_MAIN_LINES_HI_FRAME_MODE, MEM_MAIN_LINES_HI_FRAME_MODE_FRAME);
 }
 
-/* behind store_geometry() of one line: a block for each field, the bob of one field */
+/*
+ * behind store_geometry() of one line: a block for each field, the bob of one field. The first
+ * field of every format has the top line (spec/video/interlace.md R4): FIELD_INV puts it there
+ */
 static void fields_geometry(void)
 {
-	uint8_t v = MEM_IN_LINES_HI_BANK_START_SEL_ON | MEM_IN_LINES_HI_FRAME_MODE_LINE |
-		    REG_VPUT(MEM_IN_LINES_HI_LINES_HI, store_pic.h >> MEM_LO_BITS);
-
-	if (store_pic.h != FIELD_OTHER_FIRST)
-		v |= MEM_IN_LINES_HI_FIELD_INV_ON;
-	reg_wr(MEM_IN_LINES_HI_REG, v);
+	reg_wr(MEM_IN_LINES_HI_REG,
+	       MEM_IN_LINES_HI_BANK_START_SEL_ON | MEM_IN_LINES_HI_FIELD_INV_ON |
+		       MEM_IN_LINES_HI_FRAME_MODE_LINE |
+		       REG_VPUT(MEM_IN_LINES_HI_LINES_HI, store_pic.h >> MEM_LO_BITS));
 	(void)lines_geometry();
 	/*
 	 * 4 MiB from one block to the other, the steps count 2048 bytes. The display side goes
@@ -1074,8 +1055,8 @@ static void fields_geometry(void)
 	reg_wr(MEM_IN_BLOCK2_L_REG, REG_FIELDS_OFF);
 	reg_wr(MEM_MAIN_BLOCK_STEP_HI_REG, MEM_MAIN_BLOCK_STEP_HI_STEP_FIELD);
 	reg_wr(MEM_MAIN_BLOCK_STEP_REG, REG_FIELDS_OFF);
+	/* the line buffer's sense is right for the field before, which is shown first */
 	scaler_fields.su_ctrl = reg_rd(SCALER_SU_CTRL_REG);
-	reg_wr(SCALER_SU_CTRL_REG, fields_sense(SCALER_SHOW_LAST));
 	fields_height(scaler_fields.up[SCALER_SHOW_FIELD], store_pic.h);
 }
 
@@ -1108,10 +1089,15 @@ void scaler_fields_plan(uint8_t show, const struct scale_pass XDATA *up) BANKED
 	v[3] = up->init[SCALE_V];
 }
 
+/*
+ * The half line of a bob out of the memory: the display side goes by the chip's field flag as
+ * FIELD_INV turns it. So the field that comes in takes the other sense than in the line buffer,
+ * the field before the same one
+ */
 void scaler_fields_show(uint8_t show) BANKED
 {
 	uint16_t lines = store_pic.h;
-	uint8_t su = fields_sense(show);
+	uint8_t su = scaler_fields.su_ctrl;
 	uint8_t out = FIELDS_OUT_ONE;
 	uint8_t height = SCALER_SHOW_FIELD;
 
@@ -1122,6 +1108,8 @@ void scaler_fields_show(uint8_t show) BANKED
 		su &= (uint8_t)~(SCALER_SU_CTRL_ODD_V_EN_MASK | SCALER_SU_CTRL_ODD_V_INV_MASK);
 		out = FIELDS_OUT_BOTH;
 		height = SCALER_SHOW_BOTH;
+	} else {
+		su ^= SCALER_SU_CTRL_ODD_V_INV_MASK;
 	}
 	reg_wr(SCALER_DBUF_CTRL_REG, SCALER_DBUF_CTRL_IMD_DB_EN_ON);
 	fields_height(scaler_fields.up[height], lines);
@@ -1232,6 +1220,17 @@ uint8_t scaler_store_in(uint8_t early) BANKED
 	return 1u;
 }
 
+static void store_read_line(uint16_t line)
+{
+	reg_wr(MEM_MAIN_READ_VSTART_HI_REG, (uint8_t)(line >> MEM_LO_BITS));
+	reg_wr(MEM_MAIN_READ_VSTART_REG, (uint8_t)line);
+}
+
+void scaler_store_read_from(uint16_t top) BANKED
+{
+	store_read_line(top - SCALER_STORE_BEFORE);
+}
+
 /* the same steps without a delay: nothing ties the display frame to the input's */
 void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top) BANKED
 {
@@ -1244,9 +1243,7 @@ void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top) BANKED
 	frame_mem_restart();
 	store_words(store_pic.h);
 	store_geometry();
-	top -= STORE_READ_BEFORE;
-	reg_wr(MEM_MAIN_READ_VSTART_HI_REG, (uint8_t)(top >> MEM_LO_BITS));
-	reg_wr(MEM_MAIN_READ_VSTART_REG, (uint8_t)top);
+	store_read_line(top - SCALER_STORE_BEFORE);
 	store_guard(len, rate);
 	store_start(in, out | MEM_MAIN_CTRL_FRC_STYLE_ON, STORE_SOURCE);
 }
@@ -1264,10 +1261,9 @@ uint8_t scaler_store_out(void) BANKED
 	out = reg_rd(MEM_MAIN_CTRL_REG);
 	store_stop();
 	reg_fwr(CLK_SYS_SEL_FIFO, CHIP_FIFO_CLK_SEL_M2PLL);
+	store_read_line(0u);
 	if (scaler_store_lead == STORE_OWN) {
 		store_guard(0u, 0u);
-		reg_wr(MEM_MAIN_READ_VSTART_HI_REG, REG_FIELDS_OFF);
-		reg_wr(MEM_MAIN_READ_VSTART_REG, REG_FIELDS_OFF);
 		out &= (uint8_t)~MEM_MAIN_CTRL_FRC_STYLE_MASK;
 	} else if (scaler_store_lead == STORE_TURNED) {
 		turn_leave();
@@ -1718,22 +1714,23 @@ void scaler_watchdog_loosen(void) BANKED
 
 bool scaler_watchdog_tripped(void) BANKED
 {
+	if (!scaler.wd_armed)
+		return false;
 	/*
-	 * an armed watchdog takes the frame sync off and forces the background, and a fault flag is
-	 * up at once or within 3 ms (seq/disp_fsync.tsv step 31)
+	 * a trip takes the frame sync off and forces the background, for good; a fault flag
+	 * comes up to 3 ms later or not at all. A free run
+	 * of our own has the force bit on
 	 */
-#if SILMA_FRAMEMEM
-	/*
-	 * the chip took the frame sync off and forced the background, for good, and no fault flag
-	 * tells it. A free run of our own has the force bit on
-	 */
-	if (scaler.wd_armed &&
-	    (reg_rd(DTG_CTRL_REG) & (DTG_CTRL_FRAME_SYNC_EN_MASK | DTG_CTRL_FORCE_EN_MASK)) == 0u)
+	if ((reg_rd(DTG_CTRL_REG) & (DTG_CTRL_FRAME_SYNC_EN_MASK | DTG_CTRL_FORCE_EN_MASK)) == 0u)
 		return true;
-#endif
 #if CHIP_RX_LOST_LINE
 	if (scaler_loose != 0u) /* the flags alone take nothing away */
 		return false;
 #endif
-	return scaler.wd_armed && faults_read() != SCALER_FAULT_NONE;
+#if SILMA_FRAMEMEM
+	/* a picture in a free run of our own (out of the frame memory): only a fault flag tells */
+	return faults_read() != SCALER_FAULT_NONE;
+#else
+	return false;
+#endif
 }

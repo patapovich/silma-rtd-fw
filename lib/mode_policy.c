@@ -1426,7 +1426,7 @@ static uint8_t own_lines_totals(void)
 		calc.band_x = panel.follow_vblank_us;
 		calc.lr16 = own_lines_blank();
 		calc.band_x = panel.dv_min_win;
-		if (pol.in.store == POLICY_STORE_ON)
+		if ((pol.in.store & POLICY_STORE_VARY) == 0u)
 			calc.lr16 = calc.band_x + 1u;
 		else if (pol.f_mhz < OWN_RATE_HZ * MHZ_PER_HZ)
 			calc.band_x = muldiv(calc.band_x, OWN_RATE_HZ * MHZ_PER_HZ, pol.f_mhz);
@@ -1481,8 +1481,7 @@ static uint8_t own_lines(void)
 		pol.dec.meas = shape_lost();
 		return 0u;
 	}
-	/* a turned picture is read before the next one comes in: no time to wait for a bar */
-	if (pol.in.store == POLICY_STORE_TURN && pol.req_h < pol.ph)
+	if (pol.in.store == POLICY_STORE_FLAT && pol.req_h < pol.ph)
 		return 0u;
 	prof_load(POLICY_TIER_NOMINAL);
 	pol.band_ch = pol.req_ch;
@@ -1496,8 +1495,13 @@ static uint8_t own_lines(void)
 		pol.dec.own_rate = POLICY_OWN_BARS;
 		if (fields_too_low())
 			return 0u;
-	} else if (pol.in.interlaced || pol.req_ch > pol.req_h) {
-		return 0u; /* lines are taken away, and fields come here, for bars only */
+	} else if (pol.in.interlaced || pol.req_ch > pol.req_h ||
+		   ((pol.in.store & POLICY_STORE_TURN) != 0u && pol.req_h < pol.ph)) {
+		/*
+		 * lines are taken away, and fields come here, for bars only; a turned picture with
+		 * a long V blank has its own in the line buffer's plan
+		 */
+		return 0u;
 	}
 	if (own_lines_totals() == 0u)
 		return 0u;

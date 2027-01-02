@@ -27,12 +27,21 @@ die; it needs a file of its own.
 | 4 | isolation off in the order A, B, ADI, D2, D3, D0, D1: per group the digital bit first, then the analog bit; right after the analog bit of group A the ready probe below | group A supply pin off, last |
 | 5 | resets released, output pads on | |
 
+- Steps of B, ADI and D0 to D3 as tables: `seq/pwr_groups_rl6432.tsv`; group A is `ip/pwr/pwr_group_rl6432.c`.
 - A flag wait is at most 50 polls, 5 us apart. The switches of a group are touched only when the group was isolated.
 - **Ready probe**: `EDPTX_OUT_TYPE` (P39.00) keeps no value while group A is off; write 1 until it reads 1 (one
   source tries 20 times, the other 30, 1 ms apart), then wait 10 ms. The same probe as on the RL6492.
 - Group A feeds the analog part of the HDMI receiver on page 7A as well: without it the terminations and the clock count work, but the
   offset calibration reads 00 and no lane locks.
-- After group A was off, the pin settings that lose their value with it have to be written again; which ones is not known.
+- After group A was off, the pin settings that lose their value with it have to be written again: the panel's two pins and the eDP
+  pins (`pwr_group_release()`, `edptx_pins_init()`), the brightness PWM's pin before the light.
+- The factory firmware goes by this order into the power saving and out of it, for a lost source and for the POWER key alike, with the frame
+  memory off before it: clock and pads of the memory, then P00.F8 = 19 (PLL off), then the groups. With every group off it
+  goes on reading the clock detectors of the inputs, about every 6 ms.
+- What works without the groups: keys (P3.4, P3.5), hot plug (P8.3, P1.1), LEDs (P8.4, P8.5), EDID, DDC/CI and ISP. None of their pins or
+  blocks is in a group, so none of the groups stays on for them [belief: by the pins and by the factory firmware, which sleeps so].
+- Silma's order differs in one place: the isolation of group A goes on when A itself goes, after the switches of the others, and
+  A comes back with the others for every look (`chip/rl6432/chip.c`, `../../power/power.md` P11).
 
 ## Open
 

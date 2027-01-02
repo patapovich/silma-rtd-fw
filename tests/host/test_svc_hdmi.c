@@ -78,6 +78,8 @@
 /* RX_CDR_RECHECKS and RX_CDR_RELOCKS of svc/svc_hdmi.c */
 #define T_CDR_RECHECKS 2u
 #define T_CDR_RELOCKS  3u
+#define T_CODE_GONE_MS 200u /* RX_CODE_GONE_MS of svc/svc_hdmi.c */
+#define T_SYNC_LOCKS   3u   /* RX_SYNC_LOCKS of svc/svc_hdmi.c */
 
 #if SILMA_DP
 uint8_t XDATA svc_dp_away; /* svc/svc_dp.c: 1 = no source at the USB-C port */
@@ -2529,6 +2531,115 @@ static void test_repeat_late(void)
 	fake_avi_fill = NULL;
 }
 
+/* the AVI of avi_src[] comes with the first result of the measure */
+static void fill_avi_comes(struct video_timing XDATA *t)
+{
+	static const uint16_t one[] = { 1u };
+
+	fill_timing(t);
+	fake_avi_fill = fill_avi_src;
+	fake_script("hdmirx_mac_avi", one, 1u);
+}
+
+/* a source with the HDMI flag and without an AVI InfoFrame, to the published timing */
+static void no_avi_up(void (*fill)(struct video_timing XDATA *t))
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t none[] = { 0u };
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_avi", none, 1u);
+	fake_avi_fill = NULL;
+	fake_measure_read_fill = fill;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+}
+
+/*
+ * design:range: an HDMI source that sends no AVI InfoFrame is RGB in full range with every pixel
+ * once, whatever the source before it was, and its picture stays. An AVI that comes later: before
+ * the picture is shown the format is verified again; under a shown picture one that says the same
+ * changes nothing and another one parks the picture, which comes back in the new format
+ */
+static void test_no_avi(void)
+{
+	static const uint8_t ycc[HDMIRX_AVI_BYTES] = { 0x30u, 0xA8u, 0x00u, 4u, 0x01u };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t one[] = { 1u };
+	uint16_t mark;
+	uint16_t start;
+
+	/* the source before: YCbCr 4:2:2, 16:9, a repetition factor */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	memcpy(avi_src, ycc, sizeof(avi_src));
+	fake_avi_fill = fill_avi_src;
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump(EV_IRQ);
+	EXPECT(svc_in.fmt != 0u && svc_in.pic_aspect != 0u, "%s", "test set-up: YCbCr first");
+	EXPECT(fake_count("hdmirx_mac_avi_none") == 0u, "%s", "an AVI: by the packet");
+
+	no_avi_up(fill_timing);
+	EXPECT(posted(EV_IN_TIMING, 0) && !posted(EV_IN_LOST, 0), "%s", "no AVI: published");
+	EXPECT(svc_in.fmt == 0u && svc_in.pic_aspect == 0u && svc_in.pixel_rep == 1u,
+	       "no AVI: RGB in full range, got %02X, aspect %02X, repetition %02X", svc_in.fmt,
+	       svc_in.pic_aspect, svc_in.pixel_rep);
+	EXPECT(fake_count("hdmirx_mac_avi_none") == 1u &&
+		       before("hdmirx_mac_avi_none", "hdmirx_mac_video_out"),
+	       "%s", "no AVI: the receiver told before the video goes out");
+	EXPECT(fake_count("hdmirx_mac_avi") > 2u, "%s", "no AVI: waited for");
+	svc_hdmi_run(EV_DISP_ARMED);
+	mark = fake_calls();
+	pkt_look(0u);
+	pkt_look(0u);
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark), "%s",
+	       "no AVI: the picture stays");
+
+	/* an AVI that says the same, then another one */
+	memset(avi_src, 0, sizeof(avi_src));
+	fake_avi_fill = fill_avi_src;
+	fake_script("hdmirx_mac_avi", one, 1u);
+	mark = fake_calls();
+	pkt_look(0u);
+	pkt_look(0u);
+	EXPECT(!posted(EV_IN_GLITCH, mark) && !posted(EV_IN_LOST, mark), "%s",
+	       "the same by a late AVI: the picture stays");
+	memcpy(avi_src, ycc, sizeof(avi_src));
+	avi_src[AVI_REPEAT_BYTE] = 0u;
+	mark = fake_calls();
+	pkt_look(0u);
+	EXPECT(posted(EV_IN_GLITCH, mark), "%s", "YCbCr by a late AVI: parked");
+	start = fake_now;
+	fake_now = (uint16_t)(start + T_ESCALATE_MS);
+	look(1u, fill_timing);
+	fake_measure_read_fill = fill_timing;
+	pump(EV_TIMER);
+	pump(EV_TIMER);
+	EXPECT(svc_in.fmt == (SVC_FMT_YCC_709 | SVC_FMT_LIMITED | SVC_FMT_HALF),
+	       "YCbCr by a late AVI: taken over, got %02X", svc_in.fmt);
+
+	/* during the measure */
+	no_avi_up(fill_avi_comes);
+	EXPECT(svc_in.fmt == (SVC_FMT_YCC_709 | SVC_FMT_LIMITED | SVC_FMT_HALF),
+	       "an AVI during the measure: verified again, got %02X", svc_in.fmt);
+	EXPECT(!posted(EV_IN_LOST, 0), "%s", "an AVI during the measure: nothing lost");
+
+	/* published, not shown yet: sooner than the packet watch */
+	no_avi_up(fill_timing);
+	memset(avi_src, 0, sizeof(avi_src));
+	fake_avi_fill = fill_avi_src;
+	fake_script("hdmirx_mac_avi", one, 1u);
+	mark = fake_calls();
+	look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, mark), "%s", "an AVI before the picture: verified again");
+	fake_avi_fill = NULL;
+}
+
 static void test_escalate(void)
 {
 	uint16_t mark;
@@ -2862,9 +2973,21 @@ static void pops_bad(uint8_t n)
 	look(1u, fill_vary_short);
 }
 
+/* a frame cut short: all right but the V total, three lines over the picture (the board: 771) */
+static void fill_cut(struct video_timing XDATA *t)
+{
+	fill_timing(t);
+	t->v_total = T_V_ACTIVE + 3u;
+	t->v_period = T_V_ACTIVE + 3u;
+}
+
+#define T_ODD_RUN_MS  250u /* ODD_RUN_MS */
+#define T_ODD_LOOK_MS 20u  /* more than one look */
+
 /*
  * such a source brings up the flags of the syncs now and then: no trigger, while a stopped measure,
- * an overflow and pops that do not count still are. A source whose frames are whole keeps them all
+ * an overflow and a long run of pops that do not count still are. A source whose frames are whole
+ * keeps them all
  */
 static void test_vary_loose(void)
 {
@@ -2873,6 +2996,8 @@ static void test_vary_loose(void)
 	static const uint16_t fault[] = { SCALER_FAULT_INPUT_SYNC };
 	static const uint16_t none[] = { 0u };
 	uint16_t mark;
+	uint16_t start;
+	uint8_t i;
 
 	vary_hdmi = 1u;
 	vary_set(1600u, 1546u, 1546u, 1580u, 1545u);
@@ -2888,8 +3013,33 @@ static void test_vary_loose(void)
 	pops_bad(1u);
 	pops_bad(1u);
 	EXPECT(!posted(EV_IN_GLITCH, mark), "%s", "one bad pop alone, twice");
-	pops_bad(2u);
-	EXPECT(posted(EV_IN_GLITCH, mark), "%s", "two bad pops in a row");
+	look(1u, fill_cut);
+	look(1u, fill_vary_short);
+	look(1u, fill_cut);
+	look(1u, fill_bad);
+	look(1u, fill_cut);
+	look(1u, fill_vary_short);
+	EXPECT(!posted(EV_IN_GLITCH, mark), "%s", "a cut frame, alone and among bad pops");
+	EXPECT(svc_hdmi_glitch_is_shown(), "%s", "no timing change either");
+	for (i = 0u; i < 2u; i++) { /* the second run has its own time */
+		fake_forget();      /* the log holds one run, not all of them */
+		seen = 0u;
+		start = fake_now;
+		while ((uint16_t)(fake_now - start) < T_ODD_RUN_MS - T_ODD_LOOK_MS)
+			look(1u, fill_bad);
+		look(1u, fill_vary_short);
+		EXPECT(!posted(EV_IN_GLITCH, 0u) && fake_calls() < FAKE_LOG_MAX, "a run of %u ms",
+		       (uint16_t)(fake_now - start));
+	}
+	fake_forget();
+	seen = 0u;
+	start = fake_now;
+	while (!posted(EV_IN_GLITCH, 0u) && (uint16_t)(fake_now - start) < 2u * T_ODD_RUN_MS)
+		look(1u, fill_bad);
+	EXPECT(posted(EV_IN_GLITCH, 0u), "%s", "bad pops that do not end");
+	EXPECT((uint16_t)(fake_now - start) <= T_ODD_RUN_MS + 2u * T_ODD_LOOK_MS,
+	       "ended after %u ms", (uint16_t)(fake_now - start));
+	look(1u, fill_vary_short);
 	fake_script("scaler_faults", none, 1u);
 	svc_hdmi_run(EV_DISP_ARMED);
 	look(1u, fill_vary_short);
@@ -2915,6 +3065,11 @@ static void test_vary_loose(void)
 	look(2u, fill_vary_short);
 	EXPECT(scaler_loose == 1u, "%s", "lost while it is shown");
 	EXPECT(fake_find("scaler_watchdog_loosen", mark) >= 0, "%s", "the watchdog off at once");
+	mark = fake_calls();
+	look(2u, fill_cut);
+	EXPECT(!posted(EV_IN_LOST, mark), "%s", "another timing twice");
+	look(1u, fill_cut);
+	EXPECT(posted(EV_IN_LOST, mark), "%s", "another timing that stays is a change");
 	vary_set(1545u, 1545u, 1545u, 1545u, 1545u);
 	vary_up();
 	EXPECT(scaler_loose == 0u, "%s", "a fixed rate");
@@ -3564,29 +3719,57 @@ static void test_oor_rate(void)
 	       "OOR left: the band of the new rate locks");
 }
 
+static unsigned int t_cards; /* refused cards asked for in relocks() */
+
+/*
+ * a steady clock whose lock gives no picture: every way out of it sets the PHY up again. @looks
+ * service timers without a change of the source. Return: PHY locks begun in them
+ */
+static unsigned int relocks(uint16_t looks)
+{
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE };
+	unsigned int n = 0u;
+	int ms;
+
+	while (looks-- != 0u) {
+		ms = pending_ms();
+		fake_forget();
+		seen = 0u;
+		fake_script("k_tmds_take", stable, 1u);
+		if (ms >= T_CARD_MS) { /* the clock wait: the detector finds the clock again */
+			svc_hdmi_run(EV_IRQ);
+		} else {
+			fake_now = (uint16_t)(fake_now + (ms > 0 ? ms : 1));
+			svc_hdmi_run(EV_TIMER);
+		}
+		n += fake_count("hdmirx_phy_lock_begin");
+		t_cards += posted_to(SVC_OSD, EV_OSD_UNSUPP, 0u) ? 1u : 0u;
+	}
+	return n;
+}
+
 /*
  * data without syncs is refused (E_FMT); the clock stays, the syncs come later: the format is
  * verified again and the picture comes without a change of the clock
  */
 static void test_late_syncs(void)
 {
-	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
 	static const uint16_t none[] = { HDMIRX_SEEN_DATA };
 	static const uint16_t both[] = { HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS };
 	int keep = pump_max;
 	uint16_t mark;
-	uint8_t n;
+	uint16_t n;
 
 	fake_reset();
 	seen = 0u;
 	script_source(count_for_rate());
 	fake_script("hdmirx_mac_sync_seen", none, 1u);
-	pump(EV_START);
+	svc_hdmi_run(EV_START);
+	t_cards = 0u;
+	bl_lit = true;
+	for (n = 0u; n < 1000u && t_cards == 0u; n++)
+		(void)relocks(1u); /* the locks before the refusal, then its card */
 	pump_max = T_OOR_LOOK_MS;
-	fake_script("k_tmds_take", stable, 2u);
-	pump(EV_IRQ);
-	for (n = 0u; n < 100u && fake_st[ST_RX_ERR] != E_FMT; n++)
-		pump(EV_TIMER); /* the wait for the syncs is longer than one pump() */
 	EXPECT(fake_st[ST_RX_ERR] == E_FMT && !posted(EV_IN_TIMING, 0), "no syncs: refused, %02X",
 	       fake_st[ST_RX_ERR]);
 	mark = fake_calls();
@@ -3599,6 +3782,64 @@ static void test_late_syncs(void)
 	pump(EV_TIMER);
 	EXPECT(posted(EV_IN_TIMING, mark), "%s", "the syncs came: a picture on the same clock");
 	pump_max = keep;
+}
+
+static void test_no_picture(void)
+{
+	static const uint16_t nothing[] = { 0u };
+	static const uint16_t data[] = { HDMIRX_SEEN_DATA };
+	static const uint16_t both[] = { HDMIRX_SEEN_DATA | HDMIRX_SEEN_SYNCS };
+	static const uint16_t busy[] = { MEASURE_BUSY };
+	unsigned int n;
+
+	bl_lit = true;
+	/* no video data on the lanes */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_sync_seen", nothing, 1u);
+	svc_hdmi_run(EV_START);
+	n = relocks(1000u);
+	EXPECT(n >= 3u, "no video data: %u PHY locks", n);
+
+	/* data and syncs, but no frame is ever measured */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("measure_poll", busy, 1u);
+	svc_hdmi_run(EV_START);
+	n = relocks(3000u);
+	EXPECT(n >= 3u, "no measure: %u PHY locks", n);
+
+	/* data without syncs: as many locks as RX_SYNC_LOCKS, then the refusal and its card */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_sync_seen", data, 1u);
+	svc_hdmi_run(EV_START);
+	t_cards = 0u;
+	n = relocks(1000u);
+	EXPECT(n == T_SYNC_LOCKS && fake_st[ST_RX_ERR] == E_FMT, "no syncs: %u PHY locks, error %u",
+	       n, fake_st[ST_RX_ERR]);
+	EXPECT(t_cards == 1u, "no syncs: %u cards", t_cards);
+
+	/* a source with syncs begins the row again; the second lock of the next one is good */
+	bring_up();
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_sync_seen", data, 1u);
+	svc_hdmi_run(EV_START);
+	t_cards = 0u;
+	for (n = 0u; n < 1000u && relocks(1u) == 0u; n++)
+		;
+	for (n = 0u; n < 1000u && relocks(1u) == 0u; n++)
+		;
+	fake_script("hdmirx_mac_sync_seen", both, 1u);
+	for (n = 0u; n < 1000u && !posted(EV_IN_TIMING, 0); n++)
+		(void)relocks(1u);
+	EXPECT(posted(EV_IN_TIMING, 0) && t_cards == 0u, "%s",
+	       "no syncs at the first lock only: a picture, no card");
 }
 
 /* one look of RXS_OOR; the state is kept */
@@ -3751,6 +3992,16 @@ static void test_oor_format(void)
 	mark = format_oor(E_FMT_DEPTH);
 	fake_script("hdmirx_mac_colour_depth", bpc8, 1u);
 	format_taken(mark, "deep colour to 8 bit");
+
+	/* no AVI InfoFrame (design:range): the depth has a packet of its own */
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_avi", down, 1u);
+	fake_script("hdmirx_mac_colour_depth", bpc_no, 1u);
+	mark = format_oor(E_FMT_DEPTH);
+	fake_script("hdmirx_mac_colour_depth", bpc8, 1u);
+	format_taken(mark, "deep colour to 8 bit without an AVI");
 
 	/* DVI sends no AVI: the packet memory keeps the old one */
 	fake_reset();
@@ -4619,6 +4870,51 @@ static void deep_late(uint8_t looks)
 	EXPECT(!posted(EV_IN_LOST, mark), "%s", "no code for a moment: the picture stays");
 }
 
+/*
+ * a source that ends deep colour may send no depth code any more, and its clock can
+ * be the same (1080p48 with 10 bits and 1080p60 with 8, 148.5 MHz): the code gone for
+ * T_CODE_GONE_MS has the packets verified again on the locked link, as 8 bits; a code in between
+ * starts that anew
+ */
+static void deep_code_gone(void)
+{
+	static const uint16_t ok[] = { HDMIRX_DEEP_OK + 1u };
+	static const uint16_t none[] = { HDMIRX_BPC_UNKNOWN };
+	static const uint16_t code[] = { HDMIRX_BPC_10 };
+	uint16_t mark;
+	uint16_t ms;
+
+	deep_source(HDMIRX_BPC_10);
+	fake_script("hdmirx_deep_step", ok, 1u);
+	pump(EV_IRQ);
+	svc_hdmi_run(EV_DISP_ARMED);
+	EXPECT(svc_in.deep, "%s", "10 bits shown");
+	look(1u, fill_timing);
+	fake_script("hdmirx_mac_colour_depth", none, 1u);
+	look(T_CODE_GONE_MS / T_LOOK_MS - 1u, fill_timing);
+	fake_script("hdmirx_mac_colour_depth", code, 1u);
+	look(1u, fill_timing);
+	fake_script("hdmirx_mac_colour_depth", none, 1u);
+	mark = fake_calls();
+	look(T_CODE_GONE_MS / T_LOOK_MS - 1u, fill_timing);
+	EXPECT(!posted(EV_IN_LOST, mark) && !posted(EV_IN_LOST, 0), "%s",
+	       "the code gone for less: the picture stays");
+	fake_forget();
+	seen = 0u;
+	for (ms = 0u; ms < 4u * T_LOOK_MS && !posted(EV_IN_LOST, 0); ms += T_LOOK_MS)
+		look(1u, fill_timing);
+	EXPECT(posted(EV_IN_LOST, 0), "%s", "the code gone: black");
+	pump(EV_TIMER);
+	EXPECT(posted(EV_IN_TIMING, 0) && !svc_in.deep && fake_find("hdmirx_deep_step", 0) == -1,
+	       "%s", "then 8 bits");
+	EXPECT(fake_find("hdmirx_clkdet_init", 0) == -1 &&
+		       fake_find("hdmirx_mac_detect_restart", 0) == -1,
+	       "%s", "on the same link");
+	mark = fake_calls();
+	look(T_CODE_GONE_MS / T_LOOK_MS + 4u, fill_timing);
+	EXPECT(!posted(EV_IN_LOST, mark), "%s", "8 bits without a code: stays");
+}
+
 /* the measured start is the capture's at every depth */
 static uint16_t deep_h_start;
 
@@ -4705,6 +5001,7 @@ static void test_deep(void)
 	deep_late(0u);
 	deep_late(2u);
 	deep_late(4u);
+	deep_code_gone();
 	deep_window(HDMIRX_BPC_12, T_H_TOTAL - T_H_ACTIVE - 7u);
 	deep_window(HDMIRX_BPC_10, T_H_TOTAL - T_H_ACTIVE - 8u);
 #if SILMA_DP
@@ -4729,6 +5026,48 @@ static void test_deep(void)
 	EXPECT(fake_find("hdmirx_deep_step", 0) == -1 && fake_find("hdmirx_deep_on", 0) == -1 &&
 		       posted(EV_IN_TIMING, 0) && !svc_in.deep,
 	       "%s", "8 bits: no deep colour path");
+}
+#endif
+
+#if !HDMIRX_DEEP_IMAGE
+/*
+ * an image without the deep colour path: a source that goes to 10 bits on the same clock, or whose
+ * depth code comes after the verify, is refused; back at 8 bits it is shown again
+ */
+static void test_deep_refused(void)
+{
+	static const uint16_t deep[] = { HDMIRX_BPC_10 };
+	static const uint16_t plain[] = { HDMIRX_BPC_8 };
+	static const uint16_t late[] = { HDMIRX_BPC_UNKNOWN, HDMIRX_BPC_10 };
+	static const uint16_t stable[] = { CLKDET_IRQ_STABLE, 0u };
+	static const uint16_t up[] = { 1u };
+	uint16_t mark;
+
+	bring_up();
+	svc_hdmi_run(EV_DISP_ARMED);
+	fake_script("hdmirx_mac_hdmi_flag", up, 1u);
+	fake_script("hdmirx_mac_colour_depth", deep, 1u);
+	mark = fake_calls();
+	pump_max = T_OOR_LOOK_MS;
+	look(1u, fill_timing);
+	pump(EV_TIMER);
+	EXPECT(posted(EV_IN_LOST, mark) && fake_st[ST_RX_ERR] == E_FMT_DEPTH, "%s %u",
+	       "10 bits on the same clock: refused, error", fake_st[ST_RX_ERR]);
+	fake_script("hdmirx_mac_colour_depth", plain, 1u);
+	format_taken(fake_calls(), "8 bits again");
+
+	fake_reset();
+	seen = 0u;
+	script_source(count_for_rate());
+	fake_script("hdmirx_mac_hdmi_flag", up, 1u);
+	fake_script("hdmirx_mac_colour_depth", late, 2u);
+	pump(EV_START);
+	fake_script("k_tmds_take", stable, 2u);
+	pump_max = T_OOR_LOOK_MS;
+	pump(EV_IRQ);
+	EXPECT(!posted(EV_IN_TIMING, 0) && fake_st[ST_RX_ERR] == E_FMT_DEPTH, "%s %u",
+	       "a late code of 10 bits: refused, error", fake_st[ST_RX_ERR]);
+	pump_max = T_CARD_MS;
 }
 #endif
 
@@ -5094,7 +5433,7 @@ static void test_port(void)
 			       fake_count("hdmirx_port_select") == 1u && watch_off_before(at),
 		       "port %u: selected with the old detector unwatched", p);
 		EXPECT(!SVC_IN_HDMI.known, "port %u: the old picture is given up", p);
-		EXPECT(before("hdmirx_port_select", "chip_pwr_down"),
+		EXPECT(before("hdmirx_port_select", "chip_pwr_again"),
 		       "port %u: the clocks from their first step", p);
 		EXPECT(fake_count("hdmirx_mac_init") == 0u && pending_ms() >= 0,
 		       "port %u: the set-up in passes of its own", p);
@@ -5178,7 +5517,9 @@ int main(void)
 #endif
 	test_avi_change();
 	test_late_syncs();
+	test_no_picture();
 	test_repeat_late();
+	test_no_avi();
 	test_pixel_repeat();
 	test_escalate();
 	test_no_result();
@@ -5214,6 +5555,8 @@ int main(void)
 	test_oor_format();
 #if HDMIRX_DEEP_IMAGE
 	test_deep();
+#else
+	test_deep_refused();
 #endif
 	test_level2_moved();
 	test_lq_hold();

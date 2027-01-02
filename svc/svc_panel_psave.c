@@ -20,6 +20,36 @@
 /* true: the panel's off request or hold is the power-saving one (a debug hold is never released) */
 static bool XDATA psave_hold;
 
+/* the bring-up of group A after a sleep is under way (power.md P11) */
+#if CHIP_SLEEP_DISPLAY
+#define GROUP_COMES() (pnl.gone != 0u && pnl.state == PS_GA_DOWN)
+
+/* a group that did not come up at the last wake is tried again */
+static void group_retry(void)
+{
+	if (GROUP_COMES() && pnl.step == S_REST) {
+		pnl.off_req = 0u;
+		pnl.ga_try = 0u;
+		pnl_go(S_GA_UP);
+	}
+}
+
+/* power.md P11: group A first, when it is off; the OFF state has the wait T6 too */
+static bool group_first(void)
+{
+	if (pnl.gone == 0u)
+		return false;
+	pnl.ga_try = 0u;
+	pnl_set_state(PS_GA_DOWN);
+	pnl_go(S_GA_UP);
+	return true;
+}
+#else
+#define GROUP_COMES() false
+#define group_retry()
+#define group_first() false
+#endif
+
 /* spec/power/power.md P3 */
 static void psave_enter(void)
 {
@@ -27,6 +57,11 @@ static void psave_enter(void)
 	 * no off before display group A is up, none over a hold or a clock fault (as C5 11 00);
 	 * nor over the fault of another panel, whose wake would switch its supply on again
 	 */
+	if (GROUP_COMES()) { /* woken, and already to sleep again: off as soon as it is up */
+		psave_hold = true;
+		pnl.off_req = 1u;
+		return;
+	}
 	if (pnl.state == PS_GA_DOWN || pnl.state == PS_HELD_OFF || pnl.err_clk != 0u ||
 	    pnl.safe_run != 0u || pnl.off_req != 0u || pnl.last_err == E_PANEL_ID)
 		return;
@@ -42,6 +77,7 @@ static bool psave_wake(void)
 	if (!psave_hold)
 		return false;
 	psave_hold = false;
+	group_retry();
 	pnl.bl_free = false; /* the backlight waits for the picture again (design:boot-hold) */
 	if (pnl.state == PS_HELD_OFF) {
 		pnl.held = 0u;
@@ -49,6 +85,8 @@ static bool psave_wake(void)
 		st_m1a[PL_FAILS] = 0u;
 		pnl.backoff = 0u;
 		k_timer_stop(TMR_PNL);
+		if (group_first())
+			return true;
 		pnl_set_state(PS_OFF_WAIT);
 		pnl_go(S_OFFWAIT);
 		return true;
@@ -78,3 +116,19 @@ bool pnl_psave_held(void) BANKED
 {
 	return psave_hold && pnl.state == PS_HELD_OFF;
 }
+
+#if CHIP_SLEEP_DISPLAY
+void pnl_group_gone(void) BANKED
+{
+	if (!k_ga_up)
+		return;
+	pnl.gone = 1u;
+	pnl_gate_ga(0u);
+	pnl_gate_tx(0u);
+	pnl.cmu_prog = 0u;
+	pnl.cmu_locked = 0u;
+	/* not last: a banked call at the end becomes a jump (tools/frame_overlay.py) */
+	svc_osd_lost();
+	pnl_st_flags();
+}
+#endif

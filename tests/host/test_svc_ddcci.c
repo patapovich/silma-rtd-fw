@@ -716,14 +716,17 @@ static void audio_codes(void)
 
 	boot(0u);
 	EXPECT(listed == (SILMA_AUDIO_OUT != 0), "capabilities %s", caps);
-	EXPECT(strstr(caps, SILMA_VGA_IN ? " 3E 08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
-			    SILMA_CALIB  ? "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
-			    SILMA_COLOUR_USER ?
-					  "vcp(08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A " :
-					  "vcp(10 12 14(02 05 04 08 01) ") &&
+	EXPECT(strstr(caps, SILMA_CALIB ? "08 0B 0C 10 12 14(02 05 04 08 01 0B 0C) 16 18 1A " :
+			    SILMA_COLOUR_USER ? "08 0B 0C 10 12 14(02 05 04 08 01 0B) 16 18 1A " :
+						"10 12 14(02 05 04 08 01) ") &&
 		       !!strstr(caps, " 6C 6E 70 ") == (SILMA_COLOUR_USER != 0) &&
 		       strstr(caps, " D6 DF)"),
 	       "capabilities %s", caps);
+	EXPECT(strstr(caps, SILMA_VGA_IN       ? "vcp(0E 1E 1F 20 30 3E 08 " :
+			    SILMA_STATUS_CODES ? "vcp(E0 E1 E2 E3 E4 E5 E6 E7 E8 " :
+			    SILMA_COLOUR_USER  ? "vcp(08 " :
+						 "vcp(10 "),
+	       "the codes of this image alone come first: %s", caps);
 	store[SV_VOLUME] = 50u;
 	store[SV_AUDIO_MUTE] = 0u;
 	set_puts = 0u;
@@ -1033,6 +1036,15 @@ static void calib_messages(void)
 #define calib_messages() ((void)0)
 #endif
 
+/* a Set as the service gets it */
+static void one(uint8_t vcp, uint16_t v)
+{
+	ddcci.req.op = MCCS_OP_SET_VCP;
+	ddcci.req.vcp = vcp;
+	ddcci.req.value = v;
+	set_vcp();
+}
+
 #if SILMA_VGA_IN
 /* the analog input's codes (svc/svc_vga.c has a test of its own): clock and phase */
 static uint8_t analog[2] = { 50u, 31u }, analog_picture = 1u;
@@ -1055,14 +1067,6 @@ uint8_t svc_vga_get(uint8_t vcp)
 void svc_vga_put(uint8_t vcp, uint8_t v)
 {
 	analog[analog_code(vcp)] = v;
-}
-
-static void one(uint8_t vcp, uint16_t v)
-{
-	ddcci.req.op = MCCS_OP_SET_VCP;
-	ddcci.req.vcp = vcp;
-	ddcci.req.value = v;
-	set_vcp();
 }
 
 /* the codes are listed, a Set above the end is the end, a Get answers from the input */
@@ -1270,8 +1274,48 @@ static void between_ticks(void)
 	EXPECT(!ci && ddcci.mode == SHARE_DBG, "%s", "the turn stays");
 }
 
+#if SILMA_STATUS_CODES
+static uint8_t status_asked; /* the last code svc_mon_get() was asked for */
+
+uint16_t svc_mon_get(uint8_t code)
+{
+	status_asked = code;
+	return (uint16_t)(0xA500u + code);
+}
+#endif
+
+/* E0 .. E8 are answered by svc/svc_mon.c, read only; an image without them has no such code */
+static void status_codes(void)
+{
+	unsigned int c;
+
+	boot(0u);
+	set_puts = 0u;
+	for (c = 0xDEu; c <= 0xEAu; c++) {
+		bool ours = SILMA_STATUS_CODES != 0 && c >= 0xE0u && c <= 0xE8u;
+
+		if (c == 0xDFu)
+			continue; /* the version of MCCS */
+		one((uint8_t)c, 1u);
+		EXPECT(set_puts == 0u, "Set %02X", c);
+		ddcci.req.op = MCCS_OP_GET_VCP;
+		EXPECT(get_any() == 11u, "Get %02X: length", c);
+		EXPECT(ddcci.out[3] == (ours ? 0u : 1u) && ddcci.out[4] == c, "Get %02X: rc %u", c,
+		       ddcci.out[3]);
+#if SILMA_STATUS_CODES
+		if (ours)
+			EXPECT(status_asked == c && ddcci.out[6] == 0xFFu &&
+				       ddcci.out[7] == 0xFFu && ddcci.out[8] == 0xA5u &&
+				       ddcci.out[9] == c,
+			       "Get %02X: %02X%02X of %02X%02X", c, ddcci.out[8], ddcci.out[9],
+			       ddcci.out[6], ddcci.out[7]);
+#endif
+	}
+}
+
 int main(void)
 {
+	status_codes();
 #if HDMI2_IMAGE
 	far_connector();
 #endif

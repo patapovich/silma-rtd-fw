@@ -87,7 +87,7 @@ The loader goes in over the chip's ISP slave with a whole image, never alone and
 
 | step | what |
 |---|---|
-| 1 | `make loader`, then the image with it: `make LAYOUT=l1b LOADER_BIN=build/loader-pcb800869/loader.bin` (with `DP=1` for the USB-C input). The image is in `build/pcb800869-l1b/out` (`-dp-l1b`), bank 0 of it is the loader |
+| 1 | `make loader`, then the image with it: `make LOADER_BIN=build/loader-pcb800869/loader.bin`. The image is in `build/pcb800869-dp-l1b/out` (`-dp-l1b`), bank 0 of it is the loader |
 | 2 | HDMI cable in, `sudo ./silma detect`: the board and its flash, nothing written |
 | 3 | `sudo ./silma install FOLDER` with that folder. It saves a copy of the whole flash first, moves the board's keys to their place of this layout (`keys.md` KM.PCORDER), then writes loader and image and compares every sector |
 | 4 | `sudo ./silma status`; then one update over the cable, `tools/silma_update.py upload PACKAGE.slmp`, with the package of the same image (`tools/fwpkg.py pack`) |

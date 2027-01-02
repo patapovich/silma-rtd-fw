@@ -34,6 +34,7 @@ FILES = ('Makefile', '.clang-format', 'budget.toml', 'toolchain.lock', 'tests/ho
 SKIP = shutil.ignore_patterns('__pycache__', 'third_party', '*.pyc')
 GENS = ('board', 'consts', 'coef', 'dpcd', 'edid', 'flash', 'keys', 'osd', 'panel', 'pd_cfg', 'rxphy', 'seq', 'settings')
 fails = 0
+WHOLE = '-dp-l1b'        # what make adds to the folder of a board with a USB-C input when it is told nothing: the input and the updater
 
 
 def check(name, ok, detail=''):
@@ -119,7 +120,7 @@ def second_panel(d):
         mixed = [f for f in of_pair if other + '/' + f in words and f != 'panel_policy.h']
         inc = [w for w in words if w in ('-I' + own_dir, '-I' + pair_dir)]
         check('make PANEL=%s: every file of the pair is that of %s' % (given or '(none)', want), rc == 0 and not mixed and
-              all(folder + '/' + f in words for f in of_pair) and words[:2] == [NEW[T.board] + ('' if own else '-' + want), want] and
+              all(folder + '/' + f in words for f in of_pair) and words[:2] == [NEW[T.board] + WHOLE + ('' if own else '-' + want), want] and
               inc == (['-I' + own_dir] if own else ['-I' + pair_dir, '-I' + own_dir]) * 2 and
               words[-1] == ('[]' if own else '[%s]' % want), (mixed, inc, out))
     made = {f: os.path.join(d, pair_dir, f) for f in of_pair}
@@ -162,11 +163,11 @@ def second_panel(d):
     says = '--eval=ask: ; @echo "$(VARIANT) $(filter -DSILMA_ACCEPT_ID=%,$(CFLAGS)) $(foreach s,$(CSRCS),$(if $(filter -DSILMA_ACCEPT_ID=%,$(call mflags,$(s))),$(s)))"'
     rc, out = run(d, word + ['ACCEPT_ID=XMP0133', says, 'ask'], make=True)
     check('make ACCEPT_ID=: a build of its own', (rc, out.split()) == (
-        0, [NEW[T.board] + '-id-XMP0133', '-DSILMA_ACCEPT_ID=0x61B03301UL', 'build/board/%s/panel_profile.c' % NEW[T.board]]), out)
+        0, [NEW[T.board] + WHOLE + '-id-XMP0133', '-DSILMA_ACCEPT_ID=0x61B03301UL', 'build/board/%s/panel_profile.c' % NEW[T.board]]), out)
     os.environ['ACCEPT_ID'] = 'XMP0133'
     rc, out = run(d, word + [says, 'ask'], make=True)
     del os.environ['ACCEPT_ID']
-    check('an ACCEPT_ID of the environment is not taken', (rc, out.split()) == (0, [NEW[T.board]]), out)
+    check('an ACCEPT_ID of the environment is not taken', (rc, out.split()) == (0, [NEW[T.board] + WHOLE]), out)
     text = change(d, conf % one, 'ids = ', 'ids = XMP 0134, ')
     for word, ids, want in (('XMP133', None, 'four hex digits'), ('XMP0134', None, 'has this id already'),
                             ('XMP0133', 'XMP 0134, XMP 0135, XMP 0136, XMP 0137', 'takes no more'), ('XMP0133', 'not read yet', 'has no id')):

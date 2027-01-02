@@ -37,6 +37,19 @@ uint8_t pwr_group_ready_probe(void)
 		       0u;
 }
 
+void pwr_group_supply(void)
+{
+	gpio_group_a_on();
+}
+
+void pwr_group_down(void)
+{
+	/* the analog isolation first, then the digital one, the supply last */
+	reg_upd(PWR_ISO_CTRL0_REG, PWR_ISO_CTRL0_GAISO_MASK, PWR_ISO_CTRL0_GAISO_ISOLATED);
+	reg_upd(PWR_GA_CTRL_REG, PWR_GA_CTRL_ISO_MASK, PWR_GA_CTRL_ISO_ISOLATED);
+	gpio_group_a_off();
+}
+
 void pwr_group_release(void)
 {
 	reg_upd(PWR_GA_CTRL_REG, PWR_GA_CTRL_RST_MASK, PWR_GA_CTRL_RST_RUN);

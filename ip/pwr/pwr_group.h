@@ -8,6 +8,7 @@
 #define SILMA_IP_PWR_GROUP_H
 
 #include "port/compiler.h"
+#include "chip_cfg.h"
 #include "chip_fields.h"
 #include "hal/reg.h"
 
@@ -59,5 +60,23 @@ inline uint8_t pwr_group_iso_snapshot(void)
 {
 	return reg_rd(PWR_ISO_CTRL0_REG);
 }
+
+#if CHIP_SLEEP_DISPLAY
+/**
+ * pwr_group_supply() - the supply of group A on, the group still isolated
+ *
+ * pwr_group_up() connects it 10 ms later. Context: main context, from chip_pwr_up_step().
+ */
+void pwr_group_supply(void);
+
+/**
+ * pwr_group_down() - group A isolated, then its supply off (spec/chip/rl6432/power.md "Order")
+ *
+ * Every register of the group is lost. Context: main context, only from chip_pwr_down(), with the
+ * panel off, the display clock and the frame memory stopped; the group has no supply until
+ * chip_pwr_up_step() or pwr_group_up().
+ */
+void pwr_group_down(void);
+#endif
 
 #endif /* SILMA_IP_PWR_GROUP_H */

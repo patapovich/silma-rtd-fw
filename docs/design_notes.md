@@ -520,7 +520,11 @@ See `docs/disp_states.md`.
 - A source sends RGB in full range (0-255) or limited range (16-235, CTA-861). Shown as is, limited range looks washed
   out (black is grey 16, white is 235). The setting (`spec/colour/range.tsv`): Auto (default), Limited, Full.
 - Auto follows the source: the AVI InfoFrame Q1:Q0 field when it says limited or full, else the default of the video
-  format: VIC 0 (an IT timing) and VIC 1 (640x480) full, every other VIC limited. A DVI input (no AVI) is full; a DP
+  format: VIC 0 (an IT timing) and VIC 1 (640x480) full, every other VIC limited. A DVI input is full, and so is an HDMI input that sends
+  no AVI InfoFrame within 130 ms (no video code named counts as an IT timing; such sources are simple converters
+  and FPGA boards with full-range RGB; the setting Limited is for the others): RGB, every pixel once, no picture aspect, the
+  depth by its own packet. An AVI that comes later has the format verified again before the picture is shown, and counts as
+  any changed one under a shown picture. A DP
   input follows the range bit of its stream attributes (MISC0 bit 3, `in_dp_fmt()`). Silma's EDID has
   no video capability block, so a source may not send a non-zero Q (CTA-861): with today's EDID Auto mostly means
   "by the VIC". A new Q or VIC that means the other range is a format glitch (`design:glitch`), so it is published.
@@ -534,7 +538,10 @@ See `docs/disp_states.md`.
   each component byte). This proves the 8-bit input entering as v x 16, the offset and gain layout, and the rounding.
   It does not prove how the eDP output takes the 12 bits (`OF-RANGE-OUTBITS`).
 - svc_disp writes it at every show (`disp_show` -> `svc/svc_disp_pic.c`) and in the next vertical blank when the setting
-  changes while the picture shows, each time with the display double buffer off (the control byte is double-buffered). The block
+  changes while the picture shows, each time with the display double buffer off (the control byte is double-buffered).
+  The RTD2556T does not take the byte before the buffer is on again right after it: the picture kept the conversion of
+  the show before, so a source in limited range came up as full range and the next full one as limited.
+  `disp_show` therefore ends with the ready bit. The block
   stays off (reset state) for a full-range input without a Sharpness step, so a full-range picture is bit-identical
   to before. A Sharpness step uses the same block for its inverse matrix; `colour_csc_set()` writes both jobs.
 - A YCbCr input uses the same block with a real matrix (`design:ycc`). The setting is `input_range` of the settings store (saved like any value), the row RGB range of the menu page Source, and the debug command `C5 4A` sets
@@ -669,8 +676,12 @@ See `docs/disp_states.md`.
   8-bit source may send none at all, so a fixed wait would cost every one of them its length and still not be enough.
   the first look decides, and every look of the measure and of the locked state reads the code again. Another
   depth has the packets verified anew on the locked link: before a picture is shown nobody sees it, with one shown it is black
-  as at any new format. No code (0) after a depth changes nothing: a source that ends deep colour changes its clock too.
-  The detection is not restarted for it, which might take the code away again.
+  as at any new format. The detection is not restarted for it, which might take the code away again.
+- A source that ends deep colour may send no code any more (a PC sends 0 at 8 bits), and its clock can stay:
+  1080p48 with 10 bits and 1080p60 with 8 both have 148.5 MHz. So the code gone for `RX_CODE_GONE_MS` (200 ms, longer than the
+  four fields after which a sink has to leave deep colour) ends the depth too; for less the picture stays.
+- An image without the path looks for the code in the same places and refuses the depth (`E_FMT_DEPTH`) when it comes late or
+  on the running clock. Before BL-705 such a source gave a picture of too many pixels a line.
 - The H sync made from DE starts 9 TMDS clocks after the last pixel: 9, 7.2 and 6 pixels at 8, 10 and 12 bits. The measured
   active start (71, 72 and 73 of a blank of 80) is the one the capture needs at every depth; no depth has a rule of its own.
   A sweep of capture start and delay on the board says so.
@@ -1026,9 +1037,12 @@ See `docs/disp_states.md`.
   settles. For a rate that moves all the time `scaler_loose` is set at the first lost line: the
   sync and fault flags then end no picture and the display watchdog stays off, as each of them
   parked the picture again and again on the board. What still ends it: a lost clock, an overflow
-  of the measure, two pops in a row that do not count, a new format. A source with whole frames
-  keeps every check. On the board, 50 s each: lengths by chance in every
-  frame never parked the picture, steps and a ramp did once each, for 0.15 s. A MiSTer sends
+  of the measure, a new format, three pops that agree on another timing, and pops that do not
+  count or show other timings for longer than 250 ms (`svc/svc_hdmi_glitch.c` `ODD_RUN_MS`). Such
+  pops come from a good source too: one result in 40 is junk, now and then two
+  or three in a row, 127 ms at most, and one in some 3000 shows a V total short of the picture. With
+  this rule the picture stayed for 19 minutes of moving lengths. A source with whole frames keeps
+  every check, so does a varying one until its first lost line is seen. A MiSTer sends
   DVI to a display whose EDID offers no sound, as this board's does. Whether its transmitter or
   the receiver loses the line is not known: no other source was tried, and the runs of the RL6492
  had another one.

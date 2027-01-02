@@ -208,6 +208,11 @@ static void boot_to_active(void)
 	EXPECT_EQ(last("scaler_free_run_total", 0)->arg[0], 1611u);
 	EXPECT(fake_find("scaler_watchdog_arm", 0) >= 0, "watchdog armed");
 	EXPECT_EQ(last("scaler_double_buffer", 0)->arg[0], 1u);
+	/* the chip may not have taken the conversions of the show yet: the ready bit, last */
+	EXPECT(last("scaler_double_buffer_ready", 0) > last("scaler_double_buffer", 0) &&
+		       last("scaler_double_buffer_ready", 0) > last("colour_csc_set", 0) &&
+		       last("scaler_double_buffer_ready", 0)->arg[0] == 1u,
+	       "%s", "the conversions of the show are taken");
 	EXPECT_EQ(last("scaler_background", 0)->arg[0], 0u);
 	EXPECT_EQ(last("k_timer_start", 0)->arg[1], 1000u);
 	EXPECT(posted(SVC_OSD, EV_OSD_SIGNAL, 0u), "the signal-info card");

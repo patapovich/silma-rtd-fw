@@ -32,6 +32,7 @@ from style import cfmt  # noqa: E402
 
 VALUES = 'spec/settings/values.tsv'
 VCP = 'spec/ddcci/vcp.tsv'
+STATUS_MAX = 0xFFFF     # of every status code: the value uses all its bits
 OUT_VALUES = 'lib/settings_values.h'
 OUT_VALUES_C = 'lib/settings_values.c'
 VALUES_MAX = 48       # SLOG_VALUES of lib/settings_log.h (checked against the header below)
@@ -93,8 +94,8 @@ def vcps(vals):
     out, seen = [], {}
     for r in rows(VCP):
         code = num(r['vcp'])
-        if r['image'] not in ('all', 'audio', 'hdmi', 'dp', 'colour', 'calib', 'vga'):
-            die('%s: 0x%02X: image must be all, audio, hdmi, dp, colour, calib or vga' % (VCP, code))
+        if r['image'] not in ('all', 'audio', 'hdmi', 'dp', 'colour', 'calib', 'vga', 'usbc'):
+            die('%s: 0x%02X: image must be all, audio, hdmi, dp, colour, calib, vga or usbc' % (VCP, code))
         # an image is of the kind hdmi or dp (a second input), never both: a code may have a row for each
         kinds = {'hdmi', 'dp'} - {r['image']} if r['image'] in ('hdmi', 'dp') else set()
         if seen.get(code, set()) - kinds:
@@ -114,6 +115,13 @@ def vcps(vals):
                 die('%s: 0x%02X: a code of image vga is rw, with no codes and no stored setting' % (VCP, code))
             out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, dp=False, colour=False, calib=False,
                             vga=True, mx=num(r['max']), row=False, live=[], index=None))
+            continue
+        if r['image'] == 'usbc':
+            # a status code (svc/svc_mon.c): code of its own, no row of the code table
+            if (r['access'], r['codes']) != ('ro', '-') or r['setting'] in by_name or num(r['max']) != STATUS_MAX:
+                die('%s: 0x%02X: a status code is ro, max 0x%04X, with no codes and no stored setting' % (VCP, code, STATUS_MAX))
+            out.append(dict(code=code, name=r['name'], codes=[], audio=False, hdmi=False, dp=False, colour=False, calib=False,
+                            usbc=True, row=False, live=[], index=None))
             continue
         if r['access'] not in (('rw', 'ro', 'wo') if colour else ('rw', 'ro')):
             die('%s: 0x%02X: access must be rw or ro (wo: image colour only)' % (VCP, code))
@@ -179,17 +187,17 @@ def comment(text, width=96):
 def of_image(vcp, audio, hdmi, colour, calib=False):
     """the codes an image answers: with / without the audio output, HDMI as the one input (else a second one too), the
     user colours, the calibration table"""
-    return [v for v in vcp if not v.get('vga') and (audio or not v['audio']) and not v['dp' if hdmi else 'hdmi'] and (colour or not v['colour'])
+    return [v for v in vcp if not v.get('vga') and not v.get('usbc') and (audio or not v['audio']) and not v['dp' if hdmi else 'hdmi'] and (colour or not v['colour'])
             and (calib or not v['calib'])]
 
 
 def caps(vcp, audio, hdmi, colour, calib):
-    """the capabilities string of such an image, SV_CAPS_VGA inside it (a C string between two others)"""
+    """the capabilities string of such an image, SV_CAPS_OWN inside it (a C string between two others)"""
     codes = ' '.join('%02X' % v['code'] + ('(%s)' % ' '.join(
         '" SV_CAPS_INPUT2 "' if n in v.get('other', ()) else '%02X' % c
         for n, c in enumerate(v['codes'] + v['live'][:colour + calib])) if v['codes'] else '')
                      for v in of_image(vcp, audio, hdmi, colour, calib))
-    return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C %s F3)vcp(" SV_CAPS_VGA "%s)mccs_ver(2.2))' % (
+    return '(prot(monitor)type(lcd)model(silma)cmds(01 02 03 07 0C %s F3)vcp(" SV_CAPS_OWN "%s)mccs_ver(2.2))' % (
         'E2 E3 E4 E7' if calib else 'E3', codes)
 
 
@@ -281,8 +289,14 @@ def values_h(vals, retired, vcp):
     vga = [v for v in vcp if v.get('vga')]
     out += ['', '/* the maximum of the codes of the analog input (spec/ddcci/README.md "Analog input") */']
     out += ['#define VCP_%s_MAX %du' % (vcp_name(v), v['mx']) for v in vga]
-    out += ['', '/* its codes in the capabilities string */', '#if SILMA_VGA_IN',
-            '#define SV_CAPS_VGA "%s "' % ' '.join('%02X' % v['code'] for v in vga), '#else', '#define SV_CAPS_VGA ""', '#endif']
+    usbc = [v['code'] for v in vcp if v.get('usbc')]
+    if usbc != list(range(usbc[0], usbc[0] + len(usbc))):
+        die('%s: the codes of image usbc follow each other' % VCP)
+    out += ['', '/* the status codes (spec/ddcci/README.md): the first one, their number, the maximum */',
+            '#define VCP_STATUS_FIRST 0x%02Xu' % usbc[0], '#define VCP_STATUS_COUNT %du' % len(usbc), '#define VCP_STATUS_MAX 0x%04Xu' % STATUS_MAX,
+            '', '/* the codes of either in the capabilities string: no image has both */', '#if SILMA_VGA_IN',
+            '#define SV_CAPS_OWN "%s "' % ' '.join('%02X' % v['code'] for v in vga), '#elif SILMA_STATUS_CODES',
+            '#define SV_CAPS_OWN "%s "' % ' '.join('%02X' % c for c in usbc), '#else', '#define SV_CAPS_OWN ""', '#endif']
     second = [(v['codes'][n], b) for v in vcp for n, b in v.get('other', {}).items()]
     if len(second) != 1:
         die('%s: one code A/B/C for the input beside HDMI' % VCP)

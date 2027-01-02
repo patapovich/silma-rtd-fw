@@ -179,4 +179,20 @@ extern SEQ_CODE const uint8_t seq_meas_watch_follow[];
 #define SEQ_MEAS_WATCH_GO_NPARAMS 0u
 extern SEQ_CODE const uint8_t seq_meas_watch_go[];
 
+/* seq/pwr_groups_rl6432.tsv steps 2-7 */
+#define SEQ_PWR_HOLD_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_pwr_hold[];
+
+/* seq/pwr_groups_rl6432.tsv steps 8-31 */
+#define SEQ_PWR_ON_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_pwr_on[];
+
+/* seq/pwr_groups_rl6432.tsv steps 32-45 */
+#define SEQ_PWR_CONNECT_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_pwr_connect[];
+
+/* seq/pwr_groups_rl6432.tsv steps 46-65 */
+#define SEQ_PWR_OFF_NPARAMS 0u
+extern SEQ_CODE const uint8_t seq_pwr_off[];
+
 #endif /* CHIP_RL6432_SEQ_TABLES_H */

@@ -19,6 +19,7 @@
 #include "kernel/kshared.h"
 #include "svc/svc.h"
 #include "svc/svc_calib.h"
+#include "svc/svc_mon.h"
 #include "svc/svc_upd.h"
 #include "svc/svc_vcp.h"
 
@@ -211,6 +212,17 @@ static bool set_vga(void)
 #define set_vga() false
 #endif
 
+#if SILMA_STATUS_CODES
+/* a status code: the length of its reply, else 0 */
+static uint8_t get_status(void)
+{
+	if ((uint8_t)(ddcci.req.vcp - VCP_STATUS_FIRST) >= VCP_STATUS_COUNT)
+		return 0u;
+	return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, true, MCCS_TYPE_SET, VCP_STATUS_MAX,
+			      svc_mon_get(ddcci.req.vcp));
+}
+#endif
+
 static uint8_t get_vcp(void)
 {
 	uint8_t r = vcp_row(ddcci.req.vcp);
@@ -240,11 +252,18 @@ static uint8_t get_vcp(void)
 	return mccs_reply_vcp(ddcci.out, ddcci.req.vcp, true, MCCS_TYPE_SET, sv_vcp[r].max, cur);
 }
 
+/* the codes without a row in sv_vcp[]: no image has both kinds */
 #if SILMA_VGA_IN
-/* a code of the analog input, else one of the store */
+#define get_rowless() get_vga()
+#elif SILMA_STATUS_CODES
+#define get_rowless() get_status()
+#endif
+
+#ifdef get_rowless
+/* one of those, else one of the store */
 static uint8_t get_any(void)
 {
-	uint8_t len = get_vga();
+	uint8_t len = get_rowless();
 
 	return len != 0u ? len : get_vcp();
 }

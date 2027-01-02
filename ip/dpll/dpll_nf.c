@@ -105,16 +105,11 @@ void dpll_power(bool on) BANKED
 }
 
 /*
- * analog_write() - the analog fields of a new clock that differ from the ones written (post
- * divider, charge pump, PI current: seq/dpll_plan.tsv steps 5, 7, 8 in that order;
- * the DPLL stays powered).
+ * analog_write() - charge pump and PI current of a new clock where they differ from the ones
+ * written (seq/dpll_plan.tsv steps 7, 8; the DPLL stays powered).
  */
-static void analog_write(uint8_t post, uint8_t icp, uint8_t ipi)
+static void analog_write(uint8_t icp, uint8_t ipi)
 {
-	if (post != dpll.post) {
-		reg_fwr_rt(DTG_DPLL_DIV_POST_DIV, post);
-		dpll.post = post;
-	}
 	if (icp != dpll.icp) {
 		reg_fwr_rt(DTG_DPLL_CP_CP_CURRENT, icp);
 		dpll.icp = icp;
@@ -146,9 +141,22 @@ uint8_t dpll_set_khz_step(uint32_t khz) BANKED
 		return STEP_FAIL;
 	/* the state changes only with the registers: a refused clock leaves both as they were */
 	dpll_fit_codes(khz, post, &icp, &ipi);
-	analog_write(post, icp, ipi);
+	analog_write(icp, ipi);
 	dpll.code = code;
 	dpll.code_set = true;
+	/*
+	 * Nothing gates the display clock here, and the apply takes the post divider at once, the
+	 * PLL (300 to 600 MHz) only as it settles. So the code goes ahead of a smaller divider:
+	 * no clock on the way is above the faster of the old and the new one
+	 */
+	if (post < dpll.post) {
+		nf_write();
+		hal_delay_us(DPLL_SETTLE_US);
+	}
+	if (post != dpll.post) {
+		reg_fwr_rt(DTG_DPLL_DIV_POST_DIV, post);
+		dpll.post = post;
+	}
 	nf_write();
 	/* spread off */
 	reg_wr_byte(DTG_DPLL_SSC, DTG_DPLL_SSC_BYTE_OFF);

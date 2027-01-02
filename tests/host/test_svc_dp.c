@@ -243,6 +243,13 @@ uint8_t pd_sink_dp(uint8_t XDATA *pin)
 	return pd_dp;
 }
 
+/* the chip's EDID read flag (ip/ddc/ddc_dp.c) */
+static unsigned int n_forget;
+void ddc_dp_edid_forget(void)
+{
+	n_forget++;
+}
+
 static uint8_t n_look; /* the HDMI receiver was asked to look (EV_IN_PWR) */
 void k_post(uint8_t svc, uint8_t ev)
 {
@@ -291,6 +298,8 @@ static void reset(void)
 {
 	n_quiet = 0u;
 	memset(&svc_dp, 0, sizeof(svc_dp));
+	memset(&svc_mon_dp, 0, sizeof(svc_mon_dp));
+	n_forget = 0u;
 	svc_dp_away = 0u;
 	now = 1000u;
 	mode = MODE_BOOT;
@@ -392,7 +401,7 @@ static void test_plug(void)
 	tc_st = TYPEC_ATTACHED; /* a partner from the boot on: no bar to end */
 	to_run();
 	svc_dp_pass();
-	EXPECT(n_plug == 0u, "%s", "attached from the boot: no plug edge");
+	EXPECT(n_plug == 0u && n_forget == 0u, "%s", "attached from the boot: no plug edge");
 	n_look = 0u;
 	EXPECT(svc_dp_away == 0u, "%s", "a source attached: no idle");
 	n_release = 0u;
@@ -405,6 +414,7 @@ static void test_plug(void)
 	svc_dp_pass();
 	svc_dp_pass();
 	EXPECT(n_plug == 1u && n_release == 1u, "%s", "detach then attach: one plug edge");
+	EXPECT(n_forget == 1u, "%s", "and the EDID was not read by this source");
 	EXPECT(n_look == 1u && svc_dp_away == 0u, "%s",
 	       "an attach brings a sleeping receiver up (power.md P9)");
 	tc_st = TYPEC_DETACHED;
@@ -478,7 +488,8 @@ static void test_replug(void)
 	lock_st = IN_ST_LOCKED;
 	svc_dp_replug();
 	EXPECT(n_hpd == 1u && hpd == 0u && svc_dp.hpd_low == 1u, "%s", "a trained link: HPD low");
-	EXPECT(n_link_end == 1u, "%s", "and the link does not count any more");
+	EXPECT(n_link_end == 1u && n_forget == 1u, "%s",
+	       "and neither the link nor the EDID read counts any more");
 	now += DP_HPD_LOW_MS - 1u;
 	svc_dp_replug();
 	EXPECT(n_hpd == 1u, "%s", "the pulse that runs is enough");
@@ -752,6 +763,8 @@ static void test_link_lost(void)
 	pass_ms(DP_PATH_MS - 1u);
 	EXPECT(n_irq == 1u && hpd == 1u && n_release == 0u, "%s",
 	       "link lost: one HPD interrupt, the path stays");
+	EXPECT(svc_mon_dp.links == 1u && svc_mon_dp.lost == 1u && svc_mon_dp.status == IN_ST_NONE,
+	       "counts: %u trained, %u lost", svc_mon_dp.links, svc_mon_dp.lost);
 	pass_ms(1u);
 	EXPECT(n_irq == 1u && n_release == 1u, "%s", "still silent: the path back to HDMI");
 
@@ -763,6 +776,8 @@ static void test_link_lost(void)
 	lock_st = IN_ST_LOCKED;
 	pass_ms(1u);
 	EXPECT(n_irq == 1u, "%s", "a new training of the source: no interrupt");
+	EXPECT(svc_mon_dp.links == 3u && svc_mon_dp.lost == 1u, "counts: %u trained, %u lost",
+	       svc_mon_dp.links, svc_mon_dp.lost);
 
 	awake = false;
 	lock_st = IN_ST_NONE;
@@ -770,6 +785,16 @@ static void test_link_lost(void)
 	pass_ms(DP_PATH_MS);
 	EXPECT(n_irq == 1u && n_release == 2u, "%s",
 	       "a source that sleeps its display: none either");
+	EXPECT(svc_mon_dp.lost == 1u, "%s", "and no lost link");
+	svc_mon_dp.links = 254u;
+	lock_st = IN_ST_VIDEO;
+	pass_ms(2u);
+	EXPECT(svc_mon_dp.links == 255u && svc_mon_dp.status == IN_ST_VIDEO, "%s", "one more");
+	lock_st = IN_ST_CLOCK;
+	pass_ms(1u);
+	lock_st = IN_ST_LOCKED;
+	pass_ms(1u);
+	EXPECT(svc_mon_dp.links == 255u, "%s", "the count stays at its end");
 }
 
 /* the input service hears of a source that stopped training, on every pass until it writes again */

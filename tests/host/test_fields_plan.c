@@ -68,6 +68,16 @@ void scaler_store_own(uint32_t len, uint8_t rate, uint16_t top)
 	EXPECT(0, "no input of its own rate here: %u, %u, %u", (unsigned int)len, rate, top);
 }
 
+void scaler_store_read_from(uint16_t top)
+{
+	EXPECT(0, "no turned picture with bars here: %u", top);
+}
+
+bool svc_mem_returns(void)
+{
+	return false;
+}
+
 bool svc_panel_bl_lit(void)
 {
 	return true;

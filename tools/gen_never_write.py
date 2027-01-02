@@ -43,6 +43,7 @@ F_BL_ON = ['_pnl_bl_on']                    # FE23 = 0 (M1A.BL.ON: only at the e
 F_BL_PWM = ['_bl_edge_at', '_bl_edge_now']  # FE23 = 0 (BLD.PIN: the edges of the DEBUG backlight PWM)
 F_BANKCALL = ['sdcc_banked_call', 'sdcc_banked_ret']   # the code bank trampoline (kernel/bankcall.s)
 F_HDCP_FLASH = ['_hdcp_flash_at', '_hdcp_flash_end']   # M5a: the HDCP key loader's read port (ip/hdcp/hdcp_rx.c)
+F_GA_ON = ['_pwr_group_up', '_pwr_group_supply']     # the supply pin of group A on (RL6432)
 F_GA = ['_pwr_group_up', '_pwr_group_release']      # P0_09 read-modify-writes without bit 3 (M1A.XTALSEL, M1A.GAOFF)
 F_M2PLL = ['_clk_pll_on', '_clk_pll_wd_pulse', '_clk_pll_run',  # M0 phase 08, hal/clk_pll.c (M1a never writes P01_E0..E5)
            '_clk_pll_stop']                                  # power saving (spec/power/power.md P10)
@@ -295,17 +296,27 @@ PIN_REGS = ((0xFE00, 0xFE48), (0x1000, 0x105D), (0x90, 0x97), (0xB0, 0xB7))
 ANY_BOARD = ('PIN.UNUSED', 'PORT.BITS')
 
 
-# P0_09 of the RL6432: isolation and reset of group A, only towards 0 = connected and running
-GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)]}
+# P0_09 of the RL6432: isolation and reset of group A, towards 0 = connected and running; isolated only on the way off (power.md P11)
+GA_BITS = {'_pwr_group_up': [(0x02, 0x00)], '_pwr_group_release': [(0x01, 0x00)], '_pwr_group_down': [(0x02, 0x02)]}
+# P0_F0 of the RL6432: analog isolation, bit 4 group A, bit 3 group B
+GA_ISO = {'_pwr_group_up': [(0x10, 0x00)], '_pwr_group_down': [(0x10, 0x10)], '_chip_pwr_up_step': [(0x08, 0x00)], '_chip_pwr_down': [(0x08, 0x08)]}
+# the control byte of a power group with switches of its own: reset, isolation, weak and strong switch, one a write
+G_SWITCH = {'_chip_pwr_up_step': [(0x01, 0x01), (0x10, 0x10), (0x20, 0x20), (0x02, 0x00), (0x01, 0x00)],
+            '_chip_pwr_down': [(0x02, 0x02), (0x20, 0x00), (0x10, 0x00)]}
+# P0_F1: their analog isolation, all five in one write
+G_ISO = {'_chip_pwr_up_step': [(0x4F, 0x00)], '_chip_pwr_down': [(0x4F, 0x4F)]}
 CHIPS = {
     'rl6432': dict({k: ABSENT for k in ('HPDSENSE', 'AUXPULL')}, **{
         'R1.ISP.DDC3':     (0xFE6F, 0xFE6F, 'one_of', [0x18], {}),
         'R1.IIC1.ADDR':    (0xFE87, 0xFE87, 'one_of', [0x3C], {}),
         'M1A.DISPTYPE':    (0x3900, 0x3900, 'one_of', [],
                             {0x01: ['_pwr_group_ready_probe'], '*': ['_edptx_phy_on', '_edptx_aux_hpd_init']}),
-        'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA}),
-        'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], {'_pwr_group_up': [(0x10, 0x00)]})],
-        'M1A.OTHERGROUPS': [(0x00F1, 0x00F1, 'refuse', [], {}), (0x6F20, 0x6F2F, 'refuse', [], {})],
+        'M1A.XTALSEL':     (0x0009, 0x0009, 'funcs', [], {'*': F_GA + ['_pwr_group_down']}),
+        'M1A.GAOFF':       [(0x0009, 0x0009, 'rmw', [], GA_BITS), (0x00F0, 0x00F0, 'rmw', [], GA_ISO)],
+        'M1A.OTHERGROUPS': [(0x00F1, 0x00F1, 'rmw', [], G_ISO), (0x6F24, 0x6F25, 'refuse', [], {}),
+                            # one row a register: a step table may hold its writes then (tools/gen_seq.py SEQ-NW)
+                            *((r, r, 'rmw', [], G_SWITCH) for r in range(0x6F20, 0x6F24)),
+                            (0x6F26, 0x6F26, 'rmw', [], G_SWITCH), (0x6F27, 0x6F2F, 'refuse', [], {}), (0xC00A, 0xC00A, 'rmw', [], G_SWITCH)],
         'M1A.EFUSE.PROG':  (0x24A3, 0x24A3, 'refuse', [], {}),
         'M1A.EFUSE.ADDR':  [(0x24A1, 0x24A2, 'refuse', [], {}), (0x24A4, 0x24B5, 'refuse', [], {})],
         'M1A.LABOPT':      [(0x4006, 0x4006, 'rmw', [], {'_chip_pwr_up_step': [(0x1F, 0x1D)], '_chip_pwr_down': [(0x1F, 0x0D)]}),
@@ -519,8 +530,8 @@ def pin_rules(b):
     out['KEY.PIN'] = one([(f, last, 'one_of', [v], {}) for f, last, v in spans(keys)]) if keys else ABSENT
     if 'ga_supply' in b.by:
         p = b.by['ga_supply']
-        level('GA.SUPPLY', 'ga_supply', [], {p.active: ['_pwr_group_up']})
-        out['GA.SUPPLY.PIN'] = (p.fn_reg, p.fn_reg, 'one_of', [], {p.fn: ['_pwr_group_up']})
+        level('GA.SUPPLY', 'ga_supply', [], {p.active: F_GA_ON, 1 - p.active: ['_pwr_group_down']})
+        out['GA.SUPPLY.PIN'] = (p.fn_reg, p.fn_reg, 'one_of', [], {p.fn: F_GA_ON})
     amp = next(iter(b.levels(('amp_mute',))), None)
     out['M1A.AMP'] = ABSENT if amp is None else [(amp.level[1], amp.level[1], 'one_of', [], {amp.safe: ['_gpio_safe_init', '_audio_amp_mute']}),
                                                  (amp.fn_reg, amp.fn_reg, 'one_of', [], {amp.fn: ['_gpio_safe_init']})]
@@ -758,7 +769,7 @@ VGA_RULES = {
 MEM_TABLE = 'board/%s_mem_never_write.tsv' % target.board()
 F_MEM_SEQ = ['_frame_mem_seq']      # plays seq/tables_mem.tsv (ip/mem/mem_seq.c)
 F_MEM_PORT = ['_block_at', '_port_busy', '_frame_mem_put', '_frame_mem_get']     # the test port (ip/mem/frame_mem.c)
-F_MEM_DELAY = ['_frame_mem_delay', '_frame_mem_load', '_frame_mem_half', '_frame_mem_clock_end']        # its delay lines (the same file)
+F_MEM_DELAY = ['_frame_mem_delay', '_frame_mem_load', '_frame_mem_hold', '_frame_mem_half', '_frame_mem_clock_end']        # its delay lines (the same file)
 F_MEM_LINE = ['_store_geometry', '_lines_geometry']                       # one row of words, or a line of a field or of a turned picture (ip/scaler/scaler.c)
 F_MEM_START = ['_store_geometry', '_turn_geometry']                        # where a picture starts: the first line, and the last one for a turned picture (the same file)
 F_MEM_FIELD = ['_fields_geometry', '_fields_leave']                       # the second block, of the other field (the same file)

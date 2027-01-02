@@ -392,6 +392,25 @@ def main():
         check(not erases, 'one write in twenty lost: no erase (%d)' % len(erases))
         t.take = take
 
+        # ---- a slave that loses one message in six when the next one comes too soon (UP.T.SLOWER: USB-C before BL-775): the pause grows until
+        # the sectors pass at once, and stays; it does not grow for a bus that loses less than that now and then
+        for need, chance, most in ((0.020, 0.17, 0.022), (0.030, 0.17, 0.032), (0.040, 0.17, S.GAP_LONGEST_S), (0.060, 0.002, S.GAP_S)):
+            t, c, before = fresh()
+            rng, take, said, last = random.Random(7), t.take, [], [-1.0]
+
+            def hurried(frame):
+                soon, last[0] = t.clock - last[0] < need, t.clock
+                if soon and rng.random() < chance:
+                    t.lost += 1
+                else:
+                    take(frame)
+            t.take = hurried
+            c = S.Client(t, sleep=t.sleep, say=said.append)
+            check(S.upload(c, pk['new'], no_fallback=True) == new_id and round(c.gap, 3) == most and t.lost > 0,
+                  'loses %.1f %% under %.0f ms: update runs new, pause %.0f ms, %d lost' % (chance * 100, need * 1000, c.gap * 1000, t.lost))
+            check(sum('get lost' in m for m in said) == round((most - S.GAP_S) / S.GAP_STEP_S), 'each longer pause is said once: %s' % said)
+            check(outside_same(before, sim.dump()), 'a longer pause: nothing outside changed')
+
         # ---- a COMMIT lost on the bus: the session stays armed without an error, the tool sends it again
         t, c, before = fresh(drop_cmd=P['cmd_commit'])
         check(S.upload(c, pk['new'], no_fallback=True) == new_id and c.commits == 2 and t.lost == 1,

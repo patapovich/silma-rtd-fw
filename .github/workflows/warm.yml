@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [release, debug, lab, dp, release-dp, xtal, debug-xtal, lab-xtal]
+        variant: [release-dp-l1b, dp-l1b, lab, xtal, debug-xtal, lab-xtal]
     steps:
       - name: Debian packages
         run: |

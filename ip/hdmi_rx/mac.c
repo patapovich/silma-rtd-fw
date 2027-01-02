@@ -390,8 +390,8 @@ uint8_t hdmirx_mac_signal(bool final) RX_BANKED
  * hdmirx_mac_hdmi_flag() - the HDMI flag alone, read only (the DVI look of the packet watch)
  *
  * See seq/rx_pkt_watch.tsv step 13: a DVI input has no packets, so its look reads the flag
- * and clears nothing (key P02.CB). Whether the flag rises while the DVI mode
- * bit is set is belief (open fact OF-M1B-FMTFLAG). Context: main.
+ * and clears nothing (key P02.CB). The flag rises while the DVI mode bit is
+ * set too. Context: main.
  * Return: true while the HDMI flag is up.
  */
 bool hdmirx_mac_hdmi_flag(void) BANKED
@@ -419,7 +419,9 @@ uint8_t hdmirx_mac_sync_seen(void) RX_BANKED
  *
  * Write 1 to the toggle and the error latch (key P02.CA[50] bits 6 and 5, write-1-clear;
  * spec/video/interlace.md D2-D3, reference build clears both before its field check),
- * the down-sample count and the other bits kept. Context: main.
+ * the other bits kept. The pixel repetition taken out by hand goes to 0: while the chip follows the
+ * AVI InfoFrame the field reads as the factor of the packet, and written back that factor would
+ * come into force when the packets end (hdmirx_mac_avi_none). Context: main.
  */
 void hdmirx_mac_field_clear(void) RX_BANKED
 {
@@ -427,7 +429,9 @@ void hdmirx_mac_field_clear(void) RX_BANKED
 		hdmirx3_mac_field_clear();
 		return;
 	}
-	PORT_UPD(HDMIRX_P_VIDEO_CTRL, HDMIRX_P_VIDEO_CTRL_EOT_MASK | HDMIRX_P_VIDEO_CTRL_SE_MASK,
+	PORT_UPD(HDMIRX_P_VIDEO_CTRL,
+		 HDMIRX_P_VIDEO_CTRL_EOT_MASK | HDMIRX_P_VIDEO_CTRL_SE_MASK |
+			 HDMIRX_P_VIDEO_CTRL_DSC_MASK,
 		 HDMIRX_P_VIDEO_CTRL_EOT_CLEAR | HDMIRX_P_VIDEO_CTRL_SE_CLEAR);
 }
 
@@ -480,6 +484,33 @@ bool hdmirx_mac_avi(uint8_t XDATA *pb5) BANKED
 		pb5[i] = reg_rd(HDMIRX_PKT_DATA_REG);
 	}
 	return true;
+}
+
+/**
+ * hdmirx_mac_avi_none() - the input sends no AVI InfoFrame: RGB, every pixel once
+ * @pb5: HDMIRX_AVI_BYTES bytes out, all 0
+ *
+ * See seq/rx_mac_verify.tsv. Colour space and pixel repetition by hand, so an AVI of the last
+ * source counts no more: RGB is written here (the field reads as the packet says until then), and
+ * the repetition by hand is 0 always (hdmirx_mac_field_clear()). hdmirx_mac_avi() gives both back
+ * to the packet when one comes.
+ *
+ * Context: main.
+ */
+void hdmirx_mac_avi_none(uint8_t XDATA *pb5) RX_BANKED
+{
+	uint8_t i;
+
+	if (RX_PORT3) {
+		hdmirx3_mac_avi_none(pb5);
+		return;
+	}
+	for (i = 0u; i < HDMIRX_AVI_BYTES; i++)
+		pb5[i] = 0u;
+	PORT_UPD(HDMIRX_P_CSC_AUTO,
+		 HDMIRX_P_CSC_AUTO_CSAM_MASK | HDMIRX_P_CSC_AUTO_CSC_MASK |
+			 HDMIRX_P_CSC_AUTO_PRDSAM_MASK,
+		 REG_FIELDS_OFF);
 }
 
 /* the byte with the pixel repetition is the last one that is read */

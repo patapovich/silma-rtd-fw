@@ -1,14 +1,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 # Copyright (C) 2026 The Silma authors
 #
-# make BOARD=pcb800869 [DEBUG=1] [SILMA_CLK_RUN=0]   firmware image (only if every gate passes)
+# make BOARD=pcb800869 [DEBUG=1]                     the image of the board (only if every gate passes): every input its file names and
+#                                                    the updater (DP=1 LAYOUT=l1b, build/pcb800869-dp-l1b/)
+# make BOARD=pcb800869 [DEBUG=1] DP=0 LAYOUT=l0      a part of it, to compare with: HDMI alone, no updater; each of the two also alone
+# make BOARD=pcb800869 [DEBUG=1] SILMA_CLK_RUN=0     on the crystal clock (HDMI alone)
 # make BOARD=<board> PANEL=<panel>                   the image for another panel of hw/panels/ than the board's own (the first line of
 #                                                    the board in hw/tested.conf), in build/<board>-<panel>/ (tools/target.py)
 # make BOARD=pcb800869 ACCEPT_ID=XMP0133             the image also lights a panel that says it is XMP 0133, an id the panel's file
 #                                                    does not have: build/<board>-id-XMP0133/ (spec/edp/panel_id.md)
 # make BOARD=pcb800869 DEBUG=1 LAB=1                LAB image (SILMA_LAB=1, spec/edp/lab.md): DEBUG only, own folder
-# make BOARD=pcb800869 [DEBUG=1] DP=1               DP receiver image (SILMA_DP=1, spec/dp/README.md): release or
-#                                                    DEBUG, not with LAB, own folder; no other image links its code
 # make FORCE_FULL=1 [variant]                        clean full build: no stored build, no cached object, every
 #                                                    gate (before every review and every bench flash: CONTRIBUTING.md)
 # make host-test                                     host unit tests of lib/ (gcc + UBSan/ASan), the register model
@@ -75,8 +76,6 @@ endif
 DEBUG          ?= 0
 LAB            ?= 0
 SILMA_LAB      ?= $(LAB)
-DP             ?= 0
-SILMA_DP       ?= $(DP)
 VGA            ?= 0
 SILMA_VGA      ?= $(VGA)
 SILMA_CLK_RUN  ?= 1
@@ -127,6 +126,13 @@ BASE_CHIP  := $(word 9,$(TARGET))
 # the code of what its board has, and of nothing else (DEC-083)
 BOARD_HAS  := $(wordlist 10,$(words $(TARGET)),$(TARGET))
 export SILMA_PANEL := $(PANEL_TRY)
+# What `make` makes when it is told nothing: the one image of the board. A board whose file names a USB-C input gets that input beside
+# HDMI (DP=1, spec/dp/README.md) and the updater (LAYOUT=l1b, spec/update/layout.md). DP= and LAYOUT= on the command line make an image with less,
+# for a comparison. The images for a measurement or for the emulator alone have no room for all of it, or never had it: LAB=1, VGA=1, the
+# crystal clock, a board with a first image only
+WHOLE    := $(if $(filter usb-c,$(BOARD_HAS)),$(if $(filter 1,$(SILMA_LAB) $(SILMA_VGA) $(FIRST_ONLY))$(filter 0,$(SILMA_CLK_RUN)),,1))
+DP       ?= $(if $(WHOLE),1,0)
+SILMA_DP ?= $(DP)
 # The files made for the boards, in build/board/<board>/ (tools/board_files.py: pins, wiring, keys, menu, flash places, EDID, panel
 # profile), before make looks at its sources; BOARDS = the boards of the firmware. The goals named here need none of them, and make
 # regs and make consts write headers that their generators read
@@ -190,8 +196,7 @@ $(error LAB=1: the chip $(CHIP) has no table of what a LAB image may write (spec
 endif
 endif
 
-# the DP receiver (milestone M4) has its own variant, release (DP=1) or DEBUG (DEBUG=1 DP=1), never with LAB
-# (spec/dp/README.md "Builds"; the release DP variant may be the rest image)
+# the USB-C input (spec/dp/README.md "Builds") is in the release and the DEBUG image of its board, never in a LAB image
 ifneq ($(filter-out 0 1,$(SILMA_DP)),)
 $(error DP (SILMA_DP) must be 0 or 1)
 endif
@@ -237,10 +242,10 @@ VGA_DIR := $(if $(filter 1,$(SILMA_VGA)),$(if $(VGA_OWN),$(BDIR),tests/host/boar
 # spec/build/modules.tsv)
 HDMI2_ON := $(if $(MEM_NW),$(if $(filter hdmi2,$(BOARD_HAS)),1))
 
-# flash layout (spec/update/layout.md): l0 = the image's home bank is bank 0 (every bench image so far); l1b = home
+# flash layout (spec/update/layout.md): l0 = the image's home bank is bank 0; l1b = home
 # bank 1 behind the fixed loader of bank 0, the HDCP key sector at 0xBF000 (decision D16). Own folder (-l1b); an
 # l1b image is written to a board only after the key move (spec/update/keys.md, UP.L1B.ORDER)
-LAYOUT ?= l0
+LAYOUT ?= $(if $(WHOLE),l1b,l0)
 ifneq ($(filter-out l0 l1b,$(LAYOUT))$(words $(LAYOUT)),1)
 $(error LAYOUT must be l0 or l1b (spec/update/layout.md))
 endif
@@ -1460,8 +1465,8 @@ host-test-arena:
 host-test: $(HT)/test_vga_clk $(HT)/test_vga_mode $(HT)/test_in_vga $(HT)/test_svc_vga $(HT)/test_vga_adj $(HT)/test_vga_store $(HT)/test_vga_auto $(HT)/test_vga_edid \
 	$(HT)/test_settings_log_vga $(HT)/test_svc_set_vga $(HT)/test_svc_ddcci_vga
 host-test: $(HT)/test_phase_window $(HT)/test_svc_mem $(HT)/test_svc_fields $(HT)/test_fields_plan $(HT)/test_fields_sense $(HT)/test_own_rate
-host-test: $(HT)/test_first_dplan $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
-host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_panel_block $(HT)/test_panel_block_2 $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_panel_id_accept $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
+host-test: $(HT)/test_first_dplan $(HT)/test_chip_pwr $(HT)/test_disp_sleep_t $(HT)/test_dpll_mn $(HT)/test_disp_tune_mn
+host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sink $(HT)/test_dp_msa $(HT)/test_dp_clk $(HT)/test_deep_clk $(HT)/test_pd $(HT)/test_typec_pd $(HT)/test_typec_trim $(HT)/test_dp_lane $(HT)/test_dp_lane_dbg $(HT)/test_typec $(HT)/test_tmds_rate $(HT)/test_link_quality $(HT)/test_rate_window $(HT)/test_disp_plan $(HT)/test_disp_plan_ref $(HT)/test_disp_tune $(HT)/test_measure_region $(HT)/test_csc $(HT)/test_sharp $(HT)/test_scaler_blank $(HT)/test_scaler_trip $(HT)/test_scaler_sdcoef $(HT)/test_contrast $(HT)/test_dpll_nf $(HT)/test_tmds_crc $(HT)/test_lab_ring $(HT)/test_edid_gen $(HT)/test_edid_caps $(HT)/test_bootrec $(HT)/test_panel_profile $(HT)/test_panel_block $(HT)/test_panel_block_2 $(HT)/test_seq $(HT)/test_seq_dp $(HT)/test_mode_policy $(HT)/test_cdr_learn $(HT)/test_reg_split $(HT)/test_key_event $(HT)/test_key_scan $(HT)/test_osd_menu $(HT)/test_osd_player $(HT)/test_info_calc $(HT)/test_panel_facts $(HT)/test_svc_panel_id $(HT)/test_svc_panel_id_size $(HT)/test_svc_panel_id_accept $(HT)/test_svc_led $(HT)/test_svc_led_red $(HT)/test_led_pwm $(HT)/test_bl_hw $(HT)/test_bl_hw_pin80 $(HT)/test_led_soft $(HT)/test_led_soft_red $(HT)/test_led_soft_t $(HT)/test_svc_input $(HT)/test_svc_dp $(HT)/test_svc_dp_dbg $(HT)/test_dp_path $(HT)/test_edid_feat $(HT)/test_audio $(HT)/test_svc_audio $(HT)/test_svc_audio_amp $(HT)/test_svc_audio_run host-core $(HT)/test_hdcp_rx $(HT)/test_svc_keys $(HT)/test_svc_menu $(HT)/test_svc_menu_dp $(HT)/test_svc_menu_dp_dbg $(HT)/test_svc_menu_audio $(HT)/test_dither $(HT)/test_disp_sleep $(HT)/test_clk_sleep $(HT)/test_colour $(HT)/test_svc_colour_dbg $(HT)/test_shp $(HT)/test_bl_pwm $(HT)/test_svc_bl $(HT)/test_svc_bl_sync $(HT)/test_settings_log $(HT)/test_mccs $(HT)/test_svc_ddcci $(HT)/test_svc_ddcci_audio $(HT)/test_svc_set $(HT)/test_svc_set_dbg $(HT)/test_upd $(HT)/test_upd_t $(HT)/libupd_sim.so $(HT)/test_svc_upd
 	$(HT)/test_sched
 	$(HT)/test_dp_link
 	$(HT)/test_dp_sink
@@ -1503,10 +1508,13 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_csc
 	$(HT)/test_sharp
 	$(HT)/test_scaler_blank
+	$(HT)/test_scaler_trip
 	$(HT)/test_scaler_sdcoef
 	$(HT)/test_contrast
 	$(HT)/test_dither
 	$(HT)/test_disp_sleep
+	$(HT)/test_disp_sleep_t
+	$(HT)/test_chip_pwr
 	$(HT)/test_clk_sleep
 	$(HT)/test_colour
 	$(HT)/test_svc_colour_dbg
@@ -1562,6 +1570,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_ddc_second
 	$(HT)/test_dbgslave_ci
 	$(HT)/test_dbgslave_ci_hdmi2
+	$(HT)/test_dbgslave_ci_dp
 	$(HT)/test_port3
 	$(HT)/test_edid_caps_mem
 	$(HT)/test_audio
@@ -1574,6 +1583,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_lvds
 	$(HT)/test_dp_audio
 	$(HT)/test_mac_vary
+	$(HT)/test_mac_avi
 	$(HT)/test_mac_audio
 	$(HT)/test_svc_keys
 	$(HT)/test_svc_keys_lines
@@ -1597,6 +1607,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(HT)/test_svc_input
 	$(HT)/test_svc_dp
 	$(HT)/test_svc_dp_dbg
+	$(HT)/test_svc_mon
 	$(HT)/test_dp_path
 	$(HT)/test_hdcp_rx
 	$(PYTHON) tests/host/test_gate_hdcpguard.py
@@ -1628,6 +1639,7 @@ host-test: host-test-arena $(HT)/test_sched $(HT)/test_dp_link $(HT)/test_dp_sin
 	$(MAKE) -s $(HT)/libupd_sim.so $(HT)/upd/new.slmp && $(PYTHON) tests/host/test_silma_update.py $(HT)/libupd_sim.so $(HT)/upd
 	$(PYTHON) tests/host/test_ddc_host.py $(HT)/libupd_sim.so $(HT)/upd
 	$(PYTHON) tests/host/test_silma_calib.py
+	$(PYTHON) tests/host/test_silma_link.py
 	$(PYTHON) tests/host/test_target.py
 	$(PYTHON) tests/host/test_panel_sizes.py
 	$(PYTHON) tests/host/test_panel_data.py
@@ -1691,13 +1703,13 @@ $(HT)/test_mccs: tests/host/test_mccs.c lib/mccs.c lib/mccs_caps.c lib/mccs.h li
 
 # the 0x35 / 0x37 share of the DDC/CI service over a fake slave (spec/ddcci/README.md "Silma's share rule"), in an
 # image without the audio output (LAB)
-$(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc_calib.h $(BDIR)/flash_layout.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
+$(HT)/test_svc_ddcci: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_mon.h svc/svc_vcp.c svc/svc_vcp.h svc/svc_calib.h $(BDIR)/flash_layout.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
 		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h lib/calib_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_LAB=1 -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
 
 # the same in an image with the audio output: its VCP codes (spec/ddcci/vcp.tsv image = audio)
-$(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_vcp.c svc/svc_vcp.h svc/svc_calib.h $(BDIR)/flash_layout.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
+$(HT)/test_svc_ddcci_audio: tests/host/test_svc_ddcci.c svc/svc_ddcci.c svc/svc_mon.h svc/svc_vcp.c svc/svc_vcp.h svc/svc_calib.h $(BDIR)/flash_layout.h svc/svc.h svc/svc_upd.h ip/dbgslave/dbgslave_ci.h kernel/k.h \
 		ip/colour/contrast.h ip/colour/colour_contrast.h ip/colour/colour_presets.h lib/mccs.c lib/mccs_caps.c lib/mccs.h lib/colour_image.h lib/input_image.h lib/records.h lib/settings_values.h lib/calib_image.h lib/audio_image.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_ddcci.c lib/mccs.c lib/mccs_caps.c lib/settings_values.c
@@ -2037,6 +2049,12 @@ $(HT)/test_scaler_blank: tests/host/test_scaler_blank.c ip/scaler/scaler.c ip/sc
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_scaler_blank.c
 
+# a trip of the display watchdog in an image without the frame memory (with it: test_fields_sense)
+$(HT)/test_scaler_trip: tests/host/test_scaler_trip.c ip/scaler/scaler.c ip/scaler/scaler.h hal/reg.h hal/clk.h lib/disp_plan.h lib/work_arena.h \
+		chip/chip.h chip/$(CHIP)/chip_cfg.h chip/$(CHIP)/scaler_coef.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DEBUG=1 -o $@ tests/host/test_scaler_trip.c
+
 # the scale-down of a chip that comes up in any state (RL6432, whatever board is built): its filter tables, the start phases
 $(HT)/test_scaler_sdcoef: tests/host/test_scaler_sdcoef.c ip/scaler/scaler.c ip/scaler/scaler.h hal/reg.h hal/clk.h lib/disp_plan.h lib/work_arena.h \
 		chip/chip.h chip/rl6432/chip_cfg.h chip/rl6432/scaler_coef.h chip/rl6432/scaler_coef.c $(HTHDRS)
@@ -2058,6 +2076,11 @@ $(HT)/test_dither: tests/host/test_dither.c ip/colour/dither.c ip/colour/dither.
 $(HT)/test_disp_sleep: tests/host/test_disp_sleep.c svc/svc_disp_sleep.c svc/svc.h svc/svc_panel_psave.h ip/dpll/dpll.h kernel/kshared.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_disp_sleep.c
+# the same where the sleep takes the display's power group and the frame memory
+$(HT)/test_disp_sleep_t: tests/host/test_disp_sleep.c svc/svc_disp_sleep.c svc/svc.h svc/svc_panel_psave.h ip/dpll/dpll.h kernel/kshared.h \
+		chip/rl6432/chip_cfg.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -o $@ tests/host/test_disp_sleep.c
 # the clock part of the power saving: block clocks, M2PLL and delay loops, in order
 $(HT)/test_clk_sleep: tests/host/test_clk_sleep.c svc/svc_clk_sleep.c svc/svc.h svc/svc_cec.h svc/svc_upd.h ip/cec/cec.h hal/clk.h hal/delay.h ip/edp/edp.h kernel/k.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -2089,6 +2112,11 @@ $(HT)/test_dpll_nf: $(ARENA_DEPS) tests/host/test_dpll_nf.c ip/dpll/dpll_nf.c ip
 		ip/dpll/dpll_fit.c $(PAIR_DIR)/panel_profile.c -lm $(ARENA_ON) $(ARENA_MP) $(ARENA_DP)
 
 # the display PLL verbs of the RL6432, with that chip's registers whatever board is built
+# the power groups of the RL6432 into the sleep and out of it, write by write
+$(HT)/test_chip_pwr: tests/host/test_chip_pwr.c chip/rl6432/chip.c chip/chip.h ip/pwr/pwr_group_rl6432.c ip/pwr/pwr_group.h chip/rl6432/board_pins.h \
+		chip/rl6432/chip_cfg.h chip/rl6432/seq_tables.c chip/rl6432/seq_tables.h lib/seq.h hal/reg.h $(MADE)/rtd2556t_97/board_gen.h lib/records.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) -Ichip/rl6432 -I$(MADE)/rtd2556t_97 $(HOSTCFLAGS) -DHDMI2_IMAGE=1 -o $@ tests/host/test_chip_pwr.c
 $(HT)/test_dpll_mn: tests/host/test_dpll_mn.c ip/dpll/dpll_mn.c ip/dpll/dpll.h loader/first_dplan.c loader/first_dplan.h \
 		hal/reg.h chip/rl6432/fields.h chip/rl6432/chip_fields.h lib/records.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -2256,10 +2284,10 @@ $(HT)/test_svc_hdmi_deep: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS
 	$(HOSTCC) $(HOSTCFLAGS) -DHDMIRX_DEEP_IMAGE=1 -DHDMIRX_VARY_IMAGE=1 -DSVC_VRR_LOST_LINE=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
-# the receiver on a board with a POWER key (spec/power/power.md "Off and on by the POWER key")
+# the receiver on a board with a POWER key (spec/power/power.md "Off and on by the POWER key"), on a chip without the deep colour path
 $(HT)/test_svc_hdmi_key: tests/host/test_svc_hdmi.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSVC_POWER_KEY=1 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
+	$(HOSTCC) $(HOSTCFLAGS) -DSVC_POWER_KEY=1 -DHDMIRX_DEEP_IMAGE=0 -Wmissing-prototypes -o $@ tests/host/test_svc_hdmi.c \
 		tests/host/fake_ip/fake_ip.c $(HOST_CORE_SRCS)
 
 # the receiver as the DP build has it (svc_hdmi.c, svc_hdmi_glitch.c and svc_hdmi_pwr.c with SILMA_DP, the input service as stubs in
@@ -2292,7 +2320,7 @@ $(HT)/test_fields_sense: tests/host/test_fields_sense.c ip/scaler/scaler.c ip/sc
 	$(HOSTCC) -Ichip/rl6432 $(HOSTCFLAGS) -DSILMA_DEBUG=1 -DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL -o $@ tests/host/test_fields_sense.c chip/rl6432/scaler_coef.c
 $(HT)/test_own_rate: tests/host/test_own_rate.c $(FAKE_IP) $(HOST_CORE_SRCS) $(HOST_CORE_HDRS) $(HTHDRS)
 	@mkdir -p $(HT)
-	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DPOLICY_BOB=1UL -DHDMIRX_DEEP_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_own_rate.c tests/host/fake_ip/fake_ip.c \
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_FRAMEMEM=1 -DDISP_COLD_TRIES=1 -DPOLICY_BOB=1UL -DHDMIRX_DEEP_IMAGE=1 -Wmissing-prototypes -o $@ tests/host/test_own_rate.c tests/host/fake_ip/fake_ip.c \
 		$(HOST_CORE_SRCS)
 
 # the display service as the DP build has it, the input service as stubs in the test: a timing its receiver refused
@@ -2391,8 +2419,8 @@ $(HT)/test_port3: tests/host/test_port3.c tests/host/port3_host.h $(PORT3_SRCS) 
 		-o $@ tests/host/test_port3.c $(PORT3_SRCS) $(foreach f,$(PORT3_COPIES),$@.o/$(notdir $(f:.c=.o)))
 
 # the DDC/CI driver against a slave in bus time, messages as fast as a host can send them; also with the host of a second
-# HDMI connector
-host-test: $(HT)/test_dbgslave_ci $(HT)/test_dbgslave_ci_hdmi2
+# HDMI connector, and with the one behind the AUX channel of the DP receiver
+host-test: $(HT)/test_dbgslave_ci $(HT)/test_dbgslave_ci_hdmi2 $(HT)/test_dbgslave_ci_dp
 $(HT)/test_dbgslave_ci: tests/host/test_dbgslave_ci.c ip/dbgslave/dbgslave_ci.c ip/dbgslave/dbgslave_ci.h hal/reg.h lib/hdmi2_image.h \
 		lib/input_image.h lib/mccs.h lib/records.h chip/$(CHIP)/chip_fields.h $(HTHDRS)
 	@mkdir -p $(HT)
@@ -2400,6 +2428,9 @@ $(HT)/test_dbgslave_ci: tests/host/test_dbgslave_ci.c ip/dbgslave/dbgslave_ci.c 
 
 $(HT)/test_dbgslave_ci_hdmi2: $(HT)/test_dbgslave_ci
 	$(HOSTCC) $(HOSTCFLAGS) -DHDMI2_IMAGE=1 -o $@ tests/host/test_dbgslave_ci.c
+
+$(HT)/test_dbgslave_ci_dp: $(HT)/test_dbgslave_ci
+	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_dbgslave_ci.c
 
 # the EDID of a second HDMI connector, with the bytes of the board that has one
 host-test: $(HT)/test_ddc_second
@@ -2471,6 +2502,13 @@ $(HT)/test_mac_vary: tests/host/test_mac_vary.c ip/hdmi_rx/mac_vary.c ip/hdmi_rx
 		ip/hdmi_rx/mac_port.h hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mac_vary.c
+
+# an input without an AVI InfoFrame after one that had it, on a model of the receiver's port (spec/chip/rl6492/seq/rx_mac_verify.tsv)
+host-test: $(HT)/test_mac_avi
+$(HT)/test_mac_avi: tests/host/test_mac_avi.c ip/hdmi_rx/mac.c ip/hdmi_rx/mac.h ip/hdmi_rx/mac_port.h ip/hdmi_rx/port3.h lib/seq.h \
+		hal/reg.h chip/$(CHIP)/fields.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_mac_avi.c
 
 # the audio look of the HDMI receiver on a model of its result strobes (spec/chip/rl6492/seq/rx_audio.tsv)
 host-test: $(HT)/test_mac_audio
@@ -2705,13 +2743,19 @@ $(HT)/test_int1_peek: tests/host/test_int1_peek.c tests/host/int1_peek_host.h ke
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -Wmissing-prototypes -o $@ tests/host/test_int1_peek.c
 
+# the status codes of DDC/CI (spec/ddcci/README.md "Status codes"); listed here, not in the long line of host-test
+host-test: $(HT)/test_svc_mon
+$(HT)/test_svc_mon: tests/host/test_svc_mon.c svc/svc_mon.c svc/svc_mon.h svc/svc.h ip/ddc/ddc.h ip/in/in.h ip/typec/typec.h lib/pd.h lib/dp_sink.h lib/info_calc.c lib/info_calc.h lib/mccs.h lib/settings_values.h $(HTHDRS)
+	@mkdir -p $(HT)
+	$(HOSTCC) $(HOSTCFLAGS) -o $@ tests/host/test_svc_mon.c lib/info_calc.c lib/long_div.c lib/work_arena.c
+
 # the DP build's DP receiver service with stub verbs, port, PD sink and input service: run-mode rule, replies after the
 # HDMI receiver's init, plug edge, HPD pulse of a new training (high once the low was told), path release, verdicts
-$(HT)/test_svc_dp: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
+$(HT)/test_svc_dp: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc.h svc/svc_mon.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -o $@ tests/host/test_svc_dp.c lib/xcopy.c
 # the same in the DEBUG DP build: the debug slave's peek gate TC opens with the run phase, never before
-$(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
+$(HT)/test_svc_dp_dbg: tests/host/test_svc_dp.c svc/svc_dp.c lib/xcopy.c svc/svc.h svc/svc_mon.h kernel/k.h ip/in/in.h ip/typec/typec.h lib/pd.h $(HTHDRS)
 	@mkdir -p $(HT)
 	$(HOSTCC) $(HOSTCFLAGS) -DSILMA_DP=1 -DSILMA_DEBUG=1 -o $@ tests/host/test_svc_dp.c lib/xcopy.c
 

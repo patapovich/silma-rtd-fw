@@ -39,14 +39,24 @@ vargs() {
     case "$1" in
     release) echo "DP=0 LAYOUT=l0" ;; debug) echo "DEBUG=1 DP=0 LAYOUT=l0" ;; lab) echo "DEBUG=1 LAB=1 DP=0 LAYOUT=l0" ;; dp) echo "DEBUG=1 DP=1 LAYOUT=l0" ;;
     xtal) echo "SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;; debug-xtal) echo "DEBUG=1 SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;;
-    lab-xtal) echo "DEBUG=1 LAB=1 SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;; release-dp) echo "DP=1 LAYOUT=l0" ;; *) return 1 ;;
+    lab-xtal) echo "DEBUG=1 LAB=1 SILMA_CLK_RUN=0 DP=0 LAYOUT=l0" ;; release-dp) echo "DP=1 LAYOUT=l0" ;;
+    release-dp-l1b) echo "DP=1 LAYOUT=l1b" ;; dp-l1b) echo "DEBUG=1 DP=1 LAYOUT=l1b" ;; *) return 1 ;;
     esac
+}
+# the same for the tree in $ROOT: one whose Makefile has PARTS= (BL-678, 2027-01-02) takes no DP=, VGA= against the file of its board
+margs() {
+    local a; a=$(vargs "$1") || return 1
+    grep -q '^PARTS *?=' "$ROOT/Makefile" 2> /dev/null && case $a in
+    *LAB=1*|*CLK_RUN=0*) a="${a/DP=0 /}" ;; *VGA=1*) a="${a/DP=1 VGA=1/PARTS=+vga}" ;; *) a="${a/DP=0/PARTS=-usb-c}"; a="${a/DP=1 /}" ;;
+    esac
+    echo "$a"
 }
 vdir() {
     case "$1" in
     release) echo pcb800869 ;; debug) echo pcb800869-debug ;; lab) echo pcb800869-debug-lab ;;
     dp) echo pcb800869-debug-dp ;; xtal) echo pcb800869-xtal ;; debug-xtal) echo pcb800869-debug-xtal ;;
-    lab-xtal) echo pcb800869-debug-lab-xtal ;; release-dp) echo pcb800869-dp ;; *) return 1 ;;
+    lab-xtal) echo pcb800869-debug-lab-xtal ;; release-dp) echo pcb800869-dp ;;
+    release-dp-l1b) echo pcb800869-dp-l1b ;; dp-l1b) echo pcb800869-debug-dp-l1b ;; *) return 1 ;;
     esac
 }
 
@@ -98,7 +108,7 @@ toolchain() {
 
 build() {   # build VARIANT BUILD_ID: make + gates, logs and reports into RES; prints the variant's JSON line
     local v=$1 bid=$2 d a t0 rc
-    d=$(vdir "$v") && a=$(vargs "$v") || { printf '{"variant": "%s", "rc": 2, "error": "unknown variant"}\n' "$v"; return; }
+    d=$(vdir "$v") && a=$(margs "$v") || { printf '{"variant": "%s", "rc": 2, "error": "unknown variant"}\n' "$v"; return; }
     mkdir -p "$RES/logs" "$RES/gates/$v" "$RES/images/$v"
     t0=$(date +%s)
     # shellcheck disable=SC2086
@@ -139,7 +149,7 @@ if os.path.isfile(os.path.join(od, 'manifest.json')):
 if images == '1' and os.path.isfile(os.path.join(od, 'silma.map')):
     shutil.copy(os.path.join(od, 'silma.map'), os.path.join(res, 'images', v, 'silma.map'))     # box memory table
 r['ok'] = r['rc'] == 0 and r['gates_all_passed'] and not r['gates_failed'] and any(
-    k.endswith('-bank0.bin') for k in r['images'])
+    k.endswith(('-bank0.bin', '-l1b-bank1.bin')) for k in r['images'])     # the home bank: bank 1 behind a loader
 print(json.dumps(r, sort_keys=True))
 EOF
 }
@@ -340,7 +350,7 @@ EOF
 
 cmd_warm() {   # warm VARIANT: a plain build (warm.yml on the default branch: it fills the object cache)
     local a
-    a=$(vargs "$1") || { echo "warm: unknown variant $1" >&2; return 2; }
+    a=$(margs "$1") || { echo "warm: unknown variant $1" >&2; return 2; }
     # shellcheck disable=SC2086
     make -j"$JOBS" SILMA_JOBS="$JOBS" $a || echo "warm: the build of $1 failed (rc $?), its cache holds what was compiled"
 }

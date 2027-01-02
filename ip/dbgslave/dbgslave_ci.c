@@ -79,6 +79,22 @@ static void flags_clear(void)
  */
 #define CH_ANSWER_POLLS 40u
 
+/*
+ * Polls a host keeps the channel after a write that has no answer. Its next message comes within
+ * 50 ms (DDC/CI 1.1), one of the update tool 12 ms later (UP.T.GAP). Given back sooner, the channel
+ * moved while that message was on the wire, and it was lost
+ */
+#if HDMI2_IMAGE
+/*
+ * at once: the time of the host at a second HDMI connector is limited (CH_FAR_POLLS), and
+ * no update goes on there
+ */
+#define CH_WRITE_POLLS 1u
+#else
+/* 60 ms and more */
+#define CH_WRITE_POLLS 12u
+#endif
+
 /* polls left until the channel is free for the next host; 0 = it is free */
 static uint8_t XDATA ch_hold;
 
@@ -166,7 +182,7 @@ static void channel_both(void)
 static void channel_hold(void)
 {
 	reg_clr(DDC_DBG_BUF_CTRL_REG, DDC_DBG_BUF_CTRL_DDC_CH_AUTO_SWITCH_EN_MASK);
-	ch_hold = 1u;
+	ch_hold = CH_WRITE_POLLS;
 	CH_WHO();
 }
 

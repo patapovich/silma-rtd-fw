@@ -305,3 +305,9 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 311	RMW	P0B:0x0B0E	0xC0	0x40	-	const	inter-lane deskew on: the alignment is found again	-	-	-	main	P0B.0E	-	-
 312	RMW	P0B:0x0B01	0x02	0x02	-	const	digital part of the lanes in reset	-	-	-	main	P0B.01.phy_dig_reset	-	-
 313	RMW	P0B:0x0B01	0x02	0x00	-	const	and out of it	-	-	-	main	P0B.01.phy_dig_reset	-	-
+314	NOTE	-	-	-	-	const	a look at the lanes of a trained link, every 10 ms after the second adaptation; the link ends after 10 bad looks in a row (100 ms)	the flags are sticky: each look clears them first. The factory firmware reads the same two and a clock count, which does not tell a dead lane in each look	-	-	main	-	-	-
+315	RMW	P0B:0x0B0E	0x10	0x10	-	const	lane alignment flag cleared (write 1)	-	-	-	main	P0B.0E.lane_align	-	-
+316	POLL	P0B:0x0B0E	0x10	0x10	110us	const	the lanes are aligned again	it takes the next control symbol: at most 51 us on an idle link at RBR (8192 symbols). Timeout: a bad look; before the first good one of this training the wider deskew (bit 7) is switched on for the next look	-	-	main	P0B.0E.lane_align	-	-
+317	RMW	P0B:0x0B06	0x0F	0x0F	-	const	decode error flags of the lanes cleared (write 1)	-	-	-	main	P0B.06	-	-
+318	WAIT	-	-	-	10us	const	time for an invalid symbol	a lane without a signal has hundreds in it	-	-	main	-	-	-
+319	R	P0B:0x0B06	0x0F	-	-	const	no lane in use met an invalid symbol	needed on a single lane, whose alignment flag comes back with noise too	-	-	main	P0B.06	-	-

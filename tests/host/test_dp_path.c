@@ -275,8 +275,11 @@ uint8_t dp_lane_eq_ok(void)
 	return lanes_locked();
 }
 
-bool dp_lane_aligned(void)
+static unsigned int n_look; /* looks at the lanes of a link */
+
+bool dp_lane_alive(void)
 {
+	n_look++;
 	return lanes_locked() != 0u && !misaligned;
 }
 
@@ -627,6 +630,20 @@ static void test_counts_from_write(void)
 	back_in_time("the last drive write");
 }
 
+#define LOST_MS (LOOK_MS * LOST_LOOKS)
+
+/* passes of 1 ms until the link has ended, at most LOST_MS of them */
+static void gone(const char *what)
+{
+	uint16_t n = 0u;
+
+	while (in_dp_status() != IN_ST_NONE && n < LOST_MS) {
+		run(1u);
+		n++;
+	}
+	EXPECT(in_dp_status() == IN_ST_NONE, "%s: lost after %u ms", what, n);
+}
+
 /* a whole training from pattern 1, the path expected DP at its end */
 static void train(const char *what)
 {
@@ -641,15 +658,15 @@ static void train(const char *what)
 	EXPECT(path_dp() && in_dp_status() == IN_ST_LOCKED,
 	       "%s: a link without a stream keeps the path", what);
 	clock_on = false;
-	run(LOST_PASSES - 1u);
-	EXPECT(in_dp_status() == IN_ST_LOCKED, "%s: a short alignment drop ends no link", what);
+	run(LOST_MS - LOOK_MS);
+	EXPECT(in_dp_status() == IN_ST_LOCKED, "%s: a short burst of errors ends no link", what);
 	clock_on = true;
-	run(1u);
+	run(LOOK_MS);
 	clock_on = false;
-	run(LOST_PASSES - 1u);
-	EXPECT(in_dp_status() == IN_ST_LOCKED, "%s: a second drop is counted anew", what);
+	run(LOST_MS - LOOK_MS);
+	EXPECT(in_dp_status() == IN_ST_LOCKED, "%s: a second burst is counted anew", what);
 	n_irq = 0u;
-	run(1u);
+	gone(what);
 	EXPECT(path_dp() && in_dp_status() == IN_ST_NONE, "%s: link lost, path kept", what);
 	run(DP_PATH_MS - 2u);
 	EXPECT(path_dp() && n_irq == 1u, "%s: kept for DP_PATH_MS, the source told once", what);
@@ -767,6 +784,31 @@ static void link_made(const char *what)
 	EXPECT(path_dp() && in_dp_status() == IN_ST_LOCKED, "%s: a link", what);
 }
 
+/*
+ * The lanes of a link go while the source says nothing (cable in, no power down written): the link
+ * is looked at every LOOK_MS, ends after LOST_MS, and lanes that come back by themselves make it
+ * stand again without a training
+ */
+static void test_lanes_gone(void)
+{
+	const uint8_t *st = &dpcd[DPCD_LANE0_1_STATUS];
+
+	start(1000u);
+	link_made("lanes gone");
+	n_look = 0u;
+	run(1000u);
+	EXPECT(n_look >= 90u && n_look <= 100u, "a good link: %u looks in 1 s", n_look);
+	EXPECT(in_dp_status() == IN_ST_LOCKED, "%s", "a good link stands");
+	n_irq = 0u;
+	clock_on = false;
+	gone("lanes gone");
+	EXPECT(st[0] == 0u && st[1] == 0u && n_irq == 1u, "gone: status %02X %02X, told %u", st[0],
+	       st[1], n_irq);
+	clock_on = true;
+	run(LOOK_MS);
+	EXPECT(in_dp_status() == IN_ST_LOCKED && st[0] == 0x77u, "back by themselves: %02X", st[0]);
+}
+
 /* a source that trained again between two passes read the old status and believes in a link */
 static void test_missed(void)
 {
@@ -817,7 +859,7 @@ static void link_lost(const char *what)
 	n_low = 0u;
 	n_deaf = 0u;
 	clock_on = false;
-	run(LOST_PASSES);
+	gone(what);
 	EXPECT(in_dp_status() == IN_ST_NONE && n_irq == 1u && n_low == 0u, "%s: lost, told", what);
 }
 
@@ -1986,6 +2028,18 @@ static void test_edid(void)
 	in[0x82] = 0x7Fu;
 	ddc_dp_edid(0u);
 	EXPECT(regs[DDC_RAM0_REG + 0x13u] == 4u, "%s", "damaged: the copy ends");
+
+	/* the chip's read flag: 04 is another bit that stands on the board */
+	regs[DDC_CH0_EDID_IRQ_REG] = 0x04u;
+	EXPECT(ddc_dp_edid_seen() == 0u, "%s", "not read yet");
+	regs[DDC_CH0_EDID_IRQ_REG] = 0x05u;
+	EXPECT(ddc_dp_edid_seen() != 0u, "%s", "read");
+	ddc_dp_edid_forget();
+	EXPECT(regs[DDC_CH0_EDID_IRQ_REG] == 0x01u, "a written 1 clears it: %02X",
+	       regs[DDC_CH0_EDID_IRQ_REG]);
+	regs[DDC_CH0_EDID_IRQ_REG] = 0x21u;
+	ddc_dp_edid_forget();
+	EXPECT(regs[DDC_CH0_EDID_IRQ_REG] == 0x21u, "%s", "the NACK of a damaged EDID stays");
 }
 
 /* @byte: the combo PHY's lane byte, @lanes: the lane count the capabilities then say */
@@ -2074,6 +2128,7 @@ int main(void)
 	test_goes_on();
 	test_held();
 	test_sleep();
+	test_lanes_gone();
 	test_missed();
 	test_deaf();
 	return expect_summary("test_dp_path");

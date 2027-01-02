@@ -4,12 +4,12 @@ Status: **draft**, code started. The register rows the sequences name are in `sp
 moved sequence uses carry `m4` in their `use` column, the others an empty one (notes "prio M4 draft"). The
 sequences of the firmware stage live in `spec/chip/rl6492/seq/` (`dprx_power`, `dprx_aux_init`, `dprx_train`, `dprx_mac_msa`).
 Step tables of the DP receiver are listed in `spec/chip/rl6492/seq/tables_dp.tsv` and generated into
-`chip/rl6492/seq_tables_dp.c` / `.h`, which only the DP builds link: `make DP=1` (release DP, variant
-`pcb800869-dp`) and `make DEBUG=1 DP=1` (variant `pcb800869-debug-dp`), `SILMA_DP=1`; refused with LAB. Every
-other image stays as it was.
+`chip/rl6492/seq_tables_dp.c` / `.h`, which only the images with the USB-C input link (`SILMA_DP=1`): since 2027-01-02 that is what `make` gives for a board
+whose file names the input, release and `DEBUG=1`, with the updater beside it (variants `pcb800869-dp-l1b` and
+`pcb800869-debug-dp-l1b`). `DP=0` leaves it out, to compare with; refused with LAB.
 
-Builds (user decision 2026-12-17, `docs/DECISIONS.md`): the release DP image may be the rest image of the board
-before the exit tests of M4 have run on hardware. It is a release image in every other respect: the same gates,
+Builds (`docs/DECISIONS.md` 2026-12-17 and 2027-01-02): the image with the USB-C input is the only one of the board and the one it
+rests on. It is a release image in every respect: the same gates,
 the release state trail as the only debug slave service (no poke, no C5 commands, so no C5 40 select: the input is
 chosen in the menu, picture / Input), the same release pre-check. On HDMI it behaves as the release image: the
 select is `auto` at boot, so with nothing on the USB-C port (or a partner that does not train a DP link) the HDMI
@@ -364,15 +364,17 @@ some more rules, `../vga/README.md` "Which input is shown"; the bar below holds 
   when its description is one consistent frame, else dashes. A link that is too slow has no range on the card (`Timing` and a
   dash): the card has no label for a pixel clock. Before, every such refusal was told as a loss after 1 s, so nothing named the
   reason, and with select `DP` as well no card came. A colour format the receiver does not take is still a loss, as over HDMI.
-- A trained link ends only when the lane alignment is missing for 8 passes in a row (`LOST_PASSES`), so one bad
-  read does not end it. The flag alone does not show a pulled cable: it and the VB-ID keep their last values with the
-  lanes gone (a laptop's link stood as trained for 72 s with the cable out, the display on a dead DP
-  input). So a detach of the USB-C port ends the link at once and gives the path to HDMI. A source that stops its
-  lanes with the cable in still shows as trained (OF-DP-16). A link that ends otherwise keeps the receive path for the 500 ms of `DP_PATH_MS` (it may come back by
-  itself) and the source is told by an HPD interrupt to read its link status, so it trains again
-  (not when it wrote power down to DPCD 0x600: a display put to sleep loses its lanes too); before,
-  the path went to HDMI at once, which cut off a source that still sent its stream and did not know. Whether short
-  alignment drops exist on the board is not known (OF-DP-16).
+- A trained link is looked at every 10 ms (`LOOK_MS`): the lane alignment flag is cleared and must come back at the next
+  control symbol, and no lane in use may meet an invalid symbol in 10 us (`dp_lane_alive()`, `spec/chip/rl6492/seq/dprx_lanes.tsv` steps
+  314-319). Both are needed: two or four lanes without a signal never align, a single one always does. The
+  link ends after 10 bad looks in a row (`LOST_LOOKS`, 100 ms), so a burst of errors or a short gap does not end it. On the board a
+  cut of the lanes was seen after 94-119 ms and the laptop's link was back in 0.55-0.68 s. Before, the
+  sticky flag was read and never cleared: a source that stopped its lanes with the cable in and said nothing kept a link that looked
+  trained, the screen dark, until the plug was pulled. A detach of the USB-C port ends the link at once and gives the
+  path to HDMI (a link stood for 72 s with the cable out). A link that ends otherwise keeps the receive path for the
+  500 ms of `DP_PATH_MS` (it may come back by itself) and the source is told by an HPD interrupt to read its link status,
+  so it trains again (not when it wrote power down to DPCD 0x600: a display put to sleep loses its lanes too); before,
+  the path went to HDMI at once, which cut off a source that still sent its stream and did not know.
 - The interrupt does not reach every source: the generic USB-C driver of Linux 6.12 passes on the HPD level alone. When no training is
   seen for 1.2 s after it (`DP_DEAF_MS`, counted again from every training write), the source is told HPD low for 100 ms and high
   again, once per lost link, so it trains as after a new plug. Not when it wrote power down since or when the cable went. In `auto` an

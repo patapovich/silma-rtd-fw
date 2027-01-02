@@ -13,8 +13,11 @@
  * crystal) - 2^21), the PI current code on both sides of each VCO limit of
  * spec/chip/rl6492/dpll_fit.tsv, and the refusals: nothing written, the code kept.
  *
- * ip/dpll/dpll_nf.c is included here with REG8() redirected to reg_mem[]; the busy wait is a stub
- * (5 us units) that records its length.
+ * The way from each clock to each other one: no write on it may make a clock above the faster of
+ * the two (test_way()).
+ *
+ * ip/dpll/dpll_nf.c is included here with REG8() redirected to reg_mem[], past way_look(); the busy
+ * wait is a stub (5 us units) that records its length.
  */
 #include <math.h>
 #include <string.h>
@@ -24,16 +27,29 @@
 static uint8_t reg_mem[0x10000];
 
 #undef REG8
-#define REG8(a) (reg_mem[(uint16_t)(a)])
+#define REG8(a) (*reg_at((uint16_t)(a)))
+
+static void way_look(void);
+
+/* each access looks first at what the one before it left in the registers */
+static uint8_t *reg_at(uint16_t a)
+{
+	way_look();
+	return &reg_mem[a];
+}
 
 #include "ip/dpll/dpll_nf.c"
 #include "chip_dpll_fit.h"
 
 static unsigned int delay_5us_total;
+static void way_settled(void);
 
 void hal_delay_5us(uint8_t n)
 {
 	delay_5us_total += n;
+	way_look();
+	if (n * 5u >= DPLL_SETTLE_US)
+		way_settled();
 }
 
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
@@ -70,6 +86,41 @@ static uint32_t reg_code(void)
 {
 	return ((uint32_t)(reg_mem[R_NF1] & 0x0Fu) << 24) | ((uint32_t)reg_mem[R_NF2] << 16) |
 	       ((uint32_t)reg_mem[R_NF3] << 8) | reg_mem[R_NF4];
+}
+
+/*
+ * The clock while test_way() sets one: the code counts from its apply on, and until a settle wait
+ * the PLL may still run at the old one. The post divider counts at once or from the apply on: both
+ * are tried (the register database of a sibling chip says the apply, no board run shows it)
+ */
+static struct {
+	bool on;
+	bool buffered;      /* the divider waits for the apply */
+	uint8_t post;       /* the divider that counts */
+	double vco, before; /* Hz: of the applied code, and of the one until the PLL has settled */
+	double top;         /* the fastest clock seen */
+} way;
+
+static void way_look(void)
+{
+	double hz;
+
+	if (!way.on)
+		return;
+	if (!way.buffered || (reg_mem[R_NF1] & DTG_DPLL_NF1_APPLY_MASK))
+		way.post = (reg_mem[R_DIV] >> 5) & 3u;
+	if (reg_mem[R_NF1] & DTG_DPLL_NF1_APPLY_MASK) { /* clears itself, as on the chip */
+		reg_mem[R_NF1] &= (uint8_t)~DTG_DPLL_NF1_APPLY_MASK;
+		way.before = fmax(way.before, way.vco);
+		way.vco = (reg_code() + 2097152.0) * XTAL_HZ / 1048576.0;
+	}
+	hz = fmax(way.vco, way.before) / pow(2.0, way.post + 1u);
+	way.top = fmax(way.top, hz);
+}
+
+static void way_settled(void)
+{
+	way.before = way.vco;
 }
 
 static void boot(void)
@@ -269,6 +320,54 @@ static void test_post_range(void)
 	}
 }
 
+/*
+ * From every clock to every other one, the divider step up and down in it: never a clock above the
+ * faster of the two on the way (the display side runs on, nothing gates it there)
+ */
+static void test_way(bool buffered)
+{
+	static const uint32_t khz[] = { 300000ul, 218700ul, KHZ_BOOT, 176640ul, 150001ul,
+					150000ul, 142500ul, KHZ_N30,  83700ul,  75001ul,
+					75000ul,  37501ul,  37500ul,  20000ul };
+	unsigned int from;
+	unsigned int to;
+	unsigned int ups = 0u;
+	unsigned int downs = 0u;
+	unsigned int post;
+
+	for (from = 0u; from < ARRAY_SIZE(khz); from++) {
+		for (to = 0u; to < ARRAY_SIZE(khz); to++) {
+			boot();
+			EXPECT(dpll_set_khz_step(khz[from]) == STEP_DONE, "way: the first clock");
+			post = (reg_mem[R_DIV] >> 5) & 3u;
+			delay_5us_total = 0u;
+			way.vco = (reg_code() + 2097152.0) * XTAL_HZ / 1048576.0;
+			way_settled();
+			way.top = 0.0;
+			way.post = (uint8_t)post;
+			way.buffered = buffered;
+			way.on = true;
+			EXPECT(dpll_set_khz_step(khz[to]) == STEP_DONE, "way: the second clock");
+			way_look();
+			way.on = false;
+			EXPECT(way.top < fmax(khz[from], khz[to]) * 1000.0 + 50.0,
+			       "way: %lu to %lu kHz runs at %.0f Hz on it",
+			       (unsigned long)khz[from], (unsigned long)khz[to], way.top);
+			EXPECT(fabs(way.vco / pow(2.0, way.post + 1u) - khz[to] * 1000.0) < 50.0,
+			       "way: %lu to %lu kHz ends elsewhere", (unsigned long)khz[from],
+			       (unsigned long)khz[to]);
+			ups += way.post > post;
+			downs += way.post < post;
+			/* only a smaller divider waits for the PLL */
+			EXPECT((delay_5us_total != 0u) == (way.post < post),
+			       "way: %lu to %lu kHz waits %u us", (unsigned long)khz[from],
+			       (unsigned long)khz[to], delay_5us_total * 5u);
+		}
+	}
+	EXPECT(ups > 0u && downs > 0u, "way: the divider steps both ways, %u up %u down", ups,
+	       downs);
+}
+
 static void test_trim(void)
 {
 	uint32_t code;
@@ -321,6 +420,8 @@ int main(void)
 	test_icp_all();
 	test_refuse();
 	test_post_range();
+	test_way(false);
+	test_way(true);
 	test_trim();
 	return expect_summary("test_dpll_nf");
 }

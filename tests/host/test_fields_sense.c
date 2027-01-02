@@ -3,8 +3,9 @@
 /*
  * Host test of the half line of a bob out of the frame memory (ip/scaler/scaler.c
  * scaler_fields_show): the sense of the compensation against the line
- * buffer's, for the field that comes in and for the one before, with the field flag of the memory
- * turned (576i, 1080i) and as it is (480i); none for the whole picture; the line buffer's own again
+ * buffer's, for the field that comes in and for the one before; the field flag of the memory turned
+ * in every format, 480i too, as the first field has the top line in all of them
+ * (spec/video/interlace.md R4); none for the whole picture; the line buffer's own again
  * afterwards. And the way of a picture turned by 180 degrees into the memory and out of it: its
  * addresses, the block that turns the lines, the order of the first frame read
  *.
@@ -94,10 +95,10 @@ static volatile uint8_t *model(uint16_t a)
 #define SENSE SCALER_SU_CTRL_ODD_V_INV_MASK
 #define BOTH  (SCALER_SU_CTRL_ODD_V_EN_MASK | SCALER_SU_CTRL_ODD_V_INV_MASK)
 
-/* @turned: the present field takes the other sense than in the line buffer */
-static void one_mode(uint16_t w, uint16_t h, uint8_t turned, uint8_t line_buffer)
+/* the present field takes the other sense than in the line buffer */
+static void one_mode(uint16_t w, uint16_t h, uint8_t line_buffer)
 {
-	uint8_t present = turned ? line_buffer ^ SENSE : line_buffer;
+	uint8_t present = line_buffer ^ SENSE;
 
 	memset(cells, 0, sizeof(cells));
 	store_pic.w = w;
@@ -106,7 +107,7 @@ static void one_mode(uint16_t w, uint16_t h, uint8_t turned, uint8_t line_buffer
 	cells[SCALER_SU_CTRL_REG] = line_buffer;
 	fields_geometry();
 	EXPECT((cells[MEM_IN_LINES_HI_REG] & MEM_IN_LINES_HI_FIELD_INV_MASK) ==
-		       (turned ? MEM_IN_LINES_HI_FIELD_INV_ON : 0u),
+		       MEM_IN_LINES_HI_FIELD_INV_ON,
 	       "%u lines: field order", h);
 	EXPECT_EQ(cells[SCALER_SU_CTRL_REG], present ^ SENSE); /* the entry shows the field before
 								*/
@@ -295,9 +296,9 @@ int main(void)
 	unsigned int i;
 
 	for (i = 0u; i < ARRAY_SIZE(senses); i++) {
-		one_mode(1920u, 540u, 1u, senses[i]);
-		one_mode(720u, 288u, 1u, senses[i]);
-		one_mode(720u, 240u, 0u, senses[i]);
+		one_mode(1920u, 540u, senses[i]);
+		one_mode(720u, 288u, senses[i]);
+		one_mode(720u, 240u, senses[i]);
 	}
 	test_turned();
 	test_tripped();

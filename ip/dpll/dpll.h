@@ -11,6 +11,7 @@
 
 #include "port/compiler.h"
 #include "lib/records.h" /* bool */
+#include "chip_cfg.h"
 
 /**
  * dpll_power() - power the DPLL down or up (boot only: never while the stream is on)
@@ -30,7 +31,9 @@ void dpll_power(bool on) BANKED;
  * INTERFACES L6 step. See seq/display_freerun.tsv steps 43-47 and
  * seq/dpll_plan.tsv steps 3-12: post divider and N.F code of the clock
  * (disp_dpll_nf), the analog fields that differ (post divider, charge pump, PI current from
- * disp_dpll_analog; in place, the DPLL stays powered), code bytes, apply, spread off.
+ * disp_dpll_analog; in place, the DPLL stays powered), code bytes, apply, spread off. Before
+ * a smaller post divider the code is applied alone, with a settle wait, so the clock is never above
+ * the faster of the old and the new one on the way.
  * A chip with CHIP_DPLL_STEPS returns the waits between the steps: call again after that many ms,
  * with the same clock, until STEP_DONE. It starts its PLL anew, without a clock for some 40 ms,
  * unless dpll_in_place() is true.
@@ -59,6 +62,18 @@ bool dpll_in_place(uint32_t khz) BANKED;
  * Context: main context, after dpll_set_khz_step() returned STEP_DONE.
  */
 void dpll_trim(int16_t steps) BANKED;
+
+#if CHIP_SLEEP_DISPLAY
+/**
+ * dpll_again() - the clock of before once more, after the PLL lost its supply
+ *
+ * The same multiplier, divider and code, with what dpll_trim() made of it. The rest as after the
+ * first dpll_set_khz_step(): call that one until STEP_DONE, its clock is not looked at.
+ * Context: main context; the caller holds the display clock gate.
+ * Return: ms until the next step; 0: no clock was set before
+ */
+uint8_t dpll_again(void) BANKED;
+#endif
 
 /**
  * dpll_sleep() - stop the display clock, keep its setting (seq/dpll_plan.tsv steps 20-22)

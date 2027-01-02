@@ -32,6 +32,21 @@
  */
 #define CHIP_DPLL_STEPS 1
 
+/*
+ * The display's power group goes off while the receiver sleeps, with every register in it: the
+ * panel service brings it up again as after a start (spec/power/power.md P11); 0 on a chip where
+ * it stays on
+ */
+#define CHIP_SLEEP_DISPLAY 1
+/* 0 = no lock counts the VCO of the CDR (ip/hdmi_rx/phy_rl6432.c), none of its code */
+#define CHIP_RX_VCO_STEP 0
+/*
+ * ms from the first step of the groups to their clocks (chip_pwr_up_step()), which a look of a
+ * sleeping receiver waits for: the looks begin so much earlier. 10 ms of group A
+ * and 2 ms for the switches and the tick
+ */
+#define CHIP_PWR_UP_MS 12u
+
 /* lib/disp_tune.c is in bank 7, the long division in bank 4 (spec/build/modules.tsv) */
 #define CHIP_DISP_TUNE_FAR 1
 

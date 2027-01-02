@@ -1,5 +1,5 @@
 step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	key	param	err
-1	NOTE	-	-	-	-	const	block: receiver MAC (HDMIRX_*); writer ip/hdmi_rx/mac.c	verbs: hdmirx_mac_input_restart, hdmirx_mac_lane_count, tmds_lane_ok, hdmirx_mac_detect_restart, hdmirx_mac_signal, hdmirx_mac_sync_seen, hdmirx_mac_avi, hdmirx_mac_colour_depth, hdmirx_mac_video_out, hdmirx_mac_porch_ycc; one table never crosses a block (L7)	-	-	main	-	-	-
+1	NOTE	-	-	-	-	const	block: receiver MAC (HDMIRX_*); writer ip/hdmi_rx/mac.c	verbs: hdmirx_mac_input_restart, hdmirx_mac_lane_count, tmds_lane_ok, hdmirx_mac_detect_restart, hdmirx_mac_signal, hdmirx_mac_sync_seen, hdmirx_mac_avi, hdmirx_mac_avi_none, hdmirx_mac_colour_depth, hdmirx_mac_video_out, hdmirx_mac_porch_ycc; one table never crosses a block (L7)	-	-	main	-	-	-
 2	NOTE	-	-	-	-	const	verb hdmirx_mac_input_restart	the steps below up to the next verb note	-	-	main	-	-	-
 3	RMW	P02:0x02A7	0x1F	0x00	-	const	HDMIRX_INPUT_CTRL = 0x00 (iccaf 0, ecc 0, erip 0, egip 0, ebip 0): TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables	-	-	-	main	P02.A7	-	-
 4	RMW	P02:0x02A7	0x0F	0x0F	-	const	HDMIRX_INPUT_CTRL = 0x0F (ecc 1, erip 1, egip 1, ebip 1): TMDS front-end control: DE-only sync generation, B/R and P/N swaps, lane enables	-	-	-	main	P02.A7	-	-
@@ -28,11 +28,11 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 23	POLL	P02:0x02CB	0x01	0x01	130 ms	const	HDMIRX_STATUS.hdmi = 1: the source sends HDMI (not DVI)	at most 130 ms; timeout = DVI source (the next step writes the mode bit, on the final call only)	-	-	main	P02.CB.hdmi	-	0x1B
 24	RMW	P02:0x02AF	0x01	-	-	derived	HDMIRX_MODE_CTRL bit 0: 0 for HDMI, 1 for DVI, from the result of the previous step	value chosen at run time; written once from the final result: 0 when the HDMI flag is up, 1 only after the 130 ms timeout; not written while the poll runs (the stock firmware writes only 0 on an HDMI source); a 1 left by a DVI source is cleared at the next detection restart (steps 16a-16b)	-	-	main	P02.AF.dvi	signal	-
 25	NOTE	-	-	-	-	const	verb hdmirx_mac_sync_seen	the steps below up to the next verb note	-	-	main	-	-	-
-26	POLL	P02:0x02A4	0x08	0x08	100 ms	const	HDMIRX_VIDEO_SEEN V sync seen	at most 100 ms; timeout: E_FMT	-	-	main	P02.A4.v_seen	-	0x1B
+26	POLL	P02:0x02A4	0x08	0x08	100 ms	const	HDMIRX_VIDEO_SEEN V sync seen	at most 100 ms; timeout: the PHY locks again, at the third lock in a row without it the input is refused, E_FMT	-	-	main	P02.A4.v_seen	-	0x1B
 27	POLL	P02:0x02A4	0xE0	0xE0	20 ms	const	HDMIRX_VIDEO_SEEN red, green, blue data seen	at most 20 ms; timeout: E_VIDEO	-	-	main	P02.A4	-	0x1C
 28	NOTE	P02:0x02A4	0x18	-	-	const	H and V sync both seen (bits 4:3 = 11); DE only (no syncs) is out of range in M1b	bench at N30 reads F8	-	-	main	P02.A4	-	-
 29	NOTE	-	-	-	-	const	verb hdmirx_mac_avi	the steps below up to the next verb note	-	-	main	-	-	-
-30	POLL	P02:0x02CC	0x20	0x20	130 ms	const	HDMIRX_PKT_SEEN AVI received	at most 130 ms; the general control packet bit (6) is read in the same wait; timeout: E_PKT	-	-	main	P02.CC	-	0x1D
+30	POLL	P02:0x02CC	0x20	0x20	130 ms	const	HDMIRX_PKT_SEEN AVI received	at most 130 ms; the general control packet bit (6) is read in the same wait; timeout: no AVI, the input is RGB (hdmirx_mac_avi_none(), design:range)	-	-	main	P02.CC	-	0x1D
 31	PORT	P02:0x02C9/0x02CA[51]	0x44	0x44	-	const	HDMIRX_P_CSC_AUTO = 0x44 (csam 1, prdsam 1): colour space / pixel repetition automation and HDMI/DVI change IRQ enable	-	-	-	main	P02.CA[51]	-	-
 32	R	P02:0x02CD/0x02CE[04]	0x63	-	-	derived	AVI data byte 1 from the packet memory: colour space (bits 6:5: 00 RGB, 01 4:2:2, 10 4:4:4, 11 4:2:0) and scan	only RGB passes in M1b	-	-	main	P02.CE[04].byte	-	-
 33	R	P02:0x02CD/0x02CE[05]	0xF0	-	-	derived	AVI data byte 2: colorimetry and aspect	kept in HR	-	-	main	P02.CE[05].byte	-	-
@@ -61,3 +61,5 @@ step	op	target	mask	value	wait	value_kind	name	note	atomic_group	max_gap_us	ctx	
 55	W	P02:0x02BA	-	0x80	-	const	HDMIRX_PORCH_R_H = 0x80 (tmds_rout_h 0x80): porch (blanking) colour value: Cr at mid-scale	-	-	-	main	P02.BA	-	-
 56	W	P02:0x02BC	-	0x10	-	const	HDMIRX_PORCH_G_H = 0x10 (tmds_gout_h 0x10): porch (blanking) colour value: Y at the black of the limited range	-	-	-	main	P02.BC	-	-
 57	W	P02:0x02BE	-	0x80	-	const	HDMIRX_PORCH_B_H = 0x80 (tmds_bout_h 0x80): porch (blanking) colour value: Cb at mid-scale	-	-	-	main	P02.BE	-	-
+58	NOTE	-	-	-	-	const	verb hdmirx_mac_avi_none	the steps below up to the next verb note	-	-	main	-	-	-
+59	PORT	P02:0x02C9/0x02CA[51]	0x44	0x00	-	const	HDMIRX_P_CSC_AUTO = 0x00 (csam 0, prdsam 0): colour space and pixel repetition by hand, csc 0 written with them, dsc by hand is 0 always (the field clear of the measure writes 0 there): RGB, every pixel once	-	-	-	main	P02.CA[51]	-	-

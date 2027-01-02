@@ -13,6 +13,7 @@
 # a list without a stored setting, served by svc/svc_ddcci.c. A code may have one row of each of these two kinds.
 # vga = only the images with the analog input (lib/input_image.h SILMA_VGA_IN), README.md "Analog input": adjustments of the mode shown, served by
 # svc/svc_vga.c; Get answers unsupported while no analog picture is shown.
+# usbc = only the images with the USB-C input and no analog one (lib/input_image.h SILMA_STATUS_CODES), README.md "Status codes": read only, codes of their own that follow each other, served by svc/svc_mon.c.
 vcp	name	access	setting	max	source	codes	image
 0x08	restore colour defaults	wo	(preset Neutral, user colours cleared)	1	MCCS 2.2 (any value but 0)	-	colour
 0x0B	colour temperature increment	ro	(mtx_temp_inc)	100	MCCS 2.2; spec/colour/matrices.tsv mtx_temp_inc	-	colour
@@ -43,3 +44,12 @@ vcp	name	access	setting	max	source	codes	image
 0x90	hue	rw	hue	100	MCCS 2.2; spec/colour/matrices.tsv mtx_sh_*	-	colour
 0xD6	power mode	ro	(01 picture on, 04 power saving)	5	MCCS 2.2 (DPM states 01-05); (no power key: report only)	-	all
 0xDF	VCP version	ro	(0x0202)	0	MCCS 2.2 (version 2.2)	-	all
+0xE0	status version	ro	(1)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); the version of these codes	-	usbc
+0xE1	status picture	ro	(input shown)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); low byte 0 no signal, 1 taken, 2 refused; high byte the reason of a refusal	-	usbc
+0xE2	status width	ro	(input shown)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); pixels	-	usbc
+0xE3	status height	ro	(input shown)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); lines	-	usbc
+0xE4	status refresh	ro	(input shown)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); 0.01 Hz	-	usbc
+0xE5	status USB-C format	ro	(stream attributes)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); high byte bits a component; low byte colour, HDR, interlaced	-	usbc
+0xE6	status USB-C link	ro	(link training)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); high byte the rate code of DPCD 100h; low byte lanes, state, attached	-	usbc
+0xE7	status USB-C counts	ro	(since the boot)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); high byte links trained, low byte links lost	-	usbc
+0xE8	status USB-C source	ro	(since it was plugged)	0xFFFF	MCCS 2.2 (E0 to FF are the maker's own); bit 0 it read the EDID, bit 1 DP Alt Mode is on	-	usbc

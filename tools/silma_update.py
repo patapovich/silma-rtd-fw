@@ -41,6 +41,10 @@ I2C_SLAVE = 0x0703
 # inside a flash erase or the image's own confirmation (about 50 ms each; the sector check sends them again). The same
 # pause follows a read: a write right after one was lost (protocol.md UP.T.POST)
 GAP_S = 0.012
+# UP.T.SLOWER: a sector that needs a third pass of its data says that messages get lost one after the other, not now and then: the pause
+# grows by this much, for the rest of the upload, up to the longest one. Images before BL-775 lose 10 to 20 % of the messages over USB-C
+# with 12 ms and none with 40 ms
+GAP_STEP_S, GAP_LONGEST_S = 0.010, 0.042
 # UP.T.STALE: reads of one status request while its reply is not ready
 READS = 3
 # UP.T.SLOW: a sector CRC takes longer than those reads (78-88 ms on the RTD2556T); a request sent again meanwhile
@@ -219,6 +223,9 @@ class Client:
                 got = self.sector_crc(n)
                 if got == want:
                     break
+                if attempt >= 2 and self.gap < GAP_LONGEST_S:
+                    self.gap = min(self.gap + GAP_STEP_S, GAP_LONGEST_S)
+                    self.say('messages get lost: the pause between them is %.0f ms from here on' % (self.gap * 1000))
                 # UP.T.FILL: a try after an erase only fills what lost writes left erased (UP.T.IDEM); the first and
                 # every FILLS-th one erase first when the sector holds anything (another package, or fills that did
                 # not verify)

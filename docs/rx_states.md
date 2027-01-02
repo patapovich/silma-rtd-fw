@@ -18,8 +18,8 @@ stateDiagram-v2
     RXS_PHY --> RXS_OOR: rate outside every band
     RXS_PHY --> RXS_LOST: lock failed, no count or search past its bound
     RXS_VERIFY --> RXS_MEASURE: lanes, signal, syncs, packets, video out on
-    RXS_VERIFY --> RXS_LOST: lane check, no video data or no packet
-    RXS_VERIFY --> RXS_OOR: colour format or depth not taken
+    RXS_VERIFY --> RXS_LOST: lane check, no video data, or no syncs at the first locks
+    RXS_VERIFY --> RXS_OOR: colour format or depth not taken, no syncs at RX_SYNC_LOCKS locks in a row
     RXS_MEASURE --> RXS_LOCKED: three equal measures, window fits
     RXS_MEASURE --> RXS_LOST: measure failed
     RXS_LOCKED --> RXS_LOST: clock unstable or out of the window
@@ -58,8 +58,8 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 - `RXS_VERIFY`: `RXV_LANES` -> `RXV_SIGNAL` (HDMI flag or DVI after `RX_HDMI_MS`) -> `RXV_SYNC` (data and both syncs)
   -> `RXV_PACKETS` (AVI and colour depth; DVI skips it)
   -> `RXV_DEEP` (10 or 12 bits per component, images with `HDMIRX_DEEP_IMAGE`: the pixel clock starts; in a DP build only on a
-  receive path of the HDMI input's, else back to `RXV_PACKETS`; `design:hdmi-deep`). In such images `RXS_MEASURE` and `RXS_LOCKED` go back to `RXV_PACKETS` when the depth code comes late or
-  changes.
+  receive path of the HDMI input's, else back to `RXV_PACKETS`; `design:hdmi-deep`). `RXS_MEASURE` and `RXS_LOCKED` go back to `RXV_PACKETS` when the depth code comes late, changes
+  or, after deep colour, is gone for `RX_CODE_GONE_MS`.
 - `RXS_MEASURE`: `RXM_START` -> `RXM_POLL` (until `RX_SAME_NEEDED` equal results) -> `RXM_WINDOW` (active window).
 - `RXS_SLEEP` (`spec/power/power.md` P9): `RXZ_OFF` (groups off for 500 ms) -> `RXZ_UP` (groups coming up, receiver
   init) -> `RXZ_LOOK` (at most 60 ms for a stable clock, then `RXS_PHY`; none: `RXZ_OFF` again). A group that does not
@@ -68,6 +68,11 @@ state the code enters (`rx_go(RXS_...)`) has no arrow into it.
 - `RXS_OOR` (`spec/power/power.md` P4b), a look every 100 ms: `RXO_CARD` (the refused card is asked for once the
   backlight is on) -> `RXO_STAY` (it was; the clock is still watched). After a refused colour format or depth each look
   reads the AVI and the depth again; `RXS_VERIFY` follows when they are taken.
+
+A steady clock without a picture never rests on one PHY lock: no video data, no syncs, and a measure that gives nothing all go
+through `RXS_LOST` to a new lock. Without syncs the input counts as one Silma does not take after `RX_SYNC_LOCKS` locks in a
+row; it is refused then, and a look that sees the syncs verifies it again. An AV mute is the source's word and no fault: the
+lock stays.
 
 The check `tests/host/test_state_docs.py` also fails when a sub-step constant (`RXP_*`, `RXV_*`, `RXM_*`, `RXZ_*`, `RXO_*` of
 `svc/svc_hdmi.c`) is missing here.

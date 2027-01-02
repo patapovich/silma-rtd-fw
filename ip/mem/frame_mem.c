@@ -21,8 +21,11 @@
 #define BLOCK_HIGH_SHIFT 2u
 #define BLOCK_MID_SHIFT  6u
 
-#define PORT_US 300u /* belief: longer than a command takes, as the proven test waits */
-#define STEP_US 5u   /* between two looks at the measure */
+/* belief: longer than a command takes, as the proven test waits; it is over when its code is gone
+ */
+#define PORT_US    300u
+#define PORT_LOOKS (PORT_US / HAL_DELAY_STEP_US)
+#define STEP_US    5u /* between two looks at the measure */
 
 /* the chip measures a delay line while commands run: so many of them */
 #define MEASURE_COMMANDS 270u
@@ -76,32 +79,44 @@ static void block_at(void)
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_NONE);
 }
 
-static void pattern_next(void)
+/* the byte after @v in the pattern; in a register of the MCU: the proof is 16384 of them */
+#define PATTERN_NEXT(v)                                             \
+	do {                                                        \
+		if ((v) & 1u)                                       \
+			(v) = (uint8_t)(((v) >> 1) ^ PATTERN_TAPS); \
+		else                                                \
+			(v) >>= 1;                                  \
+	} while (0)
+
+/* the command of the port has ended, or PORT_US are over */
+static void port_wait(void)
 {
-	if (work.v & 1u)
-		work.v = (uint8_t)((work.v >> 1) ^ PATTERN_TAPS);
-	else
-		work.v >>= 1;
+	uint8_t i;
+
+	for (i = PORT_LOOKS; i != 0u && reg_ftest(MEM_DRAM_PORT_CMD_CMD); i--)
+		hal_delay_us(HAL_DELAY_STEP_US);
 }
 
 /**
  * frame_mem_put() - write the pattern of a block
  * @block: 0 to 255, spread over the memory
  *
- * Context: main; 0.3 ms.
+ * Context: main; 0.3 ms at most.
  */
 void frame_mem_put(uint8_t block)
 {
 	uint8_t i;
+	uint8_t v;
 
 	work.block = block;
 	block_at();
+	v = work.v;
 	for (i = BLOCK_BYTES; i != 0u; i--) {
-		reg_wr(MEM_DRAM_PORT_DATA_REG, work.v);
-		pattern_next();
+		reg_wr(MEM_DRAM_PORT_DATA_REG, v);
+		PATTERN_NEXT(v);
 	}
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_WRITE);
-	hal_delay_us(PORT_US);
+	port_wait();
 }
 
 /**
@@ -109,26 +124,28 @@ void frame_mem_put(uint8_t block)
  * @block: 0 to 255
  *
  * The buffer is cleared first, so nothing old can pass for an answer.
- * Context: main; 0.3 ms.
+ * Context: main; 0.3 ms at most.
  * Return: 1: the command ended and every byte is right
  */
 uint8_t frame_mem_get(uint8_t block)
 {
 	uint8_t i;
+	uint8_t v;
 
 	work.block = block;
 	block_at();
+	v = work.v;
 	for (i = BLOCK_BYTES; i != 0u; i--)
 		reg_wr(MEM_DRAM_PORT_DATA_REG, REG_FIELDS_OFF);
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_READ);
-	hal_delay_us(PORT_US);
+	port_wait();
 	if (reg_ftest(MEM_DRAM_PORT_CMD_CMD))
 		return 0u;
 	reg_wr(MEM_DRAM_PORT_CMD_REG, MEM_DRAM_PORT_CMD_CMD_NONE);
 	for (i = BLOCK_BYTES; i != 0u; i--) {
-		if (reg_rd(MEM_DRAM_PORT_DATA_REG) != work.v)
+		if (reg_rd(MEM_DRAM_PORT_DATA_REG) != v)
 			return 0u;
-		pattern_next();
+		PATTERN_NEXT(v);
 	}
 	return 1u;
 }
@@ -156,8 +173,7 @@ static void port_busy(uint8_t cmd)
 uint8_t frame_mem_half(uint8_t which)
 {
 	if (which == FRAME_MEM_CLOCK) {
-		reg_wr(MEM_DRAM_PHASE_LOAD_REG,
-		       MEM_DRAM_PHASE_LOAD_WRITE_IDLE_ON | MEM_DRAM_PHASE_LOAD_HOLD_ON);
+		frame_mem_hold();
 		reg_wr(MEM_DRAM_CK_CAL_REG, MEM_DRAM_CK_CAL_ON_ON);
 		hal_delay_us(MEASURE_US);
 		work.v = reg_frd(MEM_DRAM_CK_STEPS_STEPS);
@@ -224,6 +240,17 @@ void frame_mem_load(uint8_t which)
 	reg_wr(MEM_DRAM_PHASE_LOAD_REG, MEM_DRAM_PHASE_LOAD_WRITE_NOW_ON |
 						MEM_DRAM_PHASE_LOAD_WRITE_IDLE_ON |
 						MEM_DRAM_PHASE_LOAD_HOLD_ON);
+}
+
+/**
+ * frame_mem_hold() - new delays of the clock and the write strobes wait for frame_mem_load()
+ *
+ * Context: main.
+ */
+void frame_mem_hold(void)
+{
+	reg_wr(MEM_DRAM_PHASE_LOAD_REG,
+	       MEM_DRAM_PHASE_LOAD_WRITE_IDLE_ON | MEM_DRAM_PHASE_LOAD_HOLD_ON);
 }
 
 /**

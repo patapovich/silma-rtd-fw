@@ -190,27 +190,27 @@ def test_pairs():
                 f.write(sheet_file(name, more))
             names[name] = (w, h, inch, 0)
         with concurrent.futures.ThreadPoolExecutor(4) as ex:
-            stream = ex.submit(run, d, [sys.executable, 'tools/gen_pair.py', 'osd', 'audio'], STREAM)
+            stream = ex.submit(run, d, [sys.executable, 'tools/gen_pair.py', 'osd', 'dp'], STREAM)
             for (name, size), (bad, text) in zip(names.items(), ex.map(lambda n: one_list(d, n, names[n]), names)):
                 check('the list of timings for %d x %d, %g in: %s' % (size[:3] + (text,)), not bad, '\n'.join(bad))
             rc, out = stream.result()
-        rel = 'build/pair/%s/osd/audio' % STREAM
+        rel = 'build/pair/%s/osd/dp' % STREAM
         check('a page stream is made for the panel', rc == 0 and out.splitlines()[-1:] == [rel] and 'is drawn' in out, out)
         head = os.path.join(d, rel, 'ip/osd/osd_tiles.h')
         with open(head, encoding='utf-8') as f:
             text = f.read()
         check('it is for that panel', re.search(r'OSD_PG_PANEL_W +1920u', text) and re.search(r'OSD_PG_PANEL_H +1080u', text), text[:600])
         then = os.stat(head).st_mtime_ns
-        rc, out = run(d, [sys.executable, 'tools/gen_pair.py', 'osd', 'audio'], STREAM)
+        rc, out = run(d, [sys.executable, 'tools/gen_pair.py', 'osd', 'dp'], STREAM)
         check('and kept', rc == 0 and out.strip() == rel and os.stat(head).st_mtime_ns == then, out)
         ask = '--eval=ask: ; @echo "$(CFLAGS) @ $(CSRCS) @ $(HDRS)"'
         os.rename(os.path.join(d, 'build/pair', STREAM), os.path.join(d, 'build/pair', '%s-%s' % (BOARD, STREAM)))
         rel = rel.replace(STREAM, '%s-%s' % (BOARD, STREAM), 1)
         rc, out = run(d, ['make', '-s', 'BOARD=' + BOARD, 'PANEL=' + STREAM, ask, 'ask'])
         flags, srcs, heads = [x.split() for x in out.split(' @ ')] if out.count(' @ ') == 2 else ([], [], [])
-        check('make takes it in place of the committed one', rc == 0 and rel + '/ip/osd/osd_tiles.c' in srcs and rel + '/ip/osd/osd_pool7.c' in srcs and
-              'variant/audio/ip/osd/osd_tiles.c' not in srcs and rel + '/ip/osd/osd_tiles.h' in heads and
-              '-I' + rel in flags and flags.index('-I' + rel) < flags.index('-Ivariant/audio'), out)
+        check('make takes it in place of the committed one', rc == 0 and rel + '/ip/osd/osd_tiles.c' in srcs and rel + '/ip/osd/osd_pool4.c' in srcs and
+              'variant/dp/ip/osd/osd_tiles.c' not in srcs and rel + '/ip/osd/osd_tiles.h' in heads and
+              '-I' + rel in flags and flags.index('-I' + rel) < flags.index('-Ivariant/dp'), out)
         word = ['make', '-s', '-j4', 'BOARD=' + BOARD, 'PANEL=' + STREAM]
         rc, out = run(d, word + ['--eval=ask: ; @echo $(GEN_OK:%=$(GEN)/%.ok)', 'ask'])
         stamps = out.split()

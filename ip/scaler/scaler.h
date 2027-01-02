@@ -244,6 +244,16 @@ uint8_t scaler_fields_block(void) BANKED;
  * Return: 1: all six
  */
 uint8_t scaler_input_same(const uint8_t XDATA *six) BANKED;
+/* display lines before the picture's first one the reading starts at */
+#define SCALER_STORE_BEFORE 4u
+/**
+ * scaler_store_read_from() - where the display side starts to read ahead
+ * @top: the picture's first line, display lines from the V sync
+ *
+ * Right before scaler_store_in() of a turned picture with bars: without it the reading begins at
+ * the V sync itself. scaler_store_out takes it back. Context: main.
+ */
+void scaler_store_read_from(uint16_t top) BANKED;
 /**
  * scaler_store_own() - into the frame memory with a display that does not follow the input
  * @len: lines of the stored picture x lines of it the display reads in a millisecond
@@ -603,7 +613,10 @@ void scaler_faults_clear(void) BANKED;
 /**
  * scaler_watchdog_tripped() - the hardware forced the background
  *
- * Return: true when the watchdog is armed and a fault is latched.
+ * Asks the frame sync bit that the chip takes off at a trip, not the fault flags.
+ * Images with the frame memory show some pictures in a free run of their own; there a latched
+ * fault counts too.
+ * Return: true when the watchdog is armed and took the picture away.
  * Context: main context.
  */
 bool scaler_watchdog_tripped(void) BANKED;

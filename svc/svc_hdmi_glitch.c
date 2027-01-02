@@ -71,10 +71,16 @@ STATIC_ASSERT((HR2_TRIG_FORMAT & PKT_HELD) == 0u, "the held bit is free");
 
 /*
  * a source that varies its frame rate and loses the first line of its frames (scaler_loose): the
- * flags of the syncs are no trigger, and one pop alone that does not count is none either
+ * flags of the syncs are no trigger, and pops that do not count or show another timing are none
+ * for ODD_RUN_MS; POP_AGREE pops that agree on another timing still are a timing change
  */
 #define GLITCH_MAY_LOOSE (SILMA_VRR && SVC_VRR_LOST_LINE)
 #if GLITCH_MAY_LOOSE
+/*
+ * (twice the longest run seen, 127 ms): a run of such pops ends the
+ * picture when it lasts longer, and never one alone
+ */
+#define ODD_RUN_MS       250u
 #define GLITCH_LOOSE()   (scaler_loose != 0u)
 #define RANGE_COUNTED(r) (GLITCH_LOOSE() ? (uint8_t)((r) & MEASURE_RANGE_OVERFLOW) : (uint8_t)(r))
 #else
@@ -104,7 +110,8 @@ static struct {
 	uint8_t vary; /* HR2_VARY_*: what the source says about variable refresh */
 #endif
 #if GLITCH_MAY_LOOSE
-	bool odd_pop; /* scaler_loose: the last pop did not count */
+	bool odd_pop;   /* scaler_loose: the last pop was such a one */
+	uint16_t t_odd; /* tick of the first one of its run */
 #endif
 } XDATA gl;
 
@@ -521,16 +528,20 @@ uint8_t svc_hdmi_glitch_look(struct video_timing XDATA *pop, const struct video_
 	counting = result == MEASURE_WATCH_POP &&
 		   video_timing_counting(pop, count, POP_CLK_TOL_SHIFT);
 	svc_vrr_fold(pop); /* design:vrr: V totals the display follows are the held timing */
+	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE,
+			      gl.shown ? POP_STEP_SHOWN : POP_AGREE);
 #if GLITCH_MAY_LOOSE
-	if (counting || result == MEASURE_WATCH_IDLE || !gl.shown || !GLITCH_LOOSE()) {
+	if ((vote != POP_BAD && vote != POP_WAIT) || result == MEASURE_WATCH_IDLE || !gl.shown ||
+	    !GLITCH_LOOSE()) {
 		gl.odd_pop = false;
 	} else if (!gl.odd_pop) {
 		gl.odd_pop = true;
+		gl.t_odd = gl.t_pop;
+		return RX_LOOK_NONE;
+	} else if ((uint16_t)(gl.t_pop - gl.t_odd) < ODD_RUN_MS) {
 		return RX_LOOK_NONE;
 	}
 #endif
-	vote = video_pop_vote(&gl.vote, pop, ref, counting, POP_AGREE,
-			      gl.shown ? POP_STEP_SHOWN : POP_AGREE);
 	if (result == MEASURE_WATCH_ERROR)
 		TRIG_SET(HR2_TRIG_MEAS_ERROR);
 	else if (result == MEASURE_WATCH_IDLE)

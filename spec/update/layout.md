@@ -121,8 +121,9 @@ fallback after three unconfirmed starts, a broken upload taken up again. No powe
 
 ## The relink (build knob LAYOUT=l1b)
 
-`make LAYOUT=l1b` links the image for layout L1b; `LAYOUT=l0` (the default) is every image so far and stays byte
-for byte as before (only the build id differs). Built 2026-12-17: the link (relink stage 1), then the packing and the
+`LAYOUT=l1b` links the image for layout L1b; `LAYOUT=l0` is the layout without loader and updater. `make` alone takes l1b for a board whose
+file names a USB-C input (since 2027-01-02: the one image of the board), l0 for the others and for the LAB and the crystal-clock image. An
+image of l0 stayed byte for byte as before (only the build id differs). Built 2026-12-17: the link (relink stage 1), then the packing and the
 post-pack gates (relink-pack: `make LAYOUT=l1b` builds, gates and packs the release image whole; code bank 6 of M3
 lies in bank 7, 0x78000).
 
